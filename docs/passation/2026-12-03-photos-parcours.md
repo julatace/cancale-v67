@@ -62,3 +62,13 @@ fait. Le plus en bas là sur le téléphone, on dirait il a été rajouté un pe
   1re passe, rien à voir avec la barre).
 - `audit-traduction`, `audit-icones`, `audit-coherence`, `audit-identite`, `audit-studio`, `audit-quoi-de-neuf`, `audit-boutons`,
   `audit-couleurs-anciens-ecrans` : verts. `npm run build` vert.
+
+## 7 déc. — reprise sur main (tri des vieilles PR)
+
+- **Le « + » de la barre est retiré de ce lot** : depuis le 4 déc. soir (Julien : « mets le + en haut de la page à côté du
+  Scan »), la barre du bas est 5 onglets égaux SANS « + » (`src/App.jsx`, `BoutonNouveauHaut`). `BarreOnglets.jsx`,
+  `natif.css`, `audit-style-vintex`, les bancs `barre-achats`, `natif-coque`, `preparer-photos` reprennent main ; les bancs
+  `barre-plus-centre` et `barre-plus-planche` sont supprimés ; `audit-photos-parcours` perd C2 et sa mutation.
+- **Le parcours reste** : la frise, les pastilles du dossier, l'aperçu (photo = la couverture relue de `PhotosArticle`, #1662).
+  L'étape Achat et la rangée du bloc « Avant de publier » appellent la MÊME fonction, `ouvrirRelier(f)` (#1660).
+- `audit-photos-parcours` 18 verts, `--prouve` 6/6 mutations rouges.

@@ -60,7 +60,7 @@ function baseRangee() {
   }
   // Plusieurs transporteurs, LUS sur l'étiquette (`transporteurPdf`, comme la passe des PDF) : Mondial Relay, Relais Colis, Colissimo, Chronopost.
   const TR = ['Mondial Relay', 'Relais Colis', 'Colissimo', 'Chronopost'];
-  let k = 0; for (const r of b.rows) if (/^email_bord_/.test(r.id) && r.data) r.data.transporteurPdf = TR[k++ % TR.length];
+  let k = 0; for (const r of b.rows) if (/^email\\?_bord\\?_/.test(r.id) && r.data) r.data.transporteurPdf = TR[k++ % TR.length];
   return b;
 }
 
@@ -70,7 +70,8 @@ function mesure() {
   const dans = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
   // Rogné par un parent qui coupe (overflow ≠ visible) ?
   const rogne = (e, jusqua) => { const r = R(e); for (let p = e.parentElement; p && p !== jusqua.parentElement; p = p.parentElement) { const cs = getComputedStyle(p); if (/hidden|clip|auto|scroll/.test(cs.overflow + cs.overflowX + cs.overflowY) && !dans(r, R(p))) return true; } return false; };
-  const MOTS = /(?<!\p{L})(En route|Livrée?|Terminée|Au relais|Remboursée?|Commande finalisée|À expédier)(?!\p{L})/giu;
+  // (4 déc.) + « À envoyer », « À vérifier » : les mots de la règle (`commande.statut.*`) remplacent « À expédier ».
+  const MOTS = /(?<!\p{L})(En route|Livrée?|Terminée|Au relais|Remboursée?|Commande finalisée|À expédier|À envoyer|À vérifier)(?!\p{L})/giu;
   const rangs = [...document.querySelectorAll('.vrm-main [data-vn-rang], .vrm-main [data-vn-route], .vrm-main [data-toutes-vente]')].filter((r) => r.classList.contains('n-rangee')).filter(vis).filter((r) => !r.closest('[role="dialog"], .n-feuille'));
   const out = rangs.slice(0, 40).map((r) => {
     const rr = R(r);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ─────────────────────────────────────────────────────────────────────────────
-// AUDIT « LE PARCOURS D'UN ARTICLE EN ATTENTE ET LE « + » CENTRÉ » (3 déc. 2026, lot photos-parcours) — EXÉCUTE
+// AUDIT « LE PARCOURS D'UN ARTICLE EN ATTENTE » (3 déc. 2026, lot photos-parcours) — EXÉCUTE
 // src/enAttente/parcours.js sur des fiches INVENTÉES (aucun réseau), puis lit le câblage.
 // Julien (3 déc.) : « un meilleur accompagnement, un meilleur suivi » ; « Le plus en bas […] il est même pas centré ».
 //   P1  cinq étapes, dans l'ordre Photos → N° → Infos → Achat → Publier ; la 1re pas faite est « en cours » ;
@@ -9,7 +9,8 @@
 //   P4  photos : rien de connu ⇒ « à faire » (jamais « fait » sur une supposition) ;
 //   P5  50 fiches au MÊME titre et à la même marque, sans lien : aucune n'a l'achat « fait » ;
 //   C1  le câblage : la frise et les pastilles sont rendues ; l'étape « Achat » ouvre le MÊME relier que la rangée du bloc ;
-//   C2  la barre : le « + » est posé entre deux moitiés ÉGALES (colonnes pondérées), pas entre cinq colonnes égales.
+//   (7 déc.) C2 — le « + » dans la barre — retiré : depuis le 4 déc. (Julien : « mets le + en haut de la page à côté du Scan »)
+//       la barre du bas est 5 onglets égaux, sans « + ».
 // Lancer : node scripts/audit-photos-parcours.cjs [--prouve] (--prouve : chaque mutation doit rougir).
 // ─────────────────────────────────────────────────────────────────────────────
 'use strict';
@@ -25,7 +26,6 @@ const MUTS = {
   'ordre-change': ['src/enAttente/parcours.js', "export const ETAPES = Object.freeze(['photos', 'numero', 'infos', 'achat', 'publier']);", "export const ETAPES = Object.freeze(['numero', 'photos', 'infos', 'achat', 'publier']);"],
   'frise-pas-rendue': ['src/enAttente/EnAttente.jsx', "<Frise parcours={parcours} onEtape={onEtape} attrs={{ 'data-ea-parcours': f.numero }}/>", ''],
   'achat-autre-chemin': ['src/enAttente/EnAttente.jsx', 'onMini={onMini} onRelier={relierAchat} onDelier={onDelier}/>', 'onMini={onMini} onRelier={null} onDelier={onDelier}/>'],
-  'plus-colonnes-egales': ['src/natif/BarreOnglets.jsx', 'repeat(${k}, minmax(0, ${kd || 1}fr)) var(--n-l-plus, 56px) repeat(${kd}, minmax(0, ${k || 1}fr))', 'repeat(${k}, minmax(0, 1fr)) var(--n-l-plus, 56px) repeat(${kd}, minmax(0, 1fr))'],
 };
 
 if (process.argv.includes('--prouve')) {
@@ -82,8 +82,6 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(/pastilleSous=\{<Pastilles parcours=\{parcoursDe\(f\)\}\/>\}/.test(ea), 'C1 les pastilles sont rendues sur chaque rangée du dossier');
   dit(/onRelier=\{relierAchat\}/.test(ea) && /cle === 'achat' && relierAchat/.test(ea), 'C1 l\'étape Achat ouvre le même relier que la rangée du bloc');
   dit(/<Apercu /.test(ea), 'C1 l\'aperçu de l\'annonce est rendu');
-  const bo = sansCommentaires(lire('src/natif/BarreOnglets.jsx'));
-  dit(/minmax\(0, \$\{kd \|\| 1\}fr\)\) var\(--n-l-plus, 56px\) repeat\(\$\{kd\}, minmax\(0, \$\{k \|\| 1\}fr\)\)/.test(bo), 'C2 le « + » entre deux moitiés égales (colonnes pondérées)');
   console.log(`\n${ok} ✅  ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })();

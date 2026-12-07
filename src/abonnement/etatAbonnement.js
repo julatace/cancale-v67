@@ -71,7 +71,8 @@ export function rappelEssai(e) {
   const texte = e.etat === 'essai-resilie'
     ? `Ton essai gratuit se termine ${quand}. Rien ne sera prélevé : tu l'as résilié.`
     : `Ton essai gratuit se termine ${quand}${e.finLe ? ` (le ${e.finLe})` : ''} : ${e.prixAbonnement ? `ensuite ${e.prixAbonnement}` : "ensuite l'abonnement démarre"}, sauf si tu résilies avant.`;
-  return { seuil, jours: e.jours, texte };
+  // (4 déc., A4) Les morceaux, pour que la coque dise la même phrase dans la langue choisie (`tr`, abo.rappel.*).
+  return { seuil, jours: e.jours, texte, resilie: e.etat === 'essai-resilie', finLe: e.finLe || '', prix: e.prixAbonnement || '' };
 }
 
 // ── LA GARDE D'ÉCRITURE EN LECTURE SEULE ────────────────────────────────────

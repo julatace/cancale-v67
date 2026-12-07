@@ -28,7 +28,7 @@ export function gesteDuPanneau(page, action) {
   if (p === 'prix') return a === 'baisser' ? 'baisser' : 'prix';
   if (p === 'republier') return 'republier';
   if (p === 'publier') return a === 'creer' || a === 'deposer' ? 'creer' : 'publier';
-  if (p === 'annonces') return a === 'supprimer' ? 'supprimer' : 'pause';
+  if (p === 'annonces') return a === 'supprimer' ? 'supprimer' : a === 'republier' ? 'republier' : 'pause';
   if (p === 'messages') return 'repondre';
   if (p === 'offres') return 'offre';
   if (p === 'favoris') return 'favoris';

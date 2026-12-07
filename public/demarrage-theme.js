@@ -35,6 +35,21 @@
     var st = lire('vrm_style');
     if (['graphite', 'ardoise', 'pierre', 'encre', 'papier', 'verre', 'nuit', 'menthe', 'studio', 'arcade', 'monochrome', 'c3doux'].indexOf(st) >= 0) document.documentElement.setAttribute('data-style', st);
   } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }   // (25 nov.) le défaut est sombre
+  // (1er déc., chargement sans écran vide — Julien : « jamais d'écran blanc ni de Chargement… nu ») UNE SESSION est sur
+  // l'appareil et la page est l'app : l'écran de démarrage peint la FORME de la coque (index.html `.vrm-boot-sq`) au lieu du
+  // logo seul. La forme suit l'écran du lien (`?tab=`) : Aujourd'hui, Argent, ou une liste ; un autre lien (connexion,
+  // e-mail, Discord, impression…) ou une autre page ⇒ rien n'est posé (le logo, comme avant). Ne lit QUE la présence de la
+  // session (jamais son contenu) ; la coque montée prend la place (src/demarrage.js).
+  try {
+    var ls = window.localStorage;
+    var session = !!(ls && (ls.getItem('vrm_session') || ls.getItem('vrm_acces_direct') === '1'));
+    var chemin = location.pathname || '/';
+    var q = new URLSearchParams(location.search || '');
+    var t = q.get('tab') || '';
+    var autresLiens = /[?&](connexion|inscription|code|error|error_description|type|lier-extension|confirmer-adresse|parrain|film|exemple|print|achat|ebay|discord)(=|&|$)/.test(location.search || '');
+    var forme = !t || t === 'journee' ? 'journee' : t === 'compta' ? 'compta' : /^(annonces|ventes|achats|messages|garage|emails)$/.test(t) ? 'liste' : '';
+    if (session && forme && !autresLiens && (chemin === '/' || chemin === '/index.html')) document.documentElement.setAttribute('data-vrm-boot-forme', forme);
+  } catch (e) {}
   // « Recharger » de l'écran de démarrage (au-delà de 8 s) : avant tout JavaScript de l'app (c'est quand
   // elle ne vient pas qu'on le touche). Il OUBLIE la coquille gardée par le service worker (la page `/`,
   // jamais les fichiers ni les réserves du hors ligne) puis relit : une coquille d'une ancienne version

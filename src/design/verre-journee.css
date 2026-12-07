@@ -235,29 +235,6 @@
   :root:root:root:root:root:root:root body .sj-journee[data-sj-ordi="1"] .vrm-jv2-frise { flex: 0 0 auto !important; margin-left: auto !important; }
   :root:root:root:root:root:root:root body .sj-journee[data-sj-ordi="1"] .vrm-jv2-quand { flex: 1 0 100% !important; justify-content: flex-end !important; }
   /* « À sortir en premier » : UN verre ; la photo 150 px à gauche, le reste à droite ; la suite sous un filet. */
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] {
-    margin: 0 !important; padding: 14px 16px 12px !important; border-radius: 22px !important; color: var(--sv-encre) !important;
-    background: linear-gradient(180deg, var(--sv-verre), var(--sv-verre-2)) !important; box-shadow: var(--sv-ombre) !important;
-    --sb-encre: var(--sv-encre) !important; --sb-encre-2: var(--sv-encre-2) !important; --sb-lien: var(--sv-lien) !important; --sb-ambre: var(--sv-ambre) !important;
-  }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-sec { margin: 0 0 10px !important; color: var(--sv-encre) !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-sec > :is(b, span) { color: var(--sv-encre) !important; font-size: 16px !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-sec > span { font-size: 13px !important; color: var(--sv-encre-2) !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-regle { color: var(--sv-encre-2) !important; margin: -4px 0 10px !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] :is(.vrm-so-carte, .vrm-so-suite) { background: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-carte:not(.vrm-so-d):not(.vrm-so-fin) {
-    display: grid !important; grid-template-columns: 150px minmax(0, 1fr) !important; grid-template-areas: "ph m" "ph ou" "plein plein" "touche touche" !important; column-gap: 16px !important; align-items: start !important;
-  }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-ph { grid-area: ph !important; width: 150px !important; height: 150px !important; box-shadow: 0 10px 22px -10px rgb(27 27 31 / .55) !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-m { grid-area: m !important; padding: 0 !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-m > b { font-size: 19px !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] :is(.vrm-so-ou, .vrm-so-inc) { grid-area: ou !important; margin-top: 10px !important; padding: 10px 12px !important; border-radius: 14px !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-ou-t > b { font-size: 17px !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-ou-t > em { font-size: 14px !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-plein { grid-area: plein !important; margin-top: 12px !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-touche { grid-area: touche !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-suite { margin-top: 12px !important; padding-top: 10px !important; border-top: 1px solid rgb(28 28 32 / .10) !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-ss { padding: 4px 0 !important; min-height: 50px !important; }
   /* Le mois : la valeur 22/750, son libellé dessous. */
   :root:root:root:root:root:root:root body .sj-journee[data-sj-ordi="1"] .sj-col-c1 > .sj-t-mois { padding: 12px 4px !important; }
   :root:root:root:root:root:root:root body .sj-journee[data-sj-ordi="1"] .sj-t-mois .vrm-fu-case > b { font-size: 22px !important; margin-top: 0 !important; }
@@ -300,9 +277,6 @@
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
 @media (max-width: 1399px) {
   :root:root:root:root:root:root:root body .sj-journee[data-sj-ordi="1"] :is(.vrm-jv2-grand, .vrm-jv2-grand.vrm-fu-grand) { font-size: 52px !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] :is(.vrm-so-site, .vrm-so-rang) { display: none !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-carte:not(.vrm-so-d):not(.vrm-so-fin) { grid-template-columns: 110px minmax(0, 1fr) !important; }
-  :root:root:root:root:root:root:root body .sj-journee .vrm-so[data-sortir-ordi] .vrm-so-ph { width: 110px !important; height: 110px !important; }
 }
 }
 

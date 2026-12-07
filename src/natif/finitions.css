@@ -41,3 +41,155 @@
   :root:not([data-theme="dark"]) .n-carte-corps, :root:not([data-theme="dark"]) .n-tuiles-pied { border: 0; box-shadow: 0 0 0 var(--n-filet) var(--n-filet-c), 0 1px 3px rgb(29 29 31 / .05); }
   :root:not([data-theme="dark"]) .n-heros { box-shadow: inset 0 0 0 var(--n-filet) var(--n-filet-c), var(--n-reflet), 0 1px 3px rgb(29 29 31 / .05); }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   (4 déc. 2026, soir) GRIS PARTOUT, BOUTONS « NET ET PLAT » — Julien, mot pour mot : « ne modifie pas ma journée, tu laisses ça
+   comme ça […] améliorer le design de boutons que tu trouves mal fait […] oublie totalement le design en noir, tu remets tout en
+   gris foncé comme c'est actuellement sur ma journée » ; « sauf bien sûr, les pop-up, ils sont très bien ».
+   ⇒ Couche `vrm-net` (nommée LA PREMIÈRE dans index.html : pour un `!important`, la première couche gagne). Chaque règle de
+   CONTENU porte `EX` : elle ne touche NI Ma journée (`.vrm-main[data-ecran="journee"]`), NI le Stock (il a sa propre session), NI une fenêtre par-dessus (feuille,
+   confirmation, écran plein, fiche d'une paire). La coque (latérale, barre du haut, barre du bas) change partout.
+   Bancs : une-famille-fond (fonds), boutons-net-plat (inventaire), journee-intacte (Ma journée et pop-ups = main au pixel).
+   Aucune disposition d'écran ne bouge.
+   ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+@layer vrm-net {
+  /* ── LA COQUE : la latérale (libellés entiers, « Nouveau » secondaire, l'entrée ouverte sans vert), la barre du haut au
+     téléphone (Scan et « + » 32 px visibles, 44 au toucher), la barre du bas (5 onglets, l'ouvert en clair, jamais vert) ── */
+  .n-laterale-plus { background: var(--n-carte-2) !important; color: var(--n-encre) !important; box-shadow: none !important; border: 0 !important; border-radius: 8px !important; background-image: none !important; }
+  .n-laterale-plus .n-laterale-plus-disque { background: transparent !important; color: inherit !important; box-shadow: none !important; }
+  .n-laterale-compte-nom { text-transform: none !important; letter-spacing: 0 !important; white-space: normal !important; overflow-wrap: anywhere;
+    display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important; text-overflow: clip !important; }
+  .n-laterale-outils { display: grid !important; grid-template-columns: 1fr 1fr; gap: 2px 4px !important; }
+  .n-laterale-outils > * { flex-direction: row !important; justify-content: flex-start !important; gap: 6px !important; min-height: 28px !important; height: 28px !important; padding: 0 6px !important; width: auto !important; }
+  .n-laterale-outils { gap: 0 4px !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+  .n-laterale-outil-mot { font-size: 13px !important; line-height: 16px !important; white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; }
+  .n-laterale-entree::before { display: none !important; }
+  .n-laterale-entree, .n-laterale-compte { box-shadow: none !important; background-image: none !important; }
+  .n-laterale-entree[aria-current] { background: var(--n-carte-2) !important; color: var(--n-encre) !important; }
+  .n-laterale-entree[aria-current] .n-laterale-icone { color: var(--n-encre) !important; }
+  .n-tete-nouveau, .n-barre-droite [data-n-tete-scanner] { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important;
+    padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 9px !important; background: transparent !important; box-shadow: none !important;
+    display: grid !important; place-items: center; flex: none !important; color: var(--n-encre) !important; cursor: pointer; }
+  :is(.n-tete-nouveau, .n-barre-droite [data-n-tete-scanner]) > .n-bouton-icone { width: 32px !important; height: 32px !important; border-radius: 9px !important;
+    display: grid !important; place-items: center; box-sizing: border-box; margin: 0 !important; }
+  .n-tete-nouveau > .n-bouton-icone { border: 1.5px solid var(--n-encre) !important; background: transparent !important; }
+  html[data-theme="dark"] .n-tete-nouveau > .n-bouton-icone { border-color: #F4F4F5 !important; color: #F4F4F5 !important; }
+  .n-barre-droite [data-n-tete-scanner] > .n-bouton-icone { background: var(--n-carte-2) !important; }
+  .n-tete-nouveau:focus-visible { outline: 2px solid var(--n-encre) !important; outline-offset: -4px; }
+  .n-tete-nouveau[aria-expanded="true"] svg { transform: rotate(45deg); }
+  :is(.n-tete-nouveau, .n-barre-droite [data-n-tete-scanner]) svg { width: 16px !important; height: 16px !important; }
+  .n-onglet[aria-current] { color: var(--n-encre) !important; }
+  .n-onglet[aria-current] :is(.n-onglet-icone, .n-onglet-libelle) { color: var(--n-encre) !important; }
+  .n-onglet[aria-current] .n-onglet-icone { background: var(--n-carte-2) !important; }
+  .n-onglet:not([aria-current]) :is(.n-onglet-icone, .n-onglet-libelle) { color: var(--n-encre-2) !important; }
+
+  /* ── Ventes : « Mes envois » sans tirets verts ni bloc sombre ; le logo du site en gris ; « relier | + prix » en UNE capsule ── */
+  .vrm-envs-piste:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { display: none !important; }
+  .vrm-envs:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background: transparent !important; box-shadow: none !important; padding-inline: 0 !important; }
+  .vrm-envs-tuile:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background: var(--n-carte) !important; box-shadow: inset 0 0 0 1px var(--n-bord) !important; }
+  .vrm-envs-tuile[data-mes-envois-n="0"]:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) .vrm-envs-n { color: var(--n-encre-3) !important; }
+  .vrm-envs-tuile[aria-pressed="true"]:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { box-shadow: inset 0 0 0 1.5px var(--n-encre) !important; }
+  .n-tt-td:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) .n-logo-site { filter: grayscale(1); opacity: .8; }
+  .n-vt-achat[data-vt-achat="libre"]:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { display: inline-flex !important; align-items: stretch; gap: 0 !important; height: 32px; border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--n-bord) !important; overflow: hidden; }
+  .n-vt-achat[data-vt-achat="libre"]:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) > * { border: 0 !important; box-shadow: none !important; background: transparent !important; border-radius: 0 !important;
+    height: 32px !important; min-height: 32px !important; margin: 0 !important; }
+  .n-vt-achat[data-vt-achat="libre"]:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) .n-vt-relier { width: 34px !important; min-width: 34px !important; padding: 0 !important; display: grid !important; place-items: center; }
+  .n-vt-achat[data-vt-achat="libre"]:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) .n-vt-plus-prix { padding: 0 10px !important; color: var(--n-encre-2) !important; border-left: 1px solid var(--n-bord) !important; font-size: 13px !important; }
+  .n-vt-achat[data-vt-achat="libre"]:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) > *:hover { background: var(--n-carte-2) !important; }
+
+  /* ── Messages (« les cases sont mal séparées et fondues avec le fond ») : liste et conversation = deux cartes nettes ;
+     chaque conversation sa carte (un cran plus claire, filet, 6 px) ; l'ouverte cerclée ── */
+  /* (5 déc., Julien : « mal agencé […] vraiment pas ouf ») Au TÉLÉPHONE seulement : à l'ordinateur, Messages est une
+     messagerie (liste pleine hauteur sans carte, rangées à filets — src/natif/ecrans/messages-visuel.css, même couche). */
+  @media (max-width: 999px) {
+  .vrm-message-workspace :is(.vrm-inbox-column, .vrm-chat-column) { background: var(--n-carte) !important; box-shadow: inset 0 0 0 1px var(--n-bord) !important; border-radius: 16px !important; }
+  .vrm-message-workspace .vg-ms-liste { display: flex !important; flex-direction: column; gap: 6px !important; }
+  .vrm-message-workspace .vg-fil { background: var(--n-carte-2) !important; box-shadow: none !important; border: 1px solid var(--n-bord) !important; border-radius: 12px !important; }
+  .vrm-message-workspace .vg-fil.is-current { border: 1.5px solid var(--n-encre) !important; }
+  }
+  .vrm-message-workspace .vrm-chat-column :is(.vrm-chat-overlay.vrm-chat-inline, .vrm-chat-panel) { background: transparent !important; box-shadow: none !important; }
+  .vrm-message-workspace .vrm-chat-column :is(.vrm-chat-paire, .vrm-mp-autre-prix) { background: var(--n-carte-2) !important; box-shadow: inset 0 0 0 1px var(--n-bord) !important; }
+
+  /* ── « NET ET PLAT » : coins 8, aucune ombre, aucun dégradé, 44 px (36 dans une rangée), graisse 600 ; principal clair (jamais
+     vert), secondaire d'un cran, discret = le texte, icône carrée, supprimer NEUTRE ; segmentés, plaque N° ── */
+  :is(.sb-btn-plein, .sb-touche, .sb-rond, .n-bouton, .vrm-b, [data-n-famille="second"], [data-n-famille="rond"], [data-n-famille="puce"]):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) {
+    border-radius: 8px !important; box-shadow: none !important; background-image: none !important; text-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important; font-weight: 600 !important; }
+  :is(.sb-btn-plein, .sb-touche, .n-bouton, .vrm-b):not(.sb-lien):not([data-n-variante="lien"]):not([data-n-variante="texte"]):not([data-n-variante="discret"]):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { min-height: 44px !important; }
+  :is(.n-rangee, .n-tt-td, .vg-fil, .vrm-rf-ligne, li) :is(.sb-touche, .n-bouton, .vrm-b, [data-n-famille="second"]):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { min-height: 36px !important; }
+  :is(.sb-btn-plein, .n-bouton[data-n-variante="plein"], .n-bouton[data-n-variante="primaire"], .vrm-b.vrm-b-primaire):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background-color: var(--n-encre) !important; color: var(--n-sur-inverse, #FFFFFF) !important; border: 0 !important; }
+  html[data-theme="dark"] :is(.sb-btn-plein, .n-bouton[data-n-variante="plein"], .n-bouton[data-n-variante="primaire"], .vrm-b.vrm-b-primaire):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background-color: #F4F4F5 !important; color: #15171A !important; }
+  html[data-theme="dark"] :is(.sb-btn-plein, .n-bouton[data-n-variante="plein"], .n-bouton[data-n-variante="primaire"], .vrm-b.vrm-b-primaire):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) * { color: inherit !important; }
+  :is(.sb-touche, .n-bouton[data-n-variante="teinte"], .n-bouton[data-n-variante="secondaire"], .vrm-b.vrm-b-secondaire, [data-n-famille="second"]):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) {
+    background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; border: 0 !important; }
+  :is(.sb-lien, .n-bouton[data-n-variante="lien"], .n-bouton[data-n-variante="texte"], .n-bouton[data-n-variante="discret"], .vrm-b.vrm-b-discret, [data-n-famille="lien"]):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) {
+    background: transparent !important; box-shadow: none !important; border: 0 !important; }
+  .sb-lien:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { color: var(--n-encre) !important; }
+  :is(.sb-rond, [data-n-famille="rond"]):not(.n-barre-droite *):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { width: 44px; min-width: 44px !important; min-height: 44px !important; background-color: var(--n-carte-2) !important; border: 0 !important; }
+  /* dans une RANGÉE de liste, le bouton-icône (« ⋯ ») reste nu : il tient toute la hauteur de la rangée, un fond y ferait une bande */
+  :is(.n-ar, .n-rangee, .n-tt-td, li, tr) :is(.sb-rond, [data-n-famille="rond"]):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background-color: transparent !important; }
+  :is(.n-bouton[data-n-variante="destructif"], .n-bouton[data-n-variante="danger"], .vrm-b.vrm-b-danger):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; border: 1px solid var(--n-bord) !important; }
+  :is(.n-bouton-icone-seule, .vrm-pop-chip, .vrm-seg-btn, .vrm-achats-serie, .vrm-relier-achat):not(.n-barre-droite *):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { border-radius: 8px !important; box-shadow: none !important; background-image: none !important; }
+  :is(.vg-carte, .vrm-set-ligne):is([role="button"], button):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { border-radius: 12px !important; box-shadow: none !important; background-image: none !important; }
+  .vg-a-vendu:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { border-radius: 12px !important; }
+  .vrm-fu-case:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { box-shadow: none !important; background-image: none !important; }
+  /* Argent : les rangées-tuiles (« Vendu 324 € »…) et les cartes « À venir » : coins de carte, sans ombre */
+  :is(.n-arg-l-touche, .n-agv-av-carte):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { border-radius: 12px !important; box-shadow: none !important; background-image: none !important; }
+  :is(.vg-a-vendu, .vrm-set-ligne):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) * { text-overflow: clip !important; white-space: normal !important; }
+  .n-segmente:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { border-radius: 8px !important; background: var(--n-carte-2) !important; box-shadow: none !important; border: 0 !important; }
+  .n-segmente:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) .n-segmente-curseur { border-radius: 6px !important; background: #F4F4F5 !important; box-shadow: none !important; }
+  html:not([data-theme="dark"]) .n-segmente:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) .n-segmente-curseur { background: #FFFFFF !important; }
+  .n-segmente:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) .n-segmente-choix[aria-checked="true"], .n-segmente:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) .n-segmente-choix[aria-checked="true"] * { color: #15171A !important; }
+  .vrm-seg:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { border-radius: 8px !important; background: var(--n-carte-2) !important; box-shadow: none !important; border: 0 !important; }
+  .vrm-seg:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) .vrm-seg-btn { border-radius: 6px !important; box-shadow: none !important; background: transparent !important; color: var(--n-encre) !important; }
+  .vrm-seg:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) .vrm-seg-btn:is([aria-current], [aria-pressed="true"]) { background: #F4F4F5 !important; color: #15171A !important; }
+  html:not([data-theme="dark"]) .vrm-seg:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) .vrm-seg-btn:is([aria-current], [aria-pressed="true"]) { background: #FFFFFF !important; }
+  .n-plaque:not([data-n-doublon="1"]):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background: var(--n-carte-2) !important; color: var(--n-encre) !important; border: 0 !important; border-radius: 4px !important;
+    box-shadow: inset 3px 0 0 var(--n-encre) !important; padding-left: 8px !important; }
+  .n-plaque:not([data-n-doublon="1"]):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) * { color: var(--n-encre) !important; }
+  .n-plaque:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) .n-plaque-numero { font-weight: 800 !important; }
+
+  /* ── LE VERT NE DIT QUE L'ARGENT (hors Ma journée et Stock) : l'accent des écrans passe à l'encre ; les diodes, points d'état,
+     « +N autres », l'étiquette « En ligne », l'interrupteur allumé (vert codé en dur, `--vrm-sw`) ne sont plus verts ── */
+  html[data-theme="dark"] .vrm-main:not([data-ecran="journee"]):not([data-ecran="garage"]) { --n-accent: var(--n-encre); --n-teinte: rgb(255 255 255 / .10); }
+  .vg-av-plus:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { color: var(--n-encre-2) !important; }
+  .vrm-seg-btn:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *)::after, button[data-vue-toutes]:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *)::after { background: var(--n-encre) !important; }
+  .vrm-main summary:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *)::after { color: var(--n-encre-2) !important; }
+  .n-tt-compte-point:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background: var(--n-encre-2) !important; }
+  .n-tt-etiquette:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { color: var(--n-encre) !important; }
+  .vrm-pm-alerte-point:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *)::after { background: var(--n-encre) !important; color: var(--n-encre) !important; }
+  .vrm-pm-cat-ic:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; }
+  .vrm-switch:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *), .vrm-switch:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *)::before { border-radius: 6px !important; }
+  .vrm-switch:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *)::after { border-radius: 4px !important; }
+  html[data-theme="dark"] .vrm-switch[aria-checked="true"]:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *)::before { background: #F4F4F5 !important; }
+  html[data-theme="dark"] .vrm-switch[aria-checked="true"]:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *)::after { background: #15171A !important; }
+
+  /* Achats : « N achats arrivés sans vente » prend la largeur de la colonne (il s'arrêtait à 301 px sur 358) ; un champ de recherche
+     trop étroit pour son exemple finit par « … » (jamais coupé net au milieu d'un mot) */
+  .vrm-achats-serie:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { width: -webkit-fill-available !important; width: stretch !important; max-width: 100%; box-sizing: border-box; padding: 12px 16px !important; }
+  .n-recherche-champ:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { text-overflow: ellipsis !important; }
+  .n-recherche-champ:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *)::placeholder { text-overflow: ellipsis; }
+
+  /* la carte du compte (latérale) ouverte : le cran plus clair, jamais un voile vert ; les étiquettes d'état (« En ligne »…) neutres */
+  .n-laterale-compte[aria-current] { background: var(--n-carte-2) !important; color: var(--n-encre) !important; }
+  .n-tt-etiquette:is([data-tt-ton="vert"], [data-tt-ton="teal"]):not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background: var(--n-carte-2) !important; color: var(--n-encre) !important; border-color: transparent !important; box-shadow: none !important; }
+
+  /* Annonces : le logo du site n'est écrit qu'UNE fois — l'en-tête du groupe (le compte, avec son logo) le porte déjà */
+  .vrm-main[data-ecran="annonces"] :is(.n-tt-th[data-tt-th="site"], .n-tt-td[data-tt-col="site"]) { display: none !important; }
+  /* Ventes au téléphone : « Relier un achat » est un LIEN discret aligné sur le texte de la vente (plus un bouton cerclé centré) ;
+     l'en-tête du premier groupe ne laisse plus un trou sous « À faire » */
+  .vrm-main[data-ecran="ventes"] .n-rangee-pied .vrm-vl-pied:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { justify-content: flex-start !important; padding-left: 0 !important; margin-top: -4px !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-relier-achat:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+    min-height: 44px !important; height: 44px !important; color: var(--n-encre-2) !important; font-weight: 600 !important; }
+  .vrm-main[data-ecran="ventes"] .n-groupe > .n-groupe-tete:not(:is(.vrm-main[data-ecran="journee"], .vrm-main[data-ecran="garage"], [role="dialog"], [aria-modal="true"], .n-feuille, [data-n-feuille], .vrm-fs, .vrm-fp, .vrm-confirmation, .n-fiche, [data-fiche-paire]) *) { margin-top: 8px !important; }
+
+  /* Annonces à l'ordinateur : le titre n'est plus rogné (le voile de la barre collante descendait de 32 px sur lui) et la cloche
+     monte sur la ligne du titre, à droite (une île, §7) — plus de bande vide de 120 px avec une cloche seule. */
+  @media (min-width: 1024px) {
+    html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="annonces"] > .vrm-barre-haut::before { display: none !important; }
+    html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="annonces"] > .vrm-barre-haut { margin-top: -58px !important; margin-left: auto !important; margin-right: 16px !important; width: max-content !important;
+      background: transparent !important; box-shadow: none !important; border: 0 !important; pointer-events: none; }
+    html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="annonces"] > .vrm-barre-haut > * { pointer-events: auto; }
+  }
+}

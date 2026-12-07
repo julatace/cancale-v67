@@ -76,8 +76,10 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
     e.preventDefault(); e.stopPropagation();
     try { scene.current.setPointerCapture(e.pointerId); } catch (_) {}
     const b = ref.current.boites[quoi], pt = enPoints(e);
-    const taille = !!(e.target.closest && e.target.closest('[data-tampon-poignee]'));
-    geste.current = { quoi, type: taille ? 'taille' : 'glisse', dx: pt.x - b.x, dy: pt.y - b.y, x0: pt.x, w0: b.w, h0: b.h, avant: { ...b } };
+    const poig = e.target.closest ? e.target.closest('[data-tampon-poignee]') : null, taille = !!poig;
+    // (5 déc.) La poignée passée à gauche / en haut : le tampon grandit vers elle (le coin opposé reste en place).
+    const gauche = !!(poig && poig.classList.contains('vrm-tampon-poignee-g')), dessus = !!(poig && poig.classList.contains('vrm-tampon-poignee-h'));
+    geste.current = { quoi, type: taille ? 'taille' : 'glisse', dx: pt.x - b.x, dy: pt.y - b.y, x0: pt.x, w0: b.w, h0: b.h, avant: { ...b }, gauche, dessus };
     setActif(quoi);
   };
   const bouge = (e) => {
@@ -91,8 +93,8 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
       const [u, v] = [...pointeurs.current.values()], f = Math.max(0.4, Math.min(3, Math.hypot(u.x - v.x, u.y - v.y) / G.d0));
       n = borner({ ...b, w: G.w0 * f, h: G.h0 * f, x: G.cx - G.w0 * f / 2, y: G.cy - G.h0 * f / 2 });
     } else if (G.type === 'taille') {
-      const pt = enPoints(e), f = Math.max(0.4, Math.min(3, (G.w0 + (pt.x - G.x0)) / G.w0));
-      n = borner({ ...b, w: G.w0 * f, h: G.h0 * f });
+      const pt = enPoints(e), f = Math.max(0.4, Math.min(3, (G.w0 + (G.gauche ? G.x0 - pt.x : pt.x - G.x0)) / G.w0));
+      n = borner({ ...b, w: G.w0 * f, h: G.h0 * f, x: G.gauche ? G.avant.x + G.w0 - G.w0 * f : b.x, y: G.dessus ? G.avant.y + G.h0 - G.h0 * f : b.y });
     } else {
       const pt = enPoints(e);
       const brut = borner({ ...b, x: pt.x - G.dx, y: pt.y - G.dy });
@@ -128,6 +130,10 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
   const boite = (quoi) => {
     const b = boites[quoi]; if (!b) return null;
     const refusee = actif === quoi && !!surInterdit(b, quoi);
+    // (5 déc., capture de Julien : le rond vert déborde du cadre) La poignée reste DANS la page montrée : au coin bas-droit du
+    // tampon d'ordinaire ; contre le bord droit ou bas de la page, elle passe du côté gauche ou haut (jamais coupée).
+    const D = compact ? 32 : 44, Wp = p ? p.W * ppt : 0, Hp = p ? p.H * ppt : 0;
+    const pg = { g: !!p && b.x * ppt + b.w * ppt + D > Wp && b.x * ppt - D >= 0, h: !!p && b.y * ppt + b.h * ppt + D > Hp && b.y * ppt - D >= 0 };
     if (quoi === 'm') return (
       <div key={quoi} data-tampon-el={quoi} data-verrou="1" data-x={b.x.toFixed(2)} data-y={b.y.toFixed(2)} data-w={b.w.toFixed(2)} data-h={b.h.toFixed(2)}
         role="img" aria-label={libelles.mVerrou || libelles[quoi] || quoi} className="vrm-tampons-el vrm-tampons-el-m vrm-tampons-el-verrou"
@@ -138,7 +144,7 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
         tabIndex={0} role="slider" aria-label={libelles[quoi] || quoi} aria-valuetext={`${Math.round(b.x)}, ${Math.round(b.y)}`} onKeyDown={clavier(quoi)}
         className={'vrm-tampons-el' + (quoi === 'm' ? ' vrm-tampons-el-m' : '') + (refusee ? ' vrm-tampons-el-refus' : '') + (compact ? ' vrm-tampons-el-compact' : '')}
         style={{ left: b.x * ppt, top: b.y * ppt, width: b.w * ppt, height: b.h * ppt }}>
-        <span className="vrm-tampon-poignee" data-tampon-poignee="1" aria-hidden="true"><i/></span>
+        <span className={'vrm-tampon-poignee' + (pg.g ? ' vrm-tampon-poignee-g' : '') + (pg.h ? ' vrm-tampon-poignee-h' : '')} data-tampon-poignee="1" data-poignee-cote={(pg.h ? 'haut' : 'bas') + '-' + (pg.g ? 'gauche' : 'droite')} aria-hidden="true"><i/></span>
       </div>
     );
   };

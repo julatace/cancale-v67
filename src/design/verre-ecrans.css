@@ -58,6 +58,10 @@
 :root:root:root body .vg-a-vendu .vrm-argent-w-n :is(.eur, small) { font: inherit !important; letter-spacing: inherit !important; color: inherit !important; vertical-align: baseline !important; position: static !important; }
 :root:root:root body .vg-a-vendu .vrm-argent-w-n small { font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; margin-right: 4px; }
 :root:root:root body .vg-a-vendu-sous { display: block; margin-top: 6px; font: 600 13.5px/1.3 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-clair) !important; }
+/* (1er déc., chargement sans écran vide) UNE ligne, toujours : la note « lecture… » qui s'y ajoute le temps d'une lecture la faisait
+   passer sur deux lignes, puis revenir à une — tout Argent remontait de 16 px (CLS 0,07 à 390, 0,17 à 1512, banc chargement-sans-vide). */
+:root:root:root body .vg-a-vendu-sous { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:root:root body .vg-a-vendu-sous .vrm-argent-w-note { display: inline !important; }
 :root:root:root body .vg-a-vendu-sous .vrm-argent-w-note { color: var(--sv-clair-2) !important; font-weight: 500; }
 /* Reçu · Bénéfice : deux verres côte à côte (12/14, chiffre 22/750). */
 :root:root:root body .vg-a-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -213,14 +217,6 @@
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-tuile-val { display: block; max-width: 100%; margin-top: auto; padding-top: 4px; font: 600 12px/1.25 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre-2) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-tuile-val.is-ambre { color: var(--sv-ambre) !important; }
 /* Une catégorie, un panneau : le rond « ‹ » (verre fumé), le surtitre, le grand titre en blanc */
-:root:root:root:root:root:root:root body .vrm-pm .vg-pm-nav { display: flex !important; align-items: center; gap: 12px; min-height: 52px; margin: 0 0 4px !important; flex-wrap: wrap; }
-:root:root:root:root:root:root:root body .vrm-pm .vg-pm-retour { width: 44px !important; height: 44px !important; min-width: 44px !important; padding: 0 !important; margin: 0 !important; border-radius: 50% !important; display: grid !important; place-items: center;
-  background: rgb(40 40 46 / .24) !important; border: 1px solid rgb(255 255 255 / .32) !important; color: #FFFFFF !important; flex: none; }
-:root:root:root:root:root:root:root body .vrm-pm .vg-pm-retour svg { width: 10px; height: 17px; margin-left: -2px; }
-:root:root:root:root:root:root:root body .vrm-pm .vg-pm-nav-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-:root:root:root:root:root:root:root body .vrm-pm .vg-pm-nav-txt small { font: 600 12.5px/1.25 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-clair) !important; }
-:root:root:root:root:root:root:root body .vrm-pm .vg-pm-nav-txt h2.vrm-set-sous-h { margin: 1px 0 0 !important; padding: 0 !important; font: 700 26px/1.12 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; color: var(--sv-clair) !important; }
-:root:root:root:root:root:root:root body .vrm-pm .vg-pm-nav > .vrm-settings-status { flex-basis: 100%; }
 /* Les groupes d'une catégorie (téléphone) */
 :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-groupe { margin: 0 !important; }
 :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-titre { margin: 18px 6px 8px !important; padding: 0 !important; font: 700 13px/1.2 var(--sb-police-texte, Inter, sans-serif) !important; letter-spacing: .01em !important; text-transform: none !important; color: var(--sv-clair) !important; }
@@ -264,8 +260,6 @@
 :root:root:root:root:root body .vg-fil + .vg-fil { border-top: 1px solid rgb(28 28 32 / .10) !important; }
 :root:root:root:root:root[data-theme="dark"] body .vg-fil + .vg-fil { border-top-color: rgb(255 255 255 / .10) !important; }
 :root:root:root:root:root body .vg-fil:active, :root:root:root:root:root body .vg-fil.is-current { background: rgb(28 28 32 / .05) !important; }
-:root:root:root:root:root body .vg-fil-ph { width: 44px; height: 44px; flex: none; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: rgb(28 28 32 / .06); color: var(--sv-encre-2) !important; font: 700 16px/1 var(--sb-police-texte, Inter, sans-serif); box-shadow: 0 4px 10px -4px rgb(27 27 31 / .4); }
-:root:root:root:root:root body .vg-fil-ph img { width: 44px; height: 44px; object-fit: cover; display: block; }
 :root:root:root:root:root body .vg-fil-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 :root:root:root:root:root body .vg-fil-1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
 :root:root:root:root:root body .vg-fil-1 b { font: 700 14.5px/1.25 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre) !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -282,9 +276,6 @@
 /* (16 nov., intégration vague A) Ces règles n'étaient jamais montées sur une vraie carte (le banc ecrans-verre-2 n'a pas
    l'extension) : sans `!important`, les règles hors couche gagnaient (grille 3 colonnes, « Accepter 1… » coupé, le plein
    en touche blanche, « 10 0 € »). Banc messages-volets, captures 390 et 1512 vérifiées. */
-:root:root:root:root:root body .vrm-chat-offre .vrm-chat-offre-actions.vg-offre-gestes { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
-:root:root:root:root:root body .vrm-chat-offre .vg-offre-gestes .vg-offre-plein { grid-column: 1 / -1 !important; height: 52px !important; min-height: 52px !important; border-radius: 16px !important; font: 600 15.5px/1 var(--sb-police-texte, Inter, sans-serif) !important;  background: var(--sv-encre) !important; background-image: none !important; color: var(--sv-feuille) !important; border-color: transparent !important; box-shadow: none !important; }
-:root:root:root:root:root body .vrm-chat-offre .vg-offre-gestes .vrm-chat-btn:not(.vg-offre-plein) { height: 48px !important; min-height: 48px !important; border-radius: 14px !important; font: 600 14.5px/1 var(--sb-police-texte, Inter, sans-serif) !important; }
 :root:root:root:root:root body .vrm-offre-comparer.vg-offre-cmp .vrm-offre-comparer-corps { display: flex !important; flex-wrap: wrap !important; align-items: baseline !important; column-gap: 12px !important; row-gap: 4px !important; }
 :root:root:root:root:root body .vrm-offre-comparer.vg-offre-cmp .vrm-offre-article { display: none !important; }
 :root:root:root:root:root body .vrm-offre-comparer.vg-offre-cmp dl { display: contents !important; }
@@ -368,15 +359,6 @@
   background: rgb(249 250 251 / .86) !important; background-image: none !important; border: 1px solid rgb(255 255 255 / .8) !important; color: #1C1C20 !important; box-shadow: none !important; }
 :root:root:root:root:root:root:root[data-theme="dark"] body .vrm-fp:not(.sb-plan) .vrm-fp-outils > button { background: rgb(255 255 255 / .08) !important; border-color: rgb(255 255 255 / .14) !important; color: #F1F2F4 !important; }
 /* La ligne par site (une par annonce : le site, son compte et son état ; le prix à droite) */
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-sites { margin: 10px 0 0; padding: 2px 14px !important; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-site { display: flex; align-items: center; gap: 12px; min-height: 52px; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-site + .vg-fp-site { border-top: 1px solid rgb(28 28 32 / .10); }
-:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-fp .vg-fp-site + .vg-fp-site { border-top-color: rgb(255 255 255 / .10); }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-site-logo { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; background: rgb(28 28 32 / .06); color: var(--sv-encre) !important; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-site-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-site-txt b { font: 700 14px/1.25 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre) !important; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-site-txt small { font: 550 12.5px/1.3 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre-2) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-site-prix { flex: none; font: 700 15px/1.2 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre) !important; }
 
 /* La plaque N° de la paire dans le fil (le fil est un portail, hors de la coque : la plaque claire de la couche n'y arrive pas). */
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-paire :is(.vrm-num, .sb-plaque) {
@@ -534,19 +516,5 @@
 
 /* La fiche en UN écran (Julien : « C'est trop long ») : l'histoire en trois étapes (maquette « Historique »), « Tout voir »
    qui replie le reste, en une touche de verre. */
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-hist { padding: 10px 14px 6px !important; border-radius: 22px !important;
-  background-color: transparent !important; background-image: linear-gradient(180deg, var(--sv-verre), var(--sv-verre-2)) !important; box-shadow: var(--sv-ombre) !important; color: var(--sv-encre) !important; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-hist h3 { margin: 0 0 2px !important; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-hist-l { display: grid; grid-template-columns: 52px 10px 1fr; align-items: center; gap: 10px; min-height: 28px; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-hist-l span { font: 600 12px/1.2 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre-2) !important; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-hist-l i { width: 8px; height: 8px; border-radius: 50%; background: rgb(28 28 32 / .3); }
-:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-fp .vg-fp-hist-l i { background: rgb(255 255 255 / .35); }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-hist-l b { font: 600 13px/1.3 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-plus { margin-top: 10px; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-plus > summary { list-style: none; display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; cursor: pointer;
-  background: rgb(40 40 46 / .24); border: 1px solid rgb(255 255 255 / .32); color: #FFFFFF !important; font: 600 14.5px/1 var(--sb-police-texte, Inter, sans-serif); }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-plus > summary::-webkit-details-marker { display: none; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-plus[open] > summary { margin-bottom: 12px; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-plus > :not(summary) { margin-bottom: 12px; }
 
 } /* fin de @layer vrm-verre */

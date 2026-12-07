@@ -31,7 +31,7 @@ const { metaVersData } = require('./_meta.cjs');
 const { fabriquer } = require('./_bordereaux-inventes.cjs');
 const NM = path.join(__dirname, '..', '..', 'node_modules');
 const PDFJS = path.join(NM, 'pdfjs-dist');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');   // (5 déc.) `BANC_DIST=…` : juger un autre build (avant / mutation)
 const PORT = Number(process.env.BANC_PORT || (20000 + Math.floor(Math.random() * 20000)));
 const SHOTS = process.env.SHOTS || '', VIDEO = process.env.VIDEO || '';
 const VUES = process.env.AB_VUES ? process.env.AB_VUES.split(',') : ['1512', '390'];
@@ -43,7 +43,7 @@ const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_a', domain: 'ww
 const FORMES = ['vinted-go', 'mondial-relay', 'relais-colis', 'chronopost', 'colissimo'];
 const V = [
   { tx: 9501, titre: 'Nike Air Max 90 Infrared', num: '260' },
-  { tx: 9502, titre: 'Adidas Samba OG blanche', num: '261' },
+  { tx: 9502, titre: 'Adidas Handball Spezial marron gomme taille 38 édition limitée collection automne hiver', num: '261' },   // (5 déc.) un titre LONG : jamais coupé (D2)
   { tx: 9503, titre: 'New Balance 550 vert', num: '262' },
   { tx: 9504, titre: 'Asics Gel-Kayano 14 argent', num: '263' },
   { tx: 9505, titre: 'Salomon XT-6 noire', num: '264' },
@@ -130,7 +130,7 @@ async function ouvrir(b, { tactile, LIGNES, regle, video, papier = 'normale', nu
     const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
     if (req.method() !== 'GET') return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
     // La lecture d'UN PDF (`select=b:data->>pdfB64`) : tenue ou en panne selon le scénario.
-    const pdfDe = /id=eq\.email_bord_(\d+)/.exec(u);
+    const pdfDe = /id=eq\.email\\?_bord\\?_(\d+)/.exec(u);
     if (pdfDe && /pdfB64/.test(u)) {
       if (regle && regle.panne && regle.panne.has(pdfDe[1])) return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"indisponible"}' });
       if (regle && regle.tenir && regle.tenir[pdfDe[1]]) { regle.vu = (regle.vu || 0) + 1; await regle.tenir[pdfDe[1]]; }
@@ -310,12 +310,57 @@ async function scenarioC(b, vue) {
   await o.ctx.close();
 }
 
+// (5 déc., Julien : « reconnaissance par le numéro d'identifiant de l'annonce, jamais par le titre ») SCÉNARIO D, papier
+// CLASSIQUE (le réglage par défaut écrit N° + titre) :
+//  D1 la vente sans identité d'annonce (aucun N°) : son tampon IMPRIMÉ dit « Attente Vinted » et JAMAIS son titre seul ;
+//  D2 un titre long à côté de son N° est écrit EN ENTIER (deux lignes, police réduite), jamais « … » ;
+//  D3 l'aperçu le dit : « Attente Vinted : le N° viendra… » sous la diapositive de cette vente ;
+//  D4 la poignée du N° reste dans la page montrée.
+async function scenarioD(b, vue) {
+  const tactile = vue === '390', nom = `${vue}${SOMBRE ? ' sombre' : ''}`;
+  const LIGNES = await donnees({ sansNum: [9505] });
+  const o = await ouvrir(b, { tactile, LIGNES, regle: null, numeroEcrit: true });
+  const { pg } = o;
+  try {
+    await attendre(pg, () => { const e = document.querySelector('[data-impr-lot]'); return e && !e.disabled && e.getAttribute('data-impr-lot') === '5'; }, null, 60000);
+    await pg.waitForTimeout(400);
+    await toucher(o, '[data-impr-lot]');
+    await attendre(pg, toutPret, null, 60000);
+    await pg.waitForTimeout(300);
+    await toucher(o, '[data-impr-apercu-vignette] >> nth=4');
+    await attendre(pg, () => { const p = document.querySelector('.vrm-apx-piste'); const it = document.querySelectorAll('[data-impr-apercu-item]')[4]; return p && it && Math.abs(p.getBoundingClientRect().left - it.getBoundingClientRect().left) < 4; }, null, 40000);
+    await pg.waitForTimeout(400);
+    const note = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-impr-apercu-sans-num] .vrm-apx-note')].find((x) => x.getClientRects().length); return e ? e.textContent.trim() : null; });
+    dit(!!note && /^Attente Vinted/.test(note), `${nom} : D3 l'aperçu de la vente sans N° dit « Attente Vinted … » (jamais le titre seul)`, String(note));
+    // D3 (décision du 2 déc., gardée) : une vente VINTED sans N° n'a PAS de bouton « Relier » (le N° vient seul de son identité).
+    dit(!(await pg.$('[data-impr-apercu-relier]')), `${nom} : D3 Vinted sans N° : aucun bouton « Relier »`);
+    await shot(pg, `${vue}-sans-num`);
+    const poignees = await pg.evaluate(() => [...document.querySelectorAll('.vrm-apx-fenetre')].filter((f) => f.getClientRects().length).map((f) => { const F = f.getBoundingClientRect();
+      return [...f.querySelectorAll('[data-tampon-poignee]')].map((h) => { const r = h.getBoundingClientRect(), d = (h.querySelector('i') || h).getBoundingClientRect(), B = h.closest('[data-tampon-el]').getBoundingClientRect();
+        const recouvre = Math.max(0, Math.min(d.right, B.right) - Math.max(d.left, B.left)) * Math.max(0, Math.min(d.bottom, B.bottom) - Math.max(d.top, B.top));
+        return { dedans: r.left >= F.left - 1 && r.right <= F.right + 1 && r.top >= F.top - 1 && r.bottom <= F.bottom + 1, recouvre: Math.round(recouvre), cote: h.getAttribute('data-poignee-cote') }; }); }).flat());
+    dit(poignees.length > 0 && poignees.every((x) => x.dedans), `${nom} : D4 chaque poignée de N° reste dans la page montrée`, JSON.stringify(poignees.slice(0, 5)));
+    dit(poignees.length > 0 && poignees.every((x) => x.recouvre <= 2), `${nom} : D4 le rond de la poignée ne couvre pas le tampon (aucun texte caché)`, JSON.stringify(poignees.slice(0, 5)));
+    await toucher(o, '[data-impr-apercu-imprimer]');
+    await attendre(pg, () => !!document.querySelector('[data-visionneuse-cadre]') || window.__ouvertures.length > 0, null, 40000);
+    await pg.waitForTimeout(1200);
+    const b64 = await pdfOuvert(pg);
+    const pages = b64 ? await lirePdf(b64) : [];
+    const p5 = pages[4] ? String(pages[4]) : '';
+    dit(pages.length === 5 && /Attente Vinted/.test(p5) && !/Salomon XT-6/.test(p5), `${nom} : D1 la vente sans N° : son tampon imprimé dit « Attente Vinted », jamais son titre seul`, p5.slice(0, 200));
+    const p2 = pages[1] ? String(pages[1]).replace(/\s+/g, ' ') : '';
+    dit(/N° 261/.test(p2) && /Adidas Handball Spezial marron/.test(p2) && /hiver/.test(p2) && !/…/.test(p2), `${nom} : D2 le titre long est imprimé EN ENTIER à côté de son N° (jamais « … »)`, p2.slice(Math.max(0, p2.indexOf("N° 261") - 20), p2.indexOf("N° 261") + 200));
+    dit(o.errs.length === 0, `${nom} : D aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
+  } catch (e) { dit(false, `${nom} : le scénario D s'exécute`, String(e.message).slice(0, 300)); await shot(pg, `${vue}-erreur-d`); }
+  await o.ctx.close();
+}
+
 (async () => {
   let b;
   try {
     srvPret = new Promise((r) => srv.listen(PORT, r));
     b = await lancer(PW, { executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    for (const v of VUES) { if (!process.env.AB_SEUL || process.env.AB_SEUL.includes('A')) await scenarioA(b, v); if (!process.env.AB_SEUL || process.env.AB_SEUL.includes('B')) await scenarioB(b, v); if (!process.env.AB_SEUL || process.env.AB_SEUL.includes('C')) await scenarioC(b, v); }
+    for (const v of VUES) { if (!process.env.AB_SEUL || process.env.AB_SEUL.includes('A')) await scenarioA(b, v); if (!process.env.AB_SEUL || process.env.AB_SEUL.includes('B')) await scenarioB(b, v); if (!process.env.AB_SEUL || process.env.AB_SEUL.includes('C')) await scenarioC(b, v); if (!process.env.AB_SEUL || process.env.AB_SEUL.includes('D')) await scenarioD(b, v); }
   } catch (e) { dit(false, 'le banc tourne', String(e.stack || e).slice(0, 300)); }
   try { await b.close(); } catch (_) {}
   srv.close();

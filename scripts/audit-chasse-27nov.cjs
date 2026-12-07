@@ -23,7 +23,10 @@ const PROUVE = process.argv.includes('--prouve');
 let ko = 0, ok = 0;
 const dit = (c, nom, det) => { if (c) ok++; else ko++; console.log(`${c ? '✅' : '❌'} ${nom}${c || det === undefined ? '' : ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 400)}`); };
 const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
-const lire = (rel) => { try { return fs.readFileSync(path.join(RACINE, rel), 'utf8'); } catch (_) { return ''; } };
+// (5 déc., découpe d'App.jsx) src/App.jsx se lit RECOLLÉ (App.jsx + écrans découpés, scripts/_source-app.cjs) : une partie
+// de « Toutes » vit dans src/ecrans/VentesToutes.jsx.
+const { sourceApp, fichierQuiPorte } = require('./_source-app.cjs');
+const lire = (rel) => { try { return rel === 'src/App.jsx' ? sourceApp(RACINE) : fs.readFileSync(path.join(RACINE, rel), 'utf8'); } catch (_) { return ''; } };
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 
 const MUTATIONS = [
@@ -90,7 +93,15 @@ async function principal() {
   dit(/compteCle: uid \? 'vinted:' \+ uid : ''/.test(app), 'B1 · la ligne Vinted porte son identité (uid)');
   dit(/compteCle: identiteCompteVente\('leboncoin', v\)/.test(app), 'B2 · la ligne Leboncoin porte son identité (compte de la transaction)');
   dit(/compteCle: identiteCompteVente\('ebay', c\)/.test(app), 'B3 · la ligne eBay porte son identité (référence du compte)');
-  dit(/comptesC\.map\(\(x\) => \(\{ cle: x\.cle, libelle: x\.libelle/.test(app) && /cptsT\.map\(\(x\) => \(\{ cle: x\.cle, libelle: x\.libelle/.test(app), 'B4 · téléphone et ordinateur : le menu prend la clé et le libellé');
+  // (5 déc.) Le filtre Comptes de Ventes est la barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx), la même au téléphone
+  // et à l'ordinateur : ses entrées viennent de `optionsComptes` (les comptes de `comptesDeLignes`, PAR IDENTITÉ), chaque case
+  // coche la CLÉ du compte et montre son LIBELLÉ.
+  const fpj = sansCommentaires(lire('src/natif/FiltrePlateformes.jsx'));
+  // La liste (App.jsx) PUBLIE ses comptes (`barre: { comptes: optionsC }`, src/ventes/nombresListeVentes.js) ; Ventes
+  // (src/natif/ecrans/Ventes.jsx) pose la rangée tout en haut avec ces entrées (`comptes={BL.comptes …}`).
+  const ventesJ = sansCommentaires(lire('src/natif/ecrans/Ventes.jsx'));
+  dit(/const optionsC = React\.useMemo\(\(\) => optionsComptes\(/.test(app) && /barre: \{[^}]*comptes: optionsC/.test(app) && /comptes=\{BL\.comptes \|\| \[\]\}/.test(ventesJ)
+    && /onComptes\(basculer\(choixComptes, c\.cle\)\)/.test(fpj) && /titre=\{c\.libelle\}/.test(fpj) && /'data-fsc-compte': c\.cle/.test(fpj), 'B4 · téléphone et ordinateur : le menu prend la clé et le libellé');
 }
 
 function prouver() {
@@ -101,7 +112,9 @@ function prouver() {
     for (const f of fichiers) { fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); fs.copyFileSync(path.join(RACINE, f), path.join(tmp, f)); }
     // les imports de src/plateformes.js et src/stockageSur.js
     for (const f of fs.readdirSync(path.join(RACINE, 'src'))) if (/\.js$/.test(f) && !fs.existsSync(path.join(tmp, 'src', f))) fs.copyFileSync(path.join(RACINE, 'src', f), path.join(tmp, 'src', f));
-    const p = path.join(tmp, rel); const s = fs.readFileSync(p, 'utf8');
+    fs.cpSync(path.join(RACINE, 'src', 'ecrans'), path.join(tmp, 'src', 'ecrans'), { recursive: true });
+    const porteur = rel === 'src/App.jsx' ? fichierQuiPorte(de, RACINE) : null;
+    const p = porteur ? path.join(tmp, path.relative(RACINE, porteur)) : path.join(tmp, rel); const s = fs.readFileSync(p, 'utf8');
     if (!s.includes(de)) { console.log(`⚠️  mutation introuvable : ${nom}`); fs.rmSync(tmp, { recursive: true, force: true }); continue; }
     fs.writeFileSync(p, s.replace(de, vers));
     const r = spawnSync(process.execPath, [__filename, '--src', tmp], { encoding: 'utf8' });

@@ -44,6 +44,7 @@ const MUTATIONS = {
   'remettre en stock : case écrasée': [[VM, '    if (!prise) { ops.push(', '    if (true) { ops.push(']],
   'remettre en stock : décision d’avant perdue': [[VM, 'apres: d.prec && d.prec.choix !== CHOIX_MAIN ? d.prec : undefined, avant: d }];', 'apres: undefined, avant: d }];']],
   'paiement jamais rangé': [['src/venteAilleurs.js', '...(paiement ? { paiement } : {})', '...{}']],
+  'remise Leboncoin comptée deux fois': [['src/venteAilleurs.js', "    if (d.via === 'remise-lbc') continue;\n", '']],
   'paire vendue restée au stock': [['src/venteAilleurs.js', '  if (!dedans) ops.push(', '  if (false) ops.push(']],
   'feuille : verdict pas relu au clic': [['src/ideesArgent/Feuilles.jsx', "    if (!v2 || v2.etat !== 'possible' || v2.carte.id !== carte.id) { setFaux('change'); setTick((t) => t + 1); return; }\n", '']],
   'fiche : ancienne règle (sans le verdict commun)': [['src/App.jsx', "    const v=verdictVenteMain({ rn, p, decisions:lireObjet(CYCLE_DECISIONS), vendues:load('vinted_annonces_vendues',[])||[], ventesVc:ventesVcCoque, cle:cleNum, ecarte:(uid)=>compteEcarte(uid,hAcc,panelOffCoque) });", "    const v=verdictVenteMain({ rn, p, decisions:lireObjet(CYCLE_DECISIONS) });"]],
@@ -171,6 +172,9 @@ function declaration(src, nom) {
     dit(nov.length === 1 && nov[0].eur === 45 && nov[0].plateforme === 'Ailleurs' && !decl.aDater.length, 'T2 CA déclaré (URSSAF) : novembre, encaissée le jour saisi — jamais « à dater »', JSON.stringify(decl.lignes));
     const vinted = [{ transaction_id: 900, status: 'Commande finalisée', price: { amount: '70.0' }, date: '2026-11-14T10:00:00Z', _acc: { vinted_user_id: '111' } }];
     dit(Va.ventesAilleursPour(ap.vrm_cycle_decisions, vinted, { '900': '9124' }, RG.classifyOrderStatus).length === 0, 'T3 la même annonce vendue aussi sur Vinted ⇒ la main propre n’est pas comptée une 2ᵉ fois');
+    // (7 déc.) « Remis » d'une vente LEBONCOIN (src/lbcPlus.js `opsRemis`) : la vente `lbc:tx` est déjà comptée ⇒ sa décision n'est pas une 2ᵉ vente.
+    const remisLbc = { '9300': { choix: 'vendu-main', numero: '42', at: '2026-11-14T10:00:00Z', via: 'remise-lbc', tx: '123456789', montant: 80 } };
+    dit(Va.ventesMainPropre(remisLbc).length === 0 && Va.ventesAilleursPour(remisLbc, [], {}, RG.classifyOrderStatus).length === 0, 'T3b « Remis » d’une vente Leboncoin : comptée UNE fois (la vente Leboncoin), jamais aussi « Ailleurs »', JSON.stringify(Va.ventesMainPropre(remisLbc)));
     const BS = await imp('api/_lib/bilan-semaine.js');
     const debut = Date.parse('2026-11-10T00:00:00Z'), fin = Date.parse('2026-11-17T00:00:00Z');
     const b = BS.calculerBilan({ debut, fin, maintenant: Date.parse('2026-11-17T08:00:00Z'), seuilCapture: debut, comptes: [{ uid: '111', login: 'compte_a' }],
@@ -179,7 +183,7 @@ function declaration(src, nom) {
     dit(b.vendu.eur === 45 && b.vendu.n === 1 && b.recu.eur === 45, 'T4 le bilan serveur : vendu 45 €, reçu 45 € (la même règle)', JSON.stringify([b.vendu, b.recu]));
     const appSrc = require('./_source-app.cjs').sourceApp(R);
     const ctx = vm.createContext({ ventesMainPropre: Va.ventesMainPropre, ventesAilleursPour: Va.ventesAilleursPour, classifyOrderStatus: RG.classifyOrderStatus, lbcAnnulee: RG.lbcAnnulee, lbcFinalisee: RG.lbcFinalisee,
-      commandeEbayEngagee: RG.commandeEbayEngagee, montantRecuEbay: RG.montantRecuEbay, vcVenteAnnulee: () => false, etapeMotVc: () => '', montantRecuVc: () => ({ eur: null }), dateVenteVc: () => null,
+      commandeEbayEngagee: RG.commandeEbayEngagee, montantRecuEbay: RG.montantRecuEbay, vcVenteAnnulee: () => false, vcArgentVerse: () => false, etapeMotVc: () => '', montantRecuVc: () => ({ eur: null }), dateVenteVc: () => null,
       cleNum, _txnItemConnu: {}, CYCLE_DECISIONS: 'vrm_cycle_decisions', Set, Object, Number, Date, isFinite, Math, String, Array });
     vm.runInContext(declaration(appSrc, 'ficheUniqueDuNumero') + '\n' + declaration(appSrc, 'ventesAutresBenefice') + '\nthis.VAB = ventesAutresBenefice;', ctx);
     const ben = ctx.VAB({ lbc: [], ebay: [], vestiaire: [], numeros: { '9124': { numero: '124', buyPrice: '37' } }, achat: (f) => Number(f.buyPrice), numLbc: () => null, numEbayLigne: () => null, main });

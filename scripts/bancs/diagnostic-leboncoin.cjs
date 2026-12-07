@@ -1,6 +1,7 @@
 // Vite sur 127.0.0.1:4187 (ou BANC_PORT) : réutilisé s'il tourne, sinon lancé par le banc.
 // Données simulées, aucune requête externe. Sans serveur Vite, le banc le DIT
 // (« ❌ aucun serveur Vite ») au lieu de mourir sur une pile d'appels.
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const PORT_VITE=Number(process.env.BANC_PORT||4187);
 const {chromium}=require('playwright');
 // (31 oct.) Sans serveur Vite, le banc en LANCE un lui-même sur ce port (l'API de

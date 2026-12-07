@@ -46,7 +46,7 @@ import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEn
 
 const ID_CFG = 'vrm_pro_facture';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
-import { Rangee, Vignette, Plaque, Pastille, Pourquoi } from './natif/index.js';   // (30 nov., lot facture-acheteur-pro-bouton) les rangées natives de « À envoyer »
+import { Rangee, Vignette, Plaque, Pastille, Pourquoi, BoutonIcone, Glyphe } from './natif/index.js';   // (30 nov., lot facture-acheteur-pro-bouton) les rangées natives de « À envoyer »
 const VIDE = { nom: '', forme: '', siret: '', adresse: '', codePostal: '', ville: '', tva_regime: '', tva_taux: '', tva: '', rcs: '', capital: '', email: '', telephone: '', prefixe: 'FA', couleur: COULEURS[0], logo: '', note: '', message: '', mentionPaiement: '', envoiPar: 'vrm', copie: true, envoiAuto: false, messageConv: '', messageConvLangue: '', convAuto: false };
 
 // ── Une seule lecture de la fiche pour tout l'écran (trois états) ────────────
@@ -1351,49 +1351,77 @@ export function FacturesAEnvoyer({ deps }) {
   const mailDe = (tx) => ((d.ventesPro.get(String(tx)) || [])[0]) || null;
   const transDe = (tx) => (d.transactions || []).filter((x) => x && String(x.transaction_id) === String(tx));
   const ouvrirLigne = (it) => setOuverte(it);
+  // (5 déc., Argent lisible — Julien : « on ne comprend pas ce que sont ces factures, à qui, ni quoi faire ») UNE ligne dit ce que
+  // c'est ; les ventes sont RANGÉES PAR ÉTAT, chaque groupe a SA phrase et au plus UN geste (« Envoyer les N » pour les prêtes) ;
+  // une rangée entière se touche (elle ouvre la facture) ; le nom de l'acheteur n'est plus écrit (la feuille le montre). Rien du
+  // calcul ne change : les états viennent de `listeAEnvoyer`, les groupes de refus de `resumeAEnvoyer`.
+  const rangee = (it) => {
+    const m = mailDe(it.tx); const ts = transDe(it.tx);
+    const cs = (commandesParTx && commandesParTx.get(String(it.tx))) || [];
+    const centimes = it.preuve && it.preuve.centimes != null ? it.preuve.centimes : (centimesPrix(m && m.prix) ?? centimesPrix(cs[0] && cs[0].price && typeof cs[0].price === 'object' ? cs[0].price.amount : cs[0] && cs[0].price));
+    const item = (ts.find((x) => x.item) || {}).item || '';
+    const num = item && deps.numeroDeItem ? deps.numeroDeItem(item) : '';
+    const photo = (m && /^https:\/\//.test(String(m.photo || '')) ? m.photo : '') || (ts.find((x) => x.photo) || {}).photo || (cs[0] && cs[0].photo) || '';
+    const puce = PUCE_ETAT[it.etat === 'a-envoyer' && it.emise ? 'emise' : it.etat] || 'autre';
+    const sous = [it.compte || (cs[0] && cs[0].compte) || '', it.venteLe ? jourParis(it.venteLe) : ''].filter(Boolean).join(' · ');
+    return <div role="listitem" key={it.tx} className="vrm-fa-ligne" data-fa-ligne={it.tx} data-fp-a-envoyer-tx={it.tx} data-fp-a-envoyer-etat={it.etat} data-fa-puce={puce} data-fp-preuve={it.code || (it.etat === 'a-envoyer' ? 'ok' : '')}>
+      <Rangee vignette={<Vignette src={photo} alt="" taille={48}/>} titre={it.designation || tr('fa.venteN', { tx: it.tx })} lignes={2}
+        valeur={centimes != null ? euros(centimes) : null} valeurForte
+        plaque={num ? <Plaque numero={num}/> : null}
+        sousTitre={sous}
+        fin={iconeFacture(it)}
+        attrs={{ 'data-fa-ligne-rangee': it.tx }}/>
+    </div>;
+  };
+  // (5 déc., Julien : « on ne comprend pas que c'est les factures, je veux un logo facture à la place de Pourquoi et Envoyer »)
+  // UN bouton icône facture par ligne (rond, 44 px) : prête ⇒ plein, il ouvre la facture pour l'envoyer (le même envoi confirmé
+  // qu'hier) ; en attente / à vérifier ⇒ atténué, il dit la raison (la même feuille qu'hier) ; vente annulée ⇒ l'avoir (confirmé).
+  // Le nom et le title disent le geste ; l'état est porté par `data-fa-icone-etat`. Aucune règle de preuve ne change.
+  const iconeFacture = (it) => {
+    const etatI = it.etat === 'a-envoyer' ? 'prete' : it.etat === 'a-annuler' ? 'avoir' : it.etat === 'pas-prouvee' ? 'attente' : 'verifier';
+    const libelle = etatI === 'prete' ? tr('fa.icone.envoyer') : etatI === 'avoir' ? tr('fa.icone.avoir') : tr('fa.icone.pourquoi');
+    return <BoutonIcone className={`sb-rond vrm-fa-icone is-${etatI}`} libelle={libelle} icone={<span className="vrm-fa-icone-disque" aria-hidden="true"><Glyphe nom="receipt" taille={20}/></span>}
+      onClick={etatI === 'avoir' ? () => faireAvoir(it) : () => ouvrirLigne(it)}
+      attrs={{ 'data-fa-ligne-geste': etatI === 'prete' ? 'envoyer' : etatI === 'avoir' ? 'avoir' : 'pourquoi', 'data-fa-icone-etat': etatI, ...(etatI === 'avoir' ? { 'data-fp-proposer-avoir': it.tx } : {}) }}/>;
+  };
+  const pretesL = liste.filter((x) => x.etat === 'a-envoyer');
+  const verifierL = liste.filter((x) => x.etat === 'a-verifier' || x.etat === 'sans-preuve' || x.etat === 'pas-su' || x.etat === 'lecture');
+  const annulerL = liste.filter((x) => x.etat === 'a-annuler');
+  const autresL = liste.filter((x) => !['a-envoyer', 'pas-prouvee', 'a-annuler', 'a-verifier', 'sans-preuve', 'pas-su', 'lecture'].includes(x.etat));
+  const codeDe = (x) => String(x.code || '').trim() || 'autre';
+  const groupe = (cle, titre, n, phrase, pourquoi, lignesG, gesteG = null, avant = null) => (
+    <section className="vrm-fa-groupe" data-fa-groupe={cle} data-n={n} key={cle}>
+      <div className="vrm-fa-groupe-tete"><h4>{titre} <span className="vrm-fa-n">{n}</span></h4>{gesteG}</div>
+      {phrase ? <p className="vrm-fa-groupe-phrase">{phrase}{pourquoi ? <> <Pourquoi>{pourquoi}</Pourquoi></> : null}</p> : null}
+      {avant}
+      <div className="vrm-fa-liste" role="list">{lignesG.map(rangee)}</div>
+    </section>
+  );
   return (
     <section className="vrm-fp-section vrm-fp-a-envoyer" data-fp-a-envoyer={liste.length} data-fp-prets={prets.length} data-fp-prouvees={nPrets}>
-      <div className="vrm-fp-tete-ligne"><h3>{tr('fa.aEnvoyer.titre')} <span className="vrm-fa-n">{liste.length}</span></h3>{geste}</div>
-      {/* Ce qui bloque TOUTES les factures (la fiche, l'envoi), puis les refus communs de preuve, chacun UNE fois. */}
-      {nPrets > 0 && champs.length ? <div className="vrm-fa-raison" data-fp-manque-fiche={champs.length}>
-        <span>{tr('fa.ilManque', { quoi: champs.map((c) => tr('fa.champ.' + c)).join(', ') })}</span>
-        <BoutonBase variante="secondaire" data-fp-geste-manque="fiche" onClick={() => setFiche(champs[0])}>{tr('fa.completerFiche')}</BoutonBase></div> : null}
-      {nPrets > 0 && !champs.length && bloque && !viaVrm && bloque.texte ? <div className="vrm-fa-raison" data-fp-bloque="">
-        <span>{bloque.texte}</span>{bloque.champ ? <BoutonBase variante="secondaire" data-fp-geste-manque={bloque.champ} onClick={() => setFiche(bloque.champ)}>{bloque.geste}</BoutonBase> : null}</div> : null}
-      {viaVrm && prets.length ? <div className="vrm-fa-raison" data-fp-bloque="boite"><span>{bloque.texte}</span><BoutonBase variante="secondaire" data-fp-geste-manque="boite" onClick={() => setFiche('boite')}>{bloque.geste}</BoutonBase></div> : null}
+      <div className="vrm-fp-tete-ligne"><h3 data-fa-titre-acheteurs="">{tr('fa.titreAcheteurs')} <span className="vrm-fa-n">{liste.length}</span></h3></div>
+      {/* Ce que c'est, en une ligne ; le détail sous « Pourquoi ? ». */}
+      <p className="vrm-fa-explique" data-fa-explique="">{tr('fa.explique')} <Pourquoi>{tr('fa.explique.pourquoi')}</Pourquoi></p>
+      {pretesL.length ? groupe('pretes', tr('fa.grp.pretes'), pretesL.length, prets.length ? '' : tr('fa.grp.pretesBloquees'), null, pretesL, geste, <>
+        {/* Ce qui bloque TOUTES les prêtes (la fiche, l'envoi) : dit UNE fois, avec son geste. */}
+        {nPrets > 0 && champs.length ? <div className="vrm-fa-raison" data-fp-manque-fiche={champs.length}>
+          <span>{tr('fa.ilManque', { quoi: champs.map((c) => tr('fa.champ.' + c)).join(', ') })}</span>
+          <BoutonBase variante="secondaire" data-fp-geste-manque="fiche" onClick={() => setFiche(champs[0])}>{tr('fa.completerFiche')}</BoutonBase></div> : null}
+        {nPrets > 0 && !champs.length && bloque && !viaVrm && bloque.texte ? <div className="vrm-fa-raison" data-fp-bloque="">
+          <span>{bloque.texte}</span>{bloque.champ ? <BoutonBase variante="secondaire" data-fp-geste-manque={bloque.champ} onClick={() => setFiche(bloque.champ)}>{bloque.geste}</BoutonBase> : null}</div> : null}
+        {viaVrm && prets.length ? <div className="vrm-fa-raison" data-fp-bloque="boite"><span>{bloque.texte}</span><BoutonBase variante="secondaire" data-fp-geste-manque="boite" onClick={() => setFiche('boite')}>{bloque.geste}</BoutonBase></div> : null}
+      </>) : null}
+      {/* Les ventes qu'on ne peut pas encore facturer : un groupe par raison (`resumeAEnvoyer`), la raison dite UNE fois, aucun geste
+          (VRM attend la preuve) ; le titre dit ce qu'il MANQUE, jamais « pas prouvée ». */}
       {R.groupes.length ? <ul className="vrm-fa-raisons" data-fa-raisons={R.groupes.length}>
-        {R.groupes.map((g) => <li key={g.code} data-fa-raison={g.code} data-n={g.n}>
-          <b>{tr('fa.groupe.n', { n: g.n })}</b> <span>{tr('fa.groupe.' + (GROUPES_DITS.has(g.code) ? g.code : 'autre'))}</span>
-          <Pourquoi>{tr('fa.pourquoi.' + (GROUPES_DITS.has(g.code) ? g.code : 'autre'))}{cfg && cfg.envoiAuto === true && g.code === 'vinted' ? ' ' + tr('fa.partiraSeule') : ''}</Pourquoi>
-        </li>)}
+        {R.groupes.map((g) => { const code = GROUPES_DITS.has(g.code) ? g.code : 'autre';
+          return <li key={g.code} data-fa-raison={g.code} data-n={g.n}>
+            {groupe('attente-' + g.code, tr('fa.grp.attente'), g.n, majusculeFa(tr('fa.groupe.' + code)), tr('fa.pourquoi.' + code) + (cfg && cfg.envoiAuto === true && g.code === 'vinted' ? ' ' + tr('fa.partiraSeule') : ''),
+              liste.filter((x) => x.etat === 'pas-prouvee' && codeDe(x) === g.code))}
+          </li>; })}
       </ul> : null}
-      <div className="vrm-fa-liste" role="list">
-        {liste.map((it) => {
-          const m = mailDe(it.tx); const ts = transDe(it.tx);
-          const cs = (commandesParTx && commandesParTx.get(String(it.tx))) || [];
-          const centimes = it.preuve && it.preuve.centimes != null ? it.preuve.centimes : (centimesPrix(m && m.prix) ?? centimesPrix(cs[0] && cs[0].price && typeof cs[0].price === 'object' ? cs[0].price.amount : cs[0] && cs[0].price));
-          const item = (ts.find((x) => x.item) || {}).item || '';
-          const num = item && deps.numeroDeItem ? deps.numeroDeItem(item) : '';
-          const photo = (m && /^https:\/\//.test(String(m.photo || '')) ? m.photo : '') || (ts.find((x) => x.photo) || {}).photo || (cs[0] && cs[0].photo) || '';
-          const puce = PUCE_ETAT[it.etat === 'a-envoyer' && it.emise ? 'emise' : it.etat] || 'autre';
-          const action = it.etat === 'a-envoyer' ? { cle: 'envoyer', t: tr('fa.ligne.envoyer') }
-            : it.etat === 'pas-prouvee' ? { cle: 'pourquoi', t: tr('fa.ligne.pourquoi') }
-            : it.etat === 'a-annuler' ? { cle: 'avoir', t: tr('fa.ligne.avoir') }
-            : it.etat === 'a-verifier' || it.etat === 'sans-preuve' ? { cle: 'voir', t: tr('fa.ligne.voir') } : null;
-          const sous = [it.compte || (cs[0] && cs[0].compte) || '', m && m.nom ? m.nom : '', it.venteLe ? jourParis(it.venteLe) : ''].filter(Boolean).join(' · ');
-          return <div role="listitem" key={it.tx} className="vrm-fa-ligne" data-fp-a-envoyer-tx={it.tx} data-fp-a-envoyer-etat={it.etat} data-fp-preuve={it.code || (it.etat === 'a-envoyer' ? 'ok' : '')}>
-            <Rangee vignette={<Vignette src={photo} alt="" taille={48}/>} titre={it.designation || tr('fa.venteN', { tx: it.tx })} lignes={2}
-              valeur={centimes != null ? euros(centimes) : null} valeurForte
-              plaque={num ? <Plaque numero={num}/> : null}
-              pastilleSous={<><Pastille ton={puce === 'pret' ? 'accent' : 'neutre'}>{tr('fa.puce.' + puce)}</Pastille><span className="vrm-fa-pro" data-fa-pro="">{tr('fa.pro')}</span></>}
-              note={<span className="vrm-sensible" data-stream-type="acheteur">{sous}</span>}
-              fin={action ? (action.cle === 'avoir'
-                ? <BoutonBase variante="secondaire" taille="petit" data-fp-proposer-avoir={it.tx} onClick={() => faireAvoir(it)}>{action.t}</BoutonBase>
-                : <BoutonBase variante="secondaire" taille="petit" data-fa-ligne-geste={action.cle} onClick={() => ouvrirLigne(it)}>{action.t}</BoutonBase>) : null}
-              attrs={{ 'data-fa-ligne': it.tx }}/>
-          </div>;
-        })}
-      </div>
+      {annulerL.length ? groupe('annuler', tr('fa.grp.annuler'), annulerL.length, tr('fa.grp.annulerPhrase'), null, annulerL) : null}
+      {verifierL.length || autresL.length ? groupe('verifier', tr('fa.grp.verifier'), verifierL.length + autresL.length, tr('fa.grp.verifierPhrase'), null, [...verifierL, ...autresL]) : null}
       {msg ? <p className={`vrm-fp-retour-msg${msg.ko ? ' is-ko' : ''}`} role="status" data-fp-lot={msg.ko ? 'ko' : 'ok'}>{msg.t}</p> : null}
       {ouverte ? <FeuilleFactureVente vente={venteDe(ouverte)} preuve={ouverte.preuve || preuveDeLigne(ouverte)} facture={d.factures.get(ouverte.tx) || null} avoir={d.avoirs.get(ouverte.tx) || null} deps={deps} fermer={() => setOuverte(null)}/> : null}
       {fiche ? <Feuille titre="Ma facture" fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
@@ -1406,6 +1434,7 @@ const PUCE_REGISTRE = { envoyee: 'envoyee', 'envoyee-auto': 'envoyee', 'lien-ouv
 const PUCE_ETAT = { 'a-envoyer': 'pret', emise: 'emise', 'pas-prouvee': 'pasProuvee', 'a-annuler': 'avoir', 'a-verifier': 'verifier', 'sans-preuve': 'sansPreuve', 'pas-su': 'pasSu', lecture: 'pasSu' };
 const GROUPES_DITS = new Set(['vinted', 'mail', 'compte', 'cote', 'statut', 'pseudo', 'heure', 'montant', 'acheteur']);
 const preuveDeLigne = (it) => (it && it.etat === 'pas-prouvee' ? { prouve: false, code: it.code, raison: String(it.raison || '').replace(/^acheteur pas prouvé : /, '') } : null);
+const majusculeFa = (t) => { const x = String(t || ''); return x ? x.charAt(0).toLocaleUpperCase() + x.slice(1) : x; };
 const centimesPrix = (v) => { const n = Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 
 // ════════════════════════════════════════════════════════════════════════════

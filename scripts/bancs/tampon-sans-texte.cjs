@@ -18,6 +18,7 @@
 // `BANC_MUTATION=sansBoites` (les boîtes de texte ignorées) ou `sansBoites+seuilAncien` (en plus le seuil 200 seul) ou
 // `sansCadre` (l'étiquette pas préférée) : le banc DOIT rougir (§6.1). Sur origin/main d'avant ce lot : rouge.
 // `CAPTURES=dossier` : le rendu de chaque page tamponnée (PNG), la boîte du tampon cerclée.
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 require('../_source-app.cjs').brancher();
 const path = require('path'), fs = require('fs'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..');

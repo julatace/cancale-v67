@@ -320,7 +320,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
         m.h.t += 15 * 60000;
         const ap = await m.call('apercu'); await m.call('lancer', { selection: ['jn0', 'jn1'], reglages: ap.body.apercu.reglages });
         const s1 = await m.call('suivant'); const tr = s1.body.travail;
-        await m.call('consommer', { jeton: tr.jeton, version: '5.459.1' });
+        await m.call('consommer', { jeton: tr.jeton, version: '5.561.0' });
         // L'offre partie, le worker meurt : son attente « offre → message » reste dans le stockage (la vraie forme posée par attendreOffreMessage).
         // 5.476 (`favorispage`) : l'attente de la page porte le n° de la conversation ; son uuid a été retenu quand la page l'a ouverte.
         m.f.store.vrmFavoriAttente = { [tr.jeton]: { uid: '123', convId: '7000000', texte: 'Bonjour, je te propose 49,50 € !', variante: 1, itemId: m.ITEMS[0], recipientId: m.ACH[0], jusqua: m.h.t + 5000, s: 5, v: '5.476.0' } };
@@ -347,7 +347,8 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
       m.f.ctx.fetch = async (url, op = {}) => { if (/vrm\.center\/api\/compte/.test(String(url)) && op.body && JSON.parse(op.body).action === 'prolonger') { n409++; return { ok: false, status: 409, json: async () => ({}) }; } return f0(url, op); };
       m.f.ctx.__vrmBailFavoriMs = 1;
       // 5.476 (`favorispage`) : plus de requête — le GESTE de la page (« Envoyer ») tenu dans la file Vinted, une à la fois.
-      let libere; const bouchon = m.f.ctx.requeteVinted('page', () => new Promise((ok) => { libere = ok; }));
+      // 5.557 (`favorissas`) : le bouchon est une étape DU favori (`fav`) — une autre requête serait refusée par le sas des favoris.
+      let libere; const bouchon = m.f.ctx.requeteVinted('page', () => new Promise((ok) => { libere = ok; }), null, { m: 'PAGE', h: 'www', c: 'bouchon', fav: 1 });
       const r = await m.f.ctx.avecBailFavori('123', '00000000-0000-4000-8000-0000000000c1', async () => {
         const p = m.f.ctx.interfaceVinted({ vinted_user_id: '123', domain: 'www.vinted.fr' }, 'message', { conv: '7000000', texte: 'Bonjour', favori: true });
         // L'écriture est ENTRÉE dans la file (le bail était bon) ; le refus de VRM tombe pendant qu'elle attend son tour.

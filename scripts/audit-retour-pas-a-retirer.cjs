@@ -99,7 +99,7 @@ const filtreId = (id, q) => {
   const eq = /(?:^|&)id=eq\.([^&]+)/.exec(q), like = /(?:^|&)id=like\.([^&]+)/.exec(q), dans = /(?:^|&)id=in\.\(([^)]*)\)/.exec(q);
   if (eq) return id === eq[1];
   if (dans) return dans[1].split(',').map((x) => x.replace(/^"|"$/g, '')).includes(id);
-  if (like) { const re = new RegExp('^' + like[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[%*]/g, '\u0000').replace(/_/g, '.').replace(/\u0000/g, '.*') + '$'); return re.test(id); }
+  if (like) { const re = require('./_like.cjs').likeRegex(like[1]); return re.test(id); }
   return true;
 };
 global.fetch = async (url, opts = {}) => {

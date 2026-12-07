@@ -156,7 +156,7 @@ async function audit(sources, bavard) {
   dit(!/ouvrirPanneau|vmrCmd|fetch\(|window\.open/.test(sources.src.replace(/\/\/.*$/gm, '')), 'R8 la règle n\'ouvre rien et n\'envoie rien');
   const vueSans = sources.vue.replace(/\/\/.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
   const appels = vueSans.match(/\bonRepublier\(/g) || [];
-  dit(appels.length === 1 && /onClick=\{\(\) => \{ if \(j\.ok\) onRepublier\(\{ ids: j\.ids, compte: j\.compte \}\); \}\}/.test(vueSans) && !/useEffect\([^)]*onRepublier/.test(vueSans) && !/onRepublierAuto/.test(vueSans),
+  dit(appels.length === 1 && /onClick=\{\(\) => \{ if \(j\.ok(?: && !refus)?\) onRepublier\(\{ ids: j\.ids, compte: j\.compte \}\); \}\}/.test(vueSans) && !/useEffect\([^)]*onRepublier/.test(vueSans) && !/onRepublierAuto/.test(vueSans),
     'R8 la vue n\'appelle `onRepublier` QUE dans le onClick de « Republier N »', appels.length);
   const egSans = sources.eg.replace(/\/\/.*$/gm, '');
   // (25 nov., décision de Julien du 24 nov. — CLAUDE.md §3) « Republier N » part DEPUIS VRM par la porte (les annonces cochées, SON

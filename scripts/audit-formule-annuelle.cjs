@@ -66,6 +66,8 @@ async function serveur() {
         if (m === 'POST') { const p = corps.get('items[0][price]'); const an = Object.values(annuels).find((x) => x && x.id === p); if (an) sub.items.data[0].price = an; }
         return rep(sub);
       }
+      // (6 déc., #1189 H19) Stripe est RELU avant d'ouvrir une session : ni abonnement ni session récente chez ce client.
+      if (m === 'GET' && (chemin === 'checkout/sessions' || chemin === 'subscriptions')) return rep({ data: [] });
       if (chemin === 'checkout/sessions') return rep({ id: 'cs', url: 'https://checkout.stripe.com/c/pay/cs' });
       if (chemin === 'billing_portal/sessions') return corps.get('flow_data[type]') && !portailFlux ? rep({ error: { message: 'no config' } }, 400) : rep({ url: 'https://billing.stripe.com/p/session/x' });
       return rep({ error: {} }, 404);
@@ -83,7 +85,7 @@ async function serveur() {
     await compte({ method, query: { mode, ...query }, headers: { authorization: 'Bearer ' + jeton }, async *[Symbol.asyncIterator]() { if (buf) yield buf; } }, r);
     return r;
   };
-  const sessions = () => stripe.filter((x) => x.chemin === 'checkout/sessions');
+  const sessions = () => stripe.filter((x) => x.chemin === 'checkout/sessions' && x.m === 'POST');
 
   await essaie('A1-A3 offre', async () => {
     reset();

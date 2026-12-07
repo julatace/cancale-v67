@@ -6,7 +6,7 @@ export default {
   "stock.rangerDans": "Guardar en {x}",
   "stock.vestiaireOuvreMes": " · Vestiaire {depuisQuand}: abre «Mis artículos» en Vestiaire",
   "stock.lu": " · no leído: {manqueTxt}",
-  "stock.annoncesVestiaireEtat": { one: " · {n} anuncio de Vestiaire con estado desconocido (ni en línea ni ido) no contado", other: "· {n} anuncios de Vestiaire con estado desconocido (ni en línea ni idos) no contados" },
+  "stock.annoncesVestiaireEtat": { one: " · {n} anuncio de Vestiaire con estado desconocido (ni en línea ni ido) no contado", other: " · {n} anuncios de Vestiaire con estado desconocido (ni en línea ni idos) no contados" },
   "stock.venduesSortir": "Vendidas por sacar · {vendSortirN}",
   "stock.plusLigne": "Ya no en línea · {plusEnLigneN}",
   "stock.rangeeColonne": "{name} · fila {rangee}, columna {colonne}",
@@ -223,7 +223,7 @@ export default {
   // ── ecrans/Stock.jsx
   "stock.rienDit": "(nada dice",
   "stock.texte2": "cuál es)",
-  "stock.annoncesVestiaireEtat": { one: " · {n} anuncio de Vestiaire sin estado conocido (ni en línea ni vendido) no contado", other: "· {n} anuncios de Vestiaire sin estado conocido (ni en línea ni vendidos) no contados" },
+  "stock.annoncesVestiaireEtat": { one: " · {n} anuncio de Vestiaire sin estado conocido (ni en línea ni vendido) no contado", other: " · {n} anuncios de Vestiaire sin estado conocido (ni en línea ni vendidos) no contados" },
   "stock.verifiees": { one: "{n} sin verificar", other: "{n} sin verificar" },
   "stock.range3": "guardado",
   "stock.verifie": "sin verificar",

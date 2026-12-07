@@ -11,7 +11,7 @@
 // pastille « offre 180 € » de la liste reste neutre. Les offres VINTED n'expirent pas :
 // rien de tel pour elles. Vignette vide = `PhotoVide`, N° = `Numero`, liens au style du pied.
 import { BoutonExtension } from './BoutonExtension.jsx';
-import { BoutonAgir, issueTexte, LigneSuivi, texteRaison, GesteContreOffre } from './agir/Agir.jsx';   // (24 nov., lot agir-tout)   // (30 nov., 5.472) la contre-offre par la page
+import { BoutonAgir, issueTexte, LigneSuivi, texteRaison, GesteContreOffre, PasConnectee } from './agir/Agir.jsx';   // (24 nov., lot agir-tout)   // (30 nov., 5.472) la contre-offre par la page
 import { usePeutAgir, envoyerGeste } from './agir/porte.js';   // (20 nov.) « Répondre à l'offre dans l'extension »
 import React from 'react';
 import { GESTES_OFFRE, etatGeste, prixContre, euros, resteAvant, etiquetteOffre, expireBientot, ecartOffreVc } from './offresVestiaire.js';
@@ -76,7 +76,7 @@ function GestesAccepterVc({ o, plancher, compte }) {
         <BoutonAgir {...base} variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours || prixC == null ? undefined : () => setFeuille('accepter')}
           attrs={{ 'data-vc-offre-accepter': prixC == null ? '' : String(prixC), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: euros(prixC) })}</BoutonAgir>
       </div>
-      {!porte.ok ? <p className="vrm-agir-issue" id={idRaison} data-vc-offre-raison={porte.raison || ''}>{texteRaison(porte)}</p> : null}
+      {!porte.ok ? <p className="vrm-agir-issue" id={idRaison} data-vc-offre-raison={porte.raison || ''}><PasConnectee verdict={porte}/></p> : null}
       {issue ? (issue.ok && issue.id ? <LigneSuivi id={issue.id} onVue={surVue} cles={CLES_SUIVI_VC}/> : <p className="vrm-agir-issue" role="status" data-agir-issue={issue.raison || 'non'}>{issueTexte(issue)}</p>) : null}
       {avis && !enCours ? <Bouton variante="texte" onClick={() => partir('accepter', { avisVu: true })} attrs={{ 'data-vc-offre-avis-vu': o.id }}>{tr('vcAo.verifie', { prix: euros(prixC) })}</Bouton> : null}
       {feuille === 'accepter' ? <Feuille ouverte titre={tr('agir.offre.accepter', { prix: euros(prixC) })} onFermer={() => setFeuille('')}

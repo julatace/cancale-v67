@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>Aujourd’hui — maquette</title>
+<link rel="stylesheet" href="ile.css">
+<style>
+  .heros { padding: 18px 18px 16px; border-radius: 32px; background: radial-gradient(140% 90% at 100% 0%, #15171B 0%, #000 60%); box-shadow: var(--filet), var(--ombre); }
+  .heros .ligne1 { display: flex; align-items: center; justify-content: space-between; }
+  .heros .lib { font: 600 13px/18px Inter; color: var(--gris); }
+  .seg { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: #121316; box-shadow: var(--filet); }
+  .seg button { height: 44px; min-width: 44px; padding: 0 12px; border-radius: 999px; font: 600 13px/44px Inter; color: var(--gris); text-align: center; }
+  .seg button[aria-pressed="true"] { background: var(--perle); color: var(--sur-perle); }
+  .gros { font: 700 64px/1 "Inter Display", Inter, system-ui; letter-spacing: -.045em; margin-top: 2px; display: flex; align-items: baseline; gap: 4px; }
+  .gros small { font-size: 28px; letter-spacing: -.02em; color: var(--gris); font-weight: 600; }
+  .tendance { font: 500 14px/20px Inter; color: var(--gris); margin-top: 6px; display: flex; gap: 6px; align-items: center; }
+  .tendance b { color: var(--encre); font-weight: 600; }
+  .courbe { display: block; width: 100%; height: 64px; margin: 10px 0 4px; }
+  .trois { display: grid; grid-template-columns: 1.3fr 1fr 1fr; margin-top: 10px; padding-top: 12px; border-top: .5px solid var(--trait); }
+  .trois > * { min-width: 0; padding-right: 10px; }
+  .trois > * + * { padding-left: 12px; border-left: .5px solid var(--trait); }
+  .trois .l { font: 500 12px/16px Inter; color: var(--gris); }
+  .trois .c { font: 700 20px/26px Inter; letter-spacing: -.02em; margin-top: 3px; white-space: nowrap; }
+  .manque { display: flex; align-items: center; gap: 2px; height: 44px; margin: -12px 0 -14px; font: 600 12px/1 Inter; color: var(--encre); white-space: nowrap; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .3); text-underline-offset: 3px; }
+  .gestes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .geste { position: relative; height: 72px; border-radius: 24px; background: var(--ile); box-shadow: var(--filet); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; font: 600 13px/1 Inter; }
+  .geste .num { position: absolute; top: 9px; right: 12px; min-width: 22px; height: 22px; border-radius: 11px; padding: 0 6px; background: var(--perle); color: var(--sur-perle); font: 700 12px/22px Inter; text-align: center; }
+  .anneau { position: relative; width: 44px; height: 44px; flex: none; }
+  .anneau svg { width: 44px; height: 44px; transform: rotate(-90deg); }
+  .anneau b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 12px/1 Inter; }
+</style></head>
+<body><div class="ecran"><div class="defile">
+  <header class="haut">
+    <button class="rond" aria-label="Scanner"><svg class="i"><use href="#scan"/></svg></button>
+    <button class="rond" aria-label="Chercher"><svg class="i"><use href="#cherche"/></svg></button>
+    <button class="rond" aria-label="Messages, 9 non lus"><svg class="i"><use href="#bulle"/></svg><span class="pastille num">9</span></button>
+    <button class="rond" aria-label="Mon compte"><svg class="i"><use href="#moi"/></svg></button>
+  </header>
+  <h1 class="titre">Aujourd’hui</h1>
+
+  <section class="heros" aria-label="Vendu">
+    <div class="ligne1">
+      <span class="lib">Vendu</span>
+      <div class="seg" role="group" aria-label="Période"><button aria-pressed="true">7 j</button><button>30 j</button><button>Mois</button></div>
+    </div>
+    <div class="gros num affiche">705<small>€</small></div>
+    <div class="tendance num"><b>▼ −23 %</b> vs les 7 jours d’avant · 15 ventes</div>
+    <svg class="courbe" viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+      <path d="M0 10 L64 14 L128 4 L192 18 L256 26 L320 56 L320 64 L0 64 Z" fill="url(#g)"/>
+      <path d="M0 10 L64 14 L128 4 L192 18 L256 26 L320 56" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M0 22 H320" stroke="#fff" stroke-opacity=".22" stroke-dasharray="3 5"/>
+      <circle cx="316" cy="54" r="4" fill="#fff"/>
+    </svg>
+    <div class="trois">
+      <div><div class="l">Bénéfice</div><div class="c num" style="color:var(--gris)">—</div><button class="manque">15 prix manquants<svg class="i pp"><use href="#chevron"/></svg></button></div>
+      <div><div class="l">Reçu · déc.</div><div class="c num vert">183 €</div></div>
+      <div><div class="l">À venir</div><div class="c num">3 630 €</div></div>
+    </div>
+  </section>
+
+  <div style="margin-top:12px" class="pile">
+    <button class="plein" aria-label="Imprimer 6 bordereaux"><svg class="i"><use href="#imprime"/></svg>Imprimer les bordereaux <span class="compte num">6</span></button>
+  </div>
+  <div class="gestes">
+    <button class="geste"><svg class="i"><use href="#bulle"/></svg>Répondre<span class="num">9</span></button>
+    <button class="geste"><svg class="i"><use href="#scan"/></svg>Scanner</button>
+    <button class="geste"><svg class="i"><use href="#lien"/></svg>Relier</button>
+  </div>
+
+  <div class="sous-titre">À faire</div>
+  <div class="pile entre">
+    <button class="rangee"><span class="ic"><span class="point"></span></span><span class="col"><span class="t">2 choses à régler</span></span><svg class="i chevron"><use href="#chevron"/></svg></button>
+    <button class="rangee"><span class="anneau"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" stroke="#24262B" stroke-width="4" fill="none"/><circle cx="22" cy="22" r="18" stroke="#F2F3F5" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="22.6 113"/></svg><b class="num">6</b></span>
+      <span class="col"><span class="t">30 à envoyer</span><span class="s">6 prêtes · 24 pas prêtes</span></span><svg class="i chevron"><use href="#chevron"/></svg></button>
+  </div>
+</div>
+<div class="voile-bas"></div>
+<nav class="onglets" data-actif="journee" data-ventes="30"></nav>
+</div>
+<script src="icones.js"></script>
+</body></html>
