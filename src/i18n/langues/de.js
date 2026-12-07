@@ -84,6 +84,7 @@ import ecran_achats_suivi_complet from './de/achatsSuiviComplet.js';   // (1er d
 import ecran_achats_colis from './de/achatsColis.js';
 import ecran_import_achats_csv from './de/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './de/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
+import ecran_kops_capte from './de/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_verre2 from './de/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './de/fiched.js';
 import ecran_vente_mail from './de/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -2621,6 +2622,7 @@ export default {
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
   ...ecran_achats_kops,
+  ...ecran_kops_capte,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,
