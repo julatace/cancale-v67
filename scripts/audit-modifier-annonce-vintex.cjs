@@ -36,13 +36,15 @@ const MUTATIONS = {
   'corps-premiere-lecture': ["const b = corpsModifPage(it2, id, ch, uuid,", "const b = corpsModifPage(it1, id, ch, uuid,"],
   'sans-relecture-prix': ["if (o.prixAvantC != null && lue2 && !lue2.autreDevise && Math.round(lue2.prix * 100) !== Number(o.prixAvantC))", "if (false)"],
   'fait-sans-relu': ["if (m.ecarts.length) { noterDiag('modif_page_ecart');", "if (false) {"],
-  'sans-attributs': ["  const ra = await vintedPageModif(acc, 'POST', '/api/v2/item_upload/attributes', { attributes: [{ code: 'category', value: [Number(it1.catalog_id)] }] }, { timeoutMs: 20000 });", "  const ra = { ok: true, json: null };"],
+  'sans-attributs': ["  const ra = await vintedPageModif(acc, 'POST', '/api/v2/item_upload/attributes', { attributes: [{ code: 'category', value: [Number(it1.catalog_id)] }] }, { timeoutMs: 20000, itemId: id, sorte: sorteModif, num: o.num });", "  const ra = { ok: true, json: null };"],
   'taille-devinee': ["if (grille !== undefined && !(Array.isArray(grille) && grille.some((o) => o && Number(o.id) === c.taille))) return { refus: 'taille' };", ""],
   'sans-billet': ["if (b.apres.prix != null && !ticketGardeValide(o.garde, 'vinted', Math.round(b.apres.prix * 100)))", "if (false)"],
   'chemin-ignore': ["async function cheminModif() { try { const v = (await chrome.storage.local.get('vrmModifChemin')).vrmModifChemin; return v === 'interface' ? 'interface' : 'requetes'; } catch (_) { return 'requetes'; } }", "async function cheminModif() { return 'requetes'; }"],
   'sans-confirmation': ["if (msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: 'modifier une annonce sur Vinted demande ta confirmation — rien n’est parti' };", ""],
   'push-up': ["return { corps: { item, parcel: null, push_up: false, upload_session_id: tu }", "return { corps: { item, parcel: null, push_up: true, upload_session_id: tu }"],
   'sans-jeton-part': ["if (!csrf) return { status: 0, ok: false, json: null, sansJeton: true, origine };\n        let anon = '';\n        try { const mm = typeof document !== 'undefined' && /(?:^|;\\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}\n        const h = { accept: ['application/json', 'text/plain', '*' + '/' + '*'].join(', '), 'content-type': 'application/json', 'x-csrf-token': csrf };\n        if (anon) h['x-anon-id'] = anon;\n        try {\n          const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;\n          const t = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delai || 30000) : null;\n          const r = await fetch(adr, { method: m,", "let anon = '';\n        try { const mm = typeof document !== 'undefined' && /(?:^|;\\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}\n        const h = { accept: ['application/json', 'text/plain', '*' + '/' + '*'].join(', '), 'content-type': 'application/json', 'x-csrf-token': csrf };\n        if (anon) h['x-anon-id'] = anon;\n        try {\n          const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;\n          const t = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delai || 30000) : null;\n          const r = await fetch(adr, { method: m,"],
+  // (#1843) les écritures HORS de la file des gestes (la requête part sans `auPassageFile`).
+  'hors-file': ["return auPassageFile({ sorte: options.sorte === 'prix' ? 'prix' : 'autre', site: 'vinted', uid: String((acc && acc.vinted_user_id) || ''), itemId: idM, num: String(options.num || '') }, () => requeteVinted('api', async () => {", "return ((_m, fn) => fn())(null, () => requeteVinted('api', async () => {"],
   'baisse-formulaire': ["if (cheminM === 'requetes' && corpsModifPage(itemModifLu(rl.json), id, { prix: voulu / 100 }, UUID_ESSAI_MODIF).corps) {", "if (false) {"],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -79,7 +81,7 @@ function annonce(et, n) {
 function monter(o = {}) {
   const et = { title: 'Nike Air Max 1 blanche', description: 'Très bon état, boîte d’origine.', price: '60.0', size: 206, cat: o.sansCategorie ? null : CAT };
   let nGet = 0;
-  const store = { ...(o.chemin ? { vrmModifChemin: o.chemin } : { __modifRequetes: true }) };
+  const store = { ...(o.chemin ? { vrmModifChemin: o.chemin } : { __modifRequetes: true }), ...(o.filePause ? { vrmFile: { v: 1, pause: 'oui', pauseAt: 1, entrees: [], faites: [] } } : {}) };
   const lignes = { [`coffre_${UID}_${ID}`]: { id: ID, photos: ['a', 'b'] } };
   if (o.modele) lignes.vrm_vinted_modele = { [ID]: { corps: JSON.stringify({ item: { id: Number(ID), title: et.title, description: et.description, price: { amount: '60.0', currency_code: 'EUR' }, catalog_id: CAT, assigned_photos: [{ id: 501, orientation: 0 }, { id: 502, orientation: 0 }] } }), at: new Date().toISOString(), uid: UID } };
   const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, store, ...(o.onglets ? { onglets: o.onglets } : {}),
@@ -151,6 +153,14 @@ const court = (f, r) => JSON.stringify({ r, v: f.j.vinted.map((x) => x.methode +
     dit(!puts(f).length && r.accepte === false, 'M8 sans onglet vinted.fr du compte ⇒ aucun PUT', court(f, r)); }
   { const f = monter({ sansJeton: true }); const r = await modifier(f, { titre: 'X titre' });
     dit(!ecr(f).length && r.accepte === false, 'M8b sans jeton de la page ⇒ aucune écriture', court(f, r)); }
+  // ── M8c (#1843) : les écritures passent par LA file des gestes (`auPassageFile`) — file en pause ⇒ aucune écriture ;
+  //    file libre ⇒ la modification y laisse sa ligne (finie), N° compris.
+  { const f = monter({ filePause: true }); const r = await modifier(f, { titre: 'En pause' });
+    dit(!ecr(f).length && r.accepte === false, 'M8c file des gestes en pause ⇒ aucune écriture', court(f, r)); }
+  { const f = monter(); const r = await modifier(f, { titre: 'Par la file', num: '42' });
+    const fl = (await f.ctx.chrome.storage.local.get('vrmFile')).vrmFile || {};
+    const faites = (fl.faites || []).filter((e) => e.site === 'vinted' && e.itemId === ID);
+    dit(r.accepte === true && faites.length >= 1 && faites.every((e) => e.num === '42'), 'M8d la modification passe par la file des gestes (sa ligne, son N°)', JSON.stringify(faites).slice(0, 200) + ' ' + court(f, r)); }
   // ── M9
   { const f = monter(); const r = await modifier(f, { confirme: false, titre: 'Sans clic' });
     dit(!f.j.vinted.length && r.accepte === false && r.code === 'confirmation', 'M9 sans SA confirmation ⇒ rien', JSON.stringify(r)); }

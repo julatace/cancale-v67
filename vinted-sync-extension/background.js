@@ -18049,7 +18049,10 @@ const RAISON_JETON_MODIF = "VRM n'a pas trouvé le jeton de la page vinted.fr : 
 async function vintedPageModif(acc, methode, adresse, corps, options = {}) {
   const meth = String(methode || '').toUpperCase();
   if (!ecritureModifPermise(meth, adresse)) { noterDiag('modif_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
-  return requeteVinted('api', async () => {
+  // (7 déc., #1843) Chaque écriture passe par LA file des gestes (`auPassageFile`, `vrmFile`) : visible au panneau
+  // « File d'actions », arrêtée par « Pause après celle-ci » ; dans la série d'un même compte, elle suit sans attendre.
+  const idM = (/\/items\/(\d{4,15})$/.exec(String(adresse || '')) || [])[1] || String(options.itemId || '');
+  return auPassageFile({ sorte: options.sorte === 'prix' ? 'prix' : 'autre', site: 'vinted', uid: String((acc && acc.vinted_user_id) || ''), itemId: idM, num: String(options.num || '') }, () => requeteVinted('api', async () => {
     const pg = await pageVintedPour(acc);   // le compte de l'onglet, revérifié AU MOMENT où la requête part
     if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
     try {
@@ -18099,7 +18102,7 @@ async function vintedPageModif(acc, methode, adresse, corps, options = {}) {
       try { if (meth === 'PUT') sansRejet(tracerRepub(acc, 'PUT', adresse, corps, o), 'trace_repub'); } catch (_) {}   // la FORME (jamais les valeurs)
       return { status: o.status, ok: o.ok, json: o.json, viaPage: true, incertain: !!o.reseau, retryAfter: ent['retry-after'] || null };
     } catch (_) { return { status: 0, ok: false, json: null, incertain: true }; }
-  }, acc, formeRequete(meth, `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`));
+  }, acc, formeRequete(meth, `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`)));
 }
 // <modif-vintex-regle>
 const RE_UUID_MODIF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18188,6 +18191,7 @@ const RAISONS_REFUS_MODIF = {
 // (exigé dès qu'un prix change). Rend { ok, avant, apres, relu, ecarts } · { rienParti, code, raison, repli? } ·
 // { incertain } · { refus, status, reponse }.
 async function modifEnPlacePage(acc, id, ch, o = {}) {
+  const sorteModif = ch && Object.keys(ch).length && Object.keys(ch).every((x) => x === 'prix') ? 'prix' : 'autre';   // la ligne de la file
   const chemin = `/api/v2/item_upload/items/${id}`;
   const lire = () => vintedPage(acc, 'GET', chemin, null, { timeoutMs: 30000 });
   const rien = (code, raison, plus = {}) => ({ ok: false, rienParti: true, code, raison, ...plus });
@@ -18200,7 +18204,7 @@ async function modifEnPlacePage(acc, id, ch, o = {}) {
   if (essai.refus) { noterDiag('modif_page_' + essai.refus); return rien(essai.refus === 'rien' ? 'rien' : 'forme', RAISONS_REFUS_MODIF[essai.refus] || RAISONS_REFUS_MODIF.forme, { repli: essai.refus === 'forme' || essai.refus === 'photos' || essai.refus === 'identite' }); }
   // 2. +0,3 s : les attributs de SA catégorie, comme la page (une demande de lecture ; rien n'est modifié).
   await wait(220 + Math.floor(Math.random() * 260));
-  const ra = await vintedPageModif(acc, 'POST', '/api/v2/item_upload/attributes', { attributes: [{ code: 'category', value: [Number(it1.catalog_id)] }] }, { timeoutMs: 20000 });
+  const ra = await vintedPageModif(acc, 'POST', '/api/v2/item_upload/attributes', { attributes: [{ code: 'category', value: [Number(it1.catalog_id)] }] }, { timeoutMs: 20000, itemId: id, sorte: sorteModif, num: o.num });
   if (ra.rienParti || pasParti(ra)) return rien(ra.pause ? 'vinted-pause' : 'onglet-vinted', ra.raison || (ra.pause ? 'Vinted demande de ralentir' : raisonSansPage(ra)), { pause: !!ra.pause });
   // La réponse est la grille de SA catégorie (la page la reçoit pareil) : apprise, et c'est ELLE qui juge une taille.
   let grille = null;
@@ -18221,7 +18225,7 @@ async function modifEnPlacePage(acc, id, ch, o = {}) {
   if (b.apres.prix != null && !ticketGardeValide(o.garde, 'vinted', Math.round(b.apres.prix * 100))) { noterDiag('garde_prix_absente_modif'); return rien('garde-absente', RAISON_GARDE_ABSENTE, { gardeAbsente: true }); }
   // 4. LE PUT, en place.
   await wait(90 + Math.floor(Math.random() * 160));
-  const rp = await vintedPageModif(acc, 'PUT', chemin, b.corps, { timeoutMs: 30000 });
+  const rp = await vintedPageModif(acc, 'PUT', chemin, b.corps, { timeoutMs: 30000, sorte: sorteModif, num: o.num });
   if (rp.rienParti || (pasParti(rp) && !Number(rp.status))) return rien(rp.pause ? 'vinted-pause' : 'onglet-vinted', rp.raison || (rp.pause ? 'Vinted demande de ralentir' : raisonSansPage(rp)), { pause: !!rp.pause });
   if (rp.incertain || !Number(rp.status)) { noterDiag('modif_page_incertain'); return { ok: false, incertain: true, avant: b.avant, apres: b.apres }; }
   if (!rp.ok) { noterDiag('modif_page_refus_' + Number(rp.status)); return { ok: false, refus: true, status: Number(rp.status), reponse: rp, avant: b.avant, apres: b.apres }; }
@@ -18273,7 +18277,7 @@ async function modifierAnnonceVinted(msg) {
   return await avecVinted(async () => {
     { const fr = await lireFreinRepub(uid); if (fr) { await rendre(); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
     { const s2 = await gardeStricte(uid, acc, { lecture: true }); if (s2) { await rendre(); return { accepte: false, code: s2.code, actif: s2.actif, raison: s2.error }; } }
-    const m = await modifEnPlacePage(acc, id, ch, { prixAvantC: avantC, garde: gp && gp.ticket });
+    const m = await modifEnPlacePage(acc, id, ch, { prixAvantC: avantC, garde: gp && gp.ticket, num: String(msg.num || '').slice(0, 12) });
     return await issueModifPage(uid, id, m, rendre);
   });
 }
