@@ -200,6 +200,18 @@ const raisonCourte = (x) => (x && x.valeur == null ? ({ pasSu: 'pas lu', achats:
   const pb = proprietaire(LIGNES, { brut: () => ({ valeur: 25, partiel: false, couverture: '', n: 1 }) });
   const SB = M.statsPeriodes({ valeur: pb, raisonCourte });
   dit(SB.jour.brut.partiel === true && SB.jour.brut.couverture === '1/2', 'U9 la publication du bénéfice compte 1 vente sur les 2 du jour ⇒ la couverture « 1/2 » est dite (jamais un brut présenté complet)', SB.jour.brut);
+  // (7 déc., jour-ventes) Ventes « au moins » (un compte pas lu) : la publication ne compte aucune vente du jour (n = 0, brut 0).
+  // Rien ne prouve que les comptées couvrent les ventes ⇒ « — · pas calculé », jamais « Brut 0 € · Net 0 € » ; le graphique pareil.
+  const pz = proprietaire(LIGNES, { partiel: true, brut: () => ({ valeur: 0, partiel: false, couverture: '', n: 0 }), net: () => ({ valeur: 0, B: { n: 0, nCout: 0, chargesAuMois: true } }) });
+  const SZ = M.statsPeriodes({ valeur: pz, raisonCourte });
+  dit(SZ.jour.ventes.partiel === true && SZ.jour.brut.valeur === null && SZ.jour.net.valeur === null && SZ.jour.benefice.valeur === null,
+    'U11 ventes « au moins » et aucune vente comptée par la publication ⇒ brut, net et bénéfice du jour « — » (jamais 0 €)', { brut: SZ.jour.brut, net: SZ.jour.net });
+  const pzv = proprietaire(LIGNES, { partiel: true, brut: () => ({ valeur: 0, partiel: false, couverture: '', n: 0, vendus: { n: 2, nCout: 2, brut: 41, net: 30, partiel: false } }), net: () => ({ valeur: 0, B: { n: 0, nCout: 0, chargesAuMois: true } }) });
+  const SZV = M.statsPeriodes({ valeur: pzv, raisonCourte });
+  dit(SZV.jour.brut.valeur === 41 && SZV.jour.brut.partiel === true && SZV.jour.net.valeur === 30,
+    'U12 ventes « au moins » ⇒ le repli sur les ventes FAITES de la publication prend le relais (brut 41 €, dit partiel)', SZV.jour.brut);
+  const CZ = M.courbe30({ valeur: pz, maintenant: MAINTENANT });
+  dit(CZ[CZ.length - 1].auj && CZ[CZ.length - 1].b === null, 'U13 graphique : aujourd’hui avec ventes « au moins » et 0 vente comptée ⇒ bénéfice pas su (null), jamais 0', CZ[CZ.length - 1]);
   const evMs = [{ type: 'favori', resultat: 'ok', at: D(11, 21, 9) }];
   dit(M.vrmDuJour(evMs, MAINTENANT).length === 1 && P.gestesFenetre(evMs, '7', MAINTENANT).n === 1, 'U10 l’heure en millisecondes (la forme de la route du journal) est lue');
 
