@@ -126,6 +126,13 @@ async function controles({ mut = {}, src = BG, sansA = false } = {}) {
     // L6 — un N° ambigu ⇒ pas complète.
     const l6 = L(donnees({ ambigu: true }));
     dit(l6.complet === false, 'L6 un N° porté par deux fiches (ambigu) ⇒ liste « pas complète » : rien n’est remis en ligne', { complet: l6.complet, n: l6.items.length });
+    // L7 — (7 déc.) vendue sur VESTIAIRE : l'annonce Vestiaire vendue (encore rangée, `active:false`) n'est pas une « remise en vente ».
+    const d7 = donnees({ vente: null });
+    d7.annonces.push({ id: '41234567', numero: '17', plateforme: 'Vestiaire', compte: '5555', titre: TITRE, active: false });
+    d7.ventes.push({ id: 'vc:s1', numero: '17', plateforme: 'Vestiaire', engagee: true });
+    const l7 = L(d7);
+    const x7 = l7.items.find((x) => x.site === 'leboncoin');
+    dit(x7 && x7.id === idL(17) && x7.venduSur === 'Vestiaire', 'L7 vendue sur Vestiaire (son annonce vendue encore rangée) ⇒ l’annonce Leboncoin N° 17 est à retirer, pas « à confirmer »', l7.items);
     // F1 — le vrai fond met en pause la bonne.
     const lv = L(donnees({ vc: true }));
     const a1 = fond({ src, liste: lv, items: itemsLbc() });
@@ -217,6 +224,7 @@ async function controles({ mut = {}, src = BG, sansA = false } = {}) {
       ['vente non prouvée comptée', { 'retirerPartout.js': remplace("v && v.engagee === true && v.plateforme && v.plateforme !== l.plateforme", "v && v.engagee !== false && v.plateforme && v.plateforme !== l.plateforme"), 'bilanSynchronisation.js': remplace('v.engagee === true &&\n', '(v.engagee === true || v.engagee == null) &&\n') }],
       ['N° pas comparé (ressemblance)', { 'bilanSynchronisation.js': remplace('(v.plateforme !== a.plateforme && croise(groupe(v.numero), n))', '(v.plateforme !== a.plateforme)') }],
       ['annonce retirée sortie de la liste', { 'retirerPartout.js': remplace("a && a.plateforme !== 'Vinted' ? { ...a, enLigne: a.active, active: true }", "a && a.plateforme !== 'Vinted' ? { ...a, enLigne: a.active }") }],
+      ['l’annonce vendue prise pour une remise en vente', { 'bilanSynchronisation.js': remplace('(x.enLigne !== undefined ? x.enLigne === true : x.active === true) &&', 'x.active === true &&') }],
       ['ambigu ignoré', { 'retirerPartout.js': remplace("manques.length === 0 && !(calcul.ambigus > 0)", "manques.length === 0") }],
     ];
     const bg = fs.readFileSync(BG, 'utf8');
