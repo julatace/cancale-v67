@@ -17,6 +17,7 @@
 //   E. SON « Ajouter » ⇒ l'annonce reliée au N°217 PAR IDENTITÉ (fond : `panel_num_reserves.items[annonce]`, par 'import') ;
 //   F. la page de l'annonce pose LA question ; « Non » ⇒ décompte + « Annuler » (rien effacé) ; « Leboncoin » ⇒ gardé ;
 //   G. l'onglet d'un AUTRE compte (222) ne montre que SES dossiers ; aucune erreur ; aucun débordement ; captures.
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { faireFond } = require('../_fond-vm.cjs');
