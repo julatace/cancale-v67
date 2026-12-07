@@ -15,7 +15,7 @@ import { BoutonAgir, issueTexte, LigneSuivi, texteRaison, GesteContreOffre, PasC
 import { usePeutAgir, envoyerGeste } from './agir/porte.js';   // (20 nov.) « Répondre à l'offre dans l'extension »
 import React from 'react';
 import { GESTES_OFFRE, etatGeste, prixContre, euros, resteAvant, etiquetteOffre, expireBientot, ecartOffreVc } from './offresVestiaire.js';
-import { gardePrixRegle } from './gardePrix.js';   // (30 nov., 5.467) la garde du prix à la main, DITE avant (l'extension tranche)
+import { jugerPrixMain } from './agir/gardeApp.js';   // (30 nov., 5.467) la garde du prix à la main, DITE avant (l'extension tranche) — (7 déc., n° 51) avec SON seuil
 import { Bouton, Feuille, Glyphe } from './natif/index.js';
 import { PhotoVide } from './composants/PhotoVide.jsx';
 import { tr } from './i18n/index.js';
@@ -53,7 +53,7 @@ function GestesAccepterVc({ o, plancher, compte }) {
   const [vue, setVue] = React.useState(undefined);
   const [enCours, setEnCours] = React.useState(false);
   const prixC = Number.isInteger(o.offre) ? o.offre : null;
-  const garde = prixC != null ? gardePrixRegle({ prixC, actuelC: Number.isInteger(o.initial) ? o.initial : null, plancher: plancher && Number.isInteger(plancher.c) ? plancher : null, mode: 'main' }) : null;
+  const garde = prixC != null ? jugerPrixMain({ prixC, actuelC: Number.isInteger(o.initial) ? o.initial : null, plancher }) : null;
   const aConfirmer = !!(garde && !garde.ok && garde.aConfirmer === true);
   const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setVue(v); if (['fait', 'refuse', 'incertain', 'perimee', 'annulee'].includes(v.etat)) setEnCours(false); }, []);
   const partir = async (geste, plus = {}) => {

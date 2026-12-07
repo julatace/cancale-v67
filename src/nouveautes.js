@@ -15,6 +15,11 @@
 //   pour    'tous' · 'sneakers' · 'autre' (pas que des sneakers) · 'pro' (micro, société, marge) ·
 //           'proprietaire' (16 nov. : le propriétaire de l'installation SEUL — Julien ; pas su ⇒ caché) ;
 //   mode    'tous' · 'complet' (un écran que l'affichage Simple ne montre pas).
+//   sites   (7 déc., revue n° 46) OBLIGATOIRE dès le 2026-12-06 : les sites que la nouveauté concerne — ['tous'], ou
+//           parmi 'vinted' · 'leboncoin' · 'ebay' · 'vestiaire' · 'extension' (= Vinted, Leboncoin ou Vestiaire) ; un vendeur
+//           qui n'a AUCUN de ces sites ne la voit pas (ses plateformes pas sues ⇒ cachée, comme 'pro').
+//           Et sa TRADUCTION en/es/it/de (src/nouveautesLangues.js) : hors français, une nouveauté sans traduction ne se
+//           montre pas (jamais du français dans une autre langue) — audit-quoi-de-neuf l'exige dès le 2026-12-06.
 //   titreArt, phraseArt  (26 nov.) la version « article » d'un titre / d'une phrase qui dit « paire »,
 //           montrée hors Sneakers (`pourSonMot`) — exigée par audit-vocabulaire-article (sauf `pour: 'sneakers'`).
 //
@@ -24,42 +29,55 @@
 
 // (20 nov., iphone-rapide) La clé vit dans src/nouveautesCle.js : la coque la lit au démarrage sans emporter la liste.
 export { CLE_NOUVEAUTES_VUES } from './nouveautesCle.js';
+import { TRADUCTIONS_NOUVEAUTES } from './nouveautesLangues.js';
 export const POUR = Object.freeze(['tous', 'sneakers', 'autre', 'pro', 'proprietaire']);
 export const MODES = Object.freeze(['tous', 'complet']);
 export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
+// (7 déc., revue n° 46) Les sites qu'une nouveauté peut viser ; 'extension' sert Vinted, Leboncoin et Vestiaire.
+export const SITES = Object.freeze(['tous', 'vinted', 'leboncoin', 'ebay', 'vestiaire', 'extension']);
+export const SITES_DEPUIS = '2026-12-06';   // dès ce jour, `sites` et les quatre traductions sont exigés (audit-quoi-de-neuf)
+const SITES_EXTENSION = ['vinted', 'leboncoin', 'vestiaire'];
+// La carte et la feuille : les nouveautés des 7 derniers jours, 10 au plus (les plus récentes). Le reste vit dans
+// Paramètres → Aide → « Quoi de neuf » — un compte neuf ne traîne jamais « 109 nouveautés ».
+export const CARTE_JOURS = 7;
+export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., lot fix-popups-app, revue nos 46-61) Les fenêtres et messages : l'offre jugée comme l'extension (« Confirmer N € »
+  // si elle refuse), « C'est écrit » retenu à l'impression, refus des favoris pilotés dits, plus d'anglais du navigateur ou de
+  // pdf-lib, bandeaux et « Quoi de neuf » dans ta langue, filtrés par tes sites, 10 au plus.
+  { id: 'fenetres-claires', date: '2026-12-07', titre: 'Offres et impressions : des fenêtres plus claires', phrase: 'Une offre confirmée part ; « C’est écrit » n’est plus redemandé.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),
   // favoris (registre, relance, jeton), ventes (bordereau d'une vente revenue, annonce fermée ≠ vendue), panneau traduit.
-  { id: 'extension-revue-5564', date: '2026-12-07', titre: 'Extension 5.564.0 : dix-sept corrections', phrase: 'Republier, favoris et panneau plus sûrs, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  { id: 'extension-revue-5564', date: '2026-12-07', titre: 'Extension 5.564.0 : dix-sept corrections', phrase: 'Republier, favoris et panneau plus sûrs, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (7 déc., photo de Julien) Ventes au chargement : plus l'ancien instantané à part (chiffres chevauchés, carte qui débordait).
-  { id: 'ventes-chargement-propre', date: '2026-12-07', titre: 'Ventes : un chargement propre', phrase: 'Plus de chiffres qui se chevauchent à l’ouverture.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'ventes-chargement-propre', date: '2026-12-07', titre: 'Ventes : un chargement propre', phrase: 'Plus de chiffres qui se chevauchent à l’ouverture.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (7 déc., ext. 5.562, Vestiaire · J'aime) le jeton de la messagerie Vestiaire est un objet : la 5.459 n'acceptait qu'un
   // texte, aucun message aux personnes qui ont aimé n'était jamais parti. Aussi : la connexion lue sur le WebSocket de la page.
-  { id: 'vestiaire-aimes-5562', date: '2026-12-07', titre: 'Vestiaire : les messages aux j’aime partent', phrase: 'Extension 5.562.0 : l’envoi aux personnes qui aiment tes articles.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  { id: 'vestiaire-aimes-5562', date: '2026-12-07', titre: 'Vestiaire : les messages aux j’aime partent', phrase: 'Extension 5.562.0 : l’envoi aux personnes qui aiment tes articles.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (6 déc., ext. 5.561, `favorissaszero`) pendant un envoi aux favoris, la veille du mode ordinateur allumé ne recharge plus
   // l'onglet vinted.fr et ne lit plus rien ; celle des autres profils de l'ordinateur attend la fin de la série.
-  { id: 'favoris-sas-veille-5561', date: '2026-12-06', titre: 'Favoris : rien ne recharge Vinted pendant l’envoi', phrase: 'Extension 5.561.0 : la veille attend la fin des messages.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  { id: 'favoris-sas-veille-5561', date: '2026-12-06', titre: 'Favoris : rien ne recharge Vinted pendant l’envoi', phrase: 'Extension 5.561.0 : la veille attend la fin des messages.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (6 déc., Paramètres 2/4) Les noms qui disaient mal ce qu'ils font, et une ligne courte sous chaque réglage, au téléphone aussi.
-  { id: 'parametres-haut', date: '2026-12-06', titre: 'Paramètres : ton compte en tête', phrase: 'Puis « Tout va bien ? », et trois rubriques claires.', tab: 'settings', pour: 'tous', mode: 'tous' },
-  { id: 'parametres-noms-clairs', date: '2026-12-06', titre: 'Paramètres : des noms clairs, une ligne chacun', phrase: 'Chaque réglage dit ce qu’il fait, en huit mots au plus.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  { id: 'parametres-haut', date: '2026-12-06', titre: 'Paramètres : ton compte en tête', phrase: 'Puis « Tout va bien ? », et trois rubriques claires.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'parametres-noms-clairs', date: '2026-12-06', titre: 'Paramètres : des noms clairs, une ligne chacun', phrase: 'Chaque réglage dit ce qu’il fait, en huit mots au plus.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (6 déc., Julien : « réorganise les paramètres ») Huit catégories par geste au lieu de treize : mêmes réglages, rangés autrement.
-  { id: 'parametres-huit-categories', date: '2026-12-06', titre: 'Paramètres rangés en huit catégories', phrase: 'Comptes, extension, ventes, argent : chaque réglage à sa place.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  { id: 'parametres-huit-categories', date: '2026-12-06', titre: 'Paramètres rangés en huit catégories', phrase: 'Comptes, extension, ventes, argent : chaque réglage à sa place.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (6 déc., Julien : « je ne peux pas mettre en liste une fois que j'ai mis l'autre option ») « Photos · Liste » en haut d'Achats.
-  { id: 'achats-photos-liste', date: '2026-12-06', titre: 'Achats : Photos ou Liste, en haut', phrase: 'Passe d’un affichage à l’autre, et reviens.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  { id: 'achats-photos-liste', date: '2026-12-06', titre: 'Achats : Photos ou Liste, en haut', phrase: 'Passe d’un affichage à l’autre, et reviens.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (6 déc., ext. 5.557, `favorissas`, Julien : « Vinted a refusé une demande » après 1 favori sur 6) pendant un envoi aux
   // favoris, l'extension ne fait plus rien d'autre chez Vinted, et la demande refusée est nommée sous « Pourquoi ? ».
-  { id: 'favoris-sas-5557', date: '2026-12-06', titre: 'Favoris : moins de refus de Vinted', phrase: 'Extension 5.557.0 : rien d’autre chez Vinted pendant l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  { id: 'favoris-sas-5557', date: '2026-12-06', titre: 'Favoris : moins de refus de Vinted', phrase: 'Extension 5.557.0 : rien d’autre chez Vinted pendant l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (5 déc., fin-1649 — reprend l'ancienne #1649) docs/passation/2026-12-01-ebay-parite.md.
-  { id: 'ebay-parite', date: '2026-12-06', titre: 'eBay dans Annonces, comme Vinted', phrase: 'En ligne, retirées et vendues ; Ventes dit « À envoyer ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'ebay-parite', date: '2026-12-06', titre: 'eBay dans Annonces, comme Vinted', phrase: 'En ligne, retirées et vendues ; Ventes dit « À envoyer ».', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (5 déc., fin-1569 — reprend l'ancienne #1569) docs/passation/2026-12-01-agir-connecte-partout.md.
-  { id: 'agir-connecte-partout', date: '2026-12-06', titre: 'Un compte pas connecté : boutons éteints', phrase: 'Une ligne courte dit pourquoi ; tout reste visible.', tab: 'messages', pour: 'tous', mode: 'tous' },
-  { id: 'achats-points-relais', date: '2026-12-06', titre: 'Achats : points relais et argent à revenir', phrase: 'Chaque achat dit son transporteur ; un colis pas retiré, son remboursement.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  { id: 'agir-connecte-partout', date: '2026-12-06', titre: 'Un compte pas connecté : boutons éteints', phrase: 'Une ligne courte dit pourquoi ; tout reste visible.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'achats-points-relais', date: '2026-12-06', titre: 'Achats : points relais et argent à revenir', phrase: 'Chaque achat dit son transporteur ; un colis pas retiré, son remboursement.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (5 déc., ext. 5.560 `favorispilote`) Les messages aux favoris pilotés depuis VRM : choisir, envoyer, suivre en direct,
   // Pause / Reprendre, Tout arrêter, Relancer les « Pas parti » — par l'extension de CE compte (src/favorisPilote/).
-  { id: 'favoris-depuis-vrm', date: '2026-12-06', titre: 'Favoris : piloter l’envoi depuis VRM', phrase: 'Choisir, envoyer, suivre en direct, mettre en pause, tout arrêter.', tab: 'favoris', pour: 'tous', mode: 'tous' },
-  { id: 'import-achats-csv', date: '2026-12-06', titre: 'Importer les achats d’un autre outil', phrase: 'Achats → menu → Importer : ton fichier CSV, sans doublon.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  { id: 'favoris-depuis-vrm', date: '2026-12-06', titre: 'Favoris : piloter l’envoi depuis VRM', phrase: 'Choisir, envoyer, suivre en direct, mettre en pause, tout arrêter.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'import-achats-csv', date: '2026-12-06', titre: 'Importer les achats d’un autre outil', phrase: 'Achats → menu → Importer : ton fichier CSV, sans doublon.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (5 déc., ligne-plateforme-partout) Le Stock prend la rangée Plateformes · Comptes de Ventes, Annonces et Messages (logos des
   // sites, « Comptes » à droite, plusieurs cochés) ; Colis et Commandes (Ventes) l'avaient déjà (#1755). Banc ligne-plateforme-partout.
   { id: 'stock-sites-comptes', date: '2026-12-05', titre: 'Stock : sites et comptes en haut', phrase: 'Les logos des sites et « Comptes », comme dans Ventes.', tab: 'garage', pour: 'tous', mode: 'tous' },
@@ -1353,9 +1371,10 @@ export const lireVues = (r) => {
 //   pro         true | false | null (régime micro, société ou marge)
 //   proprietaire true | false | null (le propriétaire de l'installation ; pas su ⇒ caché)
 //   mode        'simple' | 'complet'
-export function pourLui(n, { vend = null, categories = null, pro = null, proprietaire = null, mode = 'complet' } = {}) {
+export function pourLui(n, { vend = null, categories = null, pro = null, proprietaire = null, mode = 'complet', plateformes = null } = {}) {
   if (!n) return false;
   if (n.mode === 'complet' && mode === 'simple') return false;
+  if (!concerneSesSites(n, plateformes)) return false;
   const cats = Array.isArray(categories) ? categories : null;
   if (n.pour === 'sneakers') return vend === 'sneakers' || !!(cats && cats.includes('sneakers'));
   if (n.pour === 'autre') return vend === 'autre' && !(cats && cats.length === 1 && cats[0] === 'sneakers');
@@ -1364,12 +1383,36 @@ export function pourLui(n, { vend = null, categories = null, pro = null, proprie
   return n.pour === 'tous';
 }
 
+// (7 déc., revue n° 46) Une nouveauté qui vise des sites ne se montre qu'à qui en a un (Vestiaire à un vendeur Vestiaire) ;
+// ses plateformes pas sues ⇒ cachée (« pas su » ne vaut pas « oui »). Sans `sites` (avant le 6 déc.) ou ['tous'] : à tous.
+export function concerneSesSites(n, plateformes) {
+  const s = n && Array.isArray(n.sites) ? n.sites : null;
+  if (!s || s.includes('tous')) return true;
+  if (!Array.isArray(plateformes)) return false;
+  const vises = s.flatMap((x) => (x === 'extension' ? SITES_EXTENSION : [x]));
+  return vises.some((x) => plateformes.includes(x));
+}
+// (7 déc., revue n° 47) Dans SA langue : le titre et la phrase traduits (src/nouveautesLangues.js) ; une langue autre que le
+// français sans traduction ⇒ null (la nouveauté ne se montre pas : jamais du français au milieu d'une autre langue).
+export function dansSaLangue(n, langue, traductions = TRADUCTIONS_NOUVEAUTES) {
+  if (!n || !langue || langue === 'fr') return n;
+  const t = traductions && traductions[n.id] && traductions[n.id][langue];
+  return Array.isArray(t) && t[0] && t[1] ? { ...n, titre: t[0], phrase: t[1], titreArt: undefined, phraseArt: undefined } : null;
+}
+// (7 déc., revue n° 46) La carte et la feuille : les CARTE_JOURS derniers jours, CARTE_MAX au plus, les plus récentes d'abord.
+export function nouveautesCarte(aVoir, maintenant = Date.now()) {
+  const t = Number(maintenant);
+  const depuis = Number.isFinite(t) ? new Date(t - CARTE_JOURS * 864e5).toISOString().slice(0, 10) : '';
+  return (Array.isArray(aVoir) ? aVoir : []).filter((n) => n && (!depuis || n.date >= depuis))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, CARTE_MAX);
+}
+
 // Ce qui le concerne, inscription comprise : un compte ne voit QUE ce qui est arrivé
 // APRÈS le jour de son inscription (jamais l'historique) ; date d'inscription pas sue ⇒ rien.
 export function nouveautesDuCompte(ctx = {}, liste = NOUVEAUTES) {
   const depuis = jourDe(ctx.inscritLe);
   if (!depuis) return [];
-  return liste.filter((n) => n && n.date > depuis && pourLui(n, ctx)).map((n) => pourSonMot(n, ctx.vend));
+  return liste.filter((n) => n && n.date > depuis && pourLui(n, ctx)).map((n) => dansSaLangue(pourSonMot(n, ctx.vend), ctx.langue)).filter(Boolean);
 }
 // (26 nov., lot vocabulaire-article) Hors Sneakers, une nouveauté qui dit « paire » se montre dans sa
 // version « article » (`titreArt`, `phraseArt`, écrites en entier) ; Sneakers (ou pas su) : mot pour mot.
@@ -1392,7 +1435,7 @@ export function marquerVues(vuesBrut, ids, at = new Date().toISOString()) {
 }
 
 // « 1 nouveauté » / « 3 nouveautés ».
-export const libelleNombre = (k) => `${k} nouveauté${k > 1 ? 's' : ''}`;
+export const libelleNombre = (k) => `${k} nouveauté${k > 1 ? 's' : ''}`;   // le français des audits ; l'écran dit `tr('popups.qdn.n', { n })`
 
 // (21 nov., ux-reglages — Julien : « ce qui a changé après chaque mise en ligne ») LA FEUILLE « NOUVEAU », UNE FOIS :
 // à la première ouverture après une mise en ligne, les nouveautés pas encore vues ET jamais montrées par la feuille
