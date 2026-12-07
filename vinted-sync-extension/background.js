@@ -38180,6 +38180,50 @@ const CMD_BOITE_RECUL_MAX_MS = 45 * 86400000;
 const CMD_BOITE_CONV_MAX = 800, CMD_BOITE_FILE_MAX = 300;
 const CMD_BOITE_FINIS = /^(450|5\d\d)$/;
 const RE_N_CONV = /^[1-9]\d{0,19}$/;
+// L'ÉTAT D'UNE COMMANDE, LU SUR LES CHAMPS MACHINE (7 déc., Julien : « je veux vraiment que achat annuler en cour etc soit
+// capter que tout soit parfait »). `transaction.status` (nombre) puis, pour une commande payée en cours (230),
+// `shipment.status` (nombre). Table MESURÉE sur sa base (lecture seule, 1 482 détails ; texte de Vinted à côté, et ce que
+// l'ancienne liste `my_orders` disait des mêmes commandes) :
+//   220            paiement échoué        « Le paiement a échoué »                        (pas une vente)
+//   230 · — / 1    payée, bordereau à venir « Le paiement a été validé » / « Paiement validé »   (ancienne liste : needs_action)
+//   230 · 230      à expédier            « Bordereau envoyé au vendeur »                 (needs_action)
+//   230 · 300      envoyée               « Commande expédiée et en cours d'acheminement ! » (waiting)
+//   230 · 310      au point relais       « La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais »
+//   230 · 400      livrée                « Commande livrée ! »
+//   230 · 600      non réclamée          « Commande non réclamée - Retournée à l'expéditeur.rice »
+//   430            litige (suspendue)    « Transaction suspendue - en attente de vérification. » (`suspending_complaint_id`)
+//   440            retour                « Retour initié »
+//   450            terminée              « Commande finalisée - … » / « Transaction finalisée - … » (completed)
+//   500            annulée (jamais payée) « Commande annulée - article indisponible »    (`debit_processed_at` null)
+//   510 · 520      annulée — l'envoi n'était pas parti (envoi 500 « Bordereau envoyé au vendeur », ou rien)
+//   510 · 520      remboursée — l'envoi ÉTAIT parti (300, 310, 400, 600) : l'ancienne liste disait « Remboursement » (30/30)
+//   tout le reste  INCONNU (230 · 350 mesuré 3 fois, sans texte) : noté (`cmd_boite_etat_inconnu_{s}_{ss}`), RIEN écrit
+//                  dans la liste — ni deviné ni « en cours » par défaut ; le détail reste rangé (l'app lit son code).
+// Le TEXTE écrit est celui que Vinted donne pour CET état (titre de la transaction, ou de l'envoi pour 230), jamais composé :
+// l'app, l'extension et le widget le lisent par leurs règles (`PAS_UNE_VENTE`, `aExpedier`, `isAtRelayStatus`), et le code
+// machine par la ligne `txn` (`etatTxn` : 430, 440, ≥ 500 l'emportent sur le texte).
+const ETAT_ENVOI_230 = { 230: 'a_expedier', 300: 'envoyee', 310: 'point_relais', 400: 'livree', 600: 'non_reclamee' };
+const ENVOI_PARTI = new Set([300, 310, 400, 600]);
+function etatCommandeVinted(t) {
+  const s = t && typeof t.status === 'number' ? t.status : (t && /^\d{1,4}$/.test(String(t.status)) ? Number(t.status) : null);
+  const sh = t && t.shipment && typeof t.shipment === 'object' && !Array.isArray(t.shipment) ? t.shipment : null;
+  const ss = sh && /^\d{1,4}$/.test(String(sh.status)) ? Number(sh.status) : null;
+  const titre = t && typeof t.status_title === 'string' ? t.status_title : '';
+  const envoi = sh && typeof sh.status_title === 'string' ? sh.status_title : '';
+  const r = (etat, texte) => (texte && texte.trim() ? { etat, s, ss, texte } : { etat: 'inconnu', s, ss });
+  if (s === 220) return r('paiement_echoue', titre);
+  if (s === 230) {
+    if (ss == null || ss === 1) return r('payee', titre);
+    return ETAT_ENVOI_230[ss] ? r(ETAT_ENVOI_230[ss], envoi) : { etat: 'inconnu', s, ss };
+  }
+  if (s === 430) return r('litige', titre);
+  if (s === 440) return r('retour', titre);
+  if (s === 450) return r('terminee', titre);
+  if (s === 500) return r('annulee', titre);
+  if (s === 510 || s === 520) return r(ss != null && ENVOI_PARTI.has(ss) ? 'remboursee' : 'annulee', titre);
+  return { etat: 'inconnu', s, ss };
+}
+const ETATS_CMD_ANNULEES = new Set(['annulee', 'remboursee', 'paiement_echoue']);
 // Le détail d'UNE transaction ⇒ la ligne `my_orders` qu'il prouve : { cote, o } ou { refus }.
 function commandeDeLaTransaction(t, conv) {
   if (!t || typeof t !== 'object' || Array.isArray(t)) return { refus: 'forme' };
@@ -38193,8 +38237,9 @@ function commandeDeLaTransaction(t, conv) {
   if (!fils.length || fils.some((f) => f !== String(conv))) return { refus: 'conv' };
   const titre = typeof t.status_title === 'string' ? t.status_title : '';
   if (!titre.trim()) return { refus: 'pas-commande' };                     // une conversation (statut 1, titre vide)
-  const envoi = t.shipment && typeof t.shipment === 'object' && typeof t.shipment.status_title === 'string' ? t.shipment.status_title : '';
-  const o = { transaction_id: tx, status: String(t.status) === '230' && envoi.trim() ? envoi : titre, conversation_id: typeof conv === 'number' ? conv : Number(conv) };
+  const et = etatCommandeVinted(t);
+  if (et.etat === 'inconnu') return { refus: 'etat', s: et.s, ss: et.ss };   // jamais deviné : noté, rien écrit
+  const o = { transaction_id: tx, status: et.texte, conversation_id: typeof conv === 'number' ? conv : Number(conv) };
   if (typeof t.item_title === 'string' && t.item_title) o.title = t.item_title;
   else if (t.order && typeof t.order.title === 'string' && t.order.title) o.title = t.order.title;
   if (typeof t.debit_processed_at === 'string' && Number.isFinite(Date.parse(t.debit_processed_at))) o.date = t.debit_processed_at;
@@ -38206,13 +38251,16 @@ function commandeDeLaTransaction(t, conv) {
   const it = t.order && Array.isArray(t.order.items) ? t.order.items[0] : null;
   const ph = it && typeof it === 'object' ? photoUtile(it) : null;
   if (ph) o.photo = ph;
-  return { cote, o };
+  return { cote, o, etat: et.etat };
 }
 // La ligne à envoyer pour une commande relue, selon ce qui est DÉJÀ rangé sous son n° : null = rien à écrire.
-function commandeAvecRangee(r, n) {
+function commandeAvecRangee(r, n, etat) {
   if (!n) return null;
   if (!r || typeof r !== 'object') return n.date ? n : null;                // neuve sans date (jamais payée) : rien
   if (String(r.status == null ? '' : r.status) === String(n.status)) return null;   // rien n'a bougé : la rangée reste
+  // Le plus frais gagne, sauf UN cas : une commande déjà dite « Remboursement … » relue « Annulée » (520 : le détail ne
+  // porte aucun champ de remboursement) reste remboursée — le remboursement vient APRÈS l'annulation, jamais l'inverse.
+  if (ETATS_CMD_ANNULEES.has(etat) && /rembours/i.test(String(r.status || '')) && PAS_UNE_VENTE.test(String(r.status || ''))) return null;
   const o = Object.assign({}, r, { status: n.status });
   delete o.transaction_user_status;                                       // le champ machine d'avant ne dit plus l'état
   for (const k of ['date', 'title', 'price', 'conversation_id']) if (o[k] == null && n[k] != null) o[k] = n[k];
@@ -38348,7 +38396,7 @@ async function commandesBoiteUn() {
     // 2. Les détails, un par un (la conversation d'abord si son n° de transaction n'est pas connu).
     // Les commandes lues dont l'écriture a échoué (liste rangée illisible, base qui refuse) : écrites d'abord, sans rien relire.
     const neuves = { orders_sold: [], orders_purchased: [] };
-    for (const x of e.attente) neuves[x.type].push({ o: x.o, it: x.it, s: x.s });
+    for (const x of e.attente) neuves[x.type].push({ o: x.o, it: x.it, s: x.s, etat: typeof x.etat === 'string' ? x.etat : null });
     e.attente = [];
     while (e.file.length && lus < CMD_BOITE_LECTURES_PASSAGE) {
       const it = e.file[0];
@@ -38372,20 +38420,20 @@ async function commandesBoiteUn() {
       if ((await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${it.tx}`, data }], 'id')) === false) { noterDiag('cmd_boite_detail_ecriture_ratee'); break; }
       e.file.shift();
       const c = commandeDeLaTransaction(t, it.cid != null ? it.cid : Number(it.id));
-      if (c.refus) { noterDiag(`cmd_boite_ecartee_${c.refus}`); e.conv[it.id] = { u: it.u, tx: String(it.tx), s: String(t.status), at: Date.now() }; continue; }
-      neuves[c.cote].push({ o: c.o, it, s: String(t.status) });
+      if (c.refus) { noterDiag(c.refus === 'etat' ? `cmd_boite_etat_inconnu_${c.s == null ? 'x' : c.s}_${c.ss == null ? 'x' : c.ss}` : `cmd_boite_ecartee_${c.refus}`); e.conv[it.id] = { u: it.u, tx: String(it.tx), s: String(t.status), at: Date.now() }; continue; }
+      neuves[c.cote].push({ o: c.o, it, s: String(t.status), etat: c.etat });
     }
     // 3. Les listes : FUSIONNÉES par n° de transaction (jamais « complètes », loi 2), ce qui est rangé gardé.
     for (const type of ['orders_sold', 'orders_purchased']) {
       const l = neuves[type];
       if (!l.length) continue;
-      const remettre = () => { for (const x of l) e.attente.push({ type, o: x.o, it: x.it, s: x.s }); e.attente = e.attente.slice(0, 100); };
+      const remettre = () => { for (const x of l) e.attente.push({ type, o: x.o, it: x.it, s: x.s, etat: x.etat }); e.attente = e.attente.slice(0, 100); };
       const rows = await sbGet(`app_data?id=eq.harvest_${uid}_${type}&select=v:data->payload->my_orders`);
       if (rows === null) { noterDiag('cmd_boite_liste_pas_lue'); remettre(); continue; }
       const rangees = new Map();
       for (const o of ((rows[0] && Array.isArray(rows[0].v)) ? rows[0].v : [])) { const k = o && o.transaction_id != null ? String(o.transaction_id) : ''; if (k && !rangees.has(k)) rangees.set(k, o); }
       const a = [];
-      for (const x of l) { const f = commandeAvecRangee(rangees.get(String(x.o.transaction_id)), x.o); if (f) a.push(f); }
+      for (const x of l) { const f = commandeAvecRangee(rangees.get(String(x.o.transaction_id)), x.o, x.etat); if (f) a.push(f); }
       const res = a.length ? await storeHarvestRow(uid, type, { my_orders: a, pagination: { current_page: 1, per_page: a.length } }, acc.domain || 'www.vinted.fr') : 'inchange';
       if (res === 'ecrit' || res === 'inchange') {
         for (const x of l) e.conv[x.it.id] = { u: x.it.u, tx: String(x.it.tx), s: x.s, at: Date.now() };
