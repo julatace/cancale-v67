@@ -2775,3 +2775,7 @@ chemin d'envoi) ; `--prouve` : 4 mutations rouges. `audit-favoris-auto` et `audi
 lue (la base de production n'est pas joignable depuis cette session) ; avec la 5.561, la requête refusée est dans l'infobulle de la
 pause (« ⏸ Pause Vinted »).
 **Geste de Julien** : installer 5.561 dans CHAQUE profil Chrome (remplacer le dossier, ⟳).
+
+## Ligne de CLAUDE.md §9 déplacée telle quelle le 7 déc. (taille du fichier)
+
+- **6 déc. · Favoris : la veille ne recharge plus Vinted, ext. 5.561.0** : pendant une série, veille arrêtée (plus d'onglet rechargé), autres profils attendent · `historique-favoris-messages.md` · geste : installer 5.561.0.
