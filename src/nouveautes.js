@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., telephone-moins-texte — Julien : « ok bien mais pour le téléphone trop de texte ») une phrase répétée sur chaque ligne
+  // dite une fois en tête ; « Relier un achat » en icône ; explications du panneau sous « Pourquoi ? » ; ext. 5.574.0.
+  { id: 'telephone-moins-texte', date: '2026-12-07', titre: 'Téléphone : moins de texte', phrase: 'Extension 5.574.0 : une phrase par bloc, le reste sous « Pourquoi ? ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
   // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
   { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous' },

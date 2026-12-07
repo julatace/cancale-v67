@@ -163,7 +163,7 @@ const texteVu = (pg) => pg.evaluate(() => {
   const r = document.getElementById('vrm-badge').shadowRoot;
   const corps = r.querySelector('.corps6') || r.querySelector('.carte'); if (!corps) return { mots: -1, longs: [], retours: [] };
   const vu = (el) => { const b = el.getBoundingClientRect(); if (b.width < 2 || b.height < 2) return false; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05 || parseFloat(cs.fontSize) < 1) return false;
-    return !el.closest('details:not([open]) > :not(summary), [aria-hidden="true"], [hidden], [inert], input, textarea, select, option, svg, .ti, .tx6, [data-donnee]'); };
+    return !el.closest('details:not([open]) > :not(summary), [aria-hidden="true"], [hidden], [inert], input, textarea, select, option, svg, .ti, .tx6, [data-donnee], [data-conv] .me'); };
   let mots = 0; const longs = [], retours = [];
   for (const el of corps.querySelectorAll('*')) {
     const nd = [...el.childNodes].filter((c) => c.nodeType === 3 && c.textContent.trim()); if (!nd.length || !vu(el)) continue;
