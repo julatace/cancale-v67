@@ -1248,15 +1248,20 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
       ok: 'Tout réafficher', cancel: 'Annuler',
     })) return;
     setRemise(true);
-    setHiddenAccts(new Set()); save('vinted_accounts_hidden', []);
+    // (7 déc., reglages-donnees) LA BASE D'ABORD, et sa réponse LUE : un 401, un 5xx ou un 522 ne lève rien (`fetch`), et
+    // l'écran annonçait « Tous les comptes sont réaffichés » alors que la liste noire restait en base (le compte re-supprimé
+    // au chargement suivant). Écriture refusée ou coupée ⇒ RIEN n'est réaffiché ici, et c'est dit.
+    let w = null;
     try {
-      await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_blocked_accounts`, {
+      w = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_blocked_accounts`, {
         method: 'PATCH',
         headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-        body: JSON.stringify({ data: { uids: [], logins: [], note: 'tout réaffiché depuis l\'app' } }),
+        body: JSON.stringify(withOwner({ data: { uids: [], logins: [], note: 'tout réaffiché depuis l\'app' } })),
       });
-      setRetires({ uids: [], logins: [] });
-    } catch (_) { /* le démasquage local est déjà fait */ }
+    } catch (_) { w = null; }
+    if (!w || !w.ok) { setRemise(false); toast(tr('reglagesDonnees.toutAfficher.echec')); return; }
+    setRetires({ uids: [], logins: [] });
+    setHiddenAccts(new Set()); save('vinted_accounts_hidden', []);
     // ⚠️ Ici `blockedAccts` est un useMemo (pas d'état) : on écrit la clé, et
     // l'app la relit au prochain démarrage. Appeler un `setBlockedAccts`
     // inexistant dans CE composant planterait l'écran (même famille de bug

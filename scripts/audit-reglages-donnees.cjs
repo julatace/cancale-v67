@@ -20,7 +20,10 @@
 //  F. Favoris pilotés (src/favorisPilote/PiloteFavoris.jsx) : après chaque lecture (file, aperçu), la réponse n'est posée
 //     que si le compte affiché est TOUJOURS celui pour lequel elle est partie ; « Envoyer » ne part pas si le compte a
 //     changé pendant la confirmation.
-//  Les sections suivantes s'ajoutent bug par bug.
+//  G. « Tout réafficher » (EXÉCUTÉ : le vrai `toutAfficher` tiré de Reglages.jsx) : une base qui répond 401/5xx ou une
+//     coupure ⇒ rien n'est réaffiché (ni la liste noire vidée à l'écran, ni les comptes masqués), aucun « réaffichés »,
+//     l'échec est dit ; une réponse 2xx ⇒ tout est réaffiché, l'écriture estampillée par `withOwner` (§4.3).
+//  (Le prix Pro pas su sans date de versement — même lot — est contrôlé par audit-vinted-pro.cjs D5/D6.)
 //
 //  Racine lue : AUDIT_RACINE (défaut : le dépôt) — pour rejouer sur le code d'avant.
 // ════════════════════════════════════════════════════════════════════════════
@@ -196,6 +199,37 @@ console.log('F. Favoris pilotés : une réponse pour l’ancien compte n’est j
   const la = corps(pf, 'const lancer = async');
   const iConf = la.indexOf('await askConfirm('), iDep = la.indexOf('deposer(');
   ok(iConf >= 0 && iDep > iConf && /uidRef\.current !== \w+/.test(la.slice(iConf, iDep)), 'Envoyer : le compte est revérifié après la confirmation, avant le dépôt');
+}
+
+// ── G ───────────────────────────────────────────────────────────────────────
+console.log('G. « Tout réafficher » ne dit pas « réaffichés » quand la base a refusé');
+{
+  const reg = lire('src/ecrans/Reglages.jsx');
+  const i = reg.indexOf('const toutAfficher = async () =>');
+  const src = i < 0 ? '' : 'const toutAfficher = async () => ' + corps(reg, 'const toutAfficher = async () =>');
+  const jouer = async (reponse) => {
+    const j = { retires: [], caches: [], toasts: [], ecrits: [], corps: null };
+    const deps = {
+      askConfirm: async () => true, setRemise: () => {}, setHiddenAccts: (x) => j.caches.push(x), setRetires: (x) => j.retires.push(x),
+      save: (k, v) => j.ecrits.push(k), toast: (t) => j.toasts.push(String(t)), tr: (k) => 'tr:' + k, refreshAccounts: async () => {},
+      SUPABASE_URL: 'http://banc', sbAuth: (x) => ({ ...(x || {}) }), withOwner: (r) => ({ updated_at: 'T', ...r }),
+      fetch: async (_u, o) => { j.corps = JSON.parse(o.body); if (reponse === 'coupure') throw new TypeError('Failed to fetch'); return { ok: reponse < 300, status: reponse }; },
+    };
+    const f = new Function(...Object.keys(deps), src + '\nreturn toutAfficher;')(...Object.values(deps));
+    await f();
+    return j;
+  };
+  if (!src) ok(false, 'toutAfficher introuvable');
+  else {
+    for (const rep of [401, 503, 'coupure']) {
+      let j = null; try { j = await jouer(rep); } catch (e) { console.log('    (' + String(e && e.message).slice(0, 160) + ')'); }
+      ok(!!j && !j.retires.length && !j.caches.length && !j.ecrits.includes('vinted_accounts_hidden') && !j.ecrits.includes('vinted_accounts_blocked'), `base ${rep} : rien n'est réaffiché`);
+      ok(!!j && !j.toasts.some((t) => /réaffich/i.test(t)) && j.toasts.some((t) => /toutAfficher\.echec/.test(t)), `base ${rep} : l'échec est dit, jamais « réaffichés »`);
+    }
+    let j = null; try { j = await jouer(204); } catch (e) { console.log('    (' + String(e && e.message).slice(0, 160) + ')'); }
+    ok(!!j && j.retires.length === 1 && j.caches.length === 1 && j.toasts.some((t) => /réaffich/i.test(t)), 'base 204 : tout est réaffiché, et dit');
+    ok(!!j && j.corps && j.corps.updated_at === 'T', 'l’écriture passe par withOwner (updated_at estampillé, §4.3)');
+  }
 }
 
 console.log(ko ? `\n✗ ${ko} contrôle(s) rouge(s)` : '\n✓ audit-reglages-donnees vert');
