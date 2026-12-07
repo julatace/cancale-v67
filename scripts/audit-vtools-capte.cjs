@@ -169,7 +169,7 @@ async function juger(ext, src, { navigateur = true } = {}) {
   ok(t2 && t2.achats === 2 && t2.comptes === 2 && t2.pageLue > 0 && S.autorise > 0, 'D · le suivi ne dit pas autorisé / page lue / 2 comptes / 2 achats : ' + JSON.stringify(S));
   ok(S && SECRETS.concat(['Paire VTools A', '9300000001', 'acheteur_vt_un']).every((s) => !JSON.stringify(S).includes(s)), 'D · une valeur de l’outil dans la ligne de suivi');
   const os_ = await imp('outilSuivi.js');
-  const su = os_.suiviDeLignes([{ autorise: S.autorise, eteint: 0, outils: S.outils }]);
+  const su = os_.suiviDeLignes([{ autorise: S ? S.autorise : 0, eteint: 0, outils: S ? S.outils : {} }]);
   const e1 = os_.etatSuiviOutil({ suivi: su, code: 't2', liens: { relies: 1, ambigus: [], passu: false } });
   ok(e1.etat === 'relie' && e1.etapes.map((x) => x.vue).join() === 'fait,fait,fait,fait,fait,attente', 'D · l’état de suivi lu de la ligne est faux : ' + JSON.stringify(e1.etapes));
   ok(os_.etatSuiviOutil({ suivi: null, code: 't2' }).etapes.every((x) => x.vue === 'passu') && os_.etatSuiviOutil({ suivi: su, code: 't2', liens: null }).etapes[4].vue === 'passu', 'D · « pas su » coché « fait »');
@@ -197,8 +197,13 @@ async function juger(ext, src, { navigateur = true } = {}) {
     ok(encore && encore.code === 'en-cours', 'E · relu pendant un parcours : ' + JSON.stringify(encore));
   }
 
+  // ── F0 : le fond revérifie les chemins appris (même si la page en envoyait un interdit) ───────────────────
+  const nets = typeof F.ctx.tiersCheminsNets === 'function' ? F.ctx.tiersCheminsNets([{ chemin: '/autocop', sorte: 'achats' }, { chemin: '/abonnement', sorte: 'comptes' }, { chemin: '/mes-commandes/export', sorte: 'achats' },
+    { chemin: '/mes-commandes', sorte: 'achats' }, { chemin: '/logout', sorte: 'comptes' }, { chemin: 'https://autre.invalid/achats', sorte: 'achats' }, { chemin: '/ventes', sorte: 'vendre' }, { chemin: '/mes-comptes', sorte: 'comptes' }]) : null;
+  ok(JSON.stringify(nets) === JSON.stringify([{ id: 'comptes', chemin: '/mes-comptes', commandes: false }, { id: 'achats', chemin: '/mes-commandes', commandes: true }]), 'F0 · le fond garde un chemin interdit ou hors de l’outil : ' + JSON.stringify(nets));
+
   // ── G : le reçu ──────────────────────────────────────────────────────────────────────
-  const fr = lire(src, 'i18n/langues/fr/outils.js');
+  let fr = ''; try { fr = lire(src, 'i18n/langues/fr/outils.js'); } catch (_) {}
   ok(/"outil\.recu\.note": "Reçu établi par VRM d’après tes données lues sur \{o\} — ce n’est pas la facture de Vinted\."/.test(fr), 'G · la mention du reçu manque');
   const corps = (appSrc.match(/const generateAchatJustificatif = async[\s\S]*?\n};/) || [''])[0];
   ok(/viaNom \? tr\('outil\.recu\.note'/.test(corps) && /viaNom && o\._montantIncertain\) line\('Montant payé \(TTC\)', '—'/.test(corps), 'G · le reçu d’un achat de l’outil ne dit pas d’où il vient, ou pose un montant incertain');
@@ -305,7 +310,7 @@ const MUTATIONS = [
   ['app : statut qui recule', 'src', 'achatsTiersEmails.js', 'function avancer(r, rang, phrase) { if (rangStatut(statutTexte(r)) < rang) {', 'function avancer(r, rang, phrase) { if (true) {', false],
   ['app : e-mails pas lus = rien', 'src', 'achatsTiersEmails.js', "  if (!Array.isArray(achats) || !Array.isArray(rembs) || !Array.isArray(tracks)) return null;", '  achats = achats || []; rembs = rembs || []; tracks = tracks || [];', false],
   ['app : VTools pas « via VTools »', 'src', 'kopsCapte.js', "/_achats_tiers_t2$/.test(String(id || '')) ? 'vtools'", "/_achats_tiers_t2$/.test(String(id || '')) ? 'kops'", false],
-  ['découvrir : chemin d’action retenu', 'ext', 'background.js', ' || RE_TIERS_ETAPE_ACTION.test(chemin)', '', true],
+  ['découvrir : chemin d’action retenu', 'ext', 'background.js', ' || RE_TIERS_ETAPE_ACTION.test(chemin)', '', false],
   ['découvrir : lien hors de l’outil', 'ext', 'tiers-parcours.js', '      if (u.origin !== location.origin) continue;', '', true],
 ];
 
