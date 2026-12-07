@@ -127,7 +127,7 @@ export default {
   "agir.court.lecture": "Checking the extension…",
   "agir.court.ebay": "eBay not connected to this account",
   "modif.titre": "Edit listings",
-  "modif.sous": "{n} items · title, description, price and size",
+  "modif.sous": "Items: {n} · title, description, price and size",
   "modif.champ": "Field",
   "modif.champ.titre": "Title",
   "modif.champ.description": "Description",
@@ -146,12 +146,12 @@ export default {
   "modif.enregistrer": "Save ({n})",
   "modif.fini": "Done",
   "modif.rien": "Nothing to change",
-  "modif.faute": "{n} item to fix",
+  "modif.faute": "Items to fix: {n}",
   "modif.faute.prix": "Unreadable price (at least €1)",
   "modif.faute.titre": "Title too long",
   "modif.faute.description": "Description too long",
   "modif.faute.taille": "Size not in Vinted's list",
   "modif.fichesPasSu": "Descriptions not read: left as they are",
-  "modif.sansPrix": "{n} without a read price: price not editable",
-  "modif.parti": "{n} edit sent to the extension"
+  "modif.sansPrix": "No price read (price not editable): {n}",
+  "modif.parti": "Sent to the extension: {n}"
 };

@@ -16,7 +16,11 @@ import { texteRaison } from './Agir.jsx';
 import { CHAMPS_EDITION, ACTIONS_EDITION, appliquerATout, changementsDe, lireFichesModif, lireGrilles, TITRE_MAX, DESCRIPTION_MAX } from '../modifierAnnonces.js';
 
 const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }));
-const champStyle = { fontSize: 16, width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 12, border: '1px solid var(--n-filet, rgba(60,60,67,0.18))', background: 'var(--n-carte, #fff)', color: 'var(--n-encre, #1d1d1f)', fontFamily: 'inherit' };
+// (7 déc., banc modifier-annonces) Les champs au dessin des champs de VRM (`--g-champ-*`, creusés) avec un filet `--n-bord` : la nuit,
+// un fond `--n-carte` dans une carte `--n-carte` les rendait invisibles. 44 px au doigt (cibles, §7).
+const champStyle = { fontSize: 16, width: '100%', minWidth: 0, minHeight: 44, boxSizing: 'border-box', padding: '10px 12px', borderRadius: 12, border: '1px solid var(--n-bord, rgba(60,60,67,0.29))',
+  background: 'var(--g-champ-fond, var(--n-carte-2, #f2f2f7))', boxShadow: 'var(--g-champ-ombre, none)', color: 'var(--n-encre, #1d1d1f)', fontFamily: 'inherit', margin: 0 };
+const libelleStyle = { display: 'block', marginBottom: 6 };
 const cleA = (a) => String(a.uid) + ':' + String(a.id);
 
 export default function ModifierAnnonces({ annonces = [], onFermer }) {
@@ -72,43 +76,47 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
   };
   const sansPrix = lignes.filter((x) => !(Number(x.a.prix) > 0)).length;
   const raison = fautes.length ? tr('modif.faute', { n: fautes.length }) : !partent.length ? tr('modif.rien') : '';
+  // (7 déc., banc modifier-annonces) Le bilan de SON « Enregistrer » est dit dans le pied, à côté de « Terminé » (en haut de la
+  // feuille, il était hors de vue) ; après l'envoi, les champs sont figés (ce qui est parti est ce qui est montré).
   return (
     <Feuille ouverte onFermer={onFermer} detente="pleine" titre={tr('modif.titre')} attrs={{ 'data-modif-annonces': l.length }}
-      pied={issue ? <Bouton variante="plein" onClick={onFermer} attrs={{ 'data-modif-fini': '' }}>{tr('modif.fini')}</Bouton>
-        : <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+      pied={issue ? <div style={{ display: 'grid', gap: 8 }}>
+          <p className="vrm-agir-feuille-p" style={{ margin: 0, textAlign: 'center' }} role="status" data-modif-issue={issue.n}>{issue.n ? tr('modif.parti', { n: issue.n }) : issue.deja ? tr('agir.envoi.deja') : texteRaison(issue.verdict) || tr('agir.envoi.base')}</p>
+          <Bouton variante="plein" onClick={onFermer} attrs={{ 'data-modif-fini': '' }}>{tr('modif.fini')}</Bouton>
+        </div>
+        : <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 8, alignItems: 'start' }} data-modif-pied="">
             <Bouton variante="discret" onClick={onFermer} attrs={{ 'data-modif-annuler': '' }}>{tr('modif.annuler')}</Bouton>
             <Bouton variante="plein" chargement={enCours} indisponible={!!raison} raison={raison} onClick={enregistrer} attrs={{ 'data-modif-go': String(partent.length) }}>{tr('modif.enregistrer', { n: partent.length })}</Bouton>
           </div>}>
       <p className="vrm-agir-feuille-p">{tr('modif.sous', { n: l.length })}</p>
       <div className="vrm-modif-tout" data-modif-tout="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, margin: '0 var(--n-marge, 16px) 12px', alignItems: 'end' }}>
-        <label><span className="n-champ-libelle">{tr('modif.champ')}</span>
+        <label style={{ minWidth: 0 }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.champ')}</span>
           <select value={champ} onChange={(e) => { setChamp(e.target.value); if (e.target.value === 'prix') setAction('remplacer'); }} style={champStyle} data-modif-champ="">
             {CHAMPS_EDITION.map((c) => <option key={c} value={c}>{tr('modif.champ.' + c)}</option>)}
           </select></label>
-        <label><span className="n-champ-libelle">{tr('modif.action')}</span>
+        <label style={{ minWidth: 0 }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.action')}</span>
           <select value={action} onChange={(e) => setAction(e.target.value)} style={champStyle} data-modif-action="">
             {ACTIONS_EDITION.map((x) => <option key={x} value={x} disabled={champ === 'prix' && x !== 'remplacer'}>{tr('modif.action.' + x)}</option>)}
           </select></label>
-        <label><span className="n-champ-libelle">{tr('modif.texte')}</span>
+        <label style={{ minWidth: 0 }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.texte')}</span>
           <input value={texte} onChange={(e) => setTexte(e.target.value)} inputMode={champ === 'prix' ? 'decimal' : 'text'} style={champStyle} data-modif-texte="" aria-label={tr('modif.texte')}/></label>
         <Bouton variante="teinte" onClick={toutAppliquer} indisponible={!texte.trim()} attrs={{ 'data-modif-appliquer': '' }}>{tr('modif.appliquer')}</Bouton>
       </div>
       {fiches === null ? <p className="vrm-agir-feuille-p" role="status" data-modif-fiches="pas-su">{tr('modif.fichesPasSu')}</p> : null}
       {sansPrix ? <p className="vrm-agir-feuille-p" data-modif-sans-prix={sansPrix}>{tr('modif.sansPrix', { n: sansPrix })}</p> : null}
-      {issue ? <p className="vrm-agir-feuille-p" role="status" data-modif-issue={issue.n}>{issue.n ? tr('modif.parti', { n: issue.n }) : issue.deja ? tr('agir.envoi.deja') : texteRaison(issue.verdict) || tr('agir.envoi.base')}</p> : null}
       <div style={{ display: 'grid', gap: 12, margin: '0 var(--n-marge, 16px) 16px' }}>
         {lignes.map(({ a, k, grille, ini, cur, v, ch }) => (
-          <div key={k} className="vrm-modif-article" data-modif-article={a.id} data-agir={v.ok ? 'ok' : 'lecture'} style={{ border: '1px solid var(--n-filet, rgba(60,60,67,0.18))', borderRadius: 14, padding: 12, display: 'grid', gap: 8, background: 'var(--n-carte, #fff)' }}>
+          <div key={k} className="vrm-modif-article" data-modif-article={a.id} data-agir={v.ok ? 'ok' : 'lecture'} style={{ border: '1px solid var(--n-bord, rgba(60,60,67,0.29))', borderRadius: 14, padding: 12, display: 'grid', gap: 8, background: 'var(--n-carte, #fff)', minWidth: 0 }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               {a.photo ? <img src={a.photo} alt="" width={44} height={44} style={{ borderRadius: 8, objectFit: 'cover', flex: '0 0 auto' }}/> : null}
               <div style={{ minWidth: 0, fontSize: 13, color: 'var(--n-encre-2, #6e6e73)' }}>{[a.numero ? 'N°' + a.numero : '', a.compte || ''].filter(Boolean).join(' · ')}{!v.ok ? <div data-modif-lecture="">{texteRaison(v)}</div> : null}</div>
             </div>
-            <input value={cur.titre || ''} maxLength={TITRE_MAX} disabled={!v.ok} onChange={(e) => poser(k, 'titre', e.target.value)} style={champStyle} aria-label={tr('modif.champ.titre')} data-modif-titre={a.id}/>
-            <textarea value={cur.description || ''} maxLength={DESCRIPTION_MAX} rows={3} disabled={!v.ok} placeholder={fiches && !ini.description ? tr('modif.descInconnue') : ''} onChange={(e) => poser(k, 'description', e.target.value)} style={{ ...champStyle, resize: 'vertical' }} aria-label={tr('modif.champ.description')} data-modif-description={a.id}/>
+            <input value={cur.titre || ''} maxLength={TITRE_MAX} disabled={!v.ok || !!issue} onChange={(e) => poser(k, 'titre', e.target.value)} style={champStyle} aria-label={tr('modif.champ.titre')} data-modif-titre={a.id}/>
+            <textarea value={cur.description || ''} maxLength={DESCRIPTION_MAX} rows={3} disabled={!v.ok || !!issue} placeholder={fiches && !ini.description ? tr('modif.descInconnue') : ''} onChange={(e) => poser(k, 'description', e.target.value)} style={{ ...champStyle, resize: 'vertical' }} aria-label={tr('modif.champ.description')} data-modif-description={a.id}/>
             <div style={{ display: 'flex', gap: 8 }}>
-              <input value={cur.prix || ''} inputMode="decimal" disabled={!v.ok || !(Number(a.prix) > 0)} onChange={(e) => poser(k, 'prix', e.target.value.replace(/[^\d,.]/g, '').slice(0, 9))} style={{ ...champStyle, flex: 1 }} aria-label={tr('modif.champ.prix')} data-modif-prix={a.id}/>
+              <input value={cur.prix || ''} inputMode="decimal" disabled={!v.ok || !!issue || !(Number(a.prix) > 0)} onChange={(e) => poser(k, 'prix', e.target.value.replace(/[^\d,.]/g, '').slice(0, 9))} style={{ ...champStyle, flex: 1 }} aria-label={tr('modif.champ.prix')} data-modif-prix={a.id}/>
               {grille && grille.length ? (
-                <select value={cur.taille || ''} disabled={!v.ok} onChange={(e) => poser(k, 'taille', e.target.value)} style={{ ...champStyle, flex: 1 }} aria-label={tr('modif.taille')} data-modif-taille={a.id}>
+                <select value={cur.taille || ''} disabled={!v.ok || !!issue} onChange={(e) => poser(k, 'taille', e.target.value)} style={{ ...champStyle, flex: 1 }} aria-label={tr('modif.taille')} data-modif-taille={a.id}>
                   {!ini.taille ? <option value="">{tr('modif.taille')}</option> : null}
                   {grille.map((o) => <option key={o.id} value={String(o.id)}>{o.t}</option>)}
                 </select>

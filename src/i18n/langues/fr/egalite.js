@@ -86,6 +86,8 @@ export default {
   "egalite.action.enLigne.phrase": "Le brouillon part tel qu'il est enregistré sur Vinted ; il garde son N°.",
   "egalite.action.baisser": "Baisser le prix",
   "egalite.action.baisser.phrase": "Tu choisis la baisse, tu vois chaque nouveau prix avant l'envoi ; VRM relit le prix sur le site après.",
+  "egalite.action.modifier": "Modifier les articles",
+  "egalite.action.modifier.phrase": "Titre, description, prix et taille, sur place, comme Vintex ; tu vois avant → après.",
   "egalite.action.partout": "Publier ailleurs…",
   "egalite.action.partout.phrase": "Les annonces cochées vers tes autres sites, depuis leur fiche : même N°, même achat.",
   "egalite.action.vintedSeul": "Seulement pour une annonce Vinted",

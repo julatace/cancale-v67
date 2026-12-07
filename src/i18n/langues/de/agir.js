@@ -127,7 +127,7 @@ export default {
   "agir.court.lecture": "Erweiterung wird geprüft…",
   "agir.court.ebay": "eBay nicht mit diesem Konto verbunden",
   "modif.titre": "Anzeigen bearbeiten",
-  "modif.sous": "{n} Artikel · Titel, Beschreibung, Preis und Größe",
+  "modif.sous": "Artikel: {n} · Titel, Beschreibung, Preis und Größe",
   "modif.champ": "Feld",
   "modif.champ.titre": "Titel",
   "modif.champ.description": "Beschreibung",
@@ -146,12 +146,12 @@ export default {
   "modif.enregistrer": "Speichern ({n})",
   "modif.fini": "Fertig",
   "modif.rien": "Nichts zu ändern",
-  "modif.faute": "{n} Artikel zu korrigieren",
+  "modif.faute": "Zu korrigierende Artikel: {n}",
   "modif.faute.prix": "Preis unlesbar (mindestens 1 €)",
   "modif.faute.titre": "Titel zu lang",
   "modif.faute.description": "Beschreibung zu lang",
   "modif.faute.taille": "Größe nicht in der Vinted-Liste",
   "modif.fichesPasSu": "Beschreibungen nicht gelesen: bleiben unverändert",
-  "modif.sansPrix": "{n} ohne gelesenen Preis: Preis nicht änderbar",
-  "modif.parti": "{n} Änderung an die Erweiterung gesendet"
+  "modif.sansPrix": "Ohne gelesenen Preis (nicht änderbar): {n}",
+  "modif.parti": "An die Erweiterung gesendet: {n}"
 };

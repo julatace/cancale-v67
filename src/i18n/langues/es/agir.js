@@ -127,7 +127,7 @@ export default {
   "agir.court.lecture": "Comprobando la extensión…",
   "agir.court.ebay": "eBay no conectado a esta cuenta",
   "modif.titre": "Editar los anuncios",
-  "modif.sous": "{n} artículos · título, descripción, precio y talla",
+  "modif.sous": "Artículos: {n} · título, descripción, precio y talla",
   "modif.champ": "Campo",
   "modif.champ.titre": "Título",
   "modif.champ.description": "Descripción",
@@ -146,12 +146,12 @@ export default {
   "modif.enregistrer": "Guardar ({n})",
   "modif.fini": "Hecho",
   "modif.rien": "Nada que cambiar",
-  "modif.faute": "{n} artículo por corregir",
+  "modif.faute": "Artículos por corregir: {n}",
   "modif.faute.prix": "Precio ilegible (mínimo 1 €)",
   "modif.faute.titre": "Título demasiado largo",
   "modif.faute.description": "Descripción demasiado larga",
   "modif.faute.taille": "Talla fuera de la lista de Vinted",
   "modif.fichesPasSu": "Descripciones no leídas: se dejan igual",
-  "modif.sansPrix": "{n} sin precio leído: precio no editable",
-  "modif.parti": "{n} cambio enviado a la extensión"
+  "modif.sansPrix": "Sin precio leído (precio no editable): {n}",
+  "modif.parti": "Enviado a la extensión: {n}"
 };
