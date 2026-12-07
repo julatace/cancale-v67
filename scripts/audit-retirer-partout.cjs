@@ -133,6 +133,11 @@ async function controles({ mut = {}, src = BG, sansA = false } = {}) {
     const l7 = L(d7);
     const x7 = l7.items.find((x) => x.site === 'leboncoin');
     dit(x7 && x7.id === idL(17) && x7.venduSur === 'Vestiaire', 'L7 vendue sur Vestiaire (son annonce vendue encore rangée) ⇒ l’annonce Leboncoin N° 17 est à retirer, pas « à confirmer »', l7.items);
+    // L8 — (7 déc.) la fiche d'une paire vendue EN LOT (« 12+15 ») montre ses retraits, ouverte par « 12 » comme par « 15 ».
+    const l8 = { ...l1, items: l1.items.map((x) => ({ ...x, num: '12+15' })) };
+    const f8 = (n) => R.rp.retraitsDuNumero(n, { liste: l8, registre: {}, masquees: {}, reglage: { leboncoin: true }, maintenant: Date.now() });
+    dit(f8('12') && f8('15') && f8('012') && !f8('1') && !f8('125'), 'L8 un lot « 12+15 » : la fiche « 12 » (ou « 15 », « 012 ») montre ses retraits, jamais « 1 » ni « 125 »', [!!f8('12'), !!f8('15'), !!f8('1')]);
+    dit(R.rp.retraitsDuNumero('17', { liste: l1, registre: {}, masquees: {}, reglage: { leboncoin: true }, maintenant: Date.now() }), 'L8b la fiche « 17 » montre toujours ses retraits');
     // F1 — le vrai fond met en pause la bonne.
     const lv = L(donnees({ vc: true }));
     const a1 = fond({ src, liste: lv, items: itemsLbc() });
@@ -225,6 +230,7 @@ async function controles({ mut = {}, src = BG, sansA = false } = {}) {
       ['N° pas comparé (ressemblance)', { 'bilanSynchronisation.js': remplace('(v.plateforme !== a.plateforme && croise(groupe(v.numero), n))', '(v.plateforme !== a.plateforme)') }],
       ['annonce retirée sortie de la liste', { 'retirerPartout.js': remplace("a && a.plateforme !== 'Vinted' ? { ...a, enLigne: a.active, active: true }", "a && a.plateforme !== 'Vinted' ? { ...a, enLigne: a.active }") }],
       ['l’annonce vendue prise pour une remise en vente', { 'bilanSynchronisation.js': remplace('(x.enLigne !== undefined ? x.enLigne === true : x.active === true) &&', 'x.active === true &&') }],
+      ['fiche : le lot comparé au texte entier', { 'retirerPartout.js': remplace(".split('+').map(cleNum).includes(n)", " === n") }],
       ['ambigu ignoré', { 'retirerPartout.js': remplace("manques.length === 0 && !(calcul.ambigus > 0)", "manques.length === 0") }],
     ];
     const bg = fs.readFileSync(BG, 'utf8');
