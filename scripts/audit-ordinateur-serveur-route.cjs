@@ -33,11 +33,14 @@ const MUTATIONS = {
   email: ['return at > 0 && maintenant - at < SRV_EMAIL_FENETRE_MS && at <= maintenant + 60000;', 'return false;'],
   emailroute: ['if (!dejaServeur) try { await pushOnce({', 'try { await pushOnce({'],
   lecture: ["    const r = await relireServeur(e, comptes, memo);\n    if (r === null) return { status: 503, raison: 'pas-su' };", "    const r = await relireServeur(e, comptes, memo);\n    if (r === null) continue;"],
-  voieserveur: ["    if (e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'serveur', r.d && r.d.at)) { rien++; continue; }", ''],
+  voieserveur: ["    if (e.s === 'message' && !e.site && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'serveur', r.d && r.d.at)) { rien++; continue; }", ''],
   voiecapte: ["    if (e.p === 'vinted' && e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'capte', Date.parse(e.at))) { rien++; continue; }", ''],
   notecapte: ["  await noterCapteSonne(neufs.filter(", "  if (0) await noterCapteSonne(neufs.filter("],
   texte: ["return { d: { ...base, texte, at:", "return { d: { ...base, texte: '', at:"],
   plusieurs: ['const plusieurs = comptes.length > 1;', 'const plusieurs = false;'],
+  sitepreuve: ["if (!v || typeof v !== 'object' || str(v.site) !== e.site || str(v.compte) !== e.c || str(v.conv) !== e.conv || Number(v.at) !== e.at) return { rien: 'conversation' };", "if (!v || typeof v !== 'object') return { rien: 'conversation' };"],
+  sitecle: ['if (e.site) return `msg-srv-${e.site}-${e.conv}-${e.at}`;', ''],
+  sitelecture: ["async function relireSite(e) {\n  const rows = await lire(`app_data?id=eq.veille_sites&select=v:data->c->\"${cleVeilleSite(e.site, e.conv)}\"`);\n  if (rows === null) return null;", "async function relireSite(e) {\n  const rows = await lire(`app_data?id=eq.veille_sites&select=v:data->c->\"${cleVeilleSite(e.site, e.conv)}\"`);\n  if (rows === null) return { rien: 'x' };"],
 };
 if (args.includes('--prouve')) {
   let rates = 0;
@@ -130,7 +133,7 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   let r = await appeler({ action: 'serveur', evenements: [msg()] });
   dit(r.code === 200 && pushes.length === 1, 'R1a 200 et UNE notification', JSON.stringify([r.code, r.corps, pushes.length]));
   const p1 = pushes[0] || {};
-  dit(p1.title === 'Message de @leo_x', 'R1b titre « Message de @leo_x »', p1.title);
+  dit(p1.title === 'Nouveau message de @leo_x', 'R1b titre « Nouveau message de @leo_x »', p1.title);
   dit(/^Bonjour ! Est-ce que la paire taille grand ou normal \? /.test(p1.body || '') && /… · compte shop_a · Adidas Samba$/.test(p1.body || ''),
     'R1c corps = le TEXTE de l’acheteur coupé proprement (« … ») · « compte shop_a » · l’article', p1.body);
   { const t = String(p1.body || '').split(' · ')[0]; const tete = t.replace(/…$/, ''); dit(/…$/.test(t) && texteLong.startsWith(tete + ' ') && String(p1.body || '').length <= 90, 'R1d coupé à un espace (jamais au milieu d’un mot), le tout tient en 90 caractères', JSON.stringify([t, String(p1.body || '').length])); }
@@ -156,7 +159,7 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   prepare();
   r = await appeler({ action: 'serveur', evenements: [{ s: 'offre', c: '111', conv: '7002', oid: '8001' }] });
   const p4 = pushes[0] || {};
-  dit(pushes.length === 1 && p4.title === 'Offre 45 € sur Adidas Samba' && p4.body === 'compte shop_a · @julie_92 · Répondre', 'R4a « Offre 45 € sur Adidas Samba » · « compte shop_a · @julie_92 · Répondre »', JSON.stringify([p4.title, p4.body]));
+  dit(pushes.length === 1 && p4.title === 'Nouvelle offre : 45 €' && p4.body === 'De @julie_92 pour Adidas Samba (compte shop_a)', 'R4a (3 déc., « comme Vinted ») « Nouvelle offre : 45 € » · « De @julie_92 pour Adidas Samba (compte shop_a) »', JSON.stringify([p4.title, p4.body]));
   dit(/cible=offre/.test(p4.url || '') && /conv=7002/.test(p4.url || ''), 'R4b le toucher ouvre l’offre dans SA conversation', p4.url);
   dit(((get('push_dedup') || {}).keys || []).includes('offer-capte-vinted-8001'), 'R4c la clé de la voie « capte » : l’une des deux se tait');
 
@@ -228,6 +231,33 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   prepare(); prepareInbox(); panne.add('push_serveur_vu');
   r = await capte();
   dit(pushes.length === 1, 'R10e registre illisible (pas su) ⇒ il sonne (rien n’est avalé)', JSON.stringify([pushes.length, r.code, r.corps]));
+
+  console.log('\nR11. (4 déc., 5.537, parité) Leboncoin et Vestiaire : le texte RELU dans `veille_sites`, jamais pris du corps');
+  const CONV_L = 'a1b2c3d4-0000-4000-8000-000000000001', CPT_L = 'f0e1d2c3-1111-4222-8333-444455556666';
+  const AT_L = NOW - 90000;
+  const prepareSites = () => { prepare(); set('veille_sites', { c: { ['l_' + CONV_L.replace(/-/g, '_')]: { site: 'leboncoin', compte: CPT_L, conv: CONV_L, at: AT_L, apercu: 'Bonjour, la paire est-elle toujours disponible ?', titre: 'Nike Air Max 90' }, v_778899: { site: 'vestiaire', compte: '123456', conv: '778899', at: AT_L, apercu: 'Hello, is it still available?', titre: 'Sac Speedy' } } }); };
+  const ev = (o = {}) => Object.assign({ s: 'message', site: 'leboncoin', c: CPT_L, conv: CONV_L, at: AT_L, mid: String(AT_L) }, o);
+  prepareSites();
+  r = await appeler({ action: 'serveur', evenements: [ev({ texte: 'inventé' })] });
+  const p11 = pushes[0] || {};
+  dit(r.code === 200 && pushes.length === 1 && /^Bonjour, la paire est-elle toujours disponible \?/.test(p11.body || '') && /Leboncoin · Nike Air Max 90$/.test(p11.body || '') && !/inventé/.test(p11.body || ''), 'R11a UNE notification : le texte rangé · « Leboncoin » · l’article', JSON.stringify([r.code, r.corps, p11.title, p11.body]));
+  dit(/tab=messages/.test(p11.url || '') && /site=leboncoin/.test(p11.url || ''), 'R11b le toucher ouvre Messages · Leboncoin', p11.url);
+  dit(((get('push_dedup') || {}).keys || []).includes(`msg-srv-leboncoin-${CONV_L}-${AT_L}`), 'R11c la clé (site + conversation + instant) est réservée', JSON.stringify(get('push_dedup')));
+  r = await appeler({ action: 'serveur', evenements: [ev()] });
+  dit(pushes.length === 1, 'R11d rejoué ⇒ rien', JSON.stringify([pushes.length, r.corps]));
+  prepareSites();
+  r = await appeler({ action: 'serveur', evenements: [ev({ at: AT_L + 1000 }), ev({ c: 'deadbeef-0000-4000-8000-00000000beef' }), ev({ site: 'vestiaire' })] });
+  dit(r.code === 200 && pushes.length === 0, 'R11e un autre instant, un autre compte, un autre site que la ligne rangée ⇒ rien', JSON.stringify([r.corps, pushes.length]));
+  set('veille_sites', { c: { v_778899: { site: 'vestiaire', compte: '123456', conv: '778899', at: AT_L, apercu: 'secret', titre: 'x' } } }, AUTRE);
+  F.base.delete(`${A}|veille_sites`);
+  r = await appeler({ action: 'serveur', evenements: [ev({ site: 'vestiaire', c: '123456', conv: '778899' })] });
+  dit(r.code === 200 && pushes.length === 0, 'R11f la ligne d’un AUTRE vendeur n’est jamais lue', JSON.stringify([r.corps, pushes.length]));
+  prepareSites(); panne.add('veille_sites');
+  r = await appeler({ action: 'serveur', evenements: [ev()] });
+  dit(r.code === 503 && pushes.length === 0 && !((get('push_dedup') || {}).keys || []).length, 'R11g lecture ratée ⇒ 503, rien réservé', JSON.stringify([r.code, r.corps]));
+  panne = new Set();
+  r = await appeler({ action: 'serveur', evenements: [ev({ site: 'depop' })] });
+  dit(r.code === 400, 'R11h un site inconnu ⇒ 400', r.code);
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

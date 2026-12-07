@@ -27,6 +27,7 @@ function fauxVinted({ jetonVinted, lireJwt }) {
     commande: {},         // réglages de la commande servie (désaccords) : { buyer, item, conv, cote }
     ancienneConv: 200,    // GET www /api/v2/conversations/{core} pour une conversation de la nouvelle messagerie
     lienWeb: 'receiver_id',
+    demande: [],          // (4 déc., 5.523) « article:personne » : toucher CE favori montre la page de la DEMANDE (want_it/new, un composeur)
     sansLogin: false,     // (5.450) la nouvelle messagerie ne donne pas le pseudo de l'acheteur
     n: 0,
     // (24 nov., 5.440.2 — « Sauté · Favori trop ancien » à tort) La liste comme chez Vinted : `avant` notifications d'autres
@@ -108,11 +109,13 @@ function fauxVinted({ jetonVinted, lireJwt }) {
       if (p === '/inbox-notifications/v1/notifications/unread_count') return fin(200, { unread_count: (c.favoris || []).length });
       if (p === '/messaging/main/inquiries' && m === 'POST') {
         let b = {}; try { b = JSON.parse(corps || '{}'); } catch (_) {}
-        const itemId = String(b.item_id || ''), buyer = String(b.receiver_id || b.user_id || '');
+        const itemId = String(b.item_id || (Array.isArray(b.item_ids) ? b.item_ids[0] : '') || ''), buyer = String(b.receiver_id || b.user_id || '');
         const fav = (c.favoris || []).find((x) => x.itemId === itemId && x.userId === buyer);
         if (!fav) return fin(404, { code: 404, message: 'not found' });
         let cv = [...st.convs.values()].find((x) => x.itemId === itemId && x.buyer === buyer && x.seller === uid);
         if (!cv) { const n = ++st.n; cv = { uuid: uuid(), core: 1900000000 + n, itemId, buyer, login: fav.login, seller: uid, tx: 15000000000 + n, order: 26000000 + n, messages: [], offres: [] }; st.convs.set(cv.uuid, cv); }
+        // (5.523) la page de la DEMANDE crée la conversation AVEC le premier message (forme mesurée le 3 déc.).
+        if (typeof b.message === 'string' && b.message.trim()) cv.messages.push({ id: 'm-' + (++st.n), texte: b.message, de: uid, at: new Date().toISOString() });
         return fin(201, { inquiry_id: 'inq-' + cv.core, transaction_id: cv.tx, conversation_id: cv.uuid, read_after_write_token: 'rawt-' + cv.core });
       }
       let mm = /^\/messaging\/main\/conversations\/([0-9a-f-]{36})(\/replies)?$/.exec(p);
@@ -160,7 +163,7 @@ function PAGE(st, uid) {
   // 1er déc. (5.476, « favorispage ») : la page d'une annonce MONTRE son prix (`lireArticle` le lit à l'écran, plus aucune requête de
   //    VRM) — le prix des annonces simulées, par identifiant (les annonces de tous les comptes, données inventées).
   const prixAnnonces = {}; for (const c of Object.values(st.comptes || {})) for (const a of (c && c.annonces) || []) prixAnnonces[String(a.id)] = a.prix;
-  const O = { prixAnnonces, lienWeb: st.lienWeb, captcha: st.captchaSur ? st.captchaSur.source : '', clocheN: st.clocheN, pageTaille: st.pageTaille, suiteMs: st.suiteMs, offreAuFavori: !!st.offreAuFavori, champRiche: !!st.champRiche };
+  const O = { prixAnnonces, lienWeb: st.lienWeb, captcha: st.captchaSur ? st.captchaSur.source : '', clocheN: st.clocheN, pageTaille: st.pageTaille, suiteMs: st.suiteMs, offreAuFavori: !!st.offreAuFavori, champRiche: !!st.champRiche, demande: Array.isArray(st.demande) ? st.demande : [] };
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Vinted (simulation)</title><style>
 body{margin:0;font-family:system-ui,sans-serif;background:#f6f6f6;color:#111}header{display:flex;gap:14px;align-items:center;height:60px;padding:0 20px;background:#fff;border-bottom:1px solid #ddd}
 header .logo{color:#09b1ba;font-weight:700;font-size:24px;margin-right:auto}header button,header a{min-width:44px;height:44px;display:inline-grid;place-items:center;background:none;border:0;color:#111;text-decoration:none;font-size:15px}
@@ -221,8 +224,21 @@ textarea{width:420px;min-height:44px;display:block;margin:8px 0}.btn{height:44px
   };
   // L'adresse d'un favori ouverte directement (comme au clic de sa ligne) : la page ouvre la conversation elle-même
   // (relevé passif du 23 nov. : /inbox/want_it puis POST …/inquiries 201).
+  // (4 déc., 5.523) La page de la DEMANDE (mesurée le 3 déc.) : /items/N/want_it/new?offering_id=U, un composeur ; Vinted ne crée la
+  //    conversation qu'au premier message envoyé (POST …/inquiries avec le message), puis montre /inbox/{uuid}.
+  const qui = (u) => u.searchParams.get('receiver_id') || u.searchParams.get('user_id') || u.searchParams.get('offering_id') || '';
+  const rendreDemande = (iw, q) => {
+    m.innerHTML = '<h1>Nouveau message</h1><section data-testid="item-header">Article ' + iw + '</section><form id="fd"><textarea placeholder="Écris ton message"></textarea><button type="submit" class="btn" disabled>Envoyer</button></form>';
+    const ta = m.querySelector('textarea'), b = m.querySelector('#fd button');
+    ta.addEventListener('input', () => { b.disabled = !ta.value.trim(); });
+    document.getElementById('fd').onsubmit = async (e) => { e.preventDefault(); const t = ta.value; if (!t.trim()) return;
+      const r = await api('/messaging/main/inquiries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_ids: [iw], receiver_id: q, message: t }) });
+      if (!r.ok) return; const j = await r.json(); history.pushState({}, '', '/inbox/' + j.conversation_id); route(); };
+  };
   const ouvrirFavori = async (u) => {
     const iw = (u.pathname.match(/^\\/items\\/(\\d+)\\//) || [])[1];
+    { const it = iw || u.searchParams.get('item_id'), q = qui(u);
+      if (O.demande.includes(it + ':' + q)) { const ch = '/items/' + it + '/want_it/new?offering_id=' + q; if (location.pathname + location.search !== ch) history.pushState({}, '', ch); return rendreDemande(it, q); } }
     const r = await api('/messaging/main/inquiries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_id: iw || u.searchParams.get('item_id'), receiver_id: u.searchParams.get('receiver_id') || u.searchParams.get('user_id') || u.searchParams.get('offering_id') }) });
     if (!r.ok) return; const j = await r.json(); if (O.offreAuFavori) sessionStorage.setItem('simOffreAuto', j.conversation_id); history.pushState({}, '', '/inbox/' + j.conversation_id); return route();
   };

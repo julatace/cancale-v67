@@ -82,6 +82,16 @@ const photoDe2 = (p) => photoDe(p);
 // Leboncoin) ; `numeroDe(ad)` : le N° par identité ('' = aucun) ; `vintedDe(ad)` : l'annonce Vinted reliée ('' sinon) ;
 // `pseudoDe(ad)` : le nom du compte ; `propreDe(ad)` : déclarée « pas sur Vinted » (journal de liaison).
 const ETAT_LBC = { active: 'enligne', aconfirmer: 'aconfirmer', pause: 'pause', vendue: 'vendue' };
+// (7 déc.) L'état d'une annonce Leboncoin qui n'est PAS en vente (`annonceLbcEnVente` faux) : vendue (vente lue),
+// EN PAUSE (pause posée par VRM — `sortie` = `lbcSortieDe(ad)` de l'app — ou statut « paused » lu, sans mot de fin),
+// sinon retirée. Une pause est toujours chez lui : elle reste dans « En ligne » et dans le contrôle des doublons de N°.
+const LBC_FINIE = /(supprim|delete|expir|refus|sold|vendu)/i;
+export function etatLbcHorsVente(ad, { vendue = false, sortie = null } = {}) {
+  if (vendue) return 'vendue';
+  const st = ad && ad.status && typeof ad.status === 'object' ? str(ad.status.code || ad.status.label) : str(ad && ad.status);
+  if (LBC_FINIE.test(st)) return 'retiree';
+  return sortie === 'pause' || (sortie !== 'plusvue' && /paus/i.test(st)) ? 'pause' : 'retiree';
+}
 // `aLui(ad)` : la règle de l'app `annonceLbcALui` (référence VRM, ou compte prouvé par une vente / une session vue).
 export function annoncesLeboncoin(items, { etatDe, numeroDe, vintedDe = null, pseudoDe = null, propreDe = null, compteDe = null, aLui = null } = {}) {
   const out = [];
@@ -116,7 +126,10 @@ export function annoncesEbay(items, { numeroDe, vintedDe = null, propreDe = null
     out.push({ site: 'ebay', id: String(x.itemId), compte: str(x._compte), pseudo: str(x._pseudo), titre: str(x.title), photo: photoDe(x.photo),
       prix: str(x.currency || 'EUR').toUpperCase() === 'EUR' ? (x.price != null ? x.price : x.prix) : null, taille: str(x.taille), condition: str(x.condition),
       depuis: x.depuis || null, favoris: nb(x.observateurs), vues: nb(x.vues), messages: null,
-      etat: vendu ? 'vendue' : fini ? 'retiree' : (x.frais === false ? 'aconfirmer' : 'enligne'),
+      // (1er déc., ebay-parite) `_etat` : posé par SA source (terminée sans vente ⇒ 'retiree', commande engagée ⇒ 'vendue',
+      // src/ebayParite.js) ; sinon la lecture des annonces en ligne, comme avant.
+      etat: x._etat === 'retiree' || x._etat === 'vendue' ? x._etat : vendu ? 'vendue' : fini ? 'retiree' : (x.frais === false ? 'aconfirmer' : 'enligne'),
+      inactive: x._inactive === true, relancee: !!x.relanceeEn, venduLe: x.vendueLe || null,
       numero: str(typeof numeroDe === 'function' ? numeroDe(x) : ''), vintedId: str(vintedDe ? vintedDe(x) : ''), url: str(x.url), propre: !!(propreDe && propreDe(x)) });
   }
   return out;

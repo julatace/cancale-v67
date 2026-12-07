@@ -68,7 +68,9 @@ async function sansSession(nav, l, W, D, cles) {
   let s = await sondeLangue(pg, cles);
   const h1 = await pg.locator('[data-definition]').first().innerText().catch(() => '');
   dit(s.lang === l, `${T} accueil : <html lang="${l}"> (langue du navigateur)`, s.lang);
-  dit(h1.trim() === D['accueil.hero.titre'], `${T} accueil : le titre est celui du dictionnaire`, h1);
+  // (1er déc.) Le titre se pose en deux temps (« Vends. » puis la suite, en bloc) : le passage à la ligne est de la mise en page ;
+  // la RÈGLE reste « le texte est celui du dictionnaire », espaces et retours à la ligne ramenés à une espace.
+  dit(h1.replace(/\s+/g, ' ').trim() === D['accueil.hero.titre'], `${T} accueil : le titre est celui du dictionnaire`, h1);
   dit(!s.brutes.length, `${T} accueil : aucune clé brute`, s.brutes.join(', '));
   dit(!s.debord && !s.dehors.length, `${T} accueil : rien ne déborde`, `${s.largeur} px · ${s.dehors.join(' ¦ ')}`);
   await capture(pg, `trad-${l}-${W}-accueil`);

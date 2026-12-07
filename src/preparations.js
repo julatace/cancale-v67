@@ -17,7 +17,10 @@ import React from 'react';
 
 export const BORNE_MS = 8000;
 const actifs = new Map();
-const prevenir = () => { try { window.dispatchEvent(new Event('vrm:preparation')); } catch (_) {} };
+// (5 déc., audit-site-3) Les clés en préparation sont aussi posées sur la racine (`data-vrm-preparations`, des NOMS de
+// publication, aucune donnée) : un banc vérifie qu'un écran n'annonce jamais préparer ce qu'il ne publie pas (banc attente-levee).
+const poserRacine = () => { try { const r = document.documentElement; const v = [...actifs.keys()].sort().join(' '); if (v) r.setAttribute('data-vrm-preparations', v); else r.removeAttribute('data-vrm-preparations'); } catch (_) {} };
+const prevenir = () => { poserRacine(); try { window.dispatchEvent(new Event('vrm:preparation')); } catch (_) {} };
 
 export function commencer(cle) {
   actifs.set(cle, (actifs.get(cle) || 0) + 1);

@@ -91,7 +91,7 @@ export function ReglageLienAide({ uid, entetes, toast = () => {}, Photo = null }
     if (!photo) return undefined;
     const r = await appel('POST', { action: 'creer', projection: projectionLienAide(photo) }, entetes());
     // (14 nov., lot accompagnement) Un refus dit sa raison en mots simples, et le geste qui répare.
-    if (r.status !== 200 || !r.j.jeton) { if (r.j.erreur === 'trop') toast(tr('confort.aide.trop')); else accompagner('lien.partage').echec({ status: r.status, raison: '' }, { reessayer: creer }); return undefined; }
+    if (r.status !== 200 || !r.j.jeton) { if (r.j.erreur === 'trop') toast(tr('confort.aide.trop')); else if (r.j.erreur === 'abonnement') toast(tr('confort.aide.abonnement')); else accompagner('lien.partage').echec({ status: r.status, raison: '' }, { reessayer: creer }); return undefined; }
     ecrireActifs([...lireActifs(), { id: r.j.id, exp: r.j.exp }]);
     setNeuf({ id: r.j.id, jeton: r.j.jeton, exp: r.j.exp });
     setVoirQr(false);

@@ -96,7 +96,9 @@ const TEXTE = ({ forme = 'attend', conv = CONV(1), sansLien = false, deux = fals
 const HTML = (o = {}) => `<html><head><style>.x{color:#000!important}</style></head><body><table><tr><td><a href="${lienAccueil}"><img alt="E-mail Vinted"></a></td></tr><tr><td><p>Bonjour,</p><p>${PHRASES[o.forme || 'attend'].replace(/\n/g, '')}</p><p><a href="${lienConv(o.conv || CONV(1))}">Aller sur la conversation</a></p></td></tr><tr><td><a href="${lienInsta}">Instagram</a> Cet e-mail t&#39;a été envoyé par Vinted, UAB</td></tr></table></body></html>`;
 const FROM = `"L'équipe Vinted" <no-reply_at_vinted_fr_banc000_abc@icloud.com>`;
 let n = 0;
-const json = (o = {}) => ({ messageId: o.mid || `<arr-${++n}@banc>`, from: FROM, to: ADR, subject: `Commande mise à jour pour ${o.titre || 'Baskets Banc 42'}`, text: TEXTE(o), html: '', attachments: [], source: 'gmail-v2', sourceDate: o.sourceDate || '2026-11-03T08:17:00.000Z' });
+// L'en-tête que Gmail pose à la livraison : la boîte collective exige un expéditeur authentifié (R6).
+const AUTH_BANC = 'mx.google.com; dkim=pass header.i=@vinted.fr; dkim=pass header.i=@vinted.com; dkim=pass header.i=@mondialrelay.fr; dmarc=pass header.from=vinted.fr';
+const json = (o = {}) => ({ messageId: o.mid || `<arr-${++n}@banc>`, from: FROM, to: ADR, subject: `Commande mise à jour pour ${o.titre || 'Baskets Banc 42'}`, text: TEXTE(o), html: '', attachments: [], source: 'gmail-v2', authentification: AUTH_BANC, sourceDate: o.sourceDate || '2026-11-03T08:17:00.000Z' });
 const qp = (s) => Buffer.from(s, 'utf8').toString('binary').split('').map((c) => { const b = c.charCodeAt(0); return (b > 126 || c === '=') ? '=' + b.toString(16).toUpperCase().padStart(2, '0') : c; }).join('').replace(/(.{70})/g, '$1=\r\n');
 const mime = (o = {}) => [`From: ${FROM}`, `To: ${ADR}`, `Subject: =?UTF-8?Q?Commande_mise_=C3=A0_jour_pour_${(o.titre || 'Baskets Banc 42').replace(/ /g, '_')}?=`, `Message-ID: <arr-mime-${++n}@banc>`, 'Date: Tue, 3 Nov 2026 09:17:00 +0100', 'MIME-Version: 1.0',
   'Content-Type: multipart/alternative; boundary="b1"', '', '--b1', 'Content-Type: text/html; charset="UTF-8"', 'Content-Transfer-Encoding: quoted-printable', '', qp(HTML(o)), '--b1--', ''].join('\r\n');
@@ -178,6 +180,13 @@ const mime = (o = {}) => [`From: ${FROM}`, `To: ${ADR}`, `Subject: =?UTF-8?Q?Com
     const huit = Array.from({ length: 8 }, (_, i) => ({ ...vinted, conv: CONV(i + 1), artTitle: 'Baskets Banc 42' }));
     const r4 = R1 ? R1(huit, { commandeDe: () => null }) : null;
     dit(r4 && r4.liste.length === 8, 'U7 8 achats au même relais et au MÊME titre, sans transporteur : 8 colis (jamais fusionnés par le titre)', JSON.stringify(r4 && r4.liste.length));
+    // (4 déc.) La ligne réunie porte le n° et le code du TRANSPORTEUR : elle garde SA provenance (une ligne email_track_* n'a
+    // pas de `source`), jamais 'vinted-commande' (la « fiabilité » et le « Code sur Vinted » des écrans en dépendent),
+    // quel que soit le côté qui gagne au score. Deux moitiés Vinted restent 'vinted-commande'.
+    const srcs = R1 ? [(t) => (t.code ? 4 : 0), (t) => (t.source ? 9 : 0)].map((score) => R1([vinted, transp], { commandeDe: () => cmd, score, fusion: (m, s) => ({ ...s, ...m }) }).liste.map((t) => t.source)) : null;
+    dit(srcs && srcs.every((l) => l.length === 1 && l[0] !== 'vinted-commande'), 'U8 même commande, transporteur + Vinted : la ligne réunie n’est pas « vinted-commande » (provenance du transporteur)', JSON.stringify(srcs));
+    const r8 = R1 ? R1([vinted, { ...vinted, conv: '' }], { commandeDe: () => cmd }) : null;
+    dit(r8 && r8.liste.length === 1 && r8.liste[0].source === 'vinted-commande', 'U9 deux moitiés Vinted de la même commande : la ligne réunie reste « vinted-commande »', JSON.stringify(r8 && r8.liste.map((t) => t.source)));
   });
 
   await essaie('N — les autres tournures', async () => {

@@ -22,6 +22,7 @@
 // `BANC_MUTATION=sansA4` (la page au format étiquette repart telle quelle) ou `petit` (le N° lisible retiré) : le banc
 // DOIT rougir (§6.1). Sur origin/main d'avant ce lot : rouge (F1, F4).
 // `CAPTURES=dossier` : le rendu de chaque page imprimée (PNG).
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 require('../_source-app.cjs').brancher();
 const path = require('path'), fs = require('fs'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..');

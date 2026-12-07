@@ -9,6 +9,7 @@
 //   W3 la hauteur réservée est celle de 3 rangées (216 px).  Sur l'arbre d'avant le 26 nov., W2 doit ROUGIR.
 // ═══════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os');
 const RACINE = path.join(__dirname, '..', '..');
 const NM = path.join(RACINE, 'node_modules');

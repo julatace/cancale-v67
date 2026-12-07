@@ -108,7 +108,8 @@ const lireLs = (pg) => pg.evaluate(() => ({ slots: JSON.parse(localStorage.getIt
       await shot(r.pg, nom + '-case', '[data-et-place="mA:0"]');
       // E3 : un creux de mA:4 ⇒ la liste ⇒ N°33.
       const creux = r.pg.locator('[data-et-reste="mA:4"]').first(); await creux.scrollIntoViewIfNeeded().catch(() => {}); if (tel) await creux.tap(); else await creux.click();
-      const choix = r.pg.locator('button', { hasText: 'N°33' }).last();
+      // (4 déc.) la ligne de la feuille « placer » porte SON N° en donnée (`data-placer-num`) ; sa plaque n'écrit plus « N° » en texte.
+      const choix = r.pg.locator('[data-placer-num="33"]').last();
       await choix.waitFor({ timeout: 8000 }).catch(() => {});
       await shot(r.pg, nom + '-liste');
       if (tel) await choix.tap().catch(() => {}); else await choix.click().catch(() => {});

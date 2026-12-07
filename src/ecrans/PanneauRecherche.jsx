@@ -13,7 +13,7 @@ import { FIL_RECHERCHE, memoSur, numerosDesVentes, facturesPourRecherche, motPas
 import { LogoTransporteur } from '../PastilleTransporteur.jsx';
 import { publicationColisFraiche } from '../design/carteChiffres.js';
 import { redirigerOnglet } from '../navigationTache.js';
-import { CLE_STOCK_IMPORTE } from '../importStock.js';
+import { CLE_STOCK_IMPORTE } from '../importStockCles.js';
 import { importeesPourRecherche } from '../stockImporteVue.js';
 import { LogoSite } from '../SelecteurSites.jsx';
 import { actionsPour } from '../annulerCommandes.js';

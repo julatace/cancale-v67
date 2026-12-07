@@ -40,7 +40,6 @@
 .vrm-bp-raison { font-size: 13px; color: var(--fu-gris, #6e6e73); overflow-wrap: anywhere; }
 .vrm-bp-ambre { font-size: 13px; font-weight: 700; color: var(--fu-ambre-txt, var(--n-ambre)); }
 .vrm-bp-bas { display: flex; flex-direction: column; gap: 10px; position: sticky; bottom: 0; padding: 10px 0 0; background: var(--fu-fond, #f2f2f7); }
-.vrm-bp-bas[data-bp-progres] { flex-direction: row; align-items: center; flex-wrap: wrap; }
 .vrm-bp-jauge { flex: 1 1 100%; height: 6px; border-radius: 999px; background: var(--fu-case, #e9e9ee); overflow: hidden; }
 .vrm-bp-jauge i { display: block; height: 100%; background: var(--fu-bleu, #16181D); border-radius: inherit; transition: width .3s ease; }
 @media (prefers-reduced-motion: reduce) { .vrm-bp-jauge i { transition: none; } }

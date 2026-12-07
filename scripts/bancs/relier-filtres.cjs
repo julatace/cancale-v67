@@ -39,7 +39,7 @@ import { GestesAchat } from ${JSON.stringify(path.join(R, 'src/natif/ecrans/cell
 import ${JSON.stringify(path.join(R, 'src/natif/jetons.css'))};
 const sombre = new URLSearchParams(location.search).get('theme') === 'sombre';
 if (sombre) document.documentElement.setAttribute('data-theme', 'dark');
-const C = sombre ? { bg: '#22262B', card: '#2E3339', text: '#FFFFFF', muted: '#A8B1AC', border: '#474E56', accent: '#5BD68F', onAccent: '#13241A' }
+const C = sombre ? { bg: '#22262B', card: '#2E3339', text: '#FFFFFF', muted: '#A8B1AC', border: '#474E56', accent: '#C9D6E3', onAccent: '#16181D' }   // (5 déc.) MINERAL_DARK : l'ardoise
   : { bg: '#FFFFFF', card: '#F3F3F3', text: '#000000', muted: '#555555', border: '#D6D6D6', accent: '#000000', onAccent: '#FFFFFF' };
 document.body.style.background = C.bg; document.body.style.margin = '0';
 const Icon = ({ name, size = 16 }) => React.createElement('svg', { width: size, height: size, viewBox: '0 0 16 16', 'data-icone': name, 'aria-hidden': 'true' }, React.createElement('circle', { cx: 8, cy: 8, r: 5, fill: 'none', stroke: 'currentColor', strokeWidth: 1.5 }));
@@ -106,7 +106,7 @@ createRoot(document.getElementById('racine')).render(React.createElement(Banc));
       const tag = `${W} ${th} ·`;
       // 1. la rangée
       const rangee = await pg.evaluate(() => [...document.querySelectorAll('[data-rf-rangee]')].filter((e) => e.getClientRects().length).map((e) => ({ cote: e.getAttribute('data-rf-rangee'), menus: [...e.querySelectorAll('[data-rf-menu]')].map((m) => m.getAttribute('data-rf-menu')), filtres: !!e.querySelector('[data-rf-filtres]'), h: Math.round(e.getBoundingClientRect().height), sw: e.scrollWidth, cw: e.clientWidth })));
-      const attendu = tel ? ['achats'] : ['achats', 'cibles'];
+      const attendu = ['achats', 'cibles'];   // (2 déc., lot relier-attente) au téléphone aussi, les deux listes côte à côte
       dit(attendu.every((c) => rangee.some((r) => r.cote === c && r.menus.includes('compte') && r.menus.includes('statut') && r.filtres)), `${tag} 1 « Compte », « Statut », « Filtres » sur ${attendu.join(' et ')}`, rangee);
       dit(rangee.every((r) => r.h <= (tel ? 48 : 36)), `${tag} 1 la rangée tient sur UNE ligne (${rangee.map((r) => r.h).join('/')} px)`, rangee);
       const deb = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -131,7 +131,7 @@ createRoot(document.getElementById('racine')).render(React.createElement(Banc));
       dit(g3.rows > 0 && g3.verts === g3.rows, `${tag} 3 « Relié » vert sur chaque achat déjà relié (${g3.verts}/${g3.rows})`, g3);
       await pg.screenshot({ path: nom('2-achats-filtres') });
       // 4. à droite
-      if (tel) { await pg.click('[data-rf-effacer="achats"]').catch(() => {}); await pg.click('[data-glisser-filtre-achats] [data-glisser-filtre="libres"]').catch(() => {}); await pg.click('[data-glisser-onglet="cibles"]'); await pg.waitForTimeout(300); }
+      if (tel) { await pg.click('[data-rf-effacer="achats"]').catch(() => {}); await pg.click('[data-glisser-filtre-achats] [data-glisser-filtre="libres"]').catch(() => {}); await pg.waitForTimeout(300); }
       const types0 = await pg.evaluate(() => [...document.querySelectorAll('[data-rf-type]')].map((b) => [b.getAttribute('data-rf-type'), Number(b.getAttribute('data-rf-n'))]));
       dit(types0.map((x) => x[0]).join() === 'annonce,vente,attente' && types0.every((x) => x[1] > 0), `${tag} 4 « Afficher » : Annonces · Ventes · En attente, avec leurs compteurs`, types0);
       await pg.click('[data-rf-type="vente"]'); await pg.waitForTimeout(250);
@@ -165,7 +165,6 @@ createRoot(document.getElementById('racine')).render(React.createElement(Banc));
       await pg.screenshot({ path: nom('4-cibles-filtres') });
       // 6. mémoire puis effacer
       await pg.reload(); await pg.waitForSelector('[data-relier-glisser]'); await pg.waitForTimeout(400);
-      if (tel) { await pg.click('[data-glisser-onglet="cibles"]'); await pg.waitForTimeout(300); }
       const garde = await pg.evaluate(() => ({ statut: (document.querySelector('[data-rf-rangee="cibles"] [data-rf-menu="statut"]') || { getAttribute: () => null }).getAttribute('data-glisser-facette-valeur'), badge: (document.querySelector('[data-rf-filtres="cibles"]') || { getAttribute: () => null }).getAttribute('data-rf-badge') }));
       dit(garde.statut === 'averifier' && garde.badge === '1', `${tag} 6 le choix est GARDÉ sur l’appareil après rechargement`, garde);
       await pg.click('[data-rf-effacer="cibles"]'); await pg.waitForTimeout(250);

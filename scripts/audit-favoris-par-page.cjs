@@ -21,7 +21,7 @@
 //   A6  une chose à la fois : deux envois lancés ensemble ne touchent jamais la page en même temps, une requête à la fois ;
 //   A7  « à vérifier » relu PAR LA PAGE : le message montré ⇒ « C'est parti » (preuve page) ; la conversation reçue sans
 //       aucun message de lui ⇒ « Pas parti » et le registre effacé ; pendant une pause de Vinted ⇒ rien n'est relu ;
-//   A8  le chemin des requêtes (5.455) n'existe plus : ni `vintedPageFavori`, ni `ECRITURES_FAVORI`, ni lecture de la cloche
+//   A8  (5.549, sa décision du 5 déc.) le chemin des requêtes est remis : `vintedPageFavori` limité aux 3 écritures, jamais la cloche
 //       par `fetch`.
 //  B. Les VRAIS scripts de la page (inject.js, vrm-formulaire.js) dans Chromium, sur une fausse page vinted.fr :
 //   B1  `lireConversation` rend ce que la PAGE a reçu (capture passive d'inject.js), sans aucune requête de plus ;
@@ -213,10 +213,13 @@ async function partieA() {
     const v = await f.ctx.verifierFavorisAVerifier();
     dit(v && v.verdict === null && !f.vrm.some((c) => c.action === 'trancher'), 'A7 une conversation pas lue en entier ⇒ rien n’est conclu (« pas su » ne vaut ni oui ni non)', JSON.stringify({ v })); }
 
-  console.log('\nA8. Le chemin des requêtes (5.455) n’existe plus');
+  console.log('\nA8. Le chemin des requêtes : remis par SA décision du 5 déc. (« fais comme Vintex »), 3 écritures, la cloche jamais par `fetch`');
   { const src = fs.readFileSync(BG, 'utf8').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
-    const reste = ['async function vintedPageFavori', 'const ECRITURES_FAVORI', 'async function cheminFavoris', 'async function listeClocheJusqua', 'function adresseClocheVinted', 'async function telephoneAVerifierVinted'].filter((x) => src.includes(x));
-    dit(!reste.length, 'A8 ni `vintedPageFavori`, ni `ECRITURES_FAVORI`, ni lecture de la cloche par `fetch`', reste.join(', ')); }
+    const cloche = ['async function listeClocheJusqua', 'function adresseClocheVinted'].filter((x) => src.includes(x));
+    const m = /const ECRITURES_FAVORI = \[([\s\S]*?)\];/.exec(src); const l = m ? m[1].split('\n').map((x) => x.trim()).filter(Boolean) : [];
+    const trois = l.length === 3 && /inquiries/.test(l[0]) && /offers/.test(l[1]) && /replies/.test(l[2]);
+    const porte = /async function vintedPageFavori\([^)]*\) \{\s*if \(!ecritureFavoriPermise\(adresse\)\)/.test(src);
+    dit(!cloche.length && trois && porte, 'A8 la porte `vintedPageFavori` n’accepte que les 3 écritures de `ECRITURES_FAVORI` (demande, offre, message) ; la cloche n’est jamais lue par `fetch`', JSON.stringify({ cloche, ecritures: l.length, porte })); }
 }
 
 // ── B. Les vrais scripts de la page dans Chromium ───────────────────────────

@@ -644,7 +644,7 @@ export default {
   "compta.abonnementVrmCanva": "Il tuo abbonamento VRM, Canva, un’app di ritocco? Aggiungilo una volta.",
   "compta.commence": "inizia il {dateFr}",
   "compta.depuis": "dal {dateFr}",
-  "compta.echeancesTout": { one: " · {n} scadenza, {fmt} in tutto", other: "· {n} scadenze, {fmt} in tutto" },
+  "compta.echeancesTout": { one: " · {n} scadenza, {fmt} in tutto", other: " · {n} scadenze, {fmt} in tutto" },
   "compta.arreteMoisCi": "Si ferma questo mese (il mese in corso resta contato)",
   "compta.arreter": "Ferma",
   "compta.plusCourants": "I più comuni",
@@ -686,7 +686,7 @@ export default {
   // ── ecrans/Compta.jsx
   "compta.articlesStockDepuis": { one: "{n} articolo in magazzino da oltre 30 giorni", other: "{n} articoli in magazzino da oltre 30 giorni" },
   "compta.ventes2": { one: "su {n} vendita su {x}", other: "su {n} vendite su {x}" },
-  "compta.ventes3": { one: " su {n} vendita su {x}", other: "su {n} vendite su {x}" },
+  "compta.ventes3": { one: " su {n} vendita su {x}", other: " su {n} vendite su {x}" },
   "compta.ventesSelectionnees": { one: "{n} vendita selezionata", other: "{n} vendite selezionate" },
   "compta.texte10": " su {nConnus} su {x}",
   "compta.numeroFactureReserve": "⚠ Numero di fattura non riservato (database irraggiungibile): nessuna fattura creata. Riprova.",
@@ -707,7 +707,7 @@ export default {
   "compta.ventesFinaliseesMoins2": ": le tue vendite concluse, meno il prezzo d’acquisto dei",
   "compta.prixAchatConnus": { one: "Prezzo d’acquisto noto per {n} vendita su {x}.", other: "Prezzi d’acquisto noti per {n} vendite su {x}." },
   "compta.ventesVendus": { one: "{n} vendita · {fmt} venduti", other: "{n} vendite · {fmt} venduti" },
-  "compta.echeancesTout": { one: " · {n} scadenza, {fmt} in tutto", other: "· {n} scadenze, {fmt} in tutto" },
+  "compta.echeancesTout": { one: " · {n} scadenza, {fmt} in tutto", other: " · {n} scadenze, {fmt} in tutto" },
   // (13 nov., point 16) le récap d’une page, imprimé
   "compta.recapImprimer": "Stampa (1 pagina)",
   "compta.recapImprimerTitre": "Una pagina A4: vendite, ricevuto, acquisti, spese, utile, URSSAF",
@@ -733,4 +733,5 @@ export default {
   "versement.lbcReleve": "l’estensione rileva la data di vendita passando su leboncoin.fr",
   "versement.lbcSans": { one: "{n} vendita Leboncoin senza data di vendita: in nessun periodo per ora (l’estensione la rileva su leboncoin.fr).", other: "{n} vendite Leboncoin senza data di vendita: in nessun periodo per ora (l’estensione le rileva su leboncoin.fr)." },
   "versement.dac7Si": "senza data di versamento contano",
+  "compta.couvertureAilleurs": "venduto altrove",
 };

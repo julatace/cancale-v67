@@ -254,7 +254,10 @@ export function regrouperArrivees(liste, { commandeDe, score = () => 0, fusion =
     if (!parTx.has(k)) { parTx.set(k, garde.length); garde.push(t); cmds.push(c); continue; }
     const i = parTx.get(k); const a = garde[i];
     const [m, s] = score(t) > score(a) ? [t, a] : [a, t];
-    garde[i] = { ...fusion(m, s), artTitle: m.artTitle || s.artTitle || null, conv: m.conv || s.conv || '', source: m.source || s.source };
+    // (4 déc.) La provenance est celle du côté TRANSPORTEUR s'il y en a un (une ligne email_track_* n'a pas de `source`) :
+    // 'vinted-commande' seulement quand les deux moitiés sont Vinted.
+    const cote = [m, s].find((x) => x.source !== 'vinted-commande');
+    garde[i] = { ...fusion(m, s), artTitle: m.artTitle || s.artTitle || null, conv: m.conv || s.conv || '', source: cote ? cote.source : m.source };
   }
   const cpOrphelins = new Map();
   garde.forEach((t, i) => { if (!cmds[i] && t.source !== 'vinted-commande') { const cp = cpDuLieu(t.lieu); if (cp) cpOrphelins.set(cp, (cpOrphelins.get(cp) || 0) + 1); } });

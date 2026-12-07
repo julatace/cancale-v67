@@ -188,7 +188,10 @@ async function banc() {
       const n = J.filter((x) => x.quoi === 'saisie').map((x) => x.n);
       const attendu = Array.from({ length: Array.from(TEXTE).length + 1 }, (_, k) => Array.from(TEXTE).slice(0, k).join('').length);
       dit(r.ok && r.vu === true && R.length === 1 && JSON.parse(R[0].corps).reply.body === TEXTE && R[0].u === '/api/v2/conversations/5000121/replies', 'I3 — le message : UNE requête de la page vers CETTE conversation, son corps = le texte exact, puis VU dans le fil', JSON.stringify({ r, R }));
-      dit(JSON.stringify(n) === JSON.stringify(attendu), 'I3b — tapé lettre à lettre (vidé, puis un `input` par caractère)', JSON.stringify(n.slice(0, 8)));
+      // 5.523 : le message est tapé par `taperHumain` (la frappe du navigateur) : un champ DÉJÀ vide n'est pas « vidé » (aucun
+      //    `input` de suppression) — la règle reste : un `input` par caractère, le texte qui grandit, jusqu'au texte entier.
+      const nSansVide = n[0] === 0 ? n.slice(1) : n;
+      dit(JSON.stringify(nSansVide) === JSON.stringify(attendu.slice(1)), 'I3b — tapé lettre à lettre (un `input` par caractère, jusqu’au texte entier)', JSON.stringify(n.slice(0, 8)) + ' … ' + JSON.stringify(n.slice(-3)));
       dit(J.filter((x) => x.quoi === 'envoyer').length === 1, 'I12 — « Envoyer » touché UNE fois (aucun double envoi)', JSON.stringify(J.filter((x) => x.quoi === 'envoyer')));
       clicsVrm.push(...J.filter((x) => x.quoi === 'clic'));
       if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'interface-message-vu.png') });

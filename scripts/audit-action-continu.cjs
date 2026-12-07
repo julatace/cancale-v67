@@ -217,20 +217,18 @@ const UID = '424242', MIN = 60000;
     const retour = await pg.evaluate(() => { const r = document.getElementById('vrm-action').shadowRoot; return { plein: !!r.querySelector('.voile[data-action-plein]'), fin: !!r.querySelector('[data-action-fin]'), ovf: document.documentElement.style.overflow }; });
     dit(retour.plein && !retour.fin && retour.ovf === 'hidden', 'après la vérification : l’écran plein revient (pas de « Terminé »), verrou reposé', JSON.stringify(retour) + ` (${Date.now() - tCap} ms)`);
     // 8b) Julien : « Arrêté : Vinted demande une vérification » — la file en PAUSE (`robot`) : une carte calme
-    //     (ce qui est parti, ce qui attend), jamais un éclair ; vérification faite ⇒ « Reprendre », SON toucher.
+    //     (ce qui est parti, ce qui attend), jamais un éclair ; vérification faite ⇒ VRM reprend SEUL (5.520, Julien : « pas de bouton redémarrer ») — aucun bouton, jamais.
     await pg.evaluate((a) => window.__poser(a), etat({ fait: 6, total: 15, verification: true, robot: true, robotAt: Date.now(), attente: 'verification' }));
     await pg.evaluate(() => { const f = document.createElement('iframe'); f.src = 'https://geo.captcha-delivery.com/captcha/?banc=2'; f.id = 'cap2'; f.style.cssText = 'width:300px;height:200px;position:fixed;left:0;top:0'; document.body.appendChild(f); });
     await pg.waitForTimeout(600);
     const cv = await pg.evaluate(() => { const r = document.getElementById('vrm-action').shadowRoot; const c = r.querySelector('[data-action-robot]'); return { etat: c && c.getAttribute('data-action-robot'), t: c ? c.textContent : '', bouton: !!r.querySelector('[data-action-reprendre]') }; });
-    dit(cv.etat === 'attente' && /Vinted demande une vérification : fais-la sur la page, puis touche Reprendre/.test(cv.t) && /6 sur 15 envoyés · 9 en attente/.test(cv.t) && !cv.bouton, 'vérification : carte calme « Vinted demande une vérification (anti-robot) » + « 6 sur 15 envoyés · 9 en attente », pas de « Reprendre » tant qu’elle est là', JSON.stringify(cv));
+    dit(cv.etat === 'attente' && /Vinted demande une vérification : fais-la sur la page, VRM reprend seul/.test(cv.t) && /6 sur 15 envoyés · 9 en attente/.test(cv.t) && !cv.bouton, 'vérification : carte calme « … VRM reprend seul » + « 6 sur 15 envoyés · 9 en attente », aucun bouton « Reprendre »', JSON.stringify(cv));
     await pg.evaluate(() => { document.getElementById('cap2').remove(); const s = JSON.parse(localStorage.getItem('__store') || '{}'); s.vrmFlux = { vinted: { okAt: Date.now() + 10 } }; localStorage.setItem('__store', JSON.stringify(s)); });
     await pg.waitForTimeout(2200);
     const cv2 = await pg.evaluate(() => { const r = document.getElementById('vrm-action').shadowRoot; const c = r.querySelector('[data-action-robot]'); return { etat: c && c.getAttribute('data-action-robot'), t: c ? c.textContent : '', bouton: !!r.querySelector('[data-action-reprendre]'), reprise: localStorage.getItem('__reprise') }; });
-    dit(cv2.etat === 'faite' && /Vérification faite/.test(cv2.t) && /plus doucement pendant 24 h/.test(cv2.t) && cv2.bouton && !cv2.reprise, 'vérification faite (plus de captcha + Vinted a répondu) : « Vérification faite · Reprendre », rien ne repart tout seul', JSON.stringify(cv2));
-    await pg.evaluate(() => document.getElementById('vrm-action').shadowRoot.querySelector('[data-action-reprendre]').click());
-    await pg.waitForTimeout(300);
-    const rep = await pg.evaluate(() => JSON.parse(localStorage.getItem('__reprise') || 'null'));
-    dit(!!rep && rep.captcha === false, 'son toucher « Reprendre » demande la reprise (page sans captcha)', JSON.stringify(rep));
+    dit(/Vérification faite/.test(cv2.t) && !cv2.bouton, 'vérification faite (plus de captcha + Vinted a répondu) : « Vérification faite », AUCUN bouton « Reprendre »', JSON.stringify(cv2));
+    const rep = JSON.parse(cv2.reprise || 'null');
+    dit(!!rep && rep.captcha === false, 'vérification faite ⇒ la fenêtre demande SEULE la reprise de la même file (page sans captcha), une fois', JSON.stringify(rep));
     await pg.evaluate((a) => window.__poser(a), etat({ fait: 6, total: 15 }));
     await pg.waitForTimeout(3300);
     // 9) la fin : tout est rendu exactement

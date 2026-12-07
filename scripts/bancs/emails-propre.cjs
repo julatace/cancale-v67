@@ -13,9 +13,9 @@
 //       le nom du site n'est pas répété en texte sur la rangée ; le titre = l'article lu (sinon le sujet) ; la nature
 //       en petite pastille ; l'heure à droite ;
 //   M4  le « ? » du titre est discret (disque ≤ 30 px, sans aplat) — sa cible reste ≥ 44 ;
-//   V1  la feuille d'arrivée : aucun violet nulle part, aucun bouton plein vert, aucune pastille « Nouveau » redondante,
+//   V0  (4 déc.) la feuille d'arrivée ne s'ouvre PLUS seule. (Avant : V1 aucun violet nulle part, aucun bouton plein vert, aucune pastille « Nouveau » redondante,
 //       aucune médaille géante, aucune photo de profil posée sur la photo de l'article, pas de liseré clair en haut ;
-//   V2  un message entier sur deux lignes au plus (jamais coupé à la 1re ligne) ;
+//       V2 un message entier sur deux lignes au plus — la feuille est retirée.)
 //   X   aucune erreur de page, rien ne déborde de côté, cibles ≥ 44 au doigt.
 //  `BANC_DIST=<dist d'avant>` : les mêmes mesures sur le code d'avant (rouge voulu). Captures : SHOTS.
 // ════════════════════════════════════════════════════════════════════════════
@@ -216,23 +216,13 @@ async function feuilleVisite(nav, { W, theme }) {
   console.log('\n' + T + ' Depuis ta dernière visite');
   const o = await ouvrir(nav, { W, theme, tab: 'journee', visite: true });
   const { pg } = o;
-  await pg.waitForSelector('[data-capte-arrivee]', { timeout: 15000 }).catch(() => {});
-  await attendre(1300);
+  await attendre(7000);
   await pg.screenshot({ path: path.join(SHOTS, `visite-${W}-${theme}.png`) });
   const m = await pg.evaluate(MESURES);
   const v = m.visite;
-  dit(!!v, `${T} la feuille s'ouvre (3 nouveautés)`);
-  if (v) {
-    dit(v.violets.length === 0, `${T} V1 aucun violet`, JSON.stringify(v.violets));
-    dit(v.vertsPleins.length === 0, `${T} V1 aucun bouton plein vert`, JSON.stringify(v.vertsPleins));
-    dit(v.nouveau === 0, `${T} V1 aucune pastille « Nouveau » (la feuille entière est nouvelle)`, String(v.nouveau));
-    dit(!v.medaille, `${T} V1 en-tête sobre (pas de médaille géante)`);
-    dit(v.avatarSurPhoto === 0, `${T} V1 aucune photo de profil posée sur la photo de l'article`, String(v.avatarSurPhoto));
-    dit(!v.liseré, `${T} V1 pas de liseré clair en haut de la feuille`, v.debugFeuille);
-    const long = v.second.find((s) => /taille bien grand/.test(s.t));
-    dit(!!long && long.lignes === 2, `${T} V2 le message se lit sur deux lignes (jamais coupé dès la première)`, JSON.stringify(v.second));
-    dit(v.second.some((s) => /45/.test(s.t) && /Offre/i.test(s.t)), `${T} V2 l'offre dit son montant`, JSON.stringify(v.second));
-  }
+  // (4 déc., Julien : « J'avais demandé d'arrêter les pop-up de merde comme ça. ») La feuille « Depuis ta dernière visite »
+  // est RETIRÉE : à l'arrivée, avec 3 nouveautés dans le journal, RIEN ne s'ouvre (banc `sans-feuille-seule` sur l'app entière).
+  dit(!v, `${T} V0 la feuille « Depuis ta dernière visite » ne s'ouvre plus seule (3 nouveautés dans le journal)`);
   dit(!m.cote, `${T} X rien ne déborde de côté`);
   dit(!o.journal.erreurs.length, `${T} X aucune erreur de page`, o.journal.erreurs.join(' ¦ '));
   try { await o.ctx.close(); } catch (_) {}
