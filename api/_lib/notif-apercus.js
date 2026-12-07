@@ -21,7 +21,7 @@
 // Pur : aucune lecture, aucune écriture, aucun module Node — l'app l'importe.
 // ────────────────────────────────────────────────────────────────────────────
 import { texteArrivee } from './notif-textes.js';
-import { heureCourte } from './limite-envoi.js';
+import { redigerResumeSoir } from './colis-rappel-textes.js';
 import { texteRappelRetrait } from './suivi-colis.js';
 import { notificationUrssaf } from './rappel-urssaf.js';
 import { texteBilan } from './bilan-semaine.js';
@@ -116,39 +116,10 @@ export const texteOffresMini = (n) => ({
 //              Trois au plus (« +1 ») ; corps trop long ⇒ redit sans les N° (≤ 90).
 const pl = (n, un, plusieurs) => (n > 1 ? plusieurs : un);
 const lieuCourt = (l) => String(l || '').split(',')[0].trim().slice(0, 30);
-export function texteSoir({ colis = null, retraits = null, offres = null, manque = null } = {}) {
-  const c = colis || {};
-  const nDemain = c.demain || 0, nRetard = c.retard || 0, nVerif = c.aVerifier || 0;
-  const nColis = nDemain + nRetard + nVerif;
-  const nRetraits = (retraits && retraits.n) || 0, nOffres = (offres && offres.n) || 0;
-  const manques = Array.isArray(manque) ? manque.filter(Boolean) : [];
-  const am = manques.length ? 'au moins ' : '';
-  const sortes = [nColis, nRetraits, nOffres].filter((x) => x > 0).length;
-  const title = sortes > 1
-    ? 'Demain : ' + [nColis ? `${am}${nColis} colis` : '', nRetraits ? `${nRetraits} ${pl(nRetraits, 'retrait', 'retraits')}` : '', nOffres ? `${nOffres} ${pl(nOffres, 'offre Vestiaire', 'offres Vestiaire')}` : ''].filter(Boolean).join(', ')
-    : nColis ? `Demain : ${am}${nColis} colis à déposer`
-      : nRetraits ? `Demain : ${nRetraits} colis à retirer`
-        : `Demain : ${nOffres} ${pl(nOffres, 'offre Vestiaire expire', 'offres Vestiaire expirent')}`;
-  const H = c.heure ? heureCourte(c.heure) : '';
-  const corps = (avecNums) => {
-  const nums = avecNums && c.nums ? c.nums : {};
-  const liste = (l) => { const v = Array.isArray(l) ? l.filter(Boolean) : []; return v.length ? ' : ' + v.slice(0, 3).map((x) => 'N°' + x).join(', ') + (v.length > 3 ? ` +${v.length - 3}` : '') : ''; };
-  const phrases = [];
-  // (15 nov.) Corps ≤ 90 (api/_lib/notif-redaction.js) : le titre dit déjà « Demain ».
-  // (15 nov.) Corps ≤ 90 (api/_lib/notif-redaction.js) : des morceaux courts joints par « · »
-  // (le titre dit déjà « Demain »), le retard, la date estimée et le point toujours dits.
-  if (nDemain) phrases.push((nDemain === 1 ? (H ? `1 avant ${H}` : '1 colis à déposer') : (H ? `${nDemain} à déposer, le premier avant ${H}` : `${nDemain} colis à déposer`)) + liste(nums.demain));
-  if (nRetard) phrases.push(`${nRetard} déjà en retard` + liste(nums.retard));
-  if (nVerif) phrases.push(`${nVerif} ${pl(nVerif, 'date estimée passée', 'dates estimées passées')} : vérifie sur Vinted`);
-  if (nRetraits) phrases.push(nRetraits === 1 && lieuCourt(retraits.lieu) ? `dernier jour pour retirer à ${lieuCourt(retraits.lieu)}` : `dernier jour pour ${nRetraits} retraits`);
-  if (nOffres) phrases.push(`${nOffres} ${pl(nOffres, 'offre Vestiaire expire', 'offres Vestiaire expirent')} demain soir`);
-  if (manques.length && nColis) phrases.push(`${manques.join(' et ')} pas ${pl(manques.length, 'relu', 'relus')} : peut-être plus`);
-  return phrases.join(' · ');
-  };
-  let corpsSoir = corps(true);
-  if (corpsSoir.length > 90) corpsSoir = corps(false);
-  return { title, body: corpsSoir.charAt(0).toUpperCase() + corpsSoir.slice(1) };
-}
+// (7 déc., lot notifs-serveur) Le texte vit dans api/_lib/colis-rappel-textes.js (cinq langues ;
+// le français ci-dessous, mot pour mot celui d'avant) : `ceSoir` (limite LUE d'aujourd'hui pas
+// encore passée) n'est plus dit « déjà en retard ».
+export function texteSoir(d = {}) { return redigerResumeSoir(d || {}, 'fr'); }
 
 // ── L'APERÇU, famille par famille (ids de api/_lib/notif-textes.js, FAMILLES) ──
 // `quoi` : une ligne, ce qui fait sonner ; `exemples` : { title, body, mene }

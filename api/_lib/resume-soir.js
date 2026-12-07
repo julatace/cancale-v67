@@ -40,7 +40,7 @@ export function offresVcDemain(ligne, { maintenant = Date.now(), demain, horsPla
 // `retraits` : null (pas su) ou [{ suivi, lieu, tx }] ; `offres` : null (pas su) ou [...].
 export function resumeDuSoir({ colis = null, retraits = null, offres = null } = {}) {
   const c = colis || {};
-  const nColis = (c.demain || 0) + (c.retard || 0) + (c.aVerifier || 0);
+  const nColis = (c.demain || 0) + (c.ceSoir || 0) + (c.retard || 0) + (c.aVerifier || 0);   // (7 déc.) + `ceSoir`
   const r = Array.isArray(retraits) ? retraits : [];
   const o = Array.isArray(offres) ? offres : [];
   const compte = { colis: nColis, retraits: r.length, offres: o.length };
@@ -48,14 +48,17 @@ export function resumeDuSoir({ colis = null, retraits = null, offres = null } = 
     const passu = [colis === null && 'colis', retraits === null && 'retraits', offres === null && 'offres'].filter(Boolean);
     return { envoyer: false, raison: passu.length ? `rien de su pour demain (${passu.join(', ')} pas lus) — rien envoyé` : 'rien demain — rien envoyé', compte };
   }
-  const txt = texteSoir({
+  // (7 déc., lot notifs-serveur) Les DONNÉES du texte voyagent avec lui (`donnees`) : l'envoi les passe à la
+  // règle de rédaction (sorte `resumeSoir`), qui refait le texte dans la langue du compte.
+  const donnees = {
     colis: nColis ? c : null,
     retraits: { n: r.length, lieu: r.length === 1 ? r[0].lieu : '' },
     offres: { n: o.length },
     manque: nColis ? c.manque : null,
-  });
+  };
+  const txt = texteSoir(donnees);
   const url = nColis ? DESTINATIONS.colis({})
     : r.length ? DESTINATIONS.retrait(r.length === 1 ? { suivi: r[0].suivi, tx: r[0].tx } : {})
       : DESTINATIONS.vcOffres();
-  return { envoyer: true, title: txt.title, body: txt.body, url, compte };
+  return { envoyer: true, title: txt.title, body: txt.body, url, compte, donnees };
 }
