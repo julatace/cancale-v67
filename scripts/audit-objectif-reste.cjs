@@ -67,6 +67,9 @@ async function verifier(OBJ, SRC) {
   // R10 bénéfice négatif ou nul ⇒ pas de moyenne.
   r = f(prog('benefice', 1000, 0), { n: 5, nCout: 5 }, T);
   dit(r && r.ventes === null, 'R10 bénéfice nul ⇒ pas de moyenne — ' + JSON.stringify(r));
+  // R11 (7 déc., jour-ventes) objectif « Reçu » : le reçu est daté au VERSEMENT, le nombre de ventes à la VENTE — les mélanger
+  // donnerait « ≈ 190 ventes » le 5 du mois (§5 « Vendu ≠ reçu ») ⇒ pas de « ventes moyennes ».
+  dit(f(prog('recu', 2000, 100), { n: 10 }, T) === null, 'R11 objectif « Reçu » ⇒ pas de « ventes moyennes » (reçu ÷ ventes vendues n’a pas de sens) — ' + JSON.stringify(f(prog('recu', 2000, 100), { n: 10 }, T)));
   // ── B : le branchement ────────────────────────────────────────────────────
   const carte = sansCommentaires(SRC.carte), branche = sansCommentaires(SRC.branche), auj = sansCommentaires(SRC.auj);
   dit(/n: R\.n, nCout: CB\.nCout\b/.test(carte), 'B1 la case « Bénéfice brut » publie nCout');
@@ -96,6 +99,7 @@ async function verifier(OBJ, SRC) {
     ['moyenne sur 1 vente', 'obj', 'export const VENTES_MIN_MOYENNE = 3;', 'export const VENTES_MIN_MOYENNE = 1;'],
     ['« au plus » oublié', 'obj', 'auPlus: r.auPlus || sansPrix > 0, sansPrix, reste', 'auPlus: false, sansPrix, reste'],
     ['prix manquants tus', 'obj', 'n > nCout ? n - nCout : 0', '0'],
+    ['reçu ÷ ventes vendues', 'obj', "prog.type === 'ventes' || prog.type === 'recu' ||", "prog.type === 'ventes' ||"],
     ['atteint ignoré', 'obj', "  if (r.atteint) return { atteint: true, ventes: 0, moyenne: null, auPlus: false, sansPrix };\n", ''],
     ['n au lieu de nCout', 'branche', "{ n: N.n, nCout: N.nCout }", "{ n: N.n, nCout: N.n }"],
     ['type ignoré', 'auj', 'objectif.enregistrer(saisie, typeObj)', 'objectif.enregistrer(saisie)'],
