@@ -107,7 +107,7 @@ export default function AlerteModeration({ comptes = [] }) {
   // republications prouvées par l'extension (`recreeDe`) et le coffre des annonces disparues (ce que VRM sait d'elles) —
   // trois lectures projetées, jamais `select=data`. Pas su ⇒ aucune proposition (src/republieeDisparue.js).
   const [rep, setRep] = React.useState(null);           // { uid, dressing, recrees, coffres } · null pas lu / pas su
-  const [repDit, setRepDit] = React.useState(null);     // ce que SON « Oui » a fait (une ligne dans la feuille)
+  const [relies, setRelies] = React.useState({});      // { cle de la disparue: ce que SON « Oui » a fait } — dit sur SA case, rangée à la fermeture
   const [repTout, setRepTout] = React.useState('');     // l'annonce disparue dont il a demandé toutes les candidates
   const [refus, setRefus] = React.useState(() => load(CLE_REFUS, {}) || {});
   React.useEffect(() => {
@@ -162,9 +162,9 @@ export default function AlerteModeration({ comptes = [] }) {
     const n = lienRepubliee(load(CLE_LIENS, {}) || {}, { ancienId: e.a, nouvelId: nid, uid: e.compte, num });
     if (!n) return;
     save(CLE_LIENS, n);
-    marquerVu([e.cle]);
+    // La case reste, avec la phrase (« Écris N°… sur le carton ») : rangée (« C'est vu ») quand il ferme la feuille.
     const re = numeroAReecrire({ numAncien: num, ficheNouvelle: fn });
-    setRepDit(re ? tr('ru.rep.ecris', re) : num ? tr('ru.rep.relie', { num }) : tr('ru.rep.relieSans'));
+    setRelies((x) => ({ ...x, [e.cle]: re ? tr('ru.rep.ecris', re) : num ? tr('ru.rep.relie', { num }) : tr('ru.rep.relieSans') }));
   };
   const refuser = (e, nid) => { const v = { ...(load(CLE_REFUS, {}) || {}), [`${e.a}>${nid}`]: new Date().toISOString() }; save(CLE_REFUS, v); setRefus(v); };
   const ancienneDe = (e) => {
@@ -174,6 +174,7 @@ export default function AlerteModeration({ comptes = [] }) {
       categorie: (c && c.c) || '', nPhotos: c && c.n != null ? Number(c.n) : null, photos };
   };
   const republiee = (e) => {
+    if (relies[e.cle]) return <span className="vrm-mod-rep" data-republiee={e.a} data-republiee-relie=""><b className="vrm-mod-rep-q" role="status" data-republiee-dit="">{relies[e.cle]}</b></span>;
     if (!rep || rep.uid !== e.compte) return null;
     const r = republieeCandidates({ disparue: e, ancienne: ancienneDe(e), dressing: rep.dressing, recrees: rep.recrees, refus, numeros: fiches });
     if (!r.candidates.length) return null;
@@ -185,8 +186,10 @@ export default function AlerteModeration({ comptes = [] }) {
           <span key={c.id} className="vrm-mod-rep-c" data-republiee-candidate={c.id} data-republiee-sure={c.sure ? '1' : '0'}>
             <span className="vrm-mod-rep-ph">{x.photo ? <PhotoVinted src={x.photo} alt="" loading="lazy" decoding="async" repli={null}/> : <Icon name="image" size={16}/>}</span>
             <span className="vrm-mod-rep-t">{x.titre || tr('ru.mod.annonceId', { id: c.id })}{x.prix != null ? ' · ' + euros(x.prix) : ''}{c.sure ? <small>{tr(r.pourquoi === 'photo' ? 'ru.rep.photo' : 'ru.rep.cestElle')}</small> : null}</span>
-            <button type="button" className="vrm-mod-rep-oui" data-republiee-oui={c.id} onClick={() => relier(e, c.id)}>{tr('ru.rep.oui')}</button>
-            <button type="button" className="vrm-mod-rep-non" data-republiee-non={c.id} onClick={() => refuser(e, c.id)}>{tr('ru.rep.non')}</button>
+            <span className="vrm-mod-rep-b">
+              <button type="button" className="vrm-mod-rep-oui" data-republiee-oui={c.id} onClick={() => relier(e, c.id)}>{tr('ru.rep.oui')}</button>
+              <button type="button" className="vrm-mod-rep-non" data-republiee-non={c.id} onClick={() => refuser(e, c.id)}>{tr('ru.rep.non')}</button>
+            </span>
           </span>); })}
         {r.candidates.length > vues.length ? <button type="button" className="vrm-mod-plus" data-republiee-toutes={e.a} onClick={() => setRepTout(e.cle)}>{tr('ru.rep.voir', { n: r.candidates.length })}</button> : null}
       </span>
@@ -220,17 +223,16 @@ export default function AlerteModeration({ comptes = [] }) {
     const vues = toutes ? evts : evts.slice(0, PHOTOS_VISIBLES);
     const reste = evts.length - vues.length;
     return (
-      <Feuille ouverte onFermer={() => { setFeuille(''); setMenuA(''); setRepDit(null); setRepTout(''); }} titre={tr('ru.mod.titreFeuille', { compte: nomDe(u) || ('#' + u) })}
+      <Feuille ouverte onFermer={() => { const r = Object.keys(relies); if (r.length) marquerVu(r); setRelies({}); setFeuille(''); setMenuA(''); setRepTout(''); }} titre={tr('ru.mod.titreFeuille', { compte: nomDe(u) || ('#' + u) })}
         attrs={{ 'data-moderation-feuille': u, 'data-moderation-feuille-n': String(evts.length) }}
         pied={<div className="vrm-mod-gestes">
           {/* LE geste : ouvrir la messagerie Vinted (Vinted y dit pourquoi il a retiré une annonce). Toujours visible. */}
           <Bouton variante="plein" large icone={<Icon name="chat" size={18}/>} onClick={() => { try { window.open('https://www.vinted.fr/inbox', '_blank', 'noopener,noreferrer'); } catch (_) {} }} attrs={{ 'data-moderation-geste': 'disparue', 'data-href': 'https://www.vinted.fr/inbox' }}>{tr('ru.mod.messages')}</Bouton>
-          <Bouton variante="teinte" large icone={<Icon name="check" size={18}/>} onClick={() => { marquerVu(evts.map((e) => e.cle)); setFeuille(''); }} attrs={{ 'data-moderation-tout-vu': 'feuille', 'data-moderation-groupe-vu': u }}>{tr('ru.mod.toutVu')}</Bouton>
+          <Bouton variante="teinte" large icone={<Icon name="check" size={18}/>} onClick={() => { marquerVu([...evts.map((e) => e.cle), ...Object.keys(relies)]); setRelies({}); setFeuille(''); }} attrs={{ 'data-moderation-tout-vu': 'feuille', 'data-moderation-groupe-vu': u }}>{tr('ru.mod.toutVu')}</Bouton>
         </div>}>
         {/* La fenêtre (≤ 8 mots, la même source que la ligne : `fenetreGroupe`) ; l'explication entière sous « Pourquoi ? », une fois. */}
         <p className="vrm-mod-phrase" data-moderation-phrase="">{fenetreGroupe(evts)}</p>
         <div className="vrm-mod-pourquoi"><Pourquoi attrs={{ 'data-moderation-pourquoi': 'disparue' }}>{tr('modc.pourquoiDisparue', { n: evts.length })}</Pourquoi></div>
-        {repDit ? <p className="vrm-mod-rep-dit" role="status" data-republiee-dit="">{repDit}</p> : null}
         <ArretModerationCompte uid={u}/>
         <ul className="vrm-mod-grille" data-moderation-grille={String(evts.length)}>
           {vues.map((e) => { const f = ficheDe(e.a); const ph = photoDeFiche(f); const px = prixDe(f); const num = f && f.numero != null && f.numero !== '' ? String(f.numero) : null; const rp = republiee(e);

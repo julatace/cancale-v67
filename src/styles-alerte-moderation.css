@@ -97,7 +97,7 @@
 .vrm-mod-rep-t { flex: 1 1 140px; min-width: 0; font-size: 14px; color: var(--n-encre, #1D1D1F); overflow-wrap: anywhere; }
 .vrm-mod-rep-t small { display: block; font-size: 12px; font-weight: 600; color: var(--n-accent, #3D4B5B); }
 .vrm-mod-rep-oui, .vrm-mod-rep-non { min-height: 44px; padding: 0 14px; border: none; border-radius: 22px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.vrm-mod-rep-oui { background: var(--n-accent, #3D4B5B); color: var(--n-sur-teinte, #fff); }
+.vrm-mod-rep-b { display: flex; gap: 4px; margin-left: auto; }
+.vrm-mod-rep-oui { background: var(--n-carte, #FAFAFB); color: var(--n-encre, #1D1D1F); box-shadow: inset 0 0 0 1px var(--n-trait, rgba(0,0,0,.12)); }
 .vrm-mod-rep-non { background: transparent; color: var(--n-encre-2, #5B6068); }
 .vrm-mod-rep .vrm-mod-plus { width: 100%; margin: 0; }
-.vrm-mod-rep-dit { margin: 0 16px 10px; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2, #E9EBEE); font-size: 14px; font-weight: 600; color: var(--n-encre, #1D1D1F); }
