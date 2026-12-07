@@ -118,6 +118,9 @@ async function lire(nav, ICI, vue) {
   await voir(pg, T_C); await pg.waitForTimeout(400);
   const okC = await toucherDans(pg, T_C, '[data-relie="1"]');
   await pg.waitForTimeout(1200);
+  // (7 déc.) Sur la rangée, « Relié » est une INFORMATION (la rangée entière ouvre sa fiche) : le bouton « Relié » est dans la fiche.
+  await pg.evaluate(() => { const b = document.querySelector('[data-vl-ligne="achat"] button[data-relie="1"]'); if (b) b.click(); }).catch(() => {});
+  await pg.waitForTimeout(1200);
   out.relieToucher = okC ? await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], .n-feuille, [aria-modal="true"]')].some((d) => /Délier/.test(d.innerText || ''))).catch(() => false) : false;
   await cap('3-relie-toucher');
   await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(300);

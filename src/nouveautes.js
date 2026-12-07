@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., capture iPhone de Julien) Ventes « À envoyer » : une vente expédiée (détail relu) sort ; glisser net ; « N° à poser ».
+  { id: 'ventes-envoyer-juste', date: '2026-12-07', titre: 'À envoyer : expédiées sorties, glisser net', phrase: 'Une vente partie sort ; sans N°, la rangée le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., photo de Julien) Ventes au chargement : plus l'ancien instantané à part (chiffres chevauchés, carte qui débordait).
   { id: 'ventes-chargement-propre', date: '2026-12-07', titre: 'Ventes : un chargement propre', phrase: 'Plus de chiffres qui se chevauchent à l’ouverture.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.562, Vestiaire · J'aime) le jeton de la messagerie Vestiaire est un objet : la 5.459 n'acceptait qu'un
