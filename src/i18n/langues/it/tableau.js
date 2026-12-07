@@ -11,6 +11,7 @@ export default {
   "tableau.choisirAction": "Scegli un’azione",
   "tableau.choisisAction": "Scegli prima un’azione.",
   "tableau.actionAucune": "Niente qui per questa azione",
+  "tableau.actionPasCochees": "Nessuna riga selezionata è adatta a questa azione",
   "tableau.actionAucuneIci": "Nessun articolo dell’elenco è adatto",
   "tableau.actionAnnuler": "Nessuna azione",
   "tableau.statut": "Stato",

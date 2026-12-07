@@ -86,6 +86,8 @@ export default {
   "egalite.action.enLigne.phrase": "La bozza parte così com'è salvata su Vinted; conserva il suo N°.",
   "egalite.action.baisser": "Abbassa il prezzo",
   "egalite.action.baisser.phrase": "Scegli il ribasso e vedi ogni nuovo prezzo prima dell'invio; VRM rilegge il prezzo sul sito dopo.",
+  "egalite.action.sansNumero": "Gli annunci selezionati non hanno ancora un N° (o non sono online)",
+  "egalite.action.pasEnLigne": "Gli annunci selezionati non sono nello stato giusto per questa azione",
   "egalite.action.partout": "Pubblica altrove…",
   "egalite.action.partout.phrase": "Gli annunci spuntati verso i tuoi altri siti, dalla loro scheda: stesso N°, stesso acquisto.",
   "egalite.action.vintedSeul": "Solo per un annuncio Vinted",

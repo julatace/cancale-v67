@@ -11,6 +11,7 @@ export default {
   "tableau.choisirAction": "Elegir una acción",
   "tableau.choisisAction": "Elige primero una acción.",
   "tableau.actionAucune": "Nada aquí para esta acción",
+  "tableau.actionPasCochees": "Ninguna fila marcada sirve para esta acción",
   "tableau.actionAucuneIci": "Ningún artículo de la lista sirve",
   "tableau.actionAnnuler": "Ninguna acción",
   "tableau.statut": "Estado",

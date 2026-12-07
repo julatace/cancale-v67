@@ -11,6 +11,7 @@ export default {
   "tableau.choisirAction": "Choose an action",
   "tableau.choisisAction": "Choose an action first.",
   "tableau.actionAucune": "Nothing here for this action",
+  "tableau.actionPasCochees": "None of the checked rows fits this action",
   "tableau.actionAucuneIci": "No item in the list fits",
   "tableau.actionAnnuler": "No action",
   "tableau.statut": "Status",

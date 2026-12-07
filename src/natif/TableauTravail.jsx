@@ -299,6 +299,9 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (23 nov., revue UX #13) À l'ordinateur, la barre de sélection porte les actions COURANTES en boutons directs : un toucher lance
   // l'action sur ce qui est coché (la même règle `pour` / `juger`, le même `onAction`) ; les autres sous « ⋯ ». Plus de « Lancer ».
   const jugerPour = (X) => { const c = liste.filter((l) => sel.has(l.cle) && !l.grise && !l.nonCochable && (!X.pour || X.pour(l)));
+    // (7 déc., banc annonces-barre) Des lignes cochées dont AUCUNE ne se prête à l'action : la raison le dit (celle de l'action,
+    // `horsPour`, sinon la générale) — plus « Coche au moins une annonce » sous trois lignes cochées.
+    if (!c.length && sel.size > 0) return { c, ok: false, raison: X.horsPour || tr('tableau.actionPasCochees') };
     const j = X.juger ? X.juger(c) : { ok: c.length > 0, raison: '' }; return { c, ok: !!(j && j.ok) && c.length > 0, raison: (j && j.raison) || (c.length ? '' : (X.aucune || tr('tableau.actionAucune'))) }; };
   const lancerDirect = (X) => { const j = jugerPour(X); if (!j.ok || !onAction) return; quitter(); onAction(X.cle, j.c); };
   const choisirAction = (cle) => { setAction(cle); setMenu(''); const X = actions.find((x) => x.cle === cle); if (X && X.pour) setSel((s) => new Set([...s].filter((k) => { const l = liste.find((y) => y.cle === k); return l && !l.grise && X.pour(l); }))); };

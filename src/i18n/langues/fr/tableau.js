@@ -11,6 +11,7 @@ export default {
   "tableau.choisirAction": "Choisir une action",
   "tableau.choisisAction": "Choisis d’abord une action.",
   "tableau.actionAucune": "Rien ici pour cette action",
+  "tableau.actionPasCochees": "Aucune ligne cochée ne s’y prête",
   "tableau.actionAucuneIci": "Aucun article de la liste ne s’y prête",
   "tableau.actionAnnuler": "Aucune action",
   "tableau.statut": "Statut",

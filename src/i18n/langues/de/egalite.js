@@ -86,6 +86,8 @@ export default {
   "egalite.action.enLigne.phrase": "Der Entwurf geht so online, wie er auf Vinted gespeichert ist; er behält seine Nr.",
   "egalite.action.baisser": "Preis senken",
   "egalite.action.baisser.phrase": "Du wählst die Senkung und siehst jeden neuen Preis vor dem Senden; VRM liest den Preis danach auf der Seite neu.",
+  "egalite.action.sansNumero": "Die markierten Anzeigen haben noch keine Nr. (oder sind nicht online)",
+  "egalite.action.pasEnLigne": "Die markierten Anzeigen sind nicht im passenden Zustand für diese Aktion",
   "egalite.action.partout": "Woanders einstellen…",
   "egalite.action.partout.phrase": "Die angehakten Anzeigen zu deinen anderen Seiten, aus ihrem Datenblatt: gleiche Nr., gleicher Kauf.",
   "egalite.action.vintedSeul": "Nur für eine Vinted-Anzeige",
