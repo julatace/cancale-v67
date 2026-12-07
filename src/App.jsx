@@ -911,6 +911,9 @@ import { montant, fmt as fmtMontant, fmtE as fmtEMontant, fmtE0 as fmtE0Montant,
 import { SheetShell as SheetShellBase } from "./composants/SheetShell.jsx";
 import { poserFermeAuRetour } from "./ui/retour.jsx";   // (14 nov., correctif « À faire ») les feuilles de src/ui reçoivent le vrai FermeAuRetour
 import { BoutonBase, SegmenteBase } from "./composants/Bouton.jsx";
+// (16 nov., lot partage-aidant) À la demande : ses textes ne pèsent pas dans la part du démarrage (audit-francais-differe).
+const PartageAidant = React.lazy(() => import("./PartageAidant.jsx").then((m) => ({ default: m.PartageAidant })));
+import { vueDuStock } from "./aidantStock.js";
 import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeBarre, badgePaires } from "./navPaires.js";
 import { entreeHistorique } from "./navHistorique.js";   // (16 nov., barre-achats) passer d'un onglet de la barre à un autre n'empile rien   // (14 nov., n° 61) l'onglet « Paires »
 // (14 nov., Studio bleu clair) L'espace d'un écran, le disque et son éventail, l'ondulation au changement d'espace.
@@ -24454,6 +24457,24 @@ const premiereCaseLibre = (plan) => {
   return null;
 };
 // ⟦→ ecrans/PanneauRecherche.jsx #8⟧
+// (16 nov., lot partage-aidant) Paramètres → Stock et rangement → « Partager le stock avec un aidant » : le stock
+// publié = chaque N° rangé (`stockPourRecherche`), son lieu, le titre et la photo de SA fiche (src/aidantStock.js) ;
+// le serveur le refiltre (api/_lib/aidant-lien.js : jamais un prix, un pseudo, une adresse).
+// (7 déc., reprise de #1241) `stockPourRecherche` vit dans le morceau de la loupe (ecrans/PanneauRecherche.jsx, découpe du
+// 2 déc.) : il est chargé ici à la demande, la même fonction (jamais une copie). Pas encore chargé ⇒ rien n'est montré.
+export function PartageAidantSetting() {
+  const [stockPR, setStockPR] = React.useState(null);
+  React.useEffect(() => { let vivant = true; import('./ecrans/PanneauRecherche.jsx').then((m) => { if (vivant && typeof m.stockPourRecherche === 'function') setStockPR(() => m.stockPourRecherche); }, () => {}); return () => { vivant = false; }; }, []);
+  const appel = React.useCallback(async (methode, corps) => {
+    try {
+      const r = await fetch('/api/compte?mode=aidant', { method: methode, headers: { ...enTeteSession(), ...(corps ? { 'Content-Type': 'application/json' } : {}) }, ...(corps ? { body: JSON.stringify(corps) } : {}) });
+      return await r.json().catch(() => null);
+    } catch (_) { return null; }
+  }, []);
+  if (!stockPR) return null;
+  const vue = () => { let brut = null; try { brut = localStorage.getItem('vrm_room_plan'); } catch (_) {} return vueDuStock(stockPR(brut, load('vinted_garage_grid', {}) || {}), load('vinted_annonce_numeros', {}) || {}, cleNum); };
+  return <React.Suspense fallback={null}><PartageAidant appel={appel} vue={vue} Bouton={Bouton} Segmente={Segmente}/></React.Suspense>;
+}
 // Où est posé ce numéro (comparé par IDENTITÉ de numéro, `cleNum`) ?
 const ouEstNumero = (plan, num) => {
   const t = cleNum(num); if (!t) return null;
