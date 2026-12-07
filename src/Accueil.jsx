@@ -64,8 +64,9 @@ const TEL = { w: 780, h: 1688 }, BUREAU = { w: 1600, h: 1000 };
 function Capture({ nom, alt, taille = TEL, paresseuse = true, prioritaire = false, pret = true }) {
   const [etat, setEtat] = React.useState('attente');
   const img = React.useRef(null);
-  // Une image déjà en cache peut être prête avant que React n'écoute : on la lit une fois montée.
-  React.useEffect(() => { const i = img.current; if (i && i.complete) setEtat(i.naturalWidth > 0 ? 'ok' : 'rate'); }, [pret]);
+  // Une image déjà en cache peut être prête avant que React n'écoute : on la lit une fois montée. « Ratée » ne se
+  // décide QUE sur l'erreur du navigateur (une image paresseuse pas encore demandée peut se dire « complète » sans pixels).
+  React.useEffect(() => { const i = img.current; if (i && i.complete && i.naturalWidth > 0) setEtat('ok'); }, [pret]);
   return (
     <span className="av-ecran" data-ecran={pret ? etat : 'attente'} style={{ aspectRatio: `${taille.w} / ${taille.h}` }}>
       <span className="av-esquisse" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>

@@ -58,7 +58,10 @@ const ecouter = async (s) => { await new Promise((r) => s.listen(0, '127.0.0.1',
     for (let y = 0, h = await page.evaluate(() => document.body.scrollHeight); y < h; y += 500, h = await page.evaluate(() => document.body.scrollHeight)) { await page.evaluate((v) => scrollTo(0, v), y); await page.waitForTimeout(25); }
     await page.evaluate(() => { scrollTo(0, 0); document.querySelectorAll('.av details').forEach((d) => { d.open = true; }); });
     await page.waitForTimeout(250);
-    await page.screenshot({ path: path.join(CAPTURES, `accueil-${largeur}.png`), fullPage: true });
+    // (7 déc., accueil-design) En tranches de 8 000 px au plus : au-delà de 8 192 px, le rendu logiciel du banc répète le
+    // haut de la page dans une capture « pleine page » (la page semblait « se répéter » ; elle ne se répète pas).
+    const hauteurPage = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0, k = 1; y < hauteurPage; y += 8000, k++) await page.screenshot({ path: path.join(CAPTURES, `accueil-${largeur}${k > 1 ? '-' + k : ''}.png`), fullPage: true, clip: { x: 0, y, width: largeur, height: Math.min(8000, hauteurPage - y) } });
     const m = await page.evaluate(() => {
       const VERT = 'rgb(91, 214, 143)'; const verts = [];
       for (const el of document.querySelectorAll('.av, .av *')) {
