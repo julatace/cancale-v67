@@ -6,7 +6,7 @@ export default {
   "stock.rangerDans": "Store in {x}",
   "stock.vestiaireOuvreMes": " · Vestiaire {depuisQuand}: open “My items” on Vestiaire",
   "stock.lu": " · not read: {manqueTxt}",
-  "stock.annoncesVestiaireEtat": { one: " · {n} Vestiaire listing with an unstated status (neither online nor gone) not counted", other: "· {n} Vestiaire listings with an unstated status (neither online nor gone) not counted" },
+  "stock.annoncesVestiaireEtat": { one: " · {n} Vestiaire listing with an unstated status (neither online nor gone) not counted", other: " · {n} Vestiaire listings with an unstated status (neither online nor gone) not counted" },
   "stock.venduesSortir": "Sold, to take out · {vendSortirN}",
   "stock.plusLigne": "No longer online · {plusEnLigneN}",
   "stock.rangeeColonne": "{name} · row {rangee}, column {colonne}",
@@ -223,7 +223,7 @@ export default {
   // ── ecrans/Stock.jsx
   "stock.rienDit": "(nothing says",
   "stock.texte2": "which one)",
-  "stock.annoncesVestiaireEtat": { one: " · {n} Vestiaire listing with no known status (neither live nor sold) not counted", other: "· {n} Vestiaire listings with no known status (neither live nor sold) not counted" },
+  "stock.annoncesVestiaireEtat": { one: " · {n} Vestiaire listing with no known status (neither live nor sold) not counted", other: " · {n} Vestiaire listings with no known status (neither live nor sold) not counted" },
   "stock.verifiees": { one: "{n} not checked", other: "{n} not checked" },
   "stock.range3": "stored",
   "stock.verifie": "not checked",
