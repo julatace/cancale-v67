@@ -432,10 +432,6 @@ function txsAExpedier(d) {
   // (8 nov., « à envoyer » prouvé) LA RÈGLE DE COLIS (api/_lib/depart-vente.js) : + l'e-mail
   // du transporteur pour le n° EXACT du bordereau de CETTE transaction et le panneau de
   // l'extension. Une preuve illisible (`null`) manque, rien d'autre : le colis reste compté.
-  const pr = d.preuves || {};
-  const partisVinted = ventesPartiesParPreuve({ bordsParTx: Array.isArray(d.bords) ? bordsDuVendeur(d) : {}, shipDone, bordsShipped,
-    panelBordsDone: pr.panelBordsDone || {}, lignesEmail: pr.lignesEmail || null, departs: d.departs, entrants: pr.entrants || null, etiquettes: pr.etiquettes || null, finalisees: pr.finalisees || null });
-  const pasPartie = (t) => !masquees.has(t) && !partisVinted.has(String(t));
   const resume = new Set(); let resumeTrouve = false;
   const parTx = {};
   for (const [uid, l] of Object.entries(d.commandes)) {
@@ -444,6 +440,14 @@ function txsAExpedier(d) {
     for (const o of l.orders) if (o && o.transaction_id != null) parTx[o.transaction_id] = o;
   }
   const txs = resumeTrouve ? [...resume] : Object.values(parTx).filter((o) => aExpedier(o)).map((o) => String(o.transaction_id));
+  // (7 déc., lot serveur) `txs` PASSÉ à la règle, comme le widget (api/widget.js) : sans lui, `ventesPartiesParPreuve`
+  // ne consultait que les ventes qui ont un bordereau, une coche ou une date — une vente postée par QR (sans e-mail de
+  // bordereau) puis FINALISÉE, ou dont l'e-mail du transporteur cite le n° de transaction, restait « à envoyer » au
+  // rappel du matin, au résumé du soir et au bilan du lundi, quand le widget disait 0 (deux chiffres, une notion).
+  const pr = d.preuves || {};
+  const partisVinted = ventesPartiesParPreuve({ txs, bordsParTx: Array.isArray(d.bords) ? bordsDuVendeur(d) : {}, shipDone, bordsShipped,
+    panelBordsDone: pr.panelBordsDone || {}, lignesEmail: pr.lignesEmail || null, departs: d.departs, entrants: pr.entrants || null, etiquettes: pr.etiquettes || null, finalisees: pr.finalisees || null });
+  const pasPartie = (t) => !masquees.has(t) && !partisVinted.has(String(t));
   // (19 octobre) Les ventes eBay à poster comptent aussi — la MÊME règle que le
   // widget et l'app (`colisEbay`, §11). eBay illisible ⇒ le nombre Vinted seul,
   // dit « au moins » par l'appelant (jamais un total partiel présenté complet).

@@ -166,6 +166,63 @@ function fauxStripeBase() {
     dit(r.code === 200 && ventes().length === 0, 'S4c domaine piégé (vinted.fr.io) sans nom affiché : toujours refusé', `ventes ${ventes().length}`);
   });
 
+  // ── Rappels du matin / du soir, bilan du lundi (api/ship-reminders.js) ──
+  await essaie('S5 vente postée par QR puis finalisée : plus « à envoyer » aux rappels', async () => {
+    const SR = await importer('api/ship-reminders.js');
+    const T = '9100000001', T2 = '9100000002', U = '7700001';
+    const d = (preuves) => ({ commandes: { [U]: { txns: [T, T2], orders: [], cap: new Date().toISOString() } }, main: {}, comptes: [{ uid: U }], bords: [], departs: null, preuves });
+    const sans = SR._banc.txsAExpedier(d({}));
+    dit(sans && sans.vinted.has(T) && sans.vinted.has(T2), 'sans preuve : les deux ventes sont « à envoyer »', JSON.stringify(sans && [...sans.vinted]));
+    const fin = SR._banc.txsAExpedier(d({ finalisees: [{ tx: T, at: new Date().toISOString() }] }));
+    dit(fin && !fin.vinted.has(T) && fin.vinted.has(T2), 'la vente FINALISÉE (e-mail « commande finalisée », par SON n° de transaction, sans bordereau e-mail) sort du compte — comme au widget', JSON.stringify(fin && [...fin.vinted]));
+    const ligne = { id: 'email_track_mondialrelay_X1', status: 'transit', receivedAt: new Date().toISOString(), transaction: T, suivi: '', carrier: 'mondialrelay', subject: 'Votre colis a été déposé' };
+    const W = await importer('api/_lib/depart-vente.js');
+    const viaWidget = W.ventesPartiesParPreuve({ txs: [T, T2], lignesEmail: [ligne] });
+    const viaRappel = SR._banc.txsAExpedier(d({ lignesEmail: [ligne] }));
+    dit(viaRappel && viaWidget.has(T) === !viaRappel.vinted.has(T), 'une preuve par n° de transaction (e-mail du transporteur) : le rappel dit la même chose que la règle du widget', JSON.stringify({ widget: viaWidget.has(T), rappel: viaRappel && [...viaRappel.vinted] }));
+  });
+
+  // ── eBay : le seuil natif (E7) d'une annonce en page 2 (api/_lib/ebay-automatismes.js) ──
+  await essaie('S6 seuil eBay posé par VRM sur une annonce au-delà de la page 1', async () => {
+    const mod = await importer('api/_lib/ebay-automatismes.js');
+    const balise = (x, t) => (new RegExp('<' + t + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + t + '>').exec(x || '') || [])[1] || '';
+    const debut = new Date(Date.now() - 20 * 864e5).toISOString();
+    const ITEM = (id, a) => `<Item><ItemID>${id}</ItemID><Title>Paire inventée</Title><SKU>${a.sku}</SKU><Currency>EUR</Currency><StartPrice currencyID="EUR">${a.prix}</StartPrice><ListingType>FixedPriceItem</ListingType><Quantity>1</Quantity>`
+      + `<SellingStatus><CurrentPrice currencyID="EUR">${a.prix}</CurrentPrice><QuantitySold>0</QuantitySold><ListingStatus>Active</ListingStatus></SellingStatus>`
+      + `<ListingDetails><StartTime>${debut}</StartTime>${a.accepte ? `<BestOfferAutoAcceptPrice currencyID="EUR">${a.accepte}</BestOfferAutoAcceptPrice>` : ''}</ListingDetails><BestOfferDetails><BestOfferEnabled>true</BestOfferEnabled></BestOfferDetails></Item>`;
+    const OK = (appel, inner) => `<?xml version="1.0" encoding="UTF-8"?><${appel}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack>${inner}</${appel}Response>`;
+    const ID1 = '120000000001', ID2 = '120000000777';
+    const passer = async ({ page2Ko = false } = {}) => {
+      const items = { [ID1]: { sku: 'VRM-42', prix: '90.00' }, [ID2]: { sku: 'VRM-41', prix: '150.00', accepte: '100.00' } };
+      const journal = [];
+      const client = { trading: async (appel, corps) => {
+        journal.push({ appel, corps });
+        if (appel === 'GetMyeBaySelling') {
+          const p = Number(balise(corps, 'PageNumber') || 1);
+          if (p === 2 && page2Ko) return { ok: false, err: 'panne' };
+          const id = p === 1 ? ID1 : ID2;
+          return { ok: true, xml: OK('GetMyeBaySelling', `<ActiveList><ItemArray>${ITEM(id, items[id])}</ItemArray><PaginationResult><TotalNumberOfPages>2</TotalNumberOfPages><TotalNumberOfEntries>201</TotalNumberOfEntries></PaginationResult></ActiveList>`) };
+        }
+        const id = balise(corps, 'ItemID');
+        if (appel === 'GetItem') return { ok: true, xml: OK('GetItem', items[id] ? ITEM(id, items[id]) : '') };
+        if (appel === 'ReviseFixedPriceItem') { if (/<DeletedField>Item\.ListingDetails\.BestOfferAutoAcceptPrice<\/DeletedField>/.test(corps) && items[id]) delete items[id].accepte; return { ok: true, xml: OK('ReviseFixedPriceItem', `<ItemID>${id}</ItemID>`) }; }
+        return { ok: true, xml: OK(appel, '') };
+      } };
+      let data = { comptes: { principal: { reglages: {}, seuils: { [ID2]: { at: Date.now() - 864e5, etat: 'fait', c: 10000, quoi: 'poser' } } } } };
+      const k = { client, marche: { devise: 'EUR' }, reglages: {}, planchers: null, maj: null, mk: null, reglesOffre: {}, journalOffres: null, exclus: [],
+        etat: mod.etatNormal(data).comptes.principal, maintenant: Date.now(), horloge: () => Date.now(), finA: Date.now() + 60000,
+        noterEtat: async (f) => { const x = mod.surCompte('principal', f)(data); if (x !== undefined) data = x; k.etat = mod.etatNormal(data).comptes.principal; return true; },
+        noterOffreJournal: async () => true };
+      const bilan = await mod.passageCompte(k);
+      return { bilan, journal, items, seuils: mod.etatNormal(data).comptes.principal.seuils };
+    };
+    const r = await passer();
+    const retire = r.journal.some((x) => x.appel === 'ReviseFixedPriceItem' && x.corps.includes(ID2) && /DeletedField/.test(x.corps));
+    dit(retire && !r.items[ID2].accepte, 'moteur éteint : le seuil que VRM a posé sur l’annonce de la page 2 est RETIRÉ chez eBay (avant : oublié, eBay acceptait seul pour toujours)', JSON.stringify({ appels: r.journal.map((x) => x.appel), seuils: r.seuils, bilan: r.bilan }));
+    const r2 = await passer({ page2Ko: true });
+    dit(r2.seuils[ID2] && r2.seuils[ID2].c === 10000, 'page 2 illisible : la liste n’est pas complète, VRM n’oublie PAS le seuil qu’il a posé', JSON.stringify(r2.seuils));
+  });
+
   console.log(`\n${ok} ✅  ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })();
