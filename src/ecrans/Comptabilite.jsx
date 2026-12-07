@@ -10364,9 +10364,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // L'impression reste affichée (pastille « ✓ Imprimé »), mais elle ne retire
   // plus rien. Rien n'est jamais supprimé : « Voir » réaffiche les terminés.
   const isBordDone = (b) => isBordShippedManual(b) || bordShipped(b) || !!panelBordsDone[bordKey(b)];
+  // (7 déc.) Une vente connue par son e-mail ou son seul bordereau est PARTIE sur les mêmes preuves qu'une vente de la liste :
+  //    bordereau parti, preuve du départ (`partisVinted`), ou SA transaction relue (finalisée, annulée, colis parti plus frais
+  //    que la liste) — par son n° de transaction seulement. La même règle pour À envoyer, Colis et Ma journée.
+  const venteEmailPartie = (o, b) => { const tx = String((o && o.transaction_id) || '');
+    return isBordDone(b) || partiParPreuve(partisVinted.get(tx)) || txnBloqueEnvoi(tx) || txnPartiPlusFrais(tx, o); };
   // (8 nov.) Une vente vue par e-mail est-elle un colis « à envoyer » (son bordereau là, pas partie,
   // pas cochée) ? La règle de Colis (`colisVentesEmail`), pour le filtre de Ventes.
-  const estColisEmail = (o) => !!(o && o._venteEmail) && !isShipDone(o) && colisVentesEmail({ ventesEmail: [o], bordsParTx: bordsParTransaction(emailBords, isBordHidden), connues: (tx) => !!soldByTxn[tx], cachee: (tx) => hiddenSales.has(tx), partie: (_o, b) => isBordDone(b) }).length > 0;
+  const estColisEmail = (o) => !!(o && o._venteEmail) && !isShipDone(o) && colisVentesEmail({ ventesEmail: [o], bordsParTx: bordsParTransaction(emailBords, isBordHidden), connues: (tx) => !!soldByTxn[tx], cachee: (tx) => hiddenSales.has(tx), partie: venteEmailPartie }).length > 0;
 
   // ── LES COLIS À ENVOYER VIENNENT DE LA MOISSON, PAS DES EMAILS ───────────
   // Avant, l'écran Bordereaux était construit sur les lignes `email_bord_*`.
@@ -10437,8 +10442,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     //    et seul « bordereau marqué parti » la faisait sortir. Elle sort désormais sur les MÊMES preuves que les ventes de la
     //    liste (la règle du départ `partisVinted` : détail relu « parti », transporteur, e-mail de dépôt, finalisée…) et sur
     //    l'état de SA transaction relue (finalisée, annulée, litige, colis parti) — par son n° de transaction, rien d'autre.
-    const venteEmailPartie = (o, b) => { const tx = String((o && o.transaction_id) || '');
-      return isBordDone(b) || partiParPreuve(partisVinted.get(tx)) || txnBloqueEnvoi(tx) || txnPartiPlusFrais(tx, o); };
     for (const x of colisVentesEmail({ ventesEmail: colisEmailSources, bordsParTx: parTxn, connues: (tx) => !!soldByTxn[tx], cachee: (tx) => hiddenSales.has(tx), partie: venteEmailPartie }))
       items.push({ key: 'v' + x.txn, o: x.o, b: x.b, txn: x.txn, venteEmail: true });
     // 2) ⚠️ IL NE PEUT PAS Y AVOIR DE BORDEREAU SANS VENTE (règle posée par
@@ -17353,7 +17356,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     // (8 nov.) La vente vue par e-mail dont le bordereau est là : la MÊME règle que Colis
     // (`colisVentesEmail`, src/bordereauVenteEmail.js) — Ma journée, la cloche et Colis disent un nombre.
-    for (const x of colisVentesEmail({ ventesEmail: colisEmailSources, bordsParTx: bordParTxn, connues: (tx) => !!soldByTxn[tx], cachee: (tx) => hiddenSales.has(tx), partie: (o, b) => isBordDone(b) })) {
+    for (const x of colisVentesEmail({ ventesEmail: colisEmailSources, bordsParTx: bordParTxn, connues: (tx) => !!soldByTxn[tx], cachee: (tx) => hiddenSales.has(tx), partie: venteEmailPartie })) {
       if (isShipDone(x.o)) continue;
       out.push({ o: x.o, ...limiteExpedition(x.o, x.b) });
     }

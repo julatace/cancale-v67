@@ -30,7 +30,7 @@ const J = 86400000;
 const iso = (ms) => new Date(Date.now() - ms).toISOString();
 
 // La base : le compte 1 n'a plus de liste relue depuis 10 jours (404) ; deux ventes connues par leur seul bordereau.
-const TX_PARTIE = '29000000001', TX_ATTEND = '29000000002';
+const TX_PARTIE = '29000000001', TX_ATTEND = '29000000002', TX_LISTE = '29000000003';
 function base() {
   const b = fabriquer({ volumeReel: true });
   const uid = String(b.accounts[0].vinted_user_id);
@@ -43,6 +43,13 @@ function base() {
   // Le DÉTAIL de la transaction relu par l'extension (`relireVentesParDetail`) il y a une heure : colis parti (400), côté vendeur.
   b.rows.push({ id: `harvest_${uid}_txn_${TX_PARTIE}`, data: { type: 'transaction', uid, capturedAt: iso(3600000), payload: { transaction: { id: Number(TX_PARTIE), status: 230,
     status_title: 'Colis expédié', user_side: 'seller', shipment: { status: 400, status_title: 'Colis expédié', status_updated_at: iso(6 * J) } } } } });
+  // A2. (la forme demandée) une vente « à expédier » dans la liste PÉRIMÉE (10 j, 404 depuis) SANS e-mail de bordereau, et le
+  //     détail de SA transaction relu il y a une heure (ouvert par la page) : colis expédié, côté vendeur.
+  liste.data.payload.my_orders.unshift({ transaction_id: Number(TX_LISTE), title: 'Adidas Samba blanc taille 41', price: { amount: '64.0', currency_code: 'EUR' },
+    status: 'Le paiement a été validé', date: iso(12 * J), item_id: 39000000001, transaction_user_status: 'needs_action' });
+  liste.data.nItems = liste.data.payload.my_orders.length;
+  if (!process.env.SANS_TXN) b.rows.push({ id: `harvest_${uid}_txn_${TX_LISTE}`, data: { type: 'transaction', uid, capturedAt: iso(3600000), payload: { transaction: { id: Number(TX_LISTE), status: 300,
+    status_title: 'Commande expédiée', user_side: 'seller', item_id: 39000000001, shipment: { status: 300, status_title: 'Commande expédiée et en cours d’acheminement', status_updated_at: iso(9 * J) } } } } });
   return b;
 }
 
@@ -93,6 +100,7 @@ const position = (pg, sel) => pg.evaluate((s) => {
       const rangs = await pg.evaluate(() => [...document.querySelectorAll('[data-vn-rang]')].map((e) => e.getAttribute('data-vn-rang')));
       dit(rangs.length > 0, `[${T}] « À envoyer » a des rangées`, String(rangs.length));
       dit(!rangs.includes('v:' + TX_PARTIE), `[${T}] A · la vente que le DÉTAIL relu dit partie n'est plus « à envoyer »`, rangs.join(' '));
+      dit(!rangs.includes('v:' + TX_LISTE), `[${T}] A · la vente de la liste PÉRIMÉE que SA transaction relue dit expédiée n'est plus « à envoyer »`, rangs.join(' '));
       dit(rangs.includes('v:' + TX_ATTEND), `[${T}] A · la vente sans preuve de départ reste « à envoyer »`, rangs.join(' '));
 
       // ── B. sans N° : dit, avec le geste.
@@ -102,8 +110,9 @@ const position = (pg, sel) => pg.evaluate((s) => {
       if (sansNum) {
         await pg.locator(`[data-vn-rang="v:${TX_ATTEND}"] > .n-rangee-corps`).first().click({ timeout: 4000 }).catch(() => {});
         await pg.waitForTimeout(1200);
-        const geste = await pg.evaluate(() => !!document.querySelector('[data-vn-geste="poser-num"]'));
-        dit(geste, `[${T}] B · sa fiche offre « Poser le N° »`);
+        const geste = await pg.evaluate(() => !!document.querySelector('[data-vn-geste="poser-num"], [data-vn-geste="relier"]'));   // avec bordereau : « Choisir la vente de ce bordereau » ; sans : « Poser le N° »
+        dit(geste, `[${T}] B · sa fiche offre le geste qui pose le N° (relier la vente du bordereau, ou poser le N°)`);
+        dit(await pg.evaluate(() => !!document.querySelector('[data-vn-pourquoi-num]')), `[${T}] B · sa fiche dit pourquoi le N° manque (jamais deviné)`);
         await pg.screenshot({ path: path.join(CAPTURES, `ventes-${T}-fiche-sans-num.png`) });
         await pg.keyboard.press('Escape').catch(() => {});
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=ventes' })));
