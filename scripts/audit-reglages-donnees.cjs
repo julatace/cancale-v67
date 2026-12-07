@@ -17,6 +17,9 @@
 //     éteint ⇒ aucune marque, aucune clé créée, aucun identifiant tiré, les photos écrites telles quelles ;
 //     allumé + enregistrement raté ⇒ la création rend les images VRAIMENT marquées (`finales`), et « Réessayer »
 //     (EnAttente.jsx) réécrit celles-ci — jamais des photos sans marque dans un dossier dit « marqué ».
+//  F. Favoris pilotés (src/favorisPilote/PiloteFavoris.jsx) : après chaque lecture (file, aperçu), la réponse n'est posée
+//     que si le compte affiché est TOUJOURS celui pour lequel elle est partie ; « Envoyer » ne part pas si le compte a
+//     changé pendant la confirmation.
 //  Les sections suivantes s'ajoutent bug par bug.
 //
 //  Racine lue : AUDIT_RACINE (défaut : le dépôt) — pour rejouer sur le code d'avant.
@@ -179,6 +182,20 @@ console.log('E. Marquer mes photos : le réglage est suivi, « Réessayer » ré
   const ea = sansCommentaires(lire('src/enAttente/EnAttente.jsx'));
   ok(/creerArticleEnAttente\(\{[^}]*\bmarquer\b/.test(ea), 'EnAttente passe SON réglage « marquer » à la création');
   ok(/r\.finales[\s\S]{0,200}refCree\.current = \{ numero: r\.numero, fiche: r\.fiche, finales \}/.test(ea), '« Réessayer » garde les images rendues par la création (r.finales)');
+}
+
+// ── F ───────────────────────────────────────────────────────────────────────
+console.log('F. Favoris pilotés : une réponse pour l’ancien compte n’est jamais affichée sous le nouveau');
+{
+  const pf = sansCommentaires(lire('src/favorisPilote/PiloteFavoris.jsx'));
+  ok(/uidRef\.current = uid/.test(pf), 'le compte affiché est tenu à jour à chaque rendu');
+  for (const [lect, pose] of [['lireFile', 'setVue'], ['lireApercu', 'setApercu']]) {
+    const m = new RegExp('const (\\w+) = await ' + lect + '\\((\\w+)\\);([^\\n]*?)' + pose + '\\(').exec(pf);
+    ok(!!m && new RegExp('if \\(uidRef\\.current !== ' + m[2] + '\\) return;').test(m[3]), `${lect} : la réponse est jetée si le compte a changé avant ${pose}`);
+  }
+  const la = corps(pf, 'const lancer = async');
+  const iConf = la.indexOf('await askConfirm('), iDep = la.indexOf('deposer(');
+  ok(iConf >= 0 && iDep > iConf && /uidRef\.current !== \w+/.test(la.slice(iConf, iDep)), 'Envoyer : le compte est revérifié après la confirmation, avant le dépôt');
 }
 
 console.log(ko ? `\n✗ ${ko} contrôle(s) rouge(s)` : '\n✓ audit-reglages-donnees vert');
