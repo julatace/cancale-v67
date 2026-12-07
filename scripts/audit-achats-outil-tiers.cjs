@@ -4,11 +4,11 @@
 //
 //  EXÉCUTE le vrai background.js (scripts/_fond-vm.cjs), le vrai tiers-forme.js dans une fausse page de l'outil
 //  (fetch et XMLHttpRequest de la page servis par le banc) et le vrai tiers-relais.js, puis juge :
-//   A  éteint par défaut : aucun script ni droit d'hôte fixe sur ces domaines ; droit FACULTATIF = les 4 motifs exacts ;
+//   A  éteint par défaut : aucun script ni droit d'hôte fixe sur ces domaines ; droit FACULTATIF = les 6 motifs exacts ;
 //      un relevé reçu éteint n'écrit rien ;
 //   B  allumer = SON toucher → la page de l'extension (tiers.html) ; le fond n'enregistre rien sans le droit accordé ;
 //      « activer » venu d'ailleurs que tiers.html est refusé ;
-//   C  droit accordé : deux scripts enregistrés, sur les 4 motifs exacts, la forme dans le monde de la page ;
+//   C  droit accordé : deux scripts enregistrés, sur les 6 motifs exacts, la forme dans le monde de la page ;
 //   D  la page lit un achat INVENTÉ : la ligne rangée (`harvest_{compte VRM}_forme_tiers_t1`) porte des chemins et des
 //      SORTES — AUCUNE valeur du corps (pseudo, n° de suivi, id, prix, titre, paramètre, segment d'adresse) ; la page
 //      reçoit sa réponse ORIGINALE ;
@@ -25,7 +25,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), os = requi
 const { faireFond } = require('./_fond-vm.cjs');
 
 const RACINE = path.join(__dirname, '..');
-const MOTIFS = ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://v-tools.com/*', 'https://*.v-tools.com/*'];
+const MOTIFS = ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://v-tools.com/*', 'https://*.v-tools.com/*', 'https://kops.gg/*', 'https://*.kops.gg/*'];
 const OWNER = '0a1b2c3d-1111-4222-8333-944455556666';
 // Un achat INVENTÉ, tel qu'un outil pourrait le rendre (aucune forme réelle : on juge qu'AUCUNE valeur ne passe).
 const CORPS = {
@@ -82,9 +82,9 @@ async function juger(dir) {
 
   // ── A : éteint par défaut, droits ─────────────────────────────────────────
   const tousCs = (man.content_scripts || []).flatMap((c) => c.matches || []);
-  ok(!tousCs.some((m) => /getkops|v-tools/i.test(m)), 'A · un script fixe du manifeste vise un outil tiers (il tournerait éteint)');
-  ok(!(man.host_permissions || []).some((m) => /getkops|v-tools/i.test(m)), 'A · droit d’hôte FIXE sur un outil tiers (accordé sans SON toucher)');
-  ok(JSON.stringify((man.optional_host_permissions || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()), 'A · droit facultatif ≠ les 4 motifs exacts : ' + JSON.stringify(man.optional_host_permissions));
+  ok(!tousCs.some((m) => /getkops|v-tools|kops\.gg/i.test(m)), 'A · un script fixe du manifeste vise un outil tiers (il tournerait éteint)');
+  ok(!(man.host_permissions || []).some((m) => /getkops|v-tools|kops\.gg/i.test(m)), 'A · droit d’hôte FIXE sur un outil tiers (accordé sans SON toucher)');
+  ok(JSON.stringify((man.optional_host_permissions || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()), 'A · droit facultatif ≠ les 6 motifs exacts : ' + JSON.stringify(man.optional_host_permissions));
   ok(!(man.web_accessible_resources || []).some((w) => (w.resources || []).some((r) => /^tiers-/.test(r))), 'A · un script tiers exposé aux pages');
 
   let accorde = false;
@@ -125,8 +125,10 @@ async function juger(dir) {
   const scripts = enregistres.flat();
   ok(c1 && c1.ok === true, 'C · droit accordé mais pas allumé ' + JSON.stringify(c1));
   const sF = scripts.find((s) => (s.js || []).includes('tiers-forme.js')), sR = scripts.find((s) => (s.js || []).includes('tiers-relais.js'));
+  const sP = scripts.find((s) => (s.js || []).includes('tiers-parcours.js'));
   ok(sF && sF.world === 'MAIN' && sR && sR.world !== 'MAIN', 'C · forme dans la page, relais isolé : ' + JSON.stringify(scripts));
-  ok(scripts.every((s) => JSON.stringify((s.matches || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()) && s.allFrames === false), 'C · scripts sur d’autres adresses que les 4 motifs : ' + JSON.stringify(scripts.map((s) => s.matches)));
+  ok(scripts.length === 3 && sP && sP.world !== 'MAIN' && JSON.stringify(sP.js) === JSON.stringify(['vrm-ui.js', 'tiers-parcours.js']), 'C · le parcours (5.569) doit être le 3e script, monde isolé : ' + JSON.stringify(scripts.map((s) => [s.id, s.js, s.world])));
+  ok(scripts.every((s) => JSON.stringify((s.matches || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()) && s.allFrames === false), 'C · scripts sur d’autres adresses que les 6 motifs : ' + JSON.stringify(scripts.map((s) => s.matches)));
 
   // ── D / E / G : la fausse page de l'outil ─────────────────────────────────
   const P = pageOutil(dir, { reponses: (u) => (/stats\.exemple\.net/.test(u) ? { body: { visiteur: 'acheteur_invente_x', n: 3 } } : /\/html/.test(u) ? { body: '<p>acheteur_invente_x</p>', ct: 'text/html' } : { body: CORPS }) });
@@ -137,11 +139,15 @@ async function juger(dir) {
   await attendre(30);
   ok(r1 === P.rendus[0] && (await r1.json()).purchases[0].shipment.tracking_number === 'ZZ123456789FR', 'D · la page n’a pas reçu sa réponse ORIGINALE');
   ok(P.appelsPage.length === 4, 'G · la page a fait des requêtes en plus des siennes : ' + JSON.stringify(P.appelsPage));
-  ok(P.posts.length >= 1 && P.posts.every((p) => /getkops\.com$/.test(p.d.hote)), 'E · une réponse d’un autre site a été relevée : ' + JSON.stringify(P.posts.map((p) => p.d.hote)));
+  // (5.569) La page poste aussi les achats lus par IDENTITÉ (`__vrmTiersAchats1`, jugés par audit-kops-capte) : ici la FORME.
+  const PF = P.posts.filter((p) => p.d && p.d.__vrmTiersForme1);
+  ok(PF.length >= 1 && PF.every((p) => /getkops\.com$/.test(p.d.hote)), 'E · une réponse d’un autre site a été relevée : ' + JSON.stringify(PF.map((p) => p.d.hote)));
   ok(P.posts.every((p) => p.origine === 'https://app.getkops.com'), 'D · le relevé est posté à une autre origine que la page');
   const fuite = (texte) => VALEURS.filter((v) => texte.includes(v));
-  ok(fuite(JSON.stringify(P.posts)).length === 0, 'D · une VALEUR sort de la page : ' + fuite(JSON.stringify(P.posts)).join(', '));
-  ok(P.envoisRelais.length === P.posts.length, 'D · le relais n’a pas transmis chaque relevé sain : ' + P.envoisRelais.length + '/' + P.posts.length);
+  ok(fuite(JSON.stringify(PF)).length === 0, 'D · une VALEUR sort de la page dans la forme : ' + fuite(JSON.stringify(PF)).join(', '));
+  ok(!/SECRETBANC|Bonjour secret/.test(JSON.stringify(P.posts)), 'D · un jeton ou un message sort de la page');
+  const RF = P.envoisRelais.filter((m) => m.action === 'forme');
+  ok(RF.length === PF.length, 'D · le relais n’a pas transmis chaque relevé sain : ' + RF.length + '/' + PF.length);
   for (const m of P.envoisRelais) await envoyer(m, senderOutil);
   const ids = lignesTiers();
   ok(ids.length === 1 && ids[0] === `harvest_${OWNER}_forme_tiers_t1`, 'D · ligne rangée ≠ harvest_{compte VRM}_forme_tiers_t1 : ' + JSON.stringify(ids));
@@ -159,7 +165,9 @@ async function juger(dir) {
   const f4 = await envoyer(Object.assign({}, releveSain, { chemin: '/v1/users/pseudobanc/purchases' }), senderOutil);
   const f5 = await envoyer(releveSain, { id: 'autre-extension', tab: ongletOutil, frameId: 0 });
   ok([f1, f2, f3, f4, f5].every((r) => r && r.ok === false), 'F · un relevé douteux accepté : ' + JSON.stringify([f1, f2, f3, f4, f5]));
-  ok(fuite(JSON.stringify(lignes)).length === 0 && fuite(JSON.stringify(store)).length === 0, 'F · une valeur est arrivée dans la base ou le stockage : ' + fuite(JSON.stringify(lignes) + JSON.stringify(store)).join(', '));
+  const formes = () => lignesTiers().map((k) => JSON.stringify(lignes[k])).join('') + JSON.stringify(Object.fromEntries(Object.entries(store).filter(([k]) => /forme/i.test(k))));
+  ok(fuite(formes()).length === 0, 'F · une valeur est arrivée dans la forme rangée : ' + fuite(formes()).join(', '));
+  ok(!/SECRETBANC|Bonjour secret|jeton\.banc/.test(JSON.stringify(lignes)), 'F · un jeton ou un message rangé dans la base');
   void avant;
   // Le relais seul : un message forgé par la page avec des valeurs.
   const P2 = pageOutil(dir, { reponses: () => ({ body: {} }) });
@@ -171,17 +179,21 @@ async function juger(dir) {
   ok(!j.ailleurs.some((a) => /getkops|v-tools/i.test(a.url)), 'G · le fond a appelé l’outil : ' + JSON.stringify(j.ailleurs));
   const sectionFond = (bgSrc.split('LES ACHATS D\'UN AUTRE OUTIL VINTED : PHASE 1')[1] || '');
   const pageSrc = lire(dir, 'tiers-forme.js') + lire(dir, 'tiers-relais.js');
-  ok(sectionFond && !/cookies|fetch\(/.test(sectionFond), 'G · la section du fond lit des cookies ou fait une requête');
+  // (5.569) la phase 2 relit puis écrit SA ligne chez VRM (Supabase) : chaque `fetch(` de la section vise SUPABASE_URL, aucun autre.
+  const fetchs = [...sectionFond.matchAll(/fetch\(([^,\n]{0,80})/g)].map((m) => m[1]);
+  ok(sectionFond && !/cookies/.test(sectionFond) && fetchs.every((f) => /^`\$\{SUPABASE_URL\}/.test(f.trim())), 'G · la section du fond lit des cookies ou fait une requête ailleurs que chez VRM : ' + JSON.stringify(fetchs));
   ok(!/document\.cookie|localStorage|sessionStorage|setRequestHeader|getAllResponseHeaders|indexedDB/.test(pageSrc.replace(/\/\/[^\n]*/g, '')), 'G · un script de page touche cookies, stockage ou en-têtes');
 
   // ── I : phase 2 = pas su ─────────────────────────────────────────────────
-  ok(typeof ctx.achatsTiersCertains === 'function' && ctx.achatsTiersCertains('t1', '/x', CORPS) === null, 'I · la phase 2 rend autre chose que « pas su »');
+  // (5.569) phase 2 : seuls les achats à IDENTITÉ Vinted passent (le détail : audit-kops-capte.cjs).
+  const cert = typeof ctx.achatsTiersCertains === 'function' ? ctx.achatsTiersCertains([{ titre: 'Paire inventée banc', prixC: 1250 }, { tx: '88880001111', titre: 'Paire inventée banc' }]) : null;
+  ok(Array.isArray(cert) && cert.length === 1 && cert[0].tx === '88880001111', 'I · la phase 2 garde un achat sans identité, ou perd celui qui en a une : ' + JSON.stringify(cert));
   const e1 = await envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'etat' }, { id: 'x' });
-  ok(e1 && e1.on === true && e1.import === 'pas-su' && e1.pages >= 2, 'I · état allumé mal dit ' + JSON.stringify(e1));
+  ok(e1 && e1.on === true && e1.pages >= 2, 'I · état allumé mal dit ' + JSON.stringify(e1));
 
   // ── H : éteindre ──────────────────────────────────────────────────────────
   const h1 = await envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'eteindre' }, { id: 'x' });
-  ok(h1 && h1.on === false && desenregistres.flat().includes('vrm-tiers-forme') && desenregistres.flat().includes('vrm-tiers-relais'), 'H · scripts pas désenregistrés ' + JSON.stringify(desenregistres));
+  ok(h1 && h1.on === false && desenregistres.flat().includes('vrm-tiers-forme') && desenregistres.flat().includes('vrm-tiers-relais') && desenregistres.flat().includes('vrm-tiers-parcours'), 'H · scripts pas désenregistrés ' + JSON.stringify(desenregistres));
   ok(retraits.length && JSON.stringify(retraits[retraits.length - 1].slice().sort()) === JSON.stringify(MOTIFS.slice().sort()), 'H · droit pas rendu');
   ok(store.vrmTiersActif === undefined, 'H · état allumé resté');
   const nAvant = JSON.stringify(lignes[`harvest_${OWNER}_forme_tiers_t1`]);
@@ -215,7 +227,8 @@ const MUTATIONS = [
   ['allumé sans droit', 'background.js', "  if (!(await tiersPermis())) return { ok: false, code: 'refuse' };\n", ''],
   ['droit pas rendu', 'background.js', '  try { if (tiersSait()) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}\n', ''],
   ['activer hors tiers.html', 'background.js', "String(sender.url || '').startsWith(chrome.runtime.getURL('tiers.html'))", 'true'],
-  ['phase 2 inventée', 'background.js', 'function achatsTiersCertains() { return null; }', 'function achatsTiersCertains() { return []; }'],
+  ['achat sans identité gardé', 'background.js', '    if (!o.tx && !o.items) return null;', '    if (!o.tx && !o.items) o.items = [\'0000\'];'],
+  ['parcours absent', 'background.js', "js: ['vrm-ui.js', 'tiers-parcours.js']", "js: ['vrm-ui.js']"],
   ['table de pseudos gardée', 'tiers-forme.js', "if (ks.length > 40 || homogene || (ks.length && noms.every((n) => n === '#')))", 'if (false)'],
   ['clé à chiffres gardée', 'tiers-forme.js', "/^[A-Za-z_$][A-Za-z_$-]{0,39}$/.test(t) ? t : '#'", "/^[A-Za-z_$][A-Za-z0-9_$-]{0,39}$/.test(t) ? t : '#'"],
   ['pseudo après users accepté au fond', 'background.js', ' || !tiersApresNomMasque(chemin)', ''],
@@ -227,7 +240,7 @@ const MUTATIONS = [
   if (!fs.existsSync(path.join(ext, 'tiers-forme.js'))) { console.log('✗ audit-achats-outil-tiers : tiers-forme.js absent (la lecture d’un autre outil n’existe pas)'); process.exit(1); }
   const ko = await juger(ext);
   if (ko.length) { console.log('✗ audit-achats-outil-tiers'); for (const k of ko) console.log('  · ' + k); process.exit(1); }
-  console.log('✓ audit-achats-outil-tiers : éteint par défaut, droit facultatif sur 4 motifs exacts, forme seule (aucune valeur), autres sites ignorés, rien envoyé à l’outil, éteindre rend le droit, phase 2 « pas su », textes sans nom d’outil');
+  console.log('✓ audit-achats-outil-tiers : éteint par défaut, droit facultatif sur 6 motifs exacts, forme seule (aucune valeur), autres sites ignorés, rien envoyé à l’outil, éteindre rend le droit, phase 2 par identité seulement, textes sans nom d’outil');
   if (!process.argv.includes('--mutations')) return;
   let rouges = 0;
   for (const [nom, f, a, b] of MUTATIONS) {
