@@ -51,6 +51,7 @@ import { listeARetirer, fusionPlan, veutOnglet, aReprendre, alerteCouverte } fro
 // ⟦→ ecrans/Feuilles.jsx #1⟧
 import { automatisationsActives, AUTOMATISATIONS_COMPTEES } from './automatisationsEtat.js';   // (21 nov., lot journee-stats) « N sur 3 » dans Statistiques ; (onglets-menu) « N actives » sur la tuile du Menu
 import { REGLAGES_AUTO_ID, REGLAGES_AUTO_CLES, ligneAvecReglage, bleamDe } from './reglagesAutoLigne.js';
+import { lireAttente, noterAttente, leverAttente, decisionLigne } from './reglagesAutoAttente.js';   // (7 déc.) réglage pas encore recopié dans sa ligne
 import { PM_CLE, pmAbsorber, pmNormalise } from './prixMiniPose.js';
 // ⟦→ ecrans/Comptabilite.jsx #5⟧
 import { noterPause, montantSeuil } from './offresSures.js';   // (11 nov., lot DJ8) offres auto sûres
@@ -1955,7 +1956,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.563.0';
+const EXT_ATTENDUE = '5.564.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -5156,20 +5157,24 @@ const lireItemsLigne = async (id) => {
 const chargerCleRetraits = (k) => load(k, null);
 const appliquerReglagesAutoLigne = async () => {
   const l = await lireReglagesAutoLigne();
-  if (!l || !l.cles || typeof l.cles !== 'object') return;
+  if (l === undefined) return;   // pas lu ⇒ rien (une ligne ABSENTE, null, laisse renvoyer un réglage en attente)
+  const lc = l && l.cles && typeof l.cles === 'object' ? l.cles : {};
   const changees = [];
-  for (const k of REGLAGES_AUTO_CLES) {
-    if (!Object.prototype.hasOwnProperty.call(l.cles, k) || _saveTimers[k]) continue;   // un geste en cours ici gagne
-    const txt = JSON.stringify(l.cles[k]);
-    try { if (localStorage.getItem(k) !== txt) { localStorage.setItem(k, txt); changees.push(k); } } catch (_) {}
-  }
+  // (7 déc., lot reglages-donnees) Un geste en cours ici gagne, et un réglage dont la copie vers la ligne a raté
+  // (`src/reglagesAutoAttente.js`) n'est JAMAIS écrasé par la vieille valeur de la ligne : on le renvoie.
+  const owner = AUTH.user?.id;
+  let st = null; try { st = localStorage; } catch (_) {}
+  const dec = decisionLigne(lc, { cles: REGLAGES_AUTO_CLES, lireLocal: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, enCours: (k) => !!_saveTimers[k], attente: lireAttente(st, owner) });
+  for (const [k, txt] of dec.aPoser) { try { localStorage.setItem(k, txt); changees.push(k); } catch (_) {} }
+  for (const [k, v] of dec.aLever) leverAttente(st, owner, k, v);
+  for (const [k, v] of dec.aRenvoyer) pousserReglageAuto(owner, k, v);
   // (22 nov., ext. 5.437 `prixminipublier`) Le prix mini que le panneau a demandé à la publication (`vrm_prix_mini`, par N°
   // ou par annonce — jamais par titre) : une entrée PLUS RÉCENTE que le prix mini de la fiche est absorbée dans la fiche
   // (`min` + `minAt`), une fois ; une saisie faite ici ensuite (minAt = maintenant) gagne. Écriture en cours ⇒ rien.
-  if (l.cles[PM_CLE] && !_saveTimers.vinted_annonce_numeros) {
+  if (lc[PM_CLE] && !_saveTimers.vinted_annonce_numeros) {
     try {
       const fiches = load('vinted_annonce_numeros', {}) || {};
-      const r = pmAbsorber(fiches, l.cles[PM_CLE], cleNum);
+      const r = pmAbsorber(fiches, lc[PM_CLE], cleNum);
       if (r.ids.length) { save('vinted_annonce_numeros', r.numeros); changees.push('vinted_annonce_numeros'); }
     } catch (_) {}
   }
@@ -5202,6 +5207,23 @@ const poserPrixMiniLigne = async (demande) => {
     } catch (_) { return false; }
   }
   return false;
+};
+// (7 déc., lot reglages-donnees) La copie d'un réglage vers SA ligne : notée « en attente » d'abord, levée quand la
+// ligne l'a reçu ; ratée ⇒ renvoyée 30 s plus tard (et à chaque relecture de la ligne), jamais oubliée.
+const _raRejeu = {};
+const pousserReglageAuto = (owner, k, v) => {
+  if (!owner) return;
+  let st = null; try { st = localStorage; } catch (_) {}
+  noterAttente(st, owner, k, v);
+  ecrireReglagesAutoLigne(owner, k, v).then((ok) => {
+    if (ok) { leverAttente(st, owner, k, v); return; }
+    if (_raRejeu[k]) return;
+    _raRejeu[k] = setTimeout(() => {
+      delete _raRejeu[k];
+      const a = lireAttente(st, owner);
+      if (AUTH.user?.id === owner && Object.prototype.hasOwnProperty.call(a, k)) pousserReglageAuto(owner, k, a[k]);
+    }, 30000);
+  }, () => {});
 };
 const ecrireReglagesAutoLigne = async (owner, k, v) => {
   for (let n = 0; n < 5; n++) {
@@ -6009,7 +6031,7 @@ const save = (k,v,quand) => {
     _rendreQuand(k, true);
     if (k === 'vinted_annonce_numeros' && !r.conflit) noterJournalNumeros(_lireJson(avantTxt), r.v);
     // (20 nov., 5.410) Un réglage d'automatisation rangé par l'app est recopié dans SA ligne dédiée (la source lue par l'extension).
-    if (owner && REGLAGES_AUTO_CLES.includes(k) && !r.conflit) ecrireReglagesAutoLigne(owner, k, r.v);
+    if (owner && REGLAGES_AUTO_CLES.includes(k) && !r.conflit) pousserReglageAuto(owner, k, r.v);
     // (12 nov., intégration) Plusieurs écrans montés ensemble (Ventes porte « À expédier » en tête) : chacun
     // tient SES fiches. Les fiches et le pool rangés ici sont relus par les autres tout de suite — sinon un
     // écran en retard numérotait une 2e fois une annonce déjà numérotée (banc achats-sourcing : N°7 puis N°8).
@@ -10174,12 +10196,13 @@ const ventesDeclarables = ({ vinted, lbc, ebay, vestiaire, masquee, exclu, exclu
     // dépasse l'article de 2 € au plus est COMPTÉE au prix de l'article (`o.price`, posé par src/vintedPro.js) ;
     // l'écart (liste − article, centimes) suit la ligne (`ecartC`) pour être ÉCRIT à côté, jamais ajouté.
     const ecartPro = o._prixPro && o._prixPro.compter === true && Number.isSafeInteger(o._prixPro.ecartC) && o._prixPro.ecartC > 0 ? { ecartC: o._prixPro.ecartC } : null;
-    if (!t) { if (!vus.has(id)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vinted', eur, titre: o.title || '', masquee: masq, o, dateVente: o.date, ...ecartPro }); } continue; }
+    // (7 déc., reglages-donnees) AVANT « à dater » : sans date de versement, un prix Pro pas su partait dans le CA de l'année et DAC7 comme sûr.
     // (11 nov., lot vinted-pro) Compte Vinted PRO : un prix que Vinted contredit (liste ≠ article,
     // relevé muet) n'est pas su ⇒ mise à part et NOMMÉE — sauf une vente déjà déclarée, qui garde son mois.
     // (16 nov., lot argent-mieux) Les deux prix LUS sont gardés à côté (`deux`, centimes) : la liste groupée
     // dit « au moins » la somme du plus bas (jamais un des deux choisi pour le total, qui reste sans elles).
     if (o._prixPro && o._prixPro.compter === false && !(idx && idx.get(id))) { if (!vus.has(id)) { vus.add(id); const pp = o._prixPro; const deux = Number.isSafeInteger(pp.listeC) && Number.isSafeInteger(pp.artC) ? { listeC: pp.listeC, artC: pp.artC, releveC: Number.isSafeInteger(pp.releveC) ? pp.releveC : null } : null; ecartees.push({ id, plateforme: 'Vinted', raison: pp.raison || 'prix pas lu', code: pp.code || '', ...(deux ? { deux, auMoinsC: Math.min(deux.listeC, deux.artC) } : {}), titre: o.title || '', manque: true, ts: t || null, tsVente: tsCommande(o) || null, itemId: o.item_id != null ? String(o.item_id) : '' }); } continue; }
+    if (!t) { if (!vus.has(id)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vinted', eur, titre: o.title || '', masquee: masq, o, dateVente: o.date, ...ecartPro }); } continue; }
     const l = { id, plateforme: 'Vinted', ts: t, ym: ymDeTs(t), eur, titre: o.title || '', masquee: masq, o, dateVente: o.date, ...ecartPro };
     if (garde(l)) lignes.push(place(l));
   }
@@ -17729,7 +17752,10 @@ async function creerArticleEnAttente(champs) {
     photos: [], depot: { photos: ids, couverture: ids[0] || '' } };
   // (1er déc., etagere-a-poster) L'IDENTIFIANT DE MARQUE du dossier : 20 bits tirés au hasard (src/enAttente/filigraneCle.js),
   // jamais le N°, jamais un compteur, jamais celui d'un autre de SES dossiers. La correspondance identifiant → N° est CETTE fiche.
-  if (photos.length && typeof c.photosDe === 'function') {
+  // ⚠️ (7 déc., lot reglages-donnees) « Marquer mes photos » ÉTEINT (`c.marquer === false`, SON réglage `vrm_marquer_photos`) :
+  //    aucun identifiant tiré, aucune clé créée, aucune photo modifiée. Avant, la marque était posée quand même.
+  const marquer = c.marquer !== false;
+  if (marquer && photos.length && typeof c.photosDe === 'function') {
     try { const { nouvelId } = await import('./enAttente/filigraneCle.js');
       // (1er déc., republier-main) Un espace d'identifiants COMMUN aux dossiers et aux republications à la main (`vrm_repub_main`) : jamais deux fois le même.
       const pris = new Set([...Object.values(load('vrm_fiches_neuves', {}) || {}), ...Object.values(load('vrm_repub_main', {}) || {})].map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
@@ -17746,7 +17772,7 @@ async function creerArticleEnAttente(champs) {
   // (1er déc., etagere-a-poster) « Marquer mes photos » : la marque À CLÉ du vendeur (src/enAttente/filigraneCle.js) — sa clé
   // (`vrm_cle_marque`, tirée une fois, rangée dans SA ligne) et l'identifiant opaque du dossier. L'ancienne marque (le N°, une
   // graine commune) n'est plus posée ; elle reste LUE pour les photos déjà marquées.
-  if (photos.length && typeof c.photosDe === 'function' && fiche.marqueId) {
+  if (marquer && photos.length && typeof c.photosDe === 'function' && fiche.marqueId) {
     try { const cle = cleMarqueVendeur(); const { marquerPhotosCle } = await import('./enAttente/photos.js');
       const m = cle ? await marquerPhotosCle(photos, { cle, id: fiche.marqueId }) : null;
       if (Array.isArray(m) && m.length === photos.length) finales = m; } catch (_) { finales = photos; }
@@ -17759,7 +17785,9 @@ async function creerArticleEnAttente(champs) {
       photosOk = !!(r && r.ok); } catch (_) { photosOk = false; }
   }
   try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {}
-  return { ok: true, numero, id, fiche, photosOk };
+  // (7 déc., lot reglages-donnees) `finales` : les images RÉELLEMENT écrites (marquées ou non) — « Réessayer » réécrit
+  // exactement celles-ci (jamais des photos sans marque dans un dossier dit « marqué »).
+  return { ok: true, numero, id, fiche, photosOk, finales };
 }
 // (1er déc., etagere-a-poster) LA CLÉ DE MARQUE DU VENDEUR : 32 octets du générateur cryptographique du navigateur, tirés UNE
 // fois (le nuage déjà relu : `creerArticleEnAttente` l'exige) et rangés dans SA ligne (`vrm_cle_marque`, synchronisée, jamais
@@ -27197,8 +27225,16 @@ function preuvesParTransaction(lignes, ventesParCompte) {
 // `label_latest` (une copie) n'est jamais lu ; un `tx` de méta qui contredit
 // l'identifiant de la ligne = doute ⇒ rien. `ventesParCompte` : { uid: [ventes] }
 // — un compte absent n'a pas été lu ⇒ aucun de ses bordereaux ne prouve rien.
-function preuvesParBordereau(bordereaux, ventesParCompte) {
+// 5.564 (revue, défaut 13) : `transactions` (facultatif, les lignes `harvest_{uid}_txn_{tx}` lues, `ti` = leur état) — une
+// transaction RELUE qui la fait revenir (`PAS_UNE_VENTE`) l'emporte sur la copie de la liste des ventes : l'état le plus
+// frais gagne, son bordereau ne prouve plus rien.
+function preuvesParBordereau(bordereaux, ventesParCompte, transactions) {
   const items = new Set(), tx = new Set();
+  const revenues = new Set();
+  for (const r of (Array.isArray(transactions) ? transactions : [])) {
+    const m = /^harvest_(\d+)_txn_(\d+)$/.exec(String((r && r.id) || ''));
+    if (m && PAS_UNE_VENTE.test(String((r && r.ti) || '').trim())) revenues.add(m[1] + ':' + m[2]);
+  }
   for (const b of (Array.isArray(bordereaux) ? bordereaux : [])) {
     const m = /^harvest_(\d+)_label_(\d+)$/.exec(String((b && b.id) || ''));
     if (!m) continue;
@@ -27210,6 +27246,7 @@ function preuvesParBordereau(bordereaux, ventesParCompte) {
     if (!Array.isArray(ventes)) continue;
     const o = ventes.find((v) => v && String(v.transaction_id) === t);
     if (!o || !venteVivante(o)) continue;
+    if (revenues.has(m[1] + ':' + t)) continue;
     items.add(it); tx.add(t);
   }
   return { items, tx };
@@ -27282,7 +27319,7 @@ const lirePreuvesVenteVinted = async (opts = {}) => {
     }
     const parTx = preuvesParTransaction(rows, parCompte);
     const vendus = new Set(parTx.items);
-    for (const it of preuvesParBordereau(bords, parCompte).items) vendus.add(it);
+    for (const it of preuvesParBordereau(bords, parCompte, rows).items) vendus.add(it);
     // (revue du 11 octobre) Les ventes des AUTRES comptes demandés ne servent
     // qu'à la ligne « pas reliées » (une information) : leur panne la rend
     // `null`, elle n'efface JAMAIS la preuve — une vente prouvée par sa
@@ -27295,7 +27332,7 @@ const lirePreuvesVenteVinted = async (opts = {}) => {
       if (l2 === null) sansPreuveKO = autres;
       if (l2 !== null) {
         Object.assign(parCompte, ventesParCompteDe(l2, autres));
-        const bordTx = preuvesParBordereau(bords, parCompte).tx;
+        const bordTx = preuvesParBordereau(bords, parCompte, rows).tx;
         // Les bordereaux rangés, quels qu'ils soient (avec ou sans l'annonce).
         const ranges = new Set((bords || []).map((b) => { const m = /^harvest_(\d+)_label_(\d+)$/.exec(String((b && b.id) || '')); return m ? m[1] + ':' + m[2] : ''; }).filter(Boolean));
         sansPreuve = [];
@@ -27329,7 +27366,7 @@ const lirePreuvesVenteVinted = async (opts = {}) => {
     // même ligne porte les deux : aucune règle refaite, seulement les sorties appariées)
     // — le prix d'achat demandé le jour de la vente (src/prixAchatVente.js).
     const paires = [];
-    { const bordTx = preuvesParBordereau(bords, parCompte).tx, vusP = new Set();
+    { const bordTx = preuvesParBordereau(bords, parCompte, rows).tx, vusP = new Set();
       for (const r of rows) { const m = /^harvest_(\d+)_txn_(\d+)$/.exec(String((r && r.id) || '')); const it = r && r.it != null ? String(r.it) : '';
         if (m && it && parTx.tx.has(m[2]) && vendus.has(it) && !vusP.has(m[2])) { vusP.add(m[2]); paires.push({ tx: m[2], uid: m[1], item: it }); } }
       for (const b of (bords || [])) { const m = /^harvest_(\d+)_label_(\d+)$/.exec(String((b && b.id) || '')); const it = String((b && b.it) == null ? '' : b.it).trim();
@@ -35016,10 +35053,12 @@ function AppCoeur() {
           const [pv, viaVrm, recrees, ordsC, vcC]=await Promise.all([
             preuvesPasse(),
             lireTout('id=like.coffre_%25&data->versBrouillon->>etat=not.is.null&select=id',{strict:true}).then(r=>Array.isArray(r)?new Set(r.map(x=>(/^coffre_\d+_(\d+)$/.exec(String(x&&x.id||''))||[])[1]).filter(Boolean)):null,()=>null),
+            // (7 déc., lot reglages-donnees) Les deux tables « nouvelle ← ancienne » PAGINÉES (§4.5) : coupées à 1 000 lignes,
+            // une republication non vue faisait passer l'annonce remplacée pour « disparue ». Une page ratée ⇒ null (pas su).
             Promise.all([
-              fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.vinted_brouillon_*&select=id,anc:data->>ancienId,item:data->>itemId`,{headers:sbAuth()}),
-              fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.coffre_*&meta->>recreeDe=not.is.null&select=id,r:meta->>recreeDe`,{headers:sbAuth()}),
-            ]).then(async([rb,rc])=>(rb.ok&&rc.ok)?tableRecrees(await rb.json(), await rc.json()):null,()=>null),
+              lireTout('id=like.vinted_brouillon_*&select=id,anc:data->>ancienId,item:data->>itemId',{strict:true}),
+              lireTout('id=like.coffre_*&meta->>recreeDe=not.is.null&select=id,r:meta->>recreeDe',{strict:true}),
+            ]).then(([rb,rc])=>(Array.isArray(rb)&&Array.isArray(rc))?tableRecrees(rb, rc):null,()=>null),
             lireComptesEbay().then(cE=>!Array.isArray(cE)?null:!cE.length?[]:lireEbayTous('ebay_orders',SEL_EBAY_COMMANDES,'orders',cE,true).then(r=>(!r||r.illisibles.length)?null:r.items)).catch(()=>null),
             lireVentesVestiaire().then(d=>ventesVcDe(avecNumerosVc(d)),()=>null),
           ]);
