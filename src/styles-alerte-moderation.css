@@ -84,3 +84,20 @@
   background: var(--n-teinte, rgb(61 75 91 / .10)); color: var(--n-sur-teinte, #1D1D1F); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .vrm-mod-gestes { display: flex; flex-direction: column; gap: 8px; }
 :root:root:root body .vrm-mod-gestes .n-bouton, :root:root:root body .vrm-mod-plus, :root:root:root body .vrm-mod-case-menu, :root:root:root body .vrm-mod-case-choix button { min-height: 44px; }
+
+/* (7 déc.) « Republiée ? » : la case qui porte des candidates prend toute la largeur ; chaque candidate = miniature, titre
+   et prix, « Oui, c'est la même » (accent ardoise) et « Non » — cibles 44 px. */
+.vrm-mod-case-rep { grid-column: 1 / -1; }
+.vrm-mod-case-rep .vrm-mod-case-ph { max-width: 140px; }
+.vrm-mod-rep { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 10px 12px; border-radius: 14px; background: var(--n-carte-2, #E9EBEE); }
+.vrm-mod-rep-q { font-size: 14px; font-weight: 700; color: var(--n-encre, #1D1D1F); }
+.vrm-mod-rep-c { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.vrm-mod-rep-ph { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--n-carte, #FAFAFB); }
+.vrm-mod-rep-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vrm-mod-rep-t { flex: 1 1 140px; min-width: 0; font-size: 14px; color: var(--n-encre, #1D1D1F); overflow-wrap: anywhere; }
+.vrm-mod-rep-t small { display: block; font-size: 12px; font-weight: 600; color: var(--n-accent, #3D4B5B); }
+.vrm-mod-rep-oui, .vrm-mod-rep-non { min-height: 44px; padding: 0 14px; border: none; border-radius: 22px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.vrm-mod-rep-oui { background: var(--n-accent, #3D4B5B); color: var(--n-sur-teinte, #fff); }
+.vrm-mod-rep-non { background: transparent; color: var(--n-encre-2, #5B6068); }
+.vrm-mod-rep .vrm-mod-plus { width: 100%; margin: 0; }
+.vrm-mod-rep-dit { margin: 0 16px 10px; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2, #E9EBEE); font-size: 14px; font-weight: 600; color: var(--n-encre, #1D1D1F); }
