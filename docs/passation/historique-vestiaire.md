@@ -968,3 +968,26 @@ posée, sous le filtre de sites à choix multiples du 5 déc. (Vestiaire seul co
 `ventesDeclarables` garde le `tsVente` du 4 déc. et prend `vcArgentVerse` ; `api/_lib/ventes-regle.js` refabriqué par
 `audit-bilan-semaine.cjs --recopie`. Banc `vestiaire-ventes-tout` : le segment « Toutes N » touché par son attribut ; 36 verts,
 6 rouges sur le build de main ; `audit-vestiaire-argent --prouve` 9/9.
+
+## 7 déc. · Vestiaire · J'aime : aucun message n'était jamais parti — ext. 5.562.0 (branche `claude/vestiaire-favoris-marche`)
+**La demande** (Julien, 7 déc.) : « je veux que l'envoi des messages favoris marche sur Vestiaire Collective, Leboncoin » ; Vestiaire
+jamais essayé chez lui. Relecture complète du chemin (panneau → fond → page), sans données réelles.
+**Défauts trouvés, corrigés** (`vc-inject.js`, `background.js`) :
+1. **Le jeton Stream** : `GET /chat/user/token` rend `{ data: { userToken: { token, provider: 'stream', expirationDate } } }`
+   (mesuré le 3 nov., noté dans vc-inject.js et ci-dessus) ; la 5.459 n'acceptait qu'un TEXTE ⇒ chaque envoi s'arrêtait
+   « Rien n'est parti (jeton 200) ». L'audit servait un texte nu : il ne pouvait pas le voir. `jetonStreamDe` : les deux formes.
+2. **La connexion Stream** : `connection_id` arrive dans le 1er message du WebSocket (`health.check`, `me.id`), pas forcément
+   dans une requête de la page. Le WebSocket de la page est maintenant lu (`noteStreamWs`, sans rien y changer ; le compte
+   aussi, `me.id`). Connexion de la page fermée mais clé vue (ou gardée dans la page) ⇒ VRM ouvre SA connexion avec le jeton
+   que Vestiaire vient de donner (`connexionStreamFav`, 10 s au plus). Hôte mesuré : `chat.stream-chat.com`.
+3. **Les en-têtes** : apiv2 n'a besoin que des cookies (protocole §2) ; « aucun en-tête vu » n'arrête plus la cloche ni l'envoi.
+4. **Articles sans compte** (lus avant que la page connaisse son compte) : comptés avec « pas encore lus » au lieu d'être
+   ignorés en silence.
+5. Raison `jeton` dite ; capacité `vcfavmessages` montée à 5.562.0 (l'app ne promet plus l'envoi à une 5.459–5.561).
+**Preuves** : `audit-vc-favoris-messages` V11 (forme réelle : jeton objet, cookies seuls, Stream par WebSocket ⇒ le message part ;
+connexion de la page fermée ⇒ celle de VRM ; Stream jamais vu ⇒ rien ne part, dit ; jeton texte accepté) ; mutations
+`jetonTexteSeul`, `wsPasLu`, `entetesExiges`, `pasDeConnexionVrm` toutes rouges.
+**Inconnues restantes** (protocole §6) : forme de `negotiation-initial-conditions-view` (offre) ; si une offre est réglée et
+annoncée dans le texte et que les bornes ne se lisent pas, le message ne part pas (« Offre pas faite (bornes-pas-lues) »).
+**Leboncoin** : le site ne dit pas QUI a mis en favori — VRM écrit seulement aux « Intéressés » (personnes qui ont écrit).
+**Geste de Julien** : installer 5.562.0 ; sur vestiairecollective.com, panneau → Favoris → « Relire la cloche », envoyer à UNE personne.

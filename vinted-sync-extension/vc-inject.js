@@ -2028,6 +2028,72 @@
       streamPage = { hote: u.hostname, apiKey: k, conn: /^[\w-]{4,120}$/.test(c) ? c : ((streamPage && streamPage.apiKey === k && streamPage.conn) || ''), user: /^\d{3,15}$/.test(us) ? us : '', client: cl || ((streamPage && streamPage.client) || ''), at: Date.now() };
     } catch (_) {}
   }
+  // 5.562 (7 déc.) : Stream ouvre sa connexion par WebSocket (`wss://…/connect?api_key=…`) et donne le `connection_id` dans
+  //    son PREMIER message (`health.check`, avec `me.id`) — jamais dans une requête si la page n'a encore rien demandé. Lus
+  //    ici, sans rien changer au WebSocket de la page ; la clé (publique, la même pour tout Vestiaire) gardée dans la page.
+  const CLE_STREAM_MEMO = 'vrmVcStreamCle';
+  const jetonStreamDe = (ut) => { const t = typeof ut === 'string' ? ut : ut && typeof ut === 'object' && typeof ut.token === 'string' ? ut.token : ''; return t.length >= 20 && t.length <= 4000 ? t : null; };
+  const DE_STREAM_WS = (u) => u && u.protocol === 'wss:' && /(^|\.)(stream-chat\.com|stream-io-api\.com)$/i.test(u.hostname);
+  function noteStreamMessage(hote, apiKey, data) {
+    try {
+      if (typeof data !== 'string' || data.length > 200000 || data.indexOf('connection_id') < 0) return;
+      const m = JSON.parse(data); const c = m && m.connection_id; const me = m && m.me && m.me.id;
+      if (!/^[\w-]{4,120}$/.test(String(c || ''))) return;
+      streamPage = { hote, apiKey, conn: String(c), user: /^\d{3,15}$/.test(String(me || '')) ? String(me) : ((streamPage && streamPage.user) || ''), client: (streamPage && streamPage.client) || '', at: Date.now() };
+      if (/^\d{3,15}$/.test(String(me || '')) && (!moiId || moiSource === 'stream') && moiId !== String(me)) { moiId = String(me); moiSource = 'stream'; post({ kind: 'vcmoi', id: moiId, source: 'stream', forme: [] }); }
+    } catch (_) {}
+  }
+  function noteStreamWs(url, ws) {
+    try {
+      const u = new URL(String(url));
+      if (!DE_STREAM_WS(u)) return;
+      const k = u.searchParams.get('api_key') || '';
+      if (!/^[\w-]{4,60}$/.test(k)) return;
+      const hote = u.hostname.replace(/^ws\./i, '');
+      try { localStorage.setItem(CLE_STREAM_MEMO, JSON.stringify({ k, hote })); } catch (_) {}
+      if (!streamPage || streamPage.apiKey !== k) streamPage = { hote, apiKey: k, conn: '', user: '', client: '', at: Date.now() };
+      ws.addEventListener('message', (e) => noteStreamMessage(hote, k, e && e.data));
+      ws.addEventListener('close', () => { try { if (streamPage && streamPage.apiKey === k) streamPage.conn = ''; } catch (_) {} });
+    } catch (_) {}
+  }
+  const WS0Vrm = window.WebSocket || null;   // l'original : la connexion de VRM ne passe jamais par l'enveloppe
+  try {
+    const WS0 = WS0Vrm;
+    if (WS0) {
+      const WSv = function WebSocket(url, protocols) { const ws = arguments.length > 1 ? new WS0(url, protocols) : new WS0(url); noteStreamWs(url, ws); return ws; };
+      WSv.prototype = WS0.prototype;
+      for (const k of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) try { Object.defineProperty(WSv, k, { value: WS0[k] }); } catch (_) {}
+      window.WebSocket = commeNatifWs(WSv, WS0);
+    }
+  } catch (_) {}
+  function commeNatifWs(f, orig) {
+    try {
+      for (const k of ['name', 'length']) Object.defineProperty(f, k, { value: orig[k], configurable: true });
+      const texte = Function.prototype.toString.call(orig);
+      Object.defineProperty(f, 'toString', { value: function toString() { return texte; }, configurable: true, writable: true });
+    } catch (_) {}
+    return f;
+  }
+  // La connexion de VRM : la clé vue (ou gardée), SON jeton ; attend `health.check` 10 s au plus ; fermée à la fin de l'envoi.
+  let wsVrm = null;
+  function connexionStreamFav(sp0, jeton, vendeur) {
+    return new Promise((resolve) => {
+      let fini = false; const fin = (v) => { if (!fini) { fini = true; resolve(v); } };
+      try {
+        const hote = sp0.hote || 'chat.stream-chat.com';
+        const json = JSON.stringify({ user_id: String(vendeur), user_details: { id: String(vendeur) }, client_request_id: idRequete() });
+        const url = `wss://${hote}/connect?json=${encodeURIComponent(json)}&api_key=${encodeURIComponent(sp0.apiKey)}&authorization=${encodeURIComponent(jeton)}&stream-auth-type=jwt`;
+        try { if (wsVrm) wsVrm.close(); } catch (_) {}
+        if (!WS0Vrm) return fin(null);
+        const ws = new WS0Vrm(url); wsVrm = ws;
+        ws.addEventListener('message', (e) => { try { const m = JSON.parse(String(e.data || '')); if (m && /^[\w-]{4,120}$/.test(String(m.connection_id || ''))) { streamPage = { hote, apiKey: sp0.apiKey, conn: String(m.connection_id), user: /^\d{3,15}$/.test(String((m.me && m.me.id) || '')) ? String(m.me.id) : String(vendeur), client: sp0.client || '', at: Date.now(), vrm: true }; fin(streamPage); } } catch (_) {} });
+        ws.addEventListener('error', () => fin(null));
+        ws.addEventListener('close', () => { fin(null); try { if (streamPage && streamPage.vrm) streamPage.conn = ''; } catch (_) {} if (wsVrm === ws) wsVrm = null; });
+        setTimeout(() => fin(null), 10000);
+      } catch (_) { fin(null); }
+    });
+  }
+  function cleStreamGardee() { try { const o = JSON.parse(localStorage.getItem(CLE_STREAM_MEMO) || 'null'); return o && /^[\w-]{4,60}$/.test(String(o.k || '')) ? { hote: /^[\w.-]{4,80}$/.test(String(o.hote || '')) ? String(o.hote) : 'chat.stream-chat.com', apiKey: String(o.k), conn: '', user: '', client: '' } : null; } catch (_) { return null; } }
   const SEL_VERIF_VC = 'iframe[src*="captcha-delivery"], iframe[src*="datadome"], #datadome-captcha, iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare"]';
   function verifVisibleVc() {
     try { for (const el of document.querySelectorAll(SEL_VERIF_VC)) { const r = el.getBoundingClientRect(); if (r && r.width > 20 && r.height > 20) return true; } } catch (_) {}
@@ -2036,10 +2102,10 @@
   const API_FAV = 'https://apiv2.vestiairecollective.com';
   const Q_FAV = 'isoCountry=FR&x-siteid=1&x-language=fr&x-currency=EUR';
   const ID_FAV = /^\d{3,15}$/;
+  // 5.562 : mesuré (protocole §2), apiv2 n'a besoin que des cookies de la page — aucun en-tête vu n'est plus « rien ne part ».
   const entetesFav = () => {
-    if (!entetesApi) return null;
     const h = {};
-    for (const k of Object.keys(entetesApi)) if (!ENTETES_INTERDITS.test(k) && !/^(authorization)$/i.test(k)) h[k] = entetesApi[k];
+    for (const k of Object.keys(entetesApi || {})) if (!ENTETES_INTERDITS.test(k) && !/^(authorization)$/i.test(k)) h[k] = entetesApi[k];
     h.accept = h.accept || 'application/json';
     return h;
   };
@@ -2146,9 +2212,14 @@
       // 2. le jeton de la messagerie (Stream), demandé par la page à chaque ouverture.
       r = await requeteFav(`${API_FAV}/chat/user/token`, 'GET', null, h); trace.push('token');
       if (!reussie(r)) return stop('token', r);
-      const jeton = r.json && r.json.data && r.json.data.userToken;
-      if (typeof jeton !== 'string' || jeton.length < 20 || jeton.length > 4000) return finir({ etape: 'token', statut: r.statut, erreur: 'jeton' });
-      const sp = streamPage;
+      // 5.562 (7 déc.) : MESURÉ le 3 nov., `userToken` est un OBJET `{ token, provider: 'stream', expirationDate }` — la 5.459
+      //    n'acceptait qu'un texte : AUCUN envoi n'a jamais pu partir (« Rien n'est parti (jeton 200) »). Les deux formes.
+      const jeton = jetonStreamDe(r.json && r.json.data && r.json.data.userToken);
+      if (!jeton) return finir({ etape: 'token', statut: r.statut, erreur: 'jeton' });
+      let sp = streamPage || cleStreamGardee();
+      // 5.562 : la clé vue (requête ou WebSocket de la page), mais pas de connexion vivante ⇒ VRM ouvre SA connexion Stream
+      //    avec le jeton que Vestiaire vient de donner, comme la page le fait en ouvrant la messagerie.
+      if (sp && sp.apiKey && !sp.conn) sp = await connexionStreamFav(sp, jeton, vendeur);
       if (!sp || !sp.apiKey || !sp.conn) return finir({ etape: 'stream', statut: 0, erreur: 'stream-pas-vu' });
       if (sp.user && sp.user !== vendeur) return finir({ etape: 'stream', statut: 0, erreur: 'autre-compte' });
       const base = `https://${sp.hote}/channels/messaging/${encodeURIComponent(conv)}`;
