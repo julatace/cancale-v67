@@ -58,6 +58,10 @@ if (process.argv.includes('--prouve')) {
     ['porteFavorisIgnoree', 'src', "      const p = await porteDiscretion('vc:' + compte, 'favori', { manuel: true });\n      if (p) { await finir('arret', p.error); break; }", "      const p = null;\n      if (p) { await finir('arret', p.error); break; }"],
     ['plafondActionsIgnore', 'src', "      const cpt = await compterAction('vc:' + compte, ACTIONS_MAX_HEURE - RESERVE_GESTES, nAct);", '      const cpt = { ok: true, at: Date.now() };'],
     ['journalAbsent', 'src', "        await noterJournal('vc:' + compte, 'favori', offreFaite ? { p: offreFaite.cents / 100 } : {});\n", ''],
+    ['jetonTexteSeul', 'inject', "const t = typeof ut === 'string' ? ut : ut && typeof ut === 'object' && typeof ut.token === 'string' ? ut.token : '';", "const t = typeof ut === 'string' ? ut : '';"],
+    ['wsPasLu', 'inject', 'noteStreamWs(url, ws); return ws;', 'return ws;'],
+    ['entetesExiges', 'inject', '  const entetesFav = () => {\n    const h = {};', '  const entetesFav = () => {\n    if (!entetesApi) return null;\n    const h = {};'],
+    ['pasDeConnexionVrm', 'inject', 'if (sp && sp.apiKey && !sp.conn) sp = await connexionStreamFav(sp, jeton, vendeur);', ''],
     ['plancherPasSuOffre', 'src', "        if (pl === undefined) sansOffre = 'plancher-pas-su';\n        else if", '        if'],
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-vc-favoris-messages-'));
@@ -124,7 +128,8 @@ function chrome2(bus, opts = {}) {
     const e = etape(m, u, b);
     if (e === 'cloche') { const off = Number(new URL(u).searchParams.get('offset')) || 0; return { status: 200, body: { data: etat.cloche.slice(off, off + 60), meta: { count: etat.cloche.length } } }; }
     if (e === 'channel') { const c = JSON.parse(b || '{}'); const s = etat.statutChannel(c); if (s !== 200) return { status: s, body: {} }; const id = `${c.buyerId}-${c.productId}`; return { status: 200, body: { data: { id, type: 'chat_channel', buyer: { id: c.buyerId, username: PSEUDO, globalBlock: !!etat.bloque[c.buyerId], channelBlock: false }, seller: { id: c.sellerId, globalBlock: false, channelBlock: false }, activity: {} } } }; }
-    if (e === 'token') return { status: 200, body: { data: { userToken: JETON } } };
+    // 5.562 : la forme MESURÉE le 3 nov. (un objet), plus le texte nu que servait l'audit de la 5.459 (qui cachait le défaut).
+    if (e === 'token') return { status: 200, body: { data: { userToken: etat.jetonTexte ? JETON : { token: JETON, provider: 'stream', expirationDate: '2026-12-31T23:59:59Z' } } } };
     const conv = (/channels\/messaging\/([\w-]+)\//.exec(u) || [])[1] || '';
     if (e === 'watch') return { status: 201, body: { channel: { id: conv, cid: 'messaging:' + conv }, messages: [], read: [] } };
     if (e === 'messages') return { status: 201, body: { channel: { id: conv }, messages: etat.deja[conv] ? [{ id: 'm1', text: 'Bonjour', type: 'regular', user: { id: MOI } }] : [{ id: 'm0', text: 'Hello', type: 'regular', user: { id: conv.split('-')[0] } }] } };
@@ -142,7 +147,16 @@ function chrome2(bus, opts = {}) {
   const ecoutesPage = [], ecoutesRel = [];
   const winP = {}, winR = {};
   const diffuser = (m) => { const d = copie(m); posts.push(d); for (const f of ecoutesPage.slice()) f({ source: winP, data: copie(d) }); for (const f of ecoutesRel.slice()) f({ source: winR, data: copie(d) }); };
-  Object.assign(winP, { postMessage: diffuser, addEventListener: (t, f) => { if (t === 'message') ecoutesPage.push(f); },
+  // 5.562 : la messagerie Stream de la page passe par WebSocket ; le 1er message (`health.check`) donne la connexion.
+  const wsCrees = [];
+  class FauxWS {
+    constructor(url) { this.url = String(url); this.l = {}; wsCrees.push(this); Promise.resolve().then(() => { if (!this.ferme && etat.wsRepond !== false) this.emit('message', { data: JSON.stringify({ type: 'health.check', connection_id: etat.wsConn || CONN, me: { id: MOI } }) }); }); }
+    addEventListener(t, f) { (this.l[t] = this.l[t] || []).push(f); }
+    emit(t, e) { for (const f of (this.l[t] || []).slice()) f(e); }
+    close() { if (this.ferme) return; this.ferme = true; this.emit('close', {}); }
+  }
+  FauxWS.CONNECTING = 0; FauxWS.OPEN = 1; FauxWS.CLOSING = 2; FauxWS.CLOSED = 3;
+  Object.assign(winP, { WebSocket: FauxWS, postMessage: diffuser, addEventListener: (t, f) => { if (t === 'message') ecoutesPage.push(f); },
     fetch: async (u, init) => {
       const m = String((init && init.method) || 'GET').toUpperCase(), b = init && typeof init.body === 'string' ? init.body : null;
       const r = routeur(m, String(u), b);
@@ -174,7 +188,8 @@ function chrome2(bus, opts = {}) {
   });
   // La PAGE elle-même fait une requête (en-têtes de la page, Stream de la page).
   const page = async (m, u, h) => { await winP.fetch(u, { method: m, headers: h || {} }); await attendre(25); };
-  return { page, posts, appels, ordre, etat, attentesPage };
+  const ws = async (u) => { const w = new winP.WebSocket(u); await attendre(30); return w; };
+  return { page, ws, wsCrees, posts, appels, ordre, etat, attentesPage };
 }
 
 function systeme(opts) {
@@ -396,9 +411,45 @@ async function principal() {
     const sta = await finEnvoi(TA);
     dit(rta && rta.ok === true && TA.ch.appels.filter((a) => a.e === 'message').length === 1 && sta && sta.fin === 'fini', 'V10 · « Tout arrêter » touché avant : SON « Envoyer » le lève, le message part (aucun « Reprendre »)', JSON.stringify({ rta, sta }));
   }
+  // ── V11 (5.562, 7 déc.) : la VRAIE forme de Vestiaire — jeton en objet (le défaut qui empêchait tout envoi), aucun en-tête
+  //    explicite sur apiv2 (cookies seuls), Stream vu seulement par le WebSocket de la page, ou plus du tout (VRM se connecte).
+  {
+    const URL_WS = `wss://chat.stream-chat.com/connect?json=%7B%7D&api_key=${CLE}&authorization=jwt-de-la-page&stream-auth-type=jwt`;
+    const pretReel = async (X) => {
+      await X.ch.page('GET', URL_LISTE); await attendre(60);
+      X.ch.etat.cloche = [carteAime(P1, ART)];
+      X.fond.lignes.vrm_crm_exclus = { liste: [] };
+      X.fond.lignes.main = Object.assign({}, X.fond.lignes.main || {}, { vrm_articles_sites: { ['Vestiaire:' + ART]: { min: '230' } } });
+    };
+    const envoyerUn = async (X) => { await X.panneau('vcFavLire'); const L = await X.panneau('vcFavListe'); const r = await X.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true }); const f = await finEnvoi(X); return { L, r, f }; };
+    const streamDe = (X) => X.ch.appels.filter((a) => /stream-chat|stream-io-api/.test(a.u) && a.e !== 'autre');
+    // a. le WebSocket de la page seul (aucune requête Stream, aucun en-tête apiv2)
+    const A = systeme(); A.ch.etat.wsConn = 'conn-ws-page-7';
+    const wsPage = await A.ch.ws(URL_WS); await pretReel(A);
+    const ra = await envoyerUn(A);
+    const sa = streamDe(A);
+    dit(ra.r && ra.r.ok === true && A.ch.appels.filter((a) => a.e === 'message').length === 1 && ra.f && ra.f.fin === 'fini', 'V11 · forme réelle (jeton en objet, cookies seuls, Stream par WebSocket) : le message PART', JSON.stringify({ L: ra.L && ra.L.rangees && ra.L.rangees.map((x) => x.etat), r: ra.r, f: ra.f }));
+    dit(sa.length > 0 && sa.every((a) => a.h.authorization === JETON && new URL(a.u).searchParams.get('connection_id') === 'conn-ws-page-7' && new URL(a.u).searchParams.get('api_key') === CLE), 'V11 · Stream : la connexion lue sur le WebSocket de la page, le jeton tiré de l’objet', JSON.stringify(sa.map((a) => [a.e, a.h.authorization === JETON, a.u.slice(0, 140)])));
+    dit(A.ch.wsCrees.length === 1, 'V11 · la connexion de la page vivante : VRM n’en ouvre pas d’autre', A.ch.wsCrees.length);
+    // b. la connexion de la page fermée : VRM ouvre la sienne avec le jeton de Vestiaire
+    const B = systeme(); B.ch.etat.wsConn = 'conn-page-1';
+    const wb = await B.ch.ws(URL_WS); wb.close(); B.ch.etat.wsConn = 'conn-vrm-8'; await pretReel(B);
+    const rb = await envoyerUn(B);
+    const wv = B.ch.wsCrees[1];
+    dit(rb.r && rb.r.ok === true && B.ch.appels.filter((a) => a.e === 'message').length === 1 && wv && new URL(wv.url).searchParams.get('authorization') === JETON && new URL(wv.url).searchParams.get('api_key') === CLE, 'V11 · connexion de la page fermée : VRM se connecte (sa clé, le jeton de Vestiaire) et le message part', JSON.stringify({ r: rb.r, f: rb.f, ws: B.ch.wsCrees.map((w) => w.url.slice(0, 160)) }));
+    dit(streamDe(B).every((a) => new URL(a.u).searchParams.get('connection_id') === 'conn-vrm-8'), 'V11 · Stream : la connexion de VRM est celle utilisée', JSON.stringify(streamDe(B).map((a) => a.u.slice(0, 140))));
+    // c. Stream jamais vu : rien ne part, dit
+    const C = systeme(); await C.ch.page('GET', `${API}/users/me${Q}`); await pretReel(C);
+    const rc = await envoyerUn(C);
+    dit(C.ch.appels.filter((a) => a.e === 'message' || a.e === 'offre').length === 0 && rc.f && /messages Vestiaire/.test(String(rc.f.raison || '')), 'V11 · Stream jamais vu (ni requête ni WebSocket) : rien ne part, la raison le dit', JSON.stringify(rc.f));
+    // d. le jeton en texte nu (ancienne forme) reste accepté
+    const D = systeme(); D.ch.etat.jetonTexte = true; await D.ch.ws(URL_WS); await pretReel(D);
+    const rd = await envoyerUn(D);
+    dit(rd.r && rd.r.ok === true && D.ch.appels.filter((a) => a.e === 'message').length === 1, 'V11 · le jeton en texte nu reste accepté', JSON.stringify(rd.f));
+  }
   // ── V9 : l'app.
   const app = fs.readFileSync(F.app, 'utf8');
-  dit(/vcfavmessages: '5\.459\.0'/.test(app), 'V9 · l’app connaît la capacité `vcfavmessages` (5.459.0)');
+  dit(/vcfavmessages: '5\.562\.0'/.test(app), 'V9 · l’app connaît la capacité `vcfavmessages` (5.562.0 : la première qui envoie vraiment)');
 }
 
 principal().then(() => {
