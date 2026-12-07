@@ -491,8 +491,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **7 déc. · Tout supprimer un compte Vinted** : deux temps, nom tapé, copie avant ; N° et compta gardés · `2026-12-01-compte-tout-supprimer.md`.
-- **7 déc. · Ext. 5.565.0 = train #1675** : pause favoris sur 429/403 (#1622), versement Vestiaire (#1601), achats d'un autre outil (#1635, éteint) · `2026-12-03-train-extension.md` · geste : installer 5.565.0.
+- **7 déc. · Favoris COMME VINTEX, ext. 5.568.0** (Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire » — remplace l'onglet de travail épinglé et l'attente 8–20 s) : SON onglet vinted.fr adopté (aucun ouvert s'il en existe un), suite et écarts de Vintex, refus 403 noté (`refus_vinted_*`) · `historique-favoris-messages.md` · geste : installer 5.568.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
