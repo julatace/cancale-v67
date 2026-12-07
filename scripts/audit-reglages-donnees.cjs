@@ -13,6 +13,10 @@
 //  D. `lireStudioTout` (src/studioPhoto.js) ne ramène que la ligne `studio_photos_{N°}` et ses pages `_sN` : servi par un
 //     faux PostgREST qui applique le VRAI sens de `eq`, `like` (`*` = %, `_` = un caractère) et `or=(…)`, le N°3 ne
 //     télécharge ni le N°30 ni le N°300 (§4.4) ; le dossier relu reste juste.
+//  E. « Marquer mes photos » (EXÉCUTÉ : le vrai `creerArticleEnAttente` tiré d'App.jsx, ses voisins posés neutres) :
+//     éteint ⇒ aucune marque, aucune clé créée, aucun identifiant tiré, les photos écrites telles quelles ;
+//     allumé + enregistrement raté ⇒ la création rend les images VRAIMENT marquées (`finales`), et « Réessayer »
+//     (EnAttente.jsx) réécrit celles-ci — jamais des photos sans marque dans un dossier dit « marqué ».
 //  Les sections suivantes s'ajoutent bug par bug.
 //
 //  Racine lue : AUDIT_RACINE (défaut : le dépôt) — pour rejouer sur le code d'avant.
@@ -137,6 +141,44 @@ console.log('D. Photos d’un N° : la ligne exacte et ses pages, rien d’autre
     const etrangeres = servies.filter((id) => !/^studio_photos_3(_s\d+)?$/.test(id));
     ok(!etrangeres.length, 'aucun dossier d’un autre N° téléchargé' + (etrangeres.length ? ' — ' + etrangeres.join(', ') : ''));
   }
+}
+
+// ── E ───────────────────────────────────────────────────────────────────────
+console.log('E. Marquer mes photos : le réglage est suivi, « Réessayer » réécrit les images marquées');
+{
+  const app = lire('src/App.jsx');
+  const debut = app.indexOf('async function creerArticleEnAttente(');
+  // La fonction entière : de sa déclaration à l'accolade qui ferme son corps.
+  const src = (() => { if (debut < 0) return ''; const a = app.indexOf('{', debut); let n = 0; for (let k = a; k < app.length; k++) { if (app[k] === '{') n++; else if (app[k] === '}') { n--; if (!n) return app.slice(debut, k + 1); } } return ''; })();
+  ok(!!src, 'creerArticleEnAttente trouvée');
+  const jouer = async ({ marquer, ecritOk }) => {
+    const j = { cle: 0, marque: 0, ecrit: null, store: {} };
+    const deps = {
+      numeroEcritActif: () => false, numerotationPermise: () => true, isCloudReady: () => true, assurerVersionNumerotation: async () => true,
+      numerosServisLus: async () => ({ cles: new Set(['1']), int: [1] }), cleNum: (x) => String(x), prochainLibre: () => 2, prefixeNumeros: () => '',
+      load: (k, d) => (k in j.store ? j.store[k] : d), save: (k, v) => { j.store[k] = v; }, entreePool: (n) => n, triPool: () => 0, emettreClesRelues: () => {},
+      cleMarqueVendeur: () => { j.cle++; return 'cle-vendeur'; }, STUDIO_BASE: {}, window: { dispatchEvent: () => {} }, CustomEvent: class {},
+      __imp: async (m) => m.includes('filigraneCle') ? { nouvelId: () => 4242 }
+        : m.includes('photos.js') ? { marquerPhotosCle: async (ph) => { j.marque++; return ph.map((x) => x + '#M'); } }
+        : m.includes('studioPhoto') ? { ajouterPhotosDossier: async (_b, _c, _n, l) => { j.ecrit = l.map((x) => x.img); return { ok: ecritOk }; } } : {},
+    };
+    const f = new Function(...Object.keys(deps), src.replace(/\bimport\(/g, '__imp(') + '\nreturn creerArticleEnAttente;')(...Object.values(deps));
+    const r = await f({ titre: 'T', photos: ['data:image/jpeg;base64,AA', 'data:image/jpeg;base64,BB'], ...(marquer === undefined ? {} : { marquer }), photosDe: async () => null });
+    return { r, j };
+  };
+  if (src) {
+    let e1 = null, e2 = null;
+    try { e1 = await jouer({ marquer: false, ecritOk: true }); } catch (e) { console.log('    (' + String(e && e.message).slice(0, 160) + ')'); }
+    try { e2 = await jouer({ marquer: undefined, ecritOk: false }); } catch (e) { console.log('    (' + String(e && e.message).slice(0, 160) + ')'); }
+    ok(!!e1 && e1.r.ok && e1.j.marque === 0 && e1.j.cle === 0, 'éteint : aucune marque posée, aucune clé créée');
+    ok(!!e1 && !e1.r.fiche.marqueId && !e1.r.fiche.marquees, 'éteint : ni identifiant de marque, ni « marquées » sur la fiche');
+    ok(!!e1 && JSON.stringify(e1.j.ecrit) === JSON.stringify(['data:image/jpeg;base64,AA', 'data:image/jpeg;base64,BB']), 'éteint : les photos écrites telles quelles');
+    ok(!!e2 && e2.j.marque === 1 && e2.r.fiche.marquees === true, 'allumé (défaut) : la marque est posée, la fiche le dit');
+    ok(!!e2 && e2.r.photosOk === false && Array.isArray(e2.r.finales) && e2.r.finales.every((x) => /#M$/.test(x)) && e2.r.finales.length === 2, 'enregistrement raté : la création rend les images marquées (finales)');
+  }
+  const ea = sansCommentaires(lire('src/enAttente/EnAttente.jsx'));
+  ok(/creerArticleEnAttente\(\{[^}]*\bmarquer\b/.test(ea), 'EnAttente passe SON réglage « marquer » à la création');
+  ok(/r\.finales[\s\S]{0,200}refCree\.current = \{ numero: r\.numero, fiche: r\.fiche, finales \}/.test(ea), '« Réessayer » garde les images rendues par la création (r.finales)');
 }
 
 console.log(ko ? `\n✗ ${ko} contrôle(s) rouge(s)` : '\n✓ audit-reglages-donnees vert');

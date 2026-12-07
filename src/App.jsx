@@ -17727,7 +17727,10 @@ async function creerArticleEnAttente(champs) {
     photos: [], depot: { photos: ids, couverture: ids[0] || '' } };
   // (1er déc., etagere-a-poster) L'IDENTIFIANT DE MARQUE du dossier : 20 bits tirés au hasard (src/enAttente/filigraneCle.js),
   // jamais le N°, jamais un compteur, jamais celui d'un autre de SES dossiers. La correspondance identifiant → N° est CETTE fiche.
-  if (photos.length && typeof c.photosDe === 'function') {
+  // ⚠️ (7 déc., lot reglages-donnees) « Marquer mes photos » ÉTEINT (`c.marquer === false`, SON réglage `vrm_marquer_photos`) :
+  //    aucun identifiant tiré, aucune clé créée, aucune photo modifiée. Avant, la marque était posée quand même.
+  const marquer = c.marquer !== false;
+  if (marquer && photos.length && typeof c.photosDe === 'function') {
     try { const { nouvelId } = await import('./enAttente/filigraneCle.js');
       // (1er déc., republier-main) Un espace d'identifiants COMMUN aux dossiers et aux republications à la main (`vrm_repub_main`) : jamais deux fois le même.
       const pris = new Set([...Object.values(load('vrm_fiches_neuves', {}) || {}), ...Object.values(load('vrm_repub_main', {}) || {})].map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
@@ -17744,7 +17747,7 @@ async function creerArticleEnAttente(champs) {
   // (1er déc., etagere-a-poster) « Marquer mes photos » : la marque À CLÉ du vendeur (src/enAttente/filigraneCle.js) — sa clé
   // (`vrm_cle_marque`, tirée une fois, rangée dans SA ligne) et l'identifiant opaque du dossier. L'ancienne marque (le N°, une
   // graine commune) n'est plus posée ; elle reste LUE pour les photos déjà marquées.
-  if (photos.length && typeof c.photosDe === 'function' && fiche.marqueId) {
+  if (marquer && photos.length && typeof c.photosDe === 'function' && fiche.marqueId) {
     try { const cle = cleMarqueVendeur(); const { marquerPhotosCle } = await import('./enAttente/photos.js');
       const m = cle ? await marquerPhotosCle(photos, { cle, id: fiche.marqueId }) : null;
       if (Array.isArray(m) && m.length === photos.length) finales = m; } catch (_) { finales = photos; }
@@ -17757,7 +17760,9 @@ async function creerArticleEnAttente(champs) {
       photosOk = !!(r && r.ok); } catch (_) { photosOk = false; }
   }
   try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {}
-  return { ok: true, numero, id, fiche, photosOk };
+  // (7 déc., lot reglages-donnees) `finales` : les images RÉELLEMENT écrites (marquées ou non) — « Réessayer » réécrit
+  // exactement celles-ci (jamais des photos sans marque dans un dossier dit « marqué »).
+  return { ok: true, numero, id, fiche, photosOk, finales };
 }
 // (1er déc., etagere-a-poster) LA CLÉ DE MARQUE DU VENDEUR : 32 octets du générateur cryptographique du navigateur, tirés UNE
 // fois (le nuage déjà relu : `creerArticleEnAttente` l'exige) et rangés dans SA ligne (`vrm_cle_marque`, synchronisée, jamais
