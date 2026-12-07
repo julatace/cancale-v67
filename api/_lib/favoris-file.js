@@ -2,7 +2,7 @@
 // recipients from native captures before passing targets here. No network IO
 // inside a CAS decision: a retry must never repeat a Vinted request.
 export class RefusFavoris extends Error { constructor(message,status=409){super(message);this.status=status;} }
-import {RAISONS_FAVORIS,bilanFavoris,ETAPE_ACCUSE,CAUSE_ACCUSE,refusLocal,REFUS_LOCAUX_MAX} from '../../src/favorisProgression.js';
+import {RAISONS_FAVORIS,bilanFavoris,ETAPE_ACCUSE,CAUSE_ACCUSE,refusLocal,REFUS_LOCAUX_MAX,MOTS_REFUS,phraseRaisonFile,sautSuspect} from '../../src/favorisProgression.js';
 import {AUTO_FREINS,AUTO_PAUSE_MS,AUTO_ESSAIS,AUTO_AVANT_ECRITURE,DEMANDES_AUTO,RAISONS_DEMANDE,dansPlageAuto,ecartAutoMs} from '../../src/favorisAuto.js';
 const entier=v=>typeof v==='string'&&/^[1-9]\d{0,19}$/.test(v);
 const clone=v=>structuredClone(v);
@@ -21,6 +21,16 @@ export const DELAI_VINTEX_MS=[6000,9600];
 // QUOTA_ATTENTES_MAX fois (jamais de boucle sans fin) ; c'est toujours l'extension qui compte et refuse.
 export const QUOTA_ATTENTE_MS=10*60000;
 export const QUOTA_ATTENTES_MAX=12;
+// 5.440.2 (Julien, 24 nov. 17:45 : « Sauté · Favori trop ancien » pour des favoris de la veille) : la ligne d'un favori
+// que la PAGE de Vinted n'a pas montrée (`notification_pas_trouvee`, rien d'écrit) n'est jamais SAUTÉE : le favori ATTEND
+// un nouvel essai (NOTIF_ATTENTE_MS), au plus NOTIF_ATTENTES_MAX fois ; ensuite « pas envoyé » avec sa raison, la file
+// continue. Seule la liste de Vinted lue jusqu'à sa dernière page dit « trop ancien » (côté extension).
+export const NOTIF_ATTENTE_MS=3*60000;
+// 5.459.1 : ce qui ARRÊTE une file (son geste, ou la vérification de Vinted) ; ce qui la fait ATTENDRE (rien d'écrit, le favori repart).
+export const ARRETS_FILE=Object.freeze(['tout_arrete','vinted_robot','texte_refuse','texte_interdit']);   // un texte que Vinted refuse : chaque favori suivant le serait aussi (après son offre) ⇒ arrêt, le geste dit
+export const ATTENTES_FILE=Object.freeze(['pause_vinted','vinted_frein','onglet_vinted','compte_vinted_absent','compte_vinted_different','session_extension','autorisation_expiree','extension_indisponible','trop_tard']);
+export const ATTENTE_FILE_MS=60000;
+export const NOTIF_ATTENTES_MAX=1;
 export function delaiFavori(min,max,jeton){
   const a=Number(min),b=Number.isInteger(max)&&max>a?max:a;
   let h=0x811c9dc5;for(const c of String(jeton||''))h=Math.imul(h^c.charCodeAt(0),0x01000193)>>>0;
@@ -66,12 +76,12 @@ function vueAuto(d,g){
   const pause=Number(d?.pauseAutoJusqua)||0;
   if(!g?.auto&&!pause)return null;
   const env=Array.isArray(d?.autoEnvois)?d.autoEnvois:[];
-  return {reglages:g?.auto?.reglages||null,demande:g?.auto?.demande||null,allumeLe:g?.auto?.allumeLe||null,pauseJusqua:pause||null,pauseRaison:d?.pauseAutoRaison||null,envois:env.slice(-60),journal:(g?.auto?.journal||[]).slice(0,60),etat:g?.auto?.etat||null,prochain:g?.auto?.prochain||null};
+  return {reglages:g?.auto?.reglages||null,demande:g?.auto?.demande||null,pauseAgent:g?.auto?.pauseAgent?Number(g.auto.pauseAgent):null,allumeLe:g?.auto?.allumeLe||null,pauseJusqua:pause||null,pauseRaison:d?.pauseAutoRaison||null,envois:env.slice(-60),journal:(g?.auto?.journal||[]).slice(0,60),etat:g?.auto?.etat||null,prochain:g?.auto?.prochain||null};
 }
 export function vueFile(d,owner){
   const g=d?.groupes?.[owner];
   const auto=vueAuto(d,g);
-  return g?{...(auto?{auto}:{}),active:g.active,raison:g.raison||'',lot:g.lot||null,bilan:bilanFavoris(g.jobs.filter(x=>x.lot===g.lot)),intervalleMinutes:g.intervalleMinutes,intervalleMaxMinutes:g.intervalleMax||null,...(g.rythme?{rythme:g.rythme}:{}),prochain:d.enCours?null:Math.max(g.prochain||0,d.prochainGlobal||0),jobs:g.jobs.map(({id,notificationId,etat,raison,lot,traiteLe,envoyeLe,auto,ecrits,offre,pourcentage,etape,cause})=>({id,notificationId,etat,lot,traiteLe,envoyeLe,...(etape?{etape}:{}),...(cause?{cause}:{}),...(auto?{auto:true}:{}),...(raison?{raison}:{}),...(Number.isInteger(ecrits)?{ecrits}:{}),...(offre&&offre.mode?{offre:{mode:offre.mode,valeur:offre.valeur}}:Number.isInteger(pourcentage)?{offre:{mode:'pct',valeur:pourcentage}}:{})}))}:{...(auto?{auto}:{}),active:false,raison:'',prochain:null,jobs:[]};
+  return g?{...(auto?{auto}:{}),active:g.active,raison:g.raison||'',...(g.raisonCode?{raisonCode:g.raisonCode,...(g.raisonRefus?{raisonRefus:g.raisonRefus}:{}),...(g.raisonN?{raisonN:g.raisonN}:{})}:{}),lot:g.lot||null,bilan:bilanFavoris(g.jobs.filter(x=>x.lot===g.lot)),intervalleMinutes:g.intervalleMinutes,intervalleMaxMinutes:g.intervalleMax||null,...(g.rythme?{rythme:g.rythme}:{}),prochain:d.enCours?null:Math.max(g.prochain||0,d.prochainGlobal||0),jobs:g.jobs.map(({id,notificationId,etat,raison,lot,traiteLe,envoyeLe,auto,ecrits,offre,pourcentage,etape,cause,aucunEnvoi})=>({id,notificationId,etat,lot,traiteLe,envoyeLe,...(aucunEnvoi===true&&etat==='refuse'?{aucunEnvoi:true}:{}),...(etape?{etape}:{}),...(cause?{cause}:{}),...(auto?{auto:true}:{}),...(raison?{raison}:{}),...(Number.isInteger(ecrits)?{ecrits}:{}),...(offre&&offre.mode?{offre:{mode:offre.mode,valeur:offre.valeur}}:Number.isInteger(pourcentage)?{offre:{mode:'pct',valeur:pourcentage}}:{})}))}:{...(auto?{auto}:{}),active:false,raison:'',prochain:null,jobs:[]};
 }
 // L'offre jointe (29 oct.) : {mode:'pct'|'euros'|'prix', valeur, arrondi}, ou rien.
 const offreValide=o=>o==null||(o&&typeof o==='object'&&['pct','euros','prix'].includes(o.mode)&&typeof o.valeur==='number'&&o.valeur>0&&o.valeur<=99999&&(o.mode!=='pct'||Number.isInteger(o.valeur)&&o.valeur<=99)&&typeof o.arrondi==='boolean');
@@ -81,7 +91,15 @@ export const exige5281=j=>/[{}]/.test(String(j?.message||'')+(Array.isArray(j?.v
 // (12 nov., ext. 5.369) `variantes` : ses autres versions du message (2 à 5), copiées dans
 // chaque tentative ; l'extension en tire une, jamais celle du message précédent.
 const variantesValides=v=>Array.isArray(v)&&v.length>=1&&v.length<=4&&v.every(x=>typeof x==='string'&&x.trim()&&x.length<=2000);
-export function lancerFile(d,{owner,targets,message,variantes=null,intervalleMinutes,intervalleMax=null,maintenant,lot=String(maintenant),pourcentage=null,offre=null,rythme=null,plage=null}){
+// 5.440.2 (Julien, 24 nov. : « traite d'abord les favoris dont la ligne est visible, puis va chercher les plus anciens ») :
+// la file part des favoris les PLUS RÉCENTS (date de leur notification chez Vinted, la plus récente d'abord — ceux que la
+// cloche montre), puis les plus anciens ; une date inconnue garde sa place relative, après les datés. Tri stable.
+export function ordreRecents(targets,dateDe){
+  const l=(Array.isArray(targets)?targets:[]).map((t,i)=>{const v=Date.parse(String(dateDe(t)||''));return {t,i,v:Number.isFinite(v)?v:null};});
+  l.sort((a,b)=>a.v!=null&&b.v!=null?(b.v-a.v)||(a.i-b.i):a.v!=null?-1:b.v!=null?1:a.i-b.i);
+  return l.map(x=>x.t);
+}
+export function lancerFile(d,{owner,targets,message,variantes=null,intervalleMinutes,intervalleMax=null,maintenant,lot=String(maintenant),pourcentage=null,offre=null,rythme=null,plage=null,ajouter=false}){
   const ry=RYTHMES_FAVORIS[rythme]?rythme:null;
   const pl=ry==='prudent'?null:plageValide(plage);
   d=initialiserFile(d);
@@ -91,15 +109,21 @@ export function lancerFile(d,{owner,targets,message,variantes=null,intervalleMin
   if(!Number.isSafeInteger(maintenant)||maintenant<0)throw new RefusFavoris('Horloge indisponible.',503);
   for(const t of targets)if(!t||!entier(t.itemId)||!entier(t.recipientId)||typeof t.notificationId!=='string'||!t.notificationId||t.notificationId.length>160||typeof t.initiator!=='string'||!t.initiator||t.initiator.length>80)throw new RefusFavoris('Le destinataire du favori n’est pas confirmé.');
   const g=d.groupes[owner]||{jobs:[],active:false,prochain:0};
-  if(g.active||g.jobs.some(x=>x.etat==='reserve'))throw new RefusFavoris('Une file est déjà en cours pour ce compte.');
-  if(g.jobs.some(x=>x.etat==='incertain'))throw new RefusFavoris('Vérifie les envois incertains sur Vinted avant de préparer une nouvelle file.');
+  // 5.459.1 (Julien, 28 nov. : « un envoi ne peut pas échouer […] tu ouvres la conversation, tu fais une offre et un message ») :
+  //    une file restée active (un Chrome fermé, un envoi d'avant) ou un envoi « à vérifier » ne REFUSE plus un nouvel envoi. Le
+  //    nouveau lot remplace ce qui attendait encore (« annulé », donc à nouveau proposable) — sauf `ajouter` : l'extension MÈNE
+  //    cette file en ce moment (son envoi d'il y a un instant), la sélection s'y AJOUTE ; une tentative en vol (`reserve`)
+  //    garde son état et son jeton ; un favori « à vérifier » reste écarté pour LUI seul (jamais deux fois : `connus`).
   // A new launch is exactly its new selection, never an old paused remainder.
-  for(const j of g.jobs)if(j.etat==='attente')j.etat='annule';
+  // 5.459.1 (revue, défaut 5) : une file EN COURS n'est JAMAIS annulée par un nouveau lancement (une autre fenêtre, un autre
+  //    Chrome) : la sélection s'y AJOUTE, toujours. Seul le reste d'une file ARRÊTÉE (plus active) est remplacé — et c'est dit.
+  void ajouter;
+  if(!g.active&&g.jobs.some(j=>j.etat==='attente')){for(const j of g.jobs)if(j.etat==='attente'){j.etat='annule';j.raison='remplace';j.traiteLe=maintenant;}}
   // (16 nov., lot favoris-offres-irreprochable) Un favori REFUSÉ après qu'une écriture est
   // partie chez Vinted (`ecrits` ≥ 1 : la conversation ouverte, l'offre faite) reste CONNU :
   // une nouvelle file ne le recontacte jamais (avant : « refusé » le rendait à nouveau
   // sélectionnable, et seule la relecture du fil chez Vinted le protégeait).
-  const connus=new Set(Object.values({...d.groupes,[owner]:g}).flatMap(x=>x.jobs).filter(x=>x.etat!=='annule'&&(x.etat!=='refuse'||Number.isInteger(x.ecrits)&&x.ecrits>0&&x.raison!=='vinted_robot')).map(x=>x.itemId+':'+x.recipientId));
+  const connus=new Set(Object.values({...d.groupes,[owner]:g}).flatMap(x=>x.jobs).filter(x=>x.etat!=='annule'&&!(x.etat==='refuse'&&x.aucunEnvoi===true)&&(x.etat!=='refuse'||Number.isInteger(x.ecrits)&&x.ecrits>0&&x.raison!=='vinted_robot')).map(x=>x.itemId+':'+x.recipientId));
   // (21 nov.) Exception : un refus « vinted_robot » (le faux anti-robot corrigé en 5.410.5/5.410.6 : la conversation ouverte,
   // AUCUN message parti) ne bloque plus ce favori pour toujours — sa nouvelle file lui écrit dans la conversation déjà ouverte.
   const nouveaux=[];
@@ -107,29 +131,77 @@ export function lancerFile(d,{owner,targets,message,variantes=null,intervalleMin
   if(!nouveaux.length)throw new RefusFavoris('Ces destinataires ont déjà été préparés pour ces articles. Aucun nouvel envoi.');
   const anciens=g.jobs.filter(x=>!nouveaux.some(n=>n.id===x.id));
   if(anciens.length+nouveaux.length>500)throw new RefusFavoris('La file a atteint sa capacité. Aucun historique de dédoublonnage n’a été effacé.');
-  d.groupes[owner]={...g,jobs:[...anciens,...nouveaux],active:true,raison:'',lot,intervalleMinutes,intervalleMax:max,rythme:ry};
+  delete g.raisonCode;delete g.raisonRefus;delete g.raisonN;
+  // 5.440.1 : un NOUVEL envoi repart de zéro (avant : les refus d'un ancien lot comptaient « de suite » dans le nouveau).
+  d.groupes[owner]={...g,refusLocaux:0,refusTexte:0,jobs:[...anciens,...nouveaux],active:true,raison:'',lot,intervalleMinutes,intervalleMax:max,rythme:ry};
   d.proprietaires=Object.keys(d.groupes);
   if(JSON.stringify(d).length>1500000)throw new RefusFavoris('La file a atteint sa capacité.');
   return {data:d,valeur:vueFile(d,owner)};
 }
-export function reserverFile(d,{owner,maintenant,jeton,suivi=''}){
+// 5.455.5 (revue C7/C8) : LE BAIL d'une tentative. La file d'un compte Vinted n'a qu'UNE tentative en cours (`d.enCours`), quel
+// que soit le Chrome : c'est le verrou du compte. Tant que l'extension qui la mène est vivante, elle le RENOUVELLE (`prolonger`,
+// toutes les 30 s) : les fenêtres d'autorisation (60 s pour `consommer`, 90 s pour `verifier`) et l'abandon (120 s ⇒ « incertain »)
+// se comptent depuis le DERNIER renouvellement — une attente derrière une autre action, un envoi long, ne sont plus pris pour une
+// panne. Un worker tué ne renouvelle plus : l'abandon tombe 120 s après, comme avant. Borne absolue : BAIL_MAX_MS.
+export const BAIL_MAX_MS=15*60000;
+const depuisBail=e=>Math.max(Number(e.at)||0,Number(e.renouvele)||0);
+const bailExpire=(e,maintenant)=>maintenant-depuisBail(e)>120000||maintenant-(Number(e.at)||0)>BAIL_MAX_MS;
+// 5.459.1 (revue, défaut 4) : l'expiration du bail se CONSTATE à chaque tour (réservation à la main ET tour de l'agent) : la
+//    tentative perdue passe « à vérifier » (son favori seul, jamais renvoyé), marquée abandonnée. Elle retient encore le compte
+//    GRACE_ABANDON_MS après son dernier signe de vie (une écriture tardive d'un worker gelé ne croise jamais une 2ᵉ écriture),
+//    puis ne bloque plus rien — ni la file, ni l'agent.
+export const GRACE_ABANDON_MS=240000;
+export function expirerBail(d,maintenant){
+  const e=d&&d.enCours;if(!e||e.abandonne||!bailExpire(e,maintenant))return false;
+  const autre=d.groupes[e.owner],j=autre?.jobs.find(x=>x.id===e.id);
+  if(j&&j.etat==='reserve')j.etat='incertain';
+  if(autre){autre.raison='Réponse interrompue : vérifie la conversation sur Vinted. Aucun renvoi automatique.';if(!autre.jobs.some(x=>x.etat==='attente'))autre.active=false;}
+  e.abandonne=true;e.abandonneLe=Number(maintenant)||0;return true;
+}
+// 5.459.1 (revue 2, défaut 3) : la grâce se compte depuis le DERNIER signe de la tentative — son dernier renouvellement, ou le
+//    REFUS de son renouvellement (`refuseLe` : le worker était VIVANT et a peut-être une écriture en vol) — le plus tardif.
+//    L'extension, elle, s'arrête AVANT toute écriture dès que son bail est refusé ou sans renouvellement réussi depuis 100 s
+//    (`bailFavoriVivant`, background.js ; VRM abandonne à 120 s) : aucune 2ᵉ écriture ne la croise.
+const finBail=e=>Math.max(depuisBail(e),Number(e.refuseLe)||0);
+export const abandonRetient=(e,maintenant)=>!!(e&&e.abandonne&&maintenant-finBail(e)<GRACE_ABANDON_MS);
+// 5.459.1 (revue 2) : les refus où RIEN n'est parti chez Vinted hors l'ouverture de la conversation (l'extension le dit,
+//    `aucunEnvoi`) : le favori reste envoyable.
+export const RIEN_PARTI_RELANCABLE=['offre_refusee','offre_prix_inconnu'];
+export function prolongerFile(d,{owner,jeton,maintenant}){
+  d=initialiserFile(d);const e=d.enCours;
+  if(!e||e.owner!==owner||e.jeton!==jeton||!d.groupes[owner]?.active&&!e.abandonne)throw new RefusFavoris('La tentative n’est plus en cours.');
+  // 5.459.1 (revue 2, défaut 3) : un renouvellement REFUSÉ (bail expiré ou borne de 15 min) est NOTÉ : la grâce part de ce refus.
+  if(e.abandonne||bailExpire(e,maintenant)){expirerBail(d,maintenant);e.refuseLe=maintenant;return {data:d,valeur:{prolonge:false}};}
+  e.renouvele=maintenant;
+  return {data:d,valeur:{prolonge:true}};
+}
+// (28 nov., lot ebay-crm, C6) `exclus` : les identifiants de membre Vinted de SA liste d'exclusion
+// (api/_lib/ebay-crm-regle.js, toutes plateformes). `null` = liste pas lue ⇒ RIEN ne part (pas su ≠ personne).
+// Un favori d'un membre exclu n'est jamais réservé : il est annulé (« exclu »), rien n'est parti.
+export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()}){
   d=initialiserFile(d);const g=d.groupes[owner];
   if(!g?.active)return {valeur:{vue:vueFile(d,owner)}};
-  if(Object.values(d.groupes).some(x=>x.jobs.some(j=>j.etat==='incertain')))return {valeur:{vue:{...vueFile(d,owner),raison:'Une tentative sur ce compte doit être vérifiée sur Vinted avant la suite.'}}};
-  if(d.enCours){
-    if(maintenant-d.enCours.at>120000){
-      const autre=d.groupes[d.enCours.owner],j=autre?.jobs.find(x=>x.id===d.enCours.id);
-      if(j)j.etat='incertain';if(autre){autre.active=false;autre.raison='Réponse interrompue : vérifie la conversation sur Vinted. Aucun renvoi automatique.';}
-      // Keep the token: a late, exact receipt may still settle this attempt.
-      return {data:d,valeur:{vue:vueFile(d,owner)}};
-    }
-    return {valeur:{vue:vueFile(d,owner)}};
-  }
+  // 5.459.1 (revue 2, défaut 1) : la liste pas lue ⇒ le favori ATTEND (jamais annulé), la raison est DITE sur la file, et l'agent
+  //    redemande au tour suivant (`etatAuto` rend « a_reserver » : une file qui ne fait qu'attendre n'est jamais « occupée »).
+  if(exclus===null){const m='Ta liste d’exclusion n’a pas pu être relue : rien n’est envoyé pour l’instant. VRM réessaie dans un instant.';if(g.raison===m)return {valeur:{vue:vueFile(d,owner)}};g.raison=m;return {data:d,valeur:{vue:vueFile(d,owner)}};}
+  let exclusAnnules=0;
+  for(const x of g.jobs)if(x.etat==='attente'&&exclus.has(String(x.recipientId))){x.etat='annule';x.raison='exclu';x.traiteLe=maintenant;exclusAnnules++;}
+  if(exclusAnnules&&!g.jobs.some(x=>x.etat==='attente')){g.active=false;return {data:d,valeur:{vue:vueFile(d,owner)}};}
+  // 5.459.1 : un envoi « à vérifier » n'arrête plus toute la file (il bloquait chaque favori suivant, sans fin) : il reste écarté
+  //    pour SON favori seulement (jamais renvoyé, `connus` au lancement), les autres partent.
+  if(expirerBail(d,maintenant))return {data:d,valeur:{vue:vueFile(d,owner)}};   // 5.459.1 : constaté, la file continue ensuite
+  if(abandonRetient(d.enCours,maintenant))return {valeur:{vue:vueFile(d,owner)}};   // la tentative perdue retient encore le compte (grâce)
+  // Une tentative vivante (bail renouvelé) : on attend. Une tentative abandonnée garde son jeton (un accusé tardif exact peut
+  //    encore la régler) jusqu'à ce qu'une nouvelle la remplace, sa grâce passée.
+  if(d.enCours&&!d.enCours.abandonne)return {valeur:{vue:vueFile(d,owner)}};
   const t=d.tentatives.filter(x=>x>maintenant-3600000);
   const prochain=Math.max(g.prochain||0,d.prochainGlobal||0);
   if(maintenant<prochain)return {valeur:{vue:{...vueFile(d,owner),prochain}}};
   const j=g.jobs.find(x=>x.etat==='attente');
   if(!j){g.active=false;return {data:d,valeur:{vue:vueFile(d,owner)}};}
+  // 5.459.1 (revue 2, défaut 2) : « Pause » de l'agent (tenue chez VRM) : un favori AUTOMATIQUE en file ATTEND — ni réservé, ni
+  //    annulé ; « Reprendre » le libère.
+  if(j.auto&&g.auto?.pauseAgent)return {valeur:{vue:{...vueFile(d,owner),raison:'Agent favoris en pause : rien ne part. « Reprendre » le relance.'}}};
   // (2 nov., mode auto) Un message AUTOMATIQUE ne part que si le mode est encore
   // allumé, sans pause, dans ses horaires : sinon il est annulé (rien n'est parti,
   // le favori pourra être repris plus tard par le mode auto).
@@ -148,7 +220,7 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi=''}){
   d.prochainGlobal=g.prochain;
   return {data:d,valeur:{vue:vueFile(d,owner),travail:{...j,jeton,suivi}}};
 }
-export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=null,variante=null,apresMs=null,etape=null,cause=null}){
+export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=null,variante=null,apresMs=null,etape=null,cause=null,aucunEnvoi=false}){
   d=initialiserFile(d);const e=d.enCours,g=d.groupes[owner];
   if(!e||e.owner!==owner||e.jeton!==jeton)return {valeur:vueFile(d,owner)};
   const j=g.jobs.find(x=>x.id===e.id);
@@ -157,12 +229,14 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   if(!['envoye','ignore','refuse','incertain'].includes(resultat))throw new RefusFavoris('Accusé invalide.',400);
   if(['envoye','ignore'].includes(resultat)&&!e.autorise)throw new RefusFavoris('Cette tentative n’a pas été autorisée par le serveur.');
   const fin=Math.max(e.at,Number.isSafeInteger(maintenant)?maintenant:e.at);
-  if(resultat==='ignore'){
+  // 5.455.4 : un favori sauté APRÈS une écriture chez Vinted (la conversation ouverte) garde SON rythme (20–60 s au hasard) :
+  //    seul un saut sans rien d'écrit rend sa place et son temps.
+  if(resultat==='ignore'&&!(Number.isInteger(ecrits)&&ecrits>=1)){
     d.tentatives=d.tentatives.filter(t=>t!==e.at);g.prochain=e.prochainAvant||0;d.prochainGlobal=e.globalAvant||0;
   }else{d.tentatives=d.tentatives.map(t=>t===e.at?fin:t);g.prochain=Math.max(g.prochain||0,fin+(Number.isSafeInteger(e.delai)?e.delai:j.intervalleMinutes*60000));d.prochainGlobal=g.prochain;}
-  const raisons=['article_vendu','ecran_inactif','compte_vinted_absent','quota_extension','pause_vinted','conversation_deja_contactee','historique_non_verifie','identite_non_confirmee','autorisation_expiree','compte_vinted_different','extension_indisponible','session_extension','vinted_refus','creation_non_confirmee','reponse_inconnue','onglet_vinted','offre_refusee','offre_prix_inconnu','offre_incertaine','conversation_existante','vinted_frein','vinted_robot','tout_arrete','trop_tard','annonce_indisponible','texte_interdit','texte_refuse','offre_sous_plancher','conversation_refusee','element_introuvable','favori_trop_ancien'];
+  const raisons=['acheteur_a_repondu','article_vendu','ecran_inactif','compte_vinted_absent','quota_extension','pause_vinted','conversation_deja_contactee','historique_non_verifie','identite_non_confirmee','autorisation_expiree','compte_vinted_different','extension_indisponible','session_extension','vinted_refus','creation_non_confirmee','reponse_inconnue','onglet_vinted','offre_refusee','offre_prix_inconnu','offre_incertaine','offre_apres_message','offre_annonce_demande','conversation_existante','vinted_frein','vinted_robot','tout_arrete','trop_tard','annonce_indisponible','texte_interdit','texte_refuse','offre_sous_plancher','conversation_refusee','telephone_a_verifier','element_introuvable','favori_trop_ancien','notification_pas_trouvee','fil_non_relu','destinataire_different','article_different','variable_manquante'];
   if(raisons.includes(raison))j.raison=raison;
-  j.etat=resultat;d.enCours=null;
+  j.etat=resultat;d.enCours=null;delete g.raisonCode;delete g.raisonRefus;delete g.raisonN;
   // (22 nov.) L'étape et la classe de la cause, rangées sur la ligne (liste blanche : des noms de code, jamais un texte).
   if(typeof etape==='string'&&ETAPE_ACCUSE.test(etape))j.etape=etape;else delete j.etape;
   if(typeof cause==='string'&&CAUSE_ACCUSE.test(cause))j.cause=cause;else delete j.cause;
@@ -171,6 +245,10 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   // Combien d'écritures sont parties chez Vinted (5.309) : 0 ⇒ rien n'est parti,
   // le mode auto pourra reprendre ce favori. Inconnu ⇒ jamais repris.
   if(Number.isInteger(ecrits)&&ecrits>=0&&ecrits<=3)j.ecrits=ecrits;
+  // 5.459.1 (revue 2, défaut 4) : ni offre ni message partis (la conversation seule ouverte : offre refusée, 404, prix ou transaction
+  //    pas prouvés) ⇒ ce favori RESTE envoyable (« Pas envoyé · la raison », « Envoyer ») ; jamais deux fois une offre ou un message
+  //    réellement partis. Un favori automatique n'en profite jamais (aucune boucle de l'agent).
+  if(!j.auto&&resultat==='refuse'&&aucunEnvoi===true&&RIEN_PARTI_RELANCABLE.includes(raison))j.aucunEnvoi=true;else delete j.aucunEnvoi;
   j.traiteLe=fin;if(resultat==='envoye')j.envoyeLe=fin;
   // (2 nov.) Un frein de Vinted (429/403, captcha, « activité automatisée ») :
   // le mode AUTO de ce compte Vinted se met en pause 24 h, pour tous les
@@ -194,18 +272,46 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
   const attendQuota=!j.auto&&resultat==='refuse'&&j.raison==='quota_extension'&&j.ecrits===0&&(Number(j.attentesQuota)||0)<QUOTA_ATTENTES_MAX;
   // (20 nov., ext. 5.410 `messagesmalins`) Vinted a refusé UNE version du texte : l'extension ne la tire plus jamais ;
   // s'il en reste d'autres, la file CONTINUE (au plus 2 refus de texte par lot, puis elle s'arrête et le dit).
+  const attendNotif=!j.auto&&resultat==='refuse'&&j.raison==='notification_pas_trouvee'&&j.ecrits===0&&(Number(j.attentesNotif)||0)<NOTIF_ATTENTES_MAX;
   const autreVersion=!j.auto&&resultat==='refuse'&&j.raison==='texte_refuse'&&Array.isArray(j.variantes)&&j.variantes.length>0&&(Number(g.refusTexte)||0)<2;
-  if(autreVersion){g.refusTexte=(Number(g.refusTexte)||0)+1;g.raison='Vinted a refusé une version de ton message : VRM ne la réutilise plus et continue avec tes autres versions.';if(!g.jobs.some(x=>x.etat==='attente'))g.active=false;}
+  if(attendNotif){j.etat='attente';delete j.raison;delete j.traiteLe;j.attentesNotif=(Number(j.attentesNotif)||0)+1;
+    // Les AUTRES favoris passent d'abord (ce favori repart en fin de file) ; seul, il attend NOTIF_ATTENTE_MS.
+    if(g.jobs.some(x=>x!==j&&x.etat==='attente')){g.jobs.splice(g.jobs.indexOf(j),1);g.jobs.push(j);}else{g.prochain=Math.max(g.prochain||0,fin+NOTIF_ATTENTE_MS);d.prochainGlobal=g.prochain;}
+    g.raison='Notification d’un favori en recherche : rien n’est parti pour lui, VRM le réessaie seul après les autres.';}
+  else if(autreVersion){g.refusTexte=(Number(g.refusTexte)||0)+1;g.raison='Vinted a refusé une version de ton message : VRM ne la réutilise plus et continue avec tes autres versions.';if(!g.jobs.some(x=>x.etat==='attente'))g.active=false;}
   // (22 nov.) Un refus qui ne tient qu'à CE favori, rien d'écrit : il est sauté, la file CONTINUE (au plus REFUS_LOCAUX_MAX de suite).
-  else if(refusLocalIci){g.refusLocaux=(Number(g.refusLocaux)||0)+1;g.raison='Un favori n’a pas pu être ouvert sur Vinted (rien n’est parti pour lui) : VRM continue avec les suivants.';if(!g.jobs.some(x=>x.etat==='attente')){g.active=false;g.raison='Sélection traitée ou file arrêtée.';}}
+  else if(refusLocalIci){g.refusLocaux=(Number(g.refusLocaux)||0)+1;
+    // 5.440.1 (Julien, 23 nov. : « plusieurs favoris de suite » dit après UN seul refus) : la phrase nomme CE refus (sa raison),
+    //    et un code la fait traduire par l'extension (`raisonCode`) — le texte français reste pour l'app.
+    const rr=MOTS_REFUS[raison]?raison:'autre';g.raisonCode='local_saute';g.raisonRefus=rr;g.raison=phraseRaisonFile('local_saute',{refus:rr});if(!g.jobs.some(x=>x.etat==='attente')){g.active=false;g.raison='Sélection traitée ou file arrêtée.';g.raisonCode='traitee';}}
   else if(attendQuota){j.etat='attente';delete j.raison;delete j.traiteLe;j.attentesQuota=(Number(j.attentesQuota)||0)+1;const att=Number.isSafeInteger(apresMs)&&apresMs>=5000&&apresMs<=3600000?apresMs:QUOTA_ATTENTE_MS;g.prochain=Math.max(e.prochainAvant||0,fin+att);d.prochainGlobal=g.prochain;g.raison='La limite d’actions de l’heure est atteinte : les messages suivants partent dès qu’une place se libère.';}
+  // 5.455.4 : un saut « conversation ouverte mais pas relue / historique illisible » compte dans les refus de suite ; au 3ᵉ, la
+  //    file s'arrête et le dit (plus jamais une conversation vide ouverte avec chaque acheteur de la file).
+  // 5.455.4 (C4) : une conversation ouverte mais pas encore relue chez Vinted n'est pas perdue : le favori repart UNE fois, après
+  //    les autres (rien n'est parti pour lui : ni offre ni message, le registre de l'extension le dit) ; ensuite il compte ci-dessous.
+  else if(!j.auto&&resultat==='ignore'&&raison==='fil_non_relu'&&(Number(j.attentesFil)||0)<1){j.etat='attente';delete j.raison;delete j.traiteLe;j.attentesFil=(Number(j.attentesFil)||0)+1;
+    if(g.jobs.some(x=>x!==j&&x.etat==='attente')){g.jobs.splice(g.jobs.indexOf(j),1);g.jobs.push(j);}
+    g.raison='Une conversation pas encore relue chez Vinted : VRM réessaie ce favori après les autres.';}
+  else if(!j.auto&&sautSuspect({resultat,raison,ecrits:j.ecrits})){g.refusLocaux=(Number(g.refusLocaux)||0)+1;
+    if(g.refusLocaux>=REFUS_LOCAUX_MAX){g.active=false;g.raisonCode='locaux_suite';g.raisonRefus=raison;g.raisonN=g.refusLocaux;g.raison=phraseRaisonFile('locaux_suite',{refus:raison,n:g.refusLocaux});}
+    else if(!g.jobs.some(x=>x.etat==='attente')){g.active=false;g.raison='Sélection traitée ou file arrêtée.';g.raisonCode='traitee';}}
   else if(j.auto&&['envoye','ignore'].includes(resultat)){if(!g.jobs.some(x=>x.etat==='attente'))g.active=false;}
-  else if(!['envoye','ignore'].includes(resultat)){g.active=false;g.raison=refusLocal({resultat,raison,ecrits:j.ecrits,cause:j.cause,etape:j.etape})?'La page de Vinted n’a pas montré ce que VRM attendait pour plusieurs favoris de suite : la file est arrêtée, rien n’est parti pour eux. Ouvre Vinted dans l’onglet de travail, vérifie que la cloche et la messagerie s’affichent, puis touche « Reprendre ».':raison==='article_vendu'?'Article vendu : aucun message envoyé pour cette tentative. Les messages restants ne sont pas envoyés.':raison==='annonce_indisponible'?'Annonce réservée, masquée, fermée ou supprimée : aucun message envoyé pour cette tentative. Les messages restants ne sont pas envoyés.':raison==='ecran_inactif'?'Écran des favoris quitté avant le départ. Les messages restants ne sont pas envoyés.':raison==='vinted_robot'&&!j.auto?'Vinted a refusé l’envoi (protection anti-robot) : la file est en pause, rien ne part. Si Vinted affiche une vérification sur vinted.fr, fais-la ; puis « Reprendre » sur la carte VRM de vinted.fr (on reprend plus doucement pendant 24 h).':resultat==='incertain'?'Réponse incertaine : vérifie la conversation sur Vinted. Aucun renvoi automatique.':RAISONS_FAVORIS[raison]?`${RAISONS_FAVORIS[raison]} Les messages restants ne sont pas envoyés.`:'Vinted ou l’extension a interrompu la file. Les messages restants ne sont pas envoyés.';}
-  else {if(!g.jobs.some(x=>x.etat==='attente'))g.active=false;if(!g.active)g.raison='Sélection traitée ou file arrêtée.';}
+  // 5.459.1 (Julien, 28 nov. : « 2 favoris sélectionnés, Envoyer : les deux doivent partir ») : un favori refusé ou « à vérifier »
+  //    n'arrête plus les AUTRES. Seuls « Tout arrêter » et la vérification de Vinted arrêtent la file. Une attente qui ne tient
+  //    pas à ce favori (pause 403/429 de Vinted, onglet, compte, session, autorisation), rien d'écrit, le remet en attente
+  //    (3 fois au plus) : la file ATTEND, elle ne refuse pas. Jamais deux fois : un favori « à vérifier » ou refusé après une
+  //    écriture reste connu (`connus`).
+  else if(!j.auto&&!['envoye','ignore'].includes(resultat)&&!ARRETS_FILE.includes(raison)&&!refusLocal({resultat,raison,ecrits:j.ecrits,cause:j.cause,etape:j.etape})&&(g.jobs.some(x=>x!==j&&x.etat==='attente')||(resultat==='refuse'&&ATTENTES_FILE.includes(raison)&&j.ecrits===0&&(Number(j.reessais)||0)<3))){   // le 3ᵉ refus « local » de suite garde son arrêt (plus bas) ; le DERNIER favori garde la phrase précise d'avant
+    if(resultat==='refuse'&&ATTENTES_FILE.includes(raison)&&j.ecrits===0&&(Number(j.reessais)||0)<3){j.etat='attente';delete j.raison;delete j.traiteLe;j.reessais=(Number(j.reessais)||0)+1;g.prochain=Math.max(g.prochain||0,fin+ATTENTE_FILE_MS);d.prochainGlobal=g.prochain;g.raison='Une attente de Vinted ou de l’extension : ce favori repart tout seul dans un instant.';}
+    else if(!g.jobs.some(x=>x.etat==='attente')){g.active=false;g.raison='Sélection traitée ou file arrêtée.';g.raisonCode='traitee';}
+    else g.raison=RAISONS_FAVORIS[raison]?`${RAISONS_FAVORIS[raison]} VRM continue avec les favoris suivants.`:resultat==='incertain'?'Réponse incertaine pour un favori : vérifie sa conversation sur Vinted. VRM continue avec les suivants.':'Un favori n’est pas parti : VRM continue avec les suivants.';
+  }
+  else if(!['envoye','ignore'].includes(resultat)){g.active=false;const suite=!j.auto&&refusLocal({resultat,raison,ecrits:j.ecrits,cause:j.cause,etape:j.etape});if(suite){g.raisonCode='locaux_suite';g.raisonRefus=MOTS_REFUS[raison]?raison:'autre';g.raisonN=(Number(g.refusLocaux)||0)+1;}g.raison=suite?phraseRaisonFile('locaux_suite',{refus:g.raisonRefus,n:g.raisonN}):raison==='article_vendu'?'Article vendu : aucun message envoyé pour cette tentative. Les messages restants ne sont pas envoyés.':raison==='annonce_indisponible'?'Annonce réservée, masquée, fermée ou supprimée : aucun message envoyé pour cette tentative. Les messages restants ne sont pas envoyés.':raison==='ecran_inactif'?'Écran des favoris quitté avant le départ. Les messages restants ne sont pas envoyés.':raison==='vinted_robot'&&!j.auto?'Vinted a refusé l’envoi (protection anti-robot) : la file est en pause, rien ne part. Si Vinted affiche une vérification sur vinted.fr, fais-la ; puis « Reprendre » sur la carte VRM de vinted.fr (on reprend plus doucement pendant 24 h).':resultat==='incertain'?'Réponse incertaine : vérifie la conversation sur Vinted. Aucun renvoi automatique.':RAISONS_FAVORIS[raison]?`${RAISONS_FAVORIS[raison]} Les messages restants ne sont pas envoyés.`:'Vinted ou l’extension a interrompu la file. Les messages restants ne sont pas envoyés.';}
+  else {if(!g.jobs.some(x=>x.etat==='attente'))g.active=false;if(!g.active){g.raison='Sélection traitée ou file arrêtée.';g.raisonCode='traitee';}}
   // (28 oct.) La file vient de se TERMINER (finie ou interrompue) : son bilan,
   // une seule fois (la transition active → inactive), pour la notification.
   const valeur=vueFile(d,owner);if(nouvelleDemande)valeur.nouvelleDemande=nouvelleDemande;
-  if(etaitActive&&!g.active&&!j.auto){const lot=g.jobs.filter(x=>x.lot===g.lot);const n=k=>lot.filter(x=>x.etat===k).length;valeur.fin={lot:g.lot||null,total:lot.length,envoyes:n('envoye'),incertains:n('incertain'),interrompus:n('refuse'),interrompue:!['envoye','ignore'].includes(resultat)&&!autreVersion,bilan:bilanFavoris(lot)};}
+  if(etaitActive&&!g.active&&!j.auto){const lot=g.jobs.filter(x=>x.lot===g.lot);const n=k=>lot.filter(x=>x.etat===k).length;valeur.fin={lot:g.lot||null,total:lot.length,envoyes:n('envoye'),incertains:n('incertain'),interrompus:n('refuse'),interrompue:(!['envoye','ignore'].includes(resultat)&&!autreVersion)||g.raisonCode==='locaux_suite',bilan:bilanFavoris(lot)};}
   return {data:d,valeur};
 }
 // (29 oct., revue) Une offre (même un simple %) ne part que d'une extension ≥ 5.280 : avant, elle
@@ -214,7 +320,7 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
 export const exige5280=j=>!!j?.offre||Number.isInteger(j?.pourcentage)&&j.pourcentage>0;
 export function consommerFile(d,{owner,jeton,maintenant,version5281=true,version5280=true,version5309=true}){
   d=initialiserFile(d);const e=d.enCours,g=d.groupes[owner];
-  if(!e||e.owner!==owner||e.jeton!==jeton||e.autorise||!g?.active||maintenant<e.at||maintenant-e.at>60000)throw new RefusFavoris('L’autorisation d’envoi n’est plus disponible. Aucun renvoi automatique.');
+  if(!e||e.owner!==owner||e.jeton!==jeton||e.autorise||!g?.active||maintenant<e.at||maintenant-depuisBail(e)>60000||maintenant-e.at>BAIL_MAX_MS)throw new RefusFavoris('L’autorisation d’envoi n’est plus disponible. Aucun renvoi automatique.');
   const j=g.jobs.find(x=>x.id===e.id);if(j?.etat!=='reserve')throw new RefusFavoris('La tentative n’est plus disponible.');
   if(!version5280&&exige5280(j))throw new RefusFavoris('Mets à jour l’extension (5.281) : celle-ci n’envoie pas la vraie offre Vinted aux favoris. Rien n’a été envoyé.');
   if(!version5281&&exige5281(j))throw new RefusFavoris('Mets à jour l’extension (5.281) : celle-ci ne sait pas faire les variables du message ni cette offre. Rien n’a été envoyé.');
@@ -223,6 +329,7 @@ export function consommerFile(d,{owner,jeton,maintenant,version5281=true,version
   // les freins de Vinted (captcha, activité automatisée) pour la pause de 24 h.
   if(j.auto&&!version5309)throw new RefusFavoris('Mets à jour l’extension (5.309) pour le mode automatique des favoris. Rien n’a été envoyé.');
   if(j.auto&&(g.auto?.reglages?.actif!==true||(d.pauseAutoJusqua||0)>maintenant))throw new RefusFavoris('Mode automatique éteint ou en pause : rien n’a été envoyé.');
+  if(j.auto&&g.auto?.pauseAgent)throw new RefusFavoris('Agent favoris en pause : rien n’a été envoyé.');   // 5.459.1 (revue 2, défaut 2)
   // (20 nov., ext. 5.410.3 `favorisbleam`) `aimes` : combien d'articles de CE compte la personne a mis en favori dans la file
   // (le message « lot » part à partir de 2, une fois par personne, côté extension).
   e.autorise=true;
@@ -230,8 +337,33 @@ export function consommerFile(d,{owner,jeton,maintenant,version5281=true,version
 }
 export function verifierReservation(d,{owner,jeton,maintenant}){
   d=initialiserFile(d);const e=d.enCours;
-  if(!e||e.owner!==owner||e.jeton!==jeton||!e.autorise||!d.groupes[owner]?.active||maintenant<e.at||maintenant-e.at>90000)throw new RefusFavoris('La file est arrêtée ou l’autorisation a expiré.');
+  if(!e||e.owner!==owner||e.jeton!==jeton||!e.autorise||!d.groupes[owner]?.active||maintenant<e.at||maintenant-depuisBail(e)>90000||maintenant-e.at>BAIL_MAX_MS)throw new RefusFavoris('La file est arrêtée ou l’autorisation a expiré.');
   return {valeur:{autorise:true}};
+}
+// 7 déc. (Julien : « Vinted a refusé une demande », sur une extension d'avant le sas des favoris — 5.557 et 5.561 — restée dans
+//    un de ses Chrome : « ça ne doit plus être possible ») — une extension plus ancienne que `VERSION_FAVORIS_MIN` n'envoie plus
+//    RIEN aux favoris Vinted. Refusé à `consommer`, AVANT toute requête chez Vinted : la réservation est rendue (le favori revient
+//    « en attente », sa place et son temps aussi), la file s'arrête avec la raison ; après la mise à jour, « Reprendre ».
+export const VERSION_FAVORIS_MIN='5.561.0';
+export const MESSAGE_EXTENSION_PERIMEE='Mets à jour l’extension VRM (5.561 ou plus) dans ce navigateur : celle-ci est trop ancienne pour envoyer aux favoris sans risque. Rien n’a été envoyé.';
+export function versionAuMoins(v,min=VERSION_FAVORIS_MIN){
+  const a=/^(\d{1,4})\.(\d{1,5})\.(\d{1,5})$/.exec(String(v||''));const b=/^(\d+)\.(\d+)\.(\d+)$/.exec(min);
+  if(!a||!b)return false;
+  for(let i=1;i<=3;i++){if(Number(a[i])!==Number(b[i]))return Number(a[i])>Number(b[i]);}
+  return true;
+}
+export function refuserExtensionPerimee(d,{owner,jeton}){
+  d=initialiserFile(d);const g=d.groupes[owner];if(!g)return {valeur:vueFile(d,owner)};
+  const e=d.enCours;let auto=false;
+  if(e&&e.owner===owner&&e.jeton===jeton&&!e.autorise){
+    const j=g.jobs.find(x=>x.id===e.id);if(j&&j.etat==='reserve')j.etat='attente';auto=!!j?.auto;
+    d.tentatives=d.tentatives.filter(t=>t!==e.at);g.prochain=e.prochainAvant||0;d.prochainGlobal=e.globalAvant||0;d.enCours=null;
+  }
+  // Le mode automatique n'est jamais arrêté par là (il n'a pas de « Reprendre ») : chaque tentative de la vieille extension est
+  // refusée de la même façon, sans rien chez Vinted ; une extension à jour la reprend au tour suivant.
+  if(!auto)g.active=false;
+  g.raison=MESSAGE_EXTENSION_PERIMEE;
+  return {data:d,valeur:vueFile(d,owner)};
 }
 export function arreterFile(d,owner){
   d=initialiserFile(d);const g=d.groupes[owner];if(!g)return {valeur:vueFile(d,owner)};
@@ -245,7 +377,24 @@ export function arreterFile(d,owner){
 export function reprendreFile(d,{owner,maintenant}){
   d=initialiserFile(d);const g=d.groupes[owner];
   if(!g||g.active===true||!g.jobs.some(x=>x.etat==='attente'&&!x.auto&&(!g.lot||x.lot===g.lot)))throw new RefusFavoris('Il n’y a plus rien à reprendre : relance depuis la liste de tes favoris.',409);
-  g.active=true;g.raison='';g.prochain=maintenant;d.prochainGlobal=maintenant;
+  // 5.440.1 : « Reprendre » repart d'un compte de refus « de suite » à zéro.
+  g.active=true;g.raison='';g.refusLocaux=0;delete g.raisonCode;delete g.raisonRefus;delete g.raisonN;g.prochain=maintenant;d.prochainGlobal=maintenant;
+  return {data:d,valeur:vueFile(d,owner)};
+}
+// 26 nov. (Julien, ext. 5.453.2 : « Pas parti · Vérifie les envois incertains », toute la file bloquée sans geste) : SON choix
+// tranche UN envoi incertain, sur sa ligne. « C'est parti » ⇒ envoyé (jamais recontacté) ; « Pas parti » ⇒ refusé SANS écriture
+// (`ecrits: 0` : il pourra être choisi à nouveau, par lui). Jamais un renvoi automatique : rien ne repart d'ici.
+// 5.476 (`favorispage`) : `preuve: 'page'` — l'extension a RELU la conversation par la page (le message vu, ou aucun message de lui) :
+// la même décision, la raison dit d'où elle vient (`vu_page` / `pas_vu_page`).
+export function trancherIncertain(d,{owner,notificationId,parti,maintenant,preuve}){
+  d=initialiserFile(d);const g=d.groupes[owner];
+  if(typeof notificationId!=='string'||!notificationId||notificationId.length>160||typeof parti!=='boolean')throw new RefusFavoris('Choix invalide.',400);
+  const j=g&&g.jobs.find(x=>x.notificationId===notificationId&&x.etat==='incertain');
+  if(!j)throw new RefusFavoris('Cet envoi n’est plus à vérifier.');
+  const page=preuve==='page';
+  if(parti){j.etat='envoye';j.raison=page?'vu_page':'confirme_vendeur';}else{j.etat='refuse';j.raison=page?'pas_vu_page':'pas_parti_vendeur';j.ecrits=0;}
+  j.traiteLe=maintenant;j.tranche=parti?'parti':'pas_parti';
+  if(!g.jobs.some(x=>x.etat==='incertain')&&/vérifi/i.test(String(g.raison||'')))delete g.raison;
   return {data:d,valeur:vueFile(d,owner)};
 }
 export function cloreIncertains(d,{owner,maintenant}){
@@ -254,7 +403,7 @@ export function cloreIncertains(d,{owner,maintenant}){
   if(!g.jobs.some(x=>['incertain','reserve'].includes(x.etat)))throw new RefusFavoris('Aucune tentative incertaine à clôturer.');
   const intervalle=Math.max(...g.jobs.filter(x=>['incertain','reserve'].includes(x.etat)).map(x=>x.intervalleMinutes));
   if(d.enCours?.owner===owner){
-    if(maintenant-d.enCours.at<=120000)throw new RefusFavoris('La tentative peut être encore en cours. Attends deux minutes avant de la clôturer.');
+    if(!bailExpire(d.enCours,maintenant))throw new RefusFavoris('La tentative peut être encore en cours. Attends deux minutes avant de la clôturer.');
     d.enCours=null;
   }
   for(const j of g.jobs){if(['incertain','reserve'].includes(j.etat))j.etat='verifie';else if(j.etat==='attente')j.etat='annule';}

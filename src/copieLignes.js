@@ -110,9 +110,26 @@ export function stockageIdb(idb = (typeof indexedDB !== 'undefined' ? indexedDB 
     });
   };
   return {
+    // (30 nov., vitesse-5) UN ALLER-RETOUR, PAS UN PAR LIGNE. Mesuré (banc iphone-rapide, 390, ouverture au chaud, ×4) :
+    // chaque réponse d'IndexedDB (une par `get`, une par pas de curseur) est une tâche du fil principal, qui attend son tour
+    // derrière les rendus (jusqu'à ~1 s chacune). Le rangement parcourait TOUT le magasin pas à pas (un curseur sur les
+    // valeurs : chaque copie relue) dans une transaction d'écriture — et les lectures suivantes (boîtes de réception,
+    // dressings de la cloche) attendaient sa fin : 1 à 5 s. Mêmes entrées lues, mêmes entrées écrites ou effacées :
+    //   · `lire` : les entrées de CETTE famille et de CE compte d'un seul `getAll` (bornes de clé), seulement celles
+    //     demandées, mêmes contrôles (uid, id, famille) ; sans `getAll` (ancien navigateur) : un `get` par ligne, comme avant ;
+    //   · `ecrire` : les copies d'un AUTRE compte VRM partent par deux plages de clés (tout ce qui n'a pas le préfixe
+    //     `${uid}|`, la seule forme de clé écrite ici), sans les lire.
     async lire(uid, famille, ids) {
       const out = new Map();
+      const voulus = new Set(ids);
+      const garder = (e) => { if (e && e.uid === uid && voulus.has(e.id) && e.id !== undefined && e.f === famille && !out.has(e.id)) out.set(e.id, { v: e.v, row: e.row }); };
       await tx('readonly', (s) => {
+        const prefixe = `${uid}|${famille}|`;
+        if (ids.length > 1 && typeof s.getAll === 'function' && typeof IDBKeyRange !== 'undefined') {
+          const rq = s.getAll(IDBKeyRange.bound(prefixe, `${uid}|${famille}}`, false, true));
+          rq.onsuccess = () => { for (const e of rq.result || []) if (e && e.k === prefixe + e.id) garder(e); };
+          return out;
+        }
         for (const id of ids) {
           const rq = s.get(`${uid}|${famille}|${id}`);
           rq.onsuccess = () => { const e = rq.result; if (e && e.uid === uid && e.id === id && e.f === famille) out.set(id, { v: e.v, row: e.row }); };
@@ -124,8 +141,13 @@ export function stockageIdb(idb = (typeof indexedDB !== 'undefined' ? indexedDB 
     async ecrire(uid, famille, lignes) {
       await tx('readwrite', (s) => {
         // Un seul compte VRM sur l'appareil : les copies d'un autre uid partent.
-        const c = s.openCursor();
-        c.onsuccess = () => { const cur = c.result; if (!cur) return; if (!cur.value || cur.value.uid !== uid) cur.delete(); cur.continue(); };
+        if (typeof IDBKeyRange !== 'undefined') {
+          s.delete(IDBKeyRange.upperBound(`${uid}|`, true));
+          s.delete(IDBKeyRange.lowerBound(`${uid}}`));
+        } else {
+          const c = s.openCursor();
+          c.onsuccess = () => { const cur = c.result; if (!cur) return; if (!cur.value || cur.value.uid !== uid) cur.delete(); cur.continue(); };
+        }
         for (const l of lignes) s.put({ k: `${uid}|${famille}|${l.id}`, uid, f: famille, id: l.id, v: l.v, row: l.row });
         return true;
       });
@@ -174,6 +196,15 @@ export async function lireAvecCopie({ uid, famille, ids, lireVersions, lireLigne
     return Array.isArray(r) ? { ok: true, rows: r, telecharges: tous, depuisCopie: [] } : { ok: false };
   };
   if (!uid || !tous.length || !stockage) return direct();
+  // (30 nov., vitesse-5) LES VERSIONS PARTENT EN MÊME TEMPS QUE LA LECTURE DE L'APPAREIL. Mesuré (banc iphone-rapide, 390,
+  // ouverture au chaud, ×4) : la copie de l'appareil (IndexedDB) rendait la main en 0,7 à 1,3 s sur un fil occupé, et la
+  // lecture des versions (quelques centaines d'octets) ne partait qu'ENSUITE — puis attendait encore ~1,7 s son tour :
+  // boîtes de réception et dressings de la cloche ~2,5 s, les commandes ~1,6 s. Les versions ne dépendent pas de la copie :
+  // elles partent ici, et sont attendues À LEUR PLACE (même réponse, même repli, même ordre de décision). Hors ligne au
+  // départ : rien ne part (le chemin d'avant, inchangé) ; passé hors ligne pendant la lecture de l'appareil : la réponse
+  // des versions est ignorée, le chemin hors ligne d'avant est suivi.
+  const horsLigneAuDepart = typeof horsLigne === 'function' && horsLigne();
+  const versTot = horsLigneAuDepart ? null : Promise.resolve().then(() => lireVersions(tous)).catch(() => null);
   let copies = new Map();
   try { copies = (await stockage.lire(uid, famille, tous)) || new Map(); } catch (_) { copies = new Map(); }
   // (11 nov.) HORS LIGNE MESURÉ (aucune requête ne peut partir) : la copie de l'appareil
@@ -187,7 +218,7 @@ export async function lireAvecCopie({ uid, famille, ids, lireVersions, lireLigne
     const rows = tous.filter((id) => copies.has(id)).map((id) => copies.get(id).row);
     return { ok: true, rows, telecharges: [], depuisCopie: tous.filter((id) => copies.has(id)), horsLigne: true, manquent: tous.filter((id) => !copies.has(id)) };
   }
-  const vers = await Promise.resolve().then(() => lireVersions(tous)).catch(() => null);
+  const vers = await (versTot || Promise.resolve().then(() => lireVersions(tous)).catch(() => null));
   if (!Array.isArray(vers)) {
     // Pas su : jamais la copie. L'ancien chemin (la ligne entière) ; raté ⇒ pas su,
     // et les lignes gardées sont dites « pas relues » (la copie, elle, reste).
@@ -358,7 +389,11 @@ export async function lireFamilleAvecCopie({ uid, famille, lireCompte, lireDepui
   // date plus vieille que X) — on ne devine pas laquelle, la famille est relue.
   if (m.size !== n) return entiere();
   const rows = parIdTri(m);
-  ranger(rows, t0, copie.entiere).catch(() => {});
+  // (30 nov., vitesse-5) Rien d'écrit depuis la copie (`rec` vide) : la famille gardée est déjà celle-ci, elle n'est pas
+  // réécrite (une famille entière sérialisée sur le fil à chaque ouverture). Seule l'heure de lecture `lu` de la copie
+  // reste l'ancienne : la borne X (`borneDepuis`, le plus petit de `max` et `lu`) ne peut qu'être PLUS ANCIENNE ou égale
+  // — la lecture suivante relit au moins autant de lignes, jamais moins (le compte la vérifie toujours).
+  if (rec.length) ranger(rows, t0, copie.entiere).catch(() => {});
   noterRelu([cle]);
   if (local && uid) noterVu(local, uid, maintenant());
   return { ok: true, rows, mode: 'copie', recues: rec.length };

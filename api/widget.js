@@ -20,7 +20,7 @@ import { routeSms } from './_lib/sms-mondialrelay.js';
 import { avecSuiviDuSujet, suiviDeLigne, finDeLigne, finsDesLignes, sortiParSuivis, arriveesDeLigne, relireLigneMeta, SELECT_SUIVI_META, SELECT_TRANSP_META, ligneTranspDeMeta, leverGarde, nomTransporteurSuivi, txAchatsEnRetour } from './_lib/suivi-colis.js';
 import { preuveDeTransp, contredit } from './_lib/etat-colis.js';
 import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
-import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (11 nov.) un vendeur ne mange pas l'égress des autres
+import { prendreDebit, prendreDebitPublic, refuserTropVite } from './_lib/debit-vendeur.js';   // (11 nov.) un vendeur ne mange pas l'égress des autres
 import { vendeurParIndex, ecrireIndexJeton } from './_lib/jeton-index.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
 // (9 nov., suites serveur) L'offre Solo / Pro : la règle (api/_lib/plan-regle.js, la même que l'app)
@@ -30,7 +30,10 @@ import { repondreSansCleService } from './_lib/cle-service.js';
 import { regleDuVendeur } from './_lib/plan-vendeur.js';
 import { venteHorsPlan } from './_lib/plan-regle.js';
 import { comptesHorsTotaux } from '../src/rolesComptes.js';   // (21 nov.) compte personnel hors des totaux, la règle de l'app
-import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { fetchAvecDelai } from './_lib/fetch-delai.js';
+import { moisPhotoWidget, moisVenteEmail } from './_lib/mois-widget.js';   // (30 nov., lot benefices-jours) le mois de PARIS   // (11 nov.) chaque appel sortant a un délai
+import { prefixeLike } from '../src/motifLike.js';
+import { enLigneWidget } from './_lib/enligne-widget.js';   // (1er déc.) « en ligne » : jamais un nombre de plus de 2 jours sans le dire
 // api/widget.js
 // ────────────────────────────────────────────────────────────────────────────
 // DONNÉES DU WIDGET écran d'accueil (app Scriptable sur iPhone).
@@ -54,6 +57,10 @@ const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KE
 const HEADERS = { ...sbCle(SUPABASE_KEY) };
 
 const parisDate = (off = 0) => new Date(Date.now() + off * 86400000).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+// (30 nov., bancs-minuit-morceau) Le MOIS d'un instant, à Paris (§5 chiffres). `receivedAt` et `updatedAt` sont des ISO en UTC :
+// leur `slice(0, 7)` rangeait une vente reçue le 1er entre 00:00 et 01:00/02:00 de Paris dans le mois d'AVANT (rouge de la
+// CI du 30 nov. 23:00 UTC, audit-routes-revue « salesMonth=0 »). Illisible ⇒ '' (dans aucun mois, jamais deviné).
+const moisParisDe = (t) => { const ms = Date.parse(String(t || '')); return Number.isFinite(ms) ? new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }).slice(0, 7) : ''; };
 
 // ⚠️ §4.5 — SUPABASE PLAFONNE UNE RÉPONSE À 1000 LIGNES SANS LE DIRE. À
 // 1000 utilisateurs, un balayage `email_bord_*` / `harvest_%25_*` dépasse le
@@ -227,7 +234,7 @@ async function ligneProjetee(id, cles) {
 async function colisEbayDuVendeur() {
   try {
     return resumeColisEbay(colisEbay(await lireCommandesEbayServeur({
-      lireLigne: ligneProjetee, lireToutes: (p) => fetchPaginated(scoped(p)), comptesActifs, normaliserRegistre,
+      lireLigne: ligneProjetee, lireToutes: (p) => fetchPaginated(scoped(p)), comptesActifs, normaliserRegistre, aPosterSeul: true,
     })));
   } catch (_) { return null; }
 }
@@ -255,7 +262,7 @@ async function colisAutresSites(fait, m, departs = null) {
 // où le bordereau n'a rien. Ligne légère illisible ⇒ rien de fusionné (pas su).
 async function bordRows() {
   const [b, relus] = await Promise.all([
-    fetchPaginated(scoped(`app_data?id=like.email_bord_*&select=${BORD_SELECT}`)),
+    fetchPaginated(scoped(`app_data?id=like.${prefixeLike('email_bord_')}&select=${BORD_SELECT}`)),
     fetchPaginated(scoped(REQ_RELUS)),   // (12 nov., B138) ne lève jamais : null = pas su, traité par avecRelus
   ]);
   return avecRelus(b, relus);
@@ -369,7 +376,7 @@ async function colisVentesEmailDuWidget({ txSold, sold, vivants, masques, bordsP
     const lectures = (txSold ? txSold.lueParUid : sold && sold.lueParUid) || {};
     let connues = txSold ? [...txSold].map(String) : txsDeCommandes(sold);
     const base = { mails, comptes: [...vivants], masques, panneau, lectures, bordsParTx, shipDone, bordsShipped,
-      panelBordsDone: preuves.panelBordsDone || {}, lignesEmail: preuves.lignesEmail, departs, entrants: preuves.entrants, etiquettes: preuves.etiquettes || null };
+      panelBordsDone: preuves.panelBordsDone || {}, lignesEmail: preuves.lignesEmail, departs, entrants: preuves.entrants, etiquettes: preuves.etiquettes || null, finalisees: preuves.finalisees || null };
     const r = colisVentesEmailServeur({ ...base, connues });
     if (!txSold || !r.txs.length) return r;
     const uids = [...new Set(r.txs.map((t) => String((r.ventes[t] && r.ventes[t]._acc && r.ventes[t]._acc.vinted_user_id) || '')).filter(Boolean))];
@@ -790,6 +797,9 @@ export default async function handler(req, res) {
   // (6 nov.) LES SMS DE MONDIAL RELAY envoyés par SON automatisation Raccourcis :
   // une autre clé (`vrm_sms_token`, qui ÉCRIT), une autre règle — jamais la clé du
   // widget (lecture seule, et servie sans clé à un vendeur unique en transition).
+  // (16 nov.) Lien public à jeton (widget, SMS) : un débit par adresse et par jeton AVANT toute
+  // lecture — une clé inventée ne fait plus travailler la base en boucle.
+  { const d = prendreDebitPublic(String((req.query && req.query.mode) || '') === 'sms' ? 'sms' : 'widget', req, String((req.query && (req.query.k || req.query.key)) || (req.headers && req.headers['x-vrm-key']) || '')); if (!d.ok) return refuserTropVite(res, d); }
   if (String((req.query && req.query.mode) || '') === 'sms') return routeSms(req, res, { url: SUPABASE_URL, key: SUPABASE_KEY });
   try {
     // ⚠️ MULTI-VENDEURS : on résout SON owner par la clé AVANT toute lecture, et
@@ -866,7 +876,7 @@ export default async function handler(req, res) {
     const bordsTx0 = bordsParTransaction(bords, (b) => !!cachees0[bKey0(b)]);
     const txsVinted = (txSold ? txSold : sold.filter(o => aExpedier(o)).map(o => String(o.transaction_id))).map(String).filter((t) => !ventesMasquees.has(t));
     const preuves = await lirePreuvesDepart((p) => fetchPaginated(scoped(p)), (x) => avecSuiviDuSujet(relireLigneMeta(x)));
-    const partisVinted = ventesPartiesParPreuve({ txs: txsVinted, bordsParTx: bordsTx0, shipDone, bordsShipped, panelBordsDone: preuves.panelBordsDone || {}, lignesEmail: preuves.lignesEmail, departs, entrants: preuves.entrants, etiquettes: preuves.etiquettes || null });
+    const partisVinted = ventesPartiesParPreuve({ txs: txsVinted, bordsParTx: bordsTx0, shipDone, bordsShipped, panelBordsDone: preuves.panelBordsDone || {}, lignesEmail: preuves.lignesEmail, departs, entrants: preuves.entrants, etiquettes: preuves.etiquettes || null, finalisees: preuves.finalisees || null });
     const shipTxns = new Set(txsVinted.filter((t) => !partisVinted.has(t)));
     // (8 nov.) + les ventes vues par e-mail dont le bordereau est là (le nombre de Ma journée).
     const venteEmail = await colisVentesEmailDuWidget({ txSold, sold, vivants, masques: m.vinted_accounts_hidden, bordsParTx: bordsTx0, preuves, departs, shipDone, bordsShipped });
@@ -889,7 +899,14 @@ export default async function handler(req, res) {
     const nouveauxEmail = pubRetirer ? await colisEmailDepuis(pubBrute, retiresMain, today, suivisLus, Array.isArray(bords) ? new Set(bords.map((b) => normSuivi(b && b.suivi)).filter(Boolean)) : null) : 0;
     const masques = new Set(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden.map(String) : []);
     const nouveauxVinted = pubRetirer ? colisVintedDepuis(m.vrm_colis_retirer, txBuy, pickupDone, masques, today, enRetour) : 0;
-    const pickup = pubRetirer ? pubRetirer.n + (nouveauxEmail || 0) + (nouveauxVinted || 0) : pickupVinted;
+    // (7 déc., lot serveur) LES DEUX MOITIÉS D'UN MÊME COLIS. Arrivé app fermée, un colis peut se voir DEUX fois :
+    // l'e-mail du transporteur (par n° de suivi) ET l'achat Vinted capté « au point relais » (par n° de transaction).
+    // Rien ici ne relie l'un à l'autre : additionner comptait « 2 à retirer » quand Ma journée en disait 1. Une moitié
+    // Vinted sans identité commune est « peut-être en double », jamais comptée (§5) : les deux côtés ⇒ le plus grand
+    // des deux, dit « au moins » (`pickupAuMoins`), jamais la somme.
+    const nouveauxDouteux = (nouveauxEmail || 0) > 0 && (nouveauxVinted || 0) > 0;
+    const nouveauxSurs = nouveauxDouteux ? Math.max(nouveauxEmail, nouveauxVinted) : (nouveauxEmail || 0) + (nouveauxVinted || 0);
+    const pickup = pubRetirer ? pubRetirer.n + nouveauxSurs : pickupVinted;
     // ── URGENCE D'EXPÉDITION : LA RÈGLE DE L'APP ET DES RAPPELS (22 octobre) ──
     // ⚠️ Elle sautait un bordereau IMPRIMÉ (« imprimer ne suffit pas », a
     //    décidé l'app) et ne connaissait que les ventes dont le bordereau est
@@ -944,7 +961,7 @@ export default async function handler(req, res) {
     // (`vrm_roles_comptes`) — `comptesHorsTotaux`, la règle de l'app (Ma journée, Comptabilité). Compte pas relevé ⇒ compté.
     const horsTotaux = comptesHorsTotaux(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden : [], m.vrm_roles_comptes);
     for (const s of sales) {
-      if (String(s.receivedAt || '').slice(0, 7) !== ym) continue;
+      if (moisVenteEmail(s.receivedAt) !== ym) continue;
       // (9 nov., suites serveur) SOLO : la vente d'un compte d'achat (son `uid`, rangé
       // avec l'e-mail par l'adresse de réception) n'entre dans aucun total — la règle
       // de l'app (`venteHorsPlan`). Offre pas sue, compte pas relevé ⇒ comptée.
@@ -958,7 +975,10 @@ export default async function handler(req, res) {
       else sansPrixEmails += 1;
     }
     let moneySource = 'emails';
-    const snapMois = snap && snap.updatedAt ? String(snap.updatedAt).slice(0, 7) : null;
+    // (30 nov., lot benefices-jours) Le mois de la photo = celui que l'app y écrit (`ym`, mois de Paris), sinon le mois de
+    // PARIS de son heure. Avant : `updatedAt.slice(0, 7)`, le mois UTC — une photo publiée le 1er entre 0 h et 1 h (2 h
+    // l'été) était datée du mois d'avant et refusée : le widget repassait aux e-mails (Vinted seul) jusqu'au matin.
+    const snapMois = moisPhotoWidget(snap);
     if (snap && snapMois === ym && snap.caMois != null) {
       moneyMonth = Number(snap.caMois) || 0;
       salesMonth = snap.ventesMois != null ? Number(snap.ventesMois) || 0 : salesMonth;
@@ -999,12 +1019,12 @@ export default async function handler(req, res) {
       // (29 oct.) + des achats « au point relais » en cours de vérification (ni
       // code ni n°, compte pas relu) : l'app ne les compte pas, le nombre est
       // donc un minimum — jamais présenté complet (§5).
-      pickupAuMoins: !pubRetirer || nouveauxEmail === null || nouveauxVinted === null || pubRetirer.enVerification > 0,
+      pickupAuMoins: !pubRetirer || nouveauxEmail === null || nouveauxVinted === null || nouveauxDouteux || pubRetirer.enVerification > 0,
       pickupEnVerification: pubRetirer ? pubRetirer.enVerification : null,
       // (29 oct.) Les colis de la photo que le transporteur dit, depuis, en
       // incident ou dans un statut inconnu : comptés dans `pickupAVerifier`.
       pickupDevenusAVerifier: pubRetirer ? pubRetirer.devenusAVerifier : null,
-      pickupNouveaux: pubRetirer ? (nouveauxEmail === null || nouveauxVinted === null ? null : nouveauxEmail + nouveauxVinted) : null,
+      pickupNouveaux: pubRetirer ? (nouveauxEmail === null || nouveauxVinted === null || nouveauxDouteux ? null : nouveauxEmail + nouveauxVinted) : null,
       pickupAVerifier: pubRetirer ? pubRetirer.aVerifier : null,
       pickupUrgents: pubRetirer ? pubRetirer.urgents : null,
       pickupAt: pubRetirer && pubRetirer.at ? new Date(pubRetirer.at).toISOString() : null,
@@ -1027,7 +1047,9 @@ export default async function handler(req, res) {
 
       ...recu,
       pending: snap && snap.enAttente != null ? snap.enAttente : null,
-      online: snap && snap.online != null ? snap.online : null,
+      // (1er déc., audit des données : « 21 en ligne » affiché au 17 nov., 14 jours plus tard) Le nombre et SA date ;
+      // compté il y a plus de 2 jours, ou sans date ⇒ `online: null` (« — »), la date et la raison à côté.
+      ...enLigneWidget(snap),
       unread: snap && snap.unread != null ? snap.unread : null,
       appSyncedAt: snap ? snap.updatedAt : null,
       updatedAt: new Date().toISOString(),

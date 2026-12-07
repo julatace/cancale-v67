@@ -106,7 +106,10 @@
 .vrm-b-rangee { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 @media (max-width: 767px) {
 .vrm-b-rangee{ justify-content: stretch; }
-.vrm-b-rangee > .vrm-b:not(.vrm-b-discret){ flex: 1 1 0; min-width: 0; }
+/* (26 nov., zero-rouge-bancs) Depuis le 20 nov., BoutonBase dessine le bouton NATIF (`.n-bouton`) : la rangée le partage
+   comme l'ancien `.vrm-b` (son bloc `display: contents` laisse le bouton être l'élément de la rangée ; deux gestes côte à côte, mêmes bords) — test controles-finitions-interface, 320 px. */
+.vrm-b-rangee > :is(.vrm-b:not(.vrm-b-discret), .n-bouton, .n-bouton-bloc:not([data-n-bloc="contenu"])),
+.vrm-b-rangee > .n-bouton-bloc[data-n-bloc="contenu"] > .n-bouton{ flex: 1 1 0; min-width: 0; }
 }
 /* L'action principale d'un écran : dans l'en-tête sur ordinateur (slot `right`
    de ScreenHead), dans une barre posée au-dessus de la navigation sur téléphone. */
@@ -200,8 +203,8 @@
 .vrm-avancement-barre { height: 8px; border-radius: 99px; background: var(--vrm-b-teinte-f); overflow: hidden; }
 .vrm-avancement-barre > span { display: block; height: 100%; border-radius: 99px; background: var(--vrm-accent, #16181D); transition: width .4s cubic-bezier(.23, 1, .32, 1); }
 .vrm-avancement-phrase { font-size: 13px; color: var(--vrm-ink, #38383A); line-height: 1.45; }
-.vrm-avancement-erreur { font-size: 13px; color: #B25000; line-height: 1.45; }
-:root[data-theme="dark"] .vrm-avancement-erreur { color: #EBC080; }
+.vrm-avancement-erreur { font-size: 13px; color: var(--n-ambre); line-height: 1.45; }
+:root[data-theme="dark"] .vrm-avancement-erreur { color: var(--n-ambre); }
 @media (prefers-reduced-motion: reduce) { .vrm-avancement-barre > span { transition: none; } }
 
 /* ── Achats (30 oct.) : « J'ai retiré » à la forme secondaire ────────────────
@@ -231,7 +234,7 @@
    un regard (pas faite, à vérifier) en ambre hachuré à la suite, le reste vide. */
 .vrm-avancement-barre { display: flex; }
 .vrm-avancement-barre > span { flex: 0 0 auto; }
-.vrm-avancement-barre > span.vrm-avancement-rate { border-radius: 0 99px 99px 0; background: repeating-linear-gradient(135deg, #B25000 0 4px, rgba(201, 138, 20, .45) 4px 8px); }
+.vrm-avancement-barre > span.vrm-avancement-rate { border-radius: 0 99px 99px 0; background: repeating-linear-gradient(135deg, var(--n-ambre) 0 4px, var(--n-ambre-fond) 4px 8px); }
 /* (30 oct.) Les réductions de Republier : un CHOIX, pas une action. L'actif se lit
    en surface élevée cernée d'accent — jamais plein comme le bouton principal. */
 .vrm-app-shell [data-republier-reductions].vrm-filtres > button[aria-pressed="true"],

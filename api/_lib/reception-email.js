@@ -11,7 +11,7 @@ function reglesComptes({registre,main,comptes,etats}){
  const correspondances=main[0]?.emails||{},labels=main[0]?.labels||{};
  const declarees=[...new Set(Object.keys(registre[0]?.data?.adresses||{}).map(normAdresse))].filter(a=>!estAdresseCollectrice(a));
  const etatsComptes=etats[0]?.data?.comptes||{};
- const associes=adresse=>Object.entries(correspondances).filter(([,em])=>normAdresse(em)===adresse).map(([id])=>({id,nom:String(comptes.find(c=>String(c.vinted_user_id)===id)?.login||labels[id]||'Compte Vinted').slice(0,100),bloque:etatsComptes[id]?.etat==='banni',etatLuLe:etatsComptes[id]?.at||null}));
+ const associes=adresse=>Object.entries(correspondances).filter(([,em])=>normAdresse(em)===adresse).map(([id])=>({id,nom:String(comptes.find(c=>String(c.vinted_user_id)===id)?.login||labels[id]||'Compte Vinted').slice(0,100),existe:comptes.some(c=>String(c.vinted_user_id)===id),bloque:etatsComptes[id]?.etat==='banni',etatLuLe:etatsComptes[id]?.at||null}));
  const adresseSuivie=a=>declarees.includes(normAdresse(a))?normAdresse(a):declarees.includes(sansEtiquette(a))?sansEtiquette(a):normAdresse(a);
  return {correspondances,declarees,associes,adresseSuivie};
 }
@@ -108,7 +108,7 @@ export async function lireJournalEmail({owner,url,headers,fetcher=fetchAvecDelai
   const r=x.resume&&typeof x.resume==='object'&&!Array.isArray(x.resume)?x.resume:null;
   return {id:String(x.id),at:date(x.at),sourceDate:date(x.sourceDate),etat:['integre','a-verifier','erreur'].includes(x.etat)?x.etat:'a-verifier',type:String(x.type||'information').slice(0,40),subject:String(x.subject||'').slice(0,200),from:String(x.from||'').slice(0,160),adresses,compte:lies.length===1?{id:lies[0].id,nom:lies[0].nom}:null,compteAmbigu:lies.length>1,resume:r&&JSON.stringify(r).length<=600?r:null,pj:Array.isArray(x.pieces)?Math.min(x.pieces.length,PIECES_MAX):null,lu:estLu({id:x.id,at:x.at},el)};
  });
- const adresses=[...new Set([...declarees,...Object.values(correspondances).map(normAdresse).filter(a=>a.includes('@')&&!estAdresseCollectrice(a))])].map(a=>{const c=associes(a);return {adresse:a,nom:c.length===1?c[0].nom:''};});
+ const adresses=[...new Set([...declarees,...Object.values(correspondances).map(normAdresse).filter(a=>a.includes('@')&&!estAdresseCollectrice(a))])].map(a=>{const c=associes(a);return {adresse:a,nom:c.length===1?c[0].nom:'',comptes:c.map(x=>({id:x.id,nom:x.nom,existe:x.existe}))};});   // (4 déc.) le choix de compte relie PAR IDENTITÉ (src/choixCompte.js)
  return {ok:true,page:p,parPage:pp,suite:lignes.length>pp,emails,compteurs:portee(compter(l,el)),adresses,cherche:parMots?motsRecherche(cherche):'',nonlus:!!nonlus,lus:el?'lu':'pas-su',dernierAt:!parAdresse&&l[0]&&Number.isFinite(Date.parse(l[0].at))?new Date(l[0].at).toISOString():null};
 }
 function compter(l,el){

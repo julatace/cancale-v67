@@ -39,23 +39,54 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
-import { cx, mouvementReduit, portailNatif, useDernier } from './outils.js';
+import { cx, focusables, mouvementReduit, portailNatif, useDernier } from './outils.js';
 import { Glyphe } from './icones.jsx';
+import { useSaisieDifferee } from '../composants/saisieDifferee.jsx';
+import { requeteDeLaVoix } from '../rechercheVocale.js';
+import { voixDisponible, VOIX, ecouter, ecouteEnCours, annulerVoix, effacerErreurVoix } from '../dicteeNavigateur.js';
+import { useEtatVoix, phraseVoix, OndeVoix, alignerLangueVoix } from '../composants/voix.jsx';
 
 // Ce que la coque dit aux pages qu'elle contient : { titreRendu, voletDetail }.
 export const ContexteCoque = React.createContext(null);
 
-export function ChampRecherche({ valeur = '', onChange, placeholder = '', onEnvoyer = null, onScanner = null, libelle = '', onOuvrir = null, className = '', attrs = null }) {
+// (1er déc., recherche vocale parfaite) LE MICRO des champs natifs (Annonces, Ventes, tableau de travail — les
+// champs que Julien voit) : présent seulement si le navigateur sait reconnaître la voix et qu'elle n'est pas refusée
+// (jamais un bouton mort) ; le moteur commun (src/dicteeNavigateur.js), en direct, arrêt au silence ; le texte final
+// passe par `requeteDeLaVoix` (« numéro cent vingt-quatre » ⇒ « 124 ») ; l'onde remplace la loupe pendant l'écoute ;
+// une erreur est DITE sous le champ (tr). `micro={false}` le retire ; un champ qui ouvre la loupe (`onOuvrir`) n'en a
+// pas (la loupe a le sien).
+let N_CANAL_NATIF = 0;
+export function ChampRecherche({ valeur = '', onChange, placeholder = '', onEnvoyer = null, onScanner = null, libelle = '', onOuvrir = null, className = '', attrs = null, micro = true }) {
   const ref = React.useRef(null);
+  const canalRef = React.useRef(null);
+  if (!canalRef.current) canalRef.current = 'natif-' + (++N_CANAL_NATIF);
+  const canal = canalRef.current;
+  const ev = useEtatVoix(canal);
+  const avecMicro = micro && !onOuvrir && !!onChange && voixDisponible() && !VOIX.refus;
+  const phrase = micro && !onOuvrir && voixDisponible() ? (ev.erreur || null) : null;
+  React.useEffect(() => () => { annulerVoix(canal); }, [canal]);
   const nom = libelle || placeholder || tr('natif.recherche.nom');
+  // (28 nov., vitesse-2) La lettre d'abord, l'écran ensuite : le champ peint la lettre tout de suite et l'écran la reçoit
+  // dans une transition s'il est lourd (src/composants/saisieDifferee.jsx). Même valeur au bout ; hors transition, la
+  // valeur de l'écran fait foi (champ contrôlé). Couvre Ventes, Annonces, le tableau de travail et chaque recherche native.
+  const [texte, envoyer] = useSaisieDifferee(valeur, onChange);
+  const dicter = () => {
+    alignerLangueVoix();
+    ecouter({ canal,
+      onDirect: (t, fini) => { if (!fini) envoyer(t); },
+      onFinal: (t) => { envoyer(requeteDeLaVoix(t).requete); },
+    });
+  };
   return (
     <form
       className={cx('n-recherche', className)}
       role="search"
       data-n-recherche=""
-      onSubmit={(e) => { e.preventDefault(); if (onEnvoyer) onEnvoyer(valeur); if (ref.current) ref.current.blur(); }}
+      data-voix-ecoute={ev.ecoute ? '1' : '0'}
+      style={phrase ? { position: 'relative' } : undefined}
+      onSubmit={(e) => { e.preventDefault(); if (onEnvoyer) onEnvoyer(texte); if (ref.current) ref.current.blur(); }}
     >
-      <Glyphe nom="search" taille={18} className="n-recherche-loupe"/>
+      {ev.ecoute ? <span className="n-recherche-loupe"><OndeVoix parle={ev.parle || !!texte}/></span> : <Glyphe nom="search" taille={18} className="n-recherche-loupe"/>}
       <input
         ref={ref}
         className="n-recherche-champ"
@@ -66,20 +97,28 @@ export function ChampRecherche({ valeur = '', onChange, placeholder = '', onEnvo
         autoCorrect="off"
         autoCapitalize="none"
         spellCheck={false}
-        value={valeur}
+        value={texte}
         placeholder={placeholder || tr('natif.recherche.nom')}
         aria-label={nom}
         readOnly={onOuvrir ? true : undefined}
         onClick={onOuvrir || undefined}
         onKeyDown={onOuvrir ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOuvrir(e); } } : undefined}
-        onChange={(e) => { if (onChange) onChange(e.target.value); }}
+        onChange={(e) => { if (ecouteEnCours(canal)) annulerVoix(canal); effacerErreurVoix(canal); if (onChange) envoyer(e.target.value); }}
         {...(attrs || {})}
       />
-      {valeur && !onOuvrir ? (
-        <button type="button" className="n-recherche-bouton" aria-label={tr('natif.recherche.effacer')} onClick={() => { if (onChange) onChange(''); if (ref.current) ref.current.focus(); }}>
+      {texte && !onOuvrir ? (
+        <button type="button" className="n-recherche-bouton" aria-label={tr('natif.recherche.effacer')} onClick={() => { if (onChange) envoyer(''); if (ref.current) ref.current.focus(); }}>
           <span className="n-recherche-efface" aria-hidden="true"><Glyphe nom="close" taille={12}/></span>
         </button>
       ) : null}
+      {avecMicro ? (
+        <button type="button" className="n-recherche-bouton" data-n-recherche-micro="" data-micro-ecoute={ev.ecoute ? '1' : '0'} aria-pressed={ev.ecoute}
+          aria-label={ev.ecoute ? tr('commun.arreterDictee') : tr('commun.dicterRecherche')} title={ev.ecoute ? tr('commun.ecouteParlePuis') : tr('commun.dicter')} onClick={dicter}>
+          <Glyphe nom="mic" taille={19}/>
+        </button>
+      ) : null}
+      {phrase ? <span className="n-recherche-voix" data-voix-erreur={phrase} role="status" onClick={() => effacerErreurVoix(canal)}
+        style={{ position: 'absolute', left: 0, right: 0, top: 'calc(100% + 4px)', zIndex: 5, fontSize: 13, lineHeight: 1.4, padding: '8px 12px', borderRadius: 12, background: 'var(--n-carte)', color: 'var(--n-encre)', border: '1px solid var(--n-bord)', boxShadow: '0 4px 14px rgba(0,0,0,.14)' }}>{phraseVoix(phrase)}</span> : null}
       {onScanner ? (
         <button type="button" className="n-recherche-bouton" aria-label={tr('natif.recherche.scanner')} title={tr('natif.recherche.scanner')} onClick={onScanner}>
           <Glyphe nom="scan" taille={20}/>
@@ -143,7 +182,12 @@ function useTitreReduit(refBarre, refTitre) {
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(demander) : null;
     if (ro) ro.observe(refBarre.current);
     const t = setInterval(demander, 1500);   // l'écran change d'onglet sans défiler : relu, sans coût (une lecture)
-    return () => { if (image) cancelAnimationFrame(image); clearInterval(t); document.removeEventListener('scroll', demander, true); window.removeEventListener('resize', demander); if (ro) ro.disconnect(); };
+    // (30 nov., apparition fluide — 2e vidéo de Julien, Argent : le petit titre restait dans la barre À CÔTÉ du grand titre
+    // pendant le changement d'onglet) L'écran qui change (`.vrm-main[data-ecran]`) est relu AVANT la peinture (l'observateur
+    // passe entre l'écriture de React et l'image), pas à la prochaine seconde et demie.
+    let mo = null;
+    try { const m = refBarre.current.closest('.vrm-main') || document.querySelector('.vrm-main'); if (m && typeof MutationObserver !== 'undefined') { mo = new MutationObserver(() => { if (image) { cancelAnimationFrame(image); image = 0; } verifier(); }); mo.observe(m, { attributes: true, attributeFilter: ['data-ecran'] }); } } catch (_) {}
+    return () => { if (mo) mo.disconnect(); if (image) cancelAnimationFrame(image); clearInterval(t); document.removeEventListener('scroll', demander, true); window.removeEventListener('resize', demander); if (ro) ro.disconnect(); };
   }, [refBarre, refTitre]);
 }
 
@@ -167,7 +211,8 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
   );
 }
 
-export function Page({ titre = '', actions = null, recherche = null, plein = null, className = '', attrs = null, children }) {
+// (5 déc.) `avantRecherche` : ce qui se pose juste sous le titre, AVANT la recherche (la rangée Plateformes · Comptes de Ventes).
+export function Page({ titre = '', actions = null, recherche = null, avantRecherche = null, plein = null, className = '', attrs = null, children }) {
   const coque = React.useContext(ContexteCoque);
   const refBarre = React.useRef(null), refTitre = React.useRef(null);
   const interieure = !!(coque && coque.titreRendu);
@@ -175,6 +220,8 @@ export function Page({ titre = '', actions = null, recherche = null, plein = nul
   if (interieure) {
     return (
       <div className={cx('n-page-contenu', className)} onKeyDown={fleches} data-n-avec-plein={plein ? '' : undefined} {...(attrs || {})}>
+        {coque.titreOrdi && titre ? <h1 className="n-grand-titre" data-n-titre-ordi="">{titre}</h1> : null}
+        {avantRecherche}
         {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
         {children}
         {plein ? <div className="n-page-plein" data-n-plein="">{plein}</div> : null}
@@ -189,6 +236,7 @@ export function Page({ titre = '', actions = null, recherche = null, plein = nul
         <div className="n-barre-droite">{actions != null ? actions : (coque ? coque.actions : null)}</div>
       </header>
       {titre ? <h1 className="n-grand-titre" ref={refTitre}>{titre}</h1> : null}
+      {avantRecherche}
       {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
       <ContexteCoque.Provider value={coque ? { ...coque, titreRendu: true } : { titreRendu: true, voletDetail: null }}>
         <div className="n-page-contenu" onKeyDown={fleches}>{children}</div>
@@ -285,7 +333,16 @@ export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetou
       aria-modal={volet ? undefined : 'true'}
       aria-label={titre || undefined}
       tabIndex={-1}
-      onKeyDown={(e) => { if (e.key === 'Escape' && (volet || !retourDisponible())) { e.stopPropagation(); retour(); } }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && (volet || !retourDisponible())) { e.stopPropagation(); retour(); return; }
+        // (24 nov., main-vert) Une page qui COUVRE l'écran est un dialogue modal (aria-modal) : Tab y reste, comme dans une
+        // Feuille (avant, Tab sortait vers l'écran caché dessous — banc accessibilite E5, 14 sorties sur 30).
+        if (volet || e.key !== 'Tab') return;
+        const f = focusables(ref.current); if (!f.length) { e.preventDefault(); return; }
+        const premier = f[0], dernier = f[f.length - 1], ici = document.activeElement;
+        if (e.shiftKey && (ici === premier || ici === ref.current)) { e.preventDefault(); dernier.focus(); }
+        else if (!e.shiftKey && ici === dernier) { e.preventDefault(); premier.focus(); }
+      }}
       onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}
       {...(attrs || {})}
     >

@@ -20,7 +20,31 @@ const DEFAUT_IOS = 17;
 
 const arrondi = (x) => Math.round(x * 20) / 20; // au 0,05 près : pas de zoom à 1,0312
 
+// (30 nov., S2c) LUE UNE FOIS, gardée jusqu'au prochain redimensionnement. Mesurer la racine force un recalcul de style de
+// TOUTE la page (`getComputedStyle` sur <html>, et sur iPhone une sonde ajoutée au corps) : au montage de la coque, la page
+// est déjà grande et pleine de styles à refaire (mesuré au banc iphone-rapide, 390 ×4 : ~100 ms par mesure). L'échelle de
+// l'appareil ne change qu'avec un réglage de l'appareil : elle est relue au chargement du module (page encore légère), puis
+// après chaque `resize`, `orientationchange`, retour au premier plan (`visibilitychange`, `pageshow` : réglage changé dans
+// une autre app). Un autre document (`doc`) est toujours mesuré.
+let _echelle = null;
+const _oublier = () => { _echelle = null; };
+try {
+  if (typeof window !== 'undefined') {
+    window.addEventListener('resize', _oublier, true);
+    window.addEventListener('orientationchange', _oublier, true);
+    window.addEventListener('pageshow', _oublier, true);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _oublier(); }, true);
+  }
+} catch (_) {}
+
 export function echelleTexte(doc) {
+  if (!doc && _echelle != null) return _echelle;
+  const v = mesurerEchelle(doc);
+  if (!doc) _echelle = v;
+  return v;
+}
+
+function mesurerEchelle(doc) {
   try {
     const d = (doc || document).documentElement;
     const w = (doc || document).defaultView || window;
@@ -62,3 +86,6 @@ export function marquerGrandTexte(echelle, doc) {
     }
   } catch (_) {}
 }
+
+// Première mesure au chargement du module : la page n'a encore que sa coquille (style déjà calculé, mesure presque gratuite).
+try { if (typeof document !== 'undefined' && document.body) echelleTexte(); } catch (_) {}

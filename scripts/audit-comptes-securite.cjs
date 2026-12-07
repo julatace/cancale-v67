@@ -85,7 +85,10 @@ async function audit(fichiers, bavard) {
     dit(await S.deconnecterPartout({ fetch: faux(503), url: 'https://x', apikey: 'k', jeton: 'j' }) === 'injoignable', '3.3 503 ⇒ « pas fait » (rien n\'est effacé ici)');
     dit(await S.deconnecterPartout({ fetch: faux('jette'), url: 'https://x', apikey: 'k', jeton: 'j' }) === 'injoignable', '3.4 réseau coupé ⇒ « pas fait »');
     dit(await S.deconnecterPartout({ fetch: faux(401), url: 'https://x', apikey: 'k', jeton: 'j' }) === 'refuse', '3.5 401 ⇒ session déjà morte');
-    dit(/extension/i.test(S.texteConfirmationPartout({ extension: 'liaison' })) && /mot de passe/.test(S.texteConfirmationPartout({ extension: 'ancienne' })), '3.6 la confirmation dit ce que devient l\'extension');
+    // (24 nov., textes-restes) La phrase vit dans le dictionnaire (cinq langues) : la règle rend sa CLÉ, jugée sur le français.
+    const frTR = (await import(pathToFileURL(path.join(R, 'src/i18n/langues/fr/textesRestes.js')).href)).default;
+    const phr = (x) => frTR[S.cleConfirmationPartout({ extension: x })] || '';
+    dit(/extension/i.test(phr('liaison')) && /mot de passe/.test(phr('ancienne')) && /extension/i.test(phr('inconnue')) && new Set(['liaison', 'ancienne', 'inconnue'].map(phr)).size === 3, '3.6 la confirmation dit ce que devient l\'extension');
     const fiches = { 51003: { numero: '4' }, 51001: { numero: '2' } };
     const nd = (id) => (fiches[id] && fiches[id].numero) || null;
     const L1 = S.ligneJournal({ type: 'favori', resultat: 'ok', cle: { item: '51003' } }, { numeroDeItem: nd });
@@ -175,6 +178,11 @@ async function audit(fichiers, bavard) {
     dit(!lus.some((x) => /select=[^&]*\bdata(&|,|$)/.test(x)), '4.19 jamais `select=data` (un bordereau porte son PDF)', JSON.stringify(lus));
     dit(j.evenements.length === 1 && j.evenements[0].compte === '111' && !/secret|99/.test(JSON.stringify(j.evenements)), '4.20 le compte retrouvé par l\'empreinte, ni message ni destinataire rendus', JSON.stringify(j.evenements));
     dit(Array.isArray(j.nonJournalise) && j.nonJournalise.some((x) => x.id === 'offres') && j.nonJournalise.some((x) => x.id === 'lbc'), '4.21 ce qui n\'est pas noté en base est dit');
+    // 4.23 (30 nov., fiabilite-donnees) Une famille lue avec `limit` (bordereaux, republications : des milliers de lignes) porte un
+    // ORDRE — sans lui, PostgREST coupe N lignes au hasard de l'ordre physique et le journal tait les gestes d'hier.
+    const bornees = lus.filter((x) => /^app_data/.test(x) && /id=like\./.test(x) && /[?&]limit=([2-9]|\d{2,})/.test(x));
+    dit(bornees.length >= 4 && bornees.every((x) => /[?&]order=/.test(x)) && bornees.filter((x) => /harvest_\*_label_|vinted_brouillon_/.test(x)).every((x) => /order=meta->>(capturedAt|at)\.desc/.test(x)),
+      '4.23 chaque famille lue avec `limit` est ordonnée (bordereaux et republications : les plus récents d\'abord)', JSON.stringify(bornees.filter((x) => !/[?&]order=/.test(x))));
     const j2 = await V.lireJournal({ userId: A, neutre: 'n', lireVendeur: async () => null, lireService: async () => null });
     // (20 nov., chasse-bugs) 19 nov. : « Changer le prix » en attente (`prixAttente`) est une 9e source du journal : sa lecture ratée est nommée aussi.
     dit(j2.pasLu.length === 9 && j2.pasLu.includes('prixAttente') && j2.pasLu.includes('relais') && j2.pasLu.includes('extension') && j2.pasLu.includes('moderation') && j2.evenements.length === 0, '4.22 rien lu ⇒ « pas lu » nommé, jamais « rien »', JSON.stringify(j2.pasLu));

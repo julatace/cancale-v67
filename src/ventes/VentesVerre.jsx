@@ -12,6 +12,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { useNombresListeVentes } from './nombresListeVentes.js';   // (5 déc.) « Toutes » et « Annulées » : leurs nombres
 
 const TRAITS = {
   pin: <><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="9.8" r="2.3"/></>,
@@ -38,10 +39,12 @@ export function IconeV({ nom, taille = 18, trait = 2, className = '' }) {
 // LE SEGMENT (verre fumé, l'actif en porcelaine) : À expédier · En route · Toutes. `valeur` : 'envoyer' · 'envoyes' · 'toutes'.
 // Les data-* d'avant (`data-colis-onglet-choix`) restent sur les deux premiers : les bancs et la coque les touchent.
 export function SegmentVentes({ valeur, nEnv, envAmbre = false, nRoute, onChoix }) {
+  const NL = useNombresListeVentes();
   const opts = [
     { v: 'envoyer', l: tr('vv.seg.expedier'), n: nEnv, ambre: envAmbre && nEnv > 0, data: { 'data-colis-onglet-choix': 'envoyer', 'data-colis-onglet-n': nEnv != null ? String(nEnv) : '' } },
     { v: 'envoyes', l: tr('vv.seg.route'), n: nRoute, data: { 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRoute != null ? String(nRoute) : '' } },
-    { v: 'toutes', l: tr('vv.seg.toutes'), n: null, data: {} },
+    { v: 'toutes', l: tr('vv.seg.toutes'), n: NL.toutes, data: {} },
+    { v: 'annulees', l: tr('vv.seg.annulees'), n: NL.annulees, data: { 'data-colis-onglet-choix': 'annulees', 'data-colis-onglet-n': NL.annulees != null ? String(NL.annulees) : '' } },   // (5 déc.) « Annulées »
   ];
   return (
     <div className="vv-seg" role="group" aria-label={tr('vv.seg.label')} data-ventes-seg={valeur}>
@@ -97,8 +100,18 @@ export function texteEmplacement(e, long = false) {
   const nom = e.nom || tr('vv.ou.meuble');
   return long ? tr('vv.ou.detail', { r: e.rangee, c: e.colonne }) : tr('vv.ou.court', { meuble: nom, r: e.rangee, c: e.colonne });
 }
-export function Emplacement({ e, attrs = {} }) {
+// (1er déc., lot ou-est-la-paire) `onOuvrir` : un toucher ouvre « Où est-elle ? » (le N° et la place en très grand) — la
+// ligne ne s'ouvre pas en même temps (le toucher s'arrête au bouton).
+export function Emplacement({ e, attrs = {}, onOuvrir = null }) {
   if (!e) return null;
+  if (onOuvrir) {
+    return (
+      <button type="button" className="vv-ou is-bouton" data-vv-ou={`${e.nom || ''}|${e.rangee}|${e.colonne}`} data-oe-ouvrir="ligne"
+        aria-label={tr('oe.bouton') + ' · ' + texteEmplacement(e)} onClick={(x) => { x.stopPropagation(); onOuvrir(); }} onPointerDown={(x) => x.stopPropagation()} {...attrs}>
+        <IconeV nom="pin" taille={13}/><span>{texteEmplacement(e)}</span>
+      </button>
+    );
+  }
   return <span className="vv-ou" data-vv-ou={`${e.nom || ''}|${e.rangee}|${e.colonne}`} {...attrs}><IconeV nom="pin" taille={13}/><span>{texteEmplacement(e)}</span></span>;
 }
 
@@ -156,7 +169,8 @@ export function DuoMontants({ vendu, pourToi, frais = null }) {
 
 // LA FICHE D'UNE VENTE (rendue DANS la fiche de la paire ouverte depuis sa rangée, place « contexte ») : qui a vendu et
 // à qui (tels que lus), Vendu · Pour toi, les étapes jusqu'au versement, la place dans le Stock et « Je l'ai sortie ».
-export function FicheVenteBloc({ site = null, compte = '', acheteur = '', vendu, pourToi, frais = null, etapes, details = {}, emplacement = null, onSortir = null, sortie = false }) {
+// (1er déc., lot ou-est-la-paire) `onOuEst` : la place (ou « Pas rangée ») se touche ⇒ « Où est-elle ? » en très grand.
+export function FicheVenteBloc({ site = null, compte = '', acheteur = '', vendu, pourToi, frais = null, etapes, details = {}, emplacement = null, onSortir = null, sortie = false, onOuEst = null }) {
   return (
     <section className="vv-fiche" data-vv-fiche-vente="">
       {compte || acheteur ? <p className="vv-fiche-qui">{site}<span>{[compte, acheteur ? tr('vv.fiche.acheteur', { pseudo: acheteur }) : ''].filter(Boolean).join(' · ')}</span></p> : null}
@@ -165,8 +179,16 @@ export function FicheVenteBloc({ site = null, compte = '', acheteur = '', vendu,
       {emplacement ? (
         <div className="vv-fiche-ou" data-vv-ou={`${emplacement.nom || ''}|${emplacement.rangee}|${emplacement.colonne}`}>
           <span className="vv-tui is-ac"><IconeV nom="pin" taille={19}/></span>
-          <span className="vv-fiche-ou-t"><b>{emplacement.nom || tr('vv.ou.meuble')}</b><span>{texteEmplacement(emplacement, true)}</span></span>
+          {onOuEst
+            ? <button type="button" className="vv-fiche-ou-t is-bouton" data-oe-ouvrir="fiche" aria-label={tr('oe.bouton') + ' · ' + (emplacement.nom || tr('vv.ou.meuble')) + ' · ' + texteEmplacement(emplacement, true)} onClick={onOuEst}>
+                <b>{emplacement.nom || tr('vv.ou.meuble')}</b><span>{texteEmplacement(emplacement, true)}</span></button>
+            : <span className="vv-fiche-ou-t"><b>{emplacement.nom || tr('vv.ou.meuble')}</b><span>{texteEmplacement(emplacement, true)}</span></span>}
           {onSortir ? <button type="button" className="sb-touche vv-touche" data-vv-sortir="" disabled={sortie} onClick={onSortir}>{sortie ? tr('vv.fiche.sortieFaite') : tr('vv.fiche.jeLaiSortie')}</button> : null}
+        </div>) : onOuEst ? (
+        <div className="vv-fiche-ou" data-vv-ou="">
+          <span className="vv-tui"><IconeV nom="pin" taille={19}/></span>
+          <button type="button" className="vv-fiche-ou-t is-bouton" data-oe-ouvrir="fiche" aria-label={tr('oe.bouton') + ' · ' + tr('oe.pasRangee')} onClick={onOuEst}>
+            <b>{tr('oe.pasRangee')}</b><span>{tr('oe.bouton')}</span></button>
         </div>) : null}
     </section>
   );

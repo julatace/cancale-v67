@@ -74,3 +74,12 @@ couverture dite. Branche `claude/aide-decision`. Extension **5.402.0** (numéro 
 ## Geste de Julien
 
 Installer l'extension 5.402.0 ; puis, s'il le veut, allumer « Contre-offre au prix mini ».
+
+## 7 déc. — reprise sur main (tri des vieilles PR)
+
+Refusionnée avec `main` 640285fe : seuls les index de langue (`src/i18n/langues/xx.js`) étaient en conflit (les deux
+côtés gardés). La contre-offre automatique reste retirée (remplacée le 22 nov. par la négociation intelligente, 5.437).
+Restent : « reste X € par vente » par modèle (Ce qui rapporte le plus), délai d'envoi par compte (Vitesse d'envoi) et
+l'argent qui dort par meuble — tous trois dans `StatsVitrine` (Statistiques), toujours monté. Le plan des paires qui dorment
+(27 nov., Annonces) range PAR ARTICLE ; cette carte range PAR MEUBLE (où aller chercher) : pas le même nombre.
+`audit-aide-decision` 23 verts, `audit-traduction` vert ; les bancs tournent en CI.

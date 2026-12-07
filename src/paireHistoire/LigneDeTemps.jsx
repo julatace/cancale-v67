@@ -9,16 +9,19 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, date as dateLoc, monnaie } from '../i18n/index.js';
-import { ligneDeTemps, studioDe } from './ligneDeTemps.js';
+import { ligneDeTemps, studioDe, rangementDuNumero } from './ligneDeTemps.js';
 import './idees.css';
 
 const quand = (iso) => dateLoc(iso, { day: 'numeric', month: 'short', year: 'numeric' });
-const PREUVE_CLE = { clic: 'lt.src.clic', livraison: 'lt.src.livraison', studio: 'lt.src.studio', moderation: 'lt.src.moderation', clicRetour: 'lt.src.clicRetour' };
+const PREUVE_CLE = { clic: 'lt.src.clic', livraison: 'lt.src.livraison', studio: 'lt.src.studio', moderation: 'lt.src.moderation', clicRetour: 'lt.src.clicRetour', rangement: 'lt.src.rangement', journal: 'lt.src.journal', repubJournal: 'lt.src.repubJournal' };
 
 function libelle(e) {
   if (e.quoi === 'photographiee') return tr('lt.photos', { n: e.n || 1 });
   // (15 nov.) Une offre dit son état lu (acceptée, refusée…) ; une republication, qu'elle garde le N°.
   const base = tr('lt.quoi.' + e.quoi, { site: e.site || '' });
+  // (29 nov., lot parcours-recherche) un geste fait SEUL par l'extension (règle allumée par lui) le dit.
+  if (e.auto && e.statut) return `${base} · ${tr('lt.offre.' + e.statut)} · ${tr('lt.auto')}`;
+  if (e.auto) return `${base} · ${tr('lt.auto')}`;
   if (e.statut) return `${base} · ${tr('lt.offre.' + e.statut)}`;
   if (e.memeNumero) return `${base} · ${tr('lt.memeNumero')}`;
   return base;
@@ -30,6 +33,8 @@ function montant(e) {
 }
 function preuve(e) {
   if (e.source === 'vinted') return [tr('lt.src.vinted'), e.preuve].filter(Boolean).join(' · ');
+  // (29 nov.) Le dépôt prouvé par le transporteur (le n° de SON bordereau) : la preuve le dit.
+  if (e.transporteur) return [tr('lt.src.transporteur'), e.preuve].filter(Boolean).join(' · ');
   const p = PREUVE_CLE[e.preuve] ? tr(PREUVE_CLE[e.preuve]) : (e.preuve || '');
   // (15 nov.) Le vendeur de l'achat, tel que l'achat relié l'a gardé (jamais deviné).
   return e.vendeur ? [tr('lt.chez', { vendeur: e.vendeur }), p].filter(Boolean).join(' · ') : p;
@@ -38,7 +43,7 @@ function preuve(e) {
 // La clé d'un événement : son identité (sorte, date, annonce ou transaction), le rang seulement pour départager.
 const cleEv = (e, i) => `${e.quoi}|${e.at || ''}|${e.id || ''}|${e.preuve || ''}|${i}`;
 const Ev = ({ e, dernier, double }) => (
-  <li className={'vrm-lt-ev' + (dernier ? ' is-dernier' : '')} data-lt-quoi={e.quoi} data-lt-date={e.at || ''} data-lt-site={e.site || undefined} data-lt-id={e.id || undefined} data-lt-statut={e.statut || undefined}>
+  <li className={'vrm-lt-ev' + (dernier ? ' is-dernier' : '')} data-lt-quoi={e.quoi} data-lt-auto={e.auto ? '1' : undefined} data-lt-transporteur={e.transporteur ? '1' : undefined} data-lt-date={e.at || ''} data-lt-site={e.site || undefined} data-lt-id={e.id || undefined} data-lt-statut={e.statut || undefined}>
     <span className="vrm-lt-point" aria-hidden="true"/>
     <span className="vrm-lt-corps">
       {e.at ? <time className="vrm-lt-date" dateTime={e.at}>{quand(e.at)}</time> : null}
@@ -58,11 +63,14 @@ export default function LigneDeTemps({ h, extra = {} }) {
     Promise.resolve(extra.lireStudio(cle)).then((rows) => { if (vivant) setStudio(studioDe(rows)); }).catch(() => { if (vivant) setStudio(null); });
     return () => { vivant = false; };
   }, [cle, extra.lireStudio]);
-  const lt = React.useMemo(() => ligneDeTemps(h, { reception: extra.reception, crees: extra.crees, studio, ids: extra.ids, txs: extra.txs, moderation: extra.moderation, retours: extra.retours }),
-    [h, extra.reception, extra.crees, studio, extra.ids, extra.txs, extra.moderation, extra.retours]);
+  // (23 nov., lot historique-paire) la case du Stock de CE N° (`vrm_fiches_neuves`, par la clé du N°) ; `undefined` = pas demandé.
+  const rangement = React.useMemo(() => { if (extra.fichesNeuves === undefined) return undefined; try { return rangementDuNumero(extra.fichesNeuves, cle, extra.cleNum, extra.slots); } catch (_) { return null; } }, [extra.fichesNeuves, cle, extra.cleNum, extra.slots]);
+  // (29 nov., lot parcours-recherche) + le journal des gestes de l'extension et celui des republications (par identifiant d'annonce).
+  const lt = React.useMemo(() => ligneDeTemps(h, { reception: extra.reception, crees: extra.crees, studio, ids: extra.ids, txs: extra.txs, moderation: extra.moderation, retours: extra.retours, rangement, gestes: extra.gestes, repubs: extra.repubs }),
+    [h, extra.reception, extra.crees, studio, extra.ids, extra.txs, extra.moderation, extra.retours, rangement, extra.gestes, extra.repubs]);
   if (!lt) return null;
   const double = !!(h && h.double);
-  const PAS_SU = { recue: 'lt.pasSu.recue', studio: 'lt.pasSu.studio', crees: 'lt.pasSu.crees', moderation: 'lt.pasSu.moderation' };
+  const PAS_SU = { recue: 'lt.pasSu.recue', studio: 'lt.pasSu.studio', crees: 'lt.pasSu.crees', moderation: 'lt.pasSu.moderation', rangement: 'lt.pasSu.rangement', gestes: 'lt.pasSu.gestes' };
   const pasSu = lt.pasSu.map((r) => (PAS_SU[r] ? tr(PAS_SU[r]) : r));
   return (
     <section className="vrm-idees vrm-lt" aria-label={tr('lt.titre')} data-ligne-temps={cle} data-lt-n={lt.evenements.length} data-lt-sans-date={lt.sansDate.length} data-lt-studio={studio === undefined ? 'encours' : studio === null ? 'passu' : String(studio.dates.length)}>

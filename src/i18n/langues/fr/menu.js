@@ -8,6 +8,7 @@ export default {
   "menu.parametres": "Paramètres",
   "menu.compte": "Mon compte",
   "menu.favoris": "Messages aux favoris",
+  "menu.favorisCourt": "Favoris",
   "menu.automatisations": "Automatismes",
   "menu.actives": {
     "one": "{n} active",

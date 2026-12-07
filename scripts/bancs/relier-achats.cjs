@@ -128,6 +128,11 @@ const decroissant = (l) => l.length > 5 && l.every((x, i) => i === 0 || l[i - 1]
 async function ouvrirGlisser(pg) {
   await pg.goto(`http://localhost:${PORT}/?tab=achats&site=vinted`, { waitUntil: 'domcontentloaded' });
   const bouton = pg.locator('[data-glisser-ouvrir="achats"]').first();
+  // (28 nov., main-vert-28) Au téléphone, « Relier achats et ventes » vit derrière « ⋯ » depuis le 23 nov. (revue UX #7,
+  // `data-achats-plus-gestes`) : on ouvre « ⋯ » d'abord, comme lui (2 touchers). À l'ordinateur, le geste est sur la tête.
+  const plus = pg.locator('[data-achats-plus="ferme"]').first();
+  await Promise.race([bouton.waitFor({ timeout: 40000 }), plus.waitFor({ timeout: 40000 })]).catch(() => {});
+  if (!(await bouton.isVisible().catch(() => false)) && (await plus.count())) { await plus.click().catch(() => {}); }
   await bouton.waitFor({ timeout: 40000 }).catch(() => {});
   if (!(await bouton.count())) return false;
   await bouton.click();
@@ -161,15 +166,25 @@ async function passe(b, nom) {
   // Côté annonces / ventes.
   if (tel) { const o = pg.locator('[data-glisser-onglet="cibles"]').first(); if (await o.count()) { await o.tap(); await pg.waitForTimeout(300); } }
   dit(decroissant(await tsDe(pg, '[data-glisser-cible]')), `${nom} · annonces et ventes : du plus récent au plus ancien`);
-  const facC = await pg.$$eval('[data-glisser-facettes="cibles"] [data-glisser-facette]', (els) => els.map((e) => e.getAttribute('data-glisser-facette')));
-  const facA = await pg.$$eval('[data-glisser-facettes="achats"] [data-glisser-facette]', (els) => els.map((e) => e.getAttribute('data-glisser-facette'))).catch(() => []);
-  dit(['site', 'marque', 'taille'].every((k) => facC.includes(k)), `${nom} · annonces et ventes : pastilles Plateforme, Marque, Taille`, facC);
+  // (1er déc., lot relier-filtres) Plateforme, Marque, Taille vivent dans la feuille « Filtres » (Compte et Statut restent dans
+  // la rangée) : le banc lit leurs SECTIONS et choisit par la feuille — la même règle (une valeur exacte), le même compteur.
+  const sectionsDe = async (cote) => { await pg.locator(`[data-rf-filtres="${cote}"]`).first().click().catch(() => {}); await pg.locator(`[data-rf-feuille="${cote}"]`).first().waitFor({ timeout: 5000 }).catch(() => {});
+    const x = await pg.$$eval('[data-rf-section]', (els) => els.map((e) => e.getAttribute('data-rf-section'))).catch(() => []); await pg.locator('[data-rf-fermer]').first().click().catch(() => {}); await pg.waitForTimeout(200); return x; };
+  const choisir = async (cote, k, v) => { await pg.locator(`[data-rf-filtres="${cote}"]`).first().click().catch(() => {}); await pg.locator(`[data-rf-feuille="${cote}"]`).first().waitFor({ timeout: 5000 }).catch(() => {});
+    if (await pg.locator(`[data-rf-select="${cote}:${k}"]`).count()) await pg.locator(`[data-rf-select="${cote}:${k}"]`).first().selectOption(v).catch(() => {});
+    else await pg.locator(`[data-rf-valeur="${k}:${v}"]`).first().click().catch(() => {});
+    await pg.waitForTimeout(200); await pg.locator('[data-rf-voir]').first().click().catch(() => {}); await pg.waitForTimeout(200); };
+  const facC = await sectionsDe('cibles');
+  if (tel) { const o = pg.locator('[data-glisser-onglet="achats"]').first(); if (await o.count()) { await o.tap(); await pg.waitForTimeout(300); } }
+  const facA = await sectionsDe('achats');
+  if (tel) { const o = pg.locator('[data-glisser-onglet="cibles"]').first(); if (await o.count()) { await o.tap(); await pg.waitForTimeout(300); } }
+  dit(['site', 'marque', 'taille'].every((k) => facC.includes(k)), `${nom} · annonces et ventes : Plateforme, Marque, Taille (feuille « Filtres »)`, facC);
   if (tel) await pg.screenshot({ path: path.join(SHOTS, `relier-achats-${nom}-cibles.png`) });
   // Forme : chaque pastille ≥ 44 px au doigt (32 à la souris), dans l'écran, sur UNE ligne.
   const formes = await pg.$$eval('[data-glisser-facettes] [data-glisser-facette]', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { h: Math.round(r.height), visible: r.width > 0 }; }).filter((x) => x.visible));
   dit(formes.length && formes.every((f) => f.h >= (W < 900 ? 44 : 32)), `${nom} · pastilles ${W < 900 ? '44' : '32'} px au moins`, formes);
   // « Leboncoin » ⇒ ses 40 annonces seulement.
-  await pg.locator('[data-glisser-facettes="cibles"] [data-glisser-facette="site"] select').selectOption('leboncoin').catch(() => {});
+  await choisir('cibles', 'site', 'leboncoin');
   await pg.waitForTimeout(300);
   const vuesLbc = Number(await lireAttr(pg, '[data-glisser-cibles-vues]', 'data-glisser-cibles-vues'));
   const sitesVus = await pg.$$eval('[data-glisser-cible]', (els) => [...new Set(els.map((e) => e.getAttribute('data-glisser-site')))]);
@@ -177,25 +192,27 @@ async function passe(b, nom) {
   await pg.screenshot({ path: path.join(SHOTS, `relier-achats-${nom}-leboncoin.png`) });
   // Côté achats : « Nike » ⇒ seulement des Nike.
   if (tel) { const c = pg.locator('[data-glisser-changer]'); if (await c.count()) await c.first().tap(); const o = pg.locator('[data-glisser-onglet="achats"]').first(); if (await o.count()) { await o.tap(); await pg.waitForTimeout(300); } }
-  await pg.locator('[data-glisser-facettes="achats"] [data-glisser-facette="marque"] select').selectOption('nike').catch(() => {});
+  await choisir('achats', 'marque', 'nike');
   await pg.waitForTimeout(300);
   const titres = await pg.$$eval('[data-glisser-achat] .vrm-rg-titre', (els) => els.map((e) => e.textContent || ''));
   dit(facA.includes('marque') && titres.length > 0 && titres.every((t) => /^Nike /.test(t)), `${nom} · achats : « Nike » ⇒ seulement des Nike`, titres.filter((t) => !/^Nike /.test(t)).slice(0, 3));
   // Le choix est GARDÉ : fermer, rouvrir.
   await pg.locator('[data-glisser-fermer]').first().click().catch(() => {});
   await pg.waitForTimeout(300);
+  if (!(await pg.locator('[data-glisser-ouvrir="achats"]').first().isVisible().catch(() => false))) await pg.locator('[data-achats-plus="ferme"]').first().click().catch(() => {});
   await pg.locator('[data-glisser-ouvrir="achats"]').first().click().catch(() => {});
   await pg.locator('[data-glisser-facettes="achats"]').first().waitFor({ timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(800);
-  const garde = await lireAttr(pg, '[data-glisser-facettes="achats"] [data-glisser-facette="marque"]', 'data-glisser-facette-valeur');
-  dit(garde === 'nike', `${nom} · le choix « Nike » est gardé à la réouverture`, garde);
+  const garde = await pg.evaluate(() => { try { const v = JSON.parse(localStorage.getItem('vrm_relier_filtres_2') || '{}'); return (v.achats || {}).marque || ''; } catch (_) { return ''; } });
+  const badge = await lireAttr(pg, '[data-rf-filtres="achats"]', 'data-rf-badge');
+  dit(garde === 'nike' && badge === '1', `${nom} · le choix « Nike » est gardé à la réouverture (badge ${badge})`, garde);
   // SON clic relie, et rien d'autre : un achat, une annonce Leboncoin, « Oui ».
   const avant = await pg.evaluate(() => localStorage.getItem('vrm_articles_sites') || '{}');
   const tx = await pg.locator('[data-glisser-achat]').first().getAttribute('data-glisser-achat');
   const tap = async (l) => { try { if (tel) await l.tap({ timeout: 8000 }); else await l.click({ timeout: 8000 }); } catch (_) {} };
   await tap(pg.locator(`[data-glisser-achat="${tx}"]`).first());
   await pg.waitForTimeout(300);
-  await pg.locator('[data-glisser-facettes="cibles"] [data-glisser-facette="site"] select').selectOption('leboncoin').catch(() => {});
+  await choisir('cibles', 'site', 'leboncoin');
   await pg.waitForTimeout(300);
   const cible = pg.locator('[data-glisser-cible][data-glisser-site="leboncoin"]').first();
   const cle = await cible.getAttribute('data-glisser-cible').catch(() => '');

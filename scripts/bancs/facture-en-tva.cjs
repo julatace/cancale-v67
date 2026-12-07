@@ -75,6 +75,8 @@ const lignes = () => [
   { id: 'email_invoice_tx7002', data: { type: 'facture_pro', number: 'FA-2026-0005', status: 'sent', transaction: '7002', emiseLe: il(2, 10).toISOString(), preuve: { tx: '7002' }, envoi: { etat: 'envoyee', at: il(2, 10).toISOString(), a: 'jean.banc@exemple.test', via: 'vrm' }, envois: [{ etat: 'envoyee', at: il(2, 10).toISOString(), a: 'jean.banc@exemple.test', via: 'vrm' }], contenu: { numero: 'FA-2026-0005', acheteur: { nom: 'Jean Banc' }, totaux: { ttc: 8000 } } } },
   ...Object.entries(emises).map(([tx, d]) => ({ id: 'email_invoice_tx' + tx, data: d })),
   { id: 'vrm_pro_facture', data: CFG },
+  // (1er déc., lot factures-belles) La transaction de 7010 (Vinted) : taille et état de l'article, pays de l'acheteur.
+  { id: `harvest_${A}_txn_7010`, data: { capturedAt: cap, payload: { transaction: { id: 7010, user_side: 'seller', status: 400, buyer: { login: 'acheteuse_banc', country_code: 'IT' }, offer: { price: { amount: '140.0', currency_code: 'EUR' } }, order: { item_count: 1, items: [{ size_title: '42', status: 'Très bon état' }] } } } } },
 ];
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
@@ -146,7 +148,7 @@ const ouvrir = async (b, vp, sombre, { tab = 'cat_ventes', stream = false } = {}
     if (corps.action === 'emettre') {
       const m = lignes().find((x) => /^email_sale_/.test(x.id) && x.data.transaction === corps.tx);
       const v = lignes()[0].data.payload.my_orders.find((o) => String(o.transaction_id) === corps.tx);
-      const contenu = regle.contenuFacture(CFG, { acheteur: { nom: m.data.nomComplet, adresse: regle.adresseVintedLisible(m.data.adresse), email: m.data.email }, designation: corps.designation, centimes: Math.round(Number(v.price.amount) * 100), venteLe: v.date, reference: corps.tx, plateforme: 'Vinted' }, { numero: 'FA-2026-0006', emiseLe: maintenant.getTime(), langue: corps.langue === 'en' ? 'en' : 'fr' });
+      const contenu = regle.contenuFacture(CFG, { acheteur: { nom: m.data.nomComplet, adresse: regle.adresseVintedLisible(m.data.adresse), email: m.data.email }, designation: corps.designation, centimes: Math.round(Number(v.price.amount) * 100), venteLe: v.date, reference: corps.tx, plateforme: 'Vinted', ...(corps.details ? { details: corps.details } : {}) }, { numero: 'FA-2026-0006', emiseLe: maintenant.getTime(), langue: corps.langue || 'fr' });
       emises[corps.tx] = { type: 'facture_pro', number: 'FA-2026-0006', status: 'emise', transaction: corps.tx, emiseLe: contenu.emiseLe, contenu, preuve: { tx: corps.tx } };
       return rep(200, { ok: true, facture: { id: 'email_invoice_tx' + corps.tx, numero: 'FA-2026-0006', emise: true, emiseLe: contenu.emiseLe, contenu, envois: [] } });
     }
@@ -198,34 +200,43 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
       console.log(`\n— ${nom}`);
       const tel = vp.width < 600; const nf = nom.replace(/\s+/g, '-');
       CFG = CFG_COMPLETE; requetesApi = []; emises = {}; PUBLIE = null;
-      const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
+      // (1er déc., lot factures-belles) La feuille s'ouvre depuis Argent → Factures → « À envoyer » (là où il envoie ;
+      // l'ancien chemin par la rangée de l'ancien écran Ventes n'est plus rendu depuis l'écran natif).
+      const { ctx, pg, errs } = await ouvrir(b, vp, sombre, { tab: 'invoices' });
+      const ligneAEnvoyer = (tx) => pg.locator(`[data-fa-ligne="${tx}"] [data-fa-ligne-geste]`).first();
       await essaie('1. acheteur en Italie', async () => {
-        await ligneFacture(pg, '7010').waitFor({ timeout: 8000 });
-        await ligneFacture(pg, '7010').scrollIntoViewIfNeeded();
-        await ligneFacture(pg, '7010').locator('[data-fp-vente="a-faire"]').click();
+        await ligneAEnvoyer('7010').waitFor({ timeout: 30000 });
+        await pg.waitForTimeout(800);
+        if (SHOTS) { await pg.locator('[data-fp-a-envoyer]').first().scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `fb-a-envoyer-${nf}.png`) }); }
+        await ligneAEnvoyer('7010').scrollIntoViewIfNeeded();
+        await ligneAEnvoyer('7010').click();
         const f = pg.locator('[data-fp-feuille-vente="7010"]');
         await f.locator('[data-fp-apercu]').waitFor({ timeout: 6000 });
-        dit(await f.locator('[data-fp-anglais]').getAttribute('data-fp-anglais') === '1', '1. adresse prouvée en Italie : « Facture en anglais » pré-cochée');
+        // (1er déc., lot factures-belles) Plus de case « Facture en anglais » : la langue suit la DESTINATION (Italie ⇒
+        // « Français + Italiano »), montrée sur une puce qui se change d'un toucher.
+        const puce = f.locator('[data-fp-langue-puce]');
+        dit(await f.locator('[data-fp-anglais]').count() === 0 && await puce.getAttribute('data-fp-langue-puce') === 'it' && await puce.getAttribute('data-fp-langue-source') === 'adresse', '1. adresse prouvée en Italie : la puce dit « Français + Italiano », aucune question', await puce.getAttribute('data-fp-langue-puce'));
         const ap = f.locator('[data-fp-apercu]');
         const t = (await ap.innerText()).replace(/\s+/g, ' ');
-        dit(await ap.getAttribute('data-fp-langue') === 'fr-en' && /FACTURE \/ INVOICE/i.test(t) && /TVA non applicable, art\. 293 B du CGI/.test(t) && /VAT not applicable, article 293 B/.test(t) && /140,00\s€/.test(t) && !/\$|£/.test(t),
-          '1. l’aperçu bilingue : « FACTURE / INVOICE », la mention française puis sa traduction, en euros', t.slice(0, 160));
-        const objet = await f.locator('[data-fp-objet]').innerText();
-        dit(/^Facture \/ Invoice FA-2026-0006/.test(objet), '1. l’objet de l’e-mail est bilingue', objet);
-        if (SHOTS) { await f.locator('[data-fp-anglais]').scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `t-anglais-case-${nf}.png`) }); await ap.scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `t-anglais-apercu-${nf}.png`) }); }
-        const c = await f.locator('[data-fp-anglais]').boundingBox();
-        if (tel) dit(c && c.height >= 43.5, '4. la case « Facture en anglais » : cible de 44 px', c && String(Math.round(c.height)));
-        await f.locator('[data-fp-anglais] input').click();
+        dit(await ap.getAttribute('data-fp-langue') === 'fr-it' && /FACTURE \/ FATTURA/i.test(t) && /TVA non applicable, art\. 293 B du CGI/.test(t) && /IVA non applicabile, articolo 293 B/.test(t) && /140,00\s€/.test(t) && !/\$|£/.test(t),
+          '1. l’aperçu bilingue : « FACTURE / FATTURA », la mention française puis sa traduction, en euros', t.slice(0, 160));
+        dit(/Taille \/ Taglia : 42/.test(t) && /Très bon état \/ Ottime condizioni/.test(t), '1. l’aperçu porte le détail de l’article (taille et état de la transaction Vinted)', t.slice(0, 240));
+        const objet = (await f.locator('[data-fp-objet]').textContent()).trim();   // (1er déc.) l'e-mail est replié sous « Voir l'e-mail »
+        dit(/^Facture \/ Fattura FA-2026-0006/.test(objet), '1. l’objet de l’e-mail est bilingue', objet);
+        if (SHOTS) { await f.locator('[data-fp-article]').scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `fb-feuille-article-${nf}.png`) }); await ap.scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `fb-feuille-apercu-${nf}.png`) }); }
+        const c = await f.locator('.vrm-fb-puce').boundingBox();
+        if (tel) dit(c && c.height >= 43.5, '4. la puce de langue : cible de 44 px', c && String(Math.round(c.height)));
+        await f.locator('[data-fp-langue-choix]').selectOption('en');
         await pg.waitForTimeout(150);
-        dit(await ap.getAttribute('data-fp-langue') === 'fr' && !/INVOICE/.test(await ap.innerText()), '1. décochée : l’aperçu redevient français seul');
-        await f.locator('[data-fp-anglais] input').click();
+        dit(await ap.getAttribute('data-fp-langue') === 'fr-en' && /INVOICE/.test(await ap.innerText()) && await puce.getAttribute('data-fp-langue-puce') === 'en', '1. changée sur la puce (English) : l’aperçu suit');
+        await f.locator('[data-fp-langue-choix]').selectOption('it');
         await pg.waitForTimeout(150);
         requetesApi = [];
         await f.locator('[data-fp-emettre]').click();
         await pg.getByRole('button', { name: 'Émettre', exact: true }).last().click();
         await pg.waitForTimeout(800);
         const em = requetesApi.find((x) => x.action === 'emettre') || {};
-        dit(em.tx === '7010' && em.langue === 'en', '1. l’émission envoie la langue choisie (en)', JSON.stringify(em).slice(0, 160));
+        dit(em.tx === '7010' && em.langue === 'it' && em.details && em.details.taille === '42', '1. l’émission envoie la langue (it) et le détail de l’article', JSON.stringify(em).slice(0, 200));
         const m = await mesurer(pg, '[data-fp-feuille-vente="7010"]');
         dit(m && m.deb <= 1 && !m.hors.length, '4. feuille : aucun débordement horizontal', m && `${m.deb}px ${m.hors.join(' | ')}`);
         await pg.keyboard.press('Escape');
@@ -233,11 +244,11 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
         await pg.waitForTimeout(400);
       });
       await essaie('2. acheteur en France', async () => {
-        await ligneFacture(pg, '7001').scrollIntoViewIfNeeded();
-        await ligneFacture(pg, '7001').locator('[data-fp-vente="a-faire"]').click();
+        await ligneAEnvoyer('7001').scrollIntoViewIfNeeded();
+        await ligneAEnvoyer('7001').click();
         const f = pg.locator('[data-fp-feuille-vente="7001"]');
         await f.locator('[data-fp-apercu]').waitFor({ timeout: 6000 });
-        dit(await f.locator('[data-fp-anglais]').getAttribute('data-fp-anglais') === '0' && await f.locator('[data-fp-apercu]').getAttribute('data-fp-langue') === 'fr', '2. acheteur en France : case décochée, facture en français');
+        dit(await f.locator('[data-fp-langue-puce]').getAttribute('data-fp-langue-puce') === 'fr' && await f.locator('[data-fp-apercu]').getAttribute('data-fp-langue') === 'fr', '2. acheteur en France : la puce dit « Français », facture en français');
         requetesApi = [];
         await f.locator('[data-fp-emettre]').click();
         await pg.getByRole('button', { name: 'Émettre', exact: true }).last().click();
@@ -260,10 +271,27 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
         PUBLIE = pub; CFG = cfg;
         const o = await ouvrir(b, vp, sombre, { tab: 'invoices' });
         await essaie(`3. seuil ${k}`, async () => {
-          await o.pg.getByRole('button', { name: 'Ma facture' }).first().waitFor({ timeout: 20000 });
+          // (1er déc.) L'écran Factures est monté quand son registre l'est (le bouton « Ma facture » a changé de forme).
+          await o.pg.locator('.vrm-fp-registre').first().waitFor({ timeout: 30000 });
           await o.pg.waitForTimeout(1500);
           const s = o.pg.locator('[data-seuil-tva]');
-          if (k === 'passu') { dit(await s.count() === 0, '3. pas de ligne publiée (pas su) : ni jauge ni alerte'); return; }
+          if (k === 'passu') {
+            dit(await s.count() === 0, '3. pas de ligne publiée (pas su) : ni jauge ni alerte');
+            // (1er déc., lot factures-belles) Le registre : une rangée par pièce (photo, titre, n° · acheteur · date, montant, pastille, UN geste).
+            const reg = o.pg.locator('.vrm-fp-registre').first();
+            await reg.waitFor({ timeout: 10000 });
+            const rangs = reg.locator('li[data-fa-piece]');
+            const n = await rangs.count();
+            const gestes = await rangs.evaluateAll((l) => l.map((x) => x.querySelectorAll('button').length));
+            dit(n >= 2 && gestes.every((g) => g === 1) && await reg.locator('li[data-fa-piece] .n-pastille').count() === n, '5. registre : chaque pièce a sa pastille et UN geste', JSON.stringify({ n, gestes }));
+            const m = await mesurer(o.pg, '.vrm-fb-registre');   // les rangées (les capsules de filtre défilent exprès)
+            dit(m && m.deb <= 1 && !m.hors.length, '5. registre : aucun débordement', m && `${m.deb}px ${m.hors.join(' | ')}`);
+            if (tel) dit(m && !m.petites.length, '5. registre : cibles de 44 px', m && m.petites.join(' | '));
+            if (SHOTS) { await reg.scrollIntoViewIfNeeded(); await o.pg.screenshot({ path: path.join(SHOTS, `fb-registre-${nf}.png`) }); }
+            const fe = o.pg.locator('[data-fe-carte]').first();
+            if (SHOTS && await fe.count()) { await fe.scrollIntoViewIfNeeded(); await o.pg.screenshot({ path: path.join(SHOTS, `fb-facturation-electronique-${nf}.png`) }); }
+            return;
+          }
           await s.waitFor({ timeout: 8000 });
           const alerte = await s.getAttribute('data-seuil-tva-alerte');
           const t = (await s.innerText()).replace(/\s+/g, ' ');
@@ -271,7 +299,8 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
             const couleur = await s.locator('.vrm-stva-alerte b').evaluate((e) => getComputedStyle(e).color);
             dit(alerte === 'proche' && /Tu factures sans TVA : 82 % du seuil\./.test(t) && /1er janvier 2027/.test(t), '3. 70 000 € en franchise : alerte « 82 % du seuil » et ce que ça change', t.slice(0, 160));
             const [rr, gg, bb2] = (couleur.match(/\d+/g) || []).map(Number);
-            dit(rr > 150 && gg > 60 && gg < 200 && bb2 < 90, '3. l’alerte est AMBRE (jamais rouge ni bleue)', couleur);
+            // (1er déc.) Plus d'orange ni d'ambre (décision de Julien, src/CLAUDE.md) : l'alerte est à l'encre, jamais rouge ni bleue.
+            dit(!(rr > 150 && gg < 90 && bb2 < 90) && !(bb2 > rr + 60), '3. l’alerte n’est ni rouge ni bleue (encre, plus d’ambre)', couleur);
             if (SHOTS) { await s.scrollIntoViewIfNeeded(); await o.pg.screenshot({ path: path.join(SHOTS, `t-seuil-proche-${nf}.png`) }); }
             const fond = await s.evaluate((e) => getComputedStyle(e).backgroundColor);
             const lum = ((fond.match(/\d+/g) || []).slice(0, 3).map(Number).reduce((x, y) => x + y, 0)) / 3;

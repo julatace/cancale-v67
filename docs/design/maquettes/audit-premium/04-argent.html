@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>Argent — maquette</title>
+<link rel="stylesheet" href="ile.css">
+<style>
+  .pilules.serre { gap: 6px; }
+  .pilules.serre .pilule { padding: 0 14px; font-size: 13.5px; }
+  .tete { margin: 16px 6px 0; }
+  .tete .lib { font: 600 13px/18px Inter; color: var(--gris); }
+  .tete .gros { font: 700 52px/56px "Inter Display", Inter; letter-spacing: -.04em; margin-top: 2px; }
+  .tete .gros small { font-size: 26px; color: var(--gris); letter-spacing: -.02em; margin-left: 2px; }
+  .lien-sec { display: inline-flex; align-items: center; gap: 4px; height: 44px; font: 500 14px/1 Inter; color: var(--gris); }
+  .lien-sec b { color: var(--encre); font-weight: 600; }
+  .groupe-ile { background: var(--ile); border-radius: 26px; box-shadow: var(--filet); overflow: hidden; }
+  .groupe-ile .r { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 14px 0 18px; position: relative; width: 100%; }
+  .groupe-ile .r + .r::before { content: ""; position: absolute; left: 18px; right: 0; top: 0; height: .5px; background: var(--trait); }
+  .groupe-ile .r .t { flex: 1; min-width: 0; font: 500 15px/20px Inter; }
+  .groupe-ile .r .t small { display: block; font: 400 12.5px/16px Inter; color: var(--gris); }
+  .groupe-ile .r .v { font: 600 16px/20px Inter; white-space: nowrap; }
+  .groupe-ile .r .v.gris { color: var(--gris); font-weight: 500; }
+  .avenir { padding: 16px 18px 14px; }
+  .avenir .h { display: flex; align-items: baseline; justify-content: space-between; }
+  .avenir .h span { font: 600 13px/18px Inter; color: var(--gris); }
+  .avenir .h b { font: 700 24px/28px Inter; letter-spacing: -.02em; }
+  .split { display: flex; gap: 3px; height: 8px; margin: 12px 0 12px; }
+  .split i { display: block; border-radius: 4px; background: var(--perle); }
+  .split i + i { background: #5A5D63; }
+  .leg { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .leg div { display: flex; flex-direction: column; gap: 2px; }
+  .leg .a { display: flex; align-items: center; gap: 6px; font: 500 12.5px/16px Inter; color: var(--gris); }
+  .leg .a::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--perle); }
+  .leg div + div .a::before { background: #5A5D63; }
+  .leg b { font: 600 17px/22px Inter; letter-spacing: -.01em; }
+  .leg small { font: 400 12.5px/16px Inter; color: var(--gris); }
+</style></head>
+<body><div class="ecran"><div class="defile">
+  <header class="haut">
+    <button class="rond" aria-label="Chercher"><svg class="i"><use href="#cherche"/></svg></button>
+    <button class="rond" aria-label="Messages, 9 non lus"><svg class="i"><use href="#bulle"/></svg><span class="pastille num">9</span></button>
+    <button class="rond" aria-label="Mon compte"><svg class="i"><use href="#moi"/></svg></button>
+  </header>
+  <h1 class="titre">Argent</h1>
+  <div class="pilules serre">
+    <button class="pilule" aria-pressed="true">Mois</button><button class="pilule">Statistiques</button><button class="pilule">Déclarer</button><button class="pilule">Factures</button>
+  </div>
+
+  <div class="tete">
+    <div class="lib">Vendu en décembre</div>
+    <div class="gros num affiche">183<small>€</small></div>
+    <button class="lien-sec">Reçu en décembre : <b>ouvre Ventes</b><svg class="i pp"><use href="#chevron"/></svg></button>
+  </div>
+
+  <div class="groupe-ile" style="margin-top:8px">
+    <section class="avenir" aria-label="Argent à venir">
+      <div class="h"><span>Argent à venir</span><b class="num">3 630 €</b></div>
+      <div class="split" aria-hidden="true"><i style="flex:1770"></i><i style="flex:1860"></i></div>
+      <div class="leg">
+        <div><span class="a">À envoyer</span><b class="num">1 770 €</b><small>30 ventes</small></div>
+        <div><span class="a">En route</span><b class="num">1 860 €</b><small>30 ventes</small></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="groupe-ile" style="margin-top:8px">
+    <button class="r"><span class="t">Bénéfice<small>pas calculé</small></span><span class="v gris">—</span><svg class="i chevron p"><use href="#chevron"/></svg></button>
+    <button class="r"><span class="t">Disponible<small>pas lu</small></span><span class="v gris">—</span><svg class="i chevron p"><use href="#chevron"/></svg></button>
+    <button class="r"><span class="t">Comptes</span><span class="v num">3</span><svg class="i chevron p"><use href="#chevron"/></svg></button>
+  </div>
+
+  <div class="sous-titre">Versements de décembre<span class="fin num">6</span></div>
+  <div class="groupe-ile entre">
+    <button class="r"><span class="site" style="width:28px;height:28px;border-radius:9px;font-size:13px">V</span><span class="t">Nike samba taille 37<small>2 déc. · Vinted</small></span><span class="v num vert">+25 €</span></button>
+    <button class="r"><span class="site" style="width:28px;height:28px;border-radius:9px;font-size:13px">V</span><span class="t">Nike samba taille 37<small>2 déc. · Vinted</small></span><span class="v num vert">+25 €</span></button>
+  </div>
+</div>
+<div class="voile-bas"></div>
+<nav class="onglets" data-actif="argent" data-ventes="30"></nav>
+</div>
+<script src="icones.js"></script>
+</body></html>

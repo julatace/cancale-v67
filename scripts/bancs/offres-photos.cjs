@@ -16,13 +16,14 @@
 //  SHOTS : le dossier des captures. Sur l'arbre d'avant (git archive) : ROUGE (les modules n'existent pas).
 // ═══════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = process.env.BANC_RACINE ? path.resolve(process.env.BANC_RACINE) : path.join(__dirname, '..', '..');
 const NM = [path.join(RACINE, 'node_modules'), path.join(__dirname, '..', '..', 'node_modules')].find((p) => fs.existsSync(path.join(p, 'esbuild')));
 if (!NM) { console.log('❌ esbuild introuvable (node_modules absent)'); process.exit(1); }
 try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
 const { chromium } = require(path.join(NM, 'playwright'));
-const esbuild = require(path.join(NM, 'esbuild'));
+const esbuild = require('./_esbuild-app.cjs')(path.join(NM, 'esbuild'));   // les adresses de public/ (/brands/*) restent externes, la même règle pour tous les bancs
 const PORT = Number(process.env.BANC_PORT) || 4795;
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-offres-photos');
 const DOSSIER = path.join(os.tmpdir(), 'banc-offres-photos-build-' + process.pid);

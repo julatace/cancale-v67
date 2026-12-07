@@ -133,9 +133,11 @@ export function partBilan({ env = process.env, dejaEnvoyes = 0 } = {}) {
 export function beneficeDuMois(pub, mois) {
   if (!pub || typeof pub !== 'object' || !pub.jours || typeof pub.jours !== 'object') return { etat: 'pas-su', raison: 'pas encore calculé : ouvre l’écran Ventes une fois' };
   const [y, m] = mois.ym.split('-').map(Number);
-  // Les clés publiées sont des jours locaux (AAAA-MM-JJ) : bornes à minuit UTC
-  // ⇒ `jourClef` (lu en UTC sur le serveur) rend exactement le 1er de chaque mois.
-  const r = beneficeDesJours(pub.jours, new Date(Date.UTC(y, m - 1, 1)), new Date(Date.UTC(m === 12 ? y + 1 : y, m === 12 ? 0 : m, 1)));
+  // Les clés publiées sont des jours de PARIS (AAAA-MM-JJ, src/ventesJours.js). (30 nov., lot benefices-jours) Les bornes
+  // sont des dates de CALENDRIER construites dans le fuseau du processus : `jourClef` (composants locaux) rend le 1er de
+  // chaque mois quel que soit ce fuseau. Avant : minuit UTC, juste seulement si le serveur tourne en UTC — sous un autre
+  // fuseau (un banc, un autre hébergeur à l'ouest de Greenwich), novembre devenait « du 31 octobre au 30 novembre ».
+  const r = beneficeDesJours(pub.jours, new Date(y, m - 1, 1), new Date(y, m, 1));
   const vieux = !(Number(pub.at) >= mois.fin);
   // (17 nov.) + `code` : la même raison, pour l'e-mail dans une autre langue (mail-textes.js).
   if (!r.n) return { etat: 'pas-su', raison: vieux ? 'pas recalculé depuis la fin du mois : ouvre l’écran Ventes' : 'aucune vente finalisée ce mois-ci', code: vieux ? 'raisonVieux' : 'raisonAucune' };

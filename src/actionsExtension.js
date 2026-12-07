@@ -43,7 +43,7 @@ export const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire:
 // CLAUDE.md §3 —, lectures, imports, marques posées dans SA base, « Tout arrêter », rapport) restent.
 export const CMDS_PLATEFORME = Object.freeze([
   'baisserPrixVinted', 'planifierBaisses', 'annulerBaisses', 'lbcPrix', 'vcPrix',
-  'lbcPause', 'lbcSupprime', 'lbcPublier', 'lbcRepondre',
+  'lbcPause', 'lbcSupprime', 'lbcPublier', 'lbcRepondre', 'lbcOffre',   // 5.466 : + répondre à une offre Leboncoin
   'vcRepondre', 'vcOffre', 'vcOffreAimes', 'vcPreparer',
   'creerVintedFiche', 'publierFiche', 'publierBrouillon', 'recreerVinted', 'republierVinted', 'reprendreRepub', 'refaireBrouillon',
   'vacancesVinted',

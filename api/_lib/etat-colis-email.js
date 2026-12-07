@@ -66,6 +66,13 @@ export const arriveeConstatee=(texte)=>phrases(texte).some(arriveeDansPhrase);
 // (3 nov.) « Action requise : le colis semble avoir été perdu » (Vinted, mesuré le
 // 2 nov.) était rangé « livré / retiré » et sonnait « ✅ Colis livré ». Un colis
 // perdu n'est ni livré ni arrivé.
+// (4 déc.) PAS UNE ÉTAPE DU COLIS. Mesuré (base, lecture seule) : « Partagez votre expérience avec Vinted Go ! #… »
+// (une enquête, qui porte un code) était rangé « disponible » ; « Re: Bug application mondial relais » (son échange avec
+// le support) « livré ». Une enquête, un avis demandé, une RÉPONSE (« Re: ») ou un signalement de bug ne constate rien
+// sur le colis : la ligne reste une information. Lu sur le SUJET (§5). Un transfert (« TR : », « Fwd: ») garde la règle
+// de son sujet : c'est la notification elle-même.
+const SUJET_HORS_COLIS=/^\s*(?:re|aw|antw|rif)\s*:|\b(?:partagez|partage|donnez|donne)\s+(?:votre|ton)\s+(?:experience|avis)\b|\b(?:votre|ton)\s+experience\s+avec\b|\bnous\s+interesse\b|\benquete\b|\bsatisfaction\b|\bbug\b/;
+export const sujetHorsColis=(sujet)=>SUJET_HORS_COLIS.test(normaliser(sujet));
 export const colisPerdu=(sujet)=>/\b(?:perdu|egare|introuvable)\b/.test(normaliser(sujet));
 // (10 nov.) LE COLIS A CHANGÉ DE POINT RELAIS. Julien, sur l'e-mail Mondial Relay « Votre
 // colis a changé de plan » (le point prévu est indisponible, le colis est redirigé vers un

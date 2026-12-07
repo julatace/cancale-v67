@@ -15,4 +15,15 @@ export default {
   "compteBloque.enPause": {"one": "{n} annuncio in pausa · account bloccato ({nom})", "other": "{n} annunci in pausa · account bloccato ({nom})"},
   "compteBloque.enPausePlusieurs": {"one": "{n} annuncio in pausa · account bloccati", "other": "{n} annunci in pausa · account bloccati"},
   "compteBloque.annonce": "Avviso di VRM",
+  // (5 déc., ext. 5.553) « Vinted a restreint {nom} » — src/CompteBloque.jsx, src/extension/EcranExtension.jsx
+  "compteRestreint.restreint": "Vinted ha limitato {nom} fino al {date}",
+  "compteRestreint.restreintSansDate": "Vinted ha limitato {nom}",
+  "compteRestreint.suspendu": "Vinted ha sospeso {nom}",
+  "compteRestreint.texte": "Niente di automatico fino alla revoca.",
+  "compteRestreint.leve": "{nom}: limitazione revocata",
+  "compteRestreint.leveTexte": "L’automatico riprende secondo le tue impostazioni.",
+  "compteRestreint.rangee.restreint": "Limitato da Vinted fino al {date}",
+  "compteRestreint.rangee.restreintSansDate": "Limitato da Vinted",
+  "compteRestreint.rangee.suspendu": "Sospeso da Vinted",
+  "compteRestreint.rangee.sous": "Niente di automatico fino alla revoca",
 };

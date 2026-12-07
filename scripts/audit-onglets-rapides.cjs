@@ -94,7 +94,10 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const app = lire('src/App.jsx'); const a = app ? sansCommentaires(app) : '';
   const lecteurs = (a.match(/lirePubsTrancher\(/g) || []).length;
   const iU = a.indexOf('function useATrancher('); const u = iU >= 0 ? a.slice(iU, iU + 1400) : '';
-  dit(lecteurs === 1 && /addEventListener\('vrm:save', f\)/.test(u) && /if \(k === CLE_A_TRANCHER\) setPubs\(lirePubs\(\)\)/.test(u),
+  // (30 nov., structure-s2a) ou par l'écoute PAR CLÉ (src/ecouteCles.js) : `ecouterSauvegarde(CLE_A_TRANCHER, maj)`, `maj` relit `lirePubs()`.
+  const enDirect = (/addEventListener\('vrm:save', f\)/.test(u) && /if \(k === CLE_A_TRANCHER\) setPubs\(lirePubs\(\)\)/.test(u))
+    || (/ecouterSauvegarde\(CLE_A_TRANCHER, maj\)/.test(u) && /const maj = \(\) => \{ const n = lirePubs\(\); setPubs\(/.test(u));
+  dit(lecteurs === 1 && enDirect,
     'K2 son seul lecteur (`useATrancher`) l’écoute en direct : un écran gardé qui la montre se met à jour à son retour', `${lecteurs} lecteur(s)`);
   // Tout AUTRE fichier qui lit les publications doit, lui aussi, les écouter en direct (`vrm:save` sur la clé).
   const lecteursAilleurs = []; const figes = [];

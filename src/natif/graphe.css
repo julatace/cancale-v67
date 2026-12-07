@@ -30,6 +30,15 @@
   .n-etincelle circle { fill: var(--n-encre); }
 
   .n-repartition { display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 14px; }
+  /* (24 nov., livrable-2) La place de « Par site » pendant la lecture : la barre (10 px) et une ligne de légende (36 px). */
+  /* (24 nov., livrable-2) « Dernières ventes » pendant la lecture : cinq rangées de la hauteur des vraies (60 px au téléphone, 72 à
+     l'ordinateur ; vignette 44, deux lignes, le prix) — la carte a sa taille finale avant ses données. */
+  .n-dv-os { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 14px; box-sizing: border-box; }
+  .n-dv-os + .n-dv-os { box-shadow: inset 0 .5px 0 var(--n-trait); }
+  .n-dv-os-photo { width: 44px; height: 44px; border-radius: var(--n-r-vignette); flex: none; margin: 0; }
+  .n-dv-os-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .n-dv-os-prix { width: 40px; flex: none; }
+  @media (min-width: 1024px) { .n-dv-os { height: 72px; padding: 0 16px; } }
   .n-repartition-barre { display: block; width: 100%; height: 10px; border-radius: 999px; overflow: hidden; background: var(--n-trait); }
   .n-repartition-part[data-n-ton="1"] { fill: var(--n-encre); }
   .n-repartition-part[data-n-ton="2"] { fill: var(--n-accent); }
@@ -51,12 +60,6 @@
 
   /* Le tableau de bord d'Aujourd'hui : l'affiche (chiffre + écart) au-dessus du graphique, la légende en ligne. */
   .n-pilotage { padding: 14px 16px 12px; }
-  .n-pilotage-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-  .n-pilotage-chiffre { margin: 0; display: flex; align-items: baseline; gap: 4px; font: var(--n-t-affiche); font-variant-numeric: tabular-nums; letter-spacing: -.03em; color: var(--n-encre); }
-  .n-pilotage-unite { font: var(--n-t-section); color: var(--n-encre-2); letter-spacing: 0; }
-  .n-pilotage-sous { margin: 2px 0 0; font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
-  .n-pilotage-sous[data-n-ton="hausse"] .n-pilotage-ecart { color: var(--n-vert); font-weight: 600; }
-  .n-pilotage-sous[data-n-ton="baisse"] .n-pilotage-ecart { color: var(--n-encre); font-weight: 600; }
   .n-pilotage-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; padding: 0; list-style: none; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-pilotage-legende li { display: inline-flex; align-items: center; gap: 6px; }
   .n-pilotage-cle { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--n-graphe-barre); }
@@ -68,7 +71,7 @@
 
   .n-tb-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1360px; box-sizing: border-box; padding: 6px calc(var(--n-marge) + 8px) 18px 8px; }
   .n-tb-gauche { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .n-tb-titre { margin: 0; font: 750 28px/34px var(--n-police); letter-spacing: -.025em; color: var(--n-encre); }
+  .n-tb-titre { margin: 0; font: 700 28px/34px var(--n-police); letter-spacing: -.025em; color: var(--n-encre); }
   .n-tb-date { font: var(--n-t-second); color: var(--n-encre-2); }
   .n-tb-droite { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .n-tb-lu { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 6px; font: var(--n-t-second); color: var(--n-encre-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -87,6 +90,9 @@
     .n-colonnes.n-colonnes-tb { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .n-colonnes-tb > .n-colonne[data-n-large] { grid-column: span 2; }
     .n-colonnes-tb > .n-colonne[data-n-pleine] { grid-column: 1 / -1; }
+    /* (23 nov., style-clarte-5) La colonne de droite (gestes, N° à écrire, Colis, porte-monnaie, Par site) court sur DEUX rangées :
+       « Dernières ventes » remonte sous le héros, plus de grand vide à gauche. */
+    .n-colonnes-tb > .n-colonne[data-tb="droite"] { grid-row: span 2; }
   }
 
   /* LA CARTE HÉROS (22 nov., « en noir ») : l'encre, le chiffre en grand, un reflet à peine plus clair en haut à droite ;
@@ -95,14 +101,14 @@
     background: radial-gradient(90% 70% at 100% 0%, var(--n-heros-2) 0%, transparent 70%), linear-gradient(160deg, var(--n-heros-2) 0%, var(--n-heros) 55%, var(--n-heros) 100%); color: var(--n-sur-heros);
     --n-graphe-barre: rgb(255 255 255 / .16); --n-graphe-barre-fort: rgb(255 255 255 / .34); --n-graphe-ligne: var(--n-heros-hausse);
     --n-graphe-courbe: #FFFFFF; --n-trait: var(--n-heros-trait); --n-bord: rgb(255 255 255 / .18); --n-encre: var(--n-sur-heros); --n-encre-2: var(--n-sur-heros-2); --n-encre-3: rgb(255 255 255 / .4); --n-accent: #FFFFFF; }
-  :root[data-theme="dark"] .n-heros { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07); }
+  :root[data-theme="dark"] .n-heros { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), 0 18px 40px -18px rgb(0 0 0 / .8); }
   .n-heros-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
   .n-heros-titre { margin: 0; font: var(--n-t-second-fort); color: var(--n-sur-heros-2); text-transform: none; letter-spacing: normal; }
   .n-heros-action .n-segmente { background: rgb(255 255 255 / .10); box-shadow: none; border: 0; }
   .n-heros-action .n-segmente-curseur { background: rgb(255 255 255 / .94); box-shadow: none; }
   .n-heros-action .n-segmente-choix { color: var(--n-sur-heros-2); }
   .n-heros-action .n-segmente-choix[aria-checked="true"] { color: var(--n-heros); }
-  .n-heros-valeur { margin: 6px 0 0; display: flex; align-items: baseline; gap: 2px; font: 750 40px/44px var(--n-police); letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--n-sur-heros); }
+  .n-heros-valeur { margin: 6px 0 0; display: flex; align-items: baseline; gap: 2px; font: 700 40px/44px var(--n-police); letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--n-sur-heros); }
   .n-heros-valeur[data-n-vide] { color: var(--n-sur-heros-2); }
   .n-heros-unite { font: 650 22px/28px var(--n-police); color: var(--n-sur-heros-2); letter-spacing: 0; margin-inline-start: 2px; }
   .n-heros-sous { margin: 4px 0 0; font: var(--n-t-second); color: var(--n-sur-heros-2); font-variant-numeric: tabular-nums; }
@@ -117,10 +123,8 @@
   .n-heros-trio-case { min-width: 0; margin: 0; }
   .n-heros-trio-case + .n-heros-trio-case { border-inline-start: 1px solid var(--n-heros-trait); padding-inline-start: 12px; }
   .n-heros-trio dt { font: var(--n-t-legende); color: var(--n-sur-heros-2); }
-  .n-heros-trio dd { margin: 2px 0 0; font: 700 16px/22px var(--n-police); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-heros-trio dd { margin: 2px 0 0; font: 700 15px/22px var(--n-police); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .n-heros .n-rangee, .n-heros .n-rangee-corps { background: transparent; }
-  .n-heros-porte { margin: 6px -8px -4px; }
-  .n-heros-porte .n-bouton { color: var(--n-sur-heros); }
   @media (min-width: 1024px) { .n-heros { margin-inline: 8px; padding: 22px 24px 16px; } .n-heros-valeur { font-size: 52px; line-height: 56px; } .n-heros .n-graphe-svg { height: 160px; } }
 
   /* LES ACTIONS RONDES : 52 de disque (la cible), le libellé dessous ; le plein = l'encre. */
@@ -136,22 +140,23 @@
   .n-action-ronde:focus-visible { outline: none; }
   .n-action-ronde:focus-visible .n-action-ronde-disque { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .n-action-ronde-n { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--n-ambre); color: var(--n-sur-ambre);
-    font: 700 10px/18px var(--n-police); text-align: center; box-shadow: 0 0 0 2px var(--n-fond); }
+    font: 700 10.5px/18px var(--n-police); text-align: center; box-shadow: 0 0 0 2px var(--n-fond); }
   .n-action-ronde-libelle { max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (min-width: 1024px) { .n-actions-rondes { justify-content: flex-start; gap: 18px; margin-inline: 8px; padding: 14px 16px; border-radius: var(--n-r-carte); background: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-bord); } }
 
 
   /* (22 nov. soir, maquettes de Julien) LES CASES À CHIFFRE (Colis : à envoyer | à retirer) — deux colonnes séparées d'un filet. */
   .n-ccs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .n-ccs:has(> [data-n-cc-cache]) { grid-template-columns: minmax(0, 1fr); }   /* (1er déc.) une case cachée : l'autre seule, pleine largeur */
   .n-cc { appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 96px; margin: 0; padding: 12px 16px 14px; border: 0; background: transparent;
     color: var(--n-encre); text-align: start; font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .n-cc + .n-cc { box-shadow: inset 1px 0 0 var(--n-trait); }
-  .n-cc:disabled { cursor: default; }
-  @media (hover: hover) and (pointer: fine) { .n-cc:not(:disabled):hover { background: var(--n-appui); } }
+  .n-cc:disabled, .n-cc[data-n-cc-seul] { cursor: default; }
+  @media (hover: hover) and (pointer: fine) { .n-cc:not(:disabled):not([data-n-cc-seul]):hover { background: var(--n-appui); } }
   .n-cc:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; border-radius: var(--n-r-carte); }
   .n-cc-tete { display: inline-flex; align-items: center; gap: 6px; font: var(--n-t-second-fort); color: var(--n-encre-2); }
   .n-cc-icone { display: inline-flex; color: var(--n-encre-2); }
-  .n-cc-valeur { font: 750 30px/36px var(--n-police); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  .n-cc-valeur { font: 700 30px/36px var(--n-police); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
   .n-cc-sous { max-width: 100%; min-height: calc(2 * 18px); font: var(--n-t-second); line-height: 18px; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .n-cc-sous[data-n-ton="ambre"] { color: var(--n-ambre-texte, var(--n-ambre)); font-weight: 600; }
   .n-cc-sous[data-n-ton="lieu"] { color: var(--n-teal); font-weight: 600; }
@@ -172,7 +177,111 @@
   @media (max-width: 1023px) {
     .n-actions-rondes { gap: 2px; padding: 0; }
     .n-action-ronde { flex: 1 1 0; min-width: 0; }
-    .n-action-ronde-libelle { max-width: 100%; font-size: 11.5px; letter-spacing: -.01em; }
+    .n-action-ronde-libelle { max-width: 100%; font-size: 12px; letter-spacing: -.01em; }   /* (28 nov.) 11,5 ⇒ 12 : l'échelle (12 · 13 · 14 · 15) */
+    /* (27 nov., capture iPhone de Julien) Les gestes d'Aujourd'hui tombaient juste sur le bord du premier écran : les disques
+       se voyaient, leurs libellés (« Imprimer », « Scanner »…) passaient SOUS la barre d'onglets. Tant que la place de la
+       rangée est plus bas que le haut des onglets, elle se pose juste au-dessus d'eux (`data-n-colle`, posé par
+       `ActionsRondes dock`, src/natif/Heros.jsx — sa place dans le flux est gardée, rien ne saute), puis la reprend en
+       défilant. Pas un `position: sticky` : les cartes d'alerte du haut sont hors de la page, la rangée collée ne pouvait
+       pas remonter au-dessus du début de la page (mesuré à 320 × 568). Pleine largeur, le fond de la page. Banc :
+       scripts/bancs/actions-rondes-onglets.cjs. */
+    .n-actions-rondes[data-n-colle] { position: fixed; z-index: 19; left: 0; right: 0; bottom: calc(var(--n-h-onglets) + var(--n-bas-sur)); margin: 0; padding: 8px var(--n-marge); background: var(--n-fond); }
+  }
+  /* (27 nov.) Sous 360 px, avec la police de repli d'un Linux (DejaVu, comme la CI), « Imprimer » et « Messages » finissaient en
+     « … » (59 px pour 56). Les cinq se partagent 8 px de plus de chaque côté et le libellé se serre d'un rien ; le disque garde
+     sa taille (cible ≥ 44 px). Banc : actions-rondes-onglets L. */
+  @media (max-width: 359px) {
+    .n-actions-rondes[data-n-dock] { margin-inline: 8px; }
+    .n-actions-rondes[data-n-colle] { margin: 0; padding-inline: 8px; }
+    .n-actions-rondes[data-n-dock] .n-action-ronde-libelle { font-size: 10.5px; letter-spacing: -.02em; }
+  }
+
+  /* (23 nov., style-clarte-5) Le « — » du pied du héros qui dit pourquoi et ouvre la saisie ; le geste du héros en vrai bouton clair. */
+  .n-heros-trio-porte { position: relative; appearance: none; display: inline-flex; align-items: baseline; gap: 6px; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: start; max-width: 100%; }
+  .n-heros-trio-pourquoi { font: var(--n-t-legende-fort); color: var(--n-sur-heros-2); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* (28 nov., boutons-donnees-2) « — 14 prix manquants » : une vraie cible (≥ 32 à la souris, 44 au doigt plus bas) et plus de
+     lien souligné (NATIF.md §1 bis) — le chevron dit qu'il s'ouvre. */
+  .n-heros-trio-porte::after { content: ''; position: absolute; inset: -6px -4px; }
+  .n-heros-trio-pourquoi::after { content: ' ›'; }
+  .n-tb-direct { display: flex; align-items: center; min-width: 0; margin-left: auto; }
+  .n-tb-direct .n-direct-puce { margin: 0; }
+
+  /* (23 nov., Julien : « j'aime pas le noir, je veux du gris clair ») LE HÉROS CLAIR (hors nuit) : un dégradé de gris très clair → gris
+     soutenu, un bord fin, la courbe à l'ardoise (l'accent), le texte foncé ; le segmenté et les filets en gris. */
+  :root:not([data-theme="dark"]) .n-heros {
+    background: linear-gradient(160deg, var(--n-heros-2) 0%, var(--n-heros) 100%); box-shadow: inset 0 0 0 1px var(--n-bord), 0 1px 2px rgb(29 29 31 / .04);
+    --n-graphe-courbe: var(--n-accent); --n-graphe-barre: rgb(29 29 31 / .10); --n-graphe-barre-fort: rgb(29 29 31 / .22); --n-graphe-ligne: var(--n-vert);
+    --n-trait: rgb(29 29 31 / .09); --n-bord: rgb(29 29 31 / .14); --n-encre: var(--n-sur-heros); --n-encre-2: var(--n-sur-heros-2); --n-encre-3: #8C8F98; --n-accent: #3D4B5B;
+  }
+  :root:not([data-theme="dark"]) .n-heros-action .n-segmente { background: rgb(29 29 31 / .07); }
+  :root:not([data-theme="dark"]) .n-heros-action .n-segmente-curseur { background: #FFFFFF; box-shadow: 0 1px 2px rgb(29 29 31 / .12); }
+  :root:not([data-theme="dark"]) .n-heros-action .n-segmente-choix[aria-checked="true"] { color: var(--n-sur-heros); }
+  :root:not([data-theme="dark"]) .n-heros-sous .n-heros-hausse { color: var(--n-vert); }
+  :root:not([data-theme="dark"]) .n-heros-sous .n-heros-baisse { color: var(--n-sur-heros); }
+  :root:not([data-theme="dark"]) .n-heros .n-pilotage-cle { background: rgb(29 29 31 / .18); }
+  :root:not([data-theme="dark"]) .n-heros .n-pilotage-cle[data-n-cle="aire"] { background: linear-gradient(180deg, rgb(61 75 91 / .55), rgb(61 75 91 / .08)); }
+  :root:not([data-theme="dark"]) .n-heros .n-pilotage-cle[data-n-cle="ligne"] { background: var(--n-vert); }
+  :root:not([data-theme="dark"]) .n-graphe-pt { stroke: #FFFFFF; }
+
+  /* (23 nov., Julien : « sur téléphone c'est pas ouf », « tu peux faire moins zoomé ») L'IPHONE, DENSITÉ D'APP NATIVE.
+     Le héros compact (~240 px) : libellé, gros chiffre 38 px, écart, une petite courbe SANS axes, quadrillage, moyenne ni
+     légende ; le détail d'un jour n'apparaît qu'au toucher de la courbe ; le segment discret ; le pied en une ligne de trois
+     chiffres. Les gestes ronds et les cases de Colis plus serrés : héros + gestes + Colis tiennent dans le premier écran.
+     Les cibles restent ≥ 44 px (zone de toucher), aucun champ sous 16 px. */
+  @media (max-width: 1023px) {
+    .n-heros { margin-bottom: 12px; padding: 12px 14px 10px; border-radius: 18px; }
+    .n-heros-tete { min-height: 32px; }
+    .n-heros-titre { font-size: 12.5px; }
+    .n-heros-action .n-segmente { min-height: 0; padding: 2px; }
+    .n-heros-action .n-segmente-choix { min-height: 28px; min-width: 44px; padding: 0 8px; font-size: 12px; position: relative; }   /* (4 déc., audit-site-1) « 7 j » faisait 43 px de large au doigt */
+    .n-heros-action .n-segmente-choix::after { content: ''; position: absolute; inset: -8px -2px; }
+    .n-heros-valeur { margin-top: 0; font-size: 38px; line-height: 42px; }
+    .n-heros-unite { font-size: 19px; line-height: 24px; }
+    .n-heros-sous { font-size: 12.5px; line-height: 17px; }
+    .n-heros-graphe { margin-top: 4px; }
+    .n-heros .n-graphe-svg { height: 56px; }
+    .n-heros .n-graphe-grille, .n-heros .n-graphe-base, .n-heros .n-graphe-moyenne, .n-heros .n-graphe-axe, .n-heros .n-pilotage-legende { display: none; }
+    .n-heros .n-graphe { margin: 0; }
+    .n-heros-jour { display: none; }
+    .n-heros-jour[data-pil-touche] { display: block; }
+    .n-heros-trio { margin-top: 8px; padding-top: 8px; }
+    .n-heros-trio-case + .n-heros-trio-case { padding-inline-start: 10px; }
+    .n-heros-trio dt { font-size: 12px; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .n-heros-trio dd { font-size: 15px; line-height: 20px; }
+    /* (28 nov., boutons-donnees-2) La règle d'avant qui donne 44 px de haut à TOUT bouton de l'écran poussait « 14 prix
+       manquants » (deux lignes) par-dessus « Bénéfice » : le bouton prend la hauteur de son texte, la zone de toucher reste
+       celle de ::after (≥ 44). */
+    .n-heros-trio-porte { position: relative; flex-wrap: nowrap; min-height: 0 !important; }
+    .n-heros-trio-porte::after { content: ''; position: absolute; inset: -12px -6px; }
+    .n-heros-trio-porte:has(.n-heros-trio-pourquoi) { gap: 0; }
+    .n-heros-trio-porte[data-vrm-d71] > :not(.n-heros-trio-pourquoi) { display: none; }
+    .n-heros-trio-pourquoi { display: inline-block; padding: 2px 6px; max-width: 100%;   /* (27 nov.) « Saisis 2 prix › » débordait de 3 px à 390 (banc aujourdhui-moins-texte T) */ border-radius: 999px; background: var(--n-teinte); color: var(--n-sur-heros); text-decoration: none; font: 600 12px/18px var(--n-police); }
+    /* (27 nov.) « 5 prix manquants » : la porte du bénéfice va à la ligne plutôt que d'être coupée (case de 110 px au téléphone). */
+    [data-pil-prix-manquants] .n-heros-trio-pourquoi { white-space: normal; overflow: visible; text-overflow: clip; border-radius: 10px; }
+    [data-pil-prix-manquants] .n-heros-trio-porte::after { inset: -12px 0; }   /* la zone de toucher reste haute, sans déborder de la case */
+    [data-pil-prix-manquants] dd { white-space: normal; overflow: visible; }
+    [data-pil-prix-manquants] .n-heros-trio-porte { align-items: flex-start; }
+    .n-actions-rondes { margin-bottom: 12px; }
+    .n-action-ronde { gap: 4px; }
+    .n-action-ronde-disque { width: 46px; height: 46px; }
+    .n-action-ronde-disque svg { width: 20px; height: 20px; }
+    .n-cc { min-height: 0; padding: 10px 14px 12px; }
+    .n-cc-tete { font-size: 12px; }   /* (28 nov., boutons-donnees-2) l'échelle : 12,5 ⇒ 12, 26 ⇒ 22 (le « grand » natif) */
+    .n-cc-valeur { font-size: 22px; line-height: 28px; }
+    /* (24 nov., livrable-2) Deux lignes au plus, jamais coupé : « Ouvre ton porte-monnai… » se lisait rogné au téléphone. */
+    .n-cc-sous { min-height: 0; font-size: 12px; line-height: 16px; -webkit-line-clamp: 2; }
+    /* (24 nov., livrable-2) Le porte-monnaie réserve ses deux lignes (« Ouvre ton porte-monnaie Vinted » en prend deux) : la carte
+       a la même hauteur en lecture, lue ou pas su — rien ne saute dessous. */
+    .n-ccs-pm .n-cc-sous { min-height: 32px; }
   }
   @media (prefers-reduced-motion: reduce) { .n-graphe-barre, .n-action-ronde-disque { transition: none; } }
+}
+
+/* (28 nov., boutons-donnees) La valeur du jour choisi, au-dessus de son point (survol, toucher, flèches). */
+@layer vrm-natif {
+  .n-graphe-bulle { position: absolute; top: -4px; transform: translateX(-50%); z-index: 2; pointer-events: none; white-space: nowrap;
+    padding: 4px 8px; border-radius: 8px; background: var(--n-encre); color: var(--n-fond); font: var(--n-t-legende); font-weight: 600;
+    font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+  .n-graphe-bulle[data-n-bulle-bord="debut"] { transform: none; margin-left: -12px; }
+  .n-graphe-bulle[data-n-bulle-bord="fin"] { transform: translateX(-100%); margin-left: 12px; }
 }

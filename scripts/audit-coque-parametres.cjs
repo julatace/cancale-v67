@@ -91,7 +91,7 @@ if (arg.includes('--prouve')) {
   }
   // La règle et ses deux voisines du Stock, copiées ensemble (mêmes imports relatifs).
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coque-h-'));
-  for (const n of ['stockSortie.js', 'stockRegles.js', 'stockEtageres.js']) fs.writeFileSync(path.join(dir, n), fs.readFileSync(path.join(RACINE, 'src', n), 'utf8'));
+  for (const n of ['stockSortie.js', 'stockRegles.js', 'stockEtageres.js', 'caseCapacite.js']) fs.writeFileSync(path.join(dir, n), fs.readFileSync(path.join(RACINE, 'src', n), 'utf8'));
   fs.writeFileSync(path.join(dir, 'ouRanger.js'), src.ranger);
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
   let R;
@@ -166,11 +166,15 @@ if (arg.includes('--prouve')) {
   const reg = bloc('const GROUPES_REGLAGES = [', 'const GROUPES_COMPTE');
   dit(!/id:'organisation',\s*type:/.test(reg) && /data-reglage-organisation="" onClick=\{\(\)=>setTab\('organisation'\)\}/.test(reg), '« Organisation » n’est plus une ligne de la liste ; son lien reste sous « Stock et rangement »');
   dit(!/Régime fiscal/.test(reg) && /lib:L\.statut/.test(reg), 'Paramètres dit « Statut » (jamais « Régime fiscal ») — le mot de `L`');
-  dit(/lib:L\.comptesLies/.test(reg), 'Paramètres dit « Comptes liés » — le mot de `L`');
+  // (1er déc., brancher-vrm) « Comptes liés » est fondu dans « Mes comptes » : la rangée porte le titre TRADUIT de l'écran réuni
+  // (`adist.titre`, le même que le Menu et l'en-tête), jamais un autre nom.
+  dit(/lib:(tr\('adist\.titre'\)|'Mes comptes')/.test(reg) && !/lib:'Comptes liés'/.test(reg),   // (la lecture texte résout tr() en français)
+    'Paramètres dit « Mes comptes » — le titre de l’écran réuni (adist.titre)');
   dit(/const d = capsMax > 0 \? \{ at: capsMax,/.test(A) && /data-etat-derniere-source=\{capsMax > 0 \? 'comptes' : 'diagnostic'\}/.test(A), 'la pastille : « Dernière capture » lit la même source que la liste des comptes');
   // La cloche.
   const C = sansCommentaires(src.centre);
-  dit(/<SheetShell onClose=\{onFermer\} titre="Notifications"/.test(C) && !/createPortal/.test(C) && !/vrm-cn-voile/.test(C), 'la cloche passe par SheetShell (poignée, croix, portail) — plus de calque fait main');
+  // (1er déc., coque-logo-nom) Le titre passe par `tr()` ; à l'ordinateur, la MÊME feuille en panneau de droite (classe `vrm-fs-droite`, src/centre-notifs-panneau.css).
+  dit(/<SheetShell onClose=\{onFermer\} titre=\{tr\('tete\.notifs'\)\}/.test(C) && /<SheetShell onClose=\{onFermer\} titre=\{tr\('tete\.notifs'\)\} maxWidth=\{400\}[^>]*className="[^"]*vrm-fs-droite/.test(C) && !/createPortal/.test(C) && !/vrm-cn-voile/.test(C), 'la cloche passe par SheetShell (poignée, croix, portail ; panneau de droite à l’ordinateur, classe vrm-fs-droite) — plus de calque fait main');
   // (15 nov.) La cloche ne lit plus les achats pour proposer une case : plus de `calculerOuRanger`, rien des propositions gardées.
   const coque = bloc('function CentreNotifsCoque(', '\n}\n');
   dit(!!coque && !/calculerOuRanger|aRanger|enPlus|vrm_ranger_/.test(coque) && !/function calculerOuRanger/.test(A), 'la cloche ne calcule plus rien sur les achats (aucune case proposée à un achat arrivé)', coque.slice(0, 80));

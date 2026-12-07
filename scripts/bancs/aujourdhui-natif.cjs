@@ -24,11 +24,11 @@ const RACINE = path.join(__dirname, '..', '..');
 const NM = path.join(RACINE, 'node_modules');
 try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
 const { chromium } = require(path.join(NM, 'playwright'));
-const esbuild = require(path.join(NM, 'esbuild'));
+const esbuild = require('./_esbuild-app.cjs')(path.join(NM, 'esbuild'));   // les adresses de public/ (/brands/*) restent externes, la même règle pour tous les bancs
 process.env.BANC_PORT = process.env.BANC_PORT || '';
 const { DESSIN, contrastes, LIRE, ECRAN, BARRE, ONGLET } = require('./aujourdhui-propre.cjs');
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const BASES = liste('BASES', 'capture,volume,vide,attente'), LARGEURS = liste('LARGEURS', '390,1512,1280').map(Number), THEMES = liste('THEMES', 'clair,sombre');
+const BASES = liste('BASES', 'capture,volume,vide,attente,zero'), LARGEURS = liste('LARGEURS', '390,1512,1280').map(Number), THEMES = liste('THEMES', 'clair,sombre');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-aujourdhui-natif'); fs.mkdirSync(SHOTS, { recursive: true });
 const DOSSIER = fs.mkdtempSync(path.join(os.tmpdir(), 'natif-aujourdhui-'));
 const MUT = process.env.MUTATION || '', DSF = Number(process.env.DSF || 1);
@@ -40,7 +40,7 @@ function construire() {
   const m = app.match(/const ICON_PATHS = \{[\s\S]*?\n\};/); if (!m) throw new Error('ICON_PATHS introuvable dans src/App.jsx');
   const gen = path.join(DOSSIER, 'icones-app.gen.jsx'); fs.writeFileSync(gen, "import React from 'react';\nexport " + m[0] + '\n');
   esbuild.buildSync({ entryPoints: [path.join(RACINE, 'outils', 'natif-aujourdhui', 'ecran.jsx')], bundle: true, outfile: path.join(DOSSIER, 'ecran.js'),
-    loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' }, alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error' });
+    loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' }, alias: { 'vrm-icones-app': gen }, external: ['/brands/*'], nodePaths: [NM], logLevel: 'error' });   // (1er déc.) les logos servis par public/ (src/natif/logo-site.css)
   fs.copyFileSync(path.join(RACINE, 'outils', 'natif-aujourdhui', 'index.html'), path.join(DOSSIER, 'index.html'));
 }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff' };
@@ -78,6 +78,15 @@ async function unEcran(nav, port, base, W, sombre) {
     const natif = await pg.evaluate((s) => { const e = document.querySelector(s); const tous = [e, ...e.querySelectorAll('*')];
       return { styles: tous.filter((x) => x.getAttribute('style') && !x.closest('.n-vignettes-photo') && !/^--n-/.test(x.getAttribute('style').trim())).map((x) => x.className + ':' + x.getAttribute('style')).slice(0, 5), horsNatif: [...e.querySelectorAll('[class]')].filter((x) => ![...x.classList].every((c) => /^n-/.test(c))).map((x) => String(x.className)).slice(0, 5) }; }, ECRAN);
     dit(w.jobs === 0 && !natif.styles.length && !natif.horsNatif.length, `N ${ou} : aucune liste « À faire », aucun style en ligne, seulement des composants natifs`, { jobs: w.jobs, ...natif });
+    // (1er déc., lot debutant-1 — revue « masque les tuiles à 0 ») 8 à envoyer, 0 à retirer LU : la case « À retirer » n'est pas
+    // montrée (son repère `data-v2-cj-ligne` reste, caché), « À envoyer » prend la largeur. Jugé sur les data-* et le rendu.
+    if (base === 'zero') {
+      const z = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; const r = document.querySelector('[data-v2-cj-ligne="retirer"]'), e = document.querySelector('[data-v2-cj-ligne="envoyer"]'), d = document.querySelector('[data-n-colis-duo]');
+        return { colis: !!d, retirer: !!r, retirerVu: vis(r), envoyerVu: vis(e), nRet: r ? r.getAttribute('data-v2-cj-n') : null, pleine: d && e ? Math.abs(e.getBoundingClientRect().width - d.getBoundingClientRect().width) <= 2 : false }; });
+      dit(z.colis && z.retirer && z.nRet === '0' && !z.retirerVu && z.envoyerVu && z.pleine, `Z ${ou} : « À retirer 0 » cachée (repère gardé), « À envoyer » seule, pleine largeur`, z);
+      dit(!erreurs.length, `${ou} : aucune erreur JS`, erreurs);
+      await ctx.close(); return;
+    }
     if (base === 'attente') { dit(w.etat === 'encours' && w.blocs.join() === 'chiffres' && !w.plein && w.colis === 0, `V ${ou} : en attente — les chiffres à leur taille (« — »), rien d’autre`, { blocs: w.blocs, etat: w.etat });
       const h = await pg.evaluate(() => Math.round(document.querySelector('[data-v2-bloc="chiffres"]').getBoundingClientRect().height));
       const p2 = await ouvrir(nav, port, { W, sombre, base: 'capture' }); const h2 = await p2.pg.evaluate(() => Math.round(document.querySelector('[data-v2-bloc="chiffres"]').getBoundingClientRect().height)); await p2.ctx.close();
@@ -108,8 +117,15 @@ async function unEcran(nav, port, base, W, sombre) {
             pastilleSous: !p || !!p.closest('.n-rangee-sous') }; }));
         dit(lig.length >= 6 && lig.every((x) => !x.coupe && x.lignes <= 2 && x.pastilleSous), `L ${ou} : ${lig.length} rangées — titre entier (2 lignes au plus), l’échéance sous le titre, jamais à côté`, lig.filter((x) => x.coupe || x.lignes > 2 || !x.pastilleSous));
         // (19 nov., « applique ce que tu proposes ») L'objectif sous les tuiles ; « Personnaliser » coche une carte et elle vient.
+        // (23 nov.) L'objectif est le pied des tuiles sur la période « Mois » seulement (`p === 'mois'`) : on la choisit d'abord.
+        await pg.evaluate(() => { const g = document.querySelector('[data-v2-bloc="chiffres"] [role="radiogroup"]'); const r = g ? [...g.querySelectorAll('[role="radio"]')] : []; if (r.length) r[r.length - 1].click(); });
+        await pg.waitForTimeout(400);
         const ob = await pg.evaluate(() => { const o = document.querySelector('[data-v2-objectif]'); return o ? { e: o.getAttribute('data-v2-objectif'), pct: o.getAttribute('data-v2-objectif-pct'), t: o.textContent } : null; });
         dit(!!ob && ob.e === 'lu' && ob.pct === '61' && /1\s?840/.test(ob.t) && /3\s?000/.test(ob.t) && /11 jours/.test(ob.t), `O ${ou} : objectif « 1 840 € / 3 000 € · 61 % · il reste 11 jours »`, ob);
+        // (23 nov., lot objectif-mois) CE QUI RESTE : « encore 1 160 € · ≈ 10 ventes moyennes », lu sur ses data-* et son texte.
+        const re = await pg.evaluate(() => { const p = document.querySelector('[data-objectif-reste]'); return p ? { c: p.getAttribute('data-objectif-reste'), v: p.getAttribute('data-objectif-ventes-restantes'), t: p.textContent } : null; });
+        { const el = await pg.$('[data-v2-bloc="chiffres"]'); if (el) { await el.scrollIntoViewIfNeeded().catch(() => {}); await el.screenshot({ path: path.join(SHOTS, `objectif-mois-${W}-${th}.png`) }).catch(() => {}); } }
+        dit(!!re && re.c === '116000' && re.v === '10' && /1\s?160/.test(re.t) && /10 ventes moyennes/.test(re.t), `O2 ${ou} : « encore 1 160 € · ≈ 10 ventes moyennes »`, re);
         await pg.evaluate(() => localStorage.clear());
         await pg.goto(pg.url().replace(/&cartes=toutes|$/, '&cartes=toutes'), { waitUntil: 'load' }); await pg.waitForSelector(ECRAN, { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(700);
         const t2 = await pg.evaluate(() => ({ blocs: [...document.querySelectorAll('[data-v2-bloc]')].map((b) => b.getAttribute('data-v2-bloc')), courbe: (document.querySelector('[data-v2-courbe]') || { getAttribute: () => '' }).getAttribute('data-v2-courbe').split(',').length,

@@ -20,7 +20,7 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 //      ce qui part sur le téléphone, et rien quand le mois est noté.
 // `--mutation=…` réaffaiblit une règle : chaque mutation doit faire passer au
 // moins un contrôle au rouge. Aucune donnée réelle : tout est inventé ici.
-//   rythme · declare · zero · fenetre · date · ancienne · fuseau   (la règle de l'app)
+//   rythme · declare · zero · fenetre · sources · date · ancienne · fuseau   (la règle de l'app)
 //   serveur-registre · serveur-montant · serveur-passu · serveur-ancienne   (la notification)
 // (22 oct., revue) Deux défauts reproduits par le relecteur : une ligne publiée
 // AVANT la période faisait dire « à payer ≈ au moins 0,00 € » (un zéro qui veut
@@ -42,6 +42,7 @@ if (MUT === 'rythme') muter('if (_startOfDay(now) <= _startOfDay(due.periodEnd))
 else if (MUT === 'declare') muter('yms.every((ym) => moisDeclare(declare, ym))) return null;', 'false) return null;');
 else if (MUT === 'zero') muter('return { ca: null, apayer: null, partiel: false };', 'return { ca: 0, apayer: 0, partiel: false };');
 else if (MUT === 'fenetre') muter('const proche = due.daysLeft <= 7;', 'const proche = false;');
+else if (MUT === 'sources') muter('|| sourcePasSu ||', '||');
 else if (MUT === 'date') muter('|| !(atPub >= finPeriode);', ';');
 else if (MUT === 'ancienne') muter('if (atPub < debutPeriode || (!porte && partiel)) return { ca: null, apayer: null, partiel: false };', '');
 else if (MUT === 'fuseau') muter('const finPeriode = minuitParisMs(due.periodEnd.getFullYear(), due.periodEnd.getMonth(), due.periodEnd.getDate() + 1);', 'const finPeriode = new Date(due.periodEnd.getFullYear(), due.periodEnd.getMonth(), due.periodEnd.getDate() + 1).getTime();');
@@ -140,6 +141,15 @@ if (process.argv.includes('--recopie')) {
   await essaie('ventes à dater', () => {
     const x = r({ freq: 'mensuel', now: new Date(2026, 9, 1, 10), ligne: { ...LIGNE, aDater: { n: 2 } } });
     dit(!!(x && x.partiel && /au moins/i.test(x.sub)), 'des ventes sans date de versement : « au moins »', x && x.sub);
+  });
+  // (4 déc., chasse chiffres) Une plateforme pas lue à la publication (`sources.X === 'pasSu'`) :
+  // ses ventes manquent aux mois ⇒ « au moins », comme le widget — jamais un total présenté complet (§5).
+  await essaie('une source pas lue à la publication', () => {
+    const at = new Date(2026, 9, 1, 2).getTime();
+    const x = r({ freq: 'mensuel', now: new Date(2026, 9, 1, 10), ligne: { ...LIGNE, at, aDater: { n: 0 }, nonComptees: { n: 0 }, sources: { Vinted: 'lu', Leboncoin: 'pasSu', eBay: 'lu', Vestiaire: 'lu' } } });
+    dit(!!(x && x.partiel && /au moins/i.test(x.sub)), 'Leboncoin pas lu à la publication : le total de septembre est un minimum (« au moins »)', x && x.sub);
+    const y = r({ freq: 'mensuel', now: new Date(2026, 9, 1, 10), ligne: { ...LIGNE, at, sources: { Vinted: 'lu', Leboncoin: 'lu', eBay: 'lu', Vestiaire: 'lu' } } });
+    dit(!!(y && !y.partiel && !/au moins/i.test(y.sub)), 'toutes les sources lues : le total se dit tel quel', y && y.sub);
   });
   await essaie('ligne publiée avant la fin de la période', () => {
     const avant = r({ freq: 'mensuel', now: new Date(2026, 9, 1, 10), ligne: { ...LIGNE, at: new Date(2026, 8, 28, 20).getTime() } });

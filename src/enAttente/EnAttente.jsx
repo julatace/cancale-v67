@@ -1,0 +1,845 @@
+// ── LE DOSSIER « EN ATTENTE DE PUBLICATION » (29 nov., lot en-attente) ──────────────────────────────────────────────
+// En tête d'Annonces, UNE rangée « En attente · N » qui ouvre le dossier (une feuille, 390 d'abord : il est sur son
+// téléphone). Dedans : « Nouvel article » (le seul plein) — il dépose TOUTES ses photos d'un coup, VRM réserve le N° (gros,
+// à écrire sur le carton), garde l'ordre (réordonnable au doigt), pose la marque si « Marquer mes photos » est allumé ;
+// puis, par article : « Enregistrer les photos » (feuille de partage du téléphone), « Copier la description avec le N° »,
+// « Publier avec l'extension » (ordinateur), « J'ai posté » (+ « Coller le lien » de l'annonce : son identité).
+// « À confirmer » : les annonces / ventes que la numérotation retient faute d'identité (src/enAttente/store.js) — chaque
+// candidate avec sa photo, AUCUNE pré-choisie ; SON toucher relie (« C'est N°217 »), ou « Aucune » (règle normale).
+// Les règles : src/enAttente.js (§5 : jamais le titre, jamais une ressemblance sans SON toucher). Tout texte par tr().
+import React from 'react';
+import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Champ, Vide, useOrdinateur, Actions, Pourquoi, Pastille, EnteteArticle, Glyphe } from '../natif/index.js';
+import { tr } from '../i18n/index.js';
+import { dossierEnAttente, descriptionAvecReference, texteReference, itemIdDuLien, repondre, CLE_FICHES, CLE_REPONSES, CLE_MARQUER,
+  produitVcDuLien, lienVcEnAttente, propositionsAutresSites, etatsSitesFiche, SITES_EA, fichesOuvertes, liaisonsParMarque } from '../enAttente.js';
+import { originesReprise, annoncesAReprendre, fichesDeReprise, annoncesEnDouble } from './reprise.js';
+import { useComptesBloques } from '../compteBloqueEtat.js';   // (29 nov., en-attente-3) les comptes bloqués PROUVÉS (src/compteBloque.js)
+import { LogoSite } from '../natif/LogoSite.jsx';   // (29 nov., en-attente-2) le logo de chaque site sur la fiche
+import { lireAConfirmer, ecouterAConfirmer } from './store.js';
+import { BoutonExtension } from '../BoutonExtension.jsx';
+// (30 nov., publier-achat-prixmini) Avant de publier : « Relier à un achat », « Prix minimum accepté » (src/publier/) ; et
+// « Autres sites » : Leboncoin / Vestiaire mis en FILE, publiés un à la fois par l'extension (src/enAttente/fileAussi.js).
+import { BlocAvantPublier, reglagesOffres } from '../publier/AvantPublier.jsx';
+import { demandeRelierFiche } from '../relierAttente.js';   // (2 déc., lot relier-attente) « Relier à un achat » ⇒ Relier, CET article, « Pas encore en ligne »
+import { ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
+import { patchDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
+import { useFileAussi } from './fileAussiApp.js';
+import { bleamDe } from '../reglagesAutoLigne.js';
+import { FA_SITES, faCle } from './fileAussi.js';
+import { partir, issueTache, NOM_SITE_VOYAGE } from '../natif/voyage.js';   // (3 déc., animations-voyage) l'article voyage vers le site, PROUVÉ seulement
+import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) deux articles qui se relient, après l'écriture
+import './en-attente.css';
+// (1er déc., rafale-plus) l'appareil photo de VRM en rafale et la grille des photos (ordre, couverture, état de chaque photo).
+import { Appareil, GrillePhotos, Preparation, cameraPossible } from './Rafale.jsx';
+import { mouvementReduit } from '../natif/outils.js';
+import { lireVignettesStudio } from './vignettes.js';
+import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
+const PublierAussi = lazySur(() => import('./PublierAussi.jsx'));
+// (2 déc., attente-photos) Les photos du dossier, modifiables dans la fiche : chargées avec la fiche, jamais au démarrage.
+const PhotosArticle = lazySur(() => import('./PhotosArticle.jsx'));
+const COURT_FA = { attente: 'attente', 'en-cours': 'enCours', fait: 'fait', 'a-choisir': 'aChoisir', 'pas-su': 'pasSu', annule: 'annule' };
+const eurC = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', ',')} €` : '—');
+
+const app = () => import('../App.jsx');
+const lire = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (_) { return d; } };
+// L'identifiant d'une annonce Leboncoin dans son lien (« leboncoin.fr/ad/baskets/2934567890 » ou « …/2934567890.htm »).
+export function annonceLbcDuLien(texte) {
+  const ids = new Set(); const re = /leboncoin\.fr\/(?:ad\/[a-z_]+|[a-z_]+)\/(\d{7,12})(?:\.htm)?(?![0-9])/gi; let m;
+  while ((m = re.exec(String(texte || '')))) ids.add(m[1]);
+  return ids.size === 1 ? [...ids][0] : null;
+}
+
+// Ce que l'app connaît : les fiches, les N° portés par une annonce / une vente / un lien Leboncoin, et comment.
+function lireEtat(load) {
+  const neuves = load(CLE_FICHES, {}) || {};
+  const portes = new Set(), reconnues = {}, portesVinted = new Set();
+  // (29 nov., en-attente-3) L'annonce d'ORIGINE d'une reprise (restée sur le compte bloqué) ne « reconnaît » pas sa fiche.
+  const origines = originesReprise(fichesOuvertes(neuves), (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; });
+  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
+  for (const [id, e] of Object.entries(load('vinted_annonce_numeros', {}) || {})) if (e && e.numero && origines[id] !== cle(e.numero)) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'annonce' }; }
+  for (const e of Object.values(load('vinted_sale_overrides', {}) || {})) if (e && e.numero) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente && !reconnues[cle(e.numero)]) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'vente' }; }
+  for (const n of Object.values(load('vrm_lbc_liens', {}) || {})) if (n) portes.add(cle(n));
+  for (const f of Object.values(neuves)) if (f && f.lienLbc && f.lienLbc.at && !reconnues[cle(f.numero)]) reconnues[cle(f.numero)] = { par: f.lienLbc.par === 'marque' ? 'marque' : 'lien', at: f.lienLbc.at, ou: 'leboncoin' };
+  // (29 nov., en-attente-2) Vestiaire : le lien du produit collé (`vrm_vc_liens`, la carte de src/lienVestiaire.js).
+  for (const e of Object.values(load('vrm_vc_liens', {}) || {})) if (e && e.numero) portes.add(cle(e.numero));
+  for (const f of Object.values(neuves)) if (f && f.lienVc && f.lienVc.at && !reconnues[cle(f.numero)]) reconnues[cle(f.numero)] = { par: f.lienVc.par === 'marque' ? 'marque' : 'lien', at: f.lienVc.at, ou: 'vestiaire' };
+  return { neuves, portes, portesVinted, reconnues, cle };
+}
+
+// Relier une fiche à SON annonce Leboncoin / Vestiaire (le lien collé, la proposition touchée, ou la MARQUE lue par
+// l'extension — `par`). Les mêmes cartes et les mêmes refus pour les trois chemins. Rend { ok, msg } (msg : clé tr déjà rendue).
+export function relierLbcFiche(M, f, adId, cle, par = 'lien') {
+  const liens = M.load('vrm_lbc_liens', {}) || {};
+  if (liens[adId] && cle(liens[adId]) !== cle(f.numero)) return { ok: false, msg: tr('ea.lienDejaPris', { n: liens[adId] }) };
+  M.save('vrm_lbc_liens', { ...liens, [adId]: String(f.numero) }); M.emettreClesRelues(['vrm_lbc_liens']);
+  M.modifierArticleEnAttente(f.id, { lienLbc: { adId, at: new Date().toISOString(), ...(par === 'marque' ? { par } : {}) }, posteAt: f.posteAt || new Date().toISOString() });
+  return { ok: true, msg: tr('ea.lienLbc') };
+}
+export function relierVcFiche(M, f, productId, cle, par = 'lien') {
+  const liens = M.vcCarte ? M.vcCarte('vrm_vc_liens') : (M.load('vrm_vc_liens', {}) || {});
+  const x = lienVcEnAttente({ liens, numerosVc: M.vcCarte ? M.vcCarte('vrm_vc_numeros') : (M.load('vrm_vc_numeros', {}) || {}), productId, numero: f.numero, ficheId: f.id, cle });
+  if (x.refus) return { ok: false, msg: x.refus === 'deja-relie' ? tr('ea.lienDejaPris', { n: x.numero }) : x.refus === 'numero-ailleurs' ? tr('ea.lienVcNumeroAilleurs', { n: f.numero }) : tr('ea.lienIllisible') };
+  if (!x.deja) { if (M.vcPoser) M.vcPoser('vrm_vc_liens', x.liens); else M.save('vrm_vc_liens', x.liens); M.emettreClesRelues(['vrm_vc_liens']); }
+  M.modifierArticleEnAttente(f.id, { lienVc: { productId, at: new Date().toISOString(), ...(par === 'marque' ? { par } : {}) }, posteAt: f.posteAt || new Date().toISOString() });
+  return { ok: true, msg: tr('ea.lienVc') };
+}
+// (30 nov., marque-lue) Les MARQUES lues par l'extension sur SES annonces Leboncoin / Vestiaire relient seules (une identité,
+// `liaisonsParMarque`). Rend le nombre de liaisons posées.
+export async function relierParMarques(M, { lu = null } = {}) {
+  const etat = lireEtat(M.load);
+  const fiches = fichesOuvertes(etat.neuves).filter((f) => f.marquees && (!(f.lienLbc && f.lienLbc.adId) || !(f.lienVc && f.lienVc.productId)));
+  if (!fiches.length) return 0;
+  let sites = lu;
+  if (!sites) { try { sites = await (await import('./sites.js')).lireSitesArticle(M); } catch (_) { sites = null; } }
+  if (!sites || !sites.marques) return 0;
+  const vc = M.vcCarte ? M.vcCarte('vrm_vc_liens') : (M.load('vrm_vc_liens', {}) || {});
+  const liaisons = liaisonsParMarque({ fiches, marquesSites: sites.marques, cle: etat.cle,
+    relies: { leboncoin: M.load('vrm_lbc_liens', {}) || {}, vestiaire: vc || {} },
+    presentes: { leboncoin: sites.leboncoin ? sites.leboncoin.ids : null, vestiaire: sites.vestiaire ? sites.vestiaire.ids : null } });
+  let n = 0;
+  for (const x of liaisons) {
+    const f = (M.load(CLE_FICHES, {}) || {})[x.fiche.id] || x.fiche;
+    const r = x.site === 'leboncoin' ? relierLbcFiche(M, f, x.id, etat.cle, 'marque') : relierVcFiche(M, f, x.id, etat.cle, 'marque');
+    if (r.ok) n++;
+  }
+  return n;
+}
+
+// `deps` : ce que l'app fournit (load, save, emettreClesRelues, cleNum, STUDIO_BASE, creerArticleEnAttente,
+// modifierArticleEnAttente) — par défaut le module App, chargé une fois ; le banc passe les siens (base inventée).
+// (1er déc., rafale-plus — Julien : « quand je touche +, je dois retrouver mes N° en attente ») Le nombre de la rangée du dossier,
+// par la MÊME règle que la rangée (la feuille du « + » l'affiche : src/enAttente/Nouveau.jsx). Rend un nombre.
+export function compterEnAttente(load) {
+  const etat = lireEtat(load); const aConf = lireAConfirmer();
+  const conf = [...(aConf.annonces || []), ...(aConf.ventes || [])];
+  const ficheConf = new Set(conf.flatMap((x) => (x.candidats || []).map((c) => String(c.fiche.id))));
+  const d = dossierEnAttente(etat.neuves, { portes: etat.portes, aConfirmer: ficheConf, reconnues: etat.reconnues, cle: etat.cle });
+  return d['a-confirmer'].length + d['a-poster'].length + d['pas-vue'].length;
+}
+
+// `seul` (1er déc., rafale-plus) : la feuille du dossier SEULE, ouverte, sans la rangée (montée par la coque depuis le « + »).
+export default function DossierEnAttente({ deps = null, seul = false, onFermerSeul = null }) {
+  const [M, setM] = React.useState(deps);
+  const [, maj] = React.useReducer((x) => x + 1, 0);
+  const [ouvert, setOuvert] = React.useState(() => !!seul || (!seul && !!rouvrirFraiche()));
+  const [rouvrir, setRouvrir] = React.useState(() => (seul ? '' : rouvrirFraiche()));   // (2 déc.) la fiche à rouvrir au retour de Relier
+  React.useEffect(() => {
+    const fermer = () => { setOuvert(false); if (seul && onFermerSeul) onFermerSeul(); };
+    const rouvre = () => { if (seul) return; const id = rouvrirFraiche(); if (id) { setOuvert(true); setRouvrir(id); } };
+    window.addEventListener('vrm:ea-fermer', fermer); window.addEventListener('vrm:ea-rouvrir', rouvre);
+    return () => { window.removeEventListener('vrm:ea-fermer', fermer); window.removeEventListener('vrm:ea-rouvrir', rouvre); };
+  }, [seul]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [aConf, setAConf] = React.useState(lireAConfirmer());
+  const cbTete = (deps && deps.useComptesBloques ? deps.useComptesBloques : useComptesBloques)();   // (en-attente-3) un compte bloqué se dit sur la rangée
+  React.useEffect(() => { if (deps) return undefined; let vivant = true; app().then((m) => { if (vivant) setM(m); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // (30 nov., marque-lue) Une marque LUE sur SES annonces Leboncoin / Vestiaire relie seule (une fois par ouverture d'Annonces).
+  React.useEffect(() => { if (!M) return undefined; let vivant = true; relierParMarques(M).then((n) => { if (vivant && n) maj(); }, () => {}); return () => { vivant = false; }; }, [M]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    const off = ecouterAConfirmer((e) => setAConf(e));
+    const f = (e) => { const k = e && e.detail && e.detail.k; if (!k || k === CLE_FICHES || k === CLE_REPONSES || k === 'vinted_annonce_numeros' || k === 'vinted_sale_overrides' || k === 'vrm_lbc_liens' || k === 'vrm_vc_liens') maj(); };
+    window.addEventListener('vrm:save', f); window.addEventListener('vrm:en-attente', maj);
+    // Un lien PARTAGÉ vers VRM (Android : Partager → VRM, `share_target`) : ?enattente=lien&lien=<id>
+    let lienPartage = null;
+    try { const u = new URL(window.location.href); if (u.searchParams.get('enattente') === 'lien') { lienPartage = u.searchParams.get('lien') || ''; setOuvert(true); } } catch (_) {}
+    if (lienPartage) window.__vrmLienPartage = lienPartage;
+    return () => { off(); window.removeEventListener('vrm:save', f); window.removeEventListener('vrm:en-attente', maj); };
+  }, []);
+  if (!M) return null;
+  const etat = lireEtat(M.load);
+  const enAttenteConf = [...(aConf.annonces || []), ...(aConf.ventes || [])];
+  const ficheConf = new Set(enAttenteConf.flatMap((x) => (x.candidats || []).map((c) => String(c.fiche.id))));
+  const d = dossierEnAttente(etat.neuves, { portes: etat.portes, aConfirmer: ficheConf, reconnues: etat.reconnues, cle: etat.cle });
+  const total = d['a-confirmer'].length + d['a-poster'].length + d['pas-vue'].length;
+  const nBloques = cbTete && cbTete.bloques instanceof Set ? cbTete.bloques.size : 0;
+  const sous = enAttenteConf.length ? tr('ea.rangee.aConfirmer', { n: enAttenteConf.length }) : nBloques ? tr('ea.rangee.bloque', { n: nBloques })
+    : d['pas-vue'].length ? tr('ea.rangee.pasVues', { n: d['pas-vue'].length }) : total ? tr('ea.rangee.aPoster', { n: d['a-poster'].length }) : tr('ea.rangee.vide');
+  if (seul) return <Dossier M={M} ouvert={ouvert} onFermer={() => { setOuvert(false); if (onFermerSeul) onFermerSeul(); }} d={d} conf={enAttenteConf} etat={etat} maj={maj}/>;
+  return (
+    <>
+      <Groupe attrs={{ 'data-ea-dossier': String(total), 'data-ea-confirmer': String(enAttenteConf.length) }}>
+        <Rangee titre={tr('ea.titre')} sousTitre={sous} ton={enAttenteConf.length || nBloques ? 'ambre' : 'neutre'} valeur={total ? String(total) : null} fin="chevron"
+          onClick={() => setOuvert(true)} attrs={{ 'data-ea-ouvrir': '' }}/>
+      </Groupe>
+      <Dossier M={M} ouvert={ouvert} onFermer={() => setOuvert(false)} d={d} conf={enAttenteConf} etat={etat} maj={maj} rouvrir={rouvrir} onRouvert={() => setRouvrir('')}/>
+    </>
+  );
+}
+
+const PAR = { lien: 'ea.par.lien', reference: 'ea.par.reference', marque: 'ea.par.marque', toucher: 'ea.par.toucher' };
+// (en-attente-design) Les mêmes, sans le N° (la plaque le porte déjà : un nombre ne s'écrit pas deux fois).
+const PAR_COURT = { lien: 'ea.parCourt.lien', reference: 'ea.parCourt.reference', marque: 'ea.parCourt.marque', toucher: 'ea.parCourt.toucher' };
+
+function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouvert = null }) {
+  const [creer, setCreer] = React.useState(false);
+  // (29 nov., en-attente-3) Les comptes Vinted BLOQUÉS prouvés (« Reprendre ses annonces ») et ceux relus « actifs » qui ont
+  // des reprises (« Annonces en double »). Pas su ⇒ rien.
+  const cb = (M.useComptesBloques || useComptesBloques)();
+  const [reprise, setReprise] = React.useState('');
+  const [noms, setNoms] = React.useState({});
+  React.useEffect(() => { if (!ouvert) return undefined; let vivant = true;
+    import('./sites.js').then((m) => m.lireComptesVintedEA(M)).then((l) => { if (vivant && Array.isArray(l)) setNoms(Object.fromEntries(l.map((c) => [String(c.uid), c.nom]))); }, () => {});
+    return () => { vivant = false; }; }, [ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
+  const labels = M.load('vinted_account_labels', {}) || {};
+  const nomDe = (uid) => labels[uid] || noms[uid] || tr('ea.bloque.compteN', { uid });
+  const bloques = [...(cb && cb.bloques instanceof Set ? cb.bloques : [])].sort();
+  const repris = new Set(Object.values(etat.neuves).filter((f) => f && f.reprise && f.reprise.uid).map((f) => String(f.reprise.uid)));
+  const actifs = Object.entries((cb && cb.etats) || {}).filter(([uid, e]) => e && e.etat === 'actif' && repris.has(String(uid))).map(([uid]) => uid).sort();
+  const [fiche, setFiche] = React.useState(null);
+  // (2 déc., lot relier-attente) Parti vers Relier : la fiche se ferme ; revenu : elle se rouvre (par SON identifiant).
+  React.useEffect(() => { const f = () => setFiche(null); window.addEventListener('vrm:ea-fermer', f); return () => window.removeEventListener('vrm:ea-fermer', f); }, []);
+  React.useEffect(() => { if (!rouvrir) return; const x = etat.neuves && etat.neuves[rouvrir]; if (x) setFiche(x); try { window.__vrmEaRouvrir = null; } catch (_) {} if (onRouvert) onRouvert(); }, [rouvrir]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [vignettes, setVignettes] = React.useState({});
+  const [dit, setDit] = React.useState(null);
+  React.useEffect(() => { if (!dit) return undefined; const t = setTimeout(() => setDit(null), 5000); return () => clearTimeout(t); }, [dit]);
+  const toutes = [...d['a-confirmer'], ...d['a-poster'], ...d['pas-vue'], ...d.reconnue];
+  const cleVig = toutes.map((f) => f.numero).join(',');
+  React.useEffect(() => {
+    if (!ouvert || !toutes.length) return undefined;
+    let vivant = true;
+    lireVignettes(M, toutes.map((f) => f.numero)).then((v) => { if (vivant && v) setVignettes((o) => ({ ...o, ...v })); });
+    return () => { vivant = false; };
+  }, [ouvert, cleVig]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (2 déc., attente-photos) Une couverture changée dans la fiche (src/enAttente/PhotosArticle.jsx) : la vignette de la rangée suit.
+  React.useEffect(() => { const f = (e) => { const d = e && e.detail; if (d && d.cle) setVignettes((o) => ({ ...o, [d.cle]: d.img || '' })); };
+    window.addEventListener('vrm:ea-couverture', f); return () => window.removeEventListener('vrm:ea-couverture', f); }, []);
+  const repondreA = (cible, choix, ficheId) => {
+    M.save(CLE_REPONSES, repondre(M.load(CLE_REPONSES, {}) || {}, cible, choix, ficheId));
+    M.emettreClesRelues([CLE_REPONSES]);
+    try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {}
+    setDit({ id: Date.now(), message: choix === 'oui' ? tr('ea.conf.relie') : tr('ea.conf.aucune') });
+    maj();
+  };
+  const vig = (f) => vignettes[etat.cle(f.numero)] || (Array.isArray(f.photosOrigine) && f.photosOrigine[0]) || '';
+  // (29 nov., en-attente-design) Une rangée = la photo, le N°, le titre, UN état court, le prix à droite (d'un coup d'œil).
+  // (1er déc., rafale-plus) « · 7 photos » : le nombre posé sur la fiche à sa création (`depot.photos`) ; pas su ⇒ rien.
+  const nPh = (f) => (f && f.depot && Array.isArray(f.depot.photos) && f.depot.photos.length ? f.depot.photos.length : 0);
+  const rangeeFiche = (f, sousTitre, ton = 'neutre') => (
+    <Rangee key={f.id} titre={f.titre || tr('ea.sansTitre')} sousTitre={nPh(f) ? `${sousTitre} · ${tr('ea.raf.nPhotos', { n: nPh(f) })}` : sousTitre} ton={ton} plaque={<Plaque numero={f.numero}/>}
+      valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => setFiche(f)} attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '' }}/>
+  );
+  return (
+    <>
+      <Feuille ouverte={ouvert} onFermer={onFermer} titre={tr('ea.titre')} detente="pleine" attrs={{ 'data-ea-feuille': '' }}
+        pied={<>{dit ? <p className="ea-dit" role="status" key={dit.id} data-ea-dit="">{dit.message}</p> : null}
+          <Bouton variante="plein" large icone={<Glyphe nom="plus" taille={20}/>} onClick={() => setCreer(true)} attrs={{ 'data-ea-nouveau': '' }}>{tr('ea.nouveau')}</Bouton></>}>
+        {bloques.length ? <>
+          <Groupe titre={tr('ea.bloque.titre')} attrs={{ 'data-ea-bloques': String(bloques.length) }}>
+            {bloques.map((uid) => <Rangee key={uid} icone={<Glyphe nom="lock" taille={22}/>} titre={tr('ea.bloque.reprendreCourt', { nom: nomDe(uid) })} sousTitre={tr('ea.bloque.sousCourt')} ton="ambre" fin="chevron"
+              onClick={() => setReprise(uid)} attrs={{ 'data-ea-reprendre': uid }}/>)}
+          <Pourquoi>{tr('ea.bloque.pied')}</Pourquoi></Groupe>
+        </> : null}
+        {ouvert && actifs.length ? <EnDouble M={M} uids={actifs} etats={cb.etats} nomDe={nomDe}/> : null}
+        {conf.length ? <Groupe titre={tr('ea.g.aConfirmer')} attrs={{ 'data-ea-g': 'a-confirmer' }}>
+          {conf.map((x) => (
+            <div key={x.cible} className="ea-conf" data-ea-cible={x.cible}>
+              <Rangee titre={tr(x.sorte === 'vente' ? 'ea.conf.venteCourt' : 'ea.conf.annonceCourt')} sousTitre={x.titre || tr('ea.sansTitre')} ton="ambre"
+                vignette={<Vignette src={x.photo || ''} taille={56}/>} className="ea-question"/>
+              {(x.candidats || []).map((c) => (
+                <Rangee key={c.fiche.id} titre={tr('ea.conf.cest')} sousTitre={[c.distance != null && c.distance <= 13 ? tr('ea.conf.photoProcheMaj') : '', c.fiche.titre || ''].filter(Boolean).join(' · ')}
+                  plaque={<Plaque numero={c.fiche.numero}/>} vignette={<Vignette src={vig(c.fiche)} taille={56}/>} fin="chevron"
+                  onClick={() => repondreA(x.cible, 'oui', c.fiche.id)} attrs={{ 'data-ea-oui': c.fiche.numero }}/>
+              ))}
+              <Rangee titre={tr('ea.conf.aucuneBouton')} sousTitre={tr('ea.conf.aucuneSous')} icone={<Glyphe nom="close" taille={22}/>} onClick={() => repondreA(x.cible, 'non')} attrs={{ 'data-ea-non': x.cible }}/>
+            </div>
+          ))}
+          <Pourquoi>{tr('ea.conf.pied')}</Pourquoi>
+        </Groupe> : null}
+        {d['a-poster'].length ? <Groupe titre={tr('ea.g.aPoster')} attrs={{ 'data-ea-g': 'a-poster' }}>{d['a-poster'].map((f) => rangeeFiche({ ...f, _etat: 'a-poster' }, tr('ea.etat.aPoster')))}</Groupe> : null}
+        {d['a-confirmer'].length ? <Groupe titre={tr('ea.g.proposees')} attrs={{ 'data-ea-g': 'proposees' }}>{d['a-confirmer'].map((f) => rangeeFiche({ ...f, _etat: 'a-confirmer' }, tr('ea.etat.aConfirmerCourt'), 'ambre'))}</Groupe> : null}
+        {d['pas-vue'].length ? <Groupe titre={tr('ea.g.pasVues')} attrs={{ 'data-ea-g': 'pas-vue' }}>{d['pas-vue'].map((f) => rangeeFiche({ ...f, _etat: 'pas-vue' }, f.lien && f.lien.itemId ? tr('ea.etat.lienColleCourt') : tr('ea.etat.collerLien'), f.lien && f.lien.itemId ? 'neutre' : 'ambre'))}<Pourquoi>{tr('ea.g.pasVuesPied')}</Pourquoi></Groupe> : null}
+        {d.reconnue.length ? <Groupe titre={tr('ea.g.reconnues')} attrs={{ 'data-ea-g': 'reconnue' }}>{d.reconnue.map((f) => rangeeFiche({ ...f, _etat: 'reconnue' }, f._reconnue && PAR_COURT[f._reconnue.par] ? tr(PAR_COURT[f._reconnue.par]) : tr('ea.etat.reconnueCourt')))}</Groupe> : null}
+        {!conf.length && !toutes.length && !bloques.length ? <Vide icone={<Glyphe nom="box" taille={40}/>} phrase={tr('ea.vide')} detail={tr('ea.videDetailCourt')}/> : null}
+      </Feuille>
+      <Creer M={M} ouverte={creer} onFermer={() => setCreer(false)} onCree={(f) => { setCreer(false); maj(); setFiche(f); }}/>
+      <Reprendre M={M} uid={reprise} nom={reprise ? nomDe(reprise) : ''} onFermer={() => setReprise('')} onFait={(n) => { setReprise(''); maj(); setDit({ id: Date.now(), message: tr('ea.reprise.fait', { n }) }); }}/>
+      <Article M={M} f={fiche ? (etat.neuves[fiche.id] || fiche) : null} vignette={fiche ? vig(fiche) : ''} etat={etat} onFermer={() => setFiche(null)} maj={maj}
+        aConfirmerVinted={!!(fiche && conf.some((x) => (x.candidats || []).some((c) => String(c.fiche.id) === String(fiche.id))))}/>
+    </>
+  );
+}
+
+// La 1re photo de chaque N° : src/enAttente/vignettes.js (partagée avec l'étagère du Stock).
+const lireVignettes = (M, numeros) => lireVignettesStudio(M.STUDIO_BASE, M.cleNum, numeros);
+
+// ── « REPRENDRE SES ANNONCES » D'UN COMPTE BLOQUÉ (29 nov., en-attente-3, src/enAttente/reprise.js) ──────────────────
+// Chaque annonce encore présente ⇒ un article « En attente » : N° INCHANGÉ, photos d'origine (adresses, telles quelles,
+// aucune marque), titre, description, prix. Il choisit où republier. Rien n'est écrit avant SON toucher (le plein).
+function Reprendre({ M, uid, nom, onFermer, onFait }) {
+  const [lu, setLu] = React.useState(undefined);
+  const [ou, setOu] = React.useState({ site: '', compte: '' });
+  React.useEffect(() => { if (!uid) return undefined; let vivant = true; setLu(undefined); setOu({ site: '', compte: '' });
+    import('./sites.js').then((m) => m.lireAnnoncesCompteEA(M, uid)).then((x) => { if (vivant) setLu(x || { presentes: null }); }, () => { if (vivant) setLu({ presentes: null }); });
+    return () => { vivant = false; }; }, [uid]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!uid) return <Feuille ouverte={false} onFermer={onFermer} titre=""/>;
+  const lignes = lu && Array.isArray(lu.presentes) ? annoncesAReprendre({ annonces: lu.presentes, numeros: M.load('vinted_annonce_numeros', {}) || {}, pages: lu.pages, ouvertes: fichesOuvertes(M.load(CLE_FICHES, {}) || {}) }) : [];
+  const prets = lignes.filter((l) => !l.raison);
+  const reprendre = () => {
+    const r = M.reprendreAnnoncesEnAttente(fichesDeReprise(prets, { uid, ou }));
+    if (!r || !r.ok) return tr('ea.reprise.refus.' + ((r && r.raison) || 'numeros'));
+    onFait(r.n); return '';
+  };
+  const sous = (l) => l.raison ? tr('ea.reprise.raisonCourt.' + l.raison) : (l.photos.length === 1 ? tr('ea.reprise.nPhoto1') : tr('ea.reprise.nPhotos', { n: l.photos.length }));
+  return (
+    <Feuille ouverte onFermer={onFermer} titre={tr('ea.reprise.titre', { nom })} detente="pleine" attrs={{ 'data-ea-reprise': uid }}
+      pied={<Bouton variante="plein" large indisponible={!prets.length} raison={lu === undefined ? tr('ea.site.lecture') : tr('ea.reprise.rien')} onClick={reprendre} attrs={{ 'data-ea-reprise-ok': String(prets.length) }}>{tr('ea.reprise.bouton', { n: prets.length })}</Bouton>}>
+      <Groupe><Rangee icone={<Glyphe nom="restore" taille={22}/>} titre={tr('ea.reprise.chapo')} lignes={2} attrs={{ 'data-ea-reprise-explique': '' }}/>
+        <Pourquoi>{[tr('ea.reprise.explique'), tr('ea.reprise.photosPied'), tr('ea.ou.pied')].join(' ')}</Pourquoi></Groupe>
+      <ChoixOu M={M} ou={ou} onChange={setOu} sauf={uid} titre={tr('ea.ou.titreReprise')} pourquoi={false}/>
+      {lu === undefined ? <Groupe><Rangee titre={tr('ea.site.lecture')}/></Groupe>
+        : !Array.isArray(lu.presentes) ? <Vide phrase={tr('ea.reprise.pasLu')} detail={tr('ea.reprise.pasLuDetail')}/>
+        : !lignes.length ? <Vide phrase={tr('ea.reprise.aucune')}/>
+        : <><Groupe titre={tr('ea.reprise.annonces', { n: lignes.length })} attrs={{ 'data-ea-reprise-lignes': String(lignes.length) }}>
+          {lignes.map((l) => <Rangee key={l.itemId} titre={l.titre || tr('ea.sansTitre')} sousTitre={sous(l)} ton={l.raison ? 'ambre' : 'neutre'} plaque={l.numero ? <Plaque numero={l.numero}/> : null}
+            valeur={l.prix && !l.raison ? eur(l.prix) : null} vignette={<Vignette src={l.photos[0] || ''} taille={44}/>} className={l.raison ? 'ea-ecartee' : ''} attrs={{ 'data-ea-reprise-ligne': l.itemId, 'data-ea-reprise-raison': l.raison || 'ok' }}/>)}
+        </Groupe></>}
+    </Feuille>
+  );
+}
+
+// ── « ANNONCES EN DOUBLE » : COMPTE DÉBLOQUÉ ENSUITE (29 nov., en-attente-3) ───────────────────────────────────────────
+// Les annonces du compte relu « actif » dont la paire (même N° par identité) est en ligne ailleurs. « Supprimer » : SON
+// toucher, confirmé, ouvre le panneau de l'extension sur CETTE annonce (§3 : jamais de suppression automatique).
+const NOM_SITE_COURT = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
+function EnDouble({ M, uids, etats, nomDe }) {
+  const [lus, setLus] = React.useState({});
+  React.useEffect(() => { let vivant = true;
+    import('./sites.js').then((m) => Promise.all(uids.map((uid) => m.lireAnnoncesCompteEA(M, uid, { pages: false }).then((x) => [uid, x && x.presentes], () => [uid, null]))))
+      .then((l) => { if (vivant) setLus(Object.fromEntries(l)); }, () => {});
+    return () => { vivant = false; }; }, [uids.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const vcLiens = M.vcCarte ? M.vcCarte('vrm_vc_liens') : (M.load('vrm_vc_liens', {}) || {});
+  const liste = uids.flatMap((uid) => annoncesEnDouble({ uid, etat: etats && etats[uid], presentes: lus[uid], fiches: M.load(CLE_FICHES, {}) || {}, numeros: M.load('vinted_annonce_numeros', {}) || {},
+    lbcLiens: M.load('vrm_lbc_liens', {}) || {}, vcLiens }).map((x) => ({ ...x, uid })));
+  if (!liste.length) return null;
+  const supprimer = async (x) => {
+    const ouvrir = M.ouvrirPanneau || (await import('../ouvrirPanneau.js')).ouvrirPanneau;
+    const ok = ouvrir({ site: 'vinted', page: 'annonces', ids: [x.itemId], action: 'supprimer', compte: x.uid });
+    return ok ? tr('ea.double.ouvert') : tr('ea.double.pasOuvert', { nom: nomDe(x.uid) });   // dit sous le bouton (jamais un toast caché derrière le plein)
+  };
+  const ailleurs = (x) => [...new Set(x.ou.map((o) => NOM_SITE_COURT[o.split(':')[0]]))].join(', ');
+  return (
+    <>
+      <Groupe titre={tr('ea.double.titre')} attrs={{ 'data-ea-doubles': String(liste.length) }}>
+        {liste.map((x) => <div key={x.uid + x.itemId} className="ea-conf" data-ea-double={x.itemId}>
+          <Rangee titre={x.titre || tr('ea.sansTitre')} plaque={<Plaque numero={x.numero}/>} sousTitre={tr('ea.double.sousCourt', { ou: ailleurs(x) })} ton="ambre"
+            note={tr('ea.double.compte', { nom: nomDe(x.uid) })}
+            pied={<Bouton variante="destructif" ton="ambre" taille="compact" icone={<Glyphe nom="trash" taille={18}/>} confirmation={tr('ea.double.confirmer', { n: x.numero })} onClick={() => supprimer(x)} attrs={{ 'data-ea-double-supprimer': x.itemId }}>{tr('ea.double.supprimer')}</Bouton>}/>
+        </div>)}
+      <Pourquoi>{tr('ea.double.pied')}</Pourquoi></Groupe>
+    </>
+  );
+}
+
+// ── « OÙ LE PUBLIER » (29 nov., en-attente-2) ─────────────────────────────────────────────────────────────────────
+// Un menu replié : « Pas encore choisi », chacun de ses comptes Vinted, Leboncoin, Vestiaire, eBay. `sauf` : un compte à ne
+// pas proposer (le compte BLOQUÉ d'une reprise). Rien n'est écrit ici : le choix part avec la fiche.
+export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', pourquoi = true }) {
+  const [ouvert, setOuvert] = React.useState(false);
+  const [comptes, setComptes] = React.useState(undefined);
+  React.useEffect(() => { if (!actif || comptes !== undefined) return undefined; let vivant = true;
+    import('./sites.js').then((m) => m.lireComptesVintedEA(M)).then((l) => { if (vivant) setComptes(l || null); }, () => { if (vivant) setComptes(null); });
+    return () => { vivant = false; }; }, [actif]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (!actif) setOuvert(false); }, [actif]);
+  const lesComptes = (Array.isArray(comptes) ? comptes : []).filter((c) => String(c.uid) !== String(sauf));
+  const options = [{ cle: '', site: '', compte: '', titre: tr('ea.ou.pasChoisi') },
+    ...lesComptes.map((c) => ({ cle: 'v:' + c.uid, site: 'vinted', compte: c.uid, titre: tr('ea.ou.vinted', { nom: c.nom }) })),
+    ...(lesComptes.length ? [] : [{ cle: 'vinted', site: 'vinted', compte: '', titre: 'Vinted' }]),
+    { cle: 'leboncoin', site: 'leboncoin', compte: '', titre: 'Leboncoin' }, { cle: 'vestiaire', site: 'vestiaire', compte: '', titre: 'Vestiaire Collective' }, { cle: 'ebay', site: 'ebay', compte: '', titre: 'eBay' }];
+  const cleOu = ou.compte ? 'v:' + ou.compte : ou.site;
+  const lib = (options.find((o) => o.cle === cleOu) || options[0]).titre;
+  return (
+    <><Groupe titre={titre || tr('ea.ou.titre')} attrs={{ 'data-ea-ou': cleOu || 'aucun' }}>
+      <Rangee titre={lib} icone={ou.site ? <LogoSite site={ou.site} taille={20}/> : <Glyphe nom="shop" taille={22}/>} fin={ouvert ? null : 'chevron'} onClick={() => setOuvert((x) => !x)} attrs={{ 'data-ea-ou-ouvrir': '' }}/>
+      {ouvert ? options.filter((o) => o.cle !== cleOu).map((o) => (
+        <Rangee key={o.cle || 'aucun'} titre={o.titre} icone={o.site ? <LogoSite site={o.site} taille={20}/> : null}
+          onClick={() => { onChange({ site: o.site, compte: o.compte }); setOuvert(false); }} attrs={{ 'data-ea-ou-choix': o.cle || 'aucun' }}/>
+      )) : null}
+    {pourquoi ? <Pourquoi>{tr('ea.ou.pied')}</Pourquoi> : null}</Groupe></>
+  );
+}
+
+// ── NOUVEL ARTICLE — « PRÉPARER MES PHOTOS » ──────────────────────────────────────────────────────────────────────
+// (30 nov., marque-lue — Julien : « un onglet où je prépare mes photos […] je les mets dans un dossier à part à chaque fois et ça
+// attribue à chaque fois un numéro ; ça modifie la photo pour que ça puisse reconnaître sur Vinted et sur toutes les plateformes ») :
+// deux gestes au même niveau, « Prendre une photo » (l'appareil, plusieurs prises d'affilée s'ajoutent au même dossier) et
+// « Choisir dans mes photos » (plusieurs d'un coup) ; « Réserver le N° » (`prochainLibre`, jamais un trou, jamais réattribué) ;
+// `global` (le « + » de la barre, le Menu) : le N° réservé reste affiché, « Article suivant » ouvre un dossier neuf (nouveau N°).
+// « Marquer mes photos » est ALLUMÉ tant qu'il ne l'a pas éteint (sa demande : la photo modifiée pour être reconnue).
+// (1er déc., rafale-plus — Julien : « une rafale de 15 photos d'affilée, et après "Utiliser". Pouvoir les mettre dans l'ordre ») :
+// « Prendre » ouvre l'appareil de VRM (src/enAttente/Rafale.jsx, repli : l'entrée fichier de l'appareil du téléphone) ; la grille
+// range, retire, met en couverture ; chaque photo montre SON état réel (analyse, marque, enregistrement) jusqu'à la fiche.
+export const marquerActif = (M) => { const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; };
+export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil = false, fichiers = null }) {
+  // [{ cle, source (Blob/File), apercu (URL), etat, img, empreinte, essai }] — l'état de CHAQUE photo (src/enAttente/Rafale.jsx `GrillePhotos`)
+  const [photos, setPhotos] = React.useState([]);
+  const [v, setV] = React.useState({ titre: '', marque: '', prixAchat: '', prix: '', description: '' });
+  // (29 nov., en-attente-2) « Où le publier ? » : un compte Vinted, ou Leboncoin / Vestiaire / eBay — rien = pas encore choisi.
+  // La proposition « C'est celle-ci ? » ne regarde alors que CE compte / CE site (src/enAttente.js `candidatsEnAttente`).
+  const [ou, setOu] = React.useState({ site: '', compte: '' });
+  const [fait, setFait] = React.useState(null);      // (global) l'article réservé : { numero, fiche, photosOk }
+  const [raison, setRaison] = React.useState('');
+  const [sortie, setSortie] = React.useState('');
+  const [cam, setCam] = React.useState(false);       // (1er déc., rafale-plus) l'appareil photo de VRM, ouvert
+  // (1er déc., rafale-plus — Julien : « une animation où ça analyse et ça modifie les photos jusqu'à la fin du processus ») La
+  // préparation montrée pas à pas, sur les VRAIS évènements : `phase` photos → traitement → fin ; `etapes` = le dossier (N°
+  // réservé), la marque (photo par photo), l'enregistrement (la ligne studio écrite). Aucun minuteur : une étape cochée est FAITE.
+  const [phase, setPhase] = React.useState('photos');
+  const [etapes, setEtapes] = React.useState(null);  // { numero, dossier, marque: { fait, total } | 'impossible' | 'sans' | null, enreg }
+  const [attendMarque, setAttendMarque] = React.useState(false);
+  // (4 déc., audit-site-2, robot chaque-bouton) Le choix touché est gardé ICI : `M.save` écrit en différé, relire la mémoire
+  // tout de suite rendait l'ANCIEN état — l'interrupteur affichait l'inverse du réglage rangé (un toucher de retard).
+  const [marquerIci, setMarquerIci] = React.useState(null);
+  const marquer = marquerIci != null ? marquerIci : marquerActif(M);
+  const refFichier = React.useRef(null);
+  const refPrise = React.useRef(null);
+  const refCarte = React.useRef(null);
+  const refFile = React.useRef([]);                 // la file d'analyse (cle:essai), lue par `traiter`
+  const refTourne = React.useRef(false);
+  const refReponse = React.useRef(null);            // la réponse attendue après une marque ratée (« Réessayer » / « sans la marque »)
+  const refCree = React.useRef(null);               // { numero, fiche, finales } : ce qui reste à réenregistrer si l'écriture rate
+  const refPhotos = React.useRef(photos); refPhotos.current = photos;
+  const urls = React.useRef(new Set());
+  const libererApercus = () => { for (const u of urls.current) { try { URL.revokeObjectURL(u); } catch (_) {} } urls.current.clear(); };
+  const vider = () => { libererApercus(); refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', prixAchat: '', prix: '', description: '' }); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
+    setPhase('photos'); setEtapes(null); setAttendMarque(false); refCree.current = null; const r = refReponse.current; refReponse.current = null; if (r) r('ferme'); };
+  React.useEffect(() => { if (!ouverte) { vider(); setCam(false); } }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
+  // « Photos » du « + » : l'appareil s'ouvre tout de suite (sinon, sans appareil, la feuille reste sur ses deux gestes).
+  React.useEffect(() => { if (ouverte && appareil && cameraPossible()) setCam(true); }, [ouverte, appareil]);
+  React.useEffect(() => () => libererApercus(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // « Depuis mes photos » du « + » : les photos choisies arrivent avec l'ouverture (une fois par choix) et la préparation part.
+  const refFichiersVus = React.useRef(null);
+  React.useEffect(() => { if (ouverte && Array.isArray(fichiers) && fichiers.length && refFichiersVus.current !== fichiers) { refFichiersVus.current = fichiers; ajouter(fichiers); } }, [ouverte, fichiers]); // eslint-disable-line react-hooks/exhaustive-deps
+  const poser = (k) => (x) => setV((o) => ({ ...o, [k]: typeof x === 'string' ? x : (x && x.target ? x.target.value : '') }));
+  const changer = (cle, champs) => setPhotos((o) => o.map((p) => (p.cle === cle ? { ...p, ...champs } : p)));
+  const tous = (etat, sauf = null) => setPhotos((o) => o.map((p) => (sauf && sauf.has(p.etat) ? p : { ...p, etat })));
+  // L'ANALYSE, une photo après l'autre (src/enAttente/photos.js `preparerPhoto` : la mise au format — 1200 px au plus, fond blanc
+  // sous la transparence, JPEG — et l'empreinte qui servira à reconnaître l'annonce). Chaque fin est un évènement réel.
+  const refFin = React.useRef(null);                // la promesse de l'analyse en cours (« Réserver » l'attend, jamais bloqué)
+  const traiter = () => { if (refTourne.current) return refFin.current; refTourne.current = true; refFin.current = traiter0(); return refFin.current; };
+  const traiter0 = async () => {
+    try {
+      const { preparerPhoto } = await import('./photos.js');
+      while (refFile.current.length) {
+        const { cle, essai } = refFile.current.shift();
+        const p = refPhotos.current.find((x) => x.cle === cle) || null;
+        if (!p || p.essai !== essai) continue;
+        setPhotos((o) => o.map((x) => (x.cle === cle && x.essai === essai ? { ...x, etat: 'analyse' } : x)));   // CELLE-CI, maintenant
+        let r = null; try { r = await preparerPhoto(p.source); } catch (_) { r = null; }
+        const fini = (x) => (x.cle !== cle || x.essai !== essai ? x : r ? { ...x, etat: 'pret', img: r.img, empreinte: r.empreinte } : { ...x, etat: 'erreur' });
+        refPhotos.current = refPhotos.current.map(fini);
+        setPhotos((o) => o.map(fini));
+      }
+    } finally { refTourne.current = false; }
+  };
+  const ajouter = (liste) => {
+    const fichiers = [...(liste || [])].filter((f) => f && (/^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || '')));
+    // (1er déc., fusion étagère) AUCUN plafond pour le dossier : toutes ses photos, rangées par pages de PHOTOS_MAX_PAR_PAIRE
+    // (src/studioPhoto.js `ajouterPhotosDossier`) ; la préparation les montre TOUTES.
+    const pris = fichiers; setRaison('');
+    if (!pris.length) return;
+    const neuves = pris.map((f) => { const u = URL.createObjectURL(f); urls.current.add(u); return { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), source: f, apercu: u, etat: 'file', essai: 1 }; });
+    refPhotos.current = [...refPhotos.current, ...neuves];
+    setPhotos((o) => [...o, ...neuves]);
+    refFile.current.push(...neuves.map((p) => ({ cle: p.cle, essai: 1 })));
+    traiter();
+  };
+  const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; ajouter(l); };
+  const prendre = () => { if (cameraPossible()) { setCam(true); return ''; } if (refPrise.current) refPrise.current.click(); return ''; };
+  const reessayer = (cle) => {
+    const p = refPhotos.current.find((x) => x.cle === cle); if (!p) return;
+    if (p.etat === 'erreur') { const essai = (p.essai || 1) + 1; refPhotos.current = refPhotos.current.map((x) => (x.cle === cle ? { ...x, etat: 'file', essai } : x)); changer(cle, { etat: 'file', essai }); refFile.current.push({ cle, essai }); traiter(); return; }
+    if (p.etat === 'erreur-marque') { const r = refReponse.current; refReponse.current = null; if (r) r('reessayer:' + cle); return; }
+    if (p.etat === 'erreur-enreg') reenregistrer();
+  };
+  const deplacer = (de, vers) => setPhotos((o) => { const l = o.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); return l; });
+  const couverture = (cle) => setPhotos((o) => { const i = o.findIndex((p) => p.cle === cle); if (i <= 0) return o; const l = o.slice(); const [x] = l.splice(i, 1); l.unshift(x); return l; });
+  const retirer = (cle) => { const p = refPhotos.current.find((x) => x.cle === cle); if (p && p.apercu) { try { URL.revokeObjectURL(p.apercu); } catch (_) {} urls.current.delete(p.apercu); } setPhotos((o) => o.filter((x) => x.cle !== cle)); };
+
+  // LA FIN : les photos se rangent dans la carte du dossier (sa plaque N°), puis la fiche s'affiche. Transform + opacity, ≤ 420 ms ;
+  // mouvement réduit : rien ne vole, la fiche s'affiche.
+  const ranger = async () => {
+    const carte = refCarte.current;
+    const tuiles = carte ? [...document.querySelectorAll('[data-ea-trt] .ea-tuile')].filter((t) => { const q = t.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; }).slice(0, 24) : [];   // 25+ photos : seules celles À L'ÉCRAN volent
+    if (!carte || !tuiles.length || mouvementReduit() || typeof tuiles[0].animate !== 'function') return;
+    const c = carte.getBoundingClientRect(); const cx = c.left + 52, cy = c.top + c.height / 2;
+    const pas = Math.min(18, 160 / Math.max(1, tuiles.length));
+    const anims = tuiles.map((t, i) => { const q = t.getBoundingClientRect();
+      return t.animate([{ transform: 'none', opacity: 1 }, { transform: `translate3d(${cx - (q.left + q.width / 2)}px, ${cy - (q.top + q.height / 2)}px, 0) scale(.3)`, opacity: 0 }],
+        { duration: 340, delay: i * pas, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' }); });
+    try { await Promise.all(anims.map((a) => a.finished)); } catch (_) {}
+    try { await carte.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }).finished; } catch (_) {}
+  };
+  const finir = async (r, photosOk) => {
+    setPhase('fin');
+    if (photosOk) await ranger();
+    if (global) { setFait({ numero: r.numero, fiche: r.fiche, photosOk }); try { window.dispatchEvent(new Event('vrm:en-attente')); } catch (_) {} }
+    else onCree(r.fiche);
+  };
+  // L'enregistrement raté (la ligne studio pas écrite) : « Réessayer » réécrit les photos qui manquent, par le même chemin
+  // (src/studioPhoto.js `lireStudioTout` puis `ajouterPhotosDossier`, par pages : une lecture ratée n'écrit rien).
+  const reenregistrer = async () => {
+    const c = refCree.current; if (!c) return;
+    tous('enregistrement'); setEtapes((e) => ({ ...e, enreg: 'encours' }));
+    let ok = false;
+    try {
+      const { lireStudioTout, ajouterPhotosDossier } = await import('../studioPhoto.js');
+      const ids = (c.fiche && c.fiche.depot && c.fiche.depot.photos) || [];
+      const lu = await lireStudioTout(M.STUDIO_BASE, M.cleNum(c.numero));
+      if (lu) {
+        const deja = new Set(lu.photos.map((x) => x && x.id));
+        const neuves = c.finales.map((img, i) => ({ id: ids[i], img, at: c.fiche.creeAt })).filter((x) => x.id && !deja.has(x.id));
+        const w = neuves.length ? await ajouterPhotosDossier(M.STUDIO_BASE, M.cleNum(c.numero), c.numero, neuves) : { ok: true };
+        ok = !!(w && w.ok);
+      }
+    } catch (_) { ok = false; }
+    if (!ok) { tous('erreur-enreg'); setEtapes((e) => ({ ...e, enreg: 'erreur' })); return; }
+    tous('enregistre'); setEtapes((e) => ({ ...e, enreg: 'fait' }));
+    await finir({ numero: c.numero, fiche: c.fiche }, true);
+  };
+  // « Réserver » n'est jamais grisé : il ATTEND la fin de l'analyse (la préparation la montre), puis réserve. Une photo illisible
+  // ⇒ retour à la grille, dit (« Une photo est à reprendre ») : rien n'est réservé avec une photo en moins sans qu'il le voie.
+  const reserver = async () => {
+    setRaison('');
+    if (refFile.current.length || refTourne.current) {
+      setPhase('traitement'); setEtapes({ numero: null, dossier: 'attente', marque: null, enreg: 'attente' });
+      try { await traiter(); } catch (_) {}
+    }
+    if (refPhotos.current.some((p) => p.etat === 'erreur')) { setPhase('photos'); setEtapes(null); const t = tr('ea.trt.reprendre'); setRaison(t); return t; }
+    const prets = refPhotos.current.filter((p) => p.etat === 'pret');
+    const imgs = prets.map((p) => p.img);
+    const avant = refPhotos.current;
+    setPhase('traitement');
+    setEtapes({ numero: null, dossier: 'encours', marque: null, enreg: imgs.length ? 'attente' : 'sans' });
+    let finales = imgs;
+    // Appelé par `creerArticleEnAttente` APRÈS la réservation du N° (le dossier existe) : la marque, photo par photo.
+    const photosDe = async (f) => {
+      setEtapes((e) => ({ ...e, numero: f.numero, dossier: 'fait' }));
+      if (!marquer) { tous('enregistrement'); setEtapes((e) => ({ ...e, marque: 'sans', enreg: 'encours' })); return null; }
+      const { marquerPhotos } = await import('./photos.js');
+      const { numeroPortable } = await import('./filigrane.js');
+      if (numeroPortable(f.numero) == null) { tous('enregistrement'); setEtapes((e) => ({ ...e, marque: 'impossible', enreg: 'encours' })); return null; }
+      const out = imgs.map(() => null);
+      let nFait = 0;
+      setEtapes((e) => ({ ...e, marque: { fait: 0, total: imgs.length } }));
+      const marquerUne = async (i) => {
+        changer(prets[i].cle, { etat: 'marquage' });
+        let m = null; try { m = await marquerPhotos([imgs[i]], { numero: f.numero }); } catch (_) { m = null; }
+        if (m && typeof m[0] === 'string') { out[i] = m[0]; nFait++; changer(prets[i].cle, { etat: 'marque', img: m[0] }); setEtapes((e) => ({ ...e, marque: { fait: nFait, total: imgs.length } })); return; }
+        changer(prets[i].cle, { etat: 'erreur-marque' });
+      };
+      for (let i = 0; i < imgs.length; i++) await marquerUne(i);
+      // Une marque ratée est DITE sur sa photo : « Réessayer », ou « Continuer sans la marque » (alors AUCUNE photo n'est dite marquée).
+      while (out.some((x) => !x)) {
+        setAttendMarque(true);
+        const rep = await new Promise((ok) => { refReponse.current = ok; });
+        setAttendMarque(false);
+        if (typeof rep === 'string' && rep.startsWith('reessayer:')) { const i = prets.findIndex((p) => p.cle === rep.slice(10)); if (i >= 0) await marquerUne(i); continue; }
+        tous('enregistrement'); setEtapes((e) => ({ ...e, marque: 'sans', enreg: 'encours' })); return null;
+      }
+      tous('enregistrement'); setEtapes((e) => ({ ...e, enreg: 'encours' }));
+      finales = out;
+      return out;
+    };
+    const r = await M.creerArticleEnAttente({ ...v, site: ou.site, compte: ou.compte, photos: imgs, empreintes: prets.map((p) => p.empreinte).filter(Boolean), photosDe: imgs.length ? photosDe : null });
+    if (!r || !r.ok) { const t = tr('ea.refus.' + ((r && r.raison) || 'numeros')); setPhotos(avant); setPhase('photos'); setEtapes(null); setRaison(t); return t; }
+    setEtapes((e) => ({ ...e, numero: r.numero, dossier: 'fait' }));
+    if (!imgs.length) { await finir(r, true); return tr('ea.cree', { n: r.numero }); }
+    refCree.current = { numero: r.numero, fiche: r.fiche, finales };
+    if (!r.photosOk) { tous('erreur-enreg'); setEtapes((e) => ({ ...e, enreg: 'erreur' })); return ''; }
+    tous('enregistre'); setEtapes((e) => ({ ...e, enreg: 'fait' }));
+    await finir(r, true);
+    return tr('ea.cree', { n: r.numero });
+  };
+  const sansMarque = () => { const r = refReponse.current; refReponse.current = null; if (r) r('sans'); };
+  const continuerSansPhotos = async () => { const c = refCree.current; if (!c) return ''; await finir({ numero: c.numero, fiche: c.fiche }, false); return ''; };
+  const enregistrer = async () => {
+    const f = fait && fait.fiche; if (!f) return '';
+    let imgs = null; try { const { lireStudioTout } = await import('../studioPhoto.js'); const st = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : null; } catch (_) { imgs = null; }
+    if (imgs == null) { setSortie(tr('ea.photosPasLues')); return ''; }
+    if (!imgs.length) { setSortie(tr('ea.aucunePhoto')); return ''; }
+    const { sortirPhotos } = await import('./photos.js'); const x = await sortirPhotos(imgs, 'N' + f.numero);
+    setSortie(x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : x === 'annule' ? '' : tr('ea.photosPasSorties')); return '';
+  };
+  const basculerMarque = (actif) => { setMarquerIci(!!actif); M.save(CLE_MARQUER, { actif: !!actif, at: new Date().toISOString() }); M.emettreClesRelues([CLE_MARQUER]); };
+  if (fait) {
+    const premiere = photos.find((p) => p.img);
+    return (<>
+      <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.prep.titre')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-fait': String(fait.numero) }}
+        pied={<Bouton variante="plein" large icone={<Glyphe nom="plus" taille={20}/>} onClick={vider} attrs={{ 'data-ea-suivant': '' }}>{tr('ea.prep.suivant')}</Bouton>}>
+        <div className="ea-fait-entree">
+          <EnteteArticle photo={premiere ? <img src={premiere.img} alt=""/> : null} plaque={<Plaque numero={fait.numero} grand/>} titre={v.titre || tr('ea.sansTitre')}
+            etat={tr('ea.geste.carton')} ton="ambre" className="ea-tete" attrs={{ 'data-ea-numero': fait.numero }}/>
+        </div>
+        <Groupe>
+          <Actions elements={[{ cle: 'photos', icone: <Glyphe nom="save" taille={18}/>, libelle: tr('ea.act.photos'), onClick: enregistrer, attrs: { 'data-ea-enregistrer': '' } }]}/>
+          {sortie ? <p className="ea-raison" role="status" data-ea-sortie="">{sortie}</p> : null}
+          <Pourquoi>{[fait.photosOk ? (fait.fiche && fait.fiche.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos')) : tr('ea.creeSansPhotos', { n: fait.numero }), tr('ea.prep.pied')].join(' ')}</Pourquoi>
+        </Groupe>
+      </Feuille>
+      {null}
+    </>);
+  }
+  const total = photos.length;
+  const nPrets = photos.filter((p) => p.etat === 'pret').length;
+  const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Infinity} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
+  if (phase !== 'photos') {
+    const e = etapes || {};
+    const mq = e.marque;
+    const etatMarque = mq && typeof mq === 'object' ? (mq.fait === mq.total ? 'fait' : attendMarque ? 'erreur' : 'encours') : mq === 'sans' || mq === 'impossible' ? 'saute' : 'attente';
+    const nPretsT = photos.filter((p) => p.etat === 'pret').length;
+    const resume = e.dossier === 'attente' ? tr('ea.trt.prets', { n: nPretsT, total }) : e.enreg === 'erreur' ? tr('ea.trt.resumeErreur') : mq && typeof mq === 'object' && etatMarque !== 'fait' ? tr('ea.trt.resumeMarque', { n: mq.fait, total: mq.total })
+      : e.enreg === 'fait' ? tr('ea.trt.resumeFini', { n: total }) : e.enreg === 'encours' ? tr('ea.trt.resumeEnreg', { n: total }) : tr('ea.trt.resumeDossier');
+    return (<>
+      <Feuille ouverte={ouverte} onFermer={onFermer} titre={global ? tr('ea.prep.titre') : tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-ea-trt': phase }}
+        pied={attendMarque ? <Bouton variante="teinte" large onClick={sansMarque} attrs={{ 'data-ea-sans-marque': '' }}>{tr('ea.trt.sansMarque')}</Bouton>
+          : e.enreg === 'erreur' ? <Bouton variante="plein" large onClick={continuerSansPhotos} attrs={{ 'data-ea-continuer': '' }}>{tr('ea.trt.continuer')}</Bouton> : null}>
+        <Preparation refCarte={refCarte} numero={e.numero} photos={photos} resume={resume} onReessayer={reessayer} attrsGrille={{ 'data-ea-photos': String(total) }} etapes={[
+          { cle: 'dossier', titre: tr('ea.trt.etape.dossier'), etat: e.dossier === 'fait' ? 'fait' : e.dossier === 'attente' ? 'attente' : 'encours', valeur: e.numero ? tr('ea.trt.numero', { n: e.numero }) : '' },
+          { cle: 'marque', titre: tr('ea.trt.etape.marque'), etat: etatMarque, valeur: mq && typeof mq === 'object' ? `${mq.fait} / ${mq.total}` : mq === 'sans' ? tr('ea.trt.sansMarqueCourt') : mq === 'impossible' ? tr('ea.trt.marqueImpossible') : '' },
+          { cle: 'enreg', titre: tr('ea.trt.etape.enreg'), etat: e.enreg === 'fait' ? 'fait' : e.enreg === 'encours' ? 'encours' : e.enreg === 'erreur' ? 'erreur' : 'attente' },
+        ]}/>
+      </Feuille>
+      {null}
+    </>);
+  }
+  return (
+    <>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={global ? tr('ea.prep.titre') : tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined }}
+      pied={<Bouton variante="plein" large onClick={reserver} attrs={{ 'data-ea-reserver': '' }}>{tr('ea.reserver')}</Bouton>}>
+      <Groupe titre={tr('ea.photos')} pied={total > 1 ? tr('ea.grille.pied') : ''} attrs={{ 'data-ea-photos': String(nPrets), 'data-ea-photos-total': String(total) }}>
+        {total ? <GrillePhotos photos={photos} onDeplacer={deplacer} onRetirer={retirer} onCouverture={couverture} onReessayer={reessayer}/> : null}
+        <Actions elements={[
+          { cle: 'prendre', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('ea.prep.prendre'), onClick: prendre, attrs: { 'data-ea-prendre': '' } },
+          { cle: 'choisir', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('ea.prep.choisir'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, attrs: { 'data-ea-choisir': '' } },
+        ]}/>
+        <p className="ea-compte" role="status" aria-live="polite" data-ea-compte-photos="" data-ea-prets={String(nPrets)}>
+          {total ? tr('ea.trt.prets', { n: nPrets, total }) : tr('ea.photosChoisirSous')}</p>
+        <input ref={refPrise} type="file" accept="image/*" capture="environment" multiple hidden onChange={choisir} data-ea-prise=""/>
+        <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-ea-fichiers=""/>
+      </Groupe>
+      <Groupe titre={tr('ea.article')} className="ea-champs">
+        <Champ libelle={tr('ea.champ.titre')} placeholder={tr('ea.ph.titre')} valeur={v.titre} onChange={poser('titre')} attrs={{ 'data-ea-champ': 'titre' }}/>
+        <Champ libelle={tr('ea.champ.marque')} placeholder={tr('ea.ph.marque')} valeur={v.marque} onChange={poser('marque')} attrs={{ 'data-ea-champ': 'marque' }}/>
+        <Champ libelle={tr('ea.champ.prixAchat')} placeholder="0" valeur={v.prixAchat} onChange={poser('prixAchat')} inputMode="decimal" suffixe="€" attrs={{ 'data-ea-champ': 'prixAchat' }}/>
+        <Champ libelle={tr('ea.champ.prix')} placeholder="0" valeur={v.prix} onChange={poser('prix')} inputMode="decimal" suffixe="€" attrs={{ 'data-ea-champ': 'prix' }}/>
+      </Groupe>
+      <ChoixOu M={M} ou={ou} onChange={setOu} actif={ouverte}/>
+      <Groupe>
+        <Rangee titre={tr('ea.marquer')} sousTitre={tr('ea.marquerSous')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non' }}/>
+      <Pourquoi>{tr('ea.marquerPied')}</Pourquoi></Groupe>
+      {raison ? <p className="ea-raison" role="status" data-ton="ambre">{raison}</p> : null}
+    </Feuille>
+    {appareilPhoto}
+    </>
+  );
+}
+
+// (2 déc., lot relier-attente — Julien : « Je veux que ça ouvre le panneau où on peut tout relier, et avec le filtre on
+// sélectionne les articles pas encore en ligne ») « Relier à un achat » ouvre « Relier achats et ventes » (Achats), CET article
+// choisi (sa fiche, par son identifiant), le filtre « Pas encore en ligne » posé ; le dossier se ferme (il ne reste pas sous
+// l'écran), fermer Relier ramène ici, la fiche rouverte. Relier reste SON toucher sur un achat puis « Oui » (src/relierAttente.js).
+export function ouvrirRelier(f) {
+  try {
+    window.__vrmRelierCible = demandeRelierFiche(f, { retour: 'annonces' });
+    window.dispatchEvent(new Event('vrm:ea-fermer'));
+    window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' }));
+    setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300);
+  } catch (_) {}
+}
+// La demande de réouverture (posée par Achats à la fermeture de Relier) : 10 s, prise une fois.
+function rouvrirFraiche() { try { const r = window.__vrmEaRouvrir; return r && r.id && Date.now() - r.at < 10000 ? String(r.id) : ''; } catch (_) { return ''; } }
+
+// ── L'ARTICLE ─────────────────────────────────────────────────────────────────────────────────────────────────────
+const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
+const eur = (n) => `${(Math.round(Number(n) * 100) / 100).toFixed(Number.isInteger(Number(n)) ? 0 : 2).replace('.', ',')} €`;
+// (3 déc., animations-voyage) Une tâche « Publier aussi » terminée SANS preuve : sa phrase (la même que la feuille) et le geste.
+const PHRASE_FA = { 'pas-su': 'voy.fa.pasSu', arrete: 'voy.fa.arrete', annule: 'voy.fa.annule', 'a-choisir': 'voy.fa.aChoisir', fait: 'voy.fa.pasSu' };   // courtes : le site est dit au-dessus
+const GESTE_FA = { 'pas-su': 'voy.act.verifier', fait: 'voy.act.verifier', arrete: 'voy.act.remettre', 'a-choisir': 'voy.act.choisir' };
+const phraseFa = (j) => { const site = NOM_SITE_VOYAGE[j.site] || j.site; return [tr(PHRASE_FA[j.etat] || 'voy.fa.arrete', { site }), GESTE_FA[j.etat] ? tr(GESTE_FA[j.etat], { site }) : '']; };
+// Le geste de l'île : il rouvre « Autres sites », où l'état de chaque site est dit (vérifier, remettre en file, choisir).
+const teteArticle = (n) => { try { return document.querySelector(`[data-ea-numero="${String(n).replace(/["\\]/g, '')}"]`); } catch (_) { return null; } };
+function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false }) {
+  const ordinateur = useOrdinateur();
+  const [lienOuvert, setLienOuvert] = React.useState(false);
+  const [lien, setLien] = React.useState('');
+  const [dit, setDit] = React.useState('');           // le texte à copier à la main (copie impossible ici)
+  const [msg, setMsg] = React.useState(null);          // ce qu'un geste a fait, dit 5 s au-dessus du bouton du bas
+  const dire = (t) => { if (t) setMsg({ id: Date.now() + Math.random(), message: t }); };
+  React.useEffect(() => { if (!msg) return undefined; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg]);
+  const [sites, setSites] = React.useState(undefined);     // undefined en cours · lecture (chaque site : null = pas su)
+  const [ebayConf, setEbayConf] = React.useState(false);
+  const [ebayEnvoi, setEbayEnvoi] = React.useState(false);
+  const [prix, setPrix] = React.useState('');
+  const [tic, setTic] = React.useState(0);
+  const [aussi, setAussi] = React.useState(false);
+  const [couv, setCouv] = React.useState(null);        // (attente-photos) la couverture relue dans le dossier (null : pas encore lue)
+  React.useEffect(() => { setCouv(null); }, [f && f.id]);
+  const FA = useFileAussi(M);
+  // (3 déc., animations-voyage) LA MISE EN LIGNE dans l'île (src/natif/voyage.js) : « Leboncoin · envoi… » à SON « Mettre en
+  // file » et tant que la tâche attend ; « En ligne sur Leboncoin » seulement quand la tâche est faite avec l'identifiant de
+  // l'annonce (`issueTache`) ; sinon la phrase et UN geste (rouvrir « Autres sites »). Rien n'attend l'île (l'écriture part avant).
+  const gesteFa = (libelle) => (libelle ? { libelle, faire: () => setAussi(true) } : null);
+  const voys = React.useRef({}), vus = React.useRef({});
+  React.useEffect(() => {
+    if (!f || !FA.taches) return;
+    for (const s of FA_SITES) {
+      const j = FA.taches[faCle(s, f.numero, etat.cle)] || null, q = issueTache(vus.current[s], j);
+      if (j) vus.current[s] = j;
+      if (q === 'route' && !voys.current[s]) voys.current[s] = partir({ source: teteArticle(f.numero), photo: vignette, numero: f.numero, titre: f.titre || '', sites: [s], deja: true });
+      else if (q === 'arrive' && voys.current[s]) { voys.current[s].arrive(s, { lien: j.lien || '' }); delete voys.current[s]; }
+      else if (q === 'retour' && voys.current[s]) { const [ph, g] = phraseFa(j); voys.current[s].retour(s, ph, gesteFa(g)); delete voys.current[s]; }
+    }
+  }, [FA.taches, f && f.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => () => { for (const v of Object.values(voys.current)) v.lacher(); voys.current = {}; vus.current = {}; }, [f && f.id]);
+  React.useEffect(() => { setLienOuvert(false); setLien(''); setDit(''); setEbayConf(false); setPrix(f && f.prix != null ? String(f.prix).replace('.', ',') : '');
+    if (f && window.__vrmLienPartage) { setLien(window.__vrmLienPartage); setLienOuvert(true); window.__vrmLienPartage = null; } }, [f && f.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (!f) return undefined; let vivant = true; setSites(undefined);
+    import('./sites.js').then((m) => m.lireSitesArticle(M)).then(async (x) => { if (!vivant) return; if (x && await relierParMarques(M, { lu: x })) maj(); if (vivant) setSites(x || null); }, () => { if (vivant) setSites(null); });
+    return () => { vivant = false; }; }, [f && f.id, tic]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!f) return <Feuille ouverte={false} onFermer={onFermer} titre=""/>;
+  const k = etat.cle(f.numero);
+  const reconnue = etat.portes.has(k);
+  const r = etat.reconnues[k];
+  const modifier = (champs) => { const ok = M.modifierArticleEnAttente(f.id, champs); maj(); return ok; };
+  // (3 déc., animations-voyage) Deux choses reliées (l'achat, l'annonce d'un autre site) : l'aimant APRÈS l'écriture.
+  const animerLien = (de, titre, ok, raison = '') => relierDeux({ a: { el: teteArticle(f.numero), photo: vignette, numero: f.numero, titre: f.titre || '' }, b: { el: de, titre },
+    numero: f.numero, ouvrir: false, issue: Promise.resolve(ok ? { ok: true } : { ok: false, raison: raison || tr('lienAnim.pasEnregistre') }) });
+  const texte = descriptionAvecReference([f.titre, f.description].filter(Boolean).join('\n\n'), f.numero);
+  const copier = async () => { try { await navigator.clipboard.writeText(texte); return tr('ea.copie'); } catch (_) { setDit(texte); return tr('ea.copiePasPossible'); } };
+  const photosStudio = async () => { if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) return f.photosOrigine.slice();   // une reprise : les photos d'origine, telles quelles
+    const { lireStudioTout } = await import('../studioPhoto.js'); const s = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); return s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; };
+  const enregistrer = async () => { const imgs = await photosStudio(); if (imgs == null) return tr('ea.photosPasLues'); if (!imgs.length) return tr('ea.aucunePhoto');
+    const { sortirPhotos } = await import('./photos.js'); const s = await sortirPhotos(imgs, 'N' + f.numero); return s === 'partage' || s === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : s === 'annule' ? '' : tr('ea.photosPasSorties'); };
+  const poste = () => { modifier({ posteAt: new Date().toISOString() }); setLienOuvert(true); };
+  // Le lien Leboncoin : l'identité de l'annonce (`vrm_lbc_liens`, la carte de la liaison).
+  // Le lien Leboncoin / Vestiaire : l'identité de l'annonce (`vrm_lbc_liens`, `vrm_vc_liens` — src/lienVestiaire.js).
+  const relierLbc = (adId) => { const x = relierLbcFiche(M, f, adId, etat.cle); if (x.ok) { maj(); setLienOuvert(false); } return x.msg; };
+  const relierVc = (productId) => { const x = relierVcFiche(M, f, productId, etat.cle); if (x.ok) { maj(); setLienOuvert(false); } return x.msg; };
+  const appliquerLien = (texteLien) => {
+    const id = itemIdDuLien(texteLien);
+    if (id) { modifier({ lien: { itemId: id, at: new Date().toISOString() }, posteAt: f.posteAt || new Date().toISOString() }); setLienOuvert(false); return tr('ea.lienVinted'); }
+    const lbc = annonceLbcDuLien(texteLien); if (lbc) return relierLbc(lbc);
+    const vc = produitVcDuLien(texteLien); if (vc) return relierVc(vc);
+    return tr('ea.lienIllisible');
+  };
+  const collerLien = async () => { try { const t = await navigator.clipboard.readText(); if (t && t.trim()) { setLien(t); return appliquerLien(t); } } catch (_) {} return tr('ea.collerAMain'); };
+  const retirer = () => { modifier({ retireeAt: new Date().toISOString() }); onFermer(); };
+  // L'état sur chaque site (src/enAttente.js `etatsSitesFiche`) et les propositions d'ailleurs (photo proche, SON toucher).
+  const lu = sites || {};
+  const relies = { leboncoin: new Set(Object.keys(M.load('vrm_lbc_liens', {}) || {})), vestiaire: new Set(Object.keys((M.vcCarte ? M.vcCarte('vrm_vc_liens') : M.load('vrm_vc_liens', {})) || {})) };
+  const props = sites ? propositionsAutresSites({ fiche: f, empreintesSites: lu.empreintes || {}, relies }) : [];
+  const etats = etatsSitesFiche(f, { cle: etat.cle, vus: { vinted: etat.portesVinted.has(k), leboncoin: lu.leboncoin ? lu.leboncoin.ids : null, vestiaire: lu.vestiaire ? lu.vestiaire.ids : null, ebay: lu.ebay || null },
+    aConfirmer: { vinted: aConfirmerVinted, leboncoin: props.some((x) => x.site === 'leboncoin'), vestiaire: props.some((x) => x.site === 'vestiaire') } });
+  const prixEnr = () => { const n = Number(String(prix).replace(',', '.').trim()); const v = Number.isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 100) / 100 : undefined; if (v !== f.prix) modifier({ prix: v }); };
+  const envoyerEbay = async () => {
+    setEbayEnvoi(true);
+    let x = null; try { const m = await import('./sites.js'); x = await m.preparerEbayEnAttente(M, f); } catch (_) { x = null; }
+    setEbayEnvoi(false); setEbayConf(false);
+    if (!x || !x.ok) { dire(tr('ea.ebay.refus.' + ((x && x.raison) || 'ebayRefus')) + (x && x.detail ? ' · ' + x.detail : '')); return; }
+    modifier({ ebay: { brouillonId: x.brouillonId, at: new Date().toISOString() } });
+    dire(x.manque && x.manque.length ? tr('ea.ebay.preteManque', { l: x.manque.join(', ') }) : tr('ea.ebay.prete'));
+  };
+  // (29 nov., en-attente-design, Julien : « l'affichage est moche et c'est pas clair ») La fiche se lit de haut en bas :
+  // la paire (photo, N° à écrire, titre, LE prochain geste) · une ligne par site (logo + état court) · les gestes en boutons ·
+  // le prix · la sortie. Les explications sont sous « Pourquoi ? ».
+  const etatSite = (s) => {
+    const e = etats[s];
+    if (sites === undefined && s !== 'vinted' && e !== 'en-ligne') return { v: tr('ea.site.lecture') };
+    if (s === 'ebay' && e === 'poste') return { v: tr('ea.site.ebayCourt') };
+    if (e === 'poste' && s !== 'vinted' && sites && lu[s] === null) return { v: tr('ea.site.posteCourt') + ', ' + tr('ea.site.pasSuCourt') };
+    if (e === 'poste') return { v: tr('ea.site.poste') };
+    if (e === 'en-ligne') return { v: tr('ea.site.enLigneCourt'), fort: true };
+    if (e === 'a-confirmer') return { p: tr('ea.site.aConfirmerCourt') };
+    return { v: tr('ea.site.aPublier') };
+  };
+  const geste = reconnue ? (r && PAR_COURT[r.par] ? tr(PAR_COURT[r.par]) : tr('ea.etat.reconnueCourt'))
+    : f.posteAt ? tr('ea.geste.lien') : tr('ea.geste.carton');
+  const ebayPret = !!(f.ebay && f.ebay.brouillonId);
+  // (30 nov.) AVANT DE PUBLIER. L'achat : SON toucher sur « Relier » (une suggestion n'est qu'une suggestion) ; le prix du
+  // REÇU de CET achat seulement, jamais sur un prix déjà saisi (celui tapé à la création vit dans `vinted_buyprice_by_num`).
+  // Le prix mini : la ligne `vrm_prix_mini` par N° d'abord (ce que lit l'extension), la fiche ensuite ; une écriture ratée
+  // ne pose rien. L'annonce reconnue PAR IDENTITÉ en hérite (Comptabilite, `heritageAvant`).
+  const fv = ficheAvecSaisie(f, M.load('vinted_buyprice_by_num', {}) || {}, etat.cle);
+  const prixFC = (() => { const n = Number(f.prix); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; })();
+  const onMini = async (c) => {
+    const ok = typeof M.poserPrixMiniLigne === 'function' ? await M.poserPrixMiniLigne({ num: String(f.numero), min: c == null ? null : String(c / 100), ...(prixFC ? { prix: prixFC / 100 } : {}) }) : false;
+    if (!ok) return false;
+    modifier(ecritureMini(c)); dire(c == null ? tr('ap.mini.efface') : tr('ap.mini.fait', { prix: eurC(c) }));
+    return true;
+  };
+  // (1er déc., lot relier-filtres) DÉLIER (après SA confirmation, `BlocAvantPublier`) : le lien part de SA fiche ; le prix posé PAR
+  // le lien aussi (`patchDelier`), et le prix de SON N° quand c'est exactement celui du lien — un prix tapé par lui reste.
+  const onDelier = () => {
+    const p = patchDelier(f); if (!p) return false;
+    const pose = Number(f.buyFrom && f.buyFrom.price);
+    modifier(p);
+    const couts = M.load('vinted_buyprice_by_num', {}) || {}; const k0 = Object.keys(couts).find((n) => etat.cle(n) === k);
+    if (k0 && Number.isFinite(pose) && Math.abs(Number(String(couts[k0]).replace(',', '.')) - pose) < 0.005) { const n = { ...couts }; delete n[k0]; M.save('vinted_buyprice_by_num', n); M.emettreClesRelues(['vinted_buyprice_by_num']); }
+    dire(tr('fd.delier.fait', { n: String(f.numero) })); return true;
+  };
+  // La file « Autres sites » : l'état de chaque tâche, lu (pas su ⇒ rien dit).
+  const tacheDe = (s) => (FA.taches && FA_SITES.includes(s) ? FA.taches[faCle(s, f.numero, etat.cle)] || null : null);
+  return (
+    <Feuille ouverte onFermer={onFermer} titre={tr('ea.fiche.titre')} detente="pleine" attrs={{ 'data-ea-article': f.numero }}
+      pied={<>{msg ? <p className="ea-dit" role="status" key={msg.id} data-ea-dit="">{msg.message}</p> : null}{reconnue ? null : f.posteAt
+        ? <Bouton variante="plein" large icone={<Glyphe nom="link" taille={20}/>} onClick={() => setLienOuvert(true)} attrs={{ 'data-ea-lien-ouvrir': '' }}>{tr('ea.collerLien')}</Bouton>
+        : <Bouton variante="plein" large icone={<Glyphe nom="check" taille={20}/>} onClick={poste} attrs={{ 'data-ea-poste': '' }}>{tr('ea.jaiPoste')}</Bouton>}</>}>
+      <EnteteArticle photo={(couv != null ? couv : vignette) ? <img src={couv != null ? couv : vignette} alt=""/> : null} plaque={<Plaque numero={f.numero} grand/>} titre={f.titre || tr('ea.sansTitre')}
+        etat={geste} ton={reconnue ? 'neutre' : 'ambre'} className="ea-tete" attrs={{ 'data-ea-numero': f.numero }}/>
+      {Array.isArray(f.photosOrigine) && f.photosOrigine.length ? null
+        : <React.Suspense fallback={null}><PhotosArticle M={M} f={f} onPremiere={(img) => setCouv(img || '')}/></React.Suspense>}
+      <Groupe titre={tr('ea.sites')} attrs={{ 'data-ea-sites': sites === undefined ? 'lecture' : '' }}>
+        {SITES_EA.map((s) => { const j = etats[s] !== 'en-ligne' ? tacheDe(s) : null; const x = j ? { v: tr('fa.c.' + (COURT_FA[j.etat] || 'arrete')), fort: j.etat === 'fait' } : etatSite(s); return <Rangee key={s} titre={NOM_SITE[s]} icone={<LogoSite site={s} taille={22} nom={NOM_SITE[s]}/>}
+          valeur={x.v || null} valeurForte={!!x.fort} pastille={x.p ? <Pastille ton="ambre">{x.p}</Pastille> : null}
+          attrs={{ 'data-ea-site': s, 'data-ea-site-etat': etats[s], 'data-ea-site-file': j ? j.etat : undefined }}/>; })}
+      </Groupe>
+      <BlocAvantPublier fiche={fv} prixC={prixFC} reglages={reglagesOffres(M.load, bleamDe)} attrs={{ 'data-ea-avant': f.numero }}
+        confirmer={({ titre, desc, ok }) => (typeof M.askConfirm === 'function' ? M.askConfirm({ title: titre, desc, ok }) : Promise.resolve(false))}
+        onMini={onMini} onRelier={() => ouvrirRelier(f)} onDelier={onDelier}/>
+      {props.length ? <><Groupe titre={tr('ea.ailleurs.titreCourt')} attrs={{ 'data-ea-ailleurs': String(props.length) }}>
+        {props.slice(0, 8).map((x) => <Rangee key={x.site + x.id} titre={(lu[x.site] && lu[x.site].titres && lu[x.site].titres[x.id]) || tr('ea.ailleurs.annonce', { site: NOM_SITE[x.site], id: x.id })}
+          sousTitre={x.distance <= 13 ? tr('ea.ailleurs.memePhoto') : tr('ea.ailleurs.ressembleRelier')} icone={<LogoSite site={x.site} taille={22} nom={NOM_SITE[x.site]}/>} ton="ambre" fin="chevron"
+          onClick={(ev) => { const de = ev && ev.currentTarget; const x2 = x.site === 'leboncoin' ? relierLbcFiche(M, f, x.id, etat.cle) : relierVcFiche(M, f, x.id, etat.cle);
+            if (x2.ok) { maj(); setLienOuvert(false); } animerLien(de, (lu[x.site] && lu[x.site].titres && lu[x.site].titres[x.id]) || NOM_SITE[x.site], !!x2.ok, x2.ok ? '' : x2.msg); dire(x2.msg); setTic((t) => t + 1); }} attrs={{ 'data-ea-ailleurs-oui': x.site + ':' + x.id }}/>)}
+      <Pourquoi>{tr('ea.ailleurs.pied')}</Pourquoi></Groupe></> : null}
+      <Groupe titre={tr('ea.etapes')}>
+        <Actions elements={[
+          { cle: 'photos', icone: <Glyphe nom="save" taille={18}/>, libelle: tr('ea.act.photos'), onClick: enregistrer, attrs: { 'data-ea-enregistrer': '' } },
+          { cle: 'copier', icone: <Glyphe nom="copy" taille={18}/>, libelle: tr('ea.act.copier'), onClick: copier, attrs: { 'data-ea-copier': '' } },
+          ebayPret ? null : { cle: 'ebay', icone: <Glyphe nom="tag" taille={18}/>, libelle: tr('ea.act.ebay'),
+            onClick: async () => { if (!f.prix) return tr('ea.ebay.refus.prix'); setEbayConf(true); return ''; }, attrs: { 'data-ea-ebay': '' } },
+          { cle: 'aussi', icone: <Glyphe nom="send" taille={18}/>, libelle: tr('fa.act'), onClick: async () => { setAussi(true); return ''; }, attrs: { 'data-ea-aussi': f.numero } },
+        ]}/>
+        {ordinateur ? <Rangee titre="Vinted" icone={<LogoSite site="vinted" taille={22} nom="Vinted"/>} fin={<BoutonExtension action="creerVinted" ids={[String(f.numero)]} attrs={{ 'data-ea-extension': f.numero }}/>} className="ea-ext"/> : null}
+      <Pourquoi>{[f.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos'), tr('ea.pq.copier', { ref: texteReference(f.numero) }), f.prix ? tr('ea.pq.ebay', { prix: eur(f.prix), n: f.numero }) : tr('ea.pq.ebaySansPrix'), tr('fa.pq.file')].join(' ')}</Pourquoi></Groupe>
+      {aussi ? <React.Suspense fallback={null}><PublierAussi brouillon={f} cleNum={M.cleNum} taches={FA.taches || {}}
+        photosN={Array.isArray(f.photosOrigine) && f.photosOrigine.length ? f.photosOrigine.length : (f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0)}
+        onMettre={async (d) => {
+          const sitesV = d.map((x) => x.site).filter((s) => !voys.current[s]);
+          const v = sitesV.length ? partir({ source: teteArticle(f.numero), photo: vignette, numero: f.numero, titre: f.titre || '', sites: sitesV }) : null;
+          for (const s of sitesV) voys.current[s] = v;
+          const r = await FA.mettre(d);
+          if (r && r.ok) dire(tr('fa.enFile', { n: String(d.length) }));
+          else if (v) for (const s of sitesV) { v.retour(s, tr('fa.pasEcrit'), gesteFa(tr('voy.act.reessayer'))); delete voys.current[s]; }
+          return r; }} onFermer={() => setAussi(false)}/></React.Suspense> : null}
+      {ebayConf ? <><Groupe titre={tr('ea.ebay.confTitre')} attrs={{ 'data-ea-ebay-conf': '' }}>
+        <Rangee icone={<Glyphe nom="send" taille={22}/>} titre={ebayEnvoi ? tr('ea.ebay.envoi') : tr('ea.ebay.confirmer', { prix: eur(f.prix) })} fin={ebayEnvoi ? null : 'chevron'} onClick={ebayEnvoi ? undefined : envoyerEbay} attrs={{ 'data-ea-ebay-confirmer': String(f.prix) }}/>
+        <Rangee icone={<Glyphe nom="close" taille={22}/>} titre={tr('ea.ebay.annuler')} onClick={() => setEbayConf(false)} attrs={{ 'data-ea-ebay-annuler': '' }}/>
+      <Pourquoi>{tr('ea.ebay.confPied')}</Pourquoi></Groupe></> : null}
+      {dit ? <pre className="ea-texte" data-ea-texte="">{dit}</pre> : null}
+      {lienOuvert && !reconnue ? <><Groupe titre={tr('ea.lienTitre')} pied={tr('ea.lienPiedCourt')} attrs={{ 'data-ea-lien': '' }}>
+        <Rangee icone={<Glyphe nom="link" taille={22}/>} titre={tr('ea.collerPressePapiers')} fin="chevron" onClick={async () => dire(await collerLien())} attrs={{ 'data-ea-coller': '' }}/>
+        <Champ libelle={tr('ea.lienChamp')} valeur={lien} onChange={(x) => setLien(typeof x === 'string' ? x : (x && x.target ? x.target.value : ''))} attrs={{ 'data-ea-lien-champ': '' }}/>
+        <Rangee icone={<Glyphe nom="check" taille={22}/>} titre={tr('ea.lienValider')} onClick={() => dire(appliquerLien(lien))} attrs={{ 'data-ea-lien-valider': '' }}/>
+        <Rangee icone={<Glyphe nom="close" taille={22}/>} titre={tr('ea.sansLien')} sousTitre={tr('ea.sansLienSousCourt')} onClick={() => setLienOuvert(false)} attrs={{ 'data-ea-sans-lien': '' }}/>
+      <Pourquoi>{tr('ea.lienPied')}</Pourquoi></Groupe></> : null}
+      <Groupe titre={tr('ea.prix.titre')} className="ea-champs">
+        <Champ libelle={tr('ea.champ.prix')} valeur={prix} onChange={(x) => setPrix(typeof x === 'string' ? x : (x && x.target ? x.target.value : ''))} inputMode="decimal" suffixe="€" attrs={{ 'data-ea-prix': '', onBlur: prixEnr }}/>
+      </Groupe>
+      <div className="ea-bas">
+        {f.posteAt && !reconnue ? <Bouton variante="texte" icone={<Glyphe nom="undo" taille={18}/>} onClick={() => modifier({ posteAt: undefined, lien: undefined })} attrs={{ 'data-ea-depos': '' }}>{tr('ea.pasEncorePoste')}</Bouton> : null}
+        <Bouton variante="destructif" ton="ambre" icone={<Glyphe nom="archive" taille={18}/>} confirmation={tr('ea.retirerConfirmer', { n: f.numero })} onClick={retirer} attrs={{ 'data-ea-retirer': f.numero }}>{tr('ea.retirer')}</Bouton>
+      </div>
+      <Pourquoi>{tr('ea.ecrisCarton') + ' ' + tr('ea.retirerNote')}</Pourquoi>
+    </Feuille>
+  );
+}

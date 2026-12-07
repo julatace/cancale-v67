@@ -122,7 +122,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     // ── O1–O6 : 5.328, l'OAuth DANS l'extension (sans VRM) ─────────────────
     {
       const BON = { status: 200, body: { external: { google: true, discord: false } } };
-      const avecToken = (f, rep) => { const f1 = f.ctx.fetch; f.tokens = []; f.ctx.fetch = async (u, o) => { if (/\/auth\/v1\/token\?grant_type=pkce/.test(String(u))) { f.tokens.push(JSON.parse(o.body)); return { ok: rep.status === 200, status: rep.status, json: async () => rep.body }; } return f1(u, o); }; };
+      const avecToken = (f, rep) => { const f1 = f.ctx.fetch; f.tokens = []; f.ctx.fetch = async (u, o) => { if (/\/auth\/v1\/token\?grant_type=pkce/.test(String(u))) { f.tokens.push(JSON.parse(o.body)); return { ok: rep.status === 200, status: rep.status, json: async () => rep.body }; } if (/\/auth\/v1\/user$/.test(String(u))) return { ok: true, status: 200, json: async () => ({ id: 'u-banc', email: 'g@exemple.fr', factors: [] }) }; return f1(u, o); }; };   // 5.460 : /user (porteMfa), sans facteur
       const f = fond(BON, { store: { __sansSession: true } });
       if (typeof f.ctx.oauthDepart !== 'function') { dit(false, 'O0 · `oauthDepart` existe dans le fond'); throw new Error('absent'); }
       const r = await f.envoyer({ from: 'cancale-popup', action: 'oauthDepart', fournisseur: 'google' }, { tab: { id: 7, url: 'https://www.vinted.fr/' } });

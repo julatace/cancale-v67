@@ -14,6 +14,7 @@
 // ══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { motsVendeur } from '../profilVendeur.js';   // (26 nov.) la pointure : Sneakers, ou un article qui en porte une
 import { PagePoussee } from '../natif/Page.jsx';
 import { Groupe } from '../natif/Groupe.jsx';
 import { Rangee, Vignette } from '../natif/Rangee.jsx';
@@ -28,12 +29,14 @@ import { ficheArticle, planSite, questionsArticle, retenirReponses, envoiPour, n
 import { CATEGORIES_VRM, CLES_VRM } from '../publier/tables.js';
 import { CLE_CORRESPONDANCES } from '../correspondances.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';   // (20 nov.) « Publier sur … dans l'extension »
+import { majorationDe, prixEbayAjuste, MAJORATION_CLE } from '../ebay/automatismes.js';   // (28 nov., lot cote-entonnoir-prix) le prix eBay ajusté
 import { lireFichesPage, lireBaseRelue, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, vmrCmd, extSait, relaisVivant, load, save, isCloudReady, appelEbay, vintedDeChrome, __vmrJobs, __vmrNotifier } from '../App.jsx';
 import '../natif/jetons.css';
 import '../natif/natif.css';
 import './publierAgent.css';
 
 const NOM = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
+const eurPa = (n) => `${(Math.round(Number(n) * 100) / 100).toFixed(Number.isInteger(Number(n)) ? 0 : 2).replace('.', ',')}\u00a0€`;
 const arr = (a) => (Array.isArray(a) ? a : []);
 export const libelleCategorie = (cle) => { const c = CATEGORIES_VRM[cle]; if (!c) return tr('agent.sansCategorie'); return [tr('agent.type.' + c.type), c.genre ? tr('agent.genre.' + c.genre) : ''].filter(Boolean).join(' · '); };
 const TON = { pret: 'accent', question: 'ambre', refus: 'neutre', deja: 'neutre', envoi: 'neutre', parti: 'neutre', attente: 'neutre', echec: 'ambre', ok: 'neutre', ecart: 'ambre', pasEncore: 'neutre', nonRelisible: 'neutre' };
@@ -145,6 +148,12 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
   const [questionsVinted, setQuestionsVinted] = React.useState({});   // cle → { champ, options } : ce que Vinted a demandé
   const listesDemandees = React.useRef(false);
   const arret = React.useRef(false);
+  // (28 nov., lot cote-entonnoir-prix) LE PRIX eBAY AJUSTÉ (+x %, SON réglage eBay › Automatismes, compte principal — celui
+  // des brouillons) : proposé, allumé d'office quand le réglage existe, pour eBay SEUL ; les autres sites gardent le prix de
+  // la fiche. Le plancher ne change pas (le prix ajusté n'est jamais sous la base).
+  const kEbay = majorationDe(load(MAJORATION_CLE, null), 'principal');
+  const [ajusteEbay, setAjusteEbay] = React.useState(true);
+  const prixEbayDe = (v) => { if (!(ajusteEbay && kEbay > 0)) return v; const a = prixEbayAjuste(v, kEbay); return a ? a.prix : v; };
   const cleListe = arr(articles).map((a) => a.cle).join(',');
   React.useEffect(() => { let vivant = true; setLu(undefined); lireSources(articles).then((r) => { if (vivant) setLu(r); }).catch(() => { if (vivant) setLu(null); }); return () => { vivant = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -227,7 +236,7 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
           marquer(l, p.site, fin === 'fait' ? 'parti' : 'echec', fin === 'fait' ? tr('agent.envoi.fini', { site: NOM[p.site] }) : tr('agent.envoi.abandonne', { site: NOM[p.site] }));
         } else marquer(l, p.site, 'echec', (r && r.raison) || tr('agent.pasSu'));
       } else {
-        try { const m = await import('./Ebay.jsx'); r = await m.preparerBrouillonPartout(e.p, { prix: l.f.champs.prix.v, titre: e.p.title, categorie: e.categorie }); } catch (_) { r = null; }
+        try { const m = await import('./Ebay.jsx'); r = await m.preparerBrouillonPartout(e.p, { prix: prixEbayDe(l.f.champs.prix.v), titre: e.p.title, categorie: e.categorie }); } catch (_) { r = null; }
         if (r && r.accepte) { const m2 = noterEnvoi(load(CLE_AGENT, null), 'ebay', l.f.numero, p); if (isCloudReady()) save(CLE_AGENT, m2); setMem(m2); marquer(l, 'ebay', 'parti', tr('agent.envoi.brouillon')); }
         else marquer(l, 'ebay', 'echec', (r && r.raison) || tr('agent.pasSu'));
       }
@@ -243,7 +252,7 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
   const lq = question && lignes ? lignes.find((l) => l.f.cle === question) : null;
   const sitesVus = SITES_AGENT.filter((s) => choix.has(s));
   const cellule = (l, p) => { const e = etatCase(l, p); const nq = p.questions.filter((x) => x.bloque).length;
-    return <td key={p.site} className="n-pa-td" data-pa-col={p.site} data-pa-etat={e} title={p.refus ? tr('agent.refus.' + p.refus.code, { marque: p.refus.marque || '' }) : texteRelu(l, p) || undefined}><Etiquette etat={e} n={nq}/></td>; };
+    return <td key={p.site} className="n-pa-td" data-pa-col={p.site} data-pa-etat={e} title={p.refus ? tr('agent.refus.' + p.refus.code, { marque: p.refus.marque || '', champ: p.refus.champ || '' }) : texteRelu(l, p) || undefined}><Etiquette etat={e} n={nq}/></td>; };
   const ouvrir = (l) => setQuestion(l.f.cle);
   // Au téléphone : la catégorie, puis les sites prêts ; l'étiquette dit ce qui reste à faire (une question l'emporte).
   const sousDe = (l) => { const prets = l.plans.filter((p) => etatCase(l, p) === 'pret').map((p) => NOM[p.site]);
@@ -316,6 +325,12 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
     <>
       <PagePoussee ouverte={ouverte} titre={tr('agent.titre')} libelleRetour={tr('agent.retour')} onRetour={onRetour} plein={plein} attrs={{ 'data-pa-ecran': '', 'data-pa-vue': vue, 'data-pa-mise': ordinateur ? 'tableau' : 'liste' }}>
         {outils}
+        {kEbay > 0 && choix.has('ebay') ? (
+          <Groupe pied={tr('agent.ebayAjuste.pied')} attrs={{ 'data-pa-ebay-ajuste': ajusteEbay ? '1' : '0', 'data-pa-ebay-pct': String(kEbay) }}>
+            <Rangee titre={tr('agent.ebayAjuste.titre', { pct: kEbay })} sousTitre={tr('agent.ebayAjuste.sous')} sousLignes={2}
+              interrupteur={{ actif: ajusteEbay, onChange: setAjusteEbay, libelle: tr('agent.ebayAjuste.titre', { pct: kEbay }) }} attrs={{ 'data-pa-ebay-ajuste-rangee': '' }}/>
+          </Groupe>
+        ) : null}
         {lignes === undefined ? <Attente forme="rangees" n={4} vignette={56} titre/>
           : lignes === null ? <Vide phrase={tr('agent.pasSu')}/>
           : !lignes.length ? <Vide phrase={tr('agent.vide')}/>
@@ -329,24 +344,26 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
         <Groupe>{SITES_AGENT.map((s) => <Rangee key={s} titre={NOM[s]} fin={choix.has(s) ? 'coche' : null}
           onClick={() => setChoix((c) => { const n = new Set(c); if (n.has(s)) n.delete(s); else n.add(s); return n; })} attrs={{ 'data-pa-site-choix': s, 'data-pa-coche': choix.has(s) ? '1' : '0' }}/>)}</Groupe>
       </Feuille>
-      {lq ? <FeuilleQuestionOuFiche l={lq} onFermer={() => setQuestion('')} onEnregistrer={enregistrer} texteRelu={texteRelu} etatCase={etatCase}/> : null}
+      {lq ? <FeuilleQuestionOuFiche l={lq} onFermer={() => setQuestion('')} onEnregistrer={enregistrer} texteRelu={texteRelu} etatCase={etatCase}
+        prixEbay={lq.f.champs.prix && kEbay > 0 && ajusteEbay ? prixEbayDe(lq.f.champs.prix.v) : null}/> : null}
     </>
   );
 }
 
 // Un article sans question : sa fiche neutre (ce qui est lu, d'où) et l'état de chaque site.
-function FeuilleQuestionOuFiche({ l, onFermer, onEnregistrer, texteRelu, etatCase }) {
+function FeuilleQuestionOuFiche({ l, onFermer, onEnregistrer, texteRelu, etatCase, prixEbay = null }) {
   if (l.q.questions.length) return <FeuilleQuestion cible={{ fiche: l.f, q: l.q, plans: l.plans }} onFermer={onFermer} onEnregistrer={onEnregistrer}/>;
   const ch = l.f.champs;
   const val = (k) => { const x = ch[k]; if (!x) return null; const v = Array.isArray(x.v) ? (k === 'photos' ? String(x.v.length) : x.v.join(', ')) : k === 'categorie' ? libelleCategorie(x.v) : String(x.v); return v; };
   const de = (k) => (ch[k] ? (ch[k].de === 'reponse' ? tr('agent.fiche.reponse') : tr('agent.fiche.lu', { site: NOM[String(ch[k].de).replace(/-vignette$/, '')] || ch[k].de })) : tr('agent.fiche.pasLu'));
   return (
     <Feuille ouverte onFermer={onFermer} titre={tr('agent.fiche.titre')} detentes={['moitie', 'pleine']} attrs={{ 'data-pa-fiche': l.f.cle }}>
-      <Groupe>{['categorie', 'marque', 'pointure', 'etat', 'couleurs', 'matieres', 'photos', 'prix'].map((k) => <Rangee key={k} titre={tr('agent.champ.' + k)}
+      <Groupe>{['categorie', 'marque', ...(motsVendeur().nom === 'paire' || ch.pointure ? ['pointure'] : []), 'etat', 'couleurs', 'matieres', 'photos', 'prix'].map((k) => <Rangee key={k} titre={tr('agent.champ.' + k)}
         sousTitre={de(k)} valeur={val(k) || '—'} attrs={{ 'data-pa-champ': k, 'data-pa-lu': ch[k] ? '1' : '0' }}/>)}</Groupe>
       <Groupe>{l.plans.map((p) => <Rangee key={p.site} titre={tr('agent.fiche.sur', { site: NOM[p.site] })} lignes={2} sousLignes={3}
-        sousTitre={p.refus ? tr('agent.refus.' + p.refus.code, { marque: p.refus.marque || '' }) : texteRelu(l, p) || Object.entries(p.valeurs).filter(([k, v]) => typeof v === 'string' && !['rubrique', 'sous'].includes(k)).map(([k, v]) => v + ' (' + tr('agent.origine.' + (p.origine[k] || 'fiche')) + ')').join(' · ')}
-        pastille={<Etiquette etat={etatCase(l, p)}/>} attrs={{ 'data-pa-plan': p.site }}/>)}</Groupe>
+        sousTitre={p.refus ? tr('agent.refus.' + p.refus.code, { marque: p.refus.marque || '', champ: p.refus.champ || '' }) : texteRelu(l, p) || Object.entries(p.valeurs).filter(([k, v]) => typeof v === 'string' && !['rubrique', 'sous'].includes(k)).map(([k, v]) => v + ' (' + tr('agent.origine.' + (p.origine[k] || 'fiche')) + ')').join(' · ')}
+        pastille={<Etiquette etat={etatCase(l, p)}/>} valeur={p.site === 'ebay' && prixEbay != null ? eurPa(prixEbay) : undefined}
+        attrs={{ 'data-pa-plan': p.site, ...(p.site === 'ebay' && prixEbay != null ? { 'data-pa-prix-ebay': String(prixEbay) } : {}) }}/>)}</Groupe>
     </Feuille>
   );
 }

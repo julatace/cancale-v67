@@ -132,8 +132,8 @@ const CHROME_SEUL = [
       const pre = /<div[^>]*data-prerequis=""[^>]*>([\s\S]*?)<\/div>/.exec(html);
       const preT = pre ? texteDe(pre[1]) : '';
       dit(pre && /data-variante="(tactile|souris)"/.exec(pre[0])[1] === (tactile ? 'tactile' : 'souris'), `B1 ${qui} : le prérequis rendu est celui ${tactile ? 'du téléphone' : 'de l’ordinateur'}`, pre && pre[0].slice(0, 200));
-      dit(servis.ordinateur.length > 0 && servis.ordinateur.every((n) => preT.includes(n)), `B2 ${qui} : le premier écran nomme chaque navigateur servi`, preT);
-      dit(/ordinateur/i.test(preT), `B3 ${qui} : le premier écran dit qu’il faut un ordinateur`, preT);
+      dit(servis.ordinateur.length > 0 && servis.ordinateur.every((n) => preT.includes(n)), `B2 ${qui} : le prérequis (étapes, depuis le 1er déc. — Julien) nomme chaque navigateur servi`, preT);
+      dit(/ordinateur/i.test(preT), `B3 ${qui} : le prérequis dit qu’il faut un ordinateur`, preT);
       const fautes = CHROME_SEUL.map((re) => re.exec(t)).filter(Boolean).map((m) => m[0]);
       dit(fautes.length === 0, `B4 ${qui} : aucune forme « Chrome obligatoire » dans la page`, fautes.join(' | '));
       const etape = /<h3>[^<]*extension[^<]*<\/h3><p[^>]*>([^<]*)</.exec(html);

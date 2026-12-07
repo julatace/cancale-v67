@@ -79,7 +79,7 @@ function poserFetch() {
       return J([projette(u, d)]);
     }
     if (/id=eq\.widget_stats/.test(u)) return J([]);
-    if (/id=like\.email_bord_/.test(u)) return J([]);
+    if (/id=like\.email\\?_bord\\?_/.test(u)) return J([]);
     // Le piège : des emails de finalisation de ce mois, à 999 €.
     if (/id=like\.email_final_/.test(u)) return J([{ id: 'email_final_x', data: { receivedAt: YM + '-02T10:00:00Z', montant: '999' }, receivedAt: YM + '-02T10:00:00Z', montant: '999' }]);
     if (/id=like\.email_sale_/.test(u)) return J([]);
@@ -100,7 +100,7 @@ async function appeler(k) {
   const mod = await import('file://' + (process.env.WIDGET_SRC || path.join(RACINE, 'api', 'widget.js')));
   const res = { code: null, corps: null, status(n) { this.code = n; return this; }, json(o) { this.corps = o; return this; }, setHeader() {}, end() { return this; } };
   await mod.default({ method: 'GET', headers: {}, query: k ? { k } : {} }, res);
-  const lourdes = lus.filter(u => /email_bord_|orders_sold|orders_purchased|email_sale_|email_final_|id=eq\.widget_stats/.test(u));
+  const lourdes = lus.filter(u => /email\\?_bord\\?_|orders_sold|orders_purchased|email_sale_|email_final_|id=eq\.widget_stats/.test(u));
   const scopes = new Set(lourdes.map(u => (u.match(/owner=eq\.([^&]+)/) || [])[1]).filter(Boolean));
   const globale = lourdes.some(u => !/owner=eq\./.test(u));
   return { res, lourdes, scopes, globale };

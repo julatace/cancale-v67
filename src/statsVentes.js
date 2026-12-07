@@ -229,6 +229,11 @@ export const tauxAnnulation = (etats) => {
 // pas à un mois entier (le 3 octobre, « −90 % » sur septembre serait faux).
 export const PERIODES = { semaine: 'Semaine', mois: 'Mois', annee: 'Année' };
 export const bornesPeriode = (type, maintenant = Date.now()) => {
+  // (5 déc., Argent lisible) La FENÊTRE glissante de Statistiques natif (« 7 · 30 · 90 j », src/aujourdhui/pilotage.js `fenetre`) :
+  // 'j7' | 'j30' | 'j90' ⇒ de minuit (aujourd'hui compris) − n jours jusqu'à demain minuit, les mêmes bornes que `fenetre` ; la
+  // période d'avant = les n jours juste avant, ENTIERS (même longueur ⇒ comparable, pas de coupe). Aucune règle de somme ne change.
+  const fj = /^j(7|30|90)$/.exec(String(type || ''));
+  if (fj) { const n = Number(fj[1]), a = minuitLocal(maintenant, 1), de = minuitLocal(a, -n), prevDe = minuitLocal(de, -n); return { type: 'j' + n, de, a, prevDe, prevA: de, prevCoupe: de, jours: n }; }
   const m0 = minuitLocal(maintenant), d = new Date(m0);
   const ty = PERIODES[type] ? type : 'mois';
   let de, a, prevDe;
@@ -271,6 +276,29 @@ export const barresPeriode = (lignes, type, maintenant = Date.now()) => {
   else {
     const m0 = minuitLocal(maintenant), d = new Date(m0), lundi = minuitLocal(m0, -((d.getDay() + 6) % 7));
     for (let k = 7; k >= 0; k--) { const de = minuitLocal(lundi, -7 * k); pousse(de, minuitLocal(de, 7), { semaine: semaineIso(de) }); }
+  }
+  return out;
+};
+
+// (1er déc., « stats plus visuelles ») LES BARRES PAR GRAIN, indépendantes de la période : la MÊME
+// somme (`somme`, les lignes de `ventesFaites`, [de, a[ en minuit LOCAL) découpée en
+//   jour    ⇒ les 30 derniers jours (aujourd'hui compris) ;
+//   semaine ⇒ les 12 dernières semaines (lundi → lundi, la semaine en cours comprise) ;
+//   mois    ⇒ les 12 derniers mois (le mois en cours compris).
+// Aucune barre à venir : la dernière est toujours celle « en cours ». `null` = ventes pas lues.
+export const GRAINS = { jour: 30, semaine: 12, mois: 12 };
+export const barresGrain = (lignes, grain, maintenant = Date.now()) => {
+  if (!Array.isArray(lignes)) return null;
+  const g = GRAINS[grain] ? grain : 'semaine', n = GRAINS[g];
+  const L = lignes.filter(valide).map((l) => ({ ...l, eur: Number(l.eur) }));
+  const m0 = minuitLocal(maintenant), d0 = new Date(m0), out = [];
+  for (let k = n - 1; k >= 0; k--) {
+    let de, a;
+    if (g === 'jour') { de = minuitLocal(m0, -k); a = minuitLocal(m0, -k + 1); }
+    else if (g === 'mois') { de = new Date(d0.getFullYear(), d0.getMonth() - k, 1).getTime(); a = new Date(d0.getFullYear(), d0.getMonth() - k + 1, 1).getTime(); }
+    else { const lundi = minuitLocal(m0, -((d0.getDay() + 6) % 7)); de = minuitLocal(lundi, -7 * k); a = minuitLocal(de, 7); }
+    const s = somme(L, de, a);
+    out.push({ debut: de, fin: a, n: s.n, eur: s.eur, enCours: maintenant >= de && maintenant < a, avenir: false });
   }
   return out;
 };

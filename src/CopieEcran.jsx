@@ -4,7 +4,7 @@
 //  connue À LA PLACE de l'écran vrai, au même endroit, le temps de la relecture.
 //    · INERTE (`inert` sur le contenu) : aucun toucher, aucun focus, aucun geste
 //      n'en part ; rien ici ne rend une donnée à l'app (lecture seule d'affichage) ;
-//    · DATÉE : « Mis à jour il y a 3 min » en gris, avec une petite roue (14 px)
+//    · DATÉE : « Vu à 14:05 » en gris (1er déc. ; avant « Mis à jour il y a 3 min »), avec une petite roue (14 px)
 //      tant que la relecture court — posé sur l'en-tête du premier groupe, sinon sur
 //      la ligne du grand titre (jamais une ligne de plus : rien ne saute quand
 //      l'écran vrai prend la place) ;
@@ -13,9 +13,12 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from './i18n/index.js';
-import { ageCopieMin } from './copieEcran.js';
+import { ageCopieMin, remettreDefilements, masquerVersionsAutreBuild, heureCopie } from './copieEcran.js';
+export { heureCopie };
 import './copie-ecran.css';
 
+// (1er déc., chargement sans écran vide — Julien : « Vu à hh:mm » discret) L'HEURE de la copie, pas son âge : une copie ne se
+// montre que le jour de sa capture (src/copieEcran.js), l'heure suffit. `data-copie-heure` la porte (banc chargement-sans-vide).
 export function ageCopieTexte(min) {
   const m = Math.max(0, Math.floor(Number(min) || 0));
   if (m < 1) return tr('natif.copie.instant');
@@ -26,13 +29,6 @@ export function ageCopieTexte(min) {
 // Où poser la mention : sur une ligne d'en-tête qui EXISTE déjà (le grand titre de la coque, l'en-tête d'un groupe, le
 // titre de l'écran), à droite, là où rien n'est dessiné — jamais une ligne de plus (rien ne saute au remplacement),
 // jamais sur un bouton ou un texte. `portee` : où chercher le grand titre (la coque copiée), sinon le document.
-// Après la prochaine image (et au repos si possible) ; rend de quoi annuler.
-function apresImage(f) {
-  let a = 0, b = 0, c = 0, mort = false;
-  const go = () => { if (!mort) f(); };
-  try { a = requestAnimationFrame(() => { b = setTimeout(() => { try { c = (window.requestIdleCallback || ((g) => setTimeout(g, 0)))(go, { timeout: 600 }); } catch (_) { go(); } }, 0); }); } catch (_) { b = setTimeout(go, 50); }
-  return () => { mort = true; try { cancelAnimationFrame(a); } catch (_) {} clearTimeout(b); try { if (window.cancelIdleCallback) window.cancelIdleCallback(c); } catch (_) {} };
-}
 const LARGEUR_MENTION = 170;
 function placeMention(hote, enveloppe, portee = null) {
   try {
@@ -83,7 +79,8 @@ function placeMention(hote, enveloppe, portee = null) {
   return null;
 }
 
-function Mention({ place, pasAJour, age, onReessayer }) {
+function Mention({ place, pasAJour, age, t = 0, onReessayer, rappel = false }) {
+  const heure = heureCopie(t);
   return (
     <div className={'vrm-ce-mention' + (place ? ' is-pose' : '') + (place && place.dans === 'aucune' ? ' is-bas' : '')} data-copie-mention={place ? place.dans : ''} style={place && place.dans !== 'aucune' ? { top: place.top } : undefined}>
       {pasAJour ? <>
@@ -92,7 +89,7 @@ function Mention({ place, pasAJour, age, onReessayer }) {
         <button type="button" className="vrm-ce-reessayer" data-copie-reessayer="" onClick={() => { if (onReessayer) onReessayer(); }}>{tr('natif.copie.reessayer')}</button>
       </> : <>
         <span className="vrm-ce-roue" aria-hidden="true"/>
-        <span>{tr('natif.copie.misAJour', { age: ageCopieTexte(age) })}</span>
+        <span data-copie-rappel={rappel ? '' : undefined} data-copie-heure={!rappel && heure ? heure : undefined}>{rappel ? tr('natif.copie.relecture') : heure ? tr('natif.copie.vuA', { heure }) : tr('natif.copie.misAJour', { age: ageCopieTexte(age) })}</span>
       </>}
     </div>
   );
@@ -108,8 +105,12 @@ export function CoqueCopie({ copie, maintenant = null }) {
     try { h.inert = true; } catch (_) {}
     h.setAttribute('inert', '');
     const z = h.querySelector('.vrm-ce-zone'); if (z) z.setAttribute('data-copie-contenu', '');
-    // La place de la mention se cherche APRÈS la première image (mesurer la copie coûte au téléphone : la copie d'abord).
-    return apresImage(() => { if (enveloppe.current && hote.current) setPlace(placeMention(hote.current, enveloppe.current, hote.current) || { dans: 'aucune' }); });
+    remettreDefilements(h);
+    masquerVersionsAutreBuild(h, copie);   // (30 nov., copie fraîche) une version écrite par un autre build ne se montre pas
+    // (30 nov., apparition fluide) La place de la mention se cherche AVANT la première image : la copie et sa date paraissent
+    // ENSEMBLE (avant : la date surgissait après coup, en fondu, sur l'en-tête — vidéo de Julien, Ventes et Argent).
+    if (enveloppe.current) setPlace(placeMention(h, enveloppe.current, h) || { dans: 'aucune' });
+    return undefined;
   }, [copie && copie.coque && copie.coque.html]);
   if (!copie || !copie.coque || !copie.coque.html) return null;
   const age = ageCopieMin(copie, maintenant || Date.now());
@@ -117,7 +118,7 @@ export function CoqueCopie({ copie, maintenant = null }) {
     <div ref={enveloppe} className="vrm-ji vrm-ce vrm-ce-coque" data-copie-ecran={copie.ecran} data-copie-t={String(copie.t)} data-copie-age={String(age)} data-copie-etat="mise-a-jour" aria-busy="true" style={{ position: 'absolute', inset: 0 }}>
       <span className="vrm-sr-seul" role="status">{tr('natif.copie.nom')}</span>
       <div ref={hote} className="vrm-ce-contenu" dangerouslySetInnerHTML={{ __html: copie.coque.html }}/>
-      <Mention place={place} pasAJour={false} age={age}/>
+      <Mention place={place} pasAJour={false} age={age} t={copie.t}/>
     </div>
   );
 }
@@ -131,14 +132,29 @@ export function VueCopie({ copie, etat = 'maj', onReessayer = null, maintenant =
   const [now, setNow] = React.useState(() => maintenant || Date.now());
   React.useEffect(() => { if (maintenant) return undefined; const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, [maintenant]);
   const [place, setPlace] = React.useState(null);
+  // (30 nov., copie fraîche) Un toucher sur la copie (inerte : aucun geste n'en part) dit POURQUOI rien ne se passe — la
+  // mention devient « Relecture en cours, un instant » 2,5 s — au lieu d'un écran qui ne répond pas.
+  const [rappel, setRappel] = React.useState(false);
+  React.useEffect(() => {
+    const h = hote.current; const parent = h && h.parentElement; if (!parent) return undefined;
+    let t = 0;
+    const f = (e) => {
+      try { const r = h.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return; } catch (_) { return; }
+      setRappel(true); clearTimeout(t); t = setTimeout(() => setRappel(false), 2500);
+    };
+    parent.addEventListener('click', f);
+    return () => { clearTimeout(t); parent.removeEventListener('click', f); };
+  }, []);
   // Inerte : ni focus ni clic (React 18 ne connaît pas l'attribut).
   React.useLayoutEffect(() => {
     const h = hote.current; if (!h) return;
     try { h.inert = true; } catch (_) {}
     h.setAttribute('inert', '');
+    remettreDefilements(h);
+    masquerVersionsAutreBuild(h, copie);
     const parent = h.parentElement;
     if (parent && getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-    if (parent) return apresImage(() => { if (hote.current) setPlace(placeMention(hote.current, parent) || { dans: 'aucune' }); });
+    if (parent) setPlace(placeMention(h, parent) || { dans: 'aucune' });
     return undefined;
   }, [copie && copie.html]);
   if (!copie || !copie.html) return null;
@@ -151,7 +167,7 @@ export function VueCopie({ copie, etat = 'maj', onReessayer = null, maintenant =
       <div ref={hote} className="vrm-attente-pret vrm-attente-sans-fondu vrm-ce vrm-ce-contenu" data-copie-contenu="" data-copie-ecran={copie.ecran} data-copie-t={String(copie.t)}
         data-copie-age={String(age)} data-copie-etat={pasAJour ? 'pas-a-jour' : 'mise-a-jour'} aria-busy={pasAJour ? undefined : 'true'}
         dangerouslySetInnerHTML={{ __html: copie.html }}/>
-      <Mention place={place} pasAJour={pasAJour} age={age} onReessayer={onReessayer}/>
+      <Mention place={place} pasAJour={pasAJour} age={age} t={copie.t} onReessayer={onReessayer} rappel={rappel}/>
     </>
   );
 }
