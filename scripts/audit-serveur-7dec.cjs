@@ -120,6 +120,52 @@ function fauxStripeBase() {
     dit(r.corps && r.corps.ignore === 'sans-proprietaire', 'une métadonnée `owner` qui n’est pas un identifiant de vendeur : ignorée', JSON.stringify(r.corps));
   });
 
+  // ── E-mails entrants (api/email-inbound.js), fausse base de scripts/_faux-inbound.cjs ──
+  const NEUTRE = '00000000-0000-0000-0000-000000000000', COLLECTIVE = 'vrm.vinted35@gmail.com';
+  const APPLE = 'mx.google.com; dkim=pass header.i=@icloud.com header.s=1a1hai; spf=pass smtp.mailfrom=x@gmail.com; dmarc=pass (p=QUARANTINE) header.from=icloud.com';
+  let F = null;
+  const inbound = () => { if (!F) F = require(path.join(__dirname, '_faux-inbound.cjs')).fauxInbound(R); global.fetch = F.fauxFetch; return F; };
+  const venteCollective = { from: 'Vinted <no-reply@vinted.fr>', deliveredTo: COLLECTIVE, headers: { 'delivered-to': COLLECTIVE }, source: 'gmail-shared',
+    subject: "Ton article s'est vendu", text: 'acheteur_banc a acheté Paire de banc 45,00 €\nPrépare ton colis.' };
+
+  await essaie('S3 boîte collective, adresse pas encore prouvée, expéditeur non signé', async () => {
+    const F = inbound();
+    const quar = () => [...F.base.keys()].filter((k) => k.startsWith(NEUTRE + '|email_quarantaine_') && !/_pj\d|_p\d/.test(k)).map((k) => F.base.get(k));
+    F.vider();
+    let r = await F.recoit({ ...venteCollective, to: 'Sophie <sophie.nouvelle@exemple.test>', messageId: '<s3a@banc>',
+      authentification: 'mx.google.com; dkim=pass header.i=@evil.tld header.s=s1; dmarc=pass (p=NONE) header.from=evil.tld' });
+    let q = quar();
+    dit(r.code === 200 && q.length === 1 && q[0].nonAuthentifie === true && Array.isArray(q[0].adresses) && q[0].adresses.includes('sophie.nouvelle@exemple.test') && !q[0].adresses.some((x) => /vrm\.?vinted35/.test(x)),
+      'faux expéditeur vers une adresse pas encore prouvée : mis de côté AVEC la marque « non authentifié » (sa réclamation demandera SA confirmation), jamais la boîte collective', JSON.stringify(q.map((x) => ({ n: x.nonAuthentifie, a: x.adresses, r: x.raison }))));
+    dit(q.length === 1 && q[0].authentification && q[0].domaineExpediteur === 'vinted.fr', 'ce que Gmail a dit est gardé (domaines seuls)', JSON.stringify(q[0] && { a: q[0].authentification, d: q[0].domaineExpediteur }));
+    F.vider();
+    r = await F.recoit({ ...venteCollective, to: 'Sophie <sophie.nouvelle@exemple.test>', messageId: '<s3b@banc>',
+      authentification: 'mx.google.com; dkim=pass header.i=@vinted.fr header.s=s1; dmarc=pass (p=REJECT) header.from=vinted.fr' });
+    q = quar();
+    dit(r.code === 200 && q.length === 1 && q[0].nonAuthentifie === undefined, 'vrai e-mail signé par Vinted vers la même adresse : mis de côté comme avant, SANS la marque', JSON.stringify(q.map((x) => ({ n: x.nonAuthentifie, a: x.adresses }))));
+    F.vider();
+    r = await F.recoit({ from: 'Vinted <no-reply@vinted.fr>', to: 'inconnue@exemple.test', deliveredTo: 'inconnue@exemple.test', subject: "Ton article s'est vendu", text: venteCollective.text, messageId: '<s3c@banc>' });
+    q = quar();
+    dit(r.code === 200 && q.length === 1 && q[0].nonAuthentifie === undefined, 'livré à une adresse personnelle inconnue (pas la boîte collective) : inchangé, sans la marque', JSON.stringify(q.map((x) => ({ n: x.nonAuthentifie }))));
+  });
+
+  await essaie('S4 relais iCloud sans nom affiché', async () => {
+    const F = inbound();
+    const ventes = () => F.ids(/^email_sale_/);
+    for (const [nom, from] of [
+      ['S4a sans nom affiché (forme réécrite « alias (vrai expéditeur) ») ⇒ rangé chez son vendeur', 'no-reply_at_vinted_fr_ab12cd34efghij_1abc2345@icloud.com'],
+      ['S4b avec nom affiché ⇒ rangé (inchangé)', 'Vinted <no-reply_at_vinted_fr_ab12cd34efghij_1abc2345@icloud.com>'],
+    ]) {
+      F.vider();
+      const r = await F.recoit({ ...venteCollective, to: 'boite@banc.test', from, messageId: '<' + nom.slice(0, 3) + '@banc>', authentification: APPLE });
+      const q = [...F.base.keys()].filter((k) => k.startsWith(NEUTRE + '|email_quarantaine_'));
+      dit(r.code === 200 && ventes().length === 1 && q.length === 0, nom, `code ${r.code} · ventes ${ventes().length} · quarantaines ${q.length}`);
+    }
+    F.vider();
+    const r = await F.recoit({ ...venteCollective, to: 'boite@banc.test', from: 'no-reply_at_vinted_fr_io_a1b2c3d4e5f6g7_exem0001@icloud.com', messageId: '<s4c@banc>', authentification: APPLE });
+    dit(r.code === 200 && ventes().length === 0, 'S4c domaine piégé (vinted.fr.io) sans nom affiché : toujours refusé', `ventes ${ventes().length}`);
+  });
+
   console.log(`\n${ok} ✅  ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })();
