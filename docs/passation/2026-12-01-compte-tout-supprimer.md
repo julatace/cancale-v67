@@ -107,3 +107,10 @@ Aucun rouge (§7), un seul bouton plein par étape, aucun chemin automatique : s
   suit à l'envoi (comme tout réglage).
 - `backup_incident_*` et les sauvegardes serveur gardent leurs copies (secours).
 - Rien n'est supprimé sur Vinted lui-même.
+
+## 7 déc. — depuis « Mes comptes » (brancher-vrm)
+
+La carte « Gérer » vit dans la fiche du compte (Mes comptes › compte, `VintedAccounts mode='fiche'`). Un compte
+écarté : « Fermer » ramène sur « Mes comptes » (`onRetour` passé par `ReglagesCompte`), sa rangée partie, l'autre là.
+L'île « tout est supprimé » est retirée (la feuille le dit déjà ; elle était capturée vide pendant son entrée).
+Le banc touche la rangée `[data-adist-compte="vinted:35"]`, puis juge les rangées et capture `*-4-mes-comptes.png`.
