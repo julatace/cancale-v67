@@ -4,7 +4,7 @@ export default {
   "ea.rangee.aConfirmer": "{n} por confirmar: ¿es uno de tus artículos?",
   "ea.rangee.pasVues": "{n} publicado(s), aún no visto(s) por VRM",
   "ea.rangee.aPoster": "{n} por publicar",
-  "ea.rangee.vide": "Crea el artículo antes de publicarlo desde tu móvil",
+  "ea.rangee.vide": "Crea el artículo y publícalo desde tu móvil",
   "ea.nouveau": "Nuevo artículo",
   "ea.g.aConfirmer": "Por confirmar",
   "ea.conf.pied": "Sin enlace, referencia ni marca en la foto, VRM no vincula nada solo: toca el número correcto, o «Ninguno».",
