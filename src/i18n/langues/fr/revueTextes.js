@@ -139,6 +139,7 @@ export default {
   "rt.cap.relaisdest": "relever le point relais où arrivent tes achats (quand Vinted le donne)",
   "rt.cap.relaisprevu": "savoir à quel point relais arrivent tes achats en route",
   "rt.cap.commandesnouvelle": "relire tes ventes et tes achats par la nouvelle liste de Vinted",
+  "rt.cap.commandesboite": "relire tes ventes et tes achats par ta boîte Vinted",
   "rt.sync.nom": "Synchronisation",
   "rt.sync.enAttenteN": {"one": "{n} changement en attente d’envoi", "other": "{n} changements en attente d’envoi"},
   "rt.sync.toutSauve": "Tout est sauvegardé",

@@ -139,6 +139,7 @@ export default {
   "rt.cap.relaisdest": "leggere il punto di ritiro dove arrivano i tuoi acquisti (quando Vinted lo indica)",
   "rt.cap.relaisprevu": "sapere a quale punto di ritiro arrivano i tuoi acquisti in viaggio",
   "rt.cap.commandesnouvelle": "rileggere vendite e acquisti dalla nuova lista di Vinted",
+  "rt.cap.commandesboite": "rileggere vendite e acquisti dalla tua casella Vinted",
   "rt.sync.nom": "Sincronizzazione",
   "rt.sync.enAttenteN": {"one": "{n} modifica in attesa di invio", "other": "{n} modifiche in attesa di invio"},
   "rt.sync.toutSauve": "Tutto è salvato",

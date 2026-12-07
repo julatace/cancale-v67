@@ -139,6 +139,7 @@ export default {
   "rt.cap.relaisdest": "den Abholpunkt deiner Käufe lesen (wenn Vinted ihn angibt)",
   "rt.cap.relaisprevu": "wissen, an welchen Abholpunkt deine Käufe unterwegs gehen",
   "rt.cap.commandesnouvelle": "deine Verkäufe und Käufe über die neue Vinted-Liste neu lesen",
+  "rt.cap.commandesboite": "deine Verkäufe und Käufe über dein Vinted-Postfach neu lesen",
   "rt.sync.nom": "Synchronisierung",
   "rt.sync.enAttenteN": {"one": "{n} Änderung wartet auf Senden", "other": "{n} Änderungen warten auf Senden"},
   "rt.sync.toutSauve": "Alles ist gespeichert",
