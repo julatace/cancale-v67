@@ -73,7 +73,7 @@ async function verifier(racine, { muet = false } = {}) {
   const C = sansCom(lire('src/ecrans/Comptabilite.jsx'));
   dit(!/plancherBaisse\([^)]*,\s*null\)/.test(C) && /plancher=\{plancherGardeApp\(/.test(C), 'Messages : le plancher d’une offre Vinted se lit AVEC la table des achats par N°');
   const AG = sansCom(lire('src/agir/Agir.jsx')), CO = sansCom(lire('src/agir/ContreOffre.jsx'));
-  dit(/prixAReconfirmer\(vueA, prixC\)[^\n]*confirmeC: prixC/.test(AG) && /prixAReconfirmer\(vueC, envoyeC\)[^\n]*partir\(envoyeC, envoyeC\)/.test(CO), 'Accepter et contre-offre : le filet redépose LE MÊME geste avec confirmeC = ce prix');
+  dit((AG.match(/prixAReconfirmer\(vueA, prixC\) \? <BoutonReconfirmer prixC=\{prixC\} onClick=\{\(\) => \{ setReconf\(true\); setConfirmer\(true\); \}\}/g) || []).length === 2 && !/BoutonReconfirmer[^\n]*partir\('accepter'/.test(AG) && (AG.match(/\.\.\.\(aConfirmer \|\| reconf \? \{ confirmeC: prixC \} : \{\}\)/g) || []).length === 2 && /prixAReconfirmer\(vueC, envoyeC\)[^\n]*partir\(envoyeC, envoyeC\)/.test(CO), 'Accepter (Vinted, Leboncoin) : le filet rouvre LA feuille de confirmation, puis le même geste part avec confirmeC = ce prix ; contre-offre : le même prix');
 
   // ── F : favoris pilotés (53) ──
   const PF = sansCom(lire('src/favorisPilote/PiloteFavoris.jsx'));
@@ -170,6 +170,8 @@ async function verifier(racine, { muet = false } = {}) {
     ['src/agir/gardeApp.js', 'plancher sans la table des achats', 'return plancherBaisse(fiche, achats && typeof achats', 'return plancherBaisse(fiche, null && typeof achats'],
     ['src/agir/gardeApp.js', 'filet sur un « bloqué »', "vue.code === 'garde-confirmer'", "/^garde/.test(vue.code)"],
     ['src/ecrans/Comptabilite.jsx', 'plancher Messages sans achats', 'plancher={plancherGardeApp(numeros[String(t.item_id)]||null)}', 'plancher={plancherBaisse(numeros[String(t.item_id)]||null,null)}'],
+    ['src/agir/Agir.jsx', 'le filet part sans la feuille', "onClick={() => { setReconf(true); setConfirmer(true); }}", "onClick={() => partir('accepter', { ...ids, confirmeC: prixC }, true)}"],
+    ['src/agir/Agir.jsx', 'la feuille oublie confirmeC', "...(aConfirmer || reconf ? { confirmeC: prixC } : {})", "...(aConfirmer ? { confirmeC: prixC } : {})"],
     ['src/agir/BaisseSerie.jsx', 'baisse en série sans seuil', 'seuil: seuilGardeApp(), ', ''],
     ['src/favorisPilote/PiloteFavoris.jsx', 'refus pas retenu', "else setRefus({", "else void ({"],
     ['src/erreurLisible.js', 'anglais du navigateur', 'if (estErreurReseau(e)) return tr(\'popups.reseau.rienChange\');\n  const m =', 'const m ='],
