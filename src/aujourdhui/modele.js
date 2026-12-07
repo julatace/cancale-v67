@@ -199,18 +199,20 @@ export const _interne = { JOUR_MS };
 
 // LA COURBE DES 30 JOURS : le vendu de chaque jour (heure locale, minuit → minuit), le plus ancien d'abord, aujourd'hui
 // en dernier ; chaque valeur DEMANDÉE à `valeur('vendu', { de, a })` (= `valeurChiffre`, `ventesFaites`). Pas su ⇒ null.
-export function trenteJours(maintenant = Date.now()) {
+// (7 déc., jour-ventes) `n` jours (30 par défaut) : le graphique « Mois » en demande au moins le jour du mois (le 31, le 1er
+// tombait hors des 30 jours — les barres ne disaient plus le grand chiffre).
+export function trenteJours(maintenant = Date.now(), n = 30) {
   const minuit = new Date(maintenant); minuit.setHours(0, 0, 0, 0);
   const out = [];
-  for (let k = 29; k >= 0; k--) {
+  for (let k = n - 1; k >= 0; k--) {
     const d = new Date(minuit); d.setDate(d.getDate() - k);
     const f = new Date(d); f.setDate(f.getDate() + 1);
     out.push({ de: d.getTime(), a: f.getTime(), cle: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, auj: k === 0 });
   }
   return out;
 }
-export function courbe30({ valeur, maintenant = Date.now() }) {
-  return trenteJours(maintenant).map((j) => {
+export function courbe30({ valeur, maintenant = Date.now(), jours = 30 }) {
+  return trenteJours(maintenant, jours).map((j) => {
     const p = { de: j.de, a: j.a, label: '' };
     const V = valeur('vendu', p) || {}, N = valeur('ventes', p) || {};
     // (22 nov., style-clarte — le graphique d'Aujourd'hui) Le bénéfice brut du jour, DEMANDÉ au même propriétaire que la
@@ -223,6 +225,47 @@ export function courbe30({ valeur, maintenant = Date.now() }) {
     const b = B.valeur == null ? null : (pasCouv ? null : B.valeur);
     return { ...j, v: V.valeur == null ? null : V.valeur, partiel: !!V.partiel, n: N.valeur == null ? null : N.valeur, b, bp: b != null && !!B.partiel };
   });
+}
+
+// (7 déc., jour-ventes) LES JOURS DU MOIS du graphique « Mois » : du 1er à aujourd'hui, TOUS (le 31 d'un mois de 31 jours, les
+// 30 jours de `courbe30` commençaient le 2 : la vente du 1er comptée dans le grand chiffre manquait aux barres et à la moyenne).
+export function courbeMois({ valeur, maintenant = Date.now() }) {
+  return courbe30({ valeur, maintenant, jours: new Date(maintenant).getDate() });
+}
+
+// (7 déc., jour-ventes — sorti de Branche.jsx pour être EXÉCUTÉ par scripts/audit-journee-stats.cjs) LES FENÊTRES DU HÉROS.
+// `bornesFenetre(7 | 30 | 'mois', maintenant)` → { p, pa } : la fenêtre (aujourd'hui compris, jusqu'à maintenant) et celle
+// d'avant, de même longueur et COUPÉE AU MÊME INSTANT (7 j à 9 h comparé à 6 jours pleins + 9 h, jamais à 7 jours pleins :
+// le matin, une baisse inventée) ; « Mois » : du 1er à maintenant, le mois d'avant coupé au même jour et à la même heure.
+export function bornesFenetre(jours, maintenant = Date.now()) {
+  const minuit = new Date(maintenant); minuit.setHours(0, 0, 0, 0);
+  if (jours === 'mois') {
+    const de = new Date(minuit); de.setDate(1);
+    const avant = new Date(de.getFullYear(), de.getMonth() - 1, 1);
+    const finAvant = Math.min(de.getTime(), avant.getTime() + (maintenant - de.getTime()));
+    return { p: { de: de.getTime(), a: maintenant + 1, label: '' }, pa: { de: avant.getTime(), a: finAvant, label: '' } };
+  }
+  const de = new Date(minuit); de.setDate(de.getDate() - (jours - 1));
+  const avant = new Date(de); avant.setDate(avant.getDate() - jours);
+  return { p: { de: de.getTime(), a: maintenant + 1, label: '' }, pa: { de: avant.getTime(), a: Math.min(de.getTime(), avant.getTime() + (maintenant + 1 - de.getTime())), label: '' } };
+}
+// `chiffresFenetre({ V, N, Bb, A })` : les réponses du propriétaire pour la fenêtre (vendu, ventes, brut) et la fenêtre d'avant
+// (vendu) → ce que dit le héros. Le BÉNÉFICE BRUT porte SA couverture : les ventes au prix d'achat CONNU (`nCout`) sur toutes les
+// ventes de la fenêtre — un prix manquant ou une vente pas encore comptée ⇒ « sur k/n », jamais un brut présenté complet (§5) ;
+// aucune vente comptée alors que la fenêtre a vendu (ou que ses ventes ne sont pas toutes lues) ⇒ « — », jamais 0 €.
+export function chiffresFenetre({ V = {}, N = {}, Bb = {}, A = {}, raisonCourte = () => '' }) {
+  V = V || {}; N = N || {}; Bb = Bb || {}; A = A || {};
+  const nV = N.valeur == null || N.partiel ? null : N.valeur;
+  const nB = Number.isFinite(Bb.n) ? Bb.n : null;
+  const brut = Bb.valeur == null || (nB === 0 && (nV == null || nV > 0)) ? null : Bb.valeur;
+  const k = Number.isFinite(Bb.nCout) ? Bb.nCout : nB;
+  const tot = N.valeur == null || nB == null ? null : Math.max(N.valeur, nB);
+  const couv = brut != null && nB != null && k != null && (Bb.partiel || (tot != null && tot > k)) ? `${k}/${tot != null ? tot : nB}` : '';
+  const ecart = V.valeur != null && !V.partiel && A.valeur != null && !A.partiel && A.valeur > 0 ? Math.round(((V.valeur - A.valeur) / A.valeur) * 100) : null;
+  return { vendu: V.valeur == null ? null : V.valeur, partiel: !!V.partiel, raison: V.valeur == null ? raisonCourte(V) : '', ventes: N.valeur == null ? null : N.valeur, ventesPartiel: !!N.partiel,
+    brut, brutCouv: couv, ecart, manque: nV != null && nB != null ? Math.max(0, nV - nB) : null,
+    // (27 nov.) Les ventes de la fenêtre SANS prix d'achat (faites : finalisées + en cours, sinon finalisées) — « N prix manquants ».
+    prixManquants: Bb.vendus && Number.isFinite(Bb.vendus.prixManquants) ? Bb.vendus.prixManquants : Number.isFinite(Bb.prixManquants) ? Bb.prixManquants : null };
 }
 
 // PAR COMPTE ET PAR SITE (la règle de « Quel compte vend le mieux » : les lignes de « Vendu », un compte Vinted = son

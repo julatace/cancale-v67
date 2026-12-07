@@ -51,6 +51,12 @@ const MUTATIONS = {
   transp_retire_livre: ['transp', (s) => s.replace("(d.etat === 'disponible' || d.etat === 'livre')", "(d.etat === 'disponible' || d.etat === 'livre' || d.etat === 'retire')")],
   transp_fenetre_ignoree: ['transp', (s) => s.replace("const F = L.filter((x) => dans(dateDe(x)));", "const F = L.slice();")],
   vue_transp_calcule: ['vueT', (s) => s.replace("const PRINCIPAL = {", "const moyenne = (L) => L.reduce((t, x) => t + x, 0) / L.length;\nconst PRINCIPAL = {")],
+  // (7 déc., jour-ventes) Les fenêtres du héros d'Aujourd'hui : chaque mutation remet le comportement d'AVANT le correctif.
+  heros_couv_finalisees: ['modele', (s) => s.replace("const couv = brut != null && nB != null && k != null && (Bb.partiel || (tot != null && tot > k)) ? `${k}/${tot != null ? tot : nB}` : '';", "const couv = brut != null && nB != null && nV != null && nV > nB ? `${nB}/${nV}` : '';")],
+  heros_brut_zero_au_moins: ['modele', (s) => s.replace("(nB === 0 && (nV == null || nV > 0))", "(nB === 0 && nV != null && nV > 0)")],
+  heros_avant_pleine: ['modele', (s) => s.replace("pa: { de: avant.getTime(), a: Math.min(de.getTime(), avant.getTime() + (maintenant + 1 - de.getTime())), label: '' }", "pa: { de: avant.getTime(), a: de.getTime(), label: '' }")],
+  mois_30_jours: ['modele', (s) => s.replace("return courbe30({ valeur, maintenant, jours: new Date(maintenant).getDate() });", "return courbe30({ valeur, maintenant }).filter((x) => x.de >= new Date(new Date(maintenant).setDate(1)).setHours(0, 0, 0, 0));")],
+  jour_au_moins_zero: ['modele', (s) => s.replace("const pasCouvertes = (k) => entier(ventes) ? ventes.valeur > k : (k === 0 || (ventes.valeur != null && ventes.valeur > k));", "const pasCouvertes = (k) => entier(ventes) && ventes.valeur > k;")],
   vue_calcule: ['vue', (s) => s.replace("const C = M ? M.chiffres : null;", "const C = M ? M.chiffres : null; const somme = (L) => L.reduce((t, x) => t + x, 0);")],
 };
 const MUT = process.env.MUTATION || '';
@@ -212,6 +218,26 @@ const raisonCourte = (x) => (x && x.valeur == null ? ({ pasSu: 'pas lu', achats:
     'U12 ventes « au moins » ⇒ le repli sur les ventes FAITES de la publication prend le relais (brut 41 €, dit partiel)', SZV.jour.brut);
   const CZ = M.courbe30({ valeur: pz, maintenant: MAINTENANT });
   dit(CZ[CZ.length - 1].auj && CZ[CZ.length - 1].b === null, 'U13 graphique : aujourd’hui avec ventes « au moins » et 0 vente comptée ⇒ bénéfice pas su (null), jamais 0', CZ[CZ.length - 1]);
+  console.log('\n── H. Le héros d’Aujourd’hui (fenêtres 7 j · 30 j · Mois)');
+  const H1 = M.chiffresFenetre({ V: { valeur: 400 }, N: { valeur: 4 }, Bb: { valeur: 210, partiel: true, n: 4, nCout: 3, couverture: '3 sur 4' }, A: { valeur: 380 } });
+  dit(H1.brut === 210 && H1.brutCouv === '3/4', 'H1 4 ventes finalisées dont 1 sans prix d’achat ⇒ le bénéfice dit « sur 3/4 » (jamais présenté complet)', H1);
+  const H2 = M.chiffresFenetre({ V: { valeur: 900 }, N: { valeur: 10 }, Bb: { valeur: 150, partiel: true, n: 8, nCout: 5 }, A: {} });
+  dit(H2.brutCouv === '5/10', 'H2 10 ventes, 8 finalisées dont 5 au prix connu ⇒ « 5/10 » (pas « 8/10 », qui gonfle la couverture)', H2);
+  const H3 = M.chiffresFenetre({ V: { valeur: 120, partiel: true }, N: { valeur: 2, partiel: true }, Bb: { valeur: 0, partiel: false, n: 0, nCout: 0 }, A: {} });
+  dit(H3.brut === null, 'H3 ventes « au moins » et aucune comptée ⇒ bénéfice « — » (jamais 0 €)', H3);
+  const H3b = M.chiffresFenetre({ V: { valeur: 300 }, N: { valeur: 3 }, Bb: { valeur: 90, partiel: false, n: 3, nCout: 3 }, A: {} });
+  dit(H3b.brut === 90 && H3b.brutCouv === '', 'H3b toutes comptées au prix connu ⇒ aucune couverture affichée', H3b);
+  const NEUF_H = D(11, 21, 9, 0);
+  const lg = (b) => b.a - b.de;
+  const B7 = M.bornesFenetre(7, NEUF_H), B30 = M.bornesFenetre(30, NEUF_H), FM = M.bornesFenetre('mois', NEUF_H);
+  dit(lg(B7.pa) === lg(B7.p) && lg(B30.pa) === lg(B30.p) && B7.pa.de === D(11, 8, 0) && B7.p.de === D(11, 15, 0),
+    'H4 7 j et 30 j à 9 h : la fenêtre d’avant est coupée au MÊME instant (même longueur) — pas 7 jours pleins (une baisse inventée le matin)', { p: lg(B7.p), pa: lg(B7.pa) });
+  dit(FM.p.de === D(11, 1, 0) && FM.pa.de === D(10, 1, 0) && FM.pa.a <= FM.p.de, 'H5 Mois : du 1er à maintenant, le mois d’avant coupé au même jour', FM);
+  const MS = M.courbeMois({ valeur: proprietaire(LIGNES), maintenant: D(12, 31, 15) });
+  dit(MS.length === 31 && MS[0].cle === '2026-12-01' && MS[30].auj, 'H6 le 31 décembre, le graphique « Mois » a ses 31 jours, du 1er à aujourd’hui (le 1er n’est plus perdu)', [MS.length, MS[0] && MS[0].cle]);
+  const srcBr = fs.readFileSync(path.join(RACINE, 'src/aujourdhui/Branche.jsx'), 'utf8'), srcAu = fs.readFileSync(path.join(RACINE, 'src/natif/ecrans/Aujourdhui.jsx'), 'utf8');
+  dit(/courbe\.duMois/.test(srcAu) && /courbeMois\(/.test(srcBr) && /chiffresFenetre\(/.test(srcBr) && /bornesFenetre\(/.test(srcBr),
+    'H7 Branche.jsx et l’écran passent par ces règles (courbeMois, chiffresFenetre, bornesFenetre, courbe.duMois)');
   const evMs = [{ type: 'favori', resultat: 'ok', at: D(11, 21, 9) }];
   dit(M.vrmDuJour(evMs, MAINTENANT).length === 1 && P.gestesFenetre(evMs, '7', MAINTENANT).n === 1, 'U10 l’heure en millisecondes (la forme de la route du journal) est lue');
 

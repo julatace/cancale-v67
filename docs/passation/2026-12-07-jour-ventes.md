@@ -16,3 +16,16 @@ Branche `claude/fix-jour-ventes`. Chaque correctif a son contrôle, rouge sur le
   (datées à la VENTE) : le 5 du mois, 100 € reçus, 10 ventes ⇒ « ≈ 190 ventes ». §5 « Vendu ≠ reçu ».
 - **Correctif** : type `recu` ⇒ `null` (la ligne « ≈ N ventes » ne s'écrit pas ; le reste en € et la barre ne changent pas).
 - **Preuve** : `scripts/audit-objectif-reste.cjs` R11 (rouge avant : `ventes: 190`) + mutation « reçu ÷ ventes vendues » (`--prouve`, 9/9).
+
+## 3. Héros d'Aujourd'hui (fenêtres 7 j · 30 j · Mois) — trois défauts, un déplacement
+Les calculs des fenêtres vivaient dans `src/aujourdhui/Branche.jsx` (non exécutable par un audit) : ils sont SORTIS tels quels dans
+`src/aujourdhui/modele.js` (`bornesFenetre`, `chiffresFenetre`, `courbeMois`), Branche.jsx les appelle. Preuve : `audit-journee-stats.cjs`
+H1–H7 ; chaque mutation (`MUTATION=heros_couv_finalisees`, `heros_brut_zero_au_moins`, `heros_avant_pleine`, `mois_30_jours`) remet
+le code d'avant ⇒ rouge.
+- **Bénéfice présenté complet alors que des prix d'achat manquent (majeur)** : la couverture ne regardait que « ventes > finalisées »
+  (4 ventes finalisées dont 1 sans prix ⇒ « Bénéfice 210 € » sans rien ; 8 finalisées dont 5 au prix connu sur 10 ⇒ « 8/10 »).
+  Désormais « sur `nCout`/total » dès que `Bb.partiel` ou que des ventes ne sont pas comptées ; ventes « au moins » et 0 comptée ⇒ « — ».
+- **Écart « vs les 7/30 jours d'avant » (mineur)** : la fenêtre d'avant faisait 7 jours PLEINS contre 6 jours + la matinée ⇒ baisse
+  inventée le matin. Elle est coupée au même instant (comme « Mois » et `statsPeriodes`).
+- **Graphique « Mois » le 31 (mineur)** : les 30 jours de `courbe30` commençaient le 2. `courbe.duMois` (`courbeMois`, du 1er à
+  aujourd'hui) sert la fenêtre « Mois » ; la carte « 30 jours » reste à 30.
