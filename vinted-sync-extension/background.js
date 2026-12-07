@@ -54876,6 +54876,10 @@ async function tiersRangerAchats(code, q) {
   if (!change && o.ecrit) return { ok: true, ecrit: false, n: Object.keys(o.achats).length };
   const data = { type: 'achats_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, lecteur: tiersQui(), n: Object.keys(o.achats).length, nComptes: Object.keys(o.comptes).length,
     achats: o.achats, comptes: o.comptes, ecartes: o.ecartes, inconnues: o.inconnues.slice(-20), ailleurs: o.ailleurs.slice(-15) };
+  // 7 déc. : le tour est RE-VÉRIFIÉ juste avant d'écrire (le dernier battement peut avoir jusqu'à 90 s : l'autre a pu
+  // reprendre la main entre-temps) — jamais deux lectrices qui s'écrasent la ligne.
+  const tourIci = await tiersBattement();
+  if (!(tourIci && tourIci.lis)) { o.base = false; tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} return { ok: true, ecrit: false, tais: true, code: 'autre-lit' }; }
   const r = await supabaseUpsert('app_data', [{ id, data }], 'id');
   noterDiag(r === false ? 'tiers_achats_rates' : 'tiers_achats_ranges');
   if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} }
