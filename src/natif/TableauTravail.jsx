@@ -18,7 +18,8 @@
 //   majLe         ms de la dernière lecture (undefined : en cours · null : pas su) ; onRafraichir() relance la lecture EXISTANTE
 //   lignes        undefined (lecture) · null (pas su) · [{ cle, titre, sous?, photo?, texte?, statut, plaque?, grise? … }]
 //   statuts       [{ cle, libelle, ton: 'neutre'|'ambre'|'accent' }] — l'ordre du menu ; statutsDefaut [cle] cochés au départ
-//   filtres       [{ cle, libelle, valeur, options: [{ cle, libelle, n? }], onChange }] — les filtres de l'écran (un choix)
+//   filtres       [{ cle, libelle, valeur, options: [{ cle, libelle, n?, icone? }], onChange }] — les filtres de l'écran (un choix ;
+//                 `icone` : le logo d'une plateforme, dans le menu et sur le bouton quand elle est choisie — 25 nov.)
 //   colonnes      [{ cle, libelle, num?, tri?(l), rendu?(l), defaut? (true), titreCourt? }] — 'article' et 'statut' sont posées
 //   triDefaut     { cle, sens: 'asc'|'desc' } — sans : l'ordre reçu (le plus récent d'abord, la règle de l'écran)
 //   actions       [{ cle, libelle, pour?(l) → bool, juger?(lignes) → { ok, raison } }] — « Choisir une action ▾ »
@@ -26,11 +27,14 @@
 //   menuLigne(l)  [{ cle, libelle, onClick }] — le « ⋯ » d'une ligne (rien ⇒ pas de ⋯)
 //   onOuvrir(l)   toucher une ligne (la fiche)
 //   ligneTel(l)   { sousTitre, valeur, detailValeur, plaque, ton } — la rangée de 72 au téléphone
-//   unite         (n) → « 54 articles » ; placeholder ; plein (le plein de l'écran quand rien n'est sélectionné)
+//   unite         (n) → « 54 articles » ; uniteSur (n, total) → « 246 sur 2 044 achats » quand un filtre cache des lignes (29 nov.,
+//                 Achats ; sans : `unite` seul, comme avant) ; placeholder ; plein (le plein de l'écran quand rien n'est sélectionné)
 //   haut          nœud posé sous la barre d'outils (« À régler », un état de lecture) ; pied (phrase)
 //   vide / videRecherche / pasSu   les phrases d'un tableau vide · grille (vrai ⇒ liste ⇄ grille) · Icon
 //   outilsPlus    nœud posé au bout de la barre d'outils (un lien vers un écran voisin : « Automatisations »)
 // Clavier : ↑ ↓ d'une ligne à l'autre, Entrée ouvre, Espace coche, Échap ferme le menu ou vide la sélection, ⌘K « / » cherche.
+import { ListeChoixCompte } from './ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
+import GrilleInventaire from './visuel/GrilleInventaire.jsx';   // (24 nov., lot visuel-annonces)
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Page, ChampRecherche } from './Page.jsx';
@@ -83,36 +87,83 @@ function Deroulant({ ouvert, onFermer, libelle, droite = false, large = false, h
 }
 
 // Une case du menu : une case à cocher et son nombre (Statut, Colonnes), ou un choix (filtre, action).
-function CaseMenu({ coche, onChange, libelle, n = null, attrs = null, indisponible = false }) {
+function CaseMenu({ coche, onChange, libelle, n = null, attrs = null, indisponible = false, raison = '' }) {
   return (
-    <label className="n-tt-case" data-tt-coche={coche ? '1' : '0'} {...(attrs || {})}>
-      <input type="checkbox" className="n-tt-case-boite" checked={!!coche} disabled={indisponible} onChange={onChange}/>
+    <label className="n-tt-case" data-tt-coche={coche ? '1' : '0'} title={raison || undefined} {...(attrs || {})}>
+      <input type="checkbox" className="n-tt-case-boite" checked={!!coche} disabled={indisponible} title={raison || undefined} onChange={onChange}/>
       <span className="n-tt-case-libelle">{libelle}</span>
       {n != null ? <span className="n-tt-case-n" data-tt-n={String(n)}>{n}</span> : null}
     </label>
   );
 }
-function ChoixMenu({ choisi, onClick, libelle, n = null, attrs = null, indisponible = false, raison = '' }) {
+function ChoixMenu({ choisi, onClick, libelle, n = null, attrs = null, indisponible = false, raison = '', icone = null }) {
   return (
     <button type="button" className="n-tt-choix" role="menuitemradio" aria-checked={choisi ? 'true' : 'false'} aria-disabled={indisponible ? 'true' : undefined} title={raison || undefined}
       onClick={indisponible ? undefined : onClick} {...(attrs || {})}>
-      <span className="n-tt-choix-libelle">{libelle}{raison ? <span className="n-tt-choix-raison">{raison}</span> : null}</span>
+      {icone}<span className="n-tt-choix-libelle">{libelle}{raison ? <span className="n-tt-choix-raison">{raison}</span> : null}</span>
       {n != null ? <span className="n-tt-case-n">{n}</span> : null}
       <span className="n-tt-choix-coche" aria-hidden="true">{choisi ? '✓' : ''}</span>
     </button>
   );
 }
 
-function Etiquette({ ton = 'neutre', children }) {
-  if (!children) return <span className="n-tt-vide-cellule">—</span>;
-  return <span className="n-tt-etiquette" data-tt-ton={ton}>{children}</span>;
+// (4 déc., lot selecteur-comptes) Les choix d'un filtre « Compte » (forme `filtres` : la 1re option = « Tous ») → des comptes
+// pour LA liste du choix de compte. Le site : `o.site`, sinon le préfixe d'identité de la clé (`vinted:123`, `leboncoin:…`,
+// `plateforme:compte` des fils) ; sans préfixe connu, Vinted (les achats d'Argent sont des achats Vinted).
+const SITES_CLE = /^(vinted|leboncoin|vestiaire|ebay):/;
+export const optionsEnComptes = (options) => (Array.isArray(options) ? options.slice(1) : []).map((o) => ({
+  id: String(o.cle), valeur: String(o.cle), nom: o.nom || o.libelle, n: o.n != null ? o.n : null, actif: o.actif,
+  site: o.site || (SITES_CLE.exec(String(o.cle)) || [])[1] || 'vinted' }));
+
+// (27 nov.) UN filtre du tableau, seul, hors du tableau (au téléphone, la liste de « Terminées » de Ventes n'est pas un
+// TableauTravail) : le MÊME bouton de la barre d'outils, les MÊMES choix, la MÊME feuille qu'au téléphone dans le tableau,
+// les MÊMES `data-tt-*`. `filtre` : { cle, libelle, valeur, onChange, options: [{ cle, libelle, n? }] } (la forme de `filtres`).
+export function FiltreSeul({ filtre: f, attrs = null }) {
+  const [ouvert, setOuvert] = React.useState(false);
+  if (!f || !Array.isArray(f.options) || f.options.length < 2) return null;
+  const o = f.options.find((x) => x.cle === f.valeur);
+  const actif = !!(o && f.options[0] && o.cle !== f.options[0].cle);
+  return (
+    <span className="n-tt-ancre n-tt-filtre-seul" data-tt-ancre="" {...(attrs || {})}>
+      <button type="button" data-n-famille="second" className="n-tt-bouton" data-tt-ouvre={'filtre:' + f.cle} data-tt-actif={actif ? '1' : undefined} aria-haspopup="true" aria-expanded={ouvert ? 'true' : 'false'}
+        aria-label={actif ? f.libelle + ' · ' + o.libelle : f.libelle} onClick={() => setOuvert(true)} data-tt-filtre={f.cle} data-tt-filtre-valeur={f.valeur}>
+        <span className="n-tt-bouton-libelle">{actif ? o.libelle : (f.options[0] || {}).libelle || f.libelle}</span><span className="n-tt-chevron" aria-hidden="true"/>
+      </button>
+      <Feuille ouverte={ouvert} onFermer={() => setOuvert(false)} titre={f.libelle} attrs={{ 'data-tt-feuille': 'filtre:' + f.cle }}>
+        {f.cle === 'compte' ? <div className="n-tt-pop-liste n-tt-pop-comptes" aria-label={f.libelle}>
+          <ListeChoixCompte comptes={optionsEnComptes(f.options)} valeur={f.valeur === (f.options[0] || {}).cle ? '' : f.valeur} libelleTous={(f.options[0] || {}).libelle}
+            onChoisir={(v) => { f.onChange(v === '' ? (f.options[0] || {}).cle : v); setOuvert(false); }}
+            attrsChoix={(c) => ({ 'data-tt-filtre-choix': f.cle + ':' + c.valeur })} attrsTous={{ 'data-tt-filtre-choix': f.cle + ':' + (f.options[0] || {}).cle }}/>
+        </div> : <div className="n-tt-pop-liste" role="menu" aria-label={f.libelle}>
+          {f.options.map((x) => <ChoixMenu key={x.cle} choisi={f.valeur === x.cle} libelle={x.libelle} n={x.n != null ? x.n : null} onClick={() => { f.onChange(x.cle); setOuvert(false); }} attrs={{ 'data-tt-filtre-choix': f.cle + ':' + x.cle }}/>)}
+        </div>}
+      </Feuille>
+    </span>
+  );
 }
 
-export function TableauTravail({ id, titre = '', compte = '', majLe = undefined, onRafraichir = null, rafraichit = false,
+function Etiquette({ ton = 'neutre', titre = '', children }) {
+  if (!children) return <span className="n-tt-vide-cellule">—</span>;
+  return <span className="n-tt-etiquette" data-tt-ton={ton} title={titre || undefined} aria-label={titre || undefined}>{children}</span>;
+}
+
+export function TableauTravail({ id, titre = '', compte = '', onCompte = null, majLe = undefined, onRafraichir = null, rafraichit = false,
   lignes, statuts = [], statutsDefaut = null, filtres = [], colonnes = [], triDefaut = null,
   actions = [], onAction = null, menuLigne = null, onOuvrir = null, ligneTel = null,
-  unite = (n) => tr('tableau.articles', { n }), placeholder = '', plein = null, haut = null, pied = '',
-  vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null }) {
+  unite = (n) => tr('tableau.articles', { n }), uniteSur = null, placeholder = '', plein = null, haut = null, pied = '',
+  vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
+  menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
+  recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null }) {
+  // (2 déc., lot achats-kops) `apresOutils` : un nœud posé sous la barre d'outils, dans la tête collante (les onglets de statut d'Achats) ;
+  // `carteTel(l, { coche, selection, ouvrir, vignette })` : au téléphone, l'écran dessine SA carte à la place de la rangée ;
+  // `menuStatut={false}` : les statuts servent aux étiquettes, sans menu « Statut » (l'écran a ses onglets).
+  // `menuTri` (1er déc.) : un menu « Trier » dans la barre d'outils — les colonnes marquées `trierMenu` (même cachées), dans les deux
+  // sens, plus « Ordre de l'écran » (aucun tri : l'ordre reçu et ses intertitres). Le choix est gardé avec le reste (`vrm_tableau_{id}`).
+  // (1er déc., lot achats-colis) `menusPlus` : [{ cle, libelle, corps, actif?, icone?, attrs? }] — des menus de l'écran posés dans la barre
+  // d'outils (« Filtres · 2 », « Trier ») ; à l'ordinateur un déroulant, au téléphone une feuille. Le contenu (et la règle) est à l'écran.
+  // `directesMax` : combien d'actions de la barre de sélection sont des boutons directs (les autres sous « ⋯ »).
+  // `videVisibles` : une colonne `replieVide` se replie quand elle est vide sur les lignes MONTRÉES (après recherche et filtres),
+  // pas seulement sur toutes les lignes reçues (Julien, 1er déc. : deux colonnes de « — » sur ce qu'il regardait).
   // `iconeVide` : l'icône d'un tableau vide sans filtre (Ventes : le carton) ; `actionPasSu` : le geste d'une lecture ratée (« Réessayer »).
   // `cases={false}` : pas de colonne de cases (une liste sans geste en série : Ventes · En route).
   // `coches` (Set) + `onCocher(cles[], on)` : les cases sont CELLES DE L'ÉCRAN (Ventes · À envoyer : le lot d'impression, cochées
@@ -121,11 +172,23 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   // `ligneChoisie` : la clé de la ligne dont le détail est ouvert à côté (teintée, `aria-current`).
   // `groupe(l)` (20 nov., « divise par comptes ») ⇒ { cle, titre } : sans tri choisi, un INTERTITRE à chaque nouveau groupe
   // (les lignes arrivent déjà rangées par groupe). Un tri par colonne mélange les groupes : plus d'intertitre.
+  // (4 déc., lot reprise-ecrans-natif) `recherche`/`onRecherche`, `triVue`/`onTriVue` ({ cle, sens } | null), `statutsVue`/`onStatutsVue`
+  // ([cle]) : la recherche, le tri, le filtre Statut TENUS PAR L'ÉCRAN (ses vues retenues pour le compte, `useVueSession` —
+  // « chaque écran se rouvre comme on l'a laissé, sur n'importe quel appareil », 11 nov.). Sans eux, le tableau les tient seul.
   const ordinateur = useOrdinateur();
   const memo0 = React.useMemo(() => lireMemo(id), [id]);
-  const [q, setQ] = React.useState('');
-  const [statutsSel, setStatutsSel] = React.useState(() => new Set(statutsDefaut || []));
-  const [tri, setTri] = React.useState(() => (memo0.tri && memo0.tri.cle && colonnes.some((c) => c.cle === memo0.tri.cle) ? memo0.tri : triDefaut));
+  const [qPropre, setQPropre] = React.useState('');
+  const q = onRecherche ? (typeof rechercheVue === 'string' ? rechercheVue : '') : qPropre;
+  const setQ = onRecherche || setQPropre;
+  const [statutsPropres, setStatutsPropres] = React.useState(() => new Set(statutsDefaut || []));
+  const cleStatutsVue = onStatutsVue && Array.isArray(statutsVue) ? statutsVue.join(',') : null;
+  const statutsPilotes = React.useMemo(() => (cleStatutsVue != null ? new Set(cleStatutsVue ? cleStatutsVue.split(',') : []) : null), [cleStatutsVue]);
+  const statutsSel = statutsPilotes || statutsPropres;
+  const setStatutsSel = statutsPilotes ? (next) => onStatutsVue([...(typeof next === 'function' ? next(statutsPilotes) : next)]) : setStatutsPropres;
+  const [triPropre, setTriPropre] = React.useState(() => (memo0.tri && memo0.tri.cle && colonnes.some((c) => c.cle === memo0.tri.cle) ? memo0.tri : triDefaut));
+  const triPilote = !!onTriVue;
+  const tri = triPilote ? (triVue && triVue.cle && colonnes.some((c) => c.cle === triVue.cle) ? triVue : null) : triPropre;
+  const setTri = triPilote ? (next) => onTriVue(typeof next === 'function' ? next(tri) : next) : setTriPropre;
   const [cachees, setCachees] = React.useState(() => {
     if (Array.isArray(memo0.cachees)) return new Set(memo0.cachees.map(String));
     return new Set(colonnes.filter((c) => c.defaut === false).map((c) => c.cle));
@@ -168,13 +231,21 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
     }).map((x) => x.l);
   }, [filtrees, colTri, tri]);
   const visibles = affichees.slice(0, max);
+  // (23 nov., revue UX P2) Le nombre d'un intertitre de groupe = ses lignes AFFICHÉES (après recherche et filtres), sur le même
+  // compte que « N annonces » en tête : une seule règle de comptage. `g.titre` peut être une fonction (n, total) ⇒ nœud.
+  const nGroupe = React.useMemo(() => { if (!groupe) return null; const m = new Map(), t = new Map();
+    for (const l of affichees) { const g = groupe(l); if (g) m.set(g.cle, (m.get(g.cle) || 0) + 1); }
+    for (const l of liste) { const g = groupe(l); if (g) t.set(g.cle, (t.get(g.cle) || 0) + 1); }
+    return { n: (k) => m.get(k) || 0, total: (k) => t.get(k) || 0 }; }, [affichees, liste, groupe]);
+  const titreGroupe = (g) => (typeof g.titre === 'function' ? g.titre(nGroupe ? nGroupe.n(g.cle) : 0, nGroupe ? nGroupe.total(g.cle) : 0) : g.titre);
   // ── LE TABLEAU TIENT DANS SA LARGEUR (21 nov.) ────────────────────────────────────────────────────────────────────────
   // 1) Une colonne `replieVide` vide sur TOUTES les lignes (`vide(l)`, sinon sa valeur de tri absente) ne se montre pas : un
   //    « — » répété 82 fois ne dit rien (elle reste dans « Colonnes », où son choix la rend).
   // 2) Il manque de la place (le cadre défile, ou la colonne Article passe sous 260 px) : les colonnes `priorite` se replient,
   //    la plus petite priorité d'abord, jusqu'à ce que tout tienne — mesuré après le rendu, avant l'affichage ; recalculé quand
   //    la largeur change. Jamais de défilement horizontal. Une colonne forcée par lui ne se replie pas.
-  const videPartout = (c) => !!c.replieVide && liste.length > 0 && liste.every((l) => { if (c.vide) return !!c.vide(l); const v = c.tri ? c.tri(l) : l[c.cle]; return v == null || v === ''; });
+  const baseVide = videVisibles ? filtrees : liste;
+  const videPartout = (c) => !!c.replieVide && baseVide.length > 0 && baseVide.every((l) => { if (c.vide) return !!c.vide(l); const v = c.tri ? c.tri(l) : l[c.cle]; return v == null || v === ''; });
   const autoVides = new Set(colonnes.filter((c) => !forcees.has(c.cle) && videPartout(c)).map((c) => c.cle));
   const candidats = colonnes.filter((c) => !cachees.has(c.cle) && !autoVides.has(c.cle) && !forcees.has(c.cle) && Number.isFinite(c.priorite)).sort((a, b) => a.priorite - b.priorite).map((c) => c.cle);
   const [serrees, setSerrees] = React.useState(0);
@@ -202,12 +273,34 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   const cochable = (l) => !l.grise && !l.nonCochable && (!A || !A.pour || A.pour(l));
   const choisies = liste.filter((l) => sel.has(l.cle) && cochable(l));
   const jugement = A ? (A.juger ? A.juger(choisies) : { ok: choisies.length > 0, raison: '' }) : { ok: false, raison: '' };
-  const basculer = (l) => { if (!cochable(l)) return; if (pilote) { onCocher([l.cle], !sel.has(l.cle)); return; } setSel((s) => { const n = new Set(s); if (n.has(l.cle)) n.delete(l.cle); else n.add(l.cle); return n; }); };
+  // (1er déc., lot achats-colis) Maj + clic : toute la plage depuis la dernière case touchée, dans l'ordre MONTRÉ, prend l'état de la case.
+  const refDerniere = React.useRef('');
+  const basculer = (l, e = null) => {
+    if (!cochable(l)) return;
+    const on = !sel.has(l.cle);
+    if (e && e.shiftKey && refDerniere.current && refDerniere.current !== l.cle) {
+      const i = affichees.findIndex((x) => x.cle === refDerniere.current), j = affichees.findIndex((x) => x.cle === l.cle);
+      if (i >= 0 && j >= 0) {
+        const plage = affichees.slice(Math.min(i, j), Math.max(i, j) + 1).filter(cochable).map((x) => x.cle);
+        refDerniere.current = l.cle;
+        if (pilote) { onCocher(plage, on); return; }
+        setSel((s) => { const n = new Set(s); for (const k of plage) { if (on) n.add(k); else n.delete(k); } return n; });
+        return;
+      }
+    }
+    refDerniere.current = l.cle;
+    if (pilote) { onCocher([l.cle], on); return; } setSel((s) => { const n = new Set(s); if (n.has(l.cle)) n.delete(l.cle); else n.add(l.cle); return n; }); };
+  const toutChoisir = () => { if (pilote) { onCocher(cochables.filter((l) => !sel.has(l.cle)).map((l) => l.cle), true); return; } setSel(new Set(cochables.map((l) => l.cle))); };
   const cochables = affichees.filter(cochable);
   const toutCoche = cochables.length > 0 && cochables.every((l) => sel.has(l.cle));
   const toutBasculer = () => { if (pilote) { onCocher(cochables.filter((l) => sel.has(l.cle) === toutCoche).map((l) => l.cle), !toutCoche); return; } setSel(toutCoche ? new Set() : new Set(cochables.map((l) => l.cle))); };
   const quitter = () => { setSel(new Set()); setAction(null); };
   const lancer = () => { if (!A || !jugement.ok || !onAction) return; const c = choisies; quitter(); onAction(A.cle, c); };
+  // (23 nov., revue UX #13) À l'ordinateur, la barre de sélection porte les actions COURANTES en boutons directs : un toucher lance
+  // l'action sur ce qui est coché (la même règle `pour` / `juger`, le même `onAction`) ; les autres sous « ⋯ ». Plus de « Lancer ».
+  const jugerPour = (X) => { const c = liste.filter((l) => sel.has(l.cle) && !l.grise && !l.nonCochable && (!X.pour || X.pour(l)));
+    const j = X.juger ? X.juger(c) : { ok: c.length > 0, raison: '' }; return { c, ok: !!(j && j.ok) && c.length > 0, raison: (j && j.raison) || (c.length ? '' : (X.aucune || tr('tableau.actionAucune'))) }; };
+  const lancerDirect = (X) => { const j = jugerPour(X); if (!j.ok || !onAction) return; quitter(); onAction(X.cle, j.c); };
   const choisirAction = (cle) => { setAction(cle); setMenu(''); const X = actions.find((x) => x.cle === cle); if (X && X.pour) setSel((s) => new Set([...s].filter((k) => { const l = liste.find((y) => y.cle === k); return l && !l.grise && X.pour(l); }))); };
   const ouvrir = (l) => { if (A && !ordinateur) { basculer(l); return; } if (onOuvrir) onOuvrir(l); };
 
@@ -253,10 +346,17 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   // ── la barre de titre (sous le titre que porte la coque) ───────────────────────────────────────────────────────────
   const tete = (
     <div className="n-tt-tete" data-tt-tete="">
-      <span className="n-tt-compte" data-tt-compte={compte || ''}><span className="n-tt-compte-point" aria-hidden="true"/>{compte || tr('tableau.tousComptes')}</span>
+      {/* (5 déc., Julien ne voyait pas ce « Tous les comptes » comme un filtre : c'était une étiquette) `compte === null` : l'écran
+          pose la barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx), qui se touche — l'étiquette se tait. */}
+      {compte === null ? null : onCompte
+        ? <button type="button" className="n-tt-compte n-tt-compte-b" data-tt-compte={compte || ''} data-tt-compte-ouvrir="" aria-haspopup="dialog" aria-label={tr('fsc.comptes') + ' : ' + (compte || tr('tableau.tousComptes'))} onClick={onCompte}>
+            <span className="n-tt-compte-point" aria-hidden="true"/>{compte || tr('tableau.tousComptes')}
+            <svg className="n-fsc-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        : <span className="n-tt-compte" data-tt-compte={compte || ''}><span className="n-tt-compte-point" aria-hidden="true"/>{compte || tr('tableau.tousComptes')}</span>}
       <span className="n-tt-espace"/>
-      <span className="n-tt-maj" data-tt-maj={majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>{depuisMaj(majLe, maintenant)}</span>
-      {onRafraichir ? <button type="button" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
+      <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>{depuisMaj(majLe, maintenant)}</span>
+      {onRafraichir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
         disabled={rafraichit} aria-busy={rafraichit ? 'true' : undefined} onClick={() => onRafraichir()}>{ic('sync', 18)}</button> : null}
     </div>
   );
@@ -278,14 +378,27 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   );
   const corpsColonnes = (
     <div className="n-tt-pop-liste" data-tt-colonnes="">
-      <CaseMenu coche indisponible libelle={tr('tableau.colArticle')} attrs={{ 'data-tt-colonne': 'article' }}/>
+      <CaseMenu coche indisponible raison={tr('tableau.colArticleToujours')} libelle={tr('tableau.colArticle')} attrs={{ 'data-tt-colonne': 'article' }}/>
       {colonnes.map((c) => <CaseMenu key={c.cle} coche={colsVues.some((x) => x.cle === c.cle)} onChange={() => basculerColonne(c.cle)}
         libelle={c.libelle + (autoVides.has(c.cle) ? ' · ' + tr('tableau.colVide') : serreesSet.has(c.cle) ? ' · ' + tr('tableau.colSerree') : '')} attrs={{ 'data-tt-colonne': c.cle, 'data-tt-colonne-repli': autoVides.has(c.cle) ? 'vide' : serreesSet.has(c.cle) ? 'place' : undefined }}/>)}
     </div>
   );
-  const corpsFiltre = (f) => (
+  // (4 déc., lot selecteur-comptes) Le filtre « Compte » : LA liste du choix de compte (src/natif/ChoixCompte.jsx) — groupée
+  // par site, un compte une fois sous son pseudo, triée, recherche dès 8 ; les MÊMES `data-tt-filtre-choix`.
+  const corpsFiltre = (f) => (f.cle === 'compte' ? <div className="n-tt-pop-liste n-tt-pop-comptes" aria-label={f.libelle}>
+    <ListeChoixCompte comptes={optionsEnComptes(f.options)} valeur={f.valeur === (f.options[0] || {}).cle ? '' : f.valeur} libelleTous={(f.options[0] || {}).libelle}
+      onChoisir={(v) => { f.onChange(v === '' ? (f.options[0] || {}).cle : v); setMenu(''); }}
+      attrsChoix={(c) => ({ 'data-tt-filtre-choix': f.cle + ':' + c.valeur })} attrsTous={{ 'data-tt-filtre-choix': f.cle + ':' + (f.options[0] || {}).cle }}/>
+  </div> :
     <div className="n-tt-pop-liste" role="menu" aria-label={f.libelle}>
-      {f.options.map((o) => <ChoixMenu key={o.cle} choisi={f.valeur === o.cle} libelle={o.libelle} n={o.n != null ? o.n : null} onClick={() => { f.onChange(o.cle); setMenu(''); }} attrs={{ 'data-tt-filtre-choix': f.cle + ':' + o.cle }}/>)}
+      {f.options.map((o) => <ChoixMenu key={o.cle} choisi={f.valeur === o.cle} libelle={o.libelle} icone={o.icone || null} n={o.n != null ? o.n : null} onClick={() => { f.onChange(o.cle); setMenu(''); }} attrs={{ 'data-tt-filtre-choix': f.cle + ':' + o.cle }}/>)}
+    </div>);
+  const colsTri = colonnes.filter((c) => c.trierMenu);
+  const corpsTri = (
+    <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.trier')} data-tt-tris="">
+      <ChoixMenu choisi={!tri} libelle={tr('tableau.ordreEcran')} onClick={() => { setTri(null); setMenu(''); }} attrs={{ 'data-tt-tri-choix': 'ecran' }}/>
+      {colsTri.map((c) => ['desc', 'asc'].map((sens) => <ChoixMenu key={c.cle + sens} choisi={!!(tri && tri.cle === c.cle && tri.sens === sens)} libelle={c.libelle + ' ' + (sens === 'asc' ? '↑' : '↓')}
+        onClick={() => { setTri({ cle: c.cle, sens }); setMenu(''); }} attrs={{ 'data-tt-tri-choix': c.cle + ':' + sens }}/>))}
     </div>
   );
   const libFiltre = (f) => { const o = f.options.find((x) => x.cle === f.valeur); return o && f.options[0] && o.cle !== f.options[0].cle ? o.libelle : f.libelle; };
@@ -293,7 +406,7 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   // Un bouton de la barre d'outils + son menu (à l'ordinateur) ; au téléphone, le menu est une feuille (plus bas).
   const outil = (cle, libelle, corps, { icone = null, droite = false, large = false, haut: versHaut = false, actif = false, attrs: a = null, chevron = true } = {}) => (
     <span className="n-tt-ancre" data-tt-ancre="">
-      <button type="button" className="n-tt-bouton" data-tt-ouvre={cle} data-tt-actif={actif ? '1' : undefined} aria-haspopup="true" aria-expanded={menu === cle ? 'true' : 'false'}
+      <button type="button" data-n-famille="second" className="n-tt-bouton" data-tt-ouvre={cle} data-tt-actif={actif ? '1' : undefined} aria-haspopup="true" aria-expanded={menu === cle ? 'true' : 'false'}
         onClick={() => setMenu((m) => (m === cle ? '' : cle))} {...(a || {})}>
         {icone}<span className="n-tt-bouton-libelle">{libelle}</span>{chevron ? <span className="n-tt-chevron" aria-hidden="true"/> : null}
       </button>
@@ -304,33 +417,39 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   const recherche = <ChampRecherche valeur={q} onChange={setQ} placeholder={placeholder || tr('tableau.chercher')} libelle={placeholder || tr('tableau.chercher')} attrs={{ 'data-tt-champ': '' }}/>;
   const outils = (
     <div className="n-tt-outils" data-tt-outils="">
-      {actions.length ? outil('action', A ? A.libelle : tr('tableau.choisirAction'), corpsActions, { actif: !!A, attrs: { 'data-tt-action-choisie': A ? A.cle : '' } }) : null}
+      {actions.length && !(ordinateur && cases && !pilote) ? outil('action', A ? A.libelle : tr('tableau.choisirAction'), corpsActions, { actif: !!A, attrs: { 'data-tt-action-choisie': A ? A.cle : '' } }) : null}
       <div className="n-tt-recherche" data-tt-recherche="" ref={refChamp}>{recherche}</div>
-      {statuts.length ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
-      {filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}
+      {statuts.length && menuStatut ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
+      {filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { icone: (f.options.find((x) => x.cle === f.valeur) || {}).icone || null, actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}
+      {menuTri && colsTri.length ? outil('tri', colTri ? tr('tableau.trierPar', { col: colTri.libelle }) : tr('tableau.trier'), corpsTri, { icone: ic('trier', 16), actif: !!colTri, attrs: { 'data-tt-trier-menu': colTri ? colTri.cle + ':' + tri.sens : '' } }) : null}
+      {(menusPlus || []).filter(Boolean).map((m) => <React.Fragment key={m.cle}>{outil('plus:' + m.cle, m.libelle, m.corps, { icone: m.icone || null, actif: !!m.actif, large: true, droite: !!m.droite, attrs: { 'data-tt-menu-plus': m.cle, ...(m.attrs || {}) } })}</React.Fragment>)}
       {outilsPlus ? <><span className="n-tt-espace"/>{outilsPlus}</> : null}
     </div>
   );
   const nombre = (
-    <div className="n-tt-nombre" data-tt-nombre={String(affichees.length)}>
-      <span className="n-tt-nombre-texte">{unite(affichees.length)}</span>
+    <div className="n-tt-nombre" data-tt-nombre={Array.isArray(lignes) ? String(affichees.length) : undefined}>
+      {/* (24 nov., lot visuel-annonces) pendant la lecture de la grille : la ligne est là (rien ne saute), le nombre pas encore su */}
+      {Array.isArray(lignes) ? <span className="n-tt-nombre-texte" data-tt-nombre-total={uniteSur ? String(liste.length) : undefined}>{uniteSur && affichees.length !== liste.length ? uniteSur(affichees.length, liste.length) : unite(affichees.length)}</span> : <span className="n-os n-tt-nombre-os" aria-hidden="true"/>}
       <span className="n-tt-espace"/>
       {ordinateur && grille ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
-        <button type="button" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'liste'} aria-label={tr('tableau.vueListe')} title={tr('tableau.vueListe')} data-tt-vue="liste" onClick={() => setVue('liste')}>{ic('menu', 18)}</button>
-        <button type="button" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'grille'} aria-label={tr('tableau.vueGrille')} title={tr('tableau.vueGrille')} data-tt-vue="grille" onClick={() => setVue('grille')}>{ic('grid', 18)}</button>
+        <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'liste'} aria-label={tr('tableau.vueListe')} title={tr('tableau.vueListe')} data-tt-vue="liste" onClick={() => setVue('liste')}>{ic('menu', 18)}</button>
+        <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'grille'} aria-label={tr('tableau.vueGrille')} title={tr('tableau.vueGrille')} data-tt-vue="grille" onClick={() => setVue('grille')}>{ic('grid', 18)}</button>
       </span> : null}
       {ordinateur && vue === 'liste' && colonnes.length ? outil('colonnes', tr('tableau.colonnes'), corpsColonnes, { icone: ic('gabarit', 16), droite: true }) : null}
     </div>
   );
 
   // ── le tableau (ordinateur) ───────────────────────────────────────────────────────────────────────────────────────
+  // (24 nov., main-vert) `titreCourt: true` = une colonne SANS titre visible (les logos parlent d'eux-mêmes) : avant, `true`
+  // se rendait vide et le bouton de tri n'avait AUCUN nom (axe button-name, colonne Site). Son nom est alors `libelle`.
+  const titreVu = (c) => (c.titreCourt === true ? '' : (c.titreCourt || c.libelle));
   const enTete = (c) => {
     const actif = tri && tri.cle === c.cle;
     return (
       <th key={c.cle} scope="col" className="n-tt-th" data-tt-th={c.cle} data-tt-num={c.num ? '1' : undefined} aria-sort={actif ? (tri.sens === 'asc' ? 'ascending' : 'descending') : undefined}>
-        {c.tri !== false ? <button type="button" className="n-tt-tri" data-tt-trier={c.cle} onClick={() => trier(c)}>
-          <span>{c.titreCourt || c.libelle}</span><span className="n-tt-tri-signe" data-tt-sens={actif ? tri.sens : ''} aria-hidden="true">{actif ? (tri.sens === 'asc' ? '↑' : '↓') : '↕'}</span>
-        </button> : <span className="n-tt-th-texte">{c.titreCourt || c.libelle}</span>}
+        {c.tri !== false ? <button type="button" data-n-famille="lien" className="n-tt-tri" data-tt-trier={c.cle} onClick={() => trier(c)} aria-label={titreVu(c) ? undefined : c.libelle} title={titreVu(c) ? undefined : c.libelle}>
+          <span>{titreVu(c)}</span><span className="n-tt-tri-signe" data-tt-sens={actif ? tri.sens : ''} aria-hidden="true">{actif ? (tri.sens === 'asc' ? '↑' : '↓') : '↕'}</span>
+        </button> : <span className="n-tt-th-texte">{titreVu(c) || <span className="vrm-sr">{c.libelle}</span>}</span>}   {/* (2 déc., main-vert) aria-label interdit sur un <span> sans rôle (axe aria-prohibited-attr) : le nom en texte masqué */}
       </th>
     );
   };
@@ -352,12 +471,12 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
             const g = groupe && !colTri ? groupe(l) : null;
             const gAvant = g && i > 0 ? groupe(visibles[i - 1]) : null;
             const inter = g && (!gAvant || gAvant.cle !== g.cle) ? <tr key={'g:' + g.cle} className="n-tt-intertitre" data-tt-groupe={g.cle}>
-              <th scope="colgroup" colSpan={(cases ? 2 : 1) + colsVues.length + (menuLigne ? 1 : 0)} className="n-tt-intertitre-th">{g.titre}</th></tr> : null;
+              <th scope="colgroup" colSpan={(cases ? 2 : 1) + colsVues.length + (menuLigne ? 1 : 0)} className="n-tt-intertitre-th">{titreGroupe(g)}</th></tr> : null;
             const coche = sel.has(l.cle); const grise = !cochable(l) && (A || l.grise); const m = menuDe(l); const st = statutDe(l);
             return (<React.Fragment key={l.cle}>{inter}
               <tr className="n-tt-tr" tabIndex={0} data-tt-ligne={l.cle} data-tt-statut-ligne={l.statut || ''} data-tt-coche={coche && !pilote ? '1' : undefined} data-tt-grise={grise ? '1' : undefined}
                 aria-selected={coche ? 'true' : 'false'} aria-current={ligneChoisie && ligneChoisie === l.cle ? 'true' : undefined} data-tt-choisie={ligneChoisie && ligneChoisie === l.cle ? '1' : undefined} onClick={() => ouvrir(l)} onKeyDown={(e) => surLigne(e, l)} {...(l.attrs || {})}>
-                {cases ? <td className="n-tt-td n-tt-td-case" onClick={(e) => e.stopPropagation()}><label className="n-tt-cible-case"><input type="checkbox" className="n-tt-coche" checked={coche} disabled={!cochable(l)} aria-label={tr('tableau.cocher', { titre: l.titre || '' })} onChange={() => basculer(l)}/></label></td> : null}
+                {cases ? <td className="n-tt-td n-tt-td-case" onClick={(e) => e.stopPropagation()}><label className="n-tt-cible-case"><input type="checkbox" className="n-tt-coche" checked={coche} disabled={!cochable(l)} aria-label={tr('tableau.cocher', { titre: l.titre || '' })} onChange={() => {}} onClick={(e) => basculer(l, e)}/></label></td> : null}
                 <td className="n-tt-td n-tt-td-article" data-tt-col="article">
                   <span className="n-tt-article">
                     {l.icone ? <span className="n-tt-avatar" aria-hidden="true">{l.icone}</span> : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/>}
@@ -368,11 +487,11 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
                   </span>
                 </td>
                 {colsVues.filter((c) => c.cle !== 'statut' && !c.apresStatut).map((c) => <td key={c.cle} className="n-tt-td" data-tt-col={c.cle} data-tt-num={c.num ? '1' : undefined}>{celluleVal(c, l)}</td>)}
-                {colonnes.some((c) => c.cle === 'statut') && !cachees.has('statut') ? <td className="n-tt-td" data-tt-col="statut"><Etiquette ton={st ? st.ton : 'neutre'}>{l.statutLibelle || (st ? st.libelle : '')}</Etiquette></td> : null}
+                {colonnes.some((c) => c.cle === 'statut') && !cachees.has('statut') ? <td className="n-tt-td" data-tt-col="statut"><Etiquette ton={st ? st.ton : 'neutre'} titre={l.statutTitre || ''}>{l.statutLibelle || (st ? st.libelle : '')}</Etiquette></td> : null}
                 {colsVues.filter((c) => c.apresStatut).map((c) => <td key={c.cle} className="n-tt-td" data-tt-col={c.cle} data-tt-num={c.num ? '1' : undefined}>{celluleVal(c, l)}</td>)}
                 {menuLigne ? <td className="n-tt-td n-tt-td-menu" onClick={(e) => e.stopPropagation()}>
                   {m.length ? <span className="n-tt-ancre" data-tt-ancre="">
-                    <button type="button" className="n-tt-bouton n-tt-bouton-icone n-tt-plus" aria-label={tr('tableau.actionsDe', { titre: l.titre || '' })} aria-haspopup="true" aria-expanded={menu === 'ligne:' + l.cle ? 'true' : 'false'}
+                    <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone n-tt-plus" aria-label={tr('tableau.actionsDe', { titre: l.titre || '' })} aria-haspopup="true" aria-expanded={menu === 'ligne:' + l.cle ? 'true' : 'false'}
                       data-tt-plus={l.cle} onClick={() => setMenu((x) => (x === 'ligne:' + l.cle ? '' : 'ligne:' + l.cle))}>{ic('more', 18)}</button>
                     <Deroulant ouvert={menu === 'ligne:' + l.cle} onFermer={fermerMenu} libelle={tr('tableau.actionsDe', { titre: l.titre || '' })} droite>
                       <div className="n-tt-pop-liste" role="menu">{m.map((x) => <ChoixMenu key={x.cle} choisi={false} libelle={x.libelle} onClick={() => { setMenu(''); x.onClick(); }} attrs={{ 'data-tt-plus-choix': x.cle }}/>)}</div>
@@ -388,11 +507,16 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   );
   // (21 nov., Annonces « Dressing ») `carteGrille(l, { coche, cochable, basculer, ouvrir, selection })` : l'écran dessine SA carte
   // dans la grille (mêmes lignes, même sélection, même ouverture) ; sans elle, la carte générique d'ici.
-  const grilleVue = carteGrille ? (
+  // (24 nov., lot visuel-annonces) Une grille d'inventaire VIRTUALISÉE (src/natif/visuel/GrilleInventaire.jsx) quand l'écran donne la
+  // hauteur de sa carte (`carteCorps`) : des centaines de cartes, seules celles près de l'écran sont montées, rien ne saute.
+  const grilleVue = carteGrille ? (carteCorps ? (
+    <GrilleInventaire items={affichees} cle={(l) => l.cle} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}
+      rendu={(l, i, rv) => carteGrille(l, { coche: sel.has(l.cle), cochable: cochable(l), basculer, ouvrir, selection: !!A || sel.size > 0, revele: rv })}/>
+  ) : (
     <div className="n-tt-grille n-tt-grille-ecran" data-tt-grille="">
       {visibles.map((l) => <React.Fragment key={l.cle}>{carteGrille(l, { coche: sel.has(l.cle), cochable: cochable(l), basculer, ouvrir, selection: !!A || sel.size > 0 })}</React.Fragment>)}
     </div>
-  ) : (
+  )) : (
     <div className="n-tt-grille" data-tt-grille="">
       {visibles.map((l) => { const coche = sel.has(l.cle); const st = statutDe(l); const prix = l.prixGrille;
         return (
@@ -407,7 +531,13 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
     </div>
   );
   // ── la liste du téléphone (rangées de 72, §4 NATIF) ──────────────────────────────────────────────────────────────
-  const listeTel = (
+  const listeTel = carteTel ? (
+    <div className="n-tt-cartes-tel" data-tt-liste="" data-tt-cartes="">
+      {visibles.map((l, i) => { const g = groupe && !colTri ? groupe(l) : null; const gAvant = g && i > 0 ? groupe(visibles[i - 1]) : null;
+        return <React.Fragment key={l.cle}>{g && (!gAvant || gAvant.cle !== g.cle) ? <div className="n-tt-intertitre-tel" data-tt-groupe={g.cle}>{titreGroupe(g)}</div> : null}
+          {carteTel(l, { coche: sel.has(l.cle), selection: !!A, ouvrir, vignette: l.icone ? l.icone : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/> })}</React.Fragment>; })}
+    </div>
+  ) : (
     <Groupe attrs={{ 'data-tt-liste': '' }}>
       {visibles.map((l) => { const t = ligneTel ? ligneTel(l) : {}; const st = statutDe(l); const coche = sel.has(l.cle);
         return <Rangee key={l.cle} vignette={l.icone ? null : <Vignette src={l.photo || ''} alt="" image={l.image || null}/>} icone={l.icone || null} titre={l.titre || tr('tableau.sansTitre')} lignes={2}
@@ -421,19 +551,43 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
 
   // ── la barre de sélection : « N sélectionnés · {Action} » (LE plein de l'écran tant qu'elle est là) ──────────────
   const nSel = choisies.length;
+  // Les actions courantes : celles que l'écran marque `courante` (sinon les trois premières) ; les autres dans « ⋯ ».
+  const marquees = actions.filter((x) => x.courante);
+  // (1er déc.) `directesPossibles` : la PREMIÈRE action reste toujours un bouton (éteint avec sa raison s'il le faut) ; les autres boutons
+  // directs ne montrent que ce qui est possible pour la sélection — ce qui ne l'est pas va sous « Plus », éteint, avec sa raison.
+  const directes = directesPossibles && actions.length
+    ? [actions[0], ...actions.slice(1).filter((X) => jugerPour(X).ok)].slice(0, directesMax)
+    : (marquees.length ? marquees : actions.slice(0, directesMax)).slice(0, directesMax);
+  const autres = actions.filter((x) => !directes.includes(x));
+  const corpsAutres = (
+    <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.plusActions')}>
+      {autres.map((X) => { const j = jugerPour(X);
+        return <ChoixMenu key={X.cle} choisi={false} libelle={tr('tableau.lancer', { action: X.libelle, n: j.c.length })} indisponible={!j.ok} raison={j.ok ? '' : j.raison}
+          onClick={() => { setMenu(''); lancerDirect(X); }} attrs={{ 'data-tt-action': X.cle, 'data-tt-action-directe': X.cle }}/>; })}
+    </div>
+  );
   const barreSel = !pilote && (nSel > 0 || A) ? (
     <div className="n-tt-barre-sel" data-tt-barre-sel={String(nSel)} role="region" aria-label={tr('tableau.selection', { n: nSel })}>
       <span className="n-tt-barre-texte" data-tt-n-sel={String(nSel)}>{tr('tableau.selection', { n: nSel })}</span>
+      {!pilote && cochables.length > nSel && actions.length ? <button type="button" className="n-tt-lien" data-tt-tout-choisir={String(cochables.length)} onClick={toutChoisir}>{tr('tableau.toutChoisir', { n: cochables.length })}</button> : null}
       <button type="button" className="n-tt-lien" data-tt-deselect="" onClick={quitter}>{tr('tableau.deselect')}</button>
       <span className="n-tt-espace"/>
-      {ordinateur ? outil('action-bas', A ? A.libelle : tr('tableau.choisirAction'), corpsActions, { haut: true, droite: true, actif: !!A, attrs: { 'data-tt-action-bas': A ? A.cle : '' } })
+      {ordinateur && !A ? <>
+        {directes.map((X, i) => { const j = jugerPour(X);
+          return <Bouton key={X.cle} variante={i === 0 ? 'plein' : 'teinte'} icone={X.icone && Icon ? <Icon name={X.icone} size={18}/> : null} indisponible={!j.ok} raison={j.ok ? '' : j.raison} onClick={() => lancerDirect(X)} ajuste={i === 0 && !!X.icone}
+            attrs={{ 'data-tt-action-directe': X.cle, 'data-tt-lancer-n': String(j.c.length), ...(i === 0 ? { 'data-v2-principal': 'tableau' } : {}) }}>{X.court ? X.libelle : tr('tableau.lancer', { action: X.libelle, n: j.c.length })}</Bouton>; })}
+        {autres.length ? outil('action-bas', tr('tableau.plusActions'), corpsAutres, { haut: true, droite: true, attrs: { 'data-tt-action-bas': '' } }) : null}
+      </> : ordinateur ? outil('action-bas', A.libelle, corpsActions, { haut: true, droite: true, actif: true, attrs: { 'data-tt-action-bas': A.cle } })
         : <Bouton variante="teinte" onClick={() => setMenu('action')} attrs={{ 'data-tt-action-bas': A ? A.cle : '' }}>{A ? A.libelle : tr('tableau.choisirAction')}</Bouton>}
-      <Bouton variante="plein" indisponible={!A || !jugement.ok} raison={!A ? tr('tableau.choisisAction') : !jugement.ok ? (jugement.raison || tr('tableau.cocheDAbord')) : ''} onClick={lancer}
-        attrs={{ 'data-tt-lancer': A ? A.cle : '', 'data-tt-lancer-n': String(nSel), 'data-v2-principal': 'tableau' }}>{A ? tr('tableau.lancer', { action: A.libelle, n: nSel }) : tr('tableau.lancerSans', { n: nSel })}</Bouton>
+      {ordinateur && !A ? null : <Bouton variante="plein" indisponible={!A || !jugement.ok} raison={!A ? tr('tableau.choisisAction') : !jugement.ok ? (jugement.raison || tr('tableau.cocheDAbord')) : ''} onClick={lancer}
+        attrs={{ 'data-tt-lancer': A ? A.cle : '', 'data-tt-lancer-n': String(nSel), 'data-v2-principal': 'tableau' }}>{A ? tr('tableau.lancer', { action: A.libelle, n: nSel }) : tr('tableau.lancerSans', { n: nSel })}</Bouton>}
     </div>
   ) : null;
 
-  const corps = lignes === undefined ? <Attente forme="rangees" n={6} vignette={ordinateur ? 0 : 56} titre/>
+  // (24 nov., lot visuel-annonces) En grille d'inventaire, le squelette a la FORME des cartes (rien ne saute à l'arrivée).
+  const corps = lignes === undefined ? (ordinateur && vue === 'grille' && carteGrille && carteCorps
+      ? <GrilleInventaire items={undefined} attente={12} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}/>
+      : <Attente forme="rangees" n={6} vignette={ordinateur ? 0 : 56} titre/>)
     : lignes === null ? <Vide icone={ic('cloudOff', 40)} phrase={pasSu || tr('tableau.pasSu')} action={actionPasSu}/>
     : !affichees.length ? <Vide icone={ic(q || nStatuts ? 'search' : iconeVide, 40)} phrase={q || nStatuts ? (videRecherche || tr('tableau.videRecherche')) : (vide || tr('tableau.vide'))}
         action={q || nStatuts ? <Bouton variante="texte" onClick={() => { setQ(''); setStatutsSel(new Set()); }} attrs={{ 'data-tt-effacer': '' }}>{tr('tableau.effacerFiltres')}</Bouton> : null}/>
@@ -441,7 +595,7 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
 
   const feuilleTel = (cle, titreF, contenu) => <Feuille ouverte={!ordinateur && menu === cle} onFermer={fermerMenu} titre={titreF} attrs={{ 'data-tt-feuille': cle }}>{contenu}</Feuille>;
   return (
-    <div className={cx('n-tt', ordinateur ? 'n-tt-ordi' : 'n-tt-tel')} ref={refRacine} data-tt={id} data-tt-vue={ordinateur ? vue : 'tel'} data-tt-etat={lignes === undefined ? 'lecture' : lignes === null ? 'passu' : 'lu'} {...(attrs || {})}>
+    <div className={cx('n-tt', ordinateur ? 'n-tt-ordi' : 'n-tt-tel')} ref={refRacine} data-tt={id} data-tt-vue={ordinateur ? vue : 'tel'} data-tt-etat={lignes === undefined ? 'lecture' : lignes === null ? 'passu' : 'lu'} data-tt-groupes={groupe && !colTri ? '1' : undefined} {...(attrs || {})}>
       <Page titre={titre} plein={barreSel || plein}>
         {/* (20 nov., capture de Julien : « Tous les comptes » coupé, le segmenté caché sous l'en-tête, des rangées qui passent
             au-dessus) La tête du tableau est UN bloc collant, opaque, sous la barre de titre : rien ne la recouvre, rien ne passe dessus. */}
@@ -449,19 +603,22 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
           {tete}
           {avantOutils}
           {outils}
+          {apresOutils}
           {/* (21 nov.) À l'ordinateur, « N articles » · liste ⇄ grille · « Colonnes » font partie de la tête collante : rien ne passe dessous. */}
-          {ordinateur && Array.isArray(lignes) ? nombre : null}
+          {ordinateur && (Array.isArray(lignes) || (lignes === undefined && vue === 'grille' && carteGrille && carteCorps)) ? nombre : null}
         </div>
         {haut}
         {!ordinateur && Array.isArray(lignes) ? nombre : null}
         {corps}
-        {affichees.length > max ? <div className="n-tt-plus-bas"><Bouton variante="texte" onClick={() => setMax((m) => m + PAR_PAGE)} attrs={{ 'data-tt-voir-plus': '' }}>{tr('tableau.voirPlus', { n: Math.min(PAR_PAGE, affichees.length - max) })}</Bouton></div> : null}
+        {affichees.length > max && !(ordinateur && vue === 'grille' && carteGrille && carteCorps) ? <div className="n-tt-plus-bas"><Bouton variante="texte" onClick={() => setMax((m) => m + PAR_PAGE)} attrs={{ 'data-tt-voir-plus': '' }}>{tr('tableau.voirPlus', { n: Math.min(PAR_PAGE, affichees.length - max) })}</Bouton></div> : null}
         {pied ? <p className="n-tt-pied" data-tt-pied="">{pied}</p> : null}
         {enfants}
       </Page>
       {feuilleTel('action', tr('tableau.choisirAction'), corpsActions)}
       {feuilleTel('statut', tr('tableau.statut'), corpsStatut)}
       {filtres.map((f) => <React.Fragment key={f.cle}>{feuilleTel('filtre:' + f.cle, f.libelle, corpsFiltre(f))}</React.Fragment>)}
+      {menuTri ? feuilleTel('tri', tr('tableau.trier'), corpsTri) : null}
+      {(menusPlus || []).filter(Boolean).map((m) => <React.Fragment key={'f' + m.cle}>{feuilleTel('plus:' + m.cle, m.libelle, m.corps)}</React.Fragment>)}
     </div>
   );
 }

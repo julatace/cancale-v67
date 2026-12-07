@@ -53,7 +53,7 @@ function fausseBase() {
   const journal = [];                // { methode, url, servies }
   const pannes = { lecture: null };
   const J = (status, x, extra = {}) => ({ ok: status >= 200 && status < 300, status, headers: { get: () => null }, json: async () => x, text: async () => JSON.stringify(x), ...extra });
-  const like = (motif) => new RegExp('^' + motif.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*|%/g, '.*') + '$');
+  const like = (motif) => require('./_like.cjs').likeRegex(motif);
   const fetch = async (url, o = {}) => {
     const u = decodeURIComponent(String(url));
     const methode = (o.method || 'GET').toUpperCase();

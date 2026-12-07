@@ -134,4 +134,7 @@ export default {
   "agent.refus.lbc-champ-obligatoire": "Leboncoin requires “{champ}” for this category and VRM can't set it: list it yourself on Leboncoin.",
   "agent.envoi.vinted": "Vinted: draft created — publish it from your Vinted drafts.",
   "agent.envoi.vintedQuestion": "Vinted asks for {champ}: answer, then “Publish”.",
+  "agent.ebayAjuste.titre": "+{pct}% on eBay",
+  "agent.ebayAjuste.sous": "Your eBay setting (eBay › Automations), on the eBay draft only",
+  "agent.ebayAjuste.pied": "Vinted, Leboncoin and Vestiaire keep the item’s price. The floor doesn’t change."
 };

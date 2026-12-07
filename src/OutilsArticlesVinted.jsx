@@ -1,4 +1,5 @@
 import React from "react";
+import { prefixeLike } from './motifLike.js';
 import {
   chaineArticle,
   identifiantVinted,
@@ -111,7 +112,7 @@ export function HistoriqueArticle({
         )
           throw Error("Compte ou article non confirmé.");
         const rows = await source.current.lire(
-          `owner=eq.${encodeURIComponent(owner)}&id=like.coffre_${uid}_*&meta->>supprime=is.null&select=id,owner,item:data->>id,ancien:meta->>recreeDe,ancienData:data->>recreeDe,title:data->>title,price:data->price,saved:data->>savedAt`,
+          `owner=eq.${encodeURIComponent(owner)}&id=like.${prefixeLike(`coffre_${uid}_`)}&meta->>supprime=is.null&select=id,owner,item:data->>id,ancien:meta->>recreeDe,ancienData:data->>recreeDe,title:data->>title,price:data->price,saved:data->>savedAt`,
         );
         if (source.current.ownerActuel() !== owner)
           throw Error("Session modifiée.");

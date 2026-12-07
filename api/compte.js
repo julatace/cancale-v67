@@ -12,6 +12,8 @@ import {verifierConfidentialite} from './_lib/confidentialite.js';
 //   /api/compte?mode=abonnement   (GET, session)  statut de MON abonnement
 //   /api/compte?mode=checkout     (POST, session) ouvre le paiement Stripe
 //   /api/compte?mode=portail      (POST, session) changer de carte (page Stripe)
+//   /api/compte?mode=stripe-lien&j= (GET, SANS session, lien SIGNÉ d'un e-mail) → 302 vers le portail Stripe DE CE
+//                                 client, la page de SA facture ouverte, ou la page Abonnement (api/_lib/cycle-mails.js)
 //   /api/compte?mode=factures     (GET, session)  MES factures et MA carte
 //   /api/compte?mode=resilier     (POST, session) résilier à la fin de la période
 //   /api/compte?mode=reprendre    (POST, session) annuler la résiliation
@@ -94,10 +96,12 @@ import { routeOperations } from './_lib/operations.js';
 import {routeFavoris} from './_lib/favoris.js';
 import { routeCommandes } from './_lib/commandes-leger.js';
 import { routeCommandesLecture } from './_lib/commandes-lecture.js';   // (20 nov., lectures-legeres) ventes et achats lus légers
+import { routeDemarrage } from './_lib/demarrage.js';   // (30 nov., S4) les lignes de tête du magasin en UNE lecture, au nom de l'appelant
 import { traiterAppareils, lireJournal } from './_lib/securite-compte.js';
 import { verifierNouvelAppareil } from './_lib/appareil-nouveau.js';   // (10 nov., lot H)
 import { traiterAgenda } from './_lib/agenda-ics.js';
 import { traiterCatalogue, langueVisiteur, CSP_CATALOGUE } from './_lib/catalogue-prive.js';   // (14 nov., lot messages-achats-plus) le catalogue privé                 // (10 nov., lot H)
+import { servirLienFacture } from './_lib/facture-lien.js';   // (29 nov., lot factures-acheteur) le PDF d'une facture par son lien signé
 import { traiterComptable } from './_lib/comptable-lien.js';   // (14 nov., lot argent-prix — 115) le lien lecture seule pour son comptable                 // (10 nov., lot H)
 import { PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
 import { verifierConfirmation, verifierMotDePasse, inventaire, lireProprietaire, noterJournal, mailSuppression, FENETRE_RECENTE_MS, MOT_CONFIRMATION } from './_lib/suppression-compte.js';
@@ -110,26 +114,40 @@ import { contactEmail } from '../src/contact.js';
 import { envoyerSignalement, listerSignalements, marquerTraite, repondreSignalement, suiviSignalements, notifReponse, changerEtatSignalement, notifCorrige, proprietaireInstallation as proprioAlertes } from './_lib/signalement.js';
 import { routeParcoursComptes } from './_lib/parcours-comptes.js';   // (15 nov.) Réglages → Nouveaux comptes : où les inscrits s'arrêtent (anonyme)
 // (13 nov., lot 55) « Écrire au support » : la question, cinq faits techniques, rangée chez LUI (api/_lib/demande-aide.js).
-import { envoyerDemandeAide, listerDemandesAide, marquerDemandeTraitee } from './_lib/demande-aide.js';
+import { envoyerDemandeAide, listerDemandesAide, marquerDemandeTraitee, configAide } from './_lib/demande-aide.js';
+import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies, ecrirePublies, tousLesAvis, avisPublics } from './_lib/avis-clients.js';   // (1er déc., lot avis-clients)
 import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.js';   // (12 nov., ext. 5.371) « Envoyer un rapport »
 import { routeAlertes } from './_lib/alertes-production.js';
-import { routePilotage } from './_lib/pilotage.js';
+import { routePilotage, lireTout as lireToutPilotage } from './_lib/pilotage.js';
+import { routeAdmin } from './_lib/admin-comptes.js';
+import { recevoirVisite } from './_lib/visites-accueil.js';   // (5 déc.) Administration lot 2   // (5 déc.) Administration, lot 1
 import { recevoirMesures, listerMesures } from './_lib/mesures-terrain.js';
 import { etatPublic } from './_lib/etat-public.js';
 // (9 nov.) L'état rangé par les sondes automatiques (projection publique, api/_lib/statut-sondes.js).
 import { statutPourSante, relancerSondesSiVieilles, oublierStatutPublic } from './_lib/statut-sondes.js';
+// (1er déc.) La sonde des captures : ce que /api/sante en dit à tous (des types et des dates), le détail au propriétaire.
+import { lireSondeCaptures, capturesPubliques, capturesProprietaire } from './_lib/sonde-captures.js';
 import { sendPushToAll, pushConfigure } from './_lib/push.js';
 import { contexteVendeur } from './_lib/owner.js';
+import { prendreDebitPublic, refuserTropVite } from './_lib/debit-vendeur.js';   // (16 nov.) liens publics à jeton
+import { verrouCheckout, MESSAGES_VERROU } from './_lib/checkout-unique.js';   // (16 nov., H19)
 import { freinFork } from './_lib/frein-fork.js';   // (12 nov., M54)
 import { lireJetonBilan, lireChoixBilan, ecrireChoixBilan, lireEnvoisBilan, choixEffectif } from './_lib/bilan-mois.js';
 import { envoyerMailEssai } from './_lib/mail-essai.js';
-import { configurationRelances, lireJeton as lireJetonRelance, ecrireChoix as ecrireChoixRelance, lireChoix as lireChoixRelance, lireEnvois as lireEnvoisRelance } from './_lib/relances-essai.js';
+import { configurationRelances, lireJeton as lireJetonRelance, ecrireChoix as ecrireChoixRelance, lireChoix as lireChoixRelance, lireEnvois as lireEnvoisRelance, envoyerBienvenue } from './_lib/relances-essai.js';
+// (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (webhook) et les liens signés vers Stripe.
+import { mailDuWebhook, routeStripeLien } from './_lib/cycle-mails.js';
+import { routeBilanSemaineMail } from './_lib/bilan-semaine-mail.js';
 import { corsExtension } from './_lib/cors-extension.js';
 import { codeDe, suiviDe, parrainageOuvert, rattacher, factureFilleulPayee, apercuCode, poserNom, nomDe, filleulsDe, filleulDetail } from './_lib/parrainage.js';
 // (15 nov.) LE PROGRAMME PARTENAIRE : 3 € par mois et par client payant (api/_lib/partenaires.js, migration 043).
-import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire } from './_lib/partenaires.js';
+// (25 nov.) LE PARRAINAGE À 20 % : −10 % le 1er mois du filleul, 20 % de chaque facture payée au parrain
+// (api/_lib/parrainage-gains.js, règle api/_lib/parrainage-regle.js, migration 049).
+import { gainFacturePayee, annulerGains, reglerGains, parrainDe, vueGains, regleAffichee, poserChoix, poserIban, listeAVerser, noterVerseParrain, remiseFilleul, lireMontrer, poserMontrer, vueParrainAdmin } from './_lib/parrainage-gains.js';
+import { creditSemaine } from './_lib/parrainage-regle.js';
+import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire, enregistrerClic } from './_lib/partenaires.js';
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
-import { planDeLAbonnement, prochainChangement, uidValide, PLAN_PRO, PLAN_SOLO, CLE_PRIX_SOLO, PLATEFORMES_SOLO, NOMS_PLATEFORMES_SOLO, META_VENDEUR, idCompteVendeur, PRIX_COMPTE_SUP_CENTIMES, CLE_PRIX_COMPTE_SUP, COMPTES_INCLUS_SOLO, META_COMPTES_SUP, MAX_COMPTES_SUP, estPrixCompteSup } from './_lib/plan-regle.js';
+import { planDeLAbonnement, prochainChangement, uidValide, PLAN_PRO, PLAN_SOLO, CLE_PRIX_SOLO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, MOIS_PAYES_ANNUEL, PLATEFORMES_SOLO, NOMS_PLATEFORMES_SOLO, META_VENDEUR, idCompteVendeur, PRIX_COMPTE_SUP_CENTIMES, CLE_PRIX_COMPTE_SUP, COMPTES_INCLUS_SOLO, META_COMPTES_SUP, MAX_COMPTES_SUP, estPrixCompteSup } from './_lib/plan-regle.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
 import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
@@ -188,6 +206,19 @@ async function ligneDe(req) {
     const j = await r.json();
     if (!Array.isArray(j)) return undefined;
     return j[0] || null;
+  } catch (_) { return undefined; }
+}
+
+// (1er déc., lot mails-cycle) La ligne d'abonnement d'UN vendeur, par la clé de service (le lien signé d'un e-mail
+// n'a pas de session) : son client Stripe seulement. `undefined` = pas su, `null` = aucune.
+async function ligneAbonnementDe(owner) {
+  const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
+  if (!SERVICE || !/^[0-9a-f-]{36}$/i.test(String(owner || ''))) return undefined;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?owner=eq.${encodeURIComponent(owner)}&select=client_stripe&limit=1`, { headers: sbCle(SERVICE), signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return undefined;
+    const j = await r.json();
+    return Array.isArray(j) ? (j[0] || null) : undefined;
   } catch (_) { return undefined; }
 }
 
@@ -287,6 +318,36 @@ async function offrePro() {
   const p = await lirePrixPro();
   if (!p) return { ouvert: false, raison: 'prix-illisible', texte: null };
   if (!prixProConforme(p)) return { ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
+  return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id };
+}
+// ── (1er déc., lot formule-annuelle) LES FORMULES ANNUELLES : « 2 MOIS OFFERTS » ────────────────────────────
+// Julien (validé le 1er déc.) : Solo et Pro annuels = 10 × le mensuel. La SEULE valeur est celle du mois (PRIX_CGV,
+// PRIX_PRO_CGV) multipliée par `MOIS_PAYES_ANNUEL` (api/_lib/plan-regle.js) : 16,99 € ⇒ 169,90 € / an, 19,99 € ⇒
+// 199,90 € / an. Chez Stripe : deux prix récurrents ANNUELS, clés de recherche `vrm_solo_annuel` et `vrm_pro_annuel`
+// (geste de Julien, aucun secret). L'option annuelle ne s'OUVRE (et ne se MONTRE) que si le prix existe, est actif et
+// dit exactement ce montant, en euros, une fois par an ; sinon elle reste cachée — jamais un bouton mort.
+export const PRIX_SOLO_ANNUEL_CGV = { centimes: PRIX_CGV.centimes * MOIS_PAYES_ANNUEL, devise: 'eur', intervalle: 'year' };
+export const PRIX_PRO_ANNUEL_CGV = { centimes: PRIX_PRO_CGV.centimes * MOIS_PAYES_ANNUEL, devise: 'eur', intervalle: 'year' };
+const CGV_ANNUEL = { solo: PRIX_SOLO_ANNUEL_CGV, pro: PRIX_PRO_ANNUEL_CGV };
+const CLE_ANNUEL = { solo: CLE_PRIX_SOLO_ANNUEL, pro: CLE_PRIX_PRO_ANNUEL };
+export const prixAnnuelConforme = (p, plan) => { const c = CGV_ANNUEL[plan]; return !!(c && p
+  && p.centimes === c.centimes
+  && String(p.devise || '').toLowerCase() === c.devise
+  && p.intervalle === c.intervalle
+  && (p.nIntervalles == null || p.nIntervalles === 1)); };
+async function lirePrixAnnuel(plan) {
+  const cle = CLE_ANNUEL[plan];
+  if (!cle) return null;
+  const r = await stripeApi('GET', 'prices', { 'lookup_keys[]': cle, active: 'true', limit: 1 });
+  const p = r.ok && r.data && Array.isArray(r.data.data) ? r.data.data[0] : null;
+  return p && p.id && p.active !== false && p.lookup_key === cle ? { id: p.id, lookup_key: p.lookup_key, ...lirePrixStripe(p) } : null;
+}
+// L'offre annuelle d'un plan : { ouvert, texte, id, raison, texteStripe } — fermée sans Stripe, sans prix, ou prix ≠ 10 × mois.
+async function offreAnnuelle(plan) {
+  if (!stripePret()) return { ouvert: false, raison: 'stripe', texte: null };
+  const p = await lirePrixAnnuel(plan);
+  if (!p) return { ouvert: false, raison: 'sans-prix-stripe', texte: null };
+  if (!prixAnnuelConforme(p, plan)) return { ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
   return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id };
 }
 // ── (13 nov., lot 56) LES COMPTES VINTED DE PLUS EN SOLO ────────────────────
@@ -399,7 +460,12 @@ export function evenementDUnAncienAbonnement(avant, ligne) {
 //    Ligne absente ⇒ une INSERTION simple : créée entre-temps ⇒ 409 (23505) ⇒ relu.
 //    Aucune migration : PATCH filtré de PostgREST.
 export const conditionStatut = (avant) => `evenement_ts=eq.${encodeURIComponent(String(avant.evenement_ts))}&${avant.maj == null ? 'maj=is.null' : `maj=eq.${encodeURIComponent(String(avant.maj))}`}`;
-export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5 } = {}) {
+// (7 déc., lot serveur) `provisoire` : l'écriture d'une ROUTE (Résilier, Reprendre) depuis la réponse de Stripe.
+//    Elle ne prend PAS l'heure du serveur comme heure d'événement : l'événement Stripe de ce même geste est créé
+//    AVANT la réponse (S), la route écrivait S+1, et le webhook de S était « plus-ancien » ⇒ l'e-mail de
+//    résiliation (sa seule voie d'envoi, art. L215-1-1) ne partait jamais. La ligne garde l'`evenement_ts` déjà
+//    rangé : le webhook de S passe ensuite (`ignore` absent) et envoie la confirmation.
+export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5, provisoire = false } = {}) {
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   if (!SERVICE) return { ok: false, code: 'sans-cle' };
   const h = { ...sbCle(SERVICE), 'Content-Type': 'application/json' };
@@ -414,7 +480,7 @@ export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5 } = {
       const j = await r.json();
       if (!Array.isArray(j)) return { ok: false, code: 'lecture' };
       avant = j[0] || null;
-      if (avant && Number(avant.evenement_ts) > evenementTs) return { ok: true, ignore: 'plus-ancien' };
+      if (avant && !provisoire && Number(avant.evenement_ts) > evenementTs) return { ok: true, ignore: 'plus-ancien' };
       if (evenementDUnAncienAbonnement(avant, ligne)) return { ok: true, ignore: 'ancien-abonnement' };
     } catch (_) { return { ok: false, code: 'lecture' }; }
     // Depuis quand le prélèvement échoue : la base laisse 14 jours (Stripe
@@ -428,7 +494,7 @@ export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5 } = {
     try {
       // Rend la réponse ; `rangee` : vrai si la base a écrit, faux si devancé.
       const ecrire = async (l) => {
-        const corps = { ...l, impaye_depuis, evenement_ts: evenementTs, maj: new Date().toISOString() };
+        const corps = { ...l, impaye_depuis, evenement_ts: provisoire ? (avant ? avant.evenement_ts : 0) : evenementTs, maj: new Date().toISOString() };
         if (avant) {
           const w = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?owner=eq.${encodeURIComponent(owner)}&${conditionStatut(avant)}&select=owner`, {
             method: 'PATCH', headers: { ...h, Prefer: 'return=representation' }, body: JSON.stringify(corps),
@@ -503,6 +569,26 @@ async function proprietaireDe(sub, client) {
     if (!Array.isArray(j)) return undefined;
     return (j[0] && j[0].owner) || '';
   } catch (_) { return undefined; }
+}
+
+// (7 déc., lot serveur) LE PROPRIÉTAIRE D'UNE FACTURE. La ligne `abonnements` (client Stripe → owner) d'abord ;
+// si elle n'existe pas ENCORE (le 1er `invoice.paid` arrive souvent avant `customer.subscription.created`, Stripe
+// ne garantit aucun ordre), le propriétaire que VRM a lui-même posé dans `subscription_data.metadata.owner` au
+// paiement et que Stripe recopie sur la facture (`parent.subscription_details.metadata`, ou
+// `subscription_details.metadata` selon la version de l'API) — la même source que `proprietaireDe(sub)` pour un
+// événement d'abonnement. Avant, ce cas répondait 200 « sans-propriétaire » : Stripe ne rejouait jamais, la
+// commission partenaire, les 20 % du parrain et le reçu de la 1re facture étaient perdus.
+export const metadonneesFacture = (obj) => {
+  const p = obj && obj.parent && obj.parent.subscription_details && obj.parent.subscription_details.metadata;
+  if (p && typeof p === 'object') return p;
+  const s = obj && obj.subscription_details && obj.subscription_details.metadata;
+  return s && typeof s === 'object' ? s : null;
+};
+async function proprietaireFacture(obj, client) {
+  const owner = await proprietaireDe(null, client);
+  if (owner !== '') return owner;
+  const meta = metadonneesFacture(obj);
+  return meta ? proprietaireDe({ metadata: meta }, '') : '';
 }
 
 // ── Essai gratuit : UNE seule fois par e-mail ET par compte Vinted ──────────
@@ -631,6 +717,13 @@ const ligneDeLAbonnement = (sub, livemode) => ({
   mode_test: !livemode,
 });
 
+
+// (1er déc., lot mails-cycle) Les e-mails du cycle d'abonnement partent APRÈS que le webhook a rangé ce qu'il doit
+// ranger, bornés à 20 s, et ne changent JAMAIS la réponse à Stripe (un e-mail raté ne fait pas rejouer ; un rejeu ne
+// double rien : chaque e-mail a sa clé dans le registre `cycle_mails`).
+async function mailCycleBorne(f) {
+  try { return await Promise.race([f(), new Promise((ok) => setTimeout(() => ok(null), 20000))]); } catch (_) { return null; }
+}
 // (15 nov.) Les événements qui annulent une commission partenaire (à cocher chez Stripe).
 export const EVENEMENTS_ANNULATION = ['charge.refunded', 'refund.created', 'charge.refund.updated', 'charge.dispute.created', 'credit_note.created'];
 async function webhook(req, res) {
@@ -658,20 +751,49 @@ async function webhook(req, res) {
     // mois à chacun (api/_lib/parrainage.js). Le vendeur vient de NOTRE table
     // (client Stripe → owner), jamais d'un champ de la facture.
     const client = typeof obj.customer === 'string' ? obj.customer : (obj.customer && obj.customer.id) || '';
-    const owner = await proprietaireDe(null, client);
+    const owner = await proprietaireFacture(obj, client);
     if (owner === undefined) return repondre(res, 503, { erreur: 'propriétaire pas su', reessayer: true });
     if (!owner) { console.warn('[stripe] invoice.paid sans propriétaire VRM', String(obj.id || '').slice(0, 40)); return repondre(res, 200, { recu: true, ignore: 'sans-proprietaire' }); }   // (11 nov., B133) journalisé
-    const p = await factureFilleulPayee(owner, client, obj, PRIX_CGV.centimes);
+    // (25 nov.) Le mois offert devient UNE SEMAINE offerte (au parrain et au filleul, au 1er paiement réel).
+    const p = await factureFilleulPayee(owner, client, obj, creditSemaine(PRIX_CGV.centimes));
     // (15 nov.) LE PROGRAMME PARTENAIRE : une commission de 3 € par facture réelle d'un client
     // rattaché à un code (une par facture, une par mois). Pas rangée ⇒ 503, Stripe rejoue.
     const c = await commissionFacturePayee(owner, obj);
+    // (25 nov.) LE PARRAINAGE À 20 % : 20 % de cette facture au parrain (une ligne par facture).
+    const g = await gainFacturePayee(owner, obj);
     if (!p.ok) return repondre(res, 503, { erreur: 'parrainage non crédité', reessayer: true });
     if (!c.ok) return repondre(res, 503, { erreur: 'commission partenaire non rangée', reessayer: true });
+    if (!g.ok) return repondre(res, 503, { erreur: 'gain de parrainage non rangé', reessayer: true });
+    // Ce qui est dû (à ce vendeur comme parrain, et à son parrain) part sur un solde Stripe : jamais bloquant.
+    try { await reglerGains(owner); const pp = await parrainDe(owner); if (pp) await reglerGains(pp); } catch (_) {}
+    // (1er déc.) « C'est réglé » (payée après un échec) ou le reçu — UNE clé par facture : jamais les deux.
+    await mailCycleBorne(() => mailDuWebhook({ type, obj, owner, livemode: !!ev.livemode }));
+    return repondre(res, 200, { recu: true });
+  } else if (type === 'invoice.payment_failed') {
+    // (1er déc., lot mails-cycle) LE PAIEMENT A ÉCHOUÉ : l'e-mail du jour J (1er essai raté seulement ; Stripe réessaie
+    // ensuite, les rappels J+3 / J+7 partent du cron). Le statut, lui, arrive par customer.subscription.updated.
+    const client = typeof obj.customer === 'string' ? obj.customer : (obj.customer && obj.customer.id) || '';
+    const owner = await proprietaireFacture(obj, client);
+    if (owner === undefined) return repondre(res, 503, { erreur: 'propriétaire pas su', reessayer: true });
+    if (!owner) return repondre(res, 200, { recu: true, ignore: 'sans-proprietaire' });
+    await mailCycleBorne(() => mailDuWebhook({ type, obj, owner, livemode: !!ev.livemode }));
+    return repondre(res, 200, { recu: true });
+  } else if (type === 'invoice.created') {
+    // (25 nov.) Une heure avant la facture d'un abonné : ses gains de parrain DUS (mode crédit) partent
+    // sur son solde, déduits de CETTE facture. Pas su ⇒ 503 (Stripe rejoue) ; rien à faire ⇒ 200.
+    const client = typeof obj.customer === 'string' ? obj.customer : (obj.customer && obj.customer.id) || '';
+    const owner = await proprietaireFacture(obj, client);
+    if (owner === undefined) return repondre(res, 503, { erreur: 'propriétaire pas su', reessayer: true });
+    if (!owner) return repondre(res, 200, { recu: true, ignore: 'sans-proprietaire' });
+    const r = await reglerGains(owner);
+    if (!r.ok) return repondre(res, 503, { erreur: 'gains de parrainage non réglés', reessayer: true });
     return repondre(res, 200, { recu: true });
   } else if (EVENEMENTS_ANNULATION.includes(type)) {
     // (15 nov.) Remboursement, litige ou avoir : la commission partenaire de cette facture est annulée.
     const a = await annulerCommissions(type, obj);
+    const ag = await annulerGains(type, obj);   // (25 nov.) et le gain de parrainage de cette facture
     if (!a.ok) return repondre(res, 503, { erreur: 'annulation partenaire non rangée', reessayer: true });
+    if (!ag.ok) return repondre(res, 503, { erreur: 'annulation de parrainage non rangée', reessayer: true });
     return repondre(res, 200, { recu: true });
   } else {
     // invoice.* : le statut qui compte arrive par customer.subscription.updated.
@@ -696,9 +818,27 @@ async function webhook(req, res) {
     const essaiNote = await enregistrerEssai(owner, sub.metadata.essai_email, String(sub.metadata.essai_vinted || '').split(',').filter(Boolean), sub.id);
     if (!essaiNote) return repondre(res, 503, { erreur: 'essai non enregistré', reessayer: true });
   }
+  // (1er déc., lot mails-cycle) Les e-mails qui suivent un changement d'abonnement : la BIENVENUE au début d'un essai
+  // (même clé que le passage du matin), la résiliation confirmée, l'essai terminé, l'accès en aperçu après impayé.
+  if (!ecrit.ignore) {
+    if (sub.status === 'trialing' && (type === 'customer.subscription.created' || type === 'checkout.session.completed')) {
+      await mailCycleBorne(() => envoyerBienvenue({ owner, fin: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null, livemode: !!ev.livemode }));
+    }
+    if (type === 'customer.subscription.updated' || type === 'customer.subscription.deleted') {
+      await mailCycleBorne(() => mailDuWebhook({ type, obj: sub, prev: (ev.data && ev.data.previous_attributes) || null, owner, livemode: !!ev.livemode }));
+    }
+  }
   return repondre(res, 200, { recu: true });
 }
 
+// (1er déc., lot formule-annuelle) L'offre annuelle telle que l'app la reçoit : ouverte SEULEMENT si le mensuel du même
+// plan l'est aussi (on ne vend pas l'année d'une offre fermée) ; la raison et le prix de Stripe au propriétaire seul.
+function annuelApp(o, mensuelOuvert, proprietaire) {
+  const ouvert = !!(o && o.ouvert && mensuelOuvert);
+  return { ouvert, texte: ouvert ? o.texte : null, moisOfferts: 12 - MOIS_PAYES_ANNUEL,
+    raison: proprietaire ? (o && !o.ouvert ? o.raison : (!mensuelOuvert ? 'mensuel-ferme' : null)) : undefined,
+    texteStripe: proprietaire ? ((o && o.texteStripe) || null) : undefined };
+}
 async function abonnement(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
@@ -706,7 +846,7 @@ async function abonnement(req, res) {
   if (acc === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Réessaie dans un instant." });
   // Le prix de l'OFFRE (clé `vrm_mensuel`) et celui de SON abonnement, lus
   // ensemble : ce ne sont pas les mêmes quand l'offre a changé depuis.
-  const [prix, sub, pro, sup] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreCompteSup()]) : [null, null, await offrePro(), await offreCompteSup()];
+  const [prix, sub, pro, sup, anSolo, anPro] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreCompteSup(), offreAnnuelle(PLAN_SOLO), offreAnnuelle(PLAN_PRO)]) : [null, null, await offrePro(), await offreCompteSup(), await offreAnnuelle(PLAN_SOLO), await offreAnnuelle(PLAN_PRO)];
   const prixAbo = prixDeLAbonnement(sub);
   // (9 nov.) LE PLAN : lu du PRIX Stripe réel de son abonnement (jamais d'un
   // champ du navigateur). Propriétaire : Pro. Pas su ⇒ `null` (rien n'est bridé).
@@ -805,9 +945,9 @@ async function abonnement(req, res) {
     // chez Stripe et la liste (déjà bornée à cette quantité par la règle). Pro : rien.
     comptesSup: !acc.proprietaire && lu && lu.plan === PLAN_SOLO ? comptesSupApp(lu) : null,
     offres: {
-      solo: { texte: prix && conforme ? prixTexte(prix) : null, ouvert: !!(prix && conforme) },
+      solo: { texte: prix && conforme ? prixTexte(prix) : null, ouvert: !!(prix && conforme), annuel: annuelApp(anSolo, prix && conforme, acc.proprietaire) },
       // Le geste qui manque (`raison`) ne part qu'au propriétaire.
-      pro: { ouvert: pro.ouvert, texte: pro.ouvert ? pro.texte : null, raison: acc.proprietaire ? pro.raison : undefined, texteStripe: acc.proprietaire ? (pro.texteStripe || null) : undefined },
+      pro: { ouvert: pro.ouvert, texte: pro.ouvert ? pro.texte : null, raison: acc.proprietaire ? pro.raison : undefined, texteStripe: acc.proprietaire ? (pro.texteStripe || null) : undefined, annuel: annuelApp(anPro, pro.ouvert, acc.proprietaire) },
       // (13 nov., lot 56) Un compte Vinted vendeur de plus, en Solo. Fermé ⇒ « bientôt ».
       compteSup: { ouvert: sup.ouvert, texte: sup.ouvert ? sup.texte : null, prixCentimes: sup.prixCentimes, inclus: COMPTES_INCLUS_SOLO, max: MAX_COMPTES_SUP,
         raison: acc.proprietaire ? sup.raison : undefined, cle: acc.proprietaire ? sup.cle : undefined, texteStripe: acc.proprietaire ? (sup.texteStripe || null) : undefined },
@@ -828,7 +968,7 @@ async function abonnement(req, res) {
 //   (les ventes de tous les comptes, prix à venir) — `CGV_PLANS_DEPUIS`.
 // 10 novembre (20 h, décision de Julien) : Pro = tous les comptes vendeurs, sans limite.
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
-const CGV_VERSION = '2026-11-13';
+const CGV_VERSION = '2026-12-01';   // (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
 async function checkout(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
@@ -874,6 +1014,15 @@ async function checkout(req, res) {
   // (Stripe + `PRIX_PRO_CGV` + CGV) ; sinon rien ne part.
   const veutPro = corps.plan === PLAN_PRO;
   if (veutPro && !(await offrePro()).ouvert) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a été prélevé." });
+  // (1er déc., lot formule-annuelle) « À l'année, 2 mois offerts » : le prix annuel du plan, seulement s'il est OUVERT
+  // (prix Stripe présent et = 10 × le mois). Sinon rien ne part — jamais un mensuel à la place de l'annuel demandé.
+  const veutAnnuel = corps.intervalle === 'annuel';
+  if (corps.intervalle != null && corps.intervalle !== 'annuel' && corps.intervalle !== 'mensuel') return repondre(res, 400, { erreur: 'intervalle', message: 'Formule inconnue.' });
+  let annuel = null;
+  if (veutAnnuel) {
+    annuel = await offreAnnuelle(veutPro ? PLAN_PRO : PLAN_SOLO);
+    if (!annuel.ouvert) return repondre(res, 503, { erreur: 'annuel-ferme', message: "La formule annuelle n'est pas encore ouverte : rien n'a été prélevé." });
+  }
   const prix = veutPro ? await lirePrixPro() : await lirePrix();
   if (!prix) return repondre(res, 503, { erreur: 'prix', message: "Le prix de l'abonnement est introuvable chez Stripe." });
   // Le prix que Stripe facturerait n'est pas celui des CGV qu'il vient
@@ -888,13 +1037,17 @@ async function checkout(req, res) {
     //    journaux ci-dessus et sur la carte « Mon compte » du propriétaire.
     return repondre(res, 503, { erreur: 'prix-cgv', message: "Le paiement n'est pas encore ouvert : rien n'a été prélevé. Réessaie plus tard." });
   }
+  // (16 nov., H19) Stripe RELU avant d'ouvrir : un abonnement vivant, ou un paiement qui vient
+  // d'aboutir ⇒ refus ; une autre session encore ouverte (autre onglet) ⇒ expirée. Pas su ⇒ rien.
+  { const v = await verrouCheckout({ stripe: stripeApi, owner: u.id, client: (ligne && ligne.client_stripe) || '', email: u.email ? normEmail(u.email) : '' });
+    if (!v.ok) { const m = MESSAGES_VERROU[v.raison] || MESSAGES_VERROU['pas-su']; return repondre(res, m.status, { erreur: m.erreur, message: m.message }); } }
   // Essai gratuit 7 jours — UNE seule fois par e-mail ET par compte Vinted.
   // `false` = éligible ; `true` = déjà utilisé ; `null` = pas su ⇒ pas d'essai.
   const idsVinted = await lireVintedIds(u.id);
   const avecEssai = (await essaiDejaUtilise(u.email, idsVinted)) === false;
   const params = {
     mode: 'subscription',
-    line_items: [{ price: prix.id, quantity: 1 }],
+    line_items: [{ price: annuel ? annuel.id : prix.id, quantity: 1 }],
     success_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=merci`,
     cancel_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=annule`,
     client_reference_id: u.id,
@@ -920,10 +1073,21 @@ async function checkout(req, res) {
   else if (u.email) params.customer_email = u.email;
   // (15 nov.) L'AVANTAGE D'UN CODE PARTENAIRE (éteint par défaut : aucun coupon posé) : le coupon
   // que Julien a choisi pour ce partenaire, seulement pour un PREMIER abonnement. Pas su ⇒ rien n'ouvre.
-  if (!(ligne && ligne.client_stripe)) {
+  // (1er déc., lot formule-annuelle) À l'ANNÉE : ni coupon partenaire, ni −10 % du filleul. Ces remises sont écrites « sur
+  // le 1er mois » ; posées sur une facture annuelle, elles retireraient 10 % d'une année entière — une autre règle, que
+  // Julien n'a pas décidée. L'app le dit à côté du choix ; le mensuel garde sa remise. Le parrain garde ses 20 % (règle
+  // inchangée : 20 % de chaque facture réellement payée).
+  if (veutAnnuel) { params.metadata.vrm_formule = 'annuel'; params.subscription_data.metadata.vrm_formule = 'annuel'; }
+  if (!(ligne && ligne.client_stripe) && !veutAnnuel) {
     const coupon = await couponDuFilleul(u.id);
     if (coupon === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ton abonnement. Réessaie dans un instant." });
     if (coupon) { params.discounts = [{ coupon }]; params.metadata.partenaire_coupon = coupon; }
+    // (25 nov.) LE FILLEUL : −10 % sur son 1er mois payé (jamais cumulé avec un code partenaire).
+    else {
+      const remise = await remiseFilleul(u.id);
+      if (remise === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ton parrainage. Réessaie dans un instant." });
+      if (remise) { params.discounts = [{ coupon: remise }]; params.metadata.parrainage_remise = remise; params.subscription_data.metadata.parrainage_remise = remise; }
+    }
   }
   // Un double clic ne crée pas deux sessions (même clé dans la même minute).
   // (11 nov., M55) Les PARAMÈTRES dans la clé (Solo ou Pro, essai) : deux clics
@@ -955,7 +1119,19 @@ async function portail(req, res) {
   const ligne = await ligneDe(req);
   if (ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Réessaie dans un instant." });
   if (!ligne || !ligne.client_stripe) return repondre(res, 404, { erreur: 'aucun', message: "Tu n'as pas encore d'abonnement." });
-  const r = await stripeApi('POST', 'billing_portal/sessions', { customer: ligne.client_stripe, return_url: `${APP_URL}/?tab=settings&vue=abonnement` });
+  // (1er déc., lot formule-annuelle) `?flux=formule` : la page de gestion ouvre DIRECTEMENT le changement d'offre de SON
+  // abonnement (Mensuel ⇄ Annuel, Solo ⇄ Pro), tel que Julien l'a réglé dans le portail Stripe. Son abonnement est relu
+  // (le sien, vivant) ; pas su ⇒ la page de gestion ordinaire.
+  const corpsP = await lireCorpsJson(req).catch(() => null);
+  const flux = (req.query && req.query.flux) || (corpsP && corpsP.flux);
+  const sessionPortail = { customer: ligne.client_stripe, return_url: `${APP_URL}/?tab=settings&vue=abonnement` };
+  if (flux === 'formule' && ligne.abonnement_stripe && abonnementActif(ligne.statut)) {
+    const sub = await abonnementStripeDe(ligne);
+    if (sub && sub.id) sessionPortail.flow_data = { type: 'subscription_update', subscription_update: { subscription: sub.id } };
+  }
+  let r = await stripeApi('POST', 'billing_portal/sessions', sessionPortail);
+  // Le portail n'a pas le changement d'offre réglé (Julien ne l'a pas encore activé) : la page ordinaire.
+  if ((!r.ok || !r.data.url) && sessionPortail.flow_data) r = await stripeApi('POST', 'billing_portal/sessions', { customer: ligne.client_stripe, return_url: sessionPortail.return_url });
   if (!r.ok || !r.data.url) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu ouvrir la page de gestion. Réessaie dans un instant." });
   return repondre(res, 200, { url: r.data.url });
 }
@@ -1073,6 +1249,9 @@ async function compteVendeurSup(req, res, u, corps) {
       // Une place DÉJÀ PAYÉE et libre : rien à facturer, seulement le choix rangé.
       params = { metadata: meta };
     } else {
+      // (1er déc., lot formule-annuelle) Le supplément est MENSUEL : Stripe refuse de le mêler à un Solo À L'ANNÉE.
+      const pa = prixDeLAbonnement(sub);
+      if (pa && pa.intervalle === 'year') return repondre(res, 409, { erreur: 'annuel', message: `Ton Solo est à l'année : pour plusieurs comptes qui vendent, passe à Pro (illimité). ${RIEN_CHANGE[0].toUpperCase() + RIEN_CHANGE.slice(1)}.` });
       const offre = await offreCompteSup();
       if (!offre.ouvert) return repondre(res, 503, { erreur: 'compte-sup-ferme', message: `Bientôt : un compte vendeur de plus ne s'achète pas encore. ${RIEN_CHANGE[0].toUpperCase() + RIEN_CHANGE.slice(1)}.` });
       if (corps.cgv !== true) return repondre(res, 400, { erreur: 'cgv', message: "Coche « J'accepte les conditions générales de vente » avant d'ajouter un compte." });
@@ -1171,6 +1350,14 @@ async function changerPlan(req, res) {
   if (!sub) return repondre(res, 409, { erreur: 'aucun', message: "Je ne trouve pas ton abonnement chez Stripe : rien n'a changé." });
   const lu = planDeLAbonnement(sub, optsPlan());
   if (!lu.articleId) return repondre(res, 409, { erreur: 'article', message: "Ton abonnement a une forme que je ne sais pas changer : rien n'a changé. Écris-nous." });
+  // (1er déc., lot formule-annuelle) Un abonnement À L'ANNÉE change d'offre en restant à l'année (le prix annuel du plan
+  // visé, s'il est ouvert) — jamais basculé en mensuel en silence.
+  const actuel = prixDeLAbonnement(sub);
+  if (actuel && actuel.intervalle === 'year') {
+    const an = await offreAnnuelle(cible);
+    if (!an.ouvert) return repondre(res, 503, { erreur: 'annuel-ferme', message: "Cette offre n'existe pas encore à l'année : rien n'a changé, rien n'a été prélevé." });
+    prix = { id: an.id };
+  }
   if (lu.prixId === prix.id) return repondre(res, 200, { ok: true, inchange: true, plan: cible });
   const le = new Date().toISOString();
   // (13 nov., lot 56) Vers Pro (illimité) : l'article des comptes Vinted de plus part
@@ -1212,6 +1399,22 @@ async function parrainage(req, res) {
       const r = await poserNom(u.id, corps.nom);
       return repondre(res, r.http || (r.ok ? 200 : 400), { ok: r.ok, nom: r.ok ? r.nom : undefined, raison: r.raison, message: r.message });
     }
+    // (25 nov.) Le choix du parrain (crédit sur l'abonnement / virement) et l'IBAN du virement.
+    if (corps && corps.action === 'choix') {
+      const r = await poserChoix(u.id, String(corps.mode || ''));
+      return repondre(res, r.http, { ok: r.ok, mode: r.mode, raison: r.raison });
+    }
+    // (25 nov.) Le FILLEUL choisit de montrer (ou non) son prénom à son parrain. Défaut : rien.
+    if (corps && corps.action === 'montrer') {
+      if (typeof corps.montrer !== 'boolean' || (corps.nom != null && (typeof corps.nom !== 'string' || corps.nom.length > 200))) return repondre(res, 400, { ok: false, raison: 'montrer' });
+      const r = await poserMontrer(u.id, corps.montrer, corps.nom);
+      return repondre(res, r.http, { ok: r.ok, montrer: r.montrer, nom: r.ok ? r.nom : undefined, raison: r.raison, message: r.message });
+    }
+    if (corps && corps.action === 'iban') {
+      if (typeof corps.iban !== 'string' || corps.iban.length > 60 || (corps.titulaire != null && (typeof corps.titulaire !== 'string' || corps.titulaire.length > 120))) return repondre(res, 400, { ok: false, raison: 'iban' });
+      const r = await poserIban(u.id, corps.iban, corps.titulaire);
+      return repondre(res, r.http, { ok: r.ok, iban: r.iban, raison: r.raison, message: r.message });
+    }
     if (!corps || corps.action !== 'rattacher') return repondre(res, 400, { ok: false, raison: 'action' });
     const [ligne, idsVinted] = await Promise.all([ligneDe(req), lireVintedIds(u.id)]);
     if (idsVinted === null) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Parrainage pas vérifié. Réessaie dans un instant.' });   // (11 nov., M51)
@@ -1221,6 +1424,8 @@ async function parrainage(req, res) {
     if (chezPartenaire) return repondre(res, 409, { ok: false, raison: 'deja-partenaire', message: 'Ton compte est déjà venu par un code partenaire.' });
     const essaiDeja = await essaiDejaUtilise(u.email, idsVinted);
     const r = await rattacher(corps.code, { u, ligne, idsVinted, essaiDeja });
+    // (25 nov.) Coché à l'inscription par lien : « Montrer mon prénom à mon parrain » (son choix, revalidé).
+    if (r.ok && corps.montrer === true && typeof corps.nom === 'string' && corps.nom.length <= 200) { try { await poserMontrer(u.id, true, corps.nom); } catch (_) {} }
     return repondre(res, r.http || (r.ok ? 200 : 400), { ok: r.ok, raison: r.raison, message: r.message });
   }
   const [ouvert, code, suivi, filleul, ligne, nom] = await Promise.all([parrainageOuvert(), codeDe(u.id), suiviDe(u.id), filleulDetail(u.id), ligneDe(req), nomDe(u.id)]);
@@ -1228,8 +1433,12 @@ async function parrainage(req, res) {
   if (code === undefined || suivi === undefined) return repondre(res, 200, { ok: true, installe: false, ouvert });
   // (13 nov., lot 54) L'état de CHAQUE filleul, sans identité (rang, jour d'inscription, état).
   const filleuls = await filleulsDe(u.id, ligne === undefined ? null : !!(ligne && ligne.client_stripe));
+  // (25 nov.) Les 20 % : ce qui est dû part d'abord sur le solde (mode crédit), puis les NOMBRES.
+  if (ouvert) { try { await reglerGains(u.id); } catch (_) {} }
+  const gains = await vueGains(u.id, Date.now(), { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV && PRIX_PRO_CGV.centimes });
+  const montrer = filleul && filleul.parraine ? await lireMontrer(u.id) : undefined;
   // (11 nov.) `modeTest` : Stripe en clé de test (ou pas encore branché) — l'écran le DIT.
-  return repondre(res, 200, { ok: true, installe: true, ouvert, code, suivi, filleuls: filleuls || null, nom: nom === undefined ? undefined : nom, filleul: filleul || null, moisCentimes: PRIX_CGV.centimes, modeTest: !stripePret() || stripeModeTest() });
+  return repondre(res, 200, { ok: true, installe: true, ouvert, code, suivi, filleuls: filleuls || null, nom: nom === undefined ? undefined : nom, filleul: filleul || null, semaineCentimes: creditSemaine(PRIX_CGV.centimes), moisCentimes: PRIX_CGV.centimes, regle: regleAffichee(), gains: gains === undefined ? null : gains, montrer: montrer === undefined ? null : montrer, modeTest: !stripePret() || stripeModeTest() });
 }
 
 // ── LE PROGRAMME PARTENAIRE (15 nov., api/_lib/partenaires.js) ──────────────
@@ -1245,9 +1454,11 @@ async function partenaire(req, res) {
     const v = await vuePartenaire(req.query && req.query.j);
     return repondre(res, v.http, v.corps);
   }
+  const corps = await lireCorpsJson(req);
+  // (1er déc.) Un clic sur le lien d'un partenaire : SANS session (le visiteur n'a pas de compte), le nombre du jour seulement.
+  if (corps && corps.action === 'clic' && typeof corps.code === 'string' && corps.code.length <= 40) { const c = await enregistrerClic(corps.code); return repondre(res, c.http, c.corps); }
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
-  const corps = await lireCorpsJson(req);
   if (!corps || corps.action !== 'rattacher' || typeof corps.code !== 'string' || corps.code.length > 40) return repondre(res, 400, { ok: false, raison: 'action' });
   const [ligne, idsVinted, proprio] = await Promise.all([ligneDe(req), lireVintedIds(u.id), proprioAlertes()]);
   if (idsVinted === null) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Pas vérifié. Réessaie dans un instant.' });
@@ -1275,11 +1486,15 @@ async function partenairesAdmin(req, res) {
       res.status(200);
       return res.end(c.texte);
     }
+    // (25 nov.) « Parrains à verser » (mode virement) : la vue de Julien.
+    if (req.query && req.query.vue === 'parrains') { const v = await listeAVerser(); return repondre(res, v.http, v.corps); }
+    if (req.query && req.query.vue === 'parrain') { const v = await vueParrainAdmin(String(req.query.id || ''), { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV && PRIX_PRO_CGV.centimes }); return repondre(res, v.http, v.corps); }
     const l = await listeAdmin();
     return repondre(res, l.http, l.corps);
   }
   const corps = await lireCorpsJson(req);
   if (!corps || typeof corps !== 'object') return repondre(res, 400, { ok: false, raison: 'corps' });
+  if (corps.action === 'verse-parrain') { const v = await noterVerseParrain(corps); return repondre(res, v.http, v.corps); }
   const r = await actionAdmin(corps);
   return repondre(res, r.http, r.corps);
 }
@@ -1367,7 +1582,7 @@ async function resilier(req, res, reprendre) {
   // Le webhook mettra la ligne à jour ; on l'écrit aussi tout de suite, depuis
   // la réponse de Stripe elle-même, pour que l'écran rouvert dise juste. Une
   // écriture ratée ici n'est pas grave : le webhook la refera.
-  await ecrireStatut(u.id, ligneDeLAbonnement(r.data, !!r.data.livemode), Math.floor(Date.now() / 1000)).catch(() => {});
+  await ecrireStatut(u.id, ligneDeLAbonnement(r.data, !!r.data.livemode), Math.floor(Date.now() / 1000), { provisoire: true }).catch(() => {});
   const l = ligneDeLAbonnement(r.data, !!r.data.livemode);
   return repondre(res, 200, { ok: true, annuleFinPeriode: l.annule_fin_periode, finPeriode: l.fin_periode });
 }
@@ -1456,16 +1671,23 @@ async function appareils(req, res) {
   }
   // (10 nov., lot H) « Nouvel appareil » : l'app le demande à chaque ouverture (api/_lib/appareil-nouveau.js).
   if (req.method === 'POST' && corps.action === 'verifier') {
-    const v = await verifierNouvelAppareil({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', user: u, pousser: (notif) => contexteVendeur.run({ owner: u.id }, () => sendPushToAll(notif)) });
+    // (16 nov., confiance-clients) + l'e-mail au titulaire, par la voie des relances SEULEMENT si elle est configurée.
+    const cm = configurationRelances(process.env);
+    const envoyerMail = cm.pret ? (m) => envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cm.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE, de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: m.a, sujet: m.sujet, texte: m.texte, html: m.html, entetes: { 'Auto-Submitted': 'auto-generated' } }) : null;
+    const v = await verifierNouvelAppareil({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', user: u, pousser: (notif) => contexteVendeur.run({ owner: u.id }, () => sendPushToAll(notif)), envoyerMail });
     return repondre(res, v.status, v.body);
   }
   const r = await traiterAppareils({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', user: u, jeton: jetonDe(req), methode: req.method, corps });
+  // (16 nov., confiance-clients) La liste dit comment une nouvelle connexion est signalée (e-mail configuré ou non).
+  if (req.method === 'GET' && r.status === 200 && r.body && typeof r.body === 'object') r.body.alerteEmail = configurationRelances(process.env).pret;
   return repondre(res, r.status, r.body);
 }
 // (10 nov., lot H) « Échéances dans l'agenda » (api/_lib/agenda-ics.js) : le calendrier
 // par le jeton seul (`f`, réécrit depuis /agenda/<jeton>.ics), le réglage sur SA session.
 async function agenda(req, res) {
   const fichier = req.query && req.query.f != null ? String(req.query.f) : null;
+  // (16 nov.) Lien public à jeton : un débit par adresse et par jeton, AVANT toute lecture.
+  if (fichier != null) { const d = prendreDebitPublic('agenda', req, fichier); if (!d.ok) return refuserTropVite(res, d); }
   let user = null, corps = null;
   if (fichier == null) {
     user = await vendeurExige(req, res);
@@ -1488,6 +1710,7 @@ async function agenda(req, res) {
 //   GET  + session                  ⇒ ses liens ; POST + session { action: 'creer' | 'revoquer' }.
 async function catalogue(req, res) {
   const jeton = req.query && req.query.j != null ? String(req.query.j) : null;
+  if (jeton != null) { const d = prendreDebitPublic('catalogue', req, jeton); if (!d.ok) return refuserTropVite(res, d); }   // (16 nov.)
   let user = null, corps = null;
   if (jeton == null) {
     user = await vendeurExige(req, res);
@@ -1512,6 +1735,7 @@ async function catalogue(req, res) {
 // compta projetée) ; sinon la session du vendeur (créer, publier, couper). Règle : api/_lib/comptable-lien.js.
 async function comptable(req, res) {
   const jeton = req.query && req.query.j != null ? String(req.query.j) : null;
+  if (jeton != null) { const d = prendreDebitPublic('comptable', req, jeton); if (!d.ok) return refuserTropVite(res, d); }   // (16 nov.)
   let user = null, corps = null;
   if (jeton == null) {
     user = await vendeurExige(req, res);
@@ -1656,6 +1880,7 @@ async function lienAide(req, res) {
     cle: cleSignature('LIEN_AIDE_SECRET'),
     depot: depotLienAide({ url: SUPABASE_URL, entetes: sbCle(SERVICE), fetcher: fetchAvecDelai }),
     auth: { utilisateur: async (j) => (j ? utilisateurAvecFacteurs(j) : null) },
+    acces: accesVendeur,   // (4 déc., R7) abonnement coupé ⇒ ni servi, ni créé, ni rafraîchi
   });
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
@@ -1754,9 +1979,11 @@ async function discordDeja(req, res) {
     const did = String((ident.identity_data && (ident.identity_data.provider_id || ident.identity_data.sub)) || ident.id || '');
     const pseudo = String((ident.identity_data && (ident.identity_data.name || ident.identity_data.full_name)) || '').replace(/#0$/, '').toLowerCase();
     const h = sbCle(SERVICE);
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_discord&data->>verifie=eq.true&select=owner,discord:data->>discord,avatar:data->>avatar,pid:data->>pid,signatureAvatar:data->>signatureAvatar&limit=1000`, { headers: h, signal: AbortSignal.timeout(8000) });
-    if (!r.ok) return repondre(res, 200, { trouve: null });
-    const rows = await r.json();
+    // (5 déc., chantier « milliers de vendeurs ») TOUTES les pages : une ligne par vendeur vérifié,
+    // et Supabase coupe à 1 000 sans le dire (§4.5) — au-delà, le doublon d'un compte Discord passait.
+    // Une page ratée ⇒ « pas su » (jamais « pas trouvé »).
+    const rows = await lireToutPilotage({ SUPABASE_URL, SUPABASE_SERVICE_KEY: SERVICE }, (u, o) => fetchAvecDelai(u, { ...o, signal: AbortSignal.timeout(8000) }),
+      'app_data?id=eq.vrm_discord&data->>verifie=eq.true&select=owner,discord:data->>discord,avatar:data->>avatar,pid:data->>pid,signatureAvatar:data->>signatureAvatar');
     if (!Array.isArray(rows)) return repondre(res, 200, { trouve: null });
     // (11 nov., revue de sécurité) La ligne `vrm_discord` peut être écrite par le
     // navigateur (RLS) : seule une ligne SIGNÉE par le serveur (signature de
@@ -1874,7 +2101,7 @@ async function annulerSuppression(req, res) {
     const ligne = await ligneDe(req);
     const r = ligne === undefined ? { etat: 'pas-su' } : await reprendreAbonnement({ ligne, owner: u.id, stripe: stripeApi, pret: stripePret });
     abonnement = r.etat;
-    if (r.sub) await ecrireStatut(u.id, ligneDeLAbonnement(r.sub, !!r.sub.livemode), Math.floor(Date.now() / 1000)).catch(() => {});
+    if (r.sub) await ecrireStatut(u.id, ligneDeLAbonnement(r.sub, !!r.sub.livemode), Math.floor(Date.now() / 1000), { provisoire: true }).catch(() => {});
   }
   const abo = abonnement === 'repris' ? ' Ton abonnement continue comme avant.'
     : abonnement === 'pas-su' ? ' Ton abonnement reste résilié pour la fin de la période : reprends-le dans Paramètres → Abonnement.'
@@ -2250,12 +2477,87 @@ async function demandeAide(req, res) {
   const utilisateur = await vendeurExige(req, res);
   if (!utilisateur) return;
   res.setHeader('Cache-Control', 'no-store');
+  // (1er déc., lot aide-question) `vue=config` : le lien de la communauté Discord et « le relais existe » (oui/non).
+  if (req.method === 'GET' && req.query && req.query.vue === 'config') return repondre(res, 200, configAide());
   if (req.method === 'GET') { const r = await listerDemandesAide({ utilisateur }); return repondre(res, r.code, r.corps); }
   const corps = await lireCorpsJson(req);
   if (!corps || typeof corps !== 'object') return repondre(res, 400, { ok: false, raison: 'corps' });
   if (corps.action === 'traitee') { const r = await marquerDemandeTraitee({ utilisateur, corps }); return repondre(res, r.code, r.corps); }
   const r = await envoyerDemandeAide({ utilisateur, corps, pousser: (notif, proprio) => contexteVendeur.run({ owner: proprio }, () => sendPushToAll(notif)) });
   return repondre(res, r.code, r.corps);
+}
+
+// ── LES AVIS DE VRAIS CLIENTS (1er déc., lot avis-clients, api/_lib/avis-clients.js) ─────────────────────────────
+// GET `vue=publics` SANS session : les avis CHOISIS par Julien ET acceptés par leur auteur (prénom, note, texte, mois).
+// GET (session) : faut-il poser la question, et SON avis. GET `vue=tous` : la liste, au PROPRIÉTAIRE seul (403 sinon).
+// POST (session) { action: 'repondre' | 'plus-tard' | 'non-merci' | 'retirer-accord' | 'supprimer' } — toujours SA ligne
+// (l'owner vient de SA session, jamais du corps) ; propriétaire seul : { action: 'publier', owner, publier }.
+async function avisClients(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const vue = String((req.query && req.query.vue) || '');
+  if (req.method === 'GET' && vue === 'publics') {
+    const proprio = await proprioAlertes().catch(() => null);
+    const [choisis, avis] = proprio ? await Promise.all([lirePublies(proprio), tousLesAvis()]) : [undefined, undefined];
+    if (choisis === undefined || avis === undefined) return repondre(res, 503, { ok: false });
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return repondre(res, 200, { ok: true, avis: avisPublics(avis, choisis) });
+  }
+  const u = await utilisateurDe(req);
+  if (!u) return repondre(res, 401, { erreur: 'session' });
+  if (!process.env.SUPABASE_SERVICE_KEY) return repondre(res, 503, { ok: false, raison: 'non-configure' });
+  const owner = String(u.id).toLowerCase();
+  const proprio = await proprioAlertes().catch(() => null);
+  const estProprio = !!proprio && proprio === owner;
+  // La liste et le choix : au propriétaire seul.
+  if (vue === 'tous' || (req.method === 'POST' && req.query && req.query.action === 'publier')) {
+    if (!estProprio) return repondre(res, 403, { ok: false, raison: 'proprietaire' });
+  }
+  if (req.method === 'GET' && vue === 'tous') {
+    const [avis, choisis] = await Promise.all([tousLesAvis(), lirePublies(proprio)]);
+    if (avis === undefined || choisis === undefined) return repondre(res, 503, { ok: false });
+    const ch = new Set(choisis);
+    // Jamais l'identifiant du client à l'écran : un rang ; l'owner sert seulement au geste « Afficher » (propriétaire).
+    return repondre(res, 200, { ok: true, avis: avis.map((a) => ({ id: a.owner, note: a.d.note, texte: a.d.texte || '', accord: a.d.accordPrenom === true, prenom: a.d.accordPrenom ? (a.d.prenom || null) : null, at: a.d.at || null, choisi: ch.has(a.owner) && a.d.accordPrenom === true })) });
+  }
+  const [acc, ligne, avis] = await Promise.all([accesDe(req), ligneDe(req), lireAvis(owner)]);
+  if (acc === undefined || ligne === undefined || avis === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su' });
+  const sub = !acc.proprietaire && ligne && abonnementActif(ligne.statut) ? await abonnementStripeDe(ligne) : null;
+  const etat = aDemander({ proprietaire: acc.proprietaire || estProprio, statut: ligne ? ligne.statut : null, debutMs: debutPaye(sub), avis });
+  const mien = avis && Number.isInteger(avis.note) ? { note: avis.note, texte: avis.texte || '', accordPrenom: avis.accordPrenom === true, prenom: avis.prenom || null, at: avis.at || null } : null;
+  if (req.method === 'GET') return repondre(res, 200, { ok: true, demander: etat.demander, plusTardPossible: etat.plusTardPossible, mien });
+  const corps = await lireCorpsJson(req);
+  if (!corps || typeof corps !== 'object') return repondre(res, 400, { ok: false, raison: 'corps' });
+  const at = new Date().toISOString();
+  if (corps.action === 'publier') {
+    if (!estProprio) return repondre(res, 403, { ok: false, raison: 'proprietaire' });
+    const cible = String(corps.owner || '').toLowerCase();
+    const [tous, choisis] = await Promise.all([tousLesAvis(), lirePublies(proprio)]);
+    if (tous === undefined || choisis === undefined) return repondre(res, 503, { ok: false });
+    const a = tous.find((x) => x.owner === cible);
+    if (!a) return repondre(res, 404, { ok: false, raison: 'avis' });
+    if (corps.publier === true && a.d.accordPrenom !== true) return repondre(res, 409, { ok: false, raison: 'sans-accord' });
+    const liste = corps.publier === true ? [...choisis, cible] : choisis.filter((x) => x !== cible);
+    return (await ecrirePublies(proprio, liste)) ? repondre(res, 200, { ok: true, choisi: corps.publier === true }) : repondre(res, 503, { ok: false, raison: 'ecriture' });
+  }
+  if (corps.action === 'repondre') {
+    if (mien) return repondre(res, 409, { ok: false, raison: 'deja' });
+    if (!etat.demander) return repondre(res, 409, { ok: false, raison: etat.raison || 'pas-maintenant' });
+    const d = normaliserAvis(corps);
+    if (!d) return repondre(res, 400, { ok: false, raison: 'note' });
+    return (await ecrireAvis(owner, { ...d, at })) ? repondre(res, 200, { ok: true }) : repondre(res, 503, { ok: false, raison: 'ecriture' });
+  }
+  if (corps.action === 'plus-tard' || corps.action === 'non-merci') {
+    if (!etat.demander) return repondre(res, 409, { ok: false, raison: etat.raison || 'pas-maintenant' });
+    if (corps.action === 'plus-tard' && !etat.plusTardPossible) return repondre(res, 409, { ok: false, raison: 'plus-tard-deja' });
+    const d = corps.action === 'plus-tard' ? { plusTard: at, at } : { ...(avis || {}), refus: at, at };
+    return (await ecrireAvis(owner, d)) ? repondre(res, 200, { ok: true }) : repondre(res, 503, { ok: false, raison: 'ecriture' });
+  }
+  if (corps.action === 'retirer-accord' || corps.action === 'supprimer') {
+    if (!mien) return repondre(res, 404, { ok: false, raison: 'avis' });
+    const d = corps.action === 'supprimer' ? { refus: at, at } : { ...avis, accordPrenom: false, prenom: null, at: avis.at };
+    return (await ecrireAvis(owner, d)) ? repondre(res, 200, { ok: true }) : repondre(res, 503, { ok: false, raison: 'ecriture' });
+  }
+  return repondre(res, 400, { ok: false, raison: 'action' });
 }
 
 // ── « ENVOYER UN RAPPORT » DE L'EXTENSION (12 nov., ext. 5.371, api/_lib/rapport-extension.js) ──
@@ -2295,7 +2597,7 @@ async function mesures(req, res) {
 // vendeur (api/_lib/etat-public.js). LÉGER : une requête de deux scalaires,
 // gardée 30 s en mémoire, et 30 s au cache de Vercel (`s-maxage`).
 // (12 nov., agent2-fiabilite-prod) Ce que la surveillance lit (ok, serviceKey, owner,
-// `etat.base`) reste PUBLIC ; les oui/non de CONFIGURATION (IA, détourage, Stripe,
+// `etat.base`) reste PUBLIC ; les oui/non de CONFIGURATION (détourage, Stripe,
 // webhook Stripe, e-mails de l'essai) ne disent plus à n'importe qui quelles portes
 // sont posées : ils ne partent (`config`) qu'au PROPRIÉTAIRE de l'installation, avec
 // SA session, et jamais par le cache partagé. Tenu par scripts/audit-sante-publique.cjs.
@@ -2304,25 +2606,30 @@ async function configPourProprietaire(req) {
   const u = await utilisateurDe(req).catch(() => null);
   const proprio = u && u.id ? await proprioAlertes().catch(() => null) : null;
   if (!proprio || String(u.id).toLowerCase() !== proprio) return undefined;
-  return { ia: !!process.env.AI_API_KEY, detourage: !!process.env.PHOTOROOM_API_KEY, stripe: stripePret(), stripeWebhook: !!process.env.STRIPE_WEBHOOK_SECRET, relancesEssai: configurationRelances().pret };
+  return { detourage: !!process.env.PHOTOROOM_API_KEY, stripe: stripePret(), stripeWebhook: !!process.env.STRIPE_WEBHOOK_SECRET, relancesEssai: configurationRelances().pret };
 }
 async function sante(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');
   const config = await configPourProprietaire(req);
   res.setHeader('Cache-Control', config ? 'private, no-store' : 'public, max-age=0, s-maxage=30');
   if (config) res.setHeader('Vary', 'Authorization');
-  const [etat, statut0] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null)]);
+  const [etat, statut0, sonde] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null), lireSondeCaptures().catch(() => null)]);
   // (14 nov., fiabilité prod) GitHub ne lance les sondes que 3 à 4 fois par jour : un état de plus
   // de 15 min est relancé ICI (api/_lib/statut-sondes.js `relancerSondesSiVieilles`), puis relu.
   let statut = statut0;
   const relance = await relancerSondesSiVieilles({ statut: statut0 }).catch(() => null);
   if (relance && relance.ok) { oublierStatutPublic(); statut = await statutPourSante().catch(() => statut0); }
+  // (1er déc.) `captures` : les lectures de Vinted en panne pour TOUS (sonde des captures) — des types et des dates,
+  // `null` = pas su (jamais un feu vert) ; jugé par scripts/audit-sonde-captures.cjs (S11). Écrit en abrégé comme `statut`
+  // (scripts/verifier-production.mjs prend les `clé:` du corps pour des oui/non).
+  const captures = sonde ? capturesPubliques(sonde) : null;
   return repondre(res, 200, {
     ok: true,
     serviceKey: !!process.env.SUPABASE_SERVICE_KEY,
     owner: !!process.env.VRM_OWNER_UID,
     etat,
     statut,
+    captures,
     config,
   });
 }
@@ -2350,6 +2657,9 @@ export default async function handler(req, res) {
   // la fenêtre lue en abrégé, fusionnée ici dans la ligne (api/_lib/commandes-leger.js).
   // (20 nov., lectures-legeres) Les ventes et achats de la session, réduits, compressés, ETag/304.
   if (mode === 'commandes-lire') return routeCommandesLecture(req, res);
+  // (30 nov., S4) La lecture groupée du démarrage : les groupes du magasin (src/magasin/familles.js) lus avec le jeton de
+  // l'appelant (RLS), une réponse au lieu d'une par groupe (api/_lib/demarrage.js).
+  if (mode === 'demarrage') return routeDemarrage(req, res);
   if (mode === 'commandes') {
     if (m === 'POST') { req.body = await lireCorpsJson(req); if (req.body === null) return repondre(res, 400, { ok: false, erreur: 'json' }); }
     return routeCommandes(req, res);
@@ -2377,9 +2687,13 @@ export default async function handler(req, res) {
   if (mode === 'lien-aide') return (m === 'GET' || m === 'POST') ? lienAide(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (14 nov., lot 120)
   if (mode === 'session-extension') return m === 'POST' ? sessionExtension(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'superpdp') return (m === 'GET' || m === 'POST') ? superpdp(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  // (29 nov., lot factures-acheteur) Le lien de la facture pour l'acheteur : SANS session, le jeton seul (api/_lib/facture-lien.js).
+  if (mode === 'facture-lien') return m === 'GET' ? servirLienFacture(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'facture-autre') return m === 'POST' ? factureAutre(req, res) : repondre(res, 405, { erreur: 'POST' });
   if (mode === 'facture-pro') return (m === 'GET' || m === 'POST') ? facturePro(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'photoroom') return (m === 'GET' || m === 'POST') ? photoroom(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  // (28 nov., lot ia-sans-cle) `ia-cle` RETIRÉ : aucune clé IA n'existe plus (l'IA tourne dans le navigateur). Aucune ligne
+  //    `ia_cle` n'avait été rangée (mesuré le 28 nov. : 0).
   if (mode === 'equipe') return (m === 'GET' || m === 'POST') ? equipe(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'communaute') return (m === 'GET' || m === 'POST') ? communaute(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   // (10 nov., lot AR) La page PUBLIQUE d'un formateur (vrm.center/f/<adresse>) : SANS session,
@@ -2405,6 +2719,7 @@ export default async function handler(req, res) {
   if (mode === 'mes-donnees') return m === 'GET' ? mesDonnees(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'signalement') return (m === 'GET' || m === 'POST') ? signalement(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'aide') return (m === 'GET' || m === 'POST') ? demandeAide(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  if (mode === 'avis') return (m === 'GET' || m === 'POST') ? avisClients(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (1er déc., lot avis-clients)
   if (mode === 'rapport-extension') return (m === 'GET' || m === 'POST') ? rapportExtension(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   // (6 nov., v36) Les temps réels (anonymes, agrégés) : recevoir un lot, lire les agrégats (propriétaire).
   // (9 nov.) Le tableau de bord du PROPRIÉTAIRE de l'installation (api/_lib/pilotage.js) :
@@ -2415,10 +2730,21 @@ export default async function handler(req, res) {
     if (!utilisateur) return;
     res.setHeader('Cache-Control', 'no-store');
     // (15 nov.) `&quoi=parcours` : Réglages → Nouveaux comptes (api/_lib/parcours-comptes.js), même garde.
-    const r = req.query && req.query.quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : await routePilotage({ utilisateur });
+    // (5 déc., lot 1 Administration) `&quoi=admin` : la liste des comptes et la santé (api/_lib/admin-comptes.js), même garde.
+    const quoi = req.query && req.query.quoi;
+    const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : await routePilotage({ utilisateur, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } });
     return repondre(res, r.code, r.corps);
   }
   if (mode === 'mesures') return (m === 'GET' || m === 'POST') ? mesures(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  // (5 déc., Administration lot 2) Les visites de l'accueil public : SANS session, listes fermées,
+  // aucun identifiant ni IP rangé (api/_lib/visites-accueil.js, src/visitesAccueil.js).
+  if (mode === 'visite') {
+    if (m !== 'POST') return repondre(res, 405, { erreur: 'POST seulement' });
+    res.setHeader('Cache-Control', 'no-store');
+    const brut = await corpsBrut(req);
+    const r = await recevoirVisite({ corps: brut || (req.body && typeof req.body === 'object' ? req.body : null) });
+    return repondre(res, r.code, r.corps);
+  }
   // (11 nov.) Les alertes de production (api/_lib/alertes-production.js) : PROPRIÉTAIRE
   // seul (403 sinon). GET : les dernières et les interrupteurs ; POST { type, actif }.
   if (mode === 'alertes') {
@@ -2427,6 +2753,8 @@ export default async function handler(req, res) {
     if (!utilisateur) return;
     const corps = m === 'POST' ? await lireCorpsJson(req) : null;
     const r = await routeAlertes({ methode: m, utilisateur, corps, proprio: await proprioAlertes() });
+    // (1er déc.) Au propriétaire seul (routeAlertes l'a vérifié : 200) : l'état de chaque type de lecture Vinted.
+    if (r.code === 200 && r.corps && r.corps.ok) { const sonde = await lireSondeCaptures().catch(() => null); r.corps.captures = sonde ? capturesProprietaire(sonde) : null; }
     return repondre(res, r.code, r.corps);
   }
   // (4 nov.) Paramètres → Mon compte : « Appareils connectés » et « Ce que VRM a fait ».
@@ -2440,5 +2768,20 @@ export default async function handler(req, res) {
   // (8 nov.) Le bilan du mois par e-mail : état, choix, lien « ne plus recevoir ».
   if (mode === 'bilan-mois') return (m === 'GET' || m === 'POST') ? bilanMois(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'mail-essai') return m === 'POST' ? mailEssaiRoute(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
+  // (1er déc., lot mails-cycle) Le bouton d'un e-mail du cycle : lien SIGNÉ ⇒ 302 vers Stripe (portail de CE client,
+  // page de SA facture ouverte) ou la page Abonnement. Aucune session exigée : le lien ne fait qu'ouvrir une page Stripe.
+  if (mode === 'stripe-lien') {
+    if (m !== 'GET') return repondre(res, 405, { erreur: 'GET seulement' });
+    res.setHeader('Cache-Control', 'no-store');
+    const r = await routeStripeLien({ jeton: req.query && req.query.j, lireLigne: ligneAbonnementDe });
+    res.statusCode = 302; res.setHeader('Location', r.location); return res.end();
+  }
+  // (1er déc.) « Ta semaine » par e-mail : état, choix (session), lien « ne plus recevoir » (signé).
+  if (mode === 'bilan-semaine-mail') {
+    if (m !== 'GET' && m !== 'POST') return repondre(res, 405, { erreur: 'GET ou POST' });
+    const r = await routeBilanSemaineMail({ req, methode: m, utilisateurDe, lireCorpsJson, configure: configurationRelances().pret });
+    if (r.page) return pageRelance(res, r.code, r.page.titre, r.page.texte, r.page.action);
+    return repondre(res, r.code, r.corps);
+  }
   return repondre(res, 404, { erreur: 'mode inconnu' });
 }

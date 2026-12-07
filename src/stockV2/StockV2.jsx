@@ -23,20 +23,29 @@
 //  ici : ce composant ne connaît que des clés `cleNum` et appelle les gestes de l'écran.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr, nombre } from '../i18n/index.js';
+import { tr, nombre, langueCourante } from '../i18n/index.js';
 import { requeteDeLaVoix } from '../rechercheVocale.js';
-import MenuPlateforme from '../designV2/MenuPlateforme.jsx';
+import { motsVendeur } from '../profilVendeur.js';   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
 import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » : l'inventaire en cours, les nouveaux N° à écrire
-import { Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Attente, Champ, Vide } from '../natif/index.js';
+import { Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Attente, Champ, Vide, Puce } from '../natif/index.js';
 import ArrivesARanger from '../ArrivesARanger.jsx';   // (20 nov., lot arrivee-scan) les achats arrivés, à numéroter et ranger
 import { ouvrirRetrouver } from '../retrouverColis.js';
 import MeubleDessin from './MeubleDessin.jsx';
+import { placeEnMotsLongue } from './placeMots.js';
+import { InstallationGuidee, Bulles, AideStock } from './Accompagnement.jsx';   // (4 déc., stock-simple) l'accompagnement   // (4 déc., stock-simple) « Garage · Étagère A · 2e rangée, 4e case »
+import { meubleNeuf, placeDe, formeDe, bornesDe, meubleRegle, avecCapacite, avecCapaciteTout, avecDivision, avecFusion, avecHors, caseUtilisable, piecesDe, pieceDe, remplissage, FORMES_ORDRE } from '../stockPlaces.js';
+import { placesCase, divisionsCase, caseFusionnee, caseHors, PLACES_MAX } from '../caseCapacite.js';
 import { AFFICHAGES, COULEURS_MEUBLE, reglagesDe, couleurMeuble } from '../etageres/reglages.js';
 import { ouvrirLigne, fermerLigne, attrsFicheLigne } from '../ficheLigne.js';   // (19 nov., fiche directe) la fiche d'un article est LA fiche de la paire
 import DansFiche from '../DansFiche.jsx';
+import AssistantRangement from '../rangement/AssistantRangement.jsx';   // (28 nov., lot agent-rangement) l'assistant : une conversation, puis le plan
 import './stock-v2.css';
 import './meubles.css';
-import './pont.css';   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
+import './pont.css';
+import { groupesPointures, filtrerPointure, INCONNUE } from '../idees29/tailles.js';
+import { STATUTS, compterStatuts, garderStatut } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) Tout · En ligne · À poster · Vendu, à expédier
+import '../idees29/idees29.css';
+import { ouvrirCompleter, useCompteursCompleter } from '../completer/porte.js';   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
 
 const mouvementReduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 const DUREE_VOL = 260;          // ms : l'article vole dans sa case (NATIF.md : 200–300 ms)
@@ -149,7 +158,7 @@ function Seance({ s, seance, ouverte, fermer }) {
           {prop && viseIci != null ? (
             <p className="sm-propose" data-sr-propose={prop.meubleId + ':' + prop.i} data-sr-propose-suite={derniere && String(derniere) === String(prop.meubleId) ? '' : undefined}>
               <span className="sm-propose-l">{derniere && String(derniere) === String(prop.meubleId) ? tr('sr.ici.suite') : tr('sr.ici.l')}</span>
-              <span className="sm-propose-ou">{prop.meuble} · {tr('sr.ici.case', { r: nombre(prop.rangee), c: nombre(prop.colonne) })}</span>
+              <span className="sm-propose-ou">{(() => { const mm = s.meubles.find((x) => String(x.id) === String(prop.meubleId)); return mm ? placeEnMotsLongue(placeDe(mm, prop.i)) : `${prop.meuble} · ${tr('sr.ici.case', { r: nombre(prop.rangee), c: nombre(prop.colonne) })}`; })()}</span>
             </p>
           ) : null}
           {!s.meubles.length ? <p className="sm-sans" data-sr-sans-case="">{tr('sr.ici.aucunMeuble')}</p>
@@ -199,7 +208,7 @@ function Reponse({ s, f, onDeplacer, onRanger, onVoir, sansTete = false }) {
       {ou ? <>
         <p className="sm-propose" data-sr-etiquette-place="">
           <span className="sm-propose-l">{tr('sm.reponse.ici')}</span>
-          <span className="sm-propose-ou" data-sr-reponse-meuble="">{ou.meuble.name} · {tr('sr.ici.case', { r: nombre(ou.rangee), c: nombre(ou.colonne) })}</span>
+          <span className="sm-propose-ou" data-sr-reponse-meuble="" data-stp-phrase={placeEnMotsLongue(placeDe(ou.meuble, ou.i))}>{placeEnMotsLongue(placeDe(ou.meuble, ou.i))}</span>
         </p>
         <MeubleDessin m={ou.meuble} info={(i) => s.caseInfo(ou.meuble.id, i)} mode="loin" vise={ou.i}/>
       </> : <p className="sm-sans" data-sr-reponse-pas-rangee="">{tr('sr.reponse.pasRangee')}</p>}
@@ -214,21 +223,26 @@ function Reponse({ s, f, onDeplacer, onRanger, onVoir, sansTete = false }) {
 }
 
 // ── « ⋯ » : ce qui n'est pas compté (chacun avec SON geste) et les outils du Stock. ──
-function FeuillePlus({ s, ouverte, fermer }) {
+function FeuillePlus({ s, ouverte, fermer, ouvrirAssistant }) {
   const { Icon } = s;
   const geste = (f) => () => { fermer(); setTimeout(f, 60); };
+  // (29 nov., idees-29) « À compléter » : la saisie en série (N°, prix d'achat, photo…) — atteinte d'ici, jamais imposée.
+  const cpl = useCompteursCompleter();
+  const nCpl = cpl && Number.isFinite(cpl.articles) ? cpl.articles : null;
   return (
     <Feuille ouverte={ouverte} onFermer={fermer} titre={tr('sr.menu.titre')} className="sr-feuille" attrs={{ 'data-sr-plus': '' }}>
-      {s.etats.length ? (
+      {s.etats.length || nCpl !== 0 ? (
         <Groupe titre={tr('sr.menu.verifier')}>
           {s.etats.map((e) => <Rangee key={e.k} titre={e.titre} sousTitre={e.geste} sousLignes={2} ton={e.ambre ? 'ambre' : 'neutre'} fin={e.faire ? 'chevron' : null}
             onClick={e.faire ? geste(e.faire) : null} attrs={{ 'data-sr-etat': e.k }}/>)}
+          {nCpl !== 0 ? <Rangee titre={tr('i29.cpl.titre')} sousTitre={tr('i29.cpl.sous')} valeur={nCpl != null ? nombre(nCpl) : null} fin="chevron" onClick={geste(() => ouvrirCompleter({ sujet: 'tout' }))} attrs={{ 'data-i29-completer': nCpl != null ? String(nCpl) : 'pas-su' }}/> : null}
         </Groupe>) : null}
       <Groupe titre={tr('sr.menu.outils')}>
         <Rangee icone={<Icon name="box" size={22}/>} titre={tr('arv.action')} onClick={geste(() => ouvrirRetrouver('stock', '', 'arrivee'))} attrs={{ 'data-arv-bouton': 'stock-plus' }}/>
         <Rangee icone={<Icon name="camera" size={22}/>} titre={tr('stock.trouverPhoto')} onClick={geste(s.ouvrirPhoto)} attrs={{ 'data-stock-recherche-photo': '' }}/>
         <Rangee icone={<Icon name="scan" size={22}/>} titre={tr('stock.faireInventaire')} onClick={geste(s.ouvrirInventaire)} attrs={{ 'data-stock-inventaire-ouvrir': '' }}/>
         <Rangee icone={<Icon name="box" size={22}/>} titre={tr('sr.places.ajouter')} onClick={geste(s.creerMeuble)} attrs={{ 'data-creer-meuble': '' }}/>
+        {ouvrirAssistant ? <Rangee icone={<Icon name="spark" size={22}/>} titre={tr('rgt.ouvrir')} fin="chevron" onClick={ouvrirAssistant} attrs={{ 'data-rgt-ouvrir': 'menu' }}/> : null}
         <Rangee icone={<Icon name="tag" size={22}/>} titre={tr('sm.menu.etiquetage')} sousTitre={s.etiquetage ? s.etiquetage.resume : ''} fin="chevron" onClick={geste(s.ouvrirEtiquetage)} attrs={{ 'data-sm-vers-etiquetage': '' }}/>
         <Rangee icone={<Icon name="tag" size={22}/>} titre={tr('sr.menu.annonces')} fin="chevron" onClick={geste(s.versAnnonces)} attrs={{ 'data-sr-vers-annonces': '' }}/>
       </Groupe>
@@ -240,39 +254,91 @@ function FeuillePlus({ s, ouverte, fermer }) {
 // Rien n'est écrit avant « Enregistrer » (le plein de la feuille) ; l'écriture est celle du Stock (`s.personnaliserMeuble` →
 // `enregistrerMeuble` : `vrm_meubles` sur main, et la question quand un meuble rétréci fait sortir des paires). Aucun N°
 // n'est touché. « Plus de réglages » ouvre l'éditeur complet d'hier (couleurs de cases, piles, planches).
-function Personnaliser({ s, m, ouverte, fermer }) {
+function Personnaliser({ s, m, ouverte, fermer, ouvrirMeuble = null }) {
+  // (4 déc., stock-simple) « TOUT PERSONNALISABLE » (Julien) : la forme, le nom, la pièce, les rangées (étages, barres,
+  // tiroirs), les cases par rangée (cases, cintres), les articles par place — avec l'APERÇU qui suit chaque toucher ; un
+  // toucher sur une case de l'aperçu la règle seule (articles, diviser en 2 ou 3, grande case, hors service). Rien n'est écrit
+  // avant « Enregistrer » ; les articles délogés sont nommés et rien ne part sans SON « Oui » (`s.reglerMeuble`).
   const { Icon } = s;
-  const [nom, setNom] = React.useState(m ? String(m.name || '') : '');
+  const [brouillon, setBrouillon] = React.useState(() => (m ? meubleRegle(m, {}) : null));
   const [affichage, setAffichage] = React.useState(m ? reglagesDe(m).affichage : 'cartons');
   const [couleur, setCouleur] = React.useState(m ? couleurMeuble(m) : 'ciel');
-  const [cols, setCols] = React.useState(m ? Math.max(1, Number(m.cols) || 1) : 4);
-  const [rows, setRows] = React.useState(m ? Math.max(1, Number(m.rows) || 1) : 3);
+  const [caseChoisie, setCaseChoisie] = React.useState(null);
   const [enCours, setEnCours] = React.useState(false);
-  if (!m) return null;
-  const L = s.limitesMeuble || { cols: 30, rows: 50 };
-  const pas = (quoi, v, set, max) => (
+  if (!m || !brouillon) return null;
+  const forme = formeDe(brouillon);
+  const b = bornesDe(forme);
+  const changer = (ch) => setBrouillon((x) => {
+    const t = ch.type || formeDe(x);
+    const extra = ch.type ? { gravite: t === 'pile' ? true : (formeDe(x) === 'pile' ? false : x.gravite) } : {};
+    let n = meubleRegle(x, { ...ch, ...extra });
+    if (ch.type === 'carton') n = avecCapaciteTout({ ...n, cols: 1, rows: 1 }, 20);
+    return n;
+  });
+  const cols = brouillon.cols, rows = brouillon.rows;
+  const motRangee = forme === 'portant' ? 'barres' : forme === 'commode' ? 'tiroirs' : 'etages';
+  const motCase = forme === 'portant' ? 'cintres' : 'cases';
+  const capTout = (() => { const v = []; for (let i = 0; i < cols * rows; i++) if (caseUtilisable(brouillon, i)) v.push(placesCase(brouillon, i)); return v.length && v.every((x) => x === v[0]) ? v[0] : null; })();
+  const pas = (quoi, v, set, min, max, libelle) => (
     <span className="sm-pas">
-      <BoutonIcone libelle={tr('cqm.meuble.moins', { quoi: tr('cqm.meuble.' + quoi).toLowerCase() })} icone={<Icon name="minus" size={20}/>} indisponible={v <= 1} onClick={() => set(Math.max(1, v - 1))} attrs={{ 'data-sm-perso-moins': quoi }}/>
-      <span className="sm-pas-n" data-sm-perso-n={quoi}>{nombre(v)}</span>
-      <BoutonIcone libelle={tr('cqm.meuble.plus', { quoi: tr('cqm.meuble.' + quoi).toLowerCase() })} icone={<Icon name="plus" size={20}/>} indisponible={v >= max} onClick={() => set(Math.min(max, v + 1))} attrs={{ 'data-sm-perso-plus': quoi }}/>
+      <BoutonIcone libelle={tr('stp.moins', { quoi: libelle })} icone={<Icon name="minus" size={20}/>} indisponible={v <= min} onClick={() => set(Math.max(min, v - 1))} attrs={{ 'data-stp-moins': quoi }}/>
+      <span className="sm-pas-n" data-stp-n={quoi}>{nombre(v)}</span>
+      <BoutonIcone libelle={tr('stp.plus', { quoi: libelle })} icone={<Icon name="plus" size={20}/>} indisponible={v >= max} onClick={() => set(Math.min(max, v + 1))} attrs={{ 'data-stp-plus': quoi }}/>
     </span>
   );
+  // L'aperçu montre ce qui est DÉJÀ rangé, à sa rangée:colonne (le nombre de cases par rangée a pu changer).
+  const c0 = Math.max(1, Number(m.cols) || 1), r0 = Math.max(1, Number(m.rows) || 1);
+  const infoApercu = (j) => { const r = Math.floor(j / cols), c = j % cols; return r < r0 && c < c0 ? s.caseInfo(m.id, r * c0 + c) : null; };
   const enregistrer = async () => {
     if (enCours) return;
     setEnCours(true);
     let ok = false;
-    try { ok = await s.personnaliserMeuble(m.id, { name: nom, cols, rows, couleur, affichage }); } finally { setEnCours(false); }
-    if (ok !== false) fermer();
+    try { ok = await s.reglerMeuble(m.id, { ...brouillon, name: String(brouillon.name || '').trim() || m.name, couleur, reglages: { ...(m.reglages || {}), affichage } }); } finally { setEnCours(false); }
+    if (ok) fermer();
   };
-  const apercu = { ...m, name: nom || m.name, cols, rows, couleur, reglages: { ...(m.reglages || {}), affichage } };
+  const supprimer = async () => { if (await s.reglerMeuble(m.id, null)) fermer(); };
+  const dupliquer = () => { const id = s.dupliquerMeuble(m.id); fermer(); if (id && ouvrirMeuble) setTimeout(() => ouvrirMeuble(id), 340); };
+  const pieces = piecesDe(s.meubles).filter(Boolean);
+  const apercu = { ...brouillon, couleur, reglages: { ...(m.reglages || {}), affichage } };
+  const iC = caseChoisie;
+  const capC = iC != null ? placesCase(brouillon, iC) : 1, divC = iC != null ? divisionsCase(brouillon, iC) : 1;
+  const derniereCol = iC != null && (iC % cols) === cols - 1;
   return (
     <Feuille ouverte={ouverte} onFermer={fermer} titre={tr('cqm.meuble.personnaliser')} detente="pleine" className="sr-feuille sm-feuille"
-      pied={<Bouton variante="plein" chargement={enCours} onClick={enregistrer} attrs={{ 'data-sm-perso-enregistrer': m.id }}>{tr('cqm.meuble.enregistrer')}</Bouton>}
-      attrs={{ 'data-sm-perso': m.id }}>
-      <div className="sm-perso-apercu" aria-hidden="true"><MeubleDessin m={apercu} info={(i) => (i < (Number(m.cols) || 1) * (Number(m.rows) || 1) ? s.caseInfo(m.id, i) : null)} mode="loin"/></div>
+      pied={<Bouton variante="plein" chargement={enCours} onClick={enregistrer} attrs={{ 'data-sm-perso-enregistrer': m.id, 'data-stp-enregistrer': m.id }}>{tr('cqm.meuble.enregistrer')}</Bouton>}
+      attrs={{ 'data-sm-perso': m.id, 'data-stp-editeur': m.id }}>
+      <div className="sm-perso-apercu stp-apercu" data-stp-apercu={`${cols}x${rows}`}>
+        <MeubleDessin m={apercu} info={infoApercu} mode="pres" vise={iC} onCase={(i) => setCaseChoisie(i === iC ? null : i)}/>
+        <p className="sm-aide" data-stp-aide-case="">{tr('stp.toucheCase')}</p>
+      </div>
+      {iC != null ? (
+        <Groupe titre={tr('stp.cetteCase', { r: Math.floor(iC / cols) + 1, c: (iC % cols) + 1 })} attrs={{ 'data-stp-case': String(iC) }}>
+          <Rangee titre={tr('stp.articlesIci')} sousTitre={tr('stp.articlesIciEx')} valeur={pas('case-places', capC, (v) => setBrouillon((x) => avecCapacite(x, iC, v)), 1, PLACES_MAX, tr('stp.articlesIci').toLowerCase())}/>
+          <Rangee titre={tr('stp.diviser')} valeur={<span className="stp-choix">{[1, 2, 3].map((n) => <Puce key={n} className="n-i29-puce" presse={divC === n} onClick={() => setBrouillon((x) => avecDivision(x, iC, n))} attrs={{ 'data-stp-diviser': n }}><span className="n-i29-pilule">{n === 1 ? tr('stp.diviser.non') : tr('stp.diviser.n', { n })}</span></Puce>)}</span>}/>
+          {!derniereCol ? <Rangee titre={tr('stp.grande')} sousTitre={tr('stp.grandeEx')} fin={caseFusionnee(brouillon, iC) ? 'coche' : null} onClick={() => setBrouillon((x) => avecFusion(x, iC))} attrs={{ 'data-stp-grande': String(iC), 'aria-pressed': caseFusionnee(brouillon, iC) ? 'true' : 'false' }}/> : null}
+          <Rangee titre={tr('stp.horsService')} sousTitre={tr('stp.horsServiceEx')} fin={caseHors(brouillon, iC) ? 'coche' : null} onClick={() => setBrouillon((x) => avecHors(x, iC))} attrs={{ 'data-stp-hors': String(iC), 'aria-pressed': caseHors(brouillon, iC) ? 'true' : 'false' }}/>
+        </Groupe>) : null}
       <Groupe>
-        <div className="sm-carte-pad"><Champ libelle={tr('cqm.meuble.nom')} valeur={nom} onChange={setNom} attrs={{ 'data-sm-perso-nom': '', maxLength: 40 }}/></div>
+        <div className="sm-carte-pad"><Champ libelle={tr('cqm.meuble.nom')} valeur={String(brouillon.name || '')} onChange={(v) => setBrouillon((x) => ({ ...x, name: v }))} attrs={{ 'data-sm-perso-nom': '', maxLength: 40 }}/></div>
       </Groupe>
+      <Groupe titre={tr('stp.forme')}>
+        <div className="sm-carte-pad stp-formes" role="group" aria-label={tr('stp.forme')}>
+          {FORMES_ORDRE.map((t) => <Puce key={t} className="n-i29-puce" presse={forme === t} onClick={() => changer({ type: t })} attrs={{ 'data-stp-forme': t }}><span className="n-i29-pilule">{tr('etag.type.' + t)}</span></Puce>)}
+        </div>
+      </Groupe>
+      <Groupe titre={tr('stp.piece')} pied={tr('stp.pieceEx')}>
+        <div className="sm-carte-pad"><Champ libelle={tr('stp.piece')} valeur={String(brouillon.piece || '')} onChange={(v) => setBrouillon((x) => ({ ...x, piece: v }))} attrs={{ 'data-stp-piece': '', maxLength: 40, placeholder: tr('stp.piecePh') }}/></div>
+        {pieces.length ? <div className="sm-carte-pad stp-formes">{pieces.map((p) => <Puce key={p} className="n-i29-puce" presse={pieceDe(brouillon) === p} onClick={() => setBrouillon((x) => ({ ...x, piece: p }))} attrs={{ 'data-stp-piece-choix': p }}><span className="n-i29-pilule">{p}</span></Puce>)}</div> : null}
+      </Groupe>
+      {forme !== 'carton' ? (
+        <Groupe titre={tr('cqm.meuble.cases')} pied={tr('stp.total', { n: nombre(remplissage(brouillon, {}).total) })}>
+          <Rangee titre={tr('stp.' + motRangee)} valeur={pas('rangees', rows, (v) => changer({ rows: v }), 1, b.rowsMax, tr('stp.' + motRangee).toLowerCase())}/>
+          {b.colsMax > 1 ? <Rangee titre={tr(motRangee === 'barres' ? 'stp.cintresPar.barres' : motRangee === 'tiroirs' ? 'stp.casesPar.tiroirs' : 'stp.casesPar.etages')} valeur={pas('colonnes', cols, (v) => changer({ cols: v }), 1, b.colsMax, tr('stp.' + motCase).toLowerCase())}/> : null}
+          <Rangee titre={tr('stp.parPlace')} sousTitre={tr('stp.parPlaceEx')} valeur={pas('par-place', capTout || 1, (v) => setBrouillon((x) => avecCapaciteTout(x, v)), 1, PLACES_MAX, tr('stp.parPlace').toLowerCase())}/>
+        </Groupe>) : (
+        <Groupe titre={tr('cqm.meuble.cases')}>
+          <Rangee titre={tr('stp.parPlace')} sousTitre={tr('stp.cartonEx')} valeur={pas('par-place', capTout || 1, (v) => setBrouillon((x) => avecCapaciteTout(x, v)), 1, PLACES_MAX, tr('stp.parPlace').toLowerCase())}/>
+        </Groupe>)}
       <Groupe titre={tr('cqm.meuble.style')}>
         <div className="sm-carte-pad">
           <Segmente libelle={tr('cqm.meuble.style')} valeur={affichage} onChange={setAffichage} options={AFFICHAGES.map((a) => ({ cle: a, libelle: tr('cqm.meuble.style.' + a) }))}/>
@@ -282,13 +348,116 @@ function Personnaliser({ s, m, ouverte, fermer }) {
         {COULEURS_MEUBLE.map((c) => <Rangee key={c} icone={<i className="vrm-etag-pastille" data-couleur={c} aria-hidden="true"/>} titre={tr('etag.couleur.' + c)} fin={couleur === c ? 'coche' : null}
           onClick={() => setCouleur(c)} attrs={{ 'data-sm-perso-couleur': c, 'aria-pressed': couleur === c ? 'true' : 'false' }}/>)}
       </Groupe>
-      <Groupe titre={tr('cqm.meuble.cases')} pied={tr('cqm.meuble.total', { n: cols * rows })}>
-        <Rangee titre={tr('cqm.meuble.colonnes')} valeur={pas('colonnes', cols, setCols, L.cols)}/>
-        <Rangee titre={tr('cqm.meuble.rangees')} valeur={pas('rangees', rows, setRows, L.rows)}/>
-      </Groupe>
       <Groupe>
+        <Rangee icone={<Icon name="copy" size={22}/>} titre={tr('stp.dupliquer')} onClick={dupliquer} attrs={{ 'data-stp-dupliquer': m.id }}/>
+        <Rangee icone={<Icon name="trash" size={22}/>} titre={tr('stp.supprimer')} onClick={supprimer} attrs={{ 'data-stp-supprimer': m.id }}/>
         <Rangee titre={tr('sr.place.modifier')} fin="chevron" onClick={() => { fermer(); setTimeout(() => s.modifierMeuble(m), 60); }} attrs={{ 'data-sr-modifier-meuble': m.id }}/>
       </Groupe>
+    </Feuille>
+  );
+}
+
+// ── (4 déc., stock-simple) « ALLER CHERCHER » — la séance inverse de « Ranger » : une vendue à la fois, sa photo et son N° en
+//    grand, « Elle est ici : Étagère A · 2e rangée, 4e case », la case allumée ; « C'est sorti » libère la case (la sortie
+//    d'hier, annulable 5 s). Rien n'est deviné : une vendue sans case n'est pas ici (elle a sa feuille « on ne sait pas »).
+function AllerChercher({ s, cles, ouverte, fermer }) {
+  const { Icon } = s;
+  const [faits, setFaits] = React.useState([]);
+  React.useEffect(() => { if (ouverte) setFaits([]); }, [ouverte]);
+  const reste = (cles || []).filter((k) => !faits.includes(k));
+  const k = reste[0] || null;
+  const f = k ? s.ficheDe(k) : null;
+  const ou = f ? s.ouEst(f) : null;
+  const phrase = ou ? placeEnMotsLongue(placeDe(ou.meuble, ou.i)) : '';
+  const sorti = () => { if (!k) return; s.sortirVendue(k); setFaits((x) => [...x, k]); };
+  const passer = () => { if (k) setFaits((x) => [...x, k]); };
+  return (
+    <Feuille ouverte={ouverte} onFermer={fermer} titre={tr('stp.chercher.titre')} detente="pleine" className="sr-feuille sm-feuille"
+      pied={k ? <Bouton variante="plein" onClick={sorti} attrs={{ 'data-stp-sorti': k }}>{tr('stp.chercher.sorti')}</Bouton> : null}
+      attrs={{ 'data-stp-chercher': String(reste.length) }}>
+      {!k ? (
+        <div className="sm-fin" role="status" data-stp-chercher-fin={String(faits.length)}>
+          <span className="sm-fin-ic" aria-hidden="true"><Icon name="check" size={30}/></span>
+          <p className="sm-fin-titre">{tr('stp.chercher.fin')}</p>
+          <Bouton variante="texte" onClick={fermer}>{tr('vsc.fermer')}</Bouton>
+        </div>
+      ) : (
+        <div className="sm-seance" data-stp-chercher-courant={k}>
+          {(cles || []).length > 1 ? <p className="sm-reste">{tr('stp.chercher.reste', { n: reste.length })}</p> : null}
+          <div className="sm-article sm-seance-corps" key={k}>
+            <span className="sm-article-photo">{f && f.photo ? <img src={f.photo} alt="" decoding="async"/> : <Icon name="box" size={30}/>}</span>
+            <span className="sm-article-txt">
+              <Plaque numero={f ? f.numero : k} grand/>
+              <span className="sm-article-titre">{(f && f.title) || '—'}</span>
+            </span>
+          </div>
+          {ou ? <>
+            <p className="sm-propose" data-stp-chercher-ou={phrase}>
+              <span className="sm-propose-l">{tr('stp.chercher.ici')}</span>
+              <span className="sm-propose-ou">{phrase}</span>
+            </p>
+            <MeubleDessin m={ou.meuble} info={(i) => s.caseInfo(ou.meuble.id, i)} mode="loin" vise={ou.i}/>
+          </> : <p className="sm-sans">{tr('vsc.ou')}</p>}
+          <div className="sm-gestes-bas"><Bouton variante="texte" attrs={{ 'data-stp-passer': k }} onClick={passer}>{tr('stp.chercher.passer')}</Bouton></div>
+        </div>
+      )}
+    </Feuille>
+  );
+}
+
+// ── UNE PAIRE VENDUE SANS CASE (4 déc., Julien : « tu dis juste que tu sais pas où c'est, mais tu fais un beau pop-up ») ──
+// Rien n'est deviné : VRM ne sait pas où elle est (aucune case), il le DIT, avec la paire en grand. Aucune écriture.
+// (4 déc., sortis-remettre) « SORTIS CAR PARTIS » — dans TOUTES les vues du Stock 2D (avant : la vue Articles seulement).
+// Le journal des cases libérées toutes seules (colis parti, 14 jours). « Remettre » : SA case si elle a de la place,
+// sinon l'article attend dans « À ranger ». JAMAIS pour un article vendu et pas annulé (`peut`, la preuve de vente) :
+// sa ligne dit qu'il est chez son acheteur, sans bouton. Rien n'est jamais remis tout seul.
+const SORTIS_MONTRES = 3;
+function SortisCarPartis({ s }) {
+  const [tous, setTous] = React.useState(false);
+  const liste = Array.isArray(s.sortis) ? s.sortis : [];
+  if (!liste.length) return null;
+  const vus = tous ? liste : liste.slice(0, SORTIS_MONTRES);
+  const sous = (x) => [x.itemName && x.itemName !== 'Meuble supprimé' ? x.itemName : '', x.jour, `${x.plateforme || 'Vinted'} : ${x.statut || tr('stock.colisParti')}`].filter(Boolean).join(' · ');
+  return (
+    <div className="sm-bloc" data-stock-sortis-meubles={liste.length}>
+      <Groupe titre={tr('stp.sortis.titre', { n: liste.length })} pied={tr('stp.sortis.pied')} attrs={{ 'data-sr-groupe': 'sortis' }}>
+        {vus.map((x) => (
+          <Rangee key={x.cle} titre={x.titre || tr('stp.sortis.sansTitre')} lignes={2} plaque={<Plaque numero={x.num}/>} sousTitre={x.peut ? sous(x) : tr('stp.sortis.chezAcheteur')}
+            fin={x.peut ? <Bouton variante="teinte" attrs={{ 'data-stock-remettre-meuble': x.cle, 'aria-label': tr('stp.sortis.remettreN', { num: String(x.num) }) }} onClick={() => s.remettreSorti(x)}>{tr('stock.remettre')}</Bouton> : null}
+            attrs={{ 'data-stock-sorti-meuble': x.cle, 'data-stock-sorti-peut': x.peut ? '1' : '0' }}/>
+        ))}
+      </Groupe>
+      {liste.length > vus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-stock-sortis-tous': '' }} onClick={() => setTous(true)}>{tr('sm.voirAutres', { n: liste.length - vus.length })}</Bouton></div> : null}
+    </div>
+  );
+}
+
+function FeuilleVendueSansCase({ s, l, fermer, ouvrirFiche }) {
+  const { Icon } = s;
+  const f = l && l.cle ? s.ficheDe(l.cle) : null;
+  const photo = (l && l.photo) || (f && f.photo) || '';
+  return (
+    <Feuille ouverte={!!l} onFermer={fermer} titre={tr('vsc.titre')} className="sr-feuille sm-feuille" attrs={{ 'data-vsc-feuille': l ? l.cle : '' }}
+      pied={l ? <div className="sm-gestes-bas">
+        {f ? <Bouton variante="teinte" icone={<Icon name="tag" size={18}/>} attrs={{ 'data-vsc-fiche': l.cle }} onClick={() => { fermer(); setTimeout(() => ouvrirFiche(l), 320); }}>{tr('vsc.fiche')}</Bouton> : null}
+        <Bouton variante="texte" attrs={{ 'data-vsc-fermer': '' }} onClick={fermer}>{tr('vsc.fermer')}</Bouton>
+      </div> : null}>
+      {l ? (
+        <div className="sm-seance sm-vsc">
+          <div className="sm-vsc-paire">
+            <span className="sm-vsc-photo">{photo ? <img src={photo} alt="" decoding="async"/> : <Icon name="box" size={40}/>}</span>
+            <Plaque numero={l.numero} grand/>
+            <span className="sm-article-titre sm-vsc-titre">{l.titre || '—'}</span>
+          </div>
+          <div className="sm-vsc-ou" role="status" data-vsc-ou="inconnu">
+            <span className="sm-vsc-ic" aria-hidden="true"><Icon name="search" size={22}/></span>
+            <span className="sm-vsc-txt">
+              <span className="sm-vsc-l">{tr('vsc.ou')}</span>
+              <span className="sm-aide">{tr('vsc.pourquoi')}</span>
+            </span>
+          </div>
+        </div>
+      ) : null}
     </Feuille>
   );
 }
@@ -360,11 +529,55 @@ function useGlisserCase(s, m) {
 }
 
 // ── TOUS LES MEUBLES : la vue d'ensemble, puis un meuble zoomé ────────────────
-function Meubles({ s, zoom, setZoom, vise }) {
+// ── (4 déc., stock-simple) « QUEL MEUBLE ? » : les six formes, puis l'éditeur s'ouvre sur le meuble neuf. ──
+function ChoixForme({ s, ouverte, fermer, piece, ouvrir }) {
+  const { Icon } = s;
+  const choisir = (type) => { const id = s.ajouterMeubleForme({ type, piece }); fermer(); if (id) setTimeout(() => ouvrir(id), 340); };
+  return (
+    <Feuille ouverte={ouverte} onFermer={fermer} titre={tr('stp.quelMeuble')} className="sr-feuille sm-feuille" attrs={{ 'data-stp-choix-forme': '' }}>
+      <div className="stp-grille-formes">
+        {FORMES_ORDRE.map((t) => (
+          <button key={t} type="button" className="stp-forme-tuile" data-stp-nouveau={t} onClick={() => choisir(t)}>
+            <span className="stp-forme-dessin" aria-hidden="true"><MeubleDessin m={meubleNeuf({ id: 'ex-' + t, type: t, name: '' })} info={() => null} mode="loin"/></span>
+            <span className="stp-forme-nom">{tr('etag.type.' + t)}</span>
+            <span className="sm-aide">{tr('stp.forme.' + t)}</span>
+          </button>
+        ))}
+      </div>
+      {Icon ? null : null}
+    </Feuille>
+  );
+}
+
+// (4 déc., stock-simple) Le contenu d'un meuble ouvert : chaque article, sa place, son état.
+function ContenuMeuble({ s, m, onArticle }) {
+  const lignes = [];
+  const cols = Math.max(1, Number(m.cols) || 1), rows = Math.max(1, Number(m.rows) || 1);
+  for (let i = 0; i < cols * rows; i++) {
+    const o = s.caseInfo(m.id, i); if (!o) continue;
+    (o.articles || [o]).forEach((a, rang) => lignes.push({ a, i, rang }));
+  }
+  if (!lignes.length) return <p className="sm-sans" data-stp-contenu="0">{tr('stp.meubleVide')}</p>;
+  return (
+    <Groupe titre={tr('stp.contenu', { n: nombre(lignes.length) })} attrs={{ 'data-stp-contenu': lignes.length }}>
+      {lignes.map(({ a, i, rang }) => { const f = a.cle ? s.ficheDe(a.cle) : null; const vendue = a.etat === 'vendue';
+        return <Rangee key={a.cle + ':' + i} vignette={<Vignette src={(f && f.photo) || ''} alt=""/>} titre={(f && f.title) || tr('stp.sansFiche')} lignes={2} plaque={<Plaque numero={a.num} doublon={!!a.double}/>}
+          sousTitre={[vendue ? tr('stp.aSortirMaj') : '', placeEnMotsLongue(placeDe(m, i, rang), { avecPiece: false })].filter(Boolean).join(' · ')} fin="chevron"
+          onClick={() => onArticle(i, a.cle)} attrs={{ 'data-stp-article': a.cle, 'data-stp-vendue': vendue ? '' : undefined }}/>; })}
+    </Groupe>
+  );
+}
+
+function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation = null }) {
   const { Icon } = s;
   const m = zoom ? s.meubles.find((x) => String(x.id) === String(zoom)) : null;
   const [perso, setPerso] = React.useState(null);
   const [piece, setPiece] = React.useState(false);
+  const [choixForme, setChoixForme] = React.useState(false);
+  const [pieceChoisie, setPieceChoisieEtat] = React.useState(() => { try { return localStorage.getItem('vrm_stock_piece'); } catch (_) { return null; } });
+  const setPieceChoisie = (v) => { setPieceChoisieEtat(v); try { if (v == null) localStorage.removeItem('vrm_stock_piece'); else localStorage.setItem('vrm_stock_piece', v); } catch (_) {} };
+  const longRef = React.useRef(null);
+  const ouvrirNeuf = (id) => { setZoom(String(id)); setTimeout(() => setPerso(String(id)), 60); };
   const glisser = useGlisserCase(s, m);
   if (m) {
     const c = s.compteMeuble(m);
@@ -381,49 +594,186 @@ function Meubles({ s, zoom, setZoom, vise }) {
           <MeubleDessin m={m} info={(i) => s.caseInfo(m.id, i)} mode="pres" vise={vise && String(vise.m) === String(m.id) ? vise.i : null} onCase={(i) => s.toucherCase(m.id, i)}/>
         </div>
         <p className="sm-aide">{tr('sm.zoom.aide')}</p>
+        <ContenuMeuble s={s} m={m} onArticle={(i, k) => s.toucherArticle(m.id, i, k)}/>
         {/* (20 nov., « ce qui manque ») « Personnaliser » (page native) et « La pièce » (l'ordre des meubles) remplacent
             « Modifier » et Monter / Descendre ici ; l'éditeur complet reste derrière « Personnaliser ». */}
         <div className="sm-gestes">
           <Bouton variante="teinte" icone={<Icon name="pencil" size={18}/>} attrs={{ 'data-sm-perso-ouvrir': m.id }} onClick={() => setPerso(String(m.id))}>{tr('cqm.meuble.personnaliser')}</Bouton>
           {s.meubles.length > 1 ? <Bouton variante="texte" attrs={{ 'data-sm-piece-ouvrir': '' }} onClick={() => setPiece(true)}>{tr('cqm.piece.titre')}</Bouton> : null}
         </div>
-        <Personnaliser key={'p' + m.id + ':' + (perso || '')} s={s} m={m} ouverte={perso === String(m.id)} fermer={() => setPerso(null)}/>
+        <Personnaliser key={'p' + m.id + ':' + (perso || '')} s={s} m={m} ouverte={perso === String(m.id)} fermer={() => setPerso(null)} ouvrirMeuble={(id) => { setZoom(String(id)); setTimeout(() => setPerso(String(id)), 60); }}/>
         <LaPiece s={s} ouverte={piece} fermer={() => setPiece(false)}/>
       </section>
     );
   }
-  return (
-    <section className="sm-tous" data-sr-places={s.meubles.length} data-sm-tous={s.meubles.length}>
-      {/* (21 nov., ux-reglages, audit design n° 29) Aucun meuble : le `Vide` natif (une icône, une phrase, « Créer mon
-          premier meuble ») à la place de la carte « Comment marche le Stock » permanente (l'explication reste derrière le « ? »). */}
-      {s.meubles.length === 0 ? <Vide icone={Icon ? <Icon name="grid" size={40}/> : null} phrase={tr('uxr.vide.stock')} detail={tr('uxr.vide.stockDetail')}
-        action={<Bouton variante="teinte" attrs={{ 'data-creer-meuble': '', 'data-ux-vide-geste': 'meuble' }} onClick={s.creerMeuble}>{tr('uxr.vide.stockGeste')}</Bouton>}/> : null}
-      {s.meubles.map((x) => { const c = s.compteMeuble(x); return (
-        <button key={x.id} type="button" className="sm-tuile" data-sr-place-ouvrir={x.id} data-sm-tuile={x.id} data-sm-large={Number(x.cols) >= 6 ? '' : undefined} onClick={() => setZoom(String(x.id))}
+  // (28 nov., lot agent-rangement) Les meubles groupés par PIÈCE dès qu'il y en a deux (le champ `piece` posé par l'assistant) ;
+  // dans chaque pièce, l'ordre d'hier. Une seule pièce (ou aucune) : la liste d'hier, sans titre.
+  const pieces = [];
+  for (const x of s.meubles) { const p = typeof x.piece === 'string' && x.piece.trim() ? x.piece.trim() : ''; let g = pieces.find((y) => y.nom === p); if (!g) { g = { nom: p, meubles: [] }; pieces.push(g); } g.meubles.push(x); }
+  const parPiece = pieces.length > 1;
+  // (4 déc., stock-simple) Plusieurs pièces : un sélecteur en haut (« Toutes », puis chaque pièce) ; le choix est une commodité
+  // de cet appareil. Appui long sur un meuble ⇒ « La pièce » (le déplacer) ; « + Ajouter » demande la forme.
+  const pieceVue = pieces.some((g) => g.nom === pieceChoisie) ? pieceChoisie : null;
+  const appuiLong = (id) => ({ onPointerDown: () => { clearTimeout(longRef.current); longRef.current = setTimeout(() => { longRef.current = 'fait'; setPiece(true); }, 550); },
+    onPointerUp: () => { if (longRef.current !== 'fait') clearTimeout(longRef.current); }, onPointerLeave: () => { if (longRef.current !== 'fait') clearTimeout(longRef.current); },
+    onClickCapture: (e) => { if (longRef.current === 'fait') { longRef.current = null; e.preventDefault(); e.stopPropagation(); } }, onContextMenu: (e) => e.preventDefault(), 'data-stp-tuile': id });
+  const tuile = (x) => { const c = s.compteMeuble(x); return (
+        <button key={x.id} type="button" className="sm-tuile" {...appuiLong(x.id)} data-sr-place-ouvrir={x.id} data-sm-tuile={x.id} data-sm-large={Number(x.cols) >= 6 ? '' : undefined} onClick={() => setZoom(String(x.id))}
           aria-label={`${x.name} · ${tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) })}${c.aSortir ? ' · ' + tr('sr.places.aSortir', { n: c.aSortir }) : ''}`}>
           <span className="sm-tuile-tete">
-            <span className="sm-tuile-nom">{x.name}</span>
+            <span className="sm-tuile-nom">{x.name}{x.porte ? <span className="sm-tuile-porte" data-sm-porte="">{tr('rgt.porte')}</span> : null}</span>
             <span className="sm-tuile-n">{tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) })}{c.aSortir ? <span className="sm-tuile-sortir" data-sr-a-sortir={c.aSortir}> · {tr('sr.places.aSortir', { n: c.aSortir })}</span> : null}</span>
           </span>
           <MeubleDessin m={x} info={(i) => s.caseInfo(x.id, i)} mode="loin" vise={vise && String(vise.m) === String(x.id) ? vise.i : null}/>
-        </button>); })}
-      {s.meubles.length ? <button type="button" className="sm-tuile sm-tuile-ajout" data-creer-meuble="" onClick={s.creerMeuble}>+ {tr('sr.places.ajouter')}</button> : null}
+        </button>); };
+  return (
+    <section className="sm-tous" data-sr-places={s.meubles.length} data-sm-tous={s.meubles.length} data-sm-pieces={parPiece ? pieces.length : undefined}>
+      {s.meubles.length ? <button type="button" className="sm-assistant" data-rgt-ouvrir="" onClick={ouvrirAssistant}>
+        <span className="sm-assistant-ic" aria-hidden="true">{Icon ? <Icon name="spark" size={20}/> : null}</span>
+        <span className="sm-assistant-mots"><span className="sm-assistant-titre">{tr('rgt.ouvrir')}</span><span className="sm-assistant-detail">{tr('rgt.ouvrirDetail')}</span></span>
+      </button> : null}
+      {/* (21 nov., ux-reglages, audit design n° 29) Aucun meuble : le `Vide` natif (une icône, une phrase, « Créer mon
+          premier meuble ») à la place de la carte « Comment marche le Stock » permanente (l'explication reste derrière le « ? »). */}
+      {s.meubles.length === 0 ? <Vide icone={Icon ? <Icon name="grid" size={40}/> : null} phrase={tr('uxr.vide.stock')} detail={tr('uxr.vide.stockDetail')}
+        action={<span className="sm-vide-gestes">{ouvrirInstallation ? <Bouton variante="teinte" icone={Icon ? <Icon name="grid" size={18}/> : null} attrs={{ 'data-stp-installer': 'vide' }} onClick={ouvrirInstallation}>{tr('stp.inst.titre')}</Bouton> : null}<Bouton variante="texte" icone={Icon ? <Icon name="spark" size={18}/> : null} attrs={{ 'data-rgt-ouvrir': 'vide' }} onClick={ouvrirAssistant}>{tr('rgt.ouvrir')}</Bouton>
+          <Bouton variante="texte" attrs={{ 'data-creer-meuble': '', 'data-ux-vide-geste': 'meuble' }} onClick={s.creerMeuble}>{tr('uxr.vide.stockGeste')}</Bouton></span>}/> : null}
+      {parPiece ? (
+        <div className="n-i29-puces stp-pieces" role="toolbar" aria-label={tr('stp.pieces')} data-stp-pieces={pieces.length} data-stp-piece-vue={pieceVue == null ? 'toutes' : pieceVue || '-'}>
+          <Puce className="n-i29-puce" presse={pieceVue == null} onClick={() => setPieceChoisie(null)} attrs={{ 'data-stp-piece-puce': 'toutes' }}><span className="n-i29-pilule">{tr('stp.toutes')}</span></Puce>
+          {pieces.map((g) => <Puce key={'pp:' + g.nom} className="n-i29-puce" presse={pieceVue === g.nom} onClick={() => setPieceChoisie(g.nom)} attrs={{ 'data-stp-piece-puce': g.nom || '-' }}>
+            <span className="n-i29-pilule">{g.nom || tr('rgt.piece.defaut')}{' '}<span className="n-i29-n">{nombre(g.meubles.length)}</span></span></Puce>)}
+        </div>) : null}
+      {parPiece ? pieces.filter((g) => pieceVue == null || g.nom === pieceVue).map((g) => <React.Fragment key={'p:' + g.nom}><h2 className="sm-piece" data-sm-piece-titre={g.nom || '-'}>{g.nom || tr('rgt.piece.defaut')}</h2>{g.meubles.map(tuile)}</React.Fragment>) : s.meubles.map(tuile)}
+      {s.meubles.length ? <button type="button" className="sm-tuile sm-tuile-ajout" data-creer-meuble="" data-stp-ajouter="" onClick={() => setChoixForme(true)}>+ {tr('sr.places.ajouter')}</button> : null}
+      {s.meubles.length ? <p className="sm-aide" data-stp-aide-long="">{tr('stp.appuiLong')}</p> : null}
+      <ChoixForme s={s} ouverte={choixForme} fermer={() => setChoixForme(false)} piece={pieceVue || ''} ouvrir={ouvrirNeuf}/>
+      <LaPiece s={s} ouverte={piece} fermer={() => setPiece(false)}/>
+      {zoom ? null : (perso ? (() => { const mp = s.meubles.find((x) => String(x.id) === String(perso)); return mp ? <Personnaliser key={'pn' + mp.id} s={s} m={mp} ouverte fermer={() => setPerso(null)} ouvrirMeuble={ouvrirNeuf}/> : null; })() : null)}
     </section>
+  );
+}
+
+// ── L'ÉTAGÈRE EN PHOTOS (1er déc., lot etagere-a-poster) ─────────────────────────────────────────────────────────────────
+// Julien : « L'étagère doit être plus visuelle et plus belle […] pour voir ce qui reste à poster quand je regarde l'étagère. »
+// Chaque meuble, étage par étage, chaque place = la PHOTO de l'article, sa plaque N° ; « À poster » (fiche préparée, pas encore
+// publiée) en pointillé avec son mot, « À expédier » (vendue, encore là) avec le sien ; une place libre reste discrète. Le filtre
+// de statut ESTOMPE ce qui n'en est pas (la place ne bouge pas : on garde le plan sous les yeux). Une VUE : le toucher d'une
+// place est celui du meuble (`s.toucherCase` : fiche, sortie d'une vendue, poser) — aucune donnée écrite ici.
+function Etagere({ s, statut }) {
+  const { Icon } = s;
+  if (!s.meubles.length) return null;
+  return (
+    <section className="et-etagere" data-et-etagere={s.meubles.length}>
+      {s.meubles.map((m) => {
+        const cols = Math.max(1, Number(m.cols) || 1), rows = Math.max(1, Number(m.rows) || 1);
+        const c = s.compteMeuble(m);
+        const etages = [];
+        let unitesMax = cols;
+        // Un ARTICLE sur sa place : sa photo, son mot, sa plaque N° (le même dessin pour une case seule ou partagée).
+        const article = (o, attrs, label, onClick) => {
+          const st = o.double ? 'doublon' : (o.etat === 'vendue' ? 'vendue' : o.statut || (o.etat === 'aposter' ? 'aposter' : ''));
+          const estompe = statut && statut !== 'tout' && (o.statut || '') !== statut;
+          const mot = st === 'aposter' ? tr('et.statut.aposter') : st === 'vendue' ? tr('et.case.vendue') : '';
+          return (
+            <button type="button" className="et-place is-prise" {...attrs} data-case-num={o.cle || undefined} data-et-statut={st || 'aucun'} data-et-estompe={estompe ? '' : undefined}
+              aria-label={[tr('natif.plaque.numero', { numero: String(o.num) }), o.titre, mot, label].filter(Boolean).join(' · ')} onClick={onClick}>
+              <span className="et-photo" aria-hidden="true">{o.photo ? <img src={o.photo} alt="" loading="lazy" decoding="async" draggable="false"/> : <span className="et-sans">{Icon ? <Icon name="box" size={22}/> : null}</span>}</span>
+              {mot ? <span className="et-mot" aria-hidden="true" data-et-mot={st}>{mot}</span> : null}
+              <span className="et-plaque" aria-hidden="true"><Plaque numero={o.num} doublon={!!o.double}/></span>
+            </button>);
+        };
+        for (let r = 0; r < rows; r++) {
+          const places = [];
+          let unites = 0;
+          for (let k = 0; k < cols; k++) {
+            const i = r * cols + k;
+            const o = s.caseInfo(m.id, i);
+            const id = String(m.id) + ':' + i;
+            const ou = tr('et.ou', { r: r + 1, c: k + 1 });
+            const arts = o && Array.isArray(o.articles) ? o.articles : (o ? [o] : []);
+            const tient = Math.max(1, (o && Number(o.places)) || 1);
+            // (1er déc., lot etagere-plusieurs) UNE CASE QUI TIENT PLUSIEURS ARTICLES : ils sont posés CÔTE À CÔTE sur la planche
+            // (chacun sa photo et SA plaque N° — jamais un N° pour deux), la place qui reste en creux, « 2/4 » dans le coin.
+            // La case s'élargit de ce qu'elle tient : 3 pulls et une paire occupent la largeur de quatre places.
+            if (o && (arts.length > 1 || tient > 1)) {
+              const w = Math.max(tient, arts.length); unites += w;
+              const reste = [];
+              for (let j = arts.length; j < tient; j++) reste.push(<button key={'r' + j} type="button" className="et-place is-reste" data-et-reste={id} aria-label={tr('cap.placeLibre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherPlaceLibre(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>);
+              places.push(
+                <div key={id} className="et-case" data-et-place={id} data-et-multi={arts.length} data-et-places={tient} style={{ gridColumn: 'span ' + w, '--et-w': w }} role="group"
+                  aria-label={tr('cap.case', { r: r + 1, c: k + 1, n: arts.length, t: tient })}>
+                  {arts.map((a, j) => <React.Fragment key={a.cle || j}>{article(a, { 'data-et-article': a.cle }, ou, () => s.toucherArticle(m.id, i, a.cle))}</React.Fragment>)}
+                  {reste}
+                  <span className="et-cap" aria-hidden="true" data-et-cap={arts.length + '/' + tient}>{tr('cap.compte', { n: nombre(arts.length), t: nombre(tient) })}</span>
+                </div>);
+              continue;
+            }
+            unites += 1;
+            if (!o) { places.push(<button key={id} type="button" className="et-place is-libre" data-et-place={id} aria-label={tr('et.libre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherCase(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>); continue; }
+            places.push(<React.Fragment key={id}>{article(o, { 'data-et-place': id }, ou, () => s.toucherCase(m.id, i))}</React.Fragment>);
+          }
+          unitesMax = Math.max(unitesMax, unites);
+          etages.push(places);
+        }
+        // Toutes les planches à la MÊME mesure (la plus large) : une place a la même taille d'un étage à l'autre.
+        const planches = etages.map((places, r) => <div key={r} className="et-etage" data-et-etage={r + 1} style={{ '--et-cols': unitesMax }} role="group" aria-label={tr('et.etage', { r: r + 1 })}>{places}</div>);
+        return (
+          <article key={m.id} className="et-meuble" data-et-meuble={m.id} data-et-large={unitesMax > 6 ? '' : undefined}>
+            <header className="et-tete">
+              <h2 className="et-nom">{m.name}</h2>
+              <span className="et-n">{tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) })}</span>
+            </header>
+            <div className="et-defile" data-et-large={unitesMax > 6 ? '' : undefined}><div className="et-planches">{planches}</div></div>
+          </article>);
+      })}
+    </section>
+  );
+}
+
+// La rangée de statuts : un nombre par statut (les mêmes lignes que la liste), un toucher filtre l'étagère et la liste.
+function Statuts({ n, statut, setStatut }) {
+  return (
+    <div className="et-statuts-c"><div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut}>
+      {STATUTS.map((k) => (
+        <Puce key={k} className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]) }}>
+          <span className="et-statut-n">{nombre(n[k])}</span><span className="et-statut-l" data-ton={k}>{tr('et.statut.' + k)}</span>
+        </Puce>))}
+    </div></div>
   );
 }
 
 export default function StockV2({ s }) {
   const { Icon, Mic, mots } = s;
   const [seance, setSeance] = React.useState(null);      // { cles: [...], deplacer: bool }
+  // (4 déc., stock-simple) « Aller chercher » : la liste est FIGÉE à l'ouverture (une sortie ne fait pas sauter la suivante).
+  const [chercher, setChercherEtat] = React.useState(false);
+  const [chercherCles, setChercherCles] = React.useState([]);
+  // (4 déc., stock-simple) L'accompagnement, jamais imposé (§2.10) : sans meuble, l'écran vide propose « Installer mon stock »
+  // (son geste principal) ; le « ? » relance tout. Les bulles (une fois) suivent la fin de l'installation, ou « Revoir les bulles ».
+  const [installation, setInstallation] = React.useState(false);
+  const [aide, setAide] = React.useState(false);
+  const [bullesCle, setBullesCle] = React.useState(0);
+  const [bullesDemandees, setBullesDemandees] = React.useState(false);
+  const setChercher = (v) => { if (v) setChercherCles((s.aSortir || []).slice()); setChercherEtat(!!v); };
+  React.useEffect(() => { try { if (sessionStorage.getItem('vrm_stock_aller_chercher') === '1') { sessionStorage.removeItem('vrm_stock_aller_chercher'); if ((s.aSortir || []).length) setChercher(true); } } catch (_) {} }, [(s.aSortir || []).length]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [seanceOuverte, setSeanceOuverte] = React.useState(false);
   const [choisi, setChoisi] = React.useState(null);      // une clé choisie parmi plusieurs résultats
-  const [vue, setVueEtat] = React.useState(() => { try { const v = localStorage.getItem('vrm_stock_v2_vue'); return v === 'paires' || v === 'articles' ? 'articles' : 'meubles'; } catch (_) { return 'meubles'; } });
+  // (1er déc., etagere-a-poster) Trois façons de regarder : l'ÉTAGÈRE en photos (par défaut), les meubles dessinés, la liste.
+  const [vue, setVueEtat] = React.useState(() => { try { const v = localStorage.getItem('vrm_stock_v2_vue'); return v === 'paires' || v === 'articles' ? 'articles' : v === 'meubles' ? 'meubles' : 'etagere'; } catch (_) { return 'etagere'; } });
+  const [statut, setStatutEtat] = React.useState(() => { try { const v = localStorage.getItem('vrm_stock_statut'); return STATUTS.includes(v) ? v : 'tout'; } catch (_) { return 'tout'; } });
+  const setStatut = (v) => { setStatutEtat(v); try { localStorage.setItem('vrm_stock_statut', v); } catch (_) {} };
   const setVue = (v) => { setVueEtat(v); try { localStorage.setItem('vrm_stock_v2_vue', v); } catch (_) {} };
   const [zoom, setZoom] = React.useState(null);          // le meuble zoomé (son id)
   const [vise, setVise] = React.useState(null);          // { m, i } : la case montrée (« Voir sur le plan »)
   const [plus, setPlus] = React.useState(false);
+  const [vendueSansCase, setVendueSansCase] = React.useState(null);   // (4 déc.) la feuille « on ne sait pas où elle est »
+  const [assistant, setAssistant] = React.useState(false);   // (28 nov., lot agent-rangement)
   const [tousARanger, setTousARanger] = React.useState(false);
   const [max, setMax] = React.useState(PAR_PAGE);
+  // (29 nov., idees-29) LE STOCK PAR POINTURE (vue Articles) : une puce par pointure LUE d'un champ, son nombre ; un toucher
+  // montre toutes les paires de cette pointure (rangées ou pas). Le choix est une commodité de cet appareil.
+  const [pointure, setPointureEtat] = React.useState(() => { try { return localStorage.getItem('vrm_stock_taille') || ''; } catch (_) { return ''; } });
+  const setPointure = (v) => { setPointureEtat(v); try { localStorage.setItem('vrm_stock_taille', v); } catch (_) {} };
   const aRangerCles = s.aRanger.map(s.cleDe).filter(Boolean);
   const lancer = (cles, deplacer = false) => { if (cles.length) { fermerLigne(); setSeance({ cles, deplacer, id: Date.now() }); setSeanceOuverte(true); } };
   const rangerA = (k) => lancer([k, ...aRangerCles.filter((x) => x !== k)]);
@@ -448,8 +798,15 @@ export default function StockV2({ s }) {
   if (!seanceOuverte) nGel.current = null;
   const nPlein = seanceOuverte && nGel.current != null ? nGel.current : aRangerCles.length;
   const chercheVide = !s.q.trim();
-  const lignes = s.lignes;
-  const nonRangeesVives = lignes.filter((l) => l.cle && !l.ou), rangees = lignes.filter((l) => !l.cle || l.ou);
+  const nStatuts = compterStatuts(s.lignes);
+  const vueVue = vue === 'etagere' && !s.meubles.length ? 'meubles' : vue;
+  // Le mot du statut sur une rangée (« À poster », « Vendu, à expédier ») — « En ligne » est l'état normal : rien.
+  const motStatut = (l) => (l.statut === 'aposter' || l.statut === 'vendue' ? tr('et.statut.' + l.statut) : '');
+  const lignes = garderStatut(s.lignes, statut);
+  // (4 déc.) Une paire VENDUE sans case n'est jamais « à ranger » ; elle n'est pas non plus « dans une case » : son groupe à part,
+  // « Vendues, sans case », avec son statut (« Vendu, à expédier »). Rien n'est déplacé.
+  const nonRangeesVives = lignes.filter((l) => l.cle && !l.ou && l.statut !== 'vendue'), rangees = lignes.filter((l) => !l.cle || l.ou);
+  const venduesSansCase = lignes.filter((l) => l.cle && !l.ou && l.statut === 'vendue');
   // Pendant la séance, la liste « À ranger » de l'écran (sous la feuille) ne bouge pas : elle se met à jour à la fermeture
   // (rien ne saute derrière la feuille ; mesuré au banc stock-rangement, CLS 0,16 à 1512).
   const gel = React.useRef(null);
@@ -468,19 +825,37 @@ export default function StockV2({ s }) {
   const ligneARanger = (l) => {
     const peut = s.peutRanger(l.cle);
     return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>}
-      sousTitre={l.taille ? tr('v2.l.taille', { t: l.taille }) : ''} fin={peut ? <span className="sm-ranger-fin">{tr('sm.ranger')}</span> : 'chevron'}
+      sousTitre={[motStatut(l), l.taille ? tr('v2.l.taille', { t: l.taille }) : ''].filter(Boolean).join(' · ')} fin={peut ? <span className="sm-ranger-fin">{tr('sm.ranger')}</span> : 'chevron'}
       onClick={() => (peut ? rangerA(l.cle) : ouvrirFiche(l))}
       actions={[{ cle: 'fiche', libelle: tr('sm.fiche'), ton: 'neutre', onClick: () => ouvrirFiche(l) }]}
-      attrs={{ 'data-sr-ligne': l.cle, 'data-sr-ligne-place': 'non-range', 'data-sm-ranger': peut ? l.cle : undefined, 'aria-label': [tr('sm.rangerNum', { num: String(l.numero) }), l.titre].filter(Boolean).join(' · ') }}/>;
+      attrs={{ 'data-sr-ligne': l.cle, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-sr-ligne-place': 'non-range', 'data-et-ligne-statut': l.statut || 'aucun', 'data-sm-ranger': peut ? l.cle : undefined, 'aria-label': [tr('sm.rangerNum', { num: String(l.numero) }), l.titre].filter(Boolean).join(' · ') }}/>;
   };
   const ligneRangee = (l) => {
     const place = l.ou ? s.placeEnMots(l.ou) : '';
     return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={l.cle ? <Plaque numero={l.numero} doublon={!!l.double}/> : null}
-      sousTitre={l.cle ? [l.taille ? tr('v2.l.taille', { t: l.taille }) : '', place].filter(Boolean).join(' · ') : tr('sr.ligne.sansNum')} fin={l.cle ? 'chevron' : null}
+      sousTitre={l.cle ? [motStatut(l), l.taille ? tr('v2.l.taille', { t: l.taille }) : '', place].filter(Boolean).join(' · ') : tr('sr.ligne.sansNum')} fin={l.cle ? 'chevron' : null}
       onClick={l.cle ? () => ouvrirFiche(l) : null}
       actions={l.cle && l.ou ? [{ cle: 'deplacer', libelle: tr('sr.glisse.deplacer'), onClick: () => lancer([l.cle], true) }] : null}
-      attrs={{ ...(l.cle ? attrsFicheLigne({ contexte: 'stock', site: 'stock', cle: 's' + l.cle, nums: [String(l.numero)], photo: l.photo || '', titre: l.titre || '' }) : {}), 'data-sr-ligne': l.cle || 'sans', 'data-sr-ligne-place': l.ou ? `${l.ou.meuble.name}|${l.ou.rangee}|${l.ou.colonne}` : (l.cle ? 'non-range' : 'sans-numero') }}/>;
+      attrs={{ ...(l.cle ? attrsFicheLigne({ contexte: 'stock', site: 'stock', cle: 's' + l.cle, nums: [String(l.numero)], photo: l.photo || '', titre: l.titre || '' }) : {}), 'data-sr-ligne': l.cle || 'sans', 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': l.ou ? `${l.ou.meuble.name}|${l.ou.rangee}|${l.ou.colonne}` : (l.cle ? 'non-range' : 'sans-numero') }}/>;
   };
+  // (4 déc.) Une vendue SANS case : « Où ? On ne sait pas » ; le toucher ouvre sa feuille (jamais une case devinée).
+  const ligneVendueSansCase = (l) => <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>}
+    sousTitre={[motStatut(l), tr('vsc.sous')].filter(Boolean).join(' · ')} fin="chevron" onClick={() => setVendueSansCase(l)}
+    attrs={{ 'data-sr-ligne': l.cle, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': 'inconnue', 'aria-label': [tr('vsc.titre'), String(l.numero), l.titre].filter(Boolean).join(' · ') }}/>;
+  const groupesP = React.useMemo(() => groupesPointures(lignes), [lignes]);
+  const pointureVue = pointure && groupesP.some((g) => g.cle === pointure) ? pointure : '';
+  const lignesPointure = pointureVue ? filtrerPointure(lignes, pointureVue) : [];
+  const libPointure = (g) => (g.cle === INCONNUE ? tr('i29.pt.inconnue') : g.libelle);
+  const pucesPointure = lignes.length && groupesP.length ? (
+    <div className="n-i29-puces" role="toolbar" aria-label={tr('i29.pt.libelle')} data-i29-pointures={groupesP.length} data-i29-pointure={pointureVue || 'toutes'}>
+      {[{ cle: '', n: lignes.length }, ...groupesP].map((g) => {
+        const choisi = g.cle === pointureVue; const lib = g.cle ? libPointure(g) : tr('i29.pt.toutes');
+        return <Puce key={g.cle || 'toutes'} className="n-i29-puce" presse={choisi} onClick={() => setPointure(choisi ? '' : g.cle)}
+          attrs={{ 'data-i29-pt': g.cle || 'toutes', 'data-i29-pt-n': String(g.n), 'aria-label': lib + ' · ' + g.n }}>
+          <span className="n-i29-pilule">{lib}{' '}<span className="n-i29-n">{nombre(g.n)}</span></span>
+        </Puce>;
+      })}
+    </div>) : null;
   const aRangerVus = tousARanger ? nonRangees.slice(0, max) : nonRangees.slice(0, A_RANGER_MONTRES);
   const rangeesVues = rangees.slice(0, max);
   const etiq = s.etiquetage;
@@ -497,13 +872,17 @@ export default function StockV2({ s }) {
             en « Très grand », sans repousser la liste ; il reste posé pendant la séance (rien ne bouge sous la feuille). */}
         {nPlein ? <Bouton variante="teinte" icone={<Icon name="box" size={18}/>} attrs={{ 'data-sr-lancer': nPlein, 'aria-label': tr('sr.lancer', { n: nPlein, mot: nPlein > 1 ? mots.noms : mots.nom }) }}
           onClick={() => lancer(aRangerCles)}>{tr('sr.lancerCourt', { n: nPlein })}</Bouton> : null}
+        <BoutonIcone libelle={tr('stp.aide.ouvrir')} icone={<Icon name="help" size={22}/>} onClick={() => setAide(true)} attrs={{ 'data-stp-aide-ouvrir': '' }}/>
         <BoutonIcone libelle={tr('sr.menu.ouvrir')} icone={<Icon name="more" size={22}/>} onClick={() => setPlus(true)} attrs={{ 'data-sr-plus-ouvrir': '', 'data-sr-etats': s.etats.length || undefined }}/>
         </span>
       </div>
       {/* (21 nov., style Vintex) « À écrire sur tes cartons » : SOUS le titre de l'écran (avant, au-dessus de lui). */}
       {s.aEcrire || null}
-      {s.filtres ? <div className="v2-sous-titre sr-sous-titre"><MenuPlateforme id="stock" Icon={Icon} Retour={s.Retour} libelle={s.filtres.libelle} sous={s.filtres.sous}>{s.filtres.corps}</MenuPlateforme></div> : null}
+      {/* (5 déc., ligne-plateforme-partout) La rangée Plateformes · Comptes de Ventes, Annonces et Messages (`BarreSitesComptes`, posée
+          par src/ecrans/Stock.jsx), juste sous le titre : remplace le menu « Toutes · Tous » d'avant (un site, un compte Vinted). */}
+      {s.barreSC || null}
       <ARegler onglet="stock" Icon={Icon}/>
+
       {s.blocs.horsLigne}
 
       {/* « Où est… » : le champ (photo et voix dedans). */}
@@ -514,7 +893,7 @@ export default function StockV2({ s }) {
             placeholder={tr('sr.cherche.place')} aria-label={tr('stock.retrouverArticleDans')} data-sr-cherche=""
             onKeyDown={(e) => { if (e.key === 'Escape') s.setQ(''); if (e.key === 'Enter' && un && s.ouEst(un)) { e.preventDefault(); voir(un); } }}/>
           <span className="sr-cherche-mic">{s.q ? <button type="button" className="sr-rond is-petit" aria-label={tr('reglages.recherche.effacer')} onClick={() => s.setQ('')}><Icon name="close" size={18}/></button>
-            : <>{s.dicteeOk ? <Mic nu titre={tr('stock.chercherVoixNumero')} onText={(t) => s.setQ(requeteDeLaVoix(t).requete)}/> : null}
+            : <>{s.dicteeOk ? <Mic nu titre={motsVendeur().nom === 'paire' ? tr('stock.chercherVoixNumero') : tr('stock.chercherVoixNumero2')} onText={(t) => s.setQ(requeteDeLaVoix(t).requete)}/> : null}
               <button type="button" className="sr-rond is-petit" aria-label={tr('stock.trouverPhoto')} title={tr('stock.trouverPhoto')} data-sr-photo="" onClick={s.ouvrirPhoto}><Icon name="camera" size={20}/></button></>}</span>
         </div>
       </div>
@@ -540,6 +919,8 @@ export default function StockV2({ s }) {
 
       {chercheVide ? <>
         {/* (20 nov., lot arrivee-scan) Les ACHATS arrivés (pas encore d'article) : leur N° et leur case, un toucher. */}
+        {/* (1er déc., etagere-a-poster) Un nombre par statut, EN TÊTE : un toucher filtre l'étagère et la liste. */}
+        {s.lignes.length ? <Statuts n={nStatuts} statut={statut} setStatut={setStatut}/> : null}
         <ArrivesARanger Icon={s.Icon}/>
         {/* « À RANGER · N » : la liste d'abord, « Ranger » au bout de chaque rangée. */}
         {/* Pendant la lecture, le squelette a la FORME de « À ranger » (5 rangées) : la liste arrive à sa place, les meubles
@@ -551,21 +932,43 @@ export default function StockV2({ s }) {
             {aRangerVus.map(ligneARanger)}
             {aRangerVus.map(dansFiche)}
           </Groupe>) : null}
-        {nonRangees.length > aRangerVus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sm-a-ranger-tous': '' }} onClick={() => { if (tousARanger) setMax((x) => x + PAR_PAGE); else setTousARanger(true); }}>{tr('sm.voirAutres', { n: nombre(Math.min(tousARanger ? PAR_PAGE : 9999, nonRangees.length - aRangerVus.length)) })}</Bouton></div> : null}
+        {nonRangees.length > aRangerVus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sm-a-ranger-tous': '' }} onClick={() => { if (tousARanger) setMax((x) => x + PAR_PAGE); else setTousARanger(true); }}>{tr('sm.voirAutres', { n: Math.min(tousARanger ? PAR_PAGE : 9999, nonRangees.length - aRangerVus.length) })}</Bouton></div> : null}
 
-        {/* Meubles · Articles : les deux façons de regarder le stock. */}
+        {/* (4 déc., stock-simple) Les vendues encore rangées : « 3 à sortir · Aller chercher ». */}
+        {(s.aSortir || []).length ? (
+          <button type="button" className="stp-bandeau" data-stp-a-sortir={s.aSortir.length} onClick={() => setChercher(true)}>
+            <span className="stp-bandeau-ic" aria-hidden="true"><Icon name="box" size={20}/></span>
+            <span className="stp-bandeau-mots"><span className="stp-bandeau-titre">{tr('stp.bandeau.aSortir', { n: s.aSortir.length })}</span><span className="sm-aide">{tr('stp.bandeau.aSortirEx')}</span></span>
+            <span className="stp-bandeau-geste">{tr('stp.chercher.lancer')}</span>
+          </button>) : null}
+        <AllerChercher s={s} cles={chercherCles} ouverte={chercher} fermer={() => setChercher(false)}/>
+        <SortisCarPartis s={s}/>
+        {/* Meubles · Articles : les deux façons de regarder le stock. (23 nov., revue UX P2) Un nombre partiel s'écrit « 36+ » (au moins 36),
+            plus « ≥ 36 » que personne ne lisait. */}
         <div className="sm-bloc" data-sr-segment={vue}>
-          <Segmente libelle={tr('sr.seg.label')} valeur={vue} onChange={(v) => { setVue(v); setZoom(null); }}
-            options={[{ cle: 'meubles', libelle: tr('sm.seg.meubles'), n: s.meubles.length ? nombre(s.meubles.length) : null },
-              { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null ? (s.nombres.auMoins ? '≥ ' : '') + nombre(s.nombres.enLigne) : null }]}/>
+          <Segmente libelle={tr('sr.seg.label')} valeur={vueVue} onChange={(v) => { setVue(v); setZoom(null); }}
+            options={[...(s.meubles.length ? [{ cle: 'etagere', libelle: tr('et.vue.etagere') }] : []), { cle: 'meubles', libelle: tr('sm.seg.meubles'), n: s.meubles.length ? nombre(s.meubles.length) : null },
+              { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
         </div>
-        {vue === 'meubles' ? <Meubles s={s} zoom={zoom} setZoom={(z) => { setZoom(z); setVise(null); }} vise={vise}/> : <>
-          {rangees.length ? (
+        {vueVue === 'etagere' ? <Etagere s={s} statut={statut}/> : vueVue === 'meubles' ? <Meubles s={s} ouvrirInstallation={() => setInstallation(true)} zoom={zoom} setZoom={(z) => { setZoom(z); setVise(null); }} vise={vise} ouvrirAssistant={() => setAssistant(true)}/> : <>
+          {pucesPointure}
+          {pointureVue ? (
+            <Groupe titre={pointureVue === INCONNUE ? tr('i29.pt.groupeInconnue', { n: nombre(lignesPointure.length) }) : tr('i29.pt.groupe', { t: libPointure(groupesP.find((g) => g.cle === pointureVue)), n: nombre(lignesPointure.length) })}
+              pied={pointureVue === INCONNUE ? tr('i29.pt.inconnueNote') : ''} attrs={{ 'data-i29-groupe': pointureVue, 'data-i29-groupe-n': lignesPointure.length }}>
+              {lignesPointure.slice(0, max).map(ligneRangee)}
+              {lignesPointure.slice(0, max).map(dansFiche)}
+            </Groupe>) : null}
+          {pointureVue && lignesPointure.length > max ? <div className="sm-gestes"><Bouton variante="texte" onClick={() => setMax((x) => x + PAR_PAGE)}>{tr('sr.liste.plus', { n: nombre(Math.min(PAR_PAGE, lignesPointure.length - max)) })}</Bouton></div> : null}
+          {!pointureVue && rangees.length ? (
             <Groupe titre={tr('sm.dansCase', { n: nombre(rangees.length) })} attrs={{ 'data-sr-groupe': 'rangees', 'data-sr-liste': lignes.length, 'data-stock-actuelles': s.nombres.etat }}>
               {rangeesVues.map(ligneRangee)}
               {rangeesVues.map(dansFiche)}
             </Groupe>) : null}
-          {rangees.length > max ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sr-liste-plus': '' }} onClick={() => setMax((x) => x + PAR_PAGE)}>{tr('sr.liste.plus', { n: nombre(Math.min(PAR_PAGE, rangees.length - max)) })}</Bouton></div> : null}
+          {!pointureVue && venduesSansCase.length ? (
+            <Groupe titre={tr('sm.venduesSansCase', { n: nombre(venduesSansCase.length) })} attrs={{ 'data-sr-groupe': 'vendues-sans-case', 'data-sm-vendues-sans-case': venduesSansCase.length }}>
+              {venduesSansCase.slice(0, max).map(ligneVendueSansCase)}
+            </Groupe>) : null}
+          {!pointureVue && rangees.length > max ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sr-liste-plus': '' }} onClick={() => setMax((x) => x + PAR_PAGE)}>{tr('sr.liste.plus', { n: nombre(Math.min(PAR_PAGE, rangees.length - max)) })}</Bouton></div> : null}
           {s.blocs.aFaire}
           {s.blocs.importees}{s.blocs.aPart}{s.blocs.ecartes}
           {s.blocs.plus}
@@ -573,7 +976,12 @@ export default function StockV2({ s }) {
       </> : null}
       {s.blocs.modale}
 
-      <FeuillePlus s={s} ouverte={plus} fermer={() => setPlus(false)}/>
+      <FeuilleVendueSansCase s={s} l={vendueSansCase} fermer={() => setVendueSansCase(null)} ouvrirFiche={ouvrirFiche}/>
+      <InstallationGuidee s={s} ouverte={installation} fermer={() => { setInstallation(false); setBullesDemandees(true); }} rangerPremiere={() => lancer(aRangerCles)}/>
+      <AideStock s={s} ouverte={aide} fermer={() => setAide(false)} relancerInstallation={() => setInstallation(true)} revoirBulles={() => { setBullesDemandees(true); setBullesCle((n) => n + 1); }}/>
+      <Bulles key={bullesCle} actif={bullesDemandees && !installation && !aide && !seanceOuverte && !chercher && s.meubles.length > 0}/>
+      <FeuillePlus s={s} ouverte={plus} fermer={() => setPlus(false)} ouvrirAssistant={() => { setPlus(false); setTimeout(() => setAssistant(true), 320); }}/>
+      {s.assistant ? <AssistantRangement ouverte={assistant} fermer={() => setAssistant(false)} Icon={Icon} langue={langueCourante()} {...s.assistant}/> : null}
       <Seance key={seance ? seance.id : 'aucune'} s={s} seance={seance} ouverte={seanceOuverte && !!seance} fermer={fermerSeance}/>
     </div>
   );

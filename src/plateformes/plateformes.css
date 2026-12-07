@@ -27,7 +27,6 @@
   margin: 0 !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important;
   background: var(--d-carte, #fff) !important;
 }
-:root:root body .vrm-pf-feuille .vrm-pf-afaire-corps [data-lbc-baisse-porte] { border: 0 !important; margin: 0 !important; }
 /* (14 nov., correctif « À faire ») Une porte qui ne porte qu'UN bouton (« Baisser des prix ») : le bouton EST la rangée
    (toute la largeur, sur le fond de la carte) — plus une capsule grise posée dans une rangée blanche à moitié vide. */
 :root:root:root:root:root:root:root body .vrm-pf-feuille .vrm-pf-afaire-corps > .vrm-pf-porte > button:only-child {
@@ -84,7 +83,7 @@
   background: var(--d-glyphe, #AEAEB2) !important;
 }
 :root:root body .vrm-main .vrm-pf-textes [data-etat="active"]::before { background: var(--d-accent, #16181D) !important; }
-:root:root body .vrm-main .vrm-pf-textes :is([data-etat="pause"], [data-etat="plusvue"], [data-etat="aconfirmer"])::before { background: var(--d-point-ambre, #FF9F0A) !important; }
+:root:root body .vrm-main .vrm-pf-textes :is([data-etat="pause"], [data-etat="plusvue"], [data-etat="aconfirmer"])::before { background: var(--d-point-ambre, var(--n-ambre)) !important; }
 :root:root body .vrm-main .vrm-pf-textes [data-etat="vendue"]::before { background: var(--d-encre, #1D1D1F) !important; }
 /* Les gestes d'une rangée : « Gérer ↗ » en icône (44 au doigt), « Supprimer » en mot (confirmé ensuite). */
 :root:root body .vrm-main .vrm-pf-gestes { flex: none !important; display: flex !important; align-items: center !important; gap: 0 !important; }
@@ -242,7 +241,7 @@
   background: var(--d-carte, #fff) !important; border-radius: 12px !important; box-shadow: none !important;
 }
 :root:root body .vrm-main .vrm-set .vrm-pf-set-afaire .vrm-settings-todo > div + div { margin-top: 1px !important; }
-:root:root body .vrm-main .vrm-set .vrm-pf-set-afaire .vrm-settings-todo > div::before { content: '' !important; flex: none !important; width: 8px !important; height: 8px !important; border-radius: 50% !important; background: var(--d-point-ambre, #FF9F0A) !important; }
+:root:root body .vrm-main .vrm-set .vrm-pf-set-afaire .vrm-settings-todo > div::before { content: '' !important; flex: none !important; width: 8px !important; height: 8px !important; border-radius: 50% !important; background: var(--d-point-ambre, var(--n-ambre)) !important; }
 :root:root body .vrm-main .vrm-set .vrm-pf-set-afaire .vrm-settings-todo > div > span { font: 400 15px/1.3 var(--vrm-police) !important; color: var(--d-encre, #1D1D1F) !important; }
 :root:root body .vrm-main .vrm-set .vrm-pf-set-afaire .vrm-settings-todo > div > span b { font-weight: 600 !important; }
 :root:root body .vrm-main .vrm-set .vrm-pf-set-afaire :is(.vrm-settings-todo > div > button, .vrm-pf-mfa-gestes > button) {
@@ -326,13 +325,86 @@
 /* (22 nov.) Vestiaire : la modération (en attente de validation · à corriger · refusée) et ses compteurs.
    Neutre partout ; l’ambre seulement quand il y a un geste (« à corriger », photos attendues) — §7. */
 .vrm-vc-mod { color: var(--n-encre-2, var(--vrm-muted)); }
-.vrm-vc-mod.vrm-vc-mod-geste { color: var(--n-ambre, #b25e09); font-weight: 600; }
+.vrm-vc-mod.vrm-vc-mod-geste { color: var(--n-ambre, var(--n-ambre)); font-weight: 600; }
 .vrm-vc-cpt { display: flex; flex-direction: column; margin: 0 0 8px; border-bottom: 1px solid var(--n-trait, var(--vrm-line)); }
 .vrm-vc-cpt-ligne { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: 44px; padding: 8px 0; box-sizing: border-box; font-size: 13px; line-height: 1.45; }
 .vrm-vc-cpt-ligne + .vrm-vc-cpt-ligne { border-top: 1px solid var(--n-trait, var(--vrm-line)); }
 .vrm-vc-cpt-titre { font-weight: 600; color: var(--n-encre, var(--vrm-ink)); }
 .vrm-vc-cpt-nombres { display: flex; flex-wrap: wrap; gap: 2px 12px; }
-.vrm-vc-cpt-age, .vrm-vc-cpt-note { color: var(--n-encre-3, var(--vrm-muted)); }
+.vrm-vc-cpt-age, .vrm-vc-cpt-note { color: var(--n-encre-2, var(--vrm-muted)); }   /* (30 nov.) --n-encre-3 n’est jamais du texte (NATIF §1) */
 .vrm-vc-cpt-note { flex-basis: 100%; font-size: 12px; }
 .vrm-vc-cpt-compact { margin: 0; border-bottom: 0; }
 .vrm-vc-cpt-compact .vrm-vc-cpt-ligne { min-height: 0; padding: 4px 0; }
+
+/* (30 nov., lot vestiaire-design — Julien : « les annonces Vestiaire Collective qui sont pas très belles ») LES RANGÉES DES
+   ANNONCES VESTIAIRE (src/ecrans/Vestiaire.jsx, `AnnoncesVestiaire`). Une carte par annonce : la photo d'abord (entière, sur
+   blanc), le titre et le prix sur la 1re ligne ; la plaque du N° et l'état en étiquette sur la 2e ; ce que Vestiaire a lu
+   (favoris, boost, depuis quand, motif) sur une 3e, courte, seulement s'il y a quelque chose à dire ;
+   à droite, sous le prix, UN geste au plus. Téléphone : une colonne ; ordinateur : une grille de cartes (2 à 3 colonnes).
+   Couleurs : les jetons natifs seulement (vert = en ligne, encre + gras = « à corriger », gris = en attente) ; ni rouge ni
+   orange. Banc : scripts/bancs/vestiaire-design.cjs. */
+.vrm-vcx-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.vrm-vcx-liste > li.vrm-gc-li { display: block; padding: 0; margin: 4px 0 0; border: 0; background: none; box-shadow: none; }
+.vrm-vcx-liste > li.vrm-gc-li:first-child { margin-top: 0; }
+.vrm-vcx {
+  position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; column-gap: 12px; align-items: center;
+  min-height: 72px; box-sizing: border-box; padding: 8px 12px 8px 8px; margin: 0;
+  background: var(--n-carte); color: var(--n-encre); border: 1px solid var(--n-bord); border-radius: var(--n-r-carte, 12px);
+  box-shadow: var(--n-ombre-carte); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform var(--n-duree-appui, 80ms) var(--n-courbe, ease), background-color var(--n-duree, 250ms) var(--n-courbe, ease);
+}
+.vrm-vcx:active { transform: scale(.985); }
+@media (hover: hover) and (pointer: fine) { .vrm-vcx:hover { background: var(--n-carte-2); } }
+@media (prefers-reduced-motion: reduce) { .vrm-vcx { transition: none; } .vrm-vcx:active { transform: none; } }
+.vrm-vcx > .sb-avant-place:empty { display: none; }
+/* La photo : ENTIÈRE (Julien, 2 nov. : « c'est beaucoup zoomé sur le produit »), sur blanc, coins de vignette. */
+.vrm-vcx-photo { width: 56px; height: 56px; border-radius: var(--n-r-vignette, 10px); overflow: hidden; background: #fff; display: grid; place-items: center;
+  box-shadow: inset 0 0 0 1px var(--n-trait); }
+.vrm-vcx-photo > img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
+.vrm-vcx-photo > .vrm-lbc-catalog-photo-empty { width: 100%; height: 100%; display: grid; place-items: center; font: var(--n-t-corps-fort); color: var(--n-encre-2); background: var(--n-carte-2); }
+.vrm-vcx-corps { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.vrm-vcx-titre { display: block; min-width: 0; margin: 0; font: var(--n-t-corps-fort); font-size: 15px; line-height: 20px; color: var(--n-encre);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-vcx-ligne { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.vrm-vcx-ligne > .n-plaque { flex: none; }
+.vrm-vcx-num-attente { flex: none; font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; }
+/* L'état : une étiquette pilule de 20, le ton par la règle (data-vcx-ton), jamais le rouge (réservé au doublon de N°). */
+.vrm-vcx-etat { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; box-sizing: border-box;
+  font: var(--n-t-legende-fort); white-space: nowrap; color: var(--n-gris); background: var(--n-gris-fond); box-shadow: inset 0 0 0 1px var(--n-gris-bord); }
+.vrm-vcx-etat[data-vcx-ton="vert"] { color: var(--n-vert); background: var(--n-vert-fond); box-shadow: inset 0 0 0 1px var(--n-vert-bord); }
+.vrm-vcx-etat[data-vcx-ton="geste"] { color: var(--n-ambre); background: var(--n-ambre-fond); box-shadow: inset 0 0 0 1px var(--n-ambre-bord); font-weight: 700; }
+.vrm-vcx-etat[data-vcx-ton="neutre"] { color: var(--n-encre); background: transparent; box-shadow: inset 0 0 0 1px var(--n-bord); }
+.vrm-vcx-meta { display: block; min-width: 0; font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* À droite : le prix (chiffres alignés), et dessous le geste de la rangée — un texte court, 44 px au doigt (marges négatives). */
+.vrm-vcx-droite { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; min-width: 0; }
+.vrm-vcx-prix { font: var(--n-t-corps-fort); font-size: 16px; line-height: 22px; color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vrm-vcx-droite .vrm-fp-depuis-ligne { display: contents; }
+.vrm-vcx-geste { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; min-height: 44px; margin: -12px -6px -14px; padding: 0 6px;
+  font: var(--n-t-legende-fort); color: var(--n-encre); text-decoration: none;
+  white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 8px; }
+.vrm-vcx-geste:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; }
+.vrm-vcx-geste:active { background: var(--n-appui, rgb(0 0 0 / .08)); }
+.vrm-vcx:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+/* Ce qui attend un geste se voit d'abord : un liseré d'encre à gauche de la carte « à corriger ». */
+.vrm-vcx[data-vcx-ton="geste"] { box-shadow: inset 3px 0 0 var(--n-encre), var(--n-ombre-carte); }
+/* Une annonce vendue ou retirée reste lisible, mais passe derrière : la photo s'efface un peu. */
+.vrm-vcx:is([data-vc-annonce-etat="vendue"], [data-vc-annonce-etat="retiree"]) .vrm-vcx-photo > img { opacity: .72; }
+@media (min-width: 1024px) {
+  .vrm-vcx-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
+  .vrm-vcx-liste > li.vrm-gc-li { grid-column: 1 / -1; }
+  .vrm-vcx { grid-template-columns: 60px minmax(0, 1fr) auto; min-height: 76px; padding: 8px 14px 8px 8px; }
+  .vrm-vcx-photo { width: 60px; height: 60px; }
+}
+/* Le groupe « Outils Vestiaire » (ta clé Photoroom, le dernier passage de l'extension) : un titre de section, la carte dessous. */
+.vrm-vcx-outils { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; }
+/* (la carte n'est plus une `.vrm-surface` : une règle globale y force 2 px de marge intérieure, le contenu touchait le bord) */
+.vrm-vcx-outils-carte { display: grid; gap: 14px; padding: 16px; background: var(--n-carte); color: var(--n-encre); border: 1px solid var(--n-bord); border-radius: var(--n-r-carte, 12px); box-shadow: var(--n-ombre-carte); }
+.vrm-vcx-outils-titre { margin: 0 4px; font: var(--n-t-section, 700 15px/20px var(--n-police)); color: var(--n-encre); }
+/* Les compteurs « Chez Vestiaire » (au-dessus de la liste) : une carte calme, des nombres en étiquettes. */
+.vrm-vc-cpt:not(.vrm-vc-cpt-compact) { margin: 0 0 10px; border: 1px solid var(--n-bord); border-radius: var(--n-r-carte, 12px); background: var(--n-carte); box-shadow: var(--n-ombre-carte); padding: 0 12px; }
+.vrm-vc-cpt:not(.vrm-vc-cpt-compact) .vrm-vc-cpt-nombres { gap: 6px; }
+.vrm-vc-cpt:not(.vrm-vc-cpt-compact) .vrm-vc-cpt-nombres > .vrm-vc-mod { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+  font: var(--n-t-legende-fort); color: var(--n-gris); background: var(--n-gris-fond); box-shadow: inset 0 0 0 1px var(--n-gris-bord); }
+.vrm-vc-cpt:not(.vrm-vc-cpt-compact) .vrm-vc-cpt-nombres > .vrm-vc-mod-geste { color: var(--n-ambre); background: var(--n-ambre-fond); box-shadow: inset 0 0 0 1px var(--n-ambre-bord); font-weight: 700; }
+.vrm-vc-cpt:not(.vrm-vc-cpt-compact) .vrm-vc-cpt-ligne { align-items: center; }
+.vrm-vc-cpt:not(.vrm-vc-cpt-compact) .vrm-vc-cpt-age { align-self: center; font: var(--n-t-legende); }

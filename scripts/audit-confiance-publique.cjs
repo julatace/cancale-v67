@@ -52,7 +52,8 @@ const PREUVES = {
   'auto-ebay-offres': [['api/ebay.js', 'BestOfferAutoAcceptPrice']],
   'auto-favoris': [['src/favorisAuto.js', 'export const AUTO_DEFAUT']],
   'auto-ebay': [['src/ecrans/Ebay.jsx', "load('vrm_ebay_retrait_auto', false) === true"], ['api/ebay.js', "if (v !== 'true') return { status: 403"]],
-  'auto-bordereaux': [[BG, 'async function bordereauxAutoActifs'], ['src/App.jsx', 'rows[0]?.data?.active === true']],
+  // (24 nov., main-vert) le lecteur de l'app a déménagé avec Comptabilite (découpe d'App.jsx).
+  'auto-bordereaux': [[BG, 'async function bordereauxAutoActifs'], ['src/ecrans/Comptabilite.jsx', 'rows[0]?.data?.active === true']],
   'limite-heure': [[BG, 'const ACTIONS_MAX_HEURE ='], [BG, 'const MONTEE_PALIERS =']],
   'limite-jour': [[BG, 'const DISCRETION_JOUR_DEFAUT ='], ['src/discretion.js', 'export const PAR_JOUR_DEFAUT']],
   'limite-une': [[BG, '_fileRequetes = suite.then']],
@@ -141,7 +142,11 @@ const PREUVES = {
   // ── G. Les règles elles-mêmes ──────────────────────────────────────────────
   if (!silencieux) console.log('\n── G. les règles que la page promet');
   dit(auto && auto.actif === false, 'G1 le mode auto des favoris est éteint par défaut', auto);
-  dit(/const actif = m\.vinted_offres_auto === true;/.test(bg) && (/if \(!reg \|\| !reg\.actif\) return 0;/.test(bg) || (/if \(!reg \|\| !\(reg\.actif \|\| \(reg\.paliers && reg\.paliers\.actif\)\)\) return 0;/.test(bg) && (bg.match(/quoi = 'accept'/g) || []).length === 1 && /if \(reg\.actif && isFinite\(min\) && min > 0 && o\.prix >= min\) quoi = 'accept';/.test(bg))), 'G2 l’acceptation auto des offres Vinted n’est allumée que par un vrai « oui » (absent ⇒ éteint)');
+  dit(/const actif = m\.vinted_offres_auto === true;/.test(bg) && (/if \(!reg \|\| !reg\.actif\) return 0;/.test(bg) || (/if \(!reg \|\| !\(reg\.actif \|\| \(reg\.paliers && reg\.paliers\.actif\)\)\) return 0;/.test(bg) && ((bg.match(/quoi = 'accept'/g) || []).length === 1
+      // (5.410.4) une 2e acceptation : l'offre à ≤ N € du palier, SEULEMENT dans la négociation par paliers allumée par un vrai « oui »
+      || ((bg.match(/quoi = 'accept'/g) || []).length === 2 && /else if \(reg\.paliers && reg\.paliers\.actif && o\.tx\) \{[\s\S]{0,2500}?if \(palier && palier\.accepter\) quoi = 'accept';/.test(bg)
+        && /function reglagesPaliersExt\(v\) \{[\s\S]{0,1500}?return \{ actif: o\.actif === true,/.test(bg)))
+      && /if \(reg\.actif && isFinite\(min\) && min > 0 && o\.prix >= min\) quoi = 'accept';/.test(bg))), 'G2 l’acceptation auto des offres Vinted n’est allumée que par un vrai « oui » (absent ⇒ éteint)');
   dit(/load\('vrm_ebay_retrait_auto', false\) === true/.test(lire('src/ecrans/Ebay.jsx')) && /if \(v !== 'true'\) return \{ status: 403/.test(lire('api/ebay.js')), 'G3 le retrait eBay automatique : éteint par défaut, et le serveur le re-vérifie');
   dit(/return rows\.length === 1 && rows\[0\]\?\.data\?\.active === true;/.test((/async function bordereauxAutoActifs[\s\S]*?\n\}/.exec(bg) || [''])[0]), 'G4 bordereaux automatiques : éteints tant que la ligne ne dit pas « active: true »');
   // Rien n'est simulé sur Vinted : ni les scripts injectés sur Vinted, ni le service worker
@@ -152,7 +157,15 @@ const PREUVES = {
   // Une exception, NOMMÉE et bornée : la petite carte VRM (vrm-badge.js) dessine SON formulaire
   // de connexion à VRM dans une shadow root FERMÉE (la page ne la voit pas) et y vide son propre
   // champ (un seul `dispatchEvent(new Event('blur'))`) — rien n'y touche la page de Vinted.
-  const CARTE = 'vrm-badge.js', carte = sansCommentaires(lire('vinted-sync-extension/' + CARTE));
+  const CARTE = 'vrm-badge.js', carteBrute = sansCommentaires(lire('vinted-sync-extension/' + CARTE));
+  // (26 nov., 5.454.1) + « Enregistrer dans un fichier » d'« Observer Vinted » : sur SON toucher, la carte
+  // fabrique SON lien de téléchargement (`document.createElement('a')`, adresse `blob:` de SON fichier,
+  // attribut `download`) et le déclenche pour poser le fichier sur SON ordinateur. Ce n'est ni un élément
+  // de Vinted ni un geste joué sur Vinted : UNE seule forme exacte est admise (lien neuf ⇒ blob ⇒ download
+  // ⇒ clic ⇒ retiré) ; tout autre `.click()` de la carte (un bouton, un lien de la page) reste rouge.
+  const TELECHARGER = /const (\w+) = document\.createElement\('a'\); \1\.href = URL\.createObjectURL\(blob\);\s*\n\s*\1\.download = `[^`\n]*`;\s*\n\s*(?:document\.body\.appendChild\(\1\); )?\1\.click\(\); (?:\1\.remove\(\); )?/g;
+  const telechargements = carteBrute.match(TELECHARGER) || [];
+  const carte = telechargements.length <= 1 ? carteBrute.replace(TELECHARGER, '') : carteBrute;
   // (16 nov.) + la liste cochable des favoris DE LA CARTE (14 nov.) : toucher la ligne coche SA case et lui envoie `change`
   // (`li.querySelector('[data-fav-coche]')`, dans la même shadow root) — jamais un élément de la page.
   const envoisCarte = carte.match(/[\w.]+\.dispatchEvent\s*\([^)]*\)\)?/g) || [];
@@ -168,7 +181,8 @@ const PREUVES = {
   dit(Array.isArray(permis) && permis.length >= 5 && supprime.length === 0, 'G6 aucune commande de l’app ne supprime une annonce Vinted (EXEC_PERMIS exécuté)', supprime && supprime.map((p) => p.methode + ' ' + p.chemin));
   const fonctions = [...lire('api/ebay.js').matchAll(/\/sell\/logistics|createShippingQuote|purchaseShippingLabel|shipping_label/gi)].map((m) => m[0]);
   dit(!fonctions.length && /if \(port == null\) return \{ err: 'Frais de port : un montant en euros, non nul/.test(lire('api/ebay.js')), 'G7 eBay : aucun achat d’étiquette, et un port à 0 est refusé (jamais « livraison gratuite »)', fonctions);
-  const tour = (/function requeteVinted\(quoi, fn, qui\) \{[\s\S]*?\n\}/.exec(bg) || [''])[0];
+  // 5.475 : `requeteVinted` reçoit aussi la FORME de la requête (`req`, pour nommer celle qu'un 429/403 refuse) — la règle jugée ne change pas.
+  const tour = (/function requeteVinted\(quoi, fn, qui(?:, req)?\) \{[\s\S]*?\n\}/.exec(bg) || [''])[0];
   dit(/const p = await pauseVinted\(\);\s*\n\s*if \(p\) \{[^\n]*return \{[^\n]*pause: true/.test(tour) && /_fileRequetes = suite\.then/.test(tour) && /if \(r && freinVinted\(r\.status\)\) await poserPauseVinted/.test(tour), 'G8 une requête Vinted à la fois ; pendant une pause, rien ne part ; un 429/403 pose la pause');
   dit(/const freinVinted = \(s\) => s === 429 \|\| s === 403;/.test(bg), 'G9 « Vinted refuse » = 429 ou 403');
   // La carte VRM porte UN champ de mot de passe : celui de VRM (« Mot de passe VRM »), dans sa
@@ -224,8 +238,10 @@ const PREUVES = {
   const pied = (/<footer className="av-pied">[\s\S]*?<\/footer>/.exec(acc) || [''])[0];
   dit(/href="\/confiance"/.test(pied), 'L1 le pied de page de l’accueil');
   dit(/id: 'securite', r: \(\) => \[[^\n]*href="\/confiance"/.test(acc), 'L2 la question « Mes données sont-elles en sécurité ? » de l’accueil');
-  const docs = (/const DOCS_LEGAUX = \[[\s\S]*?\n\];/.exec(lire('src/App.jsx')) || [''])[0];
-  dit(/docLegal\('\/confiance', 'legal\.confiance'\)/.test(docs) && /<LiensLegaux\/>/.test(lire('src/App.jsx')), 'L3 l’écran de connexion (et Réglages) : DOCS_LEGAUX');
+  // (27 nov., budget-vitesse) l'écran de connexion vit dans src/ecrans/Connexion.jsx : l'app se lit RECOLLÉE (scripts/_source-app.cjs)
+  const appRecollee = require('./_source-app.cjs').sourceAppCode(R);
+  const docs = (/const DOCS_LEGAUX = \[[\s\S]*?\n\];/.exec(appRecollee) || [''])[0];
+  dit(/docLegal\('\/confiance', 'legal\.confiance'\)/.test(docs) && /<LiensLegaux\/>/.test(appRecollee), 'L3 l’écran de connexion (et Réglages) : DOCS_LEGAUX');
   const langues = ['fr', 'en', 'es', 'it', 'de'].filter((l) => !/"legal\.confiance": "[^"]+"/.test(lire(`src/i18n/langues/${l}-accueil.js`)));
   dit(!langues.length, 'L4 le libellé existe dans les cinq langues', langues);
   dit(/href="\/confiance"/.test(lire('public/etat.html')) && /href="\/etat"/.test(html), 'L5 /etat ↔ /confiance');
@@ -239,6 +255,8 @@ const PREUVES = {
       ['TÉMOIN : la copie sans mutation doit rester VERTE', 'public/confiance.html', '<main data-confiance="">', '<main data-confiance="">'],
       ['plafond d’actions monté à 60 sans changer la page', BG, 'const ACTIONS_MAX_HEURE = 50', 'const ACTIONS_MAX_HEURE = 60'],
       ['pause de 5 min au lieu de 15', BG, 'const PAUSE_PALIERS_MIN = [15,', 'const PAUSE_PALIERS_MIN = [5,'],
+      ['G8 : une requête part pendant la pause', BG, "if (p) { noterDiag('vinted_pause_refus');", "if (false) { noterDiag('vinted_pause_refus');"],
+      ['G8 : un 403 ne pose plus la pause', BG, 'if (r && freinVinted(r.status)) await poserPauseVinted(', 'if (r && false) await poserPauseVinted('],
       ['mode auto des favoris allumé par défaut', 'src/favorisAuto.js', 'Object.freeze({ actif: false,', 'Object.freeze({ actif: true,'],
       ['offres auto allumées si le réglage manque', BG, 'const actif = m.vinted_offres_auto === true;', 'const actif = m.vinted_offres_auto !== false;'],
       ['un clic simulé sur Vinted', 'vinted-sync-extension/content.js', '(function', '(function(){try{document.body.dispatchEvent(new MouseEvent("click"));}catch(_){}})();\n(function'],

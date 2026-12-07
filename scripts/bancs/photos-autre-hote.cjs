@@ -16,6 +16,7 @@
 //  `--src chemin` : un autre background.js (preuve sur le code d'avant : i.ebayimg.com y est refusé).
 // ═══════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs');
 const RACINE = path.join(__dirname, '..', '..');
 const NM = path.join(RACINE, 'node_modules');

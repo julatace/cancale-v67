@@ -37,7 +37,7 @@ const MUTATIONS = {
   'reponse-tous': ['api/_lib/signalement.js', "  if (String(utilisateur.id).toLowerCase() !== proprio) return { code: 403, corps: { ok: false, raison: 'proprietaire' } };\n  const id = String((corps && corps.id) || '');\n  if (!ID_SIG.test(id))", "  const id = String((corps && corps.id) || '');\n  if (!ID_SIG.test(id))"],
   'suivi-tous': ['api/_lib/signalement.js', '&data->>de=eq.${uid}&select=${SELECT_SUIVI}', '&select=${SELECT_SUIVI}'],
   'vercel-cadre-tous': ['vercel.json', "frame-ancestors 'self'", "frame-ancestors *"],
-  'aide-ancien-chemin': ['scripts/aide-contenu.cjs', "**Paramètres → Ventes et colis → Imprimante et bordereaux**", "**Réglages → Impression**"],
+  'aide-ancien-chemin': ['scripts/aide-contenu.cjs', "**Paramètres → Ventes, colis et stock → Imprimante et bordereaux**", "**Réglages → Impression**"],
 };
 
 const arg = process.argv.slice(2);
@@ -220,8 +220,10 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
   dit(!/Réglages →/.test(tout), 'aucun « Réglages → » : l’écran s’appelle Paramètres');
   const fr = await imp('src/i18n/langues/fr/parametres.js');
   const cats = Object.entries(fr.default).filter(([k]) => /^parametres\.cat\.[a-z-]+$/.test(k)).map(([, v]) => v);
-  const chemins = [...tout.matchAll(/Paramètres → ([^→*,.;)]+?)(?: →|\*\*|,|\.|;|\))/g)].map((x) => x[1].trim());
-  const mauvais = chemins.filter((c) => !cats.includes(c));
+  // (6 déc.) Un nom de catégorie peut porter une virgule (« Ventes, colis et stock ») : chaque chemin doit COMMENCER par le nom
+  // entier d'une catégorie qui existe, suivi d'une fin de mot — pas d'un morceau coupé à la première virgule.
+  const chemins = [...tout.matchAll(/Paramètres → /g)].map((x) => tout.slice(x.index + x[0].length, x.index + x[0].length + 80));
+  const mauvais = chemins.filter((r) => !cats.some((c) => r.startsWith(c) && !/^[A-Za-zÀ-ÿ]/.test(r.slice(c.length)))).map((r) => r.slice(0, 30));
   dit(chemins.length >= 8 && !mauvais.length, `chaque « Paramètres → X » nomme une catégorie qui existe (${chemins.length} chemins)` + (mauvais.length ? ' — ' + mauvais.join(' | ') : ''));
   dit(['premiers-pas', 'parametres', 'stock', 'retirer-ailleurs', 'meme-photo', 'republier', 'retours', 'argent-a-venir'].every((s) => ARTICLES.some((a) => a.slug === s) && AE.ARTICLES_AIDE[s]), 'les écrans d’aujourd’hui ont leur fiche (premiers pas, Paramètres, Stock, retrait ailleurs, même photo, republier, retours, argent à venir)');
   dit(/raccourci/.test(tout) && /Ouvrir les URL/.test(tout) && /écran d’accueil n’a AUCUNE extension/.test(tout), 'iPhone : Orion + le raccourci « Ouvrir les URL », l’écran d’accueil sans extension');

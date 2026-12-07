@@ -22,4 +22,7 @@
   .n-ca-liste li { display: flex; gap: 8px; padding: 4px 0; border-top: 1px solid var(--n-trait); }
   .n-ca-liste li span { color: var(--n-encre-2); min-width: 52px; font-variant-numeric: tabular-nums; }
   .n-ca-note { font: var(--n-t-legende); color: var(--n-encre-2);   /* (22 nov.) encre-3 : 2,5:1 sur la carte (banc fiche-directe Q6) */ margin: 6px 0 0; }
+  /* (4 déc., lot parite-app) Leboncoin et Vestiaire : la phrase « une seule lecture » (src/natif/CourbeAutreSite.jsx). */
+  .n-ca-phrase { margin: 0; font: var(--n-t-corps, inherit); color: var(--n-encre); }
+  .n-ca-liste li[data-ca-sans-vues] { color: var(--n-encre-2); }
 }

@@ -1,0 +1,25 @@
+// es · Réglages → eBay → « eBay en direct » (4 déc., lot ebay-temps-reel) — src/ebay/EnDirectEbay.jsx.
+export default {
+  "edirect.titre": "eBay en directo",
+  "edirect.titre.compte": "eBay en directo · {compte}",
+  "edirect.lib": "Aviso al instante",
+  "edirect.pied": "Ventas, ofertas y preguntas de eBay. Apagado: se revisa cada 15 min.",
+  "edirect.lecture": "Leyendo en eBay…",
+  "edirect.panne": "No pude leer el estado — nada ha cambiado",
+  "edirect.indispo": "Aún no está listo en el servidor: se revisa cada 15 min",
+  "edirect.inconnu": "Estado en eBay no leído",
+  "edirect.actif": "Encendido: eBay avisa a VRM al instante",
+  "edirect.eteint": "Apagado: se revisa cada 15 min",
+  "edirect.partiel": "Encendido a medias en eBay: vuelve a encenderlo",
+  "edirect.envoi": "Enviando a eBay…",
+  "edirect.fait.on": "Encendido, comprobado en eBay.",
+  "edirect.fait.off": "Apagado, comprobado en eBay.",
+  "edirect.erreur": "No ha funcionado — nada ha cambiado. Vuelve a intentarlo.",
+  "edirect.derniere": "Última novedad recibida",
+  "edirect.aucune": "ninguna aún",
+  "edirect.sans.titre": "Anuncio de eBay",
+  "edirect.sorte.vente": "Venta",
+  "edirect.sorte.offre": "Oferta",
+  "edirect.sorte.message": "Pregunta",
+  "edirect.reessayer": "Reintentar"
+};

@@ -50,8 +50,8 @@
   --p-filet: rgba(60,60,67,.14);
   --p-accent: #16181D;
   --p-accent-texte: #16181D;
-  --p-ambre-point: #FF9F0A;
-  --p-ambre-texte: #B25000;
+  --p-ambre-point: var(--n-ambre);
+  --p-ambre-texte: var(--n-ambre);
   /* Ombre : un seul niveau posé, presque rien — la surface blanche sur le gris suffit */ 
   --p-ombre-sombre: 0 1px 2px rgba(0,0,0,.10), 0 12px 32px -14px rgba(26,26,30,.45);
   /* La carte sombre : un bleu nuit, plus calme (moins de halo) */
@@ -62,9 +62,9 @@
   --p-sortie: cubic-bezier(.23,1,.32,1);
 }
 :root[data-theme="dark"] {
-  --p-fond: #000000;
-  --p-carte: #1C1C1E;
-  --p-case: #2C2C2E;
+  --p-fond: #22262B;
+  --p-carte: #2E3339;
+  --p-case: #383E45;
   --p-remplir: rgba(118,118,128,.24);
   --p-encre: #F5F5F7;
   --p-gris: #98989D;
@@ -72,7 +72,7 @@
   --p-filet: rgba(84,84,88,.55);
   --p-accent: #16181D;
   --p-accent-texte: #F4F4F5;
-  --p-ambre-texte: #FFB340; 
+  --p-ambre-texte: var(--n-ambre); 
   --p-ombre-sombre: 0 0 0 .5px rgba(255,255,255,.08);
   /* (9 nov.) En sombre, le bas de la carte ne finit plus au gris des cartes (#1C1C1E) : il reste bleu nuit (banc journee-coherence E4). */
   --p-nuit: radial-gradient(120% 140% at 100% 0%, #43434B 0%, #2C2C32 50%, #26262A 100%);
@@ -271,13 +271,13 @@
     display: grid !important; grid-template-columns: var(--p-g-vignette) minmax(0, 1fr) auto !important; column-gap: var(--p-g-gout) !important;
     align-items: center !important; padding-left: var(--p-g-bord) !important; padding-right: var(--p-g-bord) !important;
   }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-ligne { grid-template-columns: var(--p-g-vignette) var(--p-g-num) minmax(0, 1fr) auto !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-ligne { grid-template-columns: var(--p-g-vignette) var(--p-g-num) minmax(0, 1fr) auto !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-photo { grid-column: 1 !important; grid-row: 1 !important; align-self: center !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-titre { grid-column: 2 !important; grid-row: 1 !important; align-self: first baseline !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-titre > span:first-child { padding-right: 0 !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-montant { display: contents !important; position: static !important; }
   .vrm-main[data-ecran="ventes"] [data-toutes-prix] { grid-column: -2 !important; grid-row: 1 !important; align-self: first baseline !important; justify-self: end !important; font: 600 var(--p-t-rangee)/var(--p-g-ligne-titre) var(--vrm-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-titre { grid-column: 3 !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-titre { grid-column: 3 !important; }
   .vrm-main[data-ecran="ventes"] [data-toutes-num] { grid-column: 2 !important; grid-row: 1 !important; align-self: first baseline !important; margin: 0 !important; }
 }
 /* Ordinateur : les colonnes se lisent (titre · site et compte sur UNE ligne · date · état · montant). */
@@ -288,15 +288,15 @@
   }
   /* (phase 2) Le N° quitte la colonne du montant : il passe devant le titre, dans une
      colonne de 52 px réservée dès qu'une vente de la liste en porte un. */
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-ligne { grid-template-columns: var(--p-g-vignette) var(--p-g-num) minmax(0,1fr) 200px 96px 120px var(--p-g-montant) !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-ligne { grid-template-columns: var(--p-g-vignette) var(--p-g-num) minmax(0,1fr) 200px 96px 120px var(--p-g-montant) !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-montant { display: contents !important; }
   .vrm-main[data-ecran="ventes"] [data-toutes-prix] { grid-column: -2 !important; grid-row: 1 !important; justify-self: end !important; font: 600 var(--p-t-rangee)/var(--p-g-ligne-titre) var(--vrm-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
   .vrm-main[data-ecran="ventes"] [data-toutes-num] { grid-column: 2 !important; grid-row: 1 !important; margin: 0 !important; }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-ligne > .vrm-toutes-photo { grid-column: 1 !important; grid-row: 1 !important; }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-ligne > .vrm-toutes-titre { grid-column: 3 !important; grid-row: 1 !important; }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-bureau > span:nth-child(1) { grid-column: 4 !important; grid-row: 1 !important; }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-bureau > span:nth-child(2) { grid-column: 5 !important; grid-row: 1 !important; }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-bureau > span:nth-child(3) { grid-column: 6 !important; grid-row: 1 !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-ligne > .vrm-toutes-photo { grid-column: 1 !important; grid-row: 1 !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-ligne > .vrm-toutes-titre { grid-column: 3 !important; grid-row: 1 !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-bureau > span:nth-child(1) { grid-column: 4 !important; grid-row: 1 !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-bureau > span:nth-child(2) { grid-column: 5 !important; grid-row: 1 !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-bureau > span:nth-child(3) { grid-column: 6 !important; grid-row: 1 !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-bureau > span { font: 400 var(--p-t-note)/1.35 var(--vrm-police) !important; color: var(--p-gris) !important; letter-spacing: 0 !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-bureau > span:first-child { display: flex !important; align-items: center !important; gap: 4px !important; white-space: nowrap !important; overflow: hidden !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-bureau > span:first-child > * { margin: 0 !important; padding: 0 !important; line-height: 18px !important; }
@@ -503,14 +503,14 @@
   flex: 0 0 auto !important; flex-wrap: nowrap !important; margin-top: 2px !important; gap: 6px !important; max-width: 45% !important; overflow: hidden !important;
 }
 /* la limite et l'attente : la suite de la ligne 2, coupée à la fin si elle déborde */
-.vrm-main[data-ecran="cat_bord"] .vrm-colis-carte[data-bord-card] > :first-child > div:nth-child(2) > div:nth-child(2):has(.vrm-acct-tag, .vrm-colis-num) + div {
+.vrm-main[data-ecran="cat_bord"] .vrm-colis-carte[data-bord-card] > :first-child > div:nth-child(2) > div:nth-child(2)[data-vrm-d104] + div {
   flex: 1 1 0 !important;
   /* (9 nov., banc ventes-colis-premium) Quand le bloc du compte n'est pas affiché, une base de 0
      laissait la limite se loger à LARGEUR NULLE au bout de la ligne du titre : « 5 j pour
      l'envoyer » était invisible au téléphone. Au moins 40 % : sinon elle passe à la ligne. */
   min-width: 40% !important;
 }
-.vrm-main[data-ecran="cat_bord"] .vrm-colis-carte[data-bord-card] > :first-child > div:nth-child(2) > div:nth-child(2):has(.vrm-acct-tag, .vrm-colis-num) + div::before {
+.vrm-main[data-ecran="cat_bord"] .vrm-colis-carte[data-bord-card] > :first-child > div:nth-child(2) > div:nth-child(2)[data-vrm-d104] + div::before {
   content: "·" !important; color: var(--p-gris) !important; margin: 0 6px !important; flex: none !important;
 }
 /* (9 nov.) Le bloc du compte qui porte « N° en attente » est caché par la maquette Colis
@@ -521,7 +521,7 @@
   display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; margin-top: 2px !important;
   font: 400 var(--p-t-note)/var(--p-g-ligne-meta) var(--vrm-police) !important; color: var(--p-gris) !important;
 }
-.vrm-main[data-ecran="cat_bord"] .vrm-colis-carte[data-bord-card] > :first-child > div:nth-child(2) > div:has([data-colis-dates]) > * { display: inline !important; white-space: nowrap !important; }
+.vrm-main[data-ecran="cat_bord"] .vrm-colis-carte[data-bord-card] > :first-child > div:nth-child(2) > div[data-vrm-d105] > * { display: inline !important; white-space: nowrap !important; }
 :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-carte[data-bord-card] [data-colis-dates] { display: inline !important; margin: 0 !important; font: inherit !important; }
 :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-carte .vrm-acct-tag { margin: 0 !important; font: 400 var(--p-t-note)/var(--p-g-ligne-meta) var(--vrm-police) !important; color: var(--p-gris) !important; white-space: nowrap !important; }
 :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-carte .vrm-acct-tag > span:first-child { display: none !important; }   /* le point de couleur du compte : le nom suffit (une couleur = un sens) */
@@ -885,7 +885,11 @@
 .vrm-atelier-voile > div > .vrm-b-rangee:last-child { background: var(--p-fond) !important; border-top: .5px solid var(--p-filet) !important; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)) !important; }
 .vrm-atelier-voile > div > .vrm-b-rangee:last-child > .vrm-b { min-height: 44px !important; }
 /* Le libellé d'un réglage : 13/600 gris, en casse de phrase (plus de capitales espacées). */
-[data-republier] :is([data-republier-photos], [data-republier-description], [data-republier-brouillon], [data-republier-esp], div:has(> [data-republier-reductions]), div:has(> [data-republier-titre])) > span:first-child {
+/* (29 nov., vitesse-3) Sans `:has()` NON-SUJET (scripts/alleger-has.cjs, en-tête) : les mêmes libellés — le 1er enfant d'un bloc
+   nommé, ou d'un <div> qui porte un enfant [data-republier-reductions] / [data-republier-titre] (le libellé lui-même ou un
+   frère qui le suit : un 1er enfant n'a pas de frère avant lui) — à la même spécificité (0,3,2). */
+[data-republier] :is([data-republier-photos], [data-republier-description], [data-republier-brouillon], [data-republier-esp]) > span:first-child:not(_),
+[data-republier] div > span:first-child:is([data-republier-reductions], [data-republier-titre], :has(~ [data-republier-reductions], ~ [data-republier-titre])) {
   font: 600 var(--p-t-note)/1.3 var(--vrm-police) !important; color: var(--p-gris) !important; text-transform: none !important; letter-spacing: 0 !important; margin: 0 !important;
 }
 /* Les réglages de l'atelier : un GROUPE blanc par réglage, sans cadre. */
@@ -974,7 +978,7 @@
 .vrm-app-shell .vrm-main .vrm-empty-state p { font: 400 var(--p-t-texte)/1.45 var(--vrm-police) !important; color: var(--p-gris) !important; max-width: 36ch !important; margin-left: auto !important; margin-right: auto !important; }
 .vrm-etat-panne:not(.vrm-etat-panne-compact) { background: var(--p-carte) !important; box-shadow: none !important; border-radius: var(--p-r-ctrl) !important; }
 .vrm-etat-panne .vrm-etat-panne-repere { color: var(--p-gris) !important; }
-.vrm-erreur-chargement { background: var(--p-carte) !important; border-radius: var(--p-r-ctrl) !important; box-shadow: none !important; padding: 24px 16px !important; }
+.vrm-erreur-chargement { background: var(--p-carte) !important; border-radius: var(--n-r-carte, 12px) !important; /* (29 nov.) le rayon d’une CARTE : --p-r-ctrl (999 px, celui d’un contrôle) en faisait un ovale */ box-shadow: none !important; padding: 24px 16px !important; }
 .vrm-erreur-chargement > div:nth-child(2) { font: 600 var(--p-t-texte)/1.35 var(--vrm-police) !important; color: var(--p-encre) !important; }
 .vrm-erreur-chargement .vrm-erreur-chargement-bouton { background: var(--p-remplir) !important; color: var(--p-encre) !important; font: 600 var(--p-t-texte)/1 var(--vrm-police) !important; min-height: 44px !important; }
 
@@ -993,7 +997,7 @@
 .vrm-fs.vrm-confirmation[data-confirmation="irreversible"] .vrm-b.vrm-b-primaire {
   background: var(--p-ambre-texte) !important; color: #FFFFFF !important; box-shadow: none !important;
 }
-:root[data-theme="dark"] .vrm-fs.vrm-confirmation[data-confirmation="irreversible"] .vrm-b.vrm-b-primaire { background: #FFB340 !important; color: #1C1C1E !important; }
+:root[data-theme="dark"] .vrm-fs.vrm-confirmation[data-confirmation="irreversible"] .vrm-b.vrm-b-primaire { background: var(--n-ambre-fond) !important; color: var(--n-ambre) !important; }
 
 /* 13.2 UNE FEUILLE QUI NE PEUT PAS SE FERMER (`bloque`, un envoi en cours) : sa croix
    reste à sa place, éteinte ; la toucher dit pourquoi (le `title`, lu par Toaster). */
@@ -1020,11 +1024,11 @@ html body .vrm-fs button.vrm-fs-croix:disabled { cursor: not-allowed !important;
    (11 nov., lot suivi-commandes) + la section « À expédier » de Ventes (DJ3) : ces règles ne visaient
    plus que l'ancien écran Colis — « Relier » dépassait de 12 px sous la carte (banc colis-relier-carte). */
 @media (min-width: 1024px) {
-  :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-grille .vrm-colis-carte[data-bord-card]:not([data-colis-aucun]):not(:has(> .vrm-colis-frise)) > .vrm-colis-actions > :is([data-geste="relier"], [data-geste="poser-num"]) {
+  :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-grille .vrm-colis-carte[data-bord-card]:not([data-colis-aucun]):not([data-vrm-d82]) > .vrm-colis-actions > :is([data-geste="relier"], [data-geste="poser-num"]) {
     position: absolute !important; top: 50% !important; transform: translateY(-50%) !important; margin: 0 !important;
     left: calc(100% - var(--p-g-bord) - var(--p-g-action) - 24px - var(--p-g-etat)) !important;
   }
-  :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-grille .vrm-colis-carte[data-bord-card]:not([data-colis-aucun]):has(> .vrm-colis-frise) > .vrm-colis-actions:has(> :is([data-geste="relier"], [data-geste="poser-num"])) {
+  :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-grille .vrm-colis-carte[data-bord-card]:not([data-colis-aucun])[data-vrm-d82] > .vrm-colis-actions:has(> :is([data-geste="relier"], [data-geste="poser-num"])) {
     grid-column: 2 / -1 !important; grid-row: 2 !important; height: auto !important; display: flex !important; justify-content: flex-start !important;
   }
 }

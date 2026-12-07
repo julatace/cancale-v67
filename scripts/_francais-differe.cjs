@@ -49,7 +49,7 @@ function creer(R) {
   function lire(f, textes) {
     const cle = f;
     if (cache.has(cle)) return cache.get(cle);
-    const o = { stat: [], dyn: [], exacts: new Set(), prefixes: new Set(), suffixes: new Set(), erreur: null };
+    const o = { stat: [], dyn: [], exacts: new Set(), prefixes: new Set(), suffixes: new Set(), paires: new Set(), erreur: null };
     let src = '';
     try { src = textes && textes[f] != null ? textes[f] : fs.readFileSync(f, 'utf8'); } catch (e) { o.erreur = e.message; }
     if (!/\.(m?js|jsx|cjs)$/.test(f)) {
@@ -66,8 +66,26 @@ function creer(R) {
       for (const w of v.match(/[A-Za-z0-9_.-]+/g) || []) { o.exacts.add(w); o.exacts.add(w.replace(/[._-]+$/, '').replace(/^[._-]+/, '')); }
     };
     const SAUTE = new Set(['loc', 'start', 'end', 'leadingComments', 'trailingComments', 'innerComments', 'extra']);
+    // (1er déc.) Une clé bâtie avec un DÉBUT et une FIN connus (`nouveaux.parcours.${k}.titre`, 'acc.' + cle + '.titre')
+    // ne lit que les clés qui ont CE début ET CETTE fin : la paire, pas « toute clé finissant par .titre ».
+    // Sans elle, chaque nouvelle clé `….titre` / `….geste` / `….pourquoi` de l'app partait au démarrage.
+    const dejaVus = new Set();
+    const debutFin = (a, b) => CLE.test(a) && CLE.test(b) && /[._-]$/.test(a) && /^[._-]/.test(b) && /[A-Za-z0-9]/.test(a) && /[A-Za-z0-9]/.test(b);
+    const plat = (n, acc) => { if (n && n.type === 'BinaryExpression' && n.operator === '+') { plat(n.left, acc); plat(n.right, acc); } else acc.push(n); return acc; };
     const visiter = (n) => {
       if (!n || typeof n.type !== 'string') return;
+      if (n.type === 'TemplateLiteral' && n.quasis.length >= 2) {
+        const q0 = n.quasis[0], qz = n.quasis[n.quasis.length - 1], v = (q) => (q.value.cooked != null ? q.value.cooked : q.value.raw);
+        if (debutFin(v(q0), v(qz))) { o.paires.add(v(q0) + '\u0000' + v(qz)); dejaVus.add(q0); dejaVus.add(qz); }
+      }
+      if (n.type === 'BinaryExpression' && n.operator === '+' && !dejaVus.has(n)) {
+        const morceaux = plat(n, []);
+        const a = morceaux[0], z = morceaux[morceaux.length - 1];
+        if (morceaux.length >= 3 && a && z && a.type === 'StringLiteral' && z.type === 'StringLiteral' && debutFin(a.value, z.value)) { o.paires.add(a.value + '\u0000' + z.value); dejaVus.add(a); dejaVus.add(z); }
+        const marquer = (m) => { if (m && m.type === 'BinaryExpression' && m.operator === '+') { dejaVus.add(m); marquer(m.left); } };
+        marquer(n.left);
+      }
+      if (dejaVus.has(n) && (n.type === 'StringLiteral' || n.type === 'TemplateElement')) return;
       if (n.type === 'StringLiteral') chaine(n.value);
       else if (n.type === 'TemplateElement') chaine(n.value.cooked != null ? n.value.cooked : n.value.raw);
       if (n.type === 'ImportExpression' || (n.type === 'CallExpression' && n.callee && n.callee.type === 'Import')) {
@@ -126,7 +144,11 @@ function analyser(R, fr, textes) {
   for (const f of grapheMain) for (const d of L(f).dyn) if (d !== APP) for (const g of fermer([d])) demarrage.add(g);
   // (21 nov., lot personnel-compta) les écrans qu'App DEMANDE dès son évaluation (préchargés par index.html,
   // `data-js-ensuite`) : src/ecrans/Comptabilite.jsx rend Aujourd'hui — son français est celui du démarrage.
-  for (const p of [path.join(R, 'src', 'ecrans', 'Comptabilite.jsx')]) { try { if (fs.statSync(p).isFile()) for (const g of fermer([p])) demarrage.add(g); } catch (_) {} }
+  // (27 nov., budget-vitesse) « À relancer » de Ventes (src/natif/ecrans/RelancesVentes.jsx, monté par Comptabilite dès que
+  // la liste a une ligne) : quelques clés, qui faisaient télécharger TOUT le reste du français (≈ 150 Ko) à l'ouverture de Ventes.
+  // Et la feuille « Depuis ta dernière visite » (src/capteNotif/FeuilleArrivee.jsx), montée par la coque dès la connexion :
+  // selon le moment où elle arrive, elle faisait télécharger le reste du français à l'ouverture de n'importe quel écran.
+  for (const p of [path.join(R, 'src', 'ecrans', 'Comptabilite.jsx'), path.join(R, 'src', 'natif', 'ecrans', 'RelancesVentes.jsx'), path.join(R, 'src', 'capteNotif', 'FeuilleArrivee.jsx')]) { try { if (fs.statSync(p).isFile()) for (const g of fermer([p])) demarrage.add(g); } catch (_) {} }
   // toutes les entrées à la demande atteignables
   const entrees = new Set();
   const aVoir = [...demarrage];
@@ -136,25 +158,34 @@ function analyser(R, fr, textes) {
     for (const d of L(f).dyn) { if (!demarrage.has(d)) entrees.add(d); for (const g of fermer([d])) aVoir.push(g); }
   }
   // le vocabulaire du démarrage
-  const exacts = new Set(), prefixes = new Set(), suffixes = new Set();
-  const verser = (o) => { for (const w of o.exacts) exacts.add(w); for (const w of o.prefixes) prefixes.add(w); for (const w of o.suffixes) suffixes.add(w); };
+  const exacts = new Set(), prefixes = new Set(), suffixes = new Set(), paires = new Set();
+  const verser = (o) => { for (const w of o.exacts) exacts.add(w); for (const w of o.prefixes) prefixes.add(w); for (const w of o.suffixes) suffixes.add(w); for (const w of o.paires) paires.add(w); };
   for (const f of demarrage) if (!estDico(f)) verser(L(f));
   const ailleurs = [];
   for (const d of ['api', 'public', 'vinted-sync-extension']) listerFichiers(path.join(R, d), ailleurs, /\.(m?js|cjs|html|json)$/);
   for (const f of Object.keys(textes || {})) if (/[\\/](api|public|vinted-sync-extension)[\\/]/.test(path.relative(R, f).replace(/^/, '/')) && !ailleurs.includes(f)) ailleurs.push(f);
   for (const f of ailleurs) { let s = ''; try { s = textes && textes[f] != null ? textes[f] : fs.readFileSync(f, 'utf8'); } catch (_) {} for (const w of s.match(/[A-Za-z0-9_.-]+/g) || []) exacts.add(w); }
-  const P = [...prefixes], S = [...suffixes];
-  const lue = (k, ex, pr, su) => ex.has(k) || pr.some((p) => k.startsWith(p)) || su.some((s) => k.endsWith(s));
+  const P = [...prefixes], S = [...suffixes], D = [...paires].map((w) => w.split('\u0000'));
+  const lue = (k, ex, pr, su, pa = []) => ex.has(k) || pr.some((p) => k.startsWith(p)) || su.some((s) => k.endsWith(s))
+    || pa.some(([a, z]) => k.length >= a.length + z.length && k.startsWith(a) && k.endsWith(z));
   const base = {}, reste = {};
-  for (const [k, v] of Object.entries(fr)) (lue(k, exacts, P, S) ? base : reste)[k] = v;
+  for (const [k, v] of Object.entries(fr)) (lue(k, exacts, P, S, D) ? base : reste)[k] = v;
+  // (26 nov., vocabulaire-article) `cle.art` (la forme « article » d'une clé, choisie par t() hors Sneakers)
+  // part AVEC sa clé : t() la lit chaque fois qu'il lit `cle`.
+  for (const k of Object.keys(fr)) {
+    if (!/\.art$/.test(k)) continue;
+    const b = k.slice(0, -4);
+    if (!(b in fr)) continue;
+    if (b in base) { base[k] = fr[k]; delete reste[k]; } else { reste[k] = fr[k]; delete base[k]; }
+  }
   const clesReste = Object.keys(reste);
   // les entrées qui PEUVENT lire une clé du reste (elles importent fr-reste en premier)
   const injecter = new Set();
   for (const e of entrees) {
-    const ex = new Set(), pr = new Set(), su = new Set();
-    for (const g of fermer([e])) { if (estDico(g) || demarrage.has(g)) continue; const o = L(g); o.exacts.forEach((w) => ex.add(w)); o.prefixes.forEach((w) => pr.add(w)); o.suffixes.forEach((w) => su.add(w)); }
-    const PP = [...pr], SS = [...su];
-    if (clesReste.some((k) => lue(k, ex, PP, SS))) injecter.add(e);
+    const ex = new Set(), pr = new Set(), su = new Set(), pa = new Set();
+    for (const g of fermer([e])) { if (estDico(g) || demarrage.has(g)) continue; const o = L(g); o.exacts.forEach((w) => ex.add(w)); o.prefixes.forEach((w) => pr.add(w)); o.suffixes.forEach((w) => su.add(w)); o.paires.forEach((w) => pa.add(w)); }
+    const PP = [...pr], SS = [...su], PA = [...pa].map((w) => w.split('\u0000'));
+    if (clesReste.some((k) => lue(k, ex, PP, SS, PA))) injecter.add(e);
   }
   return { base, reste, demarrage, entrees, injecter };
 }

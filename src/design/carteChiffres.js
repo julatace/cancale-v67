@@ -331,7 +331,7 @@ export const publicationColisFraiche = (pub, maintenant = Date.now()) => !!pub &
 // qu'on attend ou qu'on n'a pas lu ne le sera jamais ⇒ « aucun compte relié », pas « lecture… ».
 // Toujours « — » (jamais 0) ; une valeur connue (saisie à la main) reste telle quelle.
 export const sansCompteSur = (v, sources) => (sources && sources.sansCompte && v && v.valeur == null && !v.hors
-  && (v.raison === 'encours' || v.raison === 'pasSu' || v.raison === 'publication' || v.raison === 'colis')
+  && (v.raison === 'encours' || v.raison === 'pasSu' || v.raison === 'publication' || v.raison === 'colis' || v.raison === 'ventesPasLues')
   ? { ...v, raison: 'sansCompte' } : v);
 export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date.now()) => {
   const S = sources || {};
@@ -400,12 +400,27 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
     const R = regles.beneficeDesJours(pub.jours, new Date(B.de), new Date(B.a == null ? maintenant + 86400000 : B.a));
     if (id === 'finalisees') return { valeur: R.n, partiel: false, manque: [], hors: '', p, raison: '' };
     const CB = regles.chiffreBrut(R);
-    return { valeur: CB.valeur, partiel: !!CB.partiel, manque: [], hors: '', p, raison: CB.valeur == null ? 'achats' : '', couverture: CB.partiel ? `${CB.nCout} sur ${CB.n}` : '', attrs: CB.attrs, n: R.n };
+    // (22 nov., bugs-totale) Les ventes EN COURS publiées à part (`pub.encours`, la même règle) : le brut et l'après-frais
+    // des ventes FAITES (finalisées + en cours) de la période, pour Ma journée (une vente du jour n'est jamais finalisée le
+    // jour même). Le chiffre « brut » d'Argent, lui, reste celui des finalisées.
+    let vendus = null;
+    if (pub.encours && typeof pub.encours === 'object') {
+      const R2 = regles.beneficeDesJours(pub.encours, new Date(B.de), new Date(B.a == null ? maintenant + 86400000 : B.a));
+      const T = { n: R.n + R2.n, nCout: R.nCout + R2.nCout, brut: Math.round((R.brut + R2.brut) * 100) / 100, net: R.net == null || R2.net == null ? null : Math.round((R.net + R2.net) * 100) / 100 };
+      const cb = regles.chiffreBrut(T), cn = regles.chiffreApresFrais ? regles.chiffreApresFrais(T) : { valeur: null };
+      vendus = { n: T.n, nCout: T.nCout, enCours: R2.n, brut: cb.valeur, partiel: !!cb.partiel, net: cn.valeur, prixManquants: Math.max(0, T.n - T.nCout) };
+    }
+    return { valeur: CB.valeur, partiel: !!CB.partiel, manque: [], hors: '', p, raison: CB.valeur == null ? 'achats' : '', couverture: CB.partiel ? `${CB.nCout} sur ${CB.n}` : '', attrs: CB.attrs, n: R.n, nCout: CB.nCout, vendus,
+      // (27 nov., « Bénéfice — » sur Aujourd'hui) Le NOMBRE de ventes sans prix d'achat : la porte dit « N prix manquants » (§5).
+      prixManquants: Math.max(0, R.n - R.nCout) };
   }
   if (id === 'recu') {
     const ym = `${new Date(maintenant).getFullYear()}-${String(new Date(maintenant).getMonth() + 1).padStart(2, '0')}`;
     const R = recuPublie(S.ligneUrssaf, ym, maintenant);
     // (6 nov.) Jamais publiée mais l'écran ouvert la prépare : « lecture… », pas « ouvre Ventes ».
+    // (1er déc., client à deux comptes sans commandes) Les ventes elles-mêmes PAS SUES (`vendu` null : aucune liste lue) : le
+    // reçu ne sera pas publié en ouvrant Ventes — « ventes pas encore lues », jamais « ouvre Ventes » (un geste qui ne sert à rien).
+    if (R.valeur == null && R.raison === 'absente' && S.vendu === null) return vide('ventesPasLues', { p });
     if (R.valeur == null) return vide(R.raison === 'absente' && S.enPreparation && S.enPreparation.urssaf ? 'encours' : R.raison, { p });
     if (R.partiel && !(R.valeur > 0)) return vide('partiel', { p, manque: R.manque });
     // (5 nov., chantier E1, revue 1.7) Des ventes SANS date de versement (« à dater ») ne
@@ -510,7 +525,9 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
 export const RAISON_COURTE = {
   pasSu: 'pas lu', encours: 'lecture…', publication: 'pas calculé', achats: 'prix d’achat manquants',
   frais: 'frais pas lus', cotisations: 'statut à choisir', rien: 'rien à compter', aucune: 'aucune vente',
-  statut: 'statut à choisir', absente: 'ouvre Ventes', ancienne: 'à relire', 'ancienne-app': 'à relire', illisible: 'pas lu',
+  statut: 'statut à choisir', absente: 'ouvre Ventes',
+  // (1er déc., un client sans aucune commande lue — Vinted répond 404 sur la liste) : rien à ouvrir, la vraie raison.
+  ventesPasLues: 'ventes pas encore lues', ancienne: 'à relire', 'ancienne-app': 'à relire', illisible: 'pas lu',
   // (6 nov., onglets A) des envois sans geste « Colis fait » : le nombre n'est pas su.
   nonNotes: 'envois pas notés',
   // (11 nov., états vides) aucun compte relié, prouvé : rien ne sera lu tant qu'il n'y en a pas.

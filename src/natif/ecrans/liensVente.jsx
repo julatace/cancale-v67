@@ -1,0 +1,60 @@
+// ── src/natif/ecrans/liensVente.jsx — LES DEUX LIENS D'UNE VENTE (2 déc. 2026, lot ventes-relier-achat) ──────────────────────
+// Julien, capture de Ventes « À envoyer » sur iPhone : « On ne doit pas avoir le bouton Relier à l'annonce : c'est plutôt RELIER
+// UN ACHAT. […] On ne relie jamais une vente à une annonce, puisque l'application le fait automatiquement. »
+//  · L'ANNONCE : reliée SEULE, par identité (`identiteAnnonce` : l'identifiant donné par Vinted, sinon la photo exacte — §5).
+//    Aucun geste : « Annonce · Reliée ✓ » ou « Annonce · En attente » (Vinted n'a pas encore donné l'identité) + « Pourquoi ? ».
+//  · L'ACHAT : SON geste. « Relier un achat » ouvre « Relier achats et ventes » sur CETTE vente (`a.ouvrir`, posé par l'app) ;
+//    relié (`a.relie === true`, la même source que le reliage) ⇒ « ✓ Relié » en vert, le toucher montre l'achat et permet de
+//    délier, confirmé (`a.voir`). « Pas su » (`a` absent) ⇒ rien.
+// Une VUE : aucune lecture, aucune règle ; `r.annonce` et `r.achat` viennent de l'écran (src/ventes/modeleVentes.js).
+import React from 'react';
+import { tr } from '../../i18n/index.js';
+import BoutonRelie, { Coche } from '../BoutonRelie.jsx';
+import { Groupe, Rangee } from '../index.js';
+import { Pourquoi } from '../Actions.jsx';
+import '../relie.css';
+
+const stop = (e) => { if (e && e.key === 'Escape') return; if (e && e.stopPropagation) e.stopPropagation(); };
+
+// « Relier un achat » : petit, au contour, la cible au doigt de 44 px (la même forme que « Relié »).
+export function BoutonRelierAchat({ titre = '', onClick, Icon = null }) {
+  if (!onClick) return null;
+  return (
+    <button type="button" className="vrm-relier-achat" data-vl-relier-achat="" aria-label={tr('vl.relierAria', { titre: String(titre || '').slice(0, 80) })}
+      onClick={(e) => { stop(e); onClick(e); }} onKeyDown={stop}>
+      {Icon ? <Icon name="relier" size={15}/> : null}<span>{tr('vl.relierAchat')}</span>
+    </button>
+  );
+}
+
+// Le pied d'une rangée de vente : l'achat (Relier un achat · ✓ Relié), puis ce que le balayage a ouvert (le champ du prix).
+export function AchatRangee({ a, titre = '', Icon = null, pied = null }) {
+  let geste = null;
+  if (a && a.relie === true) geste = <BoutonRelie titre={a.titre || titre} detail={a.prix || ''} onClick={a.voir || a.ouvrir || null} attrs={{ 'data-vt-relier': 'relie' }}/>;
+  else if (a && a.ouvrir) geste = <BoutonRelierAchat titre={a.titre || titre} onClick={a.ouvrir} Icon={Icon}/>;
+  if (!geste && !pied) return null;
+  return <span className="vrm-vl-pied" data-vl-pied={a && a.relie === true ? 'relie' : geste ? 'libre' : ''}>{geste}{pied}</span>;
+}
+
+// La fiche d'une vente : « Annonce » et « Achat », chacun son état en un mot.
+export function LiensVente({ r, Icon = null }) {
+  if (!r) return null;
+  const an = r.annonce || '';
+  const a = r.achat || null;
+  if (!an && !a) return null;
+  const reliee = an === 'reliee';
+  const etatAnnonce = an ? <span className={'vrm-vl-etat' + (reliee ? ' is-fait' : '')} data-vl-annonce={an}>{reliee ? <Coche/> : null}{tr(reliee ? 'vl.reliee' : 'vl.attente')}</span> : null;
+  let finAchat = null;
+  if (a && a.relie === true) finAchat = <BoutonRelie titre={a.titre || r.titre || ''} detail={a.prix || ''} onClick={a.voir || a.ouvrir || null} attrs={{ 'data-vt-relier': 'relie' }}/>;
+  else if (a && a.ouvrir) finAchat = <BoutonRelierAchat titre={a.titre || r.titre} onClick={a.ouvrir} Icon={Icon}/>;
+  else if (a) finAchat = <span className="vrm-vl-etat" data-vl-achat-etat="arelier">{tr('vl.aRelier')}</span>;
+  return (
+    <>
+      <Groupe attrs={{ 'data-vl-liens': r.cle }}>
+        {an ? <Rangee icone={Icon ? <Icon name="tag" size={22}/> : null} titre={tr('vl.annonce')} fin={etatAnnonce} attrs={{ 'data-vl-ligne': 'annonce' }}/> : null}
+        {a ? <Rangee icone={Icon ? <Icon name="relier" size={22}/> : null} titre={tr('vl.achat')} fin={finAchat} attrs={{ 'data-vl-ligne': 'achat', 'data-vl-achat': a.relie === true ? 'relie' : 'arelier' }}/> : null}
+      </Groupe>
+      {an && !reliee ? <Groupe nu attrs={{ 'data-vl-pourquoi': 'attente' }}><Pourquoi>{tr('vl.pourquoi.attente')}</Pourquoi></Groupe> : null}
+    </>
+  );
+}

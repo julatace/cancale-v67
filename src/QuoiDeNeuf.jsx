@@ -50,7 +50,7 @@ export function QuoiDeNeufListe({ liste, vues = {}, onVoir }) {
 
 export function QuoiDeNeufFeuille({ aVoir, onVoir, onToutVu, onFermer, SheetShell, Bouton }) {
   return (
-    <SheetShell onClose={onFermer} titre="Quoi de neuf" sousTitre={libelleNombre(aVoir.length)} data-quoi-de-neuf-feuille="">
+    <SheetShell onClose={onFermer} titre="Quoi de neuf" sousTitre={libelleNombre(aVoir.length)} className="vrm-qdn-feuille" data-quoi-de-neuf-feuille="">
       <QuoiDeNeufListe liste={aVoir} onVoir={onVoir}/>
       <div className="vrm-fs-pied">
         <Bouton variante="primaire" plein data-quoi-de-neuf-vu="" onClick={onToutVu}>Tout vu</Bouton>

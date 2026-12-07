@@ -65,7 +65,9 @@ const STATS2 = { stock: { enLigne: 142, raisonEnLigne: '', achat: 4380, achatPar
   ecoulement: { pct: 18, ventes: 26, enLigne: 142 }, prevision: { etat: 'ok', centre: 310000, bas: 260000, haut: 360000, cumul: 196800, jours: 18, joursMois: 30, partiel: false },
   dorment: { valeur: 37, partiel: false, raison: '' }, avenir: { valeur: 952, partiel: false, raison: '' } };
 const PLUS = { stats2: STATS2, courbe: { jours: C30 }, comptes: { jour: TABLE(1).slice(0, 2), semaine: TABLE(1), mois: TABLE(3) }, capte: { favoris: null, offres: 4, messages: 7, ventes: 2 },
-  vrm: [{ cle: 'baisses', n: 3 }, { cle: 'favoris', n: 12 }, { cle: 'offres', n: 1 }], objectif: { etat: 'lu', type: 'ca', cible: 3000, valeur: 1840, pct: 61, partiel: false, atteint: false, jours: 11, enregistrer: () => true, retirer: () => {} } };
+  vrm: [{ cle: 'baisses', n: 3 }, { cle: 'favoris', n: 12 }, { cle: 'offres', n: 1 }], objectif: { etat: 'lu', type: 'ca', cible: 3000, valeur: 1840, pct: 61, partiel: false, atteint: false, jours: 11, enregistrer: () => true, retirer: () => {},
+    // (23 nov., lot objectif-mois) ce qui reste : 1 160 €, ≈ 10 ventes moyennes (116 € la vente, 16 ventes du mois inventées).
+    reste: 1160, resteAuPlus: false, ventesRestantes: 10, ventesAuPlus: false, sansPrix: 0 } };
 const CAS = {
   capture: { pret: true, affiche: { n: 8, pasSu: false, sous: '3 pas encore prêts', ambre: true }, colis: colis(8), plein: { n: 5 },
     retraits: { n: 15, pasSu: false, nPoints: 6, points: [{ lieu: 'Relais Pickup Tabac-Presse du Marché Couvert de la Gare Centrale', code: '416362' }], premier: { txt: 'dernier jour', ambre: true } },
@@ -74,6 +76,8 @@ const CAS = {
   volume: { pret: true, affiche: { n: 30, pasSu: false, sous: '15 pas encore prêts' }, colis: colis(12), plein: { n: 15 },
     retraits: { n: 8, pasSu: false, nPoints: 8, points: [{ lieu: 'Relais 0', code: '100000' }], premier: { txt: 'dans 3 j', ambre: false } }, alerte: null, ventes: { etat: 'lu', lignes: VENTES }, aVenir: null,
     chiffres: { etat: 'lu', stats: { jour: st(0, 0, 0), semaine: st(7050, 56, 2380.5, { ecart: 4 }), mois: st(22740, 182, null) }, moisAvant: 'octobre', jours: jours([1380, 1270, 1160, 1410, 1080, 750, 0], [12, 11, 9, 13, 8, 3, 0]), montre: 5, mois: { nom: 'Novembre', vendu: { valeur: 22740, partiel: false, note: '' }, recu: { valeur: 15960, partiel: true, note: '' }, benefice: { valeur: null, partiel: false, note: 'prix d’achat manquants' } } } },
+  // (1er déc., lot debutant-1) « zero » : la capture, sans rien à retirer (la case « À retirer » à 0 LU, à côté de 8 à envoyer).
+  get zero() { return { ...this.capture, retraits: { n: 0, pasSu: false, nPoints: 0, points: [] } }; },
   vide: { pret: true, affiche: { n: 0, pasSu: false, sous: '' }, colis: [], plein: null, retraits: { n: 0, pasSu: false, points: [] }, alerte: null, ventes: { etat: 'lu', lignes: [] }, aVenir: null,
     chiffres: { etat: 'lu', stats: { jour: st(0, 0, null), semaine: st(0, 0, null), mois: st(0, 0, null) }, moisAvant: 'octobre', jours: jours([0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]), montre: 6, mois: { nom: 'Novembre', vendu: { valeur: 0, partiel: false, note: '' }, recu: { valeur: null, partiel: false, note: 'ouvre Ventes' }, benefice: { valeur: null, partiel: false, note: 'rien à compter' } } } },
   attente: { pret: false, affiche: { n: null, pasSu: true, sous: '' }, colis: [], plein: null, retraits: null, alerte: null, ventes: { etat: 'encours', lignes: [] }, aVenir: null,
@@ -107,7 +111,7 @@ function Ecran() {
   );
   return (
     <Coque {...coque} titre="Aujourd’hui">
-      <Aujourdhui {...(BASE === 'capture' || BASE === 'volume' ? PLUS : BASE === 'attente' ? { objectif: { ...PLUS.objectif, etat: 'encours', valeur: null, pct: null } } : { objectif: { etat: 'aucun', type: 'ca', cible: null, jours: 11, enregistrer: () => true } })} cartes={cartesH} titre="Aujourd’hui" Icon={Icon} Photo={Photo} pret={c.pret} affiche={c.affiche} colis={c.colis} retraits={c.retraits} groupes={null} alerte={c.alerte} ventes={c.ventes} aVenir={c.aVenir}
+      <Aujourdhui {...(BASE === 'capture' || BASE === 'volume' || BASE === 'zero' ? PLUS : BASE === 'attente' ? { objectif: { ...PLUS.objectif, etat: 'encours', valeur: null, pct: null } } : { objectif: { etat: 'aucun', type: 'ca', cible: null, jours: 11, enregistrer: () => true } })} cartes={cartesH} titre="Aujourd’hui" Icon={Icon} Photo={Photo} pret={c.pret} affiche={c.affiche} colis={c.colis} retraits={c.retraits} groupes={null} alerte={c.alerte} ventes={c.ventes} aVenir={c.aVenir}
         plein={c.plein ? { n: c.plein.n, faire: () => { document.documentElement.setAttribute('data-banc-imprime', String(c.plein.n)); } } : null}
         chiffres={{ ...c.chiffres, montant: euros, ouvrirPeriode: (p) => { document.documentElement.setAttribute('data-banc-argent', p); setActif('compta'); } }} onScanner={() => {}} onColis={() => setActif('ventes')} onRetraits={() => setActif('achats')} onVentes={() => setActif('ventes')}/>
     </Coque>

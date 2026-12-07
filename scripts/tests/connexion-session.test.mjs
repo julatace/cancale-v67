@@ -155,6 +155,7 @@ function retourAvec({ search = "", hash = "", json = {}, me = null } = {}) {
   let session = null,
     nettoyee = false,
     recuperationAuRangement = false;
+  const demandeA = String(Date.now() - 1000);
   const ancienne = {
     session: { access_token: "ancienne", user: { id: "ancien" } },
   };
@@ -165,7 +166,10 @@ function retourAvec({ search = "", hash = "", json = {}, me = null } = {}) {
     sessionStorage: { getItem: () => "verificateur", removeItem() {} },
     // (11 nov.) Le lien a été demandé depuis CE navigateur (src/lienEmail.js) :
     // sinon un fragment n'est plus adopté (lien-email-session.test.mjs).
-    localStorage: { getItem: (k) => (k === "vrm_lien_demande" ? String(Date.now()) : null), removeItem() {}, setItem() {} },
+    // (30 nov.) L'heure de la demande est figée AVANT le retour, comme en vrai : relue à chaque
+    // getItem, elle tombait 1 ms APRÈS l'heure lue par lienDemandeIci quand l'horloge avançait
+    // entre les deux (machine chargée) ⇒ « demande dans le futur », refusée — le rouge de CI.
+    localStorage: { getItem: (k) => (k === "vrm_lien_demande" ? demandeA : null), removeItem() {}, setItem() {} },
     ...lienEmail,
     readSession: () => null,
     lireIntentionOAuth: () => null,
@@ -274,6 +278,7 @@ function motDePasseAvec(json, { bloque = false, status = 200 } = {}) {
     AUTH: { session: { access_token: "jeton", user: { id: "client" } } },
     SUPABASE_URL: "https://projet.supabase.co",
     SUPABASE_KEY: "publique",
+    tr: (k) => k,
     AbortController,
     setTimeout: (f) => {
       expirer = f;
@@ -312,6 +317,16 @@ test("mot de passe : réponse vide ou autre identité ne deviennent pas une réu
   const b = motDePasseAvec({ id: "client" });
   assert.equal((await b.changer()).ok, true);
   assert.equal(b.nettoye, true);
+});
+// (7 déc., lot connexion) Compte à double vérification + session aal1 : GoTrue répond 401
+// insufficient_aal. Avant : le message anglais brut, sans geste. Maintenant : la phrase traduite.
+test("mot de passe : le refus « double vérification » (insufficient_aal) dit le geste, jamais l’anglais de GoTrue", async () => {
+  const b = motDePasseAvec({ code: 401, error_code: "insufficient_aal", msg: "AAL2 session is required to update email or password when MFA is enabled." }, { status: 401 });
+  const r = await b.changer();
+  assert.equal(r.ok, false);
+  // (_source-app recolle les textes : `tr(clé)` y est déjà la phrase française.)
+  assert.doesNotMatch(r.error, /AAL2|MFA/);
+  assert.match(r.error, /double vérification|mdpDoubleVerif/);
 });
 test("mot de passe : requête bloquée interrompue et résultat annoncé comme non confirmé", async () => {
   const b = motDePasseAvec(null, { bloque: true });

@@ -85,3 +85,15 @@ Mission : `docs/passation/file-attente-16nov/1-satisfaction.md` (validée par Ju
 PR ouverte (voir le rapport). Restes : e-mail hebdomadaire sur activation (après SMTP), récap
 notification enrichi (copie refabriquée d'`argentAVenir`), correction de l'étape qui perd le plus
 (attendre 5 vendeurs mesurés), première nuit du workflow à lire (Actions → « Contrôle de nuit iPhone »).
+
+## 7 déc. — reprise sur main (tri des vieilles PR)
+
+- App.jsx a été découpé depuis : « Bien démarrer » (`ParcoursNouveauApp`) vit dans `src/ecrans/Feuilles.jsx`, l'écran Ma semaine
+  dans `src/ecrans/MaSemaine.jsx`. La mesure des 10 premières minutes (`noterMesure`) et l'argent à venir (`aVenirPour`) y sont
+  posés à l'identique ; `App.jsx` ne garde que les deux clés synchronisées et l'icône `chrono`.
+- `audit-satisfaction-clients` lit le texte de l'app RECOLLÉ (`scripts/_source-app.cjs`) au lieu d'`App.jsx` seul : 43/43 ;
+  retirer `aVenir` de MaSemaine.jsx ou la garde « coupée » de Feuilles.jsx le fait rougir (42/43).
+- Paramètres en huit catégories (6 déc.) : `mesure-demarrage` nommée dans « Sécurité et données › Confidentialité ».
+- Confidentialité : la ligne de la mesure du démarrage à côté de celle de la fréquentation de l'accueil (les deux gardées).
+- Verts : `audit-parametres`, `audit-coque-parametres`, `audit-cloisonnement`, `audit-traduction`, `audit-quoi-de-neuf`,
+  `audit-routes-revue`, `audit-robustesse-serveur`, `audit-fonctions-api`, `audit-csp` ; `ci-controles` : un contrôle ajouté, rien retiré.

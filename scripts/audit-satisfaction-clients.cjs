@@ -173,7 +173,9 @@ const sans = (s) => s.replace(/\/\/.*$/gm, '').replace(/^\s*#.*$/gm, '');
     const PC = await import(path.join(R, 'api', '_lib', 'parcours-comptes.js'));
     dit(/md:data->vrm_mesure_demarrage,off:data->>vrm_mesure_demarrage_coupee/.test(PC.REQUETES.mains) && !/select=data(,|&|$)/.test(PC.REQUETES.mains), 'le serveur projette la mesure et l’interrupteur (jamais `select=data`)', PC.REQUETES.mains);
     dit(/corps\.demarrage = agregerDemarrage\(mains, \{ proprio \}\)/.test(lireF('api/_lib/parcours-comptes.js')), 'le tableau du propriétaire reçoit le regroupement seul (route déjà réservée au propriétaire)');
-    const app = lireF('src/App.jsx');
+    // (7 déc.) App.jsx découpé : « Bien démarrer » vit dans ecrans/Feuilles.jsx, Ma semaine dans ecrans/MaSemaine.jsx —
+    // le texte de l'app RECOLLÉ (scripts/_source-app.cjs), la même lecture que les autres audits.
+    const app = require('./_source-app.cjs').sourceApp(R);
     dit(/mesureDemarrageCoupee\(load\(CLE_MESURE_COUPEE, false\)\)\) return;/.test(app) && /noterEtapeDemarrage\(avant, e,/.test(app) && /CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE,/.test(app), 'l’app : coupée ⇒ rien ; les deux clés synchronisées (un réglage suit le compte)');
     const reg = lireF('src/ecrans/Reglages.jsx');
     dit(/id:'mesure-demarrage', type:'switch'/.test(reg) && /if \(coupe\) save\(CLE_MESURE_DEMARRAGE, null\)/.test(reg) && /'mesure-demarrage'/.test(lireF('src/parametres/categories.js')), 'Paramètres : l’interrupteur ; coupée ⇒ ce qui était rangé est effacé');
@@ -198,7 +200,7 @@ const sans = (s) => s.replace(/\/\/.*$/gm, '').replace(/^\s*#.*$/gm, '');
     try { M1 = S.maSemaine({ maintenant: Date.parse('2026-11-18T12:00:00Z'), vendu: null, aVenir: { valeur: 120, partiel: false, manque: [] }, R: R0 }); } catch (_) {}
     try { M2 = S.maSemaine({ maintenant: Date.parse('2026-11-18T12:00:00Z'), lundi: '2026-11-09', vendu: null, aVenir: { valeur: 120, partiel: false, manque: [] }, R: R0 }); } catch (_) {}
     dit(M1 && M1.aVenir && M1.aVenir.valeur === 120 && M2 && M2.aVenir === null, 'l’argent à venir : seulement sur la semaine en cours (un chiffre d’aujourd’hui)', { cours: M1 && M1.aVenir, passee: M2 && M2.aVenir });
-    dit(/aVenir: aVenirPour\(liveStats && liveStats\.aVenir\)/.test(lireF('src/App.jsx')), 'l’argent à venir vient de la règle de la coque (`aVenirPour`), jamais recalculé');
+    dit(/aVenir: aVenirPour\(liveStats && liveStats\.aVenir\)/.test(require('./_source-app.cjs').sourceApp(R)), 'l’argent à venir vient de la règle de la coque (`aVenirPour`), jamais recalculé');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-satisfaction-clients : ${ok}/${ok + ko}`);

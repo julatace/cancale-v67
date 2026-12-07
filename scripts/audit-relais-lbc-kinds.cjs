@@ -54,6 +54,10 @@ const exemple = {
   lbcimportmodele: { url: 'https://api.leboncoin.fr/api/transactions/v1/list?page=2', moi: 'abc' },
   // 5.363 (11 nov., lot lbc-plus) : la recette d'un changement de prix fait par lui.
   lbcprixappris: { recette: { methode: 'PUT', hote: 'api.leboncoin.fr', rejouable: false, raison: 'corps-complet' } },
+  // 5.537 (4 déc., parité) : la carte d'une personne, tes avis, les numéros d'une conversation (identifiants inventés).
+  lbcprofil: { uuid: 'cccc3333-0000-4000-8000-000000000003', overall: 0.98, n: 37, forme: ['overall_score:number'], moi: 'aaaa1111-0000-4000-8000-000000000001' },
+  lbcavis: { uuid: 'aaaa1111-0000-4000-8000-000000000001', scores: [1, 0.5], total: 2, moi: 'aaaa1111-0000-4000-8000-000000000001' },
+  lbcconvtx: { conv: 'a1b2c3d4-0000', item: '1000000001', tx: ['7777777'], moi: 'aaaa1111-0000-4000-8000-000000000001' },
 };
 
 let ecoute = null; const envois = [];

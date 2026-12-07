@@ -119,7 +119,7 @@ const charger = (noms, ctx) => {
   await essaie('caParPlateforme', async () => {
     const c = charger(['commandeEbayEngagee', 'montantRecuEbay', 'caEbayPayees', 'etatCaEbay', 'NOTE_CA_EBAY', 'lbcAnnulee', 'lbcFinalisee', 'caVestiaireFinalise', 'caParPlateforme'],
       // (16 nov., lot plateformes-restes) Vestiaire lit LA règle commune (`resumeFinaliseVestiaire`) ; textes par `tr`.
-      { Math, Number, String, Array, Object, JSON, isFinite, vcVenteAnnulee: VC.vcVenteAnnulee, etapeMotVc: VC.etapeMotVc, montantRecuVc: VC.montantRecuVc, dateVenteVc: VC.dateVenteVc,
+      { Math, Number, String, Array, Object, JSON, isFinite, vcVenteAnnulee: VC.vcVenteAnnulee, vcArgentVerse: VC.vcArgentVerse, etapeMotVc: VC.etapeMotVc, montantRecuVc: VC.montantRecuVc, dateVenteVc: VC.dateVenteVc,
         resumeFinaliseVestiaire: (CAJ && CAJ.resumeFinaliseVestiaire) || undefined, tr: (k) => k });
     if (typeof c.caParPlateforme !== 'function') throw new Error('caParPlateforme introuvable');
     const vcSur = vc.filter((v) => v.id !== 'V3');
@@ -140,7 +140,7 @@ const charger = (noms, ctx) => {
   await essaie('caAutresParJour', async () => {
     if (CJ.__erreur) throw new Error(CJ.__erreur);
     const c = charger(['commandeEbayEngagee', 'montantRecuEbay', 'lbcAnnulee', 'lbcFinalisee'], { Math, Number, String, Array, Object, JSON, isFinite });
-    const RG = { lbcAnnulee: c.lbcAnnulee, lbcFinalisee: c.lbcFinalisee, commandeEbayEngagee: c.commandeEbayEngagee, montantRecuEbay: c.montantRecuEbay, etapeMotVc: VC.etapeMotVc, vcVenteAnnulee: VC.vcVenteAnnulee, montantRecuVc: VC.montantRecuVc, dateVenteVc: VC.dateVenteVc };
+    const RG = { lbcAnnulee: c.lbcAnnulee, lbcFinalisee: c.lbcFinalisee, commandeEbayEngagee: c.commandeEbayEngagee, montantRecuEbay: c.montantRecuEbay, etapeMotVc: VC.etapeMotVc, vcVenteAnnulee: VC.vcVenteAnnulee, vcArgentVerse: VC.vcArgentVerse, montantRecuVc: VC.montantRecuVc, dateVenteVc: VC.dateVenteVc };
     const r = CJ.caAutresParJour({ lbc, ebay, vestiaire: vc, excluAutre, R: RG });
     dit(r.parJour['2026-11-03'] && r.parJour['2026-11-03'].ca === 45 && r.parJour['2026-11-03'].n === 1, 'Leboncoin le 3 : 45 € (le compte écarté hors)', JSON.stringify(r.parJour['2026-11-03']));
     dit(r.parJour['2026-11-05'] && r.parJour['2026-11-05'].ca === 20, 'Leboncoin daté à la main « 2026-11-05 » : le 5 (jamais la veille en UTC)', JSON.stringify(r.parJour));

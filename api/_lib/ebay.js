@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { commandesAPoster } from './ebay-a-expedier.js';
 import { sbCle } from './cle.js';
 import { MARCHES, siteDeEbay } from './ebay-marches.js';
 // Base cloisonnée : sans propriétaire ni cible (owner,id), l'écriture est refusée.
@@ -694,6 +695,12 @@ async function modifierDonnee(id, owner, modifier, essais = 6) {
     if (nouveau === undefined) return true;
     const rev0 = (d && d.rev != null) ? d.rev : null;
     const data = { ...nouveau, rev: (Number.isSafeInteger(rev0) && rev0 >= 0 ? rev0 : 0) + 1 };
+    // (7 déc., lot serveur) Les commandes eBay : le résumé « à poster » à la version écrite (api/_lib/ebay-a-expedier.js,
+    // `commandesAPoster`) — le widget le lit au lieu de l'historique entier. Toute écriture passe ici : jamais périmé.
+    if (/^ebay_orders(?:_[a-z0-9_]+)?$/i.test(String(id))) {
+      const ap = Array.isArray(data.orders) ? commandesAPoster(data.orders) : null;
+      if (ap) data.aPoster = { rev: data.rev, orders: ap }; else delete data.aPoster;
+    }
     try {
       if (!present) {
         const w = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data`, {

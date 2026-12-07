@@ -22,7 +22,7 @@
 //    · `enLecture` : une valeur encore « lecture… » quelque part ⇒ rien n'est rangé.
 //  Ce que chaque écran range est décidé par SA capture (journeeInstantanee.js,
 //  colisVentesInstantanes.js), sur liste blanche : rien de personnel.
-// Exécuté par scripts/bancs/journee-instantanee.cjs, scripts/bancs/colis-ventes-instantanes.cjs
+// Exécuté par scripts/bancs/journee-instantanee.cjs
 // et scripts/tests/{journee,colis-ventes}-instantane*.test.mjs.
 // ════════════════════════════════════════════════════════════════════════════
 

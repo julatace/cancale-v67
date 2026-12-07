@@ -34,6 +34,7 @@ const MUTATIONS = {
   nuit_jamais: ['src/prixAchatVente.js', '  return h >= 22 || h < 8;', '  return false;'],
   serveur_sans_preuve: ['api/_lib/prix-achat-demande.js', 'const vraies = demandees.filter((v) => ok.has(v.tx));', 'const vraies = demandees;'],
   serveur_sans_memoire: ['api/_lib/prix-achat-demande.js', 'reservees = aDemander(d || {}, vraies).slice(0, MAX_GROUPE);', 'reservees = vraies.slice(0, MAX_GROUPE);'],
+  serveur_demi_liste: ['api/_lib/prix-achat-demande.js', '  return complet ? out : null;\n}\nexport async function demandesDuCron', '  return out;\n}\nexport async function demandesDuCron'],
   serveur_nuit: ['api/_lib/prix-achat-demande.js', "  if (estNuitParis(instant())) return { status: 200, envoye: false, n: 0, raison: 'nuit' };\n", ''],
   ailleurs_double_vinted: ['src/venteAilleurs.js', '    if (vendusVinted && typeof vendusVinted.has === \'function\' && vendusVinted.has(String(id))) continue;\n', ''],
   ailleurs_date_ignoree: ['src/venteAilleurs.js', "const t = DATE_OK.test(str(d.date)) ? Date.parse(str(d.date) + 'T12:00:00') : Date.parse(str(d.at));", 'const t = Date.parse(str(d.at));'],
@@ -204,6 +205,28 @@ async function audit(mut, bavard) {
       remettre([MAINL, VENDUES, txn(111, 7003, 503, '')]);
       const k6 = await cron();
       dit(pushes.length === 0 && k6.raison === 'aucune vente à demander', 'K6 cron : une conversation (état vide) n\'est pas une vente', JSON.stringify(k6));
+      // (2 déc., chasse aux bugs n°2) §4.5 : une famille qui remplit TOUTES les pages jusqu'au garde-fou (50 000 lignes)
+      // n'a pas été lue en entier ⇒ « pas su » (503), jamais les 50 000 premières présentées comme la liste entière.
+      {
+        const servi = global.fetch;
+        let pagesTxn = 0;
+        global.fetch = async (url, opts = {}) => {
+          const u = decodeURIComponent(String(url));
+          const rg = String((opts.headers && (opts.headers.Range || opts.headers.range)) || '');
+          if (/id=like\.harvest_%_txn_%/.test(u) && /^\d+-\d+$/.test(rg)) {
+            pagesTxn++;
+            const de = Number(rg.split('-')[0]);
+            const lignes = Array.from({ length: 1000 }, (_, i) => ({ id: `harvest_111_txn_${900000 + de + i}`, it: String(600000 + de + i), ti: 'Commande finalisée' }));
+            return new Response(JSON.stringify(lignes), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          return servi(url, opts);
+        };
+        try {
+          remettre([MAINL, VENDUES, txn(111, 7001, 501, 'Bordereau envoyé')]);
+          const k7 = await cron();
+          dit(k7.status === 503 && pushes.length === 0 && pagesTxn >= 50, 'K7 cron : transactions pleines jusqu\'au garde-fou (50 000 lignes) ⇒ « pas su » (503), rien demandé — jamais une demi-liste', JSON.stringify([k7, pagesTxn, pushes.length]));
+        } finally { global.fetch = servi; }
+      }
     } finally { global.fetch = fetchAvant; delete process.env.VRM_NOTIF_HORLOGE; }
   });
 
@@ -226,9 +249,9 @@ async function audit(mut, bavard) {
     const RG = await charger('api/_lib/ventes-regle.js', mut);
     const appSrc = lire('src/App.jsx');
     const ctx = vm.createContext({ ventesMainPropre: V.ventesMainPropre, ventesAilleursPour: V.ventesAilleursPour, classifyOrderStatus: RG.classifyOrderStatus, lbcAnnulee: RG.lbcAnnulee, lbcFinalisee: RG.lbcFinalisee,
-      commandeEbayEngagee: RG.commandeEbayEngagee, montantRecuEbay: RG.montantRecuEbay, vcVenteAnnulee: () => false, etapeMotVc: () => '', montantRecuVc: () => ({ eur: null }), dateVenteVc: () => null,
+      commandeEbayEngagee: RG.commandeEbayEngagee, montantRecuEbay: RG.montantRecuEbay, vcVenteAnnulee: () => false, vcArgentVerse: () => false, etapeMotVc: () => '', montantRecuVc: () => ({ eur: null }), dateVenteVc: () => null,
       cleNum: (v) => { const s = String(v == null ? '' : v).trim().toUpperCase(); const m = /^([A-Z]*)0*(\d+)$/.exec(s); return m ? m[1] + m[2] : s; },
-      _txnItemConnu: { '900': '9002' }, CYCLE_DECISIONS: 'vrm_cycle_decisions', __dec: {}, Set, Object, Number, Date, isFinite, Math, String, Array });
+      _txnItemConnu: { '900': '9002' }, _txnItemLu: true /* (4 déc.) la table est LUE ici ; non lue : audit-ailleurs-table-lue */, CYCLE_DECISIONS: 'vrm_cycle_decisions', __dec: {}, Set, Object, Number, Date, isFinite, Math, String, Array });
     ctx.lireObjet = () => ctx.__dec;
     let txt = declaration(appSrc, 'ficheUniqueDuNumero') + '\n' + declaration(appSrc, 'ventesAutresBenefice') + '\n' + declaration(appSrc, 'ventesAilleursDe');
     if (mut && mut[0] === 'api/_lib/ventes-regle.js') txt = txt.replace("    out.push({ plateforme: 'Ailleurs'", '    if (0) out.push({ plateforme: \'Ailleurs\'');

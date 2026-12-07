@@ -1,6 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // LE PARRAINAGE, CLAIR ET VISIBLE (13 nov., lot 54)
-// « Parraine un vendeur : 1 mois offert pour toi et pour lui. »
+// « Parraine un vendeur : 1 mois offert pour toi et pour lui. » — (25 nov.) remplacé : −10 % + 1 semaine
+// pour le filleul, 20 % de chaque mois payé pour le parrain ; l'écran : src/parrainage/EcranParrainage.jsx.
 // ════════════════════════════════════════════════════════════════════════════
 // Ce fichier ne DÉCIDE rien : la règle (qui est filleul, quand le mois part,
 // l'anti-abus) est au serveur (api/_lib/parrainage.js) et dans les CGV
@@ -14,16 +15,18 @@
 // Trois états partout : `undefined` en cours · `null` pas su · la valeur lue.
 // ════════════════════════════════════════════════════════════════════════════
 
-export const PHRASE_PARRAINAGE = 'Parraine un vendeur : 1 mois offert pour toi et pour lui';
-export const TEXTE_PARTAGE = 'Je t’offre 1 mois de VRM, l’outil qui gère mes ventes. Inscris-toi avec mon lien : on gagne chacun un mois à ton premier paiement.';
+import { lienParrainage } from '../abonnement/etatAbonnement.js';
+
+export const PHRASE_PARRAINAGE = 'Parraine un vendeur : −10 % pour lui, 20 % chaque mois pour toi';
+export const TEXTE_PARTAGE = 'Je t’offre −10 % sur ton 1er mois de VRM et une semaine offerte. Inscris-toi avec mon lien.';
 
 // Les états rendus par la route (`etatsFilleuls`) : un mot court (à droite) et sa phrase (dessous).
 export const ETATS_FILLEUL = {
   inscrit: { court: 'Inscrit', detail: 'pas encore payé son 1er mois' },
   paye: { court: 'A payé', detail: 'a payé son 1er mois · ton mois arrive' },
   'attente-toi': { court: 'A payé', detail: 'a payé · ton mois t’attend (ton 1er paiement)' },
-  offert: { court: 'Mois offert', detail: 'a payé son 1er mois' },
-  plafond: { court: 'A payé', detail: 'a payé · plafond de 12 mois atteint' },
+  offert: { court: 'Offert', detail: 'a payé son 1er mois' },
+  plafond: { court: 'A payé', detail: 'a payé · plafond de 12 semaines atteint' },
   refuse: { court: 'Pas retenu', detail: 'règle anti-abus' },
 };
 export function texteEtatFilleul(etat) {
@@ -95,3 +98,25 @@ export function demanderParrainage() {
 export function prendreDemandeParrainage() {
   try { const v = sessionStorage.getItem(CLE_DEMANDE_PARRAINAGE) === '1'; sessionStorage.removeItem(CLE_DEMANDE_PARRAINAGE); return v; } catch (_) { return false; }
 }
+
+// (1er déc., lot parrainage-visible) LA CARTE « INVITE UN VENDEUR » (src/parrainage/CarteParrainage.jsx) : ce qu'elle montre.
+// Elle ne CALCULE aucun gain : la règle (pourcent, remise) et les nombres sont ceux rendus par /api/compte?mode=parrainage.
+// Ce que la carte montre, à partir de la réponse du serveur : { montrer, lien, pct, remise, invites, payants, gainsCentimes }.
+// `null` ⇒ rien à montrer (fermé, pas installé, pas lu, pas de code). Les nombres : un nombre lu, sinon null (« — »).
+export function etatCarteParrainage(j) {
+  if (!j || j.ok !== true || j.installe !== true || j.ouvert !== true) return null;
+  const lien = lienParrainage(j.code);
+  if (!lien) return null;
+  const r = j.regle || {};
+  if (!Number.isFinite(r.pourcent) || !Number.isFinite(r.remise)) return null;   // la règle pas lue : on ne promet rien
+  const s = j.suivi || {};
+  const g = j.gains && j.gains.installe && j.gains.chiffres ? j.gains.chiffres : null;
+  const nb = (v) => (Number.isFinite(v) && v >= 0 ? v : null);
+  return {
+    lien, pct: r.pourcent, remise: r.remise,
+    invites: nb(s.inscrits),
+    payants: g && nb(g.filleulsPayants) != null ? g.filleulsPayants : nb(s.payes),
+    gainsCentimes: g ? nb(g.totalCentimes) : null,
+  };
+}
+

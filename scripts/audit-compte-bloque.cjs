@@ -117,8 +117,10 @@ async function extension(src) {
     dit(!!e && e.etat === 'banni' && typeof e.depuis === 'string' && Date.parse(e.depuis) > Date.now() - 60e3, 'E1 profil `is_account_banned: true` ⇒ « banni », daté `depuis`', JSON.stringify(e));
     dit(pushs(f).length === 1, 'E1b la route /api/push {action:"comptebloque"} appelée (le serveur relit tout)', JSON.stringify(f.j.vrmApi.map((x) => x.url)));
     dit(f.j.vinted.length === 0, 'E1c aucune requête Vinted de plus', String(f.j.vinted.length));
-    // Sans SON choix : aucune pause (VRM demande, ne décide pas).
-    dit(!refus(await f.ctx.garde(UID, { domain: 'www.vinted.fr' })), 'E1d bloqué SANS son choix ⇒ aucune pause posée par VRM');
+    // Sans SON choix : aucune pause d'annonces (VRM demande, ne décide pas). (5 déc., ext. 5.553, décision de Julien :
+    // « banni ⇒ aucun geste automatique, jamais ») — les gestes automatiques, eux, s'arrêtent : `compte-restreint`.
+    { const g = await f.ctx.garde(UID, { domain: 'www.vinted.fr' });
+      dit(!refus(g) && g && g.code === 'compte-restreint', 'E1d bloqué SANS son choix ⇒ aucune pause d’annonces posée par VRM, mais aucun geste automatique (5.553)', JSON.stringify(g)); }
   });
   await essaie('E2', async () => {
     const f = monter({ lignes: { panel_comptes_etat: { comptes: { [UID]: { etat: 'actif', at: iso(Date.now() - 5 * H), preuve: 'champ profil is_account_banned' } } }, main: { vrm_comptes_bloques: { [UID]: { choix: 'pause', at: iso(Date.now() - H), episode: null, n: 3 } } } } });
@@ -155,7 +157,8 @@ async function extension(src) {
     dit(!refus(await f.ctx.garde('222', { domain: 'www.vinted.fr' })), 'E4g un AUTRE compte n’est pas en pause');
     f.lignes.main = { vrm_comptes_bloques: { [UID]: { choix: 'garder', at: iso(Date.now()), episode: e && e.depuis, n: 3 } } };
     await oublier(f);
-    dit(!refus(await f.ctx.garde(UID, { domain: 'www.vinted.fr' })), 'E4h « garder » ⇒ rien n’est refusé');
+    { const g = await f.ctx.garde(UID, { domain: 'www.vinted.fr' });
+      dit(!refus(g) && g && g.code === 'compte-restreint', 'E4h « garder » ⇒ les annonces restent comptées ; l’automatique reste arrêté tant que banni (5.553)', JSON.stringify(g)); }
     f.lignes.main = { vrm_comptes_bloques: { [UID]: { choix: 'pause', at: iso(Date.now()), episode: e && e.depuis, n: 3 } } };
     await oublier(f);
   });
