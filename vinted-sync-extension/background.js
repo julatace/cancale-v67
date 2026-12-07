@@ -17613,17 +17613,19 @@ async function republierVinted(msg) {
   // de la sécurité des comptes (repos de nuit, journée calme, réveil progressif) ; lancé à l'écran ⇒ `serie`.
   const stop = await gardeStricte(uid, acc, { recu: recuP, secu: { sorte: 'republication', mode: msg.programme === true ? 'programme' : 'serie' } });
   if (stop) return { accepte: false, code: stop.code, raison: stop.error };
+  // 5.563 : un refus AVANT tout envoi (coffre, format) rend la place prise par la garde : rien n'est parti (comme `baisserPrixVinted`).
+  const rien = async (o) => { if (recuP.at) await rendreActions(uid, recuP.at, 1); return o; };
   // 1. SAUVEGARDE COFFRE vérifiée (filet : de quoi tout refaire si besoin).
   let coffre; try { coffre = await sbGet(`app_data?id=eq.coffre_${uid}_${id}&select=data`); } catch (_) { coffre = null; }
-  if (coffre === null) return { accepte: false, code: 'coffre-lecture', raison: "je n'ai pas pu vérifier la sauvegarde — on ne touche à rien" };
+  if (coffre === null) return rien({ accepte: false, code: 'coffre-lecture', raison: "je n'ai pas pu vérifier la sauvegarde — on ne touche à rien" });
   const sauve = coffre && coffre[0] && coffre[0].data;
-  if (!sauve || !(sauve.photos && sauve.photos.length)) return { accepte: false, code: 'coffre-absent', raison: "cette annonce n'est pas encore sauvegardée dans le coffre — passe sur Vinted une fois pour la capturer, puis réessaie (on ne touche à rien sans filet)" };
+  if (!sauve || !(sauve.photos && sauve.photos.length)) return rien({ accepte: false, code: 'coffre-absent', raison: "cette annonce n'est pas encore sauvegardée dans le coffre — passe sur Vinted une fois pour la capturer, puis réessaie (on ne touche à rien sans filet)" });
   // 2. MODÈLE de CETTE annonce appris (sinon on ne devine pas).
   const modele = await lireModeleRepub(id);
-  if (modele === null) return { accepte: false, code: 'modele-lecture', raison: "je n'ai pas pu lire le format — réessaie dans un moment" };
-  if (!modele || !modele.corps) return { accepte: false, code: 'modele-absent', raison: "je n'ai pas encore vu le format de CETTE annonce sur Vinted. Modifie-la une fois à la main (change une virgule et enregistre) — l'extension apprend le format, puis la baisse de prix marchera." };
+  if (modele === null) return rien({ accepte: false, code: 'modele-lecture', raison: "je n'ai pas pu lire le format — réessaie dans un moment" });
+  if (!modele || !modele.corps) return rien({ accepte: false, code: 'modele-absent', raison: "je n'ai pas encore vu le format de CETTE annonce sur Vinted. Modifie-la une fois à la main (change une virgule et enregistre) — l'extension apprend le format, puis la baisse de prix marchera." });
   const built = corpsAvecPrixBaisse(modele.corps, msg.baissePct, msg.plancher, (msg.prix != null || msg.titre != null) ? { prix: msg.prix, titre: msg.titre } : null);
-  if (!built) return { accepte: false, code: 'modele-illisible', raison: "le format appris n'est pas exploitable — refais une modification manuelle" };
+  if (!built) return rien({ accepte: false, code: 'modele-illisible', raison: "le format appris n'est pas exploitable — refais une modification manuelle" });
   // 5.432 : la garde du prix (le nouveau prix contre l'ancien du format appris) — rien ne part sans elle.
   const gpR = await gardePrixEcriture({ sorte: 'prix', site: 'vinted', uid, id, num: msg.num, prixC: Math.round(Number(built.nouveau) * 100), actuelC: Math.round(Number(built.ancien) * 100) || null, mode: msg.auto === true || msg.modifAuto === true ? 'auto' : 'main', confirmeC: msg.gardeConfirmeC });
   if (!gpR.ok) { if (recuP.at) await rendreActions(uid, recuP.at, 1); return { accepte: false, code: gpR.code, garde: gpR.garde, raison: gpR.raison }; }
