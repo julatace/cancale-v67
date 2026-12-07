@@ -1,0 +1,31 @@
+/* (2 déc.) Déplacé tel quel de src/design/studio-reste.css : ces règles ne touchent que l'écran Communauté,
+   elles arrivent avec lui (import de Communaute.jsx) au lieu de peser sur le démarrage (budget-vitesse). */
+/* Communauté : son écran a ses propres jetons (--cm-*) ; ils lisent ceux du Studio. */
+:root:root .vrm-communaute, :root:root .vrm-communaute[data-dark="true"] {
+  --cm-fond: var(--sb-creux); --cm-carte: var(--sb-porcelaine); --cm-encre: var(--sb-encre); --cm-doux: var(--sb-encre-2);
+  --cm-bord: rgb(var(--sb-o) / .10); --cm-accent: var(--sb-lien); --cm-accent-fond: var(--sb-creux); 
+}
+:root:root:root:root:root:root body .vrm-communaute .vrm-cm-carton { border: 0 !important; border-radius: var(--sb-r-tuile) !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; box-shadow: none !important; }
+:root:root:root:root:root:root body .vrm-communaute :is(h2, .vrm-cm-entete h2) { font-family: var(--sb-police-affiche) !important; font-weight: 500 !important; letter-spacing: -.02em !important; }
+/* (b) le bouton de base de l'écran ⇒ la touche ; (a) le primaire ⇒ le plein en barre ; (d) le lien ; (c) la croix ⇒ le rond. */
+:root:root:root:root:root:root body .vrm-communaute button:not(.vrm-cm-primaire):not(.vrm-cm-lien):not(.vrm-cm-x):not(.vrm-cm-onglet):not([class*="leaflet"]):not(.vrm-aide-bouton):not([class*="gp-"]) {   /* (1er déc.) les groupes pro (gp-*) ont leurs quatre boutons : src/communaute/groupes.css */
+  border: 0 !important; border-radius: var(--sb-r-touche) !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important;
+  box-shadow: none !important; color: var(--sb-encre) !important; font: 600 14px/1.2 var(--sb-police-texte) !important;
+}
+:root:root:root:root:root:root body .vrm-communaute .vrm-cm-primaire {
+  min-height: 52px !important; border: 0 !important; border-radius: 26px !important; padding: 0 22px !important; background: var(--sb-plein-fond, var(--sb-encre)) !important; color: var(--sb-plein-encre, var(--sb-sur-encre)) !important;
+  font: 600 15px/1.2 var(--sb-police-texte) !important; filter: none !important;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .18) inset, 0 2px 4px rgb(var(--sb-o) / .18), 0 14px 26px -10px rgb(var(--sb-o) / .55) !important;
+}
+:root:root:root:root:root:root body .vrm-communaute .vrm-cm-lien { background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--sb-lien) !important; font: 600 14px/1.2 var(--sb-police-texte) !important; }
+:root:root:root:root:root:root body .vrm-communaute .vrm-cm-x {
+  width: 44px !important; height: 44px !important; min-width: 44px !important; border-radius: 50% !important; padding: 0 !important; border: 0 !important;
+  background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; box-shadow: none !important; color: var(--sb-encre) !important;
+}
+:root:root:root:root:root:root body .vrm-communaute .vrm-cm-onglets { background: var(--sb-creux) !important; border-radius: 16px !important; padding: 3px !important; box-shadow: none !important; border: 0 !important; }
+:root:root:root:root:root:root body .vrm-communaute .vrm-cm-onglet { position: relative !important; border-radius: var(--sb-r-touche) !important; background: transparent !important; box-shadow: none !important; color: var(--sb-encre-2) !important; font: 600 14px/1.2 var(--sb-police-texte) !important; }
+:root:root:root:root:root:root body .vrm-communaute .vrm-cm-onglet[aria-pressed="true"] { background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; color: var(--sb-encre) !important; box-shadow: none !important; }
+:root:root:root:root:root:root body .vrm-communaute .vrm-cm-onglet[aria-pressed="true"]::after { content: '' !important; position: absolute !important; top: 6px !important; right: 7px !important; width: 5px !important; height: 5px !important; border-radius: 50% !important; background: var(--sb-diode) !important; box-shadow: 0 0 6px var(--sb-diode) !important; }
+:root:root:root:root:root:root body .vrm-communaute :is(.vrm-cm-champ, .vrm-cm-saisie, .vrm-cm-select, input, select, textarea):not(.gp *, .gp-feuille *) { background: var(--sb-creux) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; color: var(--sb-encre) !important; }
+:root:root:root:root:root:root body .vrm-communaute .vrm-cm-feuille { background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; box-shadow: var(--sb-ombre-avant) !important; border-top-left-radius: var(--sb-r-plan) !important; border-top-right-radius: var(--sb-r-plan) !important; }
+:root:root:root:root:root:root body .vrm-communaute .vrm-cm-voile { background: rgb(var(--sb-o) / .28) !important; }

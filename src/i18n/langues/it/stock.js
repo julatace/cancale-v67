@@ -6,7 +6,7 @@ export default {
   "stock.rangerDans": "Metti in {x}",
   "stock.vestiaireOuvreMes": " · Vestiaire {depuisQuand}: apri «I miei articoli» su Vestiaire",
   "stock.lu": " · non letto: {manqueTxt}",
-  "stock.annoncesVestiaireEtat": { one: " · {n} annuncio Vestiaire con stato non detto (né online né partito) non contato", other: "· {n} annunci Vestiaire con stato non detto (né online né partiti) non contati" },
+  "stock.annoncesVestiaireEtat": { one: " · {n} annuncio Vestiaire con stato non detto (né online né partito) non contato", other: " · {n} annunci Vestiaire con stato non detto (né online né partiti) non contati" },
   "stock.venduesSortir": "Vendute da togliere · {vendSortirN}",
   "stock.plusLigne": "Non più online · {plusEnLigneN}",
   "stock.rangeeColonne": "{name} · riga {rangee}, colonna {colonne}",
@@ -223,7 +223,7 @@ export default {
   // ── ecrans/Stock.jsx
   "stock.rienDit": "(niente dice",
   "stock.texte2": "qual è)",
-  "stock.annoncesVestiaireEtat": { one: " · {n} annuncio Vestiaire senza stato noto (né online né venduto) non contato", other: "· {n} annunci Vestiaire senza stato noto (né online né venduti) non contati" },
+  "stock.annoncesVestiaireEtat": { one: " · {n} annuncio Vestiaire senza stato noto (né online né venduto) non contato", other: " · {n} annunci Vestiaire senza stato noto (né online né venduti) non contati" },
   "stock.verifiees": { one: "{n} non verificato", other: "{n} non verificati" },
   "stock.range3": "sistemato",
   "stock.verifie": "non verificato",
