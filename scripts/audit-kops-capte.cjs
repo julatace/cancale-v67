@@ -544,7 +544,8 @@ const MUTATIONS = [
   ['app : adresse pas mise en minuscules', 'src', 'kopsCapte.js', "export const adresseExacte = (v) => { if (typeof v !== 'string') return ''; const t = v.trim().toLowerCase();", "export const adresseExacte = (v) => { if (typeof v !== 'string') return ''; const t = v.trim();", false],
   ['auto : éteint par défaut', 'ext', 'background.js', "return TIERS_MODES.includes(v) ? v : 'auto'; } catch (_) { return 'auto'; } }", "return TIERS_MODES.includes(v) ? v : 'eteint'; } catch (_) { return 'eteint'; } }", false],
   ['auto : la demande du droit répétée', 'ext', 'background.js', "  if (deja) return { ok: true, rien: 'deja' };", '', false],
-  ['auto : la visite au premier plan', 'ext', 'background.js', "    return tiersLancer({ reprendre: !!(p && p.etat !== 'fini'), actif: false, fermer: true, auto: 'visite', visiteTab: tab });", "    return tiersLancer({ reprendre: !!(p && p.etat !== 'fini'), actif: true, fermer: true, auto: 'visite', visiteTab: tab });", false],
+  // (5.573, vtools-mails-recus) la visite passe aussi l'outil de SON onglet (t3 ou t2) : l'ancre suit, la mutation est la même.
+  ['auto : la visite au premier plan', 'ext', 'background.js', "actif: false, fermer: true, auto: 'visite', visiteTab: tab, code: codeVisite });", "actif: true, fermer: true, auto: 'visite', visiteTab: tab, code: codeVisite });", false],
   ['auto : relancé dans la même visite', 'ext', 'background.js', "    if (p && p.visiteTab === tab) return { ok: true, go: false, code: 'visite' };", '', false],
   ['auto : relecture pendant qu’il utilise l’outil', 'ext', 'background.js', "  if (Array.isArray(ouverts) && ouverts.length) return { ok: true, rien: 'ouvert' };", '', false],
   ['auto : deux lectures à la fois', 'ext', 'background.js', "  if (tiersVivantFrais(p, maintenant)) return { ok: true, rien: 'deja' };", '', false],

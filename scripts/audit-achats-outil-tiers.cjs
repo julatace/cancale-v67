@@ -217,7 +217,8 @@ async function juger(dir) {
 
 // ── Mutations : chaque garde réaffaiblie ⇒ rouge ─────────────────────────────
 const MUTATIONS = [
-  ['éteint ignoré', 'background.js', "  if (!(await tiersActif())) return { ok: false, code: 'eteint' };\n", ''],
+  // (5.573) ancres suivies après #1845 (`tiersEnService`, la petite garde son droit) : elles n'existaient plus, la mutation ne jouait pas.
+  ['éteint ignoré', 'background.js', "  if (!outil) return { ok: false, code: 'hote' };\n  if (!(await tiersEnService())) return { ok: false, code: 'eteint' };\n", "  if (!outil) return { ok: false, code: 'hote' };\n"],
   ['hôte de l’onglet ignoré', 'background.js', "  const outil = tiersOutilDe(hote);\n", "  const outil = tiersOutilDe(hote) || TIERS_OUTILS[0];\n"],
   ['valeur des feuilles gardée', 'tiers-forme.js', "      if (x === '') return 'texte-vide';", "      if (x !== '') return 'texte=' + x; if (x === '') return 'texte-vide';"],
   ['autres sites relevés', 'tiers-forme.js', '      if (!memeOutil(u.hostname)) return null;\n', ''],
@@ -226,7 +227,7 @@ const MUTATIONS = [
   ['fond sans contrôle', 'background.js', '.filter((l) => RE_TIERS_LIGNE.test(l));\n  if (!forme.length) return null;\n  const methode', ';\n  if (!forme.length) return null;\n  const methode'],
   ['script fixe dans le manifeste', 'manifest.json', '"content_scripts": [', '"content_scripts": [\n    { "matches": ["https://*.getkops.com/*"], "js": ["tiers-relais.js"] },'],
   ['allumé sans droit', 'background.js', "  if (!(await tiersPermis())) return { ok: false, code: 'refuse' };\n", ''],
-  ['droit pas rendu', 'background.js', '  try { if (tiersSait()) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}\n', ''],
+  ['droit pas rendu', 'background.js', '  try { if (tiersSait() && !globalThis.VRM_KOPS_SEUL) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}', ''],
   ['activer hors tiers.html', 'background.js', "String(sender.url || '').startsWith(chrome.runtime.getURL('tiers.html'))", 'true'],
   ['achat sans identité gardé', 'background.js', '    if (!o.tx && !o.items) return null;', '    if (!o.tx && !o.items) o.items = [\'0000\'];'],
   ['parcours absent', 'background.js', "js: ['vrm-ui.js', 'tiers-parcours.js']", "js: ['vrm-ui.js']"],

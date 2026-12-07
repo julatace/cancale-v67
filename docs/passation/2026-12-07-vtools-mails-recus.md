@@ -122,6 +122,8 @@ Vinted reliés : N ». Le prix d'achat suit `ventilationImport` / `src/prixAchat
 - `scripts/bancs/suivi-outil.cjs` (+ `outils/suivi-outil/`) — le vrai composant et le vrai reçu, 390 tactile et 1512,
   sombre et clair, et le panneau de l'extension (vrai `vrm-badge.js`) : 66 vérifications ; `--mutations` 6/6 rouges ;
   captures regardées (le banc a trouvé un défaut du panneau : « achats lus » coché pendant la lecture, corrigé).
-- `scripts/audit-kops-capte.cjs` : la version de #1845 est gardée telle quelle (son D ne compare que la ligne des achats).
+- `scripts/audit-kops-capte.cjs` : la version de #1845 est gardée ; seule l'ancre de la mutation « la visite au premier
+  plan » suit la ligne de la visite (qui passe maintenant `code`). `audit-achats-outil-tiers` : les ancres de « éteint
+  ignoré » et « droit pas rendu » n'existaient plus depuis #1845 (« ancre introuvable », 15/17) ⇒ suivies, 17/17 rouges.
 - `audit-vtools-capte` suit les règles de #1845 : l'e-mail DU COMPTE est gardé (plus un secret) ; entre Kops et VTools,
   l'état le plus FRAIS gagne (`etatLuLe`), vérifié dans les deux sens.
