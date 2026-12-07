@@ -25,6 +25,21 @@ async function decoder(blob) {
   g.drawImage(bm, 0, 0); try { bm.close && bm.close(); } catch (_) {}
   return { c, w, h, rgba: g.getImageData(0, 0, w, h).data };
 }
+// (7 déc.) La MARGE de bruit : chaque forme est relue après un bruit uniforme d'écart-type BRUIT_MARGE niveaux (tiré d'une
+// graine fixe, le même à chaque fois). L'encodeur et le redimensionnement du site ne sont pas ceux du navigateur (mesuré au banc :
+// une photo relue juste au-dessus du seuil dans Chrome tombait sous Pillow) : une photo qui ne se relit qu'au ras du seuil est
+// renforcée au pas suivant.
+export const BRUIT_MARGE = 2.5;
+export function bruiter(rgba, sigma = BRUIT_MARGE) {
+  if (!(sigma > 0)) return rgba;
+  const a = sigma * Math.sqrt(3); let x = 0x9e3779b9 | 0;
+  for (let i = 0; i < rgba.length; i++) {
+    if ((i & 3) === 3) continue;
+    x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+    rgba[i] = Math.max(0, Math.min(255, Math.round(rgba[i] + ((x >>> 0) / 4294967296 * 2 - 1) * a)));
+  }
+  return rgba;
+}
 // Le simulateur : (px, w, h) ⇒ [{ rgba, w, h }] — l'export de l'app à `qExport`, puis chaque forme du site.
 export function simulateurSites(qExport = 0.86, formes = FORMES_SITES_MARQUE) {
   return async (px, w, h) => {
@@ -37,7 +52,7 @@ export function simulateurSites(qExport = 0.86, formes = FORMES_SITES_MARQUE) {
       const b = await enBlob(s, f.q, f.type || 'image/jpeg');
       if (!b || (f.type && b.type !== f.type)) continue;   // forme que ce navigateur n'encode pas
       const v = await decoder(b);
-      out.push({ rgba: v.rgba, w: v.w, h: v.h });
+      out.push({ rgba: bruiter(v.rgba), w: v.w, h: v.h });
     }
     return out;
   };

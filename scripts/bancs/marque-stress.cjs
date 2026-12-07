@@ -244,10 +244,13 @@ window.B = (() => {
       if (o.traitement === 'ameliorer') { const r = window.AM(d, { lumiere: true, recadrage: true, fond: true }); d = new ImageData(r.image.data, r.image.width, r.image.height); }
       const W = d.width, H = d.height, px = d.data;
       let v = { ok: true, pas: -1 };
+      const avant = cle ? new Uint8ClampedArray(px) : null;
       if (cle) v = await window.R.marquerVerifie(px, W, H, { cle, id: idm, simuler: window.R.simulateurSites(o.q) });
+      // L'invisibilité de la marque RÉELLEMENT posée (renforcée comprise) : PSNR des pixels marqués contre les mêmes sans marque.
+      let psnr = null; if (avant && v.ok) { let se = 0, n = 0; for (let i = 0; i < px.length; i++) { if ((i & 3) === 3) continue; const e = px[i] - avant[i]; se += e * e; n++; } psnr = se ? 10 * Math.log10(255 * 255 / (se / n)) : 99; }
       const oc = new OffscreenCanvas(W, H); oc.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0);
       const e = await oc.convertToBlob({ type: 'image/jpeg', quality: o.q });
-      return { s: await versB64(e), type: e.type, verif: cle ? (v.ok ? v.pas : -9) : null };
+      return { s: await versB64(e), type: e.type, verif: cle ? (v.ok ? v.pas : -9) : null, psnr };
     }
     if (op[0] === 'app_ameliore') {
       const bmp = await createImageBitmap(blob); const k = Math.min(1, 900 / bmp.width), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
@@ -317,7 +320,8 @@ window.B = (() => {
 })();`;
 
 // (2 déc.) Le simulateur du navigateur de l'app (src/enAttente/marqueVerifiee.js), chargé tel quel à côté de la règle.
-const VERIFIEE = fs.readFileSync(path.join(RACINE, 'src/enAttente/marqueVerifiee.js'), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
+const VERIFIEE = fs.readFileSync(path.join(RACINE, 'src/enAttente/marqueVerifiee.js'), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '')
+  .replace(/BRUIT_MARGE = [0-9.]+;/, (t) => (process.env.MARQUE_BRUIT ? `BRUIT_MARGE = ${Number(process.env.MARQUE_BRUIT)};` : t));   // essai d'une autre marge
 (async () => {
   const regle = fs.readFileSync(REGLE, 'utf8').replace(/^export /gm, '');
   demarrerPil();
@@ -358,7 +362,7 @@ const VERIFIEE = fs.readFileSync(path.join(RACINE, 'src/enAttente/marqueVerifiee
             // fois par image, puis chaque forme du site part de ce même fichier.
             const cleCache = i === 0 && ops[i][0] === 'app_verifie' ? JSON.stringify([ops[i], cleP, idP]) : null;
             const r = cleCache && cacheApp.has(cleCache) ? cacheApp.get(cleCache) : await page.evaluate(([s, t, op, cle, idm]) => B.chrome(s, t, op, cle, idm), [s, type, ops[i], cleP, idP]);
-            if (cleCache) cacheApp.set(cleCache, r); s = r.s; type = r.type; if (r.verif != null && cleP === A) { e.verif = e.verif || {}; e.verif[r.verif] = (e.verif[r.verif] || 0) + 1; } i++; continue; }
+            if (cleCache) cacheApp.set(cleCache, r); s = r.s; type = r.type; if (r.verif != null && cleP === A) { e.verif = e.verif || {}; e.verif[r.verif] = (e.verif[r.verif] || 0) + 1; if (r.psnr != null) { (e.psnrV = e.psnrV || []).push(r.psnr); (e.psnrT = e.psnrT || []).push([mA.type, Math.round(r.psnr * 10) / 10, r.verif]); } } i++; continue; }
             const lot = []; while (i < ops.length && !/^(c_|reglee|app_)/.test(ops[i][0])) lot.push(ops[i++]);
             const fin = path.join(TMP, `${process.pid}-${k}-${Math.random().toString(36).slice(2)}`);
             fs.writeFileSync(fin + '.in', Buffer.from(s, 'base64'));
@@ -407,13 +411,13 @@ const VERIFIEE = fs.readFileSync(path.join(RACINE, 'src/enAttente/marqueVerifiee
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {}
   const pct = (a, b) => (b ? Math.round(1000 * a / b) / 10 : null);
   const med = (l) => { const s = [...l].sort((a, b) => a - b); return s.length ? s[s.length >> 1] : null; };
-  const tableau = Object.entries(res).map(([nom, e]) => ({ chaine: nom, groupe: e.groupe, verif: e.verif || null, lus: e.lus, total: e.total, pct: pct(e.lus, e.total), faux: e.faux, sansMarque: e.sansMarque, autreCle: e.autreCle, lecturesFaux: e.lecturesFaux || 0, nonMesure: e.nonMesure, msMed: med(e.ms), tailles: [...e.tailles].slice(0, 3) }));
+  const tableau = Object.entries(res).map(([nom, e]) => ({ chaine: nom, groupe: e.groupe, verif: e.verif || null, psnrT: e.psnrT || null, psnrV: e.psnrV && e.psnrV.length ? { min: Math.min(...e.psnrV), med: med(e.psnrV) } : null, lus: e.lus, total: e.total, pct: pct(e.lus, e.total), faux: e.faux, sansMarque: e.sansMarque, autreCle: e.autreCle, lecturesFaux: e.lecturesFaux || 0, nonMesure: e.nonMesure, msMed: med(e.ms), tailles: [...e.tailles].slice(0, 3) }));
   const sum = (f) => tableau.reduce((a, t) => a + t[f], 0);
   const min = (l) => Math.min(...l.filter((x) => x != null)), max = (l) => Math.max(...l.filter((x) => x != null));
   const bilan = { regle: path.relative(RACINE, REGLE), images: NB_IMAGES, lectures: sum('total') + sum('lecturesFaux'), lecturesFaux: sum('lecturesFaux'), lus: sum('lus'), total: sum('total'), faux: sum('faux'), sansMarque: sum('sansMarque'), autreCle: sum('autreCle'),
     psnrMin: min(qual.map((q) => q.psnr)), psnrAppMin: min(qual.map((q) => q.psnrApp)), ssimMin: min(qual.map((q) => q.ssim)), grainMax: max(qual.map((q) => q.grain)), qualite: qual, tableau };
   console.log('chaîne                         groupe       lus/total    %     faux sans autre  ms');
-  for (const t of tableau) console.log(t.chaine.padEnd(30), t.groupe.padEnd(12), String(t.lus + '/' + t.total).padStart(7), String(t.pct).padStart(6), String(t.faux).padStart(5), String(t.sansMarque).padStart(4), String(t.autreCle).padStart(5), String(t.msMed).padStart(6), t.nonMesure ? ' NON MESURÉ ' + t.nonMesure : '', t.verif ? ' vérif ' + JSON.stringify(t.verif) : '');
+  for (const t of tableau) console.log(t.chaine.padEnd(30), t.groupe.padEnd(12), String(t.lus + '/' + t.total).padStart(7), String(t.pct).padStart(6), String(t.faux).padStart(5), String(t.sansMarque).padStart(4), String(t.autreCle).padStart(5), String(t.msMed).padStart(6), t.nonMesure ? ' NON MESURÉ ' + t.nonMesure : '', t.verif ? ' vérif ' + JSON.stringify(t.verif) : '', t.psnrV ? ` PSNR marque posée min ${t.psnrV.min.toFixed(1)} méd ${t.psnrV.med.toFixed(1)} dB` : '');
   console.log(`TOTAL ${bilan.lus}/${bilan.total} = ${pct(bilan.lus, bilan.total)} % · lectures fausses ${bilan.faux} · sur photo sans marque ${bilan.sansMarque} · avec la clé d'un autre vendeur ${bilan.autreCle} (sur ${bilan.lecturesFaux} lectures de contrôle)`);
   console.log(`PSNR studio (améliorée+marquée vs améliorée) min ${min(qual.map((q) => q.psnrApp)).toFixed(1)} dB`);
   console.log(`PSNR min ${bilan.psnrMin.toFixed(1)} dB · SSIM min ${bilan.ssimMin.toFixed(4)} · grain des aplats max ${bilan.grainMax == null ? '—' : bilan.grainMax.toFixed(2)} niveau(x)`);

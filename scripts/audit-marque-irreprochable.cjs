@@ -26,7 +26,7 @@
 //        une photo ordinaire passe au premier pas (la marque d'avant, inchangée).
 //    W1  chaque chemin de l'app qui marque passe par la marque vérifiée : préparation et studio (photos.js), Republier à la
 //        main (le Worker et son repli), Republier de l'extension (marqueApresReglage).
-//  `--mutation` : onze mutations (dans des COPIES de la règle) — grille retirée, miroir retiré, correction d'erreurs remplacée par
+//  `--mutation` : douze mutations (dans des COPIES de la règle) — grille retirée, miroir retiré, correction d'erreurs remplacée par
 //  une simple répétition, somme de 40 bits retirée, alignement ignoré, photo d'un autre dossier remarquée, copie de l'extension modifiée — chacune
 //  doit ROUGIR l'audit ; rend 0 seulement si toutes rougissent.
 // ════════════════════════════════════════════════════════════════════════════
@@ -50,6 +50,7 @@ const MUTATIONS = {
   verification: { f: 'regle', sections: ['D1'], av: "    if (lus.every((l) => l.etat === 'lu' && l.id === id)) {", ap: '    if (true) {' },
   marge: { f: 'regle', sections: ['D1'], av: '      const mg = marge > 0 ?', ap: '      const mg = false ?' },
   cablage: { f: 'texte', sections: ['W1'], fichier: 'src/enAttente/photos.js', av: 'v = await marquerPixelsVerifies(d.data', ap: 'v = { ok: K_POSE(d.data' },
+  bruit: { f: 'texte', sections: ['W1'], fichier: 'src/enAttente/marqueVerifiee.js', av: 'BRUIT_MARGE = 2.5;', ap: 'BRUIT_MARGE = 0;' },
   formes: { f: 'texte', sections: ['W1'], fichier: 'src/enAttente/marqueVerifiee.js', av: 'Object.freeze({ long: 800, q: 0.7 })', ap: 'Object.freeze({ long: 800, q: 0.8 })' },
 };
 
@@ -175,6 +176,10 @@ async function audit(mut) {
     const formesExt = ((fn(bg, 'function simulerSitesMarque').match(/for \(const f of \[([^\n]*?)\]\)/) || [])[1] || '').replace(/\s+/g, '');
     const qs = [...formesApp.matchAll(/q:([0-9.]+)/g)].map((x) => Number(x[1]));
     dit(formesApp && formesApp === formesExt && qs.length === 3 && qs.every((q) => q <= 0.7), 'W1 · formes relues identiques app / extension, qualité ≤ 0,70', formesApp + ' | ' + formesExt);
+    // La marge de bruit : la même dans l'app et l'extension (même corps, même écart-type ≥ 2), appliquée à CHAQUE forme relue.
+    const corps = (t, nom) => fn(t, nom).replace(/^[^{]*\{/, '').replace(/\s+/g, '');
+    const sigmaApp = Number((mv.match(/BRUIT_MARGE = ([0-9.]+);/) || [])[1]), sigmaExt = Number((fn(bg, 'function simulerSitesMarque').match(/bruiterMarque\(v\.px\.data, ([0-9.]+)\)/) || [])[1]);
+    dit(corps(mv, 'export function bruiter(') && corps(mv, 'export function bruiter(') === corps(bg, 'function bruiterMarque(') && sigmaApp >= 2 && sigmaApp === sigmaExt && /rgba: bruiter\(v\.rgba\)/.test(fn(mv, 'export function simulateurSites')), 'W1 · marge de bruit : la même dans l’app et l’extension, écart-type ≥ 2, sur chaque forme', sigmaApp + ' / ' + sigmaExt);
   }
   if (sec('A1')) {
     // Une photo REFAITE (recadrée, réduite) dont la marque se lit encore : la marque reposée s'ALIGNE sur elle (corrélation

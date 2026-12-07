@@ -21473,10 +21473,21 @@ function simulerSitesMarque(qExport) {
       const bl = await s.convertToBlob({ type: f.type || 'image/jpeg', quality: f.q });
       if (f.type && bl.type !== f.type) continue;
       const v = await pixelsDeBlob(bl);
-      out.push({ rgba: v.px.data, w: v.w, h: v.h });
+      out.push({ rgba: bruiterMarque(v.px.data, 2.5), w: v.w, h: v.h });
     }
     return out;
   };
+}
+// La marge de bruit (copie de `bruiter`, src/enAttente/marqueVerifiee.js : même graine, même écart-type BRUIT_MARGE).
+function bruiterMarque(rgba, sigma) {
+  if (!(sigma > 0)) return rgba;
+  const a = sigma * Math.sqrt(3); let x = 0x9e3779b9 | 0;
+  for (let i = 0; i < rgba.length; i++) {
+    if ((i & 3) === 3) continue;
+    x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+    rgba[i] = Math.max(0, Math.min(255, Math.round(rgba[i] + ((x >>> 0) / 4294967296 * 2 - 1) * a)));
+  }
+  return rgba;
 }
 async function marqueApresReglage(origine, reglee) {
   const cle = await cleMarqueVendeurLue();
