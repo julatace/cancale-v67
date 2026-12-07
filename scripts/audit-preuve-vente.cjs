@@ -63,7 +63,8 @@ const essaie = async (nom, f) => { try { return await f(); } catch (e) { dit(fal
 // `regle` s'applique au bloc partagé, des DEUX côtés (il doit rester identique).
 const remplace = (s, avant, apres, nom) => { if (!s.includes(avant)) throw new Error('mutation ' + nom + ' : ancre introuvable'); return s.split(avant).join(apres); };
 const MUTATIONS = {
-  'sans-bordereau-app': { app: (s) => remplace(s, '    for (const it of preuvesParBordereau(bords, parCompte).items) vendus.add(it);\n', '', 'sans-bordereau-app') },
+  'sans-bordereau-app': { app: (s) => remplace(s, '    for (const it of preuvesParBordereau(bords, parCompte, rows).items) vendus.add(it);\n', '', 'sans-bordereau-app') },
+  'bordereau-sur-revenue': { regle: (s) => remplace(s, '    if (revenues.has(m[1] + \':\' + t)) continue;\n', '', 'bordereau-sur-revenue') },
   'sans-bordereau-ext': { ext: (s) => remplace(s, '  for (const it of preuvesParBordereau(bords, parCompte).items) vendus.add(it);\n  return { echec: false, vendus };', '  return { echec: false, vendus };', 'sans-bordereau-ext') },
   'vente-non-lue': { regle: (s) => remplace(s, '    if (!o || !venteVivante(o)) continue;', '    if (o && !venteVivante(o)) continue;', 'vente-non-lue') },
   'revenue-acceptee': { regle: (s) => remplace(s, "  if (PAS_UNE_VENTE.test(String(o.status || ''))) return false;\n  return String(o.transaction_user_status || '') !== 'failed';", '  return true;', 'revenue-acceptee') },
@@ -288,6 +289,23 @@ const RESERVEES = ['5.169.0', '5.171.0'];   // chantier extension (wf_4d08d5c8-e
     const a = BLOC_RE.exec(APP), e = BLOC_RE.exec(EXT);
     dit(!!a && !!e, 'le bloc <preuve-vente-regle> existe dans l\'app ET dans l\'extension');
     dit(!!a && !!e && a[1] === e[1], 'et il est IDENTIQUE au caractère près (une notion, une règle)', a && e && a[1] !== e[1] ? 'les deux textes divergent' : '');
+  });
+
+  // 5.564 (revue, défaut 13) : un bordereau dont la TRANSACTION relue dit « revenue » (remboursée, annulée) ne prouve plus rien,
+  //    même si la copie de la liste des ventes la dit encore vivante (l'état le plus frais gagne) — des DEUX côtés.
+  console.log('\n1 ter. BORDEREAU D\'UNE VENTE REVENUE PAR SA TRANSACTION RELUE');
+  await essaie('bordereau revenu', () => {
+    for (const [nom, SRC] of [['app', APP], ['extension', EXT]]) {
+      const bloc = BLOC_RE.exec(SRC); if (!bloc) { dit(false, nom + ' : bloc absent'); continue; }
+      const ctx = { Set, Map, Array, Object, String, Number, RegExp, Date, isFinite };
+      vm.createContext(ctx);
+      vm.runInContext(extraire(APP, 'PAS_UNE_VENTE') + '\n' + bloc[1] + '\n;this.f = preuvesParBordereau;', ctx);
+      const bords = [{ id: `harvest_${A}_label_7000000590`, tx: '7000000590', it: '9000000590' }];
+      const ventes = { [A]: [vente(7000000590, 'Bordereau envoyé au vendeur', 'needs_action')] };
+      const sans = ctx.f(bords, ventes), avec = ctx.f(bords, ventes, [{ id: `harvest_${A}_txn_7000000590`, it: '9000000590', ti: 'Remboursement effectué' }]);
+      const autreCompte = ctx.f(bords, ventes, [{ id: `harvest_${B}_txn_7000000590`, it: '9000000590', ti: 'Remboursement effectué' }]);
+      dit(sans.items.has('9000000590') && !avec.items.has('9000000590') && !avec.tx.has('7000000590') && autreCompte.items.has('9000000590'), `${nom} : transaction relue « Remboursement effectué » ⇒ son bordereau ne prouve plus (la copie de la liste « vivante » ne suffit pas) ; la transaction d'un autre compte ne compte pas`, JSON.stringify({ sans: [...sans.items], avec: [...avec.items], autre: [...autreCompte.items] }));
+    }
   });
 
   // ⚠️⚠️ (revue du 11 octobre, défaut 3) UN TROISIÈME LECTEUR. L'écran Leboncoin

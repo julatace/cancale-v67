@@ -909,6 +909,7 @@
     s_masque: { fr: "Masqué", en: "Hidden", es: "Oculto", it: "Nascosto", de: "Ausgeblendet" },
     s_reserve: { fr: "Réservé", en: "Reserved", es: "Reservado", it: "Riservato", de: "Reserviert" },
     s_vendu: { fr: "Vendu", en: "Sold", es: "Vendido", it: "Venduto", de: "Verkauft" },
+    s_ferme: { fr: "Fermée", en: "Closed", es: "Cerrado", it: "Chiuso", de: "Geschlossen" },
     s_a_confirmer: { fr: "Pas revue récemment", en: "Not checked recently", es: "Sin revisar hace tiempo", it: "Non ricontrollato di recente", de: "Länger nicht geprüft" },
     s_pas_revue: { fr: "Pas revue récemment", en: "Not checked recently", es: "Sin revisar hace tiempo", it: "Non ricontrollato di recente", de: "Länger nicht geprüft" },
     s_pas_revues: { fr: "Pas revues récemment", en: "Not checked recently", es: "Sin revisar hace tiempo", it: "Non ricontrollati di recente", de: "Länger nicht geprüft" },
@@ -2011,6 +2012,7 @@
     m3_s_brouillon: { fr: 'Brouillon', en: 'Draft', es: 'Borrador', it: 'Bozza', de: 'Entwurf' },
     m3_s_reserve: { fr: 'Réservée', en: 'Reserved', es: 'Reservado', it: 'Riservato', de: 'Reserviert' },
     m3_s_vendu: { fr: 'Vendue', en: 'Sold', es: 'Vendido', it: 'Venduto', de: 'Verkauft' },
+    m3_s_ferme: { fr: 'Fermée', en: 'Closed', es: 'Cerrada', it: 'Chiusa', de: 'Geschlossen' },
     m3_s_a_confirmer: { fr: 'Pas revue', en: 'Not checked', es: 'Sin revisar', it: 'Non rivista', de: 'Nicht geprüft' },
     m3_c_categorie: { fr: 'catégorie', en: 'category', es: 'categoría', it: 'categoria', de: 'Kategorie' },
     m3_c_marque: { fr: 'marque', en: 'brand', es: 'marca', it: 'marca', de: 'Marke' },
@@ -2785,7 +2787,7 @@
   }
   // ── AVANT | APRÈS ─────────────────────────────────────────────────────────────────────────────────────────────
   const euro = (n) => (Number(n) > 0 ? (Math.round(Number(n) * 100) % 100 ? (Math.round(Number(n) * 100) / 100).toLocaleString(LANGUE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : String(Math.round(Number(n)))) + ' €' : '');
-  const STATUTS_MODIF = ['en_vente', 'masque', 'brouillon', 'reserve', 'vendu', 'a_confirmer'];
+  const STATUTS_MODIF = ['en_vente', 'masque', 'brouillon', 'reserve', 'vendu', 'ferme', 'a_confirmer'];
   const statutTxt = (s) => (STATUTS_MODIF.includes(s) ? T('m3_s_' + s) : '');
   const depuisTxt = (v, maintenant) => {
     if (v === 'maintenant') return T('m3_maintenant');

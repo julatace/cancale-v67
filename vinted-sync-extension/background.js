@@ -2646,13 +2646,17 @@ async function listePlusRiche(rowId, parsed, cle) {
   if (isFinite(total) && total > 0 && n >= total) return true;   // capture complète : fait foi
   const passu = () => { noterDiag('ignore_partiel_lecture_ratee'); return null; };
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${rowId}&select=n:data->>nItems`, { headers: await sbHeaders(), signal: signalDelai(SB_DELAI_LECTURE_MS) });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${rowId}&select=n:data->>nItems,t:data->payload->pagination->>total_entries`, { headers: await sbHeaders(), signal: signalDelai(SB_DELAI_LECTURE_MS) });
     if (!r.ok) return passu();                    // pas su : on n'écrase rien
     const j = await r.json();
     if (!Array.isArray(j)) return passu();        // un 522 Cloudflare rend du HTML
     if (!j.length) return true;                   // aucune ligne encore : on écrit
     const avant = Number(j[0] && j[0].n);
     if (j[0].n == null || !isFinite(avant)) return true;   // ancienne ligne sans compteur → on écrit
+    // 5.564 (revue, défaut 14) : une page qui SE DIT partielle (n < son total) ne remplace jamais une liste rangée COMPLÈTE
+    //    (n ≥ SON total) : un dressing qui a grandi (18 → 23) perdait sinon les annonces de la page 2 sous une date fraîche.
+    const tAvant = Number(j[0].t);
+    if (isFinite(total) && total > 0 && n < total && j[0].t != null && isFinite(tAvant) && tAvant >= 0 && avant >= tAvant) { noterDiag('ignore_partiel_sur_complet'); return false; }
     return n >= avant;                            // jamais plus pauvre qu'avant
   } catch (_) { return passu(); }
 }
@@ -27377,7 +27381,7 @@ async function apercuModif(uid, id) {
   const it = d && d.parId ? d.parId[String(id)] : null;
   if (!it) return null;
   const inf = infosDuCompte(d, String(uid), [String(id)])[String(id)] || {};
-  const statut = it.is_draft === true ? 'brouillon' : it.is_hidden === true ? 'masque' : it.is_reserved === true ? 'reserve' : (it.is_closed === true || it.item_closing_action === 'sold') ? 'vendu' : 'en_vente';
+  const statut = it.is_draft === true ? 'brouillon' : it.is_hidden === true ? 'masque' : it.is_reserved === true ? 'reserve' : (it.is_closed === true && it.item_closing_action === 'sold') ? 'vendu' : it.is_closed === true ? 'ferme' : 'en_vente';
   return { titre: String(it.title || '').slice(0, 120), photo: photoCarte(it), prix: prixCarte(it.price), depuis: Number(inf.depuis) || null, statut };
 }
 // Ce qui reste à l'écran quand UNE annonce est finie : sa frise close (l'étape arrêtée en ambre, sa phrase, SON geste) et
@@ -32617,7 +32621,8 @@ const photoCarte = (x) => { const u = String((x && x.photo && (x.photo.url || x.
 function etatVenteCarte(o) {
   const s = String((o && o.status) || '');
   if (!s) return 'pas_su';                       // une conversation n'est pas une vente (§5)
-  if (PAS_UNE_VENTE.test(s)) return 'annulee';
+  // 5.564 (revue, défaut 16) : la règle partagée `venteVivante` — remboursée / paiement échoué (`failed`) est REVENUE, jamais « en route ».
+  if (PAS_UNE_VENTE.test(s) || String((o && o.transaction_user_status) || '') === 'failed') return 'annulee';
   if (A_EXPEDIER(o)) return 'a_expedier';
   if (/finalis/i.test(s)) return 'finalisee';
   return 'en_route';
@@ -32814,7 +32819,10 @@ async function carteListes(msg, sender) {
   if (d && cap !== null) {
     const capL = cap && cap[0] ? Date.parse(cap[0].cap || '') : NaN;
     const items = Object.values(d.parId || {});
-    const r = enLigneDuCompte({ items, cap: isFinite(capL) ? capL : '' }, null, new Set(), maintenant);
+    // 5.564 (revue, défaut 17) : SES suppressions (rangées + en file ici), comme l'app et les autres lecteurs (`<enligne-regle>`) ;
+    //    pas lues ⇒ `null` (« pas su » : rien d'écarté), jamais un ensemble vide qui ne veut rien dire.
+    const suppC = await suppressionsModeration(u).catch(() => null);
+    const r = enLigneDuCompte({ items, cap: isFinite(capL) ? capL : '' }, null, suppC, maintenant);
     const aConfirmer = !r.enLigne.length && r.aConfirmer.length > 0;
     const liste = (aConfirmer ? r.aConfirmer : r.enLigne).slice();
     const infos = infosDuCompte(d, u, liste.map((it) => String(it.id)));
@@ -32834,12 +32842,13 @@ async function carteListes(msg, sender) {
     // statut LU dans la réponse de Vinted (`is_draft`, `is_closed` / `item_closing_action`, `is_hidden`, `is_reserved`) ;
     // « en vente » seulement si la règle `<enligne-regle>` la dit en ligne, sinon « à confirmer » (jamais deviné).
     const enLigneIds = new Set(r.enLigne.map((it) => String(it.id)));
-    const statutDe = (it) => (it.is_draft === true ? 'brouillon' : (it.is_closed === true || it.item_closing_action === 'sold') ? 'vendu' : it.is_hidden === true ? 'masque' : it.is_reserved === true ? 'reserve' : enLigneIds.has(String(it.id)) ? 'en_vente' : 'a_confirmer');
+    // 5.564 (revue, défaut 15) : `is_closed` mêle « vendue » et « retirée par lui » : « vendu » seulement fermée ET `sold` ; fermée sans `sold` ⇒ « fermée ».
+    const statutDe = (it) => (it.is_draft === true ? 'brouillon' : (it.is_closed === true && it.item_closing_action === 'sold') ? 'vendu' : it.is_closed === true ? 'ferme' : it.is_hidden === true ? 'masque' : it.is_reserved === true ? 'reserve' : enLigneIds.has(String(it.id)) ? 'en_vente' : 'a_confirmer');
     const tousIds = items.map((it) => String(it.id));
     const infosTous = infosDuCompte(d, u, tousIds);
     for (const k of Object.keys(infosTous)) if (!infos[k]) infos[k] = infosTous[k];
     const toutes = items.map((it) => Object.assign(ligne(it), { statut: statutDe(it) })).sort((a, b) => (Number(b.depuis) || 0) - (Number(a.depuis) || 0));
-    const statuts = { en_vente: 0, brouillon: 0, masque: 0, reserve: 0, vendu: 0, a_confirmer: 0 };
+    const statuts = { en_vente: 0, brouillon: 0, masque: 0, reserve: 0, vendu: 0, ferme: 0, a_confirmer: 0 };
     for (const x of toutes) statuts[x.statut]++;
     annonces.toutes = toutes.slice(0, CARTE_TOUTES_MAX); annonces.statuts = statuts; annonces.nTous = toutes.length;
     // 5.409 (colonne « Place ») : la place au stock du N° (`vrm_slots` → `vrm_meubles`, la règle `ouDansMeubles` de
@@ -39000,7 +39009,7 @@ async function capterPreuvesVente(uid) {
     const bords = await sbGetTout(`app_data?id=like.harvest_${uid}_label_*&select=id,tx:meta->>tx,it:meta->>item`);
     if (bords === null) return 0;                                         // pas su
     const prouvees = preuvesParTransaction(det, { [String(uid)]: ventes }).tx;
-    const parBord = preuvesParBordereau(bords, { [String(uid)]: ventes }).tx;
+    const parBord = preuvesParBordereau(bords, { [String(uid)]: ventes }, det).tx;
     const memo = (await chrome.storage.local.get('vrmPreuveFaits')).vrmPreuveFaits || {};
     for (const k of Object.keys(memo)) if (maintenant - Number(memo[k]) > 2 * 86400000) delete memo[k];
     const aLire = (o) => {
@@ -45481,8 +45490,16 @@ function preuvesParTransaction(lignes, ventesParCompte) {
 // `label_latest` (une copie) n'est jamais lu ; un `tx` de méta qui contredit
 // l'identifiant de la ligne = doute ⇒ rien. `ventesParCompte` : { uid: [ventes] }
 // — un compte absent n'a pas été lu ⇒ aucun de ses bordereaux ne prouve rien.
-function preuvesParBordereau(bordereaux, ventesParCompte) {
+// 5.564 (revue, défaut 13) : `transactions` (facultatif, les lignes `harvest_{uid}_txn_{tx}` lues, `ti` = leur état) — une
+// transaction RELUE qui la fait revenir (`PAS_UNE_VENTE`) l'emporte sur la copie de la liste des ventes : l'état le plus
+// frais gagne, son bordereau ne prouve plus rien.
+function preuvesParBordereau(bordereaux, ventesParCompte, transactions) {
   const items = new Set(), tx = new Set();
+  const revenues = new Set();
+  for (const r of (Array.isArray(transactions) ? transactions : [])) {
+    const m = /^harvest_(\d+)_txn_(\d+)$/.exec(String((r && r.id) || ''));
+    if (m && PAS_UNE_VENTE.test(String((r && r.ti) || '').trim())) revenues.add(m[1] + ':' + m[2]);
+  }
   for (const b of (Array.isArray(bordereaux) ? bordereaux : [])) {
     const m = /^harvest_(\d+)_label_(\d+)$/.exec(String((b && b.id) || ''));
     if (!m) continue;
@@ -45494,6 +45511,7 @@ function preuvesParBordereau(bordereaux, ventesParCompte) {
     if (!Array.isArray(ventes)) continue;
     const o = ventes.find((v) => v && String(v.transaction_id) === t);
     if (!o || !venteVivante(o)) continue;
+    if (revenues.has(m[1] + ':' + t)) continue;
     items.add(it); tx.add(t);
   }
   return { items, tx };
@@ -45545,7 +45563,7 @@ async function lireVentesProuvees() {
     if (!Array.isArray(lignes)) return { echec: true, vendus: new Set() };
     parCompte = ventesParCompteDe(lignes, uids);
   }
-  const pt = preuvesParTransaction(rows, parCompte), pb = preuvesParBordereau(bords, parCompte);
+  const pt = preuvesParTransaction(rows, parCompte), pb = preuvesParBordereau(bords, parCompte, rows);
   const vendus = new Set(pt.items);
   for (const it of pb.items) vendus.add(it);
   // 5.450 : les TRANSACTIONS prouvées aussi (la même règle), pour « l'après-vente » (`ventesApresVente`) — plus de 2ᵉ copie.

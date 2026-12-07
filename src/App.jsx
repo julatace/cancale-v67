@@ -27173,8 +27173,16 @@ function preuvesParTransaction(lignes, ventesParCompte) {
 // `label_latest` (une copie) n'est jamais lu ; un `tx` de méta qui contredit
 // l'identifiant de la ligne = doute ⇒ rien. `ventesParCompte` : { uid: [ventes] }
 // — un compte absent n'a pas été lu ⇒ aucun de ses bordereaux ne prouve rien.
-function preuvesParBordereau(bordereaux, ventesParCompte) {
+// 5.564 (revue, défaut 13) : `transactions` (facultatif, les lignes `harvest_{uid}_txn_{tx}` lues, `ti` = leur état) — une
+// transaction RELUE qui la fait revenir (`PAS_UNE_VENTE`) l'emporte sur la copie de la liste des ventes : l'état le plus
+// frais gagne, son bordereau ne prouve plus rien.
+function preuvesParBordereau(bordereaux, ventesParCompte, transactions) {
   const items = new Set(), tx = new Set();
+  const revenues = new Set();
+  for (const r of (Array.isArray(transactions) ? transactions : [])) {
+    const m = /^harvest_(\d+)_txn_(\d+)$/.exec(String((r && r.id) || ''));
+    if (m && PAS_UNE_VENTE.test(String((r && r.ti) || '').trim())) revenues.add(m[1] + ':' + m[2]);
+  }
   for (const b of (Array.isArray(bordereaux) ? bordereaux : [])) {
     const m = /^harvest_(\d+)_label_(\d+)$/.exec(String((b && b.id) || ''));
     if (!m) continue;
@@ -27186,6 +27194,7 @@ function preuvesParBordereau(bordereaux, ventesParCompte) {
     if (!Array.isArray(ventes)) continue;
     const o = ventes.find((v) => v && String(v.transaction_id) === t);
     if (!o || !venteVivante(o)) continue;
+    if (revenues.has(m[1] + ':' + t)) continue;
     items.add(it); tx.add(t);
   }
   return { items, tx };
@@ -27258,7 +27267,7 @@ const lirePreuvesVenteVinted = async (opts = {}) => {
     }
     const parTx = preuvesParTransaction(rows, parCompte);
     const vendus = new Set(parTx.items);
-    for (const it of preuvesParBordereau(bords, parCompte).items) vendus.add(it);
+    for (const it of preuvesParBordereau(bords, parCompte, rows).items) vendus.add(it);
     // (revue du 11 octobre) Les ventes des AUTRES comptes demandés ne servent
     // qu'à la ligne « pas reliées » (une information) : leur panne la rend
     // `null`, elle n'efface JAMAIS la preuve — une vente prouvée par sa
@@ -27271,7 +27280,7 @@ const lirePreuvesVenteVinted = async (opts = {}) => {
       if (l2 === null) sansPreuveKO = autres;
       if (l2 !== null) {
         Object.assign(parCompte, ventesParCompteDe(l2, autres));
-        const bordTx = preuvesParBordereau(bords, parCompte).tx;
+        const bordTx = preuvesParBordereau(bords, parCompte, rows).tx;
         // Les bordereaux rangés, quels qu'ils soient (avec ou sans l'annonce).
         const ranges = new Set((bords || []).map((b) => { const m = /^harvest_(\d+)_label_(\d+)$/.exec(String((b && b.id) || '')); return m ? m[1] + ':' + m[2] : ''; }).filter(Boolean));
         sansPreuve = [];
@@ -27305,7 +27314,7 @@ const lirePreuvesVenteVinted = async (opts = {}) => {
     // même ligne porte les deux : aucune règle refaite, seulement les sorties appariées)
     // — le prix d'achat demandé le jour de la vente (src/prixAchatVente.js).
     const paires = [];
-    { const bordTx = preuvesParBordereau(bords, parCompte).tx, vusP = new Set();
+    { const bordTx = preuvesParBordereau(bords, parCompte, rows).tx, vusP = new Set();
       for (const r of rows) { const m = /^harvest_(\d+)_txn_(\d+)$/.exec(String((r && r.id) || '')); const it = r && r.it != null ? String(r.it) : '';
         if (m && it && parTx.tx.has(m[2]) && vendus.has(it) && !vusP.has(m[2])) { vusP.add(m[2]); paires.push({ tx: m[2], uid: m[1], item: it }); } }
       for (const b of (bords || [])) { const m = /^harvest_(\d+)_label_(\d+)$/.exec(String((b && b.id) || '')); const it = String((b && b.it) == null ? '' : b.it).trim();
