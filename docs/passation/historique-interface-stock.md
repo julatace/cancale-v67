@@ -3980,16 +3980,13 @@ données inventées, pont d'extension simulé ; data-*, débordements, 44 px, au
 `origin/main` (aucun tableau). Captures : `livraison/sante-comptes/` (hors dépôt).
 Geste de Julien : aucun.
 ### 6 déc. — Vitesse d'ouverture hors CSS (branche `claude/vitesse-ouverture-5dec`)
-
 Demande : le job CI « Vitesse d'ouverture (Ventes, non bloquant) » est rouge partout ; rendre l'ouverture plus rapide SANS
 toucher la feuille de style (chantier A3 à part), Ma journée intacte.
-
 **Pourquoi le job est rouge** (`scripts/bancs/ouverture.cjs` scénario 11, iPhone 390 tactile, CPU ×4, 4G lente 150 ms /
 1,6 Mbit/s, base `_base-volume`). Cibles `SEUILS_11` : copie ≤ 1 s, Ventes prêt ≤ 3 s à chaud ET à froid. Journal CI du 5 déc.
 (job 145809178493) : **à froid 16,6 s**, à chaud 6,9 s et 6,8 s, copie 1,06 s puis 0,78 s — 4 rouges. Ce n'est pas un réglage
 manqué : à froid, 1,6 Mo de JS + ~0,4 Mo de CSS à 1,6 Mbit/s font déjà ~10 s de transfert ; à chaud, le fil principal est
 occupé ~6 s (style recalculé sur ~28 900 règles, rendu de Comptabilite).
-
 **Profil (2e ouverture à chaud, ×4, échantillons CDP — `PROFIL=`, `PROFIL_QUOI='à froid'`), les 5 plus gros coûts hors CSS** :
 1. le TRANSFERT à froid : ~60 petits morceaux « ensuite » et Comptabilite (≈ 600 Ko) posés en `modulepreload` basse priorité
    DÈS index.html partageaient la bande avec le morceau App (970 Ko) — App arrivait à 11,1 s (`JS_11=1` : chaque fichier et
@@ -4003,7 +4000,6 @@ occupé ~6 s (style recalculé sur ~28 900 règles, rendu de Comptabilite).
 5. ~85–100 lectures à l'ouverture (`fetch` natif ~0,5 s de processeur à lui seul) ; lectures en double : voir ci-dessous.
 Rendus de la coque : AppCoeur ~0,2–0,3 s au total (pas un sujet). localStorage : `getItem`/`setItem` < 0,1 s. Images : rien
 de lourd avant l'écran prêt.
-
 **Corrigé** :
 - `public/demarrage-app.js` : les préchargements en basse priorité (`data-js-ensuite`, `data-js-ouverture`) partent quand les
   morceaux de `data-js` sont arrivés (ou en échec) ; navigateur sans `modulepreload` : comme avant. Mêmes fichiers, même ordre.
@@ -4011,26 +4007,51 @@ de lourd avant l'écran prêt.
   le ResizeObserver — plus à chaque rendu.
 - `src/lecturesPartagees.js` (PR #1804 à part) : jamais deux lectures identiques en vol — une lecture retirée du partage par
   une écriture est attendue (≤ 1,5 s) avant que l'identique reparte (banc charge-navigateur « coupe », `ebay_programmees` ×2).
-
 **Mesure** (scénario 11, 4 passages en alternance avant / boot seul / tout, même machine, médianes) :
-
 | | à froid | chaud | chaud (2e) | JS reçu avant prêt (froid) |
 |---|---|---|---|---|
 | `main` | 16,75 s (16,6–17,3) | 9,2 s | 9,0 s | 1 585 Ko |
 | + préchargements après App | **14,8 s** (14,3–15,3) | 10,9 s | 8,9 s | 1 130 Ko |
 | + barre de Ventes (tout) | **15,1 s** (14,4–15,4) | 9,4 s | 9,2 s | 1 131 Ko |
-
 À froid : −1,7 à −2 s, hors du bruit (les plages ne se recouvrent pas). À chaud : dans le bruit (±2 s d'un passage à l'autre
 sur cette machine partagée) ; l'effet de la barre se voit au profil (590 → 187 ms échantillonnés) mais pas à l'horloge — le
 fil principal reste tenu par le style.
-
 **La cible 3 s n'est pas tenue et ne le sera pas sans** (1) la feuille de style découpée par écran (A3), (2) le morceau App
 découpé (R7 : 970 Ko compressés avant le moindre écran ; à 1,6 Mbit/s, ~5 s de transfert à lui seul). Le budget n'a PAS été
 relevé : la PR propose à Julien de choisir (cible « 4G lente » réaliste, ou autre profil de réseau pour le froid).
-
 Diagnostic ajouté au banc (facultatif) : `JS_11=1`, `RENDUS_11=1` (copie instrumentée de la dist), `PROFIL_QUOI`.
-
-
 ## Ligne déplacée de CLAUDE.md §9 (6 déc.)
-
 - **6 déc. · WebKit vert** : 5 rouges intermittents (1 vrai : reprise d'un lien) · `historique-interface-stock.md` · geste : aucun.
+## 3 déc. — Chasse aux défauts visibles (branche `claude/chasse-3dec`)
+
+Julien veut l'app « prête ce week-end » : rien de cassé, rien de laid. Parcours de 29 écrans et sous-écrans (Aujourd'hui,
+Annonces et ses sites, Ventes, Colis, Achats, Messages, Stock, Argent, Compta, Paramètres, Menu, Brancher VRM, Litiges,
+Ma semaine, Communauté, Ordinateur serveur, Automatisations, Mes comptes, E-mails, Masqués, Parrainage, Connexions, la
+loupe, la fiche d'une paire) à 390 px tactile et 1512 px, sombre, base INVENTÉE (`design-passe.cjs` / `_base-volume`),
+chaque capture regardée, plus une sonde (débordement horizontal, « undefined/NaN/n/d », clé de traduction brute, couleurs,
+erreurs JS). Aucun débordement horizontal, aucune erreur JS, aucune clé brute, aucune valeur « undefined/NaN » trouvés.
+
+Corrigé (CSS ou affichage seulement ; aucune règle, aucun chiffre, aucun geste changés) — chaque correction a son banc,
+rouge sur le build d'avant, vert après :
+- **Petit titre sous les icônes** (390, Aujourd'hui, Mes comptes défilés : « Aujourd’[icône]hui ») : la colonne de droite
+  de `.n-barre-titre` passe de `minmax(0, 1fr)` à `minmax(min-content, 1fr)` ; page en haut, le petit titre invisible ne
+  prend plus de place (il coupait le retour en « Par… » sur Connexions de l'extension). Banc `barre-titre-chevauche`.
+- **Bouton plein serré** (fiche à 390 : « Choisir l’achat ou saisir le prix » sur deux lignes touchait le haut et le bas
+  du fond) : `padding-block: 5px` sur `.n-bouton[data-n-variante="plein"]` (une ligne : rien ne change). Banc
+  `bouton-plein-respire`.
+- **Outils de la barre latérale coupés** (1512, chaque écran : « Monta… », « Présen… » ; « Vorfüh… », « Scansi… » en
+  allemand et italien) : chaque case prend la largeur de son mot (`flex: 1 1 auto`, `width: auto`). Banc
+  `outils-laterale-mots` (5 langues).
+- **Code de retrait pas lu muet** (Achats, carte du téléphone : un « — » seul sous un trait) : la carte écrit « Code pas
+  encore lu » (clé existante `ak.codePasLu`, en légende) ; le tableau de l'ordinateur garde son « — » sous le titre de
+  colonne. Banc `achats-carte-code`.
+- **Indices de recherche coupés net** (390 : « Chercher : papier, URSSAF, numé », « Rechercher un achat, un N°, un ») :
+  `text-overflow: ellipsis` sur les trois champs de recherche. Un champ qui a le focus (la loupe) reste coupé : Chromium
+  n'y dessine pas les « … ». Banc `champs-indice-coupe`.
+
+Vu et laissé (pas sûr ou pas local) : à 390 la tête collante d'Achats (compte, recherche, action, compte, trier, filtres,
+onglets) prend ~290 px quand on défile ; Ventes ouvert par Colis (`cat_bord`) arrive défilé, son grand titre à moitié
+sous la barre ; la case « Bénéfice · mois » d'Aujourd'hui (390) écrit « prix / d’achat / manquants » sur trois lignes ;
+« À retirer · 0 / Rien à retirer » dit deux fois la même chose ; les libellés des tuiles du Menu portent
+`hyphens: auto` (rien de coupé en français) ; l'avatar « A » des conversations est en partie couvert par la vignette de
+l'article.

@@ -16,6 +16,7 @@ import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { portailNatif, mouvementReduit, focusables, useDernier } from '../natif/outils.js';
 import { Glyphe } from '../natif/icones.jsx';
+import { Plaque as PlaqueN } from '../natif/Plaque.jsx';
 
 const LONG_APPUI = 320;        // ms : l'appui long qui soulève une photo au doigt (iOS : ~300)
 const COTE_PRISE = 2000;       // la prise brute garde au plus 2000 px (la mise au format la ramène à 1200)
@@ -154,10 +155,13 @@ const EN_ERREUR = new Set(['erreur', 'erreur-marque', 'erreur-enreg']);
 const FAIT = new Set(['pret', 'marque', 'enregistre']);
 export const etatsPhotos = { EN_COURS, EN_ERREUR, FAIT };
 
-export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetirer, onCouverture, onReessayer, attrs = null }) {
+// (2 déc., attente-photos) `bande` : une bande horizontale (la feuille « Article en attente ») ; `onOuvrir(cle)` : un toucher court
+// (ou Entrée) ouvre la photo — l'appui long, lui, la soulève pour la ranger.
+export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetirer, onCouverture, onReessayer, onOuvrir = null, bande = false, couverture = true, attrs = null }) {
   const ref = React.useRef(null);
   const debut = React.useRef(null);                     // { i, x0, y0, id, souris, parti, minuteur, rects }
   const [glisse, setGlisse] = React.useState(null);     // { i, dx, dy, vers }
+  const refSouleve = React.useRef(0);                  // l'heure du dernier glisser / appui long (son « click » n'ouvre rien)
   const refGlisse = useDernier(glisse);
   const tuiles = () => (ref.current ? [...ref.current.querySelectorAll(':scope > .ea-tuile')] : []);
   const versDe = (d, dx, dy) => {
@@ -175,12 +179,13 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
     return () => el.removeEventListener('touchmove', bloque);
   }, []);
   const bas = (i) => (e) => {
-    if (verrou || photos.length < 2 || (e.button != null && e.button !== 0) || (e.target && e.target.closest && e.target.closest('button'))) return;
+    if ((verrou || photos.length < 2) && !onOuvrir) return;
+    if ((e.button != null && e.button !== 0) || (e.target && e.target.closest && e.target.closest('button'))) return;
     const souris = e.pointerType === 'mouse';
     const d = { i, x0: e.clientX, y0: e.clientY, id: e.pointerId, souris, parti: false, minuteur: 0, rects: null };
     debut.current = d;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
-    if (!souris) d.minuteur = setTimeout(() => { if (debut.current === d) partir(d); }, LONG_APPUI);
+    if (!souris && !verrou && photos.length > 1) d.minuteur = setTimeout(() => { if (debut.current === d) partir(d); }, LONG_APPUI);
   };
   const bouge = (e) => {
     const d = debut.current; if (!d || d.id !== e.pointerId) return;
@@ -188,6 +193,7 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
     if (!d.parti) {
       if (Math.hypot(dx, dy) < (d.souris ? 4 : 8)) return;
       if (!d.souris) { clearTimeout(d.minuteur); debut.current = null; return; }   // le doigt a bougé avant l'appui long : il fait défiler
+      if (verrou || photos.length < 2) { debut.current = null; return; }
       partir(d);
     }
     setGlisse({ i: d.i, dx, dy, vers: versDe(d, dx, dy) });
@@ -197,8 +203,12 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
     clearTimeout(d.minuteur); debut.current = null;
     const g = refGlisse.current; setGlisse(null);
     if (d.parti && g && g.vers !== g.i && onDeplacer && !(e && e.type === 'pointercancel')) onDeplacer(g.i, g.vers);
+    if (d.parti) refSouleve.current = Date.now();   // le « click » qui suit un glisser (ou un appui long) n'ouvre rien
   };
+  // Un toucher court ouvre la photo : sur le CLICK (jamais sur le relâcher : le clic qui suit tomberait sur la feuille ouverte).
+  const ouvrir = (k) => () => { if (!onOuvrir || !photos[k] || Date.now() - refSouleve.current < 500) return; onOuvrir(photos[k].cle); };
   const clavier = (i) => (e) => {
+    if (onOuvrir && (e.key === 'Enter' || e.key === ' ') && photos[i]) { e.preventDefault(); onOuvrir(photos[i].cle); return; }
     if (verrou) return;
     const vers = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? i + 1 : null;
     if (vers == null || vers < 0 || vers >= photos.length) return;
@@ -216,21 +226,22 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
   };
   const n = photos.length;
   return (
-    <div ref={ref} className="ea-grille" role="list" data-ea-grille={String(n)} data-glisse={glisse ? '' : undefined} data-verrou={verrou ? '' : undefined} {...(attrs || {})}>
+    <div ref={ref} className={bande ? 'ea-grille is-bande' : 'ea-grille'} role="list" data-ea-grille={String(n)} data-glisse={glisse ? '' : undefined} data-verrou={verrou ? '' : undefined} {...(attrs || {})}>
       {photos.map((p, k) => {
         const t = decalage(k);
         const etat = p.etat || 'pret';
-        const libelle = tr(k === 0 ? 'ea.grille.couvertureN' : 'ea.photoN', { n: k + 1 }) + ' — ' + tr('ea.grille.etat.' + etat) + (verrou ? '' : '. ' + tr('ea.grille.aide'));
+        const libelle = tr(k === 0 && couverture ? 'ea.grille.couvertureN' : 'ea.photoN', { n: k + 1 }) + ' — ' + tr('ea.grille.etat.' + etat) + (verrou ? '' : '. ' + tr('ea.grille.aide'));
         return (
           <div key={p.cle} className="ea-tuile" role="listitem" data-etat={etat} data-ea-tuile={p.cle} data-ea-rang={String(k + 1)}
             data-souleve={glisse && glisse.i === k ? '' : undefined} style={t ? { transform: t } : undefined}
-            onPointerDown={bas(k)} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut} onContextMenu={(e) => e.preventDefault()}>
+            onPointerDown={bas(k)} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut} onContextMenu={(e) => e.preventDefault()}
+            onClick={onOuvrir ? (e) => { if (!(e.target && e.target.closest && e.target.closest('button'))) ouvrir(k)(); } : undefined}>
             <div className="ea-tuile-cadre" role="button" tabIndex={0} aria-label={libelle} aria-roledescription={tr('ea.grille.role')} onKeyDown={clavier(k)}>
               <img className="ea-tuile-avant" src={p.apercu || p.img} alt="" draggable="false" decoding="async"/>
               {p.img && p.apercu && p.img !== p.apercu ? <img className="ea-tuile-apres" src={p.img} alt="" draggable="false" decoding="async" data-ea-apres=""/> : null}
               {EN_COURS.has(etat) ? <span className="ea-tuile-balayage" aria-hidden="true"/> : null}
               {FAIT.has(etat) ? <span className="ea-tuile-coche" aria-hidden="true" data-ea-coche={etat}><Glyphe nom="check" taille={14}/></span> : null}
-              {k === 0 ? <span className="ea-tuile-couverture" data-ea-couverture="">{tr('ea.grille.couverture')}</span> : null}
+              {k === 0 && couverture ? <span className="ea-tuile-couverture" data-ea-couverture="">{tr('ea.grille.couverture')}</span> : null}
             </div>
             {EN_ERREUR.has(etat) ? (
               <div className="ea-tuile-erreur" data-ea-erreur={etat}>
@@ -245,4 +256,31 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
       })}
     </div>
   );
+}
+
+// ── LA PRÉPARATION PAS À PAS (1er déc., rafale-plus ; partagée le 2 déc., attente-photos) ─────────────────────────────────
+// Le dossier (sa pile de photos, son N°), la phrase d'avancement, les étapes (chacune cochée quand elle est FAITE, jamais sur un
+// minuteur) et la grille verrouillée où chaque photo dit son état. Montée par « Préparer mes photos » (src/enAttente/EnAttente.jsx
+// `Creer`) ET par l'ajout de photos à un dossier (src/enAttente/PhotosArticle.jsx) : une seule animation.
+// etapes : [{ cle, titre, etat: 'attente' | 'encours' | 'fait' | 'erreur' | 'saute', valeur }]
+export function Preparation({ refCarte = null, numero = '', photos = [], resume = '', etapes = [], onReessayer, attrsGrille = null, couverture = true }) {
+  return (<>
+    <div ref={refCarte} className="ea-dossier" data-ea-dossier-carte={numero || ''}>
+      <span className="ea-dossier-pile" aria-hidden="true">{photos.slice(0, 3).map((p, i) => <img key={p.cle} src={p.img || p.apercu} alt="" style={{ '--i': i }}/>)}</span>
+      <span className="ea-dossier-textes">
+        <span className="ea-dossier-titre">{tr('ea.trt.dossier')}</span>
+        <span className="ea-dossier-n">{numero ? <PlaqueN numero={numero}/> : <span className="ea-dossier-attente">{tr('ea.trt.numeroAttente')}</span>}</span>
+      </span>
+    </div>
+    <p className="ea-progres" role="status" aria-live="polite" data-ea-progres="">{resume}</p>
+    <ol className="ea-etapes" data-ea-etapes="">
+      {etapes.map((x) => (
+        <li key={x.cle} className="ea-etape" data-ea-etape={x.cle} data-etat={x.etat}>
+          <span className="ea-etape-signe" aria-hidden="true">{x.etat === 'fait' ? <Glyphe nom="check" taille={14}/> : null}</span>
+          <span className="ea-etape-titre">{x.titre}</span>
+          <span className="ea-etape-valeur">{x.valeur || ''}</span>
+        </li>))}
+    </ol>
+    <GrillePhotos photos={photos} verrou couverture={couverture} onReessayer={onReessayer} attrs={attrsGrille}/>
+  </>);
 }
