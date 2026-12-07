@@ -10,7 +10,9 @@
 // rendue marquée (l'appelant le dit) : jamais une photo « marquée » sans preuve.
 import { marquerVerifie, cleValide, idValide } from './filigraneCle.js';
 
-export const FORMES_SITES_MARQUE = Object.freeze([Object.freeze({ long: 800, q: 0.8 }), Object.freeze({ long: 640, q: 0.75 }), Object.freeze({ court: 1024, q: 0.75, type: 'image/webp' })]);
+// (7 déc.) Relues à 0,70, SOUS la qualité supposée des sites (≈ 80, non mesurée) : une marge contre l'encodeur du site, qui n'est pas
+// celui du navigateur (mesuré au banc : relue à 0,80/0,75, 2 photos « Améliorer » sur 24 tombaient sous Pillow q70 / WebP 75).
+export const FORMES_SITES_MARQUE = Object.freeze([Object.freeze({ long: 800, q: 0.7 }), Object.freeze({ long: 640, q: 0.7 }), Object.freeze({ court: 1024, q: 0.7, type: 'image/webp' })]);
 
 const toile = (w, h) => {
   if (typeof OffscreenCanvas === 'function') return new OffscreenCanvas(w, h);

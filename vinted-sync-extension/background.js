@@ -21461,13 +21461,13 @@ async function pixelsDeBlob(blob) {
   return { c, x, w, h, px: x.getImageData(0, 0, w, h) };
 }
 // 5.567.0 (`marqueforte`) : ce que les sites serviront d'une photo, simulé dans le fond (même formes que
-// src/enAttente/marqueVerifiee.js `FORMES_SITES_MARQUE` : l'envoi à `qExport`, puis 800 / JPEG 0,8, 640 / 0,75, WebP court 1024 / 0,75).
+// src/enAttente/marqueVerifiee.js `FORMES_SITES_MARQUE` : l'envoi à `qExport`, puis 800, 640 et WebP court 1024, tous relus à 0,70 : sous ce que servent les sites, une marge).
 function simulerSitesMarque(qExport) {
   return async (px, w, h) => {
     const c = new OffscreenCanvas(w, h); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px), w, h), 0, 0);
     const exp = await pixelsDeBlob(await c.convertToBlob({ type: 'image/jpeg', quality: qExport }));
     const out = [];
-    for (const f of [{ long: 800, q: 0.8 }, { long: 640, q: 0.75 }, { court: 1024, q: 0.75, type: 'image/webp' }]) {
+    for (const f of [{ long: 800, q: 0.7 }, { long: 640, q: 0.7 }, { court: 1024, q: 0.7, type: 'image/webp' }]) {
       const k = Math.min(1, f.court ? f.court / Math.min(exp.w, exp.h) : f.long / Math.max(exp.w, exp.h)), W = Math.max(1, Math.round(exp.w * k)), H = Math.max(1, Math.round(exp.h * k));
       const s = new OffscreenCanvas(W, H), g = s.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(exp.c, 0, 0, W, H);
       const bl = await s.convertToBlob({ type: f.type || 'image/jpeg', quality: f.q });

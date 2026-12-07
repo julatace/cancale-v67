@@ -26,7 +26,7 @@
 //        une photo ordinaire passe au premier pas (la marque d'avant, inchangée).
 //    W1  chaque chemin de l'app qui marque passe par la marque vérifiée : préparation et studio (photos.js), Republier à la
 //        main (le Worker et son repli), Republier de l'extension (marqueApresReglage).
-//  `--mutation` : dix mutations (dans des COPIES de la règle) — grille retirée, miroir retiré, correction d'erreurs remplacée par
+//  `--mutation` : onze mutations (dans des COPIES de la règle) — grille retirée, miroir retiré, correction d'erreurs remplacée par
 //  une simple répétition, somme de 40 bits retirée, alignement ignoré, photo d'un autre dossier remarquée, copie de l'extension modifiée — chacune
 //  doit ROUGIR l'audit ; rend 0 seulement si toutes rougissent.
 // ════════════════════════════════════════════════════════════════════════════
@@ -50,6 +50,7 @@ const MUTATIONS = {
   verification: { f: 'regle', sections: ['D1'], av: "    if (lus.every((l) => l.etat === 'lu' && l.id === id)) {", ap: '    if (true) {' },
   marge: { f: 'regle', sections: ['D1'], av: '      const mg = marge > 0 ?', ap: '      const mg = false ?' },
   cablage: { f: 'texte', sections: ['W1'], fichier: 'src/enAttente/photos.js', av: 'v = await marquerPixelsVerifies(d.data', ap: 'v = { ok: K_POSE(d.data' },
+  formes: { f: 'texte', sections: ['W1'], fichier: 'src/enAttente/marqueVerifiee.js', av: 'Object.freeze({ long: 800, q: 0.7 })', ap: 'Object.freeze({ long: 800, q: 0.8 })' },
 };
 
 async function charger(fichier, remplacements) {
@@ -168,6 +169,12 @@ async function audit(mut) {
     dit(/marquerPixelsVerifies\(/.test(fn(rp, 'async function marquerOctets')) && !/poserMarqueCle\(/.test(rp), 'W1 · Republier à la main, repli sans Worker : la marque VÉRIFIÉE');
     const ma = fn(bg, 'async function marqueApresReglage');
     dit(/FILIGRANE_CLE\.marquerVerifie\(/.test(ma) && !/poserMarqueCle\(/.test(ma), 'W1 · Republier de l’extension (marqueApresReglage) : la marque VÉRIFIÉE');
+    // Les formes relues : les MÊMES dans l'app et l'extension, et toutes à une qualité ≤ 0,70 (la marge sous les sites, 7 déc.).
+    const mv = lire('src/enAttente/marqueVerifiee.js');
+    const formesApp = ((mv.match(/FORMES_SITES_MARQUE = Object\.freeze\(\[([^\n]*)\]\)/) || [])[1] || '').replace(/Object\.freeze\(|\)/g, '').replace(/\s+/g, '');
+    const formesExt = ((fn(bg, 'function simulerSitesMarque').match(/for \(const f of \[([^\n]*?)\]\)/) || [])[1] || '').replace(/\s+/g, '');
+    const qs = [...formesApp.matchAll(/q:([0-9.]+)/g)].map((x) => Number(x[1]));
+    dit(formesApp && formesApp === formesExt && qs.length === 3 && qs.every((q) => q <= 0.7), 'W1 · formes relues identiques app / extension, qualité ≤ 0,70', formesApp + ' | ' + formesExt);
   }
   if (sec('A1')) {
     // Une photo REFAITE (recadrée, réduite) dont la marque se lit encore : la marque reposée s'ALIGNE sur elle (corrélation
