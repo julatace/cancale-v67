@@ -95,7 +95,7 @@ async function verifier(racine, { muet = false } = {}) {
   dit(!!fHook && /inscritLe:\s*AUTH\.user\?\.created_at/.test(fHook[1]), 'la date d’inscription vient du compte VRM (AUTH.user.created_at)');
   dit(!!fHook && /p\.mode === 'simple'/.test(fHook[1]) && /categories/.test(fHook[1]) && /regimeFiscal\(\)/.test(fHook[1]) && /save\(CLE_NOUVEAUTES_VUES/.test(fHook[1]), 'le contexte : Simple/Complet, ce qu’il vend, son statut ; « Vu » enregistré par save (synchronisé)');
   dit(!!fHook && /reg == null \? null/.test(fHook[1]), 'statut pas choisi ⇒ « pas su » (null), jamais « pas pro »');
-  dit(!!fHook && /aVoir: pret \? nouveautesAVoir\(ctx, vues\) : \[\]/.test(fHook[1]) && /const pret = p\.uid === \(AUTH\.user\?\.id \|\| ''\) && !!p\.uid && isCloudReady\(\);/.test(fHook[1]), 'profil pas posé ou nuage pas lu ⇒ aucune carte (pas un compte qui change sous ses yeux)');
+  dit(!!fHook && /aVoir: pret \? nouveautesCarte\(nouveautesAVoir\(ctx, vues\)\) : \[\]/.test(fHook[1]) && /const pret = p\.uid === \(AUTH\.user\?\.id \|\| ''\) && !!p\.uid && isCloudReady\(\);/.test(fHook[1]), 'profil pas posé ou nuage pas lu ⇒ aucune carte (pas un compte qui change sous ses yeux)');
   // (16 nov.) le titre passe par tr() et « À faire » se pose `… : AF.section}` (sur ordinateur dans sa colonne) : la règle reste « la carte avant À faire ».
   const jour = /<ScreenHead icon="soleilLevant" title=(?:"Ma journée"|\{tr\('reglages\.ma-journee\.lib'\)\})\/>([\s\S]*?)[{:] ?AF\.section\}/.exec(A);
   dit(!!jour && /<QuoiDeNeufJournee onNav=\{onNav\}\/>/.test(jour[1]), 'la carte est en haut de Ma journée (avant « À faire »)');
@@ -111,6 +111,36 @@ async function verifier(racine, { muet = false } = {}) {
   const frApp = lire('src/i18n/langues/fr.js');
   dit(/id:'quoi-de-neuf'[^\n]*lib:(?:'Quoi de neuf'|tr\('reglages\.quoi-de-neuf\.lib'\))[^\n]*el:<QuoiDeNeufParametres onNav=\{setTab\}\/>/.test(R)
     && (/lib:'Quoi de neuf'/.test(R) || /"reglages\.quoi-de-neuf\.lib": "Quoi de neuf"/.test(frApp)), 'Paramètres → Aide → « Quoi de neuf »');
+  // ── S : ses sites, sa langue, la carte bornée (7 déc., lot fix-popups-app, revue nos 46-47) ──
+  const T = await import(pathToFileURL(path.join(racine, 'src/nouveautesLangues.js')).href + '?v=' + Math.random()).then((m) => m.TRADUCTIONS_NOUVEAUTES).catch(() => null);
+  const depuis = N.SITES_DEPUIS || '2026-12-06';
+  const recentes = N.NOUVEAUTES.filter((n) => n.date >= depuis);
+  const sansSites = recentes.filter((n) => !Array.isArray(n.sites) || !n.sites.length || n.sites.some((x) => !(N.SITES || []).includes(x))).map((n) => n.id);
+  dit(!!N.SITES && !sansSites.length, `chaque nouveauté depuis le ${depuis} dit ses sites (['tous'] ou vinted · leboncoin · ebay · vestiaire · extension)`, sansSites);
+  const sansTrad = recentes.filter((n) => !T || !['en', 'es', 'it', 'de'].every((l) => T[n.id] && Array.isArray(T[n.id][l]) && T[n.id][l][0] && T[n.id][l][1])).map((n) => n.id);
+  dit(!sansTrad.length, `chaque nouveauté depuis le ${depuis} a ses quatre traductions (src/nouveautesLangues.js)`, sansTrad);
+  const vc = { id: 'x-vc', date: '2099-01-01', titre: 'T', phrase: 'P', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vestiaire'] };
+  const ext = { ...vc, id: 'x-ext', sites: ['extension'] };
+  dit(typeof N.pourLui === 'function' && N.pourLui(vc, { plateformes: ['leboncoin'] }) === false && N.pourLui(vc, { plateformes: ['vestiaire', 'vinted'] }) === true
+    && N.pourLui(vc, { plateformes: null }) === false && N.pourLui({ ...vc, sites: ['tous'] }, { plateformes: null }) === true
+    && N.pourLui(ext, { plateformes: ['ebay'] }) === false && N.pourLui(ext, { plateformes: ['leboncoin'] }) === true,
+    'une nouveauté Vestiaire ne se montre pas à un vendeur Leboncoin seul ; plateformes pas sues ⇒ cachée ; « extension » = Vinted, Leboncoin ou Vestiaire');
+  const trad = typeof N.dansSaLangue === 'function' ? N.dansSaLangue : () => undefined;
+  const t1 = trad({ ...vc, id: 'fenetres-claires' }, 'en');
+  dit(trad(vc, 'fr') === vc && trad(vc, 'en') === null && !!t1 && T && t1.titre === T['fenetres-claires'].en[0] && !/[éèàç]/.test(t1.titre + t1.phrase),
+    'hors français : le titre et la phrase traduits ; sans traduction ⇒ cachée (jamais du français dans une autre langue)', t1);
+  const ctxEn = { inscritLe: '2026-01-01T00:00:00Z', mode: 'complet', vend: 'sneakers', categories: [], pro: false, proprietaire: false, plateformes: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], langue: 'en' };
+  const listeEn = typeof N.nouveautesDuCompte === 'function' ? N.nouveautesDuCompte(ctxEn) : [];
+  dit(listeEn.length > 0 && listeEn.every((n) => T && T[n.id] && n.titre === T[n.id].en[0]), 'la liste du compte en anglais : seulement des nouveautés traduites, dites en anglais', listeEn.slice(0, 3).map((n) => n.titre));
+  const maintenant = Date.parse('2026-12-07T12:00:00Z');
+  const beaucoup = Array.from({ length: 109 }, (_, i) => ({ id: 'n' + i, date: new Date(maintenant - i * 864e5 / 4).toISOString().slice(0, 10) }));
+  const carteN = typeof N.nouveautesCarte === 'function' ? N.nouveautesCarte(beaucoup, maintenant) : beaucoup;
+  dit(carteN.length === N.CARTE_MAX && N.CARTE_MAX <= 10 && carteN.every((n) => n.date >= '2026-11-30') && carteN[0].date === '2026-12-07'
+    && N.nouveautesCarte([{ id: 'v', date: '2026-11-01' }], maintenant).length === 0,
+    'la carte : 109 nouveautés ⇒ 10 au plus, des 7 derniers jours, les plus récentes d’abord (Paramètres garde tout)', carteN.length);
+  dit(!!fHook && /plateformes:\s*Array\.isArray\(p\.plateformes\)/.test(fHook[1]) && /langue:/.test(fHook[1]) && /useLangue\(\)/.test(fHook[1]), 'le contexte porte SES plateformes et SA langue (changée ⇒ relue)');
+  const Cq = sansCom(lire('src/QuoiDeNeuf.jsx'));
+  dit(!/>\s*(Nouveau|Voir|Tout vu|Rien de neuf[^<]*)\s*</.test(Cq) && !/titre="Quoi de neuf"/.test(Cq) && !/'janv\.'/.test(Cq) && /tr\('popups\.qdn\.n'/.test(Cq), 'la carte et la feuille parlent SA langue (libellés par tr(), date par date())');
   const cm = lire('CLAUDE.md');
   dit(/src\/nouveautes\.js/.test(cm) && /chaque lot visible ajoute sa ligne/i.test(cm), 'CLAUDE.md §9 : la règle pour la suite (chaque lot visible ajoute sa ligne)');
   return ko;
@@ -139,7 +169,14 @@ async function verifier(racine, { muet = false } = {}) {
     ['src/App.jsx', 'carte retirée de Ma journée', '            {!baseKO && !premierJour && <QuoiDeNeufJournee onNav={onNav}/>}\n', ''],
     ['src/App.jsx', 'statut pas su ⇒ pas pro', "pro: reg == null ? null :", 'pro: reg == null ? false :'],
     ['src/App.jsx', 'carte avant le nuage', ' && !!p.uid && isCloudReady();', ' && !!p.uid;'],
-    ['src/App.jsx', 'carte avant le profil', 'aVoir: pret ? nouveautesAVoir(ctx, vues) : []', 'aVoir: nouveautesAVoir(ctx, vues)'],
+    ['src/App.jsx', 'carte avant le profil', 'aVoir: pret ? nouveautesCarte(nouveautesAVoir(ctx, vues)) : []', 'aVoir: nouveautesCarte(nouveautesAVoir(ctx, vues))'],
+    ['src/App.jsx', 'carte sans borne (109 nouveautés)', 'aVoir: pret ? nouveautesCarte(nouveautesAVoir(ctx, vues)) : []', 'aVoir: pret ? nouveautesAVoir(ctx, vues) : []'],
+    ['src/nouveautes.js', 'sites ignorés', '  if (!concerneSesSites(n, plateformes)) return false;\n', ''],
+    ['src/nouveautes.js', 'plateformes pas sues ⇒ montrée', '  if (!Array.isArray(plateformes)) return false;\n  const vises', '  if (!Array.isArray(plateformes)) return true;\n  const vises'],
+    ['src/nouveautes.js', 'français dans une autre langue', "phraseArt: undefined } : null;", "phraseArt: undefined } : n;"],
+    ['src/nouveautes.js', 'carte au-delà de 10', 'export const CARTE_MAX = 10;', 'export const CARTE_MAX = 200;'],
+    ['src/nouveautes.js', 'ligne du jour sans sites', ", tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },", ", tab: 'messages', pour: 'tous', mode: 'tous' },"],
+    ['src/QuoiDeNeuf.jsx', 'libellé en dur', "{tr('popups.qdn.toutVu')}", 'Tout vu'],
     ['src/App.jsx', 'feuille hors SheetShell', 'SheetShell={SheetShell} Bouton={Bouton}', 'SheetShell={(p) => <div>{p.children}</div>} Bouton={Bouton}'],
     ['src/QuoiDeNeuf.jsx', 'la carte devient une fenêtre', '<button type="button" className="vrm-qdn-carte"', '<button type="button" role="dialog" className="vrm-qdn-carte"'],
     ['src/ecrans/Reglages.jsx', 'Paramètres sans « Quoi de neuf »', "el:<QuoiDeNeufParametres onNav={setTab}/> },", 'el:null },'],
