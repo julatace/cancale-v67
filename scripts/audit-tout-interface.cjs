@@ -11,7 +11,7 @@
 //   T2  statique : aucun `fetch(` du fond vers Vinted (son domaine, une adresse relative de la page) avec une
 //       méthode ≠ GET ; aucun `XMLHttpRequest` fabriqué dans le fond ; plus de `vintedPagePhoto`
 //   T2b statique : les écritures par la PAGE (fetch POST dans l'onglet) n'existent que dans les deux portes à liste blanche
-//       `vintedPageFavori` (5.549) et `vintedPageRepub` (5.568, « comme Vintex ») ; tout le reste passe par les clics
+//       `vintedPageFavori` (5.549) et `vintedPageRepub` (5.569, « comme Vintex ») ; tout le reste passe par les clics
 //   T3  statique : le script de page `vrm-formulaire.js` n'envoie RIEN lui-même (ni fetch, ni XHR, ni beacon) :
 //       il clique et tape, la page envoie
 //   T4  statique : aucun script de contenu Vinted (inject, content, bridge, vrm-*.js) n'envoie d'écriture
@@ -70,7 +70,7 @@ const BG = sansCommentaires(fs.readFileSync(SRC, 'utf8'));
   }
   const xhr = (BG.match(/new\s+XMLHttpRequest\s*\(/g) || []).length;
   dit(!faux.length && !xhr && !/\bvintedPagePhoto\s*\(/.test(BG), 'T2 — aucun fetch du fond vers Vinted avec une méthode ≠ GET, aucun XMLHttpRequest fabriqué, plus de téléversement de photo par requête', JSON.stringify({ faux, xhr })); }
-// ── T2b (5.549 `favorisvintex`, 5.568 `repubrequetes` — Julien : « fais comme Vintex », 5 et 7 déc.) : les SEULES écritures
+// ── T2b (5.549 `favorisvintex`, 5.569 `repubrequetes` — Julien : « fais comme Vintex », 5 et 7 déc.) : les SEULES écritures
 //    fabriquées sont les requêtes de la PAGE (`fetch(adr, { method: 'POST', credentials: 'include'` dans l'onglet vinted.fr),
 //    et elles n'existent que dans les deux portes à liste blanche : `vintedPageFavori` (ECRITURES_FAVORI) et `vintedPageRepub`
 //    (ECRITURES_REPUB), chacune refusant d'abord toute adresse hors de sa liste.
