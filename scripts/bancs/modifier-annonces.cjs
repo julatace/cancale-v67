@@ -37,7 +37,7 @@ const dit = (bon, quoi, det) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`);
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-modif-'));
 const regles = () => HOTES.map((h) => `MAP ${h} 127.0.0.1:${PORT}`).concat(['MAP * ~NOTFOUND']).join(', ');
 const U = { id: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'vendeur@exemple.test', mdp: 'bon-mot-de-passe' };
-const A = '41000001', APP = 'aaaaaaaaaaaaaaaa', VER = '5.569.0';
+const A = '41000001', APP = 'aaaaaaaaaaaaaaaa', VER = '5.575.0';
 const ART = [
   { id: 91010001, titre: 'Nike P-6000 noire', prix: 85, cat: '1242', taille: '206', desc: 'Très bon état, boîte d’origine.' },
   { id: 91010002, titre: 'Adidas Samba blanche', prix: 60, cat: '1242', taille: null, desc: 'Portée deux fois.' },

@@ -1,4 +1,4 @@
-# 7 déc. 2026 — Éditer les annonces comme Vintex (extension 5.569.0, `modifannonce`)
+# 7 déc. 2026 — Éditer les annonces comme Vintex (extension 5.575.0 ; codée en 5.569, jamais servie, `modifannonce`)
 
 ## La demande
 
@@ -53,7 +53,7 @@ articles » avec les lignes cochées.
   tout, ce qui part) + lectures projetées (`vinted_item_details` : description, catégorie, taille ; grilles).
 - Annonces → Actions → « Modifier les articles » sur les lignes cochées ouvre la feuille quand `peutAgir` dit oui
   pour toutes, sinon le panneau (comme avant). Une commande `modifier` par article changé, au nom de SON compte.
-- `GESTES_AGIR.vinted.modifier`, `EXT_CAPACITES.modifannonce = '5.569.0'`, `CMDS_PLATEFORME`, clés fr/en/es/it/de
+- `GESTES_AGIR.vinted.modifier`, `EXT_CAPACITES.modifannonce = '5.575.0'`, `CMDS_PLATEFORME`, clés fr/en/es/it/de
   (`agir.js`, `aDistance.js`), « Quoi de neuf ».
 
 ## Preuves
@@ -102,4 +102,22 @@ d'avant l'entrée natif, F1 rouge (feuille introuvable). `annonces-actions` (ban
   par la page) ; avant, « liste pas encore lue », rien n'est deviné.
 - La republication n'est pas touchée (autre chantier, `claude/republier-vintex`).
 
-**Geste de Julien** : installer 5.569.0 (remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+**Geste de Julien** : installer 5.575.0 (remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+
+## Retouches de la CI (7 déc. soir, 5.575.0)
+
+La CI de 7a942f715 était rouge (Audits, puis « App + vraie extension » scénario 4). Corrigé :
+
+- Aucun nom de concurrent dans un texte montré ni dans un identifiant du code (`modifEnPlacePage`, `corpsModifPage`,
+  `issueModifPage`, diagnostics `modif_page_*`, nouveauté `modifier-annonces-sur-place`) — `audit-sans-vintex`.
+- Lecture des fiches : clé entre guillemets DANS l'expression, projection écrite dans le `select=` (`cleModif`, motif de
+  `src/categoriesLecture.js`) — `audit-chemin-json-guillemets`, `audit-lectures-lourdes`.
+- « Enregistrer » inventorié derrière la porte (`audit-agir-boutons`), clé React d'identité (`audit-stockage-sur`).
+- Les deux écritures de la page (`vintedPageModif`) passent par LA file des gestes (`auPassageFile`, `vrmFile`) :
+  la file en pause ⇒ rien ne part ; sa ligne porte le N° (M8c, M8d, mutation `hors-file`). §111 de
+  `audit-messages-achats-plus` ne la retire du compte que si elle est dans la file.
+- e2e-extension §4 (rouge déjà sur 7a942f715, AVANT la file) : la fausse page vinted.fr du banc n'a pas de jeton
+  (`csrf-token`) ⇒ la baisse par requêtes ne partait pas (« jeton introuvable »). Désormais, la BAISSE sans jeton
+  prend le formulaire de la page (rien n'était parti ; `repli: 'jeton'`, M12c, mutation `jeton-sans-repli`) ;
+  une modification d'un autre champ sans jeton reste refusée et dite (M8b). Banc vert : 34/34 (`--seul 1,4`).
+- Version : 5.569 jamais servie ⇒ **5.575.0** (5.570 à 5.574 prises).

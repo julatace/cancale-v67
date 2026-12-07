@@ -45,6 +45,7 @@ const MUTATIONS = {
   'sans-jeton-part': ["if (!csrf) return { status: 0, ok: false, json: null, sansJeton: true, origine };\n        let anon = '';\n        try { const mm = typeof document !== 'undefined' && /(?:^|;\\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}\n        const h = { accept: ['application/json', 'text/plain', '*' + '/' + '*'].join(', '), 'content-type': 'application/json', 'x-csrf-token': csrf };\n        if (anon) h['x-anon-id'] = anon;\n        try {\n          const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;\n          const t = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delai || 30000) : null;\n          const r = await fetch(adr, { method: m,", "let anon = '';\n        try { const mm = typeof document !== 'undefined' && /(?:^|;\\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}\n        const h = { accept: ['application/json', 'text/plain', '*' + '/' + '*'].join(', '), 'content-type': 'application/json', 'x-csrf-token': csrf };\n        if (anon) h['x-anon-id'] = anon;\n        try {\n          const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;\n          const t = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delai || 30000) : null;\n          const r = await fetch(adr, { method: m,"],
   // (#1843) les écritures HORS de la file des gestes (la requête part sans `auPassageFile`).
   'hors-file': ["return auPassageFile({ sorte: options.sorte === 'prix' ? 'prix' : 'autre', site: 'vinted', uid: String((acc && acc.vinted_user_id) || ''), itemId: idM, num: String(options.num || '') }, () => requeteVinted('api', async () => {", "return ((_m, fn) => fn())(null, () => requeteVinted('api', async () => {"],
+  'jeton-sans-repli': ["if (m && m.rienParti && m.repli === 'jeton') noterDiag('baisse_repli_formulaire');", "if (false) noterDiag('baisse_repli_formulaire');"],
   'baisse-formulaire': ["if (cheminM === 'requetes' && corpsModifPage(itemModifLu(rl.json), id, { prix: voulu / 100 }, UUID_ESSAI_MODIF).corps) {", "if (false) {"],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -183,6 +184,10 @@ const court = (f, r) => JSON.stringify({ r, v: f.j.vinted.map((x) => x.methode +
     dit(!ecr(f).length && r.accepte === false, 'M12 forme pas reconnue (pas de catégorie) ⇒ aucune écriture par requête', court(f, r)); }
   { const f = monter({ sansCategorie: true, modele: true }); const r = f.ctx.baisserPrixVinted ? await f.ctx.baisserPrixVinted({ cmd: 'baisserPrixVinted', uid: UID, id: ID, prix: 54, prixAvant: 60, confirme: true }) : null;
     dit(f.clics.includes('prix') && !f.j.vinted.some((x) => /attributes$/.test(x.chemin)), 'M12b … la baisse prend alors le formulaire (réserve)', court(f, r)); }
+  // 5.575 (e2e-extension §4) : la page sans jeton ⇒ rien n'est parti par requête, la BAISSE prend le formulaire (la page
+  //    envoie SA requête) ; une modification d'un autre champ reste refusée et dite (M8b).
+  { const f = monter({ sansJeton: true, modele: true }); const r = f.ctx.baisserPrixVinted ? await f.ctx.baisserPrixVinted({ cmd: 'baisserPrixVinted', uid: UID, id: ID, prix: 54, prixAvant: 60, confirme: true }) : null;
+    dit(f.clics.includes('prix') && !f.j.vinted.some((x) => x.methode !== 'GET' && !x.parPage), 'M12c page sans jeton ⇒ la baisse prend le formulaire (rien par requête)', court(f, r) + ' clics=' + f.clics.join()); }
   // ── M13
   { const f = monter();
     const c = f.ctx.adistCommande;
