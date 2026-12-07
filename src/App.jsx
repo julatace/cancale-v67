@@ -3393,6 +3393,8 @@ const consumeAuthRedirect = async () => {
     const avant=readSession();
     // Un lien de RÉCUPÉRATION s'ouvre souvent sur un autre appareil : il n'exige pas
     // la marque (il mène au choix d'un mot de passe, geste visible), mais jamais par-dessus un autre compte.
+    // (7 déc.) Gardé tel quel : le modèle d'e-mail de Supabase en service peut encore mener ici (racine +
+    // `type=recovery`) ; exiger la marque casserait la récupération demandée depuis un autre appareil.
     const verdict=adopterJetonsDuLien({demandeIci:type==='recovery'||lienDemandeIci(localStorage),sessionId:avant&&avant.user&&avant.user.id,jetonId:me.id});
     if(verdict==='autre_session')return{error:MSG_LIEN_AUTRE_COMPTE};
     if(verdict!=='oui')return{error:MSG_LIEN_PAS_DEMANDE};
@@ -3432,6 +3434,8 @@ const authSetPassword = async (password) => {
       body:JSON.stringify({password}),
     });
     const j=await res.json().catch(()=>({}));
+    // (7 déc., lot connexion) Compte à double vérification, session aal1 : GoTrue refuse (insufficient_aal).
+    if(!res.ok&&(j?.error_code==='insufficient_aal'||/aal2/i.test(String(j?.msg||j?.message||''))))return{ok:false,error:tr('auth.err.mdpDoubleVerif')};
     if(!res.ok)return{ok:false,error:res.status>=500?'Le changement n’a pas pu être confirmé. Réessaie dans un instant.':j?.msg||j?.message||'Mot de passe refusé.'};
     if(j?.id!==uid||AUTH.session?.access_token!==tok)return{ok:false,error:'Le changement n’a pas pu être confirmé pour ce compte. Reconnecte-toi avant de continuer.'};
     return{ok:true};
