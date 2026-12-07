@@ -21169,7 +21169,10 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
   const photo = !!(corps && corps.__photo);
   if (photo !== (adresse === '/api/v2/photos')) { noterDiag('repub_req_forme_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
   const uid = String((acc && acc.vinted_user_id) || '');
-  const r0 = await requeteVinted('api', async () => {
+  // La FILE DES GESTES (`interfaceVinted` → `auPassageFile`), comme chaque geste d'écriture : une étape de l'action en cours,
+  //    sinon une action à elle (jamais d'attente : file occupée par un autre compte, ou en pause ⇒ refusée, rien n'est parti) ;
+  //    puis une requête à la fois (`requeteVinted`).
+  const r0 = await interfaceVinted(acc, 'repubRequete', { adresse }, { forme: formeRequete('POST', `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`), requete: async () => {
     // Le compte de l'onglet revérifié AU MOMENT où la requête part (dans le tour de la file).
     const pg = await pageVintedPour(acc);
     if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
@@ -21228,7 +21231,7 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
       try { sansRejet(tracerRepub(acc, 'POST', adresse, photo ? null : corps, o), 'trace_repub'); } catch (_) {}
       return { status: o.status, ok: o.ok, json: o.json, viaPage: true, incertain: !!o.reseau, retryAfter: ent['retry-after'] || null };
     } catch (_) { return { status: 0, ok: false, json: null, incertain: true }; }
-  }, acc, formeRequete('POST', `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`));
+  } });
   // Une pause (403/429 d'avant), un captcha, le sas des favoris : RIEN n'est parti.
   if (r0 && r0.pause && !r0.viaPage) return { ...r0, rienParti: true };
   return r0;
@@ -21871,6 +21874,13 @@ function resultatInterface(o, geste) {
 // 5.433 (`filevisible`) : chaque geste d'interface entre dans la file (une étape de l'action en cours, ou une action à lui).
 const SORTE_GESTE_FILE = { 'messageDemande': 'message', 'trouverConv': 'favori', 'lireConversation': 'favori', 'lireArticle': 'favori', 'lireNotifs': 'favori', 'message': 'message', 'offre': 'offre', 'favoriOuvrir': 'favori', 'favoriLien': 'favori', 'favoriListe': 'favori', 'favoriAccueil': 'favori', 'ouvrir': 'message', 'repondreOffre': 'reponse', 'masquer': 'masquer', 'supprimer': 'supprimer', 'prix': 'prix', 'bordereau': 'bordereau', 'evaluation': 'evaluation', 'vacances': 'vacances' };
 async function interfaceVinted(acc, geste, d, opts = {}) {
+  // 5.571 (`repubrequetes`) : une écriture de la republication PAR LA PAGE (`vintedPageRepub`, ses cinq adresses seulement,
+  //    `ECRITURES_REPUB`) entre dans la MÊME file des gestes que les gestes d'interface, puis une requête à la fois.
+  if (geste === 'repubRequete') {
+    const adr = String((d && d.adresse) || '');
+    if (typeof opts.requete !== 'function' || !ecritureRepubPermise(adr)) { noterDiag('repub_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+    return auPassageFile({ sorte: /\/delete$/.test(adr) ? 'supprimer' : 'publier', site: 'vinted', uid: String((acc && acc.vinted_user_id) || ''), itemId: '' }, () => requeteVinted('api', opts.requete, acc, opts.forme));
+  }
   const g = GESTES_INTERFACE[geste];
   const uid = String((acc && acc.vinted_user_id) || '');
   const x = d && typeof d === 'object' ? Object.assign({}, d) : {};

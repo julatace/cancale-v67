@@ -692,7 +692,7 @@
     pp_intel_note: { fr: "Selon l’écart, les favoris et vues, l’ancienneté, son offre et sa note ; prix ronds (79 €) ; jamais sous le plancher.", en: "Based on the gap, favourites and views, age, their offer and rating; round prices (79 €); never below the floor.", es: "Según la diferencia, favoritos y vistas, antigüedad, su oferta y su nota; precios redondos (79 €); nunca bajo el mínimo.", it: "In base allo scarto, preferiti e visite, anzianità, la sua offerta e il voto; prezzi tondi (79 €); mai sotto il minimo.", de: "Nach Abstand, Favoriten und Aufrufen, Alter, Angebot und Bewertung; runde Preise (79 €); nie unter dem Mindestpreis." },
     pp_fixe_note: { fr: "Les pourcentages ci-dessus, dans l’ordre.", en: "The percentages above, in order.", es: "Los porcentajes de arriba, en orden.", it: "Le percentuali sopra, in ordine.", de: "Die Prozente oben, der Reihe nach." },
     cb_repub: { fr: "Republier", en: "Relist", es: "Republicar", it: "Ripubblica", de: "Neu einstellen" },
-    cb_repub_requetes: { fr: "Comme Vintex", en: "Like Vintex", es: "Como Vintex", it: "Come Vintex", de: "Wie Vintex" },
+    cb_repub_requetes: { fr: "Par la page", en: "Via the page", es: "Por la página", it: "Dalla pagina", de: "Über die Seite" },
     cb_repub_formulaire: { fr: "Formulaire", en: "Form", es: "Formulario", it: "Modulo", de: "Formular" },
     cb_desc: { fr: "Description", en: "Description", es: "Descripción", it: "Descrizione", de: "Beschreibung" },
     cb_desc_coller: { fr: "Coller", en: "Paste", es: "Pegar", it: "Incolla", de: "Einfügen" },
