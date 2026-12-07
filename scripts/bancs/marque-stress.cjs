@@ -25,6 +25,7 @@ const os = require('os');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
+require('./_garde-reseau.cjs');   // (7 déc., vente-email-marque) la garde réseau posée par le banc LUI-MÊME (audit-garde-bancs G1)
 const RACINE = path.join(__dirname, '..', '..');
 const arg = (n, d) => { const a = process.argv.find((x) => x.startsWith(`--${n}=`)); return a ? a.slice(n.length + 3) : d; };
 const REGLE = path.resolve(arg('regle', path.join(RACINE, 'src/enAttente/filigraneCle.js')));
