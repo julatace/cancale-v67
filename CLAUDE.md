@@ -491,8 +491,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **7 déc. · Fenêtres et messages** : offre jugée comme l’extension (« Confirmer N € »), « C’est écrit » retenu, refus et erreurs dits, Quoi de neuf filtré et traduit · `historique-interface-stock.md` · geste : aucun.
 - **7 déc. · Nouveau client en 5 langues** (accueil ardoise, erreurs de connexion, lien expiré `l=`, Stripe ; reprend #1679 et #1836) · `2026-12-07-accueil-parfait.md` · geste : recoller les modèles Supabase.
-- **7 déc. · Tout supprimer un compte Vinted** : deux temps, nom tapé, copie avant ; N° et compta gardés · `2026-12-01-compte-tout-supprimer.md`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

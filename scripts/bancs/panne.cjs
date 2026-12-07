@@ -221,7 +221,7 @@ const AVEU=/Je n'arrive pas à joindre tes données|Je n'ai pas pu lire tes donn
     const {txt,liens}=await rendre(true,'journee',3,false);
     // (7 déc., revue n° 50) au 3e jour, sa DURÉE réelle (« depuis 3 jours ») et où suivre le retour (/statut) —
     // jamais « réessaie dans quelques minutes ».
-    dit(/VRM est indisponible depuis 3 jours/i.test(txt) && !/quelques minutes|momentanément/i.test(txt) && !/supabase\.com/i.test(txt), 'panne longue, autre vendeur : « VRM est indisponible depuis 3 jours », sans mode d\'emploi Supabase', txt.split('\n').find(l=>/indisponible/.test(l))||'');
+    dit(/VRM est indisponible depuis 3 jours/i.test(txt) && !/quelques minutes|momentanément|revient seul|revient tout seul/i.test(txt) && !/supabase\.com/i.test(txt), 'panne longue, autre vendeur : « VRM est indisponible depuis 3 jours », sans mode d\'emploi Supabase', txt.split('\n').find(l=>/indisponible/.test(l))||'');
     dit(liens.some(h=>/\/statut$/.test(h||'')), 'panne longue, autre vendeur : un lien vers /statut (où suivre le retour)', liens.join(' '));
     dit(!liens.some(h=>/supabase\.com/.test(h||'')), 'panne longue, autre vendeur : aucun lien vers le projet du propriétaire', liens.filter(h=>/supabase/.test(h||'')).join(' '));
     dit(/Rien n'est perdu/i.test(txt), 'panne longue, autre vendeur : elle rassure sur ses données');

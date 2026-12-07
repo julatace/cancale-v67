@@ -59,18 +59,19 @@ async function ouvrir(nav, { W, sombre, base, tab = 'journee', proprio = false }
   const pg = await ctx.newPage();
   const journal = { erreurs: [] };
   pg.on('pageerror', (e) => journal.erreurs.push(String(e.message || e).slice(0, 240)));
-  await pg.addInitScript(([s, sombre]) => {
+  await pg.addInitScript(([s, sombre, langue]) => {
     try {
       if (!sessionStorage.getItem('banc_init')) {
                 localStorage.setItem('vrm_session', JSON.stringify(s));
         localStorage.setItem('vrm_local_owner', s.user.id);
         localStorage.setItem('vinted_dark', sombre ? 'true' : 'false');
+        if (langue) localStorage.setItem('vrm_langue', JSON.stringify(langue));   // (7 déc., revue n° 47) BANC_LANGUE=en : la capture dans une autre langue
         localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: 'banc' }));
         localStorage.setItem('vrm_visite_vue', JSON.stringify({ at: 'banc' }));
         sessionStorage.setItem('banc_init', '1');
       }
     } catch (_) {}
-  }, [SESSION, sombre]);
+  }, [SESSION, sombre, process.env.BANC_LANGUE || '']);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
   await pg.route('**/rest/v1/**', async (route) => {

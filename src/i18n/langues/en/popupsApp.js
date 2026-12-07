@@ -46,7 +46,7 @@ export default {
   "popups.panne.rienPerdu": "Nothing is lost",
   "popups.panne.lecture": ": it’s the reading that fails.",
   "popups.panne.vendeurLongue": "VRM has been unavailable {depuis}.",
-  "popups.panne.vendeurRien": "Nothing to do on your side: it comes back on its own.",
+  "popups.panne.vendeurRien": "Nothing to do on your side: VRM is on it.",
   "popups.panne.codesPlusBas": "Your pickup codes are still readable below.",
   "popups.panne.proprio.pasSeul": "It won’t come back on its own: ",
   "popups.panne.proprio.hebergeur": "your data host has a problem",

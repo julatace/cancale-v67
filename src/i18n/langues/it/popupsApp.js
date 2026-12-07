@@ -46,7 +46,7 @@ export default {
   "popups.panne.rienPerdu": "Nulla è perso",
   "popups.panne.lecture": ": è la lettura che non riesce.",
   "popups.panne.vendeurLongue": "VRM non è disponibile {depuis}.",
-  "popups.panne.vendeurRien": "Niente da fare da parte tua: torna tutto da solo.",
+  "popups.panne.vendeurRien": "Niente da fare da parte tua: VRM se ne occupa.",
   "popups.panne.codesPlusBas": "I tuoi codici di ritiro restano leggibili qui sotto.",
   "popups.panne.proprio.pasSeul": "Non torna da solo: ",
   "popups.panne.proprio.hebergeur": "il tuo fornitore di dati ha un problema",

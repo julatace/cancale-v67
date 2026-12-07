@@ -46,7 +46,7 @@ export default {
   "popups.panne.rienPerdu": "Nichts ist verloren",
   "popups.panne.lecture": ": Nur das Lesen schlägt fehl.",
   "popups.panne.vendeurLongue": "VRM ist {depuis} nicht erreichbar.",
-  "popups.panne.vendeurRien": "Du musst nichts tun: Alles kommt von selbst zurück.",
+  "popups.panne.vendeurRien": "Du musst nichts tun: VRM kümmert sich darum.",
   "popups.panne.codesPlusBas": "Deine Abholcodes bleiben unten lesbar.",
   "popups.panne.proprio.pasSeul": "Das kommt nicht von selbst zurück: ",
   "popups.panne.proprio.hebergeur": "dein Datenhoster hat ein Problem",
