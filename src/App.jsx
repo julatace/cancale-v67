@@ -51,6 +51,7 @@ import { listeARetirer, fusionPlan, veutOnglet, aReprendre, alerteCouverte } fro
 // ⟦→ ecrans/Feuilles.jsx #1⟧
 import { automatisationsActives, AUTOMATISATIONS_COMPTEES } from './automatisationsEtat.js';   // (21 nov., lot journee-stats) « N sur 3 » dans Statistiques ; (onglets-menu) « N actives » sur la tuile du Menu
 import { REGLAGES_AUTO_ID, REGLAGES_AUTO_CLES, ligneAvecReglage, bleamDe } from './reglagesAutoLigne.js';
+import { lireAttente, noterAttente, leverAttente, decisionLigne } from './reglagesAutoAttente.js';   // (7 déc.) réglage pas encore recopié dans sa ligne
 import { PM_CLE, pmAbsorber, pmNormalise } from './prixMiniPose.js';
 // ⟦→ ecrans/Comptabilite.jsx #5⟧
 import { noterPause, montantSeuil } from './offresSures.js';   // (11 nov., lot DJ8) offres auto sûres
@@ -5132,20 +5133,24 @@ const lireItemsLigne = async (id) => {
 const chargerCleRetraits = (k) => load(k, null);
 const appliquerReglagesAutoLigne = async () => {
   const l = await lireReglagesAutoLigne();
-  if (!l || !l.cles || typeof l.cles !== 'object') return;
+  if (l === undefined) return;   // pas lu ⇒ rien (une ligne ABSENTE, null, laisse renvoyer un réglage en attente)
+  const lc = l && l.cles && typeof l.cles === 'object' ? l.cles : {};
   const changees = [];
-  for (const k of REGLAGES_AUTO_CLES) {
-    if (!Object.prototype.hasOwnProperty.call(l.cles, k) || _saveTimers[k]) continue;   // un geste en cours ici gagne
-    const txt = JSON.stringify(l.cles[k]);
-    try { if (localStorage.getItem(k) !== txt) { localStorage.setItem(k, txt); changees.push(k); } } catch (_) {}
-  }
+  // (7 déc., lot reglages-donnees) Un geste en cours ici gagne, et un réglage dont la copie vers la ligne a raté
+  // (`src/reglagesAutoAttente.js`) n'est JAMAIS écrasé par la vieille valeur de la ligne : on le renvoie.
+  const owner = AUTH.user?.id;
+  let st = null; try { st = localStorage; } catch (_) {}
+  const dec = decisionLigne(lc, { cles: REGLAGES_AUTO_CLES, lireLocal: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, enCours: (k) => !!_saveTimers[k], attente: lireAttente(st, owner) });
+  for (const [k, txt] of dec.aPoser) { try { localStorage.setItem(k, txt); changees.push(k); } catch (_) {} }
+  for (const [k, v] of dec.aLever) leverAttente(st, owner, k, v);
+  for (const [k, v] of dec.aRenvoyer) pousserReglageAuto(owner, k, v);
   // (22 nov., ext. 5.437 `prixminipublier`) Le prix mini que le panneau a demandé à la publication (`vrm_prix_mini`, par N°
   // ou par annonce — jamais par titre) : une entrée PLUS RÉCENTE que le prix mini de la fiche est absorbée dans la fiche
   // (`min` + `minAt`), une fois ; une saisie faite ici ensuite (minAt = maintenant) gagne. Écriture en cours ⇒ rien.
-  if (l.cles[PM_CLE] && !_saveTimers.vinted_annonce_numeros) {
+  if (lc[PM_CLE] && !_saveTimers.vinted_annonce_numeros) {
     try {
       const fiches = load('vinted_annonce_numeros', {}) || {};
-      const r = pmAbsorber(fiches, l.cles[PM_CLE], cleNum);
+      const r = pmAbsorber(fiches, lc[PM_CLE], cleNum);
       if (r.ids.length) { save('vinted_annonce_numeros', r.numeros); changees.push('vinted_annonce_numeros'); }
     } catch (_) {}
   }
@@ -5178,6 +5183,23 @@ const poserPrixMiniLigne = async (demande) => {
     } catch (_) { return false; }
   }
   return false;
+};
+// (7 déc., lot reglages-donnees) La copie d'un réglage vers SA ligne : notée « en attente » d'abord, levée quand la
+// ligne l'a reçu ; ratée ⇒ renvoyée 30 s plus tard (et à chaque relecture de la ligne), jamais oubliée.
+const _raRejeu = {};
+const pousserReglageAuto = (owner, k, v) => {
+  if (!owner) return;
+  let st = null; try { st = localStorage; } catch (_) {}
+  noterAttente(st, owner, k, v);
+  ecrireReglagesAutoLigne(owner, k, v).then((ok) => {
+    if (ok) { leverAttente(st, owner, k, v); return; }
+    if (_raRejeu[k]) return;
+    _raRejeu[k] = setTimeout(() => {
+      delete _raRejeu[k];
+      const a = lireAttente(st, owner);
+      if (AUTH.user?.id === owner && Object.prototype.hasOwnProperty.call(a, k)) pousserReglageAuto(owner, k, a[k]);
+    }, 30000);
+  }, () => {});
 };
 const ecrireReglagesAutoLigne = async (owner, k, v) => {
   for (let n = 0; n < 5; n++) {
@@ -5985,7 +6007,7 @@ const save = (k,v,quand) => {
     _rendreQuand(k, true);
     if (k === 'vinted_annonce_numeros' && !r.conflit) noterJournalNumeros(_lireJson(avantTxt), r.v);
     // (20 nov., 5.410) Un réglage d'automatisation rangé par l'app est recopié dans SA ligne dédiée (la source lue par l'extension).
-    if (owner && REGLAGES_AUTO_CLES.includes(k) && !r.conflit) ecrireReglagesAutoLigne(owner, k, r.v);
+    if (owner && REGLAGES_AUTO_CLES.includes(k) && !r.conflit) pousserReglageAuto(owner, k, r.v);
     // (12 nov., intégration) Plusieurs écrans montés ensemble (Ventes porte « À expédier » en tête) : chacun
     // tient SES fiches. Les fiches et le pool rangés ici sont relus par les autres tout de suite — sinon un
     // écran en retard numérotait une 2e fois une annonce déjà numérotée (banc achats-sourcing : N°7 puis N°8).

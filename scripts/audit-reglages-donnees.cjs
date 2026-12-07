@@ -4,6 +4,9 @@
 //  A. « Bloquer définitivement » ne promet plus que le CA du compte reste : la
 //     confirmation passe par tr() et sa phrase française dit que ses ventes SORTENT
 //     du CA déclaré ; l'écriture morte de `vinted_ca_keep_removed` est retirée.
+//  B. Un réglage d'automatisation dont la copie vers `vrm_reglages_auto` a raté reste « en attente » : la
+//     vieille valeur de la ligne ne l'écrase jamais (on le renvoie) ; `save` passe par `pousserReglageAuto`
+//     et `appliquerReglagesAutoLigne` par `decisionLigne` (règle EXÉCUTÉE : src/reglagesAutoAttente.js).
 //  Les sections suivantes s'ajoutent bug par bug.
 //
 //  Racine lue : AUDIT_RACINE (défaut : le dépôt) — pour rejouer sur le code d'avant.
@@ -42,5 +45,46 @@ console.log('A. Bloquer définitivement : la confirmation dit la vérité sur le
   }
 }
 
+(async () => {
+// ── B ───────────────────────────────────────────────────────────────────────
+console.log('B. Réglage auto : une copie ratée vers la ligne n’est ni oubliée ni écrasée');
+{
+  const app = sansCommentaires(lire('src/App.jsx'));
+  const ap = corps(app, 'const appliquerReglagesAutoLigne = async');
+  ok(/decisionLigne\(/.test(ap) && /lireAttente\(/.test(ap), 'appliquerReglagesAutoLigne consulte les réglages en attente');
+  ok(!/ecrireReglagesAutoLigne\(owner,\s*k,\s*r\.v\)/.test(app) && /pousserReglageAuto\(owner,\s*k,\s*r\.v\)/.test(app), 'save passe par pousserReglageAuto (noté, renvoyé si raté)');
+  const po = corps(app, 'const pousserReglageAuto = ');
+  ok(/noterAttente\(/.test(po) && /leverAttente\(/.test(po) && /setTimeout\(/.test(po), 'pousserReglageAuto note, lève sur succès et réessaie sur échec');
+  let M = null;
+  try { M = await import(require('url').pathToFileURL(path.join(R, 'src/reglagesAutoAttente.js')).href); } catch (_) {}
+  ok(!!M, 'src/reglagesAutoAttente.js se charge');
+  if (M) {
+    const mem = new Map(); const st = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+    const cles = ['vinted_offres_auto', 'vinted_cadence'];
+    const local = { vinted_offres_auto: 'false', vinted_cadence: '{"h":50}' };
+    // Il ÉTEINT les offres auto ; la copie vers la ligne échoue (réseau) : la note reste.
+    M.noterAttente(st, 'A', 'vinted_offres_auto', false);
+    const d1 = M.decisionLigne({ vinted_offres_auto: true, vinted_cadence: { h: 40 } }, { cles, lireLocal: (k) => local[k], enCours: () => false, attente: M.lireAttente(st, 'A') });
+    ok(!d1.aPoser.some(([k]) => k === 'vinted_offres_auto'), 'la vieille valeur (allumé) de la ligne ne réécrit PAS son choix');
+    ok(d1.aRenvoyer.some(([k, v]) => k === 'vinted_offres_auto' && v === false), 'son choix (éteint) est renvoyé à la ligne');
+    ok(d1.aPoser.some(([k]) => k === 'vinted_cadence'), 'une autre clé de la ligne, sans attente, se pose comme avant');
+    ok(!Object.keys(M.lireAttente(st, 'B')).length, 'la note d’un autre compte VRM ne compte pas');
+    // Un geste plus récent ne se lève pas sur la confirmation d'une valeur plus ancienne.
+    M.noterAttente(st, 'A', 'vinted_offres_auto', true);
+    M.leverAttente(st, 'A', 'vinted_offres_auto', false);
+    ok(M.lireAttente(st, 'A').vinted_offres_auto === true, 'une confirmation d’une ancienne valeur ne lève pas le geste plus récent');
+    // La ligne a reçu la valeur ⇒ la note se lève.
+    const d2 = M.decisionLigne({ vinted_offres_auto: true }, { cles, lireLocal: (k) => local[k], enCours: () => false, attente: M.lireAttente(st, 'A') });
+    ok(d2.aLever.length === 1 && !d2.aRenvoyer.length, 'la ligne porte la valeur en attente ⇒ la note se lève');
+    M.leverAttente(st, 'A', 'vinted_offres_auto', true);
+    ok(!Object.keys(M.lireAttente(st, 'A')).length, 'note levée');
+    // Ligne absente (null lu) : la note est renvoyée quand même.
+    M.noterAttente(st, 'A', 'vinted_cadence', { h: 30 });
+    const d3 = M.decisionLigne({}, { cles, lireLocal: (k) => local[k], enCours: () => false, attente: M.lireAttente(st, 'A') });
+    ok(d3.aRenvoyer.length === 1, 'ligne vide : la note est renvoyée');
+  }
+}
+
 console.log(ko ? `\n✗ ${ko} contrôle(s) rouge(s)` : '\n✓ audit-reglages-donnees vert');
 process.exit(ko ? 1 : 0);
+})();
