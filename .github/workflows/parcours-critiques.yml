@@ -177,14 +177,28 @@ jobs:
       # la moitié n'était lancée par aucun workflow et 30 étaient rouges sur main sans que personne ne le voie. Ce job a déjà
       # dist/, Chromium (VRM_CHROMIUM_PATH), pdf.js (VRM_PDFJS_DIR) et la garde réseau. Chaque test est lancé, un rouge ne
       # cache pas les suivants, et le pas est rouge s'il en reste un.
+      # (7 déc., ci-rapide-7dec) Les MÊMES tests, chacun SON processus, 4 à la fois (TESTS_PARALLELE ; la machine a 4 cœurs) :
+      # l'un après l'autre, ce pas faisait 12 à 14 min et le job 25 à 30 min, le plus long de la CI d'une PR. Chaque sortie
+      # est gardée dans son fichier et rendue ENSUITE, dans l'ordre alphabétique, un groupe par test avec sa durée ; un test
+      # sans « .ok » (code ≠ 0, ou tué) est rouge. Aucun nouvel essai : un rouge reste rouge. La ligne `node "$t"` reste
+      # dans la boucle `for t in …` : scripts/ci-controles.py la lit comme avant. docs/passation/2026-12-07-ci-rapide.md.
       - name: Tous les tests scripts/tests/*.cjs
         run: |
+          J="$RUNNER_TEMP/tests-cjs"; rm -rf "$J"; mkdir -p "$J"; debut=$SECONDS
+          for t in scripts/tests/[!_]*.cjs; do
+            while [ "$(jobs -rp | wc -l)" -ge "${TESTS_PARALLELE:-4}" ]; do wait -n || true; done
+            n="${t##*/}"; date +%s > "$J/$n.debut"
+            node "$t" > "$J/$n.log" 2>&1 && touch "$J/$n.ok" &
+          done
+          wait
           rouges=""
           for t in scripts/tests/[!_]*.cjs; do
-            echo "::group::$t"
-            node "$t" || rouges="$rouges $t"
+            n="${t##*/}"; d=$(( $(stat -c %Y "$J/$n.log") - $(cat "$J/$n.debut") ))
+            if [ -f "$J/$n.ok" ]; then echo "::group::$t (${d} s)"; else echo "::group::❌ $t (${d} s)"; rouges="$rouges $t"; fi
+            cat "$J/$n.log"
             echo "::endgroup::"
           done
+          echo "Lot : $(( SECONDS - debut )) s, ${TESTS_PARALLELE:-4} à la fois."
           if [ -n "$rouges" ]; then echo "Rouges :$rouges"; exit 1; fi
         env:
           NODE_OPTIONS: --require=${{ github.workspace }}/scripts/bancs/_garde-reseau.cjs
