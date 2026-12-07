@@ -149,10 +149,11 @@
   .sm-cintre[data-etat="plusenligne"] { outline: 2px dashed var(--n-encre-2); outline-offset: 0; }
   .sm-cintre[data-etat="doublon"] { outline: 3px solid var(--n-doublon); outline-offset: 0; }   /* deux paires sous un N° : le seul rouge */
   .sm-barre .sm-case.is-a-sortir { outline: 0; }
-  .sm-barre .sm-sortir { top: auto; bottom: 6px; }
+  /* « à sortir » sous L'HABIT vendu (sur l'ourlet), jamais sur le N° d'un voisin. */
+  .sm-cintre .sm-sortir { top: auto; bottom: 1px; font-size: 9px; line-height: 13px; padding: 0 4px; }
   .sm-barre button.sm-case.is-libre:active .sm-cintres { background: var(--n-teinte); }
   .sm-barre .sm-case.is-arrive .sm-cintre:last-child .sm-habit { animation: sm-arrive var(--n-duree) var(--n-courbe) both; }
-  .sm-meuble[data-sm-forme="portant"][data-sm-mode="pres"] { --sm-unite: minmax(44px, 1fr); max-width: calc(var(--sm-cols) * 120px + 24px); }
+  .sm-meuble[data-sm-forme="portant"][data-sm-mode="pres"] { --sm-unite: minmax(44px, 1fr); max-width: calc(var(--sm-cols) * 72px + 58px); }
   .sm-meuble[data-sm-forme="portant"][data-sm-mode="pres"] .sm-corps { min-width: 0; }
   .sm-meuble[data-sm-forme="portant"][data-sm-mode="pres"] .sm-bati { min-width: calc(var(--sm-cols) * 44px + 44px); }
   .sm-meuble[data-sm-forme="portant"][data-sm-mode="pres"] .sm-barre .sm-case { min-height: 58px; }

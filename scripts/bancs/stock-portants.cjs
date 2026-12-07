@@ -183,6 +183,7 @@ const lireMeuble = (pg, id) => pg.evaluate((id) => {
         && JSON.stringify(et.remplissage) === '["6/8=6/8","2/6=2/6"]' && et.etagere && et.etagere.cintres === 0 && et.etagere.tringles === 0,
         `${T} : E — l'étagère en photos : le portant a ses barres, ses cintres (N° dans l'ordre), ses cintres vides, la case hors service barrée, « 6/8 » ; l'étagère n'en a pas`, JSON.stringify(et));
       await sh('etagere', '[data-et-meuble="mP"]');
+      if (SHOT) { await pg.evaluate(() => { const e = document.querySelector('[data-et-meuble="mP"]'); if (e) e.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(300); await sh('etagere-page'); }
       const q = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
       dit(!r.errs.length && q.sw <= q.iw, `${T} : Q — aucune erreur, aucun défilement de côté`, JSON.stringify({ errs: r.errs.slice(0, 2), ...q }));
       dit(JSON.stringify(await ls('vrm_slots')) === slots0 && JSON.stringify(await ls('vinted_annonce_numeros')) === num0, `${T} : Q — l'affichage ne change ni une case ni un N°`, '');

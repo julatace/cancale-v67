@@ -90,6 +90,7 @@ function Portant({ m, info, mode, vise, ici, arrivee, onCase, refCase, attrs }) 
               <span className="sm-habit" data-teinte={teinteCarton(reg, a.num)}>
                 <span className="sm-etiq"><span className="sm-n" style={{ '--sm-len': Math.max(2, String(a.num).length) }}>{String(a.num)}</span></span>
               </span>
+              {etat === 'vendue' ? <span className="sm-sortir" data-sm-a-sortir="" aria-hidden="true">{tr('stp.aSortir')}</span> : null}
             </span>);
         }),
         ...Array.from({ length: vides }, (_, j) => (
@@ -103,7 +104,7 @@ function Portant({ m, info, mode, vise, ici, arrivee, onCase, refCase, attrs }) 
       const data = { 'data-sm-case': k, 'data-sr-case': k, 'data-case-num': o && o.cle ? o.cle : undefined, 'data-sm-vise': estVise ? '' : undefined,
         'data-sm-etat': o ? ((o.double ? 'doublon' : o.etat) || undefined) : undefined, 'data-sm-grande': grande ? '' : undefined, 'data-sm-places': cap > 1 ? cap : undefined, 'data-sm-unites': w,
         style: { gridColumn: 'span ' + w, '--sm-k': cintres.length } };
-      const dedans = <><span className="sm-cintres" aria-hidden="true">{cintres}</span>{aSortirIci ? <span className="sm-sortir" data-sm-a-sortir="" aria-hidden="true">{tr('stp.aSortir')}</span> : null}{estVise ? <span className="sm-ici-mot" aria-hidden="true">{tr('sm.ici')}</span> : null}</>;
+      const dedans = <><span className="sm-cintres" aria-hidden="true">{cintres}</span>{estVise ? <span className="sm-ici-mot" aria-hidden="true">{tr('sm.ici')}</span> : null}</>;
       cases.push(onCase
         ? <button key={k} type="button" className={cls} {...data} ref={refCase ? (el) => refCase(i, el) : undefined} aria-label={libelle} aria-current={estIci ? 'true' : undefined} disabled={estIci} onClick={() => onCase(i)}>{dedans}</button>
         : <span key={k} className={cls} {...data} ref={refCase ? (el) => refCase(i, el) : undefined} role="img" aria-label={libelle}>{dedans}</span>);
