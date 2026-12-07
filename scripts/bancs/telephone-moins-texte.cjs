@@ -11,7 +11,8 @@ require('./_porte-banc.cjs');
 //                  chantier : il ne fait que descendre) ;
 //    L  LONGS    — aucun bloc de plus de 8 mots (CLAUDE.md §7 : « une phrase visible par bloc, ≤ 8 mots ») ;
 //    R  RETOUR   — aucun libellé sur plus de 2 lignes (lignes RENDUES du nœud texte, par Range) ;
-//    D  RÉPÉTÉ   — aucune même phrase (≥ 2 mots) écrite sur 3 rangées ou plus : elle va UNE fois dans l'en-tête.
+//    D  RÉPÉTÉ   — aucune même phrase DE L'INTERFACE (un texte de src/i18n/langues/fr, ≥ 2 mots — jamais un titre d'article ni un
+//                  message, qui sont des données) écrite sur 3 rangées ou plus : elle va UNE fois dans l'en-tête.
 //  `INVENTAIRE=1` imprime chaque écran (mots, blocs longs, retours, répétitions) ; `ECRANS=journee,ventes` ;
 //  `THEMES=sombre,clair` ; `SHOTS=<dossier>` (captures pleine page à REGARDER) ; `BANC_DIST=<dist d'avant>` (rouge attendu) ;
 //  `MUTATION=long` pose une phrase de 12 mots dans la page (rouge attendu sur L et R). Un banc ne meurt pas, il rapporte.
@@ -30,10 +31,16 @@ const PLAFONDS_MOTS = require('./_telephone-mots-plafonds.cjs');
 const VOULUS = liste('ECRANS', Object.keys(ECRANS).join(','));
 const THEMES = liste('THEMES', 'sombre');
 const MUT = process.env.MUTATION || '';
+// Les phrases de l'interface (les valeurs françaises sans variable, d'au moins deux mots) : seules elles comptent pour D.
+const PHRASES_UI = (() => { const d = path.join(__dirname, '..', '..', 'src', 'i18n', 'langues'); const out = new Set();
+  const lire = (f) => { for (const m of fs.readFileSync(f, 'utf8').matchAll(/:\s*"((?:[^"\\]|\\.)*)"/g)) { const v = m[1].replace(/\\"/g, '"').trim(); if (!/[{}]/.test(v) && v.split(/\s+/).length >= 2) out.add(v); } };
+  for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (/^fr.*\.js$/.test(f)) lire(p); else if (f === 'fr') for (const g of fs.readdirSync(p)) lire(path.join(p, g)); }
+  return [...out]; })();
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d ? ' — ' + String(d).slice(0, 700) : '')); } };
 
-function mesure() {
+function mesure(phrasesUi) {
+  const ui = new Set(phrasesUi || []);
   const vu = (el) => {
     const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false;
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05 || parseFloat(cs.fontSize) < 1) return false;
@@ -54,7 +61,7 @@ function mesure() {
     const tops = new Set();
     for (const c of noeuds) { const rg = document.createRange(); rg.selectNodeContents(c); for (const b of rg.getClientRects()) if (b.width > 1) tops.add(Math.round(b.top)); }
     if (tops.size > 2) retours.push(`${tops.size}× ${t.slice(0, 60)}`);
-    if (n >= 2) textes.set(t, (textes.get(t) || 0) + 1);
+    if (n >= 2 && ui.has(t)) textes.set(t, (textes.get(t) || 0) + 1);
   }
   const repetes = [...textes].filter(([, k]) => k >= 3).map(([t, k]) => `${k}× ${t.slice(0, 60)}`);
   return { mots, longs: [...new Set(longs)], retours: [...new Set(retours)], repetes };
@@ -70,7 +77,7 @@ function mesure() {
       try {
         await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(6000);
         if (MUT === 'long') await pg.evaluate(() => { const d = document.createElement('div'); d.textContent = 'Cette phrase de mutation est bien trop longue pour un téléphone et doit rougir le banc'; d.style.width = '120px'; document.querySelector('.vrm-main').appendChild(d); });
-        const m = await pg.evaluate(mesure); const cle = `${e}@${theme}`; inv[cle] = { mots: m.mots, longs: m.longs.length, retours: m.retours.length, repetes: m.repetes.length };
+        const m = await pg.evaluate(mesure, PHRASES_UI); const cle = `${e}@${theme}`; inv[cle] = { mots: m.mots, longs: m.longs.length, retours: m.retours.length, repetes: m.repetes.length };
         const plafond = PLAFONDS_MOTS[e];
         dit(m.mots > 0, `${cle} : l'écran est rendu (${m.mots} mots)`);
         if (plafond != null) dit(m.mots <= plafond, `M ${cle} : ${m.mots} mots visibles (plafond ${plafond})`);

@@ -117,7 +117,7 @@ const echeanceMot = (r) => (r && r.echeance && r.echeance.code !== 'date' ? eche
 const limiteCommune = (rangs) => texteCommun((rangs || []).filter((r) => echeanceMot(r)), echeanceMot);
 function LimiteCommune({ rangs }) {
   const t = limiteCommune(rangs);
-  return t ? <p className="n-vt-note-ac" role="note" data-vn-limite-commune={t}>{tr('vt.limiteCommune', { t })}</p> : null;
+  return t ? <p className="n-vt-limite-commune" role="note" data-vn-limite-commune={t}>{tr('vt.limiteCommune', { t })}</p> : null;
 }
 
 function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', sansDit = false }) {
