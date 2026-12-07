@@ -26055,6 +26055,9 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(attente){await poserAttenteFavori(attente,null);_favorisAttenteIci.delete(attente);attente=null;}
     const r=await vintedPageFavori(acc,adresseMessagerieApi(acc.domain,`conversations/${uuid}/replies`),{content:texteV,is_personal_data_sharing_check_skipped:false,photo_temp_uuids:null});
     if(r&&r.bailPerdu)await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');   // 5.459.1 (revue 2) : rien n'est parti
+    // 5.563 : refusé net par Vinted (4xx, frein 429/403 compris) ou arrêté avant de partir (pause, vérification) ⇒ rien n'est parti :
+    //    le registre est rendu AVANT `fin` (qui sort sur le frein), sinon le favori resterait « Déjà contacté » sans message.
+    else if(r&&!r.rienParti&&(r.pause||(Number(r.status)>=400&&Number(r.status)<500)))await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');
     {const f=fin(r);if(f)return f;}
     if(r.incertain||!r.status){await noterTexteRecent(uid,texteV);return rep('incertain',0,'reponse_inconnue');}
     if(r.ok){
