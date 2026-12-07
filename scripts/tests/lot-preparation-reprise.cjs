@@ -26,12 +26,14 @@ let regles=null;
 const eg=(x,y,m)=>assert.equal(JSON.stringify(x),JSON.stringify(y),m);
 function banc(){
  const rows=['a','b'].map(cle=>({cle,site:'vestiaire',num:cle,titre:cle,v:{id:cle,bordereau:{id:'vc_label_'+cle}}}));
- const poses={},marques=[],echecs=[],erreurs=[];let fini;const c={};
+ const etats={},poses={},marques=[],echecs=[],erreurs=[];let fini;const c={};
  const fin=()=>new Promise(r=>{fini=r;});
  Object.assign(c,{...regles,Set,Map,Array,Number,String,Date,Error,Math,Object,JSON,Promise,Uint8Array,Blob,
   URL:{createObjectURL:()=>'blob:banc',revokeObjectURL:()=>{}},
   React:{useRef:(v)=>({current:v}),useEffect:()=>{}},
-  __etat:(nom,init)=>[init,(v)=>{(poses[nom]=poses[nom]||[]).push(v);if(nom==='setApercuImpr'&&c.__apercuRef)c.__apercuRef.current=v;if(nom==='setImprBusy'&&v===null&&fini)fini();}],
+  /* (2 déc., main-vert) #1632 (aperçu des bordereaux) pose la progression par une MISE À JOUR FONCTIONNELLE
+     (setImprBusy((b) => …)) : le setter du banc l'applique à l'état courant, comme React, puis note la valeur obtenue. */
+  __etat:(nom,init)=>{etats[nom]=init;return [init,(v0)=>{const v=typeof v0==='function'?v0(etats[nom]):v0;etats[nom]=v;(poses[nom]=poses[nom]||[]).push(v);if(nom==='setApercuImpr'&&c.__apercuRef)c.__apercuRef.current=v;if(nom==='setImprBusy'&&v===null&&fini)fini();}];},
   TAILLES_TAMPON:{S:0.8,M:1,L:1.25},reglageTamponsChoisi:()=>({}),ecrireReglageTampons:()=>{},avecPlace:(r)=>r,avecChoix:(r)=>r,resoudreTampon:()=>({texteMention:'M'}),aEcrire:(r)=>r,
   AUTH:{user:{id:'A'}},SUPABASE_URL:'https://base.example.test',imprimante:null,imprMode:(f)=>f||'normale',
   /* (16 nov., train : impression-retours) aucun retour dans ce jeu : la sélection des retours est vide */retoursChoisis:()=>[],lignesRetoursImpr:()=>[],_octetsLot:new Map(),_verNum:{etat:'attente',at:0},_visionneuse:null,_pendingBordPrint:false,emailBords:[],only:'bordereaux',colisDans:'',labelsPrets:true,sales:{items:[]},

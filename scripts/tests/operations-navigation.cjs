@@ -16,7 +16,7 @@ s=s.replace(marker,`
    await p.setViewportSize({width:largeur,height:900});await p.goto(base+'/?tab=journee');await p.locator('nav').first().waitFor();
    const navs=await p.evaluate(()=>[...document.querySelectorAll('nav,[role="navigation"],[role="tablist"]')].filter(n=>n.getClientRects().length).map(n=>n.innerText));
    check(navs.length>0&&navs.every(t=>!/Organisation/.test(t)),'organisation hors de la navigation '+largeur);
-   await p.goto(base+'/?tab=settings');await p.getByText('Stock et numéros',{exact:true}).first().click();await p.locator('[data-reglage-organisation]').click();   /* Réglages → Stock et numéros → Organisation (groupe replié) */
+   await p.goto(base+'/?tab=settings');await p.locator('[data-categorie-ouvrir="ventes"]').first().click();await p.locator('[data-reglage-organisation]').click();   /* Réglages → Ventes, colis et stock → Organisation (6 déc. : « Stock et rangement » vit dans cette catégorie ; touchée par son id, pas par son libellé) */
    await p.getByRole('region',{name:'Organisation',exact:true}).waitFor();
    check(await p.getByRole('button',{name:'Réservations',exact:true}).isVisible(),'organisation accessible via Réglages '+largeur);
    await p.getByRole('button',{name:'Lots',exact:true}).click();await p.getByRole('button',{name:'+ Ajouter',exact:true}).click();

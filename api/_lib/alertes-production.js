@@ -19,9 +19,14 @@
 //     `alertes_production` ; jamais à un vendeur ;
 //   · aucune donnée personnelle : tout titre/corps repasse par `propre`
 //     (e-mails, jetons, n° de suivi, prix, pseudos `@x`, suites de chiffres) ;
-//   · regroupement : une même clé = UNE notification par heure au plus, le
-//     compteur dit combien depuis la précédente ; ce qui arrive pendant l'heure
-//     ATTEND (`vidangerProduction`, à chaque passage des sondes) ;
+//   · UNE notification PAR INCIDENT (5 déc., incident des 503 : 24 rappels en
+//     23 h pour la même panne, Julien ne comprenait plus) : une clé déjà dite ne
+//     sonne plus tant que l'incident dure ; le panneau garde le compteur. Seul un
+//     émetteur qui ne signale QUE des faits nouveaux (`chaqueFait`, les plantages :
+//     « 3 personnes » puis « ne s'ouvre plus ») garde une notification par heure. Un
+//     incident est fini après `FIN_INCIDENT_MS` sans aucune occurrence : la
+//     suivante ouvre un NOUVEL incident, dit une fois. Ce qui arrive pendant un
+//     type coupé attend (`vidangerProduction`) et part UNE fois au rallumage ;
 //   · la ligne est écrite AVANT d'envoyer (comparer-et-échanger sur `rev`,
 //     4 essais) ; une lecture ratée n'écrit rien et n'envoie rien ;
 //   · un interrupteur par type (`reglages`, écrit sur SON clic) : coupé, l'alerte
@@ -31,11 +36,15 @@
 import { sbCle } from './cle.js';
 import { nettoyer } from '../../src/plantages.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { prefixeLike } from '../../src/motifLike.js';
 
 export const ID_ALERTES = 'alertes_production';
-export const TYPES = Object.freeze(['plantage', 'emails', 'colis', 'sante']);
-export const NOMS_TYPES = Object.freeze({ plantage: 'Un écran plante', emails: 'Réception des e-mails', colis: 'Vérification des colis', sante: 'Santé de VRM' });
+// (1er déc.) `captures` : la sonde des captures (api/_lib/sonde-captures.js) — un type de lecture Vinted muet
+// sur tous les comptes actifs, ou une adresse de Vinted qui répond 404/410 sur plusieurs comptes.
+export const TYPES = Object.freeze(['plantage', 'emails', 'colis', 'sante', 'captures']);
+export const NOMS_TYPES = Object.freeze({ plantage: 'Un écran plante', emails: 'Réception des e-mails', colis: 'Vérification des colis', sante: 'Santé de VRM', captures: 'Lectures de Vinted' });
 export const GROUPE_MS = 3600e3;
+export const FIN_INCIDENT_MS = 6 * 3600e3;   // 6 h sans occurrence = l'incident est fini
 export const GARDE_MS = 30 * 864e5;
 export const ALERTES_MAX = 80;
 export const MUETTES_POUR_ALERTE = 3;
@@ -80,7 +89,7 @@ function normaliserSignal(s) {
   if (!TYPES.includes(x.type)) return null;
   const cle = String(x.cle || x.type).replace(/[^\w:.-]/g, '').slice(0, 60);
   if (!cle) return null;
-  return { type: x.type, cle, titre: propre(x.titre, 60) || NOMS_TYPES[x.type], corps: propre(x.corps, 200), nature: x.nature === 'muette' ? 'muette' : 'panne', tag: /^vrm-[\w-]{1,50}$/.test(String(x.tag || '')) ? x.tag : '', compteur: x.compteur !== false, n: Math.max(1, Math.min(10000, Math.round(Number(x.n) || 1))) };
+  return { type: x.type, cle, titre: propre(x.titre, 60) || NOMS_TYPES[x.type], corps: propre(x.corps, 200), nature: x.nature === 'muette' ? 'muette' : 'panne', tag: /^vrm-[\w-]{1,50}$/.test(String(x.tag || '')) ? x.tag : '', compteur: x.compteur !== false, chaqueFait: x.chaqueFait === true, n: Math.max(1, Math.min(10000, Math.round(Number(x.n) || 1))) };
 }
 
 const heure = (t) => { try { return new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
@@ -96,6 +105,10 @@ export function notifPour(a, maintenant) {
 function direSiDue(a, d, maintenant) {
   if (!a || (Number(a.n) || 0) <= (Number(a.notifieN) || 0)) return null;
   if (!typeActif(d.reglages, a.type)) { a.coupe = true; return null; }
+  // Déjà dite pour CET incident : silence (le panneau montre le compteur). Sauf un émetteur qui ne signale
+  // QUE des faits nouveaux (`chaqueFait` : les plantages, qui trient eux-mêmes ce qui est neuf à dire) :
+  // pour lui, une notification par heure au plus, comme avant.
+  if (a.notifieA && !a.chaqueFait) return null;
   if (a.notifieA && maintenant - (ms(a.notifieA) || 0) < GROUPE_MS) return null;
   const notif = notifPour(a, maintenant);
   a.notifieA = new Date(maintenant).toISOString();
@@ -113,10 +126,16 @@ export function apresSignal(precedent, signal, maintenant = Date.now()) {
   if (!s) return { data: d, dues: [] };
   const iso = new Date(maintenant).toISOString();
   const a = { ...(objet(d.alertes[s.cle]).type === s.type ? d.alertes[s.cle] : { type: s.type, cle: s.cle, premier: iso, n: 0, notifieN: 0, notifieA: null, dites: 0 }) };
+  // Un NOUVEL incident : la dernière occurrence date de plus de FIN_INCIDENT_MS.
+  // Il sera dit (une fois) ; le compteur repart de ce qui est neuf.
+  if (a.dernier && maintenant - (ms(a.dernier) || 0) > FIN_INCIDENT_MS) {
+    a.premier = iso; a.notifieA = null; a.notifieN = Number(a.n) || 0;
+  }
   a.n = (Number(a.n) || 0) + s.n;
   a.dernier = iso; a.titre = s.titre; a.corps = s.corps; a.nature = s.nature;
   if (s.tag) a.tag = s.tag; else delete a.tag;
   if (!s.compteur) a.compteur = false; else delete a.compteur;
+  if (s.chaqueFait) a.chaqueFait = true; else delete a.chaqueFait;
   d.alertes[s.cle] = a;
   const notif = direSiDue(a, d, maintenant);
   purger(d, maintenant);
@@ -267,6 +286,10 @@ export async function routeAlertes({ methode, utilisateur, corps, proprio, env =
 // ── LES TEXTES (fixes, sans aucune donnée) ──────────────────────────────────
 export const SIGNAUX = Object.freeze({
   emails503: { type: 'emails', cle: 'emails:503', titre: 'E-mails refusés en série', corps: 'La réception répond « réessaie » (503) : la base n’a pas rangé 3 e-mails en une heure.' },
+  // (5 déc.) Un GESTE, pas une panne : l'ancien script de la boîte collective n'envoie pas la signature de
+  // l'expéditeur (api/email-inbound.js, « authentification-absente »). Rien n'est perdu (les e-mails restent dans
+  // Gmail, rejoués chaque minute) ; dit UNE fois, jamais compté dans les 503 « la base n'a pas rangé ».
+  scriptCollectif: { type: 'emails', cle: 'emails:script-collectif', titre: 'Recolle le script de la boîte collective', corps: 'Des e-mails attendent dans Gmail (rien n’est perdu) : le script en service n’envoie pas la signature de l’expéditeur. Recolle gmail-forwarder.gs.', compteur: false },
   colisPassage: { type: 'colis', cle: 'colis:passage', titre: 'Vérification des colis en panne', corps: 'Le passage des colis a échoué 2 fois de suite : les statuts ne sont plus relus.' },
   colisTransporteur: { type: 'colis', cle: 'colis:transporteur', titre: 'Transporteur refusé en série', corps: 'La moitié des lectures de suivi échoue, 2 passages de suite.' },
 });
@@ -291,7 +314,7 @@ export async function purgerErreursAnciennes({ url, headers, proprio, fetcher = 
     try { const r = await fetcher(`${url}/rest/v1/app_data?${q}`, { method: 'DELETE', headers: { ...headers, Prefer: 'return=minimal' } }); return !!(r && r.ok); } catch (_) { return false; }
   };
   out.terrain = RE_UUID.test(p) ? await del(`owner=eq.${p}&id=like.plantages_terrain_*&id=lt.plantages_terrain_${jour}`) : null;
-  out.plantages = await del(`id=like.plantage_*&meta->>at=lt.${encodeURIComponent(seuil.toISOString())}`);
+  out.plantages = await del(`id=like.${prefixeLike('plantage_')}&meta->>at=lt.${encodeURIComponent(seuil.toISOString())}`);
   out.fait = out.terrain !== false && out.plantages;
   return out;
 }

@@ -47,14 +47,14 @@
   --fu-chiffres: tabular-nums;
 }
 :root[data-theme="dark"] {
-  --fu-fond: #000000;
-  --fu-carte: #1c1c1e;
+  --fu-fond: #22262B;
+  --fu-carte: #2E3339;
   --fu-encre: #f5f5f7;
   --fu-gris: #98989d;
   --fu-gris2: #8e8e93;
   --fu-gris3: #636366;
   --fu-piste: #38383a;
-  --fu-case: #2c2c2e;
+  --fu-case: #383E45;
   --fu-ambre: var(--n-ambre);
   --fu-ambre-txt: var(--n-ambre);
   --fu-ambre-fond: var(--n-ambre-fond);
@@ -941,7 +941,7 @@ html body .vrm-app-shell .vrm-main .vrm-day-layout.vrm-fu-journee .vrm-va-titre 
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   /* (3 nov.) Sauf la messagerie en volets (liste · fil · fiche) : à 760 px le fil n'avait plus que 100 px. */
   /* (5 nov.) Et jamais une couche plein écran (role=dialog|alertdialog) : voir jetons.css §9. */
-  html body .vrm-app-shell .vrm-main[data-vrm-d5]:not([data-vrm-d10]) > :not(.vrm-barre-haut):not(style):not(script):not([role="dialog"]):not([role="alertdialog"]) { max-width: var(--vrm-largeur-contenu, 760px) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important; width: 100% !important; }
+  html body .vrm-app-shell .vrm-main[data-vrm-d5]:not([data-vrm-d10]) > :not(.vrm-barre-haut):not(style):not(script):not([role="dialog"]):not([role="alertdialog"]):not(.vrm-recherche-volets) { max-width: var(--vrm-largeur-contenu, 760px) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important; width: 100% !important; }
 }
 html body .vrm-app-shell .vrm-main[data-vrm-d8] :is(.vrm-ledger-heading, [data-ventes-entete-cols]) { display: none !important; }
 

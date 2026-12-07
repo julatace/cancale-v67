@@ -76,7 +76,7 @@ const teste = (x, op) => {
   if (o === 'lte') return x != null && x <= v;
   if (o === 'gt') return x != null && x > v;
   if (o === 'gte') return x != null && x >= v;
-  if (o === 'like' || o === 'ilike') { const re = new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$', o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
+  if (o === 'like' || o === 'ilike') { const re = require('./_like.cjs').likeRegex(v, o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
   if (o === 'in') return v.replace(/^\(|\)$/g, '').split(',').map((y) => y.replace(/^"|"$/g, '')).includes(x);
   if (o === 'is') return v === 'null' ? x == null : true;
   if (o === 'not') return !teste(x, v);
@@ -161,8 +161,8 @@ const bord = (owner, tx, pdfB64, o = {}) => base.set(`${owner}|email_bord_${tx}`
     const lu = lectures.slice(l0);
     const pdfA = lu.filter((x) => /pdfB64/.test(x.chemin) && x.owner === A);
     dit(pdfA.length === 15, 'P1 les 15 étiquettes de A lues en UN passage (plus 6 par jour)', String(pdfA.length));
-    dit(pdfA.length && pdfA.every((x) => /id=eq\.email_bord_\d+/.test(x.chemin) && /select=pdf:data->>pdfB64(&|$)/.test(x.chemin)), 'P1 un PDF par requête, rien d’autre que le PDF', pdfA.slice(0, 1).map((x) => x.chemin).join(' | '));
-    dit(!lu.some((x) => /email_bord/.test(x.chemin) && /select=data(&|$)/.test(x.chemin)), 'P1 jamais `select=data` sur un bordereau (§4.4)');
+    dit(pdfA.length && pdfA.every((x) => /id=eq\.email\\?_bord\\?_\d+/.test(x.chemin) && /select=pdf:data->>pdfB64(&|$)/.test(x.chemin)), 'P1 un PDF par requête, rien d’autre que le PDF', pdfA.slice(0, 1).map((x) => x.chemin).join(' | '));
+    dit(!lu.some((x) => /email\\?_bord/.test(x.chemin) && /select=data(&|$)/.test(x.chemin)), 'P1 jamais `select=data` sur un bordereau (§4.4)');
     const l = base.get(`${A}|vrm_bord_transporteurs`) || {};
     const nommes = Object.keys(l.pdf || {}), vus = Object.keys(l.pdfVus || {});
     dit(nommes.length === 10 && vus.length === 5 && l.pdf[TXA[0]] && l.pdf[TXA[0]].t === 'mondialrelay' && l.pdf[TXA[0]].s === '87650011' && l.pdf[TXA[1]].t === 'chronopost' && l.pdfVus[TXA[2]].r === 'aucun', 'P2 rangé par n° de transaction : 10 nommées (n° de forme propre gardé), 5 « aucun nom lisible »', JSON.stringify({ n: nommes.length, v: vus.length }));
@@ -189,7 +189,7 @@ const bord = (owner, tx, pdfB64, o = {}) => base.set(`${owner}|email_bord_${tx}`
     const bords = TXA.map((tx) => ({ id: 'email_bord_' + tx, tx, pdfLu: null, transporteur: null, suivi: '', recu: iso(NOW - Number(tx.slice(-2)) * H) }));
     let t = 0; const horloge = () => t;
     let ligne = { v: 1 };
-    const deps = { lireTout: async (p) => (/email_bord/.test(p) ? bords : []), getRow: async () => ligne, ecrire: async (id, d) => { ligne = d; return true; },
+    const deps = { lireTout: async (p) => (/email\\?_bord/.test(p) ? bords : []), getRow: async () => ligne, ecrire: async (id, d) => { ligne = d; return true; },
       lirePdf: async () => { t += 1000; return pMR; }, horloge, max: 100, budgetMs: 7000 };
     const r = await X.passeTransporteursPdf(deps);
     dit(r.fait && r.lus === 7 && r.budgetAtteint && r.restants === 8 && ligne.pdfReste === 8, 'Q1 bornée en TEMPS : 7 lues dans 7 s, 8 restantes comptées (`pdfReste`)', JSON.stringify(r));

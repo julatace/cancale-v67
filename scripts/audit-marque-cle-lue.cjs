@@ -18,7 +18,7 @@
 //    K6  la clé est lue par une PROJECTION de `main` (jamais `select=data`) ; lecture ratée ⇒ aucune image lue ni
 //        notée (la photo est lue au tour suivant, une fois la clé relue) ;
 //    K7  une image par tour, sans cookie, sur le budget de LECTURE ;
-//    K8  (5.496.0) deux photos d'une annonce d'accord ⇒ son code ; deux dossiers différents ⇒ « x » (pas su) ;
+//    K8  (5.565.0) deux photos d'une annonce d'accord ⇒ son code ; deux dossiers différents ⇒ « x » (pas su) ;
 //    P1  les photos d'un dossier : la ligne `studio_photos_{N°}` puis ses pages `_s2`, `_s3`… dans l'ordre ; le N°120
 //        jamais mêlé au N°12 ; une page pas lue ⇒ null (rien ne part) ; un dépôt prend jusqu'à 20 photos, SON ordre ;
 //    P2  aucun lecteur des photos d'un dossier ne lit encore la seule première ligne.
@@ -188,7 +188,7 @@ async function banc(src, titre) {
     const m = marques(g, 'photo_marque_111');
     dit(!Object.keys(m3).length && m['2001'] === 'k7001' && m['2002'] === 'x' && m['2003'] === 'k7004' && g.images.length === 6,
       'K8 · l’ACCORD des photos d’une annonce : deux concordantes ⇒ k7001 ; une intègre sans contradiction ⇒ k7004 ; deux identifiants différents ⇒ « x » (pas su) ; rien rangé avant la dernière photo', JSON.stringify({ apres3: m3, m, img: g.images.length })); }
-  // K9 · (5.496.0, marque-irreprochable) les photos 1 à 3 d'une annonce : deux qui s'accordent ⇒ son code ; deux DOSSIERS
+  // K9 · (5.565.0, marque-irreprochable) les photos 1 à 3 d'une annonce : deux qui s'accordent ⇒ son code ; deux DOSSIERS
   // différents sur ses photos ⇒ « x » (pas su : l'app ne relie rien) ; une photo sans marque à côté ne change rien.
   { servir('m1', aCle(photo(11), 4242)); servir('m2', aCle(photo(12), 4242)); servir('d1', aCle(photo(13), 4242)); servir('d2', aCle(photo(14), 5555)); servir('u2', photo(15));
     const g = nouveau({ items: [item(1006, 'm1'), item(1007, 'd1'), item(1008, 'a1')], lignes: { vinted_item_details: { 1006: { photos: [uV('m2')] }, 1007: { photos: [uV('d2')] }, 1008: { photos: [uV('u2')] } } } });

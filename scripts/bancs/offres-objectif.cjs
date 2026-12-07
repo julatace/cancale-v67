@@ -23,6 +23,7 @@ try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', '
 catch (_) { ({ chromium } = require('playwright')); }
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
+const { toucherQuestion } = require('./_argent-question.cjs');   // (4 déc.) Argent : un onglet = une question
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 4741);
 const SHOTS = process.env.SHOTS || '';
@@ -186,6 +187,14 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         // Les garanties d'avant y sont jugées : aucun objectif ⇒ rien de dessiné ; « 2k » jamais deviné ; 44 px ; CA 500 € ⇒
         // 297 € TOUS sites ⇒ 59 %, la même valeur aux trois endroits ; gardé au rechargement ; Achats sans objectif ;
         // « Nombre de ventes » 4 ⇒ 4/4, atteint.
+        // (5 déc., F9) « L'objectif du mois va dans l'onglet Mois » : le MÊME bloc (`ObjectifDuMois`, src/ecrans/ObjectifDuMois.jsx,
+        // la même règle) se règle dans Argent · Mois · Vendu ; Statistiques n'en montre plus (ni sélecteur de mois), jugé à chaque passage.
+        const statsSansObjectif = async () => { await aller(pg, 'tab=dashboard', '[data-stats-carte="sv-offres"]'); await pg.waitForTimeout(600);
+          return pg.evaluate(() => [...document.querySelectorAll('[data-objectif-bloc], [data-objectif-argent], select[data-v2-stats-periode]')].filter((e) => e.getClientRects().length).map((e) => e.outerHTML.slice(0, 90)).join(' | ')); };
+        const versObjectif = async () => {
+          await aller(pg, 'tab=argent', '[data-argent-vue="resume"]'); await toucherQuestion(pg, 'vendu');
+          const b = pg.locator('[data-arg-objectif-reglage] [data-objectif-bloc]').first(); await b.waitFor({ timeout: 15000 }); await b.scrollIntoViewIfNeeded();
+        };
         const lireStats = () => pg.evaluate(() => {
           const e = document.querySelector('[data-objectif-bloc]'); if (!e) return 'absent';
           const v = e.querySelector('[data-objectif-valeur]'), pb = e.querySelector('[role="progressbar"]');
@@ -208,14 +217,23 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const lireArgent = async () => {
           await aller(pg, 'tab=argent', '[data-argent-vue="resume"]');
           await pg.waitForTimeout(800);
+          // (4 déc., F9 argent-visuel) Un onglet = une question : l'anneau d'un objectif de ventes (ca, nombre) est posé à droite du
+          // grand chiffre de « Vendu » ; `recu` lit ce grand chiffre (un build d'avant : le reçu). La règle ne change pas.
+          const q = await toucherQuestion(pg, 'vendu');
+          if (q) return pg.evaluate(() => { const o = document.querySelector('[data-agv-objectif]'); const r = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand]')].find((e) => e.getClientRects().length);
+            return { recu: r ? r.getAttribute('data-arg-grand-v') : null, anneau: o ? { etat: o.getAttribute('data-agv-objectif'), pct: o.getAttribute('data-agv-objectif-pct'), cible: o.getAttribute('data-agv-objectif-cible') } : null }; });
           // L'anneau est posé À DROITE DU REÇU du mois (ArgentMois.jsx) : reçu pas su (« Reçu en novembre : … », la ligne du geste)
           // ⇒ pas de ligne du reçu, pas d'anneau — l'objectif reste dit dans Aujourd'hui et Statistiques. `recu` = « » : pas su.
           return pg.evaluate(() => { const o = document.querySelector('[data-agv-objectif]'); const r = document.querySelector('[data-v2-argent-recu]');
             return { recu: r ? r.getAttribute('data-v2-argent-recu') : null, anneau: o ? { etat: o.getAttribute('data-agv-objectif'), pct: o.getAttribute('data-agv-objectif-pct'), cible: o.getAttribute('data-agv-objectif-cible') } : null }; });
         };
-        await aller(pg, 'tab=dashboard', '[data-objectif-bloc]');
+        // Le harnais pose le DOM d'avant au TOUT PREMIER chargement (ordre des scripts d'init, _garde-reseau.cjs) : un chargement
+        // à blanc, puis Statistiques jugée sur l'app réelle.
+        await aller(pg, 'tab=journee', '[data-tache], main');
+        { const n = await statsSansObjectif(); dit(!n, 'Statistiques : plus d’objectif du mois ni de sélecteur de mois (il se règle dans Argent · Mois)', n); }
+        await versObjectif();
         let s = await lireStats();
-        dit(s && s.type === '' && s.valeur == null, 'Statistiques : aucun objectif ⇒ aucune barre ni valeur', JSON.stringify(s));
+        dit(s && s.type === '' && s.valeur == null, 'Argent · Mois : aucun objectif ⇒ aucune barre ni valeur', JSON.stringify(s));
         let j = await lireJournee();
         dit(j && j.etat === 'aucun' && !j.barre, 'Aujourd’hui · Mois : aucun objectif ⇒ le seul lien pour le fixer, aucune barre', JSON.stringify(j));
         // L'entrée d'Aujourd'hui : « 2k » n'est jamais deviné (rien d'enregistré).
@@ -228,11 +246,11 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         dit(j && j.etat === 'aucun', 'Aujourd’hui : « 2k » n’enregistre rien (jamais deviné)', JSON.stringify(j));
         let a = await lireArgent();
         dit(a.recu !== null && a.anneau === null, 'Argent · Mois : aucun objectif ⇒ aucun anneau', JSON.stringify(a));
-        await aller(pg, 'tab=dashboard', '[data-objectif-bloc]');
+        await versObjectif();
         await pg.locator('[data-objectif-bloc] [data-objectif-modifier]').first().click();
         await pg.locator('[data-objectif-bloc] [data-objectif-type="ca"]').first().click();
         await pg.locator('[data-objectif-bloc] [data-objectif-saisie]').first().fill('2k');
-        dit(await pg.locator('[data-objectif-bloc] [data-objectif-ok]').first().isDisabled(), 'Statistiques : « 2k » : OK reste grisé (jamais deviné)');
+        dit(await pg.locator('[data-objectif-bloc] [data-objectif-ok]').first().isDisabled(), 'Argent · Mois : « 2k » : OK reste grisé (jamais deviné)');
         await pg.locator('[data-objectif-bloc] [data-objectif-saisie]').first().fill('500');
         const petits = await pg.evaluate(() => [...document.querySelectorAll('[data-objectif-bloc] button, [data-objectif-bloc] input')].filter((x) => x.getBoundingClientRect().height > 0 && x.getBoundingClientRect().height < 43.5).map((x) => (x.innerText || x.tagName) + ':' + Math.round(x.getBoundingClientRect().height)));
         dit(!petits.length, 'le réglage « Objectif » : 44 px au doigt', petits.join(' | '));
@@ -240,7 +258,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await pg.locator('[data-objectif-bloc] [data-objectif-ok]').first().click();
         await pg.waitForTimeout(500);
         s = await lireStats();
-        dit(s && s.type === 'ca' && s.valeur === '29700' && s.pct === '59', 'CA 500 € : Statistiques dit 297 € (le vendu du mois, TOUS les sites) ⇒ 59 %', JSON.stringify(s));
+        dit(s && s.type === 'ca' && s.valeur === '29700' && s.pct === '59', 'CA 500 € : Argent · Mois dit 297 € (le vendu du mois, TOUS les sites) ⇒ 59 %', JSON.stringify(s));
         dit(s && s.h != null && s.h <= 6 && s.dedans, 'une barre FINE, dans son bloc', JSON.stringify(s && { h: s.h, d: s.dedans }));
         await shot('[data-objectif-bloc]', 'stats-objectif');
         j = await lireJournee();
@@ -249,12 +267,12 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         a = await lireArgent();
         dit(a.recu !== null && (a.recu === '' ? a.anneau === null : !!a.anneau && a.anneau.etat === 'lu' && a.anneau.pct === '59' && a.anneau.cible === '50000'), 'Argent · Mois : l’anneau dit 59 % de 500 € (reçu lu), jamais un anneau sans le reçu', JSON.stringify(a));
         await shot('[data-agv-objectif]', 'argent-objectif');
-        await aller(pg, 'tab=dashboard', '[data-objectif-bloc]');
+        await versObjectif();
         s = await lireStats();
         dit(s && s.pct === '59', 'recharger : l’objectif est gardé', JSON.stringify(s));
         await aller(pg, 'tab=achats', '[data-tache="achats"]');
         dit(await pg.locator('[data-objectif], [data-objectif-bloc], [data-v2-objectif], [data-agv-objectif]').count() === 0, 'Achats (aucun chiffre de vente) : pas d’objectif');
-        await aller(pg, 'tab=dashboard', '[data-objectif-bloc]');
+        await versObjectif();
         await pg.locator('[data-objectif-bloc] [data-objectif-modifier]').first().click();
         await pg.locator('[data-objectif-bloc] [data-objectif-type="ventes"]').first().click();
         await pg.locator('[data-objectif-bloc] [data-objectif-saisie]').first().fill('4');
@@ -270,7 +288,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
 
       await essaie('B. offres', async () => {
         console.log('── B. Statistiques : objectif et offres');
-        await aller(pg, 'tab=dashboard', '[data-sv-tuile="vendu"]');
+        await aller(pg, 'tab=dashboard', '[data-stats-carte="sv-offres"]');
         await pg.locator('[data-stats-carte="sv-offres"]').first().scrollIntoViewIfNeeded();
         await pg.locator('[data-stats-carte="sv-offres"][data-of-etat="lu"]').first().waitFor({ timeout: 20000 });
         const of = await pg.evaluate(() => {
@@ -281,7 +299,9 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
             ligne: l ? { r: l.getAttribute('data-recues'), a: l.getAttribute('data-acceptees'), f: l.getAttribute('data-refusees'), c: l.getAttribute('data-contre'), cout: l.getAttribute('data-cout'), p: l.getAttribute('data-partiel-offres'), t: l.innerText.replace(/\n/g, ' · ') } : null,
             moteur: (c.querySelector('[data-of-moteur]') || {}).innerText || '' };
         });
-        dit(of.couv === '3/3' && of.cout === '2500' && of.remise === '1250' && of.paroffre === '2/3', 'novembre : 3 ventes lues sur 3, 2 par offre, 25 € de remises, 12,50 € en moyenne', JSON.stringify(of));
+        // (5 déc.) Statistiques suit la fenêtre de l'Aperçu (30 j par défaut, plus de « Mois ▾ ») : du 4 oct. au 2 nov., 5 ventes
+        // (8003 le 30 oct. et 8005 le 24 oct. en plus) dont 3 aux offres lues ⇒ « 3/5 » dit ; les chiffres des 3 lues ne changent pas.
+        dit(of.couv === '3/5' && of.cout === '2500' && of.remise === '1250' && of.paroffre === '2/3', '30 derniers jours : 3 ventes lues sur 5 (le manque dit), 2 par offre, 25 € de remises, 12,50 € en moyenne', JSON.stringify(of));
         dit(of.ligne && of.ligne.r === '3' && of.ligne.a === '1' && of.ligne.f === '0' && of.ligne.c === '1' && of.ligne.cout === '2500' && !of.ligne.p, 'le compte : 3 reçues · 1 acceptée · 0 refusée · 1 contre-offre · 25 €', JSON.stringify(of.ligne));
         dit(/moteur : —/.test(of.moteur), '« Acceptées par le moteur : — » (aucun journal en base)');
         await shot('[data-stats-carte="sv-offres"]', 'stats-offres');

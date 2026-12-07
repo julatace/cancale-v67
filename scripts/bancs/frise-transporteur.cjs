@@ -31,7 +31,7 @@ const attendre = async (pg, f, ms = 30000, arg) => { const t0 = Date.now(); whil
 
 function baseFrise() {
   const b = P.base();
-  const bords = new Set(b.rows.filter((r) => /^email_bord_/.test(r.id)).map((r) => String(r.data.transaction)));
+  const bords = new Set(b.rows.filter((r) => /^email\\?_bord\\?_/.test(r.id)).map((r) => String(r.data.transaction)));
   let cible = null;
   for (const r of b.rows.filter((x) => /_orders_sold$/.test(x.id))) for (const o of r.data.payload.my_orders || []) if (!cible && o && /achemin/i.test(String(o.status || '')) && bords.has(String(o.transaction_id))) cible = o;
   if (!cible) return { b, tx: null };

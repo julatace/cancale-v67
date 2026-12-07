@@ -52,15 +52,8 @@
 
 /* L'hôte des gestes courts : dans la zone des messages de la coque (au-dessus de la barre du
    bas, ou en haut quand une feuille est ouverte), la carte flottante des messages. */
-.vrm-acc-hote { display: flex; flex-direction: column; gap: var(--d-e-2, 8px); width: 100%; max-width: 520px; pointer-events: auto; }
-.vrm-acc-hote > .vrm-acc {
-  margin: 0; background: var(--d-carte, #FFFFFF); box-shadow: var(--d-ombre-flottant, 0 8px 24px rgba(0,0,0,.14));
-  border-radius: var(--d-r-pilule, 22px); padding: var(--d-e-1, 4px) var(--d-e-4, 16px); min-height: 48px;
-  animation: vrmAccEntre 220ms cubic-bezier(.23, 1, .32, 1) both;
-}
-.vrm-acc-hote > .vrm-acc-pendant { border-radius: var(--d-r-case, 14px); padding: var(--d-e-2, 8px) var(--d-e-4, 16px); }
+/* (4 déc.) L'hôte des gestes courts passe par l'île noire (src/ui/Accompagne.jsx · AccHote) : plus de pile de cartes ici. */
 @keyframes vrmAccEntre { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .vrm-acc-hote > .vrm-acc { animation: none; } }
 
 /* Liste vide : pourquoi (gris), puis le premier geste. */
 .vrm-acc-vide { margin-top: var(--d-e-2, 8px); }

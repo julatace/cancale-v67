@@ -41,6 +41,7 @@ import { gabaritMail } from './mail-gabarit.js';
 import { tm, langueMail } from './mail-textes.js';
 import { refusMarge, manquantsVendeur, manquantsVente, contenuFacture, numeroFacture, anneeParis, jourParis, nomFichier, MESSAGE_DEFAUT, emailFacture, adresseVintedLisible, emailValide } from '../../src/facturePro/regle.js';
 import { preuveAcheteur, transactionsLues, SELECT_TXN_PREUVE, SELECT_CONV_PREUVE } from '../../src/facturePro/rattachement.js';
+import { ventesAvecPrixPro } from './prix-pro.js';   // (16 nov. au soir) la règle Pro de l'app (deux prix)
 import { pdfFacture } from '../../src/facturePro/pdf.js';
 import { configurationRelances } from './relances-essai.js';
 // (11 nov., lot ventes-lot) Une vente de plusieurs articles : la règle de l'app (src/venteLot.js),
@@ -165,7 +166,12 @@ export async function lirePreuveEtCommandes(owner, tx, brouillon) {
   const commandes = [];
   for (const v of ventes) {
     const uid = (String((v && v.id) || '').match(/^harvest_(\d+)_orders_sold$/) || [])[1] || '';
-    for (const c of Array.isArray(v && v.commandes) ? v.commandes : []) if (c && String(c.transaction_id) === String(tx)) commandes.push({ ...c, uid });
+    // (16 nov. au soir, lot deux-prix-compter) Sur un compte Vinted PRO, le prix de la vente est celui de la
+    // règle de l'app (src/vintedPro.js, via api/_lib/prix-pro.js) : liste > article de 2 € au plus ⇒ le prix
+    // de l'ARTICLE (celui de l'e-mail de vente) ; sinon inchangé, à part. La même preuve que dans l'app.
+    const siennes = (Array.isArray(v && v.commandes) ? v.commandes : []).filter((c) => c && String(c.transaction_id) === String(tx));
+    const posees = await ventesAvecPrixPro(uid, siennes, (q) => lireListe(q, owner), { tx });
+    for (const c of posees) commandes.push({ ...c, uid });
   }
   // (30 nov., lot facture-acheteur-pro-bouton) Aucune vente de la liste ne porte ce n° (la liste n'est plus relue depuis
   // le 23 nov.) : la transaction et la conversation de CE n°, déjà lues de Vinted (src/facturePro/rattachement.js, 2e
@@ -532,7 +538,9 @@ export async function envoyer(owner, corps, res, env = process.env, opts = {}) {
   }
   const pieces = [{ nom: nomFichier(c), octets: pdf }];
   if (c.type !== 'avoir' && ligne.retourB64) pieces.push({ nom: ligne.retourNom || 'Formulaire-retour.pdf', octets: Buffer.from(ligne.retourB64, 'base64') });
-  const mail = emailFacture(cfg || {}, c, { via });
+  // (1er déc., lot mails-cycle) Le lien signé de CETTE pièce, s'il existe déjà et vit encore 1 jour ⇒ « Voir ma facture ».
+  const lienVivant = ligne.lien && /^[A-Za-z0-9_.-]{40,80}$/.test(String(ligne.lien.jeton || '')) && Number(ligne.lien.exp) - Date.now() > 86400000 ? `https://vrm.center/f/${ligne.lien.jeton}` : '';
+  const mail = emailFacture(cfg || {}, c, { via, lien: lienVivant });
   const v = await envoyerSmtp({ hote: transport.hote, port: transport.port, utilisateur: transport.utilisateur, motDePasse: transport.motDePasse,
     de: transport.de, nomDe: mail.nomExpediteur, a: c.acheteur.email, cc: transport.cc, replyTo: transport.replyTo, bcc: transport.bcc,
     sujet: mail.sujet, texte: mail.texte, html: mail.html, pieces });

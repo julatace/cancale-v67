@@ -21,6 +21,7 @@ import React from 'react';
 import { PagePoussee, Groupe, Rangee, Plaque, Bouton, Feuille, Photos, Herite, Glyphe, useOrdinateur } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
+import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
 import '../encre-tableaux.css';
 import Puce from '../Puce.jsx';   // (29 nov., idees-29) les puces de marge de la calculette du prix mini
 import '../../idees29/idees29.css';   // (22 nov. soir) la fiche au prix énorme
@@ -261,11 +262,16 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
               })}
             </div> : <p className="nf-vide">{T.aucunSite}</p>}
           </section>; })() : null}
+          {/* (3 déc., lot gestes-partout) « Partout » : les sites de CET article (par identité) et les quatre gestes, chaque site à sa
+              façon (src/gestesSites.js, src/GestesPartout.jsx). Jamais pour deux paires sous un N°. */}
+          {A && !A.double && blocs.partout ? blocs.partout : null}
           {A && !A.double && blocs.retraits ? blocs.retraits : null}
 
           {/* (21 nov., ext. 5.428, choix 58) la courbe vues / favoris de son annonce Vinted, jour après jour. */}
           {blocs.modele || null}
           {blocs.courbe ? <section className="nf-section" data-fd-courbe="">{blocs.courbe}</section> : null}
+          {/* (4 déc., lot parite-app) Leboncoin et Vestiaire : vues et favoris relevés (src/natif/CourbeAutreSite.jsx). */}
+          {blocs.courbeAutre ? <section className="nf-section" data-fd-courbe-autre="">{blocs.courbeAutre}</section> : null}
 
           {histoire ? <section className="nf-section" aria-label={T.histoire} data-fd-histoire={toutHist ? 'tout' : 'repliee'} data-fiche-hist={tous.length}>
             <h3 className="nf-section-titre">{T.histoire}</h3>
@@ -276,7 +282,10 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
                 <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? <span className="nf-etape-detail">{l.reste}</span> : null}</span>
               </li>)}
             </ol>
-            {toutHist && achatRelie ? <div className="nf-liens">
+            {/* (1er déc., lot relier-filtres) Déjà reliée (SON lien, `achatRelie`) : « ✓ Relié » en vert, toujours visible ; le toucher
+                montre l'achat dans la confirmation et délie (« Délier cet achat ? »). */}
+            {!toutHist && achatRelie ? <div className="nf-liens"><BoutonRelie titre="" onClick={achatRelie.onDelier} attrs={{ 'data-fd-relie': achatRelie.tx }}/></div> : null}
+            {toutHist && achatRelie ? <div className="nf-liens"><BoutonRelie titre="" onClick={achatRelie.onDelier} attrs={{ 'data-fd-relie': achatRelie.tx }}/>
               {achatRelie.recu ? <Bouton variante="texte" taille="compact" className="nf-lien" onClick={achatRelie.onRecu} attrs={{ 'data-fd-recu': achatRelie.tx }}>{T.recu}</Bouton> : null}
               <Bouton variante="texte" ton="ambre" taille="compact" className="nf-lien" onClick={achatRelie.onDelier} attrs={{ 'data-fd-delier': achatRelie.tx, 'data-fd-achat-relie': achatRelie.tx }}>{T.delier}</Bouton>
             </div> : null}

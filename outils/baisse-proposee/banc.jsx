@@ -2,6 +2,7 @@
 // « Baisses proposées » (src/natif/ecrans/BaissesProposees.jsx) en tête, nourrie par les VRAIES règles (src/articles/,
 // src/plusVue.js, src/baisseProposee.js) sur une base INVENTÉE. Chaque geste est RELEVÉ (window.__gestes), jamais envoyé.
 //   &theme=dark
+//   &porte=non  (1er déc., agir-connecte-partout) l'extension n'est PAS connectée à ce compte : la porte refuse « Baisser ».
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { ICON_PATHS } from 'vrm-icones-app';
@@ -15,6 +16,8 @@ import { construireArticles, filtrerArticles, compterArticles, trierArticles, NO
 import { plusVue, jourParisMs } from '../../src/plusVue.js';
 import { propositionsBaisse } from '../../src/baisseProposee.js';
 import { LogoSite } from '../../src/natif/LogoSite.jsx';
+import { cleCourte } from '../../src/agir/court.js';
+import '../../src/agir/agir.css';
 
 ajouterSourceApp(fr);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
@@ -47,7 +50,9 @@ function Page() {
   const opts = { maintenant: NOW, seuil: 30 };
   const [filtre, setFiltre] = React.useState({ site: 'tous', etat: 'enligne' });
   const liste = trierArticles(filtrerArticles(M.articles, { ...opts, ...filtre }));
-  return <VueAnnonces enAttente={<BaissesProposees propositions={props} euros={euros}
+  const porteNon = P.get('porte') === 'non';
+  const juger = porteNon ? () => ({ ok: false, raison: 'pas-ouvert' }) : null;
+  return <VueAnnonces enAttente={<BaissesProposees propositions={props} euros={euros} juger={juger} texteRaison={(v) => tr(cleCourte(v))} texteLong={() => 'phrase longue'}
       onBaisser={(p) => window.__gestes.push(['baisser', p.cle, p.vouluC])}
       onJamais={(p) => { window.__gestes.push(['jamais', p.cle]); setJamais((j) => ({ ...j, [p.cle]: NOW })); }}/>}
     articles={liste} comptes={compterArticles(M.articles, opts)} filtre={filtre} onFiltre={setFiltre} sites={['vinted']} filtreSite={false}

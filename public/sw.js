@@ -148,6 +148,18 @@ async function coquilleComplete(cache) {
   for (const n of new Set(requis)) if (!(await cache.match(n))) return null;
   return res;
 }
+// (5 déc.) Le script principal d'une coquille (`/assets/index-<empreinte>.js`) ; '' si illisible.
+async function principalDe(res) {
+  try { const t = await res.clone().text(); const m = t.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/); return m ? m[0] : ''; } catch (_) { return ''; }
+}
+// (5 déc.) La version EN LIGNE (le script principal servi maintenant), ou null : pas de réponse en `ms`, hors ligne, illisible.
+async function versionEnLigne(ms) {
+  try {
+    const lire = fetch('/version-app.json?_v=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
+      .then((r) => (r && r.ok ? r.json() : null)).then((j) => (j && typeof j.index === 'string' && /^\/assets\/index-[A-Za-z0-9_-]+\.js$/.test(j.index) ? j.index : null)).catch(() => null);
+    return await Promise.race([lire, new Promise((r) => setTimeout(() => r(null), ms))]);
+  } catch (_) { return null; }
+}
 // Relit la coquille au réseau, sans rien servir : rangée pour la prochaine ouverture.
 // Ses fichiers (`/assets/`, immuables) sont rangés AVANT elle : la prochaine
 // ouverture est instantanée ET à jour. Un fichier qui manque ⇒ coquille pas rangée.
@@ -203,7 +215,11 @@ const LISTE_HL = '/hors-ligne-assets.json';
 // (15 nov., rouges-connus) La borne était 160 : le paquet en compte 165 depuis le 15 nov. — les 5 derniers n'étaient
 // JAMAIS rangés et leurs écrans restaient « La page n'a pas pu se charger » hors ligne (banc stock-hors-reseau O :
 // 160/165 deux fois). Une borne garde son rôle (jamais une liste sans fin), au-dessus de ce que l'app livre.
-const MAX_MORCEAUX_HL = 400;
+// (1er déc., lot retraits-hors-ligne) 400 était dépassé : le paquet en compte 465 — les 65 derniers dans l'ordre alphabétique
+// (`react`, `qrcode`, `retraitsVue`, `rangeeVente`…) n'étaient JAMAIS rangés et Achats › À retirer, rouvert sans réseau,
+// tombait sur « Mettre à jour VRM » (banc codes-hors-ligne, phase 3, rouge sur main). Le banc vérifie désormais que le
+// paquet tient sous la borne.
+const MAX_MORCEAUX_HL = 800;
 let _rechauffe = null;
 function rechaufferMorceaux(cache) {
   if (_rechauffe) return _rechauffe;
@@ -588,7 +604,15 @@ self.addEventListener('fetch', event => {
       // jamais par ici (Supabase, /api/ : réseau), elles sont relues par l'app.
       // Un rechargement demandé (`location.reload`, « Mettre à jour ») va au réseau.
       const voulueFraiche = req.cache === 'reload' || req.cache === 'no-cache' || req.cache === 'no-store';
-      const gardee = voulueFraiche ? null : await coquilleComplete(cache);
+      let gardee = voulueFraiche ? null : await coquilleComplete(cache);
+      // (5 déc., audit-site-3 — iPhone de Julien : « l'écran s'affiche d'abord en NOIR, puis passe en gris ») Une coquille gardée
+      // d'une version DÉPASSÉE n'est plus servie : elle peignait l'ancienne app (ses couleurs d'hier), puis la page voyait la
+      // nouvelle version et se rechargeait. La version en ligne (`/version-app.json`, ≈ 60 octets) est lue d'abord, 600 ms au plus :
+      // différente ⇒ la coquille du réseau ; pas de réponse à temps (hors ligne, réseau lent) ⇒ la gardée, comme avant.
+      if (gardee) {
+        const enLigne = await versionEnLigne(600);
+        if (enLigne && enLigne !== (await principalDe(gardee))) gardee = null;
+      }
       const servie = gardee ? await copieSure(gardee.clone()) : null;
       if (servie) {
         event.waitUntil(relireCoquille(req, cache).then(() => rechaufferPlusTard(cache)).catch(() => {}));

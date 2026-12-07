@@ -25,6 +25,29 @@
   /* ── LE HAUT, sur toute la largeur ─────────────────────────────────────────────────────────────── */
   .n-mail-haut { display: grid; gap: 10px; margin: 0 0 14px; min-width: 0; }
   .n-mail-seg.n-segmente { width: 100%; }
+  /* (1er déc., coque-logo-nom) LES NATURES : des pastilles de 36 (cible 44), qui défilent d'un doigt sans barre, un fondu au bord
+     droit. La choisie = l'encre pleine (pas un gris de plus) ; le nombre, quand la route le sait, en chiffres alignés. */
+  .n-mail-natures { display: flex; gap: 2px; align-items: center; min-height: 44px; min-width: 0; margin: -4px calc(-1 * var(--n-marge)); padding: 0 var(--n-marge); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .n-mail-natures::-webkit-scrollbar { display: none; }
+  /* La pastille est DESSINÉE à 34 dans une cible de 44 : un bord TRANSPARENT de 5 px (fond rogné au bord intérieur) — la cible
+     au doigt est le bouton entier, l'œil ne voit que la pastille ; le fond est celui du bouton (les contrastes se mesurent). */
+  .n-mail-nature { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; height: 44px; min-height: 44px; margin: 0; padding: 0 11px;
+    border: solid transparent; border-width: 5px 2px; border-radius: 22px 22px; background: var(--n-carte); background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--n-trait);
+    color: var(--n-encre); font: var(--n-t-second-fort); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    transition: background-color 120ms ease-out, color 120ms ease-out, transform 100ms ease-out; }
+  .n-mail-nature:active { transform: scale(.97); }
+  .n-mail-nature.is-actif { background-color: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; }
+  .n-mail-nature-n { font: var(--n-t-legende-fort); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
+  .n-mail-nature.is-actif .n-mail-nature-n { color: inherit; opacity: .8; }
+  .n-mail-nature-point { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  @media (hover: hover) and (pointer: fine) { .n-mail-nature:not(.is-actif):hover { background-color: var(--n-carte-2); } }
+  @media (prefers-reduced-motion: reduce) { .n-mail-nature { transition: none; } .n-mail-nature:active { transform: none; } }
+  .n-mail-apercu-repli { color: var(--n-encre-2); }
+  .n-mail-nature-compte { max-width: 60vw; }
+  .n-mail-nature-compte-mot { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .n-mail-nature-compte .n-glyphe { transform: rotate(90deg); opacity: .7; }
+  .n-mail-nature-compte select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
   .n-mail-outils { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .n-mail-cherche { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--n-carte); color: var(--n-encre-2); }
   .n-mail-cherche:focus-within { box-shadow: 0 0 0 2px var(--n-accent); }
@@ -99,7 +122,7 @@
   .n-mail-de .n-mail-sujet { font: var(--n-t-corps); font-weight: 500; color: var(--n-encre); letter-spacing: -.01em; }
   .n-mail-item[data-pas-lu] .n-mail-de .n-mail-sujet { font-weight: 650; }
   .n-mail-de-nom { color: var(--n-encre); font-weight: 600; }
-  .n-mail-compte { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--n-t-legende); color: var(--n-encre-3, var(--n-encre-2)); }
+  .n-mail-compte { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--n-t-legende); color: var(--n-encre-2); }   /* (4 déc., R9) encre-3 : 3,2:1 sur la rangée choisie (lisible-partout) */
   .n-mail-compte::before { content: "· "; }
   .n-mail-date { grid-area: date; display: flex; align-items: center; gap: 4px; font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .n-mail-pj { display: flex; color: var(--n-encre-2); }
@@ -251,7 +274,6 @@
   @media (max-width: 599px) {
     .n-mail-compte, .n-mail-outils .n-mail-compte-choix, .n-mail-code-ic { display: none; }
     /* Une rangée qui porte le code de retrait : la place va au titre et à la date limite (le lieu est dans l'e-mail ouvert). */
-    .n-mail-ligne[data-boite-a-code="1"] .n-mail-essentiel { display: none; }
     .n-mail-code { padding: 0 10px; margin-right: 10px; font: var(--n-t-second-fort); letter-spacing: .02em; }
     .n-mail-seg .n-segmente-n { display: none; }
   }
@@ -274,3 +296,8 @@
   }
   :root:root:root:root:root:root:root body :is([data-v2-mail-titre], .vrm-main[data-ecran="emails"] .vrm-tache-tete) .vrm-aide-bouton svg { width: 20px !important; height: 20px !important; }
 }
+/* (4 déc., lot selecteur-comptes) Le <select> gardé pour les lecteurs d'écran de secours reste CACHÉ (1 px) : les règles du
+   champ de compte d'avant (44 px, fond, marge) ne s'appliquent qu'au choix visible (src/natif/ChoixCompte.jsx). */
+#vrm-contenu .n-mail-compte-choix select.vrm-compte-select-cache, #vrm-contenu .n-mail-compte-feuille select.vrm-compte-select-cache,
+.n-mail-compte-choix select.vrm-compte-select-cache, .n-mail-compte-feuille select.vrm-compte-select-cache { min-height: 0 !important; padding: 0 !important; background: transparent !important; }
+.n-mail-compte-choix, .n-mail-compte-feuille { position: relative; }

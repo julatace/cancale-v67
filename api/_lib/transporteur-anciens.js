@@ -31,13 +31,14 @@ import { transporteurDeTexteBordereau, transporteursNommes, suiviMondialRelayLu 
 import { TEXTE_MAX } from './resume-email.js';
 import { transporteurDeForme } from './suivi-colis.js';
 import { transporteurDuPdf, REGLE_PDF, REGLE_PDF_COLISSIMO } from './transporteur-pdf.js';
+import { prefixeLike } from '../../src/motifLike.js';
 
 export const ID_BORD_TRANSPORTEURS = 'vrm_bord_transporteurs';
 export const MAX_PAR_PASSAGE = 20;
 const VUS_MAX = 2000;
 const RE_TX = /^\d{6,20}$/;
 
-export const REQ_BORDS = 'app_data?id=like.email_bord_*&select=id,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt';
+export const REQ_BORDS = `app_data?id=like.${prefixeLike('email_bord_')}&select=id,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt`;
 export const REQ_RECEPTIONS = 'app_data?id=like.email_reception_*&data->resume->>t=eq.bordereau&select=id,tx:data->resume->>tx,sujet:data->>subject';
 export const reqTextes = (cles) => `app_data?id=in.(${cles.map((c) => 'email_texte_' + c).join(',')})&select=id,texte:data->>texte`;
 
@@ -181,7 +182,7 @@ export const avecRelus = (bords, rows) => { const l = ligneRelueDe(rows); return
 //    lu par l'app) et `pdfVus: { tx: { r, at } }` (jamais lu par l'app).
 // ════════════════════════════════════════════════════════════════════════════
 export const MAX_PDF_PAR_PASSAGE = 6;
-export const REQ_BORDS_PDF = 'app_data?id=like.email_bord_*&meta->>_pdf=eq.true&select=id,tx:meta->>transaction,pdfLu:meta->>pdfLu,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt,tp:meta->>transporteurPdf,sp:meta->>suiviPdf';
+export const REQ_BORDS_PDF = `app_data?id=like.${prefixeLike('email_bord_')}&meta->>_pdf=eq.true&select=id,tx:meta->>transaction,pdfLu:meta->>pdfLu,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt,tp:meta->>transporteurPdf,sp:meta->>suiviPdf`;
 export const REQ_LABELS_PDF = 'app_data?id=like.harvest_*_label_*&meta->>_pdf=eq.true&select=id,tx:meta->>tx,cap:meta->>capturedAt';
 export const reqPdf = (id) => `app_data?id=eq.${encodeURIComponent(id)}&select=pdf:data->>pdfB64`;
 

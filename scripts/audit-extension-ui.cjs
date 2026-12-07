@@ -28,7 +28,7 @@ const dit = (bon, quoi, det) => { if (!bon) ko++; console.log((bon ? 'âœ… ' : 'â
 const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, '')).split('\n').map((l) => l.replace(/^\s*\/\/.*$/, '')).join('\n');
 
 const SITES = { Vinted: 'https://www.vinted.fr/x', Leboncoin: 'https://www.leboncoin.fr/x', eBay: 'https://www.ebay.fr/x', Vestiaire: 'https://fr.vestiairecollective.com/x' };
-const correspond = (motif, url) => new RegExp('^' + motif.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(url);
+const correspond = (motif, url) => require('./_like.cjs').likeRegex(motif).test(url);
 const scriptsPour = (url) => M.content_scripts.filter((c) => c.matches.some((m) => correspond(m, url))).flatMap((c) => c.js);
 
 for (const [nom, url] of Object.entries(SITES)) {

@@ -338,7 +338,13 @@ async function routeEmail() {
   dit(!e.appels.length && e.ecrit.get('ebay_retraits_echecs') && e.ecrit.get('ebay_retraits_echecs').items[0].raison === 'vente-pas-prouvee', 'R22 route d\'e-mail : transaction remboursée ⇒ aucun appel à eBay, la raison notée');
   lignes.get('main').data.vrm_ebay_retrait_auto = 'false';
   e = await essai({ site: 'vinted', numeroLu: '37', tx: '9000037', uid: '555', venteMs: Date.parse('2026-11-30T09:00:00Z') });
-  dit(!e.appels.length && !e.ecrit.size, 'R23 route d\'e-mail : réglage éteint chez lui ⇒ rien');
+  // (4 déc., R7) La vente est notée au registre des ventes du serveur (lu par E4) même réglage éteint ; rien d'autre.
+  dit(!e.appels.length && [...e.ecrit.keys()].every((k) => k === 'ebay_tokens_ventes_serveur'), 'R23 route d\'e-mail : réglage éteint chez lui ⇒ rien (seule la vente notée pour E4)', JSON.stringify([...e.ecrit.keys()]));
+  const vs = e.ecrit.get('ebay_tokens_ventes_serveur');
+  dit(!!vs && Array.isArray(vs.items) && vs.items.length === 1 && vs.items[0].n === '37', 'R26 route d\'e-mail : la vente Vinted prouvée (tx 9000037 ⇒ N°37) notée au registre que la remise en vente auto relit', JSON.stringify(vs));
+  e = await essai({ site: 'vinted', numeroLu: '37', tx: '9000099', uid: '555', venteMs: Date.parse('2026-11-30T09:00:00Z') });
+  const vs2 = e.ecrit.get('ebay_tokens_ventes_serveur');
+  dit(!!vs2 && vs2.items.length === 1 && vs2.items[0].n === '', 'R27 route d\'e-mail : vente au N° pas prouvé ⇒ notée SANS N° (la remise en vente auto attend)', JSON.stringify(vs2));
   lignes.get('main').data.vrm_ebay_retrait_auto = 'true';
   e = await essai({ site: 'vestiaire', numeroLu: '37', venteMs: Date.parse('2026-11-30T09:00:00Z') });
   dit(e.appels.some((a) => a.appel === 'EndFixedPriceItem') && e.ecrit.get('ebay_retraits_auto').items[0].ou === 'Vestiaire', 'R24 route d\'e-mail : vente Vestiaire (N° par identité) ⇒ retirée d\'eBay, « vendue sur Vestiaire »');

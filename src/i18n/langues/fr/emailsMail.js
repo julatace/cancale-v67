@@ -259,5 +259,22 @@ export default {
   "bm.identColis": "colis n° {x}",
   "bm.identVente": "vente n° {x}",
   "bm.identAchat": "achat n° {x}",
-  "bm.identVestiaire": "annonce Vestiaire n° {x}"
+  "bm.identVestiaire": "annonce Vestiaire n° {x}",
+  // (4 déc., A4) « Mon adresse VRM » en un écran : adresse · Copier · Faire l’essai · état.
+  "adr.simple.tonAdresse": "Ton adresse VRM",
+  "adr.simple.copier": "Copier",
+  "adr.simple.essai": "Faire l’essai",
+  "adr.simple.refaire": "Refaire l’essai",
+  "adr.simple.jamais": "Pas encore essayée",
+  "adr.simple.attente": "En attente de ton e-mail d’essai",
+  "adr.simple.recu": "Reçu {quand}",
+  "adr.simple.pasRecu": "Pas reçu",
+  "adr.simple.pasRecuQuoi": "Envoie-le à l’adresse exacte ci-dessus, puis refais l’essai. Toujours rien : relie ta boîte pas à pas.",
+  "adr.simple.parcours": "Relier ma boîte, pas à pas",
+  "adr.simple.ferme": "Ton adresse VRM n’est pas encore ouverte",
+  "adr.simple.manque": "Il manque : {quoi}.",
+  "adr.simple.manqueOuverture": "VRM doit encore ouvrir la réception des e-mails. Rien à faire de ton côté.",
+  "adr.simple.pourquoi": "Les e-mails de Vinted (ventes, bordereaux, codes de retrait) envoyés à cette adresse arrivent seuls dans VRM. Fais-les suivre depuis ta messagerie (Gmail, Outlook, iCloud…) : « Relier ma boîte » montre les gestes, pas à pas. Le bouton d’essai t’ouvre un e-mail tout prêt : envoie-le, VRM le guette et dit « Reçu ✓ » quand il est arrivé. Une boîte Gmail peut aussi passer par le script Gmail de VRM, réglé à part.",
+  "adr.simple.manque.domaine": "le domaine de réception, réglé sur le serveur de VRM",
+  "adr.simple.manque.cloisonnement": "une base séparée pour chaque vendeur, côté VRM",
 };

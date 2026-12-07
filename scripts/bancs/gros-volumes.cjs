@@ -112,7 +112,7 @@ const colonnes = (pg) => pg.evaluate(() => { if (!document.querySelector('[data-
   // ── V3 (page 2 ratée) ─────────────────────────────────────────────────────
   if (joue('V3')) {
     const base = fabriquer();
-    const A = await H.appareil(nav, base, { nom: 'A', vp: { width: 1512, height: 900 }, faute: (u, m, q) => (m === 'GET' && /email_bord_/.test(u) && /^1000-/.test((q.headers()['range'] || '')) ? { status: 500 } : null) });
+    const A = await H.appareil(nav, base, { nom: 'A', vp: { width: 1512, height: 900 }, faute: (u, m, q) => (m === 'GET' && /email\\?_bord\\?_/.test(u) && /^1000-/.test((q.headers()['range'] || '')) ? { status: 500 } : null) });
     const { pg, errs: e } = await A.ouvrir('A'); errs.push(e);
     await pg.goto(srv.url + '/?tab=cat_bord', { waitUntil: 'domcontentloaded' });
     await pg.waitForTimeout(14000);
