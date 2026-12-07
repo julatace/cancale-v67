@@ -54982,7 +54982,7 @@ async function tiersParcours(msg, sender) {
 }
 // ══ 5.573 (7 déc., `outilsuivi`) — LE SUIVI DE CONNEXION D'UN OUTIL (Kops, VTools), « comme les extensions Vinted » ═══════
 // Julien (7 déc.) : « je veux une animation quand on connecte Kops à VRM, un vrai suivi ». Une petite ligne
-// `harvest_{compte VRM}_tiers_suivi` = { type:'tiers_suivi', autorise, outils: { t2|t3: { pageLue, range, comptes, achats,
+// `harvest_{compte VRM}_tiers_suivi_{appareil}` = { type:'tiers_suivi', autorise, outils: { t2|t3: { pageLue, range, comptes, achats,
 // parcours: { etat, etape, nEtapes, id, lus, vus, debut, fin, auto }, erreur } }, maj } — des DATES et des NOMBRES seulement
 // (aucune valeur de l'outil). Écrite aux vrais événements (autorisation, page lue, paquet rangé, étape, fin, erreur),
 // au plus une fois toutes les 3 s sauf un changement d'état. L'app la lit (projetée) et anime les étapes sur elle.
@@ -55019,7 +55019,11 @@ async function tiersSuiviRanger(s) {
     for (const [k, o] of Object.entries(s.outils || {})) if (tiersOutilCode(k) && o) outils[k] = { pageLue: o.pageLue || 0, range: o.range || 0, comptes: o.comptes || 0, achats: o.achats || 0, erreur: o.erreur || '', parcours: o.parcours || null, nom: tiersOutilCode(k).nom };
     const data = { type: 'tiers_suivi', v: 1, autorise: s.autorise || 0, eteint: s.eteint || 0, outils, maj: new Date(s.maj || Date.now()).toISOString(), capturedAt: new Date().toISOString(), version: CODE_VERSION };
     _tiersSuiviEcrit = Date.now();
-    const r = await supabaseUpsert('app_data', [{ id: `harvest_${owner}_tiers_suivi`, data }], 'id');
+    // Une ligne PAR APPAREIL (réécrite entière depuis CE navigateur : elle n'écrase jamais l'état d'un autre ordinateur ;
+    // aucune lecture-fusion, donc aucune lecture ratée ne peut l'effacer) ; l'app les réunit (src/outilSuivi.js).
+    const dev = await idAppareil();
+    if (!dev) return false;
+    const r = await supabaseUpsert('app_data', [{ id: `harvest_${owner}_tiers_suivi_${dev}`, data }], 'id');
     return r !== false;
   } catch (_) { return false; }
 }

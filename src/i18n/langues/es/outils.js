@@ -6,6 +6,7 @@ export default {
   "outil.tete.marche": "VRM lee {o} · paso {e}/{n}",
   "outil.tete.relie": "{o} conectado",
   "outil.tete.aucun": "{o} aún no conectado",
+  "outil.sous.ouvre": "Abre {o}: VRM lo lee solo.",
   "outil.lu": "leído {age}",
   "outil.n.comptes": "{n} cuentas",
   "outil.n.achats": "{n} compras",

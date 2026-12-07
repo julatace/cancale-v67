@@ -10,7 +10,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 export const SELECT_SUIVI_TIERS = 'id,autorise:data->>autorise,eteint:data->>eteint,outils:data->outils,maj:data->>maj';
-export const MOTIF_SUIVI_TIERS = 'harvest_*_tiers_suivi';
+export const MOTIF_SUIVI_TIERS = 'harvest_*_tiers_suivi_*';   // une ligne par appareil (navigateur)
 export const OUTILS = [{ code: 't3', via: 'kops', nom: 'Kops', url: 'https://kops.gg/purchases' }, { code: 't2', via: 'vtools', nom: 'VTools', url: 'https://v-tools.com/' }];
 export const ETAPES = ['autorise', 'page', 'comptes', 'achats', 'emails', 'fini'];
 export const ERREURS = ['session', 'lecture', 'onglet', 'chemins', 'refuse'];
@@ -18,7 +18,8 @@ export const ERREURS = ['session', 'lecture', 'onglet', 'chemins', 'refuse'];
 const n0 = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : 0; };
 const objet = (v) => { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { return null; } } return v && typeof v === 'object' && !Array.isArray(v) ? v : null; };
 
-// Les lignes lues (`[{ autorise, eteint, outils, maj }]`, une par appareil au plus — la même ligne par compte VRM) ⇒ une.
+const fraicheur = (v) => Math.max(n0(v.pageLue), n0(v.range), n0(v.parcours && v.parcours.fin), n0(v.parcours && v.parcours.debut));
+// Les lignes lues (`[{ autorise, eteint, outils, maj }]`, une par appareil) ⇒ une.
 export function suiviDeLignes(lignes) {
   if (lignes === undefined) return undefined;
   if (!Array.isArray(lignes)) return null;
@@ -26,13 +27,14 @@ export function suiviDeLignes(lignes) {
   for (const l of lignes) {
     out.autorise = Math.max(out.autorise, n0(l && l.autorise)); out.eteint = Math.max(out.eteint, n0(l && l.eteint));
     const o = objet(l && l.outils) || {};
-    for (const [k, v] of Object.entries(o)) if (/^t[123]$/.test(k) && v && typeof v === 'object') out.outils[k] = { ...(out.outils[k] || {}), ...v };
+    // Plusieurs appareils : pour chaque outil, celui qui l'a lu le plus récemment fait foi (jamais un mélange de deux parcours).
+    for (const [k, v] of Object.entries(o)) if (/^t[123]$/.test(k) && v && typeof v === 'object') { const a = out.outils[k]; if (!a || fraicheur(v) >= fraicheur(a)) out.outils[k] = { ...v }; }
   }
   return out;
 }
 
 // UN outil ⇒ { etat, etapes: [{ cle, vue, n, total }], erreur, lu, comptes, achats, emails, aVerifier, relie }
-//   etat : 'aucun' (jamais relié) · 'marche' (le parcours lit) · 'pause' · 'relie' (lu, rien en cours) · 'fini' · 'passu'
+//   etat : 'aucun' (jamais relié) · 'autorise' (autorisé, rien lu) · 'marche' (le parcours lit) · 'pause' · 'relie' (lu, rien en cours) · 'fini' · 'passu'
 export function etatSuiviOutil({ suivi, code, resume, liens, maintenant = Date.now() } = {}) {
   if (suivi === undefined) return { etat: 'lecture', etapes: ETAPES.map((cle) => ({ cle, vue: 'attente' })) };
   if (suivi === null) return { etat: 'passu', etapes: ETAPES.map((cle) => ({ cle, vue: 'passu' })) };
@@ -67,6 +69,8 @@ export function etatSuiviOutil({ suivi, code, resume, liens, maintenant = Date.n
     return e;
   });
   const erreur = ERREURS.includes(o.erreur) ? o.erreur : !autorise && (n0(o.pageLue) || achats) ? 'refuse' : '';
-  const etat = !autorise && !lu && !achats ? 'aucun' : lisant ? 'marche' : p && p.etat === 'pause' ? 'pause' : fait.fini ? 'fini' : relie ? 'relie' : 'aucun';
+  // 'autorise' : l'autorisation est accordée (pour tous les outils à la fois), cet outil n'a encore rien montré — sa carte dit
+  // « ouvre ta page » (l'étape « Page lue » bat) au lieu de se taire.
+  const etat = !autorise && !lu && !achats ? 'aucun' : lisant ? 'marche' : p && p.etat === 'pause' ? 'pause' : fait.fini ? 'fini' : relie ? 'relie' : autorise ? 'autorise' : 'aucun';
   return { etat, etapes, erreur, lu: lu || null, comptes, achats, emails: emailsN, aVerifier: etapes[4].aVerifier || 0, relie, etape: p ? { n: n0(p.etape) + 1, sur: n0(p.nEtapes) || 1 } : null, auto: !!(p && p.auto), maintenant };
 }

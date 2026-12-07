@@ -214,11 +214,13 @@
   const K_PADR = N(['address', 'fulladdress', 'adresse', 'formattedaddress']);
   const RE_VEND = /^(?:seller|sell|sold|sale|sales|vendeur|vendeuse|vente|ventes)$/i;
   const RE_ACH = /^(?:buyer|buy|bought|purchase|purchases|purchased|acheteur|acheteuse|achat|achats)$/i;
-  const RE_CTX_ACHAT = /purchas|achat|bought/i;
+  // 5.573 (`vtoolscapte`) : un outil en français (VTools) dit « commandes » pour ses achats — ces scripts ne tournent QUE sur les
+  // outils de ses comptes d'ACHAT ; un rôle vendeur dit l'écarte toujours (RE_VEND).
+  const RE_CTX_ACHAT = /purchas|achat|bought|commande/i;
   const RE_CTX_CMD = /order|purchas|achat|commande/i;
   const RE_CTX_COMPTES = /accounts|comptes|vinted_?accounts|(?:^|\/)account\/list/i;
   const RE_CTX_CONV = /conversation|inbox|message|thread|chat/i;
-  const RE_INDICE = /transaction|tracking|purchase|achat|order|parcel|shipment/i;
+  const RE_INDICE = /transaction|tracking|purchase|achat|commande|order|parcel|shipment|colis|suivi/i;
   const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
   const txt = (v, max) => (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)) ? String(v).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
   const chiffres = (v, a = 5, b = 20) => { const t = typeof v === 'number' && Number.isSafeInteger(v) ? String(v) : typeof v === 'string' ? v.trim() : ''; return new RegExp(`^\\d{${a},${b}}$`).test(t) ? t : ''; };

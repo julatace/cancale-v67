@@ -15730,7 +15730,7 @@ const generateAchatJustificatif = async (o, opts = {}) => {
   line('Date d\'achat', o.date ? dateFr(o.date) : '—');
   line('N° de transaction Vinted', /^\d{5,20}$/.test(String(o.transaction_id || '')) ? o.transaction_id : (viaNom ? '—' : (o.transaction_id || '—')));
   line('Vendeur', o.seller || o.user_login || (o.opposite_user && o.opposite_user.login) || '—');
-  if (viaNom && Array.isArray(o.item_ids) && o.item_ids.length) line('Article Vinted', o.item_ids.slice(0, 3).join(', '), { gap: 32 });
+  if (viaNom && Array.isArray(o.item_ids) && o.item_ids.length) line('Article Vinted', o.item_ids.slice(0, 3).join(', '));
   // Virgule decimale : c'est un document comptable francais.
   if (viaNom && o._montantIncertain) line('Montant payé (TTC)', '—', { big:true });
   else if (viaNom && Number.isSafeInteger(o._totalImporteC)) {

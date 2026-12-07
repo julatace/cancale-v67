@@ -29,7 +29,8 @@ export function SuiviOutil({ outil, suivi, resume, liens, Icon, maintenant = Dat
     : e.etat === 'lecture' ? tr('outil.tete.lecture', { o: outil.nom })
     : e.etat === 'marche' ? tr('outil.tete.marche', { o: outil.nom, e: e.etape ? e.etape.n : 1, n: e.etape ? e.etape.sur : 1 })
     : e.relie ? tr('outil.tete.relie', { o: outil.nom }) : tr('outil.tete.aucun', { o: outil.nom });
-  const sous = e.relie || e.etat === 'marche' ? [e.lu ? tr('outil.lu', { age: ilYa(e.lu, maintenant) }) : '', tr('outil.n.comptes', { n: e.comptes }), tr('outil.n.achats', { n: e.achats })].filter(Boolean).join(' · ') : '';
+  const sous = e.relie || e.etat === 'marche' ? [e.lu ? tr('outil.lu', { age: ilYa(e.lu, maintenant) }) : '', tr('outil.n.comptes', { n: e.comptes }), tr('outil.n.achats', { n: e.achats })].filter(Boolean).join(' · ')
+    : e.etat === 'autorise' && !e.erreur ? tr('outil.sous.ouvre', { o: outil.nom }) : '';
   const libelle = (x) => {
     if (x.cle === 'comptes' && x.n) return tr('outil.pas.comptesN', { n: x.n });
     if (x.cle === 'achats' && x.ouvertes != null && x.total) return tr('outil.pas.achatsOuverts', { n: x.ouvertes, t: x.total });

@@ -6,6 +6,7 @@ export default {
   "outil.tete.marche": "VRM lit {o} · étape {e}/{n}",
   "outil.tete.relie": "{o} relié",
   "outil.tete.aucun": "{o} pas encore relié",
+  "outil.sous.ouvre": "Ouvre {o} : VRM le lit tout seul.",
   "outil.lu": "lu {age}",
   "outil.n.comptes": "{n} comptes",
   "outil.n.achats": "{n} achats",
