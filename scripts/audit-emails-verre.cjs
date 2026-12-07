@@ -95,7 +95,7 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     const chap = imgs.filter((i) => Object.values(MV.CHAPITRES).some((c) => src(i) === V.images + c.f));
     const ecran = html.includes('data-vv="ecran"') || html.includes('data-vv="code"');
     exige(marque ? vis.length + chap.length === imgs.length && !imgs.some((i) => src(i) === V.logo) && chap.length === 0
-      : (src(imgs[0]) === V.logo && imgs.length === 1 + vis.length + chap.length && vis.length + (ecran ? 1 : 0) === 1 && chap.length <= 2), `F4 images (logo blanc, UN visuel ou un écran HTML, au plus deux chapitres ; rien de VRM sur la facture) : ${JSON.stringify(imgs.map(src))}`);
+      : (src(imgs[0]) === V.logo && imgs.length === 1 + vis.length + chap.length && vis.length + (ecran ? 1 : 0) === (modele && langue !== 'fr' && !ecran ? 0 : 1) && chap.length <= 2), `F4 images (logo blanc, UN visuel ou un écran HTML, au plus deux chapitres ; rien de VRM sur la facture) : ${JSON.stringify(imgs.map(src))}`);
     exige(imgs.every((i) => /alt="[^"]+"/.test(i) && /height="\d+"/.test(i) && /background-color:#/.test(i) || src(i) === V.logo), 'F4 une image sans texte alternatif, sans hauteur réservée ou sans fond (bloquée : un grand blanc)');
     exige(!/src="data:|url\(data:/i.test(html), 'F4 image en base64');
     exige(Buffer.byteLength(html) < 100 * 1024, `F5 poids ${Math.round(Buffer.byteLength(html) / 1024)} Ko`);
@@ -114,7 +114,9 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     if (modele) {
       // (1er déc. soir) l'adresse seulement là où elle EST le sujet (changement d'adresse) : un e-mail de code n'en a pas besoin.
       const att = ['email_change', 'email_changed'].includes(modele.id) ? ['{{ .Email }}'] : [];
-      if (modele.lien) att.push(modele.lien);
+      // (7 déc., fix-mails-cycle) Hors français, plus de capture de l'app (elle est en français) ; « Ton adresse a changé »
+      // écrit à VRM (mailto) au lieu d'ouvrir Réglages.
+      if (modele.lien) att.push(modele.id === 'email_changed' ? 'href="mailto:' : modele.lien);
       if (modele.code) att.push('{{ .Token }}');
       if (modele.id === 'email_change') att.push('{{ .NewEmail }}');
       for (const a of att) exige(html.includes(a), `F7 variable ${a} absente`);

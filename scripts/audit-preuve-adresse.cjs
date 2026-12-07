@@ -267,7 +267,9 @@ const vente = (to) => { n++; return { method: 'POST', query: {}, headers: { 'x-v
     // Un jeton forgé : rien.
     const forge = lienB.slice(0, -1) + (lienB.slice(-1) === 'A' ? 'B' : 'A');
     const f = await appeler('jeton-de-B', 'preuve-confirmer', 'POST', { lien: forge });
-    dit(f.code === 404 && preuveDe(B, 'b@vendeur-b.test').data.etat === 'attente', 'un jeton forgé ne prouve rien', `HTTP ${f.code}`);
+    // (7 déc., fix-mails-cycle) Depuis SA session, un jeton qui ne colle pas à l'aléa courant est dit « remplacé » (409
+    // `change`, l'ancien e-mail d'avant un « Renvoyer ») — il ne prouve toujours rien.
+    dit(f.code === 409 && f.corps && f.corps.raison === 'change' && preuveDe(B, 'b@vendeur-b.test').data.etat === 'attente', 'un jeton forgé ne prouve rien', `HTTP ${f.code}`);
     // Le vrai clic, depuis SA session.
     const c = await appeler('jeton-de-B', 'preuve-confirmer', 'POST', { lien: lienB });
     dit(c.code === 200 && c.corps.etat === 'prouvee' && preuveDe(B, 'b@vendeur-b.test').data.etat === 'prouvee', 'le clic depuis SA session prouve l’adresse', `HTTP ${c.code} ${JSON.stringify(c.corps)}`);
