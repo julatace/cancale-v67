@@ -31,6 +31,8 @@ import { tm, tmN, langueMail, eurosMail, dateMail } from './mail-textes.js';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { DESTINATIONS } from './lien-notif.js';
+// (7 déc.) Le garde-fou : « — » pour les ventes à côté d'une activité prouvée ne part jamais (api/_lib/bilan-coherence.js).
+import { incoherenceVentes, raisonRetenue } from './bilan-coherence.js';
 
 export const SITE = 'https://vrm.center';
 export const ID_CHOIX = 'bilan_semaine_mail_choix';
@@ -158,9 +160,16 @@ export const lienSemaine = (owner, service) => { const t = jetonSemaine(owner, s
 
 // ── LE PASSAGE D'UN VENDEUR (cron du matin, son contexte) ───────────────────
 // Entrées : fonctions (le cron les siennes, le banc les fausses) — mêmes conventions que bilanMoisVendeur.
-export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, lireDonnees, lirePub, lireMain = async () => undefined, colis = async () => null, adresse, envoyer, compteur, config, service }) {
+// (7 déc.) `retenir(quoi, periode, inc)` / `lever(quoi)` : la note du garde-fou pour le contrôle de nuit (`noterRetenu`,
+// `leverRetenu`) ; absentes (un appelant d'avant) ⇒ rien n'est noté, le garde-fou retient quand même.
+export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, lireDonnees, lirePub, lireMain = async () => undefined, colis = async () => null, adresse, envoyer, compteur, config, service, retenir = async () => false, lever = async () => false }) {
   const sem = semainePassee(maintenant);
-  if (sem.jour > JOUR_MAX) return null;
+  if (sem.jour > JOUR_MAX) {
+    // (7 déc.) Après le rattrapage du mardi, seul un e-mail RETENU par le garde-fou repart (dès qu'il est cohérent).
+    const e0 = await lireEnvois();
+    const x = e0 && e0.semaines && e0.semaines[sem.lundi];
+    if (!(x && x.issue === 'retenu')) return null;
+  }
   const choix = await lireChoix();
   if (choix === undefined) return 'réglage illisible — rien';
   const configure = !!(config && config.pret);
@@ -177,6 +186,15 @@ export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix
   if (!d || (Array.isArray(d.comptes) && !d.comptes.length && !Array.isArray(d.lbc) && !Array.isArray(d.ebay))) return 'aucun compte lié';
   const [pub, main, co] = await Promise.all([lirePub().catch(() => undefined), lireMain().catch(() => undefined), colis().catch(() => null)]);
   const s = calculerSemaine({ d, pub: pub || null, main, colis: co, sem, maintenant });
+  // (7 déc.) LE GARDE-FOU : des ventes « — » à côté de colis à envoyer ou d'e-mails de vente ⇒ rien ne part, la semaine
+  // n'est PAS réservée (elle repart au passage suivant), l'écart est noté pour le contrôle de nuit.
+  const inc = incoherenceVentes({ vendu: s.vendu, colis: s.aEnvoyer && s.aEnvoyer.etat !== 'pas-su' ? s.aEnvoyer.n : null });
+  if (inc) {
+    const base0 = { ...((envois && envois.semaines) || {}) };
+    await ecrireEnvois({ semaines: { ...base0, [sem.lundi]: { at: new Date(maintenant).toISOString(), issue: 'retenu', raison: inc.raison } } });
+    try { await retenir('semaine-mail', sem.lundi, inc); } catch (_) {}
+    return raisonRetenue(inc);
+  }
   if (semaineVide(s)) return 'rien à dire cette semaine';
   const adr = await adresse();
   if (!adr || adr.etat !== 'ok') return `adresse ${adr ? adr.etat : 'pas su'}`;
@@ -195,6 +213,7 @@ export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix
   if (issue === 'refuse') compteur.reste += 1;
   const fin = issue === 'refuse' ? base : { ...base, [sem.lundi]: { at: new Date(maintenant).toISOString(), issue } };
   if (!(await ecrireEnvois({ semaines: fin })) && issue === 'refuse') await ecrireEnvois({ semaines: fin });
+  if (issue !== 'refuse') { try { await lever('semaine-mail'); } catch (_) {} }
   return { semaine: sem.lundi, issue, vendu: s.vendu.etat, benefice: s.benefice.etat };
 }
 

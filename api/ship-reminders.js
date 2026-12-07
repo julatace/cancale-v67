@@ -142,6 +142,9 @@ import { pushConfigure } from './_lib/push.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 // (11 nov., lot agent2-veille) Le contrôle de nuit (lecture seule) et la veille des chiffres.
 import { controleVendeur, controleInstallation, notifierControle } from './_lib/controle-nuit.js';
+// (7 déc.) Le garde-fou des bilans (semaine, mois, notification) : « — » pour les ventes à côté d'une activité prouvée
+// ne part jamais ; noté dans `vrm_bilans_retenus` pour le contrôle de nuit.
+import { incoherenceVentes, raisonRetenue, noterRetenu, leverRetenu, ID_RETENUS } from './_lib/bilan-coherence.js';
 import { notifierAlertesChiffres } from './_lib/veille-chiffres.js';
 import { CAT_VEILLE } from '../src/veilleChiffres.js';
 import { stripeApi, stripePret } from './_lib/stripe.js';
@@ -499,10 +502,15 @@ async function bilanDeLaSemaine(maintenant = Date.now(), soir = false) {
     debut: sem.debut, fin: sem.fin, seuilCapture: sem.seuilCapture, maintenant,
   });
   if (!bilanAEnvoyer(b)) return 'données illisibles — réessai demain';
+  // (7 déc.) LE GARDE-FOU : « Vendu : — » à côté de colis à expédier ou d'e-mails de vente ⇒ rien ne part, le mémo
+  // n'est pas pris (le passage suivant réessaie, jusqu'au mercredi), l'écart est noté pour le contrôle de nuit.
+  const inc = incoherenceVentes({ vendu: b.vendu, colis: Number.isFinite(b.colis && b.colis.n) ? b.colis.n : null });
+  if (inc) { await noterRetenu({ lire: getRow, ecrire: ecrireDedup, quoi: 'semaine-notif', periode: sem.lundi, inc, maintenant }); return raisonRetenue(inc); }
   // Le mémo AVANT l'envoi, et CONFIRMÉ : un bilan par semaine, jamais deux.
   if (!(await ecrireDedup('bilan_semaine_dedup', { semaine: sem.lundi, at: new Date(maintenant).toISOString() }))) return 'mémo non écrit — rien envoyé';
   const t = texteBilan(b, sem, motsServeur(d.main && d.main[MAIN_MOTS], proprietaireCourant()));   // (11 nov.) « paire » / « article »
   const envoi = await sendPushToAll({ cat: 'bilan', title: t.titre, body: t.corps, tag: 'bilan-' + sem.lundi, url: DESTINATIONS.semaine({ lundi: sem.lundi }) });   // (10 nov., lot BC) l'écran « Ma semaine », sur CETTE semaine
+  await leverRetenu({ lire: getRow, ecrire: ecrireDedup, quoi: 'semaine-notif' });
   // Le bilan rendu ne porte AUCUN montant (la réponse d'un cron se lit dans un
   // tableau de bord) : seulement les états, et le nombre de colis.
   return { semaine: sem.lundi, vendu: b.vendu.etat, recu: b.recu.etat, colis: b.colis.n, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
@@ -930,10 +938,20 @@ async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDon
     lirePub: async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; },
     // (22 nov., résumé du mois) Les colis à retirer publiés par l'app et les réglages URSSAF : `main` PROJETÉ (§4.4).
     lireMain: () => getRowProjete('main', MAIN_RESUME_MOIS),
+    // (7 déc.) Les colis à envoyer (la règle du widget et de Colis) : une preuve d'activité pour le garde-fou.
+    colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n } : null; },
+    ...retenueBilan(maintenant),
     adresse: () => adresseDuCompte(owner),
     envoyer: (m) => envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
       de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m }),
   });
+}
+// (7 déc.) La note du garde-fou des bilans (`vrm_bilans_retenus`, lue par le contrôle de nuit), au nom du vendeur du contexte.
+function retenueBilan(maintenant = Date.now()) {
+  return {
+    retenir: (quoi, periode, inc) => noterRetenu({ lire: getRow, ecrire: ecrireDedup, quoi, periode, inc, maintenant }),
+    lever: (quoi) => leverRetenu({ lire: getRow, ecrire: ecrireDedup, quoi }),
+  };
 }
 // (1er déc., lot mails-cycle) « CE QUE VRM A FAIT POUR TOI » pendant l'essai : les MÊMES lectures et la MÊME règle
 // que le bilan (`lireDonneesBilan` + `calculerBilan`, miroir de `ventesFaites`), au nom de CE vendeur, sur la période
@@ -983,6 +1001,7 @@ async function semaineMailVendeur(maintenant = Date.now(), lireDonnees = lireDon
     lireMain: () => getRowProjete('main', MAIN_RESUME_MOIS),
     // Les colis à envoyer : la règle du widget et de Colis (la même que la notification du bilan).
     colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n, auMoins: colisManque(txsAExpedier(d)).length > 0 } : null; },
+    ...retenueBilan(maintenant),
     adresse: () => adresseDuCompte(owner),
     envoyer: (m) => envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
       de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m }),
@@ -1122,7 +1141,7 @@ async function traiterVendeur() {
   let controle = null;
   // (15 nov., lot fiabilite-auto) + ventes récentes sans N°, liste des N° rétrécie, annonces lues il y a
   // plus de 24 h, totaux du mois publiés comparés à leur source (la lecture et la règle du bilan).
-  try { controle = await controleVendeur({ lireTout: (p) => fetchPaginated(scoped(p)), ecrire: ecrireDedup, lireBilan: lireDonneesBilan, calculer: calculerBilan }); }
+  try { controle = await controleVendeur({ lireTout: (p) => fetchPaginated(scoped(p)), ecrire: ecrireDedup, lireRetenus: () => getRow(ID_RETENUS), lireBilan: lireDonneesBilan, calculer: calculerBilan }); }
   catch (e) { controle = { ecrit: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
   // UNE notification du matin, seulement pour un écart RÉEL et NOUVEAU qui demande un geste.
   let controleDit = null;
