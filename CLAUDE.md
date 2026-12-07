@@ -461,6 +461,7 @@ sans la fonction.
 
 | capacité | fonction de l'extension | arrivée en | ce que l'app promet |
 |---|---|---|---|
+| `formetiers` | `tiersRecevoirForme` | **5.565.0** (7 déc., train #1675 ; codée en 5.486, jamais servie) | achats d'un autre outil Vinted : la FORME de ses pages apprise en passant, éteint par défaut, droits facultatifs — `2026-12-03-train-extension.md` |
 | `favorispilote` | `distFavorisPilote` | **5.560.0** (6 déc.) | Favoris pilotés depuis VRM : commande `favorisPilote` (pause, reprendre, arreter = les gestes de la fenêtre) ; l'envoi publié dans la présence (`favoris`) ; Messages → Favoris — `historique-favoris-messages.md` |
 | `compterestreint` | `restrictionCompteDit` | **5.553.0** (5 déc.) | compte Vinted RESTREINT (date de fin) ou SUSPENDU lu sur le BANDEAU de la page (`vrm-restriction.js`, compte de l'onglet, 5 langues ; aucun champ du profil prouvé : `formeInconnue` notée, jamais conclue) ou BANNI (profil) ⇒ rien d'automatique, clics interdits par Vinted refusés, `peutAgir` dit pourquoi ; levée = SA page de profil sans bandeau après la date ⇒ tout repart seul ; push une fois — `src/compteRestreint.js`, `historique-vinted-extension.md` |
 | `travailtenu` | `ongletTravailBouge` | **5.559.0** (5 déc. ; refait de #1596, 5.479 jamais servie) | l'onglet de travail n'est « fermé » que fermé PAR LUI hors des gestes de VRM : déchargé ⇒ rechargé, parti ⇒ ramené, renuméroté ⇒ suivi, remplacé par VRM ⇒ rien, perdu pendant un geste ⇒ rouvert une fois ; tenu (`autoDiscardable: false`) pendant la série ; fermé par lui ⇒ « Reprendre » — `audit-onglet-travail-tenu` |
@@ -490,18 +491,17 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **7 déc. · E-mail « Ta semaine » : ventes et vendu à « — » à côté de 4 colis** : le bilan serveur ignorait les ventes vues par e-mail (liste figée depuis le 23 nov.) ; comptées comme l'app, « — » expliqué, garde-fou (`bilan-coherence.js`, contrôle `bilan-retenu`), logo sur plaque · `historique-compta-urssaf-abonnement.md` · geste : aucun.
-- **7 déc. · Extension 5.564.0 : 17 défauts de la revue corrigés** (republication : quota, plafond, « fait » sur un échec, arrêt avant le clic ; favoris : registre, relance, jeton ; ventes : bordereau d'une vente revenue, fermée ≠ vendue ; panneau traduit) · `historique-vinted-extension.md` · geste : installer 5.564.0.
+- **7 déc. · Ext. 5.565.0 = train #1675** : pause favoris sur 429/403 (#1622), versement Vestiaire (#1601), achats d'un autre outil (#1635, éteint) · `2026-12-03-train-extension.md` · geste : installer 5.565.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.564.0** (7 déc. : 17 défauts de la revue ; 5.562 Vestiaire J'aime ; 5.561 veille arrêtée ; 5.558 « Déjà contacté » ; 5.557 favoris sans refus ; avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.565.0** (7 déc. : train #1675 ; 5.564 revue, 17 défauts ; 5.562 Vestiaire J'aime ; 5.561 veille arrêtée ; 5.558 « Déjà contacté » ; 5.557 favoris sans refus ; avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.564.0** (revue, Vestiaire J'aime ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`), puis ouvrir « Mes commandes » (Ventes, Achats) sur vinted.fr ; migration 052 facultative, pas appliquée ; 3 e-mails iCloud en quarantaine à réclamer (« Vérifié, c’est à moi »).
+- Installer l’extension **5.565.0** (pause 429/403 des favoris, versement Vestiaire ; 5.564 revue ; 5.562 Vestiaire J'aime ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`), puis ouvrir « Mes commandes » (Ventes, Achats) sur vinted.fr ; migration 052 facultative, pas appliquée ; 3 e-mails iCloud en quarantaine à réclamer (« Vérifié, c’est à moi »).
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
