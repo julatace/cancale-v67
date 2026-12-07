@@ -6,6 +6,36 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'accueil-parfait': {
+    en: ['Sign-in and password in your language', 'Clear errors, expired link explained, payment translated.'],
+    es: ['Inicio de sesión y contraseña en tu idioma', 'Errores claros, enlace caducado explicado, pago traducido.'],
+    it: ['Accesso e password nella tua lingua', 'Errori chiari, link scaduto spiegato, pagamento tradotto.'],
+    de: ['Anmeldung und Passwort in deiner Sprache', 'Klare Fehler, abgelaufener Link erklärt, Zahlung übersetzt.'],
+  },
+  'compte-tout-supprimer': {
+    en: ['Delete everything for one Vinted account', 'Two steps, a copy first; your numbers and accounts stay.'],
+    es: ['Borrar todo de una cuenta de Vinted', 'Dos pasos, una copia antes; tus números y tu contabilidad se quedan.'],
+    it: ['Elimina tutto per un account Vinted', 'Due passaggi, prima una copia; numeri e contabilità restano.'],
+    de: ['Alles für ein Vinted-Konto löschen', 'Zwei Schritte, vorher eine Kopie; Nummern und Buchhaltung bleiben.'],
+  },
+  'premiere-connexion-langue': {
+    en: ['Sign-up: your language and first name stay', 'The referral link too; sign-in errors translated.'],
+    es: ['Registro: tu idioma y tu nombre se quedan', 'El enlace de padrino también; errores de acceso traducidos.'],
+    it: ['Iscrizione: lingua e nome restano', 'Anche il link di invito; errori di accesso tradotti.'],
+    de: ['Anmeldung: Sprache und Vorname bleiben', 'Der Empfehlungslink auch; Anmeldefehler übersetzt.'],
+  },
+  'emails-premium': {
+    en: ['Emails: type and number visible', 'A badge per type, the tracking number stands out.'],
+    es: ['Correos: el tipo y el número visibles', 'Una insignia por tipo, el número de seguimiento destacado.'],
+    it: ['E-mail: tipo e numero visibili', 'Un badge per tipo, il numero di tracciamento in evidenza.'],
+    de: ['E-Mails: Art und Nummer sichtbar', 'Ein Abzeichen je Art, die Sendungsnummer hervorgehoben.'],
+  },
+  'achats-outil-tiers-forme': {
+    en: ['Purchases from another tool: VRM learns', 'Extension 5.565.0: turn it on in the panel, open its Purchases pages.'],
+    es: ['Compras de otra herramienta: VRM aprende', 'Extensión 5.565.0: actívalo en el panel, abre sus páginas de Compras.'],
+    it: ['Acquisti da un altro strumento: VRM impara', 'Estensione 5.565.0: attivalo nel pannello, apri le sue pagine Acquisti.'],
+    de: ['Einkäufe aus einem anderen Tool: VRM lernt', 'Erweiterung 5.565.0: im Panel einschalten, seine Einkaufsseiten öffnen.'],
+  },
   'fenetres-claires': {
     en: ['Offers and printing: clearer windows', 'A confirmed offer goes through; “It’s written” isn’t asked again.'],
     es: ['Ofertas e impresión: ventanas más claras', 'Una oferta confirmada sale; «Está escrito» ya no se repite.'],

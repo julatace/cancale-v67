@@ -13,7 +13,7 @@ const root=process.env.VRM_RECUPERATION_ROOT||path.join(__dirname,'../../public'
  const nav=await chromium.launch({executablePath:process.env.VRM_CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':'/opt/pw-browsers/chromium'),args:['--no-sandbox']});
  try{
   for(const width of [390,1512]){
-   const page=await nav.newPage({viewport:{width,height:900}});
+   const page=await nav.newPage({viewport:{width,height:900},locale:'fr-FR'});
    page.setDefaultTimeout(10000);
    if(width===390)await page.addInitScript(()=>Object.defineProperty(AbortSignal,'timeout',{value:undefined,configurable:true}));
    // (16 nov.) l'e-mail a été demandé dans CE navigateur (la marque de l'app) : la page ouvre le formulaire.
