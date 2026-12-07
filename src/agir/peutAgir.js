@@ -67,6 +67,9 @@ export const GESTES_AGIR = Object.freeze({
     baisser: { cap: 'baisseprix', dist: 'prix' },
     prix: { cap: 'baisseprix', dist: null },               // changer / remettre un prix (une hausse ne part jamais par la file)
     masquer: { cap: 'masquercarte', dist: 'masquer' },
+    // 5.568 (`modifannonce`, 7 déc. — Julien : « tu fais tout pareil » que Vintex) : MODIFIER une annonce (prix, titre,
+    //    description, couleurs) EN PLACE par la séquence de la page vinted.fr ; une extension plus ancienne ne le promet pas.
+    modifier: { cap: 'modifannonce', dist: 'modifier', distCap: 'modifannonce' },
     vacances: { cap: 'vacances', dist: 'vacances', distCap: 'agirtout' },
     creer: { cap: 'creervinted', dist: 'creer', distCap: 'agirtout' },
     publier: { cap: 'creervinted', dist: 'creer', distCap: 'agirtout' },
