@@ -189,8 +189,23 @@ export const recordsDe = ({ vendu, releve, partiel = false } = {}) => {
 // `c` = une ligne de « Quel compte vend le mieux » { k, plat, nom, n, eur, mediane, nDelai } ;
 // `bc` = `brutParCompte(...)[cleBrutCompte]` ou null ; `enLigne` = nombre lu | null ;
 // `tauxVente` = la règle (src/statsVentes.js) passée par l'écran.
+// (4 déc., lot parite-app) Leboncoin et Vestiaire (`c.parite`) ont leur délai et leur taux, comme Vinted (src/delaisSites.js) :
+// délai = la médiane du SITE et taux = vendues ÷ (vendues + en ligne prouvé), seulement quand le site n'a qu'UN compte sur la
+// période (`c.multi` faux) ; sinon `null` avec la raison `multi` (jamais attribués au hasard). eBay reste `undefined` (pas de date).
 export const colonneCompte = (c, bc, enLigne, tauxVente) => {
   if (!c) return null;
+  if (c.parite) {
+    const okEl = !c.multi && Number.isFinite(enLigne);
+    return {
+      k: c.k, nom: c.nom, plat: c.plat, n: c.n, eur: c.eur,
+      panier: c.n >= MIN_DONNEES ? Math.round(cents(c.eur) / c.n) / 100 : null,
+      brut: bc && bc.brut != null ? bc.brut : null, nCout: bc ? bc.nCout : 0, nFin: bc ? bc.n : 0,
+      delai: !c.multi && c.nDelai > 0 ? c.mediane : null, nDelai: c.nDelai || 0,
+      delaiRaison: c.multi ? 'multi' : !c.datesLues ? 'pasLu' : c.nDelai > 0 ? '' : 'date',
+      taux: okEl ? tauxVente(c.n, enLigne) : null, tauxRaison: c.multi ? 'multi' : okEl ? '' : 'enLigne',
+      enLigne: okEl ? enLigne : null,
+    };
+  }
   const vinted = c.plat === 'Vinted';
   return {
     k: c.k, nom: c.nom, plat: c.plat, n: c.n, eur: c.eur,

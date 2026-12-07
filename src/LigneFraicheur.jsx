@@ -24,11 +24,13 @@ import { horsLigneActif, suivreHorsLigne } from './porteHorsLigne.js';
 import { EXT_ATTENDUE, DEMANDE_REGLAGE_SOUS, useEtatEmailsComptes, useComptesExclus, fetchTranspLignes, relireTransporteursSiVieux } from './App.jsx';
 import { tr } from './i18n/index.js';
 import { trj } from './i18n/react.js';
+import { relireSiVisible } from './rythmeLectures.js';
 // (15 nov., lot fiabilite-auto) L'extension de CE navigateur en retard : la ligne le dit, le paquet à côté.
 import { useRetardIci, phraseRetardIci } from './fiabilite/Fiabilite.jsx';
 import { Bouton as BoutonNatif } from './natif/Bouton.jsx';
 
-const RELECTURE_MS = 5 * 60 * 1000;   // la ligne se revérifie toutes les 5 min, page visible
+const RELECTURE_MS = 5 * 60 * 1000;   // la ligne se revérifie toutes les 5 min, page visible (veille muette)
+const SIGNAUX_FRAICHEUR = Object.freeze(['ventes', 'achats', 'annonces', 'appareil', 'etatcompte', 'diag', 'transp', 'comptes']);
 const DEPART_MS = 1800;               // jamais pendant l'ouverture (src/AttenteEcran : ~2,5 s)
 const DEPART_MAX_MS = 15000;          // au plus tard, même si l'écran attend encore une lecture
 // Ses lectures ne doivent JAMAIS retarder celles de l'écran (mesuré au banc `chargement`, réseau lent :
@@ -94,11 +96,23 @@ export default function LigneFraicheur({ baseKO = false, comptes, onNav, publier
     const ext = (e) => { const d = e && e.detail; if (d && d.type === 'maj') plusTard(); };
     const tr = () => lireTransp(true);
     const vis = () => { if (document.visibilityState === 'visible') tic(); };
-    const t = setInterval(() => { if (document.visibilityState === 'hidden') return; relire(); lireTransp(true); }, RELECTURE_MS);
+    // (5 déc., échelle) Plus de revérification fixe toutes les 5 min tant que la veille est vivante : ce que la ligne lit
+    // (captures, appareils, état des comptes, diagnostic, transporteurs, comptes) fait signe ; la ligne se relit alors
+    // (4 s après le signal, au plus une fois par minute — une rafale de captures ne relit qu'une fois). Veille muette ⇒
+    // le minuteur de 5 min (caché : rien ; sans geste : la règle commune).
+    const relireTout = () => { relire(); lireTransp(true); };
+    const stopT = relireSiVisible(relireTout, RELECTURE_MS, { signal: SIGNAUX_FRAICHEUR, ecouter: false });
+    let dernierSignal = 0, attenteSignal = null;
+    const neuf = (e) => {
+      const d = e && e.detail;
+      if (!d || !Array.isArray(d.quoi) || !d.quoi.some((q) => q && SIGNAUX_FRAICHEUR.includes(q.quoi)) || attenteSignal) return;
+      const dans = Math.max(4000, dernierSignal + 60000 - Date.now());
+      attenteSignal = setTimeout(() => { attenteSignal = null; if (document.visibilityState === 'hidden') return; dernierSignal = Date.now(); relireTout(); }, dans);
+    };
     const m = setInterval(tic, 60000);   // « vérifié il y a N min » avance
-    window.addEventListener('vrm:ext', ext); window.addEventListener('vrm:transp-lu', tr); window.addEventListener('vrm:transp-maj', tr);
+    window.addEventListener('vrm:ext', ext); window.addEventListener('vrm:transp-lu', tr); window.addEventListener('vrm:transp-maj', tr); window.addEventListener('vrm:neuf', neuf);
     document.addEventListener('visibilitychange', vis);
-    return () => { clearInterval(t); clearInterval(m); if (attente) clearTimeout(attente); window.removeEventListener('vrm:ext', ext); window.removeEventListener('vrm:transp-lu', tr); window.removeEventListener('vrm:transp-maj', tr); document.removeEventListener('visibilitychange', vis); };
+    return () => { stopT(); clearInterval(m); if (attente) clearTimeout(attente); if (attenteSignal) clearTimeout(attenteSignal); window.removeEventListener('vrm:ext', ext); window.removeEventListener('vrm:transp-lu', tr); window.removeEventListener('vrm:transp-maj', tr); window.removeEventListener('vrm:neuf', neuf); document.removeEventListener('visibilitychange', vis); };
   }, [actif, baseKO, horsLigne, relire, lireTransp]);
 
   const maintenant = Date.now();
@@ -131,7 +145,9 @@ export default function LigneFraicheur({ baseKO = false, comptes, onNav, publier
   const g = premier ? geste(premier) : null;
   const ton = f.etat === 'retard' ? 'geste' : f.etat === 'a-jour' ? 'ok' : 'passu';
   const quand = f.verifieAt ? quandReluCourt(f.verifieAt, maintenant) : '';
-  const texte = f.etat === 'encours' ? 'Vérification de tes données…'
+  // (1er déc., chargement sans écran vide — Julien : jamais un « Chargement… » nu) En cours : une brique de squelette à la
+  // place de la phrase, dans la MÊME ligne (hauteur 44 px tenue par `.vrm-fraicheur-texte`) — la phrase vient à sa place.
+  const texte = f.etat === 'encours' ? <><span className="n-os vrm-fraicheur-os" aria-hidden="true"/><span className="vrm-sr-seul">{tr('fraicheur.verification')}</span></>
     : f.etat === 'a-jour' ? <>{tr('commun.toutJour')}{quand ? <span className="vrm-fraicheur-quand">{trj('commun.verifie', { quand: quand })}</span> : null}</>
     : f.etat === 'passu' ? <>{tr('commun.puToutVerifier')} {f.passu.join(', ')} {tr('commun.rienAffirme')} {f.passu.length > 1 ? 'eux' : tr('commun.ca')}.</>
     // (10 nov., Julien : « je trouve ça moche ») La ligne ne porte plus de phrase d'instruction : le nom et

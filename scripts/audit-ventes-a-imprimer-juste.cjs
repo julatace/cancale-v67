@@ -44,7 +44,7 @@ const MUTATIONS = {
   'inconnu-muet': [['api/_lib/depart-vente.js', "  if (depart.etat !== 'inconnu' && depart.etat !== 'incident') return null;", '  return null;']],
   'mr-label-pdf-oublie': [['api/_lib/transporteurs-lecture.js', "idPdf: it.idPdf || null } : { idPdf: it.idPdf || null });", "idPdf: null } : { idPdf: null });"]],
   'litige-tx-ignore': [['src/litiges.js', "    const o = (e.txMail ? (parTransaction(", "    const o = (false ? (parTransaction("]],
-  'frequent-sans-suivipdf': [['api/_lib/colis-frequent.js', "    `app_data?id=like.email_bord_*&meta->>suiviPdf=not.is.null", "    `app_data?id=like.email_bord_*&meta->>suiviPdfX=not.is.null"]],
+  'frequent-sans-suivipdf': [['api/_lib/colis-frequent.js', "    `app_data?id=like.${prefixeLike('email_bord_')}&meta->>suiviPdf=not.is.null", "    `app_data?id=like.${prefixeLike('email_bord_')}&meta->>suiviPdfX=not.is.null"]],
 };
 if (process.argv.includes('--prouve')) { prouver(__filename, R, MUTATIONS); return; }
 
@@ -92,7 +92,7 @@ const teste = (x, op) => {
   const i = op.indexOf('.'); const o = op.slice(0, i), v = op.slice(i + 1);
   if (o === 'eq') return x === v;
   if (o === 'neq') return x !== v;
-  if (o === 'like' || o === 'ilike') { const re = new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$', o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
+  if (o === 'like' || o === 'ilike') { const re = require('./_like.cjs').likeRegex(v, o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
   if (o === 'in') return v.replace(/^\(|\)$/g, '').split(',').map((y) => y.replace(/^"|"$/g, '')).includes(x);
   if (o === 'is') return v === 'null' ? x == null : true;
   if (o === 'not') { const r = op.slice(i + 1); if (r === 'is.null') return x != null; if (r.startsWith('in.')) return !teste(x, r); return true; }
@@ -292,7 +292,7 @@ async function etiquettePdf(lignes) {
 
   await essaie('J8 la passe « colis » de 15 min visite ces vendeurs', async () => {
     const q = fn(F, 'requetesColisDus')(NOW);
-    dit(q.some((x) => /email_bord_\*&meta->>suiviPdf=not\.is\.null/.test(x)) && q.some((x) => /harvest_\*_label_\*&meta->>tx=not\.is\.null&meta->>capturedAt=gte\./.test(x)), 'un bordereau au n° d’étiquette seul, ou une étiquette captée, fait visiter son vendeur (1re lecture sans attendre le cron du matin)', J(q.slice(-3)));
+    dit(q.some((x) => /email\\?_bord\\?_\*&meta->>suiviPdf=not\.is\.null/.test(x)) && q.some((x) => /harvest_\*_label_\*&meta->>tx=not\.is\.null&meta->>capturedAt=gte\./.test(x)), 'un bordereau au n° d’étiquette seul, ou une étiquette captée, fait visiter son vendeur (1re lecture sans attendre le cron du matin)', J(q.slice(-3)));
   });
 
   console.log(ko ? `\n❌ audit-ventes-a-imprimer-juste : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ audit-ventes-a-imprimer-juste : ${ok} verts — le colis déposé sort (le transporteur tranche), l’imprimé est « à déposer », jamais « 3 »`);

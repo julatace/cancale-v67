@@ -18,18 +18,27 @@
 :root:root:root:root:root:root body .vrm-chat-head-av .vrm-av-ini { font-size: 15px; }
 
 /* Le statut de l'extension : une ligne calme ; le point dit l'état (accent rare = à jour ; ambre = un geste à faire). */
-:root:root:root:root:root:root body .n-msg-statut { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 6px 8px 12px; border-radius: 12px;
-  background: var(--n-carte, #FFFFFF); color: var(--n-encre, #1D1D1F); font: 400 13px/1.4 var(--n-police, system-ui); min-height: 44px; box-sizing: border-box; }
-:root:root:root:root:root:root body .n-msg-statut-point { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--n-encre-3, #8E8E93); }
+/* (1er déc., debutant-2) UNE ligne d'état discrète, sans carte : point · titre court (toucher = « Pourquoi ? ») · geste · ↻.
+   La phrase entière se déplie dessous, sur demande. */
+:root:root:root:root:root:root body .n-msg-statut { margin: 0 0 6px; color: var(--n-encre-2, #3C3C43); font: 400 13px/1.4 var(--n-police, system-ui); }
+:root:root:root:root:root:root body .n-msg-statut-l { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; }
+:root:root:root:root:root:root body .n-msg-statut-point { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--n-encre-3, #8E8E93); }
 :root:root:root:root:root:root body .n-msg-statut[data-msg-statut="ok"] .n-msg-statut-point { background: var(--n-accent, currentColor); }
 /* (le jeton ambre est l'ardoise depuis le 23 nov. : la FORME du point dit l'état, la phrase en gras le nomme) */
 :root:root:root:root:root:root body .n-msg-statut[data-msg-statut="ecart"] .n-msg-statut-point { background: transparent; box-shadow: inset 0 0 0 2px var(--n-ambre, currentColor); }
 :root:root:root:root:root:root body .n-msg-statut[data-msg-statut="injoignable"] .n-msg-statut-point { background: transparent; box-shadow: inset 0 0 0 2px var(--n-encre-2, #3C3C43); }
-:root:root:root:root:root:root body .n-msg-statut-t { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; column-gap: 6px; row-gap: 1px; align-items: baseline; }
-:root:root:root:root:root:root body .n-msg-statut-t b { font-weight: 600; }
-:root:root:root:root:root:root body .n-msg-statut-phrase { color: var(--n-encre-2, #3C3C43); }
-:root:root:root:root:root:root body .n-msg-statut-quand { color: var(--n-encre-2, #3C3C43); font-size: 12px; font-variant-numeric: tabular-nums; }
-:root:root:root:root:root:root body .n-msg-statut .n-bouton { flex: none; min-height: 44px; }
+:root:root:root:root:root:root body .n-msg-statut-t { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 0; padding: 0; margin: 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+:root:root:root:root:root:root body .n-msg-statut-t > b { font-weight: 600; color: var(--n-encre, #1D1D1F); overflow: hidden; text-overflow: ellipsis; }
+:root:root:root:root:root:root body .n-msg-statut-compte { overflow: hidden; text-overflow: ellipsis; }
+:root:root:root:root:root:root body .n-msg-statut-quand { color: var(--n-encre-2, #3C3C43); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root:root:root:root:root:root body .n-msg-statut-aide { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--n-separateur, #D4D4D8); font-size: 11px; font-weight: 600; color: var(--n-encre-2, #3C3C43); }
+:root:root:root:root:root:root body .n-msg-statut-t:focus-visible, :root:root:root:root:root:root body .n-msg-statut-geste:focus-visible { outline: 2px solid var(--n-encre, #1D1D1F); outline-offset: 2px; border-radius: 8px; }
+:root:root:root:root:root:root body .n-msg-statut-geste { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--n-encre, #1D1D1F);
+  font: 600 13px/1 var(--n-police, system-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+:root:root:root:root:root:root body .n-msg-statut .n-bouton-icone-seule { flex: none; }
+:root:root:root:root:root:root body .n-msg-statut-phrase { margin: 0 0 4px 16px; color: var(--n-encre-2, #3C3C43); }
 
 /* Le filtre Site + Compte : la rangée de puces des autres onglets, le bouton « Compte » et « Relire eBay » dessous. */
 :root:root:root:root:root:root body .n-msg-filtres { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; min-width: 0; }
@@ -59,3 +68,247 @@
 :root:root:root:root:root:root body .vrm-mp-contre-forcer input { width: 20px; height: 20px; flex: none; }
 :root:root:root:root:root:root body .vrm-mp-contre-l { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 :root:root:root:root:root:root body .vrm-mp-panneau { display: inline-flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+
+/* (1er déc., debutant-2) L'état vide du volet de droite, à l'ordinateur : une illustration légère au trait, la phrase, la promesse. */
+:root:root:root:root:root:root body .vrm-chat-empty.n-msg-vide { gap: 10px; padding: 24px; text-align: center; border: 0; background: transparent; }
+:root:root:root:root:root:root body .n-msg-vide-ill { color: var(--n-encre-3, #A1A1AA); margin-bottom: 6px; }
+:root:root:root:root:root:root body .n-msg-vide-t { font: 600 17px/1.3 var(--n-police, system-ui); color: var(--n-encre, #1D1D1F); }
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   MESSAGES BEAUX ET CLAIRS (3 déc. 2026)
+   Julien : « les graphismes dans les messages sont moches et ce n'est pas clair quand un message est envoyé, quand on
+   refuse ou accepte une offre […] il faut que tu fasses quelque chose de beaucoup plus beau. »
+   · Palette : graphite #22262B (fond), cartes #2E3339, VERT #5BD68F rare — seulement « envoyé ✓ » et « offre acceptée ».
+     Ni bleu, ni violet, ni orange, ni ambre ; rouge réservé au doublon de N° (rien ici).
+   · Bulles nettes : la sienne en ardoise #474E56 à droite (5 déc. ; claire avant), celle de l'acheteur en carte graphite à gauche.
+   · Chaque envoi porte son ÉTAT sous la bulle (`.vrm-mb-etat`) : en file → envoi… → envoyé ✓ · heure ; échec + raison +
+     Réessayer. Après un geste d'offre : « Offre acceptée · 45 € », « Refusée », « Contre-offre envoyée · 50 € », horodatés.
+   · La carte d'offre : le montant en grand, l'ancien prix barré, l'acheteur ; Accepter / Contre-offre / Refuser.
+   Spécificité haute exprès : les couches d'avant (`styles-refonte-ms.css`, `styles-mineral.css`, `@layer vrm-premium`)
+   peignent le fil avec `!important`. Tout est rangé sous `.vrm-chat-panel` ou `.vrm-mb-*` : rien d'autre ne change.
+   ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── les jetons : sombre par défaut (l'apparence de VRM), clair au choix ── */
+:root .vrm-chat-panel, :root .vrm-mb {
+  --mb-fond: #22262B; --mb-carte: #2E3339; --mb-carte-2: #383E45; --mb-encre: #F3F4F6; --mb-gris: #A3AAB3; --mb-filet: rgb(255 255 255 / .08);
+  /* (5 déc., Julien : « passe en ardoise ») SA bulle en ardoise foncée au texte blanc (8,4:1), le bouton plein (Accepter, Envoyer)
+     en ardoise claire au texte encre (12,0:1) — plus de vert ni de blanc pour l'accent ; le vert reste « envoyé ✓ » / « acceptée ». */
+  --mb-moi: #474E56; --mb-sur-moi: #FFFFFF; --mb-plein: #C9D6E3; --mb-sur-plein: #16181D; --mb-vert: #5BD68F; --mb-vert-fond: rgb(91 214 143 / .14); --mb-ombre: 0 1px 0 rgb(255 255 255 / .04) inset, 0 12px 28px -16px rgb(0 0 0 / .7);
+}
+:root[data-theme="light"] .vrm-chat-panel, :root[data-theme="light"] .vrm-mb {
+  --mb-fond: #EEF0F2; --mb-carte: #FFFFFF; --mb-carte-2: #E4E7EB; --mb-encre: #22262B; --mb-gris: #5E6670; --mb-filet: rgb(34 38 43 / .08);
+  --mb-moi: #22262B; --mb-sur-moi: #F3F4F6; --mb-plein: #22262B; --mb-sur-plein: #F3F4F6; --mb-vert: #1E8A50; --mb-vert-fond: rgb(30 138 80 / .10); --mb-ombre: 0 1px 2px rgb(34 38 43 / .06), 0 10px 24px -14px rgb(34 38 43 / .22);
+}
+
+/* ── le panneau : un fond graphite uni, la barre et le pied dans la même matière ── */
+:root:root body .vrm-chat-panel.vrm-chat-panel { background: var(--mb-fond) !important; color: var(--mb-encre) !important; }
+:root:root body .vrm-chat-panel .vrm-chat-head.vrm-chat-head,
+:root:root body .vrm-chat-panel .vrm-chat-foot.vrm-chat-foot { background: color-mix(in srgb, var(--mb-fond) 86%, transparent) !important; box-shadow: inset 0 -.5px 0 var(--mb-filet) !important; }
+:root:root body .vrm-chat-panel .vrm-chat-foot.vrm-chat-foot { box-shadow: inset 0 .5px 0 var(--mb-filet) !important; }
+:root:root body .vrm-chat-panel .vrm-chat-head-n { color: var(--mb-encre) !important; }
+:root:root body .vrm-chat-panel .vrm-chat-head-s { color: var(--mb-gris) !important; }
+:root:root body .vrm-chat-panel .vrm-chat-history { padding: 16px 16px 20px !important; gap: 6px !important; }
+
+/* le séparateur de jour : une petite étiquette centrée, sans fond */
+:root:root body .vrm-chat-panel .vrm-chat-jour { align-self: center !important; margin: 12px 0 6px !important; padding: 0 !important; background: none !important;
+  color: var(--mb-gris) !important; font: 600 12px/16px var(--vrm-police, system-ui) !important; letter-spacing: .02em !important; text-transform: none !important; }
+
+/* ── les bulles ── */
+:root:root body .vrm-chat-panel .vrm-bulle.vrm-bulle { max-width: min(78%, 480px) !important; padding: 9px 14px 7px !important; border-radius: 20px !important;
+  font: 400 16px/22px var(--vrm-police, system-ui) !important; letter-spacing: -.005em !important; box-shadow: none !important; border: 0 !important; }
+:root:root body .vrm-chat-panel .vrm-bulle.vrm-bulle[data-bulle="acheteur"] { background: var(--mb-carte) !important; color: var(--mb-encre) !important; border-bottom-left-radius: 6px !important; }
+:root:root body .vrm-chat-panel .vrm-bulle.vrm-bulle[data-bulle="moi"] { background: var(--mb-moi) !important; color: var(--mb-sur-moi) !important; -webkit-text-fill-color: var(--mb-sur-moi) !important; border-bottom-right-radius: 6px !important; }
+:root:root body .vrm-chat-panel .vrm-bulle .vrm-bulle-h { margin-top: 2px !important; font: 500 11px/14px var(--vrm-police, system-ui) !important; font-variant-numeric: tabular-nums !important; opacity: .6 !important; }
+:root:root body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi .vrm-bulle-h { -webkit-text-fill-color: var(--mb-sur-moi) !important; color: var(--mb-sur-moi) !important; }
+:root:root body .vrm-chat-panel .vrm-chat-event { color: var(--mb-gris) !important; font-size: 13px !important; text-align: center !important; }
+
+/* l'évènement d'offre déjà tranchée, dans le fil : une ligne centrée, l'état et le montant */
+:root:root body .vrm-chat-panel .vrm-chat-offer-event { align-self: center !important; min-width: 220px !important; padding: 10px 14px !important; border-radius: 16px !important;
+  background: var(--mb-carte) !important; color: var(--mb-encre) !important; border: 0 !important; box-shadow: none !important; }
+:root:root body .vrm-chat-panel .vrm-chat-offer-event strong { font-variant-numeric: tabular-nums !important; }
+:root:root body .vrm-chat-panel .vrm-chat-offer-event[data-offer-status="acceptee"] strong { color: var(--mb-vert) !important; }
+
+/* ── l'ÉTAT d'un envoi ou d'un geste : icône · mot · heure (et la raison dessous, s'il y en a une) ── */
+.vrm-mb-etat { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 2px; margin: 4px 4px 0; padding: 0;
+  font: 600 12px/16px var(--vrm-police, system-ui); color: var(--mb-gris, #A3AAB3); font-variant-numeric: tabular-nums; }
+.vrm-mb-etat .n-glyphe { display: inline-flex; flex: none; }
+.vrm-mb-etat time { font-weight: 500; opacity: .85; }
+.vrm-mb-etat-raison { flex-basis: 100%; font-weight: 400; line-height: 17px; color: var(--mb-gris, #A3AAB3); text-wrap: pretty; }
+.vrm-mb-etat[data-mb-ton="ok"] { color: var(--mb-vert, #5BD68F); }
+.vrm-mb-etat[data-mb-ton="echec"], .vrm-mb-etat[data-mb-ton="doute"] { color: var(--mb-encre, #F3F4F6); }
+.vrm-mb-etat[data-mb-ton="file"] .n-glyphe { animation: vrm-mb-respire 1.6s ease-in-out infinite; }
+@keyframes vrm-mb-respire { 50% { opacity: .35; } }
+/* un état de GESTE (offre acceptée, refusée, contre-offre) : une pastille posée, pas une phrase grise */
+.vrm-mb-etat[data-mb-forme="geste"] { display: flex; justify-content: center; margin: 4px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--mb-carte-2, #383E45);
+  color: var(--mb-encre, #F3F4F6); font-size: 14px; line-height: 18px; text-align: center; }
+.vrm-mb-etat[data-mb-forme="geste"][data-mb-ton="ok"] { background: var(--mb-vert-fond, rgb(91 214 143 / .14)); color: var(--mb-vert, #5BD68F); }
+/* « Refusée » est fait, pas une bonne nouvelle : neutre (le vert reste pour « envoyé » et « acceptée ») */
+.vrm-mb-etat[data-mb-forme="geste"][data-mb-ton="ok"][data-mb-neutre] { background: var(--mb-carte-2, #383E45); color: var(--mb-encre, #F3F4F6); }
+.vrm-mb-etat[data-mb-ton="ok"][data-mb-neutre] { color: var(--mb-encre, #F3F4F6); }
+.vrm-mb-reessayer { display: inline-grid; place-items: center; min-height: 44px; margin: -14px 0 -14px 2px; padding: 0 6px; border: 0; background: none; cursor: pointer;
+  font: 700 12px/16px var(--vrm-police, system-ui); color: var(--mb-encre, #F3F4F6); text-decoration: underline; text-underline-offset: 3px; touch-action: manipulation; }
+.vrm-mb-reessayer:focus-visible { outline: 2px solid var(--mb-encre, #F3F4F6); outline-offset: -8px; border-radius: 8px; }
+
+/* ── les envois de cette visite : SA bulle, à droite, au-dessus du champ, avec son état ── */
+.vrm-mb-envois { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding: 2px 0 6px; }
+.vrm-mb-envoi { display: flex; flex-direction: column; align-items: flex-end; max-width: min(82%, 480px); animation: vrm-mb-entre 180ms cubic-bezier(.32,.72,0,1) both; }
+.vrm-mb-envoi-b { box-sizing: border-box; max-width: 100%; padding: 9px 14px; border-radius: 20px 20px 6px 20px; background: var(--mb-moi, #F3F4F6); color: var(--mb-sur-moi, #22262B);
+  font: 400 16px/22px var(--vrm-police, system-ui); white-space: pre-wrap; overflow-wrap: anywhere; }
+.vrm-mb-envoi[data-mb-ton="file"] .vrm-mb-envoi-b { opacity: .72; }
+.vrm-mb-envoi[data-mb-ton="echec"] .vrm-mb-envoi-b { background: transparent; color: var(--mb-encre, #F3F4F6); box-shadow: inset 0 0 0 1.5px var(--mb-gris, #A3AAB3); }
+@keyframes vrm-mb-entre { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* ── la carte d'offre : le montant en grand, l'ancien prix barré, l'acheteur, puis les trois gestes ── */
+:root:root body .vrm-chat-panel .vrm-mp-offre { background: var(--mb-carte) !important; color: var(--mb-encre) !important; box-shadow: var(--mb-ombre) !important; border-radius: 22px !important; padding: 16px !important; }
+:root:root body .vrm-chat-panel .vrm-mp-offre-qui { color: var(--mb-gris) !important; font-weight: 600 !important; }
+:root:root body .vrm-chat-panel .vrm-mp-offre-de { color: var(--mb-gris) !important; font-size: 15px !important; font-weight: 600 !important; }
+:root:root body .vrm-chat-panel .vrm-mp-offre-prix > b { font-size: 34px !important; line-height: 40px !important; letter-spacing: -.03em !important; color: var(--mb-encre) !important; }
+:root:root body .vrm-chat-panel .vrm-mp-offre-affiche { color: var(--mb-gris) !important; font-size: 17px !important; }
+:root:root body .vrm-chat-panel .vrm-mp-puce { background: var(--mb-carte-2) !important; color: var(--mb-encre) !important; box-shadow: none !important; }
+:root:root body .vrm-chat-panel .vrm-mp-gestes .n-bouton { border-radius: 14px !important; }
+:root:root body .vrm-chat-panel .vrm-mp-gestes .n-bouton[data-n-variante="plein"], :root:root body .vrm-chat-panel .vrm-mp-gestes .vrm-mp-accepter .n-bouton,
+:root:root body .vrm-chat-panel .vrm-mp-gestes .n-bouton.vrm-mp-accepter { background: var(--mb-plein) !important; color: var(--mb-sur-plein) !important; }
+:root:root body .vrm-chat-panel .vrm-mp-gestes .n-bouton.vrm-mp-refuser, :root:root body .vrm-chat-panel .vrm-mp-gestes .vrm-mp-refuser .n-bouton { background: var(--mb-carte-2) !important; color: var(--mb-encre) !important; }
+:root:root body .vrm-chat-panel .vrm-mp-gestes .vrm-mp-autre-prix { color: var(--mb-encre) !important; }
+
+/* ── le champ : une pilule graphite, le bouton d'envoi rond clair ── */
+:root:root body .vrm-chat-panel .vrm-mp-compose textarea.vrm-mp-champ { background: var(--mb-carte) !important; color: var(--mb-encre) !important; border-color: var(--mb-filet) !important; caret-color: var(--mb-encre) !important; }
+:root:root body .vrm-chat-panel .vrm-mp-compose textarea.vrm-mp-champ::placeholder { color: var(--mb-gris) !important; }
+:root:root body .vrm-chat-panel .vrm-mp-compose textarea.vrm-mp-champ:focus { border-color: var(--mb-gris) !important; box-shadow: 0 0 0 3px var(--mb-filet) !important; }
+:root:root body .vrm-chat-panel .vrm-mp-compose .n-bouton.vrm-mp-envoyer.vrm-mp-envoyer { background: var(--mb-plein) !important; color: var(--mb-sur-plein) !important; }
+:root:root body .vrm-chat-panel .vrm-mp-compose .n-bouton.vrm-mp-envoyer.vrm-mp-envoyer[data-mp-vide] { background: var(--mb-carte-2) !important; color: var(--mb-gris) !important; }
+:root:root body .vrm-chat-panel .vrm-mp-rr { background: var(--mb-carte) !important; color: var(--mb-encre) !important; }
+:root:root body .vrm-chat-panel .vrm-mp-compose-ro-l { background: var(--mb-carte) !important; color: var(--mb-gris) !important; }
+
+@media (prefers-reduced-motion: reduce) { .vrm-mb-envoi { animation: none; } .vrm-mb-etat[data-mb-ton="file"] .n-glyphe { animation: none; } }
+
+/* Les couches d'avant peignent SA bulle par variables (et en couche, où leur `!important` gagne) : les variables sont posées
+   sur la bulle elle-même, pour que toutes ces couches peignent la bulle claire (encre graphite), jamais l'ancien vert. */
+.vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi > .vrm-bulle, .vrm-chat-panel .vrm-bulle[data-bulle="moi"] {
+  --sb-plein-fond: var(--mb-moi); --sb-plein-encre: var(--mb-sur-moi); --sb-encre: var(--mb-moi); --sb-sur-encre: var(--mb-sur-moi);
+  --ap-plein: var(--mb-moi); --ap-sur-plein: var(--mb-sur-moi); --vrm-ink: var(--mb-moi); --vrm-bg: var(--mb-sur-moi); --d-encre: var(--mb-moi); --d-carte: var(--mb-sur-moi); }
+:root:root:root:root:root:root:root body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi > .vrm-bulle.vrm-bulle { background: var(--mb-moi) !important; color: var(--mb-sur-moi) !important; }
+/* le nom de l'acheteur tient sur UNE ligne (il se coupait au milieu : « acheteuse_le / a ») */
+:root:root body .vrm-chat-panel .vrm-chat-head-n { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; min-width: 0 !important; }
+:root:root:root body .vrm-chat-panel button.vrm-mb-reessayer { height: 44px !important; min-height: 44px !important; padding: 0 6px !important; margin: -14px 0 -14px 2px !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   MESSAGES BEAUX, 2e PASSE (3 déc. 2026) — les défauts nets vus sur les captures, et Julien : « simple, minimaliste, beau ».
+   Bulles nettes, un petit état sous chaque envoi, l'offre en UNE carte calme ; aucun bouton cerclé, aucune pilule.
+   Dans la couche `n-anciens` exprès : pour un `!important`, une couche déclarée tôt (index.html) gagne sur les suivantes
+   (`vrm-v2` coupait le pseudo au milieu du mot, `vrm-verre` cerclait les boutons de l'en-tête). Rien hors du fil et de la liste.
+   ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+@layer n-anciens {
+  /* ── l'en-tête : une ligne — retour · avatar · pseudo « … » / sous-titre « … » · icônes rondes discrètes ── */
+  :root:root body .vrm-chat-panel > .vrm-chat-head.vrm-chat-head { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; gap: 8px !important;
+    min-height: 56px !important; max-height: 64px !important; padding: 6px 8px 6px 4px !important; box-sizing: border-box !important; border: 0 !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-chat-head-t { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 1px !important; overflow: hidden !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-chat-head-n { display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    overflow-wrap: normal !important; word-break: normal !important; font: 600 16px/20px var(--vrm-police, system-ui) !important; letter-spacing: -.01em !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-chat-head-n * { white-space: nowrap !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-chat-head-s { display: flex !important; flex-wrap: nowrap !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important;
+    font: 400 13px/17px var(--vrm-police, system-ui) !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-chat-head-titre { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head :is(.vrm-chat-head-sep, .vrm-chat-head-compte) { flex: none !important; white-space: pre !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head :is(.vrm-chat-back, .vrm-mb-ico) { flex: none !important; display: grid !important; place-items: center !important; width: 44px !important; height: 44px !important;
+    min-width: 44px !important; min-height: 44px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 50% !important; background: transparent !important;
+    box-shadow: none !important; color: var(--mb-encre) !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-mb-ico { color: var(--mb-gris) !important; }
+  /* (un ancien style cachait l'icône de « Masquer » sous 420 px, quand le mot restait) */
+  :root:root body .vrm-chat-panel > .vrm-chat-head .vrm-mb-ico svg { display: block !important; width: 20px !important; height: 20px !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head :is(.vrm-chat-back, .vrm-mb-ico):hover { background: var(--mb-carte) !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-head :is(.vrm-chat-back, .vrm-mb-ico):focus-visible { outline: 2px solid var(--mb-encre) !important; outline-offset: -2px !important; }
+
+  /* ── l'article : une rangée calme sous l'en-tête (photo · modèle / prix · N°) ; le fil commence DESSOUS, avec un fondu ── */
+  :root:root body .vrm-chat-panel > .vrm-chat-paire.vrm-chat-paire { display: grid !important; grid-template-columns: 44px minmax(0, 1fr) auto !important; grid-template-areas: "ph nom num" "ph ligne num" !important;
+    column-gap: 12px !important; row-gap: 1px !important; align-items: center !important; margin: 2px 12px 0 !important; padding: 8px 12px 8px 8px !important; border: 0 !important; border-radius: 16px !important;
+    background: var(--mb-carte) !important; background-image: none !important; box-shadow: none !important; flex: none !important; margin-bottom: 6px !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .vrm-chat-paire-t { display: contents !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .vrm-chat-paire-n { grid-area: nom !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    font: 600 15px/20px var(--vrm-police, system-ui) !important; color: var(--mb-encre) !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .vrm-chat-paire-l { grid-area: ligne !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    font: 400 13px/17px var(--vrm-police, system-ui) !important; color: var(--mb-gris) !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .vrm-chat-paire-prix { color: var(--mb-encre) !important; font-weight: 600 !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .vrm-chat-paire-numero { grid-area: num !important; align-self: center !important; }
+  :root:root body .vrm-chat-panel .vrm-mb-miniature { grid-area: ph !important; display: grid !important; place-items: center !important; width: 44px !important; height: 44px !important; margin: 0 !important;
+    border-radius: 12px !important; overflow: hidden !important; background: var(--mb-carte-2) !important; color: var(--mb-gris) !important; }
+  :root:root body .vrm-chat-panel .vrm-mb-miniature img { width: 44px !important; height: 44px !important; object-fit: cover !important; border-radius: 0 !important; display: block !important; }
+  /* sans photo : le glyphe « image » du jeu commun, gris sur le ton de la carte — aucun objet dessiné (on vend de tout) */
+  :root:root body .vrm-chat-panel .vrm-mb-miniature .vrm-mb-repli { display: grid !important; place-items: center !important; color: var(--mb-gris) !important; }
+  :root:root body .vrm-chat-panel .vrm-mb-miniature .vrm-mb-repli svg { display: block !important; width: 20px !important; height: 20px !important; }
+  :root:root body .vrm-chat-panel > .vrm-chat-history.vrm-chat-history { padding-top: 0 !important; }
+  /* le fondu : une bande collée en haut du fil — ce qui défile s'efface sous l'article, jamais coupé net ni recouvert */
+  :root:root body .vrm-chat-panel > .vrm-chat-history.vrm-chat-history::before { content: '' !important; position: sticky !important; top: 0 !important; z-index: 2 !important; display: block !important;
+    flex: none !important; height: 16px !important; margin: 0 -16px !important; pointer-events: none !important; background: linear-gradient(var(--mb-fond), transparent) !important; }
+
+  /* ── la carte d'offre : le montant, UNE ligne d'aide, « Pourquoi ? », puis Accepter (plein) et deux gestes secondaires ── */
+  :root:root body .vrm-chat-panel .vrm-mp-offre .vrm-mp-offre-aide { margin: 2px 0 0 !important; font: 500 13px/18px var(--vrm-police, system-ui) !important; color: var(--mb-gris) !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-offre [data-mp-offre-detail] { margin: 2px 0 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-offre [data-mp-offre-detail] > summary { min-height: 32px !important; display: flex !important; align-items: center !important; color: var(--mb-gris) !important;
+    font: 500 13px/18px var(--vrm-police, system-ui) !important; cursor: pointer !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-offre [data-mp-offre-detail] .vrm-mp-offre-puces { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; margin: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-offre [data-mp-offre-detail] .vrm-mp-puce { display: flex !important; align-items: center !important; gap: 4px !important; min-height: 0 !important; padding: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--mb-encre) !important; font: 400 13px/19px var(--vrm-police, system-ui) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes.vrm-mp-gestes { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin-top: 4px !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-offre .vrm-chat-offre-actions { margin: 4px 0 0 !important; padding: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-offre [data-mp-offre-detail] > summary { padding: 0 !important; margin: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > * { grid-column: 1 / -1 !important; min-width: 0 !important; margin: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-gestes-l { display: contents !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-gestes-l > * { grid-column: 1 / -1 !important; min-width: 0 !important; margin: 0 !important; order: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-gestes-l > :has(.vrm-mp-refuser) { order: 2 !important; }
+  /* drapeau `data-mp-contre` (Agir.jsx) = la contre-offre est rendue : plus de `:has()` non-sujet */ :root:root body .vrm-chat-panel .vrm-mp-gestes[data-mp-contre] > .vrm-mp-gestes-l > :has(.vrm-mp-refuser) { grid-column: 2 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-contre-autre { order: 1 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > .vrm-mp-contre-autre:not(:has(.vrm-mp-contre-saisie)) { grid-column: 1 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes > :is(p, .vrm-mb-etat, .vrm-agir-issue) { order: 3 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes .n-bouton-bloc { display: block !important; width: 100% !important; margin: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-accepter, button.vrm-mp-refuser, button.vrm-mp-autre-prix) { width: 100% !important; height: 44px !important; min-height: 44px !important;
+    margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 14px !important; box-shadow: none !important; background-image: none !important;
+    font: 600 15px/20px var(--vrm-police, system-ui) !important; letter-spacing: -.005em !important; text-decoration: none !important; justify-content: center !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes button.vrm-mp-accepter { background-color: var(--mb-plein) !important; color: var(--mb-sur-plein) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-refuser, button.vrm-mp-autre-prix) { background-color: var(--mb-carte-2) !important; color: var(--mb-encre) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-accepter, button.vrm-mp-refuser, button.vrm-mp-autre-prix) * { color: inherit !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-accepter, button.vrm-mp-refuser, button.vrm-mp-autre-prix):active { transform: scale(.98) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-gestes :is(button.vrm-mp-accepter, button.vrm-mp-refuser, button.vrm-mp-autre-prix):focus-visible { outline: 2px solid var(--mb-encre) !important; outline-offset: 2px !important; }
+
+  /* « Proposer une offre » (aucune offre reçue) : un bouton secondaire plein, sans trait — comme Contre-offre et Refuser */
+  :root:root body .vrm-chat-panel .vrm-mp-faire-offre button.vrm-mp-autre-prix { width: 100% !important; height: 44px !important; min-height: 44px !important; border: 0 !important; border-radius: 14px !important;
+    box-shadow: none !important; background: var(--mb-carte) !important; color: var(--mb-encre) !important; font: 600 15px/20px var(--vrm-police, system-ui) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-faire-offre button.vrm-mp-autre-prix * { color: inherit !important; }
+  /* le jour : un mot centré, sans pastille */
+  :root:root body .vrm-chat-panel .vrm-chat-jour.vrm-chat-jour { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; color: var(--mb-gris) !important;
+    font: 600 12px/16px var(--vrm-police, system-ui) !important; }
+
+  /* ── les réponses rapides : une rangée calme qui défile — icône + mot, sans pilule ── */
+  :root:root body .vrm-chat-panel .vrm-mp-puces { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important; gap: 2px !important; padding: 0 !important;
+    margin: 0 0 2px !important; scrollbar-width: none !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-puces::-webkit-scrollbar { display: none !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-puces .vrm-mp-rr { flex: none !important; display: flex !important; align-items: center !important; gap: 6px !important; height: 44px !important; min-height: 44px !important;
+    padding: 0 10px !important; border: 0 !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; color: var(--mb-encre) !important;
+    font: 600 14px/18px var(--vrm-police, system-ui) !important; white-space: nowrap !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-puces .vrm-mp-rr .n-glyphe { color: var(--mb-gris) !important; display: flex !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-puces .vrm-mp-rr:hover { background: var(--mb-carte) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-puces .vrm-mp-rr[aria-disabled="true"] { color: var(--mb-gris) !important; }
+  :root:root body .vrm-chat-panel .vrm-mp-puces .vrm-mp-rr:focus-visible { outline: 2px solid var(--mb-encre) !important; outline-offset: -2px !important; }
+
+  /* ── la bulle « En file » : opaque et lisible, une onde lente qui dit « ça part » ── */
+  :root:root body .vrm-chat-panel .vrm-mb-envoi[data-mb-ton="file"] .vrm-mb-envoi-b { opacity: 1 !important; background-color: var(--mb-carte-2) !important; color: var(--mb-encre) !important;
+    background-image: linear-gradient(100deg, transparent 35%, var(--mb-filet) 50%, transparent 65%) !important; background-size: 250% 100% !important; animation: vrm-mb-onde 1.6s ease-in-out infinite !important; }
+  :root:root body .vrm-chat-panel button.vrm-mb-reessayer { height: 44px !important; min-height: 44px !important; }
+
+  /* ── la liste des conversations : avatar · nom (N°) · heure / aperçu du dernier message · l'offre en texte calme ── */
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-1 { display: flex !important; align-items: baseline !important; gap: 6px !important; min-width: 0 !important; }
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-1 > b { flex: 0 1 auto !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-1 > .vg-fil-plaque { flex: none !important; align-self: center !important; }
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-1 > .vg-fil-quand { flex: none !important; margin-left: auto !important; display: flex !important; align-items: center !important; gap: 6px !important; }
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-2 { display: flex !important; flex-wrap: nowrap !important; align-items: baseline !important; gap: 8px !important; min-width: 0 !important; margin-top: 2px !important; }
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-apercu { flex: 1 1 auto !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    font: 400 14px/19px var(--vrm-police, system-ui) !important; color: var(--n-encre-2, #A3AAB3) !important; }
+  :root:root body [data-fils-tous] button[data-fil][data-nonlu="1"] .vg-fil-apercu { color: var(--n-encre, #F3F4F6) !important; font-weight: 600 !important; }
+  :root:root body [data-fils-tous] button[data-fil] .vg-fil-badge-offre { flex: none !important; font: 600 13px/19px var(--vrm-police, system-ui) !important; color: var(--n-encre, #F3F4F6) !important;
+    font-variant-numeric: tabular-nums !important; white-space: nowrap !important; background: none !important; padding: 0 !important; border: 0 !important; }
+}
+@keyframes vrm-mb-onde { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  @layer n-anciens { :root:root body .vrm-chat-panel .vrm-mb-envoi[data-mb-ton="file"] .vrm-mb-envoi-b { animation: none !important; } }
+}

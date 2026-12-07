@@ -11,6 +11,7 @@
 //  `--mutation` : somme de contrôle désactivée (toute tuile est « lue ») ⇒ des faux positifs DOIVENT apparaître.
 //  Captures : docs/design/avant-apres/en-attente-filigrane-{avant,apres}.png (une photo inventée, avant / après).
 // ════════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');

@@ -103,7 +103,7 @@ const CHAINES = [
   ['republier-neutre', 'republier', [...F800, ['reglee', REGLEE_NEUTRE], ...F800]],
   ['republier-regle', 'republier', [...F800, ['reglee', { rot: 3, bright: 1.1, contrast: 1.1, sat: 1.2, zoom: 1.1 }], ...F800]],
   ['republier-max', 'republier', [...F800, ['reglee', { rot: 15, bright: 1.3, contrast: 1.3, sat: 1.6, zoom: 1.5 }], ...F800]],
-  // Republier AVEC la marque reposée après le réglage (5.496.0 : `marqueApresReglage` de l'extension, refait ici)
+  // Republier AVEC la marque reposée après le réglage (5.565.0 : `marqueApresReglage` de l'extension, refait ici)
   ['republier-regle+remarque', 'republier', [...F800, ['reglee_marque', { rot: 3, bright: 1.1, contrast: 1.1, sat: 1.2, zoom: 1.1 }], ...F800]],
   ['republier-max+remarque', 'republier', [...F800, ['reglee_marque', { rot: 15, bright: 1.3, contrast: 1.3, sat: 1.6, zoom: 1.5 }], ...F800]],
   // Le studio de l'app : « Améliorer en un geste » (lumière, fond uniforme, recadrage — ameliorerPixels), puis la marque du

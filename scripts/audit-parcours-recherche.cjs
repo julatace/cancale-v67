@@ -188,7 +188,8 @@ if (PROUVE) prouver();
 
   // ════════ B · LES BRANCHEMENTS ═════════════════════════════════════════════
   const lire = (f) => { try { return fs.readFileSync(path.join(RACINE, f), 'utf8'); } catch (_) { return ''; } };
-  const app = lire('src/App.jsx'), compta = lire('src/ecrans/Comptabilite.jsx'), branche = lire('src/aujourdhui/StatsBranche.jsx'), pil = lire('src/natif/ecrans/StatsPilotage.jsx');
+  // (2 déc., budget-demarrage) App.jsx recollé : la loupe vit dans src/ecrans/PanneauRecherche.jsx, chargée à la demande
+  const app = require('./_source-app.cjs').sourceApp(RACINE), compta = lire('src/ecrans/Comptabilite.jsx'), branche = lire('src/aujourdhui/StatsBranche.jsx'), pil = lire('src/natif/ecrans/StatsPilotage.jsx');
   dit(/ouvertureDirecte\(trouve, qBrut/.test(app) && /onPaste=\{/.test(app) && /collerOuvrir\.current/.test(app), 'B1 la loupe : le code COLLÉ ouvre son objet (jamais en tapant)');
   dit(/annoncesEbay: annoncesEbayGs/.test(app) && /numEbayLu\(a && a\.sku/.test(app), 'B2 les annonces eBay indexées par SKU, N° par la règle d’identité');
   dit(/gestes: ex \? ex\.gestes : undefined, repubs: ex \? ex\.repubs : undefined/.test(app) && /id=like\.journal_vrm_\*&select=id,e:data->e/.test(app), 'B3 la fiche lit le journal en projection (jamais select=data) et le passe à la ligne de temps');

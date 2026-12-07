@@ -15,6 +15,7 @@
 //  `--mutation=cle` : la forme du signal ne dépend plus de la clé ⇒ S doit rougir. `--mutation=somme` : somme de contrôle
 //  retirée ⇒ F doit rougir. Lancer : node scripts/bancs/marque-cle.cjs (lourd : via le créneau partagé).
 // ════════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');

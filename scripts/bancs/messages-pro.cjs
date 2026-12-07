@@ -226,10 +226,12 @@ function mesurer() {
       const mb = await pg.evaluate(mesurer).catch((e) => ({ err: String(e) }));
       if (process.env.PROBE) console.log(await pg.evaluate(fs.readFileSync(process.env.PROBE, 'utf8')).catch((e) => String(e)));
       dit(fb && fb.agir === 'lecture', `${nom} B : la porte dit « lecture seule »`, JSON.stringify(fb));
-      dit(mb && mb.bandeaux === 1 && mb.fois === 1 && mb.raisonsBoutons === 0 && /atelier_b/.test(mb.raison), `${nom} B : la raison écrite UNE fois (le bandeau), aucune sous les boutons`, JSON.stringify(mb && { b: mb.bandeaux, f: mb.fois, rb: mb.raisonsBoutons, r: mb.raison }));
-      dit(mb && mb.ouvrir, `${nom} B : « Ouvrir Vinted » dans le bandeau`);
+      // (1er déc., debutant-2) La raison se dit UNE fois, là où l'on veut écrire : le champ fermé (« Pour répondre, ouvre Vinted sur
+      // atelier_b. »), plus un bandeau en tête — la même règle (une fois par écran, aucune sous les boutons).
+      dit(mb && mb.bandeaux === 0 && mb.fois === 1 && mb.raisonsBoutons === 0 && /atelier_b/.test(mb.raison), `${nom} B : la raison écrite UNE fois (le champ), aucune sous les boutons`, JSON.stringify(mb && { b: mb.bandeaux, f: mb.fois, rb: mb.raisonsBoutons, r: mb.raison }));
+      dit(mb && mb.ouvrir, `${nom} B : « Ouvrir Vinted » à côté de la raison`);
       dit(mb && mb.offreGestes.length >= 2 && mb.offreGestes.every((x) => x === 'lecture:true'), `${nom} B : Accepter / Refuser visibles et éteints`, mb && JSON.stringify(mb.offreGestes));
-      dit(mb && !mb.champ && mb.barre === 'bandeau', `${nom} B : pas de grande boîte grise — une barre fine`, mb && JSON.stringify({ champ: mb.champ, barre: mb.barre }));
+      dit(mb && !mb.champ && mb.barre === 'raison', `${nom} B : pas de grande boîte grise — une barre fine qui dit pourquoi`, mb && JSON.stringify({ champ: mb.champ, barre: mb.barre }));
       dit(mb && mb.ajouter && !mb.marge, `${nom} B : prix d'achat inconnu ⇒ « Ajouter le prix d'achat », AUCUNE marge`, mb && JSON.stringify({ a: mb.ajouter, m: mb.marge }));
       dit(mb && mb.carteDansFil && /70/.test(mb.montant) && /85/.test(mb.affiche), `${nom} B : la carte « Offre de 70 € », 85 € barré, dans le fil`, mb && JSON.stringify({ f: mb.carteDansFil, m: mb.montant, a: mb.affiche }));
       dit(mb && mb.bulles >= 1, `${nom} B : le fil reste visible (au moins une bulle à l'écran)`, mb && JSON.stringify({ h: mb.filH, b: mb.bulles }));

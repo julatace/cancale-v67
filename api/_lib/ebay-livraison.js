@@ -166,20 +166,122 @@ export function estEtiquetteEbay({ from = '', subject = '', attachments = [] } =
   return (Array.isArray(attachments) ? attachments : []).some(estPdf);
 }
 const estPdf = (a) => !!a && (/application\/pdf/i.test(a.contentType || '') || /\.pdf$/i.test(a.filename || ''));
-export function lireEtiquetteEbay({ subject = '', text = '', attachments = [] } = {}) {
+// (4 déc., bordereau-ebay) Le N° DE SUIVI est une identité aussi (§5) : un e-mail sans n° de commande dont UN n° de
+// suivi correspond à UNE commande lue chez eBay (`ebay_suivis{suffixe}`, `parCommande[orderId].suivis[].numero`) est
+// rangé sous CETTE commande. `suivisConnus` : Map « n° normalisé » → Set(orderId) (`indexSuivisEbay`), ou null (pas lu
+// ⇒ on ne cherche pas). Un n° de commande ET un n° de suivi qui désignent deux commandes différentes ⇒ rien (désaccord).
+export const normSuiviEbay = (n) => String(n == null ? '' : n).toUpperCase().replace(/[\s-]+/g, '');
+// Les candidats : un mot de 10 à 34 lettres et chiffres (tirets permis), ou des groupes de chiffres séparés d'UNE espace
+// (« 6A 1234 5678 901 » ne se recolle pas avec les mots voisins). Au moins 8 chiffres ; le n° de commande eBay écarté.
+const SUIVI_MOT = /(?:^|[^A-Za-z0-9-])([A-Za-z0-9][A-Za-z0-9-]{8,38}[A-Za-z0-9])(?![A-Za-z0-9-])/g;
+const SUIVI_GROUPES = /(?:^|[^A-Za-z0-9])([A-Za-z0-9]{1,6}(?: [0-9]{2,6}){2,8})(?![A-Za-z0-9])/g;
+export function suivisDuTexte(t) {
+  const out = new Set(), s = String(t || '');
+  for (const re of [SUIVI_MOT, SUIVI_GROUPES]) for (const m of s.matchAll(re)) {
+    const brut = String(m[1]);
+    if (/^\d{2}-\d{5}-\d{5}$/.test(brut)) continue;          // le n° de commande lui-même
+    const k = normSuiviEbay(brut);
+    if (k.length < 10 || k.length > 34) continue;
+    if ((k.match(/\d/g) || []).length < 8) continue;          // un n° de suivi porte des chiffres
+    out.add(k);
+  }
+  return [...out];
+}
+export function indexSuivisEbay(lignes) {
+  if (!Array.isArray(lignes)) return null;
+  const idx = new Map();
+  for (const l of lignes) {
+    const pc = l && l.p && typeof l.p === 'object' ? l.p : null;
+    if (!pc) continue;
+    for (const [orderId, v] of Object.entries(pc)) {
+      if (!/^\d{2}-\d{5}-\d{5}$/.test(orderId) || !v || !Array.isArray(v.suivis)) continue;
+      for (const s of v.suivis) { const k = normSuiviEbay(s && s.numero); if (k.length >= 10) { if (!idx.has(k)) idx.set(k, new Set()); idx.get(k).add(orderId); } }
+    }
+  }
+  return idx;
+}
+export function lireEtiquetteEbay({ subject = '', text = '', attachments = [], suivisConnus = null } = {}) {
   const pdfs = (Array.isArray(attachments) ? attachments : []).filter(estPdf);
   if (!pdfs.length) return { ok: false, raison: 'sans PDF' };
   if (pdfs.length > 1) return { ok: false, raison: 'plusieurs PDF' };
   const trouve = (t) => [...new Set([...String(t || '').matchAll(NUMERO_COMMANDE_EBAY)].map((m) => m[1]))];
   let ns = trouve(subject);
   if (!ns.length) ns = trouve(text);
-  if (ns.length !== 1) return { ok: false, raison: ns.length ? 'plusieurs n° de commande' : 'aucun n° de commande' };
+  if (ns.length > 1) return { ok: false, raison: 'plusieurs n° de commande' };
+  // Le n° de suivi : les commandes qu'il désigne (par l'index lu), jamais une ressemblance.
+  const parSuivi = new Set();
+  if (suivisConnus instanceof Map) for (const k of suivisDuTexte(subject + '\n' + text)) for (const o of (suivisConnus.get(k) || [])) parSuivi.add(o);
+  if (ns.length === 1 && parSuivi.size && !(parSuivi.size === 1 && parSuivi.has(ns[0]))) return { ok: false, raison: 'n° de commande et n° de suivi en désaccord' };
+  let orderId = ns[0] || null, par = 'commande';
+  if (!orderId) {
+    if (parSuivi.size > 1) return { ok: false, raison: 'n° de suivi de plusieurs commandes' };
+    if (parSuivi.size === 1) { orderId = [...parSuivi][0]; par = 'suivi'; }
+  }
+  if (!orderId) return { ok: false, raison: 'aucun n° de commande' };
   const pdf = pdfs[0];
   if (!pdf.contentB64) return { ok: false, raison: 'PDF vide' };
-  return { ok: true, orderId: ns[0], pdf };
+  return { ok: true, orderId, par, pdf };
+}
+
+// ── 7 bis. LE LECTEUR DE FORME DES E-MAILS D'eBAY (4 déc., bordereau-ebay) ───
+// La forme réelle d'un e-mail d'étiquette eBay n'a JAMAIS été vue. Chaque e-mail d'eBay qui porte un PDF ou parle
+// d'étiquette laisse sa FORME (jamais son contenu) dans `ebay_email_formes` : les clés et types de l'e-mail, les pièces
+// (type, extension, taille arrondie), les MOTS d'étiquette du sujet pris dans une liste fixe, combien de n° de commande
+// et de n° de suivi sont lus dans le sujet et le corps, et ce que la branche en a fait (`issue`). Aucun nom, adresse,
+// titre, montant, n° : rien d'une personne. Le lecteur se TAIT : il ne notifie rien, ne range rien, ne change aucun
+// classement — il sert à connaître la forme le jour où eBay en envoie une (`connue` dès qu'un PDF a été rangé par
+// identité sous cette forme).
+const MOTS_FORME = ['etiquette', 'bordereau', 'expedition', 'expedier', 'envoi', 'commande', 'imprimer', 'imprimez', 'label', 'shipping', 'postage', 'print', 'order', 'versandetikett', 'etichetta', 'etiqueta', 'pret', 'prete', 'livraison'];
+const sansAccents = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const tailleArrondie = (b64) => { const o = Math.floor(String(b64 || '').length * 3 / 4); return o <= 0 ? 0 : o < 10240 ? 1 : o < 102400 ? 10 : o < 1048576 ? 100 : 1000; };   // en Ko : 1, 10, 100, 1000
+export function estEmailEbayAApprendre({ from = '', subject = '', attachments = [] } = {}) {
+  if (!EXPEDITEUR_EBAY.test(String(from || ''))) return false;
+  return SUJET_ETIQUETTE.test(String(subject || '')) || (Array.isArray(attachments) ? attachments : []).some(estPdf);
+}
+export function formeEmailEbay(mail = {}, { subject = '', text = '' } = {}) {
+  const m = mail && typeof mail === 'object' ? mail : {};
+  const typeDe = (v) => (Array.isArray(v) ? 'tableau' : v === null ? 'null' : typeof v);
+  const cles = Object.keys(m).filter((k) => /^[A-Za-z][\w-]{0,30}$/.test(k)).sort().slice(0, 30).map((k) => k + ':' + typeDe(m[k]));
+  const pj = (Array.isArray(m.attachments) ? m.attachments : []).slice(0, 6).map((a) => ({
+    type: String((a && a.contentType) || '').toLowerCase().replace(/[^a-z0-9/.+-]/g, '').slice(0, 40),
+    ext: (/\.([a-z0-9]{1,5})$/i.exec(String((a && a.filename) || '')) || [])[1] ? (/\.([a-z0-9]{1,5})$/i.exec(String(a.filename))[1]).toLowerCase() : '',
+    ko: tailleArrondie(a && a.contentB64),
+  }));
+  const mots = [...new Set((sansAccents(subject).match(/[a-z]+/g) || []).filter((w) => MOTS_FORME.includes(w)))].sort();
+  const domaine = ((/@((?:[a-z0-9-]+\.)*ebay\.[a-z.]+)/i.exec(String(m.from || '')) || [])[1] || '').toLowerCase();
+  const compte = (t) => new Set([...String(t || '').matchAll(NUMERO_COMMANDE_EBAY)].map((x) => x[1])).size;
+  return {
+    domaine, cles, pj, nPdf: pj.filter((p) => p.type === 'application/pdf' || p.ext === 'pdf').length,
+    sujetMots: mots, sujetCommandes: compte(subject), corpsCommandes: compte(text), corpsSuivis: suivisDuTexte(text).length,
+    html: typeof m.html === 'string' && m.html.length > 0, corps: !text ? 0 : text.length < 500 ? 1 : text.length < 5000 ? 2 : 3,
+  };
+}
+// L'empreinte d'une forme (texte stable, sans hachage cryptographique : la forme ne porte aucun secret).
+export const cleFormeEbay = (f) => JSON.stringify([f.domaine, f.cles, f.pj.map((p) => p.type + '.' + p.ext), f.nPdf, f.sujetMots, Math.min(f.sujetCommandes, 2), Math.min(f.corpsCommandes, 2), Math.min(f.corpsSuivis, 2), f.html]);
+// La fusion dans la ligne `ebay_email_formes` : `{ formes: [{ cle, forme, n, issues: {…}, premier, dernier, connue }] }`.
+// `issue` : 'rangee' (PDF rangé par identité) · un motif de garde (« aucun n° de commande »…) · 'autre' (pas pour la
+// branche des étiquettes). Au plus 24 formes (les plus récentes). Ligne illisible (`d === undefined`) ⇒ rien (null).
+export const ID_FORMES_EMAIL_EBAY = 'ebay_email_formes';
+export function fusionFormesEbay(d, forme, issue, maintenant = Date.now()) {
+  if (d === undefined || !forme) return null;
+  const base = d && typeof d === 'object' && Array.isArray(d.formes) ? d.formes : [];
+  const cle = cleFormeEbay(forme), at = new Date(maintenant).toISOString();
+  const i = String(issue || 'autre').slice(0, 60);
+  const l = base.filter((x) => x && x.cle !== cle);
+  const avant = base.find((x) => x && x.cle === cle) || null;
+  const issues = Object.assign({}, (avant && avant.issues) || {}); issues[i] = (Number(issues[i]) || 0) + 1;
+  l.unshift({ cle, forme, n: ((avant && Number(avant.n)) || 0) + 1, issues, premier: (avant && avant.premier) || at, dernier: at, connue: !!((avant && avant.connue) || i === 'rangee') });
+  return { ...(d && typeof d === 'object' ? d : {}), formes: l.slice(0, 24), capturedAt: maintenant };
 }
 export const PREFIXE_ETIQUETTE_EBAY = 'email_bordebay_';
 export const idEtiquetteEbay = (orderId) => PREFIXE_ETIQUETTE_EBAY + String(orderId || '').replace(/[^0-9-]/g, '');
+// (4 déc., bordereau-ebay, ext. 5.538) L'étiquette DÉJÀ PAYÉE par l'acheteur, récupérée par l'extension sur SON clic
+// « Bordereau » depuis la page d'expédition de CETTE commande (`ebay_label_{n° de commande}`, écrite par l'extension
+// seulement). L'app lit les deux sources, l'e-mail d'abord ; l'impression est la même (« Imprimer N bordereaux »).
+export const PREFIXE_ETIQUETTE_EBAY_EXT = 'ebay_label_';
+export const idEtiquetteEbayExt = (orderId) => PREFIXE_ETIQUETTE_EBAY_EXT + String(orderId || '').replace(/[^0-9-]/g, '');
+export const idsEtiquetteEbay = (orderId) => [idEtiquetteEbay(orderId), idEtiquetteEbayExt(orderId)];
+export const ORDRE_EBAY = /^\d{2}-\d{5}-\d{5}$/;
 
 // ── 9. CE QUE L'ANNONCE DIT DE LA LIVRAISON, À LA PUBLICATION (30 nov., `ebay-publication-complete`) ──
 // Julien : « on doit mettre un montant de livraison et après la personne paye et c'est à nous de commander le

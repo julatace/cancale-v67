@@ -126,6 +126,18 @@ async function controles({ mut = {}, src = BG, sansA = false } = {}) {
     // L6 — un N° ambigu ⇒ pas complète.
     const l6 = L(donnees({ ambigu: true }));
     dit(l6.complet === false, 'L6 un N° porté par deux fiches (ambigu) ⇒ liste « pas complète » : rien n’est remis en ligne', { complet: l6.complet, n: l6.items.length });
+    // L7 — (7 déc.) vendue sur VESTIAIRE : l'annonce Vestiaire vendue (encore rangée, `active:false`) n'est pas une « remise en vente ».
+    const d7 = donnees({ vente: null });
+    d7.annonces.push({ id: '41234567', numero: '17', plateforme: 'Vestiaire', compte: '5555', titre: TITRE, active: false });
+    d7.ventes.push({ id: 'vc:s1', numero: '17', plateforme: 'Vestiaire', engagee: true });
+    const l7 = L(d7);
+    const x7 = l7.items.find((x) => x.site === 'leboncoin');
+    dit(x7 && x7.id === idL(17) && x7.venduSur === 'Vestiaire', 'L7 vendue sur Vestiaire (son annonce vendue encore rangée) ⇒ l’annonce Leboncoin N° 17 est à retirer, pas « à confirmer »', l7.items);
+    // L8 — (7 déc.) la fiche d'une paire vendue EN LOT (« 12+15 ») montre ses retraits, ouverte par « 12 » comme par « 15 ».
+    const l8 = { ...l1, items: l1.items.map((x) => ({ ...x, num: '12+15' })) };
+    const f8 = (n) => R.rp.retraitsDuNumero(n, { liste: l8, registre: {}, masquees: {}, reglage: { leboncoin: true }, maintenant: Date.now() });
+    dit(f8('12') && f8('15') && f8('012') && !f8('1') && !f8('125'), 'L8 un lot « 12+15 » : la fiche « 12 » (ou « 15 », « 012 ») montre ses retraits, jamais « 1 » ni « 125 »', [!!f8('12'), !!f8('15'), !!f8('1')]);
+    dit(R.rp.retraitsDuNumero('17', { liste: l1, registre: {}, masquees: {}, reglage: { leboncoin: true }, maintenant: Date.now() }), 'L8b la fiche « 17 » montre toujours ses retraits');
     // F1 — le vrai fond met en pause la bonne.
     const lv = L(donnees({ vc: true }));
     const a1 = fond({ src, liste: lv, items: itemsLbc() });
@@ -217,6 +229,8 @@ async function controles({ mut = {}, src = BG, sansA = false } = {}) {
       ['vente non prouvée comptée', { 'retirerPartout.js': remplace("v && v.engagee === true && v.plateforme && v.plateforme !== l.plateforme", "v && v.engagee !== false && v.plateforme && v.plateforme !== l.plateforme"), 'bilanSynchronisation.js': remplace('v.engagee === true &&\n', '(v.engagee === true || v.engagee == null) &&\n') }],
       ['N° pas comparé (ressemblance)', { 'bilanSynchronisation.js': remplace('(v.plateforme !== a.plateforme && croise(groupe(v.numero), n))', '(v.plateforme !== a.plateforme)') }],
       ['annonce retirée sortie de la liste', { 'retirerPartout.js': remplace("a && a.plateforme !== 'Vinted' ? { ...a, enLigne: a.active, active: true }", "a && a.plateforme !== 'Vinted' ? { ...a, enLigne: a.active }") }],
+      ['l’annonce vendue prise pour une remise en vente', { 'bilanSynchronisation.js': remplace('(x.enLigne !== undefined ? x.enLigne === true : x.active === true) &&', 'x.active === true &&') }],
+      ['fiche : le lot comparé au texte entier', { 'retirerPartout.js': remplace(".split('+').map(cleNum).includes(n)", " === n") }],
       ['ambigu ignoré', { 'retirerPartout.js': remplace("manques.length === 0 && !(calcul.ambigus > 0)", "manques.length === 0") }],
     ];
     const bg = fs.readFileSync(BG, 'utf8');

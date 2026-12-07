@@ -10,7 +10,7 @@
 // Affichage seul : aucune règle ici. Les montants viennent de l'écran (identité de l'offre : tx + offer_request_id).
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Glyphe } from '../natif/index.js';
+import { Glyphe, Pourquoi } from '../natif/index.js';
 import { comparaisonMinimum } from '../actionsClaires.js';
 
 const heure = (ts) => { const d = ts ? new Date(ts) : null; return d && Number.isFinite(d.getTime()) ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''; };
@@ -27,6 +27,8 @@ export function CarteOffre({ qui = '', offre, affiche = null, mini = null, fmt, 
     : cmp.etat === 'minimum-atteint'
       ? <span className="vrm-mp-puce" data-offre-niveau="minimum-atteint" data-mp-mini={String(mini)}><Glyphe nom="check" taille={13}/>{tr('mpro.offre.miniAtteint', { m: fmt(mini) })}</span>
       : null;
+  const aide = [ecart != null ? tr('agir.offre.ecart', { n: ecart }) : null,
+    cmp.etat === 'minimum-atteint' ? tr('beau.offre.miniOk') : cmp.etat === 'sous-minimum' ? tr('mpro.offre.sousMini', { m: fmt(cmp.ecart) }) : null].filter(Boolean).join(' · ');
   return (
     <section className="vrm-mp-offre" data-mp-offre="" aria-label={tr('mpro.offre.titre', { m: fmt(offre) })} {...(attrs || {})}>
       {qui || h ? <p className="vrm-mp-offre-qui"><span className="vrm-sensible" data-stream-type="acheteur">{qui}</span>{qui && h ? ' · ' : ''}{h ? <time dateTime={new Date(quand).toISOString()}>{h}</time> : null}</p> : null}
@@ -34,7 +36,10 @@ export function CarteOffre({ qui = '', offre, affiche = null, mini = null, fmt, 
         <span className="vrm-mp-offre-de">{tr('mpro.offre.de')}</span>{' '}<b data-montant="" data-mp-montant={String(offre)}>{fmt(offre)}</b>
         {barre ? <s className="vrm-mp-offre-affiche" data-mp-affiche={String(affiche)} aria-label={tr('mpro.offre.affiche', { m: fmt(affiche) })}>{fmt(affiche)}</s> : null}
       </p>
-      {plancher || puceMini || ecart != null ? <div className="vrm-mp-offre-puces">{ecart != null ? <span className="vrm-mp-puce" data-mp-ecart={String(ecart)} aria-label={tr('agir.offre.ecart.aria', { n: ecart })}>{tr('agir.offre.ecart', { n: ecart })}</span> : null}{plancher}{puceMini}</div> : null}
+      {/* (3 déc., messages-beaux 2 — « trop de texte », « no pills ») UNE ligne d'aide compacte (« −18 % · mini atteint »), le détail
+          (écart, marge face au prix d'achat, prix mini) sous « Pourquoi ? » : rien n'est retiré, tout est rangé. */}
+      {aide ? <p className="vrm-mp-offre-aide" data-mp-aide="">{aide}</p> : null}
+      {plancher || puceMini || ecart != null ? <Pourquoi attrs={{ 'data-mp-offre-detail': '' }}><div className="vrm-mp-offre-puces">{ecart != null ? <span className="vrm-mp-puce" data-mp-ecart={String(ecart)} aria-label={tr('agir.offre.ecart.aria', { n: ecart })}>{tr('agir.offre.ecart.aria', { n: ecart })}</span> : null}{plancher}{puceMini}</div></Pourquoi> : null}
       {gestes}
     </section>
   );

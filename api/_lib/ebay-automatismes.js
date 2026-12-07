@@ -38,18 +38,21 @@ import { lireItemRelance, jugerRelance, xmlRelance, numDeSkuRelance, centimes, I
 import { jugerOffre, offreEnCours, noterOffre } from './ebay-offre.js';
 import { gardePrixRegle } from './garde-prix-regle.js';
 import { cleNum, numeroExterne } from './numerotation.js';
+import { ID_VENTES_SERVEUR, venduDepuis } from './ventes-serveur.js';
 import { offresEbay, lireXmlEbay } from './ebay-gestion.js';
 import { exclusDuSite, cleAcheteur } from './ebay-crm-regle.js';   // (28 nov., lot ebay-crm) la liste d'exclusion, toutes plateformes
 import { marcheDuCompte, lienAnnonce } from './ebay-marches.js';
 import { regleBaisseDe, baisseDue } from '../../src/reglesAuto.js';
 import { palierSuivant } from '../../src/negociationPaliers.js';
+import { seuilMiniEbay, jugerSeuil, seuilsARetirer } from '../../src/ebay/automatismes.js';   // (4 déc., F1) E7 : le seuil natif = SON prix mini
 import { reglagesCompte, avecReglages, allumes, unAllume, regleBaissePour, reglagesPaliersPour, planchersDit, plancherEbay, presente, majorationDe,
   ligneMasse, MASSE_MAX, JOURNAL_MAX, PLANCHERS_CLE, MAJORATION_CLE } from '../../src/ebay/automatismes.js';
+import { ordreDuJour, creneauPassage } from './cron-lots.js';
 
 export const ID_AUTO = 'ebay_tokens_automatismes';
 export const JOURNAL_OFFRES = 'ebay_offres_envoyees';
 export const GESTES_PASSAGE = 12;                 // tous moteurs confondus, par compte et par passage
-export const GESTES_MOTEUR = { baisse: 6, offres: 6, paliers: 8 };
+export const GESTES_MOTEUR = { baisse: 6, offres: 6, paliers: 8, seuil: 8 };
 export const TEMPS_COMPTE_MS = 45000;
 const DELAI_LECTURE_MS = 10000, DELAI_ECRITURE_MS = 25000;
 const SAUTE_REDIT_MS = 24 * 3600000;              // un même « sauté » n'est redit qu'une fois par jour
@@ -118,6 +121,45 @@ export function fraisListing(xml) {
   }
   return null;
 }
+// (4 déc.) LA PAIRE EST-ELLE DÉJÀ SUR eBAY (en ligne OU programmée), sur N'IMPORTE lequel de ses comptes ?
+// La même garde que SON clic (`dejaChezEbay`, api/ebay.js) pour la remise en vente automatique (E4) : chaque compte
+// actif relu avec SON jeton sur SON marché, TOUTES les pages d'ActiveList et de ScheduledList. Rend l'ensemble des
+// N° présents ; `undefined` = pas su (registre, jeton, marché, page illisible, trop de pages) ⇒ rien ne repart.
+const PAGES_ACTIVES_MAX = 10;                                     // (7 déc.) 2 000 annonces en ligne lues au plus
+const pagesConteneur = (xml, nom) => {
+  const c = new RegExp('<' + nom + '>([\\s\\S]*?)</' + nom + '>').exec(String(xml || ''));
+  if (!c) return 0;                                              // conteneur absent : rien dans cette liste
+  const n = Number((/<TotalNumberOfPages>(\d+)<\/TotalNumberOfPages>/.exec(c[1]) || [])[1]);
+  if (Number.isFinite(n) && n > 0) return n;
+  return (c[1].match(/<Item>/g) || []).length >= 200 ? Infinity : 1; // page pleine sans pagination dite : pas su
+};
+export async function presenceEbay({ comptes, jetonDe, fetcher, mk, pagesMax = 10 }) {
+  if (!Array.isArray(comptes) || !comptes.length) return undefined;
+  const nums = new Set();
+  for (const c of comptes) {
+    const at = await jetonDe(c);
+    if (!at || !at.ok) { if (c && c.implicite && at && at.reason === 'not-connected') continue; return undefined; }
+    const marche = marcheDuCompte(c);
+    if (!marche || c.siteInconnu) return undefined;
+    const client = clientEbay({ fetcher, token: at.token, marche });
+    let pagesA = 1, pagesS = 1;
+    for (let p = 1; p <= pagesA || p <= pagesS; p++) {
+      if (p > pagesMax) return undefined;                           // plus de pages que lues : pas su
+      const pag = `<Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>${p}</PageNumber></Pagination>`;
+      const vA = p <= pagesA, vS = p <= pagesS;
+      const r = await client.trading('GetMyeBaySelling', (vA ? `<ActiveList><Include>true</Include>${pag}</ActiveList>` : '') + (vS ? `<ScheduledList><Include>true</Include>${pag}</ScheduledList>` : ''));
+      if (!r.ok) return undefined;
+      for (const [nom, v] of [['ActiveList', vA], ['ScheduledList', vS]]) {
+        if (!v) continue;
+        const n = pagesConteneur(r.xml, nom);
+        if (n === Infinity) return undefined;
+        if (nom === 'ActiveList') pagesA = n; else pagesS = n;
+        for (const a of annoncesDe(r.xml, nom) || []) { const num = numDeAnnonce(a, mk); if (num) nums.add(num); }
+      }
+    }
+  }
+  return nums;
+}
 // Le N° que désigne une annonce : son SKU lu chez eBay, traduit par la numérotation 013 (date de mise en ligne).
 export function numDeAnnonce(a, mk) {
   const k = numDeSkuRelance(a && a.sku);
@@ -128,15 +170,17 @@ export function numDeAnnonce(a, mk) {
 }
 
 // ── L'ÉTAT (une ligne par vendeur, un bloc par compte eBay) ─────────────────
+// Un compte à visiter : un moteur allumé, OU (E7) un seuil posé par VRM à retirer après l'extinction.
+export const aTravail = (c) => !!c && (unAllume(c.reglages) || seuilsARetirer(c));
 export function etatNormal(d) {
   const x = obj(d) || {};
   const comptes = {};
   for (const [ref, c] of Object.entries(obj(x.comptes) || {})) {
     const b = obj(c) || {};
     comptes[ref] = { reglages: reglagesCompte(b.reglages), baisses: { ...(obj(b.baisses) || {}) }, offres: { ...(obj(b.offres) || {}) }, vusEligibles: { ...(obj(b.vusEligibles) || {}) },
-      paliers: { ...(obj(b.paliers) || {}) }, relances: { ...(obj(b.relances) || {}) }, sautes: { ...(obj(b.sautes) || {}) }, dernier: obj(b.dernier) || null };
+      paliers: { ...(obj(b.paliers) || {}) }, relances: { ...(obj(b.relances) || {}) }, seuils: { ...(obj(b.seuils) || {}) }, sautes: { ...(obj(b.sautes) || {}) }, dernier: obj(b.dernier) || null };
   }
-  return { v: 1, actif: Object.values(comptes).some((c) => unAllume(c.reglages)), comptes, journal: (Array.isArray(x.journal) ? x.journal : []).filter((e) => obj(e)).slice(0, JOURNAL_MAX), ...(x.rev != null ? { rev: x.rev } : {}) };
+  return { v: 1, actif: Object.values(comptes).some(aTravail), comptes, journal: (Array.isArray(x.journal) ? x.journal : []).filter((e) => obj(e)).slice(0, JOURNAL_MAX), ...(x.rev != null ? { rev: x.rev } : {}) };
 }
 // Le modificateur (rejouable : il ne dépend que de ce qu'il reçoit) : `f(c, noter)` change le bloc du compte, `noter(e)`
 // ajoute une ligne au journal (la plus récente d'abord).
@@ -149,7 +193,7 @@ export function surCompte(ref, f) {
     if (r === false) return undefined;
     e.comptes[ref] = c;
     const { rev, ...sans } = e; void rev;
-    return { ...sans, actif: Object.values(e.comptes).some((x) => unAllume(x.reglages)), journal: [...ajouts.reverse(), ...e.journal].slice(0, JOURNAL_MAX) };
+    return { ...sans, actif: Object.values(e.comptes).some(aTravail), journal: [...ajouts.reverse(), ...e.journal].slice(0, JOURNAL_MAX) };
   };
 }
 
@@ -159,8 +203,8 @@ export function surCompte(ref, f) {
 export async function passageCompte(k) {
   const t = k.maintenant;
   const R = reglagesCompte(k.reglages);
-  const bilan = { lu: false, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, incertains: 0, refus: 0, raison: null, scope: false };
-  if (!unAllume(R)) { bilan.raison = 'eteint'; return bilan; }
+  const bilan = { lu: false, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, incertains: 0, refus: 0, raison: null, scope: false };
+  if (!aTravail({ reglages: R, seuils: k.etat && k.etat.seuils })) { bilan.raison = 'eteint'; return bilan; }
   const pd = planchersDit(k.planchers, t);
   const tropTard = () => (k.horloge ? k.horloge() : Date.now()) > k.finA;
   // Une note ratée arrête TOUT le compte (on ne fait plus rien qu'on ne pourrait pas noter).
@@ -179,6 +223,20 @@ export async function passageCompte(k) {
   const ls = await k.client.trading('GetMyeBaySelling', `<ActiveList><Include>true</Include>${pag}</ActiveList>` + (R.relance.actif ? `<UnsoldList><Include>true</Include><DurationInDays>60</DurationInDays>${pag}</UnsoldList>` : ''));
   if (!ls.ok) { bilan.raison = 'liste-pas-lue'; return bilan; }
   const actives = annoncesDe(ls.xml, 'ActiveList') || [];
+  // (7 déc., lot serveur) TOUTES LES PAGES de ses annonces en ligne (200 par page, au plus `PAGES_ACTIVES_MAX`).
+  // Avant, seule la page 1 était lue : une annonce passée en page 2 était tenue pour « plus en ligne » et VRM
+  // effaçait le seuil qu'il y avait posé (E7) — jamais retiré quand il éteint, jamais remonté quand il remonte
+  // son prix mini (eBay acceptait seul sous le nouveau plancher). Liste pas lue en entier ⇒ rien n'est oublié.
+  let activesCompletes = true;
+  const pagesActives = pagesConteneur(ls.xml, 'ActiveList');
+  if (pagesActives === Infinity) activesCompletes = false;
+  for (let p = 2; activesCompletes && p <= pagesActives; p++) {
+    if (p > PAGES_ACTIVES_MAX || tropTard()) { activesCompletes = false; break; }
+    const lp = await k.client.trading('GetMyeBaySelling', `<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>${p}</PageNumber></Pagination></ActiveList>`);
+    const page = lp && lp.ok ? annoncesDe(lp.xml, 'ActiveList') : null;
+    if (!page) { activesCompletes = false; break; }
+    actives.push(...page);
+  }
   const invendues = R.relance.actif ? annoncesDe(ls.xml, 'UnsoldList') : null;
   bilan.lu = true;
   const parId = new Map(actives.map((a) => [a.itemId, a]));
@@ -321,6 +379,7 @@ export async function passageCompte(k) {
     const jour = Object.values(k.etat.relances).filter((x) => obj(x) && t - Number(x.at) < 864e5).length;
     let reste = R.relance.parJour - jour;
     const enLigne = new Set(actives.map((a) => identite(a)).filter(Boolean));
+    let presEbay = null, ventesSrv = null;
     for (const a of invendues) {
       if (reste <= 0 || arret || tropTard() || bilan.gestes >= GESTES_PASSAGE) break;
       if (obj(k.etat.relances[a.itemId]) || a.relanceeEn) continue;
@@ -329,6 +388,15 @@ export async function passageCompte(k) {
       const pr = presente(k.planchers, num, t);
       if (pr !== true) { await saute('relance', a.itemId, num, pr === null ? 'presence-pas-sue' : 'pas-prouvee'); continue; }
       if (enLigne.has(num)) { await saute('relance', a.itemId, num, 'deja-en-ligne'); continue; }
+      // (4 déc., R7 bug 3) Une vente apprise par le serveur DEPUIS la liste de l'app (ce N°, ou une vente au N° pas sûr) :
+      // la liste « en vente ailleurs » est dépassée ⇒ rien ne repart ; registre illisible ⇒ pas su ⇒ rien.
+      if (ventesSrv === null) ventesSrv = typeof k.lireVentesServeur === 'function' ? await k.lireVentesServeur() : undefined;
+      const vd = venduDepuis(ventesSrv, num, obj(k.planchers) && k.planchers.presentsAt);
+      if (vd !== false) { await saute('relance', a.itemId, num, vd === undefined ? 'ventes-pas-sues' : 'vendue-depuis'); continue; }
+      // (4 déc.) Toutes les pages, tous ses comptes, les programmées : « pas su » ⇒ rien ne repart.
+      if (presEbay === null) presEbay = typeof k.presenceEbay === 'function' ? await k.presenceEbay() : undefined;
+      if (!(presEbay instanceof Set)) { await saute('relance', a.itemId, num, 'presence-ebay-pas-sue'); continue; }
+      if (presEbay.has(num)) { await saute('relance', a.itemId, num, 'deja-en-ligne'); continue; }
       reste--;
       const g = await k.client.trading('GetItem', `<ItemID>${a.itemId}</ItemID><DetailLevel>ReturnAll</DetailLevel>`);
       const lu = g.ok ? lireItemRelance(g.xml) : null;
@@ -352,10 +420,81 @@ export async function passageCompte(k) {
       else { etat = 'incertain'; raison = 'sans-reponse'; }
       await noter((c, jn) => { c.relances[a.itemId] = { at: t, etat, neuf: neuf || null }; jn({ at: t, moteur: 'relance', itemId: a.itemId, neuf: neuf || null, num, avantC: centimes(a.prix), apresC: centimes(a.prix), sku: j.sku, etat, raison }); });
       await fin('relance', a.itemId, num, etat);
-      if (etat === 'fait') enLigne.add(num);
+      if (etat !== 'refuse') { enLigne.add(num); if (presEbay instanceof Set) presEbay.add(num); }
     }
   }
+
+  // 6. E7 (4 déc., F1) — LE SEUIL NATIF D'eBAY = SON PRIX MINI (BestOfferAutoAcceptPrice) : c'est eBay qui accepte.
+  //    Allumé : posé sur chaque annonce dont le N° a un prix mini ; éteint (ou mini retiré) : celui que VRM a posé est
+  //    retiré. Une règle posée par SON clic n'est jamais remplacée. Marqué AVANT, relu APRÈS, comme les autres.
+  if (!arret && !tropTard() && (R.seuil.actif || seuilsARetirer({ reglages: R, seuils: k.etat.seuils }))) {
+    const seuilsAvant = obj(k.etat.seuils) || {};
+    const vus = new Set();
+    const lireSeuil = async (id) => {
+      const g = await k.client.trading('GetItem', `<ItemID>${id}</ItemID><DetailLevel>ReturnAll</DetailLevel>`);
+      if (!g.ok) return null;
+      const it = lireItemRelance(g.xml);
+      if (!it) return null;
+      const item = (/<Item>([\s\S]*)<\/Item>/.exec(String(g.xml)) || [])[1] || '';
+      const det = balise(item.replace(/<Variations>[\s\S]*?<\/Variations>/g, ''), 'ListingDetails');
+      const mt = (t) => { const v = balise(det, t); if (v === '') return null; const c = centimes(v); return c == null ? NaN : c; };
+      const accepteC = mt('BestOfferAutoAcceptPrice'), refuseC = mt('MinimumBestOfferPrice');
+      if (Number.isNaN(accepteC) || Number.isNaN(refuseC)) return null;
+      return { ...it, prixC: centimes(it.prix), accepteC, refuseC, offresActives: /<BestOfferEnabled>\s*true\s*<\/BestOfferEnabled>/i.test(item) };
+    };
+    for (const a of actives) {
+      if (!peut('seuil')) break;
+      vus.add(a.itemId);
+      const notre = obj(seuilsAvant[a.itemId]);
+      if (notre && notre.etat === 'en-cours') continue;                    // un geste pas fini n'est jamais refait seul
+      const num = identite(a);
+      const nousC = notre && Number.isInteger(notre.c) && ['fait', 'incertain'].includes(notre.etat) ? notre.c : null;
+      if (R.seuil.actif && !num) { await saute('seuil', a.itemId, '', 'sans-identite'); continue; }
+      if (R.seuil.actif && pd && nousC == null) { await saute('seuil', a.itemId, num, 'plancher-' + pd); continue; }
+      if (a.devise && a.devise !== devise) continue;
+      const voulu = R.seuil.actif && num && !pd ? seuilMiniEbay(k.planchers, num, k.maj) : (R.seuil.actif && pd ? undefined : null);
+      if (voulu === undefined) continue;                                   // planchers pas relus : on ne retire rien non plus
+      if (voulu == null && nousC == null) { if (R.seuil.actif) await saute('seuil', a.itemId, num, 'sans-mini'); continue; }
+      if (voulu != null && nousC === voulu && notre.etat === 'fait') continue;   // déjà posé par VRM à ce montant
+      tente('seuil');
+      const lu = await lireSeuil(a.itemId);
+      if (!lu || lu.itemId !== a.itemId) { await saute('seuil', a.itemId, num, 'pas-relue'); continue; }
+      if (!/^Active$/i.test(lu.statut) || lu.variantes || (lu.devise && lu.devise !== devise) || numDeSkuRelance(lu.sku) !== numDeSkuRelance(a.sku)) { await saute('seuil', a.itemId, num, 'annonce-changee'); continue; }
+      const jg = jugerSeuil({ lu, voulu, notre: nousC });
+      if (!jg.quoi) {
+        if (jg.raison === 'deja' && voulu != null) { if (!(await noter((c) => { c.seuils[a.itemId] = { at: t, etat: 'fait', c: voulu }; }))) break; }
+        else if (voulu == null && nousC != null) { if (!(await noter((c) => { delete c.seuils[a.itemId]; }))) break; }   // sa règle à lui désormais : VRM l'oublie
+        else if (jg.raison !== 'deja') await saute('seuil', a.itemId, num, jg.raison);
+        continue;
+      }
+      if (!(await noter((c) => { c.seuils[a.itemId] = { at: t, etat: 'en-cours', c: jg.quoi === 'poser' ? voulu : nousC, quoi: jg.quoi }; }))) break;
+      const inner = jg.quoi === 'poser'
+        ? `<Item><ItemID>${a.itemId}</ItemID>` + (lu.offresActives ? '' : '<BestOfferDetails><BestOfferEnabled>true</BestOfferEnabled></BestOfferDetails>')
+          + `<ListingDetails><BestOfferAutoAcceptPrice currencyID="${devise}">${montantXml(voulu)}</BestOfferAutoAcceptPrice></ListingDetails></Item>`
+        : `<Item><ItemID>${a.itemId}</ItemID></Item><DeletedField>Item.ListingDetails.BestOfferAutoAcceptPrice</DeletedField>`;
+      const w = await k.client.trading('ReviseFixedPriceItem', inner, true);
+      let etat, raison = '';
+      if (w.ok || !w.refus) {
+        const apres = await lireSeuil(a.itemId);
+        const tenu = apres && (jg.quoi === 'poser' ? apres.accepteC === voulu : apres.accepteC == null);
+        etat = tenu ? 'fait' : 'incertain';
+        if (!tenu) raison = w.ok ? 'pas-relu' : 'sans-reponse';
+      } else { etat = 'refuse'; raison = w.err || 'refus'; }
+      const cNote = jg.quoi === 'poser' ? voulu : nousC;
+      await noter((c, j) => {
+        if (jg.quoi === 'retirer' && etat === 'fait') delete c.seuils[a.itemId];
+        else if (jg.quoi === 'poser' && etat === 'refuse') { if (nousC != null) c.seuils[a.itemId] = { ...notre }; else delete c.seuils[a.itemId]; }
+        else c.seuils[a.itemId] = { at: t, etat: etat === 'refuse' ? (notre ? notre.etat : 'fait') : etat, c: cNote, quoi: jg.quoi };
+        j({ at: t, moteur: jg.quoi === 'retirer' ? 'seuilretire' : 'seuil', itemId: a.itemId, num, avantC: lu.accepteC, apresC: jg.quoi === 'poser' ? voulu : null, plancherC: voulu, etat, raison: raison || jg.raison });
+      });
+      await fin('seuil', a.itemId, num, etat, raison);
+    }
+    // Une annonce qui n'est plus en ligne (vendue, terminée) : VRM oublie son seuil (eBay l'a fermée avec).
+    const perdues = Object.keys(seuilsAvant).filter((id) => !vus.has(id) && !parId.has(id) && obj(seuilsAvant[id]) && seuilsAvant[id].etat !== 'en-cours');
+    if (activesCompletes && perdues.length && !arret && !tropTard() && bilan.gestes < GESTES_PASSAGE) await noter((c) => { for (const id of perdues) delete c.seuils[id]; });
+  }
   for (const m of ['baisse', 'offres', 'paliers']) delete bilan['_' + m];
+  delete bilan._seuil;
   if (sautes.length && !arret) {
     await noter((c, j) => {
       let n = 0;
@@ -401,7 +540,7 @@ async function passerUnCompteBrut(deps) {
   if (etatBrut === undefined) return { ref, raison: 'etat-pas-su' };
   const etat = etatNormal(etatBrut);
   const c = etat.comptes[ref];
-  if (!c || !unAllume(c.reglages)) return { ref, raison: 'eteint' };
+  if (!c || !aTravail(c)) return { ref, raison: 'eteint' };
   const marche = marcheDuCompte(compte);
   if (!marche || compte.siteInconnu) return { ref, raison: 'marche' };
   // L'argent de VRM est en euros (le plancher aussi) : un compte en livres ou en dollars n'est jamais touché seul.
@@ -422,7 +561,15 @@ async function passerUnCompteBrut(deps) {
     return w;
   };
   const k = { client, marche, reglages: c.reglages, planchers: lv.planchers, maj: majorationDe(lv.majoration, ref), mk: lv.mk, reglesOffre: obj(reglesOffre) && obj(reglesOffre.items) ? reglesOffre.items : {},
-    journalOffres, exclus: exclusLu === undefined ? null : exclusDuSite(exclusLu, 'ebay'), etat: courant, noterEtat, noterOffreJournal: (f) => modifierDonnee(JOURNAL_OFFRES + suffixe, owner, f), maintenant, horloge, finA: deps.finA || (horloge() + TEMPS_COMPTE_MS) };
+    journalOffres, exclus: exclusLu === undefined ? null : exclusDuSite(exclusLu, 'ebay'), etat: courant, noterEtat, noterOffreJournal: (f) => modifierDonnee(JOURNAL_OFFRES + suffixe, owner, f), maintenant, horloge, finA: deps.finA || (horloge() + TEMPS_COMPTE_MS),
+    // (4 déc.) E4 : la paire déjà sur eBay, TOUS ses comptes (sans registre lisible ⇒ pas su ⇒ aucune remise en vente).
+    // (4 déc., R7 bug 3) Les ventes apprises par e-mail (api/_lib/ventes-serveur.js) : `undefined` pas su.
+    lireVentesServeur: async () => { try { return await lireDonnee(ID_VENTES_SERVEUR, owner); } catch (_) { return undefined; } },
+    presenceEbay: typeof deps.lireComptes === 'function' && typeof deps.comptesActifs === 'function' ? async () => {
+      const reg = await deps.lireComptes(owner);
+      if (reg === undefined) return undefined;
+      return presenceEbay({ comptes: deps.comptesActifs(reg), jetonDe: (c) => ((c && c.suffixe || '') === suffixe ? at : accessToken(owner, c.suffixe || '')), fetcher, mk: lv.mk });
+    } : undefined };
   const bilan = await passageCompte(k);
   await modifierDonnee(ID_AUTO, owner, surCompte(ref, (x) => { x.dernier = { at: maintenant, ...bilan }; })).catch(() => null);
   return { ref, ...bilan };
@@ -435,8 +582,10 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
   const debut = horloge();
   const rows = await lire(`app_data?id=eq.${ID_AUTO}&data->>actif=eq.true&select=owner`);
   if (!Array.isArray(rows)) return { fait: false, raison: 'pas-su' };
-  const vendeurs = [...new Set(rows.map((r) => r && r.owner).filter((o) => typeof o === 'string' && !exclus.includes(o)))];
-  const b = { fait: true, vendeurs: vendeurs.length, traites: 0, comptes: 0, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, incertains: 0, refus: 0, echecs: 0, budgetAtteint: false };
+  // (5 déc., chantier « milliers de vendeurs ») L'ordre TOURNE à chaque passage : jamais les mêmes vendeurs
+  // en dernier, coupés par le budget à chaque fois (api/_lib/cron-lots.js, `ordreDuJour`).
+  const vendeurs = ordreDuJour(rows.map((r) => r && r.owner).filter((o) => typeof o === 'string' && !exclus.includes(o)), 'ebayauto|' + creneauPassage(maintenant, 3600000));
+  const b = { fait: true, vendeurs: vendeurs.length, traites: 0, comptes: 0, gestes: 0, baisse: 0, offres: 0, paliers: 0, relance: 0, seuil: 0, incertains: 0, refus: 0, echecs: 0, budgetAtteint: false };
   for (const owner of vendeurs) {
     if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
     if ((await acces(owner)) === false) continue;
@@ -445,10 +594,10 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
     b.traites++;
     for (const compte of comptesActifs(reg)) {
       if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
-      const r = await passerUnCompte({ owner, compte, lireDonnee, modifierDonnee, lireReglageVendeur, accessToken, fetcher, maintenant, horloge, finA: Math.min(debut + budgetMs, horloge() + TEMPS_COMPTE_MS) });
+      const r = await passerUnCompte({ owner, compte, lireDonnee, modifierDonnee, lireReglageVendeur, accessToken, lireComptes, comptesActifs, fetcher, maintenant, horloge, finA: Math.min(debut + budgetMs, horloge() + TEMPS_COMPTE_MS) });
       if (r.raison === 'eteint') continue;
       b.comptes++;
-      for (const n of ['gestes', 'baisse', 'offres', 'paliers', 'relance', 'incertains', 'refus']) b[n] += Number(r[n]) || 0;
+      for (const n of ['gestes', 'baisse', 'offres', 'paliers', 'relance', 'seuil', 'incertains', 'refus']) b[n] += Number(r[n]) || 0;
       if (r.raison && !['eteint'].includes(r.raison) && !r.lu) b.echecs++;
     }
   }
@@ -510,7 +659,7 @@ export function creerAutomatismesEbay(d) {
 
   // LANCER MAINTENANT : le même passage que l'heure, sur SON clic, pour CE compte.
   async function lancer(b, ctx) {
-    const r = await passerUnCompte({ owner: ctx.owner, compte: ctx.compte, suffixe: ctx.compte.suffixe || '', lireDonnee: d.lireDonnee, modifierDonnee: d.modifierDonnee, lireReglageVendeur: d.lireReglageVendeur, accessToken: d.accessToken, fetcher: d.fetcher, maintenant: Date.now(), finA: Date.now() + 40000 });
+    const r = await passerUnCompte({ owner: ctx.owner, compte: ctx.compte, suffixe: ctx.compte.suffixe || '', lireDonnee: d.lireDonnee, modifierDonnee: d.modifierDonnee, lireReglageVendeur: d.lireReglageVendeur, accessToken: d.accessToken, lireComptes: d.lireComptes, comptesActifs: d.comptesActifs, fetcher: d.fetcher, maintenant: Date.now(), finA: Date.now() + 40000 });
     return { status: 200, body: { ok: true, bilan: r } };
   }
 

@@ -1,7 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { BoutonExtension, FeuilleExtension } from '../BoutonExtension.jsx';
-import { ComposerReponse } from '../agir/Agir.jsx';   // (24 nov.) répondre depuis VRM si l'extension a CE compte   // (20 nov., décision de Julien) « … dans l'extension »
+import { ComposerReponse, remplirReponse } from '../agir/Agir.jsx';   // (24 nov.) répondre depuis VRM si l'extension a CE compte   // (20 nov., décision de Julien) « … dans l'extension »
 import DansFiche from '../DansFiche.jsx';
 import { attrsFicheLigne } from '../ficheLigne.js';
 import { attrsAvantSite, clicAvantSite, PaireAvantSiteHote } from '../paires/PaireAvantSite.jsx';   // (16 nov.) la rangée touchée monte à sa place
@@ -10,6 +10,11 @@ import { etatVcLu, vendusVc } from '../enLigneVc.js';   // (26 nov.) « en ligne
 import { problemesAnnonce } from '../verifAnnonce.js';
 import { AlerteArnaque, CompteurArnaque, PastilleArnaque } from '../AlerteArnaque.jsx';
 import { motifDeLApercu } from '../antiArnaque.js';
+// (4 déc., lot parite-app) Les réponses rapides de Vinted (src/ReponsesRapidesApp.jsx, la même règle, `site` passé) et
+// « Traduire » sur l'appareil (src/TraduireLocal.jsx : la ligne qui dit quand le navigateur ne sait pas). Chargées à la demande.
+import { TraductionAbsente } from '../TraduireLocal.jsx';
+const ReponsesRapidesParesseuses = lazySur(() => import('../ReponsesRapidesApp.jsx'));
+const ReponsesRapidesP = (props) => <React.Suspense fallback={null}><ReponsesRapidesParesseuses {...props}/></React.Suspense>;
 import { ordreRecent, quandVestiaire } from '../ordreRecent.js';
 import { STYLE_FLOU, vcFloute } from '../flouCompte.js';
 import { ListeParCompte } from '../GroupesComptes.jsx'; // (11 nov.) lignes floutées regroupées par compte
@@ -28,6 +33,8 @@ import { EnvoiDansFil, FilPasLu, FilIllisible } from '../composants/EnvoiDansFil
 import { VC_MODERATION, vcModerationGeste, compteursVc, VC_VENTE_ETAPES, VC_ANNONCE_ETATS, etapeMotVc, vcVenteAnnulee, numVcVente, numVcAnnonce, montantRecuVc, departsVc, etatAnnonceVcBrut, fraisVc, venteVcFraiche } from '../../api/_lib/vestiaire-regle.js';
 import { etatVenteVc, RANG_ETAT_VC } from '../etatVenteVc.js';   // (15 nov.) l'état d'une vente Vestiaire PAR SES ÉTAPES (jamais le code machine)
 import { texteEtatVc } from '../etatVenteVcTexte.js';
+import { resumeVentesVc } from '../resumeVentesVc.js';   // (1er déc.) annulées · en cours · finalisées, vendu, bénéfice, à venir
+import { jourParis } from '../dateParis.js';   // (2 déc.) le jour de Paris, jamais la date UTC (audit-dates-paris)
 import PastilleTransporteur from '../PastilleTransporteur.jsx';
 import { transporteurDuColis } from '../transporteursVisuels.js';
 import { texteBenefice, euros as eurosLigne } from '../beneficeLigne.js';
@@ -682,11 +689,11 @@ function PublierVestiaire({ comptes }) {
 // est `aExpedierVc` (l'état le plus frais gagne), les mots viennent des étapes LUES, jamais le code de
 // Vestiaire (« IN_PROGRESS » s'écrivait tel quel). `v` est déjà passée par `venteVcFraiche`.
 function etapeVenteVc(v, depart = null, fait = null) {
-  const ev = etatVenteVc(v, { fait, depart: v && v.aExpedier === true ? depart : null });
-  return { etape: ev.cle, rang: RANG_ETAT_VC[ev.cle] == null ? null : RANG_ETAT_VC[ev.cle], etatVc: ev, departLu: ev.cle === 'envoyeeTransporteur' ? depart : null };
+  const ev = etatVenteVc(v, { fait, depart });   // (4 déc.) la preuve du transporteur vaut pour toute vente (la règle du panneau)
+  return { etape: ev.cle, rang: RANG_ETAT_VC[ev.cle] == null ? null : RANG_ETAT_VC[ev.cle], etatVc: ev, departLu: depart || null   /* (4 déc.) gardée pour toute vente : `etatLigneVc` rend le même statut */ };
 }
 // Les clés d'une vente qui attend SON geste d'envoi : la tête « N à expédier » les compte, la ligne les dit.
-const CLES_A_EXPEDIER_VC = new Set(['aExpedier', 'aExpedierSansDate', 'aExpedierPassee', 'aExpedierAujourdhui', 'aExpedierDemain']);
+const CLES_A_EXPEDIER_VC = new Set(['aExpedier', 'aExpedierSansDate', 'aExpedierPassee', 'aVerifierPassee', 'aExpedierAujourdhui', 'aExpedierDemain']);
 // ⟦← App.jsx #11⟧
 // Le prix d'achat d'une vente Vestiaire : celui SAISI pour son N°
 // (`vinted_buyprice_by_num`, la source de Vinted et Leboncoin, §11) — seulement
@@ -730,6 +737,42 @@ const etatLigneVc = (v, fait) => {
 // (`montantRecuVc`) en second. Aucun total ne lit ceci : l'affichage seulement.
 const prixVenteLu = (v) => { const p = v && v.prixVente; return p && typeof p === 'object' && p.cle === 'sellerPrice' && String(p.devise || '').toUpperCase() === 'EUR' && typeof p.valeur === 'number' && Number.isFinite(p.valeur) && p.valeur > 0 ? Math.round(p.valeur * 100) / 100 : null; };
 // ⟦← App.jsx #12⟧
+// (1er déc., « Vestiaire nickel ») LE TOUT, en tête de « Tes ventes Vestiaire » : combien d'annulées, en cours,
+// finalisées ; ce qui est vendu, le bénéfice des finalisées (couverture dite), l'argent à venir et sa date estimée.
+// Les règles partagées (`resumeVentesVc`) ; un montant pas sûr n'est jamais 0 (« au moins »), un bénéfice sans
+// prix d'achat est « — ». Chaque nombre porte son attribut (`data-vc-res-*`) : les bancs jugent le nombre.
+function ResumeVentesVc({ liste }) {
+  const r = resumeVentesVc(liste, { achat: achatVc });
+  const eur = (x) => `${eurosLigne(x)}\u00a0€`;
+  const tuile = { background: C.bg2 || 'transparent', border: `1px solid ${C.border}`, borderRadius: 12, padding: '8px 10px', minHeight: 44, display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0 };
+  const lib = { fontSize: 12, color: C.muted, lineHeight: 1.3 };
+  const val = { fontSize: 17, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums', lineHeight: 1.25, overflowWrap: 'anywhere' };
+  const pied = { fontSize: 11.5, color: C.muted, lineHeight: 1.3 };
+  const grille = { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 };
+  return (
+    <div data-vc-ventes-res="" style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+      <div style={grille}>
+        <div style={tuile} data-vc-res-encours={r.enCours}><span style={lib}>{tr('vcventes.res.enCours')}</span><span style={val}>{r.enCours}</span></div>
+        <div style={tuile} data-vc-res-finalisees={r.finalisees}><span style={lib}>{tr('vcventes.res.finalisees')}</span><span style={val}>{r.finalisees}</span></div>
+        <div style={tuile} data-vc-res-annulees={r.annulees}><span style={lib}>{tr('vcventes.res.annulees')}</span><span style={val}>{r.annulees}</span></div>
+      </div>
+      <div style={grille}>
+        <div style={tuile} data-vc-res-vendu={Math.round(r.vendu.eur * 100)} data-vc-res-vendu-manque={r.vendu.manque}>
+          <span style={lib}>{tr('vcventes.res.vendu')}</span><span style={val}>{r.vendu.n || !r.vendu.manque ? eur(r.vendu.eur) : PAS_SU.vide}</span>
+          {r.vendu.manque ? <span style={pied}>{tr('vcventes.res.auMoins')}</span> : null}
+        </div>
+        <div style={tuile} data-vc-res-benefice={r.benefice.eur == null ? '' : Math.round(r.benefice.eur * 100)} data-vc-res-benefice-sur={r.benefice.sur} data-vc-res-benefice-n={r.benefice.n}>
+          <span style={lib}>{tr('vcventes.res.benefice')}</span><span style={val}>{r.benefice.eur == null ? PAS_SU.vide : eur(r.benefice.eur)}</span>
+          {r.benefice.sur && r.benefice.n < r.benefice.sur ? <span style={pied}>{tr('vcventes.res.sur', { n: r.benefice.n, total: r.benefice.sur })}</span> : null}
+        </div>
+        <div style={tuile} data-vc-res-avenir={Math.round(r.aVenir.eur * 100)} data-vc-res-avenir-prevu={r.aVenir.prevu ? jourParis(r.aVenir.prevu) : ''}>
+          <span style={lib}>{tr('vcventes.res.aVenir')}</span><span style={val}>{r.aVenir.n || !r.aVenir.manque ? eur(r.aVenir.eur) : PAS_SU.vide}</span>
+          {r.aVenir.prevu ? <span style={pied}>{tr('vcventes.res.vers', { date: dateCourteVc(new Date(r.aVenir.prevu).toISOString()) })}</span> : r.aVenir.manque ? <span style={pied}>{tr('vcventes.res.auMoins')}</span> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
 // UNE LIGNE DE VENTE VESTIAIRE (écran Ventes) — `LigneVenteCompacte`, comme Vinted.
 function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
   const lb = beneficeVc(v, fait);
@@ -888,7 +931,7 @@ function VentesVestiaire({ comptes }) {
   else {
     // (15 nov.) Chaque vente passe par `venteVcFraiche` : `aExpedier` = l'état le plus FRAIS (une frise
     // « envoi fait » lue après la liste « à expédier » l'emporte), la même règle que Colis et Ma journée.
-    const partisFrais = departsVc({ ...d, departs: vcLoc.departs });
+    const partisFrais = departsVc({ ...d, departs: vcLoc.departs }, null, { toutes: true });
     const liste = ordreRecent(Object.entries(d.ventes).filter(([, v]) => v && typeof v === 'object').map(([id, v0]) => {
       const v = venteVcFraiche(v0, d.lectures);
       const num = numVcVente(v, d.liens, vcLoc.auto);
@@ -909,6 +952,7 @@ function VentesVestiaire({ comptes }) {
           {liste.length} vente{liste.length > 1 ? 's' : ''} vue{liste.length > 1 ? 's' : ''} · <b data-vc-a-expedier={aExp.length} style={{ color: C.text }}>{tr('vcventes.aExpedierTete', { n: aExp.length })}</b>{lue && !lue.complet ? ' ' + tr('vcventes.auMoins') : ''}{derniere ? `, lues ${ageCourtVc(derniere)}` : ''}.
           {!lue ? <> La liste « Articles à expédier » n'a pas encore été lue : {geste}.</> : null}
         </div>
+        <ResumeVentesVc liste={liste}/>
         {/* La liste groupée de Vinted (`vrm-ventes-liste`) : une ligne par vente, filet fin. */}
         <div className="vrm-ventes-liste" data-vc-ventes-liste="" style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,overflow:'hidden',boxShadow:C.shadow||'none'}}>
           <div className="vrm-ledger-heading" aria-hidden="true"><span>Article</span><span className="vrm-ledger-state-heading">État</span><span>Montant</span></div>
@@ -1022,9 +1066,14 @@ function FilVestiaire({ conv, num, titre, envoi, annonce = false, offre = null, 
   // (src/agir/peutAgir.js) : le compte du fil (`vc_fil.compte`, rangé par l'extension) doit être celui d'un onglet
   // Vestiaire d'une extension connectée ; sinon le champ reste visible, éteint, avec la raison et le geste.
   void peut; void envoyer; void resultat;
+  // (4 déc., lot parite-app) SES réponses rapides et « Traduire », comme dans un fil Vinted (la même règle, `site` passé) :
+  // un toucher REMPLIT le champ, rien ne part ; la traduction se fait sur l'appareil, sinon une ligne le dit.
+  const messagesFilVc = fil && Array.isArray(fil.messages) ? fil.messages : [];
+  const rrMessagesVc = messagesFilVc.filter((m) => m && typeof m.t === 'string').map((m) => ({ deMoi: m.deMoi === true, texte: String(m.t || '') }));
+  const textesAutreVc = messagesFilVc.filter((m) => m && m.deMoi === false && m.t).slice(-6).map((m) => String(m.t));
   if (fil && fil.messages) pied = (
     <div className="vrm-chat-foot" data-vc-repondre="app" style={{ borderTop: `1px solid ${C.border}`, background: C.card, padding: 12 }}>
-      <ComposerReponse site="vestiaire" compte={fil.compte || ''} conv={conv} max={1000}/>
+      <ComposerReponse site="vestiaire" compte={fil.compte || ''} conv={conv} max={1000} puces={<ReponsesRapidesP puces site="vestiaire" messages={rrMessagesVc} vars={{ pseudo: '', article: titre || '', taille: '', prix: null, prix_mini: null }} reglage={load('vrm_reponses_rapides', null)} onChoisir={(t) => remplirReponse('vestiaire', conv, t)}/>}/>
     </div>
   );
   else if (fil !== undefined) pied = <PiedSansEnvoi lien={lien} texteLien="Ouvrir sur Vestiaire ↗" raison="Sans le texte de la conversation, VRM ne répond pas d'ici."/>;
@@ -1036,6 +1085,7 @@ function FilVestiaire({ conv, num, titre, envoi, annonce = false, offre = null, 
       {offre ? <div className="vrm-vc-fil-offre" data-vc-fil-offre="" style={{ padding: '10px 16px 0', flexShrink: 0 }}>{offre}</div> : null}
       <div className="vrm-chat-history" style={{ flex: 1, overflow: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {fil && fil.messages ? <AlerteArnaque site="vestiaire" lien={lien} messages={fil.messages}/> : null}
+        {fil && fil.messages ? <TraductionAbsente textes={textesAutreVc}/> : null}
         {corps}
         {envoiVu}
       </div>
@@ -1231,7 +1281,7 @@ function OffresVestiaireMessages() {
     </div>
   );
 }
-export { PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero, OffresVestiaireMessages };
+export { ResumeVentesVc, PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero, OffresVestiaireMessages };
 
 // (22 nov., Julien : « sur Vestiaire, voir quand une annonce est en attente de validation ») CE QUE VESTIAIRE COMPTE,
 // par compte : en attente de validation · en attente de photos (un geste : ambre) · refusées. Les nombres viennent de

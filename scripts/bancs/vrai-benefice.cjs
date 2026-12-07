@@ -191,6 +191,17 @@ const vue=async(pg,cle)=>{
         dit(!!M1&&M1.sansAchat==='2'&&/2 sans prix d’achat/.test(M1.texte),'V3 · les ventes sans prix d’achat ne sont pas comptées à 0, elles sont nommées',M1&&M1.texte);
         dit(!!M2&&M2.net===''&&/—/.test(M2.texte)&&!/0,00|\+0 €|0 €/.test(M2.texte),'V3 · '+YM2+' : seule vente sans achat ⇒ « — », jamais 0',M2&&M2.texte);
         dit(S.adater==='1','V4 · 91004 pas versée : « à dater », dans aucun mois',S.adater);
+        // V7 (5 déc., graphiques de l'Aperçu) LE GRAPHIQUE « Bénéfice » de Statistiques › Aperçu = Gains › Par mois, au centime : la
+        // couverture sous chaque mois (« 2/4 ») ; le mois sans aucun prix d'achat connu (YM2) : pas de colonne, « — », jamais 0 €.
+        { const b=pg.locator('[data-ps-seg-choix="apercu"]').first(); if(await b.count()){ await b.click(); await pg.waitForSelector('[data-sa-benef]',{timeout:15000}).catch(()=>{}); } }
+        const G=await pg.evaluate(()=>Object.fromEntries([...document.querySelectorAll('[data-sa-benef] [data-sg-mois]')].map(c=>{ const b=c.querySelector('[data-sg-barre]'); const k=c.querySelector('[data-sa-benef-couv]');
+          return [c.getAttribute('data-sg-mois'),{ v:c.getAttribute('data-sg-v'), barre:!!b&&b.getBoundingClientRect().height>0, t:(c.querySelector('[data-sg-val]')||{}).textContent||'', couv:k?k.getAttribute('data-sa-benef-couv'):null, couvTxt:k?k.textContent.trim():'' }]; })));
+        console.log('   aperçu',JSON.stringify(G));
+        const G1=G[YM1], G2=G[YM2];
+        dit(!!G1&&!!M1&&G1.v===M1.net&&G1.barre&&G1.couv===`${M1.nNet}/${M1.n}`&&G1.couvTxt.replace(/\s/g,'')===`${M1.nNet}/${M1.n}`&&/au plus/.test(G1.t),'V7 · '+YM1+' : le graphique Bénéfice = Gains au centime (54,50 « au plus »), couverture 2/4 sous le mois',G1);
+        dit(!!G2&&G2.v===''&&!G2.barre&&G2.t.trim()==='—'&&G2.couv===`0/${M2?M2.n:'?'}`,'V7 · '+YM2+' : aucun prix d’achat connu ⇒ pas de colonne, « — », jamais 0 €',G2);
+        { const b=pg.locator('[data-ps-seg-choix="gains"]').first(); if(await b.count()){ await b.click(); await pg.waitForSelector('[data-ps-bloc="gains"]',{timeout:15000}).catch(()=>{}); } }
+        await vue(pg,'mois').catch(()=>{}); await pg.waitForSelector('[data-vb-mois]',{timeout:15000}).catch(()=>{});
         dit(!/compte_exclu|91007/.test(S.carte),'V5 · le compte exclu n’est pas dans « Par mois »');
         const Tg=await pg.evaluate(()=>{ const t=document.querySelector('[data-gr-tuiles] [data-gr-net]'); return t?{ net:t.getAttribute('data-gr-net'), auPlus:t.getAttribute('data-gr-auplus'), texte:t.innerText.replace(/[\u00a0\u202f]/g,' ').replace(/\n/g,' | ') }:null; });
         dit(!!Tg&&Tg.auPlus==='1'&&/au plus/.test(Tg.texte),'V2 · la tuile « Gagné » dit aussi « au plus » (91002 aux frais pas confirmés)',Tg&&Tg.texte);

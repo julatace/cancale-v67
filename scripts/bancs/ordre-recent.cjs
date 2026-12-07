@@ -165,7 +165,8 @@ const dateDe = (tx) => { for (const L of [FINIES, AENV, PARTIS, ACHATS]) { const
           dit(sd === '1', 'V3 « 1 sans date lue » est dit', String(sd));
           await shot(pg, `ventes-${k}`, '[data-tx]'); await sain(pg, 'Ventes');
           // Un compte CHOISI : il reste net (les autres floutés), mais l'ordre reste la date — jamais lui d'abord.
-          await pg.locator('[data-compte-puce="111"]').first().click({ timeout: 5000 });
+          // (4 déc., lot selecteur-comptes) la rangée de puces est devenue LE choix de compte : on l'ouvre, puis on touche la ligne.
+          await pg.locator('[data-compte-puce-choisi]').first().click({ timeout: 5000 }); await pg.locator('[data-cc-feuille] [data-compte-puce="111"] button').first().click({ timeout: 5000 });
           await pg.waitForTimeout(900);
           const tx2 = await pg.evaluate(() => [...new Set([...document.querySelectorAll('[data-tx]')].map((x) => x.getAttribute('data-tx')))]);
           dit(tx2.length >= 10 && decroissant(tx2.map(dateDe)) && entrelace(tx2.map((t) => COMPTE[t])), 'V6 compte_a choisi : toujours la date, jamais ses ventes d’abord', tx2.map((t) => COMPTE[t]).join(''));
@@ -196,7 +197,8 @@ const dateDe = (tx) => { for (const L of [FINIES, AENV, PARTIS, ACHATS]) { const
           dit(L.length === 5 && decroissant(L.map((x) => (x.t ? Number(x.t) : null))), 'A1 Achats : le plus récent en haut (pas « au point relais » d’abord)', L.map((x) => x.id).join(','));
           dit(entrelace(L.map((x) => COMPTE[x.id])), 'A2 Achats : comptes entrelacés', L.map((x) => COMPTE[x.id]).join(''));
           await shot(pg, `achats-${k}`, '[data-achat-tx]'); await sain(pg, 'Achats');
-          await pg.locator('[data-compte-puce="111"]').first().click({ timeout: 5000 });
+          // (4 déc., lot selecteur-comptes) la rangée de puces est devenue LE choix de compte : on l'ouvre, puis on touche la ligne.
+          await pg.locator('[data-compte-puce-choisi]').first().click({ timeout: 5000 }); await pg.locator('[data-cc-feuille] [data-compte-puce="111"] button').first().click({ timeout: 5000 });
           await pg.waitForTimeout(900);
           const L2 = await pg.evaluate(() => [...document.querySelectorAll('[data-achat-tx]')].map((x) => x.getAttribute('data-achat-tx')));
           dit(L2.length === 5 && decroissant(L2.map(dateDe)) && entrelace(L2.map((t) => COMPTE[t])), 'A3 compte_a choisi : toujours la date, jamais ses achats d’abord', L2.map((t) => COMPTE[t]).join(''));

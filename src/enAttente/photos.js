@@ -14,6 +14,7 @@ import { empreinteDepuisPixels, COTE_EMPREINTE } from '../photoEmpreinte.js';
 import { poserFiligrane, lireFiligrane, grisNorme, numeroPortable } from './filigrane.js';
 import { lireMarqueCle, cleValide, idValide } from './filigraneCle.js';   // (1er déc.) la marque À CLÉ du vendeur
 import { marquerPixelsVerifies } from './marqueVerifiee.js';   // (2 déc.) posée en dernier, relue sur l'export et les formes des sites
+import { preparerAuto } from './autoPhoto.js';   // (2 déc., attente-photos) la préparation automatique prudente
 
 export const COTE_MAX = 1200;
 export const QUALITE = 0.84;
@@ -46,7 +47,7 @@ export function poserMarque(cv, numero) {
 }
 
 // Prépare UNE photo : { img (dataURL JPEG), empreinte } ou null (illisible).
-export async function preparerPhoto(fichier, { numero = '', marquer = false } = {}) {
+export async function preparerPhoto(fichier, { numero = '', marquer = false, auto: auto0 = false } = {}) {
   let src; try { src = await sourceDe(fichier); } catch (_) { return null; }
   const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
   if (!w0 || !h0) return null;
@@ -55,9 +56,22 @@ export async function preparerPhoto(fichier, { numero = '', marquer = false } = 
   const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(src, 0, 0, cv.width, cv.height);
   try { if (src.close) src.close(); } catch (_) {}
   const empreinte = empreinteCanvas(cv);
+  // (2 déc., attente-photos) `auto` : la préparation automatique PRUDENTE (src/enAttente/autoPhoto.js : la lumière, gardée par ses
+  // mesures) ; rend alors `original` (la photo mise au format, sans retouche) quand elle a changé quelque chose.
+  let preparee = null, auto = null;
+  if (auto0) {
+    try {
+      const g = cv.getContext('2d', { willReadFrequently: true });
+      const r = preparerAuto(g.getImageData(0, 0, cv.width, cv.height));
+      auto = { raison: r.raison, ...(r.mesure ? { ssim: Math.round(r.mesure.ssim * 1000) / 1000, clip: r.mesure.clipNeuf } : {}), ...(r.gain ? { gain: Math.round(r.gain * 100) / 100 } : {}) };
+      if (r.change) { const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; c2.getContext('2d').putImageData(new ImageData(r.image.data, cv.width, cv.height), 0, 0); preparee = c2; }
+    } catch (_) { preparee = null; auto = { raison: 'navigateur' }; }
+  }
   const marquee = marquer && numero ? poserMarque(cv, numero) : false;
   const img = cv.toDataURL('image/jpeg', QUALITE);
-  return /^data:image\/jpeg/.test(img) ? { img, empreinte, marquee } : null;
+  if (!/^data:image\/jpeg/.test(img)) return null;
+  if (preparee) { const ip = preparee.toDataURL('image/jpeg', QUALITE); if (/^data:image\/jpeg/.test(ip)) return { img: ip, original: img, empreinte, marquee, auto }; }
+  return { img, empreinte, marquee, ...(auto ? { auto } : {}) };
 }
 
 // Pose la marque sur des photos DÉJÀ préparées (le N° n'est connu qu'après la réservation). Une photo qui ne peut

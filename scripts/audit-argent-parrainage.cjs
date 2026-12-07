@@ -171,7 +171,7 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
   console.log('\n── E. Les écrans');
   const stats = sansCommentaires(lire('ecrans/Stats.jsx')), app = sansCommentaires(lire('App.jsx')), ap = sansCommentaires(lire('ArgentPlus.jsx'));
   dit(/<PrevisionMoisCarte liveStats=\{liveStats\}/.test(stats), 'E1 Statistiques monte la prévision du mois (près de l’objectif)');
-  dit(/<CoutSitesCarte periode=\{periodeStats\} ebayCommandes=\{ebayCommandes\} parPeriode=\{<FraisParSiteCarte/.test(stats) && /if \(vue === 'periode'\) return/.test(ap), 'E2 « Frais par site » gardé ; « Mois par mois » est une AUTRE vue (le même nombre jamais deux fois)');
+  dit(/<CoutSitesCarte periode=\{periodeVue\} ebayCommandes=\{ebayCommandes\} parPeriode=\{<FraisParSiteCarte/.test(stats) && /if \(vue === 'periode'\) return/.test(ap), 'E2 « Frais par site » gardé ; « Mois par mois » est une AUTRE vue (le même nombre jamais deux fois)');
   dit(/<PrevisionLigne liveStats=\{liveStats\}/.test(app) && /if \(P\.etat !== 'ok' \|\| !T\.ligne\) return null;/.test(ap), 'E3 Ma journée : une ligne, seulement quand la prévision est sue');
   dit(/fraisDetail: \(o\) => detailFraisFiche\(effEntry\(o\)\)/.test(app), 'E4 le relevé de Ventes porte le détail des frais de SA fiche ([11])');
   dit(!/beneficePaire|coutsVente\(/.test(ap + sansCommentaires(lire('coutPlateformes.js')).replace(/import[^\n]*\n/g, '').replace(/coutsVente\(f\)\.emballageForfait/g, '')   /* (22 nov., rentabilite) LIRE le forfait d'emballage de LA règle n'est pas un second calcul */), 'E5 aucun second calcul de bénéfice ni de frais dans les écrans');

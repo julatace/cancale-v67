@@ -50,6 +50,13 @@ export default {
   "reglages.bilanMois.on": "Riepilogo del mese via e-mail: attivo",
   "reglages.bilanMois.off": "Riepilogo del mese via e-mail: disattivato",
   "reglages.bilanMois.rate": "Scelta non salvata — riprova tra un attimo.",
+  "reglages.bilanSemaine.titre": "La tua settimana per e-mail",
+  "reglages.bilanSemaine.pasSu": "Non ancora noto — riprova più tardi.",
+  "reglages.bilanSemaine.nonConfigure": "L’invio di e-mail non è configurato su questo server: non parte nulla.",
+  "reglages.bilanSemaine.sous": "Il lunedì mattina: vendite, venduto, utile, pacchi da spedire e da ritirare.",
+  "reglages.bilanSemaine.dernier": "Ultimo inviato: settimana del {semaine}.",
+  "reglages.bilanSemaine.on": "La tua settimana per e-mail: attivo",
+  "reglages.bilanSemaine.off": "La tua settimana per e-mail: disattivato",
   "photoDouble.journee1": "Stessa foto su due annunci",
   "photoDouble.journeeN": "{n} foto su più annunci",
   "photoDouble.segment": "Doppioni"

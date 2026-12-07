@@ -94,7 +94,7 @@ const teste = (x, op) => {
   const i = op.indexOf('.'); const o = op.slice(0, i), v = op.slice(i + 1);
   if (o === 'eq') return x === v;
   if (o === 'neq') return x !== v;
-  if (o === 'like' || o === 'ilike') { const re = new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$', o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
+  if (o === 'like' || o === 'ilike') { const re = require('./_like.cjs').likeRegex(v, o === 'ilike' ? 'i' : ''); return x != null && re.test(x); }
   if (o === 'in') return v.replace(/^\(|\)$/g, '').split(',').map((y) => y.replace(/^"|"$/g, '')).includes(x);
   if (o === 'is') return v === 'null' ? x == null : true;
   if (o === 'not') return !teste(x, v);
@@ -254,7 +254,7 @@ function poser({ resume = true } = {}) {
     const ventes = lignes.filter((l) => /^harvest_.+_orders_sold$/.test(l.id)).flatMap((l) => l.data.payload.my_orders);
     const mainD = base.get(`${A}|main`);
     const fr = VEF.ventesEmailFraiches({ mails, comptes: comptesBanc, ecarte: (x) => VR.compteEcarte(x, new Set(mainD.vinted_accounts_hidden), {}), ventes, ko: [], lectures: { 111: LU, 222: LU } });
-    const bords = lignes.filter((l) => /^email_bord_/.test(l.id)).map((l) => l.data);
+    const bords = lignes.filter((l) => /^email\\?_bord\\?_/.test(l.id)).map((l) => l.data);
     const bp = LE.bordsParTransaction(bords, () => false);
     const pistes = lignes.filter((l) => /^email_track_/.test(l.id)).map((l) => l.data);
     const partis = DV.ventesPartiesParPreuve({ bordsParTx: bp, shipDone: mainD.vinted_ship_done, bordsShipped: {}, panelBordsDone: {}, lignesEmail: pistes, departs: null, entrants: null });

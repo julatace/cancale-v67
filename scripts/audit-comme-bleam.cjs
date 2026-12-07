@@ -285,7 +285,7 @@ const MUTATIONS = [
   ['tx-toujours-lue', "  if(seqBleam&&(prFil||!offre)){", "  if(false){"],
   ['frein-sur-200', "  if (r.ok === true || (st >= 200 && st < 400)) return '';", ''],
   ['onglet-de-l-utilisateur', "    if (!pg.refus && travail) {", "    if (false) {"],
-  ['ferme-ignore', "    if (!t && Number(mem.fermeAt) > 0 && !mem.fermeDit", "    if (false && Number(mem.fermeAt) > 0 && !mem.fermeDit"],
+  ['ferme-ignore', "      if (serieEnCours && Number(mem.fermeAt) > 0 && !mem.fermeDit)", "      if (false && Number(mem.fermeAt) > 0 && !mem.fermeDit)"],
   ['mot-sans-bord', "\\bsuspicious/i.test(txt)", "suspicious/i.test(txt)"],
 ];
 function lancerSur(src) { const r = cp.spawnSync(process.execPath, [__filename, '--bg', src], { env: { ...process.env, SILENCE: '1', VRM_PROUVE_ENFANT: '1' }, encoding: 'utf8', timeout: 600000 }); return r.status; }

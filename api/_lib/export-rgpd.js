@@ -29,7 +29,7 @@ import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
 import { chiffresParrain, modeActuel, ibanMasque, vueFilleuls } from './parrainage-regle.js';   // (25 nov.) le parrainage à 20 %
 
 // Lignes LOURDES : seul leur résumé part (motifs `like` de PostgREST).
-export const LOURDS = ['harvest_*_txn_*', 'harvest_*_label_*', 'email_bord_*', 'email_html_*', 'email_qpj_*', 'backup_*', 'lbc_catalogue', 'lbc_recon', 'harvest_*_seen_urls', 'harvest_*_wreq_*', 'harvest_*_pickup_points'];
+export const LOURDS = ['harvest_*_txn_*', 'harvest_*_label_*', 'email_bord_*', 'email_html_*', 'email_qpj_*', 'email_ipj_*', 'backup_*', 'lbc_catalogue', 'lbc_recon', 'harvest_*_seen_urls', 'harvest_*_wreq_*', 'harvest_*_pickup_points'];
 // Lignes SECRÈTES : rien ne part (ni contenu, ni résumé).
 export const SECRETS = ['ebay_tokens*', 'push_subs', 'vrm_photoroom_cle', 'photoroom_cle', 'vrm_widget_token', 'vrm_sms_token', 'jeton_*', 'vrm_coffre*'];
 // Un champ de jeton, où qu'il soit dans une ligne, est retiré.

@@ -278,6 +278,7 @@ function motDePasseAvec(json, { bloque = false, status = 200 } = {}) {
     AUTH: { session: { access_token: "jeton", user: { id: "client" } } },
     SUPABASE_URL: "https://projet.supabase.co",
     SUPABASE_KEY: "publique",
+    tr: (k) => k,
     AbortController,
     setTimeout: (f) => {
       expirer = f;
@@ -316,6 +317,16 @@ test("mot de passe : réponse vide ou autre identité ne deviennent pas une réu
   const b = motDePasseAvec({ id: "client" });
   assert.equal((await b.changer()).ok, true);
   assert.equal(b.nettoye, true);
+});
+// (7 déc., lot connexion) Compte à double vérification + session aal1 : GoTrue répond 401
+// insufficient_aal. Avant : le message anglais brut, sans geste. Maintenant : la phrase traduite.
+test("mot de passe : le refus « double vérification » (insufficient_aal) dit le geste, jamais l’anglais de GoTrue", async () => {
+  const b = motDePasseAvec({ code: 401, error_code: "insufficient_aal", msg: "AAL2 session is required to update email or password when MFA is enabled." }, { status: 401 });
+  const r = await b.changer();
+  assert.equal(r.ok, false);
+  // (_source-app recolle les textes : `tr(clé)` y est déjà la phrase française.)
+  assert.doesNotMatch(r.error, /AAL2|MFA/);
+  assert.match(r.error, /double vérification|mdpDoubleVerif/);
 });
 test("mot de passe : requête bloquée interrompue et résultat annoncé comme non confirmé", async () => {
   const b = motDePasseAvec(null, { bloque: true });

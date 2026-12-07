@@ -11,6 +11,7 @@ import { lazySur } from './chargementSur.js';
 import { tr, langueCourante } from './i18n/index.js';
 import { rrPropositions } from './reponsesRapides.js';
 import { risquesMessage } from './messageSur.js';
+import { Glyphe } from './natif/index.js';   // (3 déc., messages-beaux 2) chaque réponse rapide porte son icône (une rangée calme, pas une puce orpheline)
 // (28 nov., ia-sans-cle) « ✦ Proposer » : l'IA du navigateur, sans clé. Chargée À LA DEMANDE, et seulement si le
 // navigateur a l'API (Safari, Firefox n'en téléchargent rien ; le démarrage ne porte pas son code).
 const ReponseNavigateur = lazySur(() => import('./ReponseNavigateur.jsx'));
@@ -31,8 +32,8 @@ export default function ReponsesRapidesApp({ messages = [], vars = {}, partie = 
   if (puces) return (
     <div className="vrm-mp-puces" data-rr-app={l.length} data-rr-puces="" role="group" aria-label={tr('rr.app.titre')}>
       {l.map((p) => p.texte
-        ? <button key={p.cat} type="button" className="vrm-mp-rr" data-rr-app-cat={p.cat} data-rr-app-remplir="" data-n-famille="second" title={p.texte} onClick={onChoisir ? () => onChoisir(p.texte) : undefined}>{tr('rr.app.cat.' + p.cat)}</button>
-        : <button key={p.cat} type="button" className="vrm-mp-rr" data-rr-app-manque={p.manque || ''} aria-disabled="true" title={tr('rr.app.manque', { cat: tr('rr.app.cat.' + p.cat) })}>{tr('rr.app.cat.' + p.cat)}</button>)}
+        ? <button key={p.cat} type="button" className="vrm-mp-rr" data-rr-app-cat={p.cat} data-rr-app-remplir="" data-n-famille="second" title={p.texte} onClick={onChoisir ? () => onChoisir(p.texte) : undefined}><Glyphe nom="chat" taille={15}/><span>{tr('rr.app.cat.' + p.cat)}</span></button>
+        : <button key={p.cat} type="button" className="vrm-mp-rr" data-rr-app-manque={p.manque || ''} aria-disabled="true" title={tr('rr.app.manque', { cat: tr('rr.app.cat.' + p.cat) })}><Glyphe nom="chat" taille={15}/><span>{tr('rr.app.cat.' + p.cat)}</span></button>)}
       {iaNav}
     </div>
   );
