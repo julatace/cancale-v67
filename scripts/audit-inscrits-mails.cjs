@@ -39,7 +39,7 @@ function fauxDeps({ desinscrits = new Set(), choixPasSu = new Set(), nonConfirme
   };
 }
 // Un passage avec des faux. `comptes` : [[owner, joursDepuisCréation]].
-async function passe(IN, { comptes, abonnes = new Set(), proprio = new Set([P]), relie = {}, offert = {}, semaine = {}, relu = {}, maintenant = T0, deps = fauxDeps(), abonnesPasSus = false, creesPasSus = false }) {
+async function passe(IN, { comptes, abonnes = new Set(), proprio = new Set([P]), relie = {}, offert = {}, semaine = {}, relu = {}, maintenant = T0, deps = fauxDeps(), abonnesPasSus = false, creesPasSus = false, ouverte = true }) {
   const r = await IN.passageInscrits({
     maintenant, deps, proprio,
     abonnes: async () => (abonnesPasSus ? null : abonnes),
@@ -48,6 +48,8 @@ async function passe(IN, { comptes, abonnes = new Set(), proprio = new Set([P]),
     relie: async (o) => (o in relie ? relie[o] : null),
     essaiOffert: async (o) => (o in offert ? offert[o] : null),
     semaineDe: async (o) => (o in semaine ? semaine[o] : null),
+    // (7 déc., fix-mails-cycle) « Démarrer mon essai » ne se promet que si le paiement est OUVERT (lu une fois par passage).
+    offreOuverte: async () => ouverte,
   });
   return { r, deps };
 }
@@ -89,7 +91,7 @@ async function controles(IN) {
     dit(a.deps.envoyes.length === 0, 'N4 « ce que VRM a trouvé » envoyé sans chiffres sûrs');
     // La règle elle-même (en plus du refus de mailCycle) : pas su ⇒ la condition n'est pas remplie.
     const pasSu = { vendu: { etat: 'pas-su' }, benefice: { etat: 'pas-su' }, aEnvoyer: { etat: 'pas-su' }, aRetirer: { etat: 'pas-su' } };
-    dit(IN.conditionRemplie('ins-j3', { semaine: pasSu }) === false && IN.conditionRemplie('ins-j3', { semaine: null }) === false && IN.conditionRemplie('ins-j3', { semaine: SEMAINE_SURE }) === true, 'N4 conditionRemplie(ins-j3) accepte des chiffres pas sûrs');
+    dit(IN.conditionRemplie('ins-j3', { semaine: pasSu, offreOuverte: true }) === false && IN.conditionRemplie('ins-j3', { semaine: null, offreOuverte: true }) === false && IN.conditionRemplie('ins-j3', { semaine: SEMAINE_SURE, offreOuverte: true }) === true, 'N4 conditionRemplie(ins-j3) accepte des chiffres pas sûrs');
     const b = await passe(IN, { comptes: [[A, 3]], semaine: { [A]: SEMAINE_SURE } });
     const h = b.deps.envoyes[0];
     dit(!!h && /210/.test(h.texte) && /\b3\b/.test(h.texte), 'N4 « ce que VRM a trouvé » : les chiffres sûrs n’apparaissent pas');
