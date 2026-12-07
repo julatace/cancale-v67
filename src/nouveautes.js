@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., reprise de #1679, lot emails-premium) docs/passation/2026-12-03-emails-premium.md : la sorte en badge, le n° de suivi en évidence.
+  { id: 'emails-premium', date: '2026-12-07', titre: 'E-mails : la sorte et le n° visibles', phrase: 'Un badge par sorte, le n° de suivi en évidence.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (7 déc., reprise de #1241, lot partage-aidant) docs/passation/2026-11-17-partage-aidant.md
   { id: 'partage-aidant', date: '2026-12-07', titre: 'Partage ton stock avec un aidant', phrase: 'Un lien lecture seule, 24 h ou 7 jours, sans aucun prix.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (7 déc., reprise de #1233, satisfaction-clients) docs/passation/2026-11-16-satisfaction-clients.md
