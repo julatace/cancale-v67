@@ -30,8 +30,9 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
 
 // ── Les émetteurs : (from, action) écrits en clair, et les `action:` d'un émetteur à `from` unique.
 const EMETTEURS = fs.readdirSync(EXT).filter((f) => /\.js$/.test(f) && !['background.js', 'pdf-lib.min.js', 'inject.js', 'lbc-inject.js', 'vc-inject.js'].includes(f));
-const SITE_DE = { 'cancale-lbc': 'https://www.leboncoin.fr/mes-annonces', 'cancale-vc': 'https://fr.vestiairecollective.com/', 'cancale-vcdepot': 'https://fr.vestiairecollective.com/sell-clothes-online/', 'cancale-ebay': 'https://www.ebay.fr/sh/ord', 'vrm-transp': 'https://www.mondialrelay.fr/suivi-de-colis/', 'vrm-oauth-retour': 'https://vrm.center/auth/extension', 'vmr-bridge': 'https://vrm.center/', 'cancale-popup': null };
-const QUOI_FAVORIS = new Set();   // les `quoi` de la carte des favoris (vrm-badge.js)
+const SITE_DE = { 'cancale-lbc': 'https://www.leboncoin.fr/mes-annonces', 'cancale-vc': 'https://fr.vestiairecollective.com/', 'cancale-vcdepot': 'https://fr.vestiairecollective.com/sell-clothes-online/', 'cancale-ebay': 'https://www.ebay.fr/sh/ord', 'vrm-transp': 'https://www.mondialrelay.fr/suivi-de-colis/', 'vrm-oauth-retour': 'https://vrm.center/auth/extension', 'vmr-bridge': 'https://vrm.center/', 'cancale-popup': null, 'vrm-tiers': 'https://kops.gg/orders', 'vrm-tiers-parcours': 'https://kops.gg/orders' };
+const QUOI_FAVORIS = new Set();
+const QUOI_TIERS = new Set();   // les `quoi` du parcours de l'outil des comptes d'achat (tiers-parcours.js, 7 déc.)   // les `quoi` de la carte des favoris (vrm-badge.js)
 const couples = new Map();   // "from|action" → { from, action, fichiers:Set }
 const noter = (from, action, f) => { const k = from + '|' + action; if (!couples.has(k)) couples.set(k, { from, action, fichiers: new Set() }); couples.get(k).fichiers.add(f); };
 for (const f of EMETTEURS) {
@@ -44,7 +45,8 @@ for (const f of EMETTEURS) {
     for (const m of s.matchAll(/(?:envoyer6|demanderAuFond|envoyerAuFond|envoyer)\(\s*\{\s*(?:from:\s*'[a-z-]+',\s*)?action:\s*'([A-Za-z0-9]+)'/g)) noter(from, m[1], f);
     // popup.js : `demander('etatConnexion', …)` = l'ACTION. Dans vrm-badge.js, `demander('lancer', …)` de la carte des
     // favoris envoie `{ action: 'favorisCarte', quoi: 'lancer' }` (22 nov., ext. 5.438) : c'est ce couple-là qui est joué.
-    for (const m of s.matchAll(/\bdemander\(\s*'([A-Za-z0-9]+)'/g)) { if (f === 'vrm-badge.js') { noter(from, 'favorisCarte', f); QUOI_FAVORIS.add(m[1]); } else noter(from, m[1], f); }
+    // tiers-parcours.js : `demander('visite')` envoie `{ action: 'tiersParcours', quoi: 'visite' }` (7 déc., ext. 5.572).
+    for (const m of s.matchAll(/\bdemander\(\s*'([A-Za-z0-9]+)'/g)) { if (f === 'vrm-badge.js') { noter(from, 'favorisCarte', f); QUOI_FAVORIS.add(m[1]); } else if (f === 'tiers-parcours.js') { noter(from, 'tiersParcours', f); QUOI_TIERS.add(m[1]); } else noter(from, m[1], f); }
     for (const m of s.matchAll(/action:\s*[^,'}{]{1,60}\?\s*'([A-Za-z0-9]+)'\s*:\s*'([A-Za-z0-9]+)'/g)) { noter(from, m[1], f); noter(from, m[2], f); }
   }
 }
@@ -92,6 +94,15 @@ const HOSTILES = [
     const nom = `vrm-badge · favorisCarte · ${quoi}`;
     if (leve) leves.push(nom + ' : ' + leve); else if (r === '__tard') tards.push(nom); else if (r === undefined) muets.push(nom);
   }
+  // Le parcours de l'outil des comptes d'achat : chaque `quoi` de tiers-parcours.js répond lui aussi (sur sa page).
+  const PAGE_TIERS = emetteurDe('vrm-tiers-parcours');
+  for (const quoi of Array.from(QUOI_TIERS).sort()) for (const extra of [{}, HOSTILES[1], HOSTILES[2], HOSTILES[3]]) {
+    const f = monde({ url: PAGE_TIERS.tab.url });
+    const { r, leve } = await poser(f, Object.assign({}, extra, { from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi }), PAGE_TIERS);
+    const nom = `vrm-tiers-parcours · tiersParcours · ${quoi}`;
+    if (leve) leves.push(nom + ' : ' + leve); else if (r === '__tard') tards.push(nom); else if (r === undefined) muets.push(nom);
+  }
+  dit(QUOI_TIERS.size >= 4, `le parcours de l’outil des comptes d’achat est lu (${Array.from(QUOI_TIERS).sort().join(', ')})`);
   dit(QUOI_FAVORIS.size >= 4, `la carte des favoris est lue (${Array.from(QUOI_FAVORIS).sort().join(', ')})`);
   dit(liste.length >= 120, `les émetteurs sont lus (${liste.length} couples)`);
   dit(muets.length === 0, 'aucun message sans réponse (silence)', muets);

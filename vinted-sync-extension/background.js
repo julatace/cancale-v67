@@ -4399,11 +4399,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   // 5.572 (`kopsparcours`) : « Tout lire » — lancer / pause / reprendre / arrêter (panneau, pastille sur l'outil, app) ;
   // la page du parcours demande son étape et note sa reprise.
-  if (msg && (msg.from === 'vrm-badge' || msg.from === 'vrm-tiers-parcours') && msg.action === 'tiersParcours') {
+  if (msg && (msg.from === 'vrm-badge' || msg.from === 'vrm-tiers-parcours' || msg.from === 'cancale-popup') && msg.action === 'tiersParcours') {
     tiersParcours(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
-  if (msg && msg.from === 'vrm-badge' && msg.action === 'tiers') {
+  if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'tiers') {
     tiersCarte({ quoi: msg.quoi, mode: msg.mode }).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
@@ -15300,7 +15300,11 @@ async function transpVu(msg, sender) {
 // La permission vient d'être accordée (bouton de la fenêtre) : on lit tout de suite.
 try {
   if (chrome.permissions && chrome.permissions.onAdded && typeof chrome.permissions.onAdded.addListener === 'function') {
-    chrome.permissions.onAdded.addListener(() => { transpTick('permission', true).catch(() => {}); });
+    // UN seul écouteur (audit-transp-ext) : la lecture des transporteurs, et (5.572) le droit sur l'outil des comptes d'achat.
+    chrome.permissions.onAdded.addListener(() => {
+      transpTick('permission', true).catch(() => {});
+      try { if (typeof tiersAccorder === 'function') tiersAccorder().catch(() => {}); } catch (_) {}
+    });
   }
 } catch (_) {}
 // </transporteurs>
@@ -55033,7 +55037,7 @@ async function tiersAccorder() {
 try { chrome.runtime.onStartup.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
 try { chrome.runtime.onInstalled.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
 try { if (chrome.permissions && chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
-try { if (chrome.permissions && chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
+// Le droit ACCORDÉ : l'écouteur unique de `permissions.onAdded` (bloc des transporteurs) appelle aussi `tiersAccorder`.
 
 // ── 5.572 (7 déc.) : DEMANDER LE DROIT UNE FOIS — il ouvre l'outil, le droit n'est pas donné, le mode n'est pas « éteint »
 // ⇒ UNE notification « Autoriser VRM à lire… » (son clic ouvre tiers.html, où Chrome demande) et le bandeau du panneau.
