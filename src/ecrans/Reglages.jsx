@@ -1,5 +1,10 @@
 import { PlateformesSetting } from '../App.jsx';
 import { lazySur, versionChargee } from '../chargementSur.js';
+// (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
+const ToutSupprimerCompte = lazySur(() => import('../ToutSupprimerCompte.jsx'), { raison: 'fond' });
+const regleToutSupprimer = () => import('../compteToutSupprimer.js');
+import { CLE_SUPPRIMES } from '../comptesSupprimes.js';
+import { jourParis } from '../dateParis.js';
 // (5 déc.) La version de CET appareil : date de compilation · code court du fichier principal (`/assets/index-<code>.js`).
 const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8) : ''; return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: BUILD_ID, code }) : BUILD_ID; };
 const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   // (5 déc., audit-site-3) l'espace démo du propriétaire
@@ -148,7 +153,7 @@ import EspaceEmails from '../EspaceEmails.jsx';
 import { feuillesExport, fichiersExport, zipStocke, nomExport } from "../exportDonnees.js";
 import { toutesMesDonnees } from "../exportRgpd.js";
 import { SauvegardeDonnees } from '../SauvegardeDonnees.jsx';
-import { lecteurPdfBordereau } from '../sauvegardeDonnees.js';   // (15 nov., lot argent-plus) « Télécharger toutes mes données »   // (12 nov.) RGPD : toutes ses données
+import { lecteurPdfBordereau, lireSauvegarde, zipSauvegarde } from '../sauvegardeDonnees.js';   // (15 nov., lot argent-plus) « Télécharger toutes mes données »   // (12 nov.) RGPD : toutes ses données
 // ⟦← App.jsx #11⟧
 import { MesuresTerrain } from "../composants/MesuresTerrain.jsx";
 import { PlantagesTerrain } from "../composants/PlantagesTerrain.jsx";
@@ -332,6 +337,93 @@ const supprimerDonneesCompte = async (uid0, login, scopes) => {
     }
     return { ok: true, n };
   } catch (_) { return { ok: false, n: 0 }; }
+};
+// ── « TOUT SUPPRIMER » UN COMPTE VINTED (1er déc.) — les lectures et écritures de la règle ──
+// (src/compteToutSupprimer.js `toutSupprimerCompte`). Le vendeur de la session SEUL : chaque
+// requête porte `owner=eq.<lui>` en plus de la RLS. Le DELETE rend les ids vraiment effacés
+// (`return=representation`) : un « 200 sans ligne » ne compte pas comme effacé.
+const apiToutSupprimer = (() => {
+  const moi = () => (AUTH.user && AUTH.user.id) || '';
+  const parOwner = () => `owner=eq.${encodeURIComponent(moi())}`;
+  return {
+    lire: (q) => (moi() ? lireTout(`${parOwner()}&${q}`, { voirSupprimes: true, maxPages: 200 }) : Promise.resolve(null)),
+    lireNoire: async () => {
+      if (!moi()) return null;
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_blocked_accounts&${parOwner()}&select=data`, { headers: sbAuth() });
+        if (!r.ok) return null;
+        const j = await r.json();
+        return Array.isArray(j) ? ((j[0] && j[0].data) || {}) : null;
+      } catch (_) { return null; }
+    },
+    ecrireNoire: async (data) => {
+      if (!moi()) return false;
+      try {
+        const w = await fetch(`${SUPABASE_URL}/rest/v1/app_data`, { method: 'POST', headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify([withOwner({ id: 'vrm_blocked_accounts', data })]) });
+        if (!w.ok) return false;
+        // Gardé sur l'appareil tout de suite : chaque lecture l'écarte dès maintenant (src/comptesSupprimes.js).
+        try { localStorage.setItem(CLE_SUPPRIMES, JSON.stringify((data.uids || []).map(String))); } catch (_) {}
+        return true;
+      } catch (_) { return false; }
+    },
+    supprimer: async (ids) => {
+      if (!moi() || !ids.length) return [];
+      try {
+        const liste = ids.map((x) => encodeURIComponent(`"${String(x).replace(/"/g, '')}"`)).join(',');
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?${parOwner()}&id=in.(${liste})&select=id`, { method: 'DELETE', headers: sbAuth({ Prefer: 'return=representation' }) });
+        if (!r.ok) return null;
+        const j = await r.json();
+        return Array.isArray(j) ? j.map((x) => String(x && x.id)) : null;
+      } catch (_) { return null; }
+    },
+    vider: async (ids, uid) => {
+      if (!moi() || !ids.length) return true;
+      try {
+        const w = await fetch(`${SUPABASE_URL}/rest/v1/app_data`, { method: 'POST', headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(ids.map((id) => withOwner({ id, data: { supprime: true, uid: String(uid), purgedAt: new Date().toISOString() } }))) });
+        return !!w.ok;
+      } catch (_) { return false; }
+    },
+    supprimerCompte: async (uid) => {
+      const { estUid } = await regleToutSupprimer();
+      if (!moi() || !estUid(uid)) return false;
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&${parOwner()}`, { method: 'DELETE', headers: sbAuth({ Prefer: 'return=minimal' }) });
+        return !!r.ok;
+      } catch (_) { return false; }
+    },
+    // Ses entrées dans les cartes de `main` : retirées sur CET appareil, envoyées au nuage par la file d'envoi
+    // (fusion à trois : un retrait reste un retrait). Rend vrai quand l'appareil a gardé chaque carte.
+    nettoyerCartes: async (uid, cles) => { const { sansCompte } = await regleToutSupprimer(); return Promise.all(cles.map((k) => new Promise((ok) => {
+      const { valeur, change } = sansCompte(load(k, null), uid);
+      if (!change) { ok(true); return; }
+      save(k, valeur, (bien) => ok(!!bien));
+    }))).then((l) => l.every(Boolean)); },
+    // `panel_accounts_off[uid] === false` : rallumé depuis le panneau, l'extension le reprendrait (ligne de l'extension, lue seulement).
+    lireRallume: async (uid) => {
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.panel_accounts_off&${parOwner()}&select=data`, { headers: sbAuth() });
+        if (!r.ok) return null;
+        const j = await r.json();
+        if (!Array.isArray(j)) return null;
+        const m = (j[0] && j[0].data) || {};
+        return m[String(uid)] === false;
+      } catch (_) { return null; }
+    },
+  };
+})();
+// « Télécharger une copie d'abord » : la sauvegarde de « Télécharger toutes mes données »
+// (src/sauvegardeDonnees.js), gardée aux lignes de l'inventaire de CE compte.
+const copieDuCompte = (uid) => async (ids) => {
+  const owner = (AUTH.user && AUTH.user.id) || '';
+  const lu = await lireSauvegarde({ lireTout: (q, o) => lireTout(q, { ...(o || {}), voirSupprimes: true }), lirePdf: lecteurPdfBordereau({ fetcher: (u, o) => fetch(u, o), url: SUPABASE_URL, auth: () => sbAuth(), owner }), owner, seulement: (id) => ids.has(id) });
+  const src = await sourcesExportDonnees().catch(() => null);
+  const login = String(((await fetchVintedAccounts().catch(() => null)) || []).find((a) => String(a.vinted_user_id) === String(uid))?.login || '');
+  const sienne = (l) => Array.isArray(l) && l[0] === 'vinted' && [String(uid), login].filter(Boolean).includes(String(l[1]));
+  const sources = src ? { ...src, releve: Array.isArray(src.releve) ? src.releve.filter(sienne) : null, achats: Array.isArray(src.achats) ? src.achats.filter((a) => a && [String(uid), login].filter(Boolean).includes(String(a.compte))) : null } : null;
+  const z = zipSauvegarde({ lu, sources, quand: new Date() });
+  const nom = `VRM-copie-compte-${uid}-${jourParis(new Date())}.zip`;
+  telechargerFichier(new Blob([z.octets], { type: 'application/zip' }), nom, 'application/zip');
+  return { complet: z.etat.complet, manques: z.etat.manques, nom };
 };
 // ⟦← App.jsx #23⟧
 const apercuEcritPublie = (site) => _apercuEcrit[site] || null;
@@ -1188,6 +1280,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   // calcule sur les ventes : la modale le dit, pas de fausse case qui
   // dupliquerait « ventes ». Le blocage définitif reste une option à part.
   const [delCible, setDelCible] = useState(null);     // le compte visé, ou null
+  const [tscCible, setTscCible] = useState(null);     // (1er déc.) « Tout supprimer » : le compte visé, ou null
   const [delScopes, setDelScopes] = useState({ annonces: true, ventes: true, bordereaux: true, releves: true, achats: true, messages: true, compte: true });
   const [delBusy, setDelBusy] = useState(false);
   const ouvrirSuppression = (acc) => { setDelScopes({ annonces: true, ventes: true, bordereaux: true, releves: true, achats: true, messages: true, compte: true }); setDelCible(acc); };
@@ -1322,6 +1415,8 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
               {retireesAnn[uid] && <span data-annonces-retirees={uid} style={{fontSize:13,color:C.muted}}>Annonces retirées · <button type="button" className="vrm-lien-action" onClick={()=>remettreAnnonces(acc)} style={{border:'none',background:'transparent',color:C.accentTexte,fontWeight:600,cursor:'pointer',padding:0,minHeight:44,fontFamily:'inherit',fontSize:'inherit'}}>Les remettre</button></span>}
               {retiresMsg[uid] && <span data-messages-retires={uid} style={{fontSize:13,color:C.muted}}>Messages retirés · <button type="button" className="vrm-lien-action" onClick={()=>remettreMessages(acc)} style={{border:'none',background:'transparent',color:C.accentTexte,fontWeight:600,cursor:'pointer',padding:0,minHeight:44,fontFamily:'inherit',fontSize:'inherit'}}>Les remettre</button></span>}
               <Bouton variante="discret" icone="trash" onClick={()=>ouvrirSuppression(acc)}>Supprimer des données…</Bouton>
+              {/* (1er déc., Julien) « en plus de désactiver un compte, tout supprimer » : la feuille en deux temps (src/ToutSupprimerCompte.jsx). */}
+              <Bouton variante="discret" icone="trash" data-tout-supprimer-ouvrir={uid} onClick={()=>setTscCible(acc)}>{tr('tsc.bouton')}</Bouton>
             </div>
           </details>
         )}/>
@@ -1329,6 +1424,15 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   };
 
   const modale = (<>
+      {/* ── (1er déc.) « TOUT SUPPRIMER » UN COMPTE VINTED : deux temps, le nom tapé, sur SON toucher seul ── */}
+      {tscCible && <React.Suspense fallback={null}><ToutSupprimerCompte ouverte={!!tscCible} uid={String(tscCible.vinted_user_id)} login={tscCible.login || ''} nom={accountName(tscCible)}
+        api={apiToutSupprimer} copie={copieDuCompte(String(tscCible.vinted_user_id))} onFermer={() => setTscCible(null)}
+        onFini={(r) => {
+          const acc = tscCible;
+          // Écarté (même si l'effacement n'a pas tout fini) : il quitte la liste ; la feuille dit le reste.
+          if (r && r.exclu) setAccounts((prev) => prev.filter((a) => String(a.vinted_user_id) !== String(acc.vinted_user_id)));
+          if (r && r.ok) toast(tr('tsc.toast', { nom: accountName(acc) }));
+        }}/></React.Suspense>}
       {/* ── MODALE : SUPPRIMER LES DONNÉES D'UN COMPTE (ciblé, récupérable) ──── */}
       {delCible && (()=>{ const acc = delCible;
         const Case = ({ k, titre, sous }) => (
