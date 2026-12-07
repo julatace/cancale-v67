@@ -117,6 +117,7 @@ import ecran_parametres from './fr/parametres.js';   // (15 nov.) Paramètres ra
 import ecran_numeros_nouvelles from './fr/numeros-nouvelles.js';   // (15 nov.) Les nouvelles annonces sans N°
 import ecran_republie_telephone from './fr/republie-telephone.js';   // (15 nov.) Republiée dans l'app Vinted   // (15 nov.) Les nouvelles annonces sans N°
 import ecran_securite_ventes from './fr/securite-ventes.js';   // (15 nov.) Sécurité des ventes : arnaque, où vendre, anneau
+import ecran_aide_decision from './fr/aide-decision.js';   // (16 nov.) Aide à la décision : contre-offre, reste, envoi, argent qui dort
 import ecran_parcours_nouveau from './fr/parcoursNouveau.js';   // (15 nov.) le parcours d'un nouveau, « Nouveaux comptes », le suivi d'un signalement   // (15 nov.) Paramètres rangés en dix catégories
 import ecran_idees29 from './fr/idees29.js';   // (29 nov., lot idees-29) calculette du prix mini, Stock par pointure, « sans photo »
 import ecran_confiance_clients from './fr/confiance.js';   // (16 nov.) confiance des clients
@@ -2582,6 +2583,7 @@ export default {
   ...ecran_numeros_nouvelles,
   ...ecran_republie_telephone,
   ...ecran_securite_ventes,
+  ...ecran_aide_decision,
   ...ecran_accompagnement_demarrage,
   ...ecran_litiges_tous,
   ...ecran_achats_hors_vinted,

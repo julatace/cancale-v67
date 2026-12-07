@@ -3024,3 +3024,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **6 déc. · Contrôle de prod rouge depuis le 5 déc.** : `stats.js` pose le script Vercel Web Analytics seulement s'il est servi (404 texte ⇒ erreur console). Geste : Web Analytics sur Vercel (facultatif).
 - **6 déc. · Paramètres refaits** : 8 catégories, noms clairs, haut de page (#1801 #1810 #1812) ; `sombre` retiré avec la dernière branche !designV2 · `2026-12-06-parametres-proposition.md` · geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (7 déc., reprise de #1231, pour rester sous 60 Ko)
+- **6 déc. · Favoris : la veille ne recharge plus Vinted, ext. 5.561.0** : pendant une série, veille arrêtée (plus d'onglet rechargé), autres profils attendent · `historique-favoris-messages.md` · geste : installer 5.561.0.
