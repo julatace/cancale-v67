@@ -54899,6 +54899,7 @@ async function tiersParcours(msg, sender) {
   // Le point de reprise (onglet, rangée) et l'étape finie — seulement de l'onglet dédié.
   if (quoi === 'avance' || quoi === 'etapeFinie') {
     if (!p || ongletDe() == null || ongletDe() !== p.tabId) return { ok: false, code: 'onglet' };
+    if (p.etat !== 'marche') return { ok: false, code: p.etat || 'arrete' };   // arrêté ou en pause : la reprise reste où elle est
     const v = { ...p, maj: Date.now() };
     if (quoi === 'avance') { v.onglet = Math.max(0, Math.min(99, Number(msg.onglet) || 0)); v.page = Math.max(0, Math.min(999, Number(msg.page) || 0)); v.ligne = Math.max(0, Math.min(5000, Number(msg.ligne) || 0)); if (msg.lu === true) v.lus = (Number(p.lus) || 0) + 1; }
     else { v.etape = (Number(p.etape) || 0) + 1; v.onglet = 0; v.page = 0; v.ligne = 0; if (v.etape >= TIERS_ETAPES.length) { v.etat = 'fini'; v.fin = Date.now(); } }

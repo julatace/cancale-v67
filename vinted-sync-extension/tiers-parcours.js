@@ -39,7 +39,7 @@
   const INTERDIT = /achet|\bbuy|purchase now|auto|ajout|\badd\b|nouveau|new |supprim|delete|remove|retir|corbeille|trash|poubelle|actualis|refresh|reload|sync|export|telecharg|download|envoy|send|repond|reply|accept|refus|decline|reject|offre|offer|ger(er)? |manage|groupe|group|param|setting|reglage|enregistr|save|valid|confirm|pay|paie|logout|deconnex|sign out|signal|report|bloqu|block|archiv|marquer|mark |copier|copy|modifier|edit|renomm|rename|mettre en|desactiv|connect/;
   // Un ONGLET (role=tab) ne fait que montrer une liste : « À valider », « Quarantaine » sont des onglets ; restent refusés les
   // mots qui ne nomment jamais un onglet de liste.
-  const INTERDIT_ONGLET = /achet|\bbuy|ajout|\badd\b|supprim|delete|corbeille|trash|export|envoy|send|param|setting|reglage|enregistr|save|logout|deconnex/;
+  const INTERDIT_ONGLET = /acheter|\bbuy|ajout|\badd\b|supprim|delete|corbeille|trash|export|envoy|send|param|setting|reglage|enregistr|save|logout|deconnex/;
   const NOM_ONGLET_DETAIL = /^(suivi du colis|suivi|details du produit|details|produit|tracking|parcel tracking|product details|overview|apercu|resume)$/;
   const SUIVANT = /^(suivant|page suivante|next|next page|›|»|>|charger plus|load more|voir plus|afficher plus|show more)$/;
   const FERMER = /^(fermer|close|×|✕|x|retour|back)$/;
@@ -208,6 +208,7 @@
       const reprise = i === (r.onglet || 0) && ((r.ligne || 0) > 0 || (r.page || 0) > 0) ? { page: r.page || 0, ligne: r.ligne || 0 } : null;
       if (r.commandes) await pagesSuivantes((p) => ouvrirCommandes(i, p, reprise, r.finies || []));
       else await pagesSuivantes(null);
+      if (arret) return;                                                 // arrêté : le point de reprise reste où il est
       await demander('avance', { onglet: i + 1, page: 0, ligne: 0 });
       poserVoile(T('tt_pc_marche', { e: (r.etape || 0) + 1, n: total, l: r.lus || 0 }), 'marche');
     }
