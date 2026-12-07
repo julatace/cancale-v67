@@ -549,7 +549,7 @@ const MUTATIONS = [
   ['auto : relecture pendant qu’il utilise l’outil', 'ext', 'background.js', "  if (Array.isArray(ouverts) && ouverts.length) return { ok: true, rien: 'ouvert' };", '', false],
   ['auto : deux lectures à la fois', 'ext', 'background.js', "  if (tiersVivantFrais(p, maintenant)) return { ok: true, rien: 'deja' };", '', false],
   ['auto : onglet de fond jamais refermé', 'ext', 'background.js', "async function tiersFermerOnglet(p) { if (p && p.fermer && p.tabId != null) {", 'async function tiersFermerOnglet(p) { if (false) {', false],
-  ['auto : déconnexion redite', 'ext', 'background.js', '    if (!dit) { await tiersNotifier(TIERS_NOTIF_DECO', '    if (true) { await tiersNotifier(TIERS_NOTIF_DECO', false],
+  ['auto : déconnexion redite', 'ext', 'background.js', '    if (!dit && (await tiersJeLis())) { await tiersNotifier(TIERS_NOTIF_DECO', '    if ((await tiersJeLis())) { await tiersNotifier(TIERS_NOTIF_DECO', false],
   ['auto : relecture sur la page de connexion', 'ext', 'background.js', "  if (d) return { ok: true, rien: 'deconnecte' };", '', false],
   ['auto : relecture en mode « quand je l’ouvre »', 'ext', 'background.js', "  if ((await tiersMode()) !== 'auto') return { ok: true, rien: 'mode' };", '', false],
   ['parcours : pas de lecture à la visite', 'ext', 'tiers-parcours.js', "    await demander('visite');", '', true],
