@@ -45,7 +45,7 @@ const USER_MFA = { ...USER, factors: [{ id: 'facteur-banc', factor_type: 'totp',
   // (16 nov.) `marque` : l'e-mail a été demandé dans CE navigateur (la marque `vrm_lien_demande`,
   // posée par l'app ou le renvoi) — le cas ordinaire. Sans elle, la page demande l'adresse du compte.
   const ouvrir = async ({ width = 390, scheme = 'light', verify = 200, avant, marque = true, session: sessionIci = null, mfa = false } = {}) => {
-    const ctx = await nav.newContext({ viewport: { width, height: 900 }, colorScheme: scheme });
+    const ctx = await nav.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, locale: 'fr-FR' });
     const page = await ctx.newPage(); page.setDefaultTimeout(8000);
     const journal = []; const erreurs = [];
     page.on('pageerror', (e) => erreurs.push(e.message));

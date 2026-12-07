@@ -160,4 +160,6 @@ export default {
   "emails.arelier.jamais": "No email received",
   "emails.arelier.feuille": "Accounts to link",
   "emails.arelier.pourquoi": "Once linked, VRM reads codes and labels.",
+  "emails.ref.suivi": "Tracking",
+  "emails.ref.commande": "Order",
 };

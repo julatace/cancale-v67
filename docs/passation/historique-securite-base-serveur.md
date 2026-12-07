@@ -2605,3 +2605,46 @@ vestiaire-partout.
 
 **Reste** : lecteurs d'e-mail de vente Leboncoin / eBay (aucune forme reçue) ; une vente eBay apprise par la
 synchro serveur (`api/ebay.js`) pourrait appeler la même règle.
+
+## 7 déc. · La première connexion d'un navigateur (`claude/fix-premiere-connexion`)
+
+**Défauts confirmés par deux vérificateurs.**
+1. Navigateur neuf : la première session appelle `ensureLocalOwner(uid)` (src/App.jsx, `writeSession` et `authBoot`) ;
+   `vrm_local_owner` absent ⇒ `wipeLocalData` effaçait toutes les clés `vrm_*`/`vinted_*` sauf `KEEP_ON_SWITCH`.
+   Perdus : la langue choisie sur l'écran de connexion (`vrm_langue`, `vrm_langue_detectee`), le prénom tapé à
+   l'inscription (`vrm_prenom` ; sa sauvegarde différée était en plus annulée au changement d'identité et
+   `authSignUp` ne l'envoyait pas sur le compte), le code du lien `/r/CODE` (`vrm_parrain_code`) et celui d'un
+   partenaire. Le parrain arrivait quand même au serveur par `user_metadata.parrain` pour une inscription par
+   e-mail, mais pas pour une inscription Google/Discord.
+2. `authSignUp` envoyait `data.langue: langueNavigateur()` (« fr » ou « en » seulement) : e-mail de confirmation
+   en français pour es/it/de et pour une langue choisie dans le sélecteur.
+3. Les erreurs de `authSignIn`, `authSignUp`, `authConfirmFromLink` et l'écran du code de double vérification
+   (`PorteMfa`, `MFA_CODE_FAUX`, `MFA_TROP`, messages de `mfaVerifierCode*`) étaient en français en dur.
+
+**Fait.**
+- `CLES_AVANT_COMPTE` (App.jsx, à côté de `KEEP_ON_SWITCH`) : langue, langue notée, prénom, parrain, « montrer
+  mon prénom », partenaire (code, clic). `wipeLocalData(avantCompte)` les garde SEULEMENT quand
+  `ensureLocalOwner` ne trouve AUCUN propriétaire (`prev == null` : rien d'un autre vendeur à cacher) ; tout le
+  reste part comme avant. Un AUTRE uid ⇒ tout part, ces clés comprises (le cloisonnement ne change pas). La
+  déconnexion (`wipeLocalData()` sans argument) efface tout comme avant.
+- Inscription : `langueInscription()` (Connexion.jsx) = `langueCourante()` si elle est parmi `LANGUES_COMPTE`,
+  sinon l'ancienne règle ; le prénom tapé part sur le compte (`data.prenom`, 24 caractères) et est rangé tout de
+  suite dans l'appareil (`localStorage`, en plus de `save`). `adopterPrenomDuCompte` (App.jsx, `onCloudReady`)
+  reprend `user_metadata.prenom` quand l'appareil n'a AUCUN prénom (lien de confirmation ouvert ailleurs),
+  jamais par-dessus le sien. Le code parrain : toujours `data.parrain` à l'inscription, et la clé locale
+  survit maintenant à la première session (BandeauAbonnement la présente au serveur, Google/Discord compris).
+- Traduction : clés `cx.*` (`src/i18n/langues/{fr,en,es,it,de}/connexionErreurs.js`) ; `MFA_CODE_FAUX` et
+  `MFA_TROP` deviennent des fonctions (la phrase suit la langue au moment où elle est dite ; Réglages appelle
+  `MFA_TROP()`). `audit-traduction` (F1) surveille désormais `PorteMfa`, `authSignIn`, `authSignUp`,
+  `authConfirmFromLink`. Restent en français en dur, hors périmètre : `MAIL_QUOTA`, `texteDelaiEmail`,
+  `mapMailError` (App.jsx).
+
+**Preuves.** `scripts/audit-premiere-connexion.cjs` EXÉCUTE le vrai code dans un `vm` (P1–P3 ménage selon le
+propriétaire, S1 langue/prénom/parrain envoyés, S2 reprise du prénom, S3 prénom rangé tout de suite, T aucune
+erreur en dur avec un `tr` témoin) : 18 verts ; **8 rouges sur origin/main** (`AUDIT_RACINE=` l'arbre extrait
+par `git archive`) ; `--prouve` 8/8 mutations rougissent. `audit-traduction` avec la nouvelle liste rougit sur
+origin/main (F1 : `Connexion.jsx` « Vérification impossible pour l'instant »), vert après. Mis à jour pour la
+nouvelle signature : `tests/lien-email-session`, `tests/inscription-parcours`, `audit-coffre-hors-ligne`,
+`audit-lancement`. Verts : build, audit-coherence, audit-connexion-mfa, audit-mfa-gratuite,
+audit-confort-securite, audit-entetes, audit-stock/inventaire-hors-ligne, tests connexion-session,
+langue-compte, connexion-actions-interface (320/390/1512), banc double-verification (63 verts).

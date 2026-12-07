@@ -1,10 +1,12 @@
 // (8 nov.) La langue des e-mails de compte : 'fr' ou 'en', jamais par-dessus une langue rangée.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {langueNavigateur,langueRangee,poserLangueUneFois,alignerLangueCompte} from '../../src/langueCompte.js';
-test('fr ou en seulement, français par défaut',()=>{
+test('les cinq langues, français par défaut',()=>{
  assert.equal(langueNavigateur({languages:['en-GB'],language:'en-GB'}),'en');
  assert.equal(langueNavigateur({language:'en'}),'en');
- for(const l of ['fr-FR','de-DE','es','','engl']) assert.equal(langueNavigateur({language:l}),'fr');
+ for(const l of ['fr-FR','','engl','pt-BR']) assert.equal(langueNavigateur({language:l}),'fr');
+ // (7 déc., accueil-parfait) les cinq langues : l'espagnol, l'italien, l'allemand ne deviennent plus le français.
+ assert.equal(langueNavigateur({language:'de-DE'}),'de'); assert.equal(langueNavigateur({language:'es'}),'es'); assert.equal(langueNavigateur({languages:['pt-BR','it-IT']}),'it');
  assert.equal(langueNavigateur(null),'fr');
  // (15 nov.) les cinq langues de l'app se rangent (les notifications push les suivent) ; rien d'autre.
  assert.equal(langueRangee({user_metadata:{langue:'de'}}),'de');
