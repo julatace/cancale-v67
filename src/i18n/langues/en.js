@@ -1,5 +1,6 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
 import ecran_filtre_sites_comptes from './en/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
+import ecran_connexion_erreurs from './en/connexionErreurs.js';   // (7 déc., fix-premiere-connexion) erreurs de connexion, écran du code
 import ecran_achats_vitrine from './en/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './en/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './en/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
@@ -63,6 +64,7 @@ import ecran_stats_panorama from './en/statsPanorama.js';   // (1er déc.) Stati
 import ecran_garde_fraicheur from './en/gardeFraicheur.js';   // (1er déc.) un flux cassé dit une fois, « données du … »
 import ecran_messagesPro from './en/messagesPro.js';   // (24 nov.) la conversation refaite
 import ecran_connexions_ext from './en/connexions.js';   // (24 nov.) « Connexions de l'extension »   // (22 nov., ext. 5.436) « Mes comptes » à distance
+import tout_supprimer from './en/toutSupprimer.js';   // (1er déc.) « Tout supprimer » un compte Vinted
 import ecran_apresFinale from './en/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './en/styleClarte.js';
 import ecran_moinsTexte from './en/moinsTexte.js';
@@ -160,6 +162,7 @@ import ecran_fiabilite from './en/fiabilite.js';   // (15 nov., lot fiabilite-au
 import ecran_deuxComptes from './en/deuxComptes.js';   // (15 nov., lot deux-comptes)
 import ecran_ceQuiManque from './en/ceQuiManque.js';   // (20 nov.) chantier « ce qui manque »
 import ecran_compteBloque from './en/compteBloque.js';
+import ecran_reglagesDonnees from './en/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_annulees from './en/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './en/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './en/favorisSites.js';   // (15 nov., lot favoris-sites)
@@ -207,6 +210,7 @@ import ecran_espace_demo from './en/espaceDemo.js';   // (5 déc.) l'espace dém
 import ecran_objectif_reste from './en/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 export default {
   ...ecran_filtre_sites_comptes,
+  ...ecran_connexion_erreurs,
   ...ecran_achats_vitrine,
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
@@ -504,7 +508,7 @@ export default {
   "auth.cgu.3": " and acknowledge the ",
   "auth.cgu.4": "privacy policy",
   "auth.champ.email": "Email address",
-  "auth.champ.emailPlaceholder": "Email",
+  "auth.champ.emailPlaceholder": "you@example.com",
   "auth.champ.facultatif": "(optional)",
   "auth.champ.mdp": "Password",
   "auth.champ.nouveauMdpPlaceholder": "New password (8 characters min.)",
@@ -2560,6 +2564,7 @@ export default {
   ...ecran_brancher,
   ...ecran_etat_comptes,
   ...ecran_connexions_ext,
+  ...tout_supprimer,
   ...ecran_agir,
   ...ecran_favoris_pilote,
   ...ecran_messagesPro,
@@ -2640,4 +2645,5 @@ export default {
   ...ecran_espace_demo,
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
+  ...ecran_reglagesDonnees,
 };

@@ -1,31 +1,32 @@
 /* Page « nouveau mot de passe » — même identité que l'écran de connexion de
    l'app (bande encre + carte blanche, police système, bleu Apple rare). */
 :root{
- --fond:#F2F2F7;--carte:#FFFFFF;--encre:#1D1D1F;--doux:#6E6E73;--trait:#D1D1D6;--champ:#FFFFFF;
- --accent:#16181D;--accent-texte:#16181D;--sur-accent:#FFFFFF;--ambre:#3D4B5B;--ok:#1D1D1F;
- color-scheme:light;
- font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif;
+ /* (7 déc., accueil-parfait) Le GRAPHITE de l'app et de l'écran de connexion (src/natif/jetons.css, sombre par défaut) :
+    page #22262B, carte #2E3339, champs #383E45, filets #474E56, encre #F1F4F2, gris #A8B1AC, LE plein ardoise #C9D6E3
+    (texte #16202B, 12,6:1). Avant : gris clair d'Apple, et la nuit un bouton plein #16181D sur une carte #1C1C1E (1,1:1,
+    invisible). Ni vert, ni orange, ni violet. */
+ --fond:#22262B;--carte:#2E3339;--encre:#F1F4F2;--doux:#A8B1AC;--trait:#474E56;--champ:#383E45;
+ --accent:#C9D6E3;--accent-texte:#E3EAF1;--sur-accent:#16202B;--ambre:#F1F4F2;--ok:#F1F4F2;
+ color-scheme:dark;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
  -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
-}
-@media (prefers-color-scheme:dark){
- :root{--fond:#000000;--carte:#1C1C1E;--encre:#F5F5F7;--doux:#98989D;--trait:#3A3A3C;--champ:#2C2C2E;
-  --accent:#16181D;--accent-texte:#F4F4F5;--ambre:#F1F4F2;color-scheme:dark}
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--fond);color:var(--encre)}
 body{min-height:100vh;min-height:100dvh}
 .r{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
-.r-marque{background:#1D1D1F;color:#F5F5F7;padding:calc(18px + env(safe-area-inset-top)) 20px 64px}
+.r-marque{background:var(--fond);color:var(--encre);padding:calc(18px + env(safe-area-inset-top)) 20px 64px}
 .r-logo{display:inline-flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;color:inherit}
-.r-logo img{width:36px;height:36px;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.r-logo img{width:36px;height:36px;border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
 .r-logo b{font-size:20px;letter-spacing:-.04em;font-weight:700}
 .r-titre{font-size:28px;line-height:1.15;letter-spacing:-.04em;font-weight:700;margin:22px 0 0}
-.r-titre span{display:block;color:#98989D}
+.r-titre span{display:block}
+.r-titre .r-titre2{color:var(--doux)}
 .r-main{display:flex;justify-content:center;padding:0 16px 32px}
-.r-carte{width:100%;max-width:400px;margin-top:-44px;background:var(--carte);border-radius:14px;padding:22px 20px;position:relative;align-self:flex-start}
+.r-carte{width:100%;max-width:400px;margin-top:-44px;background:var(--carte);border:1px solid var(--trait);border-radius:18px;box-shadow:0 24px 60px -30px rgb(0 0 0 / .8);padding:22px 20px;position:relative;align-self:flex-start}
 h1{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:0 0 6px;line-height:1.25}
 #message{font-size:15px;line-height:1.45;color:var(--doux);margin:0 0 16px;overflow-wrap:anywhere}
-#message[data-erreur]{color:var(--ambre)}
+#message[data-erreur]{color:var(--ambre);font-weight:600;border-left:3px solid var(--accent);padding-left:10px}
 #message[data-fait]{color:var(--encre)}
 .r-champ{display:block;margin:0 0 6px;font-size:13px;font-weight:600}
 input,textarea{display:block;width:100%;border:1px solid var(--trait);border-radius:12px;padding:12px 13px;min-height:48px;font:inherit;font-size:17px;color:var(--encre);background:var(--champ);margin:0 0 14px;outline:none;-webkit-appearance:none;appearance:none}
@@ -39,7 +40,7 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color
 .r-regles [data-valide=true]{color:var(--encre)}
 .r-regles [data-valide=true]:before{content:"✓ "}
 .r-primaire,.r-secondaire{display:block;width:100%;min-height:50px;border:0;border-radius:12px;padding:13px;font:inherit;font-size:17px;font-weight:600;text-align:center;text-decoration:none;cursor:pointer;line-height:24px}
-.r-primaire{background:var(--accent);color:var(--sur-accent)}
+.r-primaire{background:var(--accent);color:var(--sur-accent);box-shadow:0 10px 24px -14px rgb(0 0 0 / .9)}
 .r-secondaire{background:transparent;color:var(--accent-texte);border:1px solid var(--trait);min-height:44px;font-size:15px}
 .r-primaire:active{transform:scale(.98)}
 button:disabled{opacity:.55;cursor:default}

@@ -92,7 +92,7 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
     if (!u || u.sub !== U.id) return j(401, { message: 'session' });
     const owner = U.id, maintenant = Date.now();
     let c = {}; try { c = corps ? JSON.parse(corps) : {}; } catch (_) {}
-    S.appels.push({ m: req.method, action: c.action || (req.method === 'GET' ? 'lire' : ''), at: maintenant, jeton: c.jeton, brut: c.brut });
+    S.appels.push({ m: req.method, action: c.action || (req.method === 'GET' ? 'lire' : ''), at: maintenant, jeton: c.jeton, brut: c.brut, resultat: c.resultat, raison: c.raison });
     try {
       let r;
       if (req.method === 'GET') r = { valeur: FF.vueFile(FF.initialiserFile(S.d), owner) };
@@ -185,6 +185,7 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
   try {
     const w = await sw();
     dit(!!w, 'le service worker de la vraie extension démarre');
+    if (process.env.TRACE_ONGLETS) await w.evaluate(() => { const n = (k, x) => chrome.storage.local.get('__tabsBanc').then((o) => chrome.storage.local.set({ __tabsBanc: [...((o && o.__tabsBanc) || []), new Date().toISOString().slice(11, 19) + ' ' + k + ' ' + JSON.stringify(x)].slice(-200) })); chrome.tabs.onRemoved.addListener((id, i) => n('removed', [id, i])); chrome.tabs.onReplaced.addListener((a, r) => n('replaced', [a, r])); chrome.tabs.onCreated.addListener((t) => n('created', [t.id, t.url || t.pendingUrl])); chrome.tabs.onUpdated.addListener((id, i) => { if (i.discarded != null || i.url) n('updated', [id, i]); }); });
     if (!w) throw new Error('pas de service worker');
     // ── Connexion de l'extension à VRM (sa session à elle, comme « Me connecter » de la carte) ──────────────────
     const s = M.ouvrir(M.USERS.get(U.email));
@@ -363,7 +364,12 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
       // 5.450 : la ligne du favori dit « Pas envoyé · Vinted demande une pause » ; la fenêtre « En pause (Vinted) jusqu'à … ».
       const f5 = await attendreQue(async () => { const x = await fenetre(); return x.a && x.a.attente === 'pause' ? x : null; }, 30000, 1000) || f;
       const l5 = f5.a && Array.isArray(f5.a.lignes) ? f5.a.lignes : [];
-      dit(l5.some((l) => l.etat === 'pas' && l.r === 'pause_vinted') && !l5.some((l) => l.r === 'vinted_frein'), 'la ligne : « Pas envoyé · Vinted demande une pause »', JSON.stringify(l5.map((l) => [l.etat, l.r])));
+      // 5.484 : l'extension DIT au serveur « Vinted demande une pause » (`terminer`, raison `pause_vinted`) — jamais « bouton
+      //    introuvable ». La ligne : « Pas envoyé · Vinted demande une pause », ou « en attente » quand la file du serveur remet ce
+      //    favori à plus tard (`ATTENTES_FILE`, 5.459.1 : rien d'écrit, il repart seul après la pause) — jamais une autre raison.
+      const fins5 = S.appels.filter((x) => x.action === 'terminer').map((x) => (x.brut && typeof x.brut === 'object' ? FP.traduireResultatFavori(x.brut) : { resultat: x.resultat, raison: x.raison }));
+      dit(fins5.length >= 1 && fins5.every((t) => t.resultat === 'refuse' && t.raison === 'pause_vinted'), 'l’extension dit « Vinted demande une pause » (raison `pause_vinted`), pas « bouton introuvable »', JSON.stringify(fins5));
+      dit(l5.length === 3 && l5.every((l) => (l.etat === 'pas' && l.r === 'pause_vinted') || (l.etat === 'attente' && !l.r)), 'la ligne : « Pas envoyé · Vinted demande une pause » ou « en attente » (repart après la pause), jamais une autre raison', JSON.stringify(l5.map((l) => [l.etat, l.r])));
       dit(f5.a && f5.a.attente === 'pause' && Number(f5.a.pauseVintedJusqua) > Date.now(), 'la fenêtre : « En pause (Vinted) jusqu’à … » (l’heure de la pause posée)', JSON.stringify(f5.a && { attente: f5.a.attente, jusqua: f5.a.pauseVintedJusqua }));
       const tw5 = ctx.pages().find((p) => /vinted\.fr/.test(p.url()));
       const etape5 = tw5 ? await tw5.evaluate(() => { const h = document.querySelector('vrm-action, #vrm-action-hote'); const r = h && h.shadowRoot; const e = (r || document).querySelector('[data-fav-etape]'); return e ? { k: e.getAttribute('data-fav-etape'), t: e.textContent } : null; }).catch(() => null) : null;
@@ -672,6 +678,7 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
     if (process.env.SIM_REQ) console.log('REQ\n' + V.st.req.filter((e) => !e.page || process.env.SIM_REQ === '2').map((e) => `${new Date(e.t).toISOString().slice(14, 23)} ${e.uid} ${e.m} ${e.h} ${e.p}${e.page ? ' (page)' : ''} → ${e.status} ${String(e.origine).slice(0, 30)}`).join('\n'));
     if (erreurs.length) note('erreurs de page : ' + [...new Set(erreurs)].slice(0, 5).join(' | '));
     { const e = await dansSW(async () => (await chrome.storage.local.get('__erreursBanc')).__erreursBanc || []); note('erreurs du worker : ' + JSON.stringify(e).slice(0, 1500)); note('workers vus : ' + ctx.serviceWorkers().map((x) => x.url().split('/').pop()).join(',')); }
+    if (process.env.TRACE_ONGLETS) { const t = await dansSW(async () => (await chrome.storage.local.get(['__tabsBanc', 'vrmOngletTravail']))); console.log('ONGLETS', JSON.stringify(t, null, 0).slice(0, 6000)); }
     if (process.env.SIM_DIAG) { const d = await dansSW(async () => { try { return ((await chrome.storage.local.get('vrmDiagRecents')).vrmDiagRecents || []).map((x) => x.k); } catch (_) { return null; } }); console.log('DIAG', JSON.stringify(d).slice(0, 3000)); }
     await ctx.close().catch(() => {}); await M.fermer().catch(() => {});
     try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {}

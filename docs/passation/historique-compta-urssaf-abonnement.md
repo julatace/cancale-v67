@@ -2405,3 +2405,51 @@ build d'origin/main (8d01ecc9).
 ## Le vrai bénéfice — par paire, par mois, par compte (27 nov.)
 
 Récit complet : `docs/passation/2026-11-27-vrai-benefice.md`. Une fonction (`beneficeReleve`, src/vraiBenefice.js = `margesPar` sur la ligne du relevé) pour l'export comptable ET Statistiques › Gains (« Par mois » au versement, « Le compte qui vend le mieux ») ; relevé [12] (frais confirmés 'c', prix du reçu 'r') ; « au plus » quand les frais ne sont pas confirmés ; banc `vrai-benefice` (écran = export), audit `audit-vrai-benefice`.
+
+## E-mail « Ta semaine » : ventes et vendu à « — » à côté de 4 colis (7 déc.)
+
+**Ce que Julien a vu** (photo de l'e-mail du lundi 7 déc., semaine du 30 nov. au 6 déc.) : Ventes « — », Vendu « — »,
+Bénéfice brut « — », Colis à envoyer 4, Colis à retirer 1 ; aucun mot sous les tirets ; le logo « VRM » blanc presque
+invisible sur un fond gris clair.
+
+**La cause, prouvée par le code** (aucun accès à la base) :
+- Depuis le 23 nov., `GET /api/v2/my_orders` répond 404 ; mesuré le 4 déc. (`2026-12-04-capture-commandes.md`) : aucune
+  ligne `harvest_{uid}_orders_sold` réécrite depuis le 23 nov. Les ventes de la semaine n'existent que par leur e-mail
+  (`email_sale_*`, rangé par api/email-inbound.js ; leur bordereau `email_bord_*`).
+- L'écran Ventes, Ma journée et le widget les comptent : `avecVentesEmail(ventes, ventesEmailFraiches(…))`
+  (src/venteEmailFraiche.js). Les colis du serveur aussi (`ventesEmailColis`, d'où « 4 colis à envoyer »). Mais
+  `calculerBilan` (api/_lib/bilan-semaine.js) ne lisait que `payload.my_orders` ⇒ 0 vente dans la semaine, et chaque compte
+  « lu le 23 nov. » ⇒ `partiel` avec 0 ⇒ `lignesSemaine` écrit « — » (§5 : jamais « au moins 0 »).
+- La rangée ne disait rien : la note « pas lu cette semaine » n'était posée que pour `pas-su`, jamais pour `partiel` ; la
+  seule phrase (`sem.manque`, générique, sans nom ni geste) était plus bas dans la partie blanche. Le bénéfice `pas-su`
+  (`vrm_benefice_jours` sans vente de la semaine) n'avait aucune note.
+- Le logo : `vrm-mot-blanc.png` (mot blanc, fond transparent) sur le haut graphite `#22262B`. Gmail en mode sombre (iOS,
+  Android) inverse les couleurs du HTML — le haut devient gris clair, le titre foncé — mais jamais une image : le mot
+  blanc restait blanc sur du gris clair.
+
+**Ce qui est corrigé** :
+- `calculerBilan` compose VENDU comme l'écran Ventes : liste lue + ventes vues par e-mail (`ventesVintedEtEmail`, règles de
+  l'app importées telles quelles ; jamais dans le reçu). Corrige d'un coup l'e-mail « Ta semaine », l'e-mail du mois,
+  la notification du dimanche, « Pendant ton absence », et le contrôle de nuit (`totaux-mois`), qui passent tous par
+  `lireDonneesBilan` + `calculerBilan`.
+- Sous un « — » ou un « au moins » : les comptes pas relus nommés avec la date de leur dernière lecture (`noteVentes`),
+  le geste (« ouvre « Mes commandes » (Ventes) sur vinted.fr… », `sem.gesteRelire`) ; sous le bénéfice « — » : « prix
+  d'achat inconnu pour N ventes » ou « pas encore calculé : ouvre Ventes dans l'app ». Cinq langues.
+- **Garde-fou** (api/_lib/bilan-coherence.js, demande du coordinateur : « ce genre d'erreur n'est pas possible à ce
+  stade ») : un bilan dont les ventes s'écriraient « — » alors que des colis sont à envoyer ou que des e-mails de vente
+  sont arrivés dans la fenêtre NE PART PAS — e-mail « Ta semaine », e-mail du mois, notification du bilan. La période
+  n'est pas réservée (« retenu » dans le mémo) : l'e-mail de la semaine est repris chaque matin jusqu'au dimanche, celui
+  du mois jusqu'au 28, la notification jusqu'au mercredi ; envoyé dès qu'il est cohérent. L'écart est noté dans
+  `vrm_bilans_retenus` ; le contrôle de nuit le dit (`bilan-retenu`, « Tout va bien ? », notifié).
+- Logo : `public/mails/vrm-logo-plaque.png` (rendu par `scripts/mails-neuf/logo-plaque.cjs`) porte sa plaque graphite —
+  invisible sur le haut normal, lisible sur un haut inversé. Modèles Supabase refabriqués (`modeles-email.cjs --ecrire`).
+
+**Preuves** : `scripts/audit-bilan-ventes-email.cjs` exécute `lireDonneesBilan`, `semaineVendeur`, `bilanDeLaSemaine`,
+`bilanMoisVendeur`, `controleVendeur` sur une fausse base PostgREST à la forme écrite par l'extension (`storeHarvestRow`)
+et par le serveur des e-mails. 25 verts ; sur `origin/main` (git archive) 15 rouges, dont exactement la photo :
+`[["Ventes","—",""],["Vendu","—",""]]`, `["Bénéfice brut","—",""]`. `--prouve` : 8/8 mutations attrapées.
+
+**Reste** : la cause amont (liste des ventes pas relue) est le geste déjà demandé : ouvrir « Mes commandes » sur vinted.fr
+avec l'extension ≥ 5.533. Le format de `date` de la nouvelle liste `escrow-orders` n'a jamais été comparé à l'ancien
+(`2026-12-03-commandes-nouvelle-liste.md`) : une date illisible fait sortir la vente de VENDU sans le dire
+(`ventesFaites` : `if (!t) continue`, règle de l'app) — à mesurer.
