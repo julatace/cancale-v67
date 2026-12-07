@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.565.0';
+const CODE_VERSION = '5.567.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -11149,7 +11149,7 @@ async function horizonMarques() {
   }
   return min == null ? null : min - MARQUES_MARGE_MS;
 }
-// 5.565.0 (`marqueforte`) : les identifiants de SES dossiers marqués en VERSION 1 (marqués, `marqueId`, sans `marqueV`) —
+// 5.567.0 (`marqueforte`) : les identifiants de SES dossiers marqués en VERSION 1 (marqués, `marqueId`, sans `marqueV`) —
 // Set (peut être vide) · null (lecture ratée : pas su).
 async function anciensMarquesV1() {
   const m = await lireMain(['vrm_fiches_neuves']);
@@ -11272,7 +11272,7 @@ async function rangerMarques() {
     const r = await sbGet(`app_data?id=eq.${ligne}&select=m:data->payload->marques`);
     if (r === null) { restent.push(...liste); noterDiag('marques_lecture_ratee'); continue; }
     const marques = Object.assign({}, (r[0] && r[0].m && typeof r[0].m === 'object') ? r[0].m : {});
-    // 5.565.0 : deux codes DIFFÉRENTS lus sur les photos d'une même annonce ⇒ « x » (pas su) — jamais l'un des deux.
+    // 5.567.0 : deux codes DIFFÉRENTS lus sur les photos d'une même annonce ⇒ « x » (pas su) — jamais l'un des deux.
     for (const e of liste) { const avant = marques[e.id] == null ? '' : String(marques[e.id]); marques[e.id] = !avant || avant === String(e.n) ? String(e.n) : 'x'; }
     const site = /^photo_marque_(lbc|vc)$/.exec(ligne);
     const data = { type: 'photo_marques', capturedAt: new Date().toISOString(), nItems: Object.keys(marques).length, payload: { version: 1, marques } };
@@ -11316,7 +11316,7 @@ async function marquesUnTour() {
   }
   const ouverts = new Map();
   const ouvert = async (site, compte) => { const c = `${site}:${compte}`; if (!ouverts.has(c)) ouverts.set(c, (await ongletImpSite(SITE_IMPORT[site], compte)) != null); return ouverts.get(c); };
-  // 5.565.0 : une annonce décidée (code ou « x ») par l'ACCORD de ses photos (`accordMarques`, 5.484) n'est plus relue.
+  // 5.567.0 : une annonce décidée (code ou « x ») par l'ACCORD de ses photos (`accordMarques`, 5.484) n'est plus relue.
   const trouvees = new Set(); for (const v of Object.values(memo)) if (Array.isArray(v) && v[2]) trouvees.add(v[2]);
   let cible = null;
   for (const p of plan.photos) {
@@ -11331,7 +11331,7 @@ async function marquesUnTour() {
   // 5.482.0 : SA clé de marque, relue AVANT de lire une image (rien n'est compté ni téléchargé si elle n'a pas pu être lue).
   const cleVendeur = await cleMarqueVendeurLue();
   if (cleVendeur === null) { noterDiag('marques_cle_pas_lue'); return 0; }
-  // 5.565.0 (`marqueforte`) : la marque à clé VERSION 2 d'abord ; la version 1 n'est relue que pour SES dossiers marqués
+  // 5.567.0 (`marqueforte`) : la marque à clé VERSION 2 d'abord ; la version 1 n'est relue que pour SES dossiers marqués
   // ainsi (identifiant exact). Fiches pas lues ⇒ aucune image lue à ce tour (une photo en version 1 serait notée « rien »).
   const anciens = await anciensMarquesV1();
   if (anciens === null) { noterDiag('marques_fiches_pas_lues'); return 0; }
@@ -21451,7 +21451,7 @@ function ecartsBrouillonFormulaire(attendu, corps) {
   if (attendu.titre && v.titre !== attendu.titre) e.push('le titre');
   return e;
 }
-// 5.565.0 (`marqueforte`, lot marque-irreprochable) — Julien : « c'est l'app qui doit faire » ; « on sélectionne les
+// 5.567.0 (`marqueforte`, lot marque-irreprochable) — Julien : « c'est l'app qui doit faire » ; « on sélectionne les
 // modifications que quand on republie ». La photo RÉGLÉE garde la marque de SON dossier : l'identifiant lu sur la photo
 // d'ORIGINE (SA clé) ; la marque est reposée EN DERNIER sur les pixels réglés (JPEG 0,92) et RELUE ; relue fausse ⇒ rien ne part (dit). Pas de clé, ou origine sans marque ⇒ rien n'est posé (une
 // annonce sans marque suit la numérotation classique). Une clé pas lue ⇒ rien ne part (sinon la paire perdrait son dossier).
@@ -21460,7 +21460,7 @@ async function pixelsDeBlob(blob) {
   const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0); try { bmp.close && bmp.close(); } catch (_) {}
   return { c, x, w, h, px: x.getImageData(0, 0, w, h) };
 }
-// 5.565.0 (`marqueforte`) : ce que les sites serviront d'une photo, simulé dans le fond (même formes que
+// 5.567.0 (`marqueforte`) : ce que les sites serviront d'une photo, simulé dans le fond (même formes que
 // src/enAttente/marqueVerifiee.js `FORMES_SITES_MARQUE` : l'envoi à `qExport`, puis 800 / JPEG 0,8, 640 / 0,75, WebP court 1024 / 0,75).
 function simulerSitesMarque(qExport) {
   return async (px, w, h) => {
@@ -21490,7 +21490,7 @@ async function marqueApresReglage(origine, reglee) {
   // recompression de Vinted).
   const lu2 = FILIGRANE_CLE.lireMarqueCle(b.px.data, b.w, b.h, cle);
   if (lu2 && lu2.etat === 'lu' && lu2.id !== lu.id) return { erreur: 'la photo réglée porte la marque d’un autre dossier : rien n’est parti' };
-  // Une marque qui se lit encore est RENFORCÉE, alignée sur elle ; sinon une marque neuve. 5.565.0 : posée puis RELUE sur l'envoi
+  // Une marque qui se lit encore est RENFORCÉE, alignée sur elle ; sinon une marque neuve. 5.567.0 : posée puis RELUE sur l'envoi
   // (JPEG 0,92) ET sur ce que Vinted servira (grand côté 800, JPEG 0,8 ; 640, 0,75) — renforcée si besoin (`marquerVerifie`,
   // la règle) ; jamais relue ⇒ rien ne part (dit).
   const aligne = lu2 && lu2.etat === 'lu' && lu2.geometrie ? lu2.geometrie : null;
@@ -21512,7 +21512,7 @@ async function photosPourFormulaire(urls, second, reglages, origine) {
     if (!blob) return { erreur: `la photo ${i + 1} n'a pas pu être lue (${String(err && err.message || err || 'photo absente').slice(0, 40)})` };
     const avantReglage = blob;
     try { blob = await photoReglee(blob, reglages); } catch (e) { return { erreur: String(e && e.message || e).slice(0, 80) }; }
-    // 5.565.0 (`marqueforte`) : le réglage photo de Republier (rotation, zoom, lumière…) passe AVANT la marque : la marque du
+    // 5.567.0 (`marqueforte`) : le réglage photo de Republier (rotation, zoom, lumière…) passe AVANT la marque : la marque du
     // dossier lue sur la photo d'origine est RELUE après le réglage ; perdue ⇒ reposée (même identifiant), puis relue.
     if (blob !== avantReglage) { const m = await marqueApresReglage(avantReglage, blob); if (m.erreur) return { erreur: m.erreur }; blob = m.blob; }
     // 5.392 (`photovrm`) / 5.414 : l'empreinte du fichier PRODUIT, comme le faisait l'envoi par requête.
