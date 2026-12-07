@@ -88,6 +88,11 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
   // défaut (`__favorisRequetes`, ex. audit-favoris-requetes-vintex).
   if (store.vrmFavorisChemin === undefined && !store.__favorisRequetes) store.vrmFavorisChemin = 'interface';
   delete store.__favorisRequetes;
+  // 5.568 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») : la republication part par défaut par les requêtes
+  // de la page ; les audits d'avant jugent le formulaire, gardé en réserve (`vrmRepubChemin: 'formulaire'`) — sauf ceux qui
+  // demandent le défaut (`__repubRequetes`, ex. audit-repub-requetes-vintex).
+  if (store.vrmRepubChemin === undefined && !store.__repubRequetes) store.vrmRepubChemin = 'formulaire';
+  delete store.__repubRequetes;
   const messagerieNouvelle = !!store.__favorisVintex;   // ces audits servent la NOUVELLE messagerie (inquiries, uuid) : la fausse page l'emploie
   delete store.__favorisVintex;
   if (store.vrmSession === undefined && !store.__sansSession) store.vrmSession = { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() + 365*864e5 };

@@ -23056,9 +23056,9 @@ async function finRepubBrouillon(acc, job) {
     // 5.568 (`repubrequetes`) : « fait » seulement VU dans son dressing (8.) ; lue sans elle ⇒ « à vérifier », jamais « fait ».
     if (job.chemin === 'requetes') {
       const vu = await vueDansDressing(acc, uid, nouvelIdV);
-      if (vu === false) {
+      if (vu !== true) {   // « pas su » ne vaut pas « oui »
         await majVersBrouillon(uid, id, { etat: 'mise-en-ligne-incertaine', draftId, nouvelId: nouvelIdV });
-        return { accepte: true, etape: 'incertain', draftId, nouvelId: nouvelIdV, raison: "Vinted a accepté la mise en ligne, mais VRM ne voit pas encore la nouvelle annonce dans ton dressing (peut-être « en vérification ») — « Reprendre » relit le brouillon, rien n'est renvoyé." };
+        return { accepte: true, etape: 'incertain', draftId, nouvelId: nouvelIdV, raison: vu === false ? "Vinted a accepté la mise en ligne, mais VRM ne voit pas encore la nouvelle annonce dans ton dressing (peut-être « en vérification ») — « Reprendre » relit le brouillon, rien n'est renvoyé." : "Vinted a accepté la mise en ligne, mais VRM n'a pas pu relire ton dressing — « Reprendre » relit le brouillon, rien n'est renvoyé." };
       }
     }
     await majVersBrouillon(uid, id, { etat: 'fait', draftId, nouvelId: nouvelIdV });
