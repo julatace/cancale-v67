@@ -67,11 +67,11 @@ export const DE = {
 };
 // Les mots du nouveau dessin (1er déc.) : le détail de l'article et le tampon « payée ».
 const MOTS = {
-  fr: { Marque: 'Marque', Taille: 'Taille', Couleur: 'Couleur', 'État': 'État', 'N°': 'N°', 'PAYÉE': 'PAYÉE', Numéro: 'Numéro', 'Pièce jointe': 'Pièce jointe', 'en pièce jointe (PDF)': 'en pièce jointe (PDF)', Facture: 'Facture', Avoir: 'Avoir', 'Voir ma facture': 'Voir ma facture' },
-  en: { Marque: 'Brand', Taille: 'Size', Couleur: 'Colour', 'État': 'Condition', 'N°': 'Ref.', 'PAYÉE': 'PAID', Numéro: 'Number', 'Pièce jointe': 'Attachment', 'en pièce jointe (PDF)': 'attached (PDF)', Facture: 'Invoice', Avoir: 'Credit note', 'Voir ma facture': 'View my invoice' },
-  es: { Marque: 'Marca', Taille: 'Talla', Couleur: 'Color', 'État': 'Estado', 'N°': 'Ref.', 'PAYÉE': 'PAGADA', Numéro: 'Número', 'Pièce jointe': 'Archivo adjunto', 'en pièce jointe (PDF)': 'adjunta (PDF)', Facture: 'Factura', Avoir: 'Nota de abono', 'Voir ma facture': 'Ver mi factura' },
-  it: { Marque: 'Marca', Taille: 'Taglia', Couleur: 'Colore', 'État': 'Condizioni', 'N°': 'Rif.', 'PAYÉE': 'PAGATA', Numéro: 'Numero', 'Pièce jointe': 'Allegato', 'en pièce jointe (PDF)': 'in allegato (PDF)', Facture: 'Fattura', Avoir: 'Nota di credito', 'Voir ma facture': 'Vedi la mia fattura' },
-  de: { Marque: 'Marke', Taille: 'Größe', Couleur: 'Farbe', 'État': 'Zustand', 'N°': 'Ref.', 'PAYÉE': 'BEZAHLT', Numéro: 'Nummer', 'Pièce jointe': 'Anhang', 'en pièce jointe (PDF)': 'im Anhang (PDF)', Facture: 'Rechnung', Avoir: 'Stornorechnung', 'Voir ma facture': 'Meine Rechnung ansehen' },
+  fr: { Marque: 'Marque', Taille: 'Taille', Couleur: 'Couleur', 'État': 'État', 'N°': 'N°', 'PAYÉE': 'PAYÉE', Numéro: 'Numéro', 'Pièce jointe': 'Pièce jointe', 'en pièce jointe (PDF)': 'en pièce jointe (PDF)', Facture: 'Facture', Avoir: 'Avoir', 'Voir ma facture': 'Voir ma facture', 'Total payé': 'Total payé', 'Payée le': 'Payée le', 'Montant remboursé': 'Montant remboursé' },
+  en: { Marque: 'Brand', Taille: 'Size', Couleur: 'Colour', 'État': 'Condition', 'N°': 'Ref.', 'PAYÉE': 'PAID', Numéro: 'Number', 'Pièce jointe': 'Attachment', 'en pièce jointe (PDF)': 'attached (PDF)', Facture: 'Invoice', Avoir: 'Credit note', 'Voir ma facture': 'View my invoice', 'Total payé': 'Total paid', 'Payée le': 'Paid on', 'Montant remboursé': 'Amount refunded' },
+  es: { Marque: 'Marca', Taille: 'Talla', Couleur: 'Color', 'État': 'Estado', 'N°': 'Ref.', 'PAYÉE': 'PAGADA', Numéro: 'Número', 'Pièce jointe': 'Archivo adjunto', 'en pièce jointe (PDF)': 'adjunta (PDF)', Facture: 'Factura', Avoir: 'Nota de abono', 'Voir ma facture': 'Ver mi factura', 'Total payé': 'Total pagado', 'Payée le': 'Pagada el', 'Montant remboursé': 'Importe reembolsado' },
+  it: { Marque: 'Marca', Taille: 'Taglia', Couleur: 'Colore', 'État': 'Condizioni', 'N°': 'Rif.', 'PAYÉE': 'PAGATA', Numéro: 'Numero', 'Pièce jointe': 'Allegato', 'en pièce jointe (PDF)': 'in allegato (PDF)', Facture: 'Fattura', Avoir: 'Nota di credito', 'Voir ma facture': 'Vedi la mia fattura', 'Total payé': 'Totale pagato', 'Payée le': 'Pagata il', 'Montant remboursé': 'Importo rimborsato' },
+  de: { Marque: 'Marke', Taille: 'Größe', Couleur: 'Farbe', 'État': 'Zustand', 'N°': 'Ref.', 'PAYÉE': 'BEZAHLT', Numéro: 'Nummer', 'Pièce jointe': 'Anhang', 'en pièce jointe (PDF)': 'im Anhang (PDF)', Facture: 'Rechnung', Avoir: 'Stornorechnung', 'Voir ma facture': 'Meine Rechnung ansehen', 'Total payé': 'Bezahlter Betrag', 'Payée le': 'Bezahlt am', 'Montant remboursé': 'Erstatteter Betrag' },
 };
 export const TABLES = { en: { ...EN }, es: ES, it: IT, de: DE };
 for (const l of ['en', 'es', 'it', 'de']) Object.assign(TABLES[l], MOTS[l]);
@@ -148,6 +148,15 @@ export const MESSAGE_DEFAUT_L = {
   es: 'Hola {acheteur}:\n\nAdjuntamos la factura {numero} de su compra « {article} ».\n\nGracias por su confianza,\n{boutique}',
   it: 'Buongiorno {acheteur},\n\nin allegato trova la fattura {numero} per il suo acquisto « {article} ».\n\nGrazie per la fiducia,\n{boutique}',
   de: 'Hallo {acheteur},\n\nanbei erhalten Sie die Rechnung {numero} für Ihren Kauf „{article}“.\n\nVielen Dank für Ihr Vertrauen,\n{boutique}',
+};
+// (7 déc., fix-mails-cycle) L'AVOIR a son propre message par défaut : avant, l'acheteur lisait « la facture AV-… pour
+// votre achat », comme s'il devait payer encore. {origine} = la facture que l'avoir annule.
+export const MESSAGE_DEFAUT_AVOIR_L = {
+  fr: 'Bonjour {acheteur},\n\nVous trouverez ci-joint l’avoir {numero}, qui annule la facture {origine} de votre achat « {article} ». Le montant remboursé y figure.\n\nCordialement,\n{boutique}',
+  en: 'Hello {acheteur},\n\nPlease find attached credit note {numero}, which cancels invoice {origine} for your purchase "{article}". It shows the amount refunded.\n\nKind regards,\n{boutique}',
+  es: 'Hola {acheteur}:\n\nAdjuntamos la nota de abono {numero}, que anula la factura {origine} de su compra « {article} ». En ella figura el importe reembolsado.\n\nUn saludo,\n{boutique}',
+  it: 'Buongiorno {acheteur},\n\nin allegato trova la nota di credito {numero}, che annulla la fattura {origine} del suo acquisto « {article} ». Vi è indicato l’importo rimborsato.\n\nCordiali saluti,\n{boutique}',
+  de: 'Hallo {acheteur},\n\nanbei erhalten Sie die Stornorechnung {numero}, die die Rechnung {origine} für Ihren Kauf „{article}“ aufhebt. Sie enthält den erstatteten Betrag.\n\nMit freundlichen Grüßen,\n{boutique}',
 };
 export const mot = (fr, langue) => (MOTS[langue] && MOTS[langue][fr]) || fr;
 

@@ -67,6 +67,8 @@ global.fetch = async (u, o = {}) => {
   const methode = (o.method || 'GET').toUpperCase();
   requetes.push({ methode, url: decodeURIComponent(url.search), owner: (url.searchParams.get('owner') || '').replace(/^eq\./, '') });
   const rep = (code, corps) => ({ ok: code >= 200 && code < 300, status: code, json: async () => corps, text: async () => JSON.stringify(corps), headers: { get: () => null } });
+  // (7 déc., fix-mails-cycle) L'envoi automatique relit l'abonnement du vendeur (la RPC, un booléen) : ouvert ici.
+  if (url.pathname.endsWith('/rest/v1/rpc/vrm_acces_pour')) return rep(200, true);
   if (!url.pathname.endsWith('/rest/v1/app_data')) return rep(404, {});
   const q = url.searchParams;
   const idq = q.get('id') || '';
