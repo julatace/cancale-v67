@@ -95,7 +95,7 @@ async function partieC() {
   f.ctx.noterDiag = vieux;
   dit(notes.includes('lecture_orders_purchased_404'), 'C1 le compteur est posé (`noterDiag`)', JSON.stringify(notes));
   const src = fs.readFileSync(BG, 'utf8');
-  const i = src.indexOf('let dernierStatut = 0;'); const bloc = i >= 0 ? src.slice(i, i + 12000) : '';
+  const i = src.indexOf('let dernierStatut = 0;'); const bloc = i >= 0 ? src.slice(i, i + 20000) : '';   // 20000 (7 déc.) : la lecture par la page a grandi sur main (le retour est à ~12 700 caractères)
   dit(/dernierStatut = \(r && Number\(r\.status\)\) \|\| 0;/.test(bloc) && /pg === 1 && dernierStatut === 404\) fin\[type\] = 'absente'/.test(bloc), 'C2 `dernierStatut` (5.485) toujours là : 404 de la 1re page ⇒ « absente »');
   dit(/casse\.push\(\[p, r\.status\]\)/.test(bloc) && /casse: casse\.slice\(0, 4\)/.test(bloc) && /Array\.isArray\(o\.casse\)\) for \(const c of o\.casse\)[^\n]*noterCasseCommandes\(c\[0\], c\[1\]\)/.test(src),
     'C2 la lecture par la page relève le 404/410 et le fond le compte');
