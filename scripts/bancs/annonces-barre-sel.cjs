@@ -6,6 +6,7 @@
 //    B1 « 3 sélectionnés » ; B2 un geste qui ne s'applique à AUCUNE des lignes cochées (« Publier ailleurs… » : il suit le
 //       N°) est éteint ET dit POURQUOI, à côté (jamais « Coche au moins une annonce » sous 3 lignes cochées) ;
 //    B3 « Tout désélectionner » est aligné sur « 3 sélectionnés » (même milieu, ±2 px) et sur les boutons ;
+//    B3b tous les boutons sur la même ligne (la raison d'un bouton éteint dessous ne le remonte pas) ;
 //    B4 rien ne déborde de la barre, aucun chevauchement entre ses éléments ; B5 « Tout désélectionner » vide la sélection ;
 //    B6 aucune erreur d'app.
 //  Apparence SOMBRE PAR DÉFAUT (aucun choix posé) et « Clair ».
@@ -109,6 +110,8 @@ const lireBarre = (pg) => pg.evaluate(() => {
         dit(b.boutons.filter((x) => x.off && !x.raison).length === 0, `B2b ${nom} chaque geste éteint de la barre dit pourquoi`, JSON.stringify(b.boutons.filter((x) => x.off)));
         const milB = b.boutons.length ? b.boutons[0].milieu : b.milN;
         dit(b.milD != null && Math.abs(b.milD - b.milN) <= 2 && Math.abs(b.milD - milB) <= 2, `B3 ${nom} « Tout désélectionner » aligné sur « 3 sélectionnés » et les boutons (±2 px)`, JSON.stringify({ n: b.milN, deselect: b.milD, bouton: milB }));
+        const mils = b.boutons.map((x) => x.milieu);
+        dit(mils.length && Math.max(...mils) - Math.min(...mils) <= 2, `B3b ${nom} tous les boutons de la barre sur la même ligne (un bouton éteint qui dit sa raison n’est pas remonté)`, JSON.stringify(b.boutons.map((x) => x.cle + ':' + x.milieu)));
         dit(!b.croise.length && !b.dehors && b.deb <= 0, `B4 ${nom} rien ne déborde de la barre, aucun chevauchement`, JSON.stringify({ croise: b.croise, dehors: b.dehors, deb: b.deb }));
         await pg.locator('[data-tt-barre-sel] [data-tt-deselect]:visible').first().click().catch(() => {});
         await attendre(500);

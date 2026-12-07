@@ -173,6 +173,14 @@
   .n-tt-barre-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; box-sizing: border-box; width: 100%; padding: 8px 12px; border-radius: var(--n-r-carte);
     background: var(--n-carte); border: .5px solid var(--n-trait); box-shadow: var(--n-ombre); }
   .n-tt-barre-texte { font: var(--n-t-second-fort); color: var(--n-encre); white-space: nowrap; }
+  /* (7 déc., banc annonces-barre-sel) Tout s'aligne sur la LIGNE des boutons (haut de 44) : le texte et « Tout désélectionner »
+     au milieu de cette ligne (le lien gardait `align-self: flex-start` des déroulants : 13 px trop haut) ; un bouton éteint qui
+     dit sa raison dessous ne descend plus son bouton (la rangée part du haut, la raison pousse seulement vers le bas). */
+  .n-tt-barre-sel { align-items: flex-start; }
+  .n-tt-barre-sel > .n-tt-barre-texte, .n-tt-barre-sel > .n-tt-lien { display: inline-flex; align-items: center; align-self: flex-start; min-height: var(--n-cible); margin: 0; }
+  .n-tt-barre-sel > .n-tt-espace { align-self: stretch; }
+  .n-tt-barre-sel > .n-tt-ancre { display: inline-flex; align-items: center; min-height: var(--n-cible); }
+  .n-tt-barre-sel .n-bouton-raison { max-width: 260px; }   /* la raison tient sous SON bouton, jamais elle ne l'élargit */
   .n-tt-barre-sel .n-bouton-bloc-large { width: auto; flex: 0 1 auto; }
   .n-tt-barre-sel .n-bouton[data-n-variante="plein"] { padding-inline: 16px; }
   .n-tt-tel .n-tt-barre-sel .n-bouton-bloc-large { flex: 1 1 100%; }
