@@ -44,12 +44,17 @@ export const TEXTES={
  autre_compte:'Ce lien ouvre un autre compte VRM que celui connecté ici : rien n’a changé. Si c’est aussi le tien, déconnecte-toi d’abord dans VRM.',
  confirmer:'Ce lien n’a pas été demandé dans ce navigateur. Écris l’adresse e-mail de ton compte VRM pour continuer.',
  pas_le_tien:'Ce n’est pas l’adresse du compte de ce lien : ne choisis aucun mot de passe ici. Si tu n’as rien demandé, ferme cette page.',
+ code:'Ton compte a la double vérification. Écris le code à 6 chiffres de ton appli d’authentification.',
+ code_faux:'Ce code ne marche pas. Écris le code affiché maintenant dans ton appli d’authentification.',
+ aal:'Ton compte a la double vérification : le code de ton appli est demandé avant le mot de passe. Rouvre le lien de l’e-mail.',
  vide:'Pour changer ton mot de passe, demande un e-mail : son bouton ouvre cette page.',
 };
 export function erreurRecuperation(r,phase='verification'){
  const g=genreErreur(r);
  if(phase==='enregistrement'){
   if(g==='quota')return TEXTES.quota;
+  // (7 déc.) GoTrue : session aal1 sur un compte à double vérification. Ce n'est PAS le mot de passe.
+  if((r?.json?.error_code||r?.json?.code)==='insufficient_aal'||/aal2/i.test(String(r?.json?.msg||r?.json?.message||'')))return TEXTES.aal;
   if(g==='panne')return 'L’enregistrement n’est pas confirmé. Essaie de te connecter avec ton nouveau mot de passe avant de recommencer.';
   return 'Ce mot de passe a été refusé. Essaie-en un autre, plus long.';
  }
@@ -94,6 +99,27 @@ export function decisionLien({demandeIci,sessionId,compteId}){
  if(ici===lien||demandeIci)return 'oui';
  return 'confirmer';
 }
+// (7 déc., lot connexion) DOUBLE VÉRIFICATION. GoTrue refuse `PUT /user {password}` d'une session
+// aal1 quand le compte a un facteur TOTP vérifié (401 `insufficient_aal`). Le jeton du lien est
+// aal1 : on demande le code de SON appareil (challenge + verify, chaque appareil essayé comme
+// `mfaVerifierCodeParmi` de l'app) et le PUT part avec le jeton aal2 rendu.
+export const facteursTotp=u=>(Array.isArray(u?.factors)?u.factors:[]).filter(f=>f&&f.factor_type==='totp'&&f.status==='verified'&&typeof f.id==='string'&&f.id).map(f=>f.id);
+export async function jetonDoubleVerification({appel,jeton,ids,code}){
+ const c=String(code||'').replace(/\D/g,'');
+ if(c.length!==6)return{ok:false,genre:'faux'};
+ let panne=false;
+ for(const id of Array.from(new Set(ids||[]))){
+  const p=`factors/${encodeURIComponent(id)}`;
+  const d=await appel(`${p}/challenge`,{},'POST',jeton);
+  if(d?.status===429)return{ok:false,genre:'quota'};
+  if(!d?.ok||!d.json?.id){if(!d?.status||d.status>=500)panne=true;continue;}
+  const v=await appel(`${p}/verify`,{challenge_id:d.json.id,code:c},'POST',jeton);
+  if(v?.status===429)return{ok:false,genre:'quota'};
+  if(v?.ok&&typeof v.json?.access_token==='string'&&v.json.access_token)return{ok:true,jeton:v.json.access_token};
+  if(!v?.status||v.status>=500)panne=true;
+ }
+ return{ok:false,genre:panne?'panne':'faux'};
+}
 export const memeAdresse=(a,b)=>{const n=x=>String(x||'').trim().toLowerCase();return !!n(a)&&n(a)===n(b);};
 export const motDePasseValide=p=>typeof p==='string'&&p.length>=8&&p.length<=128&&/[\p{L}]/u.test(p)&&/[\p{N}]/u.test(p);
 
@@ -101,7 +127,7 @@ if(typeof document!=='undefined'){
  const $=id=>document.getElementById(id);
  const msg=(t,etat='')=>{const m=$('message');m.textContent=t;m.toggleAttribute('data-erreur',etat==='erreur');m.toggleAttribute('data-fait',etat==='fait');};
  const titre=t=>{$('titre').textContent=t;};
- const montrer=(...ids)=>{for(const id of ['nouveau','confirmer','fait','reessayer','renvoi','autre'])$(id).hidden=!ids.includes(id);};
+ const montrer=(...ids)=>{for(const id of ['nouveau','confirmer','code','fait','reessayer','renvoi','autre'])$(id).hidden=!ids.includes(id);};
  let config=null,jeton='',compte=null,occupe=false,dernier='',finAttente=0,minuterie=0;
  const brut=window.location.href;
  try{history.replaceState({},'',window.location.pathname);}catch(_){}
@@ -118,6 +144,13 @@ if(typeof document!=='undefined'){
   titre(genre==='vide'?'Mot de passe oublié':genre==='appareil'?'Ouvre le lien sur ton autre appareil':'Ce lien ne marche plus');
   msg(TEXTES[genre],genre==='vide'?'':'erreur');montrer('renvoi','autre');
  };
+ const formulaireMotDePasse=()=>{titre('Choisis un nouveau mot de passe');msg('Il remplacera l’ancien sur tous tes appareils.');montrer('nouveau');$('password').focus();};
+ // GoTrue range les facteurs dans la fiche du compte (`factors`, absent s'il n'y en a aucun) ;
+ // si la fiche les a manqués, le refus `insufficient_aal` du PUT est dit (TEXTES.aal).
+ function apresCompte(){
+  if(facteursTotp(compte).length){titre('Le code de ton appareil');msg(TEXTES.code);montrer('code');$('totp').focus();return;}
+  formulaireMotDePasse();
+ }
  async function ouvrir(raw){
   dernier=raw;const p=preuveRecuperation(raw);
   if(!p)return echec('vide');
@@ -134,7 +167,7 @@ if(typeof document!=='undefined'){
    const verdict=decisionLien({demandeIci:!!p.code||lienDemandeIci(localStorage),sessionId:sessionIci(localStorage),compteId:compte.id});
    if(verdict==='autre_session'){jeton='';compte=null;titre('Ce lien ouvre un autre compte');msg(TEXTES.autre_compte,'erreur');montrer();return;}
    if(verdict!=='oui'){titre('C’est bien ton compte ?');msg(TEXTES.confirmer);montrer('confirmer');$('adresse').focus();return;}
-   titre('Choisis un nouveau mot de passe');msg('Il remplacera l’ancien sur tous tes appareils.');montrer('nouveau');$('lien').value='';$('password').focus();
+   $('lien').value='';apresCompte();
   }catch(_){echec('panne');}
  }
  async function verifier(raw){
@@ -147,7 +180,15 @@ if(typeof document!=='undefined'){
  $('reessayer').onclick=()=>verifier(dernier);
  $('confirmer').onsubmit=e=>{e.preventDefault();if(!jeton||!compte)return;
   if(!memeAdresse($('adresse').value,compte.email)){msg(TEXTES.pas_le_tien,'erreur');$('adresse').select();return;}
-  titre('Choisis un nouveau mot de passe');msg('Il remplacera l’ancien sur tous tes appareils.');montrer('nouveau');$('password').focus();};
+  apresCompte();};
+ $('code').onsubmit=async e=>{e.preventDefault();if(occupe||!jeton||!compte)return;
+  occupe=true;const b=$('code').querySelector('[type=submit]');b.disabled=true;$('code').setAttribute('aria-busy','true');
+  try{const r=await jetonDoubleVerification({appel,jeton,ids:facteursTotp(compte),code:$('totp').value});
+   if(!r.ok){msg(r.genre==='faux'?TEXTES.code_faux:TEXTES[r.genre],'erreur');$('totp').select();return;}
+   jeton=r.jeton;$('totp').value='';formulaireMotDePasse();
+  }catch(_){msg(TEXTES.panne,'erreur');}
+  finally{occupe=false;b.disabled=false;$('code').removeAttribute('aria-busy');}
+ };
  $('secours').onsubmit=e=>{e.preventDefault();const v=$('lien').value.trim();if(!v){$('lien').focus();return;}verifier(v);};
  // Renvoi : même route que l'écran « Mot de passe oublié » de l'app, même
  // réponse que le compte existe ou non, et l'intervalle de Supabase respecté.

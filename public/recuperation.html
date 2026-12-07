@@ -28,6 +28,12 @@
     <button class="r-primaire" type="submit">Continuer</button>
    </form>
 
+   <form id="code" hidden novalidate>
+    <label class="r-champ" for="totp"><span>Code à 6 chiffres</span></label>
+    <input id="totp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required>
+    <button class="r-primaire" type="submit">Continuer</button>
+   </form>
+
    <form id="nouveau" hidden novalidate>
     <label class="r-champ" for="password"><span>Nouveau mot de passe</span></label>
     <div class="r-secret">
