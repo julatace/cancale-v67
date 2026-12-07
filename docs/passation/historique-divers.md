@@ -3013,10 +3013,11 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **3 déc. · Budget de démarrage (#1659)** : −65 Ko au démarrage (loupe, panneaux de Paramètres, Factur-X, fenêtres de Comptabilité à la demande), budget inchangé. `2026-12-02-budget-demarrage.md`. Geste : aucun.
 - **3 déc. · Dossier de passation** : livré, en cours, suite pas à pas. `docs/passation/2026-12-03-dossier/`.
 - **2 déc. · main remis au vert** : rouges des fusions du jour corrigés (annulés hors « Toutes », carte Achats accessible, page de l'aide à la demande, budget journée/ventes relevé +23/+22 Ko). `2026-12-02-main-vert.md`. Geste : aucun.
-
 ### Déplacé tel quel de CLAUDE.md §9 (3 déc., chasse aux défauts, pour rester sous 60 Ko)
 - **3 déc. · Messages beaux, ext. 5.518.0** (`distanceonglet`) : un message envoyé de VRM part sans onglet Vinted ouvert (l'extension le rouvre, compte du cookie seulement), état sous la bulle, notifications simples. `2026-12-03-messages-beaux.md`. Geste : installer 5.518.0.
-
-### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
 - **3 déc. · Chasse aux défauts visibles** : petit titre sous les icônes, retour « Par… », bouton plein serré, outils latéraux coupés, code pas lu muet (Achats), indices de recherche coupés net — CSS + 5 bancs. `historique-interface-stock.md` (fin). Geste : aucun.
 - **3 déc. · Tous les pop-up en île dynamique, ext. 5.519.0** (Julien : « applique à tout ») : une file, une pilule noire en haut (`src/natif/Ile.jsx`, `ile.js`) ; extension `VRM_UI.ile`. `2026-12-03-popups-beaux.md` §Île. Geste : installer 5.519.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (6 déc., intégration)
+- **23 nov. · Les 7 prochains jours des colis (`claude/calendrier-semaine`)** : Aujourd'hui › Colis : envois et retraits jour par jour, dates lues ou « estimée ». `2026-11-23-calendrier-semaine.md`. Geste : aucun.
+- **23 nov. (soir) · PASSATION GÉNÉRALE** : lire en premier `docs/passation/2026-11-23-passation-generale.md` (en ligne, train de fusions du 24 nov. et son ordre, décisions de Julien du 23 : gris clair sans orange, iPhone minimaliste, peu de texte / beaux boutons ; refus : débogueur, gestes « humains », IP par compte, cloud). Geste : installer l'extension finale du train.
