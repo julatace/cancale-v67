@@ -12,12 +12,31 @@
 //       « rien n'est parti », le brouillon attend ; jamais « peut-être supprimée / peut-être en ligne » ni verrou.
 //   R5  `listePlusRiche` : une page qui se dit partielle (20 sur 23) ne remplace jamais une liste rangée complète (18 sur 18) ;
 //       elle remplace toujours une liste rangée elle-même partielle et plus pauvre.
-//  `AUDIT_BG=<chemin>` juge un autre background.js (le code d'avant : rouge). Données inventées.
+//   R6  Plafond des favoris : la porte transmet SA limite (cadence de 8/h) jusqu'à la carte et l'écran d'action, qui la
+//       disent ({n}) au lieu d'un « 15 » écrit en dur.
+//   R7  Le BILAN d'un envoi de favoris (fini, « onglet fermé ») n'est pas « les messages partent » : la liste reste.
+//   R8  Les états du panneau (`resumeEtat`, `etatQuatre`, `depuis`, heures) passent par T() : en anglais, aucun français.
+//   R9  L'écran d'action : plus la phrase longue « Vinted est verrouillé… » (dans l'infobulle), trois boutons = une rangée.
+//  `AUDIT_BG=<chemin>` juge un autre background.js (le code d'avant : rouge) ; `AUDIT_EXT=<dossier>` les fichiers du panneau.
+//  Données inventées.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path');
 const { faireFond } = require('./_fond-vm.cjs');
 const BG = process.env.AUDIT_BG || path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
+const EXT = process.env.AUDIT_EXT || path.dirname(BG);
+const fs = require('fs'), vm = require('vm');
+// Une fonction du panneau, extraite telle quelle (accolades comptées depuis la première après `debut`).
+function extraire(src, debut) {
+  const i = src.indexOf(debut); if (i < 0) return null;
+  let k = src.indexOf('{', i + debut.length - 1), n = 0;
+  for (let j = k; j < src.length; j++) { if (src[j] === '{') n++; else if (src[j] === '}') { n--; if (!n) return src.slice(i, j + 1) + ';'; } }
+  return null;
+}
+function uiEn(langue) {
+  const c = { chrome: { i18n: { getUILanguage: () => langue }, storage: { local: { get: (k, cb) => cb && cb({}) }, onChanged: { addListener() {} } }, runtime: {} }, navigator: { language: langue }, console };
+  c.globalThis = c; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8'), c); return c.VRM_UI;
+}
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d ? '  → ' + String(d).slice(0, 500) : '')); } };
 const essai = async (nom, fn) => { try { await fn(); } catch (e) { dit(false, nom + ' — a levé', e && (e.stack || e.message)); } };
@@ -90,6 +109,62 @@ function monde(vb) {
     dit(r2 === true, 'R5 page de 20 sur 30 sur une liste rangée partielle de 10 ⇒ écrite (jamais plus pauvre, comme avant)', String(r2));
     const r3 = await f.ctx.listePlusRiche(`harvest_${UID}_listings`, { items: it(23, 100), pagination: { total_entries: 23 } }, 'items');
     dit(r3 === true, 'R5 la capture complète (23 sur 23) fait foi', String(r3));
+  });
+
+  console.log('R6. Le plafond des favoris dit SA cadence');
+  await essai('R6', async () => {
+    const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes: {} }), c = f.ctx, t = Date.now();
+    c.actionsAutresNavigateurs = async () => null; c.toutArreteDepuis = async () => null; c.filePausee = async () => false; c.captchaEnCours = async () => null;
+    c.reglagesDiscretion = async () => ({ parHeure: {} }); c.cadenceEffective = async () => ({ poses: ['favorisHeure'], favorisHeure: 8 });
+    c.sortesHeure = async () => Array.from({ length: 8 }, (_, i) => t - 50 * 60000 + i * 60000);
+    const av = await c.attenteAvantFavori(UID, 3);
+    dit(av && av.quoi === 'sorte' && av.limite === 8, 'R6 8 messages partis sur SA cadence de 8/h ⇒ l’attente porte `limite: 8`', JSON.stringify(av));
+    const bg = fs.readFileSync(BG, 'utf8');
+    dit(/quoi:\s*String\(st\.quoi[^\n]*limite:\s*Number\(st\.limite\)/.test(bg), 'R6 l’état publié à la carte et à l’écran porte `limite`');
+    const U = uiEn('fr');
+    dit(U.T('q_sorte', { n: 8 }).includes('8') && U.T('fp_t_sorte', { n: 8 }).includes('8'), 'R6 « {n} par heure » / « Plafond {n}/h » disent le chiffre donné', U.T('q_sorte', { n: 8 }) + ' | ' + U.T('fp_t_sorte', { n: 8 }));
+    const badge = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8'), action = fs.readFileSync(path.join(EXT, 'vrm-action.js'), 'utf8');
+    dit(/TU\(QUOI_FAV\[st\.quoi\],\s*\{\s*n:\s*Number\(st\.limite\)/.test(badge) && /T\(QUOI\[a\.quoi\],\s*\{\s*n:\s*Number\(a\.limite\)/.test(action) && /T\('fp_t_' \+ p\.k,\s*\{\s*n:/.test(action), 'R6 la carte et l’écran d’action passent la limite au texte');
+  });
+
+  console.log('R7. Le bilan d’un envoi ne cache pas la liste des favoris');
+  await essai('R7', async () => {
+    const badge = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+    const code = [extraire(badge, 'const fileFavActive = (e) =>'), extraire(badge, 'function etapeFav(e) {')].join('\n');
+    const etape = new Function('favorisFileHtml', 'apercuFav', 'avecListe', 'vueFav', code + '\nreturn etapeFav;')(() => '<section data-fav="fin">bilan</section>', null, () => false, '');
+    const fin = { site: { favoris: { file: { actif: false, fin: Date.now() } } } }, actif = { site: { favoris: { file: { actif: true } } } };
+    dit(etape(fin) !== 5, 'R7 bilan de fin (file inactive) ⇒ pas l’étape « les messages partent »', String(etape(fin)));
+    dit(etape(actif) === 5, 'R7 envoi en cours ⇒ étape 5', String(etape(actif)));
+    const corps = extraire(badge, 'function favorisOngletCorps(') || '';
+    dit(/if \(file && \(LISTES \|\| fileFavActive\(e\)\)\)/.test(corps), 'R7 « suis-les en haut » remplace la liste seulement pendant l’envoi');
+  });
+
+  console.log('R8. Les états du panneau dans la langue du panneau');
+  await essai('R8', async () => {
+    const badge = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+    const parts = ['const depuis = (t) =>', 'const heureCourte = (t) =>', 'const heureFin = (t) =>', 'function resumeEtat(e) {', 'function etatQuatre(e, r) {'].map((d) => extraire(badge, d));
+    const lp = badge.includes('const LANGUE_P = ') ? extraire(badge, 'const LANGUE_P = () =>') : '';
+    const fab = (U) => new Function('TU', 'U', 'perime', 'pasSu', 'NOM_SITE', 'envoiRefuse', lp + '\n' + parts.join('\n') + '\nreturn { resumeEtat, etatQuatre, depuis };')((k, v) => U.T(k, v), U, false, false, { vinted: 'Vinted', leboncoin: 'Leboncoin' }, () => false);
+    const EN = fab(uiEn('en')), FR = fab(uiEn('fr')), t = Date.now();
+    const cas = [
+      ['muette', null], ['pas connecté', { vrm: { connecte: false, expiree: true } }], ['aucun Vinted', { vrm: { connecte: true }, plateforme: 'vinted', site: {} }],
+      ['pause', { vrm: { connecte: true }, plateforme: 'vinted', site: { id: '1', nom: 'banc', pause: { jusqua: t + 600000 } } }],
+      ['à jour', { vrm: { connecte: true }, plateforme: 'vinted', capte: true, site: { id: '1', nom: 'banc' }, flux: { okAt: t - 120000 } }],
+      ['rien envoyé', { vrm: { connecte: true }, plateforme: 'vinted', capte: true, site: { id: '1' }, flux: {} }],
+    ];
+    for (const [nom, e] of cas) { const a = EN.resumeEtat(e).texte, b = FR.resumeEtat(e).texte; dit(a && a !== b && !/^[a-z]+_[a-z0-9_]+$/.test(a), `R8 resumeEtat « ${nom} » traduit`, a + ' | ' + b); }
+    const r = { etat: 'ok', texte: 'x' };
+    for (const [nom, e] of [['tout arrêté', { toutArrete: true, site: {} }], ['vérification', { site: { arret: { quoi: 'captcha' } } }], ['prudence', { site: { jauge: { prudence: t + 600000 } } }], ['réseau', { enAttenteReseau: 3, site: {} }]]) {
+      const a = EN.etatQuatre(e, r).t, b = FR.etatQuatre(e, r).t; dit(a && a !== b && !/^[a-z]+_[a-z0-9_]+$/.test(a), `R8 etatQuatre « ${nom} » traduit`, a + ' | ' + b);
+    }
+    const d = EN.depuis(t - 5 * 60000); dit(d && !/il y a/.test(d), 'R8 « il y a 5 min » traduit', d);
+  });
+
+  console.log('R9. L’écran d’action : boutons sans phrase longue, une rangée de trois');
+  await essai('R9', async () => {
+    const action = fs.readFileSync(path.join(EXT, 'vrm-action.js'), 'utf8');
+    dit(!/<div class="dit">\$\{esc\(T\(a\.formulaire \? 'a_bloque_form' : 'a_bloque'\)\)\}<\/div>/.test(action), 'R9 la phrase « Vinted est verrouillé… » n’est plus visible au-dessus des boutons');
+    dit(/\.gestes\.trois \{ grid-template-columns: 1fr auto auto; \}/.test(action) && (action.match(/pauseBoutonHtml\(\) \? ' trois'/g) || []).length >= 2, 'R9 trois boutons (Réduire, Pause, Tout arrêter) ⇒ une grille de trois colonnes');
   });
 
   console.log(ko ? `❌ revue de l’extension 5.564 : ${ko} rouge(s), ${ok} vert(s)` : `✅ revue de l’extension 5.564 : ${ok} vert(s)`);
