@@ -80,7 +80,7 @@ export default function CalendrierSemaine({ ouverte = true, onFermer, load, onNa
         {C.sansDate.envois.length || C.sansDate.retraits.length || autres.length ? (
           <Groupe titre={tr('cal.sansDate')} attrs={{ 'data-cal-groupe': 'sans-date' }}>
             {liste(C.sansDate.envois, C.sansDate.retraits, 's')}
-            {autres.map(([s, v]) => <Rangee key={s} icone={ic('truck')} titre={tr('cal.autreSite.' + s, { n: nombre(v) })} sousTitre={tr('cal.autreSite.sous')} fin="chevron" onClick={versColis}
+            {autres.map(([s, v]) => <Rangee key={s} icone={ic('truck')} titre={tr('cal.autreSite.' + s, { n: v })} sousTitre={tr('cal.autreSite.sous')} fin="chevron" onClick={versColis}
               attrs={{ 'data-cal-autre': s, 'data-cal-n': String(v) }}/>)}
           </Groupe>) : null}
         <details className="vrm-repli" data-cal-pourquoi="" style={{ margin: '8px 16px 16px' }}><summary>{tr('cal.pourquoi')}</summary><p style={{ margin: '6px 0 0', lineHeight: 1.5 }}>{tr('cal.pourquoi.texte')}</p></details>

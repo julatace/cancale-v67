@@ -1955,7 +1955,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.562.0';
+const EXT_ATTENDUE = '5.563.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -31911,6 +31911,11 @@ function AppCoeur() {
   // (5 nov.) Groupes d'accompagnement : si le vendeur partage ses chiffres dans un
   // groupe, ses agrégats repartent quand ils changent (src/communaute/accompagnement.js).
   React.useEffect(()=>ecouterPartage(enTeteSession),[]);
+  // (1er déc.) Groupes « pro » (051) : bénéfice, délai, marques — seulement ce que le membre partage.
+  // Chargé à part (import()) : les règles des groupes pro ne pèsent pas sur le démarrage (budget-vitesse).
+  React.useEffect(()=>{ let fin=null, mort=false;
+    import("./communaute/groupesPro.js").then(m=>{ if(!mort) fin=m.ecouterPartagePro(enTeteSession); }).catch(()=>{});
+    return ()=>{ mort=true; if(typeof fin==="function") fin(); }; },[]);
   // ── LE JOURNAL DES PLANTAGES PART DANS SA BASE (src/plantages.js) ──────────
   // AppCoeur ne monte qu'avec une session : c'est ici seulement qu'on peut
   // écrire AU NOM du vendeur (RLS). Une écriture non confirmée reste en file et

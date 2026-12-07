@@ -19,7 +19,7 @@ export default {
   "journee.verifier": "Zu prüfen",
   "journee.sansDoute": "Wahrscheinlich",
   "journee.chezVendeurComptes": "beim Verkäufer — nicht bei „Abzuholen“ gezählt.",
-  "journee.ceuxCiOnt": { one: " Dieses hat noch einen Code oder QR: Es liegt evtl. noch im Paketshop.", other: "Diese haben noch einen Code oder QR: Sie liegen evtl. noch im Paketshop." },
+  "journee.ceuxCiOnt": { one: " Dieses hat noch einen Code oder QR: Es liegt evtl. noch im Paketshop.", other: " Diese haben noch einen Code oder QR: Sie liegen evtl. noch im Paketshop." },
   "journee.retirer": "Abzuholen",
   "journee.modeRelais": "Paketshop-Modus",
   "journee.colis2": "Paket {transporteur}",
@@ -185,7 +185,7 @@ export default {
   "journee.montreCacheRange": "Karten zeigen, ausblenden und ordnen",
   // ── App.jsx
   "journee.aucunColisEnvoyer3": "Kein Paket zu versenden {quand}.",
-  "journee.ceuxCiOnt": { one: " Dieses hat noch einen Code oder QR: es liegt vielleicht noch im Paketshop.", other: "Diese haben noch einen Code oder QR: sie liegen vielleicht noch im Paketshop." },
+  "journee.ceuxCiOnt": { one: " Dieses hat noch einen Code oder QR: es liegt vielleicht noch im Paketshop.", other: " Diese haben noch einen Code oder QR: sie liegen vielleicht noch im Paketshop." },
   "journee.aucunColisRetirer3": "Kein Paket abzuholen {quand}.",
   "journee.colis4": "{x} Pakete",
   "journee.ventesDetailCompte": { one: "{n} Verkauf · nach Konto", other: "{n} Verkäufe · nach Konto" },

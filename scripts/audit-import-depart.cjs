@@ -34,6 +34,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { faireFond, cheminSource } = require('./_fond-vm.cjs');
 
 const UID = '111';
+// 5.563 : le profil du compte est rangé (l'import du dressing ne lit la penderie qu'avec l'id de PROFIL rangé).
+const PROFIL_RANGE = () => ({ [`harvest_${UID}_profile`]: { payload: { user: { id: Number(UID) } } } });
 const N_VENTES = 1250, N_ACHATS = 230;
 const FINALISEE = "Commande finalisée - l'acheteur a validé la commande";
 const VENTES = Array.from({ length: N_VENTES }, (_, i) => ({ transaction_id: 500000 - i, title: 'Paire ' + i, status: FINALISEE, date: new Date(Date.UTC(2026, 9, 30) - i * 86400000 / 4).toISOString() }));
@@ -65,7 +67,7 @@ const ligneImport = (f) => f.lignes[`import_vinted_${UID}`] || null;
 
 async function controles(SRC, dit) {
   const essaie = async (quoi, fn) => { try { await fn(); } catch (e) { dit(false, quoi + ' — a levé : ' + (e && e.message)); } };
-  const fond = (o = {}) => { const f = faireFond(Object.assign({ src: SRC, vinted: vintedAvec() }, o)); f.ctx.__vrmPausesVues = []; return f; };
+  const fond = (o = {}) => { const f = faireFond(Object.assign({ src: SRC, vinted: vintedAvec() }, o, { lignes: Object.assign(PROFIL_RANGE(), o.lignes || {}) })); f.ctx.__vrmPausesVues = []; return f; };
 
   await essaie('1. compte neuf', async () => {
     const f = fond({ store: autresRien() });

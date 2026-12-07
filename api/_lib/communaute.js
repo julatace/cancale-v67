@@ -30,6 +30,7 @@
 //   POST { action: 'discord-compte-retirer' }
 //   POST { action: 'accomp-…' }               (025 — les groupes d'accompagnement :
 //                                               api/_lib/accompagnement.js)
+//   POST { action: 'pro-…' }                  (051 — groupes pro : api/_lib/groupesPro.js)
 //   POST { action: 'form-…' }                 (032 — l'espace formateur :
 //                                               api/_lib/formateur.js)
 // TROIS ÉTATS, JAMAIS DEUX :
@@ -48,6 +49,7 @@ import { effacerCoucous, routeCarteCoucou, effacerCoucousCarte } from './coucou.
 export const MESSAGES_RETIRES = new Set(['ecrire', 'fil', 'bloquer', 'signaler']);
 export const MESSAGES_RETIRES_TEXTE = 'Les messages se font sur Discord : VRM n’a plus de messagerie. Fais-lui coucou sur la carte.';
 import { routeFormateur, effacerFormateur } from './formateur.js';
+import { routeGroupesPro, effacerGroupesPro } from './groupesPro.js';
 import { discordConfigure, lirePreuve } from './discord.js';
 import {lireIdentiteDiscord,signerAvatarPublic,avatarPublicVerifie,ajouterAvatars,urlAvatarDiscord,signerIdDiscord} from './avatar-discord.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
@@ -250,6 +252,8 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
   if (action.startsWith('accomp-')) return routeAccompagnement(req, res, { corps, qui, action, utilisateur });
   // (10 nov., lot AR) L'espace formateur (032) : son propre fichier, la même session.
   if (action.startsWith('form-')) return routeFormateur(req, res, { corps, qui, action });
+  // (1er déc.) Les groupes « pro » (051) : rôles, règles, membres paginés, classement, analyses.
+  if (action.startsWith('pro-')) return routeGroupesPro(req, res, { corps, qui, action });
   if (action === 'ville') {
     const g = await geocoderVille({ q: corps.q, lat: corps.lat, lon: corps.lon });
     if (!g.ok) return dire(503, { ok: false, erreur: 'geocodage', message: "Je n'ai pas pu chercher la ville (le service de carte ne répond pas). Réessaie dans un instant." });
@@ -427,6 +431,9 @@ export async function effacerCommunaute(owner, SERVICE) {
   if (k === null) return null;
   const kc = await effacerCoucousCarte(owner, SERVICE);
   if (kc === null) return null;
+  // (1er déc.) + les groupes « pro » (051) : AVANT la 025 (ses ajouts se relisent par le compte).
+  const gp = await effacerGroupesPro(owner, SERVICE);
+  if (gp === null) return null;
   const a = await effacerAccompagnement(owner, SERVICE);
-  return a === null ? null : n + f + k + kc + a;
+  return a === null ? null : n + f + k + kc + gp + a;
 }
