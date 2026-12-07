@@ -90,5 +90,9 @@ export default {
   "cap.placeLibre": "Free room in spot shelf {r}, place {c}",
   "cap.compte": "{n}/{t}",
   "cap.plus": "+{n}",
-  "cap.etAutres": "with {nums}"
+  "cap.etAutres": "with {nums}",
+  "port.compte": {"one": "{n} item hanging · {t} spots", "other": "{n} items hanging · {t} spots"},
+  "port.barre": "Rail {r} · {n} items in {t} spots",
+  "port.ou": "rail {r}, spot {c}",
+  "port.libre": "Free hanger — rail {r}, spot {c}"
 };

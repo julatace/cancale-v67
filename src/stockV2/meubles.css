@@ -100,16 +100,62 @@
   .sm-case.is-a-sortir { outline: 2px solid var(--n-encre); outline-offset: 1px; border-radius: 4px; z-index: 1; }
   .sm-sortir { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); padding: 0 6px; border-radius: 999px; white-space: nowrap; pointer-events: none;
     font: 700 10px/15px var(--n-police, inherit); background: var(--n-encre); color: var(--n-fond, #111); z-index: 2; top: 2px; bottom: auto; }
-  /* Le portant : une tringle par barre, des cintres dessous (une case = un cintre). */
-  .sm-meuble[data-sm-forme="portant"] .sm-bati { background: transparent; padding: 0; }
-  .sm-meuble[data-sm-forme="portant"] .sm-corps { background: transparent; gap: 10px; }
-  .sm-etage.sm-barre { position: relative; border-bottom: 0; padding: 12px 6px 0; }
-  .sm-tringle { position: absolute; left: 0; right: 0; top: 4px; height: 5px; border-radius: 3px; background: var(--sm-bati); }
-  .sm-barre .sm-case { aspect-ratio: 1 / 1.5; }
-  .sm-barre .sm-case::before { content: ""; position: absolute; left: 50%; top: -8px; width: 2px; height: 10px; transform: translateX(-50%); background: var(--sm-bati); }
-  .sm-barre .sm-trou { inset: 2px 10% 4px; border-radius: 10px 10px 4px 4px; background: transparent; border: 1px dashed var(--sm-bord); }
-  .sm-barre .sm-boite { inset: 2px 6% 4px; border-radius: 10px 10px 4px 4px; border-bottom: 1px solid var(--sm-bord); }
-  .sm-meuble[data-sm-forme="portant"] .sm-pieds { display: none; }
+  /* ── (7 déc., lot stock-portants) LE PORTANT : deux montants sur un socle à roulettes, une TRINGLE par barre, chaque article
+     PENDU sur un cintre avec SON N° ; une place libre = un cintre vide (pointillé) ; « 6/8 » au bout de chaque tringle.
+     Le métal du portant est la couleur du bâti (`--sm-bati`) ; les habits prennent les teintes des boîtes. Aucune couleur
+     d'accent : « à sortir » est l'encre, le rouge reste le doublon (deux paires sous un N°). ── */
+  .sm-meuble[data-sm-forme="portant"] { --sm-metal: var(--sm-bati); --sm-unite: minmax(0, 1fr); }
+  .sm-meuble[data-sm-forme="portant"] .sm-bati { position: relative; background: transparent; padding: 0 12px 0; border-radius: 0; }
+  .sm-meuble[data-sm-forme="portant"] .sm-corps { position: relative; background: transparent; border-radius: 0; overflow: visible; gap: 6px; padding-top: 2px; }
+  .sm-montant { position: absolute; top: 0; bottom: 12px; width: 6px; border-radius: 3px; background: var(--sm-metal); }
+  .sm-montant[data-sm-montant="g"] { left: 3px; }
+  .sm-montant[data-sm-montant="d"] { right: 3px; }
+  .sm-socle { position: relative; display: block; height: 12px; margin: 0 -2px; }
+  .sm-socle::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; border-radius: 3px; background: var(--sm-metal); }
+  .sm-roue { position: absolute; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--n-encre-2, #888); }
+  .sm-roue:nth-child(1) { left: 0; } .sm-roue:nth-child(2) { left: 12px; } .sm-roue:nth-child(3) { right: 12px; } .sm-roue:nth-child(4) { right: 0; }
+  .sm-etage.sm-barre { position: relative; display: block; border-bottom: 0; padding: 0; }
+  .sm-tringle { position: absolute; left: -12px; right: -12px; top: 3px; height: 5px; border-radius: 3px; background: var(--sm-metal); z-index: 0; }
+  .sm-remplissage { position: absolute; right: 0; top: 16px; z-index: 2; padding: 0 6px; border-radius: 999px; font: 700 10px/13px var(--n-police, inherit); font-variant-numeric: tabular-nums;
+    background: var(--sm-papier); color: var(--sm-papier-encre); box-shadow: 0 0 0 1px var(--sm-bord); pointer-events: none; }
+  .sm-barre-cases { display: grid; grid-template-columns: repeat(var(--sm-cols, 1), var(--sm-unite)); gap: 0; padding: 0 34px 0 0; }
+  .sm-meuble[data-sm-forme="portant"][data-sm-mode] .sm-barre .sm-case { aspect-ratio: auto; height: auto; min-height: 0; display: block; border-radius: 6px; }
+  .sm-barre .sm-case.is-hors { min-height: 40px; }
+  .sm-barre .sm-hors { inset: 12px 3px 0; border-radius: 4px; }
+  .sm-cintres { display: grid; grid-template-columns: repeat(var(--sm-k, 1), minmax(0, 1fr)); align-items: start; gap: 2px; padding: 0 2px 4px; }
+  .sm-cintre { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; container-type: inline-size; border-radius: 4px; }
+  /* Le contour de l'habit (un habit blanc sur une page claire reste un habit) : une ombre fine, le clip-path n'en garde rien. */
+  .sm-cintre:not(.is-libre) { filter: drop-shadow(0 0 .7px var(--sm-bord)) drop-shadow(0 0 .7px var(--sm-bord)); }
+  /* Le crochet : un anneau ouvert accroché à la tringle, puis les épaules du cintre (un triangle). */
+  .sm-crochet { position: relative; display: block; width: 8px; height: 13px; flex: none; }
+  .sm-crochet::before { content: ""; position: absolute; left: 1px; top: 0; width: 6px; height: 7px; box-sizing: border-box; border: 2px solid var(--n-encre-2, #888); border-bottom-color: transparent; border-radius: 50% 50% 0 0; }
+  .sm-crochet::after { content: ""; position: absolute; left: 3px; top: 6px; width: 2px; height: 7px; background: var(--n-encre-2, #888); }
+  /* L'habit : une silhouette de haut à manches (clip-path), l'étiquette papier au N° sur la poitrine. */
+  .sm-habit { position: relative; display: flex; align-items: flex-start; justify-content: center; width: 100%; aspect-ratio: 1 / 1.25; margin-top: -1px; padding-top: 22%; box-sizing: border-box;
+    background: var(--sm-kraft); clip-path: polygon(50% 0, 100% 14%, 100% 44%, 84% 38%, 84% 100%, 16% 100%, 16% 38%, 0 44%, 0 14%); }
+  .sm-meuble[data-sm-mode="loin"] .sm-habit { aspect-ratio: 1 / 1.05; }
+  .sm-habit[data-teinte="blanc"] { background: var(--sm-blanc); }
+  .sm-habit[data-teinte="ardoise"] { background: var(--sm-ardoise); }
+  .sm-habit[data-teinte="sable"] { background: var(--sm-sable); }
+  .sm-habit[data-teinte="sauge"] { background: var(--sm-sauge); }
+  .sm-habit[data-teinte="ciel"] { background: var(--sm-ciel); }
+  .sm-habit[data-teinte="lagon"] { background: var(--sm-lagon); }
+  .sm-habit .sm-etiq { display: flex; min-width: 0; max-width: 66%; width: 66%; padding: 1px 0; border-radius: 2px; }
+  .sm-habit .sm-n { font-size: max(8px, min(18px, 34cqi, calc(66cqi / var(--sm-len, 3) * 1.6))); text-align: center; }
+  .sm-cintre[data-notee] .sm-habit { opacity: .72; }
+  .sm-cintre.is-libre .sm-habit { background: transparent; clip-path: none; box-sizing: border-box; border: 1.5px dashed var(--sm-bord); border-radius: 40% 40% 4px 4px / 14% 14% 4px 4px; width: 78%; }
+  .sm-cintre[data-etat="vendue"] { outline: 2px solid var(--n-encre); outline-offset: 0; }
+  .sm-cintre[data-etat="plusenligne"] .sm-habit { opacity: .55; }
+  .sm-cintre[data-etat="plusenligne"] { outline: 2px dashed var(--n-encre-2); outline-offset: 0; }
+  .sm-cintre[data-etat="doublon"] { outline: 3px solid var(--n-doublon); outline-offset: 0; }   /* deux paires sous un N° : le seul rouge */
+  .sm-barre .sm-case.is-a-sortir { outline: 0; }
+  .sm-barre .sm-sortir { top: auto; bottom: 6px; }
+  .sm-barre button.sm-case.is-libre:active .sm-cintres { background: var(--n-teinte); }
+  .sm-barre .sm-case.is-arrive .sm-cintre:last-child .sm-habit { animation: sm-arrive var(--n-duree) var(--n-courbe) both; }
+  .sm-meuble[data-sm-forme="portant"][data-sm-mode="pres"] { --sm-unite: minmax(44px, 1fr); max-width: calc(var(--sm-cols) * 120px + 24px); }
+  .sm-meuble[data-sm-forme="portant"][data-sm-mode="pres"] .sm-corps { min-width: 0; }
+  .sm-meuble[data-sm-forme="portant"][data-sm-mode="pres"] .sm-bati { min-width: calc(var(--sm-cols) * 44px + 44px); }
+  .sm-meuble[data-sm-forme="portant"][data-sm-mode="pres"] .sm-barre .sm-case { min-height: 58px; }
 
   /* ── (4 déc., stock-simple) L'ÉDITEUR DE MEUBLE ET LE CHOIX DE LA FORME ── */
   .stp-formes { display: flex; flex-wrap: wrap; gap: 0 8px; }

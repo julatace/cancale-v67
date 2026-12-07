@@ -90,5 +90,9 @@ export default {
   "cap.placeLibre": "Posto libero nel vano ripiano {r}, posto {c}",
   "cap.compte": "{n}/{t}",
   "cap.plus": "+{n}",
-  "cap.etAutres": "con {nums}"
+  "cap.etAutres": "con {nums}",
+  "port.compte": {"one": "{n} articolo appeso · {t} posti", "other": "{n} articoli appesi · {t} posti"},
+  "port.barre": "Barra {r} · {n} articoli su {t} posti",
+  "port.ou": "barra {r}, posto {c}",
+  "port.libre": "Gruccia libera — barra {r}, posto {c}"
 };
