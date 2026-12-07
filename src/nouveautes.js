@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., tableaux-de-bord) docs/passation/2026-12-07-tableaux-de-bord.md : les favoris en tableau à l'ordinateur, « Choisir une action ».
+  { id: 'tableaux-de-bord', date: '2026-12-07', titre: 'Favoris en tableau, à l’ordinateur', phrase: 'Traitée ou non, coche puis « Répondre aux favoris ».', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (1er déc., compte-tout-supprimer) docs/passation/2026-12-01-compte-tout-supprimer.md : un compte Vinted effacé en entier, N° et compta gardés.
   { id: 'compte-tout-supprimer', date: '2026-12-07', titre: 'Tout supprimer pour un compte Vinted', phrase: 'Deux étapes, une copie avant ; tes N° et ta compta restent.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),

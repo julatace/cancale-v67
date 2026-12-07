@@ -138,7 +138,7 @@ const LIRE = () => {
 const TEXTES = () => {
   const r = document.querySelector('[data-favoris-pilote]'); if (!r) return ['absent'];
   const mal = []; const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
-  for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.trim(); if (!t || n.parentElement.closest('.vfp-titre')) continue; const mots = t.split(/\s+/).filter((x) => /[\p{L}]/u.test(x)).length; if (mots > 5 || /[.!]$/.test(t) && !/…$/.test(t)) mal.push(t); }
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.trim(); if (!t || n.parentElement.closest('.vfp-titre, .n-tt-article-titre')) continue; const mots = t.split(/\s+/).filter((x) => /[\p{L}]/u.test(x)).length; if (mots > 5 || /[.!]$/.test(t) && !/…$/.test(t)) mal.push(t); }
   return mal;
 };
 async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.querySelector(s); if (b) b.click(); }, sel).catch(() => {}); }
@@ -201,6 +201,37 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       dit(rel.length === 1, 'P2 Relancer · 1 ⇒ UNE commande avec le « Pas parti » seul', JSON.stringify(commandes().filter((c) => c.geste === 'favoris').map((c) => c.args)));
       dit(!commandes().some((c) => c.geste === 'favoris' && (c.args.ids || []).some((x) => ['n2', 'n5', 'n1'].includes(x))), 'P2 jamais un déjà contacté ni un envoyé dans une commande');
       await ctx.close();
+      if (!mobile) {
+        // ── P6 (7 déc., tableaux-de-bord — « fais comme Vintex ») : à l'ordinateur, les favoris en TABLEAU. Statut Traitée / Non traitée à
+        //    compteurs (= les lignes montrées), « Choisir une action ▾ → Répondre aux favoris · 1 » sur la case cochée ⇒ SA confirmation
+        //    puis UNE commande `favoris` avec CE favori seul (le même chemin qu'« Envoyer ») ; un déjà contacté n'a pas de case.
+        semer({ presence: 'ok', vinted: true });
+        ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
+        await pret(pg, 'ok'); await attendre(900);
+        const T = await pg.evaluate(() => { const t = document.querySelector('[data-favoris-pilote] [data-fp-tableau]'); if (!t) return null;
+          const st = {}; for (const r of t.querySelectorAll('[data-tt-ligne]')) { const k = r.getAttribute('data-tt-statut-ligne'); st[k] = (st[k] || 0) + 1; }
+          return { th: [...t.querySelectorAll('[data-tt-th]')].map((x) => x.getAttribute('data-tt-th')), st, action: !!t.querySelector('[data-tt-ouvre="action"]'),
+            casesN2: (t.querySelector('[data-tt-ligne="n2"]') || document).querySelectorAll('input[type=checkbox]').length, nombre: (t.querySelector('[data-tt-nombre]') || {}).getAttribute ? t.querySelector('[data-tt-nombre]').getAttribute('data-tt-nombre') : null }; }).catch(() => null);
+        dit(T && T.th.includes('statut') && T.th.includes('envoi') && T.action && T.st.traitee === 3 && T.st.nontraitee === 2 && T.casesN2 === 0 && T.nombre === '7',
+          'P6 1512 : un tableau (Statut, Envoi), 3 Traitée · 2 Non traitée, « 7 favoris », « Choisir une action », aucune case sur un déjà contacté', JSON.stringify(T));
+        await toucher(pg, '[data-fp-tableau] [data-tt-ouvre="statut"]'); await attendre(300);
+        const cpt = await pg.evaluate(() => { const o = {}; for (const c of document.querySelectorAll('[data-tt-statuts] [data-tt-statut]')) o[c.getAttribute('data-tt-statut')] = Number((c.querySelector('[data-tt-n]') || {}).getAttribute ? c.querySelector('[data-tt-n]').getAttribute('data-tt-n') : -1); return o; }).catch(() => null);
+        dit(cpt && cpt.traitee === 3 && cpt.nontraitee === 2, 'P6 compteurs du filtre Statut : Traitée 3, Non traitée 2', JSON.stringify(cpt));
+        await pg.keyboard.press('Escape'); await attendre(200);
+        await pg.evaluate(() => { const c = document.querySelector('[data-fp-tableau] [data-tt-ligne="n6"] input[type=checkbox]'); if (c) c.click(); }).catch(() => {});
+        await attendre(400);
+        await toucher(pg, '[data-fp-tableau] [data-tt-ouvre="action"]'); await attendre(300);
+        const choix = await pg.evaluate(() => { const b = document.querySelector('[data-tt-action="repondre"]'); return b ? { n: b.getAttribute('data-tt-action-n'), permis: b.getAttribute('data-tt-action-permis'), texte: b.innerText } : null; }).catch(() => null);
+        await toucher(pg, '[data-tt-action="repondre"]');
+        const conf6 = await attendreQue(pg, () => { const s = document.querySelector('.vrm-confirmation'); return s ? s.innerText : null; }, null, 8000);
+        await photo(pg, `tableau-repondre-${nom}`);
+        await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
+        await attendre(2000);
+        const fav6 = commandes().filter((c) => c.geste === 'favoris');
+        dit(choix && choix.n === '1' && choix.permis === 'oui' && /Répondre aux favoris · 1/.test(choix.texte) && conf6 && /Envoyer à 1 favoris/.test(conf6) && fav6.length === 1 && fav6[0].confirme === true && JSON.stringify(fav6[0].args.ids) === '["n6"]',
+          'P6 « Choisir une action → Répondre aux favoris · 1 » + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ choix, conf6, fav6 }));
+        await ctx.close();
+      }
       // ── P3 : SA pause publiée
       semer({ presence: 'ok', vinted: false, pause: 'oui' });
       ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
