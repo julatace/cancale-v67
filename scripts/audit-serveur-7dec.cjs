@@ -223,6 +223,80 @@ function fauxStripeBase() {
     dit(r2.seuils[ID2] && r2.seuils[ID2].c === 10000, 'page 2 illisible : la liste n’est pas complète, VRM n’oublie PAS le seuil qu’il a posé', JSON.stringify(r2.seuils));
   });
 
+  // ── Le widget (api/widget.js), fausse base cloisonnée (forme de scripts/audit-retour-pas-a-retirer.cjs) ──
+  let V = null;
+  const chemin = (o, p) => p.reduce((x, k) => (x == null ? undefined : x[k]), o);
+  const projette = (ligne, select) => {
+    if (!select || select === '*') return ligne;
+    const out = {};
+    for (const item of select.split(',')) {
+      const [alias, expr] = item.includes(':') ? item.split(/:(.+)/) : [item, item];
+      const morceaux = expr.split(/->>?/); const b0 = morceaux.shift();
+      let v = b0 === 'meta' ? (ligne.meta || ligne.data) : b0 === 'data' ? ligne.data : ligne[b0];
+      if (morceaux.length) v = chemin(v, morceaux);
+      if (/->>/.test(expr) && v != null) v = typeof v === 'object' ? JSON.stringify(v) : String(v);
+      out[alias] = v === undefined ? null : v;
+    }
+    return out;
+  };
+  const filtreId = (id, q) => {
+    const eq = /(?:^|&)id=eq\.([^&]+)/.exec(q), like = /(?:^|&)id=like\.([^&]+)/.exec(q), dans = /(?:^|&)id=in\.\(([^)]*)\)/.exec(q);
+    if (eq) return id === eq[1];
+    if (dans) return dans[1].split(',').map((x) => x.replace(/^"|"$/g, '')).includes(id);
+    if (like) return require(path.join(__dirname, '_like.cjs')).likeRegex(like[1]).test(id);
+    return true;
+  };
+  const fetchWidget = async (url, opts = {}) => {
+    const u = decodeURIComponent(String(url)), m = opts.method || 'GET';
+    if (!u.includes('/rest/v1/')) return rep({}, 404);
+    const [table, q = ''] = u.split('/rest/v1/')[1].split('?');
+    const own = (/(?:^|&)owner=eq\.([^&]+)/.exec(q) || [])[1] || null;
+    if (m !== 'GET') return rep('', 201);
+    const select = (/(?:^|&)select=([^&]+)/.exec(q) || [])[1] || '';
+    V.lectures.push({ table, q, select });
+    if (table === 'app_data' && /select=owner&limit=1/.test(q)) return rep([{ owner: 'A' }]);
+    if (table === 'app_data' && /id=eq\.main/.test(q) && !own) return rep([projette({ owner: 'A', id: 'main', data: V.main }, select)]);
+    if (!own) return rep({ message: 'lecture sans vendeur' }, 400);
+    if (table === 'vinted_accounts') return rep([projette({ vinted_user_id: '199000001', login: 'compte_a' }, select)]);
+    if (table !== 'app_data') return rep([]);
+    const L = [{ id: 'main', data: V.main }, ...V.lignes];
+    // Les filtres `meta->>champ=eq.x` / `in.(…)` de PostgREST (servir la vraie FORME, §6.3).
+    const filtresMeta = [...q.matchAll(/(?:^|&)meta->>([a-zA-Z_]+)=(eq|in)\.([^&]+)/g)].map(([, k, op, v]) => (l) => {
+      const x = l.data && l.data[k] != null ? String(l.data[k]) : null;
+      return op === 'eq' ? x === v : v.replace(/^\(|\)$/g, '').split(',').includes(x);
+    });
+    return rep(L.filter((l) => filtreId(l.id, q) && filtresMeta.every((f) => f(l))).map((l) => projette({ ...l, owner: own }, select)));
+  };
+  const NOW_W = Date.parse('2026-11-15T14:00:00Z');
+  const isoW = (t) => new Date(t).toISOString();
+  const appelerWidget = async (widget) => { const vrai = Date.now; Date.now = () => NOW_W; try { const r = faireRes(); await widget({ method: 'GET', headers: {}, query: { k: 'tokA' } }, r); return r; } finally { Date.now = vrai; } };
+
+  await essaie('S7 widget : un colis arrivé app fermée vu par l’e-mail ET par Vinted', async () => {
+    global.fetch = fetchWidget;
+    const widget = (await importer('api/widget.js')).default;
+    const UIDw = '199000001', TXw = '23800000002';
+    const achat = { transaction_id: Number(TXw), conversation_id: 'conv-' + TXw, title: 'Baskets au point', status: "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais", transaction_user_status: 'needs_action', date: '2026-11-03T10:00:00Z', price: { amount: '32.28' } };
+    const pub = { at: NOW_W - 5 * 3600e3, total: 0, prets: 0, sansCode: 0, aVerifier: 0, urgents: 0, enVerification: 0, colis: [], verif: [], vus: [], vusTx: [], finis: [] };
+    const base = ({ email = true, vinted = true } = {}) => {
+      V = { lectures: [], main: { vrm_widget_token: 'tokA', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vinted_accounts_hidden: [], vrm_colis_collected: [], vrm_colis_retirer: pub },
+        lignes: [
+          { id: `harvest_${UIDw}_orders_purchased`, data: { capturedAt: isoW(NOW_W - 3600e3), payload: { my_orders: vinted ? [achat] : [] }, resume: { txns: vinted ? [TXw] : [], at: NOW_W - 3600e3 } } },
+          { id: `harvest_${UIDw}_orders_sold`, data: { capturedAt: isoW(NOW_W - 3600e3), payload: { my_orders: [] }, resume: { txns: [], at: NOW_W - 3600e3 } } },
+          ...(email ? [{ id: 'email_track_mondialrelay_38230009', data: { suivi: '38230009', status: 'available', subject: 'Votre colis 38230009 est disponible', receivedAt: isoW(NOW_W - 2 * 3600e3), limite: '2099-01-01', carrier: 'mondialrelay' } }] : []),
+        ] };
+    };
+    base({ email: true, vinted: false });
+    let r = await appelerWidget(widget);
+    dit(r.corps && r.corps.pickup === 1 && r.corps.pickupNouveaux === 1, 'e-mail seul : 1 à retirer (inchangé)', JSON.stringify(r.corps && { p: r.corps.pickup, n: r.corps.pickupNouveaux, code: r.code }));
+    base({ email: false, vinted: true });
+    r = await appelerWidget(widget);
+    dit(r.corps && r.corps.pickup === 1 && r.corps.pickupNouveaux === 1, 'achat Vinted seul : 1 à retirer (inchangé)', JSON.stringify(r.corps && { p: r.corps.pickup, n: r.corps.pickupNouveaux }));
+    base({ email: true, vinted: true });
+    r = await appelerWidget(widget);
+    dit(r.corps && r.corps.pickup === 1 && r.corps.pickupAuMoins === true && r.corps.pickupNouveaux === null,
+      'les deux moitiés sans identité commune : « au moins 1 », jamais 2 (Ma journée en compte 1)', JSON.stringify(r.corps && { p: r.corps.pickup, auMoins: r.corps.pickupAuMoins, n: r.corps.pickupNouveaux }));
+  });
+
   console.log(`\n${ok} ✅  ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })();

@@ -899,7 +899,14 @@ export default async function handler(req, res) {
     const nouveauxEmail = pubRetirer ? await colisEmailDepuis(pubBrute, retiresMain, today, suivisLus, Array.isArray(bords) ? new Set(bords.map((b) => normSuivi(b && b.suivi)).filter(Boolean)) : null) : 0;
     const masques = new Set(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden.map(String) : []);
     const nouveauxVinted = pubRetirer ? colisVintedDepuis(m.vrm_colis_retirer, txBuy, pickupDone, masques, today, enRetour) : 0;
-    const pickup = pubRetirer ? pubRetirer.n + (nouveauxEmail || 0) + (nouveauxVinted || 0) : pickupVinted;
+    // (7 déc., lot serveur) LES DEUX MOITIÉS D'UN MÊME COLIS. Arrivé app fermée, un colis peut se voir DEUX fois :
+    // l'e-mail du transporteur (par n° de suivi) ET l'achat Vinted capté « au point relais » (par n° de transaction).
+    // Rien ici ne relie l'un à l'autre : additionner comptait « 2 à retirer » quand Ma journée en disait 1. Une moitié
+    // Vinted sans identité commune est « peut-être en double », jamais comptée (§5) : les deux côtés ⇒ le plus grand
+    // des deux, dit « au moins » (`pickupAuMoins`), jamais la somme.
+    const nouveauxDouteux = (nouveauxEmail || 0) > 0 && (nouveauxVinted || 0) > 0;
+    const nouveauxSurs = nouveauxDouteux ? Math.max(nouveauxEmail, nouveauxVinted) : (nouveauxEmail || 0) + (nouveauxVinted || 0);
+    const pickup = pubRetirer ? pubRetirer.n + nouveauxSurs : pickupVinted;
     // ── URGENCE D'EXPÉDITION : LA RÈGLE DE L'APP ET DES RAPPELS (22 octobre) ──
     // ⚠️ Elle sautait un bordereau IMPRIMÉ (« imprimer ne suffit pas », a
     //    décidé l'app) et ne connaissait que les ventes dont le bordereau est
@@ -1012,12 +1019,12 @@ export default async function handler(req, res) {
       // (29 oct.) + des achats « au point relais » en cours de vérification (ni
       // code ni n°, compte pas relu) : l'app ne les compte pas, le nombre est
       // donc un minimum — jamais présenté complet (§5).
-      pickupAuMoins: !pubRetirer || nouveauxEmail === null || nouveauxVinted === null || pubRetirer.enVerification > 0,
+      pickupAuMoins: !pubRetirer || nouveauxEmail === null || nouveauxVinted === null || nouveauxDouteux || pubRetirer.enVerification > 0,
       pickupEnVerification: pubRetirer ? pubRetirer.enVerification : null,
       // (29 oct.) Les colis de la photo que le transporteur dit, depuis, en
       // incident ou dans un statut inconnu : comptés dans `pickupAVerifier`.
       pickupDevenusAVerifier: pubRetirer ? pubRetirer.devenusAVerifier : null,
-      pickupNouveaux: pubRetirer ? (nouveauxEmail === null || nouveauxVinted === null ? null : nouveauxEmail + nouveauxVinted) : null,
+      pickupNouveaux: pubRetirer ? (nouveauxEmail === null || nouveauxVinted === null || nouveauxDouteux ? null : nouveauxEmail + nouveauxVinted) : null,
       pickupAVerifier: pubRetirer ? pubRetirer.aVerifier : null,
       pickupUrgents: pubRetirer ? pubRetirer.urgents : null,
       pickupAt: pubRetirer && pubRetirer.at ? new Date(pubRetirer.at).toISOString() : null,
