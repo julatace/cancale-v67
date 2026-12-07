@@ -297,6 +297,8 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   dit(!!liens && montes.has(liens[1]), 'N4 Paramètres → « Mes comptes » mène à un écran monté', liens ? liens[1] : 'rangée introuvable');
   const vaRendre = (t) => { const m = new RegExp(`\\{tab==='${t}'\\s*&&\\s*<GardeEcran[^\\n]*`).exec(app); return m ? m[0] : ''; };
   dit(/<EcranADistance\b/.test(vaRendre('vintedaccounts')) && /<EcranADistance\b/.test(vaRendre('adistance')), 'N5 l’ancienne route « Comptes liés » (vintedaccounts) rend le MÊME écran que « Mes comptes »');
-  dit(nMontes >= 43, `N6 le nombre d’écrans montés ne baisse pas (${nMontes} ≥ 43, compté sur origin/main le 1er déc.)`);
+  // (7 déc.) 43 → 42 : `{tab==='ventes'&&…<CaptureVentes/>` (l'enregistreur de l'instantané de Ventes, retiré) était compté ; ce n'était
+  // pas un écran — les écrans montés (`montes`) sont inchangés.
+  dit(nMontes >= 42, `N6 le nombre d’écrans montés ne baisse pas (${nMontes} ≥ 42, compté sur origin/main le 7 déc.)`);
   fin();
 })().catch((err) => { console.log('❌ l’audit s’exécute : ' + (err && err.stack || err)); process.exit(1); });
