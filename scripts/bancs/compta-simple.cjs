@@ -140,7 +140,9 @@ const attr = (pg, sel, a) => pg.evaluate(([sel, a]) => { const e = document.quer
 // La position d'un élément dans la page qui défile (px depuis le haut du contenu).
 const topDe = (pg, sel) => pg.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const sc = document.querySelector('.vrm-main'); const t = e.getBoundingClientRect().top + (sc && sc.scrollHeight > sc.clientHeight ? sc.scrollTop : (document.scrollingElement || document.documentElement).scrollTop); return Math.round(t); }, sel);
 const texte = (pg, sel) => pg.evaluate((sel) => { const e = document.querySelector(sel); return e ? e.innerText : null; }, sel);
-const ouvrirRepli = async (pg, id) => { if (await pg.evaluate((id) => { const d = document.getElementById(id); return !!(d && !d.open); }, id)) { await pg.click(`#${id} > summary`); await pg.waitForFunction((id) => document.getElementById(id).open, id, { timeout: 5000 }); await pg.waitForTimeout(150); } };
+// (1er déc., lot argent-simple) Les rapports du Résumé sont rangés en trois groupes : le groupe fermé s'ouvre d'abord, d'un toucher.
+const ouvrirGroupes = async (pg, id) => { for (let k = 0; k < 3; k++) { const g = await pg.evaluate((id) => { const d = document.getElementById(id); const p = d && d.parentElement && d.parentElement.closest('details'); let x = p; while (x && x.parentElement && x.parentElement.closest('details') && !x.parentElement.closest('details').open) x = x.parentElement.closest('details'); return x && !x.open ? x.id : null; }, id); if (!g) return; await pg.click(`#${g} > summary`); await pg.waitForTimeout(150); } };
+const ouvrirRepli = async (pg, id) => { await ouvrirGroupes(pg, id); if (await pg.evaluate((id) => { const d = document.getElementById(id); return !!(d && !d.open); }, id)) { await pg.click(`#${id} > summary`); await pg.waitForFunction((id) => document.getElementById(id).open, id, { timeout: 5000 }); await pg.waitForTimeout(150); } };
 // (10 nov., lot AO) « Documents et réglages » (l'ancien « Avancé ») est devenu le segment « Déclarer » d'Argent :
 // ce qui y vivait est rangé dans UN segment (rien n'est supprimé, un segment caché reste monté).
 const dansSegment = (pg, seg, sel) => pg.evaluate(([seg, sel]) => { const d = document.querySelector(`[data-argent-vue="${seg}"]`); const e = document.querySelector(sel); return !!(d && e && d.contains(e)); }, [seg, sel]);
@@ -183,7 +185,7 @@ async function scenarioA(b, vp, sombre) {
       check(await pg.evaluate((sel) => { const q = document.querySelector('[data-compta-q="detail"]'), e = document.querySelector(sel); return !!(q && e && q.contains(e)); }, sel), `A ${nom} — ${lib} vit dans « Le détail »`);
     }
     // ── ce qui vivait dans « Documents et réglages » : rangé dans UN segment, caché tant qu'on n'y va pas
-    for (const [seg, sel, lib] of [['declarer', '[data-compta-resultat]', 'le résultat de l\'année'], ['declarer', '[data-recap-regle]', 'le récap mensuel'], ['declarer', '[data-profil-fiscal]', 'l\'entreprise'], ['factures', '[data-fe-etat]', 'la facturation électronique']]) {
+    for (const [seg, sel, lib] of [['declarer', '[data-compta-resultat]', 'le résultat de l\'année'], ['declarer', '[data-recap-regle]', 'le récap mensuel'], ['declarer', '[data-profil-fiscal]', 'l\'entreprise'], ['factures', '[data-fe-etat], [data-fe-entree]', 'la facturation électronique']]) {
       check(await dansSegment(pg, seg, sel), `A ${nom} — ${lib} vit dans « ${seg === 'declarer' ? 'Déclarer' : 'Factures'} » (rien n'est supprimé)`);
       check(!(await visible(pg, sel)), `A ${nom} — ${lib} n'est pas affiché au Résumé`);
     }
@@ -214,7 +216,7 @@ async function scenarioA(b, vp, sombre) {
     const carteMois = await pg.evaluate(() => { const e = document.querySelector('[data-stats-carte="mois"]'); return e ? e.innerText : null; });
     check(carteMois != null && !/Bénéfice/.test(carteMois), `A ${nom} — la carte URSSAF du mois ne redit pas « Bénéfice » (la carte Bénéfice est juste au-dessus)`);
     // ── (revue du 29 oct.) les dépenses près du haut, même micro-entreprise ouverte
-    const dep = await topDe(pg, '#compta-charges');
+    const dep = await topDe(pg, '[data-compta-groupe="frais"]');   // (1er déc., lot argent-simple) « Tes dépenses » est rangé dans « Dépenses et frais »
     const seuilDep = tel ? 2400 : 1900;
     check(dep != null && dep < seuilDep, `A ${nom} — « Tes dépenses » à moins de ${seuilDep} px du haut : ${dep} px`);
     // (10 nov., lot AO) Le suivi URSSAF et « Ta micro-entreprise » ne sont plus SOUS les dépenses : ils sont dans « Déclarer ».
@@ -298,8 +300,16 @@ async function scenarioA(b, vp, sombre) {
     // ── (10 nov., lot AO) un toucher sur « Factures » : la facturation électronique ; son geste nomme une carte qui existe
     await allerSegment(pg, 'factures');
     await pg.waitForTimeout(500);
-    check(await visible(pg, '[data-fe-etat]'), `A ${nom} — la facturation électronique est là, dans « Factures »`);
-    const feTxt = (await texte(pg, '[data-argent-vue="factures"]')) || '';
+    check(await visible(pg, '[data-fe-etat], [data-fe-entree]'), `A ${nom} — la facturation électronique est là, dans « Factures »`);
+    // (2 déc., fusion #1637) La facturation électronique s'ouvre en feuille depuis sa rangée (lot argent-simple) : la RÈGLE
+    // (le geste nomme « Ton entreprise », jamais une carte introuvable) se lit dans l'écran ET dans la feuille ouverte.
+    let feTxt = (await texte(pg, '[data-argent-vue="factures"]')) || '';
+    if (await pg.locator('[data-argent-vue="factures"] [data-fe-ouvrir]').count()) {
+      await pg.locator('[data-argent-vue="factures"] [data-fe-ouvrir]').first().click();
+      await pg.locator('[data-fe-feuille]').first().waitFor({ timeout: 5000 }).catch(() => {});
+      feTxt += '\n' + ((await texte(pg, '[data-fe-feuille]')) || '');
+      await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
+    }
     check(!/Profil fiscal|Documents et réglages/.test(feTxt) && /« Ton entreprise »/.test(feTxt), `A ${nom} — « Factures » renvoie à « Ton entreprise » (jamais à un « Profil fiscal » ni à « Documents et réglages » introuvables)`);
     // ── un toucher sur « Déclarer » : le résultat de l'année
     await allerSegment(pg, 'declarer');

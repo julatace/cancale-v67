@@ -118,5 +118,15 @@ export default {
   "egalite.d.bloque.aucunGeste": "Gesperrtes Konto: Hier wird nichts gemacht. Du kannst das Blatt öffnen.",
   "egalite.d.regler.relier": "{n} zu verknüpfen",
   "egalite.d.regler.achat": "{n} Einkaufspreise",
-  "egalite.d.aReglerN": {"one": "{n} zu erledigen", "other": "{n} zu erledigen"}
+  "egalite.d.aReglerN": {"one": "{n} zu erledigen", "other": "{n} zu erledigen"},
+  // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
+  "egm.g.publier": "Veröffentlichen",
+  "egm.g.vendre": "Verkaufen",
+  "egm.nouvel": "Neuer Artikel",
+  "egm.partout": "Andere Seite",
+  "egm.agent": "Veröffentlichungs-Assistent",
+  "egm.prixSites": "Preis überall",
+  "egm.relierSurs": "Seitenübergreifend verknüpfen",
+  "egm.avance": "Erweitert",
+  "egm.avanceSous": {"one": "{n} weitere Aktion", "other": "{n} weitere Aktionen"}
 };

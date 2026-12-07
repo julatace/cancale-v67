@@ -215,7 +215,7 @@ function mesurer(vue) {
     const barre = document.querySelector('.vrm-tabbar');
     out.pm = { cats: cats.length, ids: cats.map((c) => c.getAttribute('data-categorie-ouvrir')).join(','), tuiles: tuiles.length, colonnes: new Set(tuiles.map((t) => Math.round(t.getBoundingClientRect().left))).size,
       basDernier: tuiles.length ? Math.round(Math.max(...tuiles.map((t) => t.getBoundingClientRect().bottom))) : null, hautBarre: barre && vis(barre) ? Math.round(barre.getBoundingClientRect().top) : innerHeight,
-      rangees: [...racine.querySelectorAll('.vrm-set-ligne')].filter(vis).filter((l) => !l.closest('.vrm-pm-alerte-liste') && !l.hasAttribute('data-categorie-ouvrir') && !l.hasAttribute('data-auto-ouvrir')).length,
+      rangees: [...racine.querySelectorAll('.vrm-set-ligne')].filter(vis).filter((l) => !l.closest('.vrm-pm-alerte-liste')).length,
       compte: (() => { const c = document.querySelector('[data-categorie-ouvrir="compte"]'); return c ? R(c) : null; })() };
   }
   if (vue === 'parametres-ventes') {
@@ -326,9 +326,8 @@ function juger(m, suf, tel) {
     const P = m.pm;
     dit(P.cats === 10, `P1 ${suf} : les dix catégories au premier écran`, P.ids);
     if (tel) {
-      // ⚠️ (1er déc., parametres-pro — Julien : « ça fait trop jeu vidéo ») Plus de tuiles : une LISTE de sections (les Réglages
-      // d'iPhone), « Mon compte » en carte au-dessus — la règle de ux-reglages (P1), qui remplace celle du 15 nov.
-      dit(P.tuiles === 0, `P1 ${suf} : les sections en liste, aucune tuile ; « Mon compte » en carte`, `${P.tuiles} tuiles`);
+      dit(P.tuiles === 9 && P.colonnes === 3, `P1 ${suf} : neuf tuiles, trois par rangée ; « Mon compte » en carte`, `${P.tuiles} tuiles · ${P.colonnes} colonnes`);
+      dit(P.basDernier != null && P.basDernier <= P.hautBarre, `P2 ${suf} : le premier écran tient sans défiler (dernière tuile à ${P.basDernier} px, au-dessus de la barre du bas à ${P.hautBarre})`);
       dit(P.rangees === 0, `P2 ${suf} : aucune rangée de réglage au premier écran`, String(P.rangees));
     }
   }

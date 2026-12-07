@@ -85,9 +85,9 @@
 /* La nuit d'iOS : noir pur, cartes #1C1C1E, cases #2C2C2E ; une ombre ne se voit
    pas sur du noir — la carte se détache par un liseré à peine plus clair. */
 :root[data-theme="dark"] {
-  --d-fond: #000000;
-  --d-carte: #1C1C1E;
-  --d-case: #2C2C2E;
+  --d-fond: #22262B;
+  --d-carte: #2E3339;
+  --d-case: #383E45;
   --d-remplir: rgba(118,118,128,.24);
   --d-remplir-fort: rgba(118,118,128,.32);
   --d-filet: rgba(84,84,88,.6);
@@ -105,9 +105,11 @@ html { text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%; }
 body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-kerning: normal; }
 /* Le curseur d'écriture, les cases à cocher et les curseurs natifs prennent le bleu. */
 :root { caret-color: var(--d-accent); accent-color: var(--d-accent); }
-/* La sélection : le bleu à 22 %, le texte reste à l'encre (lisible le jour comme la nuit). */
-:root body ::selection { background: color-mix(in srgb, var(--d-accent) 24%, transparent); color: inherit; }
-:root[data-theme="dark"] body ::selection { background: color-mix(in srgb, #16181D 42%, transparent); }
+/* La sélection : le texte reste à l'encre. Le fond : en clair, `:root[data-theme="light"] ::selection` (styles-mineral.css,
+   spécificité 0,2,1) l'emporte ; en sombre, celui-ci. (5 déc., coût du style : une règle `… ::selection` est essayée sur
+   CHAQUE élément — quatre règles réduites à deux, résultat identique : le bleu d'ici et le noir de jetons.css étaient
+   toujours battus, `data-theme` vaut toujours light ou dark ; relevé élément par élément, css-identique STYLES=1.) */
+:root body ::selection { background: color-mix(in srgb, #16181D 42%, transparent); color: inherit; }
 /* Les barres de défilement : fines, neutres, sans gouttière blanche sur le fond gris
    (Chrome sous Windows dessinait des barres grises épaisses dans les colonnes). */
 * { scrollbar-color: var(--d-defile) transparent; }

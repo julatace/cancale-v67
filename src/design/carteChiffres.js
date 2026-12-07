@@ -410,7 +410,7 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
       const cb = regles.chiffreBrut(T), cn = regles.chiffreApresFrais ? regles.chiffreApresFrais(T) : { valeur: null };
       vendus = { n: T.n, nCout: T.nCout, enCours: R2.n, brut: cb.valeur, partiel: !!cb.partiel, net: cn.valeur, prixManquants: Math.max(0, T.n - T.nCout) };
     }
-    return { valeur: CB.valeur, partiel: !!CB.partiel, manque: [], hors: '', p, raison: CB.valeur == null ? 'achats' : '', couverture: CB.partiel ? `${CB.nCout} sur ${CB.n}` : '', attrs: CB.attrs, n: R.n, vendus,
+    return { valeur: CB.valeur, partiel: !!CB.partiel, manque: [], hors: '', p, raison: CB.valeur == null ? 'achats' : '', couverture: CB.partiel ? `${CB.nCout} sur ${CB.n}` : '', attrs: CB.attrs, n: R.n, nCout: CB.nCout, vendus,
       // (27 nov., « Bénéfice — » sur Aujourd'hui) Le NOMBRE de ventes sans prix d'achat : la porte dit « N prix manquants » (§5).
       prixManquants: Math.max(0, R.n - R.nCout) };
   }

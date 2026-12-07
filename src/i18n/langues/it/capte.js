@@ -4,6 +4,13 @@ export default {
   "capte.relie": "Account collegato",
   "capte.voir": "Vedi",
   "capte.fermer": "Chiudi",
+  "capte.fort.vendu": "Venduto",
+  "capte.fort.achete": "Acquistato",
+  "capte.fort.offre": "Offerta",
+  "capte.fort.auLieu": "(invece di {montant})",
+  "capte.fort.cite": "«{texte}»",
+  "capte.plus": "+{n}",
+  "capte.replier": "Mostra meno",
   "capte.s.ventes": {"one": "{n} nuova vendita", "other": "{n} nuove vendite"},
   "capte.s.achats": {"one": "{n} nuovo acquisto", "other": "{n} nuovi acquisti"},
   "capte.s.bordereaux": {"one": "{n} etichetta di spedizione", "other": "{n} etichette di spedizione"},
@@ -19,7 +26,7 @@ export default {
   "capte.lu.offres": {"one": "{n} offerta letta", "other": "{n} offerte lette"},
   "capte.reglage.lib": "Dimmi cosa rileva l’estensione",
   "capte.reglage.desc": "Un piccolo messaggio accanto al logo VRM sul sito, e qui con l’app aperta: nuove vendite, etichette, messaggi…",
-  "capte.reglage.pasSu": "Si applicherà al prossimo passaggio dell’estensione.",
+  "capte.reglage.pasSu": "L’estensione non ha ancora risposto: l’impostazione varrà al suo prossimo passaggio.",
   // (19 nov., ext. 5.409) « Depuis ta dernière visite » — src/capteNotif/FeuilleArrivee.jsx
   "capte.arrivee.titre": "Dalla tua ultima visita",
   "capte.arrivee.cestVu": "Visto",
@@ -79,4 +86,5 @@ export default {
   "np.confirmer.ok": "Sì, negozia da solo",
   "np.confirmer.annuler": "Annulla",
   "capte.arrivee.entete": {"one": "{n} novità", "other": "{n} novità"},
+  "capte.arrivee.enteteDepuis": {"one": "{n} novità da {h}", "other": "{n} novità da {h}"},
 };

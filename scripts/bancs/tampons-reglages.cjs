@@ -22,6 +22,7 @@
 // dans l'aperçu pour UN bordereau, le RETOUR toujours marqué « RETOUR ».
 // `BANC_MUTATION=mentionSurQr|ignoreReglage|retourSansRetour|sansRepousse|retourPrendVente` : la règle réaffaiblie ⇒ rouge (§6.1).
 // `CAPTURES=dossier` : chaque page en PNG + la planche `planche-<support>.png` (toutes les vignettes).
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 require('../_source-app.cjs').brancher();
 const path = require('path'), fs = require('fs'), http = require('http');
 const CI = require('./_code-impression.cjs');

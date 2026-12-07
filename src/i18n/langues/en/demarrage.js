@@ -91,7 +91,7 @@ export default {
   "dm.pret.groupe": "Your steps",
   "dm.pret.ouvrir": "Open VRM",
   "dm.reglage.lib": "Get started",
-  "dm.reglage.desc": "The starting walkthrough, in 5 minutes.",
+  "dm.reglage.desc": "The 5-minute tour: sites, extension, accounts, labelling, import",
   "tvb.verif": "Checking…",
   "tvb.verifie": "Checked {quand}",
   "tvb.resume.points": {"one": "{n} thing to fix", "other": "{n} things to fix"},

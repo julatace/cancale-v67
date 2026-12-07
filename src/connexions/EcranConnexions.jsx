@@ -18,7 +18,6 @@ import { jaugeDuCompte } from '../jaugeActions.js';
 import { installerExtensionIci } from '../navigateurExtension.js';
 import { nomCompteLie } from '../comptesLies.js';
 import { Icon, AUTH, EXT_ATTENDUE, EXT_CAPACITES, lireTout, lireCapturesDetail, useComptesAutresSites, faitsExtensionApp, useSansSouris } from '../App.jsx';
-import { IconeAppareil } from './Appareils.jsx';   // (1er déc., parametres-pro) le logo du navigateur et du système
 import './connexions.css';
 
 export const RELIRE_MS = 60000;
@@ -110,7 +109,7 @@ function RangeeNavigateur({ n, maintenant, iciVrm, homonyme = false }) {
   const sante = n.sante === undefined ? 'trop-ancienne' : n.sante === null ? 'pas-dit' : n.sante.every((s) => s.k === 'ok') ? 'ok' : 'probleme';
   return (
     <Rangee titre={nom} sousTitre={[vu, lienVrm ? tr('cnx.vrm.' + lienVrm) : ''].filter(Boolean).join(' · ')} valeur={valeur} valeurForte={v.etat === 'ancienne'}
-      icone={<IconeAppareil nav={n.nav} sys={n.sys}/>}
+      icone={<Icon name={n.sys === 'iphone' || n.sys === 'android' || n.sys === 'ipad' ? 'device' : 'ecrans'} size={22}/>}
       note={lit.length ? lit.map((t, i) => <React.Fragment key={'lit-' + t}>{i ? ' · ' : ''}<span>{t}</span></React.Fragment>) : tr('cnx.lit.rien')}
       pied={p ? (
         <div className="cnx-probleme" data-cnx-probleme={p.code}>
@@ -223,9 +222,20 @@ export function LigneConnexionsJournee({ comptesVinted, ecarte = () => false, on
   const a = vue.alerte;
   if (!a) return null;
   const vars = { ...a.vars }; if (a.vars && a.vars.at) vars.age = ilYa(a.vars.at, maintenant);
+  // ⚠️ (1er déc., lot debutant-1 — revue « débutant ») Une extension ancienne n'est pas une phrase avec deux numéros de version et
+  // un point vert (un point vert dit « fait ») : c'est UN geste, « Mettre à jour l'extension » (le même chemin que la page
+  // Connexions : la boutique de CE navigateur, sinon le paquet). Les deux versions restent dites, sous « Pourquoi ? ».
+  if (a.code === 'version') {
+    const inst = installerExtensionIci();
+    return (
+      <div className="cnx-journee cnx-journee-maj" role="status" data-cnx-journee={a.code} data-cnx-ver={vars.ver || ''} data-cnx-installer={vars.installer || ''}>
+        <Actions elements={[{ cle: 'maj', icone: <Icon name="sync" size={18}/>, libelle: tr('cnx.journee.maj'), onClick: () => ouvrir(inst.lien, inst.boutique), attrs: { 'data-cnx-maj': '' } }]}/>
+        <Pourquoi attrs={{ 'data-cnx-maj-pourquoi': '' }}>{tr('cnx.journee.majPourquoi', vars)}</Pourquoi>
+      </div>
+    );
+  }
   return (
     <div className="cnx-journee" role="status" data-cnx-journee={a.code}>
-      <span className="cnx-journee-point" aria-hidden="true"/>
       <span className="cnx-journee-texte">{tr(a.cle, vars)}</span>
       {/* (27 nov., lot tout-va-bien) Un compte pas relu : « Voir » mène à « Tout va bien ? », qui dit chaque morceau (le site,
           sa dernière lecture complète, l'extension, la dernière capture) et LE geste. Les autres alertes : la page Connexions. */}

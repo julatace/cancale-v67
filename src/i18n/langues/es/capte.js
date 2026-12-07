@@ -4,6 +4,13 @@ export default {
   "capte.relie": "Cuenta vinculada",
   "capte.voir": "Ver",
   "capte.fermer": "Cerrar",
+  "capte.fort.vendu": "Vendido",
+  "capte.fort.achete": "Comprado",
+  "capte.fort.offre": "Oferta",
+  "capte.fort.auLieu": "(en lugar de {montant})",
+  "capte.fort.cite": "«{texte}»",
+  "capte.plus": "+{n}",
+  "capte.replier": "Ver menos",
   "capte.s.ventes": {"one": "{n} venta nueva", "other": "{n} ventas nuevas"},
   "capte.s.achats": {"one": "{n} compra nueva", "other": "{n} compras nuevas"},
   "capte.s.bordereaux": {"one": "{n} etiqueta de envío", "other": "{n} etiquetas de envío"},
@@ -19,7 +26,7 @@ export default {
   "capte.lu.offres": {"one": "{n} oferta leída", "other": "{n} ofertas leídas"},
   "capte.reglage.lib": "Avisar de lo que capta la extensión",
   "capte.reglage.desc": "Un pequeño mensaje junto al logo de VRM en el sitio, y aquí con la app abierta: ventas nuevas, etiquetas, mensajes…",
-  "capte.reglage.pasSu": "Se aplicará en el próximo paso de la extensión.",
+  "capte.reglage.pasSu": "La extensión aún no ha respondido: el ajuste se aplicará en su próximo paso.",
   // (19 nov., ext. 5.409) « Depuis ta dernière visite » — src/capteNotif/FeuilleArrivee.jsx
   "capte.arrivee.titre": "Desde tu última visita",
   "capte.arrivee.cestVu": "Visto",
@@ -79,4 +86,5 @@ export default {
   "np.confirmer.ok": "Sí, negociar solo",
   "np.confirmer.annuler": "Cancelar",
   "capte.arrivee.entete": {"one": "{n} novedad", "other": "{n} novedades"},
+  "capte.arrivee.enteteDepuis": {"one": "{n} novedad desde {h}", "other": "{n} novedades desde {h}"},
 };

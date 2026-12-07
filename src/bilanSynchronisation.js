@@ -172,7 +172,9 @@ export function articlesVendusAilleurs({
     const remiseEnVente = ventesLiees.some((v) =>
       annonces.some(
         (x) =>
-          x.active === true &&
+          // (7 déc.) `enLigne` (posé par « Retirer partout », qui force `active`) dit l'état RÉEL : l'annonce
+          // vendue elle-même, encore rangée, n'est pas une remise en vente.
+          (x.enLigne !== undefined ? x.enLigne === true : x.active === true) &&
           x.plateforme === v.plateforme &&
           String(x.id) !== String(v.id) &&
           // L'annonce elle-même (encore en ligne sur l'autre compte) n'est pas une remise en vente.

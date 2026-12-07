@@ -25,6 +25,8 @@ import {
   gesteAcc, GESTES_RAISON, lireEchec, abonnerGestes, lireGestes, oublierGeste,
   lirePremieres, ecrirePremieres, premiereAMontrer,
 } from '../accompagnement.js';
+import { montrerIle, majIle, fermerIle } from '../natif/ile.js';
+import { DUREE_APRES, DUREE_ECHEC_ACC } from '../accompagnement.js';
 import './accompagne.css';
 
 // Le chemin d'un lien : dans l'app (`?tab=…`, la route des notifications) ou dehors.
@@ -110,21 +112,61 @@ export function AccEchec({ geste, erreur, onReessayer = null, onFermer = null, l
 }
 
 // ── L'HÔTE : les gestes courts (générer, déposer, relier, déclarer…) ─────────
-// Posé DANS la zone des messages de la coque (même place, même `aria-live`) : il
-// s'en va tout seul (le résultat 7 s, l'échec 12 s), jamais un bandeau qui reste.
+// (4 déc., Julien : « je veux que les pop-up nouveaux, les anciens sont nuls ») Plus de cartes à part : chaque geste court
+// passe par L'ÎLE NOIRE (src/natif/ile.js), comme tout message passager — une à la fois, jamais par-dessus une autre.
+//   pendant : « Bordereaux · 3 / 8 », un fil de progression, « Tout arrêter » quand c'est long ; elle reste (garder) et
+//             se remodèle sur place quand le geste avance ou finit (même clé, `enPlace`) ;
+//   après   : « ✓ 8 bordereaux dans le PDF », « Ensuite : … » en bouton (7 s) ;
+//   échec   : « Pas fait : raison », « Réessayer » ou le geste qui répare (12 s).
+// Les data-acc-* restent posés (sur l'île et ses boutons) : les bancs jugent la donnée, jamais le libellé.
+export function entreeIle(g) {
+  if (g.phase === 'pendant') {
+    const n = Math.max(0, Number(g.fait) || 0), m = Math.max(0, Number(g.total) || 0);
+    const titre = g.texte || t2(`acc.${g.geste}.pendant`, { n, m }) || tr('acc.pendant');
+    return { t1: titre, t0: m ? tr('acc.nSurM', { n, m }) : '', icone: 'sync', sorte: 'acc', garder: true, enPlace: true, compact: !m,
+      progres: m ? Math.min(n, m) / m : true,
+      actions: g.arretable && typeof g.arreter === 'function' ? [{ libelle: tr('acc.toutArreter'), faire: g.arreter, attrs: { 'data-acc-arreter': '' } }] : [],
+      attrs: { 'data-acc-pendant': g.geste, 'data-acc-n': `${n}/${m}` } };
+  }
+  if (g.phase === 'apres') {
+    const vars = g.vars || {};
+    const def = gesteAcc(g.geste);
+    const suite = (def && def.ensuite) || null;
+    const libSuite = suite ? t2(`acc.${g.geste}.ensuite`, vars) : '';
+    return { t1: g.texte || t2(`acc.${g.geste}.apres`, vars) || tr('acc.fait'), icone: 'check', sorte: 'acc', enPlace: true, duree: DUREE_APRES,
+      actions: suite && libSuite ? [{ libelle: tr('acc.ensuite', { geste: libSuite }), faire: () => allerVers(suite.lien), attrs: { 'data-acc-ensuite': suite.lien || '' } }] : [],
+      attrs: { 'data-acc-apres': g.geste } };
+  }
+  const code = g.raison || 'inconnu';
+  const reparer = GESTES_RAISON[code] || GESTES_RAISON.inconnu;
+  const raison = g.texte || tr(`acc.raison.${code}`);
+  const actions = reparer.reessayer && typeof g.reessayer === 'function'
+    ? [{ libelle: tr('acc.reessayer'), faire: g.reessayer, attrs: { 'data-acc-reparer': 'reessayer' } }]
+    : reparer.lien ? [{ libelle: tr(`acc.geste.${code}`), faire: () => allerVers(reparer.lien), attrs: { 'data-acc-reparer': reparer.lien } }] : [];
+  return { t1: tr('acc.pasFait', { raison }), icone: 'alert', sorte: 'acc', enPlace: true, duree: DUREE_ECHEC_ACC, actions,
+    attrs: { 'data-acc-echec': g.geste, 'data-acc-raison': code } };
+}
 export function AccHote() {
-  const [liste, setListe] = React.useState(() => lireGestes());
-  React.useEffect(() => abonnerGestes(setListe), []);
-  if (!liste.length) return null;
-  return (
-    <div className="vrm-acc-hote" data-acc-hote={liste.length}>
-      {liste.map((g) => g.phase === 'pendant'
-        ? <AccPendant key={g.id} geste={g.geste} fait={g.fait} total={g.total} onArreter={g.arretable ? g.arreter : null} texte={g.texte || ''}/>
-        : g.phase === 'apres'
-          ? <AccApres key={g.id} geste={g.geste} vars={g.vars} onFermer={() => oublierGeste(g.id)}/>
-          : <AccEchec key={g.id} geste={g.geste} lu={{ code: g.raison, texte: g.texte }} onReessayer={g.reessayer} onFermer={() => oublierGeste(g.id)}/>)}
-    </div>
-  );
+  useLangue();
+  React.useEffect(() => {
+    const vus = new Map();   // id du geste → { ile, phase }
+    const sync = (liste) => {
+      const la = new Set();
+      for (const g of liste || []) {
+        la.add(g.id);
+        const e = entreeIle(g);
+        const c = vus.get(g.id);
+        if (c && c.phase === g.phase && majIle(c.ile, e)) continue;   // le même moment qui avance : sur place
+        const ile = montrerIle({ ...e, cle: 'acc:' + g.id, onFin: () => { const x = vus.get(g.id); if (x && x.ile === ile) vus.delete(g.id); } });
+        if (ile) vus.set(g.id, { ile, phase: g.phase });
+      }
+      // Un geste « en cours » oublié (arrêté, remplacé) : son île se referme. Un résultat ou un échec, lui, va au bout de sa lecture.
+      for (const [id, c] of vus) if (!la.has(id) && c.phase === 'pendant') { fermerIle(c.ile); vus.delete(id); }
+    };
+    sync(lireGestes());
+    return abonnerGestes(sync);
+  }, []);
+  return null;
 }
 
 // ── LISTE VIDE : pourquoi, et le premier geste ───────────────────────────────

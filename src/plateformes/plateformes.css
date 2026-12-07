@@ -27,7 +27,6 @@
   margin: 0 !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important;
   background: var(--d-carte, #fff) !important;
 }
-:root:root body .vrm-pf-feuille .vrm-pf-afaire-corps [data-lbc-baisse-porte] { border: 0 !important; margin: 0 !important; }
 /* (14 nov., correctif « À faire ») Une porte qui ne porte qu'UN bouton (« Baisser des prix ») : le bouton EST la rangée
    (toute la largeur, sur le fond de la carte) — plus une capsule grise posée dans une rangée blanche à moitié vide. */
 :root:root:root:root:root:root:root body .vrm-pf-feuille .vrm-pf-afaire-corps > .vrm-pf-porte > button:only-child {

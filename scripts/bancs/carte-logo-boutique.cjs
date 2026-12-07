@@ -19,6 +19,7 @@
 //      choisie reste rangée ; logo plus petit au téléphone.
 //  Captures : BANC_CAPTURES (ou ./captures/carte-logo-boutique).
 // ════════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');

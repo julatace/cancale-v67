@@ -9,13 +9,12 @@
     "octets": 3418418,
     "doublons": 27,
     "entieres": 0,
-    "js": 2010,
+    "js": 2033,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 3,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=cap:data->>capturedAt|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 2,
      "app_data?id=eq.vc_session&select=id:data->>id,at:data->>at,comptes:data->comptes|": 2,
@@ -27,8 +26,6 @@
      "app_data?id=eq.vrm_veille_chiffres&owner=eq.0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b&select=data|": 3,
      "app_data?id=in.(lbc_listings,lbc_ventes,lbc_accounts,vc_session,vc_listings,vc_ventes,ebay_orders,ebay_listings)&select=id|": 2,
      "app_data?id=in.(vc_ventes,vc_listings)&select=id,ventes:data->ventes,liens:data->liens|": 2,
-     "app_data?id=like.harvest_*_listings&select=id,n:data->>nItems|": 2,
-     "app_data?id=like.harvest_*_orders_*&select=id,n:data->>nItems|": 2,
      "vinted_accounts?select=id,owner,vinted_user_id,login,domain,created_at,updated_at&owner=eq.0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b|": 2
     }
    },
@@ -51,7 +48,6 @@
      "app_data?id=eq.lbc_ventes&select=data|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 3,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=cap:data->>capturedAt|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 2,
      "app_data?id=eq.vc_session&select=id:data->>id,at:data->>at,comptes:data->comptes|": 2,
@@ -62,8 +58,6 @@
      "app_data?id=eq.vrm_controle_nuit&owner=eq.0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b&select=data|": 2,
      "app_data?id=eq.vrm_veille_chiffres&owner=eq.0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b&select=data|": 3,
      "app_data?id=in.(lbc_listings,lbc_ventes,lbc_accounts,vc_session,vc_listings,vc_ventes,ebay_orders,ebay_listings)&select=id|": 2,
-     "app_data?id=like.harvest_*_listings&select=id,n:data->>nItems|": 2,
-     "app_data?id=like.harvest_*_orders_*&select=id,n:data->>nItems|": 2,
      "vinted_accounts?select=id,owner,vinted_user_id,login,domain,created_at,updated_at&owner=eq.0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b|": 2
     }
    },
@@ -82,7 +76,7 @@
     "octets": 3502820,
     "doublons": 28,
     "entieres": 0,
-    "js": 1968,
+    "js": 1991,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -90,7 +84,6 @@
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 4,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=cap:data->>capturedAt|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 3,
      "app_data?id=eq.vc_session&select=id:data->>id,at:data->>at,comptes:data->comptes|": 2,
@@ -129,7 +122,6 @@
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 4,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=cap:data->>capturedAt|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 3,
      "app_data?id=eq.vc_session&select=id:data->>id,at:data->>at,comptes:data->comptes|": 2,
@@ -171,7 +163,6 @@
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 4,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=cap:data->>capturedAt|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 2,
      "app_data?id=eq.vc_session&select=id:data->>id,at:data->>at,comptes:data->comptes|": 2,
@@ -211,7 +202,6 @@
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 4,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=cap:data->>capturedAt|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 3,
      "app_data?id=eq.vc_session&select=id:data->>id,at:data->>at,comptes:data->comptes|": 2,
@@ -257,7 +247,6 @@
      "app_data?id=eq.lbc_ventes&select=data|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 4,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=cap:data->>capturedAt|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 3,
      "app_data?id=eq.vc_session&select=id:data->>id,at:data->>at,comptes:data->comptes|": 2,
@@ -298,7 +287,6 @@
      "app_data?id=eq.lbc_ventes&select=data|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 4,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=cap:data->>capturedAt|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 3,
      "app_data?id=eq.vc_session&select=id:data->>id,at:data->>at,comptes:data->comptes|": 2,
@@ -340,7 +328,6 @@
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 3,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=cap:data->>capturedAt|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 2,
      "app_data?id=eq.vc_session&select=id:data->>id,at:data->>at,comptes:data->comptes|": 2,
@@ -375,7 +362,6 @@
      "app_data?id=eq.lbc_ventes&select=data|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 3,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=cap:data->>capturedAt|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 2,
      "app_data?id=eq.vc_session&select=id:data->>id,at:data->>at,comptes:data->comptes|": 2,
@@ -410,7 +396,6 @@
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 4,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=cap:data->>capturedAt|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 2,
      "app_data?id=eq.vc_session&select=id:data->>id,at:data->>at,comptes:data->comptes|": 2,
@@ -444,7 +429,6 @@
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 4,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=cap:data->>capturedAt|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 2,
      "app_data?id=eq.vc_session&select=id:data->>id,at:data->>at,comptes:data->comptes|": 2,
@@ -479,7 +463,6 @@
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 3,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 2,
      "app_data?id=eq.vc_ventes&select=ventes:data->ventes|": 2,
      "app_data?id=eq.vrm_blocked_accounts&select=data&owner=eq.0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b|": 2,
@@ -504,7 +487,6 @@
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 3,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 2,
      "app_data?id=eq.vc_ventes&select=ventes:data->ventes|": 2,
      "app_data?id=eq.vrm_blocked_accounts&select=data&owner=eq.0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b|": 2,
@@ -532,7 +514,6 @@
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 3,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 2,
      "app_data?id=eq.vc_ventes&select=ventes:data->ventes|": 2,
      "app_data?id=eq.vrm_blocked_accounts&select=data&owner=eq.0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b|": 2,
@@ -557,7 +538,6 @@
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
      "app_data?id=eq.panel_num_reserves&select=data|": 3,
-     "app_data?id=eq.relais_ext&select=atMs:meta->>atMs,ver:meta->>ver,code:meta->>code,vUid:meta->>vUid,vLogin:meta->>vLogin,pauseJusqua:meta->>pauseJusqua|": 2,
      "app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt|": 2,
      "app_data?id=eq.vc_ventes&select=ventes:data->ventes|": 2,
      "app_data?id=eq.vrm_blocked_accounts&select=data&owner=eq.0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b|": 2,
@@ -706,6 +686,35 @@
     "ventes"
    ],
    "raison": "Argent sans ventes lues (client à 2 comptes, PR #1638) : « En attente chez Vinted », « ventes pas encore lues » dans la règle partagée des chiffres (src/design/carteChiffres.js) et 5 langues — le bundle de démarrage prend 1 Ko (CI : 2009 Ko sur 2008, 1967 sur 1966). Seul le JS « appareil neuf » de ces deux écrans relevé de 2 Ko, à la main : le relevé complet de la machine locale (saturée) réécrivait tous les écrans."
+  },
+  {
+   "date": "2026-12-02",
+   "ecrans": [
+    "ventes"
+   ],
+   "raison": "lot sonde-captures (#1636) : Ventes dit l'état de la lecture (« en cours de lecture » / « indisponible, on s'en occupe »), la ligne chargée à la demande (hors démarrage : Ma journée 2 007 ≤ 2 008) ; +1 Ko sur Ventes appareil neuf (1 967 mesuré ici, 1 968 en CI avant le chargement à la demande) : budget 1 966 → 1 969"
+  },
+  {
+   "date": "2026-12-02",
+   "ecrans": [
+    "journee",
+    "ventes"
+   ],
+   "raison": "remise au vert de main (main-vert, 2 déc.) après ~40 fusions du jour : le JS+CSS « appareil neuf » de Ma journée et Ventes était à 2 065 / 2 025 Ko en CI (budget 2 010 / 1 969). Récupéré PAR LE CODE d'abord : grouperCode hors de RetraitsPoints (LienAide tirait tout l'écran des retraits dans le morceau App, −21 Ko), page et réglage du lien de l'aide + leur CSS à la demande, « Où est-elle ? » et la carte de parrainage hors du démarrage, qrcode-generator et filigraneCle à la demande (−15 Ko de plus). Reste +20 / +19 Ko de code des lots du jour sur ces deux écrans (morceau Comptabilité et App : achats « comme Kops », coffre hors ligne, clôture, numéros à lettres…), mesurés 2 030 / 1 988 Ko ici : seul le JS « appareil neuf » de ces deux écrans relevé à la main (+2 à +3 Ko de marge CI), rien d'autre ne bouge."
+  },
+  {
+   "date": "2026-12-04",
+   "ecrans": [
+    "journee",
+    "ventes",
+    "annonces",
+    "achats",
+    "garage",
+    "messages",
+    "compta",
+    "emails"
+   ],
+   "raison": "audit-vitesse (A5) : BAISSE — `relais_ext` n'est plus relu 1,5 s après une lecture réussie au téléphone, et les compteurs `nItems` du parcours d'arrivée rejoignent le partage des lectures : ces adresses ne sont plus permises en double (retirées de doublonsParAdresse à la main, 20 entrées ; mesuré 48 → 29 lectures en double sur les 16 ouvertures). Rien d'autre ne bouge."
   }
  ]
 }

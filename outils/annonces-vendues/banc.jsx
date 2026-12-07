@@ -13,11 +13,13 @@ import frEgalite from '../../src/i18n/langues/fr/egalite.js';
 import frTableau from '../../src/i18n/langues/fr/tableau.js';
 import { poserIcone } from '../../src/natif/index.js';
 import VueAnnonces from '../../src/natif/ecrans/Annonces.jsx';
+import { BarreSitesComptes } from '../../src/natif/FiltrePlateformes.jsx';   // (5 déc.) le site : la rangée du haut, comme l'app
+import frFsc from '../../src/i18n/langues/fr/filtreSitesComptes.js';
 import { annoncesVinted, annoncesVintedVendues } from '../../src/articles/sources.js';
 import { construireArticles, trierArticles, statutTableau, NOM_SITE, SITES } from '../../src/articles/modele.js';
 import { groupesParCompte } from '../../src/natif/ecrans/annoncesComptes.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEgalite); ajouterSourceApp(frTableau);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEgalite); ajouterSourceApp(frTableau); ajouterSourceApp(frFsc);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
@@ -44,15 +46,18 @@ const M = construireArticles({ annonces, fiches: {}, faits: {}, achatsParNum: {}
 const nRangeesSite = (s) => groupesParCompte(M.articles.filter((a) => statutTableau(a, { site: s })), s).reduce((n, g) => n + g.articles.length, 0);
 const sites = [...new Set(M.articles.flatMap((a) => a.sites))];
 window.__banc = { attendu: { vendue: 7, parSite: Object.fromEntries(['tous', ...sites].map((s) => [s, nRangeesSite(s)])) } };
+// (5 déc.) Comme src/ecrans/AnnoncesEgalite.jsx : le site se choisit dans la rangée Plateformes · Comptes du haut (plusieurs
+// possibles), chaque puce dit le nombre de RANGÉES de son site ; les annonces de chaque article sont restreintes aux sites cochés.
 function Banc() {
-  const [site, setSite] = React.useState('tous');
-  const lignesT = trierArticles(M.articles).map((a) => ({ a, statut: statutTableau(a, { site }) })).filter((x) => x.statut);
-  const filtres = [{ cle: 'site', libelle: tr('tableau.col.site'), valeur: site, onChange: setSite,
-    options: [{ cle: 'tous', libelle: tr('egalite.site.tous'), n: nRangeesSite('tous') }, ...SITES.filter((s) => sites.includes(s)).map((s) => ({ cle: s, libelle: NOM_SITE[s], n: nRangeesSite(s) }))] }];
+  const [choix, setChoix] = React.useState([]);
+  const site = choix.length === 1 ? choix[0] : 'tous';
+  const arts = !choix.length ? M.articles : M.articles.map((a) => ({ ...a, annonces: a.annonces.filter((x) => choix.includes(x.site)) })).filter((a) => a.annonces.length);
+  const lignesT = trierArticles(arts).map((a) => ({ a, statut: statutTableau(a, { site }) })).filter((x) => x.statut);
+  const barre = <BarreSitesComptes ecran="annonces" total={nRangeesSite('tous')} sites={SITES.filter((s) => sites.includes(s)).map((s) => ({ cle: s, n: nRangeesSite(s) }))} choixSites={choix} onSites={setChoix} comptes={[]} choixComptes={[]} onComptes={() => {}}/>;
   return <VueAnnonces articles={[]} comptes={{}} filtre={{ site: 'tous', etat: 'enligne' }} onFiltre={() => {}} sites={sites} recherche="" onRecherche={() => {}} filtreSite={false}
     actions={[]} onAction={() => {}} onFait={async () => ({ ok: true })} onPrix={() => {}} onRelier={() => {}} onPublier={() => { window.__publie = 1; }} onFiche={() => {}}
-    limites={['Leboncoin : l’acceptation automatique des offres n’existe pas sur ce site.']}
-    travail={{ site, articles: lignesT, filtres, compte: '', majLe: NOW - 60e3, onRafraichir: () => {} }}
+    limites={['Leboncoin : l’acceptation automatique des offres n’existe pas sur ce site.']} barreSites={barre}
+    travail={{ site, articles: lignesT, filtres: [], compte: null, majLe: NOW - 60e3, onRafraichir: () => {} }}
     Logo={(s) => <span data-logo={s}/>} euros={(x) => x + ' €'} depuisTexte={(ms) => tr('egalite.jours', { n: Math.floor((NOW - ms) / J) })} nomSite={(s) => NOM_SITE[s]} Icon={Icon}/>;
 }
 createRoot(document.getElementById('r')).render(<Banc/>);

@@ -81,7 +81,7 @@ export default {
   "cj.17": "Link your mailbox: labels and pickup codes arrive on their own.",
   "cj.18": "Number items yourself? Write “No. 12” at the end of the description: VRM reads it.",
   "cj.19": "The Purchases calculator tells you what you earn before you buy.",
-  "cj.20": "Settings → Account safety → Holiday mode: pause your accounts in one tap.",
+  "cj.20": "Settings → Extension and automations → Holiday mode: pause your accounts in one tap.",
   "cj.21": "Statistics: compare two months at the same day.",
   "cj.22": "An item back from a return goes back to stock with its No.",
   "cj.23": "Quick replies: save your phrases, send them in one tap.",
@@ -152,5 +152,5 @@ export default {
   "aides.revoir.ok": "The tours will come back.",
   "aides.revoirEcran": "Replay this screen’s tour",
   "reglages.aidesAccueil.lib": "Tours, words explained, tip of the day",
-  "reglages.aidesAccueil.desc": "First-days tips, on or off.",
+  "reglages.aidesAccueil.desc": "The first days’ help, to turn on or off.",
 };

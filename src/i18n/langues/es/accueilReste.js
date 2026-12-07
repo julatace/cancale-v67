@@ -81,7 +81,7 @@ export default {
   "cj.17": "Vincula tu buzón: etiquetas y códigos de recogida llegan solos.",
   "cj.18": "¿Numeras tú? Escribe «N.º 12» al final de la descripción: VRM lo lee.",
   "cj.19": "La calculadora de Compras te dice lo que ganas antes de comprar.",
-  "cj.20": "Ajustes → Seguridad de las cuentas → Modo vacaciones: pausa tus cuentas de un gesto.",
+  "cj.20": "Ajustes → Extensión y automatismos → Modo vacaciones: pausa tus cuentas de un gesto.",
   "cj.21": "Estadísticas: compara dos meses en el mismo día.",
   "cj.22": "Un artículo devuelto vuelve al stock con su N.º.",
   "cj.23": "Respuestas rápidas: guarda tus frases, envíalas de un toque.",
@@ -152,5 +152,5 @@ export default {
   "aides.revoir.ok": "Las visitas volverán.",
   "aides.revoirEcran": "Volver a ver la visita de esta pantalla",
   "reglages.aidesAccueil.lib": "Visita, palabras explicadas, consejo del día",
-  "reglages.aidesAccueil.desc": "Las ayudas de los primeros días, sí o no.",
+  "reglages.aidesAccueil.desc": "La ayuda de los primeros días, para activar o desactivar.",
 };

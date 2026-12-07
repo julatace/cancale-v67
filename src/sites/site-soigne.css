@@ -49,17 +49,7 @@
   .ss-ebay-cx { display: grid; gap: 16px; padding-top: 8px; }
   .ss-ebay-relie { display: grid; gap: 20px; }
   .ss-ebay-relie .n-groupe { margin: 0; }
-  /* (1er déc., parametres-pro — « Compte eBay c'est moche ») « Données et argent » : une liste groupée comme les autres
-     (une carte, une rangée par repli, un filet entre), plus deux liens nus perdus sous la page. */
-  .ss-ebay-details { display: block; background: var(--n-carte); border: 1px solid var(--n-gris-bord); border-radius: var(--n-r-carte, 12px); overflow: hidden; }
-  .ss-ebay-details > * { margin: 0 !important; }
-  .ss-ebay-details > * + * { border-top: 1px solid var(--n-gris-bord); }
-  .ss-ebay-details > details { font-size: 15px !important; }
-  .ss-ebay-details > details > summary { display: flex !important; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px !important;
-    padding: 0 14px; cursor: pointer; font: 500 15px/20px var(--n-police) !important; color: var(--n-encre); }
-  .ss-ebay-details > details[open] > :not(summary) { margin: 0 14px 14px !important; }
   .ss-jeton { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-  .ss-compte-fin { display: inline-flex; align-items: center; gap: 4px; }
   .ss-etiquette { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border-radius: 999px;
     font: var(--n-t-legende-fort); color: var(--n-encre-2); background: var(--n-carte-2); white-space: nowrap; }
 

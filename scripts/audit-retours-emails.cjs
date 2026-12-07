@@ -61,6 +61,8 @@ const importer = (p) => import('file://' + path.join(R, p));
 const TX = '99000011122', SUIVI = '81234567';
 const ARTICLE = 'Baskets banc Air. Blanc et rose. Pointure 42.5';
 const DE = '"L\'équipe Vinted" <no-reply_at_vinted_fr_banc@relais.banc.test>';
+// L'en-tête que Gmail pose à la livraison (la boîte collective exige un expéditeur authentifié, R6).
+const AUTH_VINTED = 'mx.google.com; dkim=pass header.i=@vinted.fr; dmarc=pass header.from=vinted.fr';
 const SUJET_BR = `Bordereau de retour - ${ARTICLE} - à utiliser avant le 16/11/2026 10 h 00`;
 const CORPS_BR = (tx, avecSens = true) => [' E-mail Vinted ', '', '*Bonjour banc_acheteur,*', '', avecSens ? '*Ton bordereau de retour est joint à ce message*' : '*Un document est joint à ce message*', '',
   avecSens ? 'Tu as maintenant jusqu’au *16/11/2026 10 h 00 *pour emballer ton colis et \nretourner la commande au·à la vendeur·se. Le remboursement sera effectué' : 'Voici un document.',
@@ -83,7 +85,7 @@ const CORPS_AV = (avecSens = true) => [' E-mail Vinted ', '<https://links.vinted
   F.comptes.push({ vinted_user_id: '111', login: 'banc_acheteur' });
 
   await essaie('E la route', async () => {
-    let res = await F.recoit({ from: DE, subject: SUJET_BR, text: CORPS_BR(TX), attachments: [pjGmail(TX)], source: 'gmail-shared' });
+    let res = await F.recoit({ from: DE, subject: SUJET_BR, text: CORPS_BR(TX), attachments: [pjGmail(TX)], source: 'gmail-shared', authentification: AUTH_VINTED });
     const l = F.base.get(`${A}|email_bordretour_${TX}`);
     dit(res.code === 200 && res.corps && res.corps.type === 'bordereau-retour' && !!l, 'E1 « Bordereau de retour - … Pointure 42.5 - … » (forme gmail : pièce `content`) reconnu par le SUJET', JSON.stringify(res.corps));
     dit(!!l && l.sens === 'achat' && l.pdfB64 === PDF_B64 && l.transaction === TX && l.suivi === SUIVI && l.article === ARTICLE, 'E1 sens « achat » LU (« retourner la commande au vendeur »), PDF entier, n° de la pièce, suivi, article', JSON.stringify(l && { ...l, pdfB64: (l.pdfB64 || '').length }));
@@ -131,8 +133,8 @@ const CORPS_AV = (avecSens = true) => [' E-mail Vinted ', '<https://links.vinted
     const appeler = async () => { const r = { code: null, corps: null }; r.status = (n) => { r.code = n; return r; }; r.json = (o) => { r.corps = o; return r; }; r.setHeader = () => {};
       await route({ method: 'POST', query: { mode: 'reclasser' }, headers: { authorization: 'Bearer jeton-banc' }, body: '{}' }, r); return r; };
     // Les lignes gardées comme le serveur les gardait avant (la forme mesurée).
-    const corpsBr = { messageId: '<banc-br@banc.test>', from: DE, to: 'boite@banc.test', subject: SUJET_BR, text: CORPS_BR(TX), html: '', source: 'gmail-shared', sourceDate: '2026-11-08T15:51:53.000Z', attachments: [pjGmail(TX)] };
-    const corpsAv = { messageId: '<banc-av@banc.test>', from: DE, to: 'boite@banc.test', subject: SUJET_AV, text: CORPS_AV(), html: '', source: 'gmail-shared', attachments: [] };
+    const corpsBr = { messageId: '<banc-br@banc.test>', from: DE, to: 'boite@banc.test', subject: SUJET_BR, text: CORPS_BR(TX), html: '', source: 'gmail-shared', authentification: AUTH_VINTED, sourceDate: '2026-11-08T15:51:53.000Z', attachments: [pjGmail(TX)] };
+    const corpsAv = { messageId: '<banc-av@banc.test>', from: DE, to: 'boite@banc.test', subject: SUJET_AV, text: CORPS_AV(), html: '', source: 'gmail-shared', authentification: AUTH_VINTED, attachments: [] };
     const garde = (sujet, corps, recu, brut) => ({ type: 'inconnu', famille: '', raison: 'aucune règle ne le reconnaît', subject: sujet, from: DE, to: 'boite@banc.test', receivedAt: recu, brut: brut != null ? brut : JSON.stringify(corps) });
     F.base.set(`${A}|email_inconnu_br1`, garde(SUJET_BR, corpsBr, '2026-11-08T15:52:33.799Z'));
     F.base.set(`${A}|email_inconnu_av1`, garde(SUJET_AV, corpsAv, '2026-11-07T19:54:33.493Z'));

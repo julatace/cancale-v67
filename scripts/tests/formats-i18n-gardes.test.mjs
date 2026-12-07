@@ -16,7 +16,9 @@ for (const l of langues) {
   const loc = I.localeCourante();
   for (let tour = 0; tour < 2; tour++) {   // le 2e tour sert les formateurs gardés
     for (const o of optsN) for (const v of nombres) {
-      const attendu = (() => { try { return new Intl.NumberFormat(loc, MUT && tour ? undefined : o).format(v); } catch (_) { return String(v); } })();
+      // (2 déc., main-vert) #1648 (§4.12) : un nombre négatif dont le texte n'a aucun chiffre non nul (−0, reste de calcul) s'écrit
+      // comme 0 — le formateur neuf, avec la MÊME règle ; tout le reste doit rester identique au caractère près.
+      const attendu = (() => { try { const f = new Intl.NumberFormat(loc, MUT && tour ? undefined : o); const t = f.format(v); return (v < 0 || Object.is(v, -0)) && !/[1-9]/.test(t) ? f.format(0) : t; } catch (_) { return String(v); } })();
       assert.equal(I.nombre(v, o), attendu, `nombre ${l} ${JSON.stringify(o)} ${v}`); n++;
     }
     for (const v of [0, 12.5, -3, null, undefined, 1234.56]) { const att = v == null || Number.isNaN(Number(v)) ? '—' : new Intl.NumberFormat(loc, { style: 'currency', currency: 'EUR' }).format(Number(v)); assert.equal(I.monnaie(v), att, `monnaie ${l} ${v}`); n++; }

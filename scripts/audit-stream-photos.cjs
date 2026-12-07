@@ -54,7 +54,7 @@ async function audit(fichiers, bavard) {
 
   // ── 2. La règle des photos ────────────────────────────────────────────────
   const PROG = { marques: ['Nike', 'New Balance'], prefixes: ['Sal'], contient: ['Asics'] };
-  const JET = { comptes: ['vendeuse_a'], acheteurs_vinted: ['marc.b'] };
+  const JET = { comptes: ['vendeuse_a'], acheteurs_vinted: ['m.dupont'] };
   const Rg = S.compilerRegle(PROG, JET);
   const cas = [
     ['Nike Air Max 90 · taille 42', true, 'marque cachée ⇒ floue'],
@@ -65,7 +65,7 @@ async function audit(fichiers, bavard) {
     ['Salomon XT-6', true, '« commence par Sal » ⇒ floue'],
     ['ma paire Asics-Kayano', true, '« annonce entière qui contient Asics » ⇒ floue'],
     ['Basics blanche', false, '« Basics » ne contient pas le MOT « Asics »'],
-    ['Vendue sur vendeuse_a à marc.b', false, 'un nom de compte ou un pseudo seul ne floute pas la photo (décision : la catégorie « comptes » est cochée par défaut, toutes les photos le seraient)'],
+    ['Vendue sur vendeuse_a à m.dupont', false, 'un nom de compte ou un pseudo seul ne floute pas la photo (décision : la catégorie « comptes » est cochée par défaut, toutes les photos le seraient)'],
     ['', false, 'article vide ⇒ nette'],
   ];
   for (const [a, attendu, quoi] of cas) dit(S.photoACacherSelon(a, Rg) === attendu, `2. « ${a} » ⇒ ${attendu ? 'floue' : 'nette'} (${quoi})`, S.photoACacherSelon(a, Rg));
@@ -103,11 +103,8 @@ async function audit(fichiers, bavard) {
   dit(/\(reglesStream\.bouton \|\| streamOn\) \? <BoutonStream\/> : null/.test(app), '4.1 le bouton « Stream » n\'est rendu que s\'il est choisi, ou tant que le mode est allumé');
   dit((/\(\(!reglesStream\.bouton && !streamOn\) \|\| montantsCaches\)(?: && \(ordi \|\| montantsCaches\))? \? <BoutonMontants\/> : null/.test(app) && (!/&& \(ordi \|\| montantsCaches\) \? <BoutonMontants/.test(app) || /data-bouton-montants-menu="" checked=\{!!montantsCachesMenu\} onChange=\{\(\) => poserMontants\(!montantsCachesMenu\)\}/.test(app)))  /* (16 nov.) au téléphone, l'œil vit dans le menu du compte (refonte de la coque, 14 nov.) */ && /function BoutonMontants\(\)[\s\S]{0,600}data-bouton-montants=""[\s\S]{0,300}poserMontants\(!cache\)/.test(app), '4.2 sans le bouton « Stream », l\'œil des montants revient (rien de perdu)');
   dit(/const reglesStream = useReglesStream\(\);/.test(app), '4.3 l\'en-tête lit le programme SYNCHRONISÉ (pas un drapeau de l\'appareil)');
-  // (1er déc., parametres-pro) « Afficher le bouton Stream » est devenu la question « Je fais du streaming ou des vidéos »
-  // (le même champ `bouton` du programme) ; l'interrupteur porte son `data-stream-option` dans l'appel `ligneInter`.
-  const optionEcrit = (opt, cle) => new RegExp(`data-stream-option="${opt}"[\\s\\S]{0,900}changer\\(\\{ ${cle}: !`).test(app) || new RegExp(`changer\\(\\{ ${cle}: ![^}]*\\}\\)[^\\n]{0,200}'data-stream-option': '${opt}'`).test(app);
-  dit(optionEcrit('bouton', 'bouton'), '4.4 Réglages → Streaming et vidéos : la question écrit `bouton` du programme');
-  dit(optionEcrit('photos', 'photos') && optionEcrit('photosToutes', 'photosToutes'), '4.5 Réglages : « Flouter aussi les photos » et « Flouter toutes les photos »');
+  dit(/data-stream-option="bouton"[\s\S]{0,900}changer\(\{ bouton: !regles\.bouton \}\)/.test(app), '4.4 Réglages → Mode stream : « Afficher le bouton Stream »');
+  dit(/data-stream-option="photos"[\s\S]{0,500}changer\(\{ photos: !regles\.photos \}\)/.test(app) && /data-stream-option="photosToutes"[\s\S]{0,500}changer\(\{ photosToutes: !regles\.photosToutes \}\)/.test(app), '4.5 Réglages : « Flouter aussi les photos » et « Flouter toutes les photos »');
   dit(/const floue = photoACacherSelon\(t, Rp\);/.test(app) && /data-apercu-photo=\{floue \? 'floue' : 'nette'\}/.test(app), '4.6 l\'aperçu des photos passe par la MÊME règle');
   const autres = (app.match(/\brePhoto\b|\bphotoACacher\b/g) || []);
   dit(autres.length === 0, '4.7 aucune autre règle de photo dans l\'app (la décision vient de src/modeStream.js)', JSON.stringify(autres));

@@ -2,7 +2,7 @@
 
 Julien : « je veux que tu ajoutes dans les paramètres, en plus de la fonction désactiver un compte, de tout supprimer (pour un compte Vinted) ».
 
-Branche `claude/compte-tout-supprimer`, partie de `claude/parametres-pro` (PR #1592) : **à fusionner APRÈS #1592**.
+Branche `claude/compte-tout-supprimer` (PR #1642), refaite le 7 déc. directement sur `main` : #1592 (`claude/parametres-pro`) a été fermée sans fusion, ce lot n'en dépend plus.
 
 ## Où
 
@@ -92,12 +92,12 @@ Aucun rouge (§7), un seul bouton plein par étape, aucun chemin automatique : s
 
 - `node scripts/audit-compte-tout-supprimer.cjs` (vrai module, vraie `apiToutSupprimer`, vrais `lireTout` et
   `purgerComptesSupprimes` en `vm`, base inventée à la forme de PostgREST, 2 vendeurs, comptes 35/352/3500, 1 200 txn) :
-  tout vert ; sur `claude/parametres-pro` rouge ; `--prouve` : 8 mutations, toutes rouges.
+  tout vert ; sur `main` sans ce lot rouge ; `--prouve` : 8 mutations, toutes rouges.
 - `scripts/bancs/compte-tout-supprimer.cjs` : 390 tactile et 1512, clair et sombre, 45 contrôles (nombres, nom tapé,
   DELETE refusé ⇒ « Pas tout supprimé » ⇒ « Réessayer », 352 intact octet pour octet, exclusion avant effacement,
   pool inchangé, carte retirée). Captures regardées.
 - `audit-purge-compte` mis à jour (la purge lit `conserver`) : vert (sa mutation « demi-liste rendue » était déjà
-  « sans effet » sur `claude/parametres-pro`).
+  « sans effet » avant ce lot). Les deux bases inventées paginent comme `lireTout` depuis le 5 déc. (`limit=`/`offset=` dans l'adresse, `Range` gardé).
 
 ## Limites
 

@@ -11,6 +11,7 @@
 import React from 'react';
 import { PREFIXE_ACTIONS, SELECT_ACTIONS, jaugeDuCompte, texteJauge } from './jaugeActions.js';
 import { lireTout } from './App.jsx';
+import { relireSiVisible } from './rythmeLectures.js';
 import './styles-jauge-journal.css';
 // (12 nov., ext. 5.370) « 112/200 aujourd’hui » et l'alerte « Vinted demande une vérification ».
 import { AlerteVerification } from './Discretion.jsx';
@@ -44,13 +45,13 @@ export function useLignesActions(uid, actif = true) {
     let mort = false;
     const lire = (frais = false) => lireLignesActions(uid, { frais }).then((r) => { if (!mort) { setRows(r); setMaintenant(Date.now()); } });
     lire();
-    const minuteur = setInterval(lire, 60000);
+    const minuteur = relireSiVisible(() => lire(), 60000, { signal: 'jauge', ecouter: false });   // son écoute `vrm:neuf` (ci-dessous) relit   // (5 déc., échelle) rien onglet caché ; le retour relit (ci-dessous)
     const auRetour = () => { if (document.visibilityState === 'visible') lire(); };
     document.addEventListener('visibilitychange', auRetour);
     // (11 nov., temps réel) La veille a vu la ligne de jauge de ce compte changer (src/tempsReel.js).
     const neuf = (e) => { const d = e && e.detail; if (d && Array.isArray(d.quoi) && d.quoi.some((q) => q.quoi === 'jauge' && (!uid || String(q.uid) === String(uid)))) lire(true); };
     window.addEventListener('vrm:neuf', neuf);
-    return () => { mort = true; clearInterval(minuteur); document.removeEventListener('visibilitychange', auRetour); window.removeEventListener('vrm:neuf', neuf); };
+    return () => { mort = true; minuteur(); document.removeEventListener('visibilitychange', auRetour); window.removeEventListener('vrm:neuf', neuf); };
   }, [uid, actif]);
   return [rows, maintenant];
 }

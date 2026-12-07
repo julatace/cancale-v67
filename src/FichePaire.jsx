@@ -18,10 +18,20 @@ import { poserSlot } from './ficheLigne.js';
 import LigneDeTemps, { OngletsFiche, useVueFiche } from './paireHistoire/LigneDeTemps.jsx';   // (14 nov., idée 154) « Dans l'ordre »
 // (15 nov., direction D « fiche produit ») la règle de rangement (pure) et sa matière.
 import { articleFiche, RARES } from './ficheProduit.js';
+import { demanderOuEst } from './ouEstLaPaire.js';   // (1er déc., lot ou-est-la-paire)
 import { calculMini as calculerMini, calculetteVisible, texteAPoser, margeDe, MARGES } from './idees29/prixMiniCalcul.js';   // (29 nov., idees-29) la calculette du prix mini
 import Fiche from './natif/ecrans/Fiche.jsx';
 import CourbeAnnonce from './natif/CourbeAnnonce.jsx';   // (21 nov., ext. 5.428) la courbe de son annonce
-import { lireTout, load as chargerCle, save as ecrireCle } from './App.jsx';
+import { lireTout, load as chargerCle, save as ecrireCle, lbcListingsSession, lireBaseRelue, SUPABASE_URL } from './App.jsx';
+import CourbeAutreSite from './natif/CourbeAutreSite.jsx';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : ce qui a été relevé
+// (4 déc., lot parite-app) L'annonce Leboncoin ou Vestiaire de la fiche, par SON identifiant (lectures projetées, §4.4) ;
+// `null` = pas lue (la fiche dit « — »), jamais un objet vide.
+const lireAutreAnnonce = async (site, id) => {
+  if (site === 'leboncoin') { const l = await lbcListingsSession(); return l && l.items ? { it: l.items[id] || null, cap: '' } : null; }
+  if (site === 'vestiaire') { const r = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=items:data->items,cap:data->>capturedAt`); if (!Array.isArray(r)) return null; const x = r[0] || {}; return { it: (x.items || {})[id] || null, cap: x.cap || '' }; }
+  return null;
+};
+import GestesPartout from './GestesPartout.jsx';   // (3 déc., lot gestes-partout) « Partout » : un geste, chaque site à sa façon
 import BlocFicheSneakers from './sneakers/BlocFiche.jsx';   // (28 nov., lot sneakers-cote) référence fabricant, pointure, étiquettes du N°
 const lireCourbe = (q) => lireTout(q, { strict: true });   // (19 nov.) la vue « VRM natif » de la fiche
 import { Herite, Bouton, Vignette, Rangee, Glyphe, poserIcone, iconePosee } from './natif/index.js';
@@ -42,7 +52,8 @@ const Silhouette = () => (
 const ICONE = { achat: 'bag', numero: 'pencil', stock: 'home', annonces: 'vitrine', prix: 'tag', offres: 'chat', favoris: 'heart', vente: 'cash', colis: 'box', argent: 'euro', retour: 'restore', benefice: 'chart' };
 // (9 nov.) « Ouvrir » : l'écran d'où vient l'étape (`source`, posée par
 // `histoireArticle` par identité). Le mot dit OÙ l'on va.
-const LIB_SOURCE_ETAPE = { achats: 'Achats', ventes: 'Ventes', cat_bord: 'Colis', compta: 'Compta', cat_annonces: 'Annonces' };
+const LIB_SOURCE_ETAPE = { achats: 'fpx.src.achats', ventes: 'fpx.src.ventes', cat_bord: 'fpx.src.cat_bord', compta: 'fpx.src.compta', cat_annonces: 'fpx.src.cat_annonces' };   // clés tr() (4 déc.)
+const tv = (k, p) => tr(motsVendeur().nom === 'paire' ? k : k + '.art', p);
 const eur = (c) => (c == null ? '—' : `${(c / 100).toFixed(Number.isInteger(c / 100) ? 0 : 2).replace('.', ',')}\u00a0€`);
 const signe = (c) => (c == null ? '—' : `${c > 0 ? '+' : c < 0 ? '−' : ''}${eur(Math.abs(c))}`);
 const quand = (iso) => {
@@ -75,18 +86,18 @@ function EtatArticle({ etat }) {
   for (const l of etat.lignes) if (l.jours == null && l.raison) nbRaison.set(l.raison, (nbRaison.get(l.raison) || 0) + 1);
   const communes = [...nbRaison].filter(([, n]) => n > 1).map(([t]) => t);
   return (
-    <section className="vrm-fp-etat" aria-label="L’état de cet article" data-fiche-etat-article="">
-      <h3 className="vrm-fp-etat-titre">L’état</h3>
+    <section className="vrm-fp-etat" aria-label={tr('fpx.etatAria')} data-fiche-etat-article="">
+      <h3 className="vrm-fp-etat-titre">{tr('fpx.etat')}</h3>
       {communes.map((t) => <p key={t} className="vrm-fp-etat-commune" data-etat-raison-commune="">— {t}</p>)}
       <dl className="vrm-fp-etat-grille">
         {etat.lignes.map((l) => (
           <div key={l.cle} className="vrm-fp-etat-l" data-etat-ligne={l.cle} data-etat-val={l.jours == null ? '' : l.jours} data-etat-borne={l.borne || ''}>
             <dt>{l.titre}</dt>
-            <dd><b>{texteDuree(l)}</b>{l.jours == null && l.raison ? (communes.includes(l.raison) ? null : <small>{l.raison}</small>) : /^depuis/.test(l.borne || '') ? <small>pas encore vendue</small> : l.borne === 'au-plus' || l.borne === 'au-moins' ? <small>la 1re annonce n’a pas de date lue</small> : null}</dd>
+            <dd><b>{texteDuree(l)}</b>{l.jours == null && l.raison ? (communes.includes(l.raison) ? null : <small>{l.raison}</small>) : /^depuis/.test(l.borne || '') ? <small>{tr('fpx.pasVendue')}</small> : l.borne === 'au-plus' || l.borne === 'au-moins' ? <small>{tr('fpx.sansDate')}</small> : null}</dd>
           </div>
         ))}
         <div className="vrm-fp-etat-l" data-etat-ligne="republications" data-etat-val={r.n == null ? '' : r.n}>
-          <dt>Republications</dt>
+          <dt>{tr('fpx.republications')}</dt>
           <dd><b>{r.n == null ? '—' : r.n}</b>{r.n == null ? <small>{r.raison}</small> : null}</dd>
         </div>
       </dl>
@@ -100,8 +111,8 @@ function EtatArticle({ etat }) {
 // deviné. Aucun bouton : rien ici ne change un N°. Aucune couleur (§7).
 function HistoireNumero({ h }) {
   return (
-    <section className="vrm-fp-histo-num" aria-label="L’histoire de ce N°" data-fiche-histo-num={h.cle} data-n={String(h.evenements.length)} data-origine-connue={h.origineConnue ? '1' : '0'}>
-      <h3 className="vrm-fp-etat-titre">L’histoire du N°</h3>
+    <section className="vrm-fp-histo-num" aria-label={tr('fpx.histoAria')} data-fiche-histo-num={h.cle} data-n={String(h.evenements.length)} data-origine-connue={h.origineConnue ? '1' : '0'}>
+      <h3 className="vrm-fp-etat-titre">{tr('fpx.histo')}</h3>
       {h.evenements.length ? (
         <ul className="vrm-fp-evs">
           {h.evenements.map((ev, i) => (
@@ -158,7 +169,7 @@ const dateFd = (t) => { const d = new Date(t); if (!Number.isFinite(d.getTime())
 const ICONE_TUILE = { note: 'pencil', photos: 'camera', certificat: 'doc', prix: 'tag', publier: 'shop', republier: 'sync', dupliquer: 'copy', taille: 'grid', bordereau: 'printer', numero: 'journal' };
 const ATTRS_TUILE = { prix: { 'data-fiche-prix': '' }, publier: { 'data-fiche-publier-ailleurs': '' }, republier: { 'data-fiche-republier': '' }, dupliquer: { 'data-fiche-dupliquer': '' } };
 
-export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null }) {
+export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, partout = null }) {
   const [vueFiche, setVueFiche] = useVueFiche();
   const slotCtx = React.useCallback((el) => poserSlot('contexte', el), []);
   const slotAct = React.useCallback((el) => poserSlot('actions', el), []);
@@ -185,7 +196,9 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     lien: achatRelie ? () => {} : null,
     prix: onPrix && !neuve ? () => onPrix(p.num, true) : null,
     mini: edits && edits.mini ? (f, t) => edits.mini(f.id, t) : null,
-    place: onSource ? () => onSource({ stock: p.num }) : null,
+    // (1er déc., lot ou-est-la-paire) Rangée : un toucher montre le N° et sa place en très grand (« Où est-elle ? », qui ouvre le Stock
+    // d'un toucher de plus) ; pas rangée : le Stock directement, pour la ranger.
+    place: onSource ? (f) => (f && f.texte ? demanderOuEst(p.num) : onSource({ stock: p.num })) : null,
   } : {};
   // L'ARTICLE (src/ficheProduit.js, `articleFiche`) : tout ce que la fiche montre, rangé une fois — la vue ne calcule rien.
   // (16 nov.) Ouverte depuis une ligne de COLIS, la fiche porte déjà SON geste du bordereau (les actions de la ligne).
@@ -266,7 +279,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
             {e.cle === 'prix' && Array.isArray(e.serie) && e.serie.length > 1 ? <EscalierPrix points={e.serie}/> : null}
             {e.evenements && e.evenements.length ? <ul className="vrm-fp-evs">{e.evenements.map((ev, j) => <Evenement key={j} ev={ev}/>)}</ul> : null}
             {e.detail ? <span className="vrm-fp-detail">{e.etat === 'passu' ? <>— <span data-fiche-raison="">{e.detail}</span></> : e.detail}</span> : null}
-            {e.source && onSource ? <button type="button" className="vrm-lien-action vrm-fp-source" data-fiche-source={e.cle} data-fiche-source-tab={e.source.stock ? 'garage' : e.source.tab} onClick={() => onSource(e.source)}>{e.source.stock ? 'Voir au Stock' : `Ouvrir dans ${LIB_SOURCE_ETAPE[e.source.tab] || 'l’écran'}`} ›</button> : null}
+            {e.source && onSource ? <button type="button" className="vrm-lien-action vrm-fp-source" data-fiche-source={e.cle} data-fiche-source-tab={e.source.stock ? 'garage' : e.source.tab} onClick={() => onSource(e.source)}>{e.source.stock ? tr('fpx.voirStock') : tr('fpx.ouvrirDans', { ecran: LIB_SOURCE_ETAPE[e.source.tab] ? tr(LIB_SOURCE_ETAPE[e.source.tab]) : tr('fpx.ecran') })} ›</button> : null}
           </span>
         </li>
       ))}
@@ -274,8 +287,8 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     {plus && plus.infos ? plus.infos : null}
     {plus && plus.repub ? plus.repub : null}
     {!plus && note ? <div className="vrm-fp-note-privee" data-fiche-note="">{note}</div> : null}
-    {neuve && onCopier ? <button type="button" className="vrm-lien-action" data-fiche-copier="" onClick={() => onCopier(neuve)}>Copier le texte</button> : null}
-    {p.manques.length ? <p className="vrm-fp-note" data-fiche-manques={p.manques.length}>Pas pu lire : {p.manques.join(', ')}.</p> : null}
+    {neuve && onCopier ? <button type="button" className="vrm-lien-action" data-fiche-copier="" onClick={() => onCopier(neuve)}>{tr('fpx.copier')}</button> : null}
+    {p.manques.length ? <p className="vrm-fp-note" data-fiche-manques={p.manques.length}>{tr('fpx.pasPuLire', { liste: p.manques.join(', ') })}</p> : null}
   </>) : null;
   const nomFiche = (p && p.num) || num || '';
   const sansPaire = !p && depuis ? (
@@ -328,12 +341,12 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
       contexteBarre={ctx} publierSur={p && onPublierSur ? (site) => onPublierSur(p.num, site) : null} textes={T} rendre={rendre} portes={portes} edition={edition} setEdition={setEdition} calculMini={calculVue} plein={plein} proposition={proposition} ligneAction={ligneAction}
       gestes={gestes} rares={rares} histoire={p ? { lignes: lignesHist } : null} achatRelie={achatRelie}
       sansNumero={!p && depuis ? (ligneRes && ligneRes.etat === 'lot' ? tr('fiche.lotN', { n: String(ligneRes.nums.length) }) : tr('fiche.sansNum')) : ''}
-      suiteEtat={<>{neuve ? <span data-fiche-neuve="">Photos à prendre</span> : null}{p && p.ancienNumero ? <span>Ancien numéro (d’avant la remise à zéro)</span> : null}</>}
+      suiteEtat={<>{neuve ? <span data-fiche-neuve="">{tr('fpx.photosAPrendre')}</span> : null}{p && p.ancienNumero ? <span>{tr('fpx.ancienNumero')}</span> : null}</>}
       attrs={{ 'data-fiche-paire': nomFiche, 'data-fiche-contexte-ouvert': ctx || undefined, 'data-fiche-ligne-cle': depuis ? depuis.cle : undefined, 'data-fiche-identite': depuis ? (ligneRes ? ligneRes.etat + ':' + (ligneRes.par || '') : '') : 'numero',
         'data-fiche-lecture-en-cours': lecture ? '1' : '0', 'data-fd-directe': '1', 'data-noswipe': '1', 'data-fiche-fermer-par': 'retour' }}
       blocs={{
-        alerte: double ? <Herite attrs={{ role: 'alert', 'data-fiche-double': '1', 'data-fiche-choisit': '0', 'data-n-ton': 'doublon' }}>Deux {motsVendeur().noms} présent{motsVendeur().e}s portent le N°{p.num} : vérifie là où {motsVendeur().elle}s sont rangé{motsVendeur().e}s avant d’emballer ou d’imprimer.</Herite>
-          : !p && !depuis ? <Herite attrs={{ 'data-fiche-vide': '' }}>{lecture ? `Je lis l’histoire de ${motsVendeur().ce}…` : `Le N°${num} n’est pas un numéro.`}</Herite> : null,
+        alerte: double ? <Herite attrs={{ role: 'alert', 'data-fiche-double': '1', 'data-fiche-choisit': '0', 'data-n-ton': 'doublon' }}>{tv('fpx.double', { num: p.num })}</Herite>
+          : !p && !depuis ? <Herite attrs={{ 'data-fiche-vide': '' }}>{lecture ? tv('fpx.lisHistoire') : tr('fpx.pasUnNumero', { num })}</Herite> : null,
         noteLue: p && plus && plus.noteLue ? plus.noteLue : null,
         sansPaire,
         // (29 nov., lot factures-acheteur) « Envoyer la facture à l'acheteur » de CETTE vente (compte Pro seulement).
@@ -343,6 +356,9 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         // ses seuils ; la vente : son récapitulatif) et ses gestes — SUR la fiche, toujours montés (la ligne y pose ses éléments).
         contexte: depuis ? <Herite ref={slotCtx} attrs={{ 'data-fiche-contexte': ctx, 'aria-label': tr(CLE_CTX[ctx] || 'fiche.ctx.vente') }}/> : null,
         actions: depuis ? <Herite attrs={{ 'data-fiche-actions': ctx, 'aria-label': tr('fiche.actions') }}><div className="vrm-fp-actions-ligne" ref={slotAct} data-fiche-actions-ligne=""/></Herite> : null,
+        // (3 déc., lot gestes-partout) les annonces de CE N° (par identité) et leurs gestes ; le prix ouvre la feuille existante.
+        partout: p && partout && !double && !p.ancienNumero ? <GestesPartout annonces={partout.annonces} pasLus={partout.pasLus} enCours={!!partout.enCours} num={String(p.num || '')} lecture={lecture}
+          onPrix={onPrix && !neuve ? () => onPrix(p.num) : null}/> : null,
         retraits: p ? retraits : null,   // (21 nov., ext. 5.426) « Vendue → retirée sur » (src/RetraitsFiche.jsx)
         vendueAilleurs: p && plus && plus.gestes ? (React.isValidElement(plus.gestes) ? React.cloneElement(plus.gestes, { Bouton: BoutonRangeeGeste }) : plus.gestes) : null,
         toutVoir,
@@ -352,7 +368,10 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
         modele: vendCourant() === 'sneakers' && p && !double && p.num ? <BlocFicheSneakers num={p.num} titre={titre} taille={taille} load={chargerCle} save={ecrireCle}/> : null,
         courbe: (() => { const v = lignesSites.find((x) => x && x.site === 'vinted' && x.etat === 'en-ligne' && /^\d{4,15}$/.test(String(x.id || ''))); return v ? <CourbeAnnonce id={String(v.id)} lire={lireCourbe}/> : null; })(),
-        lecture: p && lecture ? <Herite nu attrs={{ 'data-fiche-lecture': '' }}>Lecture en cours…</Herite> : null,
+        // (4 déc., lot parite-app) Leboncoin et Vestiaire EN LIGNE : à la place de la courbe, ce qui a été relevé (jamais inventé).
+        courbeAutre: (() => { const l = lignesSites.filter((x) => x && (x.site === 'leboncoin' || x.site === 'vestiaire') && x.etat === 'en-ligne' && x.id != null && String(x.id).trim() !== '').slice(0, 2);
+          return l.length ? <>{l.map((x) => <CourbeAutreSite key={x.site + ':' + x.id} site={x.site} id={String(x.id)} lire={lireAutreAnnonce}/>)}</> : null; })(),
+        lecture: p && lecture ? <Herite nu attrs={{ 'data-fiche-lecture': '' }}>{tr('fpx.lectureEnCours')}</Herite> : null,
       }}/>
   );
 }

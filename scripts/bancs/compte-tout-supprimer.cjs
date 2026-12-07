@@ -107,8 +107,11 @@ async function preparer(b, vp, sombre, etat) {
       return j([], 201);
     }
     const range = req.headers()['range'] || '';
-    const mr = /^(\d+)-(\d+)$/.exec(range); const from = mr ? Number(mr[1]) : 0;
-    if (mr && from > 0 && from >= L.length) return route.fulfill({ status: 416, headers: { 'content-range': `*/${L.length}`, 'access-control-allow-origin': '*' }, body: '{}' });
+    // La page par `Range` OU par l'adresse (`limit=`/`offset=`, lireTout du 5 déc.), comme PostgREST.
+    const mr = /^(\d+)-(\d+)$/.exec(range);
+    const off = (ps.find(([k]) => k === 'offset') || [])[1];
+    const from = mr ? Number(mr[1]) : off != null ? Number(off) || 0 : 0;
+    if ((mr || off != null) && from > 0 && from >= L.length) return route.fulfill({ status: 416, headers: { 'content-range': `*/${L.length}`, 'access-control-allow-origin': '*' }, body: '{}' });
     const sel = (ps.find(([k]) => k === 'select') || [])[1] || null;
     return j(L.slice(from, from + 1000).map((r) => (sel ? projette(r, sel) : r)));
   });

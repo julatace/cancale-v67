@@ -113,13 +113,14 @@ async function banc(R, { silencieux = false } = {}) {
     dit(!/<script/i.test(m.html) && !/<script/i.test(m.tete), `${nom} : aucun <script> dans le HTML`);
     dit(!/encaiss/i.test(m.texte + m.html + m.sujet), `${nom} : jamais « encaissé »`);
     dit(boutons(m.html) === bouton, `${nom} : ${bouton ? 'UN seul bouton' : 'aucun bouton'} (liens avant le pied)`, boutons(m.html));
-    dit(/display:none;max-height:0/.test(m.html) && /max-width:600px/.test(m.html) && /<!--\[if mso\]><table role="presentation" width="600"/.test(m.html) && /<meta name="color-scheme" content="light dark">/.test(m.html) && /prefers-color-scheme:dark/.test(m.html), `${nom} : préentête caché, largeur 600 (Outlook compris, 11 nov.), mode sombre toléré`);
+    dit(/display:none;max-height:0/.test(m.html) && /max-width:600px/.test(m.html) && /<!--\[if mso\]><table role="presentation" width="600"/.test(m.html) && /<meta name="color-scheme" content="light dark">/.test(m.html) && /prefers-color-scheme:dark/.test(m.html), `${nom} : préentête caché, largeur 600 (Outlook compris ; 1er déc. soir, direction C), mode sombre toléré`);
     // (11 nov., lot emails-envoyes) Plus aucune image : l'en-tête est un MOT — « VRM » en
     // petit pour ses propres e-mails, le nom de la boutique pour la facture (rien de VRM).
     // (15 nov.) Le logo HÉBERGÉ sur vrm.center + le mot « VRM » (une image bloquée laisse le mot) ; jamais une image en base64 ;
     // la facture d'un vendeur : son nom, rien de VRM (ni mot, ni logo).
     const imgs = [...m.html.matchAll(/<img\b[^>]*src="([^"]*)"/gi)].map((x) => x[1]);
-    dit(marque ? (!imgs.length && !/>VRM</.test(m.html)) : (imgs.length === 1 && imgs[0] === 'https://vrm.center/vrm-logo-v5-192.png' && />VRM<\/td>/.test(m.html)), `${nom} : ${marque ? 'le nom du vendeur en tête, rien de VRM' : 'le logo hébergé et le mot « VRM » en tête'}, aucune image en base64`, JSON.stringify(imgs));
+    // (1er déc. soir, direction C) le logo BLANC monochrome hébergé, puis les écrans de l'app (vrm.center/mails/), rien d'autre.
+    dit(marque ? (!imgs.length && !/>VRM</.test(m.html)) : (imgs[0] === 'https://vrm.center/mails/vrm-mot-blanc.png' && imgs.slice(1).every((u) => /^https:\/\/vrm\.center\/mails\/(v|ch)-[a-z]+\.jpg$/.test(u)) && imgs.length <= 4 && /alt="VRM"/.test(m.html)), `${nom} : ${marque ? 'le nom du vendeur en tête, rien de VRM' : 'le logo blanc hébergé (texte de remplacement « VRM ») en tête, puis les écrans de l’app'}, aucune image en base64`, JSON.stringify(imgs));
     if (facultatif !== undefined) dit(/Gérer mes e-mails/.test(m.html) === facultatif && /Gérer mes e-mails/.test(m.texte) === facultatif, `${nom} : « Gérer mes e-mails » ${facultatif ? 'au pied (e-mail facultatif)' : 'absent (e-mail non facultatif)'}`);
     dit(m.sujet.length > 0 && m.sujet.length <= 60, `${nom} : sujet court (${m.sujet.length} car.)`, m.sujet);
   };
@@ -235,9 +236,10 @@ async function banc(R, { silencieux = false } = {}) {
       const vide = G.gabaritMail({ titre: 't', paras: ['p'], bouton: { mot: 'Ouvrir', url: 'https://vrm.center' }, pied: { texte: 'x' } , editeur: { nom: null, adresse: null } });
       const plein = G.gabaritMail({ titre: 't', paras: ['p'], bouton: { mot: 'Ouvrir', url: 'https://vrm.center' }, pied: { texte: 'x' }, editeur: { nom: 'Éditeur inventé', forme: 'EI', adresse: '1 rue inventée' } });
       // (17 nov.) + la signature « Envoyé par VRM… · vrm.center » (qui envoie) : 3 paragraphes, 2 lignes de texte.
-      dit(((vide.html.split(PIED)[1] || '').match(/<p class="vv-pied"/g) || []).length === 3 && vide.texte.split('—\n')[1].split('\n').length === 2 && /Envoyé par VRM/.test(vide.texte) && !/Éditeur inventé/.test(vide.html) && /Éditeur inventé · EI/.test(plein.html) && /1 rue inventée/.test(plein.texte), 'gabarit : l’identité de l’éditeur au pied seulement si elle est remplie (rien d’inventé)');
-      dit(/Le bouton ne marche pas \?/.test(plein.html.split(PIED)[1] || '') && /https:\/\/vrm\.center/.test(plein.texte), 'gabarit : le lien en clair de secours, au pied (et dans le texte brut)');
-      dit(/data-vv="plein"[^>]*bgcolor="#0C1D30"/.test(plein.html) && /line-height:48px/.test(plein.html) && !/#(7c3aed|8b5cf6|a855f7|6d28d9)/i.test(plein.html), 'gabarit : UN plein d’encre de 48 px (Verre dépoli), aucun violet');
+      dit(((vide.html.split(PIED)[1] || '').match(/<p class="vv-pied"/g) || []).length === 2 && vide.texte.split('—\n')[1].split('\n').length === 2 && /Envoyé par VRM/.test(vide.texte) && !/Éditeur inventé/.test(vide.html) && /Éditeur inventé · EI/.test(plein.html) && /1 rue inventée/.test(plein.texte), 'gabarit : l’identité de l’éditeur au pied seulement si elle est remplie (rien d’inventé)');
+      // (1er déc., Julien : « pas d'URL brute ») le lien en clair reste dans le TEXTE BRUT, plus dans le HTML.
+      dit(!/Le bouton ne marche pas \?/.test(plein.html) && /https:\/\/vrm\.center/.test(plein.texte), 'gabarit : le lien en clair dans le texte brut seulement (aucune URL brute dans le HTML)');
+      dit(/data-vv="plein"[^>]*bgcolor="#5BD68F"/.test(plein.html) && /line-height:50px/.test(plein.html) && /color:#13241A/.test(plein.html) && !/#(7c3aed|8b5cf6|a855f7|6d28d9)/i.test(plein.html), 'gabarit : UN bouton vert de l’app de 50 px (direction C), aucun violet');
     });
   } catch (e) {
     dit(false, 'le banc a levé', e && e.stack);

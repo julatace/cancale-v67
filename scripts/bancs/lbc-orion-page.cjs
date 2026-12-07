@@ -34,6 +34,7 @@
 //  ⚠️ Ce banc ne prouve RIEN sur WebKit lui-même : ce qui reste à voir sur l'iPhone est
 //     dans docs/passation/2026-11-15-lbc-orion.md.
 // ════════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');

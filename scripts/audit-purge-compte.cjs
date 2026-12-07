@@ -51,7 +51,9 @@ function base(lignes) {
     L.sort((a, b) => (a.id < b.id ? -1 : 1));
     const range = (init.headers && (init.headers.Range || init.headers.range)) || '';
     const mr = /^(\d+)-(\d+)$/.exec(range);
-    const from = mr ? Number(mr[1]) : 0;
+    // (5 déc.) Comme PostgREST : la page par l'en-tête `Range` OU par l'adresse (`offset=`, lireTout de l'app).
+    const off = (params.find(([k]) => k === 'offset') || [])[1];
+    const from = mr ? Number(mr[1]) : off != null ? Number(off) || 0 : 0;
     if (base.panne && base.panne(u, from)) return { ok: false, status: 500, json: async () => ({}), text: async () => '' };
     if (mr && from > 0 && from >= L.length) return { ok: false, status: 416, headers: { get: (h) => (h.toLowerCase() === 'content-range' ? `*/${L.length}` : null) }, json: async () => ({}) };
     const page = L.slice(from, from + 1000);

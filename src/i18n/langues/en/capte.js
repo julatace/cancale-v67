@@ -4,6 +4,13 @@ export default {
   "capte.relie": "Account linked",
   "capte.voir": "View",
   "capte.fermer": "Close",
+  "capte.fort.vendu": "Sold",
+  "capte.fort.achete": "Bought",
+  "capte.fort.offre": "Offer",
+  "capte.fort.auLieu": "(instead of {montant})",
+  "capte.fort.cite": "“{texte}”",
+  "capte.plus": "+{n}",
+  "capte.replier": "Show less",
   "capte.s.ventes": {"one": "{n} new sale", "other": "{n} new sales"},
   "capte.s.achats": {"one": "{n} new purchase", "other": "{n} new purchases"},
   "capte.s.bordereaux": {"one": "{n} shipping label", "other": "{n} shipping labels"},
@@ -19,7 +26,7 @@ export default {
   "capte.lu.offres": {"one": "{n} offer read", "other": "{n} offers read"},
   "capte.reglage.lib": "Tell me what the extension picks up",
   "capte.reglage.desc": "A small message next to the VRM logo on the site, and here while the app is open: new sales, labels, messages…",
-  "capte.reglage.pasSu": "Applies on the extension’s next visit.",
+  "capte.reglage.pasSu": "The extension hasn't answered yet: the setting will apply on its next pass.",
   // (19 nov., ext. 5.409) « Depuis ta dernière visite » — src/capteNotif/FeuilleArrivee.jsx
   "capte.arrivee.titre": "Since your last visit",
   "capte.arrivee.cestVu": "Got it",
@@ -79,4 +86,5 @@ export default {
   "np.confirmer.ok": "Yes, negotiate on my own",
   "np.confirmer.annuler": "Cancel",
   "capte.arrivee.entete": {"one": "{n} new item", "other": "{n} new items"},
+  "capte.arrivee.enteteDepuis": {"one": "{n} new item since {h}", "other": "{n} new items since {h}"},
 };

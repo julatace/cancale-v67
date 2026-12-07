@@ -68,6 +68,7 @@ import { envoyerNotifTransp, notifEncoreValable } from './transporteurs-notif.js
 import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
 import { ordreStable, finALaFrontiere } from './ordre-stable.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { prefixeLike } from '../../src/motifLike.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -173,7 +174,7 @@ export async function lireBaseTransp({ avecRelais = true } = {}) {
     lireTout(`app_data?id=like.transp_*&select=${T.SELECT_TRANSP_META},notifEnAttente:meta->>notifEnAttente`),
     lireTout('app_data?id=like.colis_suivi_*&select=id,suivi:meta->>suivi,transporteur:meta->>transporteur,cp:meta->>codePostal,tx:meta->>tx,uid:meta->>uid,at:meta->>at'),
     lireTout('app_data?id=like.harvest_*_suivi_*&select=id,tx:meta->>tx,suivi:meta->>suivi,transporteur:meta->>transporteur,cap:meta->>capturedAt,sv:meta->>suivisVinted,sl:meta->>suivisLusAt'),
-    lireTout('app_data?id=like.email_bord_*&select=suivi:meta->>suivi'),
+    lireTout(`app_data?id=like.${prefixeLike('email_bord_')}&select=suivi:meta->>suivi`),
     lirePauseServeur(),
     lireTout('app_data?id=eq.main&select=points:data->vrm_points_relais'),
     avecRelais ? lireTout('app_data?id=eq.panel_colis_relais&select=data') : Promise.resolve([]),
@@ -558,7 +559,9 @@ async function lireBaseDeparts() {
     lireTout('app_data?id=eq.vc_ventes&select=ventes:data->ventes'),
     // (16 nov.) + le transporteur NOMMÉ par l'e-mail ou l'étiquette (Mondial Relay ne se reconnaît pas à son n°).
     // (30 nov., « ventes à imprimer juste ») + le n° lu sur SON étiquette (`suiviPdf`) : l'e-mail n'en porte souvent aucun.
-    lireTout('app_data?id=like.email_bord_*&select=suivi:meta->>suivi,suiviPdf:meta->>suiviPdf,transaction:meta->>transaction,receivedAt:meta->>receivedAt,transporteur:meta->>transporteur,transporteurPdf:meta->>transporteurPdf'),
+    // (4 déc.) + `id` : en SQL LIKE le `_` vaut n'importe quel caractère, `email_bord_*` attrape AUSSI `email_bordretour_*`
+    // (relu juste en dessous comme retour) : le même n° sous deux clés devenait « ambigu », le retour n'était jamais lu.
+    lireTout(`app_data?id=like.${prefixeLike('email_bord_')}&select=id,suivi:meta->>suivi,suiviPdf:meta->>suiviPdf,transaction:meta->>transaction,receivedAt:meta->>receivedAt,transporteur:meta->>transporteur,transporteurPdf:meta->>transporteurPdf`),
     lireTout('app_data?id=like.email_bordretour_*&select=suivi:meta->>suivi,transaction:meta->>transaction,receivedAt:meta->>receivedAt,transporteurPdf:meta->>transporteurPdf'),
     lireTout(REQ_RELUS),
   ]);
@@ -567,7 +570,8 @@ async function lireBaseDeparts() {
   // relue SANS e-mail devient le sortant de SA transaction. Lecture ratée ⇒ aucune de ces ventes ajoutée (rien d'autre ne change).
   let labels = null;
   try { const l = await lireTout(REQ_LABELS_DEPART); labels = Array.isArray(l) ? l : null; } catch (_) { labels = null; }
-  const bords = avecRelus(bordsLus, relus);
+  // Un bordereau de RETOUR n'est pas un bordereau de vente : il reste lu (une fois) par `retours`.
+  const bords = avecRelus(bordsLus.filter((b) => !String((b && b.id) || '').startsWith('email_bordretour_')), relus);
   const departs = D.departsParSuivi(rows) || new Map();
   const vcVentes = vc[0] && vc[0].ventes && typeof vc[0].ventes === 'object' ? vc[0].ventes : {};
   const relue = ligneRelueDe(relus);
@@ -618,6 +622,18 @@ export async function lireCpsEtiquette(cle, { lirePdf = lirePdfLigne, texte = nu
   try { const f = texte || (await import('./texte-pdf.js')).texteDuPdf; t = await f(b64); } catch (_) { t = null; }
   return { lu: true, cps: t == null ? [] : D.cpsDeLEtiquette(t) };
 }
+// (4 déc.) Les codes postaux de l'ACHETEUR d'une vente : l'adresse de l'e-mail de vente (`email_sale_tx{tx}`), puis celle
+// de la facture (`email_invoice_tx{tx}`), par SON n° de transaction (une identité, §5). Projetées (`meta`), jamais `data`.
+// Rend { lu: false } si NOTRE base ne répond pas (rien n'est écrit), sinon { lu: true, cps }.
+export async function lireCpsAcheteur(tx) {
+  const t = String(tx || '');
+  if (!/^\d{3,20}$/.test(t)) return { lu: true, cps: [] };
+  const rows = await lireTout(`app_data?id=in.(email_sale_tx${t},email_invoice_tx${t})&select=id,adresse:meta->>adresse,facture:meta->>buyerAddress`);
+  if (!Array.isArray(rows)) return { lu: false, cps: [] };
+  const ordre = (r) => (String(r && r.id).startsWith('email_sale_') ? 0 : 1);
+  const cps = [...rows].sort((x, y) => ordre(x) - ordre(y)).map((r) => D.cpDeLAdresse((r && (r.adresse || r.facture)) || '')).filter(Boolean);
+  return { lu: true, cps: D.listeCp(cps) };
+}
 async function lirePdfLigne(id) {
   const rows = await lireTout(`app_data?id=eq.${encodeURIComponent(id)}&select=pdf:data->>pdfB64`);
   if (!Array.isArray(rows)) return null;
@@ -654,6 +670,24 @@ export async function passageDeparts(b, { max = MAX_DEPARTS_APP, fin = Date.now(
         });
         if (w !== true || !apresPdf) continue;
         vu = D.departDeMeta({ id, ...apresPdf }) || vu;
+      }
+      // (4 déc.) Le code postal de l'ACHETEUR (l'adresse de l'e-mail de vente, sinon de la facture, de CETTE transaction) :
+      // c'est celui que la route de Mondial Relay accepte. Cherché dans NOTRE base (jamais chez Mondial Relay), relu toutes
+      // les 12 h tant qu'aucun code n'est prouvé : seuls les codes sont gardés, jamais l'adresse.
+      if (D.achARelire(vu, maintenant)) {
+        const tx = D.txVenteDuSortant(it.cle);
+        const a = tx ? await lireCpsAcheteur(tx) : { lu: true, cps: [] };
+        if (!a.lu) continue;
+        let apresAch = null;
+        const w = await modifierCas(id, (d) => {
+          if (signal && signal.aborted) return undefined;
+          const o = d ? { ...d } : { v: 1, sens: 'sortant', suivi: normaliserSuivi(it.suivi), carrier: 'mondialrelay' };
+          delete o.rev; delete o.enVol;
+          o.cpsAch = D.listeCp([...D.listeCp(o.cpsAch), ...a.cps]).join(','); o.achLu = new Date().toISOString();
+          apresAch = o; return o;
+        });
+        if (w !== true || !apresAch) continue;
+        vu = D.departDeMeta({ id, ...apresAch }) || vu;
       }
       const c = D.cpDepartMr(vu);
       if (!c) {

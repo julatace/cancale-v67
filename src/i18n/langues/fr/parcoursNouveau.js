@@ -85,7 +85,7 @@ export default {
   "pn.numeros.moi.desc": "Termine ta description par « N° 123 » : VRM lit le tien.",
   "pn.numeros.cartons": "J’ai déjà mes N° sur mes cartons",
   "pn.numeros.cartons.desc": "VRM ne donne aucun N° neuf : il lit les tiens et te les fait confirmer.",
-  "pn.numeros.change": "À changer dans Paramètres → Stock et numéros.",
+  "pn.numeros.change": "À changer dans Paramètres → Ventes, colis et stock.",
 
   "pn.historique.titre": "Ton historique arrive seul",
   "pn.historique.phrase": "Une fois Vinted ouvert, VRM lit tes 12 derniers mois de ventes et d’achats, petit à petit, sans te bloquer.",
@@ -119,7 +119,7 @@ export default {
   "pn.abonnement.sans": "Sans abonnement : un extrait net, le reste flouté. Rien n’est supprimé.",
 
   "nc.lib": "Nouveaux comptes",
-  "nc.desc": "Ce que voit un nouvel inscrit.",
+  "nc.desc": "Ce que voit un nouvel inscrit, et où ils s’arrêtent",
   "nc.apercu": "Le parcours d’un nouveau",
   "nc.apercu.note": "Un bac à sable : aucun compte créé, rien écrit, ni ta session ni tes données.",
   "nc.etape": "Étape {n} / {total} · {nom}",

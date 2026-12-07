@@ -64,4 +64,18 @@ export default {
   "vp.loupe.stockSeul": "Rangé, sans annonce",
   "vp.loupe.retourInfo": "Retour à renvoyer",
   "vp.loupe.parRangement": "rangement",
+  // (16 nov., lot doublons-meme-compte) deux annonces d’un même compte, une paire
+  "doublons.titre": "{n} annonces de {compte} sont le même article",
+  "doublons.titreNum": "{n} annonces de {compte} sont le même article (N°{num})",
+  "doublons.titreVerifier": "{n} annonces de {compte} sont peut-être le même article",
+  "doublons.titreVerifierNum": "{n} annonces de {compte} sont peut-être le même article (N°{num})",
+  "doublons.titrePlusieurs": "{n} articles en double sur un compte",
+  "doublons.detailSur": "Même compte · retire celle en trop",
+  "doublons.detailVerifier": "Même compte · peut-être · à vérifier",
+  "doublons.voirLesDeux": "Voir les deux",
+  "doublons.voir": "Voir",
+  "doublons.preuveEmpreinte": "photo presque identique, à vérifier",
+  "doublons.carte": "{n} annonces, 1 article",
+  "doublons.carteNum": "N°{num} · {n} annonces, 1 article",
+  "doublons.geste": "Retire celle en trop sur Vinted.",
 };

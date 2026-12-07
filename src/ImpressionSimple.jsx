@@ -50,7 +50,7 @@ function Vignette({ octets, page, dessiner, largeur = 96 }) {
     dessiner(ref.current, octets, { page, largeur }).then(() => { if (vivant) setEtat('pret'); }, () => { if (vivant) setEtat('rate'); });
     return () => { vivant = false; };
   }, [octets, page, largeur, dessiner]);
-  return <span className="vrm-impr-vignette-cadre" data-etat={etat}><canvas ref={ref} aria-hidden="true" data-stream-image="bordereau"/></span>;   /* (1er déc., stream-partout) la vignette d'un bordereau : floutée en mode stream */
+  return <span className="vrm-impr-vignette-cadre" data-etat={etat}><canvas ref={ref} aria-hidden="true"/></span>;
 }
 
 // LA FEUILLE D'APRÈS. `etat` : { res, voie, etape: 'question'|'manque', manque: Set, corrige }.

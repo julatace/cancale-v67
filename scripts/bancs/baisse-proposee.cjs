@@ -9,6 +9,7 @@
 //  Sur l'arbre d'avant il ROUGIT (la carte n'existe pas : la construction échoue). SHOTS, BANC_PORT (4813).
 // ═══════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..');
 const NM = [path.join(RACINE, 'node_modules')].find((p) => fs.existsSync(path.join(p, 'esbuild')));
@@ -119,6 +120,25 @@ const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const
       dit(JSON.stringify(g) === JSON.stringify([['baisser', 'vinted:111:20002', 4400], ['jamais', 'vinted:111:20003']]), `G ${ou} : « Baisser à 44 € » et « Ne plus proposer » appellent le geste de CETTE annonce`, g);
       const r2 = await pg.evaluate(MESURE);
       dit(r2.lignes.length === 2 && !r2.lignes.some((l) => l.cle === 'vinted:111:20003'), `G ${ou} : « Ne plus proposer » retire CETTE annonce, les autres restent`, r2.lignes);
+      dit(erreurs.length === 0, `${ou} : aucune erreur de page`, erreurs);
+      await ctx.close();
+    }
+    // (1er déc., agir-connecte-partout) Extension PAS connectée à ce compte : « Baisser » éteint d'avance (estompé, inerte),
+    // la ligne courte sous lui ; « Ne plus proposer » (aucun geste vers Vinted) reste permis.
+    for (const [nomV, V, sombre] of [['390', TEL, false], ['1512', ORDI, true]]) {
+      const ou = nomV + (sombre ? ' · sombre' : '') + ' · pas connectée';
+      console.log('── ' + ou);
+      const { ctx, pg, erreurs } = await ouvrir(nav, V, '?porte=non' + (sombre ? '&theme=dark' : ''));
+      const e = await pg.evaluate(() => [...document.querySelectorAll('[data-baisse-baisser]')].map((b) => { const bloc = b.closest('.n-bouton-bloc'); const r = bloc && bloc.querySelector('[data-n-raison]');
+        return { agir: b.getAttribute('data-agir'), ok: b.getAttribute('data-baisse-ok'), op: Number(getComputedStyle(b).opacity), aria: b.getAttribute('aria-disabled') || (b.disabled ? 'disabled' : ''), ligne: r ? r.textContent.trim() : '' }; }));
+      const court = 'Extension pas connectée sur ce compte';
+      dit(e.length === 3 && e.every((x) => x.agir === 'lecture' && x.ok === '0' && x.op < 0.6 && x.ligne === court), `A ${ou} : chaque « Baisser » éteint d'avance (estompé) avec LA ligne courte`, e);
+      await pg.evaluate(() => { const x = document.querySelector('[data-baisse-prop]'); if (x) x.scrollIntoView({ block: 'start' }); }); await pg.waitForTimeout(200);
+      await pg.screenshot({ path: path.join(SHOTS, `baisse-${nomV}${sombre ? '-sombre' : ''}-pas-connectee.png`) });
+      await toucher(pg, '[data-baisse-baisser="vinted:111:20002"]');
+      await toucher(pg, '[data-baisse-jamais="vinted:111:20003"]');
+      const g = await pg.evaluate(() => window.__gestes.slice());
+      dit(JSON.stringify(g) === JSON.stringify([['jamais', 'vinted:111:20003']]), `A ${ou} : toucher « Baisser » ne fait RIEN partir ; « Ne plus proposer » reste permis`, g);
       dit(erreurs.length === 0, `${ou} : aucune erreur de page`, erreurs);
       await ctx.close();
     }

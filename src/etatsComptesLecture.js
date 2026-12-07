@@ -10,9 +10,10 @@ import { SUPABASE_URL, sbAuth } from './App.jsx';
 
 let enVol = null, lu = null;
 const GARDE_MS = 20000;
-export function lireEtatsComptes() {
+// `force` (5 déc., échelle) : la veille a vu la ligne changer — la réponse gardée 20 s ne sert pas.
+export function lireEtatsComptes({ force = false } = {}) {
   if (enVol) return enVol;
-  if (lu && Date.now() - lu.at < GARDE_MS) return Promise.resolve(lu.v);
+  if (!force && lu && Date.now() - lu.at < GARDE_MS) return Promise.resolve(lu.v);
   const p = (async () => {
     try {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.panel_comptes_etat&select=c:data->comptes`, { headers: sbAuth(), cache: 'no-store' });

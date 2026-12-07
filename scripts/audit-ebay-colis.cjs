@@ -95,7 +95,7 @@ function poserFetch({ ebay = 'ok', vinted = true }) {
       return R([{ id: 'ebay_orders', orders: COMMANDES }]);
     }
     if (/id=eq\.(ship_reminder_dedup|panel_bords_done|urssaf_reminder_dedup|bilan_semaine_dedup|widget_stats)/.test(u)) return R([]);
-    if (/id=like\.email_bord_/.test(u)) return R([]);
+    if (/id=like\.email\\?_bord\\?_/.test(u)) return R([]);
     if (/orders_sold/.test(u) && /resume/.test(u)) return R(vinted ? [{ id: 'harvest_111_orders_sold', txns: [] }] : []);
     if (/orders_purchased/.test(u) && /resume/.test(u)) return R([{ id: 'harvest_111_orders_purchased', txns: [] }]);
     return R([]);

@@ -143,10 +143,14 @@ function base({ deleteDroit = true, panne = null } = {}) {
     }
     const L = choisir(ps, O);
     const range = (init.headers && (init.headers.Range || init.headers.range)) || '';
-    const mr = /^(\d+)-(\d+)$/.exec(range); const from = mr ? Number(mr[1]) : 0;
-    if (mr && from > 0 && from >= L.length) return rep(416, {}, { 'content-range': `*/${L.length}` });
+    // Comme PostgREST : la page par l'en-tête `Range` OU par l'adresse (`limit=`/`offset=`, lireTout du 5 déc.) ; plafond 1 000.
+    const mr = /^(\d+)-(\d+)$/.exec(range);
+    const off = (ps.find(([k]) => k === 'offset') || [])[1], lim = (ps.find(([k]) => k === 'limit') || [])[1];
+    const from = mr ? Number(mr[1]) : off != null ? Number(off) || 0 : 0;
+    const taille = Math.min(1000, lim != null ? Number(lim) || 1000 : 1000);
+    if ((mr || off != null) && from > 0 && from >= L.length) return rep(416, {}, { 'content-range': `*/${L.length}` });
     const sel = (ps.find(([k]) => k === 'select') || [])[1];
-    return rep(200, L.slice(from, from + 1000).map((r) => proj(r, sel)));
+    return rep(200, L.slice(from, from + taille).map((r) => proj(r, sel)));
   };
   const instantane = () => new Map([...m.entries()].map(([k, v]) => [k, JSON.stringify(v)]));
   return { m, fetch, journal, vinted: () => vinted, instantane };
@@ -273,7 +277,7 @@ async function juger(racine, mutations, bavard) {
     dit(!r.ok && r.etape === 'exclusion' && !change && b.vinted().some((a) => a.owner === O && a.vinted_user_id === '35'), 'liste des comptes écartés illisible ⇒ RIEN n\'est effacé, et la feuille le dit', JSON.stringify(r));
   }
   // 6. Inventaire raté (2e page) ⇒ rien effacé.
-  { const b = base({ panne: (u, meth, init) => meth === 'GET' && /harvest/.test(u) && init.headers && /^1000-/.test(init.headers.Range || '') }); const { api } = monter(charge, b);
+  { const b = base({ panne: (u, meth, init) => meth === 'GET' && /harvest/.test(u) && ((init.headers && /^1000-/.test(init.headers.Range || '')) || /[?&]offset=1000(&|$)/.test(u)) }); const { api } = monter(charge, b);
     const r = await M.toutSupprimerCompte({ uid: '35', garderCompta: true, api, at: 'T' });
     const effaces = b.journal.filter((l) => /^DELETE /.test(l)).length;
     dit(!r.ok && r.etape === 'lecture' && r.exclu && effaces === 0, 'une page d\'inventaire ratée ⇒ écarté mais RIEN effacé (pas de demi-liste)', JSON.stringify(r));

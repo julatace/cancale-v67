@@ -1,86 +1,10 @@
 /* ── src/natif/ecrans/parametres-visuel.css — Paramètres visuels (24 nov., lot visuel-argent) ─────────────────────────────
-   1. (Retiré le 1er déc., parametres-pro : « trop jeu vidéo ») Les médaillons teintés des sections ; voir plus bas.
+   1. (retiré le 1er déc. : une seule tuile d'icône neutre pour toute l'app, src/natif/anciens-ecrans.css.)
    2. Les interrupteurs CLAIRS : éteint = une piste bordée (≥ 3:1) avec un petit rond ; allumé = l'ardoise avec un trait
       blanc (les « étiquettes d'interrupteur » d'iOS). Rien d'autre ne change (mêmes boutons, mêmes data-*). */
-/* ══ (1er déc., parametres-pro) PARAMÈTRES « RÉGLAGES DU MAC » ═══════════════════════════════════════════════════════
-   Julien : « pas clair, ça fait trop jeu vidéo, les icônes ne sont pas les mêmes que dans l'onglet à gauche, quand on descend
-   c'est le côté gauche qui descend pas celui de droite ». Les médaillons teintés (24 nov.) sont RETIRÉS : l'icône d'une section
-   est celle de la barre latérale, au trait, à l'encre seconde. Ordinateur : deux volets de la hauteur de la fenêtre (la colonne
-   reste en place, le volet de droite défile seul), une colonne de groupes calmes à droite (une liste, des rangées, un filet).
-   Première couche déclarée (`vrm-vintex`) : ses `!important` passent avant ceux des couches suivantes (verre, studio). */
-@layer vrm-vintex {
-/* Les icônes : au trait, sans fond, la même couleur que la barre latérale. */
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm :is(.vrm-pm-cat-ic, .v2-pm-ic) { display: grid !important; place-items: center !important; flex: 0 0 24px !important; width: 24px !important; height: 24px !important;
-  background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; color: var(--n-encre-2) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm :is(.vrm-pm-cat-ic, .v2-pm-ic) svg { color: currentColor !important; stroke: currentColor; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-av { flex-basis: 28px !important; width: 28px !important; height: 28px !important; border-radius: 50% !important; overflow: hidden !important; background: var(--n-gris-fond) !important; color: var(--n-encre) !important; font: 600 13px/1 var(--n-police) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-av img { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 50% !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .vrm-set-ic { background: none !important; color: var(--n-encre-2) !important; box-shadow: none !important; }
-
-/* ── Ordinateur : les deux volets ── */
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] { padding-bottom: 0 !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro { display: grid !important; grid-template-columns: 300px minmax(0, 1fr) !important; gap: 0 !important; align-items: stretch !important;
-  max-width: none !important; min-height: 420px; margin: 0 !important; border: 1px solid var(--n-gris-bord) !important; border-radius: 14px !important; overflow: hidden !important; background: var(--n-fond) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro > .pm-pro-cote { position: static !important; top: auto !important; overflow-y: auto !important; overscroll-behavior: contain; min-height: 0 !important; max-height: none !important;
-  padding: 18px 12px 16px !important; background: transparent !important; border-right: 1px solid var(--n-gris-bord) !important; display: flex !important; flex-direction: column !important; gap: 10px !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro > .pm-pro-droite { overflow-y: auto !important; overscroll-behavior: contain; min-height: 0 !important; padding: 20px 32px 40px !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro > .pm-pro-droite > * { max-width: 760px !important; margin-left: 0 !important; margin-right: 0 !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite [data-sous-ecran] .n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite [data-sous-ecran] .n-groupe-titre, :root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite [data-sous-ecran] .n-groupe-pied { padding-left: 4px !important; padding-right: 4px !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-cote .vrm-set-tete { margin: 0 4px 2px !important; padding: 0 !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-cote .vrm-set-h1 { font: 700 22px/28px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--n-encre) !important; margin: 0 !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-cote .vrm-set-recherche { margin: 0 !important; width: 100% !important; }
-/* La liste des sections : des rangées de 36, l'icône, le nom ; la section ouverte = un fond doux (comme la barre latérale). */
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-liste { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-liste .vrm-pm-cat-ligne { min-height: 36px !important; height: auto !important; padding: 6px 10px !important; gap: 10px !important; border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-liste .vrm-pm-cat-ligne::after, :root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-liste .vrm-pm-cat-ligne::before { display: none !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-liste .vrm-pm-cat-ligne :is(.vrm-set-desc, .vrm-set-val, .vrm-set-chev) { display: none !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-liste .vrm-pm-cat-ligne .vrm-set-lib b { font: 500 14px/20px var(--n-police) !important; color: var(--n-encre) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-liste .vrm-pm-cat-ligne[aria-current="true"] { background: var(--n-gris-fond) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-liste .vrm-pm-cat-ligne[aria-current="true"] .vrm-pm-cat-ic { color: var(--n-encre) !important; }
-@media (hover: hover) and (pointer: fine) { :root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-liste .vrm-pm-cat-ligne:hover { background: var(--n-appui, rgb(127 127 127 / .08)) !important; } }
-/* Le volet de droite : le titre de la section, puis des groupes en UNE colonne (fini la mosaïque de cartes). */
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-pm-cat { display: flex !important; flex-direction: column !important; gap: 0 !important; margin: 0 auto !important; max-width: 720px !important; width: 100% !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-pm-cat > * { grid-column: auto !important; width: 100% !important; max-width: none !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-pm-cat-h, :root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .pm-pro-titre { display: block !important; font: 700 22px/28px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--n-encre) !important; margin: 0 0 16px !important; padding: 0 !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-set-groupe { margin: 0 0 24px !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-set-titre { font: 500 13px/18px var(--n-police) !important; color: var(--n-gris) !important; margin: 0 0 6px 4px !important; text-transform: none !important; letter-spacing: 0 !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-set-pied { font: 400 13px/18px var(--n-police) !important; color: var(--n-gris) !important; margin: 6px 4px 0 !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-set-liste { display: block !important; background: var(--n-carte) !important; border: 1px solid var(--n-gris-bord) !important; border-radius: 12px !important; box-shadow: none !important; padding: 0 !important; overflow: hidden !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-set-ligne { display: flex !important; align-items: center !important; gap: 12px !important; width: 100% !important; min-height: 52px !important; padding: 10px 14px !important; margin: 0 !important;
-  border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; text-align: left !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-set-ligne + .vrm-set-ligne { border-top: 1px solid var(--n-gris-bord) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-set-ligne .vrm-set-lib { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-set-ligne .vrm-set-lib b { font: 500 15px/20px var(--n-police) !important; color: var(--n-encre) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-set-ligne .vrm-set-desc { display: block !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-set-ligne .vrm-set-val { flex: none !important; max-width: 40% !important; font: 400 14px/20px var(--n-police) !important; color: var(--n-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-@media (hover: hover) and (pointer: fine) { :root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite button.vrm-set-ligne:hover { background: var(--n-appui, rgb(127 127 127 / .06)) !important; } }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-set-carte { background: var(--n-carte) !important; border: 1px solid var(--n-gris-bord) !important; border-radius: 12px !important; box-shadow: none !important; padding: 16px !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .ux-pm-barre { margin: 0 0 4px -8px !important; padding: 0 !important; position: static !important; background: none !important; border: 0 !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .pm-pro-droite .vrm-set-profil { background: var(--n-carte) !important; border: 1px solid var(--n-gris-bord) !important; border-radius: 12px !important; box-shadow: none !important; margin: 0 0 24px !important; }
-/* ── Téléphone : le premier écran en LISTE (fini les tuiles), les sections et leurs rangées au même dessin calme. ── */
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .pm-pro-tel-cats { display: flex !important; flex-direction: column !important; gap: 20px !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .pm-pro-tel-liste { display: block !important; background: var(--n-carte) !important; border: 1px solid var(--n-gris-bord) !important; border-radius: 12px !important; box-shadow: none !important; padding: 0 !important; overflow: hidden !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .pm-pro-tel-liste .vrm-pm-cat-ligne { display: flex !important; align-items: center !important; gap: 12px !important; min-height: 48px !important; padding: 8px 14px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; width: 100% !important; text-align: left !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .pm-pro-tel-liste .vrm-pm-cat-ligne + .vrm-pm-cat-ligne { border-top: 1px solid var(--n-gris-bord) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .pm-pro-tel-liste .vrm-pm-cat-ligne .vrm-set-desc { display: none !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .pm-pro-tel-liste .vrm-pm-cat-ligne .vrm-set-lib { flex: 1 1 auto !important; min-width: 0 !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .pm-pro-tel-liste .vrm-pm-cat-ligne .vrm-set-lib b { font: 400 16px/22px var(--n-police) !important; color: var(--n-encre) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .pm-pro-tel-liste .vrm-pm-cat-ligne .vrm-set-val { font: 400 15px/20px var(--n-police) !important; color: var(--n-gris) !important; white-space: nowrap !important; max-width: 45% !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .pm-pro-tel-liste .vrm-pm-cat-ligne:active { background: var(--n-appui, rgb(127 127 127 / .08)) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .pm-pro-tel-cats .vg-pm-moi { display: flex !important; align-items: center !important; gap: 12px !important; min-height: 64px !important; padding: 10px 14px !important; background: var(--n-carte) !important; border: 1px solid var(--n-gris-bord) !important; border-radius: 12px !important; box-shadow: none !important; width: 100% !important; text-align: left !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-groupe { margin: 0 0 22px !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-titre { font: 500 13px/18px var(--n-police) !important; color: var(--n-gris) !important; margin: 0 0 6px 4px !important; text-transform: none !important; letter-spacing: 0 !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-liste { display: block !important; background: var(--n-carte) !important; border: 1px solid var(--n-gris-bord) !important; border-radius: 12px !important; box-shadow: none !important; padding: 0 !important; overflow: hidden !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-liste > .vrm-set-ligne { display: flex !important; align-items: center !important; gap: 12px !important; width: 100% !important; min-height: 52px !important; padding: 10px 14px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; text-align: left !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-liste > .vrm-set-ligne + .vrm-set-ligne { border-top: 1px solid var(--n-gris-bord) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-ligne .vrm-set-lib { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-ligne .vrm-set-lib b { font: 500 15px/20px var(--n-police) !important; color: var(--n-encre) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-ligne .vrm-set-desc { display: block !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-gris) !important; }
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-ligne .vrm-set-val { flex: none !important; max-width: 40% !important; font: 400 14px/20px var(--n-police) !important; color: var(--n-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-/* Téléphone : les rangées de la liste des sections — la même icône au trait. */
-:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .v2-pm-rangee .v2-pm-ic { margin-right: 2px !important; }
-}
+/* (1er déc., icônes) Les médaillons teintés par famille (bleu-gris, sarcelle, vert, bleu-ardoise…) sont RETIRÉS : Julien
+   les trouvait « atroces ». Toutes les tuiles d'icône de l'app sont UNE tuile neutre (src/natif/anciens-ecrans.css,
+   « LA TUILE D'ICÔNE ») ; garde : scripts/audit-icones-style.cjs. */
 
 /* Les interrupteurs et le point d'alerte, dans Paramètres seulement. Dans la PREMIÈRE couche déclarée (`vrm-vintex`,
    index.html) : pour des `!important`, la première couche l'emporte sur les suivantes (la règle « verre » est dans vrm-verre). */
@@ -95,3 +19,45 @@ html:root:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-pm :is
 :root:root:root:root:root:root:root:root:root:root:root body .vrm-pm .vrm-pm-alerte-point:not(.vg-pm-alerte-ic) { background: var(--n-accent, #3D4B5B) !important; }
 :root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-pm .vrm-pm-alerte-point.vg-pm-alerte-ic { color: var(--n-accent, #F4F4F5) !important; }
 }
+
+/* ── (1er déc., lot debutant-5) Paramètres → Numéros de rangement, pour un débutant ───────────────────────────────────
+   Le schéma carton → annonce → bordereau (src/composants/SchemaNumero.jsx) et les deux grosses options « Qui numérote ? ».
+   Encre et gris seulement (jetons --n-*) : ni bleu, ni orange, ni ambre, ni violet ; le rouge reste au doublon de N°. */
+.vrm-schema-num { margin: 0 0 24px; padding: 20px 12px 16px; border-radius: 12px; border: 1px solid var(--n-bord, #D6D6D6); background: var(--n-fond, #FFF); color: var(--n-encre, #000); text-align: center; }
+.vrm-schema-num svg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; overflow: visible; }
+.vrm-schema-num figcaption { margin-top: 12px; text-wrap: balance; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--n-encre, #000); }
+.vrm-schema-trait, .vrm-schema-trait * { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.vrm-schema-trait .vrm-schema-fond { fill: var(--n-carte, #F3F3F3); }
+.vrm-schema-trait .vrm-schema-creux { fill: var(--n-carte-2, #E9E9E9); stroke: none; }
+.vrm-schema-ligne line { stroke: var(--n-encre-3, #8A8A8A); stroke-width: 3; stroke-linecap: round; }
+.vrm-schema-barres rect { fill: currentColor; }
+.vrm-schema-plaque { fill: var(--n-encre, #000); }
+.vrm-schema-plaque-txt { fill: var(--n-fond, #FFF); font: 700 12px/1 var(--n-police, system-ui, sans-serif); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.vrm-schema-nom text { fill: var(--n-encre-2, #555); font: 600 12px/1 var(--n-police, system-ui, sans-serif); }
+
+.n-qn-options { display: grid; gap: 8px; margin-top: 8px; }
+@media (min-width: 700px) { .n-qn-options { grid-template-columns: 1fr 1fr; } }
+button.n-qn-option { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 72px; margin: 0; padding: 14px; text-align: left; border-radius: 12px;
+  border: 1px solid var(--n-bord, #D6D6D6); background: var(--n-fond, #FFF); color: var(--n-encre, #000); font: inherit; cursor: pointer;
+  transition: border-color 120ms ease-out, transform 120ms cubic-bezier(.23, 1, .32, 1); -webkit-tap-highlight-color: transparent; }
+button.n-qn-option[aria-checked="true"] { border: 2px solid var(--n-encre, #000); padding: 13px; }
+button.n-qn-option:active { transform: scale(.98); }
+button.n-qn-option:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; }
+.n-qn-rond { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 999px; border: 2px solid var(--n-bord-choix, #767676); box-sizing: border-box; display: grid; place-items: center; }
+button.n-qn-option[aria-checked="true"] .n-qn-rond { border-color: var(--n-encre, #000); }
+button.n-qn-option[aria-checked="true"] .n-qn-rond::after { content: ''; width: 10px; height: 10px; border-radius: 999px; background: var(--n-encre, #000); }
+.n-qn-titre { display: block; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.n-qn-consequence { display: block; margin-top: 3px; font-size: 13px; line-height: 1.4; color: var(--n-encre-2, #555); }
+.vrm-numeros-replis { margin-top: 16px; border-top: 1px solid var(--n-bord, #D6D6D6); }
+.vrm-numeros-replis > details.n-pourquoi { margin: 0; padding: 0; border-bottom: 1px solid var(--n-bord, #D6D6D6); }
+/* Certaines couches du téléphone effacent le filet des <details> : il est porté ici, dernier compris retiré (le bloc « Ensuite » a le sien). */
+:root body .vrm-numeros-replis > details.n-pourquoi { border: 0 !important; border-bottom: 1px solid var(--n-bord, #D6D6D6) !important; border-radius: 0 !important; background: transparent !important; }
+:root body .vrm-numeros-replis > details.n-pourquoi:last-child { border-bottom: 0 !important; }
+.vrm-numeros-replis > details > summary { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin: 0; padding: 0;
+  font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--n-encre, #000); list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.vrm-numeros-replis > details > summary::-webkit-details-marker { display: none; }
+.vrm-numeros-replis > details > summary::after { content: '›'; margin-inline-start: 12px; font-size: 20px; font-weight: 400; color: var(--n-encre-3, #8A8A8A); transition: transform 160ms cubic-bezier(.23, 1, .32, 1); }
+.vrm-numeros-replis > details[open] > summary::after { transform: rotate(90deg); }
+.vrm-numeros-replis > details > summary:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; border-radius: 6px; }
+.vrm-numeros-replis > details > .n-pourquoi-texte { padding: 0 0 16px; color: var(--n-encre, #000); font-size: 14px; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { button.n-qn-option { transition: none; } button.n-qn-option:active { transform: none; } }

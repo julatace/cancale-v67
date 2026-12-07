@@ -130,7 +130,6 @@ html body button.v2-rangee.v2-ar-v:active { background: rgb(54 54 60 / .06); tra
 @media (min-width: 1024px) { :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head[data-vrm-d65] .vrm-screen-actions { position: absolute !important; top: 8px !important; right: 0 !important; width: auto !important; } }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-argent-nav { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 12px !important; width: 100% !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-argent-nav .v2-argent-comptes { align-self: flex-start !important; width: auto !important; }
-@media (min-width: 1024px) { }
 
 /* ── La tête de la coque au téléphone (Annonces, Argent, Paramètres) : TOUJOURS une barre fixe pleine largeur de 56 px
    (la cloche à droite, à la même place qu'en haut de page : rien ne saute quand on défile) ; transparente en haut de
@@ -139,15 +138,11 @@ html body button.v2-rangee.v2-ar-v:active { background: rgb(54 54 60 / .06); tra
   display: flex !important; align-items: center !important; justify-content: flex-end !important; box-sizing: border-box !important; min-height: calc(56px + env(safe-area-inset-top)) !important; padding: env(safe-area-inset-top) 12px 0 !important; margin: 0 !important;
   background: transparent !important; box-shadow: none !important; border-radius: 0 !important; pointer-events: none !important; transition: background-color 160ms ease, box-shadow 160ms ease !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche :is(button, a, [role="button"]) { pointer-events: auto !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche[data-defile-tete="1"] { background: var(--sv-verre-barre) !important; /* (19 nov., « VRM natif ») la matière de la barre de titre, plus le bleu du verre en dur */ -webkit-backdrop-filter: saturate(180%) blur(20px) !important; backdrop-filter: saturate(180%) blur(20px) !important; box-shadow: 0 .5px 0 var(--v2-filet) !important; pointer-events: auto !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche .vrm-hdr-titre { position: absolute !important; left: 64px !important; right: 64px !important; top: env(safe-area-inset-top) !important; height: 56px !important; display: flex !important; align-items: center !important; justify-content: center !important;
   margin: 0 !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--v2-page-texte) !important; font: 600 17px/22px var(--sb-police-texte, -apple-system, system-ui, sans-serif) !important; transform: none !important; white-space: nowrap !important; opacity: 0 !important; transition: opacity 160ms ease !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche[data-defile-tete="1"] .vrm-hdr-titre { opacity: 1 !important; }
 @media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche, :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche .vrm-hdr-titre { transition: none !important; } }
 
 /* ── Paramètres : liste groupée d'iOS ── */
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-pm-h { margin: 24px 16px 8px !important; font-size: 13px !important; line-height: 16px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--v2-page-muet) !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-pm-h:first-child { margin-top: 8px !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-pm-racine .vg-pm-moi { background: var(--v2-carte) !important; border-radius: 20px !important; box-shadow: var(--v2-carte-ombre) !important; overflow: hidden !important; color: var(--sv-encre, #1C1C20) !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-pm-liste .vrm-set-ligne { position: relative !important; display: flex !important; align-items: center !important; gap: 12px !important; min-height: 52px !important; padding: 8px 16px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; width: 100% !important; box-sizing: border-box !important; text-align: left !important; color: inherit !important; transition: background-color 80ms ease !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-pm-liste .vrm-set-ligne + .vrm-set-ligne::before { content: "" !important; position: absolute !important; left: 60px !important; right: 0 !important; top: 0 !important; height: .5px !important; background: var(--v2-filet) !important; }
@@ -196,11 +191,13 @@ html body button.v2-rangee.v2-pm-rangee:active { background: rgb(54 54 60 / .06)
 .v2-pm-val.is-ambre { color: var(--v2-ambre); }
 .v2-pm-chev { flex: none; display: flex; color: var(--v2-muet); }
 .v2-pm-chev svg { stroke: currentColor; opacity: .7; }
-.v2-pm-moi .v2-pm-av { flex: none; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; }
-.v2-pm-moi-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.v2-pm-moi-txt b { font-size: 17px; line-height: 22px; font-weight: 600; }
-.v2-pm-moi-txt span { font-size: 13px; line-height: 16px; color: var(--v2-muet); overflow-wrap: anywhere; }
-html body button.v2-rangee.v2-pm-rangee.v2-pm-moi { min-height: 72px; }
+/* (6 déc., Paramètres 3/4) Le premier écran : la carte du compte (avatar rond, adresse, « Mon compte · Solo ») et « Tout va bien ? »,
+   puis trois rubriques (« Au quotidien », « Affichage », « Plus rarement ») : un en-tête de groupe d'iOS, 13/600, gris. */
+.v2-pm-racine > [data-categories-reglages] { display: flex; flex-direction: column; }
+.v2-pm-h { margin: 24px 20px 8px; font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0; color: var(--v2-muet); }
+.vrm-pm-moi-txt { display: flex; flex-direction: column; min-width: 0; }
+.vrm-pm-moi-mail { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-pm-moi-sous { margin-top: 2px; font-size: 14px; line-height: 19px; color: var(--v2-muet); }
 :root[data-theme="dark"] .v2-pm-liste { color: #F6F7F9; }
 
 /* ── Grand texte (réglage « Grand » à « Très grand », ou l'appareil) : rien ne se serre jusqu'à couper un mot ── */
@@ -210,12 +207,10 @@ html[data-grand-texte] body button.v2-rangee.v2-pm-rangee { flex-wrap: wrap; }
 html[data-grand-texte] .v2-pm-lib { flex: 1 1 0; min-width: 0; }
 html[data-grand-texte] .v2-pm-chev { order: 2; }
 html[data-grand-texte] .v2-pm-val { order: 3; flex: 1 0 100%; max-width: none; padding-left: 44px; text-align: left; }
-html[data-grand-texte] .v2-pm-moi .v2-pm-val { padding-left: 60px; }
 .v2-argent-comptes { flex-wrap: wrap; }
 .v2-argent-comptes .v2-menu-sous, .v2-argent-comptes .v2-menu-lib { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; min-width: 0; }
 html[data-grand-texte] .v2-tete-argent .v2-titre-ligne { flex-wrap: wrap; row-gap: 8px; padding-right: 0; }
 html[data-grand-texte] .v2-tete-argent .v2-titre-ligne h1 { flex: 1 0 100%; padding-right: 56px; box-sizing: border-box; }
-.v2-pm-moi .v2-pm-av { background: var(--v2-teinte-fond); color: var(--v2-teinte-texte); font-weight: 600; }
 
 /* ══ 7. AIR (17 nov. soir, Julien : « c'est trop compacté ») — l'échelle d'espacement OBLIGATOIRE, mesurée par le banc :
    marge intérieure d'une carte ≥ 20 px, 16 px entre deux cartes, 32 px entre deux sections, titre → contenu 12 px,
@@ -270,7 +265,6 @@ html[data-grand-texte] .v2-tete-argent .v2-titre-ligne h1 { flex: 1 0 100%; padd
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :has(> .vrm-b + .vrm-b) { column-gap: 12px !important; row-gap: 12px !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :has(> :is(.vrm-b, button) + :is(.vrm-b, button) + :is(.vrm-b, button)):not(.v2-seg, .vrm-seg, .v2-ar-barres, .v2-ar-faits, .v2-ar-liste, [role="radiogroup"], [role="group"]) { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 12px !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-pm-liste > button.v2-rangee.v2-pm-rangee { min-height: 64px !important; padding: 12px var(--v2-air-carte, 20px) !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-pm-liste > button.v2-rangee.v2-pm-rangee.v2-pm-moi { min-height: 80px !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) .vrm-ac-sites { padding: var(--v2-air-carte, 20px) !important; border-radius: 20px !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) .vrm-compta-carte { padding: 24px 20px 20px !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) .vrm-set-liste .vrm-set-ligne { min-height: 64px !important; padding: 12px var(--v2-air-carte, 20px) !important; box-sizing: border-box !important; }
@@ -335,3 +329,64 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
 :root[data-theme="dark"] .v2-fac .v2-fac-vide b { color: var(--v2-muet); }
 .v2-fac .v2-fac-vide-ic { width: 28px; height: 28px; border-radius: 8px; }
 .v2-fac .v2-fac-vide-ic svg { width: 16px; height: 16px; }
+/* (1er déc., lot argent-simple — Julien : « simple mais beau ») « Aucune facture à faire » : une carte basse, l'icône en
+   médaillon neutre, UNE phrase et sa ligne, le geste à droite (secondaire : le plein n'existe que s'il y a une vente Pro). */
+.v2-fac .v2-fac-vide.v2-fac-vide-beau { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--v2-carte); box-shadow: var(--v2-carte-ombre); }
+.v2-fac .v2-fac-vide-beau .v2-fac-vide-ic { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; background: var(--n-appui, var(--v2-teinte-fond)); color: var(--n-encre-2, var(--v2-muet)); }
+.v2-fac .v2-fac-vide-beau .v2-fac-vide-ic svg { width: 20px; height: 20px; }
+@media (max-width: 420px) { .v2-fac .v2-fac-vide-beau [data-fac-vide-geste] { flex: 1 1 100%; } }
+.v2-fac-outils [data-fac-principal] { flex: 0 0 auto; white-space: nowrap; }   /* (1er déc.) « Fact / ure » coupé en deux au téléphone */
+/* ── (2 déc., lot argent-v2 — Julien : « moche », « trop de texte », « je ne veux plus de texte ») Factures : un état principal
+   (grande icône, trois mots, UN geste), les tuiles « Importer un relevé » et « Ajouter une facture reçue », la rangée
+   « Facturation électronique » et sa feuille pas à pas. Jetons --n-* (graphite et vert rare la nuit), quatre formes de bouton. */
+.v2-fac .v2-fac-vide.ars-fac-heros { flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; min-height: 0; padding: 28px 20px 20px;
+  border-radius: var(--n-r-carte, 12px); background: var(--n-carte, var(--v2-carte)); border: 1px solid var(--n-bord, transparent); box-shadow: var(--n-ombre-carte, none); }
+.v2-fac .ars-fac-heros .ars-fac-heros-ic { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 999px; background: var(--n-carte-2, var(--v2-teinte-fond)); color: var(--n-encre-2, var(--v2-muet)); }
+.v2-fac .ars-fac-heros .ars-fac-heros-ic.is-fait { background: var(--n-vert-fond, var(--v2-teinte-fond)); color: var(--n-vert, var(--n-encre)); }
+.v2-fac .ars-fac-heros .ars-fac-heros-ic svg { width: 32px; height: 32px; }
+.v2-fac .ars-fac-heros .ars-fac-heros-titre { font: var(--n-t-grand, 700 22px/28px system-ui); color: var(--n-encre, var(--sv-encre)); }
+:root[data-theme="dark"] .v2-fac .ars-fac-heros .ars-fac-heros-titre { color: var(--n-encre, #F6F7F9); }
+.v2-fac .ars-fac-heros [data-fac-vide-geste] { flex: 0 0 auto; min-width: 200px; }
+@media (max-width: 420px) { .v2-fac .ars-fac-heros [data-fac-vide-geste] { flex: 0 0 auto; width: 100%; } }
+.v2-fac .ars-fac-heros details { align-self: stretch; text-align: left; }
+.v2-fac-outils[data-fac-aucune] { justify-content: flex-end; }
+.ars-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.ars-tuiles > .ars-plein { grid-column: 1 / -1; }
+.ars-tuiles > :empty { display: none; }
+.ars-tuile-place { min-width: 0; display: flex; }
+.ars-tuile { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 18px; min-height: 120px; padding: 16px; border-radius: var(--n-r-carte, 12px);
+  border: 1px solid var(--n-bord, #D6D6D6); background: var(--n-carte, #F3F3F3); box-shadow: var(--n-ombre-carte, none); color: var(--n-encre, #000); text-align: left; font: var(--n-t-corps-fort, 600 14px/20px system-ui); cursor: pointer;
+  transition: transform 90ms ease, background-color 120ms ease; -webkit-tap-highlight-color: transparent; }
+.ars-tuile:active:not(:disabled) { transform: scale(.97); background: var(--n-appui, #E6E6E6); }
+.ars-tuile:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; }
+.ars-tuile:disabled { cursor: default; opacity: .7; }
+.ars-tuile-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--n-carte-2, #E9E9E9); color: var(--n-encre, #000); }
+.ars-tuile-verbe { font: var(--n-t-corps-fort, 600 14px/20px system-ui); color: var(--n-encre, #000); }
+.ars-tuile-etat { font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, #555); }
+@media (prefers-reduced-motion: reduce) { .ars-tuile { transition: none; } .ars-tuile:active:not(:disabled) { transform: none; } }
+[data-argent-vue="factures"] [data-fe-entree] { margin-top: 0; }
+.ars-fe-corps { display: flex; flex-direction: column; gap: 4px; padding: 0 var(--n-marge, 16px) 16px; }
+.ars-fe-corps [data-fe-carte] > div { padding-left: 0 !important; padding-right: 0 !important; }
+.ars-fe-titre { display: flex; align-items: center; gap: 10px; font: var(--n-t-section, 700 15px/20px system-ui); color: var(--n-encre, #000); }
+.ars-fe-etape { display: grid; place-items: center; flex: 0 0 auto; width: 26px; height: 26px; border-radius: 999px; background: var(--n-carte-2, #E9E9E9); color: var(--n-encre, #000); font: var(--n-t-legende-fort, 600 12px/16px system-ui); font-variant-numeric: tabular-nums; }
+.ars-fe-savoir { margin-top: 12px; border-top: 1px solid var(--n-trait, #E2E2E2); }
+.ars-fe-savoir > summary { min-height: 44px; display: flex; align-items: center; font: var(--n-t-corps-fort, 600 14px/20px system-ui); color: var(--n-encre, #000); cursor: pointer; }
+.ars-fe-savoir > summary:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; }
+.ars-fe-savoir[open] { display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
+.ars-fe-rangee { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 12px 14px 12px 12px; border-radius: var(--n-r-carte, 12px); border: 1px solid var(--n-bord, #D6D6D6);
+  background: var(--n-carte, #F3F3F3); box-shadow: var(--n-ombre-carte, none); color: var(--n-encre, #000); text-align: left; cursor: pointer; font: inherit; transition: transform 90ms ease, background-color 120ms ease; -webkit-tap-highlight-color: transparent; }
+.ars-fe-rangee:active { transform: scale(.98); background: var(--n-appui, #E6E6E6); }
+.ars-fe-rangee:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; }
+.ars-fe-rangee .ars-tuile-ic { flex: 0 0 auto; }
+.ars-fe-rangee-titre { flex: 1 1 auto; min-width: 0; font: var(--n-t-corps-fort, 600 14px/20px system-ui); color: var(--n-encre, #000); }
+.ars-fe-rangee-etat { flex: 0 0 auto; padding: 3px 10px; border-radius: 999px; background: var(--n-carte-2, #E9E9E9); color: var(--n-encre, #000); font: var(--n-t-legende-fort, 600 12px/16px system-ui); white-space: nowrap; }
+.ars-fe-rangee-etat.is-pret { background: var(--n-vert-fond, #DDF4E6); color: var(--n-vert, #17744A); }
+.ars-fe-rangee-chevron { flex: 0 0 auto; color: var(--n-encre-3, #8A8A8A); display: grid; place-items: center; }
+@media (prefers-reduced-motion: reduce) { .ars-fe-rangee { transition: none; } .ars-fe-rangee:active { transform: none; } }
+.v2-fac .ars-fac-heros > details.vrm-pourquoi { align-self: center; }
+.vrm-stva .vrm-stva-pourquoi summary { min-height: 36px; }
+.vrm-stva { padding-bottom: 8px; }
+.ars-fe-savoir-p { margin: 0; font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, #555); }
+/* (4 déc., audit-site-3) Un renvoi (« Voir » de la clôture, « dater dans… ») amène la carte EN HAUT de l'écran : son titre
+   ne passe plus sous la barre du haut (iPhone : 50 px de barre). Banc cloture-portes. */
+.vrm-argent :is(.vrm-repli, [data-statut-carte], .vrm-compta-q) { scroll-margin-top: 72px; }

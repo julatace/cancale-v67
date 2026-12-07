@@ -96,7 +96,10 @@ export function modeDuContenu(c) {
 // Une place posée à la main : le cartouche { vx, vy, vw, v } (fractions de la page
 // AFFICHÉE, coin haut-gauche et largeur ; `v` la variante), la mention { vx, vy, vw }.
 export const placeValide = (p) => _objT(p) && [p.vx, p.vy, p.vw].every(_finiT) && p.vw > 0 && p.vw <= 1.0001 && p.vx > -0.0001 && p.vy > -0.0001 && p.vx < 1 && p.vy < 1;
-const placeLue = (p) => (placeValide(p) ? { vx: +p.vx.toFixed(5), vy: +p.vy.toFixed(5), vw: +p.vw.toFixed(5), v: (p.v | 0) >= 0 && (p.v | 0) <= 2 ? p.v | 0 : 0 } : null);
+// (2 déc., lot bordereau-format) 10 et 11 : les variantes LISIBLES de l'imprimante classique (le N° à 12 mm, App.jsx
+// `CARTOUCHES_LISIBLES`) — gardées telles quelles, sinon un tampon déplacé « pour tous » retomberait au petit cartouche.
+const VARIANTES_GARDEES = [0, 1, 2, 10, 11];
+const placeLue = (p) => (placeValide(p) ? { vx: +p.vx.toFixed(5), vy: +p.vy.toFixed(5), vw: +p.vw.toFixed(5), v: VARIANTES_GARDEES.includes(p.v | 0) ? p.v | 0 : 0 } : null);
 
 // LE réglage lu, toujours complet et valide. `brut` : `vrm_tampons` ; tant qu'il
 // n'a jamais été écrit (null), la MIGRATION reprend ses choix d'avant tels quels :
@@ -180,9 +183,15 @@ export const placesDeForme = (reg, cle) => { const f = reg && reg.formes && reg.
 
 // Ce que le cartouche écrit, d'après les cases. `taille` : lue sur la vente (jamais
 // devinée) ; pas répétée si le titre la porte déjà.
-export function texteDuCartouche(c, { numero = '', titre = '', taille = '' } = {}) {
+// (5 déc., Julien : « reconnaissance par le numéro d'identifiant de l'annonce, jamais par le titre, j'ai plusieurs fois le même
+// article ») SANS N° PROUVÉ, le cartouche n'écrit JAMAIS le titre seul — un titre seul se lit comme une paire reconnue par son
+// titre. Il écrit l'ÉTAT (`sansNum` : « Attente Vinted » pour une vente Vinted, « Sans N° » ailleurs), donné par l'appelant ;
+// sans `sansNum`, rien du titre non plus. Le titre ne paraît qu'À CÔTÉ d'un N° (et seulement si sa case est cochée).
+export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sansNum = '' } = {}) {
   const n = String(numero == null ? '' : numero).trim(), t = String(titre == null ? '' : titre).trim(), tl = String(taille == null ? '' : taille).trim();
   const cc = c || C_A4;
+  // (5 déc.) L'état tient la place du N° : la case N° éteinte, rien ne s'imprime (jamais le titre seul).
+  if (!n) return { numero: '', titre: cc.num ? String(sansNum == null ? '' : sansNum).trim() : '', sansNum: true };
   const tt = cc.titre ? t : '';
   let titreOut = tt;
   if (cc.taille && tl) {

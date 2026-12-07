@@ -139,16 +139,24 @@ function juger(x) {
   // (16 nov., audits-vert-main) UNE exception écrite : le film de la page d'accueil PUBLIQUE (lot 146, 15 nov.,
   // décision de Julien : 39 s tournées dans la vraie app, données inventées, muette, sous-titres 5 langues),
   // borné au même poids qu'une vidéo d'aide, et chargé par la seule page d'accueil (jamais par l'app).
-  const FILM_ACCUEIL = path.join('public', 'accueil', 'film-45s.mp4');
-  const filmOk = (f) => f === FILM_ACCUEIL && fs.statSync(path.join(RAC, f)).size <= POIDS_MAX;
-  dit(!ailleurs.some((f) => f === FILM_ACCUEIL && !filmOk(f)), `le film de l'accueil public pèse 1,5 Mo au plus`);
+  // (1er déc., accueil-public) La vidéo de l'accueil vit dans UNE constante (src/accueil/video.js : MP4 H.264 + WebM) :
+  // ses fichiers, et eux seuls, sont permis, chacun borné au même poids (audit-accueil-video juge le reste).
+  const constVideo = (() => { try { return fs.readFileSync(path.join(RAC, 'src', 'accueil', 'video.js'), 'utf8'); } catch (_) { return ''; } })();
+  const FILMS_ACCUEIL = [...constVideo.matchAll(/^\s*(?:mp4|webm):\s*'\/(accueil\/[\w.-]+\.(?:mp4|webm))'/gm)].map((m) => path.join('public', m[1]));
+  const FILM_ACCUEIL = FILMS_ACCUEIL[0] || path.join('public', 'accueil', 'film-45s.mp4');
+  const filmOk = (f) => FILMS_ACCUEIL.includes(f) && fs.statSync(path.join(RAC, f)).size <= POIDS_MAX;
+  dit(FILMS_ACCUEIL.length >= 1 && !ailleurs.some((f) => FILMS_ACCUEIL.includes(f) && !filmOk(f)), `le film de l'accueil public (chaque format) pèse 1,5 Mo au plus`);
   for (let i = ailleurs.length - 1; i >= 0; i--) if (filmOk(ailleurs[i])) ailleurs.splice(i, 1);
   dit(!ailleurs.length, `aucune autre vidéo dans public/ (poids du dépôt)${ailleurs.length ? ' — ' + ailleurs.join(', ') : ''}`);
   // 3. Rien au démarrage.
   // (16 nov.) Le lecteur du film de l'accueil public (src/accueil/AccueilVideo.jsx) : son seul fichier, jamais /aide/videos,
   // jamais préchargé en entier (`preload="metadata"`), et monté par la seule page d'accueil (src/Accueil.jsx).
   const LECTEUR_ACCUEIL = path.join('src', 'accueil', 'AccueilVideo.jsx');
-  const lecteurOk = (f, t) => f === LECTEUR_ACCUEIL && !/\/aide\/videos/.test(t) && (t.match(/\.mp4['"`]/g) || []).length === 1 && /src="\/accueil\/film-45s\.mp4"/.test(t) && /preload="metadata"/.test(t) && !/preload="auto"/.test(t);
+  // (1er déc.) Le lecteur lit la constante (jamais un chemin en dur) et ne précharge RIEN (`preload="none"`) ; la constante
+  // est le seul autre fichier qui nomme un .mp4.
+  const CONST_ACCUEIL = path.join('src', 'accueil', 'video.js');
+  const lecteurOk = (f, t) => (f === CONST_ACCUEIL && !/\/aide\/videos/.test(t) && (t.match(/\.mp4['"`]/g) || []).length === 1)
+    || (f === LECTEUR_ACCUEIL && !/\/aide\/videos/.test(t) && !/\.mp4['"`]/.test(t) && /src=\{VIDEO\.mp4\}/.test(t) && /preload="none"/.test(t) && !/preload="(?:auto|metadata)"/.test(t));
   const ecrivent = Object.entries(x.sources).filter(([f, s]) => f !== path.join('src', 'aideVideos.js') && /\/aide\/videos|\.mp4['"`]/.test(s) && !lecteurOk(f, s)).map(([f]) => f);
   dit(!ecrivent.length, `/aide/videos n'est écrit que dans src/aideVideos.js${ecrivent.length ? ' — aussi : ' + ecrivent.join(', ') : ''}`);
   const importent = Object.entries(x.sources).filter(([, s]) => /from ['"][./]*aideVideos\.js['"]/.test(s)).map(([f]) => f);

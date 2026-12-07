@@ -50,6 +50,13 @@ export default {
   "reglages.bilanMois.on": "Monatsübersicht per E-Mail: an",
   "reglages.bilanMois.off": "Monatsübersicht per E-Mail: aus",
   "reglages.bilanMois.rate": "Auswahl nicht gespeichert — versuche es gleich noch einmal.",
+  "reglages.bilanSemaine.titre": "Deine Woche per E-Mail",
+  "reglages.bilanSemaine.pasSu": "Noch nicht bekannt — versuche es später noch einmal.",
+  "reglages.bilanSemaine.nonConfigure": "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet: Es wird nichts gesendet.",
+  "reglages.bilanSemaine.sous": "Montagmorgen: Verkäufe, verkauft, Gewinn, zu versendende und abzuholende Pakete.",
+  "reglages.bilanSemaine.dernier": "Zuletzt gesendet: Woche vom {semaine}.",
+  "reglages.bilanSemaine.on": "Deine Woche per E-Mail: an",
+  "reglages.bilanSemaine.off": "Deine Woche per E-Mail: aus",
   "photoDouble.journee1": "Gleiches Foto in zwei Anzeigen",
   "photoDouble.journeeN": "{n} Fotos in mehreren Anzeigen",
   "photoDouble.segment": "Doppelte"

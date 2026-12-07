@@ -1,6 +1,13 @@
 // es · Patrocinio al 20 % (25 nov.) : src/parrainage/EcranParrainage.jsx.
 export default {
   "parrain.titre": "Patrocinio",
+  "parrain.carte.titre": "Invita a un vendedor, gana un {pct} % cada mes",
+  "parrain.carte.phrase": "Tiene un −{remise} % en su 1.er mes.",
+  "parrain.carte.invites": "Invitados",
+  "parrain.carte.payants": "De pago",
+  "parrain.carte.gagne": "Ganado",
+  "parrain.carte.partager": "Compartir mi enlace",
+  "parrain.carte.masquer": "Ocultar el apadrinamiento",
   "parrain.entree.desc": "−10 % para tu ahijado, 20 % para ti",
   "parrain.heros.titre": "Ganado en total",
   "parrain.heros.mois": "Este mes: {m}",

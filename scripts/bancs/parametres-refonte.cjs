@@ -108,9 +108,7 @@ const remonter = async (pg) => { for (let i = 0; i < 3; i++) { const b = pg.loca
           dit(e0.cats[e0.cats.length - 1] === 'donnees', `S ${tag} : « Sécurité des données » (l’expert) est à part, en dernier`, e0.cats);
         } else {
           dit(e0.cats.length === 10, `S ${tag} : le sommaire porte les dix catégories`, e0.cats);
-          // (1er déc., parametres-pro — Julien : « quand on descend c'est le côté gauche qui descend ») Comme les Réglages du Mac :
-          // UNE section à la fois dans le volet de droite (qui défile seul) ; la colonne de gauche les porte toutes.
-          dit(e0.sections.length === 1, `S ${tag} : une section ouverte à droite, la colonne porte les autres`, e0.sections);
+          dit(e0.sections.length === 10, `S ${tag} : les dix catégories sont dépliées à droite`, e0.sections);
         }
       }
       // ── A. « Tout va bien ? » en tête ──
