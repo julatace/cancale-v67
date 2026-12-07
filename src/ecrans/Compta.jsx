@@ -3040,7 +3040,9 @@ const amenerCompta = (trouver) => {
         const d = trouver();
         if (d && d.isConnected) {
           const b = d.getBoundingClientRect();
-          if (b.top < 0 || b.top > window.innerHeight * 0.5) d.scrollIntoView({ block: 'start' });
+          // (7 déc., train) Au téléphone le grand titre se replie APRÈS le défilement : la carte remontait sous la barre
+          // du haut (CI : « haut 27 » puis « 36 », < 44 px). Sous la barre compte comme « pas arrivée » : on y revient.
+          if (b.top < 44 || b.top > window.innerHeight * 0.5) d.scrollIntoView({ block: 'start' });
         }
       }
     } catch (_) {}

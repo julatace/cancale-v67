@@ -2820,3 +2820,46 @@ chemin d'envoi) ; `--prouve` : 4 mutations rouges. `audit-favoris-auto` et `audi
 lue (la base de production n'est pas joignable depuis cette session) ; avec la 5.561, la requête refusée est dans l'infobulle de la
 pause (« ⏸ Pause Vinted »).
 **Geste de Julien** : installer 5.561 dans CHAQUE profil Chrome (remplacer le dossier, ⟳).
+
+## 7 déc. 2026 — « Pause Vinted · 403 » au premier favori, onglets en trop : favoris COMME VINTEX (ext. 5.568.0)
+
+**Signalement** (Julien, 7 déc. 18:34) : « Messages aux favoris », 7 messages avec offre, « 0 sur 7 envoyés », carte « Pause Vinted ·
+Reprise 18:49 · 403 » (« la pause est pas normale ») ; « ça ouvre des onglets alors qu'il y en a déjà de disponibles ». Puis sa
+décision : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire » (capture VRM Observateur 2.1.0 de Vintex, 17:45–17:48 UTC).
+
+**Mesuré dans la base (lecture seule)** : compte 3175765377, extension 5.565.0 installée vers 17:34:15 UTC ; place d'un favori
+réservée à 17:34:47.604, prudence posée 540 ms plus tard, depuis `vintedPageFavori`, puis la pause de 15 min. À ce moment la seule
+écriture possible était la PREMIÈRE : `POST api.vinted.fr/messaging/main/inquiries`, partie de la page. `securite_etat` : robot nul
+⇒ pas DataDome, un 403 de l'application Vinted. Le corps de la réponse n'était jamais gardé : la raison exacte (jeton, refus métier
+sur cet acheteur, restriction) **reste incertaine**. Le serveur VRM ne répond jamais 403 sur ce chemin (porte de version : 426/503).
+
+**Différences VRM ↔ Vintex relevées** (étape par étape) :
+- routes, hôtes, méthodes et clés des corps : déjà identiques (inquiries → GET conversation → GET transaction → offre → message) ;
+- **onglets** : VRM OUVRAIT un onglet épinglé sur /inbox même avec des onglets vinted.fr ouverts, et les requêtes partaient du
+  PREMIER onglet du domaine (pas forcément celui de travail) ; Vintex fait tout dans UN onglet déjà ouvert ;
+- **écarts** : VRM attendait 8–20 s entre l'offre et le message, et le temps d'écriture se plaçait entre les deux ; Vintex : ~0,8 s,
+  2–4 s, 0,3–0,6 s, message aussitôt après l'offre ; le temps d'écriture passe maintenant AVANT la demande ;
+- Vintex relit la boîte (GET inbox) et appelle `user_favourites/toggle` : **pas copié** (on ne sait pas ce que c'est) ;
+- noms des en-têtes : inconnus (Observateur 2.1) — l'Observateur 2.2.0 (PR #1839) les relève.
+
+**Fait (5.568.0)** :
+- `adopterOngletTravail` / `choisirOngletAdopte` : un onglet vinted.fr du domaine du compte (cookie revérifié par
+  `pageVintedPour`) devient l'onglet de travail — de préférence celui où il a touché (un geste qui navigue préfère un autre) ;
+  on n'en OUVRE un que s'il n'y en a aucun ; un adopté n'est jamais épinglé ni fermé par VRM ; pour le reste il est tenu comme
+  avant (`travailtenu` : déchargé ⇒ rechargé AVANT de chercher la page du compte, parti ⇒ ramené, perdu pendant un geste ⇒ rouvert
+  une fois même si c'était son seul onglet Vinted, fermé par lui ⇒ arrêt dit, « fermé » jugé avant « aucun onglet » dans la file) ;
+- `pageFavoriPour` : toutes les requêtes d'un favori partent de l'onglet de travail ;
+- `PAUSES_FAVORI` aux écarts de Vintex, toujours tirés au hasard ; le délai au hasard ENTRE deux personnes (20–60 s, son réglage)
+  et toutes les gardes (plafonds, sas, prudence, pause sur TOUT 403/429) inchangés ;
+- **diagnostic du refus** : `noterRefusVinted` (requeteVinted et `constaterFormulaire`) garde les 10 derniers refus 4xx de Vinted :
+  route, méthode, origine (page / fond / page-vue), onglet (travail / adopté / autre), source du jeton, présence de x-anon-id, NOMS
+  des en-têtes envoyés, type de réponse, clés, code court, message masqué (balises, e-mails, nombres, citations ; 120 car.) — jamais
+  un jeton, un uuid, un pseudo ni un texte ; journal « 🔎 403 POST api /messaging/main/inquiries · page · … » ; publié sur la ligne
+  `refus_vinted_{compte}_{navigateur}` (lue par Claude au prochain refus) ; compteur en minuscules.
+
+**Preuves** : `scripts/audit-favoris-un-onglet-vintex.cjs` (U1–U7d, vrai background.js : rouge sur main, 8 mutations rouges) ;
+`audit-onglet-travail-tenu` réécrit pour l'onglet adopté (« aucun onglet créé »), + T6 à deux onglets, 4 mutations de plus, toutes
+rouges ; `audit-comme-bleam` R8/F15/F16, `audit-favoris-sas` S9, `audit-favoris-discretion` D5a suivent la décision.
+
+**Geste de Julien** : installer 5.568.0 dans CHAQUE profil Chrome. Au prochain 403, rien à copier : la ligne `refus_vinted_*` est
+publiée seule (et la ligne « 🔎 403 … » est dans l'activité du panneau, à copier s'il le veut).
