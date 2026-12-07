@@ -40,7 +40,9 @@ function regles(id, src) {
       // (17 nov.) Trois liens : le bouton VML d'Outlook, le bouton HTML, le lien de secours.
       // (1er déc., v4) Deux liens : le bouton VML d'Outlook et le bouton HTML — plus de lien brut de secours.
       const hrefs = [...bloc.matchAll(/href="([^"]+)"/g)].map((x) => x[1]).filter((h) => h !== 'https://vrm.center');
-      exige(hrefs.length === 2 && hrefs.every((h) => h === m.lien), `${nom} : le bouton (VML + HTML) doit pointer sur ${m.lien}`);
+      // (7 déc., accueil-parfait) Le lien de récupération porte la langue de SON bloc (`&amp;l=<langue>`) : la page s'ouvre dans la langue de l'e-mail.
+      const lienAttendu = m.id === 'recovery' ? `${m.lien}&amp;l=${nom}` : m.lien;
+      exige(hrefs.length === 2 && hrefs.every((h) => h === lienAttendu), `${nom} : le bouton (VML + HTML) doit pointer sur ${lienAttendu}`);
       exige(new RegExp(`data-vv="plein"[^>]*bgcolor="${VERRE.plein}"`).test(bloc) && new RegExp(`line-height:${VERRE.hauteurBouton}px`).test(bloc) && (bloc.match(/data-vv="plein"/g) || []).length === 1, `${nom} : UN bouton de ${VERRE.hauteurBouton} px absent`);
       exige(/<v:roundrect\b[^>]*href="/.test(bloc), `${nom} : le bouton à toute épreuve d’Outlook (VML) absent`);
       exige(!bloc.includes(SECOURS[nom]), `${nom} : une URL brute de secours est revenue (v4 : aucune)`);
