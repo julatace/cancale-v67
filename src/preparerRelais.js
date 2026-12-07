@@ -18,6 +18,7 @@
 //  Module PUR (sauf la mémoire de séance, sur l'appareil) : l'écran et le banc
 //  `preparer-relais.cjs` lisent les mêmes fonctions.
 // ════════════════════════════════════════════════════════════════════════════
+import { trierCodesParPoint } from './retraitsVue.js';
 
 // L'ordre d'une séance : celui de la liste à l'ouverture ; un colis qui arrive
 // pendant la séance s'ajoute À LA FIN (rien ne saute de place sous ses yeux). Un
@@ -48,14 +49,12 @@ export function progression(ordre, index, faits) {
 }
 
 // ── MODE RELAIS : l'ordre au comptoir ─────────────────────────────────────────
-// Les colis d'un même point se suivent (on est à UN comptoir), les points dans
-// l'ordre de leur premier colis ; dans un point, l'ordre reçu (le plus pressé
-// d'abord, celui de la colonne). Aucun colis n'est écarté ni ajouté.
+// Les colis d'un même point se suivent (on est à UN comptoir). (7 déc., Julien : « Pour les codes de retrait, tri quand même,
+// par point de relais s'il te plaît et par transporteur ») les points par leur NOM (sans accents ni casse), le point pas lu en
+// dernier ; dans un point, par transporteur (pas dit en dernier) ; puis l'ordre reçu. Aucun colis n'est écarté ni ajouté
+// (src/retraitsVue.js `trierCodesParPoint`, la même règle que la liste « À retirer »).
 export function ordreRelais(colis) {
-  const L = Array.isArray(colis) ? colis.filter(Boolean) : [];
-  const rang = new Map();
-  L.forEach((c) => { const p = cleDuPoint(c); if (!rang.has(p)) rang.set(p, rang.size); });
-  return L.map((c, i) => ({ c, i })).sort((a, b) => (rang.get(cleDuPoint(a.c)) - rang.get(cleDuPoint(b.c))) || (a.i - b.i)).map((x) => x.c);
+  return trierCodesParPoint(colis);
 }
 export const cleDuPoint = (c) => String((c && c.lieu) || '').trim().toLowerCase() || '—';
 

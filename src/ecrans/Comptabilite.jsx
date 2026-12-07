@@ -21197,7 +21197,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const t = (x.src && x.src.t) || null, o = (x.src && x.src.o) || null;
       const qr = t ? qrVivant(t) : (o ? (qrImage(relaisDe(o)) || '') : '');
       out.push({ cle: x.cle, ident: t ? identRetraitEmail(t) : identRetraitVinted(o), titre: x.nom || 'Colis à retirer', photo: x.photo || null,
-        lieu: x.lieuNom || '', adresse: x.lieuAdresse || '', code: x.code || '', code2: x.code2 || '', desaccord: x.codesDesaccord || null, qr, suivi: t ? (suiviDeLigne(t) || '') : '', src: x.src });
+        lieu: x.lieuNom || '', adresse: x.lieuAdresse || '', transporteur: x.transporteur || '', code: x.code || '', code2: x.code2 || '', desaccord: x.codesDesaccord || null, qr, suivi: t ? (suiviDeLigne(t) || '') : '', src: x.src });
     }
     return out;
   };

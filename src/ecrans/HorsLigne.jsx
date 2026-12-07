@@ -286,7 +286,7 @@ function JourneeHorsLigne({ uid, tab }) {
         <LigneEtatHorsLigne at={photo.at} maintenant={maintenant}/>
         {tete(tr('journee.retirer'), photo.nRetirer)}
         {photo.retirer.length ? <div className="vrm-pas-a-pas-rangee" data-relais-rangee="hors-ligne"><Bouton variante="secondaire" icone="qr" data-relais-ouvrir="photo" onClick={() => setRelaisHL(true)} style={{ minHeight: 44 }}>{tr('journee.modeRelais')}</Bouton></div> : null}
-        {relaisHL ? <ModeRelais Photo={PhotoVinted} horsLigne vueA={photo.at} colis={photo.retirer.map((r, i) => ({ cle: 'hl:' + (r.id || r.cle || r.tx || i), ident: r.id || '', titre: r.titre || (r.transporteur ? tr('journee.colis2', { transporteur: String(r.transporteur) }) : 'Colis'), lieu: r.lieu || '', code: r.code || '',
+        {relaisHL ? <ModeRelais Photo={PhotoVinted} horsLigne vueA={photo.at} colis={photo.retirer.map((r, i) => ({ cle: 'hl:' + (r.id || r.cle || r.tx || i), ident: r.id || '', titre: r.titre || (r.transporteur ? tr('journee.colis2', { transporteur: String(r.transporteur) }) : 'Colis'), lieu: r.lieu || '', transporteur: r.transporteur || '', code: r.code || '',
             desaccord: r.desaccord || null, suivi: r.suivi || '', qr: /^data:image\//i.test(String(r.qr || '')) ? r.qr : '', sansQrHorsLigne: !!r.qr && !/^data:image\//i.test(String(r.qr || '')) }))}
           note={`Aucun colis à retirer à ${quand}.`} onFermer={() => setRelaisHL(false)} Retour={FermeAuRetour} Icon={Icon} zIndex={Z_CONFIRMATION - 4}/> : null}
         <div data-hl-retirer={photo.nRetirer}>

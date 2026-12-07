@@ -197,3 +197,49 @@ export function grouperBandes(points) {
     // un transporteur pas su passe après les nommés à date égale
     .sort((a, b) => parRecent(a.cle, b.cle) || (a.transp ? 0 : 1) - (b.transp ? 0 : 1) || String(a.transp).localeCompare(String(b.transp)));
 }
+
+// ── LE TRI PAR POINT RELAIS, PUIS PAR TRANSPORTEUR (7 déc., Julien : « Pour les codes de retrait, tri quand même, par point de
+// relais s'il te plaît et par transporteur ») ─────────────────────────────────────────────────────────────────────────────────
+// Une présentation seulement : les points sont ceux de `pointsARetirer` (un point = une carte, PAR SON ADRESSE — jamais par la
+// ressemblance des noms), les colis ceux que la carte montre (`colisDuPoint` : comptés + « à vérifier » qui gardent un code) ;
+// aucun colis n'est écarté, aucun n'est fusionné. L'ordre est PRÉVISIBLE :
+//   · les points par leur NOM (ordre alphabétique, sans accents ni casse), puis leur ville, puis leur clé (stable) ; un point sans
+//     nom se range par son adresse ; le point INCONNU (lieu pas lu) en dernier, toujours visible (« Point relais inconnu ») ;
+//   · dans un point, un sous-groupe par TRANSPORTEUR du colis (`x.transporteur`, le sien — jamais deviné d'après le point), par
+//     son nom affiché ; un transporteur pas dit en dernier ;
+//   · dans un transporteur, le plus RÉCENT en haut (4 déc., `dateRangeColis`), la date inconnue en bas, puis l'ordre reçu.
+// Rend [{ p, inconnu, cle, transporteurs: [{ transp, colis: [x…] }], colis: [x…] }] (`colis` : tous, dans l'ordre affiché).
+export const normTri = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+export const transporteurDuColis = (x) => { const t = String((x && x.transporteur) || '').trim(); return t && t !== 'autre' ? t : ''; };
+const pointInconnu = (p) => !!(p && (p.inconnu || (!String(p.nom || '').trim() && !String(p.adresse || '').trim() && !String(p.rue || '').trim())));
+export const nomTriPoint = (p) => normTri((p && (p.nom || p.adresse || p.rue || p.ville)) || '');
+const compareTexte = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+export function grouperParPointTransporteur(points, { nomTransporteur = (k) => k } = {}) {
+  const nomT = (k) => { if (!k) return ''; let n = ''; try { n = nomTransporteur(k) || ''; } catch (_) { n = ''; } return normTri(n || k); };
+  const out = [];
+  (points || []).forEach((p, rang) => {
+    const d = colisDuPoint(p);
+    const tous = [...d.comptes, ...d.verif];
+    if (!tous.length) return;
+    const parT = new Map();
+    tous.forEach((x, i) => { const t = transporteurDuColis(x); if (!parT.has(t)) parT.set(t, []); parT.get(t).push({ x, i, k: dateRangeColis(x).ms }); });
+    const transporteurs = [...parT.entries()]
+      .sort(([a], [b]) => (a ? 0 : 1) - (b ? 0 : 1) || compareTexte(nomT(a), nomT(b)) || compareTexte(a, b))
+      .map(([transp, l]) => ({ transp, colis: l.sort((a, b) => parRecent(a.k, b.k) || a.i - b.i).map((o) => o.x) }));
+    out.push({ p, rang, inconnu: pointInconnu(p), cle: String((p && (p.cle || p.numero)) || rang), transporteurs, colis: transporteurs.flatMap((t) => t.colis) });
+  });
+  return out.sort((a, b) => (a.inconnu ? 1 : 0) - (b.inconnu ? 1 : 0)
+    || compareTexte(nomTriPoint(a.p), nomTriPoint(b.p))
+    || compareTexte(normTri(a.p && a.p.ville), normTri(b.p && b.p.ville))
+    || compareTexte(a.cle, b.cle) || a.rang - b.rang)
+    .map(({ rang, ...g }) => g);   // eslint-disable-line no-unused-vars
+}
+// La même règle sur une liste PLATE de codes (mode relais, hors ligne) : { lieu, transporteur } par colis. Le lieu écrit range
+// (sans accents ni casse), le lieu pas lu en dernier ; puis le transporteur (pas dit en dernier) ; puis l'ordre reçu.
+export function trierCodesParPoint(colis, { nomTransporteur = (k) => k } = {}) {
+  const L = Array.isArray(colis) ? colis.filter(Boolean) : [];
+  const nomT = (k) => { if (!k) return ''; let n = ''; try { n = nomTransporteur(k) || ''; } catch (_) { n = ''; } return normTri(n || k); };
+  return L.map((c, i) => ({ c, i, l: normTri(c.lieu), t: transporteurDuColis(c) }))
+    .sort((a, b) => (a.l ? 0 : 1) - (b.l ? 0 : 1) || compareTexte(a.l, b.l) || (a.t ? 0 : 1) - (b.t ? 0 : 1) || compareTexte(nomT(a.t), nomT(b.t)) || a.i - b.i)
+    .map((o) => o.c);
+}
