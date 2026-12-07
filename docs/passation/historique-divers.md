@@ -2919,16 +2919,22 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **6 déc. · Contrôle de prod rouge depuis le 5 déc.** : `stats.js` pose le script Vercel Web Analytics seulement s'il est servi (404 texte ⇒ erreur console). Geste : Web Analytics sur Vercel (facultatif).
 - **6 déc. · Paramètres refaits** : 8 catégories, noms clairs, haut de page (#1801 #1810 #1812) ; `sombre` retiré avec la dernière branche !designV2 · `2026-12-06-parametres-proposition.md` · geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (7 déc., fix-premiere-connexion)
 - **6 déc. · Favoris : la veille ne recharge plus Vinted, ext. 5.561.0** : pendant une série, veille arrêtée (plus d'onglet rechargé), autres profils attendent · `historique-favoris-messages.md` · geste : installer 5.561.0.
 - **7 déc. · Favoris Vinted : extension < 5.561 refusée par le serveur** (rien ne part ; `audit-favoris-version-min`) · `historique-favoris-messages.md` · geste : 5.561 dans chaque profil.
 - **7 déc. · Vestiaire J'aime : aucun envoi n'était jamais parti** (jeton en objet), ext. 5.562.0 · `historique-vestiaire.md` · geste : installer 5.562.0.
 - **7 déc. · Ventes : l'instantané à part est retiré** (photo de Julien : chiffres chevauchés, carte qui débordait) ; la copie de l'écran ou le chargement ordinaire · `historique-interface-stock.md` · geste : aucun.
 
+### Déplacé tel quel de CLAUDE.md §9 (7 déc., accueil-parfait)
+- **7 déc. · Première connexion : langue, prénom, parrain gardés** (navigateur neuf : plus rien d'avant compte effacé ; un autre vendeur ⇒ tout part) ; e-mail dans la langue affichée ; erreurs et code traduits · `historique-securite-base-serveur.md` · geste : aucun.
+- **7 déc. · E-mails premium (reprend #1679)** : e-mails envoyés = carte sur toile, chiffre en affiche ; écran E-mails = sorte en badge, n° de suivi/commande en évidence · `2026-12-03-emails-premium.md` · geste : recoller les modèles Supabase.
 ### Déplacé tel quel de CLAUDE.md §9 (7 déc., train de mise en ligne, pour rester sous 60 Ko)
 - **7 déc. · E-mail « Ta semaine » : ventes et vendu à « — » à côté de 4 colis** : le bilan serveur ignorait les ventes vues par e-mail (liste figée depuis le 23 nov.) ; comptées comme l'app, « — » expliqué, garde-fou (`bilan-coherence.js`, contrôle `bilan-retenu`), logo sur plaque · `historique-compta-urssaf-abonnement.md` · geste : aucun.
 - **7 déc. · Extension 5.564.0 : 17 défauts de la revue corrigés** (republication : quota, plafond, « fait » sur un échec, arrêt avant le clic ; favoris : registre, relance, jeton ; ventes : bordereau d'une vente revenue, fermée ≠ vendue ; panneau traduit) · `historique-vinted-extension.md` · geste : installer 5.564.0.
 
+### Déplacé tel quel de CLAUDE.md §9 (7 déc., train de mise en ligne, pour rester sous 60 Ko)
+- **7 déc. · Ext. 5.565.0 = train #1675** : pause favoris sur 429/403 (#1622), versement Vestiaire (#1601), achats d'un autre outil (#1635, éteint) · `2026-12-03-train-extension.md` · geste : installer 5.565.0.
 
 ### Déplacé tel quel de CLAUDE.md §9 (7 déc., republier comme Vintex, pour rester sous 60 Ko)
 - **7 déc. · Tout supprimer un compte Vinted** : deux temps, nom tapé, copie avant ; N° et compta gardés · `2026-12-01-compte-tout-supprimer.md`.
-- **7 déc. · Ext. 5.565.0 = train #1675** : pause favoris sur 429/403 (#1622), versement Vestiaire (#1601), achats d'un autre outil (#1635, éteint) · `2026-12-03-train-extension.md` · geste : installer 5.565.0.
