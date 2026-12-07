@@ -80,6 +80,7 @@ const MUTATIONS = {
   'relu-un-essai': ["for (let k = 0; k < 3; k++) {\n    await pauseFavori('relire', uid);", "for (let k = 0; k < 1; k++) {\n    await pauseFavori('relire', uid);"],
   'rien-apres-offre': ["if(offreFaiteIci){noterDiag('favori_req_message_apres_offre_rien');", "if(false){"],
   'envoye-sans-relecture': ["const vuR=parRep?true:await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));", "const vuR=true;"],
+  'frein-garde-registre': ["else if(r&&!r.rienParti&&(r.pause||(Number(r.status)>=400&&Number(r.status)<500)))await effacerRegistreFavori", "else if(false)await effacerRegistreFavori"],
   'chemin-interface-par-defaut': ["return v === 'interface' ? 'interface' : 'requetes'; } catch (_) { return 'requetes'; } }", "return v === 'requetes' ? 'requetes' : 'interface'; } catch (_) { return 'interface'; } }"],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -341,6 +342,11 @@ const court = (f, r) => JSON.stringify({ r: r && (r.json || r.erreur), v: f.j.vi
     f.store.vrmFavoriAttente = { 'dddddddd-dddd-4ddd-8ddd-dddddddddddd': { uid: UID, convId: UUID, texte: "Bonjour, l'article te plaît toujours ?", itemId: '101', recipientId: '201', requetes: true, jusqua: Date.now() - 1000, suivi: 's' } };
     const nEnv = await f.ctx.reprendreMessagesFavoris();
     dit(ecr(f).filter((x) => /replies$/.test(x.chemin)).length === 1 && nEnv === 1, 'V59 la reprise après un worker tué relit avec la même tolérance ⇒ « envoyé »', JSON.stringify({ nEnv, appels: f.appels })); }
+  // 7 déc. (5.563) : un message REFUSÉ par Vinted en 429/403 (frein) n'a rien créé ⇒ le registre « jamais deux fois » est rendu ;
+  //    sinon le favori reste « Déjà contacté » et ne reçoit jamais son message.
+  const regM = (f) => { const u = ((f.store || {}).vrmFavorisFaits || {})[UID] || {}; const e = u['101:201']; return !!(e && e.m); };
+  for (const st of [429, 403]) { const f = monter(Object.assign({}, MESUREE, { reponse: { status: st, body: { code: st } } })); const r = await jouer(f);
+    dit(res(r).resultat === 'refuse' && ecr(f).some((x) => /replies$/.test(x.chemin)) && !regM(f), `V60 message refusé ${st} (frein) ⇒ le registre « message parti » est effacé (rien n'est parti)`, court(f, r) + JSON.stringify((f.store || {}).vrmFavorisFaits)); }
   { const src = fs.readFileSync(BG, 'utf8'); const tc = src.slice(src.indexOf('async function tickFavorisCarte'), src.indexOf('async function favorisPourCarte')); const pi = src.slice(src.indexOf('async function piloteFavorisTick'), src.indexOf('// ══ 5.410 — LA VEILLE DES REPUBLICATIONS'));
     dit(/avecBailFavori\(st\.uid, t\.jeton, \(\) => executerPourAppCoeur/.test(tc) && /avecBailFavori\(uid, tr\.jeton, \(\) => executerPourAppCoeur/.test(pi), 'V43 la carte et le mode auto tiennent le bail de bout en bout'); }
   console.log(ko ? `❌ favoris par requêtes comme Vintex : ${ko} rouge(s), ${ok} vert(s)` : `✅ favoris par requêtes comme Vintex : ${ok} vert(s)`);

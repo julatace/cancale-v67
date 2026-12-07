@@ -23608,7 +23608,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // colis n'est pas su, le geste est d'ouvrir Vinted sur CE compte (la relecture tranche seule) ; (b) liste fraîche, toujours
             // « à envoyer » : seule la vraie date limite manque (aucun e-mail de bordereau ne l'a donnée). </colis-a-verifier-inconnu>
             const fraisV = verif && !luSansDepot ? fraicheurVentesColis(o) : null;
-            const quandJ = luSansDepot ? tr('journee.pasDepose', { nom: nomTransporteur(luSansDepot.carrier) }) : fraisV ? tr('envois.aConfirmer', { compte: fraisV.compte, heures: fraisV.heures == null ? '—' : fraisV.heures }) : verif ? tr('journee.limiteInconnue') : quand;
+            const quandJ = luSansDepot ? tr('journee.pasDepose', { nom: nomTransporteur(luSansDepot.carrier) }) : fraisV ? tr('envois.aConfirmer', { compte: fraisV.compte, depuis: depuisAConfirmer(fraisV.heures) }) : verif ? tr('journee.limiteInconnue') : quand;
             const titreL = presses.length===1 ? `1 colis${verif?' :':''} ${quandJ}` : `${presses.length} colis pressés — le plus urgent${verif?' :':''} ${quandJ}`;
             const subL = `${num}${o.title||''}${qui?` · ${qui}`:''}${p.limite==='estimee'?' · date estimée (vente + 7 j)':''}`;
             // (15 nov., finition) La ligne de Ma journée coupait « Le plus urgent : date estimée… » : elle porte SA

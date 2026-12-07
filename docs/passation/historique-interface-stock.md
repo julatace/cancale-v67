@@ -4055,3 +4055,14 @@ sous la barre ; la case « Bénéfice · mois » d'Aujourd'hui (390) écrit « p
 « À retirer · 0 / Rien à retirer » dit deux fois la même chose ; les libellés des tuiles du Menu portent
 `hyphens: auto` (rien de coupé en français) ; l'avatar « A » des conversations est en partie couvert par la vignette de
 l'article.
+
+## 7 déc. 2026 — Ventes au chargement : l'instantané à part est retiré
+
+Photo de Julien au téléphone (« Regarde quand ça charge ça peut pas être comme ça ») : « Vu à 16:44 » posé sur
+« 453 € vendu », tuiles coupées (« 1 », « 4 », « Ve », « À en »), objectif qui sortait à droite, rangées « Vinted » vides.
+Ce n'était pas la COPIE de l'écran (`src/CopieEcran.jsx`) mais l'ancien instantané de Ventes du 9 nov.
+(`VentesInstantanee`, `src/ColisVentesInstantanes.jsx`), montré quand aucune copie n'était prête : une mise en page à part,
+restée celle d'avant VRM natif. Reproduit au banc (390 px, sombre, lectures tenues, copie effacée).
+Retiré comme celui d'Annonces le 23 nov. : ni montré ni rangé (`CaptureVentes` retiré). Sans copie, Ventes montre son
+squelette ordinaire, à la forme de l'écran. `audit-ecrans-restes` D5 (rouge sur le code d'avant). Le banc
+`colis-ventes-instantanes.cjs` (hors CI) part avec le composant ; `src/colisVentesInstantanes.js` reste (tests unitaires).

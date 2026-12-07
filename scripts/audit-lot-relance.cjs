@@ -140,6 +140,20 @@ dit(mal === 0, 'L5 2 000 relances au hasard : jamais sous le plancher ni sous so
   const n0 = gestes.length;
   const lc = await Fd.ctx.lotsFavorisCarte({ quoi: 'envoyer', receiver: '501', items: ['7001', '7002'], prix: 90, confirme: true }, sender);
   dit(!lc.ok && lc.code === 'deja' && gestes.length === n0, 'L7 un lot déjà proposé (30 j) ne repart jamais', JSON.stringify(lc));
+  // ── L8 (7 déc., 5.563) : les notifications portent depuis le 23 nov. le lien d'APPLICATION (`vintedfr://messaging?item_id=&user_id=`) ──
+  ({ Fd, gestes } = monter(false));
+  const app = (it, us) => `vintedfr://messaging?item_id=${it}&user_id=${us}&portal=fr`;
+  Fd.ctx.apercuCarteFrais = async () => ({ ok: true, apercu: { etat: 'pret', tous: [
+    { id: 'p1', itemId: '7001', pseudo: 'fan_2', prix: 60, date: '2026-11-24' }, { id: 'p2', itemId: '7002', pseudo: 'fan_2', prix: 40, date: '2026-11-24' },
+    { id: 'p3', itemId: '7001', pseudo: 'fan_3', prix: 60, date: '2026-11-24' }, { id: 'p4', itemId: '7002', pseudo: 'fan_3', prix: 40, date: '2026-11-24' } ] } });
+  // p3/p4 : le lien d'une AUTRE annonce que celle du favori ⇒ personne pas prouvée, jamais regroupée.
+  Fd.ctx.liensFavorisNotif = async () => new Map([['p1', app(7001, 601)], ['p2', app(7002, 601)], ['p3', app(9999, 602)], ['p4', app(7002, 602)]]);
+  Fd.ctx.offreAutoReglages = async () => ({ mins: { '7001': 50, '7002': 30 }, achats: {}, refuses: {} });
+  const lp = await Fd.ctx.lotsFavorisCarte({ quoi: 'lire' }, sender);
+  dit(lp && lp.ok && lp.lots.length === 1 && lp.lots[0].receiver === '601' && lp.lots[0].offre.prix === 9000, 'L8 liens d’application : un lot pour la personne aux DEUX favoris (user_id 601) ; une autre annonce dans le lien ⇒ écartée', JSON.stringify(lp));
+  await Fd.ctx.lotsFavorisCarte({ quoi: 'envoyer', receiver: '601', items: ['7001', '7002'], prix: 90, confirme: true }, sender);
+  const ov = gestes.find((x) => x.geste === 'favoriOuvrir');
+  dit(ov && ov.d.receiverId === '601' && ov.d.itemId === '7001' && ov.d.lien === '' && gestes.some((x) => x.geste === 'message'), 'L8 envoi : la ligne cherchée par ses deux identités (aucun lien d’application suivi), message parti', JSON.stringify(gestes));
   console.log(`\n${ko ? '❌' : '✅'} audit-lot-relance : ${ok} verts, ${ko} rouges`);
   if (process.argv.includes('--prouve')) prouver();
   process.exitCode = ko ? 1 : 0;
@@ -157,6 +171,7 @@ function prouver() {
     noteAvant: ["if (!(await noterRelance(uid, cle))) return", "if (false) return"],
     lotConfirme: ["if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : confirme d’abord « Envoyer le lot ».' };", ''],
     lotDeja: ['if (g.deja) return', 'if (false) return'],
+    lienApplication: ["const prof = lien ? lienFavoriProfond(lien) : null;", 'const prof = null;'],
     autoEteint: ["if (!B || !B.relanceOffres || B.relanceOffres.actif !== true) return 0;", 'if (!B) return 0;'],
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lr-mut-'));

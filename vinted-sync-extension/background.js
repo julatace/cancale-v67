@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.562.0';
+const CODE_VERSION = '5.563.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -10676,6 +10676,12 @@ const ligneMarques = (p) => (p.src === 'vinted' ? `photo_marque_${p.uid}` : LIGN
 // La date (ms) d'une photo Vinted : `photo.high_resolution.timestamp` (secondes, présente sur 690 / 693 annonces rangées le
 // 30 nov. ; `created_at_ts` n'est rangé sur aucune). Inconnue ⇒ null : l'annonce n'est pas lue (pas su ≠ récente).
 const dateMs = (v) => { const n = Number(v); if (Number.isFinite(n) && n > 0) return n < 1e11 ? n * 1000 : n; const t = Date.parse(String(v || '')); return Number.isFinite(t) ? t : null; };
+// 5.563 : la date de MISE EN LIGNE (ms) d'une annonce du dressing rangé, dans l'ordre de l'app et du panneau : `created_at_ts`
+//    (jamais rangé en pratique), puis `photo.high_resolution.timestamp` (secondes). Inconnue ⇒ 0 (aucune règle ne la juge « due »).
+function miseEnLigneMs(it) {
+  const ms = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (n < 1e11 ? n * 1000 : n) : 0; };
+  return it ? (ms(it.created_at_ts) || ms(it.photo && it.photo.high_resolution && it.photo.high_resolution.timestamp)) : 0;
+}
 // L'adresse lue : la plus grande que le site donne (la marque est à l'échelle « petit côté = 512 »). Leboncoin : la règle
 // `ad-large` ; Vestiaire : `w=1024` (jamais mesuré sur le vrai site : une adresse refusée ⇒ rien, reprise 24 h après).
 function adresseMarque(src, url) {
@@ -17607,17 +17613,19 @@ async function republierVinted(msg) {
   // de la sécurité des comptes (repos de nuit, journée calme, réveil progressif) ; lancé à l'écran ⇒ `serie`.
   const stop = await gardeStricte(uid, acc, { recu: recuP, secu: { sorte: 'republication', mode: msg.programme === true ? 'programme' : 'serie' } });
   if (stop) return { accepte: false, code: stop.code, raison: stop.error };
+  // 5.563 : un refus AVANT tout envoi (coffre, format) rend la place prise par la garde : rien n'est parti (comme `baisserPrixVinted`).
+  const rien = async (o) => { if (recuP.at) await rendreActions(uid, recuP.at, 1); return o; };
   // 1. SAUVEGARDE COFFRE vérifiée (filet : de quoi tout refaire si besoin).
   let coffre; try { coffre = await sbGet(`app_data?id=eq.coffre_${uid}_${id}&select=data`); } catch (_) { coffre = null; }
-  if (coffre === null) return { accepte: false, code: 'coffre-lecture', raison: "je n'ai pas pu vérifier la sauvegarde — on ne touche à rien" };
+  if (coffre === null) return rien({ accepte: false, code: 'coffre-lecture', raison: "je n'ai pas pu vérifier la sauvegarde — on ne touche à rien" });
   const sauve = coffre && coffre[0] && coffre[0].data;
-  if (!sauve || !(sauve.photos && sauve.photos.length)) return { accepte: false, code: 'coffre-absent', raison: "cette annonce n'est pas encore sauvegardée dans le coffre — passe sur Vinted une fois pour la capturer, puis réessaie (on ne touche à rien sans filet)" };
+  if (!sauve || !(sauve.photos && sauve.photos.length)) return rien({ accepte: false, code: 'coffre-absent', raison: "cette annonce n'est pas encore sauvegardée dans le coffre — passe sur Vinted une fois pour la capturer, puis réessaie (on ne touche à rien sans filet)" });
   // 2. MODÈLE de CETTE annonce appris (sinon on ne devine pas).
   const modele = await lireModeleRepub(id);
-  if (modele === null) return { accepte: false, code: 'modele-lecture', raison: "je n'ai pas pu lire le format — réessaie dans un moment" };
-  if (!modele || !modele.corps) return { accepte: false, code: 'modele-absent', raison: "je n'ai pas encore vu le format de CETTE annonce sur Vinted. Modifie-la une fois à la main (change une virgule et enregistre) — l'extension apprend le format, puis la baisse de prix marchera." };
+  if (modele === null) return rien({ accepte: false, code: 'modele-lecture', raison: "je n'ai pas pu lire le format — réessaie dans un moment" });
+  if (!modele || !modele.corps) return rien({ accepte: false, code: 'modele-absent', raison: "je n'ai pas encore vu le format de CETTE annonce sur Vinted. Modifie-la une fois à la main (change une virgule et enregistre) — l'extension apprend le format, puis la baisse de prix marchera." });
   const built = corpsAvecPrixBaisse(modele.corps, msg.baissePct, msg.plancher, (msg.prix != null || msg.titre != null) ? { prix: msg.prix, titre: msg.titre } : null);
-  if (!built) return { accepte: false, code: 'modele-illisible', raison: "le format appris n'est pas exploitable — refais une modification manuelle" };
+  if (!built) return rien({ accepte: false, code: 'modele-illisible', raison: "le format appris n'est pas exploitable — refais une modification manuelle" });
   // 5.432 : la garde du prix (le nouveau prix contre l'ancien du format appris) — rien ne part sans elle.
   const gpR = await gardePrixEcriture({ sorte: 'prix', site: 'vinted', uid, id, num: msg.num, prixC: Math.round(Number(built.nouveau) * 100), actuelC: Math.round(Number(built.ancien) * 100) || null, mode: msg.auto === true || msg.modifAuto === true ? 'auto' : 'main', confirmeC: msg.gardeConfirmeC });
   if (!gpR.ok) { if (recuP.at) await rendreActions(uid, recuP.at, 1); return { accepte: false, code: gpR.code, garde: gpR.garde, raison: gpR.raison }; }
@@ -26055,6 +26063,9 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(attente){await poserAttenteFavori(attente,null);_favorisAttenteIci.delete(attente);attente=null;}
     const r=await vintedPageFavori(acc,adresseMessagerieApi(acc.domain,`conversations/${uuid}/replies`),{content:texteV,is_personal_data_sharing_check_skipped:false,photo_temp_uuids:null});
     if(r&&r.bailPerdu)await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');   // 5.459.1 (revue 2) : rien n'est parti
+    // 5.563 : refusé net par Vinted (4xx, frein 429/403 compris) ou arrêté avant de partir (pause, vérification) ⇒ rien n'est parti :
+    //    le registre est rendu AVANT `fin` (qui sort sur le frein), sinon le favori resterait « Déjà contacté » sans message.
+    else if(r&&!r.rienParti&&(r.pause||(Number(r.status)>=400&&Number(r.status)<500)))await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');
     {const f=fin(r);if(f)return f;}
     if(r.incertain||!r.status){await noterTexteRecent(uid,texteV);return rep('incertain',0,'reponse_inconnue');}
     if(r.ok){
@@ -29888,7 +29899,9 @@ async function verifierFavorisAVerifier() {
     const msgs = lue && Array.isArray(lue.messages) ? lue.messages : null;
     const plusLoin = !!(lue && (lue.has_more === true || lue.has_more_messages === true || Number(lue.pagination && lue.pagination.total_pages) > 1 || (lue.pagination && lue.pagination.has_next === true)));
     if (L.texteVu === true) parti = true;
-    else if (msgs) { const m = monMessageFavori(msgs, st.uid); if (m === true) parti = true; else if (m === false && !plusLoin) parti = false; }
+    // 5.563 : la même garde que `issueRelectureFavori` — un message écrit dont l'AUTEUR n'est pas lu (forme pas mesurée de la
+    //    nouvelle messagerie) ⇒ « pas su » (auteur), jamais « Pas parti » (qui effacerait le registre « jamais deux fois »).
+    else if (msgs) { const sansAuteur = msgs.some((x) => !x || typeof x !== 'object' || (estEcritFavori(x) && texteMessageFavori(x).trim() && !auteurMessageFavori(x))); const m = monMessageFavori(msgs, st.uid); if (m === true) parti = true; else if (m === false && !plusLoin && !sansAuteur) parti = false; }
     if (parti === null) return pasSu(!msgs ? 'illisible' : plusLoin ? 'incomplete' : 'auteur');
     }
     const r = await apiFavorisCarte(String(st.uid), 'trancher', { notificationId: nid, parti, preuve: 'page' });
@@ -35752,7 +35765,7 @@ async function regleBaisseTickUn() {
     const lies = cmds.filter((c) => c && c.cle === cle);
     if (lies.some((c) => c.etat === 'attente' || c.etat === 'pris')) continue;      // une baisse attend déjà : jamais deux
     const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
-    const mise = Number(it.created_at_ts) > 0 ? Number(it.created_at_ts) * 1000 : 0;
+    const mise = miseEnLigneMs(it);
     const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche, m.vinted_buyprice_by_num), maintenant: t });
     if (due.non) { raisons[due.non] = (raisons[due.non] || 0) + 1; continue; }
     if (!(modeles[id] && modeles[id].corps)) { raisons.sansFormat = (raisons.sansFormat || 0) + 1; continue; }
@@ -38478,7 +38491,11 @@ async function importerAnnonces(uid, acc, st) {
   if (lus.length + besoin > IMPORT_MAX_HEURE) { const tri = lus.slice().sort((x, y) => x - y); st.pause = { jusqua: tri[Math.min(tri.length - 1, lus.length + besoin - IMPORT_MAX_HEURE - 1)] + 3600000, cause: 'rythme' }; return 0; }
   const place = await placeLecturesImport(uid);
   if (place === null || place < besoin) { st.pause = { jusqua: await repriseLectures(uid), cause: 'budget' }; noterDiag('import_annonces_attend_la_place'); return 0; }
-  const pid = (await lastProfileId(uid)) || uid;
+  // 5.563 : l'id de PROFIL rangé, jamais l'account_id du jeton en repli (Vinted rend 0 annonce pour ce mauvais id, et la liste
+  //    vide serait rangée comme une lecture complète qui fait foi). Pas rangé ou « pas su » ⇒ rien lu, rien écrit : l'import
+  //    réessaie au passage suivant.
+  const pid = await profilIdRange(uid).catch(() => null);
+  if (!pid) { noterDiag(pid === null ? 'import_annonces_profil_pas_lu' : 'import_annonces_sans_profil'); return 0; }
   let out = null, n = 0, complet = false;
   for (let p = 1; p <= IMPORT_MAX_HEURE; p++) {
     const l2 = await importLusHeure(uid);
@@ -40438,11 +40455,14 @@ async function lotsFavorisDe(uid) {
   for (const x of tous) {
     if (!x || !x.itemId) continue;
     const lien = liens.get(String(x.id));
-    const page = lien ? pageFavoriNative(lien, 'www.vinted.fr') : null;
-    const receiver = page && page.itemId === String(x.itemId) ? destinataireLienFavori(page) : '';
+    // 5.563 : le lien d'APPLICATION des notifications (23 nov., `lienFavoriProfond`) porte les deux identités ; l'article doit être
+    //    CELUI du favori. La page cherche alors la ligne par ces deux identités (aucun lien à suivre), comme le chemin principal.
+    const prof = lien ? lienFavoriProfond(lien) : null;
+    const page = lien && !prof ? pageFavoriNative(lien, 'www.vinted.fr') : null;
+    const receiver = prof ? (prof.itemId === String(x.itemId) ? prof.userId : '') : (page && page.itemId === String(x.itemId) ? destinataireLienFavori(page) : '');
     if (!receiver) continue;   // personne pas prouvée : jamais regroupée
     // `tous` ne garde que les articles ENCORE en vente (vendus, réservés, en pause, absents du dressing : retirés par le serveur).
-    favs.push({ receiver, pseudo: x.pseudo, itemId: String(x.itemId), prix: x.prix, mini: reg.mins[String(x.itemId)], achat: reg.achats[String(x.itemId)], titre: x.titre || '', photo: x.photo || '', at: Date.parse(x.date || '') || 0, enVente: true, lien: page.url });
+    favs.push({ receiver, pseudo: x.pseudo, itemId: String(x.itemId), prix: x.prix, mini: reg.mins[String(x.itemId)], achat: reg.achats[String(x.itemId)], titre: x.titre || '', photo: x.photo || '', at: Date.parse(x.date || '') || 0, enVente: true, lien: page ? page.url : '' });
   }
   const deja = (await chrome.storage.local.get(LOT_ENVOYE).catch(() => ({})))[LOT_ENVOYE] || {};
   const lots = lrGroupesLot(favs).map((g) => {
@@ -52473,7 +52493,7 @@ async function cycleVieTickUn() {
     const prixC = centimesPoses(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
     const cle = uid + ':' + (fiche && fiche.numero != null ? 'n' + cleNum(fiche.numero) : 'i' + it.id);
     const pl = plancherBaisse(fiche, m.vinted_buyprice_by_num);
-    const r = cycleAction({ plan, etat: etats[cle], item: { id: String(it.id), prixC, misLe: Number(it.created_at_ts) > 0 ? Number(it.created_at_ts) * 1000 : 0 }, plancherC: pl ? pl.c : null, maintenant: t });
+    const r = cycleAction({ plan, etat: etats[cle], item: { id: String(it.id), prixC, misLe: miseEnLigneMs(it) }, plancherC: pl ? pl.c : null, maintenant: t });
     etats[cle] = r.etat;
     if (r.action === 'baisse' && jr.prix < jr.qPrix) pretes.push({ cle, it, fiche, r });
     if (r.action === 'republier' && jr.repub < jr.qRepub && !precieuxCycle) pretes.push({ cle, it, fiche, r, pl });   // 5.438 : « précieux » ⇒ pas de republication en série
