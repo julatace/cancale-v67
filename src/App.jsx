@@ -7002,7 +7002,12 @@ const purgerComptesSupprimes = async () => {
       // la suite. Préfixe exact et motif échappé (`lireLignesDuCompte`).
       const rows = await lireLignesDuCompte(uid, 'id,sup:data->>supprime');
       if (!Array.isArray(rows)) continue;
-      const cibles = rows.filter((x) => String(x.sup) !== 'true');
+      // (1er déc., « Tout supprimer ») Ses ventes, achats et versements GARDÉS pour sa compta
+      // (`conserver[uid].compta`, src/compteToutSupprimer.js) ne se vident jamais ici.
+      // La règle est chargée À LA DEMANDE (src/compteToutSupprimer.js, hors du démarrage) ; pas chargée ⇒ ce compte attend.
+      let tsc = null;
+      if (noirs.conserver && noirs.conserver[uid] && noirs.conserver[uid].compta) { tsc = await import('./compteToutSupprimer.js').catch(() => null); if (!tsc) continue; }
+      const cibles = rows.filter((x) => String(x.sup) !== 'true' && !(tsc && tsc.estLigneCompta(x.id, uid)));
       for (let i = 0; i < cibles.length; i += 500) {
         const lot = cibles.slice(i, i + 500);
         const w = await fetch(`${SUPABASE_URL}/rest/v1/app_data`, {
