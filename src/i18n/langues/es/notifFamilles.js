@@ -2,6 +2,7 @@
 export default {
   "notifFam.titre.ventes": "Ventas",
   "notifFam.quoi.ventes": "Un artículo vendido, el dinero que llega.",
+  "notifFam.quoi.ventes.art": "Un artículo vendido, el dinero que llega.",
   "notifFam.titre.offres": "Ofertas",
   "notifFam.quoi.offres": "Una oferta recibida, una oferta por encima de tu precio mínimo.",
   "notifFam.titre.messages": "Mensajes",
@@ -12,6 +13,7 @@ export default {
   "notifFam.quoi.arrives": "Una compra llegada al punto de recogida, con su código; el último día para recogerla.",
   "notifFam.titre.doublevente": "Doble venta",
   "notifFam.quoi.doublevente": "Un artículo vendido en un sitio y aún en línea en otro.",
+  "notifFam.quoi.doublevente.art": "Un artículo vendido en un sitio y aún en línea en otro.",
   "notifFam.titre.rappels": "Recordatorios",
   "notifFam.quoi.rappels": "Por la noche, lo que hay que hacer mañana (paquetes, recogidas, ofertas), la declaración URSSAF, el balance de la semana, una cuenta de Vinted sin leer desde hace más de 24 h. Los fallos tienen su propia línea.",
   "notifFam.titre.comptes": "Nueva cuenta vinculada",

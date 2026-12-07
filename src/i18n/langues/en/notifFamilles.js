@@ -2,6 +2,7 @@
 export default {
   "notifFam.titre.ventes": "Sales",
   "notifFam.quoi.ventes": "An item sold, money coming in.",
+  "notifFam.quoi.ventes.art": "An item sold, money coming in.",
   "notifFam.titre.offres": "Offers",
   "notifFam.quoi.offres": "An offer received, an offer above your minimum price.",
   "notifFam.titre.messages": "Messages",
@@ -12,6 +13,7 @@ export default {
   "notifFam.quoi.arrives": "A purchase that reached the pickup point, with its code; the last day to collect it.",
   "notifFam.titre.doublevente": "Double sale",
   "notifFam.quoi.doublevente": "An item sold on one site and still listed on another.",
+  "notifFam.quoi.doublevente.art": "An item sold on one site and still listed on another.",
   "notifFam.titre.rappels": "Reminders",
   "notifFam.quoi.rappels": "In the evening, what to do tomorrow (parcels, pickups, offers), the URSSAF return to file, the weekly summary, a Vinted account not read for over 24 h. Outages have their own line.",
   "notifFam.titre.comptes": "New account linked",

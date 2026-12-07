@@ -695,8 +695,9 @@ const T2 = {
     attend: (s) => `${s} t'attend`, tonColis: 'Ton colis', tonColisDe: (t) => `Ton colis ${t}`, jusquaL: (l, h, vers) => `${vers ? 'vers le' : "jusqu'au"} ${l}${h ? ` à ${h}` : ''}`, auPoint: 'Au point de retrait',
     verif: 'Vinted demande une vérification', verifCorps: 'fais-la sur vinted.fr, puis touche Reprendre dans VRM.',
     deco: 'Compte Vinted déconnecté', decoCorps: 'reconnecte-toi sur vinted.fr ; VRM attend sans agir.',
-    enLigne1: (m) => `${m.Un || 'Une paire'} vendu${m.e == null ? 'e' : m.e} encore en ligne`, enLigneN: (n, m) => `${n} ${m.noms || 'paires'} vendu${m.es == null ? 'es' : m.es} encore en ligne`,
-    retire: (sites, n, m) => `${sites} : retire-${n > 1 ? 'les' : (m.la || 'la')}, risque de double vente.`,
+    // Le vocabulaire du vendeur (`mots`, motsServeur) ; sans lui, le mot neutre « article ».
+    enLigne1: (m) => `${m.Un || 'Un article'} vendu${m.e == null ? '' : m.e} encore en ligne`, enLigneN: (n, m) => `${n} ${m.noms || 'articles'} vendu${m.es == null ? 's' : m.es} encore en ligne`,
+    retire: (sites, n, m) => `${sites} : retire-${n > 1 ? 'les' : (m.la || 'le')}, risque de double vente.`,
     test: 'VRM — test réussi !', testCorps: 'Les notifications push fonctionnent sur tes appareils.',
     revient: 'Ta vente revient', revientCorps: 'Le transporteur renvoie le colis chez toi. Vérifie la vente sur Vinted.',
   },
@@ -774,11 +775,15 @@ SORTES.retrait = (d, T, ctx) => {
     quand = jour ? W.jusquau(jour, h) : (d.etat === 'demain' ? W.demainQuand : W.aujourdhui);
   }
   const code = espaces(d.code);
-  return {
-    title: `📍 ${d.etat === 'demain' ? W.demain : W.dernier} · ${quoi}`,
-    body: [quand, espaces(d.lieu).slice(0, 45), code ? W.code(code) : '', d.suivi ? W.numero(nom, espaces(d.suivi).slice(0, 30)) : ''].filter(Boolean).join(' · '),
-    ligne: quoi,
-  };
+  const fait = `📍 ${d.etat === 'demain' ? W.demain : W.dernier}`;
+  const morceaux = [quand, espaces(d.lieu).slice(0, 45), code ? W.code(code) : '', d.suivi ? W.numero(nom, espaces(d.suivi).slice(0, 30)) : ''].filter(Boolean);
+  // Le titre tient en 40 caractères : un article trop long descend dans le corps, ENTIER (jamais coupé), devant
+  // si tout tient en 90, sinon après le quand, le point et le code (la règle de `arrivee`).
+  if (`${fait} · ${quoi}`.length > TITRE_MAX) {
+    const devant = [quoi, ...morceaux].join(' · ');
+    return { title: fait, body: devant.length <= CORPS_MAX ? devant : [...morceaux.slice(0, 3), quoi, ...morceaux.slice(3)].join(' · '), ligne: quoi };
+  }
+  return { title: `${fait} · ${quoi}`, body: morceaux.join(' · '), ligne: quoi };
 };
 // L'arrivée d'un colis au point de retrait (la forme de `texteArrivee`, api/_lib/notif-textes.js — `lieu` et
 // `code` déjà courts et propres, passés par l'émetteur). La date toujours en clair (jamais « demain »).

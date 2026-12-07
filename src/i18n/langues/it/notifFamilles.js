@@ -2,6 +2,7 @@
 export default {
   "notifFam.titre.ventes": "Vendite",
   "notifFam.quoi.ventes": "Un articolo venduto, i soldi in arrivo.",
+  "notifFam.quoi.ventes.art": "Un articolo venduto, i soldi in arrivo.",
   "notifFam.titre.offres": "Offerte",
   "notifFam.quoi.offres": "Un’offerta ricevuta, un’offerta sopra il tuo prezzo minimo.",
   "notifFam.titre.messages": "Messaggi",
@@ -12,6 +13,7 @@ export default {
   "notifFam.quoi.arrives": "Un acquisto arrivato al punto di ritiro, con il suo codice; l’ultimo giorno per ritirarlo.",
   "notifFam.titre.doublevente": "Doppia vendita",
   "notifFam.quoi.doublevente": "Un articolo venduto su un sito e ancora online su un altro.",
+  "notifFam.quoi.doublevente.art": "Un articolo venduto su un sito e ancora online su un altro.",
   "notifFam.titre.rappels": "Promemoria",
   "notifFam.quoi.rappels": "La sera, cosa fare domani (pacchi, ritiri, offerte), la dichiarazione URSSAF, il riepilogo della settimana, un account Vinted non letto da oltre 24 h. I guasti hanno la loro riga.",
   "notifFam.titre.comptes": "Nuovo account collegato",

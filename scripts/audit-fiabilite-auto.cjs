@@ -46,8 +46,8 @@ async function controles() {
     dit(JSON.stringify(r) === JSON.stringify(['502', '503']), 'A1 vente récente sans N° : par identité (transaction → annonce → fiche), une vente dont l’annonce n’est pas connue n’est pas comptée, ni une annulée, ni une ancienne, ni une vente au N° posé sur la transaction', r);
     dit(C.ventesSansNumero({ ventes, txItem: null, fiches }) === null, 'A2 table transaction → annonce illisible ⇒ « pas su » (null), jamais une liste');
     const p = C.poolRetreci({ pool: [1, 2, 3, '007', 'B230', 15], fiches, overrides: { 9: { numero: 'B231' } }, avant: 9 });
-    dit(JSON.stringify(p) === JSON.stringify({ ids: ['12', '14', 'B231', 'moins-3'], n: 6 }), 'A3 liste des N° rétrécie : un N° porté par une fiche ou une vente absent de la liste (lot 14+15 compris), et la liste plus courte que la nuit d’avant', p);
-    dit(JSON.stringify(C.poolRetreci({ pool: [12, 14, 15, 'B230'], fiches, avant: 4 })) === JSON.stringify({ ids: [], n: 4 }), 'A4 liste complète et inchangée ⇒ aucun écart');
+    dit(JSON.stringify(p) === JSON.stringify({ ids: ['12', '14', 'B231', 'moins-3'], n: 6, manque: 6 }), 'A3 liste des N° rétrécie : un N° porté par une fiche ou une vente absent de la liste (lot 14+15 compris), et la liste plus courte que la nuit d’avant', p);
+    dit(JSON.stringify(C.poolRetreci({ pool: [12, 14, 15, 'B230'], fiches, avant: 4 })) === JSON.stringify({ ids: [], n: 4, manque: 0 }), 'A4 liste complète et inchangée ⇒ aucun écart');
     const pc = new Map([['111', { aConfirmer: [{ id: 1 }] }], ['222', { aConfirmer: [] }], ['333', { aConfirmer: [{ id: 2 }] }]]);
     dit(JSON.stringify(C.enLigneVieux(pc, new Set(['111', '222']))) === '["111"]', 'A5 lecture « en ligne » de plus de 24 h : seulement les comptes GARDÉS');
     const src = { vendu: { etat: 'su', n: 5, eur: 400 }, recu: { etat: 'su', eur: 250 } };
@@ -119,7 +119,7 @@ async function controles() {
     dit(r.ecrit && ecrits.length === 1 && ecrits[0].id === 'vrm_controle_nuit', 'B1 UNE écriture : sa ligne `vrm_controle_nuit`', ecrits.map((e) => e.id));
     dit(c && c['numeros-double'].n === 1 && c['numeros-double'].ids[0] === '12', 'B2 deux paires PRÉSENTES sous le N°12 : l’une en ligne, l’autre masquée par Vinted (la paire est toujours chez lui)', c && c['numeros-double']);
     dit(c && c['vente-sans-numero'].n === 1 && c['vente-sans-numero'].ids[0] === '602', 'B3 la vente récente dont l’annonce n’a pas de fiche est nommée par son n° de transaction', c && c['vente-sans-numero']);
-    dit(c && c['pool-retreci'].n === 1 && c['pool-retreci'].ids.join() === 'moins-2' && ecrits[0].data.pool === 4, 'B4 la liste des N° : 4 au lieu de 6 la nuit d’avant ⇒ dit, rien réparé', c && c['pool-retreci']);
+    dit(c && c['pool-retreci'].n === 2 && c['pool-retreci'].ids.join() === 'moins-2' && ecrits[0].data.pool === 4 && ecrits[0].data.poolMax === 6, 'B4 la liste des N° : 4 au lieu de 6 la nuit d’avant ⇒ dit, rien réparé (7 déc. : « 2 N° manquent », pas « 1 » ; la référence 6 est gardée)', c && c['pool-retreci']);
     dit(c && c['enligne-24h'].n === 1 && c['enligne-24h'].ids[0] === '222', 'B5 le compte dont le dressing a été lu il y a 30 h ⇒ « annonces pas relues depuis 24 h »', c && c['enligne-24h']);
     dit(c && Number.isInteger(c['totaux-mois'].n), 'B6 les totaux du mois comparés par la VRAIE règle du bilan (`calculerBilan`)', c && c['totaux-mois']);
     dit(c && JSON.stringify(c['totaux-mois'].ids) === JSON.stringify(['widget-n', 'widget-ca']) || (c && c['totaux-mois'].ids.includes('widget-n')), 'B7 le widget dit 2 ventes / 150 € quand la source en a 3 / 190 € ⇒ écart nommé', c && c['totaux-mois']);
