@@ -8,6 +8,7 @@
 //  « Import des achats : pas encore » ; « Éteindre » ; aucun nom d'outil tiers ; cibles ≥ 44 px ; aucun débordement.
 //  Tout est inventé (dépôt public). Captures : BANC_CAPTURE=dossier.
 // ════════════════════════════════════════════════════════════════════════════
+require('./_garde-reseau.cjs');   // (7 déc., train #1675) la garde réseau, chargée par le banc lui-même (audit-garde-bancs G1)
 const fs = require('fs'), path = require('path'), os = require('os');
 const chargerPw = () => { for (const p of [__dirname, process.cwd(), path.join(__dirname, '..', '..')]) { try { return require(require.resolve('playwright', { paths: [p] })); } catch (_) {} } return null; };
 const pw = chargerPw();
