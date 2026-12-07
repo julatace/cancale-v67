@@ -4404,7 +4404,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   if (msg && msg.from === 'vrm-badge' && msg.action === 'tiers') {
-    tiersCarte({ quoi: msg.quoi }).then(sendResponse, () => sendResponse({ ok: false }));
+    tiersCarte({ quoi: msg.quoi, mode: msg.mode }).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
   if (msg && msg.from === 'vrm-tiers-page' && msg.action === 'activer') {
@@ -14540,6 +14540,7 @@ function surAlarme(a) {
   else if (a.name === 'vrm-session') lance('session', () => loadSession().then(s => { if (s) return authToken(); }));
   else if (a.name === 'vrm-reseau') lance('reseau', () => viderFilesEnAttente());   // 5.376 : et les captures en attente   // 5.371 : la file « en attente de réseau »
   else if (a.name === 'vrm-photos') lance('photos', () => tickPhotos());
+  else if (a.name === TIERS_ALARME) lance('tiersrelecture', () => tiersRelectureTick());   // 5.572 : la relecture de fond de l'outil de ses comptes d'achat
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
   else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
@@ -54503,7 +54504,17 @@ function tiersApresNomMasque(c) { const sg = String(c).split('?')[0].split('/').
 function tiersOutilDe(hote) { const h = String(hote || '').toLowerCase(); return TIERS_OUTILS.find((o) => o.re.test(h)) || null; }
 const tiersSait = () => { try { return !!(chrome.permissions && chrome.permissions.contains && chrome.scripting && chrome.scripting.registerContentScripts); } catch (_) { return false; } };
 async function tiersPermis() { try { return tiersSait() ? !!(await chrome.permissions.contains({ origins: TIERS_MOTIFS })) : false; } catch (_) { return false; } }
-async function tiersActif() { try { const v = (await chrome.storage.local.get(TIERS_ACTIF))[TIERS_ACTIF]; return !!(v && v.on === true); } catch (_) { return false; } }
+// 5.572 (7 déc., Julien : « ca doit etre automatique ») : le MODE — 'auto' (PAR DÉFAUT : lecture passive, « Tout lire »
+// seul à chaque visite, relecture de fond toutes les 20 à 40 min), 'ouverture' (seulement quand il ouvre l'outil), 'eteint'
+// (SON choix, rien). Le droit de lire le site reste celui de Chrome, demandé UNE fois et accordé par SON clic (tiers.html) :
+// un droit d'hôte OBLIGATOIRE ajouté par une mise à jour désactiverait l'extension chez lui jusqu'à ce qu'il l'accepte
+// (et audit-achats-outil-tiers §A l'interdit) — il reste facultatif.
+const TIERS_MODE = 'vrmTiersMode';
+const TIERS_MODES = ['auto', 'ouverture', 'eteint'];
+async function tiersMode() { try { const v = (await chrome.storage.local.get(TIERS_MODE))[TIERS_MODE]; return TIERS_MODES.includes(v) ? v : 'auto'; } catch (_) { return 'auto'; } }
+async function tiersActif() { return (await tiersMode()) !== 'eteint'; }
+// En service : pas éteint ET le droit accordé par Chrome (sans lui, aucun script ne tourne sur l'outil).
+async function tiersEnService() { return (await tiersActif()) && (await tiersPermis()); }
 async function tiersDesenregistrer() {
   try { const deja = await chrome.scripting.getRegisteredContentScripts({ ids: TIERS_SCRIPTS }); if (deja && deja.length) await chrome.scripting.unregisterContentScripts({ ids: deja.map((s) => s.id) }); } catch (_) {}
 }
@@ -54522,29 +54533,80 @@ async function tiersAllumer() {
   if (!tiersSait()) return { ok: false, code: 'sait-pas' };
   if (!(await tiersPermis())) return { ok: false, code: 'refuse' };
   try { await tiersEnregistrer(); } catch (_) { return { ok: false, code: 'erreur' }; }
-  await chrome.storage.local.set({ [TIERS_ACTIF]: { on: true, at: Date.now() } });
+  // Autoriser = SON geste : un mode « éteint » repasse en automatique ; un autre mode choisi reste le sien.
+  const avant = await tiersMode();
+  await chrome.storage.local.set({ [TIERS_ACTIF]: { on: true, at: Date.now() }, ...(avant === 'eteint' ? { [TIERS_MODE]: 'auto' } : {}) });
+  try { await chrome.storage.local.remove(TIERS_DEMANDE); } catch (_) {}
+  await tiersArmerRelecture();
   noterDiag('tiers_allume');
   return { ok: true };
 }
 async function tiersEteindre() {
   await tiersDesenregistrer();
-  try { await chrome.storage.local.remove(TIERS_ACTIF); } catch (_) {}
-  try { await chrome.storage.local.remove('vrmTiersParcours'); } catch (_) {}   // 5.572 : éteint ⇒ plus de parcours
+  try { await chrome.storage.local.set({ [TIERS_MODE]: 'eteint' }); } catch (_) {}
+  try { await chrome.storage.local.remove([TIERS_ACTIF, 'vrmTiersParcours', TIERS_DECO]); } catch (_) {}   // éteint ⇒ plus de parcours
+  try { if (chrome.alarms && chrome.alarms.clear) await chrome.alarms.clear(TIERS_ALARME); } catch (_) {}
   try { if (tiersSait()) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}
   noterDiag('tiers_eteint');
   return { ok: true };
 }
-// Au démarrage / à l'installation : l'état, les scripts et le droit restent d'accord (un droit retiré ⇒ éteint).
+// Le mode choisi dans le panneau. « Éteint » retire tout (le droit compris) ; les deux autres gardent le droit.
+async function tiersPoserMode(mode) {
+  if (!TIERS_MODES.includes(mode)) return { ok: false, code: 'mode' };
+  if (mode === 'eteint') { await tiersEteindre(); return { ok: true, mode }; }
+  try { await chrome.storage.local.set({ [TIERS_MODE]: mode }); } catch (_) { return { ok: false, code: 'stockage' }; }
+  await tiersAccorder();
+  return { ok: true, mode };
+}
+// Au démarrage / à l'installation / au droit donné ou retiré : l'état, les scripts, le droit et le réveil restent d'accord.
 async function tiersAccorder() {
   if (!tiersSait()) return;
-  const on = await tiersActif(), permis = await tiersPermis();
-  if (on && permis) { try { const r = await chrome.scripting.getRegisteredContentScripts({ ids: TIERS_SCRIPTS }); if (!r || r.length !== TIERS_SCRIPTS.length) await tiersEnregistrer(); } catch (_) {} return; }
+  if (await tiersEnService()) {
+    try { const r = await chrome.scripting.getRegisteredContentScripts({ ids: TIERS_SCRIPTS }); if (!r || r.length !== TIERS_SCRIPTS.length) await tiersEnregistrer(); } catch (_) {}
+    await tiersArmerRelecture();
+    return;
+  }
   await tiersDesenregistrer();
-  if (on && !permis) { try { await chrome.storage.local.remove(TIERS_ACTIF); } catch (_) {} }
 }
 try { chrome.runtime.onStartup.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
 try { chrome.runtime.onInstalled.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
 try { if (chrome.permissions && chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
+try { if (chrome.permissions && chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
+
+// ── 5.572 (7 déc.) : DEMANDER LE DROIT UNE FOIS — il ouvre l'outil, le droit n'est pas donné, le mode n'est pas « éteint »
+// ⇒ UNE notification « Autoriser VRM à lire… » (son clic ouvre tiers.html, où Chrome demande) et le bandeau du panneau.
+// Jamais redemandé par notification ensuite (`vrmTiersDemande`) ; le bandeau reste tant que le droit manque.
+const TIERS_DEMANDE = 'vrmTiersDemande';   // { at } — la notification a été montrée
+const TIERS_VU = 'vrmTiersVu';             // { at } — l'outil a été ouvert dans ce navigateur
+const TIERS_NOTIF_AUTORISER = 'vrm-tiers-autoriser';
+const TIERS_NOTIF_DECO = 'vrm-tiers-deco';
+const tiersNotifTextes = {
+  autoriser: { fr: ['VRM', 'Autorise VRM à lire tes comptes d’achat : touche ici, puis « Autoriser ».'], en: ['VRM', 'Allow VRM to read your buying accounts: tap here, then “Allow”.'], es: ['VRM', 'Permite que VRM lea tus cuentas de compra: toca aquí y luego «Permitir».'], it: ['VRM', 'Consenti a VRM di leggere i tuoi account di acquisto: tocca qui, poi «Consenti».'], de: ['VRM', 'Erlaube VRM, deine Einkaufskonten zu lesen: hier tippen, dann „Erlauben“.'] },
+  deco: { fr: ['VRM', 'Tu es déconnecté de l’outil de tes comptes d’achat : reconnecte-toi, VRM reprendra seul.'], en: ['VRM', 'You are signed out of your buying-accounts tool: sign in again, VRM will resume on its own.'], es: ['VRM', 'Has cerrado sesión en la herramienta de tus cuentas de compra: vuelve a entrar, VRM seguirá solo.'], it: ['VRM', 'Sei disconnesso dallo strumento dei tuoi account di acquisto: riaccedi, VRM riprenderà da solo.'], de: ['VRM', 'Du bist im Tool deiner Einkaufskonten abgemeldet: melde dich wieder an, VRM macht dann allein weiter.'] },
+};
+async function tiersNotifier(id, cle) {
+  let l = 'fr'; try { l = await langueFond(); } catch (_) {}
+  const t = (tiersNotifTextes[cle] || {})[l] || tiersNotifTextes[cle].fr;
+  try { if (chrome.notifications && chrome.notifications.create) chrome.notifications.create(id, { type: 'basic', iconUrl: 'icon-128.png', title: t[0], message: t[1] }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); return true; } catch (_) { return false; }
+}
+async function tiersVisite(tabId, url) {
+  let hote = ''; try { hote = new URL(String(url || '')).hostname.toLowerCase(); } catch (_) { return { ok: false }; }
+  if (!tiersOutilDe(hote)) return { ok: false };
+  if (!tiersSait() || !(await tiersActif())) return { ok: true, rien: 'eteint' };
+  try { await chrome.storage.local.set({ [TIERS_VU]: { at: Date.now() } }); } catch (_) {}
+  if (await tiersPermis()) return { ok: true, rien: 'permis' };
+  let deja = null; try { deja = (await chrome.storage.local.get(TIERS_DEMANDE))[TIERS_DEMANDE]; } catch (_) { return { ok: false }; }
+  if (deja) return { ok: true, rien: 'deja' };
+  try { await chrome.storage.local.set({ [TIERS_DEMANDE]: { at: Date.now() } }); } catch (_) { return { ok: false }; }
+  await tiersNotifier(TIERS_NOTIF_AUTORISER, 'autoriser');
+  noterDiag('tiers_demande_droit');
+  return { ok: true, demande: true };
+}
+try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (info && (info.status === 'complete' || info.url)) tiersVisite(tabId, (tab && tab.url) || info.url).catch(() => {}); }); } catch (_) {}
+try { if (chrome.notifications && chrome.notifications.onClicked) chrome.notifications.onClicked.addListener((id) => {
+  if (id === TIERS_NOTIF_AUTORISER) { try { chrome.tabs.create({ url: chrome.runtime.getURL('tiers.html'), active: true }); } catch (_) {} try { chrome.notifications.clear(id); } catch (_) {} }
+  else if (id === TIERS_NOTIF_DECO) { try { chrome.tabs.create({ url: TIERS_PARCOURS_ORIGINE + '/', active: true }); } catch (_) {} try { chrome.notifications.clear(id); } catch (_) {} }
+}); } catch (_) {}
 
 // Un relevé de forme, revérifié : rien qui ne soit un chemin ou une sorte ne passe.
 function tiersReleveNet(msg) {
@@ -54563,7 +54625,7 @@ async function tiersRecevoirForme(msg, sender) {
   let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
-  if (!(await tiersActif())) return { ok: false, code: 'eteint' };
+  if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
   const r = tiersReleveNet(msg);
   // L'API relevée doit être du MÊME outil que l'onglet.
   if (!r || tiersOutilDe(r.hoteApi) !== outil) return { ok: false, code: 'forme' };
@@ -54734,8 +54796,11 @@ async function tiersRecevoirAchats(msg, sender) {
   let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
-  if (!(await tiersActif())) return { ok: false, code: 'eteint' };
-  const p = _tiersAchatsFil.then(() => tiersRangerAchats(outil.code, tiersPaquet(msg)));
+  if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
+  const pq = tiersPaquet(msg);
+  // Une capture d'achats ou de comptes : l'outil est connecté ⇒ la déconnexion notée est levée (elle sera redite si elle revient).
+  if (pq.achats.length || pq.comptes.length) { try { await chrome.storage.local.remove(TIERS_DECO); } catch (_) {} }
+  const p = _tiersAchatsFil.then(() => tiersRangerAchats(outil.code, pq));
   _tiersAchatsFil = p.catch(() => {});
   return p;
 }
@@ -54888,54 +54953,131 @@ async function tiersFinies(code) {
 }
 // L'origine de l'outil t3 (le seul dont les pages ont été vues) : le parcours n'existe que là.
 const TIERS_PARCOURS_ORIGINE = 'https://kops.gg';
+// 5.572 (7 déc., Julien : « ca doit etre automatique ») : le parcours part AUSSI tout seul —
+//   · 'visite' : il ouvre l'outil (son onglet), UNE fois par visite (son onglet = sa visite), dans un onglet de FOND non
+//     actif qui se referme à la fin ; jamais si un parcours tourne déjà, ni s'il l'a arrêté pendant cette visite, ni moins
+//     de 10 min après un parcours fini ; la reprise repart du point noté ;
+//   · relecture de fond (mode 'auto') : toutes les 20 à 40 min au hasard, si AUCUN onglet de l'outil n'est ouvert (il ne
+//     l'utilise pas), un onglet de fond non actif lit les ACHATS (tous les onglets de la liste, Annulées comprises), puis
+//     se referme ; jamais deux à la fois. Pas de blocage la nuit : Julien a refusé le repos de nuit (5.437) ;
+//   · déconnecté (page de connexion) : rien n'est cliqué, le parcours s'arrête, il est prévenu UNE fois (`vrmTiersDeco`).
+const TIERS_DECO = 'vrmTiersDeco';                 // { at, dit } — l'outil a montré sa page de connexion
+const TIERS_ALARME = 'vrm-tiers-relecture';
+const TIERS_FRAIS_MS = 15 * 60 * 1000;             // un parcours sans nouvelle depuis 15 min est mort (onglet de fond : minuteries freinées par Chrome)
+const TIERS_APRES_FINI_MS = 10 * 60 * 1000;        // pas de nouveau parcours de visite moins de 10 min après un parcours fini
+const tiersEtapesDe = (p) => (Array.isArray(p && p.etapes) && p.etapes.length ? p.etapes : TIERS_ETAPES.map((e) => e.id)).map((id) => TIERS_ETAPES.find((e) => e.id === id)).filter(Boolean);
+const tiersVivantFrais = (p, maintenant = Date.now()) => !!(p && p.etat === 'marche' && maintenant - (Number(p.maj) || 0) < TIERS_FRAIS_MS);
+async function tiersArmerRelecture() {
+  try {
+    if (!chrome.alarms || !chrome.alarms.create) return;
+    if ((await tiersMode()) !== 'auto' || !(await tiersPermis())) { if (chrome.alarms.clear) await chrome.alarms.clear(TIERS_ALARME); return; }
+    const deja = chrome.alarms.get ? await chrome.alarms.get(TIERS_ALARME) : null;
+    if (deja) return;
+    chrome.alarms.create(TIERS_ALARME, { delayInMinutes: 20 + Math.random() * 20 });
+  } catch (_) {}
+}
+async function tiersFermerOnglet(p) { if (p && p.fermer && p.tabId != null) { try { await chrome.tabs.remove(p.tabId); } catch (_) {} } }
+// Lancer (ou reprendre) un parcours. o : { reprendre, actif, fermer, etapes, auto, visiteTab }.
+async function tiersLancer(o) {
+  if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
+  const p = await tiersParcoursLire();
+  const reprise = o.reprendre && p && p.etat !== 'fini' ? p : null;
+  const etapes = reprise && Array.isArray(reprise.etapes) && reprise.etapes.length ? reprise.etapes : (o.etapes || TIERS_ETAPES.map((e) => e.id));
+  const liste = tiersEtapesDe({ etapes });
+  let tabId = reprise && reprise.tabId;
+  let vivant = false; if (tabId != null) { try { const t = await chrome.tabs.get(tabId); vivant = !!(t && tiersOutilDe(new URL(String(t.url || 'about:blank')).hostname.toLowerCase())); } catch (_) {} }
+  const etape = reprise ? Math.min(Number(reprise.etape) || 0, liste.length - 1) : 0;
+  const url = TIERS_PARCOURS_ORIGINE + liste[etape].chemin;
+  const actif = o.actif !== false;
+  if (!vivant) { try { const t = await chrome.tabs.create({ url, active: actif }); tabId = t && t.id; } catch (_) { return { ok: false, code: 'onglet' }; } }
+  const v = { etat: 'marche', tabId, code: 't3', etapes, etape, onglet: reprise ? Number(reprise.onglet) || 0 : 0, page: reprise ? Number(reprise.page) || 0 : 0, ligne: reprise ? Number(reprise.ligne) || 0 : 0, lus: reprise ? Number(reprise.lus) || 0 : 0, debut: reprise ? reprise.debut : Date.now(), maj: Date.now(),
+    fermer: vivant ? !!(reprise && reprise.fermer) : !!o.fermer, auto: o.auto || '', visiteTab: o.visiteTab != null ? o.visiteTab : (reprise ? reprise.visiteTab : null) };
+  await tiersParcoursPoser(v);
+  if (vivant) { try { await chrome.tabs.update(tabId, { url, active: actif }); } catch (_) {} }
+  if (!vivant && !actif) { try { await chrome.tabs.update(tabId, { autoDiscardable: false }); } catch (_) {} }
+  noterDiag('tiers_parcours_' + (o.auto || (o.reprendre ? 'reprendre' : 'lancer')));
+  return { ok: true, parcours: v };
+}
 async function tiersParcours(msg, sender) {
   const quoi = String((msg && msg.quoi) || 'etat');
   const p = await tiersParcoursLire();
   const ongletDe = () => (sender && sender.tab ? sender.tab.id : null);
-  if (quoi === 'lancer' || quoi === 'reprendre') {
-    if (!(await tiersActif()) || !(await tiersPermis())) return { ok: false, code: 'eteint' };
-    const reprise = quoi === 'reprendre' && p && p.etat !== 'fini' ? p : null;
-    let tabId = reprise && reprise.tabId;
-    let vivant = false; if (tabId != null) { try { const t = await chrome.tabs.get(tabId); vivant = !!(t && tiersOutilDe(new URL(String(t.url || 'about:blank')).hostname.toLowerCase())); } catch (_) {} }
-    const etape = reprise ? Math.min(Number(reprise.etape) || 0, TIERS_ETAPES.length - 1) : 0;
-    const url = TIERS_PARCOURS_ORIGINE + TIERS_ETAPES[etape].chemin;
-    if (!vivant) { try { const t = await chrome.tabs.create({ url, active: true }); tabId = t && t.id; } catch (_) { return { ok: false, code: 'onglet' }; } }
-    const v = { etat: 'marche', tabId, code: 't3', etape, onglet: reprise ? Number(reprise.onglet) || 0 : 0, page: reprise ? Number(reprise.page) || 0 : 0, ligne: reprise ? Number(reprise.ligne) || 0 : 0, lus: reprise ? Number(reprise.lus) || 0 : 0, debut: reprise ? reprise.debut : Date.now(), maj: Date.now() };
-    await tiersParcoursPoser(v);
-    if (vivant) { try { await chrome.tabs.update(tabId, { url, active: true }); } catch (_) {} }
-    noterDiag('tiers_parcours_' + quoi);
-    return { ok: true, parcours: v };
-  }
+  const dOutil = () => { try { return !!(sender && sender.tab && tiersOutilDe(new URL(String(sender.tab.url || '')).hostname.toLowerCase())); } catch (_) { return false; } };
+  // Reprendre depuis la pastille de SON onglet (`fond`) : l'onglet de lecture reste derrière.
+  if (quoi === 'lancer' || quoi === 'reprendre') return tiersLancer({ reprendre: quoi === 'reprendre', actif: !(msg && msg.fond === true) });
   if (quoi === 'pause' || quoi === 'arreter') {
     if (!p) return { ok: true, parcours: null };
-    const v = { ...p, etat: quoi === 'pause' ? 'pause' : 'arrete', maj: Date.now() };
+    const v = { ...p, etat: quoi === 'pause' ? 'pause' : 'arrete', maj: Date.now(), ...(quoi === 'arreter' ? { arretPar: 'lui' } : {}) };
     await tiersParcoursPoser(v);
+    if (quoi === 'arreter') await tiersFermerOnglet(p);
     return { ok: true, parcours: v };
+  }
+  // Il ouvre l'outil (SON onglet, pas l'onglet dédié) : « Tout lire » part seul, une fois par visite.
+  if (quoi === 'visite') {
+    const tab = ongletDe();
+    if (tab == null || !dOutil() || (p && tab === p.tabId)) return { ok: true, go: false, code: 'onglet' };
+    try { await chrome.storage.local.remove(TIERS_DECO); } catch (_) {}   // une page connectée : la déconnexion est levée
+    if ((await tiersMode()) === 'eteint' || !(await tiersEnService())) return { ok: true, go: false, code: 'eteint' };
+    if (tiersVivantFrais(p)) return { ok: true, go: false, code: 'deja' };
+    if (p && p.visiteTab === tab) return { ok: true, go: false, code: 'visite' };   // une fois par visite (arrêté, en pause ou fini)
+    if (p && p.etat === 'fini' && Date.now() - (Number(p.fin) || 0) < TIERS_APRES_FINI_MS) return { ok: true, go: false, code: 'recent' };
+    if (p && p.etat === 'marche' && p.fermer) await tiersFermerOnglet(p);   // un onglet de fond resté mort
+    return tiersLancer({ reprendre: !!(p && p.etat !== 'fini'), actif: false, fermer: true, auto: 'visite', visiteTab: tab });
+  }
+  // La page de connexion de l'outil : rien n'est cliqué ; il est prévenu UNE fois ; le parcours s'arrête.
+  if (quoi === 'deconnecte') {
+    if (!dOutil() || !(await tiersEnService())) return { ok: false, code: 'origine' };
+    let d = null; try { d = (await chrome.storage.local.get(TIERS_DECO))[TIERS_DECO]; } catch (_) {}
+    const dit = !!(d && d.dit);
+    try { await chrome.storage.local.set({ [TIERS_DECO]: { at: (d && d.at) || Date.now(), dit: true } }); } catch (_) {}
+    if (!dit) { await tiersNotifier(TIERS_NOTIF_DECO, 'deco'); noterDiag('tiers_deconnecte'); }
+    if (p && p.etat === 'marche') { await tiersParcoursPoser({ ...p, etat: 'arrete', arretPar: 'deco', maj: Date.now() }); await tiersFermerOnglet(p); }
+    return { ok: true, dit: !dit };
   }
   // La page du parcours demande quoi faire (seulement l'onglet DÉDIÉ, sur l'outil).
   if (quoi === 'page') {
-    if (!p || p.etat === 'fini' || ongletDe() == null || ongletDe() !== p.tabId) return { ok: true, go: false };
-    if (!(await tiersActif())) return { ok: true, go: false };
-    const e = TIERS_ETAPES[Math.min(Number(p.etape) || 0, TIERS_ETAPES.length - 1)];
-    return { ok: true, go: p.etat === 'marche', etat: p.etat, etape: p.etape, nEtapes: TIERS_ETAPES.length, id: e.id, chemin: e.chemin, commandes: e.commandes, onglet: p.onglet || 0, page: p.page || 0, ligne: p.ligne || 0, lus: p.lus || 0, finies: e.commandes ? await tiersFinies(p.code || 't3') : [] };
+    if (!p || ongletDe() == null || ongletDe() !== p.tabId) return { ok: true, go: false, dedie: false };
+    if (p.etat === 'fini' || !(await tiersEnService())) return { ok: true, go: false, dedie: true };
+    const liste = tiersEtapesDe(p);
+    const e = liste[Math.min(Number(p.etape) || 0, liste.length - 1)];
+    return { ok: true, dedie: true, go: p.etat === 'marche', etat: p.etat, etape: p.etape, nEtapes: liste.length, id: e.id, chemin: e.chemin, commandes: e.commandes, onglet: p.onglet || 0, page: p.page || 0, ligne: p.ligne || 0, lus: p.lus || 0, finies: e.commandes ? await tiersFinies(p.code || 't3') : [] };
   }
   // Le point de reprise (onglet, rangée) et l'étape finie — seulement de l'onglet dédié.
   if (quoi === 'avance' || quoi === 'etapeFinie') {
     if (!p || ongletDe() == null || ongletDe() !== p.tabId) return { ok: false, code: 'onglet' };
     if (p.etat !== 'marche') return { ok: false, code: p.etat || 'arrete' };   // arrêté ou en pause : la reprise reste où elle est
+    const liste = tiersEtapesDe(p);
     const v = { ...p, maj: Date.now() };
     if (quoi === 'avance') { v.onglet = Math.max(0, Math.min(99, Number(msg.onglet) || 0)); v.page = Math.max(0, Math.min(999, Number(msg.page) || 0)); v.ligne = Math.max(0, Math.min(5000, Number(msg.ligne) || 0)); if (msg.lu === true) v.lus = (Number(p.lus) || 0) + 1; }
-    else { v.etape = (Number(p.etape) || 0) + 1; v.onglet = 0; v.page = 0; v.ligne = 0; if (v.etape >= TIERS_ETAPES.length) { v.etat = 'fini'; v.fin = Date.now(); } }
+    else { v.etape = (Number(p.etape) || 0) + 1; v.onglet = 0; v.page = 0; v.ligne = 0; if (v.etape >= liste.length) { v.etat = 'fini'; v.fin = Date.now(); } }
     await tiersParcoursPoser(v);
-    const suite = v.etat === 'marche' ? TIERS_PARCOURS_ORIGINE + TIERS_ETAPES[v.etape].chemin : '';
+    if (v.etat === 'fini') await tiersFermerOnglet(v);
+    const suite = v.etat === 'marche' ? TIERS_PARCOURS_ORIGINE + liste[v.etape].chemin : '';
     return { ok: true, etat: v.etat, suite: quoi === 'etapeFinie' ? suite : '' };
   }
   return { ok: true, parcours: p };
+}
+// La relecture de fond (mode 'auto') : réveil 20–40 min au hasard ; chaque réveil réarme le suivant.
+async function tiersRelectureTick(maintenant = Date.now()) {
+  try { if (chrome.alarms && chrome.alarms.create && (await tiersMode()) === 'auto' && (await tiersPermis())) chrome.alarms.create(TIERS_ALARME, { delayInMinutes: 20 + Math.random() * 20 }); } catch (_) {}
+  if ((await tiersMode()) !== 'auto') return { ok: true, rien: 'mode' };
+  if (!(await tiersEnService())) return { ok: true, rien: 'droit' };
+  if (!/^[0-9a-f-]{20,40}$/i.test(ownerDeSession(await loadSession()))) return { ok: true, rien: 'session' };
+  let d = null; try { d = (await chrome.storage.local.get(TIERS_DECO))[TIERS_DECO]; } catch (_) {}
+  if (d) return { ok: true, rien: 'deconnecte' };
+  const p = await tiersParcoursLire();
+  if (tiersVivantFrais(p, maintenant)) return { ok: true, rien: 'deja' };
+  if (p && p.etat === 'marche') { await tiersParcoursPoser({ ...p, etat: 'arrete', arretPar: 'mort', maj: maintenant }); await tiersFermerOnglet(p); }
+  // Il utilise l'outil (un onglet ouvert) : la lecture passive et la visite s'en chargent — rien en fond.
+  let ouverts = []; try { ouverts = await chrome.tabs.query({ url: TIERS_MOTIFS }); } catch (_) { return { ok: true, rien: 'onglets' }; }
+  if (Array.isArray(ouverts) && ouverts.length) return { ok: true, rien: 'ouvert' };
+  return tiersLancer({ reprendre: false, actif: false, fermer: true, etapes: ['achats'], auto: 'relecture' });
 }
 // Le panneau (Paramètres) : l'état, allumer (ouvre tiers.html), éteindre.
 async function tiersCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'etat');
   if (quoi === 'eteindre') await tiersEteindre();
+  if (quoi === 'mode') { const r = await tiersPoserMode(String((msg && msg.mode) || '')); if (!r.ok) return r; }
   if (quoi === 'allumer') {
     if (!tiersSait()) return { ok: true, sait: false, on: false };
     try { await chrome.tabs.create({ url: chrome.runtime.getURL('tiers.html'), active: true }); } catch (_) { return { ok: false }; }
@@ -54946,5 +55088,6 @@ async function tiersCarte(msg) {
   const vu = Object.values(tout).flatMap((o) => Object.values((o && o.chemins) || {}).map((c) => c.vu || 0)).reduce((a, b) => Math.max(a, b), 0) || null;
   const cr = await tiersCompteRendu();
   const pc = await tiersParcoursLire();
-  return { ok: true, sait: tiersSait(), on, pages: n, vu, import: cr.achats || cr.comptes ? 'pret' : 'rien', achats: cr.achats, comptes: cr.comptes, sansIdentite: cr.sansIdentite, parcours: pc ? { etat: pc.etat, etape: pc.etape, lus: pc.lus || 0 } : null };
+  let ext = {}; try { ext = await chrome.storage.local.get([TIERS_VU, TIERS_DECO]); } catch (_) {}
+  return { ok: true, sait: tiersSait(), on, mode: await tiersMode(), permis: await tiersPermis(), vuOutil: !!ext[TIERS_VU], deco: !!ext[TIERS_DECO], pages: n, vu, import: cr.achats || cr.comptes ? 'pret' : 'rien', achats: cr.achats, comptes: cr.comptes, sansIdentite: cr.sansIdentite, parcours: pc ? { etat: pc.etat, etape: pc.etape, n: tiersEtapesDe(pc).length, lus: pc.lus || 0, auto: pc.auto || '' } : null };
 }

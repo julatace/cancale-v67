@@ -56,6 +56,14 @@
     tt_pc_fini: { fr: "Tout est lu", en: "Everything is read", es: "Todo leído", it: "Tutto letto", de: "Alles gelesen" },
     tt_pc_arrete: { fr: "Lecture arrêtée", en: "Reading stopped", es: "Lectura detenida", it: "Lettura fermata", de: "Lesen gestoppt" },
     tt_pc_note: { fr: "Lecture seule : rien acheté, rien envoyé, rien écrit.", en: "Read only: nothing bought, sent or written.", es: "Solo lectura: nada comprado, enviado ni escrito.", it: "Sola lettura: niente acquistato, inviato o scritto.", de: "Nur lesen: nichts gekauft, gesendet oder geschrieben." },
+    // 5.572 (7 déc., « ca doit etre automatique ») — le mode, la demande du droit, la lecture de fond, la déconnexion
+    tt_pc_fond: { fr: "lit tes comptes d’achat · {l} commande(s) lue(s)", en: "is reading your buying accounts · {l} order(s) read", es: "lee tus cuentas de compra · {l} pedido(s) leído(s)", it: "legge i tuoi account di acquisto · {l} ordine/i letto/i", de: "liest deine Einkaufskonten · {l} Bestellung(en) gelesen" },
+    tt_mode: { fr: "Lecture", en: "Reading", es: "Lectura", it: "Lettura", de: "Lesen" },
+    tt_mode_auto: { fr: "Automatique", en: "Automatic", es: "Automática", it: "Automatica", de: "Automatisch" },
+    tt_mode_ouverture: { fr: "Quand je l’ouvre", en: "When I open it", es: "Cuando la abro", it: "Quando lo apro", de: "Wenn ich es öffne" },
+    tt_mode_eteint: { fr: "Éteint", en: "Off", es: "Apagada", it: "Spenta", de: "Aus" },
+    tt_bandeau: { fr: "Autorise VRM à lire tes comptes d’achat", en: "Allow VRM to read your buying accounts", es: "Permite que VRM lea tus cuentas de compra", it: "Consenti a VRM di leggere i tuoi account di acquisto", de: "Erlaube VRM, deine Einkaufskonten zu lesen" },
+    tt_deco: { fr: "Déconnecté de l’outil : reconnecte-toi", en: "Signed out of the tool: sign in again", es: "Sesión cerrada en la herramienta: vuelve a entrar", it: "Disconnesso dallo strumento: riaccedi", de: "Im Tool abgemeldet: melde dich wieder an" },
     // 5.424 — « Publier aussi sur… » (la feuille avant / après, la frise)
     ac_aussi: { fr: "Publier aussi sur…", en: "Also list on…", es: "Publicar también en…", it: "Pubblica anche su…", de: "Auch einstellen auf…" },
     pa_titre: { fr: "Publier aussi sur…", en: "Also list on…", es: "Publicar también en…", it: "Pubblica anche su…", de: "Auch einstellen auf…" },

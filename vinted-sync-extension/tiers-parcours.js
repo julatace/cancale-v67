@@ -6,7 +6,9 @@
 //  Enregistré par le fond seulement quand « Achats d'un autre outil » est allumé (droit facultatif accordé).
 //
 //  Ce qu'il fait, et rien d'autre :
-//    · hors de l'onglet DÉDIÉ (ouvert par le fond) : il pose seulement la pastille « Tout lire » ;
+//    · hors de l'onglet DÉDIÉ (ouvert par le fond) : la pastille (« Tout lire », ou l'état du parcours avec Pause /
+//      Reprendre / Arrêter) ; 5.572 (« ca doit etre automatique ») : il demande au fond la lecture de la VISITE (le fond
+//      décide : une fois par visite, onglet de fond qui se referme) ; une page de connexion ⇒ rien, le fond le dit une fois ;
 //    · dans l'onglet dédié, étape par étape (le fond dit laquelle) : Comptes, Achats, Messages ; chaque ONGLET de la
 //      page, tout défilé, chaque page suivante ; aux Achats, chaque COMMANDE ouverte (détail, suivi du colis, détails du
 //      produit) puis refermée ; aux Messages, aucune conversation ouverte (l'ouvrir la marquerait lue) ;
@@ -95,17 +97,51 @@
     } catch (_) {}
   }
   function retirerVoile() { try { if (voile) voile.remove(); } catch (_) {} voile = null; }
-  function poserPastille() {
+  // La PASTILLE (son onglet, hors de l'onglet dédié) : « Tout lire » au repos ; pendant un parcours (souvent dans un onglet
+  // de fond qu'il ne voit pas), l'état et ses gestes Pause / Reprendre / Arrêter — relus toutes les 5 s.
+  let pastille = null, pastilleEtat = '';
+  function poserPastille(pc) {
     try {
-      if (document.querySelector('[data-vrm-parcours="pastille"]')) return;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('data-vrm-parcours', 'pastille');
-      b.textContent = 'VRM · ' + T('tt_lire_tout');
-      b.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483645;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#3D4B5B;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)';
-      b.addEventListener('click', () => { b.disabled = true; demander('lancer').then(() => { b.disabled = false; }); });
-      (document.body || document.documentElement).appendChild(b);
+      const etat = pc && (pc.etat === 'marche' || pc.etat === 'pause') ? pc.etat : 'repos';
+      if (!pastille) {
+        pastille = document.createElement('div');
+        pastille.setAttribute('data-vrm-parcours', 'pastille');
+        pastille.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483645;display:flex;gap:8px;align-items:center;padding:6px;border-radius:24px;background:#3D4B5B;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)';
+        (document.body || document.documentElement).appendChild(pastille);
+      }
+      const cle = etat + ':' + ((pc && pc.lus) || 0);
+      if (cle === pastilleEtat) return;
+      pastilleEtat = cle;
+      pastille.setAttribute('data-etat', etat);
+      pastille.textContent = '';
+      const bouton = (texte, quoi, extra) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = texte; b.setAttribute('data-vrm-pastille', quoi);
+        b.style.cssText = 'min-height:44px;padding:0 14px;border-radius:20px;border:0;background:rgba(255,255,255,.14);color:#fff;font:inherit;cursor:pointer';
+        b.addEventListener('click', () => { b.disabled = true; demander(quoi, extra).then(() => { b.disabled = false; pastilleEtat = ''; majPastille(); }); });
+        pastille.appendChild(b);
+      };
+      if (etat === 'repos') { bouton('VRM · ' + T('tt_lire_tout'), 'lancer'); return; }
+      const t = document.createElement('span');
+      t.style.cssText = 'padding:0 8px';
+      t.textContent = 'VRM · ' + T(etat === 'pause' ? 'tt_pc_pause' : 'tt_pc_fond', { l: (pc && pc.lus) || 0 });
+      pastille.appendChild(t);
+      if (etat === 'marche') bouton(T('tt_pause'), 'pause'); else bouton(T('tt_reprendre'), 'reprendre', { fond: true });
+      bouton(T('tt_arreter'), 'arreter');
     } catch (_) {}
+  }
+  async function majPastille() {
+    const r = await demander('etat');
+    poserPastille(r && r.parcours ? r.parcours : null);
+  }
+
+  // ── 5.572 (7 déc.) : LA PAGE DE CONNEXION de l'outil — rien n'est cliqué ; le fond le dit UNE fois.
+  function pageConnexion() {
+    try {
+      if (/\/(?:login|log-in|signin|sign-in|connexion|se-connecter|auth)(?:\/|$)/i.test(location.pathname)) return true;
+      const mdp = Array.from(document.querySelectorAll('input[type="password"]')).some((i) => i.offsetParent !== null || i.getClientRects().length);
+      return mdp && !rangees().length;
+    } catch (_) { return false; }
   }
 
   // ── LE PARCOURS D'UNE PAGE ───────────────────────────────────────────────────
@@ -113,6 +149,7 @@
   // Pause / Arrêter : relus avant CHAQUE clic (le fond fait foi).
   let dernier = null;   // la dernière réponse du fond (les commandes finies y sont relues à chaque clic)
   async function continuer() {
+    if (pageConnexion()) { arret = true; retirerVoile(); await demander('deconnecte'); return false; }
     for (;;) {
       const r = await demander('page');
       if (r) dernier = r;
@@ -218,11 +255,18 @@
     else if (f && f.etat === 'fini') { poserVoile(T('tt_pc_fini'), 'fini'); setTimeout(retirerVoile, 4000); }
   }
   async function demarrer() {
+    if (pageConnexion()) { arret = true; await demander('deconnecte'); return; }   // déconnecté : aucun clic, dit une fois
     const r = await demander('page');
     if (!r) return;
-    if (r.go) { await parcourir(r); return; }
-    if (r.etat === 'pause') { poserVoile(T('tt_pc_pause'), 'pause'); return; }
-    poserPastille();
+    if (r.dedie) {
+      if (r.go) { await parcourir(r); return; }
+      if (r.etat === 'pause') poserVoile(T('tt_pc_pause'), 'pause');
+      return;
+    }
+    // SON onglet : la pastille (état du parcours, Pause / Arrêter), et « Tout lire » part seul une fois par visite.
+    await demander('visite');
+    await majPastille();
+    setInterval(() => { if (!document.hidden) majPastille(); }, 5000);
   }
   // Pour le banc : ce qui a été cliqué (sortes et noms), jamais une valeur.
   window.__vrmParcoursCliques = cliques;

@@ -80,10 +80,24 @@ function pageOutil(dir, { hote = 'kops.gg', chemin = '/purchases' } = {}) {
   return { win, posts, envoisRelais };
 }
 
+// Ce que _fond-vm n'imite pas : notifications, réveils, fermeture d'onglet, recherche d'onglets par adresse.
+function equiper(F, onglets) {
+  const x = { notifs: [], alarmes: [], fermes: [], ouverts: onglets };
+  F.ctx.chrome.notifications = { create: (id, o, cb) => { x.notifs.push(id); if (cb) cb(id); }, clear() {}, onClicked: { addListener() {} } };
+  F.ctx.chrome.alarms = { create: (n, o) => { x.alarmes.push({ n, o }); }, get: async () => null, clear: async () => true, onAlarm: { addListener() {} } };
+  const get0 = F.ctx.chrome.tabs.get;
+  F.ctx.chrome.tabs.get = async (id) => { if (x.fermes.includes(id)) throw new Error('No tab with id: ' + id); return get0(id); };
+  F.ctx.chrome.tabs.remove = async (id) => { x.fermes.push(id); };
+  F.ctx.chrome.tabs.query = async (q) => (q && q.url ? x.ouverts.filter((t) => /kops\.gg/.test(t.url) && !x.fermes.includes(t.id)) : x.ouverts);
+  return x;
+}
+const SESSION = () => ({ vrmSession: { access_token: 'jeton.vrm.banc', refresh_token: 'r', user_id: OWNER, email: 'vrm@banc.invalid', expires_at: Date.now() + 864e5 } });
 // Le fond, allumé (droit accordé, « Autoriser » de tiers.html), SANS onglet Vinted ni compte Vinted.
 async function fondAllume(dir, { lectureKO = () => false } = {}) {
-  const store = { vrmSession: { access_token: 'jeton.vrm.banc', refresh_token: 'r', user_id: OWNER, email: 'vrm@banc.invalid', expires_at: Date.now() + 864e5 } };
-  const F = faireFond({ src: path.join(dir, 'background.js'), permis: () => true, permisAccorde: true, store, onglets: [{ id: 41, url: 'https://kops.gg/purchases', status: 'complete' }], lectureKO });
+  const store = SESSION();
+  const onglets = [{ id: 41, url: 'https://kops.gg/purchases', status: 'complete' }];
+  const F = faireFond({ src: path.join(dir, 'background.js'), permis: () => true, permisAccorde: true, store, onglets, lectureKO });
+  F.x = equiper(F, onglets);
   const enr = [];
   F.ctx.chrome.scripting.registerContentScripts = async (l) => { enr.push(...JSON.parse(JSON.stringify(l))); };
   F.ctx.chrome.scripting.getRegisteredContentScripts = async () => enr;
@@ -196,7 +210,111 @@ async function juger(ext, src, { navigateur = true } = {}) {
   const rs = kc.resumeTiers(lignesApp);
   ok(rs && rs.comptes === 2 && rs.achats === 2 && rs.aRelier === 2, 'F · le tableau « Kops : N comptes, N achats, N à relier » faux : ' + JSON.stringify(rs));
 
+  ko.push(...(await jugerAuto(ext)));
   if (navigateur) ko.push(...(await jugerNavigateur(ext)));
+  return ko;
+}
+
+// ── I : AUTOMATIQUE (Julien, 7 déc. : « ca doit etre automatique ») ─────────────────────────────────────────────
+async function jugerAuto(ext) {
+  const ko = [];
+  const ok = (c, m) => { if (!c) ko.push(m); };
+  const kops = (id) => ({ id: 'x', tab: { id, url: 'https://kops.gg/purchases' }, frameId: 0, url: 'https://kops.gg/purchases' });
+  const lp = async (F) => (await F.ctx.chrome.storage.local.get('vrmTiersParcours')).vrmTiersParcours || null;
+  // I1 · rien choisi ⇒ AUTOMATIQUE ; sans droit : rien d'enregistré, rien de reçu, UNE notification « Autoriser » à sa visite.
+  {
+    const onglets = [{ id: 41, url: 'https://kops.gg/purchases', status: 'complete' }];
+    const F = faireFond({ src: path.join(ext, 'background.js'), permis: () => false, store: SESSION(), onglets });
+    const x = equiper(F, onglets);
+    const enr = []; F.ctx.chrome.scripting.registerContentScripts = async (l) => { enr.push(...l); }; F.ctx.chrome.scripting.getRegisteredContentScripts = async () => enr; F.ctx.chrome.scripting.unregisterContentScripts = async () => {};
+    const c0 = await F.envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'etat' }, { id: 'x' });
+    ok(c0 && c0.mode === 'auto' && c0.on === false && c0.permis === false, 'I · le mode par défaut n’est pas « Automatique » (ou allumé sans droit) : ' + JSON.stringify(c0));
+    F.ongletMaj(41, { status: 'complete' }, { id: 41, url: 'https://kops.gg/purchases' }); await attendre(30);
+    F.ongletMaj(41, { status: 'complete' }, { id: 41, url: 'https://kops.gg/accounts' }); await attendre(30);
+    F.ongletMaj(42, { status: 'complete' }, { id: 42, url: 'https://www.vinted.fr/' }); await attendre(30);
+    ok(x.notifs.filter((n) => n === 'vrm-tiers-autoriser').length === 1, 'I · la demande « Autoriser » n’est pas faite UNE fois à sa visite : ' + JSON.stringify(x.notifs));
+    const c1 = await F.envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'etat' }, { id: 'x' });
+    ok(c1 && c1.vuOutil === true, 'I · l’outil ouvert n’est pas noté (bandeau du panneau) : ' + JSON.stringify(c1));
+    const r = await F.envoyer({ from: 'vrm-tiers', action: 'achats', achats: [{ cle: 'tx:9100000001', tx: '9100000001', items: ['8100000001'], devise: 'EUR', nb: 1 }] }, kops(41));
+    ok(r && r.ok === false && !F.lignes[LIGNE] && !enr.length, 'I · sans droit, une capture reçue ou un script enregistré : ' + JSON.stringify([r, enr.length]));
+    const v = await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'visite' }, kops(41));
+    ok(!(x.ouverts.length > 1) && !(F.j.ongletsCrees || []).length, 'I · sans droit, un parcours lancé : ' + JSON.stringify(v));
+    // Éteint (SON choix) : jamais de demande.
+    const F2 = faireFond({ src: path.join(ext, 'background.js'), permis: () => false, store: { ...SESSION(), vrmTiersMode: 'eteint' }, onglets });
+    const x2 = equiper(F2, onglets);
+    F2.ongletMaj(41, { status: 'complete' }, { id: 41, url: 'https://kops.gg/purchases' }); await attendre(30);
+    ok(!x2.notifs.length, 'I · « Éteint » demande quand même le droit');
+  }
+  // I2 · droit donné, mode automatique : la VISITE lance « Tout lire » seul, une fois, en onglet de fond qui se referme.
+  {
+    const F = await fondAllume(ext);
+    const x = F.x;
+    ok(x.alarmes.some((a) => a.n === 'vrm-tiers-relecture' && a.o && a.o.delayInMinutes >= 20 && a.o.delayInMinutes <= 40), 'I · la relecture de fond (20–40 min) n’est pas armée : ' + JSON.stringify(x.alarmes));
+    const v1 = await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'visite' }, kops(41));
+    const o1 = (F.j.ongletsOptions || []).slice(-1)[0] || {};
+    const p1 = await lp(F);
+    ok(v1 && v1.ok && p1 && p1.etat === 'marche' && p1.auto === 'visite' && p1.fermer === true && p1.visiteTab === 41 && o1.active === false, 'I · sa visite ne lance pas « Tout lire » seul en onglet de FOND : ' + JSON.stringify([v1, o1, p1]));
+    const v2 = await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'visite' }, kops(41));
+    ok(v2 && v2.go === false && (F.j.ongletsCrees || []).length === 1, 'I · deux parcours à la fois : ' + JSON.stringify(v2));
+    // Le point de reprise noté, puis SON « Arrêter » : l'onglet de fond refermé ; pas relancé pendant CETTE visite.
+    await F.ctx.chrome.storage.local.set({ vrmTiersParcours: { ...(await lp(F)), etape: 1, onglet: 2, ligne: 3 } });
+    await F.envoyer({ from: 'vrm-badge', action: 'tiersParcours', quoi: 'arreter' }, { id: 'x' });
+    const p2 = await lp(F);
+    ok(p2 && p2.etat === 'arrete' && x.fermes.includes(p1.tabId), 'I · « Arrêter » ne referme pas l’onglet de fond : ' + JSON.stringify([p2, x.fermes]));
+    const v3 = await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'visite' }, kops(41));
+    ok(v3 && v3.go === false && v3.code === 'visite', 'I · relancé pendant la visite où il l’a arrêté : ' + JSON.stringify(v3));
+    // Une NOUVELLE visite (autre onglet) : reprise au point noté, en fond.
+    const v4 = await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'visite' }, kops(43));
+    const p4 = await lp(F);
+    ok(v4 && v4.ok && p4 && p4.etat === 'marche' && p4.etape === 1 && p4.onglet === 2 && p4.ligne === 3 && p4.visiteTab === 43 && ((F.j.ongletsOptions || []).slice(-1)[0] || {}).active === false, 'I · la visite suivante ne reprend pas au point noté : ' + JSON.stringify(p4));
+    // Fini ⇒ l'onglet de fond refermé ; pas de nouvelle visite moins de 10 min après.
+    const tab4 = p4.tabId;
+    const page = await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'page' }, { id: 'x', tab: { id: tab4, url: 'https://kops.gg/purchases' } });
+    ok(page && page.dedie === true && page.go === true && page.id === 'achats', 'I · l’onglet de fond ne reçoit pas son étape : ' + JSON.stringify(page));
+    await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'etapeFinie' }, { id: 'x', tab: { id: tab4, url: 'https://kops.gg/purchases' } });
+    await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'etapeFinie' }, { id: 'x', tab: { id: tab4, url: 'https://kops.gg/inbox' } });
+    const p5 = await lp(F);
+    ok(p5 && p5.etat === 'fini' && x.fermes.includes(tab4), 'I · fini, l’onglet de fond reste ouvert : ' + JSON.stringify([p5, x.fermes]));
+    const v6 = await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'visite' }, kops(44));
+    ok(v6 && v6.go === false && v6.code === 'recent', 'I · relancé juste après un parcours fini : ' + JSON.stringify(v6));
+    // La RELECTURE de fond : jamais quand il a l'outil ouvert ; sinon les Achats seuls, en fond, refermés ; réveil réarmé.
+    const tick = (m) => F.ctx.tiersRelectureTick(m);
+    const nA = x.alarmes.length;
+    const t1 = await tick(Date.now());
+    ok(t1 && t1.rien === 'ouvert' && x.alarmes.length > nA, 'I · relecture de fond pendant qu’il utilise l’outil, ou réveil pas réarmé : ' + JSON.stringify(t1));
+    x.ouverts.length = 0;
+    const nC = (F.j.ongletsCrees || []).length;
+    const t2 = await tick(Date.now());
+    const p6 = await lp(F);
+    ok(t2 && t2.ok && p6 && p6.auto === 'relecture' && JSON.stringify(p6.etapes) === '["achats"]' && p6.fermer === true && (F.j.ongletsCrees || []).length === nC + 1 && ((F.j.ongletsOptions || []).slice(-1)[0] || {}).active === false, 'I · la relecture de fond ne lit pas les Achats en onglet de fond : ' + JSON.stringify([t2, p6]));
+    const t3 = await tick(Date.now());
+    ok(t3 && t3.rien === 'deja' && (F.j.ongletsCrees || []).length === nC + 1, 'I · deux relectures à la fois : ' + JSON.stringify(t3));
+    // Mort (rien depuis 15 min) : refermé, puis relancé.
+    const t4 = await tick(Date.now() + 16 * 60 * 1000);
+    ok(t4 && t4.ok && x.fermes.includes(p6.tabId) && (F.j.ongletsCrees || []).length === nC + 2, 'I · un onglet de fond mort pas refermé : ' + JSON.stringify(t4));
+    // « Seulement quand je l'ouvre » : aucune relecture de fond.
+    await F.envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'mode', mode: 'ouverture' }, { id: 'x' });
+    const t5 = await tick(Date.now() + 60 * 60 * 1000);
+    ok(t5 && t5.rien === 'mode', 'I · relecture de fond en mode « Quand je l’ouvre » : ' + JSON.stringify(t5));
+    await F.envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'mode', mode: 'auto' }, { id: 'x' });
+    // DÉCONNECTÉ : dit UNE fois, le parcours arrêté et son onglet refermé ; la relecture attend ; une capture lève l'alerte.
+    const p7 = await lp(F);
+    await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'deconnecte' }, kops(45));
+    await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'deconnecte' }, kops(45));
+    const p8 = await lp(F);
+    ok(x.notifs.filter((n) => n === 'vrm-tiers-deco').length === 1, 'I · la déconnexion n’est pas dite UNE fois : ' + JSON.stringify(x.notifs));
+    ok(p8 && p8.etat === 'arrete' && (p7.etat !== 'marche' || x.fermes.includes(p7.tabId)), 'I · déconnecté, le parcours continue : ' + JSON.stringify(p8));
+    const t6 = await tick(Date.now() + 2 * 60 * 60 * 1000);
+    ok(t6 && t6.rien === 'deconnecte', 'I · relecture de fond sur une page de connexion : ' + JSON.stringify(t6));
+    await F.envoyer({ from: 'vrm-tiers', action: 'achats', achats: [{ cle: 'tx:9100000001', tx: '9100000001', items: ['8100000001'], devise: 'EUR', nb: 1 }] }, kops(45));
+    const c2 = await F.envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'etat' }, { id: 'x' });
+    ok(c2 && c2.deco === false, 'I · reconnecté, l’alerte reste : ' + JSON.stringify(c2));
+    // Éteint (SON choix) : plus rien reçu, plus de relecture.
+    await F.envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'mode', mode: 'eteint' }, { id: 'x' });
+    const r9 = await F.envoyer({ from: 'vrm-tiers', action: 'achats', achats: [{ cle: 'tx:9100000002', tx: '9100000002', items: ['8100000002'], devise: 'EUR', nb: 1 }] }, kops(45));
+    const t7 = await tick(Date.now() + 3 * 60 * 60 * 1000);
+    ok(r9 && r9.ok === false && t7 && t7.rien === 'mode', 'I · « Éteint » reçoit ou relit encore : ' + JSON.stringify([r9, t7]));
+  }
   return ko;
 }
 
@@ -272,19 +390,18 @@ async function jugerNavigateur(ext) {
   try { require('./bancs/_porte-banc.cjs'); } catch (_) {}
   const { chromium } = require('playwright');
   const F = await fondAllume(ext);
-  // Ce qu'il n'avait PAS déjà : aucune ligne avant.
-  let TAB = 55;
+  // Deux onglets dans UN navigateur : SA page de l'outil (onglet 55) et l'onglet de FOND ouvert par le fond.
+  const tabDe = new Map();
   const journal = [];
+  let phase = 'visite';
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
     const ctxN = await nav.newContext({ viewport: { width: 1280, height: 900 } });
-    const page = await ctxN.newPage();
-    await page.exposeFunction('__vrmEnvoyer', async (m, href) => { try { return JSON.parse(JSON.stringify((await F.envoyer(m, { id: 'x', tab: { id: TAB, url: href }, frameId: 0, url: href })) || null)); } catch (e) { return null; } });
-    await page.exposeFunction('__vrmBanc', (q, d) => { journal.push({ q, d, tab: TAB, phase: phase }); });
-    let phase = 'pastille';
-    await page.route(/^https:\/\/api\.kops\.gg\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(REPONSES(r.request().url())) }));
-    await page.route(/^https:\/\/images\.banc\.invalid\//, (r) => r.fulfill({ status: 200, contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAAAAACw=', 'base64') }));
-    await page.route(/^https:\/\/(www\.)?(kops\.gg|vinted\.fr|mondialrelay\.fr)\//, (r) => {
+    await ctxN.exposeBinding('__vrmEnvoyer', async ({ page: pg }, m, href) => { const TAB = tabDe.get(pg); try { return JSON.parse(JSON.stringify((await F.envoyer(m, { id: 'x', tab: { id: TAB, url: href }, frameId: 0, url: href })) || null)); } catch (e) { return null; } });
+    await ctxN.exposeBinding('__vrmBanc', ({ page: pg }, q, d) => { journal.push({ q, d, tab: tabDe.get(pg), phase }); });
+    await ctxN.route(/^https:\/\/api\.kops\.gg\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(REPONSES(r.request().url())) }));
+    await ctxN.route(/^https:\/\/images\.banc\.invalid\//, (r) => r.fulfill({ status: 200, contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAAAAACw=', 'base64') }));
+    await ctxN.route(/^https:\/\/(www\.)?(kops\.gg|vinted\.fr|mondialrelay\.fr)\//, (r) => {
       const u = new URL(r.request().url());
       if (u.hostname !== 'kops.gg') { journal.push({ q: 'sortie', d: u.href, phase }); return r.fulfill({ status: 204, body: '' }); }
       const c = u.pathname.replace(/\/+$/, '') || '/purchases';
@@ -292,47 +409,51 @@ async function jugerNavigateur(ext) {
       return r.fulfill({ status: 200, contentType: 'text/html', body: pageHtml(['/accounts', '/inbox'].includes(c) ? c : '/purchases') });
     });
     const CODE = ['vrm-ui.js', 'tiers-forme.js', 'tiers-relais.js', 'tiers-parcours.js'].map((f) => lire(ext, f));
-    await page.addInitScript(({ CODE }) => {
+    await ctxN.addInitScript(({ CODE }) => {
       // Le temps accéléré (le rythme 1–4 s devient 20–80 ms) : le banc juge l'ORDRE et les CLICS, pas l'attente.
       const st = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => st(f, Math.max(0, Math.round((ms || 0) / 50)), ...a);
+      const si = window.setInterval.bind(window); window.setInterval = (f, ms, ...a) => si(f, Math.max(50, Math.round((ms || 0) / 10)), ...a);
       window.chrome = window.chrome || {};
       window.chrome.runtime = { id: 'x', lastError: null, sendMessage: (m, cb) => { const p = window.__vrmEnvoyer(m, location.href); p.then((r) => { if (cb) cb(r); }, () => { if (cb) cb(null); }); } };
       for (const c of CODE) { try { (0, eval)(c); } catch (e) { console.error('banc', e); } }
     }, { CODE });
-    page.on('pageerror', (e) => journal.push({ q: 'erreur', d: String(e && e.message) }));
+    const pageA = await ctxN.newPage(); tabDe.set(pageA, 55);
+    pageA.on('pageerror', (e) => journal.push({ q: 'erreur', d: String(e && e.message) }));
     const lp = () => F.ctx.chrome.storage.local.get('vrmTiersParcours').then((o) => o.vrmTiersParcours || null);
     const jusqua = async (f, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await attendre(25); } return false; };
 
-    // 1. Une page ordinaire de l'outil (pas l'onglet dédié) : la capture tourne, la pastille « Tout lire » est posée.
-    await page.goto('https://kops.gg/purchases');
-    ok(await jusqua(async () => (await page.$('[data-vrm-parcours="pastille"]')) != null, 10000), 'H · pas de pastille « Tout lire » sur l’outil');
+    // 1. SA page de l'outil (pas l'onglet dédié) : la capture tourne, la pastille est posée, et « Tout lire » part SEUL
+    //    (« ca doit etre automatique ») dans un onglet de FOND non actif.
+    await pageA.goto('https://kops.gg/purchases');
+    ok(await jusqua(async () => (await pageA.$('[data-vrm-parcours="pastille"]')) != null, 10000), 'H · pas de pastille VRM sur l’outil');
     ok(await jusqua(async () => F.lignes[LIGNE] && F.lignes[LIGNE].achats && F.lignes[LIGNE].achats['tx:9100000001'], 10000), 'H · la page ordinaire n’a rien rangé');
-    // 2. SON clic sur la pastille ⇒ un onglet dédié ; le parcours y tourne.
-    const nAvant = (F.j.ongletsCrees || []).length;
-    await page.click('[data-vrm-parcours="pastille"]');
-    ok(await jusqua(async () => (F.j.ongletsCrees || []).length > nAvant, 5000), 'H · la pastille n’a pas lancé le parcours');
+    ok(await jusqua(async () => (F.j.ongletsCrees || []).length > 0, 8000), 'H · sa visite n’a pas lancé « Tout lire » seul');
     const cree = (F.j.ongletsCrees || []).slice(-1)[0] || {};
-    TAB = cree.id; phase = 'avant';
-    await page.goto(cree.url || 'https://kops.gg/accounts');
-    // 3. Arrêter au milieu des Achats (après la 1re commande ouverte), puis reprendre.
+    ok(((F.j.ongletsOptions || []).slice(-1)[0] || {}).active === false, 'H · « Tout lire » de la visite a pris le premier plan : ' + JSON.stringify((F.j.ongletsOptions || []).slice(-1)[0]));
+    const pageB = await ctxN.newPage(); tabDe.set(pageB, cree.id);
+    pageB.on('pageerror', (e) => journal.push({ q: 'erreur', d: String(e && e.message) }));
+    phase = 'avant';
+    await pageB.goto(cree.url || 'https://kops.gg/accounts');
+    // 2. Pendant la lecture de fond, SA pastille montre Pause et Arrêter ; il arrête au milieu des Achats.
     const arrete = await jusqua(async () => { const p = await lp(); return p && p.etape === 1 && (p.lus || 0) >= 1; });
     ok(arrete, 'H · le parcours n’a ouvert aucune commande aux Achats : ' + JSON.stringify(await lp()));
-    await F.envoyer({ from: 'vrm-badge', action: 'tiersParcours', quoi: 'arreter' }, { id: 'x' });
-    await attendre(400);
+    ok(await jusqua(async () => (await pageA.$('[data-vrm-pastille="arreter"]')) != null && (await pageA.$('[data-vrm-pastille="pause"]')) != null, 8000), 'H · sa pastille ne montre pas Pause / Arrêter pendant la lecture de fond');
+    await pageA.click('[data-vrm-pastille="arreter"]');
+    ok(await jusqua(async () => { const p = await lp(); return p && p.etat === 'arrete'; }, 5000), 'H · « Arrêter » de la pastille pas tenu');
     const auStop = await lp();
-    ok(auStop && auStop.etat === 'arrete', 'H · « Arrêter » pas tenu : ' + JSON.stringify(auStop));
+    ok(F.x.fermes.includes(cree.id), 'H · l’onglet de fond pas refermé à « Arrêter »');
     const nClicsStop = journal.filter((x) => x.q !== 'erreur').length;
     await attendre(300);
     ok(journal.filter((x) => x.q === 'ouvert' || x.q === 'onglet' || x.q === 'detail').length <= nClicsStop, 'H · un clic après « Arrêter »');
+    // 3. SA reprise (panneau) : au point noté.
     phase = 'apres';
-    const nNav = (F.j.navigations || []).length;
     const rp = await F.envoyer({ from: 'vrm-badge', action: 'tiersParcours', quoi: 'reprendre' }, { id: 'x' });
-    ok(rp && rp.ok && rp.parcours && rp.parcours.tabId === TAB && rp.parcours.etape === 1, 'H · la reprise ne garde pas l’onglet ou l’étape : ' + JSON.stringify(rp));
-    const navUrl = ((F.j.navigations || [])[nNav] || {}).url || 'https://kops.gg/purchases';
-    await page.goto(navUrl);
+    ok(rp && rp.ok && rp.parcours && rp.parcours.etape === 1 && rp.parcours.ligne === auStop.ligne, 'H · la reprise ne garde pas l’étape ou la rangée : ' + JSON.stringify(rp));
+    const cree2 = (F.j.ongletsCrees || []).slice(-1)[0] || {};
+    tabDe.set(pageB, rp && rp.parcours ? rp.parcours.tabId : cree2.id);
+    await pageB.goto(cree2.url || 'https://kops.gg/purchases');
     ok(await jusqua(async () => { const p = await lp(); return p && p.etat === 'fini'; }, 90000), 'H · le parcours n’a pas fini : ' + JSON.stringify(await lp()));
     await attendre(300);
-
     // Jugements.
     const interdits = journal.filter((x) => x.q === 'interdit' || x.q === 'sortie');
     ok(interdits.length === 0, 'H · bouton INTERDIT cliqué ou lien hors de l’outil suivi : ' + JSON.stringify(interdits));
