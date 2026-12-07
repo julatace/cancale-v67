@@ -442,7 +442,9 @@ export async function sendPushToAll(payload) {
   const ranger = async (etat) => {
     if (!cat || !owner) return null;
     try {
-      return await rangerNotifGroupe({ cat, titre: notif.title, texte: notif.body, url: notif.url, etat, genre: genre ? genre.id : null, cle: cleIdem },
+      // (7 déc.) `ech` : l'échéance de l'objet (ms) — le réveil ne refait pas sonner un rappel déjà échu.
+      const ech = echeance == null ? NaN : (typeof echeance === 'number' ? echeance : Date.parse(String(echeance)));
+      return await rangerNotifGroupe({ cat, titre: notif.title, texte: notif.body, url: notif.url, etat, genre: genre ? genre.id : null, cle: cleIdem, ...(Number.isFinite(ech) ? { ech } : {}) },
         { fenetre, attendre: etat === 'envoyee' && attendre, maintenant: t });
     } catch (_) { return null; }
   };

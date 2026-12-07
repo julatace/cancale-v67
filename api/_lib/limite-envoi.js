@@ -82,6 +82,8 @@ function instantParis(jour, h, mi) {
 // La fin d'un jour de Paris (23:59:59,999) — la limite d'un « jour seul ».
 // (Minuit existe toujours à Paris : le changement d'heure se fait à 2 h / 3 h.)
 const finDuJour = (jour) => instantParis(jourDecale(jour, 1), 0, 0) - 1;
+// (7 déc., lot notifs-serveur) La même, pour l'échéance d'un rappel de retrait daté sans heure. `null` si illisible.
+export const finDuJourParis = (jour) => (/^\d{4}-\d{2}-\d{2}$/.test(String(jour || '')) ? finDuJour(String(jour)) : null);
 
 // « 23/10/2026 10 h 00 » → { jour: '2026-10-23', heure: '10:00', at }.
 // Heure illisible ⇒ { jour, heure: null, at: fin de ce jour }. Pas de date ⇒ null.

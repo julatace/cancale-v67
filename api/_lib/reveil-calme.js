@@ -72,6 +72,9 @@ export function resumeReveil({ prefs, journal, lu, dejaJour, dejaSeq = null, dej
     if (!Number.isFinite(at) || at > maintenant || maintenant - at > ageMax) continue;
     seqMax = Math.max(seqMax, e.seq); plusVieux = Math.min(plusVieux, at);
     if (estLue(e, lu || {})) continue;
+    // (7 déc., lot notifs-serveur) Un rappel dont l'échéance est PASSÉE ne sonne plus (« Dernier jour » du
+    // dimanche dit le lundi : colis déjà reparti, déplacement pour rien). Il reste dans la cloche.
+    if (Number.isSafeInteger(e.ech) && e.ech < maintenant) continue;
     parFamille.set(e.famille, (parFamille.get(e.famille) || 0) + 1);
     seule = e;
   }

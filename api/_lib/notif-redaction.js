@@ -788,7 +788,9 @@ SORTES.arrivee = (d, T, ctx) => {
   const tp = espaces(d.transporteur).slice(0, 20);
   const sujet = a || (tp ? W.tonColisDe(tp) : W.tonColis);
   const c = espaces(d.code), c2 = espaces(d.code2);
-  const lim = /^\d{4}-\d{2}-\d{2}$/.test(str(d.limite).slice(0, 10)) ? jourSeul(str(d.limite).slice(0, 10), ctx) : '';
+  // Une date illisible garde la forme JJ/MM de `texteArrivee` (rien n'est perdu en passant par la langue).
+  const jm = /(\d{4})-(\d{2})-(\d{2})/.exec(str(d.limite));
+  const lim = /^\d{4}-\d{2}-\d{2}$/.test(str(d.limite).slice(0, 10)) ? jourSeul(str(d.limite).slice(0, 10), ctx) : (jm ? `${jm[3]}/${jm[2]}` : '');
   const morceaux = [espaces(d.lieu), c ? W.code(`${c}${c2 ? ' + ' + c2 : ''}`) : '', lim ? W.jusquaL(lim, espaces(d.limiteHeure), !!d.vers) : ''].filter(Boolean);
   const corps = morceaux.length ? morceaux.join(' · ') : (tp && a ? tp : W.auPoint);
   if (W.attend(sujet).length > TITRE_MAX && a) {

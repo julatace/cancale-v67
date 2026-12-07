@@ -51,7 +51,7 @@ import { rappelVeilleFiscal, MAIN_FISCAL } from './_lib/rappel-fiscal.js';   // 
 // l'app et de l'extension par audit-statuts.cjs). Importée, jamais recopiée.
 import { aExpedier } from './widget.js';
 // La date limite d'envoi (avec son heure) : UNE règle, celle de l'app (§11).
-import { bordsParTransaction, compterEcheances, heureCourte } from './_lib/limite-envoi.js';
+import { bordsParTransaction, compterEcheances, heureCourte, finDuJourParis } from './_lib/limite-envoi.js';
 
 import { withOwnerAll, conflictTarget, contexteVendeur, proprietaireCourant } from './_lib/owner.js';
 import { MAIN_MOTS, motsServeur } from './_lib/mots-vendeur.js';
@@ -73,7 +73,7 @@ import { relireCommandesVendeur } from './_lib/ebay-relecture.js';
 import { passerCrmVendeur } from './_lib/ebay-crm.js';
 import { veilleEbayVendeur, vendeursAvecEbay, RAPIDE_COMPTES_MAX } from './_lib/ebay-veille.js';   // (30 nov., lot ebay-complet-lecture) la veille eBay de chaque heure   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
 import { avecSuiviDuSujet, relireLigneMeta } from './_lib/suivi-colis.js';
-import { rappelsRetraitDuJour, texteRappelRetrait, SELECT_SUIVI_META, txDuColis, liensDesLignes, finDesTransactions, txAchatsEnRetour, SELECT_TRANSP_META, ligneTranspDeMeta } from './_lib/suivi-colis.js';
+import { rappelsRetraitDuJour, texteRappelRetrait, nomTransporteurSuivi, lieuCourt, SELECT_SUIVI_META, txDuColis, liensDesLignes, finDesTransactions, txAchatsEnRetour, SELECT_TRANSP_META, ligneTranspDeMeta } from './_lib/suivi-colis.js';
 import { commandeDuColisRegle, achatsDesLignes, indexDesLiens, txParCodeDe, titreDuColis } from './_lib/commande-colis.js';   // (13 nov.) le nom de la paire
 // (24 oct.) Le statut des colis lu chez leur transporteur (C1, C5).
 import { passageTransporteurs, MAX_CRON, BUDGET_CRON_MS, MAX_DEPARTS_CRON } from './_lib/transporteurs-lecture.js';
@@ -557,7 +557,12 @@ async function rappelsColisRetrait(maintenant = Date.now()) {
   // pas un fait. Il reste dans Colis → « à vérifier ». Seul « dernier jour » sonne.
   for (const x of nouveaux.filter((y) => y.etat === 'dernier' || y.etat === 'demain')) {
     const t = texteRappelRetrait(x);
-    envoi = await sendPushToAll({ cat: 'colis', title: t.title, body: t.body, echeance: x.limiteAt || null, tag: 'retrait-' + x.cle, url: DESTINATIONS.retrait({ suivi: x.suivi, tx: txUniqueDe(txsPar, x.suivi) }) });
+    // (7 déc., lot notifs-serveur) L'ÉCHÉANCE est toujours dite : l'heure LUE, sinon la fin du jour limite (Paris).
+    // Sans elle, un jour calme rangeait « Dernier jour » jusqu'au lendemain (colis reparti). Le texte se refait dans
+    // la langue du vendeur (`redaction`) ; rangé pour plus tard, il dit le JOUR en clair, jamais « aujourd'hui ».
+    const echeance = x.limiteAt || finDuJourParis(x.limite) || null;
+    envoi = await sendPushToAll({ cat: 'colis', title: t.title, body: t.body, echeance, tag: 'retrait-' + x.cle, url: DESTINATIONS.retrait({ suivi: x.suivi, tx: txUniqueDe(txsPar, x.suivi) }),
+      redaction: { sorte: 'retrait', etat: x.etat, article: x.article || '', transporteur: nomTransporteurSuivi(x.transporteur), lieu: lieuCourt(x.lieu), code: String(x.code || '').trim(), suivi: x.suivi, limite: x.limite || '', limiteAt: x.limiteAt || null } });
   }
   // Aucun n° de suivi ni lieu dans la réponse d'un cron : des nombres.
   return { retrait: 'envoyé', dernier: nouveaux.filter((x) => x.etat === 'dernier').length, veille: nouveaux.filter((x) => x.etat === 'demain').length, aVerifier: nouveaux.filter((x) => x.etat === 'a_verifier').length,
