@@ -137,7 +137,7 @@ async function juger(rac) {
     }
     const inc = ia.commandeDeRec(rec(9100000302, { statut: 'Nike Air terminée 42' }));
     const ei = ctx.etapeAchat(inc, null, {});
-    ok(inc._etatKops === 'inconnu' && inc._etatBrut === 'Nike Air terminée 42' && ei.inconnu === true && ak.ongletAchat({ statut: ac.categorieAchat(ei), etape: ei }) === 'averifier', 'E6 · un état inconnu rangé ailleurs que « À vérifier » : ' + JSON.stringify([inc, ei]));
+    ok(inc._etatKops === 'inconnu' && inc._etatBrut === 'Nike Air terminée 42' && ei.inconnu === true && ei.label === 'État inconnu' && ei.brut === 'Nike Air terminée 42' && ak.ongletAchat({ statut: ac.categorieAchat(ei), etape: ei }) === 'averifier', 'E6 · un état inconnu rangé ailleurs que « À vérifier » : ' + JSON.stringify([inc, ei]));
     const vint = ia.commandeDeRec({ cle: 'tx:7400000001', tx: '7400000001', items: [], prixC: 100, groupe: 'Litige', nb: 1 });
     ok(!vint._etatKops && ctx.etapeAchat(vint, null, {}).inconnu === true, 'E6 · un fichier d’un AUTRE outil (sans « via ») passe par la table de l’outil');
   }

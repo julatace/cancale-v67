@@ -123,6 +123,9 @@ async function juger(ext, src, { navigateur = true } = {}) {
   for (const u of ['https://api.kops.gg/v1/accounts', 'https://api.kops.gg/v1/purchases?page=1', 'https://api.kops.gg/v1/purchases/9100000001', 'https://api.kops.gg/v1/inbox/conversations?account=1', 'https://cdn.autre-banc.net/x.json']) await P.win.fetch(u);
   await attendre(40);
   let n = await transmettre(F, P);
+  // La PAGE elle-même ne prend jamais une adresse pour un pseudo (le relais et le fond la rejettent aussi : chaque étage est jugé).
+  const pseudosPage = P.posts.flatMap((p) => (p.d && Array.isArray(p.d.comptes) ? p.d.comptes : [])).map((c) => String((c && c.pseudo) || ''));
+  ok(pseudosPage.length > 0 && !pseudosPage.some((x) => /@/.test(x)), 'C · la page prend une adresse pour un pseudo : ' + JSON.stringify(pseudosPage));
   const L = F.lignes[LIGNE];
   ok(L && L.type === 'achats_tiers', 'E · aucune ligne harvest_{compte VRM}_achats_tiers_t3 rangée (sans onglet Vinted) : ' + JSON.stringify(Object.keys(F.lignes)));
   if (!L) return ko;
@@ -569,6 +572,7 @@ const MUTATIONS = [
   let rouges = 0, faites = 0;
   for (const [nom, ou, f, a, b, nav] of MUTATIONS) {
     if (nav && sansNav) continue;
+    if (process.env.MUTATION && !nom.includes(process.env.MUTATION)) continue;   // MUTATION=« un bout du nom » : une seule
     faites++;
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kops-mut-'));
     try {
