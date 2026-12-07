@@ -29891,7 +29891,9 @@ async function verifierFavorisAVerifier() {
     const msgs = lue && Array.isArray(lue.messages) ? lue.messages : null;
     const plusLoin = !!(lue && (lue.has_more === true || lue.has_more_messages === true || Number(lue.pagination && lue.pagination.total_pages) > 1 || (lue.pagination && lue.pagination.has_next === true)));
     if (L.texteVu === true) parti = true;
-    else if (msgs) { const m = monMessageFavori(msgs, st.uid); if (m === true) parti = true; else if (m === false && !plusLoin) parti = false; }
+    // 5.563 : la même garde que `issueRelectureFavori` — un message écrit dont l'AUTEUR n'est pas lu (forme pas mesurée de la
+    //    nouvelle messagerie) ⇒ « pas su » (auteur), jamais « Pas parti » (qui effacerait le registre « jamais deux fois »).
+    else if (msgs) { const sansAuteur = msgs.some((x) => !x || typeof x !== 'object' || (estEcritFavori(x) && texteMessageFavori(x).trim() && !auteurMessageFavori(x))); const m = monMessageFavori(msgs, st.uid); if (m === true) parti = true; else if (m === false && !plusLoin && !sansAuteur) parti = false; }
     if (parti === null) return pasSu(!msgs ? 'illisible' : plusLoin ? 'incomplete' : 'auteur');
     }
     const r = await apiFavorisCarte(String(st.uid), 'trancher', { notificationId: nid, parti, preuve: 'page' });
