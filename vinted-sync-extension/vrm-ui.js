@@ -43,7 +43,7 @@
     tt_p_fermer: { fr: "Fermer", en: "Close", es: "Cerrar", it: "Chiudi", de: "Schließen" },
     tt_p_ok: { fr: "C’est allumé. Ouvre ses pages Achats.", en: "It is on. Open its Purchases pages.", es: "Está activado. Abre sus páginas de compras.", it: "È attivo. Apri le sue pagine Acquisti.", de: "Es ist an. Öffne dort die Käufe." },
     tt_p_refus: { fr: "Pas autorisé : rien n’est lu.", en: "Not allowed: nothing is read.", es: "No permitido: no se lee nada.", it: "Non consentito: non viene letto nulla.", de: "Nicht erlaubt: Es wird nichts gelesen." },
-    // 5.569 (`kopscapte`, `kopsparcours`) — ce qui est rangé, et « Tout lire » (jamais le nom d'un outil)
+    // 5.572 (`kopscapte`, `kopsparcours`) — ce qui est rangé, et « Tout lire » (jamais le nom d'un outil)
     tt_import_n: { fr: "{a} achat(s) · {c} compte(s) rangés", en: "{a} purchase(s) · {c} account(s) saved", es: "{a} compra(s) · {c} cuenta(s) guardadas", it: "{a} acquisto/i · {c} account salvati", de: "{a} Kauf/Käufe · {c} Konto/Konten gespeichert" },
     tt_import_rien: { fr: "Ouvre ses pages Achats et Comptes", en: "Open its Purchases and Accounts pages", es: "Abre sus páginas de compras y cuentas", it: "Apri le sue pagine Acquisti e Account", de: "Öffne dort Käufe und Konten" },
     tt_sans_id: { fr: "{n} ligne(s) sans identité : ouvre la commande pour la relier", en: "{n} row(s) without an ID: open the order to link it", es: "{n} fila(s) sin identificador: abre el pedido para vincularlo", it: "{n} riga/e senza ID: apri l’ordine per collegarlo", de: "{n} Zeile(n) ohne Kennung: öffne die Bestellung, um sie zu verknüpfen" },

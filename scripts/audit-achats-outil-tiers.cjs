@@ -127,7 +127,7 @@ async function juger(dir) {
   const sF = scripts.find((s) => (s.js || []).includes('tiers-forme.js')), sR = scripts.find((s) => (s.js || []).includes('tiers-relais.js'));
   const sP = scripts.find((s) => (s.js || []).includes('tiers-parcours.js'));
   ok(sF && sF.world === 'MAIN' && sR && sR.world !== 'MAIN', 'C · forme dans la page, relais isolé : ' + JSON.stringify(scripts));
-  ok(scripts.length === 3 && sP && sP.world !== 'MAIN' && JSON.stringify(sP.js) === JSON.stringify(['vrm-ui.js', 'tiers-parcours.js']), 'C · le parcours (5.569) doit être le 3e script, monde isolé : ' + JSON.stringify(scripts.map((s) => [s.id, s.js, s.world])));
+  ok(scripts.length === 3 && sP && sP.world !== 'MAIN' && JSON.stringify(sP.js) === JSON.stringify(['vrm-ui.js', 'tiers-parcours.js']), 'C · le parcours (5.572) doit être le 3e script, monde isolé : ' + JSON.stringify(scripts.map((s) => [s.id, s.js, s.world])));
   ok(scripts.every((s) => JSON.stringify((s.matches || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()) && s.allFrames === false), 'C · scripts sur d’autres adresses que les 6 motifs : ' + JSON.stringify(scripts.map((s) => s.matches)));
 
   // ── D / E / G : la fausse page de l'outil ─────────────────────────────────
@@ -139,7 +139,7 @@ async function juger(dir) {
   await attendre(30);
   ok(r1 === P.rendus[0] && (await r1.json()).purchases[0].shipment.tracking_number === 'ZZ123456789FR', 'D · la page n’a pas reçu sa réponse ORIGINALE');
   ok(P.appelsPage.length === 4, 'G · la page a fait des requêtes en plus des siennes : ' + JSON.stringify(P.appelsPage));
-  // (5.569) La page poste aussi les achats lus par IDENTITÉ (`__vrmTiersAchats1`, jugés par audit-kops-capte) : ici la FORME.
+  // (5.572) La page poste aussi les achats lus par IDENTITÉ (`__vrmTiersAchats1`, jugés par audit-kops-capte) : ici la FORME.
   const PF = P.posts.filter((p) => p.d && p.d.__vrmTiersForme1);
   ok(PF.length >= 1 && PF.every((p) => /getkops\.com$/.test(p.d.hote)), 'E · une réponse d’un autre site a été relevée : ' + JSON.stringify(PF.map((p) => p.d.hote)));
   ok(P.posts.every((p) => p.origine === 'https://app.getkops.com'), 'D · le relevé est posté à une autre origine que la page');
@@ -179,13 +179,13 @@ async function juger(dir) {
   ok(!j.ailleurs.some((a) => /getkops|v-tools/i.test(a.url)), 'G · le fond a appelé l’outil : ' + JSON.stringify(j.ailleurs));
   const sectionFond = (bgSrc.split('LES ACHATS D\'UN AUTRE OUTIL VINTED : PHASE 1')[1] || '');
   const pageSrc = lire(dir, 'tiers-forme.js') + lire(dir, 'tiers-relais.js');
-  // (5.569) la phase 2 relit puis écrit SA ligne chez VRM (Supabase) : chaque `fetch(` de la section vise SUPABASE_URL, aucun autre.
+  // (5.572) la phase 2 relit puis écrit SA ligne chez VRM (Supabase) : chaque `fetch(` de la section vise SUPABASE_URL, aucun autre.
   const fetchs = [...sectionFond.matchAll(/fetch\(([^,\n]{0,80})/g)].map((m) => m[1]);
   ok(sectionFond && !/cookies/.test(sectionFond) && fetchs.every((f) => /^`\$\{SUPABASE_URL\}/.test(f.trim())), 'G · la section du fond lit des cookies ou fait une requête ailleurs que chez VRM : ' + JSON.stringify(fetchs));
   ok(!/document\.cookie|localStorage|sessionStorage|setRequestHeader|getAllResponseHeaders|indexedDB/.test(pageSrc.replace(/\/\/[^\n]*/g, '')), 'G · un script de page touche cookies, stockage ou en-têtes');
 
   // ── I : phase 2 = pas su ─────────────────────────────────────────────────
-  // (5.569) phase 2 : seuls les achats à IDENTITÉ Vinted passent (le détail : audit-kops-capte.cjs).
+  // (5.572) phase 2 : seuls les achats à IDENTITÉ Vinted passent (le détail : audit-kops-capte.cjs).
   const cert = typeof ctx.achatsTiersCertains === 'function' ? ctx.achatsTiersCertains([{ titre: 'Paire inventée banc', prixC: 1250 }, { tx: '88880001111', titre: 'Paire inventée banc' }]) : null;
   ok(Array.isArray(cert) && cert.length === 1 && cert[0].tx === '88880001111', 'I · la phase 2 garde un achat sans identité, ou perd celui qui en a une : ' + JSON.stringify(cert));
   const e1 = await envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'etat' }, { id: 'x' });

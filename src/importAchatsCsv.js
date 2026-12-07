@@ -416,7 +416,7 @@ export function commandeDeRec(rec) {
   if (rec.nb > 1) { o._nbArticles = rec.nb; o.lot = true; }
   if (/finalis/i.test(o.status)) o.transaction_user_status = 'completed';
   const su = suiviDeRec(rec); if (su) o._suiviImporte = su;
-  // (7 déc., ext. 5.569) Lu sur l'outil de ses comptes d'achat : « via Kops » ; « Dépassé » lu à l'écran.
+  // (7 déc., ext. 5.572) Lu sur l'outil de ses comptes d'achat : « via Kops » ; « Dépassé » lu à l'écran.
   if (rec.via) { o._via = rec.via; o._acc.via = rec.via; }
   if (rec.depasse) o._depasse = true;
   if (rec.montantIncertain) {

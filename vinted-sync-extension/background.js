@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.569.0';
+const CODE_VERSION = '5.572.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4392,12 +4392,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     tiersRecevoirForme(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
-  // 5.569 (`kopscapte`) : les achats, comptes et compléments sûrs ; l'hôte d'API d'un autre domaine (son nom seul).
+  // 5.572 (`kopscapte`) : les achats, comptes et compléments sûrs ; l'hôte d'API d'un autre domaine (son nom seul).
   if (msg && msg.from === 'vrm-tiers' && (msg.action === 'achats' || msg.action === 'ailleurs')) {
     (msg.action === 'achats' ? tiersRecevoirAchats(msg, sender) : tiersRecevoirAchats({ ailleurs: msg.hote }, sender)).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
-  // 5.569 (`kopsparcours`) : « Tout lire » — lancer / pause / reprendre / arrêter (panneau, pastille sur l'outil, app) ;
+  // 5.572 (`kopsparcours`) : « Tout lire » — lancer / pause / reprendre / arrêter (panneau, pastille sur l'outil, app) ;
   // la page du parcours demande son étape et note sa reprise.
   if (msg && (msg.from === 'vrm-badge' || msg.from === 'vrm-tiers-parcours') && msg.action === 'tiersParcours') {
     tiersParcours(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
@@ -54481,12 +54481,12 @@ async function oasPublierAppris() {
 //     sur l'ONGLET (jamais dicté par la page), fusionnés dans `chrome.storage.local` (§4.9) puis rangés dans
 //     `harvest_{compte VRM}_forme_tiers_{t1|t2}` ;
 //   · aucune requête de notre part vers l'outil, aucun cookie lu, rien écrit chez lui.
-// Phase 2 (5.569, 7 déc.) : les achats et comptes lus par la PAGE, par identité Vinted seulement (`achatsTiersCertains`,
+// Phase 2 (5.572, 7 déc.) : les achats et comptes lus par la PAGE, par identité Vinted seulement (`achatsTiersCertains`,
 // plus bas) — docs/passation/2026-12-07-kops-tout-capter.md. Preuves : audit-achats-outil-tiers.cjs, audit-kops-capte.cjs.
 const TIERS_OUTILS = [
   { code: 't1', motifs: ['https://getkops.com/*', 'https://*.getkops.com/*'], re: /^(?:[a-z0-9-]+\.)*getkops\.com$/ },
   { code: 't2', motifs: ['https://v-tools.com/*', 'https://*.v-tools.com/*'], re: /^(?:[a-z0-9-]+\.)*v-tools\.com$/ },
-  // 5.569 (7 déc.) : l'outil de ses comptes d'achat vit sur ce domaine (pages vues sur ses photos : /inbox, /accounts,
+  // 5.572 (7 déc.) : l'outil de ses comptes d'achat vit sur ce domaine (pages vues sur ses photos : /inbox, /accounts,
   // /purchases). Son API : relevée par la forme et les hôtes « ailleurs » (jamais devinée).
   { code: 't3', motifs: ['https://kops.gg/*', 'https://*.kops.gg/*'], re: /^(?:[a-z0-9-]+\.)*kops\.gg$/ },
 ];
@@ -54512,7 +54512,7 @@ async function tiersEnregistrer() {
   await chrome.scripting.registerContentScripts([
     { id: 'vrm-tiers-forme', matches: TIERS_MOTIFS, js: ['tiers-forme.js'], runAt: 'document_start', world: 'MAIN', allFrames: false, persistAcrossSessions: true },
     { id: 'vrm-tiers-relais', matches: TIERS_MOTIFS, js: ['tiers-relais.js'], runAt: 'document_start', allFrames: false, persistAcrossSessions: true },
-    // 5.569 (`kopsparcours`) : le parcours « Tout lire » (monde isolé) ; il ne fait rien hors de l'onglet dédié, sauf poser
+    // 5.572 (`kopsparcours`) : le parcours « Tout lire » (monde isolé) ; il ne fait rien hors de l'onglet dédié, sauf poser
     // la pastille « Tout lire » de VRM sur l'outil.
     { id: 'vrm-tiers-parcours', matches: TIERS_MOTIFS, js: ['vrm-ui.js', 'tiers-parcours.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: true },
   ]);
@@ -54529,7 +54529,7 @@ async function tiersAllumer() {
 async function tiersEteindre() {
   await tiersDesenregistrer();
   try { await chrome.storage.local.remove(TIERS_ACTIF); } catch (_) {}
-  try { await chrome.storage.local.remove('vrmTiersParcours'); } catch (_) {}   // 5.569 : éteint ⇒ plus de parcours
+  try { await chrome.storage.local.remove('vrmTiersParcours'); } catch (_) {}   // 5.572 : éteint ⇒ plus de parcours
   try { if (tiersSait()) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}
   noterDiag('tiers_eteint');
   return { ok: true };
@@ -54597,7 +54597,7 @@ async function tiersRangerForme(code, o) {
     return r !== false;
   } catch (_) { noterDiag('tiers_forme_ratee'); return false; }
 }
-// ══ 5.569 (7 déc., `kopscapte`) — PHASE 2 : TOUT CAPTER SUR L'OUTIL, PAR LA PAGE ════════════════════════════════════════
+// ══ 5.572 (7 déc., `kopscapte`) — PHASE 2 : TOUT CAPTER SUR L'OUTIL, PAR LA PAGE ════════════════════════════════════════
 // Julien (7 déc.) : « l'extension doit absolument tout capter sur Kops : les comptes connectés à Kops et pas à
 // l'extension, leurs achats, absolument tout » ; « sans être sur Vinted avec l'extension ». Récit, règles et ce qui
 // attend la mesure : docs/passation/2026-12-07-kops-tout-capter.md.
@@ -54834,7 +54834,7 @@ async function tiersCompteRendu() {
   for (const [k, o] of Object.entries(tout)) { if (k === 'owner' || !o || typeof o !== 'object') continue; achats += Object.keys(o.achats || {}).length; comptes += Object.keys(o.comptes || {}).length; sans = Math.max(sans, (o.ecartes && o.ecartes['sans-identite']) || 0); }
   return { achats, comptes, sansIdentite: sans };
 }
-// ══ 5.569 (7 déc., `kopsparcours`) — « TOUT LIRE » : LE PARCOURS DE LECTURE, SUR SON BOUTON ═══════════════════════════════
+// ══ 5.572 (7 déc., `kopsparcours`) — « TOUT LIRE » : LE PARCOURS DE LECTURE, SUR SON BOUTON ═══════════════════════════════
 // Julien (7 déc.) : l'extension « pourra cliquer partout et prendre toutes les infos du compte » sur l'outil de ses
 // comptes d'achat. SON bouton « Tout lire » (panneau VRM, ou la pastille VRM posée sur l'outil) ouvre un onglet DÉDIÉ et
 // tiers-parcours.js y parcourt, une page à la fois, au rythme humain (1 à 4 s au hasard) : Comptes (chaque onglet),

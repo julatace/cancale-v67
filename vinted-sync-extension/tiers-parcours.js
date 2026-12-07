@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-//  tiers-parcours.js — 5.569 (7 déc., `kopsparcours`) — « TOUT LIRE » SUR L'OUTIL DE SES COMPTES D'ACHAT (monde isolé)
+//  tiers-parcours.js — 5.572 (7 déc., `kopsparcours`) — « TOUT LIRE » SUR L'OUTIL DE SES COMPTES D'ACHAT (monde isolé)
 //
 //  Julien (7 déc.) : l'extension « pourra cliquer partout et prendre toutes les infos du compte » ; le parcours est
 //  lancé par SON bouton (« Tout lire » : panneau VRM, ou la pastille VRM posée ici), avec Pause et Arrêter.

@@ -132,13 +132,13 @@
       if (typeof d === 'string') {
         if (d.length > MAX_OCTETS) return;
         let t = d.trim();
-        // 5.569 : une trame WebSocket de type socket.io (« 42[…] ») : le préfixe numérique ôté.
+        // 5.572 : une trame WebSocket de type socket.io (« 42[…] ») : le préfixe numérique ôté.
         if (/^\d{1,3}[[{]/.test(t)) t = t.replace(/^\d{1,3}/, '');
         if (!(t[0] === '{' || t[0] === '[')) return;
         d = JSON.parse(t);
       }
       if (!d || typeof d !== 'object') return;
-      // 5.569 (`kopscapte`) : les achats, comptes et conversations SÛRS — à chaque réponse, de N'IMPORTE QUEL hôte que la
+      // 5.572 (`kopscapte`) : les achats, comptes et conversations SÛRS — à chaque réponse, de N'IMPORTE QUEL hôte que la
       // PAGE de l'outil interroge elle-même (son API peut vivre ailleurs) ; jamais une valeur hors liste blanche.
       capter(d, cheminCtx(url));
       const c = chemin(url);
@@ -153,7 +153,7 @@
     } catch (_) { /* une forme ratée ne touche jamais la page */ }
   }
 
-  // ══ 5.569 (7 déc., `kopscapte`) — PHASE 2 : TOUT CAPTER, PAR LA PAGE ═════════════════════════════════════════════════
+  // ══ 5.572 (7 déc., `kopscapte`) — PHASE 2 : TOUT CAPTER, PAR LA PAGE ═════════════════════════════════════════════════
   // Julien (7 déc.) : « l'extension doit absolument tout capter sur Kops : les comptes connectés à Kops et pas à
   // l'extension, leurs achats, absolument tout ». La forme exacte n'est PAS encore mesurée chez lui : ce lecteur est
   // TOLÉRANT sur les NOMS (les noms de l'API Vinted que l'outil relaie très probablement, et leurs variantes) et STRICT
@@ -602,7 +602,7 @@
       ailleursVus.add(h); window.postMessage({ [ETIQ_A]: 1, ailleurs: h }, location.origin);
     } catch (_) {}
   }
-  // 5.569 — WebSocket : un écouteur « message » en plus sur les sockets que la PAGE ouvre ; rien d'envoyé, la socket
+  // 5.572 — WebSocket : un écouteur « message » en plus sur les sockets que la PAGE ouvre ; rien d'envoyé, la socket
   // rendue est l'originale (même prototype, mêmes constantes).
   try {
     const W0 = window.WebSocket;

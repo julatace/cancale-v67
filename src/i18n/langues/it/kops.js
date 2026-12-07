@@ -1,4 +1,4 @@
-// it · Kops : comptes et achats lus sur kops.gg (7 déc., ext. 5.569 kopscapte) — docs/passation/2026-12-07-kops-tout-capter.md
+// it · Kops : comptes et achats lus sur kops.gg (7 déc., ext. 5.572 kopscapte) — docs/passation/2026-12-07-kops-tout-capter.md
 export default {
   "kops.pastille": "via Kops",
   "kops.titre": "Kops",
