@@ -59,7 +59,7 @@ export function FeuilleOffresEbay({ lignes = [], onFermer, appel, corpsCompte = 
           {!remiseOk ? <div style={{ color: 'var(--n-ambre)', fontSize: 13, marginTop: 6 }} data-ebay-serie-remise-err="">{tr('ebaySeries.offres.remiseErr')}</div> : null}
         </div>
       </Groupe>
-      {faites ? <p style={{ margin: '0 var(--n-marge, 16px) 8px', color: 'var(--n-encre-2)' }} data-ebay-serie-resume={faites}>{tr('ebaySeries.resume', { faites, n: choisies.length + faites })}</p> : null}
+      {faites ? <p style={{ margin: '0 var(--n-marge, 16px) 8px', color: 'var(--n-encre-2)' }} data-ebay-serie-resume={faites}>{tr('ebaySeries.resume', { faits: faites, n: choisies.length + faites })}</p> : null}
       <Groupe>
         {lignes.map((l) => {
           const o = offreDe(l, remise);

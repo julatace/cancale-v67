@@ -27,6 +27,7 @@ import ecran_factures_acheteur from './fr/facturesAcheteur.js';   // (29 nov.) �
 import ecran_ebay_crm from './fr/ebayCrm.js';   // (28 nov.) le CRM eBay   // (28 nov.) l'assistant de rangement
 import ecran_accessibilite from './fr/accessibilite.js';   // (17 nov.) audit d'accessibilité
 import ecran_groupes from './fr/groupes.js';   // (17 nov.) Communauté → Groupes : créer en trois étapes, le coucou
+import ecran_groupesPro from './fr/groupesPro.js';   // (1er déc.) Communauté → Groupes « pro » : création en quatre étapes, membres, classement, analyses
 import ecran_suivi_vente from './fr/suiviVente.js';
 import ecran_envois from './fr/envois.js';   // (24 nov.) le suivi d’un envoi, « Mes envois »   // (16 nov.) le suivi des colis vendus
 import ecran_perso from './fr/perso.js';   // (16 nov.) « Modifier ma journée » simple
@@ -164,6 +165,7 @@ import ecran_fiabilite from './fr/fiabilite.js';   // (15 nov., lot fiabilite-au
 import ecran_deuxComptes from './fr/deuxComptes.js';   // (15 nov., lot deux-comptes)
 import ecran_ceQuiManque from './fr/ceQuiManque.js';   // (20 nov.) chantier « ce qui manque »
 import ecran_compteBloque from './fr/compteBloque.js';
+import ecran_reglagesDonnees from './fr/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_annulees from './fr/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './fr/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './fr/favorisSites.js';   // (15 nov., lot favoris-sites)
@@ -223,6 +225,7 @@ export default {
   ...ecran_recherche_voix,
   ...ecran_accessibilite,
   ...ecran_groupes,
+  ...ecran_groupesPro,
   ...ecran_perso,
   ...ecran_ventesVerre,
   ...ecran_studio_paires,
@@ -2643,4 +2646,5 @@ export default {
   ...ecran_espace_demo,
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
+  ...ecran_reglagesDonnees,
 };

@@ -51,7 +51,8 @@ async function main() {
             if (!d) return { trouve: false };
             const b = d.getBoundingClientRect(); const s = getComputedStyle(d);
             const cache = !!d.closest('[hidden]') || s.display === 'none' || b.height === 0;
-            return { trouve: true, cache, haut: Math.round(b.top), bas: Math.round(b.bottom), H: innerHeight, ouvert: d.tagName === 'DETAILS' ? d.open : null };
+            const m = document.querySelector('.vrm-main') || document.scrollingElement; const fond = !!m && m.scrollTop + m.clientHeight >= m.scrollHeight - 2;
+            return { trouve: true, cache, haut: Math.round(b.top), bas: Math.round(b.bottom), H: innerHeight, ouvert: d.tagName === 'DETAILS' ? d.open : null, fond };
           }, c[cle]);
           let r = await mesure();
           for (let t0 = Date.now(); Date.now() - t0 < 8000;) {
@@ -59,10 +60,13 @@ async function main() {
             const r2 = await mesure();
             const stable = r2.trouve && r.trouve && r2.haut === r.haut && r2.ouvert === r.ouvert;
             r = r2;
-            if (stable && Date.now() - t0 >= 600) break;
+            // (7 déc.) L'app rattrape un défilement interrompu jusqu'à 3 s après le clic (amenerCompta) : on attend ce rattrapage.
+            if (stable && Date.now() - t0 >= 3300) break;
           }
           // …et son haut ne passe pas sous la barre du haut de l’app (≥ 44 px du bord : scroll-margin, argent-v2.css).
-          const vu = r.trouve && !r.cache && r.haut >= 44 && r.haut < r.H * 0.75 && r.bas > 0;
+          // (7 déc.) Une carte proche du BAS de la page ne peut pas monter plus haut que le fond de la page : défilée jusqu'au
+          // bout, son titre à l'écran (≥ 60 px au-dessus du bas), c'est le mieux possible (CI : « haut 807 », page plus courte).
+          const vu = r.trouve && !r.cache && r.haut >= 44 && r.bas > 0 && (r.haut < r.H * 0.75 || (r.fond && r.haut < r.H - 60));
           dit(vue, `[${c.statut}] « ${cle} : Voir » amène sa cible à l’écran (${c[cle]})`, vu && r.ouvert !== false, JSON.stringify(r));
           if (!vu) await pg.screenshot({ path: path.join(SORTIE, `${vue}-${c.regime || 'aucun'}-${cle}.png`) }).catch(() => {});
         }

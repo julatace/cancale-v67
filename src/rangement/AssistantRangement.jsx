@@ -61,7 +61,7 @@ function Apercu({ plan, resultat, existants, articles }) {
   const place = (x) => { const m = parId.get(String(x.m)) || existants.find((y) => String(y.id) === String(x.m)); const p = placeDe(x.i, m); return tr('rgt.place', { nom: nomDe(x.m), r: p.rangee, c: p.colonne }); };
   return (
     <div className="rgt-apercu" data-rgt-apercu={resultat.meubles.length} data-rgt-places={cap.places}>
-      <p className="rgt-resume" data-rgt-resume="">{tr('rgt.resume', { n: cap.pieces, meubles: cap.meubles, places: nombre(cap.places) })}{Number.isFinite(articles) ? ' ' + tr('rgt.resumeArticles', { n: nombre(articles) }) : ''}</p>
+      <p className="rgt-resume" data-rgt-resume="">{tr('rgt.resume', { n: cap.pieces, meubles: cap.meubles, places: nombre(cap.places) })}{Number.isFinite(articles) ? ' ' + tr('rgt.resumeArticles', { n: articles }) : ''}</p>
       {inco.map((x) => <p key={x.k + ':' + (x.piece || '') + ':' + (x.meuble || '')} className="rgt-alerte" role="status" data-rgt-incoherence={x.k}>{tr('rgt.inco.' + x.k, { n: x.n, piece: x.piece || '', meuble: x.meuble || '' })}</p>)}
       {groupes.map((g) => (
         <Groupe key={g.nom} titre={g.nom} attrs={{ 'data-rgt-piece': g.nom }}>
