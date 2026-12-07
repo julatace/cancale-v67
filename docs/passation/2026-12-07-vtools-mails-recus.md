@@ -84,23 +84,29 @@ transit | info, `lieu`, `carrier`, `sens` « sortant » = une vente ; **aucun n�
 - Le panneau de l'extension : UN « Tout lire » (le fond choisit l'outil de l'onglet, sinon le plus récemment lu,
   `tiersOutilRecent`) et la même frise pour l'outil qui lit, sans nom d'outil (`vrm-badge.js` `suiviOutilsHtml`).
 
+## Un tour PAR OUTIL (`kops_lecteur`, `vtools_lecteur`)
+
+D'abord fusionné en UN tour partagé, ce qui faisait un trou (vu par le coordinateur) : la petite « VRM Kops », qu'on
+conseille d'installer, tenait le tour et VTools n'était alors plus jamais lu, sans que rien ne le dise. Corrigé :
+- `kops_lecteur` pour Kops (petite ou grande, secours entre les deux, inchangé) ; `vtools_lecteur` pour VTools, que seule
+  la GRANDE peut prendre (la petite ne connaît pas t2 : son battement VTools rend « ne lit pas » sans rien écrire).
+- Un seul lecteur à la fois PAR OUTIL ; les deux outils peuvent être lus en même temps (la petite Kops, la grande VTools).
+- `tiersTourDe(code)`, `tiersBattement(code)`, `tiersJeLis(code)` ; chaque garde (capture, rangement, « Tout lire »,
+  visite, page, déconnexion, pastille) prend l'outil de SON onglet ou du parcours. Le battement (1 min) bat les deux.
+  Un tour pris relit seulement la ligne des achats de CET outil ; le point publié est celui de CET outil.
+- La déconnexion notée (celle de Kops) ne bloque pas le tour de VTools.
+- Le panneau reçoit `lecteurVt` (« moi », « autre », « personne », « non » pour la petite).
+
 ## La relecture
 
-Après la fusion de #1845 (Kops automatique), il n'y a plus qu'UNE relecture : celle de Kops (`tiersRelectureTick`,
-alarme `vrm-tiers-relecture`, réveil 20–40 min au hasard, mode « Automatique » seulement, jamais quand un onglet de
-l'outil est ouvert, jamais déconnecté, onglet de fond refermé à la fin). VTools y passe (avant Kops) seulement s'il a été
-lu EN ENTIER une fois (`parcours.etat === 'fini'` dans le suivi) et 6 à 8 h après ; il est relu depuis son menu
-(« découvrir »), aucun chemin supposé. Mon ancienne alarme `vrm-tiers-relire` est retirée.
-
-## Un seul lecteur (le tour `kops_lecteur`)
-
-Le tour de #1845 couvre aussi VTools (demande du coordinateur) : « Tout lire », la visite, la relecture et le rangement
-de VTools passent par `tiersJeLis()` — un seul lecteur à la fois, l'autre reprend après 4 min de silence. La petite
-« VRM Kops » ne connaît que t3 (`TIERS_OUTILS` filtré) : un point de reprise t2 qu'elle reçoit n'est pas repris
-(`tiersLancer` ⇒ `outil`). ⚠️ Conséquence : tant que la petite tient le tour, VTools n'est pas lu (la grande attend) ;
-c'est voulu (« un seul lit à la fois »), à revoir seulement s'il le demande. `tiersLancer` prend désormais `code`
-(t2/t3), l'origine de l'outil et les étapes apprises (objets `{ id, chemin, commandes }` à côté des ids de Kops,
-`tiersEtapesDe`) ; le point de reprise porte `code`, `origine`, `vus`.
+- Kops : celle de #1845 (`tiersRelectureTick`, réveil 20–40 min, tour `kops_lecteur`), qui ne lit QUE Kops.
+- VTools : SA relecture (`tiersRelectureVtTick`, alarme `vrm-tiers-relecture-vt`, réveil 60 min), indépendante du tour de
+  Kops : relu EN ENTIER (« découvrir » puis ses pages), en onglet de fond refermé, 6 à 8 h après sa dernière lecture
+  complète ; jamais un outil jamais lu jusqu'au bout, jamais pendant une autre lecture, jamais avec un onglet VTools
+  ouvert, mode « Automatique » seulement, seulement par qui tient `vtools_lecteur`.
+- Dans la grande, une seule lecture à la fois (un seul onglet de parcours) : Kops et VTools se suivent.
+- `tiersLancer` prend `code` (t2/t3), l'origine de l'outil et les étapes apprises (objets `{ id, chemin, commandes }` à
+  côté des ids de Kops, `tiersEtapesDe`) ; le point de reprise porte `code`, `origine`, `vus`.
 
 Panneau : les trois modes de #1845 débordaient à 390 px (vu par le banc `suivi-outil`) ⇒ ils passent à la ligne
 (`.rg6[data-tt-modes]`, CSS seule) — seul changement du côté Kops avec l'audit ci-dessous.
@@ -117,7 +123,9 @@ Vinted reliés : N ». Le prix d'achat suit `ventilationImport` / `src/prixAchat
 - `scripts/audit-vtools-capte.cjs` — fond réel (`_fond-vm.cjs`), fausse v-tools.com **étiquetée SUPPOSÉE**, navigateur ;
   A capture, B app, C e-mails, D suivi par appareil, E relecture, F « Tout lire » qui apprend le menu (AutoCop,
   abonnement, paramètres, déconnexion, ajout, export, boutique, lien externe jamais ouverts), F0 garde du fond, G reçu.
-  `--mutations` : 14/14 rouges (dont « VTools lu hors du tour `kops_lecteur` »). Rouge sur `origin/claude/kops-tout-capter` (modules absents ; avec les modules copiés :
+  `--mutations` : 17/17 rouges, dont « UN tour partagé par les deux outils » et « la relecture de Kops lit VTools ». E
+  pose la petite en train de lire (`kops_lecteur` tenu, battement frais) : la grande ne lit ni ne range Kops, mais prend
+  `vtools_lecteur`, relit VTools et range ce qu'il lit ; un autre navigateur qui tient `vtools_lecteur` ⇒ rien ici. Rouge sur `origin/claude/kops-tout-capter` (modules absents ; avec les modules copiés :
   19 rouges).
 - `scripts/bancs/suivi-outil.cjs` (+ `outils/suivi-outil/`) — le vrai composant et le vrai reçu, 390 tactile et 1512,
   sombre et clair, et le panneau de l'extension (vrai `vrm-badge.js`) : 66 vérifications ; `--mutations` 6/6 rouges ;
@@ -125,5 +133,7 @@ Vinted reliés : N ». Le prix d'achat suit `ventilationImport` / `src/prixAchat
 - `scripts/audit-kops-capte.cjs` : la version de #1845 est gardée ; seule l'ancre de la mutation « la visite au premier
   plan » suit la ligne de la visite (qui passe maintenant `code`). `audit-achats-outil-tiers` : les ancres de « éteint
   ignoré » et « droit pas rendu » n'existaient plus depuis #1845 (« ancre introuvable », 15/17) ⇒ suivies, 17/17 rouges.
+  `audit-kops-capte` (« déconnexion redite ») et `audit-paquet-kops` (4 mutations du tour) : ancres suivies (les gardes
+  prennent l'outil), mêmes mutations — 33/33 et 15/15 rouges.
 - `audit-vtools-capte` suit les règles de #1845 : l'e-mail DU COMPTE est gardé (plus un secret) ; entre Kops et VTools,
   l'état le plus FRAIS gagne (`etatLuLe`), vérifié dans les deux sens.
