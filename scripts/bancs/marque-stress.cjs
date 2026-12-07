@@ -342,6 +342,7 @@ const VERIFIEE = fs.readFileSync(path.join(RACINE, 'src/enAttente/marqueVerifiee
   const parPage = async (page) => {
     while (travail.length) {
       const k = travail.shift();
+      const cacheApp = new Map();
       const id = await page.evaluate(() => B.nouvelId());
       const idB = await page.evaluate(() => B.nouvelId());
       const mA = await page.evaluate(([k, c, i]) => B.marquer(k, c, i).then((r) => ({ ...r, px: null })), [k, A, id]);
@@ -353,7 +354,11 @@ const VERIFIEE = fs.readFileSync(path.join(RACINE, 'src/enAttente/marqueVerifiee
         const passer = async (src, cleP = A, idP = id) => {
           let s = src, type = 'image/jpeg';
           for (let i = 0; i < ops.length;) {
-            if (/^(c_|reglee|app_)/.test(ops[i][0])) { const r = await page.evaluate(([s, t, op, cle, idm]) => B.chrome(s, t, op, cle, idm), [s, type, ops[i], cleP, idP]); s = r.s; type = r.type; if (r.verif != null && cleP === A) { e.verif = e.verif || {}; e.verif[r.verif] = (e.verif[r.verif] || 0) + 1; } i++; continue; }
+            if (/^(c_|reglee|app_)/.test(ops[i][0])) { // La marque vérifiée de l'app est la MÊME pour toutes les formes d'un passage (même photo, même clé, même id) : calculée une
+            // fois par image, puis chaque forme du site part de ce même fichier.
+            const cleCache = i === 0 && ops[i][0] === 'app_verifie' ? JSON.stringify([ops[i], cleP, idP]) : null;
+            const r = cleCache && cacheApp.has(cleCache) ? cacheApp.get(cleCache) : await page.evaluate(([s, t, op, cle, idm]) => B.chrome(s, t, op, cle, idm), [s, type, ops[i], cleP, idP]);
+            if (cleCache) cacheApp.set(cleCache, r); s = r.s; type = r.type; if (r.verif != null && cleP === A) { e.verif = e.verif || {}; e.verif[r.verif] = (e.verif[r.verif] || 0) + 1; } i++; continue; }
             const lot = []; while (i < ops.length && !/^(c_|reglee|app_)/.test(ops[i][0])) lot.push(ops[i++]);
             const fin = path.join(TMP, `${process.pid}-${k}-${Math.random().toString(36).slice(2)}`);
             fs.writeFileSync(fin + '.in', Buffer.from(s, 'base64'));
