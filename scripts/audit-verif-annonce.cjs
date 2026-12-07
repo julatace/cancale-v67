@@ -108,7 +108,7 @@ async function app(ok) {
   ok(/titre: x\.titre \|\| a\.titre, prix: x\.prix != null \? x\.prix : a\.prix, achat: a\.floor/.test(rp), 'B4b Republier juge le titre et le prix QUI PARTIRONT (l’aperçu), contre le prix d’achat');
   // La feuille.
   const f = entre("if (q.kind === 'verif') return createPortal(", '</SheetShell>, document.body);');
-  ok(/data-verif-publier="" onClick=\{\(\) => close\(true\)\}/.test(f) && /data-verif-corriger="" onClick=\{\(\) => close\(false\)\}/.test(f) && /rt\.verif\.quandMeme/.test(f), 'B5 la feuille : « Publier quand même » continue, « Corriger » arrête');
+  ok(/data-verif-publier="" onClick=\{\(\) => close\(true\)\}/.test(f) && /data-verif-corriger="" onClick=\{\(\) => close\(false\)\}/.test(f) && /Publier quand même/.test(f), 'B5 la feuille : « Publier quand même » continue, « Corriger » arrête');
   ok(/if \(!Array\.isArray\(lignes\) \|\| !lignes\.length\) return true;/.test(s), 'B6 rien à dire ⇒ aucune feuille, l’envoi part');
 }
 
