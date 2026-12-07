@@ -1,4 +1,4 @@
-// tiers-relais.js — 5.486 (1er déc.) — monde isolé d'un autre outil Vinted : le RELAIS.
+// tiers-relais.js — 5.486 (1er déc.) — monde isolé d'un autre outil Vinted : le RELAIS. 5.569 : + achats, comptes, conversations sûrs.
 // Il ne lit rien lui-même : il revérifie ce que tiers-forme.js a relevé (des chemins, des noms de clés et des
 // SORTES — jamais une valeur) et le passe au fond. Enregistré par le fond seulement quand l'interrupteur est
 // allumé (voir tiers-forme.js). Un message ne vient que de CETTE page (`event.source === window`) et porte
@@ -14,6 +14,47 @@
   const apresNomMasque = (c) => { const sg = c.split('?')[0].split('/').filter(Boolean); return sg.every((x, i) => i === 0 || !APRES_NOM.test(sg[i - 1]) || x === ':x'); };
   let n = 0;
   const vivant = () => { try { return !!(chrome && chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };
+  // 5.569 (`kopscapte`) — les ACHATS, COMPTES et liens de conversation SÛRS tirés par tiers-forme.js : seulement des champs
+  // de la liste blanche, de la bonne sorte (jamais un e-mail ni un jeton : aucun champ pour) ; le fond revérifie TOUT
+  // (`achatsTiersCertains`, `tiersCompteNet`). Un hôte d'API d'un autre domaine : son NOM seul.
+  const ETIQ_A = '__vrmTiersAchats1';
+  const CHAMPS = { cle: 's', tx: 's', items: 'a', compte: 's', compteId: 's', role: 's', titre: 's', tailles: 'a', photo: 's', nb: 'n', prixC: 'n', totalC: 'n', protectionC: 'n', portC: 'n', devise: 's',
+    montantIncertain: 'b', depasse: 'b', source: 's', formulation: 's', statut: 's', groupe: 's', commandee: 's', expediee: 's', disponible: 's', livree: 's', limite: 's', transporteur: 's', suivi: 's', point: 's', adressePoint: 's', codeRetrait: 's', conv: 's' };
+  const propre = (r, exigeIdentite) => {
+    if (!r || typeof r !== 'object') return null;
+    if (exigeIdentite && !/^\d{5,20}$/.test(String(r.tx || '')) && !(Array.isArray(r.items) && r.items.some((x) => /^\d{4,20}$/.test(String(x))))) return null;
+    const o = {};
+    for (const [k, t] of Object.entries(CHAMPS)) {
+      const v = r[k]; if (v == null) continue;
+      if (t === 's' && typeof v === 'string' && v.length <= 600 && !/@/.test(v)) o[k] = v;
+      else if (t === 'n' && Number.isSafeInteger(v) && v >= 0) o[k] = v;
+      else if (t === 'b' && v === true) o[k] = true;
+      else if (t === 'a' && Array.isArray(v)) o[k] = v.slice(0, 20).filter((x) => typeof x === 'string' && x.length <= 40);
+    }
+    return o;
+  };
+  const RE_PS = /^[\p{L}\p{N}._-]{2,40}$/u;
+  const compte = (c) => (c && typeof c === 'object' && (RE_PS.test(String(c.pseudo || '')) || /^\d{1,20}$/.test(String(c.id || ''))) ? { pseudo: RE_PS.test(String(c.pseudo || '')) ? String(c.pseudo) : '', id: /^\d{1,20}$/.test(String(c.id || '')) ? String(c.id) : '', etat: typeof c.etat === 'string' && c.etat.length <= 30 && !/@/.test(c.etat) ? c.etat : '' } : null);
+  let na = 0;
+  window.addEventListener('message', (ev) => {
+    try {
+      if (ev.source !== window || !ev.data || ev.data[ETIQ_A] !== 1 || na >= 400 || !vivant()) return;
+      const d = ev.data;
+      if (typeof d.ailleurs === 'string') {
+        const h = d.ailleurs.toLowerCase();
+        if (/^[a-z0-9.-]{3,80}$/.test(h)) { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'ailleurs', hote: h }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); }
+        return;
+      }
+      const achats = (Array.isArray(d.achats) ? d.achats : []).slice(0, 100).map((r) => propre(r, true)).filter(Boolean);
+      const complements = (Array.isArray(d.complements) ? d.complements : []).slice(0, 200).filter((c) => c && /^(?:tx:\d{5,20}|item:\d{4,20})$/.test(String(c.cle || ''))).map((c) => propre(c, false)).filter(Boolean);
+      const comptes = (Array.isArray(d.comptes) ? d.comptes : []).slice(0, 500).map(compte).filter(Boolean);
+      const ecartes = {}; for (const k of ['vente', 'pas-un-achat', 'autre-devise', 'sans-identite']) { const v = d.ecartes && d.ecartes[k]; if (Number.isSafeInteger(v) && v > 0) ecartes[k] = Math.min(v, 9999); }
+      const inconnue = typeof d.inconnue === 'string' && /^\/[a-z_:\/-]{0,300}$/.test(d.inconnue) && !/@/.test(d.inconnue) ? d.inconnue : '';
+      if (!achats.length && !complements.length && !comptes.length && !Object.keys(ecartes).length && !inconnue) return;
+      na++;
+      chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'achats', achats, complements, comptes, ecartes, inconnue }, () => { try { void chrome.runtime.lastError; } catch (_) {} });
+    } catch (_) {}
+  });
   window.addEventListener('message', (ev) => {
     try {
       if (ev.source !== window || !ev.data || ev.data[ETIQ] !== 1 || n >= 60 || !vivant()) return;

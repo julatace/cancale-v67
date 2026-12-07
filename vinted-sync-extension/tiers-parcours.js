@@ -1,0 +1,220 @@
+// ══════════════════════════════════════════════════════════════════════════════
+//  tiers-parcours.js — 5.569 (7 déc., `kopsparcours`) — « TOUT LIRE » SUR L'OUTIL DE SES COMPTES D'ACHAT (monde isolé)
+//
+//  Julien (7 déc.) : l'extension « pourra cliquer partout et prendre toutes les infos du compte » ; le parcours est
+//  lancé par SON bouton (« Tout lire » : panneau VRM, ou la pastille VRM posée ici), avec Pause et Arrêter.
+//  Enregistré par le fond seulement quand « Achats d'un autre outil » est allumé (droit facultatif accordé).
+//
+//  Ce qu'il fait, et rien d'autre :
+//    · hors de l'onglet DÉDIÉ (ouvert par le fond) : il pose seulement la pastille « Tout lire » ;
+//    · dans l'onglet dédié, étape par étape (le fond dit laquelle) : Comptes, Achats, Messages ; chaque ONGLET de la
+//      page, tout défilé, chaque page suivante ; aux Achats, chaque COMMANDE ouverte (détail, suivi du colis, détails du
+//      produit) puis refermée ; aux Messages, aucune conversation ouverte (l'ouvrir la marquerait lue) ;
+//    · un clic toutes les 1 à 4 s au hasard, une page à la fois ; Pause et Arrêter à tout moment (écran plein de VRM) ;
+//    · la reprise : le fond note l'étape, l'onglet et la rangée ; une commande déjà rangée complète et finie n'est pas
+//      rouverte (son n° de transaction ou de suivi écrit dans la rangée).
+//  Ce qui est LU passe par tiers-forme.js (réponses de la page + page affichée), identité exigée : ce script ne range
+//  rien lui-même et ne lit aucune valeur.
+//  CLICS : liste BLANCHE de navigation — onglet, rangée, ouvrir, page suivante, fermer. Un texte d'action (acheter,
+//  ajouter, supprimer, actualiser, exporter, envoyer, accepter, refuser, gérer, groupe, paramètres, enregistrer…) est
+//  REFUSÉ ; un élément sans nom lisible (icône seule : poubelle, ↻) n'est JAMAIS cliqué ; un lien hors de l'outil non plus.
+//  Preuve : scripts/audit-kops-capte.cjs (fausse page de l'outil).
+// ══════════════════════════════════════════════════════════════════════════════
+(() => {
+  'use strict';
+  if (window.__vrmTiersParcours) return; window.__vrmTiersParcours = true;
+  const U = globalThis.VRM_UI;
+  const T = (k, v) => (U ? U.T(k, v) : k);
+  const vivant = () => { try { return !!(chrome && chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };
+  const demander = (quoi, extra) => new Promise((res) => {
+    if (!vivant()) { res(null); return; }
+    try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi }, extra || {}), (r) => { try { void chrome.runtime.lastError; } catch (_) {} res(r || null); }); } catch (_) { res(null); }
+  });
+  const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+  const auHasard = () => 1000 + Math.floor(Math.random() * 3000);   // 1 à 4 s
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+
+  // ── LA LISTE BLANCHE DES CLICS ───────────────────────────────────────────────
+  // Jamais : tout ce qui achète, ajoute, supprime, actualise, exporte, envoie, accepte, refuse, gère, règle, enregistre.
+  const INTERDIT = /achet|\bbuy|purchase now|auto|ajout|\badd\b|nouveau|new |supprim|delete|remove|retir|corbeille|trash|poubelle|actualis|refresh|reload|sync|export|telecharg|download|envoy|send|repond|reply|accept|refus|decline|reject|offre|offer|ger(er)? |manage|groupe|group|param|setting|reglage|enregistr|save|valid|confirm|pay|paie|logout|deconnex|sign out|signal|report|bloqu|block|archiv|marquer|mark |copier|copy|modifier|edit|renomm|rename|mettre en|desactiv|connect/;
+  // Un ONGLET (role=tab) ne fait que montrer une liste : « À valider », « Quarantaine » sont des onglets ; restent refusés les
+  // mots qui ne nomment jamais un onglet de liste.
+  const INTERDIT_ONGLET = /achet|\bbuy|ajout|\badd\b|supprim|delete|corbeille|trash|export|envoy|send|param|setting|reglage|enregistr|save|logout|deconnex/;
+  const NOM_ONGLET_DETAIL = /^(suivi du colis|suivi|details du produit|details|produit|tracking|parcel tracking|product details|overview|apercu|resume)$/;
+  const SUIVANT = /^(suivant|page suivante|next|next page|›|»|>|charger plus|load more|voir plus|afficher plus|show more)$/;
+  const FERMER = /^(fermer|close|×|✕|x|retour|back)$/;
+  const nomDe = (el) => norm((el.getAttribute && (el.getAttribute('aria-label') || el.getAttribute('title'))) || el.textContent || '').slice(0, 80);
+  const dansOutil = (el) => {
+    const a = el.closest && el.closest('a[href]');
+    if (!a) return true;
+    try { const u = new URL(a.getAttribute('href'), location.href); return u.origin === location.origin; } catch (_) { return false; }
+  };
+  // `sorte` : 'onglet' · 'suivant' · 'ouvrir' · 'detail' · 'fermer'. Rend vrai seulement si CET élément peut être cliqué.
+  function permis(el, sorte) {
+    if (!el || !el.getAttribute || el.closest('[data-vrm-parcours]')) return false;
+    if (el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
+    const nom = nomDe(el);
+    if (!nom || nom.length < 1) return false;                         // une icône sans nom : jamais
+    // Une rangée s'ouvre par une cellule sans contrôle ou son lien interne : son texte est un titre d'article (« New Balance »),
+    // jamais un verbe — il n'est pas jugé sur les mots d'action ; un onglet a sa propre liste ; tout le reste, la liste entière.
+    if (sorte === 'onglet' ? INTERDIT_ONGLET.test(nom) : sorte !== 'ouvrir' && INTERDIT.test(nom) && !(sorte === 'fermer' && FERMER.test(nom))) return false;
+    if (!dansOutil(el)) return false;                                  // jamais un lien qui sort de l'outil
+    if (el.querySelector && el.querySelector('input,textarea,select,[contenteditable="true"]')) return false;
+    if (sorte === 'onglet') return el.getAttribute('role') === 'tab' || !!el.closest('[role="tablist"]');
+    if (sorte === 'suivant') return SUIVANT.test(nom) || /suivant|next/.test(norm(el.getAttribute('aria-label') || '')) && !INTERDIT.test(nom);
+    if (sorte === 'detail') return NOM_ONGLET_DETAIL.test(nom) && (el.getAttribute('role') === 'tab' || /^(button|a)$/i.test(el.tagName));
+    if (sorte === 'fermer') return FERMER.test(nom);
+    if (sorte === 'ouvrir') return true;
+    return false;
+  }
+  const cliques = [];
+  function cliquer(el, sorte) {
+    if (!permis(el, sorte)) return false;
+    cliques.push({ sorte, nom: nomDe(el) });
+    try { el.click(); return true; } catch (_) { return false; }
+  }
+
+  // ── L'ÉCRAN PLEIN DE VRM (pendant le parcours) et la PASTILLE (ailleurs) ─────
+  let voile = null;
+  function poserVoile(texte, etat) {
+    try {
+      if (!voile) {
+        voile = document.createElement('div');
+        voile.setAttribute('data-vrm-parcours', 'voile');
+        voile.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(28,28,32,.55);display:flex;align-items:flex-end;justify-content:center;pointer-events:auto;font:15px/1.4 system-ui,sans-serif';
+        voile.innerHTML = '<div style="margin:0 16px 24px;max-width:520px;width:100%;background:#2A2A2F;color:#fff;border-radius:16px;padding:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><b data-vrm-parcours="texte" style="flex:1 1 100%"></b><small data-vrm-parcours="note" style="flex:1 1 100%;opacity:.8"></small><button type="button" data-vrm-parcours="pause" style="min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #888;background:#3D4B5B;color:#fff"></button><button type="button" data-vrm-parcours="arreter" style="min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #888;background:transparent;color:#fff"></button></div>';
+        (document.body || document.documentElement).appendChild(voile);
+        voile.querySelector('[data-vrm-parcours="pause"]').addEventListener('click', async () => { const p = voile.getAttribute('data-etat') === 'pause'; await demander(p ? 'reprendre' : 'pause'); if (p) location.reload(); else poserVoile(T('tt_pc_pause'), 'pause'); });
+        voile.querySelector('[data-vrm-parcours="arreter"]').addEventListener('click', async () => { await demander('arreter'); retirerVoile(); });
+      }
+      voile.setAttribute('data-etat', etat || 'marche');
+      voile.querySelector('[data-vrm-parcours="texte"]').textContent = texte;
+      voile.querySelector('[data-vrm-parcours="note"]').textContent = T('tt_pc_note');
+      voile.querySelector('[data-vrm-parcours="pause"]').textContent = T(etat === 'pause' ? 'tt_reprendre' : 'tt_pause');
+      voile.querySelector('[data-vrm-parcours="arreter"]').textContent = T('tt_arreter');
+    } catch (_) {}
+  }
+  function retirerVoile() { try { if (voile) voile.remove(); } catch (_) {} voile = null; }
+  function poserPastille() {
+    try {
+      if (document.querySelector('[data-vrm-parcours="pastille"]')) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-vrm-parcours', 'pastille');
+      b.textContent = 'VRM · ' + T('tt_lire_tout');
+      b.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483645;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#3D4B5B;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)';
+      b.addEventListener('click', () => { b.disabled = true; demander('lancer').then(() => { b.disabled = false; }); });
+      (document.body || document.documentElement).appendChild(b);
+    } catch (_) {}
+  }
+
+  // ── LE PARCOURS D'UNE PAGE ───────────────────────────────────────────────────
+  let arret = false;
+  // Pause / Arrêter : relus avant CHAQUE clic (le fond fait foi).
+  async function continuer() {
+    for (;;) {
+      const r = await demander('page');
+      if (!r || !r.etat || r.etat === 'arrete' || r.etat === 'fini') { arret = true; retirerVoile(); return false; }
+      if (r.go) return true;
+      poserVoile(T('tt_pc_pause'), 'pause');
+      await attendre(3000);
+    }
+  }
+  const onglets = () => Array.from(document.querySelectorAll('[role="tab"], [role="tablist"] a, [role="tablist"] button')).filter((el) => permis(el, 'onglet'));
+  // Les rangées d'une liste : lignes du tableau (hors en-tête), sinon éléments [role=row] ou [data-row].
+  const rangees = () => Array.from(document.querySelectorAll('tbody tr, [role="row"]:not([aria-rowindex="1"]), [data-row]')).filter((el) => !el.closest('thead') && !el.closest('[data-vrm-parcours]'));
+  async function toutDefiler() {
+    let h = -1;
+    for (let i = 0; i < 40 && !arret; i++) {
+      const el = document.scrollingElement || document.documentElement;
+      const conteneurs = Array.from(document.querySelectorAll('main, [role="main"], [data-scroll], .overflow-auto, .overflow-y-auto')).slice(0, 5);
+      for (const c of conteneurs) { try { c.scrollTop = c.scrollHeight; } catch (_) {} }
+      try { window.scrollTo(0, el.scrollHeight); } catch (_) {}
+      await attendre(auHasard());
+      const n = el.scrollHeight + conteneurs.reduce((s, c) => s + (c.scrollHeight || 0), 0) + rangees().length;
+      if (n === h) break; h = n;
+    }
+  }
+  async function pagesSuivantes(surChaque) {
+    for (let p = 0; p < 50 && !arret; p++) {
+      if (surChaque) await surChaque();
+      const s = Array.from(document.querySelectorAll('button, a[href], [role="button"]')).find((el) => permis(el, 'suivant'));
+      if (!s || !(await continuer())) return;
+      cliquer(s, 'suivant');
+      await attendre(auHasard());
+      await toutDefiler();
+    }
+  }
+  // Une rangée : elle s'ouvre par SON lien interne à l'outil, sinon par un clic sur une cellule sans contrôle.
+  function cibleOuvrir(r) {
+    const a = Array.from(r.querySelectorAll('a[href]')).find((x) => { try { const u = new URL(x.getAttribute('href'), location.href); return u.origin === location.origin && /purchas|order|commande|achat/i.test(u.pathname) && permis(x, 'ouvrir'); } catch (_) { return false; } });
+    if (a) return a;
+    const td = Array.from(r.querySelectorAll('td, [role="cell"]')).find((c) => !c.querySelector('a,button,input,select,textarea,[role="button"]') && norm(c.textContent).length > 0);
+    return td && permis(td, 'ouvrir') ? td : null;
+  }
+  async function ouvrirCommandes(ongletI, depuis, finies) {
+    const n = Math.min(rangees().length, 500);
+    for (let i = depuis; i < n && !arret; i++) {
+      const r = rangees()[i]; if (!r) break;
+      const texte = String(r.textContent || '');
+      const finie = finies.some((t) => t && texte.includes(t));
+      if (!finie) {
+        const c = cibleOuvrir(r);
+        if (c && (await continuer())) {
+          const avant = location.href;
+          cliquer(c, 'ouvrir');
+          await attendre(auHasard());
+          // Le détail : « Suivi du colis », « Détails du produit » (liste blanche de noms).
+          for (const d of Array.from(document.querySelectorAll('[role="tab"], button, a[href]')).filter((el) => permis(el, 'detail')).slice(0, 4)) {
+            if (!(await continuer())) return;
+            cliquer(d, 'detail');
+            await attendre(auHasard());
+          }
+          // Fermer : le bouton « Fermer », sinon Échap, sinon revenir (une page ouverte à la place de la liste).
+          const f = Array.from(document.querySelectorAll('[role="dialog"] button, [aria-modal="true"] button, button[aria-label]')).find((el) => permis(el, 'fermer'));
+          if (f) cliquer(f, 'fermer');
+          else { try { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (_) {} }
+          await attendre(auHasard());
+          if (location.href !== avant) { try { history.back(); } catch (_) {} await attendre(auHasard()); await toutDefiler(); }
+          await demander('avance', { onglet: ongletI, ligne: i + 1, lu: true });
+          continue;
+        }
+      }
+      await demander('avance', { onglet: ongletI, ligne: i + 1 });
+    }
+  }
+  async function parcourir(r) {
+    const total = r.nEtapes || 3;
+    poserVoile(T('tt_pc_marche', { e: (r.etape || 0) + 1, n: total, l: r.lus || 0 }), 'marche');
+    // La bonne page : on y VA (adresse de l'outil), jamais par un clic dans un menu.
+    if (location.pathname.replace(/\/+$/, '') !== r.chemin) { location.assign(location.origin + r.chemin); return; }
+    await attendre(auHasard());
+    const ong = onglets();
+    const nOng = Math.max(1, ong.length);
+    for (let i = r.onglet || 0; i < nOng && !arret; i++) {
+      if (!(await continuer())) return;
+      const o = onglets()[i];
+      if (o && o.getAttribute('aria-selected') !== 'true') { cliquer(o, 'onglet'); await attendre(auHasard()); }
+      await toutDefiler();
+      if (r.commandes) await pagesSuivantes(() => ouvrirCommandes(i, i === (r.onglet || 0) ? r.ligne || 0 : 0, r.finies || []));
+      else await pagesSuivantes(null);
+      await demander('avance', { onglet: i + 1, ligne: 0 });
+      poserVoile(T('tt_pc_marche', { e: (r.etape || 0) + 1, n: total, l: r.lus || 0 }), 'marche');
+    }
+    if (arret) return;
+    const f = await demander('etapeFinie');
+    if (f && f.suite) location.assign(f.suite);
+    else if (f && f.etat === 'fini') { poserVoile(T('tt_pc_fini'), 'fini'); setTimeout(retirerVoile, 4000); }
+  }
+  async function demarrer() {
+    const r = await demander('page');
+    if (!r) return;
+    if (r.go) { await parcourir(r); return; }
+    if (r.etat === 'pause') { poserVoile(T('tt_pc_pause'), 'pause'); return; }
+    poserPastille();
+  }
+  // Pour le banc : ce qui a été cliqué (sortes et noms), jamais une valeur.
+  window.__vrmParcoursCliques = cliques;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { demarrer(); }, { once: true });
+  else demarrer();
+})();

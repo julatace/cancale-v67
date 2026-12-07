@@ -39,7 +39,9 @@
     "https://getkops.com/*",
     "https://*.getkops.com/*",
     "https://v-tools.com/*",
-    "https://*.v-tools.com/*"
+    "https://*.v-tools.com/*",
+    "https://kops.gg/*",
+    "https://*.kops.gg/*"
   ],
   "background": {
     "service_worker": "background.js"

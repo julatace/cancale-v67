@@ -4392,6 +4392,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     tiersRecevoirForme(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
+  // 5.569 (`kopscapte`) : les achats, comptes et compléments sûrs ; l'hôte d'API d'un autre domaine (son nom seul).
+  if (msg && msg.from === 'vrm-tiers' && (msg.action === 'achats' || msg.action === 'ailleurs')) {
+    (msg.action === 'achats' ? tiersRecevoirAchats(msg, sender) : tiersRecevoirAchats({ ailleurs: msg.hote }, sender)).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  // 5.569 (`kopsparcours`) : « Tout lire » — lancer / pause / reprendre / arrêter (panneau, pastille sur l'outil, app) ;
+  // la page du parcours demande son étape et note sa reprise.
+  if (msg && (msg.from === 'vrm-badge' || msg.from === 'vrm-tiers-parcours') && msg.action === 'tiersParcours') {
+    tiersParcours(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
   if (msg && msg.from === 'vrm-badge' && msg.action === 'tiers') {
     tiersCarte({ quoi: msg.quoi }).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
@@ -54475,11 +54486,14 @@ async function oasPublierAppris() {
 const TIERS_OUTILS = [
   { code: 't1', motifs: ['https://getkops.com/*', 'https://*.getkops.com/*'], re: /^(?:[a-z0-9-]+\.)*getkops\.com$/ },
   { code: 't2', motifs: ['https://v-tools.com/*', 'https://*.v-tools.com/*'], re: /^(?:[a-z0-9-]+\.)*v-tools\.com$/ },
+  // 5.569 (7 déc.) : l'outil de ses comptes d'achat vit sur ce domaine (pages vues sur ses photos : /inbox, /accounts,
+  // /purchases). Son API : relevée par la forme et les hôtes « ailleurs » (jamais devinée).
+  { code: 't3', motifs: ['https://kops.gg/*', 'https://*.kops.gg/*'], re: /^(?:[a-z0-9-]+\.)*kops\.gg$/ },
 ];
 const TIERS_MOTIFS = TIERS_OUTILS.flatMap((o) => o.motifs);
 const TIERS_ACTIF = 'vrmTiersActif';        // { on: true, at } — absent ⇒ éteint
 const TIERS_FORMES = 'vrmTiersFormes';      // { [code]: { hote, chemins: { [sig]: {...} }, ecrit } }
-const TIERS_SCRIPTS = ['vrm-tiers-forme', 'vrm-tiers-relais'];
+const TIERS_SCRIPTS = ['vrm-tiers-forme', 'vrm-tiers-relais', 'vrm-tiers-parcours'];
 const TIERS_MAX_CHEMINS = 40;
 const RE_TIERS_LIGNE = /^[A-Za-z0-9_$#.\[\]()-]{1,200}:(?:objet|liste\[\d{1,4}\]|table\[\d{1,4}\]|null|texte|texte-vide|texte-chiffres|texte-uuid|texte-date|texte-adresse|texte-nombre|texte-code3|entier|nombre|booleen|autre)$/;
 const RE_TIERS_CHEMIN = /^\/(?:(?:[a-z][a-z_-]{0,29}|v\d{1,2}|:x)(?:\/(?:[a-z][a-z_-]{0,29}|v\d{1,2}|:x)){0,11})?(?:\?[A-Za-z_][\w.-]{0,29}(?:&[A-Za-z_][\w.-]{0,29}){0,11})?$/;
@@ -54498,6 +54512,9 @@ async function tiersEnregistrer() {
   await chrome.scripting.registerContentScripts([
     { id: 'vrm-tiers-forme', matches: TIERS_MOTIFS, js: ['tiers-forme.js'], runAt: 'document_start', world: 'MAIN', allFrames: false, persistAcrossSessions: true },
     { id: 'vrm-tiers-relais', matches: TIERS_MOTIFS, js: ['tiers-relais.js'], runAt: 'document_start', allFrames: false, persistAcrossSessions: true },
+    // 5.569 (`kopsparcours`) : le parcours « Tout lire » (monde isolé) ; il ne fait rien hors de l'onglet dédié, sauf poser
+    // la pastille « Tout lire » de VRM sur l'outil.
+    { id: 'vrm-tiers-parcours', matches: TIERS_MOTIFS, js: ['vrm-ui.js', 'tiers-parcours.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: true },
   ]);
 }
 // Allumer : seulement si Chrome a accordé le droit (demandé par tiers.html, dans SON geste).
@@ -54579,11 +54596,317 @@ async function tiersRangerForme(code, o) {
     return r !== false;
   } catch (_) { noterDiag('tiers_forme_ratee'); return false; }
 }
-// PHASE 2 — l'import des achats. Contrat (quand il sera écrit, sur la forme RELEVÉE chez lui) : un achat n'est rendu que
-// s'il porte le n° de transaction Vinted et/ou l'identifiant d'article, le n° de suivi ET le transporteur, un montant en
-// EUR ; il rejoint les achats de ses comptes d'achat (dédoublonnés par n° de transaction / d'article, jamais par titre) ;
-// ni pseudo ni message d'autrui. Tant que la forme n'est pas connue : `null` (« pas su »), rien n'est rangé.
-function achatsTiersCertains() { return null; }   // (code, chemin, corps) en phase 2
+// ══ 5.569 (7 déc., `kopscapte`) — PHASE 2 : TOUT CAPTER SUR L'OUTIL, PAR LA PAGE ════════════════════════════════════════
+// Julien (7 déc.) : « l'extension doit absolument tout capter sur Kops : les comptes connectés à Kops et pas à
+// l'extension, leurs achats, absolument tout » ; « sans être sur Vinted avec l'extension ». Récit, règles et ce qui
+// attend la mesure : docs/passation/2026-12-07-kops-tout-capter.md.
+// tiers-forme.js tire DANS la page (réponses JSON que la page charge, puis la page affichée en secours), sur une liste
+// blanche de noms, ce qui porte SON identité Vinted ; tiers-relais.js le passe ; ICI tout est revérifié puis rangé dans
+// `harvest_{compte VRM}_achats_tiers_{t1|t2|t3}` = { type:'achats_tiers', outil, v:1, achats: { 'tx:N'|'item:N': rec },
+// comptes: { 'id:N'|'p:pseudo': { pseudo, id, etat, vuLe } }, ecartes, inconnues, ailleurs } — la MÊME forme
+// d'enregistrement que l'import du fichier CSV (src/importAchatsCsv.js), que l'app réunit aux achats Vinted captés
+// (par identité, jamais par titre).
+//   · LECTURE seulement : le compte de rangement est le compte VRM de l'extension ; le compte d'achat est celui que
+//     l'outil nomme. Aucun onglet vinted.fr ni compte Vinted connecté n'est exigé (rien n'est écrit chez Vinted).
+//   · Lire-fusionner-réécrire : la ligne est RELUE avant la première écriture de cet appareil ; une lecture ratée
+//     n'écrit RIEN (§5) ; rien n'est jamais retiré de la ligne (une capture partielle n'écrase jamais une complète).
+//   · Un complément (page affichée, conversation) ne touche qu'un achat DÉJÀ rangé sous la même identité exacte.
+//   · Jamais : un e-mail, un jeton, un mot de passe, une carte, une adresse de personne, un message (aucun champ pour).
+const TIERS_ACHATS = 'vrmTiersAchats';      // { owner, [code]: { achats, comptes, base, ecartes, inconnues, ailleurs, ecrit } }
+const TIERS_ACHATS_MAX = 3000, TIERS_COMPTES_MAX = 500;
+const TIERS_ECARTS = ['vente', 'pas-un-achat', 'autre-devise', 'sans-identite'];
+const TIERS_TXT = { titre: 200, compte: 40, role: 12, photo: 600, formulation: 160, statut: 80, groupe: 60, transporteur: 60, point: 120, adressePoint: 200, source: 8 };
+const TIERS_DATES = ['commandee', 'expediee', 'disponible', 'livree', 'limite'];
+const TIERS_CENTIMES = ['prixC', 'totalC', 'protectionC', 'portC'];
+const RE_TIERS_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
+const tiersTexte = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+// Les identités d'un enregistrement (la même règle que src/importAchatsCsv.js `identitesRec`).
+const tiersIds = (r) => [...(r && r.tx ? ['tx:' + r.tx] : []), ...((r && r.items) || []).map((i) => 'item:' + i)];
+// Un enregistrement revérifié, champ par champ (liste blanche), ou null. Sans identité Vinted : null. `complement` :
+// un morceau (page affichée, conversation) qui ne crée jamais un achat — son identité est sa clé.
+function tiersAchatNet(r, complement = false) {
+  if (!r || typeof r !== 'object') return null;
+  const o = {};
+  const tx = String(r.tx || '');
+  if (/^\d{5,20}$/.test(tx)) o.tx = tx;
+  const items = (Array.isArray(r.items) ? r.items : []).map(String).filter((x) => /^\d{4,20}$/.test(x)).slice(0, 20);
+  if (items.length) o.items = [...new Set(items)];
+  if (complement) {
+    const m = /^(tx|item):(\d{4,20})$/.exec(String(r.cle || ''));
+    if (!m || (m[1] === 'tx' && m[2].length < 5)) return null;
+    o.cle = m[0];
+  } else {
+    if (!o.tx && !o.items) return null;
+    if (r.devise != null && r.devise !== 'EUR') return null;
+    o.cle = o.tx ? 'tx:' + o.tx : 'item:' + o.items[0];
+  }
+  for (const k of TIERS_CENTIMES) if (Number.isSafeInteger(r[k]) && r[k] >= 0 && r[k] < 1e8) o[k] = r[k];
+  if (TIERS_CENTIMES.some((k) => o[k] != null)) o.devise = 'EUR';
+  if (r.montantIncertain === true) o.montantIncertain = true;
+  if (r.depasse === true) o.depasse = true;
+  for (const [k, max] of Object.entries(TIERS_TXT)) { const t = tiersTexte(r[k], max); if (t && !/@/.test(t)) o[k] = t; }
+  if (o.photo && !/^https:\/\/[^\s"'<>]+$/i.test(o.photo)) delete o.photo;
+  if (o.role && o.role !== 'acheteur') delete o.role;
+  if (o.source && o.source !== 'page') delete o.source;
+  if (o.compte && !RE_TIERS_PSEUDO.test(o.compte)) delete o.compte;
+  for (const k of TIERS_DATES) { const t = tiersTexte(r[k], 40); if (t && Number.isFinite(Date.parse(t))) o[k] = new Date(Date.parse(t)).toISOString(); }
+  const tailles = (Array.isArray(r.tailles) ? r.tailles : []).map((x) => tiersTexte(x, 20)).filter(Boolean).slice(0, 20);
+  if (tailles.length) o.tailles = tailles;
+  if (Number.isSafeInteger(r.nb) && r.nb > 0 && r.nb < 1000) o.nb = r.nb;
+  if (/^\d{1,20}$/.test(String(r.compteId || ''))) o.compteId = String(r.compteId);
+  const su = tiersTexte(r.suivi, 40).replace(/\s+/g, '').toUpperCase(); if (/^[A-Z0-9-]{6,40}$/.test(su)) o.suivi = su;
+  const cd = tiersTexte(r.codeRetrait, 30); if (/^[A-Za-z0-9]{3,24}$/.test(cd)) o.codeRetrait = cd;
+  if (/^\d{5,20}$/.test(String(r.conv || ''))) o.conv = String(r.conv);
+  return o;
+}
+// La phase 2 : les achats SÛRS d'une liste reçue (tous revérifiés) ; une liste vide si aucun ne l'est.
+function achatsTiersCertains(recs) { return (Array.isArray(recs) ? recs : []).map((r) => tiersAchatNet(r)).filter(Boolean); }
+// Un compte de l'outil : pseudo (jamais un e-mail), identifiant VINTED (chiffres), état court. Sa clé : l'identifiant
+// quand il est lu, sinon le pseudo (en minuscules) — le même compte de la même source.
+function tiersCompteNet(c) {
+  if (!c || typeof c !== 'object') return null;
+  const pseudo = RE_TIERS_PSEUDO.test(String(c.pseudo || '')) && !/@/.test(String(c.pseudo)) ? String(c.pseudo) : '';
+  const id = /^\d{1,20}$/.test(String(c.id || '')) ? String(c.id) : '';
+  if (!pseudo && !id) return null;
+  const etat = tiersTexte(c.etat, 30);
+  return { pseudo, id, etat: etat && !/@/.test(etat) ? etat : '' };
+}
+const tiersCleCompte = (c) => (c.id ? 'id:' + c.id : 'p:' + c.pseudo.toLowerCase());
+// Le rang d'avancement d'un statut (la règle de src/importAchatsCsv.js `rangStatut`).
+function tiersRang(rec) {
+  const s = String((rec && (rec.formulation || rec.statut || rec.groupe)) || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  if (!s) return 0;
+  if (/finalis|termin|complet|annul|cancel|rembours|refund/.test(s)) return 5;
+  if (/litige|dispute/.test(s)) return 4.5;
+  if (/paiement|payment/.test(s) && !/livr|deliver/.test(s)) return 1;
+  if (/livr|deliver|a valider|to validate|to confirm/.test(s) && !/livraison/.test(s)) return 4;
+  if (/disponible|a retirer|pick ?up|point relais|retrait/.test(s)) return 3;
+  if (/expedi|transit|route|livraison|ship/.test(s)) return 2;
+  if (/pay|prepar|attente|pending/.test(s)) return 1;
+  return 0;
+}
+// Fusion de deux enregistrements de la MÊME identité : une case vide ne vide rien ; un statut qui recule ne remplace pas ;
+// un montant SÛR n'est jamais remplacé par un montant incertain (page affichée).
+function tiersFusion(ancien, neuf) {
+  if (!ancien) return { ...neuf };
+  const out = { ...ancien };
+  const recule = tiersRang(neuf) < tiersRang(ancien);
+  const garderMontant = !ancien.montantIncertain && neuf.montantIncertain && TIERS_CENTIMES.some((k) => ancien[k] != null);
+  for (const [k, v] of Object.entries(neuf)) {
+    if (v === '' || v == null || k === 'items' || k === 'cle' || k === 'vuLe') continue;
+    if (recule && ['formulation', 'statut', 'groupe', 'expediee', 'disponible', 'livree'].includes(k) && ancien[k]) continue;
+    if (garderMontant && (TIERS_CENTIMES.includes(k) || k === 'montantIncertain')) continue;
+    if (k === 'source' && !ancien.source) continue;          // un achat lu dans les réponses reste « réponse »
+    out[k] = v;
+  }
+  if (out.montantIncertain && !neuf.montantIncertain && TIERS_CENTIMES.some((k) => neuf[k] != null)) delete out.montantIncertain;
+  const items = [...new Set([...(ancien.items || []), ...(neuf.items || [])])];
+  if (items.length) out.items = items;
+  out.tx = ancien.tx || neuf.tx; if (!out.tx) delete out.tx;
+  out.cle = out.tx ? 'tx:' + out.tx : 'item:' + (out.items || [])[0];
+  return out;
+}
+let _tiersAchatsFil = Promise.resolve();
+async function tiersRecevoirAchats(msg, sender) {
+  if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
+  let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
+  const outil = tiersOutilDe(hote);
+  if (!outil) return { ok: false, code: 'hote' };
+  if (!(await tiersActif())) return { ok: false, code: 'eteint' };
+  const p = _tiersAchatsFil.then(() => tiersRangerAchats(outil.code, tiersPaquet(msg)));
+  _tiersAchatsFil = p.catch(() => {});
+  return p;
+}
+// Le paquet reçu, revérifié (le relais ne fait jamais foi).
+function tiersPaquet(msg) {
+  const m = msg || {};
+  const achats = achatsTiersCertains(Array.isArray(m.achats) ? m.achats.slice(0, 100) : []);
+  const complements = (Array.isArray(m.complements) ? m.complements.slice(0, 200) : []).map((c) => tiersAchatNet(c, true)).filter(Boolean);
+  const comptes = (Array.isArray(m.comptes) ? m.comptes.slice(0, TIERS_COMPTES_MAX) : []).map(tiersCompteNet).filter(Boolean);
+  for (const a of achats) if (a.compte || a.compteId) { const c = tiersCompteNet({ pseudo: a.compte, id: a.compteId }); if (c) comptes.push(c); }
+  const ecartes = {}; for (const k of TIERS_ECARTS) { const v = m.ecartes && m.ecartes[k]; if (Number.isSafeInteger(v) && v > 0) ecartes[k] = Math.min(v, 9999); }
+  const inconnue = typeof m.inconnue === 'string' && /^\/[a-z_:\/-]{0,300}$/.test(m.inconnue) ? m.inconnue : '';
+  const ailleurs = typeof m.ailleurs === 'string' && /^[a-z0-9.-]{3,80}$/.test(m.ailleurs) ? m.ailleurs : '';
+  return { achats, complements, comptes, ecartes, inconnue, ailleurs };
+}
+const tiersVide = (q) => !q.achats.length && !q.complements.length && !q.comptes.length && !Object.keys(q.ecartes).length && !q.inconnue && !q.ailleurs;
+async function tiersRangerAchats(code, q) {
+  if (tiersVide(q)) return { ok: false, code: 'vide' };
+  const owner = ownerDeSession(await loadSession());
+  if (!/^[0-9a-f-]{20,40}$/i.test(owner)) { noterDiag('tiers_achats_sans_session'); return { ok: false, code: 'session' }; }
+  let tout;
+  try { tout = (await chrome.storage.local.get(TIERS_ACHATS))[TIERS_ACHATS] || {}; } catch (_) { return { ok: false, code: 'stockage' }; }
+  if (tout.owner !== owner) tout = { owner };          // un autre compte VRM : rien de l'ancien ne passe
+  const o = tout[code] && typeof tout[code] === 'object' ? tout[code] : {};
+  o.achats = o.achats || {}; o.comptes = o.comptes || {}; o.ecartes = o.ecartes || {}; o.inconnues = o.inconnues || []; o.ailleurs = o.ailleurs || [];
+  const id = `harvest_${owner}_achats_tiers_${code}`;
+  // La ligne RELUE avant la première écriture de cet appareil (un autre appareil a pu en ranger) ; ratée ⇒ rien d'écrit.
+  if (!o.base) {
+    let lu;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${encodeURIComponent(id)}&owner=eq.${encodeURIComponent(owner)}&select=a:data->achats,c:data->comptes,e:data->ecartes,i:data->inconnues,h:data->ailleurs`, { headers: await sbHeaders(), signal: signalDelai(SB_DELAI_LECTURE_MS) });
+      lu = r.ok ? await r.json() : null;
+    } catch (_) { lu = null; }
+    if (!Array.isArray(lu)) {
+      noterDiag('tiers_achats_lecture_ratee');
+      tiersAppliquer(o, q); tout[code] = o;
+      try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {}
+      return { ok: true, ecrit: false, code: 'lecture' };
+    }
+    const l0 = lu[0] || {};
+    const base = l0.a && typeof l0.a === 'object' ? l0.a : {};
+    const parId = new Map(); for (const [k, rec] of Object.entries(o.achats)) for (const x of tiersIds(rec)) parId.set(x, k);
+    for (const rec of Object.values(base)) {
+      const n = tiersAchatNet(rec); if (!n) continue;
+      if (typeof rec.vuLe === 'string') n.vuLe = rec.vuLe.slice(0, 30);
+      const k = tiersIds(n).map((x) => parId.get(x)).find(Boolean);
+      const fus = k ? tiersFusion(n, o.achats[k]) : n;
+      if (k && k !== fus.cle) delete o.achats[k];
+      o.achats[fus.cle] = fus; for (const x of tiersIds(fus)) parId.set(x, fus.cle);
+    }
+    const cb = l0.c && typeof l0.c === 'object' ? l0.c : {};
+    for (const c of Object.values(cb)) { const n = tiersCompteNet(c); if (n) tiersPoserCompte(o, n, typeof c.vuLe === 'string' ? c.vuLe.slice(0, 30) : ''); }
+    const eb = l0.e && typeof l0.e === 'object' ? l0.e : {};
+    for (const k of TIERS_ECARTS) if (Number.isSafeInteger(eb[k])) o.ecartes[k] = Math.max(o.ecartes[k] || 0, eb[k]);
+    for (const x of Array.isArray(l0.i) ? l0.i : []) if (typeof x === 'string' && /^\/[a-z_:\/-]{0,300}$/.test(x) && !o.inconnues.includes(x)) o.inconnues.push(x);
+    for (const x of Array.isArray(l0.h) ? l0.h : []) if (typeof x === 'string' && /^[a-z0-9.-]{3,80}$/.test(x) && !o.ailleurs.includes(x)) o.ailleurs.push(x);
+    o.base = true;
+  }
+  const change = tiersAppliquer(o, q);
+  tout[code] = o;
+  try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {}
+  if (!change && o.ecrit) return { ok: true, ecrit: false, n: Object.keys(o.achats).length };
+  const data = { type: 'achats_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, n: Object.keys(o.achats).length, nComptes: Object.keys(o.comptes).length,
+    achats: o.achats, comptes: o.comptes, ecartes: o.ecartes, inconnues: o.inconnues.slice(-20), ailleurs: o.ailleurs.slice(-15) };
+  const r = await supabaseUpsert('app_data', [{ id, data }], 'id');
+  noterDiag(r === false ? 'tiers_achats_rates' : 'tiers_achats_ranges');
+  if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} }
+  return { ok: true, ecrit: r !== false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length };
+}
+// Un compte posé : sa clé d'identifiant d'abord ; une entrée « pseudo seul » du MÊME pseudo, dans la même source, est
+// rejointe quand l'identifiant arrive (le même compte de l'outil), jamais l'inverse (deux identifiants = deux comptes).
+function tiersPoserCompte(o, c, vuLe) {
+  const k = tiersCleCompte(c);
+  const pk = c.pseudo ? 'p:' + c.pseudo.toLowerCase() : '';
+  let avant = o.comptes[k] || null;
+  if (c.id && pk && o.comptes[pk]) { avant = Object.assign({}, o.comptes[pk], avant || {}); delete o.comptes[pk]; }
+  if (!c.id && pk) { const parId = Object.entries(o.comptes).find(([kk, x]) => kk.startsWith('id:') && x.pseudo && x.pseudo.toLowerCase() === c.pseudo.toLowerCase()); if (parId) { const [kk, x] = parId; const n = { ...x, etat: c.etat || x.etat }; const ch = JSON.stringify(n) !== JSON.stringify(x); o.comptes[kk] = n; return ch; } }
+  const n = { pseudo: c.pseudo || (avant && avant.pseudo) || '', id: c.id || (avant && avant.id) || '', etat: c.etat || (avant && avant.etat) || '', vuLe: vuLe || new Date().toISOString() };
+  const ch = !avant || avant.pseudo !== n.pseudo || avant.id !== n.id || avant.etat !== n.etat;
+  if (!avant && Object.keys(o.comptes).length >= TIERS_COMPTES_MAX) return false;
+  o.comptes[k] = ch || !avant ? n : avant;
+  return ch;
+}
+function tiersAppliquer(o, q) {
+  let change = false;
+  const maintenant = new Date().toISOString();
+  const parId = new Map(); for (const [k, rec] of Object.entries(o.achats)) for (const x of tiersIds(rec)) parId.set(x, k);
+  for (const a of q.achats) {
+    const k = tiersIds(a).map((x) => parId.get(x)).find(Boolean);
+    const avant = k ? o.achats[k] : null;
+    if (!avant && Object.keys(o.achats).length >= TIERS_ACHATS_MAX) continue;
+    const neuf = tiersFusion(avant, a);
+    if (!avant || JSON.stringify({ ...neuf, vuLe: 0 }) !== JSON.stringify({ ...avant, vuLe: 0 })) change = true;
+    neuf.vuLe = maintenant;
+    if (k && k !== neuf.cle) delete o.achats[k];
+    o.achats[neuf.cle] = neuf; for (const x of tiersIds(neuf)) parId.set(x, neuf.cle);
+  }
+  // Un complément : seulement sur un achat DÉJÀ rangé sous la même identité exacte (jamais un achat créé ainsi) ; il
+  // ne remplit que ce qui manque (code, photo, conversation, suivi) — « Dépassé » se pose.
+  for (const c of q.complements) {
+    const k = parId.get(c.cle); const rec = k ? o.achats[k] : null;
+    if (!rec) continue;
+    for (const f of ['codeRetrait', 'photo', 'conv']) if (c[f] && !rec[f]) { rec[f] = c[f]; change = true; }
+    if (c.suivi && c.transporteur && !rec.suivi) { rec.suivi = c.suivi; rec.transporteur = rec.transporteur || c.transporteur; change = true; }
+    if (c.depasse === true && rec.depasse !== true) { rec.depasse = true; change = true; }
+  }
+  for (const c of q.comptes) if (tiersPoserCompte(o, c, maintenant)) change = true;
+  for (const [k, v] of Object.entries(q.ecartes)) if ((o.ecartes[k] || 0) < v) { o.ecartes[k] = v; change = true; }
+  if (q.inconnue && !o.inconnues.includes(q.inconnue)) { o.inconnues.push(q.inconnue); change = true; }
+  if (q.ailleurs && !o.ailleurs.includes(q.ailleurs)) { o.ailleurs.push(q.ailleurs); change = true; }
+  return change;
+}
+// Ce que le panneau dit : combien d'achats et de comptes sont rangés (cet appareil).
+async function tiersCompteRendu() {
+  let tout = {}; try { tout = (await chrome.storage.local.get(TIERS_ACHATS))[TIERS_ACHATS] || {}; } catch (_) {}
+  let achats = 0, comptes = 0, sans = 0;
+  for (const [k, o] of Object.entries(tout)) { if (k === 'owner' || !o || typeof o !== 'object') continue; achats += Object.keys(o.achats || {}).length; comptes += Object.keys(o.comptes || {}).length; sans = Math.max(sans, (o.ecartes && o.ecartes['sans-identite']) || 0); }
+  return { achats, comptes, sansIdentite: sans };
+}
+// ══ 5.569 (7 déc., `kopsparcours`) — « TOUT LIRE » : LE PARCOURS DE LECTURE, SUR SON BOUTON ═══════════════════════════════
+// Julien (7 déc.) : l'extension « pourra cliquer partout et prendre toutes les infos du compte » sur l'outil de ses
+// comptes d'achat. SON bouton « Tout lire » (panneau VRM, ou la pastille VRM posée sur l'outil) ouvre un onglet DÉDIÉ et
+// tiers-parcours.js y parcourt, une page à la fois, au rythme humain (1 à 4 s au hasard) : Comptes (chaque onglet),
+// Achats (chaque onglet, tout défilé, chaque page, chaque commande ouverte : détail, suivi, détails du produit), Messages
+// (chaque onglet, aucune conversation ouverte : ouvrir la marquerait lue). Ce qui est lu passe par la MÊME capture
+// (tiers-forme.js ⇒ identité exigée) ; le parcours ne range rien lui-même.
+//   · Clics : LISTE BLANCHE de navigation (onglets, rangées, ouvrir, page suivante, fermer) ; tout texte d'action
+//     (acheter, ajouter, supprimer, actualiser, exporter, envoyer, accepter, refuser, gérer, paramètres…) est REFUSÉ ;
+//     un bouton sans nom (une icône seule) n'est jamais cliqué.
+//   · Pause, Reprendre, Arrêter ; la reprise repart de l'étape, de l'onglet et de la rangée notés ici ; une commande
+//     déjà rangée complète et FINIE (terminée ou annulée, n° de transaction et d'article lus) n'est pas rouverte.
+//   · Rien d'écrit chez l'outil ni chez Vinted ; aucun onglet vinted.fr exigé.
+const TIERS_PARCOURS = 'vrmTiersParcours';   // { etat, tabId, code, etape, onglet, ligne, lus, debut, maj, fin }
+const TIERS_ETAPES = [
+  { id: 'comptes', chemin: '/accounts', commandes: false },
+  { id: 'achats', chemin: '/purchases', commandes: true },
+  { id: 'messages', chemin: '/inbox', commandes: false },
+];
+async function tiersParcoursLire() { try { const v = (await chrome.storage.local.get(TIERS_PARCOURS))[TIERS_PARCOURS]; return v && typeof v === 'object' ? v : null; } catch (_) { return null; } }
+async function tiersParcoursPoser(v) { try { await chrome.storage.local.set({ [TIERS_PARCOURS]: v }); return true; } catch (_) { return false; } }
+// Les commandes à ne pas rouvrir : rangées complètes et finies (leur n° de transaction et de suivi, écrits dans la rangée).
+async function tiersFinies(code) {
+  let tout = {}; try { tout = (await chrome.storage.local.get(TIERS_ACHATS))[TIERS_ACHATS] || {}; } catch (_) {}
+  const o = tout[code] || {};
+  const out = [];
+  for (const r of Object.values(o.achats || {})) if (r && r.tx && r.items && r.items.length && tiersRang(r) >= 5) { out.push(r.tx); if (r.suivi) out.push(r.suivi); }
+  return out.slice(0, 3000);
+}
+// L'origine de l'outil t3 (le seul dont les pages ont été vues) : le parcours n'existe que là.
+const TIERS_PARCOURS_ORIGINE = 'https://kops.gg';
+async function tiersParcours(msg, sender) {
+  const quoi = String((msg && msg.quoi) || 'etat');
+  const p = await tiersParcoursLire();
+  const ongletDe = () => (sender && sender.tab ? sender.tab.id : null);
+  if (quoi === 'lancer' || quoi === 'reprendre') {
+    if (!(await tiersActif()) || !(await tiersPermis())) return { ok: false, code: 'eteint' };
+    const reprise = quoi === 'reprendre' && p && p.etat !== 'fini' ? p : null;
+    let tabId = reprise && reprise.tabId;
+    let vivant = false; if (tabId != null) { try { const t = await chrome.tabs.get(tabId); vivant = !!(t && tiersOutilDe(new URL(String(t.url || 'about:blank')).hostname.toLowerCase())); } catch (_) {} }
+    const etape = reprise ? Math.min(Number(reprise.etape) || 0, TIERS_ETAPES.length - 1) : 0;
+    const url = TIERS_PARCOURS_ORIGINE + TIERS_ETAPES[etape].chemin;
+    if (!vivant) { try { const t = await chrome.tabs.create({ url, active: true }); tabId = t && t.id; } catch (_) { return { ok: false, code: 'onglet' }; } }
+    const v = { etat: 'marche', tabId, code: 't3', etape, onglet: reprise ? Number(reprise.onglet) || 0 : 0, ligne: reprise ? Number(reprise.ligne) || 0 : 0, lus: reprise ? Number(reprise.lus) || 0 : 0, debut: reprise ? reprise.debut : Date.now(), maj: Date.now() };
+    await tiersParcoursPoser(v);
+    if (vivant) { try { await chrome.tabs.update(tabId, { url, active: true }); } catch (_) {} }
+    noterDiag('tiers_parcours_' + quoi);
+    return { ok: true, parcours: v };
+  }
+  if (quoi === 'pause' || quoi === 'arreter') {
+    if (!p) return { ok: true, parcours: null };
+    const v = { ...p, etat: quoi === 'pause' ? 'pause' : 'arrete', maj: Date.now() };
+    await tiersParcoursPoser(v);
+    return { ok: true, parcours: v };
+  }
+  // La page du parcours demande quoi faire (seulement l'onglet DÉDIÉ, sur l'outil).
+  if (quoi === 'page') {
+    if (!p || p.etat === 'fini' || ongletDe() == null || ongletDe() !== p.tabId) return { ok: true, go: false };
+    if (!(await tiersActif())) return { ok: true, go: false };
+    const e = TIERS_ETAPES[Math.min(Number(p.etape) || 0, TIERS_ETAPES.length - 1)];
+    return { ok: true, go: p.etat === 'marche', etat: p.etat, etape: p.etape, nEtapes: TIERS_ETAPES.length, id: e.id, chemin: e.chemin, commandes: e.commandes, onglet: p.onglet || 0, ligne: p.ligne || 0, lus: p.lus || 0, finies: e.commandes ? await tiersFinies(p.code || 't3') : [] };
+  }
+  // Le point de reprise (onglet, rangée) et l'étape finie — seulement de l'onglet dédié.
+  if (quoi === 'avance' || quoi === 'etapeFinie') {
+    if (!p || ongletDe() == null || ongletDe() !== p.tabId) return { ok: false, code: 'onglet' };
+    const v = { ...p, maj: Date.now() };
+    if (quoi === 'avance') { v.onglet = Math.max(0, Math.min(99, Number(msg.onglet) || 0)); v.ligne = Math.max(0, Math.min(5000, Number(msg.ligne) || 0)); if (msg.lu === true) v.lus = (Number(p.lus) || 0) + 1; }
+    else { v.etape = (Number(p.etape) || 0) + 1; v.onglet = 0; v.ligne = 0; if (v.etape >= TIERS_ETAPES.length) { v.etat = 'fini'; v.fin = Date.now(); } }
+    await tiersParcoursPoser(v);
+    const suite = v.etat === 'marche' ? TIERS_PARCOURS_ORIGINE + TIERS_ETAPES[v.etape].chemin : '';
+    return { ok: true, etat: v.etat, suite: quoi === 'etapeFinie' ? suite : '' };
+  }
+  return { ok: true, parcours: p };
+}
 // Le panneau (Paramètres) : l'état, allumer (ouvre tiers.html), éteindre.
 async function tiersCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'etat');
@@ -54596,5 +54919,7 @@ async function tiersCarte(msg) {
   let tout = {}; try { tout = (await chrome.storage.local.get(TIERS_FORMES))[TIERS_FORMES] || {}; } catch (_) {}
   const n = Object.values(tout).reduce((s, o) => s + Object.keys((o && o.chemins) || {}).length, 0);
   const vu = Object.values(tout).flatMap((o) => Object.values((o && o.chemins) || {}).map((c) => c.vu || 0)).reduce((a, b) => Math.max(a, b), 0) || null;
-  return { ok: true, sait: tiersSait(), on, pages: n, vu, import: achatsTiersCertains() === null ? 'pas-su' : 'pret' };
+  const cr = await tiersCompteRendu();
+  const pc = await tiersParcoursLire();
+  return { ok: true, sait: tiersSait(), on, pages: n, vu, import: cr.achats || cr.comptes ? 'pret' : 'rien', achats: cr.achats, comptes: cr.comptes, sansIdentite: cr.sansIdentite, parcours: pc ? { etat: pc.etat, etape: pc.etape, lus: pc.lus || 0 } : null };
 }
