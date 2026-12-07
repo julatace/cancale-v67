@@ -209,7 +209,7 @@ export function preparerLangue(ms = 2000, { publique = false } = {}) {
 }
 function planifierCompletion(l) {
   if (typeof window === 'undefined') { completerLangue(l); return; }
-  const lancer = () => { const go = () => completerLangue(l); try { if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500); } catch (_) { go(); } };
+  const lancer = () => { const go = () => completerLangue(l); try { if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500); } catch (_) { go(); } };
   if (document.readyState === 'complete') setTimeout(lancer, 1000); else window.addEventListener('load', () => setTimeout(lancer, 1000), { once: true });
 }
 // Le choix du vendeur : rangé (par `ranger`, le `save` de l'app ⇒ synchronisé), puis posé.
