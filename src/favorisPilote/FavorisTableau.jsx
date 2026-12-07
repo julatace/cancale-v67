@@ -58,7 +58,7 @@ export default function FavorisTableau({ vue: p, choix, onCocher, onRepondre, ma
       ...[2, 3, 4, 5, 6, 7].map((n) => ({ cle: 'j' + n, libelle: tr('tableau.filtre.jours', { n }) }))] }];
   return (
     <TableauTravail id="favoris" compte={null} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit} lignes={lignes} statuts={statuts} filtres={filtres}
-      colonnes={colonnes} actions={actions} actionsSurCoches coches={choix} onCocher={onCocher} onAction={(cle, ls) => { if (cle === 'repondre') onRepondre(ls.map((l) => l.cle)); }}
+      colonnes={colonnes} actions={actions} actionsSurCoches statutsPilules coches={choix} onCocher={onCocher} onAction={(cle, ls) => { if (cle === 'repondre') onRepondre(ls.map((l) => l.cle)); }}
       grille={false} unite={(n) => tr('fp.tt.favoris', { n })} uniteSur={(n, total) => tr('fp.tt.favorisSur', { n, total })} placeholder={tr('fp.tt.chercher')}
       vide={tr('fp.tt.vide')} pasSu={tr('fp.tt.pasSu')} iconeVide="heart" Icon={Icon} attrs={{ 'data-fp-tableau': '' }}/>
   );

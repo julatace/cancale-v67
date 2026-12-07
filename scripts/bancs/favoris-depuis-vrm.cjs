@@ -214,10 +214,13 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
             casesN2: (t.querySelector('[data-tt-ligne="n2"]') || document).querySelectorAll('input[type=checkbox]').length, nombre: (t.querySelector('[data-tt-nombre]') || {}).getAttribute ? t.querySelector('[data-tt-nombre]').getAttribute('data-tt-nombre') : null }; }).catch(() => null);
         dit(T && T.th.includes('statut') && T.th.includes('envoi') && T.action && T.st.traitee === 3 && T.st.nontraitee === 2 && T.casesN2 === 0 && T.nombre === '7',
           'P6 1512 : un tableau (Statut, Envoi), 3 Traitée · 2 Non traitée, « 7 favoris », « Choisir une action », aucune case sur un déjà contacté', JSON.stringify(T));
-        await toucher(pg, '[data-fp-tableau] [data-tt-ouvre="statut"]'); await attendre(300);
-        const cpt = await pg.evaluate(() => { const o = {}; for (const c of document.querySelectorAll('[data-tt-statuts] [data-tt-statut]')) o[c.getAttribute('data-tt-statut')] = Number((c.querySelector('[data-tt-n]') || {}).getAttribute ? c.querySelector('[data-tt-n]').getAttribute('data-tt-n') : -1); return o; }).catch(() => null);
-        dit(cpt && cpt.traitee === 3 && cpt.nontraitee === 2, 'P6 compteurs du filtre Statut : Traitée 3, Non traitée 2', JSON.stringify(cpt));
-        await pg.keyboard.press('Escape'); await attendre(200);
+        // Le filtre Statut en PILULES à compteurs (maquettes du 7 déc.) ; toucher « Non traitée » ne montre qu'elles.
+        const cpt = await pg.evaluate(() => { const o = {}; for (const c of document.querySelectorAll('[data-fp-tableau] [data-tt-pilule]')) o[c.getAttribute('data-tt-pilule')] = Number(c.querySelector('[data-tt-n]').getAttribute('data-tt-n')); return o; }).catch(() => null);
+        await toucher(pg, '[data-fp-tableau] [data-tt-pilule="nontraitee"]'); await attendre(300);
+        const vues = await pg.evaluate(() => [...document.querySelectorAll('[data-fp-tableau] [data-tt-ligne]')].map((r) => r.getAttribute('data-tt-statut-ligne'))).catch(() => null);
+        dit(cpt && cpt.traitee === 3 && cpt.nontraitee === 2 && cpt.tous === 7 && vues && vues.length === 2 && vues.every((x) => x === 'nontraitee'),
+          'P6 pilules Statut : Non traitée 2, Traitée 3, Tous 7 ; « Non traitée » touchée ⇒ ses 2 lignes seules', JSON.stringify({ cpt, vues }));
+        await toucher(pg, '[data-fp-tableau] [data-tt-pilule="tous"]'); await attendre(300);
         await pg.evaluate(() => { const c = document.querySelector('[data-fp-tableau] [data-tt-ligne="n6"] input[type=checkbox]'); if (c) c.click(); }).catch(() => {});
         await attendre(400);
         await toucher(pg, '[data-fp-tableau] [data-tt-ouvre="action"]'); await attendre(300);

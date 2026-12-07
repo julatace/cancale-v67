@@ -41,6 +41,7 @@ import { Page, ChampRecherche } from './Page.jsx';
 import { Groupe } from './Groupe.jsx';
 import { Rangee, Vignette, photoParApp } from './Rangee.jsx';
 import { Bouton } from './Bouton.jsx';
+import { Puce } from './Puce.jsx';
 import { Feuille } from './Feuille.jsx';
 import { Vide } from './Vide.jsx';
 import { Attente } from './Attente.jsx';
@@ -154,7 +155,9 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
   menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
   recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null,
-  actionsSurCoches = false }) {
+  actionsSurCoches = false, statutsPilules = false }) {
+  // (7 déc., tableaux-de-bord, maquettes « style Vintex ») `statutsPilules` : à l'ordinateur, le filtre Statut est une rangée de PILULES
+  // à compteurs (« Non traitées 2 · Traitées 3 · Tous 7 ») au lieu du menu ; un choix à la fois, les MÊMES compteurs (lignes montrées).
   // (7 déc., tableaux-de-bord — Julien : « même en termes de design, fais comme Vintex ») `actionsSurCoches` : les cases sont celles de
   // l'écran (`coches`) et « Choisir une action ▾ » LANCE l'action choisie sur ce qui est coché (la même règle `pour` / `juger`, le même
   // `onAction` ; un choix dont le jugement dit non reste éteint avec sa raison). Sans lui : le choix arme l'action (barre de sélection).
@@ -437,7 +440,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           sélection garde ses boutons directs. */}
       {actions.length ? outil('action', A && !surCoches ? A.libelle : tr('tableau.choisirAction'), corpsActions, { actif: !!A && !surCoches, attrs: { 'data-tt-action-choisie': A && !surCoches ? A.cle : '' } }) : null}
       <div className="n-tt-recherche" data-tt-recherche="" ref={refChamp}>{recherche}</div>
-      {statuts.length && menuStatut ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
+      {statuts.length && menuStatut && !(ordinateur && statutsPilules) ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
       {filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { icone: (f.options.find((x) => x.cle === f.valeur) || {}).icone || null, actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}
       {menuTri && colsTri.length ? outil('tri', colTri ? tr('tableau.trierPar', { col: colTri.libelle }) : tr('tableau.trier'), corpsTri, { icone: ic('trier', 16), actif: !!colTri, attrs: { 'data-tt-trier-menu': colTri ? colTri.cle + ':' + tri.sens : '' } }) : null}
       {(menusPlus || []).filter(Boolean).map((m) => <React.Fragment key={m.cle}>{outil('plus:' + m.cle, m.libelle, m.corps, { icone: m.icone || null, actif: !!m.actif, large: true, droite: !!m.droite, attrs: { 'data-tt-menu-plus': m.cle, ...(m.attrs || {}) } })}</React.Fragment>)}
@@ -623,6 +626,15 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           {tete}
           {avantOutils}
           {outils}
+          {ordinateur && statutsPilules && statuts.length ? (
+            <div className="n-tt-pilules" role="group" aria-label={tr('tableau.statut')} data-tt-pilules="">
+              {statuts.filter((x) => (comptes[x.cle] || 0) > 0 || statutsSel.has(x.cle)).map((x) => (
+                <Puce key={x.cle} className="n-tt-pilule" presse={statutsSel.size === 1 && statutsSel.has(x.cle)} onClick={() => setStatutsSel(new Set(statutsSel.size === 1 && statutsSel.has(x.cle) ? [] : [x.cle]))}
+                  attrs={{ 'data-tt-statut': x.cle, 'data-tt-pilule': x.cle }}><span>{x.libelle}</span><span className="n-tt-pilule-n" data-tt-n={String(comptes[x.cle] || 0)}>{comptes[x.cle] || 0}</span></Puce>
+              ))}
+              <Puce className="n-tt-pilule" presse={statutsSel.size === 0} onClick={() => setStatutsSel(new Set())} attrs={{ 'data-tt-pilule': 'tous' }}>
+                <span>{tr('tableau.pilule.tous')}</span><span className="n-tt-pilule-n" data-tt-n={String(cherchees.length)}>{cherchees.length}</span></Puce>
+            </div>) : null}
           {apresOutils}
           {/* (21 nov.) À l'ordinateur, « N articles » · liste ⇄ grille · « Colonnes » font partie de la tête collante : rien ne passe dessous. */}
           {ordinateur && (majDansNombre || Array.isArray(lignes) || (lignes === undefined && vue === 'grille' && carteGrille && carteCorps)) ? nombre : null}
