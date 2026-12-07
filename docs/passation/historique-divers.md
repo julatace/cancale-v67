@@ -3025,7 +3025,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **6 déc. · Contrôle de prod rouge depuis le 5 déc.** : `stats.js` pose le script Vercel Web Analytics seulement s'il est servi (404 texte ⇒ erreur console). Geste : Web Analytics sur Vercel (facultatif).
 - **6 déc. · Paramètres refaits** : 8 catégories, noms clairs, haut de page (#1801 #1810 #1812) ; `sombre` retiré avec la dernière branche !designV2 · `2026-12-06-parametres-proposition.md` · geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (7 déc., train d'extension #1675, pour rester sous 60 Ko)
-- **7 déc. · Vestiaire J'aime : aucun envoi n'était jamais parti** (jeton en objet), ext. 5.562.0 · `historique-vestiaire.md` · geste : installer 5.562.0.
-- **7 déc. · Favoris Vinted : extension < 5.561 refusée par le serveur** (rien ne part ; `audit-favoris-version-min`) · `historique-favoris-messages.md` · geste : 5.561 dans chaque profil.
 - **6 déc. · Favoris : la veille ne recharge plus Vinted, ext. 5.561.0** : pendant une série, veille arrêtée (plus d'onglet rechargé), autres profils attendent · `historique-favoris-messages.md` · geste : installer 5.561.0.
+- **7 déc. · Favoris Vinted : extension < 5.561 refusée par le serveur** (rien ne part ; `audit-favoris-version-min`) · `historique-favoris-messages.md` · geste : 5.561 dans chaque profil.
+
+### Déplacé tel quel de CLAUDE.md §9 (7 déc., train de mise en ligne, pour rester sous 60 Ko)
+- **7 déc. · Ventes : l'instantané à part est retiré** (photo de Julien : chiffres chevauchés, carte qui débordait) ; la copie de l'écran ou le chargement ordinaire · `historique-interface-stock.md` · geste : aucun.
+- **7 déc. · Vestiaire J'aime : aucun envoi n'était jamais parti** (jeton en objet), ext. 5.562.0 · `historique-vestiaire.md` · geste : installer 5.562.0.

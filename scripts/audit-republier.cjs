@@ -98,6 +98,15 @@ async function run(opts) {
   { const { f, r } = await run({ modeleKO: true });
     dit(puts(f.j).length === 0 && r.code === 'modele-lecture', "modèle illisible (522) : rien ne part, distinct de « jamais appris »", `puts=${puts(f.j).length} code=${r.code}`); }
 
+  // H2 — 7 déc. (5.563) : un refus AVANT tout envoi (coffre, format) rend sa place du plafond de l'heure : rien n'est parti.
+  { const pris = [];
+    for (const o of [{ coffre: false }, { coffreKO: true }, { modele: false }, { modeleKO: true }]) {
+      const { f, r } = await run(o);
+      const n = (((f.store || {}).vrmActions || {})['111'] || []).length;
+      if (n) pris.push(`${r.code}:${n}`);
+    }
+    dit(pris.length === 0, "refus avant envoi (coffre absent/illisible, format absent/illisible) : aucune place du plafond horaire gardée", pris.join(' ')); }
+
   // I — Vinted REFUSE : « échec », et toujours aucune suppression/création.
   { const { f, r } = await run({ vintedStatus: 422 });
     dit(r.etape === 'echec' && dangers(f.j).length === 0, "Vinted refuse : « échec » dit, annonce inchangée, aucune suppression ni création", `etape=${r.etape} dangers=${dangers(f.j).length}`); }
