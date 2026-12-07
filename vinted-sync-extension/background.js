@@ -54616,7 +54616,7 @@ async function tiersRangerForme(code, o) {
 const TIERS_ACHATS = 'vrmTiersAchats';      // { owner, [code]: { achats, comptes, base, ecartes, inconnues, ailleurs, ecrit } }
 const TIERS_ACHATS_MAX = 3000, TIERS_COMPTES_MAX = 500;
 const TIERS_ECARTS = ['vente', 'pas-un-achat', 'autre-devise', 'sans-identite'];
-const TIERS_TXT = { titre: 200, compte: 40, role: 12, photo: 600, formulation: 160, statut: 80, groupe: 60, transporteur: 60, point: 120, adressePoint: 200, source: 8 };
+const TIERS_TXT = { titre: 200, compte: 40, role: 12, photo: 600, formulation: 160, statut: 80, groupe: 60, codeStatut: 40, transporteur: 60, point: 120, adressePoint: 200, source: 8 };
 const TIERS_DATES = ['commandee', 'expediee', 'disponible', 'livree', 'limite'];
 const TIERS_CENTIMES = ['prixC', 'totalC', 'protectionC', 'portC'];
 const RE_TIERS_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
@@ -54650,6 +54650,9 @@ function tiersAchatNet(r, complement = false) {
   if (o.role && o.role !== 'acheteur') delete o.role;
   if (o.source && o.source !== 'page') delete o.source;
   if (o.compte && !RE_TIERS_PSEUDO.test(o.compte)) delete o.compte;
+  // 5.572 (7 déc.) L'état lu sur un CHAMP MACHINE : le code de l'outil (un mot-code) et le code Vinted (3 chiffres).
+  if (o.codeStatut && !/^[A-Za-z][A-Za-z0-9_-]{1,39}$/.test(o.codeStatut)) delete o.codeStatut;
+  if (Number.isInteger(r.statutCode) && r.statutCode >= 100 && r.statutCode <= 999) o.statutCode = r.statutCode;
   for (const k of TIERS_DATES) { const t = tiersTexte(r[k], 40); if (t && Number.isFinite(Date.parse(t))) o[k] = new Date(Date.parse(t)).toISOString(); }
   const tailles = (Array.isArray(r.tailles) ? r.tailles : []).map((x) => tiersTexte(x, 20)).filter(Boolean).slice(0, 20);
   if (tailles.length) o.tailles = tailles;
@@ -54670,12 +54673,17 @@ function tiersCompteNet(c) {
   const id = /^\d{1,20}$/.test(String(c.id || '')) ? String(c.id) : '';
   if (!pseudo && !id) return null;
   const etat = tiersTexte(c.etat, 30);
-  return { pseudo, id, etat: etat && !/@/.test(etat) ? etat : '' };
+  return { pseudo, id, etat: etat && !/@/.test(etat) ? etat : '', email: tiersEmail(c.email) };
 }
+// 5.572 (7 déc., Julien : « si email pour dire quoi est relier a quoi ») : l'e-mail DU COMPTE (son compte d'achat, lu
+// dans l'objet du compte seulement) est gardé — l'adresse EXACTE, minuscules, sans espace ; jamais un jeton, un mot de
+// passe, une carte, ni l'e-mail d'un tiers (vendeur, acheteur : leurs branches ne sont jamais lues).
+const RE_TIERS_EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/;
+function tiersEmail(v) { return typeof v === 'string' && v.length <= 254 && v === v.trim().toLowerCase() && RE_TIERS_EMAIL.test(v) ? v : ''; }
 const tiersCleCompte = (c) => (c.id ? 'id:' + c.id : 'p:' + c.pseudo.toLowerCase());
 // Le rang d'avancement d'un statut (la règle de src/importAchatsCsv.js `rangStatut`).
 function tiersRang(rec) {
-  const s = String((rec && (rec.formulation || rec.statut || rec.groupe)) || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const s = String((rec && (rec.formulation || rec.statut || rec.groupe || rec.codeStatut)) || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   if (!s) return 0;
   if (/finalis|termin|complet|annul|cancel|rembours|refund/.test(s)) return 5;
   if (/litige|dispute/.test(s)) return 4.5;
@@ -54688,14 +54696,27 @@ function tiersRang(rec) {
 }
 // Fusion de deux enregistrements de la MÊME identité : une case vide ne vide rien ; un statut qui recule ne remplace pas ;
 // un montant SÛR n'est jamais remplacé par un montant incertain (page affichée).
+// 5.572 (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») L'ÉTAT LE PLUS FRAIS GAGNE
+// (`etatLuLe`, la date de la LECTURE, la règle de src/kopsEtats.js `plusFrais`) : un achat annulé puis rétabli est remis,
+// « prêt à retirer » devient « livré » ; les champs d'état passent EN BLOC (un vieux groupe ne reste pas collé à un statut
+// neuf). Les dates d'étape ne s'effacent jamais.
+const TIERS_CHAMPS_ETAT = ['formulation', 'statut', 'groupe', 'codeStatut', 'statutCode', 'etatLuLe'];
+const tiersPorteEtat = (r) => !!(r && ['formulation', 'statut', 'groupe', 'codeStatut', 'statutCode'].some((k) => r[k] != null && r[k] !== ''));
+function tiersPlusFrais(ancien, neuf) {
+  const a = Date.parse((ancien && ancien.etatLuLe) || ''), n = Date.parse((neuf && neuf.etatLuLe) || '');
+  if (Number.isFinite(a) && Number.isFinite(n)) return n >= a;
+  if (Number.isFinite(a) && !Number.isFinite(n)) return false;
+  return true;
+}
 function tiersFusion(ancien, neuf) {
   if (!ancien) return { ...neuf };
   const out = { ...ancien };
-  const recule = tiersRang(neuf) < tiersRang(ancien);
+  const etatNeuf = tiersPorteEtat(neuf) && (tiersPlusFrais(ancien, neuf) || !tiersPorteEtat(ancien));
+  if (etatNeuf) for (const k of TIERS_CHAMPS_ETAT) delete out[k];
   const garderMontant = !ancien.montantIncertain && neuf.montantIncertain && TIERS_CENTIMES.some((k) => ancien[k] != null);
   for (const [k, v] of Object.entries(neuf)) {
     if (v === '' || v == null || k === 'items' || k === 'cle' || k === 'vuLe') continue;
-    if (recule && ['formulation', 'statut', 'groupe', 'expediee', 'disponible', 'livree'].includes(k) && ancien[k]) continue;
+    if (TIERS_CHAMPS_ETAT.includes(k) && !etatNeuf) continue;
     if (garderMontant && (TIERS_CENTIMES.includes(k) || k === 'montantIncertain')) continue;
     if (k === 'source' && !ancien.source) continue;          // un achat lu dans les réponses reste « réponse »
     out[k] = v;
@@ -54760,6 +54781,7 @@ async function tiersRangerAchats(code, q) {
     for (const rec of Object.values(base)) {
       const n = tiersAchatNet(rec); if (!n) continue;
       if (typeof rec.vuLe === 'string') n.vuLe = rec.vuLe.slice(0, 30);
+      if (typeof rec.etatLuLe === 'string' && Number.isFinite(Date.parse(rec.etatLuLe))) n.etatLuLe = new Date(Date.parse(rec.etatLuLe)).toISOString();
       const k = tiersIds(n).map((x) => parId.get(x)).find(Boolean);
       const fus = k ? tiersFusion(n, o.achats[k]) : n;
       if (k && k !== fus.cle) delete o.achats[k];
@@ -54791,9 +54813,10 @@ function tiersPoserCompte(o, c, vuLe) {
   const pk = c.pseudo ? 'p:' + c.pseudo.toLowerCase() : '';
   let avant = o.comptes[k] || null;
   if (c.id && pk && o.comptes[pk]) { avant = Object.assign({}, o.comptes[pk], avant || {}); delete o.comptes[pk]; }
-  if (!c.id && pk) { const parId = Object.entries(o.comptes).find(([kk, x]) => kk.startsWith('id:') && x.pseudo && x.pseudo.toLowerCase() === c.pseudo.toLowerCase()); if (parId) { const [kk, x] = parId; const n = { ...x, etat: c.etat || x.etat }; const ch = JSON.stringify(n) !== JSON.stringify(x); o.comptes[kk] = n; return ch; } }
+  if (!c.id && pk) { const parId = Object.entries(o.comptes).find(([kk, x]) => kk.startsWith('id:') && x.pseudo && x.pseudo.toLowerCase() === c.pseudo.toLowerCase()); if (parId) { const [kk, x] = parId; const n = { ...x, etat: c.etat || x.etat }; if (c.email) n.email = c.email; const ch = JSON.stringify(n) !== JSON.stringify(x); o.comptes[kk] = n; return ch; } }
   const n = { pseudo: c.pseudo || (avant && avant.pseudo) || '', id: c.id || (avant && avant.id) || '', etat: c.etat || (avant && avant.etat) || '', vuLe: vuLe || new Date().toISOString() };
-  const ch = !avant || avant.pseudo !== n.pseudo || avant.id !== n.id || avant.etat !== n.etat;
+  const em = c.email || (avant && avant.email) || ''; if (em) n.email = em;   // une adresse lue ne s'efface jamais par un « rien »
+  const ch = !avant || avant.pseudo !== n.pseudo || avant.id !== n.id || avant.etat !== n.etat || (avant.email || '') !== (n.email || '');
   if (!avant && Object.keys(o.comptes).length >= TIERS_COMPTES_MAX) return false;
   o.comptes[k] = ch || !avant ? n : avant;
   return ch;
@@ -54806,8 +54829,8 @@ function tiersAppliquer(o, q) {
     const k = tiersIds(a).map((x) => parId.get(x)).find(Boolean);
     const avant = k ? o.achats[k] : null;
     if (!avant && Object.keys(o.achats).length >= TIERS_ACHATS_MAX) continue;
-    const neuf = tiersFusion(avant, a);
-    if (!avant || JSON.stringify({ ...neuf, vuLe: 0 }) !== JSON.stringify({ ...avant, vuLe: 0 })) change = true;
+    const neuf = tiersFusion(avant, tiersPorteEtat(a) ? { ...a, etatLuLe: maintenant } : a);
+    if (!avant || JSON.stringify({ ...neuf, vuLe: 0, etatLuLe: 0 }) !== JSON.stringify({ ...avant, vuLe: 0, etatLuLe: 0 })) change = true;
     neuf.vuLe = maintenant;
     if (k && k !== neuf.cle) delete o.achats[k];
     o.achats[neuf.cle] = neuf; for (const x of tiersIds(neuf)) parId.set(x, neuf.cle);

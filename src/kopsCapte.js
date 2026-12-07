@@ -25,7 +25,7 @@ export const viaDeLigne = (id) => (/_achats_tiers_t3$/.test(String(id || '')) ? 
 
 const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
 const texte = (v, max) => (typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
-const TXT = { titre: 200, compte: 40, formulation: 160, statut: 80, groupe: 60, transporteur: 60, point: 120, adressePoint: 200 };
+const TXT = { titre: 200, compte: 40, formulation: 160, statut: 80, groupe: 60, codeStatut: 60, transporteur: 60, point: 120, adressePoint: 200 };
 const DATES = ['commandee', 'expediee', 'disponible', 'livree', 'limite'];
 const CENTIMES = ['prixC', 'totalC', 'protectionC', 'portC'];
 
@@ -53,6 +53,9 @@ export function recCapte(r, via = '') {
   o.nb = Number.isSafeInteger(r.nb) && r.nb > 0 && r.nb < 1000 ? r.nb : 1;
   if (r.montantIncertain === true) o.montantIncertain = true;
   if (r.depasse === true) o.depasse = true;
+  // (7 déc.) L'état : le code Vinted (3 chiffres) et la date de LECTURE de l'état (le plus frais gagne, src/kopsEtats.js).
+  if (Number.isInteger(r.statutCode) && r.statutCode >= 100 && r.statutCode <= 999) o.statutCode = r.statutCode;
+  { const ms = Date.parse(texte(r.etatLuLe, 40)); if (Number.isFinite(ms)) o.etatLuLe = new Date(ms).toISOString(); }
   if (via) o.via = via;
   return o;
 }

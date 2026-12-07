@@ -33,12 +33,13 @@ const { faireFond } = require('./_fond-vm.cjs');
 const OWNER = '0a1b2c3d-2222-4333-8444-955566667777';
 const LIGNE = `harvest_${OWNER}_achats_tiers_t3`;
 // Valeurs inventées, de la même FORME que les vraies (n° de transaction 10 chiffres, article 10 chiffres, suivi Mondial Relay…).
-const SECRETS = ['un@banc.invalid', 'deux@banc.invalid', 'TOKENBANC123', 'MOTDEPASSEBANC', '4970123412341234', 'Bonjour secret banc', 'jeton.banc.kops', 'Jean Banc'];
+// 7 déc. (Julien : « si email pour dire quoi est relier a quoi ») : l'e-mail DU COMPTE (le sien) est gardé ; celui d'un vendeur, jamais.
+const SECRETS = ['vendeur@banc.invalid', 'TOKENBANC123', 'MOTDEPASSEBANC', '4970123412341234', 'Bonjour secret banc', 'jeton.banc.kops', 'Jean Banc'];
 const ACC1 = { id: 501, username: 'un@banc.invalid', login: 'acheteur_banc_un', vinted_user_id: 41000001, email: 'un@banc.invalid', password: 'MOTDEPASSEBANC', access_token: 'TOKENBANC123', status: 'Actif', card: { number: '4970123412341234' } };
 const ACC2 = { id: 502, login: 'acheteur_banc_deux', vinted_user_id: 41000002, email: 'deux@banc.invalid', session: { token: 'jeton.banc.kops' }, status: 'Quarantaine' };
 const P1 = { transaction_id: 9100000001, item_id: 8100000001, title: 'Paire banc A', price: { amount: '25.63', currency_code: 'EUR' }, status: 'À retirer', role: 'buyer',
   carrier: 'Mondial Relay', tracking_number: 'MR00000001', pickup_point: { name: 'Relais banc', address: '1 rue du Banc 75000 Paris' }, pickup_deadline: '2026-12-10T18:00:00Z',
-  account: { login: 'acheteur_banc_un', vinted_user_id: 41000001, email: 'un@banc.invalid', token: 'TOKENBANC123' }, seller: { login: 'vendeur_banc', name: 'Jean Banc' }, created_at: '2026-12-01T10:00:00Z' };
+  account: { login: 'acheteur_banc_un', vinted_user_id: 41000001, email: 'un@banc.invalid', token: 'TOKENBANC123' }, seller: { login: 'vendeur_banc', name: 'Jean Banc', email: 'vendeur@banc.invalid' }, created_at: '2026-12-01T10:00:00Z' };
 const P1_DETAIL = { order: { ...P1, status: 'À retirer', pickup_code: 'AB12CD', messages: [{ body: 'Bonjour secret banc' }] } };
 const P3_SANS_ID = { title: 'Paire sans identité', price: { amount: '12.00', currency_code: 'EUR' }, tracking_number: 'MR00000003', status: 'En livraison', role: 'buyer' };
 const P4_VENTE = { transaction_id: 9100000004, item_id: 8100000004, title: 'Une VENTE', price: { amount: '40.00', currency_code: 'EUR' }, role: 'seller' };
@@ -121,6 +122,7 @@ async function juger(ext, src, { navigateur = true } = {}) {
   const C = L.comptes || {};
   ok(JSON.stringify(Object.keys(C).sort()) === JSON.stringify(['id:41000001', 'id:41000002']), 'B · comptes ≠ un par identifiant (pseudo seul rejoint) : ' + JSON.stringify(C));
   ok(C['id:41000002'] && C['id:41000002'].etat === 'Quarantaine' && C['id:41000002'].pseudo === 'acheteur_banc_deux', 'B · état du compte perdu : ' + JSON.stringify(C['id:41000002']));
+  ok(C['id:41000001'] && C['id:41000001'].email === 'un@banc.invalid' && C['id:41000002'] && C['id:41000002'].email === 'deux@banc.invalid', 'C · l’e-mail DU COMPTE pas gardé : ' + JSON.stringify(C));
   ok((L.ailleurs || []).includes('cdn.autre-banc.net') && !(L.ailleurs || []).some((h) => /kops\.gg$/.test(h)), 'A · hôtes d’ailleurs mal notés : ' + JSON.stringify(L.ailleurs));
   ok(F.j.vinted.length === 0 && !F.j.ailleurs.some((x) => /kops|vinted/.test(x.url)), 'E · une requête à Vinted ou à l’outil : ' + JSON.stringify([F.j.vinted.length, F.j.ailleurs]));
   // B : le même achat relu par la PAGE affichée (prix incertain) ; un complément pour un achat inconnu ; un pseudo seul.
@@ -129,7 +131,8 @@ async function juger(ext, src, { navigateur = true } = {}) {
   const L2 = F.lignes[LIGNE] || {};
   ok(Object.keys(L2.achats || {}).length === 2, 'B · un achat en double, ou créé par un complément : ' + JSON.stringify(Object.keys(L2.achats || {})));
   const b1 = (L2.achats || {})['tx:9100000001'] || {};
-  ok(b1.prixC === 2563 && !b1.montantIncertain && /retirer/.test(b1.statut || ''), 'B · le prix sûr remplacé par la page, ou le statut a reculé : ' + JSON.stringify(b1));
+  // 7 déc. (Julien : « que tout soit parfait ») : l'état le plus FRAIS gagne — la page relue après dit « En livraison ».
+  ok(b1.prixC === 2563 && !b1.montantIncertain && b1.statut === 'En livraison' && !b1.codeStatut && b1.etatLuLe, 'B · le prix sûr remplacé par la page, ou l’état le plus frais n’a pas gagné : ' + JSON.stringify(b1));
   ok(((L2.achats || {})['tx:9100000006'] || {}).photo === 'https://images.banc.invalid/p6.jpg', 'B · le complément par id d’article exact n’a pas complété');
   ok(Object.keys(L2.comptes || {}).length === 2 && L2.ecartes && L2.ecartes['sans-identite'] === 2, 'B · compte dédoublé par le pseudo, ou « à relier » pas compté : ' + JSON.stringify([L2.comptes, L2.ecartes]));
   // C : aucun secret, nulle part.

@@ -19,7 +19,7 @@
   // (`achatsTiersCertains`, `tiersCompteNet`). Un hôte d'API d'un autre domaine : son NOM seul.
   const ETIQ_A = '__vrmTiersAchats1';
   const CHAMPS = { cle: 's', tx: 's', items: 'a', compte: 's', compteId: 's', role: 's', titre: 's', tailles: 'a', photo: 's', nb: 'n', prixC: 'n', totalC: 'n', protectionC: 'n', portC: 'n', devise: 's',
-    montantIncertain: 'b', depasse: 'b', source: 's', formulation: 's', statut: 's', groupe: 's', commandee: 's', expediee: 's', disponible: 's', livree: 's', limite: 's', transporteur: 's', suivi: 's', point: 's', adressePoint: 's', codeRetrait: 's', conv: 's' };
+    montantIncertain: 'b', depasse: 'b', source: 's', formulation: 's', statut: 's', groupe: 's', codeStatut: 's', statutCode: 'n', commandee: 's', expediee: 's', disponible: 's', livree: 's', limite: 's', transporteur: 's', suivi: 's', point: 's', adressePoint: 's', codeRetrait: 's', conv: 's' };
   const propre = (r, exigeIdentite) => {
     if (!r || typeof r !== 'object') return null;
     if (exigeIdentite && !/^\d{5,20}$/.test(String(r.tx || '')) && !(Array.isArray(r.items) && r.items.some((x) => /^\d{4,20}$/.test(String(x))))) return null;
@@ -34,7 +34,10 @@
     return o;
   };
   const RE_PS = /^[\p{L}\p{N}._-]{2,40}$/u;
-  const compte = (c) => (c && typeof c === 'object' && (RE_PS.test(String(c.pseudo || '')) || /^\d{1,20}$/.test(String(c.id || ''))) ? { pseudo: RE_PS.test(String(c.pseudo || '')) ? String(c.pseudo) : '', id: /^\d{1,20}$/.test(String(c.id || '')) ? String(c.id) : '', etat: typeof c.etat === 'string' && c.etat.length <= 30 && !/@/.test(c.etat) ? c.etat : '' } : null);
+  // 5.572 (7 déc.) : l'e-mail DU COMPTE seulement (son compte d'achat), exact, minuscules, sans espace — le seul « @ » qui passe.
+  const RE_EM = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/;
+  const email = (v) => (typeof v === 'string' && v.length <= 254 && RE_EM.test(v) ? v : '');
+  const compte = (c) => (c && typeof c === 'object' && (RE_PS.test(String(c.pseudo || '')) || /^\d{1,20}$/.test(String(c.id || ''))) ? { pseudo: RE_PS.test(String(c.pseudo || '')) ? String(c.pseudo) : '', id: /^\d{1,20}$/.test(String(c.id || '')) ? String(c.id) : '', etat: typeof c.etat === 'string' && c.etat.length <= 30 && !/@/.test(c.etat) ? c.etat : '', email: email(c.email) } : null);
   let na = 0;
   window.addEventListener('message', (ev) => {
     try {

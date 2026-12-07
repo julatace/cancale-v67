@@ -10777,6 +10777,13 @@ function phaseAchat(status) {
 }
 function etapeAchat(o, tk, { fini = false, retour = false, reparti = '' } = {}) {
   const s = o.status || '';
+  // (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») Un achat lu sur l'outil de ses
+  // comptes d'achat porte SON état lu sur un champ machine (src/kopsEtats.js) ; les autres passent par la phrase Vinted
+  // (PHRASE_ETAT) et les règles ci-dessous. « inconnu » ⇒ « À vérifier » avec la valeur lue, jamais rangé au hasard.
+  if (o._etatKops === 'inconnu') return { label: 'État inconnu', step: 1, color: C.muted, inconnu: true, brut: o._etatBrut || '' };
+  if (o._etatKops === 'litige') return { label: 'Litige', step: 1, color: C.warn, retour: true, litige: true };
+  if (o._etatKops === 'en_cours') return { label: 'En cours', step: 1, color: C.muted };
+  if (o._etatKops === 'rembourse') return { label: 'Remboursé', step: 0, color: C.danger };
   // (30 nov., lot colis-non-retire — Julien : « il faut bien que ça soit marqué retourné… en attente de remboursement ») UN COLIS
   // QU'IL N'EST PAS ALLÉ CHERCHER : la règle unique (api/_lib/colis-non-retire.js). Avant, « Commande non réclamée - Retournée
   // à l'expéditeur.rice » tombait sur « expédi » et se lisait « En route » ; un colis que le transporteur dit reparti (par SON
