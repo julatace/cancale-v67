@@ -2426,6 +2426,8 @@ const CAPACITES_DITES = [
   ['relaisprevu', 'savoir à quel point relais arrivent tes achats en route'],
   // (3 déc., 5.510) Vinted a retiré `my_orders` le 23 nov. : ventes et achats relus par la nouvelle liste de la page.
   ['commandesnouvelle', 'relire tes ventes et tes achats par la nouvelle liste de Vinted'],
+  // (7 déc., 5.570) « comme Vintex » : la boîte de messages, puis le détail de chaque commande — sans ouvrir « Mes commandes ».
+  ['commandesboite', 'relire tes ventes et tes achats par ta boîte Vinted'],
 ];
 const capacitesManquantes = (v) => (v ? CAPACITES_DITES.filter(([k]) => cmpVersion(v, EXT_CAPACITES[k]) < 0).map(([, t]) => t) : []);
 const listeFr = (l) => (l.length <= 1 ? (l[0] || '') : `${l.slice(0, -1).join(', ')} ni ${l[l.length - 1]}`);
