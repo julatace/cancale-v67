@@ -30954,11 +30954,11 @@ function useExemplesVendeur() { useProfilVendeur(); return exemplesActuels(); }
 async function ouvrirStripe(mode, extra) {
   if (refusHorsLigne('paiement')) return tr('horsligne.interdit.paiement');
   try {
-    const r = await fetch(`/api/compte?mode=${mode}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify(extra || {}) });
+    const r = await fetch(`/api/compte?mode=${mode}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify(mode === 'checkout' ? { ...(extra || {}), langue: langueCourante() } : (extra || {})) });   // (7 déc., accueil-parfait) Stripe dans la langue de VRM
     const j = await r.json().catch(() => ({}));
     if (r.ok && j && typeof j.url === 'string' && /^https:\/\/(checkout|billing)\.stripe\.com\//.test(j.url)) { window.location.assign(j.url); return ''; }
-    return (j && j.message) || "Stripe n'a pas répondu. Réessaie dans un instant.";
-  } catch (_) { return "Pas de connexion. Réessaie dans un instant."; }
+    return (j && j.message) || tr('cx.reseau.lent');
+  } catch (_) { return tr('cx.reseau.coupe'); }
 }
 // Le prix des CGV (public/legal/cgv.html), écrit UNE fois côté app : c'est ce
 // qu'on dit quand Stripe ne donne pas de prix — ou en donne un AUTRE que celui
