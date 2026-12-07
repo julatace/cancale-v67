@@ -70,10 +70,12 @@ function mesure(phrasesUi) {
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
-  const b = base(); const inv = {};
+  const inv = {};
+  // L'apparence vit dans la ligne `main` (synchronisée) : posée dans la base, comme un choix de Julien dans Réglages → Apparence.
+  const bases = Object.fromEntries(THEMES.map((t) => { const b = base(); b.main[0].data.vrm_apparence = t === 'sombre' ? 'sombre' : 'clair'; return [t, b]; }));
   try {
     for (const theme of THEMES) for (const e of VOULUS) {
-      const { ctx, pg, erreurs } = await P.ouvrir(nav, { W: 390, sombre: theme === 'sombre', b, url: ECRANS[e] });
+      const { ctx, pg, erreurs } = await P.ouvrir(nav, { W: 390, sombre: theme === 'sombre', b: bases[theme], url: ECRANS[e], ls: { vrm_apparence: JSON.stringify(theme === 'sombre' ? 'sombre' : 'clair') } });
       try {
         await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(6000);
         if (MUT === 'long') await pg.evaluate(() => { const d = document.createElement('div'); d.textContent = 'Cette phrase de mutation est bien trop longue pour un téléphone et doit rougir le banc'; d.style.width = '120px'; document.querySelector('.vrm-main').appendChild(d); });
