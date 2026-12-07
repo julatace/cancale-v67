@@ -70,13 +70,36 @@ articles » avec les lignes cochées.
 - `scripts/_fond-vm.cjs` : par défaut `vrmModifChemin='interface'` (les anciens audits jugent toujours le
   formulaire) ; `__modifRequetes` pour le chemin de Vintex.
 
+## Le banc de rendu (7 déc., demandé avant fusion)
+
+`scripts/bancs/modifier-annonces.cjs` (vraie app, faux Supabase `_e2e-monde`, extension 5.569 sur le compte par la
+présence ; 390 px tactile et 1512 px ; apparence SOMBRE PAR DÉFAUT, sans choix posé, et « Clair ») : Annonces → Actions →
+Avancé → « Modifier les articles » (téléphone) ou la barre de sélection → « Plus » (ordinateur), 3 lignes cochées, la
+feuille ; Champ / Action / Appliquer à tout (titre préfixé, prix remplacé), taille avec grille lue (choisie) et sans
+grille (pas de menu) ; mise en page (défilement, débordement, chevauchements, libellés coupés, champs visibles contre leur
+carte, 44 px au doigt) ; « Enregistrer » ⇒ 3 `cmd_dist_*` `modifier` justes ; bilan visible, champs figés. 74 verts.
+Lancer : `npm run build && node -r ./scripts/bancs/_porte-banc.cjs scripts/bancs/modifier-annonces.cjs` (`BANC_CAPTURE=<dossier>`).
+
+Défauts trouvés par les captures et corrigés :
+- **« Modifier les articles » n'existait pas dans l'écran Annonces natif** (menu Actions du téléphone, barre de
+  l'ordinateur) : seule l'ancienne feuille l'offrait. Ajouté (`AnnoncesEgalite.jsx` `ACTIONS`, sous « Avancé » : le premier
+  niveau est plein, `audit-menu-actions-annonces` R1) ; la porte du geste `modifier` (la file) suffit à l'allumer.
+- **Champs invisibles la nuit** (fond `--n-carte` dans une carte `--n-carte`, filet à 18 %) : dessin des champs de VRM
+  (`--g-champ-fond`, `--g-champ-ombre`, filet `--n-bord`), cartes au filet `--n-bord`.
+- Champs à 40–42 px au doigt ⇒ 44 px.
+- « Annuler » coupé en « Annu / ler » à 390 ⇒ pied en grille, jamais coupé ; « Appliquer à tout » coupé à 1512 ⇒ rangée
+  souple, le bouton garde sa largeur.
+- Le bilan « envoyé » était en HAUT de la feuille, hors de vue ⇒ dans le pied, à côté de « Terminé » ; champs figés après.
+- « 3 modification envoyée » (accord faux) ⇒ libellés sans accord (« Envoyé à l'extension : 3 »), 5 langues.
+Preuve §6.1 : le build d'avant ces corrections rend 6 rouges (champs invisibles, Annuler coupé, cibles < 44) ; le build
+d'avant l'entrée natif, F1 rouge (feuille introuvable). `annonces-actions` (banc) reste vert.
+
 ## Ce qui reste
 
 - Marque, état et taille de colis ne sont pas éditables (Vintex ne les montre pas dans sa feuille).
 - La relecture du dressing (étape 5 de Vintex) n'est pas refaite : VRM relit l'ANNONCE, sa preuve de « fait ».
 - La taille n'est proposée qu'une fois la grille de la catégorie servie par Vinted (une modification ou une baisse
   par la page) ; avant, « liste pas encore lue », rien n'est deviné.
-- La feuille n'a pas encore de banc de rendu (capture 390/1512 px) : à faire.
 - La republication n'est pas touchée (autre chantier, `claude/republier-vintex`).
 
 **Geste de Julien** : installer 5.569.0 (remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
