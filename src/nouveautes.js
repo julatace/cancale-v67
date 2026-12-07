@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., reprise de #1685, lot photos-parcours) docs/passation/2026-12-03-photos-parcours.md : cinq étapes par article, aperçu.
+  { id: 'photos-parcours', date: '2026-12-07', titre: 'Articles en attente : étapes et aperçu', phrase: 'Photos, N°, infos, achat, publier : on voit où on en est.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (7 déc., reprise de #1679, lot emails-premium) docs/passation/2026-12-03-emails-premium.md : la sorte en badge, le n° de suivi en évidence.
   { id: 'emails-premium', date: '2026-12-07', titre: 'E-mails : la sorte et le n° visibles', phrase: 'Un badge par sorte, le n° de suivi en évidence.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (7 déc., reprise de #1241, lot partage-aidant) docs/passation/2026-11-17-partage-aidant.md

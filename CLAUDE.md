@@ -490,9 +490,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **7 déc. · Article en attente : la frise (reprend #1685, sans le « + » de la barre)** : Photos → N° → Infos → Achat → Publier, pastilles, aperçu ; l'Achat ouvre Relier · `2026-12-03-photos-parcours.md` · geste : aucun.
 - **7 déc. · E-mails premium (reprend #1679)** : e-mails envoyés = carte sur toile, chiffre en affiche ; écran E-mails = sorte en badge, n° de suivi/commande en évidence (filtres : les pastilles de main) · `2026-12-03-emails-premium.md` · geste : recoller les 12 modèles Supabase.
 - **7 déc. · Partager le stock avec un aidant (reprend #1241)** : lien `vrm.center/a/…` lecture seule, 24 h ou 7 j, révocable, jamais un prix ni un pseudo (Paramètres › Ventes, colis et stock) · `2026-11-17-partage-aidant.md` · geste : facultatif, `AIDANT_SECRET` sur Vercel.
-- **7 déc. · Ventes : l'instantané à part est retiré** (photo de Julien : chiffres chevauchés, carte qui débordait) ; la copie de l'écran ou le chargement ordinaire · `historique-interface-stock.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

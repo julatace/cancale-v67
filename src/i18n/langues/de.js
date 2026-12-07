@@ -41,6 +41,7 @@ import ecran_capte from './de/capte.js';   // (14 nov., extension 5.377) « L'ex
 import ecran_depot from './de/depot.js';
 import ecran_avant_publier from './de/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
 import ecran_enAttente from './de/enAttente.js';   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
+import ecran_parcoursAttente from './de/parcoursAttente.js';   // (3 déc., lot photos-parcours)
 import ecran_avenir from './de/avenir.js';
 import ecran_journee_stats from './de/journeeStats.js';   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_rentabilite from './de/rentabilite.js';   // (21 nov.) rentabilité : ce que tu vends le mieux, coût réel
@@ -2507,6 +2508,7 @@ export default {
   ...ecran_depot,
   ...ecran_avant_publier,
   ...ecran_enAttente,
+  ...ecran_parcoursAttente,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,

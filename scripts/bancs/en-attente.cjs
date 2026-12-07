@@ -131,6 +131,11 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   dit(cree && cree.site === 'vinted' && cree.compte === '9100002', `${nom} O. le compte choisi part avec la fiche`, cree);
   await page.waitForSelector('[data-ea-article="221"]', { timeout: 4000 }).catch(() => {});
   await fermerHaut(page);
+  // (3 déc., lot photos-parcours) LE PARCOURS : chaque rangée du dossier porte ses cinq pastilles (fait / en cours / à faire).
+  const pp = await page.evaluate(() => [...document.querySelectorAll('[data-ea-fiche]')].filter((r) => r.getBoundingClientRect().height > 0)
+    .map((r) => { const p = r.querySelector('[data-eapc-points]'); return { n: r.getAttribute('data-ea-fiche'), v: p ? p.getAttribute('data-eapc-points') : null, k: p ? p.querySelectorAll('[data-eapc-point]').length : 0 }; }));
+  dit(pp.length > 0 && pp.every((x) => x.v && x.k === 5), `${nom} PC. chaque article du dossier dit où il en est (5 pastilles)`, pp);
+  if (!PROUVE) { await page.evaluate(() => { const g = document.querySelector('[data-ea-g="pas-vue"]'); if (g) g.scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, `dossier-parcours-${nom}.png`) }); }
   // L'article N°215 (posté, pas vu) : sa feuille.
   await page.click('[data-ea-fiche="215"]');
   await page.waitForSelector('[data-ea-article="215"]', { timeout: 8000 });
@@ -139,6 +144,15 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `article-${nom}.png`) });
   dit(m2.pleins === 1, `${nom} P. un seul plein sur l'article`, m2.pleins);
   if (tactile) dit(!m2.cibles.length, `${nom} T. cibles ≥ 44 (article)`, m2.cibles);
+  // (3 déc., lot photos-parcours) La frise de N°215 : posté (pas vu) et son prix d'achat tapé ⇒ 4/5, « Publier » en cours, jamais fait ;
+  // l'aperçu montre SON prix et la référence du N°.
+  const fr2 = await page.evaluate(() => { const f = document.querySelector('[data-ea-parcours="215"]'); const a = document.querySelector('[data-ea-article] [data-eapc-apercu]');
+    return { f: f ? f.getAttribute('data-eapc-frise') : null, pub: f ? (f.querySelector('[data-eapc-etape="publier"]') || { getAttribute: () => null }).getAttribute('data-etat') : null,
+      boutons: f ? [...f.querySelectorAll('button')].map((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); }) : [],
+      prix: a ? (a.querySelector('[data-eapc-apercu-prix]') || {}).textContent : null, ref: a ? /VRM-215/.test(a.textContent) : false }; });
+  dit(fr2.f === '4/5' && fr2.pub === 'en-cours', `${nom} PC. la frise de N°215 : 4/5, Publier en cours (posté ≠ en ligne)`, fr2);
+  dit(fr2.boutons.length === 5 && fr2.boutons.every((x) => x >= 44), `${nom} PC. cinq étapes, chacune ≥ 44 px`, fr2.boutons);
+  dit(fr2.prix === '45 €' && fr2.ref, `${nom} PC. l'aperçu : son prix, la référence du N°`, fr2);
   // (30 nov., publier-achat-prixmini) AVANT DE PUBLIER sur l'article N°215 : l'achat, le prix mini, la file « Autres sites ».
   await page.waitForSelector('[data-ea-avant="215"]', { timeout: 6000 }).catch(() => {});
   const ap0 = await page.evaluate(() => { const b = document.querySelector('[data-ea-avant="215"]'); const l = document.querySelector('[data-ea-article] [data-ea-site="leboncoin"]');
