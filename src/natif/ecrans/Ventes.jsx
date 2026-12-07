@@ -26,7 +26,8 @@ import '../ventes-lisibles.css';
 import { useARegler } from '../../designV2/useARegler.js';
 import { groupesDe, atelierCompleter } from '../../designV2/aRegler.js';   // (21 nov.) vignettes lisibles, titre entier, gestes de l'achat
 import { ParPaquets } from '../../composants/ParPaquets.jsx';
-import { AchatRangee, LiensVente } from './liensVente.jsx';   // (2 déc.) « Relier un achat » / « Relié » sur la rangée ; l'annonce reliée seule (identité)
+import { AchatRangee, LiensVente } from './liensVente.jsx';
+import BoutonRelie from '../BoutonRelie.jsx';   // (7 déc.) « Relié » : une information de la rangée   // (2 déc.) « Relier un achat » / « Relié » sur la rangée ; l'annonce reliée seule (identité)
 import { MetaVente, useAchatRange } from './rangeeVente.jsx';   // (25 nov., ventes-rangee) la rangée compacte
 import { demanderOuEst } from '../../ouEstLaPaire.js';
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';   // (4 déc., stock-simple) « Aller chercher N » après « Imprimer »   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
@@ -109,7 +110,12 @@ function NoteAConfirmer({ rangs }) {
 }
 
 // (2 déc.) Le pied d'une rangée : « Relier un achat » ou « ✓ Relié », puis le champ ouvert au balayage ; rien ⇒ aucun pied.
-const piedAchat = (r, achat, Icon) => ((r.achat && (r.achat.relie === true || r.achat.ouvrir)) || achat.pied ? <AchatRangee a={r.achat} titre={r.titre} Icon={Icon} pied={achat.pied}/> : null);
+// (7 déc., capture iPhone de Julien : un gros « ✓ Relié · 21,39 € » centré sous chaque carte, qui ne glissait pas avec elle)
+// RELIÉ est une INFORMATION de la rangée (`relieMorceau`, dans sa ligne d'état), jamais un bouton sous la carte : la rangée
+// entière se touche (§7) et sa fiche garde « Relié » (l'achat, « Délier » confirmé). Le pied ne porte plus que le GESTE à faire
+// (« Relier un achat ») et le champ ouvert au balayage.
+const piedAchat = (r, achat, Icon) => ((r.achat && r.achat.relie !== true && r.achat.ouvrir) || achat.pied ? <AchatRangee a={r.achat && r.achat.relie === true ? null : r.achat} titre={r.titre} Icon={Icon} pied={achat.pied}/> : null);
+const relieMorceau = (r) => (r.achat && r.achat.relie === true ? <BoutonRelie key="relie" className="n-vr-relie" titre={r.achat.titre || r.titre} detail={r.achat.prix || ''} attrs={{ 'data-vt-relier': 'relie-info' }}/> : '');
 
 function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
   const ech = echeanceCourte(r.echeance);
@@ -133,7 +139,7 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
     // d'envoyer la mauvaise paire (§5) : la rangée dit le GESTE (« N° à poser », en gras) ; la fiche dit pourquoi et l'offre
     // (« Choisir la vente de ce bordereau » ou « Poser le N° »). Jamais un N° deviné.
     !r.num && r.numAttendu ? numAPoser(r) : '', sansBordereau(r) ? tr('vt.sansBordMeta') : '',
-    ech ? <span key="limite" className="n-vt-limite" data-vt-limite-rangee="" data-vt-ambre={r.echeance && r.echeance.ambre ? '1' : undefined}>{ech}</span> : ''];
+    ech ? <span key="limite" className="n-vt-limite" data-vt-limite-rangee="" data-vt-ambre={r.echeance && r.echeance.ambre ? '1' : undefined}>{ech}</span> : '', relieMorceau(r)];
   return (
     <Rangee
       vignette={vignette(r, Photo, 56)}
@@ -168,7 +174,7 @@ function RangeeRoute({ r, Icon, Photo, choisie, onOuvrir }) {
     <Rangee
       vignette={vignette(r, Photo, 56)}
       titre={r.titre} lignes={2} valeur={prixRangee(r)} valeurForte
-      plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.num} taille={tailleSeule(r)} etat={etat} transporteur={transporteurDe(r)}/>}
+      plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.num} taille={tailleSeule(r)} etat={etat} morceaux={[relieMorceau(r)]} transporteur={transporteurDe(r)}/>}
       ton={r.etat.ambre ? 'ambre' : 'neutre'}
       pied={piedAchat(r, achat, Icon)}
       selectionnee={choisie} fin="chevron" onClick={() => onOuvrir(r.cle)} actions={actions.length ? actions : null}

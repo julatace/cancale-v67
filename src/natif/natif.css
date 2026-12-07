@@ -331,20 +331,26 @@
   .n-rangee-coche { color: var(--n-accent); }
   .n-rangee-corps[aria-disabled="true"] { cursor: default; }
   .n-rangee-corps[aria-disabled="true"] .n-rangee-titre { color: var(--n-encre-2); }
-  .n-rangee-actions { position: absolute; top: 0; right: 0; bottom: 0; display: flex; visibility: hidden; }
+  /* (7 déc., capture iPhone de Julien, sombre : un bloc BLANC rectangulaire, « Imprimer » coupé par le bas, la carte restée à
+     moitié glissée) LES ACTIONS DU BALAYAGE : des tuiles NETTES posées dans la rangée (6 px de marge, rayon des cartes), de toute
+     sa hauteur — le pied glisse avec le corps (src/natif/Rangee.jsx `poser`), plus rien ne les recouvre ; un fond NEUTRE des
+     jetons (l'appui : gris clair le jour, graphite la nuit — jamais un aplat blanc la nuit, jamais un second plein), le texte à
+     l'encre (≥ 4,5:1), le libellé jamais coupé (la tuile prend sa largeur, 72 px au moins). */
+  .n-rangee-actions { position: absolute; top: 0; right: 0; bottom: 0; z-index: 0; display: flex; align-items: stretch; gap: 6px; box-sizing: border-box;
+    padding: 6px 8px 6px 6px; visibility: hidden; }
   .n-rangee[data-n-ouverte] .n-rangee-actions, .n-rangee[data-n-glisse] .n-rangee-actions { visibility: visible; }
   .n-rangee-action {
-    appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    min-width: 76px; margin: 0; padding: 0 12px; border: 0; border-radius: 0;
-    background: var(--n-plein); color: var(--n-sur-plein);
-    font: var(--n-t-legende-fort); letter-spacing: normal; cursor: pointer;
+    appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    flex: 0 0 auto; min-width: 72px; min-height: var(--n-cible, 44px); margin: 0; padding: 0 12px; border: 0; border-radius: var(--n-r-carte, 12px);
+    background: var(--n-appui); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord);
+    font: var(--n-t-legende-fort); letter-spacing: normal; white-space: nowrap; cursor: pointer;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
     transition: filter var(--n-duree-appui) ease-out;
   }
-  .n-rangee-action[data-n-ton="ambre"] { background: var(--n-ambre); color: var(--n-sur-ambre); }
-  .n-rangee-action[data-n-ton="neutre"] { background: var(--n-encre-2); color: var(--n-carte); }
-  .n-rangee-action[data-n-ton="encre"] { background: var(--n-encre); color: var(--n-carte); }
+  .n-rangee-action[data-n-ton="ambre"] { font-weight: 700; }
+  .n-rangee-action-libelle { display: block; line-height: 16px; }
   .n-rangee-action:active { filter: brightness(.92); }
+  :root[data-theme="dark"] .n-rangee-action:active { filter: brightness(1.15); }
   .n-rangee-action-icone { display: flex; line-height: 0; }
 
   /* (20 nov., « corrige le défaut visuel ») La vignette : un fond NEUTRE doux (jamais un carré gris dur pendant que la photo
