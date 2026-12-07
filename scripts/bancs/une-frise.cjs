@@ -20,6 +20,7 @@
 //  `SHOTS=<dossier>` (les captures se REGARDENT), `DSF=2`, `LARGEURS`, `THEMES`, `PARTIES=une,frise`.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const ICI = path.join(__dirname, '..', '..');
 const RACINE = process.env.BANC_SRC ? path.resolve(process.env.BANC_SRC) : ICI;
@@ -41,7 +42,10 @@ async function construire() {
   const gen = path.join(DOSSIER, 'icones-app.gen.jsx'); fs.writeFileSync(gen, "import React from 'react';\nexport " + m[0] + '\n');
   // `src/App.jsx` (la coque entière) n'entre pas dans le banc : un bouchon rend ce que la fiche lui emprunte, sans base.
   const bouchon = path.join(DOSSIER, 'app-bouchon.js');
-  fs.writeFileSync(bouchon, "export const lireTout = async () => null; export const load = (k, d) => d; export const save = () => {}; export default {};\n");
+  fs.writeFileSync(bouchon, "export const lireTout = async () => null; export const load = (k, d) => d; export const save = () => {};"
+    // (7 déc.) ce que la fiche emprunte depuis main (Leboncoin, Vestiaire, « Partout ») : rien n'est lu (`null` = pas lu), aucune base jointe.
+    + " export const lbcListingsSession = async () => null; export const lireBaseRelue = async () => null; export const SUPABASE_URL = 'https://banc.invalid';"
+    + " export const askConfirm = async () => false; export const askChoix = async () => null; export const toast = () => {}; export const appelEbay = async () => null; export const corpsCompteEbay = () => ({}); export default {};\n");
   const sansApp = { name: 'sans-app', setup(b) { b.onResolve({ filter: /(^|\/)App\.jsx$/ }, (a) => (a.importer && a.importer.includes(path.join(RACINE, 'src')) ? { path: bouchon } : undefined)); } };
   // Les écrans du banc : ceux de CE dépôt, mais les règles et les vues de l'arbre jugé (`BANC_SRC`).
   const versArbre = { name: 'arbre', setup(b) { b.onResolve({ filter: /^\.\.\/\.\.\/src\// }, (a) => ({ path: path.join(RACINE, a.path.replace(/^\.\.\/\.\.\//, '')) })); } };

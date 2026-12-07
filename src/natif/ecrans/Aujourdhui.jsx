@@ -20,7 +20,7 @@ import React from 'react';
 import { Anneau, TuilePaire, CaseInventaire, useArrive } from '../Jeu.jsx';   // (24 nov., visuel-jeu) l'anneau des colis prêts, les ventes en tuiles
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site de chaque colis
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
-import { Glyphe, Page, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Vide, Segmente, Colonnes, Colonne, Carte, Tuiles, Tuile, Pastille, Faits, Fait, Feuille, Courbe, Progression, Champ, ListeOrdonnee, Editable, Toast, useOrdinateur, GrapheJours, Etincelle, Repartition, Heros, ActionsRondes, CasesChiffres } from '../index.js';
+import { Glyphe, Page, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Vide, Segmente, Colonnes, Colonne, Carte, Tuiles, Tuile, TuileUne, Pastille, Faits, Fait, Feuille, Courbe, Progression, Champ, ListeOrdonnee, Editable, Toast, useOrdinateur, GrapheJours, Etincelle, Repartition, Heros, ActionsRondes, CasesChiffres } from '../index.js';
 import { CARTES_AUJOURDHUI, CARTES_DEFAUT, cartesChoisies } from '../../aujourdhui/modele.js';
 import { lignesCeMatin } from '../../aujourdhui/ceMatin.js';
 import { uneDuJour } from '../../aujourdhui/une.js';   // (1er déc., lot une) le seul grand chiffre du jour   // (27 nov., lot scan-ce-matin) l'ordre de « Ce matin »
@@ -289,9 +289,8 @@ export function Une({ une, montant = (x) => String(x) }) {
   </>;
   // Partiel : « au moins » est écrit EN TOUTES LETTRES dans la ligne (CLAUDE.md §5), le chiffre reste net.
   const libelle = (chiffre == null ? '—' : chiffre + (unite ? ' ' + unite : '')) + ', ' + ligne;
-  return u.ouvrir
-    ? <button type="button" className="n-une" data-n-famille="rangee" onClick={u.ouvrir} aria-label={libelle} {...attrs}>{corps}<span className="n-une-fleche" aria-hidden="true"><Glyphe nom="chevron" taille={18}/></span></button>
-    : <section className="n-une" aria-label={libelle} {...attrs}>{corps}</section>;
+  return <TuileUne onClick={u.ouvrir || null} libelle={libelle} attrs={attrs}
+    fin={<span className="n-une-fleche" aria-hidden="true"><Glyphe nom="chevron" taille={18}/></span>}>{corps}</TuileUne>;
 }
 
 const ICONE_CM = { messages: 'chat', bordereaux: 'printer', retraits: 'pin', offres: 'tag', verifications: 'shield' };
