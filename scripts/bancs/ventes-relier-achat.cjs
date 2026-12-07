@@ -79,7 +79,7 @@ async function ligne(pg, T) {
     const delier = [...box.querySelectorAll('button, a, [role="button"], span')].some((e) => /^\s*Délier\s*$/.test(e.innerText || '') && vis(e)) || !!box.querySelector('[data-vm-delier]');
     const rb = relierA ? relierA.getBoundingClientRect() : null;
     return { num: r.getAttribute('data-vn-num') || '', texte: t.slice(0, 220), relierAnnonce: /Relier à l.annonce/.test(t) || !!box.querySelector('[data-vm-relier]'),
-      relierAchat: !!relierA && /Relier un achat/.test(relierA.innerText || relierA.getAttribute('aria-label') || ''), relie: !!relie, relieVert: relie ? getComputedStyle(relie).color : '',
+      relierAchat: !!relierA && /Relier un achat/.test(relierA.innerText || relierA.getAttribute('aria-label') || ''), relie: !!relie, relieVert: relie ? getComputedStyle(relie).color : '', relieJeton: relie ? (() => { const t = document.createElement('i'); t.style.color = 'var(--n-vert)'; relie.appendChild(t); const c = getComputedStyle(t).color; t.remove(); return c; })() : '',
       delier, attenteVinted: !!box.querySelector('[data-vl-attente-vinted]'), cible: rb ? { w: rb.width, h: rb.height } : null };
   }, T).catch(() => null);
 }
@@ -164,7 +164,7 @@ async function main() {
       dit(vue, 'le panneau dit l’annonce de la vente choisie : « En attente » (aucun geste)', p.panneau && p.panneau.annonce === 'attente', JSON.stringify(p.panneau));
       dit(vue, 'sans identité : pas de N°, « Attente Vinted » (jamais deviné par le titre)', p.A && !p.A.num && p.A.attenteVinted, JSON.stringify(p.A));
       dit(vue, 'photo exacte : le N° de SON annonce (262), automatiquement', p.B && (p.B.num === '262' || /N° ?262/.test(p.B.texte)), JSON.stringify(p.B));
-      dit(vue, 'reliée à son achat : « ✓ Relié » en vert', p.C && p.C.relie && vert(p.C.relieVert), JSON.stringify(p.C));
+      dit(vue, 'reliée à son achat : « ✓ Relié » au jeton « fait » (vert ; en sombre ardoise, le neutre du 5 déc.)', p.C && p.C.relie && (vert(p.C.relieVert) || (p.C.relieJeton && p.C.relieVert === p.C.relieJeton)), JSON.stringify(p.C));
       dit(vue, 'aucun « Délier » isolé sous une rangée', p.A && p.C && !p.A.delier && !p.C.delier && !(p.B && p.B.delier), JSON.stringify([p.A && p.A.delier, p.B && p.B.delier, p.C && p.C.delier]));
       dit(vue, '« Relié » touché : l’achat montré et « Délier » proposé (confirmé)', p.relieToucher === true, String(p.relieToucher));
       dit(vue, 'fiche (sans identité) : « Annonce · En attente » + « Pourquoi ? » ; « Achat » à relier', p.ficheA && p.ficheA.annonce === 'attente' && p.ficheA.pourquoi && p.ficheA.achat === 'arelier', JSON.stringify(p.ficheA));
