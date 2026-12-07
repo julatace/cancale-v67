@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.569.0';
+const CODE_VERSION = '5.571.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4664,7 +4664,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return true;
     }
     // 5.409 : masquer / afficher depuis « Choisir une action » du panneau, sur SON clic.
-    // 5.569 (`repubrequetes`, « comme Vintex ») : le menu Articles — « Publier les brouillons » (SA confirmation) et
+    // 5.571 (`repubrequetes`, « comme Vintex ») : le menu Articles — « Publier les brouillons » (SA confirmation) et
     //    « Sauvegarder dans le cloud » (le coffre VRM, rien chez Vinted).
     if (msg && msg.from === 'vrm-badge' && msg.action === 'brouillonsCarte') { brouillonsCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'cloudCarte') { cloudCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -18332,7 +18332,7 @@ async function mettreVacancesVinted(msg) {
 // modification ou la recréation précédente, `vrm_vinted_modele`), sinon les codes
 // rangés de sa fiche (`vinted_item_details[id].codes`). Sans elle : refus, et le
 // geste qui l'apprend.
-// 5.569 (`repubrequetes`, Julien, 7 déc. : « tout comme Vintex ») : les réglages photo de Vintex en plus — retourner
+// 5.571 (`repubrequetes`, Julien, 7 déc. : « tout comme Vintex ») : les réglages photo de Vintex en plus — retourner
 //    (horizontal, vertical), recadrer (aucun, 1:1, 4:5, 3:4, 16:9), un cadre blanc — UN réglage pour toutes les photos de
 //    toutes les annonces choisies (jamais un réglage par annonce, jamais au hasard). Bornes : celles de l'app
 //    (src/republierReglages.js `bornerPhoto`, même dessin `dessinerPhotoReglee`).
@@ -19342,7 +19342,7 @@ async function publierBrouillon(msg) {
     suiviRepub(id); etapeRepub(id, 'en-ligne');
     // 5.414 (`toutinterface`) : la mise en ligne PAR LA PAGE du brouillon (« Modifier » → les champs que VRM a réglés,
     //    tapés / choisis dans le formulaire → « Ajouter ») ; la page envoie SA requête, VRM lit sa réponse.
-    // 5.569 (`repubrequetes`) : « comme Vintex », la mise en ligne par la requête de la page (completion), le formulaire en réserve.
+    // 5.571 (`repubrequetes`) : « comme Vintex », la mise en ligne par la requête de la page (completion), le formulaire en réserve.
     const tempB = (r.d && typeof r.d.temp_uuid === 'string' && r.d.temp_uuid) || uuidRecreer();
     let rc = (await cheminRepub()) === 'requetes' ? await miseEnLigneParRequete(acc, uid, id, { draft: { ...r.d, id: Number(id) }, upload_session_id: tempB }) : await miseEnLigneParPage(acc, uid, id, r.d, vivantB, msg);
     if (rc && rc.rienParti) { if (recuB.at) await rendreActions(uid, recuB.at, 1); return { accepte: false, code: rc.pause ? 'vinted-pause' : 'onglet-vinted', raison: `${rc.raison || raisonSansPage(rc) || 'rien n’est parti'}${rc.pause ? ' — rien n’a été envoyé.' : ''}` }; }
@@ -20108,11 +20108,11 @@ async function recreerVinted(msg) {
   // 2. La recette de CETTE annonce.
   const modele = await lireModeleRepub(id);
   if (modele === null) return { accepte: false, code: 'modele-lecture', raison: "je n'ai pas pu lire le format — réessaie dans un moment" };
-  // 5.569 (`repubrequetes`) : « Modifier le titre » de l'atelier (`titreOp`) appliqué au titre de l'annonce ; un titre donné gagne.
+  // 5.571 (`repubrequetes`) : « Modifier le titre » de l'atelier (`titreOp`) appliqué au titre de l'annonce ; un titre donné gagne.
   const titre = String(msg.titre != null ? msg.titre : titreAtelier((sauve && sauve.title) || '', msg.titreOp && typeof msg.titreOp === 'object' ? msg.titreOp : null)).replace(/\s+/g, ' ').trim();
   if (!titre || titre.length > 100) return { accepte: false, code: 'titre', raison: 'titre vide ou trop long (100 caractères au plus)' };
   let prix = Number(msg.prix != null ? msg.prix : (sauve && sauve.price));
-  // 5.569 : « Modifier le prix » de l'atelier (−/+ N %) sur le prix de l'annonce, jamais sous le plancher (plus bas), arrondi au centime.
+  // 5.571 : « Modifier le prix » de l'atelier (−/+ N %) sur le prix de l'annonce, jamais sous le plancher (plus bas), arrondi au centime.
   if (msg.prix == null && msg.prixOp && Number.isFinite(Number(msg.prixOp.pct)) && Math.abs(Number(msg.prixOp.pct)) <= 50 && isFinite(prix) && prix > 0) prix = prix * (1 + Number(msg.prixOp.pct) / 100);
   if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
   const pl = Number(msg.plancher); if (msg.plancher != null && isFinite(pl) && prix < pl) prix = pl;
@@ -20283,7 +20283,7 @@ async function recreerVinted(msg) {
     // ⚠️ 5.414 (`toutinterface`, Julien, 21 nov. : « on ne fait plus les requêtes ») : le formulaire est la SEULE méthode.
     //    Une ancienne demande « directe » (commande, réglage enregistré, Stock auto d'avant) est IGNORÉE et c'est noté.
     if (msg.methode === 'directe' || (await reglagesCommeBleam()).methodeAvant === 'directe') noterDiag('repub_directe_ignoree');
-    // ⚠️ 5.569 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») : par les REQUÊTES DE LA PAGE, par défaut ;
+    // ⚠️ 5.571 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») : par les REQUÊTES DE LA PAGE, par défaut ;
     //    le formulaire seulement s'il l'a choisi (Paramètres du panneau, `vrmRepubChemin`) ou si l'appel le demande.
     if (msg.methode !== 'formulaire' && (await cheminRepub()) === 'requetes') {
       const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second, reglages, titre, prix, description, descBase, sauve, photosC, versB, recette, tRes, modeleCorps: modele && modele.corps, codes: details.codes, vivant, partiel: !!manqueRecette, corrige, ...(msg.dupliquer === true ? { dupliquee: true } : {}) });
@@ -20347,7 +20347,7 @@ async function reglagesCommeBleam() {
   let a = okMin ? min : OFFRE_APRES_DEFAUT[0], b = okMax ? max : OFFRE_APRES_DEFAUT[1];
   if (b <= a) b = Math.min(120, a + 1);
   // 5.414 : une seule méthode, le formulaire ; une ancienne valeur « directe » enregistrée est ignorée (et dite : `methodeAvant`).
-  // 5.569 (`repubrequetes`) : `repub` — le chemin de la republication (« requetes » par défaut, « formulaire » en réserve).
+  // 5.571 (`repubrequetes`) : `repub` — le chemin de la republication (« requetes » par défaut, « formulaire » en réserve).
   return { methode: 'formulaire', repub: await cheminRepub(), ...(o.methode === 'directe' ? { methodeAvant: 'directe' } : {}), favoris: o.favoris !== false, messageLot: lot, offreMin: a, offreMax: b, description: o.description === 'taper' ? 'taper' : 'coller', eveil: o.eveil !== false };
 }
 async function poserReglagesCommeBleam(v) {
@@ -20355,7 +20355,7 @@ async function poserReglagesCommeBleam(v) {
   const cur = await reglagesCommeBleam();
   const n = { ...cur };
   if (v.methode != null) { if (v.methode !== 'formulaire') return { ok: false, raison: 'la republication passe toujours par le formulaire de Vinted (l’ancienne méthode « directe » est retirée)' }; n.methode = 'formulaire'; delete n.methodeAvant; }
-  if (v.repub != null) { const rc = await poserCheminRepub(v.repub); if (!rc.ok) return rc; }   // 5.569 : SON choix, rangé à part
+  if (v.repub != null) { const rc = await poserCheminRepub(v.repub); if (!rc.ok) return rc; }   // 5.571 : SON choix, rangé à part
   if (v.favoris != null) n.favoris = v.favoris === true;
   if (v.description != null) { if (!['coller', 'taper'].includes(v.description)) return { ok: false, raison: 'description : coller ou taper' }; n.description = v.description; }   // 5.437
   if (v.eveil != null) { n.eveil = v.eveil === true; try { const st = (await chrome.storage.local.get(EVEIL_CLE))[EVEIL_CLE] || {}; st.lu = 0; await chrome.storage.local.set({ [EVEIL_CLE]: st }); } catch (_) {} }   // 5.437 : garder l'ordinateur éveillé tant qu'une automatisation est allumée (relu au prochain tour)
@@ -21107,7 +21107,7 @@ async function nomCategorieVinted(catalogId) {
   const parts = f[1].split(' > ');
   return { chemin: f[1], nom: parts[parts.length - 1] };
 }
-// ══ 5.569 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire, mais tu fais
+// ══ 5.571 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire, mais tu fais
 //    tout comme les fonctionnalités ») — LA REPUBLICATION PAR LES REQUÊTES DE LA PAGE, PAR DÉFAUT ═════════════════════════════
 //  Capturé chez lui le 7 déc. (VRM Observateur, une republication de Vintex, aucun 403), tout depuis la PAGE d'UN onglet vinted.fr :
 //    1. GET  /api/v2/item_upload/items/{ancienne}                         (le formulaire de l'annonce en ligne : tous les champs)
@@ -23032,7 +23032,7 @@ async function finRepubBrouillon(acc, job) {
     try { await modifierAttente((cur) => { if (cur[id] && cur[id].enCoursLe) cur[id] = { ...cur[id], phase: 'envoi' }; }); } catch (_) {}
     // 5.414 (`toutinterface`) : « Ajouter » sur la page du brouillon (les champs réglés posés d'abord) — la page envoie.
     let vivantF = null; try { const jl = rlB && rlB.ok && rlB.json && typeof rlB.json === 'object' ? rlB.json : null; vivantF = jl ? (jl.item || jl.draft || null) : null; } catch (_) { vivantF = null; }
-    // 5.569 (`repubrequetes`) : une paire faite par les requêtes est mise en ligne par la requête de la page (comme Vintex).
+    // 5.571 (`repubrequetes`) : une paire faite par les requêtes est mise en ligne par la requête de la page (comme Vintex).
     const rcV = job.chemin === 'requetes' ? await miseEnLigneParRequete(acc, uid, draftId, corpsCV) : await miseEnLigneParPage(acc, uid, draftId, corpsCV.draft, vivantF, null);
     if (pasParti(rcV)) {
       await rendre1(); await leverVerrouRecreer(id); await leverVerrouRecreer('b' + draftId);
@@ -23059,7 +23059,7 @@ async function finRepubBrouillon(acc, job) {
     try { await rangerBrouillon(draftId, { uid, titre, prix, nPhotos: job.nPhotos, parVRM: true, ancienId: id, etat: 'publie', publieLe: new Date().toISOString(), itemId: nouvelIdV }); } catch (_) {}
     try { await noterModeleRepub(nouvelIdV, job.corps, uid, acc.domain || 'www.vinted.fr'); } catch (_) {}
     try { await coffreDeLaNouvelle(uid, nouvelIdV, id, { ...(sauve || {}), title: titre, price: prix, desc: description, photos: urls }); } catch (_) {}
-    // 5.569 (`repubrequetes`) : « fait » seulement VU dans son dressing (8.) ; lue sans elle ⇒ « à vérifier », jamais « fait ».
+    // 5.571 (`repubrequetes`) : « fait » seulement VU dans son dressing (8.) ; lue sans elle ⇒ « à vérifier », jamais « fait ».
     if (job.chemin === 'requetes') {
       const vu = await vueDansDressing(acc, uid, nouvelIdV);
       if (vu !== true) {   // « pas su » ne vaut pas « oui »
@@ -28091,7 +28091,7 @@ async function atelierPreparer(msg, uid) {
   const mn = Math.round(Number(e.min)), mx = Math.round(Number(e.max != null ? e.max : e.min));
   if (!(mn >= ATELIER_ESPACE_MIN[0] && mn <= ATELIER_ESPACE_MIN[1] && mx >= mn && mx <= ATELIER_ESPACE_MIN[1])) return { ok: false, code: 'espacement', raison: 'Espacement : de 1 à 120 min.' };
   const espacement = e.mode === 'aleatoire' && mx > mn ? { mode: 'aleatoire', min: mn, max: mx } : { mode: 'fixe', min: mn, max: mn };
-  // 5.569 (`repubrequetes`) : les options de Vintex — « Modifier les photos » (éteint ⇒ photos d'origine), « Modifier le titre »,
+  // 5.571 (`repubrequetes`) : les options de Vintex — « Modifier les photos » (éteint ⇒ photos d'origine), « Modifier le titre »,
   //    « Modifier le prix », « Sauvegarder dans le cloud » (défaut oui), « Publier automatiquement » (défaut oui) et SON délai.
   const options = optionsAtelier(msg.options);
   return { ok: true, prep: { ids, espacement, photo: options.photos ? reglagesPhotoSurs(msg.photo) : reglagesPhotoSurs(null), reponses, options } };
@@ -32935,7 +32935,7 @@ async function carteListesSite(plateforme, o, sender) {
 // RELU dans la réponse de Vinted (sinon « envoyé », la lecture suivante le dira). Un masquage À LA MAIN n'entre PAS au
 // registre `vinted_masquees_vrm` (la règle automatique ne démasque jamais ce qu'il a masqué lui-même). Journal.
 const MASQ_CARTE_MAX = 10;
-// 5.569 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») — le menu Articles de Vintex.
+// 5.571 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») — le menu Articles de Vintex.
 //  « Publier les brouillons » : chaque brouillon choisi passe par `publierBrouillon` (toutes ses gardes : de CE compte, complet,
 //  l'ancienne supprimée, quota du jour, 50/h, une requête à la fois, la mise en ligne par la page), un après l'autre, sur SA
 //  confirmation ; un arrêt de Vinted (pause, vérification, quota) arrête la série.

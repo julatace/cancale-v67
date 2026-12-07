@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  REPUBLIER « COMME VINTEX » PAR LES REQUÊTES DE LA PAGE (ext. 5.569, `repubrequetes`)
+//  REPUBLIER « COMME VINTEX » PAR LES REQUÊTES DE LA PAGE (ext. 5.571, `repubrequetes`)
 //
 //  Julien, 7 déc. : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire, mais tu fais tout comme les
 //  fonctionnalités etc. » ; « tu fais absolument tout pareil ». La séquence capturée chez lui (une republication de Vintex,

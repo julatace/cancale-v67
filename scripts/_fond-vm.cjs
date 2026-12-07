@@ -88,7 +88,7 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
   // défaut (`__favorisRequetes`, ex. audit-favoris-requetes-vintex).
   if (store.vrmFavorisChemin === undefined && !store.__favorisRequetes) store.vrmFavorisChemin = 'interface';
   delete store.__favorisRequetes;
-  // 5.569 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») : la republication part par défaut par les requêtes
+  // 5.571 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») : la republication part par défaut par les requêtes
   // de la page ; les audits d'avant jugent le formulaire, gardé en réserve (`vrmRepubChemin: 'formulaire'`) — sauf ceux qui
   // demandent le défaut (`__repubRequetes`, ex. audit-repub-requetes-vintex).
   if (store.vrmRepubChemin === undefined && !store.__repubRequetes) store.vrmRepubChemin = 'formulaire';

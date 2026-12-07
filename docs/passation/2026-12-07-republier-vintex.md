@@ -1,4 +1,4 @@
-# 7 déc. 2026 — Republier « comme Vintex » (extension 5.569.0, `repubrequetes`)
+# 7 déc. 2026 — Republier « comme Vintex » (extension 5.571.0, `repubrequetes`)
 
 ## Sa décision, mot pour mot
 
@@ -9,7 +9,7 @@
 Elle remplace, là où elles la contredisent, les lignes de CLAUDE.md §3 « Republication » et « on ne fait plus les requêtes »
 (21 nov., 5.414 `toutinterface`) pour la republication seulement — comme la 5.549 l'a fait pour les favoris le 5 déc.
 
-## Ce que fait la 5.569 (par défaut)
+## Ce que fait la 5.571 (par défaut)
 
 La séquence capturée, depuis la PAGE de l'onglet de travail du compte de l'onglet (cookies et jeton de la page, jamais
 d'`Authorization`), chaque délai tiré au hasard dans la plage mesurée (`PAUSES_VINTEX`) :
@@ -69,4 +69,4 @@ Julien (le chemin existe déjà pour le Stock auto, l'annonce VENDUE restant). L
 
 ## Geste de Julien
 
-Installer 5.569.0 (remplacer le dossier, ⟳ dans CHAQUE Chrome).
+Installer 5.571.0 (remplacer le dossier, ⟳ dans CHAQUE Chrome).
