@@ -8135,6 +8135,70 @@ function poserPauseVinted(statut, quoi, retryMs = 0, req = null) {
   }).catch(() => {});
   return _pauseChaine;
 }
+// ══ 5.568 (Julien, 7 déc. 18:34 : « Pause Vinted · 403 » dès le 1er favori, « la pause est pas normale ») — LE REFUS NOTÉ ══
+//  Mesuré dans sa base (lecture seule) : `actions_compte_3175765377_*` — la place d'UN favori prise à 17:34:47.604 (UTC), la
+//  prudence posée par `secuObserver` 540 ms après, puis « 403 » et la pause : le refus est la réponse de Vinted à la PREMIÈRE
+//  écriture de ce favori (`POST api.vinted.fr/messaging/main/inquiries`, partie de la page). Ce que Vinted a répondu (page
+//  anti-robot ? erreur JSON de Vinted, et laquelle ?) n'était gardé NULLE PART : la cause ne se prouvait pas après coup.
+//  Désormais chaque 403/429 laisse ici sa FORME — la demande (méthode, hôte court, chemin sans identifiant), d'où elle est partie
+//  (`page` : un onglet vinted.fr, `fond` : le service worker, `page-vue` : une réponse reçue par la page pendant un geste),
+//  l'onglet (de travail, adopté, autre), d'où venait le jeton (`meta`, `entete`, `config` — jamais sa valeur), les NOMS des
+//  en-têtes envoyés, et la réponse : son type, `x-datadome` ?, les clés et le code d'une erreur JSON, son message et le titre
+//  d'une page HTML (chiffres, citations, longues suites et e-mails masqués, 120 signes). Jamais un jeton, un cookie, un pseudo,
+//  un identifiant, un texte de message. 10 derniers dans `chrome.storage.local` (`vrmRefusVinted`), publiés sur la ligne de CE
+//  Chrome (`refus_vinted_{compte}_{navigateur}`, un seul écrivain) : Claude la lit sans que Julien ait rien à copier.
+//  La pause elle-même ne change PAS (tout 403/429 de Vinted la pose, §3).
+const REFUS_VINTED = 'vrmRefusVinted';
+function masquerDiagRefus(t) {
+  return String(t == null ? '' : t).replace(/<[^>]*>/g, ' ').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '@').replace(/[A-Za-z0-9_\-+/=.:]{20,}/g, '#')
+    .replace(/[«“"][^»”"]{0,200}[»”"]/g, '«…»').replace(/\d{3,}/g, '#').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+function typeCorpsRefus(v) { const m = /^\s*([\w.+-]{1,40}\/[\w.+-]{1,60})/.exec(String(v || '')); return m ? m[1].toLowerCase() : ''; }
+function formeRefusVinted(r) {
+  const ent = r && r.entetes && typeof r.entetes === 'object' ? r.entetes : {};
+  const j = r && r.json && typeof r.json === 'object' ? r.json : null;
+  const brut = j ? '' : String((r && (r.texte || r.text)) || '').slice(0, 4000);
+  const titre = /<title[^>]*>([^<]{0,200})/i.exec(brut);
+  const e0 = j && Array.isArray(j.errors) && j.errors[0] && typeof j.errors[0] === 'object' ? j.errors[0] : null;
+  const marques = [...new Set((brut.match(/datadome|captcha|cloudflare|access denied|forbidden|blocked|too many|csrf|authenticity/ig) || []).map((x) => x.toLowerCase()))].slice(0, 6);
+  return {
+    ct: typeCorpsRefus(ent['content-type']) || (j ? 'json' : brut ? 'texte' : ''),
+    dd: !!ent['x-datadome'] || /datadome|captcha-delivery/i.test(brut), cf: !!ent['cf-mitigated'], ra: !!ent['retry-after'],
+    ...(j ? { cles: Object.keys(j).slice(0, 12).map((k) => (/\d{3,}/.test(k) ? '#' : String(k).slice(0, 30))) } : {}),
+    ...(j && j.code != null ? { code: /^-?\d{1,6}$/.test(String(j.code)) ? String(j.code) : masquerDiagRefus(j.code).slice(0, 30) } : {}),
+    ...(j && (j.message || j.message_code || j.error || e0) ? { message: masquerDiagRefus(j.message || j.message_code || (typeof j.error === 'string' ? j.error : '') || (e0 && (e0.message || e0.value || e0.code)) || '') } : {}),
+    ...(e0 && (e0.field || e0.name) ? { champ: masquerDiagRefus(e0.field || e0.name).slice(0, 30) } : {}),
+    ...(titre ? { titre: masquerDiagRefus(titre[1]) } : {}),
+    ...(!j && brut && !titre ? { debut: masquerDiagRefus(brut) } : {}),
+    ...(marques.length ? { marques } : {}),
+  };
+}
+// Une étiquette en minuscules (le rapport de l'extension masque toute majuscule) : `refus_403_favori_post_api__messaging_main_inquiries`.
+function etiquetteRefus(st, famille, rq) { return `refus_${Number(st) || 0}_${famille}_${rq ? `${rq.m}_${rq.h}${rq.c}` : 'inconnu'}`.toLowerCase().replace(/[^a-z0-9_:-]/g, '_').slice(0, 60); }
+let _refusChaine = Promise.resolve();
+function noterRefusVinted(quoi, req, r, qui, origine) {
+  _refusChaine = _refusChaine.then(async () => {
+    const st = Number(r && r.status) || 0;
+    const famille = String(quoi || 'api').replace(/[^a-z]/gi, '').slice(0, 20) || 'api';
+    const rq = req && typeof req === 'object' && req.c ? { m: String(req.m || '').slice(0, 7), h: String(req.h || '').slice(0, 12), c: String(req.c || '').slice(0, 90) } : null;
+    const d = r && r.diag && typeof r.diag === 'object' ? r.diag : {};
+    const u0 = await uidDeQui(qui).catch(() => null);
+    const uid = u0 && /^\d{1,20}$/.test(String(u0)) ? String(u0) : '';
+    const e = { at: Date.now(), ver: CODE_VERSION, st, famille, ...(uid ? { uid } : {}), ...(rq ? { req: rq } : {}), origine: origine || (r && r.viaPage ? 'page' : 'fond'),
+      ...(d.onglet ? { onglet: String(d.onglet).slice(0, 12) } : {}), ...(d.csrf ? { jeton: String(d.csrf).slice(0, 12) } : {}),
+      ...(typeof d.anon === 'boolean' ? { anon: d.anon } : {}), ...(Array.isArray(d.envoyes) ? { envoyes: d.envoyes.map((x) => String(x).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30)).slice(0, 12) } : {}),
+      rep: formeRefusVinted(r) };
+    noterDiag(etiquetteRefus(st, famille, rq));
+    if (e.rep.dd) noterDiag(`refus_${st}_datadome`);
+    let l = []; try { l = (await chrome.storage.local.get(REFUS_VINTED))[REFUS_VINTED] || []; } catch (_) { l = []; }
+    l = (Array.isArray(l) ? l : []).concat(e).slice(-10);
+    try { await chrome.storage.local.set({ [REFUS_VINTED]: l }); } catch (_) {}
+    logActivity(`🔎 ${st} ${rq ? `${rq.m} ${rq.h} ${rq.c}` : famille} · ${e.origine} · ${e.rep.ct || '?'}${e.rep.dd ? ' · datadome' : ''}${e.rep.code ? ' · code ' + e.rep.code : ''}`);
+    if (!uid) return;
+    try { const nav = await idNavigateur(); if (nav) await supabaseUpsert('app_data', [{ id: `refus_vinted_${uid}_${nav}`, data: { v: 1, uid, nav, maj: new Date().toISOString(), l: l.filter((x) => x.uid === uid) } }], 'id'); } catch (_) {}
+  }).catch(() => {});
+  return _refusChaine;
+}
 // LA FILE : une requête Vinted à la fois, quelle que soit la source. `fn` ne
 // fait QUE la requête (jamais une autre primitive : elle attendrait sa propre
 // place dans la file). Pendant une pause, rien ne part.
@@ -8283,6 +8347,7 @@ function requeteVinted(quoi, fn, qui, req) {
     const r = await delaiFile(fn(), quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);
     if (r && r.delai) noterDiag(`file_vinted_delai_${String(quoi || '').replace(/[^a-z]/g, '').slice(0, 12)}`);
     if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), req || null);
+    if (r && freinVinted(r.status)) noterRefusVinted(quoi, req || null, r, qui);   // 5.568 : la forme du refus, pour en prouver la cause
     // (Un 403 sur le dressing PUBLIC d'un autre membre parle de CE membre — profil fermé —, pas de la
     //  session qui lit : il a sa propre règle, `vrmEnLigneFreins`. Un 429 ou un captcha, si.)
     const surAutreMembre = quoi === 'public' && Number(r && r.status) === 403;
@@ -18412,6 +18477,19 @@ async function pageVintedPour(acc) {
   if (!actif || !acc || acc.vinted_user_id == null || String(actif) !== String(acc.vinted_user_id)) { noterDiag('page_compte_change'); return { refus: 'compte' }; }
   return { tabId: tab.id };
 }
+// 5.568 : les requêtes d'un favori partent de l'ONGLET DE TRAVAIL quand il est vivant, chargé et sur le domaine du compte (celui
+//    que VRM vient d'ouvrir ou d'adopter : sa page et son jeton sont ceux de maintenant) ; sinon du premier onglet du domaine,
+//    comme avant. Le compte est le même (cookie de ce Chrome, revérifié par `pageVintedPour`).
+async function pageFavoriPour(acc) {
+  const pg = await pageVintedPour(acc);
+  if (pg.refus) return pg;
+  let m = null; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m = null; }
+  if (!m || m.tabId == null) return pg;
+  if (m.tabId === pg.tabId) return { tabId: pg.tabId, travail: true, adopte: !!m.adopte };
+  let t = null; try { t = await chrome.tabs.get(m.tabId); } catch (_) { t = null; }
+  if (t && !t.discarded && ongletDuDomaine(t, (acc && acc.domain) || 'www.vinted.fr')) return { tabId: t.id, travail: true, adopte: !!m.adopte };
+  return pg;
+}
 const RAISON_ONGLET_VINTED = "ouvre vinted.fr dans ce Chrome, connecté sur ce compte, et laisse l'onglet ouvert pendant l'opération — VRM republie depuis la page Vinted, comme le site lui-même. Rien n'a été touché.";
 const RAISON_COMPTE_PAGE = "l'onglet vinted.fr n'est pas (ou plus) connecté sur ce compte — bascule sur ce compte dans l'onglet, puis réessaie. Rien n'est parti.";
 const RAISON_TRAVAIL_FERME = "l'onglet de travail VRM a été fermé pendant l'envoi — VRM s'est arrêté, rien de plus n'est parti. Relance quand tu veux : VRM en rouvrira un.";
@@ -18479,7 +18557,7 @@ async function vintedPage(acc, method, endpoint, body, options = {}) {
   // comme chez Bleam ; les autres lectures, de SON onglet comme avant. `travail: false` force son onglet.
   const travail = options.travail === true || (options.travail !== false && String(method || 'POST').toUpperCase() !== 'GET');
   return requeteVinted('api', async () => {
-    let pg = await pageVintedPour(acc);
+    let pg = options.favori === true ? await pageFavoriPour(acc) : await pageVintedPour(acc);   // 5.568 : les lectures d'un favori partent du MÊME onglet que ses écritures (comme Vintex : un seul onglet)
     if (!pg.refus && travail) {
       const ot = await ongletTravailVinted(acc, acc && acc.vinted_user_id, { chemin: options.chemin });
       pg = ot.refus ? { refus: ot.refus } : { tabId: ot.tabId };
@@ -18639,7 +18717,7 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
   return requeteVinted('favori', async () => {
     // Le bail revérifié AU MOMENT où la requête part (jamais sur un bail perdu pendant l'attente de la file).
     if (!bailFavoriVivant()) { noterDiag('favori_bail_perdu_file'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'bail', bailPerdu: true }; }
-    const pg = await pageVintedPour(acc);
+    const pg = await pageFavoriPour(acc);
     if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
     try {
       const res = await executerMain(pg.tabId, async (adr, json, csrfFond, delai) => {
@@ -18662,6 +18740,7 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
         try { const mm = typeof document !== 'undefined' && /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}
         const h = { accept: ['application/json', 'text/plain', '*' + '/' + '*'].join(', '), 'content-type': 'application/json', 'x-csrf-token': csrf };   // écrit en morceaux : « étoile-barre-étoile » brouille les lecteurs de code qui ôtent les commentaires
         if (anon) h['x-anon-id'] = anon;
+        const envoyes = Object.keys(h);   // 5.568 : les NOMS des en-têtes envoyés (jamais leurs valeurs), pour le diagnostic d'un refus
         try {
           const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
           const t = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delai || 30000) : null;
@@ -18671,8 +18750,8 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
           try { for (const k of ['content-type', 'x-datadome', 'x-dd-b', 'cf-mitigated', 'retry-after']) { const v = r.headers && r.headers.get(k); if (v) ent[k] = String(v).slice(0, 200); } } catch (_) {}
           let brut = ''; try { brut = await r.text(); } catch (_) {}
           let j = null; try { j = brut ? JSON.parse(brut) : null; } catch (_) {}
-          return { status: r.status, ok: r.ok, json: j, origine, source, entetes: ent, texte: j == null ? String(brut || '').slice(0, 3000) : '' };
-        } catch (_) { return { status: 0, ok: false, json: null, origine, source, reseau: true }; }
+          return { status: r.status, ok: r.ok, json: j, origine, source, entetes: ent, texte: j == null ? String(brut || '').slice(0, 3000) : '', envoyes, anon: !!anon };
+        } catch (_) { return { status: 0, ok: false, json: null, origine, source, reseau: true, envoyes, anon: !!anon }; }
       }, [String(adresse), corps, lastCsrfByDomain[acc.domain || 'www.vinted.fr'] || '', Number(options.timeoutMs) || 30000]);
       const o = res && res[0] && res[0].result;
       // Aucune réponse lue : la requête a PU partir ⇒ « incertain », jamais « rien n'est parti ».
@@ -18682,7 +18761,9 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
       noterDiag('favori_csrf_' + (o.source || 'inconnu'));
       const ent = o.entetes && typeof o.entetes === 'object' ? o.entetes : {};
       await secuObserver('vinted', acc && acc.vinted_user_id, { status: o.status, json: o.json, texte: o.texte, entetes: ent });
-      return { status: o.status, ok: o.ok, json: o.json, viaPage: true, incertain: !!o.reseau, retryAfter: ent['retry-after'] || null };
+      // 5.568 : la forme de la requête (onglet, source du jeton, noms des en-têtes) et la réponse brute, pour `noterRefusVinted` (jamais rangées telles quelles).
+      const diag = { onglet: pg.travail ? (pg.adopte ? 'adopte' : 'travail') : 'autre', csrf: o.source || 'inconnu', anon: !!o.anon, envoyes: Array.isArray(o.envoyes) ? o.envoyes : [] };
+      return { status: o.status, ok: o.ok, json: o.json, viaPage: true, incertain: !!o.reseau, retryAfter: ent['retry-after'] || null, entetes: ent, texte: o.texte || '', diag };
     } catch (_) { return { status: 0, ok: false, json: null, incertain: true }; }
   }, acc, formeRequete('POST', /^https:/.test(String(adresse || '')) ? adresse : `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`));
 }
@@ -20484,18 +20565,59 @@ async function rendreOngletTravail() {
 async function remplacerOngletTravail(acc, uid, opts = {}) {
   let m = null; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m = null; }
   const ancien = m && m.tabId != null ? m.tabId : null;
-  const ot = await ouvrirOngletTravail(acc, uid, opts);
-  if (ancien != null && ot.tabId != null && ot.tabId !== ancien) { try { await chrome.tabs.remove(ancien); } catch (_) {} noterDiag('travail_remplace_vrm'); }
+  const ot = await ouvrirOngletTravail(acc, uid, { ...opts, exclure: ancien });
+  // 5.568 : un onglet ADOPTÉ (le sien, qu'il avait déjà ouvert) n'est jamais fermé par VRM.
+  if (ancien != null && ot.tabId != null && ot.tabId !== ancien && !(m && m.adopte)) { try { await chrome.tabs.remove(ancien); } catch (_) {} noterDiag('travail_remplace_vrm'); }
   return ot;
+}
+// ══ 5.568 (Julien, 7 déc. 18:34 : « ça ouvre des onglets alors qu'il y en a déjà de disponibles ») — UN ONGLET À LUI, ADOPTÉ ══
+//  Avant : sans onglet de travail vivant dans le mémo, VRM en OUVRAIT toujours un nouveau (épinglé, sur /inbox), même avec trois
+//  onglets vinted.fr du même compte déjà ouverts. Maintenant : un onglet vinted.fr déjà ouvert, du domaine du compte (le cookie
+//  de ce Chrome dit CE compte : `pageVintedPour` l'a revérifié), devient l'onglet de travail — de préférence celui où il a touché
+//  (un envoi aux favoris part de sa page sans la quitter) ; pour un geste qui fait NAVIGUER l'onglet (`chemin` : republication,
+//  formulaire), de préférence un autre qu'il ne regarde pas, sinon celui-là. Un onglet n'est OUVERT que s'il
+//  n'y en a aucun. Un onglet adopté n'est jamais épinglé ni fermé par VRM ; pour le reste il est tenu comme l'onglet ouvert
+//  (`travailtenu` : déchargé ⇒ rechargé, parti ⇒ ramené, perdu pendant un geste ⇒ rouvert une fois, fermé par lui ⇒ arrêt dit).
+//  Toujours UN seul onglet de travail (le mémo).
+function choisirOngletAdopte(tabs, domaine, { exclure = null, depuis = null, navigue = false } = {}) {
+  const ok = (tabs || []).filter((t) => {
+    if (!t || t.id == null || t.id === exclure || !ongletEstVinted(t)) return false;
+    try { return hoteSansWww(new URL(String(t.url || '')).hostname) === hoteSansWww(domaine); } catch (_) { return false; }
+  });
+  const rang = (t) => (t.id === depuis ? (navigue ? 4 : -4) : 0) + (t.active ? 2 : 0) + (t.discarded || t.status === 'unloaded' ? 1 : 0);
+  return ok.sort((a, b) => rang(a) - rang(b) || (a.index || 0) - (b.index || 0))[0] || null;
+}
+async function adopterOngletTravail(acc, uid, opts = {}) {
+  const domaine = (acc && acc.domain) || 'www.vinted.fr';
+  // Tous les onglets, filtrés par `choisirOngletAdopte` (Vinted, domaine du compte) : l'adresse d'un onglet vinted.fr est lue
+  //    grâce à la permission d'hôte de l'extension.
+  let tabs = []; try { tabs = await chrome.tabs.query({}); } catch (_) { tabs = []; }
+  const t = choisirOngletAdopte(tabs, domaine, { exclure: opts.exclure != null ? opts.exclure : null, depuis: opts.depuis != null ? opts.depuis : null, navigue: !!opts.chemin });
+  if (!t) return null;
+  const rouvert = opts.rouvrir === true;
+  await majOngletTravail((m) => ({ tabId: t.id, fenetre: null, uid: String(uid), depuis: Date.now(), maj: Date.now(), occupe: Date.now(), adopte: true,
+    ...(rouvert && m ? { serie: m.serie || 0, rouvertAt: Date.now() } : { serie: Date.now() }) }));
+  await tenirOngletTravail(t.id, true);
+  if (t.discarded || t.status === 'unloaded') { try { await chrome.tabs.reload(t.id); noterDiag('travail_adopte_recharge'); } catch (_) {} }
+  const charge = await attendreOnglet(t.id, null, 30000);
+  await occuperOngletTravail(t.id, false);
+  if (!charge) return null;
+  noterDiag(t.id === opts.depuis ? 'travail_adopte_ici' : 'travail_adopte');
+  marquerOngletTravail(t.id, opts.raison);
+  return { tabId: t.id, adopte: true, ...(rouvert ? { rouvert: true } : {}) };
 }
 async function ouvrirOngletTravail(acc, uid, opts = {}) {
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
-  const pg = await pageVintedPour(acc);
-  if (pg.refus) return { refus: pg.refus };
+  let pg = await pageVintedPour(acc);
+  const sansPage = pg.refus === 'onglet' && opts.rouvrir === true;   // 5.568 : son seul onglet Vinted (adopté) perdu pendant un geste
+  if (pg.refus && !sansPage) return { refus: pg.refus };
+  if (sansPage) pg = { tabId: null };
+  // 5.568 : un onglet vinted.fr déjà ouvert (de CE compte : le cookie de ce Chrome) d'abord ; on n'en ouvre un que s'il n'y en a aucun.
+  { const ad = await adopterOngletTravail(acc, uid, opts); if (ad) return ad; }
   // 5.410.7 : un ONGLET vinted.fr dans SA fenêtre, juste à droite de l'onglet d'où il a touché (sinon de son onglet
   //    vinted.fr), épinglé, sans prendre le focus ; la petite fenêtre à part n'est plus qu'un repli.
-  let ici = null; try { ici = await chrome.tabs.get(opts.depuis != null ? opts.depuis : pg.tabId); } catch (_) { ici = null; }
-  if (!ici) { try { ici = await chrome.tabs.get(pg.tabId); } catch (_) { ici = null; } }
+  let ici = null; try { if (opts.depuis != null || pg.tabId != null) ici = await chrome.tabs.get(opts.depuis != null ? opts.depuis : pg.tabId); } catch (_) { ici = null; }
+  if (!ici && pg.tabId != null) { try { ici = await chrome.tabs.get(pg.tabId); } catch (_) { ici = null; } }
   const fen = ici && ici.windowId != null ? ici.windowId : undefined;
   const url = `https://${domaine}${opts.chemin && /^\/[\w\-/]*$/.test(opts.chemin) ? opts.chemin : '/inbox'}`;   // 5.410.8 : comme Bleam, l'onglet de travail s'ouvre sur la messagerie
   let t = null, fenetre = null;
@@ -20509,17 +20631,19 @@ async function ouvrirOngletTravail(acc, uid, opts = {}) {
   const charge = await attendreOnglet(t.id);
   await occuperOngletTravail(t.id, false);   // ouvert et chargé : il redevient « tranquille » jusqu'au prochain geste
   if (!charge) return { refus: 'onglet' };
+  if (sansPage) { const pg2 = await pageVintedPour(acc); if (pg2.refus) return { refus: pg2.refus }; }   // le compte revérifié sur l'onglet rouvert
   noterDiag(rouvert ? 'travail_rouvert' : 'travail_ouvert');
   marquerOngletTravail(t.id, opts.raison);
   return { tabId: t.id, cree: true, ...(rouvert ? { rouvert: true } : {}) };
 }
 async function ongletTravailVinted(acc, uid, opts = {}) {
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
-  const pg = await pageVintedPour(acc);   // SON onglet vinted.fr, connecté sur CE compte : sans lui, rien ne part
-  if (pg.refus) return { refus: pg.refus };
   let mem = null; try { mem = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { mem = null; }
+  // 5.568 : l'onglet de travail est remis en état AVANT de chercher la page du compte — adopté, il peut être son SEUL onglet
+  //    vinted.fr (déchargé ou parti ailleurs, `pageVintedPour` dirait « aucun onglet » alors que le sien est là).
+  let t = null;
   if (mem && mem.tabId != null) {
-    let t = null; try { t = await chrome.tabs.get(mem.tabId); } catch (_) { t = null; }
+    try { t = await chrome.tabs.get(mem.tabId); } catch (_) { t = null; }
     if (t) {
       // Déchargé par Chrome (économiseur de mémoire) : rechargé, MÊME onglet, jamais un deuxième.
       if (t.discarded || t.status === 'unloaded') { try { await chrome.tabs.reload(t.id); noterDiag('travail_recharge'); } catch (_) {} t = await attendreOnglet(t.id, null, 30000); }
@@ -20527,6 +20651,15 @@ async function ongletTravailVinted(acc, uid, opts = {}) {
       else if (t.status !== 'complete') t = (await attendreOnglet(t.id, null, 30000)) || t;
       // Parti ailleurs (hors Vinted, autre domaine) : ramené sur la messagerie.
       if (t && !ongletDuDomaine(t, domaine)) { const ok = await naviguerTravail(t.id, `https://${domaine}/inbox`, /^\/inbox(\/|$)/); noterDiag(ok ? 'travail_ramene' : 'travail_ramene_rate'); try { t = await chrome.tabs.get(mem.tabId); } catch (_) { t = null; } }
+    }
+  }
+  let pg = await pageVintedPour(acc);   // SON onglet vinted.fr, connecté sur CE compte : sans lui, rien ne part
+  // 5.568 : l'onglet de travail était son SEUL onglet Vinted et il a disparu : perdu PENDANT un geste de VRM ⇒ rouvert une fois
+  //    (le compte revérifié sur l'onglet rouvert) ; fermé par LUI ⇒ l'arrêt est dit (« travail_ferme »), pas « aucun onglet ».
+  if (pg.refus === 'onglet' && mem && mem.tabId != null && !t && (Number(mem.perduAt) > 0 || Number(mem.fermeAt) > 0)) pg = { sansPage: true };
+  if (pg.refus) return { refus: pg.refus };
+  if (mem && mem.tabId != null) {
+    if (t) {
       if (t && ongletDuDomaine(t, domaine)) {
         await majOngletTravail((m) => (m && m.tabId === t.id ? { ...m, uid: String(uid), maj: Date.now(), fermeAt: 0, fermeDit: 0, ...(opts.serie === false ? { serie: Date.now(), rouvertAt: 0 } : {}) } : m));
         if (t.autoDiscardable !== false) await tenirOngletTravail(t.id, true);
@@ -20575,6 +20708,7 @@ async function constaterFormulaire(acc, rep, famille = 'formulaire') {
   if (!rep || typeof rep !== 'object') return;
   const r = { status: Number(rep.status) || 0, ok: !!rep.ok, json: rep.json == null ? null : rep.json, text: String(rep.texte || ''), viaPage: true };
   try { await secuObserver('vinted', acc && acc.vinted_user_id, { status: r.status, json: r.json, texte: r.text, entetes: rep.dd ? { 'x-datadome': '1' } : {} }); } catch (_) {}
+  if (freinVinted(r.status)) noterRefusVinted(famille, rep.chemin ? formeRequete(rep.methode || 'PAGE', rep.chemin) : null, { ...r, entetes: rep.dd ? { 'x-datadome': '1' } : {} }, acc, 'page-vue');   // 5.568
   if (freinVinted(r.status)) await poserPauseVinted(r.status, famille, secuRetryAfterMs(rep.ra || null, Date.now()), rep.chemin ? formeRequete(rep.methode || 'PAGE', rep.chemin) : null);   // 5.475 : la demande de la PAGE refusée, nommée   // 5.414 : le Retry-After que la page a reçu
   if (refusDeVinted(r)) await poserPrudence(acc, r.status, 'formulaire');
   if (rep.captcha || estCaptchaVinted(r)) await poserCaptcha(acc, r.status);
@@ -21559,9 +21693,9 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
     let tabUtilise = null;
     const corps = async () => {
     if (x.favori && !bailFavoriVivant()) return { ok: false, status: 0, json: null, rienParti: true, bailPerdu: true, sansPage: 'bail' };
-    const pg = await pageVintedPour(acc);
-    if (pg.refus) { noterDiag('interface_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
+    // 5.568 : la page du compte est vérifiée DANS `ongletTravailVinted` (l'onglet adopté, déchargé ou parti, est remis en état d'abord).
     const ot = await ongletTravailVinted(acc, uid, { chemin: g.route(x) });
+    if (ot.refus === 'onglet' || ot.refus === 'compte' || ot.refus === 'navigateur') { noterDiag('interface_' + ot.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: ot.refus }; }
     if (ot.refus) return { status: 0, ok: false, json: null, rienParti: true, sansPage: ot.refus === 'travail-ferme' ? 'onglet' : ot.refus, travailFerme: ot.refus === 'travail-ferme' };
     const tab = ot.tabId;
     tabUtilise = tab; await occuperOngletTravail(tab, true);
@@ -25984,6 +26118,11 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     {const rg=await registreFavori(uid);if(rg===null)return rep('refuse',0,'historique_non_verifie');const deja=rg[cleRegistreFavori(body.itemId,body.recipientId)];if(deja&&deja.m){noterDiag('favori_req_registre_message');return rep('ignore',0,'conversation_deja_contactee');}
       // 5.459.1 : l'offre partie, le message pas (un envoi coupé) ⇒ REPRISE : la conversation relue décide ; jamais une 2ᵉ offre.
       if(deja&&deja.o){repriseMoitie=true;noterDiag('favori_req_reprise_moitie');}}
+    // 5.568 (« tout pareil que Vintex ») : le temps d'écriture (SON rythme, au hasard) passe AVANT la demande, sur la longueur de SON
+    //    texte ; entre l'offre et le message, plus rien qu'un écart court (comme Vintex), tiré au hasard.
+    if(!repriseMoitie){etape('ecriture');const ec0=await attendreEcriture(uid,acc,texteEnvoi||body.message,premier?'premier':'serie');
+      if(!ec0.ok)return sansEnvoi(rep('refuse',0,ec0.code==='vinted-pause'?'pause_vinted':ec0.code==='vinted-autre'?'compte_vinted_different':ec0.code==='secu-robot'?'vinted_robot':ec0.code==='tout-arrete'?'autorisation_expiree':'compte_vinted_absent'));
+      {const g=await garde();if(g)return g;}}
     // 1. La demande.
     etape('conversation');
     const adrQ=adresseMessagerieApi(acc.domain,'inquiries');
@@ -26128,13 +26267,13 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       // 5.459.1 : SA phrase de Vinted, sur la rangée — et TOUJOURS une raison, même sans phrase (404) : « l'offre n'a pas pu être faite (Vinted 404) ».
       if(!faite&&(o.status>=400&&o.status<500||o.ok))await noterFaitFavori(uid,body.notificationId,{refus:messageRefusVinted(o.json)||'',refusStatut:Number(o.status)||0,refusAt:Date.now()});
       if(!faite)return o.status>=400&&o.status<500||o.ok?repRien(o.status,'offre_refusee'):rep('incertain',o.status,'offre_incertaine');
-      attente=jeton;
-      const att=await attendreOffreMessage(jeton,{uid:String(uid),convId:uuid,texte:texteV,variante:versionV.n,tRes,suivi:grant.suivi||null,itemId:body.itemId,recipientId:body.recipientId,requetes:true,acc},(nom,x)=>{if(grant.suivi)notifierApp({type:'favoris',uid:String(uid),suivi:grant.suivi,etape:nom,...(x||{})});});
-      if(!att.ok){noterDiag('favori_message_pas_parti_'+att.raison);return rep('refuse',0,att.raison);}
+      // 5.568 : comme Vintex, le message part juste après l'offre (écart court, au hasard) ; les mêmes « non » avant d'écrire.
+      await pauseFavori('message',uid);
+      {const non=await arretAvantMessageFavori(uid,acc);if(non){noterDiag('favori_message_pas_parti_'+non);return rep('refuse',0,non);}}
     }
-    etape('ecriture');
-    const ec=await attendreEcriture(uid,acc,texteV,premier?'premier':'serie');
-    if(!ec.ok)return rep('refuse',0,ec.code==='vinted-pause'?'pause_vinted':ec.code==='vinted-autre'?'compte_vinted_different':ec.code==='secu-robot'?'vinted_robot':ec.code==='tout-arrete'?(op?'tout_arrete':'autorisation_expiree'):'compte_vinted_absent');
+    // Une REPRISE (l'offre déjà partie) n'a pas eu de temps d'écriture avant la demande : il passe ici.
+    if(repriseMoitie){etape('ecriture');const ec=await attendreEcriture(uid,acc,texteV,premier?'premier':'serie');
+      if(!ec.ok)return rep('refuse',0,ec.code==='vinted-pause'?'pause_vinted':ec.code==='vinted-autre'?'compte_vinted_different':ec.code==='secu-robot'?'vinted_robot':ec.code==='tout-arrete'?'tout_arrete':'compte_vinted_absent');}
     {const g=await garde();if(g)return g;}
     // 5. Le message. 6c. Le registre AVANT : s'il part (ou peut partir), il ne repartira jamais, même si le worker meurt.
     etape('envoi');
@@ -29608,7 +29747,7 @@ async function tickFavorisCarte() {
       if (!actif || String(actif) !== st.uid) return attendre('autre_compte');
       let tabs = [];
       try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] }); } catch (_) { tabs = []; }
-      if (!(tabs || []).some((t) => ongletDuDomaine(t, st.dom || 'www.vinted.fr'))) return attendre('onglet');
+      // 5.568 : « fermé par lui » se juge AVANT « aucun onglet » — l'onglet de travail adopté peut être son SEUL onglet Vinted.
       if (st.travail != null && (await travailFermeDepuis(st.debut, st.travail))) {
         // 5.410.7 : l'onglet de travail fermé pendant l'envoi ⇒ la file s'arrête chez VRM, rien de plus ne part, c'est dit.
         const ar = await apiFavorisCarte(st.uid, 'arreter');
@@ -29619,6 +29758,7 @@ async function tickFavorisCarte() {
         logActivity('⏹ Messages aux favoris (carte) arrêtés : l’onglet de travail VRM a été fermé.');
         return;
       }
+      if (!(tabs || []).some((t) => ongletDuDomaine(t, st.dom || 'www.vinted.fr'))) return attendre('onglet');
       const g = await apiFavorisCarte(st.uid, null);
       // 5.459.1 : VRM injoignable ⇒ la file ATTEND et réessaie seule dans 20 s (rien n'est refusé, rien n'est perdu).
       if (!g.ok || !g.json || !g.json.vue) { planifierFavorisCarte(20000); return attendre('vrm'); }
@@ -29779,7 +29919,11 @@ function freinFavoriAuto(r) {
 // transaction → offre 0,3–0,8 s ; offre → message 0,4–0,5 s. Tiré au hasard.
 // (5.372) Le temps APRÈS l'offre est désormais de 8 à 20 s (`attendreOffreMessage`) ; `offre` reste
 // la courte pause entre la transaction relue et l'offre.
-const PAUSES_FAVORI = { cloche: [3800, 6400], transaction: [3200, 6000], offre: [300, 800], reponse: [400, 550], fil: [800, 1600], relire: [1500, 3000] };   // 5.410.5 : `fil` = la relecture de la conversation, jamais plus tôt que chez Bleam (0,76 s mesurée)
+// 5.568 (Julien, 7 déc. : « tu fais tout pareil [que Vintex], à part le côté aléatoire ») — les écarts DANS un favori mesurés chez Vintex
+//    (Observateur, 7 déc., 6 personnes) : demande → ~0,8 s → conversation lue → 2–4 s → transaction lue → 0,3–0,6 s → offre → aussitôt
+//    le message. Toujours tirés au hasard ; l'écart ENTRE deux personnes (SON réglage, 20–60 s par défaut) et le temps d'écriture
+//    ne changent pas (le temps d'écriture passe AVANT la demande : il ne sépare plus l'offre du message).
+const PAUSES_FAVORI = { cloche: [3800, 6400], transaction: [2000, 4000], offre: [300, 600], reponse: [400, 550], fil: [600, 1000], relire: [1500, 3000], message: [150, 700] };   // 5.410.5 : `fil` = la relecture de la conversation, jamais plus tôt que chez Bleam (0,76 s mesurée)
 async function pauseFavori(quoi, uid) {
   const p = PAUSES_FAVORI[quoi] || [400, 800];
   const ms = Math.round(p[0] + Math.random() * (p[1] - p[0])) * (await facteurPrudence(uid));   // 5.357 : doublée en prudence
