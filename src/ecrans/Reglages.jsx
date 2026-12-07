@@ -1092,21 +1092,16 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
       // On dit exactement ce qui part, et ce qui reste. « Déconnecter » laissait
       // croire à un simple débranchement — Julien veut choisir ses comptes et
       // supprimer les autres pour de bon.
-      desc: "Ses jetons, ses annonces, ses ventes et ses achats captés sont effacés, et l'extension ne le recaptera plus (avant, il revenait tout seul au bout de 10 minutes). Son chiffre d'affaires passé reste dans tes statistiques — c'est de l'argent réellement gagné. Tes numéros de garage et tes factures ne bougent pas. Réversible depuis « Tout réafficher ».",
+      // ⚠️ (7 déc., lot reglages-donnees) La phrase disait « son chiffre d'affaires
+      //    passé reste dans tes statistiques » : FAUX. `deleteVintedAccount` vide ses
+      //    lignes et `comptesSupprimes.js` l'écarte de toutes les lectures (décision
+      //    du 29 oct. : ses ventes sortent du CA déclaré). On dit la vérité.
+      desc: tr('reglagesDonnees.supprimerCompte.desc'),
       ok: 'Supprimer', cancel: 'Garder', danger: true,
     })) return;
-    // ⚠️ UNE SEULE QUESTION. Une deuxième feuille s'ouvrait juste après la
-    // première (« garder son chiffre d'affaires passé ? ») : deux boîtes à la
-    // suite pour un seul geste, et surtout — mesuré au banc — tant qu'on n'y
-    // répondait pas, LA SUPPRESSION NE PARTAIT PAS. On garde le comportement
-    // sensé par défaut : ses ventes passées restent dans le chiffre d'affaires,
-    // parce que c'est de l'argent réellement gagné. Ça ne se devine pas, c'est
-    // écrit dans la confirmation ci-dessus.
-    const login = String(acc.login || '').trim().toLowerCase();
-    if (login) {
-      const cur = (load('vinted_ca_keep_removed', []) || []).map(String);
-      save('vinted_ca_keep_removed', [...new Set([...cur, login])]);
-    }
+    // ⚠️ UNE SEULE QUESTION (une deuxième feuille bloquait la suppression).
+    //    (7 déc.) L'écriture de `vinted_ca_keep_removed` est RETIRÉE : aucune
+    //    lecture nulle part ne s'en servait, elle laissait croire que le CA restait.
     // ⚠️ On MASQUE aussi le compte de façon permanente (vinted_accounts_hidden,
     // clé synchronisée). Supprimer la ligne Supabase ne suffit pas : un compte
     // encore connecté dans Chrome est RE-CAPTURÉ par l'extension au prochain
@@ -1209,7 +1204,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   // Blocage DÉFINITIF (option à part, dans la modale) : compte fermé par Vinted
   // — l'extension ne doit plus JAMAIS le recapter. On DÉLÈGUE à
   // `disconnectAccount`, le chemin éprouvé (sa propre confirmation, l'écriture
-  // `vrm_blocked_accounts`, le `vinted_ca_keep_removed`, le toast) : pas de
+  // `vrm_blocked_accounts`, le toast) : pas de
   // logique dupliquée, et `disconnectAccount` reste vivant (pas de code mort).
   const bloquerDefinitif = async () => {
     const acc = delCible; if (!acc) return;
@@ -1253,15 +1248,20 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
       ok: 'Tout réafficher', cancel: 'Annuler',
     })) return;
     setRemise(true);
-    setHiddenAccts(new Set()); save('vinted_accounts_hidden', []);
+    // (7 déc., reglages-donnees) LA BASE D'ABORD, et sa réponse LUE : un 401, un 5xx ou un 522 ne lève rien (`fetch`), et
+    // l'écran annonçait « Tous les comptes sont réaffichés » alors que la liste noire restait en base (le compte re-supprimé
+    // au chargement suivant). Écriture refusée ou coupée ⇒ RIEN n'est réaffiché ici, et c'est dit.
+    let w = null;
     try {
-      await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_blocked_accounts`, {
+      w = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_blocked_accounts`, {
         method: 'PATCH',
         headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-        body: JSON.stringify({ data: { uids: [], logins: [], note: 'tout réaffiché depuis l\'app' } }),
+        body: JSON.stringify(withOwner({ data: { uids: [], logins: [], note: 'tout réaffiché depuis l\'app' } })),
       });
-      setRetires({ uids: [], logins: [] });
-    } catch (_) { /* le démasquage local est déjà fait */ }
+    } catch (_) { w = null; }
+    if (!w || !w.ok) { setRemise(false); toast(tr('reglagesDonnees.toutAfficher.echec')); return; }
+    setRetires({ uids: [], logins: [] });
+    setHiddenAccts(new Set()); save('vinted_accounts_hidden', []);
     // ⚠️ Ici `blockedAccts` est un useMemo (pas d'état) : on écrit la clé, et
     // l'app la relit au prochain démarrage. Appeler un `setBlockedAccts`
     // inexistant dans CE composant planterait l'écran (même famille de bug
