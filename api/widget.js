@@ -234,7 +234,7 @@ async function ligneProjetee(id, cles) {
 async function colisEbayDuVendeur() {
   try {
     return resumeColisEbay(colisEbay(await lireCommandesEbayServeur({
-      lireLigne: ligneProjetee, lireToutes: (p) => fetchPaginated(scoped(p)), comptesActifs, normaliserRegistre,
+      lireLigne: ligneProjetee, lireToutes: (p) => fetchPaginated(scoped(p)), comptesActifs, normaliserRegistre, aPosterSeul: true,
     })));
   } catch (_) { return null; }
 }

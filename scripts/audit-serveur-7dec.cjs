@@ -297,6 +297,46 @@ function fauxStripeBase() {
       'les deux moitiés sans identité commune : « au moins 1 », jamais 2 (Ma journée en compte 1)', JSON.stringify(r.corps && { p: r.corps.pickup, auMoins: r.corps.pickupAuMoins, n: r.corps.pickupNouveaux }));
   });
 
+  // ── Widget : les commandes eBay (le résumé « à poster » au lieu de l'historique entier, §4.4) ──
+  const CMD = (id, statut) => ({ orderId: id, creationDate: '2026-11-14T10:00:00Z', orderFulfillmentStatus: statut, orderPaymentStatus: 'PAID',
+    cancelStatus: { cancelState: 'NONE_REQUESTED' }, fulfillmentStartInstructions: [{ fulfillmentInstructionsType: 'SHIP_TO', shippingStep: { shipTo: { contactAddress: { countryCode: 'FR' } } } }],
+    lineItems: [{ title: 'Paire inventée ' + id, sku: 'VRM-12', legacyItemId: '120000000012', lineItemFulfillmentStatus: statut, lineItemFulfillmentInstructions: { shipByDate: '2026-11-17T22:59:59Z' } }] });
+  await essaie('S8 widget : les commandes eBay lues par leur résumé', async () => {
+    const histoire = Array.from({ length: 300 }, (_, i) => CMD('HIST-' + i, 'FULFILLED'));
+    const enCours = CMD('NEUVE-1', 'NOT_STARTED');
+    const E = await importer('api/_lib/ebay-a-expedier.js');
+    dit(typeof E.commandesAPoster === 'function' && JSON.stringify((E.commandesAPoster([...histoire, enCours]) || []).map((o) => o.orderId)) === '["NEUVE-1"]',
+      'le résumé ne garde que les commandes qui comptent pour « à poster » (1 sur 301)', typeof E.commandesAPoster);
+    global.fetch = fetchWidget;
+    const widget = (await importer('api/widget.js')).default;
+    const baseE = (ap) => { V = { lectures: [], main: { vrm_widget_token: 'tokA', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vinted_accounts_hidden: [], vrm_colis_collected: [] },
+      lignes: [{ id: 'ebay_orders', data: { rev: 7, capturedAt: isoW(NOW_W - 3600e3), orders: [...histoire, enCours], ...(ap ? { aPoster: ap } : {}) } }] }; };
+    const lourdes = () => V.lectures.filter((l) => /ebay_orders/.test(l.q) && /orders:data->orders/.test(l.select)).length;
+    baseE({ rev: 7, orders: [enCours] });
+    let r = await appelerWidget(widget);
+    dit(r.corps && r.corps.ship && r.corps.ship.ebay && r.corps.ship.ebay.total === 1 && lourdes() === 0,
+      'résumé à la version de la ligne : 1 colis eBay, et l’historique entier n’est PAS relu', JSON.stringify({ ebay: r.corps && r.corps.ship && r.corps.ship.ebay, lourdes: lourdes() }));
+    baseE({ rev: 6, orders: [] });
+    r = await appelerWidget(widget);
+    dit(r.corps && r.corps.ship && r.corps.ship.ebay && r.corps.ship.ebay.total === 1 && lourdes() === 1, 'résumé d’une autre version (périmé) : jamais cru, la ligne entière est relue (1 colis)', JSON.stringify({ ebay: r.corps && r.corps.ship && r.corps.ship.ebay, lourdes: lourdes() }));
+    baseE(null);
+    r = await appelerWidget(widget);
+    dit(r.corps && r.corps.ship && r.corps.ship.ebay && r.corps.ship.ebay.total === 1, 'ligne d’avant (sans résumé) : lue entière comme avant (1 colis)', JSON.stringify(r.corps && r.corps.ship && r.corps.ship.ebay));
+    // L'écriture (`modifierDonnee`, le seul écrivain de `ebay_orders*`) pose le résumé à la version écrite.
+    const L = await importer('api/_lib/ebay.js');
+    let ligne = { rev: 3, orders: histoire.slice(0, 5) };
+    global.fetch = async (url, opts = {}) => {
+      const u = decodeURIComponent(String(url)), m = opts.method || 'GET';
+      if (m === 'PATCH') { ligne = JSON.parse(opts.body).data; return rep([{ id: 'ebay_orders' }]); }
+      if (m === 'POST') return rep('', 201);
+      if (/select=data(&|$)/.test(u)) return rep([{ data: ligne }]);
+      return rep([{ rev: ligne.rev }]);
+    };
+    const w = await L.modifierDonnee('ebay_orders', A, (d) => ({ ...d, orders: [...d.orders, enCours] }));
+    dit(w === true && ligne.rev === 4 && ligne.aPoster && ligne.aPoster.rev === 4 && JSON.stringify(ligne.aPoster.orders.map((o) => o.orderId)) === '["NEUVE-1"]',
+      'chaque écriture de `ebay_orders` range le résumé à SA version', JSON.stringify({ w, rev: ligne.rev, ap: ligne.aPoster && { rev: ligne.aPoster.rev, n: ligne.aPoster.orders.length } }));
+  });
+
   console.log(`\n${ok} ✅  ${ko} ❌`);
   process.exit(ko ? 1 : 0);
 })();
