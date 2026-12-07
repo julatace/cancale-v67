@@ -7,7 +7,14 @@ import './annonces-leboncoin.css';
 import {STYLE_FLOU} from './flouCompte.js';
 import {ListeParCompte} from './GroupesComptes.jsx'; // (11 nov.) annonces des autres comptes regroupées, repliées
 import {montant} from './format.js';
-import {tr,date as dateLoc} from './i18n/index.js';
+import {tr,date as dateLoc,ajouterTextes} from './i18n/index.js';
+import lbcFr from './i18n/langues/fr/revueLbc.js';
+import lbcEn from './i18n/langues/en/revueLbc.js';
+import lbcEs from './i18n/langues/es/revueLbc.js';
+import lbcIt from './i18n/langues/it/revueLbc.js';
+import lbcDe from './i18n/langues/de/revueLbc.js';
+// (7 déc., revue textes/boutons) Ses mots arrivent avec lui : l'écran peut se dessiner sans le français de l'app (rendu seul).
+ajouterTextes({ fr: lbcFr, en: lbcEn, es: lbcEs, it: lbcIt, de: lbcDe });
 import {useLangue} from './i18n/react.js';
 import {useJugerCibles} from './agir/porte.js';
 import {PasConnectee,attrsPorte} from './agir/Agir.jsx';
