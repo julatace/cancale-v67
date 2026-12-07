@@ -7,6 +7,9 @@
 //  B. Un réglage d'automatisation dont la copie vers `vrm_reglages_auto` a raté reste « en attente » : la
 //     vieille valeur de la ligne ne l'écrase jamais (on le renvoie) ; `save` passe par `pousserReglageAuto`
 //     et `appliquerReglagesAutoLigne` par `decisionLigne` (règle EXÉCUTÉE : src/reglagesAutoAttente.js).
+//  C. Les tables « nouvelle ← ancienne » des republications (`vinted_brouillon_*`, `coffre_*` avec `recreeDe`) ne
+//     rétrécissent jamais : aucune lecture de l'app ne les prend par un `fetch`/`fetchMemo` simple (coupé à 1 000
+//     lignes sans le dire, §4.5) — seulement par `lireTout` (paginé, page ratée ⇒ pas su).
 //  Les sections suivantes s'ajoutent bug par bug.
 //
 //  Racine lue : AUDIT_RACINE (défaut : le dépôt) — pour rejouer sur le code d'avant.
@@ -42,6 +45,21 @@ console.log('A. Bloquer définitivement : la confirmation dit la vérité sur le
     try { fr = lire('src/i18n/langues/fr/reglagesDonnees.js'); } catch (_) {}
     const v = new RegExp('"' + m[1].replace(/\./g, '\\.') + '":\\s*"([^"]+)"').exec(fr);
     ok(!!v && /sortent/.test(v[1]) && /déclaré/.test(v[1]), 'la phrase dit que ses ventes sortent du CA déclaré');
+  }
+}
+
+// ── C ───────────────────────────────────────────────────────────────────────
+console.log('C. Tables des republications lues en entier (pagination)');
+{
+  for (const f of ['src/App.jsx', 'src/ecrans/Comptabilite.jsx']) {
+    const src = sansCommentaires(lire(f));
+    // Chaque appel réseau direct (fetch( / fetchMemo( suivi de son adresse) qui vise ces familles.
+    const directs = [];
+    const re = /\b(fetch|fetchMemo)\(\s*`[^`]*`/g; let m;
+    while ((m = re.exec(src))) if (/id=like\.vinted_brouillon_|recreeDe=not\.is\.null/.test(m[0])) directs.push(m[0].slice(0, 90));
+    ok(!directs.length, `${f} : aucune lecture non paginée des tables de republication` + (directs.length ? ' — ' + directs.join(' | ') : ''));
+    const pag = (src.match(/lireTout\(\s*'id=like\.(vinted_brouillon_|coffre_\*&meta->>recreeDe)/g) || []).length;
+    ok(pag >= 2, `${f} : les tables lues par lireTout (${pag})`);
   }
 }
 

@@ -35008,10 +35008,12 @@ function AppCoeur() {
           const [pv, viaVrm, recrees, ordsC, vcC]=await Promise.all([
             preuvesPasse(),
             lireTout('id=like.coffre_%25&data->versBrouillon->>etat=not.is.null&select=id',{strict:true}).then(r=>Array.isArray(r)?new Set(r.map(x=>(/^coffre_\d+_(\d+)$/.exec(String(x&&x.id||''))||[])[1]).filter(Boolean)):null,()=>null),
+            // (7 déc., lot reglages-donnees) Les deux tables « nouvelle ← ancienne » PAGINÉES (§4.5) : coupées à 1 000 lignes,
+            // une republication non vue faisait passer l'annonce remplacée pour « disparue ». Une page ratée ⇒ null (pas su).
             Promise.all([
-              fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.vinted_brouillon_*&select=id,anc:data->>ancienId,item:data->>itemId`,{headers:sbAuth()}),
-              fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.coffre_*&meta->>recreeDe=not.is.null&select=id,r:meta->>recreeDe`,{headers:sbAuth()}),
-            ]).then(async([rb,rc])=>(rb.ok&&rc.ok)?tableRecrees(await rb.json(), await rc.json()):null,()=>null),
+              lireTout('id=like.vinted_brouillon_*&select=id,anc:data->>ancienId,item:data->>itemId',{strict:true}),
+              lireTout('id=like.coffre_*&meta->>recreeDe=not.is.null&select=id,r:meta->>recreeDe',{strict:true}),
+            ]).then(([rb,rc])=>(Array.isArray(rb)&&Array.isArray(rc))?tableRecrees(rb, rc):null,()=>null),
             lireComptesEbay().then(cE=>!Array.isArray(cE)?null:!cE.length?[]:lireEbayTous('ebay_orders',SEL_EBAY_COMMANDES,'orders',cE,true).then(r=>(!r||r.illisibles.length)?null:r.items)).catch(()=>null),
             lireVentesVestiaire().then(d=>ventesVcDe(avecNumerosVc(d)),()=>null),
           ]);
