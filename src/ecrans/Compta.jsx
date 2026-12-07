@@ -3022,18 +3022,30 @@ function ComptaRepli({ id, titre, resume, children, attrs }) {
     </details>
   );
 }
-// (7 déc.) Un défilement doux peut être coupé par la mise en page qui bouge encore (segment qui
-// vient de s'afficher, repli qui s'ouvre) : la cible restait loin en bas (banc cloture-portes,
-// « haut 1571 » sur ordinateur). On vise, puis on revérifie : pas arrivée ⇒ on y va sans animation.
-const amenerCompta = (d) => {
-  try { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
-  setTimeout(() => {
+// (7 déc.) « Voir » doit AMENER la carte, même quand la page bouge encore. Mesuré en CI (banc cloture-portes) :
+// la carte s'ouvrait mais restait exactement à sa place d'avant le toucher (« haut 1571 ») — ni le défilement doux
+// ni une reprise sur l'élément gardé n'avaient d'effet. On ne garde donc pas l'élément (il peut être remplacé au
+// rendu suivant) : on le RETROUVE à chaque essai (`trouver`), et on revérifie à 0,7 s, 1,6 s et 3 s ; pas arrivé ⇒
+// on y va sans animation. Un défilement de la personne (molette, doigt, touche) arrête tout : on ne lutte jamais.
+const amenerCompta = (trouver) => {
+  let fini = false;
+  const stop = () => { fini = true; };
+  const ecoute = ['wheel', 'touchstart', 'keydown'];
+  ecoute.forEach((t) => { try { window.addEventListener(t, stop, { passive: true, once: true }); } catch (_) {} });
+  const lacher = () => ecoute.forEach((t) => { try { window.removeEventListener(t, stop); } catch (_) {} });
+  try { const d = trouver(); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+  [700, 1600, 3000].forEach((ms, i, l) => setTimeout(() => {
     try {
-      if (!d.isConnected) return;
-      const b = d.getBoundingClientRect();
-      if (b.top < 0 || b.top > window.innerHeight * 0.5) d.scrollIntoView({ block: 'start' });
+      if (!fini) {
+        const d = trouver();
+        if (d && d.isConnected) {
+          const b = d.getBoundingClientRect();
+          if (b.top < 0 || b.top > window.innerHeight * 0.5) d.scrollIntoView({ block: 'start' });
+        }
+      }
     } catch (_) {}
-  }, 900);
+    if (i === l.length - 1) lacher();
+  }, ms));
 };
 const ouvrirRepliCompta = (id, essai = 0) => {
   try {
@@ -3049,7 +3061,7 @@ const ouvrirRepliCompta = (id, essai = 0) => {
     if (!d.open) d.open = true;
     // (1er déc., lot argent-simple) La carte est rangée dans un groupe replié : il s'ouvre aussi.
     for (let p = d.parentElement && d.parentElement.closest('details'); p; p = p.parentElement && p.parentElement.closest('details')) if (!p.open) p.open = true;
-    requestAnimationFrame(() => amenerCompta(d));
+    amenerCompta(() => document.getElementById(id));
   } catch (_) {}
 };
 // ── TA MICRO-ENTREPRISE (29 octobre) ─────────────────────────────────────
@@ -4918,7 +4930,7 @@ const viserCompta = (sel, ouvrirDetails = true, essai = 0) => {
     const d = document.querySelector(sel);
     if (!d) { if (essai < 20) setTimeout(() => viserCompta(sel, ouvrirDetails, essai + 1), 80); return; }
     if (ouvrirDetails && d.tagName === 'DETAILS' && !d.open) d.open = true;
-    amenerCompta(d);
+    amenerCompta(() => document.querySelector(sel));
   } catch (_) {}
 };
 const portesCloture = ({ onNav }) => ({
