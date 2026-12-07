@@ -18,6 +18,7 @@
 //    K6  la clé est lue par une PROJECTION de `main` (jamais `select=data`) ; lecture ratée ⇒ aucune image lue ni
 //        notée (la photo est lue au tour suivant, une fois la clé relue) ;
 //    K7  une image par tour, sans cookie, sur le budget de LECTURE ;
+//    K8  (5.565.0) deux photos d'une annonce d'accord ⇒ son code ; deux dossiers différents ⇒ « x » (pas su) ;
 //    P1  les photos d'un dossier : la ligne `studio_photos_{N°}` puis ses pages `_s2`, `_s3`… dans l'ordre ; le N°120
 //        jamais mêlé au N°12 ; une page pas lue ⇒ null (rien ne part) ; un dépôt prend jusqu'à 20 photos, SON ordre ;
 //    P2  aucun lecteur des photos d'un dossier ne lit encore la seule première ligne.
@@ -46,6 +47,7 @@ if (process.argv.includes('--recopie')) {
 const MUTATIONS = {
   'cle-ignoree': ['    if (FILIGRANE_CLE.cleValide(cle)) {', '    if (false) {'],
   'pages-ignorees': ['...pages.flatMap((x) => x.photos)]', ']'],
+  'desaccord-ignore': ["else if (a && a.raison === 'contradiction') { n = 'x';", "else if (false) { n = 'x';"],
   'accord-ignore': ['    if (ent.l.length >= ent.nb) {', '    if (ent.l.length >= 1) {'],
   'cle-pas-lue': ["  if (!Array.isArray(r)) return null;\n  const c = r[0] && typeof r[0].cle", "  if (!Array.isArray(r)) return '';\n  const c = r[0] && typeof r[0].cle"],
 };
@@ -173,7 +175,7 @@ async function banc(src, titre) {
     dit(ml['77001'] === 'k51000' && !('77002' in ml), 'K5 · Leboncoin : marque à clé ⇒ `photo_marque_lbc` k51000 ; sans marque ⇒ rien', JSON.stringify(ml));
     dit(mc['41234567'] === 'k52000', 'K5 · Vestiaire : marque à clé ⇒ `photo_marque_vc` k52000', JSON.stringify(mc)); }
   // K8 · (5.484, `marqueaccord` — décision de Julien) L'ACCORD des photos d'une annonce : deux lectures concordantes, ou une
-  //      intègre sans contradiction ⇒ « k »+id ; deux identifiants différents ⇒ RIEN (contradiction) ; rien n'est rangé tant
+  //      intègre sans contradiction ⇒ « k »+id ; deux identifiants différents ⇒ « x » (contradiction, pas su) ; rien n'est rangé tant
   //      que toutes les photos lues de l'annonce ne l'ont pas été.
   { servir('d1', aCle(photo(11), 7001)); servir('d2', aCle(photo(12), 7001));
     servir('e1', aCle(photo(13), 7002)); servir('e2', aCle(photo(14), 7003));
@@ -184,8 +186,15 @@ async function banc(src, titre) {
     const m3 = Object.assign({}, marques(g, 'photo_marque_111'));
     await tours(g, 6);
     const m = marques(g, 'photo_marque_111');
-    dit(!Object.keys(m3).length && m['2001'] === 'k7001' && !('2002' in m) && m['2003'] === 'k7004' && g.images.length === 6,
-      'K8 · l’ACCORD des photos d’une annonce : deux concordantes ⇒ k7001 ; une intègre sans contradiction ⇒ k7004 ; deux identifiants différents ⇒ RIEN ; rien rangé avant la dernière photo', JSON.stringify({ apres3: m3, m, img: g.images.length })); }
+    dit(!Object.keys(m3).length && m['2001'] === 'k7001' && m['2002'] === 'x' && m['2003'] === 'k7004' && g.images.length === 6,
+      'K8 · l’ACCORD des photos d’une annonce : deux concordantes ⇒ k7001 ; une intègre sans contradiction ⇒ k7004 ; deux identifiants différents ⇒ « x » (pas su) ; rien rangé avant la dernière photo', JSON.stringify({ apres3: m3, m, img: g.images.length })); }
+  // K9 · (5.565.0, marque-irreprochable) les photos 1 à 3 d'une annonce : deux qui s'accordent ⇒ son code ; deux DOSSIERS
+  // différents sur ses photos ⇒ « x » (pas su : l'app ne relie rien) ; une photo sans marque à côté ne change rien.
+  { servir('m1', aCle(photo(11), 4242)); servir('m2', aCle(photo(12), 4242)); servir('d1', aCle(photo(13), 4242)); servir('d2', aCle(photo(14), 5555)); servir('u2', photo(15));
+    const g = nouveau({ items: [item(1006, 'm1'), item(1007, 'd1'), item(1008, 'a1')], lignes: { vinted_item_details: { 1006: { photos: [uV('m2')] }, 1007: { photos: [uV('d2')] }, 1008: { photos: [uV('u2')] } } } });
+    await tours(g, 10);
+    const m = marques(g, 'photo_marque_111');
+    dit(m['1006'] === 'k4242' && m['1007'] === 'x' && m['1008'] === 'k4242', 'K9 · deux photos d’accord ⇒ k4242 ; deux dossiers différents sur une annonce ⇒ « x » (pas su) ; une photo sans marque ne change rien', JSON.stringify(m)); }
   // P1 · les pages du dossier
   { const ph = (n, k) => Array.from({ length: n }, (_, i) => ({ id: `${k}-${i}`, img: 'data:image/jpeg;base64,QUFB' }));
     const lignes = { studio_photos_12: { photos: ph(12, 'a') }, studio_photos_12_s2: { photos: ph(12, 'b') }, studio_photos_12_s3: { photos: ph(1, 'c') }, studio_photos_120: { photos: ph(3, 'x') }, studio_photos_120_s2: { photos: ph(2, 'y') } };

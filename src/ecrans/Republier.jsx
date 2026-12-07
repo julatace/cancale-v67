@@ -35,7 +35,8 @@ import '../republier-feuille.css';   // (23 nov.) Republier / Publier à la main
 import { numeroACopier, texteKit, couvertureKit } from '../republierKit.js';
 // (1er déc.) Republier à la main sans extension : l'ordre, la suppression, l'identité par la marque à clé (src/republierMain.js).
 import { photosChezLui, etatSuppression } from '../republierMain.js';
-import { poserMarqueCle, lireMarqueCle } from '../enAttente/filigraneCle.js';
+import { lireMarqueCle } from '../enAttente/filigraneCle.js';
+import { marquerPixelsVerifies } from '../enAttente/marqueVerifiee.js';
 import { usePeutAgir, useSuiviCommande } from '../agir/porte.js';
 import { voieSuppression } from '../republierMain.js';
 import { annoncerFicheAPublier, ACTIONS_REPUB, AUTH, Avancement, Bouton, C, ChipsModeles, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, FermeAuRetour, Icon, NAV, PhotoVinted, Pourquoi, SUPABASE_URL, Segmente, SheetShell, askConfirm, chargerPhotoBoite, demanderQuestionRepub, ecrireJournalRepub, extSait, ilYaBr, load, onCloudReady, poserRepubVivant, prixCourt, questionRepubOk, save, sbAuth, toast, verifierAvantPublication } from '../App.jsx';
@@ -1539,12 +1540,13 @@ const souffle = () => new Promise((r) => setTimeout(r, 0));
 // (1er déc.) Jusqu'aux 20 photos de Vinted : des partages de 10 au plus (iOS), un zip au-delà de 4 à l'ordinateur.
 const LOT_PARTAGE = 10;
 const ZIP_AU_DELA = 4;
-// Pose la marque sur les octets (en place) : le Worker d'abord, sinon ici. Rend true si posée.
+// Pose la marque sur les octets (en place), EN DERNIER, et la relit sur l'export (JPEG 0,92) et les formes des sites — renforcée
+// si besoin (2 déc., `marquerPixelsVerifies`) : le Worker d'abord, sinon ici. Rend true si posée ET relue.
 async function marquerOctets(id, w, h, marque) {
-  const r = await demanderTravail({ op: 'marquer', rgba: id.data.buffer.slice(0), w, h, cle: marque.cle, id: Number(marque.id) });
+  const r = await demanderTravail({ op: 'marquer', rgba: id.data.buffer.slice(0), w, h, cle: marque.cle, id: Number(marque.id), qExport: 0.92 });
   if (r && r.ok && r.rgba) { id.data.set(new Uint8ClampedArray(r.rgba)); return true; }
   if (r && r.ok === false && r.erreur !== 'worker') return false;
-  await souffle(); return poserMarqueCle(id.data, w, h, { cle: marque.cle, id: Number(marque.id) });
+  await souffle(); const v = await marquerPixelsVerifies(id.data, w, h, { cle: marque.cle, id: Number(marque.id), qExport: 0.92 }); return !!(v && v.ok);
 }
 // RELIT la marque sur le JPEG produit (décodé de nouveau). Rend l'identifiant lu, ou null (rien de lu : « pas vérifiée »).
 async function relireMarque(blob, cle) {

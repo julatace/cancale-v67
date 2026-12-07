@@ -61,4 +61,6 @@ export default {
   "ug.pourquoi": "Why?",
   "ug.pourquoi.texte": "Everything happens in this browser, for free: nothing is sent, no AI. The same setting applies to every photo of the pair; the original stays next to it. The background is only whitened if it is even, and it is not a cut-out.",
   "ug.pourquoi.texte.art": "Everything happens in this browser, for free: nothing is sent, no AI. The same setting applies to every photo of the item; the original stays next to it. The background is only whitened if it is even, and it is not a cut-out.",
+  "marque.photoConflit": "This photo carries another folder’s mark.",
+  "marque.photoRatee": "Mark not added to this photo.",
 };

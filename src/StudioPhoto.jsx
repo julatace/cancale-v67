@@ -31,6 +31,7 @@ import { RATIO_CADRE, PHOTOS_MAX_PAR_PAIRE, recadrer, recadrerFichier, lireStudi
 import { motsVendeur } from './profilVendeur.js';
 // (23 nov., lot photos-un-geste) lumière, recadrage, fond uniforme — dans la page, sans IA ni envoi (src/ameliorerPhoto.js).
 import { ameliorerDataUrl, REGLAGES_DEFAUT } from './ameliorerPhoto.js';
+import { marquerPhotoDuDossier } from './enAttente/marqueDossier.js';   // (2 déc., marque-irreprochable) photo ajoutée ou refaite ⇒ la marque de SON dossier
 import { tr } from './i18n/index.js';
 import { Bouton as BoutonN, Glyphe } from './natif/index.js';   // (23 nov.) le bouton commun : icône + verbe court
 // (4 déc., audit-site-2) Tout texte passe par tr() ; `.art` : la phrase d'un vendeur qui n'est pas en sneakers.
@@ -126,17 +127,21 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     const v = videoRef.current; v.srcObject = fluxRef.current; v.play().catch(() => {});
   }, [mode]);
 
-  const ranger = async (img) => {
-    if (!img) { setMsg(tr('sp.m.illisible')); return; }
+  // (2 déc., marque-irreprochable) Une photo AJOUTÉE ou REFAITE (détourée, améliorée) d'un dossier marqué reçoit la marque de
+  // CE dossier avant d'être rangée (src/enAttente/marqueDossier.js) ; l'identifiant d'un autre dossier est DIT, jamais recouvert.
+  const marqueDossier = async (num, img, toujours = false) => { const r = await marquerPhotoDuDossier(img, num, { toujours }); return { img: r.img, mot: r.etat === 'conflit' ? tr('marque.photoConflit') : r.etat === 'rate' ? tr('marque.photoRatee') : '' }; };
+  const ranger = async (img0) => {
+    if (!img0) { setMsg(tr('sp.m.illisible')); return; }
     const p = sel;
     setOccupe('rangement');
+    const { img, mot: motMarque } = await marqueDossier(p.num, img0);
     let qualite = null; try { qualite = resumeQualite(await analyserPhoto(img)); } catch (_) { qualite = null; }
     const ph = { id: 'sp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), img, cadre: mode === 'camera' ? 'camera' : 'fichier', ...(qualite ? { qualite } : {}) };
     const r = await modifierStudio(base, p.cle, p.num, (l) => (l.length >= PHOTOS_MAX_PAR_PAIRE ? false : [...l, ph]));
     setOccupe('');
     if (!r.ok) { setMsg(r.raison === 'lecture' ? tr('sp.m.lectureKo') : tr('sp.m.ecritureKo')); return; }
     if (r.rien) { setMsg(tv('sp.m.plein', { n: PHOTOS_MAX_PAR_PAIRE })); return; }
-    appliquer(p, r.photos, tv('sp.m.rangee', { num: p.num }));
+    appliquer(p, r.photos, tv('sp.m.rangee', { num: p.num }) + (motMarque ? ' ' + motMarque : ''));
     try { window.dispatchEvent(new CustomEvent('vrm:studio-range', { detail: { num: String(p.num), cle: String(p.cle) } })); } catch (_) {}
     if (onRange) { try { onRange(p); } catch (_) {} }
   };
@@ -157,6 +162,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     setOccupe('detour:' + ph.id); setMsg(tr('sp.m.detourageIci'));
     const r = await detourerLocal(ph.img);
     if (!r.ok) { setOccupe(''); appliquer(p, null, tr('sp.m.detourageKo', { raison: r.raison })); return; }
+    { const m = await marqueDossier(p.num, r.img, true); r.img = m.img; }
     const w = await modifierStudio(base, p.cle, p.num, (l) => l.map((x) => (x.id === ph.id ? { ...x, detoure: r.img, detoureAt: new Date().toISOString() } : x)));
     setOccupe('');
     if (!w.ok) { appliquer(p, null, tr('sp.m.detoureeBaseKo')); return; }
@@ -177,6 +183,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
           : tr('sp.m.photoroomPasParti', { raison: r.raison }));
       return;
     }
+    { const m = await marqueDossier(p.num, r.img, true); r.img = m.img; }
     const w = await modifierStudio(base, p.cle, p.num, (l) => l.map((x) => (x.id === ph.id ? { ...x, detoure: r.img, detoureAt: new Date().toISOString(), detourePar: 'photoroom' } : x)));
     setOccupe('');
     if (!w.ok) { appliquer(p, null, tr('sp.m.photoroomBaseKo')); return; }
@@ -195,7 +202,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     for (let i = 0; i < liste.length; i++) {
       setMsg(tr('ug.encours', { k: i + 1, n: liste.length }));
       const r = await ameliorerDataUrl(liste[i].img, R);
-      if (r.ok) faits.set(liste[i].id, r); else rates++;
+      if (r.ok) { const m = await marqueDossier(p.num, r.img, true); faits.set(liste[i].id, { ...r, img: m.img }); } else rates++;
     }
     if (!faits.size) { setOccupe(''); appliquer(p, null, tr('ug.rate')); return; }
     const at = new Date().toISOString();

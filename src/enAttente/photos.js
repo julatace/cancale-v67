@@ -12,8 +12,9 @@
 // carré et 4:5) : une marque LUE est une identité, une marque pas lue ne dit rien (jamais devinée).
 import { empreinteDepuisPixels, COTE_EMPREINTE } from '../photoEmpreinte.js';
 import { poserFiligrane, lireFiligrane, grisNorme, numeroPortable } from './filigrane.js';
-import { poserMarqueCle, lireMarqueCle, cleValide, idValide } from './filigraneCle.js';
-import { preparerAuto } from './autoPhoto.js';   // (2 déc., attente-photos) la préparation automatique prudente   // (1er déc.) la marque À CLÉ du vendeur
+import { lireMarqueCle, cleValide, idValide } from './filigraneCle.js';   // (1er déc.) la marque À CLÉ du vendeur
+import { marquerPixelsVerifies } from './marqueVerifiee.js';   // (2 déc.) posée en dernier, relue sur l'export et les formes des sites
+import { preparerAuto } from './autoPhoto.js';   // (2 déc., attente-photos) la préparation automatique prudente
 
 export const COTE_MAX = 1200;
 export const QUALITE = 0.84;
@@ -90,7 +91,10 @@ export async function marquerPhotos(imgs, { numero }) {
 
 // (1er déc., etagere-a-poster) Pose la marque À CLÉ (src/enAttente/filigraneCle.js) : la clé du vendeur, l'identifiant opaque
 // du dossier. Rend les nouvelles photos (JPEG du même encodeur, même qualité que les photos non marquées) ou null.
-export async function marquerPhotosCle(imgs, { cle, id }) {
+// (2 déc., marque-irreprochable) La marque est la DERNIÈRE retouche, puis RELUE sur l'export (JPEG `QUALITE`) et sur les formes
+// des sites (`marquerPixelsVerifies`) ; renforcée si besoin ; une photo qui ne se relit toujours pas ⇒ null (le lot n'est pas
+// rendu « marqué » : jamais une photo marquée sans preuve). `raisons` (facultatif, tableau) reçoit la raison de chaque échec.
+export async function marquerPhotosCle(imgs, { cle, id, geometrie = null, raisons = null }) {
   if (!cleValide(cle) || !idValide(Number(id))) return null;
   const out = [];
   for (const src of imgs) {
@@ -98,7 +102,8 @@ export async function marquerPhotosCle(imgs, { cle, id }) {
     const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, cv.width, cv.height);
-    if (!poserMarqueCle(d.data, cv.width, cv.height, { cle, id: Number(id) })) return null;
+    let v = null; try { v = await marquerPixelsVerifies(d.data, cv.width, cv.height, { cle, id: Number(id), qExport: QUALITE, geometrie }); } catch (_) { v = null; }
+    if (!v || !v.ok) { if (Array.isArray(raisons)) raisons.push((v && v.raison) || 'erreur'); return null; }
     g.putImageData(d, 0, 0);
     out.push(cv.toDataURL('image/jpeg', QUALITE));
   }
