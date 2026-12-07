@@ -46,8 +46,8 @@ export default {
   "rf.carte.vinted": {"one": "A {n} persona le gusta {num}", "other": "A {n} personas les gusta {num}"},
   "rf.carte.vestiaire": {"one": "A {n} persona le gusta {num}", "other": "A {n} personas les gusta {num}"},
   "rf.carte.ebay": {"one": "{n} persona sigue {num}", "other": "{n} personas siguen {num}"},
-  "rf.depuis": "desde hace {j} d, ni oferta ni venta",
-  "rf.depuisPasLues": "desde hace {j} d, ninguna venta · ofertas no leídas",
+  "rf.depuis": "{j} d sin oferta ni venta",
+  "rf.depuisPasLues": "{j} d sin venta",
   "rf.sansNum": "este anuncio",
   "rf.geste.favoris": "Oferta a los favoritos",
   "rf.geste.observateurs": "Oferta a los interesados",
@@ -77,4 +77,5 @@ export default {
   "doublons.carte": "{n} anuncios, 1 par",
   "doublons.carteNum": "N.º{num} · {n} anuncios, 1 par",
   "doublons.geste": "Retira el que sobra en Vinted.",
+  "rf.offresPasLues": "Ofertas aún no leídas",
 };

@@ -12,6 +12,9 @@
 //     feuille du bas avec les 4 autres ; « Mis à jour … » dit en clair ; rangées empilées (vignette 48, titre COMPLET,
 //     méta « prix · date · étiquette » sans libellés) ; le menu Statut est une feuille du bas ;
 //   · à l'ordinateur : la barre latérale de 232 px et ses dix entrées (5.420 : Santé ; 5.433 : File d’actions), les en-têtes de colonnes — rien ne régresse.
+//   · (7 déc., Julien : « pour le téléphone trop de texte ») au téléphone, chaque page : aucun texte VU de plus de 8 mots
+//     (un « Pourquoi ? » replié, un `<details>` fermé, un champ, un titre d'article — une donnée — ne comptent pas) et aucun
+//     libellé sur plus de 2 lignes RENDUES ; les mots vus de chaque page sont rapportés (`MOTS=1`).
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : la 5.410.8 (rouge attendu au téléphone, vert à 1512).
 // ════════════════════════════════════════════════════════════════════════
 require('./_porte-banc.cjs');
@@ -154,6 +157,24 @@ const mesurer = (pg) => pg.evaluate(() => {
     debords, petits, coupes, champs, libelles, barre, majTxt, rangee, enTete: !!(q('.th6r') && vis(q('.th6r'))), plusVisible: vis(q('[data-vx-plus]')),
     feuillePlus: q('[data-vx-plus-feuille]') && vis(q('[data-vx-plus-feuille] .nav6')) ? rect(q('[data-vx-plus-feuille]')) : null };
 });
+// (7 déc., telephone-moins-texte) LE TEXTE VU d'une page du panneau, défilée en entier (pas seulement l'écran) : les mots, les blocs
+// de plus de 8 mots, les libellés sur plus de 2 lignes rendues. Les titres d'articles et les messages des gens (données) ne comptent pas.
+const texteVu = (pg) => pg.evaluate(() => {
+  const r = document.getElementById('vrm-badge').shadowRoot;
+  const corps = r.querySelector('.corps6') || r.querySelector('.carte'); if (!corps) return { mots: -1, longs: [], retours: [] };
+  const vu = (el) => { const b = el.getBoundingClientRect(); if (b.width < 2 || b.height < 2) return false; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05 || parseFloat(cs.fontSize) < 1) return false;
+    return !el.closest('details:not([open]) > :not(summary), [aria-hidden="true"], [hidden], [inert], input, textarea, select, option, svg, .ti, .tx6, [data-donnee]'); };
+  let mots = 0; const longs = [], retours = [];
+  for (const el of corps.querySelectorAll('*')) {
+    const nd = [...el.childNodes].filter((c) => c.nodeType === 3 && c.textContent.trim()); if (!nd.length || !vu(el)) continue;
+    const t = nd.map((c) => c.textContent).join(' ').replace(/\s+/g, ' ').trim(); const n = t.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w)).length; mots += n;
+    if (n > 8) longs.push(t.slice(0, 70));
+    const tops = new Set(); for (const c of nd) { const rg = document.createRange(); rg.selectNodeContents(c); for (const b of rg.getClientRects()) if (b.width > 1) tops.add(Math.round(b.top)); }
+    if (tops.size > 2) retours.push(tops.size + '× ' + t.slice(0, 50));
+  }
+  return { mots, longs: [...new Set(longs)], retours: [...new Set(retours)] };
+});
+const MOTS_PAGES = {};
 const clic = async (pg, sel) => { await pg.evaluate((s) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (b) b.click(); }, sel); await pg.waitForTimeout(260); };
 const toucher = async (pg, sel) => { const b = await pg.evaluate((s) => { const el = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (!el) return null; const x = el.getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; }, sel); if (b) { await pg.touchscreen.tap(b.x, b.y); await pg.waitForTimeout(300); } return !!b; };
 const montrer = async (pg, mobile) => {
@@ -161,7 +182,7 @@ const montrer = async (pg, mobile) => {
   if (mobile) await pg.touchscreen.tap(b.x, b.y); else { await pg.mouse.move(5, 5); await pg.mouse.move(b.x, b.y); await pg.mouse.click(b.x, b.y); }
   await pg.waitForTimeout(400);
 };
-const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'sante', 'parametres'];   // 5.473 : « Notifications » retirée
+const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'file', 'sante', 'parametres'];   // 5.473 : « Notifications » retirée ; (7 déc.) « File d’actions » mesurée aussi
 
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
@@ -180,7 +201,7 @@ const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automati
         await montrer(t.pg, o.mobile);
         const N = (k) => `${T.replace(/\s+/g, '-').toLowerCase()}-${k}`;
         for (const p of PAGES) {
-          if (o.mobile && ['annonces', 'automatisations', 'sante', 'parametres'].includes(p)) {   // 5.478 : Favoris dans la barre, Articles dans « Plus »
+          if (o.mobile && ['annonces', 'automatisations', 'file', 'sante', 'parametres'].includes(p)) {   // 5.478 : Favoris dans la barre, Articles dans « Plus »
             // Au téléphone : « Plus » ⇒ la feuille du bas ⇒ la page.
             await toucher(t.pg, '[data-vx-plus]');
             const f = await mesurer(t.pg);
@@ -200,6 +221,9 @@ const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automati
             const b5 = m.barre.map((b) => b.k);
             dit(b5.join(',') === 'accueil,favoris,ventes,messages,plus' && m.barre.every((b) => b.x >= 0 && b.r <= 391 && b.h >= 44 && Math.abs(b.w - m.barre[0].w) <= 1) && m.side && m.side.b >= 843, `${T} · ${p} : barre du bas = cinq onglets ÉGAUX, tous dans l’écran`, JSON.stringify(m.barre.map((b) => b.k + ':' + b.x + '+' + b.w)));
             dit(/Mis à jour|Mettre à jour/.test(m.majTxt), `${T} · ${p} : « Mis à jour … » dit en clair sous le titre`, m.majTxt);
+            const tv = await texteVu(t.pg); (MOTS_PAGES[T] = MOTS_PAGES[T] || {})[p] = tv.mots;
+            dit(!tv.longs.length, `${T} · ${p} : aucun texte vu de plus de 8 mots (le reste sous « Pourquoi ? »)`, tv.longs.slice(0, 6).join(' ¦ '));
+            dit(!tv.retours.length, `${T} · ${p} : aucun libellé sur plus de 2 lignes`, tv.retours.slice(0, 6).join(' ¦ '));
             if (p === 'annonces' || p === 'ventes') {
               dit(m.libelles === 0 && !m.enTete, `${T} · ${p} : rangées empilées, ligne méta sans libellés (prix · date · étiquette)`, `libellés visibles ${m.libelles}`);
               const g = m.rangee;
@@ -220,6 +244,7 @@ const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automati
       });
     }
   } finally { await nav.close(); if (navWk) await navWk.close(); }
+  if (process.env.MOTS) console.log('MOTS ' + JSON.stringify(MOTS_PAGES));
   console.log(`\n${ko ? '❌' : '✅'} panneau-telephone : ${ko} rouge(s) sur ${ko + ok} — captures dans ${SORTIE}`);
   process.exit(ko ? 1 : 0);
 })();

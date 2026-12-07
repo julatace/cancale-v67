@@ -44,7 +44,7 @@ export default {
   "plus.double.couverture": "Listing known for {n} of {total} purchases",
   "plus.double.aucun": "No listing bought twice.",
   "plus.carnet.ligne": "Seller notebook",
-  "plus.carnet.sous": "Who you buy from, and what it earned you",
+  "plus.carnet.sous": "Your sellers and what they earn you",
   "plus.carnet.titre": "Seller notebook",
   "plus.carnet.couverture": "Seller known for {n} of {total} purchases",
   "plus.carnet.pourquoi": "The seller is read from the purchase transaction, never guessed from a username. A purchase whose transaction has not been read yet is filed under nobody.",
