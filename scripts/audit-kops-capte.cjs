@@ -34,12 +34,12 @@ const OWNER = '0a1b2c3d-2222-4333-8444-955566667777';
 const LIGNE = `harvest_${OWNER}_achats_tiers_t3`;
 // Valeurs inventées, de la même FORME que les vraies (n° de transaction 10 chiffres, article 10 chiffres, suivi Mondial Relay…).
 const SECRETS = ['un@banc.invalid', 'deux@banc.invalid', 'TOKENBANC123', 'MOTDEPASSEBANC', '4970123412341234', 'Bonjour secret banc', 'jeton.banc.kops', 'Jean Banc'];
-const ACC1 = { id: 501, login: 'acheteur_banc_un', vinted_user_id: 41000001, email: 'un@banc.invalid', password: 'MOTDEPASSEBANC', access_token: 'TOKENBANC123', status: 'Actif', card: { number: '4970123412341234' } };
+const ACC1 = { id: 501, username: 'un@banc.invalid', login: 'acheteur_banc_un', vinted_user_id: 41000001, email: 'un@banc.invalid', password: 'MOTDEPASSEBANC', access_token: 'TOKENBANC123', status: 'Actif', card: { number: '4970123412341234' } };
 const ACC2 = { id: 502, login: 'acheteur_banc_deux', vinted_user_id: 41000002, email: 'deux@banc.invalid', session: { token: 'jeton.banc.kops' }, status: 'Quarantaine' };
 const P1 = { transaction_id: 9100000001, item_id: 8100000001, title: 'Paire banc A', price: { amount: '25.63', currency_code: 'EUR' }, status: 'À retirer', role: 'buyer',
   carrier: 'Mondial Relay', tracking_number: 'MR00000001', pickup_point: { name: 'Relais banc', address: '1 rue du Banc 75000 Paris' }, pickup_deadline: '2026-12-10T18:00:00Z',
   account: { login: 'acheteur_banc_un', vinted_user_id: 41000001, email: 'un@banc.invalid', token: 'TOKENBANC123' }, seller: { login: 'vendeur_banc', name: 'Jean Banc' }, created_at: '2026-12-01T10:00:00Z' };
-const P1_DETAIL = { order: { ...P1, status: 'Terminée', pickup_code: 'AB12CD', messages: [{ body: 'Bonjour secret banc' }] } };
+const P1_DETAIL = { order: { ...P1, status: 'À retirer', pickup_code: 'AB12CD', messages: [{ body: 'Bonjour secret banc' }] } };
 const P3_SANS_ID = { title: 'Paire sans identité', price: { amount: '12.00', currency_code: 'EUR' }, tracking_number: 'MR00000003', status: 'En livraison', role: 'buyer' };
 const P4_VENTE = { transaction_id: 9100000004, item_id: 8100000004, title: 'Une VENTE', price: { amount: '40.00', currency_code: 'EUR' }, role: 'seller' };
 const P5_GBP = { transaction_id: 9100000005, item_id: 8100000005, title: 'Paire en livres', price: { amount: '30.00', currency_code: 'GBP' }, role: 'buyer' };
@@ -116,7 +116,7 @@ async function juger(ext, src, { navigateur = true } = {}) {
   const a1 = A['tx:9100000001'] || {};
   ok(a1.prixC === 2563 && !a1.montantIncertain && (a1.items || []).join() === '8100000001', 'A · prix sûr ou article perdu : ' + JSON.stringify(a1));
   ok(a1.suivi === 'MR00000001' && a1.point === 'Relais banc' && a1.codeRetrait === 'AB12CD' && a1.conv === '7100000001', 'A · suivi, point, code ou conversation perdus : ' + JSON.stringify(a1));
-  ok(a1.compte === 'acheteur_banc_un' && a1.compteId === '41000001' && /Termin/.test(a1.statut || ''), 'A · compte d’achat ou statut final perdus : ' + JSON.stringify(a1));
+  ok(a1.compte === 'acheteur_banc_un' && a1.compteId === '41000001' && /retirer/.test(a1.statut || ''), 'A · compte d’achat ou statut perdus : ' + JSON.stringify(a1));
   ok(L.ecartes && L.ecartes.vente === 1 && L.ecartes['autre-devise'] === 1, 'A · vente / autre devise pas comptées : ' + JSON.stringify(L.ecartes));
   const C = L.comptes || {};
   ok(JSON.stringify(Object.keys(C).sort()) === JSON.stringify(['id:41000001', 'id:41000002']), 'B · comptes ≠ un par identifiant (pseudo seul rejoint) : ' + JSON.stringify(C));
@@ -124,17 +124,18 @@ async function juger(ext, src, { navigateur = true } = {}) {
   ok((L.ailleurs || []).includes('cdn.autre-banc.net') && !(L.ailleurs || []).some((h) => /kops\.gg$/.test(h)), 'A · hôtes d’ailleurs mal notés : ' + JSON.stringify(L.ailleurs));
   ok(F.j.vinted.length === 0 && !F.j.ailleurs.some((x) => /kops|vinted/.test(x.url)), 'E · une requête à Vinted ou à l’outil : ' + JSON.stringify([F.j.vinted.length, F.j.ailleurs]));
   // B : le même achat relu par la PAGE affichée (prix incertain) ; un complément pour un achat inconnu ; un pseudo seul.
-  await F.envoyer({ from: 'vrm-tiers', action: 'achats', achats: [{ cle: 'tx:9100000001', tx: '9100000001', items: ['8100000001'], source: 'page', prixC: 2600, montantIncertain: true, devise: 'EUR', nb: 1, statut: 'À retirer' }],
+  await F.envoyer({ from: 'vrm-tiers', action: 'achats', achats: [{ cle: 'tx:9100000001', tx: '9100000001', items: ['8100000001'], source: 'page', prixC: 2600, montantIncertain: true, devise: 'EUR', nb: 1, statut: 'En livraison' }, { titre: 'Sans identité forgé', prixC: 999, devise: 'EUR' }],
     complements: [{ cle: 'tx:9199999999', codeRetrait: 'ZZ99' }, { cle: 'item:8100000006', photo: 'https://images.banc.invalid/p6.jpg' }], comptes: [{ pseudo: 'acheteur_banc_un', id: '', etat: '' }], ecartes: { 'sans-identite': 2 }, inconnue: '' }, SENDER);
   const L2 = F.lignes[LIGNE] || {};
   ok(Object.keys(L2.achats || {}).length === 2, 'B · un achat en double, ou créé par un complément : ' + JSON.stringify(Object.keys(L2.achats || {})));
   const b1 = (L2.achats || {})['tx:9100000001'] || {};
-  ok(b1.prixC === 2563 && !b1.montantIncertain && /Termin/.test(b1.statut || ''), 'B · le prix sûr ou le statut final remplacé par la page : ' + JSON.stringify(b1));
+  ok(b1.prixC === 2563 && !b1.montantIncertain && /retirer/.test(b1.statut || ''), 'B · le prix sûr remplacé par la page, ou le statut a reculé : ' + JSON.stringify(b1));
   ok(((L2.achats || {})['tx:9100000006'] || {}).photo === 'https://images.banc.invalid/p6.jpg', 'B · le complément par id d’article exact n’a pas complété');
   ok(Object.keys(L2.comptes || {}).length === 2 && L2.ecartes && L2.ecartes['sans-identite'] === 2, 'B · compte dédoublé par le pseudo, ou « à relier » pas compté : ' + JSON.stringify([L2.comptes, L2.ecartes]));
   // C : aucun secret, nulle part.
   ok(fuite(JSON.stringify(F.lignes) + JSON.stringify(F.store)).length === 0, 'C · un secret rangé : ' + fuite(JSON.stringify(F.lignes) + JSON.stringify(F.store)).join(', '));
-  ok(fuite(JSON.stringify(P.envoisRelais)).length === 0, 'C · un secret sorti de la page : ' + fuite(JSON.stringify(P.envoisRelais)).join(', '));
+  ok(fuite(JSON.stringify(P.posts)).length === 0, 'C · un secret posté par la page : ' + fuite(JSON.stringify(P.posts)).join(', '));
+  ok(fuite(JSON.stringify(P.envoisRelais)).length === 0, 'C · un secret sorti du relais : ' + fuite(JSON.stringify(P.envoisRelais)).join(', '));
   // Origine : un onglet Vinted ou une autre extension ne range rien.
   const avant = JSON.stringify(F.lignes[LIGNE]);
   const r1 = await F.envoyer({ from: 'vrm-tiers', action: 'achats', achats: [{ tx: '9100000099', items: ['8100000099'], devise: 'EUR' }], complements: [], comptes: [], ecartes: {} }, { id: 'x', tab: { id: 7, url: 'https://www.vinted.fr/' }, frameId: 0 });
@@ -369,7 +370,7 @@ const MUTATIONS = [
   ['page : autre devise gardée', 'ext', 'tiers-forme.js', "    if (devises.some((d) => d && d !== 'EUR')) return { ecarte: 'autre-devise' };", '', false],
   ['page : e-mail lu comme pseudo', 'ext', 'tiers-forme.js', "  const pseudoDe = (v) => { const t = txt(v, 40); return RE_PSEUDO.test(t) && !/@/.test(t) ? t : ''; };", "  const pseudoDe = (v) => { const t = txt(v, 40); return t; };", false],
   ['app : achat sans identité montré', 'src', 'kopsCapte.js', '  if (!o.tx && !o.items) return null;\n  o.cle', "  if (!o.tx && !o.items) o.items = ['0000'];\n  o.cle", false],
-  ['app : compte dédoublé', 'src', 'comptesAjoutes.js', '      if (deja) { if (via)', '      if (false) { if (via)', false],
+  ['app : compte dédoublé', 'src', 'comptesAjoutes.js', [['      if (deja) { if (via)', '      if (false) { if (via)'], ['    if (index.has(k)) { if (via', '    if (false) { if (via']], null, false],
   ['app : CSV lu à l’heure UTC', 'src', 'importAchatsCsv.js', 'export function heureParis(an, mois, jour, h = 0, mi = 0, se = 0) {', 'export function heureParis(an, mois, jour, h = 0, mi = 0, se = 0) { return Date.UTC(an, mois - 1, jour, h, mi, se);', false],
   ['parcours : onglet d’action cliqué', 'ext', 'tiers-parcours.js', "  const INTERDIT_ONGLET = /acheter|", '  const INTERDIT_ONGLET = /$^|', true],
   ['parcours : lien d’action d’une rangée suivi', 'ext', 'tiers-parcours.js', ' && !RE_CHEMIN_ACTION.test(u.pathname + u.search)', '', true],
@@ -397,9 +398,11 @@ const MUTATIONS = [
       fs.cpSync(src, s2, { recursive: true });
       fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
       const cible = path.join(ou === 'ext' ? e2 : s2, f);
-      const s = fs.readFileSync(cible, 'utf8');
-      if (!s.includes(a)) { console.log('  ? mutation « ' + nom + ' » : ancre introuvable'); continue; }
-      fs.writeFileSync(cible, s.replace(a, b));
+      let s = fs.readFileSync(cible, 'utf8');
+      const paires = Array.isArray(a) ? a : [[a, b]];
+      if (paires.some(([x]) => !s.includes(x))) { console.log('  ? mutation « ' + nom + ' » : ancre introuvable'); continue; }
+      for (const [x, y] of paires) s = s.replace(x, y);
+      fs.writeFileSync(cible, s);
       let k; try { k = await juger(e2, s2, { navigateur: nav }); } catch (e) { k = ['exception : ' + e.message]; }
       if (k.length) { rouges++; console.log('  ✓ mutation « ' + nom + ' » ⇒ rouge (' + k[0].slice(0, 100) + ')'); }
       else console.log('  ✗ mutation « ' + nom + ' » ⇒ VERT (l’audit ne la voit pas)');
