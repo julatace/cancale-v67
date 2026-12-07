@@ -12,5 +12,10 @@ export default {
   "kops.adresse.n": "{n} purchase(s)",
   "kops.adresse.double": "{n} address(es) on two accounts: nothing linked",
   "kops.adresse.deux": "{n} account(s) with two addresses: nothing linked",
-  "kops.pourquoi3": "An account’s e-mail address links its Vinted e-mails to that account. An address seen on two accounts links nothing."
+  "kops.pourquoi3": "An account’s e-mail address links its Vinted e-mails to that account. An address seen on two accounts links nothing.",
+  "kops.lecteur.grande": "Read by the VRM extension",
+  "kops.lecteur.petite": "Read by the small “VRM Kops” extension",
+  "kops.lecteur.secours": "Backup: the small one stopped answering, the main one took over",
+  "kops.lecteur.personne": "No extension is reading Kops right now",
+  "kops.lecteur.dernier": "Last sign at {quand}"
 };

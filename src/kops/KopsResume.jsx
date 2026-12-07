@@ -7,7 +7,7 @@ import { tr, date as dateLoc, heure as heureLoc } from '../i18n/index.js';
 import { Groupe, Rangee } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 
-export function KopsResume({ resume, Icon }) {
+export function KopsResume({ resume, lecteur, Icon }) {
   if (resume === undefined) return null;
   if (resume && !resume.lignes && !resume.comptes) return null;
   const n = (v) => (resume == null ? '—' : String(v));
@@ -28,6 +28,11 @@ export function KopsResume({ resume, Icon }) {
         <Rangee titre={tr('kops.adresse.double', { n: resume.doubles.length })} sousTitre={resume.doubles.join(', ')} attrs={{ 'data-kops-doubles': String(resume.doubles.length) }}/>) : null}
       {resume && Array.isArray(resume.comptesDoubles) && resume.comptesDoubles.length ? (
         <Rangee titre={tr('kops.adresse.deux', { n: resume.comptesDoubles.length })} sousTitre={resume.comptesDoubles.join(', ')} attrs={{ 'data-kops-comptes-doubles': String(resume.comptesDoubles.length) }}/>) : null}
+      {/* (7 déc., « fait une intermediaire ») qui lit : la grande ou la petite ; le secours qui a pris le relais ; personne. */}
+      {lecteur ? (
+        <Rangee titre={lecteur.lit ? tr('kops.lecteur.' + lecteur.qui) : tr('kops.lecteur.personne')}
+          sousTitre={lecteur.secours ? tr('kops.lecteur.secours') : (!lecteur.lit && lecteur.bat ? tr('kops.lecteur.dernier', { quand: heureLoc(lecteur.bat) }) : undefined)}
+          attrs={{ 'data-kops-lecteur': lecteur.lit ? lecteur.qui : 'personne', 'data-kops-secours': lecteur.secours ? 'oui' : 'non' }}/>) : null}
       {resume && resume.maj ? <Rangee titre={tr('kops.maj', { quand: dateLoc(resume.maj, { day: 'numeric', month: 'long' }) + ' ' + heureLoc(resume.maj) })} attrs={{ 'data-kops-maj': '' }}/> : null}
       <Rangee icone={Icon ? <Icon name="link" size={20}/> : null} titre={tr('kops.ouvrir')} fin="chevron"
         onClick={() => { try { window.open('https://kops.gg/purchases', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-ouvrir': '' }}/>

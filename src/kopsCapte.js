@@ -124,6 +124,21 @@ export function comptesDeLignesTiers(lignes) {
 }
 
 // Le tableau « Kops : N comptes, N achats lus, N à relier » (à relier = rangées vues SANS identité : « ouvre la commande »).
+// ═══════════════════════════════════════════════════════════════════════════
+// QUI LIT L'OUTIL (7 déc., Julien : « fait une intermediaire » ; « juste comme ca si la petite marche pas grande on perd
+// pas de temps ») — la GRANDE (l'extension VRM) ou la PETITE (« VRM Kops ») : une seule à la fois, le tour `kops_lecteur`
+// (vinted-sync-extension/background.js `tiersDecisionTour`). Un tour sans battement depuis 4 min est libre : l'autre reprend.
+// row : { qui, bat, depuis, secours } projetés de la ligne ; `null` (pas su) ⇒ `null` ; aucune ligne ⇒ { qui: '' }.
+export const TOUR_KOPS_MS = 4 * 60 * 1000;
+export function lecteurKops(row, maintenant = Date.now()) {
+  if (row === null || row === undefined) return row === null ? null : undefined;
+  const r = row && typeof row === 'object' ? row : {};
+  const qui = r.qui === 'petite' || r.qui === 'grande' ? r.qui : '';
+  const bat = Number(r.bat) || 0;
+  const lit = !!qui && bat > maintenant - TOUR_KOPS_MS && bat <= maintenant + 60000;
+  return { qui, lit, secours: lit && qui === 'grande' && (r.secours === true || r.secours === 'true'), depuis: Number(r.depuis) || null, bat: bat || null };
+}
+
 export function resumeTiers(lignes, via = 'kops') {
   if (!Array.isArray(lignes)) return null;
   const L = lignes.filter((l) => viaDeLigne(l && l.id) === via);
@@ -132,7 +147,9 @@ export function resumeTiers(lignes, via = 'kops') {
   const aRelier = L.reduce((n, l) => Math.max(n, Number(l && l.ecartes && l.ecartes['sans-identite']) || 0), 0);
   const maj = L.map((l) => Date.parse((l && l.capturedAt) || '') || 0).reduce((a, b) => Math.max(a, b), 0) || null;
   const ad = comptesAdressesKops(L, via) || { rangs: [], doubles: [], comptesDoubles: [] };
-  return { lignes: L.length, comptes: comptes.length, achats: Object.keys(achats).length, aRelier, maj, adresses: ad.rangs, doubles: ad.doubles, comptesDoubles: ad.comptesDoubles };
+  const derniere = L.slice().sort((a, b) => (Date.parse((b && b.capturedAt) || '') || 0) - (Date.parse((a && a.capturedAt) || '') || 0))[0];
+  const lecteur = derniere && (derniere.lecteur === 'petite' || derniere.lecteur === 'grande') ? derniere.lecteur : '';
+  return { lignes: L.length, comptes: comptes.length, achats: Object.keys(achats).length, aRelier, maj, lecteur, adresses: ad.rangs, doubles: ad.doubles, comptesDoubles: ad.comptesDoubles };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

@@ -12,5 +12,10 @@ export default {
   "kops.adresse.n": "{n} Kauf/Käufe",
   "kops.adresse.double": "{n} Adresse(n) auf zwei Konten: nichts verknüpft",
   "kops.adresse.deux": "{n} Konto/Konten mit zwei Adressen: nichts verknüpft",
-  "kops.pourquoi3": "Die E-Mail-Adresse eines Kontos verknüpft seine Vinted-E-Mails mit diesem Konto. Eine Adresse auf zwei Konten verknüpft nichts."
+  "kops.pourquoi3": "Die E-Mail-Adresse eines Kontos verknüpft seine Vinted-E-Mails mit diesem Konto. Eine Adresse auf zwei Konten verknüpft nichts.",
+  "kops.lecteur.grande": "Von der VRM-Erweiterung gelesen",
+  "kops.lecteur.petite": "Von der kleinen Erweiterung „VRM Kops“ gelesen",
+  "kops.lecteur.secours": "Ersatz: die kleine antwortet nicht mehr, die große hat übernommen",
+  "kops.lecteur.personne": "Gerade liest keine Erweiterung Kops",
+  "kops.lecteur.dernier": "Letztes Lebenszeichen um {quand}"
 };

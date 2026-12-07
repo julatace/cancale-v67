@@ -132,6 +132,8 @@
   }
   async function majPastille() {
     const r = await demander('etat');
+    // 7 déc. : l'AUTRE extension VRM lit l'outil (grande ou petite) ⇒ celle-ci se tait : aucune pastille (la sienne suffit).
+    if (r && r.tais) { try { if (pastille) pastille.remove(); } catch (_) {} pastille = null; pastilleEtat = ''; return; }
     poserPastille(r && r.parcours ? r.parcours : null);
   }
 

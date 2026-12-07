@@ -12,5 +12,10 @@ export default {
   "kops.adresse.n": "{n} acquisto/i",
   "kops.adresse.double": "{n} indirizzo/i su due account: niente collegato",
   "kops.adresse.deux": "{n} account con due indirizzi: niente collegato",
-  "kops.pourquoi3": "L’indirizzo e-mail di un account collega le sue e-mail Vinted a quell’account. Un indirizzo visto su due account non collega nulla."
+  "kops.pourquoi3": "L’indirizzo e-mail di un account collega le sue e-mail Vinted a quell’account. Un indirizzo visto su due account non collega nulla.",
+  "kops.lecteur.grande": "Letto dall’estensione VRM",
+  "kops.lecteur.petite": "Letto dalla piccola estensione «VRM Kops»",
+  "kops.lecteur.secours": "Riserva: la piccola non risponde più, la grande ha preso il posto",
+  "kops.lecteur.personne": "Nessuna estensione legge Kops ora",
+  "kops.lecteur.dernier": "Ultimo segnale alle {quand}"
 };

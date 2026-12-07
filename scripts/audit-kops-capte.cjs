@@ -166,11 +166,11 @@ async function juger(ext, src, { navigateur = true } = {}) {
   let ko2 = true;
   const F2 = await fondAllume(ext, { lectureKO: (u) => ko2 && /achats_tiers/.test(u) });
   F2.lignes[LIGNE] = { type: 'achats_tiers', achats: { 'tx:9100000042': { cle: 'tx:9100000042', tx: '9100000042', items: ['8100000042'], titre: 'Rangé par un autre appareil' } }, comptes: {} };
-  const d0 = JSON.stringify(F2.lignes);
+  const d0 = JSON.stringify(F2.lignes[LIGNE]);   // (7 déc.) la ligne du tour `kops_lecteur`, elle, est écrite : c'est la ligne des achats qui compte
   const P2 = pageOutil(ext);
   await P2.win.fetch('https://api.kops.gg/v1/purchases?page=1'); await attendre(40);
   let n2 = await transmettre(F2, P2);
-  ok(JSON.stringify(F2.lignes) === d0, 'D · lecture ratée : la base a été écrite');
+  ok(JSON.stringify(F2.lignes[LIGNE]) === d0, 'D · lecture ratée : la base a été écrite');
   ko2 = false;
   await P2.win.fetch('https://api.kops.gg/v1/purchases?page=2'); await attendre(40);
   await transmettre(F2, P2, n2);

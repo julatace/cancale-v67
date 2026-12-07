@@ -14540,7 +14540,8 @@ function surAlarme(a) {
   else if (a.name === 'vrm-session') lance('session', () => loadSession().then(s => { if (s) return authToken(); }));
   else if (a.name === 'vrm-reseau') lance('reseau', () => viderFilesEnAttente());   // 5.376 : et les captures en attente   // 5.371 : la file « en attente de réseau »
   else if (a.name === 'vrm-photos') lance('photos', () => tickPhotos());
-  else if (a.name === TIERS_ALARME) lance('tiersrelecture', () => tiersRelectureTick());   // 5.572 : la relecture de fond de l'outil de ses comptes d'achat
+  else if (a.name === TIERS_ALARME) lance('tiersrelecture', () => tiersRelectureTick());
+  else if (a.name === TIERS_BATTEMENT) lance('tiersbattement', () => tiersBattement());   // 7 déc. : le tour entre la grande et la petite   // 5.572 : la relecture de fond de l'outil de ses comptes d'achat
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
   else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
@@ -54490,7 +54491,7 @@ const TIERS_OUTILS = [
   // 5.572 (7 déc.) : l'outil de ses comptes d'achat vit sur ce domaine (pages vues sur ses photos : /inbox, /accounts,
   // /purchases). Son API : relevée par la forme et les hôtes « ailleurs » (jamais devinée).
   { code: 't3', motifs: ['https://kops.gg/*', 'https://*.kops.gg/*'], re: /^(?:[a-z0-9-]+\.)*kops\.gg$/ },
-];
+].filter((o) => !globalThis.VRM_KOPS_SEUL || o.code === 't3');   // 7 déc. : le paquet « VRM Kops » (petite) ne connaît que t3
 const TIERS_MOTIFS = TIERS_OUTILS.flatMap((o) => o.motifs);
 const TIERS_ACTIF = 'vrmTiersActif';        // { on: true, at } — absent ⇒ éteint
 const TIERS_FORMES = 'vrmTiersFormes';      // { [code]: { hote, chemins: { [sig]: {...} }, ecrit } }
@@ -54538,6 +54539,7 @@ async function tiersAllumer() {
   await chrome.storage.local.set({ [TIERS_ACTIF]: { on: true, at: Date.now() }, ...(avant === 'eteint' ? { [TIERS_MODE]: 'auto' } : {}) });
   try { await chrome.storage.local.remove(TIERS_DEMANDE); } catch (_) {}
   await tiersArmerRelecture();
+  await tiersArmerBattement(true);
   noterDiag('tiers_allume');
   return { ok: true };
 }
@@ -54546,7 +54548,9 @@ async function tiersEteindre() {
   try { await chrome.storage.local.set({ [TIERS_MODE]: 'eteint' }); } catch (_) {}
   try { await chrome.storage.local.remove([TIERS_ACTIF, 'vrmTiersParcours', TIERS_DECO]); } catch (_) {}   // éteint ⇒ plus de parcours
   try { if (chrome.alarms && chrome.alarms.clear) await chrome.alarms.clear(TIERS_ALARME); } catch (_) {}
-  try { if (tiersSait()) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}
+  try { if (tiersSait() && !globalThis.VRM_KOPS_SEUL) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}   // la petite : droit obligatoire, rien à rendre
+  await tiersArmerBattement(false);
+  try { await tiersBattement(); } catch (_) {}   // éteint ⇒ le tour est RENDU tout de suite : l'autre reprend à son battement
   noterDiag('tiers_eteint');
   return { ok: true };
 }
@@ -54564,9 +54568,12 @@ async function tiersAccorder() {
   if (await tiersEnService()) {
     try { const r = await chrome.scripting.getRegisteredContentScripts({ ids: TIERS_SCRIPTS }); if (!r || r.length !== TIERS_SCRIPTS.length) await tiersEnregistrer(); } catch (_) {}
     await tiersArmerRelecture();
+    await tiersArmerBattement(true);
     return;
   }
   await tiersDesenregistrer();
+  await tiersArmerBattement(false);
+  try { await tiersBattement(); } catch (_) {}
 }
 try { chrome.runtime.onStartup.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
 try { chrome.runtime.onInstalled.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
@@ -54797,6 +54804,9 @@ async function tiersRecevoirAchats(msg, sender) {
   const outil = tiersOutilDe(hote);
   if (!outil) return { ok: false, code: 'hote' };
   if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
+  // 7 déc. (« fait une intermediaire ») : la grande et la petite (« VRM Kops ») peuvent être là toutes les deux — UNE seule
+  // range ce qu'elle lit (le tour `kops_lecteur`), l'autre se tait (et le dit dans sa fenêtre / son panneau).
+  if (!(await tiersJeLis())) return { ok: true, tais: true, code: 'autre-lit' };
   const pq = tiersPaquet(msg);
   // Une capture d'achats ou de comptes : l'outil est connecté ⇒ la déconnexion notée est levée (elle sera redite si elle revient).
   if (pq.achats.length || pq.comptes.length) { try { await chrome.storage.local.remove(TIERS_DECO); } catch (_) {} }
@@ -54864,7 +54874,7 @@ async function tiersRangerAchats(code, q) {
   tout[code] = o;
   try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {}
   if (!change && o.ecrit) return { ok: true, ecrit: false, n: Object.keys(o.achats).length };
-  const data = { type: 'achats_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, n: Object.keys(o.achats).length, nComptes: Object.keys(o.comptes).length,
+  const data = { type: 'achats_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, lecteur: tiersQui(), n: Object.keys(o.achats).length, nComptes: Object.keys(o.comptes).length,
     achats: o.achats, comptes: o.comptes, ecartes: o.ecartes, inconnues: o.inconnues.slice(-20), ailleurs: o.ailleurs.slice(-15) };
   const r = await supabaseUpsert('app_data', [{ id, data }], 'id');
   noterDiag(r === false ? 'tiers_achats_rates' : 'tiers_achats_ranges');
@@ -54981,7 +54991,7 @@ async function tiersFermerOnglet(p) { if (p && p.fermer && p.tabId != null) { tr
 async function tiersLancer(o) {
   if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
   const p = await tiersParcoursLire();
-  const reprise = o.reprendre && p && p.etat !== 'fini' ? p : null;
+  const reprise = o.point && typeof o.point === 'object' ? { ...o.point, tabId: null } : o.reprendre && p && p.etat !== 'fini' ? p : null;
   const etapes = reprise && Array.isArray(reprise.etapes) && reprise.etapes.length ? reprise.etapes : (o.etapes || TIERS_ETAPES.map((e) => e.id));
   const liste = tiersEtapesDe({ etapes });
   let tabId = reprise && reprise.tabId;
@@ -55004,7 +55014,10 @@ async function tiersParcours(msg, sender) {
   const ongletDe = () => (sender && sender.tab ? sender.tab.id : null);
   const dOutil = () => { try { return !!(sender && sender.tab && tiersOutilDe(new URL(String(sender.tab.url || '')).hostname.toLowerCase())); } catch (_) { return false; } };
   // Reprendre depuis la pastille de SON onglet (`fond`) : l'onglet de lecture reste derrière.
-  if (quoi === 'lancer' || quoi === 'reprendre') return tiersLancer({ reprendre: quoi === 'reprendre', actif: !(msg && msg.fond === true) });
+  if (quoi === 'lancer' || quoi === 'reprendre') {
+    if (!(await tiersJeLis())) return { ok: false, code: 'autre-lit' };   // l'autre extension VRM lit : elle a SA pastille
+    return tiersLancer({ reprendre: quoi === 'reprendre', actif: !(msg && msg.fond === true) });
+  }
   if (quoi === 'pause' || quoi === 'arreter') {
     if (!p) return { ok: true, parcours: null };
     const v = { ...p, etat: quoi === 'pause' ? 'pause' : 'arrete', maj: Date.now(), ...(quoi === 'arreter' ? { arretPar: 'lui' } : {}) };
@@ -55018,6 +55031,7 @@ async function tiersParcours(msg, sender) {
     if (tab == null || !dOutil() || (p && tab === p.tabId)) return { ok: true, go: false, code: 'onglet' };
     try { await chrome.storage.local.remove(TIERS_DECO); } catch (_) {}   // une page connectée : la déconnexion est levée
     if ((await tiersMode()) === 'eteint' || !(await tiersEnService())) return { ok: true, go: false, code: 'eteint' };
+    if (!(await tiersJeLis())) return { ok: true, go: false, code: 'autre-lit', tais: true };   // l'autre lit : pas de pastille ici
     if (tiersVivantFrais(p)) return { ok: true, go: false, code: 'deja' };
     if (p && p.visiteTab === tab) return { ok: true, go: false, code: 'visite' };   // une fois par visite (arrêté, en pause ou fini)
     if (p && p.etat === 'fini' && Date.now() - (Number(p.fin) || 0) < TIERS_APRES_FINI_MS) return { ok: true, go: false, code: 'recent' };
@@ -55030,7 +55044,7 @@ async function tiersParcours(msg, sender) {
     let d = null; try { d = (await chrome.storage.local.get(TIERS_DECO))[TIERS_DECO]; } catch (_) {}
     const dit = !!(d && d.dit);
     try { await chrome.storage.local.set({ [TIERS_DECO]: { at: (d && d.at) || Date.now(), dit: true } }); } catch (_) {}
-    if (!dit) { await tiersNotifier(TIERS_NOTIF_DECO, 'deco'); noterDiag('tiers_deconnecte'); }
+    if (!dit && (await tiersJeLis())) { await tiersNotifier(TIERS_NOTIF_DECO, 'deco'); noterDiag('tiers_deconnecte'); }   // une seule des deux le dit
     if (p && p.etat === 'marche') { await tiersParcoursPoser({ ...p, etat: 'arrete', arretPar: 'deco', maj: Date.now() }); await tiersFermerOnglet(p); }
     return { ok: true, dit: !dit };
   }
@@ -55038,6 +55052,8 @@ async function tiersParcours(msg, sender) {
   if (quoi === 'page') {
     if (!p || ongletDe() == null || ongletDe() !== p.tabId) return { ok: true, go: false, dedie: false };
     if (p.etat === 'fini' || !(await tiersEnService())) return { ok: true, go: false, dedie: true };
+    // Le tour est passé à l'autre pendant la lecture : on s'arrête (elle reprend au point noté), l'onglet de fond se ferme.
+    if (p.etat === 'marche' && !(await tiersJeLis())) { await tiersParcoursPoser({ ...p, etat: 'arrete', arretPar: 'autre', maj: Date.now() }); await tiersFermerOnglet(p); return { ok: true, go: false, dedie: true, code: 'autre-lit' }; }
     const liste = tiersEtapesDe(p);
     const e = liste[Math.min(Number(p.etape) || 0, liste.length - 1)];
     return { ok: true, dedie: true, go: p.etat === 'marche', etat: p.etat, etape: p.etape, nEtapes: liste.length, id: e.id, chemin: e.chemin, commandes: e.commandes, onglet: p.onglet || 0, page: p.page || 0, ligne: p.ligne || 0, lus: p.lus || 0, finies: e.commandes ? await tiersFinies(p.code || 't3') : [] };
@@ -55055,6 +55071,7 @@ async function tiersParcours(msg, sender) {
     const suite = v.etat === 'marche' ? TIERS_PARCOURS_ORIGINE + liste[v.etape].chemin : '';
     return { ok: true, etat: v.etat, suite: quoi === 'etapeFinie' ? suite : '' };
   }
+  if (await tiersEnService() && !(await tiersJeLis())) return { ok: true, parcours: null, tais: true };
   return { ok: true, parcours: p };
 }
 // La relecture de fond (mode 'auto') : réveil 20–40 min au hasard ; chaque réveil réarme le suivant.
@@ -55065,6 +55082,7 @@ async function tiersRelectureTick(maintenant = Date.now()) {
   if (!/^[0-9a-f-]{20,40}$/i.test(ownerDeSession(await loadSession()))) return { ok: true, rien: 'session' };
   let d = null; try { d = (await chrome.storage.local.get(TIERS_DECO))[TIERS_DECO]; } catch (_) {}
   if (d) return { ok: true, rien: 'deconnecte' };
+  if (!(await tiersJeLis())) return { ok: true, rien: 'autre-lit' };
   const p = await tiersParcoursLire();
   if (tiersVivantFrais(p, maintenant)) return { ok: true, rien: 'deja' };
   if (p && p.etat === 'marche') { await tiersParcoursPoser({ ...p, etat: 'arrete', arretPar: 'mort', maj: maintenant }); await tiersFermerOnglet(p); }
@@ -55072,6 +55090,109 @@ async function tiersRelectureTick(maintenant = Date.now()) {
   let ouverts = []; try { ouverts = await chrome.tabs.query({ url: TIERS_MOTIFS }); } catch (_) { return { ok: true, rien: 'onglets' }; }
   if (Array.isArray(ouverts) && ouverts.length) return { ok: true, rien: 'ouvert' };
   return tiersLancer({ reprendre: false, actif: false, fermer: true, etapes: ['achats'], auto: 'relecture' });
+}
+
+// ══ 7 déc. — DEUX PAQUETS, UN SEUL LECTEUR (Julien : « fait une intermediaire » ; « juste comme ca si la petite marche pas
+// grande on perd pas de temps ») ══════════════════════════════════════════════════════════════════════════════════════
+// La GRANDE (l'extension VRM complète) et la PETITE (« VRM Kops », fabriquée par scripts/zip-extension.cjs depuis CE fichier :
+// `globalThis.VRM_KOPS_SEUL`) savent toutes deux lire l'outil. Une seule lit à la fois pour un compte VRM : le TOUR, ligne
+// `kops_lecteur` (comparer-échanger sur `rev`, `modifierLigneCas`). Chacune bat toutes les minutes (`vrm-tiers-battement`) :
+//   · celle qui tient le tour le renouvelle (et publie le POINT de sa lecture en cours : étape, onglet, page, rangée) ;
+//   · un tour sans battement depuis TIERS_TOUR_MS (4 min) est libre : l'autre le prend SEULE, sans clic, et reprend la
+//     lecture au point noté ; elle relit la ligne des achats avant d'écrire (aucun achat perdu, aucun doublon : identités) ;
+//   · la PETITE a la priorité : présente et en état de lire, elle prend le tour à la grande ;
+//   · ne peut plus lire (éteinte, droit retiré, déconnectée de VRM, l'outil déconnecté) ⇒ le tour est RENDU (`bat: 0`) ;
+//     désinstallée, désactivée, en panne ⇒ plus de battement, le tour expire seul ;
+//   · `secours` : la grande lit alors qu'une petite a été vue ces dernières 24 h ⇒ l'app le dit.
+// « Pas su » (base injoignable) ⇒ on ne lit pas (on ne pourrait pas ranger de toute façon).
+const TIERS_LIGNE_TOUR = 'kops_lecteur';
+const TIERS_TOUR_LOCAL = 'vrmTiersTour';           // { lis, at, qui, secours } — le dernier battement de CETTE extension
+const TIERS_INST = 'vrmTiersInst';                 // l'identifiant de CETTE installation (hasard, jamais une personne)
+const TIERS_BATTEMENT = 'vrm-tiers-battement';
+const TIERS_TOUR_MS = 4 * 60 * 1000;
+const TIERS_PETITE_VUE_MS = 24 * 3600 * 1000;
+const TIERS_POINT_MS = 30 * 60 * 1000;             // un point de reprise de plus de 30 min ne se reprend pas
+const tiersQui = () => (globalThis.VRM_KOPS_SEUL ? 'petite' : 'grande');
+async function tiersInstallation() {
+  try {
+    const v = (await chrome.storage.local.get(TIERS_INST))[TIERS_INST];
+    if (typeof v === 'string' && /^[0-9a-f]{16,32}$/.test(v)) return v;
+    const a = new Uint8Array(12); crypto.getRandomValues(a);
+    const n = Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+    await chrome.storage.local.set({ [TIERS_INST]: n });
+    return n;
+  } catch (_) { return ''; }
+}
+// Le point d'une lecture EN COURS (jamais une lecture arrêtée par lui, en pause ou finie : on ne la relance pas contre lui).
+function tiersPointDe(p) {
+  if (!p || p.etat !== 'marche') return null;
+  return { etapes: Array.isArray(p.etapes) ? p.etapes.slice(0, 5) : null, etape: Number(p.etape) || 0, onglet: Number(p.onglet) || 0, page: Number(p.page) || 0, ligne: Number(p.ligne) || 0, at: Number(p.maj) || 0, etat: 'marche' };
+}
+// La décision, PURE (la ligne lue, moi, puis-je lire, maintenant, mon point) ⇒ { ecrire, data, lis, prise, secours, point }.
+function tiersDecisionTour(d0, moi, peut, t, point) {
+  const d = d0 && typeof d0 === 'object' ? d0 : {};
+  const h = d.tenant && typeof d.tenant === 'object' ? d.tenant : null;
+  const frais = !!(h && h.inst && Number(h.bat) > t - TIERS_TOUR_MS && Number(h.bat) <= t + 60000);
+  const moiTiens = !!(h && moi.inst && h.inst === moi.inst);
+  const petiteVue = moi.qui === 'petite' && peut ? t : (Number(d.petiteVue) || 0);
+  const secours = moi.qui === 'grande' && petiteVue > t - TIERS_PETITE_VUE_MS;
+  const base = { ...d, v: CODE_VERSION, petiteVue };
+  if (!moi.inst) return { ecrire: false, lis: false };
+  if (!peut) {
+    if (moiTiens && frais) return { ecrire: true, lis: false, data: { ...base, tenant: { ...h, bat: 0, rendu: t }, point: tiersPointDe(null) } };
+    return { ecrire: false, lis: false, tenant: h };
+  }
+  if (moiTiens && frais) return { ecrire: true, lis: true, secours, data: { ...base, tenant: { ...h, bat: t, secours }, point } };
+  if (!frais || (moi.qui === 'petite' && h.qui === 'grande')) {
+    const vieux = d.point && typeof d.point === 'object' && d.point.etat === 'marche' && Number(d.point.at) > t - TIERS_POINT_MS ? d.point : null;
+    return { ecrire: true, lis: true, prise: true, secours, de: h ? String(h.qui || '') : '', point: moiTiens ? null : vieux,
+      data: { ...base, tenant: { inst: moi.inst, qui: moi.qui, bat: t, depuis: t, secours, de: h && !moiTiens ? String(h.qui || '') : '' }, point: vieux } };
+  }
+  if (moi.qui === 'petite' && !(Number(d.petiteVue) > t - 60000)) return { ecrire: true, lis: false, data: base, tenant: h };
+  return { ecrire: false, lis: false, tenant: h };
+}
+async function tiersArmerBattement(on) {
+  try {
+    if (!chrome.alarms || !chrome.alarms.create) return;
+    if (!on) { if (chrome.alarms.clear) await chrome.alarms.clear(TIERS_BATTEMENT); return; }
+    const deja = chrome.alarms.get ? await chrome.alarms.get(TIERS_BATTEMENT) : null;
+    if (!deja) chrome.alarms.create(TIERS_BATTEMENT, { periodInMinutes: 1 });
+  } catch (_) {}
+}
+let _tiersTourFil = Promise.resolve();
+async function tiersBattement() {
+  const p = _tiersTourFil.then(() => tiersBattementSeul());
+  _tiersTourFil = p.catch(() => {});
+  return p;
+}
+async function tiersBattementSeul() {
+  let deco = null; try { deco = (await chrome.storage.local.get(TIERS_DECO))[TIERS_DECO]; } catch (_) {}
+  const session = await loadSession();
+  const peut = (await tiersEnService()) && !deco && !!(session && !session.mort && /^[0-9a-f-]{20,40}$/i.test(ownerDeSession(session)));
+  const moi = { inst: await tiersInstallation(), qui: tiersQui() };
+  const parcours = await tiersParcoursLire();
+  let dec = null;
+  const r = session && !session.mort ? await modifierLigneCas(TIERS_LIGNE_TOUR, (d0) => { dec = tiersDecisionTour(d0, moi, peut, Date.now(), tiersPointDe(parcours)); return dec.ecrire ? dec.data : undefined; }) : null;
+  const lis = !!(dec && dec.lis && (r === true || (r === false && !dec.ecrire)));
+  const local = { lis, at: Date.now(), qui: moi.qui, secours: !!(dec && dec.secours && lis), autre: !lis && dec && dec.tenant && dec.tenant.qui ? String(dec.tenant.qui) : '', pasSu: r === null };
+  try { await chrome.storage.local.set({ [TIERS_TOUR_LOCAL]: local }); } catch (_) {}
+  if (lis && dec.prise) {
+    // Le tour vient d'arriver ici : la ligne des achats sera RELUE avant toute écriture (l'autre a pu en ranger).
+    try { const tout = (await chrome.storage.local.get(TIERS_ACHATS))[TIERS_ACHATS]; if (tout && typeof tout === 'object') { for (const k of Object.keys(tout)) if (tout[k] && typeof tout[k] === 'object') tout[k].base = false; await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } } catch (_) {}
+    noterDiag('tiers_tour_pris_' + (dec.de || 'libre'));
+    // La lecture que l'autre avait en cours reprend ICI, au point noté (onglet de fond, refermé à la fin), mode automatique.
+    if (dec.point && (await tiersMode()) === 'auto' && !tiersVivantFrais(parcours)) {
+      try { await tiersLancer({ point: dec.point, actif: false, fermer: true, auto: 'secours' }); } catch (_) {}
+    }
+  }
+  return local;
+}
+// Est-ce MOI qui lis ? Le dernier battement s'il a moins de 90 s, sinon un battement maintenant.
+async function tiersJeLis() {
+  let l = null; try { l = (await chrome.storage.local.get(TIERS_TOUR_LOCAL))[TIERS_TOUR_LOCAL]; } catch (_) {}
+  if (l && typeof l === 'object' && Date.now() - Number(l.at || 0) < 90000 && Date.now() >= Number(l.at || 0)) return !!l.lis;
+  const r = await tiersBattement();
+  return !!(r && r.lis);
 }
 // Le panneau (Paramètres) : l'état, allumer (ouvre tiers.html), éteindre.
 async function tiersCarte(msg) {
@@ -55088,6 +55209,8 @@ async function tiersCarte(msg) {
   const vu = Object.values(tout).flatMap((o) => Object.values((o && o.chemins) || {}).map((c) => c.vu || 0)).reduce((a, b) => Math.max(a, b), 0) || null;
   const cr = await tiersCompteRendu();
   const pc = await tiersParcoursLire();
-  let ext = {}; try { ext = await chrome.storage.local.get([TIERS_VU, TIERS_DECO]); } catch (_) {}
-  return { ok: true, sait: tiersSait(), on, mode: await tiersMode(), permis: await tiersPermis(), vuOutil: !!ext[TIERS_VU], deco: !!ext[TIERS_DECO], pages: n, vu, import: cr.achats || cr.comptes ? 'pret' : 'rien', achats: cr.achats, comptes: cr.comptes, sansIdentite: cr.sansIdentite, parcours: pc ? { etat: pc.etat, etape: pc.etape, n: tiersEtapesDe(pc).length, lus: pc.lus || 0, auto: pc.auto || '' } : null };
+  let ext = {}; try { ext = await chrome.storage.local.get([TIERS_VU, TIERS_DECO, TIERS_TOUR_LOCAL]); } catch (_) {}
+  const tour = ext[TIERS_TOUR_LOCAL] && typeof ext[TIERS_TOUR_LOCAL] === 'object' ? ext[TIERS_TOUR_LOCAL] : null;
+  return { ok: true, sait: tiersSait(), on, mode: await tiersMode(), permis: await tiersPermis(), vuOutil: !!ext[TIERS_VU], deco: !!ext[TIERS_DECO], pages: n, vu, import: cr.achats || cr.comptes ? 'pret' : 'rien', achats: cr.achats, comptes: cr.comptes, sansIdentite: cr.sansIdentite, parcours: pc ? { etat: pc.etat, etape: pc.etape, n: tiersEtapesDe(pc).length, lus: pc.lus || 0, auto: pc.auto || '' } : null,
+    qui: tiersQui(), lecteur: tour ? (tour.lis ? 'moi' : tour.autre ? 'autre' : 'personne') : '', secours: !!(tour && tour.secours) };
 }
