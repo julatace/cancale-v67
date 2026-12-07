@@ -26867,7 +26867,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           onImporter={()=>setImportCsvOuvert(true)}
           Retour={FermeAuRetour} Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>}/>
         </div>}
-        {importCsvOuvert && <ImportAchatsCsvFeuille onFermer={()=>setImportCsvOuvert(false)} lireExistants={()=>lireAchatsImportes({ frais: true })}
+        {importCsvOuvert && <ImportAchatsCsvFeuille onFermer={()=>setImportCsvOuvert(false)} lireExistants={()=>lireAchatsImportes({ frais: true, tiers: false })}
           lireCaptes={async () => { const res = await Promise.all(accounts.map((acc) => fetchVintedOrders(acc, 'purchased', 1, 'all', { harvestOnly: true }).catch(() => null)));
             return res.some((r) => !r || !r.ok) ? null : res.flatMap((r) => (Array.isArray(r.items) ? r.items : [])); }}
           captes={Array.isArray(buys.items) && !buys.error ? buys.items.filter((o) => o && !o._importe) : null} ecrire={ecrireAchatsImportes} Retour={FermeAuRetour}/>}
@@ -28159,7 +28159,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onglet: ongletAchat({ statut: categorieAchat(st), etape: st, statutVinted: o.status, tus: o.transaction_user_status }),
                 arriveeMs: st.step === 3 && tk && tk.status === 'available' ? (Date.parse(tk.emailAt || tk.receivedAt || '') || null) : null,
                 uid: o._acc && o._acc.vinted_user_id ? String(o._acc.vinted_user_id) : '', transpId: trLigne && trLigne.id ? String(trLigne.id) : '',
-                conv: lienConv(o) || '', vendeur: (d && d.vendeur) || '', importe: !!o._importe,
+                conv: lienConv(o) || '', vendeur: (d && d.vendeur) || '', importe: !!o._importe, via: o._via || '',
                 suivi: ls && ls.su ? { n: ls.su, lien: ls.lien || null } : null,
                 _lieu: lieuL && (lieuL.lieuNom || lieuL.lieuAdresse) ? { nom: lieuL.lieuNom || '', adresse: lieuL.lieuAdresse || '', conflit: !!lieuL.lieuConflit, pointId: (trLigne && trLigne.pointId) || '', horaires: horairesL,
                   sorte: sorteRetrait({ lieu: lieuBrut, nom: lieuL.lieuNom, consigne: tk && tk.consigne, libelleTransp: (trLigne && trLigne.libelle) || '' }) } : null,

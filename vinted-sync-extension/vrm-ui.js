@@ -29,11 +29,10 @@
   const MOTS = {
     // 5.486 — « Achats d'un autre outil Vinted » (phase 1 : la forme ; jamais le nom d'un outil dans un texte visible)
     tt_titre: { fr: "Achats d’un autre outil", en: "Purchases from another tool", es: "Compras de otra herramienta", it: "Acquisti da un altro strumento", de: "Käufe aus einem anderen Tool" },
-    tt_note: { fr: "VRM apprend la forme de ses pages, jamais leur contenu.", en: "VRM learns the shape of its pages, never their content.", es: "VRM aprende la forma de sus páginas, nunca su contenido.", it: "VRM impara la forma delle sue pagine, mai il loro contenuto.", de: "VRM lernt den Aufbau der Seiten, nie ihren Inhalt." },
+    tt_note: { fr: "VRM lit ses comptes et achats, par leur identifiant.", en: "VRM reads its accounts and purchases, by their ID.", es: "VRM lee sus cuentas y compras, por su identificador.", it: "VRM legge i suoi account e acquisti, tramite il loro ID.", de: "VRM liest dort Konten und Käufe, über ihre Kennung." },
     tt_off: { fr: "Éteint", en: "Off", es: "Apagado", it: "Spento", de: "Aus" },
     tt_on_rien: { fr: "Allumé · ouvre ses pages Achats", en: "On · open its Purchases pages", es: "Activado · abre sus páginas de compras", it: "Attivo · apri le sue pagine Acquisti", de: "An · öffne dort die Käufe" },
     tt_on_n: { fr: "Allumé · {n} page(s) apprise(s)", en: "On · {n} page(s) learned", es: "Activado · {n} página(s) aprendida(s)", it: "Attivo · {n} pagina/e appresa/e", de: "An · {n} Seite(n) gelernt" },
-    tt_import: { fr: "Import des achats : pas encore", en: "Purchase import: not yet", es: "Importación de compras: aún no", it: "Importazione acquisti: non ancora", de: "Import der Käufe: noch nicht" },
     tt_allumer: { fr: "Allumer", en: "Turn on", es: "Activar", it: "Attiva", de: "Einschalten" },
     tt_eteindre: { fr: "Éteindre", en: "Turn off", es: "Apagar", it: "Spegni", de: "Ausschalten" },
     tt_sait_pas: { fr: "Ce navigateur ne sait pas le faire.", en: "This browser cannot do it.", es: "Este navegador no puede hacerlo.", it: "Questo browser non può farlo.", de: "Dieser Browser kann das nicht." },
@@ -44,6 +43,19 @@
     tt_p_fermer: { fr: "Fermer", en: "Close", es: "Cerrar", it: "Chiudi", de: "Schließen" },
     tt_p_ok: { fr: "C’est allumé. Ouvre ses pages Achats.", en: "It is on. Open its Purchases pages.", es: "Está activado. Abre sus páginas de compras.", it: "È attivo. Apri le sue pagine Acquisti.", de: "Es ist an. Öffne dort die Käufe." },
     tt_p_refus: { fr: "Pas autorisé : rien n’est lu.", en: "Not allowed: nothing is read.", es: "No permitido: no se lee nada.", it: "Non consentito: non viene letto nulla.", de: "Nicht erlaubt: Es wird nichts gelesen." },
+    // 5.569 (`kopscapte`, `kopsparcours`) — ce qui est rangé, et « Tout lire » (jamais le nom d'un outil)
+    tt_import_n: { fr: "{a} achat(s) · {c} compte(s) rangés", en: "{a} purchase(s) · {c} account(s) saved", es: "{a} compra(s) · {c} cuenta(s) guardadas", it: "{a} acquisto/i · {c} account salvati", de: "{a} Kauf/Käufe · {c} Konto/Konten gespeichert" },
+    tt_import_rien: { fr: "Ouvre ses pages Achats et Comptes", en: "Open its Purchases and Accounts pages", es: "Abre sus páginas de compras y cuentas", it: "Apri le sue pagine Acquisti e Account", de: "Öffne dort Käufe und Konten" },
+    tt_sans_id: { fr: "{n} ligne(s) sans identité : ouvre la commande pour la relier", en: "{n} row(s) without an ID: open the order to link it", es: "{n} fila(s) sin identificador: abre el pedido para vincularlo", it: "{n} riga/e senza ID: apri l’ordine per collegarlo", de: "{n} Zeile(n) ohne Kennung: öffne die Bestellung, um sie zu verknüpfen" },
+    tt_lire_tout: { fr: "Tout lire", en: "Read everything", es: "Leer todo", it: "Leggi tutto", de: "Alles lesen" },
+    tt_pause: { fr: "Pause", en: "Pause", es: "Pausa", it: "Pausa", de: "Pause" },
+    tt_reprendre: { fr: "Reprendre", en: "Resume", es: "Reanudar", it: "Riprendi", de: "Fortsetzen" },
+    tt_arreter: { fr: "Arrêter", en: "Stop", es: "Detener", it: "Ferma", de: "Stoppen" },
+    tt_pc_marche: { fr: "VRM lit cet outil · étape {e}/{n} · {l} commande(s) lue(s)", en: "VRM is reading this tool · step {e}/{n} · {l} order(s) read", es: "VRM lee esta herramienta · paso {e}/{n} · {l} pedido(s) leído(s)", it: "VRM legge questo strumento · passo {e}/{n} · {l} ordine/i letto/i", de: "VRM liest dieses Tool · Schritt {e}/{n} · {l} Bestellung(en) gelesen" },
+    tt_pc_pause: { fr: "Lecture en pause", en: "Reading paused", es: "Lectura en pausa", it: "Lettura in pausa", de: "Lesen pausiert" },
+    tt_pc_fini: { fr: "Tout est lu", en: "Everything is read", es: "Todo leído", it: "Tutto letto", de: "Alles gelesen" },
+    tt_pc_arrete: { fr: "Lecture arrêtée", en: "Reading stopped", es: "Lectura detenida", it: "Lettura fermata", de: "Lesen gestoppt" },
+    tt_pc_note: { fr: "Lecture seule : rien acheté, rien envoyé, rien écrit.", en: "Read only: nothing bought, sent or written.", es: "Solo lectura: nada comprado, enviado ni escrito.", it: "Sola lettura: niente acquistato, inviato o scritto.", de: "Nur lesen: nichts gekauft, gesendet oder geschrieben." },
     // 5.424 — « Publier aussi sur… » (la feuille avant / après, la frise)
     ac_aussi: { fr: "Publier aussi sur…", en: "Also list on…", es: "Publicar también en…", it: "Pubblica anche su…", de: "Auch einstellen auf…" },
     pa_titre: { fr: "Publier aussi sur…", en: "Also list on…", es: "Publicar también en…", it: "Pubblica anche su…", de: "Auch einstellen auf…" },

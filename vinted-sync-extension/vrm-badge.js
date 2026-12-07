@@ -6311,10 +6311,22 @@ function vrmVerifVisible(sel) {
     lireTiers(false);
     const v = ttVue, on = !!(v && v.on);
     const etat = !v ? '' : v.sait === false ? `<p class="note5" data-tt-etat="sait-pas">${esc(TU('tt_sait_pas'))}</p>`
-      : `<div class="rg6" data-tt-etat="${on ? 'on' : 'off'}" data-tt-pages="${on ? Number(v.pages) || 0 : ''}"><span><b>${esc(on ? (v.pages ? TU('tt_on_n', { n: v.pages }) : TU('tt_on_rien')) : TU('tt_off'))}</b>${on ? `<small data-tt-import="${esc(v.import || 'pas-su')}">${esc(TU('tt_import'))}</small>` : ''}</span>${v.sait === false ? '' : `<button type="button" class="vu-btn ra6" data-tt-basculer="${on ? 'eteindre' : 'allumer'}" aria-pressed="${on}"${ttEnVol ? ' disabled' : ''}>${esc(TU(on ? 'tt_eteindre' : 'tt_allumer'))}</button>`}</div>`;
-    return `<section class="grp5" data-tiers-panneau data-tt-on="${on ? '1' : '0'}"><h3>${esc(TU('tt_titre'))}</h3><p class="note5">${esc(TU('tt_note'))}</p>${etat}</section>`;
+      : `<div class="rg6" data-tt-etat="${on ? 'on' : 'off'}" data-tt-pages="${on ? Number(v.pages) || 0 : ''}"><span><b>${esc(on ? (v.pages ? TU('tt_on_n', { n: v.pages }) : TU('tt_on_rien')) : TU('tt_off'))}</b>${on ? `<small data-tt-import="${esc(v.import || 'rien')}" data-tt-achats="${Number(v.achats) || 0}" data-tt-comptes="${Number(v.comptes) || 0}">${esc(v.achats || v.comptes ? TU('tt_import_n', { a: Number(v.achats) || 0, c: Number(v.comptes) || 0 }) : TU('tt_import_rien'))}</small>` : ''}${on && v.sansIdentite ? `<small data-tt-sans-id="${Number(v.sansIdentite)}">${esc(TU('tt_sans_id', { n: Number(v.sansIdentite) }))}</small>` : ''}</span>${v.sait === false ? '' : `<button type="button" class="vu-btn ra6" data-tt-basculer="${on ? 'eteindre' : 'allumer'}" aria-pressed="${on}"${ttEnVol ? ' disabled' : ''}>${esc(TU(on ? 'tt_eteindre' : 'tt_allumer'))}</button>`}</div>`;
+    // 5.569 (`kopsparcours`) : « Tout lire » (SON bouton), puis Pause / Reprendre / Arrêter.
+    const pc = v && v.parcours, pe = pc && pc.etat;
+    const parcours = !on ? '' : `<div class="rg6" data-tt-parcours="${esc(pe || 'aucun')}"><span><b>${esc(pe === 'marche' ? TU('tt_pc_marche', { e: (Number(pc.etape) || 0) + 1, n: 3, l: Number(pc.lus) || 0 }) : pe === 'pause' ? TU('tt_pc_pause') : pe === 'fini' ? TU('tt_pc_fini') : pe === 'arrete' ? TU('tt_pc_arrete') : TU('tt_lire_tout'))}</b><small>${esc(TU('tt_pc_note'))}</small></span>${pe === 'marche'
+      ? `<button type="button" class="vu-btn ra6" data-tt-pc="pause">${esc(TU('tt_pause'))}</button><button type="button" class="vu-btn ra6" data-tt-pc="arreter">${esc(TU('tt_arreter'))}</button>`
+      : pe === 'pause' || pe === 'arrete' ? `<button type="button" class="vu-btn ra6" data-tt-pc="reprendre">${esc(TU('tt_reprendre'))}</button><button type="button" class="vu-btn ra6" data-tt-pc="lancer">${esc(TU('tt_lire_tout'))}</button>`
+      : `<button type="button" class="vu-btn ra6" data-tt-pc="lancer">${esc(TU('tt_lire_tout'))}</button>`}</div>`;
+    return `<section class="grp5" data-tiers-panneau data-tt-on="${on ? '1' : '0'}"><h3>${esc(TU('tt_titre'))}</h3><p class="note5">${esc(TU('tt_note'))}</p>${etat}${parcours}</section>`;
   }
   function brancherTiers(R) {
+    R.querySelectorAll('[data-tt-pc]').forEach((b) => b.addEventListener('click', () => {
+      const quoi = b.getAttribute('data-tt-pc');
+      if (!/^(lancer|pause|reprendre|arreter)$/.test(quoi)) return;
+      ttEnVol = true; rendre();
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiersParcours', quoi }, () => { void chrome.runtime.lastError; ttEnVol = false; lireTiers(true); }); } catch (_) { ttEnVol = false; rendre(); }
+    }));
     R.querySelectorAll('[data-tt-basculer]').forEach((b) => b.addEventListener('click', () => {
       const quoi = b.getAttribute('data-tt-basculer') === 'eteindre' ? 'eteindre' : 'allumer';
       ttEnVol = true; rendre();

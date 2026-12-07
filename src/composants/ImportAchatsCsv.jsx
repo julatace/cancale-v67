@@ -40,7 +40,10 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, lireCap
     if (f.size > TAILLE_MAX_CSV) { setErreur(tr('aic.erreur.lourd')); return; }
     if (/\.(xlsx?|numbers|pdf)$/i.test(f.name || '')) { setErreur(tr('aic.erreur.format')); return; }
     try {
-      const rows = lireCsvAchats(decoderCsv(new Uint8Array(await f.arrayBuffer())));
+      const octets = new Uint8Array(await f.arrayBuffer());
+      // (7 déc.) Un classeur Excel (.xlsx = une archive « PK ») renommé en .csv : on ne le lit pas, on dit le geste.
+      if (octets[0] === 0x50 && octets[1] === 0x4b && octets[2] === 0x03 && octets[3] === 0x04) { setErreur(tr('aic.erreur.format')); return; }
+      const rows = lireCsvAchats(decoderCsv(octets));
       if (rows.length < 2) { setErreur(tr('aic.erreur.vide')); setFichier(null); return; }
       setFichier({ nom: f.name || '', rows });
     } catch (_) { setErreur(tr('aic.erreur.illisible')); setFichier(null); }
@@ -52,7 +55,10 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, lireCap
   const nConnus = ap ? ap.connus + ap.dejaImportes : 0;
   const importer = async () => {
     if (!ap || !ap.recs.length || !ecrire) return undefined;
-    const res = await ecrire(ap.recs);
+    // (7 déc.) L'export de son outil de comptes d'achat se nomme « kops-purchases-<onglet>-AAAA-MM-JJ » : ses achats et
+    // ses comptes sont « via Kops » (l'étiquette, jamais une identité).
+    const via = /^kops-purchases/i.test(String((fichier && fichier.nom) || '')) ? 'kops' : '';
+    const res = await ecrire(via ? ap.recs.map((r) => ({ ...r, via })) : ap.recs);
     if (res && res.ok) { setFait({ n: ap.recs.length }); return undefined; }
     throw new Error(tr('aic.erreur.ecriture'));
   };

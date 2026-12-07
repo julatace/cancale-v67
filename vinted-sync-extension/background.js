@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.565.0';
+const CODE_VERSION = '5.569.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -54529,6 +54529,7 @@ async function tiersAllumer() {
 async function tiersEteindre() {
   await tiersDesenregistrer();
   try { await chrome.storage.local.remove(TIERS_ACTIF); } catch (_) {}
+  try { await chrome.storage.local.remove('vrmTiersParcours'); } catch (_) {}   // 5.569 : éteint ⇒ plus de parcours
   try { if (tiersSait()) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}
   noterDiag('tiers_eteint');
   return { ok: true };

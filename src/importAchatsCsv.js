@@ -68,6 +68,8 @@ export const COLONNES = Object.freeze({
   totalHT:       { fr: ['total hors taxes'], en: ['total excluding tax', 'total excl tax', 'subtotal'], ignore: true },
   statut:        { fr: ['statut'], en: ['status'] },
   statutCode:    { fr: ['statut vinted code', 'code statut vinted'], en: ['vinted status code', 'status code'] },
+  // (7 déc.) l'export de son outil : « Statut (code) » = le code de statut de L'OUTIL (ex. ready_for_pickup), lu comme un groupe.
+  codeStatut:    { fr: ['statut code', 'code du statut'], en: ['status key', 'status slug'] },
   etapeCode:     { fr: ['etape code', 'code etape'], en: ['step code', 'stage code'] },
   etape:         { fr: ['etape'], en: ['step', 'stage'] },
   cycle:         { fr: ['cycle de vie'], en: ['lifecycle', 'life cycle'] },
@@ -151,6 +153,8 @@ const idArticle = (v) => { const t = String(v).trim().replace(/\.0+$/, ''); retu
 // Un montant : centimes (entier), ou null (vide / illisible). « 12.50 », « 12,50 », « 12.50 € », « €12.50 ».
 export function centimesCsv(v) {
   let s = String(v == null ? '' : v).replace(/[\s  €]|eur(os?)?/gi, '');
+  // (7 déc.) « Montants en dépense » (option de l'export de son outil) : « -25,63 » ⇒ la même somme (le signe dit le sens).
+  s = s.replace(/^[-\u2212]/, '').replace(/^\((.*)\)$/, '$1');
   if (!s) return null;
   if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
   else if (/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(s)) s = s.replace(/,/g, '');
@@ -168,13 +172,34 @@ export function deviseCsv(cellule, montants) {
   return '';
 }
 // Une date ISO lue (AAAA-MM-JJ[THH:MM…]) ⇒ ISO normalisée ; JJ/MM/AAAA aussi ; sinon ''.
+// (7 déc.) Une heure SANS fuseau, écrite par son outil (« 30/10/2026 15:04 »), est l'heure de PARIS (l'heure qu'il voit à
+// l'écran) — jamais celle de la machine qui lit le fichier. Rend l'instant UTC (ms) ou NaN.
+const PARIS = (() => { try { return new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch (_) { return null; } })();
+function decalageParis(ms) {
+  if (!PARIS) return 0;
+  const p = {}; for (const x of PARIS.formatToParts(new Date(ms))) p[x.type] = x.value;
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
+}
+export function heureParis(an, mois, jour, h = 0, mi = 0, se = 0) {
+  const naif = Date.UTC(an, mois - 1, jour, h, mi, se);
+  let ms = naif - decalageParis(naif);
+  ms = naif - decalageParis(ms);          // au changement d'heure : le décalage de l'instant trouvé
+  const v = new Date(naif);
+  return v.getUTCDate() === jour && v.getUTCMonth() === mois - 1 ? ms : NaN;
+}
 export function dateCsv(v) {
   const s = propre(v, 40);
   if (!s) return '';
   let m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.exec(s);
-  if (m) { const ms = Date.parse(m[4] ? s.replace(' ', 'T') : `${m[1]}-${m[2]}-${m[3]}T12:00:00Z`); return Number.isFinite(ms) ? new Date(ms).toISOString() : ''; }
-  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/.exec(s);
-  if (m) { const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], m[4] ? +m[4] : 12, m[5] ? +m[5] : 0)); return d.getUTCDate() === +m[1] ? d.toISOString() : ''; }
+  if (m) {
+    if (m[4] && !m[7]) { const ms = heureParis(+m[1], +m[2], +m[3], +m[4], +m[5], m[6] ? +m[6] : 0); return Number.isFinite(ms) ? new Date(ms).toISOString() : ''; }
+    const ms = Date.parse(m[4] ? s.replace(' ', 'T') : `${m[1]}-${m[2]}-${m[3]}T12:00:00Z`); return Number.isFinite(ms) ? new Date(ms).toISOString() : '';
+  }
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s);
+  if (m) {
+    if (!m[4]) { const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], 12, 0)); return d.getUTCDate() === +m[1] ? d.toISOString() : ''; }
+    const ms = heureParis(+m[3], +m[2], +m[1], +m[4], +m[5], m[6] ? +m[6] : 0); return Number.isFinite(ms) ? new Date(ms).toISOString() : '';
+  }
   return '';
 }
 const estVendeur = (v) => /^(vendeur|vendeuse|seller|sold|sale|vente)$/i.test(propre(v, 20));
@@ -195,7 +220,7 @@ const GROUPES = [
 ];
 export function statutTexte(rec) {
   if (rec && rec.formulation) return rec.formulation;
-  for (const brut of [rec && rec.groupe, rec && rec.statut, rec && rec.etape]) {
+  for (const brut of [rec && rec.groupe, rec && rec.statut, rec && rec.codeStatut, rec && rec.etape]) {
     const k = normEntete(brut);
     if (!k) continue;
     for (const [re, phrase] of GROUPES) if (re.test(k)) return phrase;
@@ -250,7 +275,7 @@ export function lireLigneCsv(cellules, index) {
     titre: propre(v('article'), 200) || (titres.length === 1 ? propre(titres[0], 200) : titres.length ? propre(titres.join(' + '), 200) : ''),
     tailles, photo, nb,
     prixC, totalC, protectionC: centimesCsv(v('protection')), portC: centimesCsv(v('port')), devise: 'EUR',
-    formulation: propre(v('formulation'), 160), statut: propre(v('statut'), 80), groupe: propre(v('groupe'), 60), etape: propre(v('etape'), 80),
+    formulation: propre(v('formulation'), 160), statut: propre(v('statut'), 80), groupe: propre(v('groupe'), 60), etape: propre(v('etape'), 80), codeStatut: propre(v('codeStatut'), 60),
     commandee: dateCsv(v('commandee')), expediee: dateCsv(v('expediee')), disponible: dateCsv(v('disponible')), livree: dateCsv(v('livree')), limite: dateCsv(v('limite')),
     transporteur: propre(v('transporteur'), 60), suivi: propre(v('suivi'), 40).replace(/\s+/g, '').toUpperCase(),
     point: propre(v('point'), 120), adressePoint: propre(v('adressePoint'), 200),
@@ -265,7 +290,7 @@ export function lireLigneCsv(cellules, index) {
 // ── Fusionner deux enregistrements de la MÊME identité (réimport, deux lignes) ───────
 // Une case vide ne vide rien ; un statut moins avancé ne remplace pas un plus avancé ;
 // les identités s'unissent ; la clé reste celle du n° de transaction dès qu'il est su.
-const CHAMPS_STATUT = ['formulation', 'statut', 'groupe', 'etape'];
+const CHAMPS_STATUT = ['formulation', 'statut', 'groupe', 'etape', 'codeStatut'];
 export function fusionnerRec(ancien, neuf) {
   if (!ancien) return { ...neuf };
   if (!neuf) return { ...ancien };
@@ -391,6 +416,14 @@ export function commandeDeRec(rec) {
   if (rec.nb > 1) { o._nbArticles = rec.nb; o.lot = true; }
   if (/finalis/i.test(o.status)) o.transaction_user_status = 'completed';
   const su = suiviDeRec(rec); if (su) o._suiviImporte = su;
+  // (7 déc., ext. 5.569) Lu sur l'outil de ses comptes d'achat : « via Kops » ; « Dépassé » lu à l'écran.
+  if (rec.via) { o._via = rec.via; o._acc.via = rec.via; }
+  if (rec.depasse) o._depasse = true;
+  if (rec.montantIncertain) {
+    // Un montant incertain (nombre entier, devise pas dite, prix lu à l'écran) est MONTRÉ, jamais posé comme prix d'achat.
+    o._montantIncertain = true; o._fraisImportesC = null;
+    return o;
+  }
   if (rec.totalC != null) o._totalImporteC = rec.totalC;
   else if (rec.prixC != null && (rec.protectionC != null || rec.portC != null)) {
     // « Prix » sans « Total » mais avec des frais à part : le reçu = prix + protection + port,
