@@ -245,7 +245,7 @@ const url = (f) => pathToFileURL(path.join(BASE, f)).href;
   const sr = sansCommentaires(lire('api/ship-reminders.js'));
   dit(/if \(!\(await ecrireDedup\(MEMO_VENTES_SITES, r\.memoApres\)\)\) return \{ etat: 'memo-non-ecrit'/.test(sr) && /if \(memo === undefined\) return \{ etat: 'memo-illisible' \};/.test(sr), 'N9 le mémo est écrit AVANT l’envoi ; mémo illisible ⇒ rien');
   dit(/if \(ks\.includes\(v\.tag\)\) return undefined;/.test(sr) && /if \(res !== true\) continue;/.test(sr) && /pushCategorieActive\('vente'\)/.test(sr), 'N10 le tag est réservé dans `push_dedup` (déjà sonnée par l’e-mail ⇒ rien) ; famille « Ventes »');
-  dit(/ventesSites = await passageVentesSites\(Date\.now\(\)\);/.test(sr), 'N11 branché sur le passage de 15 min (`?moment=groupe`)');
+  dit(/ventesSites = await passageVentesSites\(Date\.now\(\), \{ jusqua: finGroupe \}\);/.test(sr), 'N11 branché sur le passage de 15 min (`?moment=groupe`), dans son échéance commune');
 
   console.log(`\n${ok} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);

@@ -164,7 +164,9 @@ const ouvrir = async (b, vp, sombre, { sansCamera = false } = {}) => {
   return { ctx, pg, errs, etat };
 };
 
-const lire = (pg, k) => pg.evaluate((cle) => { try { return JSON.parse(localStorage.getItem(cle) || 'null'); } catch (_) { return 'illisible'; } }, k);
+// (1er déc., lot retraits-hors-ligne) Codes et photo hors ligne sont CHIFFRÉS sur l'appareil : relus comme l'app (_coffre.cjs).
+const { lireCoffrePage, attendreCoffrePage } = require('./_coffre.cjs');
+const lire = (pg, k) => (/^vrm_hl_photo_|^vrm_codes_hors_ligne$/.test(k) ? lireCoffrePage(pg, UID, k) : pg.evaluate((cle) => { try { return JSON.parse(localStorage.getItem(cle) || 'null'); } catch (_) { return 'illisible'; } }, k));
 const cles = (o) => Object.keys(o || {}).sort();
 const depot = (pg) => pg.evaluate(() => {
   const f = document.querySelector('[data-depot]'); if (!f) return null;
@@ -280,7 +282,7 @@ async function horsLigne(b, nom, vp, sombre) {
   const shot = async (q) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `mode-depot-${nom}-${q}.png`) }); };
   await essaie(`${nom} hors ligne`, async () => {
     const clePhoto = 'vrm_hl_photo_' + UID;
-    await pg.waitForFunction((k) => { try { const p = JSON.parse(localStorage.getItem(k) || 'null'); return p && p.envoyer && p.envoyer.length >= 8 && p.retirer && p.retirer.length >= 1; } catch (_) { return false; } }, clePhoto, { timeout: 30000 }).catch(() => {});
+    await attendreCoffrePage(pg, UID, clePhoto, (p) => p && p.envoyer && p.envoyer.length >= 8 && p.retirer && p.retirer.length >= 1, 30000);
     const photo = await lire(pg, clePhoto);
     const env = (photo && photo.envoyer) || [];
     dit(env.length === 8 && env.every((e) => e.suivi === SUIVI[Number(e.tx)] && e.tr === CLE_TR[TR[Number(e.tx)]]), `${nom} : H1 la photo gardée porte le n° de suivi et le transporteur de chaque colis`, JSON.stringify(env.map((e) => [e.tx, e.suivi, e.tr])));

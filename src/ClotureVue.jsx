@@ -207,7 +207,7 @@ function Etape({ e, K, portes, Icon }) {
           </div>
           {C.chiffre != null ? <p className="vrm-cl-chiffre" data-cloture-chiffre="">{C.chiffre}</p> : null}
           {C.sous ? <p className="vrm-cl-sous">{C.sous}</p> : null}
-          {C.couv && C.couv.length ? <ul className="vrm-cl-couv" data-cloture-couverture="">{C.couv.map((x, i) => <li key={i}>{x}</li>)}</ul> : null}
+          {C.couv && C.couv.length ? <ul className="vrm-cl-couv" data-cloture-couverture="">{C.couv.map((x) => <li key={x}>{x}</li>)}</ul> : null}
         </div>
         {action ? <button type="button" className="vrm-cl-verbe" data-cloture-porte={e.cle} aria-label={tr('clo.etapeAria', { nom, etat: tr(VERBES[e.cle]) })}
           onClick={() => portes[e.cle](K.annee)}>{tr(VERBES[e.cle])}</button> : null}
@@ -215,7 +215,7 @@ function Etape({ e, K, portes, Icon }) {
       {e.cle === 'ca' && Array.isArray(e.mois) && e.etat !== 'passu' ? <GrapheMois mois={e.mois} annee={String(K.annee)}/> : null}
       {pq.length || C.source ? (
         <Pourquoi attrs={{ 'data-cloture-pourquoi': e.cle, 'aria-label': etatAria ? tr('clo.etapeAria', { nom, etat: etatAria }) : undefined }}>
-          {pq.map((x, i) => <p key={i}>{x}</p>)}
+          {pq.map((x) => <p key={x}>{x}</p>)}
           {C.source ? <p data-cloture-source="">{C.source.join(' ')}</p> : null}
         </Pourquoi>
       ) : null}

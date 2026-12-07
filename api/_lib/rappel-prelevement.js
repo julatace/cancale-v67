@@ -30,7 +30,7 @@
 import { sbCle } from './cle.js';
 import { stripeApi, stripePret, finPeriode } from './stripe.js';
 import { envoyerSmtp } from './smtp.js';
-import { gabaritMail } from './mail-gabarit.js';
+import { mailCycle, lienStripe } from './cycle-mails.js';
 import { configurationRelances, proprietaires, adresseDuCompte } from './relances-essai.js';
 import { reserverMemo, modifierLigneCas } from './cas.js';
 import { fetchAvecDelai } from './fetch-delai.js';
@@ -83,32 +83,26 @@ export function montantApercu(apercu) {
 }
 export const euros = (centimes) => `${(centimes / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const dateCourte = (iso) => new Date(iso).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit' });
-const dateLongue = (iso) => new Date(iso).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' });
-export const nomOffre = (plan) => (plan === 'pro' ? 'VRM Pro' : plan === 'solo' ? 'VRM Solo' : 'VRM');
+export { nomOffre } from './cycle-mails.js';
+import { nomOffre } from './cycle-mails.js';
 
 // ── LES TEXTES ───────────────────────────────────────────────────────────────
-export function texteRappel({ essai, plan, centimes, date }) {
+// (1er déc., lot mails-cycle) L'E-MAIL vient du gabarit commun du cycle (api/_lib/cycle-mails.js : `essai-j3` /
+// `renouvellement-j3`), dans la langue du compte, une phrase avant UN bouton qui ouvre le portail Stripe DE CE client
+// (lien signé), et pour un essai les chiffres RÉELS de l'essai (pas sus ⇒ le bloc n'existe pas). La notification
+// garde ses mots d'avant. Sans lien signable (clé de service absente), le bouton mène à la page Abonnement.
+export function texteRappel({ essai, plan, centimes, date, owner = '', langue = 'fr', chiffres = null, service = process.env.SUPABASE_SERVICE_KEY || '', maintenant = Date.now() }) {
   const offre = nomOffre(plan);
   const montant = euros(centimes);
-  const court = dateCourte(date), long = dateLongue(date);
+  const court = dateCourte(date);
   const titre = essai ? `Ton essai se termine le ${court}` : `Ton abonnement sera renouvelé le ${court}`;
   const phrase = essai
     ? `Ton essai gratuit se termine le ${court} : ton abonnement ${offre} (${montant}) démarrera ce jour-là.`
     : `Ton abonnement ${offre} (${montant}) sera renouvelé le ${court}.`;
   const notif = { title: titre, body: `${phrase} Gérer · Résilier`, url: '/?tab=settings&vue=abonnement' };
-  const { texte, html } = gabaritMail({
-    titre,
-    preentete: phrase,
-    paras: [
-      essai
-        ? `Ton essai gratuit de VRM se termine le ${long}. Ce jour-là, ${montant} seront prélevés sur ta carte pour ton abonnement ${offre}, puis chaque mois.`
-        : `Le ${long}, ${montant} seront prélevés sur ta carte pour ton abonnement ${offre}.`,
-      'Rien à faire pour continuer. Pour changer de carte ou résilier avant cette date : Paramètres → Mon abonnement (« Gérer » ou « Résilier »). Résilier n’efface rien : VRM reste ouvert jusqu’à la date ci-dessus.',
-    ],
-    bouton: { mot: 'Gérer mon abonnement', url: LIEN_ABONNEMENT },
-    pied: { texte: 'Tu reçois ce message parce que tu es abonné à VRM : un rappel avant chaque prélèvement. Le montant et la date viennent de Stripe, qui gère le paiement.' },
-  });
-  return { notif, sujet: titre, texte, html, phrase };
+  const lien = (owner && lienStripe(owner, 'portail', { service, maintenant })) || LIEN_ABONNEMENT;
+  const m = mailCycle(essai ? 'essai-j3' : 'renouvellement-j3', { langue, date: Date.parse(date), montant: centimes, offre, chiffres, lien });
+  return { notif, sujet: m ? m.sujet : titre, texte: m ? m.texte : phrase, html: m ? m.html : '', phrase };
 }
 
 // ── LECTURES (clé de service ; `null` = pas su) ──────────────────────────────
@@ -140,7 +134,7 @@ export async function listerAPrelever(maintenant = Date.now()) {
 // ── LE PASSAGE DU MATIN ──────────────────────────────────────────────────────
 // `pousser(owner, payload)` : la notification au nom du vendeur (le cron la branche
 // sur `sendPushToAll` dans son contexte). Rend un résumé (jamais une adresse).
-export async function passageRappelsPrelevement({ maintenant = Date.now(), env = process.env, envoyer = envoyerSmtp, pousser = null, jusqua = Infinity, horloge = Date.now } = {}) {
+export async function passageRappelsPrelevement({ maintenant = Date.now(), env = process.env, envoyer = envoyerSmtp, pousser = null, jusqua = Infinity, horloge = Date.now, chiffres = null } = {}) {
   const cfg = configurationRappel(env);
   if (!cfg.stripe) return { pret: false, manque: ['STRIPE_SECRET_KEY'], rappels: 0 };
   if (!cfg.pret) return { pret: false, manque: ['SUPABASE_SERVICE_KEY'], rappels: 0 };
@@ -180,7 +174,10 @@ export async function passageRappelsPrelevement({ maintenant = Date.now(), env =
       deja: (d) => !!(d && d.rappels && d.rappels[cle]),
       nouveau: (d) => ({ ...(d || {}), rappels: { ...((d && d.rappels) || {}), [cle]: { at: new Date(maintenant).toISOString(), issue: 'en-cours' } } }) });
     if (!res.reserve) { ign(res.raison === 'deja' ? 'deja rappele' : 'reservation non confirmee'); continue; }
-    const t = texteRappel({ essai: sub.status === 'trialing', plan: a.plan, centimes: m.centimes, date });
+    // (1er déc.) L'adresse (et la langue) d'abord : l'e-mail est écrit dans la langue du compte.
+    const adr = smtp.pret ? await adresseDuCompte(owner) : null;
+    const ch = sub.status === 'trialing' && chiffres ? await chiffres(owner, Number(sub.trial_start) * 1000, maintenant).catch(() => null) : null;
+    const t = texteRappel({ essai: sub.status === 'trialing', plan: a.plan, centimes: m.centimes, date, owner, langue: adr && adr.langue, chiffres: ch, service: env.SUPABASE_SERVICE_KEY || '', maintenant });
     // La notification.
     let notif = 'aucune';
     if (pousser) {
@@ -191,8 +188,7 @@ export async function passageRappelsPrelevement({ maintenant = Date.now(), env =
     // L'e-mail, seulement si l'envoi est configuré et l'adresse du compte confirmée.
     let email = 'pas configure';
     if (smtp.pret) {
-      const adr = await adresseDuCompte(owner);
-      if (adr.etat !== 'ok') email = `adresse ${adr.etat}`;
+      if (!adr || adr.etat !== 'ok') email = `adresse ${adr ? adr.etat : 'pas su'}`;
       else {
         try {
           const r = await envoyer({ hote: env.RELANCES_SMTP_HOTE, port: smtp.port, utilisateur: env.RELANCES_SMTP_UTILISATEUR, motDePasse: env.RELANCES_SMTP_MOT_DE_PASSE,

@@ -17,7 +17,8 @@
 //  Et la règle de l'ÉCRAN (`src/ebayRelance.js`) : une paire vendue ailleurs,
 //  sortie du stock, sans identité ou aux ventes pas vérifiées n'est PAS proposée.
 //  Mutations (`--mutation=`) : `confirme` (garde de confirmation retirée),
-//  `vendue` (l'écran propose une paire vendue), `gratuite` (la livraison gratuite
+//  `vendue` (l'écran propose une paire vendue), `ancien` (un SKU d'avant la
+//  coupure, « VRM-21 » = B21, est de nouveau remis en vente), `gratuite` (la livraison gratuite
 //  n'est plus refusée), `champs` (le corps envoyé recopie le prix et la livraison).
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -33,12 +34,13 @@ require('node:module').register('data:text/javascript,' + encodeURIComponent(
 if (MUT) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'relance-mut-'));
   fs.cpSync(path.join(RACINE, 'api'), path.join(tmp, 'api'), { recursive: true });
-  fs.mkdirSync(path.join(tmp, 'src'));
-  fs.copyFileSync(path.join(RACINE, 'src', 'ebayRelance.js'), path.join(tmp, 'src', 'ebayRelance.js'));
+  // Tout `src/` : la route importe des règles de l'app (`src/operations/…`).
+  fs.cpSync(path.join(RACINE, 'src'), path.join(tmp, 'src'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   const remplace = (f, a, b) => { const p = path.join(tmp, f); const s = fs.readFileSync(p, 'utf8'); if (!s.includes(a)) { console.log('mutation introuvable : ' + a); process.exit(2); } fs.writeFileSync(p, s.replace(a, b)); };
   if (MUT === 'confirme') remplace('api/ebay.js', 'if (!seulementVerifier && b.confirme !== true)', 'if (false)');
   if (MUT === 'vendue') remplace('src/ebayRelance.js', "if (o.vendue) return", "if (false) return");
+  if (MUT === 'ancien') remplace('api/_lib/ebay-relance.js', 'if (num && num !== k) return', 'if (false) return');
   if (MUT === 'gratuite') remplace('api/_lib/ebay-relance.js', 'if (lu.gratuite === true) return', 'if (false) return');
   if (MUT === 'champs') remplace('api/_lib/ebay-relance.js', '`<Item><ItemID>${itemId}</ItemID></Item>`', '`<Item><ItemID>${itemId}</ItemID><StartPrice>1.00</StartPrice><ShippingDetails><ShippingServiceOptions><FreeShipping>true</FreeShipping></ShippingServiceOptions></ShippingDetails></Item>`');
   RACINE = tmp;
@@ -200,9 +202,21 @@ const faireRes = () => { const x = { code: null, corps: null, entetes: {} }; x.s
     remettreBase(); remettreEbay(); numerotation = { version: 2, archive: 'B', coupure: '2026-10-09T00:00:00Z' };
     items['120000000101'].sku = 'VRM-21'; items['120000000101'].debut = '2026-09-01T10:00:00.000Z';
     const r1 = await app({ action: 'relancer', ...BASE, numero: '21', numerotation: 2, confirme: true });
-    dit(r1.code === 409 && r1.j.reason === 'identite' && relist(r1).length === 0, '« VRM-21 » publiée AVANT la remise à zéro désigne la B21, pas la 21 : refus', JSON.stringify(r1.j));
+    dit(r1.code === 409 && /^(identite|numero-ambigu)$/.test(r1.j.reason) && relist(r1).length === 0, '« VRM-21 » publiée AVANT la remise à zéro désigne la B21, pas la 21 : refus', JSON.stringify(r1.j));
+    // (4 déc.) La B21 non plus : eBay recopierait « VRM-21 » sur une annonce
+    // NEUVE (nouvel ItemID, datée après la coupure) qui désignerait la NOUVELLE 21.
     const r2 = await app({ action: 'relancer', ...BASE, numero: 'B21', numerotation: 2, confirme: true });
-    dit(r2.code === 200 && r2.j.num === 'B21' && relist(r2).length === 1, '…et la B21 est bien celle-là', JSON.stringify(r2.j));
+    dit(r2.code === 409 && r2.j.reason === 'numero-ambigu' && relist(r2).length === 0, '…et la B21 n’est PAS remise en vente sous « VRM-21 » (le SKU passerait sur la nouvelle 21)', JSON.stringify(r2.j));
+    // Même chose quand c'est la CARTE par annonce (013) qui dit « 21 » = B21.
+    remettreBase(); remettreEbay(); items['120000000101'].sku = 'VRM-21';
+    numerotation = { version: 2, archive: 'B', coupure: '2026-10-09T00:00:00Z', ebayAnnonces: { '120000000101': { '21': 'B21' } } };
+    const r3 = await app({ action: 'relancer', ...BASE, numero: 'B21', numerotation: 2, confirme: true });
+    dit(r3.code === 409 && r3.j.reason === 'numero-ambigu' && relist(r3).length === 0, 'carte 013 { 21: B21 } : refus aussi', JSON.stringify(r3.j));
+    // Un SKU d'APRÈS la coupure (« VRM-21 » = la 21) part normalement.
+    remettreBase(); remettreEbay(); numerotation = { version: 2, archive: 'B', coupure: '2026-10-09T00:00:00Z' };
+    items['120000000101'].sku = 'VRM-21';
+    const r4 = await app({ action: 'relancer', ...BASE, numero: '21', numerotation: 2, confirme: true });
+    dit(r4.code === 200 && r4.j.num === '21' && relist(r4).length === 1, '« VRM-21 » publiée APRÈS la coupure : la 21, remise en vente', JSON.stringify(r4.j));
   });
   await essaie('R. eBay muet', async () => {
     remettreBase(); remettreEbay(); mode.relist = '503';

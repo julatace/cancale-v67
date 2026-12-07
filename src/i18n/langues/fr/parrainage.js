@@ -1,6 +1,13 @@
 // fr · Le parrainage à 20 % (25 nov.) : src/parrainage/EcranParrainage.jsx, règle api/_lib/parrainage-regle.js.
 export default {
   "parrain.titre": "Parrainage",
+  "parrain.carte.titre": "Invite un vendeur, gagne {pct} % chaque mois",
+  "parrain.carte.phrase": "Il a −{remise} % sur son 1er mois.",
+  "parrain.carte.invites": "Invités",
+  "parrain.carte.payants": "Payants",
+  "parrain.carte.gagne": "Gagné",
+  "parrain.carte.partager": "Partager mon lien",
+  "parrain.carte.masquer": "Masquer le parrainage",
   "parrain.entree.desc": "−10 % pour ton filleul, 20 % pour toi",
   "parrain.heros.titre": "Gagné au total",
   "parrain.heros.mois": "Ce mois : {m}",

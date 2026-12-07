@@ -276,37 +276,49 @@ async function main() {
       dit(!errs.length, 'T aucune erreur', errs.slice(0, 2).join(' | '));
       await ctx.close();
     });
-    // ── S. STATISTIQUES FAÇON SANTÉ ────────────────────────────────────────
+    // ── S. STATISTIQUES : LE VENDU PAR SEMAINE ─────────────────────────────
+    // (5 déc., stats sans doublon) « Vendu par semaine » façon Santé est retiré ; ses semaines vivent dans l'Évolution
+    // (src/natif/ecrans/StatsPanorama.jsx), grain « Semaine ». Les MÊMES règles, jugées là : 12 semaines et leur tableau,
+    // cette semaine à la main, la somme = la règle de « Vendu », toucher une semaine ⇒ son détail, ← au clavier.
     if (SEUL.includes('S')) for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) for (const theme of ['light', 'dark']) {
       const T = `S ${vp.width}px ${theme === 'dark' ? 'sombre' : 'clair'}`;
       await essaie(T, async () => {
         const { ctx, pg, errs } = await preparer(b, vp, { theme });
+        await pg.addInitScript(() => { try { localStorage.setItem('vrm_pano_grain', 'semaine'); } catch (_) {} });
         await pg.goto(`http://localhost:${PORT}/?tab=dashboard`, { waitUntil: 'domcontentloaded' });
-        await pg.locator('.vrm-sante [data-sante-semaine]').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1200);
+        await pg.locator('.vrm-pano-evo[data-pano-grain="semaine"] [data-pano-col]').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1200);
         // À la main : lundi de cette semaine, les ventes de 80 € qui y tombent.
         const lundi = (() => { const d = new Date(MAINTENANT); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); })();
         const attenduSem = JOURS.filter((j) => MAINTENANT - j * 86400000 >= lundi).length * 8000 + (MAINTENANT - 10 * 86400000 >= lundi ? 5500 : 0);
-        const r = await pg.evaluate(() => {
-          const cols = [...document.querySelectorAll('.vrm-sante [data-sante-semaine]')];
-          const m = document.querySelector('[data-sante-montant]');
-          return { n: cols.length, eurs: cols.map((c) => Number(c.getAttribute('data-eur'))), montant: m ? Number(m.getAttribute('data-sante-montant')) : null, table: document.querySelectorAll('.vrm-sante table.vrm-sr-seul tbody tr').length,
-            total: cols.reduce((s, c) => s + Number(c.getAttribute('data-eur')), 0), deb: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+        const lirePano = () => pg.evaluate(() => {
+          const ev = document.querySelector('.vrm-pano-evo');
+          const eurs = (ev.getAttribute('data-pano-vendu') || '').split(',').map(Number);
+          return { n: ev.querySelectorAll('[data-pano-col]').length, eurs, table: ev.querySelectorAll('[data-pano-tableau] tbody tr').length,
+            choisi: ev.querySelector('[data-pano-choisi]').getAttribute('data-pano-choisi'), lu: (ev.querySelector('[data-pano-lu="vendu"]') || {}).textContent || '',
+            total: eurs.reduce((t, v) => t + v, 0), deb: document.documentElement.scrollWidth - document.documentElement.clientWidth };
         });
-        dit(r.n === 12 && r.table === 12, `${T} 12 semaines dessinées, 12 lignes dans le tableau caché`, `${r.n} / ${r.table}`);
-        dit(r.eurs[11] === attenduSem && r.montant === attenduSem, `${T} cette semaine = ${attenduSem / 100} € (à la main), le détail le dit`, JSON.stringify({ barre: r.eurs[11], detail: r.montant }));
+        const r = await lirePano();
+        dit(r.n === 12 && r.table === 12, `${T} 12 semaines dessinées, 12 lignes dans le tableau`, `${r.n} / ${r.table}`);
+        dit(r.eurs[11] === attenduSem, `${T} cette semaine = ${attenduSem / 100} € (à la main)`, JSON.stringify({ barre: r.eurs[11] }));
         dit(r.total === 29500, `${T} les 12 semaines somment les 4 ventes (295 €, finalisée comprise) — la règle de « Vendu »`, String(r.total));
         const k = r.eurs.findIndex((v, i) => i < 11 && v > 0);
         if (k >= 0) {
-          await pg.locator(`.vrm-sante [data-sante-semaine="${k}"]`).click();
-          const d = await pg.evaluate(() => ({ m: Number(document.querySelector('[data-sante-montant]').getAttribute('data-sante-montant')), c: document.querySelector('.vrm-sante').getAttribute('data-sante-choisi') }));
-          dit(d.c === String(k) && d.m === r.eurs[k], `${T} toucher la semaine ${k} : son détail (${r.eurs[k] / 100} €)`, JSON.stringify(d));
-          await pg.keyboard.press('ArrowLeft');
-          const c2 = await pg.locator('.vrm-sante').getAttribute('data-sante-choisi');
+          const plot = pg.locator('.vrm-pano-plot');
+          await plot.scrollIntoViewIfNeeded();
+          const bb = await plot.boundingBox();
+          await pg.mouse.click(bb.x + bb.width * ((k + 0.5) / 12), bb.y + bb.height / 2);
+          await pg.waitForTimeout(200);
+          const d = await lirePano();
+          const eur = (c) => ((c % 100) ? (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) : (c / 100).toLocaleString('fr-FR')) + ' €';
+          dit(d.choisi === String(k) && d.lu.replace(/[  ]/g, ' ').includes(eur(r.eurs[k]).replace(/[  ]/g, ' ')), `${T} toucher la semaine ${k} : son détail (${r.eurs[k] / 100} €)`, JSON.stringify({ c: d.choisi, lu: d.lu }));
+          await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(150);
+          const c2 = (await lirePano()).choisi;
           dit(c2 === String(k - 1), `${T} ← au clavier : la semaine d’avant`, c2);
         } else dit(false, `${T} une semaine passée porte une vente`, JSON.stringify(r.eurs));
+        dit(!(await pg.locator('.vrm-sante, [data-stats-carte="semaines-sante"]').count()), `${T} « Vendu par semaine » n’est plus redessiné ailleurs (un nombre, une place)`);
         dit(r.deb <= 1, `${T} aucun débordement`, String(r.deb));
         dit(!errs.length, `${T} aucune erreur`, errs.slice(0, 2).join(' | '));
-        await pg.locator('.vrm-sante').scrollIntoViewIfNeeded().catch(() => {});
+        await pg.locator('[data-pano-carte="evolution"]').scrollIntoViewIfNeeded().catch(() => {});
         await shot(pg, `stats-${vp.width}-${theme}`);
         await ctx.close();
       });

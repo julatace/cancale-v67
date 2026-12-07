@@ -198,6 +198,7 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
       'EbayAchats :: a.photo': 'photo de l’annonce eBay achetée : https://i.ebayimg.com seulement (filtrée par le serveur, photoAchat)',
       'Resultat :: x.photo': 'photo d’une annonce eBay trouvée par la recherche : https://i.ebayimg.com seulement (filtrée par le serveur, photoSure dans api/_lib/ebay-recherche.js)',
       'QrColis :: url': 'QR de retrait (adresse du transporteur, extraite de l’email)',
+      'QrGarde :: src': 'QR de retrait gardé hors ligne (1er déc., lot retraits-hors-ligne) : image data: de la photo chiffrée de Ma journée, ou /hl-qr (réserve du service worker, même origine) — jamais une photo Vinted',
       'QrHorsLigne :: src': 'QR de retrait de Ma journée hors ligne : data:image gardé sur l’appareil, ou /hl-qr?u=… servi par la réserve du service worker (src/journeeHorsLigne.js)',
       'LocalPhoto :: cur.img': 'photo de SA pièce, prise sur l’appareil (data:)',
       'AchatsHorsPlateforme :: photoForm': 'photo d’un achat hors plateforme, prise sur l’appareil (data:image, filtrée à la lecture)',
@@ -235,6 +236,10 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
       'PhotosPaire :: p.detoure || p.img': 'photos du STUDIO de la paire (studio_photos_{N°}, src/studioPhoto.js) : la même source que StudioPhoto :: ph.img / ph.detoure — data:image fabriquée par le canvas, jamais une adresse Vinted',
       'EtapePhotos :: p.detoure || p.img': 'photos du STUDIO sous CE N° (coque.lireStudio → studio_photos_{N°}) : la même source que StudioPhoto — data:image du canvas, jamais une adresse Vinted',
       'StudioPhoto :: ph.ameliore': 'photo AMÉLIORÉE du studio (src/ameliorerPhoto.js : canvas.toDataURL) rangée à côté de l’original — data:image, jamais une adresse Vinted (26 nov., photos en un geste)',
+      // (2 déc., main-vert) deux <img> de src/LienAide.jsx (#1624) lus un à un ; le troisième (la photo de l'article) passe
+      // désormais par PhotoVinted (prop `Photo`) :
+      'ReglageLienAide :: qrSrc': 'QR du lien de l’aide : data:image dessinée dans la page par qrcode-generator (qrDuLien, chargé à la demande), aucune adresse distante — jamais une photo Vinted',
+      'ContenuAide :: r.qr': 'QR de retrait de la page de l’aide : le QR https du transporteur gardé par Ma journée hors ligne, filtré par projectionLienAide (`qr`) — la même source que QrColis :: url, jamais une photo d’annonce',
       'RechercheCouleur :: e.src': '<img> rendu SEULEMENT si e.src est une data:image (test /^data:image\// juste avant) ; toute autre adresse passe par Photo (PhotoVinted)',
     };
     const fichiers = fs.readdirSync(path.join(R, 'src')).filter((f) => /\.jsx?$/.test(f));

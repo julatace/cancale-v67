@@ -101,12 +101,14 @@ async function rest(route, b) {
   const r = servir(lignes, decodeURIComponent(metaVersData(req.url())), req.headers());
   return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': r.range || '0-0/0' }, body: JSON.stringify(r.body) });
 }
-async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null, dsf = 1, video = '' }) {
+async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null, dsf = 1, video = '', ls = null }) {
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: dsf } : { viewport: { width: 1512, height: 950 }, deviceScaleFactor: dsf }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', ...(video ? { recordVideo: { dir: video, size: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 } } } : {}) });
   const pg = await ctx.newPage();
   const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 200)));
+  // (4 déc., A2) `ls` : des préférences d'affichage de CET appareil posées avant le premier rendu (ex. `vrm_achats_vue` = 'tableau').
+  if (ls && typeof ls === 'object') await pg.addInitScript((o) => { try { for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); } catch (_) {} }, ls);
   await pg.addInitScript(([s, sombre, sansSession]) => {
     try {
       if (!sessionStorage.getItem('banc_init')) {

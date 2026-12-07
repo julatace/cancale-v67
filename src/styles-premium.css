@@ -62,9 +62,9 @@
   --p-sortie: cubic-bezier(.23,1,.32,1);
 }
 :root[data-theme="dark"] {
-  --p-fond: #000000;
-  --p-carte: #1C1C1E;
-  --p-case: #2C2C2E;
+  --p-fond: #22262B;
+  --p-carte: #2E3339;
+  --p-case: #383E45;
   --p-remplir: rgba(118,118,128,.24);
   --p-encre: #F5F5F7;
   --p-gris: #98989D;

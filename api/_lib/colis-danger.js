@@ -21,6 +21,7 @@
 // Jamais « à retirer », jamais un code de retrait : le colis est celui de l'ACHETEUR.
 import { departsParSuivi, SELECT_DEPART_META, limiteDepartLue } from './depart-colis.js';
 import { normaliserSuivi } from './etat-colis-email.js';
+import { prefixeLike } from '../../src/motifLike.js';
 
 export const FRAICHEUR_DANGER_MS = 8 * 3600000;
 export const SEUILS_DANGER = Object.freeze(['veille', 'jour']);
@@ -81,7 +82,7 @@ export function colisEnDanger({ departs, bords, autres = new Set(), maintenant =
 //   lire(path) → lignes | null ; reserver(cle) → true · false (déjà dite) · null (pas su) ;
 //   envoyer(notif) ; texte(n) → { title, body } ; active() → bool ; lien(n) → url.
 export const REQ_DEPARTS_DANGER = `app_data?id=like.depart_vinted_%25&select=${SELECT_DEPART_META}`;
-export const REQ_BORDS_VENTE = 'app_data?id=like.email_bord_%25&select=suivi:meta->>suivi,transaction:meta->>transaction,article:meta->>article,annulee:meta->>annulee';
+export const REQ_BORDS_VENTE = `app_data?id=like.${prefixeLike('email_bord_')}&select=suivi:meta->>suivi,transaction:meta->>transaction,article:meta->>article,annulee:meta->>annulee`;
 export const REQ_BORDS_RETOUR_SUIVIS = 'app_data?id=like.email_bordretour_%25&select=suivi:meta->>suivi';
 export const REQ_ACHATS_SUIVIS = 'app_data?id=like.transp_%25&select=suivi:meta->>suivi';
 export async function passeColisDanger({ maintenant = Date.now(), lire, reserver, envoyer, texte, active, lien }) {

@@ -64,8 +64,9 @@ const dit = (c, m, d) => { n++; if (!c) ko++; console.log(`${c ? '✅' : '❌'} 
       const stock = { vinted_annonce_numeros: { 1: { numero: '12' }, 2: { numero: '40' }, 3: { numero: 'B230' } }, vinted_sale_overrides: {}, vrm_lbc_liens: { 9: '41' }, vinted_used_numeros: [1, 2, 3, 12, 40, 41, 'B230'], vrm_fiches_neuves: {}, ...(o.stock || {}) };
       const ecrits = [];
       const load = (k, d) => (k in stock ? JSON.parse(JSON.stringify(stock[k])) : d);
-      const R = new Function('load', 'carteNumerosVc', 'vcCarte', 'lireStockImporte', code.join('\n') + '\nreturn { cleNum, entreePool, triPool, prochainLibre, ajouterNumerosHorsEcran };')(
-        load, (c) => c || {}, () => (o.vcNumeros || {}), () => (o.importes || []));
+      // (5 déc.) `chargerPublie` : la règle lit aussi les sauvegardes EN ATTENTE (App.jsx) ; ici aucune n'attend — le stock.
+      const R = new Function('load', 'chargerPublie', 'carteNumerosVc', 'vcCarte', 'lireStockImporte', code.join('\n') + '\nreturn { cleNum, entreePool, triPool, prochainLibre, ajouterNumerosHorsEcran };')(
+        load, load, (c) => c || {}, () => (o.vcNumeros || {}), () => (o.importes || []));
       const reponses = { vc_listings: 'vc' in o ? o.vc : [{ items: { a: { ref: '44' } }, liens: { b: '45' } }], vc_ventes: 'ventes' in o ? o.ventes : [{ ventes: { v: { ref: '46' } } }], panel_num_reserves: 'reserves' in o ? o.reserves : [{ data: null }] };
       const D = creerDonneesLiaison({ load, lireAnnoncesVintedEnLigne: async () => ({}), chezMoiProposables: () => new Set(), chezMoiEntrees: () => [], placesAnnonces: () => ({}), ouDansMeubles: () => null,
         lireBaseRelue: async (u) => { const m = /id=eq\.([a-z_]+)/.exec(u); return m ? reponses[m[1]] : null; }, SUPABASE_URL: 'https://base.invalide',

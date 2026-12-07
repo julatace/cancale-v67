@@ -15,6 +15,8 @@
 // Trois états partout : `undefined` en cours · `null` pas su · la valeur lue.
 // ════════════════════════════════════════════════════════════════════════════
 
+import { lienParrainage } from '../abonnement/etatAbonnement.js';
+
 export const PHRASE_PARRAINAGE = 'Parraine un vendeur : −10 % pour lui, 20 % chaque mois pour toi';
 export const TEXTE_PARTAGE = 'Je t’offre −10 % sur ton 1er mois de VRM et une semaine offerte. Inscris-toi avec mon lien.';
 
@@ -96,3 +98,25 @@ export function demanderParrainage() {
 export function prendreDemandeParrainage() {
   try { const v = sessionStorage.getItem(CLE_DEMANDE_PARRAINAGE) === '1'; sessionStorage.removeItem(CLE_DEMANDE_PARRAINAGE); return v; } catch (_) { return false; }
 }
+
+// (1er déc., lot parrainage-visible) LA CARTE « INVITE UN VENDEUR » (src/parrainage/CarteParrainage.jsx) : ce qu'elle montre.
+// Elle ne CALCULE aucun gain : la règle (pourcent, remise) et les nombres sont ceux rendus par /api/compte?mode=parrainage.
+// Ce que la carte montre, à partir de la réponse du serveur : { montrer, lien, pct, remise, invites, payants, gainsCentimes }.
+// `null` ⇒ rien à montrer (fermé, pas installé, pas lu, pas de code). Les nombres : un nombre lu, sinon null (« — »).
+export function etatCarteParrainage(j) {
+  if (!j || j.ok !== true || j.installe !== true || j.ouvert !== true) return null;
+  const lien = lienParrainage(j.code);
+  if (!lien) return null;
+  const r = j.regle || {};
+  if (!Number.isFinite(r.pourcent) || !Number.isFinite(r.remise)) return null;   // la règle pas lue : on ne promet rien
+  const s = j.suivi || {};
+  const g = j.gains && j.gains.installe && j.gains.chiffres ? j.gains.chiffres : null;
+  const nb = (v) => (Number.isFinite(v) && v >= 0 ? v : null);
+  return {
+    lien, pct: r.pourcent, remise: r.remise,
+    invites: nb(s.inscrits),
+    payants: g && nb(g.filleulsPayants) != null ? g.filleulsPayants : nb(s.payes),
+    gainsCentimes: g ? nb(g.totalCentimes) : null,
+  };
+}
+

@@ -6,7 +6,7 @@ export default {
   "stock.rangerDans": "In {x} einlagern",
   "stock.vestiaireOuvreMes": " · Vestiaire {depuisQuand}: öffne „Meine Artikel“ bei Vestiaire",
   "stock.lu": " · nicht gelesen: {manqueTxt}",
-  "stock.annoncesVestiaireEtat": { one: " · {n} Vestiaire-Anzeige mit unbekanntem Status (weder online noch weg) nicht gezählt", other: "· {n} Vestiaire-Anzeigen mit unbekanntem Status (weder online noch weg) nicht gezählt" },
+  "stock.annoncesVestiaireEtat": { one: " · {n} Vestiaire-Anzeige mit unbekanntem Status (weder online noch weg) nicht gezählt", other: " · {n} Vestiaire-Anzeigen mit unbekanntem Status (weder online noch weg) nicht gezählt" },
   "stock.venduesSortir": "Verkauft, herauszunehmen · {vendSortirN}",
   "stock.plusLigne": "Nicht mehr online · {plusEnLigneN}",
   "stock.rangeeColonne": "{name} · Reihe {rangee}, Spalte {colonne}",
@@ -223,7 +223,7 @@ export default {
   // ── ecrans/Stock.jsx
   "stock.rienDit": "(nichts sagt",
   "stock.texte2": "welches)",
-  "stock.annoncesVestiaireEtat": { one: " · {n} Vestiaire-Anzeige ohne bekannten Status (weder online noch verkauft) nicht gezählt", other: "· {n} Vestiaire-Anzeigen ohne bekannten Status (weder online noch verkauft) nicht gezählt" },
+  "stock.annoncesVestiaireEtat": { one: " · {n} Vestiaire-Anzeige ohne bekannten Status (weder online noch verkauft) nicht gezählt", other: " · {n} Vestiaire-Anzeigen ohne bekannten Status (weder online noch verkauft) nicht gezählt" },
   "stock.verifiees": { one: "{n} nicht geprüft", other: "{n} nicht geprüft" },
   "stock.range3": "eingelagert",
   "stock.verifie": "nicht geprüft",

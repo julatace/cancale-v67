@@ -49,7 +49,7 @@ const LIGNES = [
 function exclusDe(u) {
   const m = decodeURIComponent(u).match(/and=\(([^)]*)\)/);
   if (!m) return [];
-  return m[1].split(',').map((x) => x.replace(/^id\.not\.like\./, '')).map((x) => new RegExp('^' + x.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/_/g, '.') + '$'));
+  return m[1].split(',').map((x) => x.replace(/^id\.not\.like\./, '')).map((x) => require('../_like.cjs').likeRegex(x));
 }
 
 async function monter(nav, { lignesKO = false, patchKO = false } = {}) {

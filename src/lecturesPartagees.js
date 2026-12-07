@@ -44,6 +44,8 @@ export const FENETRE_MS = 2000;
 // fait après une lecture pendue part sur le réseau au lieu de la rejoindre.
 export const VOL_MAX_MS = 8000;
 export const MAX_ENTREES = 256;
+// (4 déc., audit-vitesse) Une lecture `no-store` ne rejoint qu'une lecture identique partie il y a au plus ce délai.
+export const JOINT_STRICT_MS = 100;
 // (31 oct., banc vitesse) Un passage de FOND — la cloche, l'agent eBay — n'est
 // pas un geste : il recalcule ce qu'il y a à faire, une réponse de quelques
 // secondes lui va aussi bien qu'une neuve. Il le DÉCLARE (`vrmFond: true`) et
@@ -54,6 +56,13 @@ export const MAX_ENTREES = 256;
 // `vinted_lbc_posted`, `ebay_orders`, `ebay_listings`, `ebay_programmees`. Une
 // lecture sans le drapeau (un écran, « ↻ Actualiser ») garde la fenêtre courte.
 export const FENETRE_FOND_MS = 15000;
+// (5 déc., vitesse-ouverture) JAMAIS DEUX LECTURES IDENTIQUES EN VOL. Une écriture (ou un signal) retire du partage la
+// lecture EN COURS : la lecture identique demandée APRÈS ne peut pas la rejoindre (elle pourrait rendre la ligne d'avant
+// l'écriture) et partait aussitôt — deux requêtes identiques sur le réseau en même temps (banc charge-navigateur, « coupe » :
+// `ebay_programmees` ×2 à l'ouverture de Ventes, le passage de la cloche relancé pendant sa lecture). Elle attend maintenant
+// que la lecture retirée ait fini (au plus `ATTENTE_VOL_MS`, et jamais une lecture pendue au-delà de `VOL_MAX_MS`), puis part :
+// une réponse NEUVE, partie après l'écriture — rien n'est servi d'avant, une requête de moins en vol.
+export const ATTENTE_VOL_MS = 1500;
 const ENTETES_CLE = ['authorization', 'apikey', 'range', 'range-unit', 'prefer', 'accept', 'accept-profile', 'x-vrm-equipe'];
 
 const lireEntete = (h, nom) => {
@@ -191,6 +200,14 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
   const prefixe = String(base).replace(/\/+$/, '') + '/rest/v1/';
   const cache = new Map();   // clé -> { gen, p, debut, fin }
   let gen = 0;
+  // Les lectures EN COURS retirées du partage (écriture, signal) : clé -> { p, debut }. Une lecture identique attend leur fin.
+  const retirees = new Map();
+  const attenteVol = opts.attenteVol != null ? opts.attenteVol : ATTENTE_VOL_MS;
+  const retirer = (k) => {
+    const e = cache.get(k);
+    if (e && e.fin == null) { const r = { p: e.p, debut: e.debut }; retirees.set(k, r); const fin = () => { if (retirees.get(k) === r) retirees.delete(k); }; e.p.then(fin, fin); }
+    cache.delete(k);
+  };
   const stats = { partagees: 0, parties: 0, get retenues() { return cache.size; } };
   // (20 nov., lectures-legeres) Ceux qui gardent une réponse plus longtemps (src/memoCourt.js) sont
   // PRÉVENUS de chaque vidage — écriture vers la base ou une route, signal de l'extension. `abonner(chemin, f)` :
@@ -202,10 +219,10 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
   // Absent ⇒ on ne sait pas (route de l'app, signal de l'extension, corps illisible) : tout abonné est prévenu, comme avant.
   const prevenir = (touche, info) => { for (const a of abonnes) { try { if (!touche || touche(a.chemin)) a.f(info || null); } catch (_) { try { a.f(null); } catch (_e) {} } } };
   const abonner = (chemin, f) => { if (typeof f !== 'function') return () => {}; const a = { chemin: String(chemin || ''), f }; abonnes.add(a); return () => abonnes.delete(a); };
-  const invalider = (info) => { gen++; cache.clear(); prevenir(null, info && Array.isArray(info.ids) ? { ids: info.ids } : null); };
+  const invalider = (info) => { gen++; for (const k of [...cache.keys()]) retirer(k); prevenir(null, info && Array.isArray(info.ids) ? { ids: info.ids } : null); };
   // Ne retire que les lectures qui peuvent porter l'une de ces lignes (une
   // lecture EN COURS retirée n'est plus resservie : `cache.get(cle) !== ent`).
-  const invaliderLignes = (ids) => { for (const k of [...cache.keys()]) if (lecturePeutPorter(k.slice(0, k.indexOf('\n')).slice(prefixe.length), ids)) cache.delete(k); prevenir((c) => lecturePeutPorter(c, ids), { ids }); };
+  const invaliderLignes = (ids) => { for (const k of [...cache.keys()]) if (lecturePeutPorter(k.slice(0, k.indexOf('\n')).slice(prefixe.length), ids)) retirer(k); prevenir((c) => lecturePeutPorter(c, ids), { ids }); };
   const origine = opts.origine != null ? opts.origine : (typeof location !== 'undefined' && location.origin ? location.origin : '');
   const estRouteApp = (u) => u.indexOf('/api/') === 0 || (!!origine && u.indexOf(origine + '/api/') === 0);
   const f = function (input, init) {
@@ -242,7 +259,7 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
       // harvest_*_orders_sold repartaient une seconde après.
       const pref = versRoute ? prefixesDeclares(init) : null;
       if (pref) {
-        const viderP = () => { for (const k of [...cache.keys()]) if (lecturePeutPorterPrefixes(k.slice(0, k.indexOf('\n')).slice(prefixe.length), pref)) cache.delete(k); prevenir((c) => lecturePeutPorterPrefixes(c, pref)); };
+        const viderP = () => { for (const k of [...cache.keys()]) if (lecturePeutPorterPrefixes(k.slice(0, k.indexOf('\n')).slice(prefixe.length), pref)) retirer(k); prevenir((c) => lecturePeutPorterPrefixes(c, pref)); };
         viderP();
         const p = fetchOrig(input, init);
         Promise.resolve(p).then(viderP, viderP);
@@ -265,7 +282,13 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
       return p;
     }
     // (22 nov.) Le signal posé par la borne des lectures (src/lectureBornee.js, `vrmBorne`) n'est pas celui d'un appelant : partagé.
-    if (requete || init && ((init.signal && init.vrmBorne !== true) || init.body != null || (init.cache && init.cache !== 'default'))) return fetchOrig(input, init);
+    // (4 déc., audit-vitesse) `cache: 'no-store'` veut dire « une réponse NEUVE, jamais une gardée » (relecture d'un
+    // comparer-et-échanger, preuve du parcours…) : elle ne reçoit JAMAIS une réponse finie. Mais deux lectures identiques
+    // parties au MÊME moment (deux montages du même crochet) lisent la même chose : la seconde rejoint la première tant
+    // qu'elle est EN COURS, partie depuis moins de `JOINT_STRICT_MS`, et sans écriture entre les deux (`gen`). Mesuré au
+    // banc budget-vitesse : les compteurs du parcours d'arrivée partaient deux fois, à la même milliseconde.
+    const strict = !!(init && init.cache === 'no-store');
+    if (requete || init && ((init.signal && init.vrmBorne !== true) || init.body != null || (init.cache && init.cache !== 'default' && !strict))) return fetchOrig(input, init);
     // Une requête pendue ne doit pas retenir sa réponse et ses en-têtes à vie.
     const date = maintenant();
     for (const [k, v] of cache)
@@ -274,12 +297,17 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
     const cle = url + '\n' + ENTETES_CLE.map((n) => lireEntete(h, n)).join('\n');
     const e = cache.get(cle);
     const accepte = (init && init.vrmFond === true) || ligneDeSite(url.slice(prefixe.length)) ? fenetreFond : fenetre;
-    if (e && e.gen === gen && (e.fin == null ? maintenant() - e.debut < volMax : maintenant() - e.fin < accepte)) {
+    if (e && e.gen === gen && (strict ? e.fin == null && maintenant() - e.debut <= JOINT_STRICT_MS : e.fin == null ? maintenant() - e.debut < volMax : maintenant() - e.fin < accepte)) {
       stats.partagees++;
       return e.p.then((r) => r.clone());
     }
     const monGen = gen;
-    const p = Promise.resolve(fetchOrig(input, init));
+    for (const [k, v] of retirees) if (date - v.debut >= volMax) retirees.delete(k);
+    // (une lecture `no-store` part telle quelle, comme avant : la relecture d'un comparer-et-échanger n'attend personne)
+    const avant = strict ? null : retirees.get(cle);
+    const p = avant
+      ? Promise.race([avant.p.then(() => {}, () => {}), new Promise((ok) => setTimeout(ok, attenteVol))]).then(() => fetchOrig(input, init))
+      : Promise.resolve(fetchOrig(input, init));
     const ent = { gen: monGen, p, debut: maintenant(), fin: null };
     cache.delete(cle);
     while (cache.size >= maxEntrees) cache.delete(cache.keys().next().value);

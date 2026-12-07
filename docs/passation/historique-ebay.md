@@ -1991,3 +1991,6 @@ le cas « en envoi ») : 3 rouges sur l'avant-revue, vert après ; mutation « s
 envois » ⇒ rouge. Build ; `ebay-form`, `ebay-annonces`, `ebay-relecture`, `ebay-visuel`,
 `ebay-photo-route`, `agent-ebay-push` verts ; `ebay-un-clic` rouge à l'identique sur la base
 33200ec6 (navigation `tab=plat_ebay`, sans rapport).
+
+### 4 déc. · F3 bordereau-ebay (ext. 5.538)
+Le bordereau eBay DÉJÀ PAYÉ récupéré par l’extension sur SON toucher (`ebay_label_{n°}`), ou par e-mail (`email_bordebay_`, aussi par n° de suivi), imprimé avec les bordereaux Vinted ; jamais acheté (garde en dur). Récit et preuves : `docs/passation/2026-12-04-bordereau-ebay.md`.

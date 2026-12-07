@@ -14,6 +14,7 @@
 // tient son registre (`vrm_retraits_partout`, sa ligne dédiée — elle n'écrit jamais `main`). Le bloc <retirer-partout-regle>
 // est le MÊME ici et dans l'extension (node scripts/audit-retirer-partout.cjs --recopie).
 import { articlesVendusAilleurs } from './bilanSynchronisation.js';
+import { cleNum } from '../api/_lib/numerotation.js';
 
 // <retirer-partout-regle> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-retirer-partout.cjs --recopie).
 const RP_V = 1;
@@ -44,6 +45,7 @@ function rpListeDit(liste, maintenant) {
 //   retirer  : dans la liste (vente PROUVÉE ailleurs, par identité), de CE compte d'après le site, EN LIGNE, ni déjà
 //              retirée / en cours / « je ne sais pas » (jamais relancé seul), ni refusée il y a moins de 24 h ;
 //   remettre : retirée PAR VRM (registre), plus dans une liste COMPLÈTE, toujours en pause sur le site, de CE compte.
+//              Une réactivation refusée ou incertaine la laisse « retirée » (`repriseRateeAt`) : nouvel essai après 24 h.
 function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
   const out = { retirer: [], remettre: [] };
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
@@ -68,6 +70,7 @@ function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
     for (const k of Object.keys(reg)) {
       const r = reg[k];
       if (!r || r.site !== site || r.etat !== 'retiree' || r.voulu === false) continue;
+      if (Number(r.repriseRateeAt) > 0 && t - Number(r.repriseRateeAt) < RP_REFUS_ATTENTE_MS) continue;   // réactivation ratée : pas de nouvel essai avant 24 h
       const id = String(r.id || '');
       if (!id || dans.has(id) || rpCle(site, id) !== k) continue;
       const et = ets[id];
@@ -167,9 +170,10 @@ const cleTri = (x) => x.site + ':' + x.id;
 
 // Ce que la fiche « Sites et comptes » d'une paire montre : les retraits de CE N° (une case par site), ou null.
 export function retraitsDuNumero(num, { liste, registre, masquees, reglage, maintenant = Date.now() } = {}) {
-  const n = String(num == null ? '' : num).trim();
+  const n = cleNum(num);
   if (!n) return null;
   const tab = rpTableau({ liste, registre, masquees, reglage, maintenant });
   if (!tab.lu) return null;
-  return tab.lignes.find((l) => l.num === n) || null;
+  // (7 déc.) Par clé, et un lot « 12+15 » se montre sur la fiche « 12 » comme sur la « 15 » (`listeARetirer` fait pareil).
+  return tab.lignes.find((l) => String(l.num == null ? '' : l.num).split('+').map(cleNum).includes(n)) || null;
 }

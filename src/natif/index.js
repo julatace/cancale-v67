@@ -10,6 +10,7 @@ import './jetons.css';
 import './natif.css';
 import './mouvements.css';   // (21 nov., ux-reglages) toucher 0,97 · feuille 250 ms · fondu de segment 150 ms
 import './finitions.css';   // (23 nov., « mieux travailler les bords ») filets nets, rayons cohérents, relief doux, état appuyé
+import './premium-ecrans.css';   // (4 déc., audit premium v2) Ventes, Achats, Argent, Messages, fiche N° : page noire, cartes cerclées, pilules
 import './styles-choix-jetons.css';   // (24 nov., style-graphite) les jetons des dix styles à essayer (fabriqués : scripts/styles-generer.cjs)
 import './styles-choix.css';   // (24 nov.) la famille de boutons de ces styles (rien sans `data-style`)
 import './styleChoix.js';   // (24 nov.) pose `data-style` sur la racine (le choix de cet appareil)

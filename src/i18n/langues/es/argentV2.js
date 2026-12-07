@@ -49,7 +49,7 @@ export default {
   "v2.pm.cat.plateformes": "Plataformas y cuentas",
   "v2.pm.cat.argent": "Dinero y contabilidad",
   "v2.pm.cat.securite": "Seguridad y datos",
-  "v2.pm.cat.aide": "Ayuda",
+  "v2.pm.cat.aide": "Ayuda y estado",
   "parametres.cat.securite-donnees.desc": "Cuentas, copia, tus datos",
   "parametres.cat.securite-donnees": "Seguridad y datos",
   "v2.pm.trouve": "en {section}",

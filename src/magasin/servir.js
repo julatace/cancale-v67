@@ -30,6 +30,11 @@ import { magasinApp } from './magasin.js';
 export const FORME_DEMARRAGE = 'd1';
 
 export const FENETRE_MAGASIN_MS = 15000;
+// (4 déc., R8 erreurs de la prod) Après une lecture large RATÉE, pendant ce temps, un lecteur de la famille part avec SA
+// lecture (telle quelle, comme avant le magasin) au lieu de relancer la lecture large : mesuré au banc `parcours-erreurs`
+// (base en panne, 1512, menu), six à sept lecteurs relançaient chacun la lecture large Leboncoin en 1,5 s. Une
+// péremption (écriture, signal de l'extension) ou un autre compte efface l'échec : la lecture large repart aussitôt.
+export const ECHEC_LARGE_MS = 5000;
 export const DELAI_DEMARRAGE_MS = 8000;   // au-delà, la lecture groupée est abandonnée : chaque groupe relu comme avant   // = FENETRE_FOND_MS de src/lecturesPartagees.js (lignes des sites)
 
 const lireEntete = (h, nom) => {
@@ -70,7 +75,7 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
   const etatDe = (g) => {
     let e = etat.get(g.nom);
     if (!e) {
-      e = { gen: 0, lu: null, vol: null, ordre: null };
+      e = { gen: 0, lu: null, vol: null, ordre: null, echec: null };
       etat.set(g.nom, e);
       // Une écriture dont on SAIT les lignes (`info.ids`, la ligne `main` comprise) ne périme que les groupes qui les
       // portent : aucun déclencheur de la base n'écrit une autre ligne (src/lecturesPartagees.js). Sans `info` : périmé.
@@ -103,20 +108,40 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
     const e = etatDe(g), f = g;
     const monGen = e.gen, monSeq = ++seq;
     stats.larges++;
+    const rate = (x) => { if (e.gen === monGen) e.echec = { at: maintenant(), gen: monGen }; return x; };
     const p = Promise.resolve(suivant(prefixe + cheminLarge(f), { headers: entetes })).then(async (r) => {
-      if (!r || !r.ok) return { ok: false, r };
+      if (!r || !r.ok) return rate({ ok: false, r });
       let rows;
-      try { rows = await r.clone().json(); } catch (_) { return { ok: false, r }; }
-      if (!poserLarge(f, rows, monGen, monSeq)) return { ok: false, r };
+      try { rows = await r.clone().json(); } catch (_) { return rate({ ok: false, r }); }
+      if (!poserLarge(f, rows, monGen, monSeq)) return rate({ ok: false, r });
+      if (e.gen === monGen) e.echec = null;
       return { ok: true };
-    }, (err) => ({ ok: false, err }));
+    }, (err) => rate({ ok: false, err }));
     e.vol = { p, gen: monGen };
     p.then(() => { if (e.vol && e.vol.p === p) e.vol = null; });
     return p;
   };
 
+  // (5 déc., échelle — banc charge-navigateur) Une écriture a PÉRIMÉ le groupe pendant que sa lecture large était en vol :
+  // la réponse attendue peut précéder l'écriture, il faut relire — mais APRÈS elle, jamais en même temps (mesuré : deux
+  // lectures larges identiques en vol à l'ouverture, `lbc_accounts`, `lbc_listings…`). Les lecteurs suivants de la même
+  // génération attendent cette relecture (une seule).
+  const ATTENTE_PERIMEE_MS = 1500;
+  const volOuLire = (g, h) => {
+    const e = etatDe(g);
+    if (e.vol && e.vol.gen === e.gen) return e.vol.p;
+    if (!e.vol) return lireLarge(g, h);
+    const avant = e.vol.p, monGen = e.gen;
+    // Au plus `ATTENTE_PERIMEE_MS` : une vieille lecture lente ne retient jamais la neuve (audit-magasin E).
+    const attendre = new Promise((r) => { const t = setTimeout(r, ATTENTE_PERIMEE_MS); Promise.resolve(avant).then(() => { clearTimeout(t); r(); }, () => { clearTimeout(t); r(); }); });
+    const p = attendre.then(() => (e.vol && e.vol.p !== p && e.vol.gen === e.gen ? e.vol.p : lireLarge(g, h)));
+    e.vol = { p, gen: monGen };
+    p.then(() => { if (e.vol && e.vol.p === p) e.vol = null; }, () => { if (e.vol && e.vol.p === p) e.vol = null; });
+    return p;
+  };
   const fraisDe = (g) => { const e = etatDe(g); return !!(e.lu && e.lu.gen === e.gen && maintenant() - e.lu.at < fenetre); };
   const enVol = (g) => { const e = etatDe(g); return !!(e.vol && e.vol.gen === e.gen); };
+  const rateRecemment = (g) => { const e = etatDe(g); return !!(e.echec && e.echec.gen === e.gen && maintenant() - e.echec.at < ECHEC_LARGE_MS); };
   const changerDeCompte = (auth) => { const c = compteDeSession(auth); if (compte !== c) { if (compte !== null) magasin.oublier(); compte = c; perimerTout(); } };
 
   // (30 nov., lot S4) LA LECTURE GROUPÉE DU DÉMARRAGE : les lectures larges de plusieurs groupes en UNE requête
@@ -180,6 +205,8 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
       const corps = projeter(lignes, dem);
       if (!corps) return null;
       if (mPlage && corps.length > Number(mPlage[1]) + 1) return null;
+      // (5 déc.) La même borne quand la page est dans l'adresse (`limit=N`, `offset` absent ou 0 : `analyser`).
+      if (dem.limite != null && corps.length > dem.limite) return null;
       stats.servies++;
       const entetes = { 'content-type': 'application/json; charset=utf-8' };
       if (mPlage) entetes['content-range'] = corps.length ? `0-${corps.length - 1}/*` : '*/*';
@@ -189,7 +216,9 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
     // Une lecture de scalaires seuls ne DÉCLENCHE jamais une lecture large (plus lourde qu'elle) ; elle attend celle qui
     // est déjà EN VOL (mesuré : partie 1 s après, elle arrivait pendant que la réponse large attendait son tour sur le fil).
     if (dem.scalaires && !dem.groupes.every((g) => fraisDe(g) || enVol(g))) { stats.passees++; return suivant(input, init); }
-    const vols = dem.groupes.map((g) => { const e = etatDe(g); return fraisDe(g) ? Promise.resolve({ ok: true }) : (e.vol && e.vol.gen === e.gen ? e.vol.p : lireLarge(g, h)); });
+    // Un groupe dont la lecture large vient de rater (et rien en vol) : la lecture part telle quelle, sans relancer la large.
+    if (dem.groupes.some((g) => !fraisDe(g) && !enVol(g) && rateRecemment(g))) { stats.passees++; return suivant(input, init); }
+    const vols = dem.groupes.map((g) => (fraisDe(g) ? Promise.resolve({ ok: true }) : volOuLire(g, h)));
     return Promise.all(vols).then((xs) => {
       const rate = xs.find((x) => !x.ok);
       if (!rate) { const rep = servir(); if (rep) return rep; stats.passees++; return suivant(input, init); }

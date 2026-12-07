@@ -50,7 +50,7 @@ export default {
   "porte.perime": "Ohne Netz öffnet sich VRM nur auf einem Gerät, das vor weniger als 7 Tagen geprüft wurde.",
   "porte.dateHeure": "{date} um {heure}",
   "porte.deconnecter": "Abmelden",
-  "reglages.liens.lib": "Verknüpfte Konten",
+  "reglages.liens.lib": "Meine Konten",
   "reglages.action.associer": "Adresse zuordnen",
   "reglages.action.aConfirmer": {"one": "{n} Adresse zu bestätigen", "other": "{n} Adressen zu bestätigen"},
   "reglages.action.verifier": "Prüfen",

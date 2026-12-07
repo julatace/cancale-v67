@@ -134,7 +134,7 @@ function projette(row, sel) {
   }
   return out;
 }
-const reLike = (pat) => new RegExp('^' + pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$');
+const reLike = (pat) => require('../_like.cjs').likeRegex(pat);
 function teste(val, expr) {
   if (expr === 'is.null') return val == null || val === '';
   if (expr === 'not.is.null') return !(val == null || val === '');

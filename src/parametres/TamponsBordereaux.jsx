@@ -28,6 +28,7 @@ import { fabriquerBordereau } from '../impression/bordereauExemple.js';
 import { cleTransporteur } from '../transporteursVisuels.js';
 import { LogoTransporteur, LogoInconnu } from '../PastilleTransporteur.jsx';
 import SceneTampons from '../impression/SceneTampons.jsx';
+import { prefixeLike } from '../motifLike.js';
 import '../styles-tampons.css';
 
 const TITRE_EXEMPLE = 'Veste en jean bleue';
@@ -44,7 +45,7 @@ const LOGO_DE_FAMILLE = Object.freeze({ mondialrelay: 'mondialrelay', relaiscoli
 let _liste = null;
 export function vraisBordereaux() {
   if (!_liste) {
-    _liste = lireTout('id=like.email_bord_*&select=id,t:meta->>transporteurPdf,tr:meta->>transporteur,at:meta->>receivedAt,f:meta->>filename,purge:meta->>pdfPurged', { strict: true })
+    _liste = lireTout(`id=like.${prefixeLike('email_bord_')}&select=id,t:meta->>transporteurPdf,tr:meta->>transporteur,at:meta->>receivedAt,f:meta->>filename,purge:meta->>pdfPurged`, { strict: true })
       .then((rows) => {
         if (!Array.isArray(rows)) return null;
         const par = {};

@@ -19,6 +19,7 @@
 //  Sur l'arbre d'avant (git archive origin/main), il doit ROUGIR (aucune grille, aucun segment « Bloqués »).
 // ═══════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..');
 const NM = [path.join(RACINE, 'node_modules')].find((p) => fs.existsSync(path.join(p, 'esbuild')));
@@ -188,7 +189,7 @@ async function juger(nav, mutant = '') {
     await ctx.close(); }
   // ── Actions : le compte bloqué ne se coche pas ──
   { const { ctx, pg } = await ouvrir(nav, TEL, '?v=tous');
-    await pg.click('[data-eg-actions]'); await pg.waitForSelector('[data-eg-action]'); await pg.click('[data-eg-action]'); await pg.waitForTimeout(400);
+    await pg.click('[data-eg-actions]'); await pg.waitForSelector('[data-eg-action]'); await pg.click((await pg.$('[data-eg-action="recreer"]')) ? '[data-eg-action="recreer"]' : '[data-eg-action]'); await pg.waitForTimeout(400);
     await pg.click('[data-eg-tout]'); await pg.waitForTimeout(200);
     const r = await pg.evaluate(() => ({ coches: [...document.querySelectorAll('[data-eg-coche="1"]')].map((e) => e.getAttribute('data-eg-compte')), n: document.querySelector('[data-eg-lancer]')?.getAttribute('data-eg-n') }));
     dit(r.coches.length > 0 && !r.coches.some((c) => /222/.test(c || '')) && String(r.coches.length) === r.n, `K 390 : « Actions » coche ${r.coches.length} annonces, aucune du compte bloqué`, r);

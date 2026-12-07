@@ -73,7 +73,7 @@ const parseOu = (v) => {
   }
   return termes;
 };
-const motifRe = (m) => new RegExp('^' + m.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*').replace(/_/g, '.') + '$', 'is');
+const motifRe = (m) => require('./_like.cjs').likeRegex(m, 'is');
 const fetchPartie1 = async (url, opts = {}) => {
   const u = decodeURIComponent(String(url));
   const m = (opts.method || 'GET').toUpperCase();
@@ -148,7 +148,7 @@ const fetchPartie2 = async (url, opts = {}) => {
     if (k === 'on_conflict' || k === 'limit') continue;
     const val = v || '';
     if (k === 'id' && val.startsWith('eq.')) rows = rows.filter((r) => r.id === val.slice(3));
-    else if (k === 'id' && val.startsWith('like.')) { const re = new RegExp('^' + val.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'); rows = rows.filter((r) => re.test(r.id)); }
+    else if (k === 'id' && val.startsWith('like.')) { const re = require('./_like.cjs').likeRegex(val.slice(5)); rows = rows.filter((r) => re.test(r.id)); }
     else if (k === 'id' && val.startsWith('in.(')) { const l = val.slice(4, -1).split(','); rows = rows.filter((r) => l.includes(r.id)); }
     else if (k === 'owner' && val.startsWith('eq.')) rows = rows.filter((r) => r.owner === val.slice(3));
     else if (/^meta->>/.test(k) && val === 'is.null') rows = rows.filter((r) => champ(r, k) == null);
@@ -189,7 +189,7 @@ const neutre = (id, adresses, extra = {}) => ({ owner: NEUTRE, id, data: {
   at: '2026-09-28T07:15:00.000Z', from: 'no-reply@vinted.fr', to: adresses[0] || '',
   subject: extra.subject || 'Ton article est vendu !',
   text: "acheteur-de-banc a acheté [Paire de banc] n°9001 42,00 €\nPrépare ton colis.", html: '<p>vendu</p>', pieces: [],
-  ...(extra.supprime ? { supprime: true } : {}) } });
+  ...(extra.supprime ? { supprime: true } : {}), ...(extra.nonAuthentifie ? { nonAuthentifie: true } : {}) } });
 const BASE_TROIS = () => [
   registre(J, ['recu@vrm.center']),
   registre(B, ['sophie@vrm.center', 'disputee@vrm.center']),
@@ -201,6 +201,7 @@ const BASE_TROIS = () => [
   neutre('email_quarantaine_n5etiquette', ['sophie+vinted@vrm.center']),               // l’étiquette « + » retombe sur sophie@
   neutre('email_quarantaine_n6longue', ['sophie@vrm.center'], { sansDest: true }),     // adresses trop longues pour `meta`
   neutre('email_quarantaine_n7vide', ['sophie@vrm.center'], { supprime: true }),       // déjà rejouée
+  neutre('email_quarantaine_n8nonsigne', ['sophie@vrm.center'], { nonAuthentifie: true }),   // (5 déc.) boîte collective, pas signé : à B, sur SON clic confirmé
   { owner: J, id: 'email_quarantaine_j1avant', data: { ...LIGNE, adresses: ['inconnue@vrm.center'] } },  // une ligne d'AVANT, chez Julien
 ];
 
@@ -279,7 +280,7 @@ const BASE_TROIS = () => [
       "liste : ni l'adresse de personne, ni l'adresse disputée, ni deux vendeurs destinataires, ni une ligne vidée, ni celle de Julien",
       interdits.join(', '));
     const cles = new Set(((o.corps && o.corps.emails) || []).flatMap((x) => Object.keys(x)));
-    const trop = [...cles].filter((k) => !['id', 'sujet', 'raison', 'quand'].includes(k));
+    const trop = [...cles].filter((k) => !['id', 'sujet', 'raison', 'quand', 'nonAuthentifie'].includes(k));
     dit(o.code === 200 && cles.size > 0 && trop.length === 0,
       "liste : des scalaires seulement — jamais le texte de l'email ni ses adresses (§4.4)", trop.join(', ') || [...cles].join(','));
   });
@@ -345,6 +346,26 @@ const BASE_TROIS = () => [
     dit(del.length === 1 && del[0].url.includes('owner=eq.' + NEUTRE) && vide.length === 1 && vide[0].owner === NEUTRE && vide[0].data && vide[0].data.supprime,
       'réclamer : la ligne neutre est vidée LÀ OÙ ELLE EST — jamais une copie vide chez Julien',
       `${del.map((x) => x.url.replace(/^.*\/rest\/v1\//, '')).join(' · ')} · vidée chez ${vide.map((x) => x.owner).join(',') || 'personne'}`);
+  });
+  // (5 déc., incident des e-mails iCloud) Pas signé par l'expéditeur : listé AVEC sa marque, jamais rejoué sans
+  // la confirmation de son vendeur (le rattrapage automatique n'en envoie pas), rejoué chez lui avec.
+  await essaie('réclamer : non signé', async () => {
+    raz();
+    const l = await lister('jeton-de-B');
+    const x = ((l.corps && l.corps.emails) || []).find((e) => e.id === 'email_quarantaine_n8nonsigne');
+    dit(x && String(x.nonAuthentifie) === 'true', 'non signé : B le voit dans SA liste, avec la marque « pas signé par l’expéditeur »', JSON.stringify(x));
+    const sans = await reclamer('jeton-de-B', 'email_quarantaine_n8nonsigne');
+    dit(sans.code === 409 && sans.corps && sans.corps.error === 'confirmation-requise' && nonGet(sans.journal).length === 0,
+      'non signé : sans confirmation (le rattrapage automatique), 409 — rien rejoué, rien écrit, rien effacé', `HTTP ${sans.code} · ${nonGet(sans.journal).map((y) => y.m + ' ' + y.id).join(', ')}`);
+    journal2.length = 0;
+    const res = faireRes();
+    await route.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer jeton-de-B' }, body: { id: 'email_quarantaine_n8nonsigne', silencieux: true, confirmeNonAuthentifie: true } }, res);
+    const chezB = metier2(journal2).filter((y) => y.owner === B);
+    dit(res.code === 200 && res.corps && res.corps.ok && chezB.length > 0 && metier2(journal2).every((y) => y.owner === B),
+      'non signé : avec SA confirmation, rejoué chez B seul', `HTTP ${res.code} · ${metier2(journal2).map((y) => y.id + '@' + String(y.owner).slice(0, 2)).join(', ')}`);
+    raz();
+    const c = await reclamer('jeton-de-C', 'email_quarantaine_n8nonsigne');
+    dit(c.code === 404 && nonGet(c.journal).length === 0, 'non signé : C (pas son adresse) ne le réclame pas, même confirmé', `HTTP ${c.code}`);
   });
   await essaie('réclamer : C', async () => {
     raz();
@@ -438,7 +459,7 @@ const BASE_TROIS = () => [
       if (k === 'on_conflict' || k === 'limit') continue;
       const val = v || '';
       if (k === 'id' && val.startsWith('eq.')) rows = rows.filter((r) => r.id === val.slice(3));
-      else if (k === 'id' && val.startsWith('like.')) { const re = new RegExp('^' + val.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'); rows = rows.filter((r) => re.test(r.id)); }
+      else if (k === 'id' && val.startsWith('like.')) { const re = require('./_like.cjs').likeRegex(val.slice(5)); rows = rows.filter((r) => re.test(r.id)); }
       else if (k === 'id' && val.startsWith('in.(')) { const l = val.slice(4, -1).split(','); rows = rows.filter((r) => l.includes(r.id)); }
       else if (k === 'owner' && val.startsWith('eq.')) rows = rows.filter((r) => r.owner === val.slice(3));
       else if (/^(meta|data)->>/.test(k) && val === 'is.null') rows = rows.filter((r) => champ(r, k) == null);

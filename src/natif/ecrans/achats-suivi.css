@@ -2,7 +2,6 @@
    Jetons natifs seulement ; « à faire » = le gras + l'accent de l'app `--n-accent` (ni orange ni ambre, 23 nov. ; 1er déc.) ; jamais de rouge. */
 @layer vrm-natif {
   .n-tt-retrait { display: inline-flex; flex-direction: column; gap: 1px; min-width: 0; max-width: 240px; }
-  .n-tt-retrait-point { font: var(--n-t-second); color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .n-tt-retrait-ligne { display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap; }
   .n-tt-retrait .n-tt-code { font-family: ui-monospace, "SF Mono", Menlo, "Roboto Mono", Consolas, monospace; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
   .n-tt-retrait-limite { font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
@@ -10,6 +9,15 @@
   .n-tt-notes { display: flex; flex-direction: column; gap: 2px; padding: 0 2px 8px; }
   .n-tt-note { margin: 0; font: var(--n-t-legende); color: var(--n-encre-2); display: flex; align-items: center; gap: 8px; }
   .n-tt-note[data-ton="geste"] { color: var(--n-encre); font-weight: 600; }
+  /* (1er déc., achats-suivi-complet) « Pas encore dit » : le pictogramme neutre et le mot en encre secondaire (rien à faire). */
+  /* (1er déc.) Achats → « Points relais » : une rangée-bouton repliable (44 px), la section dessous. */
+  .vrm-achats-pr { margin: 8px 0; }
+  .vrm-achats-pr-bouton { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--n-cible, 44px); padding: 0 16px; border: 0; border-radius: 12px;
+    background: var(--n-carte); color: var(--n-encre); font: var(--n-t-second-fort); text-align: left; cursor: pointer; }
+  .vrm-achats-pr-bouton > span { flex: 1; }
+  .vrm-achats-pr-bouton:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .vrm-achats-pr .n-pr { margin-top: 8px; }
+  .n-tt-transporteur.is-pas-dit > span:last-child { color: var(--n-encre-2); }
   .n-tt-note[data-ton="geste"]::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--n-accent); }
 }
 /* (29 nov.) La barre des outils du tableau (collante) : rien ne passe dessous, ni dans la bande entre elle et la barre du haut. */

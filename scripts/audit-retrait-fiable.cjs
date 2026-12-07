@@ -396,9 +396,13 @@ const MR_TEXTE = ['Bonjour,', 'Votre colis 12345678 est disponible.', '', 'POINT
     try { await w.default({ method: 'GET', headers: {}, query: {} }, res); } finally { global.Date = VraieDate; }
     const c = res.corps || {};
     dit(res.code === 200, 'le widget répond', `HTTP ${res.code}`);
-    dit(c.pickup === 3, 'widget : la liste de l\'app relue (1 dans le délai, 1 limite passée ⇒ sortie) + le colis e-mail ET l\'achat Vinted arrivés APRÈS la publication = 3', `pickup=${c.pickup} · nouveaux=${c.pickupNouveaux}`);
-    dit(c.pickupNouveaux === 2, 'widget : deux nouveaux — ni le rappel d\'un colis déjà compté, ni un colis d\'avant la publication, ni un coché retiré, ni un colis envoyé, ni un délai dépassé, ni un achat déjà vu, ni un compte masqué', `nouveaux=${c.pickupNouveaux}`);
-    dit(c.pickupAVerifier === 1 && c.pickupSource === 'app' && c.pickupAuMoins === false, 'widget : « à vérifier » dit à part, la source est l\'app', `aVerifier=${c.pickupAVerifier} source=${c.pickupSource} auMoins=${c.pickupAuMoins}`);
+    // (7 déc., lot serveur, audit-serveur-7dec S7) Le colis e-mail (n° de suivi) et l'achat Vinted (n° de transaction)
+    // arrivés après la publication n'ont AUCUNE identité commune : ils peuvent être le même colis (§5, « peut-être en
+    // double », jamais compté deux fois). Avant : 3 (la somme). Maintenant : 1 + le plus grand des deux côtés (1) = 2,
+    // dit « au moins ». Un filtre cassé d'un côté (2 au lieu de 1) ferait encore 3 : la liste des écartés reste tenue.
+    dit(c.pickup === 2, 'widget : la liste de l\'app relue (1 dans le délai, 1 limite passée ⇒ sortie) + le colis e-mail OU l\'achat Vinted arrivés APRÈS la publication (sans identité commune : pas deux fois) = 2', `pickup=${c.pickup} · nouveaux=${c.pickupNouveaux}`);
+    dit(c.pickupNouveaux === null, 'widget : un nouveau de chaque côté sans lien ⇒ « pas su » (jamais 2) — ni le rappel d\'un colis déjà compté, ni un colis d\'avant la publication, ni un coché retiré, ni un colis envoyé, ni un délai dépassé, ni un achat déjà vu, ni un compte masqué', `nouveaux=${c.pickupNouveaux}`);
+    dit(c.pickupAVerifier === 1 && c.pickupSource === 'app' && c.pickupAuMoins === true, 'widget : « à vérifier » dit à part, la source est l\'app, le nombre dit « au moins »', `aVerifier=${c.pickupAVerifier} source=${c.pickupSource} auMoins=${c.pickupAuMoins}`);
   });
 
   // ══ REVUE DU 23 OCTOBRE ═══════════════════════════════════════════════════

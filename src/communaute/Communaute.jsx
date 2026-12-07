@@ -28,6 +28,7 @@ import {avatarProfilPermis,initialesProfil} from './avatarDiscord.js';
 import { DISCORD_ERREURS } from './discordErreurs.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { montrerIle, dureeIle } from '../natif/ile.js';
 import Accompagnement from './Accompagnement.jsx';
 // (1er déc.) Les groupes « pro » (051) : l'ancien parcours (025) reste le repli tant que la 051 manque.
 import GroupesPro from './GroupesPro.jsx';
@@ -365,7 +366,8 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     if (lu) setCc(lu); else setCc((x) => (x && typeof x === 'object' && r.erreur !== 'non-installe' ? x : r.erreur === 'non-installe' ? 'non-installe' : 'pas-su'));
   }, [api]);
   useEffect(() => { lireCoucou(); }, []);
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3500); return () => clearTimeout(t); }, [toast]);
+  // (4 déc., « les pop-up nouveaux ») Le message passager passe par l'île noire (src/natif/ile.js), comme partout : plus de toast à part.
+  useEffect(() => { if (!toast) return; montrerIle({ t1: toast, icone: 'info', sorte: 'toast', duree: dureeIle(toast), attrs: { 'data-cm-toast': '' } }); setToast(''); }, [toast]);
   // Retour de « Se connecter avec Discord » : le pseudo et sa preuve arrivent dans le
   // fragment (#) de l'adresse, mis de côté par main.jsx au démarrage (l'adresse est
   // déjà nettoyée). On les rend avec la session, une fois.
@@ -434,12 +436,10 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     {lienFormateur ? <Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />
       : <GroupesPro api={api} headers={headers} prenom={prenom} codeLien={codeLien} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast}
         repli={<Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />} />}
-    {toast && portail(<div className="vrm-cm-toast" role="status" data-cm-toast>{toast}</div>)}
   </section>;
   if (vue === 'classement') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-vue-active="classement">
     {entete}{onglets}{blocGroupes}
     <Classement key={groupe ? groupe.id : 'tous'} api={api} moi={moi} groupe={groupe} />
-    {toast && portail(<div className="vrm-cm-toast" role="status" data-cm-toast>{toast}</div>)}
   </section>;
 
   return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-total={r.total} data-cm-vue-active="carte">
@@ -499,7 +499,6 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     {cellsOuvertes && portail(<Personnes cells={cellsOuvertes} moi={moi} cc={cc} FermeAuRetour={FermeAuRetour} onFerme={() => setCellsOuvertes(null)} onCoucou={coucou} />)}
     {coucouPlus && portail(<FeuilleCoucouCarte r={coucouPlus} FermeAuRetour={FermeAuRetour} onFerme={() => setCoucouPlus(null)}
       onCouper={async () => { const x = await api({ action: 'carte-coucou-sourdine', coucou: coucouPlus.id, oui: true }); setCoucouPlus(null); setToast(x.ok ? tr('grp.coucou.sourdineFait', { nom: coucouPlus.de }) : (x.message || PAS_SU)); lireCoucou(); }} />)}
-    {toast && portail(<div className="vrm-cm-toast" role="status" data-cm-toast>{toast}</div>)}
   </section>;
 }
 
