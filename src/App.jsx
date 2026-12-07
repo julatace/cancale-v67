@@ -3038,24 +3038,25 @@ const mfaLireFacteurs = async () => {
 // Réussi : la session passe en `aal2` (GoTrue rend de nouveaux jetons) et elle
 // est rangée. `nom` : le nom de l'appareil qu'on vient de vérifier (première
 // vérification : la fiche rendue par GoTrue peut ne pas le porter encore).
-const MFA_CODE_FAUX = 'Ce code ne correspond pas. Tape celui affiché MAINTENANT dans ton app (il change toutes les 30 secondes) ; si ça persiste, vérifie que l’heure de ton téléphone est automatique.';
-const MFA_TROP = 'Trop d’essais d’un coup : le service de connexion demande d’attendre. Patiente une minute, puis tape le code affiché à ce moment-là.';
+// (7 déc., fix-premiere-connexion) Des FONCTIONS : la phrase suit la langue affichée au moment où elle est dite.
+const MFA_CODE_FAUX = () => tr('cx.mfa.codeFaux');
+const MFA_TROP = () => tr('cx.mfa.trop');
 const mfaVerifierCode = async (factorId, code, nom) => {
   const c = String(code || '').replace(/\D/g, '');
-  if (c.length !== 6) return { ok: false, faux: true, message: 'Le code fait 6 chiffres.' };
+  if (c.length !== 6) return { ok: false, faux: true, message: tr('cx.mfa.sixChiffres') };
   const d = await mfaAppel('POST', `factors/${encodeURIComponent(factorId)}/challenge`, {});
   if (!d.ok || !d.json.id) {
     if (mfaInjoignable(d)) return { ok: false, passu: true };
-    if (d.status === 429) return { ok: false, trop: true, message: MFA_TROP };
-    if (d.status === 404) return { ok: false, introuvable: true, message: 'Cet appareil n’est plus enregistré.' };
+    if (d.status === 429) return { ok: false, trop: true, message: MFA_TROP() };
+    if (d.status === 404) return { ok: false, introuvable: true, message: tr('cx.mfa.plusEnregistre') };
     return { ok: false, faux: false, message: d.json.msg || d.json.message || `Erreur ${d.status}` };
   }
   const v = await mfaAppel('POST', `factors/${encodeURIComponent(factorId)}/verify`, { challenge_id: d.json.id, code: c });
   if (!v.ok) {
     if (mfaInjoignable(v)) return { ok: false, passu: true };
-    if (v.status === 429) return { ok: false, trop: true, message: MFA_TROP };
-    if (v.status === 404) return { ok: false, introuvable: true, message: 'Cet appareil n’est plus enregistré.' };
-    return { ok: false, faux: true, message: MFA_CODE_FAUX };
+    if (v.status === 429) return { ok: false, trop: true, message: MFA_TROP() };
+    if (v.status === 404) return { ok: false, introuvable: true, message: tr('cx.mfa.plusEnregistre') };
+    return { ok: false, faux: true, message: MFA_CODE_FAUX() };
   }
   if (!v.json.access_token) return { ok: false, passu: true };
   // Le facteur qu'on vient de vérifier EST vérifié, même si la fiche rendue
@@ -3082,8 +3083,8 @@ const mfaVerifierCode = async (factorId, code, nom) => {
 const mfaVerifierCodeParmi = async (ids, code) => {
   const liste = Array.from(new Set((Array.isArray(ids) ? ids : []).map(String).filter(Boolean)));
   const c = String(code || '').replace(/\D/g, '');
-  if (c.length !== 6) return { ok: false, faux: true, message: 'Le code fait 6 chiffres.' };
-  if (!liste.length) return { ok: false, introuvable: true, message: 'Aucun appareil enregistré.' };
+  if (c.length !== 6) return { ok: false, faux: true, message: tr('cx.mfa.sixChiffres') };
+  if (!liste.length) return { ok: false, introuvable: true, message: tr('cx.mfa.aucun') };
   let passu = false, introuvables = 0, autre = null;
   for (const id of liste) {
     const r = await mfaVerifierCode(id, c);
@@ -3094,9 +3095,9 @@ const mfaVerifierCodeParmi = async (ids, code) => {
     if (!r.faux && !autre) autre = r;
   }
   if (passu) return { ok: false, passu: true };
-  if (introuvables === liste.length) return { ok: false, introuvable: true, message: 'Ces appareils ne sont plus enregistrés.' };
+  if (introuvables === liste.length) return { ok: false, introuvable: true, message: tr('cx.mfa.plusEnregistres') };
   if (autre) return autre;
-  return { ok: false, faux: true, message: MFA_CODE_FAUX };
+  return { ok: false, faux: true, message: MFA_CODE_FAUX() };
 };
 
 const authValid = () => !!(AUTH.session && AUTH.session.access_token && AUTH.session.expires_at > Date.now() + 60000);
@@ -3504,13 +3505,20 @@ const seDeconnecter = async (opts = {}) => {
 // l'identité change (on garde les préférences d'affichage, elles ne trahissent
 // personne).
 const KEEP_ON_SWITCH = ['vinted_dark', 'vrm_apparence', SESSION_KEY, 'schema_cloisonne'];
-const wipeLocalData = () => {
+// (7 déc., fix-premiere-connexion) LES CLÉS « D'AVANT COMPTE » : posées sur l'écran de connexion, AVANT
+// toute session — la langue choisie (et celle notée au premier lancement), le prénom tapé à l'inscription,
+// le code de parrainage ou de partenaire du lien (/r/CODE, /p/CODE), « montrer mon prénom à mon parrain ».
+// Gardées SEULEMENT à la toute première session de ce navigateur (aucun propriétaire noté : rien d'un autre
+// vendeur à cacher) ; quand un AUTRE vendeur était là, elles partent comme le reste (cloisonnement).
+const CLES_AVANT_COMPTE = ['vrm_langue', 'vrm_langue_detectee', 'vrm_prenom', 'vrm_parrain_code', 'vrm_parrain_montrer', 'vrm_partenaire_code', 'vrm_partenaire_clic'];
+const wipeLocalData = (avantCompte) => {
   try {
     const doomed = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k) continue;
       if (KEEP_ON_SWITCH.includes(k)) continue;
+      if (avantCompte === true && CLES_AVANT_COMPTE.includes(k)) continue;
       if (/^(vinted_|vrm_|cancale)/.test(k)) doomed.push(k);
     }
     doomed.forEach(k => localStorage.removeItem(k));
@@ -3540,7 +3548,9 @@ const OWNER_MARK = 'vrm_local_owner';
 const ensureLocalOwner = (uid) => {
   try {
     const prev = localStorage.getItem(OWNER_MARK);
-    if (prev !== uid) wipeLocalData();          // ce n'était pas toi → on repart propre
+    // ce n'était pas toi → on repart propre ; aucun propriétaire avant (premier compte de ce navigateur) ⇒
+    // ce qu'il a posé sur l'écran de connexion reste (CLES_AVANT_COMPTE), le reste part comme avant.
+    if (prev !== uid) wipeLocalData(prev == null);
     if (prev !== uid) localStorage.setItem(OWNER_MARK, uid);
   } catch (_) {}
 };
@@ -5037,6 +5047,18 @@ const CLE_FORFAIT_EMBALLAGE = 'vrm_forfait_emballage';
 const reposerForfaitEmballage = () => { try { const v = localStorage.getItem(CLE_FORFAIT_EMBALLAGE); poserForfaitEmballage(v ? JSON.parse(v) : null); } catch (_) { poserForfaitEmballage(null); } };
 reposerForfaitEmballage();
 onCloudReady(reposerForfaitEmballage);
+// (7 déc., fix-premiere-connexion) LE PRÉNOM TAPÉ À L'INSCRIPTION, rangé sur le compte (`user_metadata.prenom`,
+// src/ecrans/Connexion.jsx authSignUp) : repris UNE fois que le nuage est lu, seulement si cet appareil n'en a
+// AUCUN (lien de confirmation ouvert sur un autre appareil) — jamais par-dessus celui qu'il a écrit.
+const adopterPrenomDuCompte = () => {
+  try {
+    const u = AUTH.user;
+    const p = String((u && u.user_metadata && u.user_metadata.prenom) || '').trim().slice(0, 24);
+    if (!p) return;
+    if (!String(load('vrm_prenom', '') || '').trim()) save('vrm_prenom', p);
+  } catch (_) {}
+};
+onCloudReady(adopterPrenomDuCompte);
 try { window.addEventListener('vrm:save', (e) => { if (e && e.detail && e.detail.k === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); window.addEventListener('storage', (e) => { if (e && e.key === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); } catch (_) {}
 
 // Lecture locale (instantanee)
