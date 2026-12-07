@@ -157,8 +157,11 @@ async function scenarios() {
       const s = await call('suivant');
       dit(!!s.body.travail && s.body.travail.itemId === '101' && s.body.travail.recipientId === '201', 'la file délivre le message au destinataire PROUVÉ (article 101, personne 201)', JSON.stringify(s.body).slice(0, 200));
       const vieux = await call('consommer', { jeton: s.body.travail.jeton, version: '5.308.0' });
-      dit(vieux.code === 409, "une extension 5.308 (sans garde « conversation existante ») n'obtient pas l'autorisation d'un message automatique", vieux.code);
-      const c = await call('consommer', { jeton: s.body.travail.jeton, version: '5.309.0' });
+      dit([409, 426].includes(vieux.code), "une extension 5.308 (sans garde « conversation existante ») n'obtient pas l'autorisation d'un message automatique", vieux.code);
+      // 7 déc. : une extension d'avant 5.561 est refusée AVANT tout (la réservation est rendue, la file arrêtée) ; la file
+      //    relancée, l'extension à jour reçoit le même message.
+      await call('auto'); const s2 = await call('suivant'); if (s2.body.travail) s.body.travail = s2.body.travail;
+      const c = await call('consommer', { jeton: s.body.travail.jeton, version: '5.561.0' });
       dit(c.code === 200 && c.body.travail.auto === true && c.body.travail.message === '{Bonjour|Salut} {username} !' && c.body.travail.offre?.valeur === 10, "l'extension 5.309 reçoit un travail marqué « auto », son message à variantes et son offre", JSON.stringify(c.body).slice(0, 200));
       const fin = await call('terminer', { jeton: s.body.travail.jeton, resultat: 'envoye', raison: '', ecrits: 3 });
       const j = fin.body.vue?.auto?.journal || [];
@@ -232,7 +235,7 @@ async function scenarios() {
     // 8. Déjà contactée ces 30 jours (autre article) : jamais.
     { horloge = T0; const { b, call } = neuf(); await allumer(call); horloge = T0 + 2 * H;
       monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN]] });
-      await call('auto'); const s = await call('suivant'); await call('consommer', { jeton: s.body.travail.jeton, version: '5.309.0' }); await call('terminer', { jeton: s.body.travail.jeton, resultat: 'envoye', ecrits: 3 });
+      await call('auto'); const s = await call('suivant'); await call('consommer', { jeton: s.body.travail.jeton, version: '5.561.0' }); await call('terminer', { jeton: s.body.travail.jeton, resultat: 'envoye', ecrits: 3 });
       horloge += 2 * H;
       monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 3 * H], ['n7', 201, 107, 61 * MIN]], dressing: [101, 107].map((id) => ({ id })) });
       const t = await call('auto');
@@ -242,7 +245,7 @@ async function scenarios() {
     //        suffit pas à la tenir).
     { horloge = T0; const { b, call } = neuf(); await allumer(call); horloge = T0 + 2 * H;
       monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN]] });
-      await call('auto'); const s = await call('suivant'); await call('consommer', { jeton: s.body.travail.jeton, version: '5.309.0' }); await call('terminer', { jeton: s.body.travail.jeton, resultat: 'envoye', ecrits: 3 });
+      await call('auto'); const s = await call('suivant'); await call('consommer', { jeton: s.body.travail.jeton, version: '5.561.0' }); await call('terminer', { jeton: s.body.travail.jeton, resultat: 'envoye', ecrits: 3 });
       horloge += 31 * 24 * H;
       monde(b, { maintenant: horloge, favoris: [['n1b', 201, 101, 2 * H], ['n2', 202, 102, 61 * MIN]] });
       const t = await call('auto'); const s2 = await call('suivant');
@@ -260,7 +263,7 @@ async function scenarios() {
     { horloge = T0; const { b, call } = neuf(); await allumer(call, { parHeure: 2, parJour: 30 });
       const favs = [1, 2, 3, 4, 5, 6].map((i) => ['n' + i, 200 + i, 100 + i, 0]);
       horloge = T0 + 2 * H;
-      const envoyer = async () => { const t = await call('auto'); if (!t.body.ajoute) return t.body; const s = await call('suivant'); await call('consommer', { jeton: s.body.travail.jeton, version: '5.309.0' }); await call('terminer', { jeton: s.body.travail.jeton, resultat: 'envoye', ecrits: 3 }); return { envoye: true }; };
+      const envoyer = async () => { const t = await call('auto'); if (!t.body.ajoute) return t.body; const s = await call('suivant'); await call('consommer', { jeton: s.body.travail.jeton, version: '5.561.0' }); await call('terminer', { jeton: s.body.travail.jeton, resultat: 'envoye', ecrits: 3 }); return { envoye: true }; };
       monde(b, { maintenant: horloge, favoris: favs.map((f) => [f[0], f[1], f[2], 70 * MIN]) });
       const r1 = await envoyer(); const r2 = await envoyer();
       dit(r1.envoye && r2.etat === 'espacement', 'entre deux messages : un écart tiré au hasard (3 à 12 min)', JSON.stringify(r2));
@@ -279,7 +282,7 @@ async function scenarios() {
     // 11. Frein de Vinted : pause 24 h du mode auto sur ce compte, dite.
     { horloge = T0; const { b, call } = neuf(); await allumer(call); horloge = T0 + 2 * H;
       monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN], ['n2', 202, 102, 61 * MIN]] });
-      await call('auto'); const s = await call('suivant'); await call('consommer', { jeton: s.body.travail.jeton, version: '5.309.0' });
+      await call('auto'); const s = await call('suivant'); await call('consommer', { jeton: s.body.travail.jeton, version: '5.561.0' });
       const fin = await call('terminer', { jeton: s.body.travail.jeton, resultat: 'refuse', raison: 'vinted_robot', ecrits: 1 });
       dit(fin.body.vue?.auto?.pauseJusqua === horloge + 24 * H, 'un captcha / « activité automatisée » : pause de 24 h, heure de reprise rendue à l’app', JSON.stringify(fin.body.vue?.auto).slice(0, 200));
       horloge += 12 * MIN; const t = await call('auto');
@@ -300,7 +303,7 @@ async function scenarios() {
       monde(b, { maintenant: horloge, favoris: [['n1', 201, 101, 61 * MIN]] });
       await call('auto'); const s = await call('suivant');
       await call('auto_stop');
-      const c = await call('consommer', { jeton: s.body.travail.jeton, version: '5.309.0' });
+      const c = await call('consommer', { jeton: s.body.travail.jeton, version: '5.561.0' });
       dit(c.code === 409, 'Stop pendant la préparation : l’autorisation est refusée, rien ne part', c.code); }
     // 14. (2 nov., 13 h — « régler tout seul, ou demander ») Jamais de boucle, et une
     //     demande à Julien quand un geste de sa part débloque.
@@ -316,13 +319,13 @@ async function scenarios() {
       const t3 = await call('auto', { extension: { disponible: true } });
       dit(t3.body.ajoute === true && !t3.body.vue?.auto?.demande, 'geste fait : le message est posé et la demande disparaît', JSON.stringify(t3.body.vue?.auto?.demande));
       // Refus AVANT toute écriture (onglet fermé entre-temps) : un essai de plus au plus.
-      let s = await call('suivant'); await call('consommer', { jeton: s.body.travail.jeton, version: '5.309.0' });
+      let s = await call('suivant'); await call('consommer', { jeton: s.body.travail.jeton, version: '5.561.0' });
       const r1 = await call('terminer', { jeton: s.body.travail.jeton, resultat: 'refuse', raison: 'onglet_vinted', ecrits: 0 });
       dit(r1.body.vue?.auto?.demande?.code === 'onglet_vinted' && r1.body.vue?.nouvelleDemande === 'onglet_vinted', "refus de l'extension faute d'onglet : la demande est posée", JSON.stringify(r1.body.vue?.auto?.demande));
       horloge += 13 * MIN;
       const t4 = await call('auto', { extension: { disponible: true } }); s = await call('suivant');
       dit(t4.body.ajoute === true && s.body.travail?.recipientId === '201', 'rien n’était parti : le même favori a droit à UN second essai', JSON.stringify(s.body.travail));
-      await call('consommer', { jeton: s.body.travail.jeton, version: '5.309.0' });
+      await call('consommer', { jeton: s.body.travail.jeton, version: '5.561.0' });
       const r2 = await call('terminer', { jeton: s.body.travail.jeton, resultat: 'refuse', raison: 'onglet_vinted', ecrits: 0 });
       dit((r2.body.vue?.auto?.journal || [])[0]?.raison === 'essais_epuises', 'deuxième échec : le favori est laissé de côté, raison dite (jamais de boucle)', JSON.stringify((r2.body.vue?.auto?.journal || [])[0]));
       horloge += 13 * MIN;

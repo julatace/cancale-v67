@@ -148,11 +148,15 @@ function CellulePoint({ l }) {
   return <span className="ak-point" data-achat-point={l.point.cle || ''} title={adr || undefined}><span className="ak-epingle" aria-hidden="true"/><span className="ak-point-nom">{l.point.nom}</span></span>;
 }
 // Le code de retrait (À retirer seulement) : gros, chiffres tabulaires, un toucher le copie ; le QR seulement s'il est FOURNI.
-function CelluleCode({ l, onCode, Icon }) {
+// (3 déc., chasse aux défauts) `enClair` (la carte du téléphone) : le « pas su » s'ÉCRIT (« Code pas encore lu ») — un « — »
+// seul au bas d'une carte, sans colonne ni titre au-dessus, ne disait rien (banc `achats-carte-code`).
+function CelluleCode({ l, onCode, Icon, enClair = false }) {
   if (l.statut !== 'retirer') return null;
   return (
     <span className="ak-code-cellule" data-achat-retrait={l.cle} data-achat-code-etat={l.code ? 'lu' : 'passu'}>
-      {l.code ? <CopierCode code={l.code} attrs={{ 'data-achat-code': l.cle }}/> : <span className="n-tt-vide-cellule" data-achat-code-vide="" title={tr('ak.codePasLu')} aria-label={tr('ak.codePasLu')}>—</span>}
+      {l.code ? <CopierCode code={l.code} attrs={{ 'data-achat-code': l.cle }}/>
+        : enClair ? <span className="n-tt-vide-cellule" data-achat-code-vide="" data-ak-code-dit="">{tr('ak.codePasLu')}</span>
+        : <span className="n-tt-vide-cellule" data-achat-code-vide="" title={tr('ak.codePasLu')} aria-label={tr('ak.codePasLu')}>—</span>}
       {l.qr && onCode ? <BoutonIcone libelle={tr('ak.voirQr')} icone={Icon ? <Icon name="qr" size={18}/> : null} taille="compact" className="ak-qr" onClick={(e) => { if (e) e.stopPropagation(); onCode(l); }} attrs={{ 'data-achat-qr': l.cle }}/> : null}
     </span>
   );
@@ -195,7 +199,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
       </span>
       {l.statut === 'retirer' || l.suivi || (l.point && !(l.groupe && l.groupe.sorte === 'point' && l.groupe.point)) ? (
         <span className="ak-ct-bas">
-          {l.statut === 'retirer' ? <CelluleCode l={l} onCode={onCode} Icon={Icon}/> : null}
+          {l.statut === 'retirer' ? <CelluleCode l={l} onCode={onCode} Icon={Icon} enClair/> : null}
           {l.suivi ? <NumeroSuivi suivi={l.suivi}/> : null}
           <CellulePoint l={l}/>
         </span>) : null}

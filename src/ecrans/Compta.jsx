@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { useEnPreparation } from '../preparations.js';   // (24 nov., livrable-2) « Pas encore calculé » seulement quand c'est vrai
 import { LigneDatesVersement } from '../composants/LigneDatesVersement.jsx';   // (15 nov., 5.390) « Dates de versement : l’extension les récupère », aucun geste
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
@@ -28,6 +29,7 @@ import { livreDesRecettes, registreDesAchats } from '../registres.js';
 // (11 nov., lot livre-registre) Les registres CONFORMES : mentions obligatoires, sources, exports horodatés.
 import { completerRecettes, completerAchats, facturesParVente, SELECT_FACTURES_REGISTRE, idsTxLignes, lirePseudosTx, csvConforme, pdfConforme, feuillesConformes, nomFichierConforme } from '../registresConformes.js';
 import RegistresVue from '../RegistresVue.jsx';
+import CalendrierFiscalCarte from '../composants/CalendrierFiscal.jsx';   // (16 nov., confiance-clients) les échéances de l'année
 import { xlsxClasseur } from '../xlsxSimple.js';
 import { tr, localeCourante } from '../i18n/index.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
@@ -115,6 +117,7 @@ import { CATEGORIES_DEPENSE, idTicket, montantDuTicket, texteMontantSaisie, text
 // ⟦← App.jsx #3⟧
 const Dac7Comptes = aLaDemande(() => import('../Dac7Comptes.jsx'));
 import MoisBoucle, { portesMoisBoucle } from '../MoisBoucle.jsx';
+import { ecartNonCompte } from '../vintedPro.js';   // (16 nov. au soir, lot deux-prix-compter)
 import NonComptees from '../composants/NonComptees.jsx';   // (16 nov., lot argent-mieux)   // (10 nov., lot BK)
 // (14 nov., lot argent-prix — 115 lien comptable, 116 révision du mois)
 import { LienComptable, RevisionMoisCarte } from '../ArgentPrix.jsx';
@@ -1729,7 +1732,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
     ];
     const attente = lbcCoqueLu === undefined || ebayCommandes === undefined || ventesVc === undefined;
     // (1er nov., audits A2/A10) Les ventes dont l'argent ne se lit pas : dites, jamais 0 €.
-    return { etat: 'lu', vendu: vf.lignes, finalise, recu, aDater, nDatees: versements ? decl.lignes.length : 0, venduSansDate: vf.sansDate, venduEbayEcartees: vf.ecartees || 0, finSansDate, manque, attente, venduNonComptees: vf.nonComptees || [], recuNonComptees: (decl.ecartees || []).filter((x) => x && x.manque) };
+    return { etat: 'lu', vendu: vf.lignes, finalise, recu, aDater, nDatees: versements ? decl.lignes.length : 0, venduSansDate: vf.sansDate, venduEbayEcartees: vf.ecartees || 0, finSansDate, manque, attente, venduNonComptees: vf.nonComptees || [], recuNonComptees: (decl.ecartees || []).filter((x) => x && x.manque), ecart: ecartNonCompte([...decl.lignes, ...decl.aDater]) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ventes, ventesVendu, ko, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, versements, accounts, tick, datesLbc, ventesVc, excluAutre, decAilleurs, txnVer]);
   const lignes = calc.etat === 'lu' ? caParPeriodes({ vendu: calc.vendu, finalise: calc.finalise, recu: calc.recu }, periode, 6) : null;
@@ -1806,7 +1809,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
               </tbody>
             </table>
           </div>}
-          {(partiel || calc.aDater.length > 0 || calc.venduSansDate > 0 || calc.venduEbayEcartees > 0 || versements === null || calc.venduNonComptees.length > 0 || calc.recuNonComptees.length > 0) && (
+          {(partiel || calc.aDater.length > 0 || calc.venduSansDate > 0 || calc.venduEbayEcartees > 0 || versements === null || calc.venduNonComptees.length > 0 || calc.recuNonComptees.length > 0 || calc.ecart.n > 0) && (
             <div data-ca-couverture style={{ padding: '10px 16px 13px', borderTop: `1px solid ${C.border}`, fontSize: 11, color: C.muted, lineHeight: 1.55 }}>
               {calc.manque.length > 0 && <div>{trj('compta.totauxPartielsSans', { x: calc.manque.join(', ') })}</div>}
               {!calc.manque.length && calc.attente && <div>{tr('compta.leboncoinEbayLit')}</div>}
@@ -1819,6 +1822,8 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
               {calc.venduNonComptees.length > 0 && <div data-ca-non-comptees={calc.venduNonComptees.length}>{trj('compta.dansVenduChaque', { phraseNonComptees: phraseNonComptees(calc.venduNonComptees) })}</div>}
               {/* (16 nov., lot argent-mieux) Groupées : une ligne par raison, le nombre, « au moins », le geste ; le détail replié. */}
               {calc.recuNonComptees.length > 0 && <div data-ca-recu-non-comptees={calc.recuNonComptees.length}><NonComptees liste={calc.recuNonComptees}/></div>}
+              {/* (16 nov. au soir, décision de Julien) Ventes Pro à deux prix COMPTÉES au prix de l'article : l'écart, dit, jamais compté. */}
+              {calc.ecart.n > 0 && <div data-ca-ecart-pro={calc.ecart.c} data-ca-ecart-n={calc.ecart.n}>{tr('nc.ecart', { n: calc.ecart.n, x: fmt(calc.ecart.c / 100) })}</div>}
             </div>
           )}
         </>)}
@@ -3017,6 +3022,31 @@ function ComptaRepli({ id, titre, resume, children, attrs }) {
     </details>
   );
 }
+// (7 déc.) « Voir » doit AMENER la carte, même quand la page bouge encore. Mesuré en CI (banc cloture-portes) :
+// la carte s'ouvrait mais restait exactement à sa place d'avant le toucher (« haut 1571 ») — ni le défilement doux
+// ni une reprise sur l'élément gardé n'avaient d'effet. On ne garde donc pas l'élément (il peut être remplacé au
+// rendu suivant) : on le RETROUVE à chaque essai (`trouver`), et on revérifie à 0,7 s, 1,6 s et 3 s ; pas arrivé ⇒
+// on y va sans animation. Un défilement de la personne (molette, doigt, touche) arrête tout : on ne lutte jamais.
+const amenerCompta = (trouver) => {
+  let fini = false;
+  const stop = () => { fini = true; };
+  const ecoute = ['wheel', 'touchstart', 'keydown'];
+  ecoute.forEach((t) => { try { window.addEventListener(t, stop, { passive: true, once: true }); } catch (_) {} });
+  const lacher = () => ecoute.forEach((t) => { try { window.removeEventListener(t, stop); } catch (_) {} });
+  try { const d = trouver(); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+  [700, 1600, 3000].forEach((ms, i, l) => setTimeout(() => {
+    try {
+      if (!fini) {
+        const d = trouver();
+        if (d && d.isConnected) {
+          const b = d.getBoundingClientRect();
+          if (b.top < 0 || b.top > window.innerHeight * 0.5) d.scrollIntoView({ block: 'start' });
+        }
+      }
+    } catch (_) {}
+    if (i === l.length - 1) lacher();
+  }, ms));
+};
 const ouvrirRepliCompta = (id, essai = 0) => {
   try {
     const d = document.getElementById(id);
@@ -3031,7 +3061,7 @@ const ouvrirRepliCompta = (id, essai = 0) => {
     if (!d.open) d.open = true;
     // (1er déc., lot argent-simple) La carte est rangée dans un groupe replié : il s'ouvre aussi.
     for (let p = d.parentElement && d.parentElement.closest('details'); p; p = p.parentElement && p.parentElement.closest('details')) if (!p.open) p.open = true;
-    requestAnimationFrame(() => { try { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {} });
+    amenerCompta(() => document.getElementById(id));
   } catch (_) {}
 };
 // ── TA MICRO-ENTREPRISE (29 octobre) ─────────────────────────────────────
@@ -3329,6 +3359,9 @@ function MicroEntreprise({ taux, poserTaux, officiel, vlTaux, acreTaux, activite
   // temps en temps : repliées sous une ligne qui dit ce qu'il y a dedans. Elles
   // s'ouvrent d'elles-mêmes quand quelque chose demande son attention (le
   // versement libératoire pas encore répondu, un seuil proche ou dépassé).
+  // (16 nov., confiance-clients, point 8) Le calendrier fiscal de l'année : SON rythme tel qu'enregistré (absent ⇒
+  // « rythme à choisir », jamais le défaut), SON registre « déclaré », la ligne publiée (TVA seulement si dépassée).
+  const calendrierAn = <CalendrierFiscalCarte regime="micro" freq={load('vinted_urssaf_freq', null)} declare={regPret ? regLu : null} ligne={ligne || null} activite={activite} debut={load('vrm_debut_activite', null)} now={now} Carte={Card} style={sCarte} titreStyle={sTitre}/>;
   const aConfirmer = optsPret && vl == null;
   const seuilAlerte = besoin && !aConfirmer;
   const prochaine = (cal || []).find((c) => !(regPret && c.ym.every((m) => moisDeclare(regLu, m))));
@@ -3339,7 +3372,7 @@ function MicroEntreprise({ taux, poserTaux, officiel, vlTaux, acreTaux, activite
         <span style={{ fontSize: 13, color: besoin ? (C.warn || 'var(--n-ambre)') : C.muted, fontWeight: 400, lineHeight: 1.4 }}>{aConfirmer ? tr('compta.1QuestionConfirmer') : ''}{seuilAlerte ? tr('compta.seuilApproche') : ''}{tr('compta.taux2')} {String(taux).replace('.', ',')}&nbsp;%{prochaine ? ` · ${prochaine.periode} à déclarer avant le ${prochaine.limite.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : ''} {tr('compta.seuilsImpots')}</span>
       </span>
     </summary>
-    <div data-micro-entreprise="" className="vrm-micro-grille" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', gap: 12, alignItems: 'stretch', marginTop: 8 }}>{calendrier}{seuils}{profil}{impots}</div>
+    <div data-micro-entreprise="" className="vrm-micro-grille" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', gap: 12, alignItems: 'stretch', marginTop: 8 }}>{calendrier}{seuils}{profil}{impots}{calendrierAn}</div>
   </details>);
 }
 // (14 nov., lot argent-choix — proposition 82) « Ta déclaration de revenus » PRÊTE, en tête de Déclarer :
@@ -3574,6 +3607,8 @@ function CarteUrssafMois({ liveStats, onNav }) {
           // ici, des mêmes lignes que le total — le chiffre est un minimum (§5).
           // (16 nov., lot argent-mieux) Plus une phrase par vente (« le mur ») : une ligne par raison, groupée (src/composants/NonComptees.jsx).
           if (ncInfo && ncInfo.n > 0) morceaux.push(<div key="nc" data-urssaf-non-comptees={ncInfo.n}><NonComptees par={ncInfo.par} parC={ncInfo.parC} det={ncInfo.det}/>{ncInfo.par && Object.keys(ncInfo.par).some(k => k.startsWith('Vestiaire|')) ? <p className="vrm-nc-geste">{tr('compta.vrmSaitEncore').replace(/^\.\s*/, '')}.</p> : null}</div>);
+          // (16 nov. au soir, décision de Julien) Ventes Pro à deux prix COMPTÉES au prix de l'article : l'écart du mois (ligne publiée), dit, jamais compté.
+          if (Number(e.nEcart) > 0 && Number.isSafeInteger(e.ecartC)) morceaux.push(<Puce key="ec"><span data-urssaf-ecart-pro={e.ecartC} data-urssaf-ecart-n={e.nEcart}>{tr('nc.ecart', { n: Number(e.nEcart), x: fmt(e.ecartC / 100) })}</span></Puce>);
           // (15 nov., 5.390) Les ventes sans date de versement : UNE ligne, sans geste (ni « mets l’extension à jour », ni renvoi pour dater à la main).
           if (ad && Number(ad.n) > 0) morceaux.push(<Puce key="av"><LigneDatesVersement avecDelai={extSait('versementsauto') === 'ok'} as="span" ad={ad} style={{fontSize:'inherit',color:'inherit'}}/></Puce>);
           // (29 oct.) « Vestiaire Co : pas encore relié » retiré : affiché à tous, même sans compte Vestiaire, il n'apprenait rien.
@@ -3999,7 +4034,10 @@ const dateArgentCourte = (t) => new Date(t).toLocaleDateString('fr-FR', { day: '
 function AVenirArgent({ liveStats }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const L = liveStats || liveCoque;
-  return <div className="vrm-a-venir-hote vrm-a-venir-argent vg-a-venir-hote"><AVenirVerre A={L && L.aVenir}/></div>;
+  // (1er déc., chargement sans écran vide) La carte arrivait après l'écran et poussait l'URSSAF et la suite (CLS 0,06 à 0,18) :
+  // sa place de la dernière fois est tenue pendant la lecture (src/PlaceRetenue.jsx).
+  const A = L && L.aVenir;
+  return <div className="vrm-a-venir-hote vrm-a-venir-argent vg-a-venir-hote"><PlaceRetenue nom="avenir-argent" enLecture={!A || !!A.enCours}><AVenirVerre A={A}/></PlaceRetenue></div>;
 }
 // (15 nov., maquette « Verre dépoli » validée par Julien) L'ARGENT À VENIR SUR ARGENT : le total, la barre PAR ÉTAPE
 // (une part par étape, à la proportion de son montant : ambre = à envoyer, un geste ; encre = en route ; ardoise =
@@ -4892,7 +4930,7 @@ const viserCompta = (sel, ouvrirDetails = true, essai = 0) => {
     const d = document.querySelector(sel);
     if (!d) { if (essai < 20) setTimeout(() => viserCompta(sel, ouvrirDetails, essai + 1), 80); return; }
     if (ouvrirDetails && d.tagName === 'DETAILS' && !d.open) d.open = true;
-    d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    amenerCompta(() => document.querySelector(sel));
   } catch (_) {}
 };
 const portesCloture = ({ onNav }) => ({

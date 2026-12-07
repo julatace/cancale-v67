@@ -106,7 +106,12 @@ let graine = 7; const hasard = () => { graine = (graine * 1103515245 + 12345) % 
   const importeurs = [];
   const fouiller = (d) => { for (const e of fs.readdirSync(path.join(R, d), { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (!/node_modules|i18n/.test(p)) fouiller(p); } else if (/\.(jsx?|cjs)$/.test(e.name) && p !== 'src/ameliorerPhoto.js') { const t = fs.readFileSync(path.join(R, p), 'utf8'); if (/from ['"][./]*ameliorerPhoto\.js['"]/.test(t)) importeurs.push(p); } } };
   fouiller('src'); fouiller('vinted-sync-extension');
-  dit(importeurs.length === 1 && importeurs[0] === 'src/StudioPhoto.jsx', 'P6d seul le studio photo l’importe (rien promis à Leboncoin ni à eBay)', importeurs);
+  // (2 déc., attente-photos) La préparation automatique des photos ajoutées à un dossier en attente (src/enAttente/autoPhoto.js)
+  // reprend l'ANALYSE du studio (`analyser`, `niveaux` : la lumière) — jamais le fond blanchi ni le recadrage (aucun détourage promis).
+  const auto = (() => { try { return fs.readFileSync(path.join(R, 'src/enAttente/autoPhoto.js'), 'utf8'); } catch (_) { return ''; } })();
+  const autoLumiere = /import \{ analyser, niveaux \} from '\.\.\/ameliorerPhoto\.js'/.test(auto) && !/blanchirFond|boiteSujet|ameliorerPixels|ameliorerDataUrl/.test(auto);
+  const autres = importeurs.filter((f) => f !== 'src/StudioPhoto.jsx' && !(f === 'src/enAttente/autoPhoto.js' && autoLumiere));
+  dit(importeurs.includes('src/StudioPhoto.jsx') && !autres.length, 'P6d seul le studio photo l’importe en entier (rien promis à Leboncoin ni à eBay) ; la préparation automatique n’en prend que la lumière', importeurs);
   const cles = [...new Set([...st.matchAll(/tr\('(ug\.[^']+)'/g)].map((m) => m[1]).filter((k) => !k.endsWith('.')))].concat(['ug.r.lumiere', 'ug.r.recadrage', 'ug.r.fond']);
   const manque = [];
   for (const l of ['fr', 'en', 'es', 'it', 'de']) { const t = fs.readFileSync(path.join(T, `src/i18n/langues/${l}/memePhoto.js`), 'utf8'); for (const k of cles) if (!t.includes(JSON.stringify(k))) manque.push(l + ':' + k); }

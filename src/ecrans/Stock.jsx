@@ -392,7 +392,9 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // un meuble créé ou une case posée pendant le chargement.
   React.useEffect(() => onCloudReady(() => {
     setMeubles((prev) => (prev && prev.length) ? prev : (Array.isArray(load('vrm_meubles', [])) ? load('vrm_meubles', []) : []));
-    setSlots((prev) => (prev && Object.keys(prev).length) ? prev : (load('vrm_slots', {}) || {}));
+    // (7 déc.) L'écran ADOPTE la valeur de l'appareil : elle devient la base de la fusion par case (`relire`) — sinon une
+    // case libérée ailleurs ensuite (sortie automatique) passait pour « changée par l'écran » et revenait.
+    setSlots((prev) => { if (prev && Object.keys(prev).length) return prev; const lu = load('vrm_slots', {}) || {}; baseSlotsRef.current = lu; return lu; });
     setPairsLost((prev) => (prev && Object.keys(prev).length) ? prev : (load('vinted_pairs_lost', {}) || {}));
   }), []);
   // (5 nov.) La sortie automatique (`sortirPartisDuStock`) a libéré une case :

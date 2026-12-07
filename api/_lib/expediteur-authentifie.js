@@ -86,7 +86,10 @@ export function lireAuthentification(entete) {
 export const RELAIS_APPLE = Object.freeze({ 'icloud.com': 2, 'privaterelay.appleid.com': 1 });
 const signeParApple = (d) => Object.keys(RELAIS_APPLE).some((x) => d === x || d.endsWith('.' + x));
 export function relaisAppleAutorise(from) {
-  const adr = String(from || '').trim().toLowerCase().replace(/^.*<([^>]+)>.*$/, '$1').trim();
+  // (7 déc., lot serveur) `normalizeInbound` (api/email-inbound.js) écrit le vrai expéditeur À CÔTÉ de l'alias :
+  // « alias@icloud.com (no-reply@vinted.fr…) ». Sans nom affiché (pas de chevrons), ce commentaire restait collé
+  // à l'adresse et un vrai e-mail signé par Apple partait en quarantaine. Le commentaire final est retiré.
+  const adr = String(from || '').trim().toLowerCase().replace(/\s*\([^()]*\)\s*$/, '').replace(/^.*<([^>]+)>.*$/, '$1').trim();
   const m = /^([a-z0-9][a-z0-9._-]*_at_([a-z0-9_-]+))@([a-z.]+)$/.exec(adr);
   if (!m || !(m[3] in RELAIS_APPLE) || m[1].length <= 20) return false;
   const jetons = RELAIS_APPLE[m[3]];

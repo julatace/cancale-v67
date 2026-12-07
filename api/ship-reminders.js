@@ -28,6 +28,7 @@ import { LIGNE_PROGRAMME as LIGNE_REPUB_PROG, MEMO_PROGRAMME as MEMO_REPUB_PROG,
 import { CLE_REMISES, MEMO_REMISES, lireRemises, remisesDues, memoRemisesApres, texteRappelRemise, texteRappelsRemise, TAG_REMISE, instantRemise } from './_lib/remises-main-propre.js';
 import { resumeReveil, ID_REVEIL } from './_lib/reveil-calme.js';
 import { reglageCalme, reglageSoir, soirALHeure, reglageJours, dansHeuresCalmes } from './_lib/notif-textes.js';
+const HEURE_SOIR_DEFAUT = 19;
 import { lireJournal, lireLu } from './_lib/journal-notifs.js';
 import { DESTINATIONS, lienNotif } from './_lib/lien-notif.js';
 import { passageFacturesAuto } from './_lib/factures-auto.js';
@@ -45,6 +46,7 @@ import { modifierCas } from './_lib/suivi-vinted.js';
 import { nomTransporteur } from './_lib/transporteurs.js';
 import { semainePassee, semaineCourante, calculerBilan, bilanAEnvoyer, texteBilan, versementsDeLignes } from './_lib/bilan-semaine.js';
 import { notificationUrssaf, rappelVeilleUrssaf, MAIN_URSSAF } from './_lib/rappel-urssaf.js';
+import { rappelVeilleFiscal, MAIN_FISCAL } from './_lib/rappel-fiscal.js';   // (16 nov., confiance-clients) CFE, impôt : la veille
 // « À expédier » : la règle du widget (elle-même jugée identique à celle de
 // l'app et de l'extension par audit-statuts.cjs). Importée, jamais recopiée.
 import { aExpedier } from './widget.js';
@@ -97,6 +99,7 @@ import { notifierComptesRelies } from './_lib/compte-relie.js';
 import { notifierModeration } from './_lib/moderation-notif.js';
 import { notifierComptesBloques } from './_lib/compte-bloque-notif.js';
 import { notifierAvisBas } from './_lib/avis-negatif.js';   // (11 nov.) le filet des avis négatifs
+import { ventesAvecPrixPro } from './_lib/prix-pro.js';   // (16 nov. au soir) la règle Pro de l'app (deux prix)
 import { demandesDuCron as demandesPrixAchat } from './_lib/prix-achat-demande.js';   // (11 nov., saisie rapide)
 // (9 nov.) Le transporteur des anciens bordereaux, relu dans le texte de leur e-mail.
 import { passeTransporteursAnciens, passeTransporteursPdf, reqPdf, avecRelus, REQ_RELUS, MAX_PDF_MATIN, BUDGET_PDF_MATIN_MS } from './_lib/transporteur-anciens.js';
@@ -110,6 +113,7 @@ import { compteEcarte } from './_lib/ventes-regle.js';
 import { regleDuVendeur } from './_lib/plan-vendeur.js';
 import { venteHorsPlan, venteAutreHorsPlan } from './_lib/plan-regle.js';
 import { resumeDuSoir, offresVcDemain } from './_lib/resume-soir.js';
+import { colisVintedDuSoir, colisEbayDuSoir, aDireCeSoir, memoColisApres, numerosDesColis } from './_lib/soir-colis.js';   // (16 nov., alerte-soir-colis)
 import { comptesARelire, dernieresCaptures, texteComptesARelire, decisionRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
 // (6 nov., filet 4) La veille des plantages : le propriétaire prévenu d'un type JAMAIS VU (api/_lib/veille-plantages.js).
 import { passageVeillePlantages, ID_MEMO_VEILLE, passageVeilleLenteurs, ID_MEMO_LENTEURS } from './_lib/veille-plantages.js';
@@ -370,6 +374,11 @@ async function lireDonneesBilan() {
       const um = String((l && l.id) || '').match(/^harvest_(.+?)_orders_sold$/);
       if (um) commandes[um[1]] = { orders: Array.isArray(l.orders) ? l.orders : [], txns: Array.isArray(l.txns) ? l.txns : null, cap: l.cap || null };
     }
+    // (16 nov. au soir, décision de Julien, lot deux-prix-compter) Sur un compte Vinted PRO, la règle des
+    // deux prix de l'app (`appliquerPrixPro`, src/vintedPro.js) est posée sur ses ventes AVANT le bilan :
+    // liste > article de 2 € au plus ⇒ prix de l'article ; sinon à part, dit. Une règle (§5).
+    const lireP = (q) => fetchPaginated(scoped(`app_data?${q}`));
+    await Promise.all(Object.entries(commandes).map(async ([u, c]) => { c.orders = await ventesAvecPrixPro(u, c.orders, lireP); }));
   }
   const mm = m === undefined ? null : objet(m);
   return {
@@ -423,10 +432,6 @@ function txsAExpedier(d) {
   // (8 nov., « à envoyer » prouvé) LA RÈGLE DE COLIS (api/_lib/depart-vente.js) : + l'e-mail
   // du transporteur pour le n° EXACT du bordereau de CETTE transaction et le panneau de
   // l'extension. Une preuve illisible (`null`) manque, rien d'autre : le colis reste compté.
-  const pr = d.preuves || {};
-  const partisVinted = ventesPartiesParPreuve({ bordsParTx: Array.isArray(d.bords) ? bordsDuVendeur(d) : {}, shipDone, bordsShipped,
-    panelBordsDone: pr.panelBordsDone || {}, lignesEmail: pr.lignesEmail || null, departs: d.departs, entrants: pr.entrants || null, etiquettes: pr.etiquettes || null, finalisees: pr.finalisees || null });
-  const pasPartie = (t) => !masquees.has(t) && !partisVinted.has(String(t));
   const resume = new Set(); let resumeTrouve = false;
   const parTx = {};
   for (const [uid, l] of Object.entries(d.commandes)) {
@@ -435,6 +440,14 @@ function txsAExpedier(d) {
     for (const o of l.orders) if (o && o.transaction_id != null) parTx[o.transaction_id] = o;
   }
   const txs = resumeTrouve ? [...resume] : Object.values(parTx).filter((o) => aExpedier(o)).map((o) => String(o.transaction_id));
+  // (7 déc., lot serveur) `txs` PASSÉ à la règle, comme le widget (api/widget.js) : sans lui, `ventesPartiesParPreuve`
+  // ne consultait que les ventes qui ont un bordereau, une coche ou une date — une vente postée par QR (sans e-mail de
+  // bordereau) puis FINALISÉE, ou dont l'e-mail du transporteur cite le n° de transaction, restait « à envoyer » au
+  // rappel du matin, au résumé du soir et au bilan du lundi, quand le widget disait 0 (deux chiffres, une notion).
+  const pr = d.preuves || {};
+  const partisVinted = ventesPartiesParPreuve({ txs, bordsParTx: Array.isArray(d.bords) ? bordsDuVendeur(d) : {}, shipDone, bordsShipped,
+    panelBordsDone: pr.panelBordsDone || {}, lignesEmail: pr.lignesEmail || null, departs: d.departs, entrants: pr.entrants || null, etiquettes: pr.etiquettes || null, finalisees: pr.finalisees || null });
+  const pasPartie = (t) => !masquees.has(t) && !partisVinted.has(String(t));
   // (19 octobre) Les ventes eBay à poster comptent aussi — la MÊME règle que le
   // widget et l'app (`colisEbay`, §11). eBay illisible ⇒ le nombre Vinted seul,
   // dit « au moins » par l'appelant (jamais un total partiel présenté complet).
@@ -1184,6 +1197,21 @@ async function traiterVendeurApresRelecture() {
       }
     } catch (_) { urssaf = 'échec'; }
 
+    // (16 nov., confiance-clients, point 8) LA VEILLE DE LA CFE ET DES LIMITES DE LA DÉCLARATION DE REVENUS
+    // (api/_lib/rappel-fiscal.js, le calendrier fiscal de l'app). Une fois par échéance (`veilleFiscale` dans le
+    // mémo URSSAF, réservé AVANT l'envoi), famille « Rappels », heures calmes tenues par `sendPushToAll`.
+    let fiscal = null;
+    try {
+      const n = rappelVeilleFiscal({ today, main: await getRowProjete('main', MAIN_FISCAL) });
+      if (!n.envoyer) fiscal = n.raison;
+      else if (!(await pushCategorieActive('urssaf'))) fiscal = 'rappels coupés par le vendeur';
+      else {
+        const res = await reserverDedup('urssaf_reminder_dedup', (d) => !!d && d.veilleFiscale === n.cle, (d) => ({ ...(d || {}), veilleFiscale: n.cle }));
+        if (res.reserve) await sendPushToAll({ cat: 'urssaf', title: n.titre, body: n.corps, tag: 'fiscal-veille-' + n.cle, cle: 'fiscal-veille:' + n.cle, url: n.url });
+        fiscal = res.reserve ? 'envoyé · ' + n.raison : res.raison === 'deja' ? 'déjà rappelé' : 'mémo illisible — rien';
+      }
+    } catch (_) { fiscal = 'échec'; }
+
     // BILAN DE LA SEMAINE — le lundi (rattrapage mardi et mercredi). Posé ici,
     // AVANT le calcul des colis du jour : celui-ci se tait quand le résumé
     // manque, le bilan ne doit pas se taire avec lui. Un échec du bilan
@@ -1269,7 +1297,7 @@ async function traiterVendeurApresRelecture() {
     // (1er nov., audit A4) Les ventes Vestiaire : leur date limite, la règle de Colis.
     const vcR = t ? t.vestiaire : resumeColisSites({ vc: d.vc }).vestiaire;
     const vcDus = vcR ? vcR.overdue + vcR.today + vcR.tomorrow : 0;
-    if (vintedSkip && !vcDus && (!eb || (!(eb.overdue + eb.today + eb.tomorrow) && !eb.nePasPoster))) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: vintedSkip + ' — aucune notification envoyée' };
+    if (vintedSkip && !vcDus && (!eb || (!(eb.overdue + eb.today + eb.tomorrow) && !eb.nePasPoster))) return { urssaf, fiscal, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: vintedSkip + ' — aucune notification envoyée' };
 
     const c = vintedSkip ? null : compterEcheances({ txs: [...t.vinted], ventes: ventesParTx(d), bords: bordsDuVendeur(d), maintenant: Date.now() });
     // ⚠️ (revue du 22 oct.) `overdue` = une limite LUE (email du bordereau, ou
@@ -1288,23 +1316,23 @@ async function traiterVendeurApresRelecture() {
     // Anti-doublon : une seule notification par jour pour un même total.
     const dedupLu = await getRow('ship_reminder_dedup');
     // (11 nov., M81) un mémo illisible n'est pas « jamais notifié » : rien ne part.
-    if (dedupLu === undefined) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'mémo illisible — rien', total };
+    if (dedupLu === undefined) return { urssaf, fiscal, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'mémo illisible — rien', total };
     const memeJour = (d) => !!d && d.date === today && d.total === total && (d.nePasPoster || 0) === nePasPoster;
-    if (memeJour(dedupLu)) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'déjà notifié', total };
+    if (memeJour(dedupLu)) return { urssaf, fiscal, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'déjà notifié', total };
 
     // (5 déc., lot 1) Une RELANCE après 9 h (heure de Paris — un cron GitHub qui a glissé) : le rappel
     // « du matin » ne part plus ce jour-là ; il est NOTÉ dans le bilan, jamais tu ; rien n'est réservé.
     // (Le cron de Vercel passe à 6 h ou 7 h à Paris : il n'est pas concerné.)
-    if ((total > 0 || nePasPoster > 0) && (contexteVendeur.getStore() || {}).relance === true && heureParisMinutes(Date.now()) >= HEURE_LIMITE_MATIN_MIN) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'après 9 h (heure de Paris) : le rappel du matin ne part plus aujourd’hui', tardif: true, total };
+    if ((total > 0 || nePasPoster > 0) && (contexteVendeur.getStore() || {}).relance === true && heureParisMinutes(Date.now()) >= HEURE_LIMITE_MATIN_MIN) return { urssaf, fiscal, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: 'après 9 h (heure de Paris) : le rappel du matin ne part plus aujourd’hui', tardif: true, total };
     if ((total > 0 || nePasPoster > 0) && await pushCategorieActive('expedier')) {
       // (11 nov., B130) réservé AVANT l'envoi : deux passages ⇒ une seule notification.
       const res = await reserverDedup('ship_reminder_dedup', memeJour, () => ({ date: today, total, nePasPoster }));
-      if (!res.reserve) return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: res.raison === 'deja' ? 'déjà notifié' : 'mémo illisible — rien', total };
+      if (!res.reserve) return { urssaf, fiscal, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, skipped: res.raison === 'deja' ? 'déjà notifié' : 'mémo illisible — rien', total };
       const txt = texteMatin({ overdue, aVerifier, dueToday, dueTomorrow, ebayDus, vestiaireDus: vcDus, nePasPoster, vinted: c });
       // (11 nov.) Des colis dus aujourd'hui (ou en retard) : urgent — il passe un jour calme.
       await sendPushToAll({ cat: 'expedier', ...txt, tag: 'ship-reminder', url: DESTINATIONS.colis({}), ...(overdue + dueToday > 0 ? { urgent: true } : {}) });
     } else await ecrireDedup('ship_reminder_dedup', { date: today, total, nePasPoster });
-    return { urssaf, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, overdue, aVerifier, dueToday, dueTomorrow, total,
+    return { urssaf, fiscal, bilan, retrait, offremini, relecture, capture, fraicheur, comptesRelies, moderation, comptesBloques, avisBas, prixAchat, overdue, aVerifier, dueToday, dueTomorrow, total,
       ...(c ? { heures: { aujourdhui: c.premier.aujourdhui ? c.premier.aujourdhui.heure : null, demain: c.premier.demain ? c.premier.demain.heure : null }, estimees: c.estimees, sansLimite: c.sansLimite } : {}),
       ebay: eb ? { aPoster: eb.total, dus: ebayDus, nePasPoster } : null, vestiaire: vcR ? { aPoster: vcR.total, dus: vcDus } : null, ...(vintedSkip ? { vintedSkip } : {}) };
 }
@@ -1518,6 +1546,28 @@ export { texteSoir };
 // deux attendent que l'heure de Paris ait atteint la sienne (`soirALHeure`) ; le mémo du jour
 // fait qu'un seul part. Préférences pas lues : le passage horaire ne fait rien, le cron d'avant
 // garde son défaut (on ne devine pas une heure choisie).
+// (16 nov., lot alerte-soir-colis) Les N° des colis Vinted, PAR IDENTITÉ : l'identifiant d'annonce
+// de la transaction (`meta->>item_id` du détail lu, scalaire), puis `vinted_annonce_numeros[item].numero`
+// projeté article par article (jamais la ligne `main` entière, §4.4). Rien de lu ⇒ {}.
+async function numerosVintedDuSoir(txs) {
+  const ids = [...new Set((txs || []).map(String).filter((t) => /^\d{1,20}$/.test(t)))].slice(0, 40);
+  if (!ids.length) return {};
+  const rows = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_txn_%25&meta->>id=in.(${ids.join(',')})&select=tx:meta->>id,it:meta->>item_id`));
+  if (!Array.isArray(rows)) return {};
+  const itemDeTx = {};
+  for (const r of rows) if (r && ids.includes(String(r.tx)) && /^\d{1,20}$/.test(String(r.it || ''))) itemDeTx[String(r.tx)] = String(r.it);
+  const items = [...new Set(Object.values(itemDeTx))];
+  if (!items.length) return {};
+  // (23 nov., intégration) La clé (n° d'annonce) ENTRE GUILLEMETS : sans eux, PostgREST lit un rang de tableau (audit-chemin-json-guillemets).
+  const sel = items.map((i) => `n${i}:data->vinted_annonce_numeros->"${i}"->>numero`).join(',');
+  const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/${scoped(`app_data?id=eq.main&select=${sel}`)}`, { headers: HEADERS });
+  if (!r.ok) return {};
+  const lignes = await r.json();
+  const m = Array.isArray(lignes) && lignes[0] ? lignes[0] : {};
+  const numeroDItem = {};
+  for (const i of items) if (typeof m['n' + i] === 'string') numeroDItem[i] = m['n' + i];
+  return numerosDesColis(ids.map((tx) => ({ tx })), itemDeTx, numeroDItem);
+}
 async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
   const today = parisDate(0);
   const deja = await getRow('soir_reminder_dedup');
@@ -1525,7 +1575,10 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
   if (deja && deja.date === today) return { soir: 'déjà envoyé' };
   const prefsSoir = await prefsDuVendeur();
   if (horaire && !prefsSoir) return { soir: 'préférences pas lues — rien envoyé' };
-  if (horaire && reglageSoir(prefsSoir).heure == null) return { soir: 'heure par défaut — le cron du soir' };
+  // (16 nov., lot alerte-soir-colis — mission : « heure réglable, défaut 19 h, heure de Paris ») Sans heure
+  // choisie, le passage horaire sert le défaut à 19 h (l'été, le cron de Vercel tombe à 20 h) ; le cron
+  // reste le filet (le mémo du jour fait qu'un seul part).
+  if (horaire && reglageSoir(prefsSoir).heure == null && !soirALHeure({ soirHeure: HEURE_SOIR_DEFAUT }, maintenant)) return { soir: `pas encore ${HEURE_SOIR_DEFAUT} h (défaut)` };
   if (!soirALHeure(prefsSoir || {}, maintenant)) return { soir: `pas encore son heure (${reglageSoir(prefsSoir).heure} h)` };
   if (!(await pushCategorieActive('soir'))) return { soir: 'désactivé par le vendeur' };
   const d = await lireDonneesColis();
@@ -1540,19 +1593,33 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
   // (10 nov.) « Demain » = les limites LUES seulement (une estimée n'est qu'un
   // plancher) ; l'heure = la plus proche des lues. Bordereaux illisibles ⇒ les
   // dates Vinted ne sont pas sues : Vinted nommé (« au moins »).
-  let retard = 0, aVerifier = 0, demain = 0, heureDemain = null;
+  // (16 nov., lot alerte-soir-colis) COLIS PAR COLIS, par identité (api/_lib/soir-colis.js) : la même
+  // classe que `compterEcheances`, mais chaque colis déjà dit un soir précédent n'est pas redit — sauf
+  // si sa date limite est demain. Vestiaire reste compté en nombres (pas d'identité ici).
   const manqueDates = [...manque];
-  if (Array.isArray(d.bords)) {
-    const c = compterEcheances({ txs: [...t.vinted], ventes: ventesParTx(d), bords: bordsDuVendeur(d), maintenant });
-    retard = c.retard + (c.aujourdhui - c.estimees.aujourdhui);
-    aVerifier = c.estimeeDepassee + c.estimees.aujourdhui;
-    demain = c.demain - c.estimees.demain;
-    heureDemain = c.premierLu.demain ? c.premierLu.demain.heure : null;
-  } else if (t.vinted.size) manqueDates.unshift('Vinted');
-  if (t.ebay) { retard += t.ebay.overdue + t.ebay.today; demain += t.ebay.tomorrow; }
+  let vintedSoir = [];
+  if (Array.isArray(d.bords)) vintedSoir = colisVintedDuSoir({ txs: [...t.vinted], ventes: ventesParTx(d), bords: bordsDuVendeur(d), maintenant });
+  else if (t.vinted.size) manqueDates.unshift('Vinted');
+  let ebaySoir = [];
+  if (t.ebay) { try { const ce = colisEbay(d.ebay); ebaySoir = colisEbayDuSoir(ce && ce.aPoster); } catch (_) { ebaySoir = []; } }
+  const memoColis = deja && typeof deja.colis === 'object' ? deja.colis : {};
+  const tous = [...vintedSoir, ...ebaySoir];
+  const dits = aDireCeSoir(tous, memoColis, today);
+  const deJa = tous.length - dits.length;
+  const nb = (cl) => dits.filter((c) => c.classe === cl).length;
+  let retard = nb('retard'), aVerifier = nb('verifier'), demain = nb('demain');
+  const lusDemain = dits.filter((c) => c.classe === 'demain' && c.heure && c.cle.startsWith('v:')).sort((a, b) => a.at - b.at);
+  const heureDemain = lusDemain.length ? lusDemain[0].heure : null;
   if (t.vestiaire) { retard += t.vestiaire.overdue + t.vestiaire.today; demain += t.vestiaire.tomorrow; }
-  const colis = { demain, retard, aVerifier, manque: manqueDates,
-    heure: (t.ebay && t.ebay.tomorrow) || (t.vestiaire && t.vestiaire.tomorrow) ? null : heureDemain };
+  // Les N° des colis Vinted dits (identité : item_id de la transaction → N°). Pas su ⇒ sans N°.
+  let nums = null;
+  try {
+    const parTx = await numerosVintedDuSoir(dits.filter((c) => c.tx).map((c) => c.tx));
+    const liste = (cl) => dits.filter((c) => c.classe === cl && c.tx && parTx[c.tx]).map((c) => parTx[c.tx]);
+    nums = { demain: liste('demain'), retard: liste('retard') };
+  } catch (_) { nums = null; }
+  const colis = { demain, retard, aVerifier, manque: manqueDates, nums,
+    heure: ebaySoir.some((c) => c.classe === 'demain' && dits.includes(c)) || (t.vestiaire && t.vestiaire.tomorrow) ? null : heureDemain };
   // Les colis à retirer dont le dernier jour (lu) est DEMAIN : la règle du matin, un jour plus loin.
   let retraits = null;
   try {
@@ -1575,10 +1642,10 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
     offres = offresVcDemain(ligne, { maintenant, demain: parisDate(1), horsPlan: (cpt) => venteAutreHorsPlan(regle, 'vestiaire', cpt) });
   } catch (_) { offres = null; }
   const r = resumeDuSoir({ colis, retraits, offres });
-  const bilan = { n, retard, aVerifier, demain, auMoins: manqueDates.length > 0, manque: manqueDates,
+  const bilan = { n, retard, aVerifier, demain, dejaDits: deJa, auMoins: manqueDates.length > 0, manque: manqueDates,
     retraits: retraits === null ? 'pas su' : retraits.length, offres: offres === null ? 'pas su' : offres.length };
   if (!r.envoyer) return { soir: r.raison, ...bilan };
-  if (!(await ecrireDedup('soir_reminder_dedup', { date: today, n, compte: r.compte }))) return { soir: 'mémo non écrit — rien envoyé' };
+  if (!(await ecrireDedup('soir_reminder_dedup', { date: today, n, compte: r.compte, colis: memoColisApres(memoColis, dits, today) }))) return { soir: 'mémo non écrit — rien envoyé' };
   const envoi = await sendPushToAll({ cat: 'soir', title: r.title, body: r.body, tag: 'soir-' + today, url: r.url });
   return { soir: 'envoyé', ...bilan, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
 }

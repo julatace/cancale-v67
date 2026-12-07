@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.561.0';
+const CODE_VERSION = '5.562.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -47614,6 +47614,9 @@ async function listeVcFav(compte) {
     if (!/^\d{3,15}$/.test(p) || !par || typeof par !== 'object') continue;
     const it = items[p];
     if (!it || typeof it !== 'object') { sansArticle += Object.keys(par).length; continue; }
+    // 5.562 (7 déc.) : un article lu AVANT que la page connaisse son compte (`compte` vide) n'est plus perdu en silence : il est
+    //    compté avec ceux « pas encore lus » (le panneau dit d'ouvrir « Mes articles », qui le relit avec son compte).
+    if (!String(it.compte || '')) { sansArticle += Object.keys(par).length; continue; }
     if (String(it.compte || '') !== String(compte)) continue;             // l'article d'un autre compte : jamais montré ici
     const prixC = centsPrixVc(it.prix);
     const enVente = /^published$/i.test(String(it.statut || ''));
@@ -47838,7 +47841,7 @@ async function deroulerVcFav() {
       }
       // Rien n'est parti (en-têtes, Stream jamais vu, autre compte, conversation inconnue…) : la raison est dite, la série s'arrête.
       await noterFaitVcFav(cle, null);
-      const R = { entetes: 'Recharge une page Vestiaire, puis réessaie (rien n’est parti).', 'stream-pas-vu': 'Ouvre tes messages Vestiaire dans cet onglet (VRM écrit par la messagerie que la page a ouverte), puis réessaie — rien n’est parti.', 'autre-compte': 'L’onglet Vestiaire n’est plus sur ce compte : rien n’est parti.', 'compte-pas-su': 'Le compte de l’onglet n’est pas reconnu : recharge la page, rien n’est parti.' };
+      const R = { entetes: 'Recharge une page Vestiaire, puis réessaie (rien n’est parti).', 'stream-pas-vu': 'Ouvre tes messages Vestiaire dans cet onglet (VRM écrit par la messagerie que la page a ouverte), puis réessaie — rien n’est parti.', 'autre-compte': 'L’onglet Vestiaire n’est plus sur ce compte : rien n’est parti.', 'compte-pas-su': 'Le compte de l’onglet n’est pas reconnu : recharge la page, rien n’est parti.', jeton: 'Vestiaire n’a pas donné la clé de la messagerie : recharge la page, puis réessaie — rien n’est parti.' };
       const r = R[rep.erreur] || `Rien n’est parti (${rep.erreur || rep.etape || 'refus'}${st ? ' ' + st : ''}).`;
       await avancer('arret', r); await finir('arret', r); break;
     }
