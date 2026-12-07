@@ -54,6 +54,7 @@ import { aExpedier } from './widget.js';
 import { bordsParTransaction, compterEcheances, heureCourte } from './_lib/limite-envoi.js';
 
 import { withOwnerAll, conflictTarget, contexteVendeur, proprietaireCourant } from './_lib/owner.js';
+brancherMemoLectures(contexteVendeur);   // (7 déc.) les lectures communes d'un vendeur (`memoLectures`, api/_lib/fetch-delai.js)
 import { MAIN_MOTS, motsServeur } from './_lib/mots-vendeur.js';
 import { sbCle } from './_lib/cle.js';
 import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
@@ -139,7 +140,7 @@ import { passageSondeCaptures, requetesLignes, REQ_REPONSES, REQ_DIAGS, ID_SONDE
 import { jourParis as jourParisSonde } from '../src/mesuresTerrain.js';
 import { groupeProduction, SIGNAUX as SIGNAUX_PROD, ECHECS_COLIS, refusEnSerie, purgerErreursAnciennes } from './_lib/alertes-production.js';
 import { pushConfigure } from './_lib/push.js';
-import { fetchAvecDelai, lectureCommune } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { fetchAvecDelai, lectureCommune, brancherMemoLectures } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 // (11 nov., lot agent2-veille) Le contrôle de nuit (lecture seule) et la veille des chiffres.
 import { controleVendeur, controleInstallation, notifierControle } from './_lib/controle-nuit.js';
 import { notifierAlertesChiffres } from './_lib/veille-chiffres.js';

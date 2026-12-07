@@ -97,9 +97,12 @@ export function fetchAvecDelai(url, options = {}, ms) {
 // passage ; chaque appelant reçoit SA copie (aucun ne peut modifier la liste d'un autre) ; une lecture ratée (`null`)
 // n'est jamais gardée ; une ÉCRITURE oublie toute lecture qui pourrait voir la ligne écrite (son id lu dans l'adresse
 // ou le corps ; id pas lu ⇒ TOUT est oublié) — rien n'est jamais relu d'avant une écriture qui le touche.
-import { contexteVendeur } from './owner.js';
+// Le contexte est BRANCHÉ par la route qui l'a (ship-reminders) : ce module est aussi importé, par des règles
+// partagées, dans l'app (navigateur) — `owner.js` (node:async_hooks) n'y a pas sa place.
+let contexteMemo = null;
+export function brancherMemoLectures(contexte) { contexteMemo = contexte || null; }
 const RPC_LECTURE_SEULE = new Set(['vrm_acces_pour', 'vrm_acces']);
-const memoDuContexte = () => { const s = contexteVendeur.getStore && contexteVendeur.getStore(); return s && s.memoLectures instanceof Map ? s.memoLectures : null; };
+const memoDuContexte = () => { const s = contexteMemo && contexteMemo.getStore && contexteMemo.getStore(); return s && s.memoLectures instanceof Map ? s.memoLectures : null; };
 // Les filtres `id` d'une adresse PostgREST : [{ eq: 'x' } | { in: ['x','y'] } | { like: RegExp }] ; `null` = pas lus.
 function filtresId(url) {
   let q; try { q = new URL(String(url), 'http://x').searchParams; } catch (_) { return null; }
