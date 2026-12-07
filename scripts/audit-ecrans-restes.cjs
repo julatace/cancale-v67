@@ -139,13 +139,16 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 
   console.log('── D. Le code mort retiré (57, 28)');
   await essaie('D', async () => {
-    const src = ['src/App.jsx', 'src/ColisVentesInstantanes.jsx', 'src/colisVentesInstantanes.js'].map((f) => sansCommentaires(lire(f))).join('\n');
+    const src = ['src/App.jsx', 'src/colisVentesInstantanes.js'].map((f) => sansCommentaires(lire(f))).join('\n');
     dit(!/\bColisInstantane\b|\bCaptureColis\b|\bcapturerColis\b|\blireInstantaneColis\b|\bcolisMontrable\b/.test(src), 'D1 plus d’instantané de Colis (ni rangé ni montré)');
     dit(!/\bopenRelayPicker\b|\brelayPicker\b|\bOsmMap\b|\baddPointByAddress\b|\bremoveSavedPoint\b/.test(src), 'D2 plus de recherche manuelle de point relais (jamais ouverte)');
     const app = sansCommentaires(lire('src/App.jsx'));
     dit(/const ensureSavedPoint = \(nom, adresse, lat, lon\) =>/.test(app), 'D3 les points LUS dans ses e-mails restent enregistrés (`ensureSavedPoint`)');
     const ie = lire('src/instantaneEcran.js');
     dit(/colis: 'vrm_colis_instantane:'/.test(ie), 'D4 la clé d’un ancien instantané de Colis reste connue : effacée à la déconnexion');
+    // (7 déc., photo de Julien au téléphone) L'instantané À PART de Ventes (autre mise en page : chiffres chevauchés, carte qui
+    // déborde, rangées « Vinted » vides) n'est plus ni montré ni rangé : la copie de l'écran ou le chargement ordinaire.
+    dit(!/\bVentesInstantanee\b|\blireInstantaneVentes\b|\bCaptureVentes\b|data-inst-ecran="ventes"/.test(app) && !fs.existsSync(path.join(R, 'src', 'ColisVentesInstantanes.jsx')), 'D5 plus d’instantané à part de Ventes (ni montré ni rangé)');
   });
 
   console.log(ko ? `\n❌ ${ko} rouge(s), ${ok} vert(s)` : `\n✅ ${ok} verts, 0 rouge`);
