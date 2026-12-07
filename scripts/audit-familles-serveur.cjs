@@ -183,7 +183,7 @@ const suspendu = (url, o = {}) => new Promise((_, ko2) => { const s = o && o.sig
   console.log('\nF3 — jamais la ligne entière quand quelques champs suffisent');
   const w = code(lire('api/widget.js'));
   const selVentes = (/SELECT_VENTES_EMAIL\s*=\s*'([^']*)'/.exec(lire('api/widget.js')) || [])[1];
-  const ventesWidget = /email_sale_\*?&select=\$\{SELECT_VENTES_EMAIL\}/.test(lire('api/widget.js')) && selVentes && !selVentes.split(',').some((x) => /(^|:)data$/.test(x.trim()));
+  const ventesWidget = /email_sale_\*?&(?:or=\([^`]*\)&)?select=\$\{SELECT_VENTES_EMAIL\}/.test(lire('api/widget.js'))   /* (7 déc.) + la borne du mois, toujours projeté */ && selVentes && !selVentes.split(',').some((x) => /(^|:)data$/.test(x.trim()));
   dit(ventesWidget, 'widget : les ventes e-mail lues projetées (date, compte, prix), jamais `select=data`', selVentes || 'lecture introuvable');
   dit(!/rows\('email_sale_\*'\)/.test(w), 'widget : plus aucune lecture entière de `email_sale_*`');
   const ag = (/agent\s*:\s*async[^\n]*/.exec(code(lire('api/ebay.js'))) || [''])[0] + (lire('api/ebay.js').split('agent:async')[1] || '').slice(0, 300);

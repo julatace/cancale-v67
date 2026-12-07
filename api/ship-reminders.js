@@ -139,7 +139,7 @@ import { passageSondeCaptures, requetesLignes, REQ_REPONSES, REQ_DIAGS, ID_SONDE
 import { jourParis as jourParisSonde } from '../src/mesuresTerrain.js';
 import { groupeProduction, SIGNAUX as SIGNAUX_PROD, ECHECS_COLIS, refusEnSerie, purgerErreursAnciennes } from './_lib/alertes-production.js';
 import { pushConfigure } from './_lib/push.js';
-import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { fetchAvecDelai, lectureCommune } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 // (11 nov., lot agent2-veille) Le contrôle de nuit (lecture seule) et la veille des chiffres.
 import { controleVendeur, controleInstallation, notifierControle } from './_lib/controle-nuit.js';
 import { notifierAlertesChiffres } from './_lib/veille-chiffres.js';
@@ -278,7 +278,14 @@ async function reserverDedup(id, deja, nouveau) {
 // l'échelle, au-delà de 1000 lignes il en perdrait en silence → des vendeurs
 // sans rappel d'expédition. On pagine, et `null` si une page échoue (jamais une
 // demi-liste prise pour complète — même règle que `sbGetTout` côté app).
+// (7 déc., banc des milliers) Pendant le passage d'UN vendeur (matin, soir), une lecture identique de SES lignes
+// (`owner=eq.` posé par `scoped`) est faite une fois et partagée (`lectureCommune`, api/_lib/fetch-delai.js) :
+// mesuré, le matin relisait jusqu'à 24 fois la même liste de suivis et 5 fois sa liste de ventes entière.
 async function fetchPaginated(path) {
+  if (/(^|[?&])owner=eq\./.test(String(path))) return lectureCommune('pag:' + path, () => fetchPaginatedBrut(path));
+  return fetchPaginatedBrut(path);
+}
+async function fetchPaginatedBrut(path) {
   const out = []; const page = 1000;
   for (let from = 0; ; from += page) {
     if (from >= 500000) return null;   // (11 nov., familles-serveur) au plafond : « pas su », jamais une demi-liste — cron
@@ -2424,7 +2431,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
       precedent: momentPrecedent,
       owners, moment: momentCurseur, jour: parisDate(0), debut: debutCron, budgetMs: budget, parallele: VENDEURS_EN_PARALLELE,
       tempsVendeurMs: Number(process.env.VRM_CRON_VENDEUR_MS) > 0 ? Number(process.env.VRM_CRON_VENDEUR_MS) : TEMPS_VENDEUR_MS,   // (11 nov.) un vendeur énorme ne garde pas sa place
-      traiter: (o, info = {}) => contexteVendeur.run({ owner: o, compteurBilan, relance, repris: info.repris === true }, () => traiter()),
+      traiter: (o, info = {}) => contexteVendeur.run({ owner: o, compteurBilan, relance, repris: info.repris === true, memoLectures: new Map() }, () => traiter()),   // (7 déc.) lectures communes au passage
       lireCurseur: lireNeutre, ecrireCurseur: ecrireNeutre, retirerCurseur: retirerNeutre,
     });
     const { bilans, echecs } = lot;

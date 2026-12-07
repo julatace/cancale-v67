@@ -63,7 +63,9 @@ async function appeler(B, nom, req, etiquette) {
 const sha = (x) => crypto.createHash('sha256').update(String(x), 'utf8').digest('hex');
 // Le vendeur i : sa clé de widget (indexée, comme après le premier passage), son
 // adresse de réception déclarée ET prouvée (registre + preuve chez le neutre).
-async function semer(B, { adresses = true } = {}) {
+// `table: true` (7 déc.) : la table `email_adresses` remplie et le marqueur posé EXACTEMENT comme la migration 055
+// les écrit (`{ version: 1, depuis }`, aucun `pret`) — l'état de la production lu le 7 déc.
+async function semer(B, { adresses = true, table = false } = {}) {
   const main = B.gabarit.find((r) => r.id === 'main');
   const { idPreuve } = await import(path.join(RACINE, 'api', '_lib', 'preuve-adresse.js'));
   B.owners.forEach((o, i) => {
@@ -74,8 +76,10 @@ async function semer(B, { adresses = true } = {}) {
       const adr = `vendeur${i}@exemple.invalid`;
       B.poser(o, 'vrm_email_owners', { adresses: { [adr]: { owner: o, label: 'boîte' } }, updatedAt: new Date().toISOString() });
       B.poser(NEUTRE, idPreuve(o, adr), { owner: o, adresse: adr, etat: 'prouvee', prouveeLe: new Date().toISOString() });
+      if (table) B.poserAdresse(adr, o, true);
     }
   });
+  if (adresses && table) B.poser(NEUTRE, 'email_adresses_pret', { version: 1, depuis: new Date().toISOString() });
   return { jetonWidget: (i) => `widget-banc-${i}-${sha(B.owners[i]).slice(0, 16)}`, adresse: (i) => `vendeur${i}@exemple.invalid` };
 }
 
