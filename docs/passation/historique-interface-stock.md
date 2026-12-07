@@ -4066,3 +4066,45 @@ restée celle d'avant VRM natif. Reproduit au banc (390 px, sombre, lectures ten
 Retiré comme celui d'Annonces le 23 nov. : ni montré ni rangé (`CaptureVentes` retiré). Sans copie, Ventes montre son
 squelette ordinaire, à la forme de l'écran. `audit-ecrans-restes` D5 (rouge sur le code d'avant). Le banc
 `colis-ventes-instantanes.cjs` (hors CI) part avec le composant ; `src/colisVentesInstantanes.js` reste (tests unitaires).
+
+## 7 déc. — Ventes « À envoyer » : expédiée encore listée, glisser à moitié, N° absent (capture iPhone de Julien, sombre, 390 px)
+
+Ce que montrait sa capture : l'Adidas Handball Spezial, expédiée depuis longtemps, encore « À envoyer · Attente Vinted ·
+4 j de retard » ; la rangée restée à moitié glissée, le bouton révélé en bloc blanc rectangulaire, « Imprimer » coupé par
+le bas, « Relié » qui ne suivait pas la carte ; deux cartes sans plaque N°.
+
+**A. La vente partie restait « à envoyer » (cause prouvée par le code et par le banc).** Depuis le 23 nov., la liste des
+ventes répond 404 : `orders_sold` reste figé à son dernier état (« à expédier »). L'extension relit le DÉTAIL de chaque
+vente (`harvest_{uid}_txn_{n°}`), mais `aExpedier` ne regardait que la liste et les états bloquants (`txnBloqueEnvoi` :
+finalisée, annulée…) ; un colis PARTI dans le détail ne la faisait sortir que si la vente avait un e-mail de bordereau
+récent (`lireEnvoisVinted` ne lit que ces n°). Correction : `txnPartiPlusFrais(tx, o)` (src/App.jsx) — l'état de la
+livraison de SA transaction (`ship_status_title` : déposé, expédié, acheminement, transit, livré, réceptionné, remis)
+lu PLUS TARD que la liste de SON compte (`_harvestSeen[uid_orders_sold]`) ⇒ partie ; par le n° de transaction
+seulement, l'état le plus frais gagne (§5). Branché dans `aExpedier` et, pour les ventes connues par e-mail ou par leur
+seul bordereau, dans `venteEmailPartie` (Comptabilite.jsx), UNE règle pour À envoyer, Colis et Ma journée.
+Le cas « détail relu 400 d'une vente au bordereau récent » était déjà juste sur main (mesuré : le banc le montre vert
+avant) ; le cas rouge avant est la vente de la liste périmée sans e-mail de bordereau. ⚠️ Pas mesuré sur SA base
+(aucun accès à son projet depuis cette session) : si l'Adidas reste listée après déploiement, lire sa ligne
+`harvest_*_txn_{n°}` (côté, `shipment.status`, `capturedAt`) avant de toucher la règle.
+
+**« 4 j de retard »** : la règle était juste (`echeanceCourteColis` ne dit « retard » que sur une limite LUE dans l'e-mail
+du bordereau ; une estimation dit « à vérifier »). Le faux retard venait de A.
+
+**B. Sans plaque N°** : une vente connue par e-mail ou bordereau seul n'a pas encore d'identité d'annonce, donc aucun N°
+(jamais deviné par le titre). La rangée dit « N° à poser » (`data-vn-num-a-poser`, `vn.numAPoser`), la fiche dit pourquoi
+(`vn.numAPoserPourquoi`, sous « Pourquoi ? ») et offre le geste : « Choisir la vente de ce bordereau » (avec bordereau)
+ou « Poser le N° ».
+
+**Glisser (src/natif/Rangee.jsx, natif.css).** Causes : le pied (`.n-rangee-pied`, opaque, au-dessus) recouvrait le bas
+des actions, qui prenaient toute la hauteur de la rangée ⇒ « Imprimer » coupé ; le pied ne glissait pas avec le corps ;
+en sombre l'action prenait `--n-plein` (#C9D6E3, presque blanc) ; un relâcher hors de la rangée (pointerup perdu)
+laissait la position intermédiaire. Corrections : corps ET pied translatés ensemble ; filet `pointerup`/`pointercancel`
+sur window pendant le geste ; à chaque rendu hors geste, la rangée est recalée (0 ou −largeur exactement, jamais entre) ;
+actions en tuiles aux jetons (`--n-appui`, `--n-encre`, contour `--n-bord`, rayon carte, 44 px mini, libellé sans
+coupure). « Relié » devient une information discrète dans la méta (texte vert, sans pilule), plus un gros bouton centré.
+
+**Preuve** : banc `scripts/bancs/ventes-glisser.cjs` (390 px tactile, sombre et clair, `_base-volume`, glissements par
+touch CDP à 40 % ⇒ fermée, 70 % ⇒ ouverte exactement ; libellé visible par `elementFromPoint`, 44 px, luminance la nuit,
+pied qui suit, défilement et toucher ailleurs referment). origin/main : 30 OK · 11 KO ; après : 43 OK · 0 KO. Audits
+verts : statuts (nouveau test k), ventes-relier-achat, traduction, quoi-de-neuf, boutons, style-vintex, icônes,
+glisser-colis, relier-glisser, coherence, couleurs-anciens-ecrans.
