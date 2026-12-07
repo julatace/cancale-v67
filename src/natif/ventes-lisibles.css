@@ -212,5 +212,3 @@
    gras à l'encre, sans pilule (une pilule par vente élargissait la ligne et repoussait le logo du transporteur à la ligne).
    Hors couche et plus précise que la pilule des styles au choix (styles-choix.css), pour la même raison dans chaque style. */
 .n-rangee.n-vr .n-vr-etat .n-pastille { min-width: 0; height: auto; padding: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--n-encre); font: var(--n-t-legende-fort); }
-/* (7 déc., telephone-moins-texte) L'échéance commune à toute la liste, dite UNE fois au-dessus des rangées (chaque rangée garde un point). */
-.n-vt-limite-commune { margin: 6px 20px 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--n-encre); }
