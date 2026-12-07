@@ -267,7 +267,7 @@
 @media (min-width: 700px) { .vrm-fp .vrm-fp-heros.a-photo .vrm-fp-heros-photo { max-height: 360px; } }
 
 /* « Changer le prix » : celui de la ligne (son annonce) suffit — jamais deux fois la même rangée. */
-.vrm-fp .vrm-fp-actions-carte:has([data-annonce-prix-partout]) [data-fiche-prix] { display: none !important; }
+.vrm-fp .vrm-fp-actions-carte[data-vrm-d85] [data-fiche-prix] { display: none !important; }
 /* Un geste en icône seule (« … Autres gestes ») devient une rangée qui DIT son nom (son aria-label, déjà traduit). */
 .vrm-fp .vrm-fp-actions-carte .vrm-fiche-geste-plus::after { content: attr(aria-label); }
 /* « Actions » sans rien dedans : pas de carte vide. */

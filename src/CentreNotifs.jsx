@@ -9,14 +9,14 @@
 // (`?tab=…&cible=…`, src/cibleNotif.js) — l'élément est mis en évidence là-bas.
 // Règle pure : src/journalNotifs.js. Lectures et écritures : passées par l'app.
 import React from 'react';
-import { TYPES_CENTRE, ETAT_CENTRE, entreesDuJournal, estLue, marquerLues, toutLu, parJour, heureCourte, rechercheDe, regrouperLignes, quandRelatif } from './journalNotifs.js';
+import { TYPES_CENTRE, ETAT_CENTRE, entreesDuJournal, estLue, marquerLues, toutLu, parJour, heureCourte, rechercheDe, regrouperLignes, quandRelatif, repartitionNonLues } from './journalNotifs.js';
 import { ICONE_FAMILLE, GESTE_FAMILLE } from '../api/_lib/notif-belle.js';
 import { SheetShell } from './composants/SheetShell.jsx';
 import { EtatPanne } from './composants/EtatPanne.jsx';
 import { useOrdinateur } from './natif/Coque.jsx';
-import NotificationsTableau from './natif/ecrans/NotificationsTableau.jsx';
 import { Attente, Vide } from './natif/index.js';   // (21 nov., ux-reglages) les trois états natifs
-import { tr } from './i18n/index.js';   // (19 nov. soir) à l'ordinateur : le tableau de travail
+import { tr } from './i18n/index.js';
+import './centre-notifs-panneau.css';   // (1er déc.) le panneau de droite et la feuille allégée, chargés avec le centre
 
 const nomType = (f) => (TYPES_CENTRE.find((t) => t.id === f) || {}).titre || (f === 'test' ? 'Essai' : 'Autre');
 // (8 nov.) Une ligne de la cloche : l'icône de la famille, le fait, le texte, le
@@ -86,21 +86,30 @@ export function BoutonCentreNotifs({ nonLues, onOuvrir, Icon, alerte = false, al
 // titre, la même croix, portail, retour du navigateur). (15 nov.) Le bloc « À ranger » (un achat arrivé et
 // « Première case libre » — la même à tous) est RETIRÉ : on range un article au Stock, jamais un achat.
 export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onReglages, Fermer, Icon, z = 9500, enTete = null }) {
-  const [etat, setEtat] = React.useState({ entrees: undefined, lu: null });
+  const [etat, setEtat] = React.useState({ entrees: undefined, lu: null, ix: null });
   const [filtre, setFiltre] = React.useState('');
-  const [majLe, setMajLe] = React.useState(undefined);
   const ordinateur = useOrdinateur();
   const vivant = React.useRef(true);
   const lire = React.useCallback(async () => {
-    setEtat((e) => ({ ...e, entrees: undefined })); setMajLe(undefined);
+    setEtat((e) => ({ ...e, entrees: undefined }));
     const r = await charger().catch(() => ({ journal: null, lu: null }));
-    if (vivant.current) { const en = entreesDuJournal(r.journal); setEtat({ entrees: en, lu: r.lu }); setMajLe(en === null ? null : Date.now()); }
+    if (vivant.current) { const en = entreesDuJournal(r.journal); setEtat({ entrees: en, lu: r.lu, ix: r.journal && Array.isArray(r.journal.ix) ? r.journal.ix : null }); }
   }, [charger]);
   React.useEffect(() => { vivant.current = true; lire(); return () => { vivant.current = false; }; }, [lire]);
-  const { entrees, lu } = etat;
+  const { entrees, lu, ix } = etat;
   const types = entrees ? TYPES_CENTRE.filter((t) => entrees.some((e) => e.famille === t.id)) : [];
   const visibles = entrees ? entrees.filter((e) => !filtre || e.famille === filtre) : entrees;
-  const nonLues = entrees ? entrees.filter((e) => !estLue(e, lu)).length : 0;
+  const nonLuesToutes = entrees ? entrees.filter((e) => !estLue(e, lu)).length : 0;
+  // (29 nov., finitions-29 — §5) L'en-tête dit le nombre de la PASTILLE (même règle, `repartitionNonLues`) ; le reste des non
+  // lues est rangé dessous (« Déjà dans Messages · Ventes · Achats », « plus de 7 j ») — la liste, elle, reste complète.
+  const rep = entrees && lu !== null ? repartitionNonLues(ix, lu) : { cloche: null, ailleurs: {}, anciennes: 0 };
+  const nonLues = rep.cloche != null ? rep.cloche : nonLuesToutes;
+  const reste = rep.cloche != null ? [...['messages', 'ventes', 'achats'].filter((o) => rep.ailleurs[o]).map((o) => tr('cn.deja.' + o, { n: rep.ailleurs[o] })), ...(rep.anciennes ? [tr('cn.deja.anciennes', { n: rep.anciennes })] : [])] : [];
+  const resume = entrees && lu !== null && (nonLues > 0 || reste.length) ? (
+    <p className="vrm-cn-resume" data-centre-cloche={String(nonLues)} data-centre-ailleurs={reste.length ? JSON.stringify(rep.ailleurs) : undefined} data-centre-anciennes={rep.anciennes ? String(rep.anciennes) : undefined}>
+      <b>{tr(nonLues === 1 ? 'cn.nonLue1' : 'cn.nonLuesN', { n: nonLues })}</b>
+      {reste.length ? <span className="vrm-cn-resume-reste">{tr('cn.dejaDans', { liste: reste.join(' · ') })}</span> : null}
+    </p>) : null;
   // Marquer lu sans attendre la base : l'écran suit tout de suite ; si
   // l'écriture échoue, la prochaine ouverture relit l'état réel.
   const poserLu = (next) => { setEtat((e) => ({ ...e, lu: next })); ecrireLu(next); };
@@ -113,62 +122,80 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   const toutMarquer = () => { if (entrees && entrees.length && lu !== null) poserLu(toutLu(entrees[0].seq, lu)); };
   const groupes = visibles ? parJour(visibles) : [];
   const etatListe = entrees === undefined ? 'lecture' : entrees === null ? 'passu' : entrees.length ? 'lu' : 'vide';
-  // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : le centre en TABLEAU DE TRAVAIL (type, période, Statut Non lue · Lue,
-  // « Marquer comme lues » en série) — les mêmes entrées, le même « lu », le même toucher.
+  // ⚠️ (1er déc., coque-logo-nom — Julien : « là ça fait un pop-up qui apparaît comme ça ») À l'ordinateur, le centre n'est plus
+  // une fenêtre de 1 080 px posée au milieu (le tableau de travail) : un PANNEAU ancré à droite, comme le centre de notifications
+  // de macOS — il glisse du bord droit et y repart, la page reste visible à gauche (voile léger, un clic ferme), Échap ferme,
+  // le retour du navigateur ferme. Le contenu est LE MÊME qu'au téléphone (rangé par jour, icône, point des non-lues, filtres,
+  // « Tout marquer lu ») : une seule liste, deux contenants. Banc : scripts/bancs/coque-logo-nom.cjs (N1–N3).
+  // La barre d'outils, la même au téléphone et à l'ordinateur : combien de non-lues, et « Tout marquer lu » (un bouton, pas un
+  // lien perdu au bout des filtres).
+  const outils = entrees && lu !== null && (nonLues > 0 || nonLuesToutes > 0) ? (
+    <div className="vrm-cn-outils" data-centre-outils="">
+      <span className="vrm-cn-outils-n" data-centre-panneau-n={nonLues}>{tr(nonLues === 1 ? 'cn.nonLue1' : 'cn.nonLuesN', { n: nonLues })}</span>
+      {nonLuesToutes > 0 ? <button type="button" className="vrm-cn-panneau-btn" data-centre-tout-lu="" onClick={toutMarquer}><Icon name="check" size={16}/><span>{tr('emails.toutMarquerLu')}</span></button> : null}
+    </div>
+  ) : null;
+  const filtresEtTout = types.length > 1 ? (
+    <div className="vrm-cn-barre">
+      {types.length > 1 ? (
+        <div className="vrm-cn-filtres" role="tablist" aria-label="Type de notification">
+          <button type="button" role="tab" aria-selected={!filtre} className={'vrm-cn-filtre' + (!filtre ? ' is-actif' : '')} onClick={() => setFiltre('')}>{tr('journee.toutes')}</button>
+          {types.map((t) => <button key={t.id} type="button" role="tab" aria-selected={filtre === t.id} data-centre-filtre={t.id} className={'vrm-cn-filtre' + (filtre === t.id ? ' is-actif' : '')} onClick={() => setFiltre(filtre === t.id ? '' : t.id)}>{t.titre}</button>)}
+        </div>
+      ) : <span/>}
+    </div>
+  ) : null;
+  const liste = (
+    <div className="vrm-cn-liste">
+      {/* (21 nov., ux-reglages, audit design n° 43) Trois états, trois composants natifs : en cours = `Attente` de la forme des
+          rangées (jamais une phrase « Lecture… » au-dessus du vide) · pas su = EtatPanne + Réessayer · vide = `Vide`. */}
+      {entrees === undefined ? <div data-centre-attente=""><Attente forme="rangees" n={3} vignette={44}/></div>
+        : entrees === null ? (
+          <EtatPanne quoi="Tes notifications" raison="La base n’a pas répondu." onReessayer={lire} data-centre-passu=""/>
+        ) : !entrees.length ? (
+          <div data-centre-vide=""><Vide icone={<Icon name="bell2" size={40}/>} phrase={tr('uxr.vide.notifs')} detail={tr('uxr.vide.notifsDetail')}/></div>
+        ) : groupes.map((g) => (
+          <div key={g.cle} className="vrm-cn-jour" data-centre-jour={g.cle}>
+            <h3 className="vrm-cn-jour-titre">{g.titre}</h3>
+            <ul>
+              {regrouperLignes(g.items).map((e) => (
+                <li key={e.groupe ? e.cle : e.seq}>
+                  {e.groupe ? <GroupeNotifs g={e} lu={lu} onOuvrir={ouvrir} Icon={Icon}/> : <LigneNotif e={e} nl={!estLue(e, lu)} onOuvrir={ouvrir} Icon={Icon}/>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      {visibles && filtre && !visibles.length ? <div className="vrm-cn-vide"><span>Aucune de ce type.</span></div> : null}
+    </div>
+  );
+  const pied = (
+    <div className="vrm-cn-pied">
+      <button type="button" className="vrm-cn-lien" data-centre-reglages="" onClick={() => { onFermer(); onReglages(); }}>Réglages des notifications</button>
+    </div>
+  );
   if (ordinateur) {
     return (
-      <SheetShell onClose={onFermer} titre="Notifications" maxWidth={1080} z={z} FermeAuRetour={Fermer}
-        className="vrm-cn-feuille vrm-cn-feuille-tableau" aria-label="Notifications" data-centre-notifs="" data-centre-etat={etatListe} data-noswipe="1">
-        <NotificationsTableau entrees={entrees} lu={lu} types={TYPES_CENTRE} nomType={nomType} etatTexte={(e) => ETAT_CENTRE[e.etat] || ''} majLe={majLe} onRafraichir={lire}
-          estLue={estLue} icone={(e) => <Icon name={ICONE_FAMILLE[e.famille] || 'bell2'} size={22}/>} onOuvrir={ouvrir}
-          onMarquerLues={(es) => { if (lu !== null) poserLu(marquerLues(lu, es.map((e) => e.seq))); }}
-          haut={enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null} Icon={Icon}/>
-        <div className="vrm-cn-pied">
-          <button type="button" className="vrm-cn-lien" data-centre-reglages="" onClick={() => { onFermer(); onReglages(); }}>Réglages des notifications</button>
-        </div>
+      <SheetShell onClose={onFermer} titre={tr('tete.notifs')} maxWidth={400} z={z} FermeAuRetour={Fermer}
+        className="vrm-cn-feuille vrm-cn-panneau vrm-fs-droite" aria-label={tr('tete.notifs')} data-centre-notifs="" data-centre-notifs-panneau="" data-centre-etat={etatListe} data-noswipe="1">
+        {outils}
+        {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
+        {reste.length ? resume : null}
+        {filtresEtTout}
+        {liste}
+        {pied}
       </SheetShell>
     );
   }
   return (
-    <SheetShell onClose={onFermer} titre="Notifications" maxWidth={560} z={z} FermeAuRetour={Fermer}
-      className="vrm-cn-feuille" aria-label="Notifications" data-centre-notifs="" data-centre-etat={etatListe} data-noswipe="1">
+    <SheetShell onClose={onFermer} titre={tr('tete.notifs')} maxWidth={560} z={z} FermeAuRetour={Fermer}
+      className="vrm-cn-feuille" aria-label={tr('tete.notifs')} data-centre-notifs="" data-centre-etat={etatListe} data-noswipe="1">
+      {outils}
       {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
-      {(nonLues > 0 && lu !== null) || types.length > 1 ? (
-        <div className="vrm-cn-barre">
-          {types.length > 1 ? (
-            <div className="vrm-cn-filtres" role="tablist" aria-label="Type de notification">
-              <button type="button" role="tab" aria-selected={!filtre} className={'vrm-cn-filtre' + (!filtre ? ' is-actif' : '')} onClick={() => setFiltre('')}>Toutes</button>
-              {types.map((t) => <button key={t.id} type="button" role="tab" aria-selected={filtre === t.id} data-centre-filtre={t.id} className={'vrm-cn-filtre' + (filtre === t.id ? ' is-actif' : '')} onClick={() => setFiltre(filtre === t.id ? '' : t.id)}>{t.titre}</button>)}
-            </div>
-          ) : <span className="vrm-cn-compte" data-centre-compte={nonLues}>{nonLues} non lue{nonLues > 1 ? 's' : ''}</span>}
-          {nonLues > 0 && lu !== null ? <button type="button" className="vrm-cn-lien" data-centre-tout-lu="" onClick={toutMarquer}>Tout marquer lu</button> : null}
-        </div>
-      ) : null}
-      <div className="vrm-cn-liste">
-        {/* (21 nov., ux-reglages, audit design n° 43) Trois états, trois composants natifs : en cours = `Attente` de la forme des
-            rangées (jamais une phrase « Lecture… » au-dessus du vide) · pas su = EtatPanne + Réessayer · vide = `Vide`. */}
-        {entrees === undefined ? <div data-centre-attente=""><Attente forme="rangees" n={3} vignette={44}/></div>
-          : entrees === null ? (
-            <EtatPanne quoi="Tes notifications" raison="La base n’a pas répondu." onReessayer={lire} data-centre-passu=""/>
-          ) : !entrees.length ? (
-            <div data-centre-vide=""><Vide icone={<Icon name="bell2" size={40}/>} phrase={tr('uxr.vide.notifs')} detail={tr('uxr.vide.notifsDetail')}/></div>
-          ) : groupes.map((g) => (
-            <div key={g.cle} className="vrm-cn-jour">
-              <h3 className="vrm-cn-jour-titre">{g.titre}</h3>
-              <ul>
-                {regrouperLignes(g.items).map((e) => (
-                  <li key={e.groupe ? e.cle : e.seq}>
-                    {e.groupe ? <GroupeNotifs g={e} lu={lu} onOuvrir={ouvrir} Icon={Icon}/> : <LigneNotif e={e} nl={!estLue(e, lu)} onOuvrir={ouvrir} Icon={Icon}/>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        {visibles && filtre && !visibles.length ? <div className="vrm-cn-vide"><span>Aucune de ce type.</span></div> : null}
-      </div>
-      <div className="vrm-cn-pied">
-        <button type="button" className="vrm-cn-lien" data-centre-reglages="" onClick={() => { onFermer(); onReglages(); }}>Réglages des notifications</button>
-      </div>
+      {reste.length ? resume : null}
+      {filtresEtTout}
+      {liste}
+      {pied}
     </SheetShell>
   );
 }

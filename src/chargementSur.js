@@ -29,7 +29,21 @@
 //     que le navigateur donne à un rechargement (Safari n'est pas Chrome). Une fois
 //     par version cible et par onglet (sessionStorage) : jamais une boucle.
 // ════════════════════════════════════════════════════════════════════════════
+//  (24 nov., morceaux-perimes) Mesuré au banc scripts/bancs/morceaux-perimes.cjs (récit :
+//  docs/passation/2026-11-24-morceaux-perimes.md) :
+//   • une page dont TOUS les fichiers sont dans la réserve du service worker traverse une mise en
+//     ligne sans rien voir (P1, P2) — le défaut vient d'une page dont la réserve n'est pas finie
+//     (la réserve du service worker attend 15 s puis range ≈ 340 fichiers un par un ; sur l'iPhone
+//     le service worker peut être endormi avant). D'où `reserveMorceaux.js` : la PAGE fait ranger
+//     les fichiers de SA version, au repos, tant que le serveur les a encore ;
+//   • le rechargement d'un morceau introuvable ramenait sur Aujourd'hui (l'adresse ne porte plus
+//     l'écran) : il repart maintenant SUR l'écran demandé (`adresseDeRetour`) ;
+//   • il partait même au milieu d'une saisie ou d'une feuille ouverte, et un simple préchargement
+//     de fond raté (`vite:preloadError`, raison « preload ») rechargeait la page sous les yeux :
+//     désormais seulement à un moment SÛR (`momentSur`) ; sinon (et pour un préchargement de fond),
+//     il attend que la page soit CACHÉE (invisible), et l'écran demandé dit « Mettre à jour VRM ».
 import { noterSuspens } from './journalSuspens.js';
+import { estSaisie } from './miseAJour.js';
 import React from 'react';
 
 export const CLE_RECHARGE = 'vrm_recharge_version';
@@ -97,11 +111,37 @@ export async function oublierCoquille() {
   } catch (_) {}
 }
 
+// (24 nov.) Un moment SÛR pour relire la page : aucun champ de texte en cours, aucune feuille ouverte
+// (src/App.jsx `FermeAuRetour` publie `__vrmFeuilles` ; une boîte `aria-modal` compte aussi). Pur sur `doc`/`win`.
+export function momentSur(doc = (typeof document !== 'undefined' ? document : null), win = (typeof window !== 'undefined' ? window : null)) {
+  if (!doc) return false;
+  try {
+    if (estSaisie(doc.activeElement)) return false;
+    if (win && Number(win.__vrmFeuilles) > 0) return false;
+    if (doc.querySelector('[aria-modal="true"]')) return false;
+    if (win && win.history && win.history.state && win.history.state.vrmFeuille) return false;
+  } catch (_) { return false; }
+  return true;
+}
+// (24 nov.) L'adresse à relire : celle de l'écran OUVERT (history.state.vrmTab, posé par la coque à chaque
+// onglet), sinon l'adresse telle quelle. Sans ça, l'adresse nettoyée (`/`) ramenait sur Aujourd'hui après le
+// rechargement — Julien touchait Réglages et retombait sur l'accueil. Pur (exécuté par les audits).
+export function adresseDeRetour(loc, etat) {
+  const chemin = (loc && loc.pathname) || '/';
+  const search = String((loc && loc.search) || '');
+  if (/[?&]tab=/.test(search)) return null;
+  const t = etat && typeof etat.vrmTab === 'string' ? etat.vrmTab : '';
+  if (!/^[a-z][a-z0-9_]{1,30}$/.test(t)) return null;
+  const q = new URLSearchParams(search.replace(/^\?/, ''));
+  q.set('tab', t);
+  return chemin + '?' + q.toString() + ((loc && loc.hash) || '');
+}
 // Relit la page vers la version `cible`, proprement. `force` (le bouton de Julien) passe outre la garde.
 export async function rechargerVersNouvelle({ cible = '', raison = '', force = false } = {}) {
   if (!force && !rechargementPermis(lireNote(), cible)) return false;
   if (!noterRechargement(cible, raison) && !force) return false;
   try { window.dispatchEvent(new CustomEvent('vrm:rechargement', { detail: { cible, raison } })); } catch (_) {}
+  try { const a = adresseDeRetour(window.location, window.history.state); if (a) window.history.replaceState(window.history.state, '', a); } catch (_) {}
   // La coquille n'est oubliée qu'EN LIGNE (sinon on jetterait la seule page qui s'ouvre sans réseau).
   const enLigne = !(typeof navigator !== 'undefined' && navigator.onLine === false);
   if (enLigne) await Promise.race([oublierCoquille(), new Promise((r) => setTimeout(r, 1500))]);
@@ -111,19 +151,61 @@ export async function rechargerVersNouvelle({ cible = '', raison = '', force = f
 
 // Un morceau introuvable : est-ce une page d'une ANCIENNE version (le serveur en sert une autre) ?
 // Oui ⇒ rechargement propre (true). Pas su, même version, hors ligne, déjà rechargé ⇒ false.
-let enCours = null;
-export function verifierMorceauPerime(raison = 'morceau') {
-  if (enCours) return enCours;
-  enCours = (async () => {
+// (24 nov.) Rechargée TOUT DE SUITE seulement pour un écran que Julien vient de demander (« morceau ») et à un
+// moment sûr. Un préchargement de fond (« preload ») ou un moment pas sûr (texte en cours, feuille ouverte) :
+// rien sous ses yeux — la page se relira quand elle sera CACHÉE (il a changé d'app, l'écran est éteint), si le
+// moment est alors sûr ; l'écran demandé, lui, dit « Mettre à jour VRM » (son geste). Rien n'est jamais perdu.
+let quandCachee = null;
+export function rechargerQuandCachee(cible, raison) {
+  if (typeof document === 'undefined' || quandCachee) return;
+  quandCachee = () => {
+    if (document.visibilityState !== 'hidden' || !momentSur()) return;
+    document.removeEventListener('visibilitychange', quandCachee); quandCachee = null;
+    rechargerVersNouvelle({ cible, raison: raison + '-cachee' });
+  };
+  document.addEventListener('visibilitychange', quandCachee);
+}
+// La version du serveur, relue UNE fois pour les appels proches (le préchargement raté et l'écran qui relance
+// son morceau arrivent ensemble) ; la décision, elle, est prise pour CHAQUE appel (sa raison compte).
+let serveurEnCours = null;
+const serveurPartage = () => {
+  if (!serveurEnCours) { serveurEnCours = versionServeur().catch(() => null); serveurEnCours.finally(() => { setTimeout(() => { serveurEnCours = null; }, 2000); }); }
+  return serveurEnCours;
+};
+export async function verifierMorceauPerime(raison = 'morceau') {
+  try {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
     const actuelle = versionChargee();
     if (!actuelle) return false;
-    const serveur = await versionServeur();
+    const serveur = await serveurPartage();
     if (!serveur || serveur === actuelle) return false;
-    return rechargerVersNouvelle({ cible: serveur, raison });
-  })().catch(() => false);
-  enCours.finally(() => { setTimeout(() => { enCours = null; }, 2000); });
-  return enCours;
+    if (raison !== 'morceau' || !momentSur()) { rechargerQuandCachee(serveur, raison); return false; }
+    return await rechargerVersNouvelle({ cible: serveur, raison });
+  } catch (_) { return false; }
+}
+
+// (30 nov., robustesse-ouverture) CE QUE LE SERVEUR SERT, comparé à la page : 'nouvelle' (une autre version est en
+// ligne), 'meme' (la même : rien n'est sorti, c'est le chargement qui a raté), 'horsligne', ou null (pas su). Seul
+// 'nouvelle' permet de dire « une nouvelle version est en ligne » (src/composants/MettreAJourVRM.jsx) : « pas su » ne
+// vaut pas « oui ». Relit la version par `serveurPartage` (une lecture pour les appels proches).
+export async function etatVersions(lire = serveurPartage) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'horsligne';
+    const actuelle = versionChargee();
+    if (!actuelle) return null;
+    const serveur = await lire();
+    if (!serveur) return null;
+    return serveur === actuelle ? 'meme' : 'nouvelle';
+  } catch (_) { return null; }
+}
+
+export const ETATS_VERSION = ['nouvelle', 'meme', 'horsligne'];
+// Le message de « Mettre à jour VRM » (src/composants/MettreAJourVRM.jsx), PUR (exécuté par audit-ouverture) : les clés
+// de traduction du titre, du texte et du bouton. « Nouvelle version » SEULEMENT pour 'nouvelle'.
+export function messageMaj(etat, horsLigne) {
+  if (horsLigne || etat === 'horsligne') return { etat: 'horsligne', titre: 'maj.titre', texte: 'maj.texteHorsLigne', bouton: 'maj.bouton' };
+  if (etat === 'nouvelle') return { etat, titre: 'maj.titre', texte: 'maj.texte', bouton: 'maj.bouton' };
+  return { etat: etat === 'meme' ? 'meme' : 'inconnu', titre: 'maj.ecran.titre', texte: etat === 'meme' ? 'maj.ecran.texteMeme' : 'maj.ecran.texte', bouton: 'maj.ecran.bouton' };
 }
 
 // L'erreur d'un morceau que rien n'a pu charger : les garde-fous la montrent comme « Mettre à jour VRM ».
@@ -133,9 +215,11 @@ export function estErreurMorceau(err) {
   if (err.vrmMorceau === true) return true;
   return RE_MORCEAU.test(String((err && err.message) || err));
 }
-function marquer(err, vide) {
+// `version` : ce que le serveur sert comparé à la page (`etatVersions`), porté par l'erreur jusqu'à l'écran qui la dit.
+function marquer(err, vide, version = null) {
   const e = new Error(vide ? 'module vide : le morceau chargé ne porte pas son écran' : String((err && err.message) || err || 'morceau introuvable'));
   e.vrmMorceau = true;
+  e.vrmVersion = ETATS_VERSION.includes(version) ? version : null;
   e.cause = err;
   return e;
 }
@@ -172,7 +256,7 @@ const attendreFeuilles = (doc, ms) => new Promise((r) => {
   } catch (_) { r(); }
 });
 export const ATTENTE_RECHARGEMENT_MS = 8000;
-export async function chargerSur(charger, { relance = 450, verifier = verifierMorceauPerime } = {}) {
+export async function chargerSur(charger, { relance = 450, verifier = verifierMorceauPerime, raison = 'morceau', etat = etatVersions } = {}) {
   let err = null, vide = false;
   for (let i = 0; i < 2; i++) {
     try {
@@ -185,12 +269,17 @@ export async function chargerSur(charger, { relance = 450, verifier = verifierMo
   // Deux fois raté. Une nouvelle version en ligne ⇒ la page se recharge : on ne rend RIEN (l'attente
   // reste à l'écran jusqu'au rechargement), jamais un écran tombé le temps qu'il parte.
   let recharge = false;
-  try { recharge = await verifier('morceau'); } catch (_) {}
+  try { recharge = await verifier(raison); } catch (_) {}
   // (21 nov., fluidité — Julien : « ça charge dans le vide ») Le rechargement n'a pas eu lieu (l'app installée de l'iPhone
   // peut l'ignorer) : passé 8 s, l'attente cède à l'erreur marquée « morceau » (le filet de l'écran dit « Mettre à jour
   // VRM ») — jamais un squelette pour toujours.
-  if (recharge) return new Promise((_, ko) => { setTimeout(() => ko(marquer(err, vide)), ATTENTE_RECHARGEMENT_MS); });
-  throw marquer(err, vide);
+  if (recharge) return new Promise((_, ko) => { setTimeout(() => ko(marquer(err, vide, 'nouvelle')), ATTENTE_RECHARGEMENT_MS); });
+  // (30 nov., robustesse-ouverture) Pas rechargée : l'erreur dit CE QUE LE SERVEUR SERT. La même version ⇒ « cet écran
+  // ne s'est pas chargé, Recharger » (Chrome garde le module raté pour la page : seul un rechargement le relit) ; jamais
+  // « une nouvelle version est en ligne » quand aucune n'est sortie.
+  let version = null;
+  try { version = await etat(); } catch (_) {}
+  throw marquer(err, vide, version);
 }
 
 // React.lazy, sûr : à utiliser À LA PLACE de `React.lazy` partout (audit-ouverture le vérifie).
@@ -199,10 +288,12 @@ export async function chargerSur(charger, { relance = 450, verifier = verifierMo
 // <Suspense> : avant, chaque première visite d'un onglet montrait l'attente du morceau (un squelette ou rien) le temps
 // d'une image, puis l'écran — un clignotement à chaque premier toucher (banc couches-chargement). Une instance montée
 // par React.lazy le reste (changer de type la remonterait, avec son état).
-export function lazySur(charger) {
+// `options` passe à `chargerSur` (ex. `{ raison: 'fond' }` pour un morceau SECONDAIRE : une nouvelle version le relit
+// quand la page est cachée, jamais sous ses yeux).
+export function lazySur(charger, options) {
   let module = null, encours = null;
   const garder = (m) => { if (moduleValide(m)) module = m; noterSuspens('morceau-arrive', String(charger).slice(0, 90)); return m; };
-  const L = React.lazy(() => { if (!encours) { encours = chargerSur(charger).then(garder, (e) => { encours = null; throw e; }); try { encours.__vrmAttente = 'morceau ' + String(charger).slice(0, 90); } catch (_) {} } return encours; });
+  const L = React.lazy(() => { if (!encours) { encours = chargerSur(charger, options).then(garder, (e) => { encours = null; throw e; }); try { encours.__vrmAttente = 'morceau ' + String(charger).slice(0, 90); } catch (_) {} } return encours; });
   function MorceauSur(props) {
     const voie = React.useRef(null);
     if (voie.current == null) voie.current = module ? 'direct' : 'lazy';

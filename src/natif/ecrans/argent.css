@@ -20,9 +20,6 @@
   .n-arg-affiche .n-affiche { padding: 16px 16px 8px; }
   /* Les six mois : six colonnes (la règle des barres en pose sept). */
   .n-arg .n-barres[data-arg-mois="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .n-arg-tuiles .n-tuiles-tete { margin-bottom: 8px; }
-  .n-arg-tuiles .n-tuiles-action { flex: 1 1 100%; }
-  .n-arg-tuiles .n-tuiles-action .n-bouton-bloc { display: flex; }
   /* Un tableau compact dans une carte : chiffres alignés à droite, en colonnes tabulaires. */
   .n-arg .n-rangee-valeur { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
@@ -139,10 +136,21 @@
   .n-arg-vt-marge-tel { font: var(--n-t-legende); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--n-encre-2); }
   .n-arg-vt-th { min-height: 32px; padding-block: 6px; font: var(--n-t-legende-fort); letter-spacing: normal; text-transform: none; color: var(--n-encre-2); }
   .n-arg-vt .n-arg-gris { font: var(--n-t-legende); }
+  /* (23 nov., revue UX #15) Reçu pas encore calculé : UNE ligne ambre qui se touche (point ambre, texte, chevron). */
+  .n-arg-recu-geste { appearance: none; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 6px 0 0; padding: 0; border: 0; background: transparent;
+    font: var(--n-t-corps-fort); color: var(--n-encre); text-align: start; cursor: pointer; }
+  .n-arg-recu-haut[data-arg-recu-pas-calcule] { align-items: center; gap: 8px; }
+  .n-arg-recu-haut[data-arg-recu-pas-calcule] .n-arg-recu-geste { margin: 0; flex: 1 1 auto; width: auto; min-width: 0; }
+  .n-arg-recu-geste-point { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--n-encre-2); }   /* plus d’orange (23 nov.) */
+  .n-arg-recu-geste-texte { flex: 1 1 auto; min-width: 0; }
+  p.n-arg-recu-note[data-n-ton="ambre"] { color: var(--n-ambre); }
+  .n-arg-vt-couverture { appearance: none; display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-bottom: 1px solid var(--n-trait);
+    background: transparent; font: var(--n-t-second); color: var(--n-encre); text-align: start; cursor: pointer; }
+  p.n-arg-vt-couverture { cursor: default; color: var(--n-encre-2); }
 
   @media (min-width: 1024px) {
     /* À l'ordinateur : le tableau des versements à colonnes (N° · Article · Jour · Site · Achat · Marge · Reçu). */
-    .n-arg-vt-tr { grid-template-columns: 64px minmax(0, 1fr) 72px 92px 72px 72px 84px; min-height: 44px; }
+    .n-arg-vt-tr { grid-template-columns: var(--n-arg-vt-cols, 64px minmax(0, 1fr) 72px 92px 72px 72px 84px); min-height: 44px; }
     .n-arg-vt-th.n-arg-vt-tr { min-height: 32px; }
     .n-arg-vt-jour, .n-arg-vt-site { white-space: nowrap; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; }
     .n-arg-vt-achat, .n-arg-vt-marge, .n-arg-vt-recu, .n-arg-vt-th > :nth-child(n+5) { text-align: end; justify-self: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -153,10 +161,45 @@
   @media (min-width: 1024px) {
     /* À l'ordinateur : une grille de cartes (le chiffre et les tuiles à gauche, les versements à droite). */
     .n-arg-mois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
-    .n-arg-tuiles .n-tuiles-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 }
 
 /* (20 nov., fusion minimaliste) Déclarer : « Oui · Non » du versement libératoire, posé dans une ligne étroite — depuis que
    le segmenté d'avant dessine le natif (boutons-natifs), ses choix tombaient à 41 px (banc argent-natif T). */
 @layer n-anciens { html body :is([data-taux-option="liberatoire"], [data-micro-vl-choix]) { min-width: 56px !important; } }
+
+/* ── (4 déc., F9 argent-visuel) UN ONGLET = UNE QUESTION : le segmenté des quatre questions, puis UNE colonne (téléphone)
+   ou deux (ordinateur : le grand chiffre et son graphique à gauche, le reste à droite). ── */
+@layer vrm-natif {
+  .n-arg-quest.n-arg-mois { display: flex; flex-direction: column; gap: 16px; }
+  .n-arg-question { margin: 0; }
+  .n-arg-compare { border-top: 1px solid var(--n-trait); }
+  .n-arg-compare .n-arg-l { min-height: 48px; }
+  @media (min-width: 1024px) {
+    .n-arg-quest.n-arg-mois { display: flex; }
+    .n-arg-quest .n-arg-panneau { display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); align-items: start; gap: 16px; }
+    .n-arg-quest .n-arg-panneau > .n-arg-affiche { grid-row: span 3; }
+    .n-arg-quest .n-arg-questions { max-width: 560px; }
+  }
+}
+@layer vrm-natif {
+  /* Les mois de la prochaine déclaration : leur barre à l'accent, leur nom en gras. */
+  .n-arg-quest .n-arg-m6[data-arg-m6-declare] { color: var(--n-encre); font: var(--n-t-second-fort); }
+  .n-arg-quest .n-arg-m6[data-arg-m6-declare] .n-arg-m6-plein { background: var(--n-accent); }
+}
+@layer vrm-natif {
+  /* Le grand chiffre qui ouvre son détail : toute la ligne se touche (≥ 44 px), un chevron discret au bout. */
+  .n-arg-grand-touche { appearance: none; width: 100%; min-height: var(--n-cible); margin: 0; padding: 0; border: 0; background: transparent; font: inherit; text-align: start; cursor: pointer; touch-action: manipulation; border-radius: var(--n-r-plaque); }
+  .n-arg-grand-touche:active { background: var(--n-appui); }
+  .n-arg-grand-touche:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .n-arg-grand-chev { align-self: center; margin-inline-start: auto; }
+}
+@layer vrm-natif {
+  /* (5 déc., Argent lisible) L'écart au même moment du mois d'avant, sous le grand chiffre de « Vendu ». */
+  .n-arg-compare-mois { margin: 0; padding: 0 16px 8px; font: var(--n-t-second-fort); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+}
+
+/* (5 déc.) L'objectif du mois, réglé dans Mois · Vendu (le bloc `ObjectifDuMois`, déplacé de Statistiques) : la marge
+   intérieure d'une rangée, pour que « Objectif du mois » et « Fixer » ne touchent pas le bord de la carte. */
+.n-arg-objectif-reglage { padding: 10px 16px; }
+.n-arg-objectif-reglage .vrm-objectif-argent { margin: 0; }

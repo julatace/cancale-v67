@@ -143,7 +143,7 @@
 /* (3 nov.) Sauf la messagerie en trois volets (liste · fil · fiche, la maquette choisie) :
    à 760 px le fil n'avait plus que ~100 px de large. */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
-  :root:root body .vrm-app-shell .vrm-main:is([data-ecran="dashboard"], [data-ecran="settings"], [data-ecran="achats"], [data-ecran="messages"], [data-ecran="compta"], [data-ecran="communaute"]):not([data-vrm-d10]) > :not(.vrm-barre-haut):not(style):not(script):not([role="dialog"]):not([role="alertdialog"]) {
+  :root:root body .vrm-app-shell .vrm-main:is([data-ecran="dashboard"], [data-ecran="settings"], [data-ecran="achats"], [data-ecran="messages"], [data-ecran="compta"], [data-ecran="communaute"]):not([data-vrm-d10]) > :not(.vrm-barre-haut):not(style):not(script):not([role="dialog"]):not([role="alertdialog"]):not(.vrm-recherche-volets) {
     max-width: var(--vrm-largeur-contenu, 760px) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important; width: 100% !important;
   }
 }
@@ -173,7 +173,10 @@
 }
 
 /* Cinq sites (Ventes : Tous · Vinted · Leboncoin · eBay · Vestiaire) : 12 px, rien n'est coupé à 390. */
-:root:root body .vrm-app-shell .vrm-filtre-site:has(> button:not(#fu):nth-child(5)) > button:not(#fu) { font-size: 12px !important; letter-spacing: -.02em !important; padding: 0 2px !important; }
+/* (29 nov., vitesse-3) Sans `:has()` NON-SUJET (une seule de ces règles dans la feuille restyle tout l'écran à chaque insertion :
+   scripts/alleger-has.cjs, en-tête) : le MÊME ensemble de boutons — le 5ᵉ enfant, ceux qui le suivent, ceux qui le précèdent
+   (un `:has()` SUJET, sur le bouton lui-même) — et la même spécificité (2,5,3) pour les trois (`:not(#_):not(_)` rend celle du `:has`). */
+:root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu):nth-child(5):not(#_):not(_), :root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu):nth-child(5) ~ button:not(#fu), :root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu):has(~ button:not(#fu):nth-child(5)) { font-size: 12px !important; letter-spacing: -.02em !important; padding: 0 2px !important; }
 
 /* ── 12. LES DÉFAUTS DU NAVIGATEUR portent la palette (craft-floor : « browser surfaces ») ──
    Spécificité nulle (`:where`) : n'importe quelle règle d'un écran l'emporte encore. */
@@ -181,7 +184,6 @@
 /* (19 nov., « VRM natif ») Hors couche, ce défaut battait les composants natifs (`@layer vrm-natif`) : le plein de Ventes
    sortait gris, les rangées aussi. Les boutons natifs (classes `n-…`) gardent leurs propres couleurs. */
 :where(.vrm-app-shell) button:not(:where([class^="n-"], [class*=" n-"])) { color: inherit; background-color: var(--fu-remplir); }
-:where(.vrm-app-shell) ::selection { background: rgba(22, 24, 29,.22); }
 /* Les jours de la semaine sur la carte sombre : lisibles (0,5 tombait à 4,1:1). */
 :root:root body .vrm-app-shell .vrm-fu-jour > span { color: var(--fu-sur-sombre-2) !important; }
 /* Un lien bleu posé sur la carte sombre : en blanc (le bleu y tombait à 2,5:1). */
@@ -221,7 +223,6 @@
   :root:root body .vrm-app-shell .vrm-main[data-ecran="dashboard"] .vrm-screen-head { margin-bottom: 8px !important; }
 }
 /* Au téléphone, les vues du Stock : les mots seuls (le segmenté lui-même : styles-coque.css). */
-@media (max-width: 430px) { :root:root body .vrm-app-shell .vrm-main [data-stock-vues] > button:not(#fu) > svg { display: none !important; } }
 
 /* ── 14. LE CALENDRIER DE LA CARTE (3 nov., Julien : « fais un calendrier ») ──
    Dans la feuille « Modifier » : un bouton de période pleine largeur (44 px) ; le calendrier

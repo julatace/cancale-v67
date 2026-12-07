@@ -31,7 +31,7 @@ export const PLATEFORME_AILLEURS = 'Ailleurs';
 export const PAIEMENTS = Object.freeze(['especes', 'virement', 'autre']);
 const DATE_OK = /^\d{4}-\d{2}-\d{2}$/;
 const str = (v) => String(v == null ? '' : v).trim();
-const cleDefaut = (n) => { const s = str(n).toUpperCase().replace(/\s+/g, '').replace(/^N[°O]?(?=\d)/, ''); const m = /^([A-Z]*)0*(\d+)$/.exec(s); return m ? m[1] + m[2] : s; };
+const cleDefaut = (n) => { const s = str(n).toUpperCase().replace(/[\s\-_.]/g, '').replace(/^N[°O]?(?=\d)/, ''); const m = /^([A-Z]*)0*(\d+)$/.exec(s); return m ? m[1] + m[2] : s; };
 
 // Le jour d'aujourd'hui, en local : « AAAA-MM-JJ ».
 export function aujourdhui(ms = Date.now()) {
@@ -94,6 +94,9 @@ export function ventesMainPropre(decisions, vendusVinted = null) {
     const d = decisions[id];
     if (!d || d.choix !== CHOIX_MAIN) continue;
     if (vendusVinted && typeof vendusVinted.has === 'function' && vendusVinted.has(String(id))) continue;
+    // (7 déc.) « Remis » d'une vente LEBONCOIN (src/lbcPlus.js `opsRemis`) : la décision sort la paire
+    // du stock, mais la vente est déjà comptée par sa ligne Leboncoin (`lbc:tx`) — la même paire, une fois.
+    if (d.via === 'remise-lbc') continue;
     const eur = Number(d.montant);
     if (!Number.isFinite(eur) || eur <= 0) continue;
     const t = DATE_OK.test(str(d.date)) ? Date.parse(str(d.date) + 'T12:00:00') : Date.parse(str(d.at));

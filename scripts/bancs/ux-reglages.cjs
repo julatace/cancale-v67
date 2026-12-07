@@ -90,14 +90,19 @@ async function partieP(nav, W, th) {
   dit(!compte.carte, `${T} P4 plus de carte « Protège ton compte » (§2.10)`);
   dit(/Désactivée/.test(compte.double), `${T} P4 la rangée « Double vérification » dit « Désactivée »`, compte.double);
   if (W < 600) {
-    const barre = await pg.evaluate(() => { const b = document.querySelector('[data-categorie-retour]'); const fil = [...document.querySelectorAll('.vg-pm-nav-txt small')].filter((e) => e.getClientRects().length).length;
-      const hb = (() => { const h = document.querySelector('.n-barre-titre'); return h ? h.getBoundingClientRect().bottom : 0; })(); const rb = b ? b.getBoundingClientRect() : null;
-      return { libre: !!(rb && rb.top >= hb - 1), texte: b ? b.innerText.trim() : null, natif: !!(b && (b.classList.contains('n-barre-retour') || b.classList.contains('n-bouton'))), fil, retours: document.querySelectorAll('[data-categorie-retour], [data-sous-retour]').length, titre: (document.querySelector('[data-ux-pm-titre]') || {}).innerText || '' }; });
-    dit(barre.libre && barre.natif && /Paramètres/.test(barre.texte || '') && barre.fil === 0 && barre.retours === 1, `${T} P5 sous-page : UN retour « ‹ Paramètres » en texte, aucun fil d'Ariane`, barre);
+    // (26 nov., zero-rouge-bancs-2) Depuis le 22 nov. (App.jsx, `data-n-retour-reglages` : « une catégorie ou un panneau de Paramètres
+    // ouvert : la barre porte SON retour ») le « ‹ Paramètres » VISIBLE est celui de la barre de titre, comme une page poussée
+    // d'iPhone ; celui de la page (`data-categorie-retour`) est caché. On juge le retour VU (un seul), sa place (dans la barre de
+    // titre, plus « sous » elle), son texte et l'absence de fil d'Ariane.
+    const barre = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+      const vus = [...document.querySelectorAll('[data-n-retour-reglages], [data-categorie-retour], [data-sous-retour]')].filter(vis); const b = vus[0] || null;
+      const fil = [...document.querySelectorAll('.vg-pm-nav-txt small')].filter((e) => e.getClientRects().length).length;
+      return { dansBarre: !!(b && b.closest('.n-barre-titre')), texte: b ? b.innerText.trim() : null, natif: !!(b && (b.classList.contains('n-barre-retour') || b.classList.contains('n-bouton'))), fil, retours: vus.length, titre: (document.querySelector('[data-ux-pm-titre]') || {}).innerText || '' }; });
+    dit(barre.dansBarre && barre.natif && /Paramètres/.test(barre.texte || '') && barre.fil === 0 && barre.retours === 1, `${T} P5 sous-page : UN retour « ‹ Paramètres » en texte (dans la barre de titre), aucun fil d'Ariane`, barre);
     const g = await pg.evaluate(() => { const e = document.querySelector('[data-categorie-ecran] .vrm-set-liste, [data-categorie-ecran] .n-groupe-carte'); return e ? Math.round(e.getBoundingClientRect().left) : null; });
     dit(g != null && racine.gauche != null && Math.abs(g - racine.gauche) <= 2, `${T} P6 les groupes de la sous-page ont la même marge que le premier écran`, { sous: g, racine: racine.gauche });
     await capture(pg, `p-compte-${W}-${th}`);
-    await pg.locator('[data-categorie-retour]').first().click().catch(() => {});
+    await pg.locator('[data-n-retour-reglages], [data-categorie-retour], [data-sous-retour]').filter({ visible: true }).first().click().catch(() => {});   // le retour VU (barre de titre)
     await pg.waitForTimeout(800);
   }
   // Apparence : trois choix, aucun interrupteur « Mode sombre ».
@@ -140,9 +145,11 @@ async function partieE(nav, W, th) {
   const plus = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-mail-choix]')].map((e) => e.getAttribute('data-v2-mail-choix')));
   dit(plus.includes('ventes') && plus.includes('achats'), `${T} E4 « Ventes » et « Achats » dans « Plus de filtres »`, plus);
   await capture(pg, `e-plus-${W}-${th}`);
-  await pg.locator('[data-v2-mail-choix="ventes"]').first().click().catch(() => {});
+  // (1er déc., coque-logo-nom) « Ventes » est une PASTILLE de nature (au-dessus de la liste) : elle s'allume (aria-pressed) et filtre.
+  await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
+  await pg.locator('[data-mail-filtre-nature="ventes"]').first().click().catch(() => {});
   await pg.waitForTimeout(1500);
-  const f = await pg.evaluate(() => ({ chip: (document.querySelector('[data-v2-mail-filtre]') || {}).innerText || '', n: document.querySelectorAll('[data-boite-email]').length }));
+  const f = await pg.evaluate(() => { const c = document.querySelector('[data-mail-filtre-nature="ventes"]'); return { chip: c && c.getAttribute('aria-pressed') === 'true' ? (c.innerText || '') : '', n: document.querySelectorAll('[data-boite-email]').length }; });
   dit(/Ventes/.test(f.chip) && f.n === 1, `${T} E4 le filtre « Ventes » s'applique et se dit`, f);
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();
@@ -261,7 +268,9 @@ async function partieN(nav, W, th) {
   // Une ligne ouvre son écran.
   const p = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({}, { nouveau: true })], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: iso(4) });
   await H.attendre(p.pg, async () => (await visibles(p.pg, '[data-ux-nouveau-ligne]')) > 0, 16000);
-  const ecran = () => p.pg.evaluate(() => { const e = document.querySelector('.vrm-main .vrm-ecran-vivant[data-espace], .vrm-main [data-espace]'); return e ? e.getAttribute('data-espace') : ''; });
+  // (26 nov., zero-rouge-bancs-2) L'écran ouvert se lit sur `.vrm-main[data-ecran]` (posé par la coque sur TOUT écran) : les écrans natifs
+  // (Extension, ouverte par « Nouveau ») ne portent plus `data-espace` — la ligne fermait la feuille et ouvrait bien « extension ».
+  const ecran = () => p.pg.evaluate(() => { const m = document.querySelector('.vrm-main[data-ecran]'); if (m) return m.getAttribute('data-ecran'); const e = document.querySelector('.vrm-main .vrm-ecran-vivant[data-espace], .vrm-main [data-espace]'); return e ? e.getAttribute('data-espace') : ''; });
   const avant = await ecran();
   await p.pg.locator('[data-ux-nouveau-ligne]').first().click().catch(() => {});
   await p.pg.waitForTimeout(2000);
@@ -279,14 +288,55 @@ async function partieB(nav, W, th) {
   let o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: new Date().toISOString() });
   await o.pg.waitForTimeout(7000);
   let s = await sondeBD(o.pg);
-  dit(!!s && s.n === '0/5' && s.etats.compte === 'afaire' && s.etats.fiscal === 'afaire', `${T} B1 compte neuf : « Bien démarrer 0/5 », rien coché sans preuve`, s);
+  // (1er déc., lot demarrage-visible) TROIS étapes : extension (installée ET connectée), compte, premiers chiffres.
+  dit(!!s && s.n === '0/3' && s.etats.compte === 'afaire' && s.etats.extension === 'afaire' && !('fiscal' in s.etats) && !('numeros' in s.etats), `${T} B1 compte neuf : « Bien démarrer 0/3 », rien coché sans preuve`, s);
   await capture(o.pg, `b-neuf-${W}-${th}`);
+  // (23 nov., lot demarrage-guide) L'ACCOMPAGNEMENT : « Me guider » ouvre la feuille sur la 1re étape pas faite, une scène
+  // animée, « Passer » la fige, « Étape suivante » mène à la suivante pas faite, aucune coche posée par un toucher.
+  await o.pg.locator('[data-ux-bd-guider]').first().click().catch(() => {});
+  await o.pg.waitForTimeout(900);
+  const acc = await o.pg.evaluate(() => { const f = document.querySelector('[data-acc-feuille]'); const sc = f && f.querySelector('[data-acc-scene]'); return f ? { cle: f.getAttribute('data-acc-feuille'), scene: sc ? sc.getAttribute('data-acc-scene') : '', marches: (f.querySelector('[data-acc-marches]') || {}).childElementCount || 0, geste: !!f.querySelector('[data-acc-geste]') } : null; });
+  dit(!!acc && (acc.cle === 'extension' || acc.cle === 'compte') && !!acc.scene && acc.marches >= 2 && acc.geste, `${T} B6 « Me guider » : la feuille s'ouvre sur l'étape à faire, scène, marches, UN geste`, acc);
+  await capture(o.pg, `b-guide-${W}-${th}`);
+  await o.pg.locator('[data-acc-passer]').first().click().catch(() => {});
+  await o.pg.waitForTimeout(200);
+  dit(await o.pg.evaluate(() => !!document.querySelector('[data-acc-scene][data-acc-figee="1"]')), `${T} B7 « Passer l'animation » fige la scène`);
+  const avant = acc && acc.cle;
+  await o.pg.locator('[data-acc-suivante]').first().click().catch(() => {});
+  await o.pg.waitForTimeout(500);
+  const apres = await o.pg.evaluate(() => { const f = document.querySelector('[data-acc-feuille]'); return f ? f.getAttribute('data-acc-feuille') : null; });
+  dit(!!apres && apres !== avant, `${T} B8 « Étape suivante » mène à l'étape d'après`, [avant, apres]);
+  s = await sondeBD(o.pg);
+  dit(!!s && s.n === '0/3', `${T} B9 aucune coche posée par un toucher`, s);
   await o.ctx.close();
-  // 2. Compte relié + statut fiscal choisi (preuves) : 3/5 (extension par le compte, compte, fiscal).
+  // 1 bis. (1er déc.) L'extension RÉPOND mais n'est pas connectée à VRM ⇒ « à faire », avec la raison ; connectée à CE
+  // compte ⇒ cochée (1/3). Le faux pont répond à `ping` et `etat` comme la vraie (bridge.js).
+  for (const connecte of [false, true]) {
+    o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: new Date().toISOString() });
+    await o.pg.addInitScript(([uid, connecte]) => {
+      const post = (m) => window.postMessage(m, '*');
+      window.addEventListener('message', (e) => {
+        const d = e.data; if (e.source !== window || !d || typeof d !== 'object') return;
+        if (d.__vmr === 'ping') post({ __vmr: 'ready', version: '5.450.0' });
+        if (d.__vmr === 'etat') post({ __vmr: 'etat:result', reqId: d.reqId, resp: { ok: true, version: '5.450.0', code: '5.450.0', vrm: connecte ? { ok: true, connecte: true, user_id: uid } : { ok: true, connecte: false }, vinted: null, cmds: {} } });
+      });
+      post({ __vmr: 'ready', version: '5.450.0' });
+    }, [H.UID, connecte]);
+    await o.pg.reload({ waitUntil: 'domcontentloaded' });
+    await H.attendre(o.pg, async () => { const x = await sondeBD(o.pg); return !!x && (connecte ? x.etats.extension === 'fait' : true); }, 12000);
+    await o.pg.waitForTimeout(connecte ? 300 : 4000);
+    s = await sondeBD(o.pg);
+    const sous = await o.pg.evaluate(() => { const r = document.querySelector('[data-ux-bd-etape="extension"]'); return r ? r.textContent : ''; });
+    if (connecte) dit(!!s && s.n === '1/3' && s.etats.extension === 'fait', `${T} B10b extension connectée à CE compte VRM ⇒ cochée, 1/3`, s);
+    else dit(!!s && s.n === '0/3' && s.etats.extension === 'afaire' && /VRM/.test(sous), `${T} B10a extension qui répond sans être connectée ⇒ « à faire » + « Connecte-la à ton compte VRM »`, { s, sous });
+    if (connecte) await capture(o.pg, `b-ext-connectee-${W}-${th}`);
+    await o.ctx.close();
+  }
+  // 2. Compte relié (preuve) : 2/3 (extension par le compte, compte).
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro' }), RELIES], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
   await o.pg.waitForTimeout(7500);
   s = await sondeBD(o.pg);
-  dit(!!s && s.n === '3/5' && s.etats.compte === 'fait' && s.etats.extension === 'fait' && s.etats.fiscal === 'fait' && s.etats.numeros !== 'fait' && s.etats.lecture !== 'fait', `${T} B2 compte relié + statut choisi ⇒ 3/5, cochés par les preuves`, s);
+  dit(!!s && s.n === '2/3' && s.etats.compte === 'fait' && s.etats.extension === 'fait' && s.etats.lecture !== 'fait', `${T} B2 compte relié ⇒ 2/3, cochés par les preuves`, s);
   await capture(o.pg, `b-trois-${W}-${th}`);
   // « × » : partie, et rechargée elle ne revient pas.
   await o.pg.locator('[data-ux-bd-masquer]').first().click().catch(() => {});
@@ -295,7 +345,7 @@ async function partieB(nav, W, th) {
   await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000);
   dit(!(await sondeBD(o.pg)), `${T} B3 rechargée : elle ne revient pas`);
   await o.ctx.close();
-  // 4. Tout prouvé (dressing lu, N° posé) : 5/5 ⇒ partie d'elle-même.
+  // 4. Tout prouvé (dressing lu) : 3/3 ⇒ partie d'elle-même.
   const cap = new Date(Date.now() - 600e3).toISOString();
   const DRESSING = { id: 'harvest_9001_listings', data: { type: 'listings', uid: '9001', capturedAt: cap, nItems: 1, complete: true, payload: { items: [{ id: 70001, title: 'Baskets essai A', price: { amount: '45.00', currency_code: 'EUR' }, photos: [], is_hidden: false }] } }, meta: { capturedAt: cap } };
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro', vinted_annonce_numeros: { 70001: { numero: '1' } }, vinted_used_numeros: ['1'] }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });

@@ -6,6 +6,7 @@
 //        → dit ce qui partirait (rien n'est écrit)
 //    … --appliquer            écrit src/ecrans/Stock.jsx et retouche App.jsx
 //    … --appliquer --feuille  la racine est une feuille (pastille « Ouverture… » pendant le chargement)
+//    … --exporte              une racine exportée (rendue par un écran à la demande) : l'export donne la racine paresseuse
 //
 //  Découpe MÉCANIQUE (déplacer, jamais réécrire) : les RACINES (composants rendus par
 //  App.jsx, en JSX seulement) partent avec tout ce que SEULES elles utilisent (graphe
@@ -32,6 +33,9 @@ const traverse = require(NM + 'traverse').default;
 const [appFile, modRel, racinesArg] = process.argv.slice(2);
 const appliquer = process.argv.includes('--appliquer');
 const feuille = process.argv.includes('--feuille');
+// (2 déc., budget-demarrage) `--exporte` : une racine que seul un écran À LA DEMANDE rend (App.jsx l'exporte, `export { X }`) :
+// l'export reste, il donne la racine paresseuse (`aLaDemande`) — l'écran qui l'importe la rend comme avant, chargée quand il la montre.
+const exporte = process.argv.includes('--exporte');
 const racines = racinesArg.split(',').map((s) => s.trim()).filter(Boolean);
 const src = fs.readFileSync(appFile, 'utf8');
 const ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'], ranges: true });
@@ -106,7 +110,7 @@ if (Mimp.size) console.log('imports qui ne servent plus qu’au module (retirés
 // problèmes
 const problemes = [];
 for (const i of M) for (const nom of affecte[i]) if (!M.has(declDe[nom])) problemes.push(`affecte ${nom} (App) depuis ligne ${body[i].loc.start.line}`);
-for (const r of racines) for (const ref of (refsRacine[r] || [])) if (!M.has(ref.i) && ref.type !== 'jsx') problemes.push(`racine ${r} utilisée hors JSX ligne ${ref.ligne} (${ref.type})`);
+for (const r of racines) for (const ref of (refsRacine[r] || [])) if (!M.has(ref.i) && ref.type !== 'jsx' && !(exporte && ref.type === 'ExportSpecifier')) problemes.push(`racine ${r} utilisée hors JSX ligne ${ref.ligne} (${ref.type})`);
 for (const i of M) { const n = body[i]; if (n.type !== 'FunctionDeclaration' && n.type !== 'VariableDeclaration' && n.type !== 'ClassDeclaration') problemes.push(`instruction ${n.type} ligne ${n.loc.start.line}`); }
 // besoins du module
 const besoinsApp = new Set(), besoinsImport = new Map(); // idx import -> Set(noms)
@@ -222,8 +226,10 @@ const marqueExp = '// ⟦démarrage léger⟧ emprunts des écrans à la demande
 const re = /\/\/ ⟦démarrage léger⟧ emprunts des écrans à la demande\nexport \{ ([^}]*) \};\n/;
 const m = out.match(re);
 const deja = m ? m[1].split(',').map((s) => s.trim()).filter(Boolean) : [];
+// (27 nov.) Un nom déjà exporté par une AUTRE liste d'App (`export { X };` posé à la main) n'est pas réexporté : doublon = erreur de syntaxe.
+const autresListes = new Set(); for (const st of body) if (st.type === 'ExportNamedDeclaration' && !st.declaration && !st.source && !src.slice(Math.max(0, st.start - 80), st.start).includes('⟦démarrage léger⟧ emprunts')) for (const sp of st.specifiers) autresListes.add(sp.exported.name);
 const dejaDecl = new Set(); for (const st of body) if (st.type === 'ExportNamedDeclaration' && st.declaration) { const d = st.declaration; if (d.id) dejaDecl.add(d.id.name); else if (d.declarations) for (const x of d.declarations) if (x.id.name) dejaDecl.add(x.id.name); }
-const tous = [...new Set([...deja, ...besoinsApp])].filter((n) => !dejaDecl.has(n)).sort();
+const tous = [...new Set([...deja, ...besoinsApp])].filter((n) => !dejaDecl.has(n) && !autresListes.has(n)).sort();
 const bloc = `${marqueExp}\nexport { ${tous.join(', ')} };\n`;
 if (m) out = out.replace(re, bloc); else out = out.replace(/\n*$/, '\n') + bloc;
 fs.writeFileSync(appFile, out);

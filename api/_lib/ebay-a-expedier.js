@@ -138,6 +138,16 @@ export function colisEbay(orders, maintenant = Date.now()) {
   return { aPoster, nePasPoster, horsEnvoi, aVerifier };
 }
 
+// (7 déc., lot serveur) LES SEULES COMMANDES QUI COMPTENT POUR « À POSTER » : celles que `colisEbay` range en
+// à poster, ne-poste-pas ou à vérifier (le classement ne dépend pas de l'heure ; seul l'écart en jours en dépend,
+// recalculé à la lecture). Rangées à CHAQUE écriture de `ebay_orders*` (`modifierDonnee`, api/_lib/ebay.js) sous
+// `data.aPoster = { rev, orders }`, avec la version de la ligne : le widget lit ce résumé au lieu de l'historique
+// entier (jusqu'à 3 ans de commandes, plusieurs Mo à chaque rafraîchissement, §4.4).
+export function commandesAPoster(orders) {
+  const c = colisEbay(orders, 0);
+  return c ? [...c.aPoster, ...c.nePasPoster, ...(c.aVerifier || [])].map((e) => e.ordre) : null;
+}
+
 // Les nombres du widget et du rappel du matin : total · en retard · aujourd'hui
 // · demain (sur la date limite d'eBay). `null` reste `null`.
 export function resumeColisEbay(c) {
@@ -156,10 +166,14 @@ export const lienCommandeEbay = (orderId) => 'https://www.ebay.fr/sh/ord/details
 // serveur. `lireLigne(id, cles)` rend objet · null (absente) · undefined (pas
 // su) ; `lireToutes(path)` rend un tableau ou null. La MÊME règle que l'app
 // (`commandesEbayTous`) : un compte illisible ⇒ `null`, jamais un total partiel.
-export async function lireCommandesEbayServeur({ lireLigne, lireToutes, comptesActifs, normaliserRegistre }) {
+// (7 déc.) `aPosterSeul` (le widget) : le résumé `data.aPoster` de chaque ligne, s'il porte la version de la ligne
+// (`data->>rev`) ; un seul résumé absent ou d'une autre version ⇒ la lecture entière d'avant (jamais un résumé périmé).
+export async function lireCommandesEbayServeur({ lireLigne, lireToutes, comptesActifs, normaliserRegistre, aPosterSeul = false }) {
+  const resumes = aPosterSeul ? await lireToutes('app_data?id=like.ebay_orders%25&select=id,rev:data->>rev,ap:data->aPoster') : null;
+  const resumesBons = Array.isArray(resumes) && resumes.every((r) => r && r.ap && typeof r.ap === 'object' && Array.isArray(r.ap.orders) && r.rev != null && String(r.ap.rev) === String(r.rev));
   const [reg, rows] = await Promise.all([
     lireLigne('ebay_comptes', ['comptes']),
-    lireToutes('app_data?id=like.ebay_orders%25&select=id,orders:data->orders'),
+    resumesBons ? resumes.map((r) => ({ id: r.id, orders: r.ap.orders })) : lireToutes('app_data?id=like.ebay_orders%25&select=id,orders:data->orders'),
   ]);
   if (reg === undefined || !Array.isArray(rows)) return null;
   const actifs = comptesActifs(normaliserRegistre(reg));

@@ -35,16 +35,16 @@ html body .vrm-fu-frise > .vrm-fu-seg[data-fait="1"] > i { background: var(--fu-
 /* L'étape actuelle (la dernière faite) : le seul bleu. */
 html body .vrm-fu-frise > .vrm-fu-seg[data-fait="1"][data-derniere] > i { background: var(--fu-bleu, var(--vrm-accent, #16181D)) !important; }
 /* L'étape en cours, seulement quand un geste est dû : ambre. */
-html body .vrm-fu-frise > .vrm-fu-seg[data-cours][data-ton="urgent"] > i { background: var(--fu-ambre, #ff9f0a) !important; }
+html body .vrm-fu-frise > .vrm-fu-seg[data-cours][data-ton="urgent"] > i { background: var(--fu-ambre, var(--n-ambre)) !important; }
 html body .vrm-fu-frise > .vrm-fu-legende {
   display: block !important; grid-column: 1 / -1 !important; min-width: 0 !important;
   font: 400 12px/1.25 var(--vrm-police, -apple-system, BlinkMacSystemFont, sans-serif) !important;
   color: var(--fu-gris, #6e6e73) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
   font-variant-numeric: tabular-nums;
 }
-html body .vrm-fu-frise > .vrm-fu-legende[data-ton="urgent"] { color: var(--fu-ambre-txt, #b25000) !important; font-weight: 600 !important; }
+html body .vrm-fu-frise > .vrm-fu-legende[data-ton="urgent"] { color: var(--fu-ambre-txt, var(--n-ambre)) !important; font-weight: 600 !important; }
 :root[data-theme="dark"] body .vrm-fu-frise > .vrm-fu-legende { color: #98989d !important; }
-:root[data-theme="dark"] body .vrm-fu-frise > .vrm-fu-legende[data-ton="urgent"] { color: #ffb340 !important; }
+:root[data-theme="dark"] body .vrm-fu-frise > .vrm-fu-legende[data-ton="urgent"] { color: var(--n-ambre) !important; }
 /* Chaque segment garde son nom et son état pour VoiceOver ; à l'écran, la légende seule. */
 html body .vrm-fu-frise > .vrm-fu-seg > .vrm-fu-sr {
   position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important;
@@ -125,7 +125,7 @@ html body .vrm-fu-frise > .vrm-fu-seg { position: relative !important; }
   :root:root:root body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme] > button.vrm-ledger-sale-toggle > .vrm-ledger-photo-empty { grid-column: 1 !important; grid-row: 1 / span 2 !important; width: 56px !important; height: 56px !important; border-radius: 12px !important; }
   :root:root:root body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme] > button.vrm-ledger-sale-toggle > .vrm-fu-vente-txt { grid-column: 2 !important; grid-row: 1 !important; }
   /* Le « … » se pose sous le prix : seules les lignes 2 et 3 lui laissent sa place. */
-  :root:root:root body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme]:has(> .vrm-fu-plus-vente) > button.vrm-ledger-sale-toggle :is(.vrm-fu-vente-l2, .vrm-fu-vente-l3) { padding-right: 40px !important; }
+  :root:root:root body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme][data-vrm-d41] > button.vrm-ledger-sale-toggle :is(.vrm-fu-vente-l2, .vrm-fu-vente-l3) { padding-right: 40px !important; }
   :root:root:root body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme] > button.vrm-ledger-sale-toggle .vrm-fu-vente-l2 { flex-wrap: wrap !important; row-gap: 2px !important; }
   :root:root:root body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme] > button.vrm-ledger-sale-toggle .vrm-fu-vente-l2 .vrm-fu-vente-compte { flex: 0 1 auto !important; min-width: min(100%, 9ch) !important; }
   :root:root:root body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme] > button.vrm-ledger-sale-toggle > .vrm-ledger-sale-frise { display: block !important; grid-column: 2 !important; grid-row: 2 !important; margin-top: 8px !important; max-width: 220px !important; position: static !important; width: auto !important; height: auto !important; clip: auto !important; overflow: visible !important; }
@@ -167,23 +167,23 @@ html body .vrm-fu-frise > .vrm-fu-seg { position: relative !important; }
   :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] .vrm-fp-ligne :is(button, a, .vrm-b) { min-height: var(--vav-bouton, 44px) !important; height: auto !important; padding: 6px 12px !important; font-size: 13px !important; width: auto !important; }
   :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] .vrm-fp-ligne { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; align-items: center !important; }
   /* L'en-tête des colonnes, aligné sur la grille (sur ordinateur seulement). */
-  :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste:has(.vrm-sale-row[data-fu-forme]) > .vrm-ledger-heading { display: none !important; }
-  :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste:has(.vrm-sale-row[data-fu-forme]) > .vrm-ventes-entete {
+  :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste[data-vrm-d63]:not(._) > .vrm-ledger-heading { display: none !important; }
+  :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste[data-vrm-d63]:not(._) > .vrm-ventes-entete {
     display: grid !important; grid-template-columns: 56px minmax(0, 1fr) 190px 88px 96px !important; column-gap: 16px !important;
     padding: 10px calc(14px + 168px + 44px + 24px) 8px 14px !important; margin: 0 !important; background: none !important; border: 0 !important;
     border-bottom: 1px solid var(--vrm-line, rgba(60, 60, 67, .18)) !important;
     font: 600 12px/1.2 var(--vrm-police, sans-serif) !important; color: var(--fu-gris, #6e6e73) !important; letter-spacing: 0 !important; text-transform: none !important;
   }
-  :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste:has(.vrm-sale-row[data-fu-forme]) > .vrm-ventes-entete > span:nth-child(5),
-  :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste:has(.vrm-sale-row[data-fu-forme]) > .vrm-ventes-entete > span:nth-child(7) { display: none !important; }
-  :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste:has(.vrm-sale-row[data-fu-forme]) > .vrm-ventes-entete > .is-droite { text-align: right !important; }
+  :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste[data-vrm-d63]:not(._) > .vrm-ventes-entete > span:nth-child(5),
+  :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste[data-vrm-d63]:not(._) > .vrm-ventes-entete > span:nth-child(7) { display: none !important; }
+  :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste[data-vrm-d63]:not(._) > .vrm-ventes-entete > .is-droite { text-align: right !important; }
 }
 
 /* (16 nov., parcours-vert) De 1024 à 1279 px, la colonne « état + frise » (190 px) laissait 98 px au titre
    (banc bureau-chargement : « le vrai titre reste visible en colonnes ») : elle passe à 140 px, en-tête compris. */
 @media (min-width: 1024px) and (max-width: 1279px) {
   :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] > button.vrm-ledger-sale-toggle { grid-template-columns: 56px minmax(0, 1fr) 140px 88px 96px !important; }
-  :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste:has(.vrm-sale-row[data-fu-forme]) > .vrm-ventes-entete { grid-template-columns: 56px minmax(0, 1fr) 140px 88px 96px !important; }
+  :root:root:root body .vrm-app-shell .vrm-main .vrm-ventes-liste[data-vrm-d63]:not(._) > .vrm-ventes-entete { grid-template-columns: 56px minmax(0, 1fr) 140px 88px 96px !important; }
 }
 
 /* Une rangée de note vide (aucune note sur la paire) ne laisse plus un trou de 8 px + un écart. */

@@ -79,6 +79,8 @@ export const texteOffre = ({ montant = '', qui: _qui = '', article = '', compte:
 export const texteMessage = ({ paire = '', qui: _qui = '', compte = '', extrait = '' } = {}) => fabrique('message', { paire, compte, extrait });
 // Une annulation demandée (e-mail « … souhaiterait annuler l'achat … »). Sans pseudo (15 nov.).
 export const texteAnnulation = ({ qui: _qui = '', article = '', raison = '', compte: _compte = '' } = {}) => fabrique('annulation', { article, raison });
+// (1er déc., bug-litige-email) Un litige ouvert par l'acheteur (vente suspendue par Vinted) : api/_lib/litige-email.js.
+export const texteLitige = ({ article = '', delaiH = null, limite = '' } = {}) => fabrique('litige', { article, delaiH: Number.isInteger(delaiH) ? delaiH : null, limite: String(limite || '') });
 // (15 nov.) Le bordereau de retour d'un ACHAT (api/email-inbound.js) : « À renvoyer : <article> ».
 // `limite` : l'instant LU dans l'e-mail (ISO), dit en clair heure de Paris.
 export const texteRetourAchat = ({ article = '', limite = '' } = {}) => fabrique('retourAchat', { article, limite });
@@ -88,6 +90,11 @@ export const texteRetourLivre = ({ article = '' } = {}) => fabrique('retourLivre
 export const texteRembourse = ({ montant = null, article = '' } = {}) => fabrique('rembourse', { montant, article });
 // (15 nov., lot retour-parfait) Le rappel de la date limite d'un retour pas encore déposé (cron : soir = la veille, matin = le jour).
 export const texteRetourRappel = ({ article = '', limite = '', quand = 'veille', heure = true, jour = '' } = {}) => fabrique('retourRappel', { article, limite, quand, heure, jour });
+// (23 nov., « Colis en danger ») Le colis d'une vente au point relais de l'acheteur, qui repart à la date LUE (api/_lib/colis-danger.js).
+export const texteColisDanger = ({ article = '', limite = '' } = {}) => fabrique('colisDanger', { article, limite });
+// (24 nov., lot suivi-ventes) Le colis d'une vente lu chez le transporteur : au point (son nom LU), retiré (api/_lib/suivi-envoi.js).
+export const texteEnvoiPoint = ({ article = '', lieu = '' } = {}) => fabrique('envoiPoint', { article, lieu });
+export const texteEnvoiRetire = ({ article = '' } = {}) => fabrique('envoiRetire', { article });
 
 // Le rappel du cron « offres au-dessus de ton prix mini » (api/ship-reminders.js).
 export const texteOffresMini = (n) => ({
@@ -104,6 +111,9 @@ export const texteOffresMini = (n) => ({
 //   offres   : { n } — offres Vestiaire REÇUES qui expirent avant demain soir
 //              (Vinted : aucune, ses offres n'expirent pas — Julien, 5 nov.) ;
 //   manque   : les sources de colis pas relues ⇒ « au moins », nommées.
+//   colis.nums : (16 nov., lot alerte-soir-colis) { demain: ['215', …], retard: [...] } — les N°
+//              trouvés PAR IDENTITÉ (api/_lib/soir-colis.js) : « 2 à déposer… : N°215, N°193 ».
+//              Trois au plus (« +1 ») ; corps trop long ⇒ redit sans les N° (≤ 90).
 const pl = (n, un, plusieurs) => (n > 1 ? plusieurs : un);
 const lieuCourt = (l) => String(l || '').split(',')[0].trim().slice(0, 30);
 export function texteSoir({ colis = null, retraits = null, offres = null, manque = null } = {}) {
@@ -120,17 +130,23 @@ export function texteSoir({ colis = null, retraits = null, offres = null, manque
       : nRetraits ? `Demain : ${nRetraits} colis à retirer`
         : `Demain : ${nOffres} ${pl(nOffres, 'offre Vestiaire expire', 'offres Vestiaire expirent')}`;
   const H = c.heure ? heureCourte(c.heure) : '';
+  const corps = (avecNums) => {
+  const nums = avecNums && c.nums ? c.nums : {};
+  const liste = (l) => { const v = Array.isArray(l) ? l.filter(Boolean) : []; return v.length ? ' : ' + v.slice(0, 3).map((x) => 'N°' + x).join(', ') + (v.length > 3 ? ` +${v.length - 3}` : '') : ''; };
   const phrases = [];
   // (15 nov.) Corps ≤ 90 (api/_lib/notif-redaction.js) : le titre dit déjà « Demain ».
   // (15 nov.) Corps ≤ 90 (api/_lib/notif-redaction.js) : des morceaux courts joints par « · »
   // (le titre dit déjà « Demain »), le retard, la date estimée et le point toujours dits.
-  if (nDemain) phrases.push(nDemain === 1 ? (H ? `1 avant ${H}` : '1 colis à déposer') : (H ? `${nDemain} à déposer, le premier avant ${H}` : `${nDemain} colis à déposer`));
-  if (nRetard) phrases.push(`${nRetard} déjà en retard`);
+  if (nDemain) phrases.push((nDemain === 1 ? (H ? `1 avant ${H}` : '1 colis à déposer') : (H ? `${nDemain} à déposer, le premier avant ${H}` : `${nDemain} colis à déposer`)) + liste(nums.demain));
+  if (nRetard) phrases.push(`${nRetard} déjà en retard` + liste(nums.retard));
   if (nVerif) phrases.push(`${nVerif} ${pl(nVerif, 'date estimée passée', 'dates estimées passées')} : vérifie sur Vinted`);
   if (nRetraits) phrases.push(nRetraits === 1 && lieuCourt(retraits.lieu) ? `dernier jour pour retirer à ${lieuCourt(retraits.lieu)}` : `dernier jour pour ${nRetraits} retraits`);
   if (nOffres) phrases.push(`${nOffres} ${pl(nOffres, 'offre Vestiaire expire', 'offres Vestiaire expirent')} demain soir`);
   if (manques.length && nColis) phrases.push(`${manques.join(' et ')} pas ${pl(manques.length, 'relu', 'relus')} : peut-être plus`);
-  const corpsSoir = phrases.join(' · ');
+  return phrases.join(' · ');
+  };
+  let corpsSoir = corps(true);
+  if (corpsSoir.length > 90) corpsSoir = corps(false);
   return { title, body: corpsSoir.charAt(0).toUpperCase() + corpsSoir.slice(1) };
 }
 
@@ -186,12 +202,13 @@ export const APERCUS_NOTIF = {
     exemples: [
       { ...texteMessage({ paire: EX.article, qui: 'acheteur_92', compte: EX.compte }), mene: 'Messages · la conversation, ouverte' },
       { ...texteAnnulation({ qui: 'acheteur_92', article: 'Air Max 90', compte: EX.compte }), mene: 'Messages · la conversation' },
+      { ...texteLitige({ article: 'Air Max 90', delaiH: 48 }), mene: 'Messages · la conversation du litige' },
     ],
   },
   rappels: {
     quoi: 'Le soir, ce qu’il y a à faire demain (colis, retraits, offres), la déclaration URSSAF à faire, le bilan de la semaine, un compte Vinted pas relu depuis plus de 24 h.',
     get exemples() { return [
-      { ...texteSoir({ colis: { demain: 2, heure: '12:00', retard: 0, aVerifier: 0 }, retraits: { n: 1, lieu: 'Tabac des Halles, 8 Rue des Lilas, 44000 Nantes' }, offres: { n: 0 } }), mene: 'Colis · À envoyer (le premier geste de demain)' },
+      { ...texteSoir({ colis: { demain: 2, heure: '12:00', retard: 0, aVerifier: 0, nums: { demain: ['215', '193'] } }, retraits: { n: 1, lieu: 'Tabac des Halles, 8 Rue des Lilas, 44000 Nantes' }, offres: { n: 0 } }), mene: 'Colis · À envoyer (le premier geste de demain)' },
       ...(URSSAF && URSSAF.envoyer ? [{ ...deux(URSSAF), mene: 'Comptabilité · ta déclaration' }] : []),
       { ...deux(BILAN()), mene: 'Ma journée' },
       { ...texteComptesARelire([{ nom: EX.compte, age: 'il y a 2 j' }]), mene: 'Paramètres · Comptes liés' },
@@ -223,6 +240,21 @@ export const APERCUS_NOTIF = {
     quoi: 'Une nouvelle annonce eBay pour une recherche dont tu as allumé l’alerte. VRM n’achète rien.',
     exemples: [
       (() => { const n = notifAlertes([{ itemId: 'v1|1|0', recherche: 'Samba 42', titre: 'Adidas Samba OG 42', prix: 6500, port: 500, total: 7000 }]); return { title: n.title, body: n.body, mene: 'eBay · Achats' }; })(),
+    ],
+  },
+  // (23 nov.) Le colis d'une VENTE pas encore retiré par l'acheteur, qui repart à la date lue (Vinted Go).
+  colisdanger: {
+    quoi: 'Ton acheteur n’a pas retiré son colis Vinted Go : la veille et le jour où il repart.',
+    exemples: [
+      { ...texteColisDanger({ article: 'Air Max 90 blanche T42', limite: '2026-11-12T10:34:00Z' }), mene: 'Ventes · la vente, ouverte' },
+    ],
+  },
+  // (24 nov.) Le colis d'une VENTE, lu chez le transporteur : au point de l'acheteur, puis retiré.
+  envois: {
+    quoi: 'Ton colis vendu est arrivé au point de l’acheteur, puis il l’a retiré : une fois par étape, lu chez le transporteur.',
+    exemples: [
+      { ...texteEnvoiPoint({ article: 'Air Max 90 blanche T42', lieu: 'Tabac du Centre' }), mene: 'Ventes · la vente, ouverte' },
+      { ...texteEnvoiRetire({ article: 'Air Max 90 blanche T42' }), mene: 'Ventes · la vente, ouverte' },
     ],
   },
   // (17 nov.) Un coucou reçu dans un groupe : le vrai texte (api/_lib/coucou.js), sans contenu.

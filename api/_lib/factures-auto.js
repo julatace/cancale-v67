@@ -22,10 +22,16 @@
 // Une base muette ⇒ le vendeur est laissé pour le passage suivant (« pas su »).
 import { lireLigne, lireListe, lirePreuveEtCommandes, emettre, envoyer, configurationEnvoiVrm, lireBoite, creer, modifierSi, condRev, nouveauRev, ID_AUTO, idFacture } from './facture-pro.js';
 import { manquantsVendeur, emailValide, adresseVintedLisible } from '../../src/facturePro/regle.js';
-import { etatVentePro, eligibleAuto, autoAllume, AUTO_FENETRE_MS } from '../../src/facturePro/registre.js';
+import { etatVentePro, eligibleAuto, autoAllume, AUTO_FENETRE_MS, ventesEnAttente } from '../../src/facturePro/registre.js';
+// (29 nov., lot factures-acheteur-2) Le lien aussi dans la conversation (réglage `convAuto`, éteint par défaut) : une
+// COMMANDE déposée pour l'extension, jamais une requête vers Vinted (api/_lib/facture-conversation.js).
+import { deposerConvAuto, convAutoAllume } from './facture-conversation.js';
+import { creerLien } from './facture-lien.js';
 import { classifyOrderStatus } from './ventes-regle.js';
+import { ordreDuJour, creneauPassage } from './cron-lots.js';
 
 export const MAX_PAR_VENDEUR = 5;
+const VISITES_MAX = 40;   // (29 nov.) les ventes lues par passage (attentes comprises), au plus
 const ESSAIS_MAX = 100;
 const TX_RE = /^\d{4,20}$/;
 const capture = () => { const r = { code: 0, corps: null }; r.status = (c) => { r.code = c; return { json: (j) => { r.corps = j; return r; } }; }; return r; };
@@ -72,7 +78,9 @@ export async function factureAutoVendeur(owner, { maintenant = Date.now(), env =
   const depuis = new Date(Math.max(Date.parse(cfg.envoiAutoDepuis), maintenant - AUTO_FENETRE_MS) - 15 * 60 * 1000).toISOString();
   const mails = await lireListe(`id=like.email_sale_*&data->>pro=eq.true&data->>receivedAt=gte.${encodeURIComponent(depuis)}&select=transaction:data->>transaction,receivedAt:data->>receivedAt`, owner);
   if (mails === undefined) return { fait: false, raison: 'pas-su' };
-  const txs = [...new Set(mails.map((m) => String((m && m.transaction) || '')).filter((t) => TX_RE.test(t)))];
+  // (29 nov., lot factures-acheteur-2) + les ventes qui ATTENDENT leur preuve (notées « pas prouvée » dans leur fenêtre) :
+  // aucun verrou définitif — elles partent seules dès que la liste des ventes Vinted est relue (30 jours au plus).
+  const txs = [...new Set([...mails.map((m) => String((m && m.transaction) || '')), ...ventesEnAttente(journal, maintenant)].filter((t) => TX_RE.test(t)))].slice(0, VISITES_MAX);
   const essais = {};
   let envoyees = 0, refusees = 0, faits = 0, pauseFin = null;
   for (const tx of txs) {
@@ -85,9 +93,11 @@ export async function factureAutoVendeur(owner, { maintenant = Date.now(), env =
     if (deja && deja.issue !== 'pas-prouvee') continue;
     const lu = await lirePreuveEtCommandes(owner, tx, facture);
     if (lu === undefined) return { fait: false, raison: 'pas-su' };
-    const it = etatVentePro({ tx, mails: lu.mails, facture, avoir, commandes: lu.commandes, classer: classifyOrderStatus, adresseLisible: adresseVintedLisible });
+    const it = etatVentePro({ tx, mails: lu.mails, facture, avoir, commandes: lu.commandes, transactions: lu.transactions || [], classer: classifyOrderStatus, adresseLisible: adresseVintedLisible });
     if (!eligibleAuto(it, { cfg, essai: deja || null, maintenant })) {
-      if (it.etat === 'pas-prouvee' && !(deja && maintenant - (Date.parse(deja.at) || 0) < 2 * 3600 * 1000)) { essais[tx] = { issue: 'pas-prouvee', raison: it.raison, at }; faits++; }
+      // (29 nov.) Re-noter une attente ne compte pas dans les 5 envois du passage (elle n'envoie rien) ; `premier` garde
+      // le jour où elle a commencé d'attendre.
+      if (it.etat === 'pas-prouvee' && !(deja && maintenant - (Date.parse(deja.at) || 0) < 2 * 3600 * 1000)) { essais[tx] = { issue: 'pas-prouvee', raison: it.raison, at, premier: (deja && (deja.premier || deja.at)) || at }; }
       continue;
     }
     faits++;
@@ -103,7 +113,11 @@ export async function factureAutoVendeur(owner, { maintenant = Date.now(), env =
     const r2 = capture();
     await envoyer(owner, { tx, confirme: true }, r2, env, { auto: true });
     const c = r2.corps || {};
-    if (c.issue === 'envoye') { envoyees++; essais[tx] = { issue: 'envoyee', raison: '', at }; continue; }
+    if (c.issue === 'envoye') {
+      envoyees++; essais[tx] = { issue: 'envoyee', raison: '', at };
+      if (convAutoAllume(cfg)) { try { essais[tx].conv = await deposerConvAuto(owner, cfg, { tx, commandes: lu.commandes, creerLienFn: (o, b, r) => creerLien(o, b, r, env, maintenant), maintenant }); } catch (_) { essais[tx].conv = 'pas-su'; } }
+      continue;
+    }
     refusees++;
     essais[tx] = { issue: c.issue === 'incertain' ? 'incertaine' : 'refusee', raison: String((c.envoi && c.envoi.message) || c.message || 'pas envoyée').slice(0, 300), at };
     if (r2.code === 429) { pauseFin = { code: 'plafond', texte: String(c.message || 'Plafond du jour atteint.') }; break; }
@@ -118,7 +132,9 @@ export async function passageFacturesAuto({ lire, maintenant = Date.now(), budge
   const debut = Date.now();
   const rows = await lire('app_data?id=eq.vrm_pro_facture&data->>envoiAuto=eq.true&select=owner');
   if (!Array.isArray(rows)) return { fait: false, raison: 'pas-su' };
-  const owners = [...new Set(rows.map((r) => String((r && r.owner) || '')).filter((o) => o && !exclus.includes(o)))];
+  // (5 déc., chantier « milliers de vendeurs ») L'ordre TOURNE à chaque passage : jamais les mêmes vendeurs
+  // en dernier, coupés par le budget à chaque fois (api/_lib/cron-lots.js, `ordreDuJour`).
+  const owners = ordreDuJour(rows.map((r) => String((r && r.owner) || '')).filter((o) => o && !exclus.includes(o)), 'factures|' + creneauPassage(maintenant, 30 * 60000));
   const bilan = { fait: true, vendeurs: owners.length, traites: 0, envoyees: 0, refusees: 0, pauses: 0, echecs: 0, budgetAtteint: false };
   for (const o of owners) {
     if (Date.now() - debut > budgetMs) { bilan.budgetAtteint = true; break; }

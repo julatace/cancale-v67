@@ -38,7 +38,8 @@ const NM=fs.realpathSync(path.join(__dirname,'..','..','node_modules'));
 const DIST=path.join(__dirname,'..','..','dist');
 const PORT=Number(process.env.BANC_PORT)||4493;
 const maintenant=new Date();
-const ceMois=(j,h=12)=>{ const d=new Date(maintenant.getFullYear(),maintenant.getMonth(),Math.min(j,Math.max(1,maintenant.getDate())),h); return d>maintenant?new Date(maintenant.getTime()-3600e3):d; };
+// (30 nov., bancs-minuit-morceau) « Il y a 1 h » le 1er avant 01:00 tombait le mois d'AVANT : jamais avant minuit du 1er.
+const ceMois=(j,h=12)=>{ const d=new Date(maintenant.getFullYear(),maintenant.getMonth(),Math.min(j,Math.max(1,maintenant.getDate())),h); return d>maintenant?new Date(Math.max(new Date(maintenant.getFullYear(),maintenant.getMonth(),1,0,0,0).getTime(),maintenant.getTime()-3600e3)):d; };
 const moisPasse=(j)=>new Date(maintenant.getFullYear(),maintenant.getMonth()-1,j,12);
 const ilYa=(m,j)=>new Date(maintenant.getFullYear(),maintenant.getMonth()-m,j,12);
 const iso=(d)=>d.toISOString();

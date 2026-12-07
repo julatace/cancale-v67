@@ -224,6 +224,12 @@ async function scenarioC(nav, W, theme) {
   await pg.locator('[data-reglage-adresse-vrm]').first().waitFor({ timeout: 20000 }).catch(async (e) => { await capture(pg, `c-sans-ligne-${tag}`); throw e; });
   dit(o.appels.length === 0, `${T} rien n'est demandé au serveur avant son toucher`, String(o.appels.length));
   await pg.locator('[data-reglage-adresse-vrm]').first().click();
+  // (4 déc., A4) La feuille s'ouvre sur l'écran SIMPLE (adresse · Copier · Faire l'essai · état) ; le parcours est à un toucher.
+  await pg.waitForSelector('[data-feuille-adresse-reception] [data-adresse-simple][data-etat="active"]', { timeout: 15000 }).catch(() => {});
+  const s0 = await pg.evaluate(() => { const r = document.querySelector('[data-feuille-adresse-reception] [data-adresse-simple]'); const t = r ? r.innerText : ''; return r ? { adresse: (r.querySelector('[data-adresse-reception]') || {}).dataset?.adresseReception, copier: !!r.querySelector('[data-copier-adresse]'), essai: !!r.querySelector('[data-faire-essai]'), etat: r.dataset.essaiEtat, parcours: !!r.querySelector('[data-ouvrir-parcours]'), script: /script|Apps Script/i.test(t.replace((r.querySelector('[data-adresse-pourquoi]') || {}).innerText || '', '')) } : null; });
+  dit(!!s0 && s0.adresse === A1 && s0.copier && s0.essai && s0.etat === 'repos' && s0.parcours && !s0.script, `${T} Mon adresse VRM : l'adresse, « Copier », « Faire l'essai », l'état — aucun mot de script hors « Pourquoi ? »`, JSON.stringify(s0));
+  await capture(pg, `c-simple-${tag}`);
+  await pg.locator('[data-feuille-adresse-reception] [data-ouvrir-parcours]').click();
   await pg.waitForSelector('[data-feuille-adresse-reception] [data-parcours-adresse][data-ecran="messagerie"]', { timeout: 15000 }).catch(() => {});
   await attendre(450);
   const f = await pg.evaluate(() => ({ etat: (document.querySelector('[data-feuille-adresse-reception]') || {}).dataset?.etat, accompagne: !!document.querySelector('[data-feuille-adresse-reception] [data-relier-ma-boite]'), tuiles: document.querySelectorAll('[data-feuille-adresse-reception] [data-choix-messagerie] [data-fournisseur]').length, n: document.querySelectorAll('[data-parcours-adresse]').length }));
@@ -248,6 +254,50 @@ async function scenarioC(nav, W, theme) {
   await pg.locator('[data-termine]').click();
   await attendre(500);
   dit(await pg.locator('[data-feuille-adresse-reception]').count() === 0, `${T} « Terminé » ferme la feuille`);
+  dit(!o.journal.erreurs.length, `${T} aucune erreur JavaScript`, o.journal.erreurs.join(' ¦ '));
+  await ferme(o);
+}
+
+// (4 déc., A4) E — l'écran simple de Paramètres : l'essai joué jusqu'au bout (attente ⇒ « Reçu ✓ » quand SON code arrive),
+// trop long ⇒ « Pas reçu » et quoi faire ; pas prête ⇒ LA chose qui manque nommée ; jamais de « script » hors « Pourquoi ? ».
+async function scenarioE(nav, W, etat) {
+  const T = `[E ${W} ${etat}]`, tag = `${W}-${etat}`;
+  const o = await ouvrir(nav, { W, theme: 'sombre', tab: 'settings', etat });
+  const { pg } = o;
+  if (!(await pg.locator('[data-reglage-adresse-vrm]').first().waitFor({ timeout: 8000 }).then(() => true).catch(() => false))) await pg.locator('input[placeholder^="Chercher"]').first().fill('adresse VRM').catch(() => {});
+  await pg.locator('[data-reglage-adresse-vrm]').first().click();
+  await pg.waitForFunction(() => { const r = document.querySelector('[data-adresse-simple]'); return r && r.dataset.etat !== 'lecture'; }, null, { timeout: 15000 }).catch(() => {});
+  const lire = () => pg.evaluate(() => { const r = document.querySelector('[data-adresse-simple]'); return r ? { etat: r.dataset.etat, essai: r.dataset.essaiEtat || '', manque: r.dataset.manque || '', texte: r.innerText.replace((r.querySelector('[data-adresse-pourquoi]') || {}).innerText || '', ''), adresse: !!r.querySelector('[data-adresse-reception]') } : null; });
+  if (etat === 'pas-prete') {
+    const r = await lire();
+    dit(!!r && r.etat === 'pas-prete' && r.manque === 'domaine' && /domaine/i.test(r.texte) && !r.adresse && !/script/i.test(r.texte), `${T} pas prête : LA chose qui manque est nommée (le domaine de réception), aucune adresse, aucun mot de script`, JSON.stringify(r));
+    await capture(pg, `e-${tag}`); await ferme(o); return;
+  }
+  { const v = await pg.evaluate(() => { const a = document.querySelector('[data-adresse-simple] [data-faire-essai]'); const l = a && (a.querySelector('.n-bouton-libelle') || a); return a ? { t: (l.innerText || '').trim(), c: getComputedStyle(l).color, f: getComputedStyle(a).backgroundColor } : null; });
+    dit(!!v && v.t.length > 3 && v.c !== v.f, `${T} « Faire l'essai » se lit (texte ≠ fond)`, JSON.stringify(v)); }
+  await pg.locator('[data-adresse-simple] [data-faire-essai]').click();
+  await attendre(500);
+  let r = await lire();
+  const code = await pg.locator('[data-adresse-simple] [data-faire-essai]').getAttribute('data-faire-essai');
+  dit(r.essai === 'attente', `${T} « Faire l'essai » ⇒ « En attente »`, JSON.stringify(r));
+  await capture(pg, `e-attente-${tag}`);
+  o.srv.essai = { code, at: new Date().toISOString() };
+  await pg.waitForFunction(() => (document.querySelector('[data-adresse-simple]') || {}).dataset?.essaiEtat === 'recu', null, { timeout: 15000 }).catch(() => {});
+  r = await lire();
+  dit(r.essai === 'recu' && /Reçu/.test(r.texte) && !!(await pg.$('[data-adresse-simple] .vrm-ar-simple-ic[data-ton="ok"]')), `${T} SON code arrive ⇒ « Reçu ✓ » (sans rien toucher)`, JSON.stringify(r));
+  await capture(pg, `e-recu-${tag}`);
+  // Trop long : l'essai posé il y a une heure, jamais arrivé.
+  o.srv.essai = null;
+  await pg.evaluate((a) => { localStorage.setItem('vrm_essai_adresse_reception', JSON.stringify({ adresse: a, code: 'ZZZZ', depuis: Date.now() - 3600e3 })); }, A1);
+  await pg.reload({ waitUntil: 'domcontentloaded' });
+  if (!(await pg.locator('[data-reglage-adresse-vrm]').first().waitFor({ timeout: 8000 }).then(() => true).catch(() => false))) await pg.locator('input[placeholder^="Chercher"]').first().fill('adresse VRM').catch(() => {});
+  await pg.locator('[data-reglage-adresse-vrm]').first().click();
+  await pg.waitForFunction(() => { const r = document.querySelector('[data-adresse-simple]'); return r && r.dataset.essaiEtat; }, null, { timeout: 15000 }).catch(() => {});
+  r = await lire();
+  dit(r.essai === 'trop-long' && !!(await pg.$('[data-adresse-simple] [data-pas-recu]')) && !!(await pg.$('[data-adresse-simple] [data-ouvrir-parcours]')), `${T} trop long ⇒ « Pas reçu » et quoi faire (refaire, relier pas à pas)`, JSON.stringify(r));
+  await capture(pg, `e-pasrecu-${tag}`);
+  { const g = await pg.evaluate((tel) => { const r = document.querySelector('[data-adresse-simple]'); const b = r ? [...r.querySelectorAll('button, a[href], summary')].filter((x) => x.getClientRects().length).map((x) => { const q = x.getBoundingClientRect(); return { t: (x.innerText || '').trim().slice(0, 30), h: Math.round(q.height) }; }) : []; return { petits: tel ? b.filter((x) => x.h < 44 && x.t) : [], deborde: document.documentElement.scrollWidth - innerWidth }; }, W < 600);
+    dit(!g.petits.length && g.deborde <= 0, `${T} 44 px au doigt, rien ne déborde`, JSON.stringify(g)); }
   dit(!o.journal.erreurs.length, `${T} aucune erreur JavaScript`, o.journal.erreurs.join(' ¦ '));
   await ferme(o);
 }
@@ -287,6 +337,7 @@ async function scenarioD(nav, etat) {
     }
     for (const [W, theme] of [[390, 'sombre'], [1512, 'clair']]) await essaie(`C ${W} ${theme}`, () => scenarioC(nav, W, theme));
     for (const e of ['pas-prete', 'panne']) await essaie(`D ${e}`, () => scenarioD(nav, e));
+    for (const W of [390, 1512]) for (const e of ['pret', 'pas-prete']) await essaie(`E ${W} ${e}`, () => scenarioE(nav, W, e));
   } finally { await nav.close(); try { NV.srv.close(); } catch (_) {} }
   console.log({ ok, ko, captures: CAPT }); process.exit(ko ? 1 : 0);
 })();

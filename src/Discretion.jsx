@@ -16,8 +16,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { load, save, vmrCmd } from './App.jsx';
+import { tr, heure as heureLoc } from './i18n/index.js';
+import { Pourquoi } from './natif/Actions.jsx';
+import { Glyphe } from './natif/icones.jsx';
 import { useLignesActions } from './JaugeActions.jsx';
 import { jaugeDuCompte, texteJauge, heureFr, toutArreteDe } from './jaugeActions.js';
+import { useComptesFeuille } from './moderationFeuille.js';
 import { CLE_DISCRETION, PAR_JOUR_DEFAUT, PAR_JOUR_MIN, PAR_JOUR_MAX, PAR_HEURE_SORTE_DEFAUT, PAR_HEURE_FAVORI_MAX, reglageDiscretion, parJourTape, parHeureTape, verificationEnCours, avecReprise, avecToutArrete, phraseArretCompte, carnetDuCompte } from './discretion.js';
 import './styles-discretion.css';
 
@@ -52,12 +56,33 @@ export function AlerteVerification({ uid, captcha, arret = 'captcha', nom = '' }
 }
 
 // « Tout arrêter » : `rows` = les lignes lues (pour l'interrupteur posé depuis la carte du logo).
+// (30 nov., Julien : « j'ai "geste automatique arrêté". Tu peux faire un bouton mieux, plus beau. ») UN interrupteur, le même à
+// Aujourd'hui et dans Paramètres → Discrétion : l'état se lit d'un coup d'œil (la diode du disque : éteinte = arrêté, verte = en
+// marche ; l'interrupteur : à gauche = arrêté), toute la rangée se touche (44 px et plus) et bascule. Aucune confirmation (rien
+// d'irréversible : arrêter ne supprime rien, relancer rend ce qui était — la règle d'avant). Plus de bouton plein ni d'ambre
+// (§7 : un plein par écran, pas d'orange). Après « relancer » à Aujourd'hui, la carte dit « relancés » 2,4 s puis s'en va.
+const RELANCE_MS = 2400;
+function BasculeGestes({ arrete, titre, ligne, attrs, onBasculer }) {
+  return (
+    <button type="button" role="switch" aria-checked={!arrete} aria-label={tr('disc.tout.interrupteur')} className="vrm-ga-bascule" onClick={onBasculer} {...attrs}>
+      <span className="vrm-ga-disque" aria-hidden="true"><Glyphe nom="eclair" taille={18}/><span className="vrm-ga-diode"/></span>
+      <span className="vrm-ga-texte">{titre}{ligne}</span>
+      <span className="vrm-ga-inter" aria-hidden="true"><span/></span>
+    </button>
+  );
+}
 export function ToutArreter({ rows, variante = 'panneau' }) {
   const [reg, ecrire] = useReglageDiscretion();
   const [local, setLocal] = React.useState(null);   // son geste, avant que les lignes ne le relisent
+  const [relance, setRelance] = React.useState(0);  // Aujourd'hui : « relancés » dit un instant après SON geste
   const etat = toutArreteDe(rows, local && (!reg.tout || local.at > reg.tout.at) ? local : reg.tout);
   const on = !!(etat && etat.on);
-  if (variante === 'alerte' && !on) return null;
+  React.useEffect(() => {
+    if (!relance) return undefined;
+    const t = setTimeout(() => setRelance(0), RELANCE_MS);
+    return () => clearTimeout(t);
+  }, [relance]);
+  if (variante === 'alerte' && !on && !relance) return null;
   const poser = (v) => {
     const at = Date.now();
     ecrire(avecToutArrete(brutDiscretion(), v, at));
@@ -65,18 +90,27 @@ export function ToutArreter({ rows, variante = 'panneau' }) {
     try { vmrCmd({ cmd: 'toutArreter', on: v }); } catch (_) {}
   };
   if (variante === 'alerte') {
+    const depuis = on && Number(etat.at) > 0 ? heureLoc(Number(etat.at), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : '';
     return (
-      <div className="vrm-verif" role="alert" data-tout-arrete={String(etat.at)}>
-        <span className="vrm-verif-point" aria-hidden="true" />
-        <p className="vrm-verif-texte"><b>Tout est arrêté.</b> Aucun geste automatique ne part, sur aucun compte.</p>
-        <button type="button" className="vrm-verif-reprendre" data-tout-reprendre="" onClick={() => poser(false)}>Reprendre</button>
-      </div>
+      // (27 nov., Julien sur « ● En pause · Reprendre » : « c'est nul je ne comprends pas à quoi ça sert ») Ce qui est arrêté,
+      // dit d'un coup d'œil : un titre, UNE ligne (ce qui ne part plus, depuis quand — heure de Paris) ; ce que veut dire l'arrêt
+      // sous « Pourquoi ? ». QUI l'a posé n'est pas dit : l'état rangé (`vinted_discretion.tout`, `vrmToutArrete`) ne garde que
+      // { on, at } — rien n'est deviné.
+      <section className="vrm-gestes-auto" data-gestes-etat={on ? 'arrete' : 'relance'} aria-live="polite"
+        {...(on ? { 'data-tout-arrete': String(etat.at), 'data-tout-quoi': 'offres favoris republications', 'data-tout-depuis': depuis || undefined } : { 'data-tout-relance': '' })}>
+        <BasculeGestes arrete={on} onBasculer={() => { poser(!on); setRelance(on ? Date.now() : 0); }}
+          attrs={on ? { 'data-tout-reprendre': '' } : { 'data-tout-relance-bouton': '' }}
+          titre={<b className="vrm-ga-titre" data-tout-titre="">{tr(on ? 'disc.tout.titre' : 'disc.tout.relances')}</b>}
+          ligne={<span className="vrm-ga-ligne" data-tout-ligne="">{on ? tr('disc.tout.ligne') + (depuis ? ' · ' + tr('disc.tout.depuis', { heure: depuis }) : '') : tr('disc.tout.relancesLigne')}</span>}/>
+        {on ? <Pourquoi attrs={{ 'data-tout-pourquoi': '' }}>{tr('disc.tout.pourquoi')}</Pourquoi> : null}
+      </section>
     );
   }
   return (
-    <div className="vrm-disc-tout" data-tout-etat={on ? 'arrete' : 'marche'}>
-      <span className="vrm-disc-tout-txt"><b>{on ? 'Tout est arrêté' : 'Gestes automatiques'}</b><small>{on ? 'Offres, favoris, republications, baisses : rien ne part.' : 'Un toucher coupe tout, sur tous les comptes.'}</small></span>
-      <button type="button" className={'vrm-disc-tout-btn' + (on ? ' is-on' : '')} data-tout-bouton={on ? 'reprendre' : 'arreter'} onClick={() => poser(!on)}>{on ? 'Reprendre' : 'Tout arrêter'}</button>
+    <div className="vrm-gestes-auto is-panneau" data-tout-etat={on ? 'arrete' : 'marche'} data-gestes-etat={on ? 'arrete' : 'marche'}>
+      <BasculeGestes arrete={on} onBasculer={() => poser(!on)} attrs={{ 'data-tout-bouton': on ? 'reprendre' : 'arreter' }}
+        titre={<b className="vrm-ga-titre">{tr(on ? 'disc.tout.titre' : 'disc.tout.interrupteur')}</b>}
+        ligne={<span className="vrm-ga-ligne">{tr(on ? 'disc.tout.arreteLigne' : 'disc.tout.marche')}</span>}/>
     </div>
   );
 }
@@ -156,13 +190,23 @@ export { PAR_JOUR_MIN, PAR_JOUR_MAX };
 // Ma journée : « Tout est arrêté » et une ligne ambre par compte arrêté (tant qu'il n'a pas repris).
 export default function AlertesVerificationJournee() {
   const [rows, maintenant] = useLignesActions('', true);
+  const dansFeuille = useComptesFeuille();   // (23 nov.) la modération d'un compte expliquée dans la feuille des annonces disparues : pas deux fois
   if (!Array.isArray(rows)) return null;   // on lit, ou pas su : rien n'est affirmé
   const uids = [...new Set(rows.map((r) => (/^actions_compte_(\d{1,20})_[0-9a-f]{16}$/.exec(String((r && r.id) || '')) || [])[1]).filter(Boolean))];
   const avec = uids.map((u) => ({ u, j: jaugeDuCompte(rows, u, maintenant) })).filter((x) => x.j && x.j.captcha);
   return (
     <div data-verifications-journee={avec.length}>
       <ToutArreter rows={rows} variante="alerte" />
-      {avec.map((x) => <AlerteVerification key={x.u} uid={x.u} captcha={x.j.captcha} arret={x.j.arret || 'captcha'} />)}
+      {avec.filter((x) => !((x.j.arret || 'captcha') === 'moderation' && dansFeuille(x.u))).map((x) => <AlerteVerification key={x.u} uid={x.u} captcha={x.j.captcha} arret={x.j.arret || 'captcha'} />)}
     </div>
   );
+}
+// (23 nov.) Dans la feuille des annonces disparues d'Aujourd'hui (src/AlerteModeration.jsx) : la pause « Vinted a modéré ce
+// compte » de CE compte et son « Reprendre » (le même geste, `avecReprise`) — rien si ce compte n'est pas arrêté pour modération.
+export function ArretModerationCompte({ uid }) {
+  const [rows, maintenant] = useLignesActions('', true);
+  if (!Array.isArray(rows)) return null;
+  const j = jaugeDuCompte(rows, String(uid || ''), maintenant);
+  if (!j || !j.captcha || (j.arret || 'captcha') !== 'moderation') return null;
+  return <AlerteVerification uid={uid} captcha={j.captcha} arret="moderation"/>;
 }

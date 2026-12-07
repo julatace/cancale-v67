@@ -46,7 +46,7 @@ export const CHAMPS_FAITS = ['buyPrice', 'buyFromId', 'buyFrom', 'min', 'refuse'
 const arr = (a) => (Array.isArray(a) ? a : []);
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const str = (v) => (v == null ? '' : String(v).trim());
-export const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+export const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 // Un montant LU : un nombre > 0 ou null (jamais 0 pour « pas su »). `zero` : 0 admis (un don, un achat gratuit).
 export const montantLu = (v, { zero = false } = {}) => {
   if (v == null || v === '') return null;
@@ -180,8 +180,12 @@ export function construireArticles({ annonces, fiches = null, faits = null, acha
       annonces: g.map((a) => ({ site: a.site, id: String(a.id), compte: str(a.compte), pseudo: str(a.pseudo), prix: montantLu(a.prix), etat: a.etat,
         // (19 nov., publier-agent) ce que CETTE annonce dit d'elle-même — la fiche article neutre (src/publier/agent.js) les lit, site par site.
         titre: str(a.titre), photo: a.photo || null, taille: str(a.taille), condition: str(a.condition), marque: str(a.marque), depuis: dateLue(a.depuis), url: str(a.url),
+        verif: a.site === 'vinted' ? str(a.verif) : '',   // (27 nov.) en vérification par Vinted (lu) : aucune action ne la prend
+        reservee: a.reservee === true,   // (28 nov.) réservée par Vinted (lu) : jamais proposée à republier
+        ...(a.site === 'ebay' ? { inactive: a.inactive === true, relancee: a.relancee === true } : {}),   // (1er déc., ebay-parite) terminée sans vente (`ebay_inactives`), déjà remise
         favoris: entier(a.favoris), vues: entier(a.vues), messages: entier(a.messages), lu: Number.isFinite(a.lu) ? a.lu : null, numero: numDe(a),
         venduLe: a.etat === 'vendue' ? dateLue(a.venduLe) : null,   // (22 nov.) la date de SA vente, lue (jamais devinée)
+        venteMail: a.etat === 'vendue' && !!a.venteMail,   // (24 nov.) vendue d'après l'e-mail de vente, Vinted pas encore relu
         // (21 nov.) la trace d'une annonce d'un compte bloqué : { le (ms ou null), par: 'lecture' | 'vu' | 'numero' }.
         bloque: a.etat === 'bloque' && objet(a.bloque) ? { le: Number.isFinite(a.bloque.le) ? a.bloque.le : null, par: str(a.bloque.par) || 'lecture' } : null, relie: a.site !== 'vinted' && (!!str(a.vintedId) || (!!cle(numDe(a)) && (vinted.length > 0 || !!fiche))) })),
       sites: [...new Set(g.map((a) => a.site))],
@@ -191,6 +195,7 @@ export function construireArticles({ annonces, fiches = null, faits = null, acha
       benefice, beneficeRaison: benefice != null ? '' : prix == null ? 'prix' : achat == null ? 'achat' : 'frais',
       depuis: dates.length ? Math.min(...dates) : null,
       // (22 nov.) la vente la plus récente LUE de ses annonces vendues (Annonces · « Vendue » : la date de vente) ; null = pas lue.
+      venteMail: g.some((a) => a.etat === 'vendue' && !!a.venteMail) && !g.some((a) => a.etat === 'vendue' && !a.venteMail),   // (24 nov.)
       venduLe: (() => { const v = g.filter((a) => a.etat === 'vendue').map((a) => dateLue(a.venduLe)).filter((x) => x != null); return v.length ? Math.max(...v) : null; })(),
       favoris: somme('favoris'), vues: somme('vues'), messages: somme('messages'),
       place: slot ? { m: slot.m, i: slot.i, nom: typeof meubleDe === 'function' ? str(meubleDe(slot)) : '' } : null,

@@ -38,6 +38,17 @@ const MESURE = process.env.BANC_MESURE === '1';
 const SORTIE = process.env.BANC_SORTIE || '';
 const ECRANS = (process.env.BANC_ECRANS || 'journee,ventes,cat_bord,messages').split(',');
 const PLAFOND_REPOS = Number(process.env.BANC_PLAFOND_REPOS) || 3;
+// (5 déc., échelle — choix du coordinateur) DEUX scénarios, chacun ses plafonds, aucun plafond existant baissé :
+//   · `prouve` — le temps réel répond (l'état de la production avec la migration 040) : plafonds d'origine, visible ≤ 3/min,
+//     sans geste depuis 10 min ≤ 1/min ;
+//   · `coupe` — le temps réel est tombé (le repli réel) : la veille sonde seule ; plafond « veille + 1/min » (tout ce qui
+//     n'est pas la veille ≤ 1 lecture/min), visible et sans geste.
+// `BANC_SCENARIOS` (défaut `prouve,coupe`).
+// (CI) Coupé en morceaux par `SCENARIOS` (scripts/lancer-bancs.cjs `banc@SCENARIOS=…`, couverture vérifiée par
+// scripts/ci-controles.py) ; `BANC_SCENARIOS` reste accepté.
+const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
+const SCENARIOS = process.env.BANC_SCENARIOS ? process.env.BANC_SCENARIOS.split(',').filter(Boolean) : liste('SCENARIOS', 'prouve,coupe');
+const estVeille = (cle) => /^GET \/rest\/v1\/app_data\?owner=eq\.<uid>&or=\(updated_at\.gt\./.test(cle);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.onnx': 'application/octet-stream' };
 
 const UID = '11111111-2222-3333-4444-5555555555aa';
@@ -84,7 +95,20 @@ const cleDe = (m, u) => {
   return `${m} ${x.pathname}${s}`;
 };
 
-async function brancher(ctx, journal) {
+async function brancher(ctx, journal, scenario = 'coupe') {
+  // Le temps réel : la base le dit prêt (`vrm_temps_reel` ⇒ vrai), la prise répond à la jonction et apporte UN message
+  // (une ligne de ce vendeur) — la veille le tient alors pour PROUVÉ et ralentit sa sonde, comme en production.
+  if (scenario === 'prouve' && typeof ctx.routeWebSocket === 'function') {
+    await ctx.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
+      ws.onMessage((m) => {
+        let o = null; try { o = JSON.parse(String(m)); } catch (_) { return; }
+        if (o && o.event === 'phx_join') {
+          ws.send(JSON.stringify({ topic: o.topic, event: 'phx_reply', ref: o.ref, join_ref: o.join_ref, payload: { status: 'ok', response: {} } }));
+          setTimeout(() => ws.send(JSON.stringify({ topic: o.topic, event: 'broadcast', payload: { event: 'ligne', payload: { id: `harvest_${COMPTES[0].vinted_user_id}_seen_urls`, owner: UID, cap: new Date().toISOString() } } })), 200);
+        }
+      });
+    });
+  }
   const json = (route, d, extra) => route.fulfill({ status: 200, contentType: 'application/json', headers: Object.assign({ 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, extra || {}), body: JSON.stringify(d) });
   await ctx.route(/supabase\.co\//, async (route) => {
     const req = route.request(); const u = req.url(); const h = req.headers(); const m = req.method();
@@ -113,6 +137,7 @@ async function brancher(ctx, journal) {
     }
     if (m !== 'GET') return fini(json(route, []));
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return fini(json(route, COMPTES));
+    if (/\/rest\/v1\/rpc\/vrm_temps_reel/.test(u)) return fini(json(route, scenario === 'prouve'));
     if (/\/rest\/v1\/rpc\//.test(u)) return fini(json(route, null));
     if (!/\/rest\/v1\/app_data/.test(u)) return fini(json(route, [], { 'content-range': '*/0' }));
     const r = servir(ROWS, u, h);
@@ -155,11 +180,11 @@ async function main() {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const bilan = { ecrans: {} };
   try {
-    for (const ecran of ECRANS) {
-      console.log(`\n── ${ecran}`);
+    for (const scenario of SCENARIOS) for (const ecran of ECRANS) {
+      console.log(`\n── ${ecran} · temps réel ${scenario === 'prouve' ? 'prouvé' : 'coupé'}`);
       const ctx = await nav.newContext({ viewport: { width: 1512, height: 950 } });
       const journal = { req: [], api: [], phase: 'ouverture' };
-      await brancher(ctx, journal);
+      await brancher(ctx, journal, scenario);
       await ctx.addInitScript(([s, uid]) => { try { if (!localStorage.getItem('vrm_session')) localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', uid); } catch (_) {} }, [SESSION, UID]);
       const pg = await ctx.newPage();
       const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
@@ -169,6 +194,8 @@ async function main() {
       for (let i = 0; i < 20; i++) { await pg.clock.runFor(1000); await pg.waitForTimeout(150); }
       const ouverture = journal.req.filter((e) => e.phase === 'ouverture');
       const enVol = doublonsEnVol(ouverture);
+      // DEBUG_VOL=1 : pour chaque lecture en double, ce qui est parti entre les deux (écritures, routes) — diagnostic seulement.
+      if (process.env.DEBUG_VOL) for (const k of Object.keys(enVol)) { const l = ouverture.filter((e) => e.cle === k); const t0 = l[0].t; console.log('     DOUBLE ' + k.slice(0, 120) + '\n       ' + journal.req.filter((e) => e.t >= t0 - 300 && e.t <= l[l.length - 1].t + 50).map((e) => (e.t - t0) + 'ms ' + (e.fin ? (e.fin - t0) : '…') + ' ' + e.cle.slice(0, 150)).join('\n       ')); }
       const surEcran = await pg.evaluate(() => !!document.querySelector('main') && !document.querySelector('input[type="password"]')).catch(() => false);
       dit(surEcran, `${ecran} : l'écran est monté (pas l'écran de connexion)`);
       console.log(`     ouverture : ${ouverture.length} requête(s) vers la base`);
@@ -200,16 +227,20 @@ async function main() {
         api: { ouverture: journal.api.filter((e) => e.phase === 'ouverture').length, visible: journal.api.filter((e) => e.phase === 'visible').length, cache: journal.api.filter((e) => e.phase === 'cache').length },
         erreurs,
       };
-      bilan.ecrans[ecran] = b;
+      b.veilleVisible = parMin(visibles.filter((e) => estVeille(e.cle))); b.veilleInactif = parMin(inactifs.filter((e) => estVeille(e.cle)));
+      b.autresVisible = Math.round((b.visibleParMinute - b.veilleVisible) * 10) / 10; b.autresInactif = Math.round((b.inactifParMinute - b.veilleInactif) * 10) / 10;
+      bilan.ecrans[`${ecran}:${scenario}`] = b;
       console.log(`     repos visible : ${b.visibleParMinute}/min · visible sans geste depuis 10 min : ${b.inactifParMinute}/min · repos caché : ${b.cacheParMinute}/min · retour : ${b.retour} · /api : ${JSON.stringify(b.api)}`);
       const top = (o) => Object.entries(o).slice(0, 6).map(([k, n]) => `${n}× ${k.slice(0, 150)}`).join('\n        ');
       if (visibles.length) console.log('     visible, les plus fréquentes :\n        ' + top(b.detailVisible));
       if (inactifs.length) console.log('     inactif, les plus fréquentes :\n        ' + top(b.detailInactif));
       if (caches.length) console.log('     caché, les plus fréquentes :\n        ' + top(b.detailCache));
       dit(caches.length === 0, `${ecran} : onglet caché 10 min ⇒ aucune lecture de la base`, `${caches.length} requête(s)`);
-      dit(b.visibleParMinute <= PLAFOND_REPOS, `${ecran} : au repos, au plus ${PLAFOND_REPOS} lecture(s)/minute`, `${b.visibleParMinute}/min`);
+      if (scenario === 'prouve') dit(b.visibleParMinute <= PLAFOND_REPOS, `${ecran} (temps réel prouvé) : au repos, au plus ${PLAFOND_REPOS} lecture(s)/minute`, `${b.visibleParMinute}/min (veille ${b.veilleVisible})`);
+      else dit(b.autresVisible <= 1, `${ecran} (temps réel coupé) : au repos, la veille + au plus 1 lecture/minute`, `${b.visibleParMinute}/min dont veille ${b.veilleVisible}, autres ${b.autresVisible}`);
       dit(Object.keys(enVol).length === 0, `${ecran} : jamais deux lectures identiques en vol en même temps à l'ouverture`, Object.entries(enVol).slice(0, 4).map(([k, n]) => `${n}× ${k.slice(0, 110)}`).join(' | '));
-      dit(b.inactifParMinute <= 1, `${ecran} : visible mais personne n'y touche depuis 10 min ⇒ au plus 1 lecture/minute`, `${b.inactifParMinute}/min`);
+      if (scenario === 'prouve') dit(b.inactifParMinute <= 1, `${ecran} (temps réel prouvé) : visible mais personne n'y touche depuis 10 min ⇒ au plus 1 lecture/minute`, `${b.inactifParMinute}/min`);
+      else dit(b.autresInactif <= 1, `${ecran} (temps réel coupé) : sans geste depuis 10 min ⇒ la veille + au plus 1 lecture/minute`, `${b.inactifParMinute}/min dont veille ${b.veilleInactif}, autres ${b.autresInactif}`);
       dit(retours.length > 0, `${ecran} : revenir sur l'onglet relit (données fraîches)`, `${retours.length} requête(s)`);
       dit(erreurs.length === 0, `${ecran} : aucune erreur d'app`, erreurs.join(' | '));
       await ctx.close();

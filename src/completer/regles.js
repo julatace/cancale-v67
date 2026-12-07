@@ -32,8 +32,10 @@ import { prixAPoser, opsPrixRecu } from '../prixAchatRecu.js';
 
 export const CLE_SANS = 'vrm_completer_sans';          // { 'a:<id>|achat': at } — « Je ne sais plus », synchronisé
 export const CLE_REPRISE = 'vrm_completer_reprise';    // { sujet, cle } — où il s'est arrêté (cet appareil)
-export const SUJETS = ['tout', 'achat', 'mini', 'prix', 'numero'];
-export const ORDRE_QUESTIONS = ['numero', 'achat', 'prix', 'mini'];   // le N° d'abord, le mini en dernier (ses puces lisent le prix et l'achat)
+export const SUJETS = ['tout', 'achat', 'mini', 'prix', 'numero', 'photo'];
+// (29 nov., idees-29) « photo » en dernier : une fiche « À publier » sans AUCUNE photo (ni dans la fiche, ni dans le studio de SON N°,
+// lu par l'appelant : `sansPhoto` vrai seulement quand c'est SU) — la carte ouvre le studio et vérifie au retour.
+export const ORDRE_QUESTIONS = ['numero', 'achat', 'prix', 'mini', 'photo'];   // le N° d'abord, le mini après (ses puces lisent le prix et l'achat)
 export const VENTES_JOURS = 30;                        // au-delà : « ventes plus anciennes », comptées à part, jamais cachées
 export const LOT_POURCENTS = [10, 15, 20];
 export const ACHAT_PLUS = 10;                          // « achat + 10 € »
@@ -109,12 +111,14 @@ export function fileCompleter({ annonces, numeros = {}, prixAchat = null, ventes
     }
   }
   for (const f of (Array.isArray(fichesNeuves) ? fichesNeuves : [])) {
-    if (!f || f.id == null || positif(f.prix) != null) continue;
+    if (!f || f.id == null) continue;
+    const sansPrix = positif(f.prix) == null, sansPhoto = f.sansPhoto === true;   // « pas su » (undefined) ne vaut pas « sans photo »
+    if (!sansPrix && !sansPhoto) continue;
     const cle = cleFiche(f.id);
-    const manques = garde(cle, ['prix']);
+    const manques = garde(cle, [...(sansPrix ? ['prix'] : []), ...(sansPhoto ? ['photo'] : [])]);
     if (!manques.length) continue;
     neuves.push({ cle, genre: 'fiche', id: String(f.id), tx: null, idf: null, uid: '', numero: String(f.numero || ''), titre: String(f.titre || ''), taille: String(f.taille || ''),
-      prix: null, photo: typeof f.photo === 'string' ? f.photo : '', site: 'vrm', compte: '', favoris: 0, offres: 0, ts: null, achat: null, frais: null, manques });
+      prix: positif(f.prix), photo: typeof f.photo === 'string' ? f.photo : '', site: 'vrm', compte: '', favoris: 0, offres: 0, ts: null, achat: null, frais: null, manques });
   }
   const parNum = (x, y) => String(x.numero).localeCompare(String(y.numero), 'fr', { numeric: true });
   const parPrix = (x, y) => (y.prix == null ? -1 : y.prix) - (x.prix == null ? -1 : x.prix) || parNum(x, y);
@@ -163,7 +167,7 @@ export function compteurs(res) {
     articles: lu && luV ? tout.filter(Boolean).length : null,
     questions: lu && luV ? tout.reduce((s, x) => s + x, 0) : null,
     achatVentes: luV ? n('achat', 'vente') : null, achatAnnonces: lu ? n('achat', 'annonce') : null,
-    achat: lu && luV ? n('achat') : null, mini: lu ? n('mini') : null, numero: lu ? n('numero') : null, prix: n('prix'),
+    achat: lu && luV ? n('achat') : null, mini: lu ? n('mini') : null, numero: lu ? n('numero') : null, prix: n('prix'), photo: n('photo'),
     anciennes: luV ? (res.anciennes || []).length : null, mis: (res.mis || []).length, miniActif: res.miniActif !== false,
   };
 }

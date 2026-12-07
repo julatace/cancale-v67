@@ -132,7 +132,11 @@ export function publierEnvois(lignes, { owner = '', partiel = false } = {}) {
 // null = jamais publiée pour CE compte VRM (pas su ⇒ « — »).
 export function lireEnvois(owner = '') {
   try {
-    const p = JSON.parse(localStorage.getItem(CLE_ENVOIS) || 'null');
+    // (30 nov., S5) Le texte par `getItem` (servi par la mémoire, vu par le suivi des clés lues), la valeur parsée UNE fois
+    // par texte (src/memoireLocale.js) : la santé relit cette publication à chaque rendu.
+    const t = localStorage.getItem(CLE_ENVOIS);
+    const M = typeof globalThis !== 'undefined' ? globalThis.__vrmMemoireLocale : null;
+    const p = t ? ((M && M.lire(CLE_ENVOIS)) || JSON.parse(t)) : null;
     if (!p || p.v !== 1 || str(p.owner) !== str(owner) || !Array.isArray(p.l)) return null;
     return { partiel: !!p.partiel, at: p.at || null, lignes: p.l.map(([tx, compte, vente, depart, limite, a]) => ({ tx: str(tx), compte: str(compte), vente, depart: fini(depart) ? depart : null, limite: fini(limite) ? limite : null, aEnvoyer: a === 1 })) };
   } catch (_) { return null; }

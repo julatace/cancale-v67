@@ -82,7 +82,7 @@ async function ouvrir(b, vp, etat) {
     if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
     if (etat.ventesKO && /harvest_111_orders_/.test(u)) return panne();
-    if (etat.bordsKO && /email_bord_/.test(u)) return panne();
+    if (etat.bordsKO && /email\\?_bord\\?_/.test(u)) return panne();
     const rows = [
       { id: 'harvest_111_orders_sold', data: { capturedAt: etat.cap, payload: { my_orders: etat.ventes } } },
       { id: 'harvest_111_orders_purchased', data: { capturedAt: etat.cap, payload: { my_orders: [] } } },

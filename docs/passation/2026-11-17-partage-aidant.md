@@ -50,3 +50,15 @@ aucune migration, aucune fonction `api/` neuve.
   comme `LienComptable`) : à capturer au prochain passage.
 - Geste de Julien (facultatif) : poser `AIDANT_SECRET` sur Vercel (sinon la clé de service signe, comme le lien
   comptable).
+
+## 7 déc. — reprise sur main (tri des vieilles PR)
+
+- `stockPourRecherche` a quitté `App.jsx` le 2 déc. (découpe de la loupe, `src/ecrans/PanneauRecherche.jsx`) : il y est
+  exporté et `PartageAidantSetting` le charge à la demande (la même fonction, jamais une copie ; pas chargé ⇒ rien montré).
+- Paramètres rangés en huit catégories le 6 déc. : la rangée « aidant » est nommée dans le groupe `stock` de « Ventes, colis et
+  stock » (`src/parametres/categories.js`), avec l'icône `compte` (`link` est déjà celle de « Liens » : une icône par rangée,
+  `audit-parametres`, `audit-coque-parametres`).
+- `api/compte.js` : l'import de `traiterAidant` à côté de `servirLienFacture` (29 nov.) ; le débit reste `prendreDebit('aidant')`
+  par adresse ET par jeton (règle `aidant` de `debit-vendeur.js`).
+- Verts : `audit-partage-aidant`, `audit-jeton-index`, `audit-limites-client`, `audit-routes-revue`, `audit-argent-prix`,
+  `audit-robustesse-serveur`, `audit-csp`, `audit-fonctions-api`, `audit-traduction`, `audit-parametres`, `audit-coque-parametres`.

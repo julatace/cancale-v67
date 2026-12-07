@@ -23,6 +23,9 @@ require('./_porte-banc.cjs');
 const path = require('path'), http = require('http'), fs = require('fs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
+// (1er déc., accueil-public) Le libellé du lien vers l'exemple vient du dictionnaire de la page (« Voir en exemple » depuis la
+// refonte validée par Julien) : le banc juge le lien qui porte CE libellé, au lieu d'un texte recopié ici.
+const LIBELLE_EXEMPLE = (() => { const m = /"accueil\.cta\.voirExemple":\s*"([^"]+)"/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'i18n', 'langues', 'fr-accueil.js'), 'utf8')); return m ? m[1] : null; })();
 const PORT = Number(process.env.BANC_PORT) || 10181;
 const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
@@ -135,7 +138,7 @@ async function depuisAccueil(nav, W, theme) {
   await o.pg.waitForTimeout(1200);
   const x = await bouton(o.pg, '[data-cta="exemple"]');
   const essai = await bouton(o.pg, '[data-cta="inscription"]');
-  dit(x && x.texte === 'Découvrir avec des exemples' && x.tag === 'A' && x.href === '/?exemple', `${T} X1 « Découvrir avec des exemples » : un vrai lien (/?exemple)`, JSON.stringify(x));
+  dit(x && !!LIBELLE_EXEMPLE && x.texte === LIBELLE_EXEMPLE && x.tag === 'A' && x.href === '/?exemple', `${T} X1 « ${LIBELLE_EXEMPLE} » (accueil.cta.voirExemple) : un vrai lien (/?exemple)`, JSON.stringify(x));
   dit(x && x.bas <= x.vh && x.h >= 43.5 && x.libre, `${T} X1 dans le PREMIER écran, 44 px, rien ne le couvre`, JSON.stringify(x));
   dit(x && essai && x.fond !== essai.fond, `${T} X1 neutre : l'accent reste à « Essayer gratuitement »`, JSON.stringify([x && x.fond, essai && essai.fond]));
   dit(!!(await o.pg.$('[data-section="fin"] [data-cta="exemple-fin"][href="/?exemple"]')), `${T} X1 le même geste en bas de page`);

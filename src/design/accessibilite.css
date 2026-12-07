@@ -31,6 +31,10 @@
   [data-compta-pas-calcule] .vrm-b:focus-visible {
     outline-color: #FFFFFF !important; box-shadow: 0 0 0 5px #1C1C20 !important;
   }
+  /* (30 nov., capture de Julien : un liseré blanc en haut de « Depuis ta dernière visite ») Une FEUILLE reçoit le focus par le code à
+     son ouverture (src/natif/Feuille.jsx, `tabIndex=-1`, pour que le lecteur d'écran y entre) : ce n'est pas un contrôle, aucun
+     anneau ne s'y dessine (Chrome le marque `:focus-visible` quand rien n'a encore été touché). Ses boutons gardent le leur. */
+  .n-feuille[tabindex="-1"]:focus-visible { outline: none !important; box-shadow: var(--n-ombre) !important; }
   /* Une ZONE qui remplit sa carte ou une rangée de liste (le parent coupe ce qui dépasse) : l'anneau se pose DEDANS. */
   :is(.sj-zone, .vrm-toutes-ligne, .vrm-day-task, .vrm-av-resume, .vrm-ap-ligne, .vrm-set-ligne, .sb-rangee, .vrm-fu-case, .vrm-recherche-ligne, .vrm-buy-row, .vrm-lit-entree, .vg-carte):focus-visible {
     outline-offset: -3px !important; box-shadow: inset 0 0 0 6px #FFFFFF !important;

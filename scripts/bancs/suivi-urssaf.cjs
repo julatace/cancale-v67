@@ -15,7 +15,8 @@
 require('./_porte-banc.cjs');                       // la session de banc (l'accès direct n'existe plus)
 const { chromium } = require('playwright');
 const { metaVersData } = require('./_meta.cjs');
-const { ouvrirDetailCompta } = require('./_compta.cjs');
+const { corpsEcrit } = require('./_ecriture-representee.cjs');
+const { ouvrirDetailCompta, allerSegment } = require('./_compta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 6351;
@@ -88,8 +89,8 @@ async function rendre(b, vp, opts) {
     const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
     const panne = () => route.fulfill({ status: 522, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>522</html>' });
     if (route.request().method() !== 'GET') {
-      try { const corps = JSON.parse(route.request().postData() || 'null'); for (const x of [].concat(corps || [])) if (x && x.id === 'main' && x.data && typeof x.data === 'object') opts.main = x.data; } catch (_) {}
-      return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
+      try { const corps = JSON.parse(route.request().postData() || 'null'); const versMain = /[?&]id=eq\.main(&|$)/.test(decodeURIComponent(route.request().url())); for (const x of [].concat(corps || [])) if (x && (x.id === 'main' || (versMain && route.request().method() === 'PATCH')) && x.data && typeof x.data === 'object') opts.main = x.data; } catch (_) {}
+      return route.fulfill({ status: route.request().method() === 'PATCH' ? 200 : 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: corpsEcrit(route.request()) });   // (27 nov.) la vraie forme : PATCH conditionnel sur `main` (src/ligneCas.js), _ecriture-representee.cjs
     }
     // Base CLOISONNÉE (la production l'est) : sinon l'app n'envoie rien au nuage
     // (`cloudPush` exige CLOISONNE) et l'écriture de la déclaration ne se voit pas.
@@ -116,6 +117,14 @@ const aller = async (pg, tab, repere, ms = 1500) => {
   // (2 nov., Comptabilité claire) Le suivi vit dans « Le détail », replié : on l'ouvre comme
   // Julien, d'un toucher sur son titre (sans effet sur un code d'avant).
   if (tab === 'compta') await ouvrirDetailCompta(pg, { attendre: 3000 }).catch(() => {});
+  // (27 nov., bancs-compta) Depuis le 10 nov. (Argent à quatre segments, src/argent.js), « Tes
+  // déclarations URSSAF » vit dans le segment « Déclarer » : on y va comme Julien (un toucher sur le
+  // segment), puis on ouvre SON repli seulement (les autres restent comme il les trouve : le banc
+  // juge « la micro-entreprise est repliée »).
+  if (tab === 'compta' && await allerSegment(pg, 'declarer', { attendre: 3000 }).catch(() => false)) {
+    const id = await pg.evaluate(() => { const e = document.querySelector('[data-suivi-urssaf]'); const d = e && e.closest('details'); return d && !d.open ? (d.id || (d.id = 'banc-repli-suivi')) : ''; });
+    if (id) { await pg.click(`#${id} > summary`, { timeout: 20000 }); await pg.waitForFunction((id) => { const d = document.getElementById(id); return !!(d && d.open); }, id, { timeout: 15000 }).catch(() => {}); }
+  }
 };
 const touche = async (pg, sel, vp) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded(); if (vp.width < 600) await l.tap(); else await l.click(); };
 const attrs = (pg, sel, pref) => pg.evaluate(([s, p]) => { const e = document.querySelector(s); if (!e) return null; const o = {}; for (const a of e.getAttributeNames()) if (a.startsWith(p)) o[a.slice(p.length)] = e.getAttribute(a); return o; }, [sel, pref]);
@@ -127,7 +136,10 @@ const sain = async (pg, ecran) => {
   dit(!m, `${ecran} : l'écran n'est pas tombé sur le garde-fou`, m && m[0]);
 };
 const formulaire = async (pg) => {
-  await pg.waitForFunction(() => document.querySelector('[data-decl-form]') || document.querySelector('[data-decl-bloque]'), null, { timeout: 25000 }).catch(() => {});
+  // (27 nov.) « Lecture en cours » est un état de passage (data-decl-bloque-etat="encours") : on attend le formulaire
+  // ou un VRAI refus (une lecture ratée, "rate"), jamais le premier instant du rapport.
+  // La feuille du rapport entre en glissant : le formulaire est jugé une fois VISIBLE (innerText non vide).
+  await pg.waitForFunction(() => { const f = document.querySelector('[data-decl-form]'); return (f && f.innerText.trim()) || document.querySelector('[data-decl-bloque-etat="rate"]'); }, null, { timeout: 25000 }).catch(() => {});
   await pg.waitForTimeout(400);
   return pg.evaluate(() => { const f = document.querySelector('[data-decl-form]'); return f ? f.innerText : null; });
 };
@@ -158,10 +170,15 @@ const ligneSuivi = (pg, label) => pg.evaluate((lb) => { const c = document.query
         const ms = await attrs(pg, '[data-micro-seuils]', 'data-micro-');
         dit(!!ms && ms.seuils === 'lu' && ms.tva === 'ok' && ms.plafond === 'ok' && Number(ms.ca) > 0, `M ${T} : jauge des seuils lue (TVA et plafond)`, JSON.stringify(ms));
         if (process.env.SHOTS) { const el = await pg.$('[data-micro-entreprise]'); if (el) await el.screenshot({ path: `${process.env.SHOTS}/micro-${vp.width}.png` }); }
+        // (16 nov., confiance-clients) Le calendrier fiscal de l'année : SON rythme (mensuel ⇒ 12 URSSAF), la CFE, l'impôt.
+        const cf = await pg.evaluate(() => { const r = document.querySelector('[data-calendrier-fiscal]'); return r ? { etat: r.getAttribute('data-calendrier-fiscal'), types: [...r.querySelectorAll('[data-cf-echeance]')].map((x) => x.getAttribute('data-cf-echeance')) } : null; });
+        dit(!!cf && cf.etat === 'ok' && cf.types.filter((x) => x === 'urssaf').length === 12 && cf.types.includes('cfe') && cf.types.includes('impot'), `F ${T} : le calendrier fiscal de l'année (12 URSSAF, CFE, impôt)`, JSON.stringify(cf));
+        if (process.env.SHOTS) { const el = await pg.$('[data-calendrier-fiscal]'); if (el) await el.screenshot({ path: `${process.env.SHOTS}/calendrier-fiscal-${vp.width}.png` }); }
         const mi0 = await attrs(pg, '[data-micro-impots]', 'data-micro-impots-');
         dit(!!mi0 && mi0.cases === '5KO,5TA' && Number(mi0.ca) > 0, `I ${T} : déclaration de revenus — versement libératoire pas répondu ⇒ les deux cases`, JSON.stringify(mi0));
         await touche(pg, '[data-micro-vl-choix="non"]', vp);
-        await pg.waitForTimeout(1600);
+        // (27 nov.) On attend l'ÉCRITURE (au plus 10 s), pas un délai fixe (§6.5) : l'envoi au nuage est regroupé.
+        for (let i = 0; i < 40 && !(opts.main && opts.main.vrm_micro_options && opts.main.vrm_micro_options.liberatoire === 'non'); i++) await pg.waitForTimeout(250);
         dit(opts.main && opts.main.vrm_micro_options && opts.main.vrm_micro_options.liberatoire === 'non', `M ${T} : « Non » est rangé au nuage`, JSON.stringify(opts.main && opts.main.vrm_micro_options));
         dit((await attrs(pg, '[data-micro-profil]', 'data-micro-') || {}).profil === 'non' && await pg.$('[data-micro-vl-question]') == null, `M ${T} : la question disparaît une fois répondue`);
         dit(((await attrs(pg, '[data-micro-impots]', 'data-micro-impots-')) || {}).cases === '5KO', `I ${T} : « Non » ⇒ case 5KO seule`);

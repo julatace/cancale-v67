@@ -118,7 +118,7 @@ function faireCtx({ lignes = {}, ecriture = () => 201, cloisonne = false, sessio
       const sortie = [];
       if (eq) { if (lignes[eq[1]] !== undefined) sortie.push({ id: eq[1], data: lignes[eq[1]] }); }
       else if (like) {
-        const re = new RegExp('^' + like[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/%/g, '.*') + '$');
+        const re = require('./_like.cjs').likeRegex(like[1]);
         for (const k of Object.keys(lignes)) if (re.test(k)) sortie.push({ id: k, data: lignes[k] });
       }
       return rep(200, JSON.stringify(sortie.map((r) => projette(r, sel))));

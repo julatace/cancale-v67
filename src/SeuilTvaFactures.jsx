@@ -15,6 +15,7 @@ import './facture-tva.css';
 import { useLigneUrssaf, useProfilFiscal } from './App.jsx';
 import { useFicheFacturation, FicheFacturation } from './FacturePro.jsx';
 import { alerteSeuilTva, phrasesSeuilTva } from './seuilTvaFacture.js';
+import { tr } from './i18n/index.js';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const eur = (n) => `${Math.round(Number(n) || 0).toLocaleString('fr-FR').replace(/ | /g, ' ')} €`;
@@ -31,19 +32,23 @@ export default function SeuilTvaFactures({ deps }) {
   if (!a) return null;                                   // pas su : on se tait (§5)
   const p = phrasesSeuilTva(a);
   const am = a.partiel ? 'au moins ' : '';
-  const remplissage = Math.min(100, (a.ca / a.majore) * 100);
-  const trait = (a.seuil / a.majore) * 100;
   return (
     <section className={`vrm-stva${a.alerte ? ' is-alerte' : ''}`} data-seuil-tva={a.etat} data-seuil-tva-alerte={a.alerte || ''}
       data-seuil-tva-ca={String(a.ca)} data-seuil-tva-partiel={a.partiel ? '1' : ''} data-seuil-tva-regime={a.regimeSu ? (a.regime || 'aucun') : 'passu'}
       aria-label="Seuil de TVA">
-      <div className="vrm-stva-tete">
-        <span className="vrm-stva-titre">Seuil de TVA {a.annee}</span>
-        <span className="vrm-stva-chiffre"><b>{am}{eur(a.ca)}</b> / {eur(a.seuil)}</span>
-      </div>
-      <div className="vrm-stva-jauge" role="meter" aria-valuemin={0} aria-valuemax={a.majore} aria-valuenow={Math.round(a.ca)} aria-label={`${am}${eur(a.ca)} reçus sur ${eur(a.seuil)}`}>
-        <span className="vrm-stva-plein" style={{ width: `${remplissage}%` }} data-seuil-tva-pct={String(Math.floor(a.pct))}/>
-        <span className="vrm-stva-trait" style={{ left: `${trait}%` }} aria-hidden="true"/>
+      {/* (2 déc., lot argent-v2 — « pas assez de graphisme ») Un anneau (la part du seuil), le chiffre en grand, ce qui reste ;
+          aucune phrase au premier niveau hors alerte. Mêmes données (alerteSeuilTva), mêmes data-*. */}
+      <div className="vrm-stva-corps">
+        <span className="vrm-stva-anneau" role="meter" aria-valuemin={0} aria-valuemax={a.majore} aria-valuenow={Math.round(a.ca)} aria-label={`${am}${eur(a.ca)} / ${eur(a.seuil)}`}
+          data-seuil-tva-pct={String(Math.floor(a.pct))}>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle className="vrm-stva-anneau-fond" cx="32" cy="32" r="27"/><circle className="vrm-stva-anneau-plein" cx="32" cy="32" r="27" pathLength="100" strokeDasharray={`${Math.max(0.5, Math.min(100, (a.ca / a.seuil) * 100))} 100`} transform="rotate(-90 32 32)"/></svg>
+          <b>{tr('ars.tva.pct', { p: String(Math.floor(a.pct)) })}</b>
+        </span>
+        <span className="vrm-stva-chiffres">
+          <span className="vrm-stva-titre">{tr('ars.tva.titre', { annee: String(a.annee) })}</span>
+          <span className="vrm-stva-chiffre">{a.partiel ? <small>{tr('ars.tva.auMoins')} </small> : null}<b>{eur(a.ca)}</b> <small>/ {eur(a.seuil)}</small></span>
+          {a.alerte ? null : <span className="vrm-stva-calme" data-seuil-tva-texte="">{a.assujetti ? tr('ars.tva.deja') : a.etat === 'ok' ? tr(a.partiel ? 'ars.tva.resteAuPlus' : 'ars.tva.reste', { v: eur(a.reste) }) : a.etat === 'proche' ? tr('ars.tva.pct', { p: String(Math.floor(a.pct)) }) : p.titre}</span>}
+        </span>
       </div>
       {a.alerte ? (
         <div className="vrm-stva-alerte" role="status" data-seuil-tva-texte="">
@@ -55,16 +60,9 @@ export default function SeuilTvaFactures({ deps }) {
             {ouvrir ? 'Fermer Ma facture' : 'Mon régime de TVA'}
           </BoutonBase>
         </div>
-      ) : (
-        <p className="vrm-stva-calme" data-seuil-tva-texte="">
-          {a.assujetti ? 'Tu factures déjà la TVA.'
-            : a.etat === 'ok' ? `${am}${pct(a.pct)} du seuil · encore ${a.partiel ? 'au plus ' : ''}${eur(a.reste)}.`
-            : a.etat === 'proche' ? `${am}${pct(a.pct)} du seuil.`
-            : p.titre}
-        </p>
-      )}
+      ) : null}
       <details className="vrm-stva-pourquoi">
-        <summary>Pourquoi ?</summary>
+        <summary>{tr('natif.pourquoi')}</summary>
         <p>Le chiffre : ce que tes plateformes t'ont versé en {a.annee}, comme dans Comptabilité.{a.partiel ? ` C'est un minimum : ${a.raisons.join(' · ')}.` : ''}</p>
         <p>Franchise de TVA, {activite === 'services' ? 'prestations de services' : 'vente de marchandises'} : {eur(a.seuil)}, seuil majoré {eur(a.majore)} (service-public.fr, F21746). Au-dessus de {eur(a.seuil)}, la TVA s'applique au 1er janvier suivant ; au-dessus de {eur(a.majore)}, le jour même.</p>
       </details>

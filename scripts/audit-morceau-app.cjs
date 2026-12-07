@@ -62,6 +62,24 @@ function graphe(textes = {}) {
   return { modules: new Set([...vus].map((f) => path.relative(R, f))), paquets, erreurs };
 }
 
+// (5 déc., découpe d'App.jsx) Les écrans SORTIS d'App.jsx par la découpe (scripts/decouper-app.cjs), un lot par PR :
+// le module existe et porte la racine, App.jsx ne la définit plus, il la charge À LA DEMANDE (`import('./ecrans/X.jsx')`),
+// et le module n'est pas dans le graphe statique (sinon le morceau App le reprendrait).
+const DECOUPES = [
+  { module: 'src/ecrans/VentesToutes.jsx', racine: 'VentesToutes' },
+];
+function jugerDecoupes(textes, dit) {
+  const lire = (r) => { try { return textes[r] != null ? textes[r] : fs.readFileSync(path.join(R, r), 'utf8'); } catch (_) { return null; } };
+  const app = lire('src/App.jsx') || '';
+  for (const { module: m, racine } of DECOUPES) {
+    const src = lire(m);
+    const porte = !!src && new RegExp('export\\s+(function|const)\\s+' + racine + '\\b|export\\s*\\{[^}]*\\b' + racine + '\\b').test(src);
+    const plusDansApp = !new RegExp('^function\\s+' + racine + '\\s*\\(', 'm').test(app);
+    const aLaDemande = app.includes("import('./" + m.slice(4) + "')");
+    dit(porte && plusDansApp && aLaDemande, `découpe : ${racine} vit dans ${m}, chargée à la demande par App.jsx`, JSON.stringify({ porte, plusDansApp, aLaDemande }));
+  }
+}
+
 function juger(textes, dire) {
   const g = graphe(textes);
   let ko = 0;
@@ -71,6 +89,9 @@ function juger(textes, dire) {
   dit(!lourds.length, 'aucune bibliothèque chargée à la demande (pdf-lib, pako, three, maplibre-gl, jsqr) n\'est importée en statique depuis le morceau App', lourds.join(', ') || 'aucune');
   const revenus = A_LA_DEMANDE.filter((m) => g.modules.has(m));
   dit(!revenus.length, `aucun des ${A_LA_DEMANDE.length} modules chargés à la demande n'est importé en statique depuis le morceau App`, revenus.join(', ') || 'aucun');
+  const decRevenus = DECOUPES.map((d) => d.module).filter((m) => g.modules.has(m));
+  dit(!decRevenus.length, `aucun des ${DECOUPES.length} écrans découpés n'est réimporté en statique`, decRevenus.join(', ') || 'aucun');
+  jugerDecoupes(textes, dit);
   return ko;
 }
 
@@ -80,7 +101,9 @@ if (process.argv.includes('--prouve')) {
     ['texte-pdf de nouveau importé en statique par transporteur-pdf', 'api/_lib/transporteur-pdf.js', (s) => "import { texteDuPdf } from './texte-pdf.js';\n" + s],
     ['pdf-lib importé en statique par App.jsx', 'src/App.jsx', (s) => "import { PDFDocument as _P } from 'pdf-lib';\n" + s],
     ['la calculette réimportée en statique', 'src/App.jsx', (s) => "import _Calc from './CalculetteAchat.jsx';\n" + s],
-    ['un module à la demande réimporté par un module du morceau', 'src/SanteComptes.jsx', (s) => "import _I from './InfosSms.jsx';\n" + s],
+    ['VentesToutes réimportée en statique', 'src/App.jsx', (s) => "import { VentesToutes as _VT } from './ecrans/VentesToutes.jsx';\n" + s],
+    ['VentesToutes plus chargée à la demande', 'src/App.jsx', (s) => s.replace("import('./ecrans/VentesToutes.jsx')", "import('./ecrans/Autre.jsx')")],
+    ['un module à la demande réimporté par un module du morceau', 'src/OutilsParcours.jsx', (s) => "import _I from './InfosSms.jsx';\n" + s],
   ];
   let rouges = 0;
   for (const [nom, f, mut] of MUTS) {

@@ -36,6 +36,15 @@
 .vrm-eb-fiche-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .vrm-eb-fiche-gestes [data-ebay-supprimer] { margin-left: auto; }
 .vrm-eb-panneau { margin: 0 16px 12px; }
+/* (4 déc., F2) Les photos de l'annonce en ligne (src/ebay/PhotosAnnonce.jsx) : une grille de vignettes,
+   la première porte « Couverture » ; sous chacune, ses deux gestes. Jetons du thème seulement. */
+.vrm-eb-photos { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--vrm-line); }
+.vrm-eb-photos-aide { font-size: 12px; color: var(--vrm-muted); line-height: 1.45; margin-bottom: 10px; }
+.vrm-eb-photos-liste { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 10px; }
+.vrm-eb-photos-case { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; }
+.vrm-eb-photos-case img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; background: var(--vrm-card2); border: 1px solid var(--vrm-line); display: block; }
+.vrm-eb-photos-couv { font-size: 12px; font-weight: 600; color: var(--vrm-ink); min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.vrm-eb-photos-msg { font-size: 13px; color: var(--vrm-ink); margin-top: 8px; line-height: 1.4; }
 @media (max-width: 600px) {
   .vrm-eb-tete { gap: 10px; padding: 10px 6px 10px 14px; }
   .vrm-eb-ouvrir { gap: 10px; }
@@ -56,7 +65,7 @@
 .vrm-eb-afaire-ligne b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .vrm-eb-afaire-ligne small { display: block; font-size: 12px; color: var(--vrm-muted); margin-top: 1px; }
 .vrm-eb-afaire-point { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--vrm-muted); }
-.vrm-eb-afaire-ligne[data-urgent="1"] .vrm-eb-afaire-point { background: var(--vrm-warn, #B25000); }
+.vrm-eb-afaire-ligne[data-urgent="1"] .vrm-eb-afaire-point { background: var(--vrm-warn, var(--n-ambre)); }
 .vrm-eb-afaire-ligne[aria-pressed="true"] { background: var(--vrm-card2); }
 .vrm-eb-afaire-ligne .vrm-eb-chevron { flex-shrink: 0; color: var(--vrm-muted); opacity: .7; }
 @media (hover: hover) and (pointer: fine) { .vrm-eb-afaire-ligne:hover { background: var(--vrm-card2); } }

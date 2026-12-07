@@ -1,9 +1,17 @@
+// (30 nov., lot S5) LA MÉMOIRE DU STOCKAGE EN TOUT PREMIER (src/memoireLocale.js) : son enveloppe de `getItem` doit être la
+// plus INTÉRIEURE — le suivi des clés lues (src/versionDonnees.js) s'enroule autour et voit chaque lecture, même servie
+// par la mémoire.
+import './memoireLocale.js';
 // (6 nov.) LE MODE EXEMPLE s'installe EN PREMIER, avant tout module de l'app : s'il
 // est demandé par cet onglet, le stockage et la base deviennent des copies en
 // mémoire (src/modeExemple.js) — rien de l'exemple n'est écrit nulle part.
 import { exempleActif } from './modeExemple.js';
 // (20 nov., iphone-rapide) Les dates et nombres mis en forme par un formateur gardé (src/formatsRapides.js) : le même
 // texte, sans reconstruire un formateur Intl à chaque date d'une liste.
+// (30 nov., toucher-fantome) Un clic né d'un doigt ne part que sur ce qui était sous ce doigt quand il s'est posé
+// (src/toucherJuste.js) : posé AVANT l'app, en capture, il passe devant tous ses écouteurs.
+import { poserToucherJuste } from './toucherJuste.js';
+poserToucherJuste();
 import { poserFormatsRapides } from './formatsRapides.js';
 poserFormatsRapides();
 // (20 nov., bugs-terrain) Les comparaisons de textes avec langue/options par un comparateur gardé (src/comparaisonsRapides.js).
@@ -11,7 +19,7 @@ import { poserComparaisonsRapides } from './comparaisonsRapides.js';
 poserComparaisonsRapides();
 // (19 nov.) Les drapeaux de racine (à la place des `:has()` portés par html, body, la coque) : posés avant le premier rendu.
 import './drapeauxRacine.js';
-import { garderCodePartenaire } from './partenaires/lien.js';
+import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
 // (8 nov.) Les 30 dernières requêtes de la page (famille, code, durée — jamais une
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
 import { installerJournalLectures } from './lecturesRecentes.js';
@@ -96,9 +104,48 @@ if (typeof window !== 'undefined') {
 // (16 nov., lot vitesse-lectures) « Mettre à jour » et l'aide d'installation ne se montrent que DANS l'app
 // (jamais sur la page d'accueil) : un morceau à part, chargé avec l'app — le fichier d'entrée de la page
 // d'accueil (budget du banc `accueil`) n'emporte plus ces deux composants, leurs règles et leur style.
-const PiluleMiseAJour = lazySur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.PiluleMiseAJour })));
-const AideInstallation = lazySur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.AideInstallation })));
+// (30 nov., robustesse-ouverture) Ces deux-là sont SECONDAIRES : leur morceau raté (réseau, service worker) ne doit
+// cacher QU'EUX, jamais l'app. Avant, l'erreur remontait au dernier filet, qui remplaçait l'app ENTIÈRE par « Mettre à
+// jour VRM » (mesuré : docs/passation/2026-11-29-banc-offres-objectif.md). Chacun a son filet (`FiletSecondaire`) :
+// raté ⇒ rien à l'écran, la raison au journal de la console, un nouvel essai quand la page revient au premier plan
+// (deux au plus) ; une nouvelle version en ligne relit la page quand elle est CACHÉE (`raison: 'fond'`), jamais sous
+// ses yeux.
+class FiletSecondaire extends React.Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err) {
+    try { console.warn('[VRM] ' + this.props.nom + ' masqué : son morceau n’a pas pu se charger', String((err && err.message) || err).slice(0, 200)); } catch (_) {}
+    // Un vrai défaut du composant (pas un morceau) va au journal des plantages, sans rien montrer.
+    if (!estErreurMorceau(err)) { try { plantages.noter(err, { origine: 'secondaire', ecran: String(this.props.nom || ''), version: typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : '' }); } catch (_) {} }
+    try { if (this.props.onRate) this.props.onRate(err); } catch (_) {}
+  }
+  render() { return this.state.err ? null : this.props.children; }
+}
+const ESSAIS_SECONDAIRE = 2;
+function secondaireSur(charger, nom) {
+  const instances = [];
+  const morceau = (n) => instances[n] || (instances[n] = lazySur(charger, { raison: 'fond' }));
+  function Secondaire(props) {
+    const [essai, setEssai] = React.useState(0);
+    const [rate, setRate] = React.useState(false);
+    React.useEffect(() => {
+      if (!rate || essai >= ESSAIS_SECONDAIRE || typeof document === 'undefined') return undefined;
+      // Un nouvel essai (un morceau neuf) quand la page REVIENT au premier plan : jamais une boucle à l'écran.
+      const f = () => { if (document.visibilityState === 'visible') { setRate(false); setEssai((n) => n + 1); } };
+      document.addEventListener('visibilitychange', f);
+      return () => document.removeEventListener('visibilitychange', f);
+    }, [rate, essai]);
+    if (rate) return null;
+    const M = morceau(essai);
+    return <FiletSecondaire key={essai} nom={nom} onRate={() => setRate(true)}><React.Suspense fallback={null}><M {...props} /></React.Suspense></FiletSecondaire>;
+  }
+  return Secondaire;
+}
+const PiluleMiseAJour = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.PiluleMiseAJour })), 'PiluleMiseAJour');
+const AideInstallation = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.AideInstallation })), 'AideInstallation');
+const PushInstallee = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.PushInstallee })), 'PushInstallee');   // (1er déc.) installée ⇒ les notifications en un toucher
 import { decisionMaj, estSaisie, CLE_MAJ_REFUSEE } from './miseAJour.js';
+import { reserverMaVersion } from './reserveMorceaux.js';
 // Android (Chrome, Edge, Samsung) offre l'installation : gardée pour l'aide,
 // qui la propose UNE fois (src/aideInstallation.js). Plus de mini-bandeau surprise.
 if (typeof window !== 'undefined') {
@@ -138,7 +185,7 @@ class DernierFilet extends React.Component {
   render() {
     if (!this.state.err) return this.props.children;
     // (15 nov.) Un morceau introuvable : « Mettre à jour VRM », un bouton — pas « l'application n'a pas pu démarrer ».
-    if (estErreurMorceau(this.state.err)) return <MettreAJourVRM pleinEcran/>;
+    if (estErreurMorceau(this.state.err)) return <MettreAJourVRM pleinEcran err={this.state.err}/>;
     const msg = String((this.state.err && this.state.err.message) || this.state.err);
     const btn = { border: '1px solid #E5E5EA', background: 'transparent', borderRadius: 12, padding: '10px 15px',
       fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' };
@@ -194,6 +241,8 @@ const veutLApp = () => {
 // (15 nov.) Le code d'un partenaire est GARDÉ sur l'appareil dès l'arrivée (même règle que l'app : src/partenaires/lien.js),
 // pour survivre à un détour par la vitrine ou par « Découvrir avec des exemples » avant l'inscription.
 try { garderCodePartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
+// (1er déc.) Et l'arrivée par ce lien est comptée : une fois par appareil et par jour, le nombre seulement.
+try { envoyerClicPartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
 const versApp = () => aUneSession() || veutLApp();
 const filmDemande = /[?&]film(=|&|$)/.test(window.location.search || '');
 // (14 nov., lot argent-prix — 115) Le lien de son COMPTABLE (`/c/<jeton>` → `?comptable=`) : une page en lecture
@@ -266,10 +315,13 @@ function Racine() {
   }
   return <>
     <React.Suspense fallback={<FondApp />}><App /></React.Suspense>
-    <React.Suspense fallback={null}><PiluleMiseAJour /><AideInstallation actif={aUneSession()} /></React.Suspense>
+    <PiluleMiseAJour /><AideInstallation actif={aUneSession()} /><PushInstallee actif={aUneSession()} />
   </>;
 }
 
+// (1er déc., décision de Julien « active les stats ») La mesure d'audience sans cookie (public/stats.js : Vercel Web
+// Analytics servi par vrm.center, adresse nettoyée avant l'envoi) — sur vrm.center SEULEMENT, jamais ailleurs.
+try { if (window.location.hostname === 'vrm.center') { const st = document.createElement('script'); st.src = '/stats.js'; st.defer = true; document.head.appendChild(st); } } catch (_) {}
 const monter = () => ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode><DernierFilet><Racine /></DernierFilet></React.StrictMode>
 );
@@ -305,10 +357,16 @@ if ('serviceWorker' in navigator) {
   });
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').then((reg) => {
-      try { reg.update(); } catch (_) {}
+      // (26 nov., vitesse-webkit) Plus de `reg.update()` ici : le navigateur vérifie déjà le service worker à chaque
+      // navigation (« soft update », le fichier relu sans cache) et à son premier enregistrement. Le second appel
+      // retéléchargeait sw.js (≈ 14 Ko compressés) à CHAQUE ouverture, appareil neuf compris (banc budget-vitesse :
+      // 2ᵉ ouverture 27 Ko → 14). La mise à jour de l'app reste celle de sa version (src/miseAJour.js).
       // (14 nov., ouverture instantanée) L'APP (pas la page d'accueil) fait ranger sa coquille dès la
       // 1re ouverture : la 2e ne repasse plus par le réseau (public/sw.js, `VRM_RANGER_COQUILLE`).
       if (versApp()) navigator.serviceWorker.ready.then((r) => { try { if (r && r.active) r.active.postMessage({ type: 'VRM_RANGER_COQUILLE', langue: langueInitiale() }); } catch (_) {} }).catch(() => {});
+      // (24 nov., morceaux-perimes) La page fait ranger, au repos, les fichiers de SA version (src/reserveMorceaux.js) :
+      // une mise en ligne pendant qu'elle est ouverte ne lui retire plus un écran jamais ouvert.
+      if (versApp()) reserverMaVersion({ langue: langueInitiale() });
       // ⚠️ RAFRAÎCHIR L'ABONNEMENT PUSH À CHAQUE OUVERTURE. Le jeton d'abonnement
       // tourne (surtout iOS) et l'ancien devient muet → « je ne reçois plus de
       // notif ». Si la permission est accordée : on récupère l'abonnement
@@ -411,6 +469,8 @@ if ('serviceWorker' in navigator) {
       actuelle: current, serveur: fp, refusee,
       demarrageVisible: !!(demarrage && !demarrage.hasAttribute('data-sortie')),
       saisieEnCours: estSaisie(document.activeElement),
+      // (5 déc.) Une feuille ou une fenêtre ouverte : on ne la ferme pas sous ses yeux (« Mettre à jour » à la place).
+      feuilleOuverte: (() => { try { return !!document.querySelector('[role="dialog"][aria-modal="true"], .n-feuille-couche, [data-n-feuille][data-ouverte="1"]'); } catch (_) { return false; } })(),
       cacheeDepuisMs: cacheeA == null ? null : Date.now() - cacheeA,
     });
     cacheeA = null;

@@ -34,7 +34,8 @@ async function connexion(reponseGoTrue) {
   f.ctx.fetch = async (url, opts) => {
     const u = String(url);
     appels.push(u);
-    const r = /\/auth\/v1\/token\?grant_type=password/.test(u) ? reponseGoTrue : { status: 404, body: {} };
+    // 5.460 : GET /auth/v1/user (la double vérification, `porteMfa`) — un compte sans application d'authentification.
+    const r = /\/auth\/v1\/token\?grant_type=password/.test(u) ? reponseGoTrue : /\/auth\/v1\/user$/.test(u) ? { status: 200, body: { id: 'u-banc', email: 'banc@exemple.fr', factors: [] } } : { status: 404, body: {} };
     const texte = JSON.stringify(r.body);
     return { ok: r.status >= 200 && r.status < 300, status: r.status, headers: { get: () => 'application/json' },
       json: async () => JSON.parse(texte), text: async () => texte };
@@ -50,7 +51,9 @@ async function connexion(reponseGoTrue) {
     dit(rep && rep.ok === false, 'la connexion est refusée', JSON.stringify(rep));
     dit(rep && rep.captcha === true, 'et le refus est marqué « captcha » (la fenêtre propose le bon geste)', JSON.stringify(rep));
     const msg = String((rep && rep.error) || '');
-    dit(/plus possible depuis l.extension/i.test(msg) && /Se connecter avec VRM/.test(msg), 'la phrase est en français et nomme « Se connecter avec VRM »', msg);
+    // 5.460 (27 nov.) : le refus captcha n'est plus « fermé pour de bon » — l'extension porte le jeton de vrm.center/verif-extension.html
+    //    (audit-connexion-panneau P1). Sans jeton, la phrase dit le geste : attendre la coche de la vérification, puis réessayer.
+    dit(/vérification anti-robot/i.test(msg) && /réessaie/i.test(msg), 'la phrase est en français et dit le geste (la vérification, puis réessayer)', msg);
     dit(!/captcha protection|request disallowed/i.test(msg), 'et ce n’est pas le message brut de GoTrue', msg);
     dit(!store.vrmSession, 'aucune session n’est rangée', JSON.stringify(store.vrmSession || null));
   });

@@ -98,13 +98,13 @@ const parseOu = (v) => {
   }
   return termes;
 };
-const motifRe = (m) => new RegExp('^' + m.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*').replace(/_/g, '.') + '$', 'is');
+const motifRe = (m) => require('./_like.cjs').likeRegex(m, 'is');
 const filtrer = (params) => {
   let rows = base.slice();
   for (const [k, v] of params) {
     if (['select', 'order', 'limit', 'on_conflict'].includes(k)) continue;
     if (k === 'id' && v.startsWith('eq.')) rows = rows.filter((r) => r.id === v.slice(3));
-    else if (k === 'id' && v.startsWith('like.')) { const re = new RegExp('^' + v.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$'); rows = rows.filter((r) => re.test(r.id)); }
+    else if (k === 'id' && v.startsWith('like.')) { const re = require('./_like.cjs').likeRegex(v.slice(5)); rows = rows.filter((r) => re.test(r.id)); }
     else if (k === 'id' && v.startsWith('in.(')) { const l = v.slice(4, -1).split(','); rows = rows.filter((r) => l.includes(r.id)); }
     else if (k === 'owner' && v.startsWith('eq.')) rows = rows.filter((r) => r.owner === v.slice(3));
     else if (/^(data|meta)->>/.test(k) && v === 'is.null') rows = rows.filter((r) => champ(r, k) == null);

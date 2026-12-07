@@ -30,6 +30,10 @@ export function annoncesVinted(comptes) {
       out.push({ bloque, site: 'vinted', id: String(it.id), compte: str(c.uid), pseudo: str(c.pseudo), titre: str(it.title), photo: photoDe(it.photo),
       prix: it.price, taille: str(it.size), condition: str(it.condition), marque: str(it.brand), depuis: it.createdTs != null ? it.createdTs : (it.created_at_ts != null ? it.created_at_ts : null),
       favoris: nb(it.favourites), vues: nb(it.views), messages: null, etat, numero: '', vintedId: '', url: str(it.url),
+      // (27 nov.) « en vérification par Vinted » (`verifVinted`, LU dans le dressing — src/annoncesActions.js) : rien ne part dessus.
+      verif: it.verifVinted ? str(it.verifVinted) : '',
+      // (28 nov., s'essouffle) réservée par Vinted pour un acheteur (`is_reserved`, LU) : jamais proposée à republier.
+      reservee: it.reserved === true || it.is_reserved === true,
       // (20 nov.) `lu` : l'heure du dressing qui fait foi pour CE compte (`fetchVintedListings().lu`) — le point daté des vues.
       lu: Number.isFinite(c.lu) ? c.lu : null }); };
     const lus = c.ok ? c : {};
@@ -78,6 +82,16 @@ const photoDe2 = (p) => photoDe(p);
 // Leboncoin) ; `numeroDe(ad)` : le N° par identité ('' = aucun) ; `vintedDe(ad)` : l'annonce Vinted reliée ('' sinon) ;
 // `pseudoDe(ad)` : le nom du compte ; `propreDe(ad)` : déclarée « pas sur Vinted » (journal de liaison).
 const ETAT_LBC = { active: 'enligne', aconfirmer: 'aconfirmer', pause: 'pause', vendue: 'vendue' };
+// (7 déc.) L'état d'une annonce Leboncoin qui n'est PAS en vente (`annonceLbcEnVente` faux) : vendue (vente lue),
+// EN PAUSE (pause posée par VRM — `sortie` = `lbcSortieDe(ad)` de l'app — ou statut « paused » lu, sans mot de fin),
+// sinon retirée. Une pause est toujours chez lui : elle reste dans « En ligne » et dans le contrôle des doublons de N°.
+const LBC_FINIE = /(supprim|delete|expir|refus|sold|vendu)/i;
+export function etatLbcHorsVente(ad, { vendue = false, sortie = null } = {}) {
+  if (vendue) return 'vendue';
+  const st = ad && ad.status && typeof ad.status === 'object' ? str(ad.status.code || ad.status.label) : str(ad && ad.status);
+  if (LBC_FINIE.test(st)) return 'retiree';
+  return sortie === 'pause' || (sortie !== 'plusvue' && /paus/i.test(st)) ? 'pause' : 'retiree';
+}
 // `aLui(ad)` : la règle de l'app `annonceLbcALui` (référence VRM, ou compte prouvé par une vente / une session vue).
 export function annoncesLeboncoin(items, { etatDe, numeroDe, vintedDe = null, pseudoDe = null, propreDe = null, compteDe = null, aLui = null } = {}) {
   const out = [];
@@ -112,7 +126,10 @@ export function annoncesEbay(items, { numeroDe, vintedDe = null, propreDe = null
     out.push({ site: 'ebay', id: String(x.itemId), compte: str(x._compte), pseudo: str(x._pseudo), titre: str(x.title), photo: photoDe(x.photo),
       prix: str(x.currency || 'EUR').toUpperCase() === 'EUR' ? (x.price != null ? x.price : x.prix) : null, taille: str(x.taille), condition: str(x.condition),
       depuis: x.depuis || null, favoris: nb(x.observateurs), vues: nb(x.vues), messages: null,
-      etat: vendu ? 'vendue' : fini ? 'retiree' : (x.frais === false ? 'aconfirmer' : 'enligne'),
+      // (1er déc., ebay-parite) `_etat` : posé par SA source (terminée sans vente ⇒ 'retiree', commande engagée ⇒ 'vendue',
+      // src/ebayParite.js) ; sinon la lecture des annonces en ligne, comme avant.
+      etat: x._etat === 'retiree' || x._etat === 'vendue' ? x._etat : vendu ? 'vendue' : fini ? 'retiree' : (x.frais === false ? 'aconfirmer' : 'enligne'),
+      inactive: x._inactive === true, relancee: !!x.relanceeEn, venduLe: x.vendueLe || null,
       numero: str(typeof numeroDe === 'function' ? numeroDe(x) : ''), vintedId: str(vintedDe ? vintedDe(x) : ''), url: str(x.url), propre: !!(propreDe && propreDe(x)) });
   }
   return out;
@@ -121,13 +138,16 @@ export function annoncesEbay(items, { numeroDe, vintedDe = null, propreDe = null
 // (`etatAnnonceVcBrut`) ; `numeroDe(id, it)` : `numVcAnnonce` ; `vintedDe(id)` : `vrm_vc_liens[id].item`.
 // (22 nov.) + la modération de Vestiaire : en attente de validation · à corriger · refusée (présentes, pas en ligne).
 const ETAT_VC = { 'en-ligne': 'enligne', 'a-confirmer': 'aconfirmer', vendue: 'vendue', retiree: 'retiree', attente: 'attente', corriger: 'corriger', refusee: 'refusee' };
-export function annoncesVestiaire(items, { etatDe, numeroDe, vintedDe = null, vieille = false } = {}) {
+// (1er déc., fiabilité — capture de Julien : une annonce Vestiaire « Sans compte ») `compteDe(id, it)` : le compte PAR
+// IDENTITÉ quand la lecture des annonces ne l'a pas su (onglet dont le compte n'était pas encore lu) — `compteVcAnnonce`.
+export function annoncesVestiaire(items, { etatDe, numeroDe, vintedDe = null, vieille = false, compteDe = null } = {}) {
   const out = [];
   for (const [id, it] of Object.entries(items && typeof items === 'object' ? items : {})) {
     if (!it || typeof it !== 'object') continue;
     const e = ETAT_VC[typeof etatDe === 'function' ? str(etatDe(id, it)) : ''] || 'aconfirmer';
     const p = it.prix && typeof it.prix === 'object' ? (it.prix.vente != null ? it.prix.vente : it.prix.valeur != null ? it.prix.valeur : it.prix.amount) : it.prix;
-    out.push({ site: 'vestiaire', id: String(id), compte: str(it.compte), pseudo: str(it.pseudo || it.compte), titre: str(it.titre), photo: photoDe(it.photo),
+    const compte = str(it.compte) || str(typeof compteDe === 'function' ? compteDe(id, it) : '');
+    out.push({ site: 'vestiaire', id: String(id), compte, pseudo: str(it.pseudo || compte), titre: str(it.titre), photo: photoDe(it.photo),
       prix: p, taille: str(it.taille), condition: str(it.etat),
       // (20 nov., ext. 5.410) La date de mise en ligne LUE chez Vestiaire (`misEnLigne`, exacte) — jamais la borne basse
       // `vueDepuis` (« au moins »), qui ne se présente pas comme une date de mise en ligne (src/dateMiseVc.js).
@@ -135,4 +155,22 @@ export function annoncesVestiaire(items, { etatDe, numeroDe, vintedDe = null, vi
       etat: e === 'enligne' && vieille ? 'aconfirmer' : e, numero: str(typeof numeroDe === 'function' ? numeroDe(id, it) : ''), vintedId: str(vintedDe ? vintedDe(id) : ''), url: str(it.url) });
   }
   return out;
+}
+
+// (1er déc., fiabilité) LE COMPTE D'UNE ANNONCE VESTIAIRE, PAR IDENTITÉ SEULE (§5). Mesuré chez Julien le 1er déc. : une
+// annonce lue le 2 nov. par un onglet dont le compte n'était pas encore su (`compte: ''`, 5.296 : « vide = pas su »)
+// n'a jamais été relue depuis ; elle restait « Sans compte ». Sa VENTE (même identifiant d'article Vestiaire, lue sur
+// l'onglet du compte, `vc_ventes[*].compte`) dit à qui elle est. Rien d'autre : ni le seul compte connu, ni le titre.
+// Deux ventes du même article sur deux comptes différents ⇒ '' (on ne choisit pas). Rend le compte ou ''.
+export function compteVcAnnonce(id, it, ventes) {
+  if (it && typeof it === 'object' && str(it.compte)) return str(it.compte);
+  const pid = str(id);
+  if (!pid || !ventes || typeof ventes !== 'object') return '';
+  const vus = new Set();
+  for (const v of Object.values(ventes)) {
+    if (!v || typeof v !== 'object' || str(v.productId) !== pid) continue;
+    const c = str(v.compte);
+    if (/^[\w-]{1,40}$/.test(c)) vus.add(c);
+  }
+  return vus.size === 1 ? [...vus][0] : '';
 }
