@@ -106,7 +106,7 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
       {sansPrix ? <p className="vrm-agir-feuille-p" data-modif-sans-prix={sansPrix}>{tr('modif.sansPrix', { n: sansPrix })}</p> : null}
       <div style={{ display: 'grid', gap: 12, margin: '0 var(--n-marge, 16px) 16px' }}>
         {lignes.map(({ a, k, grille, ini, cur, v, ch }) => (
-          <div key={k} className="vrm-modif-article" data-modif-article={a.id} data-agir={v.ok ? 'ok' : 'lecture'} style={{ border: '1px solid var(--n-bord, rgba(60,60,67,0.29))', borderRadius: 14, padding: 12, display: 'grid', gap: 8, background: 'var(--n-carte, #fff)', minWidth: 0 }}>
+          <div key={cleA(a)} className="vrm-modif-article" data-modif-article={a.id} data-agir={v.ok ? 'ok' : 'lecture'} style={{ border: '1px solid var(--n-bord, rgba(60,60,67,0.29))', borderRadius: 14, padding: 12, display: 'grid', gap: 8, background: 'var(--n-carte, #fff)', minWidth: 0 }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               {a.photo ? <img src={a.photo} alt="" width={44} height={44} style={{ borderRadius: 8, objectFit: 'cover', flex: '0 0 auto' }}/> : null}
               <div style={{ minWidth: 0, fontSize: 13, color: 'var(--n-encre-2, #6e6e73)' }}>{[a.numero ? 'N°' + a.numero : '', a.compte || ''].filter(Boolean).join(' · ')}{!v.ok ? <div data-modif-lecture="">{texteRaison(v)}</div> : null}</div>
