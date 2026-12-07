@@ -97,9 +97,8 @@ async function ouvrirFeuille(pg, tel) {
     for (const x of ART) await pg.evaluate((id) => { const l = [...document.querySelectorAll('[data-tt-ligne]')].find((e) => e.getAttribute('data-eg-article') === 'vinted#' + id && e.getClientRects().length); const c = l && l.querySelector('[data-tt-coche], input[type="checkbox"]'); if (c) c.click(); }, x.id);
     await attendre(500);
     if (!(await pg.locator('[data-tt-action-directe="modifier"]:visible').count())) {
-      // l'action est dans le menu « Plus » du tableau
-      const plus = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-tt-plus], [data-tt-menu], button')].find((x) => x.getClientRects().length && /^(Plus|Actions|⋯|…)/.test((x.innerText || x.getAttribute('aria-label') || '').trim())); if (b) { b.click(); return true; } return false; });
-      if (plus) await attendre(500);
+      // l'action est dans « Plus » de la barre de sélection (`data-tt-action-bas`)
+      await geste(pg, false, '[data-tt-barre-sel] [data-tt-action-bas]') || await geste(pg, false, '[data-tt-action-bas]');
     }
     await geste(pg, false, '[data-tt-action-directe="modifier"]');
   }

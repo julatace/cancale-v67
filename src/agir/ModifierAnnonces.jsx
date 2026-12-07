@@ -89,16 +89,16 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
             <Bouton variante="plein" chargement={enCours} indisponible={!!raison} raison={raison} onClick={enregistrer} attrs={{ 'data-modif-go': String(partent.length) }}>{tr('modif.enregistrer', { n: partent.length })}</Bouton>
           </div>}>
       <p className="vrm-agir-feuille-p">{tr('modif.sous', { n: l.length })}</p>
-      <div className="vrm-modif-tout" data-modif-tout="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, margin: '0 var(--n-marge, 16px) 12px', alignItems: 'end' }}>
-        <label style={{ minWidth: 0 }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.champ')}</span>
+      <div className="vrm-modif-tout" data-modif-tout="" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '0 var(--n-marge, 16px) 12px', alignItems: 'flex-end' }}>
+        <label style={{ minWidth: 0, flex: '1 1 140px' }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.champ')}</span>
           <select value={champ} onChange={(e) => { setChamp(e.target.value); if (e.target.value === 'prix') setAction('remplacer'); }} style={champStyle} data-modif-champ="">
             {CHAMPS_EDITION.map((c) => <option key={c} value={c}>{tr('modif.champ.' + c)}</option>)}
           </select></label>
-        <label style={{ minWidth: 0 }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.action')}</span>
+        <label style={{ minWidth: 0, flex: '1 1 140px' }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.action')}</span>
           <select value={action} onChange={(e) => setAction(e.target.value)} style={champStyle} data-modif-action="">
             {ACTIONS_EDITION.map((x) => <option key={x} value={x} disabled={champ === 'prix' && x !== 'remplacer'}>{tr('modif.action.' + x)}</option>)}
           </select></label>
-        <label style={{ minWidth: 0 }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.texte')}</span>
+        <label style={{ minWidth: 0, flex: '1 1 140px' }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.texte')}</span>
           <input value={texte} onChange={(e) => setTexte(e.target.value)} inputMode={champ === 'prix' ? 'decimal' : 'text'} style={champStyle} data-modif-texte="" aria-label={tr('modif.texte')}/></label>
         <Bouton variante="teinte" onClick={toutAppliquer} indisponible={!texte.trim()} attrs={{ 'data-modif-appliquer': '' }}>{tr('modif.appliquer')}</Bouton>
       </div>
