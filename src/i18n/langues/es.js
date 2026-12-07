@@ -25,7 +25,6 @@ import ecran_groupes from './es/groupes.js';   // (17 nov.) Communauté → Grou
 import ecran_groupesPro from './es/groupesPro.js';   // (1er déc.) Communauté → Groupes « pro » : création en quatre étapes, membres, classement, analyses
 import ecran_suivi_vente from './es/suiviVente.js';
 import ecran_aidant from './es/aidant.js';   // (16 nov.) partager le stock avec un aidant
-import ecran_suivi_vente from './es/suiviVente.js';   // (16 nov.) le suivi des colis vendus
 import ecran_envois from './es/envois.js';   // (24 nov.) le suivi d’un envoi, « Mes envois »   // (16 nov.) le suivi des colis vendus
 import ecran_perso from './es/perso.js';   // (16 nov.) « Modifier ma journée » simple
 import ecran_ventesVerre from './es/ventesVerre.js';   // (15 nov.) Ventes et Achats « Verre dépoli »
