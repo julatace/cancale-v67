@@ -161,6 +161,7 @@ import ecran_fiabilite from './de/fiabilite.js';   // (15 nov., lot fiabilite-au
 import ecran_deuxComptes from './de/deuxComptes.js';   // (15 nov., lot deux-comptes)
 import ecran_ceQuiManque from './de/ceQuiManque.js';   // (20 nov.) chantier « ce qui manque »
 import ecran_compteBloque from './de/compteBloque.js';
+import ecran_reglagesDonnees from './de/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_annulees from './de/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './de/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './de/favorisSites.js';   // (15 nov., lot favoris-sites)
@@ -2642,4 +2643,5 @@ export default {
   ...ecran_espace_demo,
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
+  ...ecran_reglagesDonnees,
 };

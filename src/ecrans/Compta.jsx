@@ -3034,7 +3034,7 @@ const amenerCompta = (trouver) => {
   ecoute.forEach((t) => { try { window.addEventListener(t, stop, { passive: true, once: true }); } catch (_) {} });
   const lacher = () => ecoute.forEach((t) => { try { window.removeEventListener(t, stop); } catch (_) {} });
   try { const d = trouver(); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
-  [700, 1600, 3000].forEach((ms, i, l) => setTimeout(() => {
+  [250, 700, 1600, 3000].forEach((ms, i, l) => setTimeout(() => {
     try {
       if (!fini) {
         const d = trouver();
