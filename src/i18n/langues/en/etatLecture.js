@@ -5,7 +5,7 @@ export default {
   "lecture.court.argent": "Wallet being read.",
   "lecture.court.favoris": "Favourites being read.",
   "lecture.court.boite": "Messages being read.",
-  "lecture.geste": "Open Vinted on {comptes}: VRM reads them then.",
+  "lecture.geste": "To read them, open Vinted on {comptes}.",
   "lecture.jamais.ventes": "Sales being read: open Vinted on {comptes}.",
   "lecture.jamais.achats": "Purchases being read: open Vinted on {comptes}.",
   "lecture.jamais.argent": "Wallet being read: open Vinted on {comptes}.",

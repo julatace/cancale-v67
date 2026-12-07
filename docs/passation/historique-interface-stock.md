@@ -4103,3 +4103,12 @@ quand même » mais un seul « Continuer » (même `data-verif-publier`).
 **Sautés.** Défaut 10 (« Infos cachées » dit « paires ») : déjà juste — `tr()` prend la variante `.art` hors Sneakers.
 Restent en français, hors de cette revue : les phrases de `NAV` (noms du navigateur) glissées dans la fraîcheur, les
 lignes de `src/verifAnnonce.js` / `src/messageSur.js`, `src/auth/erreursOAuth.js` (recopié dans l'extension).
+
+**Suite (même soir).** La CI « comptes-et-reception » était rouge : `scripts/tests/lbc-annonces-interface.cjs` rend
+`src/AnnoncesLeboncoin.jsx` SEUL, sans le français de l'app, et l'écran migré affichait ses clés (« rt.lbc.f.pause »
+au lieu de « En pause »). Rouge sur la tête de la branche, vert sur `origin/main` : la faute était la nôtre. Corrigé dans
+le code, pas dans le test : les clés `rt.lbc.*` vivent dans `src/i18n/langues/<l>/revueLbc.js`, que l'écran pose lui-même
+(`ajouterTextes`, comme `AppInstallable`) et que `<l>.js` étale aussi. Vert après.
+Banc `textes-visibles` : « Crée l'article… » (Annonces) tient en 7 mots ; la ligne d'état « jamais lu »
+(`src/EtatLecture.jsx`, Messages, Ventes, Achats, Argent) dit le fait en une phrase courte (`lecture.court.*`) et le
+geste — le compte à ouvrir — sous « Pourquoi ? » (`lecture.geste`).

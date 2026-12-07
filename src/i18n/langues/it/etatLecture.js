@@ -5,7 +5,7 @@ export default {
   "lecture.court.argent": "Portafoglio in lettura.",
   "lecture.court.favoris": "Preferiti in lettura.",
   "lecture.court.boite": "Messaggi in lettura.",
-  "lecture.geste": "Apri Vinted su {comptes}: VRM li legge in quel momento.",
+  "lecture.geste": "Per leggerli, apri Vinted su {comptes}.",
   "lecture.jamais.ventes": "Vendite in lettura: apri Vinted su {comptes}.",
   "lecture.jamais.achats": "Acquisti in lettura: apri Vinted su {comptes}.",
   "lecture.jamais.argent": "Portafoglio in lettura: apri Vinted su {comptes}.",
