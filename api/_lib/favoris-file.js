@@ -340,6 +340,31 @@ export function verifierReservation(d,{owner,jeton,maintenant}){
   if(!e||e.owner!==owner||e.jeton!==jeton||!e.autorise||!d.groupes[owner]?.active||maintenant<e.at||maintenant-depuisBail(e)>90000||maintenant-e.at>BAIL_MAX_MS)throw new RefusFavoris('La file est arrêtée ou l’autorisation a expiré.');
   return {valeur:{autorise:true}};
 }
+// 7 déc. (Julien : « Vinted a refusé une demande », sur une extension d'avant le sas des favoris — 5.557 et 5.561 — restée dans
+//    un de ses Chrome : « ça ne doit plus être possible ») — une extension plus ancienne que `VERSION_FAVORIS_MIN` n'envoie plus
+//    RIEN aux favoris Vinted. Refusé à `consommer`, AVANT toute requête chez Vinted : la réservation est rendue (le favori revient
+//    « en attente », sa place et son temps aussi), la file s'arrête avec la raison ; après la mise à jour, « Reprendre ».
+export const VERSION_FAVORIS_MIN='5.561.0';
+export const MESSAGE_EXTENSION_PERIMEE='Mets à jour l’extension VRM (5.561 ou plus) dans ce Chrome : celle-ci est trop ancienne pour envoyer aux favoris sans risque. Rien n’a été envoyé.';
+export function versionAuMoins(v,min=VERSION_FAVORIS_MIN){
+  const a=/^(\d{1,4})\.(\d{1,5})\.(\d{1,5})$/.exec(String(v||''));const b=/^(\d+)\.(\d+)\.(\d+)$/.exec(min);
+  if(!a||!b)return false;
+  for(let i=1;i<=3;i++){if(Number(a[i])!==Number(b[i]))return Number(a[i])>Number(b[i]);}
+  return true;
+}
+export function refuserExtensionPerimee(d,{owner,jeton}){
+  d=initialiserFile(d);const g=d.groupes[owner];if(!g)return {valeur:vueFile(d,owner)};
+  const e=d.enCours;let auto=false;
+  if(e&&e.owner===owner&&e.jeton===jeton&&!e.autorise){
+    const j=g.jobs.find(x=>x.id===e.id);if(j&&j.etat==='reserve')j.etat='attente';auto=!!j?.auto;
+    d.tentatives=d.tentatives.filter(t=>t!==e.at);g.prochain=e.prochainAvant||0;d.prochainGlobal=e.globalAvant||0;d.enCours=null;
+  }
+  // Le mode automatique n'est jamais arrêté par là (il n'a pas de « Reprendre ») : chaque tentative de la vieille extension est
+  // refusée de la même façon, sans rien chez Vinted ; une extension à jour la reprend au tour suivant.
+  if(!auto)g.active=false;
+  g.raison=MESSAGE_EXTENSION_PERIMEE;
+  return {data:d,valeur:vueFile(d,owner)};
+}
 export function arreterFile(d,owner){
   d=initialiserFile(d);const g=d.groupes[owner];if(!g)return {valeur:vueFile(d,owner)};
   g.active=false;g.raison='File arrêtée. Une tentative déjà partie peut encore aboutir.';

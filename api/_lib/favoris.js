@@ -10,7 +10,7 @@ import {MESSAGE_PAR_DEFAUT} from '../../src/reglagesFavoris.js';
 //    ce qu'il a écrit n'est touché ; la ligne enregistrée ne change pas).
 function defautUniqueSiPartage(p,owner){if(!p||String(p.message||'').trim()!==MESSAGE_PAR_DEFAUT||(Array.isArray(p.variantes)&&p.variantes.length)||!owner)return null;const l=defautsFavorisUniques(String(owner),'fr',3);return {message:l[0],variantes:l.slice(1)};}
 import {lirePreuvesConversationsFavoris} from './favoris-preuves.js';
-import {ordreRecents,initialiserFile,vueFile,lancerFile,reserverFile,terminerFile,arreterFile,consommerFile,verifierReservation,cloreIncertains,trancherIncertain,reprendreFile,RefusFavoris,prolongerFile,expirerBail} from './favoris-file.js';
+import {ordreRecents,initialiserFile,vueFile,lancerFile,reserverFile,terminerFile,arreterFile,consommerFile,verifierReservation,cloreIncertains,trancherIncertain,reprendreFile,RefusFavoris,prolongerFile,expirerBail,versionAuMoins,refuserExtensionPerimee,MESSAGE_EXTENSION_PERIMEE} from './favoris-file.js';
 import {validerReglagesFavoris} from '../../src/reglagesFavoris.js';
 import {sendPushToAll,pushCategorieActive} from './push.js';
 import {contexteVendeur} from './owner.js';
@@ -335,6 +335,10 @@ export async function routeFavoris(req,res){
         const v=typeof c.version==='string'&&c.version.length<32?/^(\d+)\.(\d+)\.(\d+)$/.exec(c.version):null;
         if(!v||!(Number(v[1])>5||Number(v[1])===5&&Number(v[2])>=217))throw new RefusFavoris('Recharge l’extension 5.217 pour vérifier l’historique avant tout envoi.');
         if(typeof c.jeton!=='string'||!/^[0-9a-f-]{36}$/.test(c.jeton))throw new RefusFavoris('Tentative invalide.',400);
+        if(!versionAuMoins(c.version)){   // 7 déc. : extension d'avant le sas des favoris ⇒ rien ne part, la file s'arrête et le dit
+          const r0=await modifierNeutre(cle,d=>refuserExtensionPerimee(d,{owner,jeton:c.jeton}));
+          throw new RefusFavoris(MESSAGE_EXTENSION_PERIMEE,r0?426:503);
+        }
         const version5281=Number(v[1])>5||Number(v[1])===5&&Number(v[2])>=281;
         const version5280=Number(v[1])>5||Number(v[1])===5&&Number(v[2])>=280;
         const version5309=Number(v[1])>5||Number(v[1])===5&&Number(v[2])>=309;
