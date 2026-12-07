@@ -3068,7 +3068,7 @@ function DoubleVerification({ onEtat } = {}) {
     if (!r.ok || !r.json.id || !t) {
       const brut = String((r.json && (r.json.code || r.json.error_code)) || '') + ' ' + String((r.json && (r.json.msg || r.json.message)) || '');
       if (mfaInjoignable(r)) setMsg({ t: PASSU, ton: 'passu' });
-      else if (r.status === 429) setMsg({ t: MFA_TROP + " Rien n'a changé.", ton: 'err' });
+      else if (r.status === 429) setMsg({ t: MFA_TROP() + ' ' + tr('cx.mfa.rienChange'), ton: 'err' });
       else if (/name_conflict|friendly name/i.test(brut)) setMsg({ t: `Le service de connexion connaît déjà un appareil nommé « ${n} » : choisis un autre nom. Rien n'a changé.`, ton: 'err' });
       else if (r.status === 403 || /insufficient_aal|aal2/i.test(brut)) setMsg({ t: "Pour ajouter un appareil, VRM doit d'abord revérifier ton code : déconnecte-toi, reconnecte-toi (mot de passe + code), puis réessaie. Rien n'a changé.", ton: 'err' });
       else setMsg({ t: (r.json && (r.json.msg || r.json.message)) ? `Le service de connexion a refusé : « ${r.json.msg || r.json.message} ». Rien n'est activé.` : `Le service de connexion a refusé (erreur ${r.status}). Rien n'est activé.`, ton: 'err' });

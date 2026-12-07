@@ -491,6 +491,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **7 déc. · Extension 5.564.0 : 17 défauts de la revue corrigés** (republication : quota, plafond, « fait » sur un échec, arrêt avant le clic ; favoris : registre, relance, jeton ; ventes : bordereau d'une vente revenue, fermée ≠ vendue ; panneau traduit) · `historique-vinted-extension.md` · geste : installer 5.564.0.
+- **7 déc. · Première connexion : langue, prénom, parrain gardés** (navigateur neuf : plus rien d'avant compte effacé ; un autre vendeur ⇒ tout part) ; e-mail dans la langue affichée ; erreurs et code traduits · `historique-securite-base-serveur.md` · geste : aucun.
 - **7 déc. · Ventes : l'instantané à part est retiré** (photo de Julien : chiffres chevauchés, carte qui débordait) ; la copie de l'écran ou le chargement ordinaire · `historique-interface-stock.md` · geste : aucun.
 - **7 déc. · Vestiaire J'aime : aucun envoi n'était jamais parti** (jeton en objet), ext. 5.562.0 · `historique-vestiaire.md` · geste : installer 5.562.0.
 
