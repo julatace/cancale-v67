@@ -102,7 +102,10 @@ async function ouvrir(b, vp, { sombre = false, tab = 'cat_bord' } = {}) {
   const LIGNES = lignes();
   await pg.clock.install({ time: maintenant });
   await pg.addInitScript(({ sombre }) => {
-    try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', JSON.stringify(true)); localStorage.setItem('vinted_dark', JSON.stringify(!!sombre)); } catch (_) {}
+    try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', JSON.stringify(true)); localStorage.setItem('vinted_dark', JSON.stringify(!!sombre));
+      // (7 déc.) La colonne « À retirer » s'ouvre rangée « Point relais » (Julien : « tri quand même, par point de relais et par
+      // transporteur », banc retrait-tri-point) ; R1 juge l'ordre « Récents », toujours à son toucher : il est choisi ici.
+      localStorage.setItem('vrm_retirer_ordre', 'recents'); } catch (_) {}
   }, { sombre });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font', 'script'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
   await pg.route('**/rest/v1/**', (route) => {

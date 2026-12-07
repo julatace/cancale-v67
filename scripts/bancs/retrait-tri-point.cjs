@@ -11,6 +11,7 @@
 //   T2 chaque code une fois, aucun caché (5 colis, 5 codes) ;
 //   T3 un en-tête par point (le point inconnu en dernier, « Point relais inconnu », jamais caché) et, dedans, un en-tête par
 //      transporteur (Super U en a deux) ;
+//      « Colis {transporteur} » (titre de repli) dit le transporteur du colis, jamais celui du point ;
 //   T4 rien ne déborde ; aucune erreur.
 //  `BANC_DIST=<dist d'avant>` : rouge (T1, T3).
 // ═══════════════════════════════════════════════════════════
@@ -46,7 +47,9 @@ const SUPERU = 'SUPER U ACCUEIL, 2 Avenue de la Mer, 35260 Cancale';
 const BOUL = 'BOULANGERIE ARTHUR, 8 Rue Georges Clemenceau, 35400 Saint-Malo';
 const AU_RELAIS = 'Colis déposé en point relais';
 // Un achat Vinted au point (code lu par l'extension) : Achats s'ouvre alors sur ses listes (vitrine, tableau détaillé).
-const ACHATS_A = [achat(9601, 'Chemise lin bleue taille M', AU_RELAIS, 9, { transaction_user_status: 'needs_action' })];
+const ACHATS_A = [achat(9601, 'Chemise lin bleue taille M', AU_RELAIS, 9, { transaction_user_status: 'needs_action' }),
+  achat(9602, 'Pull marin écru taille L', 'Commande finalisée', 10, { transaction_user_status: 'completed' }),
+  achat(9603, 'Baskets cuir blanches 42', 'Commande finalisée', 11, { transaction_user_status: 'completed' })];
 const RELAIS = { 9601: { code: '466006', lieu: BOUL, transporteur: 'vinted', at: ilYa(0) } };
 const track = (carrier, suivi, code, lieu, extra = {}) => ({ id: `email_track_${carrier}_${suivi}`, data: Object.assign({ type: 'suivi', carrier, suivi, status: 'available', statusLabel: 'Arrivé au point de retrait', subject: `Votre colis ${suivi} est disponible`, receivedAt: ilYa(1), emailAt: ilYa(1), arriveLe: ilYa(1), code, lieu, limite: jourDans(5), consigne: false, account: 'compte_a' }, extra) });
 const TRACKS = [
@@ -150,6 +153,7 @@ const ouvrir = async (b, vp, sombre, vue) => {
 };
 
 
+process.env.BANC_DESIGN_V2 = 'defaut';   // (comme achats-retraits-longue) le design servi par défaut
 let pur = null;
 (async () => {
   console.log('— T0 la règle pure');
@@ -193,7 +197,11 @@ let pur = null;
             transp: [...s.querySelectorAll(A[3])].map((t) => t.getAttribute(A[4])),
             titre: ((s.querySelector('h3') || {}).textContent || '').trim(), sousTitres: [...s.querySelectorAll('h4')].map((h) => h.textContent.trim()) }));
           const ordre = v === 'colonne' ? ((document.querySelector('[data-retirer-ordre]') || { getAttribute: () => '' }).getAttribute('data-retirer-ordre')) : '';
-          return { codes, groupes, ordre, deborde: document.documentElement.scrollWidth > innerWidth + 1 };
+          // Le titre de repli « Colis {transporteur} » d'une rangée dit SON transporteur (celui de son sous-groupe), jamais celui du point.
+          const NOMS = { chronopost: 'Chronopost', mondialrelay: 'Mondial Relay', vinted: 'Vinted Go' };
+          const titresFaux = !A ? [] : lignes.map((l) => { const g = l.closest(A[3]); const t = g ? g.getAttribute(A[4]) : ''; const titre = ((l.querySelector(v === 'vitrine' ? '[data-av-titre]' : '[data-rp-titre]') || {}).textContent || '').trim();
+            const m = /^Colis (Chronopost|Mondial Relay|Vinted Go)/.exec(titre); return m && NOMS[t] && m[1] !== NOMS[t] ? { titre, t } : null; }).filter(Boolean);
+          return { codes, groupes, ordre, titresFaux, deborde: document.documentElement.scrollWidth > innerWidth + 1 };
         }, { v: vue, sel });
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); const L0 = await pg.$({ vitrine: '[data-av-rangees]', tableau: '[data-rp-longue]', colonne: '[data-cc-colonne="retirer"]' }[vue]); if (L0) await L0.scrollIntoViewIfNeeded(); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `tri-${nom}.png`) }); }
         dit(r.codes.join(',') === ATTENDU.join(','), `${nom} : T1 les codes rangés par point (alphabétique), puis transporteur, point inconnu en dernier`, r.codes.join(','));
@@ -207,6 +215,7 @@ let pur = null;
             && !!boul && boul.transp.length === 2 && boul.transp[0] === 'chronopost'
             && dernier && dernier.inconnu && /inconnu/i.test(dernier.titre) && r.groupes.slice(0, 3).every((x) => !x.inconnu),
             `${nom} : T3 un en-tête par point, un par transporteur dedans ; « Point relais inconnu » en dernier`, JSON.stringify(r.groupes).slice(0, 500));
+          dit(!r.titresFaux.length, `${nom} : T3 « Colis {transporteur} » dit le transporteur du colis, pas celui du point`, JSON.stringify(r.titresFaux));
         } else dit(r.ordre === 'point', `${nom} : T3 la colonne s'ouvre rangée « Point relais »`, r.ordre);
         dit(!r.deborde, `${nom} : T4 rien ne déborde`);
       });

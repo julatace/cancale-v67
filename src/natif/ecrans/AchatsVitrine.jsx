@@ -74,14 +74,14 @@ function etatLigne(l, cat) {
 // annulable : `aides.retirer`).
 function RangeeRetrait({ c, l, aides, Photo, Icon, Logo, lieu, onOuvrir }) {
   const [qrKo, setQrKo] = React.useState(false);
-  const nomT = c.p && (c.p.transporteurs || [])[0] && aides && aides.nomTransporteur ? aides.nomTransporteur(c.p.transporteurs[0]) : '';
+  // (7 déc.) Le transporteur de CE colis (`x.transporteur`), sinon celui du point (comme avant) : son logo et « Colis {transporteur} ».
+  const transp = (c.x && c.x.transporteur && c.x.transporteur !== 'autre' ? c.x.transporteur : '') || (c.p && (c.p.transporteurs || [])[0]);
+  const nomT = transp && aides && aides.nomTransporteur ? aides.nomTransporteur(transp) : '';
   const titreBase = (l && l.titre) || c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
   const titre = [titreBase, l && l.champs ? l.champs.taille : ''].filter(Boolean).join(' · ');
   const num = (l && l.num) || c.x.num || '';
   const prix = (l && l.prix) || c.prix;
   const photo = (l && l.photo) || c.photo;
-  // (7 déc.) Le logo : le transporteur de CE colis (`x.transporteur`), sinon celui du point (comme avant).
-  const transp = (c.x && c.x.transporteur && c.x.transporteur !== 'autre' ? c.x.transporteur : '') || (c.p && (c.p.transporteurs || [])[0]);
   const date = c.limite ? tr('av.avantLe', { date: jourCourt(c.limite) }) : '';
   return (
     <li className="achv-rangee" data-av-rangee={c.cle} data-av-rangee-code={c.code || ''} data-av-rangee-tx={c.tx || ''}>
@@ -276,7 +276,8 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
           <summary className="achv-verif-tete">{tv('av.aVerifier', { n: nVerif })}</summary>
           <ul className="achv-verif-liste">
             {aRetirer.filter((c) => !c.compte).map((c) => { const raison = mentionVerif(c.x) || 'autre';
-              const nomT = c.p && (c.p.transporteurs || [])[0] && aides && aides.nomTransporteur ? aides.nomTransporteur(c.p.transporteurs[0]) : '';
+              const tC = (c.x && c.x.transporteur && c.x.transporteur !== 'autre' ? c.x.transporteur : '') || (c.p && (c.p.transporteurs || [])[0]);
+              const nomT = tC && aides && aides.nomTransporteur ? aides.nomTransporteur(tC) : '';
               const titre = c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
               return (
                 <li key={c.cle} data-av-verif-colis={c.cle} data-av-verif-raison={raison}>

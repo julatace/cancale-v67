@@ -79,7 +79,7 @@ const releve = () => {
     const parPoint = new Map();
     for (const li of longues) {
       const k = li.getAttribute('data-rp-longue-point') || '?';
-      if (!parPoint.has(k)) parPoint.set(k, { nom: ((li.querySelector('[data-rp-longue-lieu]') || {}).textContent || '').split(' · ')[0].trim(), texte: '', colis: [] });
+      if (!parPoint.has(k)) parPoint.set(k, { nom: (((li.querySelector('[data-rp-longue-lieu]') || {}).textContent || '').split(' · ')[0].trim() || (li.closest('[data-rp-tri-point]') || { getAttribute: () => '' }).getAttribute('data-rp-tri-point-nom') || ''),   // (7 déc.) le point en tête de SON groupe texte: '', colis: [] });
       parPoint.get(k).colis.push(colisDe(li));
     }
     points = [...parPoint.values()];
