@@ -2,7 +2,8 @@
 //  Banc : LES CODES DE RETRAIT RANGÉS PAR POINT RELAIS, PUIS PAR TRANSPORTEUR (7 déc., Julien : « Pour les codes de retrait, tri
 //  quand même, par point de relais s'il te plaît et par transporteur »).
 //  Données SYNTHÉTIQUES (dépôt public : aucun n°, code ni adresse réels). L'écran SERVI (dist), 390 tactile et 1512, clair et sombre,
-//  sur les DEUX listes de codes d'Achats : la vitrine (défaut) et « Tableau détaillé » (rangées longues, `RetraitsPoints`). Exige :
+//  sur les TROIS listes de codes : Achats (vitrine, défaut), « Tableau détaillé » (rangées longues, `RetraitsPoints`) et la colonne
+//  « À retirer » (`ColonneRetirerF`, src/CarteRelais.jsx, ordre « Point relais » par défaut). `VUES=vitrine,tableau,colonne`. Exige :
 //   T0 la règle pure (src/retraitsVue.js) : points par nom (sans accents ni casse), point inconnu en dernier ; transporteurs par nom,
 //      pas dit en dernier ; plus récent d'abord ; aucun colis écarté ni fusionné ; `trierCodesParPoint` (mode relais) idem ;
 //   T1 l'ordre des CODES à l'écran : Boulangerie · Super U (Chronopost puis Mondial Relay) · Tabac · point inconnu — jugé sur les
@@ -43,8 +44,10 @@ const SHOTS = process.env.SHOTS || '';
 const TABAC = 'TABAC DU PORT, 3 Quai Gambetta, 35260 Cancale';
 const SUPERU = 'SUPER U ACCUEIL, 2 Avenue de la Mer, 35260 Cancale';
 const BOUL = 'BOULANGERIE ARTHUR, 8 Rue Georges Clemenceau, 35400 Saint-Malo';
-const ACHATS_A = [];
-const RELAIS = {};
+const AU_RELAIS = 'Colis déposé en point relais';
+// Un achat Vinted au point (code lu par l'extension) : Achats s'ouvre alors sur ses listes (vitrine, tableau détaillé).
+const ACHATS_A = [achat(9601, 'Chemise lin bleue taille M', AU_RELAIS, 9, { transaction_user_status: 'needs_action' })];
+const RELAIS = { 9601: { code: '466006', lieu: BOUL, transporteur: 'vinted', at: ilYa(0) } };
 const track = (carrier, suivi, code, lieu, extra = {}) => ({ id: `email_track_${carrier}_${suivi}`, data: Object.assign({ type: 'suivi', carrier, suivi, status: 'available', statusLabel: 'Arrivé au point de retrait', subject: `Votre colis ${suivi} est disponible`, receivedAt: ilYa(1), emailAt: ilYa(1), arriveLe: ilYa(1), code, lieu, limite: jourDans(5), consigne: false, account: 'compte_a' }, extra) });
 const TRACKS = [
   track('mondialrelay', '81110001', '411001', TABAC, { limite: jourDans(1), arriveLe: ilYa(0.2), receivedAt: ilYa(0.2), emailAt: ilYa(0.2) }),
@@ -53,8 +56,8 @@ const TRACKS = [
   track('chronopost', '09440000004', '444004', BOUL, { limite: jourDans(6), arriveLe: ilYa(3), receivedAt: ilYa(3), emailAt: ilYa(3) }),
   track('mondialrelay', '81110005', '455005', '', { limite: jourDans(2), arriveLe: ilYa(1), receivedAt: ilYa(1), emailAt: ilYa(1) }),
 ];
-// L'ordre attendu : Boulangerie (Chronopost) · Super U (Chronopost, puis Mondial Relay) · Tabac (Mondial Relay) · point inconnu.
-const ATTENDU = ['444004', '433003', '422002', '411001', '455005'];
+// L'ordre attendu : Boulangerie (Chronopost, puis Vinted Go) · Super U (Chronopost, puis Mondial Relay) · Tabac (Mondial Relay) · point inconnu.
+const ATTENDU = ['444004', '466006', '433003', '422002', '411001', '455005'];
 const LIGNES = [
   { id: 'main', data: { vrm_ville: 'Cancale' } },
   { id: 'harvest_111_orders_purchased', data: { capturedAt: cap, payload: { my_orders: ACHATS_A } } },
@@ -166,35 +169,45 @@ let pur = null;
   dit(plat.map((x) => x.k).join('') === '54312', 'T0 mode relais : par lieu, puis transporteur, lieu pas lu en dernier', plat.map((x) => x.k).join(''));
   const b = await lancer(PW, { executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] }).catch((e) => { if (estWebkit) throw e; return chromium.launch(); });
   try {
-    for (const vue of ['', 'tableau']) for (const [vp, sombre, nom0] of [[{ width: 390, height: 844 }, false, '390-clair'], [{ width: 390, height: 844 }, true, '390-sombre'], [{ width: 1512, height: 982 }, false, '1512-clair'], [{ width: 1512, height: 982 }, true, '1512-sombre']]) {
-      const nom = (vue || 'vitrine') + '-' + nom0;
+    for (const vue of (process.env.VUES || 'vitrine,tableau,colonne').split(',')) for (const [vp, sombre, nom0] of [[{ width: 390, height: 844 }, false, '390-clair'], [{ width: 390, height: 844 }, true, '390-sombre'], [{ width: 1512, height: 982 }, false, '1512-clair'], [{ width: 1512, height: 982 }, true, '1512-sombre']]) {
+      const nom = vue + '-' + nom0;
       console.log(`\n— ${nom}`);
-      const { ctx, pg, errs } = await ouvrir(b, vp, sombre, vue);
+      const { ctx, pg, errs } = await ouvrir(b, vp, sombre, vue === 'tableau' ? 'tableau' : '');
       await essaie(nom, async () => {
         await pg.waitForTimeout(5000);
-        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })));
-        const sel = vue ? '[data-rp-longue-ligne]' : '[data-av-rangee]';
+        await pg.evaluate((v) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: v === 'colonne' ? '?tab=cat_achats' : '?tab=achats' })), vue);
+        const SEL = { vitrine: '[data-av-rangee]', tableau: '[data-rp-longue-ligne]', colonne: '[data-cc-colonne="retirer"] [data-cc-carte]' };
+        const sel = SEL[vue];
         await pg.waitForFunction((s) => document.querySelectorAll(s).length >= 5, sel, { timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(2000);
-        const r = await pg.evaluate((v) => {
+        const r = await pg.evaluate(({ v, sel }) => {
           const vis = (e) => !!e && e.getClientRects().length > 0;
-          const lignes = [...document.querySelectorAll(v ? '[data-rp-longue-ligne]' : '[data-av-rangee]')].filter(vis);
-          const codes = lignes.map((l) => String(l.getAttribute(v ? 'data-rp-code' : 'data-av-rangee-code') || '').replace(/\s+/g, ''));
-          const groupes = [...document.querySelectorAll(v ? '[data-rp-tri-point]' : '[data-av-point]')].filter(vis).map((s) => ({
-            nom: s.getAttribute(v ? 'data-rp-tri-point-nom' : 'data-av-point-nom'), inconnu: s.getAttribute(v ? 'data-rp-tri-inconnu' : 'data-av-point-inconnu') === '1',
-            transp: [...s.querySelectorAll(v ? '[data-rp-tri-transp]' : '[data-av-transp]')].map((t) => t.getAttribute(v ? 'data-rp-tri-transp' : 'data-av-transp')),
+          // La colonne : ses replis ouverts (rien n'est lu dans une ligne fermée).
+          if (v === 'colonne') for (const d of document.querySelectorAll('[data-cc-colonne="retirer"] details:not([open])')) d.open = true;
+          const lignes = [...document.querySelectorAll(sel)].filter(vis);
+          const codeDe = (l) => v === 'vitrine' ? l.getAttribute('data-av-rangee-code') : v === 'tableau' ? l.getAttribute('data-rp-code') : ((l.querySelector('[data-rp-code-visible]') || { getAttribute: () => '' }).getAttribute('data-rp-code-visible'));
+          const codes = lignes.map((l) => String(codeDe(l) || '').replace(/\s+/g, ''));
+          const A = { vitrine: ['[data-av-point]', 'data-av-point-nom', 'data-av-point-inconnu', '[data-av-transp]', 'data-av-transp'], tableau: ['[data-rp-tri-point]', 'data-rp-tri-point-nom', 'data-rp-tri-inconnu', '[data-rp-tri-transp]', 'data-rp-tri-transp'] }[v];
+          const groupes = !A ? null : [...document.querySelectorAll(A[0])].filter(vis).map((s) => ({
+            nom: s.getAttribute(A[1]), inconnu: s.getAttribute(A[2]) === '1',
+            transp: [...s.querySelectorAll(A[3])].map((t) => t.getAttribute(A[4])),
             titre: ((s.querySelector('h3') || {}).textContent || '').trim(), sousTitres: [...s.querySelectorAll('h4')].map((h) => h.textContent.trim()) }));
-          return { codes, groupes, deborde: document.documentElement.scrollWidth > innerWidth + 1 };
-        }, vue);
-        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); const L0 = await pg.$(vue ? '[data-rp-longue]' : '[data-av-rangees]'); if (L0) await L0.scrollIntoViewIfNeeded(); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `tri-${nom}.png`) }); }
+          const ordre = v === 'colonne' ? ((document.querySelector('[data-retirer-ordre]') || { getAttribute: () => '' }).getAttribute('data-retirer-ordre')) : '';
+          return { codes, groupes, ordre, deborde: document.documentElement.scrollWidth > innerWidth + 1 };
+        }, { v: vue, sel });
+        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); const L0 = await pg.$({ vitrine: '[data-av-rangees]', tableau: '[data-rp-longue]', colonne: '[data-cc-colonne="retirer"]' }[vue]); if (L0) await L0.scrollIntoViewIfNeeded(); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `tri-${nom}.png`) }); }
         dit(r.codes.join(',') === ATTENDU.join(','), `${nom} : T1 les codes rangés par point (alphabétique), puis transporteur, point inconnu en dernier`, r.codes.join(','));
         dit(r.codes.length === ATTENDU.length && new Set(r.codes).size === r.codes.length && ATTENDU.every((c) => r.codes.includes(c)), `${nom} : T2 chaque code une fois, aucun caché`, r.codes.join(','));
-        const noms = r.groupes.map((x) => x.nom);
-        const su = r.groupes.find((x) => /super u/i.test(x.nom || ''));
-        const dernier = r.groupes[r.groupes.length - 1];
-        dit(r.groupes.length === 4 && /boulangerie/i.test(noms[0] || '') && !!su && su.transp.join(',') === 'chronopost,mondialrelay' && su.sousTitres.length === 2 && su.sousTitres.every((t) => t.length > 2)
-          && dernier && dernier.inconnu && /inconnu/i.test(dernier.titre) && r.groupes.slice(0, 3).every((x) => !x.inconnu),
-          `${nom} : T3 un en-tête par point, un par transporteur dedans ; « Point relais inconnu » en dernier`, JSON.stringify(r.groupes).slice(0, 400));
+        if (r.groupes) {
+          const noms = r.groupes.map((x) => x.nom);
+          const boul = r.groupes.find((x) => /boulangerie/i.test(x.nom || ''));
+          const su = r.groupes.find((x) => /super u/i.test(x.nom || ''));
+          const dernier = r.groupes[r.groupes.length - 1];
+          dit(r.groupes.length === 4 && /boulangerie/i.test(noms[0] || '') && !!su && su.transp.join(',') === 'chronopost,mondialrelay' && su.sousTitres.length === 2 && su.sousTitres.every((t) => t.length > 2)
+            && !!boul && boul.transp.length === 2 && boul.transp[0] === 'chronopost'
+            && dernier && dernier.inconnu && /inconnu/i.test(dernier.titre) && r.groupes.slice(0, 3).every((x) => !x.inconnu),
+            `${nom} : T3 un en-tête par point, un par transporteur dedans ; « Point relais inconnu » en dernier`, JSON.stringify(r.groupes).slice(0, 500));
+        } else dit(r.ordre === 'point', `${nom} : T3 la colonne s'ouvre rangée « Point relais »`, r.ordre);
         dit(!r.deborde, `${nom} : T4 rien ne déborde`);
       });
       dit(!errs.length, `${nom} : T4 aucune erreur`, errs.join(' | ').slice(0, 200));
