@@ -371,13 +371,13 @@ const ETATS_ANNONCE = ['enligne', 'pause', 'masquee', 'reservee', 'expiree'];
 // supprimer des données ; eBay : relire, relier, délier), chargés à la demande depuis Paramètres.
 const ReglagesVinted = lazySur(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.VintedAccounts })));
 const ReglagesAutres = lazySur(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.ComptesAutresSites })));
-function ReglagesCompte({ compte, comptesVinted, setComptesVinted, baseKO, autres, relireAutres }) {
+function ReglagesCompte({ compte, comptesVinted, setComptesVinted, baseKO, autres, relireAutres, onRetour = null }) {
   if (!compte) return null;
   return (
     <Groupe titre={tr('br.comptes.reglages')} attrs={{ 'data-adist-reglages': `${compte.site}:${compte.id}` }}>
       <React.Suspense fallback={<Attente forme="rangees" n={2}/>}>
         {compte.site === 'vinted'
-          ? <ReglagesVinted mode="fiche" uid={compte.id} accounts={Array.isArray(comptesVinted) ? comptesVinted : []} setAccounts={setComptesVinted || (() => {})} baseKO={!!baseKO}/>
+          ? <ReglagesVinted mode="fiche" uid={compte.id} accounts={Array.isArray(comptesVinted) ? comptesVinted : []} setAccounts={setComptesVinted || (() => {})} baseKO={!!baseKO} onRetour={onRetour}/>
           : <ReglagesAutres seul={{ site: compte.site, id: compte.id }} lu={autres || {}} relire={relireAutres || (() => {})}/>}
       </React.Suspense>
     </Groupe>
@@ -696,7 +696,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
 
       {/* En bas : ce qui vaut pour tous les comptes (masqués, déjà reliés ailleurs, l'accueil des comptes reliés). */}
       {setComptesVinted && Array.isArray(comptesVinted) ? <React.Suspense fallback={null}><ReglagesVinted mode="global" accounts={comptesVinted} setAccounts={setComptesVinted} baseKO={!!baseKO}/></React.Suspense> : null}
-      <PageCompte reglages={(c) => <ReglagesCompte compte={c} comptesVinted={comptesVinted} setComptesVinted={setComptesVinted} baseKO={baseKO} autres={autres} relireAutres={relireAutres}/>} notes={notes} gestes={Array.isArray(file) ? file : []} compte={ouvert} ordis={ordis} maintenant={maintenant} envoyer={envoyer} demanderAccepter={(a) => { setToast(null); setAAccepter(a); }} calmer={() => setToast(null)} onRetour={() => setOuvert(null)} dire={(m) => setToast({ id: Date.now(), message: m })}/>
+      <PageCompte reglages={(c) => <ReglagesCompte compte={c} comptesVinted={comptesVinted} setComptesVinted={setComptesVinted} baseKO={baseKO} autres={autres} relireAutres={relireAutres} onRetour={() => setOuvert(null)}/>} notes={notes} gestes={Array.isArray(file) ? file : []} compte={ouvert} ordis={ordis} maintenant={maintenant} envoyer={envoyer} demanderAccepter={(a) => { setToast(null); setAAccepter(a); }} calmer={() => setToast(null)} onRetour={() => setOuvert(null)} dire={(m) => setToast({ id: Date.now(), message: m })}/>
 
       <Feuille ouverte={!!aAccepter} onFermer={() => setAAccepter(null)} titre={aAccepter ? tr('adist.offre.confirmeTitre', { prix: eur(aAccepter.prix) }) : ''}
         pied={<Bouton variante="plein" onClick={() => { const a = aAccepter; setAAccepter(null); envoyer({ geste: 'accepter', site: 'vinted', compte: ouvert && ouvert.id, args: { tx: a.tx, oid: a.oid, conv: a.conv, ...(a.prix != null ? { prix: a.prix } : {}) }, confirme: true }); }} attrs={{ 'data-adist-accepter-confirmer': '' }}>{tr('adist.offre.confirmer')}</Bouton>}>

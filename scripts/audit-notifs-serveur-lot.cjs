@@ -417,7 +417,8 @@ const FR_COLIS = /\bcolis\b|déposer|à envoyer|retard/i;
       const data = C.resultatControle(vals, {}, t);
       return CN.notifierControle({ data, getRow: async (id) => (id in mem ? mem[id] : null), ecrire: async (id, d) => { mem[id] = d; return true; }, pousser: async (x) => { envois.push(x); return { sent: 1 }; }, maintenant: t });
     };
-    const propre = { 'numeros-double': [], 'vente-sans-numero': [], 'pool-retreci': [] };
+    // Chaque contrôle NOTIFIÉ lu et à zéro (ceux qu'il y a dans cet arbre : `bilan-retenu` arrive le 7 déc.).
+    const propre = Object.fromEntries(C.CONTROLES.filter((x) => C.CONTROLES_NOTIFIES.has(x.cle)).map((x) => [x.cle, []]));
     await lancerN(0, { ...propre, 'numeros-double': ['12'] });
     await lancerN(10, propre);
     await lancerN(20, { ...propre, 'numeros-double': ['12'] });

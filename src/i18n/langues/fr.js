@@ -5,6 +5,7 @@
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
 import ecran_filtre_sites_comptes from './fr/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
+import ecran_connexion_erreurs from './fr/connexionErreurs.js';   // (7 déc., fix-premiere-connexion) erreurs de connexion, écran du code
 import ecran_achats_vitrine from './fr/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './fr/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './fr/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
@@ -69,6 +70,7 @@ import ecran_stats_panorama from './fr/statsPanorama.js';   // (1er déc.) Stati
 import ecran_garde_fraicheur from './fr/gardeFraicheur.js';   // (1er déc.) un flux cassé dit une fois, « données du … »
 import ecran_messagesPro from './fr/messagesPro.js';   // (24 nov.) la conversation refaite
 import ecran_connexions_ext from './fr/connexions.js';   // (24 nov.) « Connexions de l'extension »   // (22 nov., ext. 5.436) « Mes comptes » à distance
+import tout_supprimer from './fr/toutSupprimer.js';   // (1er déc.) « Tout supprimer » un compte Vinted
 import ecran_apresFinale from './fr/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './fr/styleClarte.js';
 import ecran_moinsTexte from './fr/moinsTexte.js';
@@ -214,6 +216,7 @@ import ecran_espace_demo from './fr/espaceDemo.js';   // (5 déc.) l'espace dém
 import ecran_objectif_reste from './fr/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 export default {
   ...ecran_filtre_sites_comptes,
+  ...ecran_connexion_erreurs,
   ...ecran_achats_vitrine,
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
@@ -511,7 +514,7 @@ export default {
   "auth.cgu.3": " et tu as pris connaissance de la ",
   "auth.cgu.4": "politique de confidentialité",
   "auth.champ.email": "Adresse e-mail",
-  "auth.champ.emailPlaceholder": "Email",
+  "auth.champ.emailPlaceholder": "toi@exemple.fr",
   "auth.champ.facultatif": "(facultatif)",
   "auth.champ.mdp": "Mot de passe",
   "auth.champ.nouveauMdpPlaceholder": "Nouveau mot de passe (8 caractères min.)",
@@ -583,7 +586,7 @@ export default {
   "auth.lier.pasOuverte": "La connexion avec {nom} n’est pas encore ouverte sur VRM. Connecte-toi ici avec ton e-mail et ton mot de passe VRM : l’extension sera connectée en même temps.",
   "auth.lier.pasVerifie": "Je n’ai pas pu vérifier la connexion avec {nom}. Réessaie les moyens de connexion ci-dessous, ou connecte-toi avec ton e-mail : l’extension sera connectée en même temps.",
   "auth.logoAccueil": "VRM — page d'accueil",
-  "auth.marque.attend": "Ta boutique t'attend.",
+  "auth.marque.attend": "Ta boutique t’attend.",
   "auth.marque.bienvenue": "Bienvenue sur VRM.",
   "auth.marque.espace": "Ton espace de revendeur.",
   "auth.marque.revoir": "Content de te revoir.",
@@ -2567,6 +2570,7 @@ export default {
   ...ecran_brancher,
   ...ecran_etat_comptes,
   ...ecran_connexions_ext,
+  ...tout_supprimer,
   ...ecran_agir,
   ...ecran_favoris_pilote,
   ...ecran_messagesPro,

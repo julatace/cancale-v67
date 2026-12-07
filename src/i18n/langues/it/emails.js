@@ -160,4 +160,6 @@ export default {
   "emails.arelier.jamais": "Nessuna e-mail ricevuta",
   "emails.arelier.feuille": "Account da collegare",
   "emails.arelier.pourquoi": "Una volta collegata, VRM legge codici ed etichette.",
+  "emails.ref.suivi": "Tracking",
+  "emails.ref.commande": "Ordine",
 };

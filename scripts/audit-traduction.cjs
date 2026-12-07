@@ -78,7 +78,9 @@ const MIGRES = [
   ['src/main.jsx', ['DernierFilet']],
   ['src/App.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux', 'titreEcran', 'SideBar']],
   // (4 déc.) La connexion a quitté App.jsx : sans cette ligne, F1 ne la regardait plus (le --prouve réparé l'a montré).
-  ['src/ecrans/Connexion.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux']],
+  ['src/ecrans/Connexion.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux',
+    // (7 déc., fix-premiere-connexion) l'écran du code de double vérification et les erreurs de connexion/inscription.
+    'PorteMfa', 'authSignIn', 'authSignUp', 'authConfirmFromLink']],
   ['src/ecrans/Reglages.jsx', ['LangueSetting', 'SettingsScreen:groupes', 'ImpressionBordereaux', 'nomPapier',
     // (24 nov., textes-restes) Paramètres → Mon compte → Appareils connectés : sessions, boutons, confirmations.
     'AppareilsConnectes', 'seDeconnecterPartout', 'deconnecterLesAutres', 'quandCourt']],

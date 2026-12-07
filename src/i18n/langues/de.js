@@ -1,5 +1,6 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
 import ecran_filtre_sites_comptes from './de/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
+import ecran_connexion_erreurs from './de/connexionErreurs.js';   // (7 déc., fix-premiere-connexion) erreurs de connexion, écran du code
 import ecran_achats_vitrine from './de/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './de/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './de/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
@@ -64,6 +65,7 @@ import ecran_stats_panorama from './de/statsPanorama.js';   // (1er déc.) Stati
 import ecran_garde_fraicheur from './de/gardeFraicheur.js';   // (1er déc.) un flux cassé dit une fois, « données du … »
 import ecran_messagesPro from './de/messagesPro.js';   // (24 nov.) la conversation refaite
 import ecran_connexions_ext from './de/connexions.js';   // (24 nov.) « Connexions de l'extension »   // (22 nov., ext. 5.436) « Mes comptes » à distance
+import tout_supprimer from './de/toutSupprimer.js';   // (1er déc.) « Tout supprimer » un compte Vinted
 import ecran_apresFinale from './de/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './de/styleClarte.js';
 import ecran_moinsTexte from './de/moinsTexte.js';
@@ -209,6 +211,7 @@ import ecran_espace_demo from './de/espaceDemo.js';   // (5 déc.) l'espace dém
 import ecran_objectif_reste from './de/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 export default {
   ...ecran_filtre_sites_comptes,
+  ...ecran_connexion_erreurs,
   ...ecran_achats_vitrine,
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
@@ -506,7 +509,7 @@ export default {
   "auth.cgu.3": " und nimmst Kenntnis von der ",
   "auth.cgu.4": "Datenschutzerklärung",
   "auth.champ.email": "E-Mail-Adresse",
-  "auth.champ.emailPlaceholder": "E-Mail",
+  "auth.champ.emailPlaceholder": "du@beispiel.de",
   "auth.champ.facultatif": "(optional)",
   "auth.champ.mdp": "Passwort",
   "auth.champ.nouveauMdpPlaceholder": "Neues Passwort (mind. 8 Zeichen)",
@@ -2562,6 +2565,7 @@ export default {
   ...ecran_brancher,
   ...ecran_etat_comptes,
   ...ecran_connexions_ext,
+  ...tout_supprimer,
   ...ecran_agir,
   ...ecran_favoris_pilote,
   ...ecran_messagesPro,

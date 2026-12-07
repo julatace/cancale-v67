@@ -24,6 +24,7 @@ import { CLE_CONTROLE, CLE_CONTROLE_INSTALLATION, numerosEnDouble, comptesPasRel
 import { enLigneDesLignes } from './enligne-regle.js';
 import { classifyOrderStatus, compteEcarte, ymDeTs } from './ventes-regle.js';
 import { minuitParis } from './bilan-semaine.js';
+import { bilansRetenus } from './bilan-coherence.js';
 
 const objetJson = (v) => {
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { return undefined; } }
@@ -59,7 +60,12 @@ export function ajouterMasquees(parNum, { lignesL, lignesP, supp, fiches, retire
 // `ecrire(id, data)` : l'`ecrireDedup` du cron (vrai si la base a confirmé).
 // (15 nov., lot fiabilite-auto) `lireBilan` : la lecture des ventes du bilan (api/ship-reminders.js
 // `lireDonneesBilan`) ; `calculer` : `calculerBilan` (api/_lib/bilan-semaine.js). Absents ⇒ « pas su ».
-export async function controleVendeur({ lireTout, ecrire, maintenant = Date.now(), lireBilan = null, calculer = null }) {
+// (7 déc.) `lireRetenus` : la ligne `vrm_bilans_retenus` (api/_lib/bilan-coherence.js, `getRow` du cron : objet · null ·
+// undefined = pas su). Les bilans retenus par le garde-fou (« — » pour les ventes à côté d'une activité prouvée) sont un
+// écart à corriger : contrôle `bilan-retenu`. Absente ⇒ « pas su ».
+export async function controleVendeur({ lireTout, ecrire, maintenant = Date.now(), lireBilan = null, calculer = null, lireRetenus = null }) {
+  let retenus;
+  try { retenus = typeof lireRetenus === 'function' ? await lireRetenus() : undefined; } catch (_) { retenus = undefined; }
   const [mainL, vL, vP, vS, comptesL, panneau, etats, noirs, captures, widgetL, avantL, bilan, autresL] = await Promise.all([
     lireTout('app_data?id=eq.main&select=fiches:data->vinted_annonce_numeros,retirees:data->vrm_annonces_retirees,masques:data->vinted_accounts_hidden'
       // (15 nov.) la liste des N°, les N° posés sur une vente et ses liens, les publications du mois (projetées)
@@ -200,6 +206,9 @@ export async function controleVendeur({ lireTout, ecrire, maintenant = Date.now(
     const r = src ? ecartsTotaux({ src, sourceAt, widget, urssaf, benefice: bn == null ? null : { at: bAt, n: bn }, ym }) : { passu: 'calcul impossible' };
     if (r.passu) raisons['totaux-mois'] = r.passu; else valeurs['totaux-mois'] = r.ecarts;
   }
+  // 8. (7 déc.) Les bilans RETENUS par le garde-fou (semaine par e-mail, mois par e-mail, notification du dimanche).
+  valeurs['bilan-retenu'] = bilansRetenus(retenus, maintenant);
+  if (valeurs['bilan-retenu'] == null) raisons['bilan-retenu'] = 'tes bilans n’ont pas pu être lus';
   const data = resultatControle(valeurs, raisons, maintenant, details, { pool: poolN, poolMax: poolN == null ? avant : Math.max(poolN, avant == null ? 0 : avant) });
   const ecrit = await ecrire(CLE_CONTROLE, data);
   // La réponse du cron : des NOMBRES seulement.
