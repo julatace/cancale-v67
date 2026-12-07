@@ -113,6 +113,7 @@ import ecran_republie_telephone from './de/republie-telephone.js';   // (15 nov.
 import ecran_securite_ventes from './de/securite-ventes.js';   // (15 nov.) Sécurité des ventes : arnaque, où vendre, anneau
 import ecran_parcours_nouveau from './de/parcoursNouveau.js';   // (15 nov.) le parcours d'un nouveau, « Nouveaux comptes », le suivi d'un signalement   // (15 nov.) Paramètres rangés en dix catégories
 import ecran_idees29 from './de/idees29.js';   // (29 nov., lot idees-29) calculette du prix mini, Stock par pointure, « sans photo »
+import ecran_confiance_clients from './de/confiance.js';   // (16 nov.) confiance des clients
 import ecran_idees from './de/idees.js';   // (14 nov., idées 154, 157, 158) ligne de temps, autre taille, meilleure heure
 import ecran_ventes from './de/ventes.js';
 import ecran_commun from './de/commun.js';
@@ -202,6 +203,7 @@ import ecran_baisse_prop from './de/baisseProp.js';   // (1er déc., lot baisse-
 import ecran_avis_recus from './de/avisRecus.js';   // (1er déc., lot avis-recus)
 import ecran_parite_app from './de/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 import ecran_espace_demo from './de/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
+import ecran_objectif_reste from './de/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 export default {
   ...ecran_filtre_sites_comptes,
   ...ecran_achats_vitrine,
@@ -530,6 +532,7 @@ export default {
   "auth.delai.bouton": "Aus Sicherheitsgründen geht eine neue E-Mail erst gleich raus. Schau in dein Postfach (und den Spam): Die letzte ist vielleicht schon da.",
   "auth.delai.secondes": { one: "Aus Sicherheitsgründen geht eine neue E-Mail erst in {n} Sekunde raus. Schau in dein Postfach (und den Spam): Die letzte ist vielleicht schon da.", other: "Aus Sicherheitsgründen geht eine neue E-Mail erst in {n} Sekunden raus. Schau in dein Postfach (und den Spam): Die letzte ist vielleicht schon da." },
   "auth.err.court": "Das Passwort braucht mindestens 8 Zeichen.",
+  "auth.err.mdpDoubleVerif": "Dein Konto hat die Zwei-Schritt-Verifizierung: Fordere die E-Mail „Passwort vergessen“ erneut an und öffne sie, sie fragt nach deinem Code.",
   "auth.err.demande": "Die Anfrage wurde nicht bestätigt. Versuch es gleich nochmal.",
   "auth.err.email": "Gib deine E-Mail ein.",
   "auth.err.envoiLien": "Der Link-Versand ist nicht bestätigt. Versuch es in ein paar Minuten; hast du schon eine E-Mail, nimm den neuesten Link.",
@@ -2575,6 +2578,7 @@ export default {
   ...ecran_accompagnement_demarrage,
   ...ecran_litiges_tous,
   ...ecran_achats_hors_vinted,
+  ...ecran_objectif_reste,
   ...ecran_parcours_nouveau,
   ...ecran_stock_rangement,
   ...ecran_stock_etiquetage,
@@ -2633,4 +2637,5 @@ export default {
   ...ecran_parite_app,
   ...ecran_espace_demo,
   ...ecran_choix_compte,
+  ...ecran_confiance_clients,
 };

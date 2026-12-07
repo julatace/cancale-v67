@@ -320,7 +320,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
         m.h.t += 15 * 60000;
         const ap = await m.call('apercu'); await m.call('lancer', { selection: ['jn0', 'jn1'], reglages: ap.body.apercu.reglages });
         const s1 = await m.call('suivant'); const tr = s1.body.travail;
-        await m.call('consommer', { jeton: tr.jeton, version: '5.459.1' });
+        await m.call('consommer', { jeton: tr.jeton, version: '5.561.0' });
         // L'offre partie, le worker meurt : son attente « offre → message » reste dans le stockage (la vraie forme posée par attendreOffreMessage).
         // 5.476 (`favorispage`) : l'attente de la page porte le n° de la conversation ; son uuid a été retenu quand la page l'a ouverte.
         m.f.store.vrmFavoriAttente = { [tr.jeton]: { uid: '123', convId: '7000000', texte: 'Bonjour, je te propose 49,50 € !', variante: 1, itemId: m.ITEMS[0], recipientId: m.ACH[0], jusqua: m.h.t + 5000, s: 5, v: '5.476.0' } };

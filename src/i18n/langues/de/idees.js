@@ -104,7 +104,7 @@ export default {
   "ia.vm.paiement.autre": "Andere",
   "ia.vm.dateLib": "Verkauft am",
   "ia.vm.dateAutre": "Verkauft am {jour} · ändern",
-  "ia.vm.regle": "Keine Auszahlung einer Plattform: als verkauft und eingenommen am {jour} gezählt.",
+  "ia.vm.regle": "Keine Auszahlung einer Plattform: als verkauft und erhalten am {jour} gezählt.",
   "ia.vm.fauxPrix": "Ein Preis in Euro, zum Beispiel 45 oder 45,50.",
   "ia.vm.fauxDate": "Ein vergangenes Datum.",
   "ia.vm.fauxCompris": "Nicht verstanden: nichts wurde gespeichert.",

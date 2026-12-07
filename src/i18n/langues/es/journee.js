@@ -19,7 +19,7 @@ export default {
   "journee.verifier": "Por revisar",
   "journee.sansDoute": "Probablemente",
   "journee.chezVendeurComptes": "en casa del vendedor — no contados en «por recoger».",
-  "journee.ceuxCiOnt": { one: " Este aún tiene un código o QR: quizá siga en el punto de recogida.", other: "Estos aún tienen un código o QR: quizá sigan en el punto de recogida." },
+  "journee.ceuxCiOnt": { one: " Este aún tiene un código o QR: quizá siga en el punto de recogida.", other: " Estos aún tienen un código o QR: quizá sigan en el punto de recogida." },
   "journee.retirer": "Por recoger",
   "journee.modeRelais": "Modo punto de recogida",
   "journee.colis2": "Paquete {transporteur}",
@@ -185,7 +185,7 @@ export default {
   "journee.montreCacheRange": "Muestra, oculta y ordena tus tarjetas",
   // ── App.jsx
   "journee.aucunColisEnvoyer3": "Ningún paquete que enviar {quand}.",
-  "journee.ceuxCiOnt": { one: " Este todavía tiene un código o un QR: quizá siga en el punto de recogida.", other: "Estos todavía tienen un código o un QR: quizá sigan en el punto de recogida." },
+  "journee.ceuxCiOnt": { one: " Este todavía tiene un código o un QR: quizá siga en el punto de recogida.", other: " Estos todavía tienen un código o un QR: quizá sigan en el punto de recogida." },
   "journee.aucunColisRetirer3": "Ningún paquete que recoger {quand}.",
   "journee.colis4": "{x} paquetes",
   "journee.ventesDetailCompte": { one: "{n} venta · detalle por cuenta", other: "{n} ventas · detalle por cuenta" },

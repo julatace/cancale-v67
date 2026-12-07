@@ -19,7 +19,7 @@ export default {
   "journee.verifier": "To check",
   "journee.sansDoute": "Probably",
   "journee.chezVendeurComptes": "with the seller — not counted in “to pick up”.",
-  "journee.ceuxCiOnt": { one: " This one still has a code or QR: it may still be at the pickup point.", other: "These still have a code or QR: they may still be at the pickup point." },
+  "journee.ceuxCiOnt": { one: " This one still has a code or QR: it may still be at the pickup point.", other: " These still have a code or QR: they may still be at the pickup point." },
   "journee.retirer": "To pick up",
   "journee.modeRelais": "Pickup mode",
   "journee.colis2": "Parcel {transporteur}",
@@ -185,7 +185,7 @@ export default {
   "journee.montreCacheRange": "Show, hide and arrange your cards",
   // ── App.jsx
   "journee.aucunColisEnvoyer3": "No parcel to send {quand}.",
-  "journee.ceuxCiOnt": { one: " This one still has a code or a QR: it may still be at the pickup point.", other: "These still have a code or a QR: they may still be at the pickup point." },
+  "journee.ceuxCiOnt": { one: " This one still has a code or a QR: it may still be at the pickup point.", other: " These still have a code or a QR: they may still be at the pickup point." },
   "journee.aucunColisRetirer3": "No parcel to pick up {quand}.",
   "journee.colis4": "{x} parcels",
   "journee.ventesDetailCompte": { one: "{n} sale · breakdown by account", other: "{n} sales · breakdown by account" },

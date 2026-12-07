@@ -104,7 +104,7 @@ export default {
   "ia.vm.paiement.autre": "Altro",
   "ia.vm.dateLib": "Venduto il",
   "ia.vm.dateAutre": "Venduto il {jour} · cambia",
-  "ia.vm.regle": "Nessun pagamento da una piattaforma: contato venduto e incassato il {jour}.",
+  "ia.vm.regle": "Nessun pagamento da una piattaforma: contato venduto e ricevuto il {jour}.",
   "ia.vm.fauxPrix": "Un prezzo in euro, per esempio 45 o 45,50.",
   "ia.vm.fauxDate": "Una data passata.",
   "ia.vm.fauxCompris": "Non capito: non è stato salvato nulla.",

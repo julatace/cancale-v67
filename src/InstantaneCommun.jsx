@@ -13,7 +13,8 @@
 //    · `GesteVerification` : le mot de tout geste tant que rien n'est relu.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { ageTexte } from './instantaneEcran.js';
+import { tr } from './i18n/index.js';
+import { heureCopie } from './copieEcran.js';
 import { BarreObjectif } from './design/CarteStats.jsx';
 import { estEuros } from './objectifMois.js';
 import './styles-journee-instantanee.css';
@@ -30,7 +31,8 @@ const TITRE_MENTION = 'Les chiffres de ta dernière visite sur cet appareil. Ils
 export function MentionInstantane({ age, className, prefixe = 'data-ji' }) {
   return (
     <span className={className} {...{ [prefixe + '-mention']: '' }} role="status" title={TITRE_MENTION}>
-      <span className="vrm-ji-point" aria-hidden="true"/>Mis à jour {ageTexte(age)}
+      {/* (1er déc., chargement sans écran vide) « Vu à hh:mm » — l'heure de l'instantané (montré le jour même) */}
+      <span className="vrm-ji-point" aria-hidden="true"/><span data-copie-heure={heureCopie(Date.now() - (Number(age) || 0))}>{tr('natif.copie.vuA', { heure: heureCopie(Date.now() - (Number(age) || 0)) })}</span>
     </span>
   );
 }

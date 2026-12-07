@@ -129,6 +129,8 @@ import { statutPourSante, relancerSondesSiVieilles, oublierStatutPublic } from '
 import { lireSondeCaptures, capturesPubliques, capturesProprietaire } from './_lib/sonde-captures.js';
 import { sendPushToAll, pushConfigure } from './_lib/push.js';
 import { contexteVendeur } from './_lib/owner.js';
+import { prendreDebitPublic, refuserTropVite } from './_lib/debit-vendeur.js';   // (16 nov.) liens publics à jeton
+import { verrouCheckout, MESSAGES_VERROU } from './_lib/checkout-unique.js';   // (16 nov., H19)
 import { freinFork } from './_lib/frein-fork.js';   // (12 nov., M54)
 import { lireJetonBilan, lireChoixBilan, ecrireChoixBilan, lireEnvoisBilan, choixEffectif } from './_lib/bilan-mois.js';
 import { envoyerMailEssai } from './_lib/mail-essai.js';
@@ -458,7 +460,12 @@ export function evenementDUnAncienAbonnement(avant, ligne) {
 //    Ligne absente ⇒ une INSERTION simple : créée entre-temps ⇒ 409 (23505) ⇒ relu.
 //    Aucune migration : PATCH filtré de PostgREST.
 export const conditionStatut = (avant) => `evenement_ts=eq.${encodeURIComponent(String(avant.evenement_ts))}&${avant.maj == null ? 'maj=is.null' : `maj=eq.${encodeURIComponent(String(avant.maj))}`}`;
-export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5 } = {}) {
+// (7 déc., lot serveur) `provisoire` : l'écriture d'une ROUTE (Résilier, Reprendre) depuis la réponse de Stripe.
+//    Elle ne prend PAS l'heure du serveur comme heure d'événement : l'événement Stripe de ce même geste est créé
+//    AVANT la réponse (S), la route écrivait S+1, et le webhook de S était « plus-ancien » ⇒ l'e-mail de
+//    résiliation (sa seule voie d'envoi, art. L215-1-1) ne partait jamais. La ligne garde l'`evenement_ts` déjà
+//    rangé : le webhook de S passe ensuite (`ignore` absent) et envoie la confirmation.
+export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5, provisoire = false } = {}) {
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   if (!SERVICE) return { ok: false, code: 'sans-cle' };
   const h = { ...sbCle(SERVICE), 'Content-Type': 'application/json' };
@@ -473,7 +480,7 @@ export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5 } = {
       const j = await r.json();
       if (!Array.isArray(j)) return { ok: false, code: 'lecture' };
       avant = j[0] || null;
-      if (avant && Number(avant.evenement_ts) > evenementTs) return { ok: true, ignore: 'plus-ancien' };
+      if (avant && !provisoire && Number(avant.evenement_ts) > evenementTs) return { ok: true, ignore: 'plus-ancien' };
       if (evenementDUnAncienAbonnement(avant, ligne)) return { ok: true, ignore: 'ancien-abonnement' };
     } catch (_) { return { ok: false, code: 'lecture' }; }
     // Depuis quand le prélèvement échoue : la base laisse 14 jours (Stripe
@@ -487,7 +494,7 @@ export async function ecrireStatut(owner, ligne, evenementTs, { essais = 5 } = {
     try {
       // Rend la réponse ; `rangee` : vrai si la base a écrit, faux si devancé.
       const ecrire = async (l) => {
-        const corps = { ...l, impaye_depuis, evenement_ts: evenementTs, maj: new Date().toISOString() };
+        const corps = { ...l, impaye_depuis, evenement_ts: provisoire ? (avant ? avant.evenement_ts : 0) : evenementTs, maj: new Date().toISOString() };
         if (avant) {
           const w = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?owner=eq.${encodeURIComponent(owner)}&${conditionStatut(avant)}&select=owner`, {
             method: 'PATCH', headers: { ...h, Prefer: 'return=representation' }, body: JSON.stringify(corps),
@@ -562,6 +569,26 @@ async function proprietaireDe(sub, client) {
     if (!Array.isArray(j)) return undefined;
     return (j[0] && j[0].owner) || '';
   } catch (_) { return undefined; }
+}
+
+// (7 déc., lot serveur) LE PROPRIÉTAIRE D'UNE FACTURE. La ligne `abonnements` (client Stripe → owner) d'abord ;
+// si elle n'existe pas ENCORE (le 1er `invoice.paid` arrive souvent avant `customer.subscription.created`, Stripe
+// ne garantit aucun ordre), le propriétaire que VRM a lui-même posé dans `subscription_data.metadata.owner` au
+// paiement et que Stripe recopie sur la facture (`parent.subscription_details.metadata`, ou
+// `subscription_details.metadata` selon la version de l'API) — la même source que `proprietaireDe(sub)` pour un
+// événement d'abonnement. Avant, ce cas répondait 200 « sans-propriétaire » : Stripe ne rejouait jamais, la
+// commission partenaire, les 20 % du parrain et le reçu de la 1re facture étaient perdus.
+export const metadonneesFacture = (obj) => {
+  const p = obj && obj.parent && obj.parent.subscription_details && obj.parent.subscription_details.metadata;
+  if (p && typeof p === 'object') return p;
+  const s = obj && obj.subscription_details && obj.subscription_details.metadata;
+  return s && typeof s === 'object' ? s : null;
+};
+async function proprietaireFacture(obj, client) {
+  const owner = await proprietaireDe(null, client);
+  if (owner !== '') return owner;
+  const meta = metadonneesFacture(obj);
+  return meta ? proprietaireDe({ metadata: meta }, '') : '';
 }
 
 // ── Essai gratuit : UNE seule fois par e-mail ET par compte Vinted ──────────
@@ -724,7 +751,7 @@ async function webhook(req, res) {
     // mois à chacun (api/_lib/parrainage.js). Le vendeur vient de NOTRE table
     // (client Stripe → owner), jamais d'un champ de la facture.
     const client = typeof obj.customer === 'string' ? obj.customer : (obj.customer && obj.customer.id) || '';
-    const owner = await proprietaireDe(null, client);
+    const owner = await proprietaireFacture(obj, client);
     if (owner === undefined) return repondre(res, 503, { erreur: 'propriétaire pas su', reessayer: true });
     if (!owner) { console.warn('[stripe] invoice.paid sans propriétaire VRM', String(obj.id || '').slice(0, 40)); return repondre(res, 200, { recu: true, ignore: 'sans-proprietaire' }); }   // (11 nov., B133) journalisé
     // (25 nov.) Le mois offert devient UNE SEMAINE offerte (au parrain et au filleul, au 1er paiement réel).
@@ -746,7 +773,7 @@ async function webhook(req, res) {
     // (1er déc., lot mails-cycle) LE PAIEMENT A ÉCHOUÉ : l'e-mail du jour J (1er essai raté seulement ; Stripe réessaie
     // ensuite, les rappels J+3 / J+7 partent du cron). Le statut, lui, arrive par customer.subscription.updated.
     const client = typeof obj.customer === 'string' ? obj.customer : (obj.customer && obj.customer.id) || '';
-    const owner = await proprietaireDe(null, client);
+    const owner = await proprietaireFacture(obj, client);
     if (owner === undefined) return repondre(res, 503, { erreur: 'propriétaire pas su', reessayer: true });
     if (!owner) return repondre(res, 200, { recu: true, ignore: 'sans-proprietaire' });
     await mailCycleBorne(() => mailDuWebhook({ type, obj, owner, livemode: !!ev.livemode }));
@@ -755,7 +782,7 @@ async function webhook(req, res) {
     // (25 nov.) Une heure avant la facture d'un abonné : ses gains de parrain DUS (mode crédit) partent
     // sur son solde, déduits de CETTE facture. Pas su ⇒ 503 (Stripe rejoue) ; rien à faire ⇒ 200.
     const client = typeof obj.customer === 'string' ? obj.customer : (obj.customer && obj.customer.id) || '';
-    const owner = await proprietaireDe(null, client);
+    const owner = await proprietaireFacture(obj, client);
     if (owner === undefined) return repondre(res, 503, { erreur: 'propriétaire pas su', reessayer: true });
     if (!owner) return repondre(res, 200, { recu: true, ignore: 'sans-proprietaire' });
     const r = await reglerGains(owner);
@@ -1010,6 +1037,10 @@ async function checkout(req, res) {
     //    journaux ci-dessus et sur la carte « Mon compte » du propriétaire.
     return repondre(res, 503, { erreur: 'prix-cgv', message: "Le paiement n'est pas encore ouvert : rien n'a été prélevé. Réessaie plus tard." });
   }
+  // (16 nov., H19) Stripe RELU avant d'ouvrir : un abonnement vivant, ou un paiement qui vient
+  // d'aboutir ⇒ refus ; une autre session encore ouverte (autre onglet) ⇒ expirée. Pas su ⇒ rien.
+  { const v = await verrouCheckout({ stripe: stripeApi, owner: u.id, client: (ligne && ligne.client_stripe) || '', email: u.email ? normEmail(u.email) : '' });
+    if (!v.ok) { const m = MESSAGES_VERROU[v.raison] || MESSAGES_VERROU['pas-su']; return repondre(res, m.status, { erreur: m.erreur, message: m.message }); } }
   // Essai gratuit 7 jours — UNE seule fois par e-mail ET par compte Vinted.
   // `false` = éligible ; `true` = déjà utilisé ; `null` = pas su ⇒ pas d'essai.
   const idsVinted = await lireVintedIds(u.id);
@@ -1551,7 +1582,7 @@ async function resilier(req, res, reprendre) {
   // Le webhook mettra la ligne à jour ; on l'écrit aussi tout de suite, depuis
   // la réponse de Stripe elle-même, pour que l'écran rouvert dise juste. Une
   // écriture ratée ici n'est pas grave : le webhook la refera.
-  await ecrireStatut(u.id, ligneDeLAbonnement(r.data, !!r.data.livemode), Math.floor(Date.now() / 1000)).catch(() => {});
+  await ecrireStatut(u.id, ligneDeLAbonnement(r.data, !!r.data.livemode), Math.floor(Date.now() / 1000), { provisoire: true }).catch(() => {});
   const l = ligneDeLAbonnement(r.data, !!r.data.livemode);
   return repondre(res, 200, { ok: true, annuleFinPeriode: l.annule_fin_periode, finPeriode: l.fin_periode });
 }
@@ -1640,16 +1671,23 @@ async function appareils(req, res) {
   }
   // (10 nov., lot H) « Nouvel appareil » : l'app le demande à chaque ouverture (api/_lib/appareil-nouveau.js).
   if (req.method === 'POST' && corps.action === 'verifier') {
-    const v = await verifierNouvelAppareil({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', user: u, pousser: (notif) => contexteVendeur.run({ owner: u.id }, () => sendPushToAll(notif)) });
+    // (16 nov., confiance-clients) + l'e-mail au titulaire, par la voie des relances SEULEMENT si elle est configurée.
+    const cm = configurationRelances(process.env);
+    const envoyerMail = cm.pret ? (m) => envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cm.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE, de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: m.a, sujet: m.sujet, texte: m.texte, html: m.html, entetes: { 'Auto-Submitted': 'auto-generated' } }) : null;
+    const v = await verifierNouvelAppareil({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', user: u, pousser: (notif) => contexteVendeur.run({ owner: u.id }, () => sendPushToAll(notif)), envoyerMail });
     return repondre(res, v.status, v.body);
   }
   const r = await traiterAppareils({ base: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '', user: u, jeton: jetonDe(req), methode: req.method, corps });
+  // (16 nov., confiance-clients) La liste dit comment une nouvelle connexion est signalée (e-mail configuré ou non).
+  if (req.method === 'GET' && r.status === 200 && r.body && typeof r.body === 'object') r.body.alerteEmail = configurationRelances(process.env).pret;
   return repondre(res, r.status, r.body);
 }
 // (10 nov., lot H) « Échéances dans l'agenda » (api/_lib/agenda-ics.js) : le calendrier
 // par le jeton seul (`f`, réécrit depuis /agenda/<jeton>.ics), le réglage sur SA session.
 async function agenda(req, res) {
   const fichier = req.query && req.query.f != null ? String(req.query.f) : null;
+  // (16 nov.) Lien public à jeton : un débit par adresse et par jeton, AVANT toute lecture.
+  if (fichier != null) { const d = prendreDebitPublic('agenda', req, fichier); if (!d.ok) return refuserTropVite(res, d); }
   let user = null, corps = null;
   if (fichier == null) {
     user = await vendeurExige(req, res);
@@ -1672,6 +1710,7 @@ async function agenda(req, res) {
 //   GET  + session                  ⇒ ses liens ; POST + session { action: 'creer' | 'revoquer' }.
 async function catalogue(req, res) {
   const jeton = req.query && req.query.j != null ? String(req.query.j) : null;
+  if (jeton != null) { const d = prendreDebitPublic('catalogue', req, jeton); if (!d.ok) return refuserTropVite(res, d); }   // (16 nov.)
   let user = null, corps = null;
   if (jeton == null) {
     user = await vendeurExige(req, res);
@@ -1696,6 +1735,7 @@ async function catalogue(req, res) {
 // compta projetée) ; sinon la session du vendeur (créer, publier, couper). Règle : api/_lib/comptable-lien.js.
 async function comptable(req, res) {
   const jeton = req.query && req.query.j != null ? String(req.query.j) : null;
+  if (jeton != null) { const d = prendreDebitPublic('comptable', req, jeton); if (!d.ok) return refuserTropVite(res, d); }   // (16 nov.)
   let user = null, corps = null;
   if (jeton == null) {
     user = await vendeurExige(req, res);
@@ -2061,7 +2101,7 @@ async function annulerSuppression(req, res) {
     const ligne = await ligneDe(req);
     const r = ligne === undefined ? { etat: 'pas-su' } : await reprendreAbonnement({ ligne, owner: u.id, stripe: stripeApi, pret: stripePret });
     abonnement = r.etat;
-    if (r.sub) await ecrireStatut(u.id, ligneDeLAbonnement(r.sub, !!r.sub.livemode), Math.floor(Date.now() / 1000)).catch(() => {});
+    if (r.sub) await ecrireStatut(u.id, ligneDeLAbonnement(r.sub, !!r.sub.livemode), Math.floor(Date.now() / 1000), { provisoire: true }).catch(() => {});
   }
   const abo = abonnement === 'repris' ? ' Ton abonnement continue comme avant.'
     : abonnement === 'pas-su' ? ' Ton abonnement reste résilié pour la fin de la période : reprends-le dans Paramètres → Abonnement.'

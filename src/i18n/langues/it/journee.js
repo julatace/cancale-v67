@@ -19,7 +19,7 @@ export default {
   "journee.verifier": "Da verificare",
   "journee.sansDoute": "Probabilmente",
   "journee.chezVendeurComptes": "dal venditore — non contati in «da ritirare».",
-  "journee.ceuxCiOnt": { one: " Questo ha ancora un codice o QR: forse è ancora al punto di ritiro.", other: "Questi hanno ancora un codice o QR: forse sono ancora al punto di ritiro." },
+  "journee.ceuxCiOnt": { one: " Questo ha ancora un codice o QR: forse è ancora al punto di ritiro.", other: " Questi hanno ancora un codice o QR: forse sono ancora al punto di ritiro." },
   "journee.retirer": "Da ritirare",
   "journee.modeRelais": "Modalità ritiro",
   "journee.colis2": "Pacco {transporteur}",
@@ -185,7 +185,7 @@ export default {
   "journee.montreCacheRange": "Mostra, nascondi e ordina le schede",
   // ── App.jsx
   "journee.aucunColisEnvoyer3": "Nessun pacco da spedire {quand}.",
-  "journee.ceuxCiOnt": { one: " Questo ha ancora un codice o un QR: forse è ancora al punto di ritiro.", other: "Questi hanno ancora un codice o un QR: forse sono ancora al punto di ritiro." },
+  "journee.ceuxCiOnt": { one: " Questo ha ancora un codice o un QR: forse è ancora al punto di ritiro.", other: " Questi hanno ancora un codice o un QR: forse sono ancora al punto di ritiro." },
   "journee.aucunColisRetirer3": "Nessun pacco da ritirare {quand}.",
   "journee.colis4": "{x} pacchi",
   "journee.ventesDetailCompte": { one: "{n} vendita · dettaglio per account", other: "{n} vendite · dettaglio per account" },

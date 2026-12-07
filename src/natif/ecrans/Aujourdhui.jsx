@@ -141,7 +141,20 @@ function ObjectifLigne({ objectif: o, montant }) {
   const texte = tr('v2.obj.texte', { v: o.valeur == null ? '—' : f(o.valeur), c: f(o.cible) });
   const detail = o.etat !== 'lu' || o.pct == null ? (o.raison || tr('v2.jour.lecture'))
     : o.atteint ? tr('v2.obj.atteint', { pct: o.pct }) : (o.partiel ? tr('journee.moins') + ' ' : '') + tr('v2.obj.detail', { pct: o.pct, j: o.jours, n: o.jours });
-  return <Progression pct={o.etat === 'lu' ? o.pct : null} texte={texte} detail={detail} onClick={o.ouvrir} attrs={{ 'data-v2-objectif': o.etat, 'data-v2-objectif-pct': o.pct == null ? '' : String(o.pct) }}/>;
+  // (23 nov., lot objectif-mois) CE QUI RESTE : « encore 760 € · ≈ 8 ventes moyennes » (src/objectifMois.js `resteEnVentes`),
+  // « au plus » sur un « au moins » ; les ventes sans prix d'achat NOMMÉES. Pas su ⇒ rien (jamais un reste inventé).
+  const reste = o.etat === 'lu' && !o.atteint && o.reste != null ? [
+    tr(o.resteAuPlus ? 'objr.resteAuPlus' : 'objr.reste', { reste: f(o.reste) }),
+    o.ventesRestantes != null ? tr(o.ventesAuPlus ? 'objr.ventesAuPlus' : 'objr.ventes', { n: o.ventesRestantes }) : '',
+    o.sansPrix > 0 ? tr('objr.sansPrix', { n: o.sansPrix }) : '',
+  ].filter(Boolean).join(' · ') : '';
+  return (
+    <>
+      <Progression pct={o.etat === 'lu' ? o.pct : null} texte={texte} detail={detail} onClick={o.ouvrir} attrs={{ 'data-v2-objectif': o.etat, 'data-v2-objectif-pct': o.pct == null ? '' : String(o.pct), 'data-v2-objectif-type': o.type }}/>
+      {reste ? <p className="n-obj-reste" data-objectif-reste={o.type === 'ventes' ? String(o.reste) : String(Math.round(o.reste * 100))} data-objectif-ventes-restantes={o.ventesRestantes == null ? '' : String(o.ventesRestantes)}
+        data-objectif-sans-prix={String(o.sansPrix || 0)} data-objectif-au-plus={o.resteAuPlus || o.ventesAuPlus ? '1' : '0'}>{reste}</p> : null}
+    </>
+  );
 }
 
 // LE TABLEAU DE BORD (22 nov., chantier style-clarte — Julien : « ici tu peux faire mieux avec des graphiques »).
@@ -152,7 +165,7 @@ function ObjectifLigne({ objectif: o, montant }) {
 const FENETRES = [7, 30, 'mois'];   // (22 nov. soir, maquettes de Julien) 7 j · 30 j · Mois
 function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, onVentes, onSaisirPrix = null, aVenir = null, telephone = false }) {
   const debutMois = (() => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime(); })();
-  const L = !Array.isArray(courbe.jours) ? [] : f === 'mois' ? courbe.jours.filter((x) => x.de >= debutMois) : courbe.jours.slice(-f);
+  const L = !Array.isArray(courbe.jours) ? [] : f === 'mois' ? (Array.isArray(courbe.duMois) ? courbe.duMois : courbe.jours.filter((x) => x.de >= debutMois)) : courbe.jours.slice(-f);
   const W = courbe.fenetres ? courbe.fenetres[f] : null;
   const k = jour == null || jour >= L.length ? L.length - 1 : jour;
   const j = L[k] || null;
@@ -320,7 +333,7 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
 export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
-  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, bas = null, teteDroite = null, onRelier = null, aEcrire = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
+  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, bas = null, teteDroite = null, onRelier = null, aEcrire = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
   const ordinateur = useOrdinateur();
   const [modifier, setModifier] = React.useState(false);
   const [defait, setDefait] = React.useState(null);   // le choix d'avant « Remettre par défaut » (annulable 10 s)
@@ -333,9 +346,10 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   const [objOuvert, setObjOuvert] = React.useState(false);
   const [saisie, setSaisie] = React.useState('');
   const [saisieKo, setSaisieKo] = React.useState(false);
+  const [typeObj, setTypeObj] = React.useState('ca');   // (23 nov., lot objectif-mois) Vendu ou Bénéfice : SON choix
   const choix = cartesChoisies(cartes ? cartes.brut : null);
   const montant = chiffres && chiffres.montant ? chiffres.montant : (x) => String(x);
-  const obj = objectif ? { ...objectif, ouvrir: () => { setSaisie(objectif.cible ? String(objectif.cible) : ''); setSaisieKo(false); setObjOuvert(true); } } : null;
+  const obj = objectif ? { ...objectif, ouvrir: () => { setSaisie(objectif.cible ? String(objectif.cible) : ''); setTypeObj(objectif.type || 'ca'); setSaisieKo(false); setObjOuvert(true); } } : null;
   // Prêt une fois, prêt pour de bon ; une lecture qui ne répond pas n'enferme pas l'écran (10 s, puis « — » là où ce n'est pas su).
   const dejaPret = React.useRef(false);
   const [delai, setDelai] = React.useState(false);
@@ -418,6 +432,10 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
               tonSous: retraits && retraits.premier && retraits.premier.ambre ? 'ambre' : point && point.lieu && nRet > 0 ? 'lieu' : undefined,
               onClick: onRetraits, attrs: { 'data-v2-cj-ligne': 'retirer', 'data-v2-cj-n': nRet == null ? '' : String(nRet), 'data-v2-passe-lieu': point ? point.lieu || '' : '', 'data-v2-passe-code': point && point.code ? point.code : undefined, 'data-v2-alerte': alerteBlocs && alerteBlocs.id === 'retirer' ? 'retirer' : undefined } },
           ]}/>
+          {/* (23 nov., lot calendrier-semaine) « Les 7 prochains jours › » : jour par jour, les envois et les retraits, leurs dates
+              limites lues (estimations dites) — une feuille (src/calendrierSemaine/CalendrierSemaine.jsx), seulement s'il y a un colis. */}
+          {!lecture && semaine && ((n || 0) > 0 || (nRet || 0) > 0) ? <Rangee icone={<Icon name="calendar" size={22}/>} titre={tr('cal.ligne')} sousTitre={tr('cal.ligneSous')}
+            fin="chevron" onClick={semaine.ouvrir} attrs={{ 'data-cal-ouvrir': '' }}/> : null}
           {/* (intégration 21 nov.) La prévision des points relais (ext. 5.411, relais-prevision) vivait dans la carte « À retirer » ;
               « Colis » la remplace par défaut (journee-stats) : la même rangée, la même source, ici — sinon elle disparaissait ; jamais deux fois. */}
           {!lecture && retraits && retraits.prevision && !choix.montrees.has('retirer') ? <Rangee icone={<Icon name="truck" size={22}/>} titre={retraits.prevision.phrase} lignes={2} fin="chevron" onClick={onRetraits}
@@ -714,7 +732,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   const visibles = choix.ordre.filter((k) => choix.montrees.has(k));
   const aAjouter = choix.ordre.filter((k) => !choix.montrees.has(k));
   const libellesListe = { retirer: (x) => tr('v2.perso.retirerX', { x }), ajouter: (x) => tr('v2.perso.ajouterX', { x }), deplacer: (x) => tr('v2.perso.deplacerX', { x }), monter: tr('v2.perso.monter'), descendre: tr('v2.perso.descendre') };
-  const enregistrerObjectif = () => { if (!objectif || !objectif.enregistrer) return; if (objectif.enregistrer(saisie)) setObjOuvert(false); else setSaisieKo(true); };
+  const enregistrerObjectif = () => { if (!objectif || !objectif.enregistrer) return; if (objectif.enregistrer(saisie, typeObj)) setObjOuvert(false); else setSaisieKo(true); };
+  // Les mesures proposées : Vendu et Bénéfice ; un objectif posé ailleurs en ventes ou en reçu garde la sienne.
+  const typesObj = ['ca', 'benefice', ...(objectif && (objectif.type === 'ventes' || objectif.type === 'recu') ? [objectif.type] : [])];
   return (
     <Page titre={titre}
       actions={onScanner && !aPilotage ? <BoutonIcone libelle={tr('v2.scanner')} icone={<Icon name="scan" size={22}/>} onClick={onScanner} attrs={{ 'data-v2-scanner': '' }}/> : null}
@@ -819,8 +839,11 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
       {defait ? <Toast key={defait.id} message={tr('v2.perso.remis')} onAnnuler={() => { poser(defait.ordre, new Set(defait.montrees)); setDefait(null); }} onFin={() => setDefait(null)}/> : null}
       <Feuille ouverte={objOuvert} onFermer={() => setObjOuvert(false)} titre={tr('v2.obj.titre')} detente="moitie"
         pied={<Bouton variante="plein" onClick={enregistrerObjectif} attrs={{ 'data-v2-objectif-enregistrer': '' }}>{tr('v2.obj.enregistrer')}</Bouton>}>
-        <Champ libelle={tr('v2.obj.libelle')} valeur={saisie} onChange={(v) => { setSaisie(v); setSaisieKo(false); }} inputMode="decimal" suffixe="€" attrs={{ 'data-v2-objectif-saisie': '' }}/>
-        {saisieKo ? <Groupe pied={tr('v2.obj.invalide')}/> : null}
+        <div className="n-obj-type" data-v2-objectif-choix={typeObj}>
+          <Segmente libelle={tr('objr.choix')} valeur={typeObj} onChange={(t) => { setTypeObj(t); setSaisieKo(false); }} options={typesObj.map((k) => ({ cle: k, libelle: tr('objr.type.' + k) }))}/>
+        </div>
+        <Champ libelle={typeObj === 'ca' ? tr('v2.obj.libelle') : tr('objr.libelle.' + typeObj)} valeur={saisie} onChange={(v) => { setSaisie(v); setSaisieKo(false); }} inputMode={typeObj === 'ventes' ? 'numeric' : 'decimal'} suffixe={typeObj === 'ventes' ? '' : '€'} attrs={{ 'data-v2-objectif-saisie': '' }}/>
+        {saisieKo ? <Groupe pied={typeObj === 'ventes' ? tr('objr.invalideVentes') : tr('v2.obj.invalide')}/> : null}
         {objectif && objectif.cible && objectif.retirer ? <Groupe><Rangee titre={tr('v2.obj.retirer')} onClick={() => { objectif.retirer(); setObjOuvert(false); }}/></Groupe> : null}
       </Feuille>
     </Page>

@@ -104,7 +104,7 @@ export default {
   "ia.vm.paiement.autre": "Autre",
   "ia.vm.dateLib": "Vendue le",
   "ia.vm.dateAutre": "Vendue le {jour} · changer",
-  "ia.vm.regle": "Pas de versement d’une plateforme : comptée vendue et encaissée le {jour}.",
+  "ia.vm.regle": "Pas de versement d’une plateforme : comptée vendue et reçue le {jour}.",
   "ia.vm.fauxPrix": "Un prix en euros, par exemple 45 ou 45,50.",
   "ia.vm.fauxDate": "Une date passée.",
   "ia.vm.fauxCompris": "Pas compris : rien n’a été noté.",

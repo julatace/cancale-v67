@@ -203,12 +203,17 @@ export function statutTexte(rec) {
   return propre((rec && (rec.statut || rec.groupe || rec.etape)) || '', 80);
 }
 // Le rang d'avancement d'un statut (pour ne jamais reculer à un réimport) : 0 inconnu,
-// 1 payé, 2 en route, 3 à retirer, 4 livré, 5 fini / annulé.
+// 1 payé, 2 en route, 3 à retirer, 4 livré, 4.5 litige (ouvert APRÈS la livraison : il fait
+// avancer « livré », un vieux « livré » ne l'efface pas), 5 fini / annulé.
+// (7 déc.) « valid » seul attrapait « Paiement validé » (rang 4 ⇒ l'achat ne pouvait plus
+// avancer vers « à retirer ») : seul « à valider » veut dire « livré, à confirmer ».
 export function rangStatut(texte) {
   const s = normEntete(texte);
   if (!s) return 0;
   if (/finalis|termin|complet|annul|cancel|rembours|refund/.test(s)) return 5;
-  if (/livr|deliver|valid/.test(s) && !/livraison/.test(s)) return 4;
+  if (/litige|dispute/.test(s)) return 4.5;
+  if (/paiement|payment/.test(s) && !/livr|deliver/.test(s)) return 1;
+  if (/livr|deliver|a valider|to validate|to confirm/.test(s) && !/livraison/.test(s)) return 4;
   if (/disponible|a retirer|pick ?up|point relais|retrait/.test(s)) return 3;
   if (/expedi|transit|route|livraison|ship/.test(s)) return 2;
   if (/pay|prepar|attente|pending/.test(s)) return 1;
@@ -387,6 +392,12 @@ export function commandeDeRec(rec) {
   if (/finalis/i.test(o.status)) o.transaction_user_status = 'completed';
   const su = suiviDeRec(rec); if (su) o._suiviImporte = su;
   if (rec.totalC != null) o._totalImporteC = rec.totalC;
+  else if (rec.prixC != null && (rec.protectionC != null || rec.portC != null)) {
+    // « Prix » sans « Total » mais avec des frais à part : le reçu = prix + protection + port,
+    // seulement si les deux frais sont lus (un frais manquant ⇒ rien de posé, jamais deviné).
+    o._fraisImportesC = (rec.protectionC != null && rec.portC != null) ? rec.protectionC + rec.portC : null;
+    if (o._fraisImportesC != null) o._totalImporteC = rec.prixC + o._fraisImportesC;
+  }
   return o;
 }
 
@@ -422,7 +433,12 @@ export function fusionAchatsImportes(captes, importes, { exclus = null } = {}) {
 // (la règle le refuse d'elle-même : `lot` vrai). Autre devise : la ligne n'existe pas.
 export function ventilationImport(o) {
   if (!o || !o._importe) return null;
-  const c = Number.isSafeInteger(o._totalImporteC) ? o._totalImporteC : centimesCsv(o.price && o.price.amount);
+  // (7 déc.) Sans « Total », « Prix » n'est le reçu que si le fichier ne dit AUCUN frais à part :
+  // une colonne de protection ou de port remplie ⇒ « Prix » est l'article seul (src/prixAchatRecu.js :
+  // jamais posé). Le total se recompose alors seulement si les DEUX frais sont lus.
+  const c = Number.isSafeInteger(o._totalImporteC) ? o._totalImporteC
+    : o._fraisImportesC === undefined ? centimesCsv(o.price && o.price.amount)
+      : null;
   if (!Number.isSafeInteger(c) || c <= 0) return null;
   return { trouve: true, somme: 'juste', paye: c, total: c, source: 'import' };
 }

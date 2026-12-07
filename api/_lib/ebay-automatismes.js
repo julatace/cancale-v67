@@ -125,6 +125,7 @@ export function fraisListing(xml) {
 // La même garde que SON clic (`dejaChezEbay`, api/ebay.js) pour la remise en vente automatique (E4) : chaque compte
 // actif relu avec SON jeton sur SON marché, TOUTES les pages d'ActiveList et de ScheduledList. Rend l'ensemble des
 // N° présents ; `undefined` = pas su (registre, jeton, marché, page illisible, trop de pages) ⇒ rien ne repart.
+const PAGES_ACTIVES_MAX = 10;                                     // (7 déc.) 2 000 annonces en ligne lues au plus
 const pagesConteneur = (xml, nom) => {
   const c = new RegExp('<' + nom + '>([\\s\\S]*?)</' + nom + '>').exec(String(xml || ''));
   if (!c) return 0;                                              // conteneur absent : rien dans cette liste
@@ -222,6 +223,20 @@ export async function passageCompte(k) {
   const ls = await k.client.trading('GetMyeBaySelling', `<ActiveList><Include>true</Include>${pag}</ActiveList>` + (R.relance.actif ? `<UnsoldList><Include>true</Include><DurationInDays>60</DurationInDays>${pag}</UnsoldList>` : ''));
   if (!ls.ok) { bilan.raison = 'liste-pas-lue'; return bilan; }
   const actives = annoncesDe(ls.xml, 'ActiveList') || [];
+  // (7 déc., lot serveur) TOUTES LES PAGES de ses annonces en ligne (200 par page, au plus `PAGES_ACTIVES_MAX`).
+  // Avant, seule la page 1 était lue : une annonce passée en page 2 était tenue pour « plus en ligne » et VRM
+  // effaçait le seuil qu'il y avait posé (E7) — jamais retiré quand il éteint, jamais remonté quand il remonte
+  // son prix mini (eBay acceptait seul sous le nouveau plancher). Liste pas lue en entier ⇒ rien n'est oublié.
+  let activesCompletes = true;
+  const pagesActives = pagesConteneur(ls.xml, 'ActiveList');
+  if (pagesActives === Infinity) activesCompletes = false;
+  for (let p = 2; activesCompletes && p <= pagesActives; p++) {
+    if (p > PAGES_ACTIVES_MAX || tropTard()) { activesCompletes = false; break; }
+    const lp = await k.client.trading('GetMyeBaySelling', `<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>${p}</PageNumber></Pagination></ActiveList>`);
+    const page = lp && lp.ok ? annoncesDe(lp.xml, 'ActiveList') : null;
+    if (!page) { activesCompletes = false; break; }
+    actives.push(...page);
+  }
   const invendues = R.relance.actif ? annoncesDe(ls.xml, 'UnsoldList') : null;
   bilan.lu = true;
   const parId = new Map(actives.map((a) => [a.itemId, a]));
@@ -476,7 +491,7 @@ export async function passageCompte(k) {
     }
     // Une annonce qui n'est plus en ligne (vendue, terminée) : VRM oublie son seuil (eBay l'a fermée avec).
     const perdues = Object.keys(seuilsAvant).filter((id) => !vus.has(id) && !parId.has(id) && obj(seuilsAvant[id]) && seuilsAvant[id].etat !== 'en-cours');
-    if (perdues.length && !arret && !tropTard() && bilan.gestes < GESTES_PASSAGE) await noter((c) => { for (const id of perdues) delete c.seuils[id]; });
+    if (activesCompletes && perdues.length && !arret && !tropTard() && bilan.gestes < GESTES_PASSAGE) await noter((c) => { for (const id of perdues) delete c.seuils[id]; });
   }
   for (const m of ['baisse', 'offres', 'paliers']) delete bilan['_' + m];
   delete bilan._seuil;

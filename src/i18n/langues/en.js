@@ -113,6 +113,7 @@ import ecran_republie_telephone from './en/republie-telephone.js';   // (15 nov.
 import ecran_securite_ventes from './en/securite-ventes.js';   // (15 nov.) Sécurité des ventes : arnaque, où vendre, anneau
 import ecran_parcours_nouveau from './en/parcoursNouveau.js';   // (15 nov.) le parcours d'un nouveau, « Nouveaux comptes », le suivi d'un signalement   // (15 nov.) Paramètres rangés en dix catégories
 import ecran_idees29 from './en/idees29.js';   // (29 nov., lot idees-29) calculette du prix mini, Stock par pointure, « sans photo »
+import ecran_confiance_clients from './en/confiance.js';   // (16 nov.) confiance des clients
 import ecran_idees from './en/idees.js';   // (14 nov., idées 154, 157, 158) ligne de temps, autre taille, meilleure heure
 import ecran_ventes from './en/ventes.js';
 import ecran_commun from './en/commun.js';
@@ -202,6 +203,7 @@ import ecran_baisse_prop from './en/baisseProp.js';   // (1er déc., lot baisse-
 import ecran_avis_recus from './en/avisRecus.js';   // (1er déc., lot avis-recus)
 import ecran_parite_app from './en/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 import ecran_espace_demo from './en/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
+import ecran_objectif_reste from './en/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 export default {
   ...ecran_filtre_sites_comptes,
   ...ecran_achats_vitrine,
@@ -530,6 +532,7 @@ export default {
   "auth.delai.bouton": "For security, a new email can only be sent in a moment. Check your inbox (and spam): the previous one may already be there.",
   "auth.delai.secondes": { one: "For security, a new email can only be sent in {n} second. Check your inbox (and spam): the previous one may already be there.", other: "For security, a new email can only be sent in {n} seconds. Check your inbox (and spam): the previous one may already be there." },
   "auth.err.court": "The password must be at least 8 characters.",
+  "auth.err.mdpDoubleVerif": "Your account has two-step verification: request the “Forgot password” email again and open it, it will ask for your code.",
   "auth.err.demande": "The request couldn’t be confirmed. Try again in a moment.",
   "auth.err.email": "Enter your email.",
   "auth.err.envoiLien": "Sending the link isn’t confirmed. Try again in a few minutes; if you already got an email, use the most recent link.",
@@ -2575,6 +2578,7 @@ export default {
   ...ecran_accompagnement_demarrage,
   ...ecran_litiges_tous,
   ...ecran_achats_hors_vinted,
+  ...ecran_objectif_reste,
   ...ecran_parcours_nouveau,
   ...ecran_stock_rangement,
   ...ecran_stock_etiquetage,
@@ -2633,4 +2637,5 @@ export default {
   ...ecran_parite_app,
   ...ecran_espace_demo,
   ...ecran_choix_compte,
+  ...ecran_confiance_clients,
 };

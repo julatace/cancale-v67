@@ -138,7 +138,8 @@ async function toucher(b) {
   await pg.locator(`[data-glisser-choisi="${T1}"]`).waitFor({ timeout: 20000 }).catch(() => {});
   const vis = (sel) => pg.evaluate((q) => { const e = document.querySelector(q); if (!e) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.height > 1 && r.right > 0 && r.bottom > 0 && r.top < innerHeight && cs.display !== 'none' && cs.visibility !== 'hidden'; }, sel);
   dit(await vis(`[data-glisser-choisi="${T1}"]`), `${nom} · le mode s'ouvre, l'achat CHOISI dans un bandeau fixe en haut`);
-  dit(!(await vis('.vrm-rg-achats')) && await vis('.vrm-rg-cibles'), `${nom} · au téléphone, la liste des ventes / annonces prend la place`);
+  // (2 déc., lot relier-attente) Au téléphone, les deux listes côte à côte (plus d'onglets).
+  dit(await vis('.vrm-rg-achats') && await vis('.vrm-rg-cibles'), `${nom} · au téléphone, les deux listes côte à côte`);
   await pg.screenshot({ path: path.join(SHOTS, `relier-${nom}-choisi.png`) });
   await pg.evaluate(() => document.querySelector('[data-glisser-cible="a:pa1"]').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(200);
   dit(await vis(`[data-glisser-choisi="${T1}"]`), `${nom} · …toujours visible après avoir fait défiler la liste`);
@@ -172,7 +173,7 @@ async function toucher(b) {
   if (await pg.locator('[data-glisser-onglet="cibles"]').count()) { await pg.locator('[data-glisser-onglet="cibles"]').tap(); await pg.waitForTimeout(250); }
   await pg.evaluate(() => document.querySelector('[data-glisser-cible="a:pa1"]').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(200);
   await pg.locator('[data-glisser-cible="a:pa1"]').tap(); await pg.waitForTimeout(250);
-  dit(await vis('[data-glisser-choisi="a:pa1"]') && !(await vis('.vrm-rg-cibles')), `${nom} · dans l'autre sens : l'annonce choisie (bandeau), la liste des achats prend la place`);
+  dit(await vis('[data-glisser-choisi="a:pa1"]') && await vis('.vrm-rg-achats'), `${nom} · dans l'autre sens : l'annonce choisie (bandeau), la liste des achats à côté`);
   await pg.evaluate((t) => document.querySelector(`[data-glisser-achat="${t}"]`).scrollIntoView({ block: 'center' }), T1); await pg.waitForTimeout(200);
   await pg.locator(`[data-glisser-achat="${T1}"]`).tap(); await pg.waitForTimeout(300);
   dit(await pg.locator('[data-glisser-question]').getAttribute('data-glisser-question').catch(() => null) === `${T1}>a:pa1`, `${nom} · …un toucher sur l'achat ⇒ la même question`);
