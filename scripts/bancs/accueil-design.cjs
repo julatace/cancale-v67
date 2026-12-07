@@ -118,7 +118,7 @@ const serveur = (racine) => http.createServer((req, res) => {
         const plat = document.querySelector('[data-section="plateformes"]');
         const sites = plat ? [...plat.querySelectorAll('[data-site]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-site')) : [];
         const lienExt = plat && plat.querySelector('a[href="/aide/extension"]'); const rl = lienExt && lienExt.getBoundingClientRect();
-        const temps = document.querySelector('[data-section="temps"] summary [data-estimation]');
+        const temps = document.querySelector('[data-section="temps"] summary [data-estimation-badge]');
         const ecrans = [...document.querySelectorAll('[data-accueil] .av-tel, [data-accueil] .av-fenetre, [data-accueil] .av-ecran-bureau')].filter((t) => t.getBoundingClientRect().width > 40 && getComputedStyle(t).display !== 'none').map((t) => {
           const i = t.querySelector('img'); return { ok: !!i && i.complete && i.naturalWidth >= 700, cap: i ? (i.closest('[data-capture]') || {}).dataset?.capture : null };
         });

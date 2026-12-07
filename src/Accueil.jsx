@@ -503,7 +503,7 @@ export default function Accueil({ onEntrer }) {
                 visiteur, geste par geste — jamais un résultat de client (src/accueil/tempsGagne.js). Le calculateur ne se
                 télécharge qu'à l'ouverture (souris, doigt ou clavier : c'est un vrai <details>). */}
             <details className="av-temps" id="temps" data-section="temps" onToggle={(e) => { if (e.currentTarget.open) setTempsPret(true); }}>
-              <summary className="av-temps-resume"><span className="av-h3">{tr('accueil.temps.titre')}</span><span className="av-temps-badge" data-estimation="">{tr('accueil.temps.badge')}</span><span className="av-temps-plus" aria-hidden="true">+</span></summary>
+              <summary className="av-temps-resume"><span className="av-h3">{tr('accueil.temps.titre')}</span><span className="av-temps-badge" data-estimation-badge="">{tr('accueil.temps.badge')}</span><span className="av-temps-plus" aria-hidden="true">+</span></summary>
               <p className="av-chapo">{tr('accueil.temps.chapo')}</p>
               <React.Suspense fallback={<div className="av-temps-attente" />}>
                 {tempsPret ? <TempsGagne /> : <div className="av-temps-attente" />}
