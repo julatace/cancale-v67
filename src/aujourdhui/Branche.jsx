@@ -11,7 +11,7 @@ import LigneOrdinateur from '../aDistance/LigneOrdinateur.jsx';   // (22 nov., e
 import LigneLectureAncienne from './LigneLectureAncienne.jsx';
 import { AlerteGroupee } from './AlertesGroupees.jsx';   // (30 nov.) les alertes d'Aujourd'hui en une ligne   // (27 nov.) « Vestiaire pas lu depuis 5 jours », une fois
 import { poserIcone, iconePosee } from '../natif/index.js';   // les glyphes des composants = les tracés de l'app (posés ici : le morceau natif part à la demande)
-import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
+import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
 import { useCartes } from './cartes.js';
 import { fusionner } from '../capteNotif/arrivee.js';
 import { useLectures, lignesReleve } from './lectures.js';   // (21 nov.) partagées avec Statistiques
@@ -42,33 +42,15 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   const moisAvant = new Date(new Date(maintenant).getFullYear(), new Date(maintenant).getMonth() - 1, 1).toLocaleDateString(localeCourante(), { month: 'long' });
   // Toucher un chiffre ouvre Argent sur la période (le graphique du CA retient `vrm_compta_periode` : semaine ou mois).
   const ouvrirPeriode = (p) => { try { localStorage.setItem('vrm_compta_periode', p === 'mois' ? 'mois' : 'semaine'); } catch (_) {} if (onNav) onNav('compta'); };
-  const courbe = { jours: courbe30({ valeur: (id, p) => valeurSel(id, p, SEL_TOUT), maintenant }) };
+  // (7 déc., jour-ventes) `duMois` : les jours du 1er à aujourd'hui, tous (le 31, le 1er tombait hors des 30 jours).
+  const courbe = { jours: courbe30({ valeur: (id, p) => valeurSel(id, p, SEL_TOUT), maintenant }), duMois: courbeMois({ valeur: (id, p) => valeurSel(id, p, SEL_TOUT), maintenant }) };
   // (22 nov., style-clarte — le tableau de bord) LES FENÊTRES 7 ET 30 JOURS du graphique : chaque total DEMANDÉ au propriétaire
   // (`valeurSel` sur { de, a }), jamais une somme des barres ; la fenêtre d'avant (même longueur) pour l'écart nommé.
   // (22 nov. soir, maquettes de Julien) « Mois » : du 1er à maintenant, comparé au mois d'avant coupé au MÊME jour et à la même heure.
-  const bornesFen = (jours) => {
-    const minuit = new Date(maintenant); minuit.setHours(0, 0, 0, 0);
-    if (jours === 'mois') {
-      const de = new Date(minuit); de.setDate(1);
-      const avant = new Date(de.getFullYear(), de.getMonth() - 1, 1);
-      const finAvant = Math.min(de.getTime(), avant.getTime() + (maintenant - de.getTime()));
-      return { p: { de: de.getTime(), a: maintenant + 1, label: '' }, pa: { de: avant.getTime(), a: finAvant, label: '' } };
-    }
-    const de = new Date(minuit); de.setDate(de.getDate() - (jours - 1));
-    const avant = new Date(de); avant.setDate(avant.getDate() - jours);
-    return { p: { de: de.getTime(), a: maintenant + 1, label: '' }, pa: { de: avant.getTime(), a: de.getTime(), label: '' } };
-  };
+  const bornesFen = (jours) => bornesFenetre(jours, maintenant);
   const fen = (jours) => {
     const { p, pa } = bornesFen(jours);
-    const V = valeurSel('vendu', p, SEL_TOUT) || {}, N = valeurSel('ventes', p, SEL_TOUT) || {}, Bb = valeurSel('brut', p, SEL_TOUT) || {}, A = valeurSel('vendu', pa, SEL_TOUT) || {};
-    const nV = N.valeur == null || N.partiel ? null : N.valeur;
-    const brut = Bb.valeur == null || (Number.isFinite(Bb.n) && nV != null && nV > Bb.n && Bb.n === 0) ? null : Bb.valeur;
-    const couv = brut != null && Number.isFinite(Bb.n) && nV != null && nV > Bb.n ? `${Bb.n}/${nV}` : '';
-    const ecart = V.valeur != null && !V.partiel && A.valeur != null && !A.partiel && A.valeur > 0 ? Math.round(((V.valeur - A.valeur) / A.valeur) * 100) : null;
-    return { vendu: V.valeur == null ? null : V.valeur, partiel: !!V.partiel, raison: V.valeur == null ? raisonCourte(V) : '', ventes: N.valeur == null ? null : N.valeur, ventesPartiel: !!N.partiel,
-      brut, brutCouv: couv, ecart, manque: nV != null && Number.isFinite(Bb.n) ? Math.max(0, nV - Bb.n) : null,
-      // (27 nov.) Les ventes de la fenêtre SANS prix d'achat (faites : finalisées + en cours, sinon finalisées) — « N prix manquants ».
-      prixManquants: Bb.vendus && Number.isFinite(Bb.vendus.prixManquants) ? Bb.vendus.prixManquants : Number.isFinite(Bb.prixManquants) ? Bb.prixManquants : null };
+    return chiffresFenetre({ V: valeurSel('vendu', p, SEL_TOUT), N: valeurSel('ventes', p, SEL_TOUT), Bb: valeurSel('brut', p, SEL_TOUT), A: valeurSel('vendu', pa, SEL_TOUT), raisonCourte });
   };
   courbe.fenetres = { 7: fen(7), 30: fen(30), mois: fen('mois') };
   courbe.joursMois = new Date(maintenant).getDate();   // le nombre de jours du mois écoulés (la fenêtre « Mois » du graphique)
@@ -145,7 +127,7 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
     avenir: { valeur: avenir.valeur == null ? null : avenir.valeur, partiel: !!avenir.partiel, raison: avenir.valeur == null ? raisonCourte(avenir) : '' } } };
 }
 
-const Mo = Object.freeze({ chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, parCompteEtSite, vrmDuJour, capteDuJour, fusionner });
+const Mo = Object.freeze({ chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, fusionner });
 
 export default function AujourdhuiBranche({ calculer = null, alerte = null, ventes = null, outils = null, ...reste }) {
   if (reste.Icon && !iconePosee()) poserIcone(reste.Icon);

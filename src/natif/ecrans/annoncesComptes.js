@@ -7,7 +7,9 @@
 // Un article sans annonce d'un compte (à publier) va dans le groupe « sans compte », en dernier.
 const ORDRE_SITES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
 
-export function groupesParCompte(articles, site = 'tous') {
+// (7 déc.) `etats` (facultatif, `ETATS_FILTRE[segment]`) : l'article n'est rangé que sous les comptes où SON annonce est
+// dans un de ces états — vendue sur Vinted, en ligne sur Leboncoin ⇒ « En ligne » sous Leboncoin seulement.
+export function groupesParCompte(articles, site = 'tous', etats = null) {
   const m = new Map();
   const sans = { cle: 'sans', site: '', compte: '', pseudo: '', articles: [] };
   for (const a of Array.isArray(articles) ? articles : []) {
@@ -15,6 +17,7 @@ export function groupesParCompte(articles, site = 'tous') {
     for (const x of Array.isArray(a.annonces) ? a.annonces : []) {
       if (site && site !== 'tous' && x.site !== site) continue;
       if (!x.compte) continue;
+      if (Array.isArray(etats) && !etats.includes(x.etat)) continue;
       const cle = x.site + ':' + x.compte;
       if (vus.has(cle)) continue;
       vus.add(cle);
@@ -29,6 +32,17 @@ export function groupesParCompte(articles, site = 'tous') {
     || (y.articles.length - x.articles.length) || (x.pseudo || x.compte).localeCompare(y.pseudo || y.compte, 'fr'));
   if (sans.articles.length) l.push(sans);
   return l;
+}
+
+// (7 déc.) Ce que la liste du téléphone AFFICHE : les articles des comptes dépliés, une fois chacun (« Tout cocher »
+// ne coche jamais ce qu'une puce ou un compte replié cache).
+export function articlesAffiches(groupes, replis = null) {
+  const vus = new Map();
+  for (const g of Array.isArray(groupes) ? groupes : []) {
+    if (replis && replis.has(g.cle)) continue;
+    for (const a of g.articles || []) if (a && !vus.has(a.cle)) vus.set(a.cle, a);
+  }
+  return [...vus.values()];
 }
 
 // Les groupes repliés (le choix de CET appareil : une commodité d'affichage, jamais une donnée).

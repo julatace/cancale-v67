@@ -45,10 +45,13 @@ if (process.argv.includes('--prouve')) {
     ['réimport qui réécrit', M, 'if (ancien && JSON.stringify(fus) === JSON.stringify(ancienSans)) continue;', ''],
     ['article puis transaction : deux achats', M, 'const cleAncienne = identitesRec(rec).map((k) => idx.get(k)).find(Boolean);', 'const cleAncienne = achats[rec.cle] ? rec.cle : null;'],
     ['une case vide vide la donnée', M, '  const out = { ...ancien };\n  const recule', '  const out = { ...neuf };\n  const recule'],
+    ['« Paiement validé » pris pour « livré »', M, "  if (/paiement|payment/.test(s) && !/livr|deliver/.test(s)) return 1;", "  if (/valid/.test(s)) return 4;"],
+    ['litige pris pour un recul', M, "  if (/litige|dispute/.test(s)) return 4.5;\n", ''],
+    ['le prix seul posé comme reçu', M, "    : o._fraisImportesC === undefined ? centimesCsv(o.price && o.price.amount)", "    : true ? centimesCsv(o.price && o.price.amount)"],
     ['un statut recule', M, 'const recule = rangStatut(statutTexte(neuf)) < rangStatut(statutTexte(ancien));', 'const recule = false;'],
     ['un capté remplacé / doublé', M, '    if (i != null) {\n      const su', '    if (false) {\n      const su'],
     ['un capté dont le suivi est écrasé', M, 'if (su && !out[i]._suiviImporte)', 'if (su)'],
-    ['le prix sans le total du reçu', M, "const c = Number.isSafeInteger(o._totalImporteC) ? o._totalImporteC : centimesCsv(o.price && o.price.amount);", 'const c = centimesCsv(o.price && o.price.amount);'],
+    ['le prix sans le total du reçu', M, "const c = Number.isSafeInteger(o._totalImporteC) ? o._totalImporteC\n", 'const c = false ? o._totalImporteC\n'],
     ['clé anglaise « vinted_wording » pas reconnue', M, "en: ['vinted wording', 'vinted status text', 'status title', 'vinted message'] },", "en: ['status title'] },"],
     ['une saisie de prix écrasée', 'src/prixAchatRecu.js', "if (!vide(e.buyPrice)) continue;", ''],
     ['Achats sans le suivi importé', 'src/ecrans/Comptabilite.jsx', "|| o._suiviImporte || null", '|| null'],
@@ -186,6 +189,17 @@ const EN = csv(EN_ENTETES, LIGNES.map((r) => { const c = r.slice(); c[3] = ROLE_
     dit(f.formulation === 'Commande finalisée', 'D8 un statut plus ancien (« au point relais ») ne fait pas reculer « finalisée »', f.formulation);
     const g = m.fusionnerRec(pauvre, plein);
     dit(g.formulation === 'Commande finalisée' && g.suivi === 'AB123', 'D9 un statut plus avancé met à jour', g);
+    // (7 déc.) « Paiement validé » (groupe Préparation) n'est pas « livré » : le réimport « À retirer » fait avancer.
+    const paye = m.lireLigneCsv(L({ tx: '7300000002', items: '6300000002', titre: 'Z', prix: '30.00', groupe: 'Préparation' }), m.reconnaitreEntetes(FR_ENTETES).index).rec;
+    const dispo = m.lireLigneCsv(L({ tx: '7300000002', items: '6300000002', titre: 'Z', prix: '30.00', groupe: 'À retirer', point: 'Tabac Fictif', dispo: '2026-11-25T08:00:00Z' }), m.reconnaitreEntetes(FR_ENTETES).index).rec;
+    const av = m.fusionnerRec(paye, dispo);
+    dit(m.statutTexte(av) === 'Colis disponible au point relais' && m.suiviDeRec(av) && m.suiviDeRec(av).status === 'available', 'D10 « Paiement validé » puis « À retirer » : l’achat AVANCE (pas pris pour « livré »)', [m.rangStatut('Paiement validé'), m.statutTexte(av)]);
+    // (7 déc.) Un litige ouvert APRÈS la livraison est enregistré ; un vieux « livré » ne l'efface pas.
+    const livre = { cle: 'tx:7300000003', tx: '7300000003', items: [], titre: 'W', prixC: 1000, devise: 'EUR', nb: 1, groupe: 'Livrée' };
+    const lit = { ...livre, groupe: 'Litige' };
+    const dl = m.donneesApresImport(m.donneesApresImport(null, [livre], 't1'), [lit], 't2');
+    dit(dl && m.statutTexte(dl.achats['tx:7300000003']) === 'Litige en cours', 'D11 « Livrée » puis « Litige » : le litige est enregistré (« À vérifier »)', dl && dl.achats);
+    dit(m.statutTexte(m.fusionnerRec(lit, livre)) === 'Litige en cours', 'D12 … et un fichier plus ancien (« Livrée ») ne l’efface pas');
   });
 
   await essaie('C', async () => {
@@ -230,6 +244,14 @@ const EN = csv(EN_ENTETES, LIGNES.map((r) => { const c = r.slice(); c[3] = ROLE_
     dit(lot && lot._nbArticles === 3 && lot.lot === true && !aPoser.some((x) => x.cle === 'f4'), 'P3 un lot de 3 n’est jamais divisé : aucun prix posé', lot);
     dit(m.ventilationImport(parTx.get('item-6100000008')) && !pr.prixDuRecu({ achat: parTx.get('item-6100000008'), ventilation: m.ventilationImport(parTx.get('item-6100000008')), lot: false }), 'P4 sans n° de transaction, aucun prix posé seul (pas d’identité de reçu)');
     dit(m.ventilationImport({ transaction_id: '1', price: { amount: '10' } }) === null, 'P5 un achat capté (pas importé) n’a pas de « reçu » inventé');
+    // (7 déc.) Sans « Total » : « Prix » avec des frais à part est l'ARTICLE SEUL, jamais posé comme reçu.
+    const idx = m.reconnaitreEntetes(['ID de transaction', 'Prix', 'Devise', 'Frais de protection acheteur', 'Frais de port']).index;
+    const sansTotal = (cel) => m.commandeDeRec(m.lireLigneCsv(cel, idx).rec);
+    const deux = sansTotal(['7500000001', '50.00', 'EUR', '3.20', '2.89']);
+    const vd = m.ventilationImport(deux);
+    dit(vd && vd.paye === 5609, 'P6 sans Total, Prix + protection + port lus ⇒ le reçu = 56,09 € (jamais 50,00 € l’article seul)', vd);
+    const un = sansTotal(['7500000002', '50.00', 'EUR', '3.20', '']);
+    dit(m.ventilationImport(un) === null, 'P7 sans Total, un frais lu mais pas l’autre ⇒ rien de posé (jamais deviné)', m.ventilationImport(un));
   });
 
   await essaie('S', async () => {

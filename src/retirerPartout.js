@@ -14,6 +14,7 @@
 // tient son registre (`vrm_retraits_partout`, sa ligne dédiée — elle n'écrit jamais `main`). Le bloc <retirer-partout-regle>
 // est le MÊME ici et dans l'extension (node scripts/audit-retirer-partout.cjs --recopie).
 import { articlesVendusAilleurs } from './bilanSynchronisation.js';
+import { cleNum } from '../api/_lib/numerotation.js';
 
 // <retirer-partout-regle> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-retirer-partout.cjs --recopie).
 const RP_V = 1;
@@ -169,9 +170,10 @@ const cleTri = (x) => x.site + ':' + x.id;
 
 // Ce que la fiche « Sites et comptes » d'une paire montre : les retraits de CE N° (une case par site), ou null.
 export function retraitsDuNumero(num, { liste, registre, masquees, reglage, maintenant = Date.now() } = {}) {
-  const n = String(num == null ? '' : num).trim();
+  const n = cleNum(num);
   if (!n) return null;
   const tab = rpTableau({ liste, registre, masquees, reglage, maintenant });
   if (!tab.lu) return null;
-  return tab.lignes.find((l) => l.num === n) || null;
+  // (7 déc.) Par clé, et un lot « 12+15 » se montre sur la fiche « 12 » comme sur la « 15 » (`listeARetirer` fait pareil).
+  return tab.lignes.find((l) => String(l.num == null ? '' : l.num).split('+').map(cleNum).includes(n)) || null;
 }

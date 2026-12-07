@@ -533,6 +533,7 @@ export default {
   "auth.delai.bouton": "Aus Sicherheitsgründen geht eine neue E-Mail erst gleich raus. Schau in dein Postfach (und den Spam): Die letzte ist vielleicht schon da.",
   "auth.delai.secondes": { one: "Aus Sicherheitsgründen geht eine neue E-Mail erst in {n} Sekunde raus. Schau in dein Postfach (und den Spam): Die letzte ist vielleicht schon da.", other: "Aus Sicherheitsgründen geht eine neue E-Mail erst in {n} Sekunden raus. Schau in dein Postfach (und den Spam): Die letzte ist vielleicht schon da." },
   "auth.err.court": "Das Passwort braucht mindestens 8 Zeichen.",
+  "auth.err.mdpDoubleVerif": "Dein Konto hat die Zwei-Schritt-Verifizierung: Fordere die E-Mail „Passwort vergessen“ erneut an und öffne sie, sie fragt nach deinem Code.",
   "auth.err.demande": "Die Anfrage wurde nicht bestätigt. Versuch es gleich nochmal.",
   "auth.err.email": "Gib deine E-Mail ein.",
   "auth.err.envoiLien": "Der Link-Versand ist nicht bestätigt. Versuch es in ein paar Minuten; hast du schon eine E-Mail, nimm den neuesten Link.",

@@ -418,7 +418,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const surEnvoyer = m.onglet === 'envoyer', surRoute = m.onglet === 'envoyes';
   const surListe = m.onglet === 'toutes' || m.onglet === 'annulees';   // (5 déc.) la liste de VentesToutes (Toutes, Annulées)
   const NL = useNombresListeVentes();
-  React.useEffect(() => { setChoisie(null); setFeuilleAvant(false); }, [m.onglet]);
+  React.useEffect(() => { setChoisie(null); setFeuilleAvant(false); setSeulSans(false); }, [m.onglet]);
   // (5 déc.) « Commandes annulées · N » dans « À régler » / « Retours et litiges » : ouvre le segment « Annulées ». Le nombre est
   // celui que publie la liste (src/ventes/nombresListeVentes.js) ; pas su ou 0 ⇒ pas d'entrée.
   const nAnnul = Number.isFinite(NL.annulees) ? NL.annulees : 0;
@@ -504,6 +504,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // liste sur ces colis (le toucher suivant remet tout) ; « N cochés » reste dans l'en-tête (il vit avec le bouton d'impression).
   const nCochesP = filtreP ? eRangsP.filter((r) => r.coche && r.coche.on).length : E.ecart.coches;
   const nSansP = filtreP ? eRangsP.filter(sansBordereau).length : E.ecart.sans;
+  // (7 déc., jour-ventes) Le filtre ne vaut que s'il RESTE des colis sans bordereau dans la liste montrée : bordereaux arrivés,
+  // plateforme ou recherche qui les écarte ⇒ la liste entière revient (jamais « À envoyer » vide par un filtre resté posé).
+  const sansVus = rangs.filter(sansBordereau);
+  const filtreSans = seulSans && sansVus.length > 0;
   const ecart = joint(nCochesP ? tr('vn.e.coches', { n: nCochesP }) : '');   // (20 nov.) plus de « N à déposer » : le départ est constaté par le suivi (décision « 4 oui »)
   // (audit d'utilité du 19 nov.) Plus de grand chiffre : le segment porte le nombre. L'en-tête de la liste dit ce que
   // le nombre ne dit pas — ce qui part à l'impression, ce qui attend son bordereau, ce qui presse (« au moins » si le
@@ -585,12 +589,12 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                 action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
             : !E.rangs.length ? <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')}/>
             : <>{nSansP > 0 ? <Groupe attrs={{ 'data-vn-sans-ligne': String(nSansP) }}>
-                <Rangee icone={<Icon name="printer" size={22}/>} ton="ambre" titre={seulSans ? tr('vt.sansTout') : tr('vt.sansAFaire', { n: nSansP })} fin="chevron"
-                  onClick={() => setSeulSans(!seulSans)} attrs={{ 'data-vn-sans-filtre': seulSans ? '1' : '0', 'aria-pressed': seulSans ? 'true' : 'false' }}/>
+                <Rangee icone={<Icon name="printer" size={22}/>} ton="ambre" titre={filtreSans ? tr('vt.sansTout') : tr('vt.sansAFaire', { n: nSansP })} fin="chevron"
+                  onClick={() => setSeulSans(!filtreSans)} attrs={{ 'data-vn-sans-filtre': filtreSans ? '1' : '0', 'aria-pressed': filtreSans ? 'true' : 'false' }}/>
               </Groupe> : null}
               <NoteAConfirmer rangs={rangs}/>
               <Groupe titre={teteListe} niveau={teteListe === tr('vv.seg.expedier') ? 2 : 0} action={actionPlateforme} attrs={{ 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-affiche': nEnvP == null ? '' : String(nEnvP), 'data-fp-filtre': filtreP ? effP : undefined }}>
-                <ParPaquets items={seulSans ? rangs.filter(sansBordereau) : rangs} rendre={(r) => <RangeeColis key={r.cle} r={r} g={g} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie}/>}/>
+                <ParPaquets items={filtreSans ? sansVus : rangs} rendre={(r) => <RangeeColis key={r.cle} r={r} g={g} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie}/>}/>
                 {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
                 {retoursTel}
               </Groupe>{caches}</>}

@@ -282,7 +282,8 @@ export const phraseBilan = (b, montre) => {
 // le vendu), nCout : celles au prix d'achat connu (bénéfice seulement).
 export const VENTES_MIN_MOYENNE = 3;
 export function resteEnVentes(prog, mois = {}, maintenant = Date.now()) {
-  if (!prog || prog.valeur == null || prog.type === 'ventes' || !estEuros(prog.type)) return null;
+  // (7 déc., jour-ventes) Le REÇU est daté au versement, les ventes à la vente : aucune moyenne commune (§5 « Vendu ≠ reçu »).
+  if (!prog || prog.valeur == null || prog.type === 'ventes' || prog.type === 'recu' || !estEuros(prog.type)) return null;
   const r = resteObjectif(prog, maintenant);
   if (!r) return null;
   const n = Number(mois && mois.n), nCout = Number(mois && mois.nCout);

@@ -82,6 +82,16 @@ const photoDe2 = (p) => photoDe(p);
 // Leboncoin) ; `numeroDe(ad)` : le N° par identité ('' = aucun) ; `vintedDe(ad)` : l'annonce Vinted reliée ('' sinon) ;
 // `pseudoDe(ad)` : le nom du compte ; `propreDe(ad)` : déclarée « pas sur Vinted » (journal de liaison).
 const ETAT_LBC = { active: 'enligne', aconfirmer: 'aconfirmer', pause: 'pause', vendue: 'vendue' };
+// (7 déc.) L'état d'une annonce Leboncoin qui n'est PAS en vente (`annonceLbcEnVente` faux) : vendue (vente lue),
+// EN PAUSE (pause posée par VRM — `sortie` = `lbcSortieDe(ad)` de l'app — ou statut « paused » lu, sans mot de fin),
+// sinon retirée. Une pause est toujours chez lui : elle reste dans « En ligne » et dans le contrôle des doublons de N°.
+const LBC_FINIE = /(supprim|delete|expir|refus|sold|vendu)/i;
+export function etatLbcHorsVente(ad, { vendue = false, sortie = null } = {}) {
+  if (vendue) return 'vendue';
+  const st = ad && ad.status && typeof ad.status === 'object' ? str(ad.status.code || ad.status.label) : str(ad && ad.status);
+  if (LBC_FINIE.test(st)) return 'retiree';
+  return sortie === 'pause' || (sortie !== 'plusvue' && /paus/i.test(st)) ? 'pause' : 'retiree';
+}
 // `aLui(ad)` : la règle de l'app `annonceLbcALui` (référence VRM, ou compte prouvé par une vente / une session vue).
 export function annoncesLeboncoin(items, { etatDe, numeroDe, vintedDe = null, pseudoDe = null, propreDe = null, compteDe = null, aLui = null } = {}) {
   const out = [];

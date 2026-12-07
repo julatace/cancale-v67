@@ -2732,7 +2732,20 @@ export async function traiterEmail(req, res) {
     // ON NE DEVINE PAS, ET ON NE JETTE PAS. L'email est conservé entier avec sa
     // raison ; l'app le signale et permet de le rattacher. Un email égaré se
     // répare, un email livré au mauvais vendeur non.
-    await mettreEnQuarantaine(mail, adresses, proprio.raison || 'non attribué');
+    // (7 déc., lot serveur) LA MÊME GARDE QUE PLUS HAUT, MÊME SANS VENDEUR ENCORE CONNU. Arrivé par la boîte
+    // collective sans signature d'une plateforme, l'e-mail porte la marque `nonAuthentifie` (et ce que Gmail a
+    // dit) : quand le vendeur prouvera l'adresse, sa réclamation demandera SA confirmation, comme pour l'e-mail
+    // arrivé une minute après la preuve. Avant, la marque dépendait du moment d'arrivée : un faux « Ton article
+    // s'est vendu » reçu AVANT la preuve se réclamait d'un simple « C'est à moi » et se rangeait comme authentique.
+    let horsSignature = null;
+    if (!unique && !req.__ownerForce) {
+      const env = enveloppeDeLivraison(corpsBrut);
+      const collective = env.length ? env.every(estAdresseCollectrice) : ['gmail-shared', 'gmail-v2'].includes(corpsBrut && corpsBrut.source);
+      if (collective && verdictExpediteur(enteteAuthentification(corpsBrut), mail.from) !== 'ok') {
+        horsSignature = { nonAuthentifie: true, authentification: resumeAuthentification(enteteAuthentification(corpsBrut)), domaineExpediteur: domaineDe(mail.from) };
+      }
+    }
+    await mettreEnQuarantaine(mail, horsSignature ? adresses.filter((a) => !estAdresseCollectrice(a)) : adresses, proprio.raison || 'non attribué', horsSignature);
     await repondre(res, 200, { ok: true, quarantaine: true, raison: proprio.raison, adresses });
     return;
   }
