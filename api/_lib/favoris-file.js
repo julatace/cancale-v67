@@ -345,7 +345,7 @@ export function verifierReservation(d,{owner,jeton,maintenant}){
 //    RIEN aux favoris Vinted. Refusé à `consommer`, AVANT toute requête chez Vinted : la réservation est rendue (le favori revient
 //    « en attente », sa place et son temps aussi), la file s'arrête avec la raison ; après la mise à jour, « Reprendre ».
 export const VERSION_FAVORIS_MIN='5.561.0';
-export const MESSAGE_EXTENSION_PERIMEE='Mets à jour l’extension VRM (5.561 ou plus) dans ce Chrome : celle-ci est trop ancienne pour envoyer aux favoris sans risque. Rien n’a été envoyé.';
+export const MESSAGE_EXTENSION_PERIMEE='Mets à jour l’extension VRM (5.561 ou plus) dans ce navigateur : celle-ci est trop ancienne pour envoyer aux favoris sans risque. Rien n’a été envoyé.';
 export function versionAuMoins(v,min=VERSION_FAVORIS_MIN){
   const a=/^(\d{1,4})\.(\d{1,5})\.(\d{1,5})$/.exec(String(v||''));const b=/^(\d+)\.(\d+)\.(\d+)$/.exec(min);
   if(!a||!b)return false;
