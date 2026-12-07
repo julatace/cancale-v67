@@ -39,8 +39,8 @@ export const NOUVEAUTES = Object.freeze([
   // favoris (registre, relance, jeton), ventes (bordereau d'une vente revenue, annonce fermée ≠ vendue), panneau traduit.
   { id: 'extension-revue-5564', date: '2026-12-07', titre: 'Extension 5.564.0 : dix-sept corrections', phrase: 'Republier, favoris et panneau plus sûrs, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.568, Julien 18:34 : « Pause Vinted 403 » au 1er favori, « ça ouvre des onglets ») les favoris partent comme
-  // Vintex : un seul onglet vinted.fr (le sien, aucun ouvert), la même suite de requêtes, le refus de Vinted noté pour en prouver la cause.
-  { id: 'favoris-comme-vintex-5568', date: '2026-12-07', titre: 'Favoris : un seul onglet, comme Vintex', phrase: 'Extension 5.568.0 : plus d’onglet en trop.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // l'outil observé : un seul onglet vinted.fr (le sien, aucun ouvert), la même suite de requêtes, le refus de Vinted noté pour en prouver la cause.
+  { id: 'favoris-un-onglet-5568', date: '2026-12-07', titre: 'Favoris : un seul onglet de travail', phrase: 'Extension 5.568.0 : plus d’onglet en trop.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (7 déc., fix-premiere-connexion) La première connexion d'un navigateur ne gardait rien de l'écran de connexion : langue, prénom,
   // code parrain repartaient ; l'e-mail de confirmation suit la langue affichée ; erreurs et écran du code traduits.
   { id: 'premiere-connexion-langue', date: '2026-12-07', titre: 'Inscription : ta langue et ton prénom restent', phrase: 'Le lien parrain aussi ; erreurs de connexion traduites.', tab: 'settings', pour: 'tous', mode: 'tous' },

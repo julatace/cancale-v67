@@ -20589,7 +20589,9 @@ function choisirOngletAdopte(tabs, domaine, { exclure = null, depuis = null, nav
 }
 async function adopterOngletTravail(acc, uid, opts = {}) {
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
-  let tabs = []; try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] }); } catch (_) { tabs = []; }
+  // Tous les onglets, filtrés par `choisirOngletAdopte` (Vinted, domaine du compte) : l'adresse d'un onglet vinted.fr est lue
+  //    grâce à la permission d'hôte de l'extension.
+  let tabs = []; try { tabs = await chrome.tabs.query({}); } catch (_) { tabs = []; }
   const t = choisirOngletAdopte(tabs, domaine, { exclure: opts.exclure != null ? opts.exclure : null, depuis: opts.depuis != null ? opts.depuis : null, navigue: !!opts.chemin });
   if (!t) return null;
   const rouvert = opts.rouvrir === true;
