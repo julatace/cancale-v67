@@ -86,10 +86,49 @@ const OBS = (() => {
       const re = /[;\s]name="([^"]{1,60})"/g;
       let m;
       while ((m = re.exec(texte)) && noms.length < 30) noms.push(/\d{3,}/.test(m[1]) ? '{k}' : m[1]);
-      return { octets, fichiers, parties: noms.length ? noms : undefined };
+      // 2.2 (7 déc., téléversement des photos d'une republication) : pour CHAQUE partie, son nom, « fichier ou champ » et
+      //    son type déclaré (image/jpeg…) — jamais le nom du fichier, jamais un octet de l'image ni la valeur d'un champ.
+      const parts = [];
+      const reP = /Content-Disposition:\s*form-data;([^\r\n]{0,400})(?:\r?\n([^\r\n]{0,200}))?/gi;
+      let mp;
+      while ((mp = reP.exec(texte)) && parts.length < 30) {
+        const n = /\bname="([^"]{1,60})"/.exec(mp[1]);
+        const ct = /^Content-Type:\s*([\w.+-]{1,40}\/[\w.+-]{1,60})/i.exec(String(mp[2] || ''));
+        parts.push({ nom: n ? (/\d{3,}/.test(n[1]) ? '{k}' : n[1]) : '?', fichier: /\bfilename=/.test(mp[1]), type: ct ? ct[1].toLowerCase() : undefined });
+      }
+      return { octets, fichiers, parties: noms.length ? noms : undefined, multipart: parts.length ? parts : undefined };
     }
     return null;
   }
+  // ── 2.2 (7 déc., Julien : « capte ce que fait Vintex et copie exactement ») LES EN-TÊTES : leurs NOMS seulement ──
+  // Jamais une valeur (ni jeton, ni cookie, ni identifiant) — sauf les en-têtes du NAVIGATEUR qui disent d'où part la
+  // requête (`sec-fetch-site|mode|dest` : quelques mots fixes) et le TYPE du corps (`content-type` sans ses paramètres :
+  // ni `boundary`, ni `charset`). Ce sont des formes : « x-csrf-token présent ? », « accept-language ? », dans quel ordre.
+  const SEC_OK = /^(same-origin|same-site|cross-site|none|cors|no-cors|navigate|same-origin|websocket|empty|document|iframe|image|script|style|font|worker|manifest|object|embed|audio|video|track|report|xslt|serviceworker|sharedworker|frame)$/;
+  function nomEntete(n) { const x = String(n || '').toLowerCase().trim(); return /^[a-z0-9-]{1,60}$/.test(x) && !/\d{3,}|[0-9a-f]{8,}/.test(x) ? x : '{x}'; }
+  function typeCorps(v) { const m = /^\s*([\w.+-]{1,40}\/[\w.+-]{1,60})/.exec(String(v || '')); return m ? m[1].toLowerCase() : '{x}'; }
+  function entetes(liste) {
+    if (!Array.isArray(liste)) return undefined;
+    const noms = [], sec = {}; let ct;
+    for (const h of liste.slice(0, 80)) {
+      if (!h || typeof h !== 'object') continue;
+      const n = nomEntete(h.name); noms.push(n);
+      if (/^sec-fetch-(site|mode|dest)$/.test(n) && SEC_OK.test(String(h.value || ''))) sec[n.slice(10)] = String(h.value);
+      if (n === 'content-type') ct = typeCorps(h.value);
+    }
+    return { noms, ...(Object.keys(sec).length ? { sec } : {}), ...(ct ? { ct } : {}) };
+  }
+  // La réponse d'un REFUS (4xx/5xx) : les noms de ses en-têtes et son type (une page anti-robot porte `x-datadome`, une
+  //    erreur de Vinted est du JSON) — pour distinguer un 403 de garde d'un 403 métier. Jamais une valeur.
+  function entetesReponse(liste) {
+    if (!Array.isArray(liste)) return undefined;
+    const noms = []; let ct;
+    for (const h of liste.slice(0, 80)) { if (!h || typeof h !== 'object') continue; const n = nomEntete(h.name); noms.push(n); if (n === 'content-type') ct = typeCorps(h.value); }
+    return { noms, ...(ct ? { ct } : {}) };
+  }
+  // D'où part la requête : un onglet (la page, ou un script qu'une extension a posé DANS la page — même initiateur),
+  //    une page d'extension, ou hors de tout onglet (le service worker d'une extension : `tabId` = -1).
+  function contexte(details, depuisExt) { return Number(details && details.tabId) < 0 ? (depuisExt ? 'extension-fond' : 'hors-onglet') : depuisExt ? 'extension-page' : 'onglet'; }
   // Une requête « intéressante » : vers Vinted (hors bruit publicitaire), ou
   // partie d'une page Vinted vers un autre hôte (hôte seul).
   const BRUIT = /\/(vendorlist|api\/bid|api\/config\/prebid|a\/api\/fastlane|maps\/api|api\/esp\/increment)/;
@@ -124,6 +163,7 @@ const OBS = (() => {
       ty: details.type,
       de: depuisExt ? 'extension:' + init.slice(19, 51) : (hInit || '?'),
       onglet: details.tabId,
+      ctx: contexte(details, depuisExt),
     };
     if (versVinted && details.method !== 'GET') {
       const c = formeCorps(details);
@@ -165,6 +205,6 @@ const OBS = (() => {
     if (g.k === 'visible') e.etat = g.etat === 'visible' ? 'visible' : 'cache';
     return e;
   }
-  return { cheminNormalise, forme, formeCorps, entree, estVinted, estVestiaire, estSuivi, poserSel, empreinte, signature, geste };
+  return { cheminNormalise, forme, formeCorps, entree, entetes, entetesReponse, contexte, estVinted, estVestiaire, estSuivi, poserSel, empreinte, signature, geste };
 })();
 if (typeof module !== 'undefined') module.exports = OBS;
