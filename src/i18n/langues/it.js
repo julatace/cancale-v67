@@ -532,6 +532,7 @@ export default {
   "auth.delai.bouton": "Per sicurezza, una nuova e-mail potrà partire tra un attimo. Controlla la posta (e lo spam): la precedente potrebbe essere già arrivata.",
   "auth.delai.secondes": { one: "Per sicurezza, una nuova e-mail potrà partire tra {n} secondo. Controlla la posta (e lo spam): la precedente potrebbe essere già arrivata.", other: "Per sicurezza, una nuova e-mail potrà partire tra {n} secondi. Controlla la posta (e lo spam): la precedente potrebbe essere già arrivata." },
   "auth.err.court": "La password deve avere almeno 8 caratteri.",
+  "auth.err.mdpDoubleVerif": "Il tuo account ha la verifica in due passaggi: richiedi di nuovo l’e-mail «Password dimenticata» e aprila, ti chiederà il codice.",
   "auth.err.demande": "Non è stato possibile confermare la richiesta. Riprova tra un attimo.",
   "auth.err.email": "Inserisci la tua email.",
   "auth.err.envoiLien": "L’invio del link non è confermato. Riprova tra qualche minuto; se hai già ricevuto un’e-mail, usa il link più recente.",
