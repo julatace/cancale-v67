@@ -49,6 +49,10 @@ import { excluAutreDe } from './comptes-exclus.js';
 // (21 nov., lot personnel-compta) Le rôle des comptes Vinted : LA règle de l'app (src/rolesComptes.js), importée telle
 // quelle — un compte PERSONNEL sort des totaux comme un compte écarté (`comptesHorsTotaux`), jamais une copie à la main.
 import { comptesHorsTotaux } from '../../src/rolesComptes.js';
+// (7 déc., e-mail « Ta semaine » à « — ») Les ventes VUES PAR E-MAIL, pas encore relues sur Vinted : LA règle de l'app
+// (src/venteEmailFraiche.js, `ventesEmailFraiches` + `avecVentesEmail`), importée telle quelle — l'écran Ventes, Ma journée
+// et le widget les comptent dans VENDU ; le serveur les ignorait (voir `ventesVintedEtEmail`).
+import { ventesEmailFraiches, avecVentesEmail, preuveVenteEmail } from '../../src/venteEmailFraiche.js';
 
 const JOUR = 86400000;
 const PARIS = 'Europe/Paris';
@@ -150,7 +154,11 @@ export function calculerBilan(e) {
   if (!vintedLisible && !Array.isArray(e.lbc) && !Array.isArray(e.ebay)) return out;
 
   const manque = [];
+  // (7 déc.) Les comptes Vinted dont la liste des ventes n'est pas relue après la fin de la fenêtre : NOMMÉS par l'e-mail
+  // « Ta semaine » sous le chiffre (jamais un « — » muet), avec le geste (ouvrir « Mes commandes » sur vinted.fr).
+  const comptesPasRelus = [];
   let vinted = [];
+  let vintedVendu = null;   // (7 déc.) la liste lue + les ventes vues par e-mail (VENDU seulement, jamais le reçu)
   // (21 nov.) Les comptes hors des totaux : écartés (son choix) ET personnels (src/rolesComptes.js, la règle de l'app).
   const horsTotaux = vintedLisible ? comptesHorsTotaux(e.masquesComptes, e.roles) : null;
   if (vintedLisible) {
@@ -161,16 +169,22 @@ export function calculerBilan(e) {
       if (ecarte(uid)) continue;                 // SON choix : ni compté, ni réclamé
       const ligne = e.commandes[uid];
       const nom = c.login || uid;
-      if (!ligne) { manque.push(`${nom} (jamais lu)`); continue; }
+      if (!ligne) { manque.push(`${nom} (jamais lu)`); comptesPasRelus.push({ nom, cap: null }); continue; }
       const cap = Date.parse(ligne.cap || '');
-      if (!cap) manque.push(`${nom} (date de lecture inconnue)`);
-      else if (cap < seuilCapture) manque.push(`${nom} (lu ${jourCourt(cap, maintenant)})`);
+      if (!cap) { manque.push(`${nom} (date de lecture inconnue)`); comptesPasRelus.push({ nom, cap: null }); }
+      else if (cap < seuilCapture) { manque.push(`${nom} (lu ${jourCourt(cap, maintenant)})`); comptesPasRelus.push({ nom, cap }); }
       for (const o of (Array.isArray(ligne.orders) ? ligne.orders : [])) {
         const id = String(o && (o.transaction_id != null ? o.transaction_id : o.id));
         if (vusTx.has(id)) continue; vusTx.add(id);
         vinted.push({ ...o, _acc: { vinted_user_id: uid } });
       }
     }
+    // (7 déc.) + LES VENTES VUES PAR E-MAIL, comme l'écran Ventes (`avecVentesEmail(ventes, ventesEmailFraiches(…))`,
+    // src/App.jsx `ventesCoqueEmail`). Mesuré le 4 déc. : `my_orders` répond 404 depuis le 23 nov. et AUCUNE liste
+    // `harvest_*_orders_sold` n'a été réécrite depuis ; les ventes de la semaine n'existaient que par leur e-mail. L'app
+    // les montrait, l'e-mail du lundi disait « — » (partiel, 0 vente lue) à côté de 4 colis à envoyer. `mailsVentes`
+    // absent ou illisible ⇒ aucune (pas su, jamais inventée) ; un compte jamais lu ⇒ aucune pour lui (`ko`).
+    vintedVendu = ventesVintedEtEmail(e, vinted, ecarte);
   } else manque.push('Vinted (illisible)');
   if (!Array.isArray(e.lbc)) manque.push('Leboncoin (illisible)');
   if (!Array.isArray(e.ebay)) manque.push('eBay (illisible)');
@@ -201,7 +215,7 @@ export function calculerBilan(e) {
   // versement, « à dater »). `null` = ligne `main` illisible : nommé ; absent (un appelant d'avant) : aucune.
   if (e.importees === null) manque.push('ventes importées (illisibles)');
   const importees = Array.isArray(e.importees) ? e.importees : [];
-  const vf = ventesFaites({ vinted, lbc, ebay, vestiaire, cachee, excluAutre, importees, main });
+  const vf = ventesFaites({ vinted: vintedVendu || vinted, lbc, ebay, vestiaire, cachee, excluAutre, importees, main });
   let n = 0, eur = 0, meilleure = null;
   // (8 nov.) La plus haute vente de la fenêtre (le bilan du MOIS la cite : son
   // montant, son site, son n° de transaction — jamais dans la réponse du cron).
@@ -209,7 +223,12 @@ export function calculerBilan(e) {
   const manqueVendu = [...manque];
   if (vf.sansDate) manqueVendu.push(`${vf.sansDate} vente${vf.sansDate > 1 ? 's' : ''} Leboncoin sans date`);
   manqueVendu.push(...phraseNc((vf.nonComptees || []).filter((x) => x.ts == null || dansSemaine(x.ts, debut, fin))));
-  out.vendu = { etat: manqueVendu.length ? 'partiel' : 'su', n, eur: Math.round(eur * 100) / 100, manque: manqueVendu, meilleure };
+  // (7 déc.) Les PREUVES d'activité de la fenêtre que le total ne compte pas forcément : les e-mails de vente reçus pendant
+  // la fenêtre (comptes liés et gardés, la preuve de l'app `preuveVenteEmail`). Lues par le garde-fou des bilans
+  // (api/_lib/bilan-coherence.js) : « — » à côté d'une vente prouvée ne part jamais.
+  const mailsVente = vintedLisible ? mailsVenteDansFenetre(e, debut, fin, (u) => compteEcarte(u, horsTotaux, e.panneau, e.regle)) : null;
+  out.vendu = { etat: manqueVendu.length ? 'partiel' : 'su', n, eur: Math.round(eur * 100) / 100, manque: manqueVendu, meilleure,
+    comptesPasRelus, mailsVente, ...(vintedLisible ? {} : { vintedIllisible: true }) };
 
   // ── REÇU : `ventesDeclarables`, au jour du VERSEMENT ──
   if (e.versements == null && vintedLisible) {
@@ -235,6 +254,39 @@ export function calculerBilan(e) {
   const dm = dormentDe(e.dorment, maintenant);
   if (dm.etat === 'su') out.dorment = dm;
   return out;
+}
+
+// (7 déc.) La liste Vinted lue + les ventes vues par e-mail encore absentes : EXACTEMENT la composition de l'écran Ventes
+// (src/App.jsx : `useVentesEmailFraiches(ventesCoque, ventesKO, vintedAccounts, ecarte)` puis `avecVentesEmail`).
+//   · `ventes` : les commandes lues, chacune avec `_acc.vinted_user_id` ;
+//   · `ko` : les comptes liés SANS liste lue (pas su ⇒ aucune vente e-mail pour eux) ;
+//   · `lectures` : uid → `capturedAt` de SA liste (jamais `updated_at`) — un e-mail plus vieux que la lecture ne compte pas.
+export function ventesVintedEtEmail(e, vinted, ecarte) {
+  if (!Array.isArray(e.mailsVentes) || !Array.isArray(e.comptes)) return vinted;
+  const comptes = e.comptes.map((c) => ({ vinted_user_id: String(c.uid), login: c.login || '' }));
+  const ko = [], lectures = {};
+  for (const c of e.comptes) {
+    const l = e.commandes && e.commandes[String(c.uid)];
+    if (!l) { ko.push(String(c.uid)); continue; }
+    const t = Date.parse(l.cap || '');
+    if (Number.isFinite(t)) lectures[String(c.uid)] = t;
+  }
+  const fraiches = ventesEmailFraiches({ mails: e.mailsVentes, comptes, ecarte, ventes: vinted, ko, lectures })
+    .map((o) => ({ ...o, _acc: { vinted_user_id: String(o._acc && o._acc.vinted_user_id), login: (o._acc && o._acc.login) || '' } }));
+  return avecVentesEmail(vinted, fraiches);
+}
+// (7 déc.) Le nombre d'e-mails de VENTE reçus dans la fenêtre pour un compte lié et gardé (une ligne = une vente, la
+// preuve de l'app). `null` = e-mails illisibles (pas su).
+export function mailsVenteDansFenetre(e, debut, fin, ecarte) {
+  if (!Array.isArray(e.mailsVentes) || !Array.isArray(e.comptes)) return null;
+  const lies = new Set(e.comptes.map((c) => String(c.uid)));
+  const vus = new Set();
+  for (const m of e.mailsVentes) {
+    const p = preuveVenteEmail(m);
+    if (!p || !lies.has(p.uid) || (ecarte && ecarte(p.uid)) || !dansSemaine(p.t, debut, fin)) continue;
+    vus.add(p.cle);
+  }
+  return vus.size;
 }
 
 // (10 nov., lot BC) LES PAIRES QUI DORMENT, lues de la publication de l'écran Annonces
