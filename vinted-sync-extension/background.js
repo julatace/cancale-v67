@@ -38483,7 +38483,11 @@ async function importerAnnonces(uid, acc, st) {
   if (lus.length + besoin > IMPORT_MAX_HEURE) { const tri = lus.slice().sort((x, y) => x - y); st.pause = { jusqua: tri[Math.min(tri.length - 1, lus.length + besoin - IMPORT_MAX_HEURE - 1)] + 3600000, cause: 'rythme' }; return 0; }
   const place = await placeLecturesImport(uid);
   if (place === null || place < besoin) { st.pause = { jusqua: await repriseLectures(uid), cause: 'budget' }; noterDiag('import_annonces_attend_la_place'); return 0; }
-  const pid = (await lastProfileId(uid)) || uid;
+  // 5.563 : l'id de PROFIL rangé, jamais l'account_id du jeton en repli (Vinted rend 0 annonce pour ce mauvais id, et la liste
+  //    vide serait rangée comme une lecture complète qui fait foi). Pas rangé ou « pas su » ⇒ rien lu, rien écrit : l'import
+  //    réessaie au passage suivant.
+  const pid = await profilIdRange(uid).catch(() => null);
+  if (!pid) { noterDiag(pid === null ? 'import_annonces_profil_pas_lu' : 'import_annonces_sans_profil'); return 0; }
   let out = null, n = 0, complet = false;
   for (let p = 1; p <= IMPORT_MAX_HEURE; p++) {
     const l2 = await importLusHeure(uid);

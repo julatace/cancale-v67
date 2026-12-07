@@ -34,6 +34,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { faireFond, cheminSource } = require('./_fond-vm.cjs');
 
 const UID = '111';
+// 5.563 : le profil du compte est rangé (l'import du dressing ne lit la penderie qu'avec l'id de PROFIL rangé).
+const PROFIL_RANGE = () => ({ [`harvest_${UID}_profile`]: { payload: { user: { id: Number(UID) } } } });
 const JOUR = 86400000;
 const FINALISEE = "Commande finalisée - l'acheteur a validé la commande";
 const T0 = Date.now() - 2 * 3600000;
@@ -72,7 +74,7 @@ const ACHATS_COMPLET = { nItems: 150, payload: { pagination: { total_entries: 15
 
 async function controles(SRC, dit) {
   const essaie = async (quoi, fn) => { try { await fn(); } catch (e) { dit(false, quoi + ' — a levé : ' + (e && e.message)); } };
-  const fond = (o = {}) => { const v = o.v || {}; delete o.v; const f = faireFond(Object.assign({ src: SRC, vinted: vintedAvec(v), store: autresRien() }, o)); f.ctx.__vrmPausesVues = []; return f; };
+  const fond = (o = {}) => { const v = o.v || {}; delete o.v; const f = faireFond(Object.assign({ src: SRC, vinted: vintedAvec(v), store: autresRien() }, o, { lignes: Object.assign(PROFIL_RANGE(), o.lignes || {}) })); f.ctx.__vrmPausesVues = []; return f; };
   const jusquAuBout = async (f, heures = 6) => { for (let h = 0; h < heures && !(etat(f) && etat(f).fin); h++) { uneHeurePlusTard(f); for (let i = 0; i < 4; i++) await f.ctx.tickImport(); } };
 
   // 5.455.7 (Julien, 27 nov. 23:00 : « l'extension doit tout récupérer dans tous les cas ») : l'import de départ lit TOUT
