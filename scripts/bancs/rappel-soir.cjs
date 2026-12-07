@@ -32,7 +32,7 @@ require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));   // heure
 //   • vercel.json porte le second cron vers la MÊME route.
 //   (16 nov., lot alerte-soir-colis) :
 //   • le corps nomme les N° PAR IDENTITÉ (transaction → item_id du détail lu →
-//     `vinted_annonce_numeros`) : « 1 avant 23 h 59 : N°215 · 1 déjà en retard : N°193 » ;
+//     `vinted_annonce_numeros`) : « 1 avant 23 h 59 : N°215 · 1 encore à déposer ce soir, avant 23 h 59 : N°193 » (7 déc. : la limite de ce soir n’est pas « en retard ») ;
 //   • le lendemain soir, un colis déjà dit n'est PAS redit (ni N°215 ni N°193) ;
 //     seul le colis neuf l'est ; un colis déjà dit dont la limite LUE est le
 //     lendemain l'est encore ;
@@ -191,9 +191,9 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     console.log(`     sur le téléphone de A : « ${p.title} » / « ${p.body} »`);
     dit(a.length === 1, 'A reçoit UN rappel du soir sur son appareil', `A=${a.length} · HTTP ${r.code}`);
     dit(p.title === 'Demain : 2 colis à déposer', 'le titre dit « Demain : 2 colis à déposer » (1 limite lue demain + 1 en retard ; l’eBay dû dans 4 jours, la limite ESTIMÉE de demain et le colis coché « posté » ne sont pas dits)', p.title);
-    dit(/^1 avant 23 h 59\b/.test(p.body || '') && /1 déjà en retard/.test(p.body || '') && !/2 déjà en retard|à poster/.test(p.body || ''), 'le corps : l’heure LUE de la limite de demain, puis 1 déjà en retard — le bordereau du colis coché « posté » n’est pas compté', p.body);
+    dit(/^1 avant 23 h 59\b/.test(p.body || '') && /1 encore à déposer ce soir, avant 23 h 59/.test(p.body || '') && !/déjà en retard|à poster/.test(p.body || ''), 'le corps : l’heure LUE de la limite de demain, puis (7 déc.) la limite de CE SOIR dite « encore à déposer ce soir », jamais « déjà en retard » — le bordereau du colis coché « posté » n’est pas compté', p.body);
     dit((p.title || '').length <= 40 && (p.body || '').length <= 170, 'la forme passe par api/_lib/push.js (titre ≤ 40, corps ≤ 170)');
-    dit(/^1 avant 23 h 59 : N°215 · 1 déjà en retard : N°193$/.test(p.body || '') && !/N°777|N°12\b|N°14\b/.test(p.body || ''), '(16 nov.) le corps nomme les N° PAR IDENTITÉ (transaction → annonce → N°), jamais le n° lu dans le titre d’un e-mail', p.body);
+    dit(/^1 avant 23 h 59 : N°215 · 1 encore à déposer ce soir, avant 23 h 59 : N°193$/.test(p.body || '') && !/N°777|N°12\b|N°14\b/.test(p.body || ''), '(16 nov.) le corps nomme les N° PAR IDENTITÉ (transaction → annonce → N°), jamais le n° lu dans le titre d’un e-mail', p.body);
     dit(p.url === '/?tab=ventes&cible=colonne&colonne=prets', 'le clic ouvre Ventes · À expédier, sur la colonne « Prêts à imprimer » (31 oct. ; 11 nov.)', p.url);
     dit(b.length === 0, 'B n’a rien à poster ⇒ rien pour B', `B=${b.length}`);
     const lect = lus.filter((u) => /orders_sold|email\\?_bord|ebay_orders|ebay_comptes|vinted_accounts|soir_reminder_dedup/.test(u));
