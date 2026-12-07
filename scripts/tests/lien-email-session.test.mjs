@@ -107,13 +107,26 @@ test('déconnexion : le cache des ventes de l’onglet (sessionStorage) et sa co
   assert.equal(ls.getItem('vrm_x'), null);
 });
 
-test('lien de récupération : accepté sans marque (autre appareil), jamais par-dessus un autre compte', async () => {
+// (7 déc., lot connexion) Le `type=recovery` d'un fragment est du TEXTE choisi par qui fabrique le
+// lien : il ne prouve rien. Avant, il levait la marque ⇒ un tiers envoyait
+// `https://vrm.center/#access_token=<SON jeton>&type=recovery` et le navigateur de la victime
+// s'ouvrait sur SON compte (l'extension suivait). Le vrai e-mail de récupération mène à
+// /recuperation.html (supabase/templates/recovery.html), qui demande l'adresse si besoin.
+test('faux lien de récupération : sans marque ici, rien n’est adopté (même avec type=recovery)', async () => {
   const R = '#access_token=a.b.c&refresh_token=r&expires_in=3600&type=recovery';
-  const b = banc({ hash: R, jetonDe: 'moi' });
+  const b = banc({ hash: R, jetonDe: 'tiers' });
   const r = await b.run();
-  assert.equal(r && r.ok, true);
-  assert.equal(r.recovery, true);
+  assert.equal(b.ecrite, undefined, 'le faux lien de récupération a rangé la session du tiers');
+  assert.ok(r && r.error && !r.ok && !r.recovery);
   const c = banc({ hash: R, avant: { access_token: 'v', user: { id: 'victime' } }, jetonDe: 'tiers' });
   await c.run();
   assert.equal(c.ecrite, undefined, 'un lien de récupération d’un tiers a remplacé la session');
+});
+test('lien de récupération demandé dans CE navigateur : accepté', async () => {
+  const R = '#access_token=a.b.c&refresh_token=r&expires_in=3600&type=recovery';
+  const b = banc({ hash: R, jetonDe: 'moi', demande: Date.now() - 60000 });
+  const r = await b.run();
+  assert.equal(r && r.ok, true);
+  assert.equal(r.recovery, true);
+  assert.equal(b.ecrite && b.ecrite.user && b.ecrite.user.id, 'moi');
 });
