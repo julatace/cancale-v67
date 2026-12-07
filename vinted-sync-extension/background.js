@@ -10911,7 +10911,7 @@ async function marquesUnTour() {
   const ouverts = new Map();
   const ouvert = async (site, compte) => { const c = `${site}:${compte}`; if (!ouverts.has(c)) ouverts.set(c, (await ongletImpSite(SITE_IMPORT[site], compte)) != null); return ouverts.get(c); };
   // 5.496.0 : une annonce décidée (code ou « x ») par l'ACCORD de ses photos (`accordMarques`, 5.484) n'est plus relue.
-  const trouvees = new Set(Object.keys(parAnnonce));
+  const trouvees = new Set(); for (const v of Object.values(memo)) if (Array.isArray(v) && v[2]) trouvees.add(v[2]);
   let cible = null;
   for (const p of plan.photos) {
     const m = memo[p.k];

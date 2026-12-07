@@ -326,7 +326,8 @@ const VERIFIEE = fs.readFileSync(path.join(RACINE, 'src/enAttente/marqueVerifiee
   for (let i = 0; i < PAGES; i++) {
     const p = await nav.newPage();
     await p.setContent('<!doctype html><meta charset="utf-8"><body></body>');
-    await p.addScriptTag({ content: regle + '\n' + VERIFIEE + '\nwindow.R = { poserMarqueCle, lireMarqueCle, nouvelId, marquerVerifie, simulateurSites };' });
+    // Le module du simulateur dans SA portée (un module ne partage rien : son `decoder` ne doit pas masquer celui de la règle).
+    await p.addScriptTag({ content: regle + '\nconst MV = (() => {\n' + VERIFIEE + '\nreturn { simulateurSites };\n})();\nwindow.R = { poserMarqueCle, lireMarqueCle, nouvelId, marquerVerifie, simulateurSites: MV.simulateurSites };' });
     await p.addScriptTag({ content: 'window.AM = (() => {\n' + fs.readFileSync(path.join(RACINE, 'src/ameliorerPhoto.js'), 'utf8').replace(/^export /gm, '') + '\nreturn ameliorerPixels;\n})();' });
     await p.addScriptTag({ content: PAGE_JS });
     pages.push(p);
