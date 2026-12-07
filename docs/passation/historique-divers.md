@@ -3028,3 +3028,4 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **6 déc. · Favoris : la veille ne recharge plus Vinted, ext. 5.561.0** : pendant une série, veille arrêtée (plus d'onglet rechargé), autres profils attendent · `historique-favoris-messages.md` · geste : installer 5.561.0.
 - **7 déc. · Favoris Vinted : extension < 5.561 refusée par le serveur** (rien ne part ; `audit-favoris-version-min`) · `historique-favoris-messages.md` · geste : 5.561 dans chaque profil.
 - **7 déc. · Vestiaire J'aime : aucun envoi n'était jamais parti** (jeton en objet), ext. 5.562.0 · `historique-vestiaire.md` · geste : installer 5.562.0.
+- **7 déc. · Ventes : l'instantané à part est retiré** (photo de Julien : chiffres chevauchés, carte qui débordait) ; la copie de l'écran ou le chargement ordinaire · `historique-interface-stock.md` · geste : aucun.

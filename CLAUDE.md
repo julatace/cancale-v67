@@ -492,7 +492,6 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **7 déc. · E-mail « Ta semaine » : ventes et vendu à « — » à côté de 4 colis** : le bilan serveur ignorait les ventes vues par e-mail (liste figée depuis le 23 nov.) ; comptées comme l'app, « — » expliqué, garde-fou (`bilan-coherence.js`, contrôle `bilan-retenu`), logo sur plaque · `historique-compta-urssaf-abonnement.md` · geste : aucun.
 - **7 déc. · Extension 5.564.0 : 17 défauts de la revue corrigés** (republication : quota, plafond, « fait » sur un échec, arrêt avant le clic ; favoris : registre, relance, jeton ; ventes : bordereau d'une vente revenue, fermée ≠ vendue ; panneau traduit) · `historique-vinted-extension.md` · geste : installer 5.564.0.
-- **7 déc. · Ventes : l'instantané à part est retiré** (photo de Julien : chiffres chevauchés, carte qui débordait) ; la copie de l'écran ou le chargement ordinaire · `historique-interface-stock.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
