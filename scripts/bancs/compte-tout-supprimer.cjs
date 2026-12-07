@@ -138,8 +138,9 @@ async function main() {
       const nomF = `${vp.width}-${sombre ? 'sombre' : 'clair'}`;
       const etat = { m: new Map(fabriquer().map((r) => [r.id, r])), journal: [], comptes: [{ id: 1, vinted_user_id: '35', login: 'boutique_a', domain: 'www.vinted.fr', updated_at: ISO }, { id: 2, vinted_user_id: '352', login: 'boutique_b', domain: 'www.vinted.fr', updated_at: ISO }] };
       const avant352 = JSON.stringify([...etat.m.values()].filter((r) => /_352(_|$)/.test(r.id)));
+      let pgD = null;   // la page, pour la capture d'un échec
       try {
-        const { ctx, pg, errs } = await preparer(b, vp, sombre, etat);
+        const { ctx, pg, errs } = await preparer(b, vp, sombre, etat); pgD = pg;
         await ouvrirFeuille(pg);
         const n = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-tsc-ligne]')].map((e) => [e.getAttribute('data-tsc-ligne'), e.getAttribute('data-tsc-n')])));
         dit(n.annonces === '95' && n.conversations === '40' && n.bordereaux === '1' && !('ventes' in n), `${T} étape 1 : les nombres LUS, la compta gardée par défaut`, JSON.stringify(n));
@@ -185,7 +186,7 @@ async function main() {
         dit(await pg.locator('[data-compte-lie="vinted"][data-compte-id="35"]').count() === 0 && await pg.locator('[data-compte-lie="vinted"][data-compte-id="352"]').count() === 1, `${T} la carte du compte quitte la liste, l'autre reste`);
         dit(!errs.length, `${T} aucune erreur d'app`, errs[0]);
         await ctx.close();
-      } catch (e) { dit(false, `${T} le parcours a pu s'exécuter`, String(e && e.message).split('\n')[0].slice(0, 160)); }
+      } catch (e) { try { if (pgD) await pgD.screenshot({ path: path.join(CAP, `${T.replace(/\s+/g, '-')}-echec.png`) }); } catch (_) {} dit(false, `${T} le parcours a pu s'exécuter`, String(e && e.message).split('\n')[0].slice(0, 160)); }
     }
   } finally { if (b) await b.close(); srv.close(); }
   console.log(ko ? `\n❌ tout supprimer : ${ko} rouge(s).` : '\n✅ tout supprimer : deux temps, le nom tapé, seulement ce compte, la compta gardée');
