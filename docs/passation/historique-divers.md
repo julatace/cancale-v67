@@ -3028,3 +3028,10 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Déplacé tel quel de CLAUDE.md §9 (7 déc., fix-premiere-connexion)
 - **6 déc. · Favoris : la veille ne recharge plus Vinted, ext. 5.561.0** : pendant une série, veille arrêtée (plus d'onglet rechargé), autres profils attendent · `historique-favoris-messages.md` · geste : installer 5.561.0.
 - **7 déc. · Favoris Vinted : extension < 5.561 refusée par le serveur** (rien ne part ; `audit-favoris-version-min`) · `historique-favoris-messages.md` · geste : 5.561 dans chaque profil.
+- **7 déc. · Vestiaire J'aime : aucun envoi n'était jamais parti** (jeton en objet), ext. 5.562.0 · `historique-vestiaire.md` · geste : installer 5.562.0.
+- **7 déc. · Ventes : l'instantané à part est retiré** (photo de Julien : chiffres chevauchés, carte qui débordait) ; la copie de l'écran ou le chargement ordinaire · `historique-interface-stock.md` · geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (7 déc., accueil-parfait)
+- **7 déc. · Première connexion : langue, prénom, parrain gardés** (navigateur neuf : plus rien d'avant compte effacé ; un autre vendeur ⇒ tout part) ; e-mail dans la langue affichée ; erreurs et code traduits · `historique-securite-base-serveur.md` · geste : aucun.
+- **7 déc. · E-mails premium (reprend #1679)** : e-mails envoyés = carte sur toile, chiffre en affiche ; écran E-mails = sorte en badge, n° de suivi/commande en évidence · `2026-12-03-emails-premium.md` · geste : recoller les modèles Supabase.
+- **7 déc. · Extension 5.564.0 : 17 défauts de la revue corrigés** (republication : quota, plafond, « fait » sur un échec, arrêt avant le clic ; favoris : registre, relance, jeton ; ventes : bordereau d'une vente revenue, fermée ≠ vendue ; panneau traduit) · `historique-vinted-extension.md` · geste : installer 5.564.0.

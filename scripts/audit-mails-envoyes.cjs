@@ -120,7 +120,7 @@ async function banc(R, { silencieux = false } = {}) {
     // la facture d'un vendeur : son nom, rien de VRM (ni mot, ni logo).
     const imgs = [...m.html.matchAll(/<img\b[^>]*src="([^"]*)"/gi)].map((x) => x[1]);
     // (1er déc. soir, direction C) le logo BLANC monochrome hébergé, puis les écrans de l'app (vrm.center/mails/), rien d'autre.
-    dit(marque ? (!imgs.length && !/>VRM</.test(m.html)) : (imgs[0] === 'https://vrm.center/mails/vrm-mot-blanc.png' && imgs.slice(1).every((u) => /^https:\/\/vrm\.center\/mails\/(v|ch)-[a-z]+\.jpg$/.test(u)) && imgs.length <= 4 && /alt="VRM"/.test(m.html)), `${nom} : ${marque ? 'le nom du vendeur en tête, rien de VRM' : 'le logo blanc hébergé (texte de remplacement « VRM ») en tête, puis les écrans de l’app'}, aucune image en base64`, JSON.stringify(imgs));
+    dit(marque ? (!imgs.length && !/>VRM</.test(m.html)) : (imgs[0] === 'https://vrm.center/mails/vrm-logo-plaque.png' && imgs.slice(1).every((u) => /^https:\/\/vrm\.center\/mails\/(v|ch)-[a-z]+\.jpg$/.test(u)) && imgs.length <= 4 && /alt="VRM"/.test(m.html)), `${nom} : ${marque ? 'le nom du vendeur en tête, rien de VRM' : 'le logo blanc hébergé (texte de remplacement « VRM ») en tête, puis les écrans de l’app'}, aucune image en base64`, JSON.stringify(imgs));
     if (facultatif !== undefined) dit(/Gérer mes e-mails/.test(m.html) === facultatif && /Gérer mes e-mails/.test(m.texte) === facultatif, `${nom} : « Gérer mes e-mails » ${facultatif ? 'au pied (e-mail facultatif)' : 'absent (e-mail non facultatif)'}`);
     dit(m.sujet.length > 0 && m.sujet.length <= 60, `${nom} : sujet court (${m.sujet.length} car.)`, m.sujet);
   };
