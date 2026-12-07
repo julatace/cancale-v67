@@ -2,24 +2,17 @@
 
 Branche `claude/fix-connexion`. Deux défauts majeurs trouvés par la revue de sécurité.
 
-## 1. Un faux lien « type=recovery » ouvrait le compte d'un tiers
+## 1. Un faux lien « type=recovery » — NON corrigé (choix tenu)
 
-- **Bug** : `https://vrm.center/#access_token=<jeton du tiers>&refresh_token=…&type=recovery`
-  ouvert dans un navigateur sans session VRM rangeait la session du TIERS (`vrm_session`),
-  puis l'app s'ouvrait sur son compte après un rechargement ; l'extension reliée ensuite
-  rangeait les données Vinted de la victime chez lui.
-- **Cause** : `consumeAuthRedirect` (src/App.jsx, branche `access_token`) passait
-  `demandeIci: type==='recovery'||lienDemandeIci(localStorage)`. Le `type` du fragment est du
-  texte choisi par qui fabrique le lien : il levait la règle « lien demandé dans CE navigateur »
-  (src/lienEmail.js, 11 nov.).
-- **Correctif** : `demandeIci: lienDemandeIci(localStorage)` seulement. Aucun vrai e-mail ne
-  mène là : le modèle `supabase/templates/recovery.html` envoie vers
-  `/recuperation.html#token_hash=…`, page qui demande l'adresse du compte quand le lien n'a pas
-  été demandé ici. Un lien de récupération demandé dans CE navigateur reste accepté.
-- **Preuve** : `scripts/tests/lien-email-session.test.mjs` rejoue le faux lien (« faux lien de
-  récupération : sans marque ici, rien n'est adopté ») — rouge sur le code d'avant (« le faux
-  lien de récupération a rangé la session du tiers »), vert après. `connexion-session.test.mjs`,
-  `audit-connexions-oauth`, `audit-suppression-oauth`, `audit-lancement` verts.
+- **Défaut signalé** : `https://vrm.center/#access_token=<jeton d'un tiers>&type=recovery` ouvert dans un
+  navigateur SANS session range la session du tiers (`demandeIci: type==='recovery'||…`).
+- **Pourquoi c'est gardé** : rien ne prouve que le modèle `supabase/templates/recovery.html` (lien vers
+  `/recuperation.html`) est recollé chez Supabase ; le modèle par défaut mène à la racine avec ces mêmes
+  jetons et `type=recovery`, souvent ouvert sur un autre appareil que celui de la demande. Exiger la
+  marque y casserait la récupération du mot de passe (banc `recuperation-retour`, rouge en CI). Le chemin
+  ne passe jamais par-dessus une session présente (`autre_session`), et mène à l'écran « Nouveau mot de
+  passe », visible.
+- **À rouvrir** quand le modèle de récupération sera confirmé recollé chez Supabase (geste de Julien).
 
 ## 2. Mot de passe oublié avec la double vérification : impossible
 

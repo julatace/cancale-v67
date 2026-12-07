@@ -3391,10 +3391,11 @@ const consumeAuthRedirect = async () => {
     // remplace rien : il faut que CE navigateur ait demandé l'e-mail, et
     // jamais par-dessus le compte d'un autre (src/lienEmail.js).
     const avant=readSession();
-    // (7 déc., lot connexion) `type=recovery` est du texte choisi par qui fabrique le lien :
-    // il ne lève PAS la marque (sinon un faux « lien de récupération » ouvrait le compte d'un
-    // tiers). Le vrai e-mail de récupération mène à /recuperation.html, qui demande l'adresse.
-    const verdict=adopterJetonsDuLien({demandeIci:lienDemandeIci(localStorage),sessionId:avant&&avant.user&&avant.user.id,jetonId:me.id});
+    // Un lien de RÉCUPÉRATION s'ouvre souvent sur un autre appareil : il n'exige pas
+    // la marque (il mène au choix d'un mot de passe, geste visible), mais jamais par-dessus un autre compte.
+    // (7 déc.) Gardé tel quel : le modèle d'e-mail de Supabase en service peut encore mener ici (racine +
+    // `type=recovery`) ; exiger la marque casserait la récupération demandée depuis un autre appareil.
+    const verdict=adopterJetonsDuLien({demandeIci:type==='recovery'||lienDemandeIci(localStorage),sessionId:avant&&avant.user&&avant.user.id,jetonId:me.id});
     if(verdict==='autre_session')return{error:MSG_LIEN_AUTRE_COMPTE};
     if(verdict!=='oui')return{error:MSG_LIEN_PAS_DEMANDE};
     oublierLienDemande(localStorage);
