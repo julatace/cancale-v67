@@ -4066,3 +4066,40 @@ restée celle d'avant VRM natif. Reproduit au banc (390 px, sombre, lectures ten
 Retiré comme celui d'Annonces le 23 nov. : ni montré ni rangé (`CaptureVentes` retiré). Sans copie, Ventes montre son
 squelette ordinaire, à la forme de l'écran. `audit-ecrans-restes` D5 (rouge sur le code d'avant). Le banc
 `colis-ventes-instantanes.cjs` (hors CI) part avec le composant ; `src/colisVentesInstantanes.js` reste (tests unitaires).
+
+## 7 déc. 2026 — Revue des boutons et des textes (branche `claude/revue-textes-boutons`)
+
+Une revue contradictoire avait confirmé 33 défauts (boutons et textes). Chacun a été relu sur `origin/main` avant d'être touché.
+
+**Priorité 1 — Vestiaire · J'aime (`src/AimesVestiaire.jsx`).** Une pastille « −10 % · 90 € » envoyait l'offre à toutes les
+personnes d'un coup, sans question, et restait touchable pendant l'envoi. Désormais : la pastille passe par
+`agirOuPanneau` (la porte de l'app) avec `confirmer` = la feuille commune, titre `aimesVc.envoyer` (le PRIX et le NOMBRE de
+personnes, au plus `PAR_TOUCHER`) ; « Annuler » ⇒ rien ne part. Pendant l'envoi, toutes les pastilles sont éteintes
+(`BoutonAgir bloque`, `data-agir-bloque`). Les deux explications empilées (dont une qui contredisait les pastilles) sont
+devenues une phrase courte, le reste sous « Pourquoi ? ». Preuve : `scripts/audit-aimes-vc-confirmer.cjs` rend le vrai
+composant dans Chromium (porte simulée) — vert ; rouge sur l'arbre d'`origin/main` (`--avant`) ; rouge sous 4 mutations
+(`--prouve` : confirmation retirée, nombre de personnes retiré, pastilles non bloquées, envoi direct).
+`audit-agir-boutons` suit la nouvelle porte de `BoutonAgir` (`v.ok && !bloque`).
+
+**Textes restés en français, passés par `tr()`** (clés `rt.*`, fichier `src/i18n/langues/<l>/revueTextes.js`, fr puis
+en/es/it/de) : alerte « déjà relié », alerte de forme Vinted, alertes de modération (y compris la phrase tronquée d'une
+annonce masquée), annonces masquées / à compléter, écran Leboncoin, double vérification (nom d'appareil daté dans la
+locale), changement de mot de passe (plus jamais le message anglais brut de GoTrue : `erreurAuthLisible`), retours
+Google/Discord (le nom du fournisseur lu dans `OAUTH_PROVIDERS` : Apple n'est plus appelé « Discord »), déconnexion
+(les mots de `TEXTES_DECONNEXION`, module pur, sont traduits dans l'app), « ce que l'extension ne sait pas encore »
+(liste dans la langue, le détail sous « Pourquoi ? »), feuilles de saisie / confirmation / choix / vérification,
+panneau de synchronisation (heure dans la locale, raison reconnue à l'affichage seulement : `natureEchec` lit toujours
+la phrase française émise), rappels (« aujourd'hui / demain / hier » par la règle en heure de Paris, sinon la locale),
+note d'une paire, corbeille, point de restauration (phrase raccourcie), lettre d'archive (≤ 8 mots), réponses rapides
+par défaut (celles qu'il a écrites ne changent jamais ; « disponible » reconnu dans les 5 langues pour la règle A13),
+fraîcheur des annonces (phrases entières au pluriel, plus de « s » collé), statut fiscal (`regimesFiscaux()`, les `id`
+inchangés). Le texte français affiché est resté mot pour mot là où un banc le lit.
+`audit-traduction` couvre 8 fichiers de plus et 18 fonctions d'`App.jsx` (mutation : un texte remis en dur ⇒ rouge).
+
+**Boutons.** « Réessayer » des alertes eBay : `sb-lien`, 44 px. « Masquer » de l'alerte « déjà relié » : `BoutonBase`.
+La feuille « vérifier avant de publier » dont toutes les alertes ont été coupées ne dit plus « Corriger / Publier
+quand même » mais un seul « Continuer » (même `data-verif-publier`).
+
+**Sautés.** Défaut 10 (« Infos cachées » dit « paires ») : déjà juste — `tr()` prend la variante `.art` hors Sneakers.
+Restent en français, hors de cette revue : les phrases de `NAV` (noms du navigateur) glissées dans la fraîcheur, les
+lignes de `src/verifAnnonce.js` / `src/messageSur.js`, `src/auth/erreursOAuth.js` (recopié dans l'extension).

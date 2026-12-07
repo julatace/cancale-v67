@@ -79,7 +79,10 @@ const MIGRES = [
   ['src/PublierPartout.jsx', ['*']],
   ['src/CorrespondancesPartout.jsx', ['*']],   // (15 nov.) catégories qui correspondent d'un site à l'autre
   ['src/main.jsx', ['DernierFilet']],
-  ['src/App.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux', 'titreEcran', 'SideBar']],
+  ['src/App.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux', 'titreEcran', 'SideBar',
+    // (7 déc., revue textes/boutons) feuilles partagées, synchronisation, rappels, notes, corbeille, déconnexion, fraîcheur
+    'AskTextSheet', 'ListeVerif', 'ConfirmHost', 'PanneauSync', 'BoutonRappel', 'HoteRappels', 'GESTES_RAPPEL', 'editerNotePaire', 'restaurerCorbeille',
+    'gesteCorbeille', 'pointAvant', 'seDeconnecter', 'authSetPassword', 'nomAppareil', 'FraicheurAnnonces', 'CAPACITES_DITES', 'quandTr', 'depuisTr']],
   // (4 déc.) La connexion a quitté App.jsx : sans cette ligne, F1 ne la regardait plus (le --prouve réparé l'a montré).
   ['src/ecrans/Connexion.jsx', ['AuthScreen', 'CaptchaConnexion', 'LiensLegaux',
     // (7 déc., fix-premiere-connexion) l'écran du code de double vérification et les erreurs de connexion/inscription.
