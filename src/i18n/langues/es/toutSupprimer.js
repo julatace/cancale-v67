@@ -53,5 +53,4 @@ export default {
   "tsc.partiel.cartes": "No se pudieron quitar sus ajustes.",
   "tsc.reessayer": "Reintentar",
   "tsc.fermer": "Cerrar",
-  "tsc.toast": "«{nom}»: todo está borrado.",
 };

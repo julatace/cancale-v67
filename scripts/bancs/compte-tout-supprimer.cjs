@@ -121,6 +121,8 @@ async function preparer(b, vp, sombre, etat) {
 
 async function ouvrirFeuille(pg) {
   await pg.goto(`http://localhost:${PORT}/?tab=vintedaccounts`, { waitUntil: 'domcontentloaded' });
+  // « Mes comptes » (brancher-vrm, 1er déc.) : une rangée par compte ; la carte « Gérer » vit dans la FICHE du compte.
+  await pg.locator('[data-adist-compte="vinted:35"]').first().click({ timeout: 30000 });
   const carte = pg.locator('[data-compte-lie="vinted"][data-compte-id="35"]');
   await carte.waitFor({ timeout: 20000 });
   await carte.locator('[data-gerer-compte] > summary').click();
@@ -182,8 +184,12 @@ async function main() {
         dit(noire.uids.includes('35') && iExcl >= 0 && iExcl < iDel, `${T} écarté (l'extension ne le reprend plus) AVANT le premier effacement`);
         dit(JSON.stringify(etat.m.get('main').data.vinted_used_numeros) === '["1","2"]', `${T} le pool de N° n'a pas bougé`);
         await pg.locator('[data-tsc-fermer]').click();
-        await pg.waitForTimeout(800);
-        dit(await pg.locator('[data-compte-lie="vinted"][data-compte-id="35"]').count() === 0 && await pg.locator('[data-compte-lie="vinted"][data-compte-id="352"]').count() === 1, `${T} la carte du compte quitte la liste, l'autre reste`);
+        // « Fermer » ramène sur « Mes comptes » (la fiche d'un compte écarté n'a plus rien) : sa rangée partie, l'autre là.
+        await pg.locator('[data-adist-compte="vinted:352"]').first().waitFor({ timeout: 10000 }).catch(() => {});
+        await pg.waitForTimeout(600);
+        dit(await pg.locator('[data-adist-reglages="vinted:35"]').count() === 0, `${T} « Fermer » quitte la fiche du compte supprimé`);
+        dit(await pg.locator('[data-adist-compte="vinted:35"]').count() === 0 && await pg.locator('[data-adist-compte="vinted:352"]').count() === 1, `${T} « Mes comptes » : sa rangée partie, l'autre reste`);
+        await pg.screenshot({ path: path.join(CAP, `${nomF}-4-mes-comptes.png`) });
         dit(!errs.length, `${T} aucune erreur d'app`, errs[0]);
         await ctx.close();
       } catch (e) { try { if (pgD) await pgD.screenshot({ path: path.join(CAP, `${T.replace(/\s+/g, '-')}-echec.png`) }); } catch (_) {} dit(false, `${T} le parcours a pu s'exécuter`, String(e && e.message).split('\n')[0].slice(0, 160)); }

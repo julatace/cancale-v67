@@ -53,5 +53,4 @@ export default {
   "tsc.partiel.cartes": "Seine Einstellungen konnten nicht entfernt werden.",
   "tsc.reessayer": "Erneut versuchen",
   "tsc.fermer": "Schließen",
-  "tsc.toast": "„{nom}“: alles ist gelöscht.",
 };

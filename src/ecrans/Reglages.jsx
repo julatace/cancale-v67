@@ -1281,6 +1281,8 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   // dupliquerait « ventes ». Le blocage définitif reste une option à part.
   const [delCible, setDelCible] = useState(null);     // le compte visé, ou null
   const [tscCible, setTscCible] = useState(null);     // (1er déc.) « Tout supprimer » : le compte visé, ou null
+  // Écarté pendant la feuille : à « Fermer », la FICHE du compte (Mes comptes › compte) n'a plus rien à montrer ⇒ retour à « Mes comptes ».
+  const tscParti = useRef(false);
   const [delScopes, setDelScopes] = useState({ annonces: true, ventes: true, bordereaux: true, releves: true, achats: true, messages: true, compte: true });
   const [delBusy, setDelBusy] = useState(false);
   const ouvrirSuppression = (acc) => { setDelScopes({ annonces: true, ventes: true, bordereaux: true, releves: true, achats: true, messages: true, compte: true }); setDelCible(acc); };
@@ -1426,12 +1428,12 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   const modale = (<>
       {/* ── (1er déc.) « TOUT SUPPRIMER » UN COMPTE VINTED : deux temps, le nom tapé, sur SON toucher seul ── */}
       {tscCible && <React.Suspense fallback={null}><ToutSupprimerCompte ouverte={!!tscCible} uid={String(tscCible.vinted_user_id)} login={tscCible.login || ''} nom={accountName(tscCible)}
-        api={apiToutSupprimer} copie={copieDuCompte(String(tscCible.vinted_user_id))} onFermer={() => setTscCible(null)}
+        api={apiToutSupprimer} copie={copieDuCompte(String(tscCible.vinted_user_id))} onFermer={() => { setTscCible(null); if (tscParti.current && mode === 'fiche' && onRetour) { tscParti.current = false; onRetour(); } }}
         onFini={(r) => {
           const acc = tscCible;
           // Écarté (même si l'effacement n'a pas tout fini) : il quitte la liste ; la feuille dit le reste.
-          if (r && r.exclu) setAccounts((prev) => prev.filter((a) => String(a.vinted_user_id) !== String(acc.vinted_user_id)));
-          if (r && r.ok) toast(tr('tsc.toast', { nom: accountName(acc) }));
+          if (r && r.exclu) { tscParti.current = true; setAccounts((prev) => prev.filter((a) => String(a.vinted_user_id) !== String(acc.vinted_user_id))); }
+          // Pas d'île « tout est supprimé » en plus : la feuille le dit déjà (une phrase, une fois).
         }}/></React.Suspense>}
       {/* ── MODALE : SUPPRIMER LES DONNÉES D'UN COMPTE (ciblé, récupérable) ──── */}
       {delCible && (()=>{ const acc = delCible;

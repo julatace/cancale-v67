@@ -53,5 +53,4 @@ export default {
   "tsc.partiel.cartes": "Its settings couldn’t be removed.",
   "tsc.reessayer": "Try again",
   "tsc.fermer": "Close",
-  "tsc.toast": "“{nom}”: everything is deleted.",
 };

@@ -53,5 +53,4 @@ export default {
   "tsc.partiel.cartes": "Ses réglages n’ont pas pu être retirés.",
   "tsc.reessayer": "Réessayer",
   "tsc.fermer": "Fermer",
-  "tsc.toast": "« {nom} » : tout est supprimé.",
 };
