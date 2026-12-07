@@ -6,6 +6,7 @@ import { chiffreBrut } from '../beneficeNoms.js';
 import { AUTH, DEMANDE_SEMAINE, aLaDemande, beneficeDesJours, bilanLignes, lireBeneficeJours, lireLbcDone, lirePairesDorment, lireShipDone, lireVcDone, recuAvecADater, useLigneSynchro, useLigneUrssaf, venduEtat } from '../App.jsx';
 
 import { maSemaine } from "../maSemaine.js";
+import { aVenirPour } from '../argentAVenir.js';   // (16 nov., satisfaction-clients) l'argent à venir, la règle de la coque
 // ⟦← App.jsx #2⟧ // (8 nov.) style de ./FriseVente.jsx, gardé à sa place (son écran est chargé à la demande)   // (10 nov., lot BM) vitesse d'envoi
 import { LigneVitesse } from "../VitesseEnvoi.jsx";
 
@@ -50,6 +51,8 @@ function EcranMaSemaine({ liveStats, onNav, entete }) {
     maintenant, lundi, vendu, joursBenef: pub, dorment,
     colisFaits: pret ? { vinted: ship, lbc: lbcF, vc: vcF } : {},
     recuEntre: (de, a) => ligneUrssaf === undefined ? { valeur: null, raison: 'encours' } : recuAvecADater(recuPublieEntre(ligneUrssaf, { de, a }, maintenant), ligneUrssaf),
+    // (16 nov., satisfaction-clients) L'argent à venir : la règle de la coque, telle quelle (« au moins », « — »).
+    aVenir: aVenirPour(liveStats && liveStats.aVenir),
     R: REGLES_SEMAINE,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [maintenant, lundi, liveStats, pub, dorment, pret, ship, lbcF, vcF, ligneUrssaf]);

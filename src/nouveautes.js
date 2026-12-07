@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., reprise de #1233, satisfaction-clients) docs/passation/2026-11-16-satisfaction-clients.md
+  { id: 'signalement-etats', date: '2026-12-07', titre: 'Tes signalements : reçu, en cours, corrigé', phrase: 'Une notification quand ton problème est corrigé.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  { id: 'semaine-temps', date: '2026-12-07', titre: 'Ma semaine : argent à venir et temps gagné', phrase: 'Le temps gagné est une estimation sur tes ventes.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (7 déc., reprise de #1231, lot aide-decision) docs/passation/2026-11-16-aide-decision.md
   { id: 'reste-par-modele', date: '2026-12-07', titre: 'Ce qui reste vraiment, par modèle', phrase: 'Après achat et frais, avec les jours en ligne.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
   { id: 'argent-dort-meuble', date: '2026-12-07', titre: 'L’argent qui dort, meuble par meuble', phrase: 'Statistiques : ce que tes prix d’achat immobilisent, par meuble.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
