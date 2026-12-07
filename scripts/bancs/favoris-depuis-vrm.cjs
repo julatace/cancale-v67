@@ -156,7 +156,8 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
   const ouvrir = async (ctx) => { const pg = await ctx.newPage(); if (process.env.DEBUG) pg.on('pageerror', (e) => console.log('   PAGEERROR', String(e).slice(0, 300))); await pg.goto('https://vrm.center/?tab=favoris', { waitUntil: 'domcontentloaded' }); return pg; };
   const pret = (pg, porte) => attendreQue(pg, (p) => { const r = document.querySelector('[data-favoris-pilote]'); return r && r.getAttribute('data-fp-lecture') === 'non' && r.querySelector('[data-fp-rangee]') && (!p || r.getAttribute('data-fp-porte') === p) ? true : null; }, porte, 60000);
   try {
-    const formes = COURT ? [[true, false]] : [[true, false], [true, true], [false, false], [false, true]];
+    // `BANC_FORMES=1512` (ou 390) : une largeur seulement (7 déc.).
+    const formes = (COURT ? [[true, false]] : [[true, false], [true, true], [false, false], [false, true]]).filter(([m]) => !process.env.BANC_FORMES || process.env.BANC_FORMES === (m ? '390' : '1512'));
     for (const [mobile, sombre] of formes) {
       const nom = `${mobile ? '390' : '1512'}-${sombre ? 'sombre' : 'clair'}`;
       console.log(`\n── ${nom}`);
