@@ -3025,23 +3025,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **6 déc. · Contrôle de prod rouge depuis le 5 déc.** : `stats.js` pose le script Vercel Web Analytics seulement s'il est servi (404 texte ⇒ erreur console). Geste : Web Analytics sur Vercel (facultatif).
 - **6 déc. · Paramètres refaits** : 8 catégories, noms clairs, haut de page (#1801 #1810 #1812) ; `sombre` retiré avec la dernière branche !designV2 · `2026-12-06-parametres-proposition.md` · geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (7 déc., reprise de #1231, pour rester sous 60 Ko)
-- **6 déc. · Favoris : la veille ne recharge plus Vinted, ext. 5.561.0** : pendant une série, veille arrêtée (plus d'onglet rechargé), autres profils attendent · `historique-favoris-messages.md` · geste : installer 5.561.0.
-
-### Déplacé tel quel de CLAUDE.md §9 (train de fusion, pour rester sous 60 Ko)
-- **7 déc. · Favoris Vinted : extension < 5.561 refusée par le serveur** (rien ne part ; `audit-favoris-version-min`) · `historique-favoris-messages.md` · geste : 5.561 dans chaque profil.
-
-### Déplacé tel quel de CLAUDE.md §9 (train de fusion, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (7 déc., lot d'intégration G : #1231, #1233, #1241, #1679, #1685, pour rester sous 60 Ko)
+- **7 déc. · Ventes : l'instantané à part est retiré** (photo de Julien : chiffres chevauchés, carte qui débordait) ; la copie de l'écran ou le chargement ordinaire · `historique-interface-stock.md` · geste : aucun.
 - **7 déc. · Vestiaire J'aime : aucun envoi n'était jamais parti** (jeton en objet), ext. 5.562.0 · `historique-vestiaire.md` · geste : installer 5.562.0.
-
-### Déplacé tel quel de CLAUDE.md §9 (train de fusion, pour rester sous 60 Ko)
-- **7 déc. · Ventes : l'instantané à part est retiré** (photo de Julien : chiffres chevauchés, carte qui débordait) ; la copie de l'écran ou le chargement ordinaire · `historique-interface-stock.md` · geste : aucun.
-
-### Déplacé tel quel de CLAUDE.md §9 (train de fusion, pour rester sous 60 Ko)
-- **7 déc. · Aide à la décision (reprend #1231, sans la contre-offre auto)** : « reste par vente » par modèle, délai d'envoi par compte (alerte douce), argent qui dort par meuble (Statistiques) · `2026-11-16-aide-decision.md` · geste : aucun.
-
-### Déplacé tel quel de CLAUDE.md §9 (train de fusion, pour rester sous 60 Ko)
-- **7 déc. · Satisfaction des clients (reprend #1233)** : contrôle de nuit iPhone (WebKit, base inventée), signalements reçu · en cours · corrigé, 10 premières minutes anonymes (coupables), Ma semaine + argent à venir et temps gagné · `2026-11-16-satisfaction-clients.md` · geste : aucun.
-
-### Déplacé tel quel de CLAUDE.md §9 (train de fusion, pour rester sous 60 Ko)
-- **7 déc. · Ventes : l'instantané à part est retiré** (photo de Julien : chiffres chevauchés, carte qui débordait) ; la copie de l'écran ou le chargement ordinaire · `historique-interface-stock.md` · geste : aucun.
+- **7 déc. · Favoris Vinted : extension < 5.561 refusée par le serveur** (rien ne part ; `audit-favoris-version-min`) · `historique-favoris-messages.md` · geste : 5.561 dans chaque profil.
+- **6 déc. · Favoris : la veille ne recharge plus Vinted, ext. 5.561.0** : pendant une série, veille arrêtée (plus d'onglet rechargé), autres profils attendent · `historique-favoris-messages.md` · geste : installer 5.561.0.
