@@ -40,13 +40,16 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
   console.log('── (a) Les emails de compte ramènent sur l’app');
   await essaie('redirect_to', async () => {
     // (13 nov., lot 54) authSignUp joint le code de parrain gardé : `codeParrainGarde` et ses constantes sont chargés tels quels.
-    const noms = ['retourEmail', 'avecRetour', 'authCall', 'MAIL_QUOTA', 'mapMailError', 'authResendConfirm', 'authMagicLink', 'authSignUp', 'authReset', 'authSetEmail', 'CLE_PARRAIN', 'CODE_PARRAIN_RE', 'codeParrainGarde'];
+    const noms = ['retourEmail', 'avecRetour', 'authCall', 'MAIL_QUOTA', 'mapMailError', 'authResendConfirm', 'authMagicLink', 'authSignUp', 'authReset', 'authSetEmail', 'CLE_PARRAIN', 'CODE_PARRAIN_RE', 'codeParrainGarde',
+      // (7 déc., fix-premiere-connexion) la langue des e-mails de compte = celle affichée (src/ecrans/Connexion.jsx).
+      'langueInscription'];
     const appels = [];
     const ctx = vm.createContext({ AbortController, setTimeout, clearTimeout,
       SUPABASE_URL: 'https://base.test', SUPABASE_KEY: 'cle-publique', AUTH: { session: { access_token: 'a.b.c' } },
       writeSession: () => {}, sessionFrom: (x) => x, encodeURIComponent, JSON, String, Promise,
       // src/captcha.js tel qu'il est livré (clé de site vide : rien ne change)
       langueNavigateur: () => 'fr', // src/langueCompte.js (8 nov.) : importé par App.jsx
+      LANGUES_COMPTE: ['fr', 'en', 'es', 'it', 'de'], langueCourante: () => 'fr', // (7 déc.) src/langueCompte.js, src/i18n/index.js
       codePartenaireGarde: () => '', // (15 nov.) src/partenaires/lien.js : importé par App.jsx (aucun code partenaire gardé)
       captchaActif: () => false, routeProtegee: () => false, jetonCaptcha: () => null, etatCaptcha: () => ({ statut: 'inactif' }),
       consommerCaptcha: () => {}, corpsAvecCaptcha: (p, b) => b, MSG_CAPTCHA_ATTENTE: '', MSG_CAPTCHA_REFUS: '', MSG_CAPTCHA_ERREUR: '',
