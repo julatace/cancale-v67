@@ -2757,3 +2757,21 @@ arrêter (puis une nouvelle sélection part tout de suite, sans « Reprendre »)
 
 ### Geste de Julien
 Installer l'extension 5.560.0 (remplacer le dossier, ⟳ dans chaque Chrome).
+
+## 7 déc. · « Vinted a refusé une demande » encore — c'était une VIEILLE extension ; le serveur la refuse désormais
+**La demande** (Julien, 7 déc. 07:30, photo) : « Messages aux favoris » 1 sur 6, « Vinted a refusé une demande · Rien n'est perdu ·
+reprise seule à 07:45 », « ça ne doit plus être possible ». **Mesuré sur sa photo** : la fenêtre porte « Message pour l'article »,
+« Rien n'est perdu · reprise seule à » et un lien « Pourquoi ? » — retirés par la 5.554 (« même pas de texte explicatif »). Ce Chrome
+tournait donc sur une extension ≤ 5.553 : ni le sas (5.557) ni la veille arrêtée (5.561). Il a plusieurs profils Chrome (mode
+ordinateur allumé, un compte par profil) : un profil n'avait pas été mis à jour.
+**Fait** (serveur, sans nouvelle extension) : `consommer` — la seule porte d'un envoi aux favoris Vinted (`executerMessageFavori`,
+elle porte `CODE_VERSION`) — refuse une extension sous `VERSION_FAVORIS_MIN` = 5.561.0 (`versionAuMoins`), AVANT toute requête chez
+Vinted : la réservation est rendue (favori « en attente », place dans le plafond et temps rendus), la file manuelle s'arrête avec
+« Mets à jour l'extension VRM (5.561 ou plus) dans ce Chrome… Rien n'a été envoyé. » (réponse 426) ; « Reprendre » après la mise à
+jour. Le mode automatique n'est pas arrêté (pas de « Reprendre ») : chaque tentative d'une vieille extension est refusée pareil.
+**Preuves** : `scripts/audit-favoris-version-min.cjs` V1–V12 (vraie file, vrai routage, extension servie au-dessus du seuil, un seul
+chemin d'envoi) ; `--prouve` : 4 mutations rouges. `audit-favoris-auto` et `audit-favoris-revue` passent à une version ≥ 5.561.
+**Pas fait** : Vestiaire et Leboncoin ont leurs propres chemins (pas de `consommer`). La cause exacte du refus de 07:30 n'est pas
+lue (la base de production n'est pas joignable depuis cette session) ; avec la 5.561, la requête refusée est dans l'infobulle de la
+pause (« ⏸ Pause Vinted »).
+**Geste de Julien** : installer 5.561 dans CHAQUE profil Chrome (remplacer le dossier, ⟳).
