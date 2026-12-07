@@ -41,4 +41,18 @@ export default {
   "cx.mfa.plusAccesTitre": "Non hai più accesso all’app (telefono perso o cambiato)?",
   "cx.mfa.plusAccesTexte": "La verifica non si toglie da questa schermata. Scrivi a VRM dall’indirizzo e-mail del tuo account:",
   "cx.mfa.deconnexion": "Esci",
+  // (7 déc., accueil-parfait) le réseau, les e-mails redemandés trop tôt, l’anti-robot, les refus du serveur : traduits.
+  "cx.reseau.lent": "Il server impiega troppo a rispondere. Riprova tra un attimo.",
+  "cx.reseau.coupe": "Nessuna connessione al server. Controlla la rete (Wi-Fi o dati), poi riprova.",
+  "cx.erreurCode": "Il server ha rifiutato la richiesta (errore {n}). Riprova tra un attimo.",
+  "cx.inconnu": "Non ha funzionato. Riprova tra un attimo.",
+  "cx.mdp.faible": "Password troppo debole: almeno 8 caratteri, con lettere e numeri.",
+  "cx.mdp.identique": "Scegli una password diversa da quella vecchia.",
+  "cx.compteBloque": "Questo account è sospeso. Scrivi a VRM dal suo indirizzo e-mail.",
+  "cx.mail.quota": "Troppe e-mail inviate in poco tempo: il server ha raggiunto il limite orario. Non si perde nulla: riprova tra un’ora.",
+  "cx.mail.delai": {"one": "Per sicurezza, una nuova e-mail può partire solo tra {n} secondo. Controlla la posta (anche lo spam): la precedente potrebbe essere già arrivata.", "other": "Per sicurezza, una nuova e-mail può partire solo tra {n} secondi. Controlla la posta (anche lo spam): la precedente potrebbe essere già arrivata."},
+  "cx.mail.delaiBouton": "Per sicurezza, una nuova e-mail può partire solo tra un attimo. Controlla la posta (anche lo spam): la precedente potrebbe essere già arrivata.",
+  "cx.captcha.attente": "Completa prima la verifica anti-robot (la casella appena sopra il pulsante), poi riprova.",
+  "cx.captcha.refus": "La verifica anti-robot è scaduta o è stata rifiutata. Ripartirà sopra il pulsante: aspetta che sia convalidata, poi riprova.",
+  "cx.captcha.erreur": "La verifica anti-robot non si è caricata: challenges.cloudflare.com non risponde su questa rete. Disattiva il blocco pubblicità o tracker per vrm.center, (oppure cambia rete), poi tocca «Riprova».",
 };

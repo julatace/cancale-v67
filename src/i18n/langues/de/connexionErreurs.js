@@ -41,4 +41,18 @@ export default {
   "cx.mfa.plusAccesTitre": "Kein Zugriff auf deine App (Handy verloren oder gewechselt)?",
   "cx.mfa.plusAccesTexte": "Die Zwei-Faktor-Prüfung lässt sich hier nicht entfernen. Schreib VRM von der E-Mail-Adresse deines Kontos:",
   "cx.mfa.deconnexion": "Abmelden",
+  // (7 déc., accueil-parfait) le réseau, les e-mails redemandés trop tôt, l’anti-robot, les refus du serveur : traduits.
+  "cx.reseau.lent": "Der Server antwortet zu langsam. Versuch es gleich noch einmal.",
+  "cx.reseau.coupe": "Keine Verbindung zum Server. Prüfe dein Netz (WLAN oder mobile Daten) und versuch es erneut.",
+  "cx.erreurCode": "Der Server hat die Anfrage abgelehnt (Fehler {n}). Versuch es gleich noch einmal.",
+  "cx.inconnu": "Das hat nicht geklappt. Versuch es gleich noch einmal.",
+  "cx.mdp.faible": "Passwort zu schwach: mindestens 8 Zeichen, mit Buchstaben und Zahlen.",
+  "cx.mdp.identique": "Wähle ein anderes Passwort als das alte.",
+  "cx.compteBloque": "Dieses Konto ist gesperrt. Schreib VRM von seiner E-Mail-Adresse aus.",
+  "cx.mail.quota": "Zu viele E-Mails in kurzer Zeit: Der Server hat sein Stundenlimit erreicht. Nichts geht verloren – versuch es in einer Stunde erneut.",
+  "cx.mail.delai": {"one": "Aus Sicherheitsgründen kann eine neue E-Mail erst in {n} Sekunde verschickt werden. Schau in dein Postfach (und den Spam): Die vorige ist vielleicht schon da.", "other": "Aus Sicherheitsgründen kann eine neue E-Mail erst in {n} Sekunden verschickt werden. Schau in dein Postfach (und den Spam): Die vorige ist vielleicht schon da."},
+  "cx.mail.delaiBouton": "Aus Sicherheitsgründen kann eine neue E-Mail erst gleich verschickt werden. Schau in dein Postfach (und den Spam): Die vorige ist vielleicht schon da.",
+  "cx.captcha.attente": "Schließ zuerst die Anti-Roboter-Prüfung ab (das Feld direkt über dem Button) und versuch es dann erneut.",
+  "cx.captcha.refus": "Die Anti-Roboter-Prüfung ist abgelaufen oder wurde abgelehnt. Sie startet über dem Button neu – warte, bis sie bestätigt ist, und versuch es dann erneut.",
+  "cx.captcha.erreur": "Die Anti-Roboter-Prüfung konnte nicht laden: challenges.cloudflare.com antwortet in diesem Netz nicht. Schalte einen Werbe- oder Tracker-Blocker für vrm.center aus (oder wechsle das Netz) und tippe dann auf „Nochmal“.",
 };

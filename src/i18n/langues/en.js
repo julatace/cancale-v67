@@ -507,7 +507,7 @@ export default {
   "auth.cgu.3": " and acknowledge the ",
   "auth.cgu.4": "privacy policy",
   "auth.champ.email": "Email address",
-  "auth.champ.emailPlaceholder": "Email",
+  "auth.champ.emailPlaceholder": "you@example.com",
   "auth.champ.facultatif": "(optional)",
   "auth.champ.mdp": "Password",
   "auth.champ.nouveauMdpPlaceholder": "New password (8 characters min.)",

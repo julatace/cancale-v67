@@ -3,14 +3,14 @@
 import { QrOrdinateur } from '../ConnexionQr.jsx';
 import React from 'react';
 import { contactEmail, CONTACT_A_VENIR } from '../contact.js';
-import { captchaActif, etatCaptcha, abonnerCaptcha, monterWidget, MSG_CAPTCHA_ERREUR } from '../captcha.js';
+import { captchaActif, etatCaptcha, abonnerCaptcha, monterWidget, MSG_CAPTCHA_ERREUR, msgCaptchaErreur } from '../captcha.js';
 import { CLE_PARRAIN, CODE_PARRAIN_RE } from '../abonnement/etatAbonnement.js';
 import { lireApercuParrain } from '../parrainage/parrainage.js';
 import { codePartenaireGarde } from '../partenaires/lien.js';
 import { langueNavigateur, LANGUES_COMPTE } from '../langueCompte.js';
 import { tr, langueCourante } from '../i18n/index.js';
 import { noterLienDemande } from '../lienEmail.js';
-import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, Bouton, BrandMark, C, CLOISONNE, DOCS_LEGAUX, Icon, MAIL_QUOTA, NAV, OAUTH_PROVIDERS, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, RECOVERY_PENDING, SCHEMA_MESURE, THEMES, VrmLogo, __lier, __lierConnexion, __lierRetourPerime, authCall, authSetPassword, authSignOut, avecRetour, delaiDemandeEmail, enTeteSession, etatMfa, loadAuthSettings, mapMailError, mfaLireFacteurs, mfaVerifierCodeParmi, oauthStart, oublierLierConnexion, providerEnabled, save, sessionFrom, sondeLectureSansCompte, texteDelaiEmail, totpNoms, useSecondesRestantes, writeSession } from '../App.jsx';
+import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, Bouton, BrandMark, C, CLOISONNE, DOCS_LEGAUX, Icon, MAIL_QUOTA, NAV, OAUTH_PROVIDERS, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, RECOVERY_PENDING, SCHEMA_MESURE, THEMES, VrmLogo, __lier, __lierConnexion, __lierRetourPerime, authCall, authSetPassword, authSignOut, avecRetour, delaiDemandeEmail, enTeteSession, etatMfa, loadAuthSettings, mapMailError, erreurAuthLisible, mfaLireFacteurs, mfaVerifierCodeParmi, oauthStart, oublierLierConnexion, providerEnabled, save, sessionFrom, sondeLectureSansCompte, texteDelaiEmail, totpNoms, useSecondesRestantes, writeSession } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 // (11 nov., lot traduction) Les textes visibles passent par `tr()` (src/i18n/index.js) :
@@ -32,7 +32,7 @@ const authSignIn  = async (email, password) => {
     if (r.status>=500) return {ok:false,error:tr('cx.in.indispo')};
     if (r.status===429) return {ok:false,error:tr('cx.in.trop')};
     if (/invalid|credential/i.test(r.error)) return { ok: false, error: tr('cx.in.incorrect') };
-    return { ok: false, error: r.error };
+    return { ok: false, error: erreurAuthLisible(r.error) };   // (7 déc., accueil-parfait) jamais l'anglais brut du serveur
   }
   // Un HTTP 200 ne suffit pas : ne jamais recharger vers une session vide.
   const j=r.json;
@@ -78,7 +78,7 @@ const authConfirmFromLink = async (raw, email) => {
   const r = await authCall('verify', body);
   if (!r.ok) {
     if (/expired|invalid/i.test(r.error)) return { ok: false, error: tr('cx.lien.expire') };
-    return { ok: false, error: r.error };
+    return { ok: false, error: erreurAuthLisible(r.error) };
   }
   const j=r.json;
   if (typeof j?.access_token==='string' && j.access_token.trim() && typeof j.user?.id==='string' && j.user.id.trim()) { writeSession(sessionFrom(j)); return {ok:true,connected:true}; }
@@ -130,11 +130,11 @@ const authSignUp  = async (email, password, prenom) => {
     // On traduit les erreurs techniques de Supabase : « email rate limit
     // exceeded » ne veut rien dire pour quelqu'un qui essaie juste de créer un
     // compte, alors que la cause est précise et la solution simple.
-    let msg = r.error;
+    let msg = erreurAuthLisible(r.error);
     const attente = delaiDemandeEmail(r.error);
     if (attente) return { ok: false, error: texteDelaiEmail(attente), attente };
     if (/already registered/i.test(r.error)) msg = tr('cx.up.existe');
-    else if (/rate limit/i.test(r.error)) msg = MAIL_QUOTA;
+    else if (/rate limit/i.test(r.error)) msg = tr('cx.mail.quota');
     else if (/invalid/i.test(r.error) && /email/i.test(r.error)) msg = tr('cx.up.adresseRefusee');
     else if (/signups? not allowed|disabled/i.test(r.error)) msg = tr('cx.up.fermees');
     return { ok: false, incertain:r.status===0 || r.status>=500, error: r.status===0 || r.status>=500 ? tr('cx.up.incertain') : msg };
@@ -367,7 +367,7 @@ function CaptchaConnexion({ etat }) {
       {etat.statut === 'interactif' && <div data-captcha-attente="" style={{fontSize:12,color:C.text,lineHeight:1.45}}>{tr('auth.captcha.interactif')}</div>}
       {etat.statut === 'erreur' && (
         <div data-captcha-erreur="" style={{fontSize:13,color:C.text,background:`${C.warn}12`,border:`1px solid ${C.warn}44`,borderRadius:12,padding:'9px 11px',lineHeight:1.45}}>
-          {MSG_CAPTCHA_ERREUR}
+          {msgCaptchaErreur()}
           <div><button type="button" data-captcha-reessayer="" onClick={() => setEssai((n) => n + 1)}
             style={{marginTop:8,minHeight:46,border:`1px solid ${C.border}`,background:C.bg,color:C.text,borderRadius:12,padding:'0 14px',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{tr('commun.reessayer')}</button></div>
         </div>

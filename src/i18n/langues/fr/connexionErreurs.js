@@ -41,4 +41,18 @@ export default {
   "cx.mfa.plusAccesTitre": "Plus accès à ton app (téléphone perdu ou changé) ?",
   "cx.mfa.plusAccesTexte": "La double vérification ne se retire pas depuis cet écran. Écris à VRM depuis l’adresse e-mail de ton compte :",
   "cx.mfa.deconnexion": "Se déconnecter",
+  // (7 déc., accueil-parfait) le réseau, les e-mails redemandés trop tôt, l’anti-robot, les refus du serveur : traduits.
+  "cx.reseau.lent": "Le serveur met trop de temps à répondre. Réessaie dans un instant.",
+  "cx.reseau.coupe": "Pas de connexion au serveur. Vérifie ton réseau (Wi-Fi ou données), puis réessaie.",
+  "cx.erreurCode": "Le serveur a refusé la demande (erreur {n}). Réessaie dans un instant.",
+  "cx.inconnu": "Ça n’a pas marché. Réessaie dans un instant.",
+  "cx.mdp.faible": "Mot de passe trop faible : au moins 8 caractères, avec des lettres et des chiffres.",
+  "cx.mdp.identique": "Choisis un mot de passe différent de l’ancien.",
+  "cx.compteBloque": "Ce compte est suspendu. Écris à VRM depuis son adresse e-mail.",
+  "cx.mail.quota": "Trop d’e-mails envoyés en peu de temps : le serveur a atteint sa limite pour l’heure. Rien n’est perdu — réessaie dans une heure.",
+  "cx.mail.delai": {"one": "Par sécurité, un nouvel e-mail ne peut partir que dans {n} seconde. Regarde ta boîte (et les indésirables) : le précédent est peut-être déjà arrivé.", "other": "Par sécurité, un nouvel e-mail ne peut partir que dans {n} secondes. Regarde ta boîte (et les indésirables) : le précédent est peut-être déjà arrivé."},
+  "cx.mail.delaiBouton": "Par sécurité, un nouvel e-mail ne peut partir que dans un instant. Regarde ta boîte (et les indésirables) : le précédent est peut-être déjà arrivé.",
+  "cx.captcha.attente": "Termine d’abord la vérification anti-robot (la case juste au-dessus du bouton), puis réessaie.",
+  "cx.captcha.refus": "La vérification anti-robot a expiré ou a été refusée. Elle se relance au-dessus du bouton — attends qu’elle soit validée, puis réessaie.",
+  "cx.captcha.erreur": "La vérification anti-robot n’a pas pu se charger : challenges.cloudflare.com ne répond pas sur ce réseau. Désactive un bloqueur de publicité ou de traqueurs pour vrm.center, (ou change de réseau), puis touche « Réessayer ».",
 };

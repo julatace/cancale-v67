@@ -507,7 +507,7 @@ export default {
   "auth.cgu.3": " e dichiari di aver letto l’",
   "auth.cgu.4": "informativa sulla privacy",
   "auth.champ.email": "Indirizzo e-mail",
-  "auth.champ.emailPlaceholder": "Email",
+  "auth.champ.emailPlaceholder": "tu@esempio.it",
   "auth.champ.facultatif": "(facoltativo)",
   "auth.champ.mdp": "Password",
   "auth.champ.nouveauMdpPlaceholder": "Nuova password (min. 8 caratteri)",

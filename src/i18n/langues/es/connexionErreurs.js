@@ -41,4 +41,18 @@ export default {
   "cx.mfa.plusAccesTitre": "¿Sin acceso a tu app (móvil perdido o cambiado)?",
   "cx.mfa.plusAccesTexte": "La verificación no se quita desde esta pantalla. Escribe a VRM desde el correo de tu cuenta:",
   "cx.mfa.deconnexion": "Cerrar sesión",
+  // (7 déc., accueil-parfait) le réseau, les e-mails redemandés trop tôt, l’anti-robot, les refus du serveur : traduits.
+  "cx.reseau.lent": "El servidor tarda demasiado en responder. Vuelve a intentarlo en un momento.",
+  "cx.reseau.coupe": "No hay conexión con el servidor. Comprueba tu red (wifi o datos) y vuelve a intentarlo.",
+  "cx.erreurCode": "El servidor ha rechazado la solicitud (error {n}). Vuelve a intentarlo en un momento.",
+  "cx.inconnu": "No ha funcionado. Vuelve a intentarlo en un momento.",
+  "cx.mdp.faible": "Contraseña demasiado débil: al menos 8 caracteres, con letras y números.",
+  "cx.mdp.identique": "Elige una contraseña distinta de la anterior.",
+  "cx.compteBloque": "Esta cuenta está suspendida. Escribe a VRM desde su dirección de correo.",
+  "cx.mail.quota": "Demasiados correos enviados en poco tiempo: el servidor ha alcanzado su límite por hora. No se pierde nada: vuelve a intentarlo dentro de una hora.",
+  "cx.mail.delai": {"one": "Por seguridad, solo se puede enviar un nuevo correo dentro de {n} segundo. Mira tu bandeja (y el spam): puede que el anterior ya haya llegado.", "other": "Por seguridad, solo se puede enviar un nuevo correo dentro de {n} segundos. Mira tu bandeja (y el spam): puede que el anterior ya haya llegado."},
+  "cx.mail.delaiBouton": "Por seguridad, solo se puede enviar un nuevo correo dentro de un momento. Mira tu bandeja (y el spam): puede que el anterior ya haya llegado.",
+  "cx.captcha.attente": "Primero completa la verificación anti-robots (la casilla justo encima del botón) y vuelve a intentarlo.",
+  "cx.captcha.refus": "La verificación anti-robots ha caducado o ha sido rechazada. Se reinicia encima del botón: espera a que se valide y vuelve a intentarlo.",
+  "cx.captcha.erreur": "La verificación anti-robots no se ha podido cargar: challenges.cloudflare.com no responde en esta red. Desactiva el bloqueador de anuncios o rastreadores para vrm.center, (o cambia de red) y pulsa «Reintentar».",
 };

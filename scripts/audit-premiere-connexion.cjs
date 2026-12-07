@@ -126,7 +126,7 @@ const TEMOIN = (k) => '⟦' + k + '⟧';
       codePartenaireGarde: () => '', LANGUES_COMPTE, langueCourante: () => langueAffichee,
       // Un navigateur réglé en italien : l'ancienne règle n'en tirait que 'fr'.
       langueNavigateur: () => langueNavigateur({ languages: ['it-IT'], language: 'it-IT' }),
-      tr: TEMOIN, delaiDemandeEmail: () => 0, texteDelaiEmail: (x) => String(x), MAIL_QUOTA: 'quota',
+      tr: TEMOIN, erreurAuthLisible: () => TEMOIN('cx.inconnu'), delaiDemandeEmail: () => 0, texteDelaiEmail: (x) => String(x), MAIL_QUOTA: 'quota',
       writeSession: () => {}, sessionFrom: (j) => j, String, JSON,
       authCall: async (route, body) => { corps = body; return { ok: true, status: 200, json: { id: 'nouveau' } }; },
     });
@@ -184,13 +184,15 @@ const TEMOIN = (k) => '⟦' + k + '⟧';
   const confirm = entre(CX, 'const authConfirmFromLink', '// Renvoyer l');
   if (!signin || !confirm) dit(false, '`authSignIn` et `authConfirmFromLink` sont trouvés', 'introuvables');
   else {
-    const ctxDe = (rep) => vm.createContext({ tr: TEMOIN, writeSession: () => {}, sessionFrom: (j) => j, URL, URLSearchParams, String,
+    const ctxDe = (rep) => vm.createContext({ tr: TEMOIN, erreurAuthLisible: () => TEMOIN('cx.inconnu'), writeSession: () => {}, sessionFrom: (j) => j, URL, URLSearchParams, String,
       authCall: async () => rep });
     for (const [quoi, rep] of [
       ['non confirmé', { ok: false, status: 400, error: 'Email not confirmed' }],
       ['panne', { ok: false, status: 503, error: 'x' }],
       ['trop', { ok: false, status: 429, error: 'x' }],
       ['identifiants', { ok: false, status: 400, error: 'Invalid login credentials' }],
+      // (7 déc., accueil-parfait) un refus que rien ne traduisait : l'anglais du serveur arrivait tel quel à l'écran.
+      ['refus inconnu', { ok: false, status: 422, error: 'Password should be at least 6 characters.' }],
       ['réponse vide', { ok: true, status: 200, json: {} }],
     ]) {
       await essaie('T in ' + quoi, async () => { const c = ctxDe(rep); vm.runInContext(signin + ';globalThis.__f = authSignIn;', c); juge('connexion/' + quoi, await c.__f('a@b.c', 'x')); });
@@ -210,11 +212,13 @@ const TEMOIN = (k) => '⟦' + k + '⟧';
         ['adresse', { ok: false, status: 400, error: 'Email address is invalid' }],
         ['fermées', { ok: false, status: 403, error: 'Signups not allowed for this instance' }],
         ['panne', { ok: false, status: 503, error: 'x' }],
+        ['mot de passe faible', { ok: false, status: 422, error: 'Password should be at least 6 characters.' }],
+        ['quota', { ok: false, status: 429, error: 'email rate limit exceeded' }],
         ['incomplète', { ok: true, status: 200, json: {} }],
       ]) {
         await essaie('T up ' + quoi, async () => {
           const ctx = vm.createContext({ localStorage: stockage({}), noterLienDemande: () => {}, avecRetour: (p) => p, codeParrainGarde: () => '', codePartenaireGarde: () => '',
-            LANGUES_COMPTE, langueCourante: () => 'fr', langueNavigateur: () => 'fr', tr: TEMOIN, delaiDemandeEmail: () => 0, texteDelaiEmail: String, MAIL_QUOTA: '⟦quota⟧',
+            LANGUES_COMPTE, langueCourante: () => 'fr', langueNavigateur: () => 'fr', tr: TEMOIN, erreurAuthLisible: () => TEMOIN('cx.inconnu'), delaiDemandeEmail: () => 0, texteDelaiEmail: String, MAIL_QUOTA: '⟦quota⟧',
             writeSession: () => {}, sessionFrom: (j) => j, String, JSON, authCall: async () => rep });
           vm.runInContext(signup + ';globalThis.__f = authSignUp;', ctx);
           juge('inscription/' + quoi, await ctx.__f('a@b.c', 'Secret123x', ''));

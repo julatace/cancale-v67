@@ -41,4 +41,18 @@ export default {
   "cx.mfa.plusAccesTitre": "No access to your app (phone lost or changed)?",
   "cx.mfa.plusAccesTexte": "Two-step verification can’t be removed from this screen. Write to VRM from your account’s email address:",
   "cx.mfa.deconnexion": "Sign out",
+  // (7 déc., accueil-parfait) le réseau, les e-mails redemandés trop tôt, l’anti-robot, les refus du serveur : traduits.
+  "cx.reseau.lent": "The server is taking too long to respond. Try again in a moment.",
+  "cx.reseau.coupe": "Can’t reach the server. Check your connection (Wi-Fi or mobile data), then try again.",
+  "cx.erreurCode": "The server refused the request (error {n}). Try again in a moment.",
+  "cx.inconnu": "That didn’t work. Try again in a moment.",
+  "cx.mdp.faible": "Password too weak: at least 8 characters, with letters and numbers.",
+  "cx.mdp.identique": "Choose a password different from your old one.",
+  "cx.compteBloque": "This account is suspended. Write to VRM from its email address.",
+  "cx.mail.quota": "Too many emails sent in a short time: the server has reached its hourly limit. Nothing is lost — try again in an hour.",
+  "cx.mail.delai": {"one": "For security, a new email can only be sent in {n} second. Check your inbox (and spam): the previous one may already be there.", "other": "For security, a new email can only be sent in {n} seconds. Check your inbox (and spam): the previous one may already be there."},
+  "cx.mail.delaiBouton": "For security, a new email can only be sent in a moment. Check your inbox (and spam): the previous one may already be there.",
+  "cx.captcha.attente": "First finish the anti-robot check (the box just above the button), then try again.",
+  "cx.captcha.refus": "The anti-robot check expired or was refused. It restarts above the button — wait until it’s approved, then try again.",
+  "cx.captcha.erreur": "The anti-robot check couldn’t load: challenges.cloudflare.com doesn’t respond on this network. Turn off an ad or tracker blocker for vrm.center, (or switch networks), then tap “Try again”.",
 };
