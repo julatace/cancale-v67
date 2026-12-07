@@ -23,4 +23,5 @@ export default {
   'mcy.adr.etape2c': ', quello dove ti scrivono i tuoi siti di vendita.',
   'mcy.adr.plafond': 'Raggiunto il limite giornaliero di link di VRM: il tuo parte domattina.',
   'mcy.adr.inconnu': 'Questo link non corrisponde a nessuna richiesta di questo account: aprilo connesso con l’account che ha aggiunto l’indirizzo.',
+  'mcy.adr.remplace': "Questo link è stato sostituito da uno più recente: apri l’ultima e-mail ricevuta o inviane un’altra.",
 };

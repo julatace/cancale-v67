@@ -25,4 +25,5 @@ export default {
   'mcy.adr.etape2c': ', celle où tes sites de vente t’écrivent.',
   'mcy.adr.plafond': 'Plafond du jour atteint pour les liens de VRM : le tien part demain matin.',
   'mcy.adr.inconnu': "Ce lien ne correspond à aucune demande de ce compte : ouvre-le connecté avec le compte qui a ajouté l'adresse.",
+  'mcy.adr.remplace': "Ce lien a été remplacé par un plus récent : ouvre le dernier e-mail reçu, ou renvoie-en un.",
 };

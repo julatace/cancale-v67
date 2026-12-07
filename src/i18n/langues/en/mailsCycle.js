@@ -23,4 +23,5 @@ export default {
   'mcy.adr.etape2c': ' here, the one your selling sites write to.',
   'mcy.adr.plafond': 'VRM’s daily link limit is reached: yours goes out tomorrow morning.',
   'mcy.adr.inconnu': 'This link matches no request from this account: open it signed in with the account that added the address.',
+  'mcy.adr.remplace': "This link was replaced by a newer one: open the latest email, or send a new one.",
 };

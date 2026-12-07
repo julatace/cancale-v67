@@ -23,4 +23,5 @@ export default {
   'mcy.adr.etape2c': ', aquella donde te escriben tus sitios de venta.',
   'mcy.adr.plafond': 'Se alcanzó el límite diario de enlaces de VRM: el tuyo sale mañana por la mañana.',
   'mcy.adr.inconnu': 'Este enlace no corresponde a ninguna solicitud de esta cuenta: ábrelo conectado con la cuenta que añadió la dirección.',
+  'mcy.adr.remplace': "Este enlace fue sustituido por uno más reciente: abre el último correo recibido o envía otro.",
 };

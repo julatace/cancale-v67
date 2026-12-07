@@ -23,4 +23,5 @@ export default {
   'mcy.adr.etape2c': ' hinzu, an die deine Verkaufsseiten schreiben.',
   'mcy.adr.plafond': 'Das Tageslimit für VRM-Links ist erreicht: Deiner geht morgen früh raus.',
   'mcy.adr.inconnu': 'Dieser Link passt zu keiner Anfrage dieses Kontos: Öffne ihn angemeldet mit dem Konto, das die Adresse hinzugefügt hat.',
+  'mcy.adr.remplace': "Dieser Link wurde durch einen neueren ersetzt: Öffne die letzte E-Mail oder sende eine neue.",
 };
