@@ -180,6 +180,9 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
       window.addEventListener('pointerup', auLever, true); window.addEventListener('pointercancel', auLever, true);
       g.filet = () => { window.removeEventListener('pointerup', auLever, true); window.removeEventListener('pointercancel', auLever, true); g.filet = null; };
       if (refRangee.current) refRangee.current.setAttribute('data-n-glisse', '');
+      // (7 déc.) Un glisser au doigt n'est pas un focus clavier : le corps focalisé gardait son anneau (`:focus-visible`), un
+      //    trait clair courbé au bord du corps glissé, la nuit. Le clavier ouvre par ← et met le focus sur la 1re action.
+      if (refCorps.current && document.activeElement === refCorps.current) { try { refCorps.current.blur(); } catch (_) {} }
     }
     const w = largeur(), total = refRangee.current ? refRangee.current.offsetWidth : w;
     const franc = actions.some((a) => a.franc);

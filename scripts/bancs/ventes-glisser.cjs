@@ -146,6 +146,20 @@ const position = (pg, sel) => pg.evaluate((s) => {
         p = await position(pg, sel);
         dit(p && Math.abs(p.x + p.largeur) < 1.5, `[${T}] D · relâchée à 70 % : ouverte en entier (x = ${p && p.x}, actions ${p && p.largeur})`);
         await pg.screenshot({ path: path.join(CAPTURES, `ventes-${T}-glissee.png`) });
+        // (7 déc., la parenthèse claire) Le BORD DROIT du corps glissé, en PIXELS : une bande de 9 px à cheval sur son bord (4 dedans, 5 dehors, avant la 1re action), au milieu de
+        //    sa hauteur. La nuit, rien de clair n'y est dessiné (l'anneau de focus du corps déplacé y laissait un trait blanc courbé).
+        const bord = await pg.evaluate((s) => { const b = document.querySelector(s + ' > .n-rangee-corps').getBoundingClientRect();
+          return { x: Math.max(0, b.right - 4), y: b.top + 10, width: 9, height: Math.max(4, b.height - 20) }; }, sel);
+        const png = await pg.screenshot({ clip: bord });
+        const lumBord = await pg.evaluate(async (b64) => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
+          const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+          const d = x.getImageData(0, 0, c.width, c.height).data; let max = 0;
+          for (let k = 0; k < d.length; k += 4) { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+            const L = 0.2126 * f(d[k]) + 0.7152 * f(d[k + 1]) + 0.0722 * f(d[k + 2]); if (L > max) max = L; }
+          return Math.round(max * 1000) / 1000; }, png.toString('base64'));
+        const anneau = await pg.evaluate((s) => { const c = getComputedStyle(document.querySelector(s + ' > .n-rangee-corps')); return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0; }, sel);
+        if (sombre) dit(lumBord < 0.3, `[${T}] D · aucun trait clair au bord du corps glissé (luminance max ${lumBord} < 0,3)`, String(lumBord));
+        dit(!anneau, `[${T}] D · aucun anneau de focus sur le corps déplacé`);
         const m = await pg.evaluate((s) => {
           const r = document.querySelector(s); const rb = r.getBoundingClientRect();
           const acts = [...r.querySelectorAll(':scope > .n-rangee-actions > .n-rangee-action')];
