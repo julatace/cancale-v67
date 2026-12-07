@@ -63,8 +63,8 @@ ferme 35 incidents), et 4 mutations sont rouges. `audit-correctifs-emails` A11 e
 
 ## Geste de Julien
 Recoller `scripts/gmail-forwarder.gs` dans le projet Apps Script de la boîte collective
-(script.google.com → le projet VRM → `Code.gs` : tout sélectionner, coller le fichier, 💾
-Enregistrer). Rien d'autre : la clé reste dans les propriétés du script, le déclencheur ne change pas.
+(connecté à vrm.vinted35@gmail.com : script.google.com → le projet VRM → `Code.gs` : tout
+sélectionner, coller le contenu de https://vrm.center/VRM-gmail-forwarder.gs, 💾 Enregistrer). Rien d'autre : la clé reste dans les propriétés du script, le déclencheur ne change pas.
 Optionnel : Exécuter `verifierInstallationVRM` (doit dire « vérifiés »). Rien à faire dans Cloudflare.
 Les quarantaines « non authentifié » déjà rangées se réclament par le vendeur qui a prouvé l'adresse,
 après avertissement (`api/email-rattacher.js`).
