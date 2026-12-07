@@ -934,6 +934,10 @@ async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDon
     owner, maintenant, compteur, config: cfg, service: process.env.SUPABASE_SERVICE_KEY || '',
     lireChoix: () => getRow(ID_CHOIX_BILAN_MOIS), lireEnvois: () => getRow(ID_ENVOIS_BILAN_MOIS),
     ecrireEnvois: (data) => ecrireDedup(ID_ENVOIS_BILAN_MOIS, data),
+    // (7 déc., fix-mails-bilan-masse) Le mois RÉSERVÉ par comparer-et-échanger (`reserverDedup`, la règle des mémos d'envoi).
+    reserver: (ym, entree) => reserverMoisOuSemaine(ID_ENVOIS_BILAN_MOIS, 'mois', ym, entree),
+    // (7 déc.) « Qui ne paie plus ne reçoit plus rien » (4 oct.) : la porte de `sendPushToAll`, avant toute lecture.
+    acces: () => accesVendeur(owner),
     lireDonnees,
     lirePub: async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; },
     // (22 nov., résumé du mois) Les colis à retirer publiés par l'app et les réglages URSSAF : `main` PROJETÉ (§4.4).
@@ -945,6 +949,15 @@ async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDon
     envoyer: (m) => envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
       de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m }),
   });
+}
+// (7 déc., fix-mails-bilan-masse) La réservation d'un e-mail de bilan (mois ou semaine) : `{ [champ]: { [cle]: entree } }`
+// écrit SOUS CONDITION de version ; déjà « envoyé / incertain / en cours » ⇒ false ; pas su ⇒ null. Avant : un upsert
+// simple — deux passages qui se chevauchent (bail « pas su », relance GitHub) envoyaient chacun le même e-mail.
+async function reserverMoisOuSemaine(id, champ, cle, entree) {
+  const r = await reserverDedup(id,
+    (d) => { const x = d && d[champ] && d[champ][cle]; return !!(x && ['envoye', 'incertain', 'en-cours'].includes(x.issue)); },
+    (d) => ({ ...(d || {}), [champ]: { ...((d && d[champ]) || {}), [cle]: entree } }));
+  return r.reserve ? true : r.raison === 'deja' ? false : null;
 }
 // (7 déc.) La note du garde-fou des bilans (`vrm_bilans_retenus`, lue par le contrôle de nuit), au nom du vendeur du contexte.
 function retenueBilan(maintenant = Date.now()) {
@@ -996,6 +1009,8 @@ async function semaineMailVendeur(maintenant = Date.now(), lireDonnees = lireDon
     owner, maintenant, compteur, config: cfg, service: process.env.SUPABASE_SERVICE_KEY || '',
     lireChoix: () => getRow(ID_CHOIX_SEMAINE_MAIL), lireEnvois: () => getRow(ID_ENVOIS_SEMAINE_MAIL),
     ecrireEnvois: (data) => ecrireDedup(ID_ENVOIS_SEMAINE_MAIL, data),
+    reserver: (lundi, entree) => reserverMoisOuSemaine(ID_ENVOIS_SEMAINE_MAIL, 'semaines', lundi, entree),
+    acces: () => accesVendeur(owner),
     lireDonnees,
     lirePub: async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; },
     lireMain: () => getRowProjete('main', MAIN_RESUME_MOIS),
@@ -2460,4 +2475,4 @@ async function passageDuCron(req, res, moment, bailEtat) {
 
 // (8 nov., « à envoyer » prouvé) Pour le banc seulement (scripts/audit-a-envoyer-preuves.cjs) : la
 // composition « à expédier » du soir, du bilan et du matin, exécutée sur une fausse base.
-export const _banc = { txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur, colisAExpedier, colisManque, bilanDeLaSemaine };   // (7 déc.) + la composition des colis et la notification du bilan (audit-bilan-ventes-email)   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)
+export const _banc = { reserverMoisOuSemaine, txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur, colisAExpedier, colisManque, bilanDeLaSemaine };   // (7 déc.) + la composition des colis et la notification du bilan (audit-bilan-ventes-email)   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)

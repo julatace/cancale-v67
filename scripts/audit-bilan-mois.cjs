@@ -204,7 +204,8 @@ async function controler(lib, { taire = false } = {}) {
     });
   }
   await essaie('défaut configuré', async () => {
-    const { j, p } = faux({ maintenant: Date.parse('2026-12-01T06:00:00+01:00') });
+    // (7 déc.) Le 7 (dernier jour) : ses comptes lus en novembre mais pas après sa fin ne retiennent plus l'envoi.
+    const { j, p } = faux({ maintenant: Date.parse('2026-12-07T06:00:00+01:00') });
     const r = await M.bilanMoisVendeur(p);
     dit(j.envois.length === 1 && r && r.parDefaut === true, 'absent, envoi configuré ⇒ UN e-mail (allumé par défaut)', JSON.stringify(r));
     const { j: j2, p: p2 } = faux({ choix: { actif: false }, maintenant: Date.parse('2026-12-01T06:00:00+01:00') });

@@ -303,6 +303,17 @@ export function dormentDe(d, maintenant = Date.now()) {
 
 // Le bilan part s'il a quelque chose à dire : au moins un des deux chiffres
 // d'argent est lisible. Tout illisible ⇒ on se tait et on réessaie demain.
+// (7 déc., fix-mails-bilan-masse) « AUCUN COMPTE LIÉ » : aucune source ne PORTE une vente — aucun compte Vinted lié ET
+// Leboncoin, eBay, Vestiaire, ventes importées vides (ou illisibles : elles ne prouvent rien, le passage suivant relit).
+// Avant, la garde exigeait `!Array.isArray(d.lbc)` : `lireDonneesBilan` rend `[]` pour une ligne absente, elle ne jouait
+// JAMAIS (un inscrit sans rien de relié recevait « Ventes 0 · Vendu 0,00 € ») ; et la notification du dimanche
+// s'arrêtait dès qu'aucun compte VINTED n'était lié (un vendeur Leboncoin seul ne la recevait jamais, §2.11).
+// La MÊME règle pour le bilan du mois, « Ta semaine » et la notification du dimanche.
+export function aucuneSourceDeVente(d) {
+  if (!d) return true;
+  const plein = (x) => Array.isArray(x) && x.length > 0;
+  return Array.isArray(d.comptes) && !d.comptes.length && !plein(d.lbc) && !plein(d.ebay) && !plein(d.vestiaire) && !plein(d.importees);
+}
 export const bilanAEnvoyer = (b) => !!b && (b.vendu.etat !== 'pas-su' || b.recu.etat !== 'pas-su');
 
 // ── LE TEXTE ─────────────────────────────────────────────────────────────────
