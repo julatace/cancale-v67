@@ -1,5 +1,6 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
 import ecran_filtre_sites_comptes from './en/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
+import ecran_connexion_erreurs from './en/connexionErreurs.js';   // (7 déc., fix-premiere-connexion) erreurs de connexion, écran du code
 import ecran_achats_vitrine from './en/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './en/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './en/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
@@ -210,6 +211,7 @@ import ecran_espace_demo from './en/espaceDemo.js';   // (5 déc.) l'espace dém
 import ecran_objectif_reste from './en/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 export default {
   ...ecran_filtre_sites_comptes,
+  ...ecran_connexion_erreurs,
   ...ecran_achats_vitrine,
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
@@ -507,7 +509,7 @@ export default {
   "auth.cgu.3": " and acknowledge the ",
   "auth.cgu.4": "privacy policy",
   "auth.champ.email": "Email address",
-  "auth.champ.emailPlaceholder": "Email",
+  "auth.champ.emailPlaceholder": "you@example.com",
   "auth.champ.facultatif": "(optional)",
   "auth.champ.mdp": "Password",
   "auth.champ.nouveauMdpPlaceholder": "New password (8 characters min.)",

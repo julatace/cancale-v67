@@ -559,7 +559,9 @@ const bloc = (m, l) => {
   const haut = teteVerre({ titreHtml: t.titre })
     + phraseVerre(t.texte)
     + (m.code ? rang(codeVerre({ codeHtml: CODE_EN_DEUX }), '28px 40px 0') : '')
-    + (m.lien ? rang(boutonVerre({ urlHtml: m.lien, motHtml: t.bouton }), '28px 40px 0') : '')
+    // (7 déc., accueil-parfait) Le lien de récupération porte la langue de CE bloc (`l=`) : la page /recuperation.html
+    // s'ouvre dans la langue de l'e-mail (public/recuperation.textes.js), même sur un appareil où VRM n'a jamais tourné.
+    + (m.lien ? rang(boutonVerre({ urlHtml: m.id === 'recovery' ? `${m.lien}&amp;l=${l}` : m.lien, motHtml: t.bouton }), '28px 40px 0') : '')
     + (vis ? visuelVerre(vis, ALT[vis][l]) : rang('', '0 40px 44px'));
   const corps = t.note ? rang(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:15px;line-height:22px;color:${VERRE.gris}">${t.note}</p>`, '0 40px 16px') : '';
   const pied = `<p class="vv-pied" style="margin:0;font-family:${P};font-size:12px;line-height:18px;color:${VERRE.gris}">${t.pied}</p>`;

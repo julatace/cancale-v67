@@ -492,7 +492,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **7 déc. · Kops capté par identité, sans onglet Vinted, « Tout lire », CSV ; ext. 5.572.0** · `2026-12-07-kops-tout-capter.md` · geste : 5.572, Allumer → Autoriser, « Tout lire » sur kops.gg.
-- **7 déc. · Tout supprimer un compte Vinted** : deux temps, nom tapé, copie avant ; N° et compta gardés · `2026-12-01-compte-tout-supprimer.md`.
+- **7 déc. · Nouveau client en 5 langues** (accueil ardoise, erreurs de connexion, lien expiré `l=`, Stripe ; reprend #1679 et #1836) · `2026-12-07-accueil-parfait.md` · geste : recoller les modèles Supabase.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
