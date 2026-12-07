@@ -10,6 +10,9 @@
 //  C. Les tables « nouvelle ← ancienne » des republications (`vinted_brouillon_*`, `coffre_*` avec `recreeDe`) ne
 //     rétrécissent jamais : aucune lecture de l'app ne les prend par un `fetch`/`fetchMemo` simple (coupé à 1 000
 //     lignes sans le dire, §4.5) — seulement par `lireTout` (paginé, page ratée ⇒ pas su).
+//  D. `lireStudioTout` (src/studioPhoto.js) ne ramène que la ligne `studio_photos_{N°}` et ses pages `_sN` : servi par un
+//     faux PostgREST qui applique le VRAI sens de `eq`, `like` (`*` = %, `_` = un caractère) et `or=(…)`, le N°3 ne
+//     télécharge ni le N°30 ni le N°300 (§4.4) ; le dossier relu reste juste.
 //  Les sections suivantes s'ajoutent bug par bug.
 //
 //  Racine lue : AUDIT_RACINE (défaut : le dépôt) — pour rejouer sur le code d'avant.
@@ -100,6 +103,39 @@ console.log('B. Réglage auto : une copie ratée vers la ligne n’est ni oubli�
     M.noterAttente(st, 'A', 'vinted_cadence', { h: 30 });
     const d3 = M.decisionLigne({}, { cles, lireLocal: (k) => local[k], enCours: () => false, attente: M.lireAttente(st, 'A') });
     ok(d3.aRenvoyer.length === 1, 'ligne vide : la note est renvoyée');
+  }
+}
+
+// ── D ───────────────────────────────────────────────────────────────────────
+console.log('D. Photos d’un N° : la ligne exacte et ses pages, rien d’autre');
+{
+  let S = null;
+  try { S = await import(require('url').pathToFileURL(path.join(R, 'src/studioPhoto.js')).href); } catch (e) { console.log('    (' + String(e && e.message).slice(0, 120) + ')'); }
+  ok(!!S && typeof S.lireStudioTout === 'function', 'src/studioPhoto.js se charge');
+  if (S) {
+    const ph = (id) => ({ id, img: 'data:image/jpeg;base64,' + 'A'.repeat(50) });
+    const lignes = { studio_photos_3: [ph('a'), ph('b')], studio_photos_3_s2: [ph('c')], studio_photos_30: [ph('x')], studio_photos_300: [ph('y')], studio_photos_31_s2: [ph('z')], studio_photos_3As2: [ph('w')] };
+    const motif = (op, v) => op === 'eq' ? (id) => id === v
+      // LIKE de Postgres : `*` (PostgREST) et `%` = n'importe quoi, `_` = UN caractère, `\x` = x au sens propre.
+      : op === 'like' ? ((re) => (id) => re.test(id))(new RegExp('^' + v.split(/(\\.|[*%_])/).filter(Boolean).map((t) => t[0] === '\\' && t.length === 2 ? t[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&') : (t === '*' || t === '%') ? '.*' : t === '_' ? '.' : t.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('') + '$'))
+      : () => false;
+    let servies = [];
+    const vieux = globalThis.fetch;
+    globalThis.fetch = async (u0) => {
+      const u = new URL(String(u0)); const filtres = [];
+      const idf = u.searchParams.get('id'); if (idf) { const m = /^(eq|like)\.(.*)$/.exec(idf); filtres.push(m ? motif(m[1], m[2]) : () => false); }
+      const orf = u.searchParams.get('or');
+      if (orf) { const parts = orf.replace(/^\(|\)$/g, '').split(','); const fs2 = parts.map((x) => { const m = /^id\.(eq|like)\.(.*)$/.exec(x); return m ? motif(m[1], m[2]) : () => false; }); filtres.push((id) => fs2.some((f) => f(id))); }
+      const rows = Object.keys(lignes).filter((id) => filtres.length && filtres.every((f) => f(id))).map((id) => ({ id, photos: lignes[id] }));
+      servies = servies.concat(rows.map((r) => r.id));
+      return { ok: true, status: 200, json: async () => rows };
+    };
+    let lu = null;
+    try { lu = await S.lireStudioTout({ url: 'https://base.exemple', auth: () => ({}) }, '3'); } catch (_) {}
+    globalThis.fetch = vieux;
+    ok(!!lu && lu.photos.map((p) => p.id).join(',') === 'a,b,c', 'le dossier du N°3 est relu en entier, dans l’ordre');
+    const etrangeres = servies.filter((id) => !/^studio_photos_3(_s\d+)?$/.test(id));
+    ok(!etrangeres.length, 'aucun dossier d’un autre N° téléchargé' + (etrangeres.length ? ' — ' + etrangeres.join(', ') : ''));
   }
 }
 
