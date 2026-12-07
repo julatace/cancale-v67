@@ -134,15 +134,15 @@ function ResumeComptes({ L, attendue }) {
     <div data-admin-resume={r.total}>
       <h3 style={S.titre}>{tr('adm3.utilisateurs')}</h3>
       <div style={PETITE}>
-        <Chiffre cle="total" lib={tr('adm3.total')} valeur={nombre(r.total)} sous={tr('adm3.confirmes', { n: nombre(r.confirmes) })}/>
+        <Chiffre cle="total" lib={tr('adm3.total')} valeur={nombre(r.total)} sous={tr('adm3.confirmes', { n: r.confirmes })}/>
         <Chiffre cle="nouveaux-jour" lib={tr('adm3.nouveauxJour')} valeur={nombre(r.nouveaux.jour)}/>
         <Chiffre cle="nouveaux-7" lib={tr('adm3.nouveaux7')} valeur={nombre(r.nouveaux.j7)}/>
         <Chiffre cle="nouveaux-30" lib={tr('adm3.nouveaux30')} valeur={nombre(r.nouveaux.j30)}/>
         <Chiffre cle="actifs-jour" lib={tr('adm3.actifsJour')} valeur={nombre(r.actifs.jour)}/>
         <Chiffre cle="actifs-7" lib={tr('adm3.actifs7')} valeur={nombre(r.actifs.j7)}/>
         <Chiffre cle="actifs-30" lib={tr('adm3.actifs30')} valeur={nombre(r.actifs.j30)}/>
-        <Chiffre cle="retention-7" lib={tr('adm3.retention7')} valeur={pct(r.retention.j7)} sous={r.retention.j7 ? tr('adm3.retentionSur', { n: nombre(r.retention.j7.sur) }) : tr('adm3.retentionAucun')}/>
-        <Chiffre cle="retention-30" lib={tr('adm3.retention30')} valeur={pct(r.retention.j30)} sous={r.retention.j30 ? tr('adm3.retentionSur', { n: nombre(r.retention.j30.sur) }) : tr('adm3.retentionAucun')}/>
+        <Chiffre cle="retention-7" lib={tr('adm3.retention7')} valeur={pct(r.retention.j7)} sous={r.retention.j7 ? tr('adm3.retentionSur', { n: r.retention.j7.sur }) : tr('adm3.retentionAucun')}/>
+        <Chiffre cle="retention-30" lib={tr('adm3.retention30')} valeur={pct(r.retention.j30)} sous={r.retention.j30 ? tr('adm3.retentionSur', { n: r.retention.j30.sur }) : tr('adm3.retentionAucun')}/>
         <Chiffre cle="sans-extension" lib={tr('adm3.sansExtension')} valeur={r.sansExtension == null ? null : nombre(r.sansExtension)} sous={r.sansExtension == null ? tr('adm3.pasSuListe') : null}/>
         <Chiffre cle="sans-compte" lib={tr('adm3.sansCompte')} valeur={r.sansCompte == null ? null : nombre(r.sansCompte)} sous={r.sansCompte == null ? tr('adm3.pasSuListe') : null}/>
         <Chiffre cle="jamais-connectes" lib={tr('adm3.jamaisConnectes')} valeur={nombre(r.jamaisConnectes)}/>

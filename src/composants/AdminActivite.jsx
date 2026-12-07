@@ -95,8 +95,8 @@ export function AdminActivite({ entetes, fetcher = (typeof fetch === 'function' 
                 <tr key={x.site} data-adm3-site={x.site} data-n={x.vendeurs} style={{ borderTop: '.5px solid var(--vrm-line)' }}>
                   <td style={{ ...S.td, textAlign: 'left', paddingLeft: 0 }}>{SITES[x.site] || x.site}</td>
                   <td style={S.td}>{nombre(x.vendeurs)}</td>
-                  <td style={{ ...S.td, color: x.ventesLues ? 'var(--vrm-ink)' : 'var(--vrm-muted)' }}>{x.ventesLues ? dateHeure(x.ventesLues) : '—'}</td>
-                  <td style={{ ...S.td, color: x.annoncesLues ? 'var(--vrm-ink)' : 'var(--vrm-muted)' }}>{x.annoncesLues ? dateHeure(x.annoncesLues) : '—'}</td>
+                  <td style={{ ...S.td, color: x.ventesLues ? 'var(--vrm-ink)' : 'var(--vrm-muted)' }}>{x.ventesLues ? jourCourt(new Date(x.ventesLues).toLocaleDateString('en-CA')) : '—'}</td>
+                  <td style={{ ...S.td, color: x.annoncesLues ? 'var(--vrm-ink)' : 'var(--vrm-muted)' }}>{x.annoncesLues ? jourCourt(new Date(x.annoncesLues).toLocaleDateString('en-CA')) : '—'}</td>
                 </tr>))}</tbody>
             </table>
           </div>
@@ -110,17 +110,17 @@ export function AdminActivite({ entetes, fetcher = (typeof fetch === 'function' 
             <Chiffre cle="captchas" lib={tr('adm3.captchas7')} valeur={nombre(g.totaux.captcha)}/>
             <Chiffre cle="refus" lib={tr('adm3.refus7')} valeur={nombre(g.totaux['403'] + g.totaux['429'])} sous={tr('adm3.refusSous', { a: nombre(g.totaux['403']), b: nombre(g.totaux['429']) })}/>
             <Chiffre cle="pauses" lib={tr('adm3.pauses7')} valeur={nombre(g.totaux.pause + g.totaux.prudence)}/>
-            <Chiffre cle="verification" lib={tr('adm3.enVerification')} valeur={nombre(g.enVerification)} sous={tr('adm3.comptesTouches', { n: nombre(g.comptesTouches) })}/>
+            <Chiffre cle="verification" lib={tr('adm3.enVerification')} valeur={nombre(g.enVerification)} sous={tr('adm3.comptesTouches', { n: g.comptesTouches })}/>
           </div>
-          <div style={{ ...S.carte, marginTop: 10, overflowX: 'auto' }} data-adm3-garde={g.jours.length}>
-            <table style={{ borderCollapse: 'collapse', fontSize: 13, width: '100%' }}>
+          <div style={{ ...S.carte, marginTop: 10 }} data-adm3-garde={g.jours.length}>
+            <div style={{ overflowX: 'auto' }}><table style={{ borderCollapse: 'collapse', fontSize: 13, width: '100%' }}>
               <thead><tr><th style={{ ...S.th, textAlign: 'left', paddingLeft: 0 }}>{tr('tp.jour')}</th>{SORTES.map((k) => <th key={k} style={S.th}>{tr('adm3.sorte.' + k)}</th>)}</tr></thead>
               <tbody>{g.jours.slice().reverse().map((j) => (
                 <tr key={j.jour} data-adm3-garde-jour={j.jour} style={{ borderTop: '.5px solid var(--vrm-line)' }}>
                   <td style={{ ...S.td, textAlign: 'left', paddingLeft: 0, color: 'var(--vrm-muted)' }}>{jourCourt(j.jour)}</td>
                   {SORTES.map((k) => <td key={k} style={{ ...S.td, color: j[k] ? 'var(--vrm-ink)' : 'var(--vrm-muted)', fontWeight: j[k] ? 600 : 400 }}>{nombre(j[k])}</td>)}
                 </tr>))}</tbody>
-            </table>
+            </table></div>
           </div>
         </>
       )}
