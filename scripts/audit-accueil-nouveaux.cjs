@@ -102,7 +102,9 @@ const stock = (init = {}) => { const m = new Map(Object.entries(init)); const ec
     dit(!s2.ecrits.includes(I.CLE_LANGUE) && I.langueDetectee(s2).vu === true, 'L7 « OK » sur l’avis : noté sur l’appareil, jamais comme un choix', s2.ecrits);
     const idx = sansCommentaires(lire('src/i18n/index.js'));
     dit(/export const langueInitiale = \(\) => langueDepart\(\)\.langue;/.test(idx) && /const l = langueInitiale\(\);/.test(idx), 'L8 le démarrage (`preparerLangue`) passe par `langueDepart`');
-    dit(!/SYNC_KEYS[^\]]*vrm_langue_detectee/.test(app) && !/'vrm_langue_detectee',/.test(app), 'L9 la détection reste sur l’appareil (pas dans SYNC_KEYS)');
+    // (7 déc.) La RÈGLE : la clé n'est pas dans la liste SYNC_KEYS (elle peut figurer ailleurs, p. ex. CLES_AVANT_COMPTE gardée à la 1re session).
+    const syncListe = (app.match(/const SYNC_KEYS = \[[\s\S]*?\];/) || [''])[0];
+    dit(!!syncListe && !/vrm_langue_detectee/.test(syncListe), 'L9 la détection reste sur l’appareil (pas dans SYNC_KEYS)');
   }
 
   // ── N · 142 les notifications ─────────────────────────────────────────────
