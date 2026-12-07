@@ -491,7 +491,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **7 déc. · Favoris COMME VINTEX, ext. 5.568.0** (Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire » — remplace l'onglet de travail épinglé et l'attente 8–20 s) : SON onglet vinted.fr adopté (aucun ouvert s'il en existe un), suite et écarts de Vintex, refus 403 noté (`refus_vinted_*`) · `historique-favoris-messages.md` · geste : installer 5.568.0.
+- **7 déc. · Favoris COMME VINTEX, ext. 5.568.0** (« tout comme Vintex, juste le délai aléatoire » ; remplace l'onglet épinglé et les 8–20 s) : SON onglet adopté, suite et écarts de Vintex, refus 403 noté · `historique-favoris-messages.md` · geste : installer 5.568.0.
+- **7 déc. · Nouveau client en 5 langues** (accueil ardoise, erreurs de connexion, lien expiré `l=`, Stripe ; reprend #1679 et #1836) · `2026-12-07-accueil-parfait.md` · geste : recoller les modèles Supabase.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
