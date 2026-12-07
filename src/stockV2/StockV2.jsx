@@ -420,14 +420,14 @@ function SortisCarPartis({ s }) {
   const sous = (x) => [x.itemName && x.itemName !== 'Meuble supprimé' ? x.itemName : '', x.jour, `${x.plateforme || 'Vinted'} : ${x.statut || tr('stock.colisParti')}`].filter(Boolean).join(' · ');
   return (
     <div className="sm-bloc" data-stock-sortis-meubles={liste.length}>
-      <Groupe titre={tr('stp.sortis.titre', { n: nombre(liste.length) })} pied={tr('stp.sortis.pied')} attrs={{ 'data-sr-groupe': 'sortis' }}>
+      <Groupe titre={tr('stp.sortis.titre', { n: liste.length })} pied={tr('stp.sortis.pied')} attrs={{ 'data-sr-groupe': 'sortis' }}>
         {vus.map((x) => (
           <Rangee key={x.cle} titre={x.titre || tr('stp.sortis.sansTitre')} lignes={2} plaque={<Plaque numero={x.num}/>} sousTitre={x.peut ? sous(x) : tr('stp.sortis.chezAcheteur')}
             fin={x.peut ? <Bouton variante="teinte" attrs={{ 'data-stock-remettre-meuble': x.cle, 'aria-label': tr('stp.sortis.remettreN', { num: String(x.num) }) }} onClick={() => s.remettreSorti(x)}>{tr('stock.remettre')}</Bouton> : null}
             attrs={{ 'data-stock-sorti-meuble': x.cle, 'data-stock-sorti-peut': x.peut ? '1' : '0' }}/>
         ))}
       </Groupe>
-      {liste.length > vus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-stock-sortis-tous': '' }} onClick={() => setTous(true)}>{tr('sm.voirAutres', { n: nombre(liste.length - vus.length) })}</Bouton></div> : null}
+      {liste.length > vus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-stock-sortis-tous': '' }} onClick={() => setTous(true)}>{tr('sm.voirAutres', { n: liste.length - vus.length })}</Bouton></div> : null}
     </div>
   );
 }
@@ -932,7 +932,7 @@ export default function StockV2({ s }) {
             {aRangerVus.map(ligneARanger)}
             {aRangerVus.map(dansFiche)}
           </Groupe>) : null}
-        {nonRangees.length > aRangerVus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sm-a-ranger-tous': '' }} onClick={() => { if (tousARanger) setMax((x) => x + PAR_PAGE); else setTousARanger(true); }}>{tr('sm.voirAutres', { n: nombre(Math.min(tousARanger ? PAR_PAGE : 9999, nonRangees.length - aRangerVus.length)) })}</Bouton></div> : null}
+        {nonRangees.length > aRangerVus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sm-a-ranger-tous': '' }} onClick={() => { if (tousARanger) setMax((x) => x + PAR_PAGE); else setTousARanger(true); }}>{tr('sm.voirAutres', { n: Math.min(tousARanger ? PAR_PAGE : 9999, nonRangees.length - aRangerVus.length) })}</Bouton></div> : null}
 
         {/* (4 déc., stock-simple) Les vendues encore rangées : « 3 à sortir · Aller chercher ». */}
         {(s.aSortir || []).length ? (
