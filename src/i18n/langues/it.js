@@ -13,8 +13,8 @@ import ecran_numeros_debutant from './it/numerosDebutant.js';   // (1er déc., l
 import ecran_choix_compte from './it/choixCompte.js';   // (4 déc., lot selecteur-comptes) le choix de compte
 import ecran_cloture_simple from './it/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_argent_simple from './it/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
-import ecran_tableau_entreprise from './it/tableauEntreprise.js';
-import ecran_admin_tout from './it/adminTout.js';   // (7 déc.) Administration lot 3   // (1er déc.) « Ton entreprise » (propriétaire)
+import ecran_tableau_entreprise from './it/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
+import ecran_admin_tout from './it/adminTout.js';   // (7 déc.) Administration lot 3
 import ecran_import_autre_outil from './it/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_installer from './it/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './it/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
