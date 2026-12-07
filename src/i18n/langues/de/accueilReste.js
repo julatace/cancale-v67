@@ -81,7 +81,7 @@ export default {
   "cj.17": "Verbinde dein Postfach: Etiketten und Abholcodes kommen von selbst.",
   "cj.18": "Du nummerierst selbst? Schreib „Nr. 12“ ans Ende der Beschreibung: VRM liest sie.",
   "cj.19": "Der Rechner unter Einkäufe sagt dir, was du verdienst, bevor du kaufst.",
-  "cj.20": "Einstellungen → Kontosicherheit → Urlaubsmodus: Konten mit einem Tipp pausieren.",
+  "cj.20": "Einstellungen → Erweiterung und Automatiken → Urlaubsmodus: Konten mit einem Tipp pausieren.",
   "cj.21": "Statistiken: Vergleiche zwei Monate am selben Tag.",
   "cj.22": "Ein zurückgesandter Artikel kommt mit seiner Nr. zurück in den Bestand.",
   "cj.23": "Schnellantworten: Speichere deine Sätze, sende sie mit einem Tipp.",

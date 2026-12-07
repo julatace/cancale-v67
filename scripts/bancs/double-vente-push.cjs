@@ -101,7 +101,7 @@ const lignes = (u) => {
       const val = k === 'id' ? id : k === 'owner' ? own : k.startsWith('data->>') ? chemin(data, k) : undefined;
       if (v === 'is.null') return val == null;
       if (v.startsWith('eq.')) return val === v.slice(3);
-      if (v.startsWith('like.')) { const re = new RegExp('^' + v.slice(5).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[%*]/g, '.*') + '$'); return re.test(String(val)); }
+      if (v.startsWith('like.')) { const re = require('../_like.cjs').likeRegex(v.slice(5)); return re.test(String(val)); }
       return true;
     });
   });

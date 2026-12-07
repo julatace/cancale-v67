@@ -83,6 +83,11 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
   delete store.__commeBleamDefaut;
   // 5.476 (`favorispage`) : les favoris passent par la PAGE seulement (le chemin des requêtes de la 5.455 est retiré) ;
   // `vrmFavorisChemin` n'est plus lu. `__favorisVintex` (ancien drapeau des audits) est simplement ôté.
+  // 5.549 (Julien, 5 déc. : « fais comme Vintex ») : les favoris repartent par défaut par les requêtes de la page ; les audits de la
+  // 5.476–5.548 jugent le chemin par la PAGE (gardé en réserve, `vrmFavorisChemin: 'interface'`) — sauf ceux qui demandent le
+  // défaut (`__favorisRequetes`, ex. audit-favoris-requetes-vintex).
+  if (store.vrmFavorisChemin === undefined && !store.__favorisRequetes) store.vrmFavorisChemin = 'interface';
+  delete store.__favorisRequetes;
   const messagerieNouvelle = !!store.__favorisVintex;   // ces audits servent la NOUVELLE messagerie (inquiries, uuid) : la fausse page l'emploie
   delete store.__favorisVintex;
   if (store.vrmSession === undefined && !store.__sansSession) store.vrmSession = { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() + 365*864e5 };
@@ -277,7 +282,7 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
       if (eq) { if (lignes[eq[1]] !== undefined) sortie.push({ id: eq[1], data: lignes[eq[1]] }); }
       else if (dans) { for (const k of dans[1].split(',')) if (lignes[k] !== undefined) sortie.push({ id: k, data: lignes[k] }); }
       else if (like) {
-        const re = new RegExp('^' + like[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/%/g, '.*').replace(/_/g, '.') + '$');   // comme Postgres : « _ » = un caractère quelconque
+        const re = require(require('path').join(__dirname, '_like.cjs')).likeRegex(like[1]);   // comme Postgres : « _ » = un caractère quelconque
         for (const k of Object.keys(lignes)) if (re.test(k)) sortie.push({ id: k, data: lignes[k] });
       }
       // Pagination par `Range` (sbGetTout) : on sert tout d'un coup, c'est un banc.

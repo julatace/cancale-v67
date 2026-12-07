@@ -45,6 +45,10 @@
   }
   .n-bouton[data-n-variante="plein"] {
     padding-inline: 14px; background-color: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; font: var(--n-t-controle);
+    /* (3 déc., chasse aux défauts) Un libellé sur deux lignes (« Choisir l’achat ou saisir le prix », fiche à 390 px) touchait
+       le haut et le bas du fond : 5 px de jour. Sur une ligne rien ne change (la hauteur mini l'emporte) — banc
+       `bouton-plein-respire`. */
+    padding-block: 5px;
   }
   .n-bouton[data-n-variante="texte"] { padding-inline: 8px; background-color: transparent; box-shadow: none; color: var(--n-encre); }
   .n-bouton[data-n-variante="destructif"] { padding-inline: 8px; background-color: transparent; box-shadow: none; color: var(--n-encre); }
@@ -276,7 +280,6 @@
   .n-rangee[data-n-balayage] .n-rangee-corps { touch-action: pan-y; }
   .n-rangee-corps::after { content: ""; position: absolute; inset: 0; background: var(--n-appui); opacity: 0; transition: opacity var(--n-duree-appui) ease-out; pointer-events: none; }
   .n-rangee[data-n-touche] .n-rangee-corps:active::after, .n-rangee[data-n-force="appui"] > .n-rangee-corps::after { opacity: 1; }
-  .n-rangee[data-n-force="focus"] > .n-rangee-corps { outline: 2px solid var(--n-accent); outline-offset: -2px; }
   /* Enfoncée, la rangée s'assombrit : ses gris passent à l'encre (ils ne tiendraient pas 4,5:1 sur le voile). */
   .n-rangee[data-n-touche] .n-rangee-corps:active .n-rangee-sous, .n-rangee[data-n-touche] .n-rangee-corps:active .n-rangee-valeur, .n-rangee[data-n-touche] .n-rangee-corps:active .n-rangee-detail,
   .n-rangee[data-n-force="appui"] .n-rangee-sous, .n-rangee[data-n-force="appui"] .n-rangee-valeur, .n-rangee[data-n-force="appui"] .n-rangee-detail { color: var(--n-encre); }
@@ -390,6 +393,9 @@
     border: 0; border-radius: 0; outline: none; background: transparent; color: var(--n-encre);
     font: var(--n-t-corps); letter-spacing: normal;
   }
+  /* (3 déc., chasse aux défauts) Un indice trop long pour le champ finit par « … » au lieu d'être coupé net au milieu d'un
+     mot (« Chercher : papier, URSSAF, numé », « Rechercher un achat, un N°, un » à 390 px) — banc `champs-indice-coupe`. */
+  .n-recherche-champ, .vrm-recherche-champ, .vrm-champ-recherche-saisie { text-overflow: ellipsis; }
   .n-recherche-champ::placeholder { color: var(--n-encre-2); opacity: 1; }
   .n-recherche-champ::-webkit-search-cancel-button, .n-recherche-champ::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
   .n-recherche-champ[readonly] { cursor: pointer; }
@@ -405,7 +411,7 @@
   .n-page { position: relative; display: flex; flex-direction: column; min-height: 100%; background: var(--n-fond); color: var(--n-encre); }
   .n-barre-titre {
     position: sticky; top: 0; z-index: 30; box-sizing: border-box;
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center;
+    display: grid; grid-template-columns: minmax(var(--n-cible), 1fr) minmax(0, auto) minmax(max-content, 1fr);   /* (6 déc.) la colonne du retour garde au moins sa cible : à 0 le bouton (44 px) débordait sur le petit titre (Mes comptes, 390 px — banc `barre-retour-mot`) */   /* (4 déc., audit-site-1) les gestes de droite gardent leur place : le petit titre passait SOUS le scanner à 390 px ; il se coupe au lieu de chevaucher */ align-items: center;
     min-height: calc(var(--n-h-barre) + var(--n-haut-sur)); padding: var(--n-haut-sur) calc(var(--n-marge) - 8px) 0;
     color: var(--n-encre); font: var(--n-t-barre);
   }
@@ -430,12 +436,18 @@
   .n-barre-titre[data-n-fond]::before { background: var(--n-fond); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .n-barre-titre[data-n-fond]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 64px; background: var(--n-fond); pointer-events: none; }
   .n-barre-gauche { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
-  .n-barre-droite { display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+  /* (5 déc., capture iPhone de Julien : « Menı » coupé SOUS le scanner) L'île d'actions ne peut pas être plus étroite que ses boutons :
+     calée à droite (`flex-end`), une île trop serrée déborderait vers la GAUCHE, sur le petit titre. Sa colonne garde toute sa largeur ;
+     c'est le petit titre qui se coupe. */
+  .n-barre-droite { display: flex; align-items: center; justify-content: flex-end; min-width: max-content; }
   .n-barre-centre {
     margin: 0; padding: 0 8px; min-width: 0; font: var(--n-t-barre); letter-spacing: normal; text-align: center;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity var(--n-duree) ease-out;
   }
   .n-barre-titre[data-n-reduit] .n-barre-centre { opacity: 1; }
+  /* (3 déc., chasse aux défauts) Page en haut, le petit titre est invisible : il ne prend pas de place non plus (il coupait le
+     mot du retour, « Par… » sur Connexions de l'extension à 390 px). Banc `barre-retour-mot`. */
+  .n-barre-titre:not([data-n-reduit]) .n-barre-centre[aria-hidden="true"] { max-width: 0; padding: 0; }
   .n-barre-retour {
     appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 2px; min-width: var(--n-cible); min-height: var(--n-cible);
     max-width: 100%; margin: 0; padding: 0 8px 0 0; border: 0; border-radius: var(--n-r-bouton); background: transparent; color: var(--n-encre);
@@ -510,15 +522,17 @@
   .n-feuille-poignee:focus-visible { outline-offset: -2px; }
   .n-feuille-poignee-trait { width: 36px; height: 5px; border-radius: var(--n-r-rond); background: var(--n-bord); }
   .n-feuille-barre {
-    position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center;
+    position: relative; z-index: 1; display: grid; grid-template-columns: minmax(var(--n-cible), 1fr) minmax(0, auto) minmax(var(--n-cible), 1fr); align-items: center;
     min-height: var(--n-cible); padding: 14px 4px 2px; pointer-events: none;
   }
   .n-feuille-gauche { display: flex; justify-content: flex-start; min-width: 0; }
   .n-feuille-droite { display: flex; justify-content: flex-end; min-width: 0; }
   .n-feuille-gauche > *, .n-feuille-droite > * { pointer-events: auto; }
   .n-feuille-titre { margin: 0; padding: 0 8px; min-width: 0; font: var(--n-t-barre); letter-spacing: normal; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* (4 déc., audit-site-2, robot) Colonnes latérales à 44 px au moins : un titre long (« N°303 · New Balance … ») écrasait le « × »
+     à 35 px de large. Le titre, lui, se coupe (ellipsis). */
   .n-feuille-croix {
-    appearance: none; -webkit-appearance: none; position: relative; display: flex; align-items: center; justify-content: center;
+    flex: 0 0 auto; appearance: none; -webkit-appearance: none; position: relative; display: flex; align-items: center; justify-content: center;
     width: var(--n-cible); height: var(--n-cible); margin: 0; padding: 0; border: 0; border-radius: var(--n-r-rond); background: transparent;
     color: var(--n-encre); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   }
@@ -536,15 +550,6 @@
     border-radius: var(--n-r-carte); background: var(--n-inverse); color: var(--n-sur-inverse);
     font: var(--n-t-second); font-variant-numeric: tabular-nums; animation: n-monte var(--n-duree) var(--n-courbe);
   }
-  .n-toast-message { flex: 1 1 auto; min-width: 0; padding: 8px 12px 8px 0; overflow-wrap: anywhere; }
-  .n-toast-action {
-    appearance: none; -webkit-appearance: none; flex: 0 0 auto; min-width: var(--n-cible); min-height: var(--n-cible); margin: 0; padding: 0 12px; border: 0;
-    border-radius: var(--n-r-bouton); background: var(--n-voile-touche); color: var(--n-sur-inverse);   /* (22 nov.) une touche, plus un lien souligné */
-    font: var(--n-t-second-fort); letter-spacing: normal; text-decoration: none; cursor: pointer;
-    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-  }
-  .n-toast-action:focus-visible { outline-color: var(--n-sur-inverse); outline-offset: -2px; }
-  .n-toast-action:active { opacity: .7; }
 
   /* (19 nov., intégration) Le toast des N° neufs vit dans l'écran (qui remet --n-bas à 0) : il se pose quand même AU-DESSUS
      de la barre d'onglets au téléphone ; à l'ordinateur, il n'y a pas de barre en bas. */
@@ -583,7 +588,7 @@
      48 sous 360), deux onglets à gauche, trois à droite ; les cinq onglets restent égaux. Rond à l'ENCRE (l'accent de VRM depuis
      le 22 nov. : noir le jour, blanc la nuit — jamais le vert, l'orange ni le violet d'un thème), 44 px : une cible au doigt, rien dessous. Avec lui, chaque onglet perd ~12 px :
      l'onglet allumé garde le poids 500 (il se dit par sa couleur et le fond de son icône), le libellé se serre d'un rien. */
-  .n-onglets[data-n-plus] { --n-l-plus: 56px; }
+  .n-onglets[data-n-plus] { --n-l-plus: 72px; }   /* (4 déc., bouton-plus) 56 ⇒ 72 : la colonne de la pilule de 60 px (maquette A) */
   /* À l'ordinateur (pas de barre du bas) : le même rond « + » dans la tête de la barre latérale, à droite du nom. */
   /* (1er déc., rafale-plus — Julien : « fais un truc plus beau ») « Nouveau » en tête de la barre latérale : une pilule PERLE
      (le plein de Velours quand il est là — `--n-plein-fond` —, sinon le graphite le jour, la perle la nuit), le disque « + » et le mot ;
@@ -614,9 +619,21 @@
   .n-onglet-plus:active .n-onglet-plus-disque > * { transform: rotate(90deg); }
   @media (prefers-reduced-motion: reduce) { .n-onglet-plus:active .n-onglet-plus-disque > * { transform: none; } }
   .n-onglet-plus:focus-visible { outline-offset: -3px; }
+  /* (4 déc., bouton-plus — Julien choisit « A · Île du milieu ») Le galet devient une PILULE (60 × 44, même matière) ; tant que l'île
+     est ouverte (`data-n-plus-ouvert`), le « + » tourne de 135° en « × » sur le ressort de l'île, et le galet garde sa matière avec un
+     halo doux. Mouvement réduit : la croix est posée sans rotation animée. */
+  .n-onglets[data-n-plus] .n-onglet-plus-disque { width: 60px; border-radius: 22px; }
+  .n-onglet-plus-disque > * { transition: transform 260ms cubic-bezier(.32, .72, 0, 1); }
+  .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque > * { transform: rotate(135deg);
+    transition: transform 560ms cubic-bezier(.34, 1.4, .64, 1);
+    transition: transform 560ms var(--nv-ressort, cubic-bezier(.34, 1.4, .64, 1)); }
+  .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque { box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16), 0 8px 18px -10px rgb(20 26 34 / .7)), 0 0 22px rgb(255 255 255 / .16); }
+  :root:not([data-theme="dark"]) .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque { box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16)), 0 10px 22px -8px rgb(20 26 34 / .45); }
+  .n-onglet-plus[data-n-plus-ouvert]:active .n-onglet-plus-disque > * { transform: rotate(135deg); }
+  @media (prefers-reduced-motion: reduce) { .n-onglet-plus-disque > *, .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque > * { transition: none; } }
   .n-onglets[data-n-plus] .n-onglet[aria-current="page"] { font-weight: 500; }
   .n-onglets[data-n-plus] .n-onglet-libelle { letter-spacing: -.2px; }
-  @media (max-width: 359px) { .n-onglets[data-n-plus] { --n-l-plus: 48px; } .n-onglets[data-n-plus] .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.3px; } }
+  @media (max-width: 359px) { .n-onglets[data-n-plus] { --n-l-plus: 60px; } .n-onglets[data-n-plus] .n-onglet-plus-disque { width: 52px; } .n-onglets[data-n-plus] .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.3px; } }
   .n-onglet-pastille { position: absolute; top: -4px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; font: 600 10.5px/16px var(--n-police); /* (29 nov.) 10 ⇒ 10,5 : l’échelle (NATIF.md §1) */ box-shadow: 0 0 0 2px var(--n-carte); }
 
   /* ── Avatar ─────────────────────────────────────────────────────────────── */
@@ -697,7 +714,8 @@
   .n-laterale-entree .n-pastille { flex: 0 0 auto; min-width: 22px; height: 20px; padding: 0 6px; box-sizing: border-box; font: var(--n-t-legende-fort); line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
   .n-laterale-point { flex: 0 0 auto; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: var(--n-r-rond); background: var(--n-ambre); }
   .n-coque-marque { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 36px; color: var(--n-encre); font: var(--n-t-second-fort); }
-  .n-coque-marque img { border-radius: 7px !important; box-shadow: var(--n-ombre-xs); }
+  /* (1er déc., coque-logo-nom) La marque : le mot-symbole tracé (public/vrm-marque.svg), sans tuile ; la nuit, à l'encre claire. */
+  .n-marque-vrm { flex: 0 0 auto; display: block; margin-inline-start: 8px; color: var(--n-encre); }
   .n-laterale-outils { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-height: var(--n-cible); margin: 0; }
   .n-laterale-outils:empty { display: none; }
   .n-coque-etats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 var(--n-marge); }
@@ -719,9 +737,11 @@
   .n-laterale-compte-fin { display: flex; flex: 0 0 auto; color: var(--n-encre-2); line-height: 0; }
   .n-laterale-compte[aria-current="page"] .n-laterale-compte-fin { color: var(--n-accent); }
   /* Les outils (Montants, Présentation, Scanner…) : chacun une case de même largeur, l'icône ET son mot (plus d'icônes muettes). */
-  .n-laterale-outils > * { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
+  /* (3 déc., chasse aux défauts) Chaque case prend la largeur de SON mot (base `auto`), le reste se partage : quatre cases
+     égales coupaient « Présen… », « Vorfüh… », « Scansi… » alors que la place totale suffisait — banc `outils-laterale-mots`. */
+  .n-laterale-outils > * { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; }
   .n-laterale-outils > :empty { display: none !important; }
-  .n-laterale-outils .vrm-hbtn { flex: 1 1 0; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100% !important; min-width: 0 !important;
+  .n-laterale-outils .vrm-hbtn { flex: 1 1 auto; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto !important; min-width: 0 !important;
     height: 44px !important; min-height: 44px; margin: 0 !important; padding: 2px 2px 3px !important; border: 0 !important; border-radius: var(--n-r-bouton) !important; background: transparent !important; color: var(--n-encre-2) !important; box-shadow: none !important; }
   .n-laterale-outils .vrm-hbtn svg { width: 19px; height: 19px; }
   .n-laterale-outils .n-laterale-outil-mot, .n-laterale-outils .vrm-hbtn-stream-lib { display: block !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--n-t-onglet); letter-spacing: -.01em; color: var(--n-encre-2); }
@@ -840,6 +860,7 @@
     .n-coque[data-n-reduite="1"] { --n-l-laterale: 72px; }
     .n-laterale[data-n-reduite="1"] { padding-inline: 8px; }
     .n-laterale[data-n-reduite="1"] .n-laterale-tete { justify-content: center; padding-inline: 0; }
+    .n-laterale[data-n-reduite="1"] .n-marque-vrm { width: 50px; height: auto; margin: 0; }
     .n-laterale[data-n-reduite="1"] .n-laterale-entree { justify-content: center; padding: 0; min-height: 44px; position: relative; }
     .n-laterale[data-n-reduite="1"] .n-laterale-libelle, .n-laterale[data-n-reduite="1"] .n-laterale-titre, .n-laterale[data-n-reduite="1"] .n-laterale-compte-textes,
     .n-laterale[data-n-reduite="1"] .n-laterale-outils { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -914,4 +935,17 @@
   @media (pointer: coarse) {
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select { font-size: max(16px, 1em) !important; }
   }
+}
+
+/* ── (4 déc., lot selecteur-comptes) LE choix de compte : src/natif/ChoixCompte.jsx — jetons `--n-*` seulement ────────── */
+@layer vrm-natif {
+  .n-cc { display: flex; flex-direction: column; gap: 4px; align-self: stretch; width: 100%; min-width: 0; box-sizing: border-box; }
+  .n-cc > * { align-self: stretch; width: auto; min-width: 0; }
+  .n-cc-cherche { margin: 0 0 8px; }
+  .n-cc-cherche > * { width: 100%; box-sizing: border-box; }
+  .n-tt-pop-comptes { min-width: min(360px, 86vw); }
+  .n-cc-site { display: inline-flex; align-items: center; gap: 6px; }
+  .n-cc-rien { margin: 12px 4px; font: var(--n-t-corps); color: var(--n-encre-2); }
+  .n-cc .n-rangee[translate] .n-rangee-titre { overflow-wrap: anywhere; }
+  .n-cc-bouton .n-logo-site { flex: none; margin-inline-end: 6px; }
 }

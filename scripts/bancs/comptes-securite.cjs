@@ -79,56 +79,48 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         dit(JSON.stringify(ids0) === JSON.stringify([...tx111, ...tx222].sort()), `A ${tag} : « Terminées » montre les ventes des DEUX comptes`, JSON.stringify({ vu: ids0, attendu: [...tx111, ...tx222] }));
         dit(r0.every((x) => (tx111.includes(x.id) && x.compte === 'vendeuse_a') || (tx222.includes(x.id) && x.compte === 'vendeuse_b')), `A ${tag} : chaque vente porte SON compte`, JSON.stringify(r0));
         await capture(pg, `A-${tag}-avant`);
-        // (27 nov., Julien : rendre au téléphone le filtre « Compte ») Le MÊME filtre au téléphone et à l'ordinateur : le bouton
-        // `data-tt-filtre="compte"` (la famille du tableau de travail ; au téléphone, ses choix dans une feuille), « Tous les
-        // comptes » par défaut, jugé par IDENTITÉ (n° de transaction du compte), jamais par le titre.
-        const filtreC = () => pg.evaluate(() => { const b = [...document.querySelectorAll('[data-tt-filtre="compte"]')].find((x) => x.getClientRects().length); if (!b) return null; const r = b.getBoundingClientRect(); return { v: b.getAttribute('data-tt-filtre-valeur'), h: Math.round(r.height), w: Math.round(r.width) }; });
+        // (5 déc., Julien : « on ne voit pas en fonction du compte » ; un seul contrôle) Le filtre « Compte » de Ventes est
+        // « Comptes » de la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx), le MÊME au téléphone et à
+        // l'ordinateur : une feuille à cases, « Tous les comptes » puis chaque compte par IDENTITÉ (`vinted:{uid}`), jugé par
+        // n° de transaction, jamais par le titre. Retenu PAR VENDEUR sur l'appareil (`comptes:ventes`).
+        const filtreC = () => pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fsc="ventes"]')].find((x) => x.getClientRects().length); const b = r && r.querySelector('[data-fsc-ouvrir="comptes"]'); if (!b) return null; const q = b.getBoundingClientRect(); return { v: r.getAttribute('data-fsc-comptes') || 'tous', h: Math.round(q.height), w: Math.round(q.width) }; });
+        const ouvrirC = async (p = pg) => { await p.locator('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]').filter({ visible: true }).first().click({ timeout: 8000 }); await p.waitForSelector('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]', { timeout: 8000 }).catch(() => {}); };
+        const fermerC = async (p = pg) => { await p.keyboard.press('Escape').catch(() => {}); await attendre(500); };
         const choisirC = async (cle) => {
-          await pg.locator('[data-tt-filtre="compte"]:visible').first().click();
-          await pg.locator(`[data-tt-filtre-choix="compte:${cle}"]:visible`).first().click({ timeout: 8000 });
-          await attendre(600);
+          await ouvrirC();
+          await pg.locator('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]').filter({ visible: true }).first().click({ timeout: 8000 });
+          if (cle !== 'tous') await pg.locator(`[data-fsc-feuille="comptes"] [data-fsc-compte="${cle}"]`).filter({ visible: true }).first().click({ timeout: 8000 });
+          await fermerC(); await attendre(600);
         };
         const f0 = await filtreC();
         dit(!!f0 && f0.v === 'tous', `A ${tag} : un filtre « Compte » est là${tel ? ' au téléphone' : ''}, « Tous les comptes » par défaut`, JSON.stringify(f0));
         if (tel) dit(!!f0 && f0.h >= 44 && f0.w >= 44, `A ${tag} : le filtre « Compte » fait 44 px au doigt`, JSON.stringify(f0));
         if (f0) {
-          if (tel) {
-            await pg.locator('[data-tt-filtre="compte"]:visible').first().click();
-            await pg.waitForSelector('[data-tt-feuille="filtre:compte"] [data-tt-filtre-choix]', { timeout: 8000 }).catch(() => {});
-            const opts = await pg.evaluate(() => [...document.querySelectorAll('[data-tt-feuille="filtre:compte"] [data-tt-filtre-choix]')].filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); return { c: x.getAttribute('data-tt-filtre-choix'), h: Math.round(r.height) }; }));
-            dit(opts.map((o) => o.c).join(',') === 'compte:tous,compte:vinted:111,compte:vinted:222' && opts.every((o) => o.h >= 44), `A ${tag} : la feuille propose « Tous les comptes » puis chaque compte (44 px)`, JSON.stringify(opts));
-            await capture(pg, `A-${tag}-feuille`);
-            await pg.locator('[data-tt-filtre-choix="compte:vinted:222"]:visible').first().click();
-            await attendre(600);
-          } else await choisirC('vinted:222');
+          await ouvrirC();
+          const opts = await pg.evaluate(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"], [data-fsc-feuille="comptes"] [data-fsc-compte]')].filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); return { c: x.getAttribute('data-fsc-compte') || 'tous', h: Math.round(r.height) }; }));
+          dit(opts.map((o) => o.c).join(',') === 'tous,vinted:111,vinted:222' && opts.every((o) => o.h >= 44), `A ${tag} : la feuille propose « Tous les comptes » puis chaque compte (44 px)`, JSON.stringify(opts));
+          await capture(pg, `A-${tag}-feuille`);
+          await fermerC();
+          await choisirC('vinted:222');
           const r1 = await rangees();
           dit(JSON.stringify(r1.map((x) => x.id).sort()) === JSON.stringify(tx222), `A ${tag} : le filtre « Compte » = vendeuse_b montre SES ventes et elles seules (par n° de transaction)`, JSON.stringify(r1));
           dit(((await filtreC()) || {}).v === 'vinted:222', `A ${tag} : le filtre dit le compte choisi`);
           await capture(pg, `A-${tag}-choisi`);
-          if (tel) {
-            // Retenu PAR VENDEUR sur l'appareil, comme le choix du site (`vrm_filtre_plateformes`) : relu au retour.
-            const memo = await pg.evaluate(() => { try { return { v: JSON.parse(localStorage.getItem('vrm_filtre_plateformes') || '{}')['compte:ventes'], uid: localStorage.getItem('vrm_local_owner') }; } catch (_) { return null; } });
-            dit(!!memo && memo.v && memo.v.compte === 'vinted:222' && memo.v.vendeur === memo.uid, `A ${tag} : le choix est retenu pour CE vendeur`, JSON.stringify(memo));
-            const recharger = async () => { await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.locator('[data-colis-onglet-choix="toutes"]').first().click({ timeout: 15000 }); await pg.waitForSelector('[data-toutes-vente]', { timeout: 15000 }).catch(() => {}); await attendre(900); };
-            await recharger();
-            dit(JSON.stringify((await rangees()).map((x) => x.id).sort()) === JSON.stringify(tx222) && ((await filtreC()) || {}).v === 'vinted:222', `A ${tag} : relu au retour sur l'écran (même vendeur)`);
-            // Un AUTRE vendeur sur le même appareil : son choix ne vaut pas pour lui ⇒ « Tous les comptes ».
-            await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vrm_filtre_plateformes') || '{}'); o['compte:ventes'] = { ...o['compte:ventes'], vendeur: 'un-autre-vendeur' }; localStorage.setItem('vrm_filtre_plateformes', JSON.stringify(o)); });
-            await recharger();
-            dit((await rangees()).length === ids0.length && ((await filtreC()) || {}).v === 'tous', `A ${tag} : le choix d'un autre vendeur ne s'applique pas`);
-            await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vrm_filtre_plateformes') || '{}'); o['compte:ventes'] = { vendeur: localStorage.getItem('vrm_local_owner'), compte: 'vinted:222' }; localStorage.setItem('vrm_filtre_plateformes', JSON.stringify(o)); });
-            await recharger();
-          }
+          // Retenu PAR VENDEUR sur l'appareil, comme le choix du site (`vrm_filtre_plateformes`) : relu au retour — au téléphone
+          // ET à l'ordinateur (un seul filtre, 5 déc.).
+          const memo = await pg.evaluate(() => { try { return { v: JSON.parse(localStorage.getItem('vrm_filtre_plateformes') || '{}')['comptes:ventes'], uid: localStorage.getItem('vrm_local_owner') }; } catch (_) { return null; } });
+          dit(!!memo && memo.v && Array.isArray(memo.v.comptes) && memo.v.comptes.join() === 'vinted:222' && memo.v.vendeur === memo.uid, `A ${tag} : le choix est retenu pour CE vendeur`, JSON.stringify(memo));
+          const recharger = async () => { await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.locator('[data-colis-onglet-choix="toutes"]').first().click({ timeout: 15000 }); await pg.waitForSelector('[data-toutes-vente]', { timeout: 15000 }).catch(() => {}); await attendre(900); };
+          await recharger();
+          dit(JSON.stringify((await rangees()).map((x) => x.id).sort()) === JSON.stringify(tx222) && ((await filtreC()) || {}).v === 'vinted:222', `A ${tag} : relu au retour sur l'écran (même vendeur)`);
+          // Un AUTRE vendeur sur le même appareil : son choix ne vaut pas pour lui ⇒ « Tous les comptes ».
+          await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vrm_filtre_plateformes') || '{}'); o['comptes:ventes'] = { ...o['comptes:ventes'], vendeur: 'un-autre-vendeur' }; localStorage.setItem('vrm_filtre_plateformes', JSON.stringify(o)); });
+          await recharger();
+          dit((await rangees()).length === ids0.length && ((await filtreC()) || {}).v === 'tous', `A ${tag} : le choix d'un autre vendeur ne s'applique pas`);
+          await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vrm_filtre_plateformes') || '{}'); o['comptes:ventes'] = { vendeur: localStorage.getItem('vrm_local_owner'), comptes: ['vinted:222'] }; localStorage.setItem('vrm_filtre_plateformes', JSON.stringify(o)); });
+          await recharger();
           await choisirC('tous');
           dit((await rangees()).length === ids0.length && ((await filtreC()) || {}).v === 'tous', `A ${tag} : « Tous les comptes » rend toutes les ventes`);
-        }
-        if (!tel) {
-          // L'ordinateur ne change pas : le choix retenu au téléphone ne s'y applique pas (son tableau garde SON filtre).
-          await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vrm_filtre_plateformes') || '{}'); o['compte:ventes'] = { vendeur: localStorage.getItem('vrm_local_owner'), compte: 'vinted:222' }; localStorage.setItem('vrm_filtre_plateformes', JSON.stringify(o)); });
-          await pg.reload({ waitUntil: 'domcontentloaded' });
-          await pg.locator('[data-colis-onglet-choix="toutes"]').first().click({ timeout: 15000 });
-          await pg.waitForSelector('[data-toutes-vente]', { timeout: 15000 }).catch(() => {}); await attendre(900);
-          dit((await rangees()).length === ids0.length && ((await filtreC()) || {}).v === 'tous', `A ${tag} : à l'ordinateur, le tableau garde son filtre (le choix du téléphone ne s'y applique pas)`);
         }
         await ctx.close();
         // Un compte EXCLU (`vinted_accounts_hidden`) n'apparaît jamais : ni ses ventes, ni un choix à son nom.
@@ -137,7 +129,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
           const o1 = await NV.ouvrir(nav, { W, sombre, base: b1, tab: 'ventes' });
           await o1.pg.locator('[data-colis-onglet-choix="toutes"]').first().click({ timeout: 15000 });
           await o1.pg.waitForSelector('[data-toutes-vente]', { timeout: 15000 }).catch(() => {}); await attendre(900);
-          const r = await o1.pg.evaluate(() => ({ comptes: [...new Set([...document.querySelectorAll('[data-toutes-vente]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-toutes-compte')))], choix: document.querySelectorAll('[data-tt-filtre-choix="compte:vinted:222"]').length, filtre: document.querySelectorAll('[data-tt-filtre="compte"]').length }));
+          const r = await o1.pg.evaluate(() => ({ comptes: [...new Set([...document.querySelectorAll('[data-toutes-vente]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-toutes-compte')))], choix: document.querySelectorAll('[data-fsc-compte="vinted:222"]').length, filtre: (([...document.querySelectorAll('[data-fsc="ventes"]')].find((x) => x.getClientRects().length) || { getAttribute: () => '' }).getAttribute('data-fsc-options') || '').includes('222') ? 1 : 0 }));
           dit(r.comptes.join(',') === 'vendeuse_a' && r.choix === 0 && r.filtre === 0, `A ${tag} : un compte exclu n'apparaît jamais (ni ses ventes, ni un choix « Compte »)`, JSON.stringify(r));
           await o1.ctx.close();
         }
@@ -148,13 +140,14 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
           const o2 = await NV.ouvrir(nav, { W, sombre, base: b2, tab: 'ventes' });
           await o2.pg.locator('[data-colis-onglet-choix="toutes"]').first().click({ timeout: 15000 });
           await o2.pg.waitForSelector('[data-toutes-vente]', { timeout: 15000 }).catch(() => {}); await attendre(900);
-          await o2.pg.locator('[data-tt-filtre="compte"]:visible').first().click({ timeout: 8000 }).catch(() => {});
-          await o2.pg.waitForSelector('[data-tt-filtre-choix="compte:vinted:222"]', { timeout: 8000 }).catch(() => {});
-          const opts = await o2.pg.evaluate(() => [...document.querySelectorAll('[data-tt-filtre-choix^="compte:"]')].filter((x) => x.getClientRects().length).map((x) => ({ c: x.getAttribute('data-tt-filtre-choix'), t: (x.innerText || '').split('\n')[0].trim() })));
-          const libs = opts.filter((o) => o.c !== 'compte:tous').map((o) => o.t);
-          dit(opts.map((o) => o.c).join(',') === 'compte:tous,compte:vinted:111,compte:vinted:222' && new Set(libs).size === 2, `A ${tag} : deux comptes au même nom = deux choix, deux libellés`, JSON.stringify(opts));
+          await o2.pg.locator('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
+          await o2.pg.waitForSelector('[data-fsc-feuille="comptes"] [data-fsc-compte="vinted:222"]', { timeout: 8000 }).catch(() => {});
+          const opts = await o2.pg.evaluate(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"], [data-fsc-feuille="comptes"] [data-fsc-compte]')].filter((x) => x.getClientRects().length).map((x) => ({ c: x.getAttribute('data-fsc-compte') || 'tous', t: (x.innerText || '').split('\n')[0].trim() })));
+          const libs = opts.filter((o) => o.c !== 'tous').map((o) => o.t);
+          dit(opts.map((o) => o.c).join(',') === 'tous,vinted:111,vinted:222' && new Set(libs).size === 2, `A ${tag} : deux comptes au même nom = deux choix, deux libellés`, JSON.stringify(opts));
           await capture(o2.pg, `A-${tag}-meme-nom`);
-          await o2.pg.locator('[data-tt-filtre-choix="compte:vinted:222"]:visible').first().click({ timeout: 8000 }).catch(() => {});
+          await o2.pg.locator('[data-fsc-feuille="comptes"] [data-fsc-compte="vinted:222"]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
+          await o2.pg.keyboard.press('Escape').catch(() => {});
           await attendre(700);
           const r2 = await o2.pg.evaluate(() => [...document.querySelectorAll('[data-toutes-vente="vinted"]')].filter((r) => r.getClientRects().length).map((r) => r.getAttribute('data-toutes-id')).sort());
           dit(JSON.stringify(r2) === JSON.stringify(tx222), `A ${tag} : le 2e « Julien » montre SES ventes et elles seules (jamais celles de l'autre)`, JSON.stringify({ vu: r2, attendu: tx222 }));
@@ -300,7 +293,8 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         const nE = await pg.evaluate(() => [...document.querySelectorAll('[data-journal-ligne]')].filter((l) => l.getClientRects().length).length);
         dit(nE === 1, `E ${tag} : filtre eBay`, nE);
         await pg.click('[data-journal-type="tous"]'); await attendre(300);
-        await pg.click('[data-compte-puces="vrm-journal-compte"] [data-compte-puce="111"]').catch(() => {});
+        // (4 déc., lot selecteur-comptes) la rangée de puces est devenue LE choix de compte : on l'ouvre, puis on touche la ligne.
+        await pg.click('[data-compte-puces="vrm-journal-compte"] [data-compte-puce-choisi]').catch(() => {}); await pg.click('[data-cc-feuille] [data-compte-puce="111"] button').catch(() => {});
         await attendre(300);
         const n111 = await pg.evaluate(() => [...document.querySelectorAll('[data-journal-ligne]')].filter((l) => l.getClientRects().length).length);
         dit(n111 === 2, `E ${tag} : filtre de compte (2 lignes du compte 111)`, n111);

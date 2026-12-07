@@ -111,9 +111,21 @@ const ATT={
              comptes:{ '111':{n:5}, '222':{n:3} }, plus:'42',
              boost:{ etat:'pas-assez' } },
 };
-// Barres : semaine (lun→dim) 50 (lun), 60 (mar), 0, 30 (jeu, en cours), vendredi → dimanche à venir.
-const BARRES={ semaine:'5000,6000,0,3000,0,0,0', semaineEnCours:'3', mois:'0,8000,0,4500,4000,0,7000,14000', moisEnCours:'7',
-  annee:'0,0,10000,0,0,0,0,0,12500,25000,0,0', anneeEnCours:'9' };
+// (5 déc., stats sans doublon) La carte des barres de la période (`sv-barres` : « Vendu par jour / semaine / mois ») est
+// retirée : ses barres étaient celles de l'Évolution du panorama (même somme, `ventesFaites`). La RÈGLE reste jugée ici, sur
+// l'Évolution, au grain qui couvre chaque période (semaine ⇒ jours, mois ⇒ semaines, année ⇒ mois), calculée à la main :
+//   jour (30 j, 30 sept. → 29 oct.) : 45 (30/9), 40 (5/10), 70 (21/10), 50 (26/10), 60 (27/10), 0 (28/10), 30 (29/10, en cours) ;
+//   semaine (12 lundis, 10/8 → 26/10) : 80 (14/9), 45 (28/9), 40 (5/10), 70 (19/10), 140 (26/10, en cours) ;
+//   mois (nov. 2025 → oct. 2026) : 55 (nov.), 100 (mars), 125 (sept.), 250 (oct., en cours). L'annulée (93006) nulle part.
+const jourV=Array(30).fill(0); jourV[0]=4500; jourV[5]=4000; jourV[21]=7000; jourV[26]=5000; jourV[27]=6000; jourV[29]=3000;
+const jourN=jourV.map((v)=>(v?1:0));
+const GRAIN_DE={ semaine:'jour', mois:'semaine', annee:'mois' };
+const EVO={
+  jour:{ vendu:jourV.join(','), ventes:jourN.join(','), n:30 },
+  semaine:{ vendu:'0,0,0,0,0,8000,0,4500,4000,0,7000,14000', ventes:'0,0,0,0,0,1,0,1,1,0,1,3', n:12, premier:'semaine du 10 août', dernier:'semaine du 26 octobre' },
+  mois:{ vendu:'5500,0,0,0,10000,0,0,0,0,0,12500,25000', ventes:'1,0,0,0,1,0,0,0,0,0,2,5', n:12 },
+};
+const choisirGrain=async(pg,g)=>{ await pg.locator(`[data-pano-grain-choix="${g}"]`).first().click(); await pg.waitForFunction((g)=>{ const e=document.querySelector('.vrm-pano-evo'); return e && e.getAttribute('data-pano-grain')===g; },g,{timeout:5000}).catch(()=>{}); await pg.waitForTimeout(250); };
 
 function projette(row,select){
   if(!select||select==='*') return row;
@@ -186,17 +198,20 @@ const lire=(pg)=>pg.evaluate(()=>{
   const q=(s)=>document.querySelector(s), A=(e,a)=>e?e.getAttribute(a):null;
   const t=(k)=>{ const e=q(`[data-sv-tuile="${k}"]`); if(!e) return null; const o={ texte:e.innerText.replace(/\s+/g,' ') }; for(const a of e.getAttributeNames()) if(a.startsWith('data-sv-')) o[a.slice(8)]=e.getAttribute(a); return o; };
   const lignes=(sel,cle)=>Object.fromEntries([...document.querySelectorAll(sel)].map(e=>[e.getAttribute(cle),{ n:e.getAttribute('data-n'), med:e.getAttribute('data-mediane'), texte:e.innerText.replace(/\s+/g,' ') }]));
-  const br=q('[data-sv-barres]');
-  const cours=br?[...br.querySelectorAll('.vrm-sv-barre')].filter(x=>x.hasAttribute('data-en-cours')).map(x=>getComputedStyle(x).backgroundColor):[];
-  const autres=br?[...br.querySelectorAll('.vrm-sv-barre')].filter(x=>!x.hasAttribute('data-en-cours')).map(x=>getComputedStyle(x).backgroundColor):[];
-  const accent=getComputedStyle(document.documentElement).getPropertyValue('--vrm-accent').trim();
+  const ev=q('.vrm-pano-evo');
+  const libs=ev?[...ev.querySelectorAll('.vrm-pano-libs > span')]:[];
+  const style=(x)=>{ const c=getComputedStyle(x); return c.color+'|'+c.fontWeight; };
+  const cours=libs.filter(x=>x.hasAttribute('data-en-cours')).map(style);
+  const autres=libs.filter(x=>!x.hasAttribute('data-en-cours') && !x.hasAttribute('data-choisi')).map(style);
   const plus=[...document.querySelectorAll('[data-sv-taille] [data-plus]')].map(x=>x.closest('[data-sv-taille]').getAttribute('data-sv-taille'));
   const boost=q('[data-sv-carte="boost"]');
   return {
     periode:A(q('[data-sv-periode]'),'data-sv-periode'), sous:(q('[data-sv-sous-titre]')||{}).innerText||'',
     vendu:t('vendu'), benef:t('benefice'), delai:t('delai'), enligne:t('enligne'),
     online:(q('[data-dash-stat="online"]')||{}).innerText||'', nOnline:document.querySelectorAll('[data-dash-stat="online"]').length,
-    barres:A(br,'data-sv-barres'), barresN:A(br,'data-sv-barres-n'), enCours:A(br,'data-sv-encours'), libs:br?[...br.querySelectorAll('.vrm-sv-barre-lib')].map(x=>x.innerText).join(','):'', cours, autres, accent,
+    grain:A(ev,'data-pano-grain'), barres:A(ev,'data-pano-vendu'), barresN:A(ev,'data-pano-ventes'), enCours:String(libs.findIndex(x=>x.hasAttribute('data-en-cours'))), nLibs:libs.length, cours, autres,
+    tableau:[...document.querySelectorAll('[data-pano-tableau] tbody tr th')].map(x=>x.textContent.trim()),
+    anciennes:document.querySelectorAll('[data-sv-carte="barres"],[data-sv-carte="vendu-recu"],[data-stats-carte="semaines-sante"]').length,
     rapides:[...document.querySelectorAll('[data-sv-rapide]')].map(e=>e.getAttribute('data-mediane')).join(','),
     comptes:lignes('[data-sv-compte]','data-sv-compte'), tailles:lignes('[data-sv-taille]','data-sv-taille'), plus,
     boost:boost?{ etat:boost.getAttribute('data-sv-etat'), b:boost.getAttribute('data-sv-boostees'), nb:boost.getAttribute('data-sv-autres'), vendues:A(q('[data-sv-boost="vendues"]'),'data-v'), delai:A(q('[data-sv-boost="delai"]'),'data-v'), texte:boost.innerText.replace(/\s+/g,' ') }:null,
@@ -253,10 +268,15 @@ const capture=async(pg,nom)=>{
           dit(dl.etat==='lu' && dl.mediane===a.delai.med && dl.couv===a.delai.couv,`${p} : délai médian ${a.delai.med} j, sur ${a.delai.couv}`,JSON.stringify(dl));
           const el=r.enligne||{};
           dit(el.dort==='2' && /^4\b/.test(r.online.trim()) && r.nOnline===1,'En ligne : 4 annonces, dont 2 qui dorment — écrit UNE fois sur l’écran',JSON.stringify({online:r.online,n:r.nOnline,dort:el.dort}));
-          const bar=BARRES[p], bcours=BARRES[p+'EnCours'];
-          dit(r.barres===bar && r.enCours===bcours,`${p} : barres ${bar} (en cours n° ${bcours})`,`${r.barres} · ${r.enCours} · ${r.libs}`);
-          dit(r.cours.length===1 && r.autres.length>0 && r.autres.every(c=>c!==r.cours[0]),`${p} : la barre en cours seule dans la couleur d’accent, les autres en gris`,JSON.stringify({cours:r.cours,autres:[...new Set(r.autres)]}));
-          if(p==='mois') dit(r.libs==='07/09,14/09,21/09,28/09,05/10,12/10,19/10,26/10','mois : 8 semaines dites par leur lundi (07/09 → 26/10), plus « s37 »',r.libs);
+          // (5 déc.) Les barres de la période vivent dans l'Évolution (une place, §7) : même règle, jugée au grain qui la couvre.
+          const g=GRAIN_DE[p], E=EVO[g];
+          await choisirGrain(pg,g);
+          const rb=await lire(pg);
+          dit(rb.grain===g && rb.barres===E.vendu && rb.barresN===E.ventes,`${p} : l’Évolution par ${g} — vendu ${E.vendu.split(',').filter(x=>x!=='0').join(' · ')} et ses ventes, à la main`,`${rb.grain} · ${rb.barres} · ${rb.barresN}`);
+          dit(rb.enCours===String(E.n-1) && rb.nLibs===E.n,`${p} : ${E.n} barres, la dernière « en cours » (aucune barre à venir)`,`${rb.enCours} / ${rb.nLibs}`);
+          dit(rb.cours.length===1 && rb.autres.length>0 && rb.autres.every(c=>c!==rb.cours[0]),`${p} : la barre en cours seule marquée (son libellé à l’encre), les autres en retrait`,JSON.stringify({cours:rb.cours,autres:[...new Set(rb.autres)]}));
+          if(E.premier) dit(rb.tableau[0]===E.premier && rb.tableau[E.n-1]===E.dernier,`${p} : les semaines dites par leur lundi (${E.premier} → ${E.dernier})`,`${rb.tableau[0]} → ${rb.tableau[E.n-1]}`);
+          dit(rb.anciennes===0,`${p} : plus aucune autre carte ne redessine ces barres (« Vendu par semaine », « Vendu et reçu »)`,String(rb.anciennes));
           // (9 nov., « vendre plus ») Sous 5 ventes datées, un groupe n'est jamais classé : le mois n'en classe aucun.
           if(a.rapides!=null) dit(r.rapides===a.rapides,`${p} : ce qui part vite — médianes « ${a.rapides} » (aucun groupe classé sous 5 ventes datées)`,r.rapides);
           const cA=r.comptes['Vinted|atelier_sneak']||{}, cP=r.comptes['Vinted|paris_kicks']||{};
@@ -306,7 +326,8 @@ const capture=async(pg,nom)=>{
         dit(r.vendu && r.vendu.etat==='passu' && /—/.test(r.vendu.texte),'Vendu « pas su » : un tiret et la raison',JSON.stringify(r.vendu));
         dit(r.benef && r.benef.etat==='passu' && r.delai && r.delai.etat==='passu','Bénéfice et délai : aucun relevé ⇒ « — » et le geste',JSON.stringify([r.benef&&r.benef.texte,r.delai&&r.delai.texte]));
         dit(!/\d+,\d\d\s*€/.test(txt),'aucun montant nulle part dans le bloc',txt.replace(/\n/g,' | ').slice(0,160));
-        dit(!r.barres && Object.keys(r.comptes).length===0,'ni barre ni compte inventés');
+        const evoEtat=await pg.evaluate(()=>{ const e=document.querySelector('[data-pano-carte="evolution"]'); return e?e.getAttribute('data-pano-etat'):null; });
+        dit(!r.barres && evoEtat==='passu' && Object.keys(r.comptes).length===0,'ni barre ni compte inventés (l’Évolution dit « pas su »)',String(evoEtat));
         dit(errs.length===0,'aucune erreur d’app',errs.join(' | ').slice(0,200));
         await ctx.close();
       });

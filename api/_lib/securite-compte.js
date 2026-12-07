@@ -180,7 +180,7 @@ const ACTIONS_EBAY = {
   expedier: 'Expédition notée', messageacheteur: 'Message à un acheteur', repondre: 'Réponse à un message', repondreoffre: 'Réponse à une offre',
   modifierannonce: 'Annonce modifiée', terminerannonce: 'Annonce retirée', evaluer: 'Évaluation laissée', deciderretour: 'Décision sur un retour',
   rembourserretour: 'Remboursement', decannulation: 'Décision sur une annulation', promouvoir: 'Promotion', changertaux: 'Taux de promotion', arreterpromo: 'Promotion arrêtée',
-  agentpublie: 'Annonce publiée',
+  agentpublie: 'Annonce publiée', photosannonce: 'Photos changées',
 };
 
 // `sources` : { favoris:[{compte, jobs:[]}], ebayAgent:[{compte, items:[]}], ebayRetraits:[{compte, items:[]}],

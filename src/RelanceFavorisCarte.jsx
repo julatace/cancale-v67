@@ -9,7 +9,7 @@ import { tr } from './i18n/index.js';
 import { gesteRelance } from './relanceFavoris.js';
 import { BoutonExtension } from './BoutonExtension.jsx';
 import { usePeutAgir } from './agir/porte.js';
-import { texteRaison } from './agir/Agir.jsx';
+import { PasConnectee } from './agir/Agir.jsx';
 import './styles-vendre-plus.css';
 
 export default function RelanceFavorisCarte({ res, cap, version, onGeste, Photo }) {
@@ -18,7 +18,7 @@ export default function RelanceFavorisCarte({ res, cap, version, onGeste, Photo 
   // (30 nov., coque-ordi-boutons) Le geste Vinted de chaque ligne : « Écrire » (un verbe court, éteint si l'extension ne peut
   // pas agir) ; la raison est dite UNE fois sous la liste, plus trois blocs gris qui la répétaient.
   const porte = usePeutAgir('vinted', '*', 'favoris', 'panneau');
-  const raisonUne = porte && !porte.ok && res.cartes.some((c) => c.plateforme === 'vinted') ? texteRaison(porte) : '';
+  const raisonUne = porte && !porte.ok && res.cartes.some((c) => c.plateforme === 'vinted') ? porte : null;   // (1er déc.) la ligne courte, une fois
   return (
     <section className="vrm-rf" data-rf-carte={res.n} aria-label={tr('rf.titre')}>
       <div className="vrm-rf-tete"><h3>{tr('rf.titre')}</h3></div>
@@ -42,7 +42,7 @@ export default function RelanceFavorisCarte({ res, cap, version, onGeste, Photo 
           );
         })}
       </ul>
-      {raisonUne ? <p className="vrm-rf-note" data-rf-raison="">{raisonUne}</p> : null}
+      {raisonUne ? <p className="vrm-rf-note" data-rf-raison=""><PasConnectee verdict={raisonUne}/></p> : null}
       {reste ? <p className="vrm-rf-note" data-rf-reste={reste}>{tr('rf.plus', { n: reste })}</p> : null}
       <p className="vrm-rf-note">{tr('rf.note')}</p>
     </section>

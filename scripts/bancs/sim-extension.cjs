@@ -23,6 +23,12 @@ require('./_porte-banc.cjs');
 //    F9  l'extension rechargée en cours de route ⇒ rien ne part deux fois.
 //    P1  (25 nov., 5.453.1) depuis le PANNEAU (vrais clics : cocher, « Envoyer », les étapes, « Lancer ») ⇒ cloche, ligne,
 //        conversation, texte tapé, « Envoyer », offre — la panne de la 5.453.0 (« après, plus rien ne marche »).
+//    F20 (4 déc., 5.523 — Julien : « des fois ça marche, des fois ça marche pas ») : 20 favoris d'affilée (10 articles, DEUX
+//        personnes par article), trois formes mêlées — la cloche ouvre la conversation (créée par la page), la conversation
+//        existe DÉJÀ (aucun message), la cloche mène à la page de la DEMANDE (want_it/new, un composeur) — en deux lancers de 10
+//        (le plafond de 15 favoris par heure tient : le compteur de l'heure remis entre les deux, « une heure plus tard »).
+//        Exige 20/20 « envoyé », une offre ET un message par personne, l'offre AVANT le message dans une conversation, l'offre
+//        juste après dans celle que la demande crée. La 5.521 : « Page Vinted pas reconnue » dès que la page montrait la conversation.
 //    D1  (25 nov., 5.453.1) « Envoyer aux favoris » DEPUIS VRM (commande À distance `favoris`, ids vides) ⇒ la file part —
 //        la 5.450–5.453.0 choisissait dans `apercu.liste` (sans `cochable`) : « aucun favori à contacter », jamais rien.
 //    O1  (5.440.3) « Observer Vinted » : un envoi à la main (cloche, ligne, message, offre), la frise relue dans la base.
@@ -204,7 +210,7 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
     const jobs = () => (vue().jobs || []);
     const parItem = () => Object.fromEntries(jobs().map((x) => [String(x.itemId || String(x.id || '').split(':')[0]), `${x.etat}${x.raison ? ':' + x.raison : ''}${x.cause ? '/' + x.cause : ''}${x.etape ? '@' + x.etape : ''}`]));
     const reset = async () => {
-      S.d = null; V.st.req = []; V.st.ancienneConv = 200; V.st.sansLogin = false; Object.assign(V.st, { avant: 0, intercale: null, paginer: false, clocheN: 0, pageTaille: 20, suiteMs: 0, offreAuFavori: false, champRiche: false }); REGLAGES.message = MSG_PSEUDO; V.st.forcer = []; V.st.captchaSur = null; V.st.commande = {}; V.st.convs.clear(); seed();
+      S.d = null; V.st.req = []; V.st.ancienneConv = 200; V.st.sansLogin = false; Object.assign(V.st, { avant: 0, intercale: null, paginer: false, clocheN: 0, pageTaille: 20, suiteMs: 0, offreAuFavori: false, champRiche: false, demande: [] }); REGLAGES.message = MSG_PSEUDO; V.st.forcer = []; V.st.captchaSur = null; V.st.commande = {}; V.st.convs.clear(); seed();
       await dansSW(async () => { await chrome.storage.local.remove(['vrmFavorisCarte', 'vrmActionEnCours', 'vrmPauseVinted', 'vrmCaptcha', 'vrmFavorisApercu', 'vrmTextesRecents', 'vrmToutArrete', 'vrmSortes', 'vrmActions', 'vrmFavorisFaits', 'vrmFavorisFaitsN']); });
       // (1er déc.) `vrmFavorisFaits` / `vrmFavorisFaitsN` : le registre « jamais deux fois » (5.455.4) et ce qui a été fait par favori.
       // Le faux Vinted repart d'un monde neuf à chaque scénario (conversations vidées) alors que les articles et les acheteurs
@@ -275,6 +281,48 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
       dit(fenL.length === N && fenL.filter((l) => l.etat === 'envoye').length === b.envoyes, `la fenêtre : ${N} lignes, autant « envoyé » que chez VRM`, JSON.stringify(fenL.map((l) => l.etat)));
       dit(f && f.f && f.f.file && Number(f.f.file.envoyes) === b.envoyes, 'les nombres de la carte = ceux de VRM', JSON.stringify(f && f.f && f.f.file));
       const tw = ctx.pages().find((p) => /vinted\.fr\/inbox\//.test(p.url())); if (tw) await shot(tw, F1 + '-fin'); await vt.bringToFront().catch(() => {}); await attendre(800); await shot(vt, F1 + '-onglet-de-julien');
+    }
+    // ══ F20 : 20 favoris d'affilée, formes mêlées (4 déc., 5.523) ═════════════════════════════════════════════════
+    if (veut('F20')) {
+      console.log('\n── F20. 20 favoris d’affilée (10 articles × 2 personnes) : conversation créée, conversation déjà là, page de la demande');
+      // Les annonces de F20 s'AJOUTENT au dressing (jamais retirées en cours de route : une annonce qui disparaît sans SA
+      //    suppression est lue comme une modération de Vinted, et l'extension arrête tout — à raison).
+      const sauveF = FAVORIS.splice(0), nA0 = ANNONCES.length;
+      for (let k = 1; k <= 10; k++) { ANNONCES.push({ id: 91020000 + k, titre: `Paire du banc ${k}`, prix: 60 + k }); for (const j of [1, 2]) FAVORIS.push({ nid: `n-2${String(k).padStart(2, '0')}${j}`, itemId: String(91020000 + k), userId: String(3020000 + k * 10 + j), login: `acheteur_${k}_${j}`, forme: (k + j) % 2 ? 'web' : 'app' }); }
+      await reset(); REGLAGES.message = MSG_SIMPLE;
+      const formeDe = (i) => (i % 4 === 2 ? 'demande' : i % 4 === 3 ? 'existante' : 'conversation');
+      V.st.demande = FAVORIS.filter((f, i) => formeDe(i) === 'demande').map((f) => f.itemId + ':' + f.userId);
+      for (const [i, f] of FAVORIS.entries()) if (formeDe(i) === 'existante') { const n = ++V.st.n; const u = crypto.randomUUID(); V.st.convs.set(u, { uuid: u, core: 1900000000 + n, itemId: f.itemId, buyer: f.userId, login: f.login, seller: UID, tx: 15000000000 + n, order: 26000000 + n, messages: [], offres: [] }); }
+      const t0 = Date.now(); let fin1 = null, fin2 = null;
+      // `F20_N=<n>` (mise au point) : seulement les n premiers favoris du premier lancer — le jugement 20/20 sera rouge, exprès.
+      const N20 = Math.max(1, Math.min(10, Number(process.env.F20_N) || 10));
+      await lancer(FAVORIS.slice(0, N20).map((f) => f.nid)); fin1 = await finFile(900000);
+      // « Une heure plus tard » : le compteur des favoris et des actions de l'heure remis (les plafonds ne sont pas ce qu'on mesure).
+      await dansSW(async () => { await chrome.storage.local.remove(['vrmSortes', 'vrmActions']); });
+      if (!process.env.F20_N) { await lancer(FAVORIS.slice(10).map((f) => f.nid)); fin2 = await finFile(900000); } else fin2 = true;
+      { const dg = await dansSW(async () => { const x = await chrome.storage.local.get(['vrmDiagRecents', 'vrmCaptcha']); return { d: (x.vrmDiagRecents || []).map((e) => e.k), c: x.vrmCaptcha || null }; }); note('diag ' + JSON.stringify(dg).slice(0, 2500)); }
+      note(`durée ${Math.round((Date.now() - t0) / 1000)} s`);
+      dit(!!fin1 && !!fin2, 'les deux lancers se terminent');
+      const ecr = ecrituresVinted();
+      const parFav = FAVORIS.map((f, i) => {
+        const cv = [...V.st.convs.values()].find((c) => c.itemId === f.itemId && c.buyer === f.userId && c.seller === UID);
+        const iO = cv ? ecr.findIndex((e) => e.p === `/api/v2/transactions/${cv.tx}/offers`) : -1;
+        const iM = cv ? ecr.findIndex((e) => e.p === `/messaging/main/conversations/${cv.uuid}/replies` || (/\/inquiries$/.test(e.p) && /"message"/.test(e.corps || '') && (() => { try { const b = JSON.parse(e.corps); return String((b.item_ids || [])[0]) === f.itemId && String(b.receiver_id) === f.userId; } catch (_) { return false; } })())) : -1;
+        const msgs = cv ? cv.messages.filter((m2) => String(m2.de) === UID) : [];
+        const forme = formeDe(i);
+        const ordre = forme === 'demande' ? iM >= 0 && iO > iM : iO >= 0 && iM > iO;
+        return { n: i + 1, forme, conv: !!cv, offres: cv ? cv.offres.length : 0, messages: msgs.length, ordre, texte: msgs[0] ? msgs[0].texte : '' };
+      });
+      const bons = parFav.filter((x) => x.conv && x.offres === 1 && x.messages === 1 && x.ordre && /ton favori est toujours dispo/.test(x.texte));
+      dit(bons.length === 20, `20/20 favoris : une offre ET un message chacun, dans le bon ordre (${bons.length}/20)`, JSON.stringify(parFav.filter((x) => !bons.includes(x))));
+      for (const fo of ['conversation', 'existante', 'demande']) { const l = parFav.filter((x) => x.forme === fo); dit(l.length > 0 && l.every((x) => bons.includes(x)), `forme « ${fo} » : ${l.filter((x) => bons.includes(x)).length}/${l.length} (${fo === 'demande' ? 'message tapé dans la demande, puis l’offre' : 'offre, puis message'})`); }
+      const jb = jobs(); const env = jb.filter((x) => x.etat === 'envoye').length;
+      dit(env === 20, `VRM : 20/20 « envoyé » (${env})`, JSON.stringify(jb.map((x) => `${x.etat}${x.raison ? ':' + x.raison : ''}${x.cause ? '/' + x.cause : ''}`)));
+      dit(ecr.every((e) => !e.origine.startsWith('chrome-extension')), 'aucune écriture partie du service worker (toutes de la page)');
+      dit(parFav.every((x) => x.messages <= 1 && x.offres <= 1), 'rien n’est parti deux fois');
+      const tw = ctx.pages().find((p) => /vinted\.fr\/inbox\//.test(p.url())); if (tw) await shot(tw, 'F20-fin');
+      FAVORIS.splice(0, FAVORIS.length, ...sauveF); ANNONCES.splice(nA0);
+      await reset();
     }
     // ══ F2/F3/F4 : un désaccord sur la commande ⇒ ce favori n'est pas envoyé, la file continue ══════════════════════
     FAVORIS.splice(3); ANNONCES.splice(3);

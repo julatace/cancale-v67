@@ -28,14 +28,17 @@ const MUTS = {
   'generation-ignoree': ['src/histoireGardee.js', '  if (q.gen !== gen) return false;\n', ''],
   'pas-su-garde': ['src/histoireGardee.js', 'q.complet === true', 'q.complet !== undefined'],
   'jetee-a-la-fermeture': ['src/App.jsx', 'useEffect(()=>{ if(!besoinNumData){ if(!numData) return undefined;', 'useEffect(()=>{ if(!besoinNumData){ setNumData(null); return undefined; } if(!besoinNumData){ if(!numData) return undefined;'],
-  'toutes-vers-ecran': ['src/App.jsx', '{...ficheToutes(l)} ', ''],
+  // (5 déc.) L'ancre « {...ficheToutes(l)} » n'existait plus depuis la refonte native (la mutation levait « introuvable ») :
+  // la ligne pose maintenant `attrsDe={(l) => ({ ...ficheToutes(l), … })}` ; la mutation retire l'identité de la vente.
+  'toutes-vers-ecran': ['src/App.jsx', "attrsDe={(l) => ({ ...ficheToutes(l), 'data-annul-motif': l.annul ? l.annul.motif : undefined })}", "attrsDe={(l) => ({ 'data-annul-motif': l.annul ? l.annul.motif : undefined })}"],
 };
-const muter = (k) => { const [f, a, b] = MUTS[k]; const t = fs.readFileSync(path.join(R, f), 'utf8'); if (!t.includes(a)) throw new Error('mutation introuvable : ' + k); return [f, t.replace(a, b)]; };
+const muter = (k) => { const [f0, a, b] = MUTS[k]; const porteur = f0 === 'src/App.jsx' ? require('./_source-app.cjs').fichierQuiPorte(a, R) : null; const f = porteur ? path.relative(R, porteur) : f0; const t = fs.readFileSync(path.join(R, f), 'utf8'); if (!t.includes(a)) throw new Error('mutation introuvable : ' + k); return [f, t.replace(a, b)]; };
 
 if (process.argv.includes('--prouve')) {
   let n = 0;
   for (const k of Object.keys(MUTS)) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gestes-mut-'));
+    fs.cpSync(path.join(R, 'src', 'ecrans'), path.join(dir, 'src', 'ecrans'), { recursive: true });
     for (const f of ['src/design/ondulation.js', 'src/histoireGardee.js', 'src/App.jsx']) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); if (fs.existsSync(path.join(R, f))) fs.copyFileSync(path.join(R, f), path.join(dir, f)); }
     const [f, t] = muter(k); fs.writeFileSync(path.join(dir, f), t);
     let code = 0; try { execFileSync(process.execPath, [__filename], { stdio: 'pipe', env: { ...process.env, AUDIT_RACINE: dir } }); } catch (e) { code = e.status; }
@@ -48,7 +51,9 @@ if (process.argv.includes('--prouve')) {
 
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
-const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return null; } };
+// (5 déc., découpe d'App.jsx) src/App.jsx se lit RECOLLÉ (écrans découpés compris, scripts/_source-app.cjs).
+const { sourceApp, fichierQuiPorte } = require('./_source-app.cjs');
+const lire = (f) => { try { return f === 'src/App.jsx' ? sourceApp(R) : fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return null; } };
 // Les commentaires retirés avant de chercher (§6.4) : une phrase qui cite le code ne compte pas.
 const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 

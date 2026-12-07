@@ -85,7 +85,7 @@ export default {
   "pn.numeros.moi.desc": "Termine ta description par « N° 123 » : VRM lit le tien.",
   "pn.numeros.cartons": "J’ai déjà mes N° sur mes cartons",
   "pn.numeros.cartons.desc": "VRM ne donne aucun N° neuf : il lit les tiens et te les fait confirmer.",
-  "pn.numeros.change": "À changer dans Paramètres → Stock et numéros.",
+  "pn.numeros.change": "À changer dans Paramètres → Ventes, colis et stock.",
 
   "pn.historique.titre": "Ton historique arrive seul",
   "pn.historique.phrase": "Une fois Vinted ouvert, VRM lit tes 12 derniers mois de ventes et d’achats, petit à petit, sans te bloquer.",

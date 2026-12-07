@@ -168,6 +168,9 @@
   .n-progres-detail { flex: 0 0 auto; font: var(--n-t-second); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
   .n-progres-piste { display: block; height: 8px; border-radius: var(--n-r-rond, 999px); background: var(--n-appui); overflow: hidden; }
   .n-progres-plein { display: block; width: 0; height: 100%; border-radius: var(--n-r-rond, 999px); background: var(--n-accent); }
+  /* (23 nov., lot objectif-mois) Ce qui reste de l'objectif : une ligne secondaire sous la piste ; le choix Vendu / Bénéfice dans la feuille. */
+  .n-obj-reste { margin: -4px 16px 12px; font: var(--n-t-second); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
+  .n-obj-type { padding: 0 16px 12px; }
   .n-progres-plein[data-n-h="4"] { width: 4%; }
   .n-progres-plein[data-n-h="8"] { width: 8%; }
   .n-progres-plein[data-n-h="12"] { width: 12%; }
@@ -214,6 +217,11 @@
   .n-ordre[data-n-reduit] .n-ordre-element { transition: none; }
   .n-ordre-rond { appearance: none; position: relative; flex: 0 0 auto; width: var(--n-cible); height: var(--n-cible); margin: 0; padding: 0; border: 0; border-radius: var(--n-r-rond, 999px); background: transparent; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .n-ordre-rond:focus-visible, .n-ordre-poignee:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; }
+  /* (4 déc., audit-site-1, robot chaque-bouton) « Monter · X » / « Descendre · X » sont lus par le lecteur d'écran ; atteints au
+     CLAVIER (Tab), ils se MONTRENT (pilule ≥ 44 px sur la rangée) : un focus invisible ne dit pas où l'on est (WCAG 2.4.7). */
+  .n-ordre-element > button.n-lu-seul:focus-visible { width: auto; height: auto; min-height: var(--n-cible); margin: 0; padding: 0 14px; clip-path: none; overflow: visible;
+    right: 52px; top: 50%; transform: translateY(-50%); z-index: 3; border: 0; border-radius: var(--n-r-bouton); background: var(--n-carte); color: var(--n-encre);
+    font: var(--n-t-second-fort); box-shadow: var(--n-ombre-xs), inset 0 0 0 1px var(--n-bord); outline: 2px solid var(--n-accent); outline-offset: 2px; cursor: pointer; }
   .n-ordre-signe { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: var(--n-r-rond, 999px); background: var(--n-encre-2); }
   .n-ordre-rond[data-n-mode="ajout"] .n-ordre-signe { background: var(--n-accent); }
   .n-ordre-signe::before, .n-ordre-signe::after { content: ""; position: absolute; left: 6px; right: 6px; top: 11px; height: 2px; border-radius: var(--n-r-rond, 999px); background: var(--n-carte); }
@@ -254,8 +262,6 @@
     .n-carte-action { margin-inline-start: auto; }
   }
   /* (20 nov.) Le sélecteur de plateforme commun (src/natif/SelecteurSite.jsx) : un segmenté, sans marge à lui. */
-  .n-selecteur-site { min-width: 0; }
-  .n-selecteur-site > .n-segmente { margin: 0; }
 }
 
 /* (23 nov., Julien : « un design simple, minimaliste et premium » sur iPhone) LE TÉLÉPHONE, STYLE RÉGLAGES D'IOS.

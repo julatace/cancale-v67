@@ -65,16 +65,11 @@
 /* secondaire — teinté */
 /* texte — un lien, la cible garde 44 px */
 /* destructif — ambre (§7), derrière une confirmation (le composant la refuse sinon) */
-/* icône — 44 × 44, glyphe 24 */
-
-@media (hover: hover) and (pointer: fine) {
-}/* indisponible — la raison est DITE dessous ; le bouton s'éteint sans disparaître */
+/* icône — 44 × 44, glyphe 24 *//* indisponible — la raison est DITE dessous ; le bouton s'éteint sans disparaître */
 /* Le plein vit sur la coque bleue : sa raison s'écrit à l'encre de la coque. */
 /* chargement — la roue remplace l'icône, la largeur ne saute pas */
 
 @keyframes v2b-tour { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-}
 
 /* La rangée touchable (liste iOS) : elle se touche entière, mêmes états qu'un bouton. */
 html body button.v2-rangee {
@@ -90,45 +85,25 @@ html body button.v2-rangee:focus-visible { outline: none; box-shadow: var(--v2-a
 
 /* ══ 3. L'ÉCRAN ═══════════════════════════════════════════════════════════════ */
 .v2-ecran { padding: 4px 16px 24px; color: var(--v2-page-texte); font-family: var(--sb-police-texte, -apple-system, system-ui, sans-serif); font-feature-settings: "tnum" 1, "lnum" 1; position: relative; }
-.v2-ecran[data-v2-plein="1"] { padding-bottom: calc(var(--vrm-barre-bas, 84px) + var(--v2-bouton-h) + 56px); }
 .v2-tete { padding: 6px 0 2px; }
 .v2-titre { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
-.v2-muet { color: var(--v2-muet); }
 .v2-point { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--v2-ambre-point); margin-right: 6px; vertical-align: 1px; flex: none; }
 .is-ambre { color: var(--v2-ambre); }
 
 /* L'affiche : le chiffre et son mot sur la même ligne. */
 .v2-affiche { margin: 14px 0 12px; }
-.v2-affiche-ligne { display: flex; align-items: center; gap: 12px; }
-.v2-affiche-n { font-size: 56px; line-height: 1; font-weight: 700; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
-.v2-affiche-mots { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.v2-affiche-mot { font-size: 17px; font-weight: 600; line-height: 1.2; }
-.v2-affiche-sous { font-size: 13px; line-height: 1.3; color: var(--v2-page-muet); }
-.v2-affiche-sous.is-ambre { color: var(--v2-page-ambre); }
 
 /* La bande des paires (défile de côté, en gardant la marge de l'écran). */
 .v2-bande { display: grid; grid-auto-flow: column; grid-auto-columns: 112px; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
   margin: 0 -16px 22px; padding: 2px 16px 6px; scrollbar-width: none; }
 .v2-bande::-webkit-scrollbar { display: none; }
-html body button.v2-rangee.v2-bande-carte { flex-direction: column; align-items: stretch; gap: 4px; scroll-snap-align: start; padding: 0; }
-.v2-bande-photo { position: relative; display: grid; place-items: center; width: 112px; height: 112px; border-radius: 16px; overflow: hidden; background: var(--v2-carte); box-shadow: var(--v2-carte-ombre); color: var(--v2-muet); }
-.v2-bande-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.v2-bande-plaque { position: absolute; left: 6px; bottom: 6px; }
-.v2-bande-prix { font-size: 15px; font-weight: 600; padding: 0 2px; }
-.v2-bande-quand { font-size: 13px; color: var(--v2-page-muet); padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.v2-bande-quand.is-ambre { color: var(--v2-page-ambre); }
 
 /* Les groupes (titre court + nombre, style Réglages). */
 .v2-groupe, .v2-afaire { margin: 0 0 22px; }
 .v2-groupe-titre { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 8px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
 .v2-groupe-n { font-size: 15px; font-weight: 600; color: var(--v2-page-muet); font-variant-numeric: tabular-nums; }
 .v2-liste { color: var(--sv-encre, #1C1C20); background: var(--v2-carte); border-radius: 16px; box-shadow: var(--v2-carte-ombre); overflow: hidden; }
-.v2-afaire-ligne { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px 8px 14px; position: relative; }
 .v2-afaire-ligne + .v2-afaire-ligne::before, .v2-liste > .v2-ligne + .v2-ligne::before { content: ""; position: absolute; left: 66px; right: 0; top: 0; height: .5px; background: var(--v2-filet); }
-.v2-afaire-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--v2-socle); color: var(--sv-encre, #1C1C20); flex: none; }
-.v2-afaire-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.v2-afaire-titre { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.v2-afaire-detail { font-size: 13px; line-height: 1.35; color: var(--v2-muet); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* La vignette (photo fixe, recadrée pareil partout ; sans photo : un cintre sur fond uni). */
 .v2-vignette { display: grid; place-items: center; flex: none; border-radius: 12px; overflow: hidden; background: var(--v2-socle); color: var(--v2-muet); }
@@ -145,27 +120,17 @@ html body button.v2-rangee.v2-ligne { position: relative; min-height: 76px; padd
 
 /* La passe miniature (Aujourd'hui). */
 html body button.v2-rangee.v2-passe-mini { flex-direction: column; align-items: stretch; gap: 8px; padding: 14px 16px; background: var(--v2-carte); color: var(--sv-encre, #1C1C20); border-radius: 18px; box-shadow: var(--v2-carte-ombre); }
-.v2-passe-mini-haut { display: flex; align-items: center; gap: 8px; }
-.v2-passe-mini-lieu { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.v2-passe-mini-code { font-size: 22px; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
-.v2-passe-mini-bas { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--v2-muet); }
-.v2-passe-mini-bas .is-ambre { color: var(--v2-ambre); }
 
 /* « Rien à faire » : calme. */
 .v2-rien { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 24px 40px; color: var(--v2-page-texte); }
-.v2-rien-dessin { color: var(--v2-page-muet); margin-bottom: 18px; }
-.v2-rien-titre { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
-.v2-rien-sous { margin: 0; font-size: 15px; line-height: 1.4; color: var(--v2-page-muet); max-width: 30ch; }
 
 /* Le geste plein AU POUCE : collé au-dessus de la barre du bas (téléphone). */
 .v2-pouce { position: fixed; left: 16px; right: 16px; bottom: calc(var(--vrm-barre-bas, 84px) + 24px); z-index: 30; }
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   .v2-ecran { padding: 12px 32px 32px; max-width: 1080px; }
-  .v2-ecran[data-v2-plein="1"] { padding-bottom: 32px; }
   /* L'ordinateur : le plein EN HAUT À DROITE, sur la ligne du titre. */
   .v2-pouce { position: absolute; left: auto; right: 32px; bottom: auto; top: 14px; z-index: 2; }
   .v2-bande { margin: 0 0 24px; padding: 2px 0 6px; grid-auto-columns: 132px; }
-  .v2-bande-photo { width: 132px; height: 132px; }
   .v2-aujourdhui .v2-afaire, .v2-aujourdhui .v2-groupe { max-width: 720px; }
 }
 
@@ -178,25 +143,11 @@ html body button.v2-rangee.v2-passe-mini { flex-direction: column; align-items: 
 .v2-passe-lieu { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px 4px; }
 .v2-passe-lieu b { display: block; font-size: 17px; font-weight: 600; }
 .v2-passe-lieu small { display: block; font-size: 13px; color: var(--v2-muet); margin-top: 2px; }
-.v2-passe-piste { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
-.v2-passe-piste::-webkit-scrollbar { display: none; }
-.v2-passe-face { scroll-snap-align: start; min-width: 0; }
-.v2-passe-face .v2-ticket-corps { padding-top: 4px; }
-.v2-passe-face .v2-passe-limite { padding: 0; }
-.v2-passe-limite { align-self: stretch; text-align: center; font-size: 15px; font-weight: 600; padding: 6px 0 2px; }
-.v2-passe-limite.is-ambre { color: var(--v2-ambre); }
-.v2-passe-qr { width: 168px; height: 168px; image-rendering: pixelated; background: #fff; padding: 8px; border-radius: 12px; box-sizing: content-box; }
 .v2-passe-code { font-size: 40px; font-weight: 700; letter-spacing: .06em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .v2-passe-sans { font-size: 15px; color: var(--v2-muet); padding: 10px 0; }
-.v2-passe-paire { align-self: stretch; display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: .5px solid var(--v2-filet); }
 .v2-passe-titre { flex: 1; min-width: 0; font-size: 15px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* (19 nov.) Ce qu'il y a DANS le colis, sous le titre : « Payé 24,00 € · compte » (achat relié par identité) ou
-   « Contenu pas encore lu · ouvre vinted.fr sur … » — une ligne discrète, jamais un bouton (src/contenuColis.js). */
-.v2-passe-quoi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
-.v2-passe-quoi > .v2-passe-titre { flex: none; }
-.v2-passe-dedans { font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }   /* la couleur : `.v2-muet` (celle que chaque habillage donne déjà au texte discret d'une passe) */
-.v2-passe-gestes { align-self: stretch; display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; }
-.v2-passe-pages { text-align: center; font-size: 13px; color: var(--v2-muet); padding: 0 0 12px; font-variant-numeric: tabular-nums; }
+   « Contenu pas encore lu · ouvre vinted.fr sur … » — une ligne discrète, jamais un bouton (src/contenuColis.js). */   /* la couleur : `.v2-muet` (celle que chaque habillage donne déjà au texte discret d'une passe) */
 
 /* ══ 5. LE MENU PLATEFORME · COMPTE et sa feuille ═════════════════════════════ */
 html body button.v2-rangee.v2-menu { width: auto; max-width: 100%; gap: 6px; padding: 0 6px; margin: 2px 0 6px -6px; border-radius: 12px; font-size: 15px; font-weight: 600; color: var(--v2-page-texte); }
@@ -297,15 +248,6 @@ html[data-design="v2"] body .sb-liste[data-v2-ligne="B"] > .vrm-ann-compte-tete 
 .v2l-a-l2 .v2l-geste { margin-left: auto; }
 
 /* B « Carte photo » : 4:5, N° en haut à gauche, prix en pastille en bas ; titre 2 lignes (hauteur réservée), faits gris. */
-.v2l-b { display: flex; flex-direction: column; gap: 8px; border-radius: 16px; }
-.v2l-b-cadre { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 16px; overflow: hidden; box-shadow: var(--v2-carte-ombre); }
-.v2l-photo-b { width: 100%; height: 100%; }
-.v2l-b-num { position: absolute; left: 8px; top: 8px; }
-.v2l-b-prix { position: absolute; left: 8px; bottom: 8px; padding: 4px 8px; border-radius: 999px; background: rgb(255 255 255 / .94); color: #1C1C20; font-size: 15px; font-weight: 700; line-height: 16px; box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
-.v2l-b-point { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgb(255 255 255 / .94); }
-.v2l-b-point .v2-point { margin: 0; }
-.v2l-b-titre { font-size: 15px; font-weight: 600; line-height: 20px; height: 40px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--v2-page-texte); padding: 0 4px; overflow-wrap: anywhere; }
-.v2l-b-faits { font-size: 13px; line-height: 16px; color: var(--v2-page-muet); padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* C « Fiche compacte » : 120 px (16 + 88 + 16) ; titre 2 lignes, grand prix, trois faits en icône + texte. */
 .v2l-c { display: flex; align-items: flex-start; gap: 16px; height: 120px; padding: 16px; }
@@ -314,11 +256,9 @@ html[data-design="v2"] body .sb-liste[data-v2-ligne="B"] > .vrm-ann-compte-tete 
 .v2l-c-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; height: 88px; }
 .v2l-c-titre { font-size: 15px; font-weight: 600; line-height: 20px; height: 40px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .v2l-c-prix { font-size: 20px; font-weight: 700; line-height: 24px; }
-.v2l-c-faits { display: flex; align-items: center; gap: 12px; margin-top: 4px; height: 16px; font-size: 13px; color: var(--v2-muet); white-space: nowrap; overflow: hidden; }
 .v2l-fait { display: flex; align-items: center; gap: 4px; flex: none; }
 .v2l-fait .sb-plaque { transform: scale(.9); transform-origin: left center; }
 .v2l-c-l2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 24px; }
-.v2l-c-stats { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--v2-muet); }
 
 /* ══ 9. ANNONCES — la liste neuve (hors des règles d'hier) ═══════════════════════════════════════════════ */
 .v2-sous-titre { display: flex; align-items: center; gap: 4px; min-width: 0; width: 100%; flex-basis: 100%; grid-column: 1 / -1; margin: 0 0 4px; }
@@ -339,6 +279,11 @@ html body button.v2-rangee.v2-menu { white-space: nowrap; flex: 0 1 auto; min-wi
 
 .v2-titre-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; flex-basis: 100%; grid-column: 1 / -1; }
 .v2-titre-ligne h1 { margin: 0; min-width: 0; }
+/* (4 déc. soir, A2) La place des actions d'Achats dans la tête (src/App.jsx) : à droite du titre, avant le « ⋯ », sur la ligne. */
+.v2-titre-ligne > .vrm-achats-tete-ordi { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.v2-titre-ligne > .vrm-achats-tete-ordi:empty { display: none; }
+.vrm-achats-tete-ordi > .vrm-achats-scan { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+@media (min-width: 1024px) { [data-ach-plus-feuille] [data-ach-geste="calculette"], [data-ach-plus-feuille] [data-ach-geste="relier"] { display: none; } }
 /* (22 nov., bugs-totale) Le « ? » d'E-mails collé à son titre. */
 .v2-titre-aide { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .v2-titre-aide .vrm-phrase-ecran { margin: 0 !important; }
@@ -347,7 +292,6 @@ html body button.v2-rangee.v2-ann-arelier { gap: 8px; min-height: 44px; margin: 
 .v2-ann-arelier-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v2-ann-arelier-geste { font-weight: 600; }
 .v2l-lien { display: inline-flex; align-items: center; color: var(--v2-muet); margin-left: auto; flex: none; }
-.v2l-b-point.is-neutre { color: #4A5B6D; }
 /* L'en-tête de la coque : les trois ronds respirent et le dernier ne touche plus le bord. */
 html[data-design="v2"] body .vrm-app-header .vrm-header-actions { gap: 8px !important; padding-inline-end: 8px !important; }
 /* La tête d'une tâche, allumé : grand titre, « Plateforme · compte ⌄ » et « ? » dessous ; les ronds d'hier (Scanner) à droite. */
@@ -381,11 +325,6 @@ html[data-design="v2"] body .vrm-app-header .vrm-header-actions { gap: 8px !impo
 
 /* ══ 11. Retouches après la planche A·C (17 nov.) ═════════════════════════════════════════════════════════ */
 /* La plaque N° des rangées : gravée dans la surface, jour (encre sur gris clair) et nuit (clair sur bleu nuit). */
-.v2-plaque { display: inline-flex; align-items: baseline; gap: 2px; flex: none; height: 24px; box-sizing: border-box; padding: 3px 6px 0; border-radius: 6px;
-  background: #F1F3F5; color: #1C1C20; box-shadow: inset 0 0 0 .5px rgb(54 54 60 / .22); font-size: 14px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.v2-plaque small { font-size: 10px; font-weight: 600; color: #4A5B6D; }
-:root[data-theme="dark"] .v2-plaque { background: #3A3A42; color: #F1F2F4; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .22); }
-:root[data-theme="dark"] .v2-plaque small { color: #B9C8D8; }
 /* Le « ? » sur la coque bleue, le jour : blanc (la règle d'hier le peignait gris foncé ; sa feuille est un portail, hors du filtre). */
 /* (19 nov., « VRM natif ») Le « ? » était forcé en BLANC le jour par un filtre (pour le fond bleu du verre) : sur le fond clair il prend l'encre seconde, comme partout. */
 .v2-aide { display: inline-flex; align-items: center; }
@@ -396,7 +335,6 @@ html[data-design="v2"] body .vrm-app-header .vrm-header-actions { gap: 8px !impo
 .v2-ann-segment { margin-top: 0 !important; }
 /* C : la ligne des faits porte la plaque entière (24 px) ; 40 + 24 + 24 = 88, la hauteur de la photo. */
 .v2l-c-txt { gap: 0; }
-.v2l-c-faits { height: 24px; margin-top: 0; }
 @media (max-width: 1023px) { .v2-titre-ligne { padding-right: 64px; } }/* Le segmenté du nouveau design (SegmentV2) : piste translucide, segment choisi en porcelaine claire, encre. */
    /* jamais coupé : la piste se partage selon les mots */
 /* ══ 12. Plus d'informations par rangée (Julien : « il doit y avoir plusieurs infos ») — gris, jamais ambre ══ */
@@ -418,66 +356,21 @@ html[data-design="v2"] body .vrm-app-header .vrm-header-actions { gap: 8px !impo
    la recherche (scanner dedans) et « ⋯ » · les groupes par échéance (dits une fois) · les rangées A. */
 /* Le plein de la ligne du titre : « Imprimer 5 bordereaux » ; au téléphone étroit, « Imprimer 5 » (le nom entier reste son
    nom accessible). */
-.v2v-plein-court { display: none; }
-@media (max-width: 429px) { .v2v-titre-ligne .v2v-plein-long { display: none; } .v2v-titre-ligne .v2v-plein-court { display: inline; } }
-.v2v-titre-ligne .v2v-tete-plein { display: flex; flex: none; min-width: 0; }
-.v2v-titre-ligne .v2v-tete-plein:empty { display: none; }
-.v2v-titre-ligne h1 { white-space: nowrap; }
-.v2v-tete { display: flex; flex-direction: column; gap: 0; color: var(--v2-page-texte); }
-.v2v-plein-ici { display: flex; justify-content: flex-end; margin: 0 0 8px; }
-html[data-design="v2"] body .v2v-segment { margin: 4px 0 8px !important; }
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig { margin: 4px 0 12px; }
 /* La recherche et « ⋯ » : une hauteur (44), une ligne. Le scanner est DANS le champ, à droite. */
-.v2v-recherche { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
-.v2v-recherche .v2v-champ { flex: 1 1 auto; min-width: 0; }
-html[data-design="v2"] body .v2v-recherche .v2v-champ { min-height: 44px; }
-html[data-design="v2"] body .v2v-recherche .v2v-champ input { min-height: 44px; }
-html body .v2v-champ button.v2v-scan { display: grid; place-items: center; flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; margin: 0 -4px 0 0; padding: 0;
-  border: 0; background: transparent; color: var(--v2-muet); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; border-radius: 12px; }
-html body .v2v-champ button.v2v-scan:active { opacity: .6; }
 /* La liste : UNE carte, les groupes en en-têtes simples, les rangées A. */
-.v2v-liste { background: var(--v2-carte); border-radius: 16px; box-shadow: var(--v2-carte-ombre); overflow: hidden; color: var(--sv-encre, #1C1C20); }
-:root[data-theme="dark"] .v2v-liste { color: var(--v2-page-texte); }
-.v2v-liste .v2v-groupe:not(:first-child) { border-top: .5px solid var(--v2-filet); padding-top: 12px; }
-.v2v-groupe-ambre { color: var(--v2-ambre); }
 .v2l-faits-txt.is-ambre { color: var(--v2-ambre); font-weight: 600; }
 .v2v-corps { display: flex; flex-direction: column; gap: 12px; }
 @media (max-width: 1023px) { .v2v-corps { margin-bottom: calc(var(--vrm-barre-bas, 84px) + 24px); } }
-.v2v-note { font-size: 13px; line-height: 18px; color: var(--v2-page-muet); padding: 0 4px; }
-.v2v-note :is(p, span, div) { color: inherit !important; font-size: inherit !important; }
-.v2v-vide { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; color: var(--v2-page-muet); font-size: 15px; }
-.v2v-vide p { margin: 0; }
-.v2v-vide.is-calme { color: var(--v2-page-texte); font-size: 17px; font-weight: 600; }
-.v2v-vide-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(255 255 255 / .16); }
 /* La tête de Ventes, serrée : la 1re rangée utile vers 300 px au téléphone (le haut de la section d'hier perd ses 16 px). */
 html[data-design="v2"] body div[data-colis-dans="ventes"] { padding: 4px 16px 12px !important; }
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig { margin: 0 0 12px; }
 /* Le chiffre d'affiche de Ventes : « 30 » à gauche ; à sa droite, son mot (sur la ligne de base du chiffre) et l'écart dessous. */
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 44px auto; column-gap: 12px; }
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig-ligne { display: contents; }
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig-n { grid-column: 1; grid-row: 1 / span 2; }
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig-mot { grid-column: 2; grid-row: 1; align-self: end; line-height: 20px; margin-bottom: -1px; }
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig-sous { grid-column: 2; grid-row: 2; align-self: start; margin: 2px 0 0; font-size: 13px; line-height: 16px; }
-html[data-design="v2"] body .v2v-tete .v2v-segment { margin: 0 0 12px !important; }
-html[data-design="v2"] body .v2v-tete .v2v-recherche { margin-bottom: 8px; }
 /* Passe 1 (captures 390 / 1512) : la loupe et le scanner du champ étaient peints au gris de la page (invisibles sur le champ
    clair) ; le plateau du segmenté plus serré (2 px) ; 44 px au doigt ET à la souris pour les gestes de Ventes ; la tête resserrée. */
-:root:root:root body .v2v-recherche .v2v-champ :is(.vrm-champ-recherche-loupe, button.v2v-scan) { color: var(--v2-muet) !important; }
-:root:root:root:root body .v2v-recherche .v2v-champ { --cr-h: 44px; min-height: 44px; }
-:root:root:root:root body .v2v-recherche .v2v-champ button.v2v-scan { width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; }
-html[data-design="v2"] body .v2v-tete .v2v-segment { margin: 0 0 8px !important; }
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig { margin: 0 0 8px; }
 /* Passe 2 : la 1re rangée vers 300 px — le plateau du segmenté à 2 px (l'ID de la règle d'hier, `:not(#vrm-seg)`, l'emportait),
    le chiffre d'affiche un peu plus court, la recherche collée à la liste (l'écart de 8 px vient de la colonne d'hier). */
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig { grid-template-rows: 40px auto; margin: 0 0 6px; }
-html[data-design="v2"] body .v2v-tete .v2v-recherche { margin-bottom: 0; }
-.v2v-liste .v2v-groupe:first-child { padding-top: 6px; }
 /* L'écart nommé : une ligne à la taille normale ; en « Très grand » il passe à la ligne entre deux mots, jamais coupé. */
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig-sous { white-space: normal; overflow-wrap: normal; min-width: 0; }
 /* Les règles d'hier du plateau sont dans `@layer vrm-premium` avec !important : un !important EN COUCHE l'emporte sur un
    !important hors couche, quelle que soit la spécificité. La retouche de Ventes se pose donc DANS la même couche. */
-@layer vrm-premium {
-    }
 /* La 3e ligne d'une rangée de Ventes (« il doit y avoir plusieurs infos ») : petite, grise, chaque fait avec son icône ;
    elle passe à la ligne plutôt que de couper (rien de tronqué) ; l'ambre seulement pour une limite LUE à 2 jours ou moins. */
 .v2l-a-l3 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-top: -2px; font-size: 13px; line-height: 18px; color: var(--v2-muet); }
@@ -485,25 +378,14 @@ html[data-design="v2"] body .v2v-tete .v2-affiche-sig-sous { white-space: normal
 .v2l-l3 svg { flex: none; opacity: .9; }
 .v2l-l3.is-ambre { color: var(--v2-ambre); font-weight: 600; }
 .v2l-logo { display: inline-flex; align-items: center; margin-left: 8px; flex: none; }
-.v2v-liste .v2l-a { align-items: flex-start; }
-.v2v-liste .v2l-a .v2l-a-txt { gap: 6px; }
 /* La 3e ligne de VENTES passe à la ligne (rien de coupé) ; celle d'Annonces reste sur une ligne. */
-.v2v-liste .v2l-a-l3 { height: auto; flex-wrap: wrap; white-space: normal; overflow: visible; gap: 2px 12px; line-height: 18px; }
 
 /* ══ 13. VENTES — QUALITÉ ET FLUIDITÉ (Julien : « ça doit être beaucoup plus quali et fluide ») ═══════════════════
    Grille de 4/8, rayons 12/14/20, réponse au toucher < 100 ms, 1 000 rangées sans à-coup, images en fondu sans décalage,
    squelette de la forme exacte des rangées, mouvement réduit respecté. */
-.v2v-liste { border-radius: 20px; }
-.v2v-liste .v2l { transition: background-color var(--v2-appui, 100ms ease); }
 /* 1 000 rangées : le navigateur ne dessine que ce qui est à l'écran ; la place réservée évite tout saut au défilement. */
-.v2v-liste > .v2l { content-visibility: auto; contain-intrinsic-size: auto 104px; }
 /* (Les photos en fondu et le squelette sont ceux de la signature partagée : src/designV2/signature.css §5-6.) */
 /* La grille de 4 : la tête et la 3e ligne sans demi-pixels de rattrapage. */
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig { grid-template-rows: 40px auto; margin: 0 0 8px; }
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig-mot { margin-bottom: 0; }
-html[data-design="v2"] body .v2v-tete .v2-affiche-sig-sous { margin: 0; }
-.v2v-liste .v2l-a-l3 { margin-top: 0; gap: 4px 12px; }
-.v2v-liste .v2v-groupe:first-child { padding-top: 4px; }
 
 /* « Mis à jour à hh:mm » (2 s) : sur Ventes et Annonces du nouveau design, la tête n'a plus de bande — la pastille se posait
    SUR le grand titre. Elle passe au-dessus de la barre du bas, centrée (dans la couche de sa règle d'hier). */
@@ -515,12 +397,8 @@ html[data-design="v2"] body .v2v-tete .v2-affiche-sig-sous { margin: 0; }
 /* Grand texte (Paramètres → Taille du texte, jusqu'à ×1,36) et 375 px : rien de rogné, aucun mot coupé.
    · la ligne du titre passe à la ligne s'il le faut (le plein sous le titre, entier) ;
    · le segmenté prend la largeur de ses mots (jamais rogné) et défile au doigt s'ils ne tiennent pas. */
-.v2v-titre-ligne { flex-wrap: wrap; row-gap: 8px; }
-/* Le champ de Ventes sur la grille de 4 (le champ partagé posait 10 px à gauche). */
-:root:root:root body .v2v-recherche .vrm-champ-recherche.v2v-champ { padding-left: 12px; }/* Très grand texte : les trois segments tiennent toujours dans la largeur (un mot peut passer à la ligne, jamais coupé, jamais
+/* Le champ de Ventes sur la grille de 4 (le champ partagé posait 10 px à gauche). *//* Très grand texte : les trois segments tiennent toujours dans la largeur (un mot peut passer à la ligne, jamais coupé, jamais
    caché derrière un défilement) ; le texte d'aide du champ finit par « … ». */
-
-:root:root:root body .v2v-recherche .v2v-champ input { text-overflow: ellipsis; }
 
 /* ══ 14. LA BARRE DE SÉLECTION (nouveau design — Julien : « même le imprimer, le je dépose, etc c'est bizarre ») ════════
    Une barre fine au-dessus de la barre du bas : le compte et deux liens à gauche, UN plein et « ⋯ » à droite ; elle entre et
@@ -555,14 +433,9 @@ html body button.v2-serie-lien { position: relative; }
 /* ══ 15. VENTES · TOUTES (Julien, capture : « le bouton est sur la photo ça rend pas bien du tout ») ═════════════════════
    La liste des ventes en rangées A ; la case de sélection dans SA colonne de 44 px à gauche de la photo, seulement en
    sélection ; une rangée choisie se teinte (jamais un cadre gris) ; la facture envoyée = une petite icône verte. */
-html[data-design="v2"] body .v2t-liste { background: var(--v2-carte) !important; border: 0 !important; border-radius: 20px !important; box-shadow: var(--v2-carte-ombre) !important; overflow: hidden; }
-html[data-design="v2"] body .v2t-liste > .v2l + .v2l::before { content: ""; position: absolute; left: calc(var(--v2-air-carte, 16px) + 80px); right: 0; top: 0; height: .5px; background: var(--v2-filet); }
-.v2t-liste .v2l { align-items: flex-start; }
-.v2t-liste .v2l-a-l3 { height: auto; flex-wrap: wrap; white-space: normal; overflow: visible; gap: 4px 12px; line-height: 18px; }
 .v2l-avant { display: grid; place-items: center; flex: none; width: 44px; min-height: 64px; margin: 0 -8px 0 -8px; }
 .v2l-avant .vrm-serie-case { position: static !important; margin: 0 !important; }
 .v2l[data-serie-coche="1"] { background-color: var(--v2-teinte-fond) !important; }
-.v2l[data-v2t-attenue="1"] { opacity: .6; }
 .v2l-apres-prix { display: inline-flex; align-items: center; flex: none; margin: 0 -4px 0 0; }
 /* La facture envoyée : 20 px, vert (le seul vert de l'app), 44 px au doigt ; la phrase apparaît au toucher / appui long. */
 :root { --v2-vert-facture: #1E7A45; }
@@ -573,7 +446,6 @@ html body button.v2-facture-ok { position: relative; appearance: none; display: 
   background: var(--sv-encre, #1C1C20); color: #FFFFFF; font: 600 13px/16px var(--sb-police-texte, system-ui); text-align: left; box-shadow: 0 8px 24px -8px rgb(0 0 0 / .4); }
 :root[data-theme="dark"] .v2-facture-bulle { background: #F1F2F4; color: #111114; }
 /* Les rangées de la liste d'hier (cachées) ne laissent aucune trace ; la liste garde la place de la barre de sélection. */
-html[data-design="v2"][data-serie-ouverte] .v2t-liste { margin-bottom: calc(var(--vrm-serie-h, 64px) + 24px); }
 /* À l'ordinateur, la barre du haut collante (recherche, plateformes) est un verre PLEIN : jamais une demi-rangée dessous. */
 @layer vrm-finition {
   @media (min-width: 1024px) {
@@ -615,7 +487,6 @@ html[data-grand-texte] .v2-titre-ligne h1 { flex: 1 0 100%; padding-right: 64px;
 :root { --v2-pile-bas: calc(var(--vrm-barre-bas, 84px) + 24px + var(--v2-bouton-h, 50px) + 16px); }
 @media (max-width: 1023px) {
   html[data-design="v2"] body[data-vrm-d19] .vrm-toasts { bottom: var(--v2-pile-bas) !important; top: auto !important; }
-  .v2-ecran[data-v2-plein="1"] { padding-bottom: var(--v2-pile-bas); }
 }
 /* A4. En route : le titre sur toute la largeur (2 lignes au plus), le prix seul à droite. */
 [data-v2-en-route] .v2-ligne-titre { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -658,15 +529,12 @@ html body .v2-affiche-sig { margin: 16px 0 var(--v2-air-sections); }
 .v2-passes { gap: var(--v2-air-cartes); }
 html body .v2-bande { gap: var(--v2-air-cartes); }
 /* Rangées : ≥ 64, le texte à 20 du bord de la carte. */
-.v2-afaire-ligne { min-height: var(--v2-air-rangee); padding: 12px var(--v2-air-carte); gap: 16px; }
 html body button.v2-rangee.v2-ligne, div.v2-ligne { min-height: max(76px, var(--v2-air-rangee)); padding: 12px var(--v2-air-carte); gap: 16px; }
 .v2-afaire-ligne + .v2-afaire-ligne::before, .v2-liste > .v2-ligne + .v2-ligne::before { left: calc(var(--v2-air-carte) + 72px); }
 html body button.v2-rangee.v2-passe-mini { padding: var(--v2-air-carte); gap: 12px; }
 .v2-passe-tete { padding: 12px var(--v2-air-carte); }
 .v2-passe-lieu { padding: 16px var(--v2-air-carte) 4px; }
 .v2-passe .v2-ticket-corps { padding: 12px var(--v2-air-carte) var(--v2-air-carte); gap: 12px; }
-.v2-passe-gestes { gap: var(--v2-air-boutons); }
-.v2-passe-pages { padding: 0 var(--v2-air-carte) 16px; }
 .v2-erreur { padding: 24px var(--v2-air-carte); }
 /* Annonces : la rangée A respire (12 dessus/dessous, 20 sur les côtés), C 20 partout. */
 .v2l-a { padding: 12px var(--v2-air-carte); min-height: 88px; }
@@ -684,8 +552,6 @@ html body :is(.v2-afaire-detail, .v2-ligne-meta, .v2-rien-sous, .v2-affiche-sig-
 /* Boutons voisins : 12 au moins. */
 .v2-titre-ligne { column-gap: var(--v2-air-boutons); }
 /* La carte de la bande en attente : la même boîte que la carte décrite (rien ne bouge quand la photo arrive). */
-.v2-bande-attente { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
-.v2-bande-attente .v2-bande-photo { background: rgb(255 255 255 / .16); }
 /* AIR · boutons voisins ≥ 12 : le menu plateforme et « ? », la recherche et « ⋯ ». */
 html body .v2-sous-titre { gap: var(--v2-air-boutons); }
 html[data-design="v2"] body .vrm-annbar { gap: var(--v2-air-boutons) !important; }
@@ -704,12 +570,10 @@ html body .v2-squelette-A .v2-squelette-rangee { min-height: 120px; }
 @layer vrm-v2 {
   html[data-design="v2"] body .vrm-annbar, html[data-design="v2"] body .vrm-annbar .vrm-annbar-gestes { gap: var(--v2-air-boutons, 12px) !important; }
 }
-.v2-passe-qr-ko { display: grid; place-items: center; text-align: center; font-size: 13px; line-height: 1.4; color: var(--v2-muet, #4A5B6D); background: var(--v2-socle, #F1F3F5); image-rendering: auto; }
 /* Le plein au pouce ne cache rien : la page garde barre + plein (sa VRAIE hauteur, une ou deux lignes) + 16 ; et sous lui,
    le contenu s'efface dans le fond (un voile du bas de la page) au lieu d'être coupé net derrière le bouton. */
 :root { --v2-pile-bas: calc(var(--vrm-barre-bas, 84px) + 24px + var(--v2-pouce-h, var(--v2-bouton-h, 50px)) + 16px); }
 @media (max-width: 1023px) {
-  html body .v2-ecran[data-v2-plein="1"] { padding-bottom: calc(var(--v2-pile-bas) + 24px); }
   html body .v2-pouce::before { content: ""; position: absolute; z-index: -1; pointer-events: none; left: -16px; right: -16px; top: -28px; bottom: calc(-24px - var(--vrm-barre-bas, 84px));
     background: linear-gradient(to bottom, transparent, var(--sv-bas, #2D2D33) 34px); }
 }
@@ -721,11 +585,6 @@ html body .v2-squelette-A .v2-squelette-rangee { min-height: 120px; }
 .v2l-apres-logo { min-width: 0; overflow-wrap: anywhere; color: var(--v2-muet); }
 /* LA PISTE d'un colis parti : 4 segments courts (12 × 4 px, 2 px entre eux), l'accent pour ce qui est fait, l'ambre seulement
    s'il y a un geste ; même boîte partout (aucun saut quand elle avance), sur la ligne de son étape en mots. */
-.v2-piste { display: inline-flex; align-items: center; gap: 2px; flex: none; height: 16px; margin-right: 4px; }
-.v2-piste > i { display: block; width: 12px; height: 4px; border-radius: 2px; background: var(--v2-filet); }
-.v2-piste > i.is-fait { background: var(--v2-lien); }
-.v2-piste.is-ambre > i.is-fait:last-of-type { background: var(--v2-ambre-point); }
-:root[data-theme="dark"] .v2-piste > i:not(.is-fait) { background: rgb(255 255 255 / .18); }
 /* La facture envoyée : la boîte visible = l'icône (24 px), la cible au doigt (44) est une zone invisible autour — elle ne
    recouvre plus le prix ni le pseudo (banc : aucune boîte ne se chevauche dans une rangée). */
 html body button.v2-facture-ok { width: 24px; height: 24px; margin: 0 4px 0 0; border-radius: 8px; overflow: visible; }

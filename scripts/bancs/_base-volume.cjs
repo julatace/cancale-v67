@@ -63,7 +63,11 @@ const STATUTS_A = ['Commande finalisée', 'Colis déposé en bureau de Poste ou 
 // `achats` / `annonces` (14 nov., ouverture instantanée) : le NOMBRE total d'achats et d'annonces voulu
 //    (ex. 2 500 et 1 000) — en plus, de vieux achats finalisés et des annonces (60 % fermées), réparties par
 //    compte. Défaut : la base d'avant.
-function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, achats: achatsVoulus = 0, annonces = 0 } = {}) {
+// `formeReelle` (5 déc., numeros-ordre-lectures) : les N° de la ligne `main` sous les noms que l'APP lit (`vinted_annonce_numeros`
+// avec `numero`, `vinted_used_numeros`) ; `annoncesNeuves` : les N plus RÉCENTES annonces en ligne de chaque compte n'ont pas encore
+// de fiche (mises en ligne depuis la dernière ouverture). Sans lui : la forme d'avant (`num`, `vinted_used_nums`), que l'app ne lit plus — les
+// fiches y arrivent SANS N° (les bancs d'avant restent tels qu'ils ont été mesurés).
+function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, achats: achatsVoulus = 0, annonces = 0, formeReelle = false, annoncesNeuves = 0 } = {}) {
   graine = 42;
   const accounts = [], rows = [], detailsReels = [];
   const numeros = {};
@@ -83,7 +87,7 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
         favourite_count: i % 5, view_count: 10 + i, created_at_ts: iso((i + 1) * 2 * J),
         photo: { url: `https://images1.vinted.net/t/${id}/f800/p.jpeg?s=abc`, high_resolution: { timestamp: Math.floor((NOW - (i + 1) * 2 * J) / 1000) } },
         _pad: pad(300) });
-      if (i < 12) numeros[id] = { num: String(num++), numberedAt: iso((i + 1) * 2 * J) };
+      if (i < 12 && !(formeReelle && i < annoncesNeuves)) numeros[id] = { num: String(num++), numberedAt: iso((i + 1) * 2 * J) };
     }
     const annoncesEnPlus = annonces > 0 ? Math.max(0, Math.ceil(annonces / comptes) - items.length) : 0;
     for (let i = 0; i < annoncesEnPlus; i++) {
@@ -158,7 +162,10 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
   // (api/email-inbound.js la garde d'un e-mail à l'autre), et la forme d'aujourd'hui
   // (`suivi`, `status` available/delivered, code, lieu, `recuSur`).
   if (qr) {
-    const image = (i) => Buffer.from(Array.from({ length: 1800 }, (_, k) => (i * 31 + k * 7) % 251)).toString('base64');
+    // (4 déc., A2) Un VRAI QR (qrcode-generator) de SON code : avant, 1 800 octets au hasard — partout ailleurs l'image était
+    // cassée et la feuille des codes disait « QR pas gardé hors ligne ». Même poids qu'avant (~2,4 Ko en base64, case de 8).
+    const qrcode = require('qrcode-generator');
+    const qrDe = (code) => { const q = qrcode(0, 'M'); q.addData(String(code)); q.make(); const u = q.createDataURL(8, 16); return { qrB64: u.split(',')[1], qrType: u.slice(5, u.indexOf(';')) }; };
     for (let i = 0; i < 60; i++) {
       const enJeu = i < 8;
       rows.push({ id: `email_track_chronopost_XW${400000000 + i}FR`, data: { type: 'suivi', carrier: 'chronopost', suivi: `XW${400000000 + i}FR`,
@@ -166,7 +173,7 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
         subject: enJeu ? `Votre colis XW${400000000 + i}FR est disponible` : `Votre colis XW${400000000 + i}FR a été retiré`,
         receivedAt: iso(i * J), emailAt: iso(i * J), arriveLe: iso(i * J + 3600000), code: String(100000 + i), code2: null, artTitle: `Paire ${i}`,
         lieu: `Relais ${i}\n12 rue des Lilas\n35000 Rennes`, limite: iso(-(7 - i) * J), consigne: false,
-        qrB64: image(i), qrType: 'image/png', qrUrl: null, account: 'compte' + (i % 7), ...(i % 5 === 0 ? { recuSur: ['ventes@exemple.fr'] } : {}) } });
+        ...qrDe(100000 + i), qrUrl: null, account: 'compte' + (i % 7), ...(i % 5 === 0 ? { recuSur: ['ventes@exemple.fr'] } : {}) } });
     }
   }
   rows.push({ id: 'email_journal', data: { entries: Array.from({ length: 80 }, (_, i) => ({ at: iso(i * 3600000), type: 'message', to: 'x@y.fr' })) } });
@@ -197,7 +204,9 @@ function fabriquer({ comptes = 7, volumeReel = false, qr = false, ventes = 0, ac
     }
   }
   // La ligne main : ~100 Ko, dont les numéros.
-  const main = [{ id: 'main', data: { vinted_annonce_numeros: numeros, vinted_used_nums: Object.values(numeros).map((x) => Number(x.num)),
+  const numerosMain = formeReelle ? Object.fromEntries(Object.entries(numeros).map(([k, x]) => [k, { numero: x.num, numberedAt: x.numberedAt }])) : numeros;
+  const poolMain = formeReelle ? { vinted_used_numeros: Object.values(numeros).map((x) => Number(x.num)) } : { vinted_used_nums: Object.values(numeros).map((x) => Number(x.num)) };
+  const main = [{ id: 'main', data: { vinted_annonce_numeros: numerosMain, ...poolMain,
     vinted_sale_overrides: Object.fromEntries(Array.from({ length: 200 }, (_, i) => [String(22000000000 + i), { note: pad(80) }])), vinted_accounts_hidden: [], vinted_prenom: '', _pad: pad(40000) } }];
   return { accounts, rows, main };
 }
@@ -228,6 +237,7 @@ function projette(row, select) {
     const alias = m[1] || src.split(/->>|->/).pop();
     if (src === 'id' || src === 'updated_at' || src === 'owner') { out[alias] = src === 'updated_at' ? (row.updated_at || null) : row[src]; continue; }
     if (src === 'data') { out[alias] = row.data; continue; }
+    if (src === PDF_COLONNE) { out[m[1] || 'pdf'] = row.data && row.data.pdfB64 ? 'true' : null; continue; }
     // (8 nov.) La colonne `meta` ENTIÈRE, calculée comme `public.vrm_meta` (004) :
     // les champs scalaires de premier niveau dont le texte JSON fait ≤ 600 octets.
     if (src === 'meta') { out[alias] = metaDe(row); continue; }
@@ -240,7 +250,7 @@ function projette(row, select) {
   }
   return out;
 }
-const reLike = (pat) => new RegExp('^' + pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$');
+const reLike = (pat) => require(require('path').join(__dirname, '..', '_like.cjs')).likeRegex(pat);   // (4 déc., R9) vraie règle de LIKE, `\_` compris
 function filtreId(expr) {
   // expr = « eq.x » | « like.x » | « in.(a,b) » | « not.like.x »
   let m;
@@ -282,15 +292,23 @@ function filtreData(cle, expr) {
 }
 
 // Répond à une requête GET `app_data` : rend { status, body, headers }.
+// (5 déc.) Une page VIDE porte `content-range: */0`, comme PostgREST : « 0--1/0 » faisait échouer Chrome
+// (net::ERR_CONTENT_DECODING_FAILED, réponse compressée) — chaque liste vide devenait « pas su » dans ouverture.cjs.
+// (5 déc.) `meta->>_pdf` dans un `select=` rend ce que rend la colonne SQL `meta` (004) : le TEXTE « true » quand la ligne
+// porte un PDF, sinon rien — jamais le PDF. Le traducteur commun (_meta.cjs) le rendait en `data->>pdfB64` (juste comme
+// FILTRE `=eq.true`, faux comme colonne) : chaque lecture « a-t-il un PDF ? » recevait les PDF entiers (1,5 Mo mesurés).
+const PDF_COLONNE = '__meta_pdf__';
 function repondre(url, rangeHeader, { rows, main, accounts }) {
-  const u = metaVersData(url);
+  let brut = String(url), avantPdf;
+  do { avantPdf = brut; brut = brut.replace(/(select=[^&]*?)meta(?:->>|-%3E%3E)_pdf(?![=\w])/, (m, avant) => avant + PDF_COLONNE); } while (brut !== avantPdf);
+  const u = metaVersData(brut);
   const q = u.split('?')[1] || '';
   const params = q.split('&').map((kv) => { const i = kv.indexOf('='); return [decodeURIComponent(kv.slice(0, i)), decodeURIComponent(kv.slice(i + 1))]; });
   if (/\/rest\/v1\/vinted_accounts/.test(u)) return { status: 200, body: accounts };
   if (params.some(([k, v]) => k === 'select' && v === 'owner')) return { status: 400, body: { message: 'column app_data.owner does not exist' } };
   if (!/\/rest\/v1\/app_data/.test(u)) return { status: 200, body: [] };
   let L = [...main, ...rows];
-  let select = null, limit = null;
+  let select = null, limit = null, offset = null;
   for (const [k, v] of params) {
     if (k === 'select') select = v;
     else if (k === 'id') { const f = filtreId(v); L = L.filter((r) => f(r.id)); }
@@ -298,15 +316,17 @@ function repondre(url, rangeHeader, { rows, main, accounts }) {
     else if (k === 'and') { const corps = v.replace(/^\(|\)$/g, ''); for (const p of corps.split(/,(?=id\.)/)) { const m = /^id\.(.*)$/.exec(p); if (m) { const f = filtreId(m[1]); L = L.filter((r) => f(r.id)); } } }
     else if (/^data(->|->>)/.test(k)) { const f = filtreData(k, v); L = L.filter(f); }
     else if (k === 'limit') limit = Number(v);
+    else if (k === 'offset') offset = Number(v) || 0;   // (5 déc.) la page dans l'adresse (lireTout)
   }
   L.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const total = L.length;
   let from = 0, to = Math.min(total, 1000) - 1;
   const mr = /^(\d+)-(\d+)$/.exec(rangeHeader || '');
   if (mr) { from = Number(mr[1]); to = Math.min(Number(mr[2]), from + 999, total - 1); }
+  if (offset != null) { from = offset; to = Math.min(from + 999, total - 1); }
   let page = L.slice(from, to + 1);
   if (limit != null) page = page.slice(0, limit);
-  return { status: 200, body: page.map((r) => projette(r, select)), headers: { 'content-range': `${from}-${from + page.length - 1}/${total}`, 'access-control-expose-headers': 'Content-Range' } };   // (11 nov.) Supabase expose `Content-Range` au navigateur (CORS)
+  return { status: 200, body: page.map((r) => projette(r, select)), headers: { 'content-range': `${page.length ? from + '-' + (from + page.length - 1) : '*'}/${total}`, 'access-control-expose-headers': 'Content-Range' } };   // (11 nov.) Supabase expose `Content-Range` au navigateur (CORS)
 }
 
 module.exports = { fabriquer, repondre, projette };

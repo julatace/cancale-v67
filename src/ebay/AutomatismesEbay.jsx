@@ -169,7 +169,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
         {(annonces || []).map((a) => (
           <Rangee key={a.itemId} titre={a.titre || a.itemId} lignes={2} vignette={<Vignette src={a.photo} alt="" taille={44}/>} plaque={a.num ? <Plaque numero={a.num}/> : null}
             sousTitre={a.num ? (a.plancherC != null ? tr('eauto.masse.plancher', { p: eur(a.plancherC, a.devise) }) : tr('eauto.masse.sansPlancher')) : tr('eauto.masse.sansSku')}
-            valeur={eur(a.prixC, a.devise)} detailValeur={a.observateurs ? tr('eauto.masse.obs', { n: nombre(a.observateurs) }) : ''}
+            valeur={eur(a.prixC, a.devise)} detailValeur={a.observateurs ? tr('eauto.masse.obs', { n: a.observateurs }) : ''}
             selection={{ cochee: coches.has(a.itemId), libelle: tr('eauto.masse.cocher', { titre: a.titre || a.itemId }), indisponible: !coches.has(a.itemId) && coches.size >= MASSE_MAX,
               onChange: (v) => setCoches((s) => { const n = new Set(s); if (v) n.add(a.itemId); else n.delete(a.itemId); return n; }) }}
             actions={[{ cle: 'similaire', libelle: tr('eauto.similaire'), ton: 'neutre', onClick: () => similaire(a) }]}

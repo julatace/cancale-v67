@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  L'ONGLET DE TRAVAIL TENU (1er déc., ext. 5.479.0 — `travailtenu`)
+//  L'ONGLET DE TRAVAIL TENU (ext. 5.559.0 — `travailtenu` ; écrit le 1er déc. pour la 5.479.0, PR #1596, jamais fusionnée ;
+//  refait sur main le 5 déc.)
 //
 //  Julien, 1er déc. 14:41, compte jujuf38, panneau → Messages aux favoris, 1 favori « avec offre » : « Envoi arrêté : l'onglet
 //  de travail de VRM a été fermé », « 0 sur 1 envoyés · 1 annulé » — il n'avait rien fermé. « Corrige, elle ne marche pas. »
@@ -19,6 +20,13 @@
 //       disparu une 2ᵉ fois dans la série ⇒ arrêt (jamais une boucle d'onglets) ;
 //   T6  fermé par LUI, hors des gestes de VRM ⇒ rien ne part, la file s'arrête (« travail_ferme »), et le panneau dit
 //       « Reprendre » (un seul bouton) ; aucune écriture deux fois.
+//  Depuis la 5.549 (5 déc., « comme Vintex ») les favoris partent par les REQUÊTES de la page (chemin par défaut) ; « Lancer »
+//  ouvre toujours l'onglet de travail et la file s'arrête toujours s'il est « fermé ». T0–T6 jugent le chemin par les clics
+//  (réserve, `vrmFavorisChemin = 'interface'`, celui qui travaille DANS l'onglet) ; R1–R4 le chemin par défaut :
+//   R1  renuméroté par Chrome après « Lancer » ⇒ suivi : le même onglet sert, aucun deuxième, la file continue ;
+//   R2  remplacé par VRM lui-même ⇒ la file continue (jamais « travail_ferme ») ;
+//   R3  déchargé par Chrome ⇒ rechargé, le MÊME onglet ;
+//   R4  tenu (`autoDiscardable: false`) pendant la série, rendu à Chrome à la fin ; fermé par LUI ⇒ la file s'arrête.
 //  `--racine <arbre>` juge un autre arbre (le code d'avant : rouge) ; `--prouve` joue chaque mutation (chacune rouge).
 //  Données inventées (le dépôt est public).
 // ════════════════════════════════════════════════════════════════════════════
@@ -46,6 +54,8 @@ const MUTATIONS = {
   'sans-limite': [`${EXT}/background.js`, "        if (Number(mem.rouvertAt) > 0 && Number(mem.rouvertAt) >= Number(mem.serie || 0)) {", "        if (false) {"],
   // Fermé par lui : plus arrêté.
   'ferme-ignore': [`${EXT}/background.js`, "      if (serieEnCours && Number(mem.fermeAt) > 0 && !mem.fermeDit)", "      if (false)"],
+  // La série finie, l'onglet n'est plus rendu à l'économiseur de mémoire de Chrome.
+  'sans-rendre': [`${EXT}/background.js`, "  if (st && !st.actif && st.fin) { try { await rendreOngletTravail(); } catch (_) {} }", ''],
   // Le panneau ne dit plus « Reprendre ».
   'sans-reprendre': [`${EXT}/vrm-badge.js`, "r === 'travail_ferme' ? TU('c_reprendre') : ", ''],
 };
@@ -54,8 +64,8 @@ if (process.argv.includes('--prouve')) {
   let rate = 0;
   for (const m of Object.keys(MUTATIONS)) {
     const r = cp.spawnSync(process.execPath, [__filename, '--mutation=' + m], { encoding: 'utf8', timeout: 600000 });
-    const rouge = r.status === 1 && /❌ T\d/.test(r.stdout || '');
-    console.log(`${rouge ? '✅' : '❌'} mutation « ${m} » ⇒ ${rouge ? 'rouge (' + [...new Set((r.stdout || '').match(/❌ T\d+/g) || [])].join(' ') + ')' : 'PAS rouge'}`);
+    const rouge = r.status === 1 && /❌ [TR]\d/.test(r.stdout || '');
+    console.log(`${rouge ? '✅' : '❌'} mutation « ${m} » ⇒ ${rouge ? 'rouge (' + [...new Set((r.stdout || '').match(/❌ [TR]\d+/g) || [])].join(' ') + ')' : 'PAS rouge'}`);
     if (!rouge) { rate++; console.log(String(r.stdout || '').slice(-1200)); }
   }
   process.exit(rate ? 1 : 0);
@@ -80,7 +90,7 @@ function monter(o = {}) {
   const item = '101', qui = '201';
   const conv = { id: 301, opposite_user: { id: Number(qui), login: 'pseudo_banc' }, transaction: { id: 5001, item_id: Number(item) }, allow_reply: true, messages: [] };
   const lignes = { main: { vinted_annonce_numeros: { [item]: { numero: '41', min: '40' } } } };
-  const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, ongletsVrais: true, store: Object.assign({ __commeBleamDefaut: true }, o.store || {}),
+  const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, ongletsVrais: true, store: Object.assign({ __commeBleamDefaut: true, vrmFavorisChemin: 'interface' }, o.store || {}),
     vinted: (e) => {
       if (e.methode === 'POST' && /\/api\/v2\/conversations$/.test(e.chemin)) return { status: 200, body: { conversation: conv, code: 0 } };
       if (e.methode === 'GET' && /\/api\/v2\/conversations\/\d+$/.test(e.chemin)) return { status: 200, body: { conversation: conv } };
@@ -183,6 +193,45 @@ async function commencer(f) { await f.ctx.ongletTravailVinted(ACC, UID, { serie:
   { const b = fs.readFileSync(path.join(RACINE, EXT, 'vrm-badge.js'), 'utf8'), u = fs.readFileSync(path.join(RACINE, EXT, 'vrm-ui.js'), 'utf8');
     const ligne = (/\n {4}f6_fin_travail: \{ fr: '([^']*)'/.exec(u) || [])[1] || '';
     dit(/r === 'travail_ferme' \? TU\('c_reprendre'\)/.test(b) && /Tu as fermé/.test(ligne), 'T6 le panneau dit une ligne calme et « Reprendre »', ligne); }
+
+  // ── Le chemin par DÉFAUT (5.549, requêtes de la page) : l'onglet de travail ouvert par « Lancer », la file de la carte ──
+  const DEF = { vrmFavorisChemin: 'requetes' };
+  const carte = (f, id0) => { f.store.vrmFavorisCarte = { v: 1, uid: UID, dom: 'www.vinted.fr', actif: true, debut: Date.now() - 1000, total: 1, sel: ['n-101'], jobs: [['n-101', 'attente', '', 1]], travail: id0 }; };
+  const arreteFerme = (f) => { const st = f.store.vrmFavorisCarte || {}; return st.actif === false && !!st.fin && st.fin.raison === 'travail_ferme'; };
+  const etatCarte = (f) => JSON.stringify({ st: (({ actif, fin, attente }) => ({ actif, fin, attente }))(f.store.vrmFavorisCarte || {}), memo: f.store.vrmOngletTravail, crees: travailCrees(f), fermes: f.j.fermes || [], recharges: f.j.recharges || [], diags: f.j.diags.filter((d) => /travail/.test(d)) }).slice(0, 700);
+  const tick = async (f) => { try { await f.ctx.tickFavorisCarte(); } catch (e) { f.erreurTick = String(e && e.stack || e); } };
+
+  console.log('\nR1. Chemin par défaut : renuméroté par Chrome après « Lancer »');
+  { const f = monter({ store: DEF }); const id0 = await commencer(f); carte(f, id0);
+    f.j.renumeroter(id0, 555); await new Promise((ok2) => setTimeout(ok2, 20));
+    const ot = await f.ctx.ongletTravailVinted(ACC, UID, {});
+    dit(ot && ot.tabId === 555 && travailCrees(f) === 1, 'R1 le même onglet (nouveau n°) sert : aucun deuxième onglet de travail', JSON.stringify(ot) + ' ' + etatCarte(f));
+    await tick(f);
+    dit(!arreteFerme(f) && !(Number((f.store.vrmOngletTravail || {}).fermeAt) > 0), 'R1 la file continue : jamais « fermé »', etatCarte(f)); }
+
+  console.log('\nR2. Chemin par défaut : remplacé par VRM lui-même');
+  { const f = monter({ store: DEF }); const id0 = await commencer(f); carte(f, id0);
+    if (typeof f.ctx.remplacerOngletTravail === 'function') await f.ctx.remplacerOngletTravail(ACC, UID, {}); else await f.ctx.chrome.tabs.remove(id0);
+    await new Promise((ok2) => setTimeout(ok2, 20)); await tick(f);
+    dit(!arreteFerme(f) && (f.j.fermes || []).includes(id0), 'R2 l’ancien fermé par VRM : la file continue (jamais « travail_ferme »)', etatCarte(f)); }
+
+  console.log('\nR3. Chemin par défaut : déchargé par Chrome');
+  { const f = monter({ store: DEF }); const id0 = await commencer(f);
+    await f.ctx.chrome.tabs.discard(id0);
+    const ot = await f.ctx.ongletTravailVinted(ACC, UID, {});
+    dit(ot && ot.tabId === id0 && travailCrees(f) === 1 && (f.j.recharges || []).includes(id0), 'R3 rechargé : le MÊME onglet, aucun deuxième', JSON.stringify(ot) + ' ' + etatCarte(f)); }
+
+  console.log('\nR4. Chemin par défaut : tenu pendant la série, rendu à la fin ; fermé par LUI ⇒ arrêt');
+  { const f = monter({ store: DEF }); const id0 = await commencer(f);
+    const tenu = (f.j.tenus || []).some(([id, a]) => id === id0 && a === false);
+    await f.ctx.poserEtatFavorisCarte({ v: 1, uid: UID, actif: false, fin: { at: Date.now(), raison: 'fini' } });
+    const rendu = (f.j.tenus || []).some(([id, a]) => id === id0 && a === true);
+    dit(tenu && rendu, 'R4 `autoDiscardable: false` pendant la série, rendu à Chrome à la fin', JSON.stringify(f.j.tenus || [])); }
+  { const f = monter({ store: DEF }); const id0 = await commencer(f); carte(f, id0);
+    await f.j.fermerParLui(id0);
+    for (let k = 0; k < 200 && !(Number((f.store.vrmOngletTravail || {}).fermeAt) > 0); k++) await new Promise((ok2) => setTimeout(ok2, 5));
+    await tick(f);
+    dit(arreteFerme(f) && ecrit(f, /./).length === 0, 'R4 fermé par LUI ⇒ la file s’arrête (« travail_ferme »), rien ne part', etatCarte(f)); }
 
   console.log(`\n${ko ? '❌' : '✅'} audit-onglet-travail-tenu : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

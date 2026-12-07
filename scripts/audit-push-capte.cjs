@@ -158,7 +158,7 @@ function prepare({ prefs = null } = {}) {
   const offre = (oid, prix, user) => ({ entity_type: 'offer_request_message', created_at_ts: '2026-11-21T10:00:00+01:00', entity: { offer_request_id: oid, transaction_id: 5001, user_id: user, status: 10, status_title: 'En attente', current: true, price: { amount: String(prix) } } });
   base.set(kk(J, 'harvest_111_conv_7001'), { type: 'conversation', payload: { conversation: { id: 7001, description: 'Bonjour, mon adresse est 3 rue du Banc', opposite_user: { id: 4242, login: 'julie_92', real_name: 'Julie Inventée' }, transaction: { item_title: 'Adidas Samba', item_id: 6001 }, messages: [offre(8001, 45, 4242)] } } });
   base.set(kk(K, 'harvest_222_conv_9001'), { type: 'conversation', payload: { conversation: { id: 9001, opposite_user: { id: 4646, login: 'acheteur_k' }, transaction: { item_title: 'Puma Suede' }, messages: [offre(9101, 20, 4646)] } } });
-  base.set(kk(J, 'harvest_111_conv_7002'), { type: 'conversation', payload: { conversation: { id: 7002, opposite_user: { id: 4343, login: 'marc.b' }, transaction: { item_title: 'Nike Dunk' }, messages: [offre(8002, 38.5, 4343)] } } });
+  base.set(kk(J, 'harvest_111_conv_7002'), { type: 'conversation', payload: { conversation: { id: 7002, opposite_user: { id: 4343, login: 'm.dupont' }, transaction: { item_title: 'Nike Dunk' }, messages: [offre(8002, 38.5, 4343)] } } });
   base.set(kk(J, 'harvest_111_inbox'), { type: 'inbox', payload: { conversations: [
     { id: 7003, description: 'Mon numéro : 06 00 00 00 00', unread: true, updated_at: '2026-11-21T10:05:00+01:00', opposite_user: { id: 4444, login: 'leo_x' } },
     { id: 7004, unread: false, updated_at: '2026-11-21T09:00:00+01:00', opposite_user: { id: 4545, login: 'lu_deja' } },
@@ -187,7 +187,7 @@ const vente = (id = TX, c = '111') => ({ s: 'vente', p: 'vinted', c, id });
   let r = await appeler({ action: 'capte', evenements: [vente()] });
   dit(r.code === 200 && pushes.length === 1, 'S1a 200 et UNE notification', JSON.stringify([r.code, r.corps, pushes.length]));
   const p1 = pushes[0] || {};
-  dit(p1.title === 'Vente : Adidas Samba taille 40' && /^45 € · Imprimer le bordereau$/.test(p1.body || ''), 'S1b « Vente : Adidas Samba taille 40 » · « 45 € · Imprimer le bordereau »', JSON.stringify([p1.title, p1.body]));
+  dit(p1.title === 'Vendu : Adidas Samba taille 40' && p1.body === '45 €', 'S1b (3 déc., « comme Vinted ») « Vendu : Adidas Samba taille 40 » · « 45 € »', JSON.stringify([p1.title, p1.body]));
   dit(/tab=ventes/.test(p1.url || '') && new RegExp('tx=' + TX).test(p1.url || '') && /cible=vente/.test(p1.url || ''), 'S1c le toucher ouvre Ventes sur CETTE vente', p1.url);
   dit(cles().includes('sale-tx' + TX), 'S1d la clé de la vente est réservée (`sale-tx…`, la même que l’e-mail « Vendu »)', JSON.stringify(cles()));
   dit(pushes.every((x) => x.tel === TEL), 'S1e envoyée à SES appareils seulement');
@@ -214,7 +214,7 @@ const vente = (id = TX, c = '111') => ({ s: 'vente', p: 'vinted', c, id });
   prepare();
   r = await appeler({ action: 'capte', evenements: [{ s: 'offre', p: 'vinted', c: '111', id: '7001@8001' }] });
   const p4 = pushes[0] || {};
-  dit(pushes.length === 1 && p4.title === 'Offre de 45 €' && /@julie_92/.test(p4.body || '') && /Répondre$/.test(p4.body || ''), 'S4a « Offre de 45 € » · « @julie_92 · Adidas Samba · Répondre »', JSON.stringify([p4.title, p4.body]));
+  dit(pushes.length === 1 && p4.title === 'Nouvelle offre : 45 €' && p4.body === 'De @julie_92 pour Adidas Samba', 'S4a « Nouvelle offre : 45 € » · « De @julie_92 pour Adidas Samba »', JSON.stringify([p4.title, p4.body]));
   dit(!/Julie Invent|rue du Banc|4242/.test(JSON.stringify(p4)), 'S4b ni nom réel, ni texte, ni identifiant de l’acheteur', JSON.stringify(p4));
   dit(/tab=messages/.test(p4.url || '') && /cible=offre/.test(p4.url || '') && /conv=7001/.test(p4.url || ''), 'S4c le toucher ouvre SA conversation, l’offre en évidence', p4.url);
   r = await appeler({ action: 'capte', evenements: [{ s: 'offre', p: 'vinted', c: '111', id: '7001@8999' }] });
@@ -228,7 +228,7 @@ const vente = (id = TX, c = '111') => ({ s: 'vente', p: 'vinted', c, id });
   prepare({ prefs: { capte: { messages: true } } });
   r = await appeler({ action: 'capte', evenements: [msg] });
   const p5 = pushes[0] || {};
-  dit(pushes.length === 1 && p5.title === 'Message de @leo_x' && /Répondre/.test(p5.body || ''), 'S5b allumé ⇒ « Message de @leo_x » · « Répondre »', JSON.stringify([p5.title, p5.body]));
+  dit(pushes.length === 1 && p5.title === 'Nouveau message de @leo_x', 'S5b allumé ⇒ « Nouveau message de @leo_x »', JSON.stringify([p5.title, p5.body]));
   dit(!/06 00|numéro/.test(JSON.stringify(p5)), 'S5c le texte du message ne part jamais');
   r = await appeler({ action: 'capte', evenements: [{ s: 'message', p: 'vinted', c: '111', id: '7004@2026-11-21T09:00:00+01:00' }] });
   dit(pushes.length === 1, 'S5d une conversation déjà lue ⇒ rien');
@@ -237,7 +237,7 @@ const vente = (id = TX, c = '111') => ({ s: 'vente', p: 'vinted', c, id });
   prepare();
   r = await appeler({ action: 'capte', evenements: [vente(), { s: 'offre', p: 'vinted', c: '111', id: '7001@8001' }, { s: 'offre', p: 'vinted', c: '111', id: '7002@8002' }] });
   const p6 = pushes[0] || {};
-  dit(pushes.length === 1 && p6.title === '3 nouveautés' && p6.body === '1 vente · 2 offres', 'S6a UNE notification « 3 nouveautés » · « 1 vente · 2 offres »', JSON.stringify(pushes.map((x) => [x.title, x.body])));
+  dit(pushes.length === 3 && pushes.map((x) => x.title).join('|') === 'Vendu : Adidas Samba taille 40|Nouvelle offre : 45 €|Nouvelle offre : 38,50 €' && new Set(pushes.map((x) => x.tag)).size === 3, 'S6a (3 déc.) UNE notification PAR événement, chacune sa phrase et sa propre étiquette (plus de « 3 nouveautés »)', JSON.stringify(pushes.map((x) => [x.title, x.body])));
   dit(['sale-tx' + TX, 'offer-capte-vinted-8001', 'offer-capte-vinted-8002'].every((k) => cles().includes(k)), 'S6b chaque objet réservé : aucun ne re-sonnera seul', JSON.stringify(cles()));
 
   console.log('\nS7. Réglage par type');
@@ -246,7 +246,7 @@ const vente = (id = TX, c = '111') => ({ s: 'vente', p: 'vinted', c, id });
   dit(pushes.length === 0 && !cles().length, 'S7a famille « Ventes » coupée ⇒ rien, rien réservé');
   prepare({ prefs: { capte: { ventes: false } } });
   r = await appeler({ action: 'capte', evenements: [vente(), { s: 'offre', p: 'vinted', c: '111', id: '7001@8001' }] });
-  dit(pushes.length === 1 && /^Offre/.test(pushes[0].title), 'S7b « ventes captées » coupé ⇒ la vente se tait, l’offre sonne', JSON.stringify(pushes.map((x) => x.title)));
+  dit(pushes.length === 1 && /^Nouvelle offre/.test(pushes[0].title), 'S7b « ventes captées » coupé ⇒ la vente se tait, l’offre sonne', JSON.stringify(pushes.map((x) => x.title)));
   const T = await import('file://' + path.join(R, 'api', '_lib', 'notif-textes.js'));
   dit(T.capteActif({}, 'ventes') === true && T.capteActif({}, 'offres') === true && T.capteActif({}, 'messages') === false, 'S7c défauts : vente et offre allumées, message éteint');
 
@@ -286,18 +286,18 @@ const vente = (id = TX, c = '111') => ({ s: 'vente', p: 'vinted', c, id });
   console.log('\nS11. Leboncoin, Vestiaire');
   prepare();
   r = await appeler({ action: 'capte', evenements: [{ s: 'vente', p: 'leboncoin', c: '77', id: 'lbc-tx-1' }] });
-  dit(pushes.length === 1 && pushes[0].title === 'Vente : Veste Carhartt' && /55 € · sur Leboncoin · Prépare l’envoi/.test(pushes[0].body) && cles().includes('vendu-leboncoin-lbc-tx-1'), 'S11a Leboncoin : « Vente : Veste Carhartt » · « 55 € · sur Leboncoin · Prépare l’envoi », clé du passage des ventes', JSON.stringify(pushes.map((x) => [x.title, x.body])));
+  dit(pushes.length === 1 && pushes[0].title === 'Vendu : Veste Carhartt' && pushes[0].body === '55 € · sur Leboncoin' && cles().includes('vendu-leboncoin-lbc-tx-1'), 'S11a Leboncoin : « Vendu : Veste Carhartt » · « 55 € · sur Leboncoin », clé du passage des ventes', JSON.stringify(pushes.map((x) => [x.title, x.body])));
   r = await appeler({ action: 'capte', evenements: [{ s: 'vente', p: 'vestiaire', c: 'vc1', id: 'p123456' }] });
-  dit(pushes.length === 2 && pushes[1].title === 'Vente : Sac Longchamp' && /84 € · sur Vestiaire/.test(pushes[1].body) && cles().includes('vc-vente-p123456'), 'S11b Vestiaire : la vente, clé `vc-vente-…` (celle de l’e-mail)', JSON.stringify(pushes.map((x) => [x.title, x.body])));
+  dit(pushes.length === 2 && pushes[1].title === 'Vendu : Sac Longchamp' && /84 € · sur Vestiaire/.test(pushes[1].body) && cles().includes('vc-vente-p123456'), 'S11b Vestiaire : la vente, clé `vc-vente-…` (celle de l’e-mail)', JSON.stringify(pushes.map((x) => [x.title, x.body])));
   r = await appeler({ action: 'capte', evenements: [{ s: 'offre', p: 'vestiaire', c: 'vc1', id: '555@2026-11-21T09:30:00.000Z' }] });
-  dit(pushes.length === 3 && pushes[2].title === 'Offre de 70 €', 'S11c Vestiaire : « Offre de 70 € »', JSON.stringify(pushes.map((x) => x.title)));
+  dit(pushes.length === 3 && pushes[2].title === 'Nouvelle offre : 70 €', 'S11c Vestiaire : « Nouvelle offre : 70 € »', JSON.stringify(pushes.map((x) => x.title)));
   r = await appeler({ action: 'capte', evenements: [{ s: 'vente', p: 'leboncoin', c: '99', id: 'lbc-tx-1' }] });
   dit(pushes.length === 3, 'S11d Leboncoin : la vente d’un AUTRE compte Leboncoin ⇒ rien');
 
   console.log('\nS12. Leboncoin : une offre reçue dans un fil (ext. 5.435)');
   prepare();
   r = await appeler({ action: 'capte', evenements: [{ s: 'offre', p: 'leboncoin', c: '77', id: 'conv-lbc-1:m2' }] });
-  dit(pushes.length === 1 && pushes[0].title === 'Offre de 40 €' && /sur Leboncoin · Répondre/.test(pushes[0].body) && cles().includes('offer-capte-leboncoin-conv-lbc-1_m2'), 'S12a offre Leboncoin PROUVÉE dans son fil ⇒ « Offre de 40 € » · « sur Leboncoin · Répondre »', JSON.stringify(pushes.map((x) => [x.title, x.body])) + ' ' + JSON.stringify(cles()));
+  dit(pushes.length === 1 && pushes[0].title === 'Nouvelle offre : 40 €' && pushes[0].body === 'Sur Leboncoin' && cles().includes('offer-capte-leboncoin-conv-lbc-1_m2'), 'S12a offre Leboncoin PROUVÉE dans son fil ⇒ « Nouvelle offre : 40 € » · « Sur Leboncoin »', JSON.stringify(pushes.map((x) => [x.title, x.body])) + ' ' + JSON.stringify(cles()));
   r = await appeler({ action: 'capte', evenements: [{ s: 'offre', p: 'leboncoin', c: '77', id: 'conv-lbc-1:m2' }] });
   dit(pushes.length === 1, 'S12b jamais deux fois : la même offre rejouée ⇒ rien');
   r = await appeler({ action: 'capte', evenements: [{ s: 'offre', p: 'leboncoin', c: '77', id: 'conv-lbc-1:m3' }, { s: 'offre', p: 'leboncoin', c: '99', id: 'conv-lbc-1:m4' }, { s: 'offre', p: 'leboncoin', c: '77', id: 'conv-lbc-1:m9' }] });
@@ -305,7 +305,7 @@ const vente = (id = TX, c = '111') => ({ s: 'vente', p: 'vinted', c, id });
   const premiere = pushes[0];
   prepare();
   r = await appeler({ action: 'capte', evenements: [{ s: 'offre', p: 'leboncoin', c: '77', id: 'conv-lbc-1:m4' }] });
-  dit(pushes.length === 1 && pushes[0].title === 'Offre' && !/€/.test(pushes[0].title), 'S12d montant pas lu ⇒ « Offre » sans montant (jamais un montant supposé)', JSON.stringify(pushes.map((x) => x.title)));
+  dit(pushes.length === 1 && pushes[0].title === 'Nouvelle offre' && !/€/.test(pushes[0].title), 'S12d montant pas lu ⇒ « Nouvelle offre » sans montant (jamais un montant supposé)', JSON.stringify(pushes.map((x) => x.title)));
   dit(/conv=conv-lbc-1/.test(JSON.stringify(premiere)), 'S12e le toucher ouvre SA conversation Leboncoin', JSON.stringify(premiere));
 
   console.log(`\n${ko ? '❌' : '✅'} audit-push-capte : ${ok} vert(s), ${ko} rouge(s)`);

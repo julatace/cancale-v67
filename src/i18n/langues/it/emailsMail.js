@@ -259,5 +259,22 @@ export default {
   "bm.identColis": "pacco n° {x}",
   "bm.identVente": "vendita n° {x}",
   "bm.identAchat": "acquisto n° {x}",
-  "bm.identVestiaire": "annuncio Vestiaire n° {x}"
+  "bm.identVestiaire": "annuncio Vestiaire n° {x}",
+  // (4 déc., A4) « Mon adresse VRM » en un écran : adresse · Copier · Faire l’essai · état.
+  "adr.simple.tonAdresse": "Il tuo indirizzo VRM",
+  "adr.simple.copier": "Copia",
+  "adr.simple.essai": "Fai la prova",
+  "adr.simple.refaire": "Rifai la prova",
+  "adr.simple.jamais": "Non ancora provato",
+  "adr.simple.attente": "In attesa della tua email di prova",
+  "adr.simple.recu": "Ricevuta {quand}",
+  "adr.simple.pasRecu": "Non ricevuta",
+  "adr.simple.pasRecuQuoi": "Inviala all’indirizzo esatto qui sopra, poi rifai la prova. Ancora niente: collega la tua casella passo passo.",
+  "adr.simple.parcours": "Collega la mia casella, passo passo",
+  "adr.simple.ferme": "Il tuo indirizzo VRM non è ancora aperto",
+  "adr.simple.manque": "Manca: {quoi}.",
+  "adr.simple.manqueOuverture": "VRM deve ancora aprire la ricezione delle email. Niente da fare da parte tua.",
+  "adr.simple.pourquoi": "Le email di Vinted (vendite, etichette, codici di ritiro) inviate a questo indirizzo arrivano da sole in VRM. Inoltrale dalla tua casella (Gmail, Outlook, iCloud…): «Collega la mia casella» mostra i passaggi. Il pulsante di prova apre un’email pronta: inviala, VRM la attende e dice «Ricevuta ✓» quando arriva. Una casella Gmail può anche usare lo script Gmail di VRM, configurato a parte.",
+  "adr.simple.manque.domaine": "il dominio di ricezione, impostato sul server di VRM",
+  "adr.simple.manque.cloisonnement": "una base separata per ogni venditore, lato VRM",
 };

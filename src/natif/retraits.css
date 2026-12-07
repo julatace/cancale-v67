@@ -363,3 +363,163 @@
   .n-rp-pas-lu-pourquoi .n-pourquoi { padding: 0; }
 }
 .n-rp[data-rp-variante="c"] .n-rp-frise { padding-left: 64px; }
+
+@layer vrm-natif {
+  /* (4 déc., Julien : « à retirer en longueur, avec le QR ») LES RANGÉES LONGUES : une ligne par colis, sans carte par point. */
+  .n-rp-longue { list-style: none; margin: 8px 0 12px; padding: 0; border-radius: var(--n-r-carte, 14px); background: var(--n-carte); overflow: hidden; }
+  .n-rp-longue-ligne { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto auto; align-items: center; gap: 10px; min-height: 60px; padding: 8px 12px; }
+  .n-rp-longue-ligne + .n-rp-longue-ligne { border-top: 1px solid var(--n-trait, var(--n-bord)); }
+  .n-rp-longue-photo { width: 44px; height: 44px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: var(--n-appui); color: var(--n-encre-2); }
+  .n-rp-longue-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .n-rp-longue-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .n-rp-longue-titre { font: var(--n-t-corps); font-weight: 600; color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-rp-longue-num { margin-right: 6px; vertical-align: middle; }
+  .n-rp-longue-sous { font: var(--n-t-second); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* (5 déc., audit-site-3 — capture à 390 : « Date limite dépassée · à vérifier » coupée sous la pastille du code) L'étiquette reste dans
+     SA colonne : elle passe à la ligne au lieu de déborder sur le code (la colonne du texte a `min-width: 0`). */
+  .n-rp-longue-mention { align-self: flex-start; max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; box-sizing: border-box; }
+  .n-rp-longue-code { appearance: none; display: flex; gap: 4px; align-items: center; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--n-appui); color: var(--n-encre); cursor: pointer; font-variant-numeric: tabular-nums; }
+  .n-rp-longue-code { min-width: 132px; justify-content: center; }
+  .n-rp-longue-code code { font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: .04em; }
+  .n-rp-longue-code:focus-visible, .n-rp-longue-qr:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .n-rp-longue-sans-code { font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-rp-longue-qr { appearance: none; width: 44px; height: 44px; padding: 2px; border: 1px solid var(--n-bord); border-radius: 8px; background: #fff; cursor: pointer; }
+  .n-rp-longue-qr img { width: 100%; height: 100%; image-rendering: pixelated; }
+  .n-rp-longue-qr-vide { width: 44px; height: 44px; }
+  .n-rp-longue-ligne .n-rp-longue-retire { min-height: 44px; height: 44px; }
+  /* (4 déc., Julien : « sur téléphone, réduis pour que ça prenne vraiment une ligne, comme sur ordi ») UNE ligne : photo 36,
+     titre et point (coupés), code compact, QR 36, « Retiré » en rond (son nom reste dit au lecteur d'écran). Cibles ≥ 44 au doigt. */
+  @media (max-width: 600px) {
+    .n-rp-longue-ligne { grid-template-columns: 36px minmax(0, 1fr) auto 36px 44px; gap: 6px; padding: 6px 8px; min-height: 56px; }
+    .n-rp-longue-photo, .n-rp-longue-qr, .n-rp-longue-qr-vide { width: 36px; height: 36px; }
+    .n-rp-longue-photo { border-radius: 8px; }
+    .n-rp-longue-titre { font-size: 14px; }
+    .n-rp-longue-sous { font-size: 12px; }
+    .n-rp-longue-code { min-width: 0; min-height: 44px; padding: 0 6px; gap: 2px; }
+    .n-rp-longue-code code { font-size: 15px; letter-spacing: 0; }
+    .n-rp-longue-qr { position: relative; }
+    .n-rp-longue-qr::after { content: ""; position: absolute; inset: -4px; }
+    .n-rp-longue-retire { width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+    .n-rp-longue-retire span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .n-rp-longue-mention { font-size: 11px; }
+  }
+}
+
+/* (4 déc.) « Pourquoi ? » d'un colis dont le contenu n'est pas lu : à côté du lieu à l'ordinateur ; sur téléphone la rangée
+   reste sur UNE ligne (Julien) — le titre « Colis {transporteur} » dit déjà que le contenu n'est pas lu. */
+@layer vrm-natif {
+  .n-rp-longue-pourquoi { display: inline-flex; margin-left: 8px; vertical-align: middle; }
+  @media (max-width: 600px) { .n-rp-longue-pourquoi { display: none; } }
+}
+
+/* (3 déc., Julien : « une barre de progression, c'est plus beau que du gros texte », « plus petit et plus carré ») LES TUILES :
+   une petite tuile presque carrée par point, noire (style « pilules »), deux par rangée au téléphone, quatre à cinq à
+   l'ordinateur ; le code en chasse fixe de taille moyenne ; la barre de garde (gris = écoulé, encre = ce qui reste) ; les photos
+   en petits ronds ; les états qui ne comptent pas en étiquettes grises. Le détail (la carte entière) s'ouvre sur son toucher. */
+@layer vrm-natif {
+  .n-rp-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+  @media (min-width: 1024px) { .n-rp-tuiles { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 10px; } }
+  .n-rp-tuile { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-width: 0; aspect-ratio: 1 / 1; min-height: 156px; padding: 12px 12px 11px;
+    border-radius: 24px; background: var(--n-ile-fond, var(--n-carte)); box-shadow: var(--n-ile-filet, inset 0 0 0 1px var(--n-trait)), var(--n-ile-ombre, none);
+    color: var(--n-encre); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .45s var(--n-ressort, ease); }
+  .n-rp-tuile:active { transform: scale(.97); transition-duration: .12s; }
+  .n-rp-tuile:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-rp-tuile-tete { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .n-rp-tuile-logo { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; overflow: hidden; color: var(--n-encre-2); }
+  .n-rp-tuile-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/17px var(--n-police); }
+  .n-rp-tuile-codes { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-top: auto; }
+  .n-rp-tuile-code { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 18px/22px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    letter-spacing: .04em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  .n-rp-tuile-code.is-long { font-size: 15px; letter-spacing: .02em; }
+  .n-rp-tuile-sans-code { font: 500 12px/16px var(--n-police); color: var(--n-encre-2); }
+  .n-rp-tuile-plus { font: 600 11.5px/14px var(--n-police); color: var(--n-encre-2); }
+  .n-rp-garde { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+  .n-rp-garde-piste { position: relative; height: 5px; border-radius: 3px; overflow: hidden; background: var(--n-encre); }
+  .n-rp-garde-ecoule { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--n-encre-3); }
+  .n-rp-garde-txt, .n-rp-garde.is-inconnue { font: 500 11.5px/14px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .n-rp-garde.is-presse .n-rp-garde-txt { font-weight: 700; color: var(--n-encre); }
+  .n-rp-tuile-pied { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+  .n-rp-tuile-photos { display: flex; align-items: center; }
+  .n-rp-tuile-photo { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; overflow: hidden; background: var(--n-carte-2); color: var(--n-encre-2);
+    box-shadow: 0 0 0 2px var(--n-ile-fond, var(--n-carte)); }
+  .n-rp-tuile-photo + .n-rp-tuile-photo { margin-left: -6px; }
+  .n-rp-tuile-photo > img { width: 100%; height: 100%; object-fit: cover; }
+  .n-rp-tuile-tag { padding: 1px 7px; border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre-2); font: 500 10.5px/16px var(--n-police); white-space: nowrap; }
+  /* Le détail : la carte entière dans la feuille, sans marge de page. */
+  .n-rp-detail { margin: 0; }
+  .n-rp-detail .n-rp-carte { border: 0; box-shadow: none; background: transparent; border-radius: 0; }
+  @media (prefers-reduced-motion: reduce) { .n-rp-tuile, .n-rp-tuile:active { transition: none; transform: none; } }
+}
+
+/* (3 déc. soir, Julien choisit B) LES BANDES : groupes transporteur → point (nom seul, l'adresse et les horaires se déplient au
+   toucher, au ressort de l'île), une bande de 72 px par colis : photo par identité, code ajusté (rétrécit puis passe à la ligne,
+   jamais coupé), QR en vignette s'il existe, échéance en mots + barre trajet/garde. Jetons `--n-*` seulement. */
+@layer vrm-natif {
+  .n-rp-bandes { display: flex; flex-direction: column; gap: 18px; margin: 0; }
+  .n-rp-bd-groupe { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .n-rp-bd-transp { display: flex; align-items: center; gap: 10px; min-height: 32px; margin: 0; padding: 0 4px; font: 600 13px/16px var(--n-police); color: var(--n-encre-2); }
+  .n-rp-bd-logo.is-marque { width: 28px; height: 28px; border-radius: 8px; background: none; box-shadow: none; }
+  .n-rp-bd-logo { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: var(--n-ile-fond, var(--n-carte)); box-shadow: var(--n-ile-filet, inset 0 0 0 1px var(--n-trait)); color: var(--n-encre-2); }
+  .n-rp-bd-bloc { display: flex; flex-direction: column; min-width: 0; }
+  .n-rp-bd-point-h { margin: 0; }
+  .n-rp-bd-point { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; margin: 0; padding: 0 4px; border: 0; background: none; color: var(--n-encre);
+    font: 600 15px/20px var(--n-police); letter-spacing: -.01em; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .n-rp-bd-point.is-seul { cursor: default; }
+  .n-rp-bd-point:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 12px; }
+  .n-rp-bd-point-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-rp-bd-chevron { flex: none; color: var(--n-encre-2); transition: transform .45s var(--n-ressort, ease); }
+  .n-rp-bd-point[aria-expanded="true"] .n-rp-bd-chevron { transform: rotate(90deg); }
+  .n-rp-bd-plus { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s var(--n-ressort, ease), opacity .25s ease; }
+  .n-rp-bd-plus.is-ouvert { grid-template-rows: 1fr; opacity: 1; }
+  .n-rp-bd-plus-in { min-height: 0; overflow: hidden; }
+  .n-rp-bd-ile { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; padding: 6px 6px 6px 16px; border-radius: 28px;
+    background: var(--n-ile-fond, var(--n-carte)); box-shadow: var(--n-ile-filet, inset 0 0 0 1px var(--n-trait)), var(--n-ile-ombre, none); }
+  .n-rp-bd-ile-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 4px 0; }
+  .n-rp-bd-adresse { font: 400 13px/17px var(--n-police); color: var(--n-encre); }
+  .n-rp-bd-horaires { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
+  .n-rp-bd-itineraire { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--n-plein); color: var(--n-sur-plein); }
+  .n-rp-bd-itineraire:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-rp-bd-liste { display: flex; flex-direction: column; gap: var(--n-ile-ecart, 6px); margin: 0; padding: 0; list-style: none; }
+
+  .n-rp-bd { position: relative; min-width: 0; }
+  .n-rp-bd-corps { box-sizing: border-box; display: grid; grid-template-columns: 48px minmax(0, 1fr) 92px; align-items: center; gap: 10px; min-height: 72px; padding: 10px 14px 10px 12px;
+    border-radius: 24px; background: var(--n-ile-fond, var(--n-carte)); box-shadow: var(--n-ile-filet, inset 0 0 0 1px var(--n-trait)), var(--n-ile-ombre, none);
+    color: var(--n-encre); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .45s var(--n-ressort, ease); }
+  .n-rp-bd.avec-qr .n-rp-bd-corps { grid-template-columns: 48px minmax(0, 1fr) 42px 92px; }
+  .n-rp-bd-corps:active { transform: scale(.98); transition-duration: .12s; }
+  .n-rp-bd-corps:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-rp-bd-photo { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; overflow: hidden; background: var(--n-carte-2); color: var(--n-encre-2); }
+  .n-rp-bd-photo > img { width: 100%; height: 100%; object-fit: cover; }
+  .n-rp-bd-photo.is-vide { background: repeating-linear-gradient(135deg, var(--n-carte-2) 0 6px, transparent 6px 12px), var(--n-fond); box-shadow: inset 0 0 0 .5px var(--n-trait); }
+  .n-rp-bd-lot { position: absolute; right: 3px; bottom: 3px; padding: 0 4px; border-radius: 6px; background: var(--n-ile-fond, var(--n-carte)); font: 600 10px/14px var(--n-police); color: var(--n-encre); }
+  .n-rp-bd-col { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .n-rp-bd-code { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font: 600 24px/28px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    letter-spacing: .02em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  .n-rp-bd-code.is-casse { white-space: normal; overflow-wrap: anywhere; overflow: visible; }
+  .n-rp-bd-sans-code { font: 500 13px/17px var(--n-police); color: var(--n-encre-2); }
+  .n-rp-bd-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12.5px/16px var(--n-police); color: var(--n-encre-2); }
+  .n-rp-bd-titre.is-pas-relie { font-style: normal; color: var(--n-encre-2); }
+  .n-rp-bd-qr-place { width: 42px; height: 42px; }
+  .n-rp-bd-qr { position: absolute; top: 50%; right: calc(14px + 92px + 10px); width: 44px; height: 44px; margin: -22px -1px 0 0; padding: 3px; border: 0; border-radius: 12px;
+    background: #fff; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .12); cursor: zoom-in; }
+  .n-rp-bd-qr > img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+  .n-rp-bd-qr:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-rp-bd-droite { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 0; }
+  .n-rp-bd-mots { max-width: 100%; font: 500 12px/15px var(--n-police); color: var(--n-encre-2); text-align: right; font-variant-numeric: tabular-nums; }
+  .n-rp-bd-mots.is-presse { font-weight: 700; color: var(--n-encre); }
+  .n-rp-bd-cap { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 11px/13px var(--n-police); color: var(--n-encre-2); }
+  .n-rp-bd-barre { position: relative; display: block; width: 100%; height: 10px; }
+  .n-rp-bd-piste { position: absolute; left: 0; right: 0; top: 4px; height: 2px; border-radius: 1px; background: var(--n-encre-3, var(--n-trait)); }
+  .n-rp-bd-barre[data-bd-barre="estimee"] .n-rp-bd-piste { background: repeating-linear-gradient(90deg, var(--n-encre-3, var(--n-trait)) 0 3px, transparent 3px 6px); }
+  .n-rp-bd-barre[data-bd-barre="inconnue"] .n-rp-bd-piste { -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent); mask-image: linear-gradient(90deg, #000 40%, transparent); }
+  .n-rp-bd-rempli { position: absolute; left: 0; top: 4px; height: 2px; border-radius: 1px; background: var(--n-encre); }
+  .n-rp-bd-pt { position: absolute; top: 2px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--n-ile-fond, var(--n-carte)); box-shadow: inset 0 0 0 1.5px var(--n-encre-3, var(--n-trait)); }
+  .n-rp-bd-pt:first-of-type { margin-left: 0; }
+  .n-rp-bd-pt.is-lu { background: var(--n-encre); box-shadow: none; }
+  .n-rp-bd-fin { position: absolute; right: 0; top: 0; width: 2px; height: 10px; border-radius: 1px; background: var(--n-encre-2); }
+  .n-rp-bd-maintenant { position: absolute; top: 0; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--n-encre); box-shadow: 0 0 0 3px color-mix(in srgb, var(--n-encre) 18%, transparent); }
+  @media (min-width: 1024px) {
+    .n-rp-bd-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .n-rp-bd-plus, .n-rp-bd-chevron, .n-rp-bd-corps, .n-rp-bd-corps:active { transition: none; transform: none; } }
+}

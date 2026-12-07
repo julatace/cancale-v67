@@ -1315,3 +1315,86 @@ Limites : aucun essai avec une vraie clé d'IA ni sur le vrai Vinted/Vestiaire ;
 ### Ligne de la table §8 de CLAUDE.md déplacée telle quelle le 3 déc. (train d'extension 5.502.0, taille du fichier)
 
 | `depotprepare` `depotpanneau` `ordrephotos` `suiviboost` | `depotTick` · `vrm-depot.js:depotHtml` · `vrm-formulaire.js:nomsFichiers` · `noterSuiviAnnonces` | **5.429.0** (21 nov.) | « Préparer » une fiche dans l'app puis « Déposer N sur Vinted » au panneau (brouillon ou publier, par l'interface, relu, N° lié, jamais deux dépôts, frise) ; couverture en 1re, ordre des photos relu ; relevé journalier pour « boost rentable » ; « Republier maintenant » direct — `2026-11-21-ext-5429.md` |
+## Lignes de la table §8 de CLAUDE.md déplacées le 5 déc. (telles quelles, place pour `averifierseul`)
+
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
+| `gardeprix` `prixpartout` | `gardePrixEcriture` · `prixPartoutSites` | **5.432.0** (21 nov.) | toute écriture de prix ou d'offre passe par UNE garde (`src/gardePrix.js` : sous le plancher, > SON seuil 40 % sous le prix, ×10/÷10, ≤ 0) : à la main confirmation du chiffre, auto bloqué + journal ; « prix partout » par identité, un site à la fois — `2026-11-21-ext-5432.md` |
+| `retoursuivi` | `capterSuivisRetours` | **5.431.0** (21 nov.) | le colis RETOUR d'une vente de CE compte (440, vendeur) suivi dans les bornes du suivi des achats (6/h, 2 par visite, mémo 3 h) ⇒ `harvest_{uid}_retour_{tx}` ; l'app le montre dans « Retours et litiges », notification « Retour arrivé » une fois — `2026-11-21-retours-suivi.md` |
+| `noteacheteur` `traductionlocale` | `noteAcheteurLue` · `vrm-badge.js:tradBulle` | **5.430.0** (21 nov.) | note de l'acheteur (« ★ 4,9 · 132 évaluations », ambre ≤ seuil ou compte neuf) sur offres et conversations, lue (mémo 7 j, conversation rangée, sinon profil dans le budget de LECTURE) ; offres auto, Agent VRM, relance : JAMAIS d'acceptation ni de contre-offre seule ≤ SON seuil (1,5 ★) ni sur une note pas lue (`<note-acheteur-regle>`, `src/noteAcheteur.js`) ; à la main : avertissement ; « Traduire » sur l'appareil (Translator/LanguageDetector de Chrome, aucun service), absent ⇒ dit — `2026-11-21-ext-5430.md` |
+| `depotprepare` `depotpanneau` `ordrephotos` `suiviboost` | `depotTick` · `vrm-depot.js:depotHtml` · `vrm-formulaire.js:nomsFichiers` · `noterSuiviAnnonces` | **5.429.0** (21 nov.) | « Préparer » une fiche dans l'app puis « Déposer N sur Vinted » au panneau (brouillon ou publier, par l'interface, relu, N° lié, jamais deux dépôts, frise) ; couverture en 1re, ordre des photos relu ; relevé journalier pour « boost rentable » ; « Republier maintenant » direct — `2026-11-21-ext-5429.md` |
+
+### 5 déc. — Compte RESTREINT / SUSPENDU / BANNI par Vinted : détecté, plus rien d'automatique, levée prouvée (ext. 5.553.0, `compterestreint`)
+
+**La demande.** Julien (5 déc.), avec une capture de l'app Vinted (Profil, compte pro, bandeau ambre « ⚠ Compte restreint
+jusqu'au 09 12 2026 — Ton compte est restreint. Tu ne peux pas ajouter de nouveaux articles, ni modifier ou vendre tes
+articles existants jusqu'au 09 12 2026. En savoir plus. ») : « l'extension doit être capable de détecter quand un compte
+est restreint ou totalement banni ». Puis (relayé le même jour) : levée ⇒ l'automatique repart SEUL s'il était allumé,
+aucun interrupteur à rallumer ; banni (définitif) ⇒ aucun geste automatique, jamais.
+
+**Ce qui existait.** `noterEtatCompte` (5.181) range `panel_comptes_etat.comptes[uid] = { etat: 'banni' | 'actif', at,
+preuve, depuis, pro }` sur `is_account_banned` du profil `/api/v2/users/current` déjà lu (mesuré le 16 oct. et le 19 nov.).
+`comptebloque` (5.409, `pauseCompteBloqueDit`) n'arrêtait l'automatique d'un banni QUE sur son choix « pause ».
+`refusRestreint` (5.313/5.342) pose un frein de 24 h quand un refus de Vinted porte « restrict / suspend » ; `santeCompte`
+(5.420) dit « Pause · bloqué » ; `precieuxBloque` (5.438) est une autre porte (compte précieux), sans rapport.
+
+**Le signal (aucune requête de plus).**
+- BANNI : `is_account_banned === true` (prouvé). Inchangé.
+- RESTREINT : **aucun champ du profil n'est prouvé.** Mesuré le 19 nov. : `action_restriction` (null partout),
+  `restricted_by_terms`, `soft_restricted_by_terms` (false partout) — jamais vus remplis. Ils ne concluent donc rien :
+  une valeur non vide (ou toute clé `*restrict*`, `*suspen*`, `*_until`) est NOTÉE dans `comptes[uid].formeInconnue =
+  { sig: 'cle:type;…', at }` (clés et types, jamais les valeurs) et un diagnostic `restriction_forme_inconnue` part — pour
+  qu'une session apprenne la forme le jour où elle arrive. La preuve retenue est le **bandeau de la page** que LUI ouvre :
+  `vinted-sync-extension/vrm-restriction.js` (nouveau, lecture seule, bloc des infos Vinted après `vrm-dressing.js`) lit
+  les éléments d'alerte / bannière (role alert/status, data-testid ou classe banner/alert/notification ; jamais une
+  conversation ni une annonce) qui contiennent un mot de compte, et envoie leur texte au fond (`restrictionVue`), qui le
+  rattache au compte CONNECTÉ dans l'onglet (`compteConnecte`). La règle (`crBandeau`, cinq langues) reconnaît
+  « compte restreint » / « account restricted » / « cuenta restringida » / « account limitato » / « Konto eingeschränkt »,
+  et « suspendu / banned / suspendida / sospeso / gesperrt » ; la date suit « jusqu'au / until / hasta / fino al / bis »,
+  en chiffres (jour d'abord : 09 12 2026, 09/12/2026, 09.12.2026) ou en lettres (« 9 décembre 2026 ») ; une date
+  impossible n'est jamais devinée. ⚠️ Seule la phrase française vient d'une capture réelle (l'app iPhone) ; les quatre
+  autres et la présence du bandeau sur vinted.fr (ordinateur) ne sont PAS vérifiées : un texte inconnu ne conclut rien.
+- CAPTCHA : inchangé (`secuRobotDit`, `secu-robot`) ; une page de vérification n'est pas une restriction.
+- Pas trouvé : aucune forme d'erreur 403 propre à la restriction n'est prouvée (le `refusRestreint` d'avant reste), aucune
+  page de suspension par redirection n'est connue.
+
+**L'état rangé** (la ligne que l'app lit déjà ; le tableau de santé des comptes de `claude/sante-comptes` la lit aussi) :
+`panel_comptes_etat.comptes[uid].restriction = { sorte: 'restreint' | 'suspendu', jusqua: 'AAAA-MM-JJ' | null, depuis,
+vu, preuve, fin? }`. Le même bandeau revu ne réécrit qu'une fois par heure ; une nouvelle date = un nouvel épisode.
+`noterEtatCompte` garde `restriction` et `formeInconnue` quand il réécrit la ligne. Lecture ratée ⇒ rien écrit.
+
+**La levée.** Seulement sur une lecture FRAÎCHE : SA page de profil (`/member/{uid}` du compte de l'onglet) rendue sans
+bandeau, APRÈS la fin du jour `jusqua` (heure de l'ordinateur) ; sans date, au moins 6 h après le dernier bandeau vu.
+Jamais la date seule, jamais une autre page. Levée ⇒ `fin` posée, dite une fois, et RIEN à rallumer : VRM n'a changé
+aucun réglage ni posé d'arrêt « à reprendre » (`audit-compte-restreint` E6f–E6h).
+
+**Ce que ça fait.** `restrictionCompteDit(uid, mode, sorte)` (règle `crRefuse`) : restreint, suspendu ou banni ⇒ tout
+geste AUTOMATIQUE refusé `code: 'compte-restreint'` avec la phrase — branché dans `pauseCompteBloqueDit` (donc `garde`,
+`gardeStricte` en série, `secuGeste` mode ≠ clic, l'agent) APRÈS la pause « compte bloqué » d'avant (son code reste) ;
+un CLIC Vinted des sortes `offre`, `favori`, `republication`, `mise_en_ligne`, `baisse`, `publication` est refusé
+(`secuGeste` clic) ; répondre passe. ⚠️ Changement assumé (décision du 5 déc.) : un compte banni n'a plus d'automatique
+même sans son choix « pause » (`audit-compte-bloque` E1d/E4h mis à jour) ; son choix ne règle plus que les annonces
+dans les totaux. Leboncoin, Vestiaire, eBay : rien ne change.
+
+**Notification.** Le changement (nouvel épisode, levée) appelle `/api/push {action:'comptebloque'}` (la marque locale
+existante) ; le serveur (`api/_lib/compte-bloque-notif.js`, règle `aNotifierRestrictions`) envoie UNE fois par épisode
+(`rs:{uid}:{depuis}`) « ⚠ Compte X restreint · Jusqu'au 9 déc. : plus rien d'automatique dessus. », « ⛔ Compte X
+suspendu », et une fois par levée de moins de 3 jours (`rl:`) « ✅ X : restriction levée ». Banni : la notification
+« Vinted a bloqué X » d'avant. Le cron du matin et du soir reste le filet.
+
+**Où c'est dit.** Panneau → Santé : « Vinted a restreint ce compte jusqu'au 09/12/2026. » (Pause), « Rien d'automatique
+jusqu'à la levée ; répondre reste possible. », ligne « Restriction : Oui ». App : carte de la coque (`CompteBloque.jsx`,
+« Vinted a restreint X jusqu'au 9 décembre », OK la range — mémoire `vrm_restriction_vues` de CE navigateur), rangée de
+la page Extension (`RestrictionRangee`), et `peutAgir` (faits `restrictions`, posés par `SourceAgir`) : accepter, contre-
+offre, publier, baisser, republier, masquer, supprimer, favoris éteints avec la raison `compte-restreint` (date) ;
+répondre, bordereau, vacances permis ; banni / suspendu : tout éteint sauf les réglages.
+
+**Preuves.** `scripts/audit-compte-restreint.cjs` (vrai `background.js` dans le vm) : R (règle, 5 langues), C (copie),
+E1–E8 (restreint daté, aucun geste auto, clics interdits, banni sans choix, captcha, normal, levée et reprise seule,
+forme inconnue jamais conclue, base muette), S (route `/api/push` exécutée) ; `--mutation` : 17 mutations + le
+`background.js` d'origin/main, toutes rouges. `audit-agir-si-connecte` (porte de l'app). Bancs `compte-restreint`
+(l'app) et `compte-restreint-panneau` (Santé), captures dans `livraison/compte-restreint/` (hors dépôt).
+
+**Geste de Julien.** Installer 5.553.0. La prochaine fois qu'un compte est restreint : ouvrir vinted.fr sur ce compte
+(la page qui montre le bandeau), puis regarder si la carte paraît ; si rien ne paraît, le diagnostic
+`restriction_forme_inconnue` ou l'absence de bandeau sur l'ordinateur le diront à la session suivante.

@@ -60,6 +60,7 @@ export default {
   "confort.aide.partager": "Compartir el enlace",
   "confort.aide.partageTitre": "Paquetes por preparar",
   "confort.aide.copie": "Enlace copiado",
+  "confort.aide.abonnement": "Suscripción cortada: el enlace para tu ayudante está en pausa.",
   "confort.aide.trop": "Ya hay 3 enlaces activos: corta uno primero.",
   "confort.aide.actif": "Activo hasta {quand}",
   "confort.aide.coupe": "Cortado",
