@@ -193,6 +193,52 @@ async function recu(nav, port, { captures }) {
   await ctx.close();
 }
 
+// ── Le panneau de l'extension (le VRAI vrm-badge.js + vrm-ui.js sur une fausse page vinted.fr ; `tiers` répond comme `tiersCarte`) ──
+const EXT = path.join(RACINE, 'vinted-sync-extension');
+async function panneau(nav, larg, { captures }) {
+  const tel = larg < 700, nom = `panneau-${larg}`;
+  const ctx = await nav.newContext(Object.assign({ locale: 'fr-FR', viewport: tel ? { width: 390, height: 844 } : { width: 1512, height: 900 } }, tel ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));
+  const pg = await ctx.newPage();
+  const erreurs = []; pg.on('pageerror', (x) => erreurs.push(String(x).slice(0, 200)));
+  const LOGO = fs.readFileSync(path.join(EXT, 'logo-vrm-96.png'));
+  await pg.route('**/*', (r) => /logo-vrm-96\.png/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: 'image/png', body: LOGO }) : r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#fff"><main style="height:2000px">Vinted</main></body></html>' }));
+  await pg.goto('https://www.vinted.fr/catalog');
+  const T0 = Date.now();
+  const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.573.0', code: '5.573.0', vrm: { ok: true, connecte: true, email: 'banc@exemple.test', cloisonne: true },
+    site: { id: '111', nom: 'shop_banc', choix: 'oui', jauge: { h: 4, maxH: 50, j: 20, maxJ: 200, complet: true }, favoris: null }, secu: { niveau: 'ok', texte: '' }, toutArrete: false, flux: { okAt: T0 - 60000 }, liens: [], capteCoupe: false };
+  const LISTES = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_banc' }, offres: [], annonces: { lu: T0, aConfirmer: false, total: 0, liste: [], toutes: [], nTous: 0, statuts: {} }, automatisations: null, notifications: { vu: T0, liste: [] }, ventes: { lu: T0, total: 0, liste: [] }, messages: { lu: T0, liste: [] }, autres: null };
+  const TIERS = { ok: true, sait: true, on: true, pages: 3, vu: T0 - 60000, import: 'oui', achats: 3, comptes: 2, parcours: { etat: 'marche', etape: 2, nEtapes: 3, lus: 3, vus: 7, code: 't2' },
+    suivi: { autorise: T0 - 600000, outils: { t3: { pageLue: T0 - 86400000, comptes: 4, achats: 12, parcours: { etat: 'fini', fin: T0 - 86000000 } }, t2: { pageLue: T0 - 20000, comptes: 2, achats: 3, parcours: { etat: 'marche', etape: 2, nEtapes: 3, id: 'achats', lus: 3, vus: 7, debut: T0 - 70000 } } } } };
+  await pg.evaluate(({ e, js, ui, L, TI }) => {
+    const copie = (x) => JSON.parse(JSON.stringify(x));
+    const orig = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { return orig.call(this, Object.assign({}, o, { mode: 'open' })); };
+    window.chrome = { runtime: { id: 'ext', getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: e.version }), lastError: null,
+      sendMessage: (msg, cb) => { let rep = { ok: true };
+        if (msg.action === 'etat') rep = copie(e); else if (msg.action === 'carteListes') rep = copie(L); else if (msg.action === 'capteLot') rep = { ok: true, lot: null };
+        else if (msg.action === 'tiers') rep = copie(TI);
+        setTimeout(() => cb && cb(rep), 0); } },
+      storage: { local: { get: (k, cb) => { if (cb) setTimeout(() => cb({}), 0); return Promise.resolve({}); }, set: (o, cb) => { if (cb) setTimeout(cb, 0); return Promise.resolve(); } }, onChanged: { addListener() {} } } };
+    const u = document.createElement('script'); u.textContent = ui; document.documentElement.appendChild(u);
+    const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s);
+  }, { e: ETAT, js: fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8'), ui: fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8'), L: LISTES, TI: TIERS });
+  await pg.waitForTimeout(300);
+  const clic = async (sel) => { await pg.evaluate((x) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(x); if (b) b.click(); }, sel); await pg.waitForTimeout(350); };
+  const b = await pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });
+  if (tel) await pg.touchscreen.tap(b.x, b.y); else { await pg.mouse.move(5, 5); await pg.mouse.move(b.x, b.y); await pg.mouse.click(b.x, b.y); }
+  await pg.waitForTimeout(500);
+  if (tel) await clic('[data-vx-plus]');
+  await clic('[data-onglet-b="parametres"]');
+  await pg.waitForTimeout(700);
+  const v = await pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const z = r.querySelector('[data-tiers-panneau]'); if (!z) return null; z.scrollIntoView({ block: 'center' });
+    const s = [...z.querySelectorAll('[data-tt-suivi]')];
+    return { suivis: s.map((x) => x.getAttribute('data-tt-suivi')), etats: s[0] ? [...s[0].querySelectorAll('[data-tt-su]')].map((x) => x.getAttribute('data-tt-su-etat')).join(',') : '', texte: z.innerText.replace(/\s+/g, ' '),
+      lancer: z.querySelectorAll('[data-tt-pc="lancer"]').length, deborde: z.scrollWidth > z.clientWidth + 1 }; });
+  dit(!!v && v.suivis.join() === 't2' && v.etats === 'fait,fait,fait,ici,attente' && /3\/7/.test(v.texte), `${nom} · panneau : UN suivi (l’outil qui lit), étapes sur les vrais événements, « 3/7 »`, v);
+  dit(!!v && !/kops|v-?tools/i.test(v.texte) && !v.deborde && !erreurs.length, `${nom} · panneau : aucun nom d’outil, rien ne déborde, aucune erreur`, [v && v.texte, erreurs]);
+  if (captures) { await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `${nom}.png`) }); }
+  await ctx.close();
+}
+
 async function tout({ mutation = null, captures = true } = {}) {
   const dossier = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'banc-suivi-outil-'));
   try {
@@ -202,6 +248,7 @@ async function tout({ mutation = null, captures = true } = {}) {
     try {
       for (const larg of (mutation ? [1512] : LARGEURS)) for (const theme of (mutation ? ['sombre'] : THEMES)) await scenario(nav, port, larg, theme, { captures });
       await recu(nav, port, { captures });
+      if (!mutation) for (const larg of LARGEURS) await panneau(nav, larg, { captures });
     } finally { await nav.close(); srv.close(); }
   } finally { fs.rmSync(dossier, { recursive: true, force: true }); }
 }

@@ -195,6 +195,9 @@ async function juger(ext, src, { navigateur = true } = {}) {
     ok(r && r.ok && r.code === 't2' && /^https:\/\/v-tools\.com\//.test(cree.url || '') && cree.active === false, 'E · pas relu seul après 8 h, ou onglet pas en arrière-plan : ' + JSON.stringify([r, cree]));
     const encore = await tick(Date.now());
     ok(encore && encore.code === 'en-cours', 'E · relu pendant un parcours : ' + JSON.stringify(encore));
+    // Le « Tout lire » du panneau (aucun outil nommé, aucun onglet d'outil) lance l'outil lu le plus récemment : VTools ici.
+    const rl = await F.envoyer({ from: 'vrm-badge', action: 'tiersParcours', quoi: 'lancer' }, { id: 'x' });
+    ok(rl && rl.ok && rl.parcours && rl.parcours.code === 't2', 'E · « Tout lire » sans outil nommé ne lance pas l’outil lu le plus récemment : ' + JSON.stringify(rl && rl.parcours && rl.parcours.code));
   }
 
   // ── F0 : le fond revérifie les chemins appris (même si la page en envoyait un interdit) ───────────────────
@@ -311,6 +314,7 @@ const MUTATIONS = [
   ['app : e-mails pas lus = rien', 'src', 'achatsTiersEmails.js', "  if (!Array.isArray(achats) || !Array.isArray(rembs) || !Array.isArray(tracks)) return null;", '  achats = achats || []; rembs = rembs || []; tracks = tracks || [];', false],
   ['app : VTools pas « via VTools »', 'src', 'kopsCapte.js', "/_achats_tiers_t2$/.test(String(id || '')) ? 'vtools'", "/_achats_tiers_t2$/.test(String(id || '')) ? 'kops'", false],
   ['découvrir : chemin d’action retenu', 'ext', 'background.js', ' || RE_TIERS_ETAPE_ACTION.test(chemin)', '', false],
+  ['fond : « Tout lire » du panneau = toujours Kops', 'ext', 'background.js', " || (quoi === 'lancer' ? await tiersOutilRecent() : null);", ';', false],
   ['découvrir : lien hors de l’outil', 'ext', 'tiers-parcours.js', '      if (u.origin !== location.origin) continue;', '', true],
 ];
 

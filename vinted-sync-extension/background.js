@@ -54884,6 +54884,14 @@ function tiersCheminsNets(l) {
   return out.sort((x, y) => (x.id === y.id ? 0 : x.id === 'comptes' ? -1 : 1));
 }
 const tiersOutilCode = (code) => TIERS_OUTILS.find((o) => o.code === code) || null;
+// L'outil (t2 / t3) lu le plus récemment d'après le suivi (page lue, paquet rangé, parcours) ; aucun ⇒ null.
+async function tiersOutilRecent() {
+  let s = {}; try { s = (await chrome.storage.local.get('vrmTiersSuivi')).vrmTiersSuivi || {}; } catch (_) {}
+  const O = (s && s.outils) || {};
+  const frais = (o) => Math.max(Number(o && o.pageLue) || 0, Number(o && o.range) || 0, Number(o && o.parcours && o.parcours.debut) || 0);
+  const c = ['t3', 't2'].filter((k) => frais(O[k]) > 0).sort((x, y) => frais(O[y]) - frais(O[x]))[0];
+  return c ? tiersOutilCode(c) : null;
+}
 const tiersEtapesDe = (p) => (p && Array.isArray(p.etapes) && p.etapes.length ? p.etapes : TIERS_ETAPES);
 async function tiersParcoursLire() { try { const v = (await chrome.storage.local.get(TIERS_PARCOURS))[TIERS_PARCOURS]; return v && typeof v === 'object' ? v : null; } catch (_) { return null; } }
 async function tiersParcoursPoser(v) {
@@ -54908,9 +54916,10 @@ async function tiersParcours(msg, sender) {
   const ongletDe = () => (sender && sender.tab ? sender.tab.id : null);
   if (quoi === 'lancer' || quoi === 'reprendre') {
     if (!(await tiersActif()) || !(await tiersPermis())) return { ok: false, code: 'eteint' };
-    // L'outil : celui demandé (t2 VTools, t3 Kops), sinon celui de l'onglet (la pastille), sinon Kops.
+    // L'outil : celui demandé (t2 VTools, t3 Kops — la relecture), sinon celui de l'onglet (la pastille), sinon celui lu le
+    // plus récemment (le « Tout lire » du panneau, qui ne nomme aucun outil), sinon Kops.
     let hoteOnglet = ''; try { hoteOnglet = new URL(String((sender && sender.tab && sender.tab.url) || 'about:blank')).hostname.toLowerCase(); } catch (_) {}
-    const demande = tiersOutilCode(String((msg && msg.code) || '')) || tiersOutilDe(hoteOnglet);
+    const demande = tiersOutilCode(String((msg && msg.code) || '')) || tiersOutilDe(hoteOnglet) || (quoi === 'lancer' ? await tiersOutilRecent() : null);
     const reprise = quoi === 'reprendre' && p && p.etat !== 'fini' && (!demande || demande.code === (p.code || 't3')) ? p : null;
     const outil = tiersOutilCode(reprise ? reprise.code || 't3' : '') || demande || tiersOutilCode('t3');
     const etapes = reprise ? tiersEtapesDe(reprise) : outil.etapes === null ? [TIERS_DECOUVRIR] : TIERS_ETAPES;

@@ -57,7 +57,6 @@
     tt_pc_arrete: { fr: "Lecture arrêtée", en: "Reading stopped", es: "Lectura detenida", it: "Lettura fermata", de: "Lesen gestoppt" },
     tt_pc_note: { fr: "Lecture seule : rien acheté, rien envoyé, rien écrit.", en: "Read only: nothing bought, sent or written.", es: "Solo lectura: nada comprado, enviado ni escrito.", it: "Sola lettura: niente acquistato, inviato o scritto.", de: "Nur lesen: nichts gekauft, gesendet oder geschrieben." },
     // 5.573 (`outilsuivi`) — le suivi de connexion d'un outil (Kops, VTools) : étapes vraies, jamais un minuteur.
-    tt_lire_outil: { fr: "Tout lire · {o}", en: "Read everything · {o}", es: "Leer todo · {o}", it: "Leggi tutto · {o}", de: "Alles lesen · {o}" },
     tt_su_autorise: { fr: "Autorisation accordée", en: "Permission granted", es: "Permiso concedido", it: "Autorizzazione concessa", de: "Erlaubnis erteilt" },
     tt_su_page: { fr: "Page lue", en: "Page read", es: "Página leída", it: "Pagina letta", de: "Seite gelesen" },
     tt_su_comptes: { fr: "{n} compte(s) trouvé(s)", en: "{n} account(s) found", es: "{n} cuenta(s) encontrada(s)", it: "{n} account trovato/i", de: "{n} Konto/Konten gefunden" },

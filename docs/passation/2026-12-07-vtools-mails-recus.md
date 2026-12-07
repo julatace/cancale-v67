@@ -15,8 +15,10 @@ Capacités `vtoolscapte`, `outilsuivi`, `outilrelecture` (5.573.0).
 1. Installer l'extension **5.573.0** (remplacer le dossier, ⟳ dans CHAQUE Chrome).
 2. Si « Achats d'un autre outil » n'est pas encore allumé : panneau VRM → Paramètres → **Allumer** → **Autoriser** (le même
    droit couvre Kops et VTools).
-3. Panneau VRM → Paramètres → **« Tout lire » VTools** (un bouton par outil). VRM ouvre v-tools.com, lit SON menu, puis
-   ses comptes et ses commandes, seul. Ou ouvrir simplement ses pages VTools : la capture tourne dès qu'elles s'affichent.
+3. Sur **v-tools.com**, le bouton **« VRM · Tout lire »** en bas à droite (il lance l'outil de CET onglet) — ou « Tout lire »
+   dans le panneau (il lance l'outil lu le plus récemment : le panneau ne nomme aucun outil, règle J de
+   `audit-achats-outil-tiers`). VRM lit SON menu, puis ses comptes et ses commandes, seul. Ou ouvrir simplement ses pages
+   VTools : la capture tourne dès qu'elles s'affichent.
 4. Dans VRM : Réglages → « À distance / comptes » : la carte **« VTools relié · lu il y a … · N comptes · N achats »** avec
    ses six étapes. Les achats portent « via VTools » dans Achats, Colis et Compta ; chaque achat a son **reçu PDF**.
 5. **À mesurer sur son compte** (personne n'a vu l'espace des comptes de VTools) : après un « Tout lire », regarder la
@@ -79,7 +81,8 @@ transit | info, `lieu`, `carrier`, `sens` « sortant » = une vente ; **aucun n�
   remplit en vert, l'étape en cours bat, la coche qui apparaît s'anime une fois ; ardoise, vert = fait, ni orange ni
   violet ; mouvement réduit respecté ; l'erreur dit SON geste. Rendu dans l'écran « À distance » (sondage 4 s, 15 s
   onglet caché), une carte par outil déjà autorisé.
-- Le panneau de l'extension : un bouton « Tout lire » par outil et la même frise (`vrm-badge.js` `suiviOutilsHtml`).
+- Le panneau de l'extension : UN « Tout lire » (le fond choisit l'outil de l'onglet, sinon le plus récemment lu,
+  `tiersOutilRecent`) et la même frise pour l'outil qui lit, sans nom d'outil (`vrm-badge.js` `suiviOutilsHtml`).
 
 ## La relecture
 
@@ -99,9 +102,10 @@ Vinted reliés : N ». Le prix d'achat suit `ventilationImport` / `src/prixAchat
 - `scripts/audit-vtools-capte.cjs` — fond réel (`_fond-vm.cjs`), fausse v-tools.com **étiquetée SUPPOSÉE**, navigateur ;
   A capture, B app, C e-mails, D suivi par appareil, E relecture, F « Tout lire » qui apprend le menu (AutoCop,
   abonnement, paramètres, déconnexion, ajout, export, boutique, lien externe jamais ouverts), F0 garde du fond, G reçu.
-  `--mutations` : 12/12 rouges. Rouge sur `origin/claude/kops-tout-capter` (modules absents ; avec les modules copiés :
+  `--mutations` : 13/13 rouges. Rouge sur `origin/claude/kops-tout-capter` (modules absents ; avec les modules copiés :
   19 rouges).
 - `scripts/bancs/suivi-outil.cjs` (+ `outils/suivi-outil/`) — le vrai composant et le vrai reçu, 390 tactile et 1512,
-  sombre et clair : 62 vérifications ; `--mutations` 6/6 rouges ; captures regardées.
+  sombre et clair, et le panneau de l'extension (vrai `vrm-badge.js`) : 66 vérifications ; `--mutations` 6/6 rouges ;
+  captures regardées (le banc a trouvé un défaut du panneau : « achats lus » coché pendant la lecture, corrigé).
 - `scripts/audit-kops-capte.cjs` : D ignore la ligne de SUIVI de l'appareil (elle dit « lecture ratée », sans
   lecture-fusion) — seul changement de l'audit Kops.
