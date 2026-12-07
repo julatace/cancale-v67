@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.571.0';
+const CODE_VERSION = '5.576.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -18456,7 +18456,9 @@ async function photoReglee(blob, r) {
   ctx.filter = `brightness(${r.bright}) contrast(${r.contrast}) saturate(${r.sat})`;
   const m = r.cadre ? 1 - 2 * CADRE_PART : 1;
   ctx.translate(w / 2, h / 2); ctx.rotate(r.rot * Math.PI / 180); ctx.scale(r.zoom * m * (r.flipH ? -1 : 1), r.zoom * m * (r.flipV ? -1 : 1));
-  ctx.drawImage(bmp, z.sx, z.sy, z.sw, z.sh, -w / 2, -h / 2, w, h);
+  // Sans recadrage : le MÊME geste que la toile de l'app (`republierReglages.js`, audit-republier-main A4) ; recadrée : la zone gardée.
+  if (z.sx === 0 && z.sy === 0 && z.sw === bmp.width && z.sh === bmp.height) ctx.drawImage(bmp, -w / 2, -h / 2, w, h);
+  else ctx.drawImage(bmp, z.sx, z.sy, z.sw, z.sh, -w / 2, -h / 2, w, h);
   try { bmp.close(); } catch (_) {}
   return await cv.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
 }
@@ -21282,10 +21284,10 @@ async function poserCheminRepub(v) {
   return { ok: true, chemin: v };
 }
 // Les délais MESURÉS chez Vintex (7 déc.), chacun tiré au hasard dans sa plage (ms) — aucune attente en plus.
-const PAUSES_VINTEX = { attributs: [150, 260], premierePhoto: [400, 650], photo: [900, 1400], brouillon: [650, 950], suppression: [200, 340], completion: [150, 260], verifier: [8500, 11500], entreBrouillons: [3000, 8000] };   // entreBrouillons : pas mesuré chez Vintex (une série de brouillons), au hasard
+const PAUSES_REPUB_PAGE = { attributs: [150, 260], premierePhoto: [400, 650], photo: [900, 1400], brouillon: [650, 950], suppression: [200, 340], completion: [150, 260], verifier: [8500, 11500], entreBrouillons: [3000, 8000] };   // entreBrouillons : pas mesuré chez Vintex (une série de brouillons), au hasard
 const DELAI_PUBLICATION_DEFAUT = 15;   // minutes — le délai affiché par Vintex chez lui (« Publier automatiquement »)
-async function pauseVintex(quoi, uid) {
-  const p = PAUSES_VINTEX[quoi] || [300, 600];
+async function pauseRepubPage(quoi, uid) {
+  const p = PAUSES_REPUB_PAGE[quoi] || [300, 600];
   const ms = Math.round(p[0] + Math.random() * (p[1] - p[0])) * (await facteurPrudence(uid));
   try { if (Array.isArray(globalThis.__vrmPausesVues)) globalThis.__vrmPausesVues.push(['vintex_' + quoi, ms]); } catch (_) {}
   return new Promise((ok) => setTimeout(ok, ms));
@@ -21394,7 +21396,7 @@ function corpsCompletion(draftCorps, draftId, temp) {
 }
 // 8. « fait » VU : la nouvelle annonce dans SON dressing (une lecture, comme Vintex 10 s après). true · false · null (pas su).
 async function vueDansDressing(acc, uid, nouvelId) {
-  await pauseVintex('verifier', uid);
+  await pauseRepubPage('verifier', uid);
   const r = await vintedPage(acc, 'GET', `/api/v2/wardrobe/${uid}/items?page=1&per_page=20&order=relevance`, null, { timeoutMs: 20000 });
   const items = r && r.ok && r.json && Array.isArray(r.json.items) ? r.json.items : null;
   if (!items) { noterDiag('repub_verif_dressing_pas_su'); return null; }
@@ -21405,7 +21407,7 @@ async function vueDansDressing(acc, uid, nouvelId) {
 }
 // La mise en ligne par la page (6.–7.), pour `finRepubBrouillon` : rend la réponse de Vinted (forme `vintedPage`).
 async function miseEnLigneParRequete(acc, uid, draftId, corpsCV) {
-  await pauseVintex('completion', uid);
+  await pauseRepubPage('completion', uid);
   await poserVerrouRecreer('b' + draftId);
   const temp = corpsCV.upload_session_id || (corpsCV.draft && corpsCV.draft.temp_uuid) || '';
   const r = await vintedPageRepub(acc, `/api/v2/item_upload/drafts/${draftId}/completion`, corpsCompletion(corpsCV.draft, draftId, temp), { timeoutMs: 60000 });
@@ -21440,7 +21442,7 @@ async function recreerParRequetes(c) {
   const arretAvant = async (rr, cause) => { await intacte(cause); return fin(rr.sansPage ? { accepte: false, code: 'onglet-vinted', raison: rr.raison || raisonSansPage(rr) } : rr.robot || rr.captcha ? { accepte: false, code: 'verification', raison: `${PHRASE_CAPTCHA} Rien n'a été créé ni supprimé, ton annonce est intacte.` } : { accepte: false, code: 'vinted-pause', raison: `${rr.raison || 'Vinted demande de ralentir'} — rien n'a été créé ni supprimé, ton annonce est intacte.` }); };
   // 2. Les attributs de la catégorie (comme la page « Vendre »).
   etapeRepub(id, 'lecture');
-  await pauseVintex('attributs', uid);
+  await pauseRepubPage('attributs', uid);
   const ra = await vintedPageRepub(acc, '/api/v2/item_upload/attributes', { attributes: [{ code: 'category', value: [cat] }] }, { timeoutMs: 20000 });
   if (pasParti(ra) || (ra && ra.rienParti)) return arretAvant(ra, 'attributs-pas-partis');
   if (ra && freinVinted(Number(ra.status))) return arretAvant({ pause: true, raison: 'Vinted demande une pause' }, `attributs-${ra.status}`);
@@ -21448,9 +21450,9 @@ async function recreerParRequetes(c) {
   // 3. Les photos, une par une, chaque réponse attendue.
   const n = Math.min(urls.length, 20);
   const longues = [], produites = [];
-  await pauseVintex('premierePhoto', uid);
+  await pauseRepubPage('premierePhoto', uid);
   for (let i = 0; i < n; i++) {
-    if (i > 0) await pauseVintex('photo', uid);
+    if (i > 0) await pauseRepubPage('photo', uid);
     etapeRepub(id, 'photos', { fait: i, total: n });
     let blob = null, err = null;
     for (const u of [urls[i], (second || [])[i]].filter((u, k, t) => u && t.indexOf(u) === k)) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('http ' + r.status); blob = await r.blob(); break; } catch (e) { err = e; blob = null; } }
@@ -21470,7 +21472,7 @@ async function recreerParRequetes(c) {
   const corpsBV = { draft: brouillonV, parcel: null, upload_session_id: temp };
   if (recette) FIDELE_DE.set(corpsBV, { copies: recette.copies, ecartes: recette.ecartes, differents: ecartsRecette(recette, brouillonV) });
   etapeRepub(id, 'brouillon');
-  await pauseVintex('brouillon', uid);
+  await pauseRepubPage('brouillon', uid);
   await poserVerrouRecreer('r' + id);
   const rb = await vintedPageRepub(acc, '/api/v2/item_upload/drafts', corpsBV, { timeoutMs: 60000 });
   if (pasParti(rb) || (rb && rb.rienParti)) { await leverVerrouRecreer('r' + id); return arretAvant(rb, 'brouillon-pas-parti'); }
@@ -21504,7 +21506,7 @@ async function recreerParRequetes(c) {
   let suppIncertaine = false;
   if (!dupliquer) {
     etapeRepub(id, 'suppression');
-    await pauseVintex('suppression', uid);
+    await pauseRepubPage('suppression', uid);
     const rd = await vintedPageRepub(acc, `/api/v2/items/${id}/delete`, null, { timeoutMs: 60000 });
     if (pasParti(rd) || (rd && rd.rienParti)) {
       noterDiag('repub_req_suppression_pas_partie');
@@ -33108,7 +33110,7 @@ async function brouillonsCarte(msg, sender) {
   if (!uid) return { ok: false, code: 'vinted-absent', raison: 'Aucun compte Vinted connecté dans cet onglet : rien n’est parti.' };
   const faits = [];
   for (let i = 0; i < ids.length; i++) {
-    if (i > 0) await pauseVintex('entreBrouillons', String(uid));
+    if (i > 0) await pauseRepubPage('entreBrouillons', String(uid));
     let r = null; try { r = await executerCommande({ cmd: 'publierBrouillon', uid: String(uid), draftId: ids[i], confirme: true, domain: dom }); } catch (_) { r = null; }
     const ok = !!(r && r.accepte && r.etape === 'fait');
     faits.push({ id: ids[i], ok, etape: (r && r.etape) || null, raison: ok ? '' : String((r && r.raison) || 'pas su').slice(0, 240) });

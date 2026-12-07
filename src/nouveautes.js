@@ -32,7 +32,7 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (7 déc., ext. 5.571, `repubrequetes`) Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire ».
   //  docs/passation/2026-12-07-republier-vintex.md
-  { id: 'republier-par-la-page', date: '2026-12-07', titre: 'Republier par la page Vinted', phrase: 'Extension 5.571.0 : mêmes étapes, mêmes options, délais au hasard.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  { id: 'republier-par-la-page', date: '2026-12-07', titre: 'Republier par la page Vinted', phrase: 'Extension 5.576.0 : mêmes étapes, mêmes options, délais au hasard.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.570, `commandesboite`) docs/passation/2026-12-07-ventes-achats-vintex.md : Vinted a retiré sa liste des
   // commandes (404 depuis le 23 nov.) ; l'extension relit tes ventes et tes achats par ta boîte puis le détail de chaque commande.
   { id: 'ventes-achats-boite', date: '2026-12-07', titre: 'Ventes et achats relus à nouveau', phrase: 'Par ta boîte Vinted, sans ouvrir « Mes commandes ».', tab: 'sales', pour: 'tous', mode: 'tous' },

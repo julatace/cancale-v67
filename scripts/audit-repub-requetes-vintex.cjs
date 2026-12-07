@@ -31,7 +31,7 @@ const MUTATIONS = {
   'formulaire-par-defaut': ["return v === 'formulaire' ? 'formulaire' : 'requetes'; } catch (_) { return 'requetes'; } }", "return v === 'requetes' ? 'requetes' : 'formulaire'; } catch (_) { return 'formulaire'; } }"],
   'supprime-sans-id': ["if (!draftId) {\n    noterDiag('repub_req_brouillon_sans_id');", "if (false) {\n    noterDiag('repub_req_brouillon_sans_id');"],
   'supprime-sur-refus': ["if (!rb.ok) {\n    noterDiag(`repub_req_brouillon_refuse_${rb.status}`);", "if (false) {\n    noterDiag(`repub_req_brouillon_refuse_${rb.status}`);"],
-  'photos-sans-pause': ["if (i > 0) await pauseVintex('photo', uid);", ''],
+  'photos-sans-pause': ["if (i > 0) await pauseRepubPage('photo', uid);", ''],
   'delai-fixe': ['return Math.round(base * 60000 * (0.8 + hasard() * 0.4));', 'return Math.round(base * 60000);'],
   'pauses-fixes': ['const ms = Math.round(p[0] + Math.random() * (p[1] - p[0])) * (await facteurPrudence(uid));', 'const ms = Math.round((p[0] + p[1]) / 2) * (await facteurPrudence(uid));'],
   'fait-sans-dressing': ["      if (vu !== true) {   // « pas su » ne vaut pas « oui »", '      if (false) {'],
