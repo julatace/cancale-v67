@@ -7,6 +7,10 @@ export default {
   "kops.n.relier": "zu verknüpfen",
   "kops.maj": "Gelesen am {quand}",
   "kops.ouvrir": "Kops öffnen",
-  "kops.pourquoi1": "VRM liest deine Kops-Konten und Käufe, wenn du kops.gg öffnest, oder mit „Alles lesen“ im Panel.",
-  "kops.pourquoi2": "„Zu verknüpfen“: Käufe ohne ihre Nummer gesehen. Öffne die Bestellung, um sie zu verknüpfen."
+  "kops.pourquoi1": "VRM liest deine Kops-Konten und -Käufe allein: bei jedem Besuch von kops.gg und alle 20 bis 40 Minuten.",
+  "kops.pourquoi2": "„Zu verknüpfen“: Käufe ohne ihre Nummer gesehen. Öffne die Bestellung, um sie zu verknüpfen.",
+  "kops.adresse.n": "{n} Kauf/Käufe",
+  "kops.adresse.double": "{n} Adresse(n) auf zwei Konten: nichts verknüpft",
+  "kops.adresse.deux": "{n} Konto/Konten mit zwei Adressen: nichts verknüpft",
+  "kops.pourquoi3": "Die E-Mail-Adresse eines Kontos verknüpft seine Vinted-E-Mails mit diesem Konto. Eine Adresse auf zwei Konten verknüpft nichts."
 };

@@ -9,8 +9,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton } from '../natif/index.js';
-import { decoderCsv, lireCsvAchats, apercuImportCsv, TAILLE_MAX_CSV, RAISONS, viaDuFichier, luLeDuFichier } from '../importAchatsCsv.js';
-import { porteEtat } from '../kopsEtats.js';
+import { decoderCsv, lireCsvAchats, apercuImportCsv, TAILLE_MAX_CSV, RAISONS, viaDuFichier, luLeDuFichier, porteEtat } from '../importAchatsCsv.js';
 import './import-achats.css';
 
 const nf = (n) => Number(n || 0).toLocaleString(localeCourante());
@@ -58,7 +57,7 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, lireCap
     if (!ap || !ap.recs.length || !ecrire) return undefined;
     // (7 déc.) Le nom du fichier exporté par son outil de comptes d'achat donne l'étiquette (`viaDuFichier`), jamais une identité.
     const via = viaDuFichier(fichier && fichier.nom);
-    // (7 déc.) Et la date de LECTURE de l'état (le jour de l'export) : l'état le plus frais gagne (src/kopsEtats.js).
+    // (7 déc.) Et la date de LECTURE de l'état (le jour de l'export) : l'état le plus frais gagne (`plusFrais`).
     const luLe = via ? luLeDuFichier(fichier && fichier.nom) : '';
     const res = await ecrire(via ? ap.recs.map((r) => ({ ...r, via, ...(porteEtat(r) ? { etatLuLe: luLe } : {}) })) : ap.recs);
     if (res && res.ok) { setFait({ n: ap.recs.length }); return undefined; }

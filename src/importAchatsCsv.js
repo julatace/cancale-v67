@@ -28,6 +28,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { etatKops, PHRASE_ETAT, plusFrais, porteEtat } from './kopsEtats.js';
+export { porteEtat };
 
 export const LIGNE_IMPORT = 'vrm_achats_importes';
 export const VERSION_IMPORT = 1;

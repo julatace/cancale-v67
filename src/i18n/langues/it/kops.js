@@ -7,6 +7,10 @@ export default {
   "kops.n.relier": "da collegare",
   "kops.maj": "Letto il {quand}",
   "kops.ouvrir": "Apri Kops",
-  "kops.pourquoi1": "VRM legge i tuoi account e acquisti Kops quando apri kops.gg, o con «Leggi tutto» nel pannello.",
-  "kops.pourquoi2": "«Da collegare»: acquisti visti senza il loro numero. Apri l'ordine per collegarlo."
+  "kops.pourquoi1": "VRM legge da solo i tuoi account e acquisti Kops: a ogni visita di kops.gg e ogni 20-40 minuti.",
+  "kops.pourquoi2": "«Da collegare»: acquisti visti senza il loro numero. Apri l'ordine per collegarlo.",
+  "kops.adresse.n": "{n} acquisto/i",
+  "kops.adresse.double": "{n} indirizzo/i su due account: niente collegato",
+  "kops.adresse.deux": "{n} account con due indirizzi: niente collegato",
+  "kops.pourquoi3": "L’indirizzo e-mail di un account collega le sue e-mail Vinted a quell’account. Un indirizzo visto su due account non collega nulla."
 };

@@ -1776,7 +1776,7 @@ import { deconnecterSansPerte, TEXTES_DECONNEXION } from "./deconnexionSure.js";
 import { sessionAAdopter, sousVerrou, VERROU_RENOUVELLEMENT, rangerSessionOnglets, lireSessionOnglets } from "./sessionOnglets.js";
 import { modifierLigneCas, ecrireDifference } from "./ligneCas.js";
 import { LIGNE_IMPORT, donneesApresImport, fusionAchatsImportes } from "./importAchatsCsv.js";   // (3 déc., lot import-achats-csv)
-import { MOTIF_LIGNES_TIERS, achatsDeLignesTiers, fusionImportesEtCaptes, comptesDeLignesTiers, resumeTiers } from "./kopsCapte.js";   // (7 déc., ext. 5.572 `kopscapte`)
+import { MOTIF_LIGNES_TIERS, achatsDeLignesTiers, fusionImportesEtCaptes, comptesDeLignesTiers, resumeTiers, liensAdressesKops, emailsComptesAvecKops, adressesADeclarer } from "./kopsCapte.js";   // (7 déc., ext. 5.572 `kopscapte`)
 import { fabriquerModifierCle } from "./modifierCle.js";
 import { creerGestes, creerEcrivainLocal, ecrireOps, clesDe, vueDesOps, appliquerOps } from "./gesteAnnulable.js";
 import { CLE_CORBEILLE, appliquerMorceaux, clesDesMorceaux, ecrireMorceaux, creerEntree, morceauxSupprimer, morceauxRestaurer, planRestauration, aPurger, annexesAVider, lireCorbeille, listeCorbeille, joursRestants, nomType, TEXTE_MIS } from "./corbeille.js";   // (10 nov., lot Y) la corbeille 30 jours
@@ -3799,6 +3799,37 @@ function lireLignesTiers({ frais = false } = {}) {
   p.then((v) => { if (v === null && _lignesTiers === e) _lignesTiers = null; });
   return p;
 }
+// (7 déc., Julien : « si email pour dire quoi est relier a quoi ») L'E-MAIL DE CHAQUE COMPTE D'ACHAT lu sur l'outil
+// (src/kopsCapte.js `liensAdressesKops`) : posé, s'il manque, sur le compte de MÊME identifiant Vinted
+// (`vinted_account_emails`, jamais remplacé, jamais sur conflit) et déclaré dans SON registre de réception
+// (`vrm_email_owners`, comme une adresse qu'il a déclarée ; relu-fusionné-réécrit par comparer-échanger, rien sur une
+// lecture ratée). Adresse sur deux comptes ⇒ rien (dit dans « Kops »). Une fois par ouverture de l'app, après la session.
+let _relierKopsFait = false;
+async function relierAdressesKops() {
+  if (_relierKopsFait) return null;
+  _relierKopsFait = true;
+  const lt = await lireLignesTiers().catch(() => null);
+  const r = liensAdressesKops(lt);
+  if (!r || !r.liens.length) return r;
+  const avant = load('vinted_account_emails', {}) || {};
+  const e = emailsComptesAvecKops(avant, r.liens);
+  if (e.ajoutes.length) save('vinted_account_emails', e.mapping);
+  const owner = AUTH && AUTH.user && AUTH.user.id;
+  if (!owner) return r;
+  try {
+    await modifierLigneCas({ base: SUPABASE_URL, id: 'vrm_email_owners', entetes: (x) => ({ ...sbAuth(), ...(x || {}) }), estampille: withOwner,
+      modifier: (actuel) => {
+        const lues = actuel && actuel.adresses && typeof actuel.adresses === 'object' ? actuel.adresses : {};
+        const neuves = adressesADeclarer(lues, r.liens) || [];
+        if (!neuves.length) return undefined;
+        const adresses = { ...lues };
+        const at = new Date().toISOString();
+        for (const n of neuves) adresses[n.adresse] = { owner, label: n.label, at, source: 'kops' };
+        return { ...(actuel || {}), adresses, updatedAt: at };
+      } });
+  } catch (_) {}
+  return r;
+}
 // Les achats importés (fichier) ET captés (page de l'outil), une identité = un achat. `tiers: false` : le fichier seul
 // (l'aperçu de l'import compte « déjà importés » sur la ligne qu'il réécrit).
 async function lireAchatsImportes({ frais = false, tiers = true } = {}) {
@@ -5111,6 +5142,8 @@ const adopterPrenomDuCompte = () => {
   } catch (_) {}
 };
 onCloudReady(adopterPrenomDuCompte);
+// (7 déc.) L'e-mail de chaque compte d'achat lu sur l'outil : relié par identité (`relierAdressesKops`, plus haut).
+onCloudReady(() => { relierAdressesKops().catch(() => {}); });
 try { window.addEventListener('vrm:save', (e) => { if (e && e.detail && e.detail.k === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); window.addEventListener('storage', (e) => { if (e && e.key === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); } catch (_) {}
 
 // Lecture locale (instantanee)

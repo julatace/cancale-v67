@@ -7,6 +7,10 @@ export default {
   "kops.n.relier": "à relier",
   "kops.maj": "Lu le {quand}",
   "kops.ouvrir": "Ouvrir Kops",
-  "kops.pourquoi1": "VRM lit tes comptes et achats Kops quand tu ouvres kops.gg, ou par « Tout lire » dans le panneau.",
-  "kops.pourquoi2": "« À relier » : des achats vus sans leur numéro. Ouvre la commande pour la relier."
+  "kops.pourquoi1": "VRM lit tes comptes et achats Kops tout seul : à chaque visite de kops.gg, et toutes les 20 à 40 minutes.",
+  "kops.pourquoi2": "« À relier » : des achats vus sans leur numéro. Ouvre la commande pour la relier.",
+  "kops.adresse.n": "{n} achat(s)",
+  "kops.adresse.double": "{n} adresse(s) sur deux comptes : rien relié",
+  "kops.adresse.deux": "{n} compte(s) à deux adresses : rien relié",
+  "kops.pourquoi3": "L’adresse e-mail d’un compte relie ses e-mails Vinted à ce compte. Une adresse vue sur deux comptes ne relie rien."
 };

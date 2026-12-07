@@ -20,10 +20,18 @@ export function KopsResume({ resume, Icon }) {
             <small style={{ opacity: 0.75 }}>{tr('kops.n.' + k)}</small>
           </div>))}
       </div>
+      {/* (7 déc., « si email pour dire quoi est relier a quoi ») compte ↔ adresse ↔ N achats ; une adresse sur deux comptes : rien relié, dit. */}
+      {resume && Array.isArray(resume.adresses) ? resume.adresses.map((a) => (
+        <Rangee key={a.adresse} titre={a.pseudo || a.id} sousTitre={a.adresse} valeur={tr('kops.adresse.n', { n: a.nAchats })}
+          attrs={{ 'data-kops-adresse': a.adresse, 'data-kops-compte': a.id || a.pseudo, 'data-kops-n': String(a.nAchats) }}/>)) : null}
+      {resume && Array.isArray(resume.doubles) && resume.doubles.length ? (
+        <Rangee titre={tr('kops.adresse.double', { n: resume.doubles.length })} sousTitre={resume.doubles.join(', ')} attrs={{ 'data-kops-doubles': String(resume.doubles.length) }}/>) : null}
+      {resume && Array.isArray(resume.comptesDoubles) && resume.comptesDoubles.length ? (
+        <Rangee titre={tr('kops.adresse.deux', { n: resume.comptesDoubles.length })} sousTitre={resume.comptesDoubles.join(', ')} attrs={{ 'data-kops-comptes-doubles': String(resume.comptesDoubles.length) }}/>) : null}
       {resume && resume.maj ? <Rangee titre={tr('kops.maj', { quand: dateLoc(resume.maj, { day: 'numeric', month: 'long' }) + ' ' + heureLoc(resume.maj) })} attrs={{ 'data-kops-maj': '' }}/> : null}
       <Rangee icone={Icon ? <Icon name="link" size={20}/> : null} titre={tr('kops.ouvrir')} fin="chevron"
         onClick={() => { try { window.open('https://kops.gg/purchases', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-ouvrir': '' }}/>
-      <Pourquoi attrs={{ 'data-kops-pourquoi': '' }}><p>{tr('kops.pourquoi1')}</p><p>{tr('kops.pourquoi2')}</p></Pourquoi>
+      <Pourquoi attrs={{ 'data-kops-pourquoi': '' }}><p>{tr('kops.pourquoi1')}</p><p>{tr('kops.pourquoi2')}</p><p>{tr('kops.pourquoi3')}</p></Pourquoi>
     </Groupe>
   );
 }

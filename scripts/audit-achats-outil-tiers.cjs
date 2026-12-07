@@ -4,7 +4,8 @@
 //
 //  EXÉCUTE le vrai background.js (scripts/_fond-vm.cjs), le vrai tiers-forme.js dans une fausse page de l'outil
 //  (fetch et XMLHttpRequest de la page servis par le banc) et le vrai tiers-relais.js, puis juge :
-//   A  éteint par défaut : aucun script ni droit d'hôte fixe sur ces domaines ; droit FACULTATIF = les 6 motifs exacts ;
+//   A  rien sans SON droit (7 déc. : le mode est « Automatique » par défaut, mais sans le droit accordé par son clic, rien
+//      ne tourne — audit-kops-capte §I) : aucun script ni droit d'hôte fixe sur ces domaines ; droit FACULTATIF = les 6 motifs exacts ;
 //      un relevé reçu éteint n'écrit rien ;
 //   B  allumer = SON toucher → la page de l'extension (tiers.html) ; le fond n'enregistre rien sans le droit accordé ;
 //      « activer » venu d'ailleurs que tiers.html est refusé ;
@@ -80,7 +81,7 @@ async function juger(dir) {
   const man = JSON.parse(lire(dir, 'manifest.json'));
   const bgSrc = lire(dir, 'background.js');
 
-  // ── A : éteint par défaut, droits ─────────────────────────────────────────
+  // ── A : rien sans son droit, droits ───────────────────────────────────────
   const tousCs = (man.content_scripts || []).flatMap((c) => c.matches || []);
   ok(!tousCs.some((m) => /getkops|v-tools|kops\.gg/i.test(m)), 'A · un script fixe du manifeste vise un outil tiers (il tournerait éteint)');
   ok(!(man.host_permissions || []).some((m) => /getkops|v-tools|kops\.gg/i.test(m)), 'A · droit d’hôte FIXE sur un outil tiers (accordé sans SON toucher)');
@@ -104,7 +105,7 @@ async function juger(dir) {
   const r0 = await envoyer(releveSain, senderOutil);
   ok(r0 && r0.ok === false && lignesTiers().length === 0, 'A · éteint : un relevé a été accepté ou rangé ' + JSON.stringify(r0));
   const e0 = await envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'etat' }, { id: 'x' });
-  ok(e0 && e0.ok && e0.on === false, 'A · l’état par défaut n’est pas « éteint » ' + JSON.stringify(e0));
+  ok(e0 && e0.ok && e0.on === false, 'A · allumé sans le droit accordé par son clic ' + JSON.stringify(e0));
 
   // ── B : allumer sans droit ─────────────────────────────────────────────────
   const avantOnglets = (j.ongletsCrees || []).length;
@@ -240,7 +241,7 @@ const MUTATIONS = [
   if (!fs.existsSync(path.join(ext, 'tiers-forme.js'))) { console.log('✗ audit-achats-outil-tiers : tiers-forme.js absent (la lecture d’un autre outil n’existe pas)'); process.exit(1); }
   const ko = await juger(ext);
   if (ko.length) { console.log('✗ audit-achats-outil-tiers'); for (const k of ko) console.log('  · ' + k); process.exit(1); }
-  console.log('✓ audit-achats-outil-tiers : éteint par défaut, droit facultatif sur 6 motifs exacts, forme seule (aucune valeur), autres sites ignorés, rien envoyé à l’outil, éteindre rend le droit, phase 2 par identité seulement, textes sans nom d’outil');
+  console.log('✓ audit-achats-outil-tiers : rien sans son droit, droit facultatif sur 6 motifs exacts, forme seule (aucune valeur), autres sites ignorés, rien envoyé à l’outil, éteindre rend le droit, phase 2 par identité seulement, textes sans nom d’outil');
   if (!process.argv.includes('--mutations')) return;
   let rouges = 0;
   for (const [nom, f, a, b] of MUTATIONS) {

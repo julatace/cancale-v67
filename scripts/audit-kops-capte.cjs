@@ -210,6 +210,36 @@ async function juger(ext, src, { navigateur = true } = {}) {
   const rs = kc.resumeTiers(lignesApp);
   ok(rs && rs.comptes === 2 && rs.achats === 2 && rs.aRelier === 2, 'F · le tableau « Kops : N comptes, N achats, N à relier » faux : ' + JSON.stringify(rs));
 
+  // J : l'e-mail DU COMPTE relie (Julien : « si email pour dire quoi est relier a quoi ») — exact, jamais deux comptes.
+  {
+    const lig = (comptes, achats = {}) => [{ id: LIGNE, comptes, achats }];
+    const r1 = kc.liensAdressesKops(lig({ 'id:41000001': { id: '41000001', pseudo: 'acheteur_banc_un', email: 'un@banc.invalid' }, 'p:acheteur_banc_deux': { pseudo: 'acheteur_banc_deux', email: 'Deux@Banc.Invalid' }, 'id:41000002': { id: '41000002', pseudo: 'acheteur_banc_deux' },
+      'id:41000003': { id: '41000003', pseudo: 'acheteur_banc_trois', email: 'meme@banc.invalid' }, 'id:41000004': { id: '41000004', pseudo: 'acheteur_banc_quatre', email: 'meme@banc.invalid' },
+      'id:41000005': { id: '41000005', pseudo: 'acheteur_banc_cinq', email: 'cinq.a@banc.invalid' }, 'p:acheteur_banc_cinq': { pseudo: 'acheteur_banc_cinq', email: 'cinq.b@banc.invalid' }, 'id:41000006': { id: '41000006', pseudo: 'acheteur_banc_six', email: 'six @banc.invalid' } }));
+    ok(r1 && JSON.stringify(r1.liens.map((l) => [l.adresse, l.id])) === JSON.stringify([['deux@banc.invalid', '41000002'], ['un@banc.invalid', '41000001']]), 'J · les liens adresse ↔ compte ne sont pas exacts (pseudo rejoint par son identifiant, minuscules, rien d’autre) : ' + JSON.stringify(r1));
+    ok(r1 && JSON.stringify(r1.doubles) === '["meme@banc.invalid"]' && JSON.stringify(r1.comptesDoubles) === '["41000005"]', 'J · une adresse sur deux comptes (ou deux adresses pour un compte) reliée quand même : ' + JSON.stringify(r1));
+    ok(kc.liensAdressesKops(null) === null, 'J · « pas su » rendu comme « aucune adresse »');
+    const e1 = kc.emailsComptesAvecKops({ 41000001: 'deja@banc.invalid', 9: 'deux@banc.invalid' }, r1.liens);
+    ok(e1.mapping['41000001'] === 'deja@banc.invalid' && !e1.mapping['41000002'] && e1.conflits.length === 1 && !e1.ajoutes.length, 'J · une adresse posée remplacée, ou posée sur conflit : ' + JSON.stringify(e1));
+    const e2 = kc.emailsComptesAvecKops({}, r1.liens);
+    ok(e2.mapping['41000001'] === 'un@banc.invalid' && e2.mapping['41000002'] === 'deux@banc.invalid' && e2.ajoutes.length === 2, 'J · l’adresse du compte pas posée sur SON identifiant : ' + JSON.stringify(e2));
+    const d1 = kc.adressesADeclarer({ 'UN@banc.invalid': { owner: OWNER } }, r1.liens);
+    ok(Array.isArray(d1) && d1.length === 1 && d1[0].adresse === 'deux@banc.invalid' && kc.adressesADeclarer(null, r1.liens) === null, 'J · le registre : adresse déjà déclarée redéclarée, ou écrit sur une lecture ratée : ' + JSON.stringify(d1));
+    ok((kc.adressesADeclarer({}, [{ adresse: 'vrm.vinted35@gmail.com', id: '1' }]) || []).length === 0, 'J · la boîte collective de VRM déclarée comme une adresse de compte');
+    const rs = kc.resumeTiers(lig({ 'id:41000001': { id: '41000001', pseudo: 'acheteur_banc_un', email: 'un@banc.invalid' }, 'id:41000003': { id: '41000003', pseudo: 'x3', email: 'meme@banc.invalid' }, 'id:41000004': { id: '41000004', pseudo: 'x4', email: 'meme@banc.invalid' } },
+      { 'tx:9100000001': { tx: '9100000001', items: ['8100000001'], compteId: '41000001' }, 'tx:9100000002': { tx: '9100000002', items: ['8100000002'], compteId: '41000001' }, 'tx:9100000003': { tx: '9100000003', items: ['8100000003'], compteId: '41000003' } }));
+    ok(rs && rs.adresses && rs.adresses.length === 1 && rs.adresses[0].adresse === 'un@banc.invalid' && rs.adresses[0].nAchats === 2 && JSON.stringify(rs.doubles) === '["meme@banc.invalid"]', 'J · « compte ↔ adresse ↔ N achats » faux : ' + JSON.stringify(rs && [rs.adresses, rs.doubles]));
+    // Le fond : seule l'adresse exacte (minuscules, sans espace) d'un COMPTE est gardée.
+    const FJ = await fondAllume(ext);
+    await FJ.envoyer({ from: 'vrm-tiers', action: 'achats', achats: [], complements: [], comptes: [{ pseudo: 'acheteur_banc_un', id: '41000001', etat: '', email: 'Un@Banc.Invalid' }, { pseudo: 'acheteur_banc_deux', id: '41000002', etat: '', email: 'deux@banc.invalid' }, { pseudo: 'acheteur_banc_trois', id: '41000003', etat: '', email: 'trois @banc.invalid' }], ecartes: {}, inconnue: '' }, SENDER);
+    const CJ = (FJ.lignes[LIGNE] || {}).comptes || {};
+    ok(CJ['id:41000002'] && CJ['id:41000002'].email === 'deux@banc.invalid' && !(CJ['id:41000001'] || {}).email && !(CJ['id:41000003'] || {}).email, 'J · le fond garde une adresse qui n’est pas exacte : ' + JSON.stringify(CJ));
+    // L'app : branchée au chargement (après la session), registre relu-fusionné, jamais remplacé.
+    const app = lire(src, 'App.jsx');
+    ok(/onCloudReady\(\(\) => \{ relierAdressesKops\(\)/.test(app) && /modifierLigneCas\(\{ base: SUPABASE_URL, id: 'vrm_email_owners'/.test(app.slice(app.indexOf('async function relierAdressesKops'), app.indexOf('async function relierAdressesKops') + 2500)), 'J · l’app ne relie pas les adresses au chargement par le registre relu (comparer-échanger)');
+    const jsx = lire(src, 'kops/KopsResume.jsx');
+    ok(/data-kops-adresse/.test(jsx) && /data-kops-doubles/.test(jsx), 'J · « compte ↔ adresse ↔ N achats » et « adresse sur deux comptes » pas montrés');
+  }
   ko.push(...(await jugerAuto(ext)));
   if (navigateur) ko.push(...(await jugerNavigateur(ext)));
   return ko;
@@ -349,7 +379,7 @@ function pageHtml(chemin) {
   rendre();</script></body></html>`;
   // /purchases : trois onglets, deux pages, une fenêtre par commande.
   return commun + `
-  const NOMS = ['Toutes', 'À retirer', 'Terminées'];
+  const NOMS = ['Toutes', 'À retirer', 'Terminées', 'Annulées'];
   let actif = 0, page = 1;
   const ligne = (p, i) => {
     const id = p.transaction_id;
@@ -364,6 +394,7 @@ function pageHtml(chemin) {
     let L = d.purchases.filter((p) => !p.role || p.role === 'buyer').filter((p) => !p.price || p.price.currency_code === 'EUR');
     if (actif === 1) L = L.filter((p) => /retirer/.test(p.status || ''));
     if (actif === 2) L = L.filter((p) => /Termin/.test(p.status || ''));
+    if (actif === 3) L = L.filter((p) => /Annul/.test(p.status || ''));
     main.innerHTML = ongletsHtml(NOMS, actif) + '<table><thead><tr><th>Photo</th><th>Article</th><th>Prix</th><th>Statut</th><th>Suivi</th><th></th><th></th></tr></thead><tbody>' + L.map(ligne).join('') + '</tbody></table>'
       + (d.next && actif === 0 ? '<button data-suivant>Suivant</button>' : '');
     main.querySelectorAll('[role=tab]').forEach((b) => b.onclick = () => { actif = Number(b.dataset.i); page = 1; log('onglet', b.textContent); rendre(); });
@@ -454,13 +485,19 @@ async function jugerNavigateur(ext) {
     await pageB.goto(cree2.url || 'https://kops.gg/purchases');
     ok(await jusqua(async () => { const p = await lp(); return p && p.etat === 'fini'; }, 90000), 'H · le parcours n’a pas fini : ' + JSON.stringify(await lp()));
     await attendre(300);
+    // 4. Déconnecté de l'outil (page de connexion) : rien n'est cliqué, il est prévenu UNE fois.
+    phase = 'connexion';
+    await pageA.goto('https://kops.gg/login');
+    ok(await jusqua(async () => F.x.notifs.includes('vrm-tiers-deco'), 8000), 'H · la page de connexion n’est pas dite : ' + JSON.stringify(F.x.notifs));
+    await attendre(400);
+    ok(!journal.some((x) => x.phase === 'connexion' && ['ouvert', 'onglet', 'detail', 'suivant'].includes(x.q)), 'H · un clic sur la page de connexion');
     // Jugements.
     const interdits = journal.filter((x) => x.q === 'interdit' || x.q === 'sortie');
     ok(interdits.length === 0, 'H · bouton INTERDIT cliqué ou lien hors de l’outil suivi : ' + JSON.stringify(interdits));
     ok(!journal.some((x) => x.q === 'erreur'), 'H · erreur de page : ' + JSON.stringify(journal.filter((x) => x.q === 'erreur')));
     const ouverts = journal.filter((x) => x.q === 'ouvert');
     const ongletsVus = new Set(journal.filter((x) => x.q === 'onglet').map((x) => x.d));
-    ok(['Tous', 'Quarantaine', 'Inactifs', 'À retirer', 'Terminées', 'acheteur_banc_deux'].every((o) => ongletsVus.has(o)), 'H · un onglet pas parcouru : ' + JSON.stringify([...ongletsVus]));
+    ok(['Tous', 'Quarantaine', 'Inactifs', 'À retirer', 'Terminées', 'Annulées', 'acheteur_banc_deux'].every((o) => ongletsVus.has(o)), 'H · un onglet pas parcouru : ' + JSON.stringify([...ongletsVus]));
     ok(journal.some((x) => x.q === 'suivant'), 'H · la page suivante pas lue');
     ok(journal.some((x) => x.q === 'detail' && /Suivi du colis/.test(x.d)) && journal.some((x) => x.q === 'detail' && /Détails du produit/.test(x.d)), 'H · « Suivi du colis » / « Détails du produit » pas ouverts');
     ok(!ouverts.some((x) => x.d && x.d.id === '9100000006'), 'H · une commande finie et complète a été rouverte : ' + JSON.stringify(ouverts.filter((x) => x.d && x.d.id === '9100000006')));
@@ -496,6 +533,24 @@ const MUTATIONS = [
   ['app : achat sans identité montré', 'src', 'kopsCapte.js', '  if (!o.tx && !o.items) return null;\n  o.cle', "  if (!o.tx && !o.items) o.items = ['0000'];\n  o.cle", false],
   ['app : compte dédoublé', 'src', 'comptesAjoutes.js', [['      if (deja) { if (via)', '      if (false) { if (via)'], ['    if (index.has(k)) { if (via', '    if (false) { if (via']], null, false],
   ['app : CSV lu à l’heure UTC', 'src', 'importAchatsCsv.js', 'export function heureParis(an, mois, jour, h = 0, mi = 0, se = 0) {', 'export function heureParis(an, mois, jour, h = 0, mi = 0, se = 0) { return Date.UTC(an, mois - 1, jour, h, mi, se);', false],
+  ['fond : adresse pas exacte gardée', 'ext', 'background.js', "function tiersEmail(v) { return typeof v === 'string' && v.length <= 254 && v === v.trim().toLowerCase() && RE_TIERS_EMAIL.test(v) ? v : ''; }", "function tiersEmail(v) { return typeof v === 'string' ? v.trim().toLowerCase().replace(/\\s+/g, '') : ''; }", false],
+  ['fond : e-mail du compte jeté', 'ext', 'background.js', "  const em = c.email || (avant && avant.email) || ''; if (em) n.email = em;", '', false],
+  ['app : adresse sur deux comptes reliée', 'src', 'kopsCapte.js', '    if (cles.length !== 1) { doubles.push(a); continue; }', '    if (cles.length < 1) { doubles.push(a); continue; }', false],
+  ['app : compte à deux adresses relié', 'src', 'kopsCapte.js', '    if (x.adresses.size > 1) { comptesDoubles.push(x.id || x.pseudo); continue; }', '', false],
+  ['app : adresse posée remplacée', 'src', 'kopsCapte.js', '    if (out[uid]) continue;                                     // une adresse posée n’est jamais remplacée'.replace('n’est', "n'est"), '', false],
+  ['app : adresse pas mise en minuscules', 'src', 'kopsCapte.js', "export const adresseExacte = (v) => { if (typeof v !== 'string') return ''; const t = v.trim().toLowerCase();", "export const adresseExacte = (v) => { if (typeof v !== 'string') return ''; const t = v.trim();", false],
+  ['auto : éteint par défaut', 'ext', 'background.js', "return TIERS_MODES.includes(v) ? v : 'auto'; } catch (_) { return 'auto'; } }", "return TIERS_MODES.includes(v) ? v : 'eteint'; } catch (_) { return 'eteint'; } }", false],
+  ['auto : la demande du droit répétée', 'ext', 'background.js', "  if (deja) return { ok: true, rien: 'deja' };", '', false],
+  ['auto : la visite au premier plan', 'ext', 'background.js', "    return tiersLancer({ reprendre: !!(p && p.etat !== 'fini'), actif: false, fermer: true, auto: 'visite', visiteTab: tab });", "    return tiersLancer({ reprendre: !!(p && p.etat !== 'fini'), actif: true, fermer: true, auto: 'visite', visiteTab: tab });", false],
+  ['auto : relancé dans la même visite', 'ext', 'background.js', "    if (p && p.visiteTab === tab) return { ok: true, go: false, code: 'visite' };", '', false],
+  ['auto : relecture pendant qu’il utilise l’outil', 'ext', 'background.js', "  if (Array.isArray(ouverts) && ouverts.length) return { ok: true, rien: 'ouvert' };", '', false],
+  ['auto : deux lectures à la fois', 'ext', 'background.js', "  if (tiersVivantFrais(p, maintenant)) return { ok: true, rien: 'deja' };", '', false],
+  ['auto : onglet de fond jamais refermé', 'ext', 'background.js', "async function tiersFermerOnglet(p) { if (p && p.fermer && p.tabId != null) {", 'async function tiersFermerOnglet(p) { if (false) {', false],
+  ['auto : déconnexion redite', 'ext', 'background.js', '    if (!dit) { await tiersNotifier(TIERS_NOTIF_DECO', '    if (true) { await tiersNotifier(TIERS_NOTIF_DECO', false],
+  ['auto : relecture sur la page de connexion', 'ext', 'background.js', "  if (d) return { ok: true, rien: 'deconnecte' };", '', false],
+  ['auto : relecture en mode « quand je l’ouvre »', 'ext', 'background.js', "  if ((await tiersMode()) !== 'auto') return { ok: true, rien: 'mode' };", '', false],
+  ['parcours : pas de lecture à la visite', 'ext', 'tiers-parcours.js', "    await demander('visite');", '', true],
+  ['parcours : clics sur la page de connexion', 'ext', 'tiers-parcours.js', "    if (pageConnexion()) { arret = true; await demander('deconnecte'); return; }", '', true],
   ['parcours : onglet d’action cliqué', 'ext', 'tiers-parcours.js', "  const INTERDIT_ONGLET = /acheter|", '  const INTERDIT_ONGLET = /$^|', true],
   ['parcours : lien d’action d’une rangée suivi', 'ext', 'tiers-parcours.js', ' && !RE_CHEMIN_ACTION.test(u.pathname + u.search)', '', true],
   ['parcours : reprise depuis le début', 'ext', 'tiers-parcours.js', '    const depuis = reprise && pageI === reprise.page ? reprise.ligne : 0;', '    const depuis = 0; if (reprise && pageI < reprise.page) return;', true],
@@ -509,7 +564,7 @@ const MUTATIONS = [
   let ko;
   try { ko = await juger(ext, src, { navigateur: !sansNav }); } catch (e) { ko = ['exception : ' + (e && e.stack || e)]; }
   if (ko.length) { console.log('✗ audit-kops-capte'); for (const k of ko) console.log('  · ' + k); process.exit(1); }
-  console.log('✓ audit-kops-capte : identité exigée, aucun doublon (achat, compte), aucun secret, lecture ratée = rien écrit, sans onglet Vinted, côté app « via Kops », CSV sans extension' + (sansNav ? '' : ', « Tout lire » sans clic interdit, reprise, commandes finies pas rouvertes'));
+  console.log('✓ audit-kops-capte : identité exigée, aucun doublon (achat, compte), aucun secret, lecture ratée = rien écrit, sans onglet Vinted, côté app « via Kops », CSV sans extension, e-mail du compte relié exactement (jamais deux comptes), automatique (droit demandé une fois, visite, relecture de fond 20–40 min, déconnexion dite une fois)' + (sansNav ? '' : ', « Tout lire » seul en fond sans clic interdit, Pause/Arrêter sur sa pastille, reprise, commandes finies pas rouvertes, Annulées parcourues'));
   if (!process.argv.includes('--mutations')) return;
   let rouges = 0, faites = 0;
   for (const [nom, ou, f, a, b, nav] of MUTATIONS) {
@@ -520,6 +575,7 @@ const MUTATIONS = [
       const e2 = path.join(tmp, 'ext'), s2 = path.join(tmp, 'src');
       fs.cpSync(ext, e2, { recursive: true, filter: (x) => !/\.(zip|xpi|png|jpg)$/.test(x) });
       fs.cpSync(src, s2, { recursive: true });
+      fs.cpSync(path.join(RACINE, 'api'), path.join(tmp, 'api'), { recursive: true });   // src importe ../api/_lib
       fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
       const cible = path.join(ou === 'ext' ? e2 : s2, f);
       let s = fs.readFileSync(cible, 'utf8');
@@ -528,6 +584,7 @@ const MUTATIONS = [
       for (const [x, y] of paires) s = s.replace(x, y);
       fs.writeFileSync(cible, s);
       let k; try { k = await juger(e2, s2, { navigateur: nav }); } catch (e) { k = ['exception : ' + e.message]; }
+      if (k.some((x) => /Cannot find module/.test(x))) { console.log('  ? mutation « ' + nom + ' » : copie incomplète (' + k[0].slice(0, 100) + ')'); continue; }
       if (k.length) { rouges++; console.log('  ✓ mutation « ' + nom + ' » ⇒ rouge (' + k[0].slice(0, 100) + ')'); }
       else console.log('  ✗ mutation « ' + nom + ' » ⇒ VERT (l’audit ne la voit pas)');
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
