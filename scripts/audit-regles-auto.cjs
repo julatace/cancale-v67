@@ -46,7 +46,10 @@ async function chargerApp(texte) {
 
 const corpsAnnonce = (id, prix) => ({ item: { id: Number(id), title: 'Nike P-6000', description: 'Très bon état', price: { amount: String(prix), currency_code: 'EUR' }, catalog_id: 1234, assigned_photos: [{ id: 501, orientation: 0 }] } });
 const lueAnnonce = (id, prix) => ({ item: { id: Number(id), title: 'Nike P-6000', description: 'Très bon état', price: { amount: String(prix), currency_code: 'EUR' }, photos: [{ id: 501 }] } });
-const item = (id, prix, o = {}) => Object.assign({ id: Number(id), title: 'x', price: { amount: String(prix), currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, created_at_ts: Math.floor((Date.now() - 20 * J) / 1000) }, o);
+// 7 déc. (5.563) : la VRAIE forme du dressing rangé — aucune annonce ne porte `created_at_ts` (mesuré le 30 nov.) ; la date de
+//    mise en ligne est `photo.high_resolution.timestamp` (secondes, 690 annonces sur 693).
+const misEnLigne = (joursAvant) => ({ photo: { url: 'https://images1.vinted.net/t/x.jpeg', high_resolution: { id: 'hr', timestamp: Math.floor((Date.now() - joursAvant * J) / 1000) } } });
+const item = (id, prix, o = {}) => Object.assign({ id: Number(id), title: 'x', price: { amount: String(prix), currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false }, misEnLigne(20), o);
 const SECU = { plateformes: { vinted: { repos: { actif: false } } } };   // le banc n'est pas soumis à l'heure de la nuit
 
 // Le fond, une base, un Vinted. `main` : les clés de la ligne main ; `items` : le dressing de UID.
@@ -213,7 +216,7 @@ async function controles({ bg, appTexte }) {
       ['autre compte dans l’onglet', { connecte: UID2 }],
       ['dressing de plus de 24 h', { dressingAge: 30 * H }],
       ['format pas appris', { modeles: [] }],
-      ['trop tôt (mise en ligne il y a 5 j)', { items: [item(A1, 59, { created_at_ts: Math.floor((Date.now() - 5 * J) / 1000) })] }],
+      ['trop tôt (mise en ligne il y a 5 j)', { items: [item(A1, 59, misEnLigne(5))] }],
     ];
     const rates = [];
     for (const [nom, o] of cas) {

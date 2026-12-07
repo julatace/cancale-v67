@@ -11,10 +11,11 @@
 // jour, et « Voir les chiffres » donne le tableau (lecteur d'écran, impression).
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
+import { lazySur } from '../chargementSur.js';
 import { useLangue } from '../i18n/react.js';
 import { AdminComptes } from './AdminComptes.jsx';
 // (7 déc., Administration lot 3) « Tout ce qui se passe » : chargé À LA DEMANDE (son propre morceau, rien au démarrage).
-const AdminActivite = React.lazy(() => import('./AdminActivite.jsx'));
+const AdminActivite = lazySur(() => import('./AdminActivite.jsx'));
 // (1er déc., lot tableau-entreprise) Tout texte par tr() (cinq langues, src/i18n/langues/*/tableauEntreprise.js) ;
 // inscrits du jour / de la semaine / du mois, passages en payant et départs (refaits depuis Stripe),
 // taux de conversion essai → payant, revenu récurrent calculé sur la base quand Stripe ne se lit pas.

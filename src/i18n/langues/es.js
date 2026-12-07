@@ -64,6 +64,7 @@ import ecran_stats_panorama from './es/statsPanorama.js';   // (1er déc.) Stati
 import ecran_garde_fraicheur from './es/gardeFraicheur.js';   // (1er déc.) un flux cassé dit une fois, « données du … »
 import ecran_messagesPro from './es/messagesPro.js';   // (24 nov.) la conversation refaite
 import ecran_connexions_ext from './es/connexions.js';   // (24 nov.) « Connexions de l'extension »   // (22 nov., ext. 5.436) « Mes comptes » à distance
+import tout_supprimer from './es/toutSupprimer.js';   // (1er déc.) « Tout supprimer » un compte Vinted
 import ecran_apresFinale from './es/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './es/styleClarte.js';
 import ecran_moinsTexte from './es/moinsTexte.js';
@@ -161,6 +162,7 @@ import ecran_fiabilite from './es/fiabilite.js';   // (15 nov., lot fiabilite-au
 import ecran_deuxComptes from './es/deuxComptes.js';   // (15 nov., lot deux-comptes)
 import ecran_ceQuiManque from './es/ceQuiManque.js';   // (20 nov.) chantier « ce qui manque »
 import ecran_compteBloque from './es/compteBloque.js';
+import ecran_reglagesDonnees from './es/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_annulees from './es/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './es/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './es/favorisSites.js';   // (15 nov., lot favoris-sites)
@@ -2561,6 +2563,7 @@ export default {
   ...ecran_brancher,
   ...ecran_etat_comptes,
   ...ecran_connexions_ext,
+  ...tout_supprimer,
   ...ecran_agir,
   ...ecran_favoris_pilote,
   ...ecran_messagesPro,
@@ -2642,4 +2645,5 @@ export default {
   ...ecran_espace_demo,
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
+  ...ecran_reglagesDonnees,
 };
