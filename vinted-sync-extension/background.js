@@ -12919,7 +12919,7 @@ function unionNumerosSuivi(avant, neufs) {
   return out.slice(0, 8);
 }
 
-const SUIVI_QUOI =['journey', 'escrow', 'code', 'transaction', 'listecmd', 'listecmd2'];   // 5.372 : le détail de la transaction (n° de suivi) ; 5.485 : la nouvelle liste des commandes (forme seule)
+const SUIVI_QUOI =['journey', 'escrow', 'code', 'transaction', 'listecmd', 'listecmd2', 'cmddetail', 'convmain'];   // 5.570 : le détail d'une commande et la conversation (forme seule)   // 5.372 : le détail de la transaction (n° de suivi) ; 5.485 : la nouvelle liste des commandes (forme seule)
 const FORMES_SUIVI = 'panel_formes_suivi';
 const FORMES_SUIVI_MEMO = 'vrmFormesSuivi';
 const FORMES_SUIVI_MAX = 300;
@@ -13234,7 +13234,9 @@ async function noterFormeCommandes(domain, msg) {
     const uid = await activeAccountId(domain);
     if (!uid || await compteNonCapte(uid)) return false;
     noterDiag('lecture_commandes_forme_vue');
-    const quoi = /\/current-user\/escrow-orders\/?$/.test(chemin) ? 'listecmd' : 'listecmd2';
+    // 5.570 : le détail d'une commande (`escrow-orders/{id}`) et la conversation (`messaging/main/conversations/{uuid}`) que la
+    //    page charge (ce que lit Vintex) : leur forme seulement, rien n'en est lu.
+    const quoi = /\/current-user\/escrow-orders\/?$/.test(chemin) ? 'listecmd' : /^\/escrow-orders\/api\/v\d+\/escrow-orders\/\{id\}\/?$/.test(chemin) ? 'cmddetail' : /^\/messaging\/main\/conversations\/\{uuid\}\/?$/.test(chemin) ? 'convmain' : 'listecmd2';
     return await rangerFormeSuivi(quoi, nettoyerFormeSuivi(msg.forme), 'forme');
   } catch (_) { return null; }
 }
@@ -14600,7 +14602,7 @@ function surAlarme(a) {
   else if (a.name === 'vrm-photos') lance('photos', () => tickPhotos());
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
-  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
+  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
   else if (a.name === 'vrm-lbc') lance('lbc', () => relireLbcEnFond());
   else if (a.name === 'vrm-offres') { lance('offres', () => offresTick()); lance('baisses', () => baissesTick()); lance('favoriattente', () => reprendreMessagesFavoris()); lance('vcaimes', () => reprendreOffresAimesVc()); lance('lbcinteresses', () => reprendreInteressesLbc()); lance('photosvrm', () => rangerPhotosVrm()); }   // 5.372 : un message au favori qui attendait après l'offre   // 5.370 : les baisses programmées
   // 5.290 : le statut des colis chez le transporteur (voir `transpTick`).
@@ -24925,7 +24927,8 @@ const LECTURES_DUES_VALIDITE_MS = 60 * 60 * 1000;
 //    l'identité qui relie le colis du point relais à son achat : c'est une lecture de COLIS. Elle devient un lecteur
 //    prioritaire (`suivi`, au plus `SUIVI_MAX_PAR_VISITE`), lue en classe 'suivicolis' (tout le budget de 20/h, comme
 //    les codes) ; le suivi des autres achats (déjà numérotés, pas expédiés) reste en classe « suivi ».
-const lecteursPrioritaires = () => ({ versement: VERSEMENT_PART_VISITE, releve: RELEVE_MAX_PAR_VISITE, retrait: RETRAIT_MAX_PAR_VISITE, preuve: PREUVE_MAX_PAR_VISITE, suivi: SUIVI_MAX_PAR_VISITE });
+// 5.570 (`commandesboite`) : les ventes et les achats relus par la boîte (« comme Vintex ») — réservé seulement quand c'est NOTÉ.
+const lecteursPrioritaires = () => ({ versement: VERSEMENT_PART_VISITE, releve: RELEVE_MAX_PAR_VISITE, retrait: RETRAIT_MAX_PAR_VISITE, preuve: PREUVE_MAX_PAR_VISITE, suivi: SUIVI_MAX_PAR_VISITE, commandes: CMD_BOITE_LECTURES_PASSAGE });
 // ⚠️⚠️ REVUE DE LA 5.167 — LA RELECTURE PUBLIQUE ÉTAIT DANS LA CLASSE DES PHOTOS.
 //    Après une republication (30 annonces neuves dont il manque les photos),
 //    `tickPhotos` vidait le budget à la minute 0, et les autres comptes attendaient
@@ -24958,7 +24961,7 @@ async function reserveAutresQueVersement(uid) {
   for (const k of Object.keys(max)) {
     const d = dues[k];
     const connu = d && Date.now() - Number(d.at || 0) < LECTURES_DUES_VALIDITE_MS;
-    r += connu ? Math.min(Number(d.reste) || 0, max[k]) : max[k];
+    r += connu ? Math.min(Number(d.reste) || 0, max[k]) : (k === 'commandes' ? 0 : max[k]);   // 5.570 : jamais noté ⇒ rien réservé
   }
   return r;
 }
@@ -24972,7 +24975,7 @@ async function reserveLectures(uid, classe = 'photos') {
     const connu = d && Date.now() - Number(d.at || 0) < LECTURES_DUES_VALIDITE_MS;
     // 5.344 : l'import ne réserve que ce qu'il a NOTÉ (chaque passage le note) ;
     // un compte sans import en cours ne prive pas les photos.
-    r += connu ? Math.min(Number(d.reste) || 0, max[k]) : (k === 'import' ? 0 : max[k]);   // pas su ⇒ réserve entière
+    r += connu ? Math.min(Number(d.reste) || 0, max[k]) : ((k === 'import' || k === 'commandes') ? 0 : max[k]);   // pas su ⇒ réserve entière (5.570 : sauf les commandes par la boîte, jamais notées ⇒ rien)
   }
   return r;
 }
@@ -38709,6 +38712,314 @@ async function tickVersements() {
     if (d && Date.now() - Number(d.at || 0) < LECTURES_DUES_VALIDITE_MS && !(Number(d.reste) > 0)) return 0;
     return await capterDatesVersement(uid, { fond: true });
   } catch (_) { return 0; }
+}
+// ══ 5.570.0 (`commandesboite`, 7 déc.) — LES VENTES ET LES ACHATS RELUS « COMME VINTEX » ════════════════════════════
+// Julien : « pareil comment fait vintex pour lire les ventes achat etc fait pareil ». Vinted répond 404 sur `my_orders`
+// depuis le 23 nov. et sa page n'a jamais chargé « Mes commandes » (`lecture_commandes_modele_absent_*` sur tous ses
+// appareils, mesuré le 7 déc.) : AUCUNE vente ni AUCUN achat rangé depuis. MESURÉ chez Vintex (l'Observateur, 7 déc.) :
+// aucune liste de commandes — la boîte de messages (`/api/v2/inbox`), puis le DÉTAIL de chaque commande, depuis la page.
+// VRM fait pareil, avec trois adresses qu'il lit déjà et dont la forme est MESURÉE dans sa base (lecture seule, 7 déc.) :
+//   · `GET /api/v2/inbox?page=&per_page=20` — `conversations[] { id: number, updated_at, … }` (aucun n° de transaction) ;
+//   · `GET /api/v2/conversations/{id}` — `conversation { id, transaction { id, status: number } }` ;
+//   · `GET /api/v2/transactions/{tx}` — `transaction { id, status, status_title, user_side, item_title, debit_processed_at,
+//     offer { price { amount, currency_code }, user_msg_thread_id }, order { user_msg_thread_id, items[] }, shipment { status_title } }`.
+// La correspondance avec l'ancienne ligne `my_orders`, MESURÉE sur les 610 commandes présentes des deux côtés :
+//   · la conversation : `order.user_msg_thread_id` = `offer.user_msg_thread_id` = l'id de la conversation (819/819) ;
+//     `user_msg_thread_id` du haut est devenu un uuid sur 304 détails ⇒ comparé seulement quand c'est un nombre ;
+//   · `title` = `item_title` (610/610) ; le côté = `user_side` (610/610) ;
+//   · `date` = `debit_processed_at` (même instant à moins d'une minute, autre écriture) ; absent (jamais payé : 220, 500)
+//     ⇒ pas de date, et une commande NEUVE sans date n'est pas rangée (un blanc plutôt qu'une vente sans jour) ;
+//   · `status` (TEXTE) = `status_title` ; pour une commande PAYÉE EN COURS (230) la liste montrait le titre de l'ENVOI
+//     (« Bordereau envoyé au vendeur », « Commande expédiée… », « Commande livrée ! ») ⇒ `shipment.status_title`, tel quel
+//     (le texte de Vinted, jamais composé) ;
+//   · le prix d'une VENTE = `offer.price` (484 exacts sur 555 ; sinon la liste disait jusqu'à 1,50 € de plus) ; d'un ACHAT :
+//     la liste disait le TOTAL payé (port compris), absent du détail ⇒ PAS de prix (« — »), jamais deviné ;
+//   · `transaction_user_status` : absent du détail ⇒ JAMAIS fabriqué (l'app et l'extension lisent alors le texte, la règle
+//     des captures qui ne le portent pas) ; `item_id` n'est pas recopié (identité : n° de transaction → détail, §5).
+// Une commande DÉJÀ rangée garde tout ce qu'elle porte (prix, date, titre) : seul le TEXTE du statut change, et le champ
+// machine (périmé) tombe. Même texte ⇒ rien n'est réécrit. Une conversation sans commande (statut 1, titre vide) n'est PAS
+// une commande : rien n'est écrit. Le détail relu est rangé (`harvest_{uid}_txn_{tx}`, comme les dates de versement) :
+// l'app en lit l'état, la date de versement (450), l'article.
+// Rythme de Vintex : un passage toutes les 4 à 5 min (au hasard), onglet vinted.fr ouvert, compte de l'onglet ; une page de
+// la boîte quand la file est vide, puis 3 détails au plus (4 lectures par passage), une requête à la fois, PAR LA PAGE
+// (`lireParPage`), budget de LECTURE (20/h, sous la réserve des autres lecteurs prioritaires), arrêt au captcha / 403 / 429
+// / prudence (`gardeLecture`, `requeteVinted`). Seulement quand `my_orders` est absente (sinon l'ancienne lecture suffit).
+// La boîte est relue en arrière jusqu'à la panne (2 jours avant la plus ancienne des deux listes rangées, 45 jours au plus),
+// puis seulement sa 1re page. Rien lu ⇒ rien écrit ; liste rangée illisible ⇒ rien écrit (la commande lue attend et part au
+// passage suivant, sans rien relire chez Vinted).
+const CMD_BOITE = 'vrmCmdBoite';
+const CMD_BOITE_ECART_MIN_MS = 4 * 60000, CMD_BOITE_ECART_MAX_MS = 5 * 60000;
+const CMD_BOITE_LECTURES_PASSAGE = 4;
+const CMD_BOITE_PAR_PAGE = 20;
+const CMD_BOITE_PAGES_FOND = 15;
+const CMD_BOITE_RECUL_MAX_MS = 45 * 86400000;
+const CMD_BOITE_CONV_MAX = 800, CMD_BOITE_FILE_MAX = 300;
+const CMD_BOITE_FINIS = /^(450|5\d\d)$/;
+const RE_N_CONV = /^[1-9]\d{0,19}$/;
+// L'ÉTAT D'UNE COMMANDE, LU SUR LES CHAMPS MACHINE (7 déc., Julien : « je veux vraiment que achat annuler en cour etc soit
+// capter que tout soit parfait »). `transaction.status` (nombre) puis, pour une commande payée en cours (230),
+// `shipment.status` (nombre). Table MESURÉE sur sa base (lecture seule, 1 482 détails ; texte de Vinted à côté, et ce que
+// l'ancienne liste `my_orders` disait des mêmes commandes) :
+//   220            paiement échoué        « Le paiement a échoué »                        (pas une vente)
+//   230 · — / 1    payée, bordereau à venir « Le paiement a été validé » / « Paiement validé »   (ancienne liste : needs_action)
+//   230 · 230      à expédier            « Bordereau envoyé au vendeur »                 (needs_action)
+//   230 · 300      envoyée               « Commande expédiée et en cours d'acheminement ! » (waiting)
+//   230 · 310      au point relais       « La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais »
+//   230 · 400      livrée                « Commande livrée ! »
+//   230 · 600      non réclamée          « Commande non réclamée - Retournée à l'expéditeur.rice »
+//   430            litige (suspendue)    « Transaction suspendue - en attente de vérification. » (`suspending_complaint_id`)
+//   440            retour                « Retour initié »
+//   450            terminée              « Commande finalisée - … » / « Transaction finalisée - … » (completed)
+//   500            annulée (jamais payée) « Commande annulée - article indisponible »    (`debit_processed_at` null)
+//   510 · 520      annulée — l'envoi n'était pas parti (envoi 500 « Bordereau envoyé au vendeur », ou rien)
+//   510 · 520      remboursée — l'envoi ÉTAIT parti (300, 310, 400, 600) : l'ancienne liste disait « Remboursement » (30/30)
+//   tout le reste  INCONNU (230 · 350 mesuré 3 fois, sans texte) : noté (`cmd_boite_etat_inconnu_{s}_{ss}`), RIEN écrit
+//                  dans la liste — ni deviné ni « en cours » par défaut ; le détail reste rangé (l'app lit son code).
+// Le TEXTE écrit est celui que Vinted donne pour CET état (titre de la transaction, ou de l'envoi pour 230), jamais composé :
+// l'app, l'extension et le widget le lisent par leurs règles (`PAS_UNE_VENTE`, `aExpedier`, `isAtRelayStatus`), et le code
+// machine par la ligne `txn` (`etatTxn` : 430, 440, ≥ 500 l'emportent sur le texte).
+const ETAT_ENVOI_230 = { 230: 'a_expedier', 300: 'envoyee', 310: 'point_relais', 400: 'livree', 600: 'non_reclamee' };
+const ENVOI_PARTI = new Set([300, 310, 400, 600]);
+function etatCommandeVinted(t) {
+  const s = t && typeof t.status === 'number' ? t.status : (t && /^\d{1,4}$/.test(String(t.status)) ? Number(t.status) : null);
+  const sh = t && t.shipment && typeof t.shipment === 'object' && !Array.isArray(t.shipment) ? t.shipment : null;
+  const ss = sh && /^\d{1,4}$/.test(String(sh.status)) ? Number(sh.status) : null;
+  const titre = t && typeof t.status_title === 'string' ? t.status_title : '';
+  const envoi = sh && typeof sh.status_title === 'string' ? sh.status_title : '';
+  const r = (etat, texte) => (texte && texte.trim() ? { etat, s, ss, texte } : { etat: 'inconnu', s, ss });
+  if (s === 220) return r('paiement_echoue', titre);
+  if (s === 230) {
+    if (ss == null || ss === 1) return r('payee', titre);
+    return ETAT_ENVOI_230[ss] ? r(ETAT_ENVOI_230[ss], envoi) : { etat: 'inconnu', s, ss };
+  }
+  if (s === 430) return r('litige', titre);
+  if (s === 440) return r('retour', titre);
+  if (s === 450) return r('terminee', titre);
+  if (s === 500) return r('annulee', titre);
+  if (s === 510 || s === 520) return r(ss != null && ENVOI_PARTI.has(ss) ? 'remboursee' : 'annulee', titre);
+  return { etat: 'inconnu', s, ss };
+}
+const ETATS_CMD_ANNULEES = new Set(['annulee', 'remboursee', 'paiement_echoue']);
+// Le détail d'UNE transaction ⇒ la ligne `my_orders` qu'il prouve : { cote, o } ou { refus }.
+function commandeDeLaTransaction(t, conv) {
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return { refus: 'forme' };
+  const tx = t.id;
+  if ((typeof tx !== 'number' && typeof tx !== 'string') || !RE_ID_ESCROW.test(String(tx))) return { refus: 'tx' };
+  const cote = t.user_side === 'seller' ? 'orders_sold' : t.user_side === 'buyer' ? 'orders_purchased' : null;
+  if (!cote) return { refus: 'cote' };
+  // L'identité de la conversation : chaque n° que le détail porte doit être CELUI de la conversation lue (un uuid ne se compare pas).
+  const fils = [t.order && t.order.user_msg_thread_id, t.offer && t.offer.user_msg_thread_id, t.user_msg_thread_id]
+    .filter((v) => (typeof v === 'number' || typeof v === 'string') && RE_N_CONV.test(String(v))).map(String);
+  if (!fils.length || fils.some((f) => f !== String(conv))) return { refus: 'conv' };
+  const titre = typeof t.status_title === 'string' ? t.status_title : '';
+  if (!titre.trim()) return { refus: 'pas-commande' };                     // une conversation (statut 1, titre vide)
+  const et = etatCommandeVinted(t);
+  if (et.etat === 'inconnu') return { refus: 'etat', s: et.s, ss: et.ss };   // jamais deviné : noté, rien écrit
+  const o = { transaction_id: tx, status: et.texte, conversation_id: typeof conv === 'number' ? conv : Number(conv) };
+  if (typeof t.item_title === 'string' && t.item_title) o.title = t.item_title;
+  else if (t.order && typeof t.order.title === 'string' && t.order.title) o.title = t.order.title;
+  if (typeof t.debit_processed_at === 'string' && Number.isFinite(Date.parse(t.debit_processed_at))) o.date = t.debit_processed_at;
+  const pr = t.offer && t.offer.price;
+  if (cote === 'orders_sold' && pr && typeof pr === 'object' && !Array.isArray(pr) && (typeof pr.amount === 'string' || (typeof pr.amount === 'number' && isFinite(pr.amount)))) {
+    o.price = { amount: pr.amount };
+    if (typeof pr.currency_code === 'string') o.price.currency_code = pr.currency_code;
+  }
+  const it = t.order && Array.isArray(t.order.items) ? t.order.items[0] : null;
+  const ph = it && typeof it === 'object' ? photoUtile(it) : null;
+  if (ph) o.photo = ph;
+  return { cote, o, etat: et.etat };
+}
+// La ligne à envoyer pour une commande relue, selon ce qui est DÉJÀ rangé sous son n° : null = rien à écrire.
+function commandeAvecRangee(r, n, etat) {
+  if (!n) return null;
+  if (!r || typeof r !== 'object') return n.date ? n : null;                // neuve sans date (jamais payée) : rien
+  if (String(r.status == null ? '' : r.status) === String(n.status)) return null;   // rien n'a bougé : la rangée reste
+  // Le plus frais gagne, sauf UN cas : une commande déjà dite « Remboursement … » relue « Annulée » (520 : le détail ne
+  // porte aucun champ de remboursement) reste remboursée — le remboursement vient APRÈS l'annulation, jamais l'inverse.
+  if (ETATS_CMD_ANNULEES.has(etat) && /rembours/i.test(String(r.status || '')) && PAS_UNE_VENTE.test(String(r.status || ''))) return null;
+  const o = Object.assign({}, r, { status: n.status });
+  delete o.transaction_user_status;                                       // le champ machine d'avant ne dit plus l'état
+  for (const k of ['date', 'title', 'price', 'conversation_id']) if (o[k] == null && n[k] != null) o[k] = n[k];
+  if (n.photo) o.photo = n.photo;
+  return o;
+}
+async function lireEtatCmdBoite(uid) {
+  try {
+    const s = (await chrome.storage.local.get(CMD_BOITE))[CMD_BOITE] || {};
+    const e = s[String(uid)] && typeof s[String(uid)] === 'object' ? s[String(uid)] : {};
+    return { prochain: Number(e.prochain) || 0, page: Number(e.page) || 1, fondFini: e.fondFini === true, depuis: Number(e.depuis) || 0,
+      conv: e.conv && typeof e.conv === 'object' ? e.conv : {}, file: Array.isArray(e.file) ? e.file : [],
+      base: e.base && typeof e.base === 'object' ? e.base : {}, baseAt: Number(e.baseAt) || 0,
+      attente: Array.isArray(e.attente) ? e.attente.filter((x) => x && (x.type === 'orders_sold' || x.type === 'orders_purchased') && x.o && x.it).slice(0, 100) : [] };
+  } catch (_) { return null; }                                            // stockage muet : on ne lit rien
+}
+async function ecrireEtatCmdBoite(uid, e) {
+  try {
+    const conv = Object.entries(e.conv || {}).sort((a, b) => Number(b[1] && b[1].at || 0) - Number(a[1] && a[1].at || 0)).slice(0, CMD_BOITE_CONV_MAX);
+    const s = (await chrome.storage.local.get(CMD_BOITE))[CMD_BOITE] || {};
+    s[String(uid)] = Object.assign({}, e, { conv: Object.fromEntries(conv), file: (e.file || []).slice(0, CMD_BOITE_FILE_MAX) });
+    await chrome.storage.local.set({ [CMD_BOITE]: s });
+    return true;
+  } catch (_) { return false; }
+}
+// Conversation → { tx, s, cap } d'après les détails déjà rangés (scalaires seulement, §4.4). null = pas su.
+async function cmdBoiteBase(uid) {
+  const rows = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,c1:data->payload->transaction->order->>user_msg_thread_id,c2:data->payload->transaction->offer->>user_msg_thread_id,s:meta->>status,cap:meta->>capturedAt`);
+  if (rows === null) return null;
+  const out = {};
+  for (const r of rows) {
+    const tx = (/_txn_(\d+)$/.exec(String((r && r.id) || '')) || [])[1];
+    const cs = [r && r.c1, r && r.c2].filter((v) => RE_N_CONV.test(String(v == null ? '' : v))).map(String);
+    if (!tx || !cs.length || cs.some((c) => c !== cs[0])) continue;
+    const cap = Date.parse(String((r && r.cap) || ''));
+    out[cs[0]] = { tx, s: String((r && r.s) || ''), cap: Number.isFinite(cap) ? cap : 0 };
+  }
+  return out;
+}
+// La réserve des AUTRES lecteurs prioritaires que `quois` (même règle que `reserveAutresQueVersement`).
+async function reserveSauf(uid, ...quois) {
+  const max = lecteursPrioritaires();
+  for (const q of quois) delete max[q];
+  let dues = {};
+  try { dues = ((await chrome.storage.local.get(LECTURES_DUES))[LECTURES_DUES] || {})[String(uid)] || {}; } catch (_) {}
+  let r = 0;
+  for (const k of Object.keys(max)) {
+    const d = dues[k];
+    const connu = d && Date.now() - Number(d.at || 0) < LECTURES_DUES_VALIDITE_MS;
+    r += connu ? Math.min(Number(d.reste) || 0, max[k]) : (k === 'commandes' ? 0 : max[k]);
+  }
+  return r;
+}
+let _cmdBoiteEnCours = null;
+function commandesBoiteTick(origine) {
+  if (_cmdBoiteEnCours) return Promise.resolve(0);
+  _cmdBoiteEnCours = commandesBoiteUn(origine).finally(() => { _cmdBoiteEnCours = null; });
+  return _cmdBoiteEnCours;
+}
+async function commandesBoiteUn() {
+  try {
+    let abs = {};
+    try { abs = (await chrome.storage.local.get(CMD_ABSENTE_STORE))[CMD_ABSENTE_STORE] || {}; } catch (_) { return 0; }
+    if (!abs.sold && !abs.purchased) return 0;                             // l'ancienne liste répond : rien à faire ici
+    const tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*'] });
+    if (!tabs || !tabs.length) return 0;
+    const domain = await domaineVintedOuvert();
+    const uid = await activeUidForDomain(domain);
+    if (!uid) return 0;
+    if (await pauseVinted()) return 0;
+    if (await sansSessionPourEcrire()) return 0;
+    if (await reculBase()) return 0;
+    if (await compteNonCapte(uid)) return 0;
+    const e = await lireEtatCmdBoite(uid);
+    if (!e) return 0;
+    const t0 = Date.now();
+    if (e.prochain > t0) return 0;
+    e.prochain = t0 + tirerEntre(CMD_BOITE_ECART_MIN_MS, CMD_BOITE_ECART_MAX_MS);
+    if (!(await ecrireEtatCmdBoite(uid, e))) return 0;                       // le rythme d'abord : sans lui, rien ne part
+    const accts = await getStoredAccounts();
+    const acc = (accts || []).find((a) => String(a.vinted_user_id) === String(uid));
+    if (!acc) return 0;
+    if (!e.depuis) {
+      const rows = await sbGet(`app_data?id=in.(harvest_${uid}_orders_sold,harvest_${uid}_orders_purchased)&select=id,cap:data->>capturedAt`);
+      if (rows === null) return 0;                                         // pas su
+      const caps = rows.map((r) => Date.parse(String((r && r.cap) || ''))).filter(Number.isFinite);
+      const plusVieille = caps.length ? Math.min(...caps) : t0 - CMD_BOITE_RECUL_MAX_MS;
+      e.depuis = Math.max(t0 - CMD_BOITE_RECUL_MAX_MS, plusVieille - 2 * 86400000);
+    }
+    if (!e.baseAt || t0 - e.baseAt > 86400000) {
+      const b = await cmdBoiteBase(uid);
+      if (b === null) return 0;                                            // pas su : on ne relit rien à l'aveugle
+      e.base = b; e.baseAt = t0;
+    }
+    let lus = 0;
+    const lire = async (chemin) => {
+      // Sous la réserve des lecteurs de COLIS (codes, preuves, suivis) ; les lecteurs d'argent (dates de versement, relevés)
+      // cèdent la place : le détail lu ici date aussi le versement (450) — c'est la même lecture.
+      const refus = await gardeLecture(uid, acc, 'argent', LECTURES_MAX_HEURE - (await reserveSauf(uid, 'commandes', 'versement', 'releve')));
+      if (refus) { if (refus.code !== 'vinted-pause') noterDiag(`cmd_boite_garde_${String(refus.code || '').replace(/[^a-z-]/g, '').slice(0, 20)}`); return null; }
+      lus++;
+      const r = await lireParPage(acc, chemin);
+      if (!r || !r.ok || !r.json || typeof r.json !== 'object') { noterDiag(`cmd_boite_refuse_${Number(r && r.status) || 0}`); return null; }
+      return r.json;
+    };
+    // 1. La boîte (quand la file est vide) : les conversations qui ont bougé depuis la dernière lecture, depuis la panne.
+    if (!e.file.length) {
+      const p = e.fondFini ? 1 : Math.max(1, e.page || 1);
+      const j = await lire(`/api/v2/inbox?page=${p}&per_page=${CMD_BOITE_PAR_PAGE}`);
+      if (!j) { await ecrireEtatCmdBoite(uid, e); return lus; }
+      const convs = Array.isArray(j.conversations) ? j.conversations : null;
+      if (!convs) { noterDiag('cmd_boite_boite_forme'); await ecrireEtatCmdBoite(uid, e); return lus; }
+      if (convs.length) { try { await storeHarvestRow(uid, 'inbox', j, acc.domain || 'www.vinted.fr'); } catch (_) {} }
+      let plusVieux = Infinity;
+      for (const c of convs) {
+        if (!c || !RE_N_CONV.test(String(c.id))) continue;
+        const id = String(c.id), u = typeof c.updated_at === 'string' ? c.updated_at : '';
+        const tu = Date.parse(u);
+        if (!Number.isFinite(tu)) continue;
+        plusVieux = Math.min(plusVieux, tu);
+        if (tu < e.depuis) continue;
+        const m = e.conv[id];
+        if (m && m.u === u) continue;                                       // rien n'a bougé
+        const b = e.base[id];
+        if (!m && b && CMD_BOITE_FINIS.test(String(b.s)) && Number(b.cap) >= tu) { e.conv[id] = { u, tx: b.tx, s: b.s, at: t0 }; continue; }   // finie, lue après son dernier message
+        if (!e.file.some((x) => x && x.id === id)) e.file.push({ id, cid: typeof c.id === 'number' ? c.id : Number(id), u, tx: (m && m.tx) || (b && b.tx) || null });
+      }
+      const tp = Number(j.pagination && j.pagination.total_pages);
+      if (!e.fondFini && convs.length >= CMD_BOITE_PAR_PAGE && plusVieux >= e.depuis && p < CMD_BOITE_PAGES_FOND && !(Number.isFinite(tp) && tp > 0 && p >= tp)) e.page = p + 1;
+      else { e.fondFini = true; e.page = 1; }
+      noterDiag('lecture_commandes_boite_lue');
+    }
+    // 2. Les détails, un par un (la conversation d'abord si son n° de transaction n'est pas connu).
+    // Les commandes lues dont l'écriture a échoué (liste rangée illisible, base qui refuse) : écrites d'abord, sans rien relire.
+    const neuves = { orders_sold: [], orders_purchased: [] };
+    for (const x of e.attente) neuves[x.type].push({ o: x.o, it: x.it, s: x.s, etat: typeof x.etat === 'string' ? x.etat : null });
+    e.attente = [];
+    while (e.file.length && lus < CMD_BOITE_LECTURES_PASSAGE) {
+      const it = e.file[0];
+      if (!it || !RE_N_CONV.test(String(it.id))) { e.file.shift(); continue; }
+      if (!it.tx) {
+        const j = await lire(`/api/v2/conversations/${it.id}`);
+        if (!j) break;
+        const cv = j.conversation;
+        const tr0 = cv && typeof cv === 'object' ? cv.transaction : null;
+        if (!cv || String(cv.id) !== String(it.id)) { noterDiag('cmd_boite_conv_autre'); e.file.shift(); continue; }
+        if (!tr0 || !RE_ID_ESCROW.test(String(tr0.id))) { e.conv[it.id] = { u: it.u, tx: null, at: Date.now() }; e.file.shift(); continue; }   // une conversation sans commande
+        if (String(tr0.status) === '1') { e.conv[it.id] = { u: it.u, tx: String(tr0.id), s: '1', at: Date.now() }; e.file.shift(); continue; }   // pas (encore) une commande
+        it.tx = String(tr0.id);
+        if (lus >= CMD_BOITE_LECTURES_PASSAGE) break;                          // le détail au prochain passage (n° gardé)
+      }
+      const j = await lire(`/api/v2/transactions/${it.tx}`);
+      if (!j) break;
+      const t = j.transaction;
+      if (!t || typeof t !== 'object' || String(t.id) !== String(it.tx)) { noterDiag('cmd_boite_detail_autre'); e.file.shift(); continue; }
+      const data = { type: 'transaction', uid: String(uid), domain: acc.domain || 'www.vinted.fr', capturedAt: new Date().toISOString(), payload: alleger('transaction', j) };
+      if ((await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${it.tx}`, data }], 'id')) === false) { noterDiag('cmd_boite_detail_ecriture_ratee'); break; }
+      e.file.shift();
+      const c = commandeDeLaTransaction(t, it.cid != null ? it.cid : Number(it.id));
+      if (c.refus) { noterDiag(c.refus === 'etat' ? `cmd_boite_etat_inconnu_${c.s == null ? 'x' : c.s}_${c.ss == null ? 'x' : c.ss}` : `cmd_boite_ecartee_${c.refus}`); e.conv[it.id] = { u: it.u, tx: String(it.tx), s: String(t.status), at: Date.now() }; continue; }
+      neuves[c.cote].push({ o: c.o, it, s: String(t.status), etat: c.etat });
+    }
+    // 3. Les listes : FUSIONNÉES par n° de transaction (jamais « complètes », loi 2), ce qui est rangé gardé.
+    for (const type of ['orders_sold', 'orders_purchased']) {
+      const l = neuves[type];
+      if (!l.length) continue;
+      const remettre = () => { for (const x of l) e.attente.push({ type, o: x.o, it: x.it, s: x.s, etat: x.etat }); e.attente = e.attente.slice(0, 100); };
+      const rows = await sbGet(`app_data?id=eq.harvest_${uid}_${type}&select=v:data->payload->my_orders`);
+      if (rows === null) { noterDiag('cmd_boite_liste_pas_lue'); remettre(); continue; }
+      const rangees = new Map();
+      for (const o of ((rows[0] && Array.isArray(rows[0].v)) ? rows[0].v : [])) { const k = o && o.transaction_id != null ? String(o.transaction_id) : ''; if (k && !rangees.has(k)) rangees.set(k, o); }
+      const a = [];
+      for (const x of l) { const f = commandeAvecRangee(rangees.get(String(x.o.transaction_id)), x.o, x.etat); if (f) a.push(f); }
+      const res = a.length ? await storeHarvestRow(uid, type, { my_orders: a, pagination: { current_page: 1, per_page: a.length } }, acc.domain || 'www.vinted.fr') : 'inchange';
+      if (res === 'ecrit' || res === 'inchange') {
+        for (const x of l) e.conv[x.it.id] = { u: x.it.u, tx: String(x.it.tx), s: x.s, at: Date.now() };
+        if (a.length) noterDiag(`lecture_commandes_boite_${type === 'orders_sold' ? 'sold' : 'purchased'}`);
+      } else { noterDiag(`cmd_boite_ecriture_${String(res || '').replace(/[^a-z-]/g, '').slice(0, 20)}`); remettre(); }
+    }
+    await noterLecturesDues(uid, 'commandes', Math.min(CMD_BOITE_LECTURES_PASSAGE, e.file.length + (e.fondFini ? 0 : 1)), { attente: e.attente.length });
+    await ecrireEtatCmdBoite(uid, e);
+    return lus;
+  } catch (_) { try { noterDiag('cmd_boite_erreur'); } catch (__) {} return 0; }
 }
 // 5.376 : LES BORDEREAUX QUI MANQUENT, REPRIS EN FOND (onglet vinted.fr ouvert
 // sur CE compte). Ne lit la base que si la dernière passe a NOTÉ un bordereau
