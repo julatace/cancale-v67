@@ -51,6 +51,10 @@ const attenteNum = (r) => (r && r.site && r.site !== 'vinted'
   ? <span key="attente-num" className="n-vr-attente" data-vl-sans-num={r.site}>{tr('vl.sansNumSite')}</span>
   : <span key="attente-vinted" className="n-vr-attente" data-vl-attente-vinted="">{tr('vl.attenteVinted')}</span>);
 
+// La même rangée à envoyer, sans N° : le geste, en gras ; les attributs de l'état (Vinted ou autre site) restent.
+const numAPoser = (r) => <span key="num-a-poser" className="n-vr-attente n-vt-limite" data-vt-ambre="1" data-vn-num-a-poser={r.site || 'vinted'}
+  {...(r.site && r.site !== 'vinted' ? { 'data-vl-sans-num': r.site } : { 'data-vl-attente-vinted': '' })}>{tr('vn.numAPoser')}</span>;
+
 function texteEcheance(e) {
   if (!e) return '';
   if (e.code !== 'date') return e.texte;
@@ -125,7 +129,10 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
   // le dit une fois, par compte, avec le geste (`NoteAConfirmer`) ; la rangée garde `data-vn-a-confirmer`.
   const morceauxEnv = [
     // (2 déc.) Pas de N° parce que Vinted n'a pas encore donné l'identité de l'annonce : « Attente Vinted » (jamais deviné par le titre).
-    !r.num && r.numAttendu ? attenteNum(r) : '', sansBordereau(r) ? tr('vt.sansBordMeta') : '',
+    // (7 déc., capture de Julien : deux cartes sans plaque, « Attente Vinted ») Une vente À ENVOYER sans N° est le seul risque
+    // d'envoyer la mauvaise paire (§5) : la rangée dit le GESTE (« N° à poser », en gras) ; la fiche dit pourquoi et l'offre
+    // (« Choisir la vente de ce bordereau » ou « Poser le N° »). Jamais un N° deviné.
+    !r.num && r.numAttendu ? numAPoser(r) : '', sansBordereau(r) ? tr('vt.sansBordMeta') : '',
     ech ? <span key="limite" className="n-vt-limite" data-vt-limite-rangee="" data-vt-ambre={r.echeance && r.echeance.ambre ? '1' : undefined}>{ech}</span> : ''];
   return (
     <Rangee
@@ -200,6 +207,8 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
       </Groupe>
       {/* (2 déc., lot ventes-relier-achat) Les DEUX liens de la vente : l'annonce (automatique, par identité) et l'achat (SON geste). */}
       <LiensVente r={r} Icon={Icon}/>
+      {/* (7 déc.) À envoyer sans N° : pourquoi, et le geste (les rangées « Choisir la vente de ce bordereau » / « Poser le N° » plus bas). */}
+      {!route && !r.num && r.numAttendu ? <Groupe nu attrs={{ 'data-vn-pourquoi-num': r.cle }}><Pourquoi>{tr('vn.numAPoserPourquoi')}</Pourquoi></Groupe> : null}
       {(r.notes || []).length ? <Groupe>{r.notes.map((n) => <Rangee key={n.cle} titre={n.texte} lignes={2} ton="neutre" attrs={{ 'data-vn-note': n.cle }}/>)}</Groupe> : null}
       {/* (24 nov., lot suivi-ventes) Un colis vendu PARTI : la piste de l'envoi (dessinée par l'app, `g.parcours`) remplace les étapes. */}
       {r.envoi && g && g.parcours ? <Groupe nu attrs={{ 'data-vn-parcours': r.cle }}>{g.parcours(r)}</Groupe>
