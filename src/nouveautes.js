@@ -32,11 +32,19 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (7 déc., ext. 5.569 `modifannonce`) docs/passation/2026-12-07-modifier-annonce-vintex.md : « Éditer les annonces » comme Vintex.
   { id: 'modifier-annonces-vintex', date: '2026-12-07', titre: 'Éditer tes annonces Vinted depuis VRM', phrase: 'Titre, description, prix et taille de plusieurs articles à la fois.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
+  // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
+  { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., compte-tout-supprimer) docs/passation/2026-12-01-compte-tout-supprimer.md : un compte Vinted effacé en entier, N° et compta gardés.
   { id: 'compte-tout-supprimer', date: '2026-12-07', titre: 'Tout supprimer pour un compte Vinted', phrase: 'Deux étapes, une copie avant ; tes N° et ta compta restent.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),
   // favoris (registre, relance, jeton), ventes (bordereau d'une vente revenue, annonce fermée ≠ vendue), panneau traduit.
   { id: 'extension-revue-5564', date: '2026-12-07', titre: 'Extension 5.564.0 : dix-sept corrections', phrase: 'Republier, favoris et panneau plus sûrs, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (7 déc., fix-premiere-connexion) La première connexion d'un navigateur ne gardait rien de l'écran de connexion : langue, prénom,
+  // code parrain repartaient ; l'e-mail de confirmation suit la langue affichée ; erreurs et écran du code traduits.
+  { id: 'premiere-connexion-langue', date: '2026-12-07', titre: 'Inscription : ta langue et ton prénom restent', phrase: 'Le lien parrain aussi ; erreurs de connexion traduites.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (7 déc., reprise de #1679, lot emails-premium) docs/passation/2026-12-03-emails-premium.md : la sorte en badge, le n° de suivi en évidence.
+  { id: 'emails-premium', date: '2026-12-07', titre: 'E-mails : la sorte et le n° visibles', phrase: 'Un badge par sorte, le n° de suivi en évidence.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (7 déc., photo de Julien) Ventes au chargement : plus l'ancien instantané à part (chiffres chevauchés, carte qui débordait).
   { id: 'ventes-chargement-propre', date: '2026-12-07', titre: 'Ventes : un chargement propre', phrase: 'Plus de chiffres qui se chevauchent à l’ouverture.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.562, Vestiaire · J'aime) le jeton de la messagerie Vestiaire est un objet : la 5.459 n'acceptait qu'un
