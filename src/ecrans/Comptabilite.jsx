@@ -21,7 +21,7 @@ import { republierDansApp, envoyerSerie, SuitPorte as SuitPorteC, jugerCibles as
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
 const BaisseSerieParesseuse = lazySur(() => import('../agir/BaisseSerie.jsx'));
 const BaisseSerie = (props) => <Suspense fallback={null}><BaisseSerieParesseuse {...props}/></Suspense>;
-// (7 déc., ext. 5.568 `modifannonce`) « Éditer les annonces » comme Vintex : titre, description, prix, taille des annonces cochées.
+// (7 déc., ext. 5.569 `modifannonce`) « Éditer les annonces » comme Vintex : titre, description, prix, taille des annonces cochées.
 const ModifierAnnoncesParesseuse = lazySur(() => import('../agir/ModifierAnnonces.jsx'));
 const ModifierAnnonces = (props) => <Suspense fallback={null}><ModifierAnnoncesParesseuse {...props}/></Suspense>;
 // (24 nov.) Republier DEPUIS VRM : la file si l'extension a CE compte dans un onglet, sinon le panneau (gardé, il dit pourquoi).

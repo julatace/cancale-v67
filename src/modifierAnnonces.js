@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// « ÉDITER LES ANNONCES » COMME VINTEX (7 déc., extension 5.568 `modifannonce`)
+// « ÉDITER LES ANNONCES » COMME VINTEX (7 déc., extension 5.569 `modifannonce`)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire ». La feuille de Vintex : « Éditer les
 // annonces — N articles, modifiez titre, description, prix et taille » ; en haut Champ (Titre / Description / Prix) +

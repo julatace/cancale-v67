@@ -88,7 +88,7 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
   // défaut (`__favorisRequetes`, ex. audit-favoris-requetes-vintex).
   if (store.vrmFavorisChemin === undefined && !store.__favorisRequetes) store.vrmFavorisChemin = 'interface';
   delete store.__favorisRequetes;
-  // 5.568 (`modifannonce`, Julien, 7 déc. : « tu fais tout pareil » que Vintex) : une annonce se MODIFIE par défaut par les
+  // 5.569 (`modifannonce`, Julien, 7 déc. : « tu fais tout pareil » que Vintex) : une annonce se MODIFIE par défaut par les
   // requêtes de la page ; les audits d'avant jugent le formulaire (gardé en réserve, `vrmModifChemin: 'interface'`) — sauf ceux
   // qui demandent le défaut (`__modifRequetes`, ex. audit-modifier-annonce-vintex).
   if (store.vrmModifChemin === undefined && !store.__modifRequetes) store.vrmModifChemin = 'interface';

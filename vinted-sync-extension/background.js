@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.565.0';
+const CODE_VERSION = '5.569.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -16957,7 +16957,7 @@ async function rangerGrilleTailles(catalogId, json) {
   const garde = (options || []).slice(0, 300); const sansTaille = !options;
   try { const tout = { ...(st || {}) }; tout[cat] = { options: garde, requis, sansTaille, codes: tout_codes(r.json), etats: optionsCodeDe(r.json, ['condition', 'status']) || [], at: Date.now() }; const cles = Object.keys(tout); if (cles.length > 30) delete tout[cles[0]]; await chrome.storage.local.set({ [TAILLES_VU]: tout }); } catch (_) {}
   noterDiag('tailles_lues');
-  // 5.568 (`modifannonce`) : la grille de CETTE catégorie (données publiques de Vinted : identifiant et libellé), publiée pour
+  // 5.569 (`modifannonce`) : la grille de CETTE catégorie (données publiques de Vinted : identifiant et libellé), publiée pour
   //    la feuille « Modifier les annonces » de VRM — le menu « Taille » ne montre que ce que Vinted a servi, jamais deviné.
   if (garde.length) sansRejet(supabaseUpsert('app_data', [{ id: `vinted_tailles_${cat}`, data: { v: 1, cat: Number(cat), options: garde.filter((o) => o && Number.isSafeInteger(Number(o.id)) && typeof o.t === 'string').map((o) => ({ id: Number(o.id), t: String(o.t).slice(0, 40) })).slice(0, 300), at: new Date().toISOString() } }], 'id'), 'tailles_pub');
   if (!garde.length && !sansTaille) return { raison: "Vinted n'a rendu aucune taille pour cette catégorie" };
@@ -17945,7 +17945,7 @@ async function baisserPrixVinted(msg) {
   if (coffre === null) { await rendre(); return { accepte: false, code: 'coffre-lecture', raison: "je n'ai pas pu vérifier la sauvegarde de l'annonce — rien n’est parti" }; }
   const n0 = coffre && coffre[0] && coffre[0].n;
   if (!(Array.isArray(n0) && n0.length)) { await rendre(); return { accepte: false, code: 'coffre-absent', raison: "cette annonce n'est pas encore sauvegardée dans VRM — passe une fois sur son annonce Vinted, puis réessaie. Rien n’est parti." }; }
-  // 5.568 (`modifannonce`) : par les requêtes de la page (comme Vintex), le corps vient de l'annonce RELUE — aucun format à
+  // 5.569 (`modifannonce`) : par les requêtes de la page (comme Vintex), le corps vient de l'annonce RELUE — aucun format à
   //    apprendre. Le format appris ne sert plus qu'au formulaire (réserve, ou forme de l'annonce pas reconnue).
   const cheminM = await cheminModif();
   const modele = await lireModeleRepub(id);
@@ -17964,7 +17964,7 @@ async function baisserPrixVinted(msg) {
     if (lue.autreDevise) { await rendre(); return { accepte: false, code: 'devise', raison: `annonce en ${lue.autreDevise} : VRM ne baisse que des prix en euros — rien n’est parti` }; }
     if (centimesBaisse(lue.prix) !== avant) { await rendre(); return { accepte: false, code: 'prix-change', prixVu: lue.prix, raison: `sur Vinted le prix est maintenant ${String(lue.prix).replace('.', ',')} € : rien n’est parti — revois l'aperçu` }; }
     await preuveModif(id, 'lu', { prixLu: lue.prix });   // 5.423 : le prix RELU chez Vinted est le prix vu
-    // 5.568 (`modifannonce`) : LA SÉQUENCE DE VINTEX (lu → attributs → relu → PUT → relu), depuis l'onglet vinted.fr.
+    // 5.569 (`modifannonce`) : LA SÉQUENCE DE VINTEX (lu → attributs → relu → PUT → relu), depuis l'onglet vinted.fr.
     if (cheminM === 'requetes' && corpsModifVintex(itemModifLu(rl.json), id, { prix: voulu / 100 }, UUID_ESSAI_MODIF).corps) {
       const m = await modifEnPlaceVintex(acc, id, { prix: voulu / 100 }, { lu1: rl, prixAvantC: avant, garde: gp.ticket });
       if (m && m.rienParti) { await rendre(); return { accepte: false, code: m.code || 'onglet-vinted', raison: m.raison || '', ...(m.prixVu != null ? { prixVu: m.prixVu } : {}) }; }
@@ -18018,7 +18018,7 @@ async function baisserPrixVinted(msg) {
 }
 
 
-// ══ 5.568 (`modifannonce`, Julien, 7 déc. : « tu fais tout pareil » que Vintex, « je veux que tu l'intègres ainsi que les
+// ══ 5.569 (`modifannonce`, Julien, 7 déc. : « tu fais tout pareil » que Vintex, « je veux que tu l'intègres ainsi que les
 //    fonctionnalités ») — MODIFIER UNE ANNONCE PAR LES REQUÊTES DE LA PAGE, EN PLACE ═════════════════════════════════════
 //  Observé chez lui (VRM Observateur 2.1.0, 7 déc. 17:52 UTC, onglet vinted.fr, tout depuis la PAGE, aucun 403) : Vintex lit
 //  `GET /api/v2/item_upload/items/{id}` (la page « Modifier »), 0,3 s après `POST /api/v2/item_upload/attributes
@@ -33869,7 +33869,7 @@ async function executerCommande(msg) {
   if (msg && msg.cmd === 'republierVinted') { if (msg.confirme === true && /^\d{1,20}$/.test(String(msg.uid || ''))) await travailDabord({ uid: String(msg.uid), dom: msg.domain || 'www.vinted.fr' }, null); const r = await avecActionPlein('republier', msg, () => avecTemoinRepub(() => republierVinted(msg))); await journalCommande(msg, r); return r; }
   // 10 nov. (5.336) : baisser UN prix, sur son clic (une commande par annonce, voir `baisserPrixVinted`).
   if (msg && msg.cmd === 'baisserPrixVinted') { const r = await avecActionPlein('baisse', msg, () => baisserPrixVinted({ ...msg, programme: false })); await journalCommande(msg, r); return r; }
-  // 5.568 (`modifannonce`) : « Modifier l'annonce » (prix, titre, description, couleurs) — la séquence de Vintex, SA confirmation.
+  // 5.569 (`modifannonce`) : « Modifier l'annonce » (prix, titre, description, couleurs) — la séquence de Vintex, SA confirmation.
   if (msg && msg.cmd === 'modifierAnnonceVinted') { const r = await avecActionPlein('republier', msg, () => modifierAnnonceVinted(msg)); await journalCommande(msg, r); return r; }
   // 12 nov. (5.370) : les baisses ÉTALÉES dans la journée, sur son clic (voir `planifierBaisses`).
   if (msg && msg.cmd === 'planifierBaisses') return await planifierBaisses(msg);
@@ -34663,7 +34663,7 @@ const ADIST_GESTES = {
   // SON geste sur l'envoi aux favoris EN COURS de CE compte — « pause », « reprendre » (SA pause, la même que la fenêtre de
   // vinted.fr), « arreter » (« Tout arrêter » de la fenêtre). Rien ne part chez Vinted par cette commande : elle pilote la file.
   favorisPilote: ['vinted'],
-  // 5.568 (`modifannonce`, 7 déc., Julien : « tu fais tout pareil » que Vintex) : SA modification d'UNE annonce Vinted (prix,
+  // 5.569 (`modifannonce`, 7 déc., Julien : « tu fais tout pareil » que Vintex) : SA modification d'UNE annonce Vinted (prix,
   // titre, description, couleurs de la liste de Vinted), confirmée, faite EN PLACE par la séquence de la page (jamais une
   // suppression, jamais une création) : `modifierAnnonceVinted` de l'extension, toutes ses gardes.
   modifier: ['vinted'],
@@ -34671,7 +34671,7 @@ const ADIST_GESTES = {
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
 const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
-const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier'];   // 5.450 : écrire à des personnes ; supprimer (sans retour) ; 5.568 : modifier une annonce
+const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier'];   // 5.450 : écrire à des personnes ; supprimer (sans retour) ; 5.569 : modifier une annonce
 // Les raisons où RIEN n'est parti et où le geste redeviendra possible tout seul (le bon compte
 // ouvert, une place dans l'heure, la fin d'une pause, la vérification faite) : il ATTEND.
 const ADIST_ATTENDRE = ['absent', 'autre-compte', 'deux-comptes', 'onglet', 'pause', 'verification', 'plafond', 'plafond-jour', 'quota-jour',
@@ -34778,7 +34778,7 @@ function adistCommande(d) {
     if (!/^\d{4,15}$/.test(id)) return { refus: 'arguments' };
     return out({ id }, id);
   }
-  // 5.568 : la modification d'UNE annonce (« Éditer les annonces » comme Vintex : titre, description, prix, taille ; couleurs)
+  // 5.569 : la modification d'UNE annonce (« Éditer les annonces » comme Vintex : titre, description, prix, taille ; couleurs)
   //    — le prix VU (`prixAvant`, obligatoire : changé chez Vinted ⇒ rien), et seulement ce qu'il change. Une hausse passe ici (SA confirmation exigée, la garde du prix de l'extension) ; clé = l'annonce ET le contenu.
   if (geste === 'modifier') {
     const id = String(a.id == null ? '' : a.id), av = adistCents(a.prixAvant), c = a.prix == null ? null : adistCents(a.prix);
@@ -35168,7 +35168,7 @@ async function distanceExecuter(c, d) {
   if (c.site === 'vestiaire' && c.geste === 'offre') return distSens(sensOffreVc(await executerCommande(Object.assign({ cmd: 'vcOffre', nego: a.nego, geste: a.geste },
     a.geste === 'contre' ? { prixCents: Math.round(Number(a.prix) * 100) } : {}, a.vuC != null ? { prixVu: Number(a.vuC) } : {}, a.confirmeC != null ? { confirmeC: Number(a.confirmeC) } : {}, a.avisVu === true ? { avisVu: true } : {}))));
   if (c.site === 'vestiaire' && c.geste === 'aimes') return distSens(await executerCommande({ cmd: 'vcOffreAimes', produit: a.produit, prixCents: Math.round(Number(a.prix) * 100), avantCents: Math.round(Number(a.prixAvant) * 100) }));
-  // 5.568 (`modifannonce`) : SA modification confirmée dans VRM (ADIST_CONFIRMER exige `confirme`) — la séquence de Vintex,
+  // 5.569 (`modifannonce`) : SA modification confirmée dans VRM (ADIST_CONFIRMER exige `confirme`) — la séquence de Vintex,
   //    au nom du compte de l'onglet ; l'issue dit avant → après, « fait » seulement relu chez Vinted.
   if (c.geste === 'modifier' && c.site === 'vinted') {
     let r = null;

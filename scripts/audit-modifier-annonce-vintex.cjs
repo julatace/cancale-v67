@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  MODIFIER UNE ANNONCE « COMME VINTEX » PAR LES REQUÊTES DE LA PAGE (ext. 5.568, `modifannonce`)
+//  MODIFIER UNE ANNONCE « COMME VINTEX » PAR LES REQUÊTES DE LA PAGE (ext. 5.569, `modifannonce`)
 //
 //  Julien, 7 déc. : « tu fais tout pareil », « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire ». Observé chez
 //  lui (VRM Observateur, onglet vinted.fr, tout depuis la PAGE) : GET item_upload/items/{id} → POST item_upload/attributes

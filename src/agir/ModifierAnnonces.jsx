@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// « ÉDITER LES ANNONCES » — LA FEUILLE DE VINTEX, DANS VRM (7 déc., extension 5.568 `modifannonce`)
+// « ÉDITER LES ANNONCES » — LA FEUILLE DE VINTEX, DANS VRM (7 déc., extension 5.569 `modifannonce`)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire ». Ouverte depuis « Modifier les articles » des
 // annonces cochées. En haut : Champ + Action + texte + « Appliquer à tout ». Dessous, par article : titre, description,
