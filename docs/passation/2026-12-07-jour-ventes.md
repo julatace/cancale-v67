@@ -29,3 +29,10 @@ le code d'avant ⇒ rouge.
   inventée le matin. Elle est coupée au même instant (comme « Mois » et `statsPeriodes`).
 - **Graphique « Mois » le 31 (mineur)** : les 30 jours de `courbe30` commençaient le 2. `courbe.duMois` (`courbeMois`, du 1er à
   aujourd'hui) sert la fenêtre « Mois » ; la carte « 30 jours » reste à 30.
+
+## 4. Ventes · « N sans bordereau » resté posé : « À envoyer » vide sans issue (majeur)
+- **Bug** : `seulSans` (src/natif/ecrans/Ventes.jsx) restait vrai quand les bordereaux arrivaient ou qu'un filtre (plateforme,
+  recherche) écartait ces colis ; la rangée-bascule disparaissait (`nSansP > 0`) et la liste restait vide, sans message.
+- **Correctif** : `filtreSans = seulSans && sansVus.length > 0` (les colis sans bordereau de la liste MONTRÉE) sert la liste et la
+  bascule ; changer d'onglet remet `seulSans` à zéro.
+- **Preuve** : `scripts/audit-ventes-filtre-sans.cjs` (4 rouges sur le code d'avant ; `--prouve` 3/3 mutations rouges).
