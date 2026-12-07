@@ -9,7 +9,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton } from '../natif/index.js';
-import { decoderCsv, lireCsvAchats, apercuImportCsv, TAILLE_MAX_CSV, RAISONS } from '../importAchatsCsv.js';
+import { decoderCsv, lireCsvAchats, apercuImportCsv, TAILLE_MAX_CSV, RAISONS, viaDuFichier } from '../importAchatsCsv.js';
 import './import-achats.css';
 
 const nf = (n) => Number(n || 0).toLocaleString(localeCourante());
@@ -55,9 +55,8 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, lireCap
   const nConnus = ap ? ap.connus + ap.dejaImportes : 0;
   const importer = async () => {
     if (!ap || !ap.recs.length || !ecrire) return undefined;
-    // (7 déc.) L'export de son outil de comptes d'achat se nomme « kops-purchases-<onglet>-AAAA-MM-JJ » : ses achats et
-    // ses comptes sont « via Kops » (l'étiquette, jamais une identité).
-    const via = /^kops-purchases/i.test(String((fichier && fichier.nom) || '')) ? 'kops' : '';
+    // (7 déc.) Le nom du fichier exporté par son outil de comptes d'achat donne l'étiquette (`viaDuFichier`), jamais une identité.
+    const via = viaDuFichier(fichier && fichier.nom);
     const res = await ecrire(via ? ap.recs.map((r) => ({ ...r, via })) : ap.recs);
     if (res && res.ok) { setFait({ n: ap.recs.length }); return undefined; }
     throw new Error(tr('aic.erreur.ecriture'));

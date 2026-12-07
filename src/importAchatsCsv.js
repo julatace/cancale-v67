@@ -475,3 +475,7 @@ export function ventilationImport(o) {
   if (!Number.isSafeInteger(c) || c <= 0) return null;
   return { trouve: true, somme: 'juste', paye: c, total: c, source: 'import' };
 }
+
+// (7 déc.) L'export de son outil de comptes d'achat se nomme « kops-purchases-<onglet>-AAAA-MM-JJ(.csv) » : ses achats
+// portent l'étiquette « via Kops » (montrée, jamais une identité ni un critère de rapprochement).
+export const viaDuFichier = (nom) => (/^kops-purchases/i.test(String(nom || '').split(/[\\/]/).pop()) ? 'kops' : '');
