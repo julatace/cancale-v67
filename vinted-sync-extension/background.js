@@ -33797,6 +33797,27 @@ function etatVenteCarte(o) {
   if (/finalis/i.test(s)) return 'finalisee';
   return 'en_route';
 }
+// ⚠️ 5.583 (Julien, 8 déc. : « c'est marqué bordereau dispo alors que j'ai reçu l'argent, le statut est pas bon, tu dois faire
+//    quelque chose de fiable ») — MESURÉ en base : la NB 9060 (tx 24538718331) est « Commande finalisée » (450) dans SA transaction
+//    relue le 8 déc., mais la liste des ventes (`orders_sold`) gardait l'état d'avant. L'ÉTAT LE PLUS FRAIS GAGNE (§5, « Vendue se
+//    prouve ») : la transaction relue APRÈS la liste, avec un état de commande (`status_title` non vide), donne l'état de la ligne —
+//    la MÊME règle (`etatVenteCarte`). Sans état plus frais et la liste lue il y a plus de 24 h, un état qui n'est pas final est
+//    « à confirmer » (dit, jamais caché, jamais changé). Fonction pure : `audit-commandes-fiables`.
+const COMMANDES_PERIMEES_MS = 24 * 3600000;
+function etatVenteFrais(x, txn, listeCap, maintenant) {
+  const base = etatVenteCarte(x);
+  const t = txn && typeof txn === 'object' ? txn : null;
+  const titre = t ? String(t.status_title || '').trim() : '';
+  const capT = t ? Date.parse(t.capturedAt || '') : NaN, capL = Number(listeCap) || 0;
+  if (titre && Number.isFinite(capT) && capT > capL) {
+    const code = Number(t.status);
+    const e = etatVenteCarte({ status: titre, transaction_user_status: code === 450 ? 'completed' : '' });
+    return { etat: e, source: 'transaction', at: capT };
+  }
+  const final = base === 'finalisee' || base === 'annulee';
+  if (!final && base !== 'pas_su' && capL > 0 && Number(maintenant) - capL > COMMANDES_PERIMEES_MS) return { etat: base, source: 'liste', aConfirmer: 'liste_ancienne', at: capL };
+  return { etat: base, source: 'liste', at: capL || null };
+}
 // Le compte que la carte (ou la fenêtre de l'extension) regarde : l'onglet qui demande.
 function ongletCarte(sender) {
   const tab = sender && sender.tab;
@@ -34053,6 +34074,19 @@ async function carteListes(msg, sender) {
         vendue: etat === 'a_expedier' || etat === 'en_route' || etat === 'finalisee', num: f && f.numero != null ? String(f.numero) : '', bordereau: etat === 'a_expedier' ? avecPdf.has(String(x.transaction_id)) : null , statutVinted: String(x.status || '').slice(0, 90) };
     }).sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
     ventes = { lu: r0 ? (Date.parse(r0.cap || '') || null) : null, total: r0 ? Number(r0.n) || lignes.length : 0, liste: lignes };
+    // 5.583 : l'état le plus frais de CHAQUE vente (sa transaction relue après la liste), par son n° de transaction (identité).
+    try {
+      const txs0 = lignes.map((x) => x.tx).filter((x) => /^\d{1,20}$/.test(x));
+      const tr = txs0.length ? await sbGet(`app_data?id=in.(${txs0.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,st:meta->>status,ti:meta->>status_title,cap:meta->>capturedAt`) : [];
+      const parTx = new Map((Array.isArray(tr) ? tr : []).map((r) => [String(r.id || '').split('_txn_')[1] || '', { status: r.st, status_title: r.ti, capturedAt: r.cap }]));
+      const capL = ventes.lu || 0, mt = Date.now();
+      for (const x of lignes) {
+        const o = os.find((y) => String(y.transaction_id) === x.tx);
+        const e = etatVenteFrais(o, parTx.get(x.tx) || null, capL, mt);
+        if (e.etat !== x.etat) { x.etat = e.etat; x.vendue = e.etat === 'a_expedier' || e.etat === 'en_route' || e.etat === 'finalisee'; if (e.etat !== 'a_expedier') x.bordereau = null; x.etatSource = 'transaction'; }
+        if (e.aConfirmer) x.aConfirmer = e.aConfirmer;
+      }
+    } catch (_) {}
     // 5.409 : le TRANSPORTEUR de chaque vente, par identité : le bordereau reçu par e-mail porte le n° de transaction
     // et le n° de suivi (`email_bord_*`), le suivi du transporteur porte le transporteur (`email_track_*`). Rien relié ⇒
     // pas de transporteur (jamais « inconnu », jamais deviné). Projections scalaires, aucune requête Vinted.
@@ -34100,7 +34134,9 @@ async function carteListes(msg, sender) {
             const pris = new Map();
             for (const d0 of [...(Array.isArray(dps) ? dps : []), ...(Array.isArray(ems) ? ems : [])]) { const k = nSv(d0 && d0.suivi), at = Date.parse((d0 && d0.at) || ''); if (k && Number.isFinite(at) && !pris.has(k)) pris.set(k, { at, carrier: String((d0 && d0.carrier) || '') }); }
             for (const x of aEnv) { const k = svDe.get(x.tx), p0 = k && pris.get(k); if (!p0 || (x.date && p0.at < x.date - 24 * 3600000)) continue;
-              x.depose = { at: p0.at, carrier: TRANSPORTEURS_CARTE[p0.carrier] ? p0.carrier : '' }; }
+              x.depose = { at: p0.at, carrier: TRANSPORTEURS_CARTE[p0.carrier] ? p0.carrier : '' };
+              // ⚠️ 5.583 : un colis DÉPOSÉ (prouvé par SON n° de suivi chez le transporteur) est « En route », jamais « Bordereau prêt ».
+              x.etat = 'en_route'; x.bordereau = null; x.etatSource = 'depot'; delete x.aConfirmer; }
           }
         }
       }
