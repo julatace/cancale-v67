@@ -24,7 +24,7 @@
 //    V5 · cibles ≥ 44 × 44 au doigt (le dessin + sa zone ::after) : pilules, choix de capsule, icônes de la barre, onglets ;
 //    V6 · aucune transformation laissée par une animation (translate / scale ≠ 1) une fois l'écran posé ;
 //    V7 · la pilule ou le choix ACTIF est plein d'encre (sombre : fond clair, texte foncé ; clair : l'inverse) ;
-//    V8 · la géométrie de la v3 : barre (titre 32/700 à 16 px, SUR la ligne des icônes de 36, écart 8, dernière à 16 px du
+//    V8 · la géométrie de la v3 : barre (titre 32/700 s’il tient, sinon 26 puis 21, jamais coupé, à 16 px, SUR la ligne des icônes de 36, écart 8, dernière à 16 px du
 //         bord) ; pilules 32 de haut, rondes, 6 px entre deux ; capsule 40 (choix 32) ; héros rayon 20 ; tuiles rayon 18 ;
 //         liste groupée rayon 18 à 16 px des bords ; barre d'onglets 84 (50 + la zone du bas), icône active dans 56 × 34 ;
 //    V9 · (8 déc., Julien sur Ventes : « l'écriture tu peux la mettre en pop up mais là ça gâche la vue ») une alerte est UNE ligne
@@ -214,7 +214,13 @@ function juger({ W, sombre, onglet }) {
       else {
         const cs = getComputedStyle(h1), r = h1.getBoundingClientRect();
         const rg = document.createRange(); rg.selectNodeContents(h1); const tx = rg.getBoundingClientRect();
-        ecart('titre : taille', parseFloat(cs.fontSize), 32, 0.1); ecart('titre : graisse', Number(cs.fontWeight), 700, 0);
+        // (8 déc., décision du coordinateur) 32 px quand le titre à 32 TIENT à côté des ronds ; sinon le palier où il tient (26, puis 21),
+        // et jamais coupé. Mesuré sur le titre lui-même, à chaque taille (style posé puis retiré) : un titre resserré alors que 32 tenait
+        // est ROUGE, un titre coupé aussi.
+        const tient = (px, ls) => { const av = h1.getAttribute('data-v3-serre'); h1.removeAttribute('data-v3-serre'); h1.style.setProperty('font-size', px + 'px', 'important'); h1.style.setProperty('letter-spacing', ls, 'important'); const ok = h1.scrollWidth <= h1.clientWidth + 1; h1.style.removeProperty('font-size'); h1.style.removeProperty('letter-spacing'); if (av != null) h1.setAttribute('data-v3-serre', av); return ok; };
+        const attendu = tient(32, '-.8px') ? 32 : tient(26, '-.6px') ? 26 : 21;
+        ecart('titre : taille (32 s’il tient, sinon le palier où il tient)', parseFloat(getComputedStyle(h1).fontSize), attendu, 0.1); ecart('titre : graisse', Number(cs.fontWeight), 700, 0);
+        if (h1.scrollWidth > h1.clientWidth + 1) out.geo.push(`titre coupé (${h1.scrollWidth} > ${h1.clientWidth})`);
         ecart('titre : gauche', tx.left, 16, 1.5); ecart('titre : haut (sous la zone du haut)', r.top - rb.top - HAUT_RENDU(), 6, 1.5);
         const ics = [...barre.querySelectorAll('.n-barre-droite button')].filter(vis);
         if (!ics.length) out.geo.push('aucune icône dans la barre');

@@ -18977,7 +18977,7 @@ function MemoireDefilement({ ecran }) {
     // remise à 0 ne se faisait pas et Achats gardait le défilement d'Annonces. Une position égale OU raccourcie est celle de
     // l'écran d'avant ; seule une position plus BASSE vient de l'écran qui s'ouvre (un lien « aller à cet élément »).
     if(cible===0 && haut!==0 && (MemoireDefilement.sortie==null || haut<=MemoireDefilement.sortie+2)){ main.scrollTop=0; haut=0; }
-    let position=cible, restauration=cible>0, arrete=false;   // rien à tenir à 0
+    let position=cible, restauration=cible>0, arrete=false, pose=false;   // rien à tenir à 0 ; `pose` : la cible a été tenue une fois
     // On ne s'arrête pas au premier succès : l'écran peut se raccourcir le temps
     // d'un chargement (le navigateur ramène alors la position à 0). On tient la
     // position 2,5 s, sauf si la personne fait défiler elle-même.
@@ -18989,9 +18989,14 @@ function MemoireDefilement({ ecran }) {
     const atteignable=()=>main.scrollHeight-main.clientHeight>=cible-2;
     const restaurer=()=>{ if(arrete||!restauration) return; images++;
       if(!premierEcran&&!atteignable()){ if(images>=3){ restauration=false; position=haut; } return; }
+      if(pose&&main.scrollTop>cible+2){ restauration=false; haut=main.scrollTop; position=haut; return; }   // plus bas que la cible APRÈS l'avoir tenue : un « aller à » de l'écran, jamais le navigateur
       if(Math.abs(main.scrollTop-cible)>=2){ main.scrollTop=cible; haut=main.scrollTop; }
+      if(Math.abs(main.scrollTop-cible)<2) pose=true;
       if(!premierEcran&&Math.abs(main.scrollTop-cible)<2){ restauration=false; position=haut; } };
-    const lire=()=>{ haut=main.scrollTop; if(!restauration) position=haut; };
+    // (8 déc., CI compta-finitions) Une position PLUS BASSE que la cible ne vient jamais du navigateur (il ne fait que raccourcir) :
+    // c'est l'écran qui a mené à un élément (scrollIntoView d'un « aller à », d'un geste) — on cesse de tenir la cible, sinon
+    // elle le ramenait en arrière sous le doigt.
+    const lire=()=>{ haut=main.scrollTop; if(restauration&&pose&&haut>cible+2){ restauration=false; } if(!restauration) position=haut; };
     const garderPosition=()=>{try{if(st&&(AUTH.user?.id||'')===owner)garderParcours(st,owner,'position:'+ecran,restauration?cible:haut);}catch(_){}};
     // iOS ne promet pas `pagehide` quand on chasse l'app installée : on range
     // aussi quand elle passe en arrière-plan (le dernier moment sûr).

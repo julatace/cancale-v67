@@ -172,7 +172,8 @@ const vue=async(pg,cle)=>{
         await aller(pg,'compta','[data-benef-etat]',1500);
         await ouvrirAvanceCompta(pg).catch(()=>{});
         // Le design natif : Argent › « Déclarer » (le segment, comme Julien).
-        const decl=pg.locator('button[data-section="declarer"]').first();
+        const decl=pg.locator('[data-section="declarer"]:visible').first();   // (8 déc., onglets v3) au téléphone, « Déclarer » est une rangée de la liste des pages ; l'ancien segmenté y reste monté, caché
+        await decl.waitFor({ state:'visible', timeout:15000 }).catch(()=>{});
         if(await decl.count()){ await decl.click().catch(()=>{}); await pg.waitForSelector('[data-export-comptable]',{state:'visible',timeout:30000}).catch(()=>{}); }
         const E1=await exportDe(pg,YM1), E2=await exportDe(pg,YM2);
         console.log('   export',JSON.stringify({ E1, E2 }));
