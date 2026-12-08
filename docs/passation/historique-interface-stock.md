@@ -4291,3 +4291,15 @@ pas de la page.
    - Paire rangée sans photo : tuile neutre au trait plein avec une basket (`chaussure`, nouvelle icône) ET sa plaque de N° ;
      une place libre reste en pointillés, sans N°.
    Banc : C12 (une tête), C13 (encre), C14 (sites entiers), C15 (ordre), C16 (rangement ouvert), T exige le nombre exact.
+6. **Les rangements DESSINÉS selon leur type** (Julien : « mais fais quand même les portants », « ne mets pas en vrac les
+   articles, trie-les dans le portant », « tu fais étagères et portants bien sûr »). La carte d'un rangement montre son DÉBUT :
+   les 7 premières places de sa première barre (planche), DANS LEUR ORDRE (`apercuDe`, src/stockV2/Rangements.jsx ; une case
+   qui tient plusieurs paires les range par N° croissant, `placesBarre`), une place libre en pointillés à SA place, sans N°,
+   un petit N° (plaque sans « N° ») sous chaque paire, « +N » = les autres places du meuble. La forme vient de `m.type`
+   (`formeDe` : portant ⇒ tringle + crochets ; carton ⇒ une boîte ; tout le reste ⇒ paires posées sur la planche), jamais du
+   nom. La barre de remplissage de la carte est retirée (« n/t » reste). Rangée 124 px exacts (`contain-intrinsic-size`).
+   Sous un filtre de site, la fenêtre commence à la première paire de CE site (les autres places muettes).
+   Rangement ouvert : étagère = une planche sous chaque photo ; carton = une boîte, sans « étage ». La Grille ne coupe plus
+   une case de plus de 4 places (`data-et-ligne` : la planche entière, les places à la ligne) — trouvée par le banc.
+   Banc stock-400 : R refait (ordre exact des places, N° croissants, N° sous chaque paire, libres en pointillés, forme par
+   type, +N), C17 (étagère et carton ouverts : ordre, planche, boîte) ; la base du banc a un carton (17 paires sur 20).
