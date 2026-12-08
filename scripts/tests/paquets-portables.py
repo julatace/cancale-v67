@@ -11,9 +11,12 @@ import zipfile
 ROOT = Path(os.environ.get('VRM_PAQUET_ROOT', Path(__file__).resolve().parents[2]))
 with tempfile.TemporaryDirectory(prefix='vrm-paquet-portable-') as tmp:
     root = Path(tmp)
-    for chemin in ['vinted-sync-extension', 'scripts/extension-orion', 'scripts/extension-firefox']:
+    for chemin in ['vinted-sync-extension', 'scripts/extension-orion', 'scripts/extension-firefox', 'scripts/extension-kops']:
         shutil.copytree(ROOT / chemin, root / chemin)
     shutil.copy2(ROOT / 'scripts/zip-extension.cjs', root / 'scripts/zip-extension.cjs')
+    # La petite « VRM Kops » (public/VRM-Kops.zip) est fabriquée par le même script : son générateur et acorn.
+    shutil.copy2(ROOT / 'scripts/_paquet-kops.cjs', root / 'scripts/_paquet-kops.cjs')
+    (root / 'node_modules').symlink_to(ROOT / 'node_modules')
     (root / 'public').mkdir()
     shutil.copy2(ROOT / 'public/VRM-Orion-installation.txt', root / 'public/VRM-Orion-installation.txt')
     for chemin in (root / 'vinted-sync-extension').rglob('*'):
@@ -36,7 +39,9 @@ with tempfile.TemporaryDirectory(prefix='vrm-paquet-portable-') as tmp:
             manifestes = [n for n in archive.namelist() if n.endswith('manifest.json')]
             assert len(manifestes) == 1
             manifeste = json.loads(archive.read(manifestes[0]))
-            assert manifeste['version'] == json.loads((root / 'vinted-sync-extension/manifest.json').read_text())['version']
+            source = json.loads((root / 'vinted-sync-extension/manifest.json').read_text())['version']
+            # La petite « VRM Kops » a SON numéro : celui de la source + « .1 » (un contenu, un numéro).
+            assert manifeste['version'] == (source + '.1' if fichier.name == 'VRM-Kops.zip' else source), f"{fichier.name} : {manifeste['version']}"
             if 'Orion' in fichier.name:
                 assert manifeste['manifest_version'] == 2
                 assert manifestes == (['VRM-Orion/manifest.json'] if 'dossier' in fichier.name else ['manifest.json'])

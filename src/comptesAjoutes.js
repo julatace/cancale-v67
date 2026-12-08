@@ -184,15 +184,19 @@ export function listeComptes({ vus = {}, ajoutes = [], masques = null } = {}) {
   }
   for (const e of Array.isArray(ajoutes) ? ajoutes : []) {
     const x = entreeAjout(e); if (!x || cache(x.site, x.id)) continue;
+    // (7 déc., ext. 5.577) un compte lu sur l'outil de ses comptes d'achat : « via Kops », un compte d'ACHAT ; l'étiquette
+    // seulement — il rejoint un compte vu par l'extension par le MÊME identifiant, jamais par le pseudo.
+    const via = e && (e.via === 'kops' || e.via === 'outil') ? e.via : null;
     if (x.id != null) {
       const deja = index.get(`${x.site}:id:${x.id}`);
-      if (deja) { deja.ajoute = true; deja.lien = deja.lien || x.lien; deja.at = x.at; if (!deja.nom && x.pseudo) deja.nom = x.pseudo; continue; }
+      if (deja) { if (via) deja.via = deja.via || via; else deja.ajoute = true; deja.lien = deja.lien || x.lien; deja.at = deja.at || x.at; if (!deja.nom && x.pseudo) deja.nom = x.pseudo; continue; }
     }
     const k = cleAjout(x);
-    if (index.has(k)) continue;
+    if (index.has(k)) { if (via && !index.get(k).via) index.get(k).via = via; continue; }
     const liste = vus[x.site];
     const statut = Array.isArray(liste) ? 'attente' : 'averifier';   // la liste du site pas lue ⇒ pas su
-    const r = { cle: k, site: x.site, id: x.id, nom: x.pseudo || (x.id ? `n° ${x.id}` : ''), statut, etat: null, ajoute: true, aConfirmer: x.id == null, lien: x.lien, at: x.at };
+    const r = { cle: k, site: x.site, id: x.id, nom: x.pseudo || (x.id ? `n° ${x.id}` : ''), statut, etat: null, ajoute: !via, aConfirmer: x.id == null && !via, lien: x.lien, at: x.at };
+    if (via) { r.via = via; r.achat = true; }
     index.set(k, r); out.push(r);
   }
   return out;
@@ -216,6 +220,7 @@ export function propositions(entree, liste) {
 // identifiant (« à confirmer ») ou règle pas sue ⇒ jamais. Rien n'est supprimé : une étiquette.
 export function horsOffre(r, { venteHorsPlan, venteAutreHorsPlan, regle, role = () => 'vente' } = {}) {
   if (!r || r.id == null || !regle) return false;
+  if (r.via && r.statut !== 'connecte') return false;   // (7 déc.) un compte d'achat lu sur son outil : jamais hors offre
   if (r.site === 'vinted') return role(r.id) === 'vente' && !!(venteHorsPlan && venteHorsPlan(regle, r.id));
   return !!(venteAutreHorsPlan && venteAutreHorsPlan(regle, r.site, r.id));
 }

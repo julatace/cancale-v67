@@ -117,19 +117,33 @@
       return typeof op === 'string' && /^[A-Za-z_]\w{0,59}$/.test(op) ? op : '';
     } catch (_) { return ''; }
   }
+  // Le chemin d'une adresse, réduit de la même façon, pour le CONTEXTE de la lecture (n'importe quel hôte que la page
+  // interroge) : jamais rangé tel quel, il dit seulement « achats », « comptes », « messages »…
+  function cheminCtx(url) {
+    try {
+      const u = new URL(String(url), location.href);
+      let apres = false;
+      return '/' + u.pathname.split('/').filter(Boolean).slice(0, 12).map((s) => { const g = !apres && /^[a-z][a-z_-]{0,29}$/.test(s) ? s : ':x'; apres = APRES_NOM.test(s); return g; }).join('/');
+    } catch (_) { return ''; }
+  }
   function relever(url, methode, statut, texteOuObjet, op) {
     try {
-      if (envois >= MAX_ENVOIS) return;
-      const c = chemin(url);
-      if (!c) return;
       let d = texteOuObjet;
       if (typeof d === 'string') {
         if (d.length > MAX_OCTETS) return;
-        const t = d.trim();
+        let t = d.trim();
+        // 5.577 : une trame WebSocket de type socket.io (« 42[…] ») : le préfixe numérique ôté.
+        if (/^\d{1,3}[[{]/.test(t)) t = t.replace(/^\d{1,3}/, '');
         if (!(t[0] === '{' || t[0] === '[')) return;
         d = JSON.parse(t);
       }
       if (!d || typeof d !== 'object') return;
+      // 5.577 (`kopscapte`) : les achats, comptes et conversations SÛRS — à chaque réponse, de N'IMPORTE QUEL hôte que la
+      // PAGE de l'outil interroge elle-même (son API peut vivre ailleurs) ; jamais une valeur hors liste blanche.
+      capter(d, cheminCtx(url));
+      const c = chemin(url);
+      if (!c) { noterAilleurs(url); return; }
+      if (envois >= MAX_ENVOIS) return;
       const f = forme(d);
       const m = String(methode || 'GET').toUpperCase().slice(0, 8);
       const sig = `${m} ${c.hote}${c.chemin} ${op} ${f.join('|')}`;
@@ -138,6 +152,551 @@
       window.postMessage({ [ETIQ]: 1, hote: c.hote, chemin: c.chemin, methode: m, statut: Number(statut) || 0, op, forme: f }, location.origin);
     } catch (_) { /* une forme ratée ne touche jamais la page */ }
   }
+
+  // ══ 5.577 (7 déc., `kopscapte`) — PHASE 2 : TOUT CAPTER, PAR LA PAGE ═════════════════════════════════════════════════
+  // Julien (7 déc.) : « l'extension doit absolument tout capter sur Kops : les comptes connectés à Kops et pas à
+  // l'extension, leurs achats, absolument tout ». La forme exacte n'est PAS encore mesurée chez lui : ce lecteur est
+  // TOLÉRANT sur les NOMS (les noms de l'API Vinted que l'outil relaie très probablement, et leurs variantes) et STRICT
+  // sur l'IDENTITÉ (docs/passation/2026-12-07-kops-tout-capter.md) :
+  //   · un ACHAT n'est tiré que s'il porte SON identité Vinted : n° de transaction (`transaction_id`… ou
+  //     `transaction.id` sous une commande) et/ou id d'article (`item_id`…, `item.id`, `item_ids`) ; sans elle ⇒ rien ;
+  //   · c'est un achat : rôle acheteur dit, ou l'API / les clés parlent d'achats (la page aussi, pour un n° de
+  //     transaction seulement — un article seul hors d'une réponse d'achats n'est jamais un achat) ; rôle vendeur ⇒ jamais ;
+  //   · un montant d'une autre devise ⇒ écarté et compté (jamais converti) ; un montant sans devise dite, ou un nombre
+  //     entier (euros ou centimes ? pas su) ⇒ gardé pour l'écran, `montantIncertain` : jamais posé comme prix d'achat ;
+  //   · un COMPTE (le sien, dans l'outil) n'est tiré que d'une réponse ou d'une branche « accounts / comptes », ou de la
+  //     branche `account` d'un achat : son pseudo, son identifiant Vinted (chiffres, sous un nom Vinted explicite —
+  //     jamais l'`id` interne de l'outil), son état ; JAMAIS l'e-mail, un jeton, un mot de passe, la carte, l'adresse ;
+  //   · une CONVERSATION n'apporte que le lien n° de transaction ⇒ n° de conversation (aucun message) ;
+  //   · une réponse qui parle d'achats sans rien donner de sûr ⇒ `inconnue` (son chemin réduit, aucune valeur) pour la
+  //     session suivante.
+  // Tout est tiré ICI sur une liste blanche de noms ; le corps n'est jamais envoyé. Rien de l'autre personne : les
+  // branches vendeur, utilisateur, destinataire, adresse de livraison, messages ne sont jamais parcourues.
+  const ETIQ_A = '__vrmTiersAchats1';
+  const NK = (k) => String(k).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const N = (l) => new Set(l);
+  const K_TX = N(['transactionid', 'vintedtransactionid', 'vintedtxid', 'txid']);
+  const INTERDIT = /^(?:sellers?|vendeurs?|users?|owners?|recipients?|destinataires?|addressedto|adresseea|adresse|address(?:es)?|shippingaddress|deliveryaddress|billingaddress|buyeraddress|useraddress|messages?|conversations?|chats?|counterpart|counterparty|oppositeuser|buyers?|acheteurs?|senders?|receivers?|expediteurs?|from|to|reviews?|feedbacks?|accounts?|comptes?|buyeraccount|vintedaccount|profiles?|cards?|payment|paymentmethod|tokens?|credentials?|session|auth)$/;
+  const K_POINT = N(['pickuppoint', 'relaypoint', 'pointrelais', 'dropoffpoint', 'parcelshop', 'servicepoint', 'pickuplocation', 'pickupplace', 'relay']);
+  const K_COMPTE = N(['account', 'buyeraccount', 'vintedaccount', 'compte']);
+  const K_PRIX = N(['price', 'itemprice', 'priceamount', 'pricenumeric', 'prix']);
+  const K_PRIX_C = N(['pricecents', 'priceincents', 'itempricecents']);
+  const K_TOTAL = N(['total', 'totalprice', 'totalamount', 'totalpaid', 'amountpaid', 'totalpricenumeric', 'paidamount', 'totalpaye', 'totalitemprice']);
+  const K_TOTAL_C = N(['totalcents', 'totalpricecents', 'totalamountcents', 'amountpaidcents']);
+  const K_PROT = N(['servicefee', 'buyerprotectionfee', 'buyerprotection', 'protectionfee', 'buyerfee']);
+  const K_PORT = N(['shippingfee', 'shipmentprice', 'shippingprice', 'shippingcost', 'deliveryprice', 'postageprice', 'shippingamount']);
+  const K_DEVISE = N(['currency', 'currencycode', 'currencyiso', 'devise']);
+  const K_MONTANT = N(['amount', 'value', 'montant', 'amountnumeric']);
+  const K_TITRE = N(['title', 'itemtitle', 'titre']);
+  const K_TAILLE = N(['size', 'sizetitle', 'sizelabel', 'taille']);
+  const K_PHOTO = N(['photourl', 'imageurl', 'thumbnailurl', 'thumburl', 'photo', 'image', 'thumbnail', 'thumb', 'picture', 'photos', 'images']);
+  const K_ITEM = N(['itemid', 'vinteditemid']);
+  const K_ITEMS = N(['itemids']);
+  const K_NB = N(['itemcount', 'itemscount', 'numberofitems', 'nbitems']);
+  const K_FORMULATION = N(['statustitle', 'statusmessage', 'vintedstatus', 'vintedstatustitle']);
+  const K_STATUT = N(['status', 'state', 'statuslabel', 'statustext', 'statut']);
+  const K_GROUPE = N(['statusgroup', 'group', 'tab']);
+  // 5.577 (7 déc.) Les CHAMPS MACHINE de l'état : le code de l'outil (texte) et le code Vinted (3 chiffres, sous un nom Vinted).
+  const K_CODE_STATUT = N(['statuskey', 'statusslug', 'statuscode', 'statusid', 'statusenum', 'statustype']);
+  const K_CODE_VINTED = N(['vintedstatuscode', 'vintedstatus', 'vintedtransactionstatus', 'transactionstatus', 'transactionstatuscode', 'txstatus']);
+  const K_COMMANDEE = N(['orderedat', 'orderdate', 'purchasedat', 'boughtat', 'createdat', 'paidat', 'date', 'commandele']);
+  const K_EXPEDIEE = N(['shippedat', 'sentat']);
+  const K_DISPO = N(['availableat', 'readyforpickupat', 'arrivedat', 'availableforpickupat']);
+  const K_LIVREE = N(['deliveredat', 'receivedat', 'pickedupat']);
+  const K_LIMITE = N(['deadline', 'pickupdeadline', 'dueat', 'deadlineat', 'expiresat', 'pickupuntil', 'pickupexpiresat', 'pickupduedate']);
+  const K_TRANSP = N(['carrier', 'carriername', 'carriercode', 'shippingcarrier', 'transporteur', 'shippingprovider', 'carrierslug']);
+  const K_SUIVI = N(['trackingnumber', 'trackingcode', 'trackingid', 'parcelnumber', 'tracking']);
+  const K_CODE = N(['pickupcode', 'collectioncode', 'withdrawalcode', 'retrievalcode', 'codederetrait', 'pickuppin', 'pincode', 'parcelcollectioncode']);
+  const K_CONV = N(['conversationid', 'threadid']);
+  const K_ROLE = N(['role', 'side', 'userside', 'userrole', 'direction', 'ordertype', 'transactiontype']);
+  // Le pseudo d'un compte : jamais `name` (un nom de personne), jamais un e-mail.
+  const K_LOGIN = N(['login', 'username', 'pseudo', 'nickname', 'vintedlogin', 'vintedusername', 'vintedpseudo', 'vintedname', 'accountlogin', 'accountname', 'accountusername']);
+  // L'identifiant VINTED d'un compte : sous un nom Vinted explicite seulement (l'`id` d'un objet de l'outil est le sien).
+  const K_UID = N(['vinteduserid', 'vintedid', 'vintedaccountid', 'vinteduid', 'vintedmemberid', 'memberid', 'accountvinteduserid']);
+  // 5.577 (7 déc., Julien : « si email pour dire quoi est relier a quoi ») : l'e-mail DU COMPTE (le sien, acheté), sous un
+  // nom explicite, DANS l'objet du compte seulement — jamais celui d'un vendeur, d'un acheteur ou d'une conversation
+  // (branches INTERDIT jamais lues). Adresse exacte, minuscules, sans espace ; sinon rien.
+  const K_EMAIL = N(['email', 'mail', 'emailaddress', 'accountemail', 'vintedemail', 'loginemail', 'useremail']);
+  const RE_EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/;
+  const emailDe = (v) => { if (typeof v !== 'string') return ''; const t = v.trim().toLowerCase(); return t.length <= 254 && !/\s/.test(t) && RE_EMAIL.test(t) ? t : ''; };
+  const K_PNOM = N(['name', 'title', 'label', 'nom', 'displayname']);
+  const K_PADR = N(['address', 'fulladdress', 'adresse', 'formattedaddress']);
+  const RE_VEND = /^(?:seller|sell|sold|sale|sales|vendeur|vendeuse|vente|ventes)$/i;
+  const RE_ACH = /^(?:buyer|buy|bought|purchase|purchases|purchased|acheteur|acheteuse|achat|achats)$/i;
+  const RE_CTX_ACHAT = /purchas|achat|bought/i;
+  const RE_CTX_CMD = /order|purchas|achat|commande/i;
+  const RE_CTX_COMPTES = /accounts|comptes|vinted_?accounts|(?:^|\/)account\/list/i;
+  const RE_CTX_CONV = /conversation|inbox|message|thread|chat/i;
+  const RE_INDICE = /transaction|tracking|purchase|achat|order|parcel|shipment/i;
+  const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
+  const txt = (v, max) => (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)) ? String(v).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+  const chiffres = (v, a = 5, b = 20) => { const t = typeof v === 'number' && Number.isSafeInteger(v) ? String(v) : typeof v === 'string' ? v.trim() : ''; return new RegExp(`^\\d{${a},${b}}$`).test(t) ? t : ''; };
+  const objet = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const pseudoDe = (v) => { const t = txt(v, 40); return RE_PSEUDO.test(t) && !/@/.test(t) ? t : ''; };
+  // Une valeur sous l'un des noms, dans l'objet ou ses branches permises (profondeur bornée, jamais une branche INTERDIT).
+  function prendre(o, noms, prof = 3, scalaire = false) {
+    let file = [o];
+    for (let p = 0; p <= prof && file.length; p++) {
+      const suite = [];
+      for (const x of file) {
+        for (const k of Object.keys(x)) {
+          const nk = NK(k), v = x[k];
+          if (noms.has(nk) && v != null && v !== '' && !(scalaire && typeof v === 'object')) return { v, ou: x };
+          if (INTERDIT.test(nk) || K_POINT.has(nk) || K_COMPTE.has(nk)) continue;
+          if (objet(v)) suite.push(v);
+          else if (Array.isArray(v) && v.length && objet(v[0]) && /^(?:items?|photos?|images?|parcels?|shipments?)$/.test(nk)) suite.push(v[0]);
+        }
+      }
+      file = suite;
+    }
+    return null;
+  }
+  // Des euros ⇒ centimes ; `entier` vrai quand la valeur était un nombre ENTIER (euros ou centimes : pas su).
+  const centimesDe = (v, enCentimes) => {
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      const a = Math.abs(v);
+      if (enCentimes) return Number.isSafeInteger(a) ? { c: a, entier: false } : null;
+      return { c: Math.round(a * 100), entier: Number.isInteger(a) };
+    }
+    if (typeof v !== 'string') return null;
+    let t = v.replace(/[\s  €]|eur(?:os?)?/gi, '').replace(/^[-−]/, '');
+    if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); else t = t.replace(',', '.');
+    if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+    const c = enCentimes ? Number(t) : Math.round(Number(t) * 100);
+    return Number.isSafeInteger(c) ? { c, entier: false } : null;
+  };
+  const deviseDe = (v) => { const t = txt(v, 8).toUpperCase(); return t === '€' || t === 'EURO' || t === 'EUROS' ? 'EUR' : /^[A-Z]{3}$/.test(t) ? t : ''; };
+  // Un montant : { c, devise, entier } — la devise de l'objet montant, sinon celle posée à côté (même objet).
+  function montant(o, noms, nomsC) {
+    const lire = (r, enC) => {
+      if (!r) return null;
+      let v = r.v, devise = '';
+      if (objet(v)) {
+        const d = Object.keys(v).find((k) => K_DEVISE.has(NK(k))); devise = d ? deviseDe(v[d]) : '';
+        const ac = Object.keys(v).find((k) => /^(?:amountcents|cents|valuecents)$/.test(NK(k)));
+        if (ac) { const c = centimesDe(v[ac], true); return c == null ? null : { c: c.c, devise, entier: false }; }
+        const a = Object.keys(v).find((k) => K_MONTANT.has(NK(k))); v = a ? v[a] : undefined;
+      }
+      if (!devise && r.ou) { const d = Object.keys(r.ou).find((k) => K_DEVISE.has(NK(k))); devise = d ? deviseDe(r.ou[d]) : ''; }
+      if (!devise && typeof v === 'string' && /€/.test(v)) devise = 'EUR';
+      const c = centimesDe(v, enC);
+      return c == null ? null : { c: c.c, devise, entier: c.entier };
+    };
+    return lire(prendre(o, noms, 2), false) || (nomsC ? lire(prendre(o, nomsC, 2), true) : null);
+  }
+  const dateDe = (v) => {
+    if (typeof v === 'number' && Number.isFinite(v) && v > 1e9) { const ms = v < 1e11 ? v * 1000 : v; const d = new Date(ms); return isNaN(d.getTime()) ? '' : d.toISOString(); }
+    const s = txt(v, 40);
+    if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return '';
+    const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + 'T12:00:00Z' : s);
+    return Number.isFinite(ms) ? new Date(ms).toISOString() : '';
+  };
+  const urlPhoto = (v) => {
+    if (Array.isArray(v)) v = v[0];
+    if (objet(v)) { const k = Object.keys(v).find((x) => /^(?:url|fullsizeurl|src|href|thumbnailurl)$/.test(NK(x))); v = k ? v[k] : ''; }
+    const t = typeof v === 'string' ? v.trim() : '';
+    return /^https:\/\/[^\s"'<>]{4,600}$/i.test(t) ? t : '';
+  };
+  const texteDe = (v, max) => { if (objet(v)) { const k = Object.keys(v).find((x) => K_PNOM.has(NK(x)) || /^(?:code|slug)$/.test(NK(x))); v = k ? v[k] : ''; } return txt(v, max); };
+  const MORCEAUX = ['street', 'street1', 'line1', 'address1', 'addressline1', 'rue', 'zip', 'zipcode', 'postalcode', 'postcode', 'codepostal', 'city', 'ville', 'town'];
+  const morceaux = (a) => MORCEAUX.map((n) => Object.keys(a).find((y) => NK(y) === n)).filter(Boolean).map((y) => txt(a[y], 80)).filter(Boolean).join(' ');
+  // Le point relais : SEULEMENT sous une branche « point relais » (jamais l'adresse de livraison d'une personne).
+  function pointDe(o) {
+    let file = [o];
+    for (let p = 0; p <= 3 && file.length; p++) {
+      const suite = [];
+      for (const x of file) for (const k of Object.keys(x)) {
+        const nk = NK(k), v = x[k];
+        if (K_POINT.has(nk) && v != null) {
+          if (typeof v === 'string') return { nom: txt(v, 120), adr: '' };
+          if (!objet(v)) continue;
+          const kn = Object.keys(v).find((y) => K_PNOM.has(NK(y)));
+          const ka = Object.keys(v).find((y) => K_PADR.has(NK(y)));
+          const adr = ka && typeof v[ka] === 'string' ? txt(v[ka], 200) : ka && objet(v[ka]) ? txt(morceaux(v[ka]), 200) : txt(morceaux(v), 200);
+          return { nom: kn ? txt(v[kn], 120) : '', adr };
+        }
+        if (INTERDIT.test(nk) || K_COMPTE.has(nk)) continue;
+        if (objet(v)) suite.push(v);
+      }
+      file = suite;
+    }
+    const n = prendre(o, N(['pickuppointname', 'relaypointname', 'pointrelaisname', 'pickupname']), 2);
+    const a = prendre(o, N(['pickuppointaddress', 'relaypointaddress', 'pickupaddress']), 2);
+    return n || a ? { nom: n ? txt(n.v, 120) : '', adr: a ? txt(a.v, 200) : '' } : null;
+  }
+  // Un compte (le sien, dans l'outil) : pseudo, identifiant VINTED, état — rien d'autre n'est lu.
+  function compteObjet(v) {
+    if (!objet(v)) return null;
+    let pseudo = '', id = '', etat = '', email = '';
+    for (const k of Object.keys(v)) {
+      const nk = NK(k);
+      if (!pseudo && K_LOGIN.has(nk)) pseudo = pseudoDe(v[k]);
+      else if (!id && K_UID.has(nk)) id = chiffres(v[k], 1, 20);
+      else if (!email && K_EMAIL.has(nk)) email = emailDe(v[k]);
+      else if (!etat && (nk === 'status' || nk === 'state' || nk === 'statut') && typeof v[k] === 'string') etat = txt(v[k], 30);
+    }
+    return pseudo || id ? { pseudo, id, etat, email } : null;
+  }
+  // Le compte d'ACHAT d'un achat : seulement sa branche `account` (ou `account_login`…), au premier niveau.
+  function compteDe(o) {
+    for (const k of Object.keys(o)) {
+      const nk = NK(k), v = o[k];
+      if (K_COMPTE.has(nk) && objet(v)) {
+        const c = compteObjet(v) || {};
+        // Dans la branche du compte, l'`id` est celui du compte chez Vinted seulement si un nom Vinted le dit (K_UID).
+        return { login: c.pseudo || '', id: c.id || '', email: c.email || '' };
+      }
+      if (K_COMPTE.has(nk) && typeof v === 'string') return { login: pseudoDe(v), id: '' };
+    }
+    const l = prendre(o, N(['accountlogin', 'accountname', 'accountusername', 'accountpseudo']), 1);
+    const i = prendre(o, N(['accountid', 'vintedaccountid', 'accountvinteduserid']), 1);
+    const e = prendre(o, N(['accountemail']), 1);
+    return { login: l ? pseudoDe(l.v) : '', id: i ? chiffres(i.v, 1, 20) : '', email: e ? emailDe(e.v) : '' };
+  }
+  // Un objet ⇒ { rec } (un achat sûr), { ecarte: raison }, ou null (pas un achat qui se dit).
+  function achatDe(o, ctxApi, ctxPage) {
+    let tx = '';
+    for (const k of Object.keys(o)) if (K_TX.has(NK(k))) { tx = chiffres(o[k]); if (tx) break; }
+    if (!tx && objet(o.transaction) && RE_CTX_CMD.test(ctxApi)) tx = chiffres(o.transaction.id);
+    const items = [];
+    for (const k of Object.keys(o)) if (K_ITEM.has(NK(k))) { const i = chiffres(o[k], 4, 20); if (i && !items.includes(i)) items.push(i); }
+    if (objet(o.item)) { const i = chiffres(o.item.id, 4, 20); if (i && !items.includes(i)) items.push(i); }
+    for (const k of Object.keys(o)) if (K_ITEMS.has(NK(k)) && Array.isArray(o[k])) for (const x of o[k].slice(0, 20)) { const i = chiffres(x, 4, 20); if (i && !items.includes(i)) items.push(i); }
+    if (!tx && !items.length) return null;
+    let role = '';
+    for (const k of Object.keys(o)) if (K_ROLE.has(NK(k)) && typeof o[k] === 'string') { role = o[k].trim(); break; }
+    if (RE_VEND.test(role)) return { ecarte: 'vente' };
+    // Un article SEUL (sans n° de transaction) n'est un achat que si l'API ou les clés le disent (jamais la page seule :
+    // une page « Achats » charge aussi des listes d'articles à vendre).
+    const achatDit = RE_ACH.test(role) || RE_CTX_ACHAT.test(ctxApi) || (tx && RE_CTX_ACHAT.test(ctxPage));
+    if (!achatDit) return { ecarte: 'pas-un-achat' };
+    const prix = montant(o, K_PRIX, K_PRIX_C), total = montant(o, K_TOTAL, K_TOTAL_C);
+    const dv = prendre(o, K_DEVISE, 0);
+    const deviseAchat = dv ? deviseDe(dv.v) : '';
+    const devises = [prix, total].filter(Boolean).map((m) => m.devise || deviseAchat);
+    if (devises.some((d) => d && d !== 'EUR')) return { ecarte: 'autre-devise' };
+    const prot = montant(o, K_PROT), port = montant(o, K_PORT);
+    const eur = (m) => (m && (!(m.devise || deviseAchat) || (m.devise || deviseAchat) === 'EUR') ? m.c : null);
+    // Un montant est SÛR s'il porte « EUR » (ou €) et n'est pas un nombre entier ambigu ; sinon il n'est que montré.
+    const incertain = [prix, total].filter(Boolean).some((m) => m.entier || !(m.devise || deviseAchat));
+    const g = (noms, f, prof = 3, s = true) => { const r = prendre(o, noms, prof, s); return r ? f(r.v) : ''; };
+    let nb = 0; { const r = prendre(o, K_NB, 2); if (r && Number.isInteger(Number(r.v)) && Number(r.v) > 0 && Number(r.v) < 1000) nb = Number(r.v); }
+    if (!nb && Array.isArray(o.items) && o.items.length > 1) nb = o.items.length;
+    const pt = pointDe(o) || {};
+    const cpt = compteDe(o);
+    const rec = {
+      cle: tx ? 'tx:' + tx : 'item:' + items[0], tx, items,
+      compte: cpt.login, compteId: cpt.id,
+      role: RE_ACH.test(role) ? 'acheteur' : '',
+      titre: g(K_TITRE, (v) => txt(v, 200)),
+      tailles: (() => { const t = g(K_TAILLE, (v) => texteDe(v, 20), 3, false); return t ? [t] : []; })(),
+      photo: g(K_PHOTO, urlPhoto, 3, false),
+      nb: nb || 1,
+      prixC: eur(prix), totalC: eur(total), protectionC: eur(prot), portC: eur(port), devise: 'EUR',
+      montantIncertain: incertain || undefined,
+      formulation: g(K_FORMULATION, (v) => txt(v, 160)), statut: g(K_STATUT, (v) => (typeof v === 'string' ? txt(v, 80) : '')), groupe: g(K_GROUPE, (v) => (typeof v === 'string' ? txt(v, 60) : ''), 1),
+      codeStatut: g(K_CODE_STATUT, (v) => (typeof v === 'string' && /^[A-Za-z][A-Za-z0-9_-]{1,39}$/.test(v.trim()) ? v.trim() : ''), 1),
+      statutCode: g(K_CODE_VINTED, (v) => { const n = typeof v === 'number' ? v : /^\d{3}$/.test(String(v).trim()) ? Number(String(v).trim()) : NaN; return Number.isInteger(n) && n >= 100 && n <= 999 ? n : ''; }, 1),
+      commandee: g(K_COMMANDEE, dateDe, 1), expediee: g(K_EXPEDIEE, dateDe), disponible: g(K_DISPO, dateDe), livree: g(K_LIVREE, dateDe), limite: g(K_LIMITE, dateDe),
+      transporteur: g(K_TRANSP, (v) => texteDe(v, 60), 3, false),
+      suivi: g(K_SUIVI, (v) => { const t = txt(v, 40).replace(/\s+/g, '').toUpperCase(); return /^[A-Z0-9-]{6,40}$/.test(t) ? t : ''; }),
+      point: pt.nom || '', adressePoint: pt.adr || '',
+      codeRetrait: g(K_CODE, (v) => { const t = txt(objet(v) ? v.code : v, 30); return /^[A-Za-z0-9]{3,24}$/.test(t) ? t : ''; }, 3, false),
+      conv: g(K_CONV, (v) => chiffres(v, 5, 20), 2),
+    };
+    if (!tx) delete rec.tx;
+    for (const k of Object.keys(rec)) if (rec[k] === '' || rec[k] == null || (Array.isArray(rec[k]) && !rec[k].length)) delete rec[k];
+    return { rec, compteEmail: cpt.email || '' };
+  }
+  // Toute la réponse : achats (un achat n'est pas cherché DANS un achat), comptes, liens conversation ⇒ transaction.
+  function capterDe(d, cheminApi) {
+    const recs = [], comptes = [], convs = [], ecartes = {};
+    let noeuds = 0;
+    const page = String(location.pathname || '');
+    const ctxComptes = RE_CTX_COMPTES.test(cheminApi);
+    const walk = (x, cles, prof, sousComptes) => {
+      if (noeuds++ > 20000 || prof > 9 || recs.length >= 500) return;
+      if (Array.isArray(x)) { for (const e of x.slice(0, 1000)) if (e && typeof e === 'object') walk(e, cles, prof + 1, sousComptes); return; }
+      if (!objet(x)) return;
+      const ctxApi = cles.join('/') + ' ' + cheminApi;
+      const r = achatDe(x, ctxApi, page);
+      if (r && r.rec) { recs.push(r.rec); if (r.rec.compte || r.rec.compteId) comptes.push({ pseudo: r.rec.compte || '', id: r.rec.compteId || '', etat: '', email: r.compteEmail || '' }); return; }
+      if (r && r.ecarte) { ecartes[r.ecarte] = (ecartes[r.ecarte] || 0) + 1; return; }
+      if (sousComptes && comptes.length < 500) { const c = compteObjet(x); if (c && c.pseudo) { comptes.push(c); return; } }
+      for (const k of Object.keys(x)) {
+        const nk = NK(k), v = x[k];
+        if (!v || typeof v !== 'object') continue;
+        // La liste des COMPTES de l'outil (sous « accounts / comptes ») : chaque entrée est un compte, rien d'autre n'est lu.
+        if (/^(?:accounts|comptes|vintedaccounts)$/.test(nk)) { walk(v, cles, prof + 1, true); continue; }
+        if (INTERDIT.test(nk)) continue;
+        walk(v, cles.concat(/^[A-Za-z_]{1,40}$/.test(k) ? [k] : []), prof + 1, false);
+      }
+    };
+    try { walk(d, [], 0, ctxComptes); } catch (_) {}
+    // Les conversations : le seul lien n° de transaction ⇒ n° de conversation (aucun message, aucun pseudo).
+    if (RE_CTX_CONV.test(cheminApi) || RE_CTX_CONV.test(page)) {
+      let n2 = 0;
+      const walkC = (x, prof) => {
+        if (n2++ > 20000 || prof > 6 || convs.length >= 500) return;
+        if (Array.isArray(x)) { for (const e of x.slice(0, 1000)) walkC(e, prof + 1); return; }
+        if (!objet(x)) return;
+        let tx = '', conv = '';
+        for (const k of Object.keys(x)) { const nk = NK(k); if (!tx && K_TX.has(nk)) tx = chiffres(x[k]); if (!conv && (K_CONV.has(nk) || (nk === 'id' && RE_CTX_CONV.test(cheminApi)))) conv = chiffres(x[k]); }
+        if (!tx && objet(x.transaction)) tx = chiffres(x.transaction.id);
+        if (tx && conv && tx !== conv) { convs.push({ cle: 'tx:' + tx, conv }); return; }
+        for (const k of Object.keys(x)) { if (/^(?:messages?|body|text|content)$/.test(NK(k))) continue; const v = x[k]; if (v && typeof v === 'object') walkC(v, prof + 1); }
+      };
+      try { walkC(d, 0); } catch (_) {}
+    }
+    return { recs, comptes, convs, ecartes };
+  }
+  const connus = new Map();   // n° de suivi / n° de transaction ⇒ clé (pour le complément lu à l'écran)
+  const inconnuesVues = new Set();
+  function capter(d, cheminApi) {
+    const { recs, comptes, convs, ecartes } = capterDe(d, cheminApi);
+    let inconnue = '';
+    if (!recs.length && !comptes.length && !convs.length && (RE_INDICE.test(cheminApi) || RE_CTX_COMPTES.test(cheminApi))) {
+      // La réponse parle d'achats ou de comptes, mais rien de SÛR n'en sort : son chemin réduit, une fois.
+      if (!inconnuesVues.has(cheminApi) && inconnuesVues.size < 20) { inconnuesVues.add(cheminApi); inconnue = cheminApi; }
+    }
+    if (!recs.length && !comptes.length && !convs.length && !Object.keys(ecartes).length && !inconnue) return;
+    for (const r of recs) { if (r.tx) connus.set(r.tx, r.cle); if (r.suivi) connus.set(r.suivi, r.cle); }
+    for (const c of comptes) if (c.pseudo && comptesConnus.size < 500) comptesConnus.add(c.pseudo);
+    const complements = convs;
+    for (let i = 0; i < Math.max(1, recs.length); i += 100) {
+      window.postMessage({ [ETIQ_A]: 1, achats: recs.slice(i, i + 100), comptes: i === 0 ? comptes.slice(0, 500) : [], complements: i === 0 ? complements.slice(0, 200) : [], ecartes: i === 0 ? ecartes : {}, inconnue: i === 0 ? inconnue : '' }, location.origin);
+    }
+    if (recs.length) planifierEcran();
+  }
+  // ── (2) LA PAGE AFFICHÉE (secours, lecture seule, aucun clic) ────────────────────────────────────────────────────────
+  // Julien (7 déc.) : « ça doit tout lire, même visuellement : les photos des achats, les numéros de suivi, le prix ».
+  // Une RANGÉE (tr, [role=row], li, article, [data-row]) n'est un achat que si ELLE porte son identité Vinted : un lien
+  // vers l'article (`vinted.xx/items/{id}`) ou la transaction (`…/transactions/{n°}`), ou un attribut data-* nommé
+  // transaction / item avec des chiffres. Sinon elle ne fait que COMPLÉTER un achat déjà identifié, par une identité
+  // EXACTE écrite dans la rangée (son n° de transaction ou de suivi, et un seul) ; sinon rien (comptée « sans identité »).
+  // Ce qui en est tiré : la photo (adresse https de l'image), le titre (texte de son lien), un prix « 25,63 € » (montré,
+  // jamais posé comme prix d'achat : `montantIncertain`), le transporteur et le n° de suivi (lien vers la page du
+  // transporteur), le statut (mots connus), « Dépassé », un code de retrait écrit après « code ». Les COMPTES : un lien
+  // vers un profil Vinted (`/member/{id}-{pseudo}`) dans une rangée de la page Comptes, et l'état écrit (Actif,
+  // Quarantaine, Inactif) ; jamais un e-mail (un texte avec « @ » n'est jamais lu comme un pseudo).
+  const RE_LIEN_ITEM = /^https?:\/\/(?:[a-z0-9-]+\.)*vinted\.[a-z.]{2,6}\/(?:[a-z]{2}\/)?items\/(\d{4,20})(?:[-/?#]|$)/i;
+  const RE_LIEN_TX = /\/transactions?\/(\d{5,20})(?:[/?#]|$)/i;
+  const RE_LIEN_MEMBRE = /^https?:\/\/(?:[a-z0-9-]+\.)*vinted\.[a-z.]{2,6}\/(?:[a-z]{2}\/)?member\/(\d{1,20})(?:-([\p{L}\p{N}._-]{2,40}))?(?:[/?#]|$)/iu;
+  const TRANSPORTEURS = [
+    [/mondialrelay\./i, 'Mondial Relay'], [/chronopost\./i, 'Chronopost'], [/relaiscolis\./i, 'Relais Colis'], [/vintedgo\.|vinted-go/i, 'Vinted Go'],
+    [/colissimo\.|laposte\./i, 'Colissimo'], [/dpd\./i, 'DPD'], [/inpost\./i, 'InPost'], [/ups\.com/i, 'UPS'], [/gls-/i, 'GLS'], [/brt\.it/i, 'BRT'], [/poste\.it/i, 'Poste Italiane'], [/hermes|evri\./i, 'Evri'],
+  ];
+  // 5.577 (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») LE STATUT AFFICHÉ : le
+  // texte ENTIER d'un badge de la rangée (un élément court), égal à un libellé connu — jamais un mot cherché dans la
+  // phrase (un titre « … terminée » ne dit rien). La table est celle de src/kopsEtats.js `LIBELLES` (audit-kops-capte
+  // vérifie qu'elle n'en sort pas) ; c'est l'app qui en tire l'état.
+  const LIBELLES_ETAT = new Set(['en cours', 'commande en cours', 'in progress', 'pending', 'paiement en attente', 'en attente de paiement',
+    'payee', 'paye', 'payees', 'paid', 'paiement valide', 'preparation', 'en preparation', 'a expedier',
+    'expediee', 'expedie', 'expediees', 'envoyee', 'envoye', 'shipped', 'colis expedie', 'colis envoye',
+    'en transit', 'en livraison', 'in transit', 'in delivery', 'en route', 'colis en transit',
+    'pret a retirer', 'prets a retirer', 'a retirer', 'ready for pickup', 'ready to pick up', 'disponible au point relais', 'colis disponible au point relais', 'au point relais',
+    'livree', 'livre', 'livrees', 'delivered', 'a valider', 'commande livree',
+    'terminee', 'terminees', 'termine', 'completed', 'finalisee', 'commande finalisee',
+    'annulee', 'annulees', 'annule', 'cancelled', 'canceled', 'commande annulee', 'paiement echoue',
+    'remboursee', 'remboursees', 'rembourse', 'refunded', 'commande remboursee',
+    'retour', 'retours', 'retour en cours', 'retour initie', 'return', 'returned item',
+    'litige', 'litiges', 'en litige', 'litige en cours', 'dispute', 'suspendue',
+    'non reclamee', 'non reclamees', 'non reclame', 'not collected', 'unclaimed', 'commande non reclamee', 'retournee a l expediteur']);
+  const normLib = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  // Le badge d'état d'un élément : UN seul libellé connu distinct parmi ses éléments courts ; deux différents ⇒ rien.
+  function badgeEtat(el) {
+    const vus = new Map();
+    try {
+      for (const n of [el, ...Array.from(el.querySelectorAll('span, div, td, p, small, b, strong, em, mark, label, [class*="badge"], [class*="status"], [class*="chip"], [class*="tag"]')).slice(0, 400)]) {
+        const t = txt(n.innerText || n.textContent || '', 60);
+        if (!t || t.length > 40) continue;
+        const k = normLib(t);
+        if (LIBELLES_ETAT.has(k)) vus.set(k, t);
+      }
+    } catch (_) {}
+    return vus.size === 1 ? [...vus.values()][0] : '';
+  }
+  // L'onglet ACTIF de la liste (« Annulées », « Prêt à retirer »…) : un libellé connu, sinon rien (« Toutes » ne dit rien).
+  function ongletActifEtat() {
+    try {
+      const a = Array.from(document.querySelectorAll('[role="tab"][aria-selected="true"], [role="tablist"] [aria-current="page"], [role="tablist"] [data-state="active"]')).slice(0, 4);
+      const ks = new Set(); let lu = '';
+      for (const el of a) { const t = txt(el.innerText || el.textContent || '', 60).replace(/\s*\d+$/, '').trim(); if (LIBELLES_ETAT.has(normLib(t))) { ks.add(normLib(t)); lu = t; } }
+      return ks.size === 1 ? lu : '';
+    } catch (_) { return ''; }
+  }
+  const ETATS_COMPTE = /\b(actif|active|quarantaine|quarantine|inactif|inactive|suspendu|suspended)\b/i;
+  const idsData = (el) => {
+    const out = { tx: '', item: '' };
+    try {
+      for (const n of [el, ...Array.from(el.querySelectorAll('[data-transaction-id],[data-transaction],[data-tx],[data-item-id],[data-item]')).slice(0, 20)]) {
+        for (const a of Array.from(n.attributes || [])) {
+          const k = a.name.toLowerCase(), v = String(a.value || '').trim();
+          if (!/^data-/.test(k) || !/^\d{4,20}$/.test(v)) continue;
+          if (!out.tx && /transaction|(?:^|-)tx(?:-|$)/.test(k) && v.length >= 5) out.tx = v;
+          else if (!out.item && /item/.test(k)) out.item = v;
+        }
+      }
+    } catch (_) {}
+    return out;
+  };
+  const liensDe = (el) => { try { return Array.from(el.querySelectorAll('a[href]')).slice(0, 30).map((a) => ({ href: String(a.href || ''), texte: txt(a.textContent || '', 200) })); } catch (_) { return []; } };
+  const comptesConnus = new Set();
+  function rangeeAchat(el, t, liens) {
+    let tx = '', item = '', titre = '';
+    for (const l of liens) {
+      const mi = RE_LIEN_ITEM.exec(l.href); if (mi && !item) { item = mi[1]; titre = l.texte; }
+      const mt = /vinted\./i.test(l.href) && RE_LIEN_TX.exec(l.href); if (mt && !tx) tx = mt[1];
+    }
+    const d = idsData(el); tx = tx || d.tx; item = item || d.item;
+    // Une rangée qui porte DEUX articles ou deux transactions est un conteneur (la liste entière) : aucune identité.
+    const tous = new Set(); for (const l of liens) { const a = RE_LIEN_ITEM.exec(l.href); if (a) tous.add('i' + a[1]); const b = /vinted\./i.test(l.href) && RE_LIEN_TX.exec(l.href); if (b) tous.add('t' + b[1]); }
+    if ([...tous].filter((x) => x[0] === 'i').length > 1 || [...tous].filter((x) => x[0] === 't').length > 1) { tx = ''; item = ''; }
+    let transporteur = '', suivi = '';
+    for (const l of liens) {
+      const tr = TRANSPORTEURS.find(([re]) => re.test(l.href)); if (!tr) continue;
+      transporteur = tr[1];
+      const n = /^[A-Z0-9-]{6,40}$/i.test(l.texte.replace(/\s|↗/g, '')) ? l.texte.replace(/\s|↗/g, '').toUpperCase() : '';
+      let q = ''; try { const u = new URL(l.href); for (const [k, v] of u.searchParams) if (/exp|track|suivi|parcel|colis|shipment|code|number|id/i.test(k) && /^[A-Z0-9-]{6,40}$/i.test(v)) { q = v.toUpperCase(); break; } } catch (_) {}
+      suivi = n || q; break;
+    }
+    const img = (() => { try { const i = el.querySelector('img[src^="https://"]'); return i ? urlPhoto(i.getAttribute('src')) : ''; } catch (_) { return ''; } })();
+    const mp = /(\d{1,5}(?:[.,]\d{1,2})?)\s?€/.exec(t);
+    const statut = badgeEtat(el);
+    const depasse = /(?:^|[^\p{L}])(?:dépassé|depasse|expired|overdue)(?![\p{L}])/iu.test(t);
+    const mc = /(?:code(?:\s+de\s+retrait)?|pickup\s+code)\s*[:：]?\s*([A-Z0-9]{4,12})\b/i.exec(t);
+    const mdate = /\b(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/.exec(t);
+    // Le compte : seulement le pseudo EXACT d'un compte déjà lu, s'il est le seul écrit dans la rangée.
+    const mots = new Set(t.split(/[\s,·|]+/).filter((x) => comptesConnus.has(x)));
+    return { tx, item, titre, transporteur, suivi, photo: img, prix: mp ? mp[1] : '', statut, depasse, code: mc ? mc[1] : '', date: mdate ? `${mdate[3]}-${mdate[2]}-${mdate[1]}T${mdate[4] || '12'}:${mdate[5] || '00'}:00` : '', compte: mots.size === 1 ? [...mots][0] : '' };
+  }
+  let tEcran = 0, nEcran = 0;
+  function planifierEcran() { if (tEcran || nEcran >= 300) return; tEcran = setTimeout(() => { tEcran = 0; nEcran++; lireEcran(); }, 1500); }
+  function lireEcran() {
+    try {
+      if (typeof document === 'undefined' || !document.querySelectorAll) return;
+      const page = String(location.pathname || '');
+      const pageAchats = RE_CTX_ACHAT.test(page) || RE_CTX_CMD.test(page);
+      const pageComptes = RE_CTX_COMPTES.test(page);
+      const achats = [], complements = [], comptes = [];
+      let sansIdentite = 0;
+      for (const el of Array.from(document.querySelectorAll('tr, [role="row"], li, article, [data-row]')).slice(0, 2000)) {
+        if (el.closest && el.closest('[role="dialog"], [aria-modal="true"], [data-vrm-parcours]')) continue;   // la fenêtre d'une commande : lue à part
+        const t = txt(el.innerText || el.textContent || '', 1500);
+        if (!t || t.length >= 1500) continue;
+        const liens = liensDe(el);
+        if (pageComptes) {
+          for (const l of liens) {
+            const m = RE_LIEN_MEMBRE.exec(l.href); if (!m) continue;
+            const et = ETATS_COMPTE.exec(t);
+            // 5.577 : l'e-mail affiché sur la rangée DU COMPTE — une seule adresse sur la rangée, sinon rien (deux = on ne sait pas laquelle).
+            const em = Array.from(new Set((t.match(/[^\s@<>()\[\],;:"']{1,64}@[^\s@<>()\[\],;:"']{3,190}/g) || []).map(emailDe).filter(Boolean)));
+            comptes.push({ pseudo: m[2] && !/@/.test(m[2]) ? m[2] : '', id: m[1], etat: et ? et[1] : '', email: em.length === 1 ? em[0] : '' });
+            break;
+          }
+          continue;
+        }
+        if (!pageAchats) continue;
+        const r = rangeeAchat(el, t, liens);
+        if (r.tx || r.item) {
+          const rec = { cle: r.tx ? 'tx:' + r.tx : 'item:' + r.item, source: 'page', devise: 'EUR', nb: 1 };
+          if (r.tx) rec.tx = r.tx; if (r.item) rec.items = [r.item];
+          if (r.titre) rec.titre = r.titre; if (r.photo) rec.photo = r.photo;
+          if (r.prix) { const c = centimesDe(r.prix, false); if (c) { rec.prixC = c.c; rec.montantIncertain = true; } }
+          if (r.transporteur) rec.transporteur = r.transporteur; if (r.suivi) rec.suivi = r.suivi;
+          if (r.statut) rec.statut = r.statut; if (r.date) rec.commandee = r.date; if (r.compte) rec.compte = r.compte;
+          { const g = ongletActifEtat(); if (g) rec.groupe = g; }
+          if (r.code) rec.codeRetrait = r.code;
+          if (r.depasse) rec.depasse = true;
+          achats.push(rec);
+          if (r.tx) connus.set(r.tx, rec.cle); if (r.suivi) connus.set(r.suivi, rec.cle);
+          continue;
+        }
+        // Pas d'identité à elle : une identité EXACTE déjà connue (n° de transaction ou de suivi), une seule.
+        const cles = new Set(t.split(/[^A-Za-z0-9-]+/).map((x) => x.toUpperCase()).filter((x) => connus.has(x)).map((x) => connus.get(x)));
+        if (cles.size !== 1) { if (r.suivi || r.prix || r.photo) sansIdentite++; continue; }
+        const c = { cle: [...cles][0] };
+        if (r.depasse) c.depasse = true;
+        if (r.code && !connus.has(r.code.toUpperCase())) c.codeRetrait = r.code;
+        if (r.photo) c.photo = r.photo;
+        if (r.suivi && r.transporteur) { c.suivi = r.suivi; c.transporteur = r.transporteur; }
+        if (Object.keys(c).length > 1) complements.push(c);
+      }
+      // La FENÊTRE d'une commande ouverte (role=dialog) : son identité à ELLE (un seul lien d'article / de transaction, un
+      // attribut data-*, sinon un seul n° déjà connu écrit dedans) ⇒ son code de retrait, son suivi ; rien d'autre.
+      if (pageAchats) {
+        for (const dlg of Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"]')).slice(0, 5)) {
+          if (dlg.closest && dlg.closest('[data-vrm-parcours]')) continue;
+          const ids = new Set(); const ld = liensDe(dlg);
+          for (const l of ld) { const mi = RE_LIEN_ITEM.exec(l.href); if (mi) ids.add('item:' + mi[1]); const mt = /vinted\./i.test(l.href) && RE_LIEN_TX.exec(l.href); if (mt) ids.add('tx:' + mt[1]); }
+          const dd = idsData(dlg); if (dd.tx) ids.add('tx:' + dd.tx); else if (dd.item) ids.add('item:' + dd.item);
+          const t = txt(dlg.innerText || dlg.textContent || '', 20000);
+          const tx1 = [...ids].filter((x) => x.startsWith('tx:'));
+          let cle = tx1.length === 1 ? tx1[0] : ids.size === 1 ? [...ids][0] : '';
+          if (!cle && !ids.size) { const k = new Set(t.split(/[^A-Za-z0-9-]+/).map((x) => x.toUpperCase()).filter((x) => connus.has(x)).map((x) => connus.get(x))); if (k.size === 1) cle = [...k][0]; }
+          if (!cle) { if (t) sansIdentite++; continue; }
+          const c = { cle };
+          const mc = /(?:code\s+de\s+retrait|pickup\s+code|code\s+de\s+collecte|code\s+de\s+retrait\s+du\s+colis)\s*[:：]?\s*([A-Z0-9]{4,12})\b/i.exec(t);
+          if (mc) c.codeRetrait = mc[1];
+          for (const l of ld) {
+            const tr = TRANSPORTEURS.find(([re]) => re.test(l.href)); if (!tr) continue;
+            let q = ''; try { const u = new URL(l.href); for (const [k, v] of u.searchParams) if (/exp|track|suivi|parcel|colis|shipment|code|number|id/i.test(k) && /^[A-Z0-9-]{6,40}$/i.test(v)) { q = v.toUpperCase(); break; } } catch (_) {}
+            const n = l.texte.replace(/\s|↗/g, ''); const su = /^[A-Z0-9-]{6,40}$/i.test(n) ? n.toUpperCase() : q;
+            if (su) { c.suivi = su; c.transporteur = tr[1]; } break;
+          }
+          if (/(?:^|[^\p{L}])(?:dépassé|depasse|expired|overdue)(?![\p{L}])/iu.test(t)) c.depasse = true;
+          if (Object.keys(c).length > 1) complements.push(c);
+        }
+      }
+      // Une commande OUVERTE : le document entier porte UNE identité (un seul lien d'article / de transaction) ⇒ son code.
+      if (pageAchats && !achats.length) {
+        const ids = new Set();
+        for (const l of liensDe(document)) { const mi = RE_LIEN_ITEM.exec(l.href); if (mi) ids.add('item:' + mi[1]); const mt = /vinted\./i.test(l.href) && RE_LIEN_TX.exec(l.href); if (mt) ids.add('tx:' + mt[1]); }
+        const tout = txt((document.body && (document.body.innerText || document.body.textContent)) || '', 20000);
+        const mc = /(?:code\s+de\s+retrait|pickup\s+code|code\s+de\s+collecte)\s*[:：]?\s*([A-Z0-9]{4,12})\b/i.exec(tout);
+        const cle = ids.size === 1 ? [...ids][0] : (() => { const k = new Set(tout.split(/[^A-Za-z0-9-]+/).map((x) => x.toUpperCase()).filter((x) => connus.has(x)).map((x) => connus.get(x))); return k.size === 1 ? [...k][0] : ''; })();
+        if (cle && mc) complements.push({ cle, codeRetrait: mc[1] });
+      }
+      if (achats.length || complements.length || comptes.length || sansIdentite) {
+        window.postMessage({ [ETIQ_A]: 1, achats: achats.slice(0, 100), comptes: comptes.slice(0, 500), complements: complements.slice(0, 200), ecartes: sansIdentite ? { 'sans-identite': sansIdentite } : {}, inconnue: '' }, location.origin);
+      }
+    } catch (_) {}
+  }
+  try {
+    if (typeof MutationObserver === 'function' && typeof document !== 'undefined') {
+      let tObs = 0;
+      const obs = new MutationObserver(() => { if (tObs) return; tObs = setTimeout(() => { tObs = 0; planifierEcran(); }, 2500); });
+      const go = () => { try { obs.observe(document.documentElement, { childList: true, subtree: true }); planifierEcran(); } catch (_) {} };
+      if (document.documentElement) go(); else document.addEventListener('DOMContentLoaded', go, { once: true });
+    }
+  } catch (_) {}
+  // Les hôtes d'AUTRES domaines que la page interroge en JSON (leur NOM seul, une fois chacun) : pour savoir où vit l'API.
+  const ailleursVus = new Set();
+  function noterAilleurs(url) {
+    try {
+      const h = new URL(String(url), location.href).hostname.toLowerCase();
+      if (!h || memeOutil(h) || ailleursVus.has(h) || ailleursVus.size >= 15 || !/^[a-z0-9.-]{3,80}$/.test(h)) return;
+      ailleursVus.add(h); window.postMessage({ [ETIQ_A]: 1, ailleurs: h }, location.origin);
+    } catch (_) {}
+  }
+  // 5.577 — WebSocket : un écouteur « message » en plus sur les sockets que la PAGE ouvre ; rien d'envoyé, la socket
+  // rendue est l'originale (même prototype, mêmes constantes).
+  try {
+    const W0 = window.WebSocket;
+    if (typeof W0 === 'function') {
+      const W = function (url, protocoles) {
+        const ws = arguments.length > 1 ? new W0(url, protocoles) : new W0(url);
+        try {
+          const u = String(url || '').replace(/^ws(s?):/i, 'http$1:');
+          ws.addEventListener('message', (ev) => { try { if (typeof ev.data === 'string') relever(u, 'WS', 200, ev.data, ''); } catch (_) {} });
+        } catch (_) {}
+        return ws;
+      };
+      W.prototype = W0.prototype;
+      for (const k of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) { try { Object.defineProperty(W, k, { value: W0[k] }); } catch (_) {} }
+      window.WebSocket = W;
+    }
+  } catch (_) {}
 
   // fetch : la réponse rendue à la page est l'ORIGINALE ; on lit un clone, après coup.
   try {

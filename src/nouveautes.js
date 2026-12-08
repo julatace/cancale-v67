@@ -30,6 +30,12 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., ext. 5.577 — « ca doit etre automatique », « si email pour dire quoi est relier a quoi », « que tout soit parfait »)
+  // (7 déc., « fait une intermediaire ») la petite « VRM Kops » : docs/passation/2026-12-07-kops-tout-capter.md
+  { id: 'kops-petite', date: '2026-12-07', titre: 'La petite extension VRM Kops', phrase: 'Elle lit Kops ; si elle s’arrête, l’extension VRM prend le relais.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  { id: 'kops-automatique', date: '2026-12-07', titre: 'Kops se lit tout seul', phrase: 'États exacts, annulées comprises, et e-mail de chaque compte relié.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (7 déc., ext. 5.577 kopscapte) docs/passation/2026-12-07-kops-tout-capter.md : comptes et achats lus sur kops.gg, par identité.
+  { id: 'kops-tout-capter', date: '2026-12-07', titre: 'Tes achats Kops arrivent dans VRM', phrase: 'Comptes et achats lus sur kops.gg, sans onglet Vinted.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.571, `repubrequetes`) Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire ».
   //  docs/passation/2026-12-07-republier-vintex.md
   { id: 'republier-par-la-page', date: '2026-12-07', titre: 'Republier par la page Vinted', phrase: 'Extension 5.576.0 : mêmes étapes, mêmes options, délais au hasard.', tab: 'extension', pour: 'tous', mode: 'tous' },
