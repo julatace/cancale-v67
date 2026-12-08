@@ -541,7 +541,8 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
                     <span className="vrm-rg-photo" aria-hidden="true">{c.photo ? <Photo src={c.photo} alt="" loading="lazy" decoding="async" draggable={false}/> : <Icon name="image" size={20}/>}</span>
                     <span className="vrm-rg-texte">
                       <span className="vrm-rg-titre">{c.num ? <b className="vrm-rg-num">N°{c.num}</b> : null}{c.titre || '—'}</span>
-                      <span className="vrm-rg-sous">{[c.site && c.site !== 'vinted' ? NOM_SITE_RG[c.site] || c.site : '', c.statut ? tr('rlf.statut.' + c.statut) : c.genre === 'vente' ? tr('glisser.vendue') : tr('glisser.enVente'), c.compte && c.compte.libelle ? c.compte.libelle : '', c.taille ? tr('faits.taille', { taille: String(c.taille).replace('.', ',') }) : '', c.sous].filter(Boolean).join(' · ')}</span>
+                      <span className="vrm-rg-sous">{/* (8 déc.) au téléphone, une ligne : le compte en dernier (ce qui distingue — taille, prix — se lit avant le « … ») */}{[c.site && c.site !== 'vinted' ? NOM_SITE_RG[c.site] || c.site : '', c.statut ? tr('rlf.statut.' + c.statut) : c.genre === 'vente' ? tr('glisser.vendue') : tr('glisser.enVente'), cote ? '' : c.compte && c.compte.libelle ? c.compte.libelle : '', c.taille ? tr('faits.taille', { taille: String(c.taille).replace('.', ',') }) : '', c.sous,
+                        cote && c.compte && c.compte.libelle ? c.compte.libelle : ''].filter(Boolean).join(' · ')}</span>
                       {accordCible(c)}
                     </span>
                     {choisi ? <span className="vrm-rg-ici" aria-hidden="true">{tr('glisser.relierIci')}</span> : null}
