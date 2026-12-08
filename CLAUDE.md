@@ -481,6 +481,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **8 déc. · VRM Kops = copieur de découverte (5.580.0.1)** : copie tout ce que Kops montre (réponses, WebSocket, instantanés), aucun calque ni requête ; import retiré · `2026-12-08-kops-copieur.md` · geste : installer, « Tout copier », envoyer le fichier.
 - **7 déc. · Stock : les portants dessinés en portants** (« les portants sont mal représentés ») : tringle par barre, montants, socle, chaque article PENDU sur un cintre avec SON N° (plusieurs par case, dans l'ordre), cintres vides = places libres, « 6/8 » par barre, dans Meubles ET l'étagère en photos ; vue seule (`src/stockV2/MeubleDessin.jsx` `Portant`, banc `stock-portants`). Le Stock 3D (`RoomPlan`) n'est rendu nulle part. Geste : aucun.
 - **7 déc. · Codes de retrait : par point relais, puis transporteur** (Achats, mode relais ; point inconnu en dernier) — `grouperParPointTransporteur`, banc `retrait-tri-point`. Geste : aucun.
 - **7 déc. · Revue boutons et textes** : 281 textes par `tr()`, J'aime Vestiaire confirmé avant l'envoi · `historique-interface-stock.md` · geste : aucun.
