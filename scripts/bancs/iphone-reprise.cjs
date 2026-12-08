@@ -488,6 +488,12 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         const champ = pg.locator(CHAMP_ANNONCES).first();
         // (27 nov., CI chargée) l'écran Annonces se charge à la demande : on attend que SON champ soit monté (15 s au plus)
         // au lieu de compter tout de suite — un comptage immédiat rendait « absent » un champ encore en chargement.
+        // (8 déc., onglets v3) Au téléphone, la recherche d'Annonces vit derrière « ⋯ » › « Rechercher » : on l'ouvre par ce geste
+        // (le jugement ne change pas : le champ doit être là, puis la recherche reprise à la réouverture).
+        if (!(await champ.isVisible().catch(() => false))) {
+          await pg.locator('.vrm-main[data-ecran="annonces"] [data-eg-actions]').first().click({ timeout: 15000 }).catch(() => {});
+          await pg.locator('[data-ad-v3-chercher]').first().click({ timeout: 5000 }).catch(() => {});
+        }
         const champLa = await champ.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
         dit(champLa, `R3 ${qui} : le champ de recherche d'Annonces est là (sinon la reprise de la recherche n'est pas jugée)`);
         if (champLa) { await champ.fill('taille'); await pg.waitForTimeout(600); await pg.evaluate(() => document.activeElement && document.activeElement.blur()); }
