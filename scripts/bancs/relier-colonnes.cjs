@@ -31,7 +31,7 @@ const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-relier-colonnes'
 fs.mkdirSync(SHOTS, { recursive: true });
 const VUES = (process.env.BANC_VUES || '390-sombre,390-clair,1512-sombre,1512-clair').split(',');
 const W = NAVIGATEUR === 'webkit';
-let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (c || !d ? '' : ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 400))); };
+let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (c || !d ? '' : ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 900))); };
 
 // TOUTES les feuilles de style de l'app, dans l'ordre de la cascade (src/main.jsx, src/stylesApp.js, src/App.jsx) : le double
 // cadre de la recherche venait d'une règle globale, un banc qui ne charge que la feuille de l'écran ne le verrait pas.
@@ -107,7 +107,7 @@ async function ouvrir(b, larg, theme) {
   await pg.addInitScript(() => { try { const P = window.VisualViewport && VisualViewport.prototype; const dh = P && Object.getOwnPropertyDescriptor(P, 'height'), dt = P && Object.getOwnPropertyDescriptor(P, 'offsetTop');
     if (dh && dh.get) { window.__vrmClavier = null; Object.defineProperty(P, 'height', { configurable: true, get() { return window.__vrmClavier == null ? dh.get.call(this) : window.__vrmClavier; } });
       Object.defineProperty(P, 'offsetTop', { configurable: true, get() { return window.__vrmClavier == null ? dt.get.call(this) : 0; } }); window.__vrmClavierPose = true; } } catch (_) {}
-    window.__vrmDecal = []; try { localStorage.clear(); } catch (_) {} try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__vrmDecal.push({ v: e.value, t: e.startTime, n: (e.sources || []).map((s) => (s.node && s.node.className) || '').join('|') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {} });
+    window.__vrmDecal = []; try { localStorage.clear(); } catch (_) {} try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__vrmDecal.push({ v: e.value, t: e.startTime, n: (e.sources || []).map((s) => ((s.node && s.node.className) || '') + ' ' + [s.previousRect, s.currentRect].map((r) => r ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(',') : '').join('→')).join('|'), etape: window.__vrmEtape || '' }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {} });
   await pg.goto('file://' + path.join(DIR, 'index.html') + '?theme=' + theme);
   await pg.locator('[data-glisser-achat]').first().waitFor({ timeout: 25000 }).catch(() => {});
   await pg.locator('[data-glisser-cible]').first().waitFor({ timeout: 15000 }).catch(() => {});
@@ -206,78 +206,97 @@ const PETITES = () => {
 
 (async () => {
   try { await construire(); } catch (e) { dit(false, 'l’écran se construit', String(e.message || e).split('\n').slice(0, 6).join(' ')); console.log(`\n${ok} contrôle(s) OK, ${ko} en échec`); process.exit(1); }
-  const b = await lancer(pw, { executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
-  for (const vue of VUES) {
-    const [larg, theme] = [Number(vue.split('-')[0]), vue.split('-')[1]];
-    const tel = larg < 900; const nom = `${vue}-${W ? 'webkit' : 'chromium'}`;
-    console.log(`\n── ${nom}`);
-    const o = await ouvrir(b, larg, theme);
-    if (o.ko) { await o.pg.screenshot({ path: path.join(SHOTS, `${nom}-ko.png`) }).catch(() => {}); dit(false, `${nom} · la feuille s'ouvre`); await o.ctx.close(); continue; }
-    const { pg, ctx, errs } = o;
-    const n = await pg.evaluate(() => ({ a: Number(document.querySelector('[data-glisser-achats]').getAttribute('data-glisser-achats')), c: Number(document.querySelector('[data-glisser-cibles]').getAttribute('data-glisser-cibles')) }));
-    dit(n.a > 1500 && n.c > 2000, `${nom} · la base réaliste est chargée (≈1 900 achats reçus, ≈2 400 ventes)`, n);
-    await pg.screenshot({ path: path.join(SHOTS, `${nom}-ouvert.png`) });
-    const M = await pg.evaluate(MESURES, PASTILLES);
-    // A
-    const cote = M.cols.length === 2 && M.cols[0][1] <= M.cols[1][0] + 1 && M.cols[0][0] >= 0 && M.cols[1][1] <= M.vw && Math.abs(M.cols[0][2] - M.cols[1][2]) <= 1;
-    dit(cote, `${nom} · A les deux colonnes côte à côte, dans l'écran`, M.cols);
-    dit(M.docW <= M.vw && !M.debordeCol && !M.cachesDeCote.length, `${nom} · A aucun débordement de côté (page, colonnes, rangées)`, { docW: M.docW, col: M.debordeCol, caches: M.cachesDeCote.slice(0, 5) });
-    // B
-    dit(!M.coupees.length, `${nom} · B aucune pastille coupée, aucun signe parasite`, M.coupees.slice(0, 6));
-    // D
-    if (tel) {
-      dit(M.vignettes > 0 && M.vignettes <= 40, `${nom} · D petites vignettes (≤ 40 px)`, M.vignettes);
-      dit(M.titres.length && M.titres.every((t) => t.l <= 2.05 && String(t.clamp) === '2' && t.ov === 'hidden'), `${nom} · D titres sur 2 lignes au plus, coupés proprement`, M.titres.slice(0, 4));
-      dit(M.metas.length && M.metas.every((l) => l <= 1.05), `${nom} · D une ligne de détails courte`, M.metas.slice(0, 6));
-    }
-    // E
-    dit(!M.longs.length, `${nom} · E aucun bloc visible de plus de 8 mots`, M.longs.slice(0, 3));
-    dit(M.noteCachee !== 'visible', `${nom} · E « sans taille lue » derrière « Pourquoi ? »`, M.noteCachee);
-    // G (avant tout geste) + C (champ actif)
-    const r0 = await pg.evaluate(REPERES);
-    const champ = pg.locator('[data-glisser-cherche="achats"] input');
-    if (tel) await champ.tap().catch(() => champ.click()); else await champ.click();
-    await pg.waitForTimeout(250);
-    const Ca = await pg.evaluate(CADRES, 'achats');
-    dit(Ca.n === 1, `${nom} · C un seul cadre autour de la recherche active (achats)`, Ca.qui);
-    await pg.keyboard.type('Adidas soezia', { delay: 15 }); await pg.waitForTimeout(400);
-    const Ca2 = await pg.evaluate(CADRES, 'achats');
-    dit(Ca2.n === 1, `${nom} · C un seul cadre, texte tapé et « effacer » visible`, Ca2.qui);
-    await pg.screenshot({ path: path.join(SHOTS, `${nom}-recherche.png`) });
-    const Cc = await pg.evaluate(CADRES, 'cibles');
-    dit(Cc.n === 1, `${nom} · C un seul cadre autour de la recherche (ventes)`, Cc.qui);
-    const r1 = await pg.evaluate(REPERES);
-    // F · le clavier (390 seulement : c'est l'iPhone)
-    if (tel) {
+  const LANCER = () => lancer(pw, { executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
+  let b = await LANCER();
+  // Une vue = une fonction : si le moteur tombe (mémoire du conteneur), la vue est REJOUÉE une fois dans un moteur neuf ; ses
+  // contrôles ne comptent que pour l'essai qui va au bout (un banc ne meurt pas, il rapporte).
+  const uneVue = async (vue) => {
+      const [larg, theme] = [Number(vue.split('-')[0]), vue.split('-')[1]];
+      const tel = larg < 900; const nom = `${vue}-${W ? 'webkit' : 'chromium'}`;
+      console.log(`\n── ${nom}`);
+      const o = await ouvrir(b, larg, theme);
+      if (o.ko) { await o.pg.screenshot({ path: path.join(SHOTS, `${nom}-ko.png`) }).catch(() => {}); dit(false, `${nom} · la feuille s'ouvre`); await o.ctx.close(); return; }
+      const { pg, ctx, errs } = o;
+      const n = await pg.evaluate(() => ({ a: Number(document.querySelector('[data-glisser-achats]').getAttribute('data-glisser-achats')), c: Number(document.querySelector('[data-glisser-cibles]').getAttribute('data-glisser-cibles')) }));
+      dit(n.a > 1500 && n.c > 2000, `${nom} · la base réaliste est chargée (≈1 900 achats reçus, ≈2 400 ventes)`, n);
+      await pg.screenshot({ path: path.join(SHOTS, `${nom}-ouvert.png`) });
+      const M = await pg.evaluate(MESURES, PASTILLES);
+      // A
+      const cote = M.cols.length === 2 && M.cols[0][1] <= M.cols[1][0] + 1 && M.cols[0][0] >= 0 && M.cols[1][1] <= M.vw && Math.abs(M.cols[0][2] - M.cols[1][2]) <= 1;
+      dit(cote, `${nom} · A les deux colonnes côte à côte, dans l'écran`, M.cols);
+      dit(M.docW <= M.vw && !M.debordeCol && !M.cachesDeCote.length, `${nom} · A aucun débordement de côté (page, colonnes, rangées)`, { docW: M.docW, col: M.debordeCol, caches: M.cachesDeCote.slice(0, 5) });
+      // B
+      dit(!M.coupees.length, `${nom} · B aucune pastille coupée, aucun signe parasite`, M.coupees.slice(0, 6));
+      // D
+      if (tel) {
+        dit(M.vignettes > 0 && M.vignettes <= 40, `${nom} · D petites vignettes (≤ 40 px)`, M.vignettes);
+        dit(M.titres.length && M.titres.every((t) => t.l <= 2.05 && String(t.clamp) === '2' && t.ov === 'hidden'), `${nom} · D titres sur 2 lignes au plus, coupés proprement`, M.titres.slice(0, 4));
+        dit(M.metas.length && M.metas.every((l) => l <= 1.05), `${nom} · D une ligne de détails courte`, M.metas.slice(0, 6));
+      }
+      // E
+      dit(!M.longs.length, `${nom} · E aucun bloc visible de plus de 8 mots`, M.longs.slice(0, 3));
+      dit(M.noteCachee !== 'visible', `${nom} · E « sans taille lue » derrière « Pourquoi ? »`, M.noteCachee);
+      // G (avant tout geste) + C (champ actif)
+      const r0 = await pg.evaluate(REPERES);
+      const champ = pg.locator('[data-glisser-cherche="achats"] input');
+      // Comme sur l'iPhone : le clavier s'ouvre PARCE QU'on a touché le champ (même geste) ; il se ferme sur « ✓ » (un toucher aussi).
       const H = 844 - 336 - 44;   // clavier français + barre ⌃⌄✓ de Safari
-      const pose = await pg.evaluate(CLAVIER, H); await pg.waitForTimeout(400);
-      const K = await pg.evaluate(SOUS_CLAVIER, H);
-      await pg.screenshot({ path: path.join(SHOTS, `${nom}-clavier.png`) });
-      dit(pose && K.feuille <= H + 1 && !K.caches.length, `${nom} · F clavier ouvert : rien de caché dessous (feuille ${K.feuille} ≤ ${H})`, K.caches.slice(0, 6));
-      // le fond de la liste des achats s'atteint au-dessus du clavier
-      const bas = await pg.evaluate((h) => { const l = document.querySelector('.vrm-rg-achats .vrm-rg-liste'); l.scrollTop = l.scrollHeight; const k = [...l.children].filter((x) => x.getBoundingClientRect().height > 0).pop(); return k ? Math.round(k.getBoundingClientRect().bottom) : 0; }, H);
-      await pg.waitForTimeout(150);
-      dit(bas > 0 && bas <= H + 1, `${nom} · F la fin de la liste s'atteint au-dessus du clavier`, bas);
-      await pg.screenshot({ path: path.join(SHOTS, `${nom}-clavier-bas.png`) });
-      await pg.evaluate(() => { const l = document.querySelector('.vrm-rg-achats .vrm-rg-liste'); l.scrollTop = 0; });
-      await pg.evaluate(CLAVIER_FERME); await pg.waitForTimeout(300);
+      let pose = false, finFen = null;
+      if (tel) { await champ.tap().catch(() => champ.click()); await pg.evaluate(() => { window.__vrmEtape = 'clavier'; }); pose = await pg.evaluate(CLAVIER, H); } else await champ.click();
+      await pg.waitForTimeout(250);
+      const Ca = await pg.evaluate(CADRES, 'achats');
+      dit(Ca.n === 1, `${nom} · C un seul cadre autour de la recherche active (achats)`, Ca.qui);
+      await pg.evaluate(() => { window.__vrmEtape = 'tape'; }); await pg.keyboard.type('Adidas soezia', { delay: 15 }); await pg.waitForTimeout(400);
+      const Ca2 = await pg.evaluate(CADRES, 'achats');
+      dit(Ca2.n === 1, `${nom} · C un seul cadre, texte tapé et « effacer » visible`, Ca2.qui);
+      await pg.screenshot({ path: path.join(SHOTS, `${nom}-recherche.png`) });
+      const Cc = await pg.evaluate(CADRES, 'cibles');
+      dit(Cc.n === 1, `${nom} · C un seul cadre autour de la recherche (ventes)`, Cc.qui);
+      const r1 = await pg.evaluate(REPERES);
+      // F · le clavier (390 seulement : c'est l'iPhone)
+      if (tel) {
+        const K = await pg.evaluate(SOUS_CLAVIER, H);
+        await pg.screenshot({ path: path.join(SHOTS, `${nom}-clavier.png`) });
+        dit(pose && K.feuille <= H + 1 && !K.caches.length, `${nom} · F clavier ouvert : rien de caché dessous (feuille ${K.feuille} ≤ ${H})`, K.caches.slice(0, 6));
+        // le fond de la liste des achats s'atteint au-dessus du clavier
+        const finT0 = await pg.evaluate(() => performance.now());
+        const bas = await pg.evaluate((h) => { const l = document.querySelector('.vrm-rg-achats .vrm-rg-liste'); l.scrollTop = l.scrollHeight; const k = [...l.children].filter((x) => x.getBoundingClientRect().height > 0).pop(); return k ? Math.round(k.getBoundingClientRect().bottom) : 0; }, H);
+        await pg.waitForTimeout(150);
+        dit(bas > 0 && bas <= H + 1, `${nom} · F la fin de la liste s'atteint au-dessus du clavier`, bas);
+        await pg.screenshot({ path: path.join(SHOTS, `${nom}-clavier-bas.png`) });
+        await pg.evaluate(() => { const l = document.querySelector('.vrm-rg-achats .vrm-rg-liste'); l.scrollTop = 0; });
+        finFen = [finT0, await pg.evaluate(() => performance.now())];
+      }
+      await pg.evaluate(() => { window.__vrmEtape = 'effacer'; }); await pg.locator('[data-glisser-cherche-effacer="achats"]').first().click().catch(() => {}); await pg.waitForTimeout(300);
+      if (tel) await pg.tap('[data-glisser-cherche="achats"] input').catch(() => {});   // le toucher sur « ✓ » (même rôle : un geste) …
+      await pg.evaluate(() => { window.__vrmEtape = 'clavier-ferme'; }); await pg.evaluate(CLAVIER_FERME);   // … ferme le clavier
+      await pg.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur()); await pg.waitForTimeout(300);
+      const r2 = await pg.evaluate(REPERES);
+      dit(JSON.stringify(r0) === JSON.stringify(r1) && JSON.stringify(r0) === JSON.stringify(r2), `${nom} · G aucun décalage (toucher, taper, clavier, effacer)`, { avant: r0, tape: r1, apres: r2 });
+      // Le SAUT d'un coup au bout de la liste (scrollTop = fin, ci-dessus) fait venir la tranche suivante : le bouton « N de plus »
+      // descend sous elle — c'est le chargement par tranches, pas un défaut ; seul ce bouton, seulement dans cette fenêtre, est écarté.
+      const decal = (await pg.evaluate(() => (window.__vrmDecal || []).filter((d) => d.t > 0)))
+        .filter((d) => !(finFen && d.t >= finFen[0] && d.t <= finFen[1] + 300 && d.n.split('|').every((x) => /^vrm-rg-plus-li /.test(x))));
+      const feuilleOuverte = await pg.evaluate(() => performance.now());
+      const cls = decal.reduce((s, d) => s + d.v, 0);
+      dit(W || cls < 0.01, `${nom} · G décalage cumulé de la page (CLS) < 0,01`, { cls: Math.round(cls * 1000) / 1000, n: decal.length, sources: decal.slice(-3), t: Math.round(feuilleOuverte) });
+      // H
+      if (tel) { const P = await pg.evaluate(PETITES); dit(!P.length, `${nom} · H chaque cible fait au moins 44 px au doigt`, P.slice(0, 8)); }
+      // « Pourquoi ? » s'ouvre et dit la phrase
+      const pq = pg.locator('[data-relier-glisser] [data-glisser-pourquoi] summary').first();
+      if (await pq.count()) { await pq.click(); await pg.waitForTimeout(200); const ouvert = await pg.evaluate(() => { const d = document.querySelector('[data-glisser-pourquoi]'); return !!(d && d.open && d.querySelector('[data-faits-sans-taille]')); });
+        dit(ouvert, `${nom} · E « Pourquoi ? » ouvre la phrase entière`); await pg.screenshot({ path: path.join(SHOTS, `${nom}-pourquoi.png`) }); }
+      dit(!errs.length, `${nom} · aucune erreur de page`, errs.slice(0, 3));
+      await ctx.close();
+  };
+  for (const vue of VUES) {
+    const avant = { ok, ko };
+    try { await uneVue(vue); }
+    catch (e) {
+      ok = avant.ok; ko = avant.ko; console.log(`   (moteur tombé sur ${vue} : ${String(e.message || e).split('\n')[0]} — rejouée une fois)`);
+      try { await b.close(); } catch (_) {} b = await LANCER();
+      try { await uneVue(vue); } catch (e2) { dit(false, `${vue} · la vue va au bout`, String(e2.message || e2).split('\n')[0]); try { await b.close(); } catch (_) {} b = await LANCER(); }
     }
-    await pg.locator('[data-glisser-cherche-effacer="achats"]').first().click().catch(() => {}); await pg.waitForTimeout(300);
-    await pg.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur()); await pg.waitForTimeout(200);
-    const r2 = await pg.evaluate(REPERES);
-    dit(JSON.stringify(r0) === JSON.stringify(r1) && JSON.stringify(r0) === JSON.stringify(r2), `${nom} · G aucun décalage (toucher, taper, clavier, effacer)`, { avant: r0, tape: r1, apres: r2 });
-    const decal = await pg.evaluate(() => (window.__vrmDecal || []).filter((d) => d.t > 0));
-    const feuilleOuverte = await pg.evaluate(() => performance.now());
-    const cls = decal.reduce((s, d) => s + d.v, 0);
-    dit(W || cls < 0.01, `${nom} · G décalage cumulé de la page (CLS) < 0,01`, { cls: Math.round(cls * 1000) / 1000, n: decal.length, sources: decal.slice(-3), t: Math.round(feuilleOuverte) });
-    // H
-    if (tel) { const P = await pg.evaluate(PETITES); dit(!P.length, `${nom} · H chaque cible fait au moins 44 px au doigt`, P.slice(0, 8)); }
-    // « Pourquoi ? » s'ouvre et dit la phrase
-    const pq = pg.locator('[data-relier-glisser] [data-glisser-pourquoi] summary').first();
-    if (await pq.count()) { await pq.click(); await pg.waitForTimeout(200); const ouvert = await pg.evaluate(() => { const d = document.querySelector('[data-glisser-pourquoi]'); return !!(d && d.open && d.querySelector('[data-faits-sans-taille]')); });
-      dit(ouvert, `${nom} · E « Pourquoi ? » ouvre la phrase entière`); await pg.screenshot({ path: path.join(SHOTS, `${nom}-pourquoi.png`) }); }
-    dit(!errs.length, `${nom} · aucune erreur de page`, errs.slice(0, 3));
-    await ctx.close();
   }
   await b.close();
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (_) {}

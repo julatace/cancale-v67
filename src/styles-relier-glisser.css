@@ -229,13 +229,13 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
   .vrm-rg[data-glisser-cote] .vrm-rg-cherche-x { width: 44px; height: 44px; margin: -1px -1px -1px 0; border-radius: 22px; }
   /* UNE pilule par colonne : 32 px dessinés, 44 px au doigt (la rangée). */
   .vrm-rg[data-glisser-cote] .vrm-rg-pilule-rangee { flex: none; display: flex; align-items: center; height: 44px; margin: 0 0 2px; min-width: 0; }
-  .vrm-rg-pilule { flex: none; height: 44px; max-width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--rg-v-pilule); font: inherit; display: inline-flex; align-items: center; cursor: pointer; }
-  .vrm-rg-pilule-in { height: 32px; max-width: 100%; min-width: 0; padding: 0 12px; box-sizing: border-box; border-radius: 999px; border: 1px solid var(--rg-v-contour);
+  .vrm-rg-pilule { flex: 1 1 auto; width: 100%; height: 44px; max-width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--rg-v-pilule); font: inherit; display: inline-flex; align-items: center; cursor: pointer; }
+  .vrm-rg-pilule-in { width: 100%; height: 32px; max-width: 100%; min-width: 0; padding: 0 12px; box-sizing: border-box; border-radius: 999px; border: 1px solid var(--rg-v-contour);
     font-size: 13px; letter-spacing: -.1px; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
   .vrm-rg-pilule.is-on .vrm-rg-pilule-in { background: var(--rg-v-plein); border-color: var(--rg-v-plein); color: var(--rg-v-sur-plein); font-weight: 600; }
   .vrm-rg-pilule-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .vrm-rg-pilule-in > em { font-style: normal; opacity: .55; font-size: 12px; font-variant-numeric: tabular-nums; }
-  .vrm-rg-pilule-in > .vrm-rg-facette-chev { opacity: .5; }
+  .vrm-rg-pilule-in > .vrm-rg-facette-chev { opacity: .5; margin-left: auto; flex: none; }
   .vrm-rg-pilule:focus-visible { outline: 0; } .vrm-rg-pilule:focus-visible .vrm-rg-pilule-in { outline: 2px solid var(--rg-v-encre); outline-offset: 2px; }
   /* La liste groupée de v3 : un bloc arrondi (18), des rangées séparées d'un filet qui part après la vignette. */
   .vrm-rg[data-glisser-cote] .vrm-rg-liste { gap: 0; padding: 0 0 calc(116px + env(safe-area-inset-bottom, 0px)); }
