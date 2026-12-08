@@ -19,6 +19,11 @@ require('./_porte-banc.cjs');
 //       3, « Messages » 1 ; ouvrir Ventes ⇒ 3 rangées surlignées + « 3 nouveaux », compteur éteint, le « déjà vu » rangé
 //       dans chrome.storage.local ; revenir ⇒ plus rien ;
 //   (d) la même capture relue ⇒ rien de nouveau ; une capture PARTIELLE (une seule vente) ⇒ rien de nouveau.
+//  (e) `arretferme` (Julien, 8 déc. : « quand j'ai fait les messages aux favoris et que je mets arrêter, l'onglet ne part pas ») :
+//       une série de favoris en cours dans un onglet de travail OUVERT PAR VRM, une requête EN VOL ; SON vrai clic sur
+//       « Tout arrêter » du voile ⇒ l'onglet reste tant que la requête est en vol, puis se ferme ; 2 min plus tard (horloge du
+//       service worker avancée), un moteur qui redemande l'onglet de travail n'en rouvre aucun. Un onglet À LUI (adopté) n'est
+//       jamais fermé : il est seulement déverrouillé (plus de voile, le bouton de Vinted répond).
 //  Captures (deviceScaleFactor 1) : $BANC_CAPTURES (défaut scripts/bancs/captures/panneau-libre/).
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
@@ -55,8 +60,10 @@ const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: 'banc', cod
   site: { id: '111', nom: 'shop_banc', choix: 'oui', jauge: { h: 1, maxH: 50, j: 1, maxJ: 200, complet: true }, favoris: null },
   flux: { okAt: T0 - 60000 }, liens: [], capteCoupe: false };
 
+let lancement = 0;
 async function lancer() {
-  const d = path.join(TMP, 'dezip');
+  const n = ++lancement;
+  const d = path.join(TMP, 'dezip-' + n);
   fs.mkdirSync(d, { recursive: true });
   execFileSync('unzip', ['-q', ZIP, '-d', d]);
   const dossiers = fs.readdirSync(d);
@@ -67,7 +74,7 @@ async function lancer() {
   ETAT.version = ETAT.code = version;   // la version de l'extension chargée (pas d'avis « ancienne version » sur les captures)
   const id = extId(ext);
   const args = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-extension-debugging', `--disable-extensions-except=${ext}`, `--load-extension=${ext}`];
-  const ctx = await pw.chromium.launchPersistentContext(path.join(TMP, 'profil'), { executablePath: CHROME, headless: true, ignoreDefaultArgs: ['--disable-extensions'], viewport: { width: 1512, height: 900 }, deviceScaleFactor: 1, args });
+  const ctx = await pw.chromium.launchPersistentContext(path.join(TMP, 'profil-' + n), { executablePath: CHROME, headless: true, ignoreDefaultArgs: ['--disable-extensions'], viewport: { width: 1512, height: 900 }, deviceScaleFactor: 1, args });
   await ctx.route(/^https?:\/\//, (r) => {
     const u = r.request().url();
     if (/^https:\/\/www\.vinted\.fr\//.test(u)) return r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_VINTED });
@@ -120,6 +127,79 @@ async function toucher(pg, cdp, sel) {
   return quoi;
 }
 const compteur = async (cdp, onglet) => { const l = await lirePanneau(cdp, `.vx6 [data-onglet-b="${onglet}"] .nv8n`); return l && l[0] ? Number(l[0].a['data-nouveaux']) : 0; };
+
+// ── (e) SON arrêt ferme l'onglet de travail ouvert par VRM ; un onglet à lui est seulement déverrouillé.
+const serieFavoris = (w, tabId, adopte) => w.evaluate(async ({ tabId, adopte }) => {
+  const now = Date.now();
+  await poserOngletTravail({ tabId, fenetre: null, uid: '111', depuis: now, maj: now, occupe: 0, serie: now, ...(adopte ? { adopte: true } : {}) });
+  await marquerOngletTravail(tabId, '');
+  await poserEtatFavorisCarte({ v: 1, uid: '111', actif: true, debut: now, total: 3, sel: ['n1', 'n2', 'n3'], file: { total: 3, envoyes: 1 } });
+  _favorisCarteEnVol = true;   // une requête EN VOL (le tour des favoris n'est pas fini)
+  return true;
+}, { tabId, adopte });
+const voileArreter = async (pg) => {
+  const b = await pg.evaluate(() => { const h = document.getElementById('vrm-travail'); const x = h && h.shadowRoot && h.shadowRoot.querySelector('[data-arreter]'); if (!x) return null; const r = x.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  if (!b) return false;
+  await cliquer(pg, b.x, b.y);
+  return true;
+};
+async function arretFerme() {
+  console.log('\n── (e) SON arrêt ferme l’onglet de travail');
+  const { ctx, id } = await lancer();
+  try {
+    const w = await sw(ctx, id);
+    if (!w) { dit(false, '(e) le service worker démarre'); return; }
+    const lui = ctx.pages()[0] || await ctx.newPage();
+    await lui.goto('https://www.vinted.fr/catalog').catch(() => {});
+    // L'onglet de travail OUVERT PAR VRM : pour VRM, c'est le mémo sans `adopte` qui le dit (un onglet créé par
+    //    chrome.tabs.create n'est pas servi par le banc — Playwright ne s'y attache pas : il est donc ouvert ici, puis remis
+    //    au mémo comme `ouvrirOngletTravail` le fait).
+    const travail = await ctx.newPage();
+    await travail.goto('https://www.vinted.fr/inbox').catch(() => {});
+    const tid = await w.evaluate(async () => (await chrome.tabs.query({ url: 'https://www.vinted.fr/inbox*' }))[0].id);
+    await attendreQue(() => travail.evaluate(() => document.readyState === 'complete'), 8000);
+    await serieFavoris(w, tid, false);
+    await attendreQue(() => travail.evaluate(() => !!document.getElementById('vrm-travail')), 8000);
+    await travail.bringToFront();
+    await attendre(500);
+    dit(await voileArreter(travail), '(e) SON vrai clic sur « Tout arrêter » du voile');
+    await attendre(2000);
+    const pendant = await w.evaluate(async (t) => { try { await chrome.tabs.get(t); return true; } catch (_) { return false; } }, tid);
+    dit(pendant, '(e) la requête en vol n’est pas coupée : l’onglet reste tant qu’elle n’est pas finie');
+    await w.evaluate(() => { _favorisCarteEnVol = false; });   // la requête finit (son résultat noté comme d'habitude)
+    const parti = await attendreQue(() => w.evaluate(async (t) => { try { await chrome.tabs.get(t); return false; } catch (_) { return true; } }, tid), 6000);
+    dit(!!parti, '(e) puis l’onglet de travail ouvert par VRM se FERME');
+    await lui.screenshot({ path: path.join(SORTIE, '5-apres-arret.png') }).catch(() => {});
+    // 2 minutes plus tard (horloge du service worker avancée) : un moteur redemande l'onglet de travail ⇒ aucun n'est rouvert.
+    const avant = await w.evaluate(async () => (await chrome.tabs.query({})).length);
+    const r = await w.evaluate(async () => {
+      const vrai = Date.now; Date.now = () => vrai() + 2 * 60000;
+      try { const ot = await ongletTravailVinted({ domain: 'www.vinted.fr', vinted_user_id: '111' }, '111'); await tickFavorisCarte().catch(() => {}); return ot; } finally { Date.now = vrai; }
+    }).catch((e) => ({ erreur: String(e) }));
+    await attendre(1500);
+    const apres = await w.evaluate(async () => (await chrome.tabs.query({})).length);
+    dit(!(r && r.tabId != null) && apres === avant, '(e) 2 min plus tard, rien ne rouvre d’onglet de travail', JSON.stringify({ r, avant, apres }));
+    // ── Un onglet À LUI (adopté) : seulement déverrouillé.
+    const tLui = await w.evaluate(async () => (await chrome.tabs.query({ url: 'https://www.vinted.fr/catalog*' }))[0].id);
+    await w.evaluate(async () => { const m = (await chrome.storage.local.get('vrmOngletTravail')).vrmOngletTravail || {}; m.arretParLui = 0; await chrome.storage.local.set({ vrmOngletTravail: m }); });
+    await serieFavoris(w, tLui, true);
+    await attendreQue(() => lui.evaluate(() => !!document.getElementById('vrm-travail')), 8000);
+    await lui.bringToFront(); await attendre(400);
+    await cliquer(lui, 300, 450); await attendre(200);
+    dit((await lui.evaluate(() => window.__clicsVinted || 0)) === 0, '(e) son onglet adopté est verrouillé pendant la série');
+    await voileArreter(lui);
+    await attendre(800);
+    await w.evaluate(() => { _favorisCarteEnVol = false; });
+    const libre = await attendreQue(() => lui.evaluate(() => !document.getElementById('vrm-travail')), 6000);
+    const encore = await w.evaluate(async (t) => { try { await chrome.tabs.get(t); return true; } catch (_) { return false; } }, tLui);
+    dit(encore, '(e) un onglet À LUI n’est jamais fermé');
+    dit(!!libre, '(e) … il est seulement déverrouillé (le voile s’en va)');
+    const b = await lui.evaluate(() => { const r = document.getElementById('vinted-bouton').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await cliquer(lui, b.x, b.y); await attendre(300);
+    dit((await lui.evaluate(() => window.__clicsVinted || 0)) === 1, '(e) … et le bouton de Vinted répond à nouveau');
+    await lui.screenshot({ path: path.join(SORTIE, '6-onglet-a-lui-deverrouille.png') }).catch(() => {});
+  } finally { await ctx.close().catch(() => {}); }
+}
 
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
@@ -219,6 +299,7 @@ const compteur = async (cdp, onglet) => { const l = await lirePanneau(cdp, `.vx6
     dit(!!corps, 'la fenêtre de l’extension (popup.html) s’ouvre pendant la tâche');
     await pop.close().catch(() => {});
   } finally { await ctx.close().catch(() => {}); }
+  await arretFerme();
   console.log(`\n${ok} ✅ · ${ko} ❌ · captures : ${SORTIE}`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ banc : ' + (e && e.stack || e)); process.exit(1); });
