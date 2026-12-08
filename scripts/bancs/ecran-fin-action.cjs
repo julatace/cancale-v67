@@ -13,7 +13,7 @@
 // ════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs');
-let pw; try { pw = require('playwright'); } catch (_) { pw = require(path.join(process.env.PW_RACINE || '/home/user/cancale-v67', 'node_modules', 'playwright')); }
+let pw; try { require('./_porte-banc.cjs'); pw = require('playwright'); } catch (_) { pw = require(path.join(process.env.PW_RACINE || '/home/user/cancale-v67', 'node_modules', 'playwright')); }
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
 const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
@@ -48,7 +48,7 @@ async function ouvrir(nav, etat, theme) {
 const couvre = (pg) => pg.evaluate(() => { const pts = [[756, 450], [100, 100], [1400, 800]]; return pts.some(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && e.id === 'vrm-action'; }); });
 const retenu = (pg) => pg.evaluate(() => getComputedStyle(document.documentElement).overflow === 'hidden' || getComputedStyle(document.body).overflow === 'hidden');
 (async () => {
-  const nav = await pw.chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader'] });
+  const nav = await pw.chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
     for (const theme of ['dark', 'light']) {
       console.log(`— ${theme}`);
@@ -76,6 +76,15 @@ const retenu = (pg) => pg.evaluate(() => getComputedStyle(document.documentEleme
         const c = await couvre(pg), r = await retenu(pg);
         await pg.screenshot({ path: path.join(SORTIE, `5-verification-${theme}.png`) });
         dit(!c && !r, 'F4 vérification pendant l’action ⇒ aucun voile bloquant (la page reste touchable)', JSON.stringify({ c, r }));
+        await ctx.close(); }
+      // F5 (5.583, Julien 8 déc. : l'écran noir pendant « Pause Vinted · 403 ») : une série de favoris en pause posée par Vinted ⇒
+      //   une petite note, rien ne couvre la page, le défilement est rendu ; la note dit le code et l'heure de reprise.
+      { const j = Date.now() + 15 * 60000;
+        const { ctx, pg } = await ouvrir(nav, action({ sorte: 'favoris', enCours: false, attente: 'pause', pauseVintedJusqua: j, pauseVintedCause: { statut: 403, quoi: 'favori' }, item: { id: '7001' } }), theme);
+        const c = await couvre(pg), r = await retenu(pg);
+        const note = await pg.evaluate(() => { const h = document.getElementById('vrm-action'); return h && h.hasAttribute('data-pause-note') ? { code: h.getAttribute('data-pause-note') } : null; });
+        await pg.screenshot({ path: path.join(SORTIE, `6-pause-vinted-note-${theme}.png`) });
+        dit(!c && !r && note && note.code === '403', 'F5 pause Vinted 403 ⇒ une petite note (code, reprise), rien ne couvre la page', JSON.stringify({ c, r, note }));
         await ctx.close(); }
     }
   } catch (e) { dit(false, 'le banc a tourné', e && e.stack); }

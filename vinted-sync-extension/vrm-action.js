@@ -699,6 +699,7 @@
     }
     racine.removeAttribute('data-h');
     hote.removeAttribute('data-cote-bas');   // 5.410.5 : plus de bandeau en haut
+    hote.removeAttribute('data-pause-note');   // 5.583 : posé seulement pendant la petite note de pause (lu par le banc)
     // 5.423 (`modifavantapres`) : l'APRÈS — le bilan de la série reste jusqu'à SON « Fermer » (ou la prochaine annonce).
     if (bilanVu(a)) {
       if (fermeDebut && Number(a.modif.debut) === fermeDebut) { clearInterval(minuteur); minuteur = null; vue = 'ferme'; hote.style.display = 'none'; poser(''); deverrouiller(); gel(false); return; }
@@ -724,8 +725,9 @@
       const c = a.pauseVintedCause && typeof a.pauseVintedCause === 'object' ? a.pauseVintedCause : {};
       const j = Number(a.pauseVintedJusqua) || 0;
       const t = [T('fp_t_vinted'), Number(c.statut) > 0 ? String(Number(c.statut)) : '', j > Date.now() ? T('fp_s_h', { h: hm(j) }) : T('fp_reprise')].filter(Boolean).join(' · ');
+      hote.setAttribute('data-pause-note', String(Number(c.statut) || 0));
       if (vue === 'note-pause' && !neuf) { const el = racine.querySelector('.pastille .t'); if (el && el.textContent !== t) el.textContent = t; return; }
-      vue = 'note-pause'; lotVu = lot;
+      vue = 'note-pause'; lotVu = lot; hote.setAttribute('data-pause-note', String(Number(c.statut) || 0));
       poser(`<div class="pastille vu-coque" role="status" data-action-pastille data-action-pause-note="${esc(String(Number(c.statut) || 0))}"><span aria-hidden="true">⏸</span><span class="t">${esc(t)}</span><button class="vu-btn vu-arret" data-agrandir data-pause-ouvrir="${esc(pauseVinted)}">${esc(T('a_agrandir'))}</button></div>`);
       brancher();
       return;
