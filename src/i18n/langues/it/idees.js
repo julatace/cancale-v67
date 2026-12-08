@@ -149,5 +149,9 @@ export default {
   "ia.vm.annulee.art": "Vendita annullata: niente contato, l’articolo è di nuovo in stock.",
   "lt.quoi.rangee": "Riposta nello Stock",
   "lt.src.rangement": "la sua casella dello Stock",
-  "lt.pasSu.rangement": "la casella dello Stock"
+  "lt.pasSu.rangement": "la casella dello Stock",
+  // (1er déc., lot une / frise de la fiche)
+  "lt.datePasSue": "data sconosciuta",
+  "fd.frise.vide": "Niente di provato per ora.",
+  "fd.frise.pasLu": "Non ancora letto: {quoi}",
 };

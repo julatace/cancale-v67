@@ -15,7 +15,7 @@ export default {
   "uxr.vide.relier": "Link an account",
   "uxr.vide.ventes": "No sales read yet.",
   "uxr.vide.stock": "No storage unit yet.",
-  "uxr.vide.stockDetail": "A unit and its slots: every item has its place.",
+  "uxr.vide.stockDetail": "Every item has its slot.",
   "uxr.vide.stockGeste": "Create my first unit",
   "uxr.vide.notifs": "Nothing yet.",
   "uxr.vide.notifsDetail": "A sale, an offer or an arrived parcel will show up here.",

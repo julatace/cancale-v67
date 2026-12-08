@@ -93,7 +93,7 @@ test('les demandes d’e-mail posent la marque (inscription, lien, renvoi, mot d
 // (11 nov.) La déconnexion efface aussi le cache des ventes/achats de l'onglet
 // (`sessionStorage`), sinon le vendeur suivant du même onglet le lisait.
 test('déconnexion : le cache des ventes de l’onglet (sessionStorage) et sa copie en mémoire partent', () => {
-  const d = source.indexOf('const wipeLocalData = () => {');
+  const d = source.indexOf('const wipeLocalData = (');
   const f = source.indexOf('// Mémorise à qui appartiennent', d);
   assert.ok(d > 0 && f > d);
   const ss = stockage({ vrm_acct_cache: JSON.stringify({ sold: { ts: Date.now(), items: [{ title: 'paire de A' }] } }) });

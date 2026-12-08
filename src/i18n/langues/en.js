@@ -1,5 +1,8 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_revue_lbc from './en/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
+import ecran_revue_textes from './en/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
 import ecran_filtre_sites_comptes from './en/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
+import ecran_connexion_erreurs from './en/connexionErreurs.js';   // (7 déc., fix-premiere-connexion) erreurs de connexion, écran du code
 import ecran_achats_vitrine from './en/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './en/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './en/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
@@ -85,6 +88,8 @@ import ecran_achats_suivi_complet from './en/achatsSuiviComplet.js';   // (1er d
 import ecran_achats_colis from './en/achatsColis.js';
 import ecran_import_achats_csv from './en/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './en/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
+import ecran_kops_capte from './en/kops.js';   // (7 déc.) Kops : comptes et achats lus
+import ecran_outils_suivi from './en/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
 import ecran_verre2 from './en/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './en/fiched.js';
 import ecran_vente_mail from './en/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -209,7 +214,10 @@ import ecran_parite_app from './en/parite.js';   // (4 déc.) Leboncoin et Vesti
 import ecran_espace_demo from './en/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
 import ecran_objectif_reste from './en/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 export default {
+  ...ecran_revue_lbc,
+  ...ecran_revue_textes,
   ...ecran_filtre_sites_comptes,
+  ...ecran_connexion_erreurs,
   ...ecran_achats_vitrine,
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
@@ -507,7 +515,7 @@ export default {
   "auth.cgu.3": " and acknowledge the ",
   "auth.cgu.4": "privacy policy",
   "auth.champ.email": "Email address",
-  "auth.champ.emailPlaceholder": "Email",
+  "auth.champ.emailPlaceholder": "you@example.com",
   "auth.champ.facultatif": "(optional)",
   "auth.champ.mdp": "Password",
   "auth.champ.nouveauMdpPlaceholder": "New password (8 characters min.)",
@@ -2622,6 +2630,8 @@ export default {
   ...ecran_achats_suivi_complet,
   ...ecran_achats_colis,
   ...ecran_achats_kops,
+  ...ecran_kops_capte,
+  ...ecran_outils_suivi,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,

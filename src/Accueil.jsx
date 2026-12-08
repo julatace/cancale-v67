@@ -49,7 +49,6 @@ import { navigateursServis, NAVS_ORDINATEUR_TEXTE as NAVS_ORDI } from './navigat
 // (14 nov., idée d'accueil 146 ; 1er déc. : la section vidéo) Un morceau à part, sous la ligne de flottaison :
 // il ne pèse rien dans le fichier d'entrée ; la vidéo elle-même n'est demandée qu'au toucher.
 const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
-const AccueilAvant = lazySur(() => import('./accueil/AccueilAvant.jsx'));
 const Simulations = lazySur(() => import('./accueil/Simulations.jsx'));
 // (3 déc.) Pas d'Inter sur la page publique : la police du système (src/accueil/accueil.css, `--police`).
 import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
@@ -59,48 +58,59 @@ const SERVIS = navigateursServis();
 // Taille réelle des fichiers : téléphone 780 × 1688 (390 px affichés, ×2),
 // ordinateur 1600 × 1000 (1440 × 900 réduits).
 const TEL = { w: 780, h: 1688 }, BUREAU = { w: 1600, h: 1000 };
-function Capture({ nom, alt, taille = TEL, paresseuse = true, prioritaire = false }) {
+// (7 déc., accueil-design) Un écran n'est JAMAIS un rectangle noir : tant que la capture n'est pas là (pas encore
+// demandée, en route sur un réseau lent), on voit l'esquisse de l'app (barres grises, décor) ; si elle ne se charge
+// pas, on le DIT et on propose l'app en exemple. `data-ecran` = attente · ok · rate (lu par le banc accueil-design).
+function Capture({ nom, alt, taille = TEL, paresseuse = true, prioritaire = false, pret = true }) {
+  const [etat, setEtat] = React.useState('attente');
+  const img = React.useRef(null);
+  // Une image déjà en cache peut être prête avant que React n'écoute : on la lit une fois montée. « Ratée » ne se
+  // décide QUE sur l'erreur du navigateur (une image paresseuse pas encore demandée peut se dire « complète » sans pixels).
+  React.useEffect(() => { const i = img.current; if (i && i.complete && i.naturalWidth > 0) setEtat('ok'); }, [pret]);
   return (
-    <picture data-capture={nom}>
-      <source srcSet={`/accueil/${nom}-sombre.webp`} media="(prefers-color-scheme: dark)" type="image/webp" />
-      <img src={`/accueil/${nom}-clair.webp`} alt={alt} width={taille.w} height={taille.h}
-        loading={paresseuse ? 'lazy' : 'eager'} decoding="async" {...(prioritaire ? { fetchpriority: 'high' } : {})} />
-    </picture>
+    <span className="av-ecran" data-ecran={pret ? etat : 'attente'} style={{ aspectRatio: `${taille.w} / ${taille.h}` }}>
+      <span className="av-esquisse" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
+      {pret && etat !== 'rate' && (
+        <picture data-capture={nom}>
+          <source srcSet={`/accueil/${nom}-sombre.webp`} media="(prefers-color-scheme: dark)" type="image/webp" />
+          <img ref={img} src={`/accueil/${nom}-clair.webp`} alt={alt} width={taille.w} height={taille.h}
+            loading={paresseuse ? 'lazy' : 'eager'} decoding="async" {...(prioritaire ? { fetchpriority: 'high' } : {})}
+            onLoad={() => setEtat('ok')} onError={() => setEtat('rate')} />
+        </picture>
+      )}
+      {pret && etat === 'rate' && (
+        <span className="av-ecran-rate" data-capture-rate={nom}>
+          <span className="av-cache">{alt}</span>
+          <span>{tr('accueil.capture.rate')}</span>
+          <a className="av-lien" href="/?exemple">{tr('accueil.cta.voirExemple')}<span aria-hidden="true">›</span></a>
+        </span>
+      )}
+    </span>
   );
 }
 
 // Les pictogrammes des plateformes : un masque CSS (les fichiers SVG de public/brands, la couleur du texte).
 // Décor : le NOM est toujours écrit à côté (lecteurs d'écran, usage nominatif).
 const PLATEFORMES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
+const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
 const Picto = ({ site }) => <i className={`av-picto av-picto-${site}`} aria-hidden="true" />;
 
 // ── Les bénéfices, montrés ──────────────────────────────────────────────────
 // Les textes vivent dans les dictionnaires (src/i18n/langues/fr-accueil.js et ses quatre traductions)
-// (`accueil.moment.<id>.titre|texte|alt|point1|point2`) : ici, l'ordre et les captures.
-// (1er déc.) Six bénéfices : cinq captures + « ton vrai bénéfice » (un schéma, aucun chiffre).
-// `numeros` montre le Stock (« À ranger », chaque plaque N°) ; `comptes`, Annonces (plateformes, comptes).
+// (`accueil.moment.<id>.titre|texte|alt`) : ici, l'ordre et les captures.
+// (7 déc., accueil-design — « quelque chose de parfait qui va convertir ») La page resserrée : TROIS bénéfices montrés
+// en grand (le bordereau tamponné de son N°, le N° jamais redonné, la compta datée au versement), puis les plateformes
+// (la capture d'Annonces). Les tuiles « L'app telle qu'elle est » et l'« avant / avec » sont retirées : elles redisaient
+// les bénéfices et allongeaient la page de 2 000 px au téléphone. Simulations rallumées ⇒ elles remplacent les trois idées.
 const MOMENTS = [
-  { id: 'numeros', capture: 'numeros' },
   { id: 'expedier', capture: 'expedier' },
-  { id: 'colis', capture: 'retirer' },
+  { id: 'numeros', capture: 'numeros' },
   { id: 'compta', capture: 'compta' },
   { id: 'comptes', capture: 'comptes' },
 ];
-// (1er déc., sans vidéo ni simulation) Les trois grandes idées, en GRAND et immobiles : le bordereau tamponné de son N°,
-// le N° qui relie l'annonce, la vente et l'achat, la compta datée au versement. Les captures 3× (scripts/accueil-captures.cjs).
-// Elles sortent des tuiles : les tuiles gardent ce qui reste (retraits, comptes). Simulations rallumées ⇒ les cinq tuiles reviennent.
-const IDEES = SIMULATIONS_ACCUEIL ? [] : ['expedier', 'numeros', 'compta'];
-const TUILES = MOMENTS.filter((m) => !IDEES.includes(m.id));
+const IDEES = SIMULATIONS_ACCUEIL ? [] : MOMENTS.filter((m) => m.id !== 'comptes');
+const PLATEFORMES_MOMENT = MOMENTS.find((m) => m.id === 'comptes');
 const texteMoment = (id, champ) => tr(`accueil.moment.${id}.${champ}`);
-// Les icônes des bénéfices (trait fin, comme l'app) : décor, le titre dit la chose.
-const ICONES = {
-  numeros: 'M5 4h14v6H5zM5 14h14v6H5zM9 7h2M9 17h2',
-  expedier: 'M7 8V4h10v4M5 8h14a1 1 0 011 1v7h-4v4H8v-4H4V9a1 1 0 011-1zM8 14h8',
-  colis: 'M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
-  benefice: 'M4 19h16M6 15l4-4 3 3 5-6M15 8h3v3',
-  compta: 'M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h3',
-  comptes: 'M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 2.2-5 5-5s5 2 5 5M13 15.5c.9-.3 1.9-.5 3-.5 2.8 0 5 2 5 5',
-};
 // (1er déc.) Une coche fine (décor), et les trois peurs levées sous le héros.
 const Coche = () => <svg className="av-coche" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
 const ASSURANCES = ['compte', 'donnees', 'appareils'];
@@ -109,24 +119,23 @@ const ICONES_ASSURANCE = {
   donnees: 'M7 11V8a5 5 0 0110 0v3M6 11h12v9H6zM12 15v2',
   appareils: 'M3 5h13v9H3zM1 17h17M19 8h3v11h-3z',
 };
-const Icone = ({ id }) => <svg className="av-ic" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES[id]} /></svg>;
 
 // ── Les questions : une question (h3), sa réponse. Une réponse ne promet que
 //    ce que le code fait ; `si` cache une question quand elle n'a plus lieu d'être.
 // (11 nov., lot traduction) Les questions : `accueil.faq.<id>.q` et ses réponses dans les dictionnaires.
 const FAQ = [
-  // (1er déc., passe conversion) Dans l'ordre des peurs : le blocage, les données, l'ordinateur, l'arrêt, les comptes, le prix.
+  // (1er déc., passe conversion) Dans l'ordre des peurs : le blocage, les données, le prix, l'ordinateur, les comptes, l'arrêt.
+  // (7 déc., accueil-design) Sept questions au lieu de dix : « Pourquoi une extension ? » est dite dans la section des
+  // plateformes (avec son lien), « Une autre question ? » dans le pied (Aide, État du service).
   { id: 'blocage', r: () => [tr('accueil.faq.blocage.r1'), tr('accueil.faq.blocage.r2')] },
   // (13 nov., lot 50) + la page publique « Ce que VRM fait — et ne fait jamais » (public/confiance.html).
   { id: 'securite', r: () => [tr('accueil.faq.securite.r1'), <a key="f" href="/confiance" data-lien-confiance="">{tr('legal.confiance')}</a>, <a key="c" href="/legal/confidentialite.html">{tr('accueil.faq.securite.lien')}</a>] },
-  { id: 'ordinateur', r: () => [tr('accueil.faq.ordinateur.r'), tr('accueil.faq.telephone.r2')] },
-  { id: 'arret', r: () => [tr('accueil.faq.arret.r1'), tr('accueil.faq.arret.r2')] },
-  { id: 'comptes', r: () => [tr('accueil.faq.comptes.r1'), tr('accueil.faq.comptes.r2'), tr('accueil.faq.comptes.r3')] },
   { id: 'prix', r: (prixLu) => [<>{tr('accueil.faq.prix.solo')}{prixLu(PRIX_MOIS)} {tr('accueil.prix.parMois')}. {tr('accueil.faq.prix.pro')}{prixLu(PRIX_PRO_MOIS)} {tr('accueil.prix.parMois')}{PRO_OUVERT ? '' : tr('accueil.offres.bientot')}.</>, tr('accueil.faq.prix.essai', { n: ESSAI_JOURS })] },
-  { id: 'extension', r: () => [<>{tr('accueil.faq.extension.r')}<a href="/aide/extension">{tr('accueil.faq.extension.lien')}</a>.</>] },
+  { id: 'ordinateur', r: () => [tr('accueil.faq.ordinateur.r'), tr('accueil.faq.telephone.r2')] },
+  { id: 'comptes', r: () => [tr('accueil.faq.comptes.r1'), tr('accueil.faq.comptes.r2'), tr('accueil.faq.comptes.r3')] },
+  { id: 'arret', r: () => [tr('accueil.faq.arret.r1'), tr('accueil.faq.arret.r2')] },
   { id: 'baskets', r: () => [tr('accueil.faq.baskets.r')] },
   { id: 'vestiaire', si: () => !VESTIAIRE_BRANCHE, r: () => [tr('accueil.faq.vestiaire.r')] },
-  { id: 'autre', r: () => [<><a href="/aide">{tr('accueil.faq.autre.aide')}</a> ; <a href="/statut">{tr('accueil.faq.autre.statut')}</a>.</>] },
 ];
 
 const LEGAL = [
@@ -194,9 +203,11 @@ export default function Accueil({ onEntrer }) {
   React.useEffect(() => {
     const obs = [];
     try {
-      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setFonctionsPretes(true); io.disconnect(); } }, { rootMargin: '0px 0px 60% 0px' });
-      // (1er déc.) Demandées dès que les grandes idées approchent : aucune tuile ne reste vide à l'arrivée.
-      const f = document.querySelector('[data-section="fonctions"]') || document.querySelector('[data-section="app"] .av-bento'); if (f) { io.observe(f); obs.push(io); }
+      // (7 déc., accueil-design) La page resserrée met les idées à 1 000 px du haut : on guette la PREMIÈRE idée (plus la
+      // section, qui commence par son titre), un tiers d'écran avant qu'elle n'arrive — rien n'est tiré au premier affichage,
+      // et l'esquisse tient la place pendant le chargement (jamais un cadre vide).
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setFonctionsPretes(true); io.disconnect(); } }, { rootMargin: '0px 0px 35% 0px' });
+      const f = document.querySelector('[data-idee]') || document.querySelector('[data-section="plateformes"]'); if (f) { io.observe(f); obs.push(io); }
       const sim = SIMULATIONS_ACCUEIL && new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setSimulationsPretes(true); sim.disconnect(); } }, { rootMargin: '0px 0px 30% 0px' });
       if (sim && zoneSimulations.current) { sim.observe(zoneSimulations.current); obs.push(sim); }
     } catch (_) { setFonctionsPretes(true); setSimulationsPretes(true); }
@@ -261,18 +272,6 @@ export default function Accueil({ onEntrer }) {
   // Le prix : la valeur des CGV (« 16,99 », src/accueil-reglages.js) écrite telle quelle en
   // français, et dans le format de la langue ailleurs (« €16.99 ») — jamais une autre valeur.
   const prixLu = (p) => (langue === 'fr' ? <>{p}&nbsp;€</> : monnaie(Number(String(p).replace(',', '.'))));
-  const tuile = (m) => (
-    <article key={m.id} className={`av-tuile av-tuile-${m.id}`} data-moment={m.id} data-reveil="">
-      <div className="av-tuile-texte">
-        <Icone id={m.id} />
-        <h3>{texteMoment(m.id, 'titre')}</h3>
-        <p>{texteMoment(m.id, 'texte')}</p>
-        {m.id === 'comptes' && <span className="av-pictos av-pictos-grands" aria-hidden="true">{PLATEFORMES.map((p) => <Picto key={p} site={p} />)}</span>}
-      </div>
-      <span className="av-fenetre">{fonctionsPretes ? <Capture nom={m.capture} alt={texteMoment(m.id, 'alt')} /> : <span className="av-fenetre-vide" />}</span>
-    </article>
-  );
-
   return (
     <div className="av" data-accueil="" data-mouvement={MOUVEMENT_ACCUEIL ? 'oui' : 'non'}>
       <div className="av-sentinelle" ref={sentinelle} />
@@ -361,15 +360,11 @@ export default function Accueil({ onEntrer }) {
           </ul>
         </section>
 
-        {/* 3 · AVANT / AVEC VRM — un curseur à glisser (direction 6), morceau à part. */}
-        <React.Suspense fallback={<section className="av-avant av-avant-attente" data-section="avant" />}><AccueilAvant Capture={Capture} /></React.Suspense>
-
-        {/* 4 · LA VIDÉO */}
-        {/* Éteinte (VIDEO_ACCUEIL) : ni la section ni son morceau ne sont demandés. */}
+        {/* 3 · LA VIDÉO (éteinte : VIDEO_ACCUEIL) — ni la section ni son morceau ne sont demandés. */}
         {VIDEO_ACCUEIL && <React.Suspense fallback={<section className="av-video av-video-attente" data-section="video" />}><AccueilVideo /></React.Suspense>}
 
-        {/* 5 · VRM S'OCCUPE DU RESTE — quatre simulations animées (bordereau tamponné, reliage et bénéfice, compta datée
-            au versement, code de retrait), données d'exemple de l'app ; un morceau à part, demandé à l'approche. */}
+        {/* 4 · TROIS BÉNÉFICES, montrés en grand (7 déc., accueil-design) : le texte d'un côté, l'app réelle de l'autre,
+            en alternance. Simulations rallumées ⇒ les quatre simulations animées à la place (un morceau à part). */}
         <section className="av-fonctions" id="fonctions" data-section="fonctions">
           <div className="av-in">
             <div className="av-tete av-tete-centre" data-reveil="">
@@ -384,14 +379,14 @@ export default function Accueil({ onEntrer }) {
               </div>
             ) : (
               <div className="av-idees">
-                {IDEES.map((id) => (
+                {IDEES.map(({ id, capture }) => (
                   <article key={id} className="av-idee" data-idee={id} data-reveil="">
                     <div className="av-idee-texte">
                       <h3 className="av-idee-titre">{texteMoment(id, 'titre')}</h3>
                       <p>{texteMoment(id, 'texte')}</p>
                     </div>
                     <div className="av-idee-image">
-                      <span className="av-tel av-tel-idee">{fonctionsPretes ? <Capture nom={id} alt={texteMoment(id, 'alt')} /> : <span className="av-fenetre-vide" />}</span>
+                      <span className="av-tel av-tel-idee"><Capture nom={capture} pret={fonctionsPretes} alt={texteMoment(id, 'alt')} /></span>
                     </div>
                   </article>
                 ))}
@@ -400,23 +395,30 @@ export default function Accueil({ onEntrer }) {
           </div>
         </section>
 
-        {/* 6 · L'APP TELLE QU'ELLE EST — des tuiles (direction 3), chacune une vraie capture en mode exemple. */}
-        <section className="av-app" data-section="app">
+        {/* 5 · LES PLATEFORMES — les quatre sites, nommés (usage nominatif, pictogrammes monochromes), la capture d'Annonces
+            (Vinted et Leboncoin dans une liste), et l'extension qui les lit (le prérequis, dit sans détour). */}
+        <section className="av-plateformes" id="plateformes" data-section="plateformes">
           <div className="av-in">
-            <div className="av-tete av-tete-centre" data-reveil="">
-              <h2 className="av-h2">{tr('accueil.app.titre')}</h2>
-            </div>
-            <div className={`av-bento av-bento-${TUILES.length}`}>
-              {TUILES.map(tuile)}
-            </div>
-            <p className="av-extension" data-moment="extension">
-              <b>{tr('accueil.moment.extension.titre')}</b> {tr('accueil.moment.extension.texte', { navigateurs: navsOrdi })}{' '}
-              <a className="av-lien" href="/aide/extension">{tr('accueil.faq.extension.lien')}<span aria-hidden="true">›</span></a>
-            </p>
+            <article className="av-idee av-idee-plateformes" data-moment="comptes" data-reveil="">
+              <div className="av-idee-texte">
+                <h2 className="av-idee-titre">{texteMoment('comptes', 'titre')}</h2>
+                <p>{texteMoment('comptes', 'texte')}</p>
+                <ul className="av-sites" data-sites="">
+                  {PLATEFORMES.map((p) => <li key={p} data-site={p}><Picto site={p} /><span>{NOMS_SITES[p]}</span></li>)}
+                </ul>
+                <p className="av-extension" data-moment="extension">
+                  <b>{tr('accueil.moment.extension.titre')}</b> {tr('accueil.moment.extension.texte', { navigateurs: navsOrdi })}{' '}
+                  <a className="av-lien" href="/aide/extension">{tr('accueil.faq.extension.lien')}<span aria-hidden="true">›</span></a>
+                </p>
+              </div>
+              <div className="av-idee-image">
+                <span className="av-tel av-tel-idee"><Capture nom={PLATEFORMES_MOMENT.capture} pret={fonctionsPretes} alt={texteMoment('comptes', 'alt')} /></span>
+              </div>
+            </article>
           </div>
         </section>
 
-        {/* 7 · PRÊT EN TROIS ÉTAPES — et l'appel répété avant les prix (un seul plein à l'écran). */}
+        {/* 6 · PRÊT EN TROIS ÉTAPES — et l'appel répété avant les prix (un seul plein à l'écran). */}
         <section className="av-etapes-section" id="comment" data-section="comment">
           <div className="av-in">
             <div className="av-tete" data-reveil="">
@@ -447,7 +449,7 @@ export default function Accueil({ onEntrer }) {
           </div>
         </section>
 
-        {/* 8 · « Ils utilisent VRM » : seulement de VRAIS avis, choisis par Julien et acceptés par leur auteur
+        {/* 7 · « Ils utilisent VRM » : seulement de VRAIS avis, choisis par Julien et acceptés par leur auteur
             (src/accueil/avis.js ⇐ api/compte ?mode=avis&vue=publics). Vide ou erreur ⇒ la section n'existe pas (§2.3). */}
         {avis.length > 0 && (
           <section className="av-avis" data-section="avis" data-avis={avis.length}>
@@ -460,7 +462,7 @@ export default function Accueil({ onEntrer }) {
           </section>
         )}
 
-        {/* 9 · LES OFFRES (+ l'estimation du temps gagné, repliée : elle ne se charge qu'à l'ouverture). */}
+        {/* 8 · LES OFFRES (+ l'estimation du temps gagné, repliée : elle ne se charge qu'à l'ouverture). */}
         <section className="av-prix" id="prix" data-section="prix">
           <div className="av-in">
             <div className="av-tete" data-reveil="">
@@ -501,7 +503,7 @@ export default function Accueil({ onEntrer }) {
                 visiteur, geste par geste — jamais un résultat de client (src/accueil/tempsGagne.js). Le calculateur ne se
                 télécharge qu'à l'ouverture (souris, doigt ou clavier : c'est un vrai <details>). */}
             <details className="av-temps" id="temps" data-section="temps" onToggle={(e) => { if (e.currentTarget.open) setTempsPret(true); }}>
-              <summary className="av-temps-resume"><span className="av-h3">{tr('accueil.temps.titre')}</span><span className="av-temps-plus" aria-hidden="true">+</span></summary>
+              <summary className="av-temps-resume"><span className="av-h3">{tr('accueil.temps.titre')}</span><span className="av-temps-badge" data-estimation-badge="">{tr('accueil.temps.badge')}</span><span className="av-temps-plus" aria-hidden="true">+</span></summary>
               <p className="av-chapo">{tr('accueil.temps.chapo')}</p>
               <React.Suspense fallback={<div className="av-temps-attente" />}>
                 {tempsPret ? <TempsGagne /> : <div className="av-temps-attente" />}
@@ -510,7 +512,7 @@ export default function Accueil({ onEntrer }) {
           </div>
         </section>
 
-        {/* 10 · LES QUESTIONS — dans l'ordre des objections ; la confiance (automatismes éteints) vit dans la 1re. */}
+        {/* 9 · LES QUESTIONS — dans l'ordre des objections ; la confiance (automatismes éteints) vit dans la 1re. */}
         <section className="av-faq" id="faq" data-section="faq" data-faq="">
           <div className="av-in av-faq-grille">
             <h2 className="av-h2">{tr('accueil.faq.titre')}</h2>
@@ -539,7 +541,7 @@ export default function Accueil({ onEntrer }) {
           </div>
         </section>
 
-        {/* 11 · LA FIN — qui l'a fait (vrai, sans nom ni photo) et l'appel : « Voir en exemple » est l'essai sans inscription. */}
+        {/* 10 · LA FIN — qui l'a fait (vrai, sans nom ni photo) et l'appel : « Voir en exemple » est l'essai sans inscription. */}
         <section className="av-fin" data-section="fin">
           <div className="av-in" data-reveil="">
             <div className="av-fin-plaque">

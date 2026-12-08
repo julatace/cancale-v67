@@ -99,8 +99,10 @@ export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = n
     let etat = j ? etatJob(j) : etatApercu(x);
     if (etat === 'attente' && live && live.actif && live.cours && live.cours === id) etat = 'cours';
     const heure = j && etat === 'envoye' ? Number(j.envoyeLe || j.traiteLe) || null : null;
+    // (7 déc., tableaux-de-bord) `recu` : la date du favori LUE dans l'aperçu (`date`), sinon null — jamais devinée.
+    const recu = typeof x.date === 'string' && Number.isFinite(Date.parse(x.date)) ? Date.parse(x.date) : null;
     lignes.push({ id, itemId: str(x.itemId), titre: str(x.titre), pseudo: str(x.pseudo), photo: str(x.photo), prix: Number.isFinite(Number(x.prix)) && x.prix != null ? Number(x.prix) : null,
-      etat, heure, cochable: etat === 'choisir', relancable: !!(j && etat === 'pas' && x.cochable === true && x.envoi === 'a_envoyer' && !x.deja) });
+      etat, heure, recu, cochable: etat === 'choisir', relancable: !!(j && etat === 'pas' && x.cochable === true && x.envoi === 'a_envoyer' && !x.deja) });
   }
   // Les favoris du lot que l'aperçu ne montre plus (vendus depuis, liste relue) : leur état reste dit, sans titre inventé.
   for (const j of jobsLot) {
@@ -108,7 +110,7 @@ export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = n
     if (vus.has(id)) continue;
     vus.add(id);
     const etat = etatJob(j);
-    lignes.push({ id, itemId: str(j.itemId || ''), titre: '', pseudo: '', photo: '', prix: null, etat, heure: etat === 'envoye' ? Number(j.envoyeLe || j.traiteLe) || null : null, cochable: false, relancable: false });
+    lignes.push({ id, itemId: str(j.itemId || ''), titre: '', pseudo: '', photo: '', prix: null, recu: null, etat, heure: etat === 'envoye' ? Number(j.envoyeLe || j.traiteLe) || null : null, cochable: false, relancable: false });
   }
 
   const fait = jobsLot.filter((j) => j.etat === 'envoye').length;

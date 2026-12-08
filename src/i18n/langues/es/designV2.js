@@ -428,6 +428,8 @@ export default {
   "retraits.p.consigne": "taquilla",
   "retraits.p.comptoir": "mostrador",
   "retraits.p.pointRelais": "Punto de recogida",
+  "retraits.tri.pointInconnu": "Punto de recogida desconocido",
+  "retraits.tri.transpInconnu": "Transportista no indicado",
   "retraits.p.echAuj": "último día hoy",
   "retraits.p.echDemain": "último día mañana",
   "retraits.p.echAvant": "antes del {date}",

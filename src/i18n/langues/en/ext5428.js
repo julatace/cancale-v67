@@ -31,7 +31,7 @@ export default {
   "mod5428.raison": "Reason: {raison}",
   "mod5428.sansRaison": "Vinted doesn’t say why",
   "mod5428.vue": "Seen on {date}",
-  "mod5428.prudence": "Unless you hid it yourself from your phone.",
+  "mod5428.siPasToi": "If you did not hide it yourself: {conseil}",
   "mod5428.queFaire": "What to do: {conseil}",
   "mod5428.c.authenticite": "add photos of the label, box and proof of purchase, then answer Vinted’s message.",
   "mod5428.c.photos": "replace the flagged photos, then save the listing.",

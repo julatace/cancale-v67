@@ -182,6 +182,15 @@ try {
     fs.rmSync(sortie, { force: true });
     execFileSync('zip', ['-qrX', sortie, 'VRM-extension'], { cwd: tmp });
     console.log('✓', path.relative(racine, sortie));
+    // 8 déc. (Julien : « C'est juste pour copier, un peu comme avec Vintex ») : la PETITE, « VRM Kops », est un COPIEUR à
+    // part (vrm-kops-copieur/ : aucune connexion, aucun clic, aucune requête) ; un seul dossier `VRM-Kops/`.
+    const dk = path.join(tmp, 'VRM-Kops');
+    fs.cpSync(path.join(racine, 'vrm-kops-copieur'), dk, { recursive: true });
+    preparerArchive(dk);
+    const sortieK = path.join(racine, 'public', 'VRM-Kops.zip');
+    fs.rmSync(sortieK, { force: true });
+    execFileSync('zip', ['-qrX', sortieK, 'VRM-Kops'], { cwd: tmp });
+    console.log('✓', path.relative(racine, sortieK), '(la petite : VRM Kops)');
   }
   if (store) {
     fs.rmSync(store, { force: true });

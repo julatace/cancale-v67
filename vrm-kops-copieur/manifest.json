@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "VRM Kops",
+  "version": "5.580.0.1",
+  "version_name": "5.580.0-copie",
+  "description": "Copie ce que tes pages Kops reçoivent, pour l’importer dans VRM. Aucune connexion, aucun clic, aucune requête.",
+  "minimum_chrome_version": "111",
+  "permissions": ["storage", "unlimitedStorage"],
+  "host_permissions": ["https://kops.gg/*", "https://*.kops.gg/*"],
+  "background": { "service_worker": "fond.js" },
+  "action": { "default_title": "VRM Kops", "default_popup": "fenetre.html", "default_icon": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" } },
+  "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" },
+  "content_scripts": [
+    { "matches": ["https://kops.gg/*", "https://*.kops.gg/*"], "js": ["page.js"], "world": "MAIN", "run_at": "document_start", "all_frames": true, "match_origin_as_fallback": true },
+    { "matches": ["https://kops.gg/*", "https://*.kops.gg/*"], "js": ["relais.js"], "run_at": "document_start", "all_frames": true, "match_origin_as_fallback": true }
+  ]
+}

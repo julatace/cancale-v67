@@ -195,6 +195,10 @@ function lecteurAnnoncesApp(ligne, ids) {
   const flg = path.join(racine, 'src', 'lectureGroupee.js');
   const groupee = lg && fs.existsSync(flg) ? fs.readFileSync(flg, 'utf8').replace(/^export /gm, '') + '\n' + lg[0] : '';
   const moisson = (sm ? sm[0] : '') + (lcm ? lcm[0] : '') + groupee;
+  // 8 déc. (fix-ventes-glisser) : `_harvestSeen` s'écrit par `poserHarvestSeen` (qui fait monter versionMemoire, audit-cle-verifier).
+  // La VRAIE fonction est chargée, `toucherMemoire` en témoin (absente d'un code d'avant : rien à charger).
+  const phs = /const poserHarvestSeen = [^\n]*\n/.exec(F.app);
+  const harvestSeenPose = phs ? 'const toucherMemoire = () => {};\n' + phs[0] : '';
   const ctx = { console, Date, JSON, Number, isNaN, isFinite, Array, Object, String, Map, Set, Promise, setTimeout, SUPABASE_URL: 'https://base.test', sbAuth: () => ({}),
     busyStart() {}, busyEnd() {}, load: (k, d) => d, _harvestSeen: {}, _supprRetirees: {}, lireSupprimees: async () => ids, lireEnLigneTous: async () => [], lecturesPubliquesKO: () => false,   // (5.167 revue : `dressingEnLigne` dit si les lectures publiques ont pu être lues)
    
@@ -210,7 +214,7 @@ function lecteurAnnoncesApp(ligne, ids) {
   const lb = fs.existsSync(fbp) ? /export function lectureBrouillons\([\s\S]*?\n\}\n/.exec(fs.readFileSync(fbp, 'utf8')) : null;
   const brouillons = lb ? 'const fini = (v) => typeof v === "number" && isFinite(v);\n' + lb[0].replace(/^export /, '') : '';
   vm.createContext(ctx);
-  vm.runInContext(`${moisson}\n${harvestTs}\n${videe}\n${regle}\n${enligne}\n${masquees}\n${retirees}\n${complete}\n${brouillons}\n${dressingEnLigne}\n${brut}\n;this.lire = fetchHarvestBrut;`, ctx);
+  vm.runInContext(`${moisson}\n${harvestSeenPose}\n${harvestTs}\n${videe}\n${regle}\n${enligne}\n${masquees}\n${retirees}\n${complete}\n${brouillons}\n${dressingEnLigne}\n${brut}\n;this.lire = fetchHarvestBrut;`, ctx);
   return ctx.lire;
 }
 

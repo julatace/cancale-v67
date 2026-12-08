@@ -87,7 +87,15 @@ const Ic = {
 // ── L'AVATAR DE L'EXPÉDITEUR (rond) ─────────────────────────────────────────────────────────────────────
 // Le logo du site (fichiers de l'app), le logo du transporteur (celui que l'app montre déjà), sinon un
 // monogramme neutre. Jamais une couleur ni un logo inventés.
-function Avatar({ from, grande = false }) {
+// (3 déc., lot emails-premium) La SORTE de l'e-mail (sa rubrique, celle du classement : rien n'est redéduit) en petit
+// badge d'icône au coin de la marque, comme une pastille d'app : une vente, un achat, un colis, un retrait, une offre.
+const ICONE_TYPE = { ventes: 'tag', achats: 'bag', colis: 'box', codes: 'pin', offres: 'euro' };
+function Avatar({ from, grande = false, type = '' }) {
+  const marque = <AvatarMarque from={from} grande={grande}/>;
+  if (!ICONE_TYPE[type]) return marque;
+  return <span className="n-mail-avatar" data-boite-type-ic={type}>{marque}<span className="n-mail-type-ic" aria-hidden="true"><Glyphe nom={ICONE_TYPE[type]} taille={11}/></span></span>;
+}
+function AvatarMarque({ from, grande = false }) {
   const site = siteExpediteur(from);
   const nom = expediteurLisible(from);
   const tp = site ? '' : cleTransporteur(nom);
@@ -317,6 +325,9 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
   const lieu = res && res.lieu ? lieuLisible(res.lieu) : null;
   const lec = lectureEmail(e, delies);
   const num = numeroEmail(lec, res);
+  // (3 déc., lot emails-premium) Le n° de SUIVI ou de COMMANDE lu dans l'e-mail (son résumé : `s`, `tx`), en évidence sur sa
+  // ligne — tel quel ; un code de retrait garde sa place à droite (il prime).
+  const refNo = !code && res ? (typeof res.s === 'string' && res.s ? { k: 'suivi', v: res.s } : (typeof res.tx === 'string' || typeof res.tx === 'number') && String(res.tx) ? { k: 'commande', v: String(res.tx) } : null) : null;
   // (30 nov., capture de Julien) Le TITRE de la rangée est ce qui sert : l'article LU dans l'e-mail (« Blouson en jean »), sinon
   // le sujet ; l'expéditeur, c'est la marque à gauche. L'article n'est donc pas redit dans la ligne d'en dessous.
   const article = res && typeof res.a === 'string' && res.a.trim() ? res.a.trim() : '';
@@ -361,7 +372,7 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
       }}
       onPointerUp={relacher} onPointerCancel={relacher} onPointerLeave={(ev) => { if (!geste.current) delete ev.currentTarget.dataset.appui; }}>
       <span className="n-mail-point" aria-hidden="true" data-boite-point={pasLu ? '1' : '0'}/>
-      <Avatar from={e.from}/>
+      <Avatar from={e.from} type={r}/>
       <span className="n-mail-txt">
         <span className="n-mail-de" data-boite-de-ligne=""><span className="n-mail-sujet" data-boite-sujet-ligne="" data-mail-sujet="" data-boite-titre-article={article ? '1' : undefined}>{titreL}</span></span>
         <span className="n-mail-date">{e.pj > 0 ? <span className="n-mail-pj" data-boite-pj={e.pj} aria-label={tr('emails.piecesJointes')}>{Ic.trombone}</span> : null}<time dateTime={dateEmail(e) || ''}>{h}</time></span>
@@ -375,6 +386,7 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
             {g ? <span className="n-mail-geste" data-boite-geste-mot={g.k} data-ambre={gesteAmbre(g) ? '1' : '0'} data-passe={g.passe ? '1' : undefined} data-boite-averifier={g.k === 'verifier' ? '' : undefined}>{enClair(g.mot)}</span> : null}
             {e.compte ? <span className="n-mail-compte vrm-sensible" data-stream-type="compte">{e.compte.nom}</span> : null}
           </span>
+          {refNo ? <span className="n-mail-ref" data-boite-ref={refNo.k}><Glyphe nom={refNo.k === 'suivi' ? 'truck' : 'receipt'} taille={13}/><span className="n-mail-ref-mot">{tr(refNo.k === 'suivi' ? 'emails.ref.suivi' : 'emails.ref.commande')}</span><span className="n-mail-ref-n vrm-sensible" data-stream-type="code">{refNo.v}</span></span> : null}
         </span>
       </span>
       {!code && photo ? <PhotoPaire className="n-mail-vignette" src={photo} data={{ 'data-boite-vignette': '' }}/> : null}
@@ -591,7 +603,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   // Les nombres des segments : relevés sur la vue « Tout » (sans filtre), gardés quand un segment filtre.
   const nombres = useRef(null);
   if (!filtre && c && (!rubrique || !nombres.current)) nombres.current = { tout: complet ? c.sur : null, colis: complet && Number.isFinite(parR.colis) ? parR.colis : null, ventes: complet && Number.isFinite(parR.ventes) ? parR.ventes : null,
-    achats: complet && Number.isFinite(parR.achats) ? parR.achats : null, atraiter: c.aVerifier > 0 ? c.aVerifier : (Number.isFinite(c.aVerifier) ? 0 : null), plus: !!c.plus };
+    achats: complet && Number.isFinite(parR.achats) ? parR.achats : null, codes: complet && Number.isFinite(parR.codes) ? parR.codes : null, offres: complet && Number.isFinite(parR.offres) ? parR.offres : null, atraiter: c.aVerifier > 0 ? c.aVerifier : (Number.isFinite(c.aVerifier) ? 0 : null), plus: !!c.plus };
   const motRubrique = (RUBRIQUES_BOITE.find((x) => x.id === rubrique) || {}).mot || '';
   const vide = pages && pages.emails.length === 0;
   // La suite se charge au défilement (une sentinelle en bas de la liste).
