@@ -127,7 +127,7 @@ async function verifier(racine, { muet = false } = {}) {
   const fF = /function IlesNouveauApp\(\{ onNav, retenu = false \}\) \{([\s\S]*?)\n\}/.exec(A);
   dit(!/function FeuilleNouveauApp\b/.test(A) && !/'data-ux-nouveau': String/.test(A) && !/<FeuilleNouveauApp\b/.test(A), 'la feuille « Nouveau » n’existe plus (refusée le 8 déc.)');
   dit(!!fF && !/<(?:Natif\.)?Feuille\b|<SheetShell\b/.test(fF[1]) && /montrerIle\(\{ cle: 'nouveau:' \+ n\.id/.test(fF[1]), '« Nouveau » : une île en haut par nouveauté, jamais une feuille');
-  dit(!!fF && /\.filter\(\(n\) => !!n\.cible\)/.test(fF[1]), '« Nouveau » : sans cible, aucune île');
+  dit(!!fF && /feuilleNouveau\(q\.aVoir\.filter\(\(n\) => !!n\.cible\)/.test(fF[1]), '« Nouveau » : sans cible, aucune île');
   dit(!!fF && /ouvrir: \(\) => \{ q\.marquer\(\[n\.id\]\); demanderSurbrillance\(n\);[^}]*f\(n\.tab\)/.test(fF[1]), '« Nouveau » : l’île touchée demande la surbrillance puis ouvre son écran');
   dit(/<IlesNouveauApp onNav=\{setTab\}/.test(A), 'la coque monte <IlesNouveauApp/>');
   dit(!/vrm-surb-carte|data-vrm-surbrillance-carte/.test(sansCom(lire('src/SurbrillanceNouveaute.jsx'))), 'plus de carte d’explication (refusée avec la feuille)');
@@ -177,7 +177,7 @@ async function verifier(racine, { muet = false } = {}) {
     ['src/nouveautes.js', 'cible par un titre', "cible: '[data-fpm-ouvrir]'", "cible: '[title=\"Messages\"]'"],
     ['src/nouveautes.js', 'cible jamais posée', "cible: '[data-fpm-ouvrir]'", "cible: '[data-fpm-nulle-part]'"],
     ['src/App.jsx', 'l’île « Nouveau » ne demande plus la surbrillance', 'ouvrir: () => { q.marquer([n.id]); demanderSurbrillance(n);', 'ouvrir: () => { q.marquer([n.id]);'],
-    ['src/App.jsx', 'une île pour une nouveauté sans cible', '.filter((n) => !!n.cible);', ';'],
+    ['src/App.jsx', 'une île pour une nouveauté sans cible', 'feuilleNouveau(q.aVoir.filter((n) => !!n.cible), ', 'feuilleNouveau(q.aVoir, '],
     ['src/App.jsx', 'la feuille revient', "montrerIle({ cle: 'nouveau:' + n.id,", "(() => <Natif.Feuille attrs={{ 'data-ux-nouveau': String(1) }}/>)(), montrerIle({ cle: 'nouveau:' + n.id,"],
     ['src/App.jsx', 'surbrillance pas montée', '        <SurbrillanceNouveaute tab={tab}/>\n', ''],
     ['src/ecrans/Reglages.jsx', 'Paramètres sans « Quoi de neuf »', "el:<QuoiDeNeufParametres onNav={setTab}/> },", 'el:null },'],

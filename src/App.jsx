@@ -32035,7 +32035,7 @@ function IlesNouveauApp({ onNav, retenu = false }) {
     let devant = false;
     try { devant = !!document.querySelector('.n-feuille-couche, .vrm-visite, [role="dialog"][aria-modal="true"]'); } catch (_) {}
     if (devant) { const t = setTimeout(() => setEssai((n) => n + 1), 4000); return () => clearTimeout(t); }
-    const l = M_NOUVEAUTES.feuilleNouveau(q.aVoir, load(CLE_NOUVEAU_FEUILLE, null)).filter((n) => !!n.cible);
+    const l = M_NOUVEAUTES.feuilleNouveau(q.aVoir.filter((n) => !!n.cible), load(CLE_NOUVEAU_FEUILLE, null));   // à cible d'abord, puis les 3 plus récentes
     if (!l.length) return;
     fait.current = true;
     save(CLE_NOUVEAU_FEUILLE, M_NOUVEAUTES.feuilleMontree(load(CLE_NOUVEAU_FEUILLE, null), q.aVoir.map((n) => n.id)));
