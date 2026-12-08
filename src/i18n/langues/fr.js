@@ -22,6 +22,7 @@ import ecran_choix_compte from './fr/choixCompte.js';   // (4 déc., lot selecte
 import ecran_cloture_simple from './fr/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_argent_simple from './fr/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './fr/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
+import ecran_admin_tout from './fr/adminTout.js';   // (7 déc.) Administration lot 3
 import ecran_import_autre_outil from './fr/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_installer from './fr/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './fr/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
@@ -2650,6 +2651,7 @@ export default {
   ...ecran_baisse_prop,
   ...ecran_avis_recus,
   ...ecran_tableau_entreprise,
+  ...ecran_admin_tout,
   ...ecran_import_autre_outil,
   ...ecran_installer,
   ...ecran_gestes_partout,

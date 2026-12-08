@@ -337,8 +337,11 @@
   // Ce qui défile DANS l'écran (sa boîte, quand elle déborde) défile ; rien n'atteint la page.
   const dansBoite = (ev) => { try { const p = ev.composedPath(); if (!p.includes(hote)) return null; return p.find((el) => el && el.classList && el.classList.contains('boite')) || null; } catch (_) { return null; } };
   const TOUCHES_DEFIL = [' ', 'Spacebar', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+  // 5.579 (`panneaulibre`) : le panneau VRM (vrm-badge.js) garde son clavier et sa molette — seul Vinted est retenu.
+  function dansPanneauVrm(ev) { try { const b = document.getElementById('vrm-badge'); return !!b && ev.composedPath().includes(b); } catch (_) { return false; } }
   const bouclier = (ev) => {
     if (!plein()) return;
+    if (dansPanneauVrm(ev)) return;
     if (ev.type === 'wheel' || ev.type === 'touchmove') {
       const b = dansBoite(ev);
       if (b && b.scrollHeight > b.clientHeight + 1) return;   // la boîte défile seule (overscroll contenu)
