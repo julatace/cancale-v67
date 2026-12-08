@@ -229,6 +229,8 @@
   function anomalieTexte(a, b) {
     if (a.code === 'ecartes') {
       const rs = Object.keys(b.ecartes || {}).map((k) => T('r-' + k)).join(', ');
+      // Le nombre est déjà sur la ligne « Écartés » : la puce ne dit plus que les raisons (§7, un nombre une fois).
+      if (Object.values(b.ecartes || {}).reduce((s, v) => s + v, 0) > 0) return rs || '—';
       return T('a-ecartes', { n: a.n || Object.values(b.ecartes || {}).reduce((s, v) => s + v, 0), r: rs || '—' });
     }
     const t = T('a-' + a.code, { n: a.n || 0 });

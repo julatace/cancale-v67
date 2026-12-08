@@ -67,6 +67,8 @@ async function ouvrir(nav, { largeur = 1512, hauteur = 900, theme = 'light', mou
   await pg.route('https://img.banc.invalid/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG(r.request().url().replace(/\D+/g, '')) }));
   await pg.route('https://vrm.center/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: VRM_PAGE }));
   await pg.addInitScript(FAUX_CHROME);
+  // (8 déc.) Le banc garde une main sur l'ombre FERMÉE de la carte, pour lire ses textes (§7 : un nombre une fois) — la page, elle, n'y a pas accès.
+  await pg.addInitScript(() => { const a = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { const r = a.call(this, o); window.__ombreBilan = r; return r; }; });
   await pg.goto('https://kops.gg/purchases');
   if (BILAN) await pg.addScriptTag({ content: BILAN });
   return { ctx, pg };
@@ -94,6 +96,8 @@ const attendreEtat = async (pg, e, ms = 15000) => { const t = Date.now(); while 
       dit(h && Number(h.contours) === 10 && Number(h.ecartes) === 2, 'B2 chaque rangée lue a son contour (10), les écartées leur marque neutre (2)', JSON.stringify(h));
       dit(h && Number(h.n) === 10 && Number(h.jetons) === 10, 'B3 le compteur monte jusqu’à 10, un jeton par rangée vers la pastille', JSON.stringify(h));
       dit(h && h.etat === 'carte' && h.anomalies === '2' && h.vue === 'achats', 'B3 la pastille devient la carte « Ajouté à VRM » (2 anomalies), « Voir dans VRM » → Achats', JSON.stringify(h));
+      const TX = await pg.evaluate(() => { const o = window.__ombreBilan; if (!o) return null; const l = o.querySelector('[data-bilan-ligne="ecartes"]'); const a = o.querySelector('[data-bilan-anomalie="ecartes"]'); return { ligne: l ? l.textContent : null, puce: a ? a.textContent : null }; });
+      dit(TX && /2/.test(TX.ligne || '') && TX.puce && !/\d/.test(TX.puce) && /vente/i.test(TX.puce), 'B3 « Écartés 2 » une fois : la puce ne redit pas le nombre, seulement les raisons (§7)', JSON.stringify(TX));
       await pg.waitForTimeout(400);
       await pg.screenshot({ path: path.join(SORTIE, '2-carte-1512.png') });
       const h2 = await hote(pg);
