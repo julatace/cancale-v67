@@ -31,6 +31,8 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,
+  // (8 déc., Julien : « on fait une barre de progression », « le logo doit se fondre avec le fond ») scripts/audit-chargement-barre.cjs
+  { id: 'chargement-barre', date: '2026-12-08', titre: 'Ouverture : le mot VRM et sa barre', phrase: 'Un pourcentage qui avance ; rien si VRM est déjà prêt.', tab: 'journee', pour: 'tous', mode: 'tous' },
   //  « les nouvelles infos qu'elle capte en surbrillance », « je mets arrêter, l'onglet ne part pas ».
   { id: 'ext-579-panneau-libre', date: '2026-12-08', titre: 'Extension : le nouveau en surbrillance', phrase: 'Panneau libre pendant une tâche ; Arrêter ferme l’onglet de travail.', tab: 'adistance', pour: 'tous', mode: 'tous' },
   // (8 déc., « elle doit juste capter tout le site ») docs/passation/2026-12-08-kops-copieur.md
