@@ -26,7 +26,7 @@ import { lignesCeMatin } from '../../aujourdhui/ceMatin.js';
 import { uneDuJour } from '../../aujourdhui/une.js';   // (1er déc., lot une) le seul grand chiffre du jour   // (27 nov., lot scan-ce-matin) l'ordre de « Ce matin »
 import { publierARegler } from '../../designV2/aRegler.js';
 import { numsPhotoDouble } from './photoDoubleTexte.js';   // (22 nov.) « N°142 et N°157 »
-import { PlaceGardee } from '../PlaceGardee.jsx';   // (25 nov.) « Par site » : la place de la dernière fois
+import { PlaceGardee, placeConnue } from '../PlaceGardee.jsx';   // (25 nov.) « Par site » : la place de la dernière fois
 import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er déc., lot debutant-1) « N choses à régler » SOUS le titre à l'ordinateur
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';   // (7 déc., telephone-moins-texte) la même échéance UNE fois
@@ -220,6 +220,8 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
     { cle: 'recu', libelle: tr('pil.t.recu', { mois: moisCourt }), valeur: Rc && Rc.valeur != null ? (Rc.partiel ? auMoinsCourt(montant(Rc.valeur)) : montant(Rc.valeur)) : null, attrs: { 'data-pil-recu': Rc ? cents(Rc.valeur) : '', 'data-pil-recu-partiel': Rc && Rc.partiel ? '1' : undefined } },
     { cle: 'avenir', libelle: tr('pil.t.avenir'), valeur: aVenir && aVenir.valeur != null ? (aVenir.partiel ? auMoinsCourt(montant(aVenir.valeur)) : montant(aVenir.valeur)) : null, attrs: { 'data-pil-avenir': aVenir ? cents(aVenir.valeur) : '', ...(aVenir && aVenir.valeur > 0 ? { 'data-v2-avenir': cents(aVenir.valeur) } : {}) } },
   ];
+  // (8 déc., cases-fixes) « Bénéfice — » garde la ligne de sa raison (« 32 prix manquants » arrivait après et grandissait le héros de 20 px).
+  if (benefFen == null && !trio[0].pourquoi) trio[0].pourquoi = '\u00a0';
   return (
     <Heros titre={titreH} valeur={hn} unite={hu} sous={sousFen}
       action={<Segmente libelle={tr('pil.fenetre')} valeur={String(f)} onChange={(v) => { setF(v === 'mois' ? 'mois' : Number(v)); setJour(null); }} options={FENETRES.map((x) => ({ cle: String(x), libelle: x === 'mois' ? tr('pil.mois') : tr('pil.jours', { n: x }) }))}/>}
@@ -295,10 +297,18 @@ export function Une({ une, montant = (x) => String(x) }) {
 }
 
 const ICONE_CM = { messages: 'chat', bordereaux: 'printer', retraits: 'pin', offres: 'tag', verifications: 'shield' };
+// (8 déc., captures iPhone de Julien : « ça bouge quand ça charge ») Pendant la lecture, la liste ne se remplit plus ligne par
+// ligne (une ligne arrivée tard s'insérait AU-DESSUS d'une autre et poussait « Vendu ») : une seule forme d'attente, à la hauteur
+// que « Ce matin » avait la dernière fois sur cet appareil (src/natif/PlaceGardee.jsx), sinon la rangée « Je lis… » ; la liste
+// entière arrive d'un coup quand l'écran est lu. Banc : cases-fixes.
+const PLACE_CE_MATIN = 'journee-ce-matin';
 export function CeMatin({ ceMatin, lecture = false, Icon }) {
-  const r = lignesCeMatin(ceMatin, { lecture });
-  const pied = r.etat === 'liste' && r.pasSu.length ? tr('cm.pasLu', { quoi: r.pasSu.map((k) => tr('cm.nom.' + k)).join(', ') }) : '';
-  return (
+  if (lecture && placeConnue(PLACE_CE_MATIN)) return <PlaceGardee cle={PLACE_CE_MATIN} pret={false}/>;
+  const r = lecture ? { etat: 'lecture', lignes: [], pasSu: [] } : lignesCeMatin(ceMatin, { lecture });
+  // (8 déc., cases-fixes) La ligne « Pas lu : … » garde sa place même vide : une lecture qui finit plus tard ne fait plus
+  // remonter tout ce qui est dessous (190 → 168 px, capture chaude du banc).
+  const pied = r.etat === 'liste' ? (r.pasSu.length ? tr('cm.pasLu', { quoi: r.pasSu.map((k) => tr('cm.nom.' + k)).join(', ') }) : '\u00a0') : '';
+  const groupe = (
     <Groupe titre={tr('cm.titre')} pied={pied} attrs={{ 'data-v2-bloc': 'ce-matin', 'data-cm-etat': r.etat, 'data-cm-ordre': r.lignes.map((l) => l.cle).join(','),
       'data-cm-n': r.lignes.map((l) => l.n).join(','), 'data-cm-passu': r.pasSu.join(','), 'aria-busy': r.etat === 'lecture' ? 'true' : undefined }}>
       {r.etat === 'liste' ? r.lignes.map((l) => (
@@ -309,6 +319,7 @@ export function CeMatin({ ceMatin, lecture = false, Icon }) {
         attrs={{ 'data-cm-vide': r.etat }}/>}
     </Groupe>
   );
+  return lecture ? groupe : <PlaceGardee cle={PLACE_CE_MATIN} pret>{groupe}</PlaceGardee>;
 }
 
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
@@ -333,7 +344,7 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
 export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
-  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, bas = null, teteDroite = null, onRelier = null, aEcrire = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
+  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, bas = null, teteDroite = null, onRelier = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
   const ordinateur = useOrdinateur();
   const [modifier, setModifier] = React.useState(false);
   const [defait, setDefait] = React.useState(null);   // le choix d'avant « Remettre par défaut » (annulable 10 s)
@@ -738,6 +749,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   const enregistrerObjectif = () => { if (!objectif || !objectif.enregistrer) return; if (objectif.enregistrer(saisie, typeObj)) setObjOuvert(false); else setSaisieKo(true); };
   // Les mesures proposées : Vendu et Bénéfice ; un objectif posé ailleurs en ventes ou en reçu garde la sienne.
   const typesObj = ['ca', 'benefice', ...(objectif && (objectif.type === 'ventes' || objectif.type === 'recu') ? [objectif.type] : [])];
+  const retenirDessous = !pret && ceMatin !== undefined && !placeConnue(PLACE_CE_MATIN);
   return (
     <Page titre={titre}
       actions={onScanner && !aPilotage ? <BoutonIcone libelle={tr('v2.scanner')} icone={<Icon name="scan" size={22}/>} onClick={onScanner} attrs={{ 'data-v2-scanner': '' }}/> : null}
@@ -764,6 +776,10 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         {/* (1er déc., lot une) LA UNE : le seul grand chiffre du jour, avant tout le reste (src/aujourdhui/une.js). */}
         <Colonne pleine attrs={{ 'data-tb': 'une' }}><Une une={une} montant={montant}/></Colonne>
         {ceMatin !== undefined ? <Colonne pleine attrs={{ 'data-tb': 'ce-matin' }}><CeMatin ceMatin={ceMatin || {}} lecture={!pret} Icon={Icon}/></Colonne> : null}
+        {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Sur un appareil qui n'a jamais mesuré « Ce matin », sa hauteur
+            n'est sue qu'une fois lu (1 à 5 lignes) : tant qu'il lit, RIEN n'est posé dessous (le héros arrivait puis descendait de
+            98 px). Ce qui suit arrive d'un bloc, à sa place, quand « Ce matin » est lu. Banc : cases-fixes. */}
+        {retenirDessous ? null : <>
         {/* (21 nov., ext. 5.428 `endirect`) Ce que fait l'extension EN CE MOMENT, en tête (src/extension/EnDirect.jsx). */}
         {/* (23 nov., Julien : « on n'a jamais d'extension sur iPhone ») au téléphone, plus rien de l'extension ici. */}
         {ligneOrdi ? <Colonne pleine>{ligneOrdi}</Colonne> : null}
@@ -775,7 +791,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         {aPilotage ? <Colonne attrs={{ 'data-tb': 'droite' }}>
           {/* (22 nov., « en noir ») LES GESTES DU JOUR en disques : Imprimer (LE plein, avec son nombre), Scanner, Annonces,
               Messages, Statistiques — le geste « Imprimer » n'est plus répété dans l'en-tête de Colis. */}
-          <ActionsRondes libelle={tr('pil.a.libelle')} dock elements={[
+          {/* (8 déc., captures iPhone de Julien : la rangée se voyait DEUX fois, collée au-dessus des onglets sur « Vendu ») Une seule
+              rangée, dans le flux, à sa place : plus de `dock` (la rangée posée en `position: fixed` couvrait le contenu). */}
+          <ActionsRondes libelle={tr('pil.a.libelle')} elements={[
             // (1er déc., lot debutant-1) Le plein est LE geste du jour, en tête ; ce rond n'est plus plein et n'en reporte plus le repère.
             { cle: 'imprimer', libelle: tr('pil.a.imprimer'), icone: <Icon name="printer" size={22}/>, n: plein ? plein.n : 0, plein: false, onClick: plein ? plein.faire : null, attrs: plein ? { 'data-v2-imprimer-rond': String(plein.n) } : { 'data-v2-imprimer-rien': '' } },
             onScanner ? { cle: 'scanner', libelle: tr('pil.a.scanner'), icone: <Icon name="scan" size={22}/>, onClick: onScanner, attrs: { 'data-v2-scanner': '' } } : null,
@@ -787,13 +805,11 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             onMessages ? { cle: 'messages', libelle: tr('pil.a.messages'), icone: <Icon name="chat" size={22}/>, onClick: onMessages } : null,
             !onRelier && onNav ? { cle: 'stats', libelle: tr('pil.a.stats'), icone: <Icon name="chart" size={22}/>, onClick: () => onNav('dashboard') } : null,
           ].filter(Boolean)}/>
-          {/* (23 nov.) Les N° neufs à écrire sur les cartons : une carte en ligne, sous les gestes, avant Colis (jamais un toast). */}
-          {ordinateur ? aEcrire : null}
+          {/* (8 déc., Julien : « supprime les numéros à écrire, c'est nul ») Plus de carte « N° à écrire » sur Aujourd'hui (ni carte,
+              ni pastille, ni rappel) : la liste vit dans Stock seulement (src/App.jsx `NumerosAEcrire`). Ne pas la remettre. */}
           {montrees.includes('colis') ? <Editable cle="colis" actif={modifier && ordinateur} libelleRetirer={tr('v2.perso.retirerX', { x: tr('v2.perso.carte.colis') })} onRetirer={() => basculer('colis')} onDeposer={deposer}>{BLOCS.colis()}</Editable> : null}
           {/* (23 nov., Julien) LE PORTE-MONNAIE VINTED : « Montant en attente » d'abord (les mots de Vinted), « Montant disponible »
               ensuite, la date de lecture ; jamais 0 € pour « pas lu ». */}
-          {/* (23 nov., iPhone) le premier écran = l'essentiel : héros, gestes, Colis ; les N° à écrire viennent après. */}
-          {!ordinateur ? aEcrire : null}
           {/* (24 nov., livrable-2 — « zéro saut ») Le porte-monnaie et « Par site » arrivaient ~9 s après l'ouverture (base lente) et
               poussaient « Tes chiffres » de 270 px. Tant que l'écran lit (`!pret`), leur place est TENUE : les mêmes cartes, chiffres
               en squelette (src/natif/outils.js) ; lu sans rien à montrer, la place se rend (un retrait, jamais une poussée). */}
@@ -829,6 +845,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           <Bouton variante="texte" onClick={() => setPerso(true)} attrs={{ 'data-v2-perso': '' }}>{tr('v2.perso.ouvrir')}</Bouton>
         </div> : null}
         </Colonne> : null}
+        </>}
       </Colonnes>
       <Feuille ouverte={perso} onFermer={() => setPerso(false)} titre={tr('v2.perso.titre')} terminer={tr('v2.perso.termine')} detente="pleine" attrs={{ 'data-v2-feuille-perso': '' }}>
         <Groupe titre={tr('v2.perso.affichees')} pied={tr('v2.perso.pied')}/>

@@ -75,7 +75,22 @@ const lireQuestion = () => { try { const q = window.sessionStorage.getItem(CLE_Q
 
 // Six mois en rangées « mois · barre · montant ». `quoi` = 'recu' garde les data-* d'hier (bancs) ; 'vendu' a les siens.
 function SixMois({ barres, quoi, valeurAffichee, montant, neuf, moisAffiche = null, marques = null }) {
-  if (!barres || !barres.some((x) => x.v != null)) return null;
+  // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Pas encore lu (ou rien de su) : la MÊME liste de mois, vide, à la
+  // même hauteur — la carte grandissait de 257 px à l'arrivée des barres et poussait tout ce qui est dessous.
+  if (!barres || !barres.some((x) => x.v != null)) {
+    const L = Array.isArray(barres) && barres.length ? barres : Array.from({ length: 6 }, (_, i) => ({ cle: 'm' + i, long: '' }));
+    return (
+      <ol className="n-arg-mois6" aria-hidden="true" data-arg-mois6-vide={barres ? 'passu' : 'lecture'}>
+        {L.map((x) => (
+          <li key={x.cle} className="n-arg-m6">
+            <span className="n-arg-m6-nom">{x.long ? String(x.long).replace(/\s+\d{4}$/, '') : '\u00a0'}</span>
+            <span className="n-arg-m6-piste"><span className="n-arg-m6-plein" style={{ width: 0 }}/></span>
+            <span className="n-arg-m6-v">{barres ? TIRET : '\u00a0'}</span>
+          </li>
+        ))}
+      </ol>
+    );
+  }
   const max = Math.max(0, ...barres.map((x) => (x.v > 0 ? x.v : 0)));
   const courant = barres.find((x) => x.courant) || barres[barres.length - 1] || null;
   const recu = quoi === 'recu';
@@ -187,7 +202,8 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
         {(() => {
           // (5 déc., Argent lisible) L'écart au MÊME MOMENT du mois d'avant (src/argentComparaison.js) ; pas comparable ⇒ rien.
           const cmp = venduAvant ? comparerMois({ v: vv, partiel: !!(vendu && vendu.partiel) }, venduAvant) : null;
-          if (!cmp) return null;
+          // (8 déc., cases-fixes) Tant que le mois n'est pas lu, la ligne de l'écart garde sa place (elle arrivait avec le chiffre : +26 px).
+          if (!cmp) return vv == null ? <p className="n-arg-compare-mois" aria-hidden="true" data-arg-comparaison-place="">{'\u00a0'}</p> : null;
           const moisAvant = venduAvant.long || '';
           return <p className="n-arg-compare-mois" data-arg-comparaison={String(cmp.pct)} data-arg-comparaison-mois={cmp.cle} data-arg-comparaison-avant={String(Math.round(Number(venduAvant.v) * 100))} data-arg-comparaison-moins={cmp.auMoins ? '1' : undefined} data-sens={cmp.hausse ? 'hausse' : cmp.baisse ? 'baisse' : 'egal'}>
             {tr(cmp.auMoins ? 'arq.vsMoisMoins' : 'arq.vsMois', { pct: textePct(cmp.pct), mois: moisAvant })}</p>;

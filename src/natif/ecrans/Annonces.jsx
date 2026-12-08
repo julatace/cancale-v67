@@ -472,7 +472,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const barreHaut = (
     <div className="n-eg-recherche">
       <ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('egalite.chercher')} libelle={tr('egalite.chercherNom')}/>
-      {(actions.length || onPublier || (onEcranSite && ecransMenu.length)) && !A && articles !== undefined ? <BoutonIcone libelle={tr('egalite.actions')} icone={<Glyphe nom="more" taille={22}/>} onClick={() => setMenuActions(true)} attrs={{ 'data-eg-actions': '' }}/> : null}
+      {/* (8 déc., cases-fixes) Le bouton « … » est là dès la lecture (éteint) : le champ ne rétrécit plus de 52 px à l'arrivée des annonces. */}
+      {(actions.length || onPublier || (onEcranSite && ecransMenu.length)) && !A ? (articles !== undefined
+        ? <BoutonIcone libelle={tr('egalite.actions')} icone={<Glyphe nom="more" taille={22}/>} onClick={() => setMenuActions(true)} attrs={{ 'data-eg-actions': '' }}/>
+        : <BoutonIcone libelle={tr('egalite.actions')} icone={<Glyphe nom="more" taille={22}/>} indisponible raison={tr('inv.chargement')} attrs={{ 'data-eg-actions-attente': '' }}/>) : null}
     </div>
   );
   // (24 nov., lot visuel-annonces) Le squelette a la FORME finale : l'intertitre d'un compte, puis la grille aux mêmes cases.

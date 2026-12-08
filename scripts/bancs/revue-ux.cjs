@@ -122,7 +122,8 @@ async function journee(nav, b) {
     await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:numeros-donnes', { detail: { message: '3 nouvelles paires numérotées · N° 301, 302, 303' } })));
     await pg.waitForTimeout(600);
     const toast = await pg.evaluate(new Function(`${VIS} return [...document.querySelectorAll('[data-toast-numeros] .n-toast, .n-place-bas .n-toast')].some(vis);`));
-    dit(carte && !toast, 'T14 390 : la carte d\'Aujourd\'hui dit les N° neufs ⇒ pas de toast en plus', { carte, toast });
+    // ⚠️ (8 déc., Julien : « supprime les numéros à écrire, c'est nul ») plus de carte sur Aujourd'hui : ni carte, ni toast.
+    dit(!carte && !toast, 'T14 390 : Aujourd\'hui ne montre plus les N° neufs (décision du 8 déc. : Stock seulement) — ni carte, ni toast', { carte, toast });
     await pg.screenshot({ path: path.join(SHOTS, 'journee-390.png') });
     // F11 / F12 : la fiche d'une paire.
     await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '1' })));
