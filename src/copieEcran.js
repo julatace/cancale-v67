@@ -79,8 +79,12 @@ export function feuillesDocument(doc = (typeof document !== 'undefined' ? docume
       if (RE_FEUILLE.test(h) && !out.includes(h)) out.push(h);
     }
   } catch (_) {}
-  return out.slice(0, 40);
+  // (8 déc., cases-fixes-2) Plus de coupe à 40 : après quelques onglets la page en porte plus (108 feuilles au build), et celle
+  // de l'écran copié, chargée la DERNIÈRE, tombait hors des 40 — la copie de Messages se peignait sans `messages-visuel.css`
+  // (rangées de 59 px sans leur tuile, puis 72 px à l'arrivée du morceau : CLS 0,39 au banc cases-fixes, chaud).
+  return out.slice(0, MAX_FEUILLES);
 }
+export const MAX_FEUILLES = 400;
 // (22 nov.) LES DRAPEAUX DE LA RACINE (`data-vrm-*` sur <html> et <body>, src/drapeauxRacine.js — ce qu'une règle `:has()`
 // d'hier disait) : posés par l'app, ils manquaient à la copie peinte AVANT elle (mesuré à 1512 sur Argent : le titre et les
 // rangées 8 à 12 px plus serrés, puis tout descendait de 21 px à l'arrivée de l'app, CLS 0,054). La copie les retient ;

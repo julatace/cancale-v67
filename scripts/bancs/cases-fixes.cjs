@@ -80,13 +80,21 @@ function sonde() {
   // (onglet) `__casesViser(id)` : la mesure repart au toucher de l'onglet ; la 1re image est celle où l'écran visé est posé
   window.__casesViser = (id) => { S.vise = id; S.t0 = null; S.cases = null; S.premiere = null; S.images = []; S.depuis = Math.round(performance.now()); };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ t: Math.round(e.startTime), v: e.value, src: (e.sources || []).slice(0, 3).map((s) => { const n = s.node; const el = n && (n.nodeType === 1 ? n : n.parentElement); if (!el) return '?'; const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => '[' + a.name + ']').join(''); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + d + ' ' + Math.round(s.previousRect.y) + '→' + Math.round(s.currentRect.y) + ' h' + Math.round(s.previousRect.height) + '→' + Math.round(s.currentRect.height); }) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
-  const SEL = '.n-groupe,.n-tuile,.n-tuile-paire,.n-tuiles,.n-rangee,.n-heros,.n-carte,.n-faits,.n-fait,.n-graphe,.n-courbe,.n-vignette,.n-segmente,.n-recherche,.n-page-contenu > *,[data-fiche-ligne],section,article,img,h1,h2';
+  // (8 déc., cases-fixes-2) Les CASES : les briques natives, les boutons (une rangée-bouton, un choix de segment), et chaque
+  // `ul` et `div` — un `div` ou un `ul` qui n'est pas une brique est une BOÎTE : jugée comme un conteneur, sur sa place
+  // (haut, gauche, largeur) ; qu'elle s'allonge par le bas quand son contenu arrive ne déplace rien de peint (ce qu'elle
+  // pousse dessous est jugé, case par case). Ainsi un bloc qui naît au-dessus, une barre d'icônes qui change de largeur,
+  // une liste poussée hors de l'écran ne peuvent plus revenir sans rougir.
+  const SEL_CASES = '.n-groupe,.n-tuile,.n-tuile-paire,.n-tuiles,.n-rangee,.n-heros,.n-carte,.n-faits,.n-fait,.n-graphe,.n-courbe,.n-vignette,.n-segmente,.n-recherche,.n-page-contenu > *,[data-fiche-ligne],section,article,img,h1,h2,button';
+  const SEL = SEL_CASES + ',ul,div';
   const nom = (el) => { const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => '[' + a.name + ']').join(''); const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + d + (txt ? ' « ' + txt + ' »' : ''); };
   const CONTENEURS = 'section.vrm-tache[data-tache], section.vrm-market-space, section.vrm-colis-section[data-colis-hote], .n-page-contenu, .vrm-main';
+  const boites = new WeakMap();
+  const conteneur = (el) => { let v = boites.get(el); if (v === undefined) { v = el.matches(CONTENEURS) || ((el.localName === 'div' || el.localName === 'ul') && !el.matches(SEL_CASES)); boites.set(el, v); } return v; };
   const releve = () => {
     const main = document.querySelector('.vrm-main') || document.body; const m = new Map(); const H = innerHeight, W = innerWidth;
     for (const el of main.querySelectorAll(SEL)) {
-      if (m.size > 500) break;
+      if (m.size > 2500) break;
       if (el.closest('.vrm-attente-cache, [hidden], [data-ecran-cache], #vrm-demarrage, .n-feuille, [role="dialog"]')) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W) continue;
@@ -110,7 +118,7 @@ function sonde() {
       if (S.t0 != null && S.cases == null) {
         const m = releve(); const main = document.querySelector('.vrm-main');
         // la première image où l'écran a du contenu (un texte visible hors briques d'attente)
-        if (main && [...m.keys()].some((el) => /\S/.test(el.textContent || '') && !el.closest('.n-os,.vrm-sq-barre,.vrm-skeleton'))) { S.cases = m; S.premiere = Math.round(performance.now()); S.prec = m; }
+        if (main && [...m.keys()].some((el) => /\S/.test(el.textContent || '') && el.closest('[data-attente-ecran]') && !el.closest('.n-os,.vrm-sq-barre,.vrm-skeleton,.vrm-squelette') && !el.querySelector('.vrm-squelette'))) { S.cases = m; S.premiere = Math.round(performance.now()); S.prec = m; }
       } else if (S.cases && !S.defile) {
         // C2b · image après image (la mesure qui marche aussi sous WebKit, qui n'a pas `layout-shift`) : une case déjà peinte
         // qui change de place ou de taille de plus de SEUIL_PX ; on ne compte que la plus haute (un parent entraîne ses enfants).
@@ -120,9 +128,9 @@ function sonde() {
           if (!r.some((v, i) => Math.abs(v - p[i]) > px)) continue;
           // L'ÉCRAN LUI-MÊME (le conteneur de l'onglet) n'est pas une case : qu'il s'allonge quand la liste arrive DESSOUS ne déplace
           // rien de peint. Sa place (haut, gauche, largeur) compte toujours, et tout ce qu'il contient est jugé case par case.
-          if (el.matches(CONTENEURS) && [0, 1, 2].every((i) => Math.abs(r[i] - p[i]) <= px)) continue;
+          if (conteneur(el) && [0, 1, 2].every((i) => Math.abs(r[i] - p[i]) <= px)) continue;
           let q = el.parentElement, couvert = false;
-          while (q) { const a = S.prec.get(q), b = m.get(q); if (a && b && b.some((v, i) => Math.abs(v - a[i]) > px) && !(q.matches(CONTENEURS) && [0, 1, 2].every((i) => Math.abs(b[i] - a[i]) <= px))) { couvert = true; break; } q = q.parentElement; }
+          while (q) { const a = S.prec.get(q), b = m.get(q); if (a && b && b.some((v, i) => Math.abs(v - a[i]) > px) && !(conteneur(q) && [0, 1, 2].every((i) => Math.abs(b[i] - a[i]) <= px))) { couvert = true; break; } q = q.parentElement; }
           if (!couvert && S.images.length < 60) {
             // la CAUSE (rapportée) : ce qui est apparu, parti ou a changé de taille AU-DESSUS de la case, à cette image
             const y = p[1]; const cause = [];
@@ -194,11 +202,11 @@ function sonde() {
     if (S.cases) for (const [el, a] of S.cases) {
       if (!el.isConnected) continue; const b = apres.get(el); if (!b) continue;
       const d = b.map((v, i) => Math.round(v - a[i]));
-      if (el.matches(CONTENEURS) && [0, 1, 2].every((i) => Math.abs(d[i]) <= px)) continue;   // l'écran qui s'allonge n'est pas une case
+      if (conteneur(el) && [0, 1, 2].every((i) => Math.abs(d[i]) <= px)) continue;   // l'écran qui s'allonge n'est pas une case
       if (d.some((v) => Math.abs(v) > px)) {
         // un parent qui bouge entraîne ses enfants : on ne compte que le plus haut
         let p = el.parentElement, couvert = false;
-        while (p) { const pa = S.cases.get(p), pb = apres.get(p); if (pa && pb && pb.some((v, i) => Math.abs(v - pa[i]) > px) && !(p.matches(CONTENEURS) && [0, 1, 2].every((i) => Math.abs(pb[i] - pa[i]) <= px))) { couvert = true; break; } p = p.parentElement; }
+        while (p) { const pa = S.cases.get(p), pb = apres.get(p); if (pa && pb && pb.some((v, i) => Math.abs(v - pa[i]) > px) && !(conteneur(p) && [0, 1, 2].every((i) => Math.abs(pb[i] - pa[i]) <= px))) { couvert = true; break; } p = p.parentElement; }
         if (!couvert) bouges.push({ el: nom(el), dx: d[0], dy: d[1], dw: d[2], dh: d[3], y: Math.round(a[1]) });
       }
     }
@@ -268,7 +276,10 @@ async function calme(suivi, t0, pg) {
         const film = CAPTURES ? (async () => { const d = Date.now(); for (let t = 0; t <= 12000 && filme; t += 500) { const r = t - (Date.now() - d); if (r > 0) await attendre(r); const data = await pg.screenshot({ type: 'jpeg', quality: 45, scale: 'css' }).catch(() => null); if (data) images.push({ t, data: data.toString('base64') }); } })() : null;
         const t0 = Date.now(); suivi.der = t0; const tNav = t0 / 1000;
         await ouvrir();
+        // EVAL0 (outil de recherche) : évalué T0 ms après l'ouverture, pendant le chargement
+        const ev0 = process.env.EVAL0 ? attendre(+(process.env.T0 || 1500) - (Date.now() - t0)).then(() => pg.evaluate(process.env.EVAL0)).then((v) => console.log('       EVAL0 ' + JSON.stringify(v).slice(0, 6000)), (e) => console.log('       EVAL0 ' + String(e))) : null;
         await calme(suivi, t0, pg);
+        if (ev0) await ev0;
         const M = await pg.evaluate((px) => window.__casesBilan(px), SEUIL_PX).catch((e) => ({ erreur: String(e) }));
         if (process.env.EVAL) console.log('       EVAL ' + JSON.stringify(await pg.evaluate(process.env.EVAL).catch((e) => String(e))).slice(0, 4000));
         filme = false; if (film) await film;
