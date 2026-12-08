@@ -212,3 +212,38 @@
    gras à l'encre, sans pilule (une pilule par vente élargissait la ligne et repoussait le logo du transporteur à la ligne).
    Hors couche et plus précise que la pilule des styles au choix (styles-choix.css), pour la même raison dans chaque style. */
 .n-rangee.n-vr .n-vr-etat .n-pastille { min-width: 0; height: auto; padding: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--n-encre); font: var(--n-t-legende-fort); }
+
+/* ── (8 déc., ventes-moins-texte — Julien : « le moins de phrases possible », « du coup que des boutons sinon ») ─────────────────
+   1. UNE ligne de boutons au-dessus de la liste du téléphone (« À régler · N », « N sans bordereau », « ⋯ ») au lieu de deux
+      rangées empilées (banc natif-ventes : 1re vente ≤ 340 px) ; l'en-tête de la liste ne garde que son texte, collé dessous.
+   2. « Relier un achat » (l'icône) DANS la rangée, au bout de la ligne d'état : plus de ligne de pied de ~50 px par vente
+      (banc ventes-rangee : rangée ≤ 104 px). La ligne d'état garde sa place (40 px réservés à droite), rien n'est recouvert.
+   3. Le point « à vérifier » de l'en-tête (`PointDit`, src/natif/texte-commun.css), à côté de son nombre. */
+@layer vrm-net {
+  /* (dans vrm-net : la marge du haut de finitions.css est en !important, et pour un !important la couche la plus TÔT gagne) */
+  .vrm-main[data-ecran="ventes"] .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete.n-groupe-tete.n-groupe-tete { margin-top: 0 !important; }
+  .vrm-main .n-rangee.n-vr.n-vr-relier-dans > .n-rangee-pied .vrm-vl-pied.vrm-vl-pied { padding: 0 !important; margin: 0 !important; }
+}
+@layer vrm-natif {
+  .n-vn-raccourcis { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0 var(--n-marge, 16px) 8px; min-width: 0; }
+  .n-vn-raccourci { flex: 0 1 auto; min-width: 0; display: inline-flex; }
+  .n-vn-raccourci > .n-bouton-bloc { min-width: 0; max-width: 100%; }
+  .n-vn-raccourci .n-bouton.n-bouton { min-height: 44px; min-width: 0; max-width: 100%; padding-inline: 10px; gap: 6px; font-size: 14px; }
+  .n-vn-raccourci .n-bouton-libelle { min-width: 0; white-space: normal; text-align: start; line-height: 1.15; }
+  .n-vn-raccourci-n { margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
+  .n-vn-raccourcis-fin { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; flex: none; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete { align-items: center; flex-wrap: wrap; row-gap: 0; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-pourquoi { padding: 0; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-pourquoi > summary { min-height: 18px; position: relative; font-size: 13px; line-height: 18px; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-pourquoi > summary::before { content: ''; position: absolute; inset: -13px -6px; }   /* 44 px au doigt */
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-groupe-action:has(> .n-pourquoi[open]) { flex: 1 0 100%; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-pourquoi[open] > .n-pourquoi-texte { padding: 6px 0 4px; }
+  .n-vn-legende { display: inline-flex; align-items: center; gap: 5px; }
+  .n-vn-legende > .n-point-dit { margin: 0; }
+
+  .n-rangee.n-vr.n-vr-relier-dans { position: relative; }
+  .n-rangee.n-vr.n-vr-relier-dans.n-vr-relier-dans > .n-rangee-pied { position: absolute; right: 10px; bottom: 6px; left: auto; top: auto; width: auto; min-width: 0; padding: 0; margin: 0;
+    background: transparent; flex: none; grid-column: auto; grid-row: auto; z-index: 3; }
+  .n-rangee.n-vr.n-vr-relier-dans.n-vr-relier-dans[data-n-a-pied] > .n-rangee-corps { padding-bottom: 8px; }
+  .n-rangee.n-vr.n-vr-relier-dans .n-rangee-sous { padding-inline-end: 40px; box-sizing: border-box; }
+}
