@@ -4455,8 +4455,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (!a) return { ok: true, action: null };
       const uid = await compteConnecte(hote);
       if (!uid || String(uid) !== String(a.uid)) return { ok: true, action: null };
-      const frais = Date.now() - Number(a.maj || 0) < ACTION_FRAIS_MS;
-      return { ok: true, action: Object.assign({}, a, { actif: a.actif === true && frais }) };
+      return { ok: true, action: Object.assign({}, a, { actif: actionVivante(a) }) };
     })().then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
@@ -27972,7 +27971,37 @@ async function attenteAvantFavori(uid, nA = 3, opts = {}) {
 const ACTION_CLE = 'vrmActionEnCours';
 const ACTION_FRAIS_MS = 3 * 60000;
 async function lireActionEnCours() { try { const a = (await chrome.storage.local.get(ACTION_CLE))[ACTION_CLE]; return a && typeof a === 'object' && a.v === 1 ? a : null; } catch (_) { return null; } }
-async function poserAction(a) { try { await chrome.storage.local.set({ [ACTION_CLE]: Object.assign({ v: 1 }, a, { maj: Date.now() }) }); } catch (_) {} signalerDirect(); }
+async function poserAction(a) { try { await chrome.storage.local.set({ [ACTION_CLE]: Object.assign({ v: 1 }, a, { maj: Date.now(), inst: FILE_INSTANCE }) }); } catch (_) {} signalerDirect(); if (a && a.actif === true && a.enCours === true) armerPoulsAction(); }
+// ══ 5.583 (Julien, 8 déc. : « quand l'extension a fini elle doit enlever le message qui bloque ») — LE POULS DE L'ÉCRAN ══
+//  Un seul propriétaire de l'écran : `vrmActionEnCours`, posé par CE service worker (`inst`). Pendant qu'un geste TOURNE
+//  (`enCours`), ce worker rafraîchit `maj` toutes les 20 s ; un geste « en cours » muet depuis 60 s est tenu pour mort
+//  (le worker est tombé) : l'écran s'éteint partout (`actionVivante`, la même règle dans vrm-action.js). Au démarrage d'un
+//  worker, un geste « en cours » d'un AUTRE worker n'existe plus : la commande est finie (« interrompu »), la série des
+//  favoris (reprise par ses minuteries) perd seulement « en cours ». Rien ici n'envoie quoi que ce soit chez Vinted.
+const ACTION_POULS_MS = 20000, ACTION_MUET_MS = 60000;
+let _poulsAction = null;
+function armerPoulsAction() {
+  if (_poulsAction) return;
+  _poulsAction = setInterval(() => { (async () => {
+    const a = await lireActionEnCours();
+    if (!a || a.actif !== true || a.enCours !== true || a.inst !== FILE_INSTANCE) { clearInterval(_poulsAction); _poulsAction = null; return; }
+    try { await chrome.storage.local.set({ [ACTION_CLE]: Object.assign({}, a, { maj: Date.now() }) }); } catch (_) {}
+  })().catch(() => {}); }, ACTION_POULS_MS);
+}
+// La règle de l'écran : une action n'est « active » que fraîche — en cours : un pouls de moins de 60 s ; entre deux
+//    gestes d'une série : moins de 3 min (le moteur la repose à chaque tour). Ailleurs, rien ne retient la page.
+function actionVivante(a, maintenant = Date.now()) {
+  if (!a || a.actif !== true) return false;
+  const age = maintenant - Number(a.maj || 0);
+  return a.enCours === true ? age < ACTION_MUET_MS : age < ACTION_FRAIS_MS;
+}
+async function nettoyerActionAuDemarrage() {
+  const a = await lireActionEnCours();
+  if (!a || a.actif !== true || a.inst === FILE_INSTANCE) return;
+  if (a.sorte === 'favoris') { if (a.enCours === true) { try { await chrome.storage.local.set({ [ACTION_CLE]: Object.assign({}, a, { enCours: false }) }); } catch (_) {} } return; }
+  try { await chrome.storage.local.set({ [ACTION_CLE]: Object.assign({}, a, { actif: false, enCours: false, prochain: null, fin: { at: Date.now(), raison: 'interrompu' }, maj: Date.now() }) }); } catch (_) {}
+  noterDiag('action_interrompue_demarrage');
+}
 // 5.428 (choix 59) : « En direct » dans l'app — chaque changement de l'action en cours la prévient (au plus une fois
 // par 1,5 s, le dernier état part toujours) ; l'app relit alors l'état (`etatPourApp().direct`), rien n'est poussé d'autre.
 let _directMinuterie = null, _directDernier = 0;
@@ -28178,6 +28207,7 @@ async function finirActionEnCours(raison, st) {
 //     « en pause » (`pause: 'oui'`) ; plus rien n'entre ni ne part avant SON « Reprendre ». « Tout arrêter » ne change pas.
 const FILE_CLE = 'vrmFile';
 const FILE_INSTANCE = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+sansRejet(nettoyerActionAuDemarrage(), 'actiondemarrage');   // 5.583 : l'écran d'un worker mort ne survit pas à son redémarrage
 const FILE_FAITES_MAX = 20;
 const FILE_ENTREES_MAX = 200;
 const FILE_SORTES = ['republier', 'baisse', 'masquer', 'supprimer', 'publier', 'favori', 'lot', 'message', 'offre', 'reponse', 'agent', 'relance', 'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait', 'prix', 'autre'];
@@ -28403,7 +28433,8 @@ async function avecActionPleinBrut(sorte, msg, fn) {
   // 5.423 : une série nommée (`serie` : l'atelier, un lot de prix) reste LA même série même espacée de plus de 3 min
   //    (« 3 sur 6 » ne repart pas à zéro, le bilan garde les annonces déjà faites).
   const serie = /^[a-z]{1,12}:\d{1,15}$/.test(String((msg && msg.serie) || '')) ? String(msg.serie) : '';
-  const suite = a0 && a0.sorte === sorte && a0.uid === uid && (Date.now() - Number(a0.maj || 0) < ACTION_FRAIS_MS || (serie && a0.serie === serie)) && !(a0.fin && a0.fin.raison === 'arret');
+  const suite = a0 && a0.sorte === sorte && a0.uid === uid && (Date.now() - Number(a0.maj || 0) < ACTION_FRAIS_MS || (serie && a0.serie === serie)) && !(a0.fin && (a0.fin.raison === 'arret' || a0.fin.raison === 'fini'));
+  const nFini = suite ? Number(a0.nFini) || 0 : 0;   // 5.583 : les commandes finies de la série (réussies ou non)
   const total = Number(msg && msg.total) > 0 && Number(msg.total) < 1000 ? Math.round(Number(msg.total)) : (suite ? Number(a0.total) || 0 : 0);
   const fait = suite ? Number(a0.fait) || 0 : 0;
   const item = { id: String((msg && (msg.id || msg.itemId)) || ''), num: String((msg && msg.num) || '').slice(0, 12) };
@@ -28413,7 +28444,7 @@ async function avecActionPleinBrut(sorte, msg, fn) {
   const ap = modifiable ? await apercuModif(uid, item.id).catch(() => null) : null;
   if (ap) { if (ap.titre) item.titre = ap.titre; if (ap.photo) item.photo = ap.photo; }
   const bilan0 = suite && Array.isArray(a0.bilan) ? a0.bilan.slice(-BILAN_MODIF_MAX) : [];
-  await poserAction({ actif: true, sorte, uid, debut: suite ? a0.debut : Date.now(), fait, total, enCours: true, prochain: null, quoi: '', item, ...(serie ? { serie } : {}),
+  await poserAction({ actif: true, sorte, uid, debut: suite ? a0.debut : Date.now(), fait, total, nFini, enCours: true, prochain: null, quoi: '', item, ...(serie ? { serie } : {}),
     ...(modifiable ? { modif: { id: item.id, sorte, debut: Date.now(), estimeMs: ESTIME_MODIF_MS[sorte], preuves: {}, ...(msg && (msg.auto === true || msg.modifAuto === true) ? { auto: true } : {}) }, bilan: bilan0 } : bilan0.length ? { bilan: bilan0 } : {}) });
   let r;
   try { r = await fn(); }
@@ -28424,8 +28455,13 @@ async function avecActionPleinBrut(sorte, msg, fn) {
     const a = (await lireActionEnCours()) || {};
     const fm = modifiable ? finModif(sorte, a, item, r, ap, msg) : null;
     if (a.fin && a.fin.raison === 'arret') { if (fm) await poserAction(Object.assign({}, a, fm)); /* « Tout arrêter » touché pendant : l'écran dit déjà « Arrêté » ; le bilan garde l'étape où elle s'est arrêtée */ }
-    else await poserAction(Object.assign({}, a, fm || {}, { actif: !stop, enCours: false, fait: fait + (ok ? 1 : 0), dernier: { ok, at: Date.now() },
-      verification: r && (r.code === 'verification' || r.code === 'secu-robot'), ...(stop ? { fin: { at: Date.now(), raison: r.code === 'tout-arrete' ? 'arret' : 'verification' } } : {}) }));
+    else {
+      // 5.583 (« quand l'extension a fini elle doit enlever le message qui bloque ») : la DERNIÈRE commande de la série (ou une
+      //    commande seule, sans total) finit l'écran — plus 3 min de page retenue après le dernier geste.
+      const fini = !stop && !(total > 0 && nFini + 1 < total);
+      await poserAction(Object.assign({}, a, fm || {}, { actif: !stop && !fini, enCours: false, fait: fait + (ok ? 1 : 0), nFini: nFini + 1, dernier: { ok, at: Date.now() },
+        verification: r && (r.code === 'verification' || r.code === 'secu-robot'), ...(stop ? { fin: { at: Date.now(), raison: r.code === 'tout-arrete' ? 'arret' : 'verification' } } : fini ? { fin: { at: Date.now(), raison: 'fini' } } : {}) }));
+    }
   }
   return r;
 }

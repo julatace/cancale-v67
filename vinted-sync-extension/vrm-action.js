@@ -851,7 +851,7 @@
     numPour = id; num = '';
     try { chrome.runtime.sendMessage({ action: 'numeros', items: [id] }, (r) => { void chrome.runtime.lastError; const v = r && r.ok && r.items && r.items[id]; num = v ? String(v.numero || v.num || v) : ''; if (num && !/^[\w-]{1,12}$/.test(num)) num = ''; if (action) rendre(); }); } catch (_) {}
   }
-  const FRAIS_MS = 3 * 60000;
+  const FRAIS_MS = 3 * 60000, MUET_MS = 60000;
   // Ce que dit un état (réponse du fond, ou relu dans chrome.storage.local quand le fond ne répond pas).
   let lotModif = '';
   function appliquer(a, sur) {
@@ -886,7 +886,8 @@
         void chrome.runtime.lastError;
         const a = g && g.vrmActionEnCours;
         if (!a || a.v !== 1 || String(a.uid) !== String(action.uid)) return;
-        const frais = Date.now() - Number(a.maj || 0) < FRAIS_MS;
+        // 5.583 : la règle du fond (`actionVivante`) : un geste « en cours » sans pouls depuis 60 s est mort ; sinon 3 min.
+        const frais = Date.now() - Number(a.maj || 0) < (a.enCours === true ? MUET_MS : FRAIS_MS);
         appliquer(Object.assign({}, a, { actif: a.actif === true && frais }), true);
       });
     } catch (_) {}
