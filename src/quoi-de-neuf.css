@@ -70,33 +70,12 @@ html:root:root:root:root:root:root:root:root body [data-quoi-de-neuf-feuille][da
 
 /* ═══════════════════════════════════════════════════════════════════════════
    (8 déc.) LA NOUVEAUTÉ TOUCHÉE, ENTOURÉE SUR SON ÉCRAN (src/SurbrillanceNouveaute.jsx) — Julien : « ce qui a été
-   ajouté soit entouré en surbrillance ». Anneau ARDOISE + halo doux (jamais orange, jamais rouge) ; deux battements
-   au plus ; `prefers-reduced-motion` ⇒ l'anneau seul, immobile.
+   ajouté soit entouré en surbrillance ». Anneau ARDOISE + halo doux (jamais orange, jamais rouge),
+   immobile.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root { --vrm-surb: #3D4B5B; --vrm-surb-halo: rgb(61 75 91 / .28); }
 html[data-theme="dark"] { --vrm-surb: #C9D6E3; --vrm-surb-halo: rgb(201 214 227 / .30); }
-:root body [data-vrm-surbrillance] {
-  outline: 2px solid var(--vrm-surb) !important; outline-offset: 3px !important;
-  box-shadow: 0 0 0 7px var(--vrm-surb-halo), 0 0 18px 4px var(--vrm-surb-halo) !important;
-  scroll-margin: 96px 0 120px;
-  animation: vrm-surb-pouls 1.4s ease-in-out 2 !important;
-}
-@keyframes vrm-surb-pouls {
-  0%, 100% { box-shadow: 0 0 0 7px var(--vrm-surb-halo), 0 0 18px 4px var(--vrm-surb-halo); }
-  50% { box-shadow: 0 0 0 11px var(--vrm-surb-halo), 0 0 26px 8px var(--vrm-surb-halo); }
-}
-/* Dans une carte qui rogne (overflow), l'anneau dehors serait coupé et un anneau intérieur passe sous le fond des enfants :
-   un calque ::after PAR-DESSUS l'élément, sans toucher à sa mise en page (relative sans décalage, seulement s'il était static).
-   Spécificité haute exprès : la v3 éteint le ::after des segments (`content: none !important`, v3.css). */
-html:root:root:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans] { outline: none !important; box-shadow: none !important; animation: none !important; }
-:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans="static"] { position: relative !important; }
-html:root:root:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans]::after {
-  content: '' !important; position: absolute !important; inset: 3px !important; z-index: 5 !important; pointer-events: none !important;
-  display: block !important; border: 2px solid var(--vrm-surb) !important; border-radius: 12px !important; background: none !important;
-  box-shadow: inset 0 0 0 5px var(--vrm-surb-halo) !important; animation: vrm-surb-pouls-dedans 1.4s ease-in-out 2 !important;
-}
-@keyframes vrm-surb-pouls-dedans {
-  0%, 100% { box-shadow: inset 0 0 0 5px var(--vrm-surb-halo); }
-  50% { box-shadow: inset 0 0 0 10px var(--vrm-surb-halo); }
-}
-@media (prefers-reduced-motion: reduce) { :root body [data-vrm-surbrillance], html:root:root:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans]::after { animation: none !important; } }
+/* L'anneau lui-même est posé EN STYLE de l'élément par le composant (les règles en couche de la v3 l'emportaient sur une règle
+   d'ici) : outline 2 px ardoise, décalé de 3 px avec un halo — ou, dans une carte qui rogne, à −4 px DEDANS, sans halo.
+   Immobile (aucune animation : rien à couper pour `prefers-reduced-motion`). Ici : sa couleur, et la marge de défilement. */
+:root body [data-vrm-surbrillance] { scroll-margin: 96px 0 120px; }

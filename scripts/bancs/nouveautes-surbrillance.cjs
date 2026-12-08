@@ -15,7 +15,7 @@
 //       VISIBLES qui portent la cible (par attribut, jamais par texte) ; ≥ 1 ;
 //   S4  chaque élément entouré porte la cible (identité) ; aucun autre élément de la page n'est entouré ;
 //   S5  le premier élément entouré est DANS l'écran visible ;
-//   S6  anneau ardoise (outline 2 px, ni orange ni rouge), rogné par AUCUNE carte (overflow) ; réduit ⇒ aucune animation ;
+//   S6  anneau ardoise (outline 2 px, ni orange ni rouge), rogné par AUCUNE carte (overflow : il passe dedans) ; immobile ;
 //   S7  un toucher sur l'élément entouré efface tout ; « vu » rangé ; rechargée : ni île ni feuille, rien d'entouré ;
 //   S9  l'anneau se VOIT à l'écran : pixels de sa couleur autour de l'élément, avec lui vs sans lui (ni rogné ni couvert).
 //  LA FILE (F0–F2) : trois nouveautés à cible et une sans : aucune feuille, une île à la fois, chacune une fois, la
@@ -67,11 +67,10 @@ const sonde = (pg, id, cible) => pg.evaluate(([id, cible]) => {
   if (p) {
     const r = p.getBoundingClientRect(); const H = window.innerHeight, W = window.innerWidth;
     dedans = r.top >= 0 && r.top < H - 40 && r.left >= -1 && r.left < W && r.bottom > 0;
-    const s = getComputedStyle(p); style = { ow: s.outlineWidth, os: s.outlineStyle, oc: s.outlineColor, oo: s.outlineOffset, anim: s.animationName, dedans: p.hasAttribute('data-vrm-surbrillance-dedans') };
-    // Rognée ⇒ l'anneau est le calque ::after par-dessus l'élément : c'est lui qu'on lit.
-    if (style.dedans) { const a = getComputedStyle(p, '::after'); Object.assign(style, { ow: a.borderTopWidth, os: a.borderTopStyle, oc: a.borderTopColor, oo: '-' + a.top, anim: a.animationName, pos: a.position, z: a.zIndex }); }
+    const s = getComputedStyle(p); style = { ow: s.outlineWidth, os: s.outlineStyle, oc: s.outlineColor, oo: s.outlineOffset, anim: s.animationName, dedans: p.getAttribute('data-vrm-surbrillance-mode') === 'dedans' };
+    // (rognée ⇒ mode « dedans » : décalage négatif, rien à rogner)
     // S6 · l'anneau se VOIT : son tour (décalage + épaisseur, ≥ 0 si dehors) n'est rogné par aucune carte (overflow).
-    const tour = style.dedans ? 0 : parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
+    const tour = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
     style.coupe = [];
     if (tour > 0) for (let q = p.parentElement; q && q !== document.body; q = q.parentElement) {
       if (q.classList.contains('vrm-main')) break;
@@ -111,11 +110,13 @@ async function anneauVu(pg, id) {
   const compte = (b) => { const { w, h, bpp, px } = lirePng(b); let n = 0; for (let i = 0; i < w * h; i++) { const d = Math.abs(px[i * bpp] - ref[0]) + Math.abs(px[i * bpp + 1] - ref[1]) + Math.abs(px[i * bpp + 2] - ref[2]); if (d <= 36) n++; } return n; };
   const clip = { x: z.x, y: z.y, width: z.w, height: z.h };
   const avec = compte(await pg.screenshot({ clip }));
-  // Sans lui : une feuille de style qui l'éteint (le composant repose ses attributs à chaque passe : on n'y touche pas).
-  await pg.evaluate(() => { const st = document.createElement('style'); st.id = 'banc-sans-anneau'; st.textContent = 'html:root:root:root:root:root body [data-vrm-surbrillance], html:root:root:root:root:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans] { outline: none !important; box-shadow: none !important; } html:root:root:root:root:root body [data-vrm-surbrillance]::after, html:root:root:root:root:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans]::after { display: none !important; }'; document.head.appendChild(st); });
+  // Sans lui : son contour et son halo éteints EN STYLE de l'élément (comme l'app les pose), puis rendus tels quels.
+  await pg.evaluate((id) => { window.__bancSurb = [...document.querySelectorAll(`[data-vrm-surbrillance="${id}"]`)].map((e) => {
+    const v = ['outline', 'box-shadow'].map((k) => [k, e.style.getPropertyValue(k), e.style.getPropertyPriority(k)]);
+    e.style.setProperty('outline', 'none', 'important'); e.style.setProperty('box-shadow', 'none', 'important'); return [e, v]; }); }, id);
   await pg.waitForTimeout(120);
   const sans = compte(await pg.screenshot({ clip }));
-  await pg.evaluate(() => { const st = document.getElementById('banc-sans-anneau'); if (st) st.remove(); });
+  await pg.evaluate(() => { for (const [e, v] of window.__bancSurb || []) for (const [k, val, pr] of v) { if (val) e.style.setProperty(k, val, pr); else e.style.removeProperty(k); } });
   // Un trait de 2 px sur le tour : au moins la moitié du périmètre (×2 px) en plus.
   return { avec, sans, gain: avec - sans, attendu: Math.round(z.per * 0.5 * 2 * 0.5), couleur: z.c };
 }
@@ -163,7 +164,7 @@ async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe }
     // S9 · l'anneau se VOIT À L'ÉCRAN (pixels, pas le style) : autour du premier élément entouré, les pixels de la couleur de
     // l'anneau sont bien plus nombreux AVEC lui que sans lui (mêmes pixels, attributs ôtés le temps d'une capture). Un anneau
     // rogné par une carte, ou couvert par le fond d'un enfant, ne passe pas.
-    if (!reduit) await o.pg.waitForTimeout(1800);   // les deux battements finis : l'anneau au repos
+    await o.pg.waitForTimeout(400);
     const vu9 = await anneauVu(o.pg, n.id);
     dit(vu9 && vu9.gain >= vu9.attendu, `${T} S9 l'anneau se voit à l'écran (pixels)`, vu9);
     await capture(o.pg, `${W}-${th}-2-ecran-${n.id}`);

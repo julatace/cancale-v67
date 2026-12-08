@@ -22,10 +22,29 @@ const visible = (e) => {
   return true;
 };
 const trouver = (cible) => { try { return [...document.querySelectorAll(cible)].filter(visible); } catch (_) { return []; } };
-const DEDANS = 'data-vrm-surbrillance-dedans';
-// (8 déc., revue de la capture) Une rangée dans une carte qui ROGNE (overflow) : l'anneau posé dehors était coupé, rien ne se
-// voyait ; posé en outline intérieur, le fond de ses enfants le couvrait. Rognée ⇒ l'anneau est un calque `::after` posé
-// PAR-DESSUS l'élément (./quoi-de-neuf.css) ; `static` ⇒ l'élément passe en `relative` (sans décalage : rien ne bouge).
+const MODE = 'data-vrm-surbrillance-mode';   // dehors · dedans (posé par `poser`, lu par les bancs)
+// (8 déc., revue des captures) L'anneau est posé EN STYLE DE L'ÉLÉMENT, `!important` : les feuilles en couche (`@layer`,
+// la v3) l'emportaient sur une règle sans couche — décalage remis à 0, `::after` éteint, rien ne se voyait. Dans une carte
+// qui ROGNE (overflow), l'anneau dehors serait coupé : il passe DEDANS (décalage négatif ; un contour se peint par-dessus
+// le contenu de l'élément). Ce qui était posé avant est rendu tel quel à la fin.
+const STYLES = {
+  dehors: { outline: '2px solid var(--vrm-surb)', 'outline-offset': '3px', 'box-shadow': '0 0 0 7px var(--vrm-surb-halo), 0 0 18px 4px var(--vrm-surb-halo)' },
+  dedans: { outline: '2px solid var(--vrm-surb)', 'outline-offset': '-4px', 'box-shadow': 'none' },
+};
+const poser = (e, mode) => {
+  if (e.getAttribute(MODE) === mode) return;
+  const avant = e.__vrmSurb || (e.__vrmSurb = {});
+  for (const [k, v] of Object.entries(STYLES[mode])) {
+    if (!(k in avant)) avant[k] = [e.style.getPropertyValue(k), e.style.getPropertyPriority(k)];
+    e.style.setProperty(k, v, 'important');
+  }
+  e.setAttribute(MODE, mode);
+};
+const oter = (e) => {
+  const a = e.__vrmSurb;
+  if (a) { for (const [k, [v, pr]] of Object.entries(a)) { if (v) e.style.setProperty(k, v, pr); else e.style.removeProperty(k); } delete e.__vrmSurb; }
+  e.removeAttribute(MODE); e.removeAttribute(ATTR);
+};
 const MARGE = 14;   // outline 2 + décalage 3 + halo 7, arrondi
 const rogne = (e) => {
   const r = e.getBoundingClientRect();
@@ -38,7 +57,7 @@ const rogne = (e) => {
   }
   return false;
 };
-const nettoyer = () => { try { document.querySelectorAll(`[${ATTR}]`).forEach((e) => { e.removeAttribute(ATTR); e.removeAttribute(DEDANS); }); } catch (_) {} };
+const nettoyer = () => { try { document.querySelectorAll(`[${ATTR}]`).forEach(oter); } catch (_) {} };
 
 export default function SurbrillanceNouveaute({ tab }) {
   poserEcranCourant(tab);
@@ -68,8 +87,9 @@ export default function SurbrillanceNouveaute({ tab }) {
       if (l.length) {
         for (const e of l) {
           if (e.getAttribute(ATTR) !== d.id) e.setAttribute(ATTR, d.id);
-          // rejugé à chaque passe : la mise en page bouge (données, largeur), l'anneau doit rester visible
-          const r = rogne(e); if (r !== e.hasAttribute(DEDANS)) { if (r) e.setAttribute(DEDANS, getComputedStyle(e).position === 'static' ? 'static' : 'pose'); else e.removeAttribute(DEDANS); }
+          // rejugé à chaque passe : la mise en page bouge (données, largeur), l'anneau doit rester visible (rien n'est
+          // réécrit tant que le mode ne change pas)
+          poser(e, rogne(e) ? 'dedans' : 'dehors');
         }
         if (!defile) {
           defile = true;
