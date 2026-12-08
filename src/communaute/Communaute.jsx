@@ -30,6 +30,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { montrerIle, dureeIle } from '../natif/ile.js';
 import Accompagnement from './Accompagnement.jsx';
+// (1er déc.) Les groupes « pro » (051) : l'ancien parcours (025) reste le repli tant que la 051 manque.
+import GroupesPro from './GroupesPro.jsx';
 import Pourquoi from '../composants/PourquoiReplie.jsx';
 import { lienFormateurLu } from './formateur.js';
 import { codeDuLien } from './accompagnement.js';
@@ -37,6 +39,7 @@ import { cellules, resume, grouperParPixels, quandCourt, distanceKm, RAYON_PRES_
 import { BoutonCoucouCarte, CoucousCarte, FeuilleCoucouCarte, coucousCarteLus } from './CoucouCarte.jsx';
 import { tr } from '../i18n/index.js';
 import './communaute.css';
+import './communaute-studio.css';   // (2 déc.) les règles du Studio pour cet écran, hors du démarrage
 // (5 nov., chantier G, revue 1.10) Les pannes de la carte, du classement et d'un fil : `EtatPanne`.
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import { chargerMaplibre, poserFond, webglDispo, mouvementReduit } from '../fondCarte.js';
@@ -430,7 +433,9 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     onFait={async (t, id) => { setToast(t); await lire(true); if (id !== undefined) setGroupeId(id); }} />;
   if (vue === 'groupes') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-vue-active="groupes">
     {entete}{onglets}
-    <Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />
+    {lienFormateur ? <Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />
+      : <GroupesPro api={api} headers={headers} prenom={prenom} codeLien={codeLien} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast}
+        repli={<Accompagnement api={api} headers={headers} prenom={prenom} codeLien={codeLien} lienFormateur={lienFormateur} portail={portail} FermeAuRetour={FermeAuRetour} onToast={setToast} />} />}
   </section>;
   if (vue === 'classement') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-vue-active="classement">
     {entete}{onglets}{blocGroupes}

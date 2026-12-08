@@ -30,7 +30,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { CLE_RETRAITS_VUS, estNouveau, marquerVu } from '../retraitsNouveaux.js';
-import { trierPoints, resumeRetraits, limiteDuPoint, compteARebours, lienItineraire, appareilApple, colisDuPoint, mentionVerif, barrePoint, barreRetrait, echeanceColis, grouperBandes, dateRangeColis } from '../retraitsVue.js';
+import { trierPoints, resumeRetraits, limiteDuPoint, compteARebours, lienItineraire, appareilApple, colisDuPoint, mentionVerif, barrePoint, barreRetrait, echeanceColis, grouperBandes, dateRangeColis, grouperParPointTransporteur } from '../retraitsVue.js';
 import { Feuille } from './Feuille.jsx';
 import { jourCourt } from '../retraitTrajet.js';
 import { CartePoints } from './CartePoints.jsx';
@@ -210,7 +210,7 @@ function LigneColis({ x, aides, Photo, Icon, nouveaux, guichet = null, avecLimit
 // longueur, tu as le QR code et tout ça sur la longueur ») LA RANGÉE LONGUE : un colis = une ligne — photo, titre, point
 // (nom · ville) et échéance LUE, le code (toucher ⇒ le comptoir), le QR s'il est FOURNI, « Retiré ». Les mêmes données et les
 // mêmes gestes que la carte du point (aucune règle neuve) ; un colis « à vérifier » garde sa mention, jamais caché (§5).
-function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet = null, loc = 'fr-FR', nomT = '', transp = '' }) {
+function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet = null, loc = 'fr-FR', nomT = '', transp = '', enGroupe = false }) {
   const neuf = !!(nouveaux && estNouveau(nouveaux.etat, x.cle || x.id));
   const conflit = x.codesDesaccord && x.codesDesaccord.length > 1;
   const code = conflit ? '' : (x.code || '');
@@ -227,7 +227,7 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
   const relie = !!(c0 && c0.etat === 'relie'), autre = !!(c0 && c0.etat === 'autre-site'), retour = !!(c0 && c0.etat === 'retour'), pasLu = !!(c0 && c0.etat === 'pas-lu');
   const srcPhoto = ((relie || autre || retour) && c0.photo) || x.photo || null;
   const phrasePasLu = pasLu ? texteContenu(c0, tr) : '';
-  const lieu = [p && p.nom ? p.nom : (nomT || tr('retraits.p.pointRelais')), p && p.ville && p.nom && !String(p.nom).includes(p.ville) ? p.ville : ''].filter(Boolean).join(' · ');
+  const lieu = enGroupe ? '' : [p && p.nom ? p.nom : (nomT || tr('retraits.p.pointRelais')), p && p.ville && p.nom && !String(p.nom).includes(p.ville) ? p.ville : ''].filter(Boolean).join(' · ');
   const echeance = !mention && rg.limite && rg.limite.source === 'lue' && rg.limite.jour ? texteJourLimite(rg.limite.jour, loc) : '';
   // Le titre : celui de l'achat relié (ou de la vente retournée, ou de l'e-mail), comme la carte ; sans contenu lu, « Colis {transporteur} ».
   const c = x.contenu || null;
@@ -238,7 +238,7 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
       <span className="n-rp-longue-photo" aria-hidden="true" data-rp-photo={srcPhoto ? '1' : '0'} data-rp-photo-src={(relie || autre || retour) && srcPhoto ? srcPhoto : undefined}>{srcPhoto && Photo ? Photo(srcPhoto) : (transp && Logo ? <Logo cle={transp} taille={30}/> : (Icon ? <Icon name="box" size={20}/> : null))}</span>
       <span className="n-rp-longue-txt" data-rp-contenu={c0 ? c0.etat : ''} data-rp-contenu-tx={relie || retour ? c0.tx : undefined}>
         <span className="n-rp-longue-titre" data-rp-titre="" data-rp-pas-lu={pasLu ? '' : undefined} data-v2-contenu-raison={pasLu ? c0.raison : undefined}>{x.num ? <span className="n-rp-longue-num"><Plaque numero={x.num}/></span> : null}{titre}</span>
-        <span className="n-rp-longue-sous" data-rp-longue-lieu="">{lieu}{echeance ? <span className="n-rp-longue-ech" data-rp-longue-echeance={rg.limite.jour}>{' · ' + echeance}</span> : null}{phrasePasLu ? <span className="n-rp-longue-pourquoi" data-rp-pas-lu-pourquoi=""><Pourquoi>{phrasePasLu}</Pourquoi></span> : null}</span>
+        <span className="n-rp-longue-sous" data-rp-longue-lieu={enGroupe ? undefined : ''}>{lieu}{echeance ? <span className="n-rp-longue-ech" data-rp-longue-echeance={rg.limite.jour}>{(lieu ? ' · ' : '') + echeance}</span> : null}{phrasePasLu ? <span className="n-rp-longue-pourquoi" data-rp-pas-lu-pourquoi=""><Pourquoi>{phrasePasLu}</Pourquoi></span> : null}</span>
         {mention ? <span className="n-rp-etiquette n-rp-longue-mention" data-n-ton="ambre" data-rp-verif-mention={mention}>{tr(MENTION[mention] || MENTION.autre)}</span> : null}
       </span>
       {code ? <button type="button" className="n-rp-longue-code" data-rp-longue-code="" onClick={voir || undefined} aria-label={tr('retraits.g.montrer1') + ' · ' + code}>{grouperCode(code).map((m, i) => <code key={i + ':' + m}>{m}</code>)}</button>
@@ -247,6 +247,42 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
         : <span className="n-rp-longue-qr-vide" aria-hidden="true" data-rp-qr-absent={qr ? 'ko' : 'aucun'}/>}
       {aides.retirer ? <button type="button" className="sb-touche n-rp-longue-retire" data-rp-longue-retire="" aria-label={tr('retraits.g.retire') + ' · ' + titre} onClick={() => { try { aides.retirer(x); } catch (_) {} }}>{Icon ? <Icon name="check" size={16}/> : null}<span>{tr('retraits.g.retire')}</span></button> : null}
     </li>
+  );
+}
+
+// (7 déc., Julien : « Pour les codes de retrait, tri quand même, par point de relais s'il te plaît et par transporteur ») LA LISTE
+// RANGÉE : un groupe par POINT (son nom, sa ville ; par ordre alphabétique, le point inconnu en dernier, toujours visible), dedans
+// un sous-groupe par TRANSPORTEUR du colis (logo + nom), dedans les rangées longues du plus récent au plus vieux. Le point et le
+// transporteur sont dits UNE fois, dans leur en-tête (§7) ; la rangée garde l'échéance. Règle : src/retraitsVue.js
+// `grouperParPointTransporteur` (aucun colis écarté ni fusionné).
+function ListeParPoint({ points, n, aides, Photo, Icon, Logo, nouveaux, loc, ouvrirGuichet }) {
+  const nomTransporteur = (k) => (aides && aides.nomTransporteur ? aides.nomTransporteur(k) : '') || '';
+  const groupes = grouperParPointTransporteur(points, { nomTransporteur });
+  return (
+    <div className="n-rp-tri" data-rp-longue={String(n)} data-rp-tri="point-transporteur" data-v2-bloc="passes">
+      {groupes.map((g) => { const p = g.p;
+        const nom = g.inconnu ? tr('retraits.tri.pointInconnu') : (p.nom || p.adresse || p.rue || tr('retraits.p.pointRelais'));
+        const ville = !g.inconnu && p.ville && !normTexte(nom).includes(normTexte(p.ville)) ? p.ville : '';
+        return (
+          <section key={g.cle} className="n-rp-tri-point" data-rp-tri-point={g.cle} data-rp-tri-point-nom={nom} data-rp-tri-inconnu={g.inconnu ? '1' : '0'} data-rp-tri-n={String(g.colis.length)}>
+            <h3 className="n-rp-tri-point-tete">
+              <span className="n-rp-tri-point-nom">{nom}</span>
+              {ville ? <span className="n-rp-tri-ville">{ville}</span> : null}
+              <span className="n-rp-tri-n" aria-label={tr('retraits.v.nColis', { n: g.colis.length })}>{g.colis.length}</span>
+            </h3>
+            {g.transporteurs.map((t) => { const nomT = t.transp ? (nomTransporteur(t.transp) || t.transp) : tr('retraits.tri.transpInconnu');
+              return (
+                <div key={t.transp || 'aucun'} className="n-rp-tri-transp" data-rp-tri-transp={t.transp || 'aucun'}>
+                  <h4 className="n-rp-tri-transp-tete">
+                    <span className="n-rp-tri-logo" aria-hidden="true">{t.transp && Logo ? <Logo cle={t.transp} taille={20}/> : (Icon ? <Icon name="box" size={14}/> : null)}</span>
+                    <span>{nomT}</span>
+                  </h4>
+                  <ul className="n-rp-longue">
+                    {t.colis.map((x) => <LigneLongue key={x.cle || x.id} x={x} p={p} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} transp={t.transp} nouveaux={nouveaux} loc={loc} nomT={t.transp ? nomT : ''} enGroupe guichet={ouvrirGuichet ? (c) => ouvrirGuichet(p, c) : null}/>)}
+                  </ul>
+                </div>); })}
+          </section>); })}
+    </div>
   );
 }
 
@@ -717,10 +753,7 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
         return <Feuille ouverte={!!dp} onFermer={() => setDetail(null)} className="n-rp-detail-feuille" attrs={{ 'data-rp-detail-feuille': dp ? String(dp.numero || '') : '', 'aria-label': dp ? (dp.nom || tr('retraits.p.pointRelais')) : tr('retraits.p.pointRelais') }}>
           {dp ? <div className="n-rp n-rp-detail" data-rp-variante="c" data-rp-detail-point=""><CartePoint p={dp} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} nouveaux={nouveaux} apple={apple} loc={loc} variante="c" ouvrirGuichet={ouvrirGuichet}/></div> : null}
         </Feuille>; })() : null}
-      {avec.length && variante === 'liste' ? <ul className="n-rp-longue" data-rp-longue={String(r.colis)} data-v2-bloc="passes">
-        {avec.flatMap((p) => { const d = colisDuPoint(p); const nomT = ((p.transporteurs || [])[0] && aides.nomTransporteur) ? aides.nomTransporteur(p.transporteurs[0]) : '';
-          return [...d.comptes, ...d.verif].map((x) => <LigneLongue key={x.cle || x.id} x={x} p={p} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} transp={(p.transporteurs || [])[0] || ''} nouveaux={nouveaux} loc={loc} nomT={nomT} guichet={ouvrirGuichet ? (c) => ouvrirGuichet(p, c) : null}/>); })}
-      </ul> : null}
+      {avec.length && variante === 'liste' ? <ListeParPoint points={avec} n={r.colis} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} nouveaux={nouveaux} loc={loc} ouvrirGuichet={ouvrirGuichet}/> : null}
       {avec.length && variante !== 'tuiles' && variante !== 'bandes' && variante !== 'liste' ? <div className="n-rp-cartes" data-v2-bloc="passes">
         {avec.map((p, i) => <CartePoint key={p.cle || p.numero} p={p} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} nouveaux={nouveaux} apple={apple} loc={loc} variante={variante} premier={i === 0} ouvrirGuichet={ouvrirGuichet}/>)}
       </div> : null}

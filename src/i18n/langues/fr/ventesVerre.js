@@ -112,6 +112,8 @@ export default {
   "vn.g.jaiLePdf": "J’ai le PDF du bordereau",
   "vn.g.relier": "Choisir la vente de ce bordereau",
   "vn.g.poserNum": "Poser le N°",
+  "vn.numAPoser": "N° à poser",   // (7 déc.) une vente à envoyer sans N° : le geste
+  "vn.numAPoserPourquoi": "Vinted n’a pas encore donné l’annonce de cette vente : VRM ne sait pas quel article part. Pose son N° (celui de son carton) avant d’envoyer — choisis la vente du bordereau, ou écris le N°. Jamais deviné par le titre.",
   "vn.g.fiche": "La fiche de l’article",
   "vn.g.masquer": "Masquer ce colis",
   "vn.g.lien.etiquette-ebay": "Bordereau eBay",

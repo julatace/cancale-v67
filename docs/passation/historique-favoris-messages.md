@@ -2460,6 +2460,51 @@ la conversation vendeur (`seller_options`, `check_availability`, rappel de sécu
 `/inbox/{uuid}` dans l'adresse. Correction : uuid vu par la page ⇒ piste `trouverConv` (identité lue dans la réponse de Vinted à la
 page), cause nommée par la sorte de page, plus de nouvel essai du toucher. Détail : `docs/passation/2026-12-02-favoris-envoi.md`.
 
+## 1er déc. · Ext. 5.484.0 — un 429/403 reçu par la PAGE pose la pause (branche `claude/favoris-pause-429`)
+
+### La panne (banc `sim-extension` F5, PR #1607)
+Depuis la 5.476 (`favorispage`), les favoris lisent par la page. inject.js note chaque refus que la page reçoit
+(`__vrmLuPage.refus` : sorte, statut, heure) mais seule `lireConversation` le lisait. Un 429 sur la liste de la cloche :
+`favoriOuvrir` cherchait la ligne jusqu'au bout, finissait `selecteur` (« bouton introuvable » / « notifications
+introuvables »), aucune pause posée. Rien n'était envoyé à tort, mais la règle §3 (pause sur TOUT 403/429) cassait.
+
+### La correction
+- `vrm-formulaire.js` (étapes 7.7) : `refusPageVu()` — un 429/403 que la page a reçu (cloche, page des notifications,
+  conversation, transaction, commande) ou le DOCUMENT de la page rendu en 429/403 (`PerformanceNavigationTiming.responseStatus`,
+  l'annonce ouverte pour lire le prix), les 60 dernières secondes. Toute étape (sauf `reponse` et `etat`) s'arrête AVANT de
+  commencer (`code: 'refus'`, `status`, `sorte`, `refusChemin`) ; `favoriOuvrir`/`favoriListe` le regardent à chaque tour de
+  leur recherche et avant le clic de la ligne ; `lireConversation` et `lireArticle` aussi. Un refus arrivé APRÈS le geste
+  d'une étape est rendu avec elle (`refusPage`).
+- `background.js` : `etapeFormulaireBrute` pose la MÊME pause (`constaterFormulaire` ⇒ `poserPauseVinted`, prudence, la
+  demande refusée nommée) pour `refus` et pour `refusPage` ; `resultatInterface` : `refus` 429/403 avant le geste ⇒
+  `pause` + `rienParti` ⇒ l'envoi dit `pause_vinted` (« Vinted demande une pause »), aucun autre chemin essayé. Le serveur
+  remet ce favori en attente (`ATTENTES_FILE`, 5.459.1), il repart seul après la pause.
+- F1T/F1X : inject.js range la liste reçue par la page sous `{per_page}x{page}` (la cloche demande 5 par page, la page
+  complète 15 : leurs « page 1 » s'écrasaient), `notifsLuesPage` rend `taille`, `clocheDesPagesLues` juge chaque taille à
+  part : ligne trouvée dans n'importe laquelle, « trop ancien » seulement quand UNE série est lue de 1 à sa dernière page.
+  Aucune mesure de Vinted nécessaire (la taille vient de la demande de la page elle-même).
+
+### Preuves
+- `scripts/audit-favoris-refus-page.cjs` : vrai background.js (A1 cloche 429/403 ⇒ `pause_vinted`, pause posée et nommée,
+  rien d'écrit, aucun autre chemin ; A2 refus après le geste ⇒ pause, ni offre ni message ; A3 annonce ; A4 règle de résultat ;
+  A5 séries par taille) + vrais scripts de page dans Chromium (B1 429 pendant la recherche, arrêt en ~1,7 s au lieu de ~13 s ;
+  B2 refus déjà reçu ⇒ rien ne commence ; B3 document 429 ; B4 deux tailles gardées). Rouge sur `main` (18 rouges),
+  `--prouve` : 7 mutations, toutes rouges.
+- `scripts/bancs/sim-extension.cjs` F5 (vraie extension) : vert ; rouge avec l'extension de `main` (4 rouges : pas de pause,
+  « element_introuvable »). Contrôle de ligne mis à la règle du serveur : « pas · pause » ou « en attente », jamais une autre raison.
+
+### Limites
+- Le document d'une page autre que l'annonce (conversation, notifications) rendu en 429 est vu aussi (même règle), mais la
+  forme réelle d'un 429 de Vinted sur un document n'est pas mesurée (Datadome rend souvent 403 + captcha, déjà arrêté).
+- La fenêtre de 60 s : un refus plus ancien sur la même page n'arrête plus rien (la pause posée, elle, dure son palier).
+- **F1T, F1T2, F1X restent rouges** (sim-extension, comme sur `main`) : le rangement par taille est juste mais ne suffit pas.
+  Dans le banc, la page complète tourne dans l'onglet de travail en ARRIÈRE-PLAN : la suite (page 2 et après) ne se charge pas
+  au défilement, la série de 15 n'est jamais lue jusqu'au bout ⇒ `notification_pas_trouvee/liste-pas-lue` (prudent : rien ne
+  part) ; F1T a aussi `offre_prix_inconnu` sur le 1er favori. À trancher avec une mesure de la vraie page (la suite se
+  charge-t-elle sans rendu ?) : pas fait ici.
+
+### Geste de Julien
+Installer 5.484.0.
 ## 4 déc. 2026 — « des fois ça marche, des fois ça marche pas » (ext. 5.534.0 — numéro 5.523 réservé, monté au-dessus de la 5.530 fusionnée ; branche `claude/correctifs-favoris`)
 
 **Constat** (capture de Julien, 5.520/5.521) : l'onglet de travail sur `vinted.fr/inbox/{uuid}`, « 0 sur 2 envoyés · 1 pas
@@ -2776,6 +2821,45 @@ lue (la base de production n'est pas joignable depuis cette session) ; avec la 5
 pause (« ⏸ Pause Vinted »).
 **Geste de Julien** : installer 5.561 dans CHAQUE profil Chrome (remplacer le dossier, ⟳).
 
-## Ligne de CLAUDE.md §9 déplacée telle quelle le 7 déc. (taille du fichier)
+## 7 déc. 2026 — « Pause Vinted · 403 » au premier favori, onglets en trop : favoris COMME VINTEX (ext. 5.568.0)
 
-- **6 déc. · Favoris : la veille ne recharge plus Vinted, ext. 5.561.0** : pendant une série, veille arrêtée (plus d'onglet rechargé), autres profils attendent · `historique-favoris-messages.md` · geste : installer 5.561.0.
+**Signalement** (Julien, 7 déc. 18:34) : « Messages aux favoris », 7 messages avec offre, « 0 sur 7 envoyés », carte « Pause Vinted ·
+Reprise 18:49 · 403 » (« la pause est pas normale ») ; « ça ouvre des onglets alors qu'il y en a déjà de disponibles ». Puis sa
+décision : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire » (capture VRM Observateur 2.1.0 de Vintex, 17:45–17:48 UTC).
+
+**Mesuré dans la base (lecture seule)** : compte 3175765377, extension 5.565.0 installée vers 17:34:15 UTC ; place d'un favori
+réservée à 17:34:47.604, prudence posée 540 ms plus tard, depuis `vintedPageFavori`, puis la pause de 15 min. À ce moment la seule
+écriture possible était la PREMIÈRE : `POST api.vinted.fr/messaging/main/inquiries`, partie de la page. `securite_etat` : robot nul
+⇒ pas DataDome, un 403 de l'application Vinted. Le corps de la réponse n'était jamais gardé : la raison exacte (jeton, refus métier
+sur cet acheteur, restriction) **reste incertaine**. Le serveur VRM ne répond jamais 403 sur ce chemin (porte de version : 426/503).
+
+**Différences VRM ↔ Vintex relevées** (étape par étape) :
+- routes, hôtes, méthodes et clés des corps : déjà identiques (inquiries → GET conversation → GET transaction → offre → message) ;
+- **onglets** : VRM OUVRAIT un onglet épinglé sur /inbox même avec des onglets vinted.fr ouverts, et les requêtes partaient du
+  PREMIER onglet du domaine (pas forcément celui de travail) ; Vintex fait tout dans UN onglet déjà ouvert ;
+- **écarts** : VRM attendait 8–20 s entre l'offre et le message, et le temps d'écriture se plaçait entre les deux ; Vintex : ~0,8 s,
+  2–4 s, 0,3–0,6 s, message aussitôt après l'offre ; le temps d'écriture passe maintenant AVANT la demande ;
+- Vintex relit la boîte (GET inbox) et appelle `user_favourites/toggle` : **pas copié** (on ne sait pas ce que c'est) ;
+- noms des en-têtes : inconnus (Observateur 2.1) — l'Observateur 2.2.0 (PR #1839) les relève.
+
+**Fait (5.568.0)** :
+- `adopterOngletTravail` / `choisirOngletAdopte` : un onglet vinted.fr du domaine du compte (cookie revérifié par
+  `pageVintedPour`) devient l'onglet de travail — de préférence celui où il a touché (un geste qui navigue préfère un autre) ;
+  on n'en OUVRE un que s'il n'y en a aucun ; un adopté n'est jamais épinglé ni fermé par VRM ; pour le reste il est tenu comme
+  avant (`travailtenu` : déchargé ⇒ rechargé AVANT de chercher la page du compte, parti ⇒ ramené, perdu pendant un geste ⇒ rouvert
+  une fois même si c'était son seul onglet Vinted, fermé par lui ⇒ arrêt dit, « fermé » jugé avant « aucun onglet » dans la file) ;
+- `pageFavoriPour` : toutes les requêtes d'un favori partent de l'onglet de travail ;
+- `PAUSES_FAVORI` aux écarts de Vintex, toujours tirés au hasard ; le délai au hasard ENTRE deux personnes (20–60 s, son réglage)
+  et toutes les gardes (plafonds, sas, prudence, pause sur TOUT 403/429) inchangés ;
+- **diagnostic du refus** : `noterRefusVinted` (requeteVinted et `constaterFormulaire`) garde les 10 derniers refus 4xx de Vinted :
+  route, méthode, origine (page / fond / page-vue), onglet (travail / adopté / autre), source du jeton, présence de x-anon-id, NOMS
+  des en-têtes envoyés, type de réponse, clés, code court, message masqué (balises, e-mails, nombres, citations ; 120 car.) — jamais
+  un jeton, un uuid, un pseudo ni un texte ; journal « 🔎 403 POST api /messaging/main/inquiries · page · … » ; publié sur la ligne
+  `refus_vinted_{compte}_{navigateur}` (lue par Claude au prochain refus) ; compteur en minuscules.
+
+**Preuves** : `scripts/audit-favoris-un-onglet-vintex.cjs` (U1–U7d, vrai background.js : rouge sur main, 8 mutations rouges) ;
+`audit-onglet-travail-tenu` réécrit pour l'onglet adopté (« aucun onglet créé »), + T6 à deux onglets, 4 mutations de plus, toutes
+rouges ; `audit-comme-bleam` R8/F15/F16, `audit-favoris-sas` S9, `audit-favoris-discretion` D5a suivent la décision.
+
+**Geste de Julien** : installer 5.568.0 dans CHAQUE profil Chrome. Au prochain 403, rien à copier : la ligne `refus_vinted_*` est
+publiée seule (et la ligne « 🔎 403 … » est dans l'activité du panneau, à copier s'il le veut).

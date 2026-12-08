@@ -17,7 +17,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { motsVendeur } from '../../profilVendeur.js';
-import { colisDuPoint, trierPoints, mentionVerif } from '../../retraitsVue.js';
+import { colisDuPoint, trierPoints, mentionVerif, grouperParPointTransporteur } from '../../retraitsVue.js';
 import { rangeeRetrait } from '../../contenuColis.js';
 import { Guichet } from '../Guichet.jsx';
 import { lireRetraitsVitrine, abonnerRetraitsVitrine } from '../../achats/vitrineRetraits.js';
@@ -74,13 +74,14 @@ function etatLigne(l, cat) {
 // annulable : `aides.retirer`).
 function RangeeRetrait({ c, l, aides, Photo, Icon, Logo, lieu, onOuvrir }) {
   const [qrKo, setQrKo] = React.useState(false);
-  const nomT = c.p && (c.p.transporteurs || [])[0] && aides && aides.nomTransporteur ? aides.nomTransporteur(c.p.transporteurs[0]) : '';
+  // (7 déc.) Le transporteur de CE colis (`x.transporteur`), sinon celui du point (comme avant) : son logo et « Colis {transporteur} ».
+  const transp = (c.x && c.x.transporteur && c.x.transporteur !== 'autre' ? c.x.transporteur : '') || (c.p && (c.p.transporteurs || [])[0]);
+  const nomT = transp && aides && aides.nomTransporteur ? aides.nomTransporteur(transp) : '';
   const titreBase = (l && l.titre) || c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
   const titre = [titreBase, l && l.champs ? l.champs.taille : ''].filter(Boolean).join(' · ');
   const num = (l && l.num) || c.x.num || '';
   const prix = (l && l.prix) || c.prix;
   const photo = (l && l.photo) || c.photo;
-  const transp = c.p && (c.p.transporteurs || [])[0];
   const date = c.limite ? tr('av.avantLe', { date: jourCourt(c.limite) }) : '';
   return (
     <li className="achv-rangee" data-av-rangee={c.cle} data-av-rangee-code={c.code || ''} data-av-rangee-tx={c.tx || ''}>
@@ -91,7 +92,7 @@ function RangeeRetrait({ c, l, aides, Photo, Icon, Logo, lieu, onOuvrir }) {
           {prix ? <b>{prix}</b> : null}
         </span>
         {l || c.contenuLu ? null : <span className="achv-rangee-lieu" data-av-pas-lu="">{tr('retraits.c.pasLuCourt')}</span>}
-        <span className="achv-rangee-lieu">{lieu}</span>
+        {lieu ? <span className="achv-rangee-lieu">{lieu}</span> : null}
         {date ? <span className="achv-rangee-date" data-av-date="">{date}</span> : null}
       </span>
       <span className="achv-rangee-code">
@@ -158,7 +159,12 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // sont cochés sans aucun compte Vinted parmi eux.
   const vintedVu = voitSite(sitesC, 'vinted') && (!comptesC.length || comptesC.some((k) => String(k).startsWith('vinted:')));
   const points = ret && ret.lu ? trierPoints((ret.points || []).filter((p) => { const d = colisDuPoint(p); return d.comptes.length + d.verif.length > 0; })) : null;
-  const aRetirer = points ? points.flatMap((p) => colisVitrine(p, aides)) : [];
+  // (7 déc., Julien : « Pour les codes de retrait, tri quand même, par point de relais s'il te plaît et par transporteur ») L'ordre
+  // des codes : par POINT (nom, le point inconnu en dernier), puis par TRANSPORTEUR du colis, puis le plus récent
+  // (src/retraitsVue.js `grouperParPointTransporteur`, la même règle que la liste des points). Aucun colis écarté.
+  const nomTransp = (k) => { try { return (aides && aides.nomTransporteur ? aides.nomTransporteur(k) : '') || ''; } catch (_) { return ''; } };
+  const groupesPoints = points ? grouperParPointTransporteur(points, { nomTransporteur: nomTransp }) : [];
+  const aRetirer = points ? groupesPoints.flatMap((g) => { const parCle = new Map(colisVitrine(g.p, aides).map((c) => [c.x, c])); return g.colis.map((x) => parCle.get(x)).filter(Boolean); }) : [];
   const nRetirer = points ? aRetirer.filter((c) => c.compte).length : null;
   const txRetirer = new Set(aRetirer.filter((c) => c.tx).map((c) => c.tx));
   // (4 déc., Julien par le coordinateur) Proposés au retrait : les colis COMPTÉS seulement. Un colis « à vérifier » (retourné,
@@ -237,12 +243,31 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
       </div>
 
       {vintedVu && aProposer.length && (!filtreEff || filtreEff === 'retirer') ? (
-        <ul className="achv-rangees" data-av-rangees={String(aProposer.length)} aria-label={tr('av.p.retirer')}>
-          {aProposer.filter((c) => !mots.length || mots.every((m) => [c.titre, c.code, c.p && c.p.nom].join(' ').toLowerCase().includes(m))).map((c) => (
-            <RangeeRetrait key={c.cle} c={c} l={c.tx ? (lignes || []).find((x) => String(x.cle) === c.tx) : null} aides={aides} Photo={Photo} Icon={Icon} Logo={ret && ret.Logo}
-              lieu={[nomPoint(c.p), c.p && c.p.ville && c.p.nom && !String(c.p.nom).includes(c.p.ville) ? c.p.ville : '', ouverture(c.p)].filter(Boolean).join(' · ')}
-              onOuvrir={() => ouvrirGuichet(c)}/>))}
-        </ul>
+        <div className="achv-rangees-tri" data-av-rangees={String(aProposer.length)} data-av-tri="point-transporteur" aria-label={tr('av.p.retirer')}>
+          {groupesPoints.map((g) => {
+            const voit = (c) => c.compte && (!mots.length || mots.every((m) => [c.titre, c.code, c.p && c.p.nom].join(' ').toLowerCase().includes(m)));
+            const parCle = new Map(aProposer.map((c) => [c.x, c]));
+            const sous = g.transporteurs.map((t) => ({ t, l: t.colis.map((x) => parCle.get(x)).filter((c) => c && voit(c)) })).filter((o) => o.l.length);
+            if (!sous.length) return null;
+            const nom = g.inconnu ? tr('retraits.tri.pointInconnu') : nomPoint(g.p);
+            const sousTitre = g.inconnu ? '' : [g.p.ville && g.p.nom && !String(g.p.nom).includes(g.p.ville) ? g.p.ville : '', ouverture(g.p)].filter(Boolean).join(' · ');
+            const n = sous.reduce((a, o) => a + o.l.length, 0);
+            return (
+              <section key={g.cle} className="achv-point" data-av-point={g.cle} data-av-point-nom={nom} data-av-point-inconnu={g.inconnu ? '1' : '0'}>
+                <h3 className="achv-point-tete"><span className="achv-point-nom">{nom}</span><span className="achv-point-n">{n}</span></h3>
+                {sousTitre ? <p className="achv-point-sous">{sousTitre}</p> : null}
+                {sous.map(({ t, l }) => { const nomT = t.transp ? (nomTransp(t.transp) || t.transp) : tr('retraits.tri.transpInconnu');
+                  return (
+                    <div key={t.transp || 'aucun'} className="achv-transp" data-av-transp={t.transp || 'aucun'}>
+                      <h4 className="achv-transp-tete"><span className="achv-transp-logo" aria-hidden="true">{t.transp && ret && ret.Logo ? <ret.Logo cle={t.transp} taille={20}/> : null}</span><span>{nomT}</span></h4>
+                      <ul className="achv-rangees">
+                        {l.map((c) => (
+                          <RangeeRetrait key={c.cle} c={c} l={c.tx ? (lignes || []).find((x) => String(x.cle) === c.tx) : null} aides={aides} Photo={Photo} Icon={Icon} Logo={ret && ret.Logo}
+                            lieu="" onOuvrir={() => ouvrirGuichet(c)}/>))}
+                      </ul>
+                    </div>); })}
+              </section>); })}
+        </div>
       ) : null}
       {/* (4 déc. soir, coordinateur) « N colis à vérifier » se déplie : chaque colis, SA raison en une ligne (la même règle et les mêmes
           mots que la liste des points : `mentionVerif`). Jamais proposé au retrait ; toucher ouvre le comptoir (son code reste visible). */}
@@ -251,7 +276,8 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
           <summary className="achv-verif-tete">{tv('av.aVerifier', { n: nVerif })}</summary>
           <ul className="achv-verif-liste">
             {aRetirer.filter((c) => !c.compte).map((c) => { const raison = mentionVerif(c.x) || 'autre';
-              const nomT = c.p && (c.p.transporteurs || [])[0] && aides && aides.nomTransporteur ? aides.nomTransporteur(c.p.transporteurs[0]) : '';
+              const tC = (c.x && c.x.transporteur && c.x.transporteur !== 'autre' ? c.x.transporteur : '') || (c.p && (c.p.transporteurs || [])[0]);
+              const nomT = tC && aides && aides.nomTransporteur ? aides.nomTransporteur(tC) : '';
               const titre = c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre'));
               return (
                 <li key={c.cle} data-av-verif-colis={c.cle} data-av-verif-raison={raison}>

@@ -86,6 +86,8 @@ export default {
   "egalite.action.enLigne.phrase": "The draft goes live as saved on Vinted; it keeps its No.",
   "egalite.action.baisser": "Lower the price",
   "egalite.action.baisser.phrase": "You choose the reduction and see each new price before sending; VRM re-reads the price on the site afterwards.",
+  "egalite.action.modifier": "Edit listings",
+  "egalite.action.modifier.phrase": "Title, description, price and size, edited in place; you see before → after.",
   "egalite.action.partout": "List elsewhere…",
   "egalite.action.partout.phrase": "The ticked listings to your other sites, from their sheet: same No., same purchase.",
   "egalite.action.vintedSeul": "Only for a Vinted listing",

@@ -45,7 +45,12 @@ export const decouperPages = (photos, par = PHOTOS_MAX_PAR_PAIRE) => { const l =
 // TOUTES les photos du dossier (la ligne, puis ses pages dans l'ordre) : { photos, pages } · null (une lecture ratée : pas su).
 export const lireStudioTout = async (base, cle) => {
   try {
-    const r = await fetch(`${base.url}/rest/v1/app_data?id=like.${encodeURIComponent(`studio_photos_${cle}`)}*&select=id,data->photos`, { headers: base.auth() });
+    // ⚠️ (7 déc., lot reglages-donnees) LA LIGNE EXACTE ET SES PAGES, rien d'autre (comme l'extension, `photosStudioToutes`).
+    //    Avant : `like.studio_photos_3*` ramenait aussi les dossiers ENTIERS des N° 30–39 et 300–399 (photos en dataURL,
+    //    §4.4), jetés ensuite par la regex. Maintenant : `eq` sur la ligne, `like` sur `…_s*` seulement.
+    const id = `studio_photos_${cle}`;
+    //    Dans `like`, `_` est un joker : échappé (`\_`) pour ne viser que `…_s` au sens propre.
+    const r = await fetch(`${base.url}/rest/v1/app_data?or=(id.eq.${encodeURIComponent(id)},id.like.${encodeURIComponent(`${id}_s`.replace(/_/g, '\\_'))}*)&select=id,data->photos`, { headers: base.auth() });
     if (!r.ok) return null;
     const rows = await r.json(); if (!Array.isArray(rows)) return null;
     const re = new RegExp(`^studio_photos_${String(cle).replace(/[^\w]/g, '')}(?:_s(\\d+))?$`);
