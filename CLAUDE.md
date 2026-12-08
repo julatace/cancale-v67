@@ -478,7 +478,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **8 déc. · Cases fixes 2** : CLS 0 partout (froid, onglet, chaud) ; un N° pas encore sûr = un blanc tenu invisible (20 s), jamais le N° de l'e-mail avant l'identité ; banc élargi aux boutons, `ul`, `div` · geste : aucun.
+- **8 déc. · Cases fixes 2** : CLS 0 partout ; N° pas sûr = blanc invisible (20 s), jamais celui de l'e-mail avant l'identité ; copie périmée si l'écran change ; banc : boutons, `ul`, `div`, repères · geste : aucun.
 - **8 déc. · Cases fixes au chargement** (Julien : « ça bouge quand ça charge », « les cases changent de taille ») : chaque case a sa taille dès la 1re image (squelettes à la même taille, places tenues) ; carte « N° à écrire » retirée d'Aujourd'hui (liste dans Stock) ; banc `cases-fixes` (WebKit 390 en CI à la demande, `iphone-webkit.yml` `cases_fixes`) · geste : aucun.
 - **8 déc. · Prix mini : en ligne et invendues seulement** (« pas de prix mini sur des articles vendus ») : `prixMiniManquants` seul propriétaire (Offres auto, « Compléter », Aujourd'hui, Annonces) ; « à confirmer » à part ; entrée : Annonces → Actions « Prix mini · N à poser » (Liste · Un par un) · `audit-prix-mini-en-ligne`, banc `prix-mini-en-ligne` · geste : aucun.
 - **8 déc. · Favoris : plusieurs messages au hasard, puces de variables, aperçu réel, ext. 5.582.0** (Messages → Favoris → Messages ; même valeur que le panneau ; tirage neutre ne répète plus ; l'app n'écrit plus `vrm_favoris_reglages_*`, la carte lit `favMessages` d'abord ; < 5.580 : ancien texte jusqu'à « Enregistrer » au panneau) · `historique-favoris-messages.md` · geste : installer 5.582.0.
