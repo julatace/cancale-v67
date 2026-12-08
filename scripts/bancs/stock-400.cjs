@@ -225,6 +225,8 @@ async function defiler(pg, tel) {
         const cls = await pg.evaluate(() => ({ v: window.__s4.shifts.reduce((s, x) => s + x.v, 0), src: window.__s4.shifts.slice(-4) }));
         const longuesTout = await pg.evaluate(() => window.__s4.longues.map((x) => x.d));
         console.log(`   ${T} : prêt ${pret} ms · ${d.fps} img/s au défilement · écart max ${d.ecartMax} ms · tâches longues au défilement ${JSON.stringify(d.longues)} · toutes : max ${Math.max(0, ...longuesTout)} ms (${longuesTout.length}) · CLS ${cls.v.toFixed(4)} · page ${d.H} px · nœuds ${await pg.evaluate(() => document.getElementsByTagName('*').length)}`);
+        const mem = await pg.evaluate(() => { const im = [...document.images]; return { img: im.length, chargees: im.filter((i) => i.complete && i.naturalWidth).length, pixels: Math.round(im.filter((i) => i.complete).reduce((a, i) => a + i.naturalWidth * i.naturalHeight, 0) / 1e6), tas: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null }; }).catch(() => null);
+        console.log(`   ${T} : mémoire — ${JSON.stringify(mem)} (images dans la page, chargées, mégapixels décodables, tas JS Mo)`);
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-haut.png`) }).catch(() => {});
         dit(cls.v < 0.01 && bouges.length === 0, `${T} : C1 — aucun décalage (CLS, et rangées image par image)`, JSON.stringify({ cls: +cls.v.toFixed(4), cls0: +cls0.toFixed(4), bouges: bouges.slice(0, 3), src: cls.v >= 0.01 ? cls.src : undefined }));
         dit(d.longues.every((x) => x <= 200) && d.ecartMax <= 200, `${T} : C2 — aucune tâche de plus de 200 ms pendant le défilement`, JSON.stringify({ longues: d.longues, ecartMax: d.ecartMax, fps: d.fps }));
@@ -239,7 +241,7 @@ async function defiler(pg, tel) {
           const vig = [...e.querySelectorAll('[data-s4-vignette]')];
           return { id: e.getAttribute('data-s4-rangement'), occ: e.getAttribute('data-s4-occ'), plaque: (e.querySelector('[data-s4-plaque]') || {}).textContent || '', nums: e.getAttribute('data-s4-nums'),
             vig: vig.length, sans: vig.filter((v) => v.hasAttribute('data-s4-sans-photo')).length, fixes: vig.every((v) => { const r = v.getBoundingClientRect(); return Math.round(r.width) === Math.round(r.height) && r.width >= 24; }),
-            imgsTaille: [...e.querySelectorAll('[data-s4-vignette] img')].every((i) => i.getAttribute('width') && i.getAttribute('height') && i.getAttribute('loading') === 'lazy'),
+            imgsTaille: [...e.querySelectorAll('[data-s4-vignette] img')].every((i) => i.getAttribute('width') && i.getAttribute('height') && (i.getAttribute('loading') === 'lazy' || i.hasAttribute('data-vu-deja')))  /* src/fonduPhotos.js : une photo DÉJÀ vue (en cache) se pose sans attendre */,
             plus: e.getAttribute('data-s4-plus'), plusTxt: ((e.querySelector('[data-s4-plus-txt]') || {}).textContent || '').trim(), barre: !!e.querySelector('[data-s4-barre]'), chevron: !!e.querySelector('[data-s4-chevron]') };
         }));
         // L'attendu, recalculé ici depuis la base (le N° le plus petit et le plus grand de chaque meuble, ses articles, ses places).

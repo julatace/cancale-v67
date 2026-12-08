@@ -598,6 +598,12 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     <BarreSitesComptes ecran="stock" total={enLigneSC.length} sites={optionsSitesSC} choixSites={sitesSC} onSites={poserSitesSC}
       comptes={optionsComptesSC.map((c) => ({ cle: c.cle, libelle: c.libelle, site: c.site, n: c.n }))} choixComptes={comptesSC} onComptes={poserComptesSC}/>
   </div> : null;
+  // (8 déc., lot stock-400) Pendant la lecture, la place de la barre des sites est GARDÉE (44 px + ses marges) : rien ne
+  // descend quand elle arrive. On ne la garde pas si, la dernière fois sur cet appareil, la lecture n'en a pas donné.
+  const barreSCVue = aa ? (aa.su ? '1' : '0') : null;
+  React.useEffect(() => { if (barreSCVue != null) { try { localStorage.setItem('vrm_stock_fsc_vu', barreSCVue); } catch (_) {} } }, [barreSCVue]);
+  const barreSCPlace = !barreSC && lecture === undefined && (() => { try { return localStorage.getItem('vrm_stock_fsc_vu') !== '0'; } catch (_) { return true; } })()
+    ? <div className="n-fsc-colle sm-fsc" data-stock-fsc-attente="" aria-hidden="true"><div style={{ minHeight: 44 }}/></div> : null;
   // Les articles montrés : les annonces actuelles (avec un N°), puis les paires
   // RANGÉES qui ne le sont plus (vendues, plus en ligne, gardées, pas su).
   const fiches = [];
@@ -1776,7 +1782,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   };
   const sV2 = designV2 ? {
     resumeMeuble, triNum, dorment: load('vrm_paires_dorment', null),
-    Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, barreSC, aEcrire,   // (21 nov.) « À écrire sur tes cartons » : SOUS le titre
+    Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, barreSC: barreSC || barreSCPlace, aEcrire,   // (21 nov.) « À écrire sur tes cartons » : SOUS le titre
     versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
     Icon, Photo: PhotoVinted, Mic: MicDictee, Feuille: SheetShell, dicteeOk: DICTEE_OK, mots: motsStock,
     nombres: { etat: lecture === undefined ? 'encours' : (aa && aa.su ? nAffiche : 'passu'), attente: lecture === undefined,
