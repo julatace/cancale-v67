@@ -114,6 +114,7 @@ function fpGroupes(reglage, ancien, ctx, fav, lotPermis) {
   const g = [];
   if (R && R.un.length) {
     if (lotPermis && R.lot.length) g.push({ cas: 'lot', regle: null, versions: R.lot.map((v) => ({ cle: v.id, n: null, lot: true, modele: v.texte })) });
+    else if (lotPermis && R.lotAvant) { const a0 = ancien && typeof ancien === 'object' ? ancien : {}; if (typeof a0.lot === 'string' && a0.lot.trim() && a0.lot.length <= FP_TEXTE_MAX) g.push({ cas: 'lot', regle: null, versions: [{ cle: 'lot', n: 0, lot: true, modele: a0.lot.trim() }] }); }
     for (const r of fpReglesApplicables(R.regles, ctx, fav)) g.push({ cas: 'regle', regle: r.id, versions: r.textes.map((v) => ({ cle: v.id, n: null, modele: v.texte })) });
     g.push({ cas: 'un', regle: null, versions: R.un.map((v, i) => ({ cle: v.id, n: i < 5 ? i + 1 : null, modele: v.texte })) });
     return { source: 'perso', groupes: g };
@@ -123,6 +124,18 @@ function fpGroupes(reglage, ancien, ctx, fav, lotPermis) {
   const l = [a.message].concat(Array.isArray(a.variantes) ? a.variantes : []).slice(0, 5);
   g.push({ cas: 'un', regle: null, versions: l.map((t, i) => ({ cle: 'a' + (i + 1), n: i + 1, modele: typeof t === 'string' ? t.trim() : '' })).filter((v) => v.modele) });
   return { source: 'ancien', groupes: g };
+}
+// ── LE TIRAGE (8 déc., ext. 5.580 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») ──
+// Au hasard parmi les versions possibles, jamais celle du dernier message à CET acheteur, puis jamais celle du dernier
+// message du compte (quand une autre est possible) ; une seule possible ⇒ elle. UNE règle pour les deux chemins : avant
+// la 5.580, la version NEUTRE (pseudo, marque ou taille pas sus — le cas de la page de la demande, qui ne dit jamais le
+// pseudo) tirait sans regarder la dernière : deux envois de suite pouvaient partir avec le même texte.
+function fpTirerVersion(possibles, derniere, tirer) {
+  const d = derniere && typeof derniere === 'object' ? derniere : {};
+  let cands = possibles;
+  for (const k of [d.acheteur, d.compte]) { if (k == null || k === '') continue; const c = cands.filter((v) => v.cle !== String(k)); if (c.length) cands = c; }
+  const h = Number((typeof tirer === 'function' ? tirer : Math.random)());
+  return cands[Math.min(cands.length - 1, Math.max(0, Math.floor((Number.isFinite(h) ? h : 0) * cands.length)))];
 }
 // ── LE CHOIX ──────────────────────────────────────────────────────────────
 // x = { reglage, ancien, fav, offre ({ prix } ou null), ctx ({ heure, jour }), lotPermis, sur(texte)→bool,
@@ -148,11 +161,7 @@ function choisirMessageFavori(x) {
       possibles.push(Object.assign({}, v, { texte }));
     }
     if (!possibles.length) continue;
-    let cands = possibles;
-    for (const k of [d.acheteur, d.compte]) { if (k == null || k === '') continue; const c = cands.filter((v) => v.cle !== String(k)); if (c.length) cands = c; }
-    const h = Number(tirer());
-    const v = cands[Math.min(cands.length - 1, Math.max(0, Math.floor((Number.isFinite(h) ? h : 0) * cands.length)))];
-    return { ok: true, source, cas: g.cas, regle: g.regle, version: v, possibles: possibles.length };
+    return { ok: true, source, cas: g.cas, regle: g.regle, version: fpTirerVersion(possibles, d, tirer), possibles: possibles.length };
   }
   // 5.450 : le SEUL manque est le pseudo (la nouvelle messagerie ne l'a pas dit) ⇒ la version NEUTRE : la même, sans
   //    {pseudo} / {username} / {prénom} (« Bonjour {pseudo}, … » ⇒ « Bonjour, … ») — jamais un autre nom, jamais refusé pour ça.
@@ -171,9 +180,7 @@ function choisirMessageFavori(x) {
         possibles.push(Object.assign({}, v, { modele: mod, texte, neutre: true }));
       }
       if (!possibles.length) continue;
-      const h = Number(tirer());
-      const v = possibles[Math.min(possibles.length - 1, Math.max(0, Math.floor((Number.isFinite(h) ? h : 0) * possibles.length)))];
-      return { ok: true, source, cas: g.cas, regle: g.regle, version: v, possibles: possibles.length, neutre: true };
+      return { ok: true, source, cas: g.cas, regle: g.regle, version: fpTirerVersion(possibles, d, tirer), possibles: possibles.length, neutre: true };
     }
   }
   if (manques.size && !vuInterdit) return { ok: false, source, raison: 'variable', manque: [...manques] };
@@ -224,4 +231,4 @@ function statsVersionsFavoris(envois, ventes) {
 }
 // </favoris-perso-regle>
 
-export { FP_VARS, FP_INCERTAINES, FP_SEUIL_MESURE, FP_VENDU_JOURS, fpLireVariables, fpErreurTexte, fpVersionSure, fpValeurs, fpManque, fpPreremplir, fpContexteParis, fpPrecision, fpRegleVraie, fpReglesApplicables, fpGroupes, choisirMessageFavori, fpUneEnvoyable, fpBesoins, statsVersionsFavoris };
+export { FP_VARS, FP_INCERTAINES, FP_SEUIL_MESURE, FP_VENDU_JOURS, fpLireVariables, fpErreurTexte, fpVersionSure, fpValeurs, fpManque, fpPreremplir, fpTirerVersion, fpContexteParis, fpPrecision, fpRegleVraie, fpReglesApplicables, fpGroupes, choisirMessageFavori, fpUneEnvoyable, fpBesoins, statsVersionsFavoris };
