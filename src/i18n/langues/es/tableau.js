@@ -401,5 +401,6 @@ export default {
   "la.inv.confirmerAnnonce": "¿Vincular a este anuncio?",
   "la.inv.achete": "Tu compra",
   "la.inv.lot": "Lote · {k} de {n} vinculado(s): elige el siguiente artículo",
-  "la.inv.lotSans": "Lote · {k} vinculado(s): elige el siguiente artículo"
+  "la.inv.lotSans": "Lote · {k} vinculado(s): elige el siguiente artículo",
+  "tableau.pilule.tous": "Todos",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
 };

@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., tableaux-de-bord) docs/passation/2026-12-07-tableaux-de-bord.md : les favoris en tableau à l'ordinateur, « Choisir une action ».
+  { id: 'tableaux-de-bord', date: '2026-12-07', titre: 'Favoris en tableau, à l’ordinateur', phrase: 'Traitée ou non, coche puis « Répondre aux favoris ».', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.578 vtoolscapte / outilsuivi) docs/passation/2026-12-07-vtools-mails-recus.md : VTools comme Kops, achats reliés aux e-mails.
   { id: 'vtools-mails-recus', date: '2026-12-07', titre: 'VTools relié, achats reliés aux e-mails', phrase: 'Suivi de connexion animé et reçu VRM pour chaque achat.', tab: 'adistance', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.577 — « ca doit etre automatique », « si email pour dire quoi est relier a quoi », « que tout soit parfait »)
@@ -444,6 +446,8 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., chargement sans écran vide) docs/passation/2026-12-01-chargement-sans-vide.md : la forme de l'app au lieu du logo, « Vu à hh:mm ».
   { id: 'chargement-sans-vide', date: '2026-12-01', titre: 'L’app s’ouvre sur sa forme, jamais vide', phrase: 'Squelettes à la place du logo ; la dernière copie dit « Vu à ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., bug-litige-email) Un litige ouvert par l'acheteur sonne (api/_lib/litige-email.js).
+  { id: 'une-du-jour', date: '2026-12-01', titre: 'Aujourd’hui : un seul grand chiffre en haut', phrase: 'Ce qui presse d’abord, sinon ce que tu as vendu aujourd’hui.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'fiche-frise', date: '2026-12-01', titre: 'La fiche raconte la paire, du plus récent', titreArt: 'La fiche raconte l’article, du plus récent', phrase: 'Achat, mise en ligne, prix, vente, colis, versement : daté et prouvé.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   { id: 'litige-notifie', date: '2026-12-01', titre: 'Litige ouvert : une notification tout de suite', phrase: 'Vinted suspend la vente : l’échéance et la conversation, au toucher.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.482.0 `marquecle`) docs/passation/2026-12-01-marque-cle-extension.md : l'extension lit la marque À CLÉ des photos d'un dossier.
   { id: 'marque-cle-extension', date: '2026-12-01', titre: 'Dossiers reconnus une fois publiés', phrase: 'Extension 5.489.0 : ta marque invisible relie l’annonce à son dossier.', tab: 'extension', pour: 'tous', mode: 'tous' },

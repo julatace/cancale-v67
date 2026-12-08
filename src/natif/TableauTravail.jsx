@@ -41,6 +41,7 @@ import { Page, ChampRecherche } from './Page.jsx';
 import { Groupe } from './Groupe.jsx';
 import { Rangee, Vignette, photoParApp } from './Rangee.jsx';
 import { Bouton } from './Bouton.jsx';
+import { Puce } from './Puce.jsx';
 import { Feuille } from './Feuille.jsx';
 import { Vide } from './Vide.jsx';
 import { Attente } from './Attente.jsx';
@@ -153,7 +154,13 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   unite = (n) => tr('tableau.articles', { n }), uniteSur = null, placeholder = '', plein = null, haut = null, pied = '',
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
   menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
-  recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null }) {
+  recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null,
+  actionsSurCoches = false, statutsPilules = false }) {
+  // (7 déc., tableaux-de-bord, maquettes « style Vintex ») `statutsPilules` : à l'ordinateur, le filtre Statut est une rangée de PILULES
+  // à compteurs (« Non traitées 2 · Traitées 3 · Tous 7 ») au lieu du menu ; un choix à la fois, les MÊMES compteurs (lignes montrées).
+  // (7 déc., tableaux-de-bord — Julien : « même en termes de design, fais comme Vintex ») `actionsSurCoches` : les cases sont celles de
+  // l'écran (`coches`) et « Choisir une action ▾ » LANCE l'action choisie sur ce qui est coché (la même règle `pour` / `juger`, le même
+  // `onAction` ; un choix dont le jugement dit non reste éteint avec sa raison). Sans lui : le choix arme l'action (barre de sélection).
   // (2 déc., lot achats-kops) `apresOutils` : un nœud posé sous la barre d'outils, dans la tête collante (les onglets de statut d'Achats) ;
   // `carteTel(l, { coche, selection, ouvrir, vignette })` : au téléphone, l'écran dessine SA carte à la place de la rangée ;
   // `menuStatut={false}` : les statuts servent aux étiquettes, sans menu « Statut » (l'écran a ses onglets).
@@ -196,6 +203,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const [vue, setVue] = React.useState(() => (grille && memo0.vue === 'grille' ? 'grille' : 'liste'));
   const [selPropre, setSel] = React.useState(() => new Set());
   const pilote = !!(coches && onCocher);
+  const surCoches = !!(pilote && actionsSurCoches);
   const sel = pilote ? coches : selPropre;
   const [action, setAction] = React.useState(null);
   const [menu, setMenu] = React.useState('');            // 'action' · 'statut' · 'colonnes' · 'filtre:<cle>' · 'ligne:<cle>'
@@ -344,7 +352,17 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const statutDe = (l) => statuts.find((s) => s.cle === l.statut) || null;
 
   // ── la barre de titre (sous le titre que porte la coque) ───────────────────────────────────────────────────────────
-  const tete = (
+  // (7 déc., tableaux-de-bord) « Mis à jour il y a N min » ⟳ : à l'ordinateur sans pastille de compte (l'écran pose sa barre Plateformes ·
+  // Comptes), la fraîcheur vit au bout de la ligne « N articles » — plus de ligne entière pour elle seule (Vintex : titre, outils, nombre).
+  const majDansNombre = !!(ordinateur && compte === null);
+  const majBloc = (
+    <>
+      <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>{depuisMaj(majLe, maintenant)}</span>
+      {onRafraichir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
+        disabled={rafraichit} aria-busy={rafraichit ? 'true' : undefined} onClick={() => onRafraichir()}>{ic('sync', 18)}</button> : null}
+    </>
+  );
+  const tete = majDansNombre ? null : (
     <div className="n-tt-tete" data-tt-tete="">
       {/* (5 déc., Julien ne voyait pas ce « Tous les comptes » comme un filtre : c'était une étiquette) `compte === null` : l'écran
           pose la barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx), qui se touche — l'étiquette se tait. */}
@@ -355,9 +373,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           </button>
         : <span className="n-tt-compte" data-tt-compte={compte || ''}><span className="n-tt-compte-point" aria-hidden="true"/>{compte || tr('tableau.tousComptes')}</span>}
       <span className="n-tt-espace"/>
-      <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>{depuisMaj(majLe, maintenant)}</span>
-      {onRafraichir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
-        disabled={rafraichit} aria-busy={rafraichit ? 'true' : undefined} onClick={() => onRafraichir()}>{ic('sync', 18)}</button> : null}
+      {majBloc}
     </div>
   );
 
@@ -365,6 +381,9 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const corpsActions = (
     <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.choisirAction')}>
       {actions.map((x) => { const n = x.pour ? liste.filter((l) => !l.grise && x.pour(l)).length : null;
+        if (surCoches) { const j = jugerPour(x); const nC = j.c.length;
+          return <ChoixMenu key={x.cle} choisi={false} libelle={nC ? x.libelle + ' · ' + nC : x.libelle} indisponible={!j.ok} raison={j.ok ? '' : j.raison}
+            onClick={() => { setMenu(''); if (j.ok && onAction) onAction(x.cle, j.c); }} attrs={{ 'data-tt-action': x.cle, 'data-tt-action-n': String(nC), 'data-tt-action-permis': j.ok ? 'oui' : 'non' }}/>; }
         return <ChoixMenu key={x.cle} choisi={action === x.cle} libelle={x.libelle} indisponible={n === 0} raison={n === 0 ? (x.aucune || tr('tableau.actionAucune')) : ''}
           onClick={() => choisirAction(x.cle)} attrs={{ 'data-tt-action': x.cle }}/>; })}
       {action ? <ChoixMenu choisi={false} libelle={tr('tableau.actionAnnuler')} onClick={() => { setAction(null); setMenu(''); }} attrs={{ 'data-tt-action-annuler': '' }}/> : null}
@@ -417,9 +436,11 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const recherche = <ChampRecherche valeur={q} onChange={setQ} placeholder={placeholder || tr('tableau.chercher')} libelle={placeholder || tr('tableau.chercher')} attrs={{ 'data-tt-champ': '' }}/>;
   const outils = (
     <div className="n-tt-outils" data-tt-outils="">
-      {actions.length && !(ordinateur && cases && !pilote) ? outil('action', A ? A.libelle : tr('tableau.choisirAction'), corpsActions, { actif: !!A, attrs: { 'data-tt-action-choisie': A ? A.cle : '' } }) : null}
+      {/* (7 déc., tableaux-de-bord) « Choisir une action ▾ » en tête de la barre d'outils, à l'ordinateur aussi (comme Vintex) : la barre de
+          sélection garde ses boutons directs. */}
+      {actions.length ? outil('action', A && !surCoches ? A.libelle : tr('tableau.choisirAction'), corpsActions, { actif: !!A && !surCoches, attrs: { 'data-tt-action-choisie': A && !surCoches ? A.cle : '' } }) : null}
       <div className="n-tt-recherche" data-tt-recherche="" ref={refChamp}>{recherche}</div>
-      {statuts.length && menuStatut ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
+      {statuts.length && menuStatut && !(ordinateur && statutsPilules) ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
       {filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { icone: (f.options.find((x) => x.cle === f.valeur) || {}).icone || null, actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}
       {menuTri && colsTri.length ? outil('tri', colTri ? tr('tableau.trierPar', { col: colTri.libelle }) : tr('tableau.trier'), corpsTri, { icone: ic('trier', 16), actif: !!colTri, attrs: { 'data-tt-trier-menu': colTri ? colTri.cle + ':' + tri.sens : '' } }) : null}
       {(menusPlus || []).filter(Boolean).map((m) => <React.Fragment key={m.cle}>{outil('plus:' + m.cle, m.libelle, m.corps, { icone: m.icone || null, actif: !!m.actif, large: true, droite: !!m.droite, attrs: { 'data-tt-menu-plus': m.cle, ...(m.attrs || {}) } })}</React.Fragment>)}
@@ -429,8 +450,9 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const nombre = (
     <div className="n-tt-nombre" data-tt-nombre={Array.isArray(lignes) ? String(affichees.length) : undefined}>
       {/* (24 nov., lot visuel-annonces) pendant la lecture de la grille : la ligne est là (rien ne saute), le nombre pas encore su */}
-      {Array.isArray(lignes) ? <span className="n-tt-nombre-texte" data-tt-nombre-total={uniteSur ? String(liste.length) : undefined}>{uniteSur && affichees.length !== liste.length ? uniteSur(affichees.length, liste.length) : unite(affichees.length)}</span> : <span className="n-os n-tt-nombre-os" aria-hidden="true"/>}
+      {Array.isArray(lignes) ? <span className="n-tt-nombre-texte" data-tt-nombre-total={uniteSur ? String(liste.length) : undefined}>{uniteSur && affichees.length !== liste.length ? uniteSur(affichees.length, liste.length) : unite(affichees.length)}</span> : lignes === null ? null : <span className="n-os n-tt-nombre-os" aria-hidden="true"/>}
       <span className="n-tt-espace"/>
+      {majDansNombre ? <span className="n-tt-maj-bloc" data-tt-maj-bloc="">{majBloc}</span> : null}
       {ordinateur && grille ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
         <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'liste'} aria-label={tr('tableau.vueListe')} title={tr('tableau.vueListe')} data-tt-vue="liste" onClick={() => setVue('liste')}>{ic('menu', 18)}</button>
         <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'grille'} aria-label={tr('tableau.vueGrille')} title={tr('tableau.vueGrille')} data-tt-vue="grille" onClick={() => setVue('grille')}>{ic('grid', 18)}</button>
@@ -476,7 +498,8 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
             return (<React.Fragment key={l.cle}>{inter}
               <tr className="n-tt-tr" tabIndex={0} data-tt-ligne={l.cle} data-tt-statut-ligne={l.statut || ''} data-tt-coche={coche && !pilote ? '1' : undefined} data-tt-grise={grise ? '1' : undefined}
                 aria-selected={coche ? 'true' : 'false'} aria-current={ligneChoisie && ligneChoisie === l.cle ? 'true' : undefined} data-tt-choisie={ligneChoisie && ligneChoisie === l.cle ? '1' : undefined} onClick={() => ouvrir(l)} onKeyDown={(e) => surLigne(e, l)} {...(l.attrs || {})}>
-                {cases ? <td className="n-tt-td n-tt-td-case" onClick={(e) => e.stopPropagation()}><label className="n-tt-cible-case"><input type="checkbox" className="n-tt-coche" checked={coche} disabled={!cochable(l)} aria-label={tr('tableau.cocher', { titre: l.titre || '' })} onChange={() => {}} onClick={(e) => basculer(l, e)}/></label></td> : null}
+                {/* (7 déc., tableaux-de-bord) `l.sansCase` : une ligne qu'aucun geste ne peut prendre n'a PAS de case (un favori déjà contacté). */}
+                {cases ? <td className="n-tt-td n-tt-td-case" onClick={(e) => e.stopPropagation()}>{l.sansCase ? null : <label className="n-tt-cible-case"><input type="checkbox" className="n-tt-coche" checked={coche} disabled={!cochable(l)} aria-label={tr('tableau.cocher', { titre: l.titre || '' })} onChange={() => {}} onClick={(e) => basculer(l, e)}/></label>}</td> : null}
                 <td className="n-tt-td n-tt-td-article" data-tt-col="article">
                   <span className="n-tt-article">
                     {l.icone ? <span className="n-tt-avatar" aria-hidden="true">{l.icone}</span> : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/>}
@@ -603,9 +626,18 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           {tete}
           {avantOutils}
           {outils}
+          {ordinateur && statutsPilules && statuts.length ? (
+            <div className="n-tt-pilules" role="group" aria-label={tr('tableau.statut')} data-tt-pilules="">
+              {statuts.filter((x) => (comptes[x.cle] || 0) > 0 || statutsSel.has(x.cle)).map((x) => (
+                <Puce key={x.cle} className="n-tt-pilule" presse={statutsSel.size === 1 && statutsSel.has(x.cle)} onClick={() => setStatutsSel(new Set(statutsSel.size === 1 && statutsSel.has(x.cle) ? [] : [x.cle]))}
+                  attrs={{ 'data-tt-statut': x.cle, 'data-tt-pilule': x.cle }}><span>{x.libelle}</span><span className="n-tt-pilule-n" data-tt-n={String(comptes[x.cle] || 0)}>{comptes[x.cle] || 0}</span></Puce>
+              ))}
+              <Puce className="n-tt-pilule" presse={statutsSel.size === 0} onClick={() => setStatutsSel(new Set())} attrs={{ 'data-tt-pilule': 'tous' }}>
+                <span>{tr('tableau.pilule.tous')}</span><span className="n-tt-pilule-n" data-tt-n={String(cherchees.length)}>{cherchees.length}</span></Puce>
+            </div>) : null}
           {apresOutils}
           {/* (21 nov.) À l'ordinateur, « N articles » · liste ⇄ grille · « Colonnes » font partie de la tête collante : rien ne passe dessous. */}
-          {ordinateur && (Array.isArray(lignes) || (lignes === undefined && vue === 'grille' && carteGrille && carteCorps)) ? nombre : null}
+          {ordinateur && (majDansNombre || Array.isArray(lignes) || (lignes === undefined && vue === 'grille' && carteGrille && carteCorps)) ? nombre : null}
         </div>
         {haut}
         {!ordinateur && Array.isArray(lignes) ? nombre : null}

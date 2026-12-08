@@ -25387,9 +25387,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const A = Mo.alerteDuJour({ aPoster: toShip, urgentsRetrait: lu(xR) && pickupCount && pickupUnion && tracking !== null ? (Number(pickupUnion.urgents) || 0) : null,
                 retours: retoursAchatVus && retoursAchatVus.etat === 'lu' && Array.isArray(retoursAchatVus.aRenvoyer) ? retoursAchatVus.aRenvoyer : [], joursAvant });
               if (!A) return null;
-              if (A.id === 'poster') return { id: 'poster', txt: tr('v2.alerte.poster', { n: A.n, quand: limiteCourte(texteLimiteEnvoi(A.premier)) }), faire: () => { if (onNav) onNav('cat_bord'); } };
-              if (A.id === 'retirer') return { id: 'retirer', txt: tr('journee.colisRetirerAujourd', { hd: String(A.n) }), faire: () => { if (onNav) onNav('retraits'); } };
-              return { id: 'retour', txt: tr('v2.alerte.retour', { n: A.n }), faire: () => { if (onNav) onNav('achats'); } };
+              // (1er déc., lot une) `n` et `quand` : « la Une » d'Aujourd'hui (src/aujourdhui/une.js) reprend LE nombre de l'alerte, jamais recompté.
+              if (A.id === 'poster') { const quand = limiteCourte(texteLimiteEnvoi(A.premier)); return { id: 'poster', n: A.n, quand: quand || '', txt: tr('v2.alerte.poster', { n: A.n, quand }), faire: () => { if (onNav) onNav('cat_bord'); } }; }
+              if (A.id === 'retirer') return { id: 'retirer', n: A.n, txt: tr('journee.colisRetirerAujourd', { hd: String(A.n) }), faire: () => { if (onNav) onNav('retraits'); } };
+              return { id: 'retour', n: A.n, txt: tr('v2.alerte.retour', { n: A.n }), faire: () => { if (onNav) onNav('achats'); } };
             } catch (_) { return null; /* pas su ⇒ aucune alerte inventée */ }
           };
           // LES 5 DERNIÈRES VENTES : les lignes de « Vendu » de la coque (`ventesFaites`, toutes plateformes), les plus
