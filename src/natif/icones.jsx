@@ -13,7 +13,7 @@ let _Icon = null;
 export function poserIcone(C) { _Icon = typeof C === 'function' ? C : null; }
 export function iconePosee() { return !!_Icon; }
 
-export const GLYPHES = Object.freeze(['chevron', 'check', 'search', 'close', 'more', 'scan', 'image', 'pencil', 'trash', 'plus', 'mic', 'link']);   // (8 déc.) + lien : « Ouvrir Vinted » (src/EtatLecture.jsx)   // (1er déc.) + micro : la recherche à la voix des champs natifs. (20 nov.) + crayon, corbeille, plus : les boutons d'icône des écrans natifs (jamais un emoji)
+export const GLYPHES = Object.freeze(['chevron', 'check', 'search', 'close', 'more', 'scan', 'image', 'pencil', 'trash', 'plus', 'mic', 'link', 'info']);   // (8 déc., onglets v3) + info : la ligne d'alerte d'une lecture (src/EtatLecture.jsx)   // (8 déc.) + lien : « Ouvrir Vinted » (src/EtatLecture.jsx)   // (1er déc.) + micro : la recherche à la voix des champs natifs. (20 nov.) + crayon, corbeille, plus : les boutons d'icône des écrans natifs (jamais un emoji)
 
 export function Glyphe({ nom, taille = 20, className = '' }) {
   const C = _Icon;

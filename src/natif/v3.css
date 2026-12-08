@@ -236,6 +236,10 @@
 :root body .n-v3-alerte-lien { color: var(--n-v3-gris) !important; font-size: 13px !important; white-space: nowrap !important; }
 
 
+:root body .n-v3-alerte-detail { margin: -4px 16px 12px !important; padding: 0 14px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root body .n-v3-alerte-detail p { margin: 0 0 8px !important; }
+:root body .vrm-etat-lecture { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+
 /* ── LA BARRE DU HAUT (téléphone) : titre 32/700 à gauche SUR la ligne des icônes de 36 ; la zone du haut et la barre sont UN
    bloc opaque collé en haut (aucun ::before translucide, aucun fondu, aucun petit titre). v3 : titre à 47 + 6, barre de 55. ── */
 @media (max-width: 759px) {

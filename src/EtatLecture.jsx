@@ -12,7 +12,8 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, date as dateI18n } from './i18n/index.js';
-import { Actions, Pourquoi } from './natif/Actions.jsx';
+import { Actions } from './natif/Actions.jsx';
+import { LigneAlerte } from './natif/v3.jsx';   // (8 déc.) la ligne d'alerte des onglets v3
 import { Glyphe } from './natif/icones.jsx';
 import { SUFFIXES, TYPES_ECRAN, lusDeLignes, etatEcran } from './etatLecture.js';
 
@@ -67,24 +68,24 @@ export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 
     }).catch(() => { if (vivant) setEtat(null); });
     return () => { vivant = false; };
   }, [ecran, cleComptes]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [ouvert, setOuvert] = React.useState(false);
   if (!etat) return null;
+  // (8 déc., onglets v3 validés par Julien) UNE ligne cerclée : l'icône, la raison (« Pas relues depuis le 23 nov. ») et
+  // « Pourquoi › » (src/natif/v3.jsx `LigneAlerte`). Le toucher déplie la phrase entière (les comptes nommés) et le geste
+  // « Ouvrir Vinted » quand il y en a un — rien n'est perdu de l'ancienne carte, rien n'est écrit en plus.
+  const t = phraseEtat(etat); const c = t.indexOf(':'), p = t.indexOf('. ');
+  const a = c > 0 ? t.slice(0, c).replace(/[\s\u00a0]+$/, '') : p > 0 ? t.slice(0, p + 1).replace(/\.$/, '') : t;
+  const geste = etat.cle === 'jamais' || (etat.cle === 'panne' && (etat.type === 'ventes' || etat.type === 'achats'));
+  const plus = a !== t || geste;
   return (
-    <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type}
-      style={{ margin: '10px 16px 0', padding: '10px 14px', borderRadius: 12, border: '1px solid var(--n-bord)', background: 'var(--n-carte)', color: 'var(--n-encre)', fontSize: 14, lineHeight: 1.4, fontWeight: etat.cle === 'jamais' ? 600 : 500 }}>
-      {/* (8 déc., moins-de-phrases — Julien : « le moins de phrases possible », « que des boutons sinon ») la raison seule
-          (« Favoris en cours de lecture »), le geste en BOUTON (« Ouvrir Vinted »), la phrase entière (les comptes nommés) sous
-          « Pourquoi ? ». Une panne « on s'en occupe » n'a pas de geste : la raison, et la phrase repliée. */}
-      {(() => { const t = phraseEtat(etat); const c = t.indexOf(':'), p = t.indexOf('. ');
-        const a = c > 0 ? t.slice(0, c).replace(/[\s\u00a0]+$/, '') : p > 0 ? t.slice(0, p + 1) : t;
-        const geste = etat.cle === 'jamais' || (etat.cle === 'panne' && (etat.type === 'ventes' || etat.type === 'achats'));
-        return <>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between' }}>
-            <b style={{ fontWeight: 600, minWidth: 0 }} data-etat-lecture-raison="">{a}</b>
-            {geste ? <Actions attrs={{ style: { padding: 0, flexShrink: 0 } }} elements={[{ cle: 'ouvrir-vinted', icone: <Glyphe nom="link" taille={18}/>, libelle: tr('lecture.ouvrir'),
-              onClick: () => { try { window.open('https://www.vinted.fr/', '_blank', 'noopener'); } catch (_) {} } }]}/> : null}
-          </span>
-          {a !== t ? <Pourquoi attrs={{ 'data-etat-lecture-geste': '', style: { padding: 0 } }}>{t}</Pourquoi> : null}
-        </>; })()}
+    <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type}>
+      <LigneAlerte icone={<Glyphe nom="info" taille={15}/>} texte={<span data-etat-lecture-raison="">{a}</span>} lien={plus ? 'pourquoi' : ''}
+        onClick={plus ? () => setOuvert((o) => !o) : null} attrs={{ 'aria-expanded': plus ? (ouvert ? 'true' : 'false') : undefined, 'data-etat-lecture-geste': plus ? '' : undefined }}/>
+      {ouvert ? <div className="n-v3-alerte-detail" data-etat-lecture-detail="">
+        {a !== t ? <p>{t}</p> : null}
+        {geste ? <Actions attrs={{ style: { padding: 0 } }} elements={[{ cle: 'ouvrir-vinted', icone: <Glyphe nom="link" taille={18}/>, libelle: tr('lecture.ouvrir'),
+          onClick: () => { try { window.open('https://www.vinted.fr/', '_blank', 'noopener'); } catch (_) {} } }]}/> : null}
+      </div> : null}
     </div>
   );
 }

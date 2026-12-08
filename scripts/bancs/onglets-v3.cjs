@@ -235,7 +235,7 @@ async function allerRetirer(pg) {
 
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
-  const nav = await lancer(pw, { executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage'] });
+  const nav = await lancer(pw, { executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage', '--renderer-process-limit=1', '--disable-features=site-per-process'] });
   const defauts = []; let juges = 0;
   const dire = (ok, l) => console.log(`${ok ? '✅' : '❌'} ${l}`);
   try {
