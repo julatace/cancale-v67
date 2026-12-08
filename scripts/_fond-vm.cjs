@@ -247,8 +247,11 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
       send(body) {
         const u = /^\//.test(this._u) ? 'https://www.vinted.fr' + this._u : this._u;
         if (!/^https:\/\/[^/]*vinted\.(fr|com|it|de)\//.test(u)) { setTimeout(() => this.onerror && this.onerror(), 0); return; }
-        appelVinted(u, { method: this._m, headers: Object.assign({}, this._h), body, credentials: this.withCredentials ? 'include' : 'same-origin', __transport: 'xhr' }, 'page')
-          .then(async (r) => { this.status = r.status; this._rh = r.headers; try { this.responseText = await r.text(); } catch (_) { this.responseText = ''; } this.onload && this.onload(); },
+        // Par `ctx.fetch` (un audit qui l'enveloppe pour noter les requêtes les voit aussi), dans la page : origine « page ».
+        const op = { method: this._m, headers: Object.assign({}, this._h), body, credentials: this.withCredentials ? 'include' : 'same-origin', __transport: 'xhr' };
+        ctx.__dansPage = (ctx.__dansPage || 0) + 1;
+        let pr; try { pr = Promise.resolve(ctx.fetch(u, op)); } finally { ctx.__dansPage--; }
+        pr.then(async (r) => { this.status = r.status; this._rh = r.headers; try { this.responseText = await r.text(); } catch (_) { this.responseText = ''; } this.onload && this.onload(); },
                 () => { this.onerror && this.onerror(); });
       }
     },
