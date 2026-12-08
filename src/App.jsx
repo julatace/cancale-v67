@@ -19219,7 +19219,8 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (22 nov., bugs-totale) « Comptes liés » est une page de Paramètres : la barre disait « ‹ Menu » ET la page « ‹ Paramètres »
   // (deux retours l'un sous l'autre, qui ne menaient pas au même endroit). La barre dit « ‹ Paramètres » ; la page garde le sien
   // à l'ordinateur seulement (pas de barre là-bas).
-  const sousReglages = tab === 'vintedaccounts' || tab === 'connexions';   // (24 nov.) « Connexions de l'extension » est une page de Paramètres
+  // (8 déc., v3) Organisation et « Annonces masquées » ne s'ouvrent QUE depuis Paramètres (aucune tuile du Menu) : leur retour y ramène.
+  const sousReglages = tab === 'vintedaccounts' || tab === 'connexions' || tab === 'organisation' || tab === 'masques';   // (24 nov.) « Connexions de l'extension » est une page de Paramètres
   // Une catégorie ou un panneau de Paramètres ouvert (src/ecrans/Reglages.jsx le dit) : la barre porte SON retour (le geste
   // retour : la page est une entrée d'historique, `FermeAuRetour`).
   const [pageReglages, setPageReglages] = React.useState(() => (typeof window !== 'undefined' && window.__vrmPageReglages) || '');
@@ -19230,10 +19231,12 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (8 déc., v3 — Julien : « Je ne dois avoir aucun ancien design ») PARAMÈTRES porte la tête v3 au téléphone : son titre DANS la barre
   // (celui de la page ouverte, sinon « Paramètres »), et le retour (au Menu, ou à la page d'avant) est un ROND de la v3 à sa gauche,
   // comme les icônes de la barre — plus la ligne « ‹ Menu » ni le grand titre posé sous la barre. Les mêmes gestes, les mêmes repères.
-  const reglagesV3 = !ordi && tab === 'settings';
+  // Ses pages poussées (Mes comptes, Connexions de l'extension, Organisation, Annonces masquées) aussi : leur titre dans la barre, le rond
+  // ramène aux Paramètres.
+  const reglagesV3 = !ordi && (tab === 'settings' || sousReglages);
   const fermerReglages = pageR ? () => { try { window.history.back(); } catch (_) {} } : sousReglages ? () => { if (setTab) setTab('settings'); } : retourMenu;
   const gaucheV3 = reglagesV3 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: libRetour })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={fermerReglages}
-    attrs={{ 'data-v3-retour': '', 'data-n-retour-menu': pageR ? undefined : '', 'data-n-retour-reglages': pageR ? '' : undefined }}/> : null;
+    attrs={{ 'data-v3-retour': '', 'data-n-retour-menu': pageR || sousReglages ? undefined : '', 'data-n-retour-reglages': pageR || sousReglages ? '' : undefined }}/> : null;
   const gauche = depuisMenu ? (
     <button type="button" className="n-barre-retour" data-n-retour-menu={sousReglages || pageR ? undefined : ''} data-n-retour-reglages={sousReglages || pageR ? '' : undefined} onClick={pageR ? () => { try { window.history.back(); } catch (_) {} } : sousReglages ? () => { if (setTab) setTab('settings'); } : retourMenu} aria-label={tr('natif.retourVers', { ecran: libRetour })}>
       <Natif.Glyphe nom="chevron" taille={22} className="n-barre-retour-fleche"/>
@@ -19277,7 +19280,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (23 nov., audit démo) À l'ordinateur, Aujourd'hui pose SON titre (date et ronds, src/natif/ecrans/Aujourdhui.jsx ;
   // `sj-titre` pour un compte neuf) : la coque n'en ajoute pas un second (banc titre-unique).
   return (
-    v3 ? <Natif.TetePage v3 titre={reglagesV3 ? (titreReglages || tr('ecran.settings')) : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre)} gauche={gaucheV3} actions={actions} attrs={{ 'data-tete-native': 'v3' }}/>
+    v3 ? <Natif.TetePage v3 titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre)} gauche={gaucheV3} actions={actions} attrs={{ 'data-tete-native': 'v3' }}/>
     : <Natif.TetePage titre={!natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? '' : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={gauche} actions={actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
   );
 }

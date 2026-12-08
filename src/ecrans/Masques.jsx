@@ -46,7 +46,7 @@ function EcranMasques({ comptes, ordi }) {
   const eur = (o) => { const v = o && (o.price && o.price.amount != null ? Number(o.price.amount) : null); return v != null && isFinite(v) ? v.toFixed(2).replace('.', ',') + '\u00a0€' : ''; };
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <ScreenHead icon="eyeOff" title="Masqués" desc="Les achats que tu as retirés de la compta — réaffiche-les d'un clic."/>
+      <ScreenHead titreCoque icon="eyeOff" title="Masqués" desc="Les achats que tu as retirés de la compta — réaffiche-les d'un clic."/>
       {/* (30 oct.) Une pastille seule (« Achats masqués ») ne filtrait rien : un
           seul onglet n'est pas un choix. Le nombre reste dit, en clair. */}
       <div data-masques-n={aMasq.length} style={{ fontSize: 13, color: C.muted }}>{aMasq.length} achat{aMasq.length > 1 ? 's' : ''} masqué{aMasq.length > 1 ? 's' : ''}</div>

@@ -15,6 +15,9 @@
 //        doigt) ; une catégorie ouverte met SON titre dans la barre et le rond y ramène ; à l'ordinateur, le titre fait 30 px ;
 //    A · ARGENT à l'ordinateur : aucun segmenté (`.n-segmente` en capsule, `.n-v3-capsule`, `.vrm-seg`) au-dessus du héros —
 //        UNE rangée de pilules (`[data-arg-pilules]`) : les quatre questions (radios) puis les pages, sur UNE ligne ;
+//    P · LES PAGES DE PARAMÈTRES au téléphone (Mes comptes, Connexions de l'extension, Organisation, Masqués) : la tête v3 porte leur
+//        titre ENTIER (pas rogné sous la barre), le rond ramène aux Paramètres ; ni « ‹ Paramètres », ni titre redit, ni capsule, ni
+//        bouton plein en bloc ;
 //    C · ACHATS : le code de retrait (`.av3-plaque`) n'est plus une plaque à chasse fixe — la police de l'app, ≥ 17 px, le
 //        contour de la surface v3.
 //  Chaque vue : pas d'erreur JS. Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -98,6 +101,30 @@ async function argent(pg, vue, tel) {
   dit(vue, 'A2 Argent (ordinateur) : UNE rangée de pilules, 4 questions puis 3 pages, sur une ligne', m.rangees === 1 && m.questions === 4 && m.pages === 3 && m.tops.length === 1, m);
 }
 
+// P · LES PAGES DE PARAMÈTRES (Mes comptes, Connexions de l'extension, Organisation, Masqués) au téléphone : la tête v3 porte LEUR
+// titre, entier (pas rogné sous la barre), le rond ramène aux Paramètres ; plus de « ‹ Paramètres », aucun titre redit sous la barre,
+// aucun segmenté en capsule, aucun bouton plein en bloc collé en bas (`.n-page-plein`).
+async function pageReglages(pg, vue) {
+  const m = await pg.evaluate(([VUs, Ds]) => {
+    const vu = eval(VUs), d = eval(Ds);
+    const t = [...document.querySelectorAll('[data-v3-tete]')].find(vu);
+    const h1 = t ? t.querySelector('h1.n-v3-titre') : null;
+    const titre = h1 && vu(h1) ? h1.textContent.trim() : '';
+    let entier = false;
+    if (h1 && t) { const a = h1.getBoundingClientRect(), b = t.getBoundingClientRect(); entier = a.top >= b.top - 1 && a.bottom <= b.bottom + 1 && a.height >= 20; }
+    const r = t ? t.querySelector('[data-v3-retour]') : null;
+    const rr = r && vu(r) ? r.getBoundingClientRect() : null;
+    const main = document.querySelector('.vrm-main') || document.body;
+    const norm = (x) => x.replace(/\s+/g, ' ').trim().toLowerCase();
+    const redits = [...main.querySelectorAll('h1, h2')].filter((h) => vu(h) && !h.closest('[data-v3-tete]') && titre && norm(h.textContent) === norm(titre)).map(d);
+    const vieux = [...document.querySelectorAll('.n-barre-retour, .n-segmente:not([data-v3-forme="pilules"]), .n-v3-capsule, .n-page-plein')].filter(vu).map(d);
+    return { titre, entier, retour: rr ? { w: Math.round(rr.width), h: Math.round(rr.height), reglages: r.hasAttribute('data-n-retour-reglages') } : null, redits, vieux };
+  }, [VU, decrire]);
+  dit(vue, 'P1 Page de Paramètres : la tête v3 porte son titre, entier', !!m.titre && m.entier, m);
+  dit(vue, 'P2 Page de Paramètres : le rond de la tête ramène aux Paramètres, 44 × 44', !!m.retour && m.retour.reglages && m.retour.w >= 44 && m.retour.h >= 44, m.retour);
+  dit(vue, 'P3 Page de Paramètres : aucun titre redit, ni « ‹ », ni capsule, ni bouton plein en bloc', !m.redits.length && !m.vieux.length, { redits: m.redits, vieux: m.vieux });
+}
+
 async function achats(pg, vue) {
   await pg.waitForSelector('.av3-plaque', { timeout: 10000 }).catch(() => {});   // machine chargée : attendre la carte, pas un délai fixe
   const m = await pg.evaluate(([VUs]) => {
@@ -114,7 +141,8 @@ async function achats(pg, vue) {
   try {
     for (const vue of VUES) {
       const tel = /^tel/.test(vue);
-      for (const [onglet, juger] of [['messages', messages], ['settings', parametres], ['compta', argent], ['achats', achats]]) {
+      const pages = tel ? ['vintedaccounts', 'connexions', 'organisation', 'masques'].map((o) => [o, pageReglages]) : [];
+      for (const [onglet, juger] of [['messages', messages], ['settings', parametres], ['compta', argent], ['achats', achats], ...pages]) {
         const { pg, J: jn } = await B.ouvrir(nav, vue, B.fabriquer({ qr: true }));
         try {
           await B.demarrer(pg, ICI, onglet);

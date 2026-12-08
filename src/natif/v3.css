@@ -460,6 +460,8 @@
   /* (8 déc., « aucun ancien design ») Messages : le grand titre est dans la barre du haut (la tête v3) ; la ligne de titre d'avant et sa tête vide se taisent. */
   :root body .vrm-main [data-msg-titre-v3] { display: none !important; }
   :root body .vrm-main header.v2-tete-tache:has(> [data-msg-titre-v3]) { display: none !important; }
+  /* (8 déc.) Organisation (une page de Paramètres) : la tête v3 porte « Organisation » — l'en-tête de l'écran ne le redit pas. */
+  :root body .vrm-main .ops-entete-doublon .ops-surtitre, :root body .vrm-main .ops-entete-doublon h2 { display: none !important; }
   /* La vitrine v3 d'Achats : la barre « Points relais » à part ne se pose plus (les points sont les en-têtes de la liste ; « ⋯ » l'ouvre). */
   :root body .vrm-main:not([data-espace="autres"]) [data-achats-pr-v3][data-achats-pr="ferme"] { display: none !important; }
   /* … et rien ne s'intercale entre la barre et les tuiles (la tête d'avant vidée, ses 8 + 8 + 8 px, les blocs vides) */
