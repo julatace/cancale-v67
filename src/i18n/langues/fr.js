@@ -367,6 +367,11 @@ export default {
   "prixMini.sousTitre": "En ligne sans « Accepter dès » : leurs offres attendent ta réponse.",
   "prixMini.pasLues": "Annonces pas lues : « — ». Ouvre Vinted sur ton compte.",
   "prixMini.toutes": "Chaque annonce en ligne a son prix mini.",
+  "prixMini.liste": "Liste",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.serie": "Un par un",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.aConfirmer": "{n} à confirmer : lues il y a plus de 24 h",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.ventesPasLues": "Ventes pas lues : « — ».",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.modes": "Saisie",   // (8 déc.) en ligne et invendues seulement
   "prixMini.sansNumero": "Sans N°",
   "prixMini.sansTitre": "Sans titre",
   "prixMini.achatInconnu": "achat pas saisi",
