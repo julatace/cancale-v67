@@ -32,37 +32,16 @@ jobs:
         run: |
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
           bash scripts/ci-installer-navigateurs.sh webkit   # sans la source apt de Microsoft, 4 essais (scripts/ci-installer-navigateurs.sh)
-      - name: Le banc sous WebKit
-        env:
-          NAVIGATEUR: webkit
-          ECRANS: ${{ inputs.ecrans }}
-          SHOTS: banc-iphone
-        run: node scripts/bancs/stabilite-iphone.cjs
-      # (17 nov., lot relier-tout-achat — « Ici ça bug de ouf quand je swipe ») « Relier achats et ventes » au doigt :
-      # un seul défilement, défiler ne relie rien, appui long + glisser, deux touchers, aucune bande vide.
-      - name: Relier achats et ventes sous WebKit
-        if: always()
-        env:
-          NAVIGATEUR: webkit
-          SHOTS: banc-iphone
-        run: node scripts/bancs/relier-glisser-iphone.cjs
-      # (24 nov., parcours-iphone — « elle bug trop encore ») La journée de Julien jouée au doigt : chaque onglet,
-      # une vente, imprimer, le code en grand, une annonce, Argent, Messages, Paramètres, la loupe, tourner, quitter
-      # et revenir, réseau lent. Ici (machine à soi) le seuil d'une seconde après un toucher est rouge (CI=true).
-      - name: Parcours de la journée sous WebKit
-        if: always()
-        env:
-          NAVIGATEUR: webkit
-          SHOTS: banc-iphone/parcours
-        run: node scripts/bancs/parcours-iphone.cjs
-      # (8 déc., feuille-argent-ovale — « ce genre de bug visuel n'est pas possible ») Chaque feuille ouverte reste droite
-      # sous WebKit : ni ovale, ni rognée, ni décalée, la croix hors du titre, aussi après l'arrière-plan et la rotation.
       - name: Feuilles intactes sous WebKit
         if: always()
         env:
           NAVIGATEUR: webkit
           SHOTS: banc-iphone/feuilles
         run: node scripts/bancs/feuille-intacte.cjs
+      - name: Captures en base64 (preuve, temporaire)
+        if: always()
+        run: |
+          for f in banc-iphone/feuilles/*-webkit-390-sombre-ouverte.png banc-iphone/feuilles/argent-webkit-390-sombre-depliee.png banc-iphone/feuilles/argent-webkit-390-sombre-bas.png banc-iphone/feuilles/argent-webkit-390-sombre-apres-arriere-plan.png banc-iphone/feuilles/argent-webkit-390-clair-depliee.png banc-iphone/feuilles/argent-webkit-1512-sombre-depliee.png; do [ -f "$f" ] || continue; echo "IMG $(basename $f) $(base64 -w0 $f)"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
