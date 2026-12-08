@@ -50,3 +50,30 @@ label.vfp-rangee-in { cursor: pointer; }
 .vfp-plus { align-self: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--n-bord, rgba(127,127,127,.25)); background: var(--n-carte, transparent);
   color: var(--n-encre, inherit); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 @media (max-width: 420px) { .vfp-pastille { padding: 0 8px; } .vfp-rangee-in { gap: 8px; padding: 6px 10px; } }
+
+/* ── (8 déc., ext. 5.580 `modelestirage`) SES modèles de messages : cases, puces de variables au curseur, aperçu. ── */
+.vfm-ouvrir { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.vfm-ouvrir svg { width: 16px; height: 16px; }
+.vfm { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); min-width: 0; }
+.vfm-squelette { min-height: 120px; border-radius: var(--n-r-carte, 14px); background: var(--n-squelette, rgba(127,127,127,.08)); }
+.vfm-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.vfm-modele { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vfm-ligne { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.vfm-n { flex: none; width: 28px; height: 28px; margin-top: 8px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--n-carte-2, rgba(127,127,127,.12)); color: var(--n-encre, inherit); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vfm-modele[data-fpm-actif="oui"] .vfm-n { background: var(--n-encre, #16181d); color: var(--n-sur-plein, #fff); }
+.vfm-texte { flex: 1 1 auto; min-width: 0; min-height: 76px; resize: vertical; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--n-bord, rgba(127,127,127,.3));
+  background: var(--n-fond-champ, var(--n-carte-2, transparent)); color: var(--n-encre, inherit); font: inherit; font-size: 15px; line-height: 1.4; }
+.vfm-texte:focus { outline: 2px solid var(--n-encre, currentColor); outline-offset: 1px; }
+.vfm-puces { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 36px; }
+.vfm-puce { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--n-bord, rgba(127,127,127,.3));
+  background: var(--n-carte, transparent); color: var(--n-encre, inherit); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.vfm-puce > span { opacity: .6; font-weight: 700; }
+.vfm-puce[aria-pressed="true"] { background: var(--n-carte-2, rgba(127,127,127,.14)); border-color: transparent; }
+@media (pointer: coarse) { .vfm-puce { min-height: 44px; } }
+.vfm-apercu { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--n-bord, rgba(127,127,127,.18)); min-width: 0; }
+.vfm-bulle { margin: 0; align-self: flex-start; max-width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: var(--n-carte-2, rgba(127,127,127,.12));
+  color: var(--n-encre, inherit); font-size: 15px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.vfm-bulle-vide { color: var(--n-encre-2, inherit); background: transparent; box-shadow: inset 0 0 0 1px var(--n-bord, rgba(127,127,127,.3)); }
+.vfm-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+@media (max-width: 420px) { .vfm { padding: 10px; } .vfm-puces { padding-left: 0; } .vfm-n { width: 24px; height: 24px; font-size: 12px; } }

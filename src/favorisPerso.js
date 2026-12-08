@@ -169,7 +169,12 @@ function choisirMessageFavori(x) {
   //    {taille} que la fiche ne dit pas (« en taille {taille} » ⇒ rien) — jamais une valeur inventée.
   const NEUTRES = ['pseudo', 'prenom', 'marque', 'taille'];
   if (manques.size && [...manques].every((k) => NEUTRES.includes(k) && !val[k])) {
-    const neutre = (m) => String(m).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, '').replace(/[ \t]*(?:\b(?:en|de)[ \t]+)?(?:\btaille[ \t]+)?\{taille\}/gi, '').replace(/[ \t]*(?:\b(?:le|la|les|ta|ton|tes|ce|cette|cet|ma|mon|mes)[ \t]+)?\{marque\}/gi, '').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1');   // « ? » et « ! » gardent leur espace (français)
+    // 5.580 : seule la variable PAS SUE est retirée (avant, une marque inconnue retirait aussi le pseudo pourtant lu).
+    const neutre = (m) => { let t = String(m);
+      if (!val.pseudo) t = t.replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, '');
+      if (!val.taille) t = t.replace(/[ \t]*(?:\b(?:en|de)[ \t]+)?(?:\btaille[ \t]+)?\{taille\}/gi, '');
+      if (!val.marque) t = t.replace(/[ \t]*(?:\b(?:le|la|les|ta|ton|tes|ce|cette|cet|ma|mon|mes)[ \t]+)?\{marque\}/gi, '');
+      return t.replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1'); };   // « ? » et « ! » gardent leur espace (français)
     for (const g of groupes) {
       const possibles = [];
       for (const v of g.versions) {
