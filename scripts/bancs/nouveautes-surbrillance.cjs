@@ -111,7 +111,7 @@ async function anneauVu(pg, id) {
   const clip = { x: z.x, y: z.y, width: z.w, height: z.h };
   const avec = compte(await pg.screenshot({ clip }));
   // Sans lui : son contour et son halo éteints EN STYLE de l'élément (comme l'app les pose), puis rendus tels quels.
-  await pg.evaluate((id) => { window.__bancSurb = [...document.querySelectorAll(`[data-vrm-surbrillance="${id}"]`)].map((e) => {
+  await pg.evaluate((id) => { window.__bancSurb = [...document.querySelectorAll(`[data-vrm-surbrillance="${id}"]`)].flatMap((x) => [x, ...(x.__vrmSurbEnfants || [])]).map((e) => {
     const v = ['outline', 'box-shadow'].map((k) => [k, e.style.getPropertyValue(k), e.style.getPropertyPriority(k)]);
     e.style.setProperty('outline', 'none', 'important'); e.style.setProperty('box-shadow', 'none', 'important'); return [e, v]; }); }, id);
   await pg.waitForTimeout(120);

@@ -31,18 +31,36 @@ const STYLES = {
   dehors: { outline: '2px solid var(--vrm-surb)', 'outline-offset': '3px', 'box-shadow': '0 0 0 7px var(--vrm-surb-halo), 0 0 18px 4px var(--vrm-surb-halo)' },
   dedans: { outline: '2px solid var(--vrm-surb)', 'outline-offset': '-4px', 'box-shadow': 'none' },
 };
-const poser = (e, mode) => {
-  if (e.getAttribute(MODE) === mode) return;
+const styler = (e, mode) => {
   const avant = e.__vrmSurb || (e.__vrmSurb = {});
   for (const [k, v] of Object.entries(STYLES[mode])) {
     if (!(k in avant)) avant[k] = [e.style.getPropertyValue(k), e.style.getPropertyPriority(k)];
     e.style.setProperty(k, v, 'important');
   }
+};
+const rendre = (e) => {
+  const a = e.__vrmSurb;
+  if (a) { for (const [k, [v, pr]] of Object.entries(a)) { if (v) e.style.setProperty(k, v, pr); else e.style.removeProperty(k); } delete e.__vrmSurb; }
+};
+// Un enfant positionné AU-DESSUS (z-index) qui couvre tout l'élément (la rangée native : son bouton) cache le contour posé
+// dedans : c'est lui qui le porte alors (même style ; seul l'élément porte l'identité `data-vrm-surbrillance`).
+const couvrant = (e) => {
+  const r = e.getBoundingClientRect();
+  return [...e.children].filter((k) => { const s = getComputedStyle(k); if (s.position === 'static' || !(parseInt(s.zIndex, 10) > 0)) return false;
+    const q = k.getBoundingClientRect(); return q.left <= r.left + 2 && q.right >= r.right - 2 && q.top <= r.top + 2 && q.bottom >= r.bottom - 2; });
+};
+const poser = (e, mode) => {
+  if (e.getAttribute(MODE) === mode) return;
+  for (const k of e.__vrmSurbEnfants || []) rendre(k);
+  e.__vrmSurbEnfants = mode === 'dedans' ? couvrant(e) : [];
+  styler(e, mode);
+  for (const k of e.__vrmSurbEnfants) styler(k, mode);
   e.setAttribute(MODE, mode);
 };
 const oter = (e) => {
-  const a = e.__vrmSurb;
-  if (a) { for (const [k, [v, pr]] of Object.entries(a)) { if (v) e.style.setProperty(k, v, pr); else e.style.removeProperty(k); } delete e.__vrmSurb; }
+  for (const k of e.__vrmSurbEnfants || []) rendre(k);
+  delete e.__vrmSurbEnfants;
+  rendre(e);
   e.removeAttribute(MODE); e.removeAttribute(ATTR);
 };
 const MARGE = 14;   // outline 2 + décalage 3 + halo 7, arrondi
