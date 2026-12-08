@@ -193,7 +193,10 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   // Aucun site encore lu (« Toutes 0 » puis la pilule du site : 37 px de glissement) compte aussi comme l'attente ; au plus 4 s
   // (un vendeur sans achat voit sa rangée : la montrer n'est pas un décalage, elle était déjà à sa place).
   const [attenteFinie, setAttenteFinie] = React.useState(false);
-  React.useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), 4000); return () => clearTimeout(t); }, []);
+  // (8 déc. soir, CI « rien ne bouge ») Achats : 20 s au plus (4 avant ; les autres écrans gardent 4 s) : sur une machine lente la lecture arrive vers 15 s, la rangée se
+  // montrait à 4 s (« Toutes 0 », le total vaut 0 avant la lecture) puis « Vinted 240 » prenait sa place et « Comptes » glissait
+  // de 20 px. Un vendeur sans achat voit sa rangée au bout des 20 s (aucun site ne se lit chez lui).
+  React.useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), ecran === 'achats' ? 20000 : 4000); return () => clearTimeout(t); }, [ecran]);
   const attente = !attenteFinie && (nT == null || !sites.length) && !sites.some((o) => !o.pasLu);
   return (
     <>
@@ -221,7 +224,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           return (
             <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
               attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n }}>
-              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{o.n}</span></span>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n n-fsc-n-site">{o.n}</span></span>
             </Puce>
           );
         })}
