@@ -13,11 +13,16 @@ on:
         description: 'Écrans (vide = tous), ex. ventes,ventes_ebay,argent'
         required: false
         default: ''
+      cases_fixes:
+        description: 'oui = seulement le banc « cases fixes » (WebKit 390 : main doit être rouge, la branche verte)'
+        required: false
+        default: ''
 permissions:
   contents: read
 jobs:
   iphone:
     name: Banc iPhone (WebKit)
+    if: ${{ inputs.cases_fixes == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -60,4 +65,60 @@ jobs:
         with:
           name: banc-iphone
           path: banc-iphone
+          retention-days: 7
+
+  # (8 déc., cases-fixes — Julien : « quand je charge les onglets, les cases changent de taille », « ça bouge quand ça
+  # charge ») Le banc scripts/bancs/cases-fixes.cjs sous WebKit, iPhone 390 : chaque onglet ouvert avec ses lectures
+  # TENUES, les cases relevées à la première image puis au calme (et image par image), la somme `layout-shift` du
+  # PerformanceObserver (WebKit ne la fournit pas : elle vaut 0 par construction, les rectangles jugent). Deux builds :
+  # `origin/main` (doit être ROUGE) puis la révision lancée (doit être VERTE). Planches d'images en artefact.
+  cases-fixes:
+    name: Cases fixes (WebKit 390, main rouge / branche verte)
+    if: ${{ inputs.cases_fixes != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Build de main (avant)
+        run: |
+          mkdir -p ../avant && git archive origin/main | tar -x -C ../avant
+          ln -s "$PWD/node_modules" ../avant/node_modules
+          (cd ../avant && npm run build)
+      - name: Installer WebKit
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
+          bash scripts/ci-installer-navigateurs.sh webkit
+      - name: main sous WebKit (doit être rouge)
+        env:
+          NAVIGATEUR: webkit
+          LARGEURS: '390'
+          CAPTURES: cases-fixes/avant
+        run: |
+          set +e
+          node scripts/bancs/cases-fixes.cjs ../avant/dist 21311 | tee cases-fixes-avant.txt
+          code=${PIPESTATUS[0]}
+          echo "code main : $code"
+          test "$code" = 1
+      - name: la branche sous WebKit (doit être verte)
+        if: always()
+        env:
+          NAVIGATEUR: webkit
+          LARGEURS: '390'
+          CAPTURES: cases-fixes/apres
+        run: node scripts/bancs/cases-fixes.cjs dist 21312 | tee cases-fixes-apres.txt; exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cases-fixes-webkit
+          path: |
+            cases-fixes
+            cases-fixes-*.txt
           retention-days: 7
