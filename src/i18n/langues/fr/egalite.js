@@ -130,5 +130,12 @@ export default {
   "egm.prixSites": "Prix partout",
   "egm.relierSurs": "Relier entre sites",
   "egm.avance": "Avancé",
-  "egm.avanceSous": {"one": "{n} autre geste", "other": "{n} autres gestes"}
+  "egm.avanceSous": {"one": "{n} autre geste", "other": "{n} autres gestes"},
+  "egm.mini.titre": "Prix mini · {n} à poser",
+  "egm.mini.pasSu": "Prix mini · —",
+  "egm.mini.liste": "Liste",
+  "egm.mini.unParUn": "Un par un",
+  "egm.mini.aConfirmer": {"one": "{n} à confirmer", "other": "{n} à confirmer"},
+  "egm.mini.pourquoi": "Pourquoi",
+  "egm.mini.aConfirmerPourquoi": "Lues il y a plus de 24 h : ni comptées ni listées. Ouvre ton dressing sur vinted.fr pour les relire."
 };

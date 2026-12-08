@@ -3430,9 +3430,12 @@ function vrmVerifVisible(sel) {
     const au = (listes && listes.automatisations) || {}, f = au.favoris || {}, fm = au.bleam && au.bleam.favMessages;
     const of = f.offre || null;
     const offre = { pct: of && of.mode === 'pct' && of.pct ? of.pct : '', arrondi: !!(of && of.arrondi), mode: of ? of.mode : null, valeur: of ? of.valeur : null };
-    if (fm && Array.isArray(fm.un) && fm.un.length) return { source: 'perso', un: fm.un.map((v) => ({ id: v.id, texte: v.texte })), lot: (fm.lot || []).map((v) => ({ id: v.id, texte: v.texte })), regles: (fm.regles || []).map(fpRegleLue), reserve: (Array.isArray(fm.reserve) ? fm.reserve : []).map((v) => ({ id: v.id, texte: v.texte, g: v.g })), offre };
     // Rien d'écrit ici : SES textes d'avant deviennent « Message 1, 2… » (mêmes n° : leurs statistiques suivent).
     const lotAvant = cbEtat && cbEtat.reglages && typeof cbEtat.reglages.messageLot === 'string' ? cbEtat.reglages.messageLot.trim() : '';
+    // 5.580 (`modelestirage`) : des messages écrits dans l'APP sans version « lot » (`lotAvant`) ⇒ son message lot de « comme Bleam »
+    //    est montré ici comme sa version « lot » (il part déjà) ; pas encore lu ⇒ la marque reste, rien n'est perdu à l'enregistrement.
+    if (fm && Array.isArray(fm.un) && fm.un.length) { const lot0 = (fm.lot || []).map((v) => ({ id: v.id, texte: v.texte })); const avant = fm.lotAvant === true && !lot0.length;
+      return { source: 'perso', un: fm.un.map((v) => ({ id: v.id, texte: v.texte })), lot: avant && lotAvant ? [{ id: 'lot', texte: lotAvant }] : lot0, lotAvant: avant && !lotAvant, regles: (fm.regles || []).map(fpRegleLue), reserve: (Array.isArray(fm.reserve) ? fm.reserve : []).map((v) => ({ id: v.id, texte: v.texte, g: v.g })), offre }; }
     return { source: 'ancien', un: (Array.isArray(f.textes) ? f.textes : []).map((t, i) => ({ id: 'a' + (i + 1), texte: String(t || '') })).filter((v) => v.texte.trim()), lot: lotAvant ? [{ id: 'lot', texte: lotAvant }] : [], regles: [], reserve: [], offre };
   }
   const fpListe = (cle) => (cle === 'un' ? fpBr.un : cle === 'lot' ? fpBr.lot : ((fpBr.regles.find((r) => 'r:' + r.id === cle) || {}).textes || []));
@@ -3588,7 +3591,7 @@ function vrmVerifVisible(sel) {
     const pct = Number(fpBr.offre.pct);
     const offre = Number.isInteger(pct) && pct >= 1 && pct <= 90 && (fpBr.offre.changee || fpBr.offre.mode === 'pct') ? { pct, arrondi: !!fpBr.offre.arrondi } : null;
     const rythme = raBrouillon.favoris && raBrouillon.favoris.rythme;
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'enregistrer', reglage: { un: fpBr.un, lot: fpBr.lot, regles: fpBr.regles, reserve: fpBr.reserve || [] }, ...(offre ? { offre } : {}), ...(rythme ? { rythme } : {}) }, (r) => {
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'enregistrer', reglage: { un: fpBr.un, lot: fpBr.lot, regles: fpBr.regles, reserve: fpBr.reserve || [], ...(fpBr.lotAvant === true ? { lotAvant: true } : {}) }, ...(offre ? { offre } : {}), ...(rythme ? { rythme } : {}) }, (r) => {
       void chrome.runtime.lastError; fpEnVol = false;
       fpEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) };
       if (r && r.ok) { if (raBrouillon.favoris) delete raBrouillon.favoris.rythme; chargerListes(true); apercuFavAt = 0; if (bmBrouillon.favoris) bmEnvoyer('favoris', bmVal('favoris').actif === true, false); }

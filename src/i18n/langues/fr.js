@@ -22,6 +22,7 @@ import ecran_choix_compte from './fr/choixCompte.js';   // (4 déc., lot selecte
 import ecran_cloture_simple from './fr/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_argent_simple from './fr/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './fr/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
+import ecran_admin_tout from './fr/adminTout.js';   // (7 déc.) Administration lot 3
 import ecran_import_autre_outil from './fr/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_installer from './fr/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './fr/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
@@ -366,6 +367,11 @@ export default {
   "prixMini.sousTitre": "En ligne sans « Accepter dès » : leurs offres attendent ta réponse.",
   "prixMini.pasLues": "Annonces pas lues : « — ». Ouvre Vinted sur ton compte.",
   "prixMini.toutes": "Chaque annonce en ligne a son prix mini.",
+  "prixMini.liste": "Liste",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.serie": "Un par un",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.aConfirmer": "{n} à confirmer : lues il y a plus de 24 h",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.ventesPasLues": "Ventes pas lues : « — ».",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.modes": "Saisie",   // (8 déc.) en ligne et invendues seulement
   "prixMini.sansNumero": "Sans N°",
   "prixMini.sansTitre": "Sans titre",
   "prixMini.achatInconnu": "achat pas saisi",
@@ -2648,6 +2654,7 @@ export default {
   ...ecran_baisse_prop,
   ...ecran_avis_recus,
   ...ecran_tableau_entreprise,
+  ...ecran_admin_tout,
   ...ecran_import_autre_outil,
   ...ecran_installer,
   ...ecran_gestes_partout,
