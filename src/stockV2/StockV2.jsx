@@ -982,7 +982,7 @@ export default function StockV2({ s }) {
           <div className="s4-vues" role="toolbar" aria-label={tr('sr.seg.label')} data-sr-segment={vue}>
             {[['rangements', tr('s4.vue.rangements')], ...(s.meubles.length ? [['etagere', tr('s4.vue.grille')]] : []), ['articles', tr('s4.vue.liste')]].map(([k, l]) => (
               <Puce key={k} className="n-i29-puce" presse={vueVue === k} onClick={() => { setVue(k); setZoom(null); setOuvert(null); }} attrs={{ 'data-s4-vue': k }}><span className="n-i29-pilule">{l}</span></Puce>))}
-            <Puce className="s4-rond" presse={filtres || statut !== 'tout'} onClick={() => setFiltres((x) => !x)} attrs={{ 'data-s4-filtrer': '', 'aria-label': tr('s4.filtrer') }}><span>{Icon ? <Icon name="filter" size={16}/> : null}</span></Puce>
+            <Puce className="n-s4b s4-rond" presse={filtres || statut !== 'tout'} onClick={() => setFiltres((x) => !x)} attrs={{ 'data-s4-filtrer': '', 'aria-label': tr('s4.filtrer') }}><span>{Icon ? <Icon name="filter" size={16}/> : null}</span></Puce>
           </div>)}
         {s.lignes.length > 0 && (vueVue !== 'rangements' || filtres || statut !== 'tout') && !(vueVue === 'rangements' && ouvert) ? <Statuts n={nStatuts} statut={statut} setStatut={setStatut}/> : null}
         {vueVue === 'rangements' ? (ouvertM

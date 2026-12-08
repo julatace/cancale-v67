@@ -16312,7 +16312,7 @@ function NumerosAEcrire() {
       <div className="s4-alerte" data-s4-a-reecrire={lignes.length} role="status">
         <span className="s4-alerte-ic" aria-hidden="true"><Icon name="tag" size={18}/></span>
         <span className="s4-alerte-txt">{tr('s4.aReecrire', { n: lignes.length })}</span>
-        <button type="button" className="s4-lien" aria-expanded={deplie ? 'true' : 'false'} data-numeros-voir-tout={deplie ? '1' : '0'} onClick={() => setDeplie(!deplie)}>{tr(deplie ? 's4.fermer' : 's4.voir')}</button>
+        <button type="button" className="n-s4b s4-lien" aria-expanded={deplie ? 'true' : 'false'} data-numeros-voir-tout={deplie ? '1' : '0'} onClick={() => setDeplie(!deplie)}>{tr(deplie ? 's4.fermer' : 's4.voir')}</button>
       </div>
       {deplie ? <>
         <Natif.Groupe titre={titreNumerosAEcrire(lignes)}>

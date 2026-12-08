@@ -273,6 +273,15 @@ async function defiler(pg, tel) {
         try { if (r.tel) await ligne.tap({ timeout: 5000 }); else await ligne.click({ timeout: 5000 }); } catch (_) {}
         await pg.waitForSelector(`[data-sm-zoom="${m0.id}"]`, { timeout: 8000 }).catch(() => {});
         await pg.waitForTimeout(600);
+        if (process.env.SONDE_CSS) { // quelle règle peint une boîte ? (diagnostic, ne juge rien)
+          const cdp = await pg.context().newCDPSession(pg); await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+          const doc = await cdp.send('DOM.getDocument');
+          for (const q of process.env.SONDE_CSS.split('|')) {
+            const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: q }); if (!nodeId) { console.log('  sonde', q, 'absent'); continue; }
+            const m = await cdp.send('CSS.getMatchedStylesForNode', { nodeId });
+            for (const r of m.matchedCSSRules || []) { const pr = r.rule.style.cssProperties.filter((x) => /^(background|background-color|box-shadow|border|padding|min-height)$/.test(x.name) && x.value); if (pr.length) console.log('  sonde', q, '←', r.rule.selectorList.text.slice(0, 160), (r.rule.layers || []).map((l) => l.text).join('>'), pr.map((x) => x.name + ':' + x.value).join('; ')); }
+          }
+        }
         // C8 · les dizaines se replient et se déplient (une tête de 44 px, « Tout déplier / Tout replier »)
         const etatP = () => pg.evaluate(() => { const ps = [...document.querySelectorAll('[data-s4-paquet]')]; return { n: ps.length, ouverts: ps.filter((p) => p.getAttribute('data-s4-paquet-ouvert') === '1').length,
           places: document.querySelectorAll('[data-s4-place]').length, tetes: ps.map((p) => Math.round(p.querySelector('[data-s4-paquet-bouton]').getBoundingClientRect().height)).filter((h) => h < 44).length,

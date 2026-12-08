@@ -60,7 +60,7 @@ export function ListeRangements({ s, ouvrir, ajouter }) {
         const piece = pieceDe(m);
         const pct = r.t ? Math.min(100, Math.round((r.n / r.t) * 100)) : 0;
         return (
-          <button key={m.id} type="button" className="s4-rangee" onClick={() => ouvrir(String(m.id))}
+          <button key={m.id} type="button" className="n-s4b s4-rangee" onClick={() => ouvrir(String(m.id))}
             data-s4-rangement={m.id} data-s4-occ={r.n + '/' + r.t} data-s4-nums={plage(r.plage)} data-s4-plus={String(r.reste)}
             aria-label={[m.name, piece, tr('s4.occ', { n: r.n, t: r.t }), r.plage ? tr('s4.plage', { p: plage(r.plage) }) : ''].filter(Boolean).join(' · ')}>
             <span className="s4-rangee-corps">
@@ -80,7 +80,7 @@ export function ListeRangements({ s, ouvrir, ajouter }) {
           </button>
         );
       })}
-      {ajouter ? <button type="button" className="s4-rangee s4-ajout" data-creer-meuble="" data-stp-ajouter="" onClick={ajouter}>+ {tr('sr.places.ajouter')}</button> : null}
+      {ajouter ? <button type="button" className="n-s4b s4-rangee s4-ajout" data-creer-meuble="" data-stp-ajouter="" onClick={ajouter}>+ {tr('sr.places.ajouter')}</button> : null}
     </section>
   );
 }
@@ -132,7 +132,7 @@ export function RangementOuvert({ s, m, vise, fermer, personnaliser, triNum }) {
     <span className="n-i29-pilule">{tr('s4.f.' + k)} <span className="n-i29-n">{nombre(n)}</span></span></Puce>;
   return (
     <section className="s4-ouvert" data-sm-zoom={m.id} data-s4-ouvert={m.id} data-ouvert="1" aria-label={m.name}>
-      <button type="button" className="s4-retour" data-sm-dezoom="" onClick={fermer}><span aria-hidden="true">‹</span> {tr('nav.garage')}</button>
+      <button type="button" className="n-s4b s4-retour" data-sm-dezoom="" onClick={fermer}><span aria-hidden="true">‹</span> {tr('nav.garage')}</button>
       <h2 className="s4-ouvert-nom">{m.name}</h2>
       <p className="s4-ouvert-sous">{piece ? <>{piece} · </> : null}{r.plage ? <><Plaque numero={plage(r.plage)}/> · </> : null}<span data-s4-occ={r.n + '/' + r.t}>{nombre(r.n)}/{nombre(r.t)}</span></p>
       <span className="s4-barre s4-barre-ouvert" aria-hidden="true"><i style={{ width: pct + '%' }}/></span>
@@ -141,7 +141,7 @@ export function RangementOuvert({ s, m, vise, fermer, personnaliser, triNum }) {
       </div>
       {paquets.length > 1 ? (
         <div className="s4-deplier">
-          <button type="button" className="s4-deplier-b" data-s4-tout={tousOuverts ? 'replier' : 'deplier'} aria-expanded={tousOuverts ? 'true' : 'false'}
+          <button type="button" className="n-s4b s4-deplier-b" data-s4-tout={tousOuverts ? 'replier' : 'deplier'} aria-expanded={tousOuverts ? 'true' : 'false'}
             onClick={() => setOuverts(tousOuverts ? new Set() : new Set(paquets.map((p) => p.cle)))}>{tr(tousOuverts ? 's4.toutReplier' : 's4.toutDeplier')}</button>
         </div>) : null}
       {paquets.map((p) => {
@@ -153,7 +153,7 @@ export function RangementOuvert({ s, m, vise, fermer, personnaliser, triNum }) {
         const idCorps = 's4p-' + m.id + '-' + p.cle.replace(':', '-');
         return (
           <div key={p.cle} className="s4-paquet" data-s4-paquet={p.cle} data-s4-paquet-ouvert={ouvert ? '1' : '0'} data-s4-nums={nums.length ? tete : ''}>
-            <button type="button" className="s4-paquet-tete" aria-expanded={ouvert ? 'true' : 'false'} aria-controls={idCorps} data-s4-paquet-bouton={p.cle} onClick={() => basculer(p.cle)}>
+            <button type="button" className="n-s4b s4-paquet-tete" aria-expanded={ouvert ? 'true' : 'false'} aria-controls={idCorps} data-s4-paquet-bouton={p.cle} onClick={() => basculer(p.cle)}>
               <span className="s4-paquet-titre"><b>{tete}</b> · {tr(portant ? 's4.barre' : 's4.etage', { r: p.r + 1 })}</span>
               <span className="s4-paquet-n">{arts.length}/{p.places.length}</span>
               <span className="s4-paquet-chevron" aria-hidden="true">{Icon ? <Icon name={ouvert ? 'chevronHaut' : 'chevronBas'} size={16}/> : null}</span>
@@ -164,7 +164,7 @@ export function RangementOuvert({ s, m, vise, fermer, personnaliser, triNum }) {
                 <div className={'s4-cintres' + (portant ? ' is-portant' : '')}>
                   {vus.map((x, j) => {
                     if (!x.a) return (
-                      <button key={'l' + x.i + ':' + (x.k || 0) + ':' + j} type="button" className="s4-cintre is-libre" data-s4-place="" data-s4-libre="" data-sm-case={m.id + ':' + x.i}
+                      <button key={'l' + x.i + ':' + (x.k || 0) + ':' + j} type="button" className="n-s4b s4-cintre is-libre" data-s4-place="" data-s4-libre="" data-sm-case={m.id + ':' + x.i}
                         aria-label={tr('s4.libreAria', { r: p.r + 1 })} onClick={() => (placesCase(m, x.i) > 1 ? s.toucherPlaceLibre(m.id, x.i) : s.toucherCase(m.id, x.i))}>
                         {portant ? <span className="s4-crochet" aria-hidden="true"/> : null}
                         <span className="s4-cintre-ph s4-cintre-vide" aria-hidden="true"/>
@@ -173,7 +173,7 @@ export function RangementOuvert({ s, m, vise, fermer, personnaliser, triNum }) {
                     const a = x.a; const visee = vise && String(vise.m) === String(m.id) && vise.i === x.i;
                     const st = a.double ? 'doublon' : a.etat === 'vendue' ? 'vendue' : '';
                     return (
-                      <button key={a.cle + ':' + j} type="button" className="s4-cintre" data-s4-place="" data-sm-case={m.id + ':' + x.i} data-case-num={a.cle} data-s4-etat={st || undefined} data-vise={visee ? '' : undefined}
+                      <button key={a.cle + ':' + j} type="button" className="n-s4b s4-cintre" data-s4-place="" data-sm-case={m.id + ':' + x.i} data-case-num={a.cle} data-s4-etat={st || undefined} data-vise={visee ? '' : undefined}
                         aria-label={[tr('natif.plaque.numero', { numero: String(a.num) }), a.titre, st === 'vendue' ? tr('et.case.vendue') : ''].filter(Boolean).join(' · ')}
                         onClick={() => s.toucherArticle(m.id, x.i, a.cle)}>
                         {portant ? <span className="s4-crochet" aria-hidden="true"/> : null}
@@ -185,7 +185,7 @@ export function RangementOuvert({ s, m, vise, fermer, personnaliser, triNum }) {
               </div>) : null}
           </div>);
       })}
-      {personnaliser ? <div className="sm-gestes"><button type="button" className="s4-lien" data-sm-perso-ouvrir={m.id} onClick={personnaliser}>{tr('cqm.meuble.personnaliser')}</button></div> : null}
+      {personnaliser ? <div className="sm-gestes"><button type="button" className="n-s4b s4-lien" data-sm-perso-ouvrir={m.id} onClick={personnaliser}>{tr('cqm.meuble.personnaliser')}</button></div> : null}
     </section>
   );
 }
