@@ -54,6 +54,8 @@ function png(w, h, rgb) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ihdr), bloc('IDAT', zlib.deflateSync(Buffer.concat(Array.from({ length: h }, () => ligne)))), bloc('IEND', Buffer.alloc(0))]);
 }
 const TEINTES = [[120, 128, 140], [170, 60, 50], [60, 120, 80], [200, 190, 160], [40, 40, 46], [90, 110, 170]].map((c) => png(600, 800, c));
+// PHOTOS=<dossier> (captures de comparaison seulement) : 6 vraies photos (png) à la place des aplats. Jamais un fichier du dépôt.
+if (process.env.PHOTOS) { const fs0 = require('fs'), p0 = require('path'); const L = fs0.readdirSync(process.env.PHOTOS).filter((f) => /\.png$/i.test(f)).sort().slice(0, 6); L.forEach((f, k) => { TEINTES[k] = fs0.readFileSync(p0.join(process.env.PHOTOS, f)); }); }
 
 // ── La base : N paires, des portants de 72 et des étagères de 60 ──
 const MODELES = ['Adidas Spezial', 'Salomon XT-6', 'Nike Sacai', 'Veste Ralph Lauren', 'Adidas Handball', 'Nike SB Dunk', 'New Balance 550', 'Asics Gel-1130'];
