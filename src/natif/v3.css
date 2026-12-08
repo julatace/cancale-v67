@@ -568,8 +568,13 @@
   :root body [data-v3-journee] .n-v3-photo4-vide { opacity: .5 !important; }
   :root body [data-v3-journee] .n-tuile-graphe-place { display: block !important; height: 20px !important; }
   /* l'écart de la maquette : 32 px de la ligne d'alerte au porte-monnaie ; 16 du titre « Dernières ventes » aux photos */
-  :root body .vrm-main [data-v3-journee] .n-page-contenu > .n-colonnes-tb, :root body .vrm-main [data-v3-journee] .n-colonnes-tb { margin-top: -12px !important; }
-  :root body .vrm-main [data-v3-journee] [data-v3-photos] .n-carte-tete { padding-bottom: 4px !important; margin-bottom: 0 !important; min-height: 0 !important; }
+  :root body .vrm-main [data-v3-journee] :is([data-v2-bloc="portemonnaie"], [data-v2-bloc-attente="portemonnaie"]) { margin-top: -12px !important; }
+  :root body .vrm-main [data-v3-journee] [data-v3-photos] .n-carte-corps.n-carte-corps.n-carte-corps { margin-top: -14px !important; }
+  /* le trait de la maquette sous le chiffre (Vendu, Ventes, Brut), centré, à la place de la ligne du détail */
+  :root body .vrm-main [data-v3-journee] .n-tuile-detail { display: block !important; align-self: stretch !important; width: 100% !important; min-height: 15px !important; }
+  :root body .vrm-main [data-v3-journee] .n-cc-sous { min-height: 15px !important; height: auto !important; max-height: 15px !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important; }
+  :root body .vrm-main [data-v3-journee] .n-v3-trait { display: block !important; width: 50% !important; height: 2px !important; margin: 7px auto 6px !important; border-radius: 1px !important; background: var(--n-v3-barre-trace) !important; max-width: 84px !important; }
+  :root body .vrm-main [data-v3-journee] :is(.n-tuile, .n-cc) { min-height: 0 !important; height: auto !important; padding: 16px 14px !important; }
   :root body .vrm-main [data-v3-journee] [data-v3-photos] .n-carte-corps.n-carte-corps.n-carte-corps { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; }
 }
 /* (8 déc., V13 — coordinateur : « Argent 390 sombre, 140 000 px² de l'ancienne ardoise bleutée ») Au téléphone, la nuit, les jetons de
