@@ -22,6 +22,8 @@
 //   C5 le rangement ouvert : une place LIBRE ne porte aucun N° ;
 //   C6 la recherche d'un N° saute à SA paire : son rangement ouvert, SA dizaine dépliée, SA case visée à l'écran ;
 //   C11 la page descendue, la barre dit « Stock », en entier (ni coupé ni sous un geste) ;
+//   C12 une seule tête (« Stock » + trois ronds au trait) ; C13 la pilule choisie à l'encre ; C14 les pilules des sites entières ;
+//   C15 l'ordre de la maquette ; C16 le rangement ouvert (sa tête, la paire sans photo distincte d'une libre) ;
 //   C10 le filtre des sites (« Leboncoin ») vaut pour les rangements, le rangement ouvert et la Grille ; pilule = ce qui est montré ;
 //   C9 le chargement : la base tenue, puis lâchée — aucun bloc ne bouge, somme des décalages = 0 ;
 //   C8 les dizaines : quelques-unes ouvertes au départ, chacune se replie / se déplie (tête 44 px), « Tout déplier / replier » ;
@@ -306,7 +308,10 @@ async function defiler(pg, tel) {
         // T · les tuiles
         const libresAtt = base.meubles.reduce((s, m) => s + m.cols * m.rows, 0) - Object.keys(base.slots).length;
         const Tu = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-s4-tuile]')].map((e) => [e.getAttribute('data-s4-tuile'), e.getAttribute('data-s4-n')])));
-        dit(Tu.libres === String(libresAtt) && Tu.dorment === String(base.main.vrm_paires_dorment.n) && Tu.paires != null, `${T} : T — Paires, Places libres (${libresAtt}), Dorment (la publication)`, JSON.stringify(Tu));
+        const TuTxt = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-s4-tuile]')].map((e) => [e.getAttribute('data-s4-tuile'), ((e.querySelector('.n-tuile-valeur') || e).textContent || '').trim()])));
+        const manque = await pg.evaluate(() => (document.querySelector('[data-s4-tuile="paires"]') || { getAttribute: () => null }).getAttribute('data-s4-manque'));
+        // (8 déc.) « Paires » est EXACT (le nombre de la base) ou « — » : jamais « 400+ ».
+        dit(Tu.libres === String(libresAtt) && Tu.dorment === String(base.main.vrm_paires_dorment.n) && Tu.paires === String(N) && !/\+/.test(Object.values(TuTxt).join(' ')), `${T} : T — Paires exact (${N}, jamais « ${N}+ »), Places libres (${libresAtt}), Dorment (la publication)`, JSON.stringify({ Tu, TuTxt, manque }));
         // C4 · les cibles
         const petites = await pg.evaluate(() => {
           const el = document.querySelector('[data-s4-ecran]'); if (!el) return ['écran absent'];
@@ -317,6 +322,46 @@ async function defiler(pg, tel) {
         // C7 · « N° à réécrire » en une ligne
         const ne = await pg.evaluate(() => { const e = document.querySelector('[data-s4-a-reecrire]'); if (!e) return null; const r = e.getBoundingClientRect(); return { h: Math.round(r.height), n: e.getAttribute('data-s4-a-reecrire') }; });
         dit(ne && ne.h <= 64 && ne.n === '3', `${T} : C7 — « N° à réécrire » : une ligne d'alerte`, JSON.stringify(ne));
+        // ── (8 déc., retour du coordinateur : « le réel diffère encore de la maquette ») ──
+        // Lecture d'une couleur calculée : [r, g, b] et sa luminance (0 noir … 1 blanc).
+        const LUM = `const lum = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; const [r, g, b, a] = m[1].split(',').map((x) => parseFloat(x)); if (a === 0) return null; return { r, g, b, l: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 }; };`;
+        await pg.evaluate(() => { const e = document.querySelector('.vrm-main'); if (e) e.scrollTop = 0; scrollTo(0, 0); }); await pg.waitForTimeout(300);
+        // C12 · UNE tête : le grand titre « Stock » et trois ronds au trait (inventaire, +, Messages) ; la barre de la coque n'y montre
+        // ni « ‹ Menu » ni icônes ; un seul grand titre visible ; rien ne se chevauche ni n'est coupé.
+        const tete = await pg.evaluate(() => {
+          const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05 && r.bottom > 0 && r.top < innerHeight; };
+          const barre = document.querySelector('.n-barre-titre');
+          const dansBarre = barre ? [...barre.querySelectorAll('button, a[href], [role="button"]')].filter(vis).map((b) => b.getAttribute('aria-label') || b.textContent.trim().slice(0, 12)) : [];
+          const h1 = [...document.querySelectorAll('h1')].filter(vis).map((h) => h.textContent.trim());
+          const t = document.querySelector('[data-s4-tete]'); const ronds = t ? [...t.querySelectorAll('[data-s4-rond]')] : [];
+          const titre = t && t.querySelector('[data-s4-titre]'); const rt = titre && titre.getBoundingClientRect();
+          const rr = ronds.map((b) => { const r = b.getBoundingClientRect(); const av = getComputedStyle(b, '::before'); return { k: b.getAttribute('data-s4-rond'), w: Math.round(r.width), h: Math.round(r.height), l: Math.round(r.left), rd: Math.round(r.right), rond: /50%|9999|999/.test(av.borderRadius) || /50%/.test(getComputedStyle(b).borderRadius), trait: av.boxShadow !== 'none' }; });
+          const chevauche = rt ? rr.some((x) => x.l < rt.right - 1 && x.rd > rt.left + 1 && rt.width > 0) : true;
+          const coupe = titre ? titre.scrollWidth > titre.clientWidth + 1 : true;
+          return { dansBarre, h1, ronds: rr, chevauche, coupe, horsEcran: rr.some((x) => x.rd > innerWidth + 1) };
+        });
+        dit(tete.dansBarre.length === 0 && tete.h1.length === 1 && tete.h1[0] === 'Stock' && tete.ronds.map((x) => x.k).join(',') === 'scan,plus,messages' && tete.ronds.every((x) => x.w >= 44 && x.h >= 44 && x.rond && x.trait) && !tete.chevauche && !tete.coupe && !tete.horsEcran,
+          `${T} : C12 — une seule tête : « Stock » et trois ronds au trait (inventaire, +, Messages), ni « ‹ Menu » ni icônes dans la barre, rien de coupé`, JSON.stringify(tete));
+        // C13 · la pilule choisie est à l'encre (sombre : fond clair, texte foncé ; clair : l'inverse), jamais la teinte pâle bleutée.
+        const encre = await pg.evaluate((L) => { eval(L); const out = {};
+          for (const [k, q] of [['vue', '[data-s4-vue][aria-pressed="true"] .n-i29-pilule'], ['site', '.sm-fsc .n-ad-puce[aria-pressed="true"] .n-ad-puce-pilule']]) {
+            const e = document.querySelector(q); if (!e) { out[k] = null; continue; } const s = getComputedStyle(e); const f = lum(s.backgroundColor), t = lum(s.color); out[k] = { fond: f, texte: t }; }
+          return out; }, LUM);
+        const okEncre = (x) => x && x.fond && x.texte && (clair ? x.fond.l < 0.2 && x.texte.l > 0.85 : x.fond.l > 0.85 && x.texte.l < 0.2) && Math.abs(x.fond.r - x.fond.b) < 14;
+        dit(okEncre(encre.vue) && okEncre(encre.site), `${T} : C13 — la pilule choisie est à l'encre (${clair ? 'clair : fond foncé, texte clair' : 'sombre : fond clair, texte foncé'})`, JSON.stringify(encre));
+        // C14 · la rangée des sites : chaque pilule ENTIÈRE à l'écran au repos (aucun « Le… »), rien ne déborde de la page.
+        const sites = await pg.evaluate(() => { const d = document.querySelector('.sm-fsc .n-fsc-defile'); if (!d) return null; const rd = d.getBoundingClientRect(); const cs = getComputedStyle(d);
+          const fondu = /gradient/.test(cs.maskImage || cs.webkitMaskImage || '') ? 20 : 0;
+          const ps = [...d.querySelectorAll('.n-ad-puce')].map((p) => { const r = p.getBoundingClientRect(); return { k: p.getAttribute('data-fsc-site') || p.getAttribute('data-fsc-choix'), l: Math.round(r.left), r: Math.round(r.right) }; });
+          return { gauche: Math.round(rd.left), droite: Math.round(rd.right - fondu), coupees: ps.filter((x) => x.l < rd.left - 1 || x.r > rd.right - fondu + 1).map((x) => x.k), n: ps.length, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+        dit(sites && sites.n >= 3 && sites.coupees.length === 0 && sites.sw <= sites.iw, `${T} : C14 — la rangée des sites : chaque pilule entière au repos (aucune coupée), rien ne déborde`, JSON.stringify(sites));
+        // C15 · l'ordre de la maquette : la tête, (l'alerte), la recherche, les tuiles, puis les vues.
+        const ordre = await pg.evaluate(() => { const y = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top) : null; };
+          const b = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().bottom) : null; };
+          return { titre: b('[data-s4-tete]'), alerte: y('[data-s4-a-reecrire]'), cherche: y('[data-sr-recherche]'), chercheBas: b('.sr-cherche-ligne'), tuiles: y('[data-s4-tuiles]'), tuilesBas: b('[data-s4-tuiles]'), vues: y('[data-sr-segment]'),
+            place: (document.querySelector('[data-sr-cherche]') || {}).placeholder || '' }; });
+        const okOrdre = ordre.titre != null && ordre.cherche != null && ordre.tuiles != null && ordre.vues != null && ordre.cherche >= ordre.titre && (ordre.alerte == null || (ordre.alerte >= ordre.titre && ordre.alerte < ordre.cherche)) && ordre.tuiles >= ordre.chercheBas && ordre.vues >= ordre.tuilesBas && ordre.tuiles - ordre.chercheBas < 24 && ordre.vues - ordre.tuilesBas < 24;
+        dit(okOrdre, `${T} : C15 — l'ordre de la maquette : la tête, l'alerte, la recherche, les tuiles, les vues`, JSON.stringify(ordre));
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-stock.png`) }).catch(() => {});
         // C11 · la page descendue, la barre dit « Stock » (pas seulement « ‹ Menu »)
         if (r.tel) {
@@ -378,6 +423,27 @@ async function defiler(pg, tel) {
           return { n: libres.length, avecN: libres.filter((e) => /\d/.test(e.textContent || '') || e.querySelector('.n-plaque, .sm-n')).length };
         }, m0.id);
         dit(lib && lib.n > 0 && lib.avecN === 0, `${T} : C5 — le rangement ouvert : ses places libres ne portent aucun N°`, JSON.stringify(lib));
+        // C16 · le rangement ouvert : UNE tête (son nom en grand titre, « ‹ Stock » au-dessus, les trois ronds), la pilule choisie à
+        // l'encre ; une paire SANS photo : tuile neutre (une basket) AVEC sa plaque de N°, distincte d'une place libre (pointillés, sans N°).
+        const rk = await pg.evaluate(({ id, L }) => { eval(L);
+          const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && Number(s.opacity) > 0.05; };
+          const t = document.querySelector('[data-s4-tete="rangement"]'); const z = document.querySelector(`[data-sm-zoom="${id}"]`);
+          const barre = document.querySelector('.n-barre-titre');
+          const sans = z ? [...z.querySelectorAll('[data-s4-place][data-case-num]')].filter((p) => p.querySelector('[data-s4-sans-photo]')) : [];
+          const libres = z ? [...z.querySelectorAll('[data-s4-libre]')] : [];
+          const ph = (p) => { const e = p.querySelector('.s4-cintre-ph'); const s = getComputedStyle(e); return { bord: s.borderStyle, ombre: s.boxShadow !== 'none' }; };
+          const s0 = sans[0], l0 = libres[0];
+          const pil = document.querySelector('[data-s4-filtre][aria-pressed="true"] .n-i29-pilule'); const ps = pil && getComputedStyle(pil);
+          return { titre: t ? (t.querySelector('[data-s4-titre]') || {}).textContent : null, retour: t ? !!t.querySelector('[data-sm-dezoom]') && /Stock/.test(t.querySelector('[data-sm-dezoom]').textContent) : false,
+            ronds: t ? t.querySelectorAll('[data-s4-rond]').length : 0, h1: [...document.querySelectorAll('h1, h2')].filter(vis).map((h) => h.textContent.trim()),
+            dansBarre: barre ? [...barre.querySelectorAll('button, a[href]')].filter(vis).length : 0,
+            sans: sans.length, sansIcone: sans.filter((p) => p.querySelector('[data-s4-sans-photo] svg')).length, sansPlaque: sans.filter((p) => /\d/.test((p.querySelector('.s4-cintre-n') || {}).textContent || '')).length,
+            sansAspect: s0 ? ph(s0) : null, libreAspect: l0 ? ph(l0) : null, librePlaque: libres.filter((p) => p.querySelector('.s4-cintre-n')).length,
+            pilule: ps ? { fond: lum(ps.backgroundColor), texte: lum(ps.color) } : null };
+        }, { id: m0.id, L: LUM });
+        const okRk = rk.titre === m0.name && rk.retour && rk.ronds === 3 && rk.dansBarre === 0 && rk.h1.filter((x) => x === 'Stock' || x === m0.name).length === 1
+          && rk.sans > 0 && rk.sansIcone === rk.sans && rk.sansPlaque === rk.sans && rk.sansAspect && rk.libreAspect && rk.sansAspect.bord !== 'dashed' && rk.libreAspect.bord === 'dashed' && rk.librePlaque === 0 && okEncre(rk.pilule);
+        dit(okRk, `${T} : C16 — le rangement ouvert : une tête (« ${m0.name} », « ‹ Stock », trois ronds), pilule à l'encre, une paire sans photo = basket + SA plaque, distincte d'une libre`, JSON.stringify(rk));
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-ouvert.png`) }).catch(() => {});
         // C6 · la recherche saute à la paire : un N° du dernier meuble
         const mz = base.meubles[base.meubles.length - 1];

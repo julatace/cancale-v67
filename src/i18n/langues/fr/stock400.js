@@ -29,5 +29,6 @@ export default {
   "s4.fermer": "Fermer",
   "s4.qdn": "Stock : tes rangements en un coup d'œil",
   "s4.horsFiltre": "Place prise · autre site",
-  "s4.aSortir": "Vendu · à sortir"
+  "s4.aSortir": "Vendu · à sortir",
+  "s4.cherche.place": "N°, modèle, taille"
 };

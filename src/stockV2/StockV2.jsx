@@ -42,6 +42,14 @@ import AssistantRangement from '../rangement/AssistantRangement.jsx';   // (28 n
 import './stock-v2.css';
 import './meubles.css';
 import './pont.css';
+
+// (8 déc., lot stock-400) La pastille de Messages de la tête du Stock : le nombre que l'app publie (App.jsx, `vrm:msg-non-lus`).
+function useMessagesNonLus() {
+  const lire = () => { try { const n = Number(window.__vrmMsgNonLus); return Number.isFinite(n) && n > 0 ? n : 0; } catch (_) { return 0; } };
+  const [n, setN] = React.useState(lire);
+  React.useEffect(() => { const f = () => setN(lire()); window.addEventListener('vrm:msg-non-lus', f); f(); return () => window.removeEventListener('vrm:msg-non-lus', f); }, []);
+  return n;
+}
 import { groupesPointures, filtrerPointure, INCONNUE } from '../idees29/tailles.js';
 import { STATUTS, compterStatuts, garderStatut } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) Tout · En ligne · À poster · Vendu, à expédier
 import '../idees29/idees29.css';
@@ -835,6 +843,14 @@ export default function StockV2({ s }) {
   const nStatuts = compterStatuts(s.lignes);
   const vueVue = vue === 'etagere' && !s.meubles.length ? 'rangements' : vue;
   const ouvertM = ouvert ? s.meubles.find((m) => String(m.id) === String(ouvert)) || null : null;
+  // (8 déc.) Un rangement ouvert prend LA tête de l'écran (son nom en grand titre, « ‹ Stock » au-dessus) ; la recherche, les tuiles
+  // et l'alerte sont celles de la liste, pas les siennes.
+  const rackOuvert = vueVue === 'rangements' && !!ouvertM && chercheVide;
+  const fermerRack = () => { setOuvert(null); setVise(null); };
+  const nMsg = useMessagesNonLus();
+  const titreTete = rackOuvert ? String(ouvertM.name || '') : '';
+  React.useEffect(() => { try { window.__vrmTitreStock = titreTete; window.dispatchEvent(new Event('vrm:titre-stock')); } catch (_) {} }, [titreTete]);
+  React.useEffect(() => () => { try { window.__vrmTitreStock = ''; window.dispatchEvent(new Event('vrm:titre-stock')); } catch (_) {} }, []);
   // Le mot du statut sur une rangée (« À poster », « Vendu, à expédier ») — « En ligne » est l'état normal : rien.
   const motStatut = (l) => (l.statut === 'aposter' || l.statut === 'vendue' ? tr('et.statut.' + l.statut) : '');
   const lignes = garderStatut(s.lignes, statut);
@@ -900,43 +916,49 @@ export default function StockV2({ s }) {
   return (
     <div ref={ecranRef} className="sr-ecran sm-ecran" data-sr-ecran="" data-s4-ecran="" data-sr-vue={vue} data-sm-vue={zoom && vue === 'meubles' ? 'zoom' : vue}>
       {s.blocs.inventaire}{s.blocs.annuel}
-      <div className="sm-tete">
-        <h1 className="sm-titre sr-titre">{tr('nav.garage')}</h1>
-        {/* (8 déc., lot stock-400) Les ronds de la maquette : l'inventaire, « + » (ranger les N à ranger — leur nombre en pastille —,
-            sinon ajouter un rangement), « ⋯ ». L'aide est dans « ⋯ ». La pastille est posée sur le rond : rien ne bouge quand elle vient. */}
-        <span className="sm-tete-gestes">
-        <BoutonIcone libelle={tr('stock.faireInventaire')} icone={<Icon name="scan" size={20}/>} onClick={s.ouvrirInventaire} attrs={{ 'data-stock-inventaire-ouvrir': 'tete' }}/>
-        <span className="s4-pastille-hote">
-          <BoutonIcone libelle={nPlein ? tr('sr.lancer', { n: nPlein, mot: nPlein > 1 ? mots.noms : mots.nom }) : tr('sr.places.ajouter')} icone={<Icon name="plus" size={20}/>}
-            onClick={() => (nPlein ? lancer(aRangerCles) : setChoixFormeTete(true))} attrs={nPlein ? { 'data-sr-lancer': nPlein } : { 'data-s4-ajouter': '' }}/>
-          {nPlein ? <span className="s4-pastille" aria-hidden="true" data-s4-a-ranger={nPlein}>{nombre(nPlein)}</span> : null}
-        </span>
-        <BoutonIcone libelle={tr('sr.menu.ouvrir')} icone={<Icon name="more" size={22}/>} onClick={() => setPlus(true)} attrs={{ 'data-sr-plus-ouvrir': '', 'data-sr-etats': s.etats.length || undefined }}/>
-        </span>
-      </div>
-      {/* (21 nov., style Vintex) « À écrire sur tes cartons » : SOUS le titre de l'écran (avant, au-dessus de lui). */}
-      {s.aEcrire || null}
-      {/* (5 déc., ligne-plateforme-partout) La rangée Plateformes · Comptes de Ventes, Annonces et Messages (`BarreSitesComptes`, posée
-          par src/ecrans/Stock.jsx), juste sous le titre : remplace le menu « Toutes · Tous » d'avant (un site, un compte Vinted). */}
-      {s.barreSC || null}
-      <ARegler onglet="stock" Icon={Icon}/>
-
-      {s.blocs.horsLigne}
-
-      {/* « Où est… » : le champ (photo et voix dedans). */}
-      <div className="sr-cherche-ligne">
-        <div className="sr-cherche" data-sr-recherche="">
-          <span className="sr-cherche-ic" aria-hidden="true"><Icon name="search" size={18}/></span>
-          <input ref={s.chercheRef} className="sr-champ" value={s.q} onChange={(e) => s.setQ(e.target.value)} type="search" enterKeyHint="search" autoComplete="off"
-            placeholder={tr('sr.cherche.place')} aria-label={tr('stock.retrouverArticleDans')} data-sr-cherche=""
-            onKeyDown={(e) => { if (e.key === 'Escape') s.setQ(''); if (e.key === 'Enter' && un && s.ouEst(un)) { e.preventDefault(); try { e.currentTarget.blur(); } catch (_) {} voir(un); } }}/>
-          <span className="sr-cherche-mic">{s.q ? <button type="button" className="sr-rond is-petit" aria-label={tr('reglages.recherche.effacer')} onClick={() => s.setQ('')}><Icon name="close" size={18}/></button>
-            : <>{s.dicteeOk ? <Mic nu titre={motsVendeur().nom === 'paire' ? tr('stock.chercherVoixNumero') : tr('stock.chercherVoixNumero2')} onText={(t) => s.setQ(requeteDeLaVoix(t).requete)}/> : null}
-            </>}</span>
+      {/* (8 déc., maquette validée, retour du coordinateur) UNE seule tête : le grand titre (« Stock », ou le rangement ouvert avec
+          « ‹ Stock » au-dessus) et TROIS ronds au trait — l'inventaire, « + » (ranger les N à ranger, leur nombre en pastille ; sinon
+          ajouter un rangement), Messages et sa pastille. La barre de la coque (« ‹ Menu » et ses icônes) ne se montre plus ici
+          (App.jsx, `superpose`) ; « ⋯ » est dans la rangée des vues. Les pastilles sont posées SUR le rond : rien ne bouge. */}
+      <div className="sm-tete s4-tete" data-s4-tete={rackOuvert ? 'rangement' : 'stock'}>
+        {rackOuvert ? <button type="button" className="n-s4b s4-retour" data-sm-dezoom="" onClick={fermerRack}><span aria-hidden="true">‹</span> {tr('nav.garage')}</button> : null}
+        <div className="s4-tete-ligne">
+          <h1 className="sm-titre sr-titre" data-s4-titre="">{rackOuvert ? ouvertM.name : tr('nav.garage')}</h1>
+          <span className="sm-tete-gestes s4-ronds">
+            <BoutonIcone className="n-s4b s4-rond-tete" libelle={tr('stock.faireInventaire')} icone={<Icon name="scan" size={18}/>} onClick={s.ouvrirInventaire} attrs={{ 'data-stock-inventaire-ouvrir': 'tete', 'data-s4-rond': 'scan' }}/>
+            <span className="s4-pastille-hote">
+              <BoutonIcone className="n-s4b s4-rond-tete" libelle={nPlein ? tr('sr.lancer', { n: nPlein, mot: nPlein > 1 ? mots.noms : mots.nom }) : tr('sr.places.ajouter')} icone={<Icon name="plus" size={18}/>}
+                onClick={() => (nPlein ? lancer(aRangerCles) : setChoixFormeTete(true))} attrs={nPlein ? { 'data-sr-lancer': nPlein, 'data-s4-rond': 'plus' } : { 'data-s4-ajouter': '', 'data-s4-rond': 'plus' }}/>
+              {nPlein ? <span className="s4-pastille" aria-hidden="true" data-s4-a-ranger={nPlein}>{nombre(nPlein)}</span> : null}
+            </span>
+            <span className="s4-pastille-hote">
+              <BoutonIcone className="n-s4b s4-rond-tete" libelle={nMsg ? tr('nav.messages') + ' · ' + nMsg : tr('nav.messages')} icone={<Icon name="chat" size={18}/>}
+                onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'messages' })); } catch (_) {} }} attrs={{ 'data-s4-rond': 'messages' }}/>
+              {nMsg ? <span className="s4-pastille" aria-hidden="true" data-s4-messages={nMsg}>{nombre(nMsg)}</span> : null}
+            </span>
+          </span>
         </div>
-        <BoutonIcone libelle={tr('stock.trouverPhoto')} icone={<Icon name="scan" size={20}/>} onClick={s.ouvrirPhoto} attrs={{ 'data-sr-photo': '' }}/>
       </div>
-      {chercheVide && vue === 'rangements' && !ouvert ? <Tuiles400 s={s}/> : null}
+      {rackOuvert ? null : <>
+      {/* (21 nov., style Vintex) « À écrire sur tes cartons » : SOUS le titre de l'écran (avant, au-dessus de lui). */}
+        {s.aEcrire || null}
+        <ARegler onglet="stock" Icon={Icon}/>
+        {s.blocs.horsLigne}
+        {/* « Où est… » : le champ (photo et voix dedans). */}
+        <div className="sr-cherche-ligne">
+          <div className="sr-cherche" data-sr-recherche="">
+            <span className="sr-cherche-ic" aria-hidden="true"><Icon name="search" size={18}/></span>
+            <input ref={s.chercheRef} className="sr-champ" value={s.q} onChange={(e) => s.setQ(e.target.value)} type="search" enterKeyHint="search" autoComplete="off"
+              placeholder={tr('s4.cherche.place')} aria-label={tr('stock.retrouverArticleDans')} data-sr-cherche=""
+              onKeyDown={(e) => { if (e.key === 'Escape') s.setQ(''); if (e.key === 'Enter' && un && s.ouEst(un)) { e.preventDefault(); try { e.currentTarget.blur(); } catch (_) {} voir(un); } }}/>
+            <span className="sr-cherche-mic">{s.q ? <button type="button" className="sr-rond is-petit" aria-label={tr('reglages.recherche.effacer')} onClick={() => s.setQ('')}><Icon name="close" size={18}/></button>
+              : <>{s.dicteeOk ? <Mic nu titre={motsVendeur().nom === 'paire' ? tr('stock.chercherVoixNumero') : tr('stock.chercherVoixNumero2')} onText={(t) => s.setQ(requeteDeLaVoix(t).requete)}/> : null}
+              </>}</span>
+          </div>
+          <BoutonIcone className="n-s4b s4-rond-tete" libelle={tr('stock.trouverPhoto')} icone={<Icon name="scan" size={18}/>} onClick={s.ouvrirPhoto} attrs={{ 'data-sr-photo': '' }}/>
+        </div>
+        {chercheVide && vue === 'rangements' ? <Tuiles400 s={s}/> : null}
+      </>}
 
       {!chercheVide ? (
         <div className="sm-bloc" data-stock-resultats={s.resultats.length}>
@@ -985,10 +1007,14 @@ export default function StockV2({ s }) {
             {[['rangements', tr('s4.vue.rangements')], ...(s.meubles.length ? [['etagere', tr('s4.vue.grille')]] : []), ['articles', tr('s4.vue.liste')]].map(([k, l]) => (
               <Puce key={k} className="n-i29-puce" presse={vueVue === k} onClick={() => { setVue(k); setZoom(null); setOuvert(null); }} attrs={{ 'data-s4-vue': k }}><span className="n-i29-pilule">{l}</span></Puce>))}
             <Puce className="n-s4b s4-rond" presse={filtres || statut !== 'tout'} onClick={() => setFiltres((x) => !x)} attrs={{ 'data-s4-filtrer': '', 'aria-label': tr('s4.filtrer') }}><span>{Icon ? <Icon name="filter" size={16}/> : null}</span></Puce>
+            <button type="button" className="n-s4b s4-rond" onClick={() => setPlus(true)} aria-label={tr('sr.menu.ouvrir')} data-sr-plus-ouvrir="" data-sr-etats={s.etats.length || undefined}><span>{Icon ? <Icon name="more" size={16}/> : null}</span></button>
           </div>)}
+        {/* (5 déc., ligne-plateforme-partout ; 8 déc. sous les vues) La rangée Plateformes · Comptes (`BarreSitesComptes`, posée par
+            src/ecrans/Stock.jsx). Dans un rangement ouvert : seulement quand un site est choisi (il dit pourquoi des places sont muettes). */}
+        {!rackOuvert || s.filtreSites ? (s.barreSC || null) : null}
         {s.lignes.length > 0 && (vueVue !== 'rangements' || filtres || statut !== 'tout') && !(vueVue === 'rangements' && ouvert) ? <Statuts n={nStatuts} statut={statut} setStatut={setStatut}/> : null}
         {vueVue === 'rangements' ? (ouvertM
-          ? <RangementOuvert key={ouvertM.id} s={s} m={ouvertM} vise={vise} triNum={s.triNum} fermer={() => { setOuvert(null); setVise(null); }} personnaliser={() => setPersoOuvert(String(ouvertM.id))}/>
+          ? <RangementOuvert key={ouvertM.id} s={s} m={ouvertM} vise={vise} triNum={s.triNum} fermer={fermerRack} personnaliser={() => setPersoOuvert(String(ouvertM.id))}/>
           : <>
             <ListeRangements s={s} ouvrir={ouvrirRangement} ajouter={() => setChoixFormeTete(true)}/>
             {!s.meubles.length ? <Meubles s={s} ouvrirInstallation={() => setInstallation(true)} zoom={null} setZoom={(z) => { if (z) ouvrirRangement(z); }} vise={null} ouvrirAssistant={() => setAssistant(true)}/> : null}

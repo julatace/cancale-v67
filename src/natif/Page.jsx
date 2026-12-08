@@ -160,10 +160,12 @@ function useTitreReduit(refBarre, refTitre) {
       image = 0;
       const barre = refBarre.current, titre = refTitre.current;
       if (!barre || !barre.isConnected) return;
-      const cible = vu(titre) ? titre : [...document.querySelectorAll('.vrm-main .n-grand-titre')].find(vu) || null;
+      const titreEcran = barre.hasAttribute('data-n-superpose') ? [...document.querySelectorAll('.vrm-main [data-s4-titre]')].find(vu) || null : null;
+      const cible = titreEcran || (vu(titre) ? titre : [...document.querySelectorAll('.vrm-main .n-grand-titre')].find(vu) || null);
       const bas = barre.getBoundingClientRect().bottom;
       // Un écran d'avant (pas de grand titre natif : un repère) pose son propre titre dessous : le petit titre attend ~48 px de défilement.
-      const marge = cible && !cible.classList.contains('n-grand-titre') ? 48 : 0;
+      // (8 déc.) Le grand titre de l'écran lui-même (`superpose`) : le petit titre paraît quand il est passé sous la barre.
+      const marge = cible && !titreEcran && !cible.classList.contains('n-grand-titre') ? 48 : 0;
       const reduit = !!cible && cible.getBoundingClientRect().bottom <= bas - marge;
       const defileur = barre.closest('.n-coque-ecran, .n-poussee, .n-feuille-corps');
       // (20 nov.) À l'ordinateur, c'est parfois un ancêtre plus haut qui défile (`.vrm-main`) : le premier ancêtre défilé compte.
@@ -197,12 +199,14 @@ function useTitreReduit(refBarre, refTitre) {
 //   <TetePage titre="Ventes" grandTitre={false} actions={…} recherche={<ChampRecherche onOuvrir={ouvrir}/>}/>
 // (8 déc., lot stock-400) `titreReduit` : l'écran pose SON grand titre (Stock) ; la barre ne montre que le petit titre, une fois la page
 // descendue (avant : « ‹ Menu » seul, la page ne disait plus où on était).
-export function TetePage({ titre = '', grandTitre = true, titreReduit = false, gauche = null, actions = null, recherche = null, attrs = null }) {
+// (8 déc.) `superpose` : l'écran pose SA tête (Stock au téléphone) ; la barre ne prend pas de place, reste invisible en haut de page
+// et ne paraît (opaque, le petit titre) qu'une fois le grand titre de l'écran (`[data-s4-titre]`) passé dessous.
+export function TetePage({ titre = '', grandTitre = true, titreReduit = false, superpose = false, gauche = null, actions = null, recherche = null, attrs = null }) {
   const refBarre = React.useRef(null), refTitre = React.useRef(null);
   useTitreReduit(refBarre, refTitre);
   return (
     <>
-      <header className="n-barre-titre" ref={refBarre} data-n-tete="" data-n-titre-reduit={titreReduit ? '' : undefined} {...(attrs || {})}>
+      <header className="n-barre-titre" ref={refBarre} data-n-tete="" data-n-titre-reduit={titreReduit ? '' : undefined} data-n-superpose={superpose ? '' : undefined} {...(attrs || {})}>
         <div className="n-barre-gauche">{gauche}</div>
         <div className="n-barre-centre" aria-hidden={grandTitre || titreReduit ? 'true' : undefined}>{titre}</div>
         <div className="n-barre-droite">{actions}</div>

@@ -16960,6 +16960,8 @@ const ICON_PATHS = {
   plus: <><path d="M5 12h14"/><path d="M12 5v14"/></>,
   minus: <><path d="M5 12h14"/></>,   // (20 nov., « ce qui manque ») Stock → Personnaliser : moins de colonnes / rangées
   chevronHaut: <><path d="m6 14.5 6-6 6 6"/></>, chevronBas: <><path d="m6 9.5 6 6 6-6"/></>,   // (20 nov.) Stock → La pièce : monter / descendre
+  // (8 déc., lot stock-400) Une paire RANGÉE sans photo : une basket au trait (distincte d'une place libre, en pointillés).
+  chaussure: <><path d="M2.8 16.5V11c0-.6.5-1 1-.9 1.6.3 3 .2 4.2-.6l1.4-1.1c.4-.3 1-.2 1.3.2l.8 1.2c.6.9 1.6 1.4 2.7 1.5l3.6.4a3.5 3.5 0 0 1 3.1 3.5v1.3z"/><path d="M2.8 16.5h18.4v1.6a.9.9 0 0 1-.9.9H3.7a.9.9 0 0 1-.9-.9z"/><path d="m11 10.6 1.3-1.1M12.6 11.4l1.2-1"/></>,
   cintre: <><path d="M12 7.2a2.1 2.1 0 1 1 2.1-2.1"/><path d="M12 7.2v1.6L3.6 15a1.2 1.2 0 0 0 .8 2.1h15.2a1.2 1.2 0 0 0 .8-2.1L12 8.8"/></>,
   nav:  <><path d="M3 11 21 3l-8 18-2-7-8-3Z"/></>,
   // ── Icônes ajoutées pour remplacer les emojis utilisés COMME icônes ───────
@@ -19235,6 +19237,12 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   const etat = useEtatActionsVu();
   const uid = (AUTH.user && AUTH.user.id) || '';
   const natif = ECRANS_NATIFS.has(tab);
+  // (8 déc., lot stock-400, maquette validée) Le Stock au téléphone pose SA tête (grand titre + trois ronds) : la barre de la coque
+  // s'y superpose sans prendre de place, vide en haut de page (ni « ‹ Menu » ni icônes : une seule tête), et ne montre que le petit
+  // titre une fois la page descendue — celui que l'écran publie (« Stock », ou le rangement ouvert).
+  const stockSeul = !natif && !ordi && tab === 'garage';
+  const [titreStock, setTitreStock] = React.useState(() => { try { return window.__vrmTitreStock || ''; } catch (_) { return ''; } });
+  React.useEffect(() => { const f = () => { try { setTitreStock(window.__vrmTitreStock || ''); } catch (_) {} }; window.addEventListener('vrm:titre-stock', f); f(); return () => window.removeEventListener('vrm:titre-stock', f); }, []);
   // ⚠️ (21 nov., onglets-menu — audit §1.2 « le grand titre au même endroit partout ») Un écran ouvert depuis le Menu (tout ce
   // qui n'est pas une place de la barre) porte « ‹ Menu » à gauche de la barre, comme une page poussée sur iPhone : la barre
   // garde ses 44 px sur TOUS les écrans, et le grand titre de chaque écran commence donc au même endroit. Venu du Menu ⇒ le
@@ -19288,7 +19296,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (23 nov., audit démo) À l'ordinateur, Aujourd'hui pose SON titre (date et ronds, src/natif/ecrans/Aujourdhui.jsx ;
   // `sj-titre` pour un compte neuf) : la coque n'en ajoute pas un second (banc titre-unique).
   return (
-    <Natif.TetePage titreReduit={!natif && !ordi && tab === 'garage'} titre={!natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? (tab === 'garage' ? titre : '') : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={gauche} actions={actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
+    <Natif.TetePage titreReduit={stockSeul} superpose={stockSeul} titre={stockSeul ? (titreStock || titre) : !natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? '' : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={stockSeul ? null : gauche} actions={stockSeul ? null : actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
   );
 }
 // ⚠️⚠️ (21 nov., onglets-menu) LES GROUPES DU MENU — une source pour l'écran « Menu » du téléphone ET la barre latérale de
@@ -35681,6 +35689,8 @@ function AppCoeur() {
   // eBay sans réponse). Avant, la bulle disait la part Vinted seule et l'onglet Vinted + eBay. Les offres ouvrent Messages :
   // la cloche ne les recompte plus (src/journalNotifs.js `nombreNonLuesCloche`).
   const nMessagesPastille=typeof pastilleMsg==='number' ? pastilleMsg : (msgNonLus>0 ? msgNonLus : 0);
+  // (8 déc., lot stock-400) Le Stock pose SA tête (titre + ronds, dont Messages et sa pastille) : le même nombre, publié une fois.
+  React.useEffect(()=>{ try{ window.__vrmMsgNonLus=nMessagesPastille; window.dispatchEvent(new Event('vrm:msg-non-lus')); }catch(_){} },[nMessagesPastille]);
   // (22 nov., chasse P2-1) Ventes et Achats : UNE notion par pastille, partout (à envoyer · à retirer) — plus de « + À régler »
   // ajouté (pastille « 3 » pour « À envoyer 1 » sur sa capture) ; les « À régler » restent dans leur écran.
   const badgesNav={ ventes: colisBadge, achats: retraitsBadge, annonces: plusRegler('annonces',nAnnonces), garage: plusRegler('stock',undefined),

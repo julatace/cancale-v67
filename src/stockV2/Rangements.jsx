@@ -30,21 +30,25 @@ const plage = (p) => (!p ? '' : p[0] === p[1] ? String(p[0]) : `${p[0]}–${p[1]
 const pieceDe = (m) => (typeof m.piece === 'string' ? m.piece.trim() : '');
 
 // Une photo de taille FIXE (la boîte est posée avant l'image : rien ne bouge quand elle arrive), chargée à la demande.
-function Photo({ src, cote }) {
+// (8 déc.) Une paire rangée SANS photo : une tuile neutre avec une basket au trait — jamais une boîte grise qu'on prendrait
+// pour une place libre (les libres sont en pointillés, sans N°).
+function Photo({ src, cote, Icon }) {
   const [rate, setRate] = React.useState(false);
-  if (!src || rate) return <span className="s4-sans" data-s4-sans-photo="" aria-hidden="true"/>;
+  if (!src || rate) return <span className="s4-sans" data-s4-sans-photo="" aria-hidden="true">{Icon ? <Icon name="chaussure" size={cote > 40 ? 26 : 16}/> : null}</span>;
   return <img src={src} alt="" width={cote} height={cote} loading="lazy" decoding="async" draggable="false" onError={() => setRate(true)}/>;
 }
 
 export function Tuiles400({ s }) {
   const T = s.meubles.reduce((a, m) => { const r = s.resumeMeuble(m); return { libres: a.libres + r.libres }; }, { libres: 0 });
   const nb = s.nombres || {};
-  const paires = nb.enLigne != null ? (nb.auMoins ? tr('ru.stock.auMoins', { n: nombre(nb.enLigne) }) : nombre(nb.enLigne)) : null;
-  const d = s.dorment && Number.isFinite(Number(s.dorment.n)) ? s.dorment : null;
-  const dorment = d ? (Number(d.datesKnown) < Number(d.total) ? tr('ru.stock.auMoins', { n: nombre(d.n) }) : nombre(d.n)) : null;
+  // (8 déc., retour de la maquette) Un nombre EXACT, ou « — » : jamais « 400+ ». Un site pas lu (`nb.manque`) ⇒ le total n'est pas su.
+  const exact = nb.enLigne != null && !nb.auMoins;
+  const paires = exact ? nombre(nb.enLigne) : null;
+  const d = s.dorment && Number.isFinite(Number(s.dorment.n)) && !(Number(s.dorment.datesKnown) < Number(s.dorment.total)) ? s.dorment : null;
+  const dorment = d ? nombre(d.n) : null;
   return (
     <Tuiles className="s4-tuiles" attrs={{ 'data-s4-tuiles': '' }}>
-      <Tuile libelle={s.mots.Noms} valeur={paires} enCours={nb.attente ? true : null} attrs={{ 'data-s4-tuile': 'paires', 'data-s4-n': nb.enLigne != null ? String(nb.enLigne) : undefined }}/>
+      <Tuile libelle={s.mots.Noms} valeur={paires} enCours={nb.attente ? true : null} attrs={{ 'data-s4-tuile': 'paires', 'data-s4-n': exact ? String(nb.enLigne) : undefined, 'data-s4-manque': nb.manque || undefined }}/>
       <Tuile libelle={tr('s4.libres')} valeur={s.meubles.length ? nombre(T.libres) : null} attrs={{ 'data-s4-tuile': 'libres', 'data-s4-n': s.meubles.length ? String(T.libres) : undefined }}/>
       <Tuile libelle={tr('s4.dorment')} valeur={dorment} attrs={{ 'data-s4-tuile': 'dorment', 'data-s4-n': d ? String(d.n) : undefined }}/>
     </Tuiles>
@@ -73,7 +77,7 @@ export function ListeRangements({ s, ouvrir, ajouter }) {
               {/* La bande est TOUJOURS là (vide pour un rangement vide) : chaque rangée a la même hauteur, celle que le navigateur
                   réserve avant de la dessiner (`contain-intrinsic-size`) — rien ne bouge quand elle entre à l'écran. */}
               <span className="s4-bande" aria-hidden="true">
-                {r.photos.map((p) => <span key={p.cle} className="s4-vig" data-s4-vignette={p.cle} data-s4-sans-photo={p.photo ? undefined : ''}><Photo src={p.photo} cote={30}/></span>)}
+                {r.photos.map((p) => <span key={p.cle} className="s4-vig" data-s4-vignette={p.cle} data-s4-sans-photo={p.photo ? undefined : ''}><Photo src={p.photo} cote={30} Icon={s.Icon}/></span>)}
                 {r.reste ? <span className="s4-plus" data-s4-plus-txt="">+{r.reste}</span> : null}
               </span>
               <span className="s4-barre" data-s4-barre={pct} aria-hidden="true"><i style={{ width: pct + '%' }}/></span>
@@ -134,8 +138,7 @@ export function RangementOuvert({ s, m, vise, fermer, personnaliser, triNum }) {
     <span className="n-i29-pilule">{tr('s4.f.' + k)} <span className="n-i29-n">{nombre(n)}</span></span></Puce>;
   return (
     <section className="s4-ouvert" data-sm-zoom={m.id} data-s4-ouvert={m.id} data-ouvert="1" aria-label={m.name}>
-      <button type="button" className="n-s4b s4-retour" data-sm-dezoom="" onClick={fermer}><span aria-hidden="true">‹</span> {tr('nav.garage')}</button>
-      <h2 className="s4-ouvert-nom">{m.name}</h2>
+      {/* (8 déc.) « ‹ Stock » et le nom sont LA tête de l'écran (StockV2, `rackOuvert`) : pas une seconde ici. */}
       <p className="s4-ouvert-sous">{piece ? <>{piece} · </> : null}{r.plage ? <><Plaque numero={plage(r.plage)}/> · </> : null}<span data-s4-occ={r.n + '/' + r.t}>{nombre(r.n)}/{nombre(r.t)}</span></p>
       <span className="s4-barre s4-barre-ouvert" aria-hidden="true"><i style={{ width: pct + '%' }}/></span>
       <div className="s4-pilules" role="toolbar" aria-label={tr('s4.filtres')}>
@@ -186,7 +189,7 @@ export function RangementOuvert({ s, m, vise, fermer, personnaliser, triNum }) {
                         aria-label={[tr('natif.plaque.numero', { numero: String(a.num) }), a.titre, st === 'vendue' ? tr('et.case.vendue') : ''].filter(Boolean).join(' · ')}
                         onClick={() => s.toucherArticle(m.id, x.i, a.cle)}>
                         {portant ? <span className="s4-crochet" aria-hidden="true"/> : null}
-                        <span className="s4-cintre-ph" aria-hidden="true"><Photo src={a.photo} cote={64}/>{st === 'vendue' ? <span className="s4-mot" data-s4-mot="vendue">{tr('s4.aSortir')}</span> : null}</span>
+                        <span className="s4-cintre-ph" aria-hidden="true"><Photo src={a.photo} cote={64} Icon={Icon}/>{st === 'vendue' ? <span className="s4-mot" data-s4-mot="vendue">{tr('s4.aSortir')}</span> : null}</span>
                         <span className="s4-cintre-n" aria-hidden="true"><Plaque numero={a.num} doublon={!!a.double}/></span>
                       </button>);
                   })}

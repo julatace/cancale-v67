@@ -90,3 +90,42 @@
   .s4-pastille { position: absolute; top: 0; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--n-encre); color: var(--n-fond);
     font: 700 10.5px/18px var(--n-police); text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; box-shadow: 0 0 0 2px var(--n-fond); }
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   (8 déc., retour du coordinateur — « le réel diffère encore de la maquette ») Hors couche : ces règles passent devant les
+   règles générales du Stock (stock-v2.css, finitions.css). Toutes portent sur l'écran du lot (`[data-s4-ecran]`).
+   ════════════════════════════════════════════════════════════════════════════ */
+/* UNE tête : le grand titre et trois ronds au trait (36 px dessinés, 44 au doigt), « ‹ Stock » au-dessus d'un rangement ouvert. */
+.sm-ecran[data-s4-ecran] .s4-tete { display: block; padding: 6px 0 0; min-height: 0; }
+.sm-ecran[data-s4-ecran] .s4-tete-ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
+.sm-ecran[data-s4-ecran] .s4-tete .sm-titre { font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: -.02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
+.sm-ecran[data-s4-ecran] .s4-ronds { display: flex; align-items: center; gap: 0; flex: none; margin-right: -4px; }
+.sm-ecran[data-s4-ecran] .s4-tete .s4-retour { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 -4px -6px; }
+.sm-ecran[data-s4-ecran] .s4-rond-tete.n-bouton-icone-seule { position: relative; width: 44px; height: 44px; min-width: 44px; padding: 0; margin: 0; border: 0;
+  border-radius: 50% !important; background: transparent !important; box-shadow: none !important; color: var(--n-encre); display: grid; place-items: center; }
+.sm-ecran[data-s4-ecran] .s4-rond-tete.n-bouton-icone-seule::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--n-bord); pointer-events: none; }
+.sm-ecran[data-s4-ecran] .s4-rond-tete.n-bouton-icone-seule:active::before { background: var(--n-appui, color-mix(in srgb, currentColor 10%, transparent)); }
+.sm-ecran[data-s4-ecran] .s4-rond-tete .s4-pastille, .sm-ecran[data-s4-ecran] .s4-pastille-hote .s4-pastille { top: -1px; right: -1px; }
+
+/* La recherche juste sous la tête : un champ rond au trait (« N°, modèle, taille ») et le rond du scanner. */
+.sm-ecran[data-s4-ecran] .sr-cherche-ligne { position: static; margin: 6px 0 10px; gap: 4px; }
+.sm-ecran[data-s4-ecran] .sr-cherche { min-height: 44px; border-radius: 22px; background: transparent; box-shadow: inset 0 0 0 1px var(--n-bord); color: var(--n-encre); }
+:root:root:root:root:root:root:root:root body .sm-ecran[data-s4-ecran] .sr-cherche input.sr-champ { min-height: 42px !important; height: 42px; font-size: 15px; color: var(--n-encre) !important; }
+.sm-ecran[data-s4-ecran] .sr-cherche-ic { width: 38px; }
+.sm-ecran[data-s4-ecran] .sr-cherche-ligne .s4-rond-tete { margin-right: -4px; }
+
+/* La pilule CHOISIE est à l'encre (sombre : fond clair, texte foncé ; clair : l'inverse) — jamais la teinte pâle du « plein ». */
+.sm-ecran[data-s4-ecran] :is(.s4-vues, .s4-pilules) .n-i29-puce[aria-pressed="true"] .n-i29-pilule { background: var(--n-encre); color: var(--n-fond); box-shadow: none; }
+.sm-ecran[data-s4-ecran] .s4-rond[aria-pressed="true"] > span { background: var(--n-encre); color: var(--n-fond); }
+.sm-ecran[data-s4-ecran] .s4-rond:not(.n-i29-puce) { appearance: none; }
+
+/* La rangée des sites : à 390 px les sites non choisis gardent leur logo et leur nombre (le nom est dans l'étiquette d'accès),
+   toutes les pilules tiennent sans être coupées ; au-delà, la rangée défile avec son fondu. */
+@media (max-width: 599px) {
+  .sm-ecran[data-s4-ecran] .sm-fsc .n-ad-puce:not([aria-pressed="true"]) .n-fsc-nom { display: none; }
+  .sm-ecran[data-s4-ecran] .sm-fsc .n-ad-puce-pilule { padding: 0 10px; gap: 5px; }
+}
+
+/* Une paire rangée SANS photo : tuile neutre au trait plein, une basket — distincte d'une place libre (pointillés, sans N°). */
+.sm-ecran[data-s4-ecran] .s4-sans { display: grid; place-items: center; width: 100%; height: 100%; background: var(--n-carte-2, var(--n-carte)); color: var(--n-encre-2);
+  box-shadow: inset 0 0 0 1px var(--n-bord); border-radius: inherit; }

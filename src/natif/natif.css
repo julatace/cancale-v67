@@ -465,6 +465,11 @@
      ne pousse ni l'un ni l'autre quand il paraît, et se coupe proprement s'il manque de place — centré sur l'écran, il
      passait sous le scanner (« Stocl », 390 px). */
   .n-barre-titre[data-n-titre-reduit] { grid-template-columns: auto minmax(0, 1fr) max-content; }
+  /* (8 déc., lot stock-400, maquette validée) Superposée : la barre ne prend que la place du haut de l'écran (zone sûre) — l'écran pose
+     SA tête dessous ; invisible et sans toucher en haut de page, opaque avec le petit titre une fois le grand titre passé. */
+  .n-barre-titre[data-n-superpose] { margin-bottom: calc(-1 * var(--n-h-barre)); pointer-events: none; background: linear-gradient(var(--n-fond), var(--n-fond)) top / 100% var(--n-haut-sur, 0px) no-repeat; }
+  .n-barre-titre[data-n-superpose]:not([data-n-reduit])::before, .n-barre-titre[data-n-superpose]:not([data-n-reduit])::after { opacity: 0; }
+  .n-barre-titre[data-n-superpose]:not([data-n-reduit]) > * { visibility: hidden; }
   .n-barre-titre[data-n-titre-reduit] > .n-barre-centre { grid-column: 2; min-width: 0; max-width: none; padding: 0 6px; overflow: hidden; pointer-events: none; }
   .n-barre-retour {
     appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 2px; min-width: var(--n-cible); min-height: var(--n-cible);

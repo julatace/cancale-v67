@@ -1795,7 +1795,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
     Icon, Photo: PhotoVinted, Mic: MicDictee, Feuille: SheetShell, dicteeOk: DICTEE_OK, mots: motsStock,
     nombres: { etat: lecture === undefined ? 'encours' : (aa && aa.su ? nAffiche : 'passu'), attente: lecture === undefined,
-      enLigne: aa && aa.su && !(aa.auMoins && nAffiche === 0) ? nAffiche : null, auMoins: !!(aa && aa.auMoins), rangees: nRangees },
+      enLigne: aa && aa.su && !(aa.auMoins && nAffiche === 0) ? nAffiche : null, auMoins: !!(aa && aa.auMoins), manque: aa && Array.isArray(aa.manque) ? aa.manque.map((x) => x.plateforme + ':' + x.raison).join(',') : '', rangees: nRangees },
     aRanger, meubles: meublesVus, ficheDe: (k) => ficheParCle[k] || null, cleDe: cleDeFiche, ouEst, estVendu,
     peutRanger: (k) => aRanger.some((f) => cleDeFiche(f) === k),
     occupee: (mid, i) => !!occupant(mid, i) || !!noteeIci(mid, i),

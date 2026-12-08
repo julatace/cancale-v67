@@ -29,5 +29,6 @@ export default {
   "s4.fermer": "Chiudi",
   "s4.qdn": "Stock: i tuoi ripostigli a colpo d'occhio",
   "s4.horsFiltre": "Occupato · altro sito",
-  "s4.aSortir": "Venduto · da togliere"
+  "s4.aSortir": "Venduto · da togliere",
+  "s4.cherche.place": "N°, modello, taglia"
 };

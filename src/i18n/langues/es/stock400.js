@@ -29,5 +29,6 @@ export default {
   "s4.fermer": "Cerrar",
   "s4.qdn": "Stock: tus almacenes de un vistazo",
   "s4.horsFiltre": "Ocupado · otro sitio",
-  "s4.aSortir": "Vendido · a sacar"
+  "s4.aSortir": "Vendido · a sacar",
+  "s4.cherche.place": "N.º, modelo, talla"
 };
