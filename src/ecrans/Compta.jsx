@@ -4360,7 +4360,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const declarer = qD ? { valeur: qD.valeur, partiel: !!qD.partiel, texte: qD.texte || null, note: qD.note || '', raison: qD.raison || '', periode: qD.periode || '', mois: P && Array.isArray(P.mois) ? P.mois.slice() : [] } : null;
   return <ArgentMoisV2Vue poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
     reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
-    allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
+    allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
     vendu={qV ? { valeur: qV.valeur, partiel: qV.partiel, note: qV.note, onClick: () => { if (onNav) onNav('stats'); } } : null}/>;
 }

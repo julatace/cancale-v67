@@ -441,6 +441,22 @@
      le rond filtre à droite (padding 14 20 8, 13/500 gris) ; les rangées = la rangée v3 (vignette 48 rayon 11, titre 15/600 sur une
      ligne, plaque N° et chiffres 12,5 gris sur la ligne du dessous, prix 15/600) ; sous la liste « 11 sans N° · 14 à confirmer · Régler › ». */
 :root body .vrm-main:not([data-espace="autres"]) .n-eg-tete[data-eg-tete-v3] { flex-direction: row !important; flex-wrap: nowrap !important; }
+  /* ARGENT, la v3 : UNE capsule (Vendu · Gagné · À déclarer · À venir) ; le segmenté des pages d'Argent n'est plus en tête de « Mois »
+     (ses pages sont la liste plate sous le panneau, src/natif/ecrans/ArgentMois.jsx) ; les cartes à 16 px des bords. */
+  :root body .vrm-main:not([data-espace="autres"]) .n-arg-nav[data-v2-argent-nav="resume"] { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-arg-pages-v3 { margin: 12px 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-panneau > :is(.n-carte, .n-groupe, .n-tuiles, div, section) { margin-left: 0 !important; margin-right: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-affiche { border-radius: 20px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent.vrm-finance-page { padding-top: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-tete:has(> .vrm-screen-head-sous > [data-v2-argent-nav="resume"]:only-child) { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-mois { margin-top: 0 !important; padding-top: 0 !important; row-gap: 14px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-mois > .n-arg-questions { margin-top: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .vrm-argent-partie { margin-top: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-affiche .n-arg-recu { padding: 18px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-affiche .n-arg-question { font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-affiche .n-arg-recu-n { font: 700 46px/52px var(--n-police) !important; letter-spacing: -1.5px !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-argent .n-arg-affiche .n-arg-recu-u { font: 600 24px/28px var(--n-police) !important; color: var(--n-v3-gris) !important; margin-left: 6px !important; }
+
   /* « En attente de publication » : la ligne d'alerte de la v3 (rayon 14, filet 1 px, 11 × 14), pas une carte. */
   :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] { margin: 0 16px 12px !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] > .n-groupe-carte { background: transparent !important; box-shadow: inset 0 0 0 1px var(--n-v3-bord) !important; border-radius: 14px !important; }

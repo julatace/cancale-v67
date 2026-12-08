@@ -28,6 +28,7 @@ import { AnneauObjectif, BarreChiffre, CouvertureBarre } from './ArgentVisuel.js
 import { useValeurQuiCompte } from '../useMouvement.js';   // (5 déc., lot animations) le chiffre qui compte   // (24 nov., visuel-argent) l'anneau, les barres
 import { useArrive, REVELE_PAS, REVELE_MAX } from '../Jeu.jsx';   // (24 nov.) « sans latence » : l'aide partagée (rien ne bouge si c'est déjà connu)
 const retard = (i) => Math.min(Math.max(0, i | 0), REVELE_MAX) * REVELE_PAS;
+import { ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';   // (8 déc., onglets v3) Statistiques · Déclarer · Factures en liste au téléphone
 import './argent.css';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 
@@ -125,7 +126,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 }
 
 export default function ArgentMois({ poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
-  vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, question: questionImposee = null }) {
+  vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, setQ] = React.useState(lireQuestion);
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -353,6 +354,12 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
       <Segmente libelle={tr('arq.libelle')} valeur={q} onChange={choisir} className="n-arg-questions"
         options={QUESTIONS_ARGENT.map((id) => ({ cle: id, libelle: tr('arq.q.' + id), attrs: { 'data-arg-q': id } }))}/>
       <div className="n-arg-col n-arg-panneau" data-arg-panneau-actif={q}>{panneau}</div>
+      {/* (8 déc., onglets v3) Au téléphone, la v3 n'a qu'une capsule (Vendu · Gagné · À déclarer · À venir) : les trois autres pages
+          d'Argent (le segmenté « Mois · Statistiques · Déclarer · Factures » d'avant) sont une liste plate sous le panneau. */}
+      {!ordi && (allerStats || allerDeclarer || allerFactures) ? <ListeGroupee plate className="n-arg-pages-v3" attrs={{ 'data-arg-pages-v3': '' }}>
+        {[['stats', allerStats, 'stats'], ['declarer', allerDeclarer, 'doc'], ['factures', allerFactures, 'doc']].filter(([, f]) => f).map(([id, f, ic]) => (
+          <LigneListe key={id} icone={<IconeV3 nom={ic}/>} titre={tr('v2.ar.seg.' + id)} fin="chevron" onClick={f} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>))}
+      </ListeGroupee> : null}
       <span hidden data-v2-argent-passu={faits.filter((f) => f.pasSu).map((f) => f.id).join(' ')}/>
     </section>
   );

@@ -54,6 +54,8 @@ const TRACES_V3 = {
   epingle: '<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   colis: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>',
   coche: '<path d="M5 12l5 5L20 7"/>',
+  stats: '<path d="M5 20V11M12 20V5M19 20v-7"/>',
+  doc: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
   scan: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M12 9v6M16 9v6"/>',
   maison: '<path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/>',
   imprimer: '<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>',
