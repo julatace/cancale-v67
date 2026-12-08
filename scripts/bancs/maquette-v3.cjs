@@ -57,7 +57,9 @@ const MAQUETTE = {
   ventes: {
     titres: [['Ventes'], ['.+', 0, 20]],
     boutons: [...TETE, MENU, ['.*(relues?|Pourquoi).*', 0, 1], ['À envoyer.*'], ['En route.*'], ['Toutes.*'], ['Annul.*'],
-      ['Imprimer.*', 0, 1], ['.+#.*', 0, 400], ['À régler et retours.*'], ...BARRE],
+      ['Imprimer.*', 0, 1], ['.+€.*', 0, 400], ['À régler et retours.*'],
+      // (le rappel « N sans bordereau » n'apparaît que s'il en manque : une ligne de données, sous « À régler et retours »)
+      ['# sans bordereau.*', 0, 1], ...BARRE],
     tuiles: [],
     photos: [0, 400],
   },
@@ -80,10 +82,12 @@ const MAQUETTE = {
   // Argent : Vendu · Gagné · À déclarer · À venir · « Combien j'attends » · En route / Livrée · À revenir · Disponible · Comptes ·
   // Gains et versements.
   argent: {
-    titres: [['Argent'], ['.+', 0, 6]],
-    boutons: [...TETE, MENU, ['Vendu'], ['Gagné'], ['À déclarer'], ['À venir'], ['À revenir.*'], ['Disponible.*'], ['Comptes.*'],
+    titres: [['Argent'], ['Combien j.attends.*']],
+    // le grand chiffre se touche (l'écran « À venir ») ; une tuile par étape qui porte de l'argent (En route, Livrée… selon les ventes)
+    boutons: [...TETE, MENU, ['Vendu'], ['Gagné'], ['À déclarer'], ['À venir'], ['(En attente|À venir|Combien).*', 0, 1],
+      ['(À envoyer|En route|Livrée|Versement|En cours).*', 0, 5], ['À revenir.*', 0, 1], ['Disponible.*'], ['Comptes.*'],
       ['Gains et versements.*'], ...BARRE],
-    tuiles: [['Combien j.attends', 0, 1], ['En route'], ['Livrée']],
+    tuiles: [],
     photos: [0, 0],
   },
 };

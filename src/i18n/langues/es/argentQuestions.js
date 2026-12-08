@@ -65,5 +65,6 @@ export default {
   "sg.rythme.aria": "Vendido este mes: {v}, {ecart} respecto al mes anterior el mismo día",
   "arq.venduEnCourt": "En {mois}",
   "arq.vsMoisCourt": "{pct} vs {mois}",
-  "arq.vsMoisMoinsCourt": "al menos {pct} vs {mois}"
+  "arq.vsMoisMoinsCourt": "al menos {pct} vs {mois}",
+  "arq.v3.aRevenir": {"one": "Por volver · {n} paquete", "other": "Por volver · {n} paquetes"}
 };

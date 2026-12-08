@@ -24,7 +24,7 @@ import { tr } from '../../i18n/index.js';
 import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente, Pourquoi } from '../index.js';
 import { attenteDe, attrsAttente, estLecture } from '../outils.js';
 import { AideArgent } from './AideArgent.jsx';
-import { AnneauObjectif, BarreChiffre, CouvertureBarre } from './ArgentVisuel.jsx';
+import { AnneauObjectif, BarreChiffre, CouvertureBarre, AVenirCartes } from './ArgentVisuel.jsx';
 import { useValeurQuiCompte } from '../useMouvement.js';   // (5 déc., lot animations) le chiffre qui compte   // (24 nov., visuel-argent) l'anneau, les barres
 import { useArrive, REVELE_PAS, REVELE_MAX } from '../Jeu.jsx';   // (24 nov.) « sans latence » : l'aide partagée (rien ne bouge si c'est déjà connu)
 const retard = (i) => Math.min(Math.max(0, i | 0), REVELE_MAX) * REVELE_PAS;
@@ -143,7 +143,8 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 }
 
 export default function ArgentMois({ poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
-  vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null }) {
+  vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
+  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, setQ] = React.useState(lireQuestion);
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -345,6 +346,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
   const pAttends = () => {
     const A = F.attente;
     const aV = A && !A.pasSu && A.cents !== '' ? Number(A.cents) / 100 : null;
+    if (!ordi && aVenirA !== undefined) return pAttendsV3(A, aV);
     return (<>
       <Carte className="n-arg-affiche" attrs={{ 'data-arg-panneau': 'attends' }}>
         <div className="n-arg-recu">
@@ -366,15 +368,64 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
     </>);
   };
 
+  // (8 déc., maquette v3 de Julien — « À venir » au téléphone) « Combien j'attends » : le grand chiffre, UNE barre par étape
+  // (sa légende), une tuile par étape (icône · étape · montant · N ventes), puis UNE liste : À revenir · Disponible · Comptes ·
+  // Gains et versements. Les mêmes sources (`liveStats.aVenir`, `F.dispo`, le total publié par Achats) : rien n'est recalculé.
+  // La barre et sa légende ont leur hauteur dès la 1re image (rien ne bouge quand les étapes arrivent).
+  const pAttendsV3 = (A, aV) => {
+    const pretA = !!aVenirA && !aVenirA.enCours;
+    const etapes = pretA ? (aVenirA.parEtape || []).filter((g) => g.n > 0) : [];
+    const tot = etapes.reduce((t, g) => t + (g.eur > 0 ? g.eur : 0), 0);
+    const P = aRevenirP;
+    const ic = (n) => <IconeV3 nom={n}/>;
+    const valRv = P === undefined || (P && !P.n) ? null : !P || P.eurC == null ? TIRET : P.pasSu ? tr('rv.auMoins', { m: montant(P.eurC / 100) }) : montant(P.eurC / 100);
+    const D = F.dispo;
+    return (<>
+      <Carte className="n-arg-affiche n-arg-attends-v3" attrs={{ 'data-arg-panneau': 'attends', 'data-arg-v3': '' }}>
+        <div className="n-arg-recu">
+          {tete('attends')}
+          <div className="n-arg-recu-ligne">
+            <Grand compte="avenir" valeur={aV} partiel={!!(A && A.auMoins)} montant={montant} raison={A ? A.sous : ''} onClick={A ? A.onClick : null} nomTouche={A && !A.pasSu ? `${A.l} : ${A.v}` : ''}
+              attrs={A ? { 'data-v2-argent-fait': 'attente', 'data-v2-argent-valeur': A.cents, 'data-v2-pas-su': A.pasSu ? '' : undefined, 'data-v2-argent-source': A.source || undefined } : null}/>
+          </div>
+          {A && A.pasSu ? <p className="n-arg-recu-note" data-arg-grand-note="">{A.sous || tr('v2.ar.pasSu')}</p> : null}
+          <div className="n-arg-etapes-v3" data-arg-etapes={pretA ? String(etapes.length) : ''} aria-hidden="true">
+            <span className="n-arg-etapes-barre">{etapes.map((g) => <span key={g.etape} className="n-arg-etape-part" data-etape={g.etape} style={{ flexGrow: tot > 0 ? Math.max(0.04, g.eur / tot) : 1 }}/>)}</span>
+            <span className="n-arg-etapes-legende">{etapes.map((g) => <span key={g.etape} className="n-arg-etape-lib" data-etape={g.etape}><i/>{tr('verre2.etape.' + g.etape)}</span>)}</span>
+          </div>
+        </div>
+      </Carte>
+      <AVenirCartes A={aVenirA} montant={montant} onOuvrir={ouvrirAVenir} Icon={Icon} sansTitre/>
+      <ListeGroupee className="n-arg-liste-v3" attrs={{ 'data-arg-liste-v3': '' }}>
+        {valRv != null ? <LigneListe icone={ic('repub')} titre={P ? tr('arq.v3.aRevenir', { n: P.n }) : tr('rv.titre')} valeur={valRv} fin="chevron" onClick={ouvrirARevenir || undefined}
+          attrs={{ 'data-rv-tuile': P ? 'lu' : 'passu', 'data-rv-eur': P && P.eurC != null ? String(P.eurC) : '', 'data-rv-n': P ? String(P.n) : '' }}/> : null}
+        {D ? <LigneListe icone={ic('euro')} titre={D.l} valeur={D.pasSu ? TIRET : D.v} fin="chevron" onClick={D.onClick || undefined}
+          attrs={{ 'data-v2-argent-fait': D.id, 'data-v2-argent-valeur': D.cents, 'data-v2-pas-su': D.pasSu ? '' : undefined }}/> : null}
+        {comptes ? <LigneListe icone={ic('personne')} titre={tr('arn.comptes')} valeur={comptes.texte} fin="chevron" onClick={comptes.onClick || undefined}
+          attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null}
+        {allerGains ? <LigneListe icone={ic('horloge')} titre={tr('ars.gr.gains')} fin="chevron" onClick={allerGains} attrs={{ 'data-arg-gains-v3': '' }}/> : null}
+      </ListeGroupee>
+    </>);
+  };
+
+  // (8 déc., maquette v3) « À venir » au téléphone : le détail d'Argent (Gains · Dépenses · Rapports, plus bas dans l'écran) se
+  // tait — « Gains et versements » de la liste y mène (il se rouvre). Un drapeau sur la partie d'Argent, pas de `:has`.
+  const racine = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const part = racine.current && racine.current.closest('[data-argent-vue]'); if (!part) return undefined;
+    if (!ordi && q === 'attends' && aVenirA !== undefined) part.setAttribute('data-arg-q-v3', 'attends'); else part.removeAttribute('data-arg-q-v3');
+    return () => part.removeAttribute('data-arg-q-v3');
+  }, [q, ordi, aVenirA !== undefined]);
   const panneau = q === 'gagne' ? pGagne() : q === 'declare' ? pDeclare() : q === 'attends' ? pAttends() : pVendu();
   return (
-    <section className="n-arg n-arg-mois n-arg-vx n-arg-quest" data-v2-argent-mois="" data-arg-vintex="" data-arg-question={q} aria-label={tr('v2.ar.seg.resume')}>
+    <section ref={racine} className="n-arg n-arg-mois n-arg-vx n-arg-quest" data-v2-argent-mois="" data-arg-vintex="" data-arg-question={q} aria-label={tr('v2.ar.seg.resume')}>
       <Segmente libelle={tr('arq.libelle')} valeur={q} onChange={choisir} className="n-arg-questions"
         options={QUESTIONS_ARGENT.map((id) => ({ cle: id, libelle: tr('arq.q.' + id), attrs: { 'data-arg-q': id } }))}/>
       <div className="n-arg-col n-arg-panneau" data-arg-panneau-actif={q}>{panneau}</div>
       {/* (8 déc., onglets v3) Au téléphone, la v3 n'a qu'une capsule (Vendu · Gagné · À déclarer · À venir) : les trois autres pages
           d'Argent (le segmenté « Mois · Statistiques · Déclarer · Factures » d'avant) sont une liste plate sous le panneau. */}
-      {!ordi && (allerStats || allerDeclarer || allerFactures) ? <ListeGroupee plate className="n-arg-pages-v3" attrs={{ 'data-arg-pages-v3': '' }}>
+      {/* (8 déc., maquette v3) « À venir » finit sur « Gains et versements » : ces trois pages restent sous Vendu, Gagné et À déclarer. */}
+      {!ordi && !(q === 'attends' && aVenirA !== undefined) && (allerStats || allerDeclarer || allerFactures) ? <ListeGroupee plate className="n-arg-pages-v3" attrs={{ 'data-arg-pages-v3': '' }}>
         {[['stats', allerStats, 'stats'], ['declarer', allerDeclarer, 'doc'], ['factures', allerFactures, 'doc']].filter(([, f]) => f).map(([id, f, ic]) => (
           <LigneListe key={id} icone={<IconeV3 nom={ic}/>} titre={tr('v2.ar.seg.' + id)} fin="chevron" onClick={f} attrs={{ 'data-arg-page-v3': id }} attrsCorps={{ 'data-section': id }}/>))}
       </ListeGroupee> : null}

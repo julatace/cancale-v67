@@ -588,3 +588,20 @@
 }
 }
 
+
+/* (8 déc., maquette v3 — Argent · « À venir » au téléphone) La barre des étapes (une part par étape, rayon plein) et sa légende,
+   à hauteur fixe dès la 1re image ; la liste À revenir · Disponible · Comptes · Gains et versements ; le détail d'Argent se tait
+   tant que « À venir » est choisi (drapeau `data-arg-q-v3` posé par ArgentMois, jamais un `:has`). */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root body .vrm-main .n-arg-etapes-v3 { display: block; margin-top: 18px; }
+  :root body .vrm-main .n-arg-etapes-barre { display: flex; gap: 4px; height: 8px; }
+  :root body .vrm-main .n-arg-etape-part { display: block; flex-basis: 0; min-width: 6px; height: 8px; border-radius: 4px; background: var(--n-v3-barre-trace, rgb(255 255 255 / .35)); }
+  :root body .vrm-main .n-arg-etape-part:first-child { background: var(--n-texte, #fff); }
+  :root body .vrm-main .n-arg-etapes-legende { display: flex; justify-content: space-between; gap: 8px; min-height: 20px; margin-top: 10px; font-size: 14px; line-height: 20px; color: var(--n-texte-2); white-space: nowrap; overflow: hidden; }
+  :root body .vrm-main .n-arg-etape-lib i { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; background: var(--n-v3-barre-trace, rgb(255 255 255 / .35)); }
+  :root body .vrm-main .n-arg-etape-lib:first-child i { background: var(--n-texte, #fff); }
+  :root body .vrm-main .n-arg-liste-v3 { margin-top: 12px; }
+  :root body .vrm-main [data-argent-vue][data-arg-q-v3="attends"] #compta-detail { display: none !important; }
+}
+}
