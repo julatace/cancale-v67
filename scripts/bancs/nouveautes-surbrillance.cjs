@@ -60,7 +60,7 @@ const sonde = (pg, id, cible) => pg.evaluate(([id, cible]) => {
   if (p) {
     const r = p.getBoundingClientRect(); const H = window.innerHeight, W = window.innerWidth;
     dedans = r.top >= 0 && r.top < H - 40 && r.left >= -1 && r.left < W && r.bottom > 0;
-    const s = getComputedStyle(p); style = { ow: s.outlineWidth, os: s.outlineStyle, oc: s.outlineColor, anim: s.animationName };
+    const s = getComputedStyle(p); style = { ow: s.outlineWidth, os: s.outlineStyle, oc: s.outlineColor, oo: s.outlineOffset, anim: s.animationName, dedans: p.hasAttribute('data-vrm-surbrillance-dedans') };
     // S6 · l'anneau se VOIT : son tour (décalage + épaisseur, ≥ 0 si dehors) n'est rogné par aucune carte (overflow).
     const tour = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
     style.coupe = [];
