@@ -505,3 +505,19 @@
 
 }
 }
+
+/* (8 déc., maquette B) « Nouveau » de la colonne latérale : la pilule pleine à l'encre (blanche la nuit), pleine largeur. */
+@layer vrm-v3 {
+:root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { background: var(--n-v3-actif) !important; background-image: none !important; color: var(--n-v3-sur-actif) !important; border-radius: 999px !important; box-shadow: none !important; }
+:root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus .n-laterale-plus-disque { color: inherit !important; }
+/* Le pied : une grille 2 × 2 de cases ÉGALES, bordées, 44 px (une cible au doigt), l'icône et son mot (Scanner, Montants,
+   Présenter, Aide). Sous 721 px de haut, la rangée unique d'avant reste (la liste garde toutes ses entrées). */
+@media (min-height: 721px) {
+  :root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { height: 40px !important; }
+  :root body .n-laterale-outils { gap: 6px !important; padding: 6px 2px 2px !important; }
+  :root body .n-laterale-outils > * { height: 44px !important; min-height: 44px !important; justify-content: center !important; padding: 0 8px !important;
+    border: 1px solid var(--n-v3-bord) !important; border-radius: 12px !important; background: transparent !important; }
+  :root body .n-laterale-outils > .vrm-hdr-sync { border: 0 !important; padding: 0 !important; }
+  :root body .n-laterale-outils .n-laterale-outil-mot { font: 500 13px/1.1 var(--n-police) !important; color: var(--n-v3-encre) !important; }
+}
+}

@@ -17,6 +17,9 @@
 :root body .av3-puce-forte { color: var(--n-v3-encre) !important; }
 :root body .av3-puce-point { width: 6px !important; height: 6px !important; border-radius: 50% !important; background: #1E9E55 !important; flex: none !important; }
 :root[data-theme="dark"] body .av3-puce-point { background: #3DD07A !important; }
+:root body button.av3-puce { min-height: 0 !important; margin: 0 !important; line-height: 1 !important; }
+:root body button.av3-puce::after { content: "" !important; position: absolute !important; inset: -10px -4px !important; }
+:root body .av3-puces-ordi button.av3-puce { height: 26px !important; }
 :root body .av3-puce-q { display: inline-grid !important; place-items: center !important; width: 15px !important; height: 15px !important; border-radius: 50% !important; border: 1px solid var(--n-v3-gt) !important; font-size: 9.5px !important; line-height: 1 !important; box-sizing: border-box !important; }
 :root body .av3-puce-pourquoi { margin: 0 0 14px !important; color: var(--n-v3-gris-2) !important; font: 400 15px/21px var(--n-police) !important; }
 
@@ -128,6 +131,7 @@
 }
 }
 
+@layer vrm-v3 {
 /* (8 déc., maquette iPhone de droite) Les plateformes ET « Comptes » sur UNE rangée qui défile, fondue à droite ; « Comptes · Tous »
    écrit (plus l'icône seule) ; 10 px d'air avant les compteurs. Seulement sous les puces d'Achats (`.av3-puces +`). */
 @media (max-width: 759px) {
@@ -140,8 +144,9 @@
   :root body .av3-puces + [data-achats-barre] .n-fsc-b :is(.n-fsc-ic, .n-fsc-chevron) { display: none !important; }
 }
 /* (8 déc., maquette B) UN SEUL bord à l'ordinateur : le titre, les plateformes, la barre d'outils, la liste et la colonne de droite
-   partent du même x (la marge de 16 px de la tête) et finissent au même x. */
+   partent du même x (celui de l'écran : la tête rend ses 16 px) et finissent au même x. */
 @media (min-width: 760px) {
-  :root body [data-achats-barre-fin] { padding-right: 16px !important; }
-  :root body .av3.av3-ordi { padding-inline: 16px !important; box-sizing: border-box !important; }
+  :root body [data-ach-titre-ordi-v3] { margin-inline: -16px !important; }
+  :root body [data-achats-barre-fin] > .n-fsc { padding-inline: 0 !important; }
+}
 }

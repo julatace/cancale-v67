@@ -22,6 +22,7 @@ import { tr, date as dateLangue } from '../../i18n/index.js';
 import { Pilule, PiluleMenu, IconeV3, ListeGroupee, LigneListe, LigneAlerte, Compteurs, Capsule } from '../v3.jsx';
 import { poserVueAchats } from '../../achats/vitrineRetraits.js';
 import { mentionVerif } from '../../retraitsVue.js';
+import { nomPlateforme } from '../../plateformes.js';
 import './achats-v3.css';
 
 const PAR_PAGE = 30;
@@ -91,7 +92,7 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, vi
 
   const vus = tuiles.filter(duSite);
   const mots = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const trouve = (t) => !mots.length || mots.every((m) => [t.titre, t.taille, t.num ? 'n°' + t.num : '', t.code, t.ligne && t.ligne.point && t.ligne.point.nom].join(' ').toLowerCase().includes(m));
+  const trouve = (t) => !mots.length || mots.every((m) => [t.titre, t.taille, t.num ? 'n°' + t.num : '', t.code, t.ligne && t.ligne.point && t.ligne.point.nom, t.site ? nomPlateforme(t.site) : ''].join(' ').toLowerCase().includes(m));
   const trier = (l) => [...l].sort((a, b) => (tri === 'prix-haut' ? (b.prixN ?? -1) - (a.prixN ?? -1) : tri === 'prix-bas' ? (a.prixN ?? Infinity) - (b.prixN ?? Infinity) : (b.t || 0) - (a.t || 0)));
   const route = trier(vus.filter((t) => (t.cat === 'route' || t.cat === 'confirmer') && trouve(t)));
   const relier = trier(vus.filter((t) => t.cat === 'relier' && trouve(t)));

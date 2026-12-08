@@ -80,7 +80,8 @@ export function ArgentARevenirCourt({ suivis, titreDe, lienDe, photoDe = () => '
     .sort((a, b) => (a.etat === 'rembourse') - (b.etat === 'rembourse') || (b.retourAt || 0) - (a.retourAt || 0));
   if (!vus.length) return null;
   const val = T.n ? (T.eurC == null ? '—' : T.pasSu ? tr('rv.auMoins', { m: euros(T.eurC) }) : euros(T.eurC)) : euros(T.revenus.eurC);
-  const sous = T.n ? tr('rv.sous', { n: T.n }) : tr('rv.recu');
+  // Au téléphone, UN colis : son état en clair (« Reparti chez le vendeur », la maquette) — la ligne tient sans être coupée.
+  const sous = T.n === 1 && !ordi ? tr('av3.rv.unReparti') : T.n ? tr('rv.sous', { n: T.n }) : tr('rv.recu');
   const premier = vus[0];
   let src = ''; try { src = photoDe(premier.o) || ''; } catch (_) { src = ''; }
   return (

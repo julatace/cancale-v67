@@ -33,5 +33,6 @@ export default {
   "v3.ach.relier": "Verknüpfen",
   "av3.pointsVoir": "Pakete dieses Punkts ansehen",
   "av3.rv.voir": "Rückfließendes Geld ansehen",
+  "av3.rv.unReparti": "Zurück an den Verkäufer",
   "av3.anciens.titre": "Abgeschlossene Rücksendungen",
 };

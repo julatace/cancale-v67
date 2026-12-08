@@ -33,5 +33,6 @@ export default {
   "v3.ach.relier": "Collega",
   "av3.pointsVoir": "Vedi i pacchi di questo punto",
   "av3.rv.voir": "Vedi i soldi da recuperare",
+  "av3.rv.unReparti": "Tornato al venditore",
   "av3.anciens.titre": "Resi conclusi",
 };

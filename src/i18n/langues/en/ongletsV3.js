@@ -33,5 +33,6 @@ export default {
   "v3.ach.relier": "Link",
   "av3.pointsVoir": "See this point’s parcels",
   "av3.rv.voir": "See money to come back",
+  "av3.rv.unReparti": "Sent back to the seller",
   "av3.anciens.titre": "Finished returns",
 };
