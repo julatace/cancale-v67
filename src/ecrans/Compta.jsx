@@ -4202,7 +4202,7 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
 //   · disponible et en attente : `valeurChiffre('dispo' | 'attente')` (le porte-monnaie lu, l'argent à venir) ;
 //   · les versements du mois : le livre des recettes (`recettesDe`, la lecture de « Registres »), daté au versement.
 // Rien n'est recalculé ; aucun chiffre n'est écrit deux fois sur l'écran.
-function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, depenses = null }) {
+function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = true, depenses = null }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const S = useSourcesCarte(liveStats || liveCoque);
   const { P } = usePrevisionUrssaf();
@@ -4279,7 +4279,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   // (21 nov., argent-vintex) « Comptes · N › » : la même règle qu'ArgentNav (`compteEcarte`), posée en rangée sur Mois.
   const comptesV = (() => {
     const liste = Array.isArray(accounts) ? accounts.filter((a) => a && a.vinted_user_id != null) : null;
-    if (!liste || !liste.length) return null;
+    // (8 déc., CI « rien ne bouge ») Tant que les comptes ne sont pas LUS, la rangée « Comptes » tient sa place (un squelette,
+    // jamais « 0 ») : elle arrivait après la carte et poussait « Statistiques » de 52 px. Lus et aucun ⇒ pas de rangée.
+    if (!liste || !liste.length) return comptesLus ? null : { dedans: null, texte: null, onClick: () => { if (onNav) onNav('vintedaccounts'); } };
     const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
     const dedans = liste.filter((a) => !compteEcarte(String(a.vinted_user_id), hAcc, panelOff || {})).length;
     return { dedans, texte: dedans === liste.length ? String(dedans) : `${dedans}/${liste.length}`, onClick: () => { if (onNav) onNav('vintedaccounts'); } };
@@ -5267,7 +5269,7 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
         {/* (17 nov., nouveau design · phase 2) Allumé : « Mois » (src/designV2/ArgentMois.jsx) à la place des réponses, de
             « À venir » et des six mois — qui restent MONTÉS, cachés (mêmes lectures, mêmes data-*). Éteint : rien ne change. */}
         {designV2 ? <ARegler onglet="argent" Icon={Icon}/> : null}
-        {designV2 ? <ArgentMoisV2 liveStats={liveStats} onNav={onNav} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts}
+        {designV2 ? <ArgentMoisV2 liveStats={liveStats} onNav={onNav} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} comptesLus={comptesLus}
           depenses={<DepensesMois etat={nuagePret ? 'lu' : 'encours'} moisLong={new Date().toLocaleDateString(localeCourante(), { month: 'long' })} chargesMois={{ total: chargesMois }}
           lignes={depensesDuMois(data, moisCle)} montant={fmt} onEnregistrer={enregistrerRapide} onRetirer={(id) => retirer('depenses', id)} onPhoto={(f) => compressImage(f, 1100, 0.7)} ouvrirDemande={demandeRapide}
           jamais={nuagePret && comptaVide(data)} onAucune={() => repondreSansDepenses(data, maj)}/>}/> : null}

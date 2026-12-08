@@ -45,7 +45,7 @@
   --n-v3-fond: #18181B;
   --n-v3-surface: linear-gradient(#25252A, #212125);
   --n-v3-relief: inset 0 1px 0 rgb(255 255 255 / .05);
-  --n-v3-heros: radial-gradient(120% 140% at 0 0, #2E2E35, #212125 60%);
+  --n-v3-heros: radial-gradient(120% 140% at 0 0, #2E2E31, #212125 60%);
   --n-v3-heros-relief: inset 0 1px 0 rgb(255 255 255 / .07);
   --n-v3-bord: #34343B;
   --n-v3-bord-pilule: #3A3A42;
@@ -63,12 +63,12 @@
   --n-v3-onglets: rgb(24 24 27 / .94);
   --n-v3-onglets-bord: #2A2A30;
   --n-v3-onglet: #8A8A92;             /* 5,1:1 sur la barre (4,12 avec #7A7A82 : banc accessibilite) */
-  --n-v3-onglet-actif: #2E2E35;
+  --n-v3-onglet-actif: #2E2E31;
   --n-v3-barre-trace: #5E5E66;
   --n-v3-split-2: #8E8E96;
   --n-v3-split-3: #4A4A52;
   --n-v3-puits: #232327;
-  --n-v3-code: #2E2E35;
+  --n-v3-code: #2E2E31;
 }
 
 @layer vrm-v3 {
@@ -582,9 +582,9 @@
    une rangée, un bouton dessinés sur `--n-carte` ou `--p-carte` prennent la surface v3 sans règle par écran. Banc onglets-v3 V13. */
 @media (max-width: 759px) {
   :root[data-theme="dark"] body .vrm-main, :root[data-theme="dark"] body .n-onglets, :root[data-theme="dark"] body .n-feuille {
-    --n-carte: #232327 !important; --n-carte-2: #2C2C32 !important; --n-bord: #34343B !important; --n-trait: #2E2E34 !important;
-    --p-carte: #232327 !important; --p-case: #2C2C32 !important; --fu-carte: #232327 !important; --fu-case: #2C2C32 !important;
-    --g-champ-fond: #2C2C32 !important; --n-curseur: #3A3A41 !important; --c3-capsule: rgb(35 35 39 / .94) !important;
+    --n-carte: #232327 !important; --n-carte-2: #2C2C2F !important; --n-bord: #343437 !important; --n-trait: #2E2E31 !important;
+    --p-carte: #232327 !important; --p-case: #2C2C2F !important; --fu-carte: #232327 !important; --fu-case: #2C2C2F !important;
+    --g-champ-fond: #2C2C2F !important; --n-curseur: #3A3A3E !important; --c3-capsule: rgb(35 35 39 / .94) !important;
     --pr-surface: #232327 !important; --v2-carte: #232327 !important; }
   /* Les gestes rapides d'une rangée d'Annonces (glissée vers la gauche) : les deux pans sur les plaques grises de la v3, plus l'ardoise. */
   :root[data-theme="dark"] body .vrm-main .n-ar-rapide { background: #3A3A3E !important; color: var(--n-v3-sur-plaque) !important; }   /* gris neutres (B − R < 6, V13) */
