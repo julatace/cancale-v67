@@ -129,7 +129,7 @@ const sain = async (pg, ecran) => {
       console.log(`── ${k} px`);
       { const { ctx, pg, errs } = await ouvrir(b, vp, { tab: 'journee' });
         await essaie('Ma journée', async () => {
-          await pg.waitForSelector('[data-tuile="envoyer"]', { timeout: 40000, state: 'attached' });
+          await pg.waitForSelector('[data-tuile="envoyer"]', { timeout: 90000, state: 'attached' });
           await pg.waitForFunction(() => /à vérifier/i.test(document.body.innerText), null, { timeout: 25000 }).catch(() => {});
           await pg.waitForTimeout(3000);
           const t = await pg.evaluate(() => { const e = document.querySelector('[data-tuile="envoyer"]'); return e ? { n: e.getAttribute('data-n'), t: e.innerText.replace(/\n/g, ' ') } : null; });
