@@ -4250,3 +4250,7 @@ paysage 1280 × 720, `createImageBitmap`/`drawImage` sur la vidéo espionnés) :
 - Banc : P9 resserré (filet = 1 px, opacité 20–50 %), P9b (pilule visible 34 px, ronde, 13 px, croix comprise), P12
   aucun décalage (vidéo, fenêtre, croix, pilules : mêmes boîtes 1,5 s après, et lampe + 2× allumés ; mesuré à la main,
   WebKit n'a pas l'API layout-shift). WebKit ne se télécharge toujours pas ici : la CI de la PR le lance.
+- La croix sortait de 2 px au-dessus de l'écran : la règle globale des croix « Fermer » (`src/styles-boutons.css` §3,
+  `margin: -8px !important`, spécificité d'id par `:not(#root)`) la touchait ; la croix du scanner (`.vrm-rtv-rond`) en
+  est exclue. Banc P10 rouge avant (t = −2), vert après. Mesures (Chromium, build `--minify false` faute de mémoire dans
+  le conteneur) : origin/main 22 ✅ 18 ❌ ; branche 40 ✅ 0 ❌.
