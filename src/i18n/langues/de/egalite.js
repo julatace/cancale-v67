@@ -130,5 +130,12 @@ export default {
   "egm.prixSites": "Preis überall",
   "egm.relierSurs": "Seitenübergreifend verknüpfen",
   "egm.avance": "Erweitert",
-  "egm.avanceSous": {"one": "{n} weitere Aktion", "other": "{n} weitere Aktionen"}
+  "egm.avanceSous": {"one": "{n} weitere Aktion", "other": "{n} weitere Aktionen"},
+  "egm.mini.titre": "Mindestpreis · {n} festzulegen",
+  "egm.mini.pasSu": "Mindestpreis · —",
+  "egm.mini.liste": "Liste",
+  "egm.mini.unParUn": "Einzeln",
+  "egm.mini.aConfirmer": {"one": "{n} zu bestätigen", "other": "{n} zu bestätigen"},
+  "egm.mini.pourquoi": "Warum",
+  "egm.mini.aConfirmerPourquoi": "Vor mehr als 24 h gelesen: weder gezählt noch aufgeführt. Öffne deinen Kleiderschrank auf vinted.fr, um sie neu zu lesen."
 };

@@ -362,6 +362,11 @@ export default {
   "prixMini.sousTitre": "Online without “Accept from”: their offers wait for you.",
   "prixMini.pasLues": "Listings not read: “—”. Open Vinted on your account.",
   "prixMini.toutes": "Every online listing has its minimum price.",
+  "prixMini.liste": "List",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.serie": "One by one",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.aConfirmer": "{n} to confirm: read over 24 h ago",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.ventesPasLues": "Sales not read: “—”.",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.modes": "Entry",   // (8 déc.) en ligne et invendues seulement
   "prixMini.sansNumero": "No No.",
   "prixMini.sansTitre": "Untitled",
   "prixMini.achatInconnu": "purchase not entered",
