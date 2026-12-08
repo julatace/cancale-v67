@@ -20,8 +20,9 @@ import { vuePilote, rebours, heureCourte, PILOTE_MAX } from './pilote.js';
 import './pilote.css';
 import { useOrdinateur } from '../natif/Coque.jsx';
 import FavorisTableau from './FavorisTableau.jsx';
+import { lazySur } from '../chargementSur.js';
 // (8 déc., ext. 5.580 `modelestirage`) SES modèles de messages (plusieurs, au hasard ; variables au curseur ; aperçu vrai).
-const ModelesFavoris = React.lazy(() => import('./ModelesFavoris.jsx'));
+const ModelesFavoris = lazySur(() => import('./ModelesFavoris.jsx'));   // un morceau qui rate : relancé, jamais un écran blanc (audit-ouverture)
 
 const PAGE = 40;
 const IcPause = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>;
