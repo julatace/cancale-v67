@@ -20,7 +20,8 @@
 //   C3 aucun défilement de côté ;
 //   C4 chaque cible au doigt de l'écran fait 44 px au moins (rangées, pilules, recherche, scan, ronds du titre) ;
 //   C5 le rangement ouvert : une place LIBRE ne porte aucun N° ;
-//   C6 la recherche d'un N° saute à SA paire : son rangement ouvert, SA case visée à l'écran ;
+//   C6 la recherche d'un N° saute à SA paire : son rangement ouvert, SA dizaine dépliée, SA case visée à l'écran ;
+//   C8 les dizaines : quelques-unes ouvertes au départ, chacune se replie / se déplie (tête 44 px), « Tout déplier / replier » ;
 //   C7 « N° à réécrire » : UNE ligne (≤ 64 px de haut) ;
 //   Q  aucune erreur de page ; l'affichage ne change ni une case ni un N°.
 // Rouge sur le build d'avant (aucune liste des rangements ; à 2 000 paires l'étagère en photos dessine tout).
@@ -134,6 +135,7 @@ async function ouvrir(b, port, base, { W, clair }) {
   const ctx = await b.newContext({ viewport: tel ? { width: W, height: 844 } : { width: W, height: 945 }, ...(tel ? { isMobile: NAVIGATEUR !== 'webkit' || true, hasTouch: true } : {}), deviceScaleFactor: tel ? 3 : 1, locale: 'fr-FR' });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  const etat = { crash: false }; pg.on('crash', () => { etat.crash = true; });
   const ROWS = [
     { id: 'main', data: base.main },
     { id: 'harvest_111_listings', data: { capturedAt: iso(AUJ - 3600e3), nItems: base.items.length, payload: { items: base.items.map((it) => (it.photo ? { ...it, photo: { url: it.photo.url.replace('PORT', port) } } : it)) } } },
@@ -170,7 +172,7 @@ async function ouvrir(b, port, base, { W, clair }) {
   } catch (_) {} }, { m: ROWS[0].data, clair });
   if (tel && NAVIGATEUR === 'chromium' && FREIN > 1) { try { const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: FREIN }); } catch (_) {} }
   await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
-  return { ctx, pg, errs, tel };
+  return { ctx, pg, errs, tel, etat };
 }
 
 // Les rangées visibles (rangements, sinon tout bloc de l'écran Stock) : leur place, image par image.
@@ -206,6 +208,7 @@ async function defiler(pg, tel) {
       for (const { W, clair } of essais) {
         const T = `${N} paires · ${W} ${clair ? 'clair' : 'sombre'}`;
         const r = await ouvrir(b, port, base, { W, clair }); const pg = r.pg;
+        try {
         const ls = (k) => pg.evaluate((k) => localStorage.getItem(k), k);
         const slots0 = await ls('vrm_slots'), num0 = await ls('vinted_annonce_numeros');
         const t0 = Date.now();
@@ -227,6 +230,7 @@ async function defiler(pg, tel) {
         dit(d.longues.every((x) => x <= 200) && d.ecartMax <= 200, `${T} : C2 — aucune tâche de plus de 200 ms pendant le défilement`, JSON.stringify({ longues: d.longues, ecartMax: d.ecartMax, fps: d.fps }));
         const q = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
         dit(q.sw <= q.iw, `${T} : C3 — aucun défilement de côté`, JSON.stringify(q));
+        dit(!r.etat.crash, `${T} : la page tient (aucun plantage)`, '');
         if (REPRO) { await r.ctx.close(); continue; }
 
         // R · la liste des rangements
@@ -267,16 +271,42 @@ async function defiler(pg, tel) {
         try { if (r.tel) await ligne.tap({ timeout: 5000 }); else await ligne.click({ timeout: 5000 }); } catch (_) {}
         await pg.waitForSelector(`[data-sm-zoom="${m0.id}"]`, { timeout: 8000 }).catch(() => {});
         await pg.waitForTimeout(600);
+        // C8 · les dizaines se replient et se déplient (une tête de 44 px, « Tout déplier / Tout replier »)
+        const etatP = () => pg.evaluate(() => { const ps = [...document.querySelectorAll('[data-s4-paquet]')]; return { n: ps.length, ouverts: ps.filter((p) => p.getAttribute('data-s4-paquet-ouvert') === '1').length,
+          places: document.querySelectorAll('[data-s4-place]').length, tetes: ps.map((p) => Math.round(p.querySelector('[data-s4-paquet-bouton]').getBoundingClientRect().height)).filter((h) => h < 44).length,
+          tout: (document.querySelector('[data-s4-tout]') || {}).getAttribute ? document.querySelector('[data-s4-tout]').getAttribute('data-s4-tout') : null }; });
+        const p0 = await etatP();
+        const fermeCle = await pg.evaluate(() => { const p = document.querySelector('[data-s4-paquet][data-s4-paquet-ouvert="0"]'); return p && p.getAttribute('data-s4-paquet'); });
+        let bascule = null;
+        if (fermeCle) {
+          const bt = pg.locator(`[data-s4-paquet-bouton="${fermeCle}"]`);
+          await bt.scrollIntoViewIfNeeded().catch(() => {}); if (r.tel) await bt.tap().catch(() => {}); else await bt.click().catch(() => {});
+          await pg.waitForTimeout(250);
+          const a = await pg.evaluate((k) => document.querySelector(`[data-s4-paquet="${k}"]`).getAttribute('data-s4-paquet-ouvert'), fermeCle);
+          if (r.tel) await bt.tap().catch(() => {}); else await bt.click().catch(() => {});
+          await pg.waitForTimeout(250);
+          const b2 = await pg.evaluate((k) => document.querySelector(`[data-s4-paquet="${k}"]`).getAttribute('data-s4-paquet-ouvert'), fermeCle);
+          bascule = a + b2;
+        }
+        const tout = pg.locator('[data-s4-tout]'); await tout.scrollIntoViewIfNeeded().catch(() => {});
+        if (r.tel) await tout.tap().catch(() => {}); else await tout.click().catch(() => {});
+        await pg.waitForTimeout(400); const p1 = await etatP();
+        if (r.tel) await tout.tap().catch(() => {}); else await tout.click().catch(() => {});
+        await pg.waitForTimeout(400); const p2 = await etatP();
+        const okP = p0.n > 3 && p0.ouverts >= 1 && p0.ouverts < p0.n && p0.tetes === 0 && bascule === '10' && p1.ouverts === p1.n && p1.tout === 'replier' && p2.ouverts === 0 && p2.places === 0 && p2.tout === 'deplier';
+        dit(okP, `${T} : C8 — les dizaines : quelques-unes ouvertes, chacune se replie et se déplie, « Tout déplier / Tout replier »`, JSON.stringify({ p0, bascule, p1, p2 }));
+        if (r.tel) await tout.tap().catch(() => {}); else await tout.click().catch(() => {});
+        await pg.waitForTimeout(400);
         const lib = await pg.evaluate((id) => {
           const z = document.querySelector(`[data-sm-zoom="${id}"]`); if (!z) return null;
-          const libres = [...z.querySelectorAll('[data-sm-cintre-libre], .sm-case:not([data-case-num]), [data-et-reste], .et-place.is-libre')];
+          const libres = [...z.querySelectorAll('[data-s4-libre], [data-sm-cintre-libre], .sm-case:not([data-case-num]), [data-et-reste], .et-place.is-libre')];
           return { n: libres.length, avecN: libres.filter((e) => /\d/.test(e.textContent || '') || e.querySelector('.n-plaque, .sm-n')).length };
         }, m0.id);
         dit(lib && lib.n > 0 && lib.avecN === 0, `${T} : C5 — le rangement ouvert : ses places libres ne portent aucun N°`, JSON.stringify(lib));
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-ouvert.png`) }).catch(() => {});
         // C6 · la recherche saute à la paire : un N° du dernier meuble
         const mz = base.meubles[base.meubles.length - 1];
-        const cible = Object.entries(base.slots).filter(([, s]) => s.m === mz.id).map(([n]) => n)[3];
+        const cible = Object.entries(base.slots).filter(([, s]) => s.m === mz.id).sort((a, b) => b[1].i - a[1].i).map(([n]) => n)[0]; // la DERNIÈRE place : sa dizaine est repliée par défaut
         await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
         await pg.waitForSelector('[data-sr-cherche]', { timeout: 30000 }).catch(() => {});
         await pg.waitForSelector('[data-s4-rangement], .et-meuble', { timeout: 30000 }).catch(() => {});
@@ -287,13 +317,16 @@ async function defiler(pg, tel) {
           const z = document.querySelector(`[data-sm-zoom="${id}"]`);
           const c = document.querySelector(`[data-sm-case="${id}:${i}"]`);
           const r = c && c.getBoundingClientRect();
-          return { ouvert: !!z, vise: !!(c && (c.getAttribute('data-vise') != null || c.matches('[data-sm-vise], .is-vise') || c.querySelector('[data-sm-vise]'))), visible: !!(r && r.bottom > 0 && r.top < innerHeight) };
+          const p = c && c.closest('[data-s4-paquet]'); return { ouvert: !!z, dizaine: p ? p.getAttribute('data-s4-paquet-ouvert') : null, vise: !!(c && (c.getAttribute('data-vise') != null || c.matches('[data-sm-vise], .is-vise') || c.querySelector('[data-sm-vise]'))), visible: !!(r && r.bottom > 0 && r.top < innerHeight) };
         }, { id: mz.id, i: base.slots[cible].i });
-        dit(saut.ouvert && saut.visible, `${T} : C6 — chercher N°${cible} ouvre ${mz.name} sur SA case, à l'écran`, JSON.stringify(saut));
+        dit(saut.ouvert && saut.visible && saut.dizaine === '1', `${T} : C6 — chercher N°${cible} ouvre ${mz.name}, SA dizaine dépliée, SA case à l'écran`, JSON.stringify(saut));
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-cherche.png`) }).catch(() => {});
         dit(!r.errs.length, `${T} : Q — aucune erreur de page`, JSON.stringify(r.errs.slice(0, 2)));
         dit(await ls('vrm_slots') === slots0 && await ls('vinted_annonce_numeros') === num0, `${T} : Q — l'affichage ne change ni une case ni un N°`, '');
-        await r.ctx.close();
+        } catch (e) {
+          dit(false, `${T} : la page tient (aucun plantage)`, (r.etat.crash ? 'PLANTAGE de la page' : '') + ' ' + String(e && e.message || e).split('\n')[0]);
+        }
+        await r.ctx.close().catch(() => {});
       }
     }
   } finally { await b.close(); srv.close(); }
