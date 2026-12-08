@@ -166,6 +166,8 @@
 /* (8 déc., CI) 44 au doigt MESURÉS sur le bouton : 6 px transparents dessus et dessous, le plein peint dans les 32 du milieu */
 :root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix::after { content: none !important; }
 :root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .n-segmente.vrm-cp-regles[data-v3-forme="capsule"] { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; height: auto !important; min-height: 0 !important; row-gap: 3px !important; border-radius: 22px !important; }   /* (8 déc., CI) la règle du prix mini : 5 cases sur deux lignes, dans leur boîte */
+:root body .n-segmente.vrm-cp-regles[data-v3-forme="capsule"] > .n-segmente-choix { margin: 0 !important; border-width: 0 !important; height: 44px !important; min-height: 44px !important; }
 :root body .n-segmente[data-v3-forme] > .n-segmente-choix :is(.n-segmente-libelle, .n-segmente-n) { color: inherit !important; }   /* (8 déc., CI) l'actif : son texte, jamais l'encre d'un autre calque (1,01:1) */
 :root body .n-segmente[data-v3-forme] .n-segmente-n { font-style: normal !important; opacity: .8 !important; font-size: 12px !important; font-weight: 400 !important; font-variant-numeric: tabular-nums !important; }
 :root body .n-segmente[data-v3-forme="pilules"] {

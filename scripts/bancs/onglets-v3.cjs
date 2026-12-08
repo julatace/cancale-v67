@@ -10,7 +10,7 @@
 //    même appareil émulé (390 × 844, tactile, échelle 3) avec la zone du haut de l'iPhone (47 px en haut, 34 en bas).
 //
 //  Vrai `dist/`, base INVENTÉE (design-passe + `_base-messages-stock`, rien de réel). Vues : 390 sombre, 390 clair, 1512
-//  sombre. Onglets : Aujourd'hui, Annonces, Ventes, Achats, Achats · À retirer, Argent. On juge par la GÉOMÉTRIE et des
+//  sombre, 1512 clair. Onglets : Aujourd'hui, Annonces, Ventes, Achats, Achats · À retirer, Argent. On juge par la GÉOMÉTRIE et des
 //  attributs (jamais un libellé) :
 //    V1 · rien ne bouge au chargement : la lecture de la base est TENUE ; les rectangles de la tête (barre, titre, icônes),
 //         de la barre d'onglets et de la première rangée de pilules / capsule sont relevés pendant l'attente, puis après la
@@ -23,6 +23,7 @@
 //    V4 · la gouttière de 16 px (390) ;
 //    V5 · cibles ≥ 44 × 44 au doigt (le dessin + sa zone ::after) : pilules, choix de capsule, icônes de la barre, onglets ;
 //    V6 · aucune transformation laissée par une animation (translate / scale ≠ 1) une fois l'écran posé ;
+//    V12 · le thème choisi tient du premier rendu à la fin (la racine ne porte jamais l'autre ; le fond de la page le suit) ;
 //    V7 · la pilule ou le choix ACTIF est plein d'encre (sombre : fond clair, texte foncé ; clair : l'inverse) ;
 //    V8 · la géométrie de la v3 : barre (titre 32/700 s’il tient, sinon 26 puis 21, jamais coupé, à 16 px, SUR la ligne des icônes de 36, écart 8, dernière à 16 px du
 //         bord) ; pilules 32 de haut, rondes, 6 px entre deux ; capsule 40 (choix 32) ; héros rayon 20 ; tuiles rayon 18 ;
@@ -42,7 +43,7 @@ const { lancer, estWebkit } = require('./_navigateur.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
 const ONGLETS = String(process.env.ONGLETS || 'journee,annonces,ventes,achats,retirer,argent').split(',').filter(Boolean);
-const VUES = String(process.env.VUES || '390-sombre,390-clair,1512-sombre').split(',').filter(Boolean);
+const VUES = String(process.env.VUES || '390-sombre,390-clair,1512-sombre,1512-clair').split(',').filter(Boolean);
 const HAUT = estWebkit ? 0 : 47, BAS = estWebkit ? 0 : 34;
 const URL_ONGLET = { journee: 'journee', annonces: 'annonces', ventes: 'ventes', achats: 'achats', retirer: 'achats', argent: 'compta' };
 const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
@@ -56,6 +57,11 @@ function sonde() {
       .observe({ type: 'layout-shift', buffered: true });
     S.mesure = true;
   } catch (_) { S.mesure = false; }
+  // V12 · le thème : chaque valeur que la racine a portée depuis le premier octet (un thème posé APRÈS la peinture,
+  // ou repris par une lecture du nuage, s'y voit — « clair » rendu sombre à 1512, 8 déc.)
+  S.themes = [];
+  try { const noter = () => { const v = document.documentElement.getAttribute('data-theme'); if (v && S.themes[S.themes.length - 1] !== v) S.themes.push(v); };
+    new MutationObserver(noter).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); noter(); } catch (_) {}
   const SEL = '.n-barre-titre, .n-barre-titre h1, .n-onglets, [data-n-rangee-pilules], .n-v3-capsule, .n-segmente';
   const tour = () => {
     if (S.fini) return;
@@ -346,6 +352,7 @@ async function allerRetirer(pg) {
           ['V9 une alerte = une ligne, aucun long paragraphe', r.alerte],
           ['V10 rien ne sort de la gouttière de 16', r.bord],
           ['V11 rangées et tuiles régulières', r.hauteurs],
+          ['V12 le thème choisi, du premier rendu à la fin', r.theme],
         ];
         for (const [quoi, l] of lignes) {
           const u = [...new Set(l)];

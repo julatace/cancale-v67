@@ -1874,7 +1874,7 @@ import { TOUTES as TOUTES_PLATEFORMES, nombresPlateformes, optionsPlateformes, c
 import { FiltreAchats, MorceauSite, useChoixAchats, poserVendeurAchats } from "./achats/FiltreAchats.jsx";   // (25 nov.) le filtre par plateforme d'Achats
 import VueAchats from "./achats/VueAchats.jsx";
 import PucesAchats from "./achats/PucesAchats.jsx";   // (8 déc., Achats v3) « ● À jour 13:52 » · « Données du … ? » sous le titre
-import { VueAchatsCapsule } from "./natif/ecrans/AchatsV3.jsx";   // (8 déc., Achats v3) « Photos · Liste » au bout de la rangée des plateformes (ordinateur)   // (6 déc.) « Photos · Liste » en haut d'Achats (on revient toujours à la liste)
+import { VueAchatsCapsule } from "./natif/ecrans/VueAchatsCapsule.jsx";   // (8 déc., Achats v3) « Photos · Liste » au bout de la rangée des plateformes (ordinateur)   // (6 déc.) « Photos · Liste » en haut d'Achats (on revient toujours à la liste)
 // (19 nov.) « VRM natif » : la coque (docs/design/NATIF.md)
 // (19 nov., « VRM natif ») `designV2/barre.jsx` n'est plus importé au démarrage (barre native) : seul Réglages le charge encore.
 import "./design/accessibilite.css";   // (17 nov.) audit WCAG 2.1 AA : focus double, encre claire sur le bleu, 44 px — `@layer vrm-a11y`, nommée AVANT vrm-verre (index.html)

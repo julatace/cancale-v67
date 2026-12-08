@@ -85,11 +85,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
 }
 
 // « Photos · Liste » à l'ordinateur : la capsule au bout de la rangée des plateformes (posée par la coque).
-export function VueAchatsCapsule() {
-  return <Capsule libelle={tr('av.vue.libelle')} valeur="photos" onChange={(v) => { if (v === 'liste') poserVueAchats('tableau'); }} className="av3-vue"
-    options={[{ cle: 'photos', libelle: tr('av.vue.photos'), attrs: { 'data-av-vue-choix': 'photos' } }, { cle: 'liste', libelle: tr('av.vue.liste'), attrs: { 'data-av-vue-choix': 'liste' } }]}
-    attrs={{ 'data-av-vue': 'photos' }}/>;
-}
+export { VueAchatsCapsule } from './VueAchatsCapsule.jsx';
 
 export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, vintedVu, groupesPoints, aRetirer, lignes, nomTransp, nomPoint, Logo,
   Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, rembourses = null, retirer = null }) {
