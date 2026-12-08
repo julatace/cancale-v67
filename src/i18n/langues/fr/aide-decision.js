@@ -11,7 +11,7 @@ export default {
   "ad.contre.prixPasSu": "prix de l’annonce pas lu",
   "ad.contre.histo": "Contre-offre",
   "ad.contre.confirmeTitre": "Faire une contre-offre tout seul ?",
-  "ad.contre.confirmeDesc": "Quand une offre est sous ton mini (et au-dessus de « Refuser sous »), VRM propose ton mini à l’acheteur, une seule fois, 3 à 20 minutes après l’avoir vue. Si l’acheteur la prend, la paire est vendue. Mêmes protections que l’acceptation : compte ouvert dans le navigateur, 50 actions par heure, pause si Vinted ralentit.",
+  "ad.contre.confirmeDesc": "Quand une offre est sous ton mini (et au-dessus de « Refuser sous »), VRM propose ton mini à l’acheteur, une seule fois, 3 à 20 minutes après l’avoir vue. Si l’acheteur la prend, l’article est vendu. Mêmes protections que l’acceptation : compte ouvert dans le navigateur, 50 actions par heure, pause si Vinted ralentit.",
   "ad.contre.confirmeOk": "Oui, contre-offre tout seul",
   "ad.reste.pasSu": "reste : —",
   "ad.reste.moyen": "reste {prix} par vente",

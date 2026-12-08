@@ -51,7 +51,7 @@ export function PartageAidant({ appel, vue, Bouton, Segmente }) {
           {E.liens.length && n ? <div style={{ marginTop: 10 }}><Bouton variante="secondaire" data-aidant-publier={n} occupe={occupe === 'publier'} disabled={!!occupe} onClick={() => faire('publier', { vue: v })}>{tr('aidant.reglage.publier', { n })}</Bouton></div> : null}
         </>
       )}
-      {erreur ? <p role="alert" data-aidant-erreur="" style={{ color: 'var(--vrm-warn, #B25000)' }}>{tr('aidant.reglage.erreur')}</p> : null}
+      {erreur ? <p role="alert" data-aidant-erreur="" style={{ color: 'var(--n-ambre)' }}>{tr('aidant.reglage.erreur')}</p> : null}
     </div>
   );
 }

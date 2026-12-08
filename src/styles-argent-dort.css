@@ -7,7 +7,7 @@
 .vrm-ad-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .vrm-ad-meuble { border-top: .5px solid var(--vrm-line, rgba(60, 60, 67, .18)); }
 .vrm-ad-ligne { all: unset; box-sizing: border-box; width: 100%; min-height: 52px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; cursor: pointer; }
-.vrm-ad-ligne:focus-visible { outline: 2px solid var(--vrm-accent, #0071E3); outline-offset: 2px; border-radius: 8px; }
+.vrm-ad-ligne:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 8px; }
 .vrm-ad-centre { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .vrm-ad-nom { font-size: 15px; font-weight: 600; color: var(--vrm-ink, #1D1D1F); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vrm-ad-sous { font-size: 13px; color: var(--vrm-muted, #6E6E73); font-variant-numeric: tabular-nums; }
