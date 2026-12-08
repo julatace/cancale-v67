@@ -98,7 +98,7 @@ async function publierMaintenant(f) {
   try { await f.ctx.miseEnLigneTick(); } catch (_) {}
   return (f.store.vrmRepubFins || {})['9101'] || null;
 }
-const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^vintex_/.test(p[0]));
+const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^repubpage_/.test(p[0]));
 
 (async () => {
   console.log('Q1–Q5 · le chemin de Vintex, par défaut');
@@ -117,10 +117,10 @@ const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^vintex_/.tes
   dit(Array.isArray(d.assigned_photos) && d.assigned_photos.map((p) => p.id).join(',') === '501,502' && d.assigned_photos.every((p) => JSON.stringify(Object.keys(p).sort()) === '["ai_detected","c2pa_read_error","digital_source_type","id","orientation"]'), 'Q2 brouillon : photos NEUVES dans l’ordre, forme longue de Vintex (id, orientation, ai_detected, c2pa_read_error, digital_source_type)', JSON.stringify(d.assigned_photos));
   const fd = f.j.vinted.filter((v) => /photos$/.test(v.chemin));
   dit(fd.length === 2 && fd.every((v) => /photo\[type\]/.test(String(v.corps)) || String(v.corps) === '[object FormData]'), 'Q2 photos : multipart (FormData), une requête par photo', JSON.stringify(fd.map((v) => String(v.corps).slice(0, 40))));
-  const pv = pauses(f).map((p) => p[0].slice(7));
+  const pv = pauses(f).map((p) => p[0].slice(10));
   const plage = { attributs: [150, 260], premierePhoto: [400, 650], photo: [900, 1400], brouillon: [650, 950], suppression: [200, 340], completion: [150, 260], verifier: [8500, 11500] };
   dit(pv.join(',') === 'attributs,premierePhoto,photo,brouillon,suppression', 'Q3 les pauses mesurées chez Vintex, aucune en plus : attributs, 1re photo, entre deux photos, brouillon, suppression (+0,26 s)', pv.join(','));
-  dit(pauses(f).every(([q, ms]) => { const p = plage[q.slice(7)]; return p && ms >= p[0] && ms <= p[1]; }), 'Q3 chaque pause dans SA plage mesurée (photo 0,9–1,4 s ; suppression 0,2–0,34 s)', JSON.stringify(pauses(f)));
+  dit(pauses(f).every(([q, ms]) => { const p = plage[q.slice(10)]; return p && ms >= p[0] && ms <= p[1]; }), 'Q3 chaque pause dans SA plage mesurée (photo 0,9–1,4 s ; suppression 0,2–0,34 s)', JSON.stringify(pauses(f)));
   const job = Object.values(f.store.vrmRepubAttente || {})[0] || {};
   const dms = Number(job.du) - t0;
   dit(job.chemin === 'requetes' && dms >= 0.8 * 15 * 60000 - 5000 && dms <= 1.2 * 15 * 60000 + 5000, 'Q4 mise en ligne planifiée à SON délai : 15 min par défaut, tiré entre 80 et 120 %', `du-t0=${Math.round(dms / 1000)} s chemin=${job.chemin}`);
@@ -129,12 +129,12 @@ const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^vintex_/.tes
   dit(seq(f) === 'LMW', 'Q1 après le délai : relecture du brouillon → completion → relecture du dressing', seq(f));
   const cc = corpsDe(f, /completion$/) || {}, dc = cc.draft || {};
   dit(dc.id === 88001 && cc.push_up === false && cc.parcel === null && typeof cc.upload_session_id === 'string' && cc.upload_session_id.length > 8 && Array.isArray(dc.assigned_photos) && dc.assigned_photos.length === 2 && dc.assigned_photos.every((p) => JSON.stringify(Object.keys(p).sort()) === '["id","orientation"]'), 'Q2 completion : draft.id = le brouillon, photos {id, orientation}, parcel null, push_up false', JSON.stringify(cc).slice(0, 300));
-  dit(pauses(f).map((p) => p[0].slice(7)).join(',') === 'completion,verifier', 'Q3 completion +0,2 s, dressing relu ~10 s après, rien de plus', JSON.stringify(pauses(f)));
+  dit(pauses(f).map((p) => p[0].slice(10)).join(',') === 'completion,verifier', 'Q3 completion +0,2 s, dressing relu ~10 s après, rien de plus', JSON.stringify(pauses(f)));
   dit(fin && fin.etape === 'fait' && fin.nouvelId === '88001', 'Q5 « fait » : la nouvelle annonce VUE dans le dressing', JSON.stringify(fin));
   // Q3 deux passages : des délais différents (au hasard).
   { const g = monter(); await republier(g); const a1 = pauses(f).concat(pauses(g)).map((p) => p[1]); const h = monter(); await republier(h);
     const x = pauses(g).map((p) => p[1]).join(','), y = pauses(h).map((p) => p[1]).join(',');
-    dit(x && y && x !== y && new Set(pauses(g).filter((p) => p[0] === 'vintex_photo').concat(pauses(h).filter((p) => p[0] === 'vintex_photo')).map((p) => p[1])).size === 2, 'Q3 deux republications ⇒ des délais différents (tirés au hasard)', `${x} | ${y}`); void a1;
+    dit(x && y && x !== y && new Set(pauses(g).filter((p) => p[0] === 'repubpage_photo').concat(pauses(h).filter((p) => p[0] === 'repubpage_photo')).map((p) => p[1])).size === 2, 'Q3 deux republications ⇒ des délais différents (tirés au hasard)', `${x} | ${y}`); void a1;
     const d1 = Object.values(g.store.vrmRepubAttente || {})[0], d2 = Object.values(h.store.vrmRepubAttente || {})[0];
     dit(d1 && d2 && Math.abs((d1.du - d2.du)) > 1000, 'Q4 deux délais de mise en ligne différents (jamais deux fois le même)', `${d1 && d1.du} ${d2 && d2.du}`); }
   { const g = monter(); const rr = await republier(g, { delaiPublication: 3 }); const jb = Object.values(g.store.vrmRepubAttente || {})[0] || {}; const ms = Number(jb.du) - Date.now();

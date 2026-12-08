@@ -21289,7 +21289,7 @@ const DELAI_PUBLICATION_DEFAUT = 15;   // minutes — le délai affiché par Vin
 async function pauseRepubPage(quoi, uid) {
   const p = PAUSES_REPUB_PAGE[quoi] || [300, 600];
   const ms = Math.round(p[0] + Math.random() * (p[1] - p[0])) * (await facteurPrudence(uid));
-  try { if (Array.isArray(globalThis.__vrmPausesVues)) globalThis.__vrmPausesVues.push(['vintex_' + quoi, ms]); } catch (_) {}
+  try { if (Array.isArray(globalThis.__vrmPausesVues)) globalThis.__vrmPausesVues.push(['repubpage_' + quoi, ms]); } catch (_) {}
   return new Promise((ok) => setTimeout(ok, ms));
 }
 // SON délai avant la mise en ligne (minutes, 0–240) tiré au hasard entre 80 % et 120 % — jamais deux fois le même.
