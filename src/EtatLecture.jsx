@@ -78,12 +78,12 @@ export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 
         const a = c > 0 ? t.slice(0, c).replace(/[\s\u00a0]+$/, '') : p > 0 ? t.slice(0, p) : t;
         const geste = etat.cle === 'jamais' || (etat.cle === 'panne' && (etat.type === 'ventes' || etat.type === 'achats'));
         return <>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'space-between' }}>
-            <b style={{ fontWeight: 600 }} data-etat-lecture-raison="">{a}</b>
-            {geste ? <Actions elements={[{ cle: 'ouvrir-vinted', icone: <Glyphe nom="link" taille={18}/>, libelle: tr('lecture.ouvrir'),
+          <span style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between' }}>
+            <b style={{ fontWeight: 600, minWidth: 0 }} data-etat-lecture-raison="">{a}</b>
+            {geste ? <Actions attrs={{ style: { padding: 0, flexShrink: 0 } }} elements={[{ cle: 'ouvrir-vinted', icone: <Glyphe nom="link" taille={18}/>, libelle: tr('lecture.ouvrir'),
               onClick: () => { try { window.open('https://www.vinted.fr/', '_blank', 'noopener'); } catch (_) {} } }]}/> : null}
           </span>
-          {a !== t ? <Pourquoi attrs={{ 'data-etat-lecture-geste': '' }}>{t}</Pourquoi> : null}
+          {a !== t ? <Pourquoi attrs={{ 'data-etat-lecture-geste': '', style: { padding: 0 } }}>{t}</Pourquoi> : null}
         </>; })()}
     </div>
   );

@@ -184,7 +184,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
           </div>
           {/* (8 déc., moins-de-phrases — « le moins de phrases possible ») « En décembre » à l'écran ; la règle (« au jour de la vente ») sous « Pourquoi ? ». */}
           <p className="n-arg-recu-note" data-arg-grand-note="">{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : tr('arq.venduEnCourt', { mois: moisLong }) + (vendu && vendu.note && !vendu.partiel ? ' · ' + vendu.note : '')}</p>
-          {vv == null ? null : <Pourquoi attrs={{ 'data-arg-vendu-pourquoi': '' }}>{tr('arq.venduEn', { mois: moisLong })}</Pourquoi>}
+          {vv == null ? null : <Pourquoi attrs={{ 'data-arg-vendu-pourquoi': '', style: { padding: 0 } }}>{tr('arq.venduEn', { mois: moisLong })}</Pourquoi>}
         </div>
         {(() => {
           // (5 déc., Argent lisible) L'écart au MÊME MOMENT du mois d'avant (src/argentComparaison.js) ; pas comparable ⇒ rien.

@@ -130,11 +130,11 @@ export default function AchatsPlus({ achats = [], carte = null, achatParTx = new
   const groupes = useMemo(() => groupesMemeAnnonce(carte), [carte]);
   const nListe = listePropre(liste).length;
   return (
-    <section className="vrm-pour-acheter" data-pour-acheter="" aria-label={tr('plus.achats.titre')}>
+    <section className="vrm-pour-acheter" data-pour-acheter="" aria-label={tr('plus.achats.titre')} style={{ marginTop: 24 }}>
       {/* (8 déc., moins-de-phrases — Julien : « le moins de phrases possible ») le titre « Pour mieux acheter » et les sous-titres
           qui expliquaient (« Tes vendeurs et ce qu’ils rapportent », « Modèles, tailles, prix maximum ») sont retirés : le libellé
           de chaque ligne suffit ; le nombre reste. Le titre reste pour le lecteur d'écran (aria-label). */}
-      <div className="vrm-plus-groupe" style={{ marginTop: 24 }}>
+      <div className="vrm-plus-groupe">
         {groupes.length ? <Ligne titre={tr('plus.double.ligne')} sous={pl('plus.double.sous', groupes.length)} geste valeur={String(groupes.length)} onClick={() => setFeuille('doubles')} data-achats-doubles={String(groupes.length)}
           photo={undefined}/> : null}
         <button type="button" className="vrm-ui-ligne" data-achats-carnet="" onClick={() => setFeuille('carnet')}>
