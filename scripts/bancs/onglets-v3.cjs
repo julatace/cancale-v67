@@ -52,7 +52,7 @@ function sonde() {
   const S = window.__v3 = { cls: 0, sources: [], sauts: [], prec: null, fini: false };
   try {
     new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue; S.cls += e.value;
-      if (S.sources.length < 8) for (const s of e.sources || []) { const n = s.node; S.sources.push((n && n.nodeType === 1 ? (n.className && typeof n.className === 'string' ? n.tagName.toLowerCase() + '.' + n.className.split(' ')[0] : n.tagName.toLowerCase()) : n ? '#texte' : '?') + ` ${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}`); } } })
+      if (S.sources.length < 8) for (const s of e.sources || []) { const n = s.node; S.sources.push((n && n.nodeType === 1 ? (n.className && typeof n.className === 'string' ? n.tagName.toLowerCase() + '.' + n.className.split(' ')[0] : n.tagName.toLowerCase()) : n ? '#texte' : '?') + ` ${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}` + (Math.round(s.previousRect.x) !== Math.round(s.currentRect.x) || Math.round(s.previousRect.width) !== Math.round(s.currentRect.width) ? ` (x ${Math.round(s.previousRect.x)}→${Math.round(s.currentRect.x)}, l ${Math.round(s.previousRect.width)}→${Math.round(s.currentRect.width)})` : '') + (n && n.nodeType === 1 && n.textContent ? ` « ${n.textContent.trim().slice(0, 20)} »` : '')); } } })
       .observe({ type: 'layout-shift', buffered: true });
     S.mesure = true;
   } catch (_) { S.mesure = false; }
@@ -175,6 +175,14 @@ function juger({ W, sombre, onglet }) {
     if (actif && !p.matches('.n-v3-grand')) {
       const ok = plein && c && (sombre ? lum(b) > 0.75 && lum(c) < 0.1 : lum(b) < 0.05 && lum(c) > 0.75);
       if (!ok) out.encre.push({ quoi: nom(p), fond: plein ? cs.backgroundColor : 'aucun' });
+      // (8 déc., revue de Julien) le TEXTE de l'actif, pas seulement le bouton : un libellé qui garde l'encre d'un autre calque
+      // (« Toutes » noir sur noir au clair) est illisible. Chaque élément qui porte du texte, contraste ≥ 4,5 sur le plein.
+      if (plein) for (const t of [p, ...p.querySelectorAll('*')]) {
+        if (![...t.childNodes].some((x) => x.nodeType === 3 && /\S/.test(x.nodeValue)) || !vis(t)) continue;
+        const ct = rgba(getComputedStyle(t).color);
+        const ratio = ct ? (Math.max(lum(b), lum(ct)) + 0.05) / (Math.min(lum(b), lum(ct)) + 0.05) : 0;
+        if (!ct || ratio < 4.5) out.encre.push({ quoi: nom(p) + ' › ' + nom(t), fond: `texte ${getComputedStyle(t).color} sur ${cs.backgroundColor} (${ratio.toFixed(2)}:1)` });
+      }
     } else if (!actif && !p.matches('.n-v3-grand') && plein && (sombre ? lum(b) > 0.5 : lum(b) < 0.1)) out.encre.push({ quoi: nom(p), fond: 'encre au repos' });
   }
   // V6 · transformations laissées
@@ -190,6 +198,13 @@ function juger({ W, sombre, onglet }) {
     }
   }
   // V8 · la géométrie de la v3
+  // (8 déc.) Le DESSIN d'un contrôle (la géométrie de la v3), pas sa cible au doigt : un rond de 36 tracé par `::before` dans un
+  // bouton de 44, une pilule de 32 peinte dans la boîte de remplissage d'un bouton de 44 (bords transparents de 6).
+  const dessin = (b) => { const r = b.getBoundingClientRect(); const cs = getComputedStyle(b), sb = getComputedStyle(b, '::before');
+    if (sb.content && sb.content !== 'none' && sb.position === 'absolute' && parseFloat(sb.borderTopWidth) > 0) { const i = (k) => parseFloat(sb[k]) || 0; return { left: r.left + i('left'), right: r.right - i('right'), top: r.top + i('top'), bottom: r.bottom - i('bottom'), width: r.width - i('left') - i('right'), height: r.height - i('top') - i('bottom') }; }
+    const w = (k) => (/^rgba\(0, 0, 0, 0\)$|transparent/.test(cs[k + 'Color']) ? parseFloat(cs[k + 'Width']) || 0 : 0);
+    const t = w('borderTop'), bo = w('borderBottom'), l = w('borderLeft'), ri = w('borderRight');
+    return { left: r.left + l, right: r.right - ri, top: r.top + t, bottom: r.bottom - bo, width: r.width - l - ri, height: r.height - t - bo }; };
   const ecart = (quoi, v, attendu, tol = 1) => { if (v == null || Math.abs(v - attendu) > tol) out.geo.push(`${quoi} ${v == null ? '—' : Math.round(v * 10) / 10} (v3 ${attendu})`); };
   if (tel) {
     if (!barre) out.geo.push('aucune barre du haut');
@@ -204,7 +219,7 @@ function juger({ W, sombre, onglet }) {
         const ics = [...barre.querySelectorAll('.n-barre-droite button')].filter(vis);
         if (!ics.length) out.geo.push('aucune icône dans la barre');
         else {
-          const ri = ics.map((b) => b.getBoundingClientRect());
+          const ri = ics.map(dessin);
           for (const q of ri) { ecart('icône : côté', q.width, 36, 0.6); ecart('icône : haut', q.height, 36, 0.6); }
           ecart('icônes : centre / titre', (ri[0].top + ri[0].bottom) / 2 - (r.top + r.bottom) / 2, 0, 2.5);
           for (let i = 1; i < ri.length; i++) ecart('icônes : écart', ri[i].left - ri[i - 1].right, 8, 0.6);   // (8 déc.) 8, pas 6 : les zones de 44 ne se chevauchent pas
@@ -217,9 +232,9 @@ function juger({ W, sombre, onglet }) {
     if (tb && vis(tb)) { const r = tb.getBoundingClientRect(); ecart('barre d’onglets : haut', r.height - BAS_RENDU(), 50, 1); ecart('barre d’onglets : bas', innerHeight - r.bottom, 0, 0.6);
       const a = tb.querySelector('.n-onglet[aria-current="page"] .n-onglet-icone'); if (a) { const q = a.getBoundingClientRect(); ecart('onglet actif : largeur', q.width, 56, 1); ecart('onglet actif : haut', q.height, 34, 1); } }
     const pil = [...main.querySelectorAll('.n-v3-pilules > .n-v3-pilule')].filter(vis);
-    for (const p of pil.slice(0, 6)) { const r = p.getBoundingClientRect(); ecart('pilule : haut', r.height, 32, 0.6); ecart('pilule : rayon', parseFloat(getComputedStyle(p).borderTopLeftRadius) >= 16 ? 16 : 0, 16, 0); }
+    for (const p of pil.slice(0, 6)) { const r = dessin(p); ecart('pilule : haut', r.height, 32, 0.6); ecart('pilule : rayon', parseFloat(getComputedStyle(p).borderTopLeftRadius) >= 16 ? 16 : 0, 16, 0); }
     const rg = [...main.querySelectorAll('.n-v3-pilules')].filter(vis)[0];
-    if (rg) { const ps = [...rg.children].filter(vis); for (let i = 1; i < Math.min(ps.length, 4); i++) ecart('pilules : écart', ps[i].getBoundingClientRect().left - ps[i - 1].getBoundingClientRect().right, 6, 0.6);
+    if (rg) { const ps = [...rg.children].filter(vis); for (let i = 1; i < Math.min(ps.length, 4); i++) ecart('pilules : écart', dessin(ps[i]).left - dessin(ps[i - 1]).right, 6, 0.6);
       if (ps[0]) ecart('pilules : première à gauche', ps[0].getBoundingClientRect().left + (rg.scrollLeft || 0), 16, 0.6); }
     const cap = [...main.querySelectorAll('.n-v3-capsule')].find(vis);
     if (cap) { ecart('capsule : haut', cap.getBoundingClientRect().height, 40, 0.6); const c = cap.querySelector('[aria-checked="true"]'); if (c) ecart('capsule : choix', c.getBoundingClientRect().height, 32, 0.6); }
@@ -242,7 +257,7 @@ function juger({ W, sombre, onglet }) {
     // V10 · la gouttière, pour TOUT bloc peint ou cerclé
     for (const el of main.querySelectorAll('*')) {
       if (out.bord.length > 8) break; if (!vis(el) || defileCote(el) || el.closest('.n-barre-titre, .n-onglets, [role="dialog"], .n-feuille')) continue;
-      const r = el.getBoundingClientRect(); if (r.width < 40 || r.height < 20 || r.width >= innerWidth - 1) continue;
+      const r = dessin(el); if (r.width < 40 || r.height < 20 || r.width >= innerWidth - 1) continue;   // (8 déc.) ce qui est PEINT, pas les bords transparents d'une cible de 44
       const cs = getComputedStyle(el); if (!peint(cs) && !borde(cs)) continue;
       if (r.left < 15.4 || r.right > innerWidth - 15.4) out.bord.push(`${nom(el)} ${Math.round(r.left)}/${Math.round(innerWidth - r.right)}`);
     }

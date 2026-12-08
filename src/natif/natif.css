@@ -769,6 +769,13 @@
   .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus-disque { width: 20px; height: 20px; background: transparent; }
   /* La liste qui défile (fenêtre basse) le DIT : un fondu de 16 px au bas de la liste, jamais une entrée coupée net. */
   .n-laterale-liste::after { content: ''; position: sticky; bottom: 0; display: block; height: 16px; margin-top: -16px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--n-laterale, var(--n-carte))); }
+  /* (8 déc., CI) Sous 961 px de haut, « Nouveau » reste à droite de la marque : la colonne entière se voit sans défiler à 900 px
+     (banc navigation-tache J). */
+  @media (max-height: 960px) {
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete { flex-wrap: nowrap; }
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { order: 1; flex: 0 0 auto; height: 32px; padding: 0 12px; }
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-reduire { order: 2; }
+  }
   /* Fenêtre basse (Safari en demi-écran, ~1000 × 650) : tout se serre d'un cran, la liste entière se voit ou presque. */
   @media (max-height: 820px) {
     .n-laterale { padding-block: 8px; }

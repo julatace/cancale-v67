@@ -522,7 +522,7 @@
 :root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus .n-laterale-plus-disque { color: inherit !important; }
 /* Le pied : une grille 2 × 2 de cases ÉGALES, bordées, 44 px (une cible au doigt), l'icône et son mot (Scanner, Montants,
    Présenter, Aide) ; « Nouveau » en pleine largeur au-dessus de 820 px de haut. Sous 721 px de haut, la rangée unique d'avant reste (la liste garde toutes ses entrées). */
-@media (min-height: 821px) {
+@media (min-height: 961px) {
   :root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { height: 40px !important; }
 }
 @media (min-height: 721px) {
@@ -532,4 +532,15 @@
   :root body .n-laterale-outils > .vrm-hdr-sync { border: 0 !important; padding: 0 !important; }
   :root body .n-laterale-outils .n-laterale-outil-mot { font: 500 13px/1.1 var(--n-police) !important; color: var(--n-v3-encre) !important; }
 }
+}
+
+@layer vrm-v3 {
+/* (8 déc., CI et revue) Ventes · « Toutes » au téléphone : UN conteneur. Le cadre gris d'avant (`.vrm-toutes-liste`) entourait la
+   liste groupée (carte blanche) : deux bords. Le cadre s'efface, la liste groupée reste la seule carte. */
+:root body .vrm-main:not([data-espace="autres"]) .vrm-toutes-liste { background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+}
+@layer vrm-v3 {
+/* (8 déc., CI) Le rond « Filtrer » au bout de l'en-tête d'Annonces : sa cible de 44 déborde de 6 à droite du dessin ; la rangée
+   s'étend d'autant (le rond reste à sa place, rien ne dépasse la rangée). */
+:root body .n-v3-entete-action.n-ad-tete-v3 { margin-right: -6px !important; }
 }
