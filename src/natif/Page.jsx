@@ -166,7 +166,10 @@ function useTitreReduit(refBarre, refTitre) {
       // Un écran d'avant (pas de grand titre natif : un repère) pose son propre titre dessous : le petit titre attend ~48 px de défilement.
       // (8 déc.) Le grand titre de l'écran lui-même (`superpose`) : le petit titre paraît quand il est passé sous la barre.
       const marge = cible && !titreEcran && !cible.classList.contains('n-grand-titre') ? 48 : 0;
-      const reduit = !!cible && cible.getBoundingClientRect().bottom <= bas - marge;
+      // (8 déc.) Superposée : la barre (invisible) couvre le haut de l'écran ; le petit titre attend que le grand titre de l'écran soit
+      // SORTI par le haut (sinon la barre opaque le cachait dès la page ouverte).
+      const haut0 = titreEcran ? barre.getBoundingClientRect().top + (parseFloat(getComputedStyle(barre).paddingTop) || 0) + 4 : 0;
+      const reduit = !!cible && (titreEcran ? cible.getBoundingClientRect().bottom <= haut0 : cible.getBoundingClientRect().bottom <= bas - marge);
       const defileur = barre.closest('.n-coque-ecran, .n-poussee, .n-feuille-corps');
       // (20 nov.) À l'ordinateur, c'est parfois un ancêtre plus haut qui défile (`.vrm-main`) : le premier ancêtre défilé compte.
       let haut = defileur && defileur.scrollHeight > defileur.clientHeight + 1 ? defileur.scrollTop : (window.scrollY || 0);

@@ -211,7 +211,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
         {sites.map((o) => {
           if (o.pasLu) return (
             <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fsc-site={o.cle} data-fsc-paslu="1" data-fp-site={o.cle} data-fp-paslu="1" role="note" aria-label={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}>
-              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span></span>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span></span>
             </span>
           );
           const on = choixSites.includes(o.cle);

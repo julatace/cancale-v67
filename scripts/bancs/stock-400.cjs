@@ -157,6 +157,8 @@ async function ouvrir(b, port, base, { W, clair, tenir = null }) {
     { id: 'harvest_111_orders_sold', data: { capturedAt: iso(AUJ - 3600e3), payload: { my_orders: [] } } },
     { id: 'lbc_listings', data: { items: base.lbcItems, lectures: {} } },
     { id: 'lbc_ventes', data: { ventes: {} } },
+    // (8 déc.) Vestiaire LU (vide) : chaque site est lu, « Paires » est exact (un site pas lu ⇒ « — », jamais « 400+ »).
+    { id: 'vc_listings', data: { items: {}, liens: {}, capturedAt: iso(AUJ - 3600e3), complet: true } },
   ];
   ROWS[0].data = JSON.parse(JSON.stringify(base.main).replace(/localhost:PORT/g, 'localhost:' + port));
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
@@ -324,7 +326,7 @@ async function defiler(pg, tel) {
         dit(ne && ne.h <= 64 && ne.n === '3', `${T} : C7 — « N° à réécrire » : une ligne d'alerte`, JSON.stringify(ne));
         // ── (8 déc., retour du coordinateur : « le réel diffère encore de la maquette ») ──
         // Lecture d'une couleur calculée : [r, g, b] et sa luminance (0 noir … 1 blanc).
-        const LUM = `const lum = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; const [r, g, b, a] = m[1].split(',').map((x) => parseFloat(x)); if (a === 0) return null; return { r, g, b, l: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 }; };`;
+        const LUM = `globalThis.lum = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; const [r, g, b, a] = m[1].split(',').map((x) => parseFloat(x)); if (a === 0) return null; return { r, g, b, l: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 }; };`;
         await pg.evaluate(() => { const e = document.querySelector('.vrm-main'); if (e) e.scrollTop = 0; scrollTo(0, 0); }); await pg.waitForTimeout(300);
         // C12 · UNE tête : le grand titre « Stock » et trois ronds au trait (inventaire, +, Messages) ; la barre de la coque n'y montre
         // ni « ‹ Menu » ni icônes ; un seul grand titre visible ; rien ne se chevauche ni n'est coupé.

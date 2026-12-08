@@ -110,7 +110,7 @@
 /* La recherche juste sous la tête : un champ rond au trait (« N°, modèle, taille ») et le rond du scanner. */
 .sm-ecran[data-s4-ecran] .sr-cherche-ligne { position: static; margin: 6px 0 10px; gap: 4px; }
 .sm-ecran[data-s4-ecran] .sr-cherche { min-height: 44px; border-radius: 22px; background: transparent; box-shadow: inset 0 0 0 1px var(--n-bord); color: var(--n-encre); }
-:root:root:root:root:root:root:root:root body .sm-ecran[data-s4-ecran] .sr-cherche input.sr-champ { min-height: 42px !important; height: 42px; font-size: 15px; color: var(--n-encre) !important; }
+:root:root:root:root:root:root:root:root body .sm-ecran[data-s4-ecran] .sr-cherche input.sr-champ { min-height: 44px !important; height: 44px; font-size: 15px; color: var(--n-encre) !important; }
 .sm-ecran[data-s4-ecran] .sr-cherche-ic { width: 38px; }
 .sm-ecran[data-s4-ecran] .sr-cherche-ligne .s4-rond-tete { margin-right: -4px; }
 
