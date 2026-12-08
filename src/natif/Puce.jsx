@@ -8,15 +8,16 @@
 // de 16 px facultative ; la pilule choisie est PLEINE à l'encre (--n-pilule-actif / --n-sur-pilule-actif, 600). Jetons --n-*
 // seulement, aucun orange. La classe de l'écran (ex. `n-ad-puce`) ne règle plus que la mise en page.
 //   <Puce presse={on} icone={<Icon name="filter" size={16}/>} onClick={…}>Récents</Puce>
+// `tuile` : un compteur qu'on touche (nombre + mot, ex. les statuts du Stock) garde le dessin de son écran, pas la pilule.
 //   <Puce menu attrs={{ 'aria-haspopup': 'dialog' }} onClick={…}>Comptes</Puce>
 import React from 'react';
 import { cx } from './outils.js';
 import { Glyphe } from './icones.jsx';
 import './contour.css';
 
-export function Puce({ presse, actif = false, icone = null, menu = false, onClick, className = '', attrs = null, children }) {
+export function Puce({ presse, actif = false, tuile = false, icone = null, menu = false, onClick, className = '', attrs = null, children }) {
   return (
-    <button type="button" className={cx('n-contour', actif && 'is-actif', className)} aria-pressed={presse === undefined ? undefined : (presse ? 'true' : 'false')}
+    <button type="button" className={cx(!tuile && 'n-contour', actif && 'is-actif', className)} aria-pressed={presse === undefined ? undefined : (presse ? 'true' : 'false')}
       data-n-puce="" onClick={onClick} {...(attrs || {})}>
       {icone ? <span className="n-contour-icone" aria-hidden="true">{icone}</span> : null}
       {children}

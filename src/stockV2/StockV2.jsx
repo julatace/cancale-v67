@@ -754,7 +754,7 @@ function Statuts({ n, statut, setStatut }) {
   return (
     <div className="et-statuts-c"><div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut}>
       {STATUTS.map((k) => (
-        <Puce key={k} className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]) }}>
+        <Puce key={k} tuile className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]) }}>
           <span className="et-statut-n">{nombre(n[k])}</span><span className="et-statut-l" data-ton={k}>{tr('et.statut.' + k)}</span>
         </Puce>))}
     </div></div>
