@@ -8,8 +8,11 @@
 // la photo de SA fiche. Deux fiches au même N° (deux paires sous un N°, §5) : ni titre ni
 // photo (mieux vaut un blanc qu'un faux). Jamais un prix, un compte, un pseudo.
 // ══════════════════════════════════════════════════════════════════════════
+import { cleNum } from '../api/_lib/numerotation.js';
+
 const str = (v) => String(v == null ? '' : v).trim();
-const cleDefaut = (n) => { const s = str(n).toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s; };
+// L'identité d'un N° est LA règle partagée (§5, « B007 » = « B7 ») : jamais une copie locale.
+const cleDefaut = (n) => cleNum(n);
 const urlPhoto = (p) => (typeof p === 'string' ? p : p && typeof p === 'object' ? str(p.url || p.full_size_url || (Array.isArray(p.thumbnails) && p.thumbnails[0] && p.thumbnails[0].url)) : '');
 
 // stock : [{ numero, lieu }] ; fiches : { [idAnnonce]: { numero, title, photo } } ; rend { items }.

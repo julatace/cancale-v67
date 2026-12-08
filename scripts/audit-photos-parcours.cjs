@@ -25,7 +25,9 @@ const MUTS = {
   'photos-supposees': ['src/enAttente/parcours.js', 'photos: photosConnues(x, nPhotos) > 0 || reconnue === true || !!x.posteAt,', 'photos: true,'],
   'ordre-change': ['src/enAttente/parcours.js', "export const ETAPES = Object.freeze(['photos', 'numero', 'infos', 'achat', 'publier']);", "export const ETAPES = Object.freeze(['numero', 'photos', 'infos', 'achat', 'publier']);"],
   'frise-pas-rendue': ['src/enAttente/EnAttente.jsx', "<Frise parcours={parcours} onEtape={onEtape} attrs={{ 'data-ea-parcours': f.numero }}/>", ''],
-  'achat-autre-chemin': ['src/enAttente/EnAttente.jsx', 'onMini={onMini} onRelier={relierAchat} onDelier={onDelier}/>', 'onMini={onMini} onRelier={null} onDelier={onDelier}/>'],
+  'achat-autre-chemin': ['src/enAttente/EnAttente.jsx', 'onMini={onMini} onRelier={() => ouvrirRelier(f)} onDelier={onDelier}/>', 'onMini={onMini} onRelier={null} onDelier={onDelier}/>'],
+  // (8 déc., lot G) l'étape Achat qui ne mène plus au chemin de la rangée (`ouvrirRelier(f)`) doit rougir aussi.
+  'frise-autre-chemin': ['src/enAttente/EnAttente.jsx', 'const relierAchat = () => ouvrirRelier(f);', 'const relierAchat = () => {};'],
 };
 
 if (process.argv.includes('--prouve')) {
@@ -80,7 +82,9 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const ea = sansCommentaires(lire('src/enAttente/EnAttente.jsx'));
   dit(/<Frise parcours=\{parcours\} onEtape=\{onEtape\}/.test(ea), 'C1 la frise est rendue dans la fiche');
   dit(/pastilleSous=\{<Pastilles parcours=\{parcoursDe\(f\)\}\/>\}/.test(ea), 'C1 les pastilles sont rendues sur chaque rangée du dossier');
-  dit(/onRelier=\{relierAchat\}/.test(ea) && /cle === 'achat' && relierAchat/.test(ea), 'C1 l\'étape Achat ouvre le même relier que la rangée du bloc');
+  // (8 déc., lot G) La règle, pas l'orthographe : la rangée du bloc ET l'étape Achat passent par `ouvrirRelier(f)` (le câblage
+  // direct de la rangée est celui qu'exige aussi audit-relier-attente D1).
+  dit(/const relierAchat = \(\) => ouvrirRelier\(f\);/.test(ea) && /onRelier=\{(?:relierAchat|\(\) => ouvrirRelier\(f\))\}/.test(ea) && /cle === 'achat' && relierAchat/.test(ea), 'C1 l\'étape Achat ouvre le même relier que la rangée du bloc');
   dit(/<Apercu /.test(ea), 'C1 l\'aperçu de l\'annonce est rendu');
   console.log(`\n${ok} ✅  ${ko} ❌`);
   process.exit(ko ? 1 : 0);

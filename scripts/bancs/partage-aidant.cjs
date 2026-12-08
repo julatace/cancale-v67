@@ -9,6 +9,7 @@
 //   · AUCUN prix, pseudo, adresse dans la page ; aucune requête d'écriture, aucune autre route ;
 //   · lien expiré ou révoqué (410) ⇒ « Ce lien n'est plus valable » (pas de liste) ;
 //   · panne (503) ⇒ « Réessayer » ; cibles ≥ 44 px, aucun débordement, aucune erreur.
+require('./_garde-reseau.cjs');   // (8 déc., lot G) la garde réseau posée par le banc LUI-MÊME : rien ne joint un vrai serveur
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const fs = require('fs'), http = require('http');
