@@ -493,7 +493,6 @@ sans la fonction.
 - **7 déc. · Kops automatique, états exacts, e-mail relié, petite « VRM Kops » en secours, ext. 5.577.0** · `2026-12-07-kops-tout-capter.md` · geste : 5.577, VRM-Kops, « Autoriser ».
 - **7 déc. · Republier comme Vintex, ext. 5.576.0** : requêtes de la page par défaut, options et délais de Vintex au hasard · `2026-12-07-republier-vintex.md` · geste : installer 5.576.0.
 - **7 déc. · Éditer les annonces comme Vintex, ext. 5.575.0** : titre, description, prix, taille, en place par les requêtes de la page · `2026-12-07-modifier-annonce-vintex.md` · geste : installer 5.569.0.
-- **7 déc. · Annonces disparues → Republiée ?** (suggestion, relié seulement sur son Oui) · PR #1847 · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
