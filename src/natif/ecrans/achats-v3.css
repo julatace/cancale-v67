@@ -148,7 +148,7 @@
   :root body .vrm-achats[data-achats-v3] .av3 { padding-bottom: 0 !important; }
   :root body .vrm-achats[data-achats-v3] .av3-bas { padding-top: 12px !important; }
   :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources { margin: 0 !important; padding: 0 !important; }
-  @media (min-width: 760px) { :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources > .n-carte { margin: 0 0 12px !important; } }
+  @media (min-width: 760px) { :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources > .n-carte { margin: 0 0 12px !important; } :root body .vrm-achats[data-achats-v3] .vrm-pour-acheter-bloc { margin: 0 !important; } }
 }
 
 @layer vrm-v3 {
@@ -166,7 +166,7 @@
 /* (8 déc., maquette B) UN SEUL bord à l'ordinateur : le titre, les plateformes, la barre d'outils, la liste et la colonne de droite
    partent du même x (celui de l'écran : la tête rend ses 16 px) et finissent au même x. */
 @media (min-width: 760px) {
-  :root body [data-ach-titre-ordi-v3] { margin-inline: -16px !important; }
+  :root body [data-ach-titre-ordi-v3] { margin-inline: -16px !important; width: calc(100% + 32px) !important; max-width: none !important; box-sizing: border-box !important; }
   :root body [data-achats-barre-fin] > .n-fsc { padding-inline: 0 !important; }
 }
 }
