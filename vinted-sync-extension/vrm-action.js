@@ -247,6 +247,24 @@
   .fav-e[data-e="deja"]::before { content: ''; width: 11px; height: 9px; border-radius: 3px 3px 3px 1px; box-shadow: inset 0 0 0 1.5px currentColor; }
   .fav-e[data-e="annule"]::before { content: '×'; box-shadow: none; width: auto; height: auto; font: 700 13px/1 var(--vu-police); }
   .fav-l[data-e="cours"] { background: var(--n-carte, #2E3339); border-radius: 12px; padding-inline: 8px; }
+  /* 5.583 (Julien, 8 déc. : « sobre, pas de texte ») : l'état d'une ligne est UNE icône (le mot reste pour le lecteur d'écran et
+     au survol) ; « Envoyé » est la coche FORTE avec son heure, « Déjà contacté » la coche GRISE discrète ; ⟳ à vérifier, ⏸ en
+     pause, ✕ pas parti. Toucher la ligne montre la raison (une ligne). */
+  .fav-e .lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fav-e { min-width: 26px; justify-content: center; padding: 0 8px; }
+  .fav-e[data-e="envoye"]::before { display: inline; content: '✓'; box-shadow: none; width: auto; height: auto; font: 800 13px/1 var(--vu-police); }
+  .fav-e[data-e="envoye"] .h { font: 600 12px/1 var(--vu-police); font-variant-numeric: tabular-nums; }
+  .fav-e[data-e="deja"] { box-shadow: none; background: rgb(244 244 245 / .06); padding: 0; width: 26px; }
+  .fav-e[data-e="deja"]::before { content: '✓'; width: auto; height: auto; border-radius: 0; box-shadow: none; font: 600 12px/1 var(--vu-police); opacity: .7; }
+  .fav-e[data-e="verifier"]::before { content: '⟳'; font: 700 13px/1 var(--vu-police); }
+  .fav-e[data-e="pas"]::before { content: '✕'; font: 700 11px/1 var(--vu-police); }
+  .fav-e[data-e="saute"]::before { content: '↷'; font: 700 12px/1 var(--vu-police); }
+  .fav-e[data-e="pause"]::before { content: '⏸'; box-shadow: none; width: auto; height: auto; font: 600 11px/1 var(--vu-police); }
+  .fav-e[data-e="attente"] { box-shadow: none; padding: 0; width: 26px; }
+  .fav-l { cursor: pointer; }
+  .fav-l .lr { display: none; }
+  .fav-l[data-ouvert] .lr { display: block; }
+  .fc-fin { display: inline-flex; align-items: center; gap: 4px; color: var(--n-encre-2, #A8B1AC); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { .segs i[data-s="cours"], .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { animation: none; } }
 </style><div class="vu-racine" data-racine data-theme="sombre"></div>`;
   U.monter(ombre);
@@ -548,13 +566,15 @@
     }
     return out;
   }
+  const favOuverts = new Set();   // 5.583 : les lignes touchées (la raison montrée), gardées d'un rendu à l'autre
   function favLigneHtml(g) {
     const x = g.x, e = g.e;
-    const raison = x.r && RAISONS_FAV.includes(x.r) && !['envoye', 'cours', 'attente', 'pause', 'deja'].includes(e) ? T('fa_r_' + x.r) : '';
+    const raison = e === 'deja' ? T('fa_l_deja') : x.r && RAISONS_FAV.includes(x.r) && !['envoye', 'cours', 'attente', 'pause'].includes(e) ? T('fa_r_' + x.r) : '';
     const sous = [g.n > 1 ? T('fp_personnes', { n: g.n }) : '', g.offre ? T(g.offre === g.n ? 'fp_avec_offre' : 'fp_avec_offre_n', { n: g.offre }) : '', raison].filter(Boolean).join(' · ');
-    return `<li class="fav-l" data-e="${e}" data-fav-ligne="${esc(x.id || '')}" data-fav-n="${g.n}">${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy">` : '<span class="ph" aria-hidden="true"></span>'}`
+    const lab = T(e === 'pause' ? 'fp_l_pause' : 'fa_l_' + e);
+    return `<li class="fav-l" data-e="${e}" data-fav-ligne="${esc(x.id || '')}" data-fav-n="${g.n}"${favOuverts.has(String(x.id || '')) ? ' data-ouvert' : ''}>${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy">` : '<span class="ph" aria-hidden="true"></span>'}`
       + `<span class="lw"><span class="lt"><span class="ltt">${esc(x.titre || T('fa_article'))}</span>${g.n > 1 ? ` <span class="fx" data-fav-fois="${g.n}">×${g.n}</span>` : ''}</span>${sous ? `<span class="lr"${raison ? ` data-fav-raison="${esc(x.r)}"` : ''}>${esc(sous)}</span>` : ''}</span>`
-      + `<span class="fav-e" data-e="${e}">${e === 'envoye' ? '<span aria-hidden="true">✓</span>' : ''}${esc(T(e === 'pause' ? 'fp_l_pause' : 'fa_l_' + e))}</span></li>`;
+      + `<span class="fav-e" data-e="${e}" title="${esc(lab)}" aria-label="${esc(lab)}" role="img">${e === 'envoye' && Number(x.at) > 0 ? `<span class="h" aria-hidden="true">${esc(hm(Number(x.at)))}</span>` : ''}<span class="lab">${esc(lab)}</span></span></li>`;
   }
   // ⚠️ 5.517 (Julien, 3 déc., capture : une vignette grise vide et « Article » pendant l'arrêt) : l'article montré est celui que le
   //    fond a posé (`a.item`) s'il est CONNU (titre ou photo) ; sinon celui de la rangée en cours, puis de la première qui attend
@@ -567,6 +587,13 @@
   }
   // La fin, dite selon SA cause (jamais « terminé » pour un arrêt).
   const finTitreFav = (a) => { const r = String((a.fin && a.fin.raison) || 'fini'); return r === 'fini' ? 'fa_fin' : r === 'arret' || r === 'tout_arrete' ? 'fa_fin_arret' : r === 'travail_ferme' ? 'fa_fin_onglet' : 'fa_fin_interrompu'; };
+  // 5.583 (Julien, 8 déc. : « l'envoi automatique mieux ») : le reste et l'heure de fin ESTIMÉE (publiés par le fond), en chiffres.
+  function finEstHtml(a) {
+    const n = Number(a && a.reste), t = Number(a && a.finEstimee);
+    if (!(n > 0) || !(t > Date.now() - 60000)) return '';
+    const lab = T('fa_reste_fin', { n, h: hm(t) });
+    return `<span class="fc-fin" data-fav-reste="${n}" data-fav-fin-estimee="${t}" title="${esc(lab)}" aria-label="${esc(lab)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span aria-hidden="true">${n} · ~${esc(hm(t))}</span></span>`;
+  }
   function favHtml(a, fin) {
     const l = favLignes(a), c = favCompte(l), it = favArticle(a, l), total = l.length, enPause = !fin && !!pauseDe(a);
     const faits = c.envoye + c.deja + c.saute + c.pas + c.verifier, pc = total ? 100 * faits / total : 0;
@@ -593,7 +620,7 @@
       : parAutre ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol || filePause === 'apres' ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>${esc(filePause === 'apres' ? T('fa_pause_apres') : T('fp_mettre_pause'))}</button>`;
     return `<div class="voile fav" data-action-plein data-action-fav data-lot="${esc(lotDe(a))}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
       + favCoursHtml(a, it)
-      + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${total && U.segs ? U.segs(total - (Number(c.reste) || 0), total) : ''}${total ? U.barre(pc) : ''}</div>${liste}`
+      + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${finEstHtml(a)}${total && U.segs ? U.segs(total - (Number(c.reste) || 0), total) : ''}${total ? U.barre(pc) : ''}</div>${liste}`
       + `<div data-essai-zone>${essaiHtml(a)}</div>`
       + `<div class="gestes${gestes ? '' : ' seul'}">${gestes}<button class="vu-btn vu-sec" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button></div>`
       + `</div></div>`;   // 5.554 (« même pas de texte explicatif ») : plus de phrase « La page Vinted est bloquée… » en pied
@@ -621,6 +648,7 @@
     try { const b = racine.querySelector(focus ? `[${focus}]` : (fin ? '[data-fav-fermer]' : '[data-pause-apres], [data-fav-reprendre], [data-arreter]')); if (b && (focus || !racine.contains(ombre.activeElement))) b.focus({ preventScroll: true }); } catch (_) {}
     minuter();
     brancher();
+    racine.querySelectorAll('.fav-l[data-fav-ligne]').forEach((li) => li.addEventListener('click', () => { const id = li.getAttribute('data-fav-ligne') || ''; if (favOuverts.has(id)) { favOuverts.delete(id); li.removeAttribute('data-ouvert'); } else { favOuverts.add(id); li.setAttribute('data-ouvert', ''); } }));
     const fe = racine.querySelector('[data-fav-fermer]');
     if (fe) fe.addEventListener('click', () => { favFerme = lot; try { sessionStorage.setItem('vrm_fav_ferme', lot); } catch (_) {} action = null; finA = 0; reduit = false; rendre(); });
     const rp = racine.querySelector('[data-fav-reprendre]');

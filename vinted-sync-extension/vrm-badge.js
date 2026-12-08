@@ -1108,6 +1108,7 @@ function vrmVerifVisible(sel) {
   .et6.et6i svg { flex: none; }
   .et6.et6i[data-statut="envoye"], .et6.et6i[data-statut="offre"] { background: var(--n-carte-2); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord, var(--n-trait)); }
   .et6.et6i[data-statut="deja"] { background: transparent; color: var(--n-encre-2); font-weight: 500; box-shadow: inset 0 0 0 1px var(--n-bord, var(--n-trait)); }
+  .et6.et6i.et6-coche { width: 26px; padding: 0; justify-content: center; box-shadow: none; background: color-mix(in srgb, var(--n-encre-2) 10%, transparent); opacity: .8; }
   .cel6 .ev6v6 { display: inline-flex; align-items: center; height: 22px; margin: 0 0 0 6px; padding: 0 8px; border-radius: 6px; vertical-align: middle; font: 500 12px/22px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); box-shadow: inset 0 0 0 1px var(--n-bord, var(--n-trait)); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .cel6 .ev6l { display: block; margin: 5px 0 0 2px; font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .cel6 .ev6l .ev6h { color: var(--n-encre); font-weight: 600; }
@@ -3202,7 +3203,9 @@ function vrmVerifVisible(sel) {
     //    lui seul — le même chemin, les mêmes gardes ; rien ne part sans « Confirmer l'envoi ».
     // ⚠️ 5.554 (Julien : « même pas de texte explicatif ») : des DONNÉES seulement — « ✓ Envoyé · 09:57 » et la plaque « version 2 » ;
     //    « Déjà contacté » seul (« Conversation déjà commencée » en infobulle et pour le lecteur d'écran).
-    if (et.k === 'deja') return `<span class="et6 et6i" data-statut="deja" data-fav-raison6="deja" title="${esc(et.raison || TU('f6_r_deja_conv'))}" aria-label="${esc(et.t + ' · ' + (et.raison || TU('f6_r_deja_conv')))}">${IC6F.bulle}<span aria-hidden="true">${esc(et.t)}</span></span>${det}`;
+    // 5.583 (Julien, 8 déc. : « déjà contacté, mets plutôt une encoche ») : une coche GRISE discrète ; le mot au survol et au lecteur
+    //    d'écran. « Envoyé · 13:33 » reste la coche forte avec son mot.
+    if (et.k === 'deja') return `<span class="et6 et6i et6-coche" data-statut="deja" data-fav-raison6="deja" role="img" title="${esc(et.t)}" aria-label="${esc(et.t + ' · ' + (et.raison || TU('f6_r_deja_conv')))}">${IC6F.cocheP}</span>${det}`;
     if (et.k === 'envoye' || et.k === 'offre') {
       const f = favFaits6 && favFaits6[x.id], h = f && Number(f.m) > 0 ? heure6(f.m) : '';
       return `<span class="et6 et6i" data-statut="${esc(et.k)}">${IC6F.cocheP}<span>${esc(h ? TU('f6_e_envoye_h', { h }) : TU('f6_e_envoye'))}</span></span>${ligneEnvoi6(x)}${det}${detOffre}`;

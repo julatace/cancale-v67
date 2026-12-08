@@ -27640,7 +27640,8 @@ function jobsDuLot(vue, sel) {
   if (!vue || !Array.isArray(vue.jobs)) return null;
   const garder = Array.isArray(sel) ? new Set(sel.map(String)) : null;
   const l = vue.jobs.filter((j) => j && j.notificationId && (vue.lot == null || j.lot === vue.lot) && (!garder || garder.has(String(j.notificationId))));
-  return l.slice(-FAVORIS_CARTE_MAX * 2).map((j) => [String(j.notificationId).slice(0, 160), String(j.etat || ''), String(j.raison || '').slice(0, 40), j.offre ? 1 : 0]);
+  // 5.583 : 5ᵉ case = l'heure d'envoi lue chez VRM (`envoyeLe`) — « ✓ 13:33 » dans la fenêtre ; 0 si inconnue (rien deviné).
+  return l.slice(-FAVORIS_CARTE_MAX * 2).map((j) => [String(j.notificationId).slice(0, 160), String(j.etat || ''), String(j.raison || '').slice(0, 40), j.offre ? 1 : 0, j.etat === 'envoye' && Number(j.envoyeLe) > 0 ? Number(j.envoyeLe) : 0]);
 }
 // 5.410.7 : l'onglet de travail fermé (vu par Chrome) après le début de l'envoi ⇒ la file s'arrête, et c'est dit.
 async function travailFermeDepuis(depuis, tabId) {
@@ -27989,7 +27990,7 @@ function lignesFavoris(st) {
     if (etat === 'pas' && GARDES_APP.RAISONS_SAUT.includes(String(j[2] || ''))) etat = 'saute';
     if (etat === 'attente' && cours && cours === x.id && String(st.cours || '') === String(x.n || '')) etat = 'cours';
     const r = j && etat !== 'envoye' ? String(j[2] || '').replace(/^filtre_.*/, 'filtre').replace(/[^a-z_]/g, '').slice(0, 40) : '';
-    return { id: x.id, photo: x.photo || '', titre: x.titre || '', etat, ...(r ? { r } : {}), ...(j && j[3] ? { offre: 1 } : {}) };
+    return { id: x.id, photo: x.photo || '', titre: x.titre || '', etat, ...(r ? { r } : {}), ...(j && j[3] ? { offre: 1 } : {}), ...(etat === 'envoye' && j && Number(j[4]) > 0 ? { at: Number(j[4]) } : {}) };
   });
 }
 // L'heure de fin estimée d'une série (fonction pure, `audit-favoris-serie-20`) : `null` sans reste.

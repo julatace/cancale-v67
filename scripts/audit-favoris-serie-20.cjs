@@ -36,6 +36,8 @@ const MUTATIONS = {
   ecartes: ["if (!j && x.n && Array.isArray(st.ecartes) && st.ecartes.includes(String(x.n))) return", "if (false) return"],
   // le reste n'est plus publié
   reste: ["await poserAction({ ...(lignes ? { lignes } : {}), reste: resteF,", "await poserAction({ ...(lignes ? { lignes } : {}),"],
+  // l'heure d'envoi n'est plus portée
+  heureEnvoi: ["...(etat === 'envoye' && j && Number(j[4]) > 0 ? { at: Number(j[4]) } : {})", "...({})"],
   // l'estimation ignore SA cadence par heure
   heure: ["const tranches = Math.floor((n - 1) / h);", "const tranches = 0;"],
 };
@@ -180,6 +182,7 @@ const conv = (i) => ({ id: 3000 + i, opposite_user: { id: 7000 + i, login: 'ache
   for (const l of lignesW) { if (l.etat === 'envoye') cW.envoye++; else if ((l.etat === 'saute' || l.etat === 'pas') && RAISONS_DEJA.includes(String(l.r || ''))) cW.deja++; else if (l.etat === 'verifier') cW.verifier++; else if (l.etat === 'pas') cW.pas++; else cW.attente++; }
   dit(lignesW.length === N, 'S4 · la fenêtre montre les 20 favoris de la série (les 5 ajoutés compris)', lignesW.length);
   dit(cW.envoye === 18 && cW.deja === 2 && cW.verifier === 0 && cW.pas === 0 && cW.attente === 0, 'S4 · la fenêtre compte 18 Envoyé · 2 Déjà contacté (la personne d’avant, le doublon) · 0 à vérifier · 0 pas parti · 0 en attente', JSON.stringify({ cW, lignes: lignesW.map((l) => l.id + ':' + l.etat + (l.r ? '/' + l.r : '')).join(' ') }));
+  dit(lignesW.filter((l) => l.etat === 'envoye').every((l) => Number(l.at) > 0), 'S4 · chaque « Envoyé » porte son heure (lue chez VRM)', JSON.stringify(lignesW.filter((l) => l.etat === 'envoye' && !l.at).map((l) => l.id)));
   const jobs = Array.isArray(st.jobs) ? st.jobs : [];
   const compte = (e) => jobs.filter((j) => j[1] === e).length;
   dit(compte('incertain') + compte('verifier') === 0, 'S4 · aucun « à vérifier » (chaque envoi relu)', JSON.stringify(jobs.filter((j) => /incertain|verifier/.test(j.etat))));
