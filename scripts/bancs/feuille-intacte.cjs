@@ -156,7 +156,11 @@ const arrierePlan = (pg) => pg.evaluate(async () => {
         await pg.goto(`http://localhost:${NV.PORT}/?tab=compta`, { waitUntil: 'domcontentloaded' });
         await pg.waitForSelector('.vrm-main', { timeout: 20000 }).catch(() => {});
         await pg.waitForSelector('section.vrm-a-venir[data-a-venir]', { timeout: 25000 }).catch(() => {});
-        await pg.waitForTimeout(2500);
+        await pg.waitForTimeout(3000);
+        // Sous WebKit, le `goto` du banc (la page relancée avec les N°) COUPE les lectures de l'ANCIEN document, écrites
+        // « Fetch API cannot load … due to access control checks » (scripts/bancs/_erreur-coupee.cjs, APRES_NAV_MS = 3 s) :
+        // seules les erreurs d'APRÈS cette navigation sont jugées — aucune n'est écartée par son texte.
+        const n0 = o.journal.erreurs.length;
         const tag = `${NAVIGATEUR}-${W}-${theme}`;
         for (const f of FEUILLES) {
           // 1. l'ouverture ordinaire, et des images PENDANT l'entrée (à regarder)
@@ -216,9 +220,7 @@ const arrierePlan = (pg) => pg.evaluate(async () => {
             await fermerTout(pg);
           }
         }
-        // Sous WebKit, le `goto` du banc (la page relancée avec les N°) COUPE les lectures de l'ancien document, que WebKit
-        // écrit « … due to access control checks » (scripts/bancs/_erreur-coupee.cjs) : ce n'est pas une erreur de l'app.
-        const errs = o.journal.erreurs.filter((x) => !/access control checks|Context is stopped/.test(x));
+        const errs = o.journal.erreurs.slice(n0);
         dit(!errs.length, `${T} aucune erreur d'app`, errs.join(' | '));
       } finally { await o.ctx.close(); }
     }
