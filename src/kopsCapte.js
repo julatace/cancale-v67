@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// LES ACHATS ET COMPTES LUS SUR L'OUTIL DE SES COMPTES D'ACHAT (7 déc., ext. 5.572 `kopscapte`) — module PUR
+// LES ACHATS ET COMPTES LUS SUR L'OUTIL DE SES COMPTES D'ACHAT (7 déc., ext. 5.577 `kopscapte`) — module PUR
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (7 déc.) : « j'ai acheté des comptes Kops… ça doit intégrer les comptes qui sont connectés à Kops et qui ne le
 // sont pas avec l'extension, leurs achats, absolument tout » ; « sans être sur Vinted avec l'extension ».
@@ -23,7 +23,7 @@ import { conflitAdresseCompte } from './receptionEmail.js';
 export const PREFIXE_TIERS = 'harvest_';
 export const MOTIF_LIGNES_TIERS = 'harvest_*_achats_tiers_*';
 // Le code de l'outil d'après l'identifiant de la ligne : t3 = kops.gg (le seul nommé à l'écran, « via Kops »).
-// (7 déc., ext. 5.573 `vtoolscapte`) t2 = v-tools.com ⇒ « via VTools » ; t1 (getkops.com, jamais vu) reste « outil ».
+// (7 déc., ext. 5.578 `vtoolscapte`) t2 = v-tools.com ⇒ « via VTools » ; t1 (getkops.com, jamais vu) reste « outil ».
 export const viaDeLigne = (id) => (/_achats_tiers_t3$/.test(String(id || '')) ? 'kops' : /_achats_tiers_t2$/.test(String(id || '')) ? 'vtools' : /_achats_tiers_t1$/.test(String(id || '')) ? 'outil' : '');
 
 const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
@@ -60,7 +60,7 @@ export function recCapte(r, via = '') {
   if (Number.isInteger(r.statutCode) && r.statutCode >= 100 && r.statutCode <= 999) o.statutCode = r.statutCode;
   { const ms = Date.parse(texte(r.etatLuLe, 40)); if (Number.isFinite(ms)) o.etatLuLe = new Date(ms).toISOString(); }
   if (via) o.via = via;
-  // (5.573) La date de la dernière lecture sur l'outil : un e-mail plus FRAIS complète l'achat (src/achatsTiersEmails.js).
+  // (5.578) La date de la dernière lecture sur l'outil : un e-mail plus FRAIS complète l'achat (src/achatsTiersEmails.js).
   if (typeof r.vuLe === 'string' && Number.isFinite(Date.parse(r.vuLe))) o.vuLe = new Date(Date.parse(r.vuLe)).toISOString();
   return o;
 }

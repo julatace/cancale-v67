@@ -1,4 +1,4 @@
-// tiers-relais.js — 5.486 (1er déc.) — monde isolé d'un autre outil Vinted : le RELAIS. 5.572 : + achats, comptes, conversations sûrs.
+// tiers-relais.js — 5.486 (1er déc.) — monde isolé d'un autre outil Vinted : le RELAIS. 5.577 : + achats, comptes, conversations sûrs.
 // Il ne lit rien lui-même : il revérifie ce que tiers-forme.js a relevé (des chemins, des noms de clés et des
 // SORTES — jamais une valeur) et le passe au fond. Enregistré par le fond seulement quand l'interrupteur est
 // allumé (voir tiers-forme.js). Un message ne vient que de CETTE page (`event.source === window`) et porte
@@ -14,7 +14,7 @@
   const apresNomMasque = (c) => { const sg = c.split('?')[0].split('/').filter(Boolean); return sg.every((x, i) => i === 0 || !APRES_NOM.test(sg[i - 1]) || x === ':x'); };
   let n = 0;
   const vivant = () => { try { return !!(chrome && chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };
-  // 5.572 (`kopscapte`) — les ACHATS, COMPTES et liens de conversation SÛRS tirés par tiers-forme.js : seulement des champs
+  // 5.577 (`kopscapte`) — les ACHATS, COMPTES et liens de conversation SÛRS tirés par tiers-forme.js : seulement des champs
   // de la liste blanche, de la bonne sorte (jamais un e-mail ni un jeton : aucun champ pour) ; le fond revérifie TOUT
   // (`achatsTiersCertains`, `tiersCompteNet`). Un hôte d'API d'un autre domaine : son NOM seul.
   const ETIQ_A = '__vrmTiersAchats1';
@@ -34,7 +34,7 @@
     return o;
   };
   const RE_PS = /^[\p{L}\p{N}._-]{2,40}$/u;
-  // 5.572 (7 déc.) : l'e-mail DU COMPTE seulement (son compte d'achat), exact, minuscules, sans espace — le seul « @ » qui passe.
+  // 5.577 (7 déc.) : l'e-mail DU COMPTE seulement (son compte d'achat), exact, minuscules, sans espace — le seul « @ » qui passe.
   const RE_EM = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/;
   const email = (v) => (typeof v === 'string' && v.length <= 254 && RE_EM.test(v) ? v : '');
   const compte = (c) => (c && typeof c === 'object' && (RE_PS.test(String(c.pseudo || '')) || /^\d{1,20}$/.test(String(c.id || ''))) ? { pseudo: RE_PS.test(String(c.pseudo || '')) ? String(c.pseudo) : '', id: /^\d{1,20}$/.test(String(c.id || '')) ? String(c.id) : '', etat: typeof c.etat === 'string' && c.etat.length <= 30 && !/@/.test(c.etat) ? c.etat : '', email: email(c.email) } : null);

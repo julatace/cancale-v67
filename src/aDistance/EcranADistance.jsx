@@ -24,8 +24,8 @@ import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
 import { lazySur } from '../chargementSur.js';
 import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies } from '../App.jsx';
-import { KopsResume } from '../kops/KopsResume.jsx';   // (7 déc., ext. 5.572) « Kops : N comptes, N achats lus, N à relier »
-import { SuiviOutil } from '../kops/SuiviOutil.jsx';   // (7 déc., ext. 5.573 `outilsuivi`) le suivi de connexion de Kops et VTools
+import { KopsResume } from '../kops/KopsResume.jsx';   // (7 déc., ext. 5.577) « Kops : N comptes, N achats lus, N à relier »
+import { SuiviOutil } from '../kops/SuiviOutil.jsx';   // (7 déc., ext. 5.578 `outilsuivi`) le suivi de connexion de Kops et VTools
 import { OUTILS } from '../outilSuivi.js';
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
 import { MIROIR_N, selectAnnoncesVinted, annoncesVintedDe, selectVentesVinted, ventesVintedDe, annoncesLbcDe, annoncesVcDe, filsLbcDe, filsVcDe, filAutreDe, prixVoulu } from './miroir.js';
@@ -538,7 +538,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     return l;
   })();
   const listeDe = (cle) => (autres === undefined || autres == null ? undefined : (autres[cle] === undefined ? undefined : Array.isArray(autres[cle]) ? vusDe(cle) : null));
-  // (7 déc., ext. 5.572 `kopscapte`) Les comptes lus sur l'outil de ses comptes d'achat (« via Kops ») : des comptes
+  // (7 déc., ext. 5.577 `kopscapte`) Les comptes lus sur l'outil de ses comptes d'achat (« via Kops ») : des comptes
   // d'ACHAT ; même identifiant qu'un compte connecté ⇒ la même rangée (jamais deux). `undefined` on lit · `null` pas su.
   const [comptesTiers, setComptesTiers] = React.useState(undefined);
   const [resumeKops, setResumeKops] = React.useState(undefined);
@@ -550,7 +550,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     lireLignesTiers().then((l) => { if (vivant) { setResumeKops(resumeTiers(l)); setResumesOutils(l == null ? null : { t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools') }); } }, () => { if (vivant) { setResumeKops(null); setResumesOutils(null); } });
     return () => { vivant = false; };
   }, []);
-  // (7 déc., ext. 5.573 `outilsuivi`) Le SUIVI de connexion de chaque outil : la ligne de l'extension, relue toutes les 4 s
+  // (7 déc., ext. 5.578 `outilsuivi`) Le SUIVI de connexion de chaque outil : la ligne de l'extension, relue toutes les 4 s
   // tant que l'écran est ouvert (une petite ligne projetée) ; les e-mails reliés, relus avec les achats (60 s).
   const [resumesOutils, setResumesOutils] = React.useState(undefined);
   const [suiviOutils, setSuiviOutils] = React.useState(undefined);

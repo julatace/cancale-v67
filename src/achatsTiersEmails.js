@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// LES ACHATS LUS SUR KOPS / VTOOLS, RELIÉS À LEURS E-MAILS PAR IDENTITÉ (7 déc., ext. 5.573) — module PUR
+// LES ACHATS LUS SUR KOPS / VTOOLS, RELIÉS À LEURS E-MAILS PAR IDENTITÉ (7 déc., ext. 5.578) — module PUR
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (7 déc.) : « relier, si tu y arrives, avec les mails qu'on reçoit … avec le numéro de transaction ». Les e-mails
 // Vinted reçus par VRM (api/email-inbound.js) sont rangés en lignes `email_*`. FORME MESURÉE en lecture seule sur la base

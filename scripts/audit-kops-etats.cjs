@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ═══════════════════════════════════════════════════════════════════════════
-// audit-kops-etats — l'ÉTAT EXACT de chaque achat lu sur l'outil de ses comptes d'achat (7 déc., ext. 5.572)
+// audit-kops-etats — l'ÉTAT EXACT de chaque achat lu sur l'outil de ses comptes d'achat (7 déc., ext. 5.577)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (7 déc.) : « je veux vraiment que achat annuler en cour etc soit capter que tout soit parfait stp ».
 // Règle : src/kopsEtats.js. Récit : docs/passation/2026-12-07-kops-tout-capter.md (§ États).

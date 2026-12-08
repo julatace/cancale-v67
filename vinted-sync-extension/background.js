@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.573.0';
+const CODE_VERSION = '5.578.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4392,12 +4392,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     tiersRecevoirForme(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
-  // 5.572 (`kopscapte`) : les achats, comptes et compléments sûrs ; l'hôte d'API d'un autre domaine (son nom seul).
+  // 5.577 (`kopscapte`) : les achats, comptes et compléments sûrs ; l'hôte d'API d'un autre domaine (son nom seul).
   if (msg && msg.from === 'vrm-tiers' && (msg.action === 'achats' || msg.action === 'ailleurs')) {
     (msg.action === 'achats' ? tiersRecevoirAchats(msg, sender) : tiersRecevoirAchats({ ailleurs: msg.hote }, sender)).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
-  // 5.572 (`kopsparcours`) : « Tout lire » — lancer / pause / reprendre / arrêter (panneau, pastille sur l'outil, app) ;
+  // 5.577 (`kopsparcours`) : « Tout lire » — lancer / pause / reprendre / arrêter (panneau, pastille sur l'outil, app) ;
   // la page du parcours demande son étape et note sa reprise.
   if (msg && (msg.from === 'vrm-badge' || msg.from === 'vrm-tiers-parcours' || msg.from === 'cancale-popup') && msg.action === 'tiersParcours') {
     tiersParcours(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
@@ -14609,7 +14609,7 @@ function surAlarme(a) {
   else if (a.name === 'vrm-photos') lance('photos', () => tickPhotos());
   else if (a.name === TIERS_ALARME) lance('tiersrelecture', () => tiersRelectureTick());
   else if (a.name === TIERS_BATTEMENT) lance('tiersbattement', async () => { await tiersBattement('t3'); if (tiersOutilCode('t2')) await tiersBattement('t2'); });
-  else if (a.name === TIERS_ALARME_VT) lance('tiersrelecturevt', () => tiersRelectureVtTick());   // 7 déc. : le tour entre la grande et la petite   // 5.572 : la relecture de fond de l'outil de ses comptes d'achat
+  else if (a.name === TIERS_ALARME_VT) lance('tiersrelecturevt', () => tiersRelectureVtTick());   // 7 déc. : le tour entre la grande et la petite   // 5.577 : la relecture de fond de l'outil de ses comptes d'achat
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
   else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
@@ -15301,7 +15301,7 @@ async function transpVu(msg, sender) {
 // La permission vient d'être accordée (bouton de la fenêtre) : on lit tout de suite.
 try {
   if (chrome.permissions && chrome.permissions.onAdded && typeof chrome.permissions.onAdded.addListener === 'function') {
-    // UN seul écouteur (audit-transp-ext) : la lecture des transporteurs, et (5.572) le droit sur l'outil des comptes d'achat.
+    // UN seul écouteur (audit-transp-ext) : la lecture des transporteurs, et (5.577) le droit sur l'outil des comptes d'achat.
     chrome.permissions.onAdded.addListener(() => {
       transpTick('permission', true).catch(() => {});
       try { if (typeof tiersAccorder === 'function') tiersAccorder().catch(() => {}); } catch (_) {}
@@ -54943,15 +54943,15 @@ async function oasPublierAppris() {
 //     sur l'ONGLET (jamais dicté par la page), fusionnés dans `chrome.storage.local` (§4.9) puis rangés dans
 //     `harvest_{compte VRM}_forme_tiers_{t1|t2}` ;
 //   · aucune requête de notre part vers l'outil, aucun cookie lu, rien écrit chez lui.
-// Phase 2 (5.572, 7 déc.) : les achats et comptes lus par la PAGE, par identité Vinted seulement (`achatsTiersCertains`,
+// Phase 2 (5.577, 7 déc.) : les achats et comptes lus par la PAGE, par identité Vinted seulement (`achatsTiersCertains`,
 // plus bas) — docs/passation/2026-12-07-kops-tout-capter.md. Preuves : audit-achats-outil-tiers.cjs, audit-kops-capte.cjs.
 const TIERS_OUTILS = [
   { code: 't1', motifs: ['https://getkops.com/*', 'https://*.getkops.com/*'], re: /^(?:[a-z0-9-]+\.)*getkops\.com$/ },
-  // 5.573 (7 déc., `vtoolscapte`) : VTools vit sur v-tools.com (page « Connexion · Accède à ton espace V-tools », recherche web du
+  // 5.578 (7 déc., `vtoolscapte`) : VTools vit sur v-tools.com (page « Connexion · Accède à ton espace V-tools », recherche web du
   // 7 déc. ; v-tools.fr / v-tools.eu = vitrines, pas l'espace des comptes). Ses PAGES n'ont jamais été vues : aucun chemin
   // n'est supposé — « Tout lire » apprend les siens dans SON menu (étape « découvrir », liste blanche de mots).
   { code: 't2', nom: 'vtools', motifs: ['https://v-tools.com/*', 'https://*.v-tools.com/*'], re: /^(?:[a-z0-9-]+\.)*v-tools\.com$/, origine: 'https://v-tools.com', etapes: null },
-  // 5.572 (7 déc.) : l'outil de ses comptes d'achat vit sur ce domaine (pages vues sur ses photos : /inbox, /accounts,
+  // 5.577 (7 déc.) : l'outil de ses comptes d'achat vit sur ce domaine (pages vues sur ses photos : /inbox, /accounts,
   // /purchases). Son API : relevée par la forme et les hôtes « ailleurs » (jamais devinée).
   { code: 't3', nom: 'kops', motifs: ['https://kops.gg/*', 'https://*.kops.gg/*'], re: /^(?:[a-z0-9-]+\.)*kops\.gg$/, origine: 'https://kops.gg' },
 ].filter((o) => !globalThis.VRM_KOPS_SEUL || o.code === 't3');   // 7 déc. : le paquet « VRM Kops » (petite) ne connaît que t3
@@ -54968,7 +54968,7 @@ function tiersApresNomMasque(c) { const sg = String(c).split('?')[0].split('/').
 function tiersOutilDe(hote) { const h = String(hote || '').toLowerCase(); return TIERS_OUTILS.find((o) => o.re.test(h)) || null; }
 const tiersSait = () => { try { return !!(chrome.permissions && chrome.permissions.contains && chrome.scripting && chrome.scripting.registerContentScripts); } catch (_) { return false; } };
 async function tiersPermis() { try { return tiersSait() ? !!(await chrome.permissions.contains({ origins: TIERS_MOTIFS })) : false; } catch (_) { return false; } }
-// 5.572 (7 déc., Julien : « ca doit etre automatique ») : le MODE — 'auto' (PAR DÉFAUT : lecture passive, « Tout lire »
+// 5.577 (7 déc., Julien : « ca doit etre automatique ») : le MODE — 'auto' (PAR DÉFAUT : lecture passive, « Tout lire »
 // seul à chaque visite, relecture de fond toutes les 20 à 40 min), 'ouverture' (seulement quand il ouvre l'outil), 'eteint'
 // (SON choix, rien). Le droit de lire le site reste celui de Chrome, demandé UNE fois et accordé par SON clic (tiers.html) :
 // un droit d'hôte OBLIGATOIRE ajouté par une mise à jour désactiverait l'extension chez lui jusqu'à ce qu'il l'accepte
@@ -54987,7 +54987,7 @@ async function tiersEnregistrer() {
   await chrome.scripting.registerContentScripts([
     { id: 'vrm-tiers-forme', matches: TIERS_MOTIFS, js: ['tiers-forme.js'], runAt: 'document_start', world: 'MAIN', allFrames: false, persistAcrossSessions: true },
     { id: 'vrm-tiers-relais', matches: TIERS_MOTIFS, js: ['tiers-relais.js'], runAt: 'document_start', allFrames: false, persistAcrossSessions: true },
-    // 5.572 (`kopsparcours`) : le parcours « Tout lire » (monde isolé) ; il ne fait rien hors de l'onglet dédié, sauf poser
+    // 5.577 (`kopsparcours`) : le parcours « Tout lire » (monde isolé) ; il ne fait rien hors de l'onglet dédié, sauf poser
     // la pastille « Tout lire » de VRM sur l'outil.
     { id: 'vrm-tiers-parcours', matches: TIERS_MOTIFS, js: ['vrm-ui.js', 'tiers-parcours.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: true },
   ]);
@@ -55005,7 +55005,7 @@ async function tiersAllumer() {
   await tiersArmerRelectureVt();
   await tiersArmerBattement(true);
   noterDiag('tiers_allume');
-  tiersSuiviNoter(null, { autorise: Date.now(), erreur: '' }, true).catch(() => {});   // 5.573 : « autorisation accordée »
+  tiersSuiviNoter(null, { autorise: Date.now(), erreur: '' }, true).catch(() => {});   // 5.578 : « autorisation accordée »
   return { ok: true };
 }
 async function tiersEteindre() {
@@ -55048,7 +55048,7 @@ try { chrome.runtime.onInstalled.addListener(() => { tiersAccorder().catch(() =>
 try { if (chrome.permissions && chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
 // Le droit ACCORDÉ : l'écouteur unique de `permissions.onAdded` (bloc des transporteurs) appelle aussi `tiersAccorder`.
 
-// ── 5.572 (7 déc.) : DEMANDER LE DROIT UNE FOIS — il ouvre l'outil, le droit n'est pas donné, le mode n'est pas « éteint »
+// ── 5.577 (7 déc.) : DEMANDER LE DROIT UNE FOIS — il ouvre l'outil, le droit n'est pas donné, le mode n'est pas « éteint »
 // ⇒ UNE notification « Autoriser VRM à lire… » (son clic ouvre tiers.html, où Chrome demande) et le bandeau du panneau.
 // Jamais redemandé par notification ensuite (`vrmTiersDemande`) ; le bandeau reste tant que le droit manque.
 const TIERS_DEMANDE = 'vrmTiersDemande';   // { at } — la notification a été montrée
@@ -55135,7 +55135,7 @@ async function tiersRangerForme(code, o) {
     return r !== false;
   } catch (_) { noterDiag('tiers_forme_ratee'); return false; }
 }
-// ══ 5.572 (7 déc., `kopscapte`) — PHASE 2 : TOUT CAPTER SUR L'OUTIL, PAR LA PAGE ════════════════════════════════════════
+// ══ 5.577 (7 déc., `kopscapte`) — PHASE 2 : TOUT CAPTER SUR L'OUTIL, PAR LA PAGE ════════════════════════════════════════
 // Julien (7 déc.) : « l'extension doit absolument tout capter sur Kops : les comptes connectés à Kops et pas à
 // l'extension, leurs achats, absolument tout » ; « sans être sur Vinted avec l'extension ». Récit, règles et ce qui
 // attend la mesure : docs/passation/2026-12-07-kops-tout-capter.md.
@@ -55188,7 +55188,7 @@ function tiersAchatNet(r, complement = false) {
   if (o.role && o.role !== 'acheteur') delete o.role;
   if (o.source && o.source !== 'page') delete o.source;
   if (o.compte && !RE_TIERS_PSEUDO.test(o.compte)) delete o.compte;
-  // 5.572 (7 déc.) L'état lu sur un CHAMP MACHINE : le code de l'outil (un mot-code) et le code Vinted (3 chiffres).
+  // 5.577 (7 déc.) L'état lu sur un CHAMP MACHINE : le code de l'outil (un mot-code) et le code Vinted (3 chiffres).
   if (o.codeStatut && !/^[A-Za-z][A-Za-z0-9_-]{1,39}$/.test(o.codeStatut)) delete o.codeStatut;
   if (Number.isInteger(r.statutCode) && r.statutCode >= 100 && r.statutCode <= 999) o.statutCode = r.statutCode;
   for (const k of TIERS_DATES) { const t = tiersTexte(r[k], 40); if (t && Number.isFinite(Date.parse(t))) o[k] = new Date(Date.parse(t)).toISOString(); }
@@ -55213,7 +55213,7 @@ function tiersCompteNet(c) {
   const etat = tiersTexte(c.etat, 30);
   return { pseudo, id, etat: etat && !/@/.test(etat) ? etat : '', email: tiersEmail(c.email) };
 }
-// 5.572 (7 déc., Julien : « si email pour dire quoi est relier a quoi ») : l'e-mail DU COMPTE (son compte d'achat, lu
+// 5.577 (7 déc., Julien : « si email pour dire quoi est relier a quoi ») : l'e-mail DU COMPTE (son compte d'achat, lu
 // dans l'objet du compte seulement) est gardé — l'adresse EXACTE, minuscules, sans espace ; jamais un jeton, un mot de
 // passe, une carte, ni l'e-mail d'un tiers (vendeur, acheteur : leurs branches ne sont jamais lues).
 const RE_TIERS_EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/;
@@ -55234,7 +55234,7 @@ function tiersRang(rec) {
 }
 // Fusion de deux enregistrements de la MÊME identité : une case vide ne vide rien ; un statut qui recule ne remplace pas ;
 // un montant SÛR n'est jamais remplacé par un montant incertain (page affichée).
-// 5.572 (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») L'ÉTAT LE PLUS FRAIS GAGNE
+// 5.577 (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») L'ÉTAT LE PLUS FRAIS GAGNE
 // (`etatLuLe`, la date de la LECTURE, la règle de src/kopsEtats.js `plusFrais`) : un achat annulé puis rétabli est remis,
 // « prêt à retirer » devient « livré » ; les champs d'état passent EN BLOC (un vieux groupe ne reste pas collé à un statut
 // neuf). Les dates d'étape ne s'effacent jamais.
@@ -55281,7 +55281,7 @@ async function tiersRecevoirAchats(msg, sender) {
   if (pq.achats.length || pq.comptes.length) { try { await chrome.storage.local.remove(TIERS_DECO); } catch (_) {} }
   const p = _tiersAchatsFil.then(() => tiersRangerAchats(outil.code, pq));
   _tiersAchatsFil = p.catch(() => {});
-  // 5.573 (`outilsuivi`) : le suivi de connexion — page lue, comptes et achats rangés, ou l'erreur et SON geste.
+  // 5.578 (`outilsuivi`) : le suivi de connexion — page lue, comptes et achats rangés, ou l'erreur et SON geste.
   p.then((r) => tiersSuiviNoter(outil.code, r && r.ok
     ? { pageLue: Date.now(), ...(Number.isInteger(r.n) ? { achats: r.n } : {}), ...(Number.isInteger(r.comptes) ? { comptes: r.comptes } : {}), erreur: r.code === 'lecture' ? 'lecture' : '', ...(r.ecrit ? { range: Date.now() } : {}) }
     : { erreur: r && r.code === 'session' ? 'session' : '' })).catch(() => {});
@@ -55409,7 +55409,7 @@ async function tiersCompteRendu() {
   for (const [k, o] of Object.entries(tout)) { if (k === 'owner' || !o || typeof o !== 'object') continue; achats += Object.keys(o.achats || {}).length; comptes += Object.keys(o.comptes || {}).length; sans = Math.max(sans, (o.ecartes && o.ecartes['sans-identite']) || 0); }
   return { achats, comptes, sansIdentite: sans };
 }
-// ══ 5.572 (7 déc., `kopsparcours`) — « TOUT LIRE » : LE PARCOURS DE LECTURE, SUR SON BOUTON ═══════════════════════════════
+// ══ 5.577 (7 déc., `kopsparcours`) — « TOUT LIRE » : LE PARCOURS DE LECTURE, SUR SON BOUTON ═══════════════════════════════
 // Julien (7 déc.) : l'extension « pourra cliquer partout et prendre toutes les infos du compte » sur l'outil de ses
 // comptes d'achat. SON bouton « Tout lire » (panneau VRM, ou la pastille VRM posée sur l'outil) ouvre un onglet DÉDIÉ et
 // tiers-parcours.js y parcourt, une page à la fois, au rythme humain (1 à 4 s au hasard) : Comptes (chaque onglet),
@@ -55428,7 +55428,7 @@ const TIERS_ETAPES = [
   { id: 'achats', chemin: '/purchases', commandes: true },
   { id: 'messages', chemin: '/inbox', commandes: false },
 ];
-// 5.573 (`vtoolscapte`) — un outil dont les pages n'ont jamais été vues (VTools) commence par « découvrir » : la page
+// 5.578 (`vtoolscapte`) — un outil dont les pages n'ont jamais été vues (VTools) commence par « découvrir » : la page
 // d'accueil de l'outil, où tiers-parcours.js relève les liens de SON menu (même origine, mots de la liste blanche :
 // achats / commandes / suivi / comptes) ; le fond revérifie chaque chemin (`tiersCheminsNets`) et en fait les étapes.
 const TIERS_DECOUVRIR = { id: 'decouvrir', chemin: '', commandes: false };
@@ -55459,7 +55459,7 @@ async function tiersOutilRecent() {
 async function tiersParcoursLire() { try { const v = (await chrome.storage.local.get(TIERS_PARCOURS))[TIERS_PARCOURS]; return v && typeof v === 'object' ? v : null; } catch (_) { return null; } }
 async function tiersParcoursPoser(v) {
   try { await chrome.storage.local.set({ [TIERS_PARCOURS]: v }); } catch (_) { return false; }
-  // 5.573 (`outilsuivi`) : le suivi de connexion voit le parcours avancer (étape, commandes lues / vues).
+  // 5.578 (`outilsuivi`) : le suivi de connexion voit le parcours avancer (étape, commandes lues / vues).
   if (v && v.code) tiersSuiviNoter(v.code, { parcours: { etat: v.etat, etape: Number(v.etape) || 0, nEtapes: tiersEtapesDe(v).length, id: (tiersEtapesDe(v)[Math.min(Number(v.etape) || 0, tiersEtapesDe(v).length - 1)] || {}).id || '', lus: Number(v.lus) || 0, vus: Number(v.vus) || 0, debut: v.debut || 0, fin: v.fin || 0, auto: !!v.auto } }, v.etat !== 'marche').catch(() => {});
   return true;
 }
@@ -55473,7 +55473,7 @@ async function tiersFinies(code) {
 }
 // L'origine de l'outil t3 (le seul dont les pages ont été vues) : gardée pour qui la lit encore.
 const TIERS_PARCOURS_ORIGINE = 'https://kops.gg';
-// 5.572 (7 déc., Julien : « ca doit etre automatique ») : le parcours part AUSSI tout seul —
+// 5.577 (7 déc., Julien : « ca doit etre automatique ») : le parcours part AUSSI tout seul —
 //   · 'visite' : il ouvre l'outil (son onglet), UNE fois par visite (son onglet = sa visite), dans un onglet de FOND non
 //     actif qui se referme à la fin ; jamais si un parcours tourne déjà, ni s'il l'a arrêté pendant cette visite, ni moins
 //     de 10 min après un parcours fini ; la reprise repart du point noté ;
@@ -55505,7 +55505,7 @@ async function tiersFermerOnglet(p) { if (p && p.fermer && p.tabId != null) { tr
 async function tiersLancer(o) {
   if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
   const p = await tiersParcoursLire();
-  // 5.573 (`vtoolscapte`) : l'outil (t3 Kops, t2 VTools). Une reprise d'un AUTRE outil que celui demandé n'est pas reprise.
+  // 5.578 (`vtoolscapte`) : l'outil (t3 Kops, t2 VTools). Une reprise d'un AUTRE outil que celui demandé n'est pas reprise.
   const demande = tiersOutilCode(String(o.code || ''));
   const reprise0 = o.point && typeof o.point === 'object' ? { ...o.point, tabId: null } : o.reprendre && p && p.etat !== 'fini' ? p : null;
   const reprise = reprise0 && (!demande || demande.code === (reprise0.code || 't3')) ? reprise0 : null;
@@ -55566,7 +55566,7 @@ async function tiersParcours(msg, sender) {
     if (p && p.visiteTab === tab) return { ok: true, go: false, code: 'visite' };   // une fois par visite (arrêté, en pause ou fini)
     if (p && p.etat === 'fini' && Date.now() - (Number(p.fin) || 0) < TIERS_APRES_FINI_MS) return { ok: true, go: false, code: 'recent' };
     if (p && p.etat === 'marche' && p.fermer) await tiersFermerOnglet(p);   // un onglet de fond resté mort
-    // 5.573 : l'outil de SON onglet (t3 ou t2) ; une reprise d'un autre outil n'est pas reprise (tiersLancer).
+    // 5.578 : l'outil de SON onglet (t3 ou t2) ; une reprise d'un autre outil n'est pas reprise (tiersLancer).
     return tiersLancer({ reprendre: !!(p && p.etat !== 'fini' && (p.code || 't3') === codeVisite), actif: false, fermer: true, auto: 'visite', visiteTab: tab, code: codeVisite });
   }
   // La page de connexion de l'outil : rien n'est cliqué ; il est prévenu UNE fois ; le parcours s'arrête.
@@ -55590,7 +55590,7 @@ async function tiersParcours(msg, sender) {
     const e = liste[Math.min(Number(p.etape) || 0, liste.length - 1)];
     return { ok: true, dedie: true, go: p.etat === 'marche', etat: p.etat, etape: p.etape, nEtapes: liste.length, id: e.id, chemin: e.chemin, commandes: e.commandes, onglet: p.onglet || 0, page: p.page || 0, ligne: p.ligne || 0, lus: p.lus || 0, finies: e.commandes ? await tiersFinies(p.code || 't3') : [] };
   }
-  // 5.573 (`vtoolscapte`) : les chemins relevés dans le menu de l'outil (étape « découvrir », onglet dédié seulement) ⇒
+  // 5.578 (`vtoolscapte`) : les chemins relevés dans le menu de l'outil (étape « découvrir », onglet dédié seulement) ⇒
   // les étapes suivantes. L'origine est celle de l'ONGLET (jamais dictée), du même outil.
   if (quoi === 'chemins') {
     if (!p || p.etat !== 'marche' || ongletDe() == null || ongletDe() !== p.tabId) return { ok: false, code: 'onglet' };
@@ -55612,7 +55612,7 @@ async function tiersParcours(msg, sender) {
     const v = { ...p, maj: Date.now() };
     if (quoi === 'avance') {
       v.onglet = Math.max(0, Math.min(99, Number(msg.onglet) || 0)); v.page = Math.max(0, Math.min(999, Number(msg.page) || 0)); v.ligne = Math.max(0, Math.min(5000, Number(msg.ligne) || 0)); if (msg.lu === true) v.lus = (Number(p.lus) || 0) + 1;
-      // 5.573 : les commandes VUES dans les listes (le « sur N » du suivi) — un nombre, jamais une valeur.
+      // 5.578 : les commandes VUES dans les listes (le « sur N » du suivi) — un nombre, jamais une valeur.
       // Une page comptée UNE fois (une reprise ne recompte rien) ; le premier onglet seulement (« Toutes » : les autres onglets
       // montrent les mêmes commandes).
       if (Number.isSafeInteger(msg.vus) && msg.vus >= 0 && v.onglet === 0) {
@@ -55630,7 +55630,7 @@ async function tiersParcours(msg, sender) {
   if (await tiersEnService() && !(await tiersJeLis(codeEtat))) return { ok: true, parcours: null, tais: true };
   return { ok: true, parcours: p };
 }
-// ══ 5.573 (7 déc., `outilsuivi`) — LE SUIVI DE CONNEXION D'UN OUTIL (Kops, VTools), « comme les extensions Vinted » ═══════
+// ══ 5.578 (7 déc., `outilsuivi`) — LE SUIVI DE CONNEXION D'UN OUTIL (Kops, VTools), « comme les extensions Vinted » ═══════
 // Julien (7 déc.) : « je veux une animation quand on connecte Kops à VRM, un vrai suivi ». Une petite ligne
 // `harvest_{compte VRM}_tiers_suivi_{appareil}` = { type:'tiers_suivi', autorise, outils: { t2|t3: { pageLue, range, comptes, achats,
 // parcours: { etat, etape, nEtapes, id, lus, vus, debut, fin, auto }, erreur } }, maj } — des DATES et des NOMBRES seulement
@@ -55695,7 +55695,7 @@ async function tiersRelectureTick(maintenant = Date.now()) {
   return tiersLancer({ reprendre: false, actif: false, fermer: true, etapes: ['achats'], auto: 'relecture', code: 't3' });
 }
 
-// 5.573 (`outilrelecture`, 7 déc.) — LA RELECTURE DE VTOOLS, à SON rythme, indépendante du tour de Kops : réveil toutes
+// 5.578 (`outilrelecture`, 7 déc.) — LA RELECTURE DE VTOOLS, à SON rythme, indépendante du tour de Kops : réveil toutes
 // les 60 min ; VTools (dont les chemins s'apprennent dans SON menu) est relu EN ENTIER (« découvrir » puis ses pages), en
 // onglet de fond refermé à la fin, 6 à 8 h après sa dernière lecture complète — jamais un outil qu'il n'a jamais lu
 // jusqu'au bout, jamais quand un onglet VTools est ouvert, jamais pendant une autre lecture, mode « Automatique »
@@ -55797,7 +55797,7 @@ async function tiersArmerBattement(on) {
   } catch (_) {}
 }
 let _tiersTourFil = Promise.resolve();
-// 5.573 (7 déc., coordinateur : « un tour PAR OUTIL ») : `kops_lecteur` pour Kops (petite ou grande, secours entre les
+// 5.578 (7 déc., coordinateur : « un tour PAR OUTIL ») : `kops_lecteur` pour Kops (petite ou grande, secours entre les
 // deux) ; `vtools_lecteur` pour VTools, que seule la GRANDE peut prendre (la petite ne connaît que t3). Un seul lecteur à
 // la fois PAR OUTIL ; les deux outils peuvent être lus en même temps (la petite Kops, la grande VTools).
 const TIERS_TOURS = { t3: { ligne: TIERS_LIGNE_TOUR, local: TIERS_TOUR_LOCAL }, t2: { ligne: 'vtools_lecteur', local: 'vrmTiersTourVt' } };

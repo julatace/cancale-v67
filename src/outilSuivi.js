@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// LE SUIVI DE CONNEXION D'UN OUTIL D'ACHAT (Kops, VTools) — module PUR (7 déc., ext. 5.573 `outilsuivi`)
+// LE SUIVI DE CONNEXION D'UN OUTIL D'ACHAT (Kops, VTools) — module PUR (7 déc., ext. 5.578 `outilsuivi`)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (7 déc.) : « je veux une animation quand on connecte Kops à VRM, un vrai suivi comme avec les extensions
 // Vinted ». Les étapes sont tirées des VRAIS événements que l'extension a rangés dans `harvest_{compte VRM}_tiers_suivi`

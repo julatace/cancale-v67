@@ -1,4 +1,4 @@
-// de · Kops / VTools : suivi de connexion, e-mails reliés, reçu d’achat (7 déc., ext. 5.573) — docs/passation/2026-12-07-vtools-mails-recus.md
+// de · Kops / VTools : suivi de connexion, e-mails reliés, reçu d’achat (7 déc., ext. 5.578) — docs/passation/2026-12-07-vtools-mails-recus.md
 export default {
   "vtools.pastille": "via VTools",
   "outil.tete.passu": "{o}: unbekannt",

@@ -247,7 +247,7 @@ const MUTATIONS = [
   ['paquet : un remplaçant oublié', 'scripts/extension-kops/kops-fond.js', 'async function compteVintedIci() { return null; }\n', ''],
   ['tour : pas de priorité à la petite', 'vinted-sync-extension/background.js', "  if (!frais || (moi.qui === 'petite' && h.qui === 'grande')) {", '  if (!frais) {'],
   ['tour : n’expire jamais', 'vinted-sync-extension/background.js', 'const TIERS_TOUR_MS = 4 * 60 * 1000;', 'const TIERS_TOUR_MS = 4 * 60 * 1000 * 1e6;'],
-  // (5.573, vtools-mails-recus) un tour PAR OUTIL : les gardes prennent l'outil (`code`) — ancres suivies, mêmes mutations.
+  // (5.578, vtools-mails-recus) un tour PAR OUTIL : les gardes prennent l'outil (`code`) — ancres suivies, mêmes mutations.
   ['tour : la ligne pas relue au changement', 'vinted-sync-extension/background.js', 'for (const k of Object.keys(tout)) if (k === code && tout[k] && typeof tout[k] === \'object\') tout[k].base = false;', ''],
   ['tour : la capture sans le tour (les deux gardes)', 'vinted-sync-extension/background.js', [["  if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };", ''], ["  if (!(tourIci && tourIci.lis)) { o.base = false;", "  if (false) { o.base = false;"]]],
   ['tour : éteinte garde le tour', 'vinted-sync-extension/background.js', '    if (moiTiens && frais) return { ecrire: true, lis: false, data: { ...base, tenant: { ...h, bat: 0, rendu: t }, point: tiersPointDe(null) } };', ''],

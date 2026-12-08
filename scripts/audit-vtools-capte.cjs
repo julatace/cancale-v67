@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ═══════════════════════════════════════════════════════════════════════════
-// audit-vtools-capte — VTools au même niveau que Kops, les achats reliés aux e-mails, le suivi de connexion (7 déc., ext. 5.573)
+// audit-vtools-capte — VTools au même niveau que Kops, les achats reliés aux e-mails, le suivi de connexion (7 déc., ext. 5.578)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (7 déc.) : « je voudrais que tu fasses pareil avec VTools … relier avec les mails qu'on reçoit, avec le numéro de
 // transaction … je veux une animation quand on connecte Kops à VRM, un vrai suivi ». Récit : docs/passation/2026-12-07-vtools-mails-recus.md
@@ -216,7 +216,7 @@ async function juger(ext, src, { navigateur = true } = {}) {
     const tot = await tickV(fin + 5.9 * 3600e3);
     ok(tot && tot.rien === 'tot' && (F.j.ongletsCrees || []).length === n0, 'E · relu avant 6 h : ' + JSON.stringify(tot));
     // LA PETITE TIENT `kops_lecteur` (battement frais) : la grande ne lit pas Kops… mais lit VTools.
-    F.lignes.kops_lecteur = { v: '5.573.0.1', petiteVue: Date.now(), tenant: { inst: 'feedfacefeedfacefeedface', qui: 'petite', bat: Date.now(), depuis: Date.now() }, point: null, rev: 7 };
+    F.lignes.kops_lecteur = { v: '5.578.0.1', petiteVue: Date.now(), tenant: { inst: 'feedfacefeedfacefeedface', qui: 'petite', bat: Date.now(), depuis: Date.now() }, point: null, rev: 7 };
     await oublierTours();
     const lisK = await F.ctx.tiersJeLis('t3'), lisV = await F.ctx.tiersJeLis('t2');
     ok(lisK === false && lisV === true && F.lignes.vtools_lecteur && F.lignes.vtools_lecteur.tenant && F.lignes.vtools_lecteur.tenant.qui === 'grande' && F.lignes.kops_lecteur.tenant.qui === 'petite',

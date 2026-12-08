@@ -1,4 +1,4 @@
-// (7 déc., ext. 5.573 `outilsuivi`) LE SUIVI DE CONNEXION D'UN OUTIL D'ACHAT (Kops, VTools) — « comme les extensions Vinted ».
+// (7 déc., ext. 5.578 `outilsuivi`) LE SUIVI DE CONNEXION D'UN OUTIL D'ACHAT (Kops, VTools) — « comme les extensions Vinted ».
 // La forme seulement : la règle est src/outilSuivi.js (pure). En tête l'état persistant (« Kops relié · lu il y a 3 min ·
 // 4 comptes · 12 achats ») ; dessous six étapes reliées par un trait qui se REMPLIT sur les vrais événements : autorisation
 // → page lue → comptes trouvés → achats lus → e-mails reliés → terminé. L'étape en cours bat (anneau d'encre), une étape qui

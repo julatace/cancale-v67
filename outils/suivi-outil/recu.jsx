@@ -1,4 +1,4 @@
-// Le reçu d'achat d'un achat lu sur VTools / Kops (7 déc., ext. 5.573) : la VRAIE fonction de l'app
+// Le reçu d'achat d'un achat lu sur VTools / Kops (7 déc., ext. 5.578) : la VRAIE fonction de l'app
 // (`generateAchatJustificatif`, src/App.jsx), sur un achat INVENTÉ passé par les VRAIES règles (capte → e-mails reliés →
 // commande). Le PDF est gardé (window.__pdf, base64) au lieu d'être téléchargé ; le banc le rend en image.
 import { generateAchatJustificatif } from '../../src/App.jsx';

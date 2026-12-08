@@ -1,4 +1,4 @@
-# 7 déc. 2026 — VTools comme Kops, achats reliés aux e-mails, suivi de connexion, reçu VRM (extension 5.573.0)
+# 7 déc. 2026 — VTools comme Kops, achats reliés aux e-mails, suivi de connexion, reçu VRM (extension 5.578.0)
 
 Julien (7 déc.) : « tout ce qui doit être capté doit être pris par VRM et parfaitement réutilisé. Je voudrais que tu
 fasses pareil avec VTools … on ne peut pas se connecter au compte Vinted, donc il n'y a que ça qui va pouvoir vraiment
@@ -8,11 +8,11 @@ des « factures d'achat fictives » : **refusé tel quel** (§2.3, rien d'invent
 établi d'après SES données, qui dit qu'il n'est pas la facture de Vinted.
 
 Branche `claude/vtools-mails-recus`, partie de `claude/kops-tout-capter` (PR #1845) : **à fusionner APRÈS #1845**.
-Capacités `vtoolscapte`, `outilsuivi`, `outilrelecture` (5.573.0).
+Capacités `vtoolscapte`, `outilsuivi`, `outilrelecture` (5.578.0).
 
 ## Ce que Julien doit faire
 
-1. Installer l'extension **5.573.0** (remplacer le dossier, ⟳ dans CHAQUE Chrome).
+1. Installer l'extension **5.578.0** (remplacer le dossier, ⟳ dans CHAQUE Chrome).
 2. Si « Achats d'un autre outil » n'est pas encore allumé : panneau VRM → Paramètres → **Allumer** → **Autoriser** (le même
    droit couvre Kops et VTools).
 3. Sur **v-tools.com**, le bouton **« VRM · Tout lire »** en bas à droite (il lance l'outil de CET onglet) — ou « Tout lire »
@@ -38,7 +38,7 @@ Capacités `vtoolscapte`, `outilsuivi`, `outilrelecture` (5.573.0).
   mot d'action — buy, achet, checkout, auto, setting, param, reglage, add, ajout, new, export, delete, suppr, remove,
   logout, deconn, billing, abonnement, payment, paiement, admin, cop, sniper, bot —, 6 au plus, comptes d'abord) et en fait
   les étapes. Aucun chemin trouvé ⇒ erreur `chemins` dite sur la carte (« ouvre ses Achats »).
-- **La capture** est celle de Kops (`tiers-forme.js`, identité Vinted exigée, aucun secret). Ajout minime (5.573) :
+- **La capture** est celle de Kops (`tiers-forme.js`, identité Vinted exigée, aucun secret). Ajout minime (5.578) :
   `commande` compte comme contexte d'achat (`RE_CTX_ACHAT`) et `commande|colis|suivi` comme indice d'une forme inconnue
   (`RE_INDICE`) — un outil en français dit « commandes ». Ces scripts ne tournent que sur les outils de ses comptes
   d'ACHAT ; un rôle vendeur dit écarte toujours.

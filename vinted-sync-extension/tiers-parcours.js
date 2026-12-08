@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-//  tiers-parcours.js — 5.572 (7 déc., `kopsparcours`) — « TOUT LIRE » SUR L'OUTIL DE SES COMPTES D'ACHAT (monde isolé)
+//  tiers-parcours.js — 5.577 (7 déc., `kopsparcours`) — « TOUT LIRE » SUR L'OUTIL DE SES COMPTES D'ACHAT (monde isolé)
 //
 //  Julien (7 déc.) : l'extension « pourra cliquer partout et prendre toutes les infos du compte » ; le parcours est
 //  lancé par SON bouton (« Tout lire » : panneau VRM, ou la pastille VRM posée ici), avec Pause et Arrêter.
@@ -7,7 +7,7 @@
 //
 //  Ce qu'il fait, et rien d'autre :
 //    · hors de l'onglet DÉDIÉ (ouvert par le fond) : la pastille (« Tout lire », ou l'état du parcours avec Pause /
-//      Reprendre / Arrêter) ; 5.572 (« ca doit etre automatique ») : il demande au fond la lecture de la VISITE (le fond
+//      Reprendre / Arrêter) ; 5.577 (« ca doit etre automatique ») : il demande au fond la lecture de la VISITE (le fond
 //      décide : une fois par visite, onglet de fond qui se referme) ; une page de connexion ⇒ rien, le fond le dit une fois ;
 //    · dans l'onglet dédié, étape par étape (le fond dit laquelle) : Comptes, Achats, Messages ; chaque ONGLET de la
 //      page, tout défilé, chaque page suivante ; aux Achats, chaque COMMANDE ouverte (détail, suivi du colis, détails du
@@ -21,7 +21,7 @@
 //  ajouter, supprimer, actualiser, exporter, envoyer, accepter, refuser, gérer, groupe, paramètres, enregistrer…) est
 //  REFUSÉ ; un élément sans nom lisible (icône seule : poubelle, ↻) n'est JAMAIS cliqué ; un lien hors de l'outil non plus.
 //  Preuve : scripts/audit-kops-capte.cjs (fausse page de l'outil).
-//  5.573 (`vtoolscapte`) : un outil dont les pages n'ont jamais été vues (VTools, v-tools.com) commence par l'étape
+//  5.578 (`vtoolscapte`) : un outil dont les pages n'ont jamais été vues (VTools, v-tools.com) commence par l'étape
 //  « découvrir » : AUCUN clic — les liens de SON menu (nav, aside, header, [role=navigation|menu]), de la même origine,
 //  dont le NOM ou le chemin dit achats / commandes / suivi / colis (⇒ « achats ») ou comptes (⇒ « comptes ») et aucun mot
 //  d'action, sont envoyés au fond, qui les revérifie et en fait les étapes suivantes. Preuve : scripts/audit-vtools-capte.cjs.
@@ -141,7 +141,7 @@
     poserPastille(r && r.parcours ? r.parcours : null);
   }
 
-  // ── 5.572 (7 déc.) : LA PAGE DE CONNEXION de l'outil — rien n'est cliqué ; le fond le dit UNE fois.
+  // ── 5.577 (7 déc.) : LA PAGE DE CONNEXION de l'outil — rien n'est cliqué ; le fond le dit UNE fois.
   function pageConnexion() {
     try {
       if (/\/(?:login|log-in|signin|sign-in|connexion|se-connecter|auth)(?:\/|$)/i.test(location.pathname)) return true;
@@ -205,7 +205,7 @@
     if (reprise && pageI < reprise.page) return;
     const depuis = reprise && pageI === reprise.page ? reprise.ligne : 0;
     const n = Math.min(rangees().length, 500);
-    // 5.573 : combien de commandes cette page MONTRE (le « sur N » du suivi), une fois par page.
+    // 5.578 : combien de commandes cette page MONTRE (le « sur N » du suivi), une fois par page.
     if (!(reprise && pageI === reprise.page && depuis > 0)) await demander('avance', { onglet: ongletI, page: pageI, ligne: depuis, vus: n });
     for (let i = depuis; i < n && !arret; i++) {
       const r = rangees()[i]; if (!r) break;
@@ -237,7 +237,7 @@
       await demander('avance', { onglet: ongletI, page: pageI, ligne: i + 1 });
     }
   }
-  // ── 5.573 : DÉCOUVRIR les pages d'un outil jamais vu (aucun clic, des liens LUS) ─────────────────────────────────
+  // ── 5.578 : DÉCOUVRIR les pages d'un outil jamais vu (aucun clic, des liens LUS) ─────────────────────────────────
   const MOT_ACHATS = /achat|commande|purchas|order|suivi|colis|livraison|tracking|parcel|shipment/;
   const MOT_COMPTES = /^(mes )?comptes?( vinted)?$|^(my )?(vinted )?accounts?$|comptes vinted|vinted accounts|multi.?comptes?|multi.?accounts?/;
   const RE_CHEMIN_DECOUVERTE = /buy|achet|checkout|auto|setting|param|reglage|\/add|ajout|\/new|nouveau|export|delete|suppr|remove|logout|deconn|billing|abonnement|subscription|payment|paiement|admin|cop\b|sniper|bot/i;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC — LE SUIVI DE CONNEXION D'UN OUTIL D'ACHAT (VTools, Kops) ET LE REÇU « VIA L'OUTIL » (7 déc., ext. 5.573)
+//  BANC — LE SUIVI DE CONNEXION D'UN OUTIL D'ACHAT (VTools, Kops) ET LE REÇU « VIA L'OUTIL » (7 déc., ext. 5.578)
 //  Julien (7 déc.) : « je veux une animation quand on connecte Kops à VRM, un vrai suivi comme avec les extensions Vinted ».
 //  Le VRAI composant (src/kops/SuiviOutil.jsx + suivi-outil.css + jetons VRM natif) et la VRAIE règle (src/outilSuivi.js),
 //  nourris PAS À PAS par des lignes `harvest_{compte}_tiers_suivi_{appareil}` INVENTÉES (dépôt public), de la forme que le
@@ -204,7 +204,7 @@ async function panneau(nav, larg, { captures }) {
   await pg.route('**/*', (r) => /logo-vrm-96\.png/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: 'image/png', body: LOGO }) : r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#fff"><main style="height:2000px">Vinted</main></body></html>' }));
   await pg.goto('https://www.vinted.fr/catalog');
   const T0 = Date.now();
-  const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.573.0', code: '5.573.0', vrm: { ok: true, connecte: true, email: 'banc@exemple.test', cloisonne: true },
+  const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.578.0', code: '5.578.0', vrm: { ok: true, connecte: true, email: 'banc@exemple.test', cloisonne: true },
     site: { id: '111', nom: 'shop_banc', choix: 'oui', jauge: { h: 4, maxH: 50, j: 20, maxJ: 200, complet: true }, favoris: null }, secu: { niveau: 'ok', texte: '' }, toutArrete: false, flux: { okAt: T0 - 60000 }, liens: [], capteCoupe: false };
   const LISTES = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_banc' }, offres: [], annonces: { lu: T0, aConfirmer: false, total: 0, liste: [], toutes: [], nTous: 0, statuts: {} }, automatisations: null, notifications: { vu: T0, liste: [] }, ventes: { lu: T0, total: 0, liste: [] }, messages: { lu: T0, liste: [] }, autres: null };
   const TIERS = { ok: true, sait: true, on: true, pages: 3, vu: T0 - 60000, import: 'oui', achats: 3, comptes: 2, parcours: { etat: 'marche', etape: 2, nEtapes: 3, lus: 3, vus: 7, code: 't2' },

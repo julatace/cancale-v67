@@ -446,11 +446,11 @@ export function commandeDeRec(rec) {
   if (rec.nb > 1) { o._nbArticles = rec.nb; o.lot = true; }
   if (/finalis/i.test(o.status)) o.transaction_user_status = 'completed';
   const su = suiviDeRec(rec); if (su) o._suiviImporte = su;
-  // (7 déc., ext. 5.572) Lu sur l'outil de ses comptes d'achat : « via Kops » ; « Dépassé » lu à l'écran.
+  // (7 déc., ext. 5.577) Lu sur l'outil de ses comptes d'achat : « via Kops » ; « Dépassé » lu à l'écran.
   if (rec.via) { o._via = rec.via; o._acc.via = rec.via; }
   if (ek && ek.etat) { o._etatKops = ek.etat; o._etatSource = ek.source; if (ek.etat === 'inconnu') o._etatBrut = ek.brut; if (rec.etatLuLe) o._etatLuLe = rec.etatLuLe; }
   if (rec.depasse) o._depasse = true;
-  // (7 déc., ext. 5.573) Les e-mails reliés par identité (src/achatsTiersEmails.js) : leurs lignes, le reçu de Vinted, le remboursement.
+  // (7 déc., ext. 5.578) Les e-mails reliés par identité (src/achatsTiersEmails.js) : leurs lignes, le reçu de Vinted, le remboursement.
   if (Array.isArray(rec.emails) && rec.emails.length) o._emails = rec.emails.slice(0, 12);
   if (rec.recuVinted) o._recuVinted = rec.recuVinted;
   if (rec.rembourse) { o._rembourse = true; if (Number.isSafeInteger(rec.rembourseC)) o._rembourseC = rec.rembourseC; }

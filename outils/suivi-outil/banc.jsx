@@ -1,4 +1,4 @@
-// La page du banc scripts/bancs/suivi-outil.cjs (7 déc., ext. 5.573 `outilsuivi`) : le VRAI composant SuiviOutil
+// La page du banc scripts/bancs/suivi-outil.cjs (7 déc., ext. 5.578 `outilsuivi`) : le VRAI composant SuiviOutil
 // (src/kops/SuiviOutil.jsx) et la VRAIE règle (src/outilSuivi.js) nourris par des lignes de suivi INVENTÉES, posées pas à
 // pas par le banc (`window.__poser({ suivi, resume, liens })`) comme l'extension les range. ?theme=light|dark
 import React from 'react';

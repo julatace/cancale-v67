@@ -132,13 +132,13 @@
       if (typeof d === 'string') {
         if (d.length > MAX_OCTETS) return;
         let t = d.trim();
-        // 5.572 : une trame WebSocket de type socket.io (« 42[…] ») : le préfixe numérique ôté.
+        // 5.577 : une trame WebSocket de type socket.io (« 42[…] ») : le préfixe numérique ôté.
         if (/^\d{1,3}[[{]/.test(t)) t = t.replace(/^\d{1,3}/, '');
         if (!(t[0] === '{' || t[0] === '[')) return;
         d = JSON.parse(t);
       }
       if (!d || typeof d !== 'object') return;
-      // 5.572 (`kopscapte`) : les achats, comptes et conversations SÛRS — à chaque réponse, de N'IMPORTE QUEL hôte que la
+      // 5.577 (`kopscapte`) : les achats, comptes et conversations SÛRS — à chaque réponse, de N'IMPORTE QUEL hôte que la
       // PAGE de l'outil interroge elle-même (son API peut vivre ailleurs) ; jamais une valeur hors liste blanche.
       capter(d, cheminCtx(url));
       const c = chemin(url);
@@ -153,7 +153,7 @@
     } catch (_) { /* une forme ratée ne touche jamais la page */ }
   }
 
-  // ══ 5.572 (7 déc., `kopscapte`) — PHASE 2 : TOUT CAPTER, PAR LA PAGE ═════════════════════════════════════════════════
+  // ══ 5.577 (7 déc., `kopscapte`) — PHASE 2 : TOUT CAPTER, PAR LA PAGE ═════════════════════════════════════════════════
   // Julien (7 déc.) : « l'extension doit absolument tout capter sur Kops : les comptes connectés à Kops et pas à
   // l'extension, leurs achats, absolument tout ». La forme exacte n'est PAS encore mesurée chez lui : ce lecteur est
   // TOLÉRANT sur les NOMS (les noms de l'API Vinted que l'outil relaie très probablement, et leurs variantes) et STRICT
@@ -196,7 +196,7 @@
   const K_FORMULATION = N(['statustitle', 'statusmessage', 'vintedstatus', 'vintedstatustitle']);
   const K_STATUT = N(['status', 'state', 'statuslabel', 'statustext', 'statut']);
   const K_GROUPE = N(['statusgroup', 'group', 'tab']);
-  // 5.572 (7 déc.) Les CHAMPS MACHINE de l'état : le code de l'outil (texte) et le code Vinted (3 chiffres, sous un nom Vinted).
+  // 5.577 (7 déc.) Les CHAMPS MACHINE de l'état : le code de l'outil (texte) et le code Vinted (3 chiffres, sous un nom Vinted).
   const K_CODE_STATUT = N(['statuskey', 'statusslug', 'statuscode', 'statusid', 'statusenum', 'statustype']);
   const K_CODE_VINTED = N(['vintedstatuscode', 'vintedstatus', 'vintedtransactionstatus', 'transactionstatus', 'transactionstatuscode', 'txstatus']);
   const K_COMMANDEE = N(['orderedat', 'orderdate', 'purchasedat', 'boughtat', 'createdat', 'paidat', 'date', 'commandele']);
@@ -213,7 +213,7 @@
   const K_LOGIN = N(['login', 'username', 'pseudo', 'nickname', 'vintedlogin', 'vintedusername', 'vintedpseudo', 'vintedname', 'accountlogin', 'accountname', 'accountusername']);
   // L'identifiant VINTED d'un compte : sous un nom Vinted explicite seulement (l'`id` d'un objet de l'outil est le sien).
   const K_UID = N(['vinteduserid', 'vintedid', 'vintedaccountid', 'vinteduid', 'vintedmemberid', 'memberid', 'accountvinteduserid']);
-  // 5.572 (7 déc., Julien : « si email pour dire quoi est relier a quoi ») : l'e-mail DU COMPTE (le sien, acheté), sous un
+  // 5.577 (7 déc., Julien : « si email pour dire quoi est relier a quoi ») : l'e-mail DU COMPTE (le sien, acheté), sous un
   // nom explicite, DANS l'objet du compte seulement — jamais celui d'un vendeur, d'un acheteur ou d'une conversation
   // (branches INTERDIT jamais lues). Adresse exacte, minuscules, sans espace ; sinon rien.
   const K_EMAIL = N(['email', 'mail', 'emailaddress', 'accountemail', 'vintedemail', 'loginemail', 'useremail']);
@@ -223,7 +223,7 @@
   const K_PADR = N(['address', 'fulladdress', 'adresse', 'formattedaddress']);
   const RE_VEND = /^(?:seller|sell|sold|sale|sales|vendeur|vendeuse|vente|ventes)$/i;
   const RE_ACH = /^(?:buyer|buy|bought|purchase|purchases|purchased|acheteur|acheteuse|achat|achats)$/i;
-  // 5.573 (`vtoolscapte`) : un outil en français (VTools) dit « commandes » pour ses achats — ces scripts ne tournent QUE sur les
+  // 5.578 (`vtoolscapte`) : un outil en français (VTools) dit « commandes » pour ses achats — ces scripts ne tournent QUE sur les
   // outils de ses comptes d'ACHAT ; un rôle vendeur dit l'écarte toujours (RE_VEND).
   const RE_CTX_ACHAT = /purchas|achat|bought|commande/i;
   const RE_CTX_CMD = /order|purchas|achat|commande/i;
@@ -488,7 +488,7 @@
     [/mondialrelay\./i, 'Mondial Relay'], [/chronopost\./i, 'Chronopost'], [/relaiscolis\./i, 'Relais Colis'], [/vintedgo\.|vinted-go/i, 'Vinted Go'],
     [/colissimo\.|laposte\./i, 'Colissimo'], [/dpd\./i, 'DPD'], [/inpost\./i, 'InPost'], [/ups\.com/i, 'UPS'], [/gls-/i, 'GLS'], [/brt\.it/i, 'BRT'], [/poste\.it/i, 'Poste Italiane'], [/hermes|evri\./i, 'Evri'],
   ];
-  // 5.572 (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») LE STATUT AFFICHÉ : le
+  // 5.577 (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») LE STATUT AFFICHÉ : le
   // texte ENTIER d'un badge de la rangée (un élément court), égal à un libellé connu — jamais un mot cherché dans la
   // phrase (un titre « … terminée » ne dit rien). La table est celle de src/kopsEtats.js `LIBELLES` (audit-kops-capte
   // vérifie qu'elle n'en sort pas) ; c'est l'app qui en tire l'état.
@@ -591,7 +591,7 @@
           for (const l of liens) {
             const m = RE_LIEN_MEMBRE.exec(l.href); if (!m) continue;
             const et = ETATS_COMPTE.exec(t);
-            // 5.572 : l'e-mail affiché sur la rangée DU COMPTE — une seule adresse sur la rangée, sinon rien (deux = on ne sait pas laquelle).
+            // 5.577 : l'e-mail affiché sur la rangée DU COMPTE — une seule adresse sur la rangée, sinon rien (deux = on ne sait pas laquelle).
             const em = Array.from(new Set((t.match(/[^\s@<>()\[\],;:"']{1,64}@[^\s@<>()\[\],;:"']{3,190}/g) || []).map(emailDe).filter(Boolean)));
             comptes.push({ pseudo: m[2] && !/@/.test(m[2]) ? m[2] : '', id: m[1], etat: et ? et[1] : '', email: em.length === 1 ? em[0] : '' });
             break;
@@ -681,7 +681,7 @@
       ailleursVus.add(h); window.postMessage({ [ETIQ_A]: 1, ailleurs: h }, location.origin);
     } catch (_) {}
   }
-  // 5.572 — WebSocket : un écouteur « message » en plus sur les sockets que la PAGE ouvre ; rien d'envoyé, la socket
+  // 5.577 — WebSocket : un écouteur « message » en plus sur les sockets que la PAGE ouvre ; rien d'envoyé, la socket
   // rendue est l'originale (même prototype, mêmes constantes).
   try {
     const W0 = window.WebSocket;

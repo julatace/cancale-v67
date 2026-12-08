@@ -67,7 +67,7 @@ nommément (un autre ajout reste refusé) :
   · 5.565.0 (train d'extension #1675 : achats d'un autre outil, #1635) : `tiers.html`, `tiers.js`, `tiers-forme.js`, `tiers-relais.js` —
     fichiers SEULEMENT (aucun script de contenu ni droit dans le manifeste Orion : `optional_host_permissions` retiré par
     `manifesteOrion`, le panneau dit « Ce navigateur ne sait pas le faire ») — rien d'autre.
-  · 5.572.0 (7 déc., kops-tout-capter : « Tout lire » sur l'outil des comptes d'achat) : `tiers-parcours.js` — fichier
+  · 5.577.0 (7 déc., kops-tout-capter : « Tout lire » sur l'outil des comptes d'achat) : `tiers-parcours.js` — fichier
     SEULEMENT, enregistré par background.js (`chrome.scripting.registerContentScripts`) une fois le droit accordé ; aucun
     script de contenu ni droit dans le manifeste Orion — rien d'autre.
 """
