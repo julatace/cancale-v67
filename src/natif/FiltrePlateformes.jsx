@@ -188,11 +188,14 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
   const nT = Number.isFinite(total) ? total : null;
   const unSeul = seulSansToutes && sites.length === 1 && !sites[0].pasLu;
+  // (8 déc., onglets v3 — « rien ne bouge ») Achats : tant que les nombres ne sont pas lus, la rangée garde sa place mais ne se montre pas
+  // (« Toutes » puis la pilule seule, le nombre qui arrive : « Comptes » glissait de côté).
+  const attente = seulSansToutes && nT == null && !sites.some((o) => !o.pasLu);
   return (
     <>
       <div ref={ref} className={'n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
         data-fsc-options={['toutes:' + (nT == null ? '' : nT), ...sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|')}
-        data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')}>
+        data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')} data-fsc-attente={attente ? '' : undefined}>
         {/* Les sites défilent de côté ; « Comptes » reste FIXE à droite (jamais caché derrière un défilement). */}
         <div className="n-ad-puces n-fsc-defile">
         {/* (8 déc., Achats v3 — coordinateur) Un SEUL site lu : sa pilule seule (allumée), « Toutes » ne double pas le même nombre. */}

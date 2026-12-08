@@ -213,3 +213,10 @@
 :root body .av3-ar-ordi .av3-ar-pourquoi { margin: 0 18px 8px !important; }
 :root body .av3-ar-ordi .av3-anciens { padding: 0 18px !important; min-height: 38px !important; }
 }
+@layer vrm-v3 {
+/* (8 déc.) Le squelette d'attente de la vitrine sans marge haute : sa marge passait au travers de l'écran (8 px) et la liste, en
+   arrivant, remontait tout l'écran (layout-shift). */
+:root body .vrm-achats[data-achats-v3] > .vrm-skeleton:first-child { margin-top: 0 !important; }
+:root body .vrm-achats[data-achats-v3] { display: flow-root !important; }
+:root body .n-fsc[data-fsc-attente] > * { visibility: hidden !important; }
+}

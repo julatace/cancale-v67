@@ -19,7 +19,7 @@ import { tr } from '../../i18n/index.js';
 import { colisDuPoint, trierPoints, grouperParPointTransporteur } from '../../retraitsVue.js';
 import { rangeeRetrait } from '../../contenuColis.js';
 import { Guichet } from '../Guichet.jsx';
-import { lireRetraitsVitrine, abonnerRetraitsVitrine } from '../../achats/vitrineRetraits.js';
+import { lireRetraitsVitrine, abonnerRetraitsVitrine, poserVitrineMontee } from '../../achats/vitrineRetraits.js';
 import { useTuilesSites } from '../../achats/tuilesAchatsSites.js';
 import { useChoixAchats, voitSite, voitCompte } from '../../achats/FiltreAchats.jsx';
 import { useEssentiel } from '../../AttenteEcran.jsx';
@@ -69,6 +69,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // ligne du mois. Sans ce signal, l'attente gardait la copie de l'écran par-dessus le titre (vu au banc achats-vitrine).
   useEssentiel('carte', mois ? true : undefined);
   const [ret, setRet] = React.useState(lireRetraitsVitrine);
+  React.useLayoutEffect(() => { poserVitrineMontee(true); return () => poserVitrineMontee(false); }, []);
   React.useEffect(() => abonnerRetraitsVitrine(() => setRet(lireRetraitsVitrine())), []);
   const [q, setQ] = React.useState('');
   const [tri, setTri] = React.useState('recent');
