@@ -112,7 +112,7 @@ async function anneauVu(pg, id) {
   const clip = { x: z.x, y: z.y, width: z.w, height: z.h };
   const avec = compte(await pg.screenshot({ clip }));
   // Sans lui : une feuille de style qui l'éteint (le composant repose ses attributs à chaque passe : on n'y touche pas).
-  await pg.evaluate(() => { const st = document.createElement('style'); st.id = 'banc-sans-anneau'; st.textContent = ':root body [data-vrm-surbrillance] { outline: none !important; box-shadow: none !important; } :root body [data-vrm-surbrillance]::after { display: none !important; }'; document.head.appendChild(st); });
+  await pg.evaluate(() => { const st = document.createElement('style'); st.id = 'banc-sans-anneau'; st.textContent = 'html:root:root:root:root:root body [data-vrm-surbrillance], html:root:root:root:root:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans] { outline: none !important; box-shadow: none !important; } html:root:root:root:root:root body [data-vrm-surbrillance]::after, html:root:root:root:root:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans]::after { display: none !important; }'; document.head.appendChild(st); });
   await pg.waitForTimeout(120);
   const sans = compte(await pg.screenshot({ clip }));
   await pg.evaluate(() => { const st = document.getElementById('banc-sans-anneau'); if (st) st.remove(); });

@@ -86,10 +86,11 @@ html[data-theme="dark"] { --vrm-surb: #C9D6E3; --vrm-surb-halo: rgb(201 214 227 
   50% { box-shadow: 0 0 0 11px var(--vrm-surb-halo), 0 0 26px 8px var(--vrm-surb-halo); }
 }
 /* Dans une carte qui rogne (overflow), l'anneau dehors serait coupé et un anneau intérieur passe sous le fond des enfants :
-   un calque ::after PAR-DESSUS l'élément, sans toucher à sa mise en page (relative sans décalage, seulement s'il était static). */
-:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans] { outline: none !important; box-shadow: none !important; animation: none !important; }
+   un calque ::after PAR-DESSUS l'élément, sans toucher à sa mise en page (relative sans décalage, seulement s'il était static).
+   Spécificité haute exprès : la v3 éteint le ::after des segments (`content: none !important`, v3.css). */
+html:root:root:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans] { outline: none !important; box-shadow: none !important; animation: none !important; }
 :root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans="static"] { position: relative !important; }
-:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans]::after {
+html:root:root:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans]::after {
   content: '' !important; position: absolute !important; inset: 3px !important; z-index: 5 !important; pointer-events: none !important;
   display: block !important; border: 2px solid var(--vrm-surb) !important; border-radius: 12px !important; background: none !important;
   box-shadow: inset 0 0 0 5px var(--vrm-surb-halo) !important; animation: vrm-surb-pouls-dedans 1.4s ease-in-out 2 !important;
@@ -98,4 +99,4 @@ html[data-theme="dark"] { --vrm-surb: #C9D6E3; --vrm-surb-halo: rgb(201 214 227 
   0%, 100% { box-shadow: inset 0 0 0 5px var(--vrm-surb-halo); }
   50% { box-shadow: inset 0 0 0 10px var(--vrm-surb-halo); }
 }
-@media (prefers-reduced-motion: reduce) { :root body [data-vrm-surbrillance], :root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans]::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root body [data-vrm-surbrillance], html:root:root:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans]::after { animation: none !important; } }
