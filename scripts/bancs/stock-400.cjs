@@ -220,6 +220,7 @@ async function chargeTenue(b, port, base, { W, clair }) {
   } finally { await r.ctx.close().catch(() => {}); }
 }
 
+// Chaque passage ne compte que SES tâches longues (x.t >= S.t0) : sinon une tâche du 1er passage revient dans les suivants.
 async function defiler(pg, tel) {
   await pg.evaluate(() => { window.__s4.defile = true; window.__s4.ecarts = []; window.__s4.images = 0; window.__s4.t0 = performance.now(); });
   const H = await pg.evaluate(() => document.documentElement.scrollHeight);
@@ -230,7 +231,7 @@ async function defiler(pg, tel) {
   }
   for (let k = 0; k < pas; k++) { await pg.mouse.wheel(0, -700); await pg.waitForTimeout(90); }
   await pg.waitForTimeout(300);
-  const r = await pg.evaluate(() => { const S = window.__s4; S.defile = false; const d = performance.now() - S.t0; return { images: S.images, duree: Math.round(d), fps: Math.round(S.images / (d / 1000)), ecartMax: Math.round(Math.max(0, ...S.ecarts)), longues: S.longues.filter((x) => x.defile).map((x) => x.d) }; });
+  const r = await pg.evaluate(() => { const S = window.__s4; S.defile = false; const d = performance.now() - S.t0; return { images: S.images, duree: Math.round(d), fps: Math.round(S.images / (d / 1000)), ecartMax: Math.round(Math.max(0, ...S.ecarts)), longues: S.longues.filter((x) => x.defile && x.t >= S.t0).map((x) => x.d) }; });
   return { ...r, H, ms: Date.now() - t0 };
 }
 
