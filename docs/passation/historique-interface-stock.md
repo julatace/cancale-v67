@@ -4254,3 +4254,6 @@ paysage 1280 × 720, `createImageBitmap`/`drawImage` sur la vidéo espionnés) :
   `margin: -8px !important`, spécificité d'id par `:not(#root)`) la touchait ; la croix du scanner (`.vrm-rtv-rond`) en
   est exclue. Banc P10 rouge avant (t = −2), vert après. Mesures (Chromium, build `--minify false` faute de mémoire dans
   le conteneur) : origin/main 22 ✅ 18 ❌ ; branche 40 ✅ 0 ❌.
+- CI de la PR #1862 (job « Bancs sous WebKit », 390 px) : `scanner-plein-ecran` **40 ✅ 0 ❌ sous WebKit** (commit b560308).
+  Sous WebKit le banc prend la caméra factice du moteur quand le flux de canvas manque (`captureStream`) ; une
+  permission « camera » posée sur le contexte fait échouer l'ouverture de page sous WebKit : ne pas la remettre.
