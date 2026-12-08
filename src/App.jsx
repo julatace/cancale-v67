@@ -608,6 +608,9 @@ const RienARetirer = aLaDemandeDiscret(() => import('./natif/RetraitsPoints.jsx'
 // chargée quand Ventes, Achats, Argent ou Messages l'affiche (budget de démarrage).
 const EtatLecture = aLaDemandeDiscret(() => import('./EtatLecture.jsx'));
 const FeuilleArrivee = aLaDemandeDiscret(() => import('./capteNotif/FeuilleArrivee.jsx'));
+// (8 déc., nouveautes-surbrillance) La nouveauté touchée dans « Nouveau » : son écran, l'élément ajouté entouré (src/SurbrillanceNouveaute.jsx).
+import SurbrillanceNouveaute from './SurbrillanceNouveaute.jsx';
+import { demanderSurbrillance } from './surbrillanceNouveaute.js';
 // (25 nov., « jeu vidéo ») Ce que la feuille d'arrivée montre de chaque nouveauté vient des copies DÉJÀ captées du MÊME compte
 // (aucun appel à Vinted) : sa boîte (`inbox`) ou ses commandes (`sold`/`purchased`). Lecture ratée ⇒ `null` (la ligne reste nue) ;
 // le rapprochement, par n° de conversation ou de transaction seulement, est dans src/capteNotif/details.js.
@@ -32000,7 +32003,7 @@ function useQuoiDeNeuf() {
 // ⟦→ ecrans/Comptabilite.jsx #263⟧
 export function QuoiDeNeufParametres({ onNav }) {
   const q = useQuoiDeNeuf();
-  return <QuoiDeNeufReglage liste={q.tout} vues={q.vues} onVoir={(n) => { q.marquer([n.id]); onNav && onNav(n.tab); }}/>;
+  return <QuoiDeNeufReglage liste={q.tout} vues={q.vues} onVoir={(n) => { q.marquer([n.id]); demanderSurbrillance(n); onNav && onNav(n.tab); }}/>;
 }
 // (21 nov., ux-reglages — Julien : « ce qui a changé après chaque mise en ligne ») LA FEUILLE « NOUVEAU » : à la première
 // ouverture après une mise en ligne, 3 lignes au plus (les plus récentes de `nouveautesAVoir`, src/nouveautes.js), chacune
@@ -32037,8 +32040,8 @@ function FeuilleNouveauApp({ onNav, retenu = false }) {
     <Natif.Feuille ouverte={ouverte} onFermer={fermer} titre={tr('uxr.nouveau.titre')} attrs={{ 'data-ux-nouveau': String(liste.length) }}
       pied={<div className="ux-nouveau-pied"><Natif.Bouton variante="texte" onClick={fermer} attrs={{ 'data-ux-nouveau-plus-tard': '' }}>{tr('uxr.nouveau.plusTard')}</Natif.Bouton><Natif.Bouton variante="teinte" onClick={voirTout} attrs={{ 'data-ux-nouveau-tout': '' }}>{tr('uxr.nouveau.voirTout')}</Natif.Bouton></div>}>
       <Natif.Groupe>
-        {liste.map((n) => <Natif.Rangee key={n.id} titre={n.titre} sousTitre={n.phrase} sousLignes={2} fin="chevron" attrs={{ 'data-ux-nouveau-ligne': n.id }}
-          onClick={() => { q.marquer([n.id]); fermer(); if (onNav) onNav(n.tab); }}/>)}
+        {liste.map((n) => <Natif.Rangee key={n.id} titre={n.titre} sousTitre={n.phrase} sousLignes={2} fin="chevron" attrs={{ 'data-ux-nouveau-ligne': n.id, 'data-ux-nouveau-tab': n.tab, 'data-ux-nouveau-cible': n.cible ? '1' : '0' }}
+          onClick={() => { q.marquer([n.id]); fermer(); demanderSurbrillance(n); if (onNav) onNav(n.tab); }}/>)}
       </Natif.Groupe>
     </Natif.Feuille>
   );
@@ -36786,6 +36789,7 @@ function AppCoeur() {
         <HoteAtelier comptes={vintedAccounts}/>
         {/* (21 nov., ux-reglages) « Nouveau » : une fois après une mise en ligne, jamais devant un parcours ni le premier jour. */}
         <FeuilleNouveauApp onNav={setTab} retenu={premierJour || pnOuvert || bienvenue || visite || configOuverte || parcoursOuvert || !!ficheNum}/>
+        <SurbrillanceNouveaute tab={tab}/>
         <HoteFicheLigne rendre={rendreFichePaire} deps={{ fiches: load('vinted_annonce_numeros', {}) || {}, txnItem: numData ? (numData.txnItem === undefined ? null : numData.txnItem) : undefined }} onActive={setFicheLigneActive}/>
         {achatFiche && <GardeEcran nom="prixachat-fiche" feuille onFermer={()=>setAchatFiche(null)}><FeuillePrixAchat ventes={[achatFiche]} onEnregistrer={poserPrixAchatVente} onFermer={()=>setAchatFiche(null)} Feuille={SheetShellSurFiche} Bouton={Bouton}/></GardeEcran>}
         {prixFeuille && <GardeEcran nom="prixachat" feuille onFermer={()=>setPrixFeuille(null)}><PrixAchatCoque txs={prixFeuille} onPoser={poserPrixAchatVente} onFermer={()=>setPrixFeuille(null)}/></GardeEcran>}

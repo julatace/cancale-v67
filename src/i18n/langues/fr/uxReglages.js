@@ -22,6 +22,12 @@ export default {
   "uxr.nouveau.titre": "Nouveau",
   "uxr.nouveau.plusTard": "Plus tard",
   "uxr.nouveau.voirTout": "Voir tout",
+  // (8 déc., nouveautes-surbrillance) la nouveauté touchée, entourée sur son écran — src/SurbrillanceNouveaute.jsx
+  "uxr.surb.nouveau": "Nouveau",
+  "uxr.surb.ici": "C’est ici",
+  "uxr.surb.absent": "Pas visible ici pour l’instant.",
+  "uxr.surb.ok": "OK",
+  "uxr.surb.fermer": "Fermer",
   "uxr.bd.titre": "Bien démarrer",
   "uxr.bd.rang": "{n}/{total}",
   "uxr.bd.masquer": "Masquer « Bien démarrer »",
