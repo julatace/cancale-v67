@@ -25,7 +25,8 @@ import { useTuilesSites } from '../../achats/tuilesAchatsSites.js';
 import { useChoixAchats, voitSite, voitCompte } from '../../achats/FiltreAchats.jsx';
 import { nomPlateforme } from '../../plateformes.js';
 import { STYLE_FLOU } from '../../flouCompte.js';
-import { useEssentiel } from '../../AttenteEcran.jsx';
+import { useEssentiel, useLectureEcran } from '../../AttenteEcran.jsx';
+import { Attente } from '../Attente.jsx';
 import './achats-vitrine.css';
 
 const tv = (k, p) => tr(motsVendeur().nom === 'paire' ? k : k + '.art', p);
@@ -172,6 +173,12 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // il reste dit (« N à vérifier ») et visible dans le tableau détaillé.
   const aProposer = aRetirer.filter((c) => c.compte);
   const nVerif = aRetirer.length - aProposer.length;
+  // (8 déc., cases-fixes-2 — Julien : « ça bouge quand ça charge ») Tant que les colis à retirer ne sont pas lus (Vinted vu), la
+  // rangée des pastilles, les points et la grille NE SONT PAS peints : « À retirer » naissait en tête des pastilles (les autres
+  // poussées de 101 px) et ses points poussaient la grille hors de l'écran (CLS 0,48 au banc cases-fixes, froid et chaud).
+  // Leur place est une attente en rangées ; derrière une copie, la copie reste (`useLectureEcran`).
+  const retAttend = vintedVu && !(ret && ret.lu);
+  useLectureEcran(retAttend);
 
   // Les tuiles : chaque achat une fois, dans SA catégorie (à retirer prime, puis en route, puis à relier).
   const tuiles = React.useMemo(() => {
@@ -228,6 +235,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
         {mois && mois.montant != null ? <> · <b data-av-montant="">{mois.auMoins ? tr('av.auMoins', { montant: mois.montant }) : mois.montant}</b>{mois.n != null ? ' ' + tv('av.pour', { n: mois.n }) : ''}</> : <> · —</>}
       </p> : null}
 
+      {retAttend ? <div className="achv-attente" data-av-attente-retraits="" aria-busy="true"><Attente forme="rangees" n={5} vignette={44}/></div> : <>
       <div className="achv-barre">
         {avecPastilles ? (
           <div className="achv-pastilles" role="group" aria-label={tr('av.trier')} data-av-pastilles={String(pastilles.length)}>
@@ -299,6 +307,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
         </ul>
       ) : <p className="achv-vide" data-av-vide="">{mots.length || filtreEff ? tr('av.rienIci') : tr('av.aucunAchat')}</p>}
       {liste.length > voir ? <button type="button" className="achv-plus" data-av-plus="" onClick={() => setVoir((v) => v + PAR_PAGE)}>{tr('av.voirPlus', { n: Math.min(PAR_PAGE, liste.length - voir) })}</button> : null}
+      </>}
       {/* (6 déc.) « Tableau détaillé » n'est plus un lien au bas de la grille : le choix « Photos · Liste » est en haut (src/achats/VueAchats.jsx). */}
       {feuilleGuichet}
     </section>

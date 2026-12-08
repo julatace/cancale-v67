@@ -19237,7 +19237,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
         32 px visibles, contour fin, toucher 44 (finitions.css, couche vrm-net). La barre du bas n'en porte plus. */}
     <BoutonNouveauHaut/>
     <Natif.ActionsCoque ecran libelleCompte={tr('menu.ouvrirCompte')} sansCompte={tab === 'menu'} onPlus={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }} pointPlus={!!(etat && etat.ton === 'ambre')}
-      messages={tab === 'messages' ? null : { n: nMsg || undefined, libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : '', icone: <Icon name="chat" size={24}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}
+      placeMessages={tab === 'messages'} messages={tab === 'messages' ? null : { n: nMsg || undefined, libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : '', icone: <Icon name="chat" size={24}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}
       avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom="" email={String(AUTH.user.email || '')} taille={30} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }}/>}/>
   </>);
   // (23 nov., audit démo) À l'ordinateur, Aujourd'hui pose SON titre (date et ronds, src/natif/ecrans/Aujourdhui.jsx ;
@@ -31915,6 +31915,9 @@ const ESSENTIELS_ECRAN = {
   cat_bord: ['comptes', 'nuage', 'sites', 'carte', 'ventes', 'achats', 'bordereaux'],
   garage: ['comptes', 'nuage', 'stock'],
   compta: ['comptes', 'nuage', 'stats', 'carte'],
+  // (8 déc., cases-fixes-2) Paramètres : « Plateformes et comptes » dit « N comptes » ; arrivé après l'écran, ce mot repliait le
+  // nom sur deux lignes et poussait toutes les rangées de 4 px (banc cases-fixes, chaud). L'écran attend la liste des comptes.
+  settings: ['comptes'],
 };
 // (9 nov.) « VRM t'aide-t-il ? » (src/satisfaction.js, src/composants/NoteSatisfaction.jsx) :
 // SA ligne `vrm_satisfaction` (RLS), l'abonnement et « propriétaire » lus par la

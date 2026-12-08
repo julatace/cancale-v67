@@ -209,7 +209,7 @@ import * as Natif from '../natif/index.js';
 import { enregistrerGaleries } from '../visionneuse.js';
 import { useVivant, estCache, useEcranGardeMontre } from '../ecransGardes.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
-import { poserRetraitsVitrine, vueAchatsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
+import { poserRetraitsVitrine, vueAchatsVitrine, lireRetraitsVitrine, abonnerRetraitsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
 const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
 import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer } from '../relierAutreAchat.js';
 import { sommeConnue, texteSomme, medianeSue } from '../sommeConnue.js';
@@ -8474,6 +8474,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // acheter ») attend que la liste soit lue et sa vitrine arrivée : avant, ces blocs se montraient en haut de l'écran vide puis
   // partaient sous la liste (Chromium : CLS 0,41 sur Achats à froid).
   const [vitrineArrivee, setVitrineArrivee] = useState(false);
+  // (8 déc., cases-fixes-2) La vitrine attend les colis à retirer avant de peindre sa grille (src/natif/ecrans/AchatsVitrine.jsx
+  // `retAttend`) : ce qui est SOUS elle attend aussi, sinon la grille arrivait au-dessus de lui et le poussait. 8 s au plus.
+  const [retraitsVitrineLus, setRetraitsVitrineLus] = useState(() => !!(lireRetraitsVitrine() || {}).lu);
+  useEffect(() => { if (!vitrineAchats) return undefined; const f = () => setRetraitsVitrineLus(!!(lireRetraitsVitrine() || {}).lu); f(); const off = abonnerRetraitsVitrine(f); const t = setTimeout(() => setRetraitsVitrineLus(true), 8000); return () => { clearTimeout(t); try { off && off(); } catch (_) {} }; }, [vitrineAchats]);
   useEffect(() => { if (!vitrineAchats || vitrineArrivee) return undefined; let vivant = true; Promise.resolve(AchatsVitrine.precharger && AchatsVitrine.precharger()).then(() => { if (vivant) setVitrineArrivee(true); }, () => { if (vivant) setVitrineArrivee(true); }); return () => { vivant = false; }; }, [vitrineAchats, vitrineArrivee]);
   const [filtreAchatsT, setFiltreAchatsT] = useState({ compte: '', periode: 'tout' });
   // (1er déc., lot achats-colis) Les filtres « Filtres » d'Achats (marque, taille, couleur, prix, vendeur, transporteur, point), gardés sur
@@ -21831,7 +21835,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // 4 tirets, carte illustrée, segmenté coupé, « TES MEILLEURES SOURCES — ») Aucun compte relié (PROUVÉ), aucun achat lu,
   // aucun achat hors plateforme : UN `Vide` (« Relier un compte ») et la rangée « Achats hors plateforme · Ajouter » dessous.
   const achatsVidePur = noAcc && !baseKO && !buysBase.length && !(offBuys || []).length;
-  const apresListePret = baseKO || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && (!vitrineAchats || vitrineArrivee));   // (8 déc., cases-fixes) voir `vitrineArrivee`
+  const apresListePret = baseKO || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && (!vitrineAchats || (vitrineArrivee && retraitsVitrineLus)));   // (8 déc., cases-fixes) voir `vitrineArrivee`
   // Posé pendant le rendu de Colis (les colonnes), lu juste après dans le même rendu.
   let colisSansCompte = false;
   // (2 nov.) L'onglet de Colis montré à CE rendu (« À envoyer » / « À retirer ») : posé

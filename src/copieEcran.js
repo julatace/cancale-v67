@@ -218,6 +218,7 @@ export function nettoyer(el) {
 // ── CAPTURE : l'écran PRÊT, relu dans le document ────────────────────────────
 // Une valeur encore en lecture n'est jamais rangée (elle se figerait en « lecture… »).
 const enLecture = (s) => /\blecture\b…?|chargement…/i.test(String(s || ''));
+const texteHors = (el, sel) => { try { const c = el.cloneNode(true); for (const x of c.querySelectorAll(sel)) x.remove(); return c.textContent || ''; } catch (_) { return el.textContent || ''; } };
 const txt = (el, max = 90) => (el ? String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 // L'index des rangées (la projection « données ») : ce qui a été DESSINÉ, rien de recalculé.
@@ -320,7 +321,10 @@ export function capturerCopie(racine, { owner, ecran, maintenant = Date.now(), h
   const haut0 = racine.getBoundingClientRect().top;
   let clone;
   try { clone = copierElague(racine, (el) => { const r = el.getBoundingClientRect(); return r.top - haut0 > H || cacheParStyle(el, r); }); } catch (_) { return null; }
-  if (enLecture(clone.textContent || '')) return null;
+  // (8 déc., cases-fixes-2) La ligne d'ÉTAT d'une lecture (src/EtatLecture.jsx, « Favoris en cours de lecture · Ouvre Vinted… »)
+  // n'est pas une valeur en lecture : c'est un constat, qui reste. Il ne bloque plus la copie — sinon la copie de Messages
+  // restait celle d'AVANT la ligne, et l'écran vrai la poussait de 71 px en prenant la place (banc cases-fixes, chaud).
+  if (enLecture(texteHors(clone, '[data-etat-lecture]'))) return null;
   nettoyer(clone);
   // Le CONTENU du conteneur de l'écran (la copie se peint dans un conteneur de la même classe).
   const html = clone.innerHTML;
