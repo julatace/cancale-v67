@@ -176,6 +176,10 @@ function fpReglage(o) {
   const R = { actif: false, v: 1, un: fpVersions(o.un, 'u', FP_VERSIONS_MAX), lot: fpVersions(o.lot, 'l', FP_VERSIONS_MAX), regles: fpRegles(o.regles) };
   const reserve = fpReserve(o.reserve, R.un.concat(R.lot, ...R.regles.map((r) => r.textes)).map((v) => v.id));
   if (reserve.length) R.reserve = reserve;
+  // (8 déc., ext. 5.580 `modelestirage`) `lotAvant` : ses messages écrits DANS L'APP (Messages → Favoris) avant toute version
+  // « lot » ici — le message lot de « comme Bleam » (rangé dans l'extension seule) reste celui qui part aux personnes qui ont
+  // aimé plusieurs articles, tant qu'aucune version « lot » n'est écrite (jamais perdu par une écriture de l'app).
+  if (o.lotAvant === true && !R.lot.length) R.lotAvant = true;
   return R;
 }
 const BLEAM_STRATEGIES = ['anti', 'destock', 'vierge'];
