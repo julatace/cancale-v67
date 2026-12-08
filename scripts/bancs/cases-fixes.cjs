@@ -78,7 +78,7 @@ function sonde() {
   // un défilement (le banc ne défile pas ; l'app peut remonter en haut à l'ouverture d'un écran) : on repart de l'image d'après
   addEventListener('scroll', () => { S.prec = new Map(); }, { capture: true, passive: true });
   // (onglet) `__casesViser(id)` : la mesure repart au toucher de l'onglet ; la 1re image est celle où l'écran visé est posé
-  window.__casesViser = (id) => { S.vise = id; S.t0 = null; S.cases = null; S.premiere = null; S.images = []; S.depuis = Math.round(performance.now()); };
+  window.__casesViser = (id) => { S.vise = id; S.t0 = null; S.cases = null; S.premiere = null; S.images = []; S.reperes = null; S.depuis = Math.round(performance.now()); };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ t: Math.round(e.startTime), v: e.value, src: (e.sources || []).slice(0, 3).map((s) => { const n = s.node; const el = n && (n.nodeType === 1 ? n : n.parentElement); if (!el) return '?'; const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => '[' + a.name + ']').join(''); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + d + ' ' + Math.round(s.previousRect.y) + '→' + Math.round(s.currentRect.y) + ' h' + Math.round(s.previousRect.height) + '→' + Math.round(s.currentRect.height); }) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   // (8 déc., cases-fixes-2) Les CASES : les briques natives, les boutons (une rangée-bouton, un choix de segment), et chaque
   // `ul` et `div` — un `div` ou un `ul` qui n'est pas une brique est une BOÎTE : jugée comme un conteneur, sur sa place
@@ -156,6 +156,21 @@ function sonde() {
             S.images.push({ t: Math.round(performance.now()), el: nom(el), d: r.map((v, i) => Math.round(v - p[i])), cause });
           }
         }
+        // C2c · LES REPÈRES, par ce qu'ils DISENT et non par leur nœud (8 déc., cases-fixes-2) : la copie d'un écran (src/copieEcran.js)
+        // laisse la place à l'écran vrai — des nœuds NEUFS, que C2b ne compare pas. Un titre, un segmenté, une recherche au même texte,
+        // seul de son espèce aux deux images, qui n'est plus à la même place = l'écran a sauté (Messages au chaud : +40 px à 6 s).
+        { const reperes = new Map(), doubles = new Set();
+          for (const el of document.querySelectorAll('.vrm-main h1, .vrm-main h2, .vrm-main .n-segmente, .vrm-main .n-recherche')) {
+            if (el.closest('.vrm-attente-cache, [hidden], [data-ecran-cache], .n-feuille, [role="dialog"]')) continue;
+            const r = el.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.top >= innerHeight) continue;
+            if (el.checkVisibility ? !el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) : getComputedStyle(el).visibility === 'hidden') continue;
+            const k = el.localName + '|' + (typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter((c) => /^n-|^vrm-/.test(c)).sort().join('.') : '') + '|' + (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+            if (reperes.has(k)) doubles.add(k); else reperes.set(k, [r.left, r.top + scrollY, r.width, el]);
+          }
+          for (const k of doubles) reperes.delete(k);
+          if (S.reperes) for (const [k, r] of reperes) { const p = S.reperes.get(k); if (!p || p[3] === r[3]) continue;   // même nœud : C2b juge
+            if ([0, 1, 2].some((i) => Math.abs(r[i] - p[i]) > px) && S.images.length < 60) S.images.push({ t: Math.round(performance.now()), el: 'repère ' + nom(r[3]), d: [0, 1, 2].map((i) => Math.round(r[i] - p[i])).concat(0), cause: ['nœud remplacé (copie → écran vrai, ou remonté) à une autre place'] }); }
+          S.reperes = reperes; }
         S.prec = m;
         S.txt = new Map(); for (const el of m.keys()) if (el.localName === 'section' || /\b(n-carte|n-heros|n-groupe)\b/.test(typeof el.className === 'string' ? el.className : '')) S.txt.set(el, (el.textContent || '').replace(/\s+/g, ' '));
       }
