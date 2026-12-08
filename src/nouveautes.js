@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (8 déc., relier-colonnes — « faut juste des colonnes plus petites », « avoir les deux c'est bien ») historique-interface-stock.md.
+  { id: 'relier-colonnes', date: '2026-12-08', titre: 'Relier : deux colonnes plus petites', phrase: 'Une pilule par colonne, le clavier ne cache plus rien.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (8 déc., « elle doit juste capter tout le site ») docs/passation/2026-12-08-kops-copieur.md
   { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie tout Kops', phrase: 'Ouvre tes pages Kops, « Tout copier », puis envoie le fichier.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
   // (7 déc., capture iPhone de Julien) Ventes « À envoyer » : une vente expédiée (détail relu) sort ; glisser net ; « N° à poser ».

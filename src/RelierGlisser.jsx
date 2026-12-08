@@ -488,7 +488,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             {qA ? <button type="button" className="vrm-rg-cherche-x" aria-label={tr('glisser.effacer')} data-glisser-cherche-effacer="achats" onClick={() => { setQA(''); setNVusA(60); }}><Icon name="close" size={16}/></button> : null}
           </label>
           {cote ? <PiluleColonne cote="achats" libelle={tr(filtreA === 'relies' ? 'glisser.filtre.relies' : 'glisser.filtre.libres')} n={Array.isArray(achatsVus) ? achatsVus.length : null}
-            actif={filtreA === 'relies' || nFiltresA > 0} badge={nFiltresA} onOuvrir={() => setFeuille('achats')} attrs={{ 'data-glisser-filtre-achats': filtreA }}/>
+            actif={filtreA === 'relies' || nFiltresA > 0} badge={nombreActifs(choixA, DANS_FILTRES)} onOuvrir={() => setFeuille('achats')} attrs={{ 'data-glisser-filtre-achats': filtreA }}/>
             : <RangeeFiltres cote="achats" comptes={comptesA} choix={choixA} Icon={Icon} onChoix={(k, v) => choisirFacette('achats', k, v)} onFiltres={() => setFeuille('achats')}
             onEffacer={() => poserChoix('achats', () => ({}))}/>}
           <ul className="vrm-rg-liste" data-glisser-achats={nA == null ? '' : String(nA)} data-glisser-achats-vus={Array.isArray(achatsVus) ? String(achatsVus.length) : ''}>
@@ -524,7 +524,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
               onChange={(e) => { setQC(e.target.value); setNVusC(60); }}/>
             {qC ? <button type="button" className="vrm-rg-cherche-x" aria-label={tr('glisser.effacer')} data-glisser-cherche-effacer="cibles" onClick={() => { setQC(''); setNVusC(60); }}><Icon name="close" size={16}/></button> : null}
           </label>
-          {cote ? <PiluleColonne cote="cibles" libelle={piluleCibles} n={ciblesVues.length} actif={(typesC.length > 0 && typesC.length < TYPES_CIBLE.length) || nFiltresC > 0} badge={nFiltresC}
+          {cote ? <PiluleColonne cote="cibles" libelle={piluleCibles} n={ciblesVues.length} actif={(typesC.length > 0 && typesC.length < TYPES_CIBLE.length) || nFiltresC > 0} badge={nombreActifs(choixC, DANS_FILTRES)}
             onOuvrir={() => setFeuille('cibles')} attrs={{ 'data-glisser-filtre-cibles': typesC.join(','), 'data-rf-types': typesC.join(',') }}/>
             : <RangeeFiltres cote="cibles" comptes={comptesC} choix={choixC} Icon={Icon} onChoix={(k, v) => choisirFacette('cibles', k, v)} onFiltres={() => setFeuille('cibles')}
             onEffacer={() => poserChoix('cibles', (c) => (c.type ? { type: c.type } : {}))}/>}
