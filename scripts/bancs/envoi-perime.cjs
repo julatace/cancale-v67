@@ -17,6 +17,9 @@ try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', '
 catch (_) { ({ chromium } = require('playwright')); }
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
+// BANC_APPARENCE=clair|sombre : l'apparence posée (sans : le défaut, sombre) ; les captures portent son nom.
+const APPARENCE = process.env.BANC_APPARENCE || '';
+const SUF = APPARENCE ? '-' + APPARENCE : '';
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || process.env.PORT || 9071);
 const SHOTS = process.env.SHOTS || '';
@@ -75,11 +78,12 @@ async function ouvrir(b, vp, { tab = 'cat_bord' } = {}) {
   const ecrits = [];
   const LIGNES = lignes();
   await pg.clock.install({ time: maintenant });
-  await pg.addInitScript(({ m }) => {
+  await pg.addInitScript(({ m, app }) => {
     try {
       localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', JSON.stringify(true));
+      if (app) { localStorage.setItem('vrm_apparence', JSON.stringify(app)); localStorage.setItem('vinted_dark', JSON.stringify(app === 'sombre')); }
     } catch (_) {}
-  }, { m: LIGNES[0].data });
+  }, { m: LIGNES[0].data, app: APPARENCE });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font', 'script'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
   await pg.route('**/rest/v1/**', (route) => {
     const req = route.request();
@@ -139,7 +143,25 @@ const sain = async (pg, ecran) => {
           dit(/2 ventes à vérifier sur Vinted/.test(txt), 'J. Ma journée dit « 2 ventes à vérifier sur Vinted »', (txt.match(/.{0,40}vérifier.{0,40}/) || [''])[0]);
           const pub = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_colis_aposter') || 'null'); } catch (_) { return null; } });
           dit(pub && pub.vinted === 1 && pub.aVerifier === 2, 'C. publié (`vrm_colis_aposter`, cloche et widget) : 1 à envoyer, 2 à vérifier', JSON.stringify(pub && { vinted: pub.vinted, aVerifier: pub.aVerifier }));
-          await shot(pg, `envoi-perime-journee-${k}`);
+          const fig = await pg.evaluate(() => { const t = document.querySelector('[data-tuile="envoyer"]'); if (!t) return null;
+            const g = t.querySelector('.sj-n-grand'), p = t.querySelector('.sj-pile');
+            const vis = (e) => !!(e && e.getClientRects().length && getComputedStyle(e).display !== 'none');
+            const r = (e) => e.getBoundingClientRect(); let chevauche = false;
+            if (vis(g) && vis(p)) { const a = r(g), b = r(p); chevauche = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }
+            return { grand: vis(g), chevauche, uns: (t.innerText.match(/(^|\s)1(\s|$)/g) || []).length }; });
+          dit(fig && !fig.grand && !fig.chevauche && fig.uns <= 1, 'J. « À envoyer · 1 » : le nombre écrit une fois, rien ne chevauche la pile', JSON.stringify(fig));
+          await shot(pg, `envoi-perime-journee-${k}${SUF}`);
+          const lien = await pg.$('[data-sj-a-verifier]');
+          dit(!!lien && (await lien.getAttribute('data-sj-a-verifier')) === '2', 'J. « 2 ventes à vérifier sur Vinted » est une rangée touchable');
+          if (lien) {
+            await lien.click();
+            await pg.waitForFunction(() => { const e = document.querySelector('[data-vn-onglet]'); return e && e.getAttribute('data-vn-onglet') === 'toutes'; }, null, { timeout: 30000 }).catch(() => {});
+            await pg.waitForFunction(() => document.querySelectorAll('[data-toutes-id]').length >= 1, null, { timeout: 30000 }).catch(() => {});
+            await pg.waitForTimeout(1500);
+            const ids = await pg.evaluate(() => [...document.querySelectorAll('[data-toutes-id]')].map((e) => e.getAttribute('data-toutes-id')).sort());
+            dit(ids.join() === '9601,9602' || ids.join() === '9602', 'J. le toucher ouvre Ventes · Toutes filtrée sur les ventes à vérifier', ids.join());
+            await shot(pg, `envoi-perime-averifier-${k}${SUF}`);
+          }
           await sain(pg, 'Ma journée');
         });
         dit(errs.length === 0, 'Z. aucune erreur de page (Ma journée)', errs.join(' | ').slice(0, 200));
@@ -154,14 +176,14 @@ const sain = async (pg, ecran) => {
           await pg.waitForTimeout(2500);
           const A = await lireEnvoyer(pg);
           dit(A.join() === '9603', 'A. « À envoyer » : 9603 seule — 9601 (finalisée), 9602 et 9604 (périmées) n’y sont pas', A.join());
-          await shot(pg, `envoi-perime-colis-${k}`);
+          await shot(pg, `envoi-perime-colis-${k}${SUF}`);
           await onglet(pg, 'toutes');
           await pg.waitForFunction(() => /À vérifier/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {});
           await pg.waitForTimeout(2500);
           const t = await pg.evaluate(() => document.body.innerText);
           const av = (t.match(/À vérifier/g) || []).length;
           dit(av >= 1, 'V. Ventes : la vente périmée dit « À vérifier » (plus « À expédier »)', `« À vérifier » ×${av}`);
-          await shot(pg, `envoi-perime-ventes-${k}`);
+          await shot(pg, `envoi-perime-ventes-${k}${SUF}`);
           await sain(pg, 'Ventes');
         });
         dit(errs.length === 0, 'Z. aucune erreur de page (Ventes)', errs.join(' | ').slice(0, 200));
