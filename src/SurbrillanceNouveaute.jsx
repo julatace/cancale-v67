@@ -79,10 +79,10 @@ export default function SurbrillanceNouveaute({ tab }) {
   return <>{marque}{createPortal(
     <div className="vrm-surb-carte" role="status" data-vrm-surbrillance-carte={d.id} {...{ [ATTR]: d.id }}>
       <div className="vrm-surb-corps">
-        <div className="vrm-surb-tete"><span className="vrm-qdn-pastille">{tr('uxr.surb.nouveau')}</span><span className="vrm-surb-titre">{d.titre}</span></div>
+        <div className="vrm-surb-tete"><span className="vrm-surb-mot">{tr('uxr.surb.nouveau')}</span><span className="vrm-surb-titre">{d.titre}</span></div>
         {d.phrase ? <div className="vrm-surb-phrase">{d.phrase}</div> : null}
         {d.cible ? <div className="vrm-surb-absent" data-vrm-surbrillance-absent="">{tr('uxr.surb.absent')}</div> : null}
       </div>
-      <button type="button" className="sb-touche vrm-surb-ok" data-vrm-surbrillance-ok="" aria-label={tr('uxr.surb.fermer')} onClick={() => effacerSurbrillance(d.seq)}>{tr('uxr.surb.ok')}</button>
+      <button type="button" className="n-v3-pilule vrm-surb-ok" data-vrm-surbrillance-ok="" aria-label={tr('uxr.surb.fermer')} onClick={() => effacerSurbrillance(d.seq)}>{tr('uxr.surb.ok')}</button>
     </div>, document.body)}</>;
 }
