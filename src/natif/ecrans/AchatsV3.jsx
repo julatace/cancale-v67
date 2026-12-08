@@ -79,7 +79,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
       <IconeV3 nom="coche" taille={15}/><span>{tr('retraits.g.retire')}</span>
     </button>) : null;
   return (
-    <LigneListe image={image} titre={<span data-av-titre=>{titre}</span>} sous={sousN} onClick={onOuvrir} valeur={valeur} fin={fin}
+    <LigneListe image={image} titre={<span data-av-titre="">{titre}</span>} sous={sousN} onClick={onOuvrir} valeur={valeur} fin={fin}
       attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined, 'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined }}/>
   );
 }
