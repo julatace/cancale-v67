@@ -32,6 +32,9 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (7 déc., src/republieeDisparue.js) « Annonces disparues » : la republication proposée, reliée seulement sur SON « Oui ».
   { id: 'disparue-republiee', date: '2026-12-07', titre: 'Annonce disparue : republiée ?', phrase: 'VRM propose la nouvelle annonce ; ton « Oui » garde le N°.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (7 déc., telephone-moins-texte — Julien : « ok bien mais pour le téléphone trop de texte ») une phrase répétée sur chaque ligne
+  // dite une fois en tête ; « Relier un achat » en icône ; explications du panneau sous « Pourquoi ? » ; ext. 5.574.0.
+  { id: 'telephone-moins-texte', date: '2026-12-07', titre: 'Téléphone : moins de texte', phrase: 'Extension 5.574.0 : une phrase par bloc, le reste sous « Pourquoi ? ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.570, `commandesboite`) docs/passation/2026-12-07-ventes-achats-vintex.md : Vinted a retiré sa liste des
   // commandes (404 depuis le 23 nov.) ; l'extension relit tes ventes et tes achats par ta boîte puis le détail de chaque commande.
   { id: 'ventes-achats-boite', date: '2026-12-07', titre: 'Ventes et achats relus à nouveau', phrase: 'Par ta boîte Vinted, sans ouvrir « Mes commandes ».', tab: 'sales', pour: 'tous', mode: 'tous' },
