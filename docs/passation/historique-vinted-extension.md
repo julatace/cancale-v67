@@ -1472,3 +1472,40 @@ tous les `audit-favoris-*`, `audit-coherence`, `audit-extension-zip`, `audit-tra
 | `verroupartage` | `prendreTourPartage` | **5.468.0** (30 nov.) | « un compte à la fois » et « la même série pas partout » tenus entre TOUS les navigateurs du même compte VRM (ligne `discretion_partagee`, comparer-échanger sur `rev`, site par site) ; gestes automatiques seulement, « pas su » ⇒ attend, tour de 10 min qui expire seul — `2026-11-30-ordi-tous-comptes.md` |
 | `lbcaccepteroffre` | `repondreOffreLbc` | **5.466.0** (30 nov.) | offre Leboncoin acceptée / refusée par la page (bouton appris), « fait » vu à l'écran |
 | `serveur` | `serveurTick` | **5.470.0** (30 nov. ; 5.457, 5.468 et 5.469 jamais servies pour elle) | « Mode ordinateur allumé » : un profil Chrome par compte, veille de la boîte 1 min 30–3 min au hasard (« veille rapide », lecture 40/h pour CE compte ; normale 4–7 min, 20/h), notification avec le TEXTE et le compte, l'e-mail d'après se tait, tour d'écriture entre profils (champ `ecriture` de `discretion_partagee`, la ligne de `verroupartage`), page « Ordinateur serveur » — `2026-11-28-ordinateur-serveur.md` |
+
+## 8 déc. · Ext. 5.579.0 — le panneau libre pendant une tâche, le nouveau en surbrillance, « Arrêter » ferme l'onglet de travail
+
+Julien, 8 déc. 07:49 (capture d'un onglet vinted.fr/inbox pendant une tâche : le voile « Cet onglet exécute vos tâches »
+floutait toute la page, la pastille VRM comprise) : « par contre ne bloque pas aussi l'extension, je veux aussi que dans
+l'extension les nouvelles infos qu'elle capte elle les mette en surbrillance ». Puis : « quand j'ai fait les messages aux
+favoris et que je mets arrêter, l'onglet ne part pas, je veux que ce soit le cas ».
+
+**`panneaulibre`** — le voile de l'onglet de travail (`marquerOngletTravail`, background.js) était à z-index 2147483647,
+au-dessus de la pastille / du grand panneau (`vrm-badge`, 2147483646) ; il retenait aussi les gestes faits DANS le panneau.
+Maintenant : voile à 2147483645 (sous le panneau et sous l'écran d'action `vrm-action`, au-dessus de Vinted) ; ses écouteurs
+laissent passer les gestes dont le chemin traverse `#vrm-badge`, `#vrm-action`, `#vrm-appris` ou `[data-vrm-hote]` ; le voile
+de rechargement de content.js (`vrm-action-gel`) aussi à 2147483645 ; le bouclier clavier/molette de l'écran plein
+(`vrm-action.js`) laisse le panneau (`dansPanneauVrm`). Vinted reste retenu (clics, clavier, molette). Les gestes du panneau
+passent par les mêmes chemins gardés qu'avant (file `vrmFile`, une requête à la fois, compte de l'onglet). L'icône de la
+barre ouvre vrm.center dans un onglet (aucun panneau latéral dans le manifeste) : le voile n'y touche pas.
+
+**`nouveauxpanneau`** — vrm-badge.js, `captes8` / `nouveaux8` / `majVu8` / `decorer8`. « Déjà vu » dans
+`chrome.storage.local.vrmPanneauVu` (par compte `plateforme:uid`, par liste, ≤ 1 500 ids). Identités : vente = n° de
+transaction (+ état), annonce = id (+ statut), conversation = id (+ heure du dernier message), offre = transaction:offre,
+favori = id de la notification. La première lecture d'une liste devient le déjà vu (rien de marqué) ; une lecture partielle
+n'efface rien ; une signature absente ne vaut pas un changement. Compteur sur l'onglet (« 3 »), puce « 3 nouveaux » dans
+la liste ouverte, rangées surlignées (fond teinté de l'accent + diode à gauche) le temps de CE regard ; la liste vue (panneau
+ouvert, onglet visible) est marquée vue. Clés `nv8_1`, `nv8_n` (5 langues, vrm-ui.js).
+
+**`arretferme`** — `fermerTravailApresArret`, appelé par `finirActionEnCours('arret')` (voile « Tout arrêter », panneau,
+écran plein, arrêt depuis l'app `distFavorisPilote`) : le mémo dit aussitôt « fermé par lui » (`arretParLui`, `fermeAt`,
+`perduAt` effacé ⇒ `travailtenu` ne rouvre ni ne recharge) ; la requête en vol n'est pas coupée (attente de
+`_favorisCarteEnVol` et de `occupe`, 5 min au plus) ; puis l'onglet OUVERT par VRM est fermé, un onglet À LUI (`adopte`)
+seulement déverrouillé (voile retiré, écouteurs inertes : `h.isConnected`). 3 min après son arrêt, aucun moteur
+n'ouvre d'onglet de travail (`ongletTravailVinted` ⇒ `travail-ferme`) ; SA série relancée (`serie: false`) en ouvre un.
+
+Preuve : `scripts/bancs/panneau-libre-nouveaux.cjs` (vraie extension ZIPPÉE dans Chromium, 36 contrôles) — rouge sur 5.578
+(16 rouges), mutations (z-index remis, crochet d'arrêt retiré, déjà vu non posé, surbrillance retirée) chacune rouge.
+| `aussifile` | `aussiFileTick` | **5.472.0** (1er déc. ; 5.469 et 5.471 jamais servies pour elle) | « Autres sites » d’un article En attente : une tâche par site et N° (`vrm_aussi_file`), publiée à l’ouverture du site, jamais deux |
+| `contreoffrepage` `lbccontreoffre` `vccontreoffre` | `contreOffreVintedMain` · `lbc-ecrire.js:contrer` · `vc-offre-ui.js:contrer` | **5.472.0** (1er déc.) | contre-offre d'un toucher par la page (Leboncoin, Vestiaire : geste APPRIS de SA contre-offre, sinon éteint) — `2026-11-30-contre-offres-page.md` |
+| `codepage` | `noterCodeRetraitPage` | **5.495.0** (2 déc.) | le code de retrait et le QR fourni que la PAGE reçoit en ouvrant SA commande (`parcel_collection_code`, forme mesurée), rangés pour un ACHAT du compte de l'onglet (`panel_colis_relais`) — `2026-12-02-achats-kops.md` |

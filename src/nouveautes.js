@@ -32,6 +32,11 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
   { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,
+  //  « les nouvelles infos qu'elle capte en surbrillance », « je mets arrêter, l'onglet ne part pas ».
+  { id: 'ext-579-panneau-libre', date: '2026-12-08', titre: 'Extension : le nouveau en surbrillance', phrase: 'Panneau libre pendant une tâche ; Arrêter ferme l’onglet de travail.', tab: 'adistance', pour: 'tous', mode: 'tous' },
+  // (8 déc., « elle doit juste capter tout le site ») docs/passation/2026-12-08-kops-copieur.md
+  { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie tout Kops', phrase: 'Ouvre tes pages Kops, « Tout copier », puis envoie le fichier.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
   // (7 déc., capture iPhone de Julien) Ventes « À envoyer » : une vente expédiée (détail relu) sort ; glisser net ; « N° à poser ».
   { id: 'ventes-envoyer-juste', date: '2026-12-07', titre: 'À envoyer : expédiées sorties, glisser net', phrase: 'Une vente partie sort ; sans N°, la rangée le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., Julien : « les portants sont mal représentés ») Une tringle, des cintres, chaque article pendu avec SON N°.
