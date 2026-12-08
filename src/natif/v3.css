@@ -194,6 +194,8 @@
 /* La plaque du N° dans une ligne (v3 `.n`) */
 :root body .n-v3-n { font: 700 11.5px/14px ui-monospace, "SF Mono", Menlo, monospace !important; color: var(--n-v3-sur-plaque) !important; background: var(--n-v3-plaque) !important; border-radius: 5px !important; padding: 2px 5px !important; letter-spacing: .3px !important; }
 :root body .n-v3-ligne-sous > .n-v3-n { flex: none !important; }
+/* (8 déc.) Une plaque de 3 chiffres au moins : les textes qui la suivent s’alignent d’une rangée à l’autre, et un N° relu au chargement (« 3 » puis « 10 ») ne pousse plus rien. */
+:root body .n-v3-n { display: inline-block !important; box-sizing: border-box !important; min-width: calc(3ch + 10px) !important; text-align: left !important; }
 :root body .n-v3-a-poser { flex: none !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; }
 :root body .n-v3-sous-texte { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
 /* La carte d'action (Ventes : « 3 avant demain · dans 6 h » + « Imprimer 3 bordereaux ») : le héros, 14 de marge intérieure. */
@@ -206,6 +208,8 @@
 /* La rangée des pilules de Ventes : le segmenté (ses pilules) et « ⋯ » défilent ensemble, une ligne. */
 :root body .n-vn-colle.n-v3-pilules.n-v3-defile { padding-bottom: 10px !important; margin-bottom: 0 !important; }
 :root body .n-v3-pilules.n-v3-defile > .n-segmente[data-v3-forme="pilules"] { flex: none !important; overflow: visible !important; padding: 0 !important; margin: 0 !important; }
+:root body .n-v3-pilules-attente { display: flex !important; gap: 6px !important; align-items: center !important; }
+:root body .n-os.n-v3-os-pilule { height: 32px !important; border-radius: 16px !important; flex: none !important; margin: 0 !important; }
 :root body .n-vn-v3-barre { padding: 0 0 8px !important; }
 
 /* ── Les tuiles ── */
@@ -398,7 +402,7 @@
   :root body .vrm-main:not([data-espace="autres"]) :is(.n-fsc-colle, .n-vn-colle, .n-tt-colle) { background: var(--n-v3-fond) !important; background-image: none !important; }
   /* collées SOUS la barre v3 (55 + la zone du haut) : la hauteur d'avant (--n-h-barre) n'est pas celle de la v3 ; plus grande pendant l'attente,
      elle poussait la rangée 100 px plus bas puis la laissait remonter (banc onglets-v3, V1). */
-  :root body .vrm-main:not([data-espace="autres"]) .n-vn-colle.n-v3-pilules { top: calc(55px + env(safe-area-inset-top, 0px)) !important; }
+  :root body .n-vn-colle.n-v3-pilules { top: calc(55px + env(safe-area-inset-top, 0px)) !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-groupe-carte > .n-rangee { margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-carte-corps:not(:has(> .n-ccs)), :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-pied { border: 0 !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-carte-corps:has(> .n-ccs) { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; display: flex !important; flex-direction: column !important; gap: 10px !important; }

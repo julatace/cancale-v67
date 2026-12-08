@@ -26,7 +26,11 @@
 //    V7 · la pilule ou le choix ACTIF est plein d'encre (sombre : fond clair, texte foncé ; clair : l'inverse) ;
 //    V8 · la géométrie de la v3 : barre (titre 32/700 à 16 px, SUR la ligne des icônes de 36, écart 8, dernière à 16 px du
 //         bord) ; pilules 32 de haut, rondes, 6 px entre deux ; capsule 40 (choix 32) ; héros rayon 20 ; tuiles rayon 18 ;
-//         liste groupée rayon 18 à 16 px des bords ; barre d'onglets 84 (50 + la zone du bas), icône active dans 56 × 34.
+//         liste groupée rayon 18 à 16 px des bords ; barre d'onglets 84 (50 + la zone du bas), icône active dans 56 × 34 ;
+//    V9 · (8 déc., Julien sur Ventes : « l'écriture tu peux la mettre en pop up mais là ça gâche la vue ») une alerte est UNE ligne
+//         de 44 au plus ; aucun paragraphe de plus de deux lignes posé sur l'écran (l'explication va dans la feuille) ;
+//    V10 · aucun bloc peint ou cerclé ne sort de la gouttière de 16 (sauf les barres pleine largeur et ce qui défile de côté) ;
+//    V11 · des cartes régulières : dans une liste groupée, les rangées à photo ont TOUTES la même hauteur ; les tuiles d'une rangée aussi.
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -70,7 +74,7 @@ function sonde() {
 // ── Les rectangles qui ne doivent pas bouger entre l'attente et la lecture ──
 function rectsStables() {
   const out = {};
-  const vu = (e) => e && e.getClientRects().length && !e.closest('[hidden],[data-ecran-cache],.n-feuille,[inert]');
+  const vu = (e) => e && e.getClientRects().length && !e.closest('[hidden],[data-ecran-cache],.n-feuille,[inert],.vrm-attente-cache') && getComputedStyle(e).visibility !== 'hidden';
   const poser = (cle, e) => { if (!vu(e)) return; const r = e.getBoundingClientRect(); out[cle] = [r.left, r.top, r.width, r.height].map((x) => Math.round(x * 2) / 2); };
   const barre = [...document.querySelectorAll('.n-barre-titre')].find(vu);
   poser('barre', barre);
@@ -83,7 +87,7 @@ function rectsStables() {
 
 // ── Dans la page : la mesure de l'écran posé ──
 function juger({ W, sombre, onglet }) {
-  const out = { dessus: [], deborde: [], rogne: [], gouttiere: [], cibles: [], transfo: [], encre: [], geo: [], vus: { pilules: 0, blocs: 0 } };
+  const out = { dessus: [], deborde: [], rogne: [], gouttiere: [], cibles: [], transfo: [], encre: [], geo: [], alerte: [], bord: [], hauteurs: [], vus: { pilules: 0, blocs: 0 } };
   const vis = (el) => { if (!el || !el.isConnected) return false; if (el.closest('[hidden],[inert],[data-ecran-cache],.vrm-sr-only,.sr-only,.n-lu-seul,.n-feuille,[role="dialog"]')) return false;
     if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2 && r.bottom > 0 && r.top < innerHeight; };
   const nom = (el) => { const c = typeof el.className === 'string' ? el.className.split(/\s+/).filter(Boolean).slice(0, 2).join('.') : '';
@@ -226,6 +230,29 @@ function juger({ W, sombre, onglet }) {
     const ligne = [...main.querySelectorAll('.n-v3-liste .n-v3-vignette')].find(vis);
     if (ligne) { const r = ligne.getBoundingClientRect(); ecart('vignette : côté', r.width, 48, 0.6); ecart('ligne : haut', ligne.closest('.n-v3-ligne').getBoundingClientRect().height, 70, 1); }
   }
+  if (tel) {
+    // V9 · une alerte = une ligne de 44 au plus ; pas de paragraphe de plus de deux lignes
+    for (const el of main.querySelectorAll('.n-v3-alerte')) { if (!vis(el)) continue; const r = el.getBoundingClientRect(); const t = el.querySelector('.n-v3-alerte-texte');
+      if (r.height > 44.5 || (t && t.getClientRects().length > 1) || (t && t.getBoundingClientRect().height > 22)) out.alerte.push(`${nom(el)} ${Math.round(r.height)} px`); }
+    for (const el of main.querySelectorAll('p, [role="note"]')) {
+      if (out.alerte.length > 8) break; if (!vis(el) || el.closest('.n-v3-alerte, button, a, label')) continue;
+      const cs = getComputedStyle(el); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3; const r = el.getBoundingClientRect();
+      if (r.height > lh * 2.5 && (el.innerText || '').trim().length > 60) out.alerte.push(`paragraphe ${nom(el)} ${Math.round(r.height / lh)} lignes`);
+    }
+    // V10 · la gouttière, pour TOUT bloc peint ou cerclé
+    for (const el of main.querySelectorAll('*')) {
+      if (out.bord.length > 8) break; if (!vis(el) || defileCote(el) || el.closest('.n-barre-titre, .n-onglets, [role="dialog"], .n-feuille')) continue;
+      const r = el.getBoundingClientRect(); if (r.width < 40 || r.height < 20 || r.width >= innerWidth - 1) continue;
+      const cs = getComputedStyle(el); if (!peint(cs) && !borde(cs)) continue;
+      if (r.left < 15.4 || r.right > innerWidth - 15.4) out.bord.push(`${nom(el)} ${Math.round(r.left)}/${Math.round(innerWidth - r.right)}`);
+    }
+    // V11 · des rangées et des tuiles régulières
+    for (const l of main.querySelectorAll('.n-v3-liste')) { if (!vis(l)) continue;
+      const h = [...l.querySelectorAll(':scope > .n-v3-ligne')].filter((x) => vis(x) && x.querySelector('.n-v3-vignette')).map((x) => Math.round(x.getBoundingClientRect().height));
+      if (h.length > 1 && Math.max(...h) - Math.min(...h) > 1) out.hauteurs.push(`${nom(l)} rangées ${Math.min(...h)}–${Math.max(...h)}`); }
+    for (const t of main.querySelectorAll('.n-v3-tuiles')) { if (!vis(t)) continue;
+      const h = [...t.children].filter(vis).map((x) => Math.round(x.getBoundingClientRect().height)); if (h.length > 1 && Math.max(...h) - Math.min(...h) > 1) out.hauteurs.push(`${nom(t)} tuiles ${Math.min(...h)}–${Math.max(...h)}`); }
+  }
   function HAUT_RENDU() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }
   function BAS_RENDU() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }
   return out;
@@ -233,6 +260,7 @@ function juger({ W, sombre, onglet }) {
 
 async function allerRetirer(pg) {
   // Achats · « À retirer » : la tuile qui porte cette vue (par l'attribut, jamais le libellé)
+  await pg.waitForSelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]', { timeout: 8000 }).catch(() => {});   // l'écran posé (machine lente)
   const fait = await pg.evaluate(() => { const c = document.querySelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]'); if (c) { c.click(); return true; } return false; });
   await pg.waitForTimeout(fait ? 1400 : 200);
   return fait;
@@ -273,11 +301,14 @@ async function allerRetirer(pg) {
         if (onglet !== 'retirer') { if (charge.mesure && charge.cls > 0) bouge.push(`layout-shift ${charge.cls.toFixed(4)} (${charge.sources.slice(0, 3).join(' ; ')})`); if (!charge.mesure) for (const s of charge.sauts.slice(0, 3)) bouge.push('saut ' + s); }
         if (!tenues) bouge.push('aucune lecture tenue (la base n’a pas été lue ?)');
         if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-${vue}-haut.png`) }).catch(() => {});
+        const r0 = await o.pg.evaluate(juger, { W, sombre, onglet });   // (8 déc.) l'écran EN HAUT est jugé aussi (ce qui défile hors de vue y est vu)
         // page défilée
         await o.pg.evaluate(() => { const els = [document.scrollingElement, ...document.querySelectorAll('main, .vrm-main, .n-coque-ecran, .n-page')].filter(Boolean);
           for (const e of els) if (e.scrollHeight > e.clientHeight + 200) e.scrollTop = 260; window.dispatchEvent(new Event('scroll')); });
         await o.pg.waitForTimeout(700);
         const r = await o.pg.evaluate(juger, { W, sombre, onglet });
+        for (const k of Object.keys(r)) if (Array.isArray(r[k]) && k !== 'dessus' && Array.isArray(r0[k])) { const vu = new Set(r[k].map((x) => JSON.stringify(x))); for (const x of r0[k]) if (!vu.has(JSON.stringify(x))) r[k].push(x); }
+        r.vus.pilules = Math.max(r.vus.pilules, r0.vus.pilules); r.vus.blocs = Math.max(r.vus.blocs, r0.vus.blocs);
         if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-${vue}-defile.png`) }).catch(() => {});
         juges++;
         const lignes = [
@@ -289,6 +320,9 @@ async function allerRetirer(pg) {
           ['V6 aucune transformation laissée', r.transfo.map((x) => `${x.quoi} ${x.t}`)],
           ['V7 l’actif plein d’encre', r.encre.map((x) => `${x.quoi} ${x.fond}`)],
           ['V8 géométrie de la v3', r.geo],
+          ['V9 une alerte = une ligne, aucun long paragraphe', r.alerte],
+          ['V10 rien ne sort de la gouttière de 16', r.bord],
+          ['V11 rangées et tuiles régulières', r.hauteurs],
         ];
         for (const [quoi, l] of lignes) {
           const u = [...new Set(l)];
