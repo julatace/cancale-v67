@@ -437,5 +437,34 @@
   /* Annonces : la liste d'un compte est une liste groupée (rayon 18, à 16 px des bords) */
   :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-inv-grille.n-inv-liste { margin: 0 16px !important; border-radius: 18px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
   :root body .vrm-main:not([data-espace="autres"]) :is(.n-groupe, .n-carte, .n-tuiles, .n-tuile, .n-cc, .n-heros, .n-rangee) { animation: none !important; transform: none !important; }
+  /* (8 déc.) ANNONCES, la v3 : pilules d'état + « ⋯ » rond au bout ; l'en-tête d'un compte = « pseudo · n » à gauche, « Récentes ⌄ » et
+     le rond filtre à droite (padding 14 20 8, 13/500 gris) ; les rangées = la rangée v3 (vignette 48 rayon 11, titre 15/600 sur une
+     ligne, plaque N° et chiffres 12,5 gris sur la ligne du dessous, prix 15/600) ; sous la liste « 11 sans N° · 14 à confirmer · Régler › ». */
+:root body .vrm-main:not([data-espace="autres"]) .n-eg-tete[data-eg-tete-v3] { flex-direction: row !important; flex-wrap: nowrap !important; }
+  /* « En attente de publication » : la ligne d'alerte de la v3 (rayon 14, filet 1 px, 11 × 14), pas une carte. */
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] { margin: 0 16px 12px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] > .n-groupe-carte { background: transparent !important; box-shadow: inset 0 0 0 1px var(--n-v3-bord) !important; border-radius: 14px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] .n-rangee-corps { min-height: 44px !important; padding: 11px 14px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe[data-ea-dossier] .n-rangee-titre { font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-eg-tete[data-eg-tete-v3] > .n-eg-outils:empty { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important;
+    top: calc(55px + env(safe-area-inset-top, 0px)) !important; padding: 14px 20px 8px !important; background: var(--n-v3-fond) !important; flex-wrap: wrap !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte > .n-ad-compte { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; min-height: 32px !important; gap: 6px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte .n-ad-compte-nom { font: 500 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte :is(.n-eg-compte-logo, .n-inv-avatar-petit, .n-ad-chevron) { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte > .n-ad-phrase { flex: 1 0 100% !important; margin: 4px 0 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-pied-v3 .n-ad-pied-v3-n { display: flex !important; align-items: center !important; min-width: 0 !important; white-space: nowrap !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-pied-v3-puce { appearance: none !important; border: 0 !important; background: none !important; padding: 0 !important; min-height: 44px !important; font: inherit !important; color: inherit !important; cursor: pointer !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-pied-v3-puce[aria-pressed="true"] { color: var(--n-v3-encre) !important; font-weight: 700 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-corps { gap: 12px !important; padding: 11px 14px !important; align-items: center !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-photo { width: 48px !important; height: 48px !important; flex: none !important; border-radius: 11px !important; overflow: hidden !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-photo :is(img, .n-vignette, span) { border-radius: 11px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-titre { font: 600 15px/19px var(--n-police) !important; letter-spacing: -.2px !important; color: var(--n-v3-encre) !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; display: block !important; -webkit-line-clamp: unset !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-haut { align-items: center !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-prix { font: 600 15px/19px var(--n-police) !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-meta { margin-top: 3px !important; gap: 6px !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-ar-stats { gap: 6px !important; color: var(--n-v3-gris) !important; }
+
 }
 }

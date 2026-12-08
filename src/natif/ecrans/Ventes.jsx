@@ -492,9 +492,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const NL = useNombresListeVentes();
   // (8 déc., onglets v3 — « que ça ne bouge pas au chargement ») Les nombres des pilules arrivent l'un après l'autre (En route, puis
   // Toutes et Annulées publiés par la liste) : chaque nombre élargissait sa pilule et poussait les suivantes. La rangée garde sa
-  // forme d'attente (mêmes place et hauteur) jusqu'à ce que TOUS soient sus ; au plus 30 s (une lecture ratée n'efface pas la rangée).
+  // forme d'attente (mêmes place et hauteur) jusqu'à ce que TOUS soient sus ; au plus 20 s (une lecture ratée n'efface pas la rangée).
   const [comptesAttendus, setComptesAttendus] = React.useState(false);
-  React.useEffect(() => { const t = setTimeout(() => setComptesAttendus(true), 30000); return () => clearTimeout(t); }, []);
+  React.useEffect(() => { const t = setTimeout(() => setComptesAttendus(true), 20000); return () => clearTimeout(t); }, []);
   React.useEffect(() => { setChoisie(null); setFeuilleAvant(false); setSeulSans(false); }, [m.onglet]);
   // (5 déc.) « Commandes annulées · N » dans « À régler » / « Retours et litiges » : ouvre le segment « Annulées ». Le nombre est
   // celui que publie la liste (src/ventes/nombresListeVentes.js) ; pas su ou 0 ⇒ pas d'entrée.
@@ -604,7 +604,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const filtre = plateforme ? <Bouton variante="texte" onClick={() => setFeuillePlateforme(true)} attrs={{ 'data-vn-plateforme': plateforme.cle }}>{plateforme.cle === 'toutes' ? tr('vn.filtrer') : plateforme.libelle}</Bouton> : null;
   const actionPlateforme = <>{filtre}{surEnvoyer || g.sections ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</>;
   const comptesPrets = comptesAttendus || (E.lu && (filtreP || (m.nEnv != null && m.nRoute != null)) && NL.toutes != null && NL.annulees != null);
-  const pilulesAttente = (cl) => <div className={cl} data-v3-comptes-attente="" aria-busy="true">{[104, 98, 84, 100].map((l, i) => <span key={i} className="n-os n-v3-os-pilule" style={{ width: l }}/>)}</div>;
+  const pilulesAttente = (cl) => <div className={cl} data-v3-comptes-attente="" aria-busy="true">{[104, 98, 84, 100].map((l, i) => <span key={i} className="n-os n-v3-os-pilule" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}</div>;
   const segment = <Segmente forme="pilules" libelle={tr('vv.seg.label')} valeur={m.onglet} onChange={g.onglet}
     options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: nEnvP || undefined, attrs: { 'data-colis-onglet-choix': 'envoyer', 'data-colis-onglet-n': nEnvP != null ? String(nEnvP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
       { cle: 'envoyes', libelle: tr('vv.seg.route'), n: nRouteP || undefined, attrs: { 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } }, { cle: 'toutes', libelle: tr('vn.toutesVentes'), n: NL.toutes || undefined, attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': NL.toutes != null ? String(NL.toutes) : '' } },
@@ -683,7 +683,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               <Pilule rond libelle={tr('vn.plus')} icone={<IconeV3 nom="points"/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/>
             </div>
             : <div className="n-vn-colle n-v3-pilules n-v3-defile" data-vn-colle="" data-v3-comptes-attente="" aria-busy="true">
-              {[104, 98, 84, 100].map((l, i) => <span key={i} className="n-os n-v3-os-pilule" style={{ width: l }}/>)}
+              {[104, 98, 84, 100].map((l, i) => <span key={i} className="n-os n-v3-os-pilule" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}
             </div>}
           <DonneesDu flux={['ventes', 'commandes']}/>
           {surEnvoyer ? <>

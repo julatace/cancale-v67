@@ -88,7 +88,8 @@ export const FORMES = {
     <Attente forme="rangees" n={4} vignette={44} titre/>
   </>,
   ventes: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : <>{pilulesV3}<Attente forme="rangees" n={8} vignette={48}/></>),
-  annonces: () => <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></>,
+  // (8 déc., onglets v3) Au téléphone : les sites, les états (deux rangées de pilules de 32), puis la liste (vignette 48).
+  annonces: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : <>{pilulesV3}{pilulesV3}<Attente forme="rangees" n={8} vignette={48} titre/></>),
   achats: ({ ordi } = {}) => (ordi ? <>{recherche}<Attente forme="rangees" n={8} vignette={56} titre/></> : <>{tuilesV3}{pilulesV3}<Attente forme="rangees" n={8} vignette={48}/></>),
   messages: () => <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>,
   cat_bord: () => <><Attente forme="rangees" n={6} vignette={56} titre/></>,

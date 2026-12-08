@@ -13,5 +13,9 @@ export default {
   "v3.ach.autresSites": "Altri siti",
   "v3.alerte.aConfirmer": {"one": "{n} vendita da confermare", "other": "{n} vendite da confermare"},
   "v3.alerte.ouvrirVentes": "Apri Le mie vendite su Vinted",
-  "v3.ventes.avantDemain": "entro domani"
+  "v3.ventes.avantDemain": "entro domani",
+  "v3.ad.sansNum": {"one": "{n} senza N.", "other": "{n} senza N."},
+  "v3.ad.aConfirmer": {"one": "{n} da confermare", "other": "{n} da confermare"},
+  "v3.ad.regler": "Risolvi",
+  "v3.ad.tout": "Tutti gli annunci",
 };
