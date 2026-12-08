@@ -34,6 +34,7 @@ import VueAnnonces, { FeuilleFait } from '../natif/ecrans/Annonces.jsx';
 // (29 nov., lot en-attente) le dossier « En attente de publication » : chargé à la demande, en tête de la liste.
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (1er déc., lot debutant-1) « Publier un article » = un nouvel article
 const DossierEnAttente = lazySur(() => import('../enAttente/EnAttente.jsx'));
+import PlaceDossier from '../enAttente/PlaceDossier.jsx';   // (8 déc., cases-fixes) sa place, tenue pendant l'import
 // (27 nov., choix de Julien) « Paires qui dorment » : LE plan (src/pairesDorment.js) et sa vue.
 import { planPairesDorment, selectCourbesPlan } from '../pairesDorment.js';
 import { EntreePairesDorment, FeuillePairesDorment } from '../natif/ecrans/PairesDorment.jsx';
@@ -809,7 +810,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       onPublier={ouvrirPreparerPhotos}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } }}
-      enAttente={<>{carteBaisses}<React.Suspense fallback={null}><DossierEnAttente/></React.Suspense></>}
+      enAttente={<>{carteBaisses}<React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
       onEcranSite={onEcranSite} ecransRelies={ecransRelies} limites={limites} manque={manque}
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>
     <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteCourt}
