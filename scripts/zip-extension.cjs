@@ -182,11 +182,13 @@ try {
     fs.rmSync(sortie, { force: true });
     execFileSync('zip', ['-qrX', sortie, 'VRM-extension'], { cwd: tmp });
     console.log('✓', path.relative(racine, sortie));
-    // 7 déc. (« fait une intermediaire ») : la PETITE, « VRM Kops », fabriquée depuis la MÊME source (scripts/_paquet-kops.cjs) ;
-    // un seul dossier `VRM-Kops/`.
-    const { fabriquerPetite } = require('./_paquet-kops.cjs');
-    const dk = path.join(tmp, 'VRM-Kops'); fs.mkdirSync(dk);
-    for (const [nom, contenu] of Object.entries(fabriquerPetite(src))) fs.writeFileSync(path.join(dk, nom), contenu);
+    // 8 déc. (Julien : « C'est juste pour copier, un peu comme avec Vintex ») : la PETITE, « VRM Kops », est un COPIEUR à
+    // part (vrm-kops-copieur/ : aucune connexion, aucun clic, aucune requête) ; un seul dossier `VRM-Kops/`.
+    // Sa lecture des achats (lecture.js) est la recopie de tiers-forme.js (scripts/recopie-lecture-kops.cjs).
+    const { fabriquer: fabriquerLecture } = require('./recopie-lecture-kops.cjs');
+    const dk = path.join(tmp, 'VRM-Kops');
+    fs.cpSync(path.join(racine, 'vrm-kops-copieur'), dk, { recursive: true });
+    fs.writeFileSync(path.join(dk, 'lecture.js'), fabriquerLecture(fs.readFileSync(path.join(src, 'tiers-forme.js'), 'utf8')).petite);
     preparerArchive(dk);
     const sortieK = path.join(racine, 'public', 'VRM-Kops.zip');
     fs.rmSync(sortieK, { force: true });
