@@ -6,7 +6,7 @@ export default {
   "aic.glisser": "Drop the file here",
   "aic.choisir": "Choose a file",
   "aic.erreur.lourd": "File too large (20 MB max).",
-  "aic.erreur.format": "Save it as .csv.",
+  "aic.erreur.format": "Export it as “raw CSV”, then try again.",
   "aic.erreur.vide": "No rows read in this file.",
   "aic.erreur.illisible": "Unreadable file.",
   "aic.erreur.ecriture": "Nothing was saved. Try again.",

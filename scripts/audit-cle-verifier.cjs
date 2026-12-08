@@ -39,6 +39,9 @@ const EXEMPTS = {
   vcLoc0: 'remplacé par ce qu\'il porte et que le calcul lit : `vcLoc0.departs` (la carte des départs) ; le reste vient du stockage (clés lues suivies : suivreStockage) et de `_vcMem` (versionMemoire)',
   _vcMem: 'copie en mémoire des clés Vestiaire : chaque changement passe par `signalerVc` ⇒ versionMemoire',
   TXN_ETATS: 'états des transactions : remplis par `noterEtatsTxn` ⇒ versionMemoire',
+  // (8 déc., fix-ventes-glisser) lu par `txnPartiPlusFrais` (la liste de SON compte relue après le détail) : vérifié plus bas,
+  // aucune écriture hors de `poserHarvestSeen` (qui appelle toucherMemoire).
+  _harvestSeen: 'heures de lecture des moissons : chaque écriture passe par `poserHarvestSeen` ⇒ versionMemoire',
   _departsCarte: 'lu par `departsCarte()` : `vcLoc0.departs` est cette même carte',
   // (28 nov., ebay-livraison) Atteints par `numLigneEbay` (App.jsx, le N° d'une commande eBay par son SKU) : des noms du MODULE
   // App.jsx, hors de portée de Comptabilite.jsx (les poser dans la clé fait tomber l'écran : audit-variables). Les N° eBay
@@ -196,6 +199,15 @@ if (process.argv.includes('--prouve')) {
 const r = verifier(src);
 if (!/stockageInchange\(m\.lu\)/.test(src) || !/suivreStockage\(commandesAVerifierCalc\)/.test(src)) r.rouges.push('le stockage lu par le calcul n\'est plus suivi (suivreStockage / stockageInchange)');
 for (const x of EN_PLUS) if (!(r.cle || []).includes(x)) r.rouges.push(`la clé ne porte pas « ${x} »`);
+// (8 déc.) `_harvestSeen` n'est exempté que parce que CHAQUE écriture fait monter versionMemoire : une écriture directe
+// (`_harvestSeen[k] = …`) hors de `poserHarvestSeen`, ou un `poserHarvestSeen` sans toucherMemoire, laisserait le calcul figé.
+{
+  const sansCom = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+  const pose = /const poserHarvestSeen = \(k, t\) => \{ if \(_harvestSeen\[k\] !== t\) \{ _harvestSeen\[k\] = t; toucherMemoire\(\); \} \};/;
+  if (!pose.test(sansCom)) r.rouges.push('`poserHarvestSeen` ne fait plus monter versionMemoire (toucherMemoire) : `_harvestSeen` ne peut plus être exempté');
+  const directes = (sansCom.replace(pose, '').match(/_harvestSeen\[[^\]]*\]\s*=(?!=)/g) || []);
+  if (directes.length) r.rouges.push(`${directes.length} écriture(s) directe(s) de \`_harvestSeen\` hors de \`poserHarvestSeen\` (versionMemoire ne monte pas)`);
+}
 if (r.rouges.length) { for (const x of r.rouges) console.log('  ❌ ' + x); console.log(`\naudit-cle-verifier : ${r.rouges.length} rouge(s) — \`node scripts/audit-cle-verifier.cjs --ecrire\` refait la liste`); process.exit(1); }
 console.log(`  ✅ la clé de « commandes à vérifier » porte les ${r.a.racines.length} entrées de l'écran et les ${r.a.modules.length} de module lues (${Object.keys(EXEMPTS).length} exemptées, raison dite) ; états de module des fichiers importés : ${r.a.etatsImportes.length}, tous admis avec leur raison`);
 console.log('\naudit-cle-verifier : vert');

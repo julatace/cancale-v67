@@ -15,7 +15,7 @@ import './idees.css';
 const quand = (iso) => dateLoc(iso, { day: 'numeric', month: 'short', year: 'numeric' });
 const PREUVE_CLE = { clic: 'lt.src.clic', livraison: 'lt.src.livraison', studio: 'lt.src.studio', moderation: 'lt.src.moderation', clicRetour: 'lt.src.clicRetour', rangement: 'lt.src.rangement', journal: 'lt.src.journal', repubJournal: 'lt.src.repubJournal' };
 
-function libelle(e) {
+export function libelle(e) {
   if (e.quoi === 'photographiee') return tr('lt.photos', { n: e.n || 1 });
   // (15 nov.) Une offre dit son état lu (acceptée, refusée…) ; une republication, qu'elle garde le N°.
   const base = tr('lt.quoi.' + e.quoi, { site: e.site || '' });
@@ -26,18 +26,31 @@ function libelle(e) {
   if (e.memeNumero) return `${base} · ${tr('lt.memeNumero')}`;
   return base;
 }
-function montant(e) {
+export function montant(e) {
   if (e.montant == null) return '';
   if (e.avant != null && (e.quoi === 'baisse' || e.quoi === 'hausse')) return `${monnaie(e.avant)} → ${monnaie(e.montant)}`;
   return monnaie(e.montant);
 }
-function preuve(e) {
+export function preuve(e) {
   if (e.source === 'vinted') return [tr('lt.src.vinted'), e.preuve].filter(Boolean).join(' · ');
   // (29 nov.) Le dépôt prouvé par le transporteur (le n° de SON bordereau) : la preuve le dit.
   if (e.transporteur) return [tr('lt.src.transporteur'), e.preuve].filter(Boolean).join(' · ');
   const p = PREUVE_CLE[e.preuve] ? tr(PREUVE_CLE[e.preuve]) : (e.preuve || '');
   // (15 nov.) Le vendeur de l'achat, tel que l'achat relié l'a gardé (jamais deviné).
   return e.vendeur ? [tr('lt.chez', { vendeur: e.vendeur }), p].filter(Boolean).join(' · ') : p;
+}
+
+// (1er déc., lot frise) LES LIGNES DE LA FRISE DE LA FICHE (src/natif/ecrans/Fiche.jsx) : les MÊMES mots que « Dans l'ordre »
+// (`libelle`, `montant`, `preuve`) sur la frise rangée par `friseFiche`. `dateCourte(ms)` : la date de la fiche.
+// Rend { lignes: [{ cle, quoi, titre, date, at, montant, reste, sue }], pasSu: texte | '' }.
+const PAS_SU_FRISE = { recue: 'lt.pasSu.recue', studio: 'lt.pasSu.studio', crees: 'lt.pasSu.crees', moderation: 'lt.pasSu.moderation', rangement: 'lt.pasSu.rangement', gestes: 'lt.pasSu.gestes' };
+const SITE_DANS_TITRE = ['publiee', 'vueEnLigne', 'republiee', 'vendue'];
+export function lignesFrise(frise, dateCourte) {
+  if (!frise) return { lignes: [], pasSu: '' };
+  const lignes = frise.lignes.map((e) => ({ cle: e.quoi + ':' + e.ordre, quoi: e.quoi, titre: libelle(e) + (e.place ? ' · ' + e.place : ''), date: e.sue ? dateCourte(Date.parse(e.at)) : '', at: e.sue ? e.at : '',
+    montant: montant(e), reste: [e.site && !SITE_DANS_TITRE.includes(e.quoi) ? e.site : '', preuve(e)].filter(Boolean).join(' · '), sue: e.sue }));
+  const pasSu = frise.pasSu.length ? tr('fd.frise.pasLu', { quoi: frise.pasSu.map((r) => (PAS_SU_FRISE[r] ? tr(PAS_SU_FRISE[r]) : r)).join(', ') }) : '';
+  return { lignes, pasSu };
 }
 
 // La clé d'un événement : son identité (sorte, date, annonce ou transaction), le rang seulement pour départager.
@@ -53,8 +66,10 @@ const Ev = ({ e, dernier, double }) => (
   </li>
 );
 
-// h : `histoireArticle` · extra : { reception, crees, lireStudio(cle) → Promise<rows|null> }
-export default function LigneDeTemps({ h, extra = {} }) {
+// (1er déc., lot frise) LA LECTURE de la ligne de temps, partagée : cette vue (« Tout voir ») et la frise de la fiche
+// (src/FichePaire.jsx → src/natif/ecrans/Fiche.jsx) appellent LA MÊME règle avec les MÊMES sources — une seule règle (§5).
+// h : `histoireArticle` · extra : { reception, crees, lireStudio(cle) → Promise<rows|null>, … } · rend { lt, studio }.
+export function useLigneDeTemps(h, extra = {}) {
   const cle = h && h.num ? String(h.num) : '';
   const [studio, setStudio] = React.useState(undefined);
   React.useEffect(() => {
@@ -68,6 +83,13 @@ export default function LigneDeTemps({ h, extra = {} }) {
   // (29 nov., lot parcours-recherche) + le journal des gestes de l'extension et celui des republications (par identifiant d'annonce).
   const lt = React.useMemo(() => ligneDeTemps(h, { reception: extra.reception, crees: extra.crees, studio, ids: extra.ids, txs: extra.txs, moderation: extra.moderation, retours: extra.retours, rangement, gestes: extra.gestes, repubs: extra.repubs }),
     [h, extra.reception, extra.crees, studio, extra.ids, extra.txs, extra.moderation, extra.retours, rangement, extra.gestes, extra.repubs]);
+  return { lt, studio };
+}
+
+// h : `histoireArticle` · extra : { reception, crees, lireStudio(cle) → Promise<rows|null> }
+export default function LigneDeTemps({ h, extra = {} }) {
+  const cle = h && h.num ? String(h.num) : '';
+  const { lt, studio } = useLigneDeTemps(h, extra);
   if (!lt) return null;
   const double = !!(h && h.double);
   const PAS_SU = { recue: 'lt.pasSu.recue', studio: 'lt.pasSu.studio', crees: 'lt.pasSu.crees', moderation: 'lt.pasSu.moderation', rangement: 'lt.pasSu.rangement', gestes: 'lt.pasSu.gestes' };

@@ -191,29 +191,5 @@
    "/exemple/nike-dunk-low-noire-blanche-400.webp",
    "/vrm-icon-v5-192.png"
   ]
- },
- "retirer-clair.webp": {
-  "sha256": "bbe4b4aa8e2cac637c8511b95582219fd0bd694897a1143722ab4a73a475e7cc",
-  "ecran": "achats",
-  "largeur": 390,
-  "modeExemple": true,
-  "images": [
-   "/exemple/adidas-forum-low-blanche-400.webp",
-   "/exemple/adidas-nmd-r1-bleu-marine-400.webp",
-   "/exemple/nike-terminator-low-rose-grise-400.webp",
-   "/vrm-icon-v5-192.png"
-  ]
- },
- "retirer-sombre.webp": {
-  "sha256": "155ff0a6decacd72ea49ca20ff6b00594a9094127e4fa34f28843fc0fbc5c071",
-  "ecran": "achats",
-  "largeur": 390,
-  "modeExemple": true,
-  "images": [
-   "/exemple/adidas-forum-low-blanche-400.webp",
-   "/exemple/adidas-nmd-r1-bleu-marine-400.webp",
-   "/exemple/nike-terminator-low-rose-grise-400.webp",
-   "/vrm-icon-v5-192.png"
-  ]
  }
 }

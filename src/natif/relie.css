@@ -28,3 +28,5 @@ button.vrm-relie.vrm-relie::before { content: ''; position: absolute; inset: -8p
    pilule ni cadre ; la fiche garde le bouton (l'achat, « Délier » confirmé). */
 .n-vr-meta .vrm-relie.vrm-relie.n-vr-relie { min-height: 0; padding: 0; border: 0 !important; background: transparent !important; border-radius: 0;
   font-size: 12px; font-weight: 600; line-height: inherit; gap: 3px; }
+/* (7 déc., telephone-moins-texte) Sur une liste au téléphone, « Relier un achat » répété sur chaque rangée : l'icône seule, dans un rond. */
+.vrm-relier-achat[data-vl-court] { padding: 0; width: 36px; min-height: 36px; justify-content: center; border-radius: 18px; }

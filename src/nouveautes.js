@@ -32,6 +32,29 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (7 déc., capture iPhone de Julien) Ventes « À envoyer » : une vente expédiée (détail relu) sort ; glisser net ; « N° à poser ».
   { id: 'ventes-envoyer-juste', date: '2026-12-07', titre: 'À envoyer : expédiées sorties, glisser net', phrase: 'Une vente partie sort ; sans N°, la rangée le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (7 déc., tableaux-de-bord) docs/passation/2026-12-07-tableaux-de-bord.md : les favoris en tableau à l'ordinateur, « Choisir une action ».
+  { id: 'tableaux-de-bord', date: '2026-12-07', titre: 'Favoris en tableau, à l’ordinateur', phrase: 'Traitée ou non, coche puis « Répondre aux favoris ».', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (7 déc., ext. 5.578 vtoolscapte / outilsuivi) docs/passation/2026-12-07-vtools-mails-recus.md : VTools comme Kops, achats reliés aux e-mails.
+  { id: 'vtools-mails-recus', date: '2026-12-07', titre: 'VTools relié, achats reliés aux e-mails', phrase: 'Suivi de connexion animé et reçu VRM pour chaque achat.', tab: 'adistance', pour: 'tous', mode: 'tous' },
+  // (7 déc., ext. 5.577 — « ca doit etre automatique », « si email pour dire quoi est relier a quoi », « que tout soit parfait »)
+  // (7 déc., « fait une intermediaire ») la petite « VRM Kops » : docs/passation/2026-12-07-kops-tout-capter.md
+  { id: 'kops-petite', date: '2026-12-07', titre: 'La petite extension VRM Kops', phrase: 'Elle lit Kops ; si elle s’arrête, l’extension VRM prend le relais.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  { id: 'kops-automatique', date: '2026-12-07', titre: 'Kops se lit tout seul', phrase: 'États exacts, annulées comprises, et e-mail de chaque compte relié.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (7 déc., ext. 5.577 kopscapte) docs/passation/2026-12-07-kops-tout-capter.md : comptes et achats lus sur kops.gg, par identité.
+  { id: 'kops-tout-capter', date: '2026-12-07', titre: 'Tes achats Kops arrivent dans VRM', phrase: 'Comptes et achats lus sur kops.gg, sans onglet Vinted.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (7 déc., ext. 5.571, `repubrequetes`) Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire ».
+  //  docs/passation/2026-12-07-republier-vintex.md
+  { id: 'republier-par-la-page', date: '2026-12-07', titre: 'Republier par la page Vinted', phrase: 'Extension 5.576.0 : mêmes étapes, mêmes options, délais au hasard.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (7 déc., ext. 5.569 `modifannonce`) docs/passation/2026-12-07-modifier-annonce-vintex.md : « Éditer les annonces » comme Vintex.
+  { id: 'modifier-annonces-sur-place', date: '2026-12-07', titre: 'Éditer tes annonces Vinted depuis VRM', phrase: 'Titre, description, prix et taille de plusieurs articles à la fois.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (7 déc., src/republieeDisparue.js) « Annonces disparues » : la republication proposée, reliée seulement sur SON « Oui ».
+  { id: 'disparue-republiee', date: '2026-12-07', titre: 'Annonce disparue : republiée ?', phrase: 'VRM propose la nouvelle annonce ; ton « Oui » garde le N°.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (7 déc., telephone-moins-texte — Julien : « ok bien mais pour le téléphone trop de texte ») une phrase répétée sur chaque ligne
+  // dite une fois en tête ; « Relier un achat » en icône ; explications du panneau sous « Pourquoi ? » ; ext. 5.574.0.
+  { id: 'telephone-moins-texte', date: '2026-12-07', titre: 'Téléphone : moins de texte', phrase: 'Extension 5.574.0 : une phrase par bloc, le reste sous « Pourquoi ? ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (7 déc., ext. 5.570, `commandesboite`) docs/passation/2026-12-07-ventes-achats-vintex.md : Vinted a retiré sa liste des
+  // commandes (404 depuis le 23 nov.) ; l'extension relit tes ventes et tes achats par ta boîte puis le détail de chaque commande.
+  { id: 'ventes-achats-boite', date: '2026-12-07', titre: 'Ventes et achats relus à nouveau', phrase: 'Par ta boîte Vinted, sans ouvrir « Mes commandes ».', tab: 'sales', pour: 'tous', mode: 'tous' },
   // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
   // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
   { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous' },
@@ -40,6 +63,9 @@ export const NOUVEAUTES = Object.freeze([
   // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),
   // favoris (registre, relance, jeton), ventes (bordereau d'une vente revenue, annonce fermée ≠ vendue), panneau traduit.
   { id: 'extension-revue-5564', date: '2026-12-07', titre: 'Extension 5.564.0 : dix-sept corrections', phrase: 'Republier, favoris et panneau plus sûrs, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (7 déc., ext. 5.568, Julien 18:34 : « Pause Vinted 403 » au 1er favori, « ça ouvre des onglets ») les favoris partent comme
+  // l'outil observé : un seul onglet vinted.fr (le sien, aucun ouvert), la même suite de requêtes, le refus de Vinted noté pour en prouver la cause.
+  { id: 'favoris-un-onglet-5568', date: '2026-12-07', titre: 'Favoris : un seul onglet de travail', phrase: 'Extension 5.568.0 : plus d’onglet en trop.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (7 déc., fix-premiere-connexion) La première connexion d'un navigateur ne gardait rien de l'écran de connexion : langue, prénom,
   // code parrain repartaient ; l'e-mail de confirmation suit la langue affichée ; erreurs et écran du code traduits.
   { id: 'premiere-connexion-langue', date: '2026-12-07', titre: 'Inscription : ta langue et ton prénom restent', phrase: 'Le lien parrain aussi ; erreurs de connexion traduites.', tab: 'settings', pour: 'tous', mode: 'tous' },
@@ -419,6 +445,8 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., chargement sans écran vide) docs/passation/2026-12-01-chargement-sans-vide.md : la forme de l'app au lieu du logo, « Vu à hh:mm ».
   { id: 'chargement-sans-vide', date: '2026-12-01', titre: 'L’app s’ouvre sur sa forme, jamais vide', phrase: 'Squelettes à la place du logo ; la dernière copie dit « Vu à ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., bug-litige-email) Un litige ouvert par l'acheteur sonne (api/_lib/litige-email.js).
+  { id: 'une-du-jour', date: '2026-12-01', titre: 'Aujourd’hui : un seul grand chiffre en haut', phrase: 'Ce qui presse d’abord, sinon ce que tu as vendu aujourd’hui.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'fiche-frise', date: '2026-12-01', titre: 'La fiche raconte la paire, du plus récent', titreArt: 'La fiche raconte l’article, du plus récent', phrase: 'Achat, mise en ligne, prix, vente, colis, versement : daté et prouvé.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   { id: 'litige-notifie', date: '2026-12-01', titre: 'Litige ouvert : une notification tout de suite', phrase: 'Vinted suspend la vente : l’échéance et la conversation, au toucher.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.482.0 `marquecle`) docs/passation/2026-12-01-marque-cle-extension.md : l'extension lit la marque À CLÉ des photos d'un dossier.
   { id: 'marque-cle-extension', date: '2026-12-01', titre: 'Dossiers reconnus une fois publiés', phrase: 'Extension 5.489.0 : ta marque invisible relie l’annonce à son dossier.', tab: 'extension', pour: 'tous', mode: 'tous' },

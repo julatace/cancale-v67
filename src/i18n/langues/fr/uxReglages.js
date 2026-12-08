@@ -15,7 +15,7 @@ export default {
   "uxr.vide.relier": "Relier un compte",
   "uxr.vide.ventes": "Aucune vente lue pour l’instant.",
   "uxr.vide.stock": "Aucun meuble pour l’instant.",
-  "uxr.vide.stockDetail": "Un meuble, ses cases : chaque article a sa place.",
+  "uxr.vide.stockDetail": "Chaque article a sa case.",
   "uxr.vide.stockGeste": "Créer mon premier meuble",
   "uxr.vide.notifs": "Rien pour l’instant.",
   "uxr.vide.notifsDetail": "Une vente, une offre ou un colis arrivé s’affichera ici.",

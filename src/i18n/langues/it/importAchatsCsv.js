@@ -6,7 +6,7 @@ export default {
   "aic.glisser": "Trascina qui il file",
   "aic.choisir": "Scegli un file",
   "aic.erreur.lourd": "File troppo pesante (max 20 MB).",
-  "aic.erreur.format": "Salvalo in .csv.",
+  "aic.erreur.format": "Esportalo in «CSV grezzo», poi riprova.",
   "aic.erreur.vide": "Nessuna riga letta nel file.",
   "aic.erreur.illisible": "File illeggibile.",
   "aic.erreur.ecriture": "Non è stato salvato nulla. Riprova.",

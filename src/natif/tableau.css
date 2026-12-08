@@ -87,6 +87,16 @@
   /* « 54 articles » · liste ⇄ grille · Colonnes ▾ */
   .n-tt-nombre { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 var(--n-marge) 8px; }
   .n-tt-nombre-texte { font: var(--n-t-second); color: var(--n-encre-2); white-space: nowrap; }
+  /* (7 déc., tableaux-de-bord) La fraîcheur au bout de la ligne « N articles » (à l'ordinateur, sans pastille de compte). */
+  /* (7 déc., tableaux-de-bord) Le filtre Statut en pilules (`statutsPilules`) : l'active claire, les autres au filet. */
+  .n-tt-pilules { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--n-marge) 12px; }
+  .n-tt-pilule { appearance: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 16px; border-radius: var(--n-r-rond); border: 1px solid var(--n-trait);
+    background: transparent; color: var(--n-encre); font: var(--n-t-second-fort); cursor: pointer; }
+  .n-tt-pilule:hover { background: var(--n-carte-2); }
+  .n-tt-pilule:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .n-tt-pilule[aria-pressed="true"] { background: var(--n-encre); color: var(--n-fond); border-color: transparent; }
+  .n-tt-pilule-n { font: var(--n-t-second); opacity: .7; font-variant-numeric: tabular-nums; }
+  .n-tt-maj-bloc { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-right: 4px; }
   .n-tt-vues { display: inline-flex; gap: 4px; padding: 2px; border-radius: var(--n-r-bouton); background: var(--n-carte-2); }
   .n-tt-vues .n-tt-bouton { border-color: transparent; background: transparent; }
   .n-tt-vues .n-tt-bouton[aria-pressed="true"] { background: var(--n-carte); color: var(--n-encre); }
