@@ -18,7 +18,7 @@
   .s4-liste { display: flex; flex-direction: column; background: var(--n-carte); border-radius: calc(var(--n-r-carte) + 6px); box-shadow: var(--n-ombre-carte, none); overflow: hidden; margin: 6px 0 12px; }
   .s4-rangee { appearance: none; margin: 0; border: 0; background: none; color: var(--n-encre); font: inherit; text-align: left; cursor: pointer; width: 100%;
     display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; position: relative; min-height: 44px;
-    content-visibility: auto; contain-intrinsic-size: auto 119px; }   /* 12 + 22 + 4 + 20 + 8 + 30 + 8 + 3 + 12 : la hauteur exacte d'une rangée */
+    content-visibility: auto; contain-intrinsic-size: auto 124px; }   /* 12 + 22 + 4 + 20 + 6 + 48 + 12 : la hauteur exacte d’une rangée (le début dessiné, plus bas) */
   .s4-rangee + .s4-rangee::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--n-trait); }
   .s4-rangee:active { background: var(--n-appui, color-mix(in srgb, currentColor 8%, transparent)); }
   .s4-rangee:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; }
@@ -129,3 +129,37 @@
 /* Une paire rangée SANS photo : tuile neutre au trait plein, une basket — distincte d'une place libre (pointillés, sans N°). */
 .sm-ecran[data-s4-ecran] .s4-sans { display: grid; place-items: center; width: 100%; height: 100%; background: var(--n-carte-2, var(--n-carte)); color: var(--n-encre-2);
   box-shadow: inset 0 0 0 1px var(--n-bord); border-radius: inherit; }
+
+/* (8 déc., « fais quand même les portants », « trie-les », « étagères et portants ») Le DÉBUT d'un rangement sur sa carte, dessiné
+   selon son type : portant (tringle, crochets, paires pendues), étagère (paires posées sur la planche), carton (une boîte). Chaque
+   place : 24 px de photo (ou pointillés si libre), un petit N° dessous. 6 + 48 px sous la plaque : la rangée fait 124 px exacts
+   (`contain-intrinsic-size`), vide ou pleine, photo arrivée ou pas. */
+.sm-ecran[data-s4-ecran] .s4-rangee { contain-intrinsic-size: auto 124px; }
+.sm-ecran[data-s4-ecran] .s4-apercu { display: block; position: relative; margin-top: 6px; height: 48px; overflow: hidden; }
+.sm-ecran[data-s4-ecran] .s4-apercu-ligne { position: relative; display: flex; align-items: flex-start; gap: 4px; height: 48px; width: max-content; max-width: 100%; box-sizing: border-box; }
+.sm-ecran[data-s4-ecran] .s4-pend { display: flex; flex-direction: column; align-items: center; flex: none; width: 30px; height: 48px; box-sizing: border-box; }
+.sm-ecran[data-s4-ecran] .s4-apercu .s4-vig { width: 24px; height: 24px; border-radius: 6px; flex: none; }
+.sm-ecran[data-s4-ecran] .s4-vig-libre { background: none; border: 1.5px dashed var(--n-encre-3); box-sizing: border-box; opacity: .8; }
+.sm-ecran[data-s4-ecran] .s4-vig-hors { background: var(--n-carte-2, var(--n-trait)); opacity: .45; }
+.sm-ecran[data-s4-ecran] .s4-mini-n { display: flex; justify-content: center; height: 12px; margin-top: 2px; width: 30px; }
+.sm-ecran[data-s4-ecran] .s4-plaque-mini { height: 12px; padding: 0 3px; border-radius: 3px; font-size: 9px; line-height: 12px; font-weight: 700; max-width: 30px; }
+.sm-ecran[data-s4-ecran] .s4-plaque-mini .n-plaque-prefixe { display: none; }
+.sm-ecran[data-s4-ecran] .s4-apercu .s4-plus { margin: 0 0 0 2px; height: 24px; line-height: 24px; align-self: flex-start; }
+/* portant : la tringle en haut, un crochet par place, la paire pendue dessous */
+.sm-ecran[data-s4-ecran] .is-portant > .s4-rail-barre { position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 3px; background: linear-gradient(var(--n-encre-3), var(--n-encre-2)); opacity: .75; }
+.sm-ecran[data-s4-ecran] .s4-apercu.is-portant .s4-pend { padding-top: 3px; }
+.sm-ecran[data-s4-ecran] .s4-croc { width: 8px; height: 7px; border: 1.5px solid var(--n-encre-3); border-bottom: 0; border-radius: 5px 5px 0 0; box-sizing: border-box; flex: none; }
+.sm-ecran[data-s4-ecran] .s4-apercu.is-portant .s4-plus { margin-top: 10px; }
+/* étagère : la paire POSÉE sur la planche (un trait continu sous les photos), le N° sous la planche */
+.sm-ecran[data-s4-ecran] .s4-apercu.is-etagere .s4-pend { padding-top: 6px; }
+.sm-ecran[data-s4-ecran] .s4-apercu.is-etagere .s4-plus { margin-top: 6px; }
+.sm-ecran[data-s4-ecran] .s4-planche-seg { display: block; flex: none; height: 3px; width: calc(100% + 4px); margin: 1px -2px 0; border-radius: 1px; background: var(--n-encre-3); opacity: .7; }
+.sm-ecran[data-s4-ecran] .s4-apercu.is-etagere .s4-mini-n { margin-top: 1px; }
+/* carton : une boîte, les paires dedans dans l'ordre de leurs N° */
+.sm-ecran[data-s4-ecran] .s4-apercu.is-carton .s4-apercu-ligne { padding: 0 5px; border-radius: 9px; background: var(--n-carte-2, color-mix(in srgb, currentColor 6%, transparent)); box-shadow: inset 0 0 0 1px var(--n-bord); }
+.sm-ecran[data-s4-ecran] .s4-apercu.is-carton .s4-pend { padding-top: 6px; }
+.sm-ecran[data-s4-ecran] .s4-apercu.is-carton .s4-plus { margin-top: 6px; }
+/* le rangement ouvert : une étagère = la planche sous chaque photo (continue d'une place à l'autre) ; un carton = une boîte */
+.sm-ecran[data-s4-ecran] .s4-cintres.is-etagere .s4-planche-seg { width: calc(100% + 6px); margin: 2px -3px 0; height: 3px; }
+.sm-ecran[data-s4-ecran] .s4-cintres.is-etagere .s4-cintre-n, .sm-ecran[data-s4-ecran] .s4-cintres.is-etagere .s4-cintre-lib { margin-top: 3px; }
+.sm-ecran[data-s4-ecran] .s4-cintres.is-carton { padding: 8px; border-radius: 12px; background: var(--n-carte-2, color-mix(in srgb, currentColor 6%, transparent)); box-shadow: inset 0 0 0 1px var(--n-bord); }

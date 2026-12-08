@@ -10,8 +10,11 @@
 // des étagères de 60, ~4 % de places libres, ~4 % d'articles à ranger, une paire sur 9 sans photo ; les photos arrivent
 // EN RETARD (200 à 900 ms) à leur vraie taille (600 × 800). 3 N° à réécrire. Téléphone 390 × 844 tactile (iPhone 13 :
 // WebKit si `NAVIGATEUR=webkit`, sinon Chromium freiné 4× — le processeur d'un téléphone), sombre et clair ; 1512 souris.
-//   R  la liste des rangements : une rangée par meuble, son « occupé/places », sa plaque de N° (min–max), au plus 7 photos
-//      à TAILLE FIXE + « +N » exact, sa barre de remplissage, sa tuile neutre pour une paire sans photo ;
+//   R  la liste des rangements : une rangée par meuble, son « occupé/places », sa plaque de N° (min–max), puis SON DÉBUT DESSINÉ
+//      selon son TYPE (portant : tringle et crochets ; étagère : paires posées sur la planche ; carton : une boîte) — les 7
+//      premières places de sa première barre DANS LEUR ORDRE (une case : ses paires par N° croissant), les libres en pointillés à
+//      leur place, un petit N° sous chaque paire, « +N » = les autres places ; photos à TAILLE FIXE, tuile neutre sans photo ;
+//   C17 le rangement ouvert d'une étagère et d'un carton : places dans leur ordre, planche sous chaque paire, carton en boîte ;
 //   T  les trois tuiles : Paires, Places libres (somme des places libres des meubles), Dorment (la publication, sinon « — ») ;
 //   C1 aucun décalage de mise en page (CLS < 0,01 où le navigateur le mesure ; et image par image, les rangées visibles ne
 //      bougent pas de plus d'1 px pendant que les photos arrivent) ;
@@ -64,6 +67,7 @@ if (process.env.PHOTOS) { const fs0 = require('fs'), p0 = require('path'); const
 
 // ── La base : N paires, des portants de 72 et des étagères de 60 ──
 const MODELES = ['Adidas Spezial', 'Salomon XT-6', 'Nike Sacai', 'Veste Ralph Lauren', 'Adidas Handball', 'Nike SB Dunk', 'New Balance 550', 'Asics Gel-1130'];
+const placesDe = (m) => (m.type === 'carton' ? 20 : m.cols * m.rows);
 function fabriquer(N) {
   const meubles = []; const slots = {}; const numeros = {}; const items = [];
   const portants = Math.ceil(N * 0.55 / 72);
@@ -71,6 +75,8 @@ function fabriquer(N) {
   const lieux = ['entrée', 'fenêtre', 'bureau', 'garage', 'placard', 'cave'];
   const aRanger = new Set(); for (let n = 1; n <= N; n++) if (n % 25 === 7) aRanger.add(n);
   const aPlacer = []; for (let n = 1; n <= N; n++) if (!aRanger.has(n)) aPlacer.push(n);
+  // (8 déc., « étagères et portants ») un CARTON (type 'carton' : une case qui tient 20 places) avec les 17 derniers N°.
+  const enCarton = aPlacer.splice(aPlacer.length - 17, 17);
   while (aPlacer.length) {
     const portant = meubles.length < portants;
     const m = portant ? { id: 'm' + meubles.length, name: 'Portant ' + String.fromCharCode(65 + meubles.length), cols: 24, rows: 3, type: 'portant' }
@@ -80,10 +86,15 @@ function fabriquer(N) {
     const T = m.cols * m.rows;
     for (let i = 0; i < T && aPlacer.length; i++) {
       if ((i * 7 + meubles.length) % 26 === 5) continue;   // ~4 % de places libres, au milieu
+      if ((meubles.length === 1 && i === 3) || (meubles.length === portants + 1 && i === 2)) continue;   // une libre DANS le début dessiné (portant, étagère)
       const n = aPlacer.shift(); slots[String(n)] = { m: m.id, i };
     }
     k++;
   }
+  const carton = { id: 'm' + meubles.length, name: 'Carton ' + (meubles.length + 1), cols: 1, rows: 1, type: 'carton', places: { '1:1': 20 }, piece: 'cave' };
+  meubles.push(carton);
+  // rangés dans le désordre : la carte et le rangement ouvert les montrent dans l'ordre de leurs N°
+  for (const n of enCarton.slice().reverse()) slots[String(n)] = { m: carton.id, i: 0 };
   for (let n = 1; n <= N; n++) {
     const id = 900000 + n; const t = MODELES[n % MODELES.length] + ' ' + (38 + (n % 9));
     // Un FICHIER par paire (deux fiches au même fichier = la même paire, `jumellesParPhoto` §5) ; 6 images servies.
@@ -294,21 +305,67 @@ async function defiler(pg, tel) {
         await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(200);
         const R = await pg.evaluate(() => [...document.querySelectorAll('[data-s4-rangement]')].map((e) => {
           const vig = [...e.querySelectorAll('[data-s4-vignette]')];
+          const ap = e.querySelector('[data-s4-forme]'); const forme = ap ? ap.getAttribute('data-s4-forme') : '';
+          const bx = (x) => x && x.getBoundingClientRect();
+          const spots = [...e.querySelectorAll('[data-s4-spot]')].map((p) => {
+            const v = p.querySelector('.s4-vig'), c = p.querySelector('.s4-croc'), pl = p.querySelector('.s4-planche-seg'), n = p.querySelector('.s4-mini-n .n-plaque');
+            const rv = bx(v), rc = bx(c), rp = bx(pl), rn = bx(n);
+            return { i: Number(p.getAttribute('data-s4-spot')), etat: p.getAttribute('data-s4-spot-etat'), num: p.getAttribute('data-s4-spot-num') || '',
+              plaque: n ? (n.querySelector('.n-plaque-numero') || n).textContent.trim() : '', plaqueEntiere: !n || n.scrollWidth <= n.clientWidth + 1,
+              pointilles: v ? getComputedStyle(v).borderStyle === 'dashed' : false,
+              // portant : un crochet AU-DESSUS de la photo, centré ; étagère : la planche SOUS la photo et le N° sous la planche ; carton : ni l'un ni l'autre
+              croc: !!c, pendue: !!(rc && rv && rc.bottom <= rv.top + 1 && Math.abs((rc.left + rc.right) / 2 - (rv.left + rv.right) / 2) < 1.5),
+              planche: !!pl, posee: !!(rp && rv && rp.top >= rv.bottom - 0.5 && rp.top - rv.bottom <= 3 && (!rn || rn.top >= rp.bottom - 0.5)),
+              nSous: !n || (rn && rv && rn.top >= rv.bottom) };
+          });
           return { id: e.getAttribute('data-s4-rangement'), occ: e.getAttribute('data-s4-occ'), plaque: (e.querySelector('[data-s4-plaque]') || {}).textContent || '', nums: e.getAttribute('data-s4-nums'),
             vig: vig.length, sans: vig.filter((v) => v.hasAttribute('data-s4-sans-photo')).length, fixes: vig.every((v) => { const r = v.getBoundingClientRect(); return Math.round(r.width) === Math.round(r.height) && r.width >= 24; }),
             imgsTaille: [...e.querySelectorAll('[data-s4-vignette] img')].every((i) => i.getAttribute('width') && i.getAttribute('height') && (i.getAttribute('loading') === 'lazy' || i.hasAttribute('data-vu-deja')))  /* src/fonduPhotos.js : une photo DÉJÀ vue (en cache) se pose sans attendre */,
-            plus: e.getAttribute('data-s4-plus'), plusTxt: ((e.querySelector('[data-s4-plus-txt]') || {}).textContent || '').trim(), barre: !!e.querySelector('[data-s4-barre]'), chevron: !!e.querySelector('[data-s4-chevron]') };
+            reste: ap ? ap.getAttribute('data-s4-reste') : null, plusTxt: ((e.querySelector('[data-s4-plus-txt]') || {}).textContent || '').trim(), barre: !!e.querySelector('[data-s4-barre]'), chevron: !!e.querySelector('[data-s4-chevron]'),
+            forme, tringle: !!e.querySelector('.s4-rail-barre'), boite: ap && forme === 'carton' ? getComputedStyle(ap.querySelector('.s4-apercu-ligne')).boxShadow !== 'none' : false, spots,
+            h: Math.round(e.getBoundingClientRect().height), dedans: [...e.querySelectorAll('[data-s4-spot], [data-s4-plus-txt]')].every((v) => { const r = v.getBoundingClientRect(), q = e.getBoundingClientRect(); return r.right <= q.right - 20 && r.width > 0; }) };
         }));
-        // L'attendu, recalculé ici depuis la base (le N° le plus petit et le plus grand de chaque meuble, ses articles, ses places).
+        // L'attendu, recalculé ici depuis la base : les places de la PREMIÈRE barre (planche) dans leur ordre — une case, ses paires
+        // par N° croissant puis ses places libres —, 7 au plus ; « +N » = les autres places du meuble.
         const att = base.meubles.map((m) => {
           const ns = Object.entries(base.slots).filter(([, s]) => s.m === m.id).map(([n]) => Number(n)).sort((a, b) => a - b);
-          return { id: m.id, occ: ns.length + '/' + m.cols * m.rows, plaque: ns.length ? (ns[0] === ns[ns.length - 1] ? String(ns[0]) : ns[0] + '–' + ns[ns.length - 1]) : '', n: ns.length, sans: ns.slice(0, 7).filter((n) => n % 9 === 4).length };
+          const T0 = placesDe(m); const debut = [];
+          for (let c = 0; c < m.cols && debut.length < 7; c++) {
+            const ici = Object.entries(base.slots).filter(([, s]) => s.m === m.id && s.i === c).map(([n]) => Number(n)).sort((a, b) => a - b);
+            for (const n of ici) debut.push(String(n));
+            for (let k = ici.length; k < (m.type === 'carton' ? 20 : 1); k++) debut.push('');
+          }
+          const montre = debut.slice(0, 7);
+          return { id: m.id, forme: m.type === 'portant' ? 'portant' : m.type === 'carton' ? 'carton' : 'etagere', occ: ns.length + '/' + T0, plaque: ns.length ? (ns[0] === ns[ns.length - 1] ? String(ns[0]) : ns[0] + '–' + ns[ns.length - 1]) : '', n: ns.length,
+            suite: montre, reste: T0 - montre.length, sans: montre.filter((n) => n && Number(n) % 9 === 4).length };
         });
-        const ecarts = att.filter((a) => { const x = R.find((y) => y.id === a.id); return !x || x.occ !== a.occ || !x.plaque.includes(a.plaque) || x.vig !== Math.min(7, a.n) || x.sans !== a.sans || Number(x.plus || 0) !== Math.max(0, a.n - 7) || (a.n > 7 && x.plusTxt !== '+' + (a.n - 7)) || !x.barre || !x.chevron || !x.fixes || !x.imgsTaille; });
-        dit(R.length === base.meubles.length && ecarts.length === 0, `${T} : R — une rangée par rangement : occupé/places, plaque min–max, 7 photos à taille fixe + « +N », tuile neutre sans photo, barre, chevron`,
-          JSON.stringify({ n: R.length, attendu: base.meubles.length, ecarts: ecarts.slice(0, 2).map((a) => ({ a, vu: R.find((y) => y.id === a.id) })) }));
+        const pbR = (a, x) => {
+          if (!x) return 'absente';
+          if (x.occ !== a.occ || !x.plaque.includes(a.plaque)) return 'occ/plaque';
+          if (x.forme !== a.forme) return 'forme ' + x.forme;
+          const suite = x.spots.map((p) => p.num);
+          if (suite.join(',') !== a.suite.join(',')) return 'ordre ' + suite.join(',');
+          const pleins = suite.filter(Boolean).map(Number); if (pleins.some((n, k) => k && n <= pleins[k - 1])) return 'pas croissant';
+          if (x.spots.some((p, k) => k && p.i < x.spots[k - 1].i)) return 'places pas dans leur ordre';
+          if (x.spots.some((p) => (p.num ? p.plaque !== p.num || !p.plaqueEntiere || !p.nSous : p.plaque !== '' || !p.pointilles))) return 'N° sous la paire / libre en pointillés';
+          if (x.vig !== a.suite.filter(Boolean).length || x.sans !== a.sans) return 'vignettes';
+          if (Number(x.reste) !== a.reste || (a.reste > 0 && x.plusTxt !== '+' + a.reste)) return '+N';
+          if (a.forme === 'portant' && (!x.tringle || x.spots.some((p) => !p.croc || !p.pendue || p.planche))) return 'portant';
+          if (a.forme === 'etagere' && (x.tringle || x.spots.some((p) => p.croc || !p.planche || !p.posee))) return 'étagère';
+          if (a.forme === 'carton' && (x.tringle || !x.boite || x.spots.some((p) => p.croc || p.planche))) return 'carton';
+          if (x.barre || x.h > 127 || !x.dedans || !x.chevron || !x.fixes || !x.imgsTaille) return 'rangée';
+          return '';
+        };
+        const ecarts = att.map((a) => ({ a, pb: pbR(a, R.find((y) => y.id === a.id)) })).filter((z) => z.pb);
+        dit(R.length === base.meubles.length && ecarts.length === 0, `${T} : R — une rangée par rangement : occupé/places, plaque min–max, SON DÉBUT DESSINÉ dans l'ordre de ses places (portant : tringle, crochets ; étagère : paires posées sur la planche ; carton : une boîte), un petit N° sous chaque paire, les libres en pointillés à LEUR place, « +N » places, ≤ 127 px`,
+          JSON.stringify({ n: R.length, attendu: base.meubles.length, ecarts: ecarts.slice(0, 2).map((z) => ({ pb: z.pb, a: z.a, vu: R.find((y) => y.id === z.a.id) })) }));
+        if (SHOT) { // la liste avec un portant, les étagères et le carton à l'écran (le dernier portant en haut)
+          const dp = base.meubles.filter((m) => m.type === 'portant').slice(-1)[0];
+          if (dp) { await pg.evaluate((id) => { const e = document.querySelector(`[data-s4-rangement="${id}"]`); if (e) scrollTo(0, scrollY + e.getBoundingClientRect().top - 110); }, dp.id); await pg.waitForTimeout(1500);
+            await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-formes.png`) }).catch(() => {}); await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(200); }
+        }
         // T · les tuiles
-        const libresAtt = base.meubles.reduce((s, m) => s + m.cols * m.rows, 0) - Object.keys(base.slots).length;
+        const libresAtt = base.meubles.reduce((s, m) => s + placesDe(m), 0) - Object.keys(base.slots).length;
         const Tu = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-s4-tuile]')].map((e) => [e.getAttribute('data-s4-tuile'), e.getAttribute('data-s4-n')])));
         const TuTxt = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-s4-tuile]')].map((e) => [e.getAttribute('data-s4-tuile'), ((e.querySelector('.n-tuile-valeur') || e).textContent || '').trim()])));
         const manque = await pg.evaluate(() => (document.querySelector('[data-s4-tuile="paires"]') || { getAttribute: () => null }).getAttribute('data-s4-manque'));
@@ -447,8 +504,33 @@ async function defiler(pg, tel) {
           && rk.sans > 0 && rk.sansIcone === rk.sans && rk.sansPlaque === rk.sans && rk.sansAspect && rk.libreAspect && rk.sansAspect.bord !== 'dashed' && rk.sansAspect.ombre && rk.libreAspect.bord === 'dashed' && rk.librePlaque === 0 && okEncre(rk.pilule);
         dit(okRk, `${T} : C16 — le rangement ouvert : une tête (« ${m0.name} », « ‹ Stock », trois ronds), pilule à l'encre, une paire sans photo = basket + SA plaque, distincte d'une libre`, JSON.stringify(rk));
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-ouvert.png`) }).catch(() => {});
+        // C17 · une ÉTAGÈRE et un CARTON ouverts : leurs places dans leur ordre (N° croissant), la planche sous chaque paire de
+        // l'étagère (le N° dessous), le carton en boîte. Rouge si l'ordre est mélangé.
+        for (const typ of ['etagere', 'carton']) {
+          const mt = base.meubles.find((m) => m.type === typ); if (!mt) continue;
+          await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
+          await pg.waitForSelector(`[data-s4-rangement="${mt.id}"]`, { timeout: 30000 }).catch(() => {});
+          const lt = pg.locator(`[data-s4-rangement="${mt.id}"]`).first(); await lt.scrollIntoViewIfNeeded().catch(() => {});
+          try { if (r.tel) await lt.tap({ timeout: 5000 }); else await lt.click({ timeout: 5000 }); } catch (_) {}
+          await pg.waitForSelector(`[data-sm-zoom="${mt.id}"]`, { timeout: 8000 }).catch(() => {});
+          await pg.waitForTimeout(600);
+          const o = await pg.evaluate((id) => {
+            const z = document.querySelector(`[data-sm-zoom="${id}"]`); if (!z) return null;
+            const ps = [...z.querySelectorAll('[data-s4-paquet-ouvert="1"] [data-s4-place]')];
+            const gr = z.querySelector('.s4-cintres');
+            return { forme: gr ? gr.getAttribute('data-s4-forme') : null, boite: gr ? getComputedStyle(gr).boxShadow !== 'none' : false,
+              places: ps.map((p) => { const ph = p.querySelector('.s4-cintre-ph'), pl = p.querySelector('.s4-planche-seg'), n = p.querySelector('.s4-cintre-n, .s4-cintre-lib');
+                const a = ph && ph.getBoundingClientRect(), b = pl && pl.getBoundingClientRect(), c = n && n.getBoundingClientRect();
+                return { i: Number((p.getAttribute('data-sm-case') || ':').split(':')[1]), num: p.getAttribute('data-case-num') || '', planche: !!pl, posee: !!(a && b && b.top >= a.bottom - 0.5 && b.top - a.bottom <= 4 && (!c || c.top >= b.bottom - 0.5)) }; }) };
+          }, mt.id);
+          const pb = !o ? 'pas ouvert' : o.forme !== typ ? 'forme ' + o.forme : !o.places.length ? 'vide'
+            : o.places.some((p, k) => k && p.i < o.places[k - 1].i) ? 'places' : (() => { const n = o.places.map((p) => p.num).filter(Boolean).map(Number); return n.some((x, k) => k && x <= n[k - 1]) ? 'N° pas croissants' : ''; })()
+            || (typ === 'etagere' && o.places.some((p) => !p.planche || !p.posee) ? 'planche' : '') || (typ === 'carton' && (!o.boite || o.places.some((p) => p.planche)) ? 'boîte' : '');
+          dit(!pb, `${T} : C17 — ${mt.name} ouvert : ses places dans leur ordre, N° croissants, ${typ === 'etagere' ? 'chaque paire posée sur la planche, son N° dessous' : 'une boîte'}`, JSON.stringify({ pb, forme: o && o.forme, places: o ? o.places.slice(0, 12) : null }));
+          if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-ouvert-${typ}.png`) }).catch(() => {});
+        }
         // C6 · la recherche saute à la paire : un N° du dernier meuble
-        const mz = base.meubles[base.meubles.length - 1];
+        const mz = base.meubles.filter((m) => m.type !== 'carton').slice(-1)[0];
         const cible = Object.entries(base.slots).filter(([, s]) => s.m === mz.id).sort((a, b) => b[1].i - a[1].i).map(([n]) => n)[0]; // la DERNIÈRE place : sa dizaine est repliée par défaut
         await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
         await pg.waitForSelector('[data-sr-cherche]', { timeout: 30000 }).catch(() => {});
