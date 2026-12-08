@@ -66,6 +66,8 @@ import { tm, tmN, langueMail, eurosFr, eurosMail, dateMail, moisMail } from './m
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { lienNotif } from './lien-notif.js';
+// (7 déc.) Le garde-fou des bilans : « — » pour les ventes à côté d'une activité prouvée ne part jamais.
+import { incoherenceVentes, raisonRetenue } from './bilan-coherence.js';
 // (22 nov., résumé du mois) Les deux règles serveur qui existent déjà : la déclaration URSSAF (la notification du 1er)
 // et les colis à retirer publiés par l'app (la règle du widget).
 import { notificationUrssaf, MAIN_URSSAF } from './rappel-urssaf.js';
@@ -301,9 +303,16 @@ export const lienBilan = (owner, service) => { const t = jetonBilan(owner, servi
 //   compteur                    → { reste } partagé par tout le passage
 //   config                      → `configurationRelances()` (le canal existant)
 //   lireMain()                  → (22 nov.) `main` projeté sur MAIN_RESUME · null · undefined (pas su ⇒ « — »)
-export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, lireDonnees, lirePub, lireMain = async () => undefined, adresse, envoyer, compteur, config, service }) {
+// (7 déc.) `colis()` : { n } colis à envoyer (la règle de Colis) ou null ; `retenir`/`lever` : la note du garde-fou.
+export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, lireDonnees, lirePub, lireMain = async () => undefined, colis = async () => null, adresse, envoyer, compteur, config, service, retenir = async () => false, lever = async () => false }) {
   const mois = moisPasse(maintenant);
-  if (mois.jour > JOUR_MAX) return null;                           // hors de la fenêtre : on ne lit RIEN
+  if (mois.jour > JOUR_MAX) {
+    // (7 déc.) Après le 7, seul un bilan RETENU par le garde-fou repart (dès qu'il est cohérent), jusqu'à la fin du mois.
+    if (mois.jour > 28) return null;
+    const e0 = await lireEnvois();
+    const x = e0 && e0.mois && e0.mois[mois.ym];
+    if (!(x && x.issue === 'retenu')) return null;                 // hors de la fenêtre : on ne lit RIEN d'autre
+  }
   const choix = await lireChoix();
   if (choix === undefined) return 'réglage illisible — rien';
   // (22 nov.) Jamais choisi ⇒ le défaut : allumé SEULEMENT si l'envoi est configuré. Éteint ⇒ aucune vente n'est lue.
@@ -325,6 +334,16 @@ export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireCho
   let main; try { main = await lireMain(); } catch (_) { main = undefined; }
   const b = calculerBilanMois({ d, pub: pub === undefined ? null : pub, mois, main, maintenant });
   if (!bilanMoisAEnvoyer(b)) return 'données illisibles — réessai demain';
+  // (7 déc.) LE GARDE-FOU : ventes « — » à côté de colis à envoyer ou d'e-mails de vente du mois ⇒ rien ne part, le mois
+  // n'est PAS réservé (il repart au passage suivant), l'écart est noté pour le contrôle de nuit.
+  let co = null; try { co = await colis(); } catch (_) { co = null; }
+  const inc = incoherenceVentes({ vendu: b.vendu, colis: co && Number.isInteger(co.n) ? co.n : null });
+  if (inc) {
+    const base0 = { ...((envois && envois.mois) || {}) };
+    await ecrireEnvois({ mois: { ...base0, [mois.ym]: { at: new Date(maintenant).toISOString(), issue: 'retenu', raison: inc.raison } } });
+    try { await retenir('mois-mail', mois.ym, inc); } catch (_) {}
+    return raisonRetenue(inc);
+  }
   if (!adr) adr = await adresse();
   if (!adr || adr.etat !== 'ok') return `adresse ${adr ? adr.etat : 'pas su'}`;
   const lien = lienBilan(owner, service);
@@ -346,6 +365,7 @@ export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireCho
   // (22 nov.) Une écriture ratée de la fin : rejouée UNE fois. Un refus doit libérer le mois (sinon « en cours »
   // le tiendrait pour toujours) ; un envoi parti reste « en cours » au pire — jamais renvoyé, jamais deux fois.
   if (!(await ecrireEnvois({ mois: fin })) && issue === 'refuse') await ecrireEnvois({ mois: fin });
+  if (issue !== 'refuse') { try { await lever('mois-mail'); } catch (_) {} }
   return { mois: mois.ym, issue, vendu: b.vendu.etat, recu: b.recu.etat, benefice: b.benefice.etat, colis: b.colis ? b.colis.etat : null, urssaf: b.urssaf ? b.urssaf.etat : null, ...(pose ? {} : { parDefaut: true }) };
 }
 

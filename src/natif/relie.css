@@ -22,3 +22,5 @@ button.vrm-relie.vrm-relie::before { content: ''; position: absolute; inset: -8p
 .vrm-vl-etat { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--n-encre-2, #52525B); white-space: nowrap; }
 .vrm-vl-etat.is-fait { color: var(--n-vert, #17744A); }
 .n-vr-attente { color: var(--n-encre-2, #52525B); }
+/* (7 déc., telephone-moins-texte) Sur une liste au téléphone, « Relier un achat » répété sur chaque rangée : l'icône seule, dans un rond. */
+.vrm-relier-achat[data-vl-court] { padding: 0; width: 36px; min-height: 36px; justify-content: center; border-radius: 18px; }

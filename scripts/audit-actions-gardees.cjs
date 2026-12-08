@@ -124,11 +124,15 @@ const RE_ECRITURE = [
   { re: /\binterfaceVinted\s*\(\s*[\w.]+\s*,\s*'([a-zA-Z]+)'/g, filtre: (m) => m[1] !== 'ouvrir' },
   { re: /\betapeFormulaire\s*\([^)]*?'(brouillon|supprimer|publier)'/g, filtre: () => true },
   { re: /\bmiseEnLigneParPage\s*\(/g, filtre: () => true },
+  // 5.571 (`repubrequetes`) : la republication par les REQUÊTES DE LA PAGE — chaque écriture de la porte (`vintedPageRepub`,
+  // dans la file des gestes) et la mise en ligne d'un brouillon par sa requête (`miseEnLigneParRequete`), comme `miseEnLigneParPage`.
+  { re: /\bvintedPageRepub\s*\(/g, filtre: () => true },
+  { re: /\bmiseEnLigneParRequete\s*\(/g, filtre: () => true },
   // 5.424 (`publieraussi`) : « Publier aussi sur… » remplit et publie le dépôt Leboncoin / Vestiaire par l'INTERFACE de
   // l'onglet de travail — chaque ordre à la page (`ordreAussi`) est une écriture (la dernière clique « Publier »).
   { re: /\bordreAussi\s*\(/g, filtre: () => true },
 ];
-const PRIMITIVES = new Set(['vintedPage', 'vintedSend', 'vintedPagePhoto', 'interfaceVinted', 'etapeFormulaire', 'miseEnLigneParPage', 'ordreAussi']);
+const PRIMITIVES = new Set(['vintedPage', 'vintedSend', 'vintedPagePhoto', 'interfaceVinted', 'etapeFormulaire', 'miseEnLigneParPage', 'vintedPageRepub', 'miseEnLigneParRequete', 'ordreAussi']);
 const ecritures = [];
 for (const [n, b] of corps) {
   if (PRIMITIVES.has(n)) continue;

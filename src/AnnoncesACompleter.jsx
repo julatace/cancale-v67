@@ -9,44 +9,57 @@
 import React from 'react';
 import { MANQUES, NOM_PAS_SU, texteManque } from './annoncesACompleter.js';
 import './styles-a-completer.css';
+import { tr } from './i18n/index.js';
+import { useLangue } from './i18n/react.js';
 
-const NOM_FILTRE = { titre: 'Titre', prix: 'Prix', description: 'Description', photos: 'Photos', marque: 'Marque', taille: 'Taille', etat: 'État', numero: 'N°', achat: 'Prix d’achat' };
+// (7 déc., revue textes/boutons) Les mots dans la langue affichée (la règle garde les siens : src/annoncesACompleter.js).
+const NOM_FILTRE = { ['titre']: 'rt.ac.f.titre', prix: 'rt.ac.f.prix', description: 'rt.ac.f.description', photos: 'rt.ac.f.photos', marque: 'rt.ac.f.marque', taille: 'rt.ac.f.taille', etat: 'rt.ac.f.etat', numero: 'rt.ac.f.numero', achat: 'rt.ac.f.achat' };
+const NOM_MANQUE_TR = { ['titre']: 'rt.ac.m.titre', prix: 'rt.ac.m.prix', description: 'rt.ac.m.description', marque: 'rt.ac.m.marque', taille: 'rt.ac.m.taille', etat: 'rt.ac.m.etat', numero: 'rt.ac.m.numero', achat: 'rt.ac.m.achat' };
+const PAS_SU_TR = { photos: 'rt.ac.ps.photos', marque: 'rt.ac.ps.marque', taille: 'rt.ac.ps.taille', etat: 'rt.ac.ps.etat', numero: 'rt.ac.ps.numero' };
+const manqueTr = (m) => {
+  if (!m) return '';
+  if (m.cle === 'photos') return tr('rt.ac.photosSur', { n: m.n, min: m.min });
+  if (m.cle === 'numero' && m.ailleurs) return tr('rt.ac.numAilleurs');
+  if (m.cle === 'numero' && m.ambigu) return tr('rt.ac.numDeux');
+  return NOM_MANQUE_TR[m.cle] ? tr(NOM_MANQUE_TR[m.cle]) : texteManque(m);
+};
 
 export default function AnnoncesACompleter({ res, Photo, onPrixAchat, onBrouillon = null }) {
+  useLangue();
   const [filtre, setFiltre] = React.useState('');
   if (!res || res.etat === 'encours') return <section className="vrm-qd vrm-ac" data-a-completer="encours"><div className="vrm-qd-vide">…</div></section>;
-  if (res.etat === 'passu') return <section className="vrm-qd vrm-ac" data-a-completer="passu"><div className="vrm-qd-vide">— annonces pas lues.</div></section>;
+  if (res.etat === 'passu') return <section className="vrm-qd vrm-ac" data-a-completer="passu"><div className="vrm-qd-vide">{tr('rt.ac.pasLues')}</div></section>;
   const cles = MANQUES.filter((k) => res.parManque[k] > 0);
   const f = filtre && res.parManque[filtre] > 0 ? filtre : '';
   const items = f ? res.items.filter((a) => a.manques.some((m) => m.cle === f)) : res.items;
   const pasSu = Object.keys(NOM_PAS_SU).filter((k) => res.pasSu[k] > 0);
   return (
     <section className="vrm-qd vrm-ac" data-a-completer="lu" data-a-completer-n={res.n} data-a-completer-total={res.total}>
-      <div className="vrm-qd-tete"><h2 className="vrm-display vrm-qd-titre">À compléter<span className="vrm-qd-n">{res.n}</span></h2></div>
+      <div className="vrm-qd-tete"><h2 className="vrm-display vrm-qd-titre">{tr('rt.ac.titre')}<span className="vrm-qd-n">{res.n}</span></h2></div>
       {cles.length > 1 ? (
-        <div className="vrm-filtres vrm-ac-filtres" role="group" aria-label="Filtrer par manque">
-          <button type="button" aria-pressed={!f} data-ac-filtre="" onClick={() => setFiltre('')}>Tout</button>
-          {cles.map((k) => <button key={k} type="button" aria-pressed={f === k} data-ac-filtre={k} onClick={() => setFiltre(k)}>{NOM_FILTRE[k]}<span className="vrm-of-n">{res.parManque[k]}</span></button>)}
+        <div className="vrm-filtres vrm-ac-filtres" role="group" aria-label={tr('rt.ac.filtrer')}>
+          <button type="button" aria-pressed={!f} data-ac-filtre="" onClick={() => setFiltre('')}>{tr('rt.ac.tout')}</button>
+          {cles.map((k) => <button key={k} type="button" aria-pressed={f === k} data-ac-filtre={k} onClick={() => setFiltre(k)}>{tr(NOM_FILTRE[k])}<span className="vrm-of-n">{res.parManque[k]}</span></button>)}
         </div>
       ) : null}
-      {pasSu.length ? <p className="vrm-ac-passu" data-ac-pas-su={pasSu.join(' ')}>{pasSu.map((k) => `${NOM_PAS_SU[k]} sur ${res.pasSu[k]} annonce${res.pasSu[k] > 1 ? 's' : ''}`).join(' · ')}.</p> : null}
-      {!res.n ? <div className="vrm-qd-vide" data-a-completer-vide="">Rien à compléter.</div> : (
+      {pasSu.length ? <p className="vrm-ac-passu" data-ac-pas-su={pasSu.join(' ')}>{pasSu.map((k, i) => { const t = tr(PAS_SU_TR[k], { n: res.pasSu[k] }); return i ? t : t.charAt(0).toUpperCase() + t.slice(1); }).join(' · ')}.</p> : null}
+      {!res.n ? <div className="vrm-qd-vide" data-a-completer-vide="">{tr('rt.ac.rien')}</div> : (
         <ul className="vrm-qd-liste">
           {items.map((a) => (
             <li key={a.id} className="vrm-qd-ligne vrm-ac-ligne" data-ac-annonce={a.id} data-ac-manques={a.manques.map((m) => m.cle).join(' ')}>
               {a.photo && Photo ? <Photo src={a.photo} className="vrm-qd-photo" alt=""/> : <span className="vrm-qd-photo" aria-hidden="true"/>}
               <span className="vrm-qd-centre">
-                <span className="vrm-qd-nom">{a.num ? <span className="vrm-qd-num">N°{a.num}</span> : null}{a.titre || 'Sans titre'}</span>
+                <span className="vrm-qd-nom">{a.num ? <span className="vrm-qd-num">N°{a.num}</span> : null}{a.titre || tr('rt.sansTitre')}</span>
                 <span className="vrm-ac-manques">
-                  {a.manques.map((m) => <span key={m.cle} className="vrm-ac-manque" data-ac-manque={m.cle}>{texteManque(m)}</span>)}
+                  {a.manques.map((m) => <span key={m.cle} className="vrm-ac-manque" data-ac-manque={m.cle}>{manqueTr(m)}</span>)}
                 </span>
                 {a.compte ? <span className="vrm-qd-sous">{a.compte}</span> : null}
               </span>
               <span className="vrm-ac-gestes">
-                {a.vinted && a.lien ? <a className="vrm-qd-agir vrm-ac-agir" data-ac-modifier={a.id} href={a.lien} target="_blank" rel="noreferrer" aria-label={`Modifier ${a.titre || 'l’annonce'} sur Vinted`}>Modifier ↗</a> : null}
+                {a.vinted && a.lien ? <a className="vrm-qd-agir vrm-ac-agir" data-ac-modifier={a.id} href={a.lien} target="_blank" rel="noreferrer" aria-label={tr('rt.ac.modifierAria', { titre: a.titre || tr('rt.lAnnonce') })}>{tr('rt.ac.modifier')}</a> : null}
                 {/* (11 nov., C10) Le geste de l'ancien bloc d'Outils : un brouillon VRM (l'annonce en ligne ne change pas). */}
-                {a.brouillon && onBrouillon ? <button type="button" className="vrm-qd-agir vrm-ac-agir" data-ac-brouillon={a.id} onClick={() => onBrouillon(a.id)} aria-label={`Préparer un brouillon de ${a.titre || 'l’annonce'}`}>Brouillon</button> : null}
-                {a.achat && onPrixAchat ? <button type="button" className="vrm-qd-agir vrm-ac-agir" data-ac-prix-achat={a.id} onClick={() => onPrixAchat(a.id)} aria-label={`Saisir le prix d’achat de ${a.titre || 'l’annonce'}`}>Prix d’achat</button> : null}
+                {a.brouillon && onBrouillon ? <button type="button" className="vrm-qd-agir vrm-ac-agir" data-ac-brouillon={a.id} onClick={() => onBrouillon(a.id)} aria-label={tr('rt.ac.brouillonAria', { titre: a.titre || tr('rt.lAnnonce') })}>{tr('rt.ac.brouillon')}</button> : null}
+                {a.achat && onPrixAchat ? <button type="button" className="vrm-qd-agir vrm-ac-agir" data-ac-prix-achat={a.id} onClick={() => onPrixAchat(a.id)} aria-label={tr('rt.ac.achatAria', { titre: a.titre || tr('rt.lAnnonce') })}>{tr('rt.ac.f.achat')}</button> : null}
               </span>
             </li>
           ))}

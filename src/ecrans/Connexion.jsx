@@ -3,14 +3,14 @@
 import { QrOrdinateur } from '../ConnexionQr.jsx';
 import React from 'react';
 import { contactEmail, CONTACT_A_VENIR } from '../contact.js';
-import { captchaActif, etatCaptcha, abonnerCaptcha, monterWidget, MSG_CAPTCHA_ERREUR } from '../captcha.js';
+import { captchaActif, etatCaptcha, abonnerCaptcha, monterWidget, MSG_CAPTCHA_ERREUR, msgCaptchaErreur } from '../captcha.js';
 import { CLE_PARRAIN, CODE_PARRAIN_RE } from '../abonnement/etatAbonnement.js';
 import { lireApercuParrain } from '../parrainage/parrainage.js';
 import { codePartenaireGarde } from '../partenaires/lien.js';
-import { langueNavigateur } from '../langueCompte.js';
-import { tr } from '../i18n/index.js';
+import { langueNavigateur, LANGUES_COMPTE } from '../langueCompte.js';
+import { tr, langueCourante } from '../i18n/index.js';
 import { noterLienDemande } from '../lienEmail.js';
-import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, Bouton, BrandMark, C, CLOISONNE, DOCS_LEGAUX, Icon, MAIL_QUOTA, NAV, OAUTH_PROVIDERS, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, RECOVERY_PENDING, SCHEMA_MESURE, THEMES, VrmLogo, __lier, __lierConnexion, __lierRetourPerime, authCall, authSetPassword, authSignOut, avecRetour, delaiDemandeEmail, enTeteSession, etatMfa, loadAuthSettings, mapMailError, mfaLireFacteurs, mfaVerifierCodeParmi, oauthStart, oublierLierConnexion, providerEnabled, save, sessionFrom, sondeLectureSansCompte, texteDelaiEmail, totpNoms, useSecondesRestantes, writeSession } from '../App.jsx';
+import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, Bouton, BrandMark, C, CLOISONNE, DOCS_LEGAUX, Icon, MAIL_QUOTA, NAV, OAUTH_PROVIDERS, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, RECOVERY_PENDING, SCHEMA_MESURE, THEMES, VrmLogo, __lier, __lierConnexion, __lierRetourPerime, authCall, authSetPassword, authSignOut, avecRetour, delaiDemandeEmail, enTeteSession, etatMfa, loadAuthSettings, mapMailError, erreurAuthLisible, mfaLireFacteurs, mfaVerifierCodeParmi, oauthStart, nomFournisseurOAuth, oublierLierConnexion, providerEnabled, save, sessionFrom, sondeLectureSansCompte, texteDelaiEmail, totpNoms, useSecondesRestantes, writeSession } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 // (11 nov., lot traduction) Les textes visibles passent par `tr()` (src/i18n/index.js) :
@@ -28,17 +28,17 @@ const authSignIn  = async (email, password) => {
     // attend juste que le lien reçu par email soit cliqué. C'est une situation
     // qui se règle, pas une erreur de saisie — on le dit, et on propose de
     // renvoyer l'email plutôt que de laisser l'utilisateur devant un mur.
-    if (/not confirmed/i.test(r.error)) return { ok: false, needsConfirm: true, error: "Ton compte existe, mais l'email n'est pas encore confirmé." };
-    if (r.status>=500) return {ok:false,error:'Le service de connexion est momentanément indisponible. Réessaie dans un instant.'};
-    if (r.status===429) return {ok:false,error:'Trop de tentatives de connexion. Patiente un moment avant de réessayer.'};
-    if (/invalid|credential/i.test(r.error)) return { ok: false, error: 'E-mail ou mot de passe incorrect.' };
-    return { ok: false, error: r.error };
+    if (/not confirmed/i.test(r.error)) return { ok: false, needsConfirm: true, error: tr('cx.in.nonConfirme') };
+    if (r.status>=500) return {ok:false,error:tr('cx.in.indispo')};
+    if (r.status===429) return {ok:false,error:tr('cx.in.trop')};
+    if (/invalid|credential/i.test(r.error)) return { ok: false, error: tr('cx.in.incorrect') };
+    return { ok: false, error: erreurAuthLisible(r.error) };   // (7 déc., accueil-parfait) jamais l'anglais brut du serveur
   }
   // Un HTTP 200 ne suffit pas : ne jamais recharger vers une session vide.
   const j=r.json;
   if (!j || typeof j.access_token!=='string' || !j.access_token.trim()
       || typeof j.user?.id!=='string' || !j.user.id.trim()) {
-    return {ok:false,error:'La connexion n’a pas pu être confirmée. Réessaie : tes identifiants sont conservés.'};
+    return {ok:false,error:tr('cx.in.pasConfirmee')};
   }
   writeSession(sessionFrom(j));
   return { ok: true };
@@ -54,19 +54,19 @@ const authSignIn  = async (email, password) => {
 // redirection, donc rien à casser.
 const authConfirmFromLink = async (raw, email) => {
   const txt = String(raw || '').trim();
-  if (!txt) return { ok: false, error: 'Colle le lien reçu par email.' };
+  if (!txt) return { ok: false, error: tr('cx.lien.vide') };
   let q = null, typeFragment='';
   if (/^\d{6}$/.test(txt)) q = new URLSearchParams({ token: txt, type: 'signup' });  // code à 6 chiffres collé tel quel
   else {
     try { const u=new URL(txt);q=u.searchParams;typeFragment=new URLSearchParams(u.hash.slice(1)).get('type')||''; }
     catch (_) { const i = txt.indexOf('?'); if (i >= 0) q = new URLSearchParams(txt.slice(i + 1)); }
   }
-  if (!q) return { ok: false, error: "Ce n'est ni un lien, ni un code à 6 chiffres." };
+  if (!q) return { ok: false, error: tr('cx.lien.niLienNiCode') };
   const type = q.get('type') || 'signup';
-  if(type==='recovery'||typeFragment==='recovery')return{ok:false,recovery:true,error:'Ce lien sert à changer ton mot de passe : ouvre-le directement depuis l’e-mail, sur cet appareil. Sinon, redemande un e-mail ci-dessous.'};
+  if(type==='recovery'||typeFragment==='recovery')return{ok:false,recovery:true,error:tr('cx.lien.recuperation')};
   const hash = q.get('token_hash');
   const token = q.get('token');
-  if (!hash && !token) return { ok: false, error: "Ce lien ne contient pas de jeton de confirmation." };
+  if (!hash && !token) return { ok: false, error: tr('cx.lien.sansJeton') };
   // ⚠️ PIÈGE : dans un lien d'email, le paramètre `token` contient DÉJÀ un jeton
   // haché — c'est la même chose qu'un `token_hash`. Si on l'envoie comme un code
   // à 6 chiffres (`{token, email}`), le serveur le hache une deuxième fois et le
@@ -77,14 +77,14 @@ const authConfirmFromLink = async (raw, email) => {
     : { type, token_hash: hash || token };
   const r = await authCall('verify', body);
   if (!r.ok) {
-    if (/expired|invalid/i.test(r.error)) return { ok: false, error: 'Lien expiré ou déjà utilisé. Redemande un e-mail, et colle le PLUS RÉCENT.' };
-    return { ok: false, error: r.error };
+    if (/expired|invalid/i.test(r.error)) return { ok: false, error: tr('cx.lien.expire') };
+    return { ok: false, error: erreurAuthLisible(r.error) };
   }
   const j=r.json;
   if (typeof j?.access_token==='string' && j.access_token.trim() && typeof j.user?.id==='string' && j.user.id.trim()) { writeSession(sessionFrom(j)); return {ok:true,connected:true}; }
   const u=j?.user||j;
   if (!j?.access_token && typeof u?.id==='string' && u.id.trim() && typeof u.email_confirmed_at==='string' && u.email_confirmed_at.trim()) return {ok:true,connected:false};
-  return {ok:false,error:'La confirmation n’a pas pu être vérifiée. Réessaie avec le lien le plus récent.'};
+  return {ok:false,error:tr('cx.lien.pasVerifiee')};
 };
 
 // Renvoyer l'email de confirmation (le premier peut s'être perdu, ou avoir été
@@ -108,7 +108,10 @@ const authMagicLink = async (email) => {
   return { ok: true };
 };
 // ⟦← App.jsx #4⟧
-const authSignUp  = async (email, password) => {
+// (7 déc., fix-premiere-connexion) La langue des e-mails de compte = celle que l'écran AFFICHE (choisie dans le
+// sélecteur, ou celle du téléphone parmi les cinq) ; `langueNavigateur` ne rendait que 'fr'/'en'.
+const langueInscription = () => { let l = ''; try { l = langueCourante(); } catch (_) { l = ''; } return LANGUES_COMPTE.includes(l) ? l : langueNavigateur(); };
+const authSignUp  = async (email, password, prenom) => {
   // (8 nov.) `data.langue` : la langue des e-mails de compte (modèles Supabase).
   // (11 nov., sécurité) Le lien de confirmation ne s'ouvrira QUE dans ce navigateur (src/lienEmail.js).
   noterLienDemande(localStorage);
@@ -118,23 +121,26 @@ const authSignUp  = async (email, password) => {
   const partenaire = codePartenaireGarde(localStorage);   // (15 nov.) le code partenaire suit aussi le compte
   // (25 nov.) « Montrer mon prénom à mon parrain », coché à l'inscription (décoché par défaut) : suit le compte.
   let montrerParrain = false; try { montrerParrain = !!parrain && localStorage.getItem('vrm_parrain_montrer') === '1'; } catch (_) {}
-  const r = await authCall(avecRetour('signup'), { email: String(email).trim().toLowerCase(), password, data: { langue: langueNavigateur(), ...(parrain ? { parrain } : {}), ...(montrerParrain ? { parrain_montrer: true } : {}), ...(partenaire ? { partenaire } : {}) } });
+  // (7 déc.) Le prénom tapé à l'inscription suit aussi le COMPTE (`user_metadata.prenom`) : le lien de confirmation
+  // ouvert ailleurs, ou la première session qui repart propre, ne le perdent plus (repris par `adopterPrenomDuCompte`).
+  const p = String(prenom || '').trim().slice(0, 24);
+  const r = await authCall(avecRetour('signup'), { email: String(email).trim().toLowerCase(), password, data: { langue: langueInscription(), ...(p ? { prenom: p } : {}), ...(parrain ? { parrain } : {}), ...(montrerParrain ? { parrain_montrer: true } : {}), ...(partenaire ? { partenaire } : {}) } });
   if (!r.ok) {
     if(r.captcha)return {ok:false,error:r.error};
     // On traduit les erreurs techniques de Supabase : « email rate limit
     // exceeded » ne veut rien dire pour quelqu'un qui essaie juste de créer un
     // compte, alors que la cause est précise et la solution simple.
-    let msg = r.error;
+    let msg = erreurAuthLisible(r.error);
     const attente = delaiDemandeEmail(r.error);
     if (attente) return { ok: false, error: texteDelaiEmail(attente), attente };
-    if (/already registered/i.test(r.error)) msg = 'Un compte existe déjà avec cet email.';
-    else if (/rate limit/i.test(r.error)) msg = MAIL_QUOTA;
-    else if (/invalid/i.test(r.error) && /email/i.test(r.error)) msg = 'Cette adresse e-mail est refusée par le serveur.';
-    else if (/signups? not allowed|disabled/i.test(r.error)) msg = 'Les inscriptions sont fermées pour le moment.';
-    return { ok: false, incertain:r.status===0 || r.status>=500, error: r.status===0 || r.status>=500 ? 'Je ne peux pas confirmer le résultat de la création. Si tu as reçu un e-mail VRM, ton compte peut déjà être créé : confirme-le, puis utilise « Se connecter » ici.' : msg };
+    if (/already registered/i.test(r.error)) msg = tr('cx.up.existe');
+    else if (/rate limit/i.test(r.error)) msg = tr('cx.mail.quota');
+    else if (/invalid/i.test(r.error) && /email/i.test(r.error)) msg = tr('cx.up.adresseRefusee');
+    else if (/signups? not allowed|disabled/i.test(r.error)) msg = tr('cx.up.fermees');
+    return { ok: false, incertain:r.status===0 || r.status>=500, error: r.status===0 || r.status>=500 ? tr('cx.up.incertain') : msg };
   }
   const j=r.json,uid=j?.user?.id||j?.id;
-  if(typeof uid!=='string'||!uid.trim()||(j?.access_token&&(typeof j.access_token!=='string'||!j.access_token.trim()||typeof j.user?.id!=='string'||!j.user.id.trim())))return {ok:false,incertain:true,error:'La réponse du serveur est incomplète. Si tu as reçu un e-mail, confirme-le puis connecte-toi ici ; sinon réessaie dans un instant.'};
+  if(typeof uid!=='string'||!uid.trim()||(j?.access_token&&(typeof j.access_token!=='string'||!j.access_token.trim()||typeof j.user?.id!=='string'||!j.user.id.trim())))return {ok:false,incertain:true,error:tr('cx.up.incomplete')};
   // Si la confirmation par email est activée côté Supabase, il n'y a pas encore
   // de jeton : le compte n'existe vraiment qu'une fois le lien cliqué.
   if (r.json && r.json.access_token) { writeSession(sessionFrom(r.json)); return { ok: true }; }
@@ -169,7 +175,7 @@ function LiensLegaux() {
 // d'ouvrir l'app, et on propose de supprimer ce compte vide (la route « Supprimer
 // mon compte », confirmée ici) pour pouvoir relier Discord au vrai compte.
 function PorteNouveauOAuth({ fournisseur, email, onContinuer }) {
-  const nom = fournisseur === 'google' ? 'Google' : 'Discord';
+  const nom = nomFournisseurOAuth(fournisseur);
   const [etape, setEtape] = React.useState('choix');
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState('');
@@ -286,7 +292,7 @@ function PorteMfa({ session }) {
     setBusy(false);
     if (r.ok) return;            // la session passe en aal2 : `App` monte le cœur
     if (r.passu) { setPassu(true); return; }
-    setErr(r.message || 'Code refusé.'); setCode('');
+    setErr(r.message || tr('cx.mfa.refuse')); setCode('');
   };
   // Les appareils enregistrés, nommés (la session les porte — `totpNoms`).
   const noms = (Array.isArray(session.totp) ? session.totp : []).map((id) => (session.totpNoms && session.totpNoms[id]) || '').filter(Boolean);
@@ -301,40 +307,40 @@ function PorteMfa({ session }) {
         <div style={{textAlign:'center',marginBottom:22}}><VrmLogo size={64}/></div>
         <form onSubmit={envoyer} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'20px 18px',boxShadow:C.shadow||'none'}}>
           {etat === 'verifier' ? (<>
-            <div style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:-0.4,marginBottom:6}}>{passu ? 'Vérification impossible pour l’instant' : 'Vérification de ta connexion…'}</div>
+            <div style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:-0.4,marginBottom:6}}>{passu ? tr('cx.mfa.impossible') : tr('cx.mfa.enCours')}</div>
             <div style={{fontSize:13,color:C.muted,lineHeight:1.5}}>
               {passu
-                ? <>Service de connexion muet. Tu restes connecté : réessaie dans un instant.</>
-                : <>Je regarde si ton compte demande un code de vérification.</>}
+                ? tr('cx.mfa.muet')
+                : tr('cx.mfa.regarde')}
             </div>
-            {passu && <button type="button" data-mfa-reessayer="" onClick={() => setEssai((n) => n + 1)} style={{marginTop:14,width:'100%',minHeight:46,border:'none',borderRadius:12,background:C.accent,color:C.onAccent||'#fff',fontSize:15,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>Réessayer</button>}
+            {passu && <button type="button" data-mfa-reessayer="" onClick={() => setEssai((n) => n + 1)} style={{marginTop:14,width:'100%',minHeight:46,border:'none',borderRadius:12,background:C.accent,color:C.onAccent||'#fff',fontSize:15,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{tr('commun.reessayer')}</button>}
           </>) : (<>
-            <div style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:-0.4,marginBottom:4}}>Code de ton app d'authentification</div>
+            <div style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:-0.4,marginBottom:4}}>{tr('cx.mfa.titre')}</div>
             <div data-mfa-appareils={Array.isArray(session.totp) ? session.totp.length : ''} style={{fontSize:13,color:C.muted,marginBottom:14,lineHeight:1.5}}>
-              La double vérification est activée sur <b style={{color:C.text}}>{(session.user && session.user.email) || 'ton compte'}</b>. {plusieurs
-                ? <>Ouvre l'app d'authentification de <b style={{color:C.text}}>l'un</b> de tes appareils{noms.length ? <> ({noms.join(' · ')})</> : null} et tape le code à 6 chiffres affiché pour VRM — celui de n'importe lequel marche.</>
-                : <>Ouvre ton app d'authentification et tape le code à 6 chiffres affiché pour VRM.</>}
+              {tr('cx.mfa.activeSur', { compte: (session.user && session.user.email) || tr('cx.mfa.tonCompte') })} {plusieurs
+                ? tr('cx.mfa.plusieurs', { appareils: noms.length ? ` (${noms.join(' · ')})` : '' })
+                : tr('cx.mfa.un')}
             </div>
             <input data-mfa-code="" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={7} autoFocus placeholder="000000"
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} style={field}
               aria-label={tr('bd.mfa.code')} aria-invalid={err ? 'true' : undefined} aria-describedby={err ? 'vrm-mfa-erreur' : undefined}/>
             {err && <div data-mfa-erreur="" id="vrm-mfa-erreur" role="alert" style={{fontSize:13,color:C.danger,marginTop:10,lineHeight:1.45}}>{err}</div>}
-            {passu && <div data-mfa-injoignable="" style={{fontSize:13,color:C.text,background:`${C.warn}12`,border:`1px solid ${C.warn}44`,borderRadius:12,padding:'9px 11px',marginTop:10,lineHeight:1.45}}>Code pas vérifié (service muet). Tu restes connecté : réessaie.</div>}
+            {passu && <div data-mfa-injoignable="" style={{fontSize:13,color:C.text,background:`${C.warn}12`,border:`1px solid ${C.warn}44`,borderRadius:12,padding:'9px 11px',marginTop:10,lineHeight:1.45}}>{tr('cx.mfa.pasVerifie')}</div>}
             <button type="submit" data-mfa-valider="" disabled={busy || code.length !== 6}
               style={{marginTop:12,width:'100%',minHeight:46,border:'none',borderRadius:12,background:C.accent,color:C.onAccent||'#fff',fontSize:15,fontWeight:600,cursor:busy||code.length!==6?'default':'pointer',opacity:busy||code.length!==6?0.55:1,fontFamily:'inherit'}}>
-              {busy ? 'Vérification…' : passu ? 'Réessayer' : 'Valider'}
+              {busy ? tr('cx.mfa.verification') : passu ? tr('commun.reessayer') : tr('cx.mfa.valider')}
             </button>
             <div data-mfa-perdu={plusieurs ? 'autre-appareil' : 'contact'} style={{fontSize:12,color:C.muted,marginTop:14,lineHeight:1.5,borderTop:`1px solid ${C.border}`,paddingTop:12}}>
               {plusieurs
-                ? <><b style={{color:C.text}}>Un appareil perdu ou changé ?</b> Entre avec un AUTRE appareil, puis retire le perdu (Paramètres → Double vérification).</>
-                : <><b style={{color:C.text}}>Plus accès à ton app (téléphone perdu ou changé) ?</b> La double vérification ne se retire pas depuis cet écran. Écris à VRM depuis l'adresse e-mail de ton compte : {contact
+                ? <><b style={{color:C.text}}>{tr('cx.mfa.perduTitre')}</b> {tr('cx.mfa.perduTexte')}</>
+                : <><b style={{color:C.text}}>{tr('cx.mfa.plusAccesTitre')}</b> {tr('cx.mfa.plusAccesTexte')} {contact
                   ? <a href={`mailto:${contact}`} style={{color:C.accentTexte,textDecoration:'none',display:'inline-flex',alignItems:'center',minHeight:44}}>{contact}</a>
                   : <span data-contact-absent="">{CONTACT_A_VENIR}</span>}.</>}
             </div>
           </>)}
         </form>
         <div style={{textAlign:'center',marginTop:8}}>
-          <button type="button" data-mfa-deconnexion="" onClick={() => { authSignOut(); location.reload(); }} style={lien}>Se déconnecter</button>
+          <button type="button" data-mfa-deconnexion="" onClick={() => { authSignOut(); location.reload(); }} style={lien}>{tr('cx.mfa.deconnexion')}</button>
         </div>
       </div>
     </div>
@@ -361,7 +367,7 @@ function CaptchaConnexion({ etat }) {
       {etat.statut === 'interactif' && <div data-captcha-attente="" style={{fontSize:12,color:C.text,lineHeight:1.45}}>{tr('auth.captcha.interactif')}</div>}
       {etat.statut === 'erreur' && (
         <div data-captcha-erreur="" style={{fontSize:13,color:C.text,background:`${C.warn}12`,border:`1px solid ${C.warn}44`,borderRadius:12,padding:'9px 11px',lineHeight:1.45}}>
-          {MSG_CAPTCHA_ERREUR}
+          {msgCaptchaErreur()}
           <div><button type="button" data-captcha-reessayer="" onClick={() => setEssai((n) => n + 1)}
             style={{marginTop:8,minHeight:46,border:`1px solid ${C.border}`,background:C.bg,color:C.text,borderRadius:12,padding:'0 14px',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{tr('commun.reessayer')}</button></div>
         </div>
@@ -460,7 +466,7 @@ function AuthScreen() {
   const [lierFournisseurMot, setLierFournisseurMot] = React.useState('');
   React.useEffect(() => {
     if (!lierFournisseur || !__lierConnexion) return;
-    const nom = lierFournisseur === 'google' ? 'Google' : 'Discord';
+    const nom = nomFournisseurOAuth(lierFournisseur);
     if (moyensConnexion.statut === 'pret') {
       oublierLierConnexion();
       if (providerEnabled(lierFournisseur)) { setLierFournisseurMot(''); oauth(lierFournisseur); }
@@ -517,8 +523,9 @@ function AuthScreen() {
         // On l'écrit AVANT de partir : `save` range dans le navigateur et le
         // nuage suivra à la première synchro. Écrit seulement s'il l'a donné —
         // on n'invente pas un prénom vide (§5 : mieux vaut un blanc qu'un faux).
-        try { if (prenom.trim()) save('vrm_prenom', prenom.trim()); } catch (_) {}
-        const r = await authSignUp(email, pw);
+        // (7 déc.) Rangé TOUT DE SUITE (la sauvegarde différée de `save` est annulée quand la session arrive).
+        try { if (prenom.trim()) { localStorage.setItem('vrm_prenom', JSON.stringify(prenom.trim())); save('vrm_prenom', prenom.trim()); } } catch (_) {}
+        const r = await authSignUp(email, pw, prenom);
         if (!r.ok) { if(attendreEmail(r)){} else if(r.incertain){setMode('in');setInfo(r.error);}else setErr(r.error); }
         else if (r.needsConfirm) { setNeedConfirm(true); setMode('in'); setInfo(tr('auth.info.compteCree')); }
         else location.reload();
@@ -703,7 +710,7 @@ function AuthScreen() {
             </div>
           )}
           {/* (11 nov., lot DJ6) « Continuer avec Discord » sans compte VRM : rien n'a été créé (annulé par le serveur). */}
-          {AUTH_REDIRECT?.sansCompteFournisseur && mode==='in' && (()=>{ const p=AUTH_REDIRECT.sansCompteFournisseur, nom=p==='google'?'Google':'Discord'; return <div role="alert" data-sans-compte={p} style={{fontSize:15,color:C.text,border:`1px solid ${C.warn}66`,background:`${C.warn}10`,borderRadius:12,padding:'10px 12px',marginBottom:14,lineHeight:1.45}}>
+          {AUTH_REDIRECT?.sansCompteFournisseur && mode==='in' && (()=>{ const p=AUTH_REDIRECT.sansCompteFournisseur, nom=nomFournisseurOAuth(p); return <div role="alert" data-sans-compte={p} style={{fontSize:15,color:C.text,border:`1px solid ${C.warn}66`,background:`${C.warn}10`,borderRadius:12,padding:'10px 12px',marginBottom:14,lineHeight:1.45}}>
             <div style={{fontWeight:600}}>{tr('auth.sansCompte.titre', { nom })}</div>
             <div style={{color:C.muted,marginTop:2}}>{tr('auth.sansCompte.texte', { nom })}</div>
             {providerEnabled(p) && <button type="button" data-sans-compte-creer={p} disabled={busy} onClick={()=>oauth(p,'inscription')} style={{display:'block',minHeight:44,padding:'8px 0 0',border:0,background:'transparent',color:C.accentTexte,font:'inherit',fontWeight:600,cursor:busy?'default':'pointer'}}>{tr('auth.sansCompte.creer', { nom })}</button>}

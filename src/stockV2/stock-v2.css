@@ -272,6 +272,27 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   @media (min-width: 1100px) { .et-meuble[data-et-large] { grid-column: 1 / -1; } }
   .et-cap { position: absolute; right: 8px; top: 8px; padding: 1px 6px; border-radius: 999px; font: 650 11px/16px var(--n-police); font-variant-numeric: tabular-nums;
     background: var(--n-fond); color: var(--n-encre); box-shadow: 0 1px 2px rgb(0 0 0 / .2); pointer-events: none; }
+  /* (7 déc., lot stock-portants) UN PORTANT dans l'étagère en photos : deux montants, un socle, chaque étage est une BARRE (une
+     tringle en haut, pas de planche en bas) ; chaque article PEND à un crochet, sa photo dans une silhouette d'habit (épaules
+     arrondies, plus haute que large), SA plaque N° ; une place libre = un cintre vide ; « 6/8 » au bout de la tringle. */
+  .et-planches.et-portant { position: relative; padding: 0 14px; gap: 16px; }
+  .et-montant { position: absolute; top: 0; bottom: 10px; width: 6px; border-radius: 3px; background: var(--et-planche); }
+  .et-montant[data-et-montant="g"] { left: 2px; } .et-montant[data-et-montant="d"] { right: 2px; }
+  .et-socle { display: block; height: 6px; margin: -6px -14px 0; border-radius: 3px; background: var(--et-planche); }
+  .et-etage.et-barre { position: relative; border-bottom: 0; padding: 18px 40px 0 0; align-items: start; }
+  .et-tringle { position: absolute; left: -14px; right: -14px; top: 4px; height: 5px; border-radius: 3px; background: var(--et-planche); }
+  .et-remplissage { position: absolute; right: 0; top: 22px; padding: 1px 6px; border-radius: 999px; font: 650 11px/16px var(--n-police); font-variant-numeric: tabular-nums;
+    background: var(--n-fond); color: var(--n-encre); box-shadow: 0 0 0 1px var(--n-trait); pointer-events: none; }
+  .et-barre .et-place { aspect-ratio: 3 / 4; border-radius: 34% 34% 10px 10px / 16% 16% 10px 10px; overflow: visible; }
+  .et-barre .et-place::before { content: ""; position: absolute; left: 50%; top: -15px; width: 8px; height: 16px; transform: translateX(-50%); box-sizing: border-box; pointer-events: none;
+    border: 2px solid var(--n-encre-2); border-bottom: 0; border-radius: 50% 50% 0 0 / 40% 40% 0 0; }
+  .et-barre .et-case { align-self: stretch; background: transparent; box-shadow: inset 0 0 0 1px var(--n-trait); border-radius: 12px; padding: 0 4px 4px; margin: 0 -4px; }
+  .et-barre .et-case .et-cap { top: auto; bottom: -10px; right: 6px; }
+  .et-barre .et-place.is-reste { background: transparent; }
+  .et-barre .et-place.is-libre .et-creux, .et-barre .et-place.is-reste .et-creux { inset: 2px; border-radius: inherit; }
+  .et-barre .et-place[data-et-statut="vendue"] .et-photo { box-shadow: inset 0 0 0 3px var(--n-encre); }
+  .et-place.is-hors { cursor: default; pointer-events: none; }
+  .et-hors { position: absolute; inset: 4px; border-radius: 9px; background: repeating-linear-gradient(135deg, var(--n-trait) 0 6px, transparent 6px 12px); }
   @media (prefers-reduced-motion: reduce) { .et-place, .et-statut { transition: none; } .et-place:active, .et-statut:active { transform: none; } }
 }
 

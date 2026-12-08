@@ -401,5 +401,6 @@ export default {
   "la.inv.confirmerAnnonce": "Link to this listing?",
   "la.inv.achete": "Your purchase",
   "la.inv.lot": "Bundle · {k} of {n} linked: pick the next item",
-  "la.inv.lotSans": "Bundle · {k} linked: pick the next item"
+  "la.inv.lotSans": "Bundle · {k} linked: pick the next item",
+  "tableau.pilule.tous": "All",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
 };
