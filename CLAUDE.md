@@ -237,7 +237,7 @@ aucun mot de modèle commun écarte la suggestion).
   20 oct.)** : `doublonsAReattribuer` — une vente à poster garde le N°, sinon le N°
   saisi à la main puis le plus ancien ; garage ou vente annulée en jeu ⇒ rien n'est
   deviné ; « pas su » ne change rien ; la liste « nouveaux numéros à écrire sur tes
-  cartons » reste jusqu'à « C'est écrit » ; (c) une paire **republiée** garde le N°
+  cartons » vit dans **Stock** seulement (plus de carte sur Aujourd'hui, 8 déc.) et reste jusqu'à « C'est écrit » ; (c) une paire **republiée** garde le N°
   de l'ancienne (`src/repriseNumero.js`, par identité).
 - **Deux paires présentes sous le même numéro** est le seul risque irréversible :
   c'est le seul endroit où le **rouge** est justifié.
