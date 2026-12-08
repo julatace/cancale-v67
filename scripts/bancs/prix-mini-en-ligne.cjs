@@ -22,7 +22,7 @@ const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'p
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-prix-mini-en-ligne');
 fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const LARGEURS = liste('LARGEURS', '390').map(Number);
+const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
 let ko = 0;
 const dit = (bon, quoi, det) => { if (!bon) ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 500) : ''}`); };
@@ -70,11 +70,13 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
       try {
         await pg.goto(`http://localhost:${NV.PORT}/?tab=cat_annonces`, { waitUntil: 'domcontentloaded' }); await attendre(1500);
         // ── L : Annonces → Actions (⋯) → « Prix mini · N à poser » (le chemin natif, d'un toucher) ──
+        // Téléphone : « ⋯ » → la feuille Actions ; ordinateur (le tableau) : « Choisir une action » → son menu (8 déc.).
+        const OUVRE = tel ? '[data-eg-actions]' : '[data-tt-ouvre="action"]';
         const ouvrirActions = async () => {
-          await pg.waitForSelector('[data-eg-actions]', { timeout: 20000 }).catch(() => {});
+          await pg.waitForSelector(OUVRE, { timeout: 20000 }).catch(() => {});
           for (let i = 0; i < 20; i++) {   // le compteur arrive avec les lectures : on rouvre le menu jusqu'à ce qu'il soit décidé
-            await pg.click('[data-eg-actions]').catch(() => {});
-            const v = await pg.waitForSelector('[data-eg-menu-actions] [data-eg-prixmini]:not([data-eg-prixmini="pas-su"])', { timeout: 1500 }).then(() => true, () => false);
+            await pg.click(OUVRE).catch(() => {});
+            const v = await pg.waitForSelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini]:not([data-eg-prixmini="pas-su"])', { timeout: 1500 }).then(() => true, () => false);
             if (v) return true;
             await pg.keyboard.press('Escape').catch(() => {}); await attendre(700);
           }
@@ -83,24 +85,24 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
         const vu = await ouvrirActions();
         dit(vu, `O ${tag} : Annonces → Actions montre « Prix mini · N à poser »`);
         await attendre(400);
-        const L = await pg.evaluate(() => { const g = document.querySelector('[data-eg-menu-actions] [data-eg-prixmini]');
-          return { n: g && g.getAttribute('data-eg-prixmini'), txt: g ? g.innerText.replace(/\s+/g, ' ') : '', modes: [...document.querySelectorAll('[data-eg-menu-actions] [data-eg-prixmini-mode]')].map((e) => e.getAttribute('data-eg-prixmini-mode')) }; });
+        const L = await pg.evaluate(() => { const g = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini]');
+          return { n: g && g.getAttribute('data-eg-prixmini'), txt: g ? g.innerText.replace(/\s+/g, ' ') : '', modes: [...document.querySelectorAll(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-mode]')].map((e) => e.getAttribute('data-eg-prixmini-mode')) }; });
         dit(L.n === String(ATTENDUS.length) && new RegExp('\\b' + ATTENDUS.length + '\\b').test(L.txt), `L ${tag} : le nombre = les ${ATTENDUS.length} annonces en ligne et invendues`, L);
         dit(JSON.stringify(L.modes) === '["liste","serie"]', `L ${tag} : « Liste » et « Un par un »`, L.modes);
         // ── A : « 2 à confirmer · Pourquoi › » sous l'entrée (même règle, comptées à part) ──
-        const AC = await pg.evaluate(() => { const e = document.querySelector('[data-eg-menu-actions] [data-eg-prixmini-ac]'); return e ? { n: e.getAttribute('data-eg-prixmini-ac'), txt: e.innerText.replace(/\s+/g, ' ').trim() } : null; });
+        const AC = await pg.evaluate(() => { const e = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-ac]'); return e ? { n: e.getAttribute('data-eg-prixmini-ac'), txt: e.innerText.replace(/\s+/g, ' ').trim() } : null; });
         dit(AC && AC.n === '2' && /\b2\b/.test(AC.txt), `A ${tag} : « 2 à confirmer » dit sous l’entrée`, AC);
-        const pq = pg.locator('[data-eg-menu-actions] [data-eg-prixmini-pourquoi] > summary');
+        const pq = pg.locator(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-pourquoi] > summary');
         await pq.scrollIntoViewIfNeeded().catch(() => {});
         await pq.click().catch(() => {}); await attendre(400);
-        const PQ = await pg.evaluate(() => { const d = document.querySelector('[data-eg-menu-actions] [data-eg-prixmini-pourquoi]'); const t = d && d.querySelector('.n-pourquoi-texte');
-          const r = t && t.getBoundingClientRect(); const f = document.querySelector('[data-eg-menu-actions]').getBoundingClientRect();
+        const PQ = await pg.evaluate(() => { const d = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-pourquoi]'); const t = d && d.querySelector('.n-pourquoi-texte');
+          const r = t && t.getBoundingClientRect(); const f = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop)').getBoundingClientRect();
           return d ? { open: d.open, h: r ? Math.round(r.height) : 0, dedans: r ? r.right <= f.right + 1 && r.left >= f.left - 1 : false } : null; });
         dit(PQ && PQ.open && PQ.h > 0 && PQ.dedans, `A ${tag} : « Pourquoi › » ouvre la raison, dans la feuille`, PQ);
         await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-1-actions.png`) });
         await pq.click().catch(() => {});
-        const petits = await pg.evaluate(() => [...document.querySelectorAll('[data-eg-menu-actions] [data-eg-prixmini-mode]')].filter((x) => x.getBoundingClientRect().height < 43.5).map((x) => x.innerText));
-        dit(!petits.length, `F ${tag} : rangées ≥ 44 px`, petits);
+        const petits = await pg.evaluate(() => [...document.querySelectorAll(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-mode]')].filter((x) => x.getBoundingClientRect().height < 43.5).map((x) => x.innerText));
+        if (tel) dit(!petits.length, `F ${tag} : rangées ≥ 44 px`, petits);
         // ── Liste : la règle en lot, les MÊMES 7 ──
         await pg.click('[data-eg-prixmini-mode="liste"]');
         await pg.waitForFunction(() => document.querySelectorAll('[data-cp-lot-ligne]').length > 0, null, { timeout: 25000 }).catch(() => {});
