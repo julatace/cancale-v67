@@ -107,10 +107,14 @@ async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe }
     else await o.pg.locator('[data-vrm-surbrillance-ok]').first().click().catch(() => {});
     await o.pg.waitForTimeout(500);
     const apres = await o.pg.evaluate(() => document.querySelectorAll('[data-vrm-surbrillance]').length);
-    await o.pg.waitForTimeout(1500);   // l'écriture de « vu » part
-    await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(11000);
-    const recharge = await o.pg.evaluate(() => [...document.querySelectorAll('[data-vrm-surbrillance], [data-ux-nouveau-ligne]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[inert]'); }).length);
-    dit(apres === 0 && recharge === 0, `${T} S7 touché ⇒ effacé ; rechargée ⇒ plus rien (vue une fois)`, { apres, recharge });
+    // « vu » : la valeur que `save` range (localStorage, et la même au nuage) porte l'identité de la nouveauté ⇒ `nouveautesAVoir`
+    // ne la propose plus (audit-quoi-de-neuf). ⚠️ Le harnais n'applique pas les PATCH de `main` (corps sans `id`) : une page
+    // rechargée relit l'ANCIEN `main` — la feuille peut y revenir ; on juge donc qu'aucune surbrillance ne revient seule.
+    const vu = await o.pg.evaluate((id) => { try { const v = JSON.parse(localStorage.getItem('vrm_nouveautes_vues') || 'null'); return !!(v && v.vues && v.vues[id]); } catch (_) { return false; } }, n.id);
+    await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(9000);
+    const recharge = await o.pg.evaluate(() => document.querySelectorAll('[data-vrm-surbrillance]').length);
+    dit(apres === 0 && vu && recharge === 0, `${T} S7 touché ⇒ effacé ; « vu » rangé ; rechargée ⇒ rien d'entouré`, { apres, vu, recharge });
+    if (process.env.DEBUG) console.log("écritures", JSON.stringify(o.journal.ecritures), await o.pg.evaluate(() => [localStorage.getItem("vrm_nouveautes_vues"), localStorage.getItem("vrm_nouveau_feuille")].join(" ¦ ").slice(0, 600)));
     dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   } finally {
     const v = o.pg.video && o.pg.video();
