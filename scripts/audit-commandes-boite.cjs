@@ -123,7 +123,7 @@ function regleApp() {
       return ctx;
     };
     const nr = charge('api/_lib/colis-non-retire.js', ['str', 'RE_RETOURNE_EXPEDITEUR', 'statutRetourneExpediteur', 'etatColisNonRetire'], {}, { sourceType: 'module', plugins: [] });
-    const app = charge('src/App.jsx', ['PAS_UNE_VENTE', 'classifyOrderStatus', 'isAtRelayStatus', 'isAwaitingShipStatus', 'needsBordereau', 'PAS_UN_ENVOI', 'tusDe', 'TXN_ETATS', 'noterEtatsTxn', 'etatTxn', 'txnBloqueEnvoi', 'SS_PARTI', 'txnAnnuleeAvantEnvoi', 'COLIS_DEJA_BOUGE', 'aExpedier'], { toucherMemoire: () => {} });
+    const app = charge('src/App.jsx', ['PAS_UNE_VENTE', 'classifyOrderStatus', 'isAtRelayStatus', 'isAwaitingShipStatus', 'needsBordereau', 'PAS_UN_ENVOI', 'tusDe', 'TXN_ETATS', 'noterEtatsTxn', 'etatTxn', 'txnBloqueEnvoi', 'SS_PARTI', 'txnAnnuleeAvantEnvoi', 'COLIS_DEJA_BOUGE', 'SS_EXPEDIE', '_harvestSeen', 'txnPartiPlusFrais', 'aExpedier'], { toucherMemoire: () => {} });   // (8 déc., train) aExpedier lit txnPartiPlusFrais (#1837)
     const comp = charge('src/App.jsx', ['etapeVente', 'phaseAchat'], Object.assign({}, app, nr, { C: { warn: '#a', danger: '#b', muted: '#c', blue: '#d', accent: '#e' }, INV_STATUS: { online: { color: '#f' } }, raisonDepartPubliee: () => null, tr: (k) => k }));
     if (typeof app.aExpedier !== 'function' || typeof comp.etapeVente !== 'function' || typeof comp.phaseAchat !== 'function' || !(app.PAS_UNE_VENTE && typeof app.PAS_UNE_VENTE.test === 'function')) return null;
     _regleApp = {
