@@ -72,6 +72,9 @@ export const NOUVEAUTES = Object.freeze([
   // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
   // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
   { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (7 déc., Administration lot 3, Julien : « je veux absolument tout ») api/_lib/admin-tableau.js + src/composants/AdminActivite.jsx
+  // + le résumé et la recherche d'AdminComptes : activité, garde de l'extension, santé, départs, communauté, quotas — propriétaire seul.
+  { id: 'admin-tout', date: '2026-12-07', titre: 'Administration : tout ce qui se passe', phrase: 'Ventes, rétention, extensions, captchas, incidents et recherche des comptes.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   // (1er déc., compte-tout-supprimer) docs/passation/2026-12-01-compte-tout-supprimer.md : un compte Vinted effacé en entier, N° et compta gardés.
   { id: 'compte-tout-supprimer', date: '2026-12-07', titre: 'Tout supprimer pour un compte Vinted', phrase: 'Deux étapes, une copie avant ; tes N° et ta compta restent.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),
