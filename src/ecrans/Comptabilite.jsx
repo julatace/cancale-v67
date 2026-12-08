@@ -16080,7 +16080,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (8 déc., cases-fixes-2) Publiée pour la liste à égalité (src/numerotationEtat.js) : réglée = passée ou rien à numéroter (jamais la borne : la liste a la sienne).
   // Pas `numAttenteBrut` : avant la lecture des dates de mise en ligne, une annonce neuve n'y paraît pas « numérotable » — la
   // numérotation passait APRÈS le signal et le N° poussait la rangée (banc cases-fixes, Annonces froid chargé).
-  useEffect(() => { if (only === 'annonces' && cloudReady && (numPasse || (Array.isArray(listings.items) && !annoncesANumeroter(listings.items, masqueesSurEtagere).length))) poserNumerotationReglee(true); }, [only, cloudReady, numPasse, listings.items, masqueesSurEtagere]);
+  useEffect(() => { if (only === 'annonces' && cloudReady && (numPasse || (Array.isArray(listings.items) && !listings.loading && !annoncesANumeroter(listings.items, masqueesSurEtagere).length))) poserNumerotationReglee(true); }, [only, cloudReady, numPasse, listings.items, listings.loading, masqueesSurEtagere]);
   // ── (7 nov.) « JE NUMÉROTE MOI-MÊME DANS MES ANNONCES » : CE QUE VRM LIT ─────────
   // Pour chaque annonce Vinted en ligne : la lecture du N° écrit (src/numeroEcrit.js),
   // le N° que VRM connaît déjà PAR IDENTITÉ (sa fiche, sinon la vente de la même

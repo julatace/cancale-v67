@@ -367,15 +367,14 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // « sans numéro », c'est « pas su » — l'écran attend (ses rangées d'attente), puis les rangées arrivent avec leur N°. Avant, le N°
   // naissait après coup dans la ligne et poussait ses voisins (banc cases-fixes, Annonces froid).
   // Et les N° des annonces NEUVES : posés par l'écran Vinted caché après sa lecture (src/numerotationEtat.js) — avec un compte Vinted,
-  // la liste attend aussi « réglée ». Après 8 s elle se montre quand même ; une rangée encore SANS N° garde alors sa ligne d'infos
-  // invisible, à sa place (`numPasSu`), jusqu'au signal (20 s au plus) : le N° qui arrive ne pousse rien.
+  // la liste attend aussi « réglée » (8 s au plus) ; une rangée encore SANS N° garde sa ligne d'infos invisible, à sa place
+  // (`numPasSu`, 20 s au plus) : le N° qui arrive ne pousse rien.
   const [nuageIci, setNuageIci] = React.useState(() => nuageEstPret());
   const [numRegle, setNumRegle] = React.useState(() => numerotationReglee());
   const [borneN, setBorneN] = React.useState(0);   // 0 · 1 = la liste se montre (8 s) · 2 = plus rien n'attend (20 s)
   React.useEffect(() => {
-    if (nuageIci && numRegle) return undefined;
-    const finN = quandNuagePret(() => { setNuageIci(true); setTic((t) => t + 1); });
-    const finR = abonnerNumerotation((v) => { if (v) { setNumRegle(true); setTic((t) => t + 1); } });
+    const finN = nuageIci ? null : quandNuagePret(() => { setNuageIci(true); setTic((t) => t + 1); });
+    const finR = numRegle ? () => {} : abonnerNumerotation((v) => { if (v) { setNumRegle(true); setTic((t) => t + 1); } });
     const t1 = setTimeout(() => setBorneN(1), 8000), t2 = setTimeout(() => setBorneN(2), 20000);
     return () => { clearTimeout(t1); clearTimeout(t2); try { finN && finN(); } catch (_) {} finR(); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -384,11 +383,13 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const aVinted = (accounts || []).length > 0;
     const pret = nuageIci && (!aVinted || numRegle);
     if (!pret && !borneN) return undefined;
-    const pasSu = !pret && borneN < 2;
+    // Une annonce Vinted sans N° est un état de passage (« toute annonce en ligne a un N° ») : la numérotation peut s'y reprendre à
+    // plusieurs fois (dates, dressing complet), APRÈS le signal. Sa ligne d'infos reste donc invisible à sa place 20 s au plus.
+    const pasSu = borneN < 2;
     const mod = construireArticles({ annonces: lu.annonces, fiches: load('vinted_annonce_numeros', {}) || {}, faits: load(CLE_ARTICLES, {}) || {},
       achatsParNum: load('vinted_buyprice_by_num', {}) || {}, slots: load('vrm_slots', {}) || {}, cle: cleNum, aVinted,
       meubleDe: (s) => { const m = (load('vrm_meubles', []) || []).find((x) => x && String(x.id) === String(s.m)); return m ? `${m.name || ''} · ${Number(s.i) + 1}` : ''; } });
-    return pasSu ? { ...mod, articles: mod.articles.map((a) => (!a.numero && (!nuageIci || a.sites.includes('vinted')) ? { ...a, numPasSu: true } : a)) } : mod;
+    return pasSu ? { ...mod, articles: mod.articles.map((a) => (!a.numero && (!pret || a.sites.includes('vinted')) ? { ...a, numPasSu: true } : a)) } : mod;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lu, tic, nuageIci, numRegle, borneN]);
   // (28 nov., lot sneakers-cote) Les articles construits ici (tous sites, N° par identité) servent la feuille « Sneakers » (en masse, valeur).
