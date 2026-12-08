@@ -73,4 +73,8 @@ export default {
   "relie.voir": "View purchase",
   "relie.delier": "Unlink",
   "relie.titre": "Linked purchase",
+  "rlf.pilule.tout": "All",
+  "rlf.pilule.attente": "Not live",
+  "glisser.aideCourt": "Tap a purchase, then its sale.",
+  "glisser.chercherCourt": "Search",
 };

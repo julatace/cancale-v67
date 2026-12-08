@@ -73,4 +73,8 @@ export default {
   "relie.voir": "Vedi l’acquisto",
   "relie.delier": "Scollega",
   "relie.titre": "Acquisto collegato",
+  "rlf.pilule.tout": "Tutto",
+  "rlf.pilule.attente": "Non online",
+  "glisser.aideCourt": "Tocca un acquisto, poi la sua vendita.",
+  "glisser.chercherCourt": "Cerca",
 };

@@ -61,13 +61,13 @@ const Photo = (p) => React.createElement('img', p);
 const MOD = ['Adidas Soezial Pana gomme et daim beige vintage', 'New balance 9060 gris et argent réfléchissant', 'nike p-6000 gris métallisé et blanc cassé',
   'adidas handball spezial bleu marine gomme', 'Salomon XT-6 advanced blanc lunar rock', 'Asics Gel Kayano 14 argent et crème pure silver'];
 const COMPTES = [['101', 'angeled92'], ['202', 'jujuf38'], ['303', 'compte_au_nom_vraiment_long']];
-const STATUTS = ['recu', 'recu', 'recu', 'recu', 'apoint', 'enroute'];
+const STATUTS = ['recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'recu', 'apoint', 'enroute'];
 const J = 86400e3, NOW = Date.UTC(2026, 11, 8, 9);
 const achats = [], details = {};
-for (let i = 0; i < 1990; i++) {
+for (let i = 0; i < 2120; i++) {
   const tx = String(7100000 + i); const [uid] = COMPTES[i % 3];
   achats.push({ transaction_id: tx, title: MOD[i % 6] + ' taille ' + (36 + (i % 9)), price: { amount: (11 + (i % 60) + 0.12).toFixed(2), currency_code: 'EUR' },
-    date: new Date(NOW - (3 + (i % 400)) * J).toISOString(), status: 'Commande finalisée', _acc: { vinted_user_id: uid }, _statut: STATUTS[i % 6], _uid: uid });
+    date: new Date(NOW - (3 + (i % 400)) * J).toISOString(), status: 'Commande finalisée', _acc: { vinted_user_id: uid }, _statut: STATUTS[i % 20], _uid: uid });
   if (i % 40 === 0) details[tx] = { tailles: ['42'], etats: ['Très bon état'], vendeur: 'vendeur_invente_' + (i % 12) };
 }
 const liens = new Map(achats.filter((_, i) => i % 55 === 0).map((a) => [a.transaction_id, 1]));
@@ -104,7 +104,10 @@ async function ouvrir(b, larg, theme) {
   const errs = [];
   pg.on('pageerror', (e) => errs.push(e.message));
   // Le décalage de mise en page (Chromium : PerformanceObserver « layout-shift » ; WebKit ne le donne pas).
-  await pg.addInitScript(() => { window.__vrmDecal = []; try { localStorage.clear(); } catch (_) {} try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__vrmDecal.push({ v: e.value, t: e.startTime, n: (e.sources || []).map((s) => (s.node && s.node.className) || '').join('|') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {} });
+  await pg.addInitScript(() => { try { const P = window.VisualViewport && VisualViewport.prototype; const dh = P && Object.getOwnPropertyDescriptor(P, 'height'), dt = P && Object.getOwnPropertyDescriptor(P, 'offsetTop');
+    if (dh && dh.get) { window.__vrmClavier = null; Object.defineProperty(P, 'height', { configurable: true, get() { return window.__vrmClavier == null ? dh.get.call(this) : window.__vrmClavier; } });
+      Object.defineProperty(P, 'offsetTop', { configurable: true, get() { return window.__vrmClavier == null ? dt.get.call(this) : 0; } }); window.__vrmClavierPose = true; } } catch (_) {}
+    window.__vrmDecal = []; try { localStorage.clear(); } catch (_) {} try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__vrmDecal.push({ v: e.value, t: e.startTime, n: (e.sources || []).map((s) => (s.node && s.node.className) || '').join('|') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {} });
   await pg.goto('file://' + path.join(DIR, 'index.html') + '?theme=' + theme);
   await pg.locator('[data-glisser-achat]').first().waitFor({ timeout: 25000 }).catch(() => {});
   await pg.locator('[data-glisser-cible]').first().waitFor({ timeout: 15000 }).catch(() => {});
@@ -169,13 +172,10 @@ const CADRES = (cote) => {
   return { n: qui.length, qui };
 };
 // F · clavier : Safari réduit le visualViewport, pas la fenêtre. On fait pareil (hauteur réduite + évènement « resize »).
-const CLAVIER = (h) => {
-  const vv = window.visualViewport; if (!vv) return false;
-  Object.defineProperty(vv, 'height', { configurable: true, get: () => h });
-  Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 0 });
-  vv.dispatchEvent(new Event('resize')); return true;
-};
-const CLAVIER_FERME = () => { const vv = window.visualViewport; if (!vv) return; delete vv.height; delete vv.offsetTop; vv.dispatchEvent(new Event('resize')); };
+// (Chromium plante sur un `delete` des propriétés posées sur l'instance : le getter du PROTOTYPE est enveloppé une fois, au
+// chargement, et lit `window.__vrmClavier` — null = clavier fermé.)
+const CLAVIER = (h) => { const vv = window.visualViewport; if (!vv || !window.__vrmClavierPose) return false; window.__vrmClavier = h; vv.dispatchEvent(new Event('resize')); return true; };
+const CLAVIER_FERME = () => { const vv = window.visualViewport; if (!vv) return; window.__vrmClavier = null; vv.dispatchEvent(new Event('resize')); };
 const SOUS_CLAVIER = (h) => {
   const S = document.querySelector('[data-relier-glisser]');
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
@@ -206,7 +206,7 @@ const PETITES = () => {
 
 (async () => {
   try { await construire(); } catch (e) { dit(false, 'l’écran se construit', String(e.message || e).split('\n').slice(0, 6).join(' ')); console.log(`\n${ok} contrôle(s) OK, ${ko} en échec`); process.exit(1); }
-  const b = await lancer(pw, { executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  const b = await lancer(pw, { executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
   for (const vue of VUES) {
     const [larg, theme] = [Number(vue.split('-')[0]), vue.split('-')[1]];
     const tel = larg < 900; const nom = `${vue}-${W ? 'webkit' : 'chromium'}`;
@@ -280,6 +280,7 @@ const PETITES = () => {
     await ctx.close();
   }
   await b.close();
+  try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (_) {}
   console.log(`\n${ok} contrôle(s) OK, ${ko} en échec`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ le banc a planté : ' + (e && e.stack || e)); process.exit(1); });

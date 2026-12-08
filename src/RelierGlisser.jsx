@@ -14,7 +14,7 @@
 //   · la vibration seulement si `navigator.vibrate` existe (pas sur iPhone : le soulèvement la remplace).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { tr, monnaie } from './i18n/index.js';
+import { tr, monnaie, localeCourante } from './i18n/index.js';
 import { appuiSuivant, vitesseBord, listesGlisser, marquerPour, achatsRelies, chercherAchats, chercherCibles, phraseConfirmation, vibrerSiPossible, DELAI_APPUI_MS, ATTENTE_BORD_MS,
   plusRecentDabord, seulementRecus, lireFiltresGardes } from './relierGlisser.js';
 // (1er déc., lot relier-filtres) Compte · Statut · Type · Filtres — src/relierFiltres.js (les statuts TRADUITS des règles de l'app).
@@ -26,8 +26,8 @@ import BoutonRelie from './natif/BoutonRelie.jsx';   // (1er déc.) « Déjà re
 import { lotDe } from './suggestionsAchat.js';
 import { FaitsAchat, NoteTailleAchats } from './FaitsAchat.jsx';   // (17 nov., lot relier-taille)
 import { faitsAchat, sansTailleLue } from './faitsAchat.js';
-import { choixOuverture } from './relierAttente.js';
-import { Pourquoi } from './natif/Actions.jsx';   // (8 déc., lot relier-colonnes) la phrase longue derrière « Pourquoi ? »   // (2 déc., lot relier-attente) le filtre « Pas encore en ligne » posé à l'ouverture
+import { choixOuverture } from './relierAttente.js';   // (2 déc., lot relier-attente) le filtre « Pas encore en ligne » posé à l'ouverture
+import { Pourquoi } from './natif/Actions.jsx';   // (8 déc., lot relier-colonnes) les phrases longues derrière « Pourquoi ? »
 import './styles-relier-glisser.css';
 
 const montant = (n) => { try { return monnaie(n); } catch (_) { return `${Number(n).toFixed(2).replace('.', ',')} €`; } };
@@ -54,15 +54,12 @@ function ChampPrix({ valeur, placeholder, borne, onValeur }) {
     onChange={(e) => { const t = e.target.value; setTexte(t); onValeur(t); }}/>;
 }
 
-// (8 déc., lot relier-colonnes) Au téléphone (`court`), la pastille vide dit son NOM court (« Statut ») ou son icône (Compte),
-// jamais « Tous les comptes » coupé ; la valeur choisie s'écrit en entier (coupée proprement si elle est longue).
-function MenuFacette({ cote, k, vals, v, onChoix, court = false, Icon = null }) {
+function MenuFacette({ cote, k, vals, v, onChoix }) {
   const sel = vals.find((f) => f.cle === v);
   const tous = tr('rlf.' + k + '.tous');
-  const icone = court && !sel && k === 'compte' && Icon;
   return (
-    <label className={'vrm-rg-facette' + (icone ? ' is-icone' : '')} data-glisser-facette={k} data-rf-menu={k} data-glisser-facette-valeur={v || undefined} aria-pressed={v ? 'true' : 'false'}>
-      {icone ? <Icon name="users" size={15}/> : <span className="vrm-rg-facette-txt">{sel ? libelleValeur(k, sel) : court ? tr('rlf.' + k) : tous}</span>}
+    <label className="vrm-rg-facette" data-glisser-facette={k} data-rf-menu={k} data-glisser-facette-valeur={v || undefined} aria-pressed={v ? 'true' : 'false'}>
+      <span className="vrm-rg-facette-txt">{sel ? libelleValeur(k, sel) : tous}</span>
       <Chevron/>
       <select value={v || ''} aria-label={tr('rlf.' + k)} onChange={(e) => onChoix(k, e.target.value)} data-rf-select={cote + ':' + k}>
         <option value="">{tous}</option>
@@ -72,18 +69,18 @@ function MenuFacette({ cote, k, vals, v, onChoix, court = false, Icon = null }) 
   );
 }
 // La rangée d'un côté : Compte · Statut · « Filtres » (badge du nombre actif) · « Effacer les filtres » s'il y en a.
-function RangeeFiltres({ cote, comptes, choix, onChoix, onFiltres, onEffacer, Icon, court = false }) {
+function RangeeFiltres({ cote, comptes, choix, onChoix, onFiltres, onEffacer, Icon, sansFeuille = false }) {
   const nFeuille = nombreActifs(choix, DANS_FILTRES);
   const nTous = nombreActifs({ ...choix, type: undefined });
   const montrer = (k) => (comptes[k] || []).length > 0 || choix[k];
-  const aFeuille = DANS_FILTRES.some((k) => (k === 'prix' ? comptes.bornes && comptes.bornes.prixMin != null : k === 'periode' ? comptes.bornes && comptes.bornes.du != null : (comptes[k] || []).length > 0 || choix[k]));
+  const aFeuille = !sansFeuille && DANS_FILTRES.some((k) => (k === 'prix' ? comptes.bornes && comptes.bornes.prixMin != null : k === 'periode' ? comptes.bornes && comptes.bornes.du != null : (comptes[k] || []).length > 0 || choix[k]));
   if (!montrer('compte') && !montrer('statut') && !aFeuille && !nTous) return null;
   return (
     <div className="vrm-rg-facettes" role="group" aria-label={tr('glisser.filtrer')} data-glisser-facettes={cote} data-rf-rangee={cote} data-rf-actifs={nTous}>
-      {montrer('compte') ? <MenuFacette cote={cote} k="compte" vals={comptes.compte || []} v={choix.compte} onChoix={onChoix} court={court} Icon={Icon}/> : null}
-      {montrer('statut') ? <MenuFacette cote={cote} k="statut" vals={comptes.statut || []} v={choix.statut} onChoix={onChoix} court={court} Icon={Icon}/> : null}
-      {aFeuille ? <button type="button" className={'vrm-rg-facette vrm-rf-ouvrir' + (court ? ' is-icone' : '')} aria-pressed={nFeuille ? 'true' : 'false'} aria-haspopup="dialog" aria-label={court ? tr('rlf.filtres') : undefined} data-rf-filtres={cote} data-rf-badge={nFeuille} onClick={onFiltres}>
-        {Icon ? <Icon name="filter" size={14}/> : null}{court ? null : <span className="vrm-rg-facette-txt">{tr('rlf.filtres')}</span>}{nFeuille ? <span className="vrm-rf-badge" aria-label={tr('rlf.actifs', { n: String(nFeuille) })}>{nFeuille}</span> : null}
+      {montrer('compte') ? <MenuFacette cote={cote} k="compte" vals={comptes.compte || []} v={choix.compte} onChoix={onChoix}/> : null}
+      {montrer('statut') ? <MenuFacette cote={cote} k="statut" vals={comptes.statut || []} v={choix.statut} onChoix={onChoix}/> : null}
+      {aFeuille ? <button type="button" className="vrm-rg-facette vrm-rf-ouvrir" aria-pressed={nFeuille ? 'true' : 'false'} aria-haspopup="dialog" data-rf-filtres={cote} data-rf-badge={nFeuille} onClick={onFiltres}>
+        {Icon ? <Icon name="filter" size={14}/> : null}<span className="vrm-rg-facette-txt">{tr('rlf.filtres')}</span>{nFeuille ? <span className="vrm-rf-badge" aria-label={tr('rlf.actifs', { n: String(nFeuille) })}>{nFeuille}</span> : null}
       </button> : null}
       {nTous ? <button type="button" className="vrm-rf-effacer" data-rf-effacer={cote} onClick={onEffacer}>{tr('rlf.effacer')}</button> : null}
     </div>
@@ -93,7 +90,22 @@ const isoJour = (t) => { if (t == null) return ''; const d = new Date(t); return
 const deJour = (s) => { if (!s) return undefined; const t = Date.parse(s + 'T00:00:00'); return Number.isFinite(t) ? t : undefined; };
 // LA FEUILLE « FILTRES » (portail, au-dessus de l'écran ; retour du téléphone = fermer) : Plateforme, Marque, Taille, Couleur,
 // État, Vendeur, Prix, Période — seulement les sections qui ont des valeurs lues. « Voir N » ferme (N = la liste montrée).
-function FeuilleFiltres({ cote, comptes, choix, onChoix, onBornes, onEffacer, onFermer, n, Retour, Icon, zIndex, style }) {
+// (8 déc., lot relier-colonnes — Julien : « faut juste des colonnes plus petites », « avoir les deux c'est bien ») Au téléphone,
+// UNE pilule par colonne (la pilule de v3 : 32 px, contour, encre pleine quand un filtre est posé) : ce qu'on voit et combien ;
+// elle ouvre la feuille de CE côté, où vivent « Libres · Déjà reliés » / les types, Compte, Statut et le reste. Plus aucune
+// rangée de pastilles coupées. La zone de toucher fait 44 px (la rangée), la pilule en dessine 32.
+const nombreLocal = (n) => { try { return Number(n).toLocaleString(localeCourante()); } catch (_) { return String(n); } };
+function PiluleColonne({ cote, libelle, n, actif, badge, onOuvrir, attrs = null }) {
+  return (
+    <div className="vrm-rg-pilule-rangee">
+      <button type="button" className={'vrm-rg-pilule' + (actif ? ' is-on' : '')} data-n-pastille="" data-rg-pilule={cote} data-rf-filtres={cote} data-rf-badge={badge || 0}
+        aria-pressed={actif ? 'true' : 'false'} aria-haspopup="dialog" aria-label={`${libelle}${n != null ? ' ' + nombreLocal(n) : ''} · ${tr('rlf.titre.' + cote)}`} onClick={onOuvrir} {...(attrs || {})}>
+        <span className="vrm-rg-pilule-in"><span className="vrm-rg-pilule-txt" data-n-pastille-texte="">{libelle}</span>{n != null ? <em>{nombreLocal(n)}</em> : null}<Chevron/></span>
+      </button>
+    </div>
+  );
+}
+function FeuilleFiltres({ cote, comptes, choix, onChoix, onBornes, onEffacer, onFermer, n, Retour, Icon, zIndex, style, haut = null }) {
   const sections = [];
   const puces = (k) => (comptes[k] || []).length > 1 || choix[k] ? (
     <div className="vrm-rf-puces" role="group" aria-label={tr('rlf.' + k)}>
@@ -135,7 +147,7 @@ function FeuilleFiltres({ cote, comptes, choix, onChoix, onBornes, onEffacer, on
           <h3 className="vrm-rf-titre">{tr('rlf.titre.' + cote)}</h3>
           <button type="button" className="vrm-rg-fermer" aria-label={tr('glisser.fermer')} data-rf-fermer="" onClick={onFermer}>{Icon ? <Icon name="close" size={20}/> : '×'}</button>
         </header>
-        <div className="vrm-rf-corps">{sections.length ? sections : <p className="vrm-rf-note">{tr('rlf.rien')}</p>}</div>
+        <div className="vrm-rf-corps">{haut}{sections.length ? sections : haut ? null : <p className="vrm-rf-note">{tr('rlf.rien')}</p>}</div>
         <footer className="vrm-rf-pied">
           <button type="button" className="vrm-rf-effacer" data-rf-feuille-effacer="" onClick={onEffacer} disabled={!nombreActifs(choix, DANS_FILTRES)}>{tr('rlf.effacer')}</button>
           <button type="button" className="vrm-rg-oui vrm-rf-voir" data-rf-voir={n} onClick={onFermer}>{tr('rlf.voir', { n: String(n) })}</button>
@@ -181,6 +193,15 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
     const o = choixOuverture(filtreInitial); if (o) g = { ...g, cibles: choixPropre(o) };
     return g;
   });
+  // (8 déc., lot relier-colonnes) Le clavier de l'iPhone réduit le visualViewport, pas la fenêtre : la feuille suit ce qui reste
+  // visible (hauteur et haut), rien ne se cache dessous ; clavier fermé ⇒ la feuille reprend tout l'écran.
+  const [clavier, setClavier] = useState(null);   // null | { h, t }
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null; if (!vv) return undefined;
+    const f = () => { const h = Math.round(vv.height), t = Math.round(vv.offsetTop || 0); setClavier((c) => (window.innerHeight - h > 80 ? (c && c.h === h && c.t === t ? c : { h, t }) : null)); };
+    vv.addEventListener('resize', f); vv.addEventListener('scroll', f); f();
+    return () => { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f); };
+  }, []);
   const [feuille, setFeuille] = useState('');   // 'achats' | 'cibles' : la feuille « Filtres » ouverte
   const poserChoix = (cote, f) => { setChoix((c) => { const n = { ...c, [cote]: choixPropre(f(c[cote] || {})) }; garderChoix(n); return n; }); if (cote === 'achats') setNVusA(60); else setNVusC(60); };
   const choisirFacette = (cote, k, v) => poserChoix(cote, (c) => ({ ...c, [k]: v || undefined }));
@@ -368,6 +389,39 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   const typesC = typesChoisis(choixC);
   // Un choix fait (achat ou article) : la liste d'en face revient à « Libres » / garde son filtre.
   useEffect(() => { if (cibleChoisie && filtreA !== 'libres') setFiltreA('libres'); }, [cibleChoisie, filtreA]);
+  // (8 déc., lot relier-colonnes) « Libres · Déjà reliés » et les types (Annonces · Ventes · Pas encore en ligne) : à l'ordinateur
+  // sur la ligne du titre ; au téléphone dans la feuille de chaque colonne, ouverte par SA pilule.
+  const filtresAchats = (
+    <div className="vrm-rg-filtres" role="group" aria-label={tr('glisser.filtrer')} data-glisser-filtre-achats={filtreA}>
+              {[['libres', tr('glisser.filtre.libres'), nA], ['relies', tr('glisser.filtre.relies'), nRelies]].map(([k, lib, n]) => (
+                <button key={k} type="button" className="vrm-rg-filtre" aria-pressed={filtreA === k} data-glisser-filtre={k} onClick={() => { setFiltreA(k); setNVusA(60); }}>
+                  {lib}{n != null ? <span className="vrm-rg-n">{n}</span> : null}</button>))}
+            </div>
+  );
+  const filtresCibles = (
+    <div className="vrm-rg-filtres" role="group" aria-label={tr('rlf.type')} data-glisser-filtre-cibles={typesC.join(',')} data-rf-types={typesC.join(',')}>
+              {TYPES_CIBLE.map((t) => { const f = (comptesC.type || []).find((x) => x.cle === t); const on = typesC.includes(t) && typesC.length < TYPES_CIBLE.length;
+                if (!on && !L.cibles.some((c) => c && c.genre === t)) return null;   // un type absent de la liste n'est pas proposé
+                // (2 déc., lot relier-attente) Un type SEUL choisi est un filtre posé : sa pastille porte « ✕ » et le retire d'un toucher.
+                const seul = on && typesC.length === 1;
+                return <button key={t} type="button" className="vrm-rg-filtre" aria-pressed={on ? 'true' : 'false'} data-glisser-filtre={t} data-rf-type={t} data-rf-n={f ? f.n : 0} data-rf-retirer={seul ? t : undefined}
+                  aria-label={seul ? tr('rlf.retirer', { nom: tr('rlf.type.' + t), n: String(f ? f.n : 0) }) : undefined}
+                  onClick={() => poserChoix('cibles', (c) => basculerType(c, t))}>{tr('rlf.type.' + t)}<span className="vrm-rg-n">{f ? f.n : 0}</span>
+                  {seul ? <svg className="vrm-rf-x" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg> : null}</button>; })}
+            </div>
+  );
+  const libelleType = (t) => (t === 'attente' ? tr('rlf.pilule.attente') : tr('rlf.type.' + t));
+  const piluleCibles = typesC.length >= TYPES_CIBLE.length || !typesC.length ? tr('rlf.pilule.tout') : typesC.length === 1 ? libelleType(typesC[0]) : `${libelleType(typesC[0])} +${typesC.length - 1}`;
+  const nFiltresA = nombreActifs(choixA), nFiltresC = nombreActifs({ ...choixC, type: undefined });
+  const hautFeuille = (k) => (
+    <section className="vrm-rf-section vrm-rg-feuille-haut" data-rf-section="afficher">
+      <h4 className="vrm-rf-h">{tr('rlf.type')}</h4>
+      {k === 'achats' ? filtresAchats : L.cibles.length ? filtresCibles : null}
+      {k === 'achats'
+        ? <RangeeFiltres cote="achats" comptes={comptesA} choix={choixA} Icon={Icon} sansFeuille onChoix={(kk, v) => choisirFacette('achats', kk, v)} onFiltres={() => {}} onEffacer={() => poserChoix('achats', () => ({}))}/>
+        : <RangeeFiltres cote="cibles" comptes={comptesC} choix={choixC} Icon={Icon} sansFeuille onChoix={(kk, v) => choisirFacette('cibles', kk, v)} onFiltres={() => {}} onEffacer={() => poserChoix('cibles', (c) => (c.type ? { type: c.type } : {}))}/>}
+    </section>
+  );
   const carteAchat = (x, flottante = false) => {
     const a = x.a, ph = photoDe(a), px = prixDe(a), lot = lotDe(a).lot;
     // (17 nov., lot relier-taille) La taille (lue chez Vinted, sinon celle du titre), comparée à la vente / l'annonce
@@ -389,14 +443,20 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   };
 
   return createPortal(
-    <div className="vrm-rg" data-relier-glisser="" data-glisser-mode={mode || undefined} data-glisser-large={large ? '1' : '0'} data-glisser-cote={cote ? '1' : undefined} data-glisser-leve={leve ? leve.tx : undefined} role="dialog" aria-modal="true" aria-label={tr('glisser.titre')}
-      style={{ zIndex, '--rg-fond': C.bg, '--rg-carte': C.card, '--rg-encre': C.text, '--rg-gris': C.muted, '--rg-filet': C.border, '--rg-accent': C.accent, '--rg-sur-accent': C.onAccent }}>
+    <div className="vrm-rg" data-relier-glisser="" data-glisser-mode={mode || undefined} data-glisser-large={large ? '1' : '0'} data-glisser-cote={cote ? '1' : undefined} data-glisser-leve={leve ? leve.tx : undefined} data-glisser-clavier={clavier ? '1' : undefined} role="dialog" aria-modal="true" aria-label={tr('glisser.titre')}
+      style={{ zIndex, ...(clavier ? { top: clavier.t, height: clavier.h, bottom: 'auto' } : null), '--rg-fond': C.bg, '--rg-carte': C.card, '--rg-encre': C.text, '--rg-gris': C.muted, '--rg-filet': C.border, '--rg-accent': C.accent, '--rg-sur-accent': C.onAccent }}>
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-rg-poignee" data-glisser-poignee="" aria-hidden="true" onPointerDown={tirerDebut} onPointerUp={tirerFin} onPointerCancel={() => { tirer.current = null; }}><span/></div>
       <header className="vrm-rg-tete" onPointerDown={tirerDebut} onPointerUp={tirerFin} onPointerCancel={() => { tirer.current = null; }}>
         <div className="vrm-rg-tete-texte">
           <h2 className="vrm-rg-h">{tr('glisser.titre')}</h2>
-          <p className="vrm-rg-aide" data-glisser-aide="">{choisi ? tr('glisser.aideChoisi') : cibleChoisie ? tr('glisser.aideCible') : tr('glisser.aide')}</p>
+          <p className="vrm-rg-aide" data-glisser-aide="">{choisi ? tr('glisser.aideChoisi') : cibleChoisie ? tr('glisser.aideCible') : tr('glisser.aideCourt')}</p>
+          {/* (8 déc., lot relier-colonnes) Une phrase visible (≤ 8 mots, §7) ; le mode d'emploi entier et « N achats sans taille lue »
+              derrière « Pourquoi ? » — le long paragraphe ne se coupe plus sous la barre du clavier. */}
+          <Pourquoi attrs={{ 'data-glisser-pourquoi': '' }}>
+            <p className="vrm-rg-pourquoi-p">{tr('glisser.aide')}</p>
+            {details && nSansTaille && Array.isArray(L.achats) && L.achats.length ? <NoteTailleAchats n={nSansTaille} className="vrm-rg-note"/> : null}
+          </Pourquoi>
         </div>
         {onListe ? <button type="button" className="vrm-rg-lien" data-glisser-liste="" onClick={onListe}>{tr('glisser.liste')}</button> : null}
         <button type="button" className="vrm-rg-fermer" data-glisser-fermer="" aria-label={tr('glisser.fermer')} onClick={onFermer}><Icon name="close" size={20}/></button>
@@ -419,22 +479,18 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
         <section className="vrm-rg-col vrm-rg-achats" aria-label={tr('glisser.achats')}>
           <div className="vrm-rg-entete">
           <h3 className="vrm-rg-h3">{tr('glisser.achatsTitre')}</h3>
-          {!mode && !leve ? (
-            <div className="vrm-rg-filtres" role="group" aria-label={tr('glisser.filtrer')} data-glisser-filtre-achats={filtreA}>
-              {[['libres', tr('glisser.filtre.libres'), nA], ['relies', tr('glisser.filtre.relies'), nRelies]].map(([k, lib, n]) => (
-                <button key={k} type="button" className="vrm-rg-filtre" aria-pressed={filtreA === k} data-glisser-filtre={k} onClick={() => { setFiltreA(k); setNVusA(60); }}>
-                  {lib}{n != null ? <span className="vrm-rg-n">{n}</span> : null}</button>))}
-            </div>
-          ) : null}
+          {!cote && !mode && !leve ? filtresAchats : null}
           </div>
           <label className="vrm-rg-cherche" data-glisser-cherche="achats">
             <Icon name="search" size={16}/>
-            <input type="search" inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} value={qA} placeholder={tr('glisser.chercherAchats')} aria-label={tr('glisser.chercherAchats')}
+            <input type="search" inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} value={qA} placeholder={cote ? tr('glisser.chercherCourt') : tr('glisser.chercherAchats')} aria-label={tr('glisser.chercherAchats')}
               onChange={(e) => { setQA(e.target.value); setNVusA(60); }}/>
             {qA ? <button type="button" className="vrm-rg-cherche-x" aria-label={tr('glisser.effacer')} data-glisser-cherche-effacer="achats" onClick={() => { setQA(''); setNVusA(60); }}><Icon name="close" size={16}/></button> : null}
           </label>
-          <RangeeFiltres cote="achats" comptes={comptesA} choix={choixA} Icon={Icon} onChoix={(k, v) => choisirFacette('achats', k, v)} onFiltres={() => setFeuille('achats')}
-            onEffacer={() => poserChoix('achats', () => ({}))}/>
+          {cote ? <PiluleColonne cote="achats" libelle={tr(filtreA === 'relies' ? 'glisser.filtre.relies' : 'glisser.filtre.libres')} n={Array.isArray(achatsVus) ? achatsVus.length : null}
+            actif={filtreA === 'relies' || nFiltresA > 0} badge={nFiltresA} onOuvrir={() => setFeuille('achats')} attrs={{ 'data-glisser-filtre-achats': filtreA }}/>
+            : <RangeeFiltres cote="achats" comptes={comptesA} choix={choixA} Icon={Icon} onChoix={(k, v) => choisirFacette('achats', k, v)} onFiltres={() => setFeuille('achats')}
+            onEffacer={() => poserChoix('achats', () => ({}))}/>}
           <ul className="vrm-rg-liste" data-glisser-achats={nA == null ? '' : String(nA)} data-glisser-achats-vus={Array.isArray(achatsVus) ? String(achatsVus.length) : ''}>
             {achatsVus === undefined ? <li className="vrm-rg-vide">…</li>
               : achatsVus === null ? <li className="vrm-rg-vide">{tr('glisser.pasSu')}</li>
@@ -455,35 +511,23 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             {/* La phrase « N achats sans taille lue », une fois, au BAS de la liste : au téléphone la moitié haute de
                 l'écran reste aux achats eux-mêmes. */}
             {Array.isArray(achatsVus) && achatsVus.length > nVusA ? <li ref={finA} className="vrm-rg-plus-li"><button type="button" className="vrm-rg-plus" data-glisser-plus="achats" onClick={() => setNVusA((n) => n + 60)}>{tr('relierTout.plus', { n: String(achatsVus.length - nVusA) })}</button></li> : null}
-            {filtreA === 'libres' && details && nSansTaille && Array.isArray(L.achats) && L.achats.length ? <li className="vrm-rg-note-li"><NoteTailleAchats n={nSansTaille} className="vrm-rg-note"/></li> : null}
           </ul>
         </section>
         <section className="vrm-rg-col vrm-rg-cibles" aria-label={tr('glisser.cibles')}>
           <div className="vrm-rg-entete">
           <h3 className="vrm-rg-h3">{tr('glisser.cibles')}</h3>
-          {L.cibles.length ? (
-            // (1er déc., Julien) CHOISIR ce qu'on voit : Annonces · Ventes · En attente — plusieurs à la fois (remplace Toutes /
-            // En ligne / Vendues) ; le compteur de chacune vient du même calcul que la liste.
-            <div className="vrm-rg-filtres" role="group" aria-label={tr('rlf.type')} data-glisser-filtre-cibles={typesC.join(',')} data-rf-types={typesC.join(',')}>
-              {TYPES_CIBLE.map((t) => { const f = (comptesC.type || []).find((x) => x.cle === t); const on = typesC.includes(t) && typesC.length < TYPES_CIBLE.length;
-                if (!on && !L.cibles.some((c) => c && c.genre === t)) return null;   // un type absent de la liste n'est pas proposé
-                // (2 déc., lot relier-attente) Un type SEUL choisi est un filtre posé : sa pastille porte « ✕ » et le retire d'un toucher.
-                const seul = on && typesC.length === 1;
-                return <button key={t} type="button" className="vrm-rg-filtre" aria-pressed={on ? 'true' : 'false'} data-glisser-filtre={t} data-rf-type={t} data-rf-n={f ? f.n : 0} data-rf-retirer={seul ? t : undefined}
-                  aria-label={seul ? tr('rlf.retirer', { nom: tr('rlf.type.' + t), n: String(f ? f.n : 0) }) : undefined}
-                  onClick={() => poserChoix('cibles', (c) => basculerType(c, t))}>{tr('rlf.type.' + t)}<span className="vrm-rg-n">{f ? f.n : 0}</span>
-                  {seul ? <svg className="vrm-rf-x" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg> : null}</button>; })}
-            </div>
-          ) : null}
+          {!cote && L.cibles.length ? filtresCibles : null}
           </div>
           <label className="vrm-rg-cherche" data-glisser-cherche="cibles">
             <Icon name="search" size={16}/>
-            <input type="search" inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} value={qC} placeholder={tr('glisser.chercherCibles')} aria-label={tr('glisser.chercherCibles')}
+            <input type="search" inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} value={qC} placeholder={cote ? tr('glisser.chercherCourt') : tr('glisser.chercherCibles')} aria-label={tr('glisser.chercherCibles')}
               onChange={(e) => { setQC(e.target.value); setNVusC(60); }}/>
             {qC ? <button type="button" className="vrm-rg-cherche-x" aria-label={tr('glisser.effacer')} data-glisser-cherche-effacer="cibles" onClick={() => { setQC(''); setNVusC(60); }}><Icon name="close" size={16}/></button> : null}
           </label>
-          <RangeeFiltres cote="cibles" comptes={comptesC} choix={choixC} Icon={Icon} onChoix={(k, v) => choisirFacette('cibles', k, v)} onFiltres={() => setFeuille('cibles')}
-            onEffacer={() => poserChoix('cibles', (c) => (c.type ? { type: c.type } : {}))}/>
+          {cote ? <PiluleColonne cote="cibles" libelle={piluleCibles} n={ciblesVues.length} actif={(typesC.length > 0 && typesC.length < TYPES_CIBLE.length) || nFiltresC > 0} badge={nFiltresC}
+            onOuvrir={() => setFeuille('cibles')} attrs={{ 'data-glisser-filtre-cibles': typesC.join(','), 'data-rf-types': typesC.join(',') }}/>
+            : <RangeeFiltres cote="cibles" comptes={comptesC} choix={choixC} Icon={Icon} onChoix={(k, v) => choisirFacette('cibles', k, v)} onFiltres={() => setFeuille('cibles')}
+            onEffacer={() => poserChoix('cibles', (c) => (c.type ? { type: c.type } : {}))}/>}
           <ul className="vrm-rg-liste" ref={listeCibles} data-glisser-cibles={String(L.cibles.length)} data-glisser-cibles-vues={String(ciblesVues.length)}>
             {!L.cibles.length ? <li className="vrm-rg-vide" data-glisser-vide="cibles">{tr('glisser.aucuneCible')}</li>
               : !ciblesVues.length ? <li className="vrm-rg-vide" data-glisser-vide="cibles-filtre">{tr('glisser.aucuneFiltre')}</li>
@@ -520,7 +564,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
         style={{ '--rg-fond': C.bg, '--rg-carte': C.card, '--rg-encre': C.text, '--rg-gris': C.muted, '--rg-filet': C.border, '--rg-accent': C.accent, '--rg-sur-accent': C.onAccent }}
         onChoix={(k, v) => choisirFacette(feuille, k, v)} onBornes={(b) => poserChoix(feuille, (c) => ({ ...c, ...b }))}
         onEffacer={() => poserChoix(feuille, (c) => { const n = { ...c }; for (const k of ['site', 'marque', 'taille', 'couleur', 'etat', 'vendeur', 'prixMin', 'prixMax', 'du', 'au']) delete n[k]; return n; })}
-        onFermer={() => setFeuille('')}/> : null}
+        haut={cote ? hautFeuille(feuille) : null} onFermer={() => setFeuille('')}/> : null}
       {confirme ? (
         <div className="vrm-rg-question" role="alertdialog" aria-live="assertive" data-glisser-question={`${confirme.a.transaction_id}>${confirme.cible.key}`}>
           {/* (4 déc., audit-site-1, robot chaque-bouton) Échap / « retour » referme la QUESTION seule (comme « Annuler ») : avant, le
