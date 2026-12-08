@@ -326,7 +326,7 @@ async function defiler(pg, tel) {
         dit(ne && ne.h <= 64 && ne.n === '3', `${T} : C7 — « N° à réécrire » : une ligne d'alerte`, JSON.stringify(ne));
         // ── (8 déc., retour du coordinateur : « le réel diffère encore de la maquette ») ──
         // Lecture d'une couleur calculée : [r, g, b] et sa luminance (0 noir … 1 blanc).
-        const LUM = `globalThis.lum = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; const [r, g, b, a] = m[1].split(',').map((x) => parseFloat(x)); if (a === 0) return null; return { r, g, b, l: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 }; };`;
+        const LUM = `globalThis.lum = (c) => { c = String(c || ''); const n = (c.match(/-?[\\d.]+/g) || []).map(Number); if (n.length < 3) return null; const k = /^color\\(/.test(c) ? 255 : 1; const [r, g, b] = n.slice(0, 3).map((x) => Math.round(x * k)); if (n.length > 3 && n[3] === 0) return null; return { r, g, b, l: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, brut: c }; };`;
         await pg.evaluate(() => { const e = document.querySelector('.vrm-main'); if (e) e.scrollTop = 0; scrollTo(0, 0); }); await pg.waitForTimeout(300);
         // C12 · UNE tête : le grand titre « Stock » et trois ronds au trait (inventaire, +, Messages) ; la barre de la coque n'y montre
         // ni « ‹ Menu » ni icônes ; un seul grand titre visible ; rien ne se chevauche ni n'est coupé.
@@ -433,7 +433,7 @@ async function defiler(pg, tel) {
           const barre = document.querySelector('.n-barre-titre');
           const sans = z ? [...z.querySelectorAll('[data-s4-place][data-case-num]')].filter((p) => p.querySelector('[data-s4-sans-photo]')) : [];
           const libres = z ? [...z.querySelectorAll('[data-s4-libre]')] : [];
-          const ph = (p) => { const e = p.querySelector('.s4-cintre-ph'); const s = getComputedStyle(e); return { bord: s.borderStyle, ombre: s.boxShadow !== 'none' }; };
+          const ph = (p) => { const e = p.querySelector('[data-s4-sans-photo]') || p.querySelector('.s4-cintre-ph'); const s = getComputedStyle(e); return { bord: s.borderStyle, ombre: s.boxShadow !== 'none' }; };
           const s0 = sans[0], l0 = libres[0];
           const pil = document.querySelector('[data-s4-filtre][aria-pressed="true"] .n-i29-pilule'); const ps = pil && getComputedStyle(pil);
           return { titre: t ? (t.querySelector('[data-s4-titre]') || {}).textContent : null, retour: t ? !!t.querySelector('[data-sm-dezoom]') && /Stock/.test(t.querySelector('[data-sm-dezoom]').textContent) : false,
@@ -444,7 +444,7 @@ async function defiler(pg, tel) {
             pilule: ps ? { fond: lum(ps.backgroundColor), texte: lum(ps.color) } : null };
         }, { id: m0.id, L: LUM });
         const okRk = rk.titre === m0.name && rk.retour && rk.ronds === 3 && rk.dansBarre === 0 && rk.h1.filter((x) => x === 'Stock' || x === m0.name).length === 1
-          && rk.sans > 0 && rk.sansIcone === rk.sans && rk.sansPlaque === rk.sans && rk.sansAspect && rk.libreAspect && rk.sansAspect.bord !== 'dashed' && rk.libreAspect.bord === 'dashed' && rk.librePlaque === 0 && okEncre(rk.pilule);
+          && rk.sans > 0 && rk.sansIcone === rk.sans && rk.sansPlaque === rk.sans && rk.sansAspect && rk.libreAspect && rk.sansAspect.bord !== 'dashed' && rk.sansAspect.ombre && rk.libreAspect.bord === 'dashed' && rk.librePlaque === 0 && okEncre(rk.pilule);
         dit(okRk, `${T} : C16 — le rangement ouvert : une tête (« ${m0.name} », « ‹ Stock », trois ronds), pilule à l'encre, une paire sans photo = basket + SA plaque, distincte d'une libre`, JSON.stringify(rk));
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-ouvert.png`) }).catch(() => {});
         // C6 · la recherche saute à la paire : un N° du dernier meuble

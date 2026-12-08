@@ -4274,3 +4274,20 @@ pas de la page.
 4. Le petit titre « Stock » centré sur l'écran passait sous le scanner (« Stocl », capture du banc à 390 px) : il vit
    maintenant dans la place LIBRE entre le retour et les gestes (`[data-n-titre-reduit]`, colonne `minmax(0, 1fr)`), ne
    pousse personne quand il paraît ; C11 exige le mot entier, ni coupé ni sous un geste.
+5. Retour du coordinateur (le réel comparé à `boutons10/stock400.html`) — l'écran suit la maquette :
+   - UNE tête : le grand titre et trois ronds au trait (inventaire, « + » avec le nombre à ranger, Messages avec SA pastille —
+     le nombre que l'app publie, `vrm:msg-non-lus`). La barre de la coque se SUPERPOSE au Stock (`TetePage superpose`, aucune
+     place prise, ni « ‹ Menu » ni icônes) et ne paraît, opaque avec le petit titre, qu'une fois le grand titre sorti par le
+     haut. ⚠️ Conséquence assumée : depuis le Stock au téléphone, le Menu se rejoint par un onglet du bas (Julien a validé la
+     maquette sans « ‹ Menu »). « ⋯ » passe dans la rangée des vues.
+   - Rangement ouvert : SA tête (« ‹ Stock », son nom en grand titre, les trois ronds) ; la recherche, les tuiles et l'alerte
+     n'y sont plus ; la rangée des sites seulement si un site est choisi (elle dit pourquoi des places sont muettes).
+   - Ordre : tête, « N° à réécrire », recherche au trait (« N°, modèle, taille » — la taille est bien cherchée, un nombre seul
+     est aussi un mot du titre), tuiles, vues, sites.
+   - Pilule choisie à l'ENCRE (`--n-encre` / `--n-fond`) dans les vues et les filtres du rangement — plus la teinte pâle du
+     « plein » sombre (#C9D6E3).
+   - Sites à 390 px : les sites non choisis gardent logo + nombre (le nom est dans l'étiquette d'accès) ⇒ aucune pilule coupée.
+   - « Paires » EXACT ou « — » (un site pas lu ⇒ le total n'est pas su ; jamais « 400+ »). Même règle pour « Dorment ».
+   - Paire rangée sans photo : tuile neutre au trait plein avec une basket (`chaussure`, nouvelle icône) ET sa plaque de N° ;
+     une place libre reste en pointillés, sans N°.
+   Banc : C12 (une tête), C13 (encre), C14 (sites entiers), C15 (ordre), C16 (rangement ouvert), T exige le nombre exact.
