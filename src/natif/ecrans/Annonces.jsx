@@ -489,7 +489,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         {/* (30 nov., apparition fluide — vidéo de Julien) Une puce vide (« Sans N° 0 ») ne paraît que si C'EST elle qui est choisie :
             avant, toucher « À confirmer » faisait naître « Sans N° 0 » devant elle, et la puce touchée sautait sous le doigt. */}
         {!A && !enPrio && Array.isArray(articles) && liste.length ? <div className="n-ad-puces" role="toolbar" aria-label={tr('inv.puces')} data-ad-puces="">
-          <Puce className="n-ad-puce" onClick={() => setMenuTri(true)} attrs={{ 'data-ad-tri': tri, 'aria-haspopup': 'dialog' }}><span className="n-ad-puce-pilule">{Icon ? <Icon name="filter" size={15}/> : null}{tr('inv.tri.' + tri)}</span></Puce>
+          <Puce className="n-ad-puce" menu icone={Icon ? <Icon name="filter" size={16}/> : null} onClick={() => setMenuTri(true)} attrs={{ 'data-ad-tri': tri, 'aria-haspopup': 'dialog' }}>{tr('inv.tri.' + tri)}</Puce>
           {[['sansnum', liste.filter((a) => !a.numero).length], ['aconfirmer', liste.filter((a) => a.annonces.some((x) => x.etat === 'aconfirmer')).length]].filter(([c, k]) => k > 0 || puce === c)
             .map(([c, k]) => <Puce key={c} className="n-ad-puce" presse={puce === c} onClick={() => setPuce((p) => (p === c ? '' : c))} attrs={{ 'data-ad-puce': c, 'data-ad-puce-n': String(k) }}><span className="n-ad-puce-pilule">{tr('inv.puce.' + c)}<span className="n-ad-puce-n">{k}</span></span></Puce>)}
           {/* (5 déc.) Les comptes : « Comptes » de la rangée du haut quand elle est là (un seul contrôle des comptes). */}

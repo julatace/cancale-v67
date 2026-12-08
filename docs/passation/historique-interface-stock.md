@@ -4227,3 +4227,20 @@ achats 81 → 64 · argent 67 → 55 · stock 50 → 42 · reglages 66 → 63 ·
 0 texte long partout sauf Ventes ⇒ plafonds à 0. Banc ajouté en CI, part 1, `ECRANS=journee,annonces,achats,argent,stock,reglages`.
 Messages dépassait déjà son plafond sur main (565 > 525 : des conversations, données) — à revoir avec son chantier.
 `DETAIL=1` sur le banc imprime chaque texte vu avec son nombre de mots.
+
+### 8 déc. 2026 (suite) — pilules « Contour actif » (même branche `claude/moins-de-phrases`)
+
+Julien a choisi le 8 déc., parmi les essais, le style « Contour actif » pour les boutons et les pilules. UNE définition :
+`src/natif/contour.css` (classe `n-contour`), posée par `Puce` (`src/natif/Puce.jsx`, toutes les rangées de pilules :
+Annonces, plateformes et comptes, Stock, idées, fiche sneakers, tableau de travail), par `Actions` (les actions secondaires ;
+le plein reste LE geste) et par `ChoixCompte` (le choix de compte d'une rangée). Le dessin : rond 999 px ; 34 px DESSINÉS
+(`--n-h-pilule`, dans `::before`) dans une zone de toucher de 44 px (le bouton) ; filet neutre de 1 px (`--n-bord`), fond
+transparent ; texte 13 px normal (`--n-encre`) ; icône au trait de 16 px (prop `icone`) ; chevron de menu 12 px à 55 % (prop
+`menu`, ou la classe `n-contour-menu` sur un chevron existant) ; choisie (`aria-pressed`, `.is-actif`) : pleine,
+`--n-pilule-actif` / `--n-sur-pilule-actif` en 600 (#F2F2F5 / #16181D en sombre, l'inverse en clair). Les pilules intérieures
+que dessinaient les écrans (`n-ad-puce-pilule`, `n-i29-pilule`) ne dessinent plus rien. Le style « pilule calme » posé plus tôt
+le même jour dans `actions.css` est remplacé par celui-ci.
+Banc `scripts/bancs/pilules-contour.cjs` (390 px tactile, sombre et clair ; juge le rendu : zone, hauteur dessinée, rayon,
+filet, neutralité, fond, police, poids, plein choisi, chevron) : rouge sur le build de main, vert après.
+Nom : la branche parallèle `claude/achats-entete-propre` n'avait rien poussé ; `Pastille` existait déjà (un compte ou un état
+court, non cliquable) — d'où `Puce` pour la pilule qu'on touche.

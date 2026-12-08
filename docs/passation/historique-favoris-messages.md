@@ -2863,3 +2863,8 @@ rouges ; `audit-comme-bleam` R8/F15/F16, `audit-favoris-sas` S9, `audit-favoris-
 
 **Geste de Julien** : installer 5.568.0 dans CHAQUE profil Chrome. Au prochain 403, rien à copier : la ligne `refus_vinted_*` est
 publiée seule (et la ligne « 🔎 403 … » est dans l'activité du panneau, à copier s'il le veut).
+
+
+## Ligne de CLAUDE.md §9 déplacée telle quelle le 8 déc. (taille du fichier)
+
+- **7 déc. · Favoris COMME VINTEX, ext. 5.568.0** (« tout comme Vintex, juste le délai aléatoire » ; remplace l'onglet épinglé et les 8–20 s) : SON onglet adopté, suite et écarts de Vintex, refus 403 noté · `historique-favoris-messages.md` · geste : installer 5.568.0.
