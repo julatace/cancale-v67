@@ -220,6 +220,8 @@ async function partieApp(copie) {
     const ap = await attendre(pg, () => !!document.querySelector('[data-aic-resume]'), 10000);
     const A = ap ? await pg.evaluate(() => { const r = document.querySelector('[data-aic-resume]'); return { nouveaux: Number(r.getAttribute('data-aic-nouveaux')), connus: Number(r.getAttribute('data-aic-connus')), copie: (document.querySelector('[data-aic-copie]') || { getAttribute: () => null }).getAttribute('data-aic-copie') }; }) : null;
     dit(!!A && A.nouveaux === 5 && A.copie != null, `K5 la copie est lue : ${A && A.nouveaux} achats nouveaux`, A);
+    const inconnues = await pg.evaluate(() => { const g = document.querySelector('[data-aic-inconnues]'); return g ? g.textContent.slice(0, 200) : ''; });
+    dit(!inconnues, 'K5 aucune « forme inconnue » quand chaque réponse d’achats a donné ses achats', inconnues);
     await pg.screenshot({ path: path.join(SHOTS, 'vrm-apercu-copie.png') });
     dit(!journal.includes('POST') && !journal.includes('PATCH'), 'K5 rien n’est écrit avant « Importer »', journal);
     await pg.click('[data-aic-importer]').catch(() => {});
@@ -234,7 +236,20 @@ async function partieApp(copie) {
     const vus = await attendre(pg, () => document.querySelectorAll('[data-achats-tableau] [data-achat-importe="1"]').length >= 4, 15000);
     const T = await pg.evaluate(() => [...document.querySelectorAll('[data-achats-tableau] [data-tt-ligne]')].map((e) => ({ k: e.getAttribute('data-tt-ligne'), imp: e.getAttribute('data-achat-importe'), t: e.textContent.slice(0, 80) })));
     dit(vus && ['7300000001', '7300000002', '7300000004', '7300000005'].every((k) => T.some((x) => x.k === k && x.imp === '1')), `K5 la liste des achats les montre, marqués « importé » (${T.filter((x) => x.imp === '1').length})`, T);
+    await pg.evaluate(() => { const e = document.querySelector('[data-achats-tableau] [data-achat-importe="1"]'); if (e) e.scrollIntoView({ block: 'center' }); });
+    await pg.waitForTimeout(400);
     await pg.screenshot({ path: path.join(SHOTS, 'vrm-achats-importes.png') });
+    // K6 · Mes comptes : « Importer une copie Kops » (le groupe Kops) ouvre la MÊME feuille.
+    await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
+    const rangee = await attendre(pg, () => !!document.querySelector('[data-kops-importer]'), 30000);
+    dit(rangee, 'K6 Mes comptes → groupe Kops : « Importer une copie Kops »');
+    if (rangee) {
+      await pg.evaluate(() => document.querySelector('[data-kops-importer]').scrollIntoView({ block: 'center' }));
+      await pg.waitForTimeout(400);
+      await pg.screenshot({ path: path.join(SHOTS, 'vrm-mes-comptes-kops.png') });
+      await pg.click('[data-kops-importer]').catch(() => {});
+      dit(await attendre(pg, () => !!document.querySelector('[data-aic] [data-aic-fichier]'), 10000), 'K6 la rangée ouvre la feuille d’import');
+    }
     dit(erreurs.length === 0, `K5 aucune erreur de page (${erreurs.length})`, erreurs);
     await ctx.close();
   } catch (e) { dit(false, 'la partie VRM a levé', String(e && e.stack || e)); }

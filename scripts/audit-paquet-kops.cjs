@@ -153,6 +153,26 @@ async function juger(racine, { zip = true } = {}) {
     ok(v && v.ok && !Object.keys(F.store).some((k) => k === 'k_etat' || k === 'k_index' || k.startsWith('e_')), 'F · « Vider » laisse des éléments');
     ok(!F.reseau.length, 'F · le fond fait une requête : ' + JSON.stringify(F.reseau));
   }
+  // ── A · l'app (src/kopsCopie.js) : la copie ⇒ des achats, par la MÊME lecture ; rien d'inventé, l'inconnu noté.
+  const kc = path.join(racine, 'src', 'kopsCopie.js');
+  if (fs.existsSync(kc) && fs.existsSync(path.join(racine, 'src', 'importAchatsCsv.js'))) {
+    let A = null; try { A = await import(require('url').pathToFileURL(kc).href + '?' + Date.now()); } catch (e) { ko.push('A · src/kopsCopie.js ne se charge pas : ' + e.message); }
+    if (A) {
+      const at = '2026-12-08T07:18:00.000Z';
+      const copie = { format: 'vrm-kops-copie', version: 1, pagesVues: [{ url: PAGE }], elements: [
+        { kind: 'fetch', url: 'https://api.kops.gg/v1/purchases?tab=in_delivery', page: PAGE, at, body: ACHATS },
+        { kind: 'ws', url: 'wss://kops.gg/ws', page: PAGE, at: '2026-12-08T07:19:00.000Z', body: '42' + JSON.stringify(['purchase:update', { purchase: { transaction_id: '7300000092', item_id: '6300000092', title: 'Paire banc 2', price: { amount: '10.00', currency_code: 'EUR' } } }]) },
+        { kind: 'fetch', url: 'https://api.kops.gg/v1/orders/x', page: PAGE, at, body: JSON.stringify({ orders: [{ ref: 'sans-identite', title: 'Paire banc', amount: 3 }] }) },
+        { kind: 'fetch', url: 'https://kops.gg/api/me', page: PAGE, at, body: '{"theme":"dark"}' },
+        { kind: 'document', url: PAGE + '#__NEXT_DATA__', page: PAGE, at, body: '<html>pas du json</html>' },
+      ] };
+      const r = A.achatsDeCopieKops(copie);
+      const txs = r.recs.map((x) => x.tx).sort();
+      ok(JSON.stringify(txs) === '["7300000091","7300000092"]' && r.recs.every((x) => x.via === 'kops' && x.etatLuLe), 'A · la copie ne donne pas exactement les 2 achats à identité (via Kops, heure de lecture) : ' + JSON.stringify(r.recs.map((x) => [x.tx, x.via, x.etatLuLe])));
+      ok(r.formesInconnues.length === 1 && /orders/.test(r.formesInconnues[0]), 'A · la réponse d’achats sans identité n’est pas NOTÉE (ou une réponse sans achat l’est) : ' + JSON.stringify(r.formesInconnues));
+      ok(A.lireCopieKops('{"format":"autre","elements":[]}') === null && A.lireCopieKops('pas du json') === null && A.lireCopieKops(JSON.stringify(copie)) != null, 'A · lireCopieKops accepte autre chose qu’une copie VRM Kops');
+    }
+  }
   return ko;
 }
 
@@ -165,6 +185,8 @@ const MUTATIONS = [
   ['les vues non copiées oubliées', 'vrm-kops-copieur/fond.js', "  if (m.vue) plus(etat.nonCopiees, String(m.vue.raison || '?'));", ''],
   ['le fond appelle VRM', 'vrm-kops-copieur/fond.js', 'async function vider() {', "async function vider() { try { fetch('https://vrm.center/api/sante'); } catch (_) {}"],
   ['la fenêtre ouvre Kops', 'vrm-kops-copieur/fenetre.js', 'rafraichir();\nsetInterval', "try { chrome.tabs.create({ url: 'https://kops.gg/purchases' }); } catch (_) {}\nrafraichir();\nsetInterval"],
+  ['app : l’inconnu pas noté', 'src/kopsCopie.js', "inconnues.size < 50) inconnues.add(chemin);", "inconnues.size < 0) inconnues.add(chemin);"],
+  ['app : une réponse sans identité devient un achat', 'src/kopsCopie.js', "const lus = (r.recs || []).map((x) => recCapte({ ...x, etatLuLe: e.at }, 'kops')).filter(Boolean);", "const lus = [...(r.recs || []).map((x) => recCapte({ ...x, etatLuLe: e.at }, 'kops')).filter(Boolean), ...(Array.isArray(d.orders) ? d.orders.map((o) => ({ cle: 'ref:' + o.ref, tx: o.ref, via: 'kops', etatLuLe: e.at })) : [])];"],
   ['la lecture des achats retouchée à la main', 'vrm-kops-copieur/lecture.js', 'function', 'function /* retouche */'],
 ];
 
@@ -182,7 +204,10 @@ const MUTATIONS = [
       fs.cpSync(path.join(RACINE, 'vrm-kops-copieur'), path.join(tmp, 'vrm-kops-copieur'), { recursive: true });
       fs.mkdirSync(path.join(tmp, 'vinted-sync-extension')); fs.copyFileSync(path.join(RACINE, 'vinted-sync-extension', 'tiers-forme.js'), path.join(tmp, 'vinted-sync-extension', 'tiers-forme.js'));
       fs.mkdirSync(path.join(tmp, 'scripts')); fs.copyFileSync(path.join(RACINE, 'scripts', 'recopie-lecture-kops.cjs'), path.join(tmp, 'scripts', 'recopie-lecture-kops.cjs'));
-      fs.mkdirSync(path.join(tmp, 'src')); fs.copyFileSync(path.join(RACINE, 'src', 'kopsLecture.js'), path.join(tmp, 'src', 'kopsLecture.js'));
+      fs.cpSync(path.join(RACINE, 'src'), path.join(tmp, 'src'), { recursive: true });
+      fs.cpSync(path.join(RACINE, 'api'), path.join(tmp, 'api'), { recursive: true });
+      fs.symlinkSync(path.join(RACINE, 'node_modules'), path.join(tmp, 'node_modules'));
+      fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
       const cible = path.join(tmp, f);
       const s = fs.readFileSync(cible, 'utf8');
       if (!s.includes(a)) { console.log('  ? mutation « ' + nom + ' » : ancre introuvable'); continue; }

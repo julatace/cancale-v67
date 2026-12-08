@@ -36,12 +36,19 @@ function json(body) {
   try { return JSON.parse(t); } catch (_) { return null; }
 }
 
+// Les NOMS de champs d'une réponse (jamais une valeur), pour dire si elle parle d'achats.
+function nomsDe(d, n = { k: [], vus: 0 }, prof = 0) {
+  if (!d || typeof d !== 'object' || prof > 6 || n.vus > 2000) return n;
+  for (const [k, v] of Object.entries(d)) { n.vus++; if (!Array.isArray(d)) n.k.push(k); if (v && typeof v === 'object') nomsDe(v, n, prof + 1); if (n.vus > 2000) break; }
+  return n;
+}
+
 // La copie ⇒ { recs, reponses, lues, avecAchats, ecartes: { raison: n }, formesInconnues: [chemin], comptes, pagesVues }.
 export function achatsDeCopieKops(copie) {
   const els = copie && Array.isArray(copie.elements) ? copie.elements : [];
   const tries = els.map((e, i) => ({ e, i, t: Date.parse(e && e.at) })).sort((a, b) => (Number.isFinite(a.t) && Number.isFinite(b.t) ? a.t - b.t : a.i - b.i)).map((x) => x.e);
   const recs = []; const idx = new Map();
-  const ecartes = {}; const inconnues = new Set(); const comptes = new Set();
+  const ecartes = {}; const inconnues = new Set(); const comptes = new Set(); const cheminsAvecAchats = new Set();
   let lues = 0, avecAchats = 0;
   for (const e of tries) {
     if (!e || typeof e !== 'object' || typeof e.url !== 'string') continue;
@@ -56,8 +63,9 @@ export function achatsDeCopieKops(copie) {
     for (const [k, n] of Object.entries(r.ecartes || {})) ecartes[k] = (ecartes[k] || 0) + n;
     for (const c of r.comptes || []) { const k = c && (c.id ? 'id:' + c.id : c.pseudo ? 'p:' + c.pseudo : ''); if (k) comptes.add(k); }
     const lus = (r.recs || []).map((x) => recCapte({ ...x, etatLuLe: e.at }, 'kops')).filter(Boolean);
-    if (lus.length) avecAchats++;
-    else if (RE_INDICE.test(chemin) && inconnues.size < 50) inconnues.add(chemin);
+    if (lus.length) { avecAchats++; cheminsAvecAchats.add(chemin); }
+    // Notée seulement si la réponse PARLE d'achats (un nom de champ), sans rien donner de sûr : jamais devinée.
+    else if (RE_INDICE.test(nomsDe(d).k.join(' ')) && inconnues.size < 50) inconnues.add(chemin);
     for (const rec of lus) {
       const k = identitesRec(rec).map((x) => idx.get(x)).find((x) => x != null);
       if (k == null) { const n = recs.push(rec) - 1; for (const x of identitesRec(rec)) idx.set(x, n); continue; }
@@ -67,7 +75,8 @@ export function achatsDeCopieKops(copie) {
   }
   return {
     recs, reponses: els.length, lues, avecAchats, ecartes,
-    formesInconnues: [...inconnues], comptes: comptes.size,
+    formesInconnues: [...inconnues].filter((c) => !cheminsAvecAchats.has(c)),   // un chemin qui a donné ses achats n'est pas « inconnu »
+    comptes: comptes.size,
     pagesVues: Array.isArray(copie && copie.pagesVues) ? copie.pagesVues.length : 0,
   };
 }
