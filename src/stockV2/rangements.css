@@ -199,3 +199,7 @@
   :root body .vrm-main[data-ecran="garage"] .sm-ecran[data-s4-ecran] .n-fsc-colle { background: var(--n-v3-fond) !important; background-image: none !important;
     box-shadow: 0 0 0 100vmax var(--n-v3-fond) !important; clip-path: inset(0 -100vmax) !important; }
 }
+/* (8 déc.) Avec un retour (« ‹ Menu », « ‹ Stock ») au-dessus du titre, la tête collée mesure 55 + 40 : la rangée des sites colle dessous. */
+@media (max-width: 759px) {
+  .sm-ecran[data-s4-ecran][data-s4-avec-retour] .n-fsc-colle { top: calc(95px + env(safe-area-inset-top, 0px)) !important; }
+}

@@ -19236,6 +19236,13 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // retour : la page est une entrée d'historique, `FermeAuRetour`).
   const [pageReglages, setPageReglages] = React.useState(() => (typeof window !== 'undefined' && window.__vrmPageReglages) || '');
   React.useEffect(() => { const f = () => setPageReglages(window.__vrmPageReglages || ''); window.addEventListener('vrm:page-reglages', f); f(); return () => window.removeEventListener('vrm:page-reglages', f); }, []);
+  // (8 déc., lot stock-400 — coordinateur) Le Stock au téléphone pose SA tête (sans la barre de la coque) : venu du MENU, il porte
+  // « ‹ Menu » au-dessus de son titre (le même retour que la barre, `retourMenu`) ; venu d'ailleurs (lien, recherche), aucun retour.
+  const stockDuMenu = stockSeul && depuisMenu && precedent.current.avant === 'menu';
+  const refRetourMenu = React.useRef(retourMenu); refRetourMenu.current = retourMenu;
+  React.useEffect(() => {
+    try { window.__vrmStockRetourMenu = stockDuMenu ? () => refRetourMenu.current() : null; window.dispatchEvent(new Event('vrm:stock-retour-menu')); } catch (_) {}
+  }, [stockDuMenu]);
   const pageR = tab === 'settings' && pageReglages ? pageReglages : '';
   const libRetour = pageR || (sousReglages ? tr('menu.parametres') : tr('menu.titre'));
   const gauche = depuisMenu ? (

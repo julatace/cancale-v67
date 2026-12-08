@@ -24,6 +24,7 @@
 //   C4 chaque cible au doigt de l'écran fait 44 px au moins (rangées, pilules, recherche, scan, ronds du titre) ;
 //   C5 le rangement ouvert : une place LIBRE ne porte aucun N° ;
 //   C6 la recherche d'un N° saute à SA paire : son rangement ouvert, SA dizaine dépliée, SA case visée à l'écran ;
+//   C18 « ‹ Menu » : absent ouvert par un lien ; venu du Menu, au-dessus du titre, visible, il ramène au Menu ;
 //   C11 la page descendue, la tête reste collée en haut, opaque (« Stock » en entier, trois ronds), aucune autre barre ;
 //   C12 une seule tête (« Stock » + trois ronds au trait) ; C13 la pilule choisie à l'encre ; C14 les pilules des sites entières ;
 //   C15 l'ordre de la maquette ; C16 le rangement ouvert (sa tête, la paire sans photo distincte d'une libre) ;
@@ -488,6 +489,28 @@ async function defiler(pg, tel) {
           dit(tb.tete && Math.abs(tb.haut) <= 1 && tb.texte === 'Stock' && tb.entier && tb.op === '1' && tb.ronds === 3 && tb.autres === 0 && tb.opaque && tb.defile > 100, `${T} : C11 — la page descendue, la tête reste en haut, opaque : « Stock » en entier et ses trois ronds, aucune autre barre`, JSON.stringify(tb));
           if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-descendu.png`) }).catch(() => {});
           await pg.mouse.wheel(0, -2000); await pg.waitForTimeout(400);
+          // C18 · (8 déc., coordinateur) Ouvert DIRECTEMENT (lien), aucun retour ; venu du MENU, « ‹ Menu » au-dessus du titre, dans la
+          // tête collée, visible, et son toucher RAMÈNE au Menu.
+          const direct = await pg.evaluate(() => !!document.querySelector('[data-s4-retour-menu]'));
+          await pg.goto(`http://localhost:${port}/?tab=menu`, { waitUntil: 'domcontentloaded' });
+          const entree = pg.locator('[data-n-menu] [data-nav-entree="garage"]').first();
+          let viaMenu = false; try { await entree.waitFor({ timeout: 30000 }); await entree.tap({ timeout: 5000 }); viaMenu = true; } catch (_) {}
+          await pg.waitForSelector('[data-s4-retour-menu]', { timeout: 10000 }).catch(() => {});
+          await pg.waitForTimeout(600);
+          const rm = await pg.evaluate(() => { const b = document.querySelector('[data-s4-retour-menu]'); const t = document.querySelector('[data-s4-tete]'); const h = t && t.querySelector('[data-s4-titre]');
+            if (!b) return { present: false, ecran: (document.querySelector('.vrm-main') || { getAttribute: () => null }).getAttribute('data-ecran') };
+            const r = b.getBoundingClientRect(), rh = h && h.getBoundingClientRect(); const s = getComputedStyle(b); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return { present: true, texte: b.textContent.replace(/\s+/g, ' ').trim(), dansTete: !!(t && t.contains(b)), auDessus: !!(rh && r.bottom <= rh.top + 1), h: Math.round(r.height), w: Math.round(r.width),
+              visible: r.width > 0 && r.height > 0 && r.top >= 0 && s.visibility !== 'hidden' && Number(s.opacity) > 0.5, touche: !!(hit && b.contains(hit)), titre: h ? h.textContent.trim() : null }; });
+          if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-menu.png`) }).catch(() => {});
+          let apres = null;
+          if (rm.present) { try { await pg.locator('[data-s4-retour-menu]').first().tap({ timeout: 5000 }); } catch (_) {}
+            await pg.waitForFunction(() => (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran') === 'menu', null, { timeout: 6000 }).catch(() => {});
+            apres = await pg.evaluate(() => ({ ecran: (document.querySelector('.vrm-main') || { getAttribute: () => null }).getAttribute('data-ecran'), menu: !!document.querySelector('[data-n-menu]') })); }
+          dit(!direct && viaMenu && rm.present && /Menu/.test(rm.texte || '') && rm.dansTete && rm.auDessus && rm.visible && rm.touche && rm.h >= 44 && rm.w >= 44 && rm.titre === 'Stock' && apres && apres.ecran === 'menu' && apres.menu,
+            `${T} : C18 — ouvert par un lien : aucun retour ; venu du Menu : « ‹ Menu » au-dessus de « Stock », visible, et il ramène au Menu`, JSON.stringify({ direct, viaMenu, rm, apres }));
+          await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
+          await pg.waitForSelector('[data-s4-rangement]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(800);
         }
         // C5 · le rangement ouvert : une place libre sans N°
         const m0 = base.meubles[0];

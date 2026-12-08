@@ -850,6 +850,9 @@ export default function StockV2({ s }) {
   const fermerRack = () => { setOuvert(null); setVise(null); };
   const nMsg = useMessagesNonLus();
   const titreTete = rackOuvert ? String(ouvertM.name || '') : '';
+  // (8 déc., coordinateur) Venu du Menu au téléphone : « ‹ Menu » au-dessus du titre (la coque le publie, App.jsx `stockDuMenu`).
+  const [retourMenu, setRetourMenu] = React.useState(() => { try { return window.__vrmStockRetourMenu || null; } catch (_) { return null; } });
+  React.useEffect(() => { const f = () => { try { setRetourMenu(() => window.__vrmStockRetourMenu || null); } catch (_) {} }; window.addEventListener('vrm:stock-retour-menu', f); f(); return () => window.removeEventListener('vrm:stock-retour-menu', f); }, []);
   React.useEffect(() => { try { window.__vrmTitreStock = titreTete; window.dispatchEvent(new Event('vrm:titre-stock')); } catch (_) {} }, [titreTete]);
   React.useEffect(() => () => { try { window.__vrmTitreStock = ''; window.dispatchEvent(new Event('vrm:titre-stock')); } catch (_) {} }, []);
   // Le mot du statut sur une rangée (« À poster », « Vendu, à expédier ») — « En ligne » est l'état normal : rien.
@@ -915,14 +918,15 @@ export default function StockV2({ s }) {
     ? <Bouton variante="texte" attrs={{ 'data-sm-imprimer': nonRangees.length }} onClick={() => s.imprimerEtiquettes(nonRangees.map((l) => ({ num: l.numero, titre: l.titre })))}>{tr('sm.imprimer', { n: nonRangees.length })}</Bouton>
     : null;
   return (
-    <div ref={ecranRef} className="sr-ecran sm-ecran" data-sr-ecran="" data-s4-ecran="" data-sr-vue={vue} data-sm-vue={zoom && vue === 'meubles' ? 'zoom' : vue}>
+    <div ref={ecranRef} className="sr-ecran sm-ecran" data-sr-ecran="" data-s4-ecran="" data-s4-avec-retour={rackOuvert || retourMenu ? '' : undefined} data-sr-vue={vue} data-sm-vue={zoom && vue === 'meubles' ? 'zoom' : vue}>
       {s.blocs.inventaire}{s.blocs.annuel}
       {/* (8 déc., maquette validée, retour du coordinateur) UNE seule tête : le grand titre (« Stock », ou le rangement ouvert avec
           « ‹ Stock » au-dessus) et TROIS ronds au trait — l'inventaire, « + » (ranger les N à ranger, leur nombre en pastille ; sinon
           ajouter un rangement), Messages et sa pastille. La barre de la coque (« ‹ Menu » et ses icônes) ne se montre plus ici
           (App.jsx, `superpose`) ; « ⋯ » est dans la rangée des vues. Les pastilles sont posées SUR le rond : rien ne bouge. */}
       <div className="sm-tete s4-tete" data-s4-tete={rackOuvert ? 'rangement' : 'stock'}>
-        {rackOuvert ? <button type="button" className="n-s4b s4-retour" data-sm-dezoom="" onClick={fermerRack}><span aria-hidden="true">‹</span> {tr('nav.garage')}</button> : null}
+        {rackOuvert ? <button type="button" className="n-s4b s4-retour" data-sm-dezoom="" onClick={fermerRack}><span aria-hidden="true">‹</span> {tr('nav.garage')}</button>
+          : retourMenu ? <button type="button" className="n-s4b s4-retour" data-s4-retour-menu="" onClick={() => retourMenu()}><span aria-hidden="true">‹</span> {tr('menu.titre')}</button> : null}
         <div className="s4-tete-ligne">
           <h1 className="sm-titre sr-titre" data-s4-titre="">{rackOuvert ? ouvertM.name : tr('nav.garage')}</h1>
           <span className="sm-tete-gestes s4-ronds">
