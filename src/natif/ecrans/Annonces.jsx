@@ -57,7 +57,7 @@ import { depuisMaj } from '../TableauTravail.jsx';
 import GrilleInventaire from '../visuel/GrilleInventaire.jsx';
 import { useArrive } from '../Jeu.jsx';
 import { FiltrePlateformes } from '../FiltrePlateformes.jsx';   // (25 nov.) le filtre par plateforme de l'onglet (règle : src/filtrePlateforme.js)
-import { Pilule, IconeV3, LienEntete } from '../v3.jsx';   // (8 déc., onglets v3) la rangée des pilules, le « ⋯ » rond, l'en-tête d'un compte
+import { Pilule, IconeV3, LienEntete, BoutonTexteV3 } from '../v3.jsx';   // (8 déc., onglets v3) la rangée des pilules, le « ⋯ » rond, l'en-tête d'un compte
 import { Puce } from '../Puce.jsx';   // (24 nov., visuel-annonces) les puces de filtre, natives
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (24 nov.) le rond du compte, le même que sur ses tuiles   // (24 nov., lot visuel-annonces) la grille d'inventaire virtualisée
 
@@ -296,7 +296,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const nEtatSu = Array.isArray(articles) && (nEtat > 0 || (nEtat === 0 && !articles.length));
   const teteAttente = !ordinateur && !A && !nEtatSu && !teteLibre;
   const tete = teteAttente ? <div className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete="" data-eg-tete-v3="" data-v3-comptes-attente="" aria-busy="true">
-    {[104, 98, 92, 96].map((l, i) => <span key={i} className="n-os n-v3-os-pilule" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}
+    {[104, 98, 92, 96].map((l) => <span key={"os" + l} className="n-os n-v3-os-pilule" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}
   </div> : (
     <div className={!ordinateur && !A ? 'n-eg-tete n-v3-pilules n-v3-defile' : 'n-eg-tete'} data-eg-tete="" data-eg-tete-v3={!ordinateur && !A ? '' : undefined}>
       <Segmente forme="pilules" libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsEtat}/>
@@ -568,7 +568,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           <div className="n-ad-pied-v3-n">
             {[['sansnum', nSansNum, 'v3.ad.sansNum'], ['aconfirmer', nAConf, 'v3.ad.aConfirmer']].filter(([c, k]) => k > 0 || puce === c).map(([c, k, cle], i) => <React.Fragment key={c}>
               {i ? <span aria-hidden="true">{' · '}</span> : null}
-              <button type="button" className="n-ad-pied-v3-puce" aria-pressed={puce === c ? 'true' : 'false'} onClick={() => setPuce((p) => (p === c ? '' : c))} data-ad-puce={c} data-ad-puce-n={String(k)}>{tr(cle, { n: k })}</button>
+              <BoutonTexteV3 className="n-ad-pied-v3-puce" presse={puce === c} onClick={() => setPuce((p) => (p === c ? '' : c))} attrs={{ 'data-ad-puce': c, 'data-ad-puce-n': String(k) }}>{tr(cle, { n: k })}</BoutonTexteV3>
             </React.Fragment>)}
           </div>
           {sujets.length ? <LienEntete onClick={() => (sujets.length === 1 ? sujets[0].go() : setReglerTel(true))} attrs={{ 'data-ad-aregler': String(nRegler) }}>{tr('v3.ad.regler')}</LienEntete> : null}

@@ -11,7 +11,7 @@
 import React from 'react';
 import { tr, monnaie } from '../../i18n/index.js';
 import { Feuille } from '../Feuille.jsx';
-import { IconeV3, ListeGroupee, LigneListe } from '../v3.jsx';
+import { IconeV3, ListeGroupee, LigneListe, BoutonTexteV3 } from '../v3.jsx';
 
 const euros = (c) => (c == null ? '—' : monnaie(c / 100));
 const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><IconeV3 nom="chaussure" taille={22}/></span>;
@@ -22,7 +22,7 @@ function Trace({ l }) {
   const etapes = [l.sorte === 'annule' ? tr('av3.ar.annule') : tr('av3.ar.reparti'), tr('av3.ar.enCours'), tr('av3.ar.rembourse')];
   return (
     <span className="av3-ar-trace" data-ar-etapes={String(faites)} aria-label={etapes.map((e, i) => (i < faites ? '✓ ' : '') + e).join(' → ')}>
-      <span className="av3-ar-points" aria-hidden="true">{etapes.map((e, i) => <i key={i} data-fait={i < faites ? '1' : undefined}/>)}</span>
+      <span className="av3-ar-points" aria-hidden="true">{etapes.map((e, i) => <i key={e} data-fait={i < faites ? '1' : undefined}/>)}</span>
       <span aria-hidden="true">{faites === 3 ? mot : etapes[0] + ' · ' + mot}</span>
     </span>
   );
@@ -71,9 +71,9 @@ export default function AnnulesRetours({ d, titreDe = (o) => (o && o.title) || '
       ) : null}
       {anciens.length ? (
         <>
-          <button type="button" className="av3-anciens" onClick={() => setAnciensOuverts(true)} aria-haspopup="dialog" aria-expanded={anciensOuverts ? 'true' : 'false'} data-ar-anciens={String(anciens.length)}>
+          <BoutonTexteV3 className="av3-anciens" onClick={() => setAnciensOuverts(true)} attrs={{ 'aria-haspopup': 'dialog', 'aria-expanded': anciensOuverts ? 'true' : 'false', 'data-ar-anciens': String(anciens.length) }}>
             {tr('av3.ar.anciens', { n: anciens.length })}<span aria-hidden="true">{' ›'}</span>
-          </button>
+          </BoutonTexteV3>
           <Feuille ouverte={anciensOuverts} onFermer={() => setAnciensOuverts(false)} titre={tr('av3.ar.anciensTitre')} attrs={{ 'data-ar-anciens-feuille': '' }}>
             <ListeGroupee>{anciens.map((l) => <Rangee key={l.tx} l={l} {...props}/>)}</ListeGroupee>
           </Feuille>

@@ -71,7 +71,7 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
           onClick={() => choisir(k)}
           {...sansPresse(o.attrs)}
         >
-          <span className="n-segmente-libelle">{o.libelle}</span>
+          <span className="n-segmente-libelle" title={typeof o.libelle === 'string' ? o.libelle : undefined}>{o.libelle}</span>
           {/* (26 nov.) Un espace avant le compte : le nom lu est « À envoyer 3 », jamais « À envoyer3 » (test controles-finitions-interface). */}
           {o.n ? <>{' '}<span className="n-segmente-n">{typeof o.n === 'number' ? nombre(o.n) : o.n}</span></> : null}
         </button>

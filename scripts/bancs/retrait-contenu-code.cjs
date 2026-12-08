@@ -106,7 +106,7 @@ const releve = () => {
         await attendre(pg2, () => document.querySelectorAll('[data-av-rangee]').length >= 2);
         await pg2.waitForTimeout(1500);
         const v = await pg2.evaluate(() => [...document.querySelectorAll('[data-av-rangee]')].map((li) => ({ code: li.getAttribute('data-av-rangee-code') || '', tx: li.getAttribute('data-av-rangee-tx') || '',
-          titre: ((li.querySelector('[data-av-titre]') || {}).textContent || '').trim(), photo: (li.querySelector('[data-av-photo]') || { getAttribute: () => '' }).getAttribute('data-av-photo') || '', pasLu: !!li.querySelector('[data-av-pas-lu]') })));
+          titre: ((li.querySelector('[data-av-titre]') || {}).textContent || '').trim(), photo: ((li.hasAttribute('data-av-photo') ? li : li.querySelector('[data-av-photo]')) || { getAttribute: () => '' }).getAttribute('data-av-photo') || '', pasLu: li.hasAttribute('data-av-pas-lu') || !!li.querySelector('[data-av-pas-lu]') })));   // (8 déc.) la rangée v3 porte la photo et « pas lu » sur elle-même
         const vde = (code) => v.filter((x) => x.code === code);
         const VA = vde('713080')[0] || {}, VB = vde('703693')[0] || {}, VZ = vde('555777')[0] || {};
         dit(VA.tx === String(TX_A) && VA.titre.startsWith(TITRE_A) && VA.photo.includes(`r${TX_A}`) && !VA.pasLu, `${nom} · vitrine : 713 080 ⇒ l'achat A (titre, photo), rien « pas encore lu »`, VA);

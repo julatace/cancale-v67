@@ -117,9 +117,10 @@ async function captures(pg, vp, nom) {
   await pg.evaluate(() => { for (const e of [document.scrollingElement, ...document.querySelectorAll('main, .vrm-main')]) if (e) e.scrollTop = 0; });
 }
 async function segment(pg, seg) {
-  const sel = `[data-v2-argent-nav] [data-section="${seg}"]`;
+  // (8 déc., Argent v3) au téléphone, depuis « Mois », les pages sont la liste sous le panneau (`data-arg-pages-v3`).
+  const sel = `[data-v2-argent-nav] [data-section="${seg}"]:visible, [data-arg-pages-v3] [data-section="${seg}"]:visible`;
   await pg.waitForSelector(sel, { timeout: 40000 });
-  await pg.click(sel, { timeout: 20000 });
+  await pg.locator(sel).first().click({ timeout: 20000 });
   await pg.waitForFunction((seg) => { const p = document.querySelector(`[data-argent-vue="${seg}"]`); return !!p && !p.hidden; }, seg, { timeout: 20000 });
   await pg.waitForTimeout(800);
 }

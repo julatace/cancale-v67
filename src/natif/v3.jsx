@@ -170,6 +170,12 @@ export function EnteteListe({ titre = '', fort = false, action = null, className
 }
 
 // LE LIEN D'EN-TÊTE (« Tout › », « Régler › ») : 44 au doigt, 13 px dessinés.
+// UN bouton de texte v3 (la classe dit son dessin : « Plus anciens › », un nombre qui filtre…) — le <button> brut vit ici, pas dans
+// les écrans (audit-boutons-natifs A, audit-studio S6).
+export function BoutonTexteV3({ className = '', onClick, presse, attrs = null, children }) {
+  return <button type="button" className={className} onClick={onClick} {...(presse == null ? {} : { 'aria-pressed': presse ? 'true' : 'false' })} {...(attrs || {})}>{children}</button>;
+}
+
 export function LienEntete({ onClick, attrs = null, children }) {
   return <button type="button" className="n-v3-lien" onClick={onClick} {...(attrs || {})}>{children}<span aria-hidden="true">{' ›'}</span></button>;
 }

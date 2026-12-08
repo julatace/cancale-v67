@@ -22,6 +22,7 @@ import './natif/actions.css';
 import './styles-retours-cartes.css';   // (23 nov., lot retours-suivi) la carte refaite : gris clair, carte blanche, aucun orange
 import { motsVendeur } from './profilVendeur.js';
 import { Feuille } from './natif/Feuille.jsx';   // (8 déc.) « N remboursés ou plus anciens › » d'Achats v3 : leur liste dans une feuille
+import { BoutonTexteV3 } from './natif/v3.jsx';   // (8 déc.) le bouton de texte v3 (« Plus anciens › »)
 import { attrCible } from './cibleNotif.js';   // (15 nov.) la notification « À renvoyer » ouvre CETTE carte
 // (intégration g1) retours-litiges × vocabulaire-article : les textes qui nomment l'article ont une variante
 // `.art` (« l’article ») hors Sneakers ; un vendeur Sneakers garde « la paire » mot pour mot.
@@ -393,9 +394,9 @@ export function RetoursAnciensLien({ r, onImprimer, Photo = null, now }) {
   if (!l.length) return null;
   return (
     <>
-      <button type="button" className="av3-anciens" onClick={() => setOuverte(true)} aria-haspopup="dialog" aria-expanded={ouverte ? 'true' : 'false'} data-retours-anciens={l.length}>
+      <BoutonTexteV3 className="av3-anciens" onClick={() => setOuverte(true)} attrs={{ 'aria-haspopup': 'dialog', 'aria-expanded': ouverte ? 'true' : 'false', 'data-retours-anciens': l.length }}>
         {tr('retours.finis', { n: l.length })}<span aria-hidden="true">{' ›'}</span>
-      </button>
+      </BoutonTexteV3>
       <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={tr('av3.anciens.titre')} attrs={{ 'data-retours-anciens-feuille': '' }}>
         <div className="vrm-rt-grille">{l.map((c) => <CarteRenvoyer key={c.cle} c={c} onImprimer={onImprimer} Photo={Photo} now={now}/>)}</div>
       </Feuille>

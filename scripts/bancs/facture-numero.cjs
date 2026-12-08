@@ -22,7 +22,8 @@ async function main() {
       try {
         await B.demarrer(pg, ICI, 'argent');
         // Le segment « Factures » d'Argent (comme un toucher).
-        const seg = await pg.$('button[role="radio"]:has-text("Factures")');
+        // (8 déc., Argent v3) au téléphone, les pages d'Argent sont la liste sous le panneau (`data-arg-page-v3`), plus un segment.
+        const seg = await pg.waitForSelector('button[role="radio"]:has-text("Factures"):visible, [data-arg-page-v3="factures"]:visible', { timeout: 20000 }).catch(() => null);
         if (seg) { await seg.click().catch(() => {}); await pg.waitForTimeout(2500); }
         // « Facturation électronique » : le choix du mois fait 44 px au doigt (il en faisait 40).
         const fe = await pg.waitForSelector('button:has-text("Facturation électronique"):visible', { timeout: 20000 }).catch(() => null);

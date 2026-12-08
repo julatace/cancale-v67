@@ -163,7 +163,7 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   const sansPhotoVide = sansPhoto.filter((e) => !e.querySelector('[data-n-sans-photo]') || [...e.querySelectorAll('img')].some((i) => i.complete && i.naturalWidth === 0 && vis(i))).length;
   const pastillesMain = 0;
   // Les N° : la plaque native (`Plaque`, `.n-plaque`) des rangées de Ventes.
-  const nums = [...document.querySelectorAll('[data-tache="ventes"] .n-plaque')].filter(vis);
+  const nums = [...document.querySelectorAll('[data-tache="ventes"] :is(.n-plaque, .n-v3-n)')].filter(vis);
   // (16 nov., bancs-rouges-a) « Verre dépoli » (15 nov., maquette 9 choisie par Julien, studio-verre.css §10) : la plaque N°
   // est une plaquette BLANCHE en relief, l'encre sombre — partout, la nuit aussi. La règle d'avant (« jamais blanc en
   // sombre ») visait une pastille blanche au texte clair, illisible ; ce qui est jugé maintenant : le N° se LIT, encre
