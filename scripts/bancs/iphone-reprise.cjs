@@ -355,7 +355,9 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         dit(e5.ecran === 'emails' && !(await menu()), `B5 ${qui} : menu ouvert, toucher E-mails y va et le ferme`, JSON.stringify(e5));
         // B6 · sur un écran du menu, la barre n'allume AUCUN autre onglet (l'onglet allumé = l'écran montré, ou rien)
         const vus = [];
-        for (const id of ['garage', 'emails', 'extension']) {
+        // (8 déc., lot stock-400) Le Stock pose SA tête (trois ronds, sans la photo du compte) : il passe en DERNIER, l'avatar des
+        // autres écrans ouvre le menu pour les suivants. B6 juge l'onglet allumé, pas le chemin vers le menu.
+        for (const id of ['emails', 'extension', 'garage']) {
           await toucher(pg, TETE); const ok = await toucher(pg, `[data-n-menu] [data-nav-entree="${id}"]`);
           if (!ok) continue;
           vus.push(await pg.evaluate(() => { const a = document.querySelector('nav[data-n-onglets] [aria-current="page"]'); return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), actif: a ? a.getAttribute('data-nav-entree') : '' }; }));
