@@ -214,6 +214,22 @@ const releve = (pg) => pg.evaluate(() => {
   return els.map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('data-s4-rangement') || e.getAttribute('data-et-meuble') || e.getAttribute('data-sm-tuile') || e.getAttribute('data-sr-ligne') || '?', Math.round(r.top + scrollY), Math.round(r.height), Math.round(r.width)]; });
 });
 
+// (8 déc.) LES PHOTOS ARRIVÉES : chaque paire À L'ÉCRAN qui a une photo (dans la base : une sur 9 n'en a pas) doit la montrer —
+// on attend (10 s au plus) que l'image soit chargée (`complete` et `naturalWidth > 0`), puis on rend celles qui restent vides.
+// Rouge si une paire avec photo reste une tuile vide (une capture « tout gris » ne passe plus).
+async function photosArrivees(pg, portee) {
+  const lire = () => pg.evaluate((portee) => {
+    const vu = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > 60 && r.top < innerHeight - 90; };
+    return [...document.querySelectorAll(portee)].filter(vu).map((e) => {
+      const num = e.getAttribute('data-case-num') || e.getAttribute('data-s4-spot-num') || ''; const im = e.querySelector('img');
+      return { num, sans: !!e.querySelector('[data-s4-sans-photo]') && !im, ok: !!(im && im.complete && im.naturalWidth > 0) };
+    }).filter((x) => x.num && Number(x.num) % 9 !== 4);
+  }, portee);
+  let v = await lire();
+  for (let k = 0; k < 40 && v.some((x) => !x.ok); k++) { await pg.waitForTimeout(250); v = await lire(); }
+  return { vues: v.length, vides: v.filter((x) => !x.ok).map((x) => x.num) };
+}
+
 // C9 · LE CHARGEMENT : la base est TENUE ; l'écran se dessine avec ce que l'appareil sait ; on relève chaque bloc ; on lâche la
 // base ; on relève encore. Rien ne doit avoir bougé, et la somme des décalages (PerformanceObserver) doit être 0.
 const BLOCS = '[data-fsc-haut], .n-barre-titre, [data-s4-ecran] h1, [data-sr-cherche], [data-s4-tuile], .s4-vues, [data-s4-a-reecrire], [data-s4-rangement], .n-fsc, [data-stock-fsc-attente], .et-meuble, [data-et-place], .sm-meuble';
@@ -390,10 +406,11 @@ async function defiler(pg, tel) {
         const ecarts = att.map((a) => ({ a, pb: pbR(a, R.find((y) => y.id === a.id)) })).filter((z) => z.pb);
         dit(R.length === base.meubles.length && ecarts.length === 0, `${T} : R — une rangée par rangement : occupé/places, plaque min–max, SON DÉBUT DESSINÉ dans l'ordre de ses places (portant : tringle, crochets ; étagère : paires posées sur la planche ; carton : une boîte), un petit N° sous chaque paire, les libres en pointillés à LEUR place, « +N » places, ≤ 127 px`,
           JSON.stringify({ n: R.length, attendu: base.meubles.length, ecarts: ecarts.slice(0, 2).map((z) => ({ pb: z.pb, a: z.a, vu: R.find((y) => y.id === z.a.id) })) }));
-        if (SHOT) { // la liste avec un portant, les étagères et le carton à l'écran (le dernier portant en haut)
+        { // la liste avec un portant, les étagères et le carton à l'écran : leurs photos arrivées (capture si SHOT)
           const dp = base.meubles.find((m) => m.type === 'etagere');
           if (dp) { await pg.evaluate((id) => { const e = document.querySelector(`[data-s4-rangement="${id}"]`); if (e) e.scrollIntoView({ block: 'center' }); }, dp.id); await pg.waitForTimeout(2000);
-            await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-formes.png`) }).catch(() => {}); await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(200); }
+            const ph = await photosArrivees(pg, '[data-s4-spot]'); dit(ph.vues > 0 && ph.vides.length === 0, `${T} : R — la liste : chaque paire à l'écran qui a une photo la montre`, JSON.stringify(ph));
+            if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-formes.png`) }).catch(() => {}); await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(200); }
         }
         // T · les tuiles
         const libresAtt = base.meubles.reduce((s, m) => s + placesDe(m), 0) - Object.keys(base.slots).length;
@@ -534,6 +551,8 @@ async function defiler(pg, tel) {
         const okRk = rk.titre === m0.name && rk.retour && rk.ronds === 3 && rk.dansBarre === 0 && rk.h1.filter((x) => x === 'Stock' || x === m0.name).length === 1
           && rk.sans > 0 && rk.sansIcone === rk.sans && rk.sansPlaque === rk.sans && rk.sansAspect && rk.libreAspect && rk.sansAspect.bord !== 'dashed' && rk.sansAspect.ombre && rk.libreAspect.bord === 'dashed' && rk.librePlaque === 0 && okEncre(rk.pilule);
         dit(okRk, `${T} : C16 — le rangement ouvert : une tête (« ${m0.name} », « ‹ Stock », trois ronds), pilule à l'encre, une paire sans photo = basket + SA plaque, distincte d'une libre`, JSON.stringify(rk));
+        { await pg.evaluate(() => scrollTo(0, 0)); const ph = await photosArrivees(pg, `[data-sm-zoom="${m0.id}"] [data-s4-place][data-case-num]`);
+          dit(ph.vues > 0 && ph.vides.length === 0, `${T} : C16 — ${m0.name} ouvert : chaque paire à l'écran qui a une photo la montre`, JSON.stringify(ph)); }
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-ouvert.png`) }).catch(() => {});
         // C17 · une ÉTAGÈRE et un CARTON ouverts : leurs places dans leur ordre (N° croissant), la planche sous chaque paire de
         // l'étagère (le N° dessous), le carton en boîte. Rouge si l'ordre est mélangé.
@@ -545,6 +564,8 @@ async function defiler(pg, tel) {
           try { if (r.tel) await lt.tap({ timeout: 5000 }); else await lt.click({ timeout: 5000 }); } catch (_) {}
           await pg.waitForSelector(`[data-sm-zoom="${mt.id}"]`, { timeout: 8000 }).catch(() => {});
           await pg.waitForTimeout(600);
+          const ph = await photosArrivees(pg, `[data-sm-zoom="${mt.id}"] [data-s4-place][data-case-num]`);
+          dit(ph.vues > 0 && ph.vides.length === 0, `${T} : C17 — ${mt.name} ouvert : chaque paire à l'écran qui a une photo la montre`, JSON.stringify(ph));
           const o = await pg.evaluate((id) => {
             const z = document.querySelector(`[data-sm-zoom="${id}"]`); if (!z) return null;
             const ps = [...z.querySelectorAll('[data-s4-paquet-ouvert="1"] [data-s4-place]')];
@@ -558,7 +579,7 @@ async function defiler(pg, tel) {
             : o.places.some((p, k) => k && p.i < o.places[k - 1].i) ? 'places' : (() => { const n = o.places.map((p) => p.num).filter(Boolean).map(Number); return n.some((x, k) => k && x <= n[k - 1]) ? 'N° pas croissants' : ''; })()
             || (typ === 'etagere' && o.places.some((p) => !p.planche || !p.posee) ? 'planche' : '') || (typ === 'carton' && (!o.boite || o.places.some((p) => p.planche)) ? 'boîte' : '');
           dit(!pb, `${T} : C17 — ${mt.name} ouvert : ses places dans leur ordre, N° croissants, ${typ === 'etagere' ? 'chaque paire posée sur la planche, son N° dessous' : 'une boîte'}`, JSON.stringify({ pb, forme: o && o.forme, places: o ? o.places.slice(0, 12) : null }));
-          if (SHOT) { await pg.waitForTimeout(1500); await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-ouvert-${typ}.png`) }).catch(() => {}); }
+          if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-ouvert-${typ}.png`) }).catch(() => {});
         }
         // C6 · la recherche saute à la paire : un N° du dernier meuble
         const mz = base.meubles.filter((m) => m.type !== 'carton').slice(-1)[0];

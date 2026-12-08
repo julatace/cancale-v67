@@ -929,7 +929,7 @@ export default function StockV2({ s }) {
             <span className="s4-pastille-hote">
               <BoutonIcone className="n-s4b s4-rond-tete" libelle={nPlein ? tr('sr.lancer', { n: nPlein, mot: nPlein > 1 ? mots.noms : mots.nom }) : tr('sr.places.ajouter')} icone={<Icon name="plus" size={18}/>}
                 onClick={() => (nPlein ? lancer(aRangerCles) : setChoixFormeTete(true))} attrs={nPlein ? { 'data-sr-lancer': nPlein, 'data-s4-rond': 'plus' } : { 'data-s4-ajouter': '', 'data-s4-rond': 'plus' }}/>
-              {nPlein ? <span className="s4-pastille" aria-hidden="true" data-s4-a-ranger={nPlein}>{nombre(nPlein)}</span> : null}
+              {nPlein && !rackOuvert ? <span className="s4-pastille" aria-hidden="true" data-s4-a-ranger={nPlein}>{nombre(nPlein)}</span> : null}
             </span>
             <span className="s4-pastille-hote">
               <BoutonIcone className="n-s4b s4-rond-tete" libelle={nMsg ? tr('nav.messages') + ' · ' + nMsg : tr('nav.messages')} icone={<Icon name="chat" size={18}/>}

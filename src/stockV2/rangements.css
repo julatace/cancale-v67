@@ -147,6 +147,10 @@
 .sm-ecran[data-s4-ecran] .s4-mini-n { display: flex; justify-content: center; height: 12px; margin-top: 2px; width: 30px; }
 .sm-ecran[data-s4-ecran] .s4-plaque-mini { height: 12px; padding: 0 3px; border-radius: 3px; font-size: 9px; line-height: 12px; font-weight: 700; max-width: 30px; }
 .sm-ecran[data-s4-ecran] .s4-plaque-mini .n-plaque-prefixe { display: none; }
+/* une place libre : « libre » estompé sous ses pointillés — chaque N° reste sous SA paire */
+.sm-ecran[data-s4-ecran] .s4-mini-libre { font-size: 9px; line-height: 12px; color: var(--n-encre-3); }
+/* la rangée des sites collée en haut : un peu d'air sous les pilules, la carte qui défile ne les touche pas */
+.sm-ecran[data-s4-ecran] .n-fsc-colle { padding-bottom: 10px; }
 .sm-ecran[data-s4-ecran] .s4-apercu .s4-plus { margin: 0 0 0 2px; height: 24px; line-height: 24px; align-self: flex-start; }
 /* portant : la tringle en haut, un crochet par place, la paire pendue dessous */
 .sm-ecran[data-s4-ecran] .is-portant > .s4-rail-barre { position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 3px; background: linear-gradient(var(--n-encre-3), var(--n-encre-2)); opacity: .75; }

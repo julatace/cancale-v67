@@ -156,7 +156,7 @@ function Apercu({ s, m, r }) {
                 ? <span className="s4-vig" data-s4-vignette={a.cle || num} data-s4-sans-photo={a.photo ? undefined : ''}><Photo src={a.photo} cote={24} Icon={s.Icon}/></span>
                 : <span className={'s4-vig ' + (etat === 'libre' ? 's4-vig-libre' : 's4-vig-hors')}/>}
               {forme === 'etagere' ? <span className="s4-planche-seg"/> : null}
-              <span className="s4-mini-n">{num ? <Plaque numero={num} doublon={!!a.double} className="s4-plaque-mini"/> : null}</span>
+              <span className="s4-mini-n">{num ? <Plaque numero={num} doublon={!!a.double} className="s4-plaque-mini"/> : etat === 'libre' ? <span className="s4-mini-libre">{tr('s4.libre')}</span> : null}</span>
             </span>);
         })}
         {reste ? <span className="s4-plus" data-s4-plus-txt="">+{nombre(reste)}</span> : null}
