@@ -1,0 +1,302 @@
+// Banc : LE STOCK À 400, 656 ET 2 000 PAIRES (8 déc. 2026, lot stock-400) — données INVENTÉES (dépôt public).
+//
+// Julien (8 déc.) : « Dans stock tu peux faire mieux, plus visuel », « ça bug juste », et sur la maquette (stock-400.png) :
+// « imagine une personne qui a 400 articles ». La page validée : la LISTE DES RANGEMENTS (gauche de la maquette) — chaque
+// rangement sur une rangée : nom · pièce, occupé/places, la plaque de ses N° (du plus petit au plus grand), une bande de
+// 7 photos et « +N », une barre de remplissage fine, un chevron ; trois tuiles (Paires, Places libres, Dorment) ; la
+// recherche qui saute à la paire ; « N° à réécrire » en UNE ligne d'alerte.
+//
+// Base : N paires (PAIRES=400,2000 par défaut ; 656 = sa base), rangées dans des portants de 72 places (3 barres de 24) et
+// des étagères de 60, ~4 % de places libres, ~4 % d'articles à ranger, une paire sur 9 sans photo ; les photos arrivent
+// EN RETARD (200 à 900 ms) à leur vraie taille (600 × 800). 3 N° à réécrire. Téléphone 390 × 844 tactile (iPhone 13 :
+// WebKit si `NAVIGATEUR=webkit`, sinon Chromium freiné 4× — le processeur d'un téléphone), sombre et clair ; 1512 souris.
+//   R  la liste des rangements : une rangée par meuble, son « occupé/places », sa plaque de N° (min–max), au plus 7 photos
+//      à TAILLE FIXE + « +N » exact, sa barre de remplissage, sa tuile neutre pour une paire sans photo ;
+//   T  les trois tuiles : Paires, Places libres (somme des places libres des meubles), Dorment (la publication, sinon « — ») ;
+//   C1 aucun décalage de mise en page (CLS < 0,01 où le navigateur le mesure ; et image par image, les rangées visibles ne
+//      bougent pas de plus d'1 px pendant que les photos arrivent) ;
+//   C2 aucune tâche longue de plus de 200 ms PENDANT le défilement (observateur `longtask` où il existe ; et le plus long
+//      écart entre deux images) ; les images par seconde sont rapportées ;
+//   C3 aucun défilement de côté ;
+//   C4 chaque cible au doigt de l'écran fait 44 px au moins (rangées, pilules, recherche, scan, ronds du titre) ;
+//   C5 le rangement ouvert : une place LIBRE ne porte aucun N° ;
+//   C6 la recherche d'un N° saute à SA paire : son rangement ouvert, SA case visée à l'écran ;
+//   C7 « N° à réécrire » : UNE ligne (≤ 64 px de haut) ;
+//   Q  aucune erreur de page ; l'affichage ne change ni une case ni un N°.
+// Rouge sur le build d'avant (aucune liste des rangements ; à 2 000 paires l'étagère en photos dessine tout).
+// Lancer : npm run build && node scripts/bancs/stock-400.cjs   ·   PAIRES=656 · LARGEURS=390 · SHOT=<dossier> · REPRO=1
+// (REPRO=1 : seulement la mesure de vitesse sur l'écran par défaut, pour reproduire « ça bug » sur n'importe quel build).
+'use strict';
+const path = require('path');
+const fs = require('fs'), http = require('http'), zlib = require('zlib');
+const RACINE = path.join(__dirname, '..', '..');
+const pw = require(path.join(RACINE, 'node_modules', 'playwright'));
+const { metaVersData } = require('./_meta.cjs');
+const NAVIGATEUR = String(process.env.NAVIGATEUR || 'chromium').toLowerCase();
+const DIST = path.resolve(process.argv[2] || process.env.BANC_DIST || path.join(RACINE, 'dist'));
+const CHROMIUM = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium';
+const PAIRES = String(process.env.PAIRES || '400,2000').split(',').map(Number).filter((n) => n > 0);
+const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Number);
+const REPRO = process.env.REPRO === '1';
+const SHOT = process.env.SHOT ? path.resolve(process.env.SHOT) : '';
+const FREIN = Number(process.env.FREIN || 4);
+const AUJ = Date.now(), J = 86400000;
+const iso = (t) => new Date(t).toISOString();
+
+// ── Une photo 600 × 800 (PNG uni, fabriqué ici), six teintes ──
+function png(w, h, rgb) {
+  const crcT = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
+  const crc = (b) => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const bloc = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const ligne = Buffer.alloc(1 + w * 3); for (let x = 0; x < w; x++) { ligne[1 + x * 3] = rgb[0]; ligne[2 + x * 3] = rgb[1]; ligne[3 + x * 3] = rgb[2]; }
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ihdr), bloc('IDAT', zlib.deflateSync(Buffer.concat(Array.from({ length: h }, () => ligne)))), bloc('IEND', Buffer.alloc(0))]);
+}
+const TEINTES = [[120, 128, 140], [170, 60, 50], [60, 120, 80], [200, 190, 160], [40, 40, 46], [90, 110, 170]].map((c) => png(600, 800, c));
+
+// ── La base : N paires, des portants de 72 et des étagères de 60 ──
+const MODELES = ['Adidas Spezial', 'Salomon XT-6', 'Nike Sacai', 'Veste Ralph Lauren', 'Adidas Handball', 'Nike SB Dunk', 'New Balance 550', 'Asics Gel-1130'];
+function fabriquer(N) {
+  const meubles = []; const slots = {}; const numeros = {}; const items = [];
+  const portants = Math.ceil(N * 0.55 / 72);
+  let k = 0;
+  const lieux = ['entrée', 'fenêtre', 'bureau', 'garage', 'placard', 'cave'];
+  const aRanger = new Set(); for (let n = 1; n <= N; n++) if (n % 25 === 7) aRanger.add(n);
+  const aPlacer = []; for (let n = 1; n <= N; n++) if (!aRanger.has(n)) aPlacer.push(n);
+  while (aPlacer.length) {
+    const portant = meubles.length < portants;
+    const m = portant ? { id: 'm' + meubles.length, name: 'Portant ' + String.fromCharCode(65 + meubles.length), cols: 24, rows: 3, type: 'portant' }
+      : { id: 'm' + meubles.length, name: 'Étagère ' + (meubles.length - portants + 1), cols: 10, rows: 6, type: 'etagere' };
+    m.piece = lieux[meubles.length % lieux.length];
+    meubles.push(m);
+    const T = m.cols * m.rows;
+    for (let i = 0; i < T && aPlacer.length; i++) {
+      if ((i * 7 + meubles.length) % 26 === 5) continue;   // ~4 % de places libres, au milieu
+      const n = aPlacer.shift(); slots[String(n)] = { m: m.id, i };
+    }
+    k++;
+  }
+  for (let n = 1; n <= N; n++) {
+    const id = 900000 + n; const t = MODELES[n % MODELES.length] + ' ' + (38 + (n % 9));
+    const photo = n % 9 === 4 ? null : `http://localhost:PORT/ph/${n % 6}.png?n=${n}`;
+    numeros[String(id)] = { numero: String(n), title: t, accountId: '111', numberedAt: iso(AUJ - 20 * J), photo };
+    items.push({ id, title: t, is_closed: false, is_hidden: false, is_draft: false, price: { amount: '40.0', currency_code: 'EUR' }, photo: photo ? { url: photo } : null, description: '' });
+  }
+  const main = {
+    vinted_annonce_numeros: numeros, vinted_used_numeros: Object.keys(slots).concat([...aRanger].map(String)),
+    vrm_meubles: meubles, vrm_slots: slots, vrm_je_vends: { choix: 'sneakers' },
+    vrm_numerotation: { archive: 'B', version: 2, coupure: '2026-10-09T00:00:00Z' },
+    vrm_paires_dorment: { n: Math.round(N * 0.09), total: N, datesKnown: N, at: AUJ },
+    vrm_numeros_a_ecrire: { v: 1, items: [{ numero: '3', id: 900003 }, { numero: '12', id: 900012 }, { numero: '40', id: 900040 }] },
+  };
+  return { main, items, meubles, slots, N };
+}
+
+let ko = 0;
+const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
+const serveur = (dist) => http.createServer((q, r) => {
+  const u = decodeURIComponent(q.url.split('?')[0]);
+  const ph = /^\/ph\/(\d)\.png$/.exec(u);
+  if (ph) { const n = Number((/[?&]n=(\d+)/.exec(q.url) || [])[1] || 0); return setTimeout(() => { r.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }); r.end(TEINTES[Number(ph[1])]); }, 200 + (n * 37) % 700); }
+  let f = u; if (f === '/' || !path.extname(f)) f = '/index.html';
+  const p = path.join(dist, f);
+  if (!p.startsWith(dist) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r);
+});
+const projette = (row, sel) => {
+  if (!sel || sel === '*') return row;
+  const out = {};
+  for (const part of sel.split(',')) {
+    const m = /^(?:([^:]+):)?(.+)$/.exec(part.trim()); if (!m) continue;
+    const src = m[2], alias = m[1] || src.split(/->>|->/).pop();
+    if (src === 'id') { out[alias] = row.id; continue; }
+    if (src === 'data') { out[alias] = row.data; continue; }
+    let v = row.data; for (const seg of src.replace(/^data(->>|->)/, '').split(/->>|->/)) v = v == null ? null : v[seg];
+    out[alias] = v == null ? null : (/->>[^>]*$/.test(src) ? (typeof v === 'object' ? JSON.stringify(v) : String(v)) : v);
+  }
+  return out;
+};
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, POST, PATCH, PUT, DELETE, HEAD, OPTIONS', 'access-control-expose-headers': '*' };
+
+// ── Dans la page, avant tout script : décalages, tâches longues, images ──
+function sonde() {
+  const S = window.__s4 = { shifts: [], longues: [], defile: false, ecarts: [], images: 0, t0: 0 };
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ v: e.value, t: Math.round(e.startTime), src: (e.sources || []).slice(0, 2).map((s) => { const n = s.node; const el = n && (n.nodeType === 1 ? n : n.parentElement); return el ? el.localName + '.' + String(el.className || '').split(' ')[0] + ' ' + Math.round(s.previousRect.y) + '→' + Math.round(s.currentRect.y) : '?'; }) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) S.longues.push({ d: Math.round(e.duration), t: Math.round(e.startTime), defile: S.defile }); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
+  let prec = 0;
+  const tour = (t) => { if (S.defile) { if (prec) S.ecarts.push(t - prec); S.images++; } prec = t; requestAnimationFrame(tour); };
+  requestAnimationFrame(tour);
+}
+
+async function ouvrir(b, port, base, { W, clair }) {
+  const tel = W < 700;
+  const ctx = await b.newContext({ viewport: tel ? { width: W, height: 844 } : { width: W, height: 945 }, ...(tel ? { isMobile: NAVIGATEUR !== 'webkit' || true, hasTouch: true } : {}), deviceScaleFactor: tel ? 3 : 1, locale: 'fr-FR' });
+  const pg = await ctx.newPage();
+  const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  const ROWS = [
+    { id: 'main', data: base.main },
+    { id: 'harvest_111_listings', data: { capturedAt: iso(AUJ - 3600e3), nItems: base.items.length, payload: { items: base.items.map((it) => (it.photo ? { ...it, photo: { url: it.photo.url.replace('PORT', port) } } : it)) } } },
+    { id: 'harvest_111_orders_sold', data: { capturedAt: iso(AUJ - 3600e3), payload: { my_orders: [] } } },
+  ];
+  ROWS[0].data = JSON.parse(JSON.stringify(base.main).replace(/localhost:PORT/g, 'localhost:' + port));
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
+  await pg.route('**/rest/v1/**', (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const u = decodeURIComponent(metaVersData(req.url()));
+    const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(d) });
+    if (req.method() !== 'GET') return j([]);
+    if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: CORS, body: '{"m":1}' });
+    if (/\/rest\/v1\/vinted_accounts/.test(u)) return j([{ id: 1, vinted_user_id: '111', login: 'compte_banc', domain: 'www.vinted.fr', created_at: iso(AUJ), updated_at: iso(AUJ) }]);
+    const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
+    const forme = (r) => (sel && !/^id,data$|^data$/.test(sel) ? projette(r, sel) : { ...r, updated_at: iso(AUJ) });
+    const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+    if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/^"|"$/g, '')); return j(ROWS.filter((r) => ids.includes(r.id)).map(forme)); }
+    const eq = /id=eq\.([^&]*)/.exec(u);
+    if (eq) return j(ROWS.filter((r) => r.id === eq[1]).map(forme));
+    const lk = /id=like\.([^&]*)/.exec(u);
+    if (lk) { const re = new RegExp('^' + lk[1].replace(/\\/g, '').replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(ROWS.filter((r) => re.test(r.id)).map(forme)); }
+    return j([]);
+  });
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: /mode=abonnement/.test(r.request().url()) ? JSON.stringify({ ok: true, actif: true, acces: true, statut: 'active', configure: false, obligatoire: false }) : '{"pret":true}' }));
+  await pg.addInitScript(sonde);
+  await pg.addInitScript(({ m, clair }) => { try {
+    if (sessionStorage.getItem('banc_pose')) return; sessionStorage.setItem('banc_pose', '1');
+    localStorage.setItem('vrm_acces_direct', '1'); for (const k in m) localStorage.setItem(k, JSON.stringify(m[k]));
+    if (clair) localStorage.setItem('vrm_apparence', JSON.stringify('clair')); else { localStorage.removeItem('vrm_apparence'); localStorage.removeItem('vinted_dark'); }
+    localStorage.setItem('vrm_design_v2', '1'); localStorage.setItem('vrm_banc_dom_ancien', '');
+    localStorage.setItem('vrm_stock_bulles_vues', '1'); localStorage.setItem('vrm_stock_installation_vue', '1');
+  } catch (_) {} }, { m: ROWS[0].data, clair });
+  if (tel && NAVIGATEUR === 'chromium' && FREIN > 1) { try { const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: FREIN }); } catch (_) {} }
+  await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
+  return { ctx, pg, errs, tel };
+}
+
+// Les rangées visibles (rangements, sinon tout bloc de l'écran Stock) : leur place, image par image.
+const releve = (pg) => pg.evaluate(() => {
+  const els = [...document.querySelectorAll('[data-s4-rangement], .et-meuble, .sm-tuile, [data-sr-ligne]')].slice(0, 60);
+  return els.map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('data-s4-rangement') || e.getAttribute('data-et-meuble') || e.getAttribute('data-sm-tuile') || e.getAttribute('data-sr-ligne') || '?', Math.round(r.top + scrollY), Math.round(r.height), Math.round(r.width)]; });
+});
+
+async function defiler(pg, tel) {
+  await pg.evaluate(() => { window.__s4.defile = true; window.__s4.ecarts = []; window.__s4.images = 0; window.__s4.t0 = performance.now(); });
+  const H = await pg.evaluate(() => document.documentElement.scrollHeight);
+  const pas = 12; const t0 = Date.now();
+  for (let k = 0; k < pas; k++) {
+    if (tel) { try { await pg.mouse.wheel(0, 700); } catch (_) {} } else await pg.mouse.wheel(0, 700);
+    await pg.waitForTimeout(110);
+  }
+  for (let k = 0; k < pas; k++) { await pg.mouse.wheel(0, -700); await pg.waitForTimeout(90); }
+  await pg.waitForTimeout(300);
+  const r = await pg.evaluate(() => { const S = window.__s4; S.defile = false; const d = performance.now() - S.t0; return { images: S.images, duree: Math.round(d), fps: Math.round(S.images / (d / 1000)), ecartMax: Math.round(Math.max(0, ...S.ecarts)), longues: S.longues.filter((x) => x.defile).map((x) => x.d) }; });
+  return { ...r, H, ms: Date.now() - t0 };
+}
+
+(async () => {
+  const srv = serveur(DIST); const port = await new Promise((ok) => srv.listen(Number(process.env.BANC_PORT) || 0, () => ok(srv.address().port)));
+  const b = NAVIGATEUR === 'webkit' ? await pw.webkit.launch({}) : await pw.chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  if (SHOT) fs.mkdirSync(SHOT, { recursive: true });
+  console.log(`moteur : ${NAVIGATEUR}${NAVIGATEUR === 'chromium' ? ` (390 px freiné ${FREIN}×)` : ''} · dist : ${DIST}`);
+  try {
+    for (const N of PAIRES) {
+      const base = fabriquer(N);
+      const essais = [];
+      for (const W of LARGEURS) { essais.push({ W, clair: false }); if (W < 700 && !REPRO) essais.push({ W, clair: true }); }
+      for (const { W, clair } of essais) {
+        const T = `${N} paires · ${W} ${clair ? 'clair' : 'sombre'}`;
+        const r = await ouvrir(b, port, base, { W, clair }); const pg = r.pg;
+        const ls = (k) => pg.evaluate((k) => localStorage.getItem(k), k);
+        const slots0 = await ls('vrm_slots'), num0 = await ls('vinted_annonce_numeros');
+        const t0 = Date.now();
+        await pg.waitForSelector('[data-s4-rangement], .et-meuble, .sm-tuile', { timeout: 60000 }).catch(() => {});
+        const pret = Date.now() - t0;
+        // C1 · image par image pendant que les photos arrivent (sans défiler)
+        const premiers = await releve(pg);
+        await pg.waitForTimeout(2500);
+        const apres = await releve(pg);
+        const bouges = premiers.filter(([id, y, h, w]) => { const a = apres.find((x) => x[0] === id); return a && (Math.abs(a[1] - y) > 1 || Math.abs(a[2] - h) > 1 || Math.abs(a[3] - w) > 1); });
+        const cls0 = await pg.evaluate(() => window.__s4.shifts.reduce((s, x) => s + x.v, 0));
+        // C2 · le défilement
+        const d = await defiler(pg, r.tel);
+        const cls = await pg.evaluate(() => ({ v: window.__s4.shifts.reduce((s, x) => s + x.v, 0), src: window.__s4.shifts.slice(-4) }));
+        const longuesTout = await pg.evaluate(() => window.__s4.longues.map((x) => x.d));
+        console.log(`   ${T} : prêt ${pret} ms · ${d.fps} img/s au défilement · écart max ${d.ecartMax} ms · tâches longues au défilement ${JSON.stringify(d.longues)} · toutes : max ${Math.max(0, ...longuesTout)} ms (${longuesTout.length}) · CLS ${cls.v.toFixed(4)} · page ${d.H} px · nœuds ${await pg.evaluate(() => document.getElementsByTagName('*').length)}`);
+        if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-haut.png`) }).catch(() => {});
+        dit(cls.v < 0.01 && bouges.length === 0, `${T} : C1 — aucun décalage (CLS, et rangées image par image)`, JSON.stringify({ cls: +cls.v.toFixed(4), cls0: +cls0.toFixed(4), bouges: bouges.slice(0, 3), src: cls.v >= 0.01 ? cls.src : undefined }));
+        dit(d.longues.every((x) => x <= 200) && d.ecartMax <= 200, `${T} : C2 — aucune tâche de plus de 200 ms pendant le défilement`, JSON.stringify({ longues: d.longues, ecartMax: d.ecartMax, fps: d.fps }));
+        const q = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
+        dit(q.sw <= q.iw, `${T} : C3 — aucun défilement de côté`, JSON.stringify(q));
+        if (REPRO) { await r.ctx.close(); continue; }
+
+        // R · la liste des rangements
+        await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(200);
+        const R = await pg.evaluate(() => [...document.querySelectorAll('[data-s4-rangement]')].map((e) => {
+          const vig = [...e.querySelectorAll('[data-s4-vignette]')];
+          return { id: e.getAttribute('data-s4-rangement'), occ: e.getAttribute('data-s4-occ'), plaque: (e.querySelector('[data-s4-plaque]') || {}).textContent || '', nums: e.getAttribute('data-s4-nums'),
+            vig: vig.length, sans: vig.filter((v) => v.hasAttribute('data-s4-sans-photo')).length, fixes: vig.every((v) => { const r = v.getBoundingClientRect(); return Math.round(r.width) === Math.round(r.height) && r.width >= 24; }),
+            imgsTaille: [...e.querySelectorAll('[data-s4-vignette] img')].every((i) => i.getAttribute('width') && i.getAttribute('height') && i.getAttribute('loading') === 'lazy'),
+            plus: e.getAttribute('data-s4-plus'), plusTxt: ((e.querySelector('[data-s4-plus-txt]') || {}).textContent || '').trim(), barre: !!e.querySelector('[data-s4-barre]'), chevron: !!e.querySelector('[data-s4-chevron]') };
+        }));
+        // L'attendu, recalculé ici depuis la base (le N° le plus petit et le plus grand de chaque meuble, ses articles, ses places).
+        const att = base.meubles.map((m) => {
+          const ns = Object.entries(base.slots).filter(([, s]) => s.m === m.id).map(([n]) => Number(n)).sort((a, b) => a - b);
+          return { id: m.id, occ: ns.length + '/' + m.cols * m.rows, plaque: ns.length ? (ns[0] === ns[ns.length - 1] ? String(ns[0]) : ns[0] + '–' + ns[ns.length - 1]) : '', n: ns.length, sans: ns.slice(0, 7).filter((n) => n % 9 === 4).length };
+        });
+        const ecarts = att.filter((a) => { const x = R.find((y) => y.id === a.id); return !x || x.occ !== a.occ || !x.plaque.includes(a.plaque) || x.vig !== Math.min(7, a.n) || x.sans !== a.sans || Number(x.plus || 0) !== Math.max(0, a.n - 7) || (a.n > 7 && x.plusTxt !== '+' + (a.n - 7)) || !x.barre || !x.chevron || !x.fixes || !x.imgsTaille; });
+        dit(R.length === base.meubles.length && ecarts.length === 0, `${T} : R — une rangée par rangement : occupé/places, plaque min–max, 7 photos à taille fixe + « +N », tuile neutre sans photo, barre, chevron`,
+          JSON.stringify({ n: R.length, attendu: base.meubles.length, ecarts: ecarts.slice(0, 2).map((a) => ({ a, vu: R.find((y) => y.id === a.id) })) }));
+        // T · les tuiles
+        const libresAtt = base.meubles.reduce((s, m) => s + m.cols * m.rows, 0) - Object.keys(base.slots).length;
+        const Tu = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-s4-tuile]')].map((e) => [e.getAttribute('data-s4-tuile'), e.getAttribute('data-s4-n')])));
+        dit(Tu.libres === String(libresAtt) && Tu.dorment === String(base.main.vrm_paires_dorment.n) && Tu.paires != null, `${T} : T — Paires, Places libres (${libresAtt}), Dorment (la publication)`, JSON.stringify(Tu));
+        // C4 · les cibles
+        const petites = await pg.evaluate(() => {
+          const el = document.querySelector('[data-s4-ecran]'); if (!el) return ['écran absent'];
+          return [...el.querySelectorAll('button, input, [role="button"], a[href]')].filter((x) => { const r = x.getBoundingClientRect(); const s = getComputedStyle(x); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && r.top < innerHeight * 3 && !x.closest('[data-s4-hors-cible]'); })
+            .map((x) => { const r = x.getBoundingClientRect(); return [x.getAttribute('aria-label') || x.textContent.trim().slice(0, 20) || x.className, Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => w < 44 || h < 44);
+        });
+        dit(petites.length === 0, `${T} : C4 — chaque cible fait 44 px au moins`, JSON.stringify(petites.slice(0, 5)));
+        // C7 · « N° à réécrire » en une ligne
+        const ne = await pg.evaluate(() => { const e = document.querySelector('[data-s4-a-reecrire]'); if (!e) return null; const r = e.getBoundingClientRect(); return { h: Math.round(r.height), n: e.getAttribute('data-s4-a-reecrire') }; });
+        dit(ne && ne.h <= 64 && ne.n === '3', `${T} : C7 — « N° à réécrire » : une ligne d'alerte`, JSON.stringify(ne));
+        if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-stock.png`) }).catch(() => {});
+        // C5 · le rangement ouvert : une place libre sans N°
+        const m0 = base.meubles[0];
+        const ligne = pg.locator(`[data-s4-rangement="${m0.id}"]`).first();
+        try { if (r.tel) await ligne.tap({ timeout: 5000 }); else await ligne.click({ timeout: 5000 }); } catch (_) {}
+        await pg.waitForSelector(`[data-sm-zoom="${m0.id}"]`, { timeout: 8000 }).catch(() => {});
+        await pg.waitForTimeout(600);
+        const lib = await pg.evaluate((id) => {
+          const z = document.querySelector(`[data-sm-zoom="${id}"]`); if (!z) return null;
+          const libres = [...z.querySelectorAll('[data-sm-cintre-libre], .sm-case:not([data-case-num]), [data-et-reste], .et-place.is-libre')];
+          return { n: libres.length, avecN: libres.filter((e) => /\d/.test(e.textContent || '') || e.querySelector('.n-plaque, .sm-n')).length };
+        }, m0.id);
+        dit(lib && lib.n > 0 && lib.avecN === 0, `${T} : C5 — le rangement ouvert : ses places libres ne portent aucun N°`, JSON.stringify(lib));
+        if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-ouvert.png`) }).catch(() => {});
+        // C6 · la recherche saute à la paire : un N° du dernier meuble
+        const mz = base.meubles[base.meubles.length - 1];
+        const cible = Object.entries(base.slots).filter(([, s]) => s.m === mz.id).map(([n]) => n)[3];
+        await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
+        await pg.waitForSelector('[data-sr-cherche]', { timeout: 30000 }).catch(() => {});
+        await pg.waitForSelector('[data-s4-rangement], .et-meuble', { timeout: 30000 }).catch(() => {});
+        await pg.fill('[data-sr-cherche]', cible).catch(() => {});
+        await pg.press('[data-sr-cherche]', 'Enter').catch(() => {});
+        await pg.waitForTimeout(1200);
+        const saut = await pg.evaluate(({ id, i }) => {
+          const z = document.querySelector(`[data-sm-zoom="${id}"]`);
+          const c = document.querySelector(`[data-sm-case="${id}:${i}"]`);
+          const r = c && c.getBoundingClientRect();
+          return { ouvert: !!z, vise: !!(c && (c.getAttribute('data-vise') != null || c.matches('[data-sm-vise], .is-vise') || c.querySelector('[data-sm-vise]'))), visible: !!(r && r.bottom > 0 && r.top < innerHeight) };
+        }, { id: mz.id, i: base.slots[cible].i });
+        dit(saut.ouvert && saut.visible, `${T} : C6 — chercher N°${cible} ouvre ${mz.name} sur SA case, à l'écran`, JSON.stringify(saut));
+        if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-cherche.png`) }).catch(() => {});
+        dit(!r.errs.length, `${T} : Q — aucune erreur de page`, JSON.stringify(r.errs.slice(0, 2)));
+        dit(await ls('vrm_slots') === slots0 && await ls('vinted_annonce_numeros') === num0, `${T} : Q — l'affichage ne change ni une case ni un N°`, '');
+        await r.ctx.close();
+      }
+    }
+  } finally { await b.close(); srv.close(); }
+  console.log(ko ? `\n${ko} rouge(s)` : '\nstock-400 : tout est vert');
+  process.exit(ko ? 1 : 0);
+})();
