@@ -280,6 +280,17 @@ function juger({ W, sombre, onglet }) {
     for (const t of main.querySelectorAll('.n-v3-tuiles')) { if (!vis(t)) continue;
       const h = [...t.children].filter(vis).map((x) => Math.round(x.getBoundingClientRect().height)); if (h.length > 1 && Math.max(...h) - Math.min(...h) > 1) out.hauteurs.push(`${nom(t)} tuiles ${Math.min(...h)}–${Math.max(...h)}`); }
   }
+  // V12 · le fond de la PAGE suit le thème choisi (clair ⇒ clair, sombre ⇒ sombre), en bas de l'écran et sur ses deux côtés
+  out.theme = [];
+  for (const [x, y] of [[innerWidth * 0.6, innerHeight - 24], [innerWidth - 24, innerHeight / 2], [12, innerHeight / 2]]) {
+    let fond = null;
+    for (const e of document.elementsFromPoint(x, y)) { const c = rgba(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) { fond = c; break; } }
+    if (!fond) fond = rgba(getComputedStyle(document.body).backgroundColor) || rgba(getComputedStyle(document.documentElement).backgroundColor);
+    const L = fond ? lum(fond) : null;
+    if (L == null || (sombre ? L > 0.2 : L < 0.5)) out.theme.push(`fond (${Math.round(x)},${Math.round(y)}) ${fond ? `rgb(${Math.round(fond.r)},${Math.round(fond.g)},${Math.round(fond.b)})` : 'aucun'} en ${sombre ? 'sombre' : 'clair'}`);
+  }
+  const attendu = sombre ? 'dark' : 'light';
+  for (const v of (window.__v3 && window.__v3.themes) || []) if (v !== attendu) out.theme.push(`la racine a porté data-theme="${v}" (attendu ${attendu})`);
   function HAUT_RENDU() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }
   function BAS_RENDU() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }
   return out;
@@ -352,7 +363,7 @@ async function allerRetirer(pg) {
           ['V9 une alerte = une ligne, aucun long paragraphe', r.alerte],
           ['V10 rien ne sort de la gouttière de 16', r.bord],
           ['V11 rangées et tuiles régulières', r.hauteurs],
-          ['V12 le thème choisi, du premier rendu à la fin', r.theme],
+          ['V12 le thème choisi, du premier rendu à la fin', r.theme || ['non mesuré']],
         ];
         for (const [quoi, l] of lignes) {
           const u = [...new Set(l)];
