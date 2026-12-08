@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.578.0';
+const CODE_VERSION = '5.579.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -20857,7 +20857,7 @@ async function marquerOngletTravail(tabId, raison) {
       let h = document.getElementById('vrm-travail');
       if (!h) {
         h = document.createElement('div'); h.id = 'vrm-travail';
-        h.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;display:block;';
+        h.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483645;display:block;';   // 5.579 (`panneaulibre`) : SOUS le panneau VRM (2147483646) et l'écran d'action (2147483647), au-dessus de Vinted
         const o = h.attachShadow({ mode: 'open' });
         o.innerHTML = '<style>:host{all:initial}.v{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgb(12 16 22/.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:400 15px/1.4 -apple-system,system-ui,sans-serif;color:#fff;cursor:default;user-select:none}'
           + '.b{max-width:440px;width:100%;background:#16181d;border-radius:18px;padding:22px 20px;box-shadow:0 20px 60px rgb(0 0 0/.45);text-align:center}.b h1{margin:0 0 8px;font:700 19px/1.3 -apple-system,system-ui,sans-serif}.b p{margin:0 0 8px;color:#c9ced6}.b p[data-raison]{color:#ffd28a}.b p[data-raison=""]{display:none}'
@@ -20867,12 +20867,15 @@ async function marquerOngletTravail(tabId, raison) {
         o.querySelector('[data-arreter]').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget; b.disabled = true; try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter' }, () => { void chrome.runtime.lastError; b.textContent = T('f6_arrete', 'Arrêté'); }); } catch (_) {} });
         // Les gestes de la personne (isTrusted) sont retenus partout sauf sur le bouton du voile ; ceux de VRM passent.
         const dansVoile = (ev) => { try { return ev.composedPath().includes(h); } catch (_) { return false; } };
-        const retenir = (ev) => { if (!ev.isTrusted || h.hidden) return; if (dansVoile(ev) && ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'keydown', 'keyup', 'touchstart', 'touchend', 'focusin'].includes(ev.type)) return; ev.preventDefault(); ev.stopImmediatePropagation(); };
+        // 5.579 (`panneaulibre`, Julien, 8 déc. : « ne bloque pas aussi l'extension ») : le panneau, la pastille et l'écran
+        //    d'action de VRM restent touchables (leurs gestes passent par la file et les gardes du fond) ; seul Vinted est retenu.
+        const deVrm = (ev) => { try { return ev.composedPath().some((n) => n && n !== h && n.nodeType === 1 && (n.id === 'vrm-badge' || n.id === 'vrm-action' || n.id === 'vrm-appris' || (n.hasAttribute && n.hasAttribute('data-vrm-hote')))); } catch (_) { return false; } };
+        const retenir = (ev) => { if (!ev.isTrusted || h.hidden || !h.isConnected) return;   /* 5.579 : voile retiré (SON arrêt, onglet à lui) ⇒ plus rien de retenu */ if (deVrm(ev)) return; if (dansVoile(ev) && ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'keydown', 'keyup', 'touchstart', 'touchend', 'focusin'].includes(ev.type)) return; ev.preventDefault(); ev.stopImmediatePropagation(); };
         for (const t of ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'keydown', 'keyup', 'keypress', 'wheel', 'touchstart', 'touchmove', 'touchend', 'paste', 'drop', 'dragstart']) window.addEventListener(t, retenir, { capture: true, passive: false });
         try { document.documentElement.style.setProperty('overflow', 'hidden', 'important'); } catch (_) {}
         // Une VRAIE vérification affichée : le voile s'écarte le temps de la faire, puis revient.
         const SEL = 'iframe[src*="captcha-delivery"], iframe[src*="datadome"], #datadome-captcha, iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare"]';
-        setInterval(() => { let v = false; try { v = typeof vrmVerifVisible === 'function' && !!vrmVerifVisible(SEL); } catch (_) { v = false; } if (h.getAttribute('data-apprendre') === '1') v = true;   /* 5.433 : VRM apprend un bouton de SON clic */ if (h.hidden !== v) { h.hidden = v; h.style.display = v ? 'none' : 'block'; try { document.documentElement.style.setProperty('overflow', v ? '' : 'hidden', v ? '' : 'important'); } catch (_) {} } }, 800);
+        setInterval(() => { if (!h.isConnected) return; let v = false; try { v = typeof vrmVerifVisible === 'function' && !!vrmVerifVisible(SEL); } catch (_) { v = false; } if (h.getAttribute('data-apprendre') === '1') v = true;   /* 5.433 : VRM apprend un bouton de SON clic */ if (h.hidden !== v) { h.hidden = v; h.style.display = v ? 'none' : 'block'; try { document.documentElement.style.setProperty('overflow', v ? '' : 'hidden', v ? '' : 'important'); } catch (_) {} } }, 800);
       }
       const o = h.shadowRoot;
       o.querySelector('[data-titre]').textContent = T('f6_travail_voile', 'Cet onglet exécute vos tâches');
@@ -21009,6 +21012,11 @@ async function ouvrirOngletTravail(acc, uid, opts = {}) {
 async function ongletTravailVinted(acc, uid, opts = {}) {
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
   let mem = null; try { mem = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { mem = null; }
+  // 5.579 (`arretferme`) : juste après SON arrêt, aucun moteur ne rouvre d'onglet de travail ; SA série relancée (`serie: false`) oui.
+  if (mem && Number(mem.arretParLui) > 0 && opts.serie !== false && Date.now() - Number(mem.arretParLui) < TRAVAIL_SERIE_MS) { noterDiag('travail_arret_pas_rouvert'); return { refus: 'travail-ferme' }; }
+  // SA série relancée lève SON arrêt : les tours suivants de CETTE série (sans `serie: false`) retrouvent leur onglet
+  //    (`audit-favoris-marche` M4 : « Envoyer » après l'arrêt part, à chaque fois).
+  if (mem && Number(mem.arretParLui) > 0 && opts.serie === false) { mem = await majOngletTravail((m) => (m && Number(m.arretParLui) > 0 ? { ...m, arretParLui: 0 } : null)); }
   // 5.568 : l'onglet de travail est remis en état AVANT de chercher la page du compte — adopté, il peut être son SEUL onglet
   //    vinted.fr (déchargé ou parti ailleurs, `pageVintedPour` dirait « aucun onglet » alors que le sien est là).
   let t = null;
@@ -21050,6 +21058,48 @@ async function ongletTravailVinted(acc, uid, opts = {}) {
     }
   }
   return ouvrirOngletTravail(acc, uid, opts);
+}
+// ══ 5.579 (`arretferme`, Julien, 8 déc. : « quand j'ai fait les messages aux favoris et que je mets arrêter, l'onglet ne part
+//  pas, je veux que ce soit le cas ») — SON ARRÊT FERME L'ONGLET DE TRAVAIL ════════════════════════════════════════════════
+//  Tous ses arrêts (« Tout arrêter » du voile, « Arrêter » du panneau ou de l'écran plein, l'arrêt des favoris depuis l'app)
+//  passent par `finirActionEnCours('arret')`, qui appelle ceci :
+//   1. le mémo dit tout de suite « fermé par lui » (`arretParLui`, `fermeAt`, `perduAt` effacé) : `travailtenu` ne le
+//      rouvrira pas, ne le rechargera pas, ne le ramènera pas ;
+//   2. la requête EN VOL n'est jamais coupée : on attend la fin du tour des favoris (`_favorisCarteEnVol`) et de tout geste
+//      qui tient l'onglet (`occupe`) — son résultat est noté comme d'habitude (« envoyé » seulement relu) ;
+//   3. puis : l'onglet que VRM a OUVERT est fermé ; un onglet À LUI (adopté) n'est jamais fermé, seulement déverrouillé.
+//  Pendant `TRAVAIL_SERIE_MS` après son arrêt, aucun moteur automatique n'ouvre un nouvel onglet de travail
+//  (`ongletTravailVinted`) ; une série qu'il relance lui-même (`serie: false`) en ouvre un, comme avant.
+const ARRET_ATTENTE_MAX_MS = 5 * 60000;
+let _arretFermeP = null;
+function fermerTravailApresArret() {
+  if (_arretFermeP) return _arretFermeP;
+  _arretFermeP = (async () => {
+    let m0 = null; try { m0 = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m0 = null; }
+    if (!m0 || m0.tabId == null) return { rien: true };
+    const tabId = m0.tabId, arret = Date.now();
+    await majOngletTravail((m) => (m && m.tabId === tabId ? { ...m, arretParLui: arret, fermeAt: arret, fermeDit: arret, perduAt: 0 } : null));
+    const fin = Date.now() + ARRET_ATTENTE_MAX_MS;
+    for (;;) {
+      let m = null; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m = null; }
+      const occupe = !!(m && Number(m.occupe) > 0 && Date.now() - Number(m.occupe) < TRAVAIL_OCCUPE_MS);
+      if ((!_favorisCarteEnVol && !occupe) || Date.now() > fin) break;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    let m = null; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m = null; }
+    if (!m || m.tabId !== tabId || Number(m.arretParLui) !== arret) return { rien: true };   // SA série relancée (arrêt levé) ou remplacé entre-temps (une série qu'il a relancée) : on n'y touche pas
+    await tenirOngletTravail(tabId, false);
+    await majOngletTravail(() => ({ tabId: null, uid: m.uid || '', arretParLui: arret, maj: Date.now() }));
+    if (m.adopte) {
+      try { await chrome.scripting.executeScript({ target: { tabId }, func: () => { const h = document.getElementById('vrm-travail'); if (h) h.remove(); try { document.documentElement.style.removeProperty('overflow'); } catch (_) {} try { document.title = String(document.title || '').replace(/^VRM · onglet de travail( · )?/, ''); } catch (_) {} } }); } catch (_) {}
+      noterDiag('travail_arret_deverrouille');
+      return { deverrouille: tabId };
+    }
+    try { await chrome.tabs.remove(tabId); } catch (_) {}
+    noterDiag('travail_arret_ferme');
+    return { ferme: tabId };
+  })().finally(() => { _arretFermeP = null; });
+  return _arretFermeP;
 }
 // Le n° de l'onglet change (Chrome le remplace : `onReplaced`) : le mémo SUIT, rien n'est perdu ni dit.
 try { chrome.tabs.onReplaced.addListener((ajoute, retire) => { majOngletTravail((m) => (m && m.tabId === retire ? { ...m, tabId: ajoute, anciens: [...(Array.isArray(m.anciens) ? m.anciens : []), retire].slice(-5) } : null)).then((n) => { if (n && n.tabId === ajoute) { noterDiag('travail_renumerote'); tenirOngletTravail(ajoute, true); } }).catch(() => {}); }); } catch (_) {}
@@ -27939,6 +27989,8 @@ async function battreActionEnCours(uid) {
   if (a && a.actif === true && a.uid === String(uid) && Date.now() - Number(a.maj || 0) > 20000) await poserAction(a);
 }
 async function finirActionEnCours(raison, st) {
+  // 5.579 (`arretferme`) : SON arrêt (voile, panneau, écran plein, app) ⇒ l'onglet de travail s'en va — après la requête en vol.
+  if (raison === 'arret') sansRejet(fermerTravailApresArret(), 'arretferme');
   const a = await lireActionEnCours();
   if (!a || a.actif !== true) return;
   const fi = (st && st.file) || {};
