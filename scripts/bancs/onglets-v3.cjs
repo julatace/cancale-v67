@@ -245,7 +245,7 @@ async function allerRetirer(pg) {
         // un contexte NEUF par écran : rien en cache, la lecture tenue est la première
         const contexte = tel ? { userAgent: IPHONE.userAgent, deviceScaleFactor: SHOTS ? 3 : 2 } : null;
         const o = await P.ouvrir(nav, { W, sombre, b: P.base(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: tel ? 2 : 1, contexte,
-          ls: { vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });   // l'aide « VRM sur ton écran d'accueil » déjà vue
+          ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });   // le design de l'app (sans lui, _garde-reseau sert le DOM d'avant) ; l'aide « VRM sur ton écran d'accueil » déjà vue
         if (!estWebkit && tel) { try { const s = await o.ctx.newCDPSession(o.pg); await s.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: HAUT, bottom: BAS, left: 0, right: 0 } }); } catch (e) { console.log('ℹ️ zone du haut non émulée : ' + e.message); } }
         await o.pg.addInitScript(sonde);
         // LA LECTURE TENUE : chaque lecture de app_data attend le feu vert

@@ -266,7 +266,7 @@
     border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
     color: var(--n-v3-icone) !important; overflow: visible !important; transform: none !important;
   }
-  :root body .n-v3-tete .n-barre-droite > button::after { content: '' !important; position: absolute !important; inset: -4px -3px !important; border-radius: 999px !important; }
+  :root body .n-v3-tete .n-barre-droite > button::after { content: '' !important; position: absolute !important; inset: -4px !important; border-radius: 999px !important; }   /* 44 × 44 (les zones voisines se touchent sur 1 px de chaque côté : l'écart de la v3 est 6) */
   :root body .n-v3-tete .n-barre-droite > button > .n-bouton-icone { display: grid !important; place-items: center !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: inherit !important; }
   :root body .n-v3-tete .n-barre-droite > button svg { width: 15px !important; height: 15px !important; }
   /* la photo du compte (le Menu) : la photo remplit le rond */
@@ -299,7 +299,7 @@
   :root body .n-onglets .n-onglet-icone svg { width: 23px !important; height: 23px !important; }
   :root body .n-onglets .n-onglet-libelle { font: 500 10px/12px var(--n-police) !important; color: inherit !important; letter-spacing: 0 !important; white-space: nowrap !important; }
   :root body .n-onglets .n-onglet[aria-current="page"] { color: var(--n-v3-encre) !important; }
-  :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-icone { height: 34px !important; margin: -6px 0 -2px !important; background: var(--n-v3-onglet-actif) !important; }
+  :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-icone { flex: none !important; box-sizing: border-box !important; height: 34px !important; min-height: 34px !important; margin: -6px 0 -2px !important; background: var(--n-v3-onglet-actif) !important; }
   :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-libelle, :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-icone { color: var(--n-v3-encre) !important; }
   :root body .n-onglets .n-onglet-pastille { position: absolute !important; top: -6px !important; left: 34px !important; right: auto !important; transform: none !important; padding: 1px 5px !important; min-width: 0 !important; height: auto !important; border: 2px solid var(--n-v3-fond) !important; border-radius: 99px !important; background: var(--n-v3-encre) !important; color: var(--n-v3-fond) !important; font: 700 10px/12px var(--n-police) !important; }
   :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-pastille { top: 0 !important; }
@@ -368,6 +368,24 @@
   :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="chiffres"] .n-tuile-graphe svg { width: 100% !important; height: 20px !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-action { margin-left: auto !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-action > .n-segmente[data-v3-forme="pilules"] { overflow: visible !important; padding: 0 !important; margin: 0 !important; }
+
+  /* (8 déc.) Ce que les cinq onglets montrent en plus de la v3, au dessin v3 (liste dans la PR) */
+  :root body .vrm-main:not([data-espace="autres"]) :is(.n-fsc-colle, .n-vn-colle, .n-tt-colle) { background: var(--n-v3-fond) !important; background-image: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-carte > .n-rangee { margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-carte-corps:not(:has(> .n-ccs)), :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-pied { border: 0 !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-carte-corps:has(> .n-ccs) { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; display: flex !important; flex-direction: column !important; gap: 10px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-tete > .n-tuiles-action { flex: 0 0 auto !important; margin-left: auto !important; display: flex !important; justify-content: flex-end !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-une { border: 0 !important; border-radius: 20px !important; background: var(--n-v3-heros) !important; box-shadow: var(--n-v3-heros-relief) !important; }
+  /* Le geste du jour (« Imprimer N bordereaux ») : la grande pilule de la v3 (44, rayon 999, encre) */
+  :root body .vrm-main:not([data-espace="autres"]) .n-bouton[data-n-variante="plein"] { min-height: 44px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; box-shadow: none !important; font: 600 15px/19px var(--n-police) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-bouton[data-n-variante="plein"] :is(.n-bouton-libelle, svg) { color: inherit !important; }
+  /* Ventes : « À régler N », « N sans bordereau » — des pilules à contour (32, la zone touchée à 44) */
+  :root body .vrm-main:not([data-espace="autres"]) .n-vn-raccourci .n-bouton.n-bouton { position: relative !important; min-height: 32px !important; height: 32px !important; padding: 0 12px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; font: 500 13px/16px var(--n-police) !important; overflow: visible !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-vn-raccourci .n-bouton.n-bouton::after { content: '' !important; position: absolute !important; inset: -6px -3px !important; }
+  /* Recherche : un champ au contour d'1 px, rayon 12 */
+  :root body .vrm-main:not([data-espace="autres"]) .n-recherche { border: 1px solid var(--n-v3-bord) !important; border-radius: 12px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+  /* Annonces : la liste d'un compte est une liste groupée (rayon 18, à 16 px des bords) */
+  :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-inv-grille.n-inv-liste { margin: 0 16px !important; border-radius: 18px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
   :root body .vrm-main:not([data-espace="autres"]) :is(.n-groupe, .n-carte, .n-tuiles, .n-tuile, .n-cc, .n-heros, .n-rangee) { animation: none !important; transform: none !important; }
 }
 }
