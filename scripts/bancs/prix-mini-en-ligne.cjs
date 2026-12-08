@@ -85,7 +85,9 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
         const vu = await ouvrirActions();
         dit(vu, `O ${tag} : Annonces → Actions montre « Prix mini · N à poser »`);
         // Une chose À FAIRE se voit sans défiler : le titre, « Liste », « Un par un » (et « à confirmer ») dans la partie VISIBLE du menu, menu pas défilé.
-        const VIS = await pg.evaluate(() => {
+        let VIS = null;
+        for (let k = 0; k < 10; k++) {   // une feuille de téléphone MONTE (animation) : on la laisse arriver, 2,5 s au plus
+        VIS = await pg.evaluate(() => {
           const bloc = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini]'); if (!bloc) return null;
           let sc = bloc.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
           const c = sc ? sc.getBoundingClientRect() : { top: 0, bottom: innerHeight }, haut = Math.max(0, c.top), bas = Math.min(innerHeight, c.bottom);
@@ -93,6 +95,7 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
           const hors = cibles.filter((e) => { const r = e.getBoundingClientRect(); return r.top < haut - 1 || r.bottom > bas + 1; }).map((e) => e.getAttribute('data-eg-prixmini-mode') || 'a-confirmer');
           return { defile: sc ? Math.round(sc.scrollTop) : 0, n: cibles.length, hors };
         });
+        if (VIS && !VIS.hors.length) break; await attendre(250); }
         dit(VIS && VIS.defile === 0 && VIS.n >= 2 && !VIS.hors.length, `O ${tag} : le bloc prix mini se voit sans défiler`, VIS);
         await attendre(400);
         const L = await pg.evaluate(() => { const g = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini]');
