@@ -367,16 +367,17 @@
     if (!tx && !items.length) return null;
     let role = '';
     for (const k of Object.keys(o)) if (K_ROLE.has(NK(k)) && typeof o[k] === 'string') { role = o[k].trim(); break; }
-    if (RE_VEND.test(role)) return { ecarte: 'vente' };
+    // 5.584 (`bilanlecture`) : l'écarté garde SES identités (chiffres seuls), pour que la page le marque « écarté » — jamais rangé.
+    if (RE_VEND.test(role)) return { ecarte: 'vente', tx, items };
     // Un article SEUL (sans n° de transaction) n'est un achat que si l'API ou les clés le disent (jamais la page seule :
     // une page « Achats » charge aussi des listes d'articles à vendre).
     const achatDit = RE_ACH.test(role) || RE_CTX_ACHAT.test(ctxApi) || (tx && RE_CTX_ACHAT.test(ctxPage));
-    if (!achatDit) return { ecarte: 'pas-un-achat' };
+    if (!achatDit) return { ecarte: 'pas-un-achat', tx, items };
     const prix = montant(o, K_PRIX, K_PRIX_C), total = montant(o, K_TOTAL, K_TOTAL_C);
     const dv = prendre(o, K_DEVISE, 0);
     const deviseAchat = dv ? deviseDe(dv.v) : '';
     const devises = [prix, total].filter(Boolean).map((m) => m.devise || deviseAchat);
-    if (devises.some((d) => d && d !== 'EUR')) return { ecarte: 'autre-devise' };
+    if (devises.some((d) => d && d !== 'EUR')) return { ecarte: 'autre-devise', tx, items };
     const prot = montant(o, K_PROT), port = montant(o, K_PORT);
     const eur = (m) => (m && (!(m.devise || deviseAchat) || (m.devise || deviseAchat) === 'EUR') ? m.c : null);
     // Un montant est SÛR s'il porte « EUR » (ou €) et n'est pas un nombre entier ambigu ; sinon il n'est que montré.
@@ -412,7 +413,7 @@
   }
   // Toute la réponse : achats (un achat n'est pas cherché DANS un achat), comptes, liens conversation ⇒ transaction.
   function capterDe(d, cheminApi) {
-    const recs = [], comptes = [], convs = [], ecartes = {};
+    const recs = [], comptes = [], convs = [], ecartes = {}, ecartesIds = [];
     let noeuds = 0;
     const page = String(location.pathname || '');
     const ctxComptes = RE_CTX_COMPTES.test(cheminApi);
@@ -423,7 +424,7 @@
       const ctxApi = cles.join('/') + ' ' + cheminApi;
       const r = achatDe(x, ctxApi, page);
       if (r && r.rec) { recs.push(r.rec); if (r.rec.compte || r.rec.compteId) comptes.push({ pseudo: r.rec.compte || '', id: r.rec.compteId || '', etat: '', email: r.compteEmail || '' }); return; }
-      if (r && r.ecarte) { ecartes[r.ecarte] = (ecartes[r.ecarte] || 0) + 1; return; }
+      if (r && r.ecarte) { ecartes[r.ecarte] = (ecartes[r.ecarte] || 0) + 1; if (ecartesIds.length < 100 && (r.tx || (r.items && r.items.length))) ecartesIds.push({ tx: r.tx || '', items: (r.items || []).slice(0, 3), raison: r.ecarte }); return; }
       if (sousComptes && comptes.length < 500) { const c = compteObjet(x); if (c && c.pseudo) { comptes.push(c); return; } }
       for (const k of Object.keys(x)) {
         const nk = NK(k), v = x[k];
@@ -450,12 +451,12 @@
       };
       try { walkC(d, 0); } catch (_) {}
     }
-    return { recs, comptes, convs, ecartes };
+    return { recs, comptes, convs, ecartes, ecartesIds };
   }
   const connus = new Map();   // n° de suivi / n° de transaction ⇒ clé (pour le complément lu à l'écran)
   const inconnuesVues = new Set();
   function capter(d, cheminApi) {
-    const { recs, comptes, convs, ecartes } = capterDe(d, cheminApi);
+    const { recs, comptes, convs, ecartes, ecartesIds } = capterDe(d, cheminApi);
     let inconnue = '';
     if (!recs.length && !comptes.length && !convs.length && (RE_INDICE.test(cheminApi) || RE_CTX_COMPTES.test(cheminApi))) {
       // La réponse parle d'achats ou de comptes, mais rien de SÛR n'en sort : son chemin réduit, une fois.
@@ -466,7 +467,7 @@
     for (const c of comptes) if (c.pseudo && comptesConnus.size < 500) comptesConnus.add(c.pseudo);
     const complements = convs;
     for (let i = 0; i < Math.max(1, recs.length); i += 100) {
-      window.postMessage({ [ETIQ_A]: 1, achats: recs.slice(i, i + 100), comptes: i === 0 ? comptes.slice(0, 500) : [], complements: i === 0 ? complements.slice(0, 200) : [], ecartes: i === 0 ? ecartes : {}, inconnue: i === 0 ? inconnue : '' }, location.origin);
+      window.postMessage({ [ETIQ_A]: 1, achats: recs.slice(i, i + 100), comptes: i === 0 ? comptes.slice(0, 500) : [], complements: i === 0 ? complements.slice(0, 200) : [], ecartes: i === 0 ? ecartes : {}, ecartesIds: i === 0 ? ecartesIds : [], inconnue: i === 0 ? inconnue : '' }, location.origin);
     }
     if (recs.length) planifierEcran();
   }

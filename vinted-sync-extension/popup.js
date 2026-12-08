@@ -63,6 +63,12 @@ const poserHtml = (el, html) => { const d = new DOMParser().parseFromString('<bo
 // (qui lit, le mode, « Tout lire ») au lieu du panneau Vinted, qu'elle n'a pas.
 const PETITE = !!globalThis.VRM_KOPS_SEUL;
 const MOTS = {
+  // 5.584 (`bilanlecture`) : le dernier « Ajouté à VRM » par source (lecture seule).
+  bl_titre: { fr: 'Ajouté à VRM', en: 'Added to VRM', es: 'Añadido a VRM', it: 'Aggiunto a VRM', de: 'Zu VRM hinzugefügt' },
+  bl_ligne: { fr: '{n} nouveaux · {m} mis à jour', en: '{n} new · {m} updated', es: '{n} nuevos · {m} actualizados', it: '{n} nuovi · {m} aggiornati', de: '{n} neu · {m} aktualisiert' },
+  bl_anom: { fr: '{n} anomalie(s)', en: '{n} anomaly(ies)', es: '{n} anomalía(s)', it: '{n} anomalia/e', de: '{n} Auffälligkeit(en)' },
+  bl_premiere: { fr: '— première lecture ici', en: '— first read here', es: '— primera lectura aquí', it: '— prima lettura qui', de: '— erste Abfrage hier' },
+  bl_pas_su: { fr: '— rien d’écrit', en: '— nothing written', es: '— nada escrito', it: '— niente scritto', de: '— nichts geschrieben' },
   kp_titre: { fr: 'Tes comptes d’achat', en: 'Your buying accounts', es: 'Tus cuentas de compra', it: 'I tuoi account di acquisto', de: 'Deine Einkaufskonten' },
   kp_moi: { fr: 'Cette extension lit', en: 'This extension is reading', es: 'Esta extensión lee', it: 'Questa estensione legge', de: 'Diese Erweiterung liest' },
   kp_autre: { fr: 'L’autre extension VRM lit · celle-ci attend', en: 'The other VRM extension is reading · this one waits', es: 'La otra extensión VRM lee · esta espera', it: 'L’altra estensione VRM legge · questa attende', de: 'Die andere VRM-Erweiterung liest · diese wartet' },
@@ -200,11 +206,13 @@ function rendre(e) {
   if (etat === 'connecte' && PETITE) {
     html = `<div class="groupe">${phrase(T('p_connecte'), 'ok')}${compte}</div>
       <div id="kopsBox" data-kops-carte></div>
+      <div id="bilanBox" data-bilan-liste></div>
       <button class="contour" id="vrmBtn" type="button" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button>
       <div class="actions"><button class="lien" id="outBtn" data-se-deconnecter>${esc(T('l_deconnecter'))}</button></div>`;
   } else if (etat === 'connecte') {
     html = `<div class="groupe">${phrase(T('p_connecte'), 'ok')}${compte}</div>
       <div id="transpBox" hidden></div>
+      <div id="bilanBox" data-bilan-liste></div>
       <button class="plein" id="panneauBtn" data-ouvrir-panneau>${esc(T('b_panneau'))}</button>
       <button class="contour" id="vrmBtn" type="button" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button>
       <div class="actions"><button class="lien" id="outBtn" data-se-deconnecter>${esc(T('l_deconnecter'))}</button></div>`;
@@ -238,6 +246,7 @@ function rendre(e) {
   if (box.querySelector('#mdpForm')) brancherFormulaire(box);
   if (etat === 'connecte' && !PETITE) lirePermisTransp(rendreTranspPermis);
   if (etat === 'connecte' && PETITE) rendreKops();
+  if (etat === 'connecte') rendreBilans();
   // Tant qu'un état peut changer tout seul, on relit (la fenêtre reste ouverte).
   clearTimeout(minuterie);
   if (['renouvellement', 'pause', 'attente', 'muet'].includes(etat) || (etat === 'connecte' && !PETITE && !(e.vinted && e.vinted.login))) minuterie = setTimeout(() => charger(), etat === 'renouvellement' ? 2000 : 4000);
@@ -358,6 +367,22 @@ function htmlFormulaire(e) {
 // 5.453 (Julien : « la connexion à l'extension doit ouvrir le panneau ») : le service worker ouvre le panneau sur son accueil
 //    (le lien de l'app, `?vrm=panneau`) dans l'onglet Vinted de départ, puis la petite fenêtre se ferme. Refusé ⇒ elle reste.
 // La carte de la petite : qui lit (elle, l'autre extension VRM, personne), le mode, « Tout lire » ; relue toutes les 5 s.
+// 5.584 (`bilanlecture`) : le dernier bilan « Ajouté à VRM » de chaque source et compte — ce que le fond a ÉCRIT, rien d'autre.
+const NOMS_BILAN = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops' };
+async function rendreBilans() {
+  const b = document.getElementById('bilanBox'); if (!b) return;
+  const r = await demander('bilanListe', null, 5000);
+  if (!r || !r.ok || !Array.isArray(r.bilans) || !r.bilans.length) { b.replaceChildren(); return; }
+  const somme = (o) => Object.values(o || {}).reduce((s, v) => (s === null || v === null ? null : s + (Number(v) || 0)), 0);
+  const lignes = r.bilans.slice(0, 4).map((x) => {
+    const n = somme(x.nouveaux);
+    const val = n === null || x.maj === null ? T(x.pasSu === 'premiere' ? 'bl_premiere' : 'bl_pas_su') : T('bl_ligne', { n, m: x.maj || 0 });
+    const an = Array.isArray(x.anomalies) && x.anomalies.length ? ' · ' + T('bl_anom', { n: x.anomalies.length }) : '';
+    // Deux lignes : la source et l'heure, puis la phrase entière (jamais coupée par « … »).
+    return `<div data-bilan-source="${esc(x.source)}" data-bilan-anomalies="${Array.isArray(x.anomalies) ? x.anomalies.length : 0}">${rangee([NOMS_BILAN[x.source] || x.source, x.compte].filter(Boolean).join(' · '), heure(Number(x.at) || Date.now()), 'data-bilan-heure')}${phrase(val + an, '')}</div>`;
+  }).join('');
+  poserHtml(b, `<div class="groupe"><div class="rangee"><span class="lab fort">${esc(T('bl_titre'))}</span></div>${lignes}</div>`);
+}
 let kopsMinut = null;
 async function rendreKops(quoi, extra) {
   const b = document.getElementById('kopsBox'); if (!b) return;

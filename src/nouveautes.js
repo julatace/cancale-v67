@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (8 déc., ext. 5.584 bilanlecture) Julien : « on doit voir en pop up les informations ajoutées à VRM », « une animation qui prend toutes les infos de Kops ».
+  { id: 'ext-5584-bilan', date: '2026-12-08', titre: 'Extension : « Ajouté à VRM » après chaque lecture', phrase: 'Kops et Vinted : ce qui est ajouté, et les anomalies.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.583 messageriepage / ecranfin / seriefiable / commandesfrais) Julien : « l'écran qui bloque doit partir », « comme Vintex ».
   { id: 'ext-5583-fiable', date: '2026-12-08', titre: 'Extension : écran libéré, envois plus sûrs', phrase: 'L’écran part à la fin ; reste et heure de fin affichés.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
