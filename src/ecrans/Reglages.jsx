@@ -2919,8 +2919,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // retours, deux destinations). Une page de Paramètres ouverte le dit à la barre, qui porte alors SON retour (le même
   // libellé, le geste retour) ; celui de la page se tait au téléphone (styles-reglages.css).
   const pageReglages = etroit && !q && (ouvert || catOuverte) ? (ouvert ? titreRetour : tr('ecran.settings')) : '';
-  React.useEffect(() => { try { window.__vrmPageReglages = pageReglages || ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, [pageReglages]);
-  React.useEffect(() => () => { try { window.__vrmPageReglages = ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, []);
+  // (8 déc., v3 — Julien : « aucun ancien design ») La barre du haut du téléphone porte aussi le TITRE de la page ouverte (la tête v3 :
+  // le titre dans la barre, plus un grand titre sous elle) : le nom du panneau, de la catégorie, sinon « Paramètres ».
+  const titrePageReglages = pageReglages ? (ouvert ? (typeof ouvert.lib === 'string' ? ouvert.lib : '') : catOuverte ? titreCat(catOuverte.id) : '') : '';
+  React.useEffect(() => { try { window.__vrmPageReglages = pageReglages || ''; window.__vrmTitreReglages = titrePageReglages || ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, [pageReglages, titrePageReglages]);
+  React.useEffect(() => () => { try { window.__vrmPageReglages = ''; window.__vrmTitreReglages = ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, []);
 
   return (
     <div ref={racine} className="vrm-set vrm-pm" data-espace="autres" data-reglages-disposition={etroit ? 'telephone' : 'ordinateur'} data-sous-ecran-ouvert={ouvert ? ouvert.id : ''}

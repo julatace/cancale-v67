@@ -493,7 +493,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     <div data-fils-tous={chargement ? 'charge' : String(fils.length)} data-fils-sources={sources.map(([p, s]) => p + ':' + s).join(',')}>
       {fils.length ? <div className="n-fsc-colle vrm-ms-fsc" data-fsc-haut="" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'}>
         <BarreSitesComptes ecran="messages" total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
-          comptes={comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, site: x.site, n: x.n }))} choixComptes={comptesF} onComptes={poserComptes}/>
+          comptes={comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, site: x.site, n: x.n }))} choixComptes={comptesF} onComptes={poserComptes} seulSansToutes/>
       </div> : null}
       <div className="vrm-message-workspace" ref={refEspace}>
         <div className="vrm-inbox-column vrm-ms-colonne">
@@ -546,17 +546,19 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           {/* (22 nov., 3e passe) Pendant la lecture, la recherche et les trois vues sont DÉJÀ posées (sans nombres) : rien ne
               bouge quand la liste arrive, et l'écran montré n'est pas un blanc sous une seule ligne (banc couches-chargement,
               Messages au 2e toucher : 0,3 s « vide » entre la copie et la liste). */}
-          {chargement && !fils.length ? <><div className="vg-ms-vues" data-msg-vues={vue}><Segmente libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
+          {chargement && !fils.length ? <><div className="vg-ms-vues" data-msg-vues={vue}><Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
               options={[['toutes', tr('verre2.msg.toutes')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr('verre2.msg.nonLues')]].map(([k, l]) => ({ cle: k, libelle: l, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
             {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
             <div data-fils-lecture=""><Attente forme="rangees" n={6} vignette={44}/></div></>
             : !fils.length ? <div data-fils-vide="" style={{ ...muted, padding: '12px 0' }}>{tr('messages.aucuneConversationLue')}</div>
             : motCherche && !filsVus.length ? <div data-fils-rien="" className="vrm-ms-rien">{tr('ms.msg.rien', { x: cherche.trim() })}</div>
             : <><CompteurArnaque n={fils.filter((f) => { const d = f.dernier || f.convs[f.convs.length - 1]; return d && motifDeLApercu(d.apercu, d.deMoi); }).length}/>
-              {/* (20 nov., chantier « boutons natifs ») Les trois vues = le Segmente natif (plus de puces faites main) ;
+              {/* (8 déc., v3 — Julien : « aucun ancien design ») Les trois vues = les PILULES de la v3 (`forme="pilules"`, comme Ventes),
+                  plus la capsule d'avant. Un seul site lu : sa pilule seule, « Toutes » ne double pas le même nombre (`seulSansToutes`).
+                  (20 nov., chantier « boutons natifs ») Les trois vues = le Segmente natif (plus de puces faites main) ;
                   aria-pressed reste posé à côté d'aria-checked (les bancs d'hier désignent la vue choisie par lui). */}
               <div className="vg-ms-vues" data-msg-vues={vue}>
-                <Segmente libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
+                <Segmente forme="pilules" libelle={tr('verre2.msg.filtre')} valeur={vue} onChange={setVue}
                   options={[['toutes', tr('verre2.msg.toutes'), null], ['offres', tr('verre2.msg.offres'), nOffresDe(filsCompte)], ['nonlues', tr('verre2.msg.nonLues'), nNonLuesDe(filsCompte)]].map(([k, l, n]) => ({ cle: k, libelle: l, n: n || null, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/>
               </div>
               {!filsMontres.length ? <div data-fils-filtre-vide={vue} className="vrm-ms-rien">{tr(vue === 'offres' ? 'verre2.msg.aucuneOffre' : 'verre2.msg.aucuneNonLue')}</div> : null}

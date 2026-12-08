@@ -28,8 +28,10 @@ import { AnneauObjectif, BarreChiffre, CouvertureBarre } from './ArgentVisuel.js
 import { useValeurQuiCompte } from '../useMouvement.js';   // (5 déc., lot animations) le chiffre qui compte   // (24 nov., visuel-argent) l'anneau, les barres
 import { useArrive, REVELE_PAS, REVELE_MAX } from '../Jeu.jsx';   // (24 nov.) « sans latence » : l'aide partagée (rien ne bouge si c'est déjà connu)
 const retard = (i) => Math.min(Math.max(0, i | 0), REVELE_MAX) * REVELE_PAS;
-import { ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';   // (8 déc., onglets v3) Statistiques · Déclarer · Factures en liste au téléphone
+import { ListeGroupee, LigneListe, IconeV3, Pilule, RangeePilules } from '../v3.jsx';   // (8 déc., onglets v3) Statistiques · Déclarer · Factures en liste au téléphone
 import './argent.css';
+// (8 déc., v3) La question choisie, partagée avec la rangée de pilules de la tête d'Argent.
+import { QUESTIONS_ARGENT, useQuestionArgent, useArgentLarge } from './argentQuestion.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
@@ -70,9 +72,8 @@ function Ligne({ libelle, valeur, sous = null, tonSous = 'neutre', onClick = nul
 //   · attends « Combien j'attends ? »    — l'argent à venir (ou le porte-monnaie lu, sous SON nom), par étape, le disponible.
 // Chaque chiffre a UNE source (celle d'hier, passée par src/ecrans/Compta.jsx) : un onglet ne recalcule rien et deux onglets
 // ne peuvent donc pas se contredire. Le manque est NOMMÉ (« au moins », « — » + la raison), jamais 0 pour « pas su ».
-export const QUESTIONS_ARGENT = ['vendu', 'gagne', 'declare', 'attends'];
-const CLE_QUESTION = 'vrm_argent_question';
-const lireQuestion = () => { try { const q = window.sessionStorage.getItem(CLE_QUESTION); return QUESTIONS_ARGENT.includes(q) ? q : 'vendu'; } catch (_) { return 'vendu'; } };
+// (8 déc., v3) La question choisie est partagée avec la rangée de pilules de la tête (src/natif/ecrans/argentQuestion.js).
+export { QUESTIONS_ARGENT };
 
 // Six mois en rangées « mois · barre · montant ». `quoi` = 'recu' garde les data-* d'hier (bancs) ; 'vendu' a les siens.
 function SixMois({ barres, quoi, valeurAffichee, montant, neuf, moisAffiche = null, marques = null }) {
@@ -140,9 +141,11 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 export default function ArgentMois({ poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
   vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null }) {
   const ordi = useOrdinateur();
-  const [qChoisie, setQ] = React.useState(lireQuestion);
+  const [qChoisie, choisir] = useQuestionArgent();
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
-  const choisir = (x) => { setQ(x); try { window.sessionStorage.setItem(CLE_QUESTION, x); } catch (_) {} };
+  // (8 déc., v3 — « aucun ancien design ») Dès 760 px, les questions et les autres pages d'Argent sont UNE rangée de pilules dans la
+  // tête de l'écran (App.jsx `ArgentNav`) : la capsule et la liste des pages ne se posent plus ici (deux segmentés empilés, avant).
+  const large = useArgentLarge();
   // Les barres ne poussent que si les mois ARRIVENT sous les yeux (jamais vus dans la session).
   const moisPrets = barres.some((x) => x.v != null) || versements.etat !== 'encours';
   const neuf6 = useArrive(moisPrets, 'argent-mois6');
@@ -364,12 +367,21 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
   const panneau = q === 'gagne' ? pGagne() : q === 'declare' ? pDeclare() : q === 'attends' ? pAttends() : pVendu();
   return (
     <section className="n-arg n-arg-mois n-arg-vx n-arg-quest" data-v2-argent-mois="" data-arg-vintex="" data-arg-question={q} aria-label={tr('v2.ar.seg.resume')}>
-      <Segmente libelle={tr('arq.libelle')} valeur={q} onChange={choisir} className="n-arg-questions"
-        options={QUESTIONS_ARGENT.map((id) => ({ cle: id, libelle: tr('arq.q.' + id), attrs: { 'data-arg-q': id } }))}/>
+      {/* (8 déc., v3 — Julien : « Je ne dois avoir aucun ancien design ») Dès 760 px : UNE rangée de pilules de la v3 — les quatre questions
+          (le même choix, des radios), puis Statistiques · Déclarer · Factures (les pages d'Argent, plus le segmenté posé au-dessus).
+          Au téléphone : la capsule de la v3 (validée), et ces pages en liste plate sous le panneau. */}
+      {large ? <RangeePilules defile libelle={tr('v2.ar.segments')} attrs={{ 'data-arg-pilules': 'resume' }}>
+        <Segmente forme="pilules" libelle={tr('arq.libelle')} valeur={q} onChange={choisir} className="n-arg-questions"
+          options={QUESTIONS_ARGENT.map((id) => ({ cle: id, libelle: tr('arq.q.' + id), attrs: { 'data-arg-q': id } }))}/>
+        {[['stats', allerStats, 'stats'], ['declarer', allerDeclarer, 'doc'], ['factures', allerFactures, 'doc']].filter(([, f]) => f).map(([id, f, ic]) => (
+          <Pilule key={id} icone={<IconeV3 nom={ic}/>} onClick={f} attrs={{ 'data-section': id, 'data-arg-pilule': 'page' }}>{tr('v2.ar.seg.' + id)}</Pilule>))}
+      </RangeePilules>
+      : <Segmente libelle={tr('arq.libelle')} valeur={q} onChange={choisir} className="n-arg-questions"
+        options={QUESTIONS_ARGENT.map((id) => ({ cle: id, libelle: tr('arq.q.' + id), attrs: { 'data-arg-q': id } }))}/>}
       <div className="n-arg-col n-arg-panneau" data-arg-panneau-actif={q}>{panneau}</div>
       {/* (8 déc., onglets v3) Au téléphone, la v3 n'a qu'une capsule (Vendu · Gagné · À déclarer · À venir) : les trois autres pages
           d'Argent (le segmenté « Mois · Statistiques · Déclarer · Factures » d'avant) sont une liste plate sous le panneau. */}
-      {!ordi && (allerStats || allerDeclarer || allerFactures) ? <ListeGroupee plate className="n-arg-pages-v3" attrs={{ 'data-arg-pages-v3': '' }}>
+      {!large && (allerStats || allerDeclarer || allerFactures) ? <ListeGroupee plate className="n-arg-pages-v3" attrs={{ 'data-arg-pages-v3': '' }}>
         {[['stats', allerStats, 'stats'], ['declarer', allerDeclarer, 'doc'], ['factures', allerFactures, 'doc']].filter(([, f]) => f).map(([id, f, ic]) => (
           <LigneListe key={id} icone={<IconeV3 nom={ic}/>} titre={tr('v2.ar.seg.' + id)} fin="chevron" onClick={f} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>))}
       </ListeGroupee> : null}

@@ -52,9 +52,12 @@
 :root body .av3-retire { flex: none !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; min-height: 44px !important; margin: 0 12px 0 0 !important; padding: 0 14px !important;
   border: 1px solid var(--n-v3-bord) !important; border-radius: 12px !important; background: transparent !important; color: var(--n-v3-encre) !important; font: 600 14px/1 var(--n-police) !important; cursor: pointer !important; }
 :root body .av3-retire:active { background: var(--n-v3-trait) !important; }
+/* (8 déc., « aucun ancien design » — Julien) Le code sur la SURFACE de la v3 (la carte cerclée d'1 px, rayon 12), dans la police de l'app
+   aux chiffres tabulaires : plus la plaque grise à chasse fixe. Le code reste grand (17/700) et se lit d'un coup d'œil au comptoir. */
 :root body .av3-plaque {
-  display: inline-block !important; box-sizing: border-box !important; padding: 6px 9px !important; border-radius: 8px !important; background: var(--n-v3-code) !important;
-  color: var(--n-v3-encre) !important; font: 700 15px/18px ui-monospace, "SF Mono", Menlo, monospace !important; letter-spacing: 1px !important; white-space: nowrap !important; }
+  display: inline-block !important; box-sizing: border-box !important; padding: 6px 10px !important; border-radius: 12px !important; background: var(--n-v3-surface) !important;
+  box-shadow: inset 0 0 0 1px var(--n-v3-bord) !important; color: var(--n-v3-encre) !important; font: 700 17px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important;
+  letter-spacing: .5px !important; white-space: nowrap !important; }
 :root body .av3-sans-photo { display: grid !important; place-items: center !important; color: var(--n-v3-gris) !important; width: 100% !important; height: 100% !important; background: var(--n-v3-puits) !important; }
 :root body .av3-logo { display: grid !important; place-items: center !important; width: 100% !important; height: 100% !important; background: #FFFFFF !important; }
 :root body .av3-verif { margin: 0 16px 12px !important; }

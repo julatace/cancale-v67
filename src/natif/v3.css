@@ -457,6 +457,9 @@
   /* La vitrine v3 porte le « ⋯ » dans sa rangée de pilules : la ligne du titre d'avant (son seul « ⋯ ») ne se montre plus ; le bouton reste
      dans le DOM (sa feuille part par portail), la pilule le touche. */
   :root body .vrm-main:not([data-espace="autres"]) [data-ach-titre-v3] { display: none !important; }
+  /* (8 déc., « aucun ancien design ») Messages : le grand titre est dans la barre du haut (la tête v3) ; la ligne de titre d'avant et sa tête vide se taisent. */
+  :root body .vrm-main [data-msg-titre-v3] { display: none !important; }
+  :root body .vrm-main header.v2-tete-tache:has(> [data-msg-titre-v3]) { display: none !important; }
   /* La vitrine v3 d'Achats : la barre « Points relais » à part ne se pose plus (les points sont les en-têtes de la liste ; « ⋯ » l'ouvre). */
   :root body .vrm-main:not([data-espace="autres"]) [data-achats-pr-v3][data-achats-pr="ferme"] { display: none !important; }
   /* … et rien ne s'intercale entre la barre et les tuiles (la tête d'avant vidée, ses 8 + 8 + 8 px, les blocs vides) */
@@ -550,4 +553,39 @@
 :root body .n-v3-entete-action.n-ad-tete-v3 > .n-v3-pilule.n-v3-rond { margin-right: 0 !important; }
 /* (8 déc., CI — « rien ne bouge ») Annonces · téléphone : la rangée d'attente a la hauteur de la vraie (pilules de 44 au doigt). */
 :root body .n-eg-tete[data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 6px 0 !important; }
+}
+@layer vrm-v3 {
+/* (8 déc., « aucun ancien design » — Julien) PARAMÈTRES au téléphone : le titre de la page est DANS la barre du haut (la tête v3, son
+   rond de retour à gauche) ; le grand titre d'avant posé sous la barre se tait (lu par le lecteur d'écran : le h1 caché reste). */
+@media (max-width: 1023px) {
+  :root body .vrm-set .vrm-set-tete > .vrm-set-h1,
+  :root body .vrm-set .ux-pm-titre { display: none !important; }
+  /* Le « ? » de l'aide : le rond de la tête v3 (36 dessinés, 44 au doigt), à droite de « Sur cet appareil seulement ». */
+  :root body .vrm-set .vrm-set-tete { justify-content: space-between !important; flex-wrap: nowrap !important; margin: 0 0 8px !important; }
+  :root body .vrm-set .vrm-set-tete > .vrm-pf-set-aide { order: 2 !important; margin: 0 -4px 0 auto !important; }
+  :root body .vrm-set .vrm-set-tete .vrm-aide-bouton { position: relative !important; width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; padding: 0 !important;
+    border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-icone) !important; }
+  :root body .vrm-set .vrm-set-tete .vrm-aide-bouton::before { content: '' !important; position: absolute !important; inset: 4px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; pointer-events: none !important; }
+  :root body .vrm-set .vrm-set-tete .vrm-aide-bouton .n-bouton-icone { background: none !important; box-shadow: none !important; border: 0 !important; }
+  :root body .vrm-set .vrm-set-tete .vrm-aide-bouton svg { width: 15px !important; height: 15px !important; }
+}
+/* Le rond de RETOUR de la tête v3 (Paramètres → Menu) : le même rond que les icônes de droite, à gauche du titre. */
+@media (max-width: 759px) {
+  :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] {
+    position: relative !important; box-sizing: border-box !important; flex: none !important; display: grid !important; place-items: center !important;
+    width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 4px 0 -4px !important; padding: 0 !important;
+    border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-icone) !important; transform: none !important; }
+  :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour]::before { content: '' !important; position: absolute !important; inset: 4px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; pointer-events: none !important; }
+  :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour]::after { content: none !important; }
+  :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] > .n-bouton-icone { display: grid !important; place-items: center !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: inherit !important; }
+  :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] svg { width: 15px !important; height: 15px !important; }
+}
+/* ARGENT dès 760 px : la rangée de pilules (questions, puis pages) court sur toute la ligne, alignée sur le titre. */
+@media (min-width: 760px) {
+  :root body .n-v3-pilules[data-arg-pilules] { align-self: stretch !important; padding-left: 0 !important; padding-right: 0 !important; }
+}
+/* À l'ordinateur, le titre de Paramètres a la taille du grand titre des autres écrans (30/700, premium-ecrans.css), plus 26. */
+@media (min-width: 1024px) {
+  :root body .vrm-set .vrm-set-tete > .vrm-set-h1 { font: 700 30px/36px var(--n-police) !important; letter-spacing: -.025em !important; }
+}
 }
