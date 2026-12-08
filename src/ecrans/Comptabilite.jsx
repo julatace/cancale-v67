@@ -21,6 +21,9 @@ import { republierDansApp, envoyerSerie, SuitPorte as SuitPorteC, jugerCibles as
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
 const BaisseSerieParesseuse = lazySur(() => import('../agir/BaisseSerie.jsx'));
 const BaisseSerie = (props) => <Suspense fallback={null}><BaisseSerieParesseuse {...props}/></Suspense>;
+// (7 déc., ext. 5.569 `modifannonce`) « Éditer les annonces » comme Vintex : titre, description, prix, taille des annonces cochées.
+const ModifierAnnoncesParesseuse = lazySur(() => import('../agir/ModifierAnnonces.jsx'));
+const ModifierAnnonces = (props) => <Suspense fallback={null}><ModifierAnnoncesParesseuse {...props}/></Suspense>;
 // (24 nov.) Republier DEPUIS VRM : la file si l'extension a CE compte dans un onglet, sinon le panneau (gardé, il dit pourquoi).
 const confirmerRepubAgir = (n) => askConfirm({ title: n > 1 ? tr('agir.republier') + ' · ' + n : tr('agir.republier'), desc: tr('agir.republier.confirmer'), ok: tr('agir.republier.oui') });
 const numDeAnnonceAgir = (id) => { try { const f = (load('vinted_annonce_numeros', {}) || {})[String(id)]; return f && f.numero ? String(f.numero).slice(0, 12) : ''; } catch (_) { return ''; } };
@@ -62,6 +65,7 @@ import { TeteStudio, BoutonPlein, Rond, TuilesFiltres } from '../design/StudioVe
 import { statutRetourneExpediteur, cleReparti } from '../../api/_lib/colis-non-retire.js';
 import { sortiParSuivis, sortiParSuivi, suiviDeLigne, lienSuivi, codePostalLu, nouvelleVinted, transporteurDeForme, colisInternational, suiviValide, TRANSPORTEURS_SAISIE, normaliserCodePostal, idSuiviManuel, finDeCommandeAchat, txAchatsEnRetour, achatEnRetour, fusionTransporteur, ligneDuTransporteur, ligneDeSuiviTransporteur, leverGarde, incidentDeSuivis, incidentDeLigne, repartiAffichable, nomTransporteurSuivi } from '../../api/_lib/suivi-colis.js';
 import { repriseNumerosRecreation, tableRecrees, archivesAEcrire } from '../repriseNumero.js';
+import { ecouterSauvegarde } from '../ecouteCles.js';
 import { etatAnnonceVinted, raisonPasSelectionnable, actionsPossibles, raisonCommune, ACTIONS_TUILES, ETATS_ANNONCE, liensRepubMain, fusionLiensRecrees, candidatsNouvelle, etatSuiviMain, minisSelection, ecritureMini } from '../annoncesActions.js';
 import { phraseJournee as phraseATrancher, photosJournee as photosATrancher, typesJournee as typesATrancher, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher, attendSesCartes as attendSesCartesTrancher, JOB_SOURCE as JOB_SOURCE_TRANCHER } from '../aTrancher.js';
 import ATrancher from '../ATrancher.jsx';
@@ -7392,6 +7396,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (10 nov., lot C) « Baisser le prix » en série : les annonces cochées (vue « Qui dorment »
   // ou Sélectionner), et les cases de la vue « Qui dorment » (confort de l'écran, rien d'écrit).
   const [baisseSel, setBaisseSel] = useState(null);
+  const [modifSel, setModifSel] = useState(null);   // (7 déc.) « Éditer les annonces » (comme Vintex)
   // (13 nov., point 15) La baisse PROPOSÉE d'une paire qui dort (« Baisser à X € ») : la feuille s'ouvre pré-remplie.
   const [baisseSelInit, setBaisseSelInit] = useState(null);
   const [qdSel, setQdSel] = useState(() => new Set());
@@ -11138,6 +11143,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // et la MÊME règle (`repriseNumerosRecreation`) remet le N°.
   const [repubMain, setRepubMain] = useState(() => { const v = load('vrm_repub_main', {}); return v && typeof v === 'object' ? v : {}; });
   useEffect(() => onCloudReady(() => setRepubMain((v) => (v && Object.keys(v).length) ? v : (() => { const w = load('vrm_repub_main', {}); return w && typeof w === 'object' ? w : {}; })())), []);
+  // (7 déc., « Republiée ? ») Un lien posé AILLEURS (la feuille des annonces disparues, src/AlerteModeration.jsx) est relu ici :
+  // sinon le prochain `poserRepubMain` réécrivait la clé depuis l'état d'avant et effaçait SON lien.
+  useEffect(() => ecouterSauvegarde('vrm_repub_main', () => { const w = load('vrm_repub_main', {}); if (w && typeof w === 'object') setRepubMain((v) => (JSON.stringify(v) === JSON.stringify(w) ? v : w)); }), []);
   const poserRepubMain = (ancienId, patch) => setRepubMain((prev) => {
     const k = String(ancienId); const u = { ...prev };
     if (patch === null) delete u[k]; else u[k] = { ...(prev[k] || {}), ...patch };
@@ -22673,6 +22681,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (PANNEAU_DE_SELECTION[k]) { const a = ACTIONS_EXTENSION[PANNEAU_DE_SELECTION[k]]; const u1 = [...new Set(choisies.map(x=>String(x.uid)))];
       const panneau = () => ouvrirPanneau({ site:'vinted', compte: u1.length===1 ? u1[0] : '*', page:a.page, ids:choisies.map(x=>String(x.id)), action:a.action });
       if (k==='recreer') { republierAgir(choisies.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), panneau); return; }
+      // (7 déc., Julien : « tu fais tout comme Vintex ») « Modifier les articles » : la feuille « Éditer les annonces » de VRM
+      //    quand l'extension a le compte d'au moins une annonce cochée (la porte) ; sinon le panneau de l'extension, comme avant.
+      if (k==='modifier') { const enL = choisies.filter(a=>a.etat==='en-ligne'); if (enL.length && jugerCiblesC(enL.map(a=>({ site:'vinted', compte:String(a.uid) })), 'modifier', ['file']).ok) { const idx4 = new Map((listings.items||[]).map((it)=>[String((it._acc&&it._acc.vinted_user_id)||'')+':'+String(it.id), it])); setModifSel(enL.map(a=>{ const it=idx4.get(a.uid+':'+a.id); return it ? annonceBaisse(it) : { id:a.id, uid:a.uid, compte:a.compte, numero:a.numero, titre:a.titre, photo:a.photo, prix:null }; })); return; } }
       panneau(); return; }
     // (24 nov., lot agir-tout) Masquer / afficher sur Vinted DEPUIS VRM : une commande par annonce, par la porte.
     if (k==='masquer' || k==='afficher') { (async () => { const r = await envoyerSerie('masquer', k, choisies.map(x=>({ compte:String(x.uid), id:String(x.id), args:{ id:String(x.id) }, num:numDeAnnonceAgir(x.id) })));
@@ -26868,7 +26879,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           onImporter={()=>setImportCsvOuvert(true)}
           Retour={FermeAuRetour} Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>}/>
         </div>}
-        {importCsvOuvert && <ImportAchatsCsvFeuille onFermer={()=>setImportCsvOuvert(false)} lireExistants={()=>lireAchatsImportes({ frais: true })}
+        {importCsvOuvert && <ImportAchatsCsvFeuille onFermer={()=>setImportCsvOuvert(false)} lireExistants={()=>lireAchatsImportes({ frais: true, tiers: false })}
           lireCaptes={async () => { const res = await Promise.all(accounts.map((acc) => fetchVintedOrders(acc, 'purchased', 1, 'all', { harvestOnly: true }).catch(() => null)));
             return res.some((r) => !r || !r.ok) ? null : res.flatMap((r) => (Array.isArray(r.items) ? r.items : [])); }}
           captes={Array.isArray(buys.items) && !buys.error ? buys.items.filter((o) => o && !o._importe) : null} ecrire={ecrireAchatsImportes} Retour={FermeAuRetour}/>}
@@ -28160,7 +28171,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onglet: ongletAchat({ statut: categorieAchat(st), etape: st, statutVinted: o.status, tus: o.transaction_user_status }),
                 arriveeMs: st.step === 3 && tk && tk.status === 'available' ? (Date.parse(tk.emailAt || tk.receivedAt || '') || null) : null,
                 uid: o._acc && o._acc.vinted_user_id ? String(o._acc.vinted_user_id) : '', transpId: trLigne && trLigne.id ? String(trLigne.id) : '',
-                conv: lienConv(o) || '', vendeur: (d && d.vendeur) || '', importe: !!o._importe,
+                conv: lienConv(o) || '', vendeur: (d && d.vendeur) || '', importe: !!o._importe, via: o._via || '',
                 suivi: ls && ls.su ? { n: ls.su, lien: ls.lien || null } : null,
                 _lieu: lieuL && (lieuL.lieuNom || lieuL.lieuAdresse) ? { nom: lieuL.lieuNom || '', adresse: lieuL.lieuAdresse || '', conflit: !!lieuL.lieuConflit, pointId: (trLigne && trLigne.pointId) || '', horaires: horairesL,
                   sorte: sorteRetrait({ lieu: lieuBrut, nom: lieuL.lieuNom, consigne: tk && tk.consigne, libelleTransp: (trLigne && trLigne.libelle) || '' }) } : null,
@@ -34046,6 +34057,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // ouvert nulle part reste visible en lecture seule.
         <BaisseSerie annonces={baisseSel} onFermer={()=>{ setBaisseSel(null); setBaisseSelInit(null); setQdSel(new Set()); }}/>
       )}
+      {modifSel && modifSel.length > 0 && <ModifierAnnonces annonces={modifSel} onFermer={()=>{ setModifSel(null); setQdSel(new Set()); }}/>}
       {repubMainOuvert && (()=>{
         const p = repubMainOuvert; const s = repubMainEff[String(p.ancienId||p.id)] || null;
         // (6 nov., vague 2 · point 1) Une vente ANNULÉE avant l'envoi (`annulee`) : l'ancienne
