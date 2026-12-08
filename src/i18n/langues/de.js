@@ -362,6 +362,11 @@ export default {
   "prixMini.sousTitre": "Online ohne „Annehmen ab“: ihre Angebote warten auf dich.",
   "prixMini.pasLues": "Anzeigen nicht gelesen: „—“. Öffne Vinted mit deinem Konto.",
   "prixMini.toutes": "Jede Online-Anzeige hat ihren Mindestpreis.",
+  "prixMini.liste": "Liste",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.serie": "Einzeln",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.aConfirmer": "{n} zu bestätigen: vor über 24 Std. gelesen",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.ventesPasLues": "Verkäufe nicht gelesen: „—“.",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.modes": "Eingabe",   // (8 déc.) en ligne et invendues seulement
   "prixMini.sansNumero": "Ohne Nr.",
   "prixMini.sansTitre": "Ohne Titel",
   "prixMini.achatInconnu": "Einkauf nicht erfasst",

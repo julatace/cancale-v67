@@ -10,12 +10,18 @@
 //     d'écrire ; UN seul « Enregistrer » (le même chemin que les seuils de l'écran,
 //     `poserSeuils` → `updatePair`, normalisé « 45.5 » pour le moteur).
 // ⛔ Aucun prix mini proposé ni deviné : le champ est vide tant qu'il ne tape rien.
+// (8 déc., Julien : « On ne met pas de prix mini sur des articles vendus ») La liste et son nombre viennent de
+// `prixMiniManquants` (le seul propriétaire) : en ligne ET invendues seulement ; les « à confirmer » comptées à
+// part, dites avec leur raison ; ventes pas lues ⇒ « — ». « Un par un » ouvre l'atelier sur le prix mini (la
+// MÊME règle, une annonce à la fois : photo, N°, titre, prix, pavé numérique, puis la suivante).
 // Rien ne part chez Vinted d'ici : c'est la fiche du N° qui change.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, monnaie } from './i18n/index.js';
 import { Numero } from './composants/Numero.jsx';
-import { lignesManquantes, apercuLigne, bilanSerie } from './prixMiniManquants.js';
+import { prixMiniManquants, apercuLigne, bilanSerie } from './prixMiniManquants.js';
+import { ouvrirCompleter } from './completer/porte.js';
+import { Puce } from './natif/Puce.jsx';
 import { Bouton, Icon, askConfirm, toast } from './App.jsx';
 
 const PAR_PAGE = 25;
@@ -23,8 +29,21 @@ const PAR_PAGE = 25;
 export const eur = (n, signe = false) => (n == null || !Number.isFinite(Number(n)) ? '—'
   : monnaie(Number(n), 'EUR', { ...(Number.isInteger(Number(n)) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}), ...(signe ? { signDisplay: 'exceptZero' } : {}) }));
 
-export default function PrixMiniManquants({ annonces, numeros, virgule = false, poserSeuils, PhotoVinted = null, nomDe = () => '' }) {
-  const lignes = React.useMemo(() => lignesManquantes({ annonces, numeros, virgule }), [annonces, numeros, virgule]);
+// Les pilules « Liste · Un par un » (style v3 : contour, l'active à l'encre) et la note « à confirmer ».
+function Modes({ n }) {
+  return (
+    <div className="vrm-pmm-modes" role="group" aria-label={tr('prixMini.modes')} data-pmm-modes="">
+      <Puce className="vrm-pmm-pilule" presse={true} attrs={{ 'data-pmm-mode': 'liste' }}><span>{tr('prixMini.liste')}</span><span className="vrm-pmm-pilule-n" data-pmm-n={String(n)}>{n}</span></Puce>
+      <Puce className="vrm-pmm-pilule" presse={false} onClick={() => ouvrirCompleter({ sujet: 'mini', serie: true })} attrs={{ 'data-pmm-mode': 'serie' }}><span>{tr('prixMini.serie')}</span></Puce>
+    </div>
+  );
+}
+const NoteAConfirmer = ({ n }) => (Number.isInteger(n) && n > 0
+  ? <p className="vrm-pmm-ac" data-pmm-a-confirmer={String(n)}>{tr('prixMini.aConfirmer', { n })}</p> : null);
+
+export default function PrixMiniManquants({ annonces, numeros, virgule = false, contexte = null, poserSeuils, PhotoVinted = null, nomDe = () => '' }) {
+  const res = React.useMemo(() => prixMiniManquants({ annonces, numeros, virgule, ...(contexte || {}) }), [annonces, numeros, virgule, contexte]);
+  const lignes = res ? res.lignes : null;
   const [saisies, setSaisies] = React.useState({});
   const [max, setMax] = React.useState(PAR_PAGE);
   const [occupe, setOccupe] = React.useState(false);
@@ -33,7 +52,7 @@ export default function PrixMiniManquants({ annonces, numeros, virgule = false, 
   if (lignes === null) {
     return (
       <section className="vrm-pmm" data-pmm="pas-su" aria-label={tr('prixMini.titre')}>
-        <div className="vrm-pmm-tete"><span className="vrm-pmm-nombre">—</span><span className="vrm-pmm-texte"><b>{tr('prixMini.titre')}</b><span>{tr('prixMini.pasLues')}</span></span></div>
+        <div className="vrm-pmm-tete"><span className="vrm-pmm-nombre">—</span><span className="vrm-pmm-texte"><b>{tr('prixMini.titre')}</b><span>{Array.isArray(annonces) ? tr('prixMini.ventesPasLues') : tr('prixMini.pasLues')}</span></span></div>
       </section>
     );
   }
@@ -41,6 +60,7 @@ export default function PrixMiniManquants({ annonces, numeros, virgule = false, 
     return (
       <section className="vrm-pmm vrm-pmm-ok" data-pmm="0" aria-label={tr('prixMini.titre')}>
         <div className="vrm-pmm-tete"><span className="vrm-pmm-coche" aria-hidden="true"><Icon name="check" size={18}/></span><span className="vrm-pmm-texte"><b>{tr('prixMini.toutes')}</b></span></div>
+        <NoteAConfirmer n={res.aConfirmer}/>
       </section>
     );
   }
@@ -75,6 +95,8 @@ export default function PrixMiniManquants({ annonces, numeros, virgule = false, 
         <span className="vrm-pmm-nombre" data-pmm-nombre={lignes.length}>{lignes.length}</span>
         <span className="vrm-pmm-texte"><b>{tr('prixMini.titre')}</b><span>{tr('prixMini.sousTitre')}</span></span>
       </div>
+      <Modes n={lignes.length}/>
+      <NoteAConfirmer n={res.aConfirmer}/>
       <ul className="vrm-pmm-liste">
         {vues.map((l, i) => {
           const a = apercuLigne(l, saisies[l.id]);
