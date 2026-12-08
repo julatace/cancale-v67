@@ -17,7 +17,7 @@
 
   .s4-liste { display: flex; flex-direction: column; background: var(--n-carte); border-radius: calc(var(--n-r-carte) + 6px); box-shadow: var(--n-ombre-carte, none); overflow: hidden; margin: 6px 0 12px; }
   .s4-rangee { appearance: none; margin: 0; border: 0; background: none; color: var(--n-encre); font: inherit; text-align: left; cursor: pointer; width: 100%;
-    display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; position: relative; min-height: 44px;
+    display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; position: relative; min-height: 44px; height: 124px; box-sizing: border-box; overflow: hidden;
     content-visibility: auto; contain-intrinsic-size: auto 124px; }   /* 12 + 22 + 4 + 20 + 6 + 48 + 12 : la hauteur exacte d’une rangée (le début dessiné, plus bas) */
   .s4-rangee + .s4-rangee::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--n-trait); }
   .s4-rangee:active { background: var(--n-appui, color-mix(in srgb, currentColor 8%, transparent)); }
@@ -37,7 +37,10 @@
   .s4-barre { display: block; height: 3px; border-radius: 3px; margin-top: 8px; background: var(--n-trait); overflow: hidden; }
   .s4-barre > i { display: block; height: 100%; border-radius: 3px; background: var(--n-encre-2); }
   .s4-chevron { color: var(--n-encre-3); font-size: 20px; flex: none; }
-  .s4-ajout { justify-content: center; font: var(--n-t-corps-fort); color: var(--n-encre-2); content-visibility: visible; min-height: 52px; }
+  .s4-ajout { justify-content: center; font: var(--n-t-corps-fort); color: var(--n-encre-2); content-visibility: visible; min-height: 52px; height: auto; }
+  /* (8 déc.) Le début dessiné a SA hauteur dès la couche de base : la rangée fait 124 px au tout premier dessin (mesuré à 2 000
+     paires / 1 512 px : 148 px une image, puis 124). */
+  .s4-apercu { display: block; position: relative; margin-top: 6px; height: 48px; overflow: hidden; }
 
   /* Le N° à réécrire : UNE ligne d'alerte */
   .s4-alerte { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 6px 6px 14px; margin: 0 0 10px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--n-trait); color: var(--n-encre); }

@@ -119,14 +119,18 @@ async function feuilleComptes(o, tel, ecran, cocher = null) {
   return L;
 }
 
+// (8 déc., lot stock-400) L'ordre validé par Julien sur la maquette : titre → recherche → tuiles → vues → la rangée des sites → le
+// contenu. La rangée est donc AU-DESSUS du contenu (la liste), plus au-dessus de la recherche ; la vue « Liste » (`vrm_stock_vue` =
+// 'articles') est celle des rangées et des statuts que ce banc juge (la vue par défaut est devenue « Rangements »).
+const STOCK_DESSOUS = '[data-et-statut-filtre], [data-s4-rangements]';
 async function stock(nav, fen) {
   const tel = Number(fen) < 600, sombre = tel, th = sombre ? 'sombre' : 'clair', ou = `stock ${fen} ${th}`;
-  const o = await P.ouvrir(nav, { W: Number(fen), sombre, b: base(), url: '/?tab=garage', api: B.apiVolume, ls: { vrm_design_v2: '1', vrm_fiches_neuves: JSON.stringify(base().main[0].data.vrm_fiches_neuves) } });
+  const o = await P.ouvrir(nav, { W: Number(fen), sombre, b: base(), url: '/?tab=garage', api: B.apiVolume, ls: { vrm_design_v2: '1', vrm_stock_vue: 'articles', vrm_fiches_neuves: JSON.stringify(base().main[0].data.vrm_fiches_neuves) } });
   try {
     await o.pg.evaluate(() => { try { localStorage.removeItem('vrm_filtre_plateformes'); } catch (_) {} });
     await o.pg.goto(`http://localhost:${P.PORT}/?tab=garage`, { waitUntil: 'domcontentloaded' });
     await P.pret(o.pg); await o.pg.waitForTimeout(ATTENTE * 2);
-    const b = await lireBarre(o, 'stock', '[data-sr-recherche]');
+    const b = await lireBarre(o, 'stock', STOCK_DESSOUS);
     await capture(o, `stock-${fen}-${th}-1-toutes`);
     dit(barreOk(b, ['vinted', 'leboncoin', 'vestiaire']), `S1 ${ou} : la rangée sous le titre, au-dessus de la recherche — Toutes, les logos Vinted · Leboncoin · Vestiaire, « Comptes » visible`, b);
     if (tel) dit(!!b && b.boutons.every((x) => x.h >= 44), `S1 ${ou} : cibles ≥ 44 au doigt`, b && b.boutons);
@@ -162,7 +166,7 @@ async function stock(nav, fen) {
     dit(e.n.tout === N_LBC_B && e.lignes.length > 0 && e.lignes.every((l) => l.comptes.split('|').includes('leboncoin:lbcB')), `S3 ${ou} : le second « Moi » ⇒ « Tout » = ${N_LBC_B}, chaque rangée porte SON compte`, e);
     // ── S5 : retenu, puis tout rendu ──
     await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(ATTENTE * 2);
-    const b2 = await lireBarre(o, 'stock', '[data-sr-recherche]');
+    const b2 = await lireBarre(o, 'stock', STOCK_DESSOUS);
     e = await etatStock(o);
     dit(!!b2 && b2.comptes === 'leboncoin:lbcB' && e.n.tout === N_LBC_B, `S5 ${ou} : le choix est retenu après rechargement`, { b2: b2 && b2.comptes, n: e.n });
     await feuilleComptes(o, tel, 'stock', null);
