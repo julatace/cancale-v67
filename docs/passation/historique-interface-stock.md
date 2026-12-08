@@ -4239,3 +4239,14 @@ paysage 1280 × 720, `createImageBitmap`/`drawImage` sur la vidéo espionnés) :
   droite, entière, rien par-dessus, la toucher ferme), P11 les zones sûres (règles `.vrm-rtv-tete` haut + droite,
   `.vrm-rtv-bas` bas, lues dans le CSSOM). Ce conteneur ne peut pas télécharger WebKit : rouge/vert mesurés ici sous
   Chromium, WebKit par la CI de la PR.
+
+**Suite du 8 déc. (2ᵉ reprise) — pilules exactement comme la maquette v3 validée (`boutons10/v3.html`, « Contour actif »).**
+- Le BOUTON est la zone de toucher (44 × 44 px, transparent, sans bord) ; la pilule visible `.vrm-rtv-pil` est dessinée
+  dedans : 34 px, `border-radius: 999px`, filet 1 px `rgb(255 255 255 / .30)` (discret), voile `rgb(18 18 20 / .24)` +
+  flou pour rester lisible sur une image claire, texte 13 px graisse 600, icônes 15–16 px. Active : `#F4F4F6`, texte
+  `#141416` (les valeurs de la maquette). Croix, rafale, lampe, 2× et « Taper le n° » : la même pilule. Rien ne bouge
+  quand une pilule s'allume (seules les couleurs changent).
+- Tête et bas de l'ordinateur (≥ 900 px) gardent `env(safe-area-inset-*)` (la règle d'avant les écrasait).
+- Banc : P9 resserré (filet = 1 px, opacité 20–50 %), P9b (pilule visible 34 px, ronde, 13 px, croix comprise), P12
+  aucun décalage (vidéo, fenêtre, croix, pilules : mêmes boîtes 1,5 s après, et lampe + 2× allumés ; mesuré à la main,
+  WebKit n'a pas l'API layout-shift). WebKit ne se télécharge toujours pas ici : la CI de la PR le lance.
