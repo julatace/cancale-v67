@@ -486,6 +486,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **7 déc. · « Tout comme Vintex » (Julien : design et fonctions, couleurs VRM)** : prime sur les règles visuelles plus anciennes (§7) ; lot 1 : « Choisir une action ▾ », Favoris en tableau (Traitée / Non traitée) · `2026-12-07-tableaux-de-bord.md`.
 - **7 déc. · VTools, achats reliés aux e-mails, reçu VRM ; ext. 5.578** · `2026-12-07-vtools-mails-recus.md` · geste : « Tout lire ».
 - **7 déc. · Kops automatique, états exacts, e-mail relié, petite « VRM Kops » en secours, ext. 5.577.0** · `2026-12-07-kops-tout-capter.md` · geste : 5.577, VRM-Kops, « Autoriser ».
 - **7 déc. · Republier comme Vintex, ext. 5.576.0** : requêtes de la page par défaut, options et délais de Vintex au hasard · `2026-12-07-republier-vintex.md` · geste : installer 5.576.0.

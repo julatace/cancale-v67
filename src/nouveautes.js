@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., tableaux-de-bord) docs/passation/2026-12-07-tableaux-de-bord.md : les favoris en tableau à l'ordinateur, « Choisir une action ».
+  { id: 'tableaux-de-bord', date: '2026-12-07', titre: 'Favoris en tableau, à l’ordinateur', phrase: 'Traitée ou non, coche puis « Répondre aux favoris ».', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.578 vtoolscapte / outilsuivi) docs/passation/2026-12-07-vtools-mails-recus.md : VTools comme Kops, achats reliés aux e-mails.
   { id: 'vtools-mails-recus', date: '2026-12-07', titre: 'VTools relié, achats reliés aux e-mails', phrase: 'Suivi de connexion animé et reçu VRM pour chaque achat.', tab: 'adistance', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.577 — « ca doit etre automatique », « si email pour dire quoi est relier a quoi », « que tout soit parfait »)
