@@ -108,7 +108,7 @@ const curseur = (pg, n, pos) => pg.evaluate(([n, pos]) => { const t = document.q
       dit(vu && v && v.source === 'ancien' && v.textes.length === 1 && v.textes[0] === TEXTE_AVANT, 'M1 son texte d’avant est le modèle 1 (migration à la lecture)', JSON.stringify(v));
       dit(!ligne('vrm_reglages_auto'), 'M1 rien n’est écrit à l’ouverture');
       dit(v && JSON.stringify(v.puces) === JSON.stringify(['pseudo', 'article', 'taille', 'marque', 'prix', 'remise', 'prix_offre']), 'M2 les 7 puces : pseudo, article, taille, marque, prix, remise, prix de l’offre', JSON.stringify(v && v.puces));
-      dit(v && v.apercu === 'Bonjour jade_m, Asics Gel-Kayano 14 te plaît ?', 'M3 aperçu vrai sur son 1er favori', JSON.stringify(v && v.apercu));
+      dit(v && v.apercu === 'Bonjour jade_m, ton Asics Gel-Kayano 14 te plaît ?', 'M3 aperçu vrai sur son 1er favori', JSON.stringify(v && v.apercu));
       await photo(pg, `1-ouvert-${nom}`);
       // M2 : le curseur après « te plaît » (avant « ? »), puce Taille ⇒ {taille} À CET ENDROIT.
       const pos = TEXTE_AVANT.indexOf(' ?');
@@ -119,7 +119,7 @@ const curseur = (pg, n, pos) => pg.evaluate(([n, pos]) => { const t = document.q
       const attendu = 'Bonjour {pseudo}, ton {article} te plaît {taille} ?';
       dit(v && v.textes[0] === attendu, 'M2 « Taille » insérée AU CURSEUR (pas à la fin)', JSON.stringify(v && v.textes));
       dit(v && v.actif === '1' && v.curseur === 'Bonjour {pseudo}, ton {article} te plaît {taille}'.length, 'M2 le curseur reste juste après la variable, dans la case', JSON.stringify(v && { actif: v.actif, curseur: v.curseur }));
-      dit(v && v.apercu === 'Bonjour jade_m, Asics Gel-Kayano 14 te plaît 42 ?', 'M3 l’aperçu suit la frappe : la taille lue (42)', JSON.stringify(v && v.apercu));
+      dit(v && v.apercu === 'Bonjour jade_m, ton Asics Gel-Kayano 14 te plaît 42 ?', 'M3 l’aperçu suit la frappe : la taille lue (42)', JSON.stringify(v && v.apercu));
       // M2 bis : une sélection remplacée par « Pseudo ».
       await pg.evaluate(() => { const t = document.querySelector('[data-fpm-texte="1"]'); t.focus(); const i = t.value.indexOf('{article}'); t.setSelectionRange(i, i + '{article}'.length); });
       await pg.click('[data-fpm-inserer="article"]');
@@ -150,17 +150,31 @@ const curseur = (pg, n, pos) => pg.evaluate(([n, pos]) => { const t = document.q
       v = await pg.evaluate(LIRE).catch(() => null);
       dit(v && v.pret === 'non' && v.faute === 'interdit', 'M6 un modèle qui ferait refuser le compte : « Enregistrer » éteint, la faute dite', JSON.stringify(v && { pret: v.pret, faute: v.faute }));
       await photo(pg, `3-interdit-${nom}`);
+      // Le texte interdit effacé, remplacé par un modèle SÛR (aucune variable qui peut manquer) : avant lui, aucun ne l'était.
+      await pg.evaluate(() => { const t = document.querySelector('[data-fpm-texte="3"]'); t.focus(); t.select(); });
+      await pg.keyboard.press('Backspace');
+      await pg.keyboard.type('Hello');
+      await attendre(200);
+      v = await pg.evaluate(LIRE).catch(() => null);
+      dit(v && v.pret === 'oui', 'M6 un modèle sûr (« Hello ») : « Enregistrer » permis', JSON.stringify(v && { pret: v.pret, faute: v.faute }));
       await pg.click('[data-fpm-retirer="3"]');
       await attendre(300);
       v = await pg.evaluate(LIRE).catch(() => null);
-      dit(v && v.pret === 'oui', 'M6 retiré : « Enregistrer » permis', JSON.stringify(v && v.pret));
+      dit(v && v.pret === 'non' && v.faute === 'sure', 'M6 sans modèle sûr ({taille}, {prix_offre} partout) : « Enregistrer » éteint, dit', JSON.stringify(v && { pret: v.pret, faute: v.faute }));
+      await pg.click('[data-fpm-ajouter]');
+      await attendreQue(pg, () => (document.querySelector('[data-fpm-texte="3"]') ? true : null), null, 5000);
+      await pg.click('[data-fpm-texte="3"]');
+      await pg.keyboard.type('Hello ');
+      await pg.click('[data-fpm-inserer="pseudo"]');
+      await pg.keyboard.type(', toujours dispo.');
+      await attendre(300);
       await pg.click('[data-fpm-enregistrer]');
       const L = await attendreQue(pg, () => true, null, 100) && (await (async () => { const t0 = Date.now(); while (Date.now() - t0 < 15000) { const l = ligne('vrm_reglages_auto'); if (l) return l; await attendre(300); } return null; })());
       const fm = L && L.data && L.data.cles && L.data.cles.vinted_bleam && L.data.cles.vinted_bleam.comptes && L.data.cles.vinted_bleam.comptes[A] && L.data.cles.vinted_bleam.comptes[A].favMessages;
-      dit(fm && fm.un.length === 2 && fm.un[0].id === 'a1' && fm.un[0].texte === attendu && /^m\d+$/.test(fm.un[1].id) && fm.un[1].texte === 'Salut {pseudo}, je te le laisse à {prix_offre}!' && fm.lotAvant === true && L.data.par === 'app' && L.data.rev === 1,
-        'M6 la ligne `vrm_reglages_auto` porte SES 2 modèles (a1 = son texte d’avant), `lotAvant`, rev 1', JSON.stringify(L && L.data));
+      dit(fm && fm.un.length === 3 && fm.un[0].id === 'a1' && fm.un[0].texte === attendu && /^m\d+$/.test(fm.un[1].id) && fm.un[1].texte === 'Salut {pseudo}, je te le laisse à {prix_offre}!' && fm.un[2].texte === 'Hello {pseudo}, toujours dispo.' && fm.lotAvant === true && L.data.par === 'app' && L.data.rev === 1,
+        'M6 la ligne `vrm_reglages_auto` porte SES 3 modèles (a1 = son texte d’avant), `lotAvant`, rev 1', JSON.stringify(L && L.data));
       const C = ligne('vrm_favoris_reglages_' + A);
-      dit(C && C.data.message === attendu && C.data.pourcentage === 10 && C.data.offreMode === 'pct' && !(C.data.variantes || []).length, 'M6 la copie d’avant : son modèle sûr, son offre (10 %) gardée', JSON.stringify(C && C.data));
+      dit(C && C.data.message === 'Hello {pseudo}, toujours dispo.' && C.data.pourcentage === 10 && C.data.offreMode === 'pct' && !(C.data.variantes || []).length, 'M6 la copie d’avant : son modèle sûr, son offre (10 %) gardée', JSON.stringify(C && C.data));
       await attendreQue(pg, () => { const r = document.querySelector('[data-fpm-editeur]'); return r && r.getAttribute('data-fpm-source') === 'perso' && r.getAttribute('data-fpm-modifie') === 'non' ? true : null; }, null, 8000);
       await photo(pg, `4-enregistre-${nom}`);
       await ctx.close();
@@ -169,8 +183,8 @@ const curseur = (pg, n, pos) => pg.evaluate(([n, pos]) => { const t = document.q
       ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
       await ouvrirModeles(pg);
       v = await pg.evaluate(LIRE).catch(() => null);
-      dit(v && v.source === 'perso' && v.textes.length === 2, 'M5 relu : ses 2 modèles enregistrés', JSON.stringify(v && { s: v.source, t: v.textes }));
-      dit(v && v.apercu === 'Bonjour tom_r, Nike Dunk Low Panda te plaît 43 ?', 'M5 aperçu sur CE favori (taille 43)', JSON.stringify(v && v.apercu));
+      dit(v && v.source === 'perso' && v.textes.length === 3, 'M5 relu : ses 3 modèles enregistrés', JSON.stringify(v && { s: v.source, t: v.textes }));
+      dit(v && v.apercu === 'Bonjour tom_r, ton Nike Dunk Low Panda te plaît 43 ?', 'M5 aperçu sur CE favori (taille 43)', JSON.stringify(v && v.apercu));
       await pg.click('[data-fpm-texte="2"]');
       await attendre(300);
       v = await pg.evaluate(LIRE).catch(() => null);
@@ -181,7 +195,7 @@ const curseur = (pg, n, pos) => pg.evaluate(([n, pos]) => { const t = document.q
       await pg.click('[data-fpm-inserer="marque"]');
       await attendre(300);
       v = await pg.evaluate(LIRE).catch(() => null);
-      dit(v && /\{marque\}$/.test(v.textes[0]) && v.apercu === 'Bonjour tom_r, Nike Dunk Low Panda te plaît 43 ?', 'M5 marque pas sue : retirée de la phrase comme à l’envoi (pseudo gardé, rien inventé)', JSON.stringify(v && { t: v.textes[0], a: v.apercu }));
+      dit(v && /\{marque\}$/.test(v.textes[0]) && v.apercu === 'Bonjour tom_r, ton Nike Dunk Low Panda te plaît 43 ?', 'M5 marque pas sue : retirée de la phrase comme à l’envoi (pseudo gardé, rien inventé)', JSON.stringify(v && { t: v.textes[0], a: v.apercu }));
       await ctx.close();
     }
   } finally { await nav.close().catch(() => {}); try { M.fermer && M.fermer(); } catch (_) {} try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} }
