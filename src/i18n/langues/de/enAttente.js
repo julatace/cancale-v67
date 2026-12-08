@@ -4,7 +4,7 @@ export default {
   "ea.rangee.aConfirmer": "{n} zu bestätigen: ist es einer deiner Artikel?",
   "ea.rangee.pasVues": "{n} eingestellt, von VRM noch nicht gesehen",
   "ea.rangee.aPoster": "{n} einzustellen",
-  "ea.rangee.vide": "Artikel anlegen, dann vom Handy einstellen",
+  "ea.rangee.vide": "Artikel anlegen, vom Handy einstellen",
   "ea.nouveau": "Neuer Artikel",
   "ea.g.aConfirmer": "Zu bestätigen",
   "ea.conf.pied": "Ohne Link, Referenz oder Markierung auf dem Foto verknüpft VRM nichts allein: tippe die richtige Nummer an oder „Keiner“.",

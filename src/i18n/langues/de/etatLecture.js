@@ -1,11 +1,5 @@
 // de · l’état d’une lecture et la sonde des captures (1er déc., lot sonde-captures) — la source : fr/etatLecture.js.
 export default {
-  "lecture.court.ventes": "Verkäufe werden gelesen.",
-  "lecture.court.achats": "Käufe werden gelesen.",
-  "lecture.court.argent": "Guthaben wird gelesen.",
-  "lecture.court.favoris": "Favoriten werden gelesen.",
-  "lecture.court.boite": "Nachrichten werden gelesen.",
-  "lecture.geste": "Zum Lesen öffne Vinted auf {comptes}.",
   "lecture.jamais.ventes": "Verkäufe werden gelesen: öffne Vinted auf {comptes}.",
   "lecture.jamais.achats": "Käufe werden gelesen: öffne Vinted auf {comptes}.",
   "lecture.jamais.argent": "Guthaben wird gelesen: öffne Vinted auf {comptes}.",

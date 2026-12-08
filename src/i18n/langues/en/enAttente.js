@@ -4,7 +4,7 @@ export default {
   "ea.rangee.aConfirmer": "{n} to confirm: is it one of your items?",
   "ea.rangee.pasVues": "{n} posted, not seen by VRM yet",
   "ea.rangee.aPoster": "{n} to post",
-  "ea.rangee.vide": "Create the item, then post it from your phone",
+  "ea.rangee.vide": "Create the item, post it from your phone",
   "ea.nouveau": "New item",
   "ea.g.aConfirmer": "To confirm",
   "ea.conf.pied": "Without a link, reference or mark on the photo, VRM links nothing by itself: tap the right number, or “None”.",

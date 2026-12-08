@@ -58,7 +58,23 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const poserHtml = (el, html) => { const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html'); el.replaceChildren(...Array.from(d.body.childNodes)); };
 
 // ── LES MOTS (fr, en, es, it, de — la langue du navigateur, comme vrm-ui.js) ──
+// 7 déc. (« fait une intermediaire ») : la PETITE (« VRM Kops », paquet-kops.js posé avant ce script par
+// scripts/zip-extension.cjs) — la MÊME fenêtre de connexion ; connectée, la carte de la lecture de ses comptes d'achat
+// (qui lit, le mode, « Tout lire ») au lieu du panneau Vinted, qu'elle n'a pas.
+const PETITE = !!globalThis.VRM_KOPS_SEUL;
 const MOTS = {
+  kp_titre: { fr: 'Tes comptes d’achat', en: 'Your buying accounts', es: 'Tus cuentas de compra', it: 'I tuoi account di acquisto', de: 'Deine Einkaufskonten' },
+  kp_moi: { fr: 'Cette extension lit', en: 'This extension is reading', es: 'Esta extensión lee', it: 'Questa estensione legge', de: 'Diese Erweiterung liest' },
+  kp_autre: { fr: 'L’autre extension VRM lit · celle-ci attend', en: 'The other VRM extension is reading · this one waits', es: 'La otra extensión VRM lee · esta espera', it: 'L’altra estensione VRM legge · questa attende', de: 'Die andere VRM-Erweiterung liest · diese wartet' },
+  kp_personne: { fr: 'Personne ne lit pour l’instant', en: 'Nobody is reading right now', es: 'Nadie lee por ahora', it: 'Nessuno legge per ora', de: 'Gerade liest niemand' },
+  kp_n: { fr: '{a} achat(s) · {c} compte(s)', en: '{a} purchase(s) · {c} account(s)', es: '{a} compra(s) · {c} cuenta(s)', it: '{a} acquisto/i · {c} account', de: '{a} Kauf/Käufe · {c} Konto/Konten' },
+  kp_lecture: { fr: 'Lecture en cours · {l} commande(s)', en: 'Reading · {l} order(s)', es: 'Leyendo · {l} pedido(s)', it: 'Lettura in corso · {l} ordine/i', de: 'Liest gerade · {l} Bestellung(en)' },
+  kp_deco: { fr: 'Déconnecté de l’outil : reconnecte-toi', en: 'Signed out of the tool: sign in again', es: 'Sesión cerrada en la herramienta: vuelve a entrar', it: 'Disconnesso dallo strumento: riaccedi', de: 'Im Tool abgemeldet: melde dich wieder an' },
+  kp_tout: { fr: 'Tout lire', en: 'Read everything', es: 'Leer todo', it: 'Leggi tutto', de: 'Alles lesen' },
+  kp_auto: { fr: 'Automatique', en: 'Automatic', es: 'Automática', it: 'Automatica', de: 'Automatisch' },
+  kp_ouverture: { fr: 'Quand je l’ouvre', en: 'When I open it', es: 'Cuando la abro', it: 'Quando lo apro', de: 'Wenn ich es öffne' },
+  kp_eteint: { fr: 'Éteint', en: 'Off', es: 'Apagado', it: 'Spento', de: 'Aus' },
+  kp_pas_su: { fr: 'État pas lu : rouvre cette fenêtre', en: 'State not read: reopen this window', es: 'Estado no leído: vuelve a abrir esta ventana', it: 'Stato non letto: riapri questa finestra', de: 'Status nicht gelesen: öffne dieses Fenster erneut' },
   // 5.453 (25 nov., Julien : « améliore la page de connexion ») : pas encore reliée = UNE ligne courte sous « Connecte VRM ».
   p_deconnecte: { fr: 'Ton compte VRM, pas Vinted.', en: 'Your VRM account, not Vinted.', es: 'Tu cuenta VRM, no Vinted.', it: 'Il tuo account VRM, non Vinted.', de: 'Dein VRM-Konto, nicht Vinted.' },
   t_connecte: { fr: 'Connecte VRM', en: 'Connect VRM', es: 'Conecta VRM', it: 'Collega VRM', de: 'VRM verbinden' },
@@ -179,9 +195,14 @@ function rendre(e) {
     return;
   }
   box.setAttribute('data-rendu', etat);
-  const compte = (e.email ? rangee(T('r_compte'), e.email, 'data-compte-vrm') : '') + rangee(T('r_vinted'), nomVinted(e.vinted), 'data-compte-vinted');
+  const compte = (e.email ? rangee(T('r_compte'), e.email, 'data-compte-vrm') : '') + (PETITE ? '' : rangee(T('r_vinted'), nomVinted(e.vinted), 'data-compte-vinted'));
   let html = '';
-  if (etat === 'connecte') {
+  if (etat === 'connecte' && PETITE) {
+    html = `<div class="groupe">${phrase(T('p_connecte'), 'ok')}${compte}</div>
+      <div id="kopsBox" data-kops-carte></div>
+      <button class="contour" id="vrmBtn" type="button" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button>
+      <div class="actions"><button class="lien" id="outBtn" data-se-deconnecter>${esc(T('l_deconnecter'))}</button></div>`;
+  } else if (etat === 'connecte') {
     html = `<div class="groupe">${phrase(T('p_connecte'), 'ok')}${compte}</div>
       <div id="transpBox" hidden></div>
       <button class="plein" id="panneauBtn" data-ouvrir-panneau>${esc(T('b_panneau'))}</button>
@@ -215,10 +236,11 @@ function rendre(e) {
   poserHtml(box, html);
   brancher(box);
   if (box.querySelector('#mdpForm')) brancherFormulaire(box);
-  if (etat === 'connecte') lirePermisTransp(rendreTranspPermis);
+  if (etat === 'connecte' && !PETITE) lirePermisTransp(rendreTranspPermis);
+  if (etat === 'connecte' && PETITE) rendreKops();
   // Tant qu'un état peut changer tout seul, on relit (la fenêtre reste ouverte).
   clearTimeout(minuterie);
-  if (['renouvellement', 'pause', 'attente', 'muet'].includes(etat) || (etat === 'connecte' && !(e.vinted && e.vinted.login))) minuterie = setTimeout(() => charger(), etat === 'renouvellement' ? 2000 : 4000);
+  if (['renouvellement', 'pause', 'attente', 'muet'].includes(etat) || (etat === 'connecte' && !PETITE && !(e.vinted && e.vinted.login))) minuterie = setTimeout(() => charger(), etat === 'renouvellement' ? 2000 : 4000);
 }
 function brancher(box) {
   const sur = (sel, fn) => box.querySelectorAll(sel).forEach((b) => b.addEventListener('click', fn));
@@ -327,14 +349,31 @@ function htmlFormulaire(e) {
       <div id="verifBox" data-verif></div>
       <button class="plein" id="inBtn" data-me-connecter>${esc(T('b_me_connecter'))}</button>
       <p class="err" id="authErr" role="alert" hidden></p>
-      <p class="sep" aria-hidden="true"><span>${esc(T('sep_ou'))}</span></p>
+      ${PETITE ? '' : `<p class="sep" aria-hidden="true"><span>${esc(T('sep_ou'))}</span></p>
       <button class="contour" id="lierBtn" type="button" data-se-connecter title="${esc(T('pied_relier'))}">${esc(T('b_relier'))}</button>
-      <div id="oauthBox" hidden></div>
+      <div id="oauthBox" hidden></div>`}
       <div class="actions"><a class="lien discret" id="oubliLien" href="${APP}/?connexion&mot-de-passe-oublie" target="_blank" rel="noreferrer">${esc(T('l_oubli'))}</a></div>
     </div>`;
 }
 // 5.453 (Julien : « la connexion à l'extension doit ouvrir le panneau ») : le service worker ouvre le panneau sur son accueil
 //    (le lien de l'app, `?vrm=panneau`) dans l'onglet Vinted de départ, puis la petite fenêtre se ferme. Refusé ⇒ elle reste.
+// La carte de la petite : qui lit (elle, l'autre extension VRM, personne), le mode, « Tout lire » ; relue toutes les 5 s.
+let kopsMinut = null;
+async function rendreKops(quoi, extra) {
+  const b = document.getElementById('kopsBox'); if (!b) return;
+  const r = quoi === 'lancer' ? (await demander('tiersParcours', { quoi: 'lancer' }, 8000), await demander('tiers', { quoi: 'etat' }, 6000)) : await demander('tiers', Object.assign({ quoi: quoi || 'etat' }, extra || {}), 6000);
+  clearTimeout(kopsMinut); kopsMinut = setTimeout(() => rendreKops(), 5000);
+  if (!r || !r.ok) { b.innerHTML = `<div class="groupe">${phrase(T('kp_pas_su'), 'geste')}</div>`; return; }
+  const lit = r.lecteur === 'moi' ? phrase(T('kp_moi'), 'ok') : r.lecteur === 'autre' ? phrase(T('kp_autre'), '') : phrase(T('kp_personne'), 'geste');
+  const pc = r.parcours && r.parcours.etat === 'marche' ? rangee(T('kp_titre'), T('kp_lecture', { l: r.parcours.lus || 0 }), 'data-kops-lecture') : '';
+  const n = rangee(T('kp_titre'), T('kp_n', { a: Number(r.achats) || 0, c: Number(r.comptes) || 0 }), 'data-kops-n');
+  const mode = ['auto', 'ouverture', 'eteint'].map((m) => `<button class="lien${r.mode === m ? ' fort' : ''}" type="button" data-kops-mode="${m}" aria-pressed="${r.mode === m ? 'true' : 'false'}">${esc(T('kp_' + m))}</button>`).join('');
+  b.innerHTML = `<div class="groupe" data-kops-lecteur="${esc(r.lecteur || '')}">${lit}${r.deco ? phrase(T('kp_deco'), 'geste') : ''}${pc || n}</div>
+    ${r.lecteur === 'moi' && r.mode !== 'eteint' && !(r.parcours && r.parcours.etat === 'marche') ? `<button class="plein" type="button" data-kops-tout>${esc(T('kp_tout'))}</button>` : ''}
+    <div class="actions">${mode}</div>`;
+  b.querySelectorAll('[data-kops-mode]').forEach((x) => x.addEventListener('click', () => rendreKops('mode', { mode: x.getAttribute('data-kops-mode') })));
+  const t = b.querySelector('[data-kops-tout]'); if (t) t.addEventListener('click', () => { t.disabled = true; rendreKops('lancer'); });
+}
 async function ouvrirPanneauPuisFermer() {
   const t = await ongletDeDepart().catch(() => null);
   const r = await demander('ouvrirPanneauAccueil', t && Number.isInteger(t.id) ? { tab: t.id } : null, 8000);
@@ -400,7 +439,7 @@ function poserMfa(box) {
     enVol = true; b.disabled = true; err.hidden = true;
     demander('authMfaVerif', { code }, 20000).then((r) => {
       enVol = false; b.disabled = false; c.value = '';
-      if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || '' }); ouvrirPanneauPuisFermer(); return; }
+      if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || '' }); if (!PETITE) ouvrirPanneauPuisFermer(); return; }
       if (r && r.mfaFini) { charger(); return; }
       dire(!r ? T('e_muet') : r.mfaPasSu ? T('mfa_pas_su') : r.faux ? T('mfa_faux') : (r.error || T('e_refus')));
     });
@@ -438,7 +477,7 @@ function brancherFormulaire(box) {
     const finir = (r, muet) => {
       if (fini) return; fini = true; clearTimeout(attente);
       enVol = false; btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = T('b_me_connecter'); err.classList.remove('info');
-      if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || email }); ouvrirPanneauPuisFermer(); return; }   // 5.453 : le panneau s'ouvre sur son accueil
+      if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || email }); if (!PETITE) ouvrirPanneauPuisFermer(); return; }   // 5.453 : le panneau s'ouvre sur son accueil
       if (r && r.mfa) { poserMfa(box); return; }   // 5.460 : la double vérification
       if (r && r.mfaPasSu) { dire(T('mfa_pas_su')); return; }
       if (r && r.nonConfirme) { dire(T('e_non_confirme')); return; }

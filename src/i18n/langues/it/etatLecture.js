@@ -1,11 +1,5 @@
 // it · l’état d’une lecture et la sonde des captures (1er déc., lot sonde-captures) — la source : fr/etatLecture.js.
 export default {
-  "lecture.court.ventes": "Vendite in lettura.",
-  "lecture.court.achats": "Acquisti in lettura.",
-  "lecture.court.argent": "Portafoglio in lettura.",
-  "lecture.court.favoris": "Preferiti in lettura.",
-  "lecture.court.boite": "Messaggi in lettura.",
-  "lecture.geste": "Per leggerli, apri Vinted su {comptes}.",
   "lecture.jamais.ventes": "Vendite in lettura: apri Vinted su {comptes}.",
   "lecture.jamais.achats": "Acquisti in lettura: apri Vinted su {comptes}.",
   "lecture.jamais.argent": "Portafoglio in lettura: apri Vinted su {comptes}.",

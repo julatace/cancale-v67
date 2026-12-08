@@ -4067,6 +4067,46 @@ Retiré comme celui d'Annonces le 23 nov. : ni montré ni rangé (`CaptureVentes
 squelette ordinaire, à la forme de l'écran. `audit-ecrans-restes` D5 (rouge sur le code d'avant). Le banc
 `colis-ventes-instantanes.cjs` (hors CI) part avec le composant ; `src/colisVentesInstantanes.js` reste (tests unitaires).
 
+## 7 déc. · Téléphone : moins de texte (branche `claude/telephone-moins-texte`, ext. 5.574.0)
+
+Julien, sur ses captures iPhone : « ok bien mais pour le téléphone trop de texte ». Règle (CLAUDE.md §7) : une phrase visible
+par bloc (≤ 8 mots), le reste sous « Pourquoi ? » ; une même phrase sur chaque ligne est UNE phrase (en tête du groupe).
+Aucune règle métier ni aucun chiffre ne change : on déplace ou on raccourcit des mots.
+
+**Mesuré d'abord** (banc neuf `scripts/bancs/telephone-moins-texte.cjs`, 390 px tactile, base de `design-passe.cjs`) — mots vus
+avant → après : Aujourd'hui 106 → 106 · Annonces 145 → 135 · Ventes/Colis 415 → 245 · Achats 84 → 81 · Argent 67 → 67 ·
+Messages 525 → 525 (presque tout des messages : données) · Stock 54 → 50 · Réglages 66 → 66. Le banc juge M (plafond de mots
+par écran, `_telephone-mots-plafonds.cjs`, ne fait que descendre), L (aucun bloc > 8 mots), R (aucun libellé sur > 2 lignes
+rendues), D (aucune phrase DE L'INTERFACE — une valeur de `src/i18n/langues/fr` — sur 3 rangées ou plus ; titres et messages
+sont des données). Rouge sur le dist d'avant (7 rouges : « Relier un achat » ×30, « à vérifier » ×27, « sans bordereau » ×15,
+« Lecture seule » ×3, quatre phrases de 9–10 mots), vert après ; `MUTATION=long` rougit L et R.
+
+**App** :
+- `src/natif/texteCommun.jsx` (`texteCommun`, `PointDit`) : une échéance qui n'est pas une date (« date limite à lire »,
+  « à vérifier ») partagée par les lignes s'écrit une fois — sous le titre de « À envoyer » (Aujourd'hui) et au-dessus de la
+  liste de Ventes (« Date limite : à vérifier », `data-vn-limite-commune`) ; la ligne garde un point (mot entier au lecteur
+  d'écran et au survol, `data-vt-limite-point`). Deux états différents restent écrits sur leur ligne.
+- Ventes au téléphone : « sans bordereau » se tait sur la rangée quand la ligne « À faire · N sans bordereau » le dit (lu au
+  lecteur d'écran) ; « Relier un achat » devient son icône dans un rond (`data-vl-court`, nom en `aria-label`/`title`).
+- Relancer au bon moment : « 20 j sans vente » sur la ligne, « Offres pas encore lues » une fois sous la liste.
+- Annonces : le cadenas seul par compte (comme Messages, 1er déc.) au lieu de « Lecture seule » répété.
+- L'état d'une lecture (`EtatLecture`) : la raison en titre, le geste dessous (mêmes mots, deux blocs) ; phrases raccourcies :
+  `ea.rangee.vide`, `plus.carnet.sous`, `uxr.vide.stockDetail` (5 langues).
+
+**Panneau (ext. 5.574.0)**, mesuré dans `panneau-telephone.cjs` (texte vu ≤ 8 mots, ≤ 2 lignes, mots par page avec `MOTS=1`) —
+avant → après : Accueil 75 → 65 · Messagerie 108 → 44 · Favoris 142 → 125 · Automatisations 141 → 23 · Paramètres 358 → 205 ·
+File d'actions 75 (c'était l'Accueil) → 12 :
+- Automatisations : la description coupée (« … ») de chaque ligne se tait au téléphone (entière en tête de sa page).
+- Paramètres : notes (vacances, sauvegarde, compte précieux, gestes appris, ordinateur serveur, outil tiers, logo) sous
+  « Pourquoi ? » (`pq7`) ; « Plus vite = plus de risque. » visible, la phrase entière dessous ; fourchettes « 8–15 s, au hasard ».
+- Messagerie : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit) ; Favoris : l'offre en ligne, message et plancher
+  repliés au téléphone (au survol) ; Commandes : le filtre « Sans bordereau ».
+- **Défaut corrigé** : `file` manquait à `ONGLETS5` — le bouton « File d'actions » ramenait à l'Accueil.
+- `grand-panneau.cjs` : les fourchettes jugées au format « 8–15 s, au hasard » ; `compte-neuf-lectures.cjs` : « Ouvre Vinted »
+  accepté en début de ligne.
+
+Geste de Julien : installer l'extension 5.574.0 (remplacer le dossier, ⟳ dans chaque Chrome ; Orion : `VRM-Orion-dossier.zip`).
+
 ## 7 déc. 2026 — Revue des boutons et des textes (branche `claude/revue-textes-boutons`)
 
 Une revue contradictoire avait confirmé 33 défauts (boutons et textes). Chacun a été relu sur `origin/main` avant d'être touché.
@@ -4112,3 +4152,7 @@ le code, pas dans le test : les clés `rt.lbc.*` vivent dans `src/i18n/langues/<
 Banc `textes-visibles` : « Crée l'article… » (Annonces) tient en 7 mots ; la ligne d'état « jamais lu »
 (`src/EtatLecture.jsx`, Messages, Ventes, Achats, Argent) dit le fait en une phrase courte (`lecture.court.*`) et le
 geste — le compte à ouvrir — sous « Pourquoi ? » (`lecture.geste`).
+**Fusion de main (8 déc.)** : `src/EtatLecture.jsx` avait été réécrit en même temps par `claude/telephone-moins-texte`
+(la raison en titre, le geste dessous, les deux visibles). La version de main est gardée telle quelle (son comportement
+gagne) ; les clés `lecture.court.*` et `lecture.geste` de cette branche, devenues inutiles, sont retirées des 5 langues.
+`ea.rangee.vide` : la phrase plus courte de main est gardée.

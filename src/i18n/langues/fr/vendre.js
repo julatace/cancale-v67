@@ -47,8 +47,8 @@ export default {
   "rf.carte.vinted": {"one": "{n} personne aime {num}", "other": "{n} personnes aiment {num}"},
   "rf.carte.vestiaire": {"one": "{n} personne aime {num}", "other": "{n} personnes aiment {num}"},
   "rf.carte.ebay": {"one": "{n} personne observe {num}", "other": "{n} personnes observent {num}"},
-  "rf.depuis": "depuis {j} j, ni offre ni vente",
-  "rf.depuisPasLues": "depuis {j} j, aucune vente · offres pas lues",
+  "rf.depuis": "{j} j sans offre ni vente",
+  "rf.depuisPasLues": "{j} j sans vente",
   "rf.sansNum": "cette annonce",
   "rf.geste.favoris": "Offre aux favoris",
   "rf.geste.observateurs": "Offre aux observateurs",
@@ -78,4 +78,5 @@ export default {
   "doublons.carte": "{n} annonces, 1 article",
   "doublons.carteNum": "N°{num} · {n} annonces, 1 article",
   "doublons.geste": "Retire celle en trop sur Vinted.",
+  "rf.offresPasLues": "Offres pas encore lues",
 };

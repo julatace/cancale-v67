@@ -4,7 +4,7 @@ export default {
   "ea.rangee.aConfirmer": "{n} à confirmer : est-ce l’un de tes articles ?",
   "ea.rangee.pasVues": "{n} posté(s), pas encore vu(s) par VRM",
   "ea.rangee.aPoster": "{n} à poster",
-  "ea.rangee.vide": "Crée l’article puis poste-le depuis ton téléphone",
+  "ea.rangee.vide": "Crée l’article, poste-le du téléphone",
   "ea.nouveau": "Nouvel article",
   "ea.g.aConfirmer": "À confirmer",
   "ea.conf.pied": "Sans lien, sans référence ni marque sur la photo, VRM ne relie rien tout seul : touche le bon N°, ou « Aucune ».",

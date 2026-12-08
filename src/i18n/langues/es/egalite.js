@@ -86,6 +86,8 @@ export default {
   "egalite.action.enLigne.phrase": "El borrador se publica tal como está guardado en Vinted; conserva su N.º.",
   "egalite.action.baisser": "Bajar el precio",
   "egalite.action.baisser.phrase": "Eliges la rebaja y ves cada nuevo precio antes del envío; VRM relee el precio en el sitio después.",
+  "egalite.action.modifier": "Editar artículos",
+  "egalite.action.modifier.phrase": "Título, descripción, precio y talla, editados en el sitio; ves antes → después.",
   "egalite.action.partout": "Publicar en otro sitio…",
   "egalite.action.partout.phrase": "Los anuncios marcados hacia tus otros sitios, desde su ficha: mismo N.º, misma compra.",
   "egalite.action.vintedSeul": "Solo para un anuncio de Vinted",
