@@ -441,6 +441,8 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., chargement sans écran vide) docs/passation/2026-12-01-chargement-sans-vide.md : la forme de l'app au lieu du logo, « Vu à hh:mm ».
   { id: 'chargement-sans-vide', date: '2026-12-01', titre: 'L’app s’ouvre sur sa forme, jamais vide', phrase: 'Squelettes à la place du logo ; la dernière copie dit « Vu à ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., bug-litige-email) Un litige ouvert par l'acheteur sonne (api/_lib/litige-email.js).
+  { id: 'une-du-jour', date: '2026-12-01', titre: 'Aujourd’hui : un seul grand chiffre en haut', phrase: 'Ce qui presse d’abord, sinon ce que tu as vendu aujourd’hui.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'fiche-frise', date: '2026-12-01', titre: 'La fiche raconte la paire, du plus récent', titreArt: 'La fiche raconte l’article, du plus récent', phrase: 'Achat, mise en ligne, prix, vente, colis, versement : daté et prouvé.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   { id: 'litige-notifie', date: '2026-12-01', titre: 'Litige ouvert : une notification tout de suite', phrase: 'Vinted suspend la vente : l’échéance et la conversation, au toucher.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.482.0 `marquecle`) docs/passation/2026-12-01-marque-cle-extension.md : l'extension lit la marque À CLÉ des photos d'un dossier.
   { id: 'marque-cle-extension', date: '2026-12-01', titre: 'Dossiers reconnus une fois publiés', phrase: 'Extension 5.489.0 : ta marque invisible relie l’annonce à son dossier.', tab: 'extension', pour: 'tous', mode: 'tous' },
