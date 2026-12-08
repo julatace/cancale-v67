@@ -6,10 +6,11 @@
 //    node scripts/audit-chargement-sans-vide.cjs
 //
 //  Ce que les RÈGLES doivent faire, exécutées (aucun libellé jugé) :
-//   D1–D7 · public/demarrage-theme.js (exécuté dans un bac à sable) pose `data-vrm-boot-forme` SEULEMENT quand une
-//           session est sur l'appareil, sur l'app (`/`), sans lien d'un autre écran ; la forme suit `?tab=` ;
-//   H1–H3 · index.html porte le squelette de la coque (`data-boot-squelette`, muet : aucun texte, `aria-hidden`), caché
-//           quand une copie est peinte (`data-apercu`), immobile sous « réduire les animations » ;
+//   D1–D7 · public/demarrage-theme.js (exécuté dans un bac à sable) ne pose PLUS `data-vrm-boot-forme`, avec ou sans
+//           session, quel que soit le lien (8 déc., décision de Julien : l'écran de démarrage est le mot VRM et sa barre
+//           pour tous — scripts/audit-chargement-barre.cjs ; remplace « la forme de la coque » du 1er déc.) ;
+//   H1–H3 · index.html ne porte plus le squelette de la coque (`data-boot-squelette`), ni ses styles ; l'écran de
+//           démarrage reste muet de tout chiffre INVENTÉ (seul le pourcentage écrit par src/demarrage.js) ;
 //   S1–S3 · src/demarrage.js `pageEnAttente` (la VRAIE règle, avec un faux DOM qui applique ses sélecteurs) : le squelette
 //           d'un écran dans la coque ne retient plus l'écran de démarrage ; une racine vide, un morceau en route, la
 //           vérification de confidentialité le retiennent toujours ;
@@ -37,22 +38,25 @@ function poser({ ls = {}, chemin = '/', search = '' } = {}) {
   return attrs['data-vrm-boot-forme'];
 }
 const session = { vrm_session: '{"x":1}' };
-dit(poser({ ls: session }) === 'journee', 'D1 session, sans lien ⇒ la forme d’Aujourd’hui', poser({ ls: session }));
-dit(poser({ ls: { vrm_acces_direct: '1' }, search: '?tab=ventes' }) === 'liste', 'D2 ?tab=ventes ⇒ la forme d’une liste', poser({ ls: { vrm_acces_direct: '1' }, search: '?tab=ventes' }));
-dit(poser({ ls: session, search: '?tab=compta' }) === 'compta', 'D3 ?tab=compta ⇒ la forme d’Argent');
-dit(poser({}) === undefined, 'D4 aucune session ⇒ rien (l’accueil ou la connexion s’ouvrent : pas de coque)', poser({}));
+// (8 déc., décision de Julien : « on fait une barre de progression ») le squelette de la coque peint avant le JavaScript
+// est RETIRÉ : plus aucune forme posée, pour personne (l'écran de démarrage est le mot VRM et sa barre). Les squelettes
+// de la coque montée (src/Squelette.jsx) restent, S1 ci-dessous.
+dit(poser({ ls: session }) === undefined, 'D1 session, sans lien ⇒ aucune forme (le mot VRM et sa barre)', poser({ ls: session }));
+dit(poser({ ls: { vrm_acces_direct: '1' }, search: '?tab=ventes' }) === undefined, 'D2 ?tab=ventes ⇒ aucune forme', poser({ ls: { vrm_acces_direct: '1' }, search: '?tab=ventes' }));
+dit(poser({ ls: session, search: '?tab=compta' }) === undefined, 'D3 ?tab=compta ⇒ aucune forme');
+dit(poser({}) === undefined, 'D4 aucune session ⇒ rien', poser({}));
 dit(poser({ ls: session, search: '?connexion=1' }) === undefined, 'D5 un lien d’un autre écran (connexion) ⇒ rien');
 dit(poser({ ls: session, chemin: '/tarifs' }) === undefined, 'D6 une autre page que l’app ⇒ rien');
-dit(poser({ ls: session, search: '?tab=settings' }) === undefined, 'D7 un écran sans forme connue ⇒ rien (le logo, jamais une forme fausse)');
+dit(poser({ ls: session, search: '?tab=settings' }) === undefined, 'D7 un écran sans forme connue ⇒ rien');
 
-// ── H : le squelette d'index.html ──
+// ── H : plus de squelette dans index.html ──
 const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
-const m = html.match(/<div class="vrm-boot-sq" data-boot-squelette=""[^>]*>([\s\S]*?)<\/div>\n/);
-dit(!!m && /aria-hidden="true"/.test(m[0]), 'H1 index.html porte le squelette de la coque (`data-boot-squelette`, aria-hidden)');
-dit(!!m && !/[A-Za-zÀ-ÿ0-9]/.test(m[0].replace(/<[^>]+>/g, '')), 'H2 le squelette est MUET : aucun texte, aucun chiffre (rien n’est inventé)');
-const css = (html.match(/<style>([\s\S]*?)<\/style>/g) || []).join('\n');
-dit(/:not\(\[data-apercu\]\)\s*>\s*\.vrm-boot-sq\{display:block\}/.test(css) && /prefers-reduced-motion: reduce\)\{ \.vrm-boot-sq i\{animation:none/.test(css),
-  'H3 caché sous une copie peinte (`data-apercu`), immobile sous « réduire les animations »');
+const sansCommentaires = html.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+dit(!/data-boot-squelette/.test(sansCommentaires), 'H1 index.html ne porte plus le squelette de la coque (`data-boot-squelette`)');
+dit(!/\.vrm-boot-sq\b|data-vrm-boot-forme/.test(sansCommentaires), 'H2 ni ses styles (`.vrm-boot-sq`, `data-vrm-boot-forme`)');
+const boot = (/<div id="vrm-demarrage"[\s\S]*?\n<\/div>/.exec(html) || [''])[0].replace(/<svg[\s\S]*?<\/svg>/g, '');
+const sansPc = boot.replace(/<span class="vrm-boot-pc"[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ');
+dit(!!boot && !/\d/.test(sansPc), 'H3 l’écran de démarrage n’écrit aucun chiffre hors du pourcentage (rien n’est inventé)', sansPc.match(/\S*\d\S*/g));
 
 // ── S : la règle de l'écran de démarrage, exécutée avec un faux DOM ──
 (async () => {
