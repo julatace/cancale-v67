@@ -19226,13 +19226,16 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // La pastille de la bulle est ancrée DANS la bulle (natif.css) : elle ne chevauche plus la photo.
   const nMsg = Number(nonLus) > 0 ? Number(nonLus) : 0;
   const actions = ordi ? null : (<>
+    {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La loupe est la PREMIÈRE de l'île et sa place est toujours
+        tenue (cachée quand l'écran a sa propre recherche) : elle naissait au milieu de l'île après l'écran et poussait le scanner et
+        le « + » de 44 px. */}
+    {rechercheOuverte || sansRecherche ? <span className="n-tete-loupe-place" aria-hidden="true" data-n-tete-loupe-place="" style={{ width: 44, height: 44, flex: 'none', visibility: 'hidden' }}/> : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={22}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', ...(gestesLoupe || {}) }}/>}
     {/* (24 nov., lot scanner-universel) LE SCANNER, dans la barre du haut de chaque écran : un code lu ⇒ la vente, le colis,
         l'achat ou la paire (src/scanUniversel.js), ouvert directement. */}
     <Natif.BoutonIcone libelle={tr('scan.u.bouton')} icone={<Icon name="scan" size={16}/>} onClick={() => ouvrirRetrouver('tete')} attrs={{ 'data-n-tete-scanner': '', 'data-scan-universel': 'tete' }}/>
     {/* (4 déc. soir, Julien : « mets le + en haut de la page à côté du Scan », « Petit ») LE « + » (Nouveau), seul sur iPhone :
         32 px visibles, contour fin, toucher 44 (finitions.css, couche vrm-net). La barre du bas n'en porte plus. */}
     <BoutonNouveauHaut/>
-    {rechercheOuverte || sansRecherche ? null : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={22}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', ...(gestesLoupe || {}) }}/>}
     <Natif.ActionsCoque ecran libelleCompte={tr('menu.ouvrirCompte')} sansCompte={tab === 'menu'} onPlus={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }} pointPlus={!!(etat && etat.ton === 'ambre')}
       messages={tab === 'messages' ? null : { n: nMsg || undefined, libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : '', icone: <Icon name="chat" size={24}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}
       avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom="" email={String(AUTH.user.email || '')} taille={30} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }}/>}/>
