@@ -278,7 +278,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
 
   const tete = (
     <div className="n-eg-tete" data-eg-tete="">
-      <Segmente libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsEtat}/>
+      <Segmente forme="pilules" libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsEtat}/>
       <div className="n-eg-outils" data-eg-outils={A || (filtreSite && sites.length > 1) ? '1' : undefined}>
         {A ? <>
           <Bouton variante="texte" onClick={toutCocher} attrs={{ 'data-eg-tout': '' }}>{tousVisibles.every((a) => sel.has(a.cle)) && sel.size ? tr('egalite.selection.rien') : tr('egalite.selection.tout')}</Bouton>

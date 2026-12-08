@@ -122,6 +122,33 @@
 :root body .n-v3-capsule-choix[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
 :root body .n-v3-capsule-choix:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 1px !important; }
 
+/* Le segmenté d'avant (src/natif/Segmente.jsx) prend la forme v3 : 'capsule' (défaut) = la capsule ci-dessus, curseur
+   éteint (l'actif est PLEIN, pas glissé : rien ne bouge au chargement) ; 'pilules' = une rangée de pilules qui défile. */
+:root body .n-segmente[data-v3-forme] .n-segmente-curseur { display: none !important; }
+:root body .n-segmente[data-v3-forme="capsule"] {
+  display: flex !important; box-sizing: border-box !important; padding: 3px !important; height: 40px !important; min-height: 40px !important; gap: 0 !important;
+  border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; }
+:root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix {
+  appearance: none !important; position: relative !important; flex: 1 1 0 !important; min-width: 0 !important; height: 32px !important; min-height: 32px !important; margin: 0 !important; padding: 0 4px !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important; border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
+  color: var(--n-v3-gris-2) !important; font: 400 13px/16px var(--n-police) !important; letter-spacing: -.1px !important; white-space: nowrap !important; transform: none !important; }
+:root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix::after { content: '' !important; position: absolute !important; inset: -6px 0 !important; }
+:root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .n-segmente[data-v3-forme] .n-segmente-n { font-style: normal !important; opacity: .55 !important; font-size: 12px !important; font-weight: 400 !important; font-variant-numeric: tabular-nums !important; }
+:root body .n-segmente[data-v3-forme="pilules"] {
+  display: flex !important; align-items: center !important; gap: 6px !important; height: auto !important; min-height: 0 !important; padding: 6px 0 16px !important; margin-top: -6px !important; margin-bottom: -6px !important;
+  border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+  overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none !important; overscroll-behavior-x: contain !important; }
+:root body .n-segmente[data-v3-forme="pilules"]::-webkit-scrollbar { display: none !important; }
+:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix {
+  appearance: none !important; position: relative !important; flex: none !important; box-sizing: border-box !important; height: 32px !important; min-height: 32px !important; min-width: 0 !important; margin: 0 !important; padding: 0 12px !important;
+  display: inline-flex !important; align-items: center !important; gap: 6px !important; border: 1px solid var(--n-v3-bord-pilule) !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
+  color: var(--n-v3-pilule-texte) !important; font: 400 13px/16px var(--n-police) !important; letter-spacing: -.1px !important; white-space: nowrap !important; transform: none !important; }
+:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix::after { content: '' !important; position: absolute !important; inset: -6px -3px !important; }
+:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[aria-checked="true"] { background: var(--n-v3-actif) !important; border-color: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .n-segmente[data-v3-forme] > .n-segmente-choix:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root body .n-segmente[data-v3-forme] .n-segmente-libelle { overflow: visible !important; }
+
 /* ── L'en-tête d'une section, le lien « Tout › » ── */
 :root body .n-v3-entete {
   display: flex !important; justify-content: space-between !important; align-items: center !important; gap: 8px !important; margin: 0 !important;
@@ -272,5 +299,71 @@
   :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-libelle, :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-icone { color: var(--n-v3-encre) !important; }
   :root body .n-onglets .n-onglet-pastille { position: absolute !important; top: -6px !important; left: 34px !important; right: auto !important; transform: none !important; padding: 1px 5px !important; min-width: 0 !important; height: auto !important; border: 2px solid var(--n-v3-fond) !important; border-radius: 99px !important; background: var(--n-v3-encre) !important; color: var(--n-v3-fond) !important; font: 700 10px/12px var(--n-police) !important; }
   :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-pastille { top: 0 !important; }
+}
+
+/* ── LES PIÈCES D'AVANT, AU DESSIN v3 (téléphone, les cinq onglets de la barre) ──────────────────────────────────────────
+   Les écrans gardent leurs composants (Groupe, Rangee, Tuiles, Carte, CasesChiffres, Heros) : ici ils prennent les mesures de
+   la v3 — page #18181B / #F2F2F5, sections 14 × 20 × 8 en 13 gris, listes rayon 18 à 16 px des bords, rangées 11 × 14,
+   vignette 48 rayon 11, filet à 74 (14 sans image), tuiles rayon 18 et 14 px, chiffre 24/700, héros rayon 20. */
+@media (max-width: 759px) {
+  html, html body { background: var(--n-v3-fond) !important; background-image: none !important; }   /* la page entière (index.html pose la même au démarrage) */
+  :root body .vrm-main:not([data-espace="autres"]) { background: var(--n-v3-fond) !important; background-image: none !important; --n-fond: var(--n-v3-fond); }
+  :root body .vrm-main:not([data-espace="autres"]) .n-page, :root body .vrm-main:not([data-espace="autres"]) .n-coque-ecran, :root body .vrm-main:not([data-espace="autres"]) .n-colonne { background: transparent !important; background-image: none !important; }
+  /* Sections */
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe, :root body .vrm-main:not([data-espace="autres"]) .n-carte, :root body .vrm-main:not([data-espace="autres"]) .n-tuiles { margin: 0 16px 12px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-tete, :root body .vrm-main:not([data-espace="autres"]) .n-carte-tete { min-height: 0 !important; padding: 14px 4px 8px !important; align-items: center !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-titre, :root body .vrm-main:not([data-espace="autres"]) .n-carte-titre { font: 500 13px/16px var(--n-police) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--n-v3-gris) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-tete[data-n-grand] .n-groupe-titre, :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-titre { font: 700 20px/24px var(--n-police) !important; letter-spacing: -.3px !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-pied { margin: 8px 4px 0 !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  /* Listes groupées */
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-carte { border: 0 !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; overflow: hidden !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-groupe-carte .n-rangee, :root body .vrm-main:not([data-espace="autres"]) .n-groupe-carte .n-rangee-corps { background: transparent !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee { --n-retrait: 14px; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee:has(.n-vignette) { --n-retrait: 74px; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee + .n-rangee::before { border-top-color: var(--n-v3-trait) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-corps { gap: 12px !important; min-height: 50px !important; padding: 11px 14px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee[data-n-taille] .n-rangee-corps { min-height: 50px !important; padding-block: 11px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-titre { font: 600 15px/19px var(--n-police) !important; letter-spacing: -.2px !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee:not(:has(.n-vignette)) .n-rangee-titre { font-weight: 400 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-sous { margin-top: 3px !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-valeur, :root body .vrm-main:not([data-espace="autres"]) .n-rangee-valeur[data-n-forte] { font: 600 15px/19px var(--n-police) !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee:not(:has(.n-vignette)) .n-rangee-valeur { color: var(--n-v3-gris-2) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-icone { flex: 0 0 15px !important; width: 15px !important; height: 15px !important; color: var(--n-v3-gris-2) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-icone svg { width: 15px !important; height: 15px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee-chevron { color: var(--n-v3-gt) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-rangee .n-vignette, :root body .vrm-main:not([data-espace="autres"]) .n-rangee .n-vignette[data-n-taille] { width: 48px !important; height: 48px !important; border-radius: 11px !important; }
+  /* Tuiles */
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-tete { margin: 0 !important; padding: 14px 4px 8px !important; min-height: 0 !important; flex-wrap: nowrap !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-grille, :root body .vrm-main:not([data-espace="autres"]) .n-ccs { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-ccs:has(> [data-n-cc-cache]) { grid-template-columns: minmax(0, 1fr) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile, :root body .vrm-main:not([data-espace="autres"]) .n-cc {
+    box-sizing: border-box !important; min-height: 0 !important; margin: 0 !important; padding: 14px !important; gap: 0 !important; border: 0 !important; border-radius: 18px !important;
+    background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; color: var(--n-v3-encre) !important; transform: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-libelle, :root body .vrm-main:not([data-espace="autres"]) .n-cc-tete { display: flex !important; align-items: center !important; gap: 4px !important; font: 500 13px/16px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-cc-icone, :root body .vrm-main:not([data-espace="autres"]) .n-cc-icone svg { width: 15px !important; height: 15px !important; color: inherit !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-ligne { margin: 6px 0 2px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-valeur, :root body .vrm-main:not([data-espace="autres"]) .n-cc-valeur { margin: 0 !important; font: 700 24px/29px var(--n-police) !important; letter-spacing: -.5px !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-cc-valeur { margin: 6px 0 2px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-unite { font: 700 24px/29px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-detail, :root body .vrm-main:not([data-espace="autres"]) .n-cc-sous { font: 500 12px/15px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  /* Cartes et héros */
+  :root body .vrm-main:not([data-espace="autres"]) .n-carte-corps { padding: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-heros { margin: 0 16px 12px !important; padding: 18px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-heros) !important; box-shadow: var(--n-v3-heros-relief) !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-heros-titre { font: 500 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; text-transform: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-heros-valeur { margin: 4px 0 !important; font: 700 46px/1.1 var(--n-police) !important; letter-spacing: -1.5px !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-heros-unite { font: 600 24px/1 var(--n-police) !important; color: var(--n-v3-gris) !important; margin-left: 2px !important; }
+  /* Aucune animation d'entrée ne laisse un décalage (« que ça ne bouge pas au chargement ») */
+  /* Aujourd'hui · Dernières ventes : quatre photos carrées (rayon 14, 8 entre deux), sans carte autour — v3 ; le prix reste dessous. */
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="ventes"] .n-carte-corps, :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc-attente="ventes"] .n-carte-corps { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="ventes"] .n-inventaire { grid-auto-columns: calc((100% - 24px) / 4) !important; gap: 8px !important; padding: 0 !important; scroll-padding-inline: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="ventes"] .n-inventaire-case .n-tuile-paire { border-radius: 14px !important; overflow: hidden !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="ventes"] .n-inventaire-prix { font: 500 12px/15px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  /* Chiffres : la petite trace sous le chiffre, pleine largeur (v3 : 20 px de haut) */
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="chiffres"] .n-tuile-ligne { flex-wrap: wrap !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="chiffres"] .n-tuile-graphe { flex: 0 0 100% !important; margin: 0 !important; height: 20px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-v2-bloc="chiffres"] .n-tuile-graphe svg { width: 100% !important; height: 20px !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-action { margin-left: auto !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuiles-action > .n-segmente[data-v3-forme="pilules"] { overflow: visible !important; padding: 0 !important; margin: 0 !important; }
+  :root body .vrm-main:not([data-espace="autres"]) :is(.n-groupe, .n-carte, .n-tuiles, .n-tuile, .n-cc, .n-heros, .n-rangee) { animation: none !important; transform: none !important; }
 }
 }

@@ -250,7 +250,7 @@ async function allerRetirer(pg) {
         // LA LECTURE TENUE : chaque lecture de app_data attend le feu vert
         let lacher; const feu = new Promise((r) => { lacher = r; }); let tenues = 0;
         await o.pg.route('**/rest/v1/app_data**', async (route) => { tenues++; await feu; return route.fallback(); });
-        await o.pg.goto(`http://localhost:${P.PORT}/?tab=${URL_ONGLET[onglet]}`, { waitUntil: 'domcontentloaded' });
+        await o.pg.goto(`${process.env.BANC_URL || `http://localhost:${P.PORT}`}/?tab=${URL_ONGLET[onglet]}`, { waitUntil: 'domcontentloaded' });
         await o.pg.waitForSelector('.n-barre-titre, .n-onglets', { timeout: 25000 }).catch(() => {});
         await o.pg.waitForTimeout(1500);
         const avant = await o.pg.evaluate(rectsStables);

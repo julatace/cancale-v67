@@ -32756,7 +32756,7 @@ function AppCoeur() {
       const m = document.querySelector('meta[name="theme-color"]');
       // (15 nov., chantier « ouverture ») Tant que l'écran de démarrage couvre l'app (`data-vrm-boot`), la barre
       // d'état garde le haut de SON dégradé (public/demarrage-theme.js) : elle prend celle de l'app à sa sortie.
-      const poser = () => { if (m) m.setAttribute('content', dark ? '#000000' : '#F2F2F7'); };   // (19 nov., « VRM natif ») la barre d'état prend le fond de la page (`--n-fond`), jour et nuit
+      const poser = () => { let tel = false; try { tel = window.matchMedia('(max-width: 759px)').matches; } catch (_) {} if (m) m.setAttribute('content', tel ? (dark ? '#18181B' : '#F2F2F5') : dark ? '#000000' : '#F2F2F7'); };   // (8 déc., onglets v3) au téléphone : la page v3 (src/natif/v3.css)   // (19 nov., « VRM natif ») la barre d'état prend le fond de la page (`--n-fond`), jour et nuit
       if (document.documentElement.hasAttribute('data-vrm-boot')) window.addEventListener('vrm:demarrage-fin', poser, { once: true }); else poser();
     } catch (_) { /* un navigateur sans <head> accessible ne doit rien casser */ }
   }, [dark]);

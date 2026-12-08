@@ -148,7 +148,7 @@ async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null,
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
   await pg.route('**/rest/v1/**', (r) => rest(r, b));
-  await pg.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(`${process.env.BANC_URL || `http://localhost:${PORT}`}${url}`, { waitUntil: 'domcontentloaded' });
   return { ctx, pg, erreurs, tel };
 }
 const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 25000 }).catch(() => {}); await pg.waitForTimeout(2800); };
