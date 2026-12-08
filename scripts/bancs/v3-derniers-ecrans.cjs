@@ -99,6 +99,7 @@ async function argent(pg, vue, tel) {
 }
 
 async function achats(pg, vue) {
+  await pg.waitForSelector('.av3-plaque', { timeout: 10000 }).catch(() => {});   // machine chargée : attendre la carte, pas un délai fixe
   const m = await pg.evaluate(([VUs]) => {
     const vu = eval(VUs);
     return [...document.querySelectorAll('.av3-plaque')].filter(vu).slice(0, 3).map((e) => { const c = getComputedStyle(e); return { police: c.fontFamily, taille: parseFloat(c.fontSize), contour: c.boxShadow }; });
