@@ -98,6 +98,8 @@ function sonde() {
       if (el.closest('.vrm-attente-cache, [hidden], [data-ecran-cache], #vrm-demarrage, .n-feuille, [role="dialog"]')) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W) continue;
+      // une case NON PEINTE (visibility: hidden — un segmenté qui attend ses comptes) n'est pas une case qu'on voit bouger
+      if (el.checkVisibility ? !el.checkVisibility({ visibilityProperty: true }) : getComputedStyle(el).visibility === 'hidden') continue;
       m.set(el, [r.left, r.top + scrollY, r.width, Math.min(r.bottom, H) - Math.max(r.top, 0)]);
     }
     return m;

@@ -157,7 +157,7 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', san
     <Rangee
       vignette={vignette(r, Photo, 56)}
       titre={r.titre} lignes={2} valeur={prixRangee(r)} valeurForte
-      plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.num} numDouble={r.numDouble} taille={tailleSeule(r)} morceaux={morceauxEnv} transporteur={transporteurDe(r)}/>}
+      plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.num} numDouble={r.numDouble} enAttente={r.numPasSu} taille={tailleSeule(r)} morceaux={morceauxEnv} transporteur={transporteurDe(r)}/>}
       // (2 déc., lot ventes-relier-achat — Julien : « On ne doit pas avoir le bouton Relier à l'annonce : c'est plutôt RELIER UN ACHAT »)
       // Le geste de la rangée : « Relier un achat » (ouvre « Relier achats et ventes » sur CETTE vente), « ✓ Relié » en vert une fois
       // relié (le toucher montre l'achat, « Délier » confirmé). Plus de « Relier à l'annonce » ni de « Délier » isolé sous la rangée.
@@ -550,7 +550,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // Je dépose, la tournée, Emballer — décision n° 6 en attente de Julien : ils RESTENT) sont rangés derrière « ⋯ ».
   const filtre = plateforme ? <Bouton variante="texte" onClick={() => setFeuillePlateforme(true)} attrs={{ 'data-vn-plateforme': plateforme.cle }}>{plateforme.cle === 'toutes' ? tr('vn.filtrer') : plateforme.libelle}</Bouton> : null;
   const actionPlateforme = <>{filtre}{surEnvoyer || g.sections ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</>;
-  const segment = <Segmente libelle={tr('vv.seg.label')} valeur={m.onglet} onChange={g.onglet}
+  // (8 déc., cases-fixes-2) Les quatre comptes du segmenté arrivent de lectures différentes : tant que l'un n'est pas su, les
+  // libellés attendent (src/natif/Segmente.jsx `enAttente`) — sinon chacun glissait quand son nombre arrivait.
+  const segment = <Segmente libelle={tr('vv.seg.label')} valeur={m.onglet} onChange={g.onglet} enAttente={nEnvP == null || nRouteP == null || NL.toutes == null || NL.annulees == null}
     options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: nEnvP || undefined, attrs: { 'data-colis-onglet-choix': 'envoyer', 'data-colis-onglet-n': nEnvP != null ? String(nEnvP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
       { cle: 'envoyes', libelle: tr('vv.seg.route'), n: nRouteP || undefined, attrs: { 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } }, { cle: 'toutes', libelle: tr('vn.toutesVentes'), n: NL.toutes || undefined, attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': NL.toutes != null ? String(NL.toutes) : '' } },
       // (5 déc., Julien : « je veux que les commandes annulées soient mises ici […] on ne voit pas Annulées ») LE SEGMENT « ANNULÉES » :

@@ -5,6 +5,9 @@
 //   valeur    la `cle` choisie
 //   onChange  (cle) => …
 //   libelle   le nom du groupe pour le lecteur d'écran (« Filtrer les ventes »)
+//   enAttente (8 déc., cases-fixes-2) vrai tant que les comptes des choix ne sont pas sus : les libellés ne sont pas PEINTS
+//             (le rail reste, sa place est tenue) — un compte qui arrivait après décalait son libellé de 9 px sous le doigt.
+//             Au plus `ATTENTE_SEGMENTE_MS`, puis montrés tels quels.
 // Clavier : ← → changent le choix (Début / Fin vont aux extrémités) ; Tab entre et sort du groupe.
 // Le curseur glisse (transform seulement) ; mouvement réduit ⇒ il se pose.
 // Exemple :
@@ -17,8 +20,12 @@ import { nombre } from '../i18n/index.js';   // (28 nov., boutons-donnees) « 1 
 // (24 nov., main-vert) Un `radio` dit son état par `aria-checked` : un `aria-pressed` venu des anciens appelants (attrs) est
 // INTERDIT sur ce rôle (axe aria-allowed-attr, critique) — il est retiré ici, une fois pour tous les appelants.
 const sansPresse = (a) => { if (!a) return {}; const { 'aria-pressed': _p, ...reste } = a; return reste; };
-export function Segmente({ options = [], valeur, onChange, libelle = '', className = '' }) {
+export const ATTENTE_SEGMENTE_MS = 6000;
+export function Segmente({ options = [], valeur, onChange, libelle = '', className = '', enAttente = false }) {
   const ref = React.useRef(null);
+  const [assezAttendu, setAssezAttendu] = React.useState(false);
+  React.useEffect(() => { if (!enAttente || assezAttendu) return undefined; const t = setTimeout(() => setAssezAttendu(true), ATTENTE_SEGMENTE_MS); return () => clearTimeout(t); }, [enAttente, assezAttendu]);
+  const cache = !!enAttente && !assezAttendu;
   const idGroupe = React.useId();
   const i = Math.max(0, options.findIndex((o) => o.cle === valeur));
   const choisir = (k) => { const o = options[k]; if (o && o.cle !== valeur && onChange) onChange(o.cle); };
@@ -53,6 +60,8 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
       aria-label={libelle || undefined}
       onKeyDown={clavier}
       data-n-seg-n={options.length >= 4 ? String(options.length) : undefined}
+      data-n-seg-attente={cache ? '' : undefined}
+      aria-busy={cache ? 'true' : undefined}
       style={{ '--n-seg-n': options.length || 1, '--n-seg-i': i }}
     >
       <span className="n-segmente-curseur" aria-hidden="true"/>

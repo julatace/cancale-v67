@@ -20347,6 +20347,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const man = manualEntry(b); if (man && man.numero) return String(man.numero);
     const parItem = numFromLabelItem(b); if (parItem) return parItem;   // identité Vinted, zéro déduction
     const parTxn = numFromTxn(b); if (parTxn) return parTxn;
+    // (8 déc., cases-fixes-2 — §5 « mieux vaut un blanc qu'un faux ») Le N° de l'e-mail n'est repris qu'une fois les N° du nuage lus :
+    // avant, l'identité (transaction → annonce → N°) ne pouvait pas encore répondre et le N° de l'e-mail s'affichait à sa place, puis
+    // changeait (banc cases-fixes, Ventes froid : « 3 » puis « 22 »). Pas encore lu ⇒ pas su (blanc), jamais l'autre N°.
+    if (!isCloudReady()) return '';
     if (b.numero && numeroEmailAdmis(b, numeros)) return String(b.numero);
     return '';
   };
@@ -22278,7 +22282,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (5 déc.) l'identité du compte (filtre Comptes) : `vinted:{uid}` — celui de la vente, sinon le compte NOMMÉ par le bordereau s'il est un des siens.
       const accCle = acc && acc.vinted_user_id != null ? acc : (b && b.account ? (accounts || []).find((a) => a && a.vinted_user_id != null && (accNameOf(a) === b.account || a.login === b.account)) : null);
       return rangeeEnvoyer({ cle, site: 'vinted', tx: e.txn || '', compte: acc ? accNameOf(acc) : ((b && b.account) || ''), compteCle: accCle ? 'vinted:' + String(accCle.vinted_user_id) : '', acheteur: pseudoAcheteur(o),
-        num, numDouble: !!(num && conflitsNum.some((x) => cleNum(x.numero) === cleNum(num))), titre, photo,
+        num, numPasSu: !num && !isCloudReady(), numDouble: !!(num && conflitsNum.some((x) => cleNum(x.numero) === cleNum(num))), titre, photo,
         taille: o && (typeof o.size_title === 'string' ? o.size_title : (typeof o.size === 'string' ? o.size : '')),
         achat: o ? achatNatifDe(o) : null, marque: (o && (o.brand_title || o.brand)) || extractBrand(String(titre || '')) || '',
         prix, transporteur: trV && trV.nom, transporteurCle: trV && trV.cle, t: [o && o.date, b && b.date, b && b.receivedAt], pdf, imprime, depose: !!posted,
