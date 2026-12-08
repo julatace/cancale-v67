@@ -2,21 +2,26 @@
 //  BANC « nouveautes-surbrillance » (8 déc.) — Julien : « quand on arrive sur VRM, le pop-up qui informe ce qui a été
 //  ajouté depuis la dernière fois […] quand on clique sur le pop-up ça nous redirige, peu importe de quoi il parle, sur
 //  l'info qu'il dit ; je veux que ce qui a été ajouté soit entouré en surbrillance ».
-//  Base INVENTÉE (harnais `_ux-harnais.cjs`, rien ne sort), le vrai `dist/`. Pour chaque largeur et thème, et pour CHAQUE
-//  ligne de la feuille « Nouveau » (data-ux-nouveau-ligne) — une page neuve par ligne, la feuille ne revient pas :
-//   S1  la feuille montre exactement les nouveautés non vues attendues (même source que ses lignes : `feuilleNouveau`) ;
-//   S2  la ligne touchée ouvre SON écran (`.vrm-main[data-ecran]` = son `tab`) ;
-//   S3  ligne À CIBLE ⇒ un élément visible la porte et l'état est « trouve » (« Pas visible ici » = rouge) ; le nombre d'éléments entourés (`[data-vrm-surbrillance=<id>]`) = le nombre que
-//       publie l'écran (`data-vrm-surbrillance-n`) = le nombre d'éléments VISIBLES qui portent la cible (par attribut,
-//       jamais par texte) ; ≥ 1 ;  sans cible ⇒ état « absent » : la carte entourée dit la nouveauté ;
+//  (8 déc., le soir — Julien : « Le pop-up, c'est vraiment de la grosse merde, ne le mettez pas. Je fais les petits pop-up
+//  tout simples qu'on a qui arrivent en haut de l'écran, un peu comme les iPhones. ») La feuille « Nouveau » et la carte
+//  d'explication sont RETIRÉES : une petite île en haut (src/natif/ile.js) par nouveauté À CIBLE.
+//  Base INVENTÉE (harnais `_ux-harnais.cjs`, rien ne sort), le vrai `dist/`. Pour chaque largeur et thème, une page neuve
+//  par nouveauté jouée :
+//   S0  AUCUNE feuille « Nouveau » à l'ouverture (`[data-ux-nouveau]`) — rouge sur l'ancien `main`, où elle s'ouvrait ;
+//   S1  UNE île en haut (≤ 20 % de la hauteur), la sienne (`data-ux-nouveau-ile`), qu'on peut toucher (`data-n-ile-ouvrir`) ;
+//   S2  l'île touchée ouvre SON écran (`.vrm-main[data-ecran]` = son `tab`) ;
+//   S3  un élément visible porte la cible et l'état est « trouve » ; le nombre d'éléments entourés
+//       (`[data-vrm-surbrillance=<id>]`) = le nombre que publie l'écran (`data-vrm-surbrillance-n`) = le nombre d'éléments
+//       VISIBLES qui portent la cible (par attribut, jamais par texte) ; ≥ 1 ;
 //   S4  chaque élément entouré porte la cible (identité) ; aucun autre élément de la page n'est entouré ;
 //   S5  le premier élément entouré est DANS l'écran visible ;
-//   S6  anneau ardoise (outline 2 px, ni orange ni rouge), rogné par AUCUNE carte (overflow) — sinon il ne se voit pas ; `prefers-reduced-motion` ⇒ aucune animation ;
-//   S7  un toucher sur l'élément entouré efface tout ; rechargée, la page n'entoure plus rien (vue une fois) ;
-//   S8  la carte (sans cible) est dans le flux : ni fixe ni absolue, aucun texte de l'écran sous elle.
-//  `BANC_DIST` (un autre build), `LARGEURS=390,1512`, `THEMES=sombre,clair`, `SHOTS=<dossier>` (captures : la feuille,
-//  puis l'écran entouré), `VIDEO=<dossier>` (un film 390 sombre : ouverture, feuille, toucher, défilement, surbrillance),
-//  `IDS=a,b,c` (les nouveautés jouées ; défaut ci-dessous). Un banc ne meurt pas : il rapporte.
+//   S6  anneau ardoise (outline 2 px, ni orange ni rouge), rogné par AUCUNE carte (overflow) ; réduit ⇒ aucune animation ;
+//   S7  un toucher sur l'élément entouré efface tout ; « vu » rangé ; rechargée : ni île ni feuille, rien d'entouré.
+//  LA FILE (F0–F2) : trois nouveautés à cible et une sans : aucune feuille, une île à la fois, chacune une fois, la
+//  sans-cible jamais.
+//  `BANC_DIST` (un autre build), `BANC_RACINE`, `LARGEURS=390,1512`, `THEMES=sombre,clair`, `GROUPES`, `FILE`, `SANS_FILE`,
+//  `SANS_REDUIT`, `SHOTS=<dossier>` (l'île, puis l'écran entouré), `VIDEO=<dossier>` (un film 390 sombre : l'île descend,
+//  le toucher, le défilement, l'anneau). Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs'), url = require('url');
@@ -30,10 +35,11 @@ const VIDEO = process.env.VIDEO || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'sombre,clair');
-// Des FEUILLES jouées (`;` entre deux feuilles, `,` entre les lignes d'une feuille, 3 au plus) : une cible à DEUX éléments
-// (Ventes), une à un élément (Messages › Favoris), une sur Mes comptes (rien de Kops lu : la rangée « VRM Kops » seule) —
-// chaque ligne À CIBLE doit mener à un élément visible ; puis une nouveauté sans cible (la carte, dans le flux, sur Aujourd'hui).
-const GROUPES = String(process.env.GROUPES || 'ventes-envoyer-juste,favoris-modeles,kops-copieur;nouveautes-surbrillance').split(';').map((g) => g.split(',').map((x) => x.trim()).filter(Boolean)).filter((g) => g.length);
+// Une nouveauté par page (`;` entre deux pages, `,` pour en jouer plusieurs sur la même) : une cible à DEUX éléments (Ventes),
+// une à un élément (Messages › Favoris), une sur Mes comptes (rien de Kops lu : la rangée « VRM Kops » seule). La FILE
+// (`FILE`) : trois nouveautés à cible et une sans, sur une page — une île à la fois, la sans-cible jamais.
+const GROUPES = String(process.env.GROUPES || 'ventes-envoyer-juste;favoris-modeles;kops-copieur').split(';').map((g) => g.split(',').map((x) => x.trim()).filter(Boolean)).filter((g) => g.length);
+const FILE = String(process.env.FILE || 'ventes-envoyer-juste,favoris-modeles,kops-copieur,nouveautes-surbrillance').split(',').map((x) => x.trim()).filter(Boolean);
 let IDS = [];
 let ko = 0, ok = 0; const rouges = [];
 const dit = (bon, quoi, det) => { if (bon) ok++; else { ko++; rouges.push(quoi); } console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 400) : ''}`); };
@@ -55,7 +61,7 @@ const sonde = (pg, id, cible) => pg.evaluate(([id, cible]) => {
   const m = document.querySelector(`[data-vrm-surbrillance-etat][data-vrm-surbrillance-id="${id}"]`);
   const entoures = [...document.querySelectorAll('[data-vrm-surbrillance]')];
   const a = entoures.filter((e) => e.getAttribute('data-vrm-surbrillance') === id);
-  const attendus = cible ? [...document.querySelectorAll(cible)].filter((e) => vis(e) && !e.closest('[data-vrm-surbrillance-carte]')) : [];
+  const attendus = cible ? [...document.querySelectorAll(cible)].filter(vis) : [];
   const p = a[0]; let dedans = false, style = null;
   if (p) {
     const r = p.getBoundingClientRect(); const H = window.innerHeight, W = window.innerWidth;
@@ -71,23 +77,9 @@ const sonde = (pg, id, cible) => pg.evaluate(([id, cible]) => {
       if (r.left - tour < b.left - 0.5 || r.right + tour > b.right + 0.5 || r.top - tour < b.top - 0.5 || r.bottom + tour > b.bottom + 0.5) style.coupe.push(q.className || q.tagName);
     }
   }
-  // S8 · la carte ne couvre rien : ni posée en fixe/absolu, ni sur un texte de l'écran (titre, rangée) hors d'elle.
-  const k = document.querySelector(`[data-vrm-surbrillance-carte="${id}"]`); let couvre = null, posCarte = null;
-  if (k) {
-    posCarte = getComputedStyle(k).position; const rk = k.getBoundingClientRect(); couvre = [];
-    for (const e of document.querySelectorAll('.vrm-main *')) {
-      if (k.contains(e) || e.contains(k) || !vis(e)) continue;
-      if (![...e.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim())) continue;
-      let f = e, fixe = false; while (f && f !== document.body) { const ps = getComputedStyle(f).position; if (ps === 'fixed' || ps === 'sticky') { fixe = true; break; } f = f.parentElement; }
-      if (fixe) continue;
-      const r = e.getBoundingClientRect();
-      const ix = Math.min(r.right, rk.right) - Math.max(r.left, rk.left), iy = Math.min(r.bottom, rk.bottom) - Math.max(r.top, rk.top);
-      if (ix > 2 && iy > 2) couvre.push((e.textContent || '').trim().slice(0, 30));
-    }
-  }
-  return { couvre, posCarte, etat: m ? m.getAttribute('data-vrm-surbrillance-etat') : null, n: m ? Number(m.getAttribute('data-vrm-surbrillance-n')) : null,
+  return { etat: m ? m.getAttribute('data-vrm-surbrillance-etat') : null, n: m ? Number(m.getAttribute('data-vrm-surbrillance-n')) : null,
     nEntoures: a.length, autres: entoures.length - a.length, nAttendus: attendus.length, tousCible: cible ? a.every((e) => e.matches(cible)) : true,
-    memes: attendus.every((e) => e.getAttribute('data-vrm-surbrillance') === id), carte: !!document.querySelector(`[data-vrm-surbrillance-carte="${id}"]`), absentDit: !!document.querySelector(`[data-vrm-surbrillance-carte="${id}"] [data-vrm-surbrillance-absent]`), dedans, style,
+    memes: attendus.every((e) => e.getAttribute('data-vrm-surbrillance') === id), dedans, style,
     ecran: (document.querySelector('.vrm-main[data-ecran]') || { getAttribute: () => '' }).getAttribute('data-ecran') };
 }, [id, cible]);
 // L'écran où un `tab` mène (la coque range certains écrans sous un autre : Favoris est un segment de Messages).
@@ -98,46 +90,58 @@ const ardoise = (c) => { const [r, g, b] = rgb(c); return b >= r && b >= g - 4 &
 async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe } = {}) {
   IDS = groupe;
   const T = `[${W} ${th}${reduit ? ' réduit' : ''} · ${n.id}]`;
-  const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: base(IDS), tab: 'journee', creeLe: iso(30), reduit, ...(video ? { video } : {}) });
+  const b0 = base(IDS);
+  const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: b0, tab: 'journee', creeLe: iso(30), reduit, ...(video ? { video } : {}) });
+  // Le harnais n'applique pas l'écriture de `main` (PATCH id=eq.main, corps sans id) : le banc la range, pour qu'une page
+  // rechargée relise ce que l'app a écrit (« vu », « montrée ») — sinon S7 jugerait un nuage qui n'a rien reçu.
+  await o.pg.route('**/rest/v1/app_data**', async (route) => {
+    const r = route.request();
+    if (r.method() === 'PATCH' && /id=eq\.main(&|$)/.test(decodeURIComponent(r.url()))) {
+      try { const c = JSON.parse(r.postData() || 'null'); const m = b0.lignes.find((l) => l.id === 'main'); if (c && c.data && typeof c.data === 'object' && m) m.data = c.data; } catch (_) {}
+    }
+    return route.fallback();
+  });
   try {
-    const vue = await H.attendre(o.pg, async () => (await o.pg.evaluate(() => document.querySelectorAll('[data-ux-nouveau-ligne]').length)) > 0, 20000);
-    const lignes = await o.pg.evaluate(() => [...document.querySelectorAll('[data-ux-nouveau-ligne]')].map((e) => e.getAttribute('data-ux-nouveau-ligne')));
-    const nFeuille = await o.pg.evaluate(() => Number((document.querySelector('[data-ux-nouveau]') || { getAttribute: () => NaN }).getAttribute('data-ux-nouveau')));
-    dit(vue && nFeuille === lignes.length && lignes.length === Math.min(3, IDS.length) && lignes.every((x) => IDS.includes(x)), `${T} S1 la feuille « Nouveau » : ${lignes.length} lignes = son nombre = les nouveautés non vues`, { lignes, nFeuille });
-    if (!lignes.includes(n.id)) { dit(false, `${T} la ligne est dans la feuille`, lignes); return; }
-    await o.pg.waitForTimeout(700);
-    await capture(o.pg, `${W}-${th}-1-feuille-${n.id}`);
-    const ligne = o.pg.locator(`[data-ux-nouveau-ligne="${n.id}"]`).first();
-    await ligne.click({ timeout: 12000 }).catch(async () => { const b = await ligne.boundingBox(); if (b) await o.pg.mouse.click(b.x + b.width / 2, b.y + b.height / 2); });
+    // S0 · AUCUNE feuille « Nouveau » (refusée par Julien le 8 déc.) — jugée pendant toute l'attente de l'île, puis 1,5 s après.
+    let feuille = 0;
+    const regarde = () => o.pg.evaluate(() => ({ f: [...document.querySelectorAll('[data-ux-nouveau]')].filter((e) => e.getClientRects().length).length,
+      iles: [...document.querySelectorAll('.n-ile')].filter((e) => e.getClientRects().length).map((e) => ({ id: e.getAttribute('data-ux-nouveau-ile') || '', phase: e.getAttribute('data-n-ile-phase'), ouvrir: e.getAttribute('data-n-ile-ouvrir'), top: Math.round(e.getBoundingClientRect().top), h: window.innerHeight })) }));
+    const vue = await H.attendre(o.pg, async () => { const x = await regarde(); feuille = Math.max(feuille, x.f); return x.iles.some((i) => i.id === n.id && i.phase === 'ouvert'); }, 22000);
+    await o.pg.waitForTimeout(400);
+    const x = await regarde(); feuille = Math.max(feuille, x.f);
+    dit(feuille === 0, `${T} S0 aucune feuille « Nouveau » à l'ouverture (refusée le 8 déc.)`, { feuille });
+    // S1 · UNE petite île en haut, la sienne, qu'on peut toucher.
+    const ile = x.iles.find((i) => i.id === n.id);
+    dit(vue && x.iles.length === 1 && !!ile && ile.ouvrir === '1' && ile.top >= 0 && ile.top < 0.2 * ile.h, `${T} S1 une île en haut (une à la fois) : la nouveauté, à toucher`, x.iles);
+    if (!ile) return;
+    await capture(o.pg, `${W}-${th}-1-ile-${n.id}`);
+    if (video) await o.pg.waitForTimeout(900);
+    const t = o.pg.locator(`[data-ux-nouveau-ile="${n.id}"] .n-ile-toucher`).first();
+    await t.click({ timeout: 8000 }).catch(async () => { const b = await t.boundingBox(); if (b) await o.pg.mouse.click(b.x + b.width / 2, b.y + b.height / 2); });
     const cible = n.cible || null;
-    await H.attendre(o.pg, async () => { const s = await sonde(o.pg, n.id, cible); return s.etat === 'trouve' || s.etat === 'absent'; }, 16000);
+    await H.attendre(o.pg, async () => (await sonde(o.pg, n.id, cible)).etat === 'trouve', 16000);
     await o.pg.waitForTimeout(reduit ? 300 : 1300);   // le défilement doux
     const s = await sonde(o.pg, n.id, cible);
     dit(s.ecran === (ECRAN_DE[n.tab] || n.tab), `${T} S2 l'écran de la nouveauté s'ouvre (${n.tab})`, s.ecran);
-    if (cible) {
-      // (8 déc., revue) une ligne À CIBLE mène à ce qu'elle annonce : la carte « Pas visible ici » n'est plus une réussite.
-      dit(s.nAttendus > 0 && s.etat === 'trouve' && s.nEntoures >= 1 && s.nEntoures === s.n && s.nEntoures === s.nAttendus && s.memes, `${T} S3 entourés = publiés = éléments de la cible (${s.nEntoures}/${s.n}/${s.nAttendus})`, s);
-    } else {
-      dit(s.etat === 'absent' && s.carte && s.nEntoures === 1, `${T} S3 sans cible : la carte entourée dit la nouveauté`, s);
-      dit(s.posCarte !== 'fixed' && s.posCarte !== 'absolute' && Array.isArray(s.couvre) && s.couvre.length === 0, `${T} S8 la carte est dans le flux, elle ne couvre aucun texte de l'écran`, { pos: s.posCarte, couvre: s.couvre });
-    }
-    dit(s.autres === 0 && (s.etat === 'trouve' ? s.tousCible : s.nEntoures === 1 && s.carte), `${T} S4 seuls les éléments de la cible (identité) sont entourés${s.etat === 'absent' ? ' — ici la carte seule' : ''}`, s);
+    dit(s.nAttendus > 0 && s.etat === 'trouve' && s.nEntoures >= 1 && s.nEntoures === s.n && s.nEntoures === s.nAttendus && s.memes, `${T} S3 entourés = publiés = éléments de la cible (${s.nEntoures}/${s.n}/${s.nAttendus})`, s);
+    dit(s.autres === 0 && s.tousCible, `${T} S4 seuls les éléments de la cible (identité) sont entourés`, s);
     dit(s.dedans, `${T} S5 le premier élément entouré est dans l'écran`, s);
     dit(!!s.style && parseFloat(s.style.ow) >= 2 && s.style.os === 'solid' && ardoise(s.style.oc) && s.style.coupe.length === 0 && (reduit ? s.style.anim === 'none' : true), `${T} S6 anneau ardoise, rogné par aucune carte${reduit ? ', aucune animation' : ''}`, s.style);
     await capture(o.pg, `${W}-${th}-2-ecran-${n.id}`);
     if (video) await o.pg.waitForTimeout(1500);
-    // S7 : le toucher sur l'élément (ou « OK » de la carte) efface ; rechargée, plus rien.
-    if (s.etat === 'trouve') await o.pg.locator(`[data-vrm-surbrillance="${n.id}"]`).first().dispatchEvent('pointerdown').catch(() => {});
-    else await o.pg.locator('[data-vrm-surbrillance-ok]').first().click().catch(() => {});
+    // S7 : le toucher sur l'élément efface ; rechargée, plus rien (ni île ni feuille).
+    await o.pg.locator(`[data-vrm-surbrillance="${n.id}"]`).first().dispatchEvent('pointerdown').catch(() => {});
     await o.pg.waitForTimeout(500);
     const apres = await o.pg.evaluate(() => document.querySelectorAll('[data-vrm-surbrillance]').length);
     // « vu » : la valeur que `save` range (localStorage, et la même au nuage) porte l'identité de la nouveauté ⇒ `nouveautesAVoir`
     // ne la propose plus (audit-quoi-de-neuf). ⚠️ Le harnais n'applique pas les PATCH de `main` (corps sans `id`) : une page
-    // rechargée relit l'ANCIEN `main` — la feuille peut y revenir ; on juge donc qu'aucune surbrillance ne revient seule.
+    // rechargée relirait l'ANCIEN `main` : la route ci-dessus range l'écriture.
     const vu = await o.pg.evaluate((id) => { try { const v = JSON.parse(localStorage.getItem('vrm_nouveautes_vues') || 'null'); return !!(v && v.vues && v.vues[id]); } catch (_) { return false; } }, n.id);
-    await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(9000);
+    await o.pg.reload({ waitUntil: 'domcontentloaded' });
+    let revient = false; const fin = Date.now() + 11000;
+    while (Date.now() < fin) { if (await o.pg.evaluate((id) => !!document.querySelector(`[data-ux-nouveau-ile="${id}"], [data-ux-nouveau]`), n.id)) { revient = true; break; } await o.pg.waitForTimeout(300); }
     const recharge = await o.pg.evaluate(() => document.querySelectorAll('[data-vrm-surbrillance]').length);
-    dit(apres === 0 && vu && recharge === 0, `${T} S7 touché ⇒ effacé ; « vu » rangé ; rechargée ⇒ rien d'entouré`, { apres, vu, recharge });
+    dit(apres === 0 && vu && recharge === 0 && !revient, `${T} S7 touché ⇒ effacé ; « vu » rangé ; rechargée ⇒ ni île ni feuille, rien d'entouré`, { apres, vu, recharge, revient });
     if (process.env.DEBUG) console.log("écritures", JSON.stringify(o.journal.ecritures), await o.pg.evaluate(() => [localStorage.getItem("vrm_nouveautes_vues"), localStorage.getItem("vrm_nouveau_feuille")].join(" ¦ ").slice(0, 600)));
     dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   } finally {
@@ -147,20 +151,46 @@ async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe }
   }
 }
 
+// LA FILE : les îles passent une à une (jamais deux à l'écran), chaque nouveauté À CIBLE une fois, la sans-cible jamais,
+// aucune feuille. 390 sombre.
+async function laFile(nav, W = 390, th = 'sombre') {
+  const T = `[${W} ${th} · file]`;
+  IDS = FILE;
+  const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: base(FILE), tab: 'journee', creeLe: iso(30) });
+  try {
+    const attendues = FILE.filter((id) => (TOUTES.find((n) => n.id === id) || {}).cible);
+    const vues = []; let max = 0, feuille = 0; const fin = Date.now() + 45000;
+    while (Date.now() < fin) {
+      const x = await o.pg.evaluate(() => ({ f: [...document.querySelectorAll('[data-ux-nouveau]')].filter((e) => e.getClientRects().length).length,
+        iles: [...document.querySelectorAll('.n-ile')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-ux-nouveau-ile') || '?') }));
+      feuille = Math.max(feuille, x.f); max = Math.max(max, x.iles.length);
+      for (const i of x.iles) if (i !== '?' && vues[vues.length - 1] !== i) vues.push(i);
+      if (attendues.every((id) => vues.includes(id)) && !x.iles.length) break;
+      await o.pg.waitForTimeout(200);
+    }
+    dit(feuille === 0, `${T} F0 aucune feuille « Nouveau »`, { feuille });
+    dit(max <= 1, `${T} F1 une île à la fois`, { max });
+    dit(vues.length === attendues.length && attendues.every((id) => vues.includes(id)), `${T} F2 chaque nouveauté à cible passe UNE fois, la sans-cible jamais`, { vues, attendues });
+    dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
+  } finally { await o.ctx.close(); }
+}
+
 (async () => {
   const N = await import(url.pathToFileURL(path.join(RACINE, 'src', 'nouveautes.js')).href);
   TOUTES = N.NOUVEAUTES;
-  const tous = GROUPES.flat();
+  const tous = [...new Set([...GROUPES.flat(), ...FILE])];
   const jouee = (id) => TOUTES.find((n) => n.id === id);
   dit(tous.every(jouee), `les nouveautés jouées existent (${tous.join(', ')})`, tous.filter((id) => !jouee(id)));
   const srv = H.serveur(DIST); await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     for (const W of LARGEURS) for (const th of THEMES) for (const g of GROUPES) for (const id of g) if (jouee(id)) await essaie(`[${W} ${th} ${id}]`, () => uneLigne(nav, W, th, jouee(id), { groupe: g }));
-    // prefers-reduced-motion : la première ligne de la première feuille, 390 sombre.
+    if (!process.env.SANS_FILE) await essaie('[file]', () => laFile(nav));
+    // prefers-reduced-motion : la première nouveauté, 390 sombre.
     const g0 = GROUPES[0], c = jouee(g0[0]);
     if (c && !process.env.SANS_REDUIT) await essaie('[réduit]', () => uneLigne(nav, 390, 'sombre', c, { reduit: true, groupe: g0 }));
-    if (VIDEO && c) { fs.mkdirSync(VIDEO, { recursive: true }); await essaie('[film]', () => uneLigne(nav, 390, 'sombre', c, { video: VIDEO, groupe: g0 })); }
+    const film = jouee(process.env.FILM || 'favoris-modeles') || c;
+    if (VIDEO && film) { fs.mkdirSync(VIDEO, { recursive: true }); await essaie('[film]', () => uneLigne(nav, 390, 'sombre', film, { video: VIDEO, groupe: [film.id] })); }
   } finally { await nav.close(); srv.close(); }
   console.log(`\n${ok} OK · ${ko} KO`);
   if (ko) { console.log('Rouges :'); for (const r of rouges) console.log(' - ' + r); }

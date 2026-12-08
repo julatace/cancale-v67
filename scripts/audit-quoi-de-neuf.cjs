@@ -121,8 +121,16 @@ async function verifier(racine, { muet = false } = {}) {
   dit(!!fJ && /onNav && onNav\(n\.tab\)/.test(fJ[1]) && /q\.marquer\(\[n\.id\]\)/.test(fJ[1]), '« Voir » range la ligne et mène à l’écran');
   // (8 déc., nouveautes-surbrillance) La feuille « Nouveau » et Paramètres → Quoi de neuf : la ligne touchée DEMANDE la surbrillance
   // avant d'ouvrir l'écran ; la coque monte le composant qui l'entoure, avec l'écran ouvert.
-  const fF = /function FeuilleNouveauApp\(\{ onNav, retenu = false \}\) \{([\s\S]*?)\n\}/.exec(A);
-  dit(!!fF && /q\.marquer\(\[n\.id\]\); fermer\(\); demanderSurbrillance\(n\); if \(onNav\) onNav\(n\.tab\);/.test(fF[1]), '« Nouveau » : la ligne touchée demande la surbrillance puis ouvre son écran');
+  // (8 déc., Julien : « Le pop-up, c'est vraiment de la grosse merde, ne le mettez pas […] les petits pop-up […] en haut de
+  // l'écran, un peu comme les iPhones ») La feuille « Nouveau » est REFUSÉE : jamais une feuille (ni `data-ux-nouveau` sur
+  // une feuille) dans l'app ; une ÎLE (montrerIle) par nouveauté À CIBLE ; la toucher demande la surbrillance puis ouvre l'écran.
+  const fF = /function IlesNouveauApp\(\{ onNav, retenu = false \}\) \{([\s\S]*?)\n\}/.exec(A);
+  dit(!/function FeuilleNouveauApp\b/.test(A) && !/'data-ux-nouveau': String/.test(A) && !/<FeuilleNouveauApp\b/.test(A), 'la feuille « Nouveau » n’existe plus (refusée le 8 déc.)');
+  dit(!!fF && !/<(?:Natif\.)?Feuille\b|<SheetShell\b/.test(fF[1]) && /montrerIle\(\{ cle: 'nouveau:' \+ n\.id/.test(fF[1]), '« Nouveau » : une île en haut par nouveauté, jamais une feuille');
+  dit(!!fF && /\.filter\(\(n\) => !!n\.cible\)/.test(fF[1]), '« Nouveau » : sans cible, aucune île');
+  dit(!!fF && /ouvrir: \(\) => \{ q\.marquer\(\[n\.id\]\); demanderSurbrillance\(n\);[^}]*f\(n\.tab\)/.test(fF[1]), '« Nouveau » : l’île touchée demande la surbrillance puis ouvre son écran');
+  dit(/<IlesNouveauApp onNav=\{setTab\}/.test(A), 'la coque monte <IlesNouveauApp/>');
+  dit(!/vrm-surb-carte|data-vrm-surbrillance-carte/.test(sansCom(lire('src/SurbrillanceNouveaute.jsx'))), 'plus de carte d’explication (refusée avec la feuille)');
   const fP = /export function QuoiDeNeufParametres\(\{ onNav \}\) \{([\s\S]*?)\n\}/.exec(A);
   dit(!!fP && /demanderSurbrillance\(n\); onNav && onNav\(n\.tab\)/.test(fP[1]), 'Quoi de neuf (Paramètres) : « Voir » demande la surbrillance aussi');
   dit(/<SurbrillanceNouveaute tab=\{tab\}\/>/.test(A), 'la coque monte <SurbrillanceNouveaute tab={tab}/>');
@@ -168,7 +176,9 @@ async function verifier(racine, { muet = false } = {}) {
     ['src/QuoiDeNeuf.jsx', 'la carte devient une fenêtre', '<button type="button" className="vrm-qdn-carte"', '<button type="button" role="dialog" className="vrm-qdn-carte"'],
     ['src/nouveautes.js', 'cible par un titre', "cible: '[data-fpm-ouvrir]'", "cible: '[title=\"Messages\"]'"],
     ['src/nouveautes.js', 'cible jamais posée', "cible: '[data-fpm-ouvrir]'", "cible: '[data-fpm-nulle-part]'"],
-    ['src/App.jsx', 'la ligne « Nouveau » ne demande plus la surbrillance', 'fermer(); demanderSurbrillance(n); if (onNav)', 'fermer(); if (onNav)'],
+    ['src/App.jsx', 'l’île « Nouveau » ne demande plus la surbrillance', 'ouvrir: () => { q.marquer([n.id]); demanderSurbrillance(n);', 'ouvrir: () => { q.marquer([n.id]);'],
+    ['src/App.jsx', 'une île pour une nouveauté sans cible', '.filter((n) => !!n.cible);', ';'],
+    ['src/App.jsx', 'la feuille revient', "montrerIle({ cle: 'nouveau:' + n.id,", "(() => <Natif.Feuille attrs={{ 'data-ux-nouveau': String(1) }}/>)(), montrerIle({ cle: 'nouveau:' + n.id,"],
     ['src/App.jsx', 'surbrillance pas montée', '        <SurbrillanceNouveaute tab={tab}/>\n', ''],
     ['src/ecrans/Reglages.jsx', 'Paramètres sans « Quoi de neuf »', "el:<QuoiDeNeufParametres onNav={setTab}/> },", 'el:null },'],
   ];
