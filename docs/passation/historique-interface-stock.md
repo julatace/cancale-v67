@@ -4227,3 +4227,15 @@ l'écran), haute de 338 px pour des coins de 250 px. Et l'affichage plein écran
 
 **Preuve** : banc `scripts/bancs/scanner-plein-ecran.cjs` (caméra de test Chromium nourrie d'un Y4M portrait 720 × 1280 et
 paysage 1280 × 720, `createImageBitmap`/`drawImage` sur la vidéo espionnés) : rouge sur origin/main, vert après.
+
+**Suite du 8 déc. (reprise de la branche interrompue)** — consigne : les pilules dans le style « Contour actif » de Julien.
+- Pilules (croix, rafale, lampe, 2×, « Taper le n° ») : un CONTOUR (filet 1,5 px blanc à 62 %, fond `rgb(0 0 0 / .16)`
+  pour rester lisible sur une image claire, toujours rondes : `border-radius: 999px !important`, la croix sortait en carré
+  arrondi sous une règle globale) ; l'ACTIVE remplie à l'encre du mode sombre (`#F4F4F5`, texte `#15171A`) — la diode et
+  le creux sont retirés.
+- Le banc ne dépend plus de la caméra de test de Chromium : `getUserMedia` rend le flux d'un canvas (même image), le même
+  chemin sous WebKit (l'iPhone) ; ajouté au job « Bancs sous WebKit » de `verifier.yml` (390 px). Contrôles en plus :
+  P9 « Contour actif » (inactive = fond ≤ 25 %, filet ≥ 1 px à ≥ 40 % ; active = fond opaque), P10 la croix (en haut à
+  droite, entière, rien par-dessus, la toucher ferme), P11 les zones sûres (règles `.vrm-rtv-tete` haut + droite,
+  `.vrm-rtv-bas` bas, lues dans le CSSOM). Ce conteneur ne peut pas télécharger WebKit : rouge/vert mesurés ici sous
+  Chromium, WebKit par la CI de la PR.
