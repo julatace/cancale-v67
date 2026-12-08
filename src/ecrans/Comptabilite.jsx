@@ -14756,7 +14756,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (cached) { const mrc = messagesRetires(); const suite={loading:false,items:(cached.items||[]).filter(c=>!mrc.has(String(c._acc&&c._acc.vinted_user_id))),comptes:cached.comptes,ko:accounts.filter(a=>(cached.failedUids||[]).includes(String(a.vinted_user_id)))};dernieresConvs.current=suite;setConvs(suite);return; }
     // (8 déc., onglets-v3 V1) Une RELECTURE (forcée par le temps réel) garde la liste déjà lue jusqu'à la nouvelle : avant, `items:null`
     // rendait « Messages » pas su 250 ms, la ligne « Messages 9 » de « Ce matin » sortait puis revenait et poussait tout l'écran.
-    setConvs((prev) => ({ loading:true, items: prev && Array.isArray(prev.items) && prev.comptes === demandes ? prev.items : null, error:false }));   // les MÊMES comptes seulement
+    { const prev = dernieresConvs.current; setConvs({ loading:true, items: prev && Array.isArray(prev.items) && prev.comptes === demandes ? prev.items : null, error:false }); }   // la dernière liste LUE, des MÊMES comptes seulement
     const out = []; let anyOk=false, anyErr=false;
     // PARALLÈLE (voir loadOrders) : tous les comptes en même temps.
     const results = await Promise.all(accounts.map(async acc => { try{const r=await fetchVintedConversations(acc,1,{force});return {acc,r};}catch{return {acc,r:{ok:false}};} }));
@@ -28660,7 +28660,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           stock={Array.isArray(listings.items)&&!listings.error?stockPourModele:null}
           chargerStock={()=>{ if (accounts.length && listings.items===null && !listings.loading) loadListings(false, true); }}
           onPrixParNumero={(nm,pr)=>setBuyByNum(prev=>{ const u={...prev,[nm]:pr}; save('vinted_buyprice_by_num',u); return u; })}/>}
-        </div> : null}
+        </div>
         {/* (11 nov.) Où acheter ce qui se revend le mieux : la carte lit la publication faite plus haut
             (`publierMeilleures`), la même qu'Argent → Statistiques. (Intégration colis, demande g) APRÈS la liste :
             posée avant, elle repoussait les achats et leurs colis (689 ⇒ 973 px sur ordinateur). */}

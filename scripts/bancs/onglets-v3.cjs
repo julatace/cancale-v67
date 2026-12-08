@@ -23,6 +23,7 @@
 //    V4 · la gouttière de 16 px (390) ;
 //    V5 · cibles ≥ 44 × 44 au doigt (le dessin + sa zone ::after) : pilules, choix de capsule, icônes de la barre, onglets ;
 //    V6 · aucune transformation laissée par une animation (translate / scale ≠ 1) une fois l'écran posé ;
+//    V14 · aucun reste de code écrit à l’écran (« : null} », « undefined », « NaN », « [object Object] »).
 //    V13 · en sombre, aucune grande surface d'ardoise BLEUTÉE (B − R ≥ 6) : chaque surface est sur les gris `--n-v3-*` ;
 //    V1T · (vrai téléphone) une copie d'écran d'une version d'avant rangée, la base en trois vagues : chaque bloc à sa place finale dès sa première image ;
 //    V12 · le thème choisi tient du premier rendu à la fin (la racine ne porte jamais l'autre ; le fond de la page le suit) ;
@@ -294,6 +295,11 @@ function juger({ W, sombre, onglet }) {
   // V13 · (8 déc., coordinateur : Argent 390 sombre ≈ 140 000 px² d'ardoise BLEUTÉE rgb(46,51,57), l'ancienne surface, à côté des
   // gris de la v3) en sombre, aucune grande surface d'ardoise bleutée (B − R ≥ 6, sombre) : chaque surface est sur `--n-v3-*`.
   // Une grille de 8 px sur l'écran : à chaque point, le premier fond opaque (une photo, un graphique, une icône ne comptent pas).
+  // V14 · (8 déc., Achats : « : null} » écrit en clair sous la liste — une fin de JSX restée en texte) aucun reste de code dans le texte
+  // de l'écran : « : null} », « undefined », « [object Object] », « {/* ». Le texte VISIBLE (innerText), pas le DOM caché.
+  out.code = [];
+  { const t = (document.querySelector('.vrm-app-shell') || document.body).innerText || '';
+    for (const re of [/:\s*null\s*\}/, /\bundefined\b/, /\[object Object\]/, /\{\/\*/, /\bNaN\b/]) { const m = t.match(re); if (m) out.code.push(`« ${t.slice(Math.max(0, m.index - 30), m.index + 20).replace(/\s+/g, ' ')} »`); } }
   out.ardoise = [];
   if (sombre && tel) {   // la v3 est le dessin du TÉLÉPHONE (l'ordinateur garde le sien, pas converti ici)
     const par = new Map(); let aire = 0; const PAS = 8;
@@ -383,6 +389,7 @@ async function allerRetirer(pg) {
           ['V11 rangées et tuiles régulières', r.hauteurs],
           ['V12 le thème choisi, du premier rendu à la fin', r.theme || ['non mesuré']],
           ['V13 aucune ardoise bleutée en sombre', r.ardoise || ['non mesuré']],
+          ['V14 aucun reste de code dans le texte', r.code || ['non mesuré']],
         ];
         for (const [quoi, l] of lignes) {
           const u = [...new Set(l)];
