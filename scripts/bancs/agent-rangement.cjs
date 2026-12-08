@@ -88,7 +88,7 @@ async function rendre(b, port, { tel, sombre, volume = true, modele = null, repo
       },
     };
   }, { modele, sorties: reponses.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))) });
-  await pg.addInitScript(({ m, sombre }) => { try { localStorage.setItem('vrm_acces_direct', '1'); for (const k in m) localStorage.setItem(k, JSON.stringify(m[k])); localStorage.setItem('vinted_dark', JSON.stringify(!!sombre)); localStorage.removeItem('vrm_stock_v2_vue'); localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} }, { m: B.main, sombre });
+  await pg.addInitScript(({ m, sombre }) => { try { localStorage.setItem('vrm_acces_direct', '1'); for (const k in m) localStorage.setItem(k, JSON.stringify(m[k])); localStorage.setItem('vinted_dark', JSON.stringify(!!sombre)); localStorage.removeItem('vrm_stock_v2_vue'); localStorage.setItem('vrm_stock_vue', 'etagere'); /* (8 déc., stock-400) le Stock s'ouvre sur « Rangements » ; ce banc juge la Grille */ localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} }, { m: B.main, sombre });
   await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
   return { ctx, pg, errs, B, posts };
 }

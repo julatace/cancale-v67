@@ -166,7 +166,7 @@ const lireMeuble = (pg, id) => pg.evaluate((id) => {
         `${T} : P7 — de près, les mêmes cintres et chaque case se touche (≥ 44 px)`, JSON.stringify({ n: tailles.length, min: tailles.reduce((a, [w, h]) => Math.min(a, w, h), 999) }));
       await sh('pres', '[data-sm-zoom="mP"] .sm-meuble');
       // L'étagère en photos (la vue par défaut du Stock) : le portant y est aussi un portant.
-      await pg.evaluate(() => { try { localStorage.setItem('vrm_stock_v2_vue', 'etagere'); } catch (_) {} });
+      await pg.evaluate(() => { try { localStorage.setItem('vrm_stock_v2_vue', 'etagere'); localStorage.setItem('vrm_stock_vue', 'etagere'); } catch (_) {} });
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('[data-et-meuble="mP"]', { timeout: 30000 }).catch(() => {});
       await pg.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' }).catch(() => {});
