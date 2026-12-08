@@ -87,7 +87,11 @@ export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 
       retenirVu(cleVu, e || null);
       // Une ligne NOUVELLE qui arrive quand l'écran est déjà montré ne le pousse pas sous le doigt : elle est gardée et dite
       // à la prochaine ouverture (en tête, dès la première image). Une ligne qui s'en va part tout de suite.
-      if (e && !montree.current && ecranMontre()) return;
+      if (e && !montree.current && ecranMontre()) {
+        // (8 déc., cases-fixes-2) Gardée pour la prochaine ouverture : la copie de cet écran (sans elle) ne doit plus être montrée.
+        try { window.dispatchEvent(new CustomEvent('vrm:copie-perimee', { detail: ecran })); } catch (_) {}
+        return;
+      }
       setEtat(e);
     }).catch(() => { if (vivant) setEtat(null); });
     return () => { vivant = false; };

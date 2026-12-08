@@ -514,6 +514,17 @@ export function effacerCopiesEcrans({ ls = lsDe(), stock = null } = {}) {
   try { return (stock || stockageCopies()).effacer().catch(() => {}); } catch (_) { return Promise.resolve(); }
 }
 
+// (8 déc., cases-fixes-2) PÉRIMER la copie d'UN écran : ce qu'elle montre n'est plus ce que l'écran montrera à la prochaine
+// ouverture (une ligne d'état de lecture gardée pour elle, src/EtatLecture.jsx) — sinon la copie peinte, l'écran vrai arrivait
+// 71 px plus bas. Elle est réécrite d'un autre jour (`copieMontrable` la refuse) et sortie de l'index ; la prochaine capture la refait.
+export async function perimerCopie(owner, ecran, { ls = lsDe(), stock = stockageCopies() } = {}) {
+  if (!owner || !ecranCopiable(ecran)) return;
+  const cle = cleCopie(owner, ecran);
+  _memoire.delete(cle); _derniere.delete(cle);
+  try { const k = PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(owner)); const j = JSON.parse((ls && ls.getItem(k)) || 'null'); if (j && j.ecrans && j.ecrans[ecran]) { delete j.ecrans[ecran]; ls.setItem(k, JSON.stringify(j)); } } catch (_) {}
+  try { const old = await stock.lire(owner, ecran); if (old) await stock.ecrire({ ...old, jour: 'perimee' }); } catch (_) {}
+}
+
 // ── La mémoire de la page : la copie lue une fois, rendue tout de suite au rendu suivant ──
 const _memoire = new Map();
 export function copieEnMemoire(owner, ecran) { return _memoire.get(cleCopie(owner, ecran)) || null; }

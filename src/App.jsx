@@ -344,7 +344,7 @@ import { capturerJournee, ecrireInstantane, effacerInstantanes, lireInstantane }
 import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latence-2) l'écran Annonces d'hier, caché : sans ses vignettes
 // (20 nov., affichage instantané) LA COPIE DE CHAQUE ÉCRAN (src/copieEcran.js) : la dernière projection rendue de
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
-import { capturerCopie, ecrireCopie, copieEnMemoire, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
+import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
 // (28 nov., messages-parfaits) la photo de profil dans l'en-tête du fil — (main-vert) chargée avec le premier fil ouvert, sa feuille
 // de style avec elle (le démarrage ne l'emporte plus, budget-vitesse) ; en attendant, un rond vide de la même taille.
@@ -32077,7 +32077,12 @@ function CaptureJournee({ uid }) {
 // la relançait (aucune mutation observée) — Ma journée n'avait sa copie qu'à la sortie de page, souvent jamais (banc
 // apparition-fluide : logo puis squelette au chaud). Et une suite de changements ne la repousse pas sans fin : 12 s au plus, la première 4 s après l'écran montré.
 const CAPTURE_ATTENTE_MAX_MS = 12000;
+// (8 déc., cases-fixes-2) Les écrans dont la copie est périmée PENDANT cette visite (src/EtatLecture.jsx) — notés même avant que la
+// capture n'écoute ; oubliés quand l'écran est quitté (la prochaine ouverture montre la ligne dès sa première image).
+const COPIES_PERIMEES = new Set();
+try { if (typeof window !== 'undefined') window.addEventListener('vrm:copie-perimee', (ev) => { if (ev && ev.detail) COPIES_PERIMEES.add(String(ev.detail)); }); } catch (_) {}
 function CaptureCopie({ uid, ecran }) {
+  React.useEffect(() => () => { COPIES_PERIMEES.delete(ecran); }, [ecran]);
   const complet = useAttenteComplete();
   const montre = useEcranMontre();
   React.useEffect(() => {
@@ -32088,7 +32093,7 @@ function CaptureCopie({ uid, ecran }) {
     // de 0 px — rien n'est alors relu (une copie mesurée dans une fenêtre fausse serait coupée n'importe où).
     const largeur0 = window.innerWidth || 0;
     const prendre = () => {
-      t = null; if (mort) return;
+      t = null; if (mort || perimee) return;
       const r = racine(); if (!r) return;
       // Sans abonnement (aperçu flouté) : rien n'est rangé, et ce qui l'était part.
       if (r.closest('[data-apercu]')) { effacerCopiesEcrans(); return; }
@@ -32098,6 +32103,12 @@ function CaptureCopie({ uid, ecran }) {
       const c = capturerCopie(r, { owner: uid, ecran, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
       if (c) ecrireCopie(c);
     };
+    // (8 déc., cases-fixes-2) Une ligne d'état gardée pour la prochaine ouverture (src/EtatLecture.jsx) : la copie part, et
+    // rien n'est recopié pendant cette visite (l'écran montré n'a pas la ligne que la prochaine ouverture aura).
+    let perimee = false;
+    const surPerimee = (ev) => { if (!ev || ev.detail !== ecran) return; perimee = true; perimerCopie(uid, ecran); };
+    if (COPIES_PERIMEES.has(ecran)) surPerimee({ detail: ecran });   // dite avant que la capture n'écoute
+    window.addEventListener('vrm:copie-perimee', surPerimee);
     let depuis = 0;
     const auRepos = () => { depuis = 0; try { (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(prendre, { timeout: 2000 }); } catch (_) { prendre(); } };
     const bientot = (ms = 2500) => {   // 2,5 s de calme : pas entre deux arrivées de lecture
@@ -32111,7 +32122,7 @@ function CaptureCopie({ uid, ecran }) {
     try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
     const cache = () => { if (document.visibilityState === 'hidden') prendre(); };
     window.addEventListener('pagehide', prendre); document.addEventListener('visibilitychange', cache);
-    return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', prendre); document.removeEventListener('visibilitychange', cache); };
+    return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', prendre); document.removeEventListener('visibilitychange', cache); window.removeEventListener('vrm:copie-perimee', surPerimee); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [complet, montre, uid, ecran]);
   return null;
