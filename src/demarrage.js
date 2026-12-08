@@ -34,7 +34,7 @@ export const DUREE_SORTIE_MS = 180;
 // jamais au-delà de PLAFOND_JALON. Règles pures exportées : scripts/audit-chargement-barre.cjs les exécute.
 export const JALONS = { page: 0.12, lancee: 0.3, telechargee: 0.6, coque: 0.82, pret: 1 };
 export const PAS_MS = 450;            // le glissé d'un jalon au suivant
-export const COURSE_FIN_MS = 150;     // la course jusqu'à 100 % quand l'écran est prêt (sortie totale ≤ 250 ms)
+export const COURSE_FIN_MS = 120;     // la course jusqu'à 100 % quand l'écran est prêt (sortie totale ≤ 250 ms, même page chargée : 120 + filet 40)
 export const VISIBLE_APRES_MS = 300;  // rien ne se montre avant (index.html : animation retardée de 300 ms)
 export const PLAFOND_JALON = 0.99;
 // lent, puis vite, puis posé (cubique entrée-sortie) ; 0 → 0, 1 → 1
@@ -105,6 +105,11 @@ export function finDemarrage(raison = '') {
   try { if (obs) obs.disconnect(); } catch (_) {}
   obs = null;
   const el = document.getElementById('vrm-demarrage');
+  // (8 déc.) l'horloge de la sortie part ICI, et la garantie du compositeur (index.html, `[data-fin]` : écran effacé à
+  // 150–210 ms même si le fil principal est pris) est posée avant tout le reste — l'événement de fin et la lecture du style
+  // ci-dessous peuvent coûter ~100 ms sur une app qui vient de se peindre (mesuré, banc chargement-barre).
+  const t0 = maintenant();
+  try { if (el) el.setAttribute('data-fin', ''); } catch (_) {}
   try { window.__vrmDemarrage = { fin: Math.round(performance.now()), raison: String(raison || '') }; } catch (_) {}
   // (14 nov.) L'instantané peint dans l'écran de démarrage (src/OuvertureInstantanee.jsx) part avec lui.
   try { window.dispatchEvent(new Event('vrm:demarrage-fin')); } catch (_) {}
@@ -128,7 +133,7 @@ export function finDemarrage(raison = '') {
   let parti = false;
   const partir = () => { if (parti) return; parti = true; el.setAttribute('data-sortie', ''); el.setAttribute('aria-busy', 'false'); el.remove(); finFond(); };
   if (el.hasAttribute('data-apercu') || reduit() || !seVoit(el)) { ecrire(el, 1, true); partir(); return; }
-  const de = etat.vu, t0 = maintenant();
+  const de = etat.vu;
   el.setAttribute('aria-busy', 'false');
   const pas = (t) => {
     const e = t - t0;
@@ -138,7 +143,7 @@ export function finDemarrage(raison = '') {
   };
   prochaineImage(pas);
   // filet : une page cachée ne donne plus d'images — la sortie a lieu quand même
-  setTimeout(() => { if (el.isConnected) { ecrire(el, 1, true); partir(); } }, COURSE_FIN_MS + 80);
+  setTimeout(() => { if (el.isConnected) { ecrire(el, 1, true); partir(); } }, Math.max(0, COURSE_FIN_MS + 40 - (maintenant() - t0)));
 }
 
 // Une page qui ne montre qu'une attente garde l'écran de démarrage.

@@ -13,7 +13,7 @@
 //   B1 · src/demarrage.js, exécuté (faux document, horloge et images simulées) : la valeur montrée et le pourcentage
 //        ne reculent JAMAIS, même quand un jalon plus bas arrive après un plus haut ;
 //   B2 · 100 % n'est écrit qu'au départ de l'écran (`finDemarrage`) — un jalon « pret » ou 1 avant reste sous 100 ;
-//        la sortie entière (course + départ) tient sous 250 ms ;
+//        la sortie entière (course + départ) tient sous 250 ms, garantie par le compositeur (`data-fin`, B2d) ;
 //   B3 · rien ne se montre avant 300 ms : le mot, la barre et le pourcentage partent à opacité 0 avec 300 ms de retard
 //        (index.html) ; une app prête avant (l'écran ne se voit pas) le retire sur-le-champ, sans course ;
 //   B4 · « réduire les animations » : aucun glissé, sortie immédiate, apparition sans fondu (index.html).
@@ -73,6 +73,7 @@ function faux({ visible = true, reduit = false } = {}) {
   const centre = { querySelector: (s) => (s === '.vrm-boot-rail' ? rail : null) };
   const attrs = {};
   const el = {
+    attrs,
     _p: 0.12, isConnected: true, retireA: null,
     style: { setProperty: (k, v) => { if (k === '--vrm-boot-p') el._p = Number(v); } },
     querySelector: (s) => (s === '[data-vrm-boot-pc]' ? pc : s === '[data-boot-chargement]' ? centre : null),
@@ -144,6 +145,8 @@ const pcNombre = (s) => { const m = /(\d+)/.exec(String(s)); return m ? +m[1] : 
     dit(avant.length > 0 && avant.every((e) => pcNombre(e.pc) < 100 && e.p < 1), 'B2 avant finDemarrage, jamais 100 % (un jalon « pret » ou 1 reste sous 100)', avant.slice(-3));
     const cent = f.ecrits.filter((e) => pcNombre(e.pc) === 100);
     dit(cent.length >= 1 && cent.every((e) => e.t >= finA), 'B2b 100 % est écrit au départ de l’écran', cent.slice(0, 2));
+    const garantie = /#vrm-demarrage\[data-fin\]\{animation:vrmBootPart \.06s linear \.15s forwards/.test(html) && /@keyframes vrmBootPart\{to\{opacity:0;visibility:hidden\}\}/.test(html);
+    dit('data-fin' in f.el.attrs && garantie, 'B2d la sortie est garantie même fil principal pris : `data-fin` posé, le compositeur efface l’écran à 150–210 ms (index.html)', Object.keys(f.el.attrs));
     dit(f.el.retireA != null && f.el.retireA - finA <= 250 && f.el.retireA - finA > 0, `B2c la sortie (course jusqu’à 100 % + départ) tient sous 250 ms (${f.el.retireA == null ? '—' : f.el.retireA - finA} ms)`, f.el.retireA);
   }
   // B3 · prête avant de se voir : départ immédiat, sans course

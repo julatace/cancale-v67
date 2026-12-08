@@ -4219,8 +4219,10 @@ là est bien »).
   pourcentage attendent toujours 300 ms.
 - `src/demarrage.js` : la valeur MONTRÉE glisse entre les vrais jalons (page 12 %, app lancée 30 %, morceau téléchargé
   60 %, coque 82 %) en 450 ms, cubique entrée-sortie (lent, vite, posé) ; jamais en arrière ; un jalon s'arrête à 99 % ;
-  100 % seulement dans `finDemarrage`, qui court à 100 % en 150 ms puis retire l'écran d'un coup (sortie ≤ 250 ms ; filet
-  `setTimeout` si la page ne donne plus d'images). Pourcentage = plancher de la valeur montrée (`Intl.NumberFormat` de
+  100 % seulement dans `finDemarrage`, qui court à 100 % en 120 ms puis retire l'écran d'un coup (filet `setTimeout` à
+  160 ms si la page ne donne plus d'images). Mesuré : l'app qui vient de se peindre occupe le fil principal ~100 ms (la
+  sortie montait à 258–572 ms) ⇒ `finDemarrage` pose d'abord `data-fin` : le COMPOSITEUR efface l'écran entre 150 et
+  210 ms (index.html, `vrmBootPart`), quoi que fasse le fil principal ; sortie à l'œil ≤ 250 ms. Pourcentage = plancher de la valeur montrée (`Intl.NumberFormat` de
   la langue). Prête avant de se voir, copie peinte (`data-apercu`) ou « réduire les animations » ⇒ départ immédiat.
   Réduire les animations : pas de glissé ni de fondu, toujours rien avant 300 ms.
 - **Le squelette de démarrage (`data-vrm-boot-forme`, `data-boot-squelette`, 1er déc.) est RETIRÉ** (décision de Julien
@@ -4233,4 +4235,6 @@ là est bien »).
 **Preuves** : `scripts/audit-chargement-barre.cjs` (A1 mot = source, A2 IoU ≥ 0,985 contre le PNG, A3 images = image 0
 rendue à nouveau, B1 jamais en arrière, B2 100 % seulement au départ et sortie ≤ 250 ms, B3 rien avant 300 ms / départ
 immédiat, B4 réduire les animations) : 1 vert sur 14 sur `origin/main`, tout vert après ; chaque contrôle rougit par
-mutation. Banc `scripts/bancs/chargement-barre.cjs` (390 px, sombre et clair, Chromium ; WebKit s'il est installé).
+mutation (B2d : `data-fin` retiré ⇒ rouge). Banc `scripts/bancs/chargement-barre.cjs` (390 px, sombre et clair, lente
+/rapide) : vert sous Chromium (sortie 136–160 ms, rien avant 300 ms, CLS 0, aucun bloc déplacé) ; **WebKit n'a pas pu être
+mesuré** (pas installé dans le conteneur, téléchargement refusé par le réseau) — le banc le saute et le DIT.
