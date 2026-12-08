@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (8 déc., « elle doit juste capter tout le site ») docs/passation/2026-12-08-kops-copieur.md
   { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie tout Kops', phrase: 'Ouvre tes pages Kops, « Tout copier », puis envoie le fichier.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
+  // (7 déc., capture iPhone de Julien) Ventes « À envoyer » : une vente expédiée (détail relu) sort ; glisser net ; « N° à poser ».
+  { id: 'ventes-envoyer-juste', date: '2026-12-07', titre: 'À envoyer : expédiées sorties, glisser net', phrase: 'Une vente partie sort ; sans N°, la rangée le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., Julien : « les portants sont mal représentés ») Une tringle, des cintres, chaque article pendu avec SON N°.
   { id: 'stock-portants', date: '2026-12-07', titre: 'Stock : les portants ont leurs cintres', phrase: 'Chaque article pendu avec son N°, les places libres visibles.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (7 déc., Julien : « Pour les codes de retrait, tri quand même, par point de relais s'il te plaît et par transporteur »).
