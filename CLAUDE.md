@@ -491,7 +491,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **7 déc. · Kops automatique, états exacts, e-mail relié ; petite « VRM Kops » en secours ; ext. 5.577.0** · `2026-12-07-kops-tout-capter.md` · geste : 5.577 + VRM-Kops, « Autoriser ».
+- **7 déc. · Kops automatique, états exacts, e-mail relié, petite « VRM Kops » en secours, ext. 5.577.0** · `2026-12-07-kops-tout-capter.md` · geste : 5.577, VRM-Kops, « Autoriser ».
 - **7 déc. · Téléphone : moins de texte** : phrase répétée une fois, « Relier un achat » en icône, panneau sous « Pourquoi ? » · `historique-interface-stock.md` · geste : installer 5.574.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
@@ -502,7 +502,7 @@ vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.577.0** (Kops ; 5.574 moins de texte ; 5.570 boîte ; 5.565 pause 429/403 ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`) et garder un onglet vinted.fr ouvert (plus besoin d'ouvrir « Mes commandes ») ; migration 052 facultative, pas appliquée ; 3 e-mails iCloud en quarantaine à réclamer (« Vérifié, c’est à moi »).
+- Installer l’extension **5.577.0** (Kops ; 5.574 moins de texte ; 5.570 boîte ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`) et garder un onglet vinted.fr ouvert (plus besoin d'ouvrir « Mes commandes ») ; migration 052 facultative, pas appliquée ; 3 e-mails iCloud en quarantaine à réclamer (« Vérifié, c’est à moi »).
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
