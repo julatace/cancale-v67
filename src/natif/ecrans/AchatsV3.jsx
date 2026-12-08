@@ -51,21 +51,32 @@ const MENTION_VERIF = { depasse: 'retraits.m.depasse', 'trop-long': 'retraits.m.
 
 // Une rangée « à retirer » : la vignette (l'achat relié par identité, sinon le logo du transporteur), le titre, « Jusqu'au … » (la
 // date LUE sur SA ligne), le code en plaque. Toute la rangée ouvre le comptoir des codes (le QR en grand, « Retiré »).
-function RangeeCode({ c, l, Photo, Logo, nomTransp, onOuvrir }) {
+function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = null }) {
+  const [qrKo, setQrKo] = React.useState(false);
   const transp = (c.x && c.x.transporteur && c.x.transporteur !== 'autre' ? c.x.transporteur : '') || (c.p && (c.p.transporteurs || [])[0]) || '';
   const nomT = transp ? nomTransp(transp) : '';
   const photo = (l && l.photo) || c.photo || '';
-  const titre = [(l && l.titre) || c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre')), l && l.champs ? l.champs.taille : ''].filter(Boolean).join(' · ');
+  const num = (l && l.num) || (c.x && c.x.num) || '';
+  const prix = (l && l.prix) || c.prix || '';
+  const titre = [num ? 'N°' + num : '', (l && l.titre) || c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('av.sansTitre')), l && l.champs ? l.champs.taille : ''].filter(Boolean).join(' · ');
   // « À vérifier » : SA raison en mots (la même règle et les mêmes mots que la liste des points, `mentionVerif`), jamais proposé au retrait.
   const raison = c.compte ? '' : (mentionVerif(c.x) || 'autre');
-  const sous = !c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : c.limite ? tr('av3.jusquau', { date: jourCourt(c.limite) }) : tr('av.etat.auPoint');
+  const sous = [!c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : c.limite ? tr('av3.jusquau', { date: jourCourt(c.limite) }) : tr('av.etat.auPoint'), ordi ? prix : ''].filter(Boolean).join(' · ');
   const code = codeLisible(c.code);
-  const plaque = code || (c.qr ? tr('av3.qr') : '');
+  // Le QR FOURNI (rien plutôt qu'une image cassée) : un petit carré ; le toucher ouvre le comptoir, où il est en grand avec « Retiré ».
+  const qr = c.qr && !qrKo ? <span className="av3-qr" data-av-qr=""><img src={c.qr} alt={tr('av3.qr')} decoding="async" onError={() => setQrKo(true)}/></span> : null;
+  const plaque = code ? <span className="av3-plaque" data-av-code={c.code}>{code}</span> : null;
+  // Au téléphone : la plaque du code (le QR est dans le comptoir, d'un toucher) ; sans code, le QR en petit. À l'ordinateur : les deux.
+  const valeur = ordi ? (plaque || qr ? <span className="av3-code-bloc">{plaque}{qr}</span> : null) : (plaque || qr);
   // Pas de photo prouvée (aucun achat relié par identité) : la case neutre à la chaussure (comme le Stock), jamais un logo vif.
   const image = photo && Photo ? Photo(photo) : <SansPhoto/>;
+  // « Retiré » : à l'ordinateur au bout de la rangée (le geste du comptoir, annulable) ; au téléphone, dans le comptoir.
+  const fin = ordi && retirer && c.compte ? (
+    <button type="button" className="sb-touche av3-retire" data-av-retire={c.cle} aria-label={tr('retraits.g.retire') + ' · ' + titre} onClick={() => retirer(c)}>
+      <IconeV3 nom="coche" taille={15}/><span>{tr('retraits.g.retire')}</span>
+    </button>) : null;
   return (
-    <LigneListe image={image} titre={titre} sous={sous} onClick={onOuvrir}
-      valeur={plaque ? <span className={'av3-plaque' + (code ? '' : ' av3-plaque-qr')} data-av-code={code ? c.code : undefined} data-av-qr={!code && c.qr ? '' : undefined}>{plaque}</span> : null}
+    <LigneListe image={image} titre={titre} sous={sous} onClick={onOuvrir} valeur={valeur} fin={fin}
       attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined, 'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined }}/>
   );
 }
@@ -78,7 +89,7 @@ export function VueAchatsCapsule() {
 }
 
 export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, vintedVu, groupesPoints, aRetirer, lignes, nomTransp, nomPoint, Logo,
-  Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, rembourses = null }) {
+  Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, rembourses = null, retirer = null }) {
   const [choix, setChoix] = React.useState('');   // '' : la première case qui a quelque chose
   const [voir, setVoir] = React.useState(PAR_PAGE);
   const [verifOuvert, setVerifOuvert] = React.useState(false);
@@ -108,6 +119,11 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, vi
     const tous = g.colis.map((x) => parCle.get(x)).filter(Boolean);
     return { g, l: tous.filter((c) => (c.compte || verifOuvert) && voitCode(c)), n: tous.filter((c) => c.compte).length, nom: g.inconnu ? tr('retraits.tri.pointInconnu') : nomPoint(g.p) };
   }) : [];
+  // Sous le nom du point, en gris : la ville (quand le nom ne la dit pas) · le(s) transporteur(s) de SES colis.
+  const sousPoint = (g) => { if (g.inconnu || !g.p) return '';
+    const v = g.p.ville && g.p.nom && !String(g.p.nom).includes(g.p.ville) ? g.p.ville : '';
+    const t = [...new Set((g.transporteurs || []).map((o) => o.transp).filter(Boolean).map((k) => nomTransp(k) || k))].join(', ');
+    return [v, t].filter(Boolean).join(' · '); };
   const verif = vintedVu ? (aRetirer || []).filter((c) => !c.compte) : [];
 
   const liste = (l, cle) => (l.length ? (
@@ -157,8 +173,9 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, vi
       {points.map(({ g, l, n, nom }) => (l.length ? (
         <div key={g.cle} className="av3-groupe" data-av-point={g.cle} data-av-point-nom={nom}>
           <div className="av3-point"><IconeV3 nom="epingle" taille={15}/><span className="av3-point-nom">{nom}</span><span className="av3-point-n">{n}</span></div>
+          {sousPoint(g) ? <p className="av3-point-sous" data-av-point-sous="">{sousPoint(g)}</p> : null}
           <ListeGroupee attrs={{ 'data-av3-liste': 'retirer' }}>
-            {l.map((c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} Logo={Logo} nomTransp={nomTransp} onOuvrir={() => ouvrirGuichet(c)}/>)}
+            {l.map((c) => <RangeeCode key={c.cle} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={() => ouvrirGuichet(c)} ordi={ordi} retirer={retirer}/>)}
           </ListeGroupee>
         </div>
       ) : null))}

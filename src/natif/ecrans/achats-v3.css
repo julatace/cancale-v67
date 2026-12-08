@@ -44,6 +44,13 @@
 :root body .av3-point-n { margin-left: auto !important; font-variant-numeric: tabular-nums !important; }
 /* Le code de retrait : une plaque à chasse fixe (« QR » quand le code est un QR). */
 :root body .av3 .n-v3-ligne-valeur:has(> .av3-plaque) { flex: none !important; }
+:root body .av3-point-sous { margin: -6px 0 8px !important; padding: 0 16px 0 41px !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root body .av3-code-bloc { display: inline-flex !important; align-items: center !important; gap: 10px !important; }
+:root body .av3-qr { flex: none !important; display: block !important; width: 40px !important; height: 40px !important; padding: 3px !important; box-sizing: border-box !important; border-radius: 7px !important; background: #FFFFFF !important; }
+:root body .av3-qr img { display: block !important; width: 100% !important; height: 100% !important; image-rendering: pixelated !important; }
+:root body .av3-retire { flex: none !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; min-height: 44px !important; margin: 0 12px 0 0 !important; padding: 0 14px !important;
+  border: 1px solid var(--n-v3-bord) !important; border-radius: 12px !important; background: transparent !important; color: var(--n-v3-encre) !important; font: 600 14px/1 var(--n-police) !important; cursor: pointer !important; }
+:root body .av3-retire:active { background: var(--n-v3-trait) !important; }
 :root body .av3-plaque {
   display: inline-block !important; box-sizing: border-box !important; padding: 6px 9px !important; border-radius: 8px !important; background: var(--n-v3-code) !important;
   color: var(--n-v3-encre) !important; font: 700 15px/18px ui-monospace, "SF Mono", Menlo, monospace !important; letter-spacing: 1px !important; white-space: nowrap !important; }
@@ -82,6 +89,7 @@
 :root body .av3-colonnes { display: grid !important; grid-template-columns: minmax(0, 1fr) 360px !important; gap: 20px !important; align-items: start !important; }
 :root body .av3-ordi .n-v3-liste { margin: 0 0 12px !important; }
 :root body .av3-ordi .av3-point { padding: 6px 4px 8px !important; }
+:root body .av3-ordi .av3-point-sous { padding-left: 25px !important; }
 :root body .av3-ordi .av3-groupe + .av3-groupe { margin-top: 12px !important; }
 :root body .av3-ordi .av3-vide { margin: 8px 4px 14px !important; }
 :root body .av3-ordi .av3-verif { margin: 0 0 12px !important; }

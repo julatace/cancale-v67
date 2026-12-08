@@ -130,7 +130,8 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   return (<>
     <AchatsV3 tuiles={tuiles} duSite={duSite} nRoute={nRoute} nRelier={nRelier} nRetirer={vintedVu ? nRetirer : null} vintedVu={vintedVu} groupesPoints={groupesPoints} aRetirer={aRetirer}
       lignes={lignes} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
-      q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} rembourses={rembourses}/>
+      q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} rembourses={rembourses}
+      retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null}/>
     {feuilleGuichet}
   </>);
 }

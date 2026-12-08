@@ -89,6 +89,15 @@ function base(cas) {
       J.dit(nom, 'V4 des rangées EN LONGUEUR (toute la largeur de la liste, ≥ 44 px)', m.rangees.every((x) => x.w >= m.larg - 40 && x.h >= 44), JSON.stringify({ r: m.rangees.map((x) => [x.w, x.h]), larg: m.larg }));
       // Ces colis Chronopost ne sont reliés à AUCUN achat (aucune identité commune) : « pas encore lu », aucune photo devinée.
       J.dit(nom, 'V4d colis sans identité : pas lu, aucune photo devinée', m.rangees.every((x) => x.pasLu && !x.photo), JSON.stringify(m.rangees));
+      // V4k (8 déc., coordinateur : « au point relais, il montre le QR puis marque retiré — en 1 toucher »). À l'ordinateur, chaque
+      // rangée comptée porte « Retiré » (≥ 44 px, hors du bouton d'ouverture) et SON QR chargé ; au téléphone, la rangée ouvre le
+      // comptoir (V4b) qui a « Retiré » (V4g) et le QR chargé (V4h).
+      if (/ordi/.test(vue) && m.rangees.length) {
+        const ro = await pg.evaluate(() => [...document.querySelectorAll('[data-av] [data-av-rangee][data-av-compte="1"]')].map((x) => { const b = x.querySelector('[data-av-retire]'); const i = x.querySelector('[data-av-qr] img');
+          return { retire: b ? Math.round(b.getBoundingClientRect().height) : 0, horsOuvrir: !!(b && !b.closest('.n-v3-ligne-corps')), qr: !!(i && i.complete && i.naturalWidth > 0), point: (x.closest('.av3-groupe') || {}).querySelector ? ((x.closest('.av3-groupe').querySelector('[data-av-point-sous]') || {}).textContent || '') : '' }; }));
+        J.dit(nom, 'V4k à l’ordinateur, chaque rangée : « Retiré » (≥ 44 px, un toucher) et SON QR chargé', ro.length > 0 && ro.every((x) => x.retire >= 44 && x.horsOuvrir && x.qr), JSON.stringify(ro));
+        J.dit(nom, 'V4m sous le point : ville · transporteur', ro.every((x) => /Rennes/.test(x.point) && /Chronopost/i.test(x.point)), JSON.stringify(ro.map((x) => x.point)));
+      }
       if (cas === 'depasse') J.dit(nom, 'V4c le colis à date passée n’est pas proposé : « 1 colis à vérifier »', m.verif === '1', JSON.stringify({ verif: m.verif, n: m.rangees.length }));
       if (cas === 'depasse') {
         await pg.locator('[data-av-verif] button, button[data-av-verif]').first().click(); await pg.waitForTimeout(400);
