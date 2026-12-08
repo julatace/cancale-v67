@@ -66,7 +66,8 @@ const MOTS = {
   // 5.584 (`bilanlecture`) : le dernier « Ajouté à VRM » par source (lecture seule).
   bl_titre: { fr: 'Ajouté à VRM', en: 'Added to VRM', es: 'Añadido a VRM', it: 'Aggiunto a VRM', de: 'Zu VRM hinzugefügt' },
   bl_ligne: { fr: '{n} nouveaux · {m} mis à jour', en: '{n} new · {m} updated', es: '{n} nuevos · {m} actualizados', it: '{n} nuovi · {m} aggiornati', de: '{n} neu · {m} aktualisiert' },
-  bl_anom: { fr: '{n} anomalie(s)', en: '{n} anomaly(ies)', es: '{n} anomalía(s)', it: '{n} anomalia/e', de: '{n} Auffälligkeit(en)' },
+  bl_anom: { fr: '{n} anomalies', en: '{n} anomalies', es: '{n} anomalías', it: '{n} anomalie', de: '{n} Auffälligkeiten' },
+  bl_anom1: { fr: '1 anomalie', en: '1 anomaly', es: '1 anomalía', it: '1 anomalia', de: '1 Auffälligkeit' },
   bl_premiere: { fr: '— première lecture ici', en: '— first read here', es: '— primera lectura aquí', it: '— prima lettura qui', de: '— erste Abfrage hier' },
   bl_pas_su: { fr: '— rien d’écrit', en: '— nothing written', es: '— nada escrito', it: '— niente scritto', de: '— nichts geschrieben' },
   kp_titre: { fr: 'Tes comptes d’achat', en: 'Your buying accounts', es: 'Tus cuentas de compra', it: 'I tuoi account di acquisto', de: 'Deine Einkaufskonten' },
@@ -377,7 +378,7 @@ async function rendreBilans() {
   const lignes = r.bilans.slice(0, 4).map((x) => {
     const n = somme(x.nouveaux);
     const val = n === null || x.maj === null ? T(x.pasSu === 'premiere' ? 'bl_premiere' : 'bl_pas_su') : T('bl_ligne', { n, m: x.maj || 0 });
-    const an = Array.isArray(x.anomalies) && x.anomalies.length ? ' · ' + T('bl_anom', { n: x.anomalies.length }) : '';
+    const an = Array.isArray(x.anomalies) && x.anomalies.length ? ' · ' + (x.anomalies.length === 1 ? T('bl_anom1') : T('bl_anom', { n: x.anomalies.length })) : '';
     // Deux lignes : la source et l'heure, puis la phrase entière (jamais coupée par « … »).
     return `<div data-bilan-source="${esc(x.source)}" data-bilan-anomalies="${Array.isArray(x.anomalies) ? x.anomalies.length : 0}">${rangee([NOMS_BILAN[x.source] || x.source, x.compte].filter(Boolean).join(' · '), heure(Number(x.at) || Date.now()), 'data-bilan-heure')}${phrase(val + an, '')}</div>`;
   }).join('');

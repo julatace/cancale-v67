@@ -101,7 +101,8 @@
     .anom div { padding: 3px 0 3px 14px; position: relative; font-size: 12.5px; }
     .anom div::before { content: ''; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--ar); }
     .rien { color: var(--doux); padding: 4px 0 2px; }
-    .voir { all: unset; cursor: pointer; display: block; text-align: center; margin-top: 12px; background: var(--ar); color: var(--fond); border-radius: 999px; padding: 11px 14px; font-weight: 700; min-height: 22px; }
+    .voir svg { width: 16px; height: 16px; flex: none; }
+    .voir { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-align: center; margin-top: 12px; background: var(--ar); color: var(--fond); border-radius: 999px; padding: 11px 14px; font-weight: 700; min-height: 22px; }
     @media (max-width: 480px) { .boite.carte { width: auto; left: 16px; } }
   `;
   function monter() {
@@ -120,6 +121,8 @@
   const cpt = { contours: 0, ecartes: 0, jetons: 0 };
   const etat = (k, v) => { try { monter(); hote.setAttribute('data-vrm-bilan-' + k, String(v)); } catch (_) {} };
   const compter = (k) => { cpt[k]++; etat(k, cpt[k]); };
+  // Une icône au trait (aucun innerHTML : une page à Trusted Types le refuserait).
+  const icone = (d) => { const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('fill', 'none'); g.setAttribute('stroke', 'currentColor'); g.setAttribute('stroke-width', '2'); g.setAttribute('stroke-linecap', 'round'); g.setAttribute('stroke-linejoin', 'round'); g.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); g.appendChild(p); return g; };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
   // ── TROUVER LA RANGÉE D'UNE IDENTITÉ (exacte : lien, texte, image au même fichier) ──
@@ -256,7 +259,7 @@
       for (const x of b.anomalies) { const d = el('div', '', anomalieTexte(x, b)); d.setAttribute('data-bilan-anomalie', x.code); a.appendChild(d); }
       p.appendChild(a);
     }
-    const v = el('button', 'voir', T('voir')); v.type = 'button'; v.setAttribute('data-bilan-voir', VUES[b.vue] || 'achats');
+    const v = el('button', 'voir'); v.appendChild(icone('M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5')); v.appendChild(el('span', '', T('voir'))); v.type = 'button'; v.setAttribute('data-bilan-voir', VUES[b.vue] || 'achats');
     v.addEventListener('click', () => { try { window.open('https://vrm.center/?tab=' + encodeURIComponent(VUES[b.vue] || 'achats'), '_blank', 'noopener'); } catch (_) {} fermer(); });
     p.appendChild(v);
     minFermer = Math.max(minFermer, Date.now() + ((b.anomalies || []).length ? 20000 : 12000));
