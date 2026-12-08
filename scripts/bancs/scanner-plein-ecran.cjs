@@ -128,7 +128,13 @@ async function ouvrir(b, sombre, cam) {
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
   await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('[data-n-tete-scanner]', { timeout: 30000 }); await pg.waitForTimeout(1200);
-  await pg.click('[data-n-tete-scanner]');
+  // Le bouton de la tête peut être couvert un instant (feuille d'accueil, chargement) : un toucher par son handler.
+  try { await pg.click('[data-n-tete-scanner]', { timeout: 8000 }); }
+  catch (e) {
+    const qui = await pg.evaluate(() => { const b = document.querySelector('[data-n-tete-scanner]'); const r = b.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { r: [r.left, r.top, r.width, r.height].map(Math.round), dessus: h ? h.tagName + '.' + String(h.className).slice(0, 60) : null }; });
+    if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, 'clic-rate.png') }).catch(() => {}); }
+    throw new Error('le bouton Scanner ne se touche pas : ' + JSON.stringify(qui) + ' — ' + String(e.message).split('\n').slice(-3).join(' '));
+  }
   await pg.waitForSelector('[data-scan-r]', { timeout: 10000 });
   await pg.waitForFunction(() => { const s = document.querySelector('[data-scan-r]'); const v = s && s.querySelector('video'); return s && s.getAttribute('data-scan-r-camera') === 'active' && v && v.videoWidth > 0; }, null, { timeout: 20000 });
   await pg.waitForTimeout(900);
