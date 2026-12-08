@@ -31,6 +31,8 @@ const jourMs = (ms) => (ms ? jourCourt(ms) : '');
 // Le code lu « 482913 » s'écrit « 482 913 » (lisible au comptoir) ; un autre format reste tel quel.
 const codeLisible = (c) => String(c || '').replace(/^(\d{3})(\d{3})$/, '$1 $2');
 
+const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><IconeV3 nom="chaussure" taille={22}/></span>;
+
 // Une rangée d'achat (En route, À relier) : photo, titre · taille, icône + point (ou transporteur) · date, prix.
 function RangeeAchat({ t, Photo, onToucher }) {
   const l = t.ligne;
@@ -38,7 +40,7 @@ function RangeeAchat({ t, Photo, onToucher }) {
   const ic = t.cat === 'route' || t.cat === 'confirmer' ? 'camion' : t.cat === 'relier' ? 'lien' : 'colis';
   const sous = [t.cat === 'route' && lieu ? lieu : t.etat, jourMs(t.t)].filter(Boolean).join(' · ');
   return (
-    <LigneListe image={t.photo && Photo ? Photo(t.photo) : <span className="av3-sans-photo" aria-hidden="true"/>} titre={[t.titre || tr('av.sansTitre'), t.taille].filter(Boolean).join(' · ')}
+    <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={[t.titre || tr('av.sansTitre'), t.taille].filter(Boolean).join(' · ')}
       sous={<><IconeV3 nom={ic}/><span>{sous}</span></>} valeur={t.prix || null} onClick={onToucher || null}
       attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '' }}/>
   );
@@ -59,7 +61,8 @@ function RangeeCode({ c, l, Photo, Logo, nomTransp, onOuvrir }) {
   const sous = !c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : c.limite ? tr('av3.jusquau', { date: jourCourt(c.limite) }) : tr('av.etat.auPoint');
   const code = codeLisible(c.code);
   const plaque = code || (c.qr ? tr('av3.qr') : '');
-  const image = photo && Photo ? Photo(photo) : transp && Logo ? <span className="av3-logo"><Logo cle={transp} taille={30}/></span> : <span className="av3-sans-photo" aria-hidden="true"/>;
+  // Pas de photo prouvée (aucun achat relié par identité) : la case neutre à la chaussure (comme le Stock), jamais un logo vif.
+  const image = photo && Photo ? Photo(photo) : <SansPhoto/>;
   return (
     <LigneListe image={image} titre={titre} sous={sous} onClick={onOuvrir}
       valeur={plaque ? <span className={'av3-plaque' + (code ? '' : ' av3-plaque-qr')} data-av-code={code ? c.code : undefined} data-av-qr={!code && c.qr ? '' : undefined}>{plaque}</span> : null}

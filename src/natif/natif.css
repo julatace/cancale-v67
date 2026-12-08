@@ -778,6 +778,10 @@
     .n-laterale-titre { padding-bottom: 3px; }
     .n-laterale-pied { padding-top: 6px; }
     .n-laterale-compte { min-height: 44px; padding-block: 4px; }
+    /* Fenêtre basse : « Nouveau » reprend sa place à droite de la marque (la liste garde toutes ses entrées, banc coque-ordi O4). */
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete { flex-wrap: nowrap; }
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { order: 1; flex: 0 0 auto; height: 32px; padding: 0 12px; }
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-reduire { order: 2; }
   }
   /* Très basse (≤ 720) : la carte du pied tient sur UNE rangée — la photo du compte (nom lu par le lecteur d'écran et en bulle),
      puis les outils nommés ; la liste garde la place de toutes ses entrées. */
@@ -796,10 +800,6 @@
     .n-laterale-carte > .n-laterale-compte .n-laterale-compte-textes, .n-laterale-carte > .n-laterale-compte .n-laterale-compte-fin {
       position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .n-laterale-carte > .n-laterale-outils { flex: 1 1 auto; margin: 0 0 0 2px; padding: 0 0 0 2px; border-top: 0; border-left: 1px solid var(--n-trait); }
-    /* Très basse : « Nouveau » reprend sa place à droite de la marque (la liste garde toutes ses entrées, banc coque-ordi O4). */
-    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete { flex-wrap: nowrap; }
-    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { order: 1; flex: 0 0 auto; height: 32px; padding: 0 12px; }
-    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-reduire { order: 2; }
   }
   /* « Réduire » ne se montre à la souris que quand on est sur la barre (ou au clavier) : la tête reste la marque seule. */
   @media (hover: hover) and (pointer: fine) {

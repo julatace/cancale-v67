@@ -52,7 +52,7 @@ export function FiltreAchats({ fin = null } = {}) {
   const c = useChoixAchats();
   return <div className="n-fsc-colle" data-fsc-haut="" data-achats-barre="" data-achats-barre-fin={fin ? '' : undefined}>
     <BarreSitesComptes ecran="achats" total={c.total} sites={c.optSites} choixSites={c.sites} onSites={c.poserSites}
-      comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes}/>
+      comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes} seulSansToutes/>
     {fin}
   </div>;
 }
