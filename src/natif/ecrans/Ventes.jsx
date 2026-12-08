@@ -440,12 +440,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // Combien « À régler » en a pour Ventes : la MÊME publication et la même règle que le bloc (src/designV2/aRegler.js `groupesDe`).
   const pubRegler = useARegler();
   // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La ligne « À régler et retours » arrivait APRÈS la liste et la
-  // poussait de 74 px : tant que « À régler » n'est pas publié, la liste garde son squelette (au plus 3 s après qu'elle est lue),
-  // puis la ligne et la liste arrivent ensemble, chacune à sa place.
-  const [accesPlafond, setAccesPlafond] = React.useState(false);
-  const listeLue = !!(m && m.envoyer && (m.envoyer.lu || (m.envoyer.rangs || []).length));
-  React.useEffect(() => { if (pubRegler != null || !listeLue || accesPlafond) return undefined; const t = setTimeout(() => setAccesPlafond(true), 3000); return () => clearTimeout(t); }, [pubRegler, listeLue, accesPlafond]);
-  const accesAttend = !!avant && pubRegler == null && !accesPlafond;
+  // poussait de 74 px (« À régler » est publié par Aujourd'hui, parfois des secondes plus tard) : tant que ce n'est pas publié, la
+  // ligne est LÀ (sans nombre — rien n'est inventé), et elle ne part que si tout s'avère à zéro.
+  const reglerPasSu = pubRegler == null;
   const nRegler = React.useMemo(() => { try { return pubRegler && pubRegler.groupes ? groupesDe('ventes', pubRegler.groupes, { completer: atelierCompleter() }).length : 0; } catch (_) { return 0; } }, [pubRegler]);
   const presseRegler = React.useMemo(() => { try { return !!(pubRegler && pubRegler.groupes && groupesDe('ventes', pubRegler.groupes, { completer: atelierCompleter() }).some((x) => x.ambre)); } catch (_) { return false; } }, [pubRegler]);
   const E = m.envoyer, R = m.route;
@@ -613,14 +610,14 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         {/* (21 nov., capture iPhone de Julien : « À RÉGLER · 2 », « RETOURS ET LITIGES · 10 », « RETOURS À IMPRIMER » en titres empilés)
             Au téléphone : UNE ligne d'accès discrète, qui ouvre une feuille avec « À régler » et « Retours et litiges » (les mêmes blocs,
             les mêmes gestes, ouverts). Les retours à IMPRIMER rejoignent la liste des colis (ils partent avec le même plein). */}
-        {avantA && !accesAttend && (nRegler > 0 || nRetoursAvant > 0 || nAnnul > 0) ? <><Groupe attrs={{ 'data-vn-acces': '' }}><Rangee icone={<Icon name="check" size={22}/>} titre={tr('vn.acces.titre')} ton={presseRegler ? 'ambre' : 'neutre'}
-            sousTitre={joint(nRegler > 0 ? tr('vn.acces.regler', { n: nRegler }) : '', nRetoursAvant > 0 ? tr('vn.acces.retours', { n: nRetoursAvant }) : '', nAnnul > 0 ? tr('fsc.annulees.entree') + ' · ' + nAnnul : '')} fin="chevron" onClick={() => setFeuilleAvant(true)}
-            attrs={{ 'data-vn-acces-ouvrir': '', 'data-vn-acces-n': String(nRegler + nRetoursAvant + nAnnul) }}/></Groupe>
+        {avantA && (reglerPasSu || nRegler > 0 || nRetoursAvant > 0 || nAnnul > 0) ? <><Groupe attrs={{ 'data-vn-acces': '' }}><Rangee icone={<Icon name="check" size={22}/>} titre={tr('vn.acces.titre')} ton={presseRegler ? 'ambre' : 'neutre'}
+            sousTitre={joint(nRegler > 0 ? tr('vn.acces.regler', { n: nRegler }) : '', nRetoursAvant > 0 ? tr('vn.acces.retours', { n: nRetoursAvant }) : '', nAnnul > 0 ? tr('fsc.annulees.entree') + ' · ' + nAnnul : '') || '\u00a0'} fin="chevron" onClick={() => setFeuilleAvant(true)}
+            attrs={{ 'data-vn-acces-ouvrir': '', 'data-vn-acces-n': String(nRegler + nRetoursAvant + nAnnul), 'data-vn-acces-passu': reglerPasSu ? '1' : undefined }}/></Groupe>
           <Feuille ouverte={feuilleAvant} onFermer={() => setFeuilleAvant(false)} titre={tr('vn.acces.titre')} detente="pleine" attrs={{ 'data-vn-acces-feuille': '' }}>
             <div className="n-vn-acces-corps" data-vn-acces-corps="">{avantA}</div>
           </Feuille></> : null}
         {surEnvoyer ? <>
-          {(!E.lu && !E.rangs.length) || accesAttend ? <Attente forme="rangees" n={5} vignette={56} titre/>
+          {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={56} titre/>
             : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
                 action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
             : !E.rangs.length ? <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')}/>

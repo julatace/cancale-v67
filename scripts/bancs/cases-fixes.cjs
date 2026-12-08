@@ -18,6 +18,8 @@
 //    C2 · cases : chaque case visible à la PREMIÈRE image où l'écran a du contenu (carte, tuile, rangée, groupe, héros,
 //         section, image…) est relevée (place dans la page, largeur, hauteur visible) ; au calme, la même case, si elle
 //         est encore là, ne doit pas avoir bougé ni changé de taille de plus de SEUIL_PX ;
+//         (le conteneur de l'écran lui-même n'est jugé que sur sa place et sa largeur : qu'il s'allonge quand la liste arrive
+//         dessous ne déplace rien de peint ; ce qu'il contient est jugé case par case) ;
 //    C3 · aucune erreur JS.
 //  Juge : C1 ≤ SEUIL_CLS (0 : aucune somme), C2 = 0, C3 = 0, par écran et par largeur. Il rapporte tout et sort en erreur (code 1).
 // ════════════════════════════════════════════════════════════════════════════
@@ -80,6 +82,7 @@ function sonde() {
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ t: Math.round(e.startTime), v: e.value, src: (e.sources || []).slice(0, 3).map((s) => { const n = s.node; const el = n && (n.nodeType === 1 ? n : n.parentElement); if (!el) return '?'; const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => '[' + a.name + ']').join(''); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + d + ' ' + Math.round(s.previousRect.y) + '→' + Math.round(s.currentRect.y) + ' h' + Math.round(s.previousRect.height) + '→' + Math.round(s.currentRect.height); }) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   const SEL = '.n-groupe,.n-tuile,.n-tuile-paire,.n-tuiles,.n-rangee,.n-heros,.n-carte,.n-faits,.n-fait,.n-graphe,.n-courbe,.n-vignette,.n-segmente,.n-recherche,.n-page-contenu > *,[data-fiche-ligne],section,article,img,h1,h2';
   const nom = (el) => { const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => '[' + a.name + ']').join(''); const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + d + (txt ? ' « ' + txt + ' »' : ''); };
+  const CONTENEURS = 'section.vrm-tache[data-tache], section.vrm-market-space, .n-page-contenu, .vrm-main';
   const releve = () => {
     const main = document.querySelector('.vrm-main') || document.body; const m = new Map(); const H = innerHeight, W = innerWidth;
     for (const el of main.querySelectorAll(SEL)) {
@@ -114,8 +117,11 @@ function sonde() {
         for (const [el, r] of m) {
           const p = S.prec.get(el); if (!p) continue;
           if (!r.some((v, i) => Math.abs(v - p[i]) > px)) continue;
+          // L'ÉCRAN LUI-MÊME (le conteneur de l'onglet) n'est pas une case : qu'il s'allonge quand la liste arrive DESSOUS ne déplace
+          // rien de peint. Sa place (haut, gauche, largeur) compte toujours, et tout ce qu'il contient est jugé case par case.
+          if (el.matches(CONTENEURS) && [0, 1, 2].every((i) => Math.abs(r[i] - p[i]) <= px)) continue;
           let q = el.parentElement, couvert = false;
-          while (q) { const a = S.prec.get(q), b = m.get(q); if (a && b && b.some((v, i) => Math.abs(v - a[i]) > px)) { couvert = true; break; } q = q.parentElement; }
+          while (q) { const a = S.prec.get(q), b = m.get(q); if (a && b && b.some((v, i) => Math.abs(v - a[i]) > px) && !(q.matches(CONTENEURS) && [0, 1, 2].every((i) => Math.abs(b[i] - a[i]) <= px))) { couvert = true; break; } q = q.parentElement; }
           if (!couvert && S.images.length < 60) {
             // la CAUSE (rapportée) : ce qui est apparu, parti ou a changé de taille AU-DESSUS de la case, à cette image
             const y = p[1]; const cause = [];
@@ -128,10 +134,17 @@ function sonde() {
               for (const [e2, p2] of S.prec) if (!m.has(e2) && el.contains(e2) && e2 !== el && cause.length < 8) cause.push('dedans −' + nom(e2).slice(0, 50) + ' h' + Math.round(p2[3]));
               for (const [e2, r2] of m) { const p2 = S.prec.get(e2); if (p2 && e2 !== el && el.contains(e2) && Math.abs(r2[3] - p2[3]) > px && e2.parentElement === el && cause.length < 10) cause.push('dedans ↕' + nom(e2).slice(0, 50) + ' h' + Math.round(p2[3]) + '→' + Math.round(r2[3])); }
             }
+            // et, pour une carte qui change de taille, le TEXTE qui a changé (le premier écart, avant → après)
+            if (Math.abs(r[3] - p[3]) > px && S.txt && S.txt.has(el)) {
+              const t0 = S.txt.get(el), t1 = (el.textContent || '').replace(/\s+/g, ' ');
+              if (t0 !== t1) { let i = 0; while (i < t0.length && t0[i] === t1[i]) i++; cause.push('texte « ' + t0.slice(Math.max(0, i - 12), i + 28) + ' » → « ' + t1.slice(Math.max(0, i - 12), i + 28) + ' »'); }
+              else cause.push('texte inchangé (style ou image)');
+            }
             S.images.push({ t: Math.round(performance.now()), el: nom(el), d: r.map((v, i) => Math.round(v - p[i])), cause });
           }
         }
         S.prec = m;
+        S.txt = new Map(); for (const el of m.keys()) if (el.localName === 'section' || /\b(n-carte|n-heros|n-groupe)\b/.test(typeof el.className === 'string' ? el.className : '')) S.txt.set(el, (el.textContent || '').replace(/\s+/g, ' '));
       }
     } catch (_) {}
     requestAnimationFrame(tour);
@@ -180,10 +193,11 @@ function sonde() {
     if (S.cases) for (const [el, a] of S.cases) {
       if (!el.isConnected) continue; const b = apres.get(el); if (!b) continue;
       const d = b.map((v, i) => Math.round(v - a[i]));
+      if (el.matches(CONTENEURS) && [0, 1, 2].every((i) => Math.abs(d[i]) <= px)) continue;   // l'écran qui s'allonge n'est pas une case
       if (d.some((v) => Math.abs(v) > px)) {
         // un parent qui bouge entraîne ses enfants : on ne compte que le plus haut
         let p = el.parentElement, couvert = false;
-        while (p) { const pa = S.cases.get(p), pb = apres.get(p); if (pa && pb && pb.some((v, i) => Math.abs(v - pa[i]) > px)) { couvert = true; break; } p = p.parentElement; }
+        while (p) { const pa = S.cases.get(p), pb = apres.get(p); if (pa && pb && pb.some((v, i) => Math.abs(v - pa[i]) > px) && !(p.matches(CONTENEURS) && [0, 1, 2].every((i) => Math.abs(pb[i] - pa[i]) <= px))) { couvert = true; break; } p = p.parentElement; }
         if (!couvert) bouges.push({ el: nom(el), dx: d[0], dy: d[1], dw: d[2], dh: d[3], y: Math.round(a[1]) });
       }
     }

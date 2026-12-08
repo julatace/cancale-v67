@@ -51,9 +51,21 @@ export function phraseEtat(e) {
 //   ecran    : 'ventes' · 'achats' · 'compta' · 'messages'
 //   comptes  : [{ uid, nom }] (les comptes Vinted reliés, gardés dans les totaux)
 //   lire     : (query) → Promise<tableau | null>
+// (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La DERNIÈRE ligne dite pour cet écran et ces comptes est
+// redite dès la première image (cet appareil seulement) puis remplacée par la relecture : avant, la ligne naissait au-dessus
+// d'un écran déjà peint et le poussait (Messages : 71 px). Rien n'est inventé : c'est la ligne déjà lue, relue aussitôt.
+const CLE_VU = 'vrm_etat_lecture_vu';
+function dernierVu(cle) {
+  try { const m = JSON.parse(localStorage.getItem(CLE_VU) || '{}'); const e = m && m[cle]; return e && typeof e === 'object' && e.cle ? e : null; } catch (_) { return null; }
+}
+function retenirVu(cle, e) {
+  try { const m = JSON.parse(localStorage.getItem(CLE_VU) || '{}') || {}; if (e) m[cle] = e; else delete m[cle]; localStorage.setItem(CLE_VU, JSON.stringify(m)); } catch (_) { /* rien */ }
+}
+
 export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 'function' ? fetch.bind(globalThis) : null) }) {
-  const [etat, setEtat] = React.useState(undefined);
   const cleComptes = (Array.isArray(comptes) ? comptes : []).map((c) => c && c.uid).join(',');
+  const cleVu = ecran + '|' + cleComptes;
+  const [etat, setEtat] = React.useState(() => dernierVu(cleVu) || undefined);
   React.useEffect(() => {
     let vivant = true;
     const types = TYPES_ECRAN[ecran] || [];
@@ -61,7 +73,9 @@ export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 
     Promise.all([lireCaptures(fetcher), ...types.map((t) => lireLus(t, lire))]).then(([captures, ...lus]) => {
       if (!vivant) return;
       const lusParType = Object.fromEntries(types.map((t, i) => [t, lus[i]]));
-      setEtat(etatEcran({ ecran, comptes, lusParType, captures }));
+      const e = etatEcran({ ecran, comptes, lusParType, captures });
+      retenirVu(cleVu, e || null);
+      setEtat(e);
     }).catch(() => { if (vivant) setEtat(null); });
     return () => { vivant = false; };
   }, [ecran, cleComptes]);   // eslint-disable-line react-hooks/exhaustive-deps
