@@ -27,6 +27,7 @@ import { ArretModerationCompte } from './Discretion.jsx';
 import { SELECT_MODERATION, LIGNE_MODERATION_VU, alertesActives, texteEvenement, evenementsDesLignes } from './moderationVinted.js';
 import { tr, date as dateLoc, localeCourante } from './i18n/index.js';
 import { republieeCandidates, lienRepubliee, numeroAReecrire, CLE_LIENS, CLE_REFUS } from './republieeDisparue.js';
+import { prefixeLike } from './motifLike.js';
 import './styles-alerte-moderation.css';
 
 // (21 nov., ext. 5.428, choix 57) « nike air max 1 taille 42 masquée par Vinted · Raison : … · Que faire » : le titre et la taille
@@ -116,7 +117,7 @@ export default function AlerteModeration({ comptes = [] }) {
     const ids = (Array.isArray(rows) ? alertesActives(rows, { vu, maintenant }) : []).filter((e) => e.s === 'disparue' && e.compte === feuille && /^\d{4,15}$/.test(String(e.a || ''))).map((e) => `coffre_${feuille}_${e.a}`).slice(0, 200);
     Promise.all([
       lireTout(`id=eq.harvest_${feuille}_listings&select=items:data->payload->items`, { strict: true }),
-      lireTout(`id=like.coffre_${feuille}_*&meta->>recreeDe=not.is.null&select=id,r:meta->>recreeDe`, { strict: true }),
+      lireTout(`id=like.${prefixeLike(`coffre_${feuille}_`)}&meta->>recreeDe=not.is.null&select=id,r:meta->>recreeDe`, { strict: true }),
       ids.length ? lireTout(`id=in.(${ids.join(',')})&select=id,t:data->>title,b:data->>brand,s:data->>size,p:data->>price,c:data->>catalogId,n:data->>nPhotos,ph:data->photos`, { strict: true }) : Promise.resolve([]),
     ]).then(([d, r, c]) => {
       if (mort) return;
