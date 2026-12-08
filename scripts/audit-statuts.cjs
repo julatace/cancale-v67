@@ -80,7 +80,7 @@ const VENTES = [
 const ACHAT_RELAIS = { status: "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais", transaction_user_status: 'needs_action' };
 
 const C = { warn: '#a', danger: '#b', muted: '#c', blue: '#d', accent: '#e' };
-const APP_NOMS = ['classifyOrderStatus', 'isAtRelayStatus', 'ACHAT_A_RENVOYER', 'isAwaitingShipStatus', 'needsBordereau', 'PAS_UN_ENVOI', 'tusDe', 'TXN_ETATS', 'noterEtatsTxn', 'etatTxn', 'txnBloqueEnvoi', 'SS_PARTI', 'txnAnnuleeAvantEnvoi', 'COLIS_DEJA_BOUGE', 'aExpedier', 'joursAvantLimiteFr', 'DELAI_EXPEDITION_J', 'limiteExpedition'];
+const APP_NOMS = ['classifyOrderStatus', 'isAtRelayStatus', 'ACHAT_A_RENVOYER', 'isAwaitingShipStatus', 'needsBordereau', 'PAS_UN_ENVOI', 'tusDe', 'TXN_ETATS', 'noterEtatsTxn', 'etatTxn', 'txnBloqueEnvoi', 'SS_PARTI', 'txnAnnuleeAvantEnvoi', '_harvestSeen', 'SS_EXPEDIE', 'txnPartiPlusFrais', 'COLIS_DEJA_BOUGE', 'aExpedier', 'joursAvantLimiteFr', 'DELAI_EXPEDITION_J', 'limiteExpedition'];
 // (22 oct.) La date limite d'envoi vit dans api/_lib/limite-envoi.js, importée
 // par l'app ET le serveur (§11) : l'audit suit la règle jusqu'à sa définition.
 const LIMITE_NOMS = ['DELAI_EXPEDITION_J', 'FUSEAU', 'J', '_fmt', 'partsParis', 'partsParisCalc', 'jourParis', 'jourDecale', 'ecartJours', 'instantParis', 'finDuJour', 'lireDateLimite', 'limiteExpedition', 'echeanceLimite'];
@@ -286,6 +286,27 @@ essaie('(j) état de la transaction', () => {
   dit(lab(LITIGE) === 'Retour en cours', 'le litige s\'affiche « Retour en cours » (pas « Au relais »)', lab(LITIGE));
   const paye = { transaction_id: 7, status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action' };
   dit(appA(paye) === true, 'une transaction payée (230) ne cache rien');
+  app.TXN_ETATS.clear();
+});
+
+// (7 déc., capture de Julien : une paire EXPÉDIÉE encore « à envoyer · 4 j de retard ») La liste des ventes ne répond plus
+// (404 depuis le 23 nov.) : le DÉTAIL relu de la transaction dit le colis parti. L'état le plus FRAIS gagne (§5).
+essaie('(k) détail relu « parti », plus frais que la liste', () => {
+  if (!app.txnPartiPlusFrais) { dit(false, 'la règle `txnPartiPlusFrais` existe'); return; }
+  app.TXN_ETATS.clear();
+  const uid = '3150000000';
+  app._harvestSeen[`${uid}_orders_sold`] = Date.parse('2026-11-23T10:00:00Z');
+  const figee = { transaction_id: 91, status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action', _acc: { vinted_user_id: uid } };
+  const vieille = { transaction_id: 92, status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action', _acc: { vinted_user_id: uid } };
+  const aDeposer = { transaction_id: 93, status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action', _acc: { vinted_user_id: uid } };
+  app.noterEtatsTxn([{ tx: '91', s: '230', ss: 'Colis expédié', cap: '2026-12-06T10:00:00Z' }, { tx: '92', s: '230', ss: 'Colis expédié', cap: '2026-11-20T10:00:00Z' },
+    { tx: '93', s: '230', ss: 'Colis à déposer au point relais', cap: '2026-12-06T10:00:00Z' }]);
+  dit(appA(figee) === false, 'le détail relu APRÈS la liste dit « Colis expédié » : la vente sort de « à envoyer »');
+  dit(appA(vieille) === true, 'un détail relu AVANT la liste ne la contredit pas (la liste est plus fraîche)');
+  dit(appA(aDeposer) === true, '« à déposer » (un geste à faire) ne dit rien de parti');
+  delete app._harvestSeen[`${uid}_orders_sold`];
+  dit(appA(figee) === true, 'heure de la liste pas sue : la liste garde la main (pas su ne vaut pas oui)');
+  dit(app.txnPartiPlusFrais('91', { transaction_id: 91, _venteEmail: true }) === true, 'une vente connue par son e-mail ou son bordereau (aucune liste) : le détail relu fait foi');
   app.TXN_ETATS.clear();
 });
 

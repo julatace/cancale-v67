@@ -34,7 +34,7 @@ export function KopsResume({ resume, lecteur, Icon }) {
           sousTitre={lecteur.secours ? tr('kops.lecteur.secours') : (!lecteur.lit && lecteur.bat ? tr('kops.lecteur.dernier', { quand: heureLoc(lecteur.bat) }) : undefined)}
           attrs={{ 'data-kops-lecteur': lecteur.lit ? lecteur.qui : 'personne', 'data-kops-secours': lecteur.secours ? 'oui' : 'non' }}/>) : null}
       {resume && resume.maj ? <Rangee titre={tr('kops.maj', { quand: dateLoc(resume.maj, { day: 'numeric', month: 'long' }) + ' ' + heureLoc(resume.maj) })} attrs={{ 'data-kops-maj': '' }}/> : null}
-      {/* (7 déc.) la petite extension « VRM Kops » : un zip, un dossier ; elle et l'extension VRM se relaient seules. */}
+      {/* (8 déc., « juste capter tout le site ») la petite « VRM Kops » : un COPIEUR (vrm-kops-copieur/), un zip, un dossier. */}
       <Rangee icone={Icon ? <Icon name="save" size={20}/> : null} titre={tr('kops.petite.installer')} sousTitre={tr('kops.petite.pourquoi')} fin="chevron"
         onClick={() => { try { window.open('/VRM-Kops.zip', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-petite': '' }}/>
       <Rangee icone={Icon ? <Icon name="link" size={20}/> : null} titre={tr('kops.ouvrir')} fin="chevron"
