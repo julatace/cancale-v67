@@ -21,7 +21,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente } from '../index.js';
+import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente, Pourquoi } from '../index.js';
 import { attenteDe, attrsAttente, estLecture } from '../outils.js';
 import { AideArgent } from './AideArgent.jsx';
 import { AnneauObjectif, BarreChiffre, CouvertureBarre } from './ArgentVisuel.jsx';
@@ -182,7 +182,9 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
             <Grand compte="vendu" valeur={vv} partiel={!!(vendu && vendu.partiel)} montant={montant} raison={vendu ? vendu.note : ''}/>
             {anneau('vendu', vv != null)}
           </div>
-          <p className="n-arg-recu-note" data-arg-grand-note="">{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : tr('arq.venduEn', { mois: moisLong }) + (vendu && vendu.note && !vendu.partiel ? ' · ' + vendu.note : '')}</p>
+          {/* (8 déc., moins-de-phrases — « le moins de phrases possible ») « En décembre » à l'écran ; la règle (« au jour de la vente ») sous « Pourquoi ? ». */}
+          <p className="n-arg-recu-note" data-arg-grand-note="">{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : tr('arq.venduEnCourt', { mois: moisLong }) + (vendu && vendu.note && !vendu.partiel ? ' · ' + vendu.note : '')}</p>
+          {vv == null ? null : <Pourquoi attrs={{ 'data-arg-vendu-pourquoi': '' }}>{tr('arq.venduEn', { mois: moisLong })}</Pourquoi>}
         </div>
         {(() => {
           // (5 déc., Argent lisible) L'écart au MÊME MOMENT du mois d'avant (src/argentComparaison.js) ; pas comparable ⇒ rien.
@@ -190,14 +192,14 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
           if (!cmp) return null;
           const moisAvant = venduAvant.long || '';
           return <p className="n-arg-compare-mois" data-arg-comparaison={String(cmp.pct)} data-arg-comparaison-mois={cmp.cle} data-arg-comparaison-avant={String(Math.round(Number(venduAvant.v) * 100))} data-arg-comparaison-moins={cmp.auMoins ? '1' : undefined} data-sens={cmp.hausse ? 'hausse' : cmp.baisse ? 'baisse' : 'egal'}>
-            {tr(cmp.auMoins ? 'arq.vsMoisMoins' : 'arq.vsMois', { pct: textePct(cmp.pct), mois: moisAvant })}</p>;
+            {tr(cmp.auMoins ? 'arq.vsMoisMoinsCourt' : 'arq.vsMoisCourt', { pct: textePct(cmp.pct), mois: moisAvant })}</p>;
         })()}
         <SixMois barres={vendu6} quoi="vendu" valeurAffichee={vv} montant={montant} neuf={neuf6}/>
       </Carte>
       <Carte className="n-arg-lignes">
         {/* (5 déc.) L'objectif du mois se règle ICI (il n'est plus dans Statistiques) ; son anneau est à côté du grand chiffre. */}
         {reglageObjectif ? <div className="n-arg-objectif-reglage" data-arg-objectif-reglage="">{reglageObjectif}</div> : null}
-        {allerStats ? <Ligne libelle={tr('arq.versStats')} valeur="" onClick={allerStats} attrs={{ 'data-arg-vers-stats': '' }}/> : null}
+        {/* (8 déc., moins-de-phrases) « Toutes mes statistiques » retiré : l'onglet « Statistiques » est juste au-dessus (un bouton en double). */}
         {comptesRangee}
       </Carte>
     </>);

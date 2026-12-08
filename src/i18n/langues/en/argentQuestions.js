@@ -62,5 +62,8 @@ export default {
   "sg.rythme.memesJours": "{mois}, same days",
   "sg.rythme.avantPasSu": "{mois}: unknown",
   "sg.rythme.avantJour": "{mois}: {v}",
-  "sg.rythme.aria": "Sold this month: {v}, {ecart} compared with last month on the same day"
+  "sg.rythme.aria": "Sold this month: {v}, {ecart} compared with last month on the same day",
+  "arq.venduEnCourt": "In {mois}",
+  "arq.vsMoisCourt": "{pct} vs {mois}",
+  "arq.vsMoisMoinsCourt": "at least {pct} vs {mois}"
 };

@@ -152,7 +152,7 @@ export default function DossierEnAttente({ deps = null, seul = false, onFermerSe
   const total = d['a-confirmer'].length + d['a-poster'].length + d['pas-vue'].length;
   const nBloques = cbTete && cbTete.bloques instanceof Set ? cbTete.bloques.size : 0;
   const sous = enAttenteConf.length ? tr('ea.rangee.aConfirmer', { n: enAttenteConf.length }) : nBloques ? tr('ea.rangee.bloque', { n: nBloques })
-    : d['pas-vue'].length ? tr('ea.rangee.pasVues', { n: d['pas-vue'].length }) : total ? tr('ea.rangee.aPoster', { n: d['a-poster'].length }) : tr('ea.rangee.vide');
+    : d['pas-vue'].length ? tr('ea.rangee.pasVues', { n: d['pas-vue'].length }) : total ? tr('ea.rangee.aPoster', { n: d['a-poster'].length }) : '';   // (8 déc., moins-de-phrases) vide ⇒ le titre seul (avant : « Crée l’article, poste-le du téléphone »)
   if (seul) return <Dossier M={M} ouvert={ouvert} onFermer={() => { setOuvert(false); if (onFermerSeul) onFermerSeul(); }} d={d} conf={enAttenteConf} etat={etat} maj={maj}/>;
   return (
     <>

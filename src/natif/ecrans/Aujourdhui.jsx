@@ -20,7 +20,7 @@ import React from 'react';
 import { Anneau, TuilePaire, CaseInventaire, useArrive } from '../Jeu.jsx';   // (24 nov., visuel-jeu) l'anneau des colis prêts, les ventes en tuiles
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site de chaque colis
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
-import { Glyphe, Page, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Vide, Segmente, Colonnes, Colonne, Carte, Tuiles, Tuile, TuileUne, Pastille, Faits, Fait, Feuille, Courbe, Progression, Champ, ListeOrdonnee, Editable, Toast, useOrdinateur, GrapheJours, Etincelle, Repartition, Heros, ActionsRondes, CasesChiffres } from '../index.js';
+import { Actions, Glyphe, Page, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Vide, Segmente, Colonnes, Colonne, Carte, Tuiles, Tuile, TuileUne, Pastille, Faits, Fait, Feuille, Courbe, Progression, Champ, ListeOrdonnee, Editable, Toast, useOrdinateur, GrapheJours, Etincelle, Repartition, Heros, ActionsRondes, CasesChiffres } from '../index.js';
 import { CARTES_AUJOURDHUI, CARTES_DEFAUT, cartesChoisies } from '../../aujourdhui/modele.js';
 import { lignesCeMatin } from '../../aujourdhui/ceMatin.js';
 import { uneDuJour } from '../../aujourdhui/une.js';   // (1er déc., lot une) le seul grand chiffre du jour   // (27 nov., lot scan-ce-matin) l'ordre de « Ce matin »
@@ -137,7 +137,7 @@ function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onV
 // `resteObjectif`) — « 1 840 € / 3 000 € · 61 % · il reste 11 j ». Pas d'objectif ⇒ un lien discret pour le fixer.
 // `objectif` : { etat: 'aucun' | 'encours' | 'passu' | 'lu', type, cible, valeur, pct, partiel, atteint, jours, raison, ouvrir }.
 function ObjectifLigne({ objectif: o, montant }) {
-  if (o.etat === 'aucun') return <Bouton variante="texte" onClick={o.ouvrir} attrs={{ 'data-v2-objectif': 'aucun' }}>{tr('v2.obj.fixer')}</Bouton>;
+  if (o.etat === 'aucun') return <Bouton variante="texte" onClick={o.ouvrir} attrs={{ 'data-v2-objectif': 'aucun' }}>{tr('v2.obj.fixerCourt')}</Bouton>;
   const f = (x) => (o.type === 'ventes' ? nombre(x) : montant(x));
   const texte = tr('v2.obj.texte', { v: o.valeur == null ? '—' : f(o.valeur), c: f(o.cible) });
   const detail = o.etat !== 'lu' || o.pct == null ? (o.raison || tr('v2.jour.lecture'))
@@ -254,9 +254,12 @@ function PorteMonnaie({ pm, montant, Icon, enLecture = false }) {
   return (
     <Carte titre={tr('pm.titre')} attrs={enLecture ? { 'data-v2-bloc-attente': 'portemonnaie', 'aria-busy': 'true' } : { 'data-v2-bloc': 'portemonnaie', 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '', 'data-pm-lus': pm ? String(pm.n) : '0' } }>
       <CasesChiffres className="n-ccs-pm" cases={[
-        { cle: 'attente', icone: <Icon name="clock" size={18}/>, libelle: tr('pm.attente'), valeur: pm ? val(pm.attente) : null, sous: enLecture ? tr('v2.jour.lecture') : pm ? lu : tr('pm.ouvrir'), enCours: enLecture || null },
+        { cle: 'attente', icone: <Icon name="clock" size={18}/>, libelle: tr('pm.attente'), valeur: pm ? val(pm.attente) : null, sous: enLecture ? tr('v2.jour.lecture') : pm ? lu : '', enCours: enLecture || null },
         { cle: 'dispo', icone: <Icon name="euro" size={18}/>, libelle: tr('pm.dispo'), valeur: pm ? val(pm.dispo) : null, sous: pm ? '' : '', enCours: enLecture || null },
       ]}/>
+      {/* (8 déc., moins-de-phrases — « que des boutons sinon ») rien lu ⇒ « — » et le geste en BOUTON (avant : « Ouvre ton porte-monnaie Vinted »). */}
+      {!pm && !enLecture ? <Actions attrs={{ 'data-pm-ouvrir': '' }} elements={[{ cle: 'pm-ouvrir', icone: <Icon name="wallet" size={18}/>, libelle: tr('pm.ouvrirBouton'),
+        onClick: () => { try { window.open('https://www.vinted.fr/wallet/balance', '_blank', 'noopener'); } catch (_) {} } }]}/> : null}
     </Carte>
   );
 }
@@ -434,7 +437,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           ]}/>
           {/* (23 nov., lot calendrier-semaine) « Les 7 prochains jours › » : jour par jour, les envois et les retraits, leurs dates
               limites lues (estimations dites) — une feuille (src/calendrierSemaine/CalendrierSemaine.jsx), seulement s'il y a un colis. */}
-          {!lecture && semaine && ((n || 0) > 0 || (nRet || 0) > 0) ? <Rangee icone={<Icon name="calendar" size={22}/>} titre={tr('cal.ligne')} sousTitre={tr('cal.ligneSous')}
+          {!lecture && semaine && ((n || 0) > 0 || (nRet || 0) > 0) ? <Rangee icone={<Icon name="calendar" size={22}/>} titre={tr('cal.ligne')}
             fin="chevron" onClick={semaine.ouvrir} attrs={{ 'data-cal-ouvrir': '' }}/> : null}
           {/* (intégration 21 nov.) La prévision des points relais (ext. 5.411, relais-prevision) vivait dans la carte « À retirer » ;
               « Colis » la remplace par défaut (journee-stats) : la même rangée, la même source, ici — sinon elle disparaissait ; jamais deux fois. */}

@@ -12,6 +12,8 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, date as dateI18n } from './i18n/index.js';
+import { Actions, Pourquoi } from './natif/Actions.jsx';
+import { Glyphe } from './natif/icones.jsx';
 import { SUFFIXES, TYPES_ECRAN, lusDeLignes, etatEcran } from './etatLecture.js';
 
 const GARDE_MS = 60e3;
@@ -69,12 +71,20 @@ export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 
   return (
     <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type}
       style={{ margin: '10px 16px 0', padding: '10px 14px', borderRadius: 12, border: '1px solid var(--n-bord)', background: 'var(--n-carte)', color: 'var(--n-encre)', fontSize: 14, lineHeight: 1.4, fontWeight: etat.cle === 'jamais' ? 600 : 500 }}>
-      {/* (7 déc., telephone-moins-texte — Julien : « pour le téléphone trop de texte ») une phrase de 10 mots sur une ligne : la raison
-          en titre (« Favoris en cours de lecture »), le geste dessous (« ouvre Vinted sur tes 3 comptes. ») — les mêmes mots, deux blocs courts. */}
+      {/* (8 déc., moins-de-phrases — Julien : « le moins de phrases possible », « que des boutons sinon ») la raison seule
+          (« Favoris en cours de lecture »), le geste en BOUTON (« Ouvrir Vinted »), la phrase entière (les comptes nommés) sous
+          « Pourquoi ? ». Une panne « on s'en occupe » n'a pas de geste : la raison, et la phrase repliée. */}
       {(() => { const t = phraseEtat(etat); const c = t.indexOf(':'), p = t.indexOf('. ');
-        const [a, b] = c > 0 ? [t.slice(0, c).replace(/[\s\u00a0]+$/, ''), t.slice(c + 1).trim()] : p > 0 ? [t.slice(0, p + 1), t.slice(p + 2).trim()] : [t, ''];
-        if (!b) return t;
-        return <><b style={{ display: 'block', fontWeight: 600 }} data-etat-lecture-raison="">{a}</b><span style={{ display: 'block', fontWeight: 500 }} data-etat-lecture-geste="">{b.replace(/^./, (x) => x.toUpperCase())}</span></>; })()}
+        const a = c > 0 ? t.slice(0, c).replace(/[\s\u00a0]+$/, '') : p > 0 ? t.slice(0, p) : t;
+        const geste = etat.cle === 'jamais' || (etat.cle === 'panne' && (etat.type === 'ventes' || etat.type === 'achats'));
+        return <>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'space-between' }}>
+            <b style={{ fontWeight: 600 }} data-etat-lecture-raison="">{a}</b>
+            {geste ? <Actions elements={[{ cle: 'ouvrir-vinted', icone: <Glyphe nom="link" taille={18}/>, libelle: tr('lecture.ouvrir'),
+              onClick: () => { try { window.open('https://www.vinted.fr/', '_blank', 'noopener'); } catch (_) {} } }]}/> : null}
+          </span>
+          {a !== t ? <Pourquoi attrs={{ 'data-etat-lecture-geste': '' }}>{t}</Pourquoi> : null}
+        </>; })()}
     </div>
   );
 }
