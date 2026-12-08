@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.575.0';
+const CODE_VERSION = '5.576.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4664,6 +4664,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return true;
     }
     // 5.409 : masquer / afficher depuis « Choisir une action » du panneau, sur SON clic.
+    // 5.571 (`repubrequetes`, « comme Vintex ») : le menu Articles — « Publier les brouillons » (SA confirmation) et
+    //    « Sauvegarder dans le cloud » (le coffre VRM, rien chez Vinted).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'brouillonsCarte') { brouillonsCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'cloudCarte') { cloudCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'masquerCarte') {
       masquerCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
@@ -18706,16 +18710,31 @@ async function mettreVacancesVinted(msg) {
 // modification ou la recréation précédente, `vrm_vinted_modele`), sinon les codes
 // rangés de sa fiche (`vinted_item_details[id].codes`). Sans elle : refus, et le
 // geste qui l'apprend.
-const RECREER_DEF = { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 };
+// 5.571 (`repubrequetes`, Julien, 7 déc. : « tout comme Vintex ») : les réglages photo de Vintex en plus — retourner
+//    (horizontal, vertical), recadrer (aucun, 1:1, 4:5, 3:4, 16:9), un cadre blanc — UN réglage pour toutes les photos de
+//    toutes les annonces choisies (jamais un réglage par annonce, jamais au hasard). Bornes : celles de l'app
+//    (src/republierReglages.js `bornerPhoto`, même dessin `dessinerPhotoReglee`).
+const RECREER_DEF = { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1, flipH: false, flipV: false, crop: 'aucun', cadre: false };
+const RAPPORTS_RECADRAGE = { aucun: null, '1:1': 1, '4:5': 4 / 5, '3:4': 3 / 4, '16:9': 16 / 9 };
+const CADRE_PART = 0.04;   // la marge blanche du cadre : 4 % de chaque côté
 function reglagesPhotoSurs(r) {
   const o = { ...RECREER_DEF };
   if (!r || typeof r !== 'object') return o;
   const borne = (v, a, b, d) => { const n = Number(v); return isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
   o.rot = borne(r.rot, -15, 15, 0); o.bright = borne(r.bright, 0.5, 1.5, 1); o.contrast = borne(r.contrast, 0.5, 1.5, 1);
   o.sat = borne(r.sat, 0, 2, 1); o.zoom = borne(r.zoom, 1, 2, 1);
+  o.flipH = r.flipH === true; o.flipV = r.flipV === true; o.cadre = r.cadre === true;
+  o.crop = Object.prototype.hasOwnProperty.call(RAPPORTS_RECADRAGE, String(r.crop)) ? String(r.crop) : 'aucun';
   return o;
 }
-function reglagesNeutres(r) { return r.rot === 0 && r.bright === 1 && r.contrast === 1 && r.sat === 1 && r.zoom === 1; }
+function reglagesNeutres(r) { return r.rot === 0 && r.bright === 1 && r.contrast === 1 && r.sat === 1 && r.zoom === 1 && !r.flipH && !r.flipV && !r.cadre && (!r.crop || r.crop === 'aucun'); }
+// La zone de l'original gardée par le recadrage (centrée, la plus grande au bon rapport) : { sx, sy, sw, sh }.
+function zoneRecadrage(w, h, crop) {
+  const k = RAPPORTS_RECADRAGE[crop];
+  if (!k) return { sx: 0, sy: 0, sw: w, sh: h };
+  if (w / h > k) { const sw = Math.round(h * k); return { sx: Math.round((w - sw) / 2), sy: 0, sw, sh: h }; }
+  const sh = Math.round(w / k); return { sx: 0, sy: Math.round((h - sh) / 2), sw: w, sh };
+}
 // Le rendu de l'aperçu de l'app (CSS : filtre puis rotation et zoom autour du
 // centre, l'image couvrant son cadre) refait EN PIXELS, à partir de l'ORIGINAL.
 async function photoReglee(blob, r) {
@@ -18723,6 +18742,7 @@ async function photoReglee(blob, r) {
   // (la forme /f800/…webp du coffre) était envoyé tel quel, et Vinted le prenait
   // puis refusait la mise en ligne (« Erreur lors du chargement de la photo »).
   // Réglages neutres ⇒ un vrai JPEG part quand même (réencodé si besoin).
+  r = reglagesPhotoSurs(r);
   const dejaJpeg = /^image\/jpe?g$/i.test(String(blob && blob.type || ''));
   if (reglagesNeutres(r) && dejaJpeg) return blob;
   if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') {
@@ -18738,14 +18758,18 @@ async function photoReglee(blob, r) {
     return await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
   }
   const bmp = await createImageBitmap(blob);
-  const w = bmp.width, h = bmp.height;
+  const z = zoneRecadrage(bmp.width, bmp.height, r.crop);
+  const w = z.sw, h = z.sh;
   const cv = new OffscreenCanvas(w, h);
   const ctx = cv.getContext('2d');
   if (!ctx || !('filter' in ctx)) throw new Error('réglages photo impossibles dans ce navigateur');
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
   ctx.filter = `brightness(${r.bright}) contrast(${r.contrast}) saturate(${r.sat})`;
-  ctx.translate(w / 2, h / 2); ctx.rotate(r.rot * Math.PI / 180); ctx.scale(r.zoom, r.zoom);
-  ctx.drawImage(bmp, -w / 2, -h / 2, w, h);
+  const m = r.cadre ? 1 - 2 * CADRE_PART : 1;
+  ctx.translate(w / 2, h / 2); ctx.rotate(r.rot * Math.PI / 180); ctx.scale(r.zoom * m * (r.flipH ? -1 : 1), r.zoom * m * (r.flipV ? -1 : 1));
+  // Sans recadrage : le MÊME geste que la toile de l'app (`republierReglages.js`, audit-republier-main A4) ; recadrée : la zone gardée.
+  if (z.sx === 0 && z.sy === 0 && z.sw === bmp.width && z.sh === bmp.height) ctx.drawImage(bmp, -w / 2, -h / 2, w, h);
+  else ctx.drawImage(bmp, z.sx, z.sy, z.sw, z.sh, -w / 2, -h / 2, w, h);
   try { bmp.close(); } catch (_) {}
   return await cv.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
 }
@@ -19714,7 +19738,9 @@ async function publierBrouillon(msg) {
     suiviRepub(id); etapeRepub(id, 'en-ligne');
     // 5.414 (`toutinterface`) : la mise en ligne PAR LA PAGE du brouillon (« Modifier » → les champs que VRM a réglés,
     //    tapés / choisis dans le formulaire → « Ajouter ») ; la page envoie SA requête, VRM lit sa réponse.
-    let rc = await miseEnLigneParPage(acc, uid, id, r.d, vivantB, msg);
+    // 5.571 (`repubrequetes`) : « comme Vintex », la mise en ligne par la requête de la page (completion), le formulaire en réserve.
+    const tempB = (r.d && typeof r.d.temp_uuid === 'string' && r.d.temp_uuid) || uuidRecreer();
+    let rc = (await cheminRepub()) === 'requetes' ? await miseEnLigneParRequete(acc, uid, id, { draft: { ...r.d, id: Number(id) }, upload_session_id: tempB }) : await miseEnLigneParPage(acc, uid, id, r.d, vivantB, msg);
     if (rc && rc.rienParti) { if (recuB.at) await rendreActions(uid, recuB.at, 1); return { accepte: false, code: rc.pause ? 'vinted-pause' : 'onglet-vinted', raison: `${rc.raison || raisonSansPage(rc) || 'rien n’est parti'}${rc.pause ? ' — rien n’a été envoyé.' : ''}` }; }
     if (!rc || rc.status === 0 || rc.status >= 500) {
       noterDiag(`brouillon_publier_incertain_${(rc && rc.status) || 0}`);
@@ -20478,9 +20504,12 @@ async function recreerVinted(msg) {
   // 2. La recette de CETTE annonce.
   const modele = await lireModeleRepub(id);
   if (modele === null) return { accepte: false, code: 'modele-lecture', raison: "je n'ai pas pu lire le format — réessaie dans un moment" };
-  const titre = String(msg.titre != null ? msg.titre : ((sauve && sauve.title) || '')).replace(/\s+/g, ' ').trim();
+  // 5.571 (`repubrequetes`) : « Modifier le titre » de l'atelier (`titreOp`) appliqué au titre de l'annonce ; un titre donné gagne.
+  const titre = String(msg.titre != null ? msg.titre : titreAtelier((sauve && sauve.title) || '', msg.titreOp && typeof msg.titreOp === 'object' ? msg.titreOp : null)).replace(/\s+/g, ' ').trim();
   if (!titre || titre.length > 100) return { accepte: false, code: 'titre', raison: 'titre vide ou trop long (100 caractères au plus)' };
   let prix = Number(msg.prix != null ? msg.prix : (sauve && sauve.price));
+  // 5.571 : « Modifier le prix » de l'atelier (−/+ N %) sur le prix de l'annonce, jamais sous le plancher (plus bas), arrondi au centime.
+  if (msg.prix == null && msg.prixOp && Number.isFinite(Number(msg.prixOp.pct)) && Math.abs(Number(msg.prixOp.pct)) <= 50 && isFinite(prix) && prix > 0) prix = prix * (1 + Number(msg.prixOp.pct) / 100);
   if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
   const pl = Number(msg.plancher); if (msg.plancher != null && isFinite(pl) && prix < pl) prix = pl;
   prix = Math.round(prix * 100) / 100;
@@ -20650,6 +20679,14 @@ async function recreerVinted(msg) {
     // ⚠️ 5.414 (`toutinterface`, Julien, 21 nov. : « on ne fait plus les requêtes ») : le formulaire est la SEULE méthode.
     //    Une ancienne demande « directe » (commande, réglage enregistré, Stock auto d'avant) est IGNORÉE et c'est noté.
     if (msg.methode === 'directe' || (await reglagesCommeBleam()).methodeAvant === 'directe') noterDiag('repub_directe_ignoree');
+    // ⚠️ 5.571 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») : par les REQUÊTES DE LA PAGE, par défaut ;
+    //    le formulaire seulement s'il l'a choisi (Paramètres du panneau, `vrmRepubChemin`) ou si l'appel le demande.
+    if (msg.methode !== 'formulaire' && (await cheminRepub()) === 'requetes') {
+      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second, reglages, titre, prix, description, descBase, sauve, photosC, versB, recette, tRes, modeleCorps: modele && modele.corps, codes: details.codes, vivant, partiel: !!manqueRecette, corrige, ...(msg.dupliquer === true ? { dupliquee: true } : {}) });
+      envoyes += Number(rq.envoyes) || 0;
+      if (rq.confie) confie = true;
+      return rq.r;
+    }
     {
       const essaiF = itemPourRecreer({ modeleCorps: modele && modele.corps, codes: details.codes, vivant, recette, titre, prix, description, brand: sauve && sauve.brand, photoIds: [1], temp: 'x', partiel: !!manqueRecette });
       if (essaiF.item && corrige) for (const k of Object.keys(corrige)) if (corrige[k] != null) essaiF.item[k] = corrige[k];
@@ -20706,13 +20743,15 @@ async function reglagesCommeBleam() {
   let a = okMin ? min : OFFRE_APRES_DEFAUT[0], b = okMax ? max : OFFRE_APRES_DEFAUT[1];
   if (b <= a) b = Math.min(120, a + 1);
   // 5.414 : une seule méthode, le formulaire ; une ancienne valeur « directe » enregistrée est ignorée (et dite : `methodeAvant`).
-  return { methode: 'formulaire', ...(o.methode === 'directe' ? { methodeAvant: 'directe' } : {}), favoris: o.favoris !== false, messageLot: lot, offreMin: a, offreMax: b, description: o.description === 'taper' ? 'taper' : 'coller', eveil: o.eveil !== false };
+  // 5.571 (`repubrequetes`) : `repub` — le chemin de la republication (« requetes » par défaut, « formulaire » en réserve).
+  return { methode: 'formulaire', repub: await cheminRepub(), ...(o.methode === 'directe' ? { methodeAvant: 'directe' } : {}), favoris: o.favoris !== false, messageLot: lot, offreMin: a, offreMax: b, description: o.description === 'taper' ? 'taper' : 'coller', eveil: o.eveil !== false };
 }
 async function poserReglagesCommeBleam(v) {
   if (!v || typeof v !== 'object') return { ok: false, raison: 'réglage illisible' };
   const cur = await reglagesCommeBleam();
   const n = { ...cur };
   if (v.methode != null) { if (v.methode !== 'formulaire') return { ok: false, raison: 'la republication passe toujours par le formulaire de Vinted (l’ancienne méthode « directe » est retirée)' }; n.methode = 'formulaire'; delete n.methodeAvant; }
+  if (v.repub != null) { const rc = await poserCheminRepub(v.repub); if (!rc.ok) return rc; }   // 5.571 : SON choix, rangé à part
   if (v.favoris != null) n.favoris = v.favoris === true;
   if (v.description != null) { if (!['coller', 'taper'].includes(v.description)) return { ok: false, raison: 'description : coller ou taper' }; n.description = v.description; }   // 5.437
   if (v.eveil != null) { n.eveil = v.eveil === true; try { const st = (await chrome.storage.local.get(EVEIL_CLE))[EVEIL_CLE] || {}; st.lu = 0; await chrome.storage.local.set({ [EVEIL_CLE]: st }); } catch (_) {} }   // 5.437 : garder l'ordinateur éveillé tant qu'une automatisation est allumée (relu au prochain tour)
@@ -20818,8 +20857,8 @@ async function marquerOngletTravail(tabId, raison) {
         setInterval(() => { let v = false; try { v = typeof vrmVerifVisible === 'function' && !!vrmVerifVisible(SEL); } catch (_) { v = false; } if (h.getAttribute('data-apprendre') === '1') v = true;   /* 5.433 : VRM apprend un bouton de SON clic */ if (h.hidden !== v) { h.hidden = v; h.style.display = v ? 'none' : 'block'; try { document.documentElement.style.setProperty('overflow', v ? '' : 'hidden', v ? '' : 'important'); } catch (_) {} } }, 800);
       }
       const o = h.shadowRoot;
-      o.querySelector('[data-titre]').textContent = T('f6_travail_voile', 'VRM travaille dans cet onglet — ne le ferme pas');
-      o.querySelector('[data-note]').textContent = T('f6_travail_note', 'Tout se fait ici, seul : rien à toucher. Tu peux tout arrêter.');
+      o.querySelector('[data-titre]').textContent = T('f6_travail_voile', 'Cet onglet exécute vos tâches');
+      o.querySelector('[data-note]').textContent = T('f6_travail_note', 'Page verrouillée jusqu’à la fin de la tâche. Ne ferme pas l’onglet.');
       { const b = o.querySelector('[data-arreter]'); b.disabled = false; b.textContent = T('c_tout_arreter', 'Tout arrêter'); }   // reposé par un nouvel envoi : le bouton revient
       const r = o.querySelector('[data-raison]'); r.textContent = pourquoi || ''; r.setAttribute('data-raison', pourquoi ? '1' : '');
       try { const base = String(document.title || '').replace(/^VRM · onglet de travail( · )?/, ''); document.title = 'VRM · onglet de travail' + (base ? ' · ' + base : ''); } catch (_) {}
@@ -21517,6 +21556,311 @@ async function nomCategorieVinted(catalogId) {
   const parts = f[1].split(' > ');
   return { chemin: f[1], nom: parts[parts.length - 1] };
 }
+// ══ 5.571 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire, mais tu fais
+//    tout comme les fonctionnalités ») — LA REPUBLICATION PAR LES REQUÊTES DE LA PAGE, PAR DÉFAUT ═════════════════════════════
+//  Capturé chez lui le 7 déc. (VRM Observateur, une republication de Vintex, aucun 403), tout depuis la PAGE d'UN onglet vinted.fr :
+//    1. GET  /api/v2/item_upload/items/{ancienne}                         (le formulaire de l'annonce en ligne : tous les champs)
+//    2. POST /api/v2/item_upload/attributes {attributes:[{code:'category', value:[catalog_id]}]}          (+0,18 s)
+//    3. POST /api/v2/photos (multipart photo[type], photo[file], photo[temp_uuid]) une par une, chaque réponse attendue (~1–1,4 s)
+//    4. POST /api/v2/item_upload/drafts {draft:{id:null, …les champs lus en 1, assigned_photos longues, temp_uuid}, parcel:null,
+//       upload_session_id}                                                                                (+0,8 s)
+//    5. POST /api/v2/items/{ancienne}/delete                                                             (+0,26 s)
+//    6. après SON délai (Vintex : 15 min par défaut) GET /api/v2/item_upload/items/{brouillon}
+//    7. POST /api/v2/item_upload/drafts/{brouillon}/completion {draft:{id, …mêmes champs, assigned_photos [{id,orientation}]},
+//       parcel:null, push_up:false, upload_session_id}                                                    (+0,19 s)
+//    8. GET  /api/v2/wardrobe/{uid}/items?page&per_page&order                                            (+10 s) : « fait » VU.
+//  SEULE différence voulue : chaque délai est TIRÉ AU HASARD autour du délai mesuré (jamais deux fois le même).
+//  La porte (`vintedPageRepub`) n'envoie que ces CINQ écritures (`ECRITURES_REPUB`), depuis l'onglet de travail du compte de
+//  l'onglet (cookies et jeton de la page, jamais un `Authorization`) ; toute autre écriture reste refusée (`vintedPage`).
+//  Le formulaire (5.410.3–5.565) reste en réserve : `vrmRepubChemin = 'formulaire'` (Paramètres du panneau).
+//  Gardes inchangées (silencieuses quand tout va bien) : SON clic, le compte de l'onglet (`gardeStricte` + revérifié dans la
+//  file), le coffre ÉCRIT ET VÉRIFIÉ avant toute écriture chez Vinted, le brouillon PROUVÉ (identifiant rendu) avant la
+//  suppression — jamais de suppression sur un brouillon raté —, REPUB_PAR_JOUR, 50/h et la paire réservée d'un coup, une requête
+//  à la fois (`requeteVinted`, `avecVinted`), pause sur 403/429 et arrêt au captcha, le N° gardé (`recreeDe`), jamais inventé :
+//  le corps est bâti des champs LUS en 1 (`recetteFidele`).
+const ECRITURES_REPUB = [
+  /^\/api\/v2\/item_upload\/attributes$/,
+  /^\/api\/v2\/photos$/,
+  /^\/api\/v2\/item_upload\/drafts$/,
+  /^\/api\/v2\/items\/[1-9]\d{3,14}\/delete$/,
+  /^\/api\/v2\/item_upload\/drafts\/[1-9]\d{3,14}\/completion$/,
+];
+function ecritureRepubPermise(adresse) { const a = String(adresse || ''); return ECRITURES_REPUB.some((re) => re.test(a)); }
+const CHEMIN_REPUB = 'vrmRepubChemin';
+// « requetes » (défaut, sa décision du 7 déc.) ; « formulaire » (les clics de la 5.410.3, gardés en réserve).
+async function cheminRepub() { try { const v = (await chrome.storage.local.get(CHEMIN_REPUB))[CHEMIN_REPUB]; return v === 'formulaire' ? 'formulaire' : 'requetes'; } catch (_) { return 'requetes'; } }
+async function poserCheminRepub(v) {
+  if (v !== 'requetes' && v !== 'formulaire') return { ok: false, raison: 'chemin inconnu' };
+  try { await chrome.storage.local.set({ [CHEMIN_REPUB]: v }); } catch (_) { return { ok: false, raison: 'pas pu enregistrer' }; }
+  return { ok: true, chemin: v };
+}
+// Les délais MESURÉS chez Vintex (7 déc.), chacun tiré au hasard dans sa plage (ms) — aucune attente en plus.
+const PAUSES_REPUB_PAGE = { attributs: [150, 260], premierePhoto: [400, 650], photo: [900, 1400], brouillon: [650, 950], suppression: [200, 340], completion: [150, 260], verifier: [8500, 11500], entreBrouillons: [3000, 8000] };   // entreBrouillons : pas mesuré chez Vintex (une série de brouillons), au hasard
+const DELAI_PUBLICATION_DEFAUT = 15;   // minutes — le délai affiché par Vintex chez lui (« Publier automatiquement »)
+async function pauseRepubPage(quoi, uid) {
+  const p = PAUSES_REPUB_PAGE[quoi] || [300, 600];
+  const ms = Math.round(p[0] + Math.random() * (p[1] - p[0])) * (await facteurPrudence(uid));
+  try { if (Array.isArray(globalThis.__vrmPausesVues)) globalThis.__vrmPausesVues.push(['repubpage_' + quoi, ms]); } catch (_) {}
+  return new Promise((ok) => setTimeout(ok, ms));
+}
+// SON délai avant la mise en ligne (minutes, 0–240) tiré au hasard entre 80 % et 120 % — jamais deux fois le même.
+function delaiPublicationMs(min, hasard = Math.random) {
+  const m = Number(min);
+  const base = Number.isFinite(m) && m >= 0 && m <= 240 ? m : DELAI_PUBLICATION_DEFAUT;
+  if (base === 0) return Math.round(45000 + hasard() * 30000);   // « tout de suite » : 45–75 s, comme mesuré (61 s)
+  return Math.round(base * 60000 * (0.8 + hasard() * 0.4));
+}
+const RAISON_JETON_REPUB = "VRM n'a pas trouvé le jeton de la page vinted.fr : rien n'est parti. Recharge l'onglet vinted.fr, puis relance.";
+// La porte : UNE écriture de la liste blanche, depuis la page de l'onglet de travail du compte. `corps` : un objet (JSON),
+//    `{ __photo: { b64, type, nom, temp } }` (multipart, /api/v2/photos seulement) ou null (suppression).
+async function vintedPageRepub(acc, adresse, corps, options = {}) {
+  if (!ecritureRepubPermise(adresse)) { noterDiag('repub_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  const photo = !!(corps && corps.__photo);
+  if (photo !== (adresse === '/api/v2/photos')) { noterDiag('repub_req_forme_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  const uid = String((acc && acc.vinted_user_id) || '');
+  // La FILE DES GESTES (`interfaceVinted` → `auPassageFile`), comme chaque geste d'écriture : une étape de l'action en cours,
+  //    sinon une action à elle (jamais d'attente : file occupée par un autre compte, ou en pause ⇒ refusée, rien n'est parti) ;
+  //    puis une requête à la fois (`requeteVinted`).
+  const r0 = await interfaceVinted(acc, 'repubRequete', { adresse }, { forme: formeRequete('POST', `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`), requete: async () => {
+    // Le compte de l'onglet revérifié AU MOMENT où la requête part (dans le tour de la file).
+    const pg = await pageVintedPour(acc);
+    if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
+    const ot = await ongletTravailVinted(acc, uid);
+    if (ot.refus) return { status: 0, ok: false, json: null, rienParti: true, sansPage: ot.refus === 'travail-ferme' ? 'onglet' : ot.refus, travailFerme: ot.refus === 'travail-ferme' };
+    try {
+      const res = await executerMain(ot.tabId, async (adr, json, csrfFond, delai) => {
+        const L = (typeof location !== 'undefined') ? location : null;
+        const hote = String((L && L.hostname) || ''), origine = String((L && L.origin) || '');
+        if (!/(^|\.)vinted\.(fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
+        const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
+        let csrf = '', source = '';
+        try { const mt = typeof document !== 'undefined' && document.querySelector('meta[name="csrf-token"]'); const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) { csrf = v; source = 'meta'; } } catch (_) {}
+        if (!csrf && RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }
+        if (!csrf) {
+          try {
+            const re = /\\?["']CSRF_TOKEN\\?["']\s*:\s*\\?["']([A-Za-z0-9_\-+/=.:]{16,300})\\?["']/;
+            for (const s of typeof document !== 'undefined' ? document.scripts : []) { const m = re.exec(String(s.textContent || '')); if (m) { csrf = m[1]; source = 'config'; break; } }
+          } catch (_) {}
+        }
+        if (!csrf) return { status: 0, ok: false, json: null, sansJeton: true, origine };
+        let anon = '';
+        try { const mm = typeof document !== 'undefined' && /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}
+        const h = { accept: ['application/json', 'text/plain', '*' + '/' + '*'].join(', '), 'x-csrf-token': csrf };
+        if (anon) h['x-anon-id'] = anon;
+        let b = null;
+        if (json && json.__photo) {
+          const bin = atob(json.__photo.b64); const u8 = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          const fd = new FormData();
+          fd.append('photo[type]', 'item');
+          fd.append('photo[file]', new Blob([u8], { type: json.__photo.type || 'image/jpeg' }), json.__photo.nom || 'photo.jpg');
+          fd.append('photo[temp_uuid]', json.__photo.temp || '');
+          b = fd;
+        } else if (json != null) { h['content-type'] = 'application/json'; b = JSON.stringify(json); }
+        try {
+          const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const t = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delai || 60000) : null;
+          const r = await fetch(adr, { method: 'POST', credentials: 'include', headers: h, ...(b != null ? { body: b } : {}), ...(ctl ? { signal: ctl.signal } : {}) });
+          if (t) clearTimeout(t);
+          const ent = {};
+          try { for (const k of ['content-type', 'x-datadome', 'x-dd-b', 'cf-mitigated', 'retry-after']) { const v = r.headers && r.headers.get(k); if (v) ent[k] = String(v).slice(0, 200); } } catch (_) {}
+          let brut = ''; try { brut = await r.text(); } catch (_) {}
+          let j = null; try { j = brut ? JSON.parse(brut) : null; } catch (_) {}
+          return { status: r.status, ok: r.ok, json: j, origine, source, entetes: ent, texte: j == null ? String(brut || '').slice(0, 3000) : '' };
+        } catch (_) { return { status: 0, ok: false, json: null, origine, source, reseau: true }; }
+      }, [String(adresse), corps == null ? null : corps, lastCsrfByDomain[acc.domain || 'www.vinted.fr'] || '', Number(options.timeoutMs) || 60000]);
+      const o = res && res[0] && res[0].result;
+      // Aucune réponse lue : la requête a PU partir ⇒ « incertain » (status 0), jamais « rien n'est parti ».
+      if (!o || typeof o !== 'object') return { status: 0, ok: false, json: null, incertain: true };
+      if (o.horsVinted) { noterDiag('page_hors_vinted'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'onglet' }; }
+      if (o.sansJeton) { noterDiag('repub_csrf_absent'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'jeton', raison: RAISON_JETON_REPUB }; }
+      noterDiag('repub_csrf_' + (o.source || 'inconnu'));
+      const ent = o.entetes && typeof o.entetes === 'object' ? o.entetes : {};
+      await secuObserver('vinted', uid, { status: o.status, json: o.json, texte: o.texte, entetes: ent });
+      try { sansRejet(tracerRepub(acc, 'POST', adresse, photo ? null : corps, o), 'trace_repub'); } catch (_) {}
+      return { status: o.status, ok: o.ok, json: o.json, viaPage: true, incertain: !!o.reseau, retryAfter: ent['retry-after'] || null };
+    } catch (_) { return { status: 0, ok: false, json: null, incertain: true }; }
+  } });
+  // Une pause (403/429 d'avant), un captcha, le sas des favoris : RIEN n'est parti.
+  if (r0 && r0.pause && !r0.viaPage) return { ...r0, rienParti: true };
+  return r0;
+}
+// Une photo pour la page : les octets en base64 (la page rebâtit le FormData du site).
+async function corpsPhotoRepub(blob, nom, temp) {
+  const u8 = new Uint8Array(await blob.arrayBuffer()); let s = '';
+  for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000));
+  return { __photo: { b64: btoa(s), type: blob.type || 'image/jpeg', nom, temp } };
+}
+// L'entrée `assigned_photos` du BROUILLON, forme longue mesurée (7 déc.) : les champs que Vinted a RENDUS pour CETTE photo ;
+//    seuls ceux que la réponse ne porte pas prennent la valeur que le site envoie (mesurée le 26 oct. : false, 'other', []).
+function photoAssigneeLongue(id, j) {
+  const p = j && typeof j === 'object' ? (j.photo && typeof j.photo === 'object' ? j.photo : j) : {};
+  return { id, orientation: Number.isFinite(Number(p.orientation)) ? Number(p.orientation) : 0, ai_detected: typeof p.ai_detected === 'boolean' ? p.ai_detected : false,
+    c2pa_read_error: typeof p.c2pa_read_error === 'string' ? p.c2pa_read_error : (p.c2pa_read_error === null ? null : 'other'), digital_source_type: Array.isArray(p.digital_source_type) ? p.digital_source_type.slice(0, 5) : [] };
+}
+// Le corps de la MISE EN LIGNE (7.) depuis celui du brouillon : mêmes champs, photos courtes {id, orientation}.
+function corpsCompletion(draftCorps, draftId, temp) {
+  const d = { ...(draftCorps || {}), id: Number(draftId) };
+  d.assigned_photos = (Array.isArray(d.assigned_photos) ? d.assigned_photos : []).map((p) => ({ id: p.id, orientation: Number(p.orientation) || 0 }));
+  delete d.push_up;
+  return { draft: d, parcel: null, push_up: false, upload_session_id: temp };
+}
+// 8. « fait » VU : la nouvelle annonce dans SON dressing (une lecture, comme Vintex 10 s après). true · false · null (pas su).
+async function vueDansDressing(acc, uid, nouvelId) {
+  await pauseRepubPage('verifier', uid);
+  const r = await vintedPage(acc, 'GET', `/api/v2/wardrobe/${uid}/items?page=1&per_page=20&order=relevance`, null, { timeoutMs: 20000 });
+  const items = r && r.ok && r.json && Array.isArray(r.json.items) ? r.json.items : null;
+  if (!items) { noterDiag('repub_verif_dressing_pas_su'); return null; }
+  const it = items.find((x) => x && String(x.id) === String(nouvelId));
+  if (it && it.is_draft !== true) { noterDiag('repub_verif_dressing_vu'); return true; }
+  noterDiag('repub_verif_dressing_absente');
+  return false;
+}
+// La mise en ligne par la page (6.–7.), pour `finRepubBrouillon` : rend la réponse de Vinted (forme `vintedPage`).
+async function miseEnLigneParRequete(acc, uid, draftId, corpsCV) {
+  await pauseRepubPage('completion', uid);
+  await poserVerrouRecreer('b' + draftId);
+  const temp = corpsCV.upload_session_id || (corpsCV.draft && corpsCV.draft.temp_uuid) || '';
+  const r = await vintedPageRepub(acc, `/api/v2/item_upload/drafts/${draftId}/completion`, corpsCompletion(corpsCV.draft, draftId, temp), { timeoutMs: 60000 });
+  if (r && r.rienParti) await leverVerrouRecreer('b' + draftId);
+  return r;
+}
+// LA REPUBLICATION PAR LES REQUÊTES (1.–5., puis la mise en ligne PLANIFIÉE à SON délai), appelée par `recreerVinted` DANS sa
+// place de la file (`avecVinted`), après toutes ses gardes. Rend { r, envoyes, confie }.
+async function recreerParRequetes(c) {
+  const { acc, uid, id, msg, urls, second, reglages, titre, prix, description, descBase, sauve, photosC, versB, recette, tRes } = c;
+  let envoyes = 0, confie = false;
+  const fin = (r) => ({ r, envoyes, confie });
+  const num = msg && msg.num ? String(msg.num) : '';
+  const dupliquer = c.dupliquee === true;
+  const temp = uuidRecreer();
+  // Le corps : les champs LUS sur l'annonce en ligne (1.), titre et prix de l'atelier ; les photos posées après l'envoi.
+  const built = itemPourRecreer({ modeleCorps: c.modeleCorps, codes: c.codes, vivant: c.vivant, recette, titre, prix, description, brand: sauve && sauve.brand, photoIds: [1], temp, partiel: !!c.partiel });
+  if (!built.item) return fin({ accepte: false, code: 'recette-absente', raison: `VRM ne connaît pas ${(built.manque || []).join(', ')} de CETTE annonce. Rien n'a été touché.` });
+  if (c.corrige) for (const k of Object.keys(c.corrige)) if (c.corrige[k] != null) built.item[k] = c.corrige[k];
+  const cat = Number(built.item.catalog_id);
+  if (!(cat > 0)) return fin({ accepte: false, code: 'recette-absente', raison: "VRM ne connaît pas la catégorie de CETTE annonce. Rien n'a été touché." });
+  // L'annonce ENREGISTRÉE dans VRM (« Sauvegarder dans le cloud ») AVANT toute écriture chez Vinted, écriture vérifiée.
+  const run = new Date().toISOString();
+  const brouillonV0 = { ...built.item, id: null }; delete brouillonV0.push_up;
+  const cloud = msg.sauverCloud !== false;
+  const okCoffre = await unCoffreALaFois(() => supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...(sauve || {}), id, uid,
+    ...(cloud ? { title: (sauve && sauve.title) || titre, price: (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run } : {}),
+    versBrouillon: { corps: JSON.stringify({ draft: brouillonV0, parcel: null, upload_session_id: temp }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'requetes', num: num ? num.slice(0, 12) : undefined, ...(dupliquer ? { dupliquee: true } : {}), etapes: { coffre: run } } } }], 'id'));
+  if (okCoffre !== true) { noterDiag('repub_req_coffre_rate'); return fin({ accepte: true, etape: 'echec', raison: "VRM n'a pas pu enregistrer l'annonce avant de la retirer — rien n'a été supprimé, elle est toujours en ligne (réessaie dans un moment)" }); }
+  await preuveModif(id, 'coffre');
+  const intacte = (cause) => majVersBrouillon(uid, id, { etat: 'fait', cause, intacte: true });
+  const arretAvant = async (rr, cause) => { await intacte(cause); return fin(rr.sansPage ? { accepte: false, code: 'onglet-vinted', raison: rr.raison || raisonSansPage(rr) } : rr.robot || rr.captcha ? { accepte: false, code: 'verification', raison: `${PHRASE_CAPTCHA} Rien n'a été créé ni supprimé, ton annonce est intacte.` } : { accepte: false, code: 'vinted-pause', raison: `${rr.raison || 'Vinted demande de ralentir'} — rien n'a été créé ni supprimé, ton annonce est intacte.` }); };
+  // 2. Les attributs de la catégorie (comme la page « Vendre »).
+  etapeRepub(id, 'lecture');
+  await pauseRepubPage('attributs', uid);
+  const ra = await vintedPageRepub(acc, '/api/v2/item_upload/attributes', { attributes: [{ code: 'category', value: [cat] }] }, { timeoutMs: 20000 });
+  if (pasParti(ra) || (ra && ra.rienParti)) return arretAvant(ra, 'attributs-pas-partis');
+  if (ra && freinVinted(Number(ra.status))) return arretAvant({ pause: true, raison: 'Vinted demande une pause' }, `attributs-${ra.status}`);
+  if (!(ra && ra.ok)) noterDiag(`repub_req_attributs_${(ra && ra.status) || 0}`);
+  // 3. Les photos, une par une, chaque réponse attendue.
+  const n = Math.min(urls.length, 20);
+  const longues = [], produites = [];
+  await pauseRepubPage('premierePhoto', uid);
+  for (let i = 0; i < n; i++) {
+    if (i > 0) await pauseRepubPage('photo', uid);
+    etapeRepub(id, 'photos', { fait: i, total: n });
+    let blob = null, err = null;
+    for (const u of [urls[i], (second || [])[i]].filter((u, k, t) => u && t.indexOf(u) === k)) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('http ' + r.status); blob = await r.blob(); break; } catch (e) { err = e; blob = null; } }
+    if (!blob) { await intacte('photo-illisible'); return fin({ accepte: true, etape: 'echec', raison: `la photo ${i + 1} n'a pas pu être lue (${String(err && err.message || err || 'photo absente').slice(0, 40)}) — rien n'a été créé ni supprimé, ton annonce est intacte` }); }
+    try { blob = await photoReglee(blob, reglages); } catch (e) { await intacte('photo-reglage'); return fin({ accepte: true, etape: 'echec', raison: `${String(e && e.message || e).slice(0, 80)} — rien n'a été créé ni supprimé, ton annonce est intacte` }); }
+    try { const h = await empreinteDeBlob(blob); if (h) produites.push(h); } catch (_) {}
+    const rp = await vintedPageRepub(acc, '/api/v2/photos', await corpsPhotoRepub(blob, `photo-${i + 1}.jpg`, temp), { timeoutMs: 60000 });
+    if (pasParti(rp) || (rp && rp.rienParti)) return arretAvant(rp, 'photo-pas-partie');
+    const pid = rp && rp.ok ? idPhotoReponse(rp.json) : null;
+    if (!pid) { noterDiag(`repub_req_photo_refusee_${(rp && rp.status) || 0}`); if (rp && freinVinted(Number(rp.status))) return arretAvant({ pause: true, raison: 'Vinted demande une pause' }, `photo-${rp.status}`); await intacte(`photo-refusee-${(rp && rp.status) || 0}`); return fin({ accepte: true, etape: 'echec', raison: `Vinted n'a pas accepté la photo ${i + 1} (${(rp && rp.status) || 0}) — rien n'a été créé ni supprimé, ton annonce est intacte.` }); }
+    longues.push(photoAssigneeLongue(pid, rp.json));
+  }
+  etapeRepub(id, 'photos', { fait: n, total: n });
+  if (produites.length) { try { if (await noterPhotosVrm({ uid, src: id, n: num }, produites)) rangerPhotosVrm().catch(() => {}); } catch (_) {} }
+  // 4. Le brouillon. UN envoi : refusé ou sans identifiant ⇒ on s'arrête, l'annonce est toujours en ligne.
+  const brouillonV = { ...built.item, id: null, assigned_photos: longues, temp_uuid: temp }; delete brouillonV.push_up;
+  const corpsBV = { draft: brouillonV, parcel: null, upload_session_id: temp };
+  if (recette) FIDELE_DE.set(corpsBV, { copies: recette.copies, ecartes: recette.ecartes, differents: ecartsRecette(recette, brouillonV) });
+  etapeRepub(id, 'brouillon');
+  await pauseRepubPage('brouillon', uid);
+  await poserVerrouRecreer('r' + id);
+  const rb = await vintedPageRepub(acc, '/api/v2/item_upload/drafts', corpsBV, { timeoutMs: 60000 });
+  if (pasParti(rb) || (rb && rb.rienParti)) { await leverVerrouRecreer('r' + id); return arretAvant(rb, 'brouillon-pas-parti'); }
+  envoyes++;
+  if (!rb || rb.status === 0 || rb.status >= 500) {
+    noterDiag(`repub_req_brouillon_flou_${(rb && rb.status) || 0}`);
+    await poserVerrouRecreer(id);
+    await majVersBrouillon(uid, id, { etat: 'enregistre', cause: 'brouillon-flou', peutExister: true });
+    return fin({ accepte: true, etape: 'incertain', raison: "Vinted n'a pas répondu clairement au brouillon : il est PEUT-ÊTRE dans tes brouillons Vinted. Rien n'a été supprimé — ton annonce est toujours en ligne. Regarde tes brouillons avant de réessayer." });
+  }
+  await leverVerrouRecreer('r' + id);
+  if (!rb.ok) {
+    noterDiag(`repub_req_brouillon_refuse_${rb.status}`);
+    const msgB = raisonRefusVinted(rb);
+    await retenirRefus('r' + id, brouillonV, rb); await poserFreinRepub(uid, rb);
+    await intacte(`brouillon-refuse-${rb.status}`);
+    const qB = await questionRepub(uid, brouillonV, codesDuRefus(rb), { id, num: msg.num });
+    return fin({ accepte: true, etape: 'echec', question: qB ? { ...qB, num } : undefined, raison: `Vinted a refusé le brouillon (${rb.status}${msgB ? ' : ' + String(msgB).slice(0, 200) : ''}) — rien n'a été supprimé, ton annonce est toujours en ligne.${gesteRefus(rb, corpsBV)}` });
+  }
+  const draftId = idDeBrouillon(rb.json);
+  if (!draftId) {
+    noterDiag('repub_req_brouillon_sans_id');
+    await majVersBrouillon(uid, id, { etat: 'fait', cause: 'sans-id', peutExister: true });
+    return fin({ accepte: true, etape: 'echec', raison: "le brouillon est rangé sur Vinted, mais VRM n'a pas pu lire son identifiant — VRM s'arrête là : rien n'a été supprimé, ton annonce est toujours en ligne (supprime le brouillon en trop dans tes brouillons Vinted)." });
+  }
+  const corpsCV = corpsCompletion(brouillonV, draftId, temp);
+  await rangerBrouillon(draftId, { uid, corps: JSON.stringify(corpsCV), titre, prix, nPhotos: longues.length, parVRM: true, ancienId: id, etat: 'brouillon', methode: 'requetes' });
+  await majVersBrouillon(uid, id, { etat: 'brouillon-range', draftId, supprime: false });
+  await preuveModif(id, 'brouillon', { draftId });
+  // 5. L'ancienne SUPPRIMÉE, juste après (Vintex : +0,26 s) — jamais avant un brouillon prouvé. Dupliquer : rien n'est supprimé.
+  let suppIncertaine = false;
+  if (!dupliquer) {
+    etapeRepub(id, 'suppression');
+    await pauseRepubPage('suppression', uid);
+    const rd = await vintedPageRepub(acc, `/api/v2/items/${id}/delete`, null, { timeoutMs: 60000 });
+    if (pasParti(rd) || (rd && rd.rienParti)) {
+      noterDiag('repub_req_suppression_pas_partie');
+      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'suppression-pas-partie' });
+      return fin({ accepte: true, etape: 'echec', refaire: true, draftId, raison: `${rd && rd.sansPage ? raisonSansPage(rd) : ((rd && rd.raison) || 'Vinted demande de ralentir')} — l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend (« Reprendre »).` });
+    }
+    envoyes++;
+    suppIncertaine = !rd || rd.status === 0 || rd.status >= 500;
+    if (suppIncertaine) {
+      noterDiag(`repub_req_suppression_incertaine_${(rd && rd.status) || 0}`);
+      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'suppression-incertaine' });
+      await poserVerrouRecreer(id);
+      return fin({ refaire: true, accepte: true, etape: 'incertain', draftId, raison: `le brouillon est rangé sur Vinted, mais Vinted n'a pas répondu clairement à la suppression de l'ancienne annonce : elle est PEUT-ÊTRE encore en ligne. VRM s'arrête là (jamais deux fois ${motsExt().meme} en ligne) — « Reprendre » relit l'ancienne d'abord.` });
+    }
+    if (!rd.ok) {
+      noterDiag(`repub_req_suppression_refusee_${rd.status}`);
+      await poserFreinRepub(uid, rd);
+      await majVersBrouillon(uid, id, { etat: 'fait', draftId, supprime: false, cause: `suppression-refusee-${rd.status}` });
+      return fin({ accepte: true, etape: 'echec', draftId, raison: `Vinted a refusé de retirer l'annonce (${rd.status}) — elle est toujours en ligne. Le brouillon rangé sur Vinted est en trop : supprime-le dans tes brouillons Vinted.` });
+    }
+    await noterRepubJour(uid);
+    await preuveModif(id, 'supprimee');
+    try { await noterSuppressionCompte(uid, id, new Date().toISOString()); } catch (_) {}
+  } else await noterRepubJour(uid);
+  await majVersBrouillon(uid, id, { etat: versB ? 'fait' : 'brouillon-range', draftId, supprime: !dupliquer, supprimeLe: dupliquer ? null : new Date().toISOString() });
+  // « Publier automatiquement » éteint : le brouillon reste (comme Vintex).
+  if (versB) { noterDiag('repub_req_brouillon_ok'); return fin({ accepte: true, etape: 'fait', draftId, brouillon: true, nouveau: prix, nouveauTitre: titre }); }
+  // 6.–7. La mise en ligne PLANIFIÉE à SON délai (tiré au hasard autour), faite par l'extension ; l'atelier enchaîne.
+  const du = Date.now() + delaiPublicationMs(msg.delaiPublication);
+  const job = { id, uid, num, draftId, titre, prix, nPhotos: longues.length, urls, corpsCV: JSON.stringify(corpsCV), corps: JSON.stringify({ item: { ...brouillonV, id: null } }), description, sauve, tRes, chemin: 'requetes', du };
+  await poserVerrouRecreer(id);
+  confie = true;   // le dernier geste réservé (la mise en ligne) appartient désormais à `finRepubBrouillon`
+  const okP = await planifierMiseEnLigne(job);
+  if (okP) {
+    try { await majVersBrouillon(uid, id, { du }); } catch (_) {}
+    etapeRepub(id, 'attente', { jusqua: du });
+    try { notifierApp({ type: 'maj', quoi: 'repub', id: String(id), pause: 'enLigne', ms: du - Date.now(), jusqua: du }); } catch (_) {}
+    return fin({ accepte: true, etape: 'attente', draftId, jusqua: du, nouveau: prix, nouveauTitre: titre, methode: 'requetes' });
+  }
+  // Planification impossible (stockage illisible) : la mise en ligne tout de suite, à cette place de la file.
+  etapeRepub(id, 'attente');
+  return fin(await finRepubBrouillon(acc, job));
+}
 // La recréation PAR LE FORMULAIRE, appelée par `recreerVinted` DANS sa place de la file (`avecVinted`),
 // après ses gardes (coffre, recette, taille, refus déjà vu, quota du jour, paire réservée). Rend
 // { r, envoyes } : `envoyes` = les gestes réservés partis chez Vinted (le reste est rendu par l'appelant).
@@ -21979,6 +22323,13 @@ function resultatInterface(o, geste) {
 // 5.433 (`filevisible`) : chaque geste d'interface entre dans la file (une étape de l'action en cours, ou une action à lui).
 const SORTE_GESTE_FILE = { 'messageDemande': 'message', 'trouverConv': 'favori', 'lireConversation': 'favori', 'lireArticle': 'favori', 'lireNotifs': 'favori', 'message': 'message', 'offre': 'offre', 'favoriOuvrir': 'favori', 'favoriLien': 'favori', 'favoriListe': 'favori', 'favoriAccueil': 'favori', 'ouvrir': 'message', 'repondreOffre': 'reponse', 'masquer': 'masquer', 'supprimer': 'supprimer', 'prix': 'prix', 'bordereau': 'bordereau', 'evaluation': 'evaluation', 'vacances': 'vacances' };
 async function interfaceVinted(acc, geste, d, opts = {}) {
+  // 5.571 (`repubrequetes`) : une écriture de la republication PAR LA PAGE (`vintedPageRepub`, ses cinq adresses seulement,
+  //    `ECRITURES_REPUB`) entre dans la MÊME file des gestes que les gestes d'interface, puis une requête à la fois.
+  if (geste === 'repubRequete') {
+    const adr = String((d && d.adresse) || '');
+    if (typeof opts.requete !== 'function' || !ecritureRepubPermise(adr)) { noterDiag('repub_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+    return auPassageFile({ sorte: /\/delete$/.test(adr) ? 'supprimer' : 'publier', site: 'vinted', uid: String((acc && acc.vinted_user_id) || ''), itemId: '' }, () => requeteVinted('api', opts.requete, acc, opts.forme));
+  }
   const g = GESTES_INTERFACE[geste];
   const uid = String((acc && acc.vinted_user_id) || '');
   const x = d && typeof d === 'object' ? Object.assign({}, d) : {};
@@ -23140,7 +23491,8 @@ async function finRepubBrouillon(acc, job) {
     try { await modifierAttente((cur) => { if (cur[id] && cur[id].enCoursLe) cur[id] = { ...cur[id], phase: 'envoi' }; }); } catch (_) {}
     // 5.414 (`toutinterface`) : « Ajouter » sur la page du brouillon (les champs réglés posés d'abord) — la page envoie.
     let vivantF = null; try { const jl = rlB && rlB.ok && rlB.json && typeof rlB.json === 'object' ? rlB.json : null; vivantF = jl ? (jl.item || jl.draft || null) : null; } catch (_) { vivantF = null; }
-    const rcV = await miseEnLigneParPage(acc, uid, draftId, corpsCV.draft, vivantF, null);
+    // 5.571 (`repubrequetes`) : une paire faite par les requêtes est mise en ligne par la requête de la page (comme Vintex).
+    const rcV = job.chemin === 'requetes' ? await miseEnLigneParRequete(acc, uid, draftId, corpsCV) : await miseEnLigneParPage(acc, uid, draftId, corpsCV.draft, vivantF, null);
     if (pasParti(rcV)) {
       await rendre1(); await leverVerrouRecreer(id); await leverVerrouRecreer('b' + draftId);
       await majVersBrouillon(uid, id, { etat: 'a-publier', draftId });
@@ -23166,6 +23518,14 @@ async function finRepubBrouillon(acc, job) {
     try { await rangerBrouillon(draftId, { uid, titre, prix, nPhotos: job.nPhotos, parVRM: true, ancienId: id, etat: 'publie', publieLe: new Date().toISOString(), itemId: nouvelIdV }); } catch (_) {}
     try { await noterModeleRepub(nouvelIdV, job.corps, uid, acc.domain || 'www.vinted.fr'); } catch (_) {}
     try { await coffreDeLaNouvelle(uid, nouvelIdV, id, { ...(sauve || {}), title: titre, price: prix, desc: description, photos: urls }); } catch (_) {}
+    // 5.571 (`repubrequetes`) : « fait » seulement VU dans son dressing (8.) ; lue sans elle ⇒ « à vérifier », jamais « fait ».
+    if (job.chemin === 'requetes') {
+      const vu = await vueDansDressing(acc, uid, nouvelIdV);
+      if (vu !== true) {   // « pas su » ne vaut pas « oui »
+        await majVersBrouillon(uid, id, { etat: 'mise-en-ligne-incertaine', draftId, nouvelId: nouvelIdV });
+        return { accepte: true, etape: 'incertain', draftId, nouvelId: nouvelIdV, raison: vu === false ? "Vinted a accepté la mise en ligne, mais VRM ne voit pas encore la nouvelle annonce dans ton dressing (peut-être « en vérification ») — « Reprendre » relit le brouillon, rien n'est renvoyé." : "Vinted a accepté la mise en ligne, mais VRM n'a pas pu relire ton dressing — « Reprendre » relit le brouillon, rien n'est renvoyé." };
+      }
+    }
     await majVersBrouillon(uid, id, { etat: 'fait', draftId, nouvelId: nouvelIdV });
     noterDiag('republier_ok');
     return { accepte: true, etape: 'fait', nouvelId: nouvelIdV, draftId, ancien: sauve && Number(sauve.price), nouveau: prix, nouveauTitre: titre };
@@ -28197,12 +28557,40 @@ async function atelierPreparer(msg, uid) {
   const mn = Math.round(Number(e.min)), mx = Math.round(Number(e.max != null ? e.max : e.min));
   if (!(mn >= ATELIER_ESPACE_MIN[0] && mn <= ATELIER_ESPACE_MIN[1] && mx >= mn && mx <= ATELIER_ESPACE_MIN[1])) return { ok: false, code: 'espacement', raison: 'Espacement : de 1 à 120 min.' };
   const espacement = e.mode === 'aleatoire' && mx > mn ? { mode: 'aleatoire', min: mn, max: mx } : { mode: 'fixe', min: mn, max: mn };
-  return { ok: true, prep: { ids, espacement, photo: reglagesPhotoSurs(msg.photo), reponses } };
+  // 5.571 (`repubrequetes`) : les options de Vintex — « Modifier les photos » (éteint ⇒ photos d'origine), « Modifier le titre »,
+  //    « Modifier le prix », « Sauvegarder dans le cloud » (défaut oui), « Publier automatiquement » (défaut oui) et SON délai.
+  const options = optionsAtelier(msg.options);
+  return { ok: true, prep: { ids, espacement, photo: options.photos ? reglagesPhotoSurs(msg.photo) : reglagesPhotoSurs(null), reponses, options } };
+}
+const OPTIONS_ATELIER_DEF = Object.freeze({ photos: true, titre: null, prix: null, cloud: true, publier: true, delai: DELAI_PUBLICATION_DEFAUT });
+function optionsAtelier(o) {
+  const x = o && typeof o === 'object' ? o : {};
+  const t = x.titre && typeof x.titre === 'object' ? x.titre : null;
+  const titre = t && ['prefixe', 'suffixe', 'remplacer'].includes(t.mode) && String(t.valeur || t.chercher || '').trim() ? { mode: t.mode, valeur: String(t.valeur || '').slice(0, 80), chercher: String(t.chercher || '').slice(0, 80) } : null;
+  const pc = x.prix && typeof x.prix === 'object' ? Number(x.prix.pct) : NaN;
+  const prix = Number.isFinite(pc) && pc >= -50 && pc <= 50 && pc !== 0 ? { pct: Math.round(pc * 10) / 10 } : null;
+  const d = Number(x.delai);
+  return { photos: x.photos !== false, titre, prix, cloud: x.cloud !== false, publier: x.publier !== false, delai: Number.isFinite(d) && d >= 0 && d <= 240 ? Math.round(d) : OPTIONS_ATELIER_DEF.delai };
+}
+// Les options de la série → la commande d'UNE paire (`recreerVinted`).
+function atelierVersCommande(o0) {
+  const o = optionsAtelier(o0);
+  return { versBrouillon: !o.publier, delaiPublication: o.delai, sauverCloud: o.cloud, ...(o.titre ? { titreOp: o.titre } : {}), ...(o.prix ? { prixOp: o.prix } : {}) };
+}
+// Le titre de l'atelier depuis le titre de l'annonce (mêmes règles que l'app, `lotAppliqueTitre`) ; jamais coupé.
+function titreAtelier(base, op) {
+  let t = String(base == null ? '' : base);
+  if (!op) return t;
+  const v = String(op.valeur || '');
+  if (op.mode === 'prefixe') { if (v && !t.startsWith(v)) t = v + t; }
+  else if (op.mode === 'suffixe') { if (v && !t.endsWith(v)) t = t + v; }
+  else if (op.mode === 'remplacer') { const c = String(op.chercher || ''); if (c) t = t.split(c).join(v); }
+  return t.replace(/\s{2,}/g, ' ').trim();
 }
 // La file de l'atelier, posée comme « Lancer » la pose (déroulée par `atelierRepubTick`, mêmes gardes).
 async function atelierDemarrer(uid, prep, extra = null) {
   const now = Date.now();
-  const a = Object.assign({ v: 1, uid: String(uid), ids: prep.ids.slice(), i: 0, espacement: Object.assign({}, prep.espacement), photo: prep.photo, reponses: Object.assign({}, prep.reponses || {}), etat: 'cours', prochain: now, lanceLe: now, paires: {} }, extra || {});
+  const a = Object.assign({ v: 1, uid: String(uid), ids: prep.ids.slice(), i: 0, espacement: Object.assign({}, prep.espacement), photo: prep.photo, options: optionsAtelier(prep.options), reponses: Object.assign({}, prep.reponses || {}), etat: 'cours', prochain: now, lanceLe: now, paires: {} }, extra || {});
   try { await chrome.storage.local.set({ [ATELIER_CLE]: a }); } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   try { Promise.resolve(atelierRepubTick()).catch(() => {}); } catch (_) {}
   return { ok: true, atelier: a };
@@ -28321,7 +28709,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
     a.paires[id] = { etape: 'cours', at: maintenant };
     await chrome.storage.local.set({ [ATELIER_CLE]: a });
     let r = null;
-    try { r = await executerCommande({ cmd: 'recreerVinted', uid: a.uid, id, confirme: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}) }); } catch (_) { r = null; }
+    try { r = await executerCommande({ cmd: 'recreerVinted', uid: a.uid, id, confirme: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...atelierVersCommande(a.options), ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}) }); } catch (_) { r = null; }
     const a2 = (await atelierEtat()) || a;
     const fait = !!(r && r.accepte && ['fait', 'double', 'attente'].includes(r.etape));
     // 5.464 : l'étape PROUVÉE où elle s'est arrêtée (le coffre relu), et le code de l'arrêt (« Reprendre » relance ce qui n'a rien touché).
@@ -28352,7 +28740,7 @@ async function atelierReprendre(msg, sender) {
   let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']); } catch (_) { m = null; }
   const fiche = (m && m.vinted_annonce_numeros || {})[id] || {};
   const pl = m ? plancherBaisse(fiche, m.vinted_buyprice_by_num) : null;
-  let r = null; try { r = await executerCommande({ cmd: 'reprendreRepub', uid: a.uid, id, confirme: true, relancer: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}) }); } catch (_) { r = null; }
+  let r = null; try { r = await executerCommande({ cmd: 'reprendreRepub', uid: a.uid, id, confirme: true, relancer: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...atelierVersCommande(a.options), ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}) }); } catch (_) { r = null; }
   if (r && r.code === 'en-cours') return { ok: false, code: 'en-cours', atelier: a, raison: String(r.raison || '') };
   const a2 = (await atelierEtat()) || a;
   const fait = !!(r && r.accepte && r.etape === 'fait');
@@ -33018,6 +33406,52 @@ async function carteListesSite(plateforme, o, sender) {
 // RELU dans la réponse de Vinted (sinon « envoyé », la lecture suivante le dira). Un masquage À LA MAIN n'entre PAS au
 // registre `vinted_masquees_vrm` (la règle automatique ne démasque jamais ce qu'il a masqué lui-même). Journal.
 const MASQ_CARTE_MAX = 10;
+// 5.571 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») — le menu Articles de Vintex.
+//  « Publier les brouillons » : chaque brouillon choisi passe par `publierBrouillon` (toutes ses gardes : de CE compte, complet,
+//  l'ancienne supprimée, quota du jour, 50/h, une requête à la fois, la mise en ligne par la page), un après l'autre, sur SA
+//  confirmation ; un arrêt de Vinted (pause, vérification, quota) arrête la série.
+const BROUILLONS_CARTE_MAX = 10;
+async function brouillonsCarte(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine', raison: 'Publier les brouillons part seulement de l’onglet vinted.fr.' };
+  if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : confirme d’abord.' };
+  const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))];
+  if (!ids.length || ids.length > BROUILLONS_CARTE_MAX) return { ok: false, code: 'invalide', raison: `Choisis 1 à ${BROUILLONS_CARTE_MAX} brouillons.` };
+  let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
+  const uid = await compteConnecte(dom);
+  if (!uid) return { ok: false, code: 'vinted-absent', raison: 'Aucun compte Vinted connecté dans cet onglet : rien n’est parti.' };
+  const faits = [];
+  for (let i = 0; i < ids.length; i++) {
+    if (i > 0) await pauseRepubPage('entreBrouillons', String(uid));
+    let r = null; try { r = await executerCommande({ cmd: 'publierBrouillon', uid: String(uid), draftId: ids[i], confirme: true, domain: dom }); } catch (_) { r = null; }
+    const ok = !!(r && r.accepte && r.etape === 'fait');
+    faits.push({ id: ids[i], ok, etape: (r && r.etape) || null, raison: ok ? '' : String((r && r.raison) || 'pas su').slice(0, 240) });
+    if (r && !r.accepte && /pause|verification|captcha|frein|quota|jour|onglet|compte|bloque/.test(String(r.code || ''))) break;
+  }
+  return { ok: true, faits };
+}
+//  « Sauvegarder dans le cloud » : les annonces choisies rangées dans le coffre VRM (texte complet + liens des photos, fusionné
+//  avec ce qu'il a déjà, jamais appauvri) depuis SON dressing lu — aucune requête chez Vinted, donc aucune confirmation.
+async function cloudCarte(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine', raison: 'Sauvegarder part de l’onglet vinted.fr.' };
+  const ids = [...new Set((Array.isArray(msg.ids) ? msg.ids : []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, 50);
+  if (!ids.length) return { ok: false, code: 'invalide', raison: 'Choisis au moins une annonce.' };
+  let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
+  const uid = await compteConnecte(dom);
+  if (!uid) return { ok: false, code: 'vinted-absent', raison: 'Aucun compte Vinted connecté dans cet onglet : rien n’a été enregistré.' };
+  const dr = await sbGet(`app_data?id=eq.harvest_${uid}_listings&select=items:data->payload->items`);
+  if (dr === null) return { ok: false, code: 'pas-su', raison: 'La base VRM n’a pas répondu : rien n’a été enregistré.' };
+  const items = dr && dr[0] && Array.isArray(dr[0].items) ? dr[0].items : [];
+  let n = 0, manque = 0;
+  for (const id of ids) {
+    const it = items.find((x) => x && String(x.id) === id);
+    if (!it) { manque++; continue; }
+    if ((await archiverAnnonce(String(uid), it, null)) === true) n++;
+  }
+  if (!n && !manque) return { ok: false, code: 'ecriture', raison: 'La base VRM n’a pas enregistré : réessaie dans un moment.' };
+  return { ok: true, n, manque };
+}
 async function masquerCarte(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine', raison: 'Masquer part seulement de l’onglet vinted.fr.' };

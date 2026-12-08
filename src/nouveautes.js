@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., ext. 5.571, `repubrequetes`) Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire ».
+  //  docs/passation/2026-12-07-republier-vintex.md
+  { id: 'republier-par-la-page', date: '2026-12-07', titre: 'Republier par la page Vinted', phrase: 'Extension 5.576.0 : mêmes étapes, mêmes options, délais au hasard.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.569 `modifannonce`) docs/passation/2026-12-07-modifier-annonce-vintex.md : « Éditer les annonces » comme Vintex.
   { id: 'modifier-annonces-sur-place', date: '2026-12-07', titre: 'Éditer tes annonces Vinted depuis VRM', phrase: 'Titre, description, prix et taille de plusieurs articles à la fois.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (7 déc., src/republieeDisparue.js) « Annonces disparues » : la republication proposée, reliée seulement sur SON « Oui ».
