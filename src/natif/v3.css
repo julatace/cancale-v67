@@ -38,6 +38,8 @@
   --n-v3-barre-trace: #C9C9D0;       /* la barre neutre d'une tuile (« rien ce jour ») */
   --n-v3-split-2: #8E8E96;
   --n-v3-split-3: #C4C4CB;
+  --n-v3-puits: #E8E8ED;             /* le creux des compteurs d'Achats, les puces « À jour » */
+  --n-v3-code: #ECECF0;              /* la plaque du code de retrait */
 }
 :root[data-theme="dark"] {
   --n-v3-fond: #18181B;
@@ -65,6 +67,8 @@
   --n-v3-barre-trace: #5E5E66;
   --n-v3-split-2: #8E8E96;
   --n-v3-split-3: #4A4A52;
+  --n-v3-puits: #232327;
+  --n-v3-code: #2E2E35;
 }
 
 @layer vrm-v3 {
@@ -128,6 +132,26 @@
 :root body .n-v3-capsule-choix::after { content: '' !important; position: absolute !important; inset: -6px 0 !important; }
 :root body .n-v3-capsule-choix[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
 :root body .n-v3-capsule-choix:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 1px !important; }
+
+/* ── Les compteurs (Achats : À retirer · En route · À relier) : un creux de rayon 14, marge 3, cases de 52 (le nombre 18/700
+   au-dessus du libellé 12) ; l'active pleine d'encre. `ligne` (ordinateur) : cases de 36, « libellé  nombre » sur une ligne. ── */
+:root body .n-v3-compteurs {
+  display: grid !important; grid-template-columns: repeat(var(--n-v3-cases, 3), minmax(0, 1fr)) !important; box-sizing: border-box !important;
+  margin: 0 16px 10px !important; padding: 3px !important; border: 0 !important; border-radius: 14px !important; background: var(--n-v3-puits) !important; }
+:root body .n-v3-compteur {
+  appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important; min-width: 0 !important;
+  height: 52px !important; margin: 0 !important; padding: 0 4px !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 1px !important;
+  border: 0 !important; border-radius: 11px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-gris) !important;
+  font: 400 12px/15px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
+:root body .n-v3-compteur-n { font: 700 18px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; letter-spacing: -.2px !important; }
+:root body .n-v3-compteur-l { overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
+:root body .n-v3-compteur[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .n-v3-compteur[aria-checked="true"] .n-v3-compteur-n { color: var(--n-v3-sur-actif) !important; }
+:root body .n-v3-compteur:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 1px !important; }
+:root body .n-v3-compteurs.n-v3-compteurs-ligne { display: inline-flex !important; margin: 0 !important; flex: none !important; }
+:root body .n-v3-compteurs-ligne .n-v3-compteur { flex-direction: row !important; height: 36px !important; padding: 0 16px !important; gap: 8px !important; font-size: 14px !important; line-height: 18px !important; color: var(--n-v3-gris-2) !important; }
+:root body .n-v3-compteurs-ligne .n-v3-compteur-n { font-size: 14px !important; line-height: 18px !important; }
+:root body .n-v3-compteurs-ligne .n-v3-compteur[aria-checked="true"] { color: var(--n-v3-sur-actif) !important; }
 
 /* Le segmenté d'avant (src/natif/Segmente.jsx) prend la forme v3 : 'capsule' (défaut) = la capsule ci-dessus, curseur
    éteint (l'actif est PLEIN, pas glissé : rien ne bouge au chargement) ; 'pilules' = une rangée de pilules qui défile. */
@@ -422,10 +446,7 @@
   /* La vitrine v3 porte le « ⋯ » dans sa rangée de pilules : la ligne du titre d'avant (son seul « ⋯ ») ne se montre plus ; le bouton reste
      dans le DOM (sa feuille part par portail), la pilule le touche. */
   :root body .vrm-main:not([data-espace="autres"]) [data-ach-titre-v3] { display: none !important; }
-  /* La vitrine v3 d'Achats : « Photos · Liste » (Action › Liste détaillée), la rangée Plateformes · Comptes (le compte est dans « ⋯ ») et
-     le bouton « Points relais » (la ligne du bas l'ouvre) ne se posent plus au-dessus des tuiles. */
-  :root body .vrm-main:not([data-espace="autres"]) .vrm-achats-vue[data-av-vue="photos"] { display: none !important; }
-  :root body .vrm-main:not([data-espace="autres"]) [data-achats-barre]:has(+ .vrm-achats-vue[data-av-vue="photos"]) { display: none !important; }
+  /* La vitrine v3 d'Achats : la barre « Points relais » à part ne se pose plus (les points sont les en-têtes de la liste ; « ⋯ » l'ouvre). */
   :root body .vrm-main:not([data-espace="autres"]) [data-achats-pr-v3][data-achats-pr="ferme"] { display: none !important; }
   /* … et rien ne s'intercale entre la barre et les tuiles (la tête d'avant vidée, ses 8 + 8 + 8 px, les blocs vides) */
   :root body .vrm-main:not([data-espace="autres"]) header.v2-tete-tache:has(> [data-ach-titre-v3]),

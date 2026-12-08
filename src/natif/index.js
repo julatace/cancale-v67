@@ -50,4 +50,4 @@ export { TuilePaire, EtiquetteN, Confettis, Anneau, CarteQuete, QuetesFaites, Tr
 export { Puce } from './Puce.jsx';   // (24 nov., visuel-annonces) la puce d'une rangée de filtres
 // (8 déc., v3 validée par Julien) LES PIÈCES DES ONGLETS v3 — la pilule, la capsule, la liste groupée, la tuile, le héros, la ligne
 // d'alerte (src/natif/v3.jsx, dessin src/natif/v3.css, importé ici en DERNIER).
-export { Pilule, RangeePilules, Capsule, EnteteListe, LienEntete, ListeGroupee, LigneListe, Tuiles as TuilesV3, Tuile as TuileV3, HerosV3, LigneAlerte, PiluleMenu, IconeV3, AlerteFeuille } from './v3.jsx';
+export { Pilule, RangeePilules, Capsule, Compteurs, EnteteListe, LienEntete, ListeGroupee, LigneListe, Tuiles as TuilesV3, Tuile as TuileV3, HerosV3, LigneAlerte, PiluleMenu, IconeV3, AlerteFeuille } from './v3.jsx';

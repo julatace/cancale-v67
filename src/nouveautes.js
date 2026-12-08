@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (8 déc., Julien : « vas-y applique ça ») Achats : compteurs, colis par point, code en plaque, Argent à revenir en bas.
+  { id: 'achats-v3-maquette', date: '2026-12-08', titre: 'Achats : tes colis par point relais', phrase: 'Compteurs en haut, code en plaque, argent à revenir en bas.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (8 déc., onglets v3 validés par Julien) Pilules à contour, actif plein d'encre, barre du haut opaque, rien ne bouge.
   { id: 'onglets-v3', date: '2026-12-08', titre: 'Les onglets prennent le dessin validé', phrase: 'Pilules à contour, barre du haut nette, rien ne bouge.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « le moins de phrases possible », « que des boutons sinon ») Les consignes deviennent des boutons.

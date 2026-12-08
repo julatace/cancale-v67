@@ -757,6 +757,23 @@
   .n-laterale-outils .vrm-hbtn[aria-pressed="true"] { background: var(--n-teinte) !important; color: var(--n-sur-teinte) !important; box-shadow: inset 0 1px 2px rgb(0 0 0 / .10) !important; }
   .n-laterale-outils .vrm-hbtn[aria-pressed="true"] .n-laterale-outil-mot { color: var(--n-sur-teinte); }
   .n-laterale-outils .vrm-hbtn:active { background: var(--n-appui) !important; }
+  /* (8 déc., achats-v3 — Julien : « vas-y applique ça », maquette B) Le pied : les outils en GRILLE 2 × 2 de cases égales (Scanner,
+     Montants, Présenter, Aide), chacune bordée, l'icône et son mot sur une ligne ; la synchronisation (seulement quand elle a un
+     problème) prend toute la largeur au-dessus. La tête : la marque et « Réduire » (toujours visible) sur la première ligne,
+     « Nouveau » en pleine largeur dessous — plus de collision avec le bouton du volet. */
+  .n-laterale-outils { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .n-laterale-carte > .n-laterale-outils { margin: 4px 2px 2px; padding-top: 6px; }
+  .n-laterale-outils > * { min-width: 0; }
+  .n-laterale-outils > .vrm-hdr-sync { grid-column: 1 / -1; }
+  .n-laterale-outils .vrm-hbtn { flex-direction: row; gap: 6px; height: 38px !important; min-height: 38px; padding: 0 8px !important; border: 1px solid var(--n-trait) !important; border-radius: 10px !important; width: 100% !important; }
+  .n-laterale-outils .vrm-hbtn svg { width: 16px; height: 16px; flex: 0 0 auto; }
+  .n-laterale-outils .n-laterale-outil-mot, .n-laterale-outils .vrm-hbtn-stream-lib { font: 500 13px/1.1 var(--n-police); color: var(--n-encre); }
+  .n-laterale:not([data-n-reduite="1"]) .n-coque-marque { display: contents; }
+  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete { flex-wrap: wrap; row-gap: 12px; }
+  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-marque-vrm { order: 0; margin-inline-end: auto; }
+  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-reduire { order: 1; opacity: 1 !important; }
+  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { order: 2; flex: 1 0 100%; justify-content: center; height: 40px; margin: 0; padding: 0 14px; }
+  .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus-disque { width: 20px; height: 20px; background: transparent; }
   /* La liste qui défile (fenêtre basse) le DIT : un fondu de 16 px au bas de la liste, jamais une entrée coupée net. */
   .n-laterale-liste::after { content: ''; position: sticky; bottom: 0; display: block; height: 16px; margin-top: -16px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--n-laterale, var(--n-carte))); }
   /* Fenêtre basse (Safari en demi-écran, ~1000 × 650) : tout se serre d'un cran, la liste entière se voit ou presque. */
@@ -786,6 +803,9 @@
     .n-laterale-carte > .n-laterale-compte .n-laterale-compte-textes, .n-laterale-carte > .n-laterale-compte .n-laterale-compte-fin {
       position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .n-laterale-carte > .n-laterale-outils { flex: 1 1 auto; margin: 0 0 0 2px; padding: 0 0 0 2px; border-top: 0; border-left: 1px solid var(--n-trait); }
+    .n-laterale-carte > .n-laterale-outils { display: flex; gap: 2px; }
+    .n-laterale-outils .vrm-hbtn { flex-direction: column; gap: 2px; height: 44px !important; border: 0 !important; padding: 2px !important; }
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus { height: 32px; }
   }
   /* « Réduire » ne se montre à la souris que quand on est sur la barre (ou au clavier) : la tête reste la marque seule. */
   @media (hover: hover) and (pointer: fine) {

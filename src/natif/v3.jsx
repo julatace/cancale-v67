@@ -12,6 +12,7 @@
 //   <HerosV3 libelle valeur unite>…</HerosV3>                  le héros (rayon 20, chiffre 46)
 //   <LigneAlerte icone texte lien="voir" onClick/>             UNE ligne cerclée + « Voir › » / « Pourquoi › »
 //   <EnteteListe titre fort action/>                           l'en-tête d'une section (13 px gris ; `fort` : 20 px, 700)
+//   <Compteurs options={[{cle,libelle,n}]} valeur onChange ligne/>   les cases à nombre d'Achats (52 ; `ligne` : ordinateur)
 //
 // Tout texte vient de l'écran, déjà passé par tr() ; les seuls mots d'ici (« Voir », « Pourquoi ») aussi.
 import React from 'react';
@@ -60,6 +61,10 @@ const TRACES_V3 = {
   maison: '<path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/>',
   imprimer: '<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>',
   info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h0"/>',
+  lignes: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+  grille: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  loupe: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  euro: '<path d="M17 6a7 7 0 100 12M4 10h9M4 14h9"/>',
 };
 export function IconeV3({ nom, taille = 15 }) {
   const t = TRACES_V3[nom]; if (!t) return null;
@@ -69,12 +74,13 @@ export function IconeV3({ nom, taille = 15 }) {
 // LA PILULE À MENU (« Action ⌄ », « Récents ⌄ » d'Achats) : le dessin de la pilule, et dessus un <select> transparent qui la couvre
 // (44 au doigt) — le sélecteur natif du téléphone s'ouvre, aucune feuille inventée. `options` : [{ cle, libelle }] ; `valeur` : le
 // choix courant (coché dans la liste), sinon la pilule est un menu de gestes (chaque choix lance son geste, puis la liste revient à vide).
-export function PiluleMenu({ icone = null, libelle = '', options = [], valeur = '', onChoisir, className = '', attrs = null }) {
+// `rond` : l'icône seule dans un rond (le tri d'Achats à côté de la recherche) ; le libellé reste lu (aria-label, title).
+export function PiluleMenu({ icone = null, libelle = '', options = [], valeur = '', onChoisir, rond = false, className = '', attrs = null }) {
   return (
-    <span className={cx('n-v3-pilule', 'n-v3-pilule-menu', className)} data-n-pilule="" data-v3-pilule="menu" {...(attrs || {})}>
+    <span className={cx('n-v3-pilule', 'n-v3-pilule-menu', rond && 'n-v3-rond', className)} data-n-pilule="" data-v3-pilule={rond ? 'rond' : 'menu'} title={rond ? libelle : undefined} {...(attrs || {})}>
       {icone ? <span className="n-v3-pilule-icone" aria-hidden="true">{icone}</span> : null}
-      <span className="n-v3-pilule-texte" aria-hidden="true">{libelle}</span>
-      <Chevron/>
+      {rond ? null : <span className="n-v3-pilule-texte" aria-hidden="true">{libelle}</span>}
+      {rond ? null : <Chevron/>}
       <select className="n-v3-pilule-choix" aria-label={libelle} value={valeur || ''}
         onChange={(e) => { const v = e.target.value; if (!valeur) e.target.value = ''; if (v && onChoisir) onChoisir(v); }}>
         {valeur ? null : <option value="" disabled>{libelle}</option>}
@@ -114,6 +120,36 @@ export function Capsule({ options = [], valeur, onChange, libelle = '', classNam
           {o.n != null && o.n !== '' ? <>{' '}<em className="n-v3-pilule-n">{typeof o.n === 'number' ? nombre(o.n) : o.n}</em></> : null}
         </button>
       ))}
+    </div>
+  );
+}
+
+// LES COMPTEURS (8 déc., Achats — Julien : « vas-y applique ça ») : un segmenté de cases égales, chacune son NOMBRE et son libellé
+// (téléphone : le nombre au-dessus, case de 52 ; ordinateur : sur une ligne, « À retirer 2 »). La case active est pleine d'encre.
+// Aucun nombre n'est calculé ici : `options` [{ cle, libelle, n }] ; n null ⇒ « — » (pas su, jamais 0).
+export function Compteurs({ options = [], valeur, onChange, libelle = '', ligne = false, className = '', attrs = null }) {
+  const i = Math.max(0, options.findIndex((o) => o.cle === valeur));
+  const ref = React.useRef(null);
+  const aller = (k) => { const o = options[k]; if (!o) return; if (o.cle !== valeur && onChange) onChange(o.cle);
+    const b = ref.current && ref.current.querySelectorAll('[role="radio"]')[k]; if (b) b.focus(); };
+  const clavier = (e) => {
+    const n = options.length; let k = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') k = (i + 1) % n; else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') k = (i - 1 + n) % n;
+    if (k >= 0) { e.preventDefault(); aller(k); }
+  };
+  return (
+    <div ref={ref} className={cx('n-v3-compteurs', ligne && 'n-v3-compteurs-ligne', className)} role="radiogroup" aria-label={libelle || undefined} onKeyDown={clavier}
+      data-n-compteurs={String(options.length)} style={{ '--n-v3-cases': options.length }} {...(attrs || {})}>
+      {options.map((o, k) => {
+        const n = o.n == null ? '—' : typeof o.n === 'number' ? nombre(o.n) : o.n;
+        return (
+          <button key={o.cle} type="button" role="radio" className="n-v3-compteur" aria-checked={k === i ? 'true' : 'false'} tabIndex={k === i ? 0 : -1}
+            aria-label={o.libelle + ' · ' + n} onClick={() => aller(k)} {...(o.attrs || {})}>
+            {ligne ? <><span className="n-v3-compteur-l" aria-hidden="true">{o.libelle}</span><b className="n-v3-compteur-n" aria-hidden="true">{n}</b></>
+              : <><b className="n-v3-compteur-n" aria-hidden="true">{n}</b><span className="n-v3-compteur-l" aria-hidden="true">{o.libelle}</span></>}
+          </button>
+        );
+      })}
     </div>
   );
 }
