@@ -382,6 +382,9 @@
   /* Ventes : « À régler N », « N sans bordereau » — des pilules à contour (32, la zone touchée à 44) */
   :root body .vrm-main:not([data-espace="autres"]) .n-vn-raccourci .n-bouton.n-bouton { position: relative !important; min-height: 32px !important; height: 32px !important; padding: 0 12px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; font: 500 13px/16px var(--n-police) !important; overflow: visible !important; }
   :root body .vrm-main:not([data-espace="autres"]) .n-vn-raccourci .n-bouton.n-bouton::after { content: '' !important; position: absolute !important; inset: -6px -3px !important; }
+  /* Achats : le grand titre est déjà dans la barre du haut — la tête de l'écran ne garde que son « ⋯ » (à droite, rond de 36) */
+  :root body .vrm-main:not([data-espace="autres"]) [data-ach-titre] > h1 { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) [data-ach-titre] { justify-content: flex-end !important; min-height: 0 !important; margin: 0 !important; padding: 0 16px !important; }
   /* Recherche : un champ au contour d'1 px, rayon 12 */
   :root body .vrm-main:not([data-espace="autres"]) .n-recherche { border: 1px solid var(--n-v3-bord) !important; border-radius: 12px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
   /* Annonces : la liste d'un compte est une liste groupée (rayon 18, à 16 px des bords) */

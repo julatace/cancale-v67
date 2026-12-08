@@ -33,6 +33,7 @@ jobs:
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
           bash scripts/ci-installer-navigateurs.sh webkit   # sans la source apt de Microsoft, 4 essais (scripts/ci-installer-navigateurs.sh)
       - name: Le banc sous WebKit
+        if: inputs.ecrans != 'onglets-v3'   # (8 déc.) « onglets-v3 » ne lance que le banc des cinq onglets (plus bas)
         env:
           NAVIGATEUR: webkit
           ECRANS: ${{ inputs.ecrans }}
@@ -41,7 +42,7 @@ jobs:
       # (17 nov., lot relier-tout-achat — « Ici ça bug de ouf quand je swipe ») « Relier achats et ventes » au doigt :
       # un seul défilement, défiler ne relie rien, appui long + glisser, deux touchers, aucune bande vide.
       - name: Relier achats et ventes sous WebKit
-        if: always()
+        if: always() && inputs.ecrans != 'onglets-v3'
         env:
           NAVIGATEUR: webkit
           SHOTS: banc-iphone
@@ -50,7 +51,7 @@ jobs:
       # une vente, imprimer, le code en grand, une annonce, Argent, Messages, Paramètres, la loupe, tourner, quitter
       # et revenir, réseau lent. Ici (machine à soi) le seuil d'une seconde après un toucher est rouge (CI=true).
       - name: Parcours de la journée sous WebKit
-        if: always()
+        if: always() && inputs.ecrans != 'onglets-v3'
         env:
           NAVIGATEUR: webkit
           SHOTS: banc-iphone/parcours
