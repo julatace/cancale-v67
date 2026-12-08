@@ -2963,3 +2963,23 @@ la carte Favoris, contrôles plausibles de la revue (égress d'`offresEnAttente`
 
 ### Geste de Julien
 Installer 5.583.0 (remplacer le dossier, ⟳ dans CHAQUE Chrome).
+
+### 8 déc. (suite) — « toutes les commandes doivent être logiques et parfaites » : le cycle d'une commande, UNE règle
+- Source : `src/commandeEtat.js` (bloc `<commande-etat-regle>`), recopié par `node scripts/recopie-commande-etat.cjs` dans
+  `vinted-sync-extension/background.js` et `api/_lib/commande-etat.js` ; `--verifie` (et l'audit) rouge si une copie diffère.
+- États : payée · bordereau à créer · bordereau prêt · déposée · en route · au point relais · livrée · finalisée ; à part :
+  annulée · retour · litige · à vérifier (forme jamais vue). Champs machine d'abord (`transaction_user_status`, 450, 440),
+  le texte ensuite. Lectures datées : la plus fraîche gagne, jamais en arrière (sauf annulation / retour / litige dits par
+  Vinted) ; annulation définitive ; retour/litige levés seulement par une finalisation.
+- Un filtre par état (sans bordereau · prêt · en route · terminées · **à vérifier**) ; tuile « à expédier » = filtres = lignes ;
+  « n sur N montrées » quand la liste lue est partielle ; une transaction en double dans la liste = une ligne.
+- Gestes par l'état SEUL : commander = « à créer », imprimer = « prêt », rien sur finalisée/annulée ; un geste refusé = bouton
+  éteint qui dit pourquoi (≤ 3 mots) ; `bordereauxCommanderCarte` refuse aussi hors « à créer ».
+- Tri : à faire d'abord (date limite LUE la plus proche, puis sans date), problèmes, en route, terminées ; puis la plus
+  récente. Date limite machine montrée à l'heure de Paris. Aucune date inventée.
+- Preuves : `scripts/audit-commande-etat.cjs` K1–K7 (50 verts ; rouge sur 5.582 ; 7 mutations rouges ; app = extension = api
+  sur toute la matrice) ; `scripts/bancs/commandes-etats.cjs` (vrai fond + vrai panneau, 12 états, 1512 px sombre et clair,
+  une capture par filtre) ; `audit-carte-listes` mis à la règle du tri (à faire d'abord).
+- **Pas fait** : les écrans Ventes et Achats de l'APP ne lisent pas encore `src/commandeEtat.js` (la règle y est, audité
+  identique, mais App.jsx garde ses états) ; aucune route `api/` ne l'appelle encore ; les champs `escrow-orders`,
+  envoi escrow et factures du porte-monnaie ne sont pas lus (formes jamais capturées) ; les achats ne passent pas par ce cycle.

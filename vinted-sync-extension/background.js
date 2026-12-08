@@ -33929,6 +33929,108 @@ function prixCarte(p) {
   return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
 }
 const photoCarte = (x) => { const u = String((x && x.photo && (x.photo.url || x.photo.thumb)) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(u) ? u : ''; };
+// <commande-etat-regle> est recopié TEL QUEL par `node scripts/recopie-commande-etat.cjs` dans
+//   · vinted-sync-extension/background.js (le panneau « Commandes ») ;
+//   · api/_lib/commande-etat.js (le serveur) — copie du fichier entier.
+// `node scripts/recopie-commande-etat.cjs --verifie` (et `audit-commande-etat.cjs`) échoue si une copie diffère.
+// Jamais modifier une copie à la main.
+//
+// Ce que la règle dit (fonctions PURES, aucune lecture) :
+//   · les états, dans l'ordre : payee · bordereau_a_creer · bordereau_pret · deposee · en_route · point_relais · livree ·
+//     finalisee ; à part : annulee · retour · litige · a_verifier (forme jamais vue) ;
+//   · une LECTURE (liste des ventes, transaction relue, dépôt chez le transporteur…) donne un état par ses champs MACHINE
+//     d'abord (`transaction_user_status`, code numérique 450/440), le texte de Vinted ensuite ; rien de reconnu ⇒ a_verifier ;
+//   · plusieurs lectures : la plus FRAÎCHE gagne, mais un état ne recule jamais (une lecture plus vieille ou périmée qui
+//     dit moins est ignorée) — sauf si Vinted dit annulation, retour ou litige ;
+//   · un filtre et un seul par état ; les gestes permis découlent de l'état SEUL (commander : bordereau_a_creer ;
+//     imprimer : bordereau_pret ; rien sur finalisee / annulee), et un geste refusé dit pourquoi (un code, 1–3 mots) ;
+//   · le tri : ce qui est à faire d'abord (date limite LUE la plus proche, puis sans date), puis les problèmes, puis le
+//     reste ; à rang égal, la plus récente. Aucune date limite n'est inventée ici.
+// L'identité d'une commande est son n° de transaction (CLAUDE.md §5) : la règle ne reçoit jamais un titre.
+
+// <commande-etat-regle>
+const CMD_ETATS = ['payee', 'bordereau_a_creer', 'bordereau_pret', 'deposee', 'en_route', 'point_relais', 'livree', 'finalisee'];
+const CMD_A_PART = ['annulee', 'retour', 'litige', 'a_verifier'];
+const CMD_FILTRES = ['sans_bord', 'bord_pret', 'en_route', 'terminees', 'problemes'];
+const CMD_RANG = { payee: 0, attente_envoi: 1, bordereau_a_creer: 1, bordereau_pret: 2, deposee: 3, en_route: 4, point_relais: 5, livree: 6, finalisee: 7 };
+function cmdTexte(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+// Une lecture ⇒ un état (ou 'attente_envoi' : à envoyer, le bordereau se décide par le fait `bordereau`), ou 'a_verifier'.
+function cmdLecture(l) {
+  if (!l || typeof l !== 'object') return 'a_verifier';
+  if (l.depose === true) return 'deposee';
+  const tus = cmdTexte(l.tus), code = Number(l.code), t = cmdTexte(l.titre);
+  if (tus === 'failed' || /annul|cancel|rembours|paiement a echou|echec du paiement|suspend/.test(t)) return 'annulee';
+  if (code === 440 || /\bretour\b|return|non reclam/.test(t)) return 'retour';
+  if (/litige|reclamation|probleme signale|dispute/.test(t)) return 'litige';
+  if (tus === 'completed' || code === 450 || /finalis|commande terminee|vente cloturee/.test(t)) return 'finalisee';
+  if (/\blivre(e)?\b|\bremise?\b|receptionn/.test(t)) return 'livree';
+  if (/disponible|a retirer|arrive au point|attend.{0,20}retrait/.test(t)) return 'point_relais';
+  if (/transit|achemin|en route|en cours de livraison|expedie/.test(t)) return 'en_route';
+  if (/depose/.test(t)) return 'deposee';
+  if (tus === 'needs_action' || /bordereau\s+envoye\s+au\s+vendeur|bordereau\s+d.envoi\s+command|commande\s+du\s+bordereau|a expedier|a envoyer/.test(t)) return 'attente_envoi';
+  if (/paiement.{0,12}(valid|accept)|\bpaye(e)?\b/.test(t)) return 'payee';
+  return 'a_verifier';
+}
+// Les lectures d'UNE commande (même n° de transaction) ⇒ son état. `faits.bordereau` : le PDF rangé (true), absent (false),
+// pas su (null/undefined). Rend { etat, inconnu } — `inconnu` : aucune lecture reconnue (forme jamais vue).
+function cmdFusion(lectures, faits) {
+  const ls = (Array.isArray(lectures) ? lectures : []).filter((l) => l && typeof l === 'object').slice().sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+  let cur = null;
+  for (const l of ls) {
+    const e = cmdLecture(l);
+    if (e === 'a_verifier') continue;
+    if (!cur) { cur = e; continue; }
+    if (cur === 'annulee') continue;                                   // une annulation ne se défait pas
+    if (e === 'annulee' || e === 'retour' || e === 'litige') { cur = e; continue; }   // Vinted le dit : il passe devant
+    if (cur === 'retour' || cur === 'litige') { if (e === 'finalisee') cur = e; continue; }
+    if (CMD_RANG[e] >= CMD_RANG[cur]) cur = e;                         // jamais en arrière
+  }
+  const b = faits && typeof faits === 'object' ? faits.bordereau : null;
+  if (cur === 'attente_envoi') cur = b === true ? 'bordereau_pret' : 'bordereau_a_creer';
+  return { etat: cur || 'a_verifier', inconnu: !cur };
+}
+function cmdFiltre(etat) {
+  if (etat === 'payee' || etat === 'bordereau_a_creer') return 'sans_bord';
+  if (etat === 'bordereau_pret') return 'bord_pret';
+  if (etat === 'deposee' || etat === 'en_route' || etat === 'point_relais') return 'en_route';
+  if (etat === 'livree' || etat === 'finalisee' || etat === 'annulee') return 'terminees';
+  return 'problemes';
+}
+// Les gestes permis par l'état SEUL ; `pourquoi` : le code du refus (dit en 1–3 mots par l'écran).
+function cmdActions(etat) {
+  const commander = etat === 'bordereau_a_creer', imprimer = etat === 'bordereau_pret';
+  const pourquoi = commander ? 'pas_de_bordereau' : imprimer ? 'deja_pret' : etat === 'payee' ? 'paiement'
+    : etat === 'finalisee' ? 'terminee' : etat === 'annulee' ? 'annulee' : etat === 'retour' ? 'retour' : etat === 'litige' ? 'litige'
+    : etat === 'a_verifier' ? 'a_verifier' : 'deja_parti';
+  return { commander, imprimer, pourquoi };
+}
+// L'ancien vocabulaire du panneau (`etat` des lignes), tiré du nouvel état — jamais l'inverse.
+function cmdAncien(etat) {
+  if (etat === 'payee' || etat === 'bordereau_a_creer' || etat === 'bordereau_pret') return 'a_expedier';
+  if (etat === 'deposee' || etat === 'en_route' || etat === 'point_relais') return 'en_route';
+  if (etat === 'livree' || etat === 'finalisee' || etat === 'annulee') return etat;
+  return 'a_verifier';
+}
+const CMD_GROUPE = { sans_bord: 0, bord_pret: 0, problemes: 1, en_route: 2, terminees: 3 };
+// Le tri : groupe (à faire, problèmes, en route, terminées) ; dans « à faire », la date limite LUE la plus proche d'abord
+// (sans date limite : après) ; puis la plus récente. `limite` : un horodatage (ms) lu dans l'e-mail ou chez Vinted, sinon null.
+function cmdTri(a, b) {
+  const ga = CMD_GROUPE[cmdFiltre(a && a.cmd)], gb = CMD_GROUPE[cmdFiltre(b && b.cmd)];
+  if (ga !== gb) return ga - gb;
+  if (ga === 0) {
+    const la = Number(a.limite) > 0 ? Number(a.limite) : Infinity, lb = Number(b.limite) > 0 ? Number(b.limite) : Infinity;
+    if (la !== lb) return la < lb ? -1 : 1;
+  }
+  return (Number(b && b.date) || 0) - (Number(a && a.date) || 0);
+}
+// Les compteurs : un par filtre, chaque commande dans UN seul ; `tous` = la somme (rien compté deux fois).
+function cmdComptes(lignes) {
+  const n = Object.fromEntries(CMD_FILTRES.map((k) => [k, 0]));
+  for (const x of Array.isArray(lignes) ? lignes : []) n[cmdFiltre(x && x.cmd)]++;
+  n.tous = CMD_FILTRES.reduce((s, k) => s + n[k], 0);
+  return n;
+}
+// </commande-etat-regle>
 function etatVenteCarte(o) {
   const s = String((o && o.status) || '');
   if (!s) return 'pas_su';                       // une conversation n'est pas une vente (§5)
@@ -33965,6 +34067,33 @@ function etatVenteFrais(x, txn, listeCap, maintenant) {
   const final = base === 'finalisee' || base === 'annulee';
   if (!final && base !== 'pas_su' && capL > 0 && Number(maintenant) - capL > COMMANDES_PERIMEES_MS) return { etat: base, source: 'liste', aConfirmer: 'liste_ancienne', at: capL };
   return { etat: base, source: 'liste', at: capL || null };
+}
+// 5.583 — LE CYCLE D'UNE COMMANDE (la règle partagée <commande-etat-regle>) posé sur chaque ligne Vinted : `cmd` (l'état),
+//    `filtre` (un seul), `actions` (commander / imprimer / pourquoi) ; l'ancien `etat` et `bordereau` en DÉCOULENT (le
+//    panneau imprime seulement « bordereau_pret », commande seulement « bordereau_a_creer ») ; lignes triées (à faire, date
+//    limite LUE d'abord) ; `comptes` (chaque commande dans un filtre) ; `partiel` quand la liste lue est plus courte que le total.
+//    Une liste de plus de 24 h dont l'état n'est pas final ⇒ « à confirmer » (dit, jamais changé).
+function appliquerCycleCommandes(ventes, maintenant) {
+  if (!ventes || !Array.isArray(ventes.liste)) return ventes;
+  for (const x of ventes.liste) {
+    const lect = Array.isArray(x._lect) ? x._lect : [];
+    const f = cmdFusion(lect, { bordereau: x._pdf === true ? true : x._pdf === false ? false : null });
+    x.cmd = f.etat; if (f.inconnu) x.forme = 'inconnue';
+    x.filtre = cmdFiltre(f.etat); x.actions = cmdActions(f.etat);
+    x.etat = cmdAncien(f.etat);
+    x.bordereau = f.etat === 'bordereau_pret' ? true : f.etat === 'bordereau_a_creer' ? false : null;
+    if (f.etat !== 'deposee' && f.etat !== 'en_route' && f.etat !== 'point_relais' && x.depose && CMD_RANG[f.etat] < CMD_RANG.deposee) delete x.depose;
+    const plusFraiche = lect.reduce((m, l) => Math.max(m, Number(l.at) || 0), 0);
+    const finale = ['finalisee', 'annulee', 'livree'].includes(f.etat);
+    if (!finale && plusFraiche > 0 && maintenant - plusFraiche > COMMANDES_PERIMEES_MS) x.aConfirmer = 'liste_ancienne'; else delete x.aConfirmer;
+    const lim = x.limite ? Date.parse(String(x.limite)) : NaN; x.limiteAt = Number.isFinite(lim) ? lim : null;
+    delete x._lect; delete x._pdf;
+  }
+  ventes.liste.sort((a, b) => cmdTri({ cmd: a.cmd, limite: a.limiteAt, date: a.date }, { cmd: b.cmd, limite: b.limiteAt, date: b.date }));
+  ventes.liste.forEach((x, i) => { x.ordre = i; });
+  ventes.comptes = cmdComptes(ventes.liste);
+  ventes.partiel = Number(ventes.total) > ventes.liste.length;
+  return ventes;
 }
 // Le compte que la carte (ou la fenêtre de l'extension) regarde : l'onglet qui demande.
 function ongletCarte(sender) {
@@ -34065,6 +34194,8 @@ async function bordereauxCommanderCarte(msg, sender) {
     if (!vx || vx.etat !== 'a_expedier') { refus.push({ tx, raison: 'pas une vente à expédier de ce compte' }); continue; }
     if (!aExp.has(tx)) { refus.push({ tx, raison: 'pas une vente à expédier de ce compte' }); continue; }
     if (avecPdf.has(tx)) { refus.push({ tx, raison: 'bordereau déjà rangé : imprime-le' }); continue; }
+    // 5.583 : le geste découle de l'état SEUL (la règle partagée) — commander seulement « bordereau à créer ».
+    if (!vx.actions || vx.actions.commander !== true) { refus.push({ tx, raison: 'pas un bordereau à créer' }); continue; }
     let r = null; try { r = await executerCommande({ cmd: 'bordereau', uid: u, tx }); } catch (_) { r = null; }
     if (r && r.accepte) acceptes.push({ tx, etape: r.etape || 'file' }); else refus.push({ tx, raison: String((r && r.raison) || 'refusé').slice(0, 200) });
   }
@@ -34222,11 +34353,17 @@ async function carteListes(msg, sender) {
     const avecPdf = new Set((bords || []).map((b) => String((b && b.tx) || '')).filter(Boolean));
     const os = r0 ? Array.from({ length: CARTE_LISTE_MAX }, (_, i) => r0['o' + i]).filter((x) => x && typeof x === 'object' && x.transaction_id != null) : [];
     const fiches = (d && d.fiches) || {};
-    const lignes = os.map((x) => {
+    // 5.583 (Julien, 8 déc. : « toutes les commandes logiques et parfaites ») : une commande = UN n° de transaction (§5) —
+    //    une ligne en double dans la liste lue est fusionnée (ses lectures gardées), jamais comptée deux fois.
+    const capListe = r0 ? (Date.parse(r0.cap || '') || 0) : 0;
+    const lectDe = new Map();
+    for (const x of os) { const k = String(x.transaction_id); if (!lectDe.has(k)) lectDe.set(k, []); lectDe.get(k).push({ source: 'liste', at: capListe, titre: x.status, tus: x.transaction_user_status }); }
+    const vusTx = new Set();
+    const lignes = os.filter((x) => { const k = String(x.transaction_id); if (vusTx.has(k)) return false; vusTx.add(k); return true; }).map((x) => {
       const etat = etatVenteCarte(x), it = x.item_id != null ? String(x.item_id) : '';
       const f = it && fiches[it] && typeof fiches[it] === 'object' && String(fiches[it].accountId || '') === u ? fiches[it] : null;
       return { tx: String(x.transaction_id), conv: /^[1-9]\d{0,19}$/.test(String(x.conversation_id == null ? '' : x.conversation_id)) ? String(x.conversation_id) : '', titre: String(x.title || '').slice(0, 120), prix: prixCarte(x.price), photo: photoCarte(x), date: Date.parse(x.date || '') || null, etat,
-        vendue: etat === 'a_expedier' || etat === 'en_route' || etat === 'livree' || etat === 'finalisee', num: f && f.numero != null ? String(f.numero) : '', bordereau: etat === 'a_expedier' ? avecPdf.has(String(x.transaction_id)) : null , statutVinted: String(x.status || '').slice(0, 90) };
+        vendue: etat === 'a_expedier' || etat === 'en_route' || etat === 'livree' || etat === 'finalisee', num: f && f.numero != null ? String(f.numero) : '', bordereau: etat === 'a_expedier' ? avecPdf.has(String(x.transaction_id)) : null , statutVinted: String(x.status || '').slice(0, 90), _pdf: avecPdf.has(String(x.transaction_id)), _lect: lectDe.get(String(x.transaction_id)) || [] };
     }).sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
     ventes = { lu: r0 ? (Date.parse(r0.cap || '') || null) : null, total: r0 ? Number(r0.n) || lignes.length : 0, liste: lignes };
     // 5.583 : l'état le plus frais de CHAQUE vente (sa transaction relue après la liste), par son n° de transaction (identité).
@@ -34238,6 +34375,7 @@ async function carteListes(msg, sender) {
       for (const x of lignes) {
         const o = os.find((y) => String(y.transaction_id) === x.tx);
         const e = etatVenteFrais(o, parTx.get(x.tx) || null, capL, mt);
+        { const t0 = parTx.get(x.tx); const ct = t0 ? Date.parse(t0.capturedAt || '') : NaN; if (t0 && Number.isFinite(ct)) x._lect.push({ source: 'transaction', at: ct, titre: t0.status_title, code: Number(t0.status) || null }); }
         if (e.etat !== x.etat) { x.etat = e.etat; x.vendue = e.etat === 'a_expedier' || e.etat === 'en_route' || e.etat === 'livree' || e.etat === 'finalisee'; if (e.etat !== 'a_expedier') x.bordereau = null; x.etatSource = 'transaction'; }
         if (e.aConfirmer) x.aConfirmer = e.aConfirmer;
       }
@@ -34259,7 +34397,7 @@ async function carteListes(msg, sender) {
           const lim = String(b.lim || '').trim().slice(0, 40); if (lim && !x.limite) x.limite = lim;
         }
         const avecPdfMail = await sbGet(`app_data?id=like.${prefixeLike('email_bord_')}&meta->>transaction=in.(${txs.join(',')})&data->>pdfB64=not.is.null&select=tx:meta->>transaction,uid:data->>uid`);
-        for (const b of Array.isArray(avecPdfMail) ? avecPdfMail : []) { const x = b && parTxB.get(String(b.tx || '')); if (x && !(b.uid && String(b.uid) !== u) && x.etat === 'a_expedier') x.bordereau = true; }
+        for (const b of Array.isArray(avecPdfMail) ? avecPdfMail : []) { const x = b && parTxB.get(String(b.tx || '')); if (x && !(b.uid && String(b.uid) !== u)) { x._pdf = true; if (x.etat === 'a_expedier') x.bordereau = true; } }
         const parSuivi = new Map();
         for (const b of Array.isArray(bs) ? bs : []) { const sv = String((b && b.suivi) || '').replace(/[^\w-]/g, ''); if (sv && b.tx) parSuivi.set(sv, String(b.tx)); }
         if (parSuivi.size) {
@@ -34291,11 +34429,12 @@ async function carteListes(msg, sender) {
             for (const x of aEnv) { const k = svDe.get(x.tx), p0 = k && pris.get(k); if (!p0 || (x.date && p0.at < x.date - 24 * 3600000)) continue;
               x.depose = { at: p0.at, carrier: TRANSPORTEURS_CARTE[p0.carrier] ? p0.carrier : '' };
               // ⚠️ 5.583 : un colis DÉPOSÉ (prouvé par SON n° de suivi chez le transporteur) est « En route », jamais « Bordereau prêt ».
-              x.etat = 'en_route'; x.bordereau = null; x.etatSource = 'depot'; delete x.aConfirmer; }
+              x.etat = 'en_route'; x.bordereau = null; x.etatSource = 'depot'; delete x.aConfirmer; if (Array.isArray(x._lect)) x._lect.push({ source: 'depot', at: p0.at, depose: true }); }
           }
         }
       }
     } catch (_) {}
+    appliquerCycleCommandes(ventes, Date.now());
   }
   // ── 5.409 : les messages du compte de l'onglet (la boîte RANGÉE `harvest_{uid}_inbox`, ses 40 plus récentes
   //    conversations ; jamais un autre compte). Pas su ⇒ `null` (« — », dit) ; aucune requête Vinted pour ça.
