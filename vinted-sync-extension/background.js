@@ -26914,6 +26914,15 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(!q.ok)return q.status>=400&&q.status<500?rep('refuse',q.status):sansEnvoi(rep('refuse',q.status,'creation_non_confirmee'));
     // 2. La conversation et la transaction de la RÉPONSE.
     const uuid=uuidConversationCree(q.json);let tx=txCreationFavori(q.json);
+    // ⚠️ 5.583 (Julien, 8 déc. : « fais comme Vintex ») — MESURÉ chez Vintex (Observateur, 8 déc., 12:32–12:50) : `inquiries` rend
+    //    201 quand la conversation est NEUVE, 200 quand elle EXISTAIT déjà ; après un 200 Vintex n'envoie RIEN (5 cas, seule la
+    //    conversation est relue). La 5.582 relisait la conversation et, sans message ÉCRIT de lui dedans (l'acheteur seul, ou des
+    //    messages du système), envoyait quand même. Désormais : 200 ⇒ « Déjà contacté » (identité : CET article et CETTE personne,
+    //    rendus par Vinted), rien ne part — sauf si C'EST CE favori qui l'a ouverte plus tôt (`cree` noté sur LUI au 201 : reprise
+    //    d'un envoi à moitié fait, relance après une conversation pas encore relue). Un autre code (ni 200 ni 201) ne conclut rien.
+    {const fa=await faitsFavoris(uid).catch(()=>null);const cree=fa&&fa[String(body.notificationId||'')]&&Number(fa[String(body.notificationId||'')].cree)>0;
+     if(q.status===201&&uuid)await noterFaitFavori(uid,body.notificationId,{cree:Date.now(),cuuid:String(uuid).slice(0,64)});
+     else if(q.status===200&&!repriseMoitie&&!cree&&fa!==null){noterDiag('favori_req_inquiry_200_existante');await noterRegistreFavori(uid,body.itemId,body.recipientId,'c');return rep('ignore',200,body.auto===true?'conversation_existante':'conversation_deja_contactee');}}
     {const connues=['inquiry_id','transaction_id','conversation_id','read_after_write_token','id','conversation'];const autres=q.json&&typeof q.json==='object'?Object.keys(q.json).filter((k)=>!connues.includes(k)):[];if(autres.length){noterDiag('favori_req_inquiry_cles_neuves');await noterFormeFavori('inquiry','cles',formeCles(q.json));}}
     if(!uuid){noterDiag('favori_req_uuid_absent');await noterFormeFavori('inquiry','uuid_absent',formeCles(q.json));return sansEnvoi(rep('refuse',q.status,'creation_non_confirmee'));}
     if(!tx){noterDiag('favori_req_sans_transaction');await noterFormeFavori('inquiry','transaction',formeCles(q.json));}
@@ -27567,9 +27576,12 @@ async function dejaParCetteSerie(uid, body) {
   if (!nid) return '';
   let f = null; try { f = (await faitsFavoris(uid))[nid] || null; } catch (_) { f = null; }
   if (!f || typeof f !== 'object') return '';
-  if (Number(f.m) > 0) return 'envoye';
+  // Le début de CETTE série (l'état de la file de CE compte) : un envoi d'une série d'AVANT est un contact d'avant (« Déjà contacté »).
+  let debut = 0; try { const st = await lireEtatFavorisCarte(); debut = st && String(st.uid) === String(uid) ? Number(st.debut) || 0 : 0; } catch (_) { debut = 0; }
+  if (!(debut > 0)) return '';
+  if (Number(f.m) >= debut) return 'envoye';
   const e = f.envoi && typeof f.envoi === 'object' ? f.envoi : null;
-  if (e && Number(e.at) > 0 && String(e.item || body.itemId) === String(body.itemId) && !(Number(f.refusAt) > Number(e.at)) && !(Number(f.pasParti) > Number(e.at))) return 'a_verifier';
+  if (e && Number(e.at) >= debut && String(e.item || body.itemId) === String(body.itemId) && !(Number(f.refusAt) > Number(e.at)) && !(Number(f.pasParti) > Number(e.at))) return 'a_verifier';
   return '';
 }
 const RAISONS_DEJA_CONTACTE = Object.freeze(['conversation_deja_contactee', 'conversation_existante']);
