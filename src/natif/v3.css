@@ -321,6 +321,8 @@
   @container vrm-v3-titre (max-width: 165px) { :root body .n-v3-tete .n-v3-titre { font-size: 26px !important; letter-spacing: -.6px !important; } }
   @container vrm-v3-titre (max-width: 145px) { :root body .n-v3-tete .n-v3-titre { font-size: 23px !important; letter-spacing: -.5px !important; } }
   @container vrm-v3-titre (max-width: 125px) { :root body .n-v3-tete .n-v3-titre { font-size: 21px !important; letter-spacing: -.4px !important; } }
+  :root body .n-v3-tete .n-v3-titre[data-v3-serre="1"] { font-size: 26px !important; letter-spacing: -.6px !important; }
+  :root body .n-v3-tete .n-v3-titre[data-v3-serre="2"] { font-size: 21px !important; letter-spacing: -.4px !important; }
   :root body .n-v3-tete .n-barre-droite { flex: none !important; display: flex !important; align-items: center !important; gap: 0 !important; min-width: 0 !important; margin: 0 -4px 0 0 !important; padding: 0 !important; }
   :root body .n-v3-tete .n-barre-droite > button {
     position: relative !important; box-sizing: border-box !important; flex: none !important; display: grid !important; place-items: center !important;

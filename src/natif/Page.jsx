@@ -202,11 +202,25 @@ function useTitreReduit(refBarre, refTitre) {
 export function TetePage({ titre = '', grandTitre = true, gauche = null, actions = null, recherche = null, attrs = null, v3 = false }) {
   const refBarre = React.useRef(null), refTitre = React.useRef(null);
   useTitreReduit(refBarre, v3 ? refBarre : refTitre);
+  // (8 déc., CI WebKit) Le titre de la v3 qui ne tient pas (une autre police, « Aujourd’hui » à côté de quatre ronds) se resserre
+  // (26, puis 21 px) au lieu d'être coupé : mesuré avant d'être peint, remesuré quand la place ou la police change.
+  const refH1 = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const h = refH1.current; if (!h) return undefined;
+    const ajuster = () => {
+      h.removeAttribute('data-v3-serre');
+      if (h.scrollWidth > h.clientWidth + 1) { h.setAttribute('data-v3-serre', '1'); if (h.scrollWidth > h.clientWidth + 1) h.setAttribute('data-v3-serre', '2'); }
+    };
+    ajuster();
+    let ro = null; try { ro = new ResizeObserver(() => ajuster()); ro.observe(h.parentElement); } catch (_) { ro = null; }
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajuster, () => {}); } catch (_) { /* rien */ }
+    return () => { if (ro) ro.disconnect(); };
+  }, [titre, v3]);
   if (v3) {
     return (
       <>
         <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" {...(attrs || {})}>
-          <div className="n-barre-gauche">{gauche}<h1 className="n-v3-titre">{titre}</h1></div>
+          <div className="n-barre-gauche">{gauche}<h1 className="n-v3-titre" ref={refH1}>{titre}</h1></div>
           <div className="n-barre-droite">{actions}</div>
         </header>
         {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
