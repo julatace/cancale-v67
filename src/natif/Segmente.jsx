@@ -20,7 +20,7 @@ import { nombre } from '../i18n/index.js';   // (28 nov., boutons-donnees) « 1 
 // (24 nov., main-vert) Un `radio` dit son état par `aria-checked` : un `aria-pressed` venu des anciens appelants (attrs) est
 // INTERDIT sur ce rôle (axe aria-allowed-attr, critique) — il est retiré ici, une fois pour tous les appelants.
 const sansPresse = (a) => { if (!a) return {}; const { 'aria-pressed': _p, ...reste } = a; return reste; };
-export const ATTENTE_SEGMENTE_MS = 6000;
+export const ATTENTE_SEGMENTE_MS = 20000;   // (8 déc.) rien n'est bloqué (le rail est là, invisible) : une lecture lente (téléphone chargé) ne fait plus sauter les libellés
 export function Segmente({ options = [], valeur, onChange, libelle = '', className = '', enAttente = false }) {
   const ref = React.useRef(null);
   const [assezAttendu, setAssezAttendu] = React.useState(false);

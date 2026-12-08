@@ -366,28 +366,31 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (8 déc., cases-fixes-2) Les N° viennent du nuage (`vinted_annonce_numeros`) : avant lui, une rangée SANS son N° n'est pas
   // « sans numéro », c'est « pas su » — l'écran attend (ses rangées d'attente), puis les rangées arrivent avec leur N°. Avant, le N°
   // naissait après coup dans la ligne et poussait ses voisins (banc cases-fixes, Annonces froid).
+  // Et les N° des annonces NEUVES : posés par l'écran Vinted caché après sa lecture (src/numerotationEtat.js) — avec un compte Vinted,
+  // la liste attend aussi « réglée ». Après 8 s elle se montre quand même ; une rangée encore SANS N° garde alors sa ligne d'infos
+  // invisible, à sa place (`numPasSu`), jusqu'au signal (20 s au plus) : le N° qui arrive ne pousse rien.
   const [nuageIci, setNuageIci] = React.useState(() => nuageEstPret());
-  React.useEffect(() => { if (nuageIci) return undefined; const fin = quandNuagePret(() => { setNuageIci(true); setTic((t) => t + 1); }); const t = setTimeout(() => setNuageIci(true), 8000); return () => { clearTimeout(t); try { fin && fin(); } catch (_) {} }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps   (8 s au plus : base injoignable, rien ne bloque)
-  // Et les N° des annonces NEUVES : posés par l'écran Vinted caché après sa lecture (src/numerotationEtat.js). Avec un compte
-  // Vinted, la liste attend « réglée » (8 s au plus) — sinon le N° naissait dans la rangée et poussait ses voisins.
-  // Après 8 s la liste se montre ; une rangée Vinted encore SANS N° garde alors sa ligne d'infos invisible (à sa place, `numPasSu`)
-  // jusqu'au signal (20 s au plus) : le N° qui arrive ne pousse rien.
   const [numRegle, setNumRegle] = React.useState(() => numerotationReglee());
-  const [numBorne, setNumBorne] = React.useState(0);   // 0 · 1 = la liste se montre · 2 = plus rien n'attend
-  React.useEffect(() => { if (numRegle) return undefined; const fin = abonnerNumerotation((v) => { if (v) { setNumRegle(true); setTic((t) => t + 1); } });
-    const t1 = setTimeout(() => setNumBorne(1), 8000), t2 = setTimeout(() => setNumBorne(2), 20000); return () => { clearTimeout(t1); clearTimeout(t2); fin(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [borneN, setBorneN] = React.useState(0);   // 0 · 1 = la liste se montre (8 s) · 2 = plus rien n'attend (20 s)
+  React.useEffect(() => {
+    if (nuageIci && numRegle) return undefined;
+    const finN = quandNuagePret(() => { setNuageIci(true); setTic((t) => t + 1); });
+    const finR = abonnerNumerotation((v) => { if (v) { setNumRegle(true); setTic((t) => t + 1); } });
+    const t1 = setTimeout(() => setBorneN(1), 8000), t2 = setTimeout(() => setBorneN(2), 20000);
+    return () => { clearTimeout(t1); clearTimeout(t2); try { finN && finN(); } catch (_) {} finR(); };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const modele = React.useMemo(() => {
     if (!lu) return lu;
-    if (!nuageIci) return undefined;
     const aVinted = (accounts || []).length > 0;
-    if (aVinted && !numRegle && !numBorne) return undefined;
-    const pasSu = aVinted && !numRegle && numBorne < 2;
+    const pret = nuageIci && (!aVinted || numRegle);
+    if (!pret && !borneN) return undefined;
+    const pasSu = !pret && borneN < 2;
     const mod = construireArticles({ annonces: lu.annonces, fiches: load('vinted_annonce_numeros', {}) || {}, faits: load(CLE_ARTICLES, {}) || {},
       achatsParNum: load('vinted_buyprice_by_num', {}) || {}, slots: load('vrm_slots', {}) || {}, cle: cleNum, aVinted,
       meubleDe: (s) => { const m = (load('vrm_meubles', []) || []).find((x) => x && String(x.id) === String(s.m)); return m ? `${m.name || ''} · ${Number(s.i) + 1}` : ''; } });
-    return pasSu ? { ...mod, articles: mod.articles.map((a) => (!a.numero && a.sites.includes('vinted') ? { ...a, numPasSu: true } : a)) } : mod;
+    return pasSu ? { ...mod, articles: mod.articles.map((a) => (!a.numero && (!nuageIci || a.sites.includes('vinted')) ? { ...a, numPasSu: true } : a)) } : mod;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lu, tic, nuageIci, numRegle, numBorne]);
+  }, [lu, tic, nuageIci, numRegle, borneN]);
   // (28 nov., lot sneakers-cote) Les articles construits ici (tous sites, N° par identité) servent la feuille « Sneakers » (en masse, valeur).
   React.useEffect(() => { if (modele && Array.isArray(modele.articles)) poserArticlesSneakers(modele.articles); }, [modele]);
   const sites = React.useMemo(() => (modele ? [...new Set(modele.articles.flatMap((a) => a.sites))] : []), [modele]);
