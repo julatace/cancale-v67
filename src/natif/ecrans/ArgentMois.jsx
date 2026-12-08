@@ -371,7 +371,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
           d'Argent (le segmenté « Mois · Statistiques · Déclarer · Factures » d'avant) sont une liste plate sous le panneau. */}
       {!ordi && (allerStats || allerDeclarer || allerFactures) ? <ListeGroupee plate className="n-arg-pages-v3" attrs={{ 'data-arg-pages-v3': '' }}>
         {[['stats', allerStats, 'stats'], ['declarer', allerDeclarer, 'doc'], ['factures', allerFactures, 'doc']].filter(([, f]) => f).map(([id, f, ic]) => (
-          <LigneListe key={id} icone={<IconeV3 nom={ic}/>} titre={tr('v2.ar.seg.' + id)} fin="chevron" onClick={f} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>))}
+          <LigneListe key={id} icone={<IconeV3 nom={ic}/>} titre={tr('v2.ar.seg.' + id)} fin="chevron" onClick={f} attrs={{ 'data-arg-page-v3': id }} attrsCorps={{ 'data-section': id }}/>))}
       </ListeGroupee> : null}
       <span hidden data-v2-argent-passu={faits.filter((f) => f.pasSu).map((f) => f.id).join(' ')}/>
     </section>
