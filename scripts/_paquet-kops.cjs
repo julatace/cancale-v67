@@ -12,7 +12,7 @@
 // l'outil et la connexion ont besoin (tri par dépendances sur l'arbre syntaxique, dans l'ordre de la source) +
 // scripts/extension-kops/kops-fond.js (remplaçants, aiguillage, réveils). Les autres fichiers sont ceux de la source,
 // octet pour octet, sauf popup.html (paquet-kops.js posé devant, le diagnostic des favoris Vinted retiré).
-// Version : celle de la source + « .1 » (« 5.572.0.1 », nom affiché « 5.572.0-kops ») — un contenu, un numéro.
+// Version : celle de la source + « .1 » (« 5.577.0.1 », nom affiché « 5.577.0-kops ») — un contenu, un numéro.
 // Utilisé par scripts/zip-extension.cjs (le zip) et scripts/audit-paquet-kops.cjs (la preuve).
 const fs = require('fs');
 const path = require('path');

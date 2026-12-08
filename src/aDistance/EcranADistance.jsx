@@ -24,7 +24,7 @@ import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
 import { lazySur } from '../chargementSur.js';
 import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers } from '../App.jsx';
-import { KopsResume } from '../kops/KopsResume.jsx';   // (7 déc., ext. 5.572) « Kops : N comptes, N achats lus, N à relier »
+import { KopsResume } from '../kops/KopsResume.jsx';   // (7 déc., ext. 5.577) « Kops : N comptes, N achats lus, N à relier »
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
 import { MIROIR_N, selectAnnoncesVinted, annoncesVintedDe, selectVentesVinted, ventesVintedDe, annoncesLbcDe, annoncesVcDe, filsLbcDe, filsVcDe, filAutreDe, prixVoulu } from './miroir.js';
 import { nomCompteLie } from '../comptesLies.js';
@@ -536,7 +536,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     return l;
   })();
   const listeDe = (cle) => (autres === undefined || autres == null ? undefined : (autres[cle] === undefined ? undefined : Array.isArray(autres[cle]) ? vusDe(cle) : null));
-  // (7 déc., ext. 5.572 `kopscapte`) Les comptes lus sur l'outil de ses comptes d'achat (« via Kops ») : des comptes
+  // (7 déc., ext. 5.577 `kopscapte`) Les comptes lus sur l'outil de ses comptes d'achat (« via Kops ») : des comptes
   // d'ACHAT ; même identifiant qu'un compte connecté ⇒ la même rangée (jamais deux). `undefined` on lit · `null` pas su.
   const [comptesTiers, setComptesTiers] = React.useState(undefined);
   const [resumeKops, setResumeKops] = React.useState(undefined);

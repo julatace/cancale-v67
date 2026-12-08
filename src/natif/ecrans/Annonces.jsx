@@ -442,7 +442,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           {g.site ? <span className="n-eg-sr"> · {nomSite(g.site)} · {tr('egalite.groupe.n', { n })}</span> : null}
           {bloque ? <span className="n-ad-etiquette" data-ad-bandeau="bloque">{tr('tableau.etat.bloque')}</span> : null}
           {/* (24 nov.) « Lecture seule » : l'extension n'a ce compte dans aucun onglet — ses annonces restent visibles, ses gestes éteints. */}
-          {['vinted', 'leboncoin', 'vestiaire'].includes(g.site) && g.compte ? <BadgeLectureSeule site={g.site} compte={g.compte}/> : null}
+          {/* (7 déc., telephone-moins-texte) le cadenas seul, comme dans Messages : « Lecture seule » répété sur chaque compte faisait
+              du bruit ; le nom et la raison restent au lecteur d'écran et au survol. */}
+          {['vinted', 'leboncoin', 'vestiaire'].includes(g.site) && g.compte ? <BadgeLectureSeule forme="icone" site={g.site} compte={g.compte}/> : null}
           {!bloque && eg ? <span className="n-ad-etiquette" data-ad-bandeau={eg.cle} data-ad-etat-groupe={String(eg.n)}>{tr('tableau.etat.' + eg.cle) + (eg.tous ? '' : ' · ' + eg.n)}</span> : null}
           <span className="n-ad-chevron" data-ouvert={ouvertG ? '1' : '0'} aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span>
         </button>

@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-//  tiers-parcours.js — 5.572 (7 déc., `kopsparcours`) — « TOUT LIRE » SUR L'OUTIL DE SES COMPTES D'ACHAT (monde isolé)
+//  tiers-parcours.js — 5.577 (7 déc., `kopsparcours`) — « TOUT LIRE » SUR L'OUTIL DE SES COMPTES D'ACHAT (monde isolé)
 //
 //  Julien (7 déc.) : l'extension « pourra cliquer partout et prendre toutes les infos du compte » ; le parcours est
 //  lancé par SON bouton (« Tout lire » : panneau VRM, ou la pastille VRM posée ici), avec Pause et Arrêter.
@@ -7,7 +7,7 @@
 //
 //  Ce qu'il fait, et rien d'autre :
 //    · hors de l'onglet DÉDIÉ (ouvert par le fond) : la pastille (« Tout lire », ou l'état du parcours avec Pause /
-//      Reprendre / Arrêter) ; 5.572 (« ca doit etre automatique ») : il demande au fond la lecture de la VISITE (le fond
+//      Reprendre / Arrêter) ; 5.577 (« ca doit etre automatique ») : il demande au fond la lecture de la VISITE (le fond
 //      décide : une fois par visite, onglet de fond qui se referme) ; une page de connexion ⇒ rien, le fond le dit une fois ;
 //    · dans l'onglet dédié, étape par étape (le fond dit laquelle) : Comptes, Achats, Messages ; chaque ONGLET de la
 //      page, tout défilé, chaque page suivante ; aux Achats, chaque COMMANDE ouverte (détail, suivi du colis, détails du
@@ -137,7 +137,7 @@
     poserPastille(r && r.parcours ? r.parcours : null);
   }
 
-  // ── 5.572 (7 déc.) : LA PAGE DE CONNEXION de l'outil — rien n'est cliqué ; le fond le dit UNE fois.
+  // ── 5.577 (7 déc.) : LA PAGE DE CONNEXION de l'outil — rien n'est cliqué ; le fond le dit UNE fois.
   function pageConnexion() {
     try {
       if (/\/(?:login|log-in|signin|sign-in|connexion|se-connecter|auth)(?:\/|$)/i.test(location.pathname)) return true;

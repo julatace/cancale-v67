@@ -1,4 +1,4 @@
-// (7 déc., ext. 5.572 `kopscapte`) LE TABLEAU « Kops : N comptes, N achats lus, N à relier » — Mes comptes.
+// (7 déc., ext. 5.577 `kopscapte`) LE TABLEAU « Kops : N comptes, N achats lus, N à relier » — Mes comptes.
 // Les nombres viennent des lignes que l'extension a rangées (src/kopsCapte.js `resumeTiers`) ; « à relier » = les rangées
 // vues SANS identité (« ouvre la commande pour la relier ») ; pas su ⇒ « — ». « Tout lire » se lance sur l'outil (la
 // pastille VRM y est posée par l'extension allumée) : ce bouton l'ouvre, rien d'autre.

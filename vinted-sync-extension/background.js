@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.572.0';
+const CODE_VERSION = '5.577.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4392,12 +4392,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     tiersRecevoirForme(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
-  // 5.572 (`kopscapte`) : les achats, comptes et compléments sûrs ; l'hôte d'API d'un autre domaine (son nom seul).
+  // 5.577 (`kopscapte`) : les achats, comptes et compléments sûrs ; l'hôte d'API d'un autre domaine (son nom seul).
   if (msg && msg.from === 'vrm-tiers' && (msg.action === 'achats' || msg.action === 'ailleurs')) {
     (msg.action === 'achats' ? tiersRecevoirAchats(msg, sender) : tiersRecevoirAchats({ ailleurs: msg.hote }, sender)).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
-  // 5.572 (`kopsparcours`) : « Tout lire » — lancer / pause / reprendre / arrêter (panneau, pastille sur l'outil, app) ;
+  // 5.577 (`kopsparcours`) : « Tout lire » — lancer / pause / reprendre / arrêter (panneau, pastille sur l'outil, app) ;
   // la page du parcours demande son étape et note sa reprise.
   if (msg && (msg.from === 'vrm-badge' || msg.from === 'vrm-tiers-parcours' || msg.from === 'cancale-popup') && msg.action === 'tiersParcours') {
     tiersParcours(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
@@ -14608,7 +14608,7 @@ function surAlarme(a) {
   else if (a.name === 'vrm-reseau') lance('reseau', () => viderFilesEnAttente());   // 5.376 : et les captures en attente   // 5.371 : la file « en attente de réseau »
   else if (a.name === 'vrm-photos') lance('photos', () => tickPhotos());
   else if (a.name === TIERS_ALARME) lance('tiersrelecture', () => tiersRelectureTick());
-  else if (a.name === TIERS_BATTEMENT) lance('tiersbattement', () => tiersBattement());   // 7 déc. : le tour entre la grande et la petite   // 5.572 : la relecture de fond de l'outil de ses comptes d'achat
+  else if (a.name === TIERS_BATTEMENT) lance('tiersbattement', () => tiersBattement());   // 7 déc. : le tour entre la grande et la petite   // 5.577 : la relecture de fond de l'outil de ses comptes d'achat
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
   else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
@@ -15300,7 +15300,7 @@ async function transpVu(msg, sender) {
 // La permission vient d'être accordée (bouton de la fenêtre) : on lit tout de suite.
 try {
   if (chrome.permissions && chrome.permissions.onAdded && typeof chrome.permissions.onAdded.addListener === 'function') {
-    // UN seul écouteur (audit-transp-ext) : la lecture des transporteurs, et (5.572) le droit sur l'outil des comptes d'achat.
+    // UN seul écouteur (audit-transp-ext) : la lecture des transporteurs, et (5.577) le droit sur l'outil des comptes d'achat.
     chrome.permissions.onAdded.addListener(() => {
       transpTick('permission', true).catch(() => {});
       try { if (typeof tiersAccorder === 'function') tiersAccorder().catch(() => {}); } catch (_) {}
@@ -54942,12 +54942,12 @@ async function oasPublierAppris() {
 //     sur l'ONGLET (jamais dicté par la page), fusionnés dans `chrome.storage.local` (§4.9) puis rangés dans
 //     `harvest_{compte VRM}_forme_tiers_{t1|t2}` ;
 //   · aucune requête de notre part vers l'outil, aucun cookie lu, rien écrit chez lui.
-// Phase 2 (5.572, 7 déc.) : les achats et comptes lus par la PAGE, par identité Vinted seulement (`achatsTiersCertains`,
+// Phase 2 (5.577, 7 déc.) : les achats et comptes lus par la PAGE, par identité Vinted seulement (`achatsTiersCertains`,
 // plus bas) — docs/passation/2026-12-07-kops-tout-capter.md. Preuves : audit-achats-outil-tiers.cjs, audit-kops-capte.cjs.
 const TIERS_OUTILS = [
   { code: 't1', motifs: ['https://getkops.com/*', 'https://*.getkops.com/*'], re: /^(?:[a-z0-9-]+\.)*getkops\.com$/ },
   { code: 't2', motifs: ['https://v-tools.com/*', 'https://*.v-tools.com/*'], re: /^(?:[a-z0-9-]+\.)*v-tools\.com$/ },
-  // 5.572 (7 déc.) : l'outil de ses comptes d'achat vit sur ce domaine (pages vues sur ses photos : /inbox, /accounts,
+  // 5.577 (7 déc.) : l'outil de ses comptes d'achat vit sur ce domaine (pages vues sur ses photos : /inbox, /accounts,
   // /purchases). Son API : relevée par la forme et les hôtes « ailleurs » (jamais devinée).
   { code: 't3', motifs: ['https://kops.gg/*', 'https://*.kops.gg/*'], re: /^(?:[a-z0-9-]+\.)*kops\.gg$/ },
 ].filter((o) => !globalThis.VRM_KOPS_SEUL || o.code === 't3');   // 7 déc. : le paquet « VRM Kops » (petite) ne connaît que t3
@@ -54964,7 +54964,7 @@ function tiersApresNomMasque(c) { const sg = String(c).split('?')[0].split('/').
 function tiersOutilDe(hote) { const h = String(hote || '').toLowerCase(); return TIERS_OUTILS.find((o) => o.re.test(h)) || null; }
 const tiersSait = () => { try { return !!(chrome.permissions && chrome.permissions.contains && chrome.scripting && chrome.scripting.registerContentScripts); } catch (_) { return false; } };
 async function tiersPermis() { try { return tiersSait() ? !!(await chrome.permissions.contains({ origins: TIERS_MOTIFS })) : false; } catch (_) { return false; } }
-// 5.572 (7 déc., Julien : « ca doit etre automatique ») : le MODE — 'auto' (PAR DÉFAUT : lecture passive, « Tout lire »
+// 5.577 (7 déc., Julien : « ca doit etre automatique ») : le MODE — 'auto' (PAR DÉFAUT : lecture passive, « Tout lire »
 // seul à chaque visite, relecture de fond toutes les 20 à 40 min), 'ouverture' (seulement quand il ouvre l'outil), 'eteint'
 // (SON choix, rien). Le droit de lire le site reste celui de Chrome, demandé UNE fois et accordé par SON clic (tiers.html) :
 // un droit d'hôte OBLIGATOIRE ajouté par une mise à jour désactiverait l'extension chez lui jusqu'à ce qu'il l'accepte
@@ -54983,7 +54983,7 @@ async function tiersEnregistrer() {
   await chrome.scripting.registerContentScripts([
     { id: 'vrm-tiers-forme', matches: TIERS_MOTIFS, js: ['tiers-forme.js'], runAt: 'document_start', world: 'MAIN', allFrames: false, persistAcrossSessions: true },
     { id: 'vrm-tiers-relais', matches: TIERS_MOTIFS, js: ['tiers-relais.js'], runAt: 'document_start', allFrames: false, persistAcrossSessions: true },
-    // 5.572 (`kopsparcours`) : le parcours « Tout lire » (monde isolé) ; il ne fait rien hors de l'onglet dédié, sauf poser
+    // 5.577 (`kopsparcours`) : le parcours « Tout lire » (monde isolé) ; il ne fait rien hors de l'onglet dédié, sauf poser
     // la pastille « Tout lire » de VRM sur l'outil.
     { id: 'vrm-tiers-parcours', matches: TIERS_MOTIFS, js: ['vrm-ui.js', 'tiers-parcours.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: true },
   ]);
@@ -55039,7 +55039,7 @@ try { chrome.runtime.onInstalled.addListener(() => { tiersAccorder().catch(() =>
 try { if (chrome.permissions && chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
 // Le droit ACCORDÉ : l'écouteur unique de `permissions.onAdded` (bloc des transporteurs) appelle aussi `tiersAccorder`.
 
-// ── 5.572 (7 déc.) : DEMANDER LE DROIT UNE FOIS — il ouvre l'outil, le droit n'est pas donné, le mode n'est pas « éteint »
+// ── 5.577 (7 déc.) : DEMANDER LE DROIT UNE FOIS — il ouvre l'outil, le droit n'est pas donné, le mode n'est pas « éteint »
 // ⇒ UNE notification « Autoriser VRM à lire… » (son clic ouvre tiers.html, où Chrome demande) et le bandeau du panneau.
 // Jamais redemandé par notification ensuite (`vrmTiersDemande`) ; le bandeau reste tant que le droit manque.
 const TIERS_DEMANDE = 'vrmTiersDemande';   // { at } — la notification a été montrée
@@ -55125,7 +55125,7 @@ async function tiersRangerForme(code, o) {
     return r !== false;
   } catch (_) { noterDiag('tiers_forme_ratee'); return false; }
 }
-// ══ 5.572 (7 déc., `kopscapte`) — PHASE 2 : TOUT CAPTER SUR L'OUTIL, PAR LA PAGE ════════════════════════════════════════
+// ══ 5.577 (7 déc., `kopscapte`) — PHASE 2 : TOUT CAPTER SUR L'OUTIL, PAR LA PAGE ════════════════════════════════════════
 // Julien (7 déc.) : « l'extension doit absolument tout capter sur Kops : les comptes connectés à Kops et pas à
 // l'extension, leurs achats, absolument tout » ; « sans être sur Vinted avec l'extension ». Récit, règles et ce qui
 // attend la mesure : docs/passation/2026-12-07-kops-tout-capter.md.
@@ -55178,7 +55178,7 @@ function tiersAchatNet(r, complement = false) {
   if (o.role && o.role !== 'acheteur') delete o.role;
   if (o.source && o.source !== 'page') delete o.source;
   if (o.compte && !RE_TIERS_PSEUDO.test(o.compte)) delete o.compte;
-  // 5.572 (7 déc.) L'état lu sur un CHAMP MACHINE : le code de l'outil (un mot-code) et le code Vinted (3 chiffres).
+  // 5.577 (7 déc.) L'état lu sur un CHAMP MACHINE : le code de l'outil (un mot-code) et le code Vinted (3 chiffres).
   if (o.codeStatut && !/^[A-Za-z][A-Za-z0-9_-]{1,39}$/.test(o.codeStatut)) delete o.codeStatut;
   if (Number.isInteger(r.statutCode) && r.statutCode >= 100 && r.statutCode <= 999) o.statutCode = r.statutCode;
   for (const k of TIERS_DATES) { const t = tiersTexte(r[k], 40); if (t && Number.isFinite(Date.parse(t))) o[k] = new Date(Date.parse(t)).toISOString(); }
@@ -55203,7 +55203,7 @@ function tiersCompteNet(c) {
   const etat = tiersTexte(c.etat, 30);
   return { pseudo, id, etat: etat && !/@/.test(etat) ? etat : '', email: tiersEmail(c.email) };
 }
-// 5.572 (7 déc., Julien : « si email pour dire quoi est relier a quoi ») : l'e-mail DU COMPTE (son compte d'achat, lu
+// 5.577 (7 déc., Julien : « si email pour dire quoi est relier a quoi ») : l'e-mail DU COMPTE (son compte d'achat, lu
 // dans l'objet du compte seulement) est gardé — l'adresse EXACTE, minuscules, sans espace ; jamais un jeton, un mot de
 // passe, une carte, ni l'e-mail d'un tiers (vendeur, acheteur : leurs branches ne sont jamais lues).
 const RE_TIERS_EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/;
@@ -55224,7 +55224,7 @@ function tiersRang(rec) {
 }
 // Fusion de deux enregistrements de la MÊME identité : une case vide ne vide rien ; un statut qui recule ne remplace pas ;
 // un montant SÛR n'est jamais remplacé par un montant incertain (page affichée).
-// 5.572 (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») L'ÉTAT LE PLUS FRAIS GAGNE
+// 5.577 (7 déc., Julien : « que achat annuler en cour etc soit capter que tout soit parfait ») L'ÉTAT LE PLUS FRAIS GAGNE
 // (`etatLuLe`, la date de la LECTURE, la règle de src/kopsEtats.js `plusFrais`) : un achat annulé puis rétabli est remis,
 // « prêt à retirer » devient « livré » ; les champs d'état passent EN BLOC (un vieux groupe ne reste pas collé à un statut
 // neuf). Les dates d'étape ne s'effacent jamais.
@@ -55395,7 +55395,7 @@ async function tiersCompteRendu() {
   for (const [k, o] of Object.entries(tout)) { if (k === 'owner' || !o || typeof o !== 'object') continue; achats += Object.keys(o.achats || {}).length; comptes += Object.keys(o.comptes || {}).length; sans = Math.max(sans, (o.ecartes && o.ecartes['sans-identite']) || 0); }
   return { achats, comptes, sansIdentite: sans };
 }
-// ══ 5.572 (7 déc., `kopsparcours`) — « TOUT LIRE » : LE PARCOURS DE LECTURE, SUR SON BOUTON ═══════════════════════════════
+// ══ 5.577 (7 déc., `kopsparcours`) — « TOUT LIRE » : LE PARCOURS DE LECTURE, SUR SON BOUTON ═══════════════════════════════
 // Julien (7 déc.) : l'extension « pourra cliquer partout et prendre toutes les infos du compte » sur l'outil de ses
 // comptes d'achat. SON bouton « Tout lire » (panneau VRM, ou la pastille VRM posée sur l'outil) ouvre un onglet DÉDIÉ et
 // tiers-parcours.js y parcourt, une page à la fois, au rythme humain (1 à 4 s au hasard) : Comptes (chaque onglet),
@@ -55426,7 +55426,7 @@ async function tiersFinies(code) {
 }
 // L'origine de l'outil t3 (le seul dont les pages ont été vues) : le parcours n'existe que là.
 const TIERS_PARCOURS_ORIGINE = 'https://kops.gg';
-// 5.572 (7 déc., Julien : « ca doit etre automatique ») : le parcours part AUSSI tout seul —
+// 5.577 (7 déc., Julien : « ca doit etre automatique ») : le parcours part AUSSI tout seul —
 //   · 'visite' : il ouvre l'outil (son onglet), UNE fois par visite (son onglet = sa visite), dans un onglet de FOND non
 //     actif qui se referme à la fin ; jamais si un parcours tourne déjà, ni s'il l'a arrêté pendant cette visite, ni moins
 //     de 10 min après un parcours fini ; la reprise repart du point noté ;

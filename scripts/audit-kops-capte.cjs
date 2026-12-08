@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ═══════════════════════════════════════════════════════════════════════════
-// audit-kops-capte — l'extension capte TOUT sur l'outil de ses comptes d'achat (kops.gg), par IDENTITÉ (7 déc., ext. 5.572)
+// audit-kops-capte — l'extension capte TOUT sur l'outil de ses comptes d'achat (kops.gg), par IDENTITÉ (7 déc., ext. 5.577)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (7 déc.) : « l'extension doit absolument tout capter sur Kops … les comptes connectés à Kops et qui ne le sont
 // pas avec l'extension … leurs achats, absolument tout » ; « sans être sur Vinted avec l'extension » ; « ça doit tout

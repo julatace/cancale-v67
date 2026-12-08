@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// LES ACHATS ET COMPTES LUS SUR L'OUTIL DE SES COMPTES D'ACHAT (7 déc., ext. 5.572 `kopscapte`) — module PUR
+// LES ACHATS ET COMPTES LUS SUR L'OUTIL DE SES COMPTES D'ACHAT (7 déc., ext. 5.577 `kopscapte`) — module PUR
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (7 déc.) : « j'ai acheté des comptes Kops… ça doit intégrer les comptes qui sont connectés à Kops et qui ne le
 // sont pas avec l'extension, leurs achats, absolument tout » ; « sans être sur Vinted avec l'extension ».

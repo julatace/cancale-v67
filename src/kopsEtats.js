@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// L'ÉTAT D'UN ACHAT LU SUR L'OUTIL DE SES COMPTES D'ACHAT (7 déc., ext. 5.572 `kopscapte`) — module PUR
+// L'ÉTAT D'UN ACHAT LU SUR L'OUTIL DE SES COMPTES D'ACHAT (7 déc., ext. 5.577 `kopscapte`) — module PUR
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (7 déc.) : « je veux vraiment que achat annuler en cour etc soit capter que tout soit parfait stp ».
 // Chaque achat porte SON état exact, lu sur un CHAMP MACHINE, dans cet ordre :

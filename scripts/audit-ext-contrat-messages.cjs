@@ -45,7 +45,7 @@ for (const f of EMETTEURS) {
     for (const m of s.matchAll(/(?:envoyer6|demanderAuFond|envoyerAuFond|envoyer)\(\s*\{\s*(?:from:\s*'[a-z-]+',\s*)?action:\s*'([A-Za-z0-9]+)'/g)) noter(from, m[1], f);
     // popup.js : `demander('etatConnexion', …)` = l'ACTION. Dans vrm-badge.js, `demander('lancer', …)` de la carte des
     // favoris envoie `{ action: 'favorisCarte', quoi: 'lancer' }` (22 nov., ext. 5.438) : c'est ce couple-là qui est joué.
-    // tiers-parcours.js : `demander('visite')` envoie `{ action: 'tiersParcours', quoi: 'visite' }` (7 déc., ext. 5.572).
+    // tiers-parcours.js : `demander('visite')` envoie `{ action: 'tiersParcours', quoi: 'visite' }` (7 déc., ext. 5.577).
     for (const m of s.matchAll(/\bdemander\(\s*'([A-Za-z0-9]+)'/g)) { if (f === 'vrm-badge.js') { noter(from, 'favorisCarte', f); QUOI_FAVORIS.add(m[1]); } else if (f === 'tiers-parcours.js') { noter(from, 'tiersParcours', f); QUOI_TIERS.add(m[1]); } else noter(from, m[1], f); }
     for (const m of s.matchAll(/action:\s*[^,'}{]{1,60}\?\s*'([A-Za-z0-9]+)'\s*:\s*'([A-Za-z0-9]+)'/g)) { noter(from, m[1], f); noter(from, m[2], f); }
   }

@@ -1,18 +1,18 @@
-# 7 déc. 2026 — Kops : tout capter, par identité (extension 5.572.0)
+# 7 déc. 2026 — Kops : tout capter, par identité (extension 5.577.0)
 
 Julien (7 déc.) : « est-ce que l'extension capte absolument tout sur Kops … Il faut absolument que tout soit parfait,
 irréprochable … intégrer les comptes qui sont connectés à Kops et qui ne le sont pas avec l'extension … dans VRM, leurs
 achats, absolument tout » ; « sans être sur Vinted avec l'extension » ; « ça doit tout lire, même visuellement … pas
 forcément obligé d'exporter » ; « Tout lire » qui clique partout, sauf ce qui écrit.
 
-Branche `claude/kops-tout-capter`. Capacités `kopscapte` et `kopsparcours` (5.572.0). Preuves :
+Branche `claude/kops-tout-capter`. Capacités `kopscapte` et `kopsparcours` (5.577.0). Preuves :
 `scripts/audit-kops-capte.cjs` (fond réel + fausse kops.gg, `--mutations`), `scripts/audit-achats-outil-tiers.cjs`
 (phase 1, mise à jour : 6 motifs, 3 scripts, phase 2 par identité), `scripts/audit-kops-etats.cjs` (états),
 `scripts/audit-paquet-kops.cjs` (la petite « VRM Kops » et le tour entre les deux).
 
 ## Ce que Julien doit faire
 
-1. Installer l'extension **5.572.0** (remplacer le dossier, ⟳ dans CHAQUE Chrome).
+1. Installer l'extension **5.577.0** (remplacer le dossier, ⟳ dans CHAQUE Chrome).
 2. Ouvrir **kops.gg** une fois : Chrome montre la notification « Autorise VRM à lire tes comptes d'achat » (et le
    panneau VRM un bandeau « Autoriser ») → la toucher → **Autoriser**. C'est le SEUL geste, une fois pour toutes.
 3. Ensuite tout est **automatique** (mode « Automatique », réglable dans Paramètres → Achats d'un autre outil →
@@ -103,7 +103,7 @@ vus : la table est celle des codes probables + « ready_for_pickup » (vu dans s
 
 - **UNE source** : `vinted-sync-extension/`. La **grande** (`public/VRM-extension.zip`) garde tout, dont la lecture de
   Kops (droit FACULTATIF, demandé une fois). La **petite** (`public/VRM-Kops.zip`, dossier `VRM-Kops/`, nom « VRM Kops »,
-  numéro `5.572.0.1`, affiché `5.572.0-kops`) est **fabriquée** par `scripts/zip-extension.cjs` →
+  numéro `5.577.0.1`, affiché `5.577.0-kops`) est **fabriquée** par `scripts/zip-extension.cjs` →
   `scripts/_paquet-kops.cjs` : son `background.js` = `globalThis.VRM_KOPS_SEUL = true;` + les déclarations de
   `background.js` dont la lecture de Kops et la connexion ont besoin (tri par dépendances sur l'arbre syntaxique, ordre
   de la source, 201 déclarations, ~98 Ko) + `scripts/extension-kops/kops-fond.js` (remplaçants des fonctions Vinted,
