@@ -30,6 +30,6 @@ export default {
   "ru.rep.voir": "See the {n} possible ones",
   "ru.rep.relie": "Linked: No. {num} follows the new listing",
   "ru.rep.relieSans": "Linked to the new listing",
-  "ru.rep.ecris": "Write No. {vers} on box No. {de}",
+  "ru.rep.ecris": "Write No. {vers} in place of No. {de}",
   "ru.rep.pourquoi": "A similar listing appeared right after, on this account. VRM never links on its own: tap “Yes” if it’s the same item.",
 };
