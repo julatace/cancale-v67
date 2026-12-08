@@ -18,16 +18,16 @@
   .s4-liste { display: flex; flex-direction: column; background: var(--n-carte); border-radius: calc(var(--n-r-carte) + 6px); box-shadow: var(--n-ombre-carte, none); overflow: hidden; margin: 6px 0 12px; }
   .s4-rangee { appearance: none; margin: 0; border: 0; background: none; color: var(--n-encre); font: inherit; text-align: left; cursor: pointer; width: 100%;
     display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; position: relative; min-height: 44px;
-    content-visibility: auto; contain-intrinsic-size: auto 118px; }
+    content-visibility: auto; contain-intrinsic-size: auto 119px; }   /* 12 + 22 + 4 + 20 + 8 + 30 + 8 + 3 + 12 : la hauteur exacte d'une rangée */
   .s4-rangee + .s4-rangee::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--n-trait); }
   .s4-rangee:active { background: var(--n-appui, color-mix(in srgb, currentColor 8%, transparent)); }
   .s4-rangee:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; }
   .s4-rangee-corps { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .s4-rangee-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .s4-rangee-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; height: 22px; line-height: 22px; overflow: hidden; }
   .s4-nom { font: var(--n-t-corps-fort); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .s4-piece { color: var(--n-encre-2); font-weight: 400; }
   .s4-occ { font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; flex: none; }
-  .s4-plaque-ligne { display: flex; margin-top: 4px; min-height: 20px; align-items: center; }
+  .s4-plaque-ligne { display: flex; margin-top: 4px; height: 20px; align-items: center; }
   .s4-vide { font: var(--n-t-second); color: var(--n-encre-3); }
   .s4-bande { display: flex; gap: 4px; margin-top: 8px; align-items: center; height: 30px; }
   .s4-vig { width: 30px; height: 30px; border-radius: 7px; overflow: hidden; flex: none; background: var(--n-squelette, var(--n-carte-2)); }

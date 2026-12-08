@@ -70,11 +70,12 @@ export function ListeRangements({ s, ouvrir, ajouter }) {
                 <span className="s4-occ">{nombre(r.n)}/{nombre(r.t)}</span>
               </span>
               <span className="s4-plaque-ligne">{r.plage ? <span data-s4-plaque=""><Plaque numero={plage(r.plage)}/></span> : <span className="s4-vide">{tr('s4.vide')}</span>}</span>
-              {r.photos.length ? (
-                <span className="s4-bande" aria-hidden="true">
-                  {r.photos.map((p) => <span key={p.cle} className="s4-vig" data-s4-vignette={p.cle} data-s4-sans-photo={p.photo ? undefined : ''}><Photo src={p.photo} cote={30}/></span>)}
-                  {r.reste ? <span className="s4-plus" data-s4-plus-txt="">+{r.reste}</span> : null}
-                </span>) : null}
+              {/* La bande est TOUJOURS là (vide pour un rangement vide) : chaque rangée a la même hauteur, celle que le navigateur
+                  réserve avant de la dessiner (`contain-intrinsic-size`) — rien ne bouge quand elle entre à l'écran. */}
+              <span className="s4-bande" aria-hidden="true">
+                {r.photos.map((p) => <span key={p.cle} className="s4-vig" data-s4-vignette={p.cle} data-s4-sans-photo={p.photo ? undefined : ''}><Photo src={p.photo} cote={30}/></span>)}
+                {r.reste ? <span className="s4-plus" data-s4-plus-txt="">+{r.reste}</span> : null}
+              </span>
               <span className="s4-barre" data-s4-barre={pct} aria-hidden="true"><i style={{ width: pct + '%' }}/></span>
             </span>
             <span className="s4-chevron" data-s4-chevron="" aria-hidden="true">›</span>
