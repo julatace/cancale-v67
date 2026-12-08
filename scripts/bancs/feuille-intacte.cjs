@@ -216,7 +216,9 @@ const arrierePlan = (pg) => pg.evaluate(async () => {
             await fermerTout(pg);
           }
         }
-        const errs = [...o.journal.erreurs];
+        // Sous WebKit, le `goto` du banc (la page relancée avec les N°) COUPE les lectures de l'ancien document, que WebKit
+        // écrit « … due to access control checks » (scripts/bancs/_erreur-coupee.cjs) : ce n'est pas une erreur de l'app.
+        const errs = o.journal.erreurs.filter((x) => !/access control checks|Context is stopped/.test(x));
         dit(!errs.length, `${T} aucune erreur d'app`, errs.join(' | '));
       } finally { await o.ctx.close(); }
     }
