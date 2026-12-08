@@ -41,8 +41,17 @@ ce qui a été ajouté soit entouré en surbrillance ».
   demande la surbrillance avant d'ouvrir l'écran ; la coque monte le composant. `--prouve` : 4 nouvelles mutations
   rouges (cible par titre, cible jamais posée, ligne sans demande, composant pas monté). (4 mutations anciennes du
   fichier sont « introuvables » sur origin/main aussi : textes qui ont changé depuis, pas ce lot.)
-- Banc `scripts/bancs/nouveautes-surbrillance.cjs` (voir le README des bancs) : résultats, rouge sur origin/main et
-  mutation dans la description de la PR.
+- Banc `scripts/bancs/nouveautes-surbrillance.cjs` (README des bancs), joué sur une fusion LOCALE avec la v3
+  (`claude/onglets-contour-actif`, #1863) : **129 OK · 0 KO** sur 390/1512 × sombre/clair × 4 lignes (cible à 2 éléments :
+  Ventes « À envoyer »/« En route » ; à 1 élément : Messages › Favoris « Messages » ; cible absente : Mes comptes, carte
+  « Pas visible ici » ; sans cible : carte sur Aujourd'hui), + `reducedMotion` (17 OK).
+  - **Rouge sur origin/main 7c9e5d007** (`git archive`, banc copié dedans, build de main) : 12 KO (aucune surbrillance,
+    aucune carte, l'id du lot absent).
+  - **Mutation** (build muté : un élément de moins entouré, `l.slice(0, l.length - 1)`) : rouge
+    `S3 entourés = publiés = éléments de la cible (1/1/2)`.
+  - ⚠️ Le harnais `_ux-harnais.cjs` n'applique pas les PATCH de `main` (corps sans `id`) : une page rechargée relit
+    l'ancien `main` et la feuille « Nouveau » peut y revenir — c'est le harnais, pas l'app ; S7 juge donc « vu » rangé
+    (localStorage, la valeur que `save` envoie) et aucune surbrillance revenue.
 
 ## Ce qui n'est pas fait
 - Les ~400 nouveautés plus anciennes n'ont pas de `cible` : leur ligne ouvre l'écran et montre la carte entourée (la
