@@ -202,7 +202,7 @@ export function TetePage({ titre = '', grandTitre = true, titreReduit = false, g
   useTitreReduit(refBarre, refTitre);
   return (
     <>
-      <header className="n-barre-titre" ref={refBarre} data-n-tete="" {...(attrs || {})}>
+      <header className="n-barre-titre" ref={refBarre} data-n-tete="" data-n-titre-reduit={titreReduit ? '' : undefined} {...(attrs || {})}>
         <div className="n-barre-gauche">{gauche}</div>
         <div className="n-barre-centre" aria-hidden={grandTitre || titreReduit ? 'true' : undefined}>{titre}</div>
         <div className="n-barre-droite">{actions}</div>

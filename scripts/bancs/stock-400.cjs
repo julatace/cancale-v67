@@ -278,7 +278,7 @@ async function defiler(pg, tel) {
         const mem = await pg.evaluate(() => { const im = [...document.images]; return { img: im.length, chargees: im.filter((i) => i.complete && i.naturalWidth).length, pixels: Math.round(im.filter((i) => i.complete).reduce((a, i) => a + i.naturalWidth * i.naturalHeight, 0) / 1e6), tas: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null }; }).catch(() => null);
         console.log(`   ${T} : mémoire — ${JSON.stringify(mem)} (images dans la page, chargées, mégapixels décodables, tas JS Mo)`);
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-haut.png`) }).catch(() => {});
-        dit(cls.v === 0 && bouges.length === 0, `${T} : C1 — aucun décalage (CLS, et rangées image par image)`, JSON.stringify({ cls: +cls.v.toFixed(4), cls0: +cls0.toFixed(4), bouges: bouges.slice(0, 3), src: cls.v >= 0.01 ? cls.src : undefined }));
+        dit(cls.v === 0 && bouges.length === 0, `${T} : C1 — aucun décalage (CLS, et rangées image par image)`, JSON.stringify({ cls: +cls.v.toFixed(4), cls0: +cls0.toFixed(4), bouges: bouges.slice(0, 3), src: cls.v > 0 ? cls.src : undefined }));
         dit(d.longues.every((x) => x <= 200) && d.ecartMax <= 200, `${T} : C2 — aucune tâche de plus de 200 ms pendant le défilement`, JSON.stringify({ longues: d.longues, ecartMax: d.ecartMax, fps: d.fps }));
         const q = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
         dit(q.sw <= q.iw, `${T} : C3 — aucun défilement de côté`, JSON.stringify(q));
