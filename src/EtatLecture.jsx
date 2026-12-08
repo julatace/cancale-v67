@@ -62,10 +62,16 @@ function retenirVu(cle, e) {
   try { const m = JSON.parse(localStorage.getItem(CLE_VU) || '{}') || {}; if (e) m[cle] = e; else delete m[cle]; localStorage.setItem(CLE_VU, JSON.stringify(m)); } catch (_) { /* rien */ }
 }
 
+// L'écran de l'onglet a-t-il déjà peint son contenu (sa porte d'attente ouverte) ?
+function ecranMontre() {
+  try { return [...document.querySelectorAll('.vrm-main .vrm-attente[data-attente="pret"], .vrm-main .vrm-attente[data-attente="plafond"]')].some((x) => x.getClientRects().length); } catch (_) { return false; }
+}
+
 export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 'function' ? fetch.bind(globalThis) : null) }) {
   const cleComptes = (Array.isArray(comptes) ? comptes : []).map((c) => c && c.uid).join(',');
   const cleVu = ecran + '|' + cleComptes;
   const [etat, setEtat] = React.useState(() => dernierVu(cleVu) || undefined);
+  const montree = React.useRef(!!etat); montree.current = !!etat;
   React.useEffect(() => {
     let vivant = true;
     const types = TYPES_ECRAN[ecran] || [];
@@ -75,6 +81,9 @@ export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 
       const lusParType = Object.fromEntries(types.map((t, i) => [t, lus[i]]));
       const e = etatEcran({ ecran, comptes, lusParType, captures });
       retenirVu(cleVu, e || null);
+      // Une ligne NOUVELLE qui arrive quand l'écran est déjà montré ne le pousse pas sous le doigt : elle est gardée et dite
+      // à la prochaine ouverture (en tête, dès la première image). Une ligne qui s'en va part tout de suite.
+      if (e && !montree.current && ecranMontre()) return;
       setEtat(e);
     }).catch(() => { if (vivant) setEtat(null); });
     return () => { vivant = false; };

@@ -82,7 +82,7 @@ function sonde() {
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ t: Math.round(e.startTime), v: e.value, src: (e.sources || []).slice(0, 3).map((s) => { const n = s.node; const el = n && (n.nodeType === 1 ? n : n.parentElement); if (!el) return '?'; const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => '[' + a.name + ']').join(''); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + d + ' ' + Math.round(s.previousRect.y) + '→' + Math.round(s.currentRect.y) + ' h' + Math.round(s.previousRect.height) + '→' + Math.round(s.currentRect.height); }) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   const SEL = '.n-groupe,.n-tuile,.n-tuile-paire,.n-tuiles,.n-rangee,.n-heros,.n-carte,.n-faits,.n-fait,.n-graphe,.n-courbe,.n-vignette,.n-segmente,.n-recherche,.n-page-contenu > *,[data-fiche-ligne],section,article,img,h1,h2';
   const nom = (el) => { const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => '[' + a.name + ']').join(''); const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + d + (txt ? ' « ' + txt + ' »' : ''); };
-  const CONTENEURS = 'section.vrm-tache[data-tache], section.vrm-market-space, .n-page-contenu, .vrm-main';
+  const CONTENEURS = 'section.vrm-tache[data-tache], section.vrm-market-space, section.vrm-colis-section[data-colis-hote], .n-page-contenu, .vrm-main';
   const releve = () => {
     const main = document.querySelector('.vrm-main') || document.body; const m = new Map(); const H = innerHeight, W = innerWidth;
     for (const el of main.querySelectorAll(SEL)) {
@@ -96,8 +96,9 @@ function sonde() {
   };
   // L'ENTRÉE VOULUE d'un écran (5 déc., décision de Julien : src/natif/mouvement.js — une montée de 10 px en 220 ms, transform
   // seulement, que `layout-shift` ne compte pas non plus) n'est pas une case qui bouge : tant qu'elle joue, on ne relève rien
-  // (la référence repart à l'image d'après).
-  const entreeJoue = () => { try { return document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.hasAttribute && a.effect.target.hasAttribute('data-vrm-entree')); } catch (_) { return false; } };
+  // (la référence repart à l'image d'après). Même chose pour la cascade `n-revele` des cases qui ARRIVENT (src/natif/Jeu.jsx,
+  // 3 px en 160 ms, transform seulement).
+  const entreeJoue = () => { try { return document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.hasAttribute && (a.effect.target.hasAttribute('data-vrm-entree') || a.animationName === 'n-revele')); } catch (_) { return false; } };
   const tour = () => {
     try {
       if (entreeJoue()) { if (S.cases) S.prec = null; requestAnimationFrame(tour); return; }

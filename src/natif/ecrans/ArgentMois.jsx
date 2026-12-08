@@ -129,7 +129,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
   const [n, u] = vue == null ? [null, ''] : coupe(montant(vue));
   const corps = (<>
     {partiel && valeur != null ? <span className="n-arg-recu-moins">{tr('journee.moins')}</span> : null}
-    <span className="n-arg-recu-n" {...attrsAttente(attenteDe(null, n != null || !!texte, raison), 'valeur')}>{n == null ? (texte || TIRET) : milliers(n)}</span>{u ? <span className="n-arg-recu-u">{u}</span> : null}
+    <span className="n-arg-recu-n" {...attrsAttente(attenteDe(null, n != null || !!texte, raison), 'valeur')}>{n == null ? (texte || TIRET) : milliers(n)}</span>{u ? <span className="n-arg-recu-u">{u}</span> : n == null && !texte ? <span className="n-arg-recu-u" aria-hidden="true" data-arg-unite-place="">{'\u00a0'}</span> : null}
     {onClick ? <span className="n-arg-l-chev n-arg-grand-chev" aria-hidden="true"/> : null}
   </>);
   const props = { 'data-arg-montant': '', 'data-arg-grand': '', 'data-n-vide': n == null && !texte ? '1' : undefined, 'data-arg-grand-v': cents(valeur), 'data-arg-grand-partiel': partiel && valeur != null ? '1' : undefined, ...(attrs || {}) };
@@ -202,7 +202,8 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
         {(() => {
           // (5 déc., Argent lisible) L'écart au MÊME MOMENT du mois d'avant (src/argentComparaison.js) ; pas comparable ⇒ rien.
           const cmp = venduAvant ? comparerMois({ v: vv, partiel: !!(vendu && vendu.partiel) }, venduAvant) : null;
-          if (!cmp) return null;
+          // (8 déc., cases-fixes) Tant que le mois n'est pas lu, la ligne de l'écart garde sa place (elle arrivait avec le chiffre : +26 px).
+          if (!cmp) return vv == null ? <p className="n-arg-compare-mois" aria-hidden="true" data-arg-comparaison-place="">{'\u00a0'}</p> : null;
           const moisAvant = venduAvant.long || '';
           return <p className="n-arg-compare-mois" data-arg-comparaison={String(cmp.pct)} data-arg-comparaison-mois={cmp.cle} data-arg-comparaison-avant={String(Math.round(Number(venduAvant.v) * 100))} data-arg-comparaison-moins={cmp.auMoins ? '1' : undefined} data-sens={cmp.hausse ? 'hausse' : cmp.baisse ? 'baisse' : 'egal'}>
             {tr(cmp.auMoins ? 'arq.vsMoisMoins' : 'arq.vsMois', { pct: textePct(cmp.pct), mois: moisAvant })}</p>;
