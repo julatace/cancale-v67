@@ -280,7 +280,7 @@ export function ArgentAVenirEcran({ A, porteMonnaie = null, recu = null, Feuille
     );
   })();
   return (
-    <Feuille onClose={onClose} maxWidth={640} z={9100} titre={tr('avenir.titre')} className="vrm-av sb-feuille vg-av" data-argent-a-venir-ecran="" aria-label={tr('avenir.titre')}>
+    <Feuille onClose={onClose} maxWidth={640} z={9100} titre={tr('avenir.titre')} className="sb-feuille vg-av" data-argent-a-venir-ecran="" aria-label={tr('avenir.titre')}>
       <div className="vrm-av-corps">{corps}</div>
     </Feuille>
   );
