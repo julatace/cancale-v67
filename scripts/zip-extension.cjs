@@ -182,6 +182,16 @@ try {
     fs.rmSync(sortie, { force: true });
     execFileSync('zip', ['-qrX', sortie, 'VRM-extension'], { cwd: tmp });
     console.log('✓', path.relative(racine, sortie));
+    // 7 déc. (« fait une intermediaire ») : la PETITE, « VRM Kops », fabriquée depuis la MÊME source (scripts/_paquet-kops.cjs) ;
+    // un seul dossier `VRM-Kops/`.
+    const { fabriquerPetite } = require('./_paquet-kops.cjs');
+    const dk = path.join(tmp, 'VRM-Kops'); fs.mkdirSync(dk);
+    for (const [nom, contenu] of Object.entries(fabriquerPetite(src))) fs.writeFileSync(path.join(dk, nom), contenu);
+    preparerArchive(dk);
+    const sortieK = path.join(racine, 'public', 'VRM-Kops.zip');
+    fs.rmSync(sortieK, { force: true });
+    execFileSync('zip', ['-qrX', sortieK, 'VRM-Kops'], { cwd: tmp });
+    console.log('✓', path.relative(racine, sortieK), '(la petite : VRM Kops)');
   }
   if (store) {
     fs.rmSync(store, { force: true });

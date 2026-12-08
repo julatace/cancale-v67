@@ -4,7 +4,7 @@
 //  Julien : « l'onglet ouvert par VRM n'est pas bloqué, je veux que ce soit le cas ». Le VRAI script que le fond pose
 //  dans l'onglet de travail (`marquerOngletTravail`, extrait de background.js tel quel) sur une FAUSSE page vinted.fr,
 //  avec vrm-ui.js (les textes). On juge, à la souris (1512) et au doigt (390) :
-//   V1. le voile couvre tout l'écran : « VRM travaille dans cet onglet — ne le ferme pas » et UN bouton « Tout arrêter » ;
+//   V1. le voile couvre tout l'écran : « Cet onglet exécute vos tâches » et UN bouton « Tout arrêter » ;
 //   V2. les gestes de la PERSONNE (souris, clavier, molette, doigt) n'atteignent plus la page ;
 //   V3. les gestes de VRM (évènements non `isTrusted`, comme le formulaire) passent toujours ; un fetch de la page part ;
 //   V4. « Tout arrêter » envoie la même demande que l'écran plein (`vrm-action` · `arreter`) ;
@@ -55,7 +55,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
       const L = () => pg.evaluate(() => { const h = document.getElementById('vrm-travail'); const o = h && h.shadowRoot; const v = o && o.querySelector('[data-voile-travail]'); const b = v ? v.getBoundingClientRect() : null;
         return { n: document.querySelectorAll('#vrm-travail').length, vis: !!(h && !h.hidden && getComputedStyle(h).display !== 'none'), w: b ? Math.round(b.width) : 0, h: b ? Math.round(b.height) : 0, titre: o && o.querySelector('[data-titre]') ? o.querySelector('[data-titre]').textContent : '', bouton: o && o.querySelector('[data-arreter]') ? o.querySelector('[data-arreter]').textContent : '', boutonH: o && o.querySelector('[data-arreter]') ? Math.round(o.querySelector('[data-arreter]').getBoundingClientRect().height) : 0, raison: o && o.querySelector('[data-raison]') ? o.querySelector('[data-raison]').textContent : '', clics: window.__clics, touches: window.__touches, defil: Math.round(scrollY), titrePage: document.title, envoyes: window.__envoyes }; });
       let a = await L();
-      dit(a.n === 1 && a.vis && a.w >= o.largeur - 1 && a.h >= o.hauteur - 1 && /VRM travaille dans cet onglet — ne le ferme pas/.test(a.titre) && a.bouton === 'Tout arrêter' && a.boutonH >= 44 && /^VRM · onglet de travail/.test(a.titrePage), `${o.T} : un seul voile plein écran, « VRM travaille dans cet onglet — ne le ferme pas », UN bouton « Tout arrêter » (≥ 44 px), titre de l’onglet`, JSON.stringify(a));
+      dit(a.n === 1 && a.vis && a.w >= o.largeur - 1 && a.h >= o.hauteur - 1 && /Cet onglet exécute vos tâches/.test(a.titre) && a.bouton === 'Tout arrêter' && a.boutonH >= 44 && /^VRM · onglet de travail/.test(a.titrePage), `${o.T} : un seul voile plein écran, « Cet onglet exécute vos tâches », UN bouton « Tout arrêter » (≥ 44 px), titre de l’onglet`, JSON.stringify(a));
       await pg.screenshot({ path: path.join(SORTIE, o.T.replace(' ', '-') + '-voile.png') });
       // V2 : la personne
       const box = await pg.evaluate(() => { const b = document.getElementById('cible').getBoundingClientRect(); return { x: b.left + 20, y: b.top + 20 }; });
