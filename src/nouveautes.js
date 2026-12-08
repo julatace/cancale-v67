@@ -36,6 +36,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'onglets-v3', date: '2026-12-08', titre: 'Les onglets prennent le dessin validé', phrase: 'Pilules à contour, barre du haut nette, rien ne bouge.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « le moins de phrases possible », « que des boutons sinon ») Les consignes deviennent des boutons.
   { id: 'moins-de-phrases', date: '2026-12-08', titre: 'Moins de phrases, plus de boutons', phrase: 'Les explications sont sous « Pourquoi ? ».', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
+  { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,
   //  « les nouvelles infos qu'elle capte en surbrillance », « je mets arrêter, l'onglet ne part pas ».
   { id: 'ext-579-panneau-libre', date: '2026-12-08', titre: 'Extension : le nouveau en surbrillance', phrase: 'Panneau libre pendant une tâche ; Arrêter ferme l’onglet de travail.', tab: 'adistance', pour: 'tous', mode: 'tous' },
@@ -76,6 +78,9 @@ export const NOUVEAUTES = Object.freeze([
   // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
   // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
   { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (7 déc., Administration lot 3, Julien : « je veux absolument tout ») api/_lib/admin-tableau.js + src/composants/AdminActivite.jsx
+  // + le résumé et la recherche d'AdminComptes : activité, garde de l'extension, santé, départs, communauté, quotas — propriétaire seul.
+  { id: 'admin-tout', date: '2026-12-07', titre: 'Administration : tout ce qui se passe', phrase: 'Ventes, rétention, extensions, captchas, incidents et recherche des comptes.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   // (1er déc., compte-tout-supprimer) docs/passation/2026-12-01-compte-tout-supprimer.md : un compte Vinted effacé en entier, N° et compta gardés.
   { id: 'compte-tout-supprimer', date: '2026-12-07', titre: 'Tout supprimer pour un compte Vinted', phrase: 'Deux étapes, une copie avant ; tes N° et ta compta restent.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),

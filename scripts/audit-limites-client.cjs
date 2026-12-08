@@ -33,8 +33,8 @@ const CRON = 'api/ship-reminders.js';
 const ORDRE = 'api/_lib/ordre-stable.js';
 
 const MUTATIONS = {
-  'temps du vendeur non borné': [[LIB, 'if (!(tempsVendeurMs > 0) || !Number.isFinite(tempsVendeurMs)) return travail;', 'return travail;']],
-  'reporté noté « fait »': [[LIB, "if (r === REPORTE) { reportes.push(o); bilans.push({ owner: o, reporte: true, raison: 'temps-vendeur', ms: maintenant() - t0 }); continue; }", "if (r === REPORTE) { reportes.push(o); faits.push(o); continue; }"]],
+  'temps du vendeur non borné': [[LIB, 'if (!(tempsVendeurMs > 0) || !Number.isFinite(tempsVendeurMs)) return { course: travail, travail };', 'return { course: travail, travail };']],
+  'reporté noté « fait »': [[LIB, "if (r === REPORTE) { reportes.push(o); bilans.push({ owner: o, reporte: true, raison: 'temps-vendeur', ms: maintenant() - t0 });", "if (r === REPORTE) { reportes.push(o); faits.push(o);"]],
   'cron sans borne par vendeur': [[CRON, 'tempsVendeurMs: Number(process.env.VRM_CRON_VENDEUR_MS)', 'tempsVendeurMs0: Number(process.env.VRM_CRON_VENDEUR_MS)']],
   '416 à la frontière = panne': [[ORDRE, 'return !!m && Number(m[1]) === debut;', 'return false;']],
   'widget sans débit': [['api/widget.js', "{ const d = prendreDebit('widget', owner); if (!d.ok) return refuserTropVite(res, d); }", '']],
@@ -93,15 +93,17 @@ else {
     vrai(!r2.coupe && lot2.dejaFaits === 9 && b2.length === 1 && b2[0].owner === gros && !b2[0].reporte && !b2[0].erreur, 'C4 relancé : le gros est repris, aucun petit refait', JSON.stringify({ dejaFaits: lot2.dejaFaits, traites: lot2.traites, reportes: lot2.reportes }));
 
     // ── W1-W2 : widget à la frontière exacte de 1 000 lignes ────────────────
+    // (8 déc.) Les ventes sont datées de la dernière heure : le widget ne lit plus que celles du MOIS
+    // (`reqVentesEmailWidget`, api/widget.js, 7 déc.) ; datées d'il y a 40 jours et plus, aucune n'était lue,
+    // la frontière des 1 000 lignes n'était plus jamais atteinte (mutation « 416 à la frontière » restée verte).
     const ventesWidget = async (n) => {
       const W = creerBase({ vendeurs: 1, gabarit: fabriquer({ comptes: 1 }) });
       preparer(W);
       const g = await semer(W);
-      for (let i = 0; i < n; i++) W.poser(W.owners[0], `email_sale_${String(i).padStart(6, '0')}`, { type: 'vente', designation: 'Paire ' + i, prix: 40, account: 'vendeur_1', receivedAt: new Date(Date.now() - (i + 40) * 864e5).toISOString() });
-      // preparer() est branché une fois pour le processus : la base servie est celle de `B`
-      // ⇒ on sert W en remplaçant le gestionnaire.
-      const avant = B.repondre; B.repondre = W.repondre.bind(W);
-      try { return await appeler(W, 'widget', { query: { k: g.jetonWidget(0) } }, 'widget'); } finally { B.repondre = avant; }
+      for (let i = 0; i < n; i++) W.poser(W.owners[0], `email_sale_${String(i).padStart(6, '0')}`, { type: 'vente', designation: 'Paire ' + i, prix: 40, account: 'vendeur_1', receivedAt: new Date(Date.now() - (i + 1) * 1000).toISOString() });
+      // (8 déc.) `preparer(W)` fait passer `fetch` à W (charge/_routes.cjs, 7 déc.) : on rend la main à `B`
+      // après, sinon la suite (D1-D3) parle à W, où les vendeurs de `B` n'existent pas (401 « cle invalide »).
+      try { return await appeler(W, 'widget', { query: { k: g.jetonWidget(0) } }, 'widget'); } finally { preparer(B); }
     };
     const w1000 = await ventesWidget(1000);
     vrai(w1000.code === 200, 'W1 widget : 1 000 e-mails de vente (frontière exacte) ⇒ 200, pas « base injoignable »', `${w1000.code} ${JSON.stringify(w1000.corps).slice(0, 80)}`);

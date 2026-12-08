@@ -2868,3 +2868,38 @@ publiée seule (et la ligne « 🔎 403 … » est dans l'activité du panneau, 
 ## Ligne de CLAUDE.md §9 déplacée telle quelle le 8 déc. (taille du fichier)
 
 - **7 déc. · Favoris COMME VINTEX, ext. 5.568.0** (« tout comme Vintex, juste le délai aléatoire » ; remplace l'onglet épinglé et les 8–20 s) : SON onglet adopté, suite et écarts de Vintex, refus 403 noté · `historique-favoris-messages.md` · geste : installer 5.568.0.
+## 8 déc. 2026 — Plusieurs messages aux favoris, au hasard ; puces de variables ; aperçu réel (ext. 5.582.0, `modelestirage` ; branche `claude/messages-modeles`)
+### La demande (Julien, 8 déc.)
+« je veux que les messages soient mieux personnalisables » — deux choix : (1) plusieurs modèles (2 à 5), un tiré au hasard à chaque
+envoi, jamais le même deux fois de suite ; (2) sous la case, des boutons qui insèrent une variable au curseur (pseudo, article,
+taille, marque, prix, remise, prix de l'offre) et l'aperçu VRAI du message pour son premier favori.
+### Ce qui existait (mesuré avant de toucher)
+- Le moteur (5.417, `favorisperso2`, `choisirMessageFavori`, bloc `<favoris-perso-regle>`) tirait déjà au hasard parmi les versions
+  « 1 article » (`vinted_bleam.comptes[uid].favMessages.un`, ligne `vrm_reglages_auto`, 8 au plus), sans la dernière de l'acheteur
+  puis du compte. Le PANNEAU de l'extension avait l'éditeur (versions, puces, aperçu). L'APP n'avait AUCUN éditeur (Messages →
+  Favoris ne montre que le pilote ; `AutresVersions` était déclaré, jamais rendu).
+- **Défaut trouvé** : le chemin « neutre » (pseudo, marque ou taille pas sus — TOUJOURS le cas de la page de la demande, qui ne dit
+  pas le pseudo) tirait sans regarder la dernière version : sur 1000 envois à 3 modèles, **316 fois le même deux fois de suite**.
+  Et une marque inconnue retirait aussi le pseudo pourtant lu (« Bonjour, … » au lieu de « Bonjour marie_75, … »).
+### Ce qui est fait
+- **Moteur** (src/favorisPerso.js, recopié par `audit-favoris-perso --recopie`) : `fpTirerVersion`, UN tirage pour les deux chemins
+  (jamais la dernière de l'acheteur, puis du compte ; une seule possible ⇒ elle) ; `neutre` ne retire QUE la variable pas sue.
+- **`lotAvant`** (bloc `<reglages-auto-ligne>`, recopié) : une première écriture depuis l'app (aucune version « lot ») garde son message
+  lot de « comme Bleam » (rangé dans l'extension seule) — le moteur le prend tant qu'aucune version « lot » n'est écrite ; le panneau le
+  montre comme sa version « lot » (fpInit) et l'écrit à l'enregistrement.
+- **App** : Messages → Favoris → bouton « Messages » (`src/favorisPilote/ModelesFavoris.jsx`) — modèles numérotés (1 à 8), × pour
+  retirer, « + Message », 7 puces qui insèrent la variable AU CURSEUR (sélection remplacée, curseur gardé après), aperçu par la chaîne
+  de l'envoi sur le 1er favori de l'aperçu (marque et taille ajoutées à `apercu.tous` par IDENTITÉ d'annonce, `ficheDressing` dans
+  `api/_lib/favoris-carte.js`) ; « Enregistrer » éteint tant qu'un modèle est faux (mot qui fait bannir, variable inconnue, aucun modèle
+  sûr). Règle pure `src/favorisModeles.js` ; écriture `src/favorisModelesLigne.js` : la copie d'avant `vrm_favoris_reglages_{uid}`
+  (comme le panneau, son offre gardée) puis `favMessages` en comparer-échanger sur `rev` (lot, règles, réserve gardés).
+- **Migration À LA LECTURE** : sans modèle écrit, ses textes d'avant (message + variantes) sont les modèles 1, 2… (ids `a1`… : ses
+  statistiques et « jamais deux fois de suite » suivent) ; textes d'avant pas lus ⇒ « — », rien d'enregistrable.
+### Preuves
+- `scripts/audit-favoris-modeles.cjs` : la VRAIE règle de background.js, 1000 envois × 3 modèles (pseudo lu, sans pseudo, marque
+  inconnue, même acheteur, textes d'avant) : tous partent, jamais deux fois de suite ; 1 modèle part toujours ; règle de l'app.
+  **8 rouges sur origin/main** (316 répétitions) ; `--prouve` : 10 mutations rouges.
+- `scripts/bancs/favoris-modeles.cjs` (390 tactile clair et sombre, 1512) : migration, puce au curseur, sélection remplacée, aperçu
+  (42, 99 €), sans offre ⇒ « Ne part pas pour lui », marque retirée comme à l'envoi, enregistrement (ligne + copie).
+### Geste de Julien
+Installer 5.582.0 (le tirage « neutre » corrigé vit dans l'extension) ; Messages → Favoris → « Messages ».
