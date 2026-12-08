@@ -4,8 +4,9 @@ require('./_porte-banc.cjs');
 //  Julien (capture iPhone, 390 pt) : « Regarde c'est pas ouf et ne mets pas le logo en haut de la caméra » —
 //  la vidéo dans une boîte étroite entourée de noir, des coins plus larges que la vidéo, une phrase dessus.
 //
-//  Une FAUSSE caméra (la caméra de test de Chromium nourrie d'une vidéo écrite ici : une table, une étiquette, des barres),
-//  vrai `dist/`, 390 × 844 tactile, clair et sombre. Aucune donnée réelle. Exige (data-* et boîtes mesurées) :
+//  Une FAUSSE caméra (un flux de `canvas.captureStream` rendu par `getUserMedia` : une table, une étiquette, des
+//  barres — le même chemin sous WebKit, le moteur de l'iPhone, et sous Chromium), vrai `dist/`, iPhone 390 × 844
+//  tactile, clair et sombre. Aucune donnée réelle. Exige (data-* et boîtes mesurées) :
 //   P1 la vidéo couvre TOUT l'écran, ET l'image qu'elle montre aussi : sa boîte a le rapport de l'image (aucune
 //      bande, même si `object-fit` n'est pas appliqué) — caméra portrait (iPhone 720 × 1280) et paysage (1280 × 720) ;
 //   P2 UNE fenêtre de lecture, centrée, en paysage (plus large que haute) ;
@@ -13,12 +14,18 @@ require('./_porte-banc.cjs');
 //      `drawImage` sur la vidéo, lecteur WebAssembly) : ±3 px ;
 //   P4 aucun logo, aucune image, aucun titre au-dessus de la caméra (tête : la croix seule) ;
 //   P5 mots visibles ≤ 6 ; P6 chaque bouton ≥ 44 px ; P7 lampe absente ⇒ aucun bouton lampe ; lampe et zoom
-//      présents ⇒ leurs ronds, l'actif ENFONCÉ (aria-pressed), jamais une bulle blanche pleine ;
-//   P8 un code lu et trouvé ⇒ une vibration courte et la fenêtre qui s'allume (`data-scan-r-flash`).
+//      présents ⇒ leurs pilules ;
+//   P8 un code lu et trouvé ⇒ une vibration courte et la fenêtre qui s'allume (`data-scan-r-flash`) ;
+//   P9 « Contour actif » (Julien) : chaque pilule inactive est un CONTOUR (fond presque transparent, filet visible),
+//      l'active (aria-pressed) est REMPLIE d'encre opaque ;
+//   P10 la croix : en haut à droite, entière à l'écran, rien par-dessus, et la toucher ferme ;
+//   P11 les zones sûres : la tête suit `safe-area-inset-top`, le bas `safe-area-inset-bottom` (règle lue dans le CSSOM).
+//  Moteur : `NAVIGATEUR=webkit` (l'iPhone ; la CI, job « Bancs sous WebKit ») ou Chromium (défaut, ce conteneur
+//  ne peut pas télécharger WebKit).
 //  Lancer : BANC_DIST=<dist> node scripts/bancs/scanner-plein-ecran.cjs ; SHOTS=<dossier> pour les captures.
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path');
-const fs = require('fs'), http = require('http'), os = require('os');
+const fs = require('fs'), http = require('http');
 let PW;
 try { PW = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright')); }
 catch (_) { PW = require('playwright'); }
@@ -47,21 +54,10 @@ srv.listen(PORT);
 const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: iso(MS) }];
 const FICHES = { it124: { numero: '124', title: 'Nike Dunk Low panda', accountId: '111' } };
 
-// La fausse caméra : la VRAIE caméra de test de Chromium nourrie d'une vidéo Y4M écrite ici (une table, une étiquette
-// blanche, des barres noires), en portrait (l'iPhone) ou en paysage. Dans la page : la piste dit les capacités voulues
-// (lampe, zoom) ; chaque découpe de la vidéo par le lecteur (`createImageBitmap`, `drawImage`) est notée.
-function videoY4m(cw, ch, fichier) {
-  const Y = Buffer.alloc(cw * ch);
-  for (let y = 0; y < ch; y++) Y.fill(Math.round(95 - 45 * (y / ch)), y * cw, (y + 1) * cw);
-  const ew = Math.round(Math.min(cw, ch) * 0.6), eh = Math.round(ew * 0.62), ex = (cw - ew) >> 1, ey = (ch - eh) >> 1;
-  for (let y = ey; y < ey + eh; y++) Y.fill(240, y * cw + ex, y * cw + ex + ew);
-  let x = ex + Math.round(ew * 0.08), k = 7; const by = ey + Math.round(eh * 0.3), bh = Math.round(eh * 0.4);
-  while (x < ex + ew * 0.92) { const w = 2 + (k % 4) * 2; for (let y = by; y < by + bh; y++) Y.fill(24, y * cw + x, y * cw + x + w); x += w + 2 + ((k * 3) % 5); k = (k * 13 + 5) % 97; }
-  const UV = Buffer.alloc((cw / 2) * (ch / 2), 128);
-  const im = Buffer.concat([Buffer.from('FRAME\n'), Y, UV, UV]);
-  fs.writeFileSync(fichier, Buffer.concat([Buffer.from(`YUV4MPEG2 W${cw} H${ch} F10:1 Ip A1:1 C420jpeg\n`), im, im]));
-}
-function camera({ lampe, zoom, detecteur, rafale }) {
+// La fausse caméra : `getUserMedia` rend le flux d'un canvas (une table, une étiquette blanche, des barres noires),
+// en portrait (l'iPhone) ou en paysage — le même chemin sous WebKit et sous Chromium. La piste dit les capacités
+// voulues (lampe, zoom) ; chaque découpe de la vidéo par le lecteur (`createImageBitmap`, `drawImage`) est notée.
+function camera({ cw, ch, lampe, zoom, detecteur, rafale }) {
   if (rafale) { try { localStorage.setItem('vrm_scan_rafale', '1'); } catch (_) {} }
   window.__decoupes = []; window.__vibre = [];
   try { navigator.vibrate = (m) => { window.__vibre.push(m); return true; }; } catch (_) {}
@@ -74,18 +70,38 @@ function camera({ lampe, zoom, detecteur, rafale }) {
   if (cib) window.createImageBitmap = function (src, ...a) { if (estVideo(src) && a.length >= 4) window.__decoupes.push({ sx: a[0], sy: a[1], sw: a[2], sh: a[3], W: src.videoWidth, H: src.videoHeight }); return cib.call(this, src, ...a); };
   const di = CanvasRenderingContext2D.prototype.drawImage;
   CanvasRenderingContext2D.prototype.drawImage = function (src, ...a) { if (estVideo(src) && a.length >= 8) window.__decoupes.push({ sx: a[0], sy: a[1], sw: a[2], sh: a[3], W: src.videoWidth, H: src.videoHeight }); return di.call(this, src, ...a); };
+  // Le flux : un canvas redessiné 10 fois par seconde (un flux de canvas n'émet que quand il change).
+  let toile = null, tic = 0;
+  const peindre = () => {
+    const c = toile.getContext('2d');
+    const g = c.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, '#5f5f5f'); g.addColorStop(1, '#323232');
+    c.fillStyle = g; c.fillRect(0, 0, cw, ch);
+    const ew = Math.round(Math.min(cw, ch) * 0.6), eh = Math.round(ew * 0.62), ex = (cw - ew) >> 1, ey = (ch - eh) >> 1;
+    c.fillStyle = '#f0f0f0'; c.fillRect(ex, ey, ew, eh);
+    c.fillStyle = '#181818';
+    let x = ex + Math.round(ew * 0.08), k = 7; const by = ey + Math.round(eh * 0.3), bh = Math.round(eh * 0.4);
+    while (x < ex + ew * 0.92) { const w = 2 + (k % 4) * 2; c.fillRect(x, by, w, bh); x += w + 2 + ((k * 3) % 5); k = (k * 13 + 5) % 97; }
+    c.fillStyle = (tic++ % 2) ? '#323233' : '#323232'; c.fillRect(0, ch - 2, 2, 2);   // un pixel qui change : une image neuve
+  };
+  const flux = () => {
+    if (!toile) { toile = document.createElement('canvas'); toile.width = cw; toile.height = ch; peindre(); setInterval(peindre, 100); }
+    return toile.captureStream(10);
+  };
+  const md = navigator.mediaDevices || {};
+  if (!navigator.mediaDevices) { try { Object.defineProperty(navigator, 'mediaDevices', { value: md, configurable: true }); } catch (_) {} }
+  md.getUserMedia = async (k) => { if (!k || !k.video) throw new DOMException('pas de vidéo', 'NotFoundError'); return flux(); };
+  md.enumerateDevices = async () => [{ kind: 'videoinput', deviceId: 'banc', label: 'Caméra du banc', groupId: 'banc' }];
   const caps = {}; if (lampe) caps.torch = true; if (zoom) caps.zoom = { min: 1, max: 5, step: 0.1 };
   const reg = { zoom: 1, torch: false };
   const P = MediaStreamTrack.prototype;
   const gc0 = P.getCapabilities, gs0 = P.getSettings, ac0 = P.applyConstraints;
-  P.getCapabilities = function () { const c = gc0 ? gc0.call(this) : {}; const o = { ...c }; delete o.torch; delete o.zoom; return this.kind === 'video' ? { ...o, ...caps } : c; };
-  P.getSettings = function () { const s = gs0.call(this); return this.kind === 'video' && zoom ? { ...s, zoom: reg.zoom } : s; };
-  P.applyConstraints = async function (k) { const a = (k && k.advanced && k.advanced[0]) || {}; if (this.kind === 'video' && ('zoom' in a || 'torch' in a)) { if ('zoom' in a) reg.zoom = a.zoom; if ('torch' in a) reg.torch = a.torch; return; } return ac0.call(this, k); };
+  P.getCapabilities = function () { const c = gc0 ? (() => { try { return gc0.call(this); } catch (_) { return {}; } })() : {}; const o = { ...c }; delete o.torch; delete o.zoom; return this.kind === 'video' ? { ...o, ...caps } : c; };
+  P.getSettings = function () { const s = gs0 ? (() => { try { return gs0.call(this); } catch (_) { return {}; } })() : {}; return this.kind === 'video' ? { ...s, width: cw, height: ch, ...(zoom ? { zoom: reg.zoom } : {}), ...(lampe ? { torch: reg.torch } : {}) } : s; };
+  P.applyConstraints = async function (k) { const a = (k && k.advanced && k.advanced[0]) || {}; if (this.kind === 'video' && ('zoom' in a || 'torch' in a)) { if ('zoom' in a) reg.zoom = a.zoom; if ('torch' in a) reg.torch = a.torch; return; } try { return await ac0.call(this, k); } catch (_) { return undefined; } };
 }
 
 async function ouvrir(b, sombre, cam) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await ctx.grantPermissions(['camera'], { origin: `http://localhost:${PORT}` }).catch(() => {});
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript(({ sombre: s, fiches }) => {
@@ -138,11 +154,19 @@ const mesure = (pg) => pg.evaluate(() => {
   const mots = txt.join(' ').split(/\s+/).filter((w) => /\p{L}/u.test(w));
   // Au-dessus de la caméra : tout élément visible (hors la fenêtre, ses coins et la vidéo) dont la boîte est dans le premier quart.
   const dessus = [...s.querySelectorAll('img, svg image, picture, [class*="logo" i], [data-logo], h1, h2')].filter(visible).map((e) => e.tagName + '.' + String(e.className).slice(0, 30));
-  const boutons = [...s.querySelectorAll('button, input, a[href]')].filter(visible).map((e) => { const r = e.getBoundingClientRect(); return { q: e.getAttribute('aria-label') || e.textContent.trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height), actif: e.getAttribute('aria-pressed'), fond: getComputedStyle(e).backgroundColor, lampe: e.hasAttribute('data-scan-r-lampe'), zoom: e.hasAttribute('data-scan-r-zoom') }; });
+  const boutons = [...s.querySelectorAll('button, input, a[href]')].filter(visible).map((e) => { const r = e.getBoundingClientRect(); return { q: e.getAttribute('aria-label') || e.textContent.trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height), actif: e.getAttribute('aria-pressed'), fond: getComputedStyle(e).backgroundColor, bord: getComputedStyle(e).borderTopColor, bordL: parseFloat(getComputedStyle(e).borderTopWidth) || 0, pilule: !!e.closest('.vrm-rtv-outils') && (e.classList.contains('vrm-rtv-rond') || e.classList.contains('vrm-rtv-touche')), lampe: e.hasAttribute('data-scan-r-lampe'), zoom: e.hasAttribute('data-scan-r-zoom') }; });
   // Les éléments au-dessus du scanner, hors de lui (un logo de l'app posé par-dessus).
   const pts = [[vw / 2, 30], [40, 30], [vw - 40, 30], [vw / 2, 70], [vw / 2, vh / 2]];
   const etrangers = pts.map(([x, y]) => document.elementFromPoint(x, y)).filter((e) => e && !s.contains(e)).map((e) => e.tagName + '.' + String(e.className).slice(0, 30));
-  return { vw, vh, rv: { l: rv.left, t: rv.top, r: rv.right, b: rv.bottom, w: rv.width, h: rv.height }, W, H, fit, cont, rf: rf && { l: rf.left, t: rf.top, w: rf.width, h: rf.height }, mots, dessus, boutons, etrangers, zone: s.getAttribute('data-scan-r-zone') };
+  // La croix : sa boîte, et ce qui est touché en son centre.
+  const x = s.querySelector('[data-scan-r-fermer]'); const rx = x ? x.getBoundingClientRect() : null;
+  const auCentre = rx ? document.elementFromPoint(rx.left + rx.width / 2, rx.top + rx.height / 2) : null;
+  const croix = rx && { l: rx.left, t: rx.top, r: rx.right, b: rx.bottom, w: rx.width, h: rx.height, dessus: !!(auCentre && x.contains(auCentre)) };
+  // Les zones sûres, lues dans les règles du CSS (env() n'a pas de valeur hors d'un iPhone : on lit la règle).
+  const regles = []; for (const f of document.styleSheets) { let rs; try { rs = f.cssRules; } catch (_) { continue; } const tour = (l) => { for (const r of l) { if (r.cssRules && !r.selectorText) tour(r.cssRules); else if (r.selectorText) regles.push(r); } }; tour(rs); }
+  const sur = (sel, mot) => regles.some((r) => r.selectorText.split(',').map((t) => t.trim()).includes(sel) && r.style.cssText.includes(mot));
+  const zonesSures = { haut: sur('.vrm-rtv-tete', 'safe-area-inset-top'), droite: sur('.vrm-rtv-tete', 'safe-area-inset-right'), bas: sur('.vrm-rtv-bas', 'safe-area-inset-bottom') };
+  return { croix, zonesSures, vw, vh, rv: { l: rv.left, t: rv.top, r: rv.right, b: rv.bottom, w: rv.width, h: rv.height }, W, H, fit, cont, rf: rf && { l: rf.left, t: rf.top, w: rf.width, h: rf.height }, mots, dessus, boutons, etrangers, zone: s.getAttribute('data-scan-r-zone') };
 });
 
 const verifier = async (pg, nom, attenduLampe) => {
@@ -174,24 +198,37 @@ const verifier = async (pg, nom, attenduLampe) => {
   dit(m.boutons.length > 0 && m.boutons.every((x) => x.w >= 44 && x.h >= 44), `${nom} P6 : chaque bouton ≥ 44 px`, JSON.stringify(m.boutons.filter((x) => x.w < 44 || x.h < 44)));
   const lampe = m.boutons.filter((x) => x.lampe).length;
   dit(attenduLampe ? lampe === 1 : lampe === 0, `${nom} P7 : bouton lampe ${attenduLampe ? 'présent (lampe sue)' : 'absent (pas de lampe)'}`, JSON.stringify(m.boutons.map((x) => x.q)));
+  const c = m.croix;
+  dit(!!c && c.l >= 0 && c.t >= 0 && c.r <= m.vw && c.b <= m.vh && c.l > m.vw / 2 && c.t < m.vh * 0.15 && c.w >= 44 && c.h >= 44 && c.dessus, `${nom} P10 : la croix en haut à droite, entière, ≥ 44 px, rien par-dessus`, JSON.stringify(c));
+  dit(m.zonesSures.haut && m.zonesSures.bas && m.zonesSures.droite, `${nom} P11 : la tête suit la zone sûre du haut (et de droite), le bas celle du bas`, JSON.stringify(m.zonesSures));
+  contourActif(m, nom);
   return m;
 };
-const clair = (c) => { const x = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c || ''); if (!x) return false; const a = x[4] == null ? 1 : Number(x[4]); return a > 0.7 && (Number(x[1]) + Number(x[2]) + Number(x[3])) / 3 > 215; };
+const rgba = (c) => { const x = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c || ''); if (!x) return null; return { r: +x[1], g: +x[2], b: +x[3], a: x[4] == null ? 1 : +x[4] }; };
+// P9 « Contour actif » : les pilules (ronds et « Taper le n° ») — inactive = contour (fond ≤ 25 % d'opacité, filet
+// ≥ 1 px à ≥ 40 %), active = remplie d'encre (fond ≥ 90 %, différent du fond des inactives).
+const contourActif = (m, nom) => {
+  const pil = m.boutons.filter((x) => x.pilule);
+  const ina = pil.filter((x) => x.actif !== 'true'), act = pil.filter((x) => x.actif === 'true');
+  const contour = (x) => { const f = rgba(x.fond), b = rgba(x.bord); return f && b && f.a <= 0.25 && x.bordL >= 1 && b.a >= 0.4; };
+  dit(ina.length > 0 && ina.every(contour), `${nom} P9 : chaque pilule inactive est un contour`, JSON.stringify(ina.filter((x) => !contour(x))));
+  if (act.length) {
+    const plein = (x) => { const f = rgba(x.fond); return f && f.a >= 0.9; };
+    dit(act.every(plein), `${nom} P9 : l’active est remplie d’encre (opaque)`, JSON.stringify(act));
+  }
+};
 
 async function scene(nom, sombre, cam, fn) {
   if (!SCENES.includes(nom[0])) return;
   console.log(`\n— ${nom}`);
-  const fichier = path.join(os.tmpdir(), `banc-scan-plein-${process.pid}-${nom[0]}.y4m`);
-  videoY4m(cam.cw, cam.ch, fichier);
-  const b = await lancer(PW, { executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--autoplay-policy=no-user-gesture-required',
-    '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${fichier}`] });
+  const b = await lancer(PW, { executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--autoplay-policy=no-user-gesture-required'] });
   try {
     const o = await ouvrir(b, sombre, cam);
     await essaie(nom, () => fn(o));
     dit(o.errs.length === 0, `${nom} : aucune erreur d’app`, o.errs.join(' | ').slice(0, 300));
     await o.ctx.close();
   } catch (e) { dit(false, nom, String(e.message || e).slice(0, 300)); }
-  finally { await b.close(); try { fs.unlinkSync(fichier); } catch (_) {} }
+  finally { await b.close(); }
 }
 const shot = async (pg, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, n + '.png'), timeout: 20000 }).catch((e) => console.log('  (capture ratée : ' + String(e.message).slice(0, 300) + ')')); } };
 
@@ -202,6 +239,9 @@ const shot = async (pg, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: tr
     await scene('A · 390 sombre · caméra portrait, sans lampe', true, { cw: 720, ch: 1280, lampe: false, zoom: false }, async ({ pg }) => {
       await verifier(pg, 'A', false);
       await shot(pg, 'scanner-390-sombre');
+      await pg.tap('[data-scan-r-fermer]');
+      const ferme = await pg.waitForFunction(() => !document.querySelector('[data-scan-r]'), null, { timeout: 5000 }).then(() => true, () => false);
+      dit(ferme, 'A P10 : toucher la croix ferme le scanner');
     });
     // B — caméra PAYSAGE (1280 × 720), lampe et zoom, clair : les ronds enfoncés, jamais une bulle blanche.
     await scene('B · 390 clair · caméra paysage, lampe et zoom', false, { cw: 1280, ch: 720, lampe: true, zoom: true }, async ({ pg }) => {
@@ -209,10 +249,11 @@ const shot = async (pg, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: tr
       await shot(pg, 'scanner-390-clair');
       const z = await pg.$('[data-scan-r-zoom]');
       dit(!!z, 'B P7 : le zoom présent (la caméra en a un)');
-      if (await pg.$('[data-scan-r-lampe]')) { await pg.tap('[data-scan-r-lampe]'); await pg.waitForTimeout(300); }
+      if (await pg.$('[data-scan-r-lampe]')) { await pg.tap('[data-scan-r-lampe]', { force: true }); await pg.waitForTimeout(400); }
       const m = await mesure(pg);
-      const actifs = m.boutons.filter((x) => x.actif === 'true');
-      dit(actifs.length >= 1 && actifs.every((x) => !clair(x.fond)), 'B P7 : l’actif est enfoncé (aria-pressed), pas une bulle blanche pleine', JSON.stringify(actifs));
+      const lampeB = m.boutons.find((x) => x.lampe);
+      dit(!!lampeB && lampeB.actif === 'true', 'B P7 : la lampe touchée est active (aria-pressed)', JSON.stringify(lampeB));
+      contourActif(m, 'B (lampe allumée)');
       await shot(pg, 'scanner-390-clair-lampe');
     });
     // C — un code lu et trouvé (la paire N°124), en rafale (rien ne s'ouvre seul : la capture voit l'éclair) : vibration courte, la fenêtre s'allume.

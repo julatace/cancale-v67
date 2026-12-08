@@ -27,11 +27,15 @@
   /* (8 déc.) L'accent sur la caméra (toujours sombre, clair comme sombre) : l'ardoise claire de VRM, pour la fenêtre
      qui s'allume au code trouvé. */
   --rtv-accent: #C9D6E3;
-  /* (8 déc., Julien : « simples et beaux », le style du bouton « compacter la session » de Claude) : des pilules
-     CALMES — fond à peine teinté, filet fin, texte adouci, aucune ombre, aucun aplat blanc. */
-  --rtv-rond: rgb(255 255 255 / .10);
-  --rtv-rond-bord: rgb(255 255 255 / .20);
-  --rtv-rond-texte: rgb(255 255 255 / .86);
+  /* (8 déc., Julien : « c'est pas ouf » ; son style « Contour actif ») : des pilules CALMES — un CONTOUR fin sur la
+     caméra (fond presque transparent, juste un voile pour lire sur une image claire), aucune ombre ; l'ACTIVE est
+     REMPLIE À L'ENCRE. La caméra est toujours sombre : l'encre y est celle du mode sombre (#F4F4F5, texte #15171A),
+     comme le bouton plein de VRM en sombre (src/natif/finitions.css). */
+  --rtv-rond: rgb(0 0 0 / .16);
+  --rtv-rond-bord: rgb(255 255 255 / .62);
+  --rtv-rond-texte: #FFFFFF;
+  --rtv-encre-cam: #F4F4F5;
+  --rtv-sur-encre-cam: #15171A;
   position: fixed; inset: 0; z-index: 18000;
   display: flex; flex-direction: column;
   background: #000; color: var(--rtv-clair);
@@ -61,14 +65,13 @@
 /* La tête : la croix seule (aucun titre, aucun logo sur la caméra — Julien, 8 déc.). */
 .vrm-rtv-tete { position: relative; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 12px;
   padding: calc(env(safe-area-inset-top, 0px) + 10px) calc(env(safe-area-inset-right, 0px) + 16px) 8px calc(env(safe-area-inset-left, 0px) + 16px); }
-/* Les ronds : la même pilule calme, ronde (croix, rafale, lampe, zoom). Actif = ENFONCÉ (creux, un peu plus clair) +
-   la diode dessous — jamais une bulle blanche pleine qui ressemblerait au geste principal. */
-.vrm-rtv-rond { position: relative; width: 46px; height: 46px; flex: none; border-radius: 999px; border: 1px solid var(--rtv-rond-bord); display: inline-grid; place-items: center;
+/* Les ronds : la même pilule à contour, ronde (croix, rafale, lampe, zoom) ; l'actif rempli à l'encre (« Contour actif »). */
+.vrm-rtv-rond { position: relative; width: 46px; height: 46px; flex: none; border-radius: 999px !important; border: 1.5px solid var(--rtv-rond-bord); display: inline-grid; place-items: center;
   background: var(--rtv-rond); color: var(--rtv-rond-texte); cursor: pointer; padding: 0;
   -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); transition: transform .12s ease, background .2s ease, box-shadow .2s ease; }
 .vrm-rtv-rond:active { transform: scale(.94); }
-.vrm-rtv-rond.is-actif { background: rgb(255 255 255 / .20); border-color: rgb(255 255 255 / .34); color: var(--rtv-clair); box-shadow: inset 0 1px 3px rgb(0 0 0 / .35); }
-.vrm-rtv-rond.is-actif::after { content: ''; position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 999px; background: var(--rtv-clair); box-shadow: 0 0 6px rgb(255 255 255 / .9); }
+/* L'actif (rafale, lampe, 2×) : rempli à l'encre, le contour de la même encre — un seul coup d'œil suffit. */
+.vrm-rtv-rond.is-actif { background: var(--rtv-encre-cam); border-color: var(--rtv-encre-cam); color: var(--rtv-sur-encre-cam); box-shadow: none; }
 .vrm-rtv-rond:focus-visible, .vrm-rtv-touche:focus-visible, .vrm-rtv-plein:focus-visible, .vrm-rtv-lien:focus-visible, .vrm-rtv-rangee:focus-visible { outline: 2px solid #F4F4F5; outline-offset: 2px; }
 
 /* LA FENÊTRE DE LECTURE (8 déc.) : un rectangle en paysage (la forme d'un code-barres), posé en pixels par
@@ -112,7 +115,7 @@
 .vrm-rtv-touche { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border-radius: 999px; cursor: pointer;
   font: inherit; font-size: 15px; font-weight: 600; border: 1px solid var(--rtv-filet); background: var(--rtv-porcelaine-2); color: var(--rtv-encre); transition: transform .12s ease; }
 .vrm-rtv-touche:active { transform: scale(.97); }
-.vrm-rtv-touche.is-verre { min-height: 46px; padding: 0 18px 0 15px; gap: 8px; font-size: 15px; font-weight: 500; letter-spacing: -0.005em; border-color: var(--rtv-rond-bord); background: var(--rtv-rond); color: var(--rtv-rond-texte); box-shadow: none; -webkit-backdrop-filter: saturate(140%) blur(16px); backdrop-filter: saturate(140%) blur(16px); }
+.vrm-rtv-touche.is-verre { min-height: 46px; padding: 0 18px 0 15px; gap: 8px; font-size: 15px; font-weight: 500; letter-spacing: -0.005em; border-radius: 999px !important; border-width: 1.5px; border-color: var(--rtv-rond-bord); background: var(--rtv-rond); color: var(--rtv-rond-texte); box-shadow: none; -webkit-backdrop-filter: saturate(140%) blur(16px); backdrop-filter: saturate(140%) blur(16px); }
 .vrm-rtv-touche.is-verre svg { width: 18px; height: 18px; opacity: .9; }
 .vrm-rtv-saisie { flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; padding: 6px; border-radius: 999px; border: 1px solid var(--rtv-verre-bord);
   background: var(--rtv-verre); -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); }
