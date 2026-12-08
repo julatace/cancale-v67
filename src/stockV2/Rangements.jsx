@@ -216,7 +216,7 @@ export function RangementOuvert({ s, m, vise, fermer, personnaliser, triNum }) {
         return (
           <div key={p.cle} className="s4-paquet" data-s4-paquet={p.cle} data-s4-paquet-ouvert={ouvert ? '1' : '0'} data-s4-nums={nums.length ? tete : ''}>
             <button type="button" className="n-s4b s4-paquet-tete" aria-expanded={ouvert ? 'true' : 'false'} aria-controls={idCorps} data-s4-paquet-bouton={p.cle} onClick={() => basculer(p.cle)}>
-              <span className="s4-paquet-titre"><b>{tete}</b> · {tr(portant ? 's4.barre' : 's4.etage', { r: p.r + 1 })}</span>
+              <span className="s4-paquet-titre"><b>{tete}</b>{forme === 'carton' ? null : <> · {tr(portant ? 's4.barre' : 's4.etage', { r: p.r + 1 })}</>}</span>
               <span className="s4-paquet-n">{arts.length}/{p.places.length}</span>
               <span className="s4-paquet-chevron" aria-hidden="true">{Icon ? <Icon name={ouvert ? 'chevronHaut' : 'chevronBas'} size={16}/> : null}</span>
             </button>

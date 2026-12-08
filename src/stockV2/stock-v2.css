@@ -271,6 +271,9 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-case { position: relative; display: grid; grid-template-columns: repeat(var(--et-w, 2), minmax(0, 1fr)); gap: 4px; padding: 4px; margin: -4px;
     border-radius: 15px; box-shadow: inset 0 0 0 1px var(--n-trait); background: var(--n-carte-2); }
   .et-case > .et-place { min-width: 0; }
+  /* (8 déc., lot stock-400) Une case qui tient plus de 4 places (un carton de 20) : elle prend la planche ENTIÈRE et ses places passent
+     à la ligne, à la mesure des autres — elle ne déborde plus du meuble à 390 px (le banc stock-400 en a trouvé une coupée). */
+  .et-defile[data-et-large] .et-case[data-et-ligne] { grid-column: 1 / -1 !important; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); }
   .et-place.is-reste { background: var(--n-carte); border-radius: 12px; }
   .et-place.is-reste .et-creux { inset: 5px; opacity: 1; }
   /* Un meuble élargi par ses cases partagées prend toute la largeur à l'ordinateur (il ne cache pas ses dernières places). */

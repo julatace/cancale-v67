@@ -360,8 +360,8 @@ async function defiler(pg, tel) {
         dit(R.length === base.meubles.length && ecarts.length === 0, `${T} : R — une rangée par rangement : occupé/places, plaque min–max, SON DÉBUT DESSINÉ dans l'ordre de ses places (portant : tringle, crochets ; étagère : paires posées sur la planche ; carton : une boîte), un petit N° sous chaque paire, les libres en pointillés à LEUR place, « +N » places, ≤ 127 px`,
           JSON.stringify({ n: R.length, attendu: base.meubles.length, ecarts: ecarts.slice(0, 2).map((z) => ({ pb: z.pb, a: z.a, vu: R.find((y) => y.id === z.a.id) })) }));
         if (SHOT) { // la liste avec un portant, les étagères et le carton à l'écran (le dernier portant en haut)
-          const dp = base.meubles.filter((m) => m.type === 'portant').slice(-1)[0];
-          if (dp) { await pg.evaluate((id) => { const e = document.querySelector(`[data-s4-rangement="${id}"]`); if (e) scrollTo(0, scrollY + e.getBoundingClientRect().top - 110); }, dp.id); await pg.waitForTimeout(1500);
+          const dp = base.meubles.find((m) => m.type === 'etagere');
+          if (dp) { await pg.evaluate((id) => { const e = document.querySelector(`[data-s4-rangement="${id}"]`); if (e) e.scrollIntoView({ block: 'center' }); }, dp.id); await pg.waitForTimeout(2000);
             await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-formes.png`) }).catch(() => {}); await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(200); }
         }
         // T · les tuiles

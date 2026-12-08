@@ -723,7 +723,7 @@ function Etagere({ s, statut }) {
               const reste = [];
               for (let j = arts.length; j < tient; j++) reste.push(<button key={'r' + j} type="button" className="et-place is-reste" data-et-reste={id} data-et-cintre-libre={portant ? '' : undefined} aria-label={tr('cap.placeLibre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherPlaceLibre(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>);
               places.push(
-                <div key={id} className="et-case" data-et-place={id} data-et-multi={arts.length} data-et-places={tient} style={{ gridColumn: 'span ' + w, '--et-w': w }} role="group"
+                <div key={id} className="et-case" data-et-place={id} data-et-multi={arts.length} data-et-places={tient} data-et-ligne={w > 4 ? '' : undefined} style={{ gridColumn: 'span ' + w, '--et-w': w }} role="group"
                   aria-label={tr('cap.case', { r: r + 1, c: k + 1, n: arts.length, t: tient })}>
                   {arts.map((a, j) => <React.Fragment key={a.cle || j}>{article(a, { 'data-et-article': a.cle }, ou, () => s.toucherArticle(m.id, i, a.cle))}</React.Fragment>)}
                   {reste}
