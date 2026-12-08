@@ -201,6 +201,7 @@ function creerBase({ vendeurs = 10, gabarit = null, cleService = 'cle-service-ba
     return f;
   }
 
+  const tableAdresses = [];
   function lireTable(table, params, quiOwner, service) {
     const ownerFiltre = params.filter(([k]) => k === 'owner').map(([, v]) => v);
     let cibles;
@@ -216,6 +217,10 @@ function creerBase({ vendeurs = 10, gabarit = null, cleService = 'cle-service-ba
     } else if (table === 'vinted_accounts') {
       const os = cibles || owners;
       for (const o of os) { if (!setOwners.has(o)) continue; const c = couches.get(o); const ret = c && c.get('__comptes_retires'); for (const a of comptesGabarit) if (!(ret && ret.data.includes(a.vinted_user_id))) L.push({ ...a, owner: o }); const plus = c && c.get('__comptes_en_plus'); if (plus) for (const a of plus.data) L.push({ ...a, owner: o }); }   // (11 nov., limites-client) les comptes d'un vendeur plus gros que le gabarit
+    } else if (table === 'email_adresses') {
+      // (7 déc., banc des milliers) La table indexée de la migration 055 (adresse, owner, prouvee) : clé de service seule.
+      if (!service) return [];
+      L = tableAdresses.filter((r) => !cibles || cibles.includes(r.owner)).map((r) => ({ ...r }));
     } else if (table === 'abonnements') {
       const os = cibles || owners;
       for (const o of os) if (setOwners.has(o)) L.push(abonnements.get(o) || { owner: o, statut: 'actif', client_stripe: null, abonnement_stripe: null, fin_periode: null, annule_fin_periode: false, mode_test: true, evenement_ts: null, impaye_depuis: null });
@@ -228,6 +233,57 @@ function creerBase({ vendeurs = 10, gabarit = null, cleService = 'cle-service-ba
     }
     L.sort((a, b) => (a.owner === b.owner ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : (String(a.owner) < String(b.owner) ? -1 : 1)));
     return L;
+  }
+
+  // Le balayage par fenêtre : les filtres sur les lignes du GABARIT sont les mêmes pour tous les vendeurs (même
+  // contenu, seul l'owner change) — évalués une fois, mémorisés ; chaque vendeur n'ajoute que SA couche.
+  const memoFiltre = new Map();
+  let gabaritTrie = null;
+  function filtresLigne(params) {
+    const f = params.filter(([k]) => !['select', 'order', 'limit', 'offset', 'on_conflict', 'columns', 'owner'].includes(k));
+    const passe = (r) => f.every(([k, v]) => ((k === 'or' || k === 'and' || k === 'not.or' || k === 'not.and') ? cond(r, `${k}${v}`) : test(r, k, v)));
+    passe.cle = JSON.stringify(f);
+    return passe;
+  }
+  function lignesOwnerTriees(o, passe, tmpl) {
+    const c = couches.get(o);
+    const out = [];
+    for (const r of tmpl) if (!(c && c.has(r.id))) out.push(vue(o, r));
+    if (c) { let ajout = false; for (const [, r] of c) if (r && passe(r)) { out.push(r); ajout = true; } if (ajout) out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)); }
+    return out;
+  }
+  function lireGlobalFenetre(params, rg, sp) {
+    const passe = filtresLigne(params);
+    if (!gabaritTrie) gabaritTrie = [...lignesGabarit].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    if (!memoFiltre.has(passe.cle)) memoFiltre.set(passe.cle, gabaritTrie.filter((r) => passe(vue(NEUTRE, r))));
+    const tmpl = memoFiltre.get(passe.cle);
+    const ids = new Set(tmpl.map((r) => r.id));
+    // Les propriétaires hors vendeurs (neutre…), puis les vendeurs, dans l'ordre de `owner`.
+    const autres = new Map();
+    for (const r of neutre.values()) if (passe(r)) { if (!autres.has(r.owner)) autres.set(r.owner, []); autres.get(r.owner).push(r); }
+    const tous = [...new Set([...owners, ...autres.keys()])].sort();
+    const compte = (o) => {
+      if (autres.has(o)) return autres.get(o).length;
+      const c = couches.get(o); if (!c) return tmpl.length;
+      let n = tmpl.length; for (const [id, r] of c) { const dansT = ids.has(id); if (dansT) n--; if (r && passe(r)) n++; } return n;
+    };
+    const nb = tous.map(compte); const total = nb.reduce((a, x) => a + x, 0);
+    let from = 0, to = Math.min(total, 1000) - 1;
+    const m = /^(\d+)-(\d+)$/.exec(rg || '');
+    if (m) { from = +m[1]; to = Math.min(+m[2], from + 999, total - 1); }
+    const off = sp.get('offset'); if (off) from = +off;
+    const lim = sp.get('limit'); if (lim) to = Math.min(to, from + +lim - 1);
+    if (from > 0 && from >= total && total > 0) return { status: 416, body: { message: 'range' }, headers: { 'content-range': `*/${total}` } };
+    const page = []; let pos = 0;
+    for (let i = 0; i < tous.length && pos <= to; i++) {
+      if (pos + nb[i] <= from) { pos += nb[i]; continue; }
+      const L = autres.has(tous[i]) ? autres.get(tous[i]).slice().sort((a, b) => (a.id < b.id ? -1 : 1)) : lignesOwnerTriees(tous[i], passe, tmpl);
+      for (const r of L) { if (pos >= from && pos <= to) page.push(r); pos++; }
+    }
+    const select = sp.get('select');
+    const body = page.map((r) => projeter(r, select));
+    compteurs.lignesSortiesMax = Math.max(compteurs.lignesSortiesMax, body.length);
+    return { status: rg ? 206 : 200, body, headers: { 'content-range': page.length ? `${from}-${from + page.length - 1}/${total}` : `*/${total}` } };
   }
 
   function ecrire(table, methode, params, corps, quiOwner, service, prefer) {
@@ -313,6 +369,12 @@ function creerBase({ vendeurs = 10, gabarit = null, cleService = 'cle-service-ba
       return { status: 200, body: [] };
     }
     const table = mt[1];
+    // (7 déc., banc des milliers) Un BALAYAGE de toute la table (clé de service, sans `owner=eq.`) à 2 000 ou
+    // 5 000 vendeurs ne se matérialise plus en entier (N × 20 000 lignes) : la page demandée est rendue,
+    // le total compté, avec le même ordre (owner, id) et les mêmes filtres que `lireTable`.
+    if ((methode === 'GET' || methode === 'HEAD') && table === 'app_data' && qui.service && !params.some(([k, v]) => k === 'owner' && /^eq\./.test(v))) {
+      return lireGlobalFenetre(params, req.headers.range, u.searchParams);
+    }
     if (methode === 'GET' || methode === 'HEAD') {
       const L = lireTable(table, params, qui.owner, qui.service);
       const total = L.length;
@@ -343,6 +405,7 @@ function creerBase({ vendeurs = 10, gabarit = null, cleService = 'cle-service-ba
     journaliser: (oui) => { journal = oui ? [] : null; },
     journal: () => journal,
     remettre() { Object.assign(compteurs, { requetes: 0, lectures: 0, ecritures: 0, octetsSortis: 0, octetsEntres: 0, parFamille: {}, parVendeur: {}, parRoute: {}, erreurs: 0, lignesSortiesMax: 0 }); if (journal) journal = []; },
+    poserAdresse(adresse, owner, prouvee) { tableAdresses.push({ adresse, owner, prouvee: prouvee === true }); },
     poser(owner, id, data) { const l = { id, owner, data, updated_at: new Date().toISOString() }; if (owner === NEUTRE || !setOwners.has(owner)) neutre.set(owner + '|' + id, l); else couche(owner).set(id, l); },
     ligne(owner, id) { const L = lignesDe(owner, Object.assign((x) => x === id, { cle: 'eq.' + id })); return L[0] || null; },
     lignes(owner) { return lignesDe(owner, null); },
