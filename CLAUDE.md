@@ -483,6 +483,7 @@ sans la fonction.
 - **8 déc. · Scanner plein écran** (« c'est pas ouf », « pas le logo en haut ») : caméra bord à bord, fenêtre = zone lue, croix seule, 3 mots, pilules v3 « Contour actif » (34/44 px) · `historique-interface-stock.md` · banc `scanner-plein-ecran` (WebKit) · geste : aucun.
 - **7 déc. · E-mails « dégradés » les 4-5 déc. : vrai refus, pas un retard général** : 3 e-mails iCloud refusés 24 h, le reste < 1 min ; sonde sans faux « ok », script : signature de Gmail · `2026-12-07-emails-sonde.md` · geste : recoller `gmail-forwarder.gs`.
 - **7 déc. · CI plus rapide, rien retiré** : tests `*.cjs` de Parcours critiques 4 à la fois (job 25–30 → 18 min), bancs Chromium rééquilibrés · `2026-12-07-ci-rapide.md` · geste : aucun.
+- **7 déc. · Conseils Supabase + coûts à 1 000/3 000/10 000** : 057 (anon n'exécute plus 8 fonctions ; `famille` garde son conseil, voulu) · `2026-12-07-couts-limites.md` · geste : essai puis 057, Auth en %, Vercel Pro.
 - **7 déc. · Ventes « À envoyer » : une vente que SA transaction relue dit partie sort** (liste périmée, 404) ; glisser net, « N° à poser » · `historique-interface-stock.md` · geste : aucun.
 - **7 déc. · Stock : les portants dessinés en portants** (« les portants sont mal représentés ») : tringle par barre, montants, socle, chaque article PENDU sur un cintre avec SON N° (plusieurs par case, dans l'ordre), cintres vides = places libres, « 6/8 » par barre, dans Meubles ET l'étagère en photos ; vue seule (`src/stockV2/MeubleDessin.jsx` `Portant`, banc `stock-portants`). Le Stock 3D (`RoomPlan`) n'est rendu nulle part. Geste : aucun.
 - **7 déc. · Codes de retrait : par point relais, puis transporteur** (Achats, mode relais ; point inconnu en dernier) — `grouperParPointTransporteur`, banc `retrait-tri-point`. Geste : aucun.
@@ -493,7 +494,6 @@ sans la fonction.
 - **7 déc. · Republier comme Vintex, ext. 5.576.0** : requêtes de la page par défaut, options et délais de Vintex au hasard · `2026-12-07-republier-vintex.md` · geste : installer 5.576.0.
 - **7 déc. · Éditer les annonces comme Vintex, ext. 5.575.0** : titre, description, prix, taille, en place par les requêtes de la page · `2026-12-07-modifier-annonce-vintex.md` · geste : installer 5.569.0.
 - **7 déc. · Annonces disparues → Republiée ?** (suggestion, relié seulement sur son Oui) · PR #1847 · geste : aucun.
-- **7 déc. · Téléphone : moins de texte** : phrase répétée une fois, « Relier un achat » en icône, panneau sous « Pourquoi ? » · `historique-interface-stock.md` · geste : installer 5.574.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
