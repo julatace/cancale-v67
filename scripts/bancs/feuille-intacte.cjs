@@ -76,8 +76,14 @@ const FEUILLES = [
 
 const ouvrirF = (pg, f) => pg.evaluate((ev) => window.dispatchEvent(new CustomEvent(ev, { detail: {} })), f.ev);
 const fermerTout = async (pg) => { for (let i = 0; i < 4; i++) { if (!(await pg.$('[data-feuille]'))) return; await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(350); } };
-const attendre = async (pg, f) => { await pg.waitForSelector(f.sel, { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(900); };   // 320 ms d'entrée + marge
-const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `${nom}.png`) }); };
+// Ouverte = la feuille du dessus est là ET ses animations sont finies (jamais un délai fixe seul : §6.5) ; 4 s au plus.
+const attendre = async (pg, f) => {
+  await pg.waitForSelector(f.sel, { timeout: 8000 }).catch(() => {});
+  await pg.waitForFunction((sel) => { const t = [...document.querySelectorAll(sel)]; const F = t[t.length - 1]; return !!F && (!F.getAnimations || F.getAnimations().every((a) => a.playState !== 'running')); }, f.sel, { timeout: 4000, polling: 50 }).catch(() => {});
+  await pg.waitForTimeout(450);   // la transition CSS de la Feuille native (getAnimations la compte aussi) et un rendu
+};
+// Une capture ratée (le navigateur du banc qui tombe sous la charge) est DITE, jamais un arrêt du banc.
+const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); try { await pg.screenshot({ path: path.join(SHOTS, `${nom}.png`) }); } catch (e) { console.log(`⚠️ capture ${nom} ratée : ${String(e.message || e).split('\n')[0].slice(0, 120)}`); } };
 
 // La forme RENDUE de la feuille du dessus.
 const mesurer = (pg, sel) => pg.evaluate((sel) => {
