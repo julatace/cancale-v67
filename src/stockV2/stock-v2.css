@@ -235,7 +235,12 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-defile { overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -4px; padding: 0 4px; }
   .et-planches { display: grid; gap: 12px; min-width: min-content; }
   .et-etage { display: grid; grid-template-columns: repeat(var(--et-cols, 1), minmax(64px, 1fr)); gap: 8px; padding-bottom: 8px; border-bottom: 5px solid var(--et-planche); border-radius: 0 0 3px 3px; }
-  .et-defile[data-et-large] .et-etage { grid-template-columns: repeat(var(--et-cols, 1), 76px); }
+  /* (8 déc., lot stock-400 — capture de Julien : la 5e colonne coupée, sa plaque N° rognée) Plus de défilement de côté : jusqu'à 5
+     places la planche se partage (chaque place ≥ 44 px à 390 px) ; au-delà, les places passent à la ligne sous la MÊME tringle,
+     toutes de la même largeur (`auto-fill` : les mêmes colonnes d'une barre à l'autre). */
+  .et-etage { grid-template-columns: repeat(var(--et-cols, 1), minmax(0, 1fr)); }
+  .et-defile[data-et-large] .et-planches { min-width: 0; }
+  .et-defile[data-et-large] .et-etage { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); }
 
   /* Une place : la photo carrée, la plaque en bas à gauche, le mot du statut en haut à gauche. */
   .et-place { position: relative; display: block; aspect-ratio: 1 / 1; min-width: 44px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit;

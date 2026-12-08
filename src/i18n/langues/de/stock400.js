@@ -27,5 +27,7 @@ export default {
   },
   "s4.voir": "Ansehen",
   "s4.fermer": "Schließen",
-  "s4.qdn": "Lager: deine Lagerplätze auf einen Blick"
+  "s4.qdn": "Lager: deine Lagerplätze auf einen Blick",
+  "s4.horsFiltre": "Belegt · andere Seite",
+  "s4.aSortir": "Verkauft · rausholen"
 };

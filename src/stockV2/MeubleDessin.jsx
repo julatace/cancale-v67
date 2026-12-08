@@ -88,7 +88,7 @@ function Portant({ m, info, mode, vise, ici, arrivee, onCase, refCase, attrs }) 
             <span key={(a.cle || a.num) + ':' + j} className="sm-cintre" data-sm-cintre={String(a.num)} data-etat={etat || undefined} data-notee={a.notee ? '' : undefined}>
               <span className="sm-crochet" aria-hidden="true"/>
               <span className="sm-habit" data-teinte={teinteCarton(reg, a.num)}>
-                <span className="sm-etiq"><span className="sm-n" style={{ '--sm-len': Math.max(2, String(a.num).length) }}>{String(a.num)}</span></span>
+                {a.hors ? null : <span className="sm-etiq"><span className="sm-n" style={{ '--sm-len': Math.max(2, String(a.num).length) }}>{String(a.num)}</span></span>}
               </span>
               {etat === 'vendue' ? <span className="sm-sortir" data-sm-a-sortir="" aria-hidden="true">{tr('stp.aSortir')}</span> : null}
             </span>);
@@ -160,7 +160,7 @@ export default function MeubleDessin({ m, info, mode = 'loin', vise = null, ici 
       const k = String(m.id) + ':' + i;
       const estVise = vise === i, estIci = ici === i, estArrivee = !!(o && arrivee && o.cle === arrivee);
       const etat = o ? (o.double ? 'doublon' : o.etat || '') : '';
-      const libelle = o ? tr('sm.case.prise', { num: String(o.num), r: r + 1, c: c + 1 }) + (o.articles && o.articles.length > 1 ? ' · ' + tr('cap.etAutres', { nums: o.articles.slice(1).map((a) => 'N°' + a.num).join(', ') }) : '') + (etat === 'vendue' ? ' · ' + tr('sm.case.vendue') : etat === 'plusenligne' ? ' · ' + tr('sm.case.plusEnLigne') : etat === 'doublon' ? ' · ' + tr('sm.case.double') : '')
+      const libelle = o && o.hors ? tr('s4.horsFiltre') : o ? tr('sm.case.prise', { num: String(o.num), r: r + 1, c: c + 1 }) + (o.articles && o.articles.length > 1 ? ' · ' + tr('cap.etAutres', { nums: o.articles.slice(1).map((a) => 'N°' + a.num).join(', ') }) : '') + (etat === 'vendue' ? ' · ' + tr('sm.case.vendue') : etat === 'plusenligne' ? ' · ' + tr('sm.case.plusEnLigne') : etat === 'doublon' ? ' · ' + tr('sm.case.double') : '')
         : tr('sm.case.libre', { r: r + 1, c: c + 1 });
       // (1er déc., lot etagere-plusieurs) Une case qui porte PLUSIEURS articles : le premier dessiné, « +N » pour les autres.
       const nArt = o && Array.isArray(o.articles) ? o.articles.length : (o ? 1 : 0);
@@ -169,13 +169,13 @@ export default function MeubleDessin({ m, info, mode = 'loin', vise = null, ici 
       const dedans = div > 1 ? (
         <span className="sm-divs" data-sm-div={div}>
           {Array.from({ length: div }, (_, j) => { const a = o && Array.isArray(o.articles) ? o.articles[j] : null; return a
-            ? <span key={kH + ':c' + j} className="sm-div is-prise" data-etat={a.etat === 'vendue' ? 'vendue' : undefined}><span className="sm-n" style={{ '--sm-len': Math.max(2, String(a.num).length) }}>{String(a.num)}</span></span>
+            ? <span key={kH + ':c' + j} className="sm-div is-prise" data-etat={a.hors ? 'hors' : a.etat === 'vendue' ? 'vendue' : undefined}>{a.hors ? null : <span className="sm-n" style={{ '--sm-len': Math.max(2, String(a.num).length) }}>{String(a.num)}</span>}</span>
             : <span key={kH + ':c' + j} className="sm-div" aria-hidden="true"/>; })}
         </span>
       ) : o ? (
         <span className="sm-boite" data-teinte={teinteCarton(reg, o.num)} data-etat={etat || undefined} data-notee={o.notee ? '' : undefined}>
           {pres && vue.photo && o.photo ? <img className="sm-photo" src={o.photo} alt="" loading="lazy" decoding="async" draggable="false"/> : null}
-          {sansNum ? null : <span className="sm-etiq"><span className="sm-n" style={{ '--sm-len': Math.max(2, String(o.num).length) }}>{String(o.num)}</span></span>}
+          {sansNum || o.hors ? null : <span className="sm-etiq"><span className="sm-n" style={{ '--sm-len': Math.max(2, String(o.num).length) }}>{String(o.num)}</span></span>}
           {nArt > 1 && !compte ? <span className="sm-plus" aria-hidden="true" data-sm-plus={nArt - 1}>{tr('cap.plus', { n: nArt - 1 })}</span> : null}
           {compte}
         </span>

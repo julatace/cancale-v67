@@ -187,13 +187,23 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   }, [ecran]);
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
   const nT = Number.isFinite(total) ? total : null;
+  // (8 déc., capture de Julien : « Leboncoin » coupé sous le bouton des comptes) Le site CHOISI est ramené entier dans la rangée
+  // (son défilement de côté seulement, jamais la page) ; le bord droit s'estompe quand il reste des sites à droite.
+  const refDefile = React.useRef(null);
+  const cleChoix = choixSites.join(',');
+  React.useLayoutEffect(() => {
+    const d = refDefile.current; if (!d) return;
+    const p = d.querySelector('[aria-pressed="true"]'); if (!p) return;
+    const rd = d.getBoundingClientRect(), rp = p.getBoundingClientRect(); const a = rp.left - rd.left + d.scrollLeft, b = a + rp.width;
+    if (a < d.scrollLeft) d.scrollLeft = Math.max(0, a - 8); else if (b > d.scrollLeft + d.clientWidth) d.scrollLeft = b - d.clientWidth + 8;
+  }, [cleChoix]);
   return (
     <>
       <div ref={ref} className={'n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
         data-fsc-options={['toutes:' + (nT == null ? '' : nT), ...sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|')}
         data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')}>
         {/* Les sites défilent de côté ; « Comptes » reste FIXE à droite (jamais caché derrière un défilement). */}
-        <div className="n-ad-puces n-fsc-defile">
+        <div className="n-ad-puces n-fsc-defile" ref={refDefile}>
         <Puce className="n-ad-puce" presse={!choixSites.length} onClick={() => { if (choixSites.length) onSites([]); }}
           attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'data-fp-n': nT == null ? undefined : String(nT), 'aria-label': nT == null ? tr('fsc.toutes') : tr('fsc.toutes') + ' · ' + nT }}>
           <span className="n-ad-puce-pilule">{tr('fsc.toutes')}{nT != null ? <>{' '}<span className="n-ad-puce-n">{nT}</span></> : null}</span>

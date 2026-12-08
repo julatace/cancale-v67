@@ -350,3 +350,6 @@
 .sm-tuile-porte { margin-left: 8px; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: var(--n-vert-fond, #DDF4E6); color: var(--n-vert, #17744A); border: 1px solid var(--n-vert-bord, #C3EAD2); vertical-align: middle; }
 .sm-vide-gestes { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
 }
+
+/* (8 déc., lot stock-400) Une place prise par une paire d'un AUTRE site (le filtre des sites) : prise, muette, estompée. */
+.sm-cintre[data-etat="hors"], .sm-boite[data-etat="hors"], .sm-div[data-etat="hors"] { opacity: .3; }

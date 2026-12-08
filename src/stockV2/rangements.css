@@ -75,6 +75,10 @@
   .s4-cintre[data-s4-etat="vendue"] .s4-cintre-ph { box-shadow: 0 0 0 2px var(--n-encre); }
   .s4-cintre[data-s4-etat="doublon"] .s4-cintre-ph { box-shadow: 0 0 0 2px var(--n-doublon); }
   .s4-cintre[data-vise] .s4-cintre-ph { box-shadow: 0 0 0 3px var(--n-accent); }
+  .s4-cintre.is-hors { cursor: default; }
+  .s4-cintre-hors { background: var(--n-carte-2, var(--n-trait)); opacity: .45; }
+  .s4-cintre-ph { position: relative; }
+  .s4-mot { position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 6px; background: var(--n-encre); color: var(--n-fond); font: 600 10.5px/18px var(--n-police); white-space: nowrap; }
   .s4-cintre:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 10px; }
   @media (min-width: 700px) { .s4-cintres { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
 

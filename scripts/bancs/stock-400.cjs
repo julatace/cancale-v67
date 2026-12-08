@@ -21,6 +21,9 @@
 //   C4 chaque cible au doigt de l'écran fait 44 px au moins (rangées, pilules, recherche, scan, ronds du titre) ;
 //   C5 le rangement ouvert : une place LIBRE ne porte aucun N° ;
 //   C6 la recherche d'un N° saute à SA paire : son rangement ouvert, SA dizaine dépliée, SA case visée à l'écran ;
+//   C11 la page descendue, la barre dit « Stock » ;
+//   C10 le filtre des sites (« Leboncoin ») vaut pour les rangements, le rangement ouvert et la Grille ; pilule = ce qui est montré ;
+//   C9 le chargement : la base tenue, puis lâchée — aucun bloc ne bouge, somme des décalages = 0 ;
 //   C8 les dizaines : quelques-unes ouvertes au départ, chacune se replie / se déplie (tête 44 px), « Tout déplier / replier » ;
 //   C7 « N° à réécrire » : UNE ligne (≤ 64 px de haut) ;
 //   Q  aucune erreur de page ; l'affichage ne change ni une case ni un N°.
@@ -92,7 +95,10 @@ function fabriquer(N) {
     vrm_paires_dorment: { n: Math.round(N * 0.09), total: N, datesKnown: N, at: AUJ },
     vrm_numeros_a_ecrire: { v: 1, items: [{ numero: '3', id: 900003 }, { numero: '12', id: 900012 }, { numero: '40', id: 900040 }] },
   };
-  return { main, items, meubles, slots, N };
+  // Leboncoin : trois paires AUSSI en vente là-bas, reliées par leur référence (une identité, §5) — les autres sont sur Vinted SEULEMENT.
+  const lbc = [12, 13, 14];
+  const lbcItems = {}; for (const n of lbc) lbcItems[String(70000 + n)] = { id: 70000 + n, subject: MODELES[n % MODELES.length] + ' ' + (38 + (n % 9)), ref: String(n), status: 'active', account: 'lbc_a' };
+  return { main, items, meubles, slots, N, lbc, lbcItems };
 }
 
 let ko = 0;
@@ -125,14 +131,14 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 // ── Dans la page, avant tout script : décalages, tâches longues, images ──
 function sonde() {
   const S = window.__s4 = { shifts: [], longues: [], defile: false, ecarts: [], images: 0, t0: 0 };
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ v: e.value, t: Math.round(e.startTime), src: (e.sources || []).slice(0, 2).map((s) => { const n = s.node; const el = n && (n.nodeType === 1 ? n : n.parentElement); return el ? el.localName + '.' + String(el.className || '').split(' ')[0] + ' ' + Math.round(s.previousRect.y) + '→' + Math.round(s.currentRect.y) : '?'; }) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ v: e.value, t: Math.round(e.startTime), src: (e.sources || []).slice(0, 2).map((s) => { const n = s.node; const el = n && (n.nodeType === 1 ? n : n.parentElement); const R = (r) => [r.x, r.y, r.width, r.height].map(Math.round).join(','); return el ? el.localName + '.' + String(el.className || '').split(' ')[0] + ' ' + R(s.previousRect) + '→' + R(s.currentRect) : '?'; }) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) S.longues.push({ d: Math.round(e.duration), t: Math.round(e.startTime), defile: S.defile }); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
   let prec = 0;
   const tour = (t) => { if (S.defile) { if (prec) S.ecarts.push(t - prec); S.images++; } prec = t; requestAnimationFrame(tour); };
   requestAnimationFrame(tour);
 }
 
-async function ouvrir(b, port, base, { W, clair }) {
+async function ouvrir(b, port, base, { W, clair, tenir = null }) {
   const tel = W < 700;
   const ctx = await b.newContext({ viewport: tel ? { width: W, height: 844 } : { width: W, height: 945 }, ...(tel ? { isMobile: NAVIGATEUR !== 'webkit' || true, hasTouch: true } : {}), deviceScaleFactor: tel ? 3 : 1, locale: 'fr-FR' });
   const pg = await ctx.newPage();
@@ -142,12 +148,15 @@ async function ouvrir(b, port, base, { W, clair }) {
     { id: 'main', data: base.main },
     { id: 'harvest_111_listings', data: { capturedAt: iso(AUJ - 3600e3), nItems: base.items.length, payload: { items: base.items.map((it) => (it.photo ? { ...it, photo: { url: it.photo.url.replace('PORT', port) } } : it)) } } },
     { id: 'harvest_111_orders_sold', data: { capturedAt: iso(AUJ - 3600e3), payload: { my_orders: [] } } },
+    { id: 'lbc_listings', data: { items: base.lbcItems, lectures: {} } },
+    { id: 'lbc_ventes', data: { ventes: {} } },
   ];
   ROWS[0].data = JSON.parse(JSON.stringify(base.main).replace(/localhost:PORT/g, 'localhost:' + port));
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
-  await pg.route('**/rest/v1/**', (route) => {
+  await pg.route('**/rest/v1/**', async (route) => {
     const req = route.request();
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (tenir) { tenir.n++; await tenir.porte; }   // C9 : la lecture de la base TENUE jusqu'à ce que le banc la lâche
     const u = decodeURIComponent(metaVersData(req.url()));
     const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(d) });
     if (req.method() !== 'GET') return j([]);
@@ -183,6 +192,26 @@ const releve = (pg) => pg.evaluate(() => {
   return els.map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('data-s4-rangement') || e.getAttribute('data-et-meuble') || e.getAttribute('data-sm-tuile') || e.getAttribute('data-sr-ligne') || '?', Math.round(r.top + scrollY), Math.round(r.height), Math.round(r.width)]; });
 });
 
+// C9 · LE CHARGEMENT : la base est TENUE ; l'écran se dessine avec ce que l'appareil sait ; on relève chaque bloc ; on lâche la
+// base ; on relève encore. Rien ne doit avoir bougé, et la somme des décalages (PerformanceObserver) doit être 0.
+const BLOCS = '.n-barre-titre, [data-s4-ecran] h1, [data-sr-cherche], [data-s4-tuile], .s4-vues, [data-s4-a-reecrire], [data-s4-rangement], .n-fsc, [data-stock-fsc-attente], .et-meuble, [data-et-place], .sm-meuble';
+const rects = (pg) => pg.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length).slice(0, 80).map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('data-s4-rangement') || e.getAttribute('data-s4-tuile') || e.getAttribute('data-et-place') || e.className.split(' ')[0] || e.localName, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; }), BLOCS);
+async function chargeTenue(b, port, base, { W, clair }) {
+  let lacher; const tenir = { n: 0, porte: new Promise((ok) => { lacher = ok; }) };
+  const r = await ouvrir(b, port, base, { W, clair, tenir }); const pg = r.pg;
+  try {
+    await pg.waitForSelector('[data-s4-ecran], .sm-ecran, .sr-ecran', { timeout: 60000 }).catch(() => {});
+    await pg.waitForTimeout(1500);
+    const avant = await rects(pg); const n0 = tenir.n;
+    lacher();
+    await pg.waitForTimeout(4000);
+    const apres = await rects(pg);
+    const bouges = avant.filter((a) => { const x = apres.find((y) => y[0] === a[0]); return !x || x.slice(1).some((v, k) => Math.abs(v - a[k + 1]) > 1); });
+    const cls = await pg.evaluate(() => ({ v: window.__s4.shifts.reduce((s, x) => s + x.v, 0), src: window.__s4.shifts.slice(0, 4) }));
+    return { avant: avant.length, apres: apres.length, tenues: n0, bouges: bouges.slice(0, 4).map((a) => [a, apres.find((y) => y[0] === a[0]) || null]), cls, errs: r.errs };
+  } finally { await r.ctx.close().catch(() => {}); }
+}
+
 async function defiler(pg, tel) {
   await pg.evaluate(() => { window.__s4.defile = true; window.__s4.ecarts = []; window.__s4.images = 0; window.__s4.t0 = performance.now(); });
   const H = await pg.evaluate(() => document.documentElement.scrollHeight);
@@ -209,6 +238,10 @@ async function defiler(pg, tel) {
       for (const W of LARGEURS) { essais.push({ W, clair: false }); if (W < 700 && !REPRO) essais.push({ W, clair: true }); }
       for (const { W, clair } of essais) {
         const T = `${N} paires · ${W} ${clair ? 'clair' : 'sombre'}`;
+        if (!REPRO || process.env.C9) {
+          const c9 = await chargeTenue(b, port, base, { W, clair }).catch((e) => ({ err: String(e && e.message || e).split('\n')[0] }));
+          dit(!c9.err && c9.tenues > 0 && c9.avant > 3 && c9.bouges.length === 0 && c9.cls.v === 0, `${T} : C9 — au chargement (base tenue puis lâchée) : aucun bloc ne bouge, somme des décalages = 0`, JSON.stringify(c9.err ? c9 : { tenues: c9.tenues, blocs: c9.avant + '→' + c9.apres, bouges: c9.bouges, cls: +c9.cls.v.toFixed(5), src: c9.cls.v ? c9.cls.src : undefined }));
+        }
         const r = await ouvrir(b, port, base, { W, clair }); const pg = r.pg;
         try {
         const ls = (k) => pg.evaluate((k) => localStorage.getItem(k), k);
@@ -230,7 +263,7 @@ async function defiler(pg, tel) {
         const mem = await pg.evaluate(() => { const im = [...document.images]; return { img: im.length, chargees: im.filter((i) => i.complete && i.naturalWidth).length, pixels: Math.round(im.filter((i) => i.complete).reduce((a, i) => a + i.naturalWidth * i.naturalHeight, 0) / 1e6), tas: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null }; }).catch(() => null);
         console.log(`   ${T} : mémoire — ${JSON.stringify(mem)} (images dans la page, chargées, mégapixels décodables, tas JS Mo)`);
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-haut.png`) }).catch(() => {});
-        dit(cls.v < 0.01 && bouges.length === 0, `${T} : C1 — aucun décalage (CLS, et rangées image par image)`, JSON.stringify({ cls: +cls.v.toFixed(4), cls0: +cls0.toFixed(4), bouges: bouges.slice(0, 3), src: cls.v >= 0.01 ? cls.src : undefined }));
+        dit(cls.v === 0 && bouges.length === 0, `${T} : C1 — aucun décalage (CLS, et rangées image par image)`, JSON.stringify({ cls: +cls.v.toFixed(4), cls0: +cls0.toFixed(4), bouges: bouges.slice(0, 3), src: cls.v >= 0.01 ? cls.src : undefined }));
         dit(d.longues.every((x) => x <= 200) && d.ecartMax <= 200, `${T} : C2 — aucune tâche de plus de 200 ms pendant le défilement`, JSON.stringify({ longues: d.longues, ecartMax: d.ecartMax, fps: d.fps }));
         const q = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
         dit(q.sw <= q.iw, `${T} : C3 — aucun défilement de côté`, JSON.stringify(q));
@@ -269,6 +302,14 @@ async function defiler(pg, tel) {
         const ne = await pg.evaluate(() => { const e = document.querySelector('[data-s4-a-reecrire]'); if (!e) return null; const r = e.getBoundingClientRect(); return { h: Math.round(r.height), n: e.getAttribute('data-s4-a-reecrire') }; });
         dit(ne && ne.h <= 64 && ne.n === '3', `${T} : C7 — « N° à réécrire » : une ligne d'alerte`, JSON.stringify(ne));
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-stock.png`) }).catch(() => {});
+        // C11 · la page descendue, la barre dit « Stock » (pas seulement « ‹ Menu »)
+        if (r.tel) {
+          await pg.mouse.move(195, 500); await pg.mouse.wheel(0, 700); await pg.waitForTimeout(600);
+          const tb = await pg.evaluate(() => { const b = document.querySelector('.n-barre-titre'); const c = b && b.querySelector('.n-barre-centre'); return { reduit: !!(b && b.hasAttribute('data-n-reduit')), texte: c ? c.textContent.trim() : null, op: c ? getComputedStyle(c).opacity : null }; });
+          dit(tb.reduit && tb.texte === 'Stock' && tb.op === '1', `${T} : C11 — la page descendue, la barre dit « Stock »`, JSON.stringify(tb));
+          if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-descendu.png`) }).catch(() => {});
+          await pg.mouse.wheel(0, -2000); await pg.waitForTimeout(400);
+        }
         // C5 · le rangement ouvert : une place libre sans N°
         const m0 = base.meubles[0];
         const ligne = pg.locator(`[data-s4-rangement="${m0.id}"]`).first();
@@ -334,6 +375,42 @@ async function defiler(pg, tel) {
         }, { id: mz.id, i: base.slots[cible].i });
         dit(saut.ouvert && saut.visible && saut.dizaine === '1', `${T} : C6 — chercher N°${cible} ouvre ${mz.name}, SA dizaine dépliée, SA case à l'écran`, JSON.stringify(saut));
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-cherche.png`) }).catch(() => {});
+        // C10 · le filtre des sites vaut pour les rangements : sous « Leboncoin », aucune paire de Vinted SEULEMENT ; la pilule = ce qui est montré.
+        await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
+        await pg.waitForSelector('[data-fsc-site="leboncoin"]', { timeout: 30000 }).catch(() => {});
+        const pil = pg.locator('[data-fsc-site="leboncoin"]').first();
+        try { if (r.tel) await pil.tap({ timeout: 5000 }); else await pil.click({ timeout: 5000 }); } catch (_) {}
+        await pg.waitForTimeout(800);
+        const lbcSet = base.lbc.map(String);
+        const f1 = await pg.evaluate(() => {
+          const p = document.querySelector('[data-fsc-site="leboncoin"]'); const d = p && p.closest('.n-fsc-defile'); const rp = p && p.getBoundingClientRect(), rd = d && d.getBoundingClientRect();
+          return { n: p ? p.getAttribute('data-fsc-n') : null, presse: p ? p.getAttribute('aria-pressed') : null, entiere: !!(rp && rd && rp.left >= rd.left - 1 && rp.right <= rd.right - 19),
+            vus: [...document.querySelectorAll('[data-s4-rangement]')].reduce((a, e) => a + Number(e.getAttribute('data-s4-vus') || 0), 0), rangs: document.querySelectorAll('[data-s4-rangement]').length,
+            vig: [...document.querySelectorAll('[data-s4-vignette]')].map((e) => e.getAttribute('data-s4-vignette')), sw: document.documentElement.scrollWidth, iw: innerWidth };
+        });
+        dit(f1.presse === 'true' && f1.n === String(lbcSet.length) && f1.vus === lbcSet.length && f1.vig.every((k) => lbcSet.includes(k)) && f1.vig.length === lbcSet.length && f1.entiere && f1.sw <= f1.iw,
+          `${T} : C10 — sous « Leboncoin » : seulement ses ${lbcSet.length} paires (pilule = rangées montrées), aucune de Vinted seul, la pilule entière, rien ne déborde`, JSON.stringify(f1));
+        const m0b = base.meubles[0]; const lg = pg.locator(`[data-s4-rangement="${m0b.id}"]`).first();
+        try { if (r.tel) await lg.tap({ timeout: 5000 }); else await lg.click({ timeout: 5000 }); } catch (_) {}
+        await pg.waitForSelector(`[data-sm-zoom="${m0b.id}"]`, { timeout: 8000 }).catch(() => {});
+        const tt = pg.locator('[data-s4-tout="deplier"]'); if (await tt.count()) { try { if (r.tel) await tt.tap(); else await tt.click(); } catch (_) {} }
+        await pg.waitForTimeout(500);
+        const f2 = await pg.evaluate(() => ({ nums: [...document.querySelectorAll('[data-s4-place][data-case-num]')].map((e) => e.getAttribute('data-case-num')),
+          hors: document.querySelectorAll('[data-s4-hors]').length, horsAvecN: [...document.querySelectorAll('[data-s4-hors]')].filter((e) => /\d/.test(e.textContent) || e.querySelector('img, .n-plaque')).length,
+          libres: document.querySelectorAll('[data-s4-libre]').length, sw: document.documentElement.scrollWidth, iw: innerWidth }));
+        dit(f2.nums.length === lbcSet.length && f2.nums.every((k) => lbcSet.includes(k)) && f2.hors > 0 && f2.horsAvecN === 0 && f2.libres > 0 && f2.sw <= f2.iw,
+          `${T} : C10 — le rangement ouvert sous « Leboncoin » : ses paires, les autres places PRISES et muettes (ni N° ni photo), les libres restent libres`, JSON.stringify({ ...f2, nums: f2.nums.slice(0, 8) }));
+        if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-leboncoin.png`) }).catch(() => {});
+        // La Grille sous « Leboncoin » : aucune plaque d'une paire de Vinted seul, rien ne déborde
+        await pg.evaluate(() => { try { localStorage.setItem('vrm_stock_vue', 'etagere'); } catch (_) {} });
+        await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
+        await pg.waitForSelector('.et-meuble', { timeout: 30000 }).catch(() => {});
+        await pg.waitForTimeout(800);
+        const f3 = await pg.evaluate(() => ({ nums: [...document.querySelectorAll('.et-place[data-case-num]')].map((e) => e.getAttribute('data-case-num')), hors: document.querySelectorAll('[data-et-hors-filtre]').length,
+          sw: document.documentElement.scrollWidth, iw: innerWidth, deborde: [...document.querySelectorAll('.et-meuble')].filter((m) => { const r = m.getBoundingClientRect(); return [...m.querySelectorAll('.et-place')].some((p) => { const q = p.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); }); }).length }));
+        dit(f3.nums.every((k) => lbcSet.includes(k)) && f3.nums.length > 0 && f3.hors > 0 && f3.deborde === 0 && f3.sw <= f3.iw, `${T} : C10 — la Grille sous « Leboncoin » : aucune paire de Vinted seul, aucune place coupée`, JSON.stringify({ ...f3, nums: f3.nums.slice(0, 8) }));
+        if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-grille-leboncoin.png`) }).catch(() => {});
+        await pg.evaluate(() => { try { localStorage.setItem('vrm_stock_vue', 'rangements'); } catch (_) {} });
         dit(!r.errs.length, `${T} : Q — aucune erreur de page`, JSON.stringify(r.errs.slice(0, 2)));
         dit(await ls('vrm_slots') === slots0 && await ls('vinted_annonce_numeros') === num0, `${T} : Q — l'affichage ne change ni une case ni un N°`, '');
         } catch (e) {

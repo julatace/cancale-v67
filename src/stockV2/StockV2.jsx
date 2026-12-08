@@ -682,6 +682,8 @@ function Etagere({ s, statut }) {
         const cintre = (o) => (portant ? { 'data-et-cintre': String(o.num) } : {});
         // Un ARTICLE sur sa place : sa photo, son mot, sa plaque N° (le même dessin pour une case seule ou partagée).
         const article = (o, attrs, label, onClick) => {
+          // (8 déc., lot stock-400) Une paire d'un AUTRE site (le filtre des sites) : la place reste prise, sans N° ni photo.
+          if (o.hors) return <span className="et-place is-prise" data-et-hors-filtre="" role="img" aria-label={tr('s4.horsFiltre')}><span className="et-photo" aria-hidden="true" style={{ opacity: 0.3 }}/></span>;
           const st = o.double ? 'doublon' : (o.etat === 'vendue' ? 'vendue' : o.statut || (o.etat === 'aposter' ? 'aposter' : ''));
           const estompe = statut && statut !== 'tout' && (o.statut || '') !== statut;
           const mot = st === 'aposter' ? tr('et.statut.aposter') : st === 'vendue' ? tr('et.case.vendue') : '';
@@ -736,12 +738,12 @@ function Etagere({ s, statut }) {
             {places}
           </div>); });
         return (
-          <article key={m.id} className="et-meuble" data-et-meuble={m.id} data-et-large={unitesMax > 6 ? '' : undefined}>
+          <article key={m.id} className="et-meuble" data-et-meuble={m.id} data-et-large={unitesMax > 5 ? '' : undefined}>
             <header className="et-tete">
               <h2 className="et-nom">{m.name}</h2>
               <span className="et-n">{pleinDe(s, m, c)}</span>
             </header>
-            <div className="et-defile" data-et-large={unitesMax > 6 ? '' : undefined}><div className={'et-planches' + (portant ? ' et-portant' : '')} data-et-portant={portant ? '' : undefined}>
+            <div className="et-defile" data-et-large={unitesMax > 5 ? '' : undefined}><div className={'et-planches' + (portant ? ' et-portant' : '')} data-et-portant={portant ? '' : undefined}>
               {portant ? <><span className="et-montant" data-et-montant="g" aria-hidden="true"/><span className="et-montant" data-et-montant="d" aria-hidden="true"/></> : null}
               {planches}
               {portant ? <span className="et-socle" data-et-socle="" aria-hidden="true"/> : null}

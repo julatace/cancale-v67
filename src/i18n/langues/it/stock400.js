@@ -27,5 +27,7 @@ export default {
   },
   "s4.voir": "Vedi",
   "s4.fermer": "Chiudi",
-  "s4.qdn": "Stock: i tuoi ripostigli a colpo d'occhio"
+  "s4.qdn": "Stock: i tuoi ripostigli a colpo d'occhio",
+  "s4.horsFiltre": "Occupato · altro sito",
+  "s4.aSortir": "Venduto · da togliere"
 };

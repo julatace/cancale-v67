@@ -55,13 +55,14 @@ export function ListeRangements({ s, ouvrir, ajouter }) {
   if (!s.meubles.length) return null;
   return (
     <section className="s4-liste" data-s4-rangements={s.meubles.length} aria-label={tr('s4.rangements')}>
-      {s.meubles.map((m) => {
+      {/* (8 déc.) Un site choisi : seuls les meubles qui portent une paire de CE site (src/ecrans/Stock.jsx `garderCle`). */}
+      {s.meubles.filter((m) => !s.filtreSites || s.resumeMeuble(m).vus > 0).map((m) => {
         const r = s.resumeMeuble(m);
         const piece = pieceDe(m);
         const pct = r.t ? Math.min(100, Math.round((r.n / r.t) * 100)) : 0;
         return (
           <button key={m.id} type="button" className="n-s4b s4-rangee" onClick={() => ouvrir(String(m.id))}
-            data-s4-rangement={m.id} data-s4-occ={r.n + '/' + r.t} data-s4-nums={plage(r.plage)} data-s4-plus={String(r.reste)}
+            data-s4-rangement={m.id} data-s4-vus={String(r.vus)} data-s4-occ={r.n + '/' + r.t} data-s4-nums={plage(r.plage)} data-s4-plus={String(r.reste)}
             aria-label={[m.name, piece, tr('s4.occ', { n: r.n, t: r.t }), r.plage ? tr('s4.plage', { p: plage(r.plage) }) : ''].filter(Boolean).join(' · ')}>
             <span className="s4-rangee-corps">
               <span className="s4-rangee-tete">
@@ -170,6 +171,13 @@ export function RangementOuvert({ s, m, vise, fermer, personnaliser, triNum }) {
                         <span className="s4-cintre-ph s4-cintre-vide" aria-hidden="true"/>
                         <span className="s4-cintre-lib">{tr('s4.libre')}</span>
                       </button>);
+                    // Une place PRISE par une paire d'un autre site (le filtre des sites) : prise, muette — ni N° ni photo, rien à toucher.
+                    if (x.a.hors) return (
+                      <span key={'h' + x.i + ':' + j} className="s4-cintre is-hors" data-s4-place="" data-s4-hors="" data-sm-case={m.id + ':' + x.i} role="img" aria-label={tr('s4.horsFiltre')}>
+                        {portant ? <span className="s4-crochet" aria-hidden="true"/> : null}
+                        <span className="s4-cintre-ph s4-cintre-hors" aria-hidden="true"/>
+                        <span className="s4-cintre-lib" aria-hidden="true">·</span>
+                      </span>);
                     const a = x.a; const visee = vise && String(vise.m) === String(m.id) && vise.i === x.i;
                     const st = a.double ? 'doublon' : a.etat === 'vendue' ? 'vendue' : '';
                     return (
@@ -177,7 +185,7 @@ export function RangementOuvert({ s, m, vise, fermer, personnaliser, triNum }) {
                         aria-label={[tr('natif.plaque.numero', { numero: String(a.num) }), a.titre, st === 'vendue' ? tr('et.case.vendue') : ''].filter(Boolean).join(' · ')}
                         onClick={() => s.toucherArticle(m.id, x.i, a.cle)}>
                         {portant ? <span className="s4-crochet" aria-hidden="true"/> : null}
-                        <span className="s4-cintre-ph" aria-hidden="true"><Photo src={a.photo} cote={64}/></span>
+                        <span className="s4-cintre-ph" aria-hidden="true"><Photo src={a.photo} cote={64}/>{st === 'vendue' ? <span className="s4-mot" data-s4-mot="vendue">{tr('s4.aSortir')}</span> : null}</span>
                         <span className="s4-cintre-n" aria-hidden="true"><Plaque numero={a.num} doublon={!!a.double}/></span>
                       </button>);
                   })}

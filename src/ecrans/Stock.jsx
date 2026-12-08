@@ -594,6 +594,14 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // Les repères d'une rangée (bancs, lecteurs de la page) : les sites et les comptes de SES annonces, rien quand rien n'est lu.
   const reperesSC = (f) => { const L = ligneSC(f).annonces; return { scSites: [...new Set(L.map((x) => x.site))].join(','), scComptes: [...new Set(L.map((x) => (x.compte ? (x.compteCle || x.site + ':nom:' + x.compte) : '')).filter(Boolean))].join('|') }; };
   const filtreActif = sitesSC.length > 0 || comptesSC.length > 0;
+  // (8 déc., lot stock-400 — capture de Julien : « j'ai sélectionné Leboncoin et j'ai des articles de Vinted ») LE FILTRE DES SITES
+  // VAUT AUSSI POUR LES MEUBLES. Un N° rangé est gardé si SON article (par identité : son N°, ou l'autre N° de la même paire —
+  // `aa.articles`, src/stockAnnonces.js) a une annonce sur le site choisi ; sans annonce lue, il n'est montré que sous « Toutes ».
+  // La place reste PRISE (jamais dite « libre ») mais ne dit ni son N° ni sa photo. Les pilules comptent la même chose
+  // (`optionsSites(enLigneSC)` : les articles, le même `correspondFiltre`).
+  const articleParCleSC = new Map();
+  if (aa) for (const a of aa.articles) for (const k of [a.cle, ...(a.aussi || []).map(cleNum)]) if (k && !articleParCleSC.has(k)) articleParCleSC.set(k, a);
+  const garderCle = (k) => { if (!filtreActif) return true; const a = articleParCleSC.get(k); return !!a && correspondFiltre(a); };
   const barreSC = aa && aa.su ? <div className="n-fsc-colle sm-fsc" data-fsc-haut="" data-stock-fsc-sites={sitesSC.join(',') || 'tous'} data-stock-fsc-comptes={comptesSC.join(',') || 'tous'}>
     <BarreSitesComptes ecran="stock" total={enLigneSC.length} sites={optionsSitesSC} choixSites={sitesSC} onSites={poserSitesSC}
       comptes={optionsComptesSC.map((c) => ({ cle: c.cle, libelle: c.libelle, site: c.site, n: c.n }))} choixComptes={comptesSC} onComptes={poserComptesSC}/>
@@ -1773,15 +1781,15 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       if (caseHorsC(m, i) || caseAbsorbeeC(m, i)) continue;
       const tous = tousCase.get(km + ':' + i) || [];
       n += tous.length; t += Math.max(placesCase(m, i), tous.length);
-      for (const c of [...tous.filter((k) => ficheParCle[k]), ...tous.filter((k) => !ficheParCle[k])]) cles.push(c);
+      for (const c of [...tous.filter((k) => ficheParCle[k]), ...tous.filter((k) => !ficheParCle[k])]) if (garderCle(cleNum(c) || c)) cles.push(c);
     }
     const nums = cles.map((c) => (ficheParCle[c] ? String(ficheParCle[c].numero) : String(c))).sort(triNum);
-    const r = { n, t, libres: Math.max(0, t - n), plage: nums.length ? [nums[0], nums[nums.length - 1]] : null, reste: Math.max(0, cles.length - 7),
+    const r = { n, t, libres: Math.max(0, t - n), vus: cles.length, plage: nums.length ? [nums[0], nums[nums.length - 1]] : null, reste: Math.max(0, cles.length - 7),
       photos: cles.slice(0, 7).map((c) => { const o = ficheParCle[c]; return { cle: c, num: o ? String(o.numero) : String(c), photo: (o && o.photo) || null }; }) };
     resumes.set(km, r); return r;
   };
   const sV2 = designV2 ? {
-    resumeMeuble, triNum, dorment: load('vrm_paires_dorment', null),
+    resumeMeuble, triNum, filtreSites: filtreActif, dorment: load('vrm_paires_dorment', null),
     Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, barreSC: barreSC || barreSCPlace, aEcrire,   // (21 nov.) « À écrire sur tes cartons » : SOUS le titre
     versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
     Icon, Photo: PhotoVinted, Mic: MicDictee, Feuille: SheetShell, dicteeOk: DICTEE_OK, mots: motsStock,
@@ -1801,12 +1809,14 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     caseInfo: (mid, i) => {
       // (1er déc., lot etagere-plusieurs) Une case peut porter PLUSIEURS articles côte à côte : `articles` (chacun SON N°, sa
       // photo, son état), `places` (combien la case tient, src/caseCapacite.js). Les champs d'hier décrivent le premier.
-      const decrire = (k0) => { const o = ficheParCle[k0]; if (!o) return { num: String(k0), cle: String(k0), etat: '', double: false, notee: true, photo: null };
+      const decrire = (k0) => { if (!garderCle(cleNum(k0) || k0)) return { num: '', cle: '', etat: 'hors', hors: true, double: false, notee: false, photo: null, titre: '', statut: 'hors' };
+        const o = ficheParCle[k0]; if (!o) return { num: String(k0), cle: String(k0), etat: '', double: false, notee: true, photo: null };
         const k = cleDeFiche(o); const e = rangeeEtat(o); return { num: String(o.numero), cle: k, etat: estVendu(o) ? 'vendue' : e === 'plusenligne' ? 'plusenligne' : e === 'aposter' || (o.aPoster && !o.actuelle) ? 'aposter' : '', double: doublonsStock.has(k), photo: o.photo || null, titre: o.title || '',
           statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) }; };
       const tous = tousCase.get(String(mid) + ':' + Number(i)) || [];
       if (!tous.length) return null;
-      const articles = [...tous.filter((k) => ficheParCle[k]), ...tous.filter((k) => !ficheParCle[k])].map(decrire);
+      const decrits = [...tous.filter((k) => ficheParCle[k]), ...tous.filter((k) => !ficheParCle[k])].map(decrire);
+      const articles = [...decrits.filter((a) => !a.hors), ...decrits.filter((a) => a.hors)];
       const mm = meubles.find((x) => String(x.id) === String(mid));
       return { ...articles[0], articles, places: mm ? placesCase(mm, i) : 1 };
     },
@@ -1822,6 +1832,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     remettreSorti: remettre,
     sortirVendue: (k) => { const o = ficheParCle[k]; if (o && estVendu(o)) { sortirAnnulable(o); return true; } return false; },
     toucherArticle: (mid, i, k) => {
+      if (k && !garderCle(cleNum(k) || k)) return;
       const o = ficheParCle[k];
       if (place || !o) { cliquerCase(mid, i); return; }
       setChoisie(null);
@@ -1830,7 +1841,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     },
     // Le toucher de la place LIBRE d'une case qui tient plusieurs articles : y ranger (un article en main, sinon la liste).
     toucherPlaceLibre: (mid, i) => { setChoisie(null); if (place) { const p = place; setPlace(null); poser(p, mid, i); return; } setModal({ type: 'placer', m: mid, i }); },
-    toucherCase: (mid, i) => cliquerCase(mid, i),   // les gestes d'une case, ceux d'avant (fiche, sortie d'une vendue, placer)
+    // (8 déc.) Une case dont TOUTES les paires sont d'un autre site (le filtre des sites) ne s'ouvre pas : elle ne dirait que ce qui est caché.
+    toucherCase: (mid, i) => { const t = tousCase.get(String(mid) + ':' + Number(i)) || []; if (filtreActif && t.length && !t.some((k) => garderCle(cleNum(k) || k))) return; cliquerCase(mid, i); },   // les gestes d'une case, ceux d'avant (fiche, sortie d'une vendue, placer)
     estDouble: (k) => !!(k && doublonsStock.has(k)),
     etiquetage: (() => { const mE = methodeDe({ numeroEcrit: load('vrm_numero_ecrit', null), prefixe: load('vrm_num_prefixe', ''), etiquetage: load(CLE_ETIQUETAGE, null) });
       return mE.qui ? { ...mE, resume: tr(mE.qui === 'moi' ? 'etq.resume.moi' : mE.serie === 'lettre' ? 'etq.resume.lettre' : 'etq.resume.chiffres', { l: mE.lettre }) + (mE.support ? ' · ' + tr('etq.support.' + mE.support) : '') } : null; })(),

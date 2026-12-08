@@ -27,5 +27,7 @@ export default {
   },
   "s4.voir": "View",
   "s4.fermer": "Close",
-  "s4.qdn": "Stock: your storage at a glance"
+  "s4.qdn": "Stock: your storage at a glance",
+  "s4.horsFiltre": "Taken · other site",
+  "s4.aSortir": "Sold · take out"
 };

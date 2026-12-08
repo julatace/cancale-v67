@@ -195,17 +195,19 @@ function useTitreReduit(refBarre, refTitre) {
 // titre dès qu'on défile), la recherche. Elle n'enveloppe pas le contenu : c'est ce que la coque pose au-dessus d'un écran
 // d'AVANT, qui garde son propre titre. `gauche` : nœuds à gauche de la barre (rare).
 //   <TetePage titre="Ventes" grandTitre={false} actions={…} recherche={<ChampRecherche onOuvrir={ouvrir}/>}/>
-export function TetePage({ titre = '', grandTitre = true, gauche = null, actions = null, recherche = null, attrs = null }) {
+// (8 déc., lot stock-400) `titreReduit` : l'écran pose SON grand titre (Stock) ; la barre ne montre que le petit titre, une fois la page
+// descendue (avant : « ‹ Menu » seul, la page ne disait plus où on était).
+export function TetePage({ titre = '', grandTitre = true, titreReduit = false, gauche = null, actions = null, recherche = null, attrs = null }) {
   const refBarre = React.useRef(null), refTitre = React.useRef(null);
   useTitreReduit(refBarre, refTitre);
   return (
     <>
       <header className="n-barre-titre" ref={refBarre} data-n-tete="" {...(attrs || {})}>
         <div className="n-barre-gauche">{gauche}</div>
-        <div className="n-barre-centre" aria-hidden={grandTitre ? 'true' : undefined}>{titre}</div>
+        <div className="n-barre-centre" aria-hidden={grandTitre || titreReduit ? 'true' : undefined}>{titre}</div>
         <div className="n-barre-droite">{actions}</div>
       </header>
-      {grandTitre && titre ? <h1 className="n-grand-titre" ref={refTitre}>{titre}</h1> : <div className="n-tete-repere" ref={refTitre} aria-hidden="true"/>}
+      {grandTitre && titre && !titreReduit ? <h1 className="n-grand-titre" ref={refTitre}>{titre}</h1> : <div className="n-tete-repere" ref={refTitre} aria-hidden="true"/>}
       {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
     </>
   );
