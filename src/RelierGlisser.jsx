@@ -26,7 +26,8 @@ import BoutonRelie from './natif/BoutonRelie.jsx';   // (1er déc.) « Déjà re
 import { lotDe } from './suggestionsAchat.js';
 import { FaitsAchat, NoteTailleAchats } from './FaitsAchat.jsx';   // (17 nov., lot relier-taille)
 import { faitsAchat, sansTailleLue } from './faitsAchat.js';
-import { choixOuverture } from './relierAttente.js';   // (2 déc., lot relier-attente) le filtre « Pas encore en ligne » posé à l'ouverture
+import { choixOuverture } from './relierAttente.js';
+import { Pourquoi } from './natif/Actions.jsx';   // (8 déc., lot relier-colonnes) la phrase longue derrière « Pourquoi ? »   // (2 déc., lot relier-attente) le filtre « Pas encore en ligne » posé à l'ouverture
 import './styles-relier-glisser.css';
 
 const montant = (n) => { try { return monnaie(n); } catch (_) { return `${Number(n).toFixed(2).replace('.', ',')} €`; } };
@@ -53,12 +54,15 @@ function ChampPrix({ valeur, placeholder, borne, onValeur }) {
     onChange={(e) => { const t = e.target.value; setTexte(t); onValeur(t); }}/>;
 }
 
-function MenuFacette({ cote, k, vals, v, onChoix }) {
+// (8 déc., lot relier-colonnes) Au téléphone (`court`), la pastille vide dit son NOM court (« Statut ») ou son icône (Compte),
+// jamais « Tous les comptes » coupé ; la valeur choisie s'écrit en entier (coupée proprement si elle est longue).
+function MenuFacette({ cote, k, vals, v, onChoix, court = false, Icon = null }) {
   const sel = vals.find((f) => f.cle === v);
   const tous = tr('rlf.' + k + '.tous');
+  const icone = court && !sel && k === 'compte' && Icon;
   return (
-    <label className="vrm-rg-facette" data-glisser-facette={k} data-rf-menu={k} data-glisser-facette-valeur={v || undefined} aria-pressed={v ? 'true' : 'false'}>
-      <span className="vrm-rg-facette-txt">{sel ? libelleValeur(k, sel) : tous}</span>
+    <label className={'vrm-rg-facette' + (icone ? ' is-icone' : '')} data-glisser-facette={k} data-rf-menu={k} data-glisser-facette-valeur={v || undefined} aria-pressed={v ? 'true' : 'false'}>
+      {icone ? <Icon name="users" size={15}/> : <span className="vrm-rg-facette-txt">{sel ? libelleValeur(k, sel) : court ? tr('rlf.' + k) : tous}</span>}
       <Chevron/>
       <select value={v || ''} aria-label={tr('rlf.' + k)} onChange={(e) => onChoix(k, e.target.value)} data-rf-select={cote + ':' + k}>
         <option value="">{tous}</option>
@@ -68,7 +72,7 @@ function MenuFacette({ cote, k, vals, v, onChoix }) {
   );
 }
 // La rangée d'un côté : Compte · Statut · « Filtres » (badge du nombre actif) · « Effacer les filtres » s'il y en a.
-function RangeeFiltres({ cote, comptes, choix, onChoix, onFiltres, onEffacer, Icon }) {
+function RangeeFiltres({ cote, comptes, choix, onChoix, onFiltres, onEffacer, Icon, court = false }) {
   const nFeuille = nombreActifs(choix, DANS_FILTRES);
   const nTous = nombreActifs({ ...choix, type: undefined });
   const montrer = (k) => (comptes[k] || []).length > 0 || choix[k];
@@ -76,10 +80,10 @@ function RangeeFiltres({ cote, comptes, choix, onChoix, onFiltres, onEffacer, Ic
   if (!montrer('compte') && !montrer('statut') && !aFeuille && !nTous) return null;
   return (
     <div className="vrm-rg-facettes" role="group" aria-label={tr('glisser.filtrer')} data-glisser-facettes={cote} data-rf-rangee={cote} data-rf-actifs={nTous}>
-      {montrer('compte') ? <MenuFacette cote={cote} k="compte" vals={comptes.compte || []} v={choix.compte} onChoix={onChoix}/> : null}
-      {montrer('statut') ? <MenuFacette cote={cote} k="statut" vals={comptes.statut || []} v={choix.statut} onChoix={onChoix}/> : null}
-      {aFeuille ? <button type="button" className="vrm-rg-facette vrm-rf-ouvrir" aria-pressed={nFeuille ? 'true' : 'false'} aria-haspopup="dialog" data-rf-filtres={cote} data-rf-badge={nFeuille} onClick={onFiltres}>
-        {Icon ? <Icon name="filter" size={14}/> : null}<span className="vrm-rg-facette-txt">{tr('rlf.filtres')}</span>{nFeuille ? <span className="vrm-rf-badge" aria-label={tr('rlf.actifs', { n: String(nFeuille) })}>{nFeuille}</span> : null}
+      {montrer('compte') ? <MenuFacette cote={cote} k="compte" vals={comptes.compte || []} v={choix.compte} onChoix={onChoix} court={court} Icon={Icon}/> : null}
+      {montrer('statut') ? <MenuFacette cote={cote} k="statut" vals={comptes.statut || []} v={choix.statut} onChoix={onChoix} court={court} Icon={Icon}/> : null}
+      {aFeuille ? <button type="button" className={'vrm-rg-facette vrm-rf-ouvrir' + (court ? ' is-icone' : '')} aria-pressed={nFeuille ? 'true' : 'false'} aria-haspopup="dialog" aria-label={court ? tr('rlf.filtres') : undefined} data-rf-filtres={cote} data-rf-badge={nFeuille} onClick={onFiltres}>
+        {Icon ? <Icon name="filter" size={14}/> : null}{court ? null : <span className="vrm-rg-facette-txt">{tr('rlf.filtres')}</span>}{nFeuille ? <span className="vrm-rf-badge" aria-label={tr('rlf.actifs', { n: String(nFeuille) })}>{nFeuille}</span> : null}
       </button> : null}
       {nTous ? <button type="button" className="vrm-rf-effacer" data-rf-effacer={cote} onClick={onEffacer}>{tr('rlf.effacer')}</button> : null}
     </div>
