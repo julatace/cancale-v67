@@ -32,7 +32,7 @@ export default function RelanceFavorisCarte({ res, cap, version, onGeste, Photo 
               {c.photo && Photo ? <Photo src={c.photo} alt="" className="vrm-rf-photo" loading="lazy"/> : <span className="vrm-rf-photo" aria-hidden="true"/>}
               <span className="vrm-rf-texte">
                 <b>{tr('rf.carte.' + c.plateforme, { n: c.personnes, num })}</b>
-                <span className="vrm-rf-sous">{tr(c.offresLues ? 'rf.depuis' : 'rf.depuisPasLues', { j: c.depuisJ })}</span>
+                <span className="vrm-rf-sous" data-rf-lues={c.offresLues ? '1' : '0'}>{tr(c.offresLues ? 'rf.depuis' : 'rf.depuisPasLues', { j: c.depuisJ })}</span>
                 {bloque ? <span className="vrm-rf-bloque" data-rf-bloque={g.bloque}>{bloque}</span> : null}
               </span>
               {/* (20 nov., décision de Julien) Vinted : l'offre aux favoris se fait dans le panneau de l'extension. eBay reste ici. */}
@@ -42,6 +42,9 @@ export default function RelanceFavorisCarte({ res, cap, version, onGeste, Photo 
           );
         })}
       </ul>
+      {/* (7 déc., telephone-moins-texte — Julien : « pour le téléphone trop de texte ») « offres pas lues » était écrit sur CHAQUE
+          ligne (« depuis 20 j, aucune vente · offres pas lues ») : la ligne dit « 20 j sans vente », la note le dit UNE fois. */}
+      {res.cartes.some((c) => !c.offresLues) ? <p className="vrm-rf-note" data-rf-pas-lues="">{tr('rf.offresPasLues')}</p> : null}
       {raisonUne ? <p className="vrm-rf-note" data-rf-raison=""><PasConnectee verdict={raisonUne}/></p> : null}
       {reste ? <p className="vrm-rf-note" data-rf-reste={reste}>{tr('rf.plus', { n: reste })}</p> : null}
       <p className="vrm-rf-note">{tr('rf.note')}</p>

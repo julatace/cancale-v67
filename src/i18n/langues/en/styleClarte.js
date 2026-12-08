@@ -140,4 +140,5 @@ export default {
   "natif.pourquoi": "Why?",
   "lat.outil.montants": "Amounts",
   "lat.outil.presenter": "Present",
+  "vt.limiteCommune": "Deadline: {t}",
 };
