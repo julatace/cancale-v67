@@ -423,7 +423,10 @@ async function defiler(pg, tel) {
         const petites = await pg.evaluate(() => {
           const el = document.querySelector('[data-s4-ecran]'); if (!el) return ['écran absent'];
           return [...el.querySelectorAll('button, input, [role="button"], a[href]')].filter((x) => { const r = x.getBoundingClientRect(); const s = getComputedStyle(x); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && r.top < innerHeight * 3 && !x.closest('[data-s4-hors-cible]'); })
-            .map((x) => { const r = x.getBoundingClientRect(); return [x.getAttribute('aria-label') || x.textContent.trim().slice(0, 20) || x.className, Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => w < 44 || h < 44);
+            // (8 déc., v3) La zone TOUCHÉE : le dessin (pilule de 32) peut déborder par un ::after absolu à encart négatif (44 × 44).
+            .map((x) => { const r = x.getBoundingClientRect(); let w = r.width, h = r.height; const a = getComputedStyle(x, '::after');
+              if (a.content && a.content !== 'none' && a.position === 'absolute') { const px = (v) => (/px$/.test(v) ? parseFloat(v) : 0); w = Math.max(w, r.width - px(a.left) - px(a.right)); h = Math.max(h, r.height - px(a.top) - px(a.bottom)); }
+              return [x.getAttribute('aria-label') || x.textContent.trim().slice(0, 20) || x.className, Math.round(w), Math.round(h)]; }).filter(([, w, h]) => w < 44 || h < 44);
         });
         dit(petites.length === 0, `${T} : C4 — chaque cible fait 44 px au moins`, JSON.stringify(petites.slice(0, 5)));
         // C7 · « N° à réécrire » en une ligne
@@ -431,7 +434,7 @@ async function defiler(pg, tel) {
         dit(ne && ne.h <= 64 && ne.n === '3', `${T} : C7 — « N° à réécrire » : une ligne d'alerte`, JSON.stringify(ne));
         // ── (8 déc., retour du coordinateur : « le réel diffère encore de la maquette ») ──
         // Lecture d'une couleur calculée : [r, g, b] et sa luminance (0 noir … 1 blanc).
-        const LUM = `globalThis.lum = (c) => { c = String(c || ''); const n = (c.match(/-?[\\d.]+/g) || []).map(Number); if (n.length < 3) return null; const k = /^color\\(/.test(c) ? 255 : 1; const [r, g, b] = n.slice(0, 3).map((x) => Math.round(x * k)); if (n.length > 3 && n[3] === 0) return null; return { r, g, b, l: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, brut: c }; };`;
+        const LUM = `globalThis.lum = (c) => { c = String(c || ''); const n = (c.match(/-?[\\d.]+/g) || []).map(Number); if (n.length < 3) return null; const k = /^color\\(/.test(c) ? 255 : 1; const [r, g, b] = n.slice(0, 3).map((x) => Math.round(x * k)); if (n.length > 3 && n[3] === 0) return null; return { r, g, b, l: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, brut: c }; }; globalThis.fondEff = (e) => { const plein = (c) => { const n = (String(c).match(/-?[\\d.]+/g) || []).map(Number); return n.length >= 3 && !(n.length >= 4 && n[3] === 0); }; for (let x = e; x; x = x.parentElement) { for (const c of [getComputedStyle(x).backgroundColor, getComputedStyle(x, '::before').backgroundColor]) if (plein(c)) return lum(c); if (x.matches('button, [role="button"]')) break; } return null; };`;
         await pg.evaluate(() => { const e = document.querySelector('.vrm-main'); if (e) e.scrollTop = 0; scrollTo(0, 0); }); await pg.waitForTimeout(300);
         // C12 · UNE tête : le grand titre « Stock » et trois ronds au trait (inventaire, +, Messages) ; la barre de la coque n'y montre
         // ni « ‹ Menu » ni icônes ; un seul grand titre visible ; rien ne se chevauche ni n'est coupé.
@@ -452,7 +455,7 @@ async function defiler(pg, tel) {
         // C13 · la pilule choisie est à l'encre (sombre : fond clair, texte foncé ; clair : l'inverse), jamais la teinte pâle bleutée.
         const encre = await pg.evaluate((L) => { eval(L); const out = {};
           for (const [k, q] of [['vue', '[data-s4-vue][aria-pressed="true"] .n-i29-pilule'], ['site', '.sm-fsc .n-ad-puce[aria-pressed="true"] .n-ad-puce-pilule']]) {
-            const e = document.querySelector(q); if (!e) { out[k] = null; continue; } const s = getComputedStyle(e); const f = lum(s.backgroundColor), t = lum(s.color); out[k] = { fond: f, texte: t }; }
+            const e = document.querySelector(q); if (!e) { out[k] = null; continue; } const s = getComputedStyle(e); const f = fondEff(e), t = lum(s.color); out[k] = { fond: f, texte: t }; }
           return out; }, LUM);
         const okEncre = (x) => x && x.fond && x.texte && (clair ? x.fond.l < 0.2 && x.texte.l > 0.85 : x.fond.l > 0.85 && x.texte.l < 0.2) && Math.abs(x.fond.r - x.fond.b) < 14;
         dit(okEncre(encre.vue) && okEncre(encre.site), `${T} : C13 — la pilule choisie est à l'encre (${clair ? 'clair : fond foncé, texte clair' : 'sombre : fond clair, texte foncé'})`, JSON.stringify(encre));
@@ -546,7 +549,7 @@ async function defiler(pg, tel) {
             dansBarre: barre ? [...barre.querySelectorAll('button, a[href]')].filter(vis).length : 0,
             sans: sans.length, sansIcone: sans.filter((p) => p.querySelector('[data-s4-sans-photo] svg')).length, sansPlaque: sans.filter((p) => /\d/.test((p.querySelector('.s4-cintre-n') || {}).textContent || '')).length,
             sansAspect: s0 ? ph(s0) : null, libreAspect: l0 ? ph(l0) : null, librePlaque: libres.filter((p) => p.querySelector('.s4-cintre-n')).length,
-            pilule: ps ? { fond: lum(ps.backgroundColor), texte: lum(ps.color) } : null };
+            pilule: ps ? { fond: fondEff(pil), texte: lum(ps.color) } : null };
         }, { id: m0.id, L: LUM });
         const okRk = rk.titre === m0.name && rk.retour && rk.ronds === 3 && rk.dansBarre === 0 && rk.h1.filter((x) => x === 'Stock' || x === m0.name).length === 1
           && rk.sans > 0 && rk.sansIcone === rk.sans && rk.sansPlaque === rk.sans && rk.sansAspect && rk.libreAspect && rk.sansAspect.bord !== 'dashed' && rk.sansAspect.ombre && rk.libreAspect.bord === 'dashed' && rk.librePlaque === 0 && okEncre(rk.pilule);

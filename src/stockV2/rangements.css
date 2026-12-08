@@ -43,7 +43,7 @@
   .s4-apercu { display: block; position: relative; margin-top: 6px; height: 48px; overflow: hidden; }
 
   /* Le N° à réécrire : UNE ligne d'alerte */
-  .s4-alerte { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 6px 6px 14px; margin: 0 0 10px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--n-trait); color: var(--n-encre); }
+  .s4-alerte { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 6px 6px 14px; margin: 0 0 10px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--n-v3-bord, var(--n-trait)); color: var(--n-encre); }
   .s4-alerte-ic { flex: none; display: grid; place-items: center; color: var(--n-encre-2); }
   .s4-alerte-txt { flex: 1; min-width: 0; font: var(--n-t-corps); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .s4-lien { appearance: none; border: 0; background: none; margin: 0; padding: 0 12px; min-height: 44px; min-width: 44px; color: var(--n-encre-2); font: var(--n-t-second-fort, var(--n-t-second)); cursor: pointer; border-radius: 10px; }
@@ -170,3 +170,25 @@
 .sm-ecran[data-s4-ecran] .s4-cintres.is-etagere .s4-planche-seg { width: calc(100% + 6px); margin: 2px -3px 0; height: 3px; }
 .sm-ecran[data-s4-ecran] .s4-cintres.is-etagere .s4-cintre-n, .sm-ecran[data-s4-ecran] .s4-cintres.is-etagere .s4-cintre-lib { margin-top: 3px; }
 .sm-ecran[data-s4-ecran] .s4-cintres.is-carton { padding: 8px; border-radius: 12px; background: var(--n-carte-2, color-mix(in srgb, currentColor 6%, transparent)); box-shadow: inset 0 0 0 1px var(--n-bord); }
+
+/* (8 déc., fusion avec les onglets v3 — « aucun ancien dessin ») Au téléphone, la tête du Stock EST la barre v3 : collée en haut,
+   opaque (la zone du haut comprise), elle ne change jamais de forme au défilement (aucun petit titre centré, aucun fondu). La barre
+   de la coque (`superpose`) ne se montre plus jamais ici ; la rangée des sites colle SOUS la tête (55 + la zone du haut). */
+@media (max-width: 759px) {
+  .n-barre-titre[data-n-superpose] { visibility: hidden !important; height: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; overflow: hidden !important; }
+  .sm-ecran[data-s4-ecran] .s4-tete { position: sticky; top: 0; z-index: 40; padding: calc(6px + env(safe-area-inset-top, 0px)) 0 1px;
+    background: var(--n-v3-fond, var(--n-fond)); box-shadow: 0 0 0 100vmax var(--n-v3-fond, var(--n-fond)); clip-path: inset(-120px -100vmax 0 -100vmax); }
+  .sm-ecran[data-s4-ecran] .s4-tete .sm-titre { font: 700 32px/39px var(--n-police, inherit); letter-spacing: -.8px; }
+  .sm-ecran[data-s4-ecran] .n-fsc-colle { top: calc(55px + env(safe-area-inset-top, 0px)) !important; }
+}
+/* (8 déc., fusion v3) Le Stock prend les surfaces de la v3 (il est hors des quatre espaces de la barre, que v3.css habille) :
+   page `--n-v3-fond`, cartes et tuiles en surface v3 (rayon 18, relief), filets et contours v3. Aucune autre teinte. */
+@media (max-width: 759px) {
+  :root body .vrm-main[data-ecran="garage"] { background: var(--n-v3-fond) !important; background-image: none !important;
+    --n-fond: var(--n-v3-fond); --n-trait: var(--n-v3-trait); --n-bord: var(--n-v3-bord); --n-encre: var(--n-v3-encre); --n-encre-2: var(--n-v3-gris-2); --n-encre-3: var(--n-v3-gris); }
+  :root body .vrm-main[data-ecran="garage"] :is(.s4-liste, .s4-paquet, .s4-tuiles .n-tuile) { background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; border: 0 !important; border-radius: 18px !important; }
+}
+/* (8 déc., fusion v3 — « rien ne bouge au chargement ») Un site pas encore lu (« — ») a la hauteur et le contour d'une pilule v3 (32) :
+   à 44 avant, la rangée des sites perdait 12 px quand les nombres arrivaient et toute la liste remontait (banc stock-400, C9). */
+.sm-ecran[data-s4-ecran] .sm-fsc .n-fp-paslu { min-height: 32px !important; height: 32px; }
+.sm-ecran[data-s4-ecran] .sm-fsc .n-fp-paslu .n-ad-puce-pilule { background: none; box-shadow: inset 0 0 0 1px var(--n-v3-bord-pilule, var(--n-bord)); border-radius: 999px; }
