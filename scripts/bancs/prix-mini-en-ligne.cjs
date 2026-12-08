@@ -118,9 +118,15 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
           const croise = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
           const cases = [...seg.querySelectorAll('.n-segmente-choix')].map((c) => ({ txt: c.innerText.trim(), ...R(c) }));
           return { n: cases.length, surTitre: cases.filter((c) => croise(c, rh)).map((c) => c.txt), horsBoite: cases.filter((c) => c.b > rs.b + 0.5 || c.t < rs.t - 0.5 || c.r > rs.r + 0.5 || c.l < rs.l - 0.5).map((c) => c.txt),
-            boiteSurTitre: croise(rs, rh) };
+            boiteSurTitre: croise(rs, rh), css: (() => { const c = getComputedStyle(seg); return { h: c.height, gtc: c.gridTemplateColumns, d: c.display, cls: seg.className, ch: getComputedStyle(seg.querySelector('.n-segmente-choix')).height, chm: getComputedStyle(seg.querySelector('.n-segmente-choix')).margin, w: innerWidth }; })() };
         });
         dit(CH.n === 5 && !CH.surTitre.length && !CH.horsBoite.length && !CH.boiteSurTitre, `F ${tag} : les 5 cases de la règle dans leur boîte, rien sur « N annonces sans prix mini »`, CH);
+        // Le choix posé se VOIT (le curseur glissant est éteint ici : c'est la case qui porte le fond).
+        await pg.click('[data-cp-lot] .vrm-cp-regles .n-segmente-choix:nth-child(3)').catch(() => {}); await attendre(400);
+        const SEL = await pg.evaluate(() => { const cs = [...document.querySelectorAll('[data-cp-lot] .vrm-cp-regles .n-segmente-choix')];
+          const on = cs.find((c) => c.getAttribute('aria-checked') === 'true'), off = cs.find((c) => c.getAttribute('aria-checked') !== 'true');
+          return on && off ? { on: on.innerText.trim(), fondOn: getComputedStyle(on).backgroundColor, fondOff: getComputedStyle(off).backgroundColor } : null; });
+        dit(SEL && SEL.fondOn !== SEL.fondOff && !/rgba\(0, 0, 0, 0\)|transparent/.test(SEL.fondOn), `F ${tag} : la règle choisie se voit (sa case a un fond)`, SEL);
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         dit(deb <= 0, `F ${tag} : aucun débordement de la page`, deb);
         await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-2-liste.png`) });
