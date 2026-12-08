@@ -320,6 +320,8 @@ const COUPLES = {
   'src/retoursAchat.js|www.vinted.fr': ['lien', LIEN + ' — la transaction ou la conversation du retour'],
   'src/deuxComptes.js|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir sur Vinted » une des deux annonces (deux comptes, même paire)'],
   'src/kops/KopsResume.jsx|kops.gg': ['lien', LIEN + ' — « Ouvrir mes achats » sur l’outil de ses comptes d’achat (un onglet à lui, jamais appelé par VRM)'],
+  'src/kopsCopie.js|kops.gg': ['recopie', 'adresse de page par défaut pour lire une copie importée (8 déc., copieur VRM Kops) : ce fichier ne contacte rien'],
+  'src/kopsLecture.js|kops.gg': ['recopie', 'recopie de tiers-forme.js (scripts/recopie-lecture-kops.cjs) : adresse de page par défaut, ce fichier ne contacte rien'],
   'src/outilSuivi.js|kops.gg': ['lien', LIEN + ' — « Ouvrir Kops » du suivi de connexion (5.578, un onglet à lui, jamais appelé par VRM)'],
   'src/outilSuivi.js|v-tools.com': ['lien', LIEN + ' — « Ouvrir VTools » du suivi de connexion (5.578, un onglet à lui, jamais appelé par VRM)'],
   // (24 oct.) Le SERVEUR lit le statut public des colis (api/_lib/transporteurs-lecture.js).

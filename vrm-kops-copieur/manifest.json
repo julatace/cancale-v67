@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VRM Kops",
-  "version": "5.579.0.1",
-  "version_name": "5.579.0-copie",
+  "version": "5.580.0.1",
+  "version_name": "5.580.0-copie",
   "description": "Copie ce que tes pages Kops reçoivent, pour l’importer dans VRM. Aucune connexion, aucun clic, aucune requête.",
   "minimum_chrome_version": "111",
   "permissions": ["storage", "unlimitedStorage"],

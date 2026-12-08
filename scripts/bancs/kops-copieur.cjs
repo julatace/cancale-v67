@@ -42,6 +42,9 @@ const API = {
   'https://api.kops.gg/v1/orders/archived': { orders: [achat(5, { status: 'completed' })] },
   'https://api.kops.gg/v1/purchases?tab=cancelled': { purchases: [achat(3, { status: 'cancelled' })] },
 };
+// (K7) À la 3e visite, UN achat neuf arrive — même TITRE que le n° 1, autre identité : « nouveau » se décide par identité.
+let AVEC_NEUF = false;
+const reponse = (u) => (u === 'https://api.kops.gg/v1/purchases?tab=cancelled' && AVEC_NEUF ? { purchases: [achat(3, { status: 'cancelled' }), achat(6, { title: 'Nike Air banc copie 1', status: 'in_transit' })] } : API[u]);
 const PAGE = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Achats · Kops</title>
 <script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"tab":"in_delivery","build":"banc"}},"page":"/purchases"}</script>
 <style>body{font:14px system-ui;margin:0;background:#0f1115;color:#e9eaee}header{display:flex;gap:18px;padding:12px 18px;background:#171a21}main{padding:18px}
@@ -49,6 +52,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
 iframe{width:100%;height:110px;border:1px solid #2a2e38;margin-top:12px;background:#fff}</style></head>
 <body><header><b>Kops</b><span>Flux</span><span>Filtres</span><span>Comptes</span><b>Achats</b><span>Messages 18</span><span style="margin-left:auto">Connecté · Pro</span></header>
 <main><h1>Achats</h1><p id="entete">0 commandes · chargement…</p>
+<p><button id="actualiser" type="button" onclick="document.body.setAttribute('data-clics', String(Number(document.body.getAttribute('data-clics') || 0) + 1))">Actualiser</button> <button id="exporter" type="button" onclick="document.body.setAttribute('data-export', '1')">Exporter</button></p>
 <table><thead><tr><th>Article</th><th>Transporteur</th><th>Statut</th><th>Commandé le</th></tr></thead><tbody id="t">
 <tr class="sq"><td>x</td><td>x</td><td>x</td><td>x</td></tr><tr class="sq"><td>x</td><td>x</td><td>x</td><td>x</td></tr></tbody></table>
 <div id="cadre"></div></main>
@@ -78,7 +82,7 @@ async function servirKops(ctx, journal) {
     if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     if (/^https:\/\/kops\.gg\/purchases/.test(u)) return r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE });
     if (u === 'https://app.kops.gg/embed/orders') return r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: CADRE });
-    if (API[u]) return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(API[u]) });
+    if (reponse(u)) return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(reponse(u)) });
     return r.fulfill({ status: 404, contentType: 'text/plain', body: 'introuvable' });
   });
   await ctx.routeWebSocket('wss://kops.gg/ws', (ws) => {
@@ -113,7 +117,8 @@ async function partieExtension() {
     const fen = await ctx.newPage(); await fen.setViewportSize({ width: 360, height: 600 });
     const avant = id ? await fen.goto(`chrome-extension://${id}/fenetre.html`).then(() => true, () => false) : false;
     const lire = () => fen.evaluate(() => { const g = (s, a) => { const e = document.querySelector(s); return e ? e.getAttribute(a) : null; };
-      return { n: Number(g('[data-k-n]', 'data-k-n')), ouverte: g('[data-k-ouverte]', 'data-k-ouverte'), vues: Number(g('[data-k-vues]', 'data-k-vues')), achats: Number(g('[data-k-achats]', 'data-k-achats')), url: g('[data-k-url]', 'data-k-url'), dernier: g('[data-k-dernier]', 'data-k-dernier') }; }).catch(() => null);
+      return { n: Number(g('[data-k-n]', 'data-k-n')), ouverte: g('[data-k-ouverte]', 'data-k-ouverte'), vues: Number(g('[data-k-vues]', 'data-k-vues')), achats: Number(g('[data-k-achats]', 'data-k-achats')), url: g('[data-k-url]', 'data-k-url'), dernier: g('[data-k-dernier]', 'data-k-dernier'),
+        nouveaux: Number(g('[data-k-nouveaux]', 'data-k-nouveaux') || 0), surlignes: [...document.querySelectorAll('[data-k-achat][data-k-nouveau="1"]')].map((e) => e.getAttribute('data-k-achat')).sort(), lignes: document.querySelectorAll('[data-k-achat]').length }; }).catch(() => null);
     await fen.waitForTimeout(1200);
     const E0 = avant ? await lire() : null;
     dit(!!E0 && E0.n === 0 && E0.ouverte === 'non', 'K2 la fenêtre (avant) : 0 copié, « Page Kops ouverte : non »', E0);
@@ -127,6 +132,20 @@ async function partieExtension() {
     const cadreFini = await attendre(kops, () => { const f = document.querySelector('iframe'); return !!f; }, 5000) && await (async () => { const f = kops.frames().find((x) => /app\.kops\.gg/.test(x.url())); if (!f) return false; const t0 = Date.now(); while (Date.now() - t0 < 8000) { if (await f.evaluate(() => document.body.getAttribute('data-fini') === '1').catch(() => false)) return true; await kops.waitForTimeout(200); } return false; })();
     dit(fini && cadreFini && !erreurs.length, 'K1 la page Kops se remplit seule (fetch, XHR, WebSocket, cadre) — rien ne la bloque', { fini, cadreFini, erreurs });
     await kops.waitForTimeout(800);
+    // K1b · (« ne mets jamais de calque sur Kops ») la page reste à lui : aucun élément posé par l'extension, aucun
+    // style de verrou, et SES boutons se cliquent à la souris (Playwright refuse un clic qu'un calque intercepte).
+    const posee = await kops.evaluate(() => {
+      const b = document.getElementById('actualiser').getBoundingClientRect();
+      const dessus = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      const cs = (e) => getComputedStyle(e);
+      const etrangers = [...document.querySelectorAll('body *')].filter((e) => !e.closest('header, main') && !['SCRIPT', 'STYLE'].includes(e.tagName)).map((e) => e.tagName + (e.id ? '#' + e.id : '') + (e.className ? '.' + e.className : ''));
+      return { dessus: dessus && dessus.id, etrangers, html: [cs(document.documentElement).overflow, cs(document.documentElement).pointerEvents], body: [cs(document.body).overflow, cs(document.body).pointerEvents], vrm: document.querySelectorAll('[data-vrm-parcours], [data-vrm-pastille], [id^="vrm"], [class*="vrm"]').length };
+    });
+    const clic1 = await kops.click('#actualiser', { timeout: 3000 }).then(() => true, (e) => String(e.message).slice(0, 160));
+    const clic2 = await kops.click('#exporter', { timeout: 3000 }).then(() => true, (e) => String(e.message).slice(0, 160));
+    const clics = await kops.evaluate(() => [document.body.getAttribute('data-clics'), document.body.getAttribute('data-export')]);
+    dit(posee.dessus === 'actualiser' && !posee.etrangers.length && !posee.vrm && !/hidden|none/.test(posee.html.concat(posee.body).join(' ')) && clic1 === true && clic2 === true && clics[0] === '1' && clics[1] === '1',
+      'K1 aucun calque ni verrou sur Kops : rien de posé, ses boutons « Actualiser » / « Exporter » se cliquent', { posee, clic1, clic2, clics });
     await kops.screenshot({ path: path.join(SHOTS, 'kops-page.png') });
     // La fenêtre APRÈS : le compteur a monté, les yeux disent ce qui est vu.
     await fen.bringToFront();
@@ -138,6 +157,8 @@ async function partieExtension() {
     dit(!!E1 && E1.achats === 5, `K2 achats reconnus : ${E1 && E1.achats} (5 attendus, par leur n° de transaction)`, E1);
     dit(!!E1 && /^https:\/\/kops\.gg\/purchases\?tab=cancelled$/.test(E1.url || ''), `K2 dernière adresse vue : ${E1 && E1.url}`, E1);
     dit(!!E1 && !!E1.dernier, 'K2 la date de la dernière copie est dite', E1);
+    const CINQ = ['tx:7300000001', 'tx:7300000002', 'tx:7300000003', 'tx:7300000004', 'tx:7300000005'];
+    dit(!!E1 && E1.nouveaux === 5 && JSON.stringify(E1.surlignes) === JSON.stringify(CINQ), `K7 les achats arrivés sont SURLIGNÉS, « ${E1 && E1.nouveaux} nouveaux »`, E1 && { nouveaux: E1.nouveaux, surlignes: E1.surlignes });
     await fen.screenshot({ path: path.join(SHOTS, 'fenetre-apres.png') });
     // « Tout copier »
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `chrome-extension://${id}` }).catch(() => {});
@@ -175,12 +196,39 @@ async function partieExtension() {
     await attendre(kops, () => document.body.getAttribute('data-fini') === '1', 15000); await kops.waitForTimeout(1500);
     await fen.bringToFront(); await fen.waitForTimeout(1200);
     const E2 = await lire();
+    // K7 · fenêtre refermée puis rouverte : les mêmes achats, capturés deux fois, ne sont PLUS nouveaux.
+    await fen.close();
+    let fen2 = await ctx.newPage(); await fen2.setViewportSize({ width: 360, height: 640 });
+    await fen2.goto(`chrome-extension://${id}/fenetre.html`); await fen2.waitForTimeout(1200);
+    const lire2 = (p) => p.evaluate(() => ({ nouveaux: Number((document.querySelector('[data-k-nouveaux]') || { getAttribute: () => 0 }).getAttribute('data-k-nouveaux') || 0), surlignes: [...document.querySelectorAll('[data-k-achat][data-k-nouveau="1"]')].map((e) => e.getAttribute('data-k-achat')).sort(), lignes: document.querySelectorAll('[data-k-achat]').length, pastille: !document.querySelector('[data-k-nouveaux]').hidden }));
+    const R1 = await lire2(fen2);
+    dit(R1.nouveaux === 0 && !R1.surlignes.length && R1.lignes === 5 && !R1.pastille, 'K7 rouverte : les 5 achats capturés deux fois ne sont plus nouveaux (aucune surbrillance)', R1);
+    await fen2.screenshot({ path: path.join(SHOTS, 'fenetre-rouverte.png') });
+    await fen2.close();
+    // K7 · fenêtre FERMÉE, une 3e visite apporte UN achat neuf au même titre que le n° 1 : seul lui est nouveau.
+    AVEC_NEUF = true;
+    await kops.bringToFront(); await kops.goto('https://kops.gg/purchases?tab=in_delivery', { waitUntil: 'domcontentloaded' });
+    await attendre(kops, () => document.body.getAttribute('data-fini') === '1', 15000); await kops.waitForTimeout(1500);
+    const badge = await sw.evaluate(() => chrome.action.getBadgeText({})).catch(() => null);
+    fen2 = await ctx.newPage(); await fen2.setViewportSize({ width: 360, height: 640 });
+    await fen2.goto(`chrome-extension://${id}/fenetre.html`); await fen2.waitForTimeout(1200);
+    const R2 = await lire2(fen2);
+    dit(badge === '1', `K7 l’icône dit 1 nouvel achat (badge « ${badge} »)`, badge);
+    dit(R2.nouveaux === 1 && JSON.stringify(R2.surlignes) === '["tx:7300000006"]' && R2.lignes === 6, 'K7 un achat neuf (même titre que le n° 1) : lui SEUL surligné, « 1 nouveau » — par identité, jamais par titre', R2);
+    await fen2.screenshot({ path: path.join(SHOTS, 'fenetre-nouveau.png') });
+    await fen2.close();
+    const fen3 = await ctx.newPage(); await fen3.setViewportSize({ width: 360, height: 640 });
+    await fen3.goto(`chrome-extension://${id}/fenetre.html`); await fen3.waitForTimeout(1200);
+    const R3 = await lire2(fen3);
+    const badge2 = await sw.evaluate(() => chrome.action.getBadgeText({})).catch(() => null);
+    dit(R3.nouveaux === 0 && !R3.surlignes.length && badge2 === '', 'K7 vu une fois : plus surligné, badge effacé', { R3, badge2 });
+    await fen3.close();
     dit(!!E2 && E2.n === nAvant && E2.achats === 5 && E2.vues > E1.vues, `K3 seconde visite : aucun doublon (${nAvant} → ${E2 && E2.n} copiés, vues ${E1 && E1.vues} → ${E2 && E2.vues})`, E2);
     // K4 : rien que les requêtes de la page.
     const parExt = journal.filter((j) => j.sw);
     dit(!parExt.length, 'K4 l’extension n’a fait aucune requête (toutes viennent de la page)', parExt);
     const pages = journal.filter((j) => j.sorte === 'document').map((j) => j.url);
-    dit(pages.filter((u) => /kops\.gg\/purchases/.test(u)).length === 2, 'K4 aucune navigation ni onglet ouvert par l’extension (2 visites = 2 pages)', pages);
+    dit(pages.filter((u) => /kops\.gg\/purchases/.test(u)).length === 3, 'K4 aucune navigation ni onglet ouvert par l’extension (3 visites = 3 pages)', pages);
   } catch (e) { dit(false, 'la partie extension a levé', String(e && e.stack || e)); }
   await ctx.close();
   return copie;

@@ -149,6 +149,13 @@ async function juger(racine, { zip = true } = {}) {
     ok(c && c.format === 'vrm-kops-copie' && c.version === 1 && Array.isArray(c.elements) && c.elements.length === 2 && c.achatsReconnus === 1 && Array.isArray(c.pagesVues) && c.pagesVues.length === 1 && c.reponsesVues && c.reponsesVues.total === 4,
       'F · la copie n’a pas son format (format, elements, pagesVues, reponsesVues, achatsReconnus) : ' + JSON.stringify(c && { ...c, elements: (c.elements || []).length }));
     ok(c && Array.isArray(c.elements) && c.elements.every((x) => x.url && x.at && x.page === PAGE && typeof x.body === 'string'), 'F · un élément sans adresse, heure, page ou corps');
+    // « Nouveau » (8 déc.) : par identité ; une page ne marque rien vu ; la fenêtre, oui ; une recapture garde « premier ».
+    const ka = F.store.k_achats || {};
+    ok(Object.keys(ka).join() === 'tx:7300000091' && ka['tx:7300000091'].premier === '2026-12-08T07:18:00.000Z', 'F · les achats de la fenêtre ne sont pas rangés par identité : ' + JSON.stringify(Object.keys(ka)));
+    await F.envoyer({ kopsFenetre: 'vus', cles: ['tx:7300000091'] }, ONGLET);
+    ok(!(F.store.k_vus || []).length, 'F · une PAGE marque des achats « vus »');
+    await F.envoyer({ kopsFenetre: 'vus', cles: ['tx:7300000091', 'tx:inexistant'] }, FENETRE);
+    ok(JSON.stringify(F.store.k_vus) === '["tx:7300000091"]', 'F · la fenêtre ne marque pas « vu » (ou marque une clé inconnue) : ' + JSON.stringify(F.store.k_vus));
     const v = await F.envoyer({ kopsFenetre: 'vider' }, FENETRE);
     ok(v && v.ok && !Object.keys(F.store).some((k) => k === 'k_etat' || k === 'k_index' || k.startsWith('e_')), 'F · « Vider » laisse des éléments');
     ok(!F.reseau.length, 'F · le fond fait une requête : ' + JSON.stringify(F.reseau));
@@ -182,6 +189,7 @@ const MUTATIONS = [
   ['les cadres oubliés', 'vrm-kops-copieur/manifest.json', '"js": ["page.js"], "world": "MAIN", "run_at": "document_start", "all_frames": true', '"js": ["page.js"], "world": "MAIN", "run_at": "document_start", "all_frames": false'],
   ['la même réponse deux fois', 'vrm-kops-copieur/fond.js', '    if (!index.includes(h)) {', '    if (true) {'],
   ['la copie donnée à une page', 'vrm-kops-copieur/fond.js', '  if (!deLExtension) return false;', ''],
+  ['nouveau par titre', 'vrm-kops-copieur/fond.js', "          const avant = achats[a.cle];\n          achats[a.cle] = {", "          const avant = achats[a.titre];\n          achats[a.titre || a.cle] = {"],
   ['les vues non copiées oubliées', 'vrm-kops-copieur/fond.js', "  if (m.vue) plus(etat.nonCopiees, String(m.vue.raison || '?'));", ''],
   ['le fond appelle VRM', 'vrm-kops-copieur/fond.js', 'async function vider() {', "async function vider() { try { fetch('https://vrm.center/api/sante'); } catch (_) {}"],
   ['la fenêtre ouvre Kops', 'vrm-kops-copieur/fenetre.js', 'rafraichir();\nsetInterval', "try { chrome.tabs.create({ url: 'https://kops.gg/purchases' }); } catch (_) {}\nrafraichir();\nsetInterval"],

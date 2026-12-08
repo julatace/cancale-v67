@@ -13,6 +13,10 @@ const INDEX = 'k_index';
 const PREFIXE = 'e_';
 const MAX_PAGES = 100;
 const MAX_ACHATS = 20000;
+// (8 déc., « tu me fais pour kops ») Les achats reconnus, PAR IDENTITÉ (n° de transaction, sinon id d'article : la clé de
+// la lecture de VRM, jamais un titre) ; « nouveau » = pas encore dans `k_vus`, que la fenêtre écrit quand il ouvre la liste.
+const ACHATS = 'k_achats';
+const VUS = 'k_vus';
 
 const etatVide = () => ({ n: 0, dernierA: '', vues: 0, parSorte: {}, parHote: {}, nonCopiees: {}, pages: [], derniereUrl: '', achats: [], comptes: [], formesSansAchat: [] });
 
@@ -21,8 +25,8 @@ let file = Promise.resolve();
 const enFile = (f) => { const p = file.then(f, f); file = p.catch(() => {}); return p; };
 
 async function lireEtat() {
-  const o = await chrome.storage.local.get([ETAT, INDEX]);
-  return { etat: Object.assign(etatVide(), o[ETAT] || {}), index: Array.isArray(o[INDEX]) ? o[INDEX] : [] };
+  const o = await chrome.storage.local.get([ETAT, INDEX, ACHATS, VUS]);
+  return { etat: Object.assign(etatVide(), o[ETAT] || {}), index: Array.isArray(o[INDEX]) ? o[INDEX] : [], achats: o[ACHATS] && typeof o[ACHATS] === 'object' ? o[ACHATS] : {}, vus: Array.isArray(o[VUS]) ? o[VUS] : [] };
 }
 async function empreinte(t) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
@@ -53,7 +57,7 @@ function noterPage(etat, m) {
 }
 
 async function recevoir(m, sender) {
-  const { etat, index } = await lireEtat();
+  const { etat, index, achats, vus } = await lireEtat();
   const aEcrire = {};
   if (m.pageVue) noterPage(etat, m);
   const v = m.element || m.vue;
@@ -77,7 +81,14 @@ async function recevoir(m, sender) {
       const r = achatsDe(el);
       if (r) {
         const cles = new Set(etat.achats);
-        for (const a of r.recs || []) if (a && a.cle && cles.size < MAX_ACHATS) cles.add(a.cle);
+        for (const a of r.recs || []) {
+          if (!a || !a.cle || cles.size >= MAX_ACHATS) continue;
+          cles.add(a.cle);
+          // La fiche de la fenêtre : l'état le plus frais gagne ; « vu le » = la PREMIÈRE capture (une recapture n'est pas neuve).
+          const avant = achats[a.cle];
+          achats[a.cle] = { cle: a.cle, tx: a.tx || '', titre: String(a.titre || '').slice(0, 120), prixC: Number.isFinite(a.prixC) ? a.prixC : null, devise: a.devise || '', statut: String(a.statut || '').slice(0, 60), compte: String(a.compte || '').slice(0, 60), premier: (avant && avant.premier) || el.at, dernier: el.at };
+          aEcrire[ACHATS] = achats;
+        }
         etat.achats = [...cles];
         const cpt = new Set(etat.comptes);
         for (const c of r.comptes || []) { const k = c && (c.id ? 'id:' + c.id : c.pseudo ? 'p:' + c.pseudo : ''); if (k && cpt.size < 5000) cpt.add(k); }
@@ -87,11 +98,26 @@ async function recevoir(m, sender) {
   }
   aEcrire[ETAT] = etat;
   await chrome.storage.local.set(aEcrire);
+  badge(Object.keys(achats).filter((k) => !vus.includes(k)).length);
+}
+
+// Le nombre de NOUVEAUX achats sur l'icône (rien d'autre : aucune page touchée).
+function badge(n) {
+  try { chrome.action.setBadgeBackgroundColor({ color: '#3D4B5B' }); chrome.action.setBadgeText({ text: n > 0 ? String(Math.min(n, 999)) : '' }); } catch (_) {}
+}
+// La fenêtre a ouvert la liste : ces achats sont VUS (par leur clé d'identité).
+async function marquerVus(cles) {
+  const { achats, vus } = await lireEtat();
+  const v = new Set(vus); for (const k of Array.isArray(cles) ? cles : []) if (typeof k === 'string' && achats[k]) v.add(k);
+  await chrome.storage.local.set({ [VUS]: [...v] });
+  badge(Object.keys(achats).filter((k) => !v.has(k)).length);
+  return { ok: true, vus: v.size };
 }
 
 async function vider() {
   const tout = await chrome.storage.local.get(null);
-  const cles = Object.keys(tout).filter((k) => k === ETAT || k === INDEX || k.startsWith(PREFIXE));
+  const cles = Object.keys(tout).filter((k) => k === ETAT || k === INDEX || k === ACHATS || k === VUS || k.startsWith(PREFIXE));
+  badge(0);
   if (cles.length) await chrome.storage.local.remove(cles);
   return { ok: true };
 }
@@ -120,6 +146,7 @@ chrome.runtime.onMessage.addListener((m, sender, rendre) => {
   const deLExtension = !!(sender && sender.id === chrome.runtime.id && String(sender.url || '').startsWith(chrome.runtime.getURL('')));
   if (!deLExtension) return false;
   if (m && m.kopsFenetre === 'copie') { enFile(copie).then(rendre, () => rendre(null)); return true; }
+  if (m && m.kopsFenetre === 'vus') { enFile(() => marquerVus(m.cles)).then(rendre, () => rendre({ ok: false })); return true; }
   if (m && m.kopsFenetre === 'vider') { enFile(vider).then(rendre, () => rendre({ ok: false })); return true; }
   return false;
 });
