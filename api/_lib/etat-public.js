@@ -45,6 +45,13 @@ export function etatEmails({ secret, lignes, maintenant = Date.now() }) {
   if (age > COLLECTEUR_RETIRE_MS) return 'inconnu';
   if (age > COLLECTEUR_ARRETE_MS) return 'panne';
   if (passage && passage.etat === 'erreur' && tP && (!tS || tS < tP) && maintenant - (tS || 0) > ERREUR_TOLEREE_MS) return 'panne';
+  // (7 déc., incident des 4-5 déc.) UN PASSAGE EN COURS NE BLANCHIT PAS CEUX QUI ÉCHOUENT. Chaque passage
+  // écrit « debut » en partant, puis « succes » ou « erreur » en finissant. Du 4 déc. 18 h 27 au 5 déc.
+  // 18 h 30 (UTC), trois e-mails refusés (503) à chaque passage : chaque passage finissait « erreur », mais une
+  // sonde tombée PENDANT un passage lisait « debut » et disait « ok » — l'incident se fermait et se rouvrait
+  // (5 incidents de 149 à 464 min pour UNE panne de 24 h). Le collecteur passe chaque minute : passages qui
+  // continuent ET aucun succès depuis 15 min ⇒ panne, quel que soit le mot du passage en cours.
+  if (passage && passage.etat === 'debut' && tP && tS && tS < tP && maintenant - tS > ERREUR_TOLEREE_MS) return 'panne';
   return 'ok';
 }
 
