@@ -59,7 +59,7 @@ export default {
   "scan.r.retour.enRoute": "Unterwegs zum Verkäufer",
   "scan.r.retour.recuVendeur": "Vom Verkäufer erhalten",
   "scan.r.retour.rembourse": "Erstattet",
-  "acc.colis.retrouver.avant": "Auf den Barcode des Pakets oder Etiketts zielen.",
+  "acc.colis.retrouver.avant": "Paket-Barcode",
   "acc.colis.retrouver.pas": "Nichts wird abgehakt, nichts wird gesendet.",
   "acc.colis.retrouver.apres": "Paket gefunden",
   "acc.colis.retrouver.pasReconnu": "Dieser Code trägt keine bekannte Sendungsnummer. Tippe die Nummer unter dem Barcode ein.",

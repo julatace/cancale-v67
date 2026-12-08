@@ -1,0 +1,229 @@
+require('./_porte-banc.cjs');
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « SCANNER PLEIN ÉCRAN » (8 déc.) — src/ScannerRetrouver.jsx, src/design/scanner-retrouver.css.
+//  Julien (capture iPhone, 390 pt) : « Regarde c'est pas ouf et ne mets pas le logo en haut de la caméra » —
+//  la vidéo dans une boîte étroite entourée de noir, des coins plus larges que la vidéo, une phrase dessus.
+//
+//  Une FAUSSE caméra (la caméra de test de Chromium nourrie d'une vidéo écrite ici : une table, une étiquette, des barres),
+//  vrai `dist/`, 390 × 844 tactile, clair et sombre. Aucune donnée réelle. Exige (data-* et boîtes mesurées) :
+//   P1 la vidéo couvre TOUT l'écran, ET l'image qu'elle montre aussi : sa boîte a le rapport de l'image (aucune
+//      bande, même si `object-fit` n'est pas appliqué) — caméra portrait (iPhone 720 × 1280) et paysage (1280 × 720) ;
+//   P2 UNE fenêtre de lecture, centrée, en paysage (plus large que haute) ;
+//   P3 la fenêtre À L'ÉCRAN = la zone que le lecteur DÉCOUPE vraiment dans l'image (`createImageBitmap` /
+//      `drawImage` sur la vidéo, lecteur WebAssembly) : ±3 px ;
+//   P4 aucun logo, aucune image, aucun titre au-dessus de la caméra (tête : la croix seule) ;
+//   P5 mots visibles ≤ 6 ; P6 chaque bouton ≥ 44 px ; P7 lampe absente ⇒ aucun bouton lampe ; lampe et zoom
+//      présents ⇒ leurs ronds, l'actif ENFONCÉ (aria-pressed), jamais une bulle blanche pleine ;
+//   P8 un code lu et trouvé ⇒ une vibration courte et la fenêtre qui s'allume (`data-scan-r-flash`).
+//  Lancer : BANC_DIST=<dist> node scripts/bancs/scanner-plein-ecran.cjs ; SHOTS=<dossier> pour les captures.
+// ════════════════════════════════════════════════════════════════════════════
+const path = require('path');
+const fs = require('fs'), http = require('http'), os = require('os');
+let PW;
+try { PW = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright')); }
+catch (_) { PW = require('playwright'); }
+const { lancer } = require('./_navigateur.cjs');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
+const PORT = Number(process.env.BANC_PORT || 4743);
+const SHOTS = process.env.SHOTS || '';
+const SCENES = process.env.SCENES || 'ABC';
+const MS = Date.now();
+const iso = (t) => new Date(t).toISOString();
+
+let ko = 0, ok = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d !== undefined && !c ? ' — ' + d : '')); };
+const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e.message || e).slice(0, 240)); } };
+
+const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
+const srv = http.createServer((q, r) => {
+  let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
+  const p = path.join(DIST, f);
+  if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r);
+});
+srv.on('error', (e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.code + ') — relance avec BANC_PORT=…'); process.exit(1); });
+srv.listen(PORT);
+
+const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: iso(MS) }];
+const FICHES = { it124: { numero: '124', title: 'Nike Dunk Low panda', accountId: '111' } };
+
+// La fausse caméra : la VRAIE caméra de test de Chromium nourrie d'une vidéo Y4M écrite ici (une table, une étiquette
+// blanche, des barres noires), en portrait (l'iPhone) ou en paysage. Dans la page : la piste dit les capacités voulues
+// (lampe, zoom) ; chaque découpe de la vidéo par le lecteur (`createImageBitmap`, `drawImage`) est notée.
+function videoY4m(cw, ch, fichier) {
+  const Y = Buffer.alloc(cw * ch);
+  for (let y = 0; y < ch; y++) Y.fill(Math.round(95 - 45 * (y / ch)), y * cw, (y + 1) * cw);
+  const ew = Math.round(Math.min(cw, ch) * 0.6), eh = Math.round(ew * 0.62), ex = (cw - ew) >> 1, ey = (ch - eh) >> 1;
+  for (let y = ey; y < ey + eh; y++) Y.fill(240, y * cw + ex, y * cw + ex + ew);
+  let x = ex + Math.round(ew * 0.08), k = 7; const by = ey + Math.round(eh * 0.3), bh = Math.round(eh * 0.4);
+  while (x < ex + ew * 0.92) { const w = 2 + (k % 4) * 2; for (let y = by; y < by + bh; y++) Y.fill(24, y * cw + x, y * cw + x + w); x += w + 2 + ((k * 3) % 5); k = (k * 13 + 5) % 97; }
+  const UV = Buffer.alloc((cw / 2) * (ch / 2), 128);
+  const im = Buffer.concat([Buffer.from('FRAME\n'), Y, UV, UV]);
+  fs.writeFileSync(fichier, Buffer.concat([Buffer.from(`YUV4MPEG2 W${cw} H${ch} F10:1 Ip A1:1 C420jpeg\n`), im, im]));
+}
+function camera({ lampe, zoom, detecteur }) {
+  window.__decoupes = []; window.__vibre = [];
+  try { navigator.vibrate = (m) => { window.__vibre.push(m); return true; }; } catch (_) {}
+  if (detecteur) {
+    let n = 0;
+    window.BarcodeDetector = class { static async getSupportedFormats() { return ['code_128', 'qr_code']; } async detect() { n += 1; return n > 8 ? [{ rawValue: detecteur }] : []; } };
+  } else { try { delete window.BarcodeDetector; } catch (_) {} }
+  const estVideo = (x) => x && x.tagName === 'VIDEO';
+  const cib = window.createImageBitmap;
+  if (cib) window.createImageBitmap = function (src, ...a) { if (estVideo(src) && a.length >= 4) window.__decoupes.push({ sx: a[0], sy: a[1], sw: a[2], sh: a[3], W: src.videoWidth, H: src.videoHeight }); return cib.call(this, src, ...a); };
+  const di = CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage = function (src, ...a) { if (estVideo(src) && a.length >= 8) window.__decoupes.push({ sx: a[0], sy: a[1], sw: a[2], sh: a[3], W: src.videoWidth, H: src.videoHeight }); return di.call(this, src, ...a); };
+  const caps = {}; if (lampe) caps.torch = true; if (zoom) caps.zoom = { min: 1, max: 5, step: 0.1 };
+  const reg = { zoom: 1, torch: false };
+  const P = MediaStreamTrack.prototype;
+  const gc0 = P.getCapabilities, gs0 = P.getSettings, ac0 = P.applyConstraints;
+  P.getCapabilities = function () { const c = gc0 ? gc0.call(this) : {}; const o = { ...c }; delete o.torch; delete o.zoom; return this.kind === 'video' ? { ...o, ...caps } : c; };
+  P.getSettings = function () { const s = gs0.call(this); return this.kind === 'video' && zoom ? { ...s, zoom: reg.zoom } : s; };
+  P.applyConstraints = async function (k) { const a = (k && k.advanced && k.advanced[0]) || {}; if (this.kind === 'video' && ('zoom' in a || 'torch' in a)) { if ('zoom' in a) reg.zoom = a.zoom; if ('torch' in a) reg.torch = a.torch; return; } return ac0.call(this, k); };
+}
+
+async function ouvrir(b, sombre, cam) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await ctx.grantPermissions(['camera'], { origin: `http://localhost:${PORT}` }).catch(() => {});
+  const pg = await ctx.newPage();
+  const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  await pg.addInitScript(({ sombre: s, fiches }) => {
+    try {
+      localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_visite_vue', JSON.stringify(true));
+      localStorage.setItem('vinted_annonce_numeros', JSON.stringify(fiches));
+      localStorage.setItem('vinted_used_numeros', JSON.stringify([124]));
+      localStorage.setItem('vrm_numerotation', JSON.stringify({ archive: 'B', coupure: '2026-10-09T00:00:00Z' }));
+      localStorage.removeItem('vrm_scan_rafale');
+    } catch (_) {}
+  }, { sombre: !!sombre, fiches: FICHES });
+  await pg.addInitScript(camera, cam);
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font', 'script'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
+  await pg.route('**/rest/v1/**', (route) => {
+    const u = decodeURIComponent(route.request().url());
+    if (route.request().method() !== 'GET') return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
+    const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
+    if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
+    if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
+    return j([]);
+  });
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('[data-n-tete-scanner]', { timeout: 30000 }); await pg.waitForTimeout(1200);
+  await pg.click('[data-n-tete-scanner]');
+  await pg.waitForSelector('[data-scan-r]', { timeout: 10000 });
+  await pg.waitForFunction(() => { const s = document.querySelector('[data-scan-r]'); const v = s && s.querySelector('video'); return s && s.getAttribute('data-scan-r-camera') === 'active' && v && v.videoWidth > 0; }, null, { timeout: 20000 });
+  await pg.waitForTimeout(900);
+  return { ctx, pg, errs };
+}
+
+// Ce qui se voit, mesuré.
+const mesure = (pg) => pg.evaluate(() => {
+  const s = document.querySelector('[data-scan-r]');
+  const vw = innerWidth, vh = innerHeight;
+  const v = s.querySelector('video'); const rv = v.getBoundingClientRect();
+  const visible = (e) => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && Number(st.opacity) > 0.05; };
+  // La fenêtre : l'élément qui porte les coins.
+  const f = s.querySelector('[data-scan-r-fenetre]') || s.querySelector('.vrm-rtv-viseur');
+  const rf = f ? f.getBoundingClientRect() : null;
+  // Le contenu de la vidéo à l'écran (object-fit : cover ⇒ l'image agrandie et centrée dans la boîte).
+  const fit = getComputedStyle(v).objectFit;
+  const W = v.videoWidth, H = v.videoHeight;
+  let cont;
+  if (fit === 'cover' || fit === 'contain') { const k = (fit === 'cover' ? Math.max : Math.min)(rv.width / W, rv.height / H); cont = { x: rv.left + (rv.width - W * k) / 2, y: rv.top + (rv.height - H * k) / 2, w: W * k, h: H * k }; }
+  else cont = { x: rv.left, y: rv.top, w: rv.width, h: rv.height };   // fill : déformée
+  // Les mots visibles (lettres seulement : « 2× » n'est pas un mot).
+  const txt = []; const tw = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) { const e = n.parentElement; if (!e || !visible(e) || e.closest('[aria-hidden="true"]:not(.vrm-rtv-aide)') && !e.closest('button')) continue; if (e.closest('.sr-only, .vrm-rtv-cache')) continue; const t = n.textContent.trim(); if (t) txt.push(t); }
+  const mots = txt.join(' ').split(/\s+/).filter((w) => /\p{L}/u.test(w));
+  // Au-dessus de la caméra : tout élément visible (hors la fenêtre, ses coins et la vidéo) dont la boîte est dans le premier quart.
+  const dessus = [...s.querySelectorAll('img, svg image, picture, [class*="logo" i], [data-logo], h1, h2')].filter(visible).map((e) => e.tagName + '.' + String(e.className).slice(0, 30));
+  const boutons = [...s.querySelectorAll('button, input, a[href]')].filter(visible).map((e) => { const r = e.getBoundingClientRect(); return { q: e.getAttribute('aria-label') || e.textContent.trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height), actif: e.getAttribute('aria-pressed'), fond: getComputedStyle(e).backgroundColor, lampe: e.hasAttribute('data-scan-r-lampe'), zoom: e.hasAttribute('data-scan-r-zoom') }; });
+  // Les éléments au-dessus du scanner, hors de lui (un logo de l'app posé par-dessus).
+  const pts = [[vw / 2, 30], [40, 30], [vw - 40, 30], [vw / 2, 70], [vw / 2, vh / 2]];
+  const etrangers = pts.map(([x, y]) => document.elementFromPoint(x, y)).filter((e) => e && !s.contains(e)).map((e) => e.tagName + '.' + String(e.className).slice(0, 30));
+  return { vw, vh, rv: { l: rv.left, t: rv.top, r: rv.right, b: rv.bottom, w: rv.width, h: rv.height }, W, H, fit, cont, rf: rf && { l: rf.left, t: rf.top, w: rf.width, h: rf.height }, mots, dessus, boutons, etrangers, zone: s.getAttribute('data-scan-r-zone') };
+});
+
+const verifier = async (pg, nom, attenduLampe) => {
+  const m = await mesure(pg);
+  const couvre = m.cont.x <= 0.5 && m.cont.y <= 0.5 && m.cont.x + m.cont.w >= m.vw - 0.5 && m.cont.y + m.cont.h >= m.vh - 0.5;
+  const boite = m.rv.l <= 0.5 && m.rv.t <= 0.5 && m.rv.r >= m.vw - 0.5 && m.rv.b >= m.vh - 0.5;
+  dit(boite && couvre, `${nom} P1 : la vidéo et son image couvrent tout l’écran (aucune bande)`, JSON.stringify({ rv: m.rv, cont: m.cont, fit: m.fit, W: m.W, H: m.H }));
+  // Sans object-fit (un moteur qui l'oublie), l'image remplit sa boîte : la boîte doit déjà avoir le rapport de l'image.
+  const rapport = Math.abs(m.rv.w / m.rv.h - m.W / m.H) / (m.W / m.H);
+  dit(rapport < 0.01, `${nom} P1b : la boîte de la vidéo a le rapport de l’image (rien ne dépend d’object-fit)`, JSON.stringify({ boite: (m.rv.w / m.rv.h).toFixed(3), image: (m.W / m.H).toFixed(3) }));
+  const f = m.rf;
+  dit(!!f && Math.abs(f.l + f.w / 2 - m.vw / 2) <= 2 && f.w > f.h * 1.6 && f.w >= m.vw * 0.7 && f.w <= m.vw - 24, `${nom} P2 : une fenêtre centrée, en paysage`, JSON.stringify(f));
+  // P3 : la zone découpée par le lecteur, ramenée à l'écran.
+  // Le lecteur WebAssembly lit à son rythme (lent sous swiftshader) : on attend qu'il ait fait le tour de ses zones.
+  const cont = m.cont, k = cont.w / m.W;
+  const egal = (a, b) => b && Math.abs(a.l - b.l) <= 3 && Math.abs(a.t - b.t) <= 3 && Math.abs(a.w - b.w) <= 3 && Math.abs(a.h - b.h) <= 3;
+  let d = [], ecran = [];
+  for (let i = 0; i < 40; i++) {
+    d = await pg.evaluate(() => (window.__decoupes || []).slice());
+    ecran = d.map((z) => ({ l: cont.x + z.sx * k, t: cont.y + z.sy * k, w: z.sw * k, h: z.sh * k }));
+    if (d.length >= 4 && ecran.some((z) => egal(z, f))) break;
+    await pg.waitForTimeout(500);
+  }
+  dit(d.length > 0 && ecran.some((z) => egal(z, f)), `${nom} P3 : la fenêtre à l’écran = la zone que le lecteur découpe (±3 px)`, JSON.stringify({ fenetre: f, zones: ecran.slice(0, 4).map((z) => Object.fromEntries(Object.entries(z).map(([a, b]) => [a, Math.round(b)]))) }));
+  // Et aucune zone découpée ne déborde de ce qu'il voit (ce qu'on lit est à l'écran).
+  dit(ecran.length > 0 && ecran.every((z) => z.l >= -3 && z.t >= -3 && z.l + z.w <= m.vw + 3 && z.t + z.h <= m.vh + 3), `${nom} P3b : rien n’est lu hors de l’écran`, JSON.stringify(ecran.slice(0, 4)));
+  dit(!m.dessus.length && !m.etrangers.length, `${nom} P4 : aucun logo, image ni titre au-dessus de la caméra`, JSON.stringify({ dessus: m.dessus, etrangers: m.etrangers }));
+  dit(m.mots.length <= 6, `${nom} P5 : mots visibles ≤ 6`, `${m.mots.length} : ${m.mots.join(' ')}`);
+  dit(m.boutons.length > 0 && m.boutons.every((x) => x.w >= 44 && x.h >= 44), `${nom} P6 : chaque bouton ≥ 44 px`, JSON.stringify(m.boutons.filter((x) => x.w < 44 || x.h < 44)));
+  const lampe = m.boutons.filter((x) => x.lampe).length;
+  dit(attenduLampe ? lampe === 1 : lampe === 0, `${nom} P7 : bouton lampe ${attenduLampe ? 'présent (lampe sue)' : 'absent (pas de lampe)'}`, JSON.stringify(m.boutons.map((x) => x.q)));
+  return m;
+};
+const clair = (c) => { const x = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c || ''); if (!x) return false; const a = x[4] == null ? 1 : Number(x[4]); return a > 0.7 && (Number(x[1]) + Number(x[2]) + Number(x[3])) / 3 > 215; };
+
+async function scene(nom, sombre, cam, fn) {
+  if (!SCENES.includes(nom[0])) return;
+  console.log(`\n— ${nom}`);
+  const fichier = path.join(os.tmpdir(), `banc-scan-plein-${process.pid}-${nom[0]}.y4m`);
+  videoY4m(cam.cw, cam.ch, fichier);
+  const b = await lancer(PW, { executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--autoplay-policy=no-user-gesture-required',
+    '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${fichier}`] });
+  try {
+    const o = await ouvrir(b, sombre, cam);
+    await essaie(nom, () => fn(o));
+    dit(o.errs.length === 0, `${nom} : aucune erreur d’app`, o.errs.join(' | ').slice(0, 300));
+    await o.ctx.close();
+  } catch (e) { dit(false, nom, String(e.message || e).slice(0, 300)); }
+  finally { await b.close(); try { fs.unlinkSync(fichier); } catch (_) {} }
+}
+const shot = async (pg, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, n + '.png'), timeout: 20000 }).catch((e) => console.log('  (capture ratée : ' + String(e.message).slice(0, 300) + ')')); } };
+
+(async () => {
+  try {
+    if (!fs.existsSync(path.join(DIST, 'index.html'))) throw new Error('dist/ absent : npm run build');
+    // A — iPhone : la caméra arrière en PORTRAIT (720 × 1280), ni lampe ni zoom, sombre.
+    await scene('A · 390 sombre · caméra portrait, sans lampe', true, { cw: 720, ch: 1280, lampe: false, zoom: false }, async ({ pg }) => {
+      await verifier(pg, 'A', false);
+      await shot(pg, 'scanner-390-sombre');
+    });
+    // B — caméra PAYSAGE (1280 × 720), lampe et zoom, clair : les ronds enfoncés, jamais une bulle blanche.
+    await scene('B · 390 clair · caméra paysage, lampe et zoom', false, { cw: 1280, ch: 720, lampe: true, zoom: true }, async ({ pg }) => {
+      await verifier(pg, 'B', true);
+      await shot(pg, 'scanner-390-clair');
+      const z = await pg.$('[data-scan-r-zoom]');
+      dit(!!z, 'B P7 : le zoom présent (la caméra en a un)');
+      if (await pg.$('[data-scan-r-lampe]')) { await pg.tap('[data-scan-r-lampe]'); await pg.waitForTimeout(300); }
+      const m = await mesure(pg);
+      const actifs = m.boutons.filter((x) => x.actif === 'true');
+      dit(actifs.length >= 1 && actifs.every((x) => !clair(x.fond)), 'B P7 : l’actif est enfoncé (aria-pressed), pas une bulle blanche pleine', JSON.stringify(actifs));
+      await shot(pg, 'scanner-390-clair-lampe');
+    });
+    // C — un code lu et trouvé (la paire N°124) : vibration courte, la fenêtre s'allume.
+    await scene('C · 390 sombre · un code trouvé', true, { cw: 720, ch: 1280, lampe: false, zoom: false, detecteur: 'VRM-124' }, async ({ pg }) => {
+      const vu = await pg.waitForFunction(() => { const f = document.querySelector('[data-scan-r-flash]'); return f && f.getAttribute('data-scan-r-flash') === '1'; }, null, { timeout: 15000, polling: 20 }).then(() => true, () => false);
+      await shot(pg, 'scanner-390-sombre-trouve');
+      const v = await pg.evaluate(() => window.__vibre.slice());
+      dit(vu, 'C P8 : la fenêtre s’allume au code trouvé');
+      dit(v.length >= 1 && (typeof v[0] === 'number' ? v[0] <= 60 : false), 'C P8 : une vibration courte', JSON.stringify(v));
+    });
+  } catch (e) { dit(false, 'banc', String(e.message || e)); }
+  console.log(`\n${ok} ✅  ${ko} ❌`);
+  srv.close();
+  process.exit(ko ? 1 : 0);
+})();

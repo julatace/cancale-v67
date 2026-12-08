@@ -6,7 +6,7 @@ export default {
   "arv.action": "Arrivée d’un colis",
   "arv.actionSous": "Scanne l’étiquette : son N°, sa case",
   "arv.scan.titre": "Arrivée d’un colis",
-  "arv.scan.aide": "Vise l’étiquette ou le code de retrait.",
+  "arv.scan.aide": "Étiquette ou code de retrait",
   "arv.scan.ouvrir": "Ouvrir l’arrivée",
   "arv.scan.aucun": "À vérifier : aucun achat à ce n°",
   "arv.scan.sansAchat": "À vérifier : relié à aucun achat",
