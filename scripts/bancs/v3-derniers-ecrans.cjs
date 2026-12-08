@@ -19,6 +19,8 @@
 //    P · LES PAGES DE PARAMÈTRES au téléphone (Mes comptes, Connexions de l'extension, Organisation, Masqués) : la tête v3 porte leur
 //        titre ENTIER (pas rogné sous la barre), le rond ramène aux Paramètres ; ni « ‹ Paramètres », ni titre redit, ni capsule, ni
 //        bouton plein en bloc ;
+//    K · COULEURS (390 sombre, ces écrans ET le Stock `garage`) : aucune ardoise bleutée d'avant (B − R ≥ 6 et G − R ≥ 3) sur une grande surface
+//        (≥ 3 % de la capture) — la v3 est neutre ;
 //    C · ACHATS : le code de retrait (`.av3-plaque`) n'est plus une plaque à chasse fixe — la police de l'app, ≥ 17 px, le
 //        contour de la surface v3.
 //  Chaque vue : pas d'erreur JS. Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -129,6 +131,24 @@ async function pageReglages(pg, vue) {
   dit(vue, 'P3 Page de Paramètres : aucun titre redit, ni « ‹ », ni capsule, ni bouton en bloc d\'avant', !m.redits.length && !m.vieux.length, { redits: m.redits, vieux: m.vieux });
 }
 
+// K · LES COULEURS (sombre) : la capture de l'écran, décodée dans la page (un <canvas>), ses couleurs dominantes (≥ 3 % de la surface,
+// par cases de 4). Une ardoise BLEUTÉE d'avant (B − R ≥ 6, G − R ≥ 3) sur une grande surface sombre ⇒ rouge : la v3 est neutre.
+async function couleurs(pg, vue, nom) {
+  const png = (await pg.screenshot()).toString('base64');
+  const dom = await pg.evaluate(async (b64) => {
+    const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    // Par cases de 4 niveaux ; la couleur d'une case est la MOYENNE de ses pixels (un arrondi ne fabrique pas un faux bleu).
+    const d = x.getImageData(0, 0, c.width, c.height).data, n = {}; let tot = 0;
+    for (let i = 0; i < d.length; i += 4 * 3) { const k = (d[i] >> 2) + ',' + (d[i + 1] >> 2) + ',' + (d[i + 2] >> 2); const e = n[k] || (n[k] = [0, 0, 0, 0]); e[0] += d[i]; e[1] += d[i + 1]; e[2] += d[i + 2]; e[3]++; tot++; }
+    return Object.values(n).map((e) => ({ rgb: [e[0] / e[3], e[1] / e[3], e[2] / e[3]].map(Math.round), part: e[3] / tot })).filter((e) => e.part >= 0.03).sort((a, b) => b.part - a.part);
+  }, png);
+  // L'ardoise d'avant : bleue (B − R ≥ 6) ET relevée de vert (G − R ≥ 3 : #22262B, #2E3339, #383E45). Les gris de la v3 ont R = G
+  // (#18181B, #25252A, #2E2E35) : leur pointe de bleu n'est pas l'ardoise.
+  const bleus = dom.filter((e) => { const [r, g, b] = e.rgb; return (r + g + b) / 3 < 120 && b - r >= 6 && g - r >= 3; });
+  dit(vue, `K ${nom} : aucune ardoise bleutée en grande surface (sombre)`, !bleus.length, { bleus: bleus.map((e) => `rgb(${e.rgb}) ${Math.round(e.part * 100)} %`), dominantes: dom.slice(0, 4).map((e) => `rgb(${e.rgb}) ${Math.round(e.part * 100)} %`) });
+}
+
 async function achats(pg, vue) {
   await pg.waitForSelector('.av3-plaque', { timeout: 10000 }).catch(() => {});   // machine chargée : attendre la carte, pas un délai fixe
   const m = await pg.evaluate(([VUs]) => {
@@ -146,13 +166,15 @@ async function achats(pg, vue) {
     for (const vue of VUES) {
       const tel = /^tel/.test(vue);
       const pages = tel ? ['vintedaccounts', 'connexions', 'organisation', 'masques'].map((o) => [o, pageReglages]) : [];
-      for (const [onglet, juger] of [['messages', messages], ['settings', parametres], ['compta', argent], ['achats', achats], ...pages]) {
+      const sombreTel = vue === 'tel-sombre';
+      for (const [onglet, juger] of [['messages', messages], ['settings', parametres], ['compta', argent], ['achats', achats], ...pages, ...(sombreTel ? [['garage', null]] : [])]) {
         const { pg, J: jn } = await B.ouvrir(nav, vue, B.fabriquer({ qr: true }));
         try {
           await B.demarrer(pg, ICI, onglet);
           await pg.waitForTimeout(2500);
           await capture(pg, `${onglet}-${vue}`);
-          await juger(pg, vue, tel);
+          if (sombreTel) await couleurs(pg, vue, onglet);   // avant le geste du juge (une catégorie ouverte change l'écran)
+          if (juger) await juger(pg, vue, tel);
           const err = jn.erreurs.filter((e) => /pageerror/.test(e));
           dit(vue, `E ${onglet} : aucune erreur JS`, !err.length, err.slice(0, 2));
         } catch (e) { dit(vue, `${onglet} : le banc a pu juger`, false, String(e && e.message || e)); }

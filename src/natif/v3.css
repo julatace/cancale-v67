@@ -71,7 +71,41 @@
   --n-v3-code: #2E2E35;
 }
 
+/* ── (8 déc., « aucun ancien design » — Julien : « sur ta capture les couleurs sont pas les mêmes ») LES COULEURS DE LA v3 PARTOUT AU
+   TÉLÉPHONE. Messages, Paramètres (et ses pages : Mes comptes…), le Stock gardaient l'ardoise BLEUTÉE d'avant (#22262B, #2E3339,
+   #383E45 : jetons --n-* et couleurs posées en ligne par le thème `C`, src/themeMineral.js). Au téléphone, ces jetons prennent les
+   valeurs neutres de la v3 (fond #18181B, surface #25252A, relief #2E2E35 ; le jour : page #F2F2F5, cartes blanches), et un fond posé
+   EN LIGNE à l'une des trois ardoises prend le même neutre. Hors couche (les jetons d'avant le sont aussi), plus précis qu'eux.
+   L'ordinateur n'est pas touché (la v3 n'y est pas encore). Banc v3-derniers-ecrans §K. */
+@media (max-width: 759px) {
+  /* Les mêmes jetons que premium-ecrans.css (et les familles d'hier) reposent la nuit sur <html>, sur chaque écran (.vrm-main), le volet
+     de détail et la barre d'onglets : chacun reçoit ici l'équivalent neutre de la v3 (l'ardoise → #18181B / #25252A / #2E2E35 / #3A3A42). */
+  html:root:root[data-theme="dark"], html:root:root[data-theme="dark"] [data-style]:not([data-style=""]),
+  html:root:root[data-theme="dark"] body .vrm-main.vrm-main, html:root:root[data-theme="dark"] body .n-coque-detail.n-coque-detail {
+    --n-fond-degrade: none; --n-laterale: #25252A; --n-trait: #2F2F35; --g-champ-fond: #2E2E35; --n-curseur: #3A3A42; --c3-capsule: rgb(37 37 42 / .94);
+    --d-case: #2E2E35; --p-fond: #18181B; --p-carte: #25252A; --p-case: #2E2E35;
+    --n-fond: #18181B; --n-carte: #25252A; --n-carte-2: #2E2E35; --n-bord: #3A3A42; --n-appui: #2E2E35; --n-inactif: #2E2E35; --n-barre: rgb(24 24 27 / .94); --n-sur-plein: #18181B; --n-gris-fond: #2E2E35; --n-gris-bord: #3A3A42; --n-ic-tuile: #2E2E35; --n-heros: #25252A; --n-heros-2: #25252A; --n-graphe-barre: #232327; --ap-fond: #18181B; --ap-carte: #25252A; --ap-carte-2: #2E2E35; --ap-sur-plein: #18181B; --d-fond: #18181B; --d-fond-atelier: #18181B; --vrm-bg: #18181B; --fu-fond: #18181B; --w-fond: #18181B; --bx-sol: #18181B; --sb-haut: #18181B; --d-carte: #25252A; --fu-carte: #25252A; --w-carte: #25252A; --vrm-surface: #25252A; --sb-touche-fond: #25252A; --sv-haut: #18181B; --sv-milieu: #18181B; --sv-bas: #18181B; --sv-colle: #18181B; --sv-brume: #18181B; --sv-feuille: #18181B; --sb-aplat: #18181B; --sb-bas: #18181B; --sb-socle: #18181B; --sv-verre: #25252A; --sv-verre-2: #25252A; --sv-porcelaine: #25252A; --sv-porcelaine-2: #25252A; --sb-porcelaine: #25252A; --sb-porcelaine-2: #25252A; --sb-plein-encre: #18181B; --v2-plein-texte: #18181B; --pr-surface: #25252A;
+  }
+  html:root:root:not([data-theme="dark"]), html:root:root:not([data-theme="dark"]) [data-style]:not([data-style=""]) {
+    --n-fond: #F2F2F5; --n-laterale: #FFFFFF; --n-carte: #FFFFFF; --n-carte-2: #ECECF0; --n-bord: #E3E3E8; --n-trait: #E9E9ED;
+  }
+}
+
 @layer vrm-v3 {
+/* (8 déc.) Les FONDS neutres de la v3 au téléphone (voir le bloc des jetons juste au-dessus) : dans la couche v3, la seule dont les
+   `!important` passent devant ceux des couches d'avant (vrm-vintex…) — le premier ordre des couches gagne pour un `!important`. */
+@media (max-width: 759px) {
+  html:root[data-theme="dark"] body .vrm-app-shell, html:root:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-app-shell > .vrm-main.vrm-main.vrm-main { background: var(--n-v3-fond) !important; background-image: none !important; }
+  html:root:not([data-theme="dark"]) body .vrm-app-shell, html:root:not([data-theme="dark"]) body .vrm-main { background: var(--n-v3-fond) !important; background-image: none !important; }
+  html:root[data-theme="dark"] body [style*="background: rgb(34, 38, 43)"], html:root[data-theme="dark"] body [style*="background-color: rgb(34, 38, 43)"] { background: #18181B !important; }
+  html:root[data-theme="dark"] body [style*="background: rgb(46, 51, 57)"], html:root[data-theme="dark"] body [style*="background-color: rgb(46, 51, 57)"] { background: #25252A !important; }
+  html:root[data-theme="dark"] body [style*="background: rgb(56, 62, 69)"], html:root[data-theme="dark"] body [style*="background-color: rgb(56, 62, 69)"] { background: #2E2E35 !important; }
+  html:root[data-theme="dark"] body [style*="border: 1px solid rgb(71, 78, 86)"] { border-color: #3A3A42 !important; }
+  /* Organisation (src/operations/operations.css pose ses gris la nuit en dur) */
+  html:root[data-theme="dark"] body .vrm-operations[data-ops-dark=true] :is(.ops-carte, .ops-form, .ops-vide, .ops-erreur) { background: #25252A !important; border-color: #3A3A42 !important; }
+  html:root[data-theme="dark"] body .vrm-operations[data-ops-dark=true] :is(button, .ops-recherche input, .ops-champ input, .ops-champ select, .ops-champ textarea, .ops-suivi select) { background: #2E2E35 !important; }
+}
+
 /* ── La pilule (32 dessinés, contour 1 px, 13 px, l'active pleine d'encre) ── */
 :root body .n-v3-pilule, :root body .n-contour {
   appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important;
