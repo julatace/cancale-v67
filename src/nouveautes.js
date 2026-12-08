@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (8 déc., capture iPhone de Julien : « c'est pas ouf ») Le scanner : caméra plein écran, une fenêtre = la zone lue.
   { id: 'scanner-plein-ecran', date: '2026-12-08', titre: 'Scanner plein écran, plus net', phrase: 'La caméra bord à bord, une fenêtre pour le code.', tab: 'colis', pour: 'tous', mode: 'tous' },
+  // (8 déc., « elle doit juste capter tout le site ») docs/passation/2026-12-08-kops-copieur.md
+  { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie tout Kops', phrase: 'Ouvre tes pages Kops, « Tout copier », puis envoie le fichier.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
   // (7 déc., capture iPhone de Julien) Ventes « À envoyer » : une vente expédiée (détail relu) sort ; glisser net ; « N° à poser ».
   { id: 'ventes-envoyer-juste', date: '2026-12-07', titre: 'À envoyer : expédiées sorties, glisser net', phrase: 'Une vente partie sort ; sans N°, la rangée le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., Julien : « les portants sont mal représentés ») Une tringle, des cintres, chaque article pendu avec SON N°.

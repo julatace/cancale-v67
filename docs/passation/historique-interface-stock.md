@@ -4198,3 +4198,32 @@ geste — le compte à ouvrir — sous « Pourquoi ? » (`lecture.geste`).
 (la raison en titre, le geste dessous, les deux visibles). La version de main est gardée telle quelle (son comportement
 gagne) ; les clés `lecture.court.*` et `lecture.geste` de cette branche, devenues inutiles, sont retirées des 5 langues.
 `ea.rangee.vide` : la phrase plus courte de main est gardée.
+
+## 8 déc. — Scanner plein écran (capture iPhone de Julien : « Regarde c'est pas ouf et ne mets pas le logo en haut de la caméra »)
+
+**Ce qu'il voyait** (`src/ScannerRetrouver.jsx`, ouvert par le disque « + », la barre du haut, Colis) : la vidéo dans une
+boîte étroite (~64 % de la largeur) entourée de noir, des coins bien plus larges que la vidéo, le titre « Scanner » sur la
+caméra, une phrase « Vise le code-barres du colis ou du bordereau. », un « 2× » en bulle blanche pleine.
+
+**Ce qui mentait** : la zone lue par le lecteur WebAssembly / ZXing était fixée en fractions de l'IMAGE (`{x .15, y .3, l .7,
+h .4}`), sans lien avec l'écran : caméra paysage sur un téléphone en portrait, la zone lue allait de −330 à +720 px (hors de
+l'écran), haute de 338 px pour des coins de 250 px. Et l'affichage plein écran ne reposait que sur `object-fit: cover`.
+
+**Ce qui est fait** :
+- La boîte de la vidéo est CALCULÉE (`couvertureDe` : l'image agrandie au plus petit facteur qui couvre l'écran, centrée,
+  posée en style ; `object-fit` reste le filet) — mesurée sur `loadedmetadata`/`resize` de la vidéo et de la fenêtre.
+- UNE fenêtre en paysage (`fenetreDe` : largeur écran − 56 px, ≤ 520 px, hauteur 0,46 × largeur, centre à 46 % ; plus haut
+  quand une fiche est montrée). La zone lue est recalculée À CHAQUE lecture (`zonesDe`, getter `opts.zone`) : la fenêtre,
+  son milieu agrandi ×2 (code tenu loin, banc scan-instantane), puis l'écran entier — jamais hors de l'écran.
+  `BarcodeDetector` (Android, Chrome) lit toujours l'image entière (inchangé).
+- Voile = l'ombre de la fenêtre (dehors sombre, dedans net) ; coins 3,5 px ; ligne qui balaie, discrète.
+- Tête : la croix seule (titre retiré, le dialogue garde son `aria-label`). Aide : « Code-barres du colis » (5 langues ;
+  l'arrivée : « Étiquette ou code de retrait »).
+- Bas : pilules CALMES (consigne du 8 déc. : « simples et beaux », le style du bouton « compacter la session » de Claude) —
+  fond à 10 %, filet fin, texte adouci, sans ombre ; actif = enfoncé + diode, plus de bulle blanche. Lampe et zoom
+  seulement si la caméra les a (inchangé). Pas de bouton « changer de caméra » : le rond à deux carrés est la RAFALE.
+- Code trouvé (fiche, choix, ou ligne de rafale) : la fenêtre s'allume à l'ardoise claire 650 ms (`data-scan-r-flash`),
+  avec la vibration courte (`vibrer(40)`, là où l'appareil sait) et le bip d'avant. Règles d'identité intactes.
+
+**Preuve** : banc `scripts/bancs/scanner-plein-ecran.cjs` (caméra de test Chromium nourrie d'un Y4M portrait 720 × 1280 et
+paysage 1280 × 720, `createImageBitmap`/`drawImage` sur la vidéo espionnés) : rouge sur origin/main, vert après.
