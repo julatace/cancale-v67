@@ -2,18 +2,18 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // AUDIT DE LA PETITE « VRM Kops » — LE COPIEUR (8 déc.)   —   node scripts/audit-paquet-kops.cjs [--mutations]
 // ═══════════════════════════════════════════════════════════════════════════
-// Julien (8 déc.) : « juste pour pouvoir voir si ça arrivait à capter… pas besoin de faire les identifiants de connexion
-// etc. C'est juste pour copier, un peu comme avec Vintex, tout copier et pouvoir l'insérer dans la grande après. »
+// Julien (8 déc.) : « elle doit juste capter tout le site pour qu'on voie ce qu'il faut prendre en compte » — un outil de
+// DÉCOUVERTE : rien n'est lu ni interprété, tout est copié tel quel (réponses, messages, données du document, instantanés).
 // (Remplace l'audit de la petite du 7 déc., qui lisait Kops avec une session VRM et un tour entre les deux extensions.)
-//   P  le paquet : LISTE BLANCHE exacte de fichiers (vrm-kops-copieur/ + lecture.js recopiée) ; manifeste MV3 : nom,
+//   P  le paquet : LISTE BLANCHE exacte de fichiers (vrm-kops-copieur/) ; manifeste MV3 : nom,
 //      version au-dessus de 5.578.0.1, droits `storage` + `unlimitedStorage` SEULS, hôtes kops.gg SEULS, aucun droit
 //      facultatif, scripts de contenu sur kops.gg seulement (cadres compris) ; public/VRM-Kops.zip = ce paquet, en UN
-//      dossier `VRM-Kops/` ; la lecture des achats est la recopie de tiers-forme.js (scripts/recopie-lecture-kops.cjs).
+//      dossier `VRM-Kops/`.
 //   R  rien ne part : aucun hôte VRM, Supabase, Vinted, Leboncoin, eBay, Vestiaire ; aucune requête À ELLE (le crochet
 //      ne fait que passer la requête de la PAGE) ; aucune navigation, aucun clic, aucun onglet ouvert, aucun script injecté.
-//   F  le fond s'exécute (VM) : une réponse rangée UNE fois (adresse + corps), les yeux comptent ce qui est vu (même non
-//      copié), un achat Vinted reconnu par la lecture de VRM, la copie a son format ; « Tout copier » / « Vider » refusés
-//      à une page (seule la fenêtre de l'extension les obtient).
+//   F  le fond s'exécute (VM) : un élément rangé UNE fois (adresse + corps), les compteurs (pages, réponses, messages
+//      WebSocket, taille, nouveaux depuis la copie), la borne de taille qui garde le PLUS RÉCENT, la copie a son format ;
+//      « Tout copier » / « Vider » refusés à une page (seule la fenêtre de l'extension les obtient).
 // `--mutations` : chaque garde réaffaiblie dans une copie ⇒ ROUGE.
 'use strict';
 const fs = require('fs');
@@ -24,7 +24,7 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 
 const RACINE = path.join(__dirname, '..');
-const FICHIERS = ['manifest.json', 'page.js', 'relais.js', 'fond.js', 'fenetre.html', 'fenetre.js', 'lecture.js', 'icon-16.png', 'icon-32.png', 'icon-48.png', 'icon-128.png'];
+const FICHIERS = ['manifest.json', 'page.js', 'relais.js', 'fond.js', 'fenetre.html', 'fenetre.js', 'icon-16.png', 'icon-32.png', 'icon-48.png', 'icon-128.png'];
 const VERSION_ANCIENNE = '5.578.0.1';   // la petite du 7 déc. (session VRM, tour) : le copieur est forcément au-dessus
 const KOPS = ['https://kops.gg/*', 'https://*.kops.gg/*'];
 
@@ -48,7 +48,7 @@ const versionPlus = (a, b) => { const x = String(a).split('.').map(Number), y = 
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
 
 // Le fond, exécuté dans une VM avec un faux `chrome` (stockage en mémoire) ; le réseau y est un piège.
-async function faireFondCopieur(dir) {
+async function faireFondCopieur(dir, { max = null } = {}) {
   const store = {};
   const ecouteurs = [];
   const chrome = {
@@ -66,7 +66,9 @@ async function faireFondCopieur(dir) {
   ctx.globalThis = ctx; ctx.self = ctx;
   ctx.importScripts = (...noms) => { for (const f of noms) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f }); };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(dir, 'fond.js'), 'utf8'), ctx, { filename: 'fond.js' });
+  let src = fs.readFileSync(path.join(dir, 'fond.js'), 'utf8');
+  if (max != null) src = src.replace(/const MAX_TOTAL = [^;]+;/, 'const MAX_TOTAL = ' + max + ';');   // la borne, petite pour le banc
+  vm.runInContext(src, ctx, { filename: 'fond.js' });
   const envoyer = (m, sender) => new Promise((res) => {
     let asynchrone = false;
     for (const f of ecouteurs) if (f(m, sender, res) === true) asynchrone = true;
@@ -99,13 +101,6 @@ async function juger(racine, { zip = true } = {}) {
   ok(cs.length === 2 && cs.every((c) => JSON.stringify(c.matches) === JSON.stringify(KOPS) && c.all_frames === true && c.match_origin_as_fallback === true && c.run_at === 'document_start'), 'P · scripts de contenu : kops.gg seul, tous les cadres, dès le début');
   ok(cs.some((c) => c.world === 'MAIN' && JSON.stringify(c.js) === '["page.js"]') && cs.some((c) => !c.world && JSON.stringify(c.js) === '["relais.js"]'), 'P · page.js (monde de la page) + relais.js attendus');
   ok(m.background && m.background.service_worker === 'fond.js' && m.action && m.action.default_popup === 'fenetre.html', 'P · fond.js / fenetre.html');
-  // La lecture des achats = la recopie de tiers-forme.js (jamais retouchée à la main).
-  let fab = null;
-  try { const r = path.join(racine, 'scripts', 'recopie-lecture-kops.cjs'); delete require.cache[require.resolve(r)]; fab = require(r).fabriquer(fs.readFileSync(path.join(racine, 'vinted-sync-extension', 'tiers-forme.js'), 'utf8')); } catch (e) { ko.push('P · recopie de la lecture impossible : ' + e.message); }
-  if (fab) {
-    ok(fs.readFileSync(path.join(dir, 'lecture.js'), 'utf8') === fab.petite, 'P · vrm-kops-copieur/lecture.js n’est plus la recopie de tiers-forme.js — node scripts/recopie-lecture-kops.cjs');
-    ok(fs.existsSync(path.join(racine, 'src', 'kopsLecture.js')) && fs.readFileSync(path.join(racine, 'src', 'kopsLecture.js'), 'utf8') === fab.app, 'P · src/kopsLecture.js n’est plus la recopie de tiers-forme.js — node scripts/recopie-lecture-kops.cjs');
-  }
   if (zip) {
     const ZK = path.join(racine, 'public', 'VRM-Kops.zip');
     ok(fs.existsSync(ZK), 'P · public/VRM-Kops.zip absent — node scripts/zip-extension.cjs');
@@ -118,7 +113,7 @@ async function juger(racine, { zip = true } = {}) {
     }
   }
   // ── R · rien ne part, rien ne bouge
-  const code = {}; for (const f of FICHIERS.filter((x) => /\.(js|html)$/.test(x) && x !== 'lecture.js')) code[f] = sansCommentaires(fs.readFileSync(path.join(dir, f), 'utf8'));
+  const code = {}; for (const f of FICHIERS.filter((x) => /\.(js|html)$/.test(x))) code[f] = sansCommentaires(fs.readFileSync(path.join(dir, f), 'utf8'));
   const tout = Object.values(code).join('\n') + '\n' + JSON.stringify(m);
   for (const h of ['supabase', 'vrm.center', 'vinted', 'leboncoin', 'ebay', 'vestiaire', 'anthropic']) ok(!new RegExp(h, 'i').test(tout), 'R · la petite nomme « ' + h + ' »');
   ok(!/https?:\/\/(?!(?:\*\.)?kops\.gg\/)[a-z0-9*]/i.test(tout), 'R · une adresse hors kops.gg dans la petite');
@@ -131,54 +126,42 @@ async function juger(racine, { zip = true } = {}) {
   // ── F · le fond, exécuté
   let F = null; try { F = await faireFondCopieur(dir); } catch (e) { ko.push('F · le fond ne se charge pas : ' + (e && e.message)); }
   if (F) {
-    const el = (url, body) => ({ kopsCopie: 1, page: PAGE, frame: 'haut', at: '2026-12-08T07:18:00.000Z', element: { kind: 'fetch', url, method: 'GET', status: 200, body } });
+    const el = (kind, url, body) => ({ kopsCopie: 1, page: PAGE, frame: 'haut', at: '2026-12-08T07:18:00.000Z', element: { kind, url, method: 'GET', status: 200, body } });
+    const resume = () => F.envoyer({ kopsFenetre: 'resume' }, FENETRE);
     await F.envoyer({ kopsCopie: 1, page: PAGE, frame: 'haut', at: '2026-12-08T07:17:59.000Z', pageVue: { url: PAGE, titre: 'Kops', iframes: [] } }, ONGLET);
-    await F.envoyer(el('https://api.kops.gg/v1/purchases?tab=in_delivery', ACHATS), ONGLET);
-    await F.envoyer(el('https://api.kops.gg/v1/purchases?tab=in_delivery', ACHATS), ONGLET);   // la même réponse : une fois
-    await F.envoyer(el('https://kops.gg/api/me', '{"theme":"dark"}'), ONGLET);
+    await F.envoyer(el('fetch', 'https://api.kops.gg/v1/purchases?tab=in_delivery', ACHATS), ONGLET);
+    await F.envoyer(el('fetch', 'https://api.kops.gg/v1/purchases?tab=in_delivery', ACHATS), ONGLET);   // la même réponse : une fois
+    await F.envoyer(el('ws', 'wss://kops.gg/ws', '42["x",{"a":1}]'), ONGLET);
+    await F.envoyer(el('instantane', PAGE + '#instantane', JSON.stringify({ titre: 'Kops', texte: 'Achats', html: '<main>Achats</main>' })), ONGLET);
     await F.envoyer({ kopsCopie: 1, page: PAGE, frame: 'haut', at: '2026-12-08T07:18:01.000Z', vue: { kind: 'fetch', url: 'https://kops.gg/_next/static/x.js', raison: 'pas-du-texte' } }, ONGLET);
-    const e = F.store.k_etat || {};
-    ok(e.n === 2, 'F · une réponse identique rangée deux fois (ou rien rangé) : n=' + e.n);
-    ok(e.vues === 4 && e.nonCopiees && e.nonCopiees['pas-du-texte'] === 1, 'F · les yeux ne comptent pas ce qui est vu (même non copié) : ' + JSON.stringify([e.vues, e.nonCopiees]));
-    ok(Array.isArray(e.achats) && e.achats.length === 1, 'F · l’achat Vinted (n° de transaction) n’est pas reconnu par la lecture de VRM : ' + JSON.stringify(e.achats));
-    ok(e.derniereUrl === PAGE && Array.isArray(e.pages) && e.pages.length === 1, 'F · dernière adresse / pages vues');
+    const r = await resume();
+    ok(r && r.n === 3 && r.reponses === 1 && r.ws === 1 && r.instantanes === 1 && r.pages === 1 && r.total > 0 && r.depuisCopie === 3 && r.derniereUrl === PAGE && r.vues === 5,
+      'F · les compteurs (une réponse identique UNE fois ; pages, réponses, WebSocket, taille, nouveaux depuis la copie, vues) : ' + JSON.stringify(r));
+    ok(F.store.k_etat && F.store.k_etat.nonCopiees && F.store.k_etat.nonCopiees['pas-du-texte'] === 1, 'F · ce qui est vu sans être copié n’est pas compté');
     const refus = await F.envoyer({ kopsFenetre: 'copie' }, ONGLET);
     const refusVider = await F.envoyer({ kopsFenetre: 'vider' }, ONGLET);
-    ok(refus == null && refusVider == null && F.store.k_etat && F.store.k_etat.n === 2, 'F · une PAGE obtient la copie ou la vide');
+    const refusResume = await F.envoyer({ kopsFenetre: 'resume' }, ONGLET);
+    ok(refus == null && refusVider == null && refusResume == null && (await resume()).n === 3, 'F · une PAGE obtient la copie, le résumé ou la vide');
     const c = await F.envoyer({ kopsFenetre: 'copie' }, FENETRE);
-    ok(c && c.format === 'vrm-kops-copie' && c.version === 1 && Array.isArray(c.elements) && c.elements.length === 2 && c.achatsReconnus === 1 && Array.isArray(c.pagesVues) && c.pagesVues.length === 1 && c.reponsesVues && c.reponsesVues.total === 4,
-      'F · la copie n’a pas son format (format, elements, pagesVues, reponsesVues, achatsReconnus) : ' + JSON.stringify(c && { ...c, elements: (c.elements || []).length }));
+    ok(c && c.format === 'vrm-kops-copie' && c.version === 2 && Array.isArray(c.elements) && c.elements.length === 3 && c.compteurs && c.compteurs.reponses === 1 && c.compteurs.messagesWebSocket === 1 && c.compteurs.pages === 1 && c.compteurs.octets > 0 && Array.isArray(c.pagesVues) && c.reponsesVues && c.reponsesVues.total === 5,
+      'F · la copie n’a pas son format (format, version, compteurs, elements, pagesVues, reponsesVues) : ' + JSON.stringify(c && { ...c, elements: (c.elements || []).length }));
     ok(c && Array.isArray(c.elements) && c.elements.every((x) => x.url && x.at && x.page === PAGE && typeof x.body === 'string'), 'F · un élément sans adresse, heure, page ou corps');
-    // « Nouveau » (8 déc.) : par identité ; une page ne marque rien vu ; la fenêtre, oui ; une recapture garde « premier ».
-    const ka = F.store.k_achats || {};
-    ok(Object.keys(ka).join() === 'tx:7300000091' && ka['tx:7300000091'].premier === '2026-12-08T07:18:00.000Z', 'F · les achats de la fenêtre ne sont pas rangés par identité : ' + JSON.stringify(Object.keys(ka)));
-    await F.envoyer({ kopsFenetre: 'vus', cles: ['tx:7300000091'] }, ONGLET);
-    ok(!(F.store.k_vus || []).length, 'F · une PAGE marque des achats « vus »');
-    await F.envoyer({ kopsFenetre: 'vus', cles: ['tx:7300000091', 'tx:inexistant'] }, FENETRE);
-    ok(JSON.stringify(F.store.k_vus) === '["tx:7300000091"]', 'F · la fenêtre ne marque pas « vu » (ou marque une clé inconnue) : ' + JSON.stringify(F.store.k_vus));
+    ok((await resume()).depuisCopie === 0, 'F · « nouveaux depuis la dernière copie » ne repart pas de zéro après « Tout copier »');
+    await F.envoyer(el('fetch', 'https://kops.gg/api/neuf', '{"n":1}'), ONGLET);
+    ok((await resume()).depuisCopie === 1, 'F · un élément neuf après la copie n’est pas compté « nouveau »');
     const v = await F.envoyer({ kopsFenetre: 'vider' }, FENETRE);
     ok(v && v.ok && !Object.keys(F.store).some((k) => k === 'k_etat' || k === 'k_index' || k.startsWith('e_')), 'F · « Vider » laisse des éléments');
     ok(!F.reseau.length, 'F · le fond fait une requête : ' + JSON.stringify(F.reseau));
   }
-  // ── A · l'app (src/kopsCopie.js) : la copie ⇒ des achats, par la MÊME lecture ; rien d'inventé, l'inconnu noté.
-  const kc = path.join(racine, 'src', 'kopsCopie.js');
-  if (fs.existsSync(kc) && fs.existsSync(path.join(racine, 'src', 'importAchatsCsv.js'))) {
-    let A = null; try { A = await import(require('url').pathToFileURL(kc).href + '?' + Date.now()); } catch (e) { ko.push('A · src/kopsCopie.js ne se charge pas : ' + e.message); }
-    if (A) {
-      const at = '2026-12-08T07:18:00.000Z';
-      const copie = { format: 'vrm-kops-copie', version: 1, pagesVues: [{ url: PAGE }], elements: [
-        { kind: 'fetch', url: 'https://api.kops.gg/v1/purchases?tab=in_delivery', page: PAGE, at, body: ACHATS },
-        { kind: 'ws', url: 'wss://kops.gg/ws', page: PAGE, at: '2026-12-08T07:19:00.000Z', body: '42' + JSON.stringify(['purchase:update', { purchase: { transaction_id: '7300000092', item_id: '6300000092', title: 'Paire banc 2', price: { amount: '10.00', currency_code: 'EUR' } } }]) },
-        { kind: 'fetch', url: 'https://api.kops.gg/v1/orders/x', page: PAGE, at, body: JSON.stringify({ orders: [{ ref: 'sans-identite', title: 'Paire banc', amount: 3 }] }) },
-        { kind: 'fetch', url: 'https://kops.gg/api/me', page: PAGE, at, body: '{"theme":"dark"}' },
-        { kind: 'document', url: PAGE + '#__NEXT_DATA__', page: PAGE, at, body: '<html>pas du json</html>' },
-      ] };
-      const r = A.achatsDeCopieKops(copie);
-      const txs = r.recs.map((x) => x.tx).sort();
-      ok(JSON.stringify(txs) === '["7300000091","7300000092"]' && r.recs.every((x) => x.via === 'kops' && x.etatLuLe), 'A · la copie ne donne pas exactement les 2 achats à identité (via Kops, heure de lecture) : ' + JSON.stringify(r.recs.map((x) => [x.tx, x.via, x.etatLuLe])));
-      ok(r.formesInconnues.length === 1 && /orders/.test(r.formesInconnues[0]), 'A · la réponse d’achats sans identité n’est pas NOTÉE (ou une réponse sans achat l’est) : ' + JSON.stringify(r.formesInconnues));
-      ok(A.lireCopieKops('{"format":"autre","elements":[]}') === null && A.lireCopieKops('pas du json') === null && A.lireCopieKops(JSON.stringify(copie)) != null, 'A · lireCopieKops accepte autre chose qu’une copie VRM Kops');
-    }
+  // La borne de taille : les plus ANCIENS partent, le plus récent reste.
+  let G = null; try { G = await faireFondCopieur(dir, { max: 1500 }); } catch (e) { ko.push('F · le fond (borne) ne se charge pas : ' + (e && e.message)); }
+  if (G) {
+    for (let i = 1; i <= 6; i++) await G.envoyer({ kopsCopie: 1, page: PAGE, frame: 'haut', at: `2026-12-08T07:2${i}:00.000Z`, element: { kind: 'fetch', url: 'https://kops.gg/api/n' + i, method: 'GET', status: 200, body: JSON.stringify({ i, x: 'y'.repeat(300) }) } }, ONGLET);
+    const r = await G.envoyer({ kopsFenetre: 'resume' }, FENETRE);
+    const c = await G.envoyer({ kopsFenetre: 'copie' }, FENETRE);
+    const urls = c && Array.isArray(c.elements) ? c.elements.map((e) => e.url) : [];
+    ok(r && r.total <= 1500 && r.n >= 1 && r.n < 6 && urls[urls.length - 1] === 'https://kops.gg/api/n6' && !urls.includes('https://kops.gg/api/n1') && Object.keys(G.store).filter((k) => k.startsWith('e_')).length === r.n && c.compteurs.retiresParLaBorne === 6 - r.n,
+      'F · la borne de taille ne garde pas le PLUS RÉCENT (ou laisse des éléments retirés en stockage) : ' + JSON.stringify({ r, urls }));
   }
   return ko;
 }
@@ -187,21 +170,19 @@ const MUTATIONS = [
   ['un hôte Vinted', 'vrm-kops-copieur/manifest.json', '"host_permissions": ["https://kops.gg/*", "https://*.kops.gg/*"]', '"host_permissions": ["https://kops.gg/*", "https://*.kops.gg/*", "https://www.vinted.fr/*"]'],
   ['un droit d’onglets', 'vrm-kops-copieur/manifest.json', '"permissions": ["storage", "unlimitedStorage"]', '"permissions": ["storage", "unlimitedStorage", "tabs"]'],
   ['les cadres oubliés', 'vrm-kops-copieur/manifest.json', '"js": ["page.js"], "world": "MAIN", "run_at": "document_start", "all_frames": true', '"js": ["page.js"], "world": "MAIN", "run_at": "document_start", "all_frames": false'],
-  ['la même réponse deux fois', 'vrm-kops-copieur/fond.js', '    if (!index.includes(h)) {', '    if (true) {'],
+  ['la même réponse deux fois', 'vrm-kops-copieur/fond.js', '    if (!index.some((x) => x[0] === h)) {', '    if (true) {'],
   ['la copie donnée à une page', 'vrm-kops-copieur/fond.js', '  if (!deLExtension) return false;', ''],
-  ['nouveau par titre', 'vrm-kops-copieur/fond.js', "          const avant = achats[a.cle];\n          achats[a.cle] = {", "          const avant = achats[a.titre];\n          achats[a.titre || a.cle] = {"],
+  ['la borne garde le plus ancien', 'vrm-kops-copieur/fond.js', "const [h0, t0] = index.shift();", "const [h0, t0] = index.pop();"],
+  ['« nouveaux depuis la copie » jamais remis à zéro', 'vrm-kops-copieur/fond.js', "  etat.depuisCopie = 0; etat.copieLe = sortie.copieLe;", "  etat.copieLe = sortie.copieLe;"],
   ['les vues non copiées oubliées', 'vrm-kops-copieur/fond.js', "  if (m.vue) plus(etat.nonCopiees, String(m.vue.raison || '?'));", ''],
   ['le fond appelle VRM', 'vrm-kops-copieur/fond.js', 'async function vider() {', "async function vider() { try { fetch('https://vrm.center/api/sante'); } catch (_) {}"],
   ['la fenêtre ouvre Kops', 'vrm-kops-copieur/fenetre.js', 'rafraichir();\nsetInterval', "try { chrome.tabs.create({ url: 'https://kops.gg/purchases' }); } catch (_) {}\nrafraichir();\nsetInterval"],
-  ['app : l’inconnu pas noté', 'src/kopsCopie.js', "inconnues.size < 50) inconnues.add(chemin);", "inconnues.size < 0) inconnues.add(chemin);"],
-  ['app : une réponse sans identité devient un achat', 'src/kopsCopie.js', "const lus = (r.recs || []).map((x) => recCapte({ ...x, etatLuLe: e.at }, 'kops')).filter(Boolean);", "const lus = [...(r.recs || []).map((x) => recCapte({ ...x, etatLuLe: e.at }, 'kops')).filter(Boolean), ...(Array.isArray(d.orders) ? d.orders.map((o) => ({ cle: 'ref:' + o.ref, tx: o.ref, via: 'kops', etatLuLe: e.at })) : [])];"],
-  ['la lecture des achats retouchée à la main', 'vrm-kops-copieur/lecture.js', 'function', 'function /* retouche */'],
 ];
 
 (async () => {
   const ko = await juger(RACINE);
   if (ko.length) { console.log('✗ audit-paquet-kops'); for (const k of ko) console.log('  · ' + k); process.exit(1); }
-  console.log('✓ audit-paquet-kops : la petite « VRM Kops » est un copieur — liste blanche, kops.gg seul, aucune connexion, aucune requête, aucun clic ni onglet ; une réponse rangée une fois, les yeux comptent ce qui est vu, la copie a son format, une page ne l’obtient pas ; lecture = recopie de tiers-forme.js ; le zip = le dossier');
+  console.log('✓ audit-paquet-kops : la petite « VRM Kops » est un copieur — liste blanche, kops.gg seul, aucune connexion, aucune requête, aucun clic ni onglet ; un élément rangé une fois, la copie a son format, une page ne l’obtient pas ; compteurs (pages, réponses, WebSocket, taille, nouveaux depuis la copie), borne de taille qui garde le plus récent ; le zip = le dossier');
   if (!process.argv.includes('--mutations')) return;
   let rouges = 0, faites = 0;
   for (const [nom, f, a, b] of MUTATIONS) {
@@ -210,12 +191,6 @@ const MUTATIONS = [
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kops-copieur-mut-'));
     try {
       fs.cpSync(path.join(RACINE, 'vrm-kops-copieur'), path.join(tmp, 'vrm-kops-copieur'), { recursive: true });
-      fs.mkdirSync(path.join(tmp, 'vinted-sync-extension')); fs.copyFileSync(path.join(RACINE, 'vinted-sync-extension', 'tiers-forme.js'), path.join(tmp, 'vinted-sync-extension', 'tiers-forme.js'));
-      fs.mkdirSync(path.join(tmp, 'scripts')); fs.copyFileSync(path.join(RACINE, 'scripts', 'recopie-lecture-kops.cjs'), path.join(tmp, 'scripts', 'recopie-lecture-kops.cjs'));
-      fs.cpSync(path.join(RACINE, 'src'), path.join(tmp, 'src'), { recursive: true });
-      fs.cpSync(path.join(RACINE, 'api'), path.join(tmp, 'api'), { recursive: true });
-      fs.symlinkSync(path.join(RACINE, 'node_modules'), path.join(tmp, 'node_modules'));
-      fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
       const cible = path.join(tmp, f);
       const s = fs.readFileSync(cible, 'utf8');
       if (!s.includes(a)) { console.log('  ? mutation « ' + nom + ' » : ancre introuvable'); continue; }

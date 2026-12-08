@@ -30,8 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
-  // (8 déc., « c'est juste pour copier, un peu comme avec Vintex ») docs/passation/2026-12-08-kops-copieur.md
-  { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie, VRM importe', phrase: 'Ouvre tes pages Kops, « Tout copier », puis importe le fichier.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (8 déc., « elle doit juste capter tout le site ») docs/passation/2026-12-08-kops-copieur.md
+  { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie tout Kops', phrase: 'Ouvre tes pages Kops, « Tout copier », puis envoie le fichier.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
   // (7 déc., Julien : « Pour les codes de retrait, tri quand même, par point de relais s'il te plaît et par transporteur »).
   { id: 'retraits-tri-point-transporteur', date: '2026-12-07', titre: 'Codes de retrait rangés par point relais', phrase: 'Puis par transporteur ; le point inconnu à la fin.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (7 déc., tableaux-de-bord) docs/passation/2026-12-07-tableaux-de-bord.md : les favoris en tableau à l'ordinateur, « Choisir une action ».

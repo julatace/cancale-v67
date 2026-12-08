@@ -2,7 +2,7 @@
 export default {
   "aic.titre": "Datei importieren",
   "aic.menu": "Importieren",
-  "aic.phrase": "Käufe aus einem anderen Tool importieren (CSV oder Kopie)",
+  "aic.phrase": "Käufe aus einem anderen Tool importieren (CSV-Datei)",
   "aic.glisser": "Datei hierher ziehen",
   "aic.choisir": "Datei wählen",
   "aic.erreur.lourd": "Datei zu groß (max. 20 MB).",
@@ -43,7 +43,4 @@ export default {
   "aic.col.suivi": "Sendungsnummer",
   "aic.col.point": "Abholstelle",
   "aic.col.commandee": "Bestellt am",
-  "aic.erreur.copie": "Diese Datei ist keine VRM-Kops-Kopie.",
-  "aic.copie.inconnues": "Antworten gelesen, kein sicherer Kauf",
-  "aic.copie.aucun": "Kein Kauf mit seiner Nummer in dieser Kopie."
 };

@@ -23,8 +23,7 @@ import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., branc
 import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
 import { lazySur } from '../chargementSur.js';
-import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies, lireAchatsImportes, ecrireAchatsImportes } from '../App.jsx';
-import { ImportAchatsCsvFeuille } from '../composants/ImportAchatsCsv.jsx';   // (8 déc.) « Importer une copie Kops » : la copie de la petite VRM Kops
+import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies } from '../App.jsx';
 import { KopsResume } from '../kops/KopsResume.jsx';   // (7 déc., ext. 5.577) « Kops : N comptes, N achats lus, N à relier »
 import { SuiviOutil } from '../kops/SuiviOutil.jsx';   // (7 déc., ext. 5.578 `outilsuivi`) le suivi de connexion de Kops et VTools
 import { OUTILS } from '../outilSuivi.js';
@@ -544,7 +543,6 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const [comptesTiers, setComptesTiers] = React.useState(undefined);
   const [resumeKops, setResumeKops] = React.useState(undefined);
   const [lecteurKops, setLecteurKops] = React.useState(undefined);   // (7 déc.) la grande ou la petite, et le secours
-  const [importKops, setImportKops] = React.useState(false);   // (8 déc.) la feuille « Importer une copie Kops »
   React.useEffect(() => {
     let vivant = true;
     lireLecteurKops().then((x) => { if (vivant) setLecteurKops(x); }, () => { if (vivant) setLecteurKops(null); });
@@ -696,8 +694,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       </Groupe>
 
       {OUTILS.map((o) => <SuiviOutil key={o.code} outil={o} suivi={suiviOutils} resume={resumesOutils ? resumesOutils[o.code] : resumesOutils} liens={liensOutils} Icon={Icon} maintenant={maintenant}/>)}
-      <KopsResume resume={resumeKops && Array.isArray(comptesTiers) ? { ...resumeKops, comptes: Math.max(resumeKops.comptes, comptesTiers.filter((e) => e.via === 'kops').length) } : resumeKops} lecteur={lecteurKops} Icon={Icon} onImporter={() => setImportKops(true)}/>
-      {importKops ? <ImportAchatsCsvFeuille onFermer={() => setImportKops(false)} lireExistants={() => lireAchatsImportes({ frais: true, tiers: false })} ecrire={ecrireAchatsImportes}/> : null}
+      <KopsResume resume={resumeKops && Array.isArray(comptesTiers) ? { ...resumeKops, comptes: Math.max(resumeKops.comptes, comptesTiers.filter((e) => e.via === 'kops').length) } : resumeKops} lecteur={lecteurKops} Icon={Icon}/>
       <Groupe titre={tr('adist.groupe.ordis')} attrs={{ 'data-adist-groupe': 'ordis' }}>
         {ordis.niveau === 'lecture' ? <Rangee titre={tr('adist.ordi.lecture')}/>
           : ordis.niveau === 'passu' ? <Rangee titre="—" sousTitre={tr('adist.ordi.passu')}/>

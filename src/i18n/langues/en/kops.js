@@ -7,7 +7,7 @@ export default {
   "kops.n.relier": "to link",
   "kops.maj": "Read on {quand}",
   "kops.ouvrir": "Open Kops",
-  "kops.pourquoi1": "Kops is read when you open its pages; no automatic visit. Otherwise: copy with VRM Kops, then import it.",
+  "kops.pourquoi1": "Kops is read when you open its pages; no automatic visit.",
   "kops.pourquoi2": "“To link”: purchases seen without their number. Open the order to link it.",
   "kops.adresse.n": "{n} purchase(s)",
   "kops.adresse.double": "{n} address(es) on two accounts: nothing linked",
@@ -19,6 +19,5 @@ export default {
   "kops.lecteur.personne": "No extension is reading Kops right now",
   "kops.lecteur.dernier": "Last sign at {quand}",
   "kops.petite.installer": "Install VRM Kops (copier)",
-  "kops.petite.pourquoi": "It copies what your Kops pages receive",
-  "kops.copie.importer": "Import a Kops copy"
+  "kops.petite.pourquoi": "It copies everything Kops shows, to send it"
 };

@@ -1,11 +1,12 @@
 // ══════════════════════════════════════════════════════════════════════════════
 //  VRM Kops · page.js — monde de la PAGE (8 déc., le « copieur »)
-//  Julien (8 déc.) : « juste pour pouvoir voir si ça arrivait à capter… C'est juste pour copier, un peu comme avec
-//  Vintex, tout copier et pouvoir l'insérer dans la grande après. »
+//  Julien (8 déc.) : « elle doit juste capter tout le site pour qu'on voie ce qu'il faut prendre en compte » — un outil
+//  de DÉCOUVERTE : rien n'est lu ni interprété ici, tout est copié tel quel pour être regardé ensuite.
 //  Ce script ÉCOUTE ce que la page reçoit, pendant que LUI navigue — et rien d'autre :
 //    · les réponses de fetch et de XMLHttpRequest (texte ou JSON, tous les statuts) ;
 //    · les messages des WebSocket et des EventSource que la page ouvre ;
-//    · les données posées dans le document (__NEXT_DATA__, scripts JSON, morceaux __next_f de Next.js).
+//    · les données posées dans le document (__NEXT_DATA__, scripts JSON, morceaux __next_f de Next.js) ;
+//    · un INSTANTANÉ de chaque page vue : adresse, titre, texte visible, HTML du contenu principal (tailles bornées).
 //  Jamais : une requête à lui, un clic, une navigation, un corps de requête, un en-tête. La réponse rendue à la page est
 //  l'originale. Ce qui ressemble à un secret (jeton, mot de passe, cookie, clé) est remplacé par « [retiré] » AVANT de
 //  quitter la page.
@@ -197,8 +198,36 @@
     }
     addEventListener('popstate', () => setTimeout(direPage, 50));
   } catch (_) {}
+  // ── L'instantané de la page : ce qu'il VOIT (texte visible) et le HTML du contenu principal, scripts ôtés ──────
+  const MAX_TEXTE = 200000, MAX_HTML = 600000;
+  function instantane() {
+    try {
+      if (!document.body) return;
+      const racine = document.querySelector('main, [role="main"], #__next, #root, #app') || document.body;
+      const copie = racine.cloneNode(true);
+      for (const x of copie.querySelectorAll('script, style, noscript, svg, template')) x.remove();
+      for (const x of copie.querySelectorAll('input, textarea')) { x.removeAttribute('value'); if (x.tagName === 'TEXTAREA') x.textContent = ''; }
+      let html = copie.outerHTML || '';
+      const coupeHtml = html.length > MAX_HTML; if (coupeHtml) html = html.slice(0, MAX_HTML);
+      let texte = String(document.body.innerText || '');
+      const coupeTexte = texte.length > MAX_TEXTE; if (coupeTexte) texte = texte.slice(0, MAX_TEXTE);
+      const corps = JSON.stringify({ url: page(), titre: String(document.title || '').slice(0, 300), racine: racine === document.body ? 'body' : (racine.tagName.toLowerCase() + (racine.id ? '#' + racine.id : '')), texte: masquerTexte(texte), html: masquerTexte(html), coupe: { texte: coupeTexte, html: coupeHtml } });
+      poster({ element: { kind: 'instantane', url: page() + '#instantane', method: 'VUE', status: 200, contentType: 'application/json', body: corps } });
+    } catch (_) {}
+  }
+  let minuterie = 0;
+  const instantaneBientot = (ms) => { try { clearTimeout(minuterie); minuterie = setTimeout(instantane, ms); } catch (_) {} };
+  try {
+    for (const k of ['pushState', 'replaceState']) {
+      const h1 = history[k];
+      history[k] = function () { const r = h1.apply(this, arguments); instantaneBientot(2500); return r; };
+    }
+    addEventListener('popstate', () => instantaneBientot(2500));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) instantaneBientot(1000); });
+  } catch (_) {}
+
   direPage();
   const plusTard = () => { lireDocument(); direPage(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', plusTard, { once: true }); else plusTard();
-  addEventListener('load', () => { plusTard(); setTimeout(plusTard, 3000); }, { once: true });
+  addEventListener('load', () => { plusTard(); setTimeout(plusTard, 3000); instantaneBientot(2500); setTimeout(instantane, 10000); }, { once: true });
 })();

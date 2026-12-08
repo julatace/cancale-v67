@@ -1,21 +1,19 @@
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
-//  LA PETITE « VRM Kops » = UN COPIEUR, ESSAYÉ POUR DE VRAI (8 déc.)
-//  Julien (8 déc.) : « juste pour pouvoir voir si ça arrivait à capter… C'est juste pour copier, un peu comme avec
-//  Vintex, tout copier et pouvoir l'insérer dans la grande après » ; « l'extension que tu me donnes doit agir, tester et
-//  avoir des yeux pour tout tester ».
+//  LA PETITE « VRM Kops » = UN COPIEUR DE DÉCOUVERTE, ESSAYÉ POUR DE VRAI (8 déc.)
+//  Julien (8 déc.) : « elle doit juste capter tout le site pour qu'on voie ce qu'il faut prendre en compte » ;
+//  « l'extension que tu me donnes doit agir, tester et avoir des yeux pour tout tester » ; jamais de calque sur Kops.
 //  Ce banc charge l'extension LIVRÉE (public/VRM-Kops.zip, DÉZIPPÉE — pas la source) dans un vrai Chromium
 //  (launchPersistentContext, --load-extension), et sert un FAUX kops.gg (données inventées, dépôt public) qui ressemble à
 //  ce qu'on sait de lui (photo de Julien du 8 déc., 07:18 : /purchases?tab=in_delivery, tableau en squelette d'abord) :
-//  ses achats arrivent APRÈS le premier affichage par fetch (api.kops.gg), XHR, WebSocket (trame socket.io) et dans un
+//  ses données arrivent APRÈS le premier affichage par fetch (api.kops.gg), XHR, WebSocket (trame socket.io) et dans un
 //  cadre (app.kops.gg), plus une réponse de session qui porte un jeton.
-//    K1 la page se charge et finit de se remplir (rien ne la bloque : aucune lecture lancée par l'extension) ;
-//    K2 la fenêtre : « Page Kops ouverte : oui », le compteur MONTE, réponses vues, 5 achats reconnus, dernière adresse ;
-//    K3 « Tout copier » télécharge VRM-Kops-copie-AAAA-MM-JJ.json : fetch, XHR, WebSocket, cadre et document copiés,
-//       pages vues (dont le cadre), aucun jeton ; une seconde visite n'ajoute aucun doublon ;
-//    K4 l'extension n'a fait AUCUNE requête à elle (toutes les requêtes vues sont celles de la page) ;
-//    K5 dans VRM (Achats → Importer un fichier) : la copie donne 5 achats nouveaux, « Importer » les écrit, et la liste
-//       des achats les montre, marqués « importé ».
+//    K1 la page se remplit (rien ne la bloque), aucun calque ni verrou : SES boutons se cliquent ;
+//    K2 la fenêtre : « Page Kops ouverte : oui », le compteur MONTE, pages, réponses, messages WebSocket, taille, adresse ;
+//    K3 « Tout copier » télécharge VRM-Kops-copie-AAAA-MM-JJ.json (et le presse-papiers) : fetch, XHR, WebSocket, cadre,
+//       document, INSTANTANÉ de la page (titre, texte visible, HTML sans script), aucun jeton ; le fichier relu ;
+//    K4 une seconde visite n'ajoute aucun doublon (rien de « nouveau depuis la copie ») ; une troisième, avec une donnée
+//       neuve, en ajoute ; l'extension n'a fait AUCUNE requête à elle, aucune navigation.
 //  Captures : SHOTS (défaut : dossier temporaire). `ZIP=<un autre VRM-Kops.zip>` pour le juger (5.578.0.1 DOIT rougir).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -42,7 +40,7 @@ const API = {
   'https://api.kops.gg/v1/orders/archived': { orders: [achat(5, { status: 'completed' })] },
   'https://api.kops.gg/v1/purchases?tab=cancelled': { purchases: [achat(3, { status: 'cancelled' })] },
 };
-// (K7) À la 3e visite, UN achat neuf arrive — même TITRE que le n° 1, autre identité : « nouveau » se décide par identité.
+// (K4) À la 3e visite, une donnée NEUVE arrive : elle compte dans « nouveaux depuis la dernière copie ».
 let AVEC_NEUF = false;
 const reponse = (u) => (u === 'https://api.kops.gg/v1/purchases?tab=cancelled' && AVEC_NEUF ? { purchases: [achat(3, { status: 'cancelled' }), achat(6, { title: 'Nike Air banc copie 1', status: 'in_transit' })] } : API[u]);
 const PAGE = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Achats · Kops</title>
@@ -116,12 +114,11 @@ async function partieExtension() {
     // La fenêtre AVANT : tout à zéro, page pas ouverte.
     const fen = await ctx.newPage(); await fen.setViewportSize({ width: 360, height: 600 });
     const avant = id ? await fen.goto(`chrome-extension://${id}/fenetre.html`).then(() => true, () => false) : false;
-    const lire = () => fen.evaluate(() => { const g = (s, a) => { const e = document.querySelector(s); return e ? e.getAttribute(a) : null; };
-      return { n: Number(g('[data-k-n]', 'data-k-n')), ouverte: g('[data-k-ouverte]', 'data-k-ouverte'), vues: Number(g('[data-k-vues]', 'data-k-vues')), achats: Number(g('[data-k-achats]', 'data-k-achats')), url: g('[data-k-url]', 'data-k-url'), dernier: g('[data-k-dernier]', 'data-k-dernier'),
-        nouveaux: Number(g('[data-k-nouveaux]', 'data-k-nouveaux') || 0), surlignes: [...document.querySelectorAll('[data-k-achat][data-k-nouveau="1"]')].map((e) => e.getAttribute('data-k-achat')).sort(), lignes: document.querySelectorAll('[data-k-achat]').length }; }).catch(() => null);
+    const lire = () => fen.evaluate(() => { const g = (s, a) => { const e = document.querySelector(s); return e ? e.getAttribute(a) : null; }; const nb = (s) => { const v = g('[data-k-' + s + ']', 'data-k-' + s); return v == null ? null : Number(v); };
+      return { n: nb('n'), ouverte: g('[data-k-ouverte]', 'data-k-ouverte'), pages: nb('pages'), reponses: nb('reponses'), ws: nb('ws'), taille: nb('taille'), depuis: nb('depuis'), url: g('[data-k-url]', 'data-k-url'), dernier: g('[data-k-dernier]', 'data-k-dernier'), tailleTexte: (document.querySelector('[data-k-taille]') || {}).textContent || '' }; }).catch(() => null);
     await fen.waitForTimeout(1200);
     const E0 = avant ? await lire() : null;
-    dit(!!E0 && E0.n === 0 && E0.ouverte === 'non', 'K2 la fenêtre (avant) : 0 copié, « Page Kops ouverte : non »', E0);
+    dit(!!E0 && E0.n === 0 && E0.ouverte === 'non' && E0.pages === 0 && E0.ws === 0, 'K2 la fenêtre (avant) : 0 copié, « Page Kops ouverte : non »', E0);
     if (E0) await fen.screenshot({ path: path.join(SHOTS, 'fenetre-avant.png') });
     // Julien navigue : la page Kops (son onglet), rien d'autre.
     await kops.bringToFront();
@@ -129,11 +126,11 @@ async function partieExtension() {
     await kops.waitForTimeout(150);
     await kops.screenshot({ path: path.join(SHOTS, 'kops-premier-affichage.png') });
     const fini = await attendre(kops, () => document.body.getAttribute('data-fini') === '1' && document.querySelectorAll('#t tr[data-tx]').length >= 4, 15000);
-    const cadreFini = await attendre(kops, () => { const f = document.querySelector('iframe'); return !!f; }, 5000) && await (async () => { const f = kops.frames().find((x) => /app\.kops\.gg/.test(x.url())); if (!f) return false; const t0 = Date.now(); while (Date.now() - t0 < 8000) { if (await f.evaluate(() => document.body.getAttribute('data-fini') === '1').catch(() => false)) return true; await kops.waitForTimeout(200); } return false; })();
+    const cadreFini = await attendre(kops, () => !!document.querySelector('iframe'), 5000) && await (async () => { const f = kops.frames().find((x) => /app\.kops\.gg/.test(x.url())); if (!f) return false; const t0 = Date.now(); while (Date.now() - t0 < 8000) { if (await f.evaluate(() => document.body.getAttribute('data-fini') === '1').catch(() => false)) return true; await kops.waitForTimeout(200); } return false; })();
     dit(fini && cadreFini && !erreurs.length, 'K1 la page Kops se remplit seule (fetch, XHR, WebSocket, cadre) — rien ne la bloque', { fini, cadreFini, erreurs });
     await kops.waitForTimeout(800);
-    // K1b · (« ne mets jamais de calque sur Kops ») la page reste à lui : aucun élément posé par l'extension, aucun
-    // style de verrou, et SES boutons se cliquent à la souris (Playwright refuse un clic qu'un calque intercepte).
+    // K1 · (« ne mets jamais de calque sur Kops ») la page reste à lui : aucun élément posé par l'extension, aucun style
+    // de verrou, et SES boutons se cliquent à la souris (Playwright refuse un clic qu'un calque intercepte).
     const posee = await kops.evaluate(() => {
       const b = document.getElementById('actualiser').getBoundingClientRect();
       const dessus = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
@@ -147,18 +144,22 @@ async function partieExtension() {
     dit(posee.dessus === 'actualiser' && !posee.etrangers.length && !posee.vrm && !/hidden|none/.test(posee.html.concat(posee.body).join(' ')) && clic1 === true && clic2 === true && clics[0] === '1' && clics[1] === '1',
       'K1 aucun calque ni verrou sur Kops : rien de posé, ses boutons « Actualiser » / « Exporter » se cliquent', { posee, clic1, clic2, clics });
     await kops.screenshot({ path: path.join(SHOTS, 'kops-page.png') });
-    // La fenêtre APRÈS : le compteur a monté, les yeux disent ce qui est vu.
+    // L'instantané part ~2,5 s après le chargement (et après chaque changement d'adresse).
+    await kops.waitForTimeout(3500);
+    // La fenêtre APRÈS : le compteur a monté, les compteurs disent ce qui est vu.
     await fen.bringToFront();
-    await attendre(fen, () => Number((document.querySelector('[data-k-achats]') || {}).getAttribute && document.querySelector('[data-k-achats]').getAttribute('data-k-achats')) >= 5, 8000);
+    await attendre(fen, () => Number(document.querySelector('[data-k-ws]') && document.querySelector('[data-k-ws]').getAttribute('data-k-ws')) >= 1, 8000);
+    await fen.waitForTimeout(1200);
     const E1 = await lire();
     dit(!!E1 && E1.ouverte === 'oui', 'K2 « Page Kops ouverte : oui »', E1);
-    dit(!!E1 && E1.n >= 6 && E1.n > (E0 ? E0.n : 0), `K2 le compteur monte (${E0 && E0.n} → ${E1 && E1.n} éléments copiés)`, E1);
-    dit(!!E1 && E1.vues >= E1.n, `K2 réponses vues : ${E1 && E1.vues}`, E1);
-    dit(!!E1 && E1.achats === 5, `K2 achats reconnus : ${E1 && E1.achats} (5 attendus, par leur n° de transaction)`, E1);
+    dit(!!E1 && E1.n >= 8 && E1.n > (E0 ? E0.n : 0), `K2 le compteur monte (${E0 && E0.n} → ${E1 && E1.n} éléments copiés)`, E1);
+    dit(!!E1 && E1.pages >= 2, `K2 pages vues : ${E1 && E1.pages} (la page et son cadre)`, E1);
+    dit(!!E1 && E1.reponses >= 6, `K2 réponses copiées : ${E1 && E1.reponses}`, E1);
+    dit(!!E1 && E1.ws === 2, `K2 messages WebSocket : ${E1 && E1.ws} (les deux trames envoyées)`, E1);
+    dit(!!E1 && E1.taille > 0 && /Mo|Ko/.test(E1.tailleTexte), `K2 la taille est dite : ${E1 && E1.tailleTexte}`, E1);
+    dit(!!E1 && E1.depuis === E1.n, `K2 « ${E1 && E1.depuis} nouveaux depuis la dernière copie »`, E1);
     dit(!!E1 && /^https:\/\/kops\.gg\/purchases\?tab=cancelled$/.test(E1.url || ''), `K2 dernière adresse vue : ${E1 && E1.url}`, E1);
-    dit(!!E1 && !!E1.dernier, 'K2 la date de la dernière copie est dite', E1);
-    const CINQ = ['tx:7300000001', 'tx:7300000002', 'tx:7300000003', 'tx:7300000004', 'tx:7300000005'];
-    dit(!!E1 && E1.nouveaux === 5 && JSON.stringify(E1.surlignes) === JSON.stringify(CINQ), `K7 les achats arrivés sont SURLIGNÉS, « ${E1 && E1.nouveaux} nouveaux »`, E1 && { nouveaux: E1.nouveaux, surlignes: E1.surlignes });
+    dit(!!E1 && !!E1.dernier, 'K2 la date de la dernière capture est dite', E1);
     await fen.screenshot({ path: path.join(SHOTS, 'fenetre-apres.png') });
     // « Tout copier »
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `chrome-extension://${id}` }).catch(() => {});
@@ -166,65 +167,54 @@ async function partieExtension() {
     const nom = dl ? dl.suggestedFilename() : '';
     const jour = new Date(); const z = (x) => String(x).padStart(2, '0');
     dit(nom === `VRM-Kops-copie-${jour.getFullYear()}-${z(jour.getMonth() + 1)}-${z(jour.getDate())}.json`, `K3 « Tout copier » télécharge ${nom || '(rien)'}`);
-    if (dl) { const f = path.join(SHOTS, nom); await dl.saveAs(f); try { copie = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (_) { copie = null; } console.log('  · copie : ' + f); }
+    if (dl) { const f = path.join(SHOTS, nom); await dl.saveAs(f); try { copie = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (_) { copie = null; } console.log('  · copie : ' + f + ' (' + fs.statSync(f).size + ' octets)'); }
     await fen.waitForTimeout(400);
     const pp = await fen.evaluate(() => document.body.getAttribute('data-k-copie')).catch(() => null);
     // Le presse-papiers relu ailleurs (comme Julien collerait) : la page Kops, droit de lecture accordé au banc.
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://kops.gg' }).catch(() => {});
     await kops.bringToFront();
     const ppTexte = await kops.evaluate(() => navigator.clipboard.readText()).catch((e) => 'ERREUR ' + String(e && e.message || e));
-    await fen.bringToFront();
+    await fen.bringToFront(); await fen.waitForTimeout(1200);
     dit(pp === 'fichier+presse-papiers' && ppTexte.includes('"vrm-kops-copie"'), `K3 et copiée dans le presse-papiers (${pp})`, ppTexte.slice(0, 200));
+    const E1b = await lire();
+    dit(!!E1b && E1b.depuis === 0, 'K3 après « Tout copier » : « Rien de nouveau depuis la dernière copie »', E1b);
     await fen.screenshot({ path: path.join(SHOTS, 'fenetre-copie.png') });
+    // Le FICHIER relu.
     const els = copie && Array.isArray(copie.elements) ? copie.elements : [];
     const a = (f) => els.filter(f);
-    dit(copie && copie.format === 'vrm-kops-copie' && copie.version === 1, 'K3 le fichier est une copie VRM Kops (format, version)', copie && { format: copie.format, version: copie.version });
-    dit(a((e) => e.kind === 'fetch' && /api\.kops\.gg\/v1\/purchases\?tab=in_delivery/.test(e.url) && /7300000001/.test(e.body)).length === 1, 'K3 la réponse fetch des achats est copiée (url, corps)');
+    dit(copie && copie.format === 'vrm-kops-copie' && copie.version === 2 && copie.compteurs && copie.compteurs.elements === els.length && copie.compteurs.messagesWebSocket === 2 && copie.compteurs.octets > 0, 'K3 le fichier est une copie VRM Kops (format, version 2, compteurs)', copie && { format: copie.format, version: copie.version, compteurs: copie.compteurs });
+    dit(a((e) => e.kind === 'fetch' && /api\.kops\.gg\/v1\/purchases\?tab=in_delivery/.test(e.url) && /7300000001/.test(e.body)).length === 1, 'K3 la réponse fetch est copiée (url, corps)');
     dit(a((e) => e.kind === 'xhr' && /\/api\/accounts$/.test(e.url) && e.status === 200 && e.method === 'GET').length === 1, 'K3 la réponse XHR est copiée (méthode, statut)');
     dit(a((e) => e.kind === 'ws' && /7300000004/.test(e.body)).length === 1, 'K3 le message WebSocket est copié');
     dit(a((e) => e.frame === 'iframe' && /orders\/archived/.test(e.url) && /7300000005/.test(e.body)).length === 1, 'K3 la réponse lue DANS le cadre est copiée (frame: iframe)');
     dit(a((e) => e.kind === 'document' && /__NEXT_DATA__/.test(e.url)).length === 1, 'K3 les données du document (__NEXT_DATA__) sont copiées');
-    dit(els.every((e) => e.at && e.page && 'status' in e && 'method' in e), 'K3 chaque élément porte url, method, status, at, page');
+    const inst = a((e) => e.kind === 'instantane' && e.frame === 'haut').map((e) => { try { return JSON.parse(e.body); } catch (_) { return null; } }).filter(Boolean);
+    const dernierInst = inst[inst.length - 1] || {};
+    dit(inst.length >= 1 && dernierInst.titre === 'Achats · Kops' && /Nike Air banc copie 4/.test(dernierInst.texte || '') && /<table/.test(dernierInst.html || '') && !/<script/i.test(dernierInst.html || '') && dernierInst.racine === 'main',
+      `K3 l’instantané de la page : titre, texte visible, HTML du contenu principal sans script (${inst.length})`, { n: inst.length, titre: dernierInst.titre, racine: dernierInst.racine, texte: String(dernierInst.texte || '').slice(0, 120), html: String(dernierInst.html || '').slice(0, 120) });
+    dit(a((e) => e.kind === 'instantane' && e.frame === 'iframe' && /Commandes archivées/.test(e.body)).length >= 1, 'K3 l’instantané du cadre aussi');
+    dit(els.every((e) => e.at && e.page && 'status' in e && 'method' in e && typeof e.body === 'string'), 'K3 chaque élément porte url, method, status, at, page, body');
     const brut = JSON.stringify(copie || {});
     dit(copie && !brut.includes(JWT) && !brut.includes('rt-fictif-123456') && /\[retiré\]/.test(brut), 'K3 aucun jeton dans la copie (remplacé par « [retiré] »)');
     const pv = copie ? copie.pagesVues || [] : [];
     dit(pv.some((p) => p.frame === 'haut' && /kops\.gg\/purchases/.test(p.url) && (p.iframes || []).some((x) => /app\.kops\.gg/.test(x))) && pv.some((p) => p.frame === 'iframe' && /app\.kops\.gg/.test(p.url)), 'K3 « pages vues » : la page, son cadre et l’adresse du cadre', pv);
     dit(copie && copie.reponsesVues && copie.reponsesVues.total >= els.length && copie.reponsesVues.parHote['api.kops.gg'] >= 3, 'K3 « réponses vues » par sorte et par hôte', copie && copie.reponsesVues);
-    // Une seconde visite : aucun doublon.
-    const nAvant = E1 ? E1.n : 0;
+    // K4 · une seconde visite : aucun doublon, rien de nouveau depuis la copie.
+    const nAvant = E1b ? E1b.n : 0;
     await kops.bringToFront(); await kops.goto('https://kops.gg/purchases?tab=in_delivery', { waitUntil: 'domcontentloaded' });
-    await attendre(kops, () => document.body.getAttribute('data-fini') === '1', 15000); await kops.waitForTimeout(1500);
-    await fen.bringToFront(); await fen.waitForTimeout(1200);
+    await attendre(kops, () => document.body.getAttribute('data-fini') === '1', 15000); await kops.waitForTimeout(4000);
+    await fen.bringToFront(); await fen.waitForTimeout(1500);
     const E2 = await lire();
-    // K7 · fenêtre refermée puis rouverte : les mêmes achats, capturés deux fois, ne sont PLUS nouveaux.
-    await fen.close();
-    let fen2 = await ctx.newPage(); await fen2.setViewportSize({ width: 360, height: 640 });
-    await fen2.goto(`chrome-extension://${id}/fenetre.html`); await fen2.waitForTimeout(1200);
-    const lire2 = (p) => p.evaluate(() => ({ nouveaux: Number((document.querySelector('[data-k-nouveaux]') || { getAttribute: () => 0 }).getAttribute('data-k-nouveaux') || 0), surlignes: [...document.querySelectorAll('[data-k-achat][data-k-nouveau="1"]')].map((e) => e.getAttribute('data-k-achat')).sort(), lignes: document.querySelectorAll('[data-k-achat]').length, pastille: !document.querySelector('[data-k-nouveaux]').hidden }));
-    const R1 = await lire2(fen2);
-    dit(R1.nouveaux === 0 && !R1.surlignes.length && R1.lignes === 5 && !R1.pastille, 'K7 rouverte : les 5 achats capturés deux fois ne sont plus nouveaux (aucune surbrillance)', R1);
-    await fen2.screenshot({ path: path.join(SHOTS, 'fenetre-rouverte.png') });
-    await fen2.close();
-    // K7 · fenêtre FERMÉE, une 3e visite apporte UN achat neuf au même titre que le n° 1 : seul lui est nouveau.
+    dit(!!E2 && E2.n === nAvant && E2.depuis === 0, `K4 seconde visite : aucun doublon (${nAvant} → ${E2 && E2.n} copiés, ${E2 && E2.depuis} nouveau)`, E2);
+    // K4 · une troisième visite apporte une donnée neuve : comptée « nouvelle depuis la copie ».
     AVEC_NEUF = true;
     await kops.bringToFront(); await kops.goto('https://kops.gg/purchases?tab=in_delivery', { waitUntil: 'domcontentloaded' });
-    await attendre(kops, () => document.body.getAttribute('data-fini') === '1', 15000); await kops.waitForTimeout(1500);
-    const badge = await sw.evaluate(() => chrome.action.getBadgeText({})).catch(() => null);
-    fen2 = await ctx.newPage(); await fen2.setViewportSize({ width: 360, height: 640 });
-    await fen2.goto(`chrome-extension://${id}/fenetre.html`); await fen2.waitForTimeout(1200);
-    const R2 = await lire2(fen2);
-    dit(badge === '1', `K7 l’icône dit 1 nouvel achat (badge « ${badge} »)`, badge);
-    dit(R2.nouveaux === 1 && JSON.stringify(R2.surlignes) === '["tx:7300000006"]' && R2.lignes === 6, 'K7 un achat neuf (même titre que le n° 1) : lui SEUL surligné, « 1 nouveau » — par identité, jamais par titre', R2);
-    await fen2.screenshot({ path: path.join(SHOTS, 'fenetre-nouveau.png') });
-    await fen2.close();
-    const fen3 = await ctx.newPage(); await fen3.setViewportSize({ width: 360, height: 640 });
-    await fen3.goto(`chrome-extension://${id}/fenetre.html`); await fen3.waitForTimeout(1200);
-    const R3 = await lire2(fen3);
-    const badge2 = await sw.evaluate(() => chrome.action.getBadgeText({})).catch(() => null);
-    dit(R3.nouveaux === 0 && !R3.surlignes.length && badge2 === '', 'K7 vu une fois : plus surligné, badge effacé', { R3, badge2 });
-    await fen3.close();
-    dit(!!E2 && E2.n === nAvant && E2.achats === 5 && E2.vues > E1.vues, `K3 seconde visite : aucun doublon (${nAvant} → ${E2 && E2.n} copiés, vues ${E1 && E1.vues} → ${E2 && E2.vues})`, E2);
-    // K4 : rien que les requêtes de la page.
+    await attendre(kops, () => document.body.getAttribute('data-fini') === '1', 15000); await kops.waitForTimeout(4000);
+    await fen.bringToFront(); await fen.waitForTimeout(1500);
+    const E3 = await lire();
+    dit(!!E3 && E3.n > nAvant && E3.depuis === E3.n - nAvant && E3.depuis >= 1, `K4 troisième visite, une donnée neuve : « ${E3 && E3.depuis} nouveaux depuis la dernière copie »`, E3);
+    await fen.screenshot({ path: path.join(SHOTS, 'fenetre-nouveaux.png') });
+    // K4 · rien que les requêtes de la page.
     const parExt = journal.filter((j) => j.sw);
     dit(!parExt.length, 'K4 l’extension n’a fait aucune requête (toutes viennent de la page)', parExt);
     const pages = journal.filter((j) => j.sorte === 'document').map((j) => j.url);
@@ -234,80 +224,9 @@ async function partieExtension() {
   return copie;
 }
 
-// ── K5 : la copie dans VRM (Achats → Importer un fichier) ──────────────────────
-async function partieApp(copie) {
-  if (!copie) { dit(false, 'K5 pas de copie à importer'); return; }
-  const P = require('./design-passe.cjs');
-  const { ouvrir, base, srv, PORT } = P;
-  await new Promise((r) => srv.listen(PORT, r));
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
-  try {
-    const b = base(); const journal = [];
-    const { ctx, pg, erreurs } = await ouvrir(nav, { W: 1512, sombre: true, b, url: '/?tab=achats', dsf: 1 });
-    await pg.route('**/rest/v1/app_data**', async (r) => {
-      const req = r.request(), m = req.method(), u = decodeURIComponent(req.url());
-      if (!/vrm_achats_importes/.test(u + (req.postData() || ''))) return r.fallback();
-      const ligne = () => b.rows.find((x) => x.id === 'vrm_achats_importes');
-      if (m === 'GET') { const l = ligne(); journal.push('GET'); if (/select=achats:data->achats/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(l ? [{ achats: l.data.achats }] : []) }); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(l ? [{ id: l.id, data: l.data }] : []) }); }
-      if (m === 'POST') { journal.push('POST'); if (ligne()) return r.fulfill({ status: 409, contentType: 'application/json', body: '{}' }); const c = JSON.parse(req.postData() || '{}'); const row = Array.isArray(c) ? c[0] : c; b.rows.push({ id: row.id, data: row.data }); return r.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify([{ id: row.id }]) }); }
-      if (m === 'PATCH') { journal.push('PATCH'); const l = ligne(); const rev = (/data->>rev=eq\.(\d+)/.exec(u) || [])[1]; if (!l || String(l.data.rev) !== String(rev)) return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }); l.data = JSON.parse(req.postData() || '{}').data; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: l.id }]) }); }
-      return r.fallback();
-    });
-    await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_tableau_achats'); localStorage.removeItem('vrm_filtres_achats'); localStorage.setItem('vrm_achats_onglet', 'toutes'); } catch (_) {} });
-    await pg.reload({ waitUntil: 'domcontentloaded' });
-    await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
-    await attendre(pg, () => [...document.querySelectorAll('[data-achats-plus]')].some((e) => e.getClientRects().length), 45000);
-    const etat = await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-achats-plus]')].find((e) => e.getClientRects().length); return x ? x.getAttribute('data-achats-plus') : ''; });
-    if (etat !== 'ouvert') await pg.locator('[data-achats-plus]').filter({ visible: true }).first().click({ timeout: 15000 }).catch(() => {});
-    await attendre(pg, () => !!document.querySelector('[data-aso-ouvrir="importer"]'), 10000);
-    await pg.click('[data-aso-ouvrir="importer"]').catch(() => {});
-    const feuille = await attendre(pg, () => !!document.querySelector('[data-aic] [data-aic-fichier]'), 10000);
-    dit(feuille, 'K5 Achats → Importer un fichier ouvre la feuille');
-    const buf = Buffer.from(JSON.stringify(copie));
-    await pg.setInputFiles('[data-aic-fichier]', { name: 'VRM-Kops-copie-banc.json', mimeType: 'application/json', buffer: buf }).catch(() => {});
-    const ap = await attendre(pg, () => !!document.querySelector('[data-aic-resume]'), 10000);
-    const A = ap ? await pg.evaluate(() => { const r = document.querySelector('[data-aic-resume]'); return { nouveaux: Number(r.getAttribute('data-aic-nouveaux')), connus: Number(r.getAttribute('data-aic-connus')), copie: (document.querySelector('[data-aic-copie]') || { getAttribute: () => null }).getAttribute('data-aic-copie') }; }) : null;
-    dit(!!A && A.nouveaux === 5 && A.copie != null, `K5 la copie est lue : ${A && A.nouveaux} achats nouveaux`, A);
-    const inconnues = await pg.evaluate(() => { const g = document.querySelector('[data-aic-inconnues]'); return g ? g.textContent.slice(0, 200) : ''; });
-    dit(!inconnues, 'K5 aucune « forme inconnue » quand chaque réponse d’achats a donné ses achats', inconnues);
-    await pg.screenshot({ path: path.join(SHOTS, 'vrm-apercu-copie.png') });
-    dit(!journal.includes('POST') && !journal.includes('PATCH'), 'K5 rien n’est écrit avant « Importer »', journal);
-    await pg.click('[data-aic-importer]').catch(() => {});
-    const fait = await attendre(pg, () => !!document.querySelector('[data-aic-fait]'), 15000);
-    const l = b.rows.find((x) => x.id === 'vrm_achats_importes');
-    const ach = l ? Object.values(l.data.achats) : [];
-    dit(fait && ach.length === 5 && ach.every((x) => x.via === 'kops' && x.tx && x.etatLuLe), `K5 « Importer » écrit 5 achats (via Kops, date de lecture de l’état)`, ach.map((x) => ({ cle: x.cle, via: x.via, etatLuLe: x.etatLuLe })));
-    const a3 = ach.find((x) => x.tx === '7300000003');
-    dit(!!a3 && /cancel/i.test(a3.codeStatut || a3.statut || ''), 'K5 l’achat annulé garde SON état lu', a3);
-    await pg.click('[data-aic-fermer]').catch(() => {}); await pg.waitForTimeout(800);
-    const c = pg.locator('[data-achats-tableau] [data-tt-recherche] input').first(); await c.fill('banc copie').catch(() => {}); await pg.waitForTimeout(900);
-    const vus = await attendre(pg, () => document.querySelectorAll('[data-achats-tableau] [data-achat-importe="1"]').length >= 4, 15000);
-    const T = await pg.evaluate(() => [...document.querySelectorAll('[data-achats-tableau] [data-tt-ligne]')].map((e) => ({ k: e.getAttribute('data-tt-ligne'), imp: e.getAttribute('data-achat-importe'), t: e.textContent.slice(0, 80) })));
-    dit(vus && ['7300000001', '7300000002', '7300000004', '7300000005'].every((k) => T.some((x) => x.k === k && x.imp === '1')), `K5 la liste des achats les montre, marqués « importé » (${T.filter((x) => x.imp === '1').length})`, T);
-    await pg.evaluate(() => { const e = document.querySelector('[data-achats-tableau] [data-achat-importe="1"]'); if (e) e.scrollIntoView({ block: 'center' }); });
-    await pg.waitForTimeout(400);
-    await pg.screenshot({ path: path.join(SHOTS, 'vrm-achats-importes.png') });
-    // K6 · Mes comptes : « Importer une copie Kops » (le groupe Kops) ouvre la MÊME feuille.
-    await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
-    const rangee = await attendre(pg, () => !!document.querySelector('[data-kops-importer]'), 30000);
-    dit(rangee, 'K6 Mes comptes → groupe Kops : « Importer une copie Kops »');
-    if (rangee) {
-      await pg.evaluate(() => document.querySelector('[data-kops-importer]').scrollIntoView({ block: 'center' }));
-      await pg.waitForTimeout(400);
-      await pg.screenshot({ path: path.join(SHOTS, 'vrm-mes-comptes-kops.png') });
-      await pg.click('[data-kops-importer]').catch(() => {});
-      dit(await attendre(pg, () => !!document.querySelector('[data-aic] [data-aic-fichier]'), 10000), 'K6 la rangée ouvre la feuille d’import');
-    }
-    dit(erreurs.length === 0, `K5 aucune erreur de page (${erreurs.length})`, erreurs);
-    await ctx.close();
-  } catch (e) { dit(false, 'la partie VRM a levé', String(e && e.stack || e)); }
-  await nav.close(); srv.close();
-}
-
 (async () => {
   console.log('\n── VRM Kops · le copieur, dans un vrai Chromium');
-  const copie = await partieExtension();
-  if (!process.env.SANS_APP) { console.log('\n── VRM · Importer la copie'); await partieApp(copie); }
+  await partieExtension();
   console.log(`\n${ko ? '❌' : '✅'} kops-copieur : ${ok} vert(s), ${ko} rouge(s) — captures ${SHOTS}`);
   process.exit(ko ? 1 : 0);
 })();

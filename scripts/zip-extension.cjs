@@ -184,11 +184,8 @@ try {
     console.log('✓', path.relative(racine, sortie));
     // 8 déc. (Julien : « C'est juste pour copier, un peu comme avec Vintex ») : la PETITE, « VRM Kops », est un COPIEUR à
     // part (vrm-kops-copieur/ : aucune connexion, aucun clic, aucune requête) ; un seul dossier `VRM-Kops/`.
-    // Sa lecture des achats (lecture.js) est la recopie de tiers-forme.js (scripts/recopie-lecture-kops.cjs).
-    const { fabriquer: fabriquerLecture } = require('./recopie-lecture-kops.cjs');
     const dk = path.join(tmp, 'VRM-Kops');
     fs.cpSync(path.join(racine, 'vrm-kops-copieur'), dk, { recursive: true });
-    fs.writeFileSync(path.join(dk, 'lecture.js'), fabriquerLecture(fs.readFileSync(path.join(src, 'tiers-forme.js'), 'utf8')).petite);
     preparerArchive(dk);
     const sortieK = path.join(racine, 'public', 'VRM-Kops.zip');
     fs.rmSync(sortieK, { force: true });

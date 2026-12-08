@@ -261,7 +261,7 @@ async function jugerAuto(ext) {
     const x = equiper(F, onglets);
     const enr = []; F.ctx.chrome.scripting.registerContentScripts = async (l) => { enr.push(...l); }; F.ctx.chrome.scripting.getRegisteredContentScripts = async () => enr; F.ctx.chrome.scripting.unregisterContentScripts = async () => {};
     const c0 = await F.envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'etat' }, { id: 'x' });
-    ok(c0 && c0.mode === 'ouverture' && c0.on === false && c0.permis === false, 'I · le mode par défaut n’est pas « Quand je l’ouvre » (5.580 : aucun parcours sans SON choix) ou allumé sans droit : ' + JSON.stringify(c0));
+    ok(c0 && c0.mode === 'auto' && c0.on === false && c0.permis === false, 'I · le mode par défaut n’est pas « Automatique » (ou allumé sans droit) : ' + JSON.stringify(c0));
     F.ongletMaj(41, { status: 'complete' }, { id: 41, url: 'https://kops.gg/purchases' }); await attendre(30);
     F.ongletMaj(41, { status: 'complete' }, { id: 41, url: 'https://kops.gg/accounts' }); await attendre(30);
     F.ongletMaj(42, { status: 'complete' }, { id: 42, url: 'https://www.vinted.fr/' }); await attendre(30);
@@ -278,21 +278,10 @@ async function jugerAuto(ext) {
     F2.ongletMaj(41, { status: 'complete' }, { id: 41, url: 'https://kops.gg/purchases' }); await attendre(30);
     ok(!x2.notifs.length, 'I · « Éteint » demande quand même le droit');
   }
-  // I1b · (5.580, 8 déc.) droit donné, RIEN choisi : la visite ne lance AUCUN parcours (Kops resté en squelette sous
-  // « VRM lit cet outil » le 8 déc.), aucune relecture de fond armée, aucun onglet ouvert.
-  {
-    const F = await fondAllume(ext);
-    const c = await F.envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'etat' }, { id: 'x' });
-    const v = await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'visite' }, kops(41));
-    const t = await F.ctx.tiersRelectureTick(Date.now() + 60 * 60 * 1000);
-    ok(F.allume && c && c.mode === 'ouverture' && v && v.go === false && v.code === 'mode' && !(F.j.ongletsCrees || []).length && !(await lp(F)) && t && t.rien === 'mode'
-      && !F.x.alarmes.some((a) => a.n === 'vrm-tiers-relecture'), 'I · par défaut (rien choisi), la visite lance un parcours ou la relecture de fond est armée : ' + JSON.stringify([c && c.mode, v, t, F.x.alarmes]));
-  }
-  // I2 · droit donné, mode automatique (SON choix) : la VISITE lance « Tout lire » seul, une fois, en onglet de fond qui se referme.
+  // I2 · droit donné, mode automatique : la VISITE lance « Tout lire » seul, une fois, en onglet de fond qui se referme.
   {
     const F = await fondAllume(ext);
     const x = F.x;
-    await F.envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'mode', mode: 'auto' }, { id: 'x' });
     ok(x.alarmes.some((a) => a.n === 'vrm-tiers-relecture' && a.o && a.o.delayInMinutes >= 20 && a.o.delayInMinutes <= 40), 'I · la relecture de fond (20–40 min) n’est pas armée : ' + JSON.stringify(x.alarmes));
     const v1 = await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'visite' }, kops(41));
     const o1 = (F.j.ongletsOptions || []).slice(-1)[0] || {};
@@ -435,7 +424,6 @@ async function jugerNavigateur(ext) {
   try { require('./bancs/_porte-banc.cjs'); } catch (_) {}
   const { chromium } = require('playwright');
   const F = await fondAllume(ext);
-  await F.envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'mode', mode: 'auto' }, { id: 'x' });   // 5.580 : « Automatique » = SON choix
   // Deux onglets dans UN navigateur : SA page de l'outil (onglet 55) et l'onglet de FOND ouvert par le fond.
   const tabDe = new Map();
   const journal = [];
@@ -554,10 +542,7 @@ const MUTATIONS = [
   ['app : compte à deux adresses relié', 'src', 'kopsCapte.js', '    if (x.adresses.size > 1) { comptesDoubles.push(x.id || x.pseudo); continue; }', '', false],
   ['app : adresse posée remplacée', 'src', 'kopsCapte.js', '    if (out[uid]) continue;                                     // une adresse posée n’est jamais remplacée'.replace('n’est', "n'est"), '', false],
   ['app : adresse pas mise en minuscules', 'src', 'kopsCapte.js', "export const adresseExacte = (v) => { if (typeof v !== 'string') return ''; const t = v.trim().toLowerCase();", "export const adresseExacte = (v) => { if (typeof v !== 'string') return ''; const t = v.trim();", false],
-  ['auto : éteint par défaut', 'ext', 'background.js', "return TIERS_MODES.includes(v) ? v : 'ouverture'; } catch (_) { return 'ouverture'; } }", "return TIERS_MODES.includes(v) ? v : 'eteint'; } catch (_) { return 'eteint'; } }", false],
-  // 5.580 (8 déc.) : le parcours automatique par défaut (Kops resté en squelette) ; la visite qui ignore le mode.
-  ['auto : parcours par défaut', 'ext', 'background.js', "return TIERS_MODES.includes(v) ? v : 'ouverture'; } catch (_) { return 'ouverture'; } }", "return TIERS_MODES.includes(v) ? v : 'auto'; } catch (_) { return 'auto'; } }", false],
-  ['auto : la visite lance sans SON choix', 'ext', 'background.js', "    if (modeVisite !== 'auto') return { ok: true, go: false, code: 'mode' };", '', false],
+  ['auto : éteint par défaut', 'ext', 'background.js', "return TIERS_MODES.includes(v) ? v : 'auto'; } catch (_) { return 'auto'; } }", "return TIERS_MODES.includes(v) ? v : 'eteint'; } catch (_) { return 'eteint'; } }", false],
   ['auto : la demande du droit répétée', 'ext', 'background.js', "  if (deja) return { ok: true, rien: 'deja' };", '', false],
   // (5.578, vtools-mails-recus) la visite passe aussi l'outil de SON onglet (t3 ou t2) : l'ancre suit, la mutation est la même.
   ['auto : la visite au premier plan', 'ext', 'background.js', "actif: false, fermer: true, auto: 'visite', visiteTab: tab, code: codeVisite });", "actif: true, fermer: true, auto: 'visite', visiteTab: tab, code: codeVisite });", false],

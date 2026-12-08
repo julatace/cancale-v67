@@ -27,17 +27,6 @@
   .yeux b { font-variant-numeric: tabular-nums; text-align: right; }
   .url { display: block; margin-top: 2px; color: var(--doux); font-size: 12px; word-break: break-all; }
   .ok { color: var(--vert); }
-  .liste { background: var(--carte); border-radius: 14px; padding: 4px 0; }
-  .liste h2 { margin: 0; padding: 8px 12px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .pastille { background: var(--accent); color: var(--fond); border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
-  .pastille[hidden] { display: none; }
-  .liste ul { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
-  .liste li { padding: 6px 12px; border-top: 1px solid var(--trait); display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
-  .liste li[data-k-nouveau="1"] { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
-  .liste .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .liste .p { font-variant-numeric: tabular-nums; }
-  .liste .s { grid-column: 1 / -1; color: var(--doux); font-size: 12px; }
-  .liste .vide { padding: 8px 12px; color: var(--doux); font-size: 12px; }
   .note { min-height: 18px; margin: 0; color: var(--doux); font-size: 12px; text-align: center; }
 </style>
 </head>
@@ -48,6 +37,7 @@
     <div class="chiffre" data-k-n>0</div>
     <div class="libelle" data-t="copies">éléments copiés</div>
     <div class="date" data-k-dernier></div>
+    <div class="date" data-k-depuis></div>
   </section>
   <p class="phrase" data-t="phrase">Ouvre tes pages Kops, puis Tout copier.</p>
   <div class="boutons">
@@ -57,13 +47,11 @@
   <p class="note" data-k-note role="status"></p>
   <section class="yeux" aria-label="État">
     <div><span data-t="ouverte">Page Kops ouverte</span><b data-k-ouverte>—</b></div>
-    <div><span data-t="vues">Réponses vues</span><b data-k-vues>0</b></div>
-    <div><span data-t="achats">Achats reconnus</span><b data-k-achats>0</b></div>
+    <div><span data-t="pages">Pages vues</span><b data-k-pages>0</b></div>
+    <div><span data-t="reponses">Réponses copiées</span><b data-k-reponses>0</b></div>
+    <div><span data-t="ws">Messages WebSocket</span><b data-k-ws>0</b></div>
+    <div><span data-t="taille">Taille</span><b data-k-taille>0</b></div>
     <div style="display:block"><span data-t="url">Dernière adresse vue</span><span class="url" data-k-url>—</span></div>
-  </section>
-  <section class="liste" aria-labelledby="titre-liste">
-    <h2><span id="titre-liste" data-t="liste">Achats reconnus</span><span class="pastille" data-k-nouveaux hidden></span></h2>
-    <ul data-k-liste></ul>
   </section>
 </main>
 <script src="fenetre.js"></script>

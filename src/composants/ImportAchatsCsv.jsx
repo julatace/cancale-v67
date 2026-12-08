@@ -9,9 +9,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton } from '../natif/index.js';
-import { decoderCsv, lireCsvAchats, apercuImportCsv, TAILLE_MAX_CSV, RAISONS, viaDuFichier, luLeDuFichier, porteEtat, identitesCommande } from '../importAchatsCsv.js';
-// (8 déc.) La COPIE de la petite extension (un fichier .json) : mêmes achats, même aperçu, même écriture (src/kopsCopie.js).
-import { lireCopieKops, apercuCopieKops, TAILLE_MAX_COPIE } from '../kopsCopie.js';
+import { decoderCsv, lireCsvAchats, apercuImportCsv, TAILLE_MAX_CSV, RAISONS, viaDuFichier, luLeDuFichier, porteEtat } from '../importAchatsCsv.js';
 import './import-achats.css';
 
 const nf = (n) => Number(n || 0).toLocaleString(localeCourante());
@@ -39,16 +37,7 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, lireCap
   const lire = async (f) => {
     setErreur(''); setFait(null);
     if (!f) return;
-    const estJson = /\.json$/i.test(f.name || '') || /json/i.test(f.type || '');
-    if (f.size > (estJson ? TAILLE_MAX_COPIE : TAILLE_MAX_CSV)) { setErreur(tr('aic.erreur.lourd')); return; }
-    if (estJson) {
-      try {
-        const copie = lireCopieKops(await f.text());
-        if (!copie) { setErreur(tr('aic.erreur.copie')); setFichier(null); return; }
-        setFichier({ nom: f.name || '', copie });
-      } catch (_) { setErreur(tr('aic.erreur.illisible')); setFichier(null); }
-      return;
-    }
+    if (f.size > TAILLE_MAX_CSV) { setErreur(tr('aic.erreur.lourd')); return; }
     if (/\.(xlsx?|numbers|pdf)$/i.test(f.name || '')) { setErreur(tr('aic.erreur.format')); return; }
     try {
       const octets = new Uint8Array(await f.arrayBuffer());
@@ -62,17 +51,11 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, lireCap
   const choisir = (ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; lire(f); };
   const deposer = (ev) => { ev.preventDefault(); setSurvol(false); const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]; lire(f); };
 
-  const ap = React.useMemo(() => (!fichier ? null : fichier.copie ? apercuCopieKops({ copie: fichier.copie, existants: existants || {}, captes, identitesCommande }) : apercuImportCsv({ rows: fichier.rows, existants: existants || {}, captes })), [fichier, existants, captes]);
+  const ap = React.useMemo(() => (fichier ? apercuImportCsv({ rows: fichier.rows, existants: existants || {}, captes }) : null), [fichier, existants, captes]);
   const nConnus = ap ? ap.connus + ap.dejaImportes : 0;
   const importer = async () => {
     if (!ap || !ap.recs.length || !ecrire) return undefined;
     // (7 déc.) Le nom du fichier exporté par son outil de comptes d'achat donne l'étiquette (`viaDuFichier`), jamais une identité.
-    // Une copie : chaque achat porte déjà `via` et la date de lecture de SON état (l'heure où la page l'a reçu).
-    if (fichier && fichier.copie) {
-      const res = await ecrire(ap.recs);
-      if (res && res.ok) { setFait({ n: ap.recs.length }); return undefined; }
-      throw new Error(tr('aic.erreur.ecriture'));
-    }
     const via = viaDuFichier(fichier && fichier.nom);
     // (7 déc.) Et la date de LECTURE de l'état (le jour de l'export) : l'état le plus frais gagne (`plusFrais`).
     const luLe = via ? luLeDuFichier(fichier && fichier.nom) : '';
@@ -97,7 +80,7 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, lireCap
             onDragOver={(e) => { e.preventDefault(); setSurvol(true); }} onDragLeave={() => setSurvol(false)} onDrop={deposer}>
             <span className="vrm-aic-depot-titre">{tr('aic.phrase')}</span>
             <span className="vrm-aic-depot-sous">{tr('aic.glisser')}</span>
-            <input ref={entree} type="file" accept=".csv,text/csv,.json,application/json" className="vrm-aic-fichier" onChange={choisir} data-aic-fichier="" aria-label={tr('aic.choisir')}/>
+            <input ref={entree} type="file" accept=".csv,text/csv" className="vrm-aic-fichier" onChange={choisir} data-aic-fichier="" aria-label={tr('aic.choisir')}/>
             <span className="vrm-aic-choisir" aria-hidden="true">{tr('aic.choisir')}</span>
           </label>
         ) : null}
@@ -118,7 +101,7 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, lireCap
                 {ap.entetes.raison === 'identite' ? tr('aic.manque.identite') : tr('aic.manque.montant')}</p>
             ) : (
               <>
-                <div className="vrm-aic-tuiles" data-aic-resume="" data-aic-copie={ap.copie ? String(ap.copie.lues) : undefined} data-aic-nouveaux={ap.nouveaux} data-aic-connus={nConnus} data-aic-ecartees={ap.nEcartees} data-aic-ventes={ap.ventes}>
+                <div className="vrm-aic-tuiles" data-aic-resume="" data-aic-nouveaux={ap.nouveaux} data-aic-connus={nConnus} data-aic-ecartees={ap.nEcartees} data-aic-ventes={ap.ventes}>
                   <div className="vrm-aic-tuile"><span className="vrm-aic-chiffre">{nf(ap.nouveaux)}</span><span className="vrm-aic-libelle">{tr('aic.reconnus')}</span></div>
                   <div className="vrm-aic-tuile"><span className="vrm-aic-chiffre">{existants === null && !ap.connus ? '—' : nf(nConnus)}</span><span className="vrm-aic-libelle">{tr('aic.connus')}</span></div>
                   <div className="vrm-aic-tuile"><span className="vrm-aic-chiffre">{nf(ap.nEcartees + ap.ventes)}</span><span className="vrm-aic-libelle">{tr('aic.ecartes')}</span></div>
@@ -131,12 +114,6 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, lireCap
                     {ap.ventes ? <Rangee titre={tr('aic.raison.vente')} valeur={nf(ap.ventes)} attrs={{ 'data-aic-raison': 'vente', 'data-aic-n': String(ap.ventes) }}/> : null}
                   </Groupe>
                 ) : null}
-                {ap.copie && ap.copie.formesInconnues.length ? (
-                  <Groupe titre={tr('aic.copie.inconnues')} niveau={3} attrs={{ 'data-aic-inconnues': String(ap.copie.formesInconnues.length) }}>
-                    <p className="vrm-aic-liste">{ap.copie.formesInconnues.slice(0, 8).join(' · ')}</p>
-                  </Groupe>
-                ) : null}
-                {ap.copie && !ap.recs.length ? <p className="vrm-aic-erreur" role="alert" data-aic-copie-vide="">{tr('aic.copie.aucun')}</p> : null}
                 {ap.entetes.manquantes.length ? (
                   <Groupe titre={tr('aic.colonnesAbsentes')} niveau={3} attrs={{ 'data-aic-manquantes': ap.entetes.manquantes.join(',') }}>
                     <p className="vrm-aic-liste">{ap.entetes.manquantes.map(nomChamp).join(' · ')}</p>

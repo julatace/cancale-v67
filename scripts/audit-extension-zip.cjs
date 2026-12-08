@@ -231,7 +231,7 @@ dit((APP.match(/VRM-extension\.zip/g) || []).length >= 2,
 }
 
 // 7) LA PETITE (8 déc., « c'est juste pour copier ») : public/VRM-Kops.zip, UN dossier `VRM-Kops/`, exactement
-//    vrm-kops-copieur/ (+ lecture.js, recopie de tiers-forme.js) ; son numéro est le sien (au-dessus de 5.578.0.1, la
+//    vrm-kops-copieur/ ; son numéro est le sien (au-dessus de 5.578.0.1, la
 //    petite du 7 déc.) et un numéro déjà servi par main ne change jamais de contenu (un contenu, un numéro).
 {
   const ZK = path.join(RACINE, 'public/VRM-Kops.zip');
@@ -241,9 +241,8 @@ dit((APP.match(/VRM-extension\.zip/g) || []).length >= 2,
     const zk = lireZip(fs.readFileSync(ZK));
     const nk = Object.keys(zk).filter((n) => !n.endsWith('/'));
     dit(nk.length > 0 && nk.every((n) => n.startsWith('VRM-Kops/') && n.split('/').length === 2), 'la petite se dézippe en UN dossier VRM-Kops');
-    let lecture = null; try { lecture = require('./recopie-lecture-kops.cjs').fabriquer(fs.readFileSync(path.join(SRC, 'tiers-forme.js'), 'utf8')).petite; } catch (_) { lecture = null; }
     const attendusK = fs.readdirSync(DK).filter((f) => fs.statSync(path.join(DK, f)).isFile());
-    const contenuK = (f) => (f === 'lecture.js' && lecture != null ? Buffer.from(lecture) : fs.readFileSync(path.join(DK, f)));
+    const contenuK = (f) => fs.readFileSync(path.join(DK, f));
     const pareil = nk.length === attendusK.length && nk.every((n) => { const f = n.replace(/^VRM-Kops\//, ''); return attendusK.includes(f) && zk[n].contenu && Buffer.compare(zk[n].contenu, contenuK(f)) === 0; });
     dit(pareil, 'la petite livrée est vrm-kops-copieur/', pareil ? '' : 'zip périmé — node scripts/zip-extension.cjs');
     let vk = ''; try { vk = JSON.parse(zk['VRM-Kops/manifest.json'].contenu.toString('utf8')).version; } catch (_) {}

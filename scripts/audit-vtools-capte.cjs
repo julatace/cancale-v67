@@ -70,7 +70,7 @@ function pageOutil(dir, { hote = 'v-tools.com', chemin = '/mes-commandes' } = {}
   return { win, posts, envoisRelais };
 }
 async function fondAllume(dir, { lectureKO = () => false, store: plus = {} } = {}) {
-  const store = Object.assign({ vrmSession: { access_token: 'jeton.vrm.banc', refresh_token: 'r', user_id: OWNER, email: 'vrm@banc.invalid', expires_at: Date.now() + 864e5 }, vrmAppareilId: '0123456789abcdef', vrmTiersMode: 'auto' }, plus);   // 5.580 : « Automatique » = SON choix (plus le défaut)
+  const store = Object.assign({ vrmSession: { access_token: 'jeton.vrm.banc', refresh_token: 'r', user_id: OWNER, email: 'vrm@banc.invalid', expires_at: Date.now() + 864e5 }, vrmAppareilId: '0123456789abcdef' }, plus);
   const F = faireFond({ src: path.join(dir, 'background.js'), permis: () => true, permisAccorde: true, store, onglets: [{ id: 41, url: 'https://v-tools.com/mes-commandes', status: 'complete' }], lectureKO });
   const enr = [];
   F.ctx.chrome.scripting.registerContentScripts = async (l) => { enr.push(...JSON.parse(JSON.stringify(l))); };
