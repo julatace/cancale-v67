@@ -325,7 +325,9 @@ async function allerRetirer(pg) {
         let lacher; const feu = new Promise((r) => { lacher = r; }); let tenues = 0;
         await o.pg.route('**/rest/v1/app_data**', async (route) => { tenues++; await feu; return route.fallback(); });
         await o.pg.goto(`${process.env.BANC_URL || `http://localhost:${P.PORT}`}/?tab=${URL_ONGLET[onglet]}`, { waitUntil: 'domcontentloaded' });
-        await o.pg.waitForSelector('.n-barre-titre, .n-onglets', { timeout: 25000 }).catch(() => {});
+        // (8 déc.) À l'ordinateur, ni barre du bas ni barre de titre du téléphone : la coque est la barre latérale. Sans elle, l'attente
+        // durait 25 s, lectures TENUES (une base en panne, pas un chargement : le bandeau « Je n'arrive pas à joindre » s'y posait).
+        await o.pg.waitForSelector('.n-barre-titre, .n-onglets, .n-laterale', { timeout: 25000 }).catch(() => {});
         await o.pg.waitForTimeout(1500);
         const avant = await o.pg.evaluate(rectsStables);
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-${vue}-attente.png`) }).catch(() => {}); }

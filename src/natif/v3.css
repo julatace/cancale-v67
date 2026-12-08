@@ -72,6 +72,8 @@
 }
 
 @layer vrm-v3 {
+  /* (8 déc.) La plaque N° d'une photo posée À PLAT dans la v3 (jeu.css la penchait de 4°) : aucune transformation laissée (onglets-v3 V6), au téléphone ET à l'ordinateur. */
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-paire > .n-etiq { transform: none !important; }
 /* ── La pilule (32 dessinés, contour 1 px, 13 px, l'active pleine d'encre) ── */
 :root body .n-v3-pilule, :root body .n-contour {
   appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important;

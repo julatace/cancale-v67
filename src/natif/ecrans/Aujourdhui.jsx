@@ -240,8 +240,10 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
         <p className="n-heros-jour" data-pil-detail="" data-pil-touche={jour != null ? '1' : undefined}>{jour != null ? detailJour : '\u00a0'}</p>
         <ul className="n-pilotage-legende" aria-hidden="true">
           <li><span className="n-pilotage-cle" data-n-cle="aire"/>{tr('pil.cle.vendu')}</li>
-          {aBenef ? <li><span className="n-pilotage-cle" data-n-cle="ligne"/>{tr('pil.cle.benefice')}</li> : null}
           <li><span className="n-pilotage-cle" data-n-cle="moyenne"/>{tr('pil.cle.moyenne')}</li>
+          {/* (8 déc., onglets v3 — « rien ne bouge ») La clé du bénéfice EN DERNIER : elle n'arrive qu'avec les prix d'achat lus, et
+              posée au milieu elle poussait « Moyenne » de 54 px. */}
+          {aBenef ? <li><span className="n-pilotage-cle" data-n-cle="ligne"/>{tr('pil.cle.benefice')}</li> : null}
         </ul>
       </>}/>
   );

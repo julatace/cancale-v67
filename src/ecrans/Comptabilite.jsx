@@ -14754,7 +14754,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const demandes = cleComptesVinted(accounts);
     const cached = !force && entreeCache('convs');
     if (cached) { const mrc = messagesRetires(); const suite={loading:false,items:(cached.items||[]).filter(c=>!mrc.has(String(c._acc&&c._acc.vinted_user_id))),comptes:cached.comptes,ko:accounts.filter(a=>(cached.failedUids||[]).includes(String(a.vinted_user_id)))};dernieresConvs.current=suite;setConvs(suite);return; }
-    setConvs({ loading:true, items:null, error:false });
+    // (8 déc., onglets v3 — « rien ne bouge ») Une RELECTURE des mêmes comptes garde la liste lue pendant qu'elle lit : la passer à
+    // `null` faisait retomber « Messages » d'Aujourd'hui en « pas lu » (la rangée de « Ce matin » partait puis revenait, le héros
+    // sautait de 44 px toutes les 15 s). Des comptes différents repartent de rien (jamais la boîte d'un autre compte).
+    setConvs((p) => ({ loading:true, items: p && p.comptes === demandes && Array.isArray(p.items) ? p.items : null, error:false, comptes: p && p.comptes === demandes ? p.comptes : undefined }));
     const out = []; let anyOk=false, anyErr=false;
     // PARALLÈLE (voir loadOrders) : tous les comptes en même temps.
     const results = await Promise.all(accounts.map(async acc => { try{const r=await fetchVintedConversations(acc,1,{force});return {acc,r};}catch{return {acc,r:{ok:false}};} }));

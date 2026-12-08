@@ -2,6 +2,9 @@
    Barre de titre, barre d'outils, « N articles », tableau à filets fins, étiquettes douces, menus, barre de sélection.
    Jetons seulement : aucune couleur, aucune taille de texte en dur ; ni `!important`, ni `:has()`. */
 @layer vrm-natif {
+  /* (8 déc., onglets v3 — « rien ne bouge ») La colonne N° a sa largeur dès la lecture : la plaque (« N°145 ») arrive quand la
+     numérotation est sûre, et la colonne s'élargissait de 26 px sous les yeux (le reste du tableau glissait). */
+  .n-tt-th[data-tt-th="numero"] { width: 76px; min-width: 76px; }
   /* Le tableau ne pousse jamais la page : sa largeur est celle de l'écran (un tableau plus large défile DANS son cadre). */
   .n-tt { min-width: 0; contain: inline-size; container-type: inline-size; container-name: tt; }
   .n-tt .n-page-contenu { padding-top: 0; }
