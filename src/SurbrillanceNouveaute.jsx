@@ -67,7 +67,11 @@ export default function SurbrillanceNouveaute({ tab }) {
       if (mort) return;
       const l = d.cible ? trouver(d.cible) : [];
       if (l.length) {
-        for (const e of l) if (e.getAttribute(ATTR) !== d.id) { if (rogne(e)) e.setAttribute(DEDANS, ''); e.setAttribute(ATTR, d.id); }
+        for (const e of l) {
+          if (e.getAttribute(ATTR) !== d.id) e.setAttribute(ATTR, d.id);
+          // rejugé à chaque passe : la mise en page bouge (données, largeur), l'anneau doit rester visible
+          const r = rogne(e); if (r !== e.hasAttribute(DEDANS)) { if (r) e.setAttribute(DEDANS, ''); else e.removeAttribute(DEDANS); }
+        }
         if (!defile) {
           defile = true;
           try { l[0].scrollIntoView({ block: 'center', inline: 'nearest', behavior: reduit() ? 'auto' : 'smooth' }); } catch (_) {}
