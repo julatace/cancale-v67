@@ -98,10 +98,9 @@ else {
       preparer(W);
       const g = await semer(W);
       for (let i = 0; i < n; i++) W.poser(W.owners[0], `email_sale_${String(i).padStart(6, '0')}`, { type: 'vente', designation: 'Paire ' + i, prix: 40, account: 'vendeur_1', receivedAt: new Date(Date.now() - (i + 40) * 864e5).toISOString() });
-      // preparer() est branché une fois pour le processus : la base servie est celle de `B`
-      // ⇒ on sert W en remplaçant le gestionnaire.
-      const avant = B.repondre; B.repondre = W.repondre.bind(W);
-      try { return await appeler(W, 'widget', { query: { k: g.jetonWidget(0) } }, 'widget'); } finally { B.repondre = avant; }
+      // (8 déc.) `preparer(W)` fait passer `fetch` à W (charge/_routes.cjs, 7 déc.) : on rend la main à `B`
+      // après, sinon la suite (D1-D3) parle à W, où les vendeurs de `B` n'existent pas (401 « cle invalide »).
+      try { return await appeler(W, 'widget', { query: { k: g.jetonWidget(0) } }, 'widget'); } finally { preparer(B); }
     };
     const w1000 = await ventesWidget(1000);
     vrai(w1000.code === 200, 'W1 widget : 1 000 e-mails de vente (frontière exacte) ⇒ 200, pas « base injoignable »', `${w1000.code} ${JSON.stringify(w1000.corps).slice(0, 80)}`);
