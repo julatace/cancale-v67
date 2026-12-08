@@ -48,6 +48,8 @@ const PAIRES = String(process.env.PAIRES || '400,2000').split(',').map(Number).f
 const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Number);
 const REPRO = process.env.REPRO === '1';
 const SHOT = process.env.SHOT ? path.resolve(process.env.SHOT) : '';
+// VIDEO=<dossier> : une courte vidéo (390 sombre, ×2) — la liste, un portant ouvert, le retour. Ne juge rien.
+const VIDEO = process.env.VIDEO ? path.resolve(process.env.VIDEO) : '';
 const FREIN = Number(process.env.FREIN || 4);
 const AUJ = Date.now(), J = 86400000;
 const iso = (t) => new Date(t).toISOString();
@@ -158,7 +160,7 @@ function sonde() {
 
 async function ouvrir(b, port, base, { W, clair, tenir = null }) {
   const tel = W < 700;
-  const ctx = await b.newContext({ viewport: tel ? { width: W, height: 844 } : { width: W, height: 945 }, ...(tel ? { isMobile: NAVIGATEUR !== 'webkit' || true, hasTouch: true } : {}), deviceScaleFactor: tel ? 3 : 1, locale: 'fr-FR' });
+  const ctx = await b.newContext({ viewport: tel ? { width: W, height: 844 } : { width: W, height: 945 }, ...(tel ? { isMobile: NAVIGATEUR !== 'webkit' || true, hasTouch: true } : {}), deviceScaleFactor: VIDEO ? 2 : tel ? 3 : 1, locale: 'fr-FR' });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const etat = { crash: false }; pg.on('crash', () => { etat.crash = true; });
@@ -256,6 +258,30 @@ async function defiler(pg, tel) {
   if (SHOT) fs.mkdirSync(SHOT, { recursive: true });
   console.log(`moteur : ${NAVIGATEUR}${NAVIGATEUR === 'chromium' ? ` (390 px freiné ${FREIN}×)` : ''} · dist : ${DIST}`);
   try {
+    if (VIDEO) {
+      fs.mkdirSync(VIDEO, { recursive: true });
+      const base = fabriquer(PAIRES[0]); const r = await ouvrir(b, port, base, { W: 390, clair: false }); const pg = r.pg;
+      await pg.waitForSelector('[data-s4-rangement]', { timeout: 60000 }); await pg.waitForTimeout(2500);
+      // Les images de l'écran à sa VRAIE définition (×2) : le « screencast » de Chromium, chaque image datée (concat de ffmpeg).
+      const cdp = await r.ctx.newCDPSession(pg); const images = []; let k0 = 0;
+      cdp.on('Page.screencastFrame', async (f) => { const n = String(k0++).padStart(5, '0'); fs.writeFileSync(path.join(VIDEO, n + '.jpg'), Buffer.from(f.data, 'base64')); images.push({ n, t: f.metadata.timestamp }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
+      await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: 780, maxHeight: 1688, everyNthFrame: 1 });
+      const et = base.meubles.find((m) => m.type === 'etagere');
+      for (let k = 0; k < 14; k++) { await pg.mouse.wheel(0, 90); await pg.waitForTimeout(90); }
+      await pg.evaluate((id) => { const e = document.querySelector(`[data-s4-rangement="${id}"]`); if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, et.id);
+      await pg.waitForTimeout(1800);
+      await pg.evaluate(() => scrollTo({ top: 0, behavior: 'smooth' })); await pg.waitForTimeout(1000);
+      await pg.locator(`[data-s4-rangement="${base.meubles[0].id}"]`).first().tap();
+      await pg.waitForTimeout(2600);
+      await pg.locator('[data-s4-tete] [data-sm-dezoom]').first().tap({ timeout: 5000 }).catch((e) => console.log('retour', String(e).slice(0, 120)));
+      await pg.waitForTimeout(1500);
+      await pg.mouse.wheel(0, 120); await pg.waitForTimeout(700); await pg.mouse.wheel(0, -120); await pg.waitForTimeout(900);   // des images après le retour (le screencast n'en envoie qu'au changement)
+      await cdp.send('Page.stopScreencast').catch(() => {}); await pg.waitForTimeout(300);
+      const lignes = images.map((x, j) => `file '${x.n}.jpg'\nduration ${Math.max(0.01, ((images[j + 1] || { t: x.t + 0.1 }).t - x.t)).toFixed(3)}`);
+      fs.writeFileSync(path.join(VIDEO, 'images.txt'), lignes.join('\n') + (images.length ? `\nfile '${images[images.length - 1].n}.jpg'\n` : ''));
+      await r.ctx.close(); console.log('video', images.length, 'images', VIDEO);
+      return;
+    }
     for (const N of PAIRES) {
       const base = fabriquer(N);
       const essais = [];
