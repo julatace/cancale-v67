@@ -1,13 +1,39 @@
 // RELEVÉ DE RÉFÉRENCE du banc v3-meme-contenu (8 déc.) — fait par `RELEVER=1` sur un build de origin/main (1ac726439), base inventée.
 // `main` : les boutons (noms accessibles) et les titres de chaque écran sur main. `ecartsV3` : les écarts que la v3 VALIDÉE (#1863,
-// branche claude/onglets-contour-actif, b232628cd) apporte déjà à ces écrans — relevés de la même façon, écrits ici en clair pour
+// branche claude/onglets-contour-actif, b232628cd ; titres d'Achats relus sur e2ddc1016) apporte déjà à ces écrans — relevés de la même façon, écrits ici en clair pour
 // qu'on les voie ; `ecartsMaquette` : ceux que la maquette v3 demande ici (avec leur raison). Aucun autre écart n'est permis.
 module.exports = {
  "ecartsMaquette": {
   "achats@tel-sombre": {
    "note": "8 déc., Julien : « exactement comme la maquette v3 » (« À retirer ») — le code devient le titre de la rangée (le même nom, dans un autre ordre) et chaque colis compté porte le rond coché « Retiré » (le geste qui était au comptoir et à l'ordinateur).",
-   "retires": ["Paire # Jusqu’au # déc. · Contenu pas encore lu # #","Paire # Jusqu’au # déc. · Contenu pas encore lu # #","Paire # Jusqu’au # déc. · Contenu pas encore lu # #","Paire # Jusqu’au # déc. · Contenu pas encore lu # #","Paire # Jusqu’au # déc. · Contenu pas encore lu # #","Paire # Jusqu’au # déc. · Contenu pas encore lu # #","Paire # Jusqu’au # déc. · Contenu pas encore lu # #","Paire # Jusqu’au # déc. · Contenu pas encore lu # #"],
-   "ajoutes": ["# # Paire # · Jusqu’au # déc. · Contenu pas encore lu","# # Paire # · Jusqu’au # déc. · Contenu pas encore lu","# # Paire # · Jusqu’au # déc. · Contenu pas encore lu","# # Paire # · Jusqu’au # déc. · Contenu pas encore lu","# # Paire # · Jusqu’au # déc. · Contenu pas encore lu","# # Paire # · Jusqu’au # déc. · Contenu pas encore lu","# # Paire # · Jusqu’au # déc. · Contenu pas encore lu","# # Paire # · Jusqu’au # déc. · Contenu pas encore lu","Retiré · Paire #","Retiré · Paire #","Retiré · Paire #","Retiré · Paire #","Retiré · Paire #","Retiré · Paire #","Retiré · Paire #","Retiré · Paire #"]
+   "retires": [
+    "Paire # Jusqu’au # déc. · Contenu pas encore lu # #",
+    "Paire # Jusqu’au # déc. · Contenu pas encore lu # #",
+    "Paire # Jusqu’au # déc. · Contenu pas encore lu # #",
+    "Paire # Jusqu’au # déc. · Contenu pas encore lu # #",
+    "Paire # Jusqu’au # déc. · Contenu pas encore lu # #",
+    "Paire # Jusqu’au # déc. · Contenu pas encore lu # #",
+    "Paire # Jusqu’au # déc. · Contenu pas encore lu # #",
+    "Paire # Jusqu’au # déc. · Contenu pas encore lu # #"
+   ],
+   "ajoutes": [
+    "# # Paire # · Jusqu’au # déc. · Contenu pas encore lu",
+    "# # Paire # · Jusqu’au # déc. · Contenu pas encore lu",
+    "# # Paire # · Jusqu’au # déc. · Contenu pas encore lu",
+    "# # Paire # · Jusqu’au # déc. · Contenu pas encore lu",
+    "# # Paire # · Jusqu’au # déc. · Contenu pas encore lu",
+    "# # Paire # · Jusqu’au # déc. · Contenu pas encore lu",
+    "# # Paire # · Jusqu’au # déc. · Contenu pas encore lu",
+    "# # Paire # · Jusqu’au # déc. · Contenu pas encore lu",
+    "Retiré · Paire #",
+    "Retiré · Paire #",
+    "Retiré · Paire #",
+    "Retiré · Paire #",
+    "Retiré · Paire #",
+    "Retiré · Paire #",
+    "Retiré · Paire #",
+    "Retiré · Paire #"
+   ]
   }
  },
  "main": {
@@ -833,7 +859,7 @@ module.exports = {
    ],
    "titres": [
     "Achats",
-    "Sources"
+    "Tes meilleures sources"
    ]
   },
   "messages@ordi-sombre": {
@@ -919,7 +945,7 @@ module.exports = {
    "titres": [
     "Achats",
     "Points relais",
-    "Sources"
+    "Tes meilleures sources"
    ]
   }
  }
