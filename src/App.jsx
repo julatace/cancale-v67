@@ -19225,6 +19225,11 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // même source que partout, `msgNonLus`) et la photo du compte, qui ouvre le Menu (il remplace l'ancien menu du profil).
   // La pastille de la bulle est ancrée DANS la bulle (natif.css) : elle ne chevauche plus la photo.
   const nMsg = Number(nonLus) > 0 ? Number(nonLus) : 0;
+  // ⚠️⚠️ (8 déc., v3 validée par Julien : « Tu appliques exactement ce que j'ai validé ») Au téléphone, les places de la barre du
+  // bas portent LA TÊTE v3 (src/natif/Page.jsx `v3`, src/natif/v3.css) : le titre dans la barre, SUR la ligne des icônes —
+  // scanner, « + », Messages (la v3), et la photo du compte (le Menu : sans elle, Réglages et le Menu n'ont plus de porte).
+  // La loupe n'y est plus (la v3 n'en a pas ; Annonces, Ventes et Achats ont leur recherche dans l'écran).
+  const v3 = !ordi && !depuisMenu && tab !== 'menu' && tab !== 'messages';
   const actions = ordi ? null : (<>
     {/* (24 nov., lot scanner-universel) LE SCANNER, dans la barre du haut de chaque écran : un code lu ⇒ la vente, le colis,
         l'achat ou la paire (src/scanUniversel.js), ouvert directement. */}
@@ -19232,7 +19237,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {/* (4 déc. soir, Julien : « mets le + en haut de la page à côté du Scan », « Petit ») LE « + » (Nouveau), seul sur iPhone :
         32 px visibles, contour fin, toucher 44 (finitions.css, couche vrm-net). La barre du bas n'en porte plus. */}
     <BoutonNouveauHaut/>
-    {rechercheOuverte || sansRecherche ? null : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={22}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', ...(gestesLoupe || {}) }}/>}
+    {rechercheOuverte || sansRecherche || v3 ? null : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={22}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', ...(gestesLoupe || {}) }}/>}
     <Natif.ActionsCoque ecran libelleCompte={tr('menu.ouvrirCompte')} sansCompte={tab === 'menu'} onPlus={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }} pointPlus={!!(etat && etat.ton === 'ambre')}
       messages={tab === 'messages' ? null : { n: nMsg || undefined, libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : '', icone: <Icon name="chat" size={24}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}
       avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom="" email={String(AUTH.user.email || '')} taille={30} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }}/>}/>
@@ -19240,7 +19245,8 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (23 nov., audit démo) À l'ordinateur, Aujourd'hui pose SON titre (date et ronds, src/natif/ecrans/Aujourdhui.jsx ;
   // `sj-titre` pour un compte neuf) : la coque n'en ajoute pas un second (banc titre-unique).
   return (
-    <Natif.TetePage titre={!natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? '' : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={gauche} actions={actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
+    v3 ? <Natif.TetePage v3 titre={tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} actions={actions} attrs={{ 'data-tete-native': 'v3' }}/>
+    : <Natif.TetePage titre={!natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? '' : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={gauche} actions={actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
   );
 }
 // ⚠️⚠️ (21 nov., onglets-menu) LES GROUPES DU MENU — une source pour l'écran « Menu » du téléphone ET la barre latérale de

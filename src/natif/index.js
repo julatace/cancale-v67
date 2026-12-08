@@ -14,6 +14,7 @@ import './premium-ecrans.css';   // (4 déc., audit premium v2) Ventes, Achats, 
 import './styles-choix-jetons.css';   // (24 nov., style-graphite) les jetons des dix styles à essayer (fabriqués : scripts/styles-generer.cjs)
 import './styles-choix.css';   // (24 nov.) la famille de boutons de ces styles (rien sans `data-style`)
 import './styleChoix.js';   // (24 nov.) pose `data-style` sur la racine (le choix de cet appareil)
+import './v3.css';   // (8 déc., v3 validée par Julien) le dessin des onglets — couche `vrm-v3`, devant toutes (index.html)
 
 export { poserIcone, iconePosee, Glyphe, GLYPHES } from './icones.jsx';
 export { Bouton, BoutonIcone, useGesteUnique } from './Bouton.jsx';
@@ -47,3 +48,6 @@ export { ListeOrdonnee, Editable } from './ListeOrdonnee.jsx';   // (19 nov.) «
 export { LogoSite } from './LogoSite.jsx';
 export { TuilePaire, EtiquetteN, Confettis, Anneau, CarteQuete, QuetesFaites, Trophee, EtagereTrophees, PALIERS_VENTES, numeroPropre, mouvementReduit, revele, Revele, useArrive, REVELE_PAS, REVELE_MAX, SqueletteTuile, SqueletteInventaire, CaseInventaire } from './Jeu.jsx';   // (24 nov., visuel-jeu) le langage « jeu vidéo » : src/natif/visuel/README.md   // (20 nov. soir) le logo du site d'une rangée (tout est mélangé)
 export { Puce } from './Puce.jsx';   // (24 nov., visuel-annonces) la puce d'une rangée de filtres
+// (8 déc., v3 validée par Julien) LES PIÈCES DES ONGLETS v3 — la pilule, la capsule, la liste groupée, la tuile, le héros, la ligne
+// d'alerte (src/natif/v3.jsx, dessin src/natif/v3.css, importé ici en DERNIER).
+export { Pilule, RangeePilules, Capsule, EnteteListe, LienEntete, ListeGroupee, LigneListe, Tuiles as TuilesV3, Tuile as TuileV3, HerosV3, LigneAlerte } from './v3.jsx';

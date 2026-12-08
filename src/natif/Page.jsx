@@ -195,9 +195,24 @@ function useTitreReduit(refBarre, refTitre) {
 // titre dès qu'on défile), la recherche. Elle n'enveloppe pas le contenu : c'est ce que la coque pose au-dessus d'un écran
 // d'AVANT, qui garde son propre titre. `gauche` : nœuds à gauche de la barre (rare).
 //   <TetePage titre="Ventes" grandTitre={false} actions={…} recherche={<ChampRecherche onOuvrir={ouvrir}/>}/>
-export function TetePage({ titre = '', grandTitre = true, gauche = null, actions = null, recherche = null, attrs = null }) {
+// ⚠️⚠️ (8 déc., v3 validée par Julien — « je ne tolère pas autre chose ») `v3` : LA TÊTE DES ONGLETS AU TÉLÉPHONE. Le titre (32/700)
+// est DANS la barre, à gauche, SUR la ligne des icônes de 36 ; la barre et la zone du haut (`env(safe-area-inset-top)`) sont UN
+// bloc opaque, collé en haut, qui ne change jamais de forme au défilement (aucun petit titre, aucun fondu) : rien ne peut être
+// peint au-dessus (captures iPhone de Julien, 8 déc. : la carte « 1 paire à republier » SOUS la barre d'état). src/natif/v3.css.
+export function TetePage({ titre = '', grandTitre = true, gauche = null, actions = null, recherche = null, attrs = null, v3 = false }) {
   const refBarre = React.useRef(null), refTitre = React.useRef(null);
-  useTitreReduit(refBarre, refTitre);
+  useTitreReduit(refBarre, v3 ? refBarre : refTitre);
+  if (v3) {
+    return (
+      <>
+        <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" {...(attrs || {})}>
+          <div className="n-barre-gauche">{gauche}<h1 className="n-v3-titre">{titre}</h1></div>
+          <div className="n-barre-droite">{actions}</div>
+        </header>
+        {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
+      </>
+    );
+  }
   return (
     <>
       <header className="n-barre-titre" ref={refBarre} data-n-tete="" {...(attrs || {})}>

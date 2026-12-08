@@ -1,0 +1,173 @@
+// ── src/natif/v3.jsx — LES PIÈCES DU DESSIN « v3 » DES ONGLETS (8 déc., validé par Julien) ─────────────────────────────
+// Julien (8 déc.) : « Tu appliques exactement ce que j'ai validé, je ne tolère pas autre chose » ; « il ne doit pas y avoir de
+// bug visuel, que ça ne bouge pas au chargement ». La maquette validée : v3.html (Aujourd'hui, Annonces, Ventes, Achats,
+// À retirer, Argent) — chaque mesure ci-dessous en est recopiée (tailles, rayons, espacements). Le dessin vit dans
+// src/natif/v3.css (jetons --n-v3-*, clair = la v3 inversée). Contrat : docs/design/NATIF-composants.md § « v3 ».
+//
+//   <Pilule actif n={33} icone={…}>Vinted</Pilule>           la pilule « contour actif » : 32 dessinés, 44 au doigt
+//   <RangeePilules defile>…</RangeePilules>                    une rangée de pilules (défile de côté, fondu à droite)
+//   <Capsule options={[{cle,libelle}]} valeur onChange/>       le segmenté pleine largeur (Argent, Photos/Liste)
+//   <ListeGroupee titre action plate>…<LigneListe/>…</ListeGroupee>   la liste groupée (rayon 18, filets à 74 px)
+//   <Tuiles colonnes={2}><Tuile libelle valeur sous rond/></Tuiles>   les tuiles (rayon 18)
+//   <HerosV3 libelle valeur unite>…</HerosV3>                  le héros (rayon 20, chiffre 46)
+//   <LigneAlerte icone texte lien="voir" onClick/>             UNE ligne cerclée + « Voir › » / « Pourquoi › »
+//   <EnteteListe titre fort action/>                           l'en-tête d'une section (13 px gris ; `fort` : 20 px, 700)
+//
+// Tout texte vient de l'écran, déjà passé par tr() ; les seuls mots d'ici (« Voir », « Pourquoi ») aussi.
+import React from 'react';
+import { tr, nombre } from '../i18n/index.js';
+import { cx } from './outils.js';
+import './v3.css';
+
+const Chevron = () => (
+  <svg className="n-v3-chevron" width="10" height="10" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
+
+// LA PILULE. `actif` (un choix : aria-pressed vrai), `presse` (un filtre allumé/éteint), `menu` (le chevron), `rond` (icône
+// seule : 32 × 32), `n` (le compte, à 55 %), `grand` (le bouton plein de la v3 : 44, pleine largeur — « Imprimer 3 bordereaux »).
+export function Pilule({ actif = false, presse, icone = null, n = null, menu = false, rond = false, grand = false, libelle = '', onClick, className = '', attrs = null, children }) {
+  const appuye = presse === undefined ? (actif ? 'true' : undefined) : (presse ? 'true' : 'false');
+  return (
+    <button type="button" className={cx('n-v3-pilule', actif && 'is-actif', rond && 'n-v3-rond', grand && 'n-v3-grand', className)}
+      aria-pressed={grand ? undefined : appuye} aria-label={libelle || undefined} title={rond && libelle ? libelle : undefined}
+      data-n-pilule="" data-v3-pilule={rond ? 'rond' : grand ? 'grand' : ''} onClick={onClick} {...(attrs || {})}>
+      {icone ? <span className="n-v3-pilule-icone" aria-hidden="true">{icone}</span> : null}
+      {children != null && children !== '' ? <span className="n-v3-pilule-texte">{children}</span> : null}
+      {n != null && n !== '' ? <>{' '}<em className="n-v3-pilule-n">{typeof n === 'number' ? nombre(n) : n}</em></> : null}
+      {menu ? <Chevron/> : null}
+    </button>
+  );
+}
+
+// UNE RANGÉE DE PILULES. `defile` : une seule ligne qui défile de côté, avec le fondu à droite de la v3 (masque 85 %).
+export function RangeePilules({ defile = false, libelle = '', className = '', attrs = null, children }) {
+  return (
+    <div className={cx('n-v3-pilules', defile && 'n-v3-defile', className)} role="toolbar" aria-label={libelle || undefined} data-n-rangee-pilules="" {...(attrs || {})}>
+      {children}
+    </div>
+  );
+}
+
+// LA CAPSULE (le segmenté pleine largeur de la v3) : un rond cerclé, 3 px de marge, choix de 32 px, l'actif plein d'encre.
+export function Capsule({ options = [], valeur, onChange, libelle = '', className = '', attrs = null }) {
+  const i = Math.max(0, options.findIndex((o) => o.cle === valeur));
+  const ref = React.useRef(null);
+  const aller = (k) => { const o = options[k]; if (!o) return; if (o.cle !== valeur && onChange) onChange(o.cle);
+    const b = ref.current && ref.current.querySelectorAll('[role="radio"]')[k]; if (b) b.focus(); };
+  const clavier = (e) => {
+    const n = options.length; let k = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') k = (i + 1) % n; else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') k = (i - 1 + n) % n;
+    else if (e.key === 'Home') k = 0; else if (e.key === 'End') k = n - 1;
+    if (k >= 0) { e.preventDefault(); aller(k); }
+  };
+  return (
+    <div ref={ref} className={cx('n-v3-capsule', className)} role="radiogroup" aria-label={libelle || undefined} onKeyDown={clavier} data-n-capsule={String(options.length)} {...(attrs || {})}>
+      {options.map((o, k) => (
+        <button key={o.cle} type="button" role="radio" className="n-v3-capsule-choix" aria-checked={k === i ? 'true' : 'false'} tabIndex={k === i ? 0 : -1}
+          onClick={() => aller(k)} {...(o.attrs || {})}>
+          <span className="n-v3-capsule-libelle">{o.libelle}</span>
+          {o.n != null && o.n !== '' ? <>{' '}<em className="n-v3-pilule-n">{typeof o.n === 'number' ? nombre(o.n) : o.n}</em></> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// L'EN-TÊTE D'UNE SECTION (« Porte-monnaie Vinted », « En route · 10 », « Dernières ventes  Tout › »).
+export function EnteteListe({ titre = '', fort = false, action = null, className = '', attrs = null }) {
+  const H = fort ? 'h2' : 'h3';
+  return (
+    <div className={cx('n-v3-entete', fort && 'n-v3-entete-fort', className)} {...(attrs || {})}>
+      <H className="n-v3-entete-titre">{titre}</H>
+      {action ? <div className="n-v3-entete-action">{action}</div> : null}
+    </div>
+  );
+}
+
+// LE LIEN D'EN-TÊTE (« Tout › », « Régler › ») : 44 au doigt, 13 px dessinés.
+export function LienEntete({ onClick, attrs = null, children }) {
+  return <button type="button" className="n-v3-lien" onClick={onClick} {...(attrs || {})}>{children}<span aria-hidden="true">{' ›'}</span></button>;
+}
+
+// LA LISTE GROUPÉE. `plate` : les filets partent à 14 px (rangées sans vignette) ; sinon à 74 px (après la vignette de 48).
+export function ListeGroupee({ titre = '', action = null, plate = false, className = '', attrs = null, children }) {
+  return (
+    <>
+      {titre ? <EnteteListe titre={titre} action={action}/> : null}
+      <div className={cx('n-v3-liste', plate && 'n-v3-plate', className)} role="list" {...(attrs || {})}>{children}</div>
+    </>
+  );
+}
+
+// UNE LIGNE DE LISTE. `image` : la vignette (48, rayon 11) ; `icone` : l'icône de 15 (rangée de 50) ; `valeur` : le prix
+// ou le compte à droite ; `fin` : 'chevron' (le « › » de la v3) ou un nœud (la coche ronde d'À retirer).
+export function LigneListe({ image = null, icone = null, titre = '', sous = null, valeur = null, fin = null, onClick = null, className = '', attrs = null, children }) {
+  const Corps = onClick ? 'button' : 'div';
+  return (
+    <div className={cx('n-v3-ligne', icone && !image && 'n-v3-ligne-icone', className)} role="listitem" {...(attrs || {})}>
+      <Corps type={onClick ? 'button' : undefined} className="n-v3-ligne-corps" onClick={onClick || undefined}>
+        {image ? <span className="n-v3-vignette">{image}</span> : null}
+        {icone && !image ? <span className="n-v3-ligne-ic" aria-hidden="true">{icone}</span> : null}
+        <span className="n-v3-ligne-textes">
+          <span className="n-v3-ligne-titre">{titre}</span>
+          {sous ? <span className="n-v3-ligne-sous">{sous}</span> : null}
+        </span>
+        {valeur != null && valeur !== '' ? <span className="n-v3-ligne-valeur">{valeur}</span> : null}
+        {fin === 'chevron' ? <span className="n-v3-gt" aria-hidden="true">›</span> : null}
+      </Corps>
+      {fin && fin !== 'chevron' ? fin : null}
+      {children}
+    </div>
+  );
+}
+
+// LES TUILES. `colonnes` : 2 (Porte-monnaie, Chiffres, Argent) ou 3 (Achats : En route · À retirer · Arrivés).
+export function Tuiles({ colonnes = 2, className = '', attrs = null, children }) {
+  return <div className={cx('n-v3-tuiles', className)} data-v3-colonnes={String(colonnes)} {...(attrs || {})}>{children}</div>;
+}
+// UNE TUILE. `rond` : l'icône dans un rond de 44 à gauche (Argent · À venir) ; `actif` : le contour d'encre (Achats · À retirer) ;
+// `onClick` : la tuile entière se touche (aria-pressed quand `actif` est un choix).
+export function Tuile({ icone = null, rond = null, libelle = '', valeur = null, sous = null, visuel = null, actif, onClick = null, className = '', attrs = null }) {
+  const T = onClick ? 'button' : 'div';
+  return (
+    <T type={onClick ? 'button' : undefined} className={cx('n-v3-tuile', rond && 'n-v3-tuile-rond', actif && 'is-actif', className)}
+      aria-pressed={onClick && actif !== undefined ? (actif ? 'true' : 'false') : undefined} onClick={onClick || undefined} {...(attrs || {})}>
+      {rond ? <span className="n-v3-rond-ic" aria-hidden="true">{rond}</span> : null}
+      <span className="n-v3-tuile-corps">
+        <span className="n-v3-tuile-libelle">{icone ? <span className="n-v3-tuile-ic" aria-hidden="true">{icone}</span> : null}{libelle}</span>
+        <b className="n-v3-tuile-valeur">{valeur == null || valeur === '' ? '—' : valeur}</b>
+        {visuel}
+        {sous != null ? <span className="n-v3-tuile-sous">{sous === '' ? ' ' : sous}</span> : null}
+      </span>
+    </T>
+  );
+}
+
+// LE HÉROS : un libellé, LE chiffre (46, unité 24 grise), et ce que l'écran pose dessous (barre partagée, légende, bouton).
+export function HerosV3({ libelle = '', valeur = null, unite = '', className = '', attrs = null, children }) {
+  return (
+    <div className={cx('n-v3-heros', className)} {...(attrs || {})}>
+      {libelle ? <div className="n-v3-heros-libelle">{libelle}</div> : null}
+      {valeur !== null ? <div className="n-v3-heros-valeur">{valeur}{unite ? <small>{unite}</small> : null}</div> : null}
+      {children}
+    </div>
+  );
+}
+
+// LA LIGNE D'ALERTE : une ligne cerclée (rayon 14), une icône, UNE phrase, « Voir › » ou « Pourquoi › » à droite. La ligne
+// entière se touche (44 au doigt). `lien` : 'voir' | 'pourquoi' | un texte déjà traduit.
+export function LigneAlerte({ icone = null, texte = '', lien = 'voir', onClick = null, className = '', attrs = null, children }) {
+  const mot = lien === 'voir' ? tr('v3.voir') : lien === 'pourquoi' ? tr('v3.pourquoi') : lien;
+  const T = onClick ? 'button' : 'div';
+  return (
+    <T type={onClick ? 'button' : undefined} className={cx('n-v3-alerte', className)} onClick={onClick || undefined} data-v3-alerte="" {...(attrs || {})}>
+      {icone ? <span className="n-v3-alerte-ic" aria-hidden="true">{icone}</span> : null}
+      <span className="n-v3-alerte-texte">{texte}{children}</span>
+      {mot ? <span className="n-v3-alerte-lien">{mot}<span aria-hidden="true">{' ›'}</span></span> : null}
+    </T>
+  );
+}
+
+export default Pilule;
