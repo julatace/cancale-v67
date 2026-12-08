@@ -129,7 +129,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
   const [n, u] = vue == null ? [null, ''] : coupe(montant(vue));
   const corps = (<>
     {partiel && valeur != null ? <span className="n-arg-recu-moins">{tr('journee.moins')}</span> : null}
-    <span className="n-arg-recu-n" {...attrsAttente(attenteDe(null, n != null || !!texte, raison), 'valeur')}>{n == null ? (texte || TIRET) : milliers(n)}</span>{u ? <span className="n-arg-recu-u">{u}</span> : n == null && !texte ? <span className="n-arg-recu-u" aria-hidden="true" data-arg-unite-place="">{'\u00a0'}</span> : null}
+    <span className="n-arg-recu-n" {...attrsAttente(attenteDe(null, n != null || !!texte, raison), 'valeur')}>{n == null ? (texte || TIRET) : milliers(n)}</span>{u ? <span className="n-arg-recu-u">{u}</span> : null}
     {onClick ? <span className="n-arg-l-chev n-arg-grand-chev" aria-hidden="true"/> : null}
   </>);
   const props = { 'data-arg-montant': '', 'data-arg-grand': '', 'data-n-vide': n == null && !texte ? '1' : undefined, 'data-arg-grand-v': cents(valeur), 'data-arg-grand-partiel': partiel && valeur != null ? '1' : undefined, ...(attrs || {}) };

@@ -212,7 +212,7 @@ function sonde() {
     }
     const t0 = S.t0 == null ? Infinity : (S.depuis != null ? S.depuis : S.t0 - 1);
     const vus = S.shifts.filter((s) => s.t >= t0);
-    return { depuis: S.depuis, dbg: { d: window.__vrmDemarrage || null, el: !!document.getElementById('vrm-demarrage'), main: !!document.querySelector('.vrm-main') }, t0: S.t0, premiere: S.premiere, nCases: S.cases ? S.cases.size : 0, cls: Math.round(vus.reduce((a, s) => a + s.v, 0) * 1e6) / 1e6, clsMesurable: typeof PerformanceObserver !== 'undefined' && (PerformanceObserver.supportedEntryTypes || []).includes('layout-shift'), sauts: vus.filter((s) => s.v > 0.0005).map((s) => ({ t: s.t, v: Math.round(s.v * 10000) / 10000, src: s.src })), bouges, formes, images: S.images, journee: journee() };
+    return { depuis: S.depuis, dbg: { d: window.__vrmDemarrage || null, el: !!document.getElementById('vrm-demarrage'), main: !!document.querySelector('.vrm-main') }, t0: S.t0, premiere: S.premiere, nCases: S.cases ? S.cases.size : 0, cls: Math.round(vus.reduce((a, s) => a + s.v, 0) * 1e6) / 1e6, clsMesurable: typeof PerformanceObserver !== 'undefined' && (PerformanceObserver.supportedEntryTypes || []).includes('layout-shift'), sauts: vus.filter((s) => s.v > 0).map((s) => ({ t: s.t, v: Math.round(s.v * 1e6) / 1e6, src: s.src })), bouges, formes, images: S.images, journee: journee() };
   };
 }
 
