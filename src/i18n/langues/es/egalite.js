@@ -130,5 +130,9 @@ export default {
   "egm.prixSites": "Precio en todas partes",
   "egm.relierSurs": "Vincular entre sitios",
   "egm.avance": "Avanzado",
-  "egm.avanceSous": {"one": "{n} acción más", "other": "{n} acciones más"}
+  "egm.avanceSous": {"one": "{n} acción más", "other": "{n} acciones más"},
+  "egm.mini.titre": "Precio mínimo · {n} por fijar",
+  "egm.mini.pasSu": "Precio mínimo · —",
+  "egm.mini.liste": "Lista",
+  "egm.mini.unParUn": "Uno a uno"
 };

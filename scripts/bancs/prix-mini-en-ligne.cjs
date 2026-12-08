@@ -8,12 +8,11 @@ require('./_porte-banc.cjs');
 //     Vinted la laisse ouverte                       · 51002 N°3 : masquée (`is_hidden`)
 //   · 51003 N°4 : « vendue » à la main               · 51011 (compte 222) : la MÊME paire N°2,
 //     publiée sur l'autre compte — son N° est vendu  · 52000, 52001 (compte 333) : « à confirmer »
-//   L. Offres auto → « Prix mini manquants » : exactement les 7 annonces en ligne et invendues
-//      (51004-51007, 51010, 51012, 51013), le nombre = la liste ; aucune vendue / masquée ;
-//   A. « 2 à confirmer : lues il y a plus de 24 h » dit sous le titre ;
-//   S. « Un par un » (pilule) ouvre l'atelier sur le prix mini : il compte les MÊMES 7 ;
-//   F. pilules 44 px, aucun débordement, aucune erreur. Captures SHOTS — à REGARDER (§6.2).
-//  §6.1 : sur origin/main, la paire N°2 du compte 222 (vendue) est listée ⇒ rouge.
+//   L. Annonces → Actions (⋯) → « Prix mini · 7 à poser » (le chemin NATIF : Offres auto n'est plus joignable) ;
+//      « Liste » : exactement les 7 annonces en ligne et invendues (51004-51007, 51010, 51012, 51013) ;
+//   S. « Un par un » ouvre l'atelier en SÉRIE sur le prix mini : 1/7 ;
+//   F. rangées 44 px, aucun débordement, aucune erreur. Captures SHOTS — à REGARDER (§6.2).
+//  §6.1 : sur origin/main, l'entrée n'existe pas et la liste porte la paire vendue ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -65,48 +64,49 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
       const comptes = [...NV.JEU_COMPTES, { id: 3, vinted_user_id: '333', login: 'vendeuse_c', domain: 'www.vinted.fr', owner: NV.JEU_COMPTES[0].owner, updated_at: iso(0), created_at: iso(10) }];
       const base = { lignes, comptes, ecritures: 0 };
       const { ctx, pg, journal, tel } = await NV.ouvrir(nav, { W, sombre, base, tab: 'cat_annonces' });
-      await pg.route('**/api/compte?mode=favoris*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, vue: {} }) }));
       await pg.addInitScript(PONT, { version: VERSION });
       try {
         await pg.goto(`http://localhost:${NV.PORT}/?tab=cat_annonces`, { waitUntil: 'domcontentloaded' }); await attendre(1500);
-        await pg.waitForSelector('[aria-label="Outils des annonces"]', { timeout: 20000 }).catch(() => {});
-        await pg.click('[aria-label="Outils des annonces"]').catch(() => {});
-        await pg.waitForSelector('[data-offres-auto-regler]', { timeout: 8000 }).catch(() => {});
-        await pg.click('[data-offres-auto-regler]').catch((e) => dit(false, `O ${tag} : « Régler par paire » dans Outils`, e.message.split('\n')[0]));
-        const ouvert = await pg.waitForSelector('[data-offres-auto-ecran] [data-pmm]', { timeout: 20000 }).then(() => true, () => false);
-        dit(ouvert, `O ${tag} : Offres auto montre « Prix mini manquants »`);
-        // Attendre que la liste soit décidée (ventes lues : pas « pas-su »).
-        await pg.waitForFunction(() => { const s = document.querySelector('[data-pmm]'); return s && s.getAttribute('data-pmm') !== 'pas-su' && document.querySelectorAll('[data-pmm-ligne]').length > 0; }, null, { timeout: 20000 }).catch(() => {});
-        await attendre(1500);
-        const L = await pg.evaluate(() => ({ ids: [...document.querySelectorAll('[data-pmm-ligne]')].map((e) => e.getAttribute('data-pmm-ligne')).sort(),
-          n: (document.querySelector('[data-pmm-nombre]') || { getAttribute: () => null }).getAttribute('data-pmm-nombre'),
-          pilule: (document.querySelector('[data-pmm-mode="liste"] [data-pmm-n]') || { getAttribute: () => null }).getAttribute('data-pmm-n'),
-          ac: (document.querySelector('[data-pmm-a-confirmer]') || { getAttribute: () => null }).getAttribute('data-pmm-a-confirmer'),
-          acTxt: ((document.querySelector('[data-pmm-a-confirmer]') || {}).innerText || '').trim() }));
-        dit(JSON.stringify(L.ids) === JSON.stringify(ATTENDUS), `L ${tag} : exactement les 7 annonces en ligne et invendues`, L.ids);
-        dit(!JAMAIS.some((id) => L.ids.includes(id)), `L ${tag} : ni vendue (Vinted, à la main, même N° sur l’autre compte), ni masquée, ni réglée, ni « à confirmer »`, L.ids.filter((id) => JAMAIS.includes(id)));
-        dit(L.n === String(L.ids.length) && L.pilule === L.n, `L ${tag} : le nombre (en-tête, pilule) = la liste`, L);
-        dit(L.ac === '2' && /2 à confirmer/.test(L.acTxt) && /24 h/.test(L.acTxt), `A ${tag} : « 2 à confirmer : lues il y a plus de 24 h »`, L);
-        await pg.locator('[data-pmm]').scrollIntoViewIfNeeded().catch(() => {}); await attendre(300);
-        await pg.evaluate(() => { const s = document.querySelector('[data-pmm]'); if (s) window.scrollBy(0, s.getBoundingClientRect().top - 70); }); await attendre(400);
-        await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-1-liste.png`) });
-        // 44 px, aucun débordement.
-        const petits = await pg.evaluate(() => [...document.querySelectorAll('[data-pmm-modes] button')].filter((x) => x.getBoundingClientRect().height < 43.5).map((x) => x.innerText));
-        dit(!petits.length, `F ${tag} : pilules ≥ 44 px`, petits);
-        const deb = await pg.evaluate(() => { const el = document.querySelector('[data-pmm]'); const r = el.getBoundingClientRect(); return { page: document.documentElement.scrollWidth - innerWidth, trop: [...el.querySelectorAll('*')].filter((x) => { const q = x.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); }).map((x) => String(x.className || x.tagName)).slice(0, 5) }; });
-        dit(deb.page <= 0 && !deb.trop.length, `F ${tag} : aucun débordement`, deb);
-        const pil = await pg.evaluate(() => [...document.querySelectorAll('[data-pmm-modes] button')].map((b) => ({ m: b.getAttribute('data-pmm-mode'), p: b.getAttribute('aria-pressed'), bg: getComputedStyle(b).backgroundColor, bord: getComputedStyle(b).borderTopWidth })));
-        dit(pil.length === 2 && pil[0].p === 'true' && pil[1].p === 'false' && pil[0].bg !== pil[1].bg && pil[1].bord === '1px', `F ${tag} : pilules v3 — l’active à l’encre, l’autre au contour`, pil);
-        // ── S : « Un par un » ⇒ l'atelier sur le prix mini, les MÊMES 7 ──
-        await pg.click('[data-pmm-mode="serie"]');
-        await pg.waitForSelector('[data-completer]', { timeout: 15000 }).catch(() => {});
-        await pg.waitForFunction(() => { const c = document.querySelector('[data-completer]'); return c && (document.querySelectorAll('[data-cp-lot-ligne]').length > 0 || /\/\d+$/.test(c.getAttribute('data-cp-progres') || '')); }, null, { timeout: 20000 }).catch(() => {});
+        // ── L : Annonces → Actions (⋯) → « Prix mini · N à poser » (le chemin natif, d'un toucher) ──
+        const ouvrirActions = async () => {
+          await pg.waitForSelector('[data-eg-actions]', { timeout: 20000 }).catch(() => {});
+          for (let i = 0; i < 20; i++) {   // le compteur arrive avec les lectures : on rouvre le menu jusqu'à ce qu'il soit décidé
+            await pg.click('[data-eg-actions]').catch(() => {});
+            const v = await pg.waitForSelector('[data-eg-menu-actions] [data-eg-prixmini]:not([data-eg-prixmini="pas-su"])', { timeout: 1500 }).then(() => true, () => false);
+            if (v) return true;
+            await pg.keyboard.press('Escape').catch(() => {}); await attendre(700);
+          }
+          return false;
+        };
+        const vu = await ouvrirActions();
+        dit(vu, `O ${tag} : Annonces → Actions montre « Prix mini · N à poser »`);
+        await attendre(400);
+        const L = await pg.evaluate(() => { const g = document.querySelector('[data-eg-menu-actions] [data-eg-prixmini]');
+          return { n: g && g.getAttribute('data-eg-prixmini'), txt: g ? g.innerText.replace(/\s+/g, ' ') : '', modes: [...document.querySelectorAll('[data-eg-menu-actions] [data-eg-prixmini-mode]')].map((e) => e.getAttribute('data-eg-prixmini-mode')) }; });
+        dit(L.n === String(ATTENDUS.length) && new RegExp('\\b' + ATTENDUS.length + '\\b').test(L.txt), `L ${tag} : le nombre = les ${ATTENDUS.length} annonces en ligne et invendues`, L);
+        dit(JSON.stringify(L.modes) === '["liste","serie"]', `L ${tag} : « Liste » et « Un par un »`, L.modes);
+        await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-1-actions.png`) });
+        const petits = await pg.evaluate(() => [...document.querySelectorAll('[data-eg-menu-actions] [data-eg-prixmini-mode]')].filter((x) => x.getBoundingClientRect().height < 43.5).map((x) => x.innerText));
+        dit(!petits.length, `F ${tag} : rangées ≥ 44 px`, petits);
+        // ── Liste : la règle en lot, les MÊMES 7 ──
+        await pg.click('[data-eg-prixmini-mode="liste"]');
+        await pg.waitForFunction(() => document.querySelectorAll('[data-cp-lot-ligne]').length > 0, null, { timeout: 25000 }).catch(() => {});
         await attendre(800);
-        const S = await pg.evaluate(() => { const c = document.querySelector('[data-completer]'); return c ? { sujet: c.getAttribute('data-completer'), vue: c.getAttribute('data-cp-vue'), progres: c.getAttribute('data-cp-progres'),
-          lot: [...document.querySelectorAll('[data-cp-lot-ligne]')].map((e) => e.getAttribute('data-cp-lot-ligne')) } : null; });
-        const nS = S ? (S.lot.length || Number((/\/(\d+)$/.exec(S.progres || '') || [])[1]) || 0) : 0;
-        dit(S && S.sujet === 'mini' && nS === ATTENDUS.length, `S ${tag} : « Un par un » ouvre l’atelier sur le prix mini — le même nombre (${ATTENDUS.length})`, S);
-        await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-2-un-par-un.png`) });
+        const ids = await pg.evaluate(() => [...new Set([...document.querySelectorAll('[data-cp-lot-ligne]')].map((e) => e.getAttribute('data-cp-lot-ligne')))].sort());
+        dit(JSON.stringify(ids) === JSON.stringify(ATTENDUS), `L ${tag} : « Liste » montre exactement les 7 annonces en ligne et invendues`, ids);
+        dit(!JAMAIS.some((id) => ids.includes(id)), `L ${tag} : ni vendue (Vinted, à la main, même N° sur l’autre compte), ni masquée, ni réglée, ni « à confirmer »`, ids.filter((id) => JAMAIS.includes(id)));
+        const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        dit(deb <= 0, `F ${tag} : aucun débordement de la page`, deb);
+        await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-2-liste.png`) });
+        // ── Un par un : l'atelier en SÉRIE (les cartes, pas le lot), le même nombre ──
+        await pg.goto(`http://localhost:${NV.PORT}/?tab=cat_annonces`, { waitUntil: 'domcontentloaded' }); await attendre(1500);
+        await ouvrirActions();
+        await pg.click('[data-eg-prixmini-mode="serie"]').catch((e) => dit(false, `S ${tag} : « Un par un » touché`, e.message.split('\n')[0]));
+        await pg.waitForFunction(() => { const c = document.querySelector('[data-completer]'); return c && /\/\d+$/.test(c.getAttribute('data-cp-progres') || ''); }, null, { timeout: 25000 }).catch(() => {});
+        await attendre(800);
+        const S = await pg.evaluate(() => { const c = document.querySelector('[data-completer]'); return c ? { sujet: c.getAttribute('data-completer'), vue: c.getAttribute('data-cp-vue'), progres: c.getAttribute('data-cp-progres') } : null; });
+        dit(S && S.sujet === 'mini' && S.vue === 'cartes' && /^\d+\/\d+$/.test(S.progres || '') && S.progres.endsWith('/' + ATTENDUS.length), `S ${tag} : « Un par un » ouvre la série du prix mini (cartes), sur ${ATTENDUS.length}`, S);
+        await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-3-un-par-un.png`) });
         const errs = journal.erreurs.concat(journal.console.filter((c) => !/Failed to load|ERR_|favicon|net::/.test(c)));
         dit(!errs.length, `F ${tag} : aucune erreur de page`, errs);
       } catch (e) { dit(false, `${tag} : le banc a levé`, e.message.split('\n')[0]); }

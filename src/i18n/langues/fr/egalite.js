@@ -130,5 +130,9 @@ export default {
   "egm.prixSites": "Prix partout",
   "egm.relierSurs": "Relier entre sites",
   "egm.avance": "Avancé",
-  "egm.avanceSous": {"one": "{n} autre geste", "other": "{n} autres gestes"}
+  "egm.avanceSous": {"one": "{n} autre geste", "other": "{n} autres gestes"},
+  "egm.mini.titre": "Prix mini · {n} à poser",
+  "egm.mini.pasSu": "Prix mini · —",
+  "egm.mini.liste": "Liste",
+  "egm.mini.unParUn": "Un par un"
 };

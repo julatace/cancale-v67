@@ -38,6 +38,9 @@ const MUTS = {
   'ctx-sans-email': ['src/ecrans/Comptabilite.jsx', '[...annoncesVendues, ...soldManual, ...emailSoldIds]', '[...annoncesVendues, ...soldManual]'],
   'atelier-sans-preuve': ['src/ecrans/Comptabilite.jsx', '      vendus: ctxPrixMini.vendus, vendusNums: ctxPrixMini.vendusNums, ailleursNums: ctxPrixMini.ailleursNums, cleNum,\n', ''],
   'offres-sans-preuve': ['src/ecrans/Comptabilite.jsx', ' prixMiniCtx={ctxPrixMini}', ''],
+  'vendus-avant-txn': ['src/ecrans/Comptabilite.jsx', 'Array.isArray(sales.items) && txnPret && TXN_ETATS_LU === true ?', 'Array.isArray(sales.items) ?'],
+  'serie-ouvre-le-lot': ['src/completer/Completer.jsx', 'demande && !demande.serie && (demande.lot', 'demande && (demande.lot'],
+  'annonces-sans-entree': ['src/natif/ecrans/Annonces.jsx', "ouvrirCompleter({ sujet: 'mini', serie: true }); }} attrs={{ 'data-eg-prixmini-mode': 'serie' }}", "ouvrirCompleter({ sujet: 'mini' }); }} attrs={{ 'data-eg-prixmini-mode': 'serie' }}"],
 };
 if (process.argv.includes('--prouve')) {
   let n = 0;
@@ -153,7 +156,7 @@ const PRIS = ['5003', '5004', '5005', '5006', '5008', '5009', '5010', '5011', '5
   const ecr = sansCommentaires(lire('src/PrixMiniManquants.jsx'));
   const reg = sansCommentaires(lire('src/completer/regles.js'));
   const ctx = (/const ctxPrixMini = useMemo\(\(\) => \{([\s\S]*?)\n  \}, \[/.exec(app) || [])[1] || '';
-  dit(/\[\.\.\.annoncesVendues, \.\.\.soldManual, \.\.\.emailSoldIds\]/.test(ctx) && /'vendu-main'/.test(ctx) && /Array\.isArray\(sales\.items\) \?/.test(ctx),
+  dit(/\[\.\.\.annoncesVendues, \.\.\.soldManual, \.\.\.emailSoldIds\]/.test(ctx) && /'vendu-main'/.test(ctx) && /Array\.isArray\(sales\.items\) && txnPret && TXN_ETATS_LU === true \?/.test(ctx),
     'B1 la preuve : ventes Vinted, e-mail, à la main, main propre ; ventes pas lues ⇒ null', ctx.slice(0, 200));
   dit(/vendusNums: stockVendusVinted/.test(ctx) && /ailleursNums: vendusSites && vendusSites\.cles/.test(ctx) && /aConfirmer: Array\.isArray\(listings\.aConfirmer\) \? annAConfirmer/.test(ctx),
     'B2 … et les N° vendus (Vinted + eBay, Leboncoin, Vestiaire) et les « à confirmer »');
@@ -162,10 +165,18 @@ const PRIS = ['5003', '5004', '5005', '5006', '5008', '5009', '5010', '5011', '5
   dit(/prixMiniManquants\(\{ annonces, numeros, virgule, \.\.\.\(contexte \|\| \{\}\) \}\)/.test(ecr) && /prixMiniManquants\(/.test(reg) && !/lignesManquantes\(/.test(reg) && !/lignesManquantes\(/.test(ecr),
     'B5 un seul propriétaire : l’écran et l’atelier appellent `prixMiniManquants`');
   dit(/data-pmm-a-confirmer/.test(ecr) && /tr\('prixMini\.aConfirmer'/.test(ecr), 'B6 l’écran DIT les « à confirmer » (nombre et raison)');
-  dit(/ouvrirCompleter\(\{ sujet: 'mini' \}\)/.test(ecr) && /data-pmm-mode/.test(ecr), 'B7 « Un par un » ouvre l’atelier sur le prix mini (photo, N°, titre, prix, pavé, puis la suivante)');
+  const cpl = sansCommentaires(lire('src/completer/Completer.jsx')), porte = sansCommentaires(lire('src/completer/porte.js'));
+  dit(/ouvrirCompleter\(\{ sujet: 'mini', serie: true \}\)/.test(ecr) && /data-pmm-mode/.test(ecr) && /serie: o\.serie === true/.test(porte) && /demande && !demande\.serie && \(demande\.lot/.test(cpl),
+    'B7 « Un par un » ouvre l’atelier sur le prix mini EN SÉRIE (les cartes, jamais la règle en lot)');
+  // (8 déc., suite du train) L'entrée NATIVE : Annonces → Actions « Prix mini · N à poser » (Offres auto n'est plus joignable).
+  const ann = sansCommentaires(lire('src/natif/ecrans/Annonces.jsx'));
+  dit(/useCompteursCompleter\(\)/.test(ann) && /cplCompteurs\.mini/.test(ann) && /'data-eg-prixmini'/.test(ann)
+    && /ouvrirCompleter\(\{ sujet: 'mini', lot: true \}\)/.test(ann) && /ouvrirCompleter\(\{ sujet: 'mini', serie: true \}\)/.test(ann),
+    'B9 Annonces → Actions « Prix mini · N à poser » : le compteur de l’atelier (même règle), « Liste » et « Un par un »');
   const langues = ['fr', 'en', 'es', 'it', 'de'];
   const manquent = [];
-  for (const l of langues) { const t = lire(`src/i18n/langues/${l}.js`); for (const k of ['prixMini.liste', 'prixMini.serie', 'prixMini.aConfirmer', 'prixMini.ventesPasLues', 'prixMini.modes']) if (!t.includes(`"${k}"`)) manquent.push(l + ':' + k); }
+  for (const l of langues) { const t = lire(`src/i18n/langues/${l}.js`); for (const k of ['prixMini.liste', 'prixMini.serie', 'prixMini.aConfirmer', 'prixMini.ventesPasLues', 'prixMini.modes']) if (!t.includes(`"${k}"`)) manquent.push(l + ':' + k);
+    const te = lire(`src/i18n/langues/${l}/egalite.js`); for (const k of ['egm.mini.titre', 'egm.mini.pasSu', 'egm.mini.liste', 'egm.mini.unParUn']) if (!te.includes(`"${k}"`)) manquent.push(l + ':' + k); }
   dit(!manquent.length, 'B8 les textes neufs en 5 langues', manquent);
 
   console.log(`\n${ok} contrôle(s) OK, ${ko} en échec`);

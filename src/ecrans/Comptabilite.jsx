@@ -16527,12 +16527,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // les annonces prouvées vendues (Vinted, e-mail, « vendu » à la main ou en main propre), les N° prouvés vendus (Vinted
   // + autres sites), et les « à confirmer » (comptées à part). Ventes Vinted pas lues ⇒ `vendus` null ⇒ « pas su ».
   const ctxPrixMini = useMemo(() => {
-    const vendus = Array.isArray(sales.items) ? new Set([...annoncesVendues, ...soldManual, ...emailSoldIds].map(String)) : null;
+    // (8 déc., banc prix-mini-en-ligne) Les ventes lues ne suffisent pas : tant que le lien transaction → annonce
+    // (`txnItem`) n'est pas lu, `annoncesVendues` est VIDE et une paire vendue passait pour invendue ⇒ « pas su ».
+    const vendus = Array.isArray(sales.items) && txnPret && TXN_ETATS_LU === true ? new Set([...annoncesVendues, ...soldManual, ...emailSoldIds].map(String)) : null;
     if (vendus) for (const [id, d] of Object.entries(decAilleurs || {})) if (d && d.choix === 'vendu-main') vendus.add(String(id));
     return { vendus, vendusNums: stockVendusVinted ? [...stockVendusVinted] : [], ailleursNums: vendusSites && vendusSites.cles ? [...vendusSites.cles] : [], cleNum,
       aConfirmer: Array.isArray(listings.aConfirmer) ? annAConfirmer.map((it) => ({ id: String(it.id), numero: (numeros[it.id] && numeros[it.id].numero) || '', is_hidden: !!it.is_hidden, is_closed: !!it.is_closed })) : null };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, annoncesVendues, soldManual, emailSoldIds, decAilleurs, stockVendusVinted, vendusSites, listings.aConfirmer, annAConfirmer, numeros]);
+  }, [sales.items, txnPret, annoncesVendues, soldManual, emailSoldIds, decAilleurs, stockVendusVinted, vendusSites, listings.aConfirmer, annAConfirmer, numeros]);
   useEffect(() => {
     try {
       const sites = vendusSites;

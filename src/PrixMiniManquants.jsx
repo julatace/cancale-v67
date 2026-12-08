@@ -34,7 +34,7 @@ function Modes({ n }) {
   return (
     <div className="vrm-pmm-modes" role="group" aria-label={tr('prixMini.modes')} data-pmm-modes="">
       <Puce className="vrm-pmm-pilule" presse={true} attrs={{ 'data-pmm-mode': 'liste' }}><span>{tr('prixMini.liste')}</span><span className="vrm-pmm-pilule-n" data-pmm-n={String(n)}>{n}</span></Puce>
-      <Puce className="vrm-pmm-pilule" presse={false} onClick={() => ouvrirCompleter({ sujet: 'mini' })} attrs={{ 'data-pmm-mode': 'serie' }}><span>{tr('prixMini.serie')}</span></Puce>
+      <Puce className="vrm-pmm-pilule" presse={false} onClick={() => ouvrirCompleter({ sujet: 'mini', serie: true })} attrs={{ 'data-pmm-mode': 'serie' }}><span>{tr('prixMini.serie')}</span></Puce>
     </div>
   );
 }
