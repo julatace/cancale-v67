@@ -14,7 +14,7 @@ on:
         required: false
         default: ''
       cases_fixes:
-        description: 'oui = seulement le banc « cases fixes » (WebKit 390 : main doit être rouge, la branche verte)'
+        description: 'oui = seulement le banc « cases fixes » (WebKit 390 : main doit être rouge, la branche verte) ; branche = la branche seule'
         required: false
         default: ''
 permissions:
@@ -88,6 +88,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Build de main (avant)
+        if: ${{ inputs.cases_fixes != 'branche' }}
         run: |
           mkdir -p ../avant && git archive origin/main | tar -x -C ../avant
           ln -s "$PWD/node_modules" ../avant/node_modules
@@ -97,6 +98,7 @@ jobs:
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
           bash scripts/ci-installer-navigateurs.sh webkit
       - name: main sous WebKit (doit être rouge)
+        if: ${{ inputs.cases_fixes != 'branche' }}
         env:
           NAVIGATEUR: webkit
           LARGEURS: '390'
