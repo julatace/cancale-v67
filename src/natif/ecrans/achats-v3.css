@@ -28,3 +28,26 @@
 :root body .av3-chk:active { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; }
 :root body .av3 .n-v3-ligne + .av3-code::before, :root body .av3 .av3-code + .n-v3-ligne::before { left: 84px !important; }
 }
+/* L'écran « À retirer » de la v3 ne montre que les codes : ce qui suit la vitrine (achats hors plateforme, sources, carnet, reçus)
+   reste sur Achats. */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root body .av3[data-av3="retirer"] ~ * { display: none !important; }
+}
+}
+/* Ce qu'Achats a EN PLUS de la v3 (sous la liste) : au dessin v3 — listes groupées de surface (rayon 18, gouttière 16), icônes de 15
+   sans pastille, rangées de 50, en-têtes 13/500 gris. */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root body .vrm-achats:has(> .av3) > .vrm-achats-sources { margin: 0 !important; padding: 0 !important; }
+  :root body .vrm-achats:has(> .av3) > .vrm-achats-sources > .n-carte { margin: 0 16px 12px !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
+  :root body .vrm-achats:has(> .av3) .vrm-pour-acheter { margin: 0 16px 12px !important; border-radius: 18px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
+  :root body .vrm-achats:has(> .av3) .vrm-pour-acheter .vrm-ui-ligne { min-height: 50px !important; margin: 0 !important; padding: 0 14px !important; gap: 12px !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; width: 100% !important; }
+  :root body .vrm-achats:has(> .av3) .vrm-pour-acheter .vrm-ui-ligne + .vrm-ui-ligne { box-shadow: inset 0 1px 0 var(--n-v3-trait) !important; }
+  :root body .vrm-achats:has(> .av3) .vrm-pour-acheter .vrm-plus-icone { width: auto !important; height: auto !important; background: none !important; border-radius: 0 !important; color: var(--n-v3-gris-2) !important; }
+  :root body .vrm-achats:has(> .av3) .vrm-pour-acheter .vrm-plus-icone svg { width: 15px !important; height: 15px !important; }
+  :root body .vrm-achats:has(> .av3) .vrm-pour-acheter .vrm-ui-ligne-titre { font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-achats:has(> .av3) .vrm-recus-email { margin: 0 !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; border: 0 !important; }
+  :root body .vrm-achats:has(> .av3) > .vrm-achats-recus-bas { margin: 0 16px 12px !important; }
+}
+}

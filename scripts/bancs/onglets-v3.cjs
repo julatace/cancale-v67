@@ -134,7 +134,7 @@ function juger({ W, sombre, onglet }) {
     const cs = getComputedStyle(el); if (cs.textOverflow === 'ellipsis' && el.matches('.n-barre-titre h1')) continue;
     // (8 déc.) le TEXTE rogné : l'étendue du texte contre la boîte de contenu (scrollWidth comptait aussi la zone au doigt ::after
     // de WebKit, qui déborde de 3 px par construction et ne rogne rien)
-    const rg = document.createRange(); rg.selectNodeContents(el); const tx = rg.getBoundingClientRect(); const bx = el.getBoundingClientRect();
+    const rg = document.createRange(); rg.selectNodeContents(el.querySelector(':scope > .n-v3-pilule-texte') && el.querySelector(':scope > select') ? el.querySelector(':scope > .n-v3-pilule-texte') : el); const tx = rg.getBoundingClientRect(); const bx = el.getBoundingClientRect();   // une pilule à menu : son libellé (le <select> transparent n'est pas du texte montré)
     const pg = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), pd = parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth);
     const de = Math.max(tx.right - (bx.right - pd), (bx.left + pg) - tx.left);
     if (tx.width && de > 1 && cs.textOverflow !== 'ellipsis') out.rogne.push({ quoi: nom(el), de: Math.round(de) });
@@ -266,8 +266,9 @@ async function allerRetirer(pg) {
         if (onglet === 'retirer' && !(await allerRetirer(o.pg))) { dire(false, `${onglet} · ${vue} · la tuile « À retirer » est introuvable`); defauts.push({ onglet, vue, quoi: 'retirer' }); }
         const apres = await o.pg.evaluate(rectsStables);
         const charge = await o.pg.evaluate(() => { const S = window.__v3 || {}; S.fini = true; return { cls: S.cls || 0, mesure: !!S.mesure, sources: S.sources || [], sauts: S.sauts || [] }; });
-        const bouge = [];
-        for (const k of Object.keys(avant)) { const a = avant[k], b = apres[k]; if (!b) { if (!/^rangee/.test(k)) bouge.push(`${k} disparu`); continue; } if (a.some((x, i) => Math.abs(x - b[i]) > 0.5)) bouge.push(`${k} [${a.join(',')}]→[${b.join(',')}]`); }
+        const bouge = [];   // (« À retirer » : le grand titre DEVIENT « À retirer » — sa largeur change exprès ; sa place, non. Une rangée de pilules
+        //  qui défile s'allonge quand ses nombres arrivent : sa largeur ne déplace rien, sa place et sa hauteur, si)
+        for (const k of Object.keys(avant)) { const a = avant[k], b = apres[k]; if (!b) { if (!/^rangee/.test(k)) bouge.push(`${k} disparu`); continue; } if (a.some((x, i) => ((onglet === 'retirer' && k === 'titre' && i === 2) || (/^rangee/.test(k) && i === 2) ? false : Math.abs(x - b[i]) > 0.5))) bouge.push(`${k} [${a.join(',')}]→[${b.join(',')}]`); }
         for (const k of Object.keys(apres)) if (!avant[k] && /^(barre|titre|onglets|icone)/.test(k)) bouge.push(`${k} absent pendant l'attente`);
         if (onglet !== 'retirer') { if (charge.mesure && charge.cls > 0) bouge.push(`layout-shift ${charge.cls.toFixed(4)} (${charge.sources.slice(0, 3).join(' ; ')})`); if (!charge.mesure) for (const s of charge.sauts.slice(0, 3)) bouge.push('saut ' + s); }
         if (!tenues) bouge.push('aucune lecture tenue (la base n’a pas été lue ?)');

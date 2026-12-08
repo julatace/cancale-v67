@@ -12,5 +12,6 @@ export default {
   "v3.ach.aSuivre": "Da seguire",
   "v3.ach.autresSites": "Altri siti",
   "v3.alerte.aConfirmer": {"one": "{n} vendita da confermare", "other": "{n} vendite da confermare"},
-  "v3.alerte.ouvrirVentes": "Apri Le mie vendite su Vinted"
+  "v3.alerte.ouvrirVentes": "Apri Le mie vendite su Vinted",
+  "v3.ventes.avantDemain": "entro domani"
 };

@@ -56,6 +56,8 @@ const TRACES_V3 = {
   coche: '<path d="M5 12l5 5L20 7"/>',
   scan: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M12 9v6M16 9v6"/>',
   maison: '<path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/>',
+  imprimer: '<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>',
+  info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h0"/>',
 };
 export function IconeV3({ nom, taille = 15 }) {
   const t = TRACES_V3[nom]; if (!t) return null;
@@ -217,7 +219,7 @@ export function AlerteFeuille({ icone = null, texte = '', titre = '', pied = nul
   const [ouverte, setOuverte] = React.useState(false);
   return (
     <>
-      <LigneAlerte icone={icone} texte={texte} lien="chevron" onClick={() => setOuverte(true)}
+      <LigneAlerte icone={icone || <IconeV3 nom="info"/>} texte={texte} lien="chevron" onClick={() => setOuverte(true)}
         attrs={{ 'aria-haspopup': 'dialog', 'aria-expanded': ouverte ? 'true' : 'false', 'data-v3-alerte-feuille': '', ...(attrs || {}) }}/>
       <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={titre || texte} pied={pied} attrs={{ 'data-v3-alerte-detail': '', ...(attrsFeuille || {}) }}>
         <div className="n-v3-alerte-feuille">{children}</div>
