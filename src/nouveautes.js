@@ -30,7 +30,7 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
-  // (8 déc., ext. 5.583 messagerievintex / ecranfin / seriefiable / commandesfrais) Julien : « l'écran qui bloque doit partir », « comme Vintex ».
+  // (8 déc., ext. 5.583 messageriepage / ecranfin / seriefiable / commandesfrais) Julien : « l'écran qui bloque doit partir », « comme Vintex ».
   { id: 'ext-5583-fiable', date: '2026-12-08', titre: 'Extension : écran libéré, envois plus sûrs', phrase: 'L’écran part à la fin ; reste et heure de fin affichés.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
   { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous' },

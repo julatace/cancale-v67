@@ -14164,11 +14164,13 @@ async function pageActiveFetch() {
           //   page (`type=sold&status=completed`, per_page 20) pour les ventes ; pour les achats, rien de mesuré ⇒ rien ne part.
           const hoteA = typeof (incArg && incArg.hoteApi) === 'string' && /^https:\/\/api\.vinted\.[a-z.]{2,8}$/.test(incArg.hoteApi) ? incArg.hoteApi : '';
           const absolue = (ch) => (hoteA && /^\/escrow-orders\//.test(ch) ? hoteA : '') + ch;
-          //   Rien appris ⇒ d'abord la même requête SANS filtre de statut (essai demandé le 8 déc. : gardée seulement si Vinted rend
-          //   la forme mesurée, `my_orders` en liste ; chaque élément reste filtré par `commandesEscrowCertaines`), puis, pour les
-          //   ventes, la requête mesurée `status=completed`. Le statut d'un achat n'est jamais deviné.
+          //   D'abord la requête « Toutes » (sans filtre de statut), gardée seulement si Vinted rend la forme mesurée (`my_orders`
+          //   en liste ; chaque élément reste filtré par `commandesEscrowCertaines`).
           const CH_CMD = '/escrow-orders/api/v2/current-user/escrow-orders';
-          const modeles = modeles0.length ? modeles0 : (hoteA ? [{ chemin: CH_CMD, params: [['per_page', '20'], ['type', type]], essai: true }].concat(type === 'sold' ? [{ chemin: CH_CMD, params: [['per_page', '20'], ['type', 'sold'], ['status', 'completed']], mesure: true }] : []) : []);
+          //   8 déc. 14:10 (Observateur 2.1 sur « Mes commandes ») : l'onglet « Toutes » de sa page envoie `type` SANS `status` ⇒
+          //   c'est la lecture d'abord (toutes les commandes, en cours comprises) ; les filtres que sa page a envoyés ne repartent
+          //   que si elle n'a rien rendu. Aucun mot de statut deviné.
+          const modeles = (hoteA ? [{ chemin: CH_CMD, params: [['per_page', '20'], ['type', type]], essai: true }] : []).concat(modeles0);
           // </hote-commandes-regle>
           // 5.541 (`recettes`) : une adresse servie par une recette SIGNÉE (validée par le fond : chemin du site de l'onglet,
           //    cases connues) passe d'abord ; rien lu par elle ⇒ les modèles que SA page a envoyés (5.533). Toujours un GET.
@@ -14190,7 +14192,7 @@ async function pageActiveFetch() {
             const per = Number((m.params.find(([k]) => k === 'per_page') || [])[1]) || 20;
             adresses.push({ recette: false, essai: m.essai === true, per, url: (pg) => absolue(m.chemin) + '?' + [['page', String(pg)]].concat(m.params).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&'), liste: (r) => r && r.my_orders, pagination: (r) => r && r.pagination });
           }
-          const e = { statut: 0, pages: 0, n: 0, modeles: modeles0.length, modele: modeles0.length ? 'appris' : modeles.length ? 'mesure' : ad ? 'recette' : 'absent', hote: hoteA ? 'api' : 'page' };
+          const e = { statut: 0, pages: 0, n: 0, modeles: modeles0.length, modele: modeles.length ? (modeles0.length ? 'appris' : 'mesure') : ad ? 'recette' : 'absent', hote: hoteA ? 'api' : 'page' };
           nouv[type] = e;
           if (!adresses.length) return null;
           let out = null;
@@ -19117,8 +19119,9 @@ const RAISON_JETON_FAVORI = "VRM n'a pas trouvé le jeton de la page vinted.fr :
 //   `is_personal_data_sharing_check_skipped`, rien d'autre — pas de `photo_temp_uuids`). Un message ordinaire garde la forme de la page.
 function corpsReplyFavori(texte) { return { content: String(texte == null ? '' : texte), is_personal_data_sharing_check_skipped: false }; }
 async function vintedPageFavori(acc, adresse, corps, options = {}) {
-  const estMsg = options.message === true;   // 5.583 : un message ordinaire, SUR SON CLIC, liste blanche des messages (sa conversation seulement)
-  if (estMsg ? !ecritureMessagePermise(adresse, options.conv) : !ecritureFavoriPermise(adresse)) { noterDiag(estMsg ? 'message_req_adresse_refusee' : 'favori_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  if (!ecritureFavoriPermise(adresse)) { noterDiag(options.message === true ? 'message_req_adresse_refusee' : 'favori_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  const estMsg = options.message === true;   // 5.583 : un message ordinaire, SUR SON CLIC : en plus, SA conversation seulement (liste des messages)
+  if (estMsg && !ecritureMessagePermise(adresse, options.conv)) { noterDiag('message_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
   return requeteVinted(estMsg ? 'message' : 'favori', async () => {
     // Le bail revérifié AU MOMENT où la requête part (jamais sur un bail perdu pendant l'attente de la file).
     if (!estMsg && !bailFavoriVivant()) { noterDiag('favori_bail_perdu_file'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'bail', bailPerdu: true }; }

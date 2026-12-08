@@ -41,6 +41,8 @@ const fs = require('fs'), path = require('path'), os = require('os'), cp = requi
 const { faireFond } = require('./_fond-vm.cjs');
 let BG = process.env.AUDIT_BG || path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
+  'jeton-fond-dabord': ["        const differe = !!(csrf && RE_J.test(String(csrfFond || '')) && String(csrfFond) !== csrf);", "        if (RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; } const differe = false;"],
+  'photo-temp': ["function corpsReplyFavori(texte) { return { content: String(texte == null ? '' : texte), is_personal_data_sharing_check_skipped: false }; }", "function corpsReplyFavori(texte) { return { content: String(texte == null ? '' : texte), is_personal_data_sharing_check_skipped: false, photo_temp_uuids: null }; }"],
   'sans-personne': ["if(personnes.length>1||(personnes.length===1&&personnes[0]!==body.recipientId)){noterDiag('favori_req_autre_personne');", "if(false){"],
   'une-seule-lecture': ["for(let k=0;k<3&&!cv;k++){", "for(let k=0;k<1&&!cv;k++){"],
   'fil-arrete': ["return rep('ignore',ln&&ln.status||0,'fil_non_relu');", "return rep('refuse',ln&&ln.status||0,'identite_non_confirmee');"],
@@ -368,6 +370,21 @@ const court = (f, r) => JSON.stringify({ r: r && (r.json || r.erreur), v: f.j.vi
   // 5.583 (observateur du 8 déc.) : `inquiries` 200 = la conversation EXISTAIT déjà (Vintex n'écrit rien) ; 201 = créée ⇒ envoi.
   { const f = monter({ inquiry: { status: 200, body: { id: UUID, conversation_id: UUID, transaction_id: 5001 } } }); const r = await jouer(f);
     dit(res(r).resultat === 'ignore' && ecr(f).length === 1, 'V65 inquiries 200 (conversation déjà là) ⇒ ni offre ni message, comme Vintex', court(f, r)); }
+  // ══ 5.583 (403 ACCESS_DENIED du 8 déc. sur `inquiries`, jeton « entete ») — LA FORME EXACTE DE VINTEX, depuis la page ══
+  //  Mesuré (observateur du 8 déc.) : inquiries sur api.vinted.fr, offre sur www.vinted.fr, message sur api.vinted.fr ; toutes en
+  //  `xmlhttprequest` depuis la page ; corps {item_ids, receiver_id} · {offer:{currency, price}} · {content,
+  //  is_personal_data_sharing_check_skipped}. Le jeton : celui que la PAGE tient maintenant (sa config), jamais l'en-tête gardé
+  //  par le fond quand la page en a un (le gardé peut dater d'une session d'avant).
+  { const f = monter({ jetonConfig: true });
+    const PERIME = 'jeton-perime-d-une-session-d-avant-0000';
+    await f.envoyer({ from: 'cancale-content', domain: 'www.vinted.fr', canal: 'sur', kind: 'csrf', csrf: PERIME }, { tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https://www.vinted.fr/inbox', frameId: 0 });
+    const r = await jouer(f); const W = ecr(f);
+    const jetons = W.map((x) => (x.entetes || {})['x-csrf-token']);
+    dit(res(r).resultat === 'envoye' && W.length === 3 && jetons.every((t) => t === f.JETON_PAGE), 'V66 le jeton que la PAGE tient maintenant (sa config), jamais l’en-tête périmé gardé par le fond', JSON.stringify(jetons));
+    dit(W.length === 3 && W.every((x) => x.transport === 'xhr' && x.origine === 'page' && x.credentials === 'include'), 'V67 par XMLHttpRequest depuis la page, cookies compris (comme Vinted et Vintex)', JSON.stringify(W.map((x) => [x.transport, x.origine, x.credentials])));
+    dit(JSON.stringify(W.map((x) => x.hote + ' ' + x.methode + ' ' + x.chemin.replace(/\/[0-9a-f-]{36}\//, '/{uuid}/').replace(/\/\d+\//, '/{id}/'))) === JSON.stringify(['api.vinted.fr POST /messaging/main/inquiries', 'www.vinted.fr POST /api/v2/transactions/{id}/offers', 'api.vinted.fr POST /messaging/main/conversations/{uuid}/replies']), 'V68 les hôtes, méthodes et chemins de Vintex, dans son ordre', JSON.stringify(W.map((x) => x.hote + ' ' + x.methode + ' ' + x.chemin)));
+    const cles = W.map((x) => { try { const c = JSON.parse(x.corps); return Object.keys(c).join(',') + (c.offer ? '{' + Object.keys(c.offer).join(',') + '}' : ''); } catch (_) { return '?'; } });
+    dit(JSON.stringify(cles) === JSON.stringify(['item_ids,receiver_id', 'offer{currency,price}', 'content,is_personal_data_sharing_check_skipped']), 'V69 les clés de corps EXACTES de Vintex (aucune de plus)', JSON.stringify(cles)); }
   console.log(ko ? `❌ favoris par requêtes comme Vintex : ${ko} rouge(s), ${ok} vert(s)` : `✅ favoris par requêtes comme Vintex : ${ok} vert(s)`);
   process.exit(ko ? 1 : 0);
 })();

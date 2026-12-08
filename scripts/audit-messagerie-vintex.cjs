@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════
-//  UN MESSAGE DANS N'IMPORTE QUELLE CONVERSATION, COMME VINTEX (ext. 5.583, `messagerievintex`)
+//  UN MESSAGE DANS N'IMPORTE QUELLE CONVERSATION, COMME VINTEX (ext. 5.583, `messageriepage`)
 //
 //  Observateur du 8 déc. : la page de Vinted (et Vintex) lit la boîte `messaging/main/inbox`, LA conversation, sa
 //  transaction, le résumé des évaluations de l'autre personne, puis ~6 s plus tard POST `conversations/{uuid}/replies`
