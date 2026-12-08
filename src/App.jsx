@@ -1653,7 +1653,7 @@ const QuoiDeNeufReglage = aLaDemandeDiscret(() => import('./QuoiDeNeuf.jsx').the
 import { SITES_TACHE, TACHES_SITE, estTacheSite, siteDeTache, sectionDeTache, sousSections, subDeTache, redirigerOnglet, filtreRetenu, retenirFiltre } from "./navigationTache.js";
 // ⟦→ ecrans/Comptabilite.jsx #88⟧   // (11 nov.) « Clôturer l'année »
 import { SEGMENTS_ARGENT, ONGLET_SEGMENT, CHEMINS_ARGENT, segmentArgent, vueCompta, questionsArgent } from "./argent.js";   // (10 nov.) Statistiques + Compta = Argent
-import { QUESTIONS_ARGENT, useQuestionArgent, useArgentLarge } from "./natif/ecrans/argentQuestion.js";   // (8 déc., v3) la rangée de pilules d'Argent
+import { useArgentLarge } from "./natif/ecrans/argentQuestion.js";   // (8 déc., v3) la rangée de pilules d'Argent
 import { lireCible, selecteursCible, phraseAbsente, attrCible, DEMANDE_BILAN_MOIS } from "./cibleNotif.js";
 import { fusionnerLigne, fusion3, egal as egalStable, CLE_POOL, CLES_FICHES } from "./fusionNuage.js";
 import { garderLiens, CLES_LIENS_ACHAT } from "./gardeLiens.js";
@@ -19272,8 +19272,8 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {/* (4 déc. soir, Julien : « mets le + en haut de la page à côté du Scan », « Petit ») LE « + » (Nouveau), seul sur iPhone :
         32 px visibles, contour fin, toucher 44 (finitions.css, couche vrm-net). La barre du bas n'en porte plus. */}
     <BoutonNouveauHaut/>
-    {rechercheOuverte || sansRecherche || v3 ? null : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={22}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', ...(gestesLoupe || {}) }}/>}
-    <Natif.ActionsCoque ecran libelleCompte={tr('menu.ouvrirCompte')} sansCompte={tab === 'menu' || reglagesV3} onPlus={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }} pointPlus={!!(etat && etat.ton === 'ambre')}
+    {rechercheOuverte || sansRecherche || (v3 && !reglagesV3) ? null : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={22}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', ...(gestesLoupe || {}) }}/>}
+    <Natif.ActionsCoque ecran libelleCompte={tr('menu.ouvrirCompte')} sansCompte={tab === 'menu'} onPlus={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }} pointPlus={!!(etat && etat.ton === 'ambre')}
       messages={tab === 'messages' ? null : { n: nMsg || undefined, libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : '', icone: <Icon name="chat" size={24}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}
       avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom="" email={String(AUTH.user.email || '')} taille={30} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }}/>}/>
   </>);
@@ -21934,7 +21934,6 @@ function ArgentNav({ seg, setTab, comptes = null, panelOff = null }) {
   // Mois · Statistiques · Déclarer · Factures — les MÊMES chemins (`ONGLET_SEGMENT`). Éteint : la navigation d'hier.
   const designV2 = useDesignV2();
   const large = useArgentLarge();
-  const [question, choisirQuestion] = useQuestionArgent();
   if (designV2) {
     const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
     const liste = Array.isArray(comptes) ? comptes.filter((a) => a && a.vinted_user_id != null) : null;
@@ -21944,16 +21943,13 @@ function ArgentNav({ seg, setTab, comptes = null, panelOff = null }) {
     // secondaire : une ligne discrète « Comptes · N › » qui mène aux comptes (la même destination qu'hier).
     return (
       <div className="v2-argent-nav n-arg-nav" data-v2-argent-nav={seg}>
-        {/* (8 déc., v3 — Julien : « Je ne dois avoir aucun ancien design ») Dès 760 px, UNE rangée de pilules de la v3 : les quatre
-            questions de Mois (Vendu · Gagné · À déclarer · À venir), puis Statistiques · Déclarer · Factures — plus deux segmentés
-            empilés. Sur Mois, la rangée est posée par l'écran (ArgentMois : les questions y sont SES radios) ; ailleurs, ici, et une
-            question touchée y ramène (la même question). Au téléphone, la capsule de la v3 reste (ArgentMois) et cette tête se tait
-            sur Mois (v3.css). Les mêmes chemins (`ONGLET_SEGMENT`). */}
+        {/* (8 déc., v3 — Julien : « Je ne dois avoir aucun ancien design » ; « change SEULEMENT le dessin ») Dès 760 px, les MÊMES
+            boutons qu'hier (Mois · Statistiques · Déclarer · Factures, même ordre, mêmes chemins `ONGLET_SEGMENT`) en pilules de la v3.
+            Sur Mois, la rangée est posée par l'écran (ArgentMois) : ces quatre pages PUIS ses quatre questions, sur UNE ligne — plus
+            deux segmentés empilés. Au téléphone, rien ne change ici (la capsule de la v3, ArgentMois ; cette tête se tait sur Mois). */}
         {large && seg === 'resume' ? null : large ? <Natif.RangeePilules defile libelle={tr('v2.ar.segments')} attrs={{ 'data-arg-pilules': seg, 'data-v2-argent-seg': seg }}>
-          {QUESTIONS_ARGENT.map((id) => <Natif.Pilule key={id} actif={seg === 'resume' && question === id} presse={seg === 'resume' && question === id}
-            onClick={() => { choisirQuestion(id); if (seg !== 'resume') setTab(ONGLET_SEGMENT.resume || 'argent'); }} attrs={{ 'data-arg-q': id, 'data-arg-pilule': 'question' }}>{tr('arq.q.' + id)}</Natif.Pilule>)}
-          {SEGMENTS_ARGENT.filter((x) => x.id !== 'resume').map((x) => <Natif.Pilule key={x.id} actif={seg === x.id} presse={seg === x.id}
-            icone={<Natif.IconeV3 nom={x.id === 'stats' ? 'stats' : 'doc'}/>} onClick={() => { if (x.id !== seg) setTab(ONGLET_SEGMENT[x.id] || 'argent'); }}
+          {SEGMENTS_ARGENT.map((x) => <Natif.Pilule key={x.id} actif={seg === x.id} presse={seg === x.id}
+            onClick={() => { if (x.id !== seg) setTab(ONGLET_SEGMENT[x.id] || 'argent'); }}
             attrs={{ 'data-section': x.id, 'data-arg-pilule': 'page', 'aria-current': x.id === seg ? 'page' : undefined }}>{tr('v2.ar.seg.' + x.id)}</Natif.Pilule>)}
         </Natif.RangeePilules>
         : <SegmentV2 label={tr('v2.ar.segments')} value={seg} onChange={(id) => { if (id !== seg) setTab(ONGLET_SEGMENT[id] || 'argent'); }} attrs={{ 'data-v2-argent-seg': seg }}

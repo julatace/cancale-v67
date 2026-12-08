@@ -14,7 +14,8 @@
 //        titre d'avant (`.vrm-set-h1`, `.ux-pm-titre`) ; le retour au Menu est le ROND de la tête (`[data-v3-retour]`, 44 × 44 au
 //        doigt) ; une catégorie ouverte met SON titre dans la barre et le rond y ramène ; à l'ordinateur, le titre fait 30 px ;
 //    A · ARGENT à l'ordinateur : aucun segmenté (`.n-segmente` en capsule, `.n-v3-capsule`, `.vrm-seg`) au-dessus du héros —
-//        UNE rangée de pilules (`[data-arg-pilules]`) : les quatre questions (radios) puis les pages, sur UNE ligne ;
+//        UNE rangée de pilules (`[data-arg-pilules]`) : les quatre pages d'hier (Mois · Statistiques · Déclarer · Factures) puis les
+//        quatre questions (radios), sur UNE ligne ;
 //    P · LES PAGES DE PARAMÈTRES au téléphone (Mes comptes, Connexions de l'extension, Organisation, Masqués) : la tête v3 porte leur
 //        titre ENTIER (pas rogné sous la barre), le rond ramène aux Paramètres ; ni « ‹ Paramètres », ni titre redit, ni capsule, ni
 //        bouton plein en bloc ;
@@ -95,10 +96,12 @@ async function argent(pg, vue, tel) {
     const r = rangees[0];
     const choix = r ? [...r.querySelectorAll('[role="radio"][data-arg-q], [data-arg-pilule="page"]')].filter(vu) : [];
     const tops = [...new Set(choix.map((b) => Math.round(b.getBoundingClientRect().top)))];
-    return { heros: !!heros, segs, rangees: rangees.length, questions: r ? r.querySelectorAll('[role="radio"][data-arg-q]').length : 0, pages: r ? r.querySelectorAll('[data-arg-pilule="page"]').length : 0, tops };
+    // L'ordre d'hier : les pages (Mois · Statistiques · Déclarer · Factures, le segmenté de la tête) PUIS les questions.
+    const ordre = choix.map((b) => b.hasAttribute('data-arg-q') ? 'q' : 'p').join('');
+    return { heros: !!heros, segs, rangees: rangees.length, questions: r ? r.querySelectorAll('[role="radio"][data-arg-q]').length : 0, pages: r ? r.querySelectorAll('[data-arg-pilule="page"]').length : 0, tops, ordre };
   }, [VU, decrire]);
   dit(vue, 'A1 Argent (ordinateur) : aucun segmenté au-dessus du héros', m.heros && !m.segs.length, m);
-  dit(vue, 'A2 Argent (ordinateur) : UNE rangée de pilules, 4 questions puis 3 pages, sur une ligne', m.rangees === 1 && m.questions === 4 && m.pages === 3 && m.tops.length === 1, m);
+  dit(vue, 'A2 Argent (ordinateur) : UNE rangée de pilules, les 4 pages d\'hier puis les 4 questions, sur une ligne', m.rangees === 1 && m.questions === 4 && m.pages === 4 && m.ordre === 'ppppqqqq' && m.tops.length === 1, m);
 }
 
 // P · LES PAGES DE PARAMÈTRES (Mes comptes, Connexions de l'extension, Organisation, Masqués) au téléphone : la tête v3 porte LEUR
@@ -117,12 +120,13 @@ async function pageReglages(pg, vue) {
     const main = document.querySelector('.vrm-main') || document.body;
     const norm = (x) => x.replace(/\s+/g, ' ').trim().toLowerCase();
     const redits = [...main.querySelectorAll('h1, h2')].filter((h) => vu(h) && !h.closest('[data-v3-tete]') && titre && norm(h.textContent) === norm(titre)).map(d);
-    const vieux = [...document.querySelectorAll('.n-barre-retour, .n-segmente:not([data-v3-forme="pilules"]), .n-v3-capsule, .n-page-plein')].filter(vu).map(d);
+    // Le bouton du bas reste à sa place (« change seulement le dessin ») : il doit être le GRAND bouton de la v3, pas le bloc d'avant.
+    const vieux = [...document.querySelectorAll('.n-barre-retour, .n-segmente:not([data-v3-forme="pilules"]), .n-v3-capsule, .n-page-plein > :not(.n-v3-grand)')].filter(vu).map(d);
     return { titre, entier, retour: rr ? { w: Math.round(rr.width), h: Math.round(rr.height), reglages: r.hasAttribute('data-n-retour-reglages') } : null, redits, vieux };
   }, [VU, decrire]);
   dit(vue, 'P1 Page de Paramètres : la tête v3 porte son titre, entier', !!m.titre && m.entier, m);
   dit(vue, 'P2 Page de Paramètres : le rond de la tête ramène aux Paramètres, 44 × 44', !!m.retour && m.retour.reglages && m.retour.w >= 44 && m.retour.h >= 44, m.retour);
-  dit(vue, 'P3 Page de Paramètres : aucun titre redit, ni « ‹ », ni capsule, ni bouton plein en bloc', !m.redits.length && !m.vieux.length, { redits: m.redits, vieux: m.vieux });
+  dit(vue, 'P3 Page de Paramètres : aucun titre redit, ni « ‹ », ni capsule, ni bouton en bloc d\'avant', !m.redits.length && !m.vieux.length, { redits: m.redits, vieux: m.vieux });
 }
 
 async function achats(pg, vue) {

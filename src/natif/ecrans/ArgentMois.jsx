@@ -367,14 +367,15 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
   const panneau = q === 'gagne' ? pGagne() : q === 'declare' ? pDeclare() : q === 'attends' ? pAttends() : pVendu();
   return (
     <section className="n-arg n-arg-mois n-arg-vx n-arg-quest" data-v2-argent-mois="" data-arg-vintex="" data-arg-question={q} aria-label={tr('v2.ar.seg.resume')}>
-      {/* (8 déc., v3 — Julien : « Je ne dois avoir aucun ancien design ») Dès 760 px : UNE rangée de pilules de la v3 — les quatre questions
-          (le même choix, des radios), puis Statistiques · Déclarer · Factures (les pages d'Argent, plus le segmenté posé au-dessus).
+      {/* (8 déc., v3 — Julien : « Je ne dois avoir aucun ancien design » ; « SEULEMENT le dessin ») Dès 760 px : UNE rangée de pilules
+          de la v3 — les MÊMES boutons qu'hier, dans le même ordre : Mois · Statistiques · Déclarer · Factures (le segmenté de la tête),
+          puis les quatre questions (le même choix, des radios) — plus deux segmentés empilés.
           Au téléphone : la capsule de la v3 (validée), et ces pages en liste plate sous le panneau. */}
       {large ? <RangeePilules defile libelle={tr('v2.ar.segments')} attrs={{ 'data-arg-pilules': 'resume' }}>
+        {[['resume', null], ['stats', allerStats], ['declarer', allerDeclarer], ['factures', allerFactures]].filter(([id, f]) => id === 'resume' || f).map(([id, f]) => (
+          <Pilule key={id} actif={id === 'resume'} presse={id === 'resume'} onClick={f || undefined} attrs={{ 'data-section': id, 'data-arg-pilule': 'page', 'aria-current': id === 'resume' ? 'page' : undefined }}>{tr('v2.ar.seg.' + id)}</Pilule>))}
         <Segmente forme="pilules" libelle={tr('arq.libelle')} valeur={q} onChange={choisir} className="n-arg-questions"
           options={QUESTIONS_ARGENT.map((id) => ({ cle: id, libelle: tr('arq.q.' + id), attrs: { 'data-arg-q': id } }))}/>
-        {[['stats', allerStats, 'stats'], ['declarer', allerDeclarer, 'doc'], ['factures', allerFactures, 'doc']].filter(([, f]) => f).map(([id, f, ic]) => (
-          <Pilule key={id} icone={<IconeV3 nom={ic}/>} onClick={f} attrs={{ 'data-section': id, 'data-arg-pilule': 'page' }}>{tr('v2.ar.seg.' + id)}</Pilule>))}
       </RangeePilules>
       : <Segmente libelle={tr('arq.libelle')} valeur={q} onChange={choisir} className="n-arg-questions"
         options={QUESTIONS_ARGENT.map((id) => ({ cle: id, libelle: tr('arq.q.' + id), attrs: { 'data-arg-q': id } }))}/>}
