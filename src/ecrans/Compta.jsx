@@ -41,7 +41,7 @@ import { TYPES_PERIODE, periodesExport, libellePeriode, donneesExportComptable, 
 import { rythmeChoisi, periodesUrssaf as periodesExportUrssaf, periodeUrssafParDefaut, donneesExportUrssaf, lignesARecopier, csvExportUrssaf, pdfExportUrssaf, nomFichierUrssaf } from '../exportUrssaf.js';   // (27 nov.) « Pour l'URSSAF »
 import { justificatifsDuMois, pdfJustificatifsMois, nomFichierJustificatifs } from '../justificatifsAchat.js';   // (29 nov., lot achats-plus) le PDF des justificatifs d'achat du mois
 import { periodeBouclee, lireJustificatifs, zipExportComptable, partagerOuTelecharger } from '../exportComptableZip.js';   // (11 nov.) le zip « Pour mon comptable »
-import { Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, useTxnItemVer, lireComptaPourEcrire } from '../App.jsx';
+import { Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, useTxnItemVer, lireComptaPourEcrire } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import {jaugeSeuils,optionsMicro,calendrierUrssaf,phraseRythme,seuilsDe,declarationRevenus,rappelCfe,caAnnee as caAnneeLigne} from '../microEntreprise.js';
@@ -2929,7 +2929,7 @@ function StatutFiscal({ liveStats, onNav, partie = 'declarer' }) {
   const poserTaux = (o) => { const t = tauxMicro({ ...o, activite }); save('vinted_urssaf_taux', t); setTaux(t); };
   const choix = (
     <div data-statut-choix="" className="vrm-statut-grille">
-      {REGIMES_FISCAUX.map(([k, t, sous, effet]) => (
+      {regimesFiscaux().map(([k, t, sous, effet]) => (
         <button key={k} type="button" data-statut={k} aria-pressed={regime === k} onClick={() => choisir(k)} className="vrm-statut-option">
           <span className="vrm-statut-t">{t}</span>
           <span className="vrm-statut-s">{sous}</span>
@@ -3034,13 +3034,15 @@ const amenerCompta = (trouver) => {
   ecoute.forEach((t) => { try { window.addEventListener(t, stop, { passive: true, once: true }); } catch (_) {} });
   const lacher = () => ecoute.forEach((t) => { try { window.removeEventListener(t, stop); } catch (_) {} });
   try { const d = trouver(); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
-  [700, 1600, 3000].forEach((ms, i, l) => setTimeout(() => {
+  [250, 700, 1600, 3000].forEach((ms, i, l) => setTimeout(() => {
     try {
       if (!fini) {
         const d = trouver();
         if (d && d.isConnected) {
           const b = d.getBoundingClientRect();
-          if (b.top < 0 || b.top > window.innerHeight * 0.5) d.scrollIntoView({ block: 'start' });
+          // (7 déc., train) Au téléphone le grand titre se replie APRÈS le défilement : la carte remontait sous la barre
+          // du haut (CI : « haut 27 » puis « 36 », < 44 px). Sous la barre compte comme « pas arrivée » : on y revient.
+          if (b.top < 44 || b.top > window.innerHeight * 0.5) d.scrollIntoView({ block: 'start' });
         }
       }
     } catch (_) {}

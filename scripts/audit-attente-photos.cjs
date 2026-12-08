@@ -68,6 +68,9 @@ const code = `
     const u = decodeURIComponent(String(u0)); const meth = o.method || 'GET';
     if (meth === 'GET') {
       const like = /id=like\\.([\\w]+)\\*/.exec(u), eq = /id=eq\\.([\\w]+)/.exec(u);
+      const ou = /or=\\(id\\.eq\\.([\\w]+),id\\.like\\.([\\w\\\\]+)\\*\\)/.exec(u); if (ou) ou[2] = ou[2].replace(/\\\\/g, "");   // (7 déc.) la ligne exacte + ses pages _s* (src/studioPhoto.js)
+      if (panneLecture && ou) return rep(500, {});
+      if (ou) return rep(200, Object.entries(lignes).filter(([k]) => k === ou[1] || k.startsWith(ou[2])).map(([id, d]) => ({ id, photos: d.photos })));
       if (panneLecture && like) return rep(500, {});   // la relecture du dossier rate ; la page, elle, se lirait
       if (like) return rep(200, Object.entries(lignes).filter(([k]) => k.startsWith(like[1])).map(([id, d]) => ({ id, photos: d.photos })));
       if (eq) return rep(200, lignes[eq[1]] ? [{ id: eq[1], data: JSON.parse(JSON.stringify(lignes[eq[1]])) }] : []);

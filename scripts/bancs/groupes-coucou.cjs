@@ -116,6 +116,9 @@ function rpc(fn, a, uid, service) {
     if (fn === 'vrm_accomp_habiller') { const g = gDe(a.p_groupe); if (!g || g.cree_par !== uid) return { ok: false, raison: 'pas-createur' }; B.habillage[g.id] = { discord: a.p_discord || null, photo: a.p_photo || null }; return { ok: true }; }
     return undefined;
   }
+  // (3 déc., train #1580) Ce banc sert la base SANS la 051 (groupes « pro ») : l'onglet garde l'ancien parcours (025), que
+  // ses contrôles jugent. Les fonctions `vrm_accomp_pro_*` sont donc absentes (PGRST202) ; elles ont leur banc, groupes-pro.
+  if (/^vrm_accomp_pro_/.test(fn)) return undefined;
   if (!fn.startsWith('vrm_accomp_') || !B.installe || service) return undefined;
   if (fn === 'vrm_accomp_lire') return { acces: true,
     crees: B.groupes.filter((g) => g.cree_par === uid && !g.ferme).map((g) => ({ id: g.id, nom: g.nom, description: g.description, code: g.code, createur: g.createur, cree_le: g.cree_le, membres: B.membres.filter((m) => m.groupe === g.id && ['attente', 'accepte'].includes(m.statut)).map(vue) })),

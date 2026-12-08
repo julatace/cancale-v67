@@ -494,21 +494,23 @@ function clocheFavorisNative(activer=false,origine){
       if (String(method || 'GET').toUpperCase() !== 'GET' || typeof lireTexte !== 'function') return;
       let u; try { u = new URL(url, location.origin); } catch (_) { return; }
       if (!hoteVinted(u.hostname)) return;
-      const p = u.pathname; let sorte = '', cle = '', m;
+      const p = u.pathname; let sorte = '', cle = '', m, pageN, taille = 0;
       if ((m = RE_CONV_NOUVELLE.exec(p))) { sorte = 'conv'; cle = m[1]; }
       else if ((m = RE_LU_CONV_ANC.exec(p))) { sorte = 'conv'; cle = 'n' + m[1]; }
       else if ((m = RE_LU_TX.exec(p))) { sorte = 'tx'; cle = m[1]; }
       else if ((m = RE_LU_CMD.exec(p))) { sorte = 'cmd'; cle = m[1]; }
-      else if (RE_LU_NOTIFS.test(p)) { sorte = 'notifs'; const pg = Number(u.searchParams.get('page') || '1'); cle = String(Number.isInteger(pg) && pg > 0 && pg < 1000 ? pg : 1); }
+      // 5.483 : la page ET sa taille (`per_page` de la demande de la page) : la cloche (5 par page) et la page complète (15 par
+      //    page) demandent toutes deux « page 1 » — rangées sous la même clé, l'une écrasait l'autre et leurs pages se mêlaient.
+      else if (RE_LU_NOTIFS.test(p)) { sorte = 'notifs'; const pg = Number(u.searchParams.get('page') || '1'); pageN = Number.isInteger(pg) && pg > 0 && pg < 1000 ? pg : 1; const pp = Number(u.searchParams.get('per_page') || '0'); taille = Number.isInteger(pp) && pp > 0 && pp <= 1000 ? pp : 0; cle = (taille ? taille + 'x' : '') + pageN; }
       else return;
       const lus = globalThis.__vrmLuPage = globalThis.__vrmLuPage || { conv: {}, tx: {}, cmd: {}, notifs: {}, refus: [] };
       const st = Number(status) || 0;
-      if (!(st >= 200 && st < 300)) { lus.refus.push({ sorte, st, at: Date.now() }); if (lus.refus.length > 10) lus.refus.shift(); return; }
+      if (!(st >= 200 && st < 300)) { lus.refus.push({ sorte, st, at: Date.now(), c: ('https://' + u.hostname + p).slice(0, 200) }); if (lus.refus.length > 10) lus.refus.shift(); return; }
       Promise.resolve(lireTexte()).then((t) => {
         try {
           if (typeof t !== 'string' || !t || t.length > 2000000) return;
           const j = JSON.parse(t); if (!j || typeof j !== 'object') return;
-          const b = lus[sorte]; delete b[cle]; b[cle] = { j, at: Date.now(), page: sorte === 'notifs' ? Number(cle) : undefined };
+          const b = lus[sorte]; delete b[cle]; b[cle] = sorte === 'notifs' ? { j, at: Date.now(), page: pageN, taille } : { j, at: Date.now() };
           const k = Object.keys(b); if (k.length > (sorte === 'notifs' ? 40 : 20)) delete b[k[0]];
         } catch (_) {}
       }).catch(() => {});
@@ -1642,6 +1644,11 @@ function nettoyerRelaisSuivi(r) {
   // Le fond la range dans `panel_formes_suivi.listecmd` : c'est elle qui dira, au prochain lot,
   // où lire les ventes et les achats (identité : n° de transaction, §5).
   const RE_LISTE_CMD = /^\/escrow-orders\/api\/v\d+\/current-user\/escrow-orders\/?$|^\/api\/v\d+\/(?:my[_-]?orders|orders|escrow[_-]orders)\/?$|^\/api\/v\d+\/(?:users\/\d{1,20}\/|current[_-]user\/)(?:orders|sales|purchases|transactions)\/?$/;
+  // 5.570 (`commandesboite`, 7 déc.) : les DÉTAILS d'une commande que la page charge en ouvrant SA conversation (ce que lit
+  // Vintex, mesuré par l'Observateur : `escrow-orders/api/v2/escrow-orders/{n°}` et `messaging/main/conversations/{uuid}`).
+  // Leur forme n'a jamais été vue : on la NOTE (noms et types, jamais une valeur), rien n'en est conclu ni lu par VRM.
+  const RE_DETAIL_CMD = /^\/escrow-orders\/api\/v\d+\/escrow-orders\/[1-9]\d{0,19}\/?$|^\/messaging\/main\/conversations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/;
+  const formesCmdVues = new Set();
   let formeCmdVue = '';
   const noteFormeCommandes = (method, url, status, lireTexte) => {
     try {
@@ -1649,17 +1656,19 @@ function nettoyerRelaisSuivi(r) {
       const st = Number(status);
       if (!(st >= 200 && st < 300)) return;
       let U = null; try { U = new URL(url, location.origin); } catch (_) { return; }
-      if (!/(^|\.)vinted\.[a-z.]+$/i.test(U.hostname) || !RE_LISTE_CMD.test(U.pathname)) return;
+      const detail = RE_DETAIL_CMD.test(U.pathname);
+      if (!/(^|\.)vinted\.[a-z.]+$/i.test(U.hostname) || !(RE_LISTE_CMD.test(U.pathname) || detail)) return;
       Promise.resolve().then(lireTexte).then((t) => {
         if (typeof t !== 'string' || t.length < 2 || t.length > 3000000) return;
         let j = null; try { j = JSON.parse(t); } catch (_) { return; }
         if (!j || typeof j !== 'object') return;
         if (typeof j.code === 'number' && j.code !== 0) return;                     // un refus n'est pas une forme
         const forme = formeSuivi(j);
-        const sig = U.pathname + '|' + Object.keys(forme).sort().join(',');
-        if (sig === formeCmdVue) return;                                           // déjà envoyée par cette page
-        formeCmdVue = sig;
-        const chemin = U.pathname.replace(/\/\d{1,20}(?=\/|$)/g, '/{id}').slice(0, 120);
+        const chemin = U.pathname.replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/g, '/{uuid}').replace(/\/\d{1,20}(?=\/|$)/g, '/{id}').slice(0, 120);
+        const sig = chemin + '|' + Object.keys(forme).sort().join(',');
+        if (sig === formeCmdVue || formesCmdVues.has(sig)) return;                 // déjà envoyée par cette page
+        formeCmdVue = sig; formesCmdVues.add(sig);
+        if (formesCmdVues.size > 20) formesCmdVues.clear();
         post({ kind: 'formeCommandes', chemin, forme });
       }).catch(() => {});
     } catch (_) {}

@@ -160,4 +160,6 @@ export default {
   "emails.arelier.jamais": "Keine E-Mail erhalten",
   "emails.arelier.feuille": "Konten zu verknüpfen",
   "emails.arelier.pourquoi": "Einmal verknüpft, liest VRM Codes und Etiketten.",
+  "emails.ref.suivi": "Sendung",
+  "emails.ref.commande": "Bestellung",
 };

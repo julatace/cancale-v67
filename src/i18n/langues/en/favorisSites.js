@@ -59,4 +59,9 @@ export default {
   "fav.bilan.r.autre": "other refusal",
   "aimesVc.ecrire": "Write to them in the extension",
   "aimesVc.ecrireNote": "A message (and an offer if you want) to each person who liked, from the Vestiaire tab: you choose, you confirm, one at a time.",
+  "aimesVc.remise": "−{p}% · {prix}",
+  "aimesVc.confirmeDesc": "One offer per person. Vestiaire shows it to them.",
+  "aimesVc.confirmeOui": "Send",
+  "aimesVc.confirmeNon": "Cancel",
+  "aimesVc.ecrireCourt": "A message to each, when you tap.",
 };

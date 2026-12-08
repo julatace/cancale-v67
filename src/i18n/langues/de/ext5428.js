@@ -31,7 +31,7 @@ export default {
   "mod5428.raison": "Grund: {raison}",
   "mod5428.sansRaison": "Vinted sagt nicht, warum",
   "mod5428.vue": "Gesehen am {date}",
-  "mod5428.prudence": "Außer du hast ihn selbst am Handy verborgen.",
+  "mod5428.siPasToi": "Wenn du sie nicht selbst verborgen hast: {conseil}",
   "mod5428.queFaire": "Was tun: {conseil}",
   "mod5428.c.authenticite": "füge Fotos von Etikett, Karton und Kaufbeleg hinzu und antworte Vinted.",
   "mod5428.c.photos": "ersetze die markierten Fotos und speichere den Artikel.",
