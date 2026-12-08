@@ -9,6 +9,8 @@
 import React from 'react';
 import { FILTRE_FORMES, SELECT_FORMES, alertesForme } from './formeVinted.js';
 import { lireTout } from './App.jsx';
+import { tr } from './i18n/index.js';
+import { useLangue } from './i18n/react.js';
 import './styles-forme-vinted.css';
 
 const CLE_VUES = 'vrm_forme_vinted_vue';
@@ -26,17 +28,20 @@ export function useAlertesForme(tour = 0) {
   return React.useMemo(() => (rows === undefined ? undefined : alertesForme(rows)), [rows]);
 }
 
+// (7 déc., revue textes/boutons) La phrase dans la langue affichée, par page (la règle garde sa phrase française, `texteForme`).
+const CLES_FORME = { ventes: 'rt.forme.ventes', achats: 'rt.forme.achats', annonces: 'rt.forme.annonces', messagerie: 'rt.forme.messagerie', profil: 'rt.forme.profil', 'porte-monnaie': 'rt.forme.porteMonnaie' };
 export function LignesForme({ alertes, lieu, onCompris }) {
+  useLangue();
   if (!alertes || !alertes.length) return null;
   return (
     <div className="vrm-forme-vinted" data-forme-vinted={lieu} data-forme-pages={alertes.map((a) => a.page).join(',')} role="status">
       {alertes.map((a) => (
         <p key={a.page} className="vrm-forme-ligne" data-forme-page={a.page}>
           <span className="vrm-forme-point" aria-hidden="true" />
-          <span>{a.texte}</span>
+          <span>{CLES_FORME[a.page] ? tr(CLES_FORME[a.page]) : a.texte}</span>
         </p>
       ))}
-      {onCompris ? <button type="button" className="vrm-lien-action vrm-forme-compris" data-forme-compris="" onClick={onCompris}>Compris</button> : null}
+      {onCompris ? <button type="button" className="vrm-lien-action vrm-forme-compris" data-forme-compris="" onClick={onCompris}>{tr('rt.compris')}</button> : null}
     </div>
   );
 }

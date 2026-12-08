@@ -59,4 +59,9 @@ export default {
   "fav.bilan.r.autre": "autre refus",
   "aimesVc.ecrire": "Leur écrire dans l’extension",
   "aimesVc.ecrireNote": "Un message (et une offre si tu veux) à chaque personne qui a aimé, depuis l’onglet Vestiaire : tu choisis, tu confirmes, une à la fois.",
+  "aimesVc.remise": "−{p} % · {prix}",
+  "aimesVc.confirmeDesc": "Une offre par personne. Vestiaire la leur montre.",
+  "aimesVc.confirmeOui": "Envoyer",
+  "aimesVc.confirmeNon": "Annuler",
+  "aimesVc.ecrireCourt": "Un message à chacun, sur ton toucher.",
 };
