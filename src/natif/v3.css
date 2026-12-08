@@ -663,12 +663,23 @@
   :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour]::after { content: none !important; }
   :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] > .n-bouton-icone { display: grid !important; place-items: center !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: inherit !important; }
   :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] svg { width: 15px !important; height: 15px !important; }
-  /* Les pages de Paramètres gardent TOUS les boutons de leur tête d'hier (retour, loupe, scanner, « + », Messages, le compte) : le titre
-     passe à 20 px pour se lire en entier à côté (au lieu de « Param… »). */
-  :root body .n-v3-tete:has(> .n-barre-gauche > button[data-v3-retour]) h1.n-v3-titre { font-size: 20px !important; line-height: 26px !important; letter-spacing: -.3px !important; }
-  /* …et les ronds de droite se serrent : 36 dessinés, 44 au doigt chacun (les zones se chevauchent de 6 px, rien n'est rogné). */
-  :root body .n-v3-tete:has(> .n-barre-gauche > button[data-v3-retour]) > .n-barre-droite { gap: 0 !important; }
-  :root body .n-v3-tete:has(> .n-barre-gauche > button[data-v3-retour]) > .n-barre-droite > * + * { margin-left: -6px !important; }
+  /* (8 déc., Julien : « Param… », « Mes c… » coupés = inacceptable) Les pages de Paramètres gardent TOUS les boutons de leur tête
+     d'hier dans la barre (retour, loupe, scanner, « + », Messages, le compte : 44 au doigt, aucun chevauchement) ; le titre ENTIER est
+     sur sa propre ligne, sous la barre — grand titre v3 de 32 px, resserré (28, 24, 21) seulement s'il ne tient pas, puis à la ligne. */
+  :root body .n-v3-tete[data-v3-titre-dessous] .n-barre-gauche { flex: 0 0 auto !important; }
+  :root body .n-v3-titre-ligne { box-sizing: border-box !important; margin: 0 !important; padding: 2px 16px 10px !important; background: var(--n-v3-fond) !important; min-width: 0 !important; }
+  :root body .n-v3-titre-ligne > h1.n-v3-titre-dessous {
+    display: block !important; margin: 0 !important; padding: 0 !important; min-width: 0 !important; max-width: 100% !important;
+    font: 700 32px/39px var(--n-police) !important; letter-spacing: -.8px !important; color: var(--n-v3-encre) !important;
+    white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; opacity: 1 !important;
+  }
+  :root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="1"] { font-size: 28px !important; line-height: 34px !important; letter-spacing: -.7px !important; }
+  :root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="2"] { font-size: 24px !important; line-height: 30px !important; letter-spacing: -.5px !important; }
+  :root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="3"] { font-size: 21px !important; line-height: 27px !important; letter-spacing: -.4px !important; }
+  :root body .n-v3-titre-ligne > h1.n-v3-titre-dessous[data-v3-serre="4"] { font-size: 21px !important; line-height: 27px !important; letter-spacing: -.4px !important; white-space: normal !important; overflow-wrap: anywhere !important; }
+  /* …et une catégorie ou un panneau qu'on ouvre ramène la page EN HAUT (`scrollIntoView` de Réglages) : la ligne du titre (2 + 39 + 10)
+     reste visible sous la barre de 55, au lieu de passer dessous. */
+  :root body .vrm-set[data-reglages-disposition="telephone"] { scroll-margin-top: calc(106px + env(safe-area-inset-top, 0px)) !important; }
 }
 /* ARGENT dès 760 px : la rangée de pilules (questions, puis pages) court sur toute la ligne, alignée sur le titre. */
 @media (min-width: 760px) {

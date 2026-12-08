@@ -23,6 +23,9 @@
 //        (≥ 3 % de la capture) — la v3 est neutre ;
 //    C · ACHATS : le code de retrait (`.av3-plaque`) est celui de la maquette v3 « À retirer » : grand (22), à chasse fixe, sans
 //        plaque ; au téléphone il est le titre de la rangée (tuile du QR à gauche) et un colis compté porte le rond coché (44).
+//    T · TITRE JAMAIS COUPÉ (Paramètres, Mes comptes, Connexions, Organisation, Masqués — 390 clair et sombre) : le titre visible de
+//        la page (`[data-v3-titre-ligne] h1`, sinon celui de la tête) tient dans sa boîte (scrollWidth ≤ clientWidth), sans points de
+//        suspension (`text-overflow: ellipsis`) ; la barre garde tous ses boutons, 44 au doigt, sans se chevaucher.
 //  Chaque vue : pas d'erreur JS. Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -63,7 +66,7 @@ async function parametres(pg, vue, tel) {
   const lire = () => pg.evaluate(([VUs, Ds]) => {
     const vu = eval(VUs), d = eval(Ds);
     const t = [...document.querySelectorAll('[data-v3-tete]')].find(vu);
-    const h1 = t ? t.querySelector('h1.n-v3-titre') : null;
+    const h1 = [...document.querySelectorAll('[data-v3-titre-ligne] h1')].find(vu) || (t ? t.querySelector('h1.n-v3-titre') : null);
     const r = t ? t.querySelector('[data-v3-retour]') : null;
     const rr = r && vu(r) ? r.getBoundingClientRect() : null;
     const vieux = [...document.querySelectorAll('.n-barre-retour, .vrm-set .vrm-set-h1, .vrm-set .ux-pm-titre')].filter(vu).map(d);
@@ -84,6 +87,7 @@ async function parametres(pg, vue, tel) {
   const c = await lire();
   dit(vue, 'S4 Paramètres : la catégorie met SON titre dans la barre, sans titre d\'avant', c.tete && !!c.titre && c.titre !== m.titre && !c.vieux.length, { avant: m.titre, apres: c.titre, vieux: c.vieux });
   dit(vue, 'S4 Paramètres : le rond de la tête ramène aux Paramètres', !!c.retour && c.retour.reglages && c.retour.w >= 44, c.retour);
+  await titreEntier(pg, vue, 'settings-categorie');
   await capture(pg, `settings-categorie-${vue}`);
 }
 
@@ -113,15 +117,15 @@ async function pageReglages(pg, vue) {
   const m = await pg.evaluate(([VUs, Ds]) => {
     const vu = eval(VUs), d = eval(Ds);
     const t = [...document.querySelectorAll('[data-v3-tete]')].find(vu);
-    const h1 = t ? t.querySelector('h1.n-v3-titre') : null;
+    const h1 = [...document.querySelectorAll('[data-v3-titre-ligne] h1')].find(vu) || (t ? t.querySelector('h1.n-v3-titre') : null);
     const titre = h1 && vu(h1) ? h1.textContent.trim() : '';
     let entier = false;
-    if (h1 && t) { const a = h1.getBoundingClientRect(), b = t.getBoundingClientRect(); entier = a.top >= b.top - 1 && a.bottom <= b.bottom + 1 && a.height >= 20; }
+    if (h1 && t) { const a = h1.getBoundingClientRect(), b = t.getBoundingClientRect(); entier = a.height >= 20 && h1.scrollWidth <= h1.clientWidth + 1 && (h1.closest('[data-v3-titre-ligne]') ? a.top >= b.bottom - 1 : a.top >= b.top - 1 && a.bottom <= b.bottom + 1); }
     const r = t ? t.querySelector('[data-v3-retour]') : null;
     const rr = r && vu(r) ? r.getBoundingClientRect() : null;
     const main = document.querySelector('.vrm-main') || document.body;
     const norm = (x) => x.replace(/\s+/g, ' ').trim().toLowerCase();
-    const redits = [...main.querySelectorAll('h1, h2')].filter((h) => vu(h) && !h.closest('[data-v3-tete]') && titre && norm(h.textContent) === norm(titre)).map(d);
+    const redits = [...main.querySelectorAll('h1, h2')].filter((h) => vu(h) && !h.closest('[data-v3-tete]') && !h.closest('[data-v3-titre-ligne]') && titre && norm(h.textContent) === norm(titre)).map(d);
     // Le bouton du bas reste à sa place (« change seulement le dessin ») : il doit être le GRAND bouton de la v3, pas le bloc d'avant.
     const vieux = [...document.querySelectorAll('.n-barre-retour, .n-segmente:not([data-v3-forme="pilules"]), .n-v3-capsule, .n-page-plein > :not(.n-v3-grand)')].filter(vu).map(d);
     return { titre, entier, retour: rr ? { w: Math.round(rr.width), h: Math.round(rr.height), reglages: r.hasAttribute('data-n-retour-reglages') } : null, redits, vieux };
@@ -129,6 +133,27 @@ async function pageReglages(pg, vue) {
   dit(vue, 'P1 Page de Paramètres : la tête v3 porte son titre, entier', !!m.titre && m.entier, m);
   dit(vue, 'P2 Page de Paramètres : le rond de la tête ramène aux Paramètres, 44 × 44', !!m.retour && m.retour.reglages && m.retour.w >= 44 && m.retour.h >= 44, m.retour);
   dit(vue, 'P3 Page de Paramètres : aucun titre redit, ni « ‹ », ni capsule, ni bouton en bloc d\'avant', !m.redits.length && !m.vieux.length, { redits: m.redits, vieux: m.vieux });
+}
+
+// T · LE TITRE N'EST JAMAIS COUPÉ (8 déc., Julien : « Param… », « Mes c… », « Conne… » = inacceptable). Le titre visible tient dans
+// sa boîte, sans points de suspension ; la barre garde tous ses boutons, chacun 44 au doigt, sans chevauchement.
+async function titreEntier(pg, vue, nom) {
+  const m = await pg.evaluate(([VUs]) => {
+    const vu = eval(VUs);
+    const t = [...document.querySelectorAll('[data-v3-tete]')].find(vu);
+    const h1 = [...document.querySelectorAll('[data-v3-titre-ligne] h1')].find(vu) || (t ? t.querySelector('h1.n-v3-titre') : null);
+    if (!h1 || !vu(h1)) return { titre: null };
+    const c = getComputedStyle(h1);
+    const btns = t ? [...t.querySelectorAll('.n-barre-gauche > button, .n-barre-droite > button')].filter(vu).map((b) => b.getBoundingClientRect()) : [];
+    let chevauche = 0; for (let i = 1; i < btns.length; i++) if (btns[i].left < btns[i - 1].right - 1 && btns[i].top < btns[i - 1].bottom) chevauche++;
+    // Sous la barre (la ligne du titre) : jamais passé DESSOUS la barre opaque (une catégorie ouverte faisait défiler la page de 38).
+    const rh = h1.getBoundingClientRect(), rt = t ? t.getBoundingClientRect() : null;
+    const cache = !!(rt && h1.closest('[data-v3-titre-ligne]') && rh.top < rt.bottom - 1);
+    return { titre: h1.textContent.trim(), sw: h1.scrollWidth, cw: h1.clientWidth, ellipse: c.textOverflow, taille: parseFloat(c.fontSize), cache,
+      boutons: btns.length, petits: btns.filter((r) => r.width < 44 || r.height < 44).length, chevauche };
+  }, [VU]);
+  dit(vue, `T ${nom} : le titre tient entier, sans « … », visible sous la barre`, !!m.titre && m.sw <= m.cw + 1 && m.ellipse !== 'ellipsis' && !m.cache, m);
+  dit(vue, `T ${nom} : la barre garde ses boutons, 44 au doigt, sans chevauchement`, m.boutons >= 2 && !m.petits && !m.chevauche, m);
 }
 
 // K · LES COULEURS (sombre) : la capture de l'écran, décodée dans la page (un <canvas>), ses couleurs dominantes (≥ 3 % de la surface,
@@ -180,6 +205,7 @@ async function achats(pg, vue) {
           await pg.waitForTimeout(2500);
           await capture(pg, `${onglet}-${vue}`);
           if (sombreTel) await couleurs(pg, vue, onglet);   // avant le geste du juge (une catégorie ouverte change l'écran)
+          if (tel && (onglet === 'settings' || juger === pageReglages)) await titreEntier(pg, vue, onglet);   // avant qu'une catégorie s'ouvre
           if (juger) await juger(pg, vue, tel);
           const err = jn.erreurs.filter((e) => /pageerror/.test(e));
           dit(vue, `E ${onglet} : aucune erreur JS`, !err.length, err.slice(0, 2));
