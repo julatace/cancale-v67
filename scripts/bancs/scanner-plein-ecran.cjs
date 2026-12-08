@@ -91,7 +91,9 @@ function camera({ cw, ch, lampe, zoom, detecteur, rafale }) {
   };
   const md = navigator.mediaDevices || {};
   if (!navigator.mediaDevices) { try { Object.defineProperty(navigator, 'mediaDevices', { value: md, configurable: true }); } catch (_) {} }
-  md.getUserMedia = async (k) => { if (!k || !k.video) throw new DOMException('pas de vidéo', 'NotFoundError'); return flux(); };
+  const gum0 = md.getUserMedia ? md.getUserMedia.bind(md) : null;
+  // Un moteur sans flux de canvas (`captureStream`) : la caméra factice du moteur lui-même (WebKit de Playwright en a une).
+  md.getUserMedia = async (k) => { if (!k || !k.video) throw new DOMException('pas de vidéo', 'NotFoundError'); if (typeof HTMLCanvasElement.prototype.captureStream !== 'function' && gum0) { window.__cameraMoteur = true; return gum0(k); } return flux(); };
   md.enumerateDevices = async () => [{ kind: 'videoinput', deviceId: 'banc', label: 'Caméra du banc', groupId: 'banc' }];
   const caps = {}; if (lampe) caps.torch = true; if (zoom) caps.zoom = { min: 1, max: 5, step: 0.1 };
   const reg = { zoom: 1, torch: false };
@@ -104,6 +106,7 @@ function camera({ cw, ch, lampe, zoom, detecteur, rafale }) {
 
 async function ouvrir(b, sombre, cam) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  try { await ctx.grantPermissions(['camera'], { origin: `http://localhost:${PORT}` }); } catch (_) {}
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript(({ sombre: s, fiches }) => {
@@ -136,7 +139,14 @@ async function ouvrir(b, sombre, cam) {
     throw new Error('le bouton Scanner ne se touche pas : ' + JSON.stringify(qui) + ' — ' + String(e.message).split('\n').slice(-3).join(' '));
   }
   await pg.waitForSelector('[data-scan-r]', { timeout: 10000 });
-  await pg.waitForFunction(() => { const s = document.querySelector('[data-scan-r]'); const v = s && s.querySelector('video'); return s && s.getAttribute('data-scan-r-camera') === 'active' && v && v.videoWidth > 0; }, null, { timeout: 20000 });
+  const pret = await pg.waitForFunction(() => { const s = document.querySelector('[data-scan-r]'); const v = s && s.querySelector('video'); return s && s.getAttribute('data-scan-r-camera') === 'active' && v && v.videoWidth > 0; }, null, { timeout: 20000 }).then(() => true, () => false);
+  if (!pret) {
+    // Ce qui manque, dit (un moteur sans flux de canvas, un lecteur pas chargé, une vidéo qui ne joue pas).
+    const etat = await pg.evaluate(() => { const s = document.querySelector('[data-scan-r]'); const v = s && s.querySelector('video'); const t = v && v.srcObject && v.srcObject.getVideoTracks ? v.srcObject.getVideoTracks()[0] : null;
+      return { camera: s && s.getAttribute('data-scan-r-camera'), raison: (s && s.querySelector('[data-scan-r-sans-camera]') || {}).getAttribute ? s.querySelector('[data-scan-r-sans-camera]').getAttribute('data-scan-r-sans-camera') : null,
+        captureStream: typeof HTMLCanvasElement.prototype.captureStream, flux: !!(v && v.srcObject), piste: t ? t.readyState : null, readyState: v && v.readyState, paused: v && v.paused, vw: v && v.videoWidth, wasm: typeof WebAssembly, rvfc: !!(v && v.requestVideoFrameCallback) }; });
+    throw new Error('caméra du banc pas prête : ' + JSON.stringify(etat));
+  }
   await pg.waitForTimeout(900);
   return { ctx, pg, errs };
 }
