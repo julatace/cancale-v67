@@ -61,6 +61,7 @@ import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListin
   annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret } from '../App.jsx';
 import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau.js';
 // (22 nov., choix n° 35) « Photo en double » : la règle d'identité par le FICHIER photo exact (src/photoEnDouble.js).
+import { numerotationReglee, abonnerNumerotation } from '../numerotationEtat.js';
 import { photosEnDouble, numerosEnExemplaires, refuserGroupe, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import PhotoEnDouble from '../natif/ecrans/PhotoEnDouble.jsx';
 // (21 nov., prio-recherche) « À republier en priorité » : LA règle (src/republierPriorite.js), la vue, et ses exclusions.
@@ -367,15 +368,20 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // naissait après coup dans la ligne et poussait ses voisins (banc cases-fixes, Annonces froid).
   const [nuageIci, setNuageIci] = React.useState(() => nuageEstPret());
   React.useEffect(() => { if (nuageIci) return undefined; const fin = quandNuagePret(() => { setNuageIci(true); setTic((t) => t + 1); }); const t = setTimeout(() => setNuageIci(true), 8000); return () => { clearTimeout(t); try { fin && fin(); } catch (_) {} }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps   (8 s au plus : base injoignable, rien ne bloque)
+  // Et les N° des annonces NEUVES : posés par l'écran Vinted caché après sa lecture (src/numerotationEtat.js). Avec un compte
+  // Vinted, la liste attend « réglée » (8 s au plus) — sinon le N° naissait dans la rangée et poussait ses voisins.
+  const [numRegle, setNumRegle] = React.useState(() => numerotationReglee());
+  React.useEffect(() => { if (numRegle) return undefined; const fin = abonnerNumerotation((v) => { if (v) { setNumRegle(true); setTic((t) => t + 1); } }); const t = setTimeout(() => setNumRegle(true), 8000); return () => { clearTimeout(t); fin(); }; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const modele = React.useMemo(() => {
     if (!lu) return lu;
     if (!nuageIci) return undefined;
     const aVinted = (accounts || []).length > 0;
+    if (aVinted && !numRegle) return undefined;
     return construireArticles({ annonces: lu.annonces, fiches: load('vinted_annonce_numeros', {}) || {}, faits: load(CLE_ARTICLES, {}) || {},
       achatsParNum: load('vinted_buyprice_by_num', {}) || {}, slots: load('vrm_slots', {}) || {}, cle: cleNum, aVinted,
       meubleDe: (s) => { const m = (load('vrm_meubles', []) || []).find((x) => x && String(x.id) === String(s.m)); return m ? `${m.name || ''} · ${Number(s.i) + 1}` : ''; } });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lu, tic, nuageIci]);
+  }, [lu, tic, nuageIci, numRegle]);
   // (28 nov., lot sneakers-cote) Les articles construits ici (tous sites, N° par identité) servent la feuille « Sneakers » (en masse, valeur).
   React.useEffect(() => { if (modele && Array.isArray(modele.articles)) poserArticlesSneakers(modele.articles); }, [modele]);
   const sites = React.useMemo(() => (modele ? [...new Set(modele.articles.flatMap((a) => a.sites))] : []), [modele]);

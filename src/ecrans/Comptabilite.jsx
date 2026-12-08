@@ -685,7 +685,8 @@ import { memoParTexte } from '../memoParTexte.js';
 // (3 déc., vitesse-3dec) Les couleurs d'un titre d'achat (la règle `extractColors` de l'app), calculées une fois par titre :
 // le tableau d'Achats refait ses ~800 lignes à chaque rendu (src/memoParTexte.js).
 const couleursDuTitre = memoParTexte((t) => extractColors(t));
-import { relierFusion } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
+import { relierFusion } from '../natif/relier-anim.js';
+import { poserNumerotationReglee } from '../numerotationEtat.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
 const DonneesDu = aLaDemandeDiscret(() => import('../DonneesDu.jsx'));
 // ⟦← App.jsx #39⟧
@@ -16073,6 +16074,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return () => clearTimeout(t);
   }, [numAttenteBrut, numBorne]);
   const numAttente = numAttenteBrut && !numBorne;
+  // (8 déc., cases-fixes-2) Publiée pour la liste à égalité (src/numerotationEtat.js) : réglée = passée, rien à numéroter, ou la borne.
+  useEffect(() => { if (only === 'annonces' && (numPasse || numBorne || (Array.isArray(listings.items) && !numAttenteBrut))) poserNumerotationReglee(true); }, [only, numPasse, numBorne, listings.items, numAttenteBrut]);
   // ── (7 nov.) « JE NUMÉROTE MOI-MÊME DANS MES ANNONCES » : CE QUE VRM LIT ─────────
   // Pour chaque annonce Vinted en ligne : la lecture du N° écrit (src/numeroEcrit.js),
   // le N° que VRM connaît déjà PAR IDENTITÉ (sa fiche, sinon la vente de la même
