@@ -22694,7 +22694,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if(only==='annonces' && prendreVue('nonum')) setAnnSort('nonum');   // (14 nov., 133) « N annonces sans N° » → la vue « Sans numéro »
       if(only==='ventes' && prendreVue('annulees')) setVFilter('annulees');
       // (8 déc.) Ma journée « N ventes à vérifier sur Vinted › » ⇒ Ventes · Toutes, filtrée sur les ventes `douteEnvoi`.
-      if(only==='bordereaux' && colisDans==='ventes' && prendreVue('averifier')) { setVFilter('averifier'); if (onOngletColis) onOngletColis('toutes'); }
+      //   Ici le segment seul (la demande n'est PAS prise) : la liste « Toutes » (VentesToutes) la prend et pose SON filtre.
+      if(only==='bordereaux' && colisDans==='ventes' && DEMANDE_VUE.quoi==='averifier' && Date.now()-DEMANDE_VUE.at<30000 && onOngletColis) onOngletColis('toutes');
       // (12 nov., finitions) Comme « offresauto » : le fil « Tous » (sans section Favoris) ne PREND pas la demande —
       // monté le premier, il la consommait et Messages · Vinted restait sur « Conversations » (banc navigation-fusion L).
       if(only==='messages' && prendreVue('favoris')) setZoneMessages('favoris');   // (5 déc.) Messages · Tous aussi : Conversations · Favoris

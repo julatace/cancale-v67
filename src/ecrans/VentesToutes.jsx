@@ -4,7 +4,8 @@ import { filtreVentesVersStatuts, statutsVersFiltreVentes, FILTRE_VENTES_DEFAUT 
 import { souvenir } from '../memoireEcrans.js';
 import { motEtatVente, categorieVente } from '../ventesEcran.js';
 import React from 'react';
-import { versionMemoire } from '../versionDonnees.js';   // (8 déc.) départs et ventes « à vérifier » publiés (src/departVente.js)
+import { versionMemoire } from '../versionDonnees.js';
+import { prendreVue } from '../App.jsx';   // (8 déc.) départs et ventes « à vérifier » publiés (src/departVente.js)
 import { montant } from '../format.js';
 import { L, PAS_SU } from '../libelles.js';
 import { AccVide } from '../ui/Accompagne.jsx';
@@ -269,6 +270,14 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   // avec « Effacer ») est le filtre « Statut » de « Toutes » — les cases du tableau (ordinateur), un choix au téléphone. La
   // catégorie d'une vente est celle de son étiquette (`categorieVente`, src/ventesEcran.js), la même que le tableau.
   const [vFiltre, setVFiltre] = useVueSession('ventes-filtre', FILTRE_VENTES_DEFAUT);
+  // (8 déc.) Ma journée « N ventes à vérifier sur Vinted › » : la demande (`averifier`) est prise ICI, à l'ouverture ou à `vrm:vue`.
+  React.useEffect(() => {
+    const prendre = () => { if (prendreVue('averifier')) setVFiltre('averifier'); };
+    prendre();
+    const f = () => setTimeout(prendre, 0);
+    window.addEventListener('vrm:vue', f);
+    return () => window.removeEventListener('vrm:vue', f);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const statutsV = filtreVentesVersStatuts(vFiltre);
   const catDe = (l) => (l.annul && l.annul.sorte === 'annulee' ? 'annulee' : categorieVente(l.etat ? motEtatVente(l.etat) : ''));
   // (8 déc.) « À vérifier » (Ma journée « N ventes à vérifier sur Vinted › ») : les ventes `douteEnvoi`, par leur n°.
