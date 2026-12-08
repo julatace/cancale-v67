@@ -7245,7 +7245,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   //    distinguer « zéro capté » de « jamais demandé ».
   const [labelsPrets, setLabelsPrets] = useState(false);
   const [labelsTentes, setLabelsTentes] = useState(false);
-  const identitesBornees = useAttenteDepassee(!labelsTentes, 20000);
+  const identitesBornees = useAttenteDepassee(true, 20000);
   // Relire les bordereaux captés — tous les comptes, ou UN seul quand
   // l'extension vient d'en ranger un (on ne relit pas les neuf pour une ligne).
   // Scalaires seulement (§4.4) : les octets du PDF ne partent qu'à l'impression.
@@ -16078,7 +16078,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [numAttenteBrut, numBorne]);
   const numAttente = numAttenteBrut && !numBorne;
   // (8 déc., cases-fixes-2) Publiée pour la liste à égalité (src/numerotationEtat.js) : réglée = passée ou rien à numéroter (jamais la borne : la liste a la sienne).
-  useEffect(() => { if (only === 'annonces' && cloudReady && (numPasse || (Array.isArray(listings.items) && !numAttenteBrut))) poserNumerotationReglee(true); }, [only, cloudReady, numPasse, listings.items, numAttenteBrut]);
+  // Pas `numAttenteBrut` : avant la lecture des dates de mise en ligne, une annonce neuve n'y paraît pas « numérotable » — la
+  // numérotation passait APRÈS le signal et le N° poussait la rangée (banc cases-fixes, Annonces froid chargé).
+  useEffect(() => { if (only === 'annonces' && cloudReady && (numPasse || (Array.isArray(listings.items) && !annoncesANumeroter(listings.items, masqueesSurEtagere).length))) poserNumerotationReglee(true); }, [only, cloudReady, numPasse, listings.items, masqueesSurEtagere]);
   // ── (7 nov.) « JE NUMÉROTE MOI-MÊME DANS MES ANNONCES » : CE QUE VRM LIT ─────────
   // Pour chaque annonce Vinted en ligne : la lecture du N° écrit (src/numeroEcrit.js),
   // le N° que VRM connaît déjà PAR IDENTITÉ (sa fiche, sinon la vente de la même
@@ -20370,7 +20372,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (8 déc., cases-fixes-2) Les sources de l'IDENTITÉ d'un N° (nuage des N°, transaction → annonce, liste des ventes) pas toutes lues.
   // Les bordereaux captés (`labelsCaptes` : transaction → annonce) en font partie : avant leur 1re lecture, le N° de l'e-mail (« 3 »)
   // passait avant celui de l'annonce (« 22 »). Borné (`colisAttenteLongue`) : une lecture qui ne vient pas ne laisse pas un blanc pour toujours.
-  const identitesPasLues = () => !isCloudReady() || !txnPret || (!Array.isArray(sales.items) && !sales.failed) || (!labelsTentes && !identitesBornees);
+  // Et la numérotation des annonces : le N° de l'annonce (l'identité) n'existe qu'une fois posé par elle (`numPasse`).
+  const numPasPasseV = useMemo(() => !numPasse && (!Array.isArray(listings.items) || annoncesANumeroter(listings.items, masqueesSurEtagere).length > 0), [numPasse, listings.items, masqueesSurEtagere]);
+  const identitesPasLues = () => !isCloudReady() || !txnPret || (!Array.isArray(sales.items) && !sales.failed) || ((!labelsTentes || numPasPasseV) && !identitesBornees);
   const numForBord = (b) => {
     // (8 nov.) Le bordereau d'une vente vue par e-mail (absente de la liste Vinted) : la décision
     // par identité seule (`numeroVenteEmail`) — jamais le `numero` retrouvé par titre.
