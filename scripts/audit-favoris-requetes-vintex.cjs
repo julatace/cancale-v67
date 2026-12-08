@@ -81,6 +81,7 @@ const MUTATIONS = {
   'rien-apres-offre': ["if(offreFaiteIci){noterDiag('favori_req_message_apres_offre_rien');", "if(false){"],
   'envoye-sans-relecture': ["const vuR=parRep?true:await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));", "const vuR=true;"],
   'frein-garde-registre': ["else if(r&&(r.rienParti||r.pause||(Number(r.status)>=400&&Number(r.status)<500)))await effacerRegistreFavori", "else if(false)await effacerRegistreFavori"],
+  'inquiry-200-ecrit': ["else if(q.status===200&&!repriseMoitie&&!cree&&fa!==null){", "else if(false){"],
   'chemin-interface-par-defaut': ["return v === 'interface' ? 'interface' : 'requetes'; } catch (_) { return 'requetes'; } }", "return v === 'requetes' ? 'requetes' : 'interface'; } catch (_) { return 'interface'; } }"],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -364,6 +365,9 @@ const court = (f, r) => JSON.stringify({ r: r && (r.json || r.erreur), v: f.j.vi
     dit(recharge === 1 && res(r).resultat === 'envoye', 'V64 jeton de la page introuvable ⇒ page rechargée une fois, puis envoyé', court(f, r) + ' recharge=' + recharge); }
   { const src = fs.readFileSync(BG, 'utf8'); const tc = src.slice(src.indexOf('async function tickFavorisCarte'), src.indexOf('async function favorisPourCarte')); const pi = src.slice(src.indexOf('async function piloteFavorisTick'), src.indexOf('// ══ 5.410 — LA VEILLE DES REPUBLICATIONS'));
     dit(/avecBailFavori\(st\.uid, t\.jeton, \(\) => executerPourAppCoeur/.test(tc) && /avecBailFavori\(uid, tr\.jeton, \(\) => executerPourAppCoeur/.test(pi), 'V43 la carte et le mode auto tiennent le bail de bout en bout'); }
+  // 5.583 (observateur du 8 déc.) : `inquiries` 200 = la conversation EXISTAIT déjà (Vintex n'écrit rien) ; 201 = créée ⇒ envoi.
+  { const f = monter({ inquiry: { status: 200, body: { id: UUID, conversation_id: UUID, transaction_id: 5001 } } }); const r = await jouer(f);
+    dit(res(r).resultat === 'ignore' && ecr(f).length === 1, 'V65 inquiries 200 (conversation déjà là) ⇒ ni offre ni message, comme Vintex', court(f, r)); }
   console.log(ko ? `❌ favoris par requêtes comme Vintex : ${ko} rouge(s), ${ok} vert(s)` : `✅ favoris par requêtes comme Vintex : ${ok} vert(s)`);
   process.exit(ko ? 1 : 0);
 })();

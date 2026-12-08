@@ -18995,6 +18995,12 @@ async function cheminFavoris() { try { const v = (await chrome.storage.local.get
 // Une écriture des favoris n'est « partie » que si Vinted ne l'a pas REFUSÉE net (un 4xx ne crée rien).
 function ecritureFavoriPartie(x) { if (!x || x.rienParti) return false; const s = Number(x.status) || 0; return !(s >= 400 && s < 500); }
 function ecritureFavoriPermise(adresse) { const a = String(adresse || ''); return ECRITURES_FAVORI.some((re) => re.test(a)); }
+// 5.583 (« envoyer dans n'importe quelle conversation », chaîne de Vintex observée le 8 déc.) : la liste blanche SŒUR des
+//    messages ordinaires — UNE écriture, la réponse dans la conversation (uuid) qu'IL a choisie ; rien d'autre.
+const ECRITURES_MESSAGE = [
+  /^https:\/\/api\.vinted\.(fr|com|it|de)\/messaging\/main\/conversations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/replies$/,
+];
+function ecritureMessagePermise(adresse, conv) { const a = String(adresse || ''), c = String(conv || '').toLowerCase(); return !!c && ECRITURES_MESSAGE.some((re) => re.test(a)) && a.endsWith(`/conversations/${c}/replies`); }
 function adresseMessagerieApi(domaine, suite) { const d = String(domaine || 'www.vinted.fr').toLowerCase().replace(/^www\./, ''); return /^vinted\.(fr|com|it|de)$/.test(d) ? `https://api.${d}/messaging/main/${suite}` : ''; }
 // Quand Vinted exige de vérifier le numéro de téléphone, TOUTE écriture répond 400 : relu par la question même de la page
 //    (lecture seule ; « pas su » ne conclut rien).
@@ -19076,11 +19082,12 @@ async function messageFavoriRelu(acc, uid, uuid, texte, idMsg = '') {
 }
 const RAISON_JETON_FAVORI = "VRM n'a pas trouvé le jeton de la page vinted.fr : rien n'est parti. Recharge l'onglet vinted.fr (ou ouvre une conversation), puis relance.";
 async function vintedPageFavori(acc, adresse, corps, options = {}) {
-  if (!ecritureFavoriPermise(adresse)) { noterDiag('favori_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
-  return requeteVinted('favori', async () => {
+  const estMsg = options.message === true;   // 5.583 : un message ordinaire, SUR SON CLIC, liste blanche des messages (sa conversation seulement)
+  if (estMsg ? !ecritureMessagePermise(adresse, options.conv) : !ecritureFavoriPermise(adresse)) { noterDiag(estMsg ? 'message_req_adresse_refusee' : 'favori_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  return requeteVinted(estMsg ? 'message' : 'favori', async () => {
     // Le bail revérifié AU MOMENT où la requête part (jamais sur un bail perdu pendant l'attente de la file).
-    if (!bailFavoriVivant()) { noterDiag('favori_bail_perdu_file'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'bail', bailPerdu: true }; }
-    const pg = await pageFavoriPour(acc);
+    if (!estMsg && !bailFavoriVivant()) { noterDiag('favori_bail_perdu_file'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'bail', bailPerdu: true }; }
+    const pg = estMsg ? await pageVintedPour(acc) : await pageFavoriPour(acc);
     if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
     try {
       const res = await executerMain(pg.tabId, async (adr, json, csrfFond, delai) => {
@@ -33277,6 +33284,8 @@ async function repondreCarte(msg, sender) {
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'origine', raison: 'La réponse part seulement de l’onglet vinted.fr.' };
   if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : touche « Envoyer ».' };
   const conv = String(msg.conv || ''), texte = String(msg.texte == null ? '' : msg.texte).trim();
+  // 5.583 : une conversation de la messagerie (uuid, l'adresse /inbox/{uuid} de Vinted) part par la chaîne de Vintex.
+  if (RE_UUID_CONV.test(conv.toLowerCase()) && texte && texte.length <= 1000) return repondreMessagerie(conv.toLowerCase(), texte, o);
   if (!/^[1-9]\d{0,19}$/.test(conv) || !texte || texte.length > 1000) return { ok: false, code: 'invalide', raison: 'Écris un message (1 000 caractères au plus).' };
   let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
   const uid = await compteConnecte(dom);
@@ -33292,6 +33301,74 @@ async function repondreCarte(msg, sender) {
   if (etat === 'confirme') return { ok: true };
   if (etat === 'incertain') return { ok: false, code: 'incertain', raison: 'Envoi non confirmé par Vinted : regarde la conversation sur Vinted avant de renvoyer, le message est peut-être arrivé.' };
   return { ok: false, code: (r && r.code) || 'refus', raison: (r && (r.error || (r.data && typeof r.data.message === 'string' && r.data.message))) || 'Vinted n’a pas accepté le message : rien n’est confirmé.' };
+}
+// ══ 5.583 — UN MESSAGE ORDINAIRE DANS N'IMPORTE QUELLE CONVERSATION, COMME VINTEX (observateur du 8 déc.) ══
+//  Sur SON toucher « Envoyer », depuis l'onglet vinted.fr, au nom du compte de l'onglet. La chaîne que la page de Vinted
+//  joue (et Vintex avec elle) :
+//   1-4. LECTURES (budget de lecture, classe 'clic') : la boîte `messaging/main/inbox`, LA conversation (elle doit être
+//        rendue par la session de l'onglet avec SON uuid : c'est la preuve qu'elle est à ce compte), sa transaction
+//        (`/api/v2/transactions/{id}`) si elle en a une, le résumé des évaluations de l'autre personne ;
+//   5.   ~6 s plus tard (au hasard 5-7 s), L'UNIQUE écriture : POST `conversations/{uuid}/replies`
+//        `{content, is_personal_data_sharing_check_skipped:false, photo_temp_uuids:null}`, par la page, avec SON jeton
+//        (liste blanche `ECRITURES_MESSAGE` : cette conversation seulement), après la garde stricte (compte de l'onglet,
+//        pause 403/429, vérification, plafond 50/h) ;
+//   6.   « envoyé » SEULEMENT quand la conversation RELUE porte NOTRE texte (de ce compte) ; sinon « à vérifier », jamais renvoyé.
+//  Un 403/429 pose la pause (requeteVinted) et rien n'est dit parti ; un refus net 4xx : rien n'est parti.
+const MESSAGE_PAUSE_MIN_MS = 5000, MESSAGE_PAUSE_MAX_MS = 7000;
+const RAISON_MSG_PAS_RELU = 'Parti, mais pas encore relu dans la conversation : regarde-la sur Vinted avant de renvoyer.';
+async function repondreMessagerie(uuid, texte, o) {
+  let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
+  const uid = await compteConnecte(dom);
+  if (!uid) return { ok: false, code: 'vinted-absent', raison: 'Aucun compte Vinted connecté dans cet onglet : rien n’est parti.' };
+  const accts = await getStoredAccounts({ ouNull: true });
+  if (accts === null) return { ok: false, code: 'pas-su', raison: 'Tes comptes n’ont pas pu être relus : rien n’est parti.' };
+  const acc = accts.find((a) => String(a.vinted_user_id) === String(uid));
+  if (!acc) return { ok: false, code: 'compte', raison: 'Ce compte Vinted n’est pas dans VRM : rien n’est parti.' };
+  const accD = Object.assign({}, acc, { domain: dom });
+  const stopL = await gardeStricte(String(uid), accD, { lecture: true });
+  if (stopL) return { ok: false, code: stopL.code || 'garde', raison: (stopL.error || 'Rien n’est parti.') };
+  const gl = await gardeLecture(String(uid), accD, 'clic');
+  if (gl) return { ok: false, code: gl.code || 'lecture', raison: (gl.error || 'Lecture refusée : rien n’est parti.') };
+  const frein = (r) => !!(r && (r.pause || r.robot || Number(r.status) === 403 || Number(r.status) === 429));
+  const pauseDit = (r) => ({ ok: false, code: r && r.robot ? 'secu-robot' : 'vinted-pause', raison: (r && r.raison) || 'Vinted demande de ralentir : rien n’est parti.' });
+  const lire = (adr) => vintedPage(accD, 'GET', adr, null, { timeoutMs: 12000, travail: false });
+  // 1. La boîte (comme la page) — jamais une porte : une conversation ancienne n'est pas sur sa première page.
+  const r1 = await lire(adresseMessagerieApi(dom, 'inbox'));
+  if (frein(r1)) return pauseDit(r1);
+  if (r1 && r1.ok && r1.json && typeof r1.json === 'object') { const vu = objetsConversationFavori(r1.json).some((x) => [x.id, x.uuid, x.conversation_id].some((v) => typeof v === 'string' && v.toLowerCase() === uuid)); noterDiag(vu ? 'message_inbox_vue' : 'message_inbox_absente'); }
+  // 2. LA conversation, rendue par la session de l'onglet avec SON uuid : la preuve qu'elle est à ce compte.
+  const r2 = await lire(adresseMessagerieVinted(dom, uuid));
+  if (frein(r2)) return pauseDit(r2);
+  const cv = r2 && r2.ok ? convMessagerieLue(r2.json, uuid) : null;
+  if (!cv) { if (r2 && r2.ok && r2.json) await noterFormeFavori('message_conv', 'inconnue', formeCles(r2.json)).catch(() => {}); return { ok: false, code: r2 && r2.ok ? 'forme' : r2 && Number(r2.status) >= 400 ? 'autre-compte' : 'pas-su', raison: 'Cette conversation n’a pas été relue sur ce compte : rien n’est parti.' }; }
+  // 3. Sa transaction (si elle en a une) ; 4. le résumé des évaluations de l'autre personne. Un échec ne bloque rien, un frein si.
+  const tx = txDeConversationFavori(cv, '').tx;
+  if (tx) { const r3 = await lire(`/api/v2/transactions/${tx}`); if (frein(r3)) return pauseDit(r3); }
+  const autre = idPersonneFavori(cv.opposite_user) || (Array.isArray(cv.opposite_users) ? idPersonneFavori(cv.opposite_users[0]) : '');
+  if (autre) { const r4 = await lire(`/api/v2/user_feedbacks/summary?user_id=${encodeURIComponent(autre)}`); if (frein(r4)) return pauseDit(r4); }
+  // ~6 s, au hasard (le temps que la page met entre l'ouverture et l'envoi).
+  await new Promise((ok) => setTimeout(ok, MESSAGE_PAUSE_MIN_MS + Math.round(Math.random() * (MESSAGE_PAUSE_MAX_MS - MESSAGE_PAUSE_MIN_MS))));
+  // 5. L'unique écriture, après la garde stricte (compte de l'onglet, pause, vérification, plafond 50/h).
+  const stop = await gardeStricte(String(uid), accD, { reserve: RESERVE_GESTES, secu: { sorte: 'reponse', mode: 'clic' } });
+  if (stop) return { ok: false, code: stop.code || 'garde', raison: stop.error || 'Rien n’est parti.' };
+  const r = await vintedPageFavori(accD, adresseMessagerieApi(dom, `conversations/${uuid}/replies`), { content: texte, is_personal_data_sharing_check_skipped: false, photo_temp_uuids: null }, { message: true, conv: uuid });
+  if (!r || r.rienParti || r.pause) return r && r.pause ? pauseDit(r) : { ok: false, code: (r && r.sansPage) || 'rien', raison: (r && r.raison) || 'Rien n’est parti.' };
+  const st = Number(r.status) || 0;
+  if (st === 403 || st === 429) { noterDiag('message_req_frein_' + st); return pauseDit(r); }
+  if (st >= 400 && st < 500) { noterDiag('message_req_refus_' + st); return { ok: false, code: 'refus', raison: messageRefusVinted(r.json) || 'Vinted n’a pas accepté le message : rien n’est parti.' }; }
+  if (!r.ok || r.incertain || !st) { await noterTexteRecent(uid, texte).catch(() => {}); return { ok: false, code: 'incertain', raison: RAISON_MSG_PAS_RELU }; }
+  await noterTexteRecent(uid, texte).catch(() => {});
+  // 6. Relu : la conversation (deux fois au plus), puis la boîte comme la page.
+  for (let k = 0; k < 2; k++) {
+    await new Promise((ok) => setTimeout(ok, 1500 + Math.round(Math.random() * 1500)));
+    const l = await lire(adresseMessagerieVinted(dom, uuid));
+    if (frein(l)) break;
+    const c2 = l && l.ok ? convMessagerieLue(l.json, uuid) : null;
+    const par = c2 ? messageFavoriDans(c2, uid, texte, idMessageReponse(r.json)) : '';
+    if (par) { noterDiag('message_relu_' + par); lire(adresseMessagerieApi(dom, 'inbox')).catch(() => {}); return { ok: true, relu: true }; }
+  }
+  noterDiag('message_pas_relu');
+  return { ok: false, code: 'a_verifier', raison: RAISON_MSG_PAS_RELU };
 }
 // 5.412 (21 nov., Julien : « au moins pouvoir lire les messages et écrire aux personnes ») — VESTIAIRE DANS LE PANNEAU.
 //  · `filVcCarte` : le FIL d'une conversation (ce que l'extension a rangé dans `vc_fil_{conv}` : texte, date, « de toi »,
