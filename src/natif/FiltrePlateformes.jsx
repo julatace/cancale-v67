@@ -206,7 +206,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
         {unSeul ? null : <>
         <Puce className="n-ad-puce" presse={!choixSites.length} onClick={() => { if (choixSites.length) onSites([]); }}
           attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'data-fp-n': nT == null ? undefined : String(nT), 'aria-label': nT == null ? tr('fsc.toutes') : tr('fsc.toutes') + ' · ' + nT }}>
-          <span className="n-ad-puce-pilule">{tr('fsc.toutes')}{nT != null ? <>{' '}<span className="n-ad-puce-n">{nT}</span></> : null}</span>
+          {/* (8 déc., cases-fixes-2) Le nombre de « Toutes » a sa place dès la première image (3 chiffres, `n-fsc-n-toutes`) : il
+              arrivait avec la lecture et élargissait la puce de 24 px sous le doigt (banc cases-fixes, Annonces, Ventes, Achats). */}
+          <span className="n-ad-puce-pilule">{tr('fsc.toutes')}{' '}<span className="n-ad-puce-n n-fsc-n-toutes" aria-hidden={nT == null ? 'true' : undefined}>{nT != null ? nT : '\u00a0'}</span></span>
         </Puce>
         </>}
         {sites.map((o) => {

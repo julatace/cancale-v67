@@ -54,20 +54,51 @@ export function phraseEtat(e) {
 //   ecran    : 'ventes' · 'achats' · 'compta' · 'messages'
 //   comptes  : [{ uid, nom }] (les comptes Vinted reliés, gardés dans les totaux)
 //   lire     : (query) → Promise<tableau | null>
+// (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La DERNIÈRE ligne dite pour cet écran et ces comptes est
+// redite dès la première image (cet appareil seulement) puis remplacée par la relecture : avant, la ligne naissait au-dessus
+// d'un écran déjà peint et le poussait (Messages : 71 px). Rien n'est inventé : c'est la ligne déjà lue, relue aussitôt.
+const CLE_VU = 'vrm_etat_lecture_vu';
+function dernierVu(cle) {
+  try { const m = JSON.parse(localStorage.getItem(CLE_VU) || '{}'); const e = m && m[cle]; return e && typeof e === 'object' && e.cle ? e : null; } catch (_) { return null; }
+}
+// (8 déc., cases-fixes-2) Gardée aussi sous `ecran|*` : redite avant que les comptes soient lus (`comptes` null), puis relue.
+function retenirVu(cle, e) {
+  try { const m = JSON.parse(localStorage.getItem(CLE_VU) || '{}') || {}; const tous = cle.split('|')[0] + '|*';
+    for (const k of [cle, tous]) { if (e) m[k] = e; else delete m[k]; } localStorage.setItem(CLE_VU, JSON.stringify(m)); } catch (_) { /* rien */ }
+}
+
+// L'écran de l'onglet a-t-il déjà peint son contenu (sa porte d'attente ouverte) ?
+function ecranMontre() {
+  try { return [...document.querySelectorAll('.vrm-main .vrm-attente[data-attente="pret"], .vrm-main .vrm-attente[data-attente="plafond"]')].some((x) => x.getClientRects().length); } catch (_) { return false; }
+}
+
 export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 'function' ? fetch.bind(globalThis) : null) }) {
-  const [etat, setEtat] = React.useState(undefined);
   const cleComptes = (Array.isArray(comptes) ? comptes : []).map((c) => c && c.uid).join(',');
+  const comptesPasLus = comptes == null;   // les comptes pas encore lus : la dernière ligne de l'écran, rien de relu
+  const cleVu = ecran + '|' + (comptesPasLus ? '*' : cleComptes);
+  const [etat, setEtat] = React.useState(() => dernierVu(cleVu) || undefined);
+  const montree = React.useRef(!!etat); montree.current = !!etat;
   React.useEffect(() => {
     let vivant = true;
     const types = TYPES_ECRAN[ecran] || [];
+    if (comptesPasLus) return undefined;
     if (!cleComptes || !types.length || typeof lire !== 'function' || !fetcher) { setEtat(null); return undefined; }
     Promise.all([lireCaptures(fetcher), ...types.map((t) => lireLus(t, lire))]).then(([captures, ...lus]) => {
       if (!vivant) return;
       const lusParType = Object.fromEntries(types.map((t, i) => [t, lus[i]]));
-      setEtat(etatEcran({ ecran, comptes, lusParType, captures }));
+      const e = etatEcran({ ecran, comptes, lusParType, captures });
+      retenirVu(cleVu, e || null);
+      // Une ligne NOUVELLE qui arrive quand l'écran est déjà montré ne le pousse pas sous le doigt : elle est gardée et dite
+      // à la prochaine ouverture (en tête, dès la première image). Une ligne qui s'en va part tout de suite.
+      if (e && !montree.current && ecranMontre()) {
+        // (8 déc., cases-fixes-2) Gardée pour la prochaine ouverture : la copie de cet écran (sans elle) ne doit plus être montrée.
+        try { window.dispatchEvent(new CustomEvent('vrm:copie-perimee', { detail: ecran })); } catch (_) {}
+        return;
+      }
+      setEtat(e);
     }).catch(() => { if (vivant) setEtat(null); });
     return () => { vivant = false; };
-  }, [ecran, cleComptes]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ecran, cleComptes, comptesPasLus]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [ouvert, setOuvert] = React.useState(false);
   if (!etat) return null;
   // (8 déc., onglets v3 validés par Julien) UNE ligne cerclée : l'icône, la raison (« Pas relues depuis le 23 nov. ») et

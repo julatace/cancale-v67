@@ -31,6 +31,7 @@ const DEBUT = '/* ⟦cle-verifier⟧ */', FIN = '/* ⟦/cle-verifier⟧ */';
 
 // Lus mais sans effet sur le résultat d'un rendu à l'autre — chacun avec sa raison.
 const EXEMPTS = {
+  _cloudReady: 'état de module d\'App.jsx, hors de portée de l\'écran (une référence à lui y lève « _cloudReady is not defined ») : sa VALEUR est dans la clé par `isCloudReady()` (EN_PLUS) — (8 déc.)',
   _expeditionsMemo: 'mémoire interne de `expeditions()`, elle-même rangée par sa propre clé',
   _listeEnvoyesMemo: 'mémoire d\'UN calcul synchrone de `listeEnvoyes()`, vidée à la microtâche suivante (comme liensColis.js:memo)',
   memosVersion: 'référence stable (useRef) : la mémoire de `memoVersion`, rangée par version',
@@ -69,7 +70,7 @@ const MODULES_ADMIS = {
   // (18 nov., train — #1258 design-v2-ventes ajoute src/friseTransporteur.js) deux `new Set([...])` jamais modifiés.
   'friseTransporteur.js:LIVRE_T': 'ensemble constant', 'friseTransporteur.js:LIVRE_E': 'ensemble constant',
 };
-const EN_PLUS = ['vcLoc0.departs', 'versionMemoire()', 'Math.floor(Date.now() / 10000)'];
+const EN_PLUS = ['vcLoc0.departs', 'isCloudReady()', 'versionMemoire()', 'Math.floor(Date.now() / 10000)'];
 
 function analyser(src) {
   const ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });

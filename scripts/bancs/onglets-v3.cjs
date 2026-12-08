@@ -10,7 +10,7 @@
 //    même appareil émulé (390 × 844, tactile, échelle 3) avec la zone du haut de l'iPhone (47 px en haut, 34 en bas).
 //
 //  Vrai `dist/`, base INVENTÉE (design-passe + `_base-messages-stock`, rien de réel). Vues : 390 sombre, 390 clair, 1512
-//  sombre. Onglets : Aujourd'hui, Annonces, Ventes, Achats, Achats · À retirer, Argent. On juge par la GÉOMÉTRIE et des
+//  sombre, 1512 clair. Onglets : Aujourd'hui, Annonces, Ventes, Achats, Achats · À retirer, Argent. On juge par la GÉOMÉTRIE et des
 //  attributs (jamais un libellé) :
 //    V1 · rien ne bouge au chargement : la lecture de la base est TENUE ; les rectangles de la tête (barre, titre, icônes),
 //         de la barre d'onglets et de la première rangée de pilules / capsule sont relevés pendant l'attente, puis après la
@@ -23,6 +23,9 @@
 //    V4 · la gouttière de 16 px (390) ;
 //    V5 · cibles ≥ 44 × 44 au doigt (le dessin + sa zone ::after) : pilules, choix de capsule, icônes de la barre, onglets ;
 //    V6 · aucune transformation laissée par une animation (translate / scale ≠ 1) une fois l'écran posé ;
+//    V13 · en sombre, aucune grande surface d'ardoise BLEUTÉE (B − R ≥ 6) : chaque surface est sur les gris `--n-v3-*` ;
+//    V1T · (vrai téléphone) une copie d'écran d'une version d'avant rangée, la base en trois vagues : chaque bloc à sa place finale dès sa première image ;
+//    V12 · le thème choisi tient du premier rendu à la fin (la racine ne porte jamais l'autre ; le fond de la page le suit) ;
 //    V7 · la pilule ou le choix ACTIF est plein d'encre (sombre : fond clair, texte foncé ; clair : l'inverse) ;
 //    V8 · la géométrie de la v3 : barre (titre 32/700 s’il tient, sinon 26 puis 21, jamais coupé, à 16 px, SUR la ligne des icônes de 36, écart 8, dernière à 16 px du
 //         bord) ; pilules 32 de haut, rondes, 6 px entre deux ; capsule 40 (choix 32) ; héros rayon 20 ; tuiles rayon 18 ;
@@ -42,7 +45,7 @@ const { lancer, estWebkit } = require('./_navigateur.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
 const ONGLETS = String(process.env.ONGLETS || 'journee,annonces,ventes,achats,retirer,argent').split(',').filter(Boolean);
-const VUES = String(process.env.VUES || '390-sombre,390-clair,1512-sombre').split(',').filter(Boolean);
+const VUES = String(process.env.VUES || '390-sombre,390-clair,1512-sombre,1512-clair').split(',').filter(Boolean);
 const HAUT = estWebkit ? 0 : 47, BAS = estWebkit ? 0 : 34;
 const URL_ONGLET = { journee: 'journee', annonces: 'annonces', ventes: 'ventes', achats: 'achats', retirer: 'achats', argent: 'compta' };
 const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
@@ -52,10 +55,15 @@ function sonde() {
   const S = window.__v3 = { cls: 0, sources: [], sauts: [], prec: null, fini: false };
   try {
     new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue; S.cls += e.value;
-      if (S.sources.length < 8) for (const s of e.sources || []) { const n = s.node; S.sources.push((n && n.nodeType === 1 ? (n.className && typeof n.className === 'string' ? n.tagName.toLowerCase() + '.' + n.className.split(' ')[0] : n.tagName.toLowerCase()) : n ? '#texte' : '?') + ` ${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}` + (Math.round(s.previousRect.x) !== Math.round(s.currentRect.x) || Math.round(s.previousRect.width) !== Math.round(s.currentRect.width) ? ` (x ${Math.round(s.previousRect.x)}→${Math.round(s.currentRect.x)}, l ${Math.round(s.previousRect.width)}→${Math.round(s.currentRect.width)})` : '') + (n && n.nodeType === 1 && n.textContent ? ` « ${n.textContent.trim().slice(0, 20)} »` : '')); } } })
+      if (S.sources.length < 8) for (const s of e.sources || []) { const n = s.node; S.sources.push((n && n.nodeType === 1 ? (n.className && typeof n.className === 'string' ? n.tagName.toLowerCase() + '.' + n.className.split(' ')[0] : n.tagName.toLowerCase()) : n ? '#texte' : '?') + ` ${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}` + (Math.round(s.previousRect.x) !== Math.round(s.currentRect.x) || Math.round(s.previousRect.width) !== Math.round(s.currentRect.width) ? ` (x ${Math.round(s.previousRect.x)}→${Math.round(s.currentRect.x)}, l ${Math.round(s.previousRect.width)}→${Math.round(s.currentRect.width)})` : '') + (n && n.nodeType === 1 && n.textContent ? ` « ${n.textContent.trim().slice(0, 20)} »` : '') + ` @${Math.round(e.startTime)} ms`); } } })
       .observe({ type: 'layout-shift', buffered: true });
     S.mesure = true;
   } catch (_) { S.mesure = false; }
+  // V12 · le thème : chaque valeur que la racine a portée depuis le premier octet (un thème posé APRÈS la peinture,
+  // ou repris par une lecture du nuage, s'y voit — « clair » rendu sombre à 1512, 8 déc.)
+  S.themes = [];
+  try { const noter = () => { const v = document.documentElement.getAttribute('data-theme'); if (v && S.themes[S.themes.length - 1] !== v) S.themes.push(v); };
+    new MutationObserver(noter).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); noter(); } catch (_) {}
   const SEL = '.n-barre-titre, .n-barre-titre h1, .n-onglets, [data-n-rangee-pilules], .n-v3-capsule, .n-segmente';
   const tour = () => {
     if (S.fini) return;
@@ -274,6 +282,31 @@ function juger({ W, sombre, onglet }) {
     for (const t of main.querySelectorAll('.n-v3-tuiles')) { if (!vis(t)) continue;
       const h = [...t.children].filter(vis).map((x) => Math.round(x.getBoundingClientRect().height)); if (h.length > 1 && Math.max(...h) - Math.min(...h) > 1) out.hauteurs.push(`${nom(t)} tuiles ${Math.min(...h)}–${Math.max(...h)}`); }
   }
+  // V12 · le fond de la PAGE suit le thème choisi (clair ⇒ clair, sombre ⇒ sombre), en bas de l'écran et sur ses deux côtés
+  out.theme = [];
+  for (const [x, y] of [[innerWidth * 0.6, innerHeight - 24], [innerWidth - 24, innerHeight / 2], [12, innerHeight / 2]]) {
+    let fond = null;
+    for (const e of document.elementsFromPoint(x, y)) { const c = rgba(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) { fond = c; break; } }
+    if (!fond) fond = rgba(getComputedStyle(document.body).backgroundColor) || rgba(getComputedStyle(document.documentElement).backgroundColor);
+    const L = fond ? lum(fond) : null;
+    if (L == null || (sombre ? L > 0.2 : L < 0.5)) out.theme.push(`fond (${Math.round(x)},${Math.round(y)}) ${fond ? `rgb(${Math.round(fond.r)},${Math.round(fond.g)},${Math.round(fond.b)})` : 'aucun'} en ${sombre ? 'sombre' : 'clair'}`);
+  }
+  // V13 · (8 déc., coordinateur : Argent 390 sombre ≈ 140 000 px² d'ardoise BLEUTÉE rgb(46,51,57), l'ancienne surface, à côté des
+  // gris de la v3) en sombre, aucune grande surface d'ardoise bleutée (B − R ≥ 6, sombre) : chaque surface est sur `--n-v3-*`.
+  // Une grille de 8 px sur l'écran : à chaque point, le premier fond opaque (une photo, un graphique, une icône ne comptent pas).
+  out.ardoise = [];
+  if (sombre && tel) {   // la v3 est le dessin du TÉLÉPHONE (l'ordinateur garde le sien, pas converti ici)
+    const par = new Map(); let aire = 0; const PAS = 8;
+    for (let y = 4; y < innerHeight; y += PAS) for (let x = 4; x < innerWidth; x += PAS) {
+      const pile = document.elementsFromPoint(x, y); if (!pile.length || /^(img|video|canvas|svg|path|picture)$/i.test(pile[0].tagName)) continue;
+      for (const e of pile) { const c = rgba(getComputedStyle(e).backgroundColor); if (!c || c.a <= 0.5) continue;
+        if (c.b - c.r >= 6 && lum(c) < 0.2) { aire += PAS * PAS; const k = `${nom(e)} rgb(${Math.round(c.r)},${Math.round(c.g)},${Math.round(c.b)})`; par.set(k, (par.get(k) || 0) + PAS * PAS); }
+        break; }
+    }
+    if (aire >= 10000) out.ardoise.push(`${aire} px² d'ardoise bleutée : ` + [...par.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${k} ${v} px²`).join(' ; '));
+  }
+  const attendu = sombre ? 'dark' : 'light';
+  for (const v of (window.__v3 && window.__v3.themes) || []) if (v !== attendu) out.theme.push(`la racine a porté data-theme="${v}" (attendu ${attendu})`);
   function HAUT_RENDU() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }
   function BAS_RENDU() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }
   return out;
@@ -308,7 +341,9 @@ async function allerRetirer(pg) {
         let lacher; const feu = new Promise((r) => { lacher = r; }); let tenues = 0;
         await o.pg.route('**/rest/v1/app_data**', async (route) => { tenues++; await feu; return route.fallback(); });
         await o.pg.goto(`${process.env.BANC_URL || `http://localhost:${P.PORT}`}/?tab=${URL_ONGLET[onglet]}`, { waitUntil: 'domcontentloaded' });
-        await o.pg.waitForSelector('.n-barre-titre, .n-onglets', { timeout: 25000 }).catch(() => {});
+        // (8 déc.) À l'ordinateur, ni barre du bas ni barre de titre du téléphone : la coque est la barre latérale. Sans elle, l'attente
+        // durait 25 s, lectures TENUES (une base en panne, pas un chargement : le bandeau « Je n'arrive pas à joindre » s'y posait).
+        await o.pg.waitForSelector('.n-barre-titre, .n-onglets, .n-laterale', { timeout: 25000 }).catch(() => {});
         await o.pg.waitForTimeout(1500);
         const avant = await o.pg.evaluate(rectsStables);
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-${vue}-attente.png`) }).catch(() => {}); }
@@ -346,6 +381,8 @@ async function allerRetirer(pg) {
           ['V9 une alerte = une ligne, aucun long paragraphe', r.alerte],
           ['V10 rien ne sort de la gouttière de 16', r.bord],
           ['V11 rangées et tuiles régulières', r.hauteurs],
+          ['V12 le thème choisi, du premier rendu à la fin', r.theme || ['non mesuré']],
+          ['V13 aucune ardoise bleutée en sombre', r.ardoise || ['non mesuré']],
         ];
         for (const [quoi, l] of lignes) {
           const u = [...new Set(l)];
@@ -356,6 +393,65 @@ async function allerRetirer(pg) {
         if (o.erreurs.length) { dire(false, `${onglet} · ${vue} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`); defauts.push({ onglet, vue, quoi: 'erreurs' }); }
         await o.ctx.close().catch(() => {});
       }
+    }
+    // ── V1 « VRAI TÉLÉPHONE » (8 déc., vidéo de l'iPhone de Julien, production) ──
+    // 1) une COPIE d'écran d'une version d'avant (autre disposition) est rangée sur l'appareil ; 2) l'app s'ouvre, les lectures de la
+    // base arrivent en TROIS vagues (le nombre d'alertes change, une rangée s'ajoute). Chaque image est relevée : la place de chaque
+    // titre de bloc et de la ligne d'alerte. Rien ne doit être peint ailleurs qu'à sa place finale (un bloc de la copie qui disparaît,
+    // un bloc qui descend quand une rangée arrive au-dessus = un saut).
+    for (const onglet of (process.env.TELEPHONE === '0' ? [] : String(process.env.TELEPHONE_ONGLETS || 'journee').split(','))) {
+      const contexte = { userAgent: IPHONE.userAgent, deviceScaleFactor: 2 };
+      const o = await P.ouvrir(nav, { W: 390, sombre: true, b: P.base(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 2, contexte,
+        ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
+      const url = `${process.env.BANC_URL || `http://localhost:${P.PORT}`}/?tab=${URL_ONGLET[onglet]}`;
+      // 1re visite : l'app range sa copie de l'écran (4 à 12 s après l'écran montré)
+      await o.pg.goto(url, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
+      const ecranCopie = URL_ONGLET[onglet];
+      let rangee = false;
+      for (let i = 0; i < 30 && !rangee; i++) { await o.pg.waitForTimeout(1000);
+        rangee = await o.pg.evaluate((ec) => new Promise((ok) => { try { const rq = indexedDB.open('vrm-copies-ecrans', 1); rq.onsuccess = () => { try { const t = rq.result.transaction('copies', 'readonly').objectStore('copies').getAll(); t.onsuccess = () => ok((t.result || []).some((c) => c.ecran === ec)); t.onerror = () => ok(false); } catch (_) { ok(false); } }; rq.onerror = () => ok(false); } catch (_) { ok(false); } }), ecranCopie); }
+      // … et cette copie devient celle d'une VERSION D'AVANT : son schéma d'alors (1), un autre build, et une autre disposition (les
+      // blocs d'hier en tête : « À envoyer », « N° à écrire »).
+      const vieillie = rangee && await o.pg.evaluate((ec) => new Promise((ok) => { try { const rq = indexedDB.open('vrm-copies-ecrans', 1); rq.onsuccess = () => { try {
+        const st = rq.result.transaction('copies', 'readwrite').objectStore('copies'); const g = st.getAll();
+        g.onsuccess = () => { const c = (g.result || []).find((x) => x.ecran === ec); if (!c) return ok(false);
+          const hier = '<section class="n-groupe" style="margin:0 16px 12px"><h2 class="n-groupe-titre">À envoyer</h2><div style="height:180px"></div></section><section class="n-groupe" style="margin:0 16px 12px"><h2 class="n-groupe-titre">2 N° à écrire</h2><div style="height:120px"></div></section>';
+          const p = st.put({ ...c, v: 1, build: 'version-d-avant', html: hier + c.html }); p.onsuccess = () => ok(true); p.onerror = () => ok(false); };
+        g.onerror = () => ok(false); } catch (_) { ok(false); } }; rq.onerror = () => ok(false); } catch (_) { ok(false); } }), ecranCopie);
+      if (!vieillie) { dire(false, `${onglet} · 390 · V1 vrai téléphone — la copie de l'écran n'a pas pu être rangée (rien à juger)`); defauts.push({ onglet, vue: '390', quoi: 'V1T' }); await o.ctx.close().catch(() => {}); continue; }
+      // 2e ouverture : chaque image relevée, la base en trois vagues
+      await o.pg.addInitScript(() => {
+        const F = window.__v1t = [];
+        const cle = (e) => e.hasAttribute('data-alertes-ouvrir') ? 'alerte' : (e.getAttribute('data-v2-bloc') ? 'bloc:' + e.getAttribute('data-v2-bloc') : 'titre:' + String(e.textContent || '').replace(/\s+/g, ' ').replace(/\d+/g, '#').trim().slice(0, 40));
+        const releve = () => {
+          const m = document.querySelector('.vrm-main'); const out = {};
+          if (m) for (const e of m.querySelectorAll('[data-alertes-ouvrir], [data-v2-bloc], h2, h3, .n-groupe-titre, .n-tuiles-titre, .n-carte-titre')) {
+            const r = e.getBoundingClientRect(); if (r.height < 1 || r.width < 1 || r.top > innerHeight) continue;
+            let cache = false; for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const s = getComputedStyle(x); if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) { cache = true; break; } } if (cache) continue;
+            const k = cle(e); if (!(k in out)) out[k] = Math.round(r.top); }
+          const j = JSON.stringify(out); if (!F.length || F[F.length - 1].j !== j) F.push({ t: Math.round(performance.now()), j, o: out });
+          if (!window.__v1tFin) requestAnimationFrame(releve);
+        };
+        requestAnimationFrame(releve);
+      });
+      const tenues = []; let vague = 0;
+      await o.pg.route('**/rest/v1/app_data**', async (route) => { if (vague >= 3) return route.fallback(); await new Promise((r) => tenues.push(r)); return route.fallback(); });
+      await o.pg.goto(url, { waitUntil: 'domcontentloaded' });
+      for (vague = 1; vague <= 3; vague++) { await o.pg.waitForTimeout(1500); const l = tenues.splice(0); for (const r of l) r(); }
+      await P.pret(o.pg); await o.pg.waitForTimeout(5000);
+      const F = await o.pg.evaluate(() => { window.__v1tFin = true; return window.__v1t; });
+      const fin = F.length ? F[F.length - 1].o : {};
+      juges++;
+      const sauts = [];
+      for (const f of F) for (const [k, y] of Object.entries(f.o)) {
+        if (!(k in fin)) sauts.push(`« ${k} » peint à ${y} px puis disparu (@${f.t} ms)`);
+        else if (Math.abs(fin[k] - y) > 1) sauts.push(`« ${k} » à ${y} px puis ${fin[k]} px (@${f.t} ms)`);
+      }
+      const u = [...new Set(sauts.map((x) => x.replace(/ \(@\d+ ms\)$/, '')))];
+      dire(!u.length, `${onglet} · 390 · V1 vrai téléphone (copie d'avant + 3 vagues)${u.length ? ' — ' + u.slice(0, 5).join(' ; ') + (u.length > 5 ? ` (+${u.length - 5})` : '') : ` (${F.length} images)`}`);
+      if (u.length) defauts.push({ onglet, vue: '390', quoi: 'V1T', n: u.length });
+      if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-390-telephone-fin.png`) }).catch(() => {});
+      await o.ctx.close().catch(() => {});
     }
   } finally { await nav.close(); P.srv.close(); }
   console.log(`\n${defauts.length ? '❌' : '✅'} onglets v3 : ${juges} écrans jugés, ${defauts.length} défaut(s)${estWebkit ? ' (WebKit, iPhone 13)' : ' (Chromium, iPhone 13 émulé, encoche 47/34)'}`);

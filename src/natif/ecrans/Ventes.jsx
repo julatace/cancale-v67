@@ -179,7 +179,7 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', poi
     <Rangee
       vignette={vignette(r, Photo, 56)}
       titre={r.titre} lignes={2} valeur={prixRangee(r)} valeurForte
-      plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.num} numDouble={r.numDouble} taille={tailleSeule(r)} morceaux={morceauxEnv} transporteur={transporteurDe(r)}/>}
+      plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.num} numDouble={r.numDouble} enAttente={r.numPasSu} taille={tailleSeule(r)} morceaux={morceauxEnv} transporteur={transporteurDe(r)}/>}
       // (2 déc., lot ventes-relier-achat — Julien : « On ne doit pas avoir le bouton Relier à l'annonce : c'est plutôt RELIER UN ACHAT »)
       // Le geste de la rangée : « Relier un achat » (ouvre « Relier achats et ventes » sur CETTE vente), « ✓ Relié » en vert une fois
       // relié (le toucher montre l'achat, « Délier » confirmé). Plus de « Relier à l'annonce » ni de « Délier » isolé sous la rangée.
@@ -207,7 +207,9 @@ function RangeeV3Vente({ r, Photo, onOuvrir, route = false }) {
       {...(r.site && r.site !== 'vinted' ? { 'data-vl-sans-num': r.site } : { 'data-vl-attente-vinted': '' })}>{tr('vn.numAPoser')}</b> : null;
   return (
     <LigneListe image={vignette(r, Photo, 48)} titre={r.titre} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
-      sous={<>{num}<span className="n-v3-sous-texte">{joint(ech, tC, sansBordereau(r) ? tr('vt.sansBordMeta') : '')}</span></>}
+      // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
+      // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
+      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{num}<span className="n-v3-sous-texte">{joint(ech, tC, sansBordereau(r) ? tr('vt.sansBordMeta') : '')}</span></span>}
       className="n-vt-rang"
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
@@ -483,6 +485,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const ordinateur = useOrdinateur();
   // Combien « À régler » en a pour Ventes : la MÊME publication et la même règle que le bloc (src/designV2/aRegler.js `groupesDe`).
   const pubRegler = useARegler();
+  // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La ligne « À régler et retours » arrivait APRÈS la liste et la
+  // poussait de 74 px (« À régler » est publié par Aujourd'hui, parfois des secondes plus tard) : tant que ce n'est pas publié, la
+  // ligne est LÀ (sans nombre — rien n'est inventé), et elle ne part que si tout s'avère à zéro.
+  const reglerPasSu = pubRegler == null;
   const nRegler = React.useMemo(() => { try { return pubRegler && pubRegler.groupes ? groupesDe('ventes', pubRegler.groupes, { completer: atelierCompleter() }).length : 0; } catch (_) { return 0; } }, [pubRegler]);
   const presseRegler = React.useMemo(() => { try { return !!(pubRegler && pubRegler.groupes && groupesDe('ventes', pubRegler.groupes, { completer: atelierCompleter() }).some((x) => x.ambre)); } catch (_) { return false; } }, [pubRegler]);
   const E = m.envoyer, R = m.route;

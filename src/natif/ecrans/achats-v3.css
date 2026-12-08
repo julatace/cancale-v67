@@ -131,8 +131,6 @@
 /* La rangée des plateformes à l'ordinateur : « Photos · Liste » à son bout. */
 :root body [data-achats-barre-fin] { display: flex !important; align-items: center !important; gap: 8px !important; }
 :root body [data-achats-barre-fin] > .n-fsc { flex: 1 1 auto !important; min-width: 0 !important; }
-:root body [data-achats-barre-fin] > .av3-vue { flex: none !important; width: auto !important; margin: 0 !important; }
-:root body [data-achats-barre-fin] > .av3-vue .n-v3-capsule-choix { flex: none !important; padding: 0 14px !important; }
 /* La barre « Points relais » d'hier ne se pose plus sur Achats (téléphone et ordinateur) : « ⋯ » l'ouvre. */
 :root body .vrm-achats[data-achats-v3] [data-achats-pr-v3][data-achats-pr="ferme"] { display: none !important; }
 }

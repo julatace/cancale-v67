@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (8 déc., Julien : « Je ne dois avoir aucun ancien design ») Messages, Paramètres, Argent et les codes d'Achats au dessin v3.
   { id: 'v3-derniers-ecrans', date: '2026-12-08', titre: 'Messages et Paramètres au même dessin', phrase: 'Titre dans la barre, pilules, code de retrait net.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (8 déc., ext. 5.583 messageriepage / ecranfin / seriefiable / commandesfrais) Julien : « l'écran qui bloque doit partir », « comme Vintex ».
+  { id: 'ext-5583-fiable', date: '2026-12-08', titre: 'Extension : écran libéré, envois plus sûrs', phrase: 'L’écran part à la fin ; reste et heure de fin affichés.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « mets aussi les annulés avec ceux qui n'ont pas été récupérés ») Un bloc pour l'argent qui revient.
   { id: 'achats-annules-retours', date: '2026-12-08', titre: 'Annulés et retours, un seul bloc', phrase: 'Annulés et colis repartis, avec leur remboursement.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « vas-y applique ça ») Achats : compteurs, colis par point, code en plaque, Argent à revenir en bas.

@@ -106,6 +106,8 @@
   html:root[data-theme="dark"] body .vrm-operations[data-ops-dark=true] :is(button, .ops-recherche input, .ops-champ input, .ops-champ select, .ops-champ textarea, .ops-suivi select) { background: #2E2E35 !important; }
 }
 
+  /* (8 déc.) La plaque N° d'une photo posée À PLAT dans la v3 (jeu.css la penchait de 4°) : aucune transformation laissée (onglets-v3 V6), au téléphone ET à l'ordinateur. */
+  :root body .vrm-main:not([data-espace="autres"]) .n-tuile-paire > .n-etiq { transform: none !important; }
 /* ── La pilule (32 dessinés, contour 1 px, 13 px, l'active pleine d'encre) ── */
 :root body .n-v3-pilule, :root body .n-contour {
   appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important;
@@ -178,6 +180,9 @@
   border: 0 !important; border-radius: 11px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-gris) !important;
   font: 400 12px/15px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
 :root body .n-v3-compteur-n { font: 700 18px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; letter-spacing: -.2px !important; }
+/* (8 déc., « rien ne bouge ») « — » (pas encore lu) et « 0 » tiennent la MÊME boîte : le compteur ne rétrécit plus à l'arrivée du nombre
+   (à l'ordinateur, les compteurs voisins et la recherche glissaient de 5 px). Un nombre plus long l'élargit (une vraie donnée). */
+:root body .n-v3-compteur-n { display: inline-block !important; min-width: 1.15em !important; }
 :root body .n-v3-compteur-l { overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
 :root body .n-v3-compteur[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
 :root body .n-v3-compteur[aria-checked="true"] .n-v3-compteur-n { color: var(--n-v3-sur-actif) !important; }
@@ -200,6 +205,8 @@
 /* (8 déc., CI) 44 au doigt MESURÉS sur le bouton : 6 px transparents dessus et dessous, le plein peint dans les 32 du milieu */
 :root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix::after { content: none !important; }
 :root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .n-segmente.vrm-cp-regles[data-v3-forme="capsule"] { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; height: auto !important; min-height: 0 !important; row-gap: 3px !important; border-radius: 22px !important; }   /* (8 déc., CI) la règle du prix mini : 5 cases sur deux lignes, dans leur boîte */
+:root body .n-segmente.vrm-cp-regles[data-v3-forme="capsule"] > .n-segmente-choix { margin: 0 !important; border-width: 0 !important; height: 44px !important; min-height: 44px !important; }
 :root body .n-segmente[data-v3-forme] > .n-segmente-choix :is(.n-segmente-libelle, .n-segmente-n) { color: inherit !important; }   /* (8 déc., CI) l'actif : son texte, jamais l'encre d'un autre calque (1,01:1) */
 :root body .n-segmente[data-v3-forme] .n-segmente-n { font-style: normal !important; opacity: .8 !important; font-size: 12px !important; font-weight: 400 !important; font-variant-numeric: tabular-nums !important; }
 :root body .n-segmente[data-v3-forme="pilules"] {
@@ -599,8 +606,38 @@
 :root body .n-v3-entete-action.n-ad-tete-v3 { margin-right: -6px !important; }
 :root body .n-v3-entete-action.n-ad-tete-v3 > .n-v3-pilule.n-v3-rond { margin-right: 0 !important; }
 /* (8 déc., CI — « rien ne bouge ») Annonces · téléphone : la rangée d'attente a la hauteur de la vraie (pilules de 44 au doigt). */
-:root body .n-eg-tete[data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 6px 0 !important; }
+:root body [data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 6px 0 !important; }   /* (8 déc.) la pilule dessinée à 32 dans sa case de 44 : l’attente a la hauteur de la vraie rangée (Annonces, Ventes) */
+/* (8 déc., maquette v3 — Aujourd'hui au téléphone) « Dernières ventes » : QUATRE photos carrées, la rangée réservée dès la première
+   image (une case vide garde sa place) ; le porte-monnaie et les tuiles ont leur hauteur finale (« — » tant que rien n'est lu). */
+@media (max-width: 759px) {
+  :root body [data-v3-journee] .n-v3-photos4 { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; }
+  :root body [data-v3-journee] .n-v3-photo4 { position: relative !important; display: block !important; aspect-ratio: 1 / 1 !important; width: 100% !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
+    border-radius: 14px !important; overflow: hidden !important; background: var(--n-v3-plaque) !important; box-shadow: var(--n-v3-relief) !important; min-height: 44px !important; }
+  :root body [data-v3-journee] .n-v3-photo4 .n-tuile-paire { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0 !important; }
+  :root body [data-v3-journee] .n-v3-photo4 .n-tuile-paire img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+  :root body [data-v3-journee] .n-v3-photo4-vide { opacity: .5 !important; }
+  :root body [data-v3-journee] .n-tuile-graphe-place { display: block !important; height: 20px !important; }
+  /* l'écart de la maquette : 32 px de la ligne d'alerte au porte-monnaie ; 16 du titre « Dernières ventes » aux photos */
+  :root body .vrm-main [data-v3-journee] :is([data-v2-bloc="portemonnaie"], [data-v2-bloc-attente="portemonnaie"]) { margin-top: -12px !important; }
+  :root body .vrm-main [data-v3-journee] [data-v3-photos] .n-carte-corps.n-carte-corps.n-carte-corps { margin-top: -14px !important; }
+  /* le trait de la maquette sous le chiffre (Vendu, Ventes, Brut), centré, à la place de la ligne du détail */
+  :root body .vrm-main [data-v3-journee] .n-tuile-detail { display: block !important; align-self: stretch !important; width: 100% !important; min-height: 15px !important; }
+  :root body .vrm-main [data-v3-journee] .n-cc-sous { min-height: 15px !important; height: auto !important; max-height: 15px !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important; }
+  :root body .vrm-main [data-v3-journee] .n-v3-trait { display: block !important; width: 50% !important; height: 2px !important; margin: 7px auto 6px !important; border-radius: 1px !important; background: var(--n-v3-barre-trace) !important; max-width: 84px !important; }
+  :root body .vrm-main [data-v3-journee] :is(.n-tuile, .n-cc) { min-height: 0 !important; height: auto !important; padding: 16px 14px !important; }
+  :root body .vrm-main [data-v3-journee] [data-v3-photos] .n-carte-corps.n-carte-corps.n-carte-corps { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; }
 }
+/* (8 déc., V13 — coordinateur : « Argent 390 sombre, 140 000 px² de l'ancienne ardoise bleutée ») Au téléphone, la nuit, les jetons de
+   surface d'AVANT (#2E3339, #383E45 : l'ardoise bleutée) sont rendus dans les gris de la v3 pour tout ce que porte l'écran — une carte,
+   une rangée, un bouton dessinés sur `--n-carte` ou `--p-carte` prennent la surface v3 sans règle par écran. Banc onglets-v3 V13. */
+@media (max-width: 759px) {
+  :root[data-theme="dark"] body .vrm-main, :root[data-theme="dark"] body .n-onglets, :root[data-theme="dark"] body .n-feuille {
+    --n-carte: #232327 !important; --n-carte-2: #2C2C32 !important; --n-bord: #34343B !important; --n-trait: #2E2E34 !important;
+    --p-carte: #232327 !important; --p-case: #2C2C32 !important; --fu-carte: #232327 !important; --fu-case: #2C2C32 !important;
+    --g-champ-fond: #2C2C32 !important; --n-curseur: #3A3A41 !important; --c3-capsule: rgb(35 35 39 / .94) !important; }
+}
+}
+
 @layer vrm-v3 {
 /* (8 déc., « aucun ancien design » — Julien) PARAMÈTRES au téléphone : le titre de la page est DANS la barre du haut (la tête v3, son
    rond de retour à gauche) ; le grand titre d'avant posé sous la barre se tait (lu par le lecteur d'écran : le h1 caché reste). */
