@@ -19,7 +19,8 @@
 // le compte et l'aide.
 import React from 'react';
 import { tr, date as dateLangue } from '../../i18n/index.js';
-import { Pilule, PiluleMenu, IconeV3, ListeGroupee, LigneListe, LigneAlerte, Compteurs, Capsule } from '../v3.jsx';
+import { Pilule, PiluleMenu, IconeV3, ListeGroupee, LigneListe, LigneAlerte, Compteurs, Capsule, Tuiles, Tuile, EnteteListe, RangeePilules } from '../v3.jsx';
+import { ouvrirRetrouver } from '../../retrouverColis.js';
 import { poserVueAchats } from '../../achats/vitrineRetraits.js';
 import { mentionVerif } from '../../retraitsVue.js';
 import { nomPlateforme } from '../../plateformes.js';
@@ -87,7 +88,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
 // « Photos · Liste » à l'ordinateur : la capsule au bout de la rangée des plateformes (posée par la coque).
 export { VueAchatsCapsule } from './VueAchatsCapsule.jsx';
 
-export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, vintedVu, groupesPoints, aRetirer, lignes, nomTransp, nomPoint, Logo,
+export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nArrive = 0, estArrive = () => false, gestes = {}, vintedVu, groupesPoints, aRetirer, lignes, nomTransp, nomPoint, Logo,
   Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, rembourses = null, retirer = null }) {
   const [choix, setChoix] = React.useState('');   // '' : la première case qui a quelque chose
   const [voir, setVoir] = React.useState(PAR_PAGE);
@@ -215,12 +216,113 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, vi
       </div>
     </section>
   );
+  return <AchatsV3Tel {...{ vus, trouve, trier, liste, plus, vide, nRoute, nArrive, estArrive, nRet, gestes, points, verif, verifOuvert, setVerifOuvert, ligneDe,
+    nomTransp, Photo, retirer, sousPoint, argentN, rembourses, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix, choisir }}/>;
+}
+
+// ── LE TÉLÉPHONE, EXACTEMENT LA MAQUETTE v3 (8 déc., Julien : « Achats + À retirer exactement comme la maquette ») ──────────────
+// De haut en bas : (la coque) le titre et Scanner · + · Messages, les plateformes ; PUIS ici : trois tuiles En route · À retirer ·
+// Arrivés (« À retirer » cerclée quand un colis attend : la toucher ouvre la page « À retirer ») ; Action ⌄ · Récents ⌄ · filtre · ⋯ ;
+// « En route · N » (ou « Arrivés · N ») et ses rangées ; puis « Relier achats et ventes » et « Points relais ». Le reste d'Achats
+// (hors plateforme, sources, carnet, recherche, reçus…) est derrière « ⋯ » (la feuille d'Achats). Mêmes nombres que la vitrine.
+// LA PAGE « À RETIRER » : le titre devient « À retirer » ; l'alerte « N colis à vérifier » ; par point (nom · ville), une carte par
+// colis — le QR FOURNI (jamais fabriqué), le code en grand, transporteur · limite, et la coche « Retiré » ; « Scanner un code ».
+function AchatsV3Tel({ vus, trouve, trier, liste, plus, vide, nRoute, nArrive, estArrive, nRet, gestes, points, verif, verifOuvert, setVerifOuvert, ligneDe,
+  nomTransp, Photo, retirer, sousPoint, argentN, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix, choisir }) {
+  const [filtre, setFiltre] = React.useState(false);
+  const page = choix === 'retirer' ? 'retirer' : choix === 'arrive' ? 'arrive' : 'route';
+  // Le titre de la tête : « À retirer » sur sa page, « Achats » sinon (src/App.jsx `vrm:titre-v3`).
+  React.useEffect(() => {
+    try { window.dispatchEvent(new CustomEvent('vrm:titre-v3', { detail: page === 'retirer' ? { tab: 'achats', titre: tr('av.p.retirer') } : null })); } catch (_) {}
+  }, [page]);
+  React.useEffect(() => () => { try { window.dispatchEvent(new CustomEvent('vrm:titre-v3', { detail: null })); } catch (_) {} }, []);
+  // Un drapeau sur la racine (pas de `:has()` non-sujet, scripts/audit-has-non-sujet.cjs) : la page « À retirer » de la maquette
+  // n'a pas la rangée des plateformes (achats-v3.css).
+  React.useEffect(() => {
+    try { document.documentElement.setAttribute('data-vrm-av3-page', page); } catch (_) {}
+    return () => { try { document.documentElement.removeAttribute('data-vrm-av3-page'); } catch (_) {} };
+  }, [page]);
+  const g = gestes || {};
+
+  if (page === 'retirer') {
+    return (
+      <section className="av3 av3-tel av3-page-retirer" {...attrsSection} data-av3-page="retirer">
+        {verif.length ? <LigneAlerte icone={<IconeV3 nom="colis"/>} texte={tr('av.aVerifier', { n: verif.length })} lien={verifOuvert ? '' : 'voir'} className="av3-verif"
+          onClick={() => setVerifOuvert((v) => !v)} attrs={{ 'data-av-verif': String(verif.length), 'aria-expanded': verifOuvert ? 'true' : 'false' }}/> : null}
+        {points.map(({ g: gp, l, nom }) => (l.length ? (
+          <div key={gp.cle} className="av3-groupe" data-av-point={gp.cle} data-av-point-nom={nom}>
+            <EnteteListe titre={[nom, sousPoint(gp)].filter(Boolean).join(' · ')}/>
+            {l.map((c) => <CarteCode key={c.cle} c={c} l={ligneDe(c)} nomTransp={nomTransp} retirer={retirer}/>)}
+          </div>
+        ) : null))}
+        {!points.some((p) => p.l.length) && !verif.length ? vide('av3.rienRetirer') : null}
+        <RangeePilules className="av3-retirer-gestes">
+          <Pilule icone={<IconeV3 nom="scan" taille={16}/>} onClick={() => ouvrirRetrouver('achats')} attrs={{ 'data-av3-scanner': '' }}>{tr('v3.ach.scanner')}</Pilule>
+        </RangeePilules>
+      </section>
+    );
+  }
+
+  const l = trier(vus.filter((t) => (page === 'arrive' ? estArrive(t) : (t.cat === 'route' || t.cat === 'confirmer')) && trouve(t)));
+  const actions = [
+    g.onRelier ? { cle: 'relier', libelle: tr('glisser.entree') } : null,
+    g.onCalculette ? { cle: 'calculette', libelle: tr('achats.calculette') } : null,
+    g.onAjouter ? { cle: 'ajouter', libelle: tr('av3.ajouterAchat') } : null,
+    g.onListe ? { cle: 'liste', libelle: tr('v3.ach.liste') } : null,
+  ].filter(Boolean);
+  const faire = (k) => { const f = { relier: g.onRelier, calculette: g.onCalculette, ajouter: g.onAjouter, liste: g.onListe }[k]; if (f) f(); };
+  const plusDActions = () => { try { const b = document.querySelector('[data-ach-plus]'); if (b) b.click(); } catch (_) {} };
+  const tuile = (cle, libelle, n, attrs) => (
+    <Tuile libelle={libelle} valeur={n == null ? null : String(n)} onClick={() => choisir(cle)}
+      actif={cle === 'retirer' ? !!nRet : undefined}
+      attrs={{ ...(cle === 'retirer' ? {} : { 'aria-pressed': page === cle ? 'true' : 'false' }), 'data-av3-tuile': cle, ...attrs }}/>
+  );
   return (
-    <section className="av3" {...attrsSection}>
-      {outils}
-      {listeVue}
-      {rembourses}
-      {argentN ? <div className="av3-bas">{argentN}</div> : null}
+    <section className="av3 av3-tel" {...attrsSection} data-av3-page={page}>
+      <Tuiles colonnes={3} className="av3-tuiles">
+        {tuile('route', tr('av.p.route'), nRoute, { 'data-av-pastille': 'route', 'data-av-n': String(nRoute) })}
+        {tuile('retirer', tr('av.p.retirer'), nRet, { 'data-av-pastille': 'retirer', 'data-av-n': nRet == null ? '' : String(nRet), 'data-v3-achats': 'retirer' })}
+        {tuile('arrive', tr('av3.arrives'), nArrive, { 'data-av-pastille': 'arrive', 'data-av-n': String(nArrive) })}
+      </Tuiles>
+      <RangeePilules className="av3-outils-tel" attrs={{ 'data-av3-outils': '' }}>
+        {actions.length ? <PiluleMenu icone={<IconeV3 nom="action" taille={16}/>} libelle={tr('v3.ach.action')} options={actions} valeur="" onChoisir={faire} attrs={{ 'data-av3-action': '' }}/> : null}
+        <PiluleMenu icone={<IconeV3 nom="tri" taille={16}/>} libelle={tri === 'recent' ? tr('v3.ach.recents') : (optionsTri.find((o) => o.cle === tri) || {}).libelle} valeur={tri}
+          options={optionsTri.map((o) => (o.cle === 'recent' ? { ...o, libelle: tr('v3.ach.recents') } : o))} onChoisir={setTri} attrs={{ 'data-av-tri': tri }}/>
+        <Pilule rond presse={filtre} icone={<IconeV3 nom="filtre" taille={16}/>} libelle={tr('av3.filtrer')} onClick={() => { if (filtre) setQ(''); setFiltre((v) => !v); }} attrs={{ 'data-av3-filtre': filtre ? '1' : '0' }}/>
+        <Pilule rond icone={<IconeV3 nom="points" taille={16}/>} libelle={tr('ach.plus.bouton')} onClick={plusDActions} attrs={{ 'data-av3-plus': '' }}/>
+      </RangeePilules>
+      {filtre || q ? <div className="av3-outils">{recherche}</div> : null}
+      <EnteteListe titre={(page === 'arrive' ? tr('av3.arrives') : tr('av.p.route')) + ' · ' + l.length}/>
+      {l.length ? <>{liste(l, page)}{plus(l.length)}</> : vide(page === 'arrive' ? 'av3.rienArrive' : 'av3.rienRoute')}
+      {argentN}
+      <ListeGroupee plate className="av3-portes">
+        {g.onRelier ? <LigneListe icone={<IconeV3 nom="lien"/>} titre={tr('glisser.entree')} fin="chevron" onClick={g.onRelier} attrs={{ 'data-av3-relier': '' }}/> : null}
+        {g.onPoints ? <LigneListe icone={<IconeV3 nom="epingle"/>} titre={tr('pr.titre')} fin="chevron" onClick={g.onPoints} attrs={{ 'data-av3-points': '' }}/> : null}
+      </ListeGroupee>
     </section>
+  );
+}
+
+// La carte d'un colis à retirer (page « À retirer ») : le QR fourni (sinon l'icône du code), le code en grand, « transporteur · limite »
+// (ou SA raison « à vérifier »), et la coche ronde « Retiré » (annulable, le geste du comptoir). Rien d'autre ne se touche.
+function CarteCode({ c, l, nomTransp, retirer }) {
+  const [qrKo, setQrKo] = React.useState(false);
+  const transp = (c.x && c.x.transporteur && c.x.transporteur !== 'autre' ? c.x.transporteur : '') || (c.p && (c.p.transporteurs || [])[0]) || '';
+  const nomT = transp ? nomTransp(transp) : '';
+  const raison = c.compte ? '' : (mentionVerif(c.x) || 'autre');
+  const quand = !c.compte ? tr(MENTION_VERIF[raison] || MENTION_VERIF.autre) : c.limite ? tr('av3.jusquau', { date: jourCourt(c.limite) }) : tr('av.etat.auPoint');
+  const code = codeLisible(c.code);
+  const qr = c.qr && !qrKo ? <img src={c.qr} alt={tr('av3.qr')} decoding="async" onError={() => setQrKo(true)}/> : <IconeV3 nom="scan" taille={28}/>;
+  const titre = (l && l.titre) || c.titre || '';
+  return (
+    <div className="av3-code-carte" data-av-rangee={c.cle} data-av-rangee-code={c.code || ''} data-av-rangee-tx={c.tx || ''} data-av-compte={c.compte ? '1' : '0'}>
+      <span className="av3-code-qr" data-av-qr={c.qr && !qrKo ? '' : undefined}>{qr}</span>
+      <span className="av3-code-textes">
+        <span className="av3-code-n" data-av-code={c.code || ''}>{code || '—'}</span>
+        <span className="av3-code-sous">{[nomT, quand].filter(Boolean).join(' · ')}</span>
+        {titre ? <span className="av3-code-titre">{titre}</span> : null}
+      </span>
+      {retirer && c.compte ? <Pilule rond icone={<IconeV3 nom="coche" taille={18}/>} libelle={tr('retraits.g.retire') + (code ? ' · ' + code : '')} onClick={() => retirer(c)} className="av3-code-coche" attrs={{ 'data-av-retire': c.cle }}/> : null}
+    </div>
   );
 }

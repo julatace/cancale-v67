@@ -111,7 +111,10 @@ function inventaire() {
   for (const e of zone.querySelectorAll(TUILE)) { if (!vis(e) || (e.parentElement && e.parentElement.closest(TUILE))) continue;
     const l = e.querySelector('.n-tuile-libelle, .n-v3-tuile-libelle, .n-cc-tete, .n-cc-libelle'); out.tuiles.push(propre(l ? l.innerText : e.innerText.split('\n')[0])); }
   for (const e of zone.querySelectorAll(PHOTO)) { if (vis(e) && !e.matches('[aria-hidden="true"]')) out.photos++; }
-  for (const e of zone.querySelectorAll(SEL_B)) { if (!vis(e) || e.closest(TUILE) || e.closest(PHOTO)) continue; if (e.parentElement && e.parentElement.closest(SEL_B)) continue;
+  // (8 déc. soir) La pilule à menu (« Action ⌄ », « Récents ⌄ ») : son <select> natif est transparent (opacity 0) et couvre la
+  // pilule — c'est LA PILULE qu'on voit ; elle doit l'être (src/natif/v3.jsx `PiluleMenu`).
+  const vu = (e) => vis(e.matches('select.n-v3-pilule-choix') ? (e.closest('.n-v3-pilule-menu') || e) : e);
+  for (const e of zone.querySelectorAll(SEL_B)) { if (!vu(e) || e.closest(TUILE) || e.closest(PHOTO)) continue; if (e.parentElement && e.parentElement.closest(SEL_B)) continue;
     out.boutons.push(propre(nom(e)) || '∅'); }
   for (const e of zone.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"], .n-groupe-titre')) { if (!vis(e) || e.closest(TUILE)) continue; if (e.parentElement && e.parentElement.closest('h1,h2,h3,h4,h5,h6,[role="heading"],.n-groupe-titre')) continue;
     const t = propre(e.innerText || e.textContent); if (t) out.titres.push(t); }

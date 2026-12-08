@@ -64,7 +64,8 @@ function etatLigne(l, cat) {
 // lignes : les lignes d'achat de l'écran (src/ecrans/Comptabilite.jsx, `lignesP`) ; aRelier : Set des n° de transaction « à relier ».
 // argent({ ordi }) : le bloc « Annulés et retours » (src/natif/ecrans/AnnulesRetours.jsx, 8 déc. : il remplace la carte « Argent à
 // revenir » et le lien des remboursés) — rendu par l'écran, posé ici à SA place ; txHors : les n° de ses achats (ni à retirer ni en route).
-export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false, argent = null, rembourses = null, txHors = null }) {
+export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false, argent = null, rembourses = null, txHors = null,
+  onRelier = null, onCalculette = null, onAjouter = null, onListe = null, onPoints = null }) {
   // L'écran Achats attend sa « carte » (src/App.jsx `ESSENTIELS_ECRAN.achats`) : c'était la carte de chiffres ; en vitrine, c'est la
   // ligne du mois. Sans ce signal, l'attente gardait la copie de l'écran par-dessus le titre (vu au banc achats-vitrine).
   useEssentiel('carte', mois ? true : undefined);
@@ -127,6 +128,10 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   const duSite = (t) => voitSite(sitesC, t.site || 'vinted') && voitCompte(comptesC, t);
   const nRoute = tuiles.filter((t) => duSite(t) && (t.cat === 'route' || t.cat === 'confirmer')).length;
   const nRelier = tuiles.filter((t) => duSite(t) && t.cat === 'relier').length;
+  // (8 déc., maquette v3) « Arrivés » : les achats Vinted dont la LIGNE dit « arrivé » (son statut lu, jamais deviné) ; les autres sites
+  // ne disent pas l'arrivée de la même façon : ils n'y entrent pas (rien n'est compté sans preuve).
+  const estArrive = (t) => t.cat === 'autre' && !!t.ligne && t.ligne.statut === 'arrive';
+  const nArrive = tuiles.filter((t) => duSite(t) && estArrive(t)).length;
 
   const ouvrirGuichet = (c) => setGuichet({ p: c.p, depart: c.cle });
   const toucher = (t) => (t.colis || (t.ligne && onOuvrir) ? () => { if (t.colis) ouvrirGuichet(t.colis); else onOuvrir(t.ligne); } : null);
@@ -140,7 +145,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // sur les MÊMES nombres et les mêmes listes. La ligne « {Mois} · … » n'est plus sur Achats (elle vit dans Argent : jamais « 0 € »
   // pour une valeur inconnue) ; la grille de tuiles laisse la place aux rangées (le tableau reste derrière « Liste »).
   return (<>
-    <AchatsV3 tuiles={tuiles} duSite={duSite} nRoute={nRoute} nRelier={nRelier} nRetirer={vintedVu ? nRetirer : null} vintedVu={vintedVu} groupesPoints={groupesPoints} aRetirer={aRetirer}
+    <AchatsV3 tuiles={tuiles} duSite={duSite} nRoute={nRoute} nRelier={nRelier} nArrive={nArrive} estArrive={estArrive} gestes={{ onRelier, onCalculette, onAjouter, onListe, onPoints }} nRetirer={vintedVu ? nRetirer : null} vintedVu={vintedVu} groupesPoints={groupesPoints} aRetirer={aRetirer}
       lignes={lignes} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
       q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} rembourses={rembourses}
       retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null}/>

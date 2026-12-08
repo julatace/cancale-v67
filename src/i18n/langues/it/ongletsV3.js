@@ -48,5 +48,11 @@ export default {
   "av3.ar.pourquoi": "Gli acquisti annullati e i pacchi non ritirati, tornati al venditore. Vinted rimborsa un ordine annullato; un pacco tornato è rimborsato al suo rientro (e-mail «… è stato rimborsato»).",
   "av3.ar.manque": "Il totale conta ciò che è letto: {manque}.",
   "av3.ar.passu": "Rimborsi non ancora letti: l’importo non è noto.",
-  "v3.ventes.prochaine": "Prossima scadenza"
+  "v3.ventes.prochaine": "Prossima scadenza",
+  "av3.arrives": "Arrivati",
+  "av3.sources": "Le tue fonti migliori",
+  "av3.pourAcheter": "Rubrica venditori e lista di ricerca",
+  "av3.filtrer": "Filtra",
+  "av3.ajouterAchat": "Aggiungi un acquisto",
+  "av3.rienArrive": "Niente arrivato."
 };

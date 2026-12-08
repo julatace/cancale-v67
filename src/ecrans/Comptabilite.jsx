@@ -8484,6 +8484,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (4 déc., chantier A2 — refonte Achats, Julien : « Le c est bien ») La vitrine d'Achats (src/natif/ecrans/AchatsVitrine.jsx) est l'écran
   // par défaut ; « Tableau détaillé » ramène le tableau d'avant sur CET appareil (src/achats/vitrineRetraits.js).
   const [vitrineAchats, setVitrineAchats] = useState(vueAchatsVitrine);
+  // (8 déc. soir, maquette v3 d'Achats) Au téléphone, ce qu'Achats a sous la liste (hors plateforme, sources, carnet et liste de
+  // recherche, reçus par e-mail) s'ouvre en FEUILLE depuis « ⋯ » (src/App.jsx, `data-av3-section`) : la liste et ses deux portes d'abord.
+  const [achatsSecV3, setAchatsSecV3] = useState('');
+  useEffect(() => { const f = (e) => setAchatsSecV3(String((e && e.detail) || '')); window.addEventListener('vrm:achats-section', f); return () => window.removeEventListener('vrm:achats-section', f); }, []);
+  const secV3 = (cle, titre, bloc) => {
+    if (!(vitrineAchats && !modeRetraits && !ordiAchats)) return bloc;
+    if (achatsSecV3 !== cle || !bloc) return null;
+    return <SheetShell titre={titre} onClose={() => setAchatsSecV3('')} maxWidth={620} data-av3-feuille={cle}>{bloc}</SheetShell>;
+  };
   // (8 déc.) En vitrine, les blocs d'APRÈS la liste attendent la liste posée (achats lus ET colis à retirer publiés) : rien ne bouge.
   const vitrineMontee = useVitrineMontee();
   useEffect(() => { const f = () => setVitrineAchats(vueAchatsVitrine()); window.addEventListener('vrm:achats-vue', f); return () => window.removeEventListener('vrm:achats-vue', f); }, []);
@@ -28634,7 +28643,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (14 nov., refonte Achats — AJOUT 3 de Julien : « la liste d'abord ») « Achetés, pas en ligne » et « Achats hors
             plateforme » (avec « + Ajouter ») passent SOUS la liste : les mêmes blocs, les mêmes gestes, la liste arrive
             sur le premier écran. */}
-        <div className="vrm-achats-apres-liste" data-achats-apres-liste="" hidden={!apresListePret || undefined}>
+        {/* (8 déc. soir) Hors du bloc : il s'ouvre en feuille au téléphone v3, ces deux feuilles restent montées. */}
+        {curSub === 'achats' && feuillePasEnLigne ? (
+          <SheetShell titre={tr('pasEnLigne.titre')} sousTitre={tr('pasEnLigne.sousTitre')} onClose={() => setFeuillePasEnLigne(false)} maxWidth={620} data-feuille-pas-en-ligne="">
+            {detailPasEnLigne}
+          </SheetShell>
+        ) : null}
+        {curSub === 'achats' ? feuilleCreerPel : null}
+        {secV3('hors', tr('achats.achatsHorsPlateforme'), <div className="vrm-achats-apres-liste" data-achats-apres-liste="" hidden={!apresListePret || undefined}>
         {/* (11 nov., lot pas-en-ligne) « Achetés, pas en ligne » : l'entrée de la liste sur l'écran Achats,
             seulement quand il y a quelque chose (prouvé ou à confirmer). Le nombre écrit est le PROUVÉ. */}
         {!modeRetraits && pasEnLigneJ && (pasEnLigneJ.liste.length || pasEnLigneJ.aConfirmer.length) ? (
@@ -28646,12 +28662,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             <span data-pel-entree-nombre="" style={{ fontSize: 13, color: C.muted, whiteSpace: 'nowrap' }}>{texteNombrePasEnLigne(pasEnLigneJ)} ›</span>
           </button>
         ) : null}
-        {curSub === 'achats' && feuillePasEnLigne ? (
-          <SheetShell titre={tr('pasEnLigne.titre')} sousTitre={tr('pasEnLigne.sousTitre')} onClose={() => setFeuillePasEnLigne(false)} maxWidth={620} data-feuille-pas-en-ligne="">
-            {detailPasEnLigne}
-          </SheetShell>
-        ) : null}
-        {curSub === 'achats' ? feuilleCreerPel : null}
         {!modeRetraits && <AchatsHorsPlateforme achats={offBuys} ouvert={offSecOpen} onBasculer={setOffSecOpen} facture={facturesAchat} importer={importAchats}
           onAjouter={addOffBuy} onModifier={updOffBuy} onSupprimer={delOffBuy}
           paires={annBase.filter(it=>String((numeros[it.id]||{}).numero||'').trim()).map(it=>({ id: it.id, num: String((numeros[it.id]||{}).numero), title: it.title||'' })).sort((a,b)=>String(a.num).localeCompare(String(b.num),'fr',{numeric:true}))}
@@ -28660,22 +28670,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           stock={Array.isArray(listings.items)&&!listings.error?stockPourModele:null}
           chargerStock={()=>{ if (accounts.length && listings.items===null && !listings.loading) loadListings(false, true); }}
           onPrixParNumero={(nm,pr)=>setBuyByNum(prev=>{ const u={...prev,[nm]:pr}; save('vinted_buyprice_by_num',u); return u; })}/>}
-        </div>
+        </div>)}
         {/* (11 nov.) Où acheter ce qui se revend le mieux : la carte lit la publication faite plus haut
             (`publierMeilleures`), la même qu'Argent → Statistiques. (Intégration colis, demande g) APRÈS la liste :
             posée avant, elle repoussait les achats et leurs colis (689 ⇒ 973 px sur ordinateur). */}
-        {dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && apresListePret && <div className="vrm-achats-sources" data-achats-sources="" style={{ margin: '32px 0 0' }}><MeilleuresSources owner={AUTH.user?.id || ''} Retour={FermeAuRetour} ici="achats"/></div>}
+        {secV3('sources', tr('av3.sources'), dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && apresListePret && <div className="vrm-achats-sources" data-achats-sources="" style={{ margin: '32px 0 0' }}><MeilleuresSources owner={AUTH.user?.id || ''} Retour={FermeAuRetour} ici="achats"/></div>)}
         {/* (14 nov., lot messages-achats-plus) Même annonce achetée deux fois (131), carnet des vendeurs (125),
             liste de recherche (111) : sous la liste, comme les sources (la liste d'abord). */}
-        {dansPlateforme && !modeRetraits && !baseKO && apresListePret && <div className="vrm-pour-acheter-bloc" style={{ margin: '0 16px' }}><AchatsPlus achats={buysBase} carte={carteAchetees} achatParTx={achatParTxPlus}
+        {secV3('plus', tr('av3.pourAcheter'), dansPlateforme && !modeRetraits && !baseKO && apresListePret && <div className="vrm-pour-acheter-bloc" style={{ margin: '0 16px' }}><AchatsPlus achats={buysBase} carte={carteAchetees} achatParTx={achatParTxPlus}
           nomCompte={(u) => { const a = (accounts || []).find((x) => String(x.vinted_user_id) === String(u)); return a ? accNameOf(a) : ''; }}
           lireVendeurs={lireVendeursAchats} lireBilan={() => lireMeilleures(AUTH.user?.id || '')} estAnnule={achatAnnule}
           montant={(o) => { const d = o && o.price && o.price.currency_code; return d && d !== 'EUR' ? null : montantCommandeLu(o); }}
-          liste={listeRecherche} onChangerListe={changerListeRecherche} extEtat={extSait('rechercheachat')} extVersion={EXT_CAPACITES.rechercheachat.replace(/\.0$/, '')}/></div>}
+          liste={listeRecherche} onChangerListe={changerListeRecherche} extEtat={extSait('rechercheachat')} extVersion={EXT_CAPACITES.rechercheachat.replace(/\.0$/, '')}/></div>)}
         {/* (26 oct.) Les reçus par email sont une archive, pas le geste du jour :
             sous la liste, plus en tête (une carte « · 0 » poussait les colis vers le bas). */}
         {/* (31 oct., soir) Les reçus d'achat : sur « Achats », pas sur « Colis à retirer ». */}
-        {!modeRetraits && !(achatsVidePur && !(Array.isArray(recusAchat) && recusAchat.length)) && <div className="vrm-achats-recus-bas" hidden={!apresListePret || undefined}><RecusEmail recus={recusAchat} autres={nonRecusAchat} relies={recusRelies && { ...recusRelies, nomsKo: recusRelies.ko.map((u) => { const a = (accounts || []).find((x) => String(x.vinted_user_id) === u); return a ? accNameOf(a) : `#${u}`; }) }} nom={NOM_RECU_ACHAT} onOuvrir={r=>setReceiptView(r)} onActualiser={()=>{setAchEmails(undefined);fetchEmailAchats().then(setAchEmails);}}/></div>}
+        {secV3('recus', tr('emails.recusAchatE'), !modeRetraits && !(achatsVidePur && !(Array.isArray(recusAchat) && recusAchat.length)) && <div className="vrm-achats-recus-bas" hidden={!apresListePret || undefined}><RecusEmail recus={recusAchat} autres={nonRecusAchat} relies={recusRelies && { ...recusRelies, nomsKo: recusRelies.ko.map((u) => { const a = (accounts || []).find((x) => String(x.vinted_user_id) === u); return a ? accNameOf(a) : `#${u}`; }) }} nom={NOM_RECU_ACHAT} onOuvrir={r=>setReceiptView(r)} onActualiser={()=>{setAchEmails(undefined);fetchEmailAchats().then(setAchEmails);}}/></div>)}
       </div>)}
 
       {/* ── Annonces (toutes en ligne, tous comptes) ── */}

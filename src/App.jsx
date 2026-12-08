@@ -19246,12 +19246,10 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // « ⋯ » (la feuille d'Achats : Ajouter, Retrouver un colis — le scanner —, Arrivée, Points relais, le compte, l'aide). Messages et
   // le Menu restent sur chaque autre onglet. Les mêmes gestes que leurs boutons d'hier.
   const vitrineA = useVueAchatsVitrine();
-  const achatsV3 = v3 && tab === 'achats' && vitrineA;
-  const actions = ordi ? null : achatsV3 ? (<>
-    <Natif.BoutonIcone libelle={tr('achats.calculette')} icone={<Natif.IconeV3 nom="euro" taille={16}/>} onClick={() => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }} attrs={{ 'data-achats-calculette': 'tete-v3' }}/>
-    <Natif.BoutonIcone libelle={tr('glisser.entree')} icone={<Natif.IconeV3 nom="lien" taille={16}/>} onClick={() => { try { window.__vrmRelierCible = { at: Date.now(), cible: '', retour: '' }; window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }} attrs={{ 'data-glisser-ouvrir': 'tete-v3' }}/>
-    <Natif.BoutonIcone libelle={tr('ach.plus.bouton')} icone={<Natif.IconeV3 nom="points" taille={16}/>} onClick={() => { try { const b = document.querySelector('[data-ach-plus]'); if (b) b.click(); } catch (_) {} }} attrs={{ 'data-ach-plus-v3': '', 'aria-haspopup': 'dialog' }}/>
-  </>) : (<>
+  void vitrineA;   // (8 déc. soir) la tête d’Achats est celle des autres onglets
+  // (8 déc. soir, maquette v3 d'Achats) Achats a la MÊME tête que les autres onglets (Scanner · + · Messages · le Menu) : Calculette et
+  // Relier sont dans « Action ⌄ », la feuille d'Achats dans « ⋯ » (src/natif/ecrans/AchatsV3.jsx).
+  const actions = ordi ? null : (<>
     {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La loupe est la PREMIÈRE de l'île et sa place est toujours
         tenue (cachée quand l'écran a sa propre recherche) : elle naissait au milieu de l'île après l'écran et poussait le scanner et
         le « + » de 44 px. */}
@@ -35880,6 +35878,11 @@ function AppCoeur() {
                         {/* (8 déc., Achats v3) « Points relais » (délais, % retirés) : la barre à part n'est plus posée sur Achats, elle s'ouvre d'ici. */}
                         {vitrineAchatsCoque ? gesteA('points', 'pin', tr('pr.titre'), () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }, { 'data-av3-points-ouvrir': '' }) : null}
                       </Natif.Groupe>
+                      {/* (8 déc. soir, maquette v3) Au téléphone, ce qu'Achats avait sous la liste s'ouvre d'ici, en feuille (src/ecrans/Comptabilite.jsx `secV3`). */}
+                      {vitrineAchatsCoque && !ordi ? <Natif.Groupe>
+                        {[['hors', 'box', tr('achats.achatsHorsPlateforme')], ['sources', 'chart', tr('av3.sources')], ['plus', 'users', tr('av3.pourAcheter')], ['recus', 'mail', tr('emails.recusAchatE')]].map(([cle, ic, titre]) =>
+                          gesteA('sec-' + cle, ic, titre, () => { try { window.dispatchEvent(new CustomEvent('vrm:achats-section', { detail: cle })); } catch (_) {} }, { 'data-av3-section': cle }))}
+                      </Natif.Groupe> : null}
                       {site==='vinted' && nCptA > 1 ? <div data-ach-compte=""><SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte}/></div> : null}
                       <div className="v2-aide" data-ach-aide=""><PhraseEcran cle={t}/></div>
                     </div>

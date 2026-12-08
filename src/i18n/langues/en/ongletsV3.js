@@ -48,5 +48,11 @@ export default {
   "av3.ar.pourquoi": "Cancelled purchases and parcels not picked up, sent back to the seller. Vinted refunds a cancelled order; a returned parcel is refunded once it is back (e-mail “… has been refunded”).",
   "av3.ar.manque": "The total counts what was read: {manque}.",
   "av3.ar.passu": "Refunds not read yet: the amount is unknown.",
-  "v3.ventes.prochaine": "Next deadline"
+  "v3.ventes.prochaine": "Next deadline",
+  "av3.arrives": "Arrived",
+  "av3.sources": "Your best sources",
+  "av3.pourAcheter": "Seller book and wish list",
+  "av3.filtrer": "Filter",
+  "av3.ajouterAchat": "Add a purchase",
+  "av3.rienArrive": "Nothing arrived."
 };
