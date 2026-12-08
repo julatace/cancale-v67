@@ -96,6 +96,13 @@
   width: 100% !important; height: 44px !important; min-height: 44px !important; padding: 0 18px !important; border: 0 !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important;
   font: 600 15px/20px var(--n-police) !important; letter-spacing: 0 !important; }
 :root body .n-v3-pilule.n-v3-grand::after { content: none !important; }
+/* La pilule à menu (« Action ⌄ », « Récents ⌄ ») : le <select> natif, transparent, couvre les 44 au doigt ; la feuille du système
+   s'ouvre au toucher. 16 px dans le select : iOS ne zoome pas. */
+:root body .n-v3-pilule.n-v3-pilule-menu::after { content: none !important; }
+:root body .n-v3-pilule-choix {
+  appearance: none !important; -webkit-appearance: none !important; position: absolute !important; inset: -6px -3px !important; width: auto !important; height: auto !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; opacity: 0 !important; font-size: 16px !important; cursor: pointer !important; color: inherit !important; }
+:root body .n-v3-pilule-menu:focus-within { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
 
 
 /* (8 déc.) Le dessin « Contour actif » d'avant (src/natif/contour.css, ::before de 34 dans 44) cède la place au dessin v3. */
@@ -234,6 +241,10 @@
 :root body .n-v3-alerte-ic svg { width: 15px !important; height: 15px !important; }
 :root body .n-v3-alerte-texte { flex: 1 !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
 :root body .n-v3-alerte-lien { color: var(--n-v3-gris) !important; font-size: 13px !important; white-space: nowrap !important; }
+:root body [data-v3-alerte-feuille] .n-v3-alerte-lien { font-size: 18px !important; line-height: 1 !important; color: var(--n-v3-gt, var(--n-v3-gris)) !important; }
+/* La feuille d'une alerte : l'explication entière, lisible, puis le geste (le pied de la feuille). */
+:root body .n-v3-alerte-feuille { padding: 4px 20px 12px !important; color: var(--n-v3-gris-2, inherit) !important; font: 400 15px/21px var(--n-police) !important; }
+:root body .n-v3-alerte-feuille p { margin: 0 0 10px !important; }
 
 
 :root body .n-v3-alerte-detail { margin: -4px 16px 12px !important; padding: 0 14px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
@@ -259,14 +270,14 @@
     margin: 0 !important; padding: 0 !important; min-width: 0 !important; font: 700 32px/39px var(--n-police) !important; letter-spacing: -.8px !important;
     color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; opacity: 1 !important;
   }
-  :root body .n-v3-tete .n-barre-droite { flex: none !important; display: flex !important; align-items: center !important; gap: 6px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; }
+  :root body .n-v3-tete .n-barre-droite { flex: none !important; display: flex !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; }
   :root body .n-v3-tete .n-barre-droite > button {
     position: relative !important; box-sizing: border-box !important; flex: none !important; display: grid !important; place-items: center !important;
     width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; margin: 0 !important; padding: 0 !important;
     border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
     color: var(--n-v3-icone) !important; overflow: visible !important; transform: none !important;
   }
-  :root body .n-v3-tete .n-barre-droite > button::after { content: '' !important; position: absolute !important; inset: -4px !important; border-radius: 999px !important; }   /* 44 × 44 (les zones voisines se touchent sur 1 px de chaque côté : l'écart de la v3 est 6) */
+  :root body .n-v3-tete .n-barre-droite > button::after { content: '' !important; position: absolute !important; inset: -4px !important; border-radius: 999px !important; }   /* 44 × 44 ; (8 déc.) écart de 8 entre les ronds : deux zones voisines se touchent sans se chevaucher */
   :root body .n-v3-tete .n-barre-droite > button > .n-bouton-icone { display: grid !important; place-items: center !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: inherit !important; }
   :root body .n-v3-tete .n-barre-droite > button svg { width: 15px !important; height: 15px !important; }
   /* la photo du compte (le Menu) : la photo remplit le rond */
@@ -385,6 +396,9 @@
   /* Achats : le grand titre est déjà dans la barre du haut — la tête de l'écran ne garde que son « ⋯ » (à droite, rond de 36) */
   :root body .vrm-main:not([data-espace="autres"]) [data-ach-titre] > h1 { display: none !important; }
   :root body .vrm-main:not([data-espace="autres"]) [data-ach-titre] { justify-content: flex-end !important; min-height: 0 !important; margin: 0 !important; padding: 0 16px !important; }
+  /* La vitrine v3 porte le « ⋯ » dans sa rangée de pilules : la ligne du titre d'avant (son seul « ⋯ ») ne se montre plus ; le bouton reste
+     dans le DOM (sa feuille part par portail), la pilule le touche. */
+  :root body .vrm-main:not([data-espace="autres"]) [data-ach-titre-v3] { display: none !important; }
   /* Recherche : un champ au contour d'1 px, rayon 12 */
   :root body .vrm-main:not([data-espace="autres"]) .n-recherche { border: 1px solid var(--n-v3-bord) !important; border-radius: 12px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
   /* Annonces : la liste d'un compte est une liste groupée (rayon 18, à 16 px des bords) */

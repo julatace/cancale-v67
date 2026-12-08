@@ -24,7 +24,7 @@
 //    V5 · cibles ≥ 44 × 44 au doigt (le dessin + sa zone ::after) : pilules, choix de capsule, icônes de la barre, onglets ;
 //    V6 · aucune transformation laissée par une animation (translate / scale ≠ 1) une fois l'écran posé ;
 //    V7 · la pilule ou le choix ACTIF est plein d'encre (sombre : fond clair, texte foncé ; clair : l'inverse) ;
-//    V8 · la géométrie de la v3 : barre (titre 32/700 à 16 px, SUR la ligne des icônes de 36, écart 6, dernière à 16 px du
+//    V8 · la géométrie de la v3 : barre (titre 32/700 à 16 px, SUR la ligne des icônes de 36, écart 8, dernière à 16 px du
 //         bord) ; pilules 32 de haut, rondes, 6 px entre deux ; capsule 40 (choix 32) ; héros rayon 20 ; tuiles rayon 18 ;
 //         liste groupée rayon 18 à 16 px des bords ; barre d'onglets 84 (50 + la zone du bas), icône active dans 56 × 34.
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -132,7 +132,12 @@ function juger({ W, sombre, onglet }) {
   for (const el of main.querySelectorAll('.n-v3-pilule, .n-v3-capsule-choix, .n-v3-tuile-valeur, .n-v3-heros-valeur, .n-v3-ligne-valeur, .n-v3-alerte-lien, .n-v3-entete-action, .n-barre-titre h1')) {
     if (!vis(el) || defileCote(el)) continue;
     const cs = getComputedStyle(el); if (cs.textOverflow === 'ellipsis' && el.matches('.n-barre-titre h1')) continue;
-    if (el.scrollWidth > el.clientWidth + 1 && cs.textOverflow !== 'ellipsis') out.rogne.push({ quoi: nom(el), de: el.scrollWidth - el.clientWidth });
+    // (8 déc.) le TEXTE rogné : l'étendue du texte contre la boîte de contenu (scrollWidth comptait aussi la zone au doigt ::after
+    // de WebKit, qui déborde de 3 px par construction et ne rogne rien)
+    const rg = document.createRange(); rg.selectNodeContents(el); const tx = rg.getBoundingClientRect(); const bx = el.getBoundingClientRect();
+    const pg = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), pd = parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth);
+    const de = Math.max(tx.right - (bx.right - pd), (bx.left + pg) - tx.left);
+    if (tx.width && de > 1 && cs.textOverflow !== 'ellipsis') out.rogne.push({ quoi: nom(el), de: Math.round(de) });
   }
   if (barre) { const h = barre.querySelector('h1'); if (h && vis(h) && h.scrollWidth > h.clientWidth + 1) out.rogne.push({ quoi: 'titre coupé ' + nom(h), de: h.scrollWidth - h.clientWidth }); }
   // V4 · gouttière
@@ -198,7 +203,7 @@ function juger({ W, sombre, onglet }) {
           const ri = ics.map((b) => b.getBoundingClientRect());
           for (const q of ri) { ecart('icône : côté', q.width, 36, 0.6); ecart('icône : haut', q.height, 36, 0.6); }
           ecart('icônes : centre / titre', (ri[0].top + ri[0].bottom) / 2 - (r.top + r.bottom) / 2, 0, 2.5);
-          for (let i = 1; i < ri.length; i++) ecart('icônes : écart', ri[i].left - ri[i - 1].right, 6, 0.6);
+          for (let i = 1; i < ri.length; i++) ecart('icônes : écart', ri[i].left - ri[i - 1].right, 8, 0.6);   // (8 déc.) 8, pas 6 : les zones de 44 ne se chevauchent pas
           ecart('dernière icône : bord droit', innerWidth - ri[ri.length - 1].right, 16, 0.6);
         }
         ecart('barre : bas (sous la zone du haut)', rb.bottom - HAUT_RENDU(), 55, 1.5);

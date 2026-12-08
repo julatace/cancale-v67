@@ -27,6 +27,7 @@ import { nomPlateforme } from '../../plateformes.js';
 import { STYLE_FLOU } from '../../flouCompte.js';
 import { useEssentiel } from '../../AttenteEcran.jsx';
 import './achats-vitrine.css';
+import AchatsV3 from './AchatsV3.jsx';
 
 const tv = (k, p) => tr(motsVendeur().nom === 'paire' ? k : k + '.art', p);
 const PAR_PAGE = 24;
@@ -135,7 +136,7 @@ function Tuile({ t, Photo, onToucher, marque = false }) {
 
 // mois : { libelle, montant (texte) | null, auMoins, n } — n : le nombre de paires du mois (null : pas su).
 // lignes : les lignes d'achat de l'écran (src/ecrans/Comptabilite.jsx, `lignesP`) ; aRelier : Set des n° de transaction « à relier ».
-export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false }) {
+export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false, onRelier = null, onPoints = null, onCalculette = null, onAjouter = null, onListe = null }) {
   // L'écran Achats attend sa « carte » (src/App.jsx `ESSENTIELS_ECRAN.achats`) : c'était la carte de chiffres ; en vitrine, c'est la
   // ligne du mois. Sans ce signal, l'attente gardait la copie de l'écran par-dessus le titre (vu au banc achats-vitrine).
   useEssentiel('carte', mois ? true : undefined);
@@ -221,6 +222,13 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
     return <Guichet point={guichet.p} colis={[...d.comptes, ...d.verif]} depart={guichet.depart} aides={aides} Photo={ret.Photo || Photo} Icon={Icon} Logo={ret.Logo}
       nomPoint={guichet.p.nom || nomT || tr('retraits.p.pointRelais')} onFermer={() => setGuichet(null)}/>; })() : null;
 
+  // (8 déc., onglets v3) Au téléphone : le dessin v3 (src/natif/ecrans/AchatsV3.jsx), sur les MÊMES nombres et les mêmes listes.
+  if (!ordi) return (<>
+    <AchatsV3 tuiles={tuiles} duSite={duSite} nRoute={nRoute} nRetirer={vintedVu ? nRetirer : null} vintedVu={vintedVu} groupesPoints={groupesPoints} aProposer={aProposer} aRetirer={aRetirer}
+      nomTransp={nomTransp} nomPoint={nomPoint} aides={aides} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
+      q={q} setQ={setQ} tri={tri} setTri={setTri} onRelier={onRelier} onPoints={onPoints} onCalculette={onCalculette} onAjouter={onAjouter} onListe={onListe}/>
+    {feuilleGuichet}
+  </>);
   return (
     <section className={'achv' + (ordi ? ' achv-ordi' : '')} data-av="" data-av-retirer={nRetirer == null ? '' : String(nRetirer)} data-av-route={String(nRoute)} data-av-relier={String(nRelier)}>
       {vintedVu ? <p className="achv-mois" data-av-mois={mois && mois.montant != null ? 'lu' : 'pas-su'}>

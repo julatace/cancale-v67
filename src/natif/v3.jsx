@@ -17,6 +17,7 @@
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
 import { cx } from './outils.js';
+import { Feuille } from './Feuille.jsx';
 import './v3.css';
 
 const Chevron = () => (
@@ -38,6 +39,44 @@ export function Pilule({ actif = false, presse, icone = null, n = null, menu = f
       {n != null && n !== '' ? <>{' '}<em className="n-v3-pilule-n">{typeof n === 'number' ? nombre(n) : n}</em></> : null}
       {menu ? <Chevron/> : null}
     </button>
+  );
+}
+
+// LES ICÔNES DE LA v3, tracées comme dans v3.html (trait 1,7, bouts ronds) : celles qu'aucune icône de l'app ne dessine pareil.
+const TRACES_V3 = {
+  action: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  tri: '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',
+  filtre: '<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
+  points: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  repub: '<path d="M4 12a8 8 0 0114-5l2 2M20 12a8 8 0 01-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>',
+  camion: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+  lien: '<path d="M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1"/>',
+  epingle: '<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  colis: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>',
+  coche: '<path d="M5 12l5 5L20 7"/>',
+  scan: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M12 9v6M16 9v6"/>',
+  maison: '<path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/>',
+};
+export function IconeV3({ nom, taille = 15 }) {
+  const t = TRACES_V3[nom]; if (!t) return null;
+  return <svg className="n-v3-icone" width={taille} height={taille} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: t }}/>;
+}
+
+// LA PILULE À MENU (« Action ⌄ », « Récents ⌄ » d'Achats) : le dessin de la pilule, et dessus un <select> transparent qui la couvre
+// (44 au doigt) — le sélecteur natif du téléphone s'ouvre, aucune feuille inventée. `options` : [{ cle, libelle }] ; `valeur` : le
+// choix courant (coché dans la liste), sinon la pilule est un menu de gestes (chaque choix lance son geste, puis la liste revient à vide).
+export function PiluleMenu({ icone = null, libelle = '', options = [], valeur = '', onChoisir, className = '', attrs = null }) {
+  return (
+    <span className={cx('n-v3-pilule', 'n-v3-pilule-menu', className)} data-n-pilule="" data-v3-pilule="menu" {...(attrs || {})}>
+      {icone ? <span className="n-v3-pilule-icone" aria-hidden="true">{icone}</span> : null}
+      <span className="n-v3-pilule-texte" aria-hidden="true">{libelle}</span>
+      <Chevron/>
+      <select className="n-v3-pilule-choix" aria-label={libelle} value={valeur || ''}
+        onChange={(e) => { const v = e.target.value; if (!valeur) e.target.value = ''; if (v && onChoisir) onChoisir(v); }}>
+        {valeur ? null : <option value="" disabled>{libelle}</option>}
+        {options.map((o) => <option key={o.cle} value={o.cle}>{o.libelle}</option>)}
+      </select>
+    </span>
   );
 }
 
@@ -159,14 +198,31 @@ export function HerosV3({ libelle = '', valeur = null, unite = '', className = '
 // LA LIGNE D'ALERTE : une ligne cerclée (rayon 14), une icône, UNE phrase, « Voir › » ou « Pourquoi › » à droite. La ligne
 // entière se touche (44 au doigt). `lien` : 'voir' | 'pourquoi' | un texte déjà traduit.
 export function LigneAlerte({ icone = null, texte = '', lien = 'voir', onClick = null, className = '', attrs = null, children }) {
-  const mot = lien === 'voir' ? tr('v3.voir') : lien === 'pourquoi' ? tr('v3.pourquoi') : lien;
+  const mot = lien === 'voir' ? tr('v3.voir') : lien === 'pourquoi' ? tr('v3.pourquoi') : lien === 'chevron' ? '' : lien;
   const T = onClick ? 'button' : 'div';
   return (
     <T type={onClick ? 'button' : undefined} className={cx('n-v3-alerte', className)} onClick={onClick || undefined} data-v3-alerte="" {...(attrs || {})}>
       {icone ? <span className="n-v3-alerte-ic" aria-hidden="true">{icone}</span> : null}
       <span className="n-v3-alerte-texte">{texte}{children}</span>
-      {mot ? <span className="n-v3-alerte-lien">{mot}<span aria-hidden="true">{' ›'}</span></span> : null}
+      {lien === 'chevron' ? <span className="n-v3-alerte-lien" aria-hidden="true">›</span>
+        : mot ? <span className="n-v3-alerte-lien">{mot}<span aria-hidden="true">{' ›'}</span></span> : null}
     </T>
+  );
+}
+
+// L'ALERTE COURTE ET SA FEUILLE (8 déc., Julien sur Ventes : « l'écriture tu peux la mettre en pop up mais là ça gâche la vue ») :
+// à l'écran, UNE ligne d'alerte v3 (≤ 44 px, le texte court) ; la toucher ouvre une feuille (portail, `FermeAuRetour`) avec
+// l'explication entière et le geste. Le texte long n'est jamais coupé : il est dans la feuille, mot pour mot.
+export function AlerteFeuille({ icone = null, texte = '', titre = '', pied = null, attrs = null, attrsFeuille = null, children }) {
+  const [ouverte, setOuverte] = React.useState(false);
+  return (
+    <>
+      <LigneAlerte icone={icone} texte={texte} lien="chevron" onClick={() => setOuverte(true)}
+        attrs={{ 'aria-haspopup': 'dialog', 'aria-expanded': ouverte ? 'true' : 'false', 'data-v3-alerte-feuille': '', ...(attrs || {}) }}/>
+      <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={titre || texte} pied={pied} attrs={{ 'data-v3-alerte-detail': '', ...(attrsFeuille || {}) }}>
+        <div className="n-v3-alerte-feuille">{children}</div>
+      </Feuille>
+    </>
   );
 }
 

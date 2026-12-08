@@ -68,7 +68,7 @@ const releve = () => {
       console.log(`\n── 713 080 / 703 693 : ce qu'il y a dedans · ${nom}`);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b: baseContenu(), url: '/?tab=achats', dsf: 2,
         // (4 déc., A2) Achats s'ouvre sur sa vitrine ; la liste des points (`RetraitsPoints`, jugée ici) vit dans « Tableau détaillé ».
-        ls: { vrm_achats_vue: 'tableau' } });
+        ls: { vrm_achats_vue: 'tableau', vrm_achats_vue_tel: 'tableau' } });
       await pg.addInitScript((variante) => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante');
         // (4 déc., A2) Depuis #1734 la liste par défaut de RetraitsPoints (« liste », rangées longues) n'expose pas les identités
         // (contenu, transaction, photo) : la règle — la réunion par CODE garde la conversation — est jugée sur les cartes par point
@@ -101,7 +101,7 @@ const releve = () => {
       // L'ÉCRAN PAR DÉFAUT : la vitrine d'Achats (src/natif/ecrans/AchatsVitrine.jsx), la même règle lue par `rangeeRetrait`.
       {
         const { ctx: ctx2, pg: pg2, erreurs: err2 } = await ouvrir(nav, { W, sombre: th === 'sombre', b: baseContenu(), url: '/?tab=achats', dsf: 1 });
-        await pg2.addInitScript(() => { try { localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_achats_vue'); } catch (_) {} });
+        await pg2.addInitScript(() => { try { localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_achats_vue'); localStorage.removeItem('vrm_achats_vue_tel'); } catch (_) {} });
         await pg2.reload({ waitUntil: 'domcontentloaded' });
         await attendre(pg2, () => document.querySelectorAll('[data-av-rangee]').length >= 2);
         await pg2.waitForTimeout(1500);

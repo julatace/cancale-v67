@@ -10,6 +10,7 @@
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
+import { AlerteFeuille } from '../v3.jsx';
 import { Page, PagePoussee, ChampRecherche, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Vide, Attente, Faits, Fait, Feuille, ContexteCoque, poserIcone, iconePosee } from '../index.js';
 import { filtrerRangs, rangChoisi, statutRangee } from '../../ventes/modeleVentes.js';
 import { TableauTravail } from '../TableauTravail.jsx';
@@ -106,8 +107,12 @@ function noteAConfirmer(rangs) {
 function NoteAConfirmer({ rangs }) {
   const x = noteAConfirmer(rangs);
   if (!x) return null;
-  return <p className="n-vt-note-ac" role="note" data-vn-note-a-confirmer={String(x.n)} data-vn-note-comptes={x.comptes.join('|')}>
-    <strong>{x.titre}</strong> {x.texte} {x.geste}</p>;
+  // (8 déc., Julien : « l'écriture tu peux la mettre en pop up mais là ça gâche la vue ») UNE ligne courte ; l'explication et le
+  // geste, mot pour mot, dans la feuille qu'elle ouvre.
+  return <AlerteFeuille texte={tr('v3.alerte.aConfirmer', { n: x.n })} titre={x.titre}
+    attrs={{ 'data-vn-note-a-confirmer': String(x.n), 'data-vn-note-comptes': x.comptes.join('|') }}
+    pied={x.heures == null && !x.geste ? null : <Bouton variante="plein" onClick={() => { try { window.open('https://www.vinted.fr/my_orders/sold', '_blank', 'noopener'); } catch (_) {} }}>{tr('v3.alerte.ouvrirVentes')}</Bouton>}>
+    <p data-vn-note-texte="">{x.texte}</p>{x.geste ? <p>{x.geste}</p> : null}</AlerteFeuille>;
 }
 
 // (2 déc.) Le pied d'une rangée : « Relier un achat » ou « ✓ Relié », puis le champ ouvert au balayage ; rien ⇒ aucun pied.

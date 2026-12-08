@@ -209,7 +209,7 @@ import * as Natif from '../natif/index.js';
 import { enregistrerGaleries } from '../visionneuse.js';
 import { useVivant, estCache, useEcranGardeMontre } from '../ecransGardes.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
-import { poserRetraitsVitrine, vueAchatsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
+import { poserRetraitsVitrine, vueAchatsVitrine, poserVueAchats } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
 const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
 import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer } from '../relierAutreAchat.js';
 import { sommeConnue, texteSomme, medianeSue } from '../sommeConnue.js';
@@ -6688,6 +6688,12 @@ function PointsRelaisAchats() {
   const [ouvert, setOuvert] = useState(() => { try { return localStorage.getItem('vrm_pr_ouvert') === '1'; } catch (_) { return false; } });
   const L = usePubAchats(AUTH.user?.id || null);
   const basculer = () => setOuvert((v) => { const n = !v; try { localStorage.setItem('vrm_pr_ouvert', n ? '1' : '0'); } catch (_) {} return n; });
+  // (8 déc., onglets v3) « Points relais › » de la liste du bas d'Achats (téléphone) : la section s'ouvre et se met en vue.
+  React.useEffect(() => {
+    const f = () => { setOuvert(true); try { localStorage.setItem('vrm_pr_ouvert', '1'); } catch (_) {}
+      setTimeout(() => { try { const el = document.getElementById('vrm-points-relais'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } catch (_) {} }, 60); };
+    window.addEventListener('vrm:points-relais-ouvrir', f); return () => window.removeEventListener('vrm:points-relais-ouvrir', f);
+  }, []);
   return (
     <div className="vrm-achats-pr" data-achats-pr={ouvert ? 'ouvert' : 'ferme'} id="vrm-points-relais">
       <button type="button" className="vrm-achats-pr-bouton" aria-expanded={ouvert} onClick={basculer} data-achats-pr-bouton="">
@@ -28320,7 +28326,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const nPaires = luV ? moisV.reduce((t, o) => t + Math.max(1, Number(nArticlesTx && nArticlesTx[String(o.transaction_id)]) || 1), 0) : null;
               const aRelierV = new Set((buysBase || []).filter(achatLibreSerie).map((o) => String(o.transaction_id)));
               return <AchatsVitrine mois={{ libelle: libMois, montant: montantV, auMoins: partielV, n: nPaires }} lignes={lignesP} aRelier={aRelierV}
-                onOuvrir={ouvrirA} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} Icon={Icon} ordi={!!ordiAchats}/>;
+                onOuvrir={ouvrirA} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} Icon={Icon} ordi={!!ordiAchats}
+                onRelier={() => ouvrirGlisser()} onCalculette={() => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }}
+                onAjouter={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }} onListe={() => poserVueAchats('tableau')}
+                onPoints={baseKO || achatsVidePur ? null : () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }}/>;
             }
             return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}
               onRafraichir={() => { try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} onOuvrir={ouvrirA} onCode={(l) => { if (l.tk) openQrView(l.tk); }} Icon={Icon}

@@ -30,9 +30,16 @@ export function abonnerRetraitsVitrine(f) { ecouteurs.add(f); return () => ecout
 export const CLE_VUE_ACHATS = 'vrm_achats_vue';
 // ⚠️ Seulement dans le design natif (le seul de l'app) : sous l'échafaudage de bancs `vrm_banc_dom_ancien` (src/designV2/reglage.js),
 // les bancs qui jugent des règles métier sur le DOM d'avant gardent le tableau et la section « À retirer » d'avant.
-export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; try { return localStorage.getItem(CLE_VUE_ACHATS) !== 'tableau'; } catch (_) { return true; } };
+// (8 déc., onglets v3 — Julien : « tu appliques exactement ce que j'ai validé ») Au TÉLÉPHONE, Achats est l'écran v3 (la vitrine
+// dessinée en tuiles et listes groupées) : son choix « Liste » vit sous une clé À LUI (`vrm_achats_vue_tel`), posé seulement par
+// « Action → Liste détaillée » ou « Photos · Liste ». Le choix d'hier (`vrm_achats_vue`, souvent posé à l'ordinateur) ne décide plus
+// du téléphone. Une préférence d'affichage, jamais une donnée.
+export const CLE_VUE_ACHATS_TEL = 'vrm_achats_vue_tel';
+const auTelephone = () => { try { return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 759px)').matches; } catch (_) { return false; } };
+const cleVue = () => (auTelephone() ? CLE_VUE_ACHATS_TEL : CLE_VUE_ACHATS);
+export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; try { return localStorage.getItem(cleVue()) !== 'tableau'; } catch (_) { return true; } };
 export function poserVueAchats(v) {
-  try { if (v === 'tableau') localStorage.setItem(CLE_VUE_ACHATS, 'tableau'); else localStorage.removeItem(CLE_VUE_ACHATS); } catch (_) {}
+  try { if (v === 'tableau') localStorage.setItem(cleVue(), 'tableau'); else localStorage.removeItem(cleVue()); } catch (_) {}
   try { window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {}
 }
 
