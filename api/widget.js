@@ -204,8 +204,15 @@ async function ownerDuToken(req, res) {
 // veut que la date, le compte et le prix. `select=data` ramenait chaque e-mail
 // de vente ENTIER (corps, article…) à chaque rafraîchissement : projeté (§4.4).
 export const SELECT_VENTES_EMAIL = 'receivedAt:data->>receivedAt,uid:data->>uid,prix:data->>prix';
+// (7 déc., banc des milliers) Le widget ne compte que les ventes du MOIS (`moisVenteEmail(…) === ym`, plus bas) :
+// il relisait TOUT l'historique des e-mails de vente à chaque rafraîchissement (~70 o par vente ; 3 000 ventes ⇒
+// 214 Ko, 4 fois par heure, jour et nuit — mesuré par scripts/charge/banc-milliers.cjs). La lecture s'arrête au
+// début du mois de Paris moins 2 jours (marge de fuseau) ; une date qui n'a pas la forme ISO (aucun écrivain n'en
+// pose, mais rien n'est deviné) reste lue et jugée par la même règle qu'avant. Mêmes ventes comptées, au centime.
+export const bornePremierDuMois = (ym) => new Date(Date.parse(`${ym}-01T00:00:00Z`) - 2 * 86400000).toISOString().slice(0, 10);
+export const reqVentesEmailWidget = (ym) => `app_data?id=like.email_sale_*&or=(data->>receivedAt.gte.${bornePremierDuMois(ym)},data->>receivedAt.not.like.20__-__-__*)&select=${SELECT_VENTES_EMAIL}`;
 async function ventesEmails() {
-  const j = await fetchPaginated(scoped(`app_data?id=like.email_sale_*&select=${SELECT_VENTES_EMAIL}`));
+  const j = await fetchPaginated(scoped(reqVentesEmailWidget(parisDate(0).slice(0, 7))));
   return j ? j.filter((x) => x && typeof x === 'object') : null;
 }
 // ⚠️ ÉGRESS SUPABASE — NE JAMAIS faire `select=data` sur `email_bord_*` : chaque
