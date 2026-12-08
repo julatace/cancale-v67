@@ -753,6 +753,13 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .rang .px.quand { font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
   .carte[data-grand] .rang.nonlu .ti { font-weight: 700; }
   .pt5 { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--n-accent, #0F6B4C); margin-right: 6px; vertical-align: middle; }
+  /* 5.579 (nouveauxpanneau) : nouveau depuis son dernier regard — fond teinté de l'accent + diode ; le compteur de l'onglet. */
+  li[data-nouveau], li[data-nouveau] > :first-child, .offre6[data-nouveau] { background: color-mix(in srgb, var(--n-accent, var(--accent)) 10%, transparent) !important; }
+  li[data-nouveau] > :first-child, .offre6[data-nouveau] { box-shadow: inset 3px 0 0 var(--n-accent, var(--accent)) !important; }
+  .nv8n { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--n-accent, var(--accent)); color: var(--n-carte, var(--carte)); font: 700 11px/1 inherit; font-variant-numeric: tabular-nums; vertical-align: middle; flex: none; }
+  .nv8 { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 0 10px; padding: 3px 10px; border-radius: 10px; background: color-mix(in srgb, var(--n-accent, var(--accent)) 12%, transparent); color: var(--n-encre, var(--texte)); font: 600 12px/1.3 inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .panneau > .nv8 { margin: 0 0 8px; }
+  .nv8::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--n-accent, var(--accent)); }
   .carte[data-grand] li[data-ouverte] > .rang { background: var(--n-neutre); }
   .fiche5 { padding: 4px 16px 16px; }
   .ph5 { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 0; }
@@ -3997,6 +4004,89 @@ function vrmVerifVisible(sel) {
       });
     } catch (_) { listesEnVol = false; }
   }
+  // ══ 5.579 (`nouveauxpanneau`, Julien, 8 déc. : « je veux aussi que dans l'extension les nouvelles infos qu'elle capte elle
+  //  les mette en surbrillance ») — CE QUI EST NOUVEAU DEPUIS SON DERNIER REGARD, EN SURBRILLANCE ═══════════════════════════
+  //  · « nouveau » se décide par IDENTITÉ, jamais par titre : vente = n° de transaction (+ son état : un état qui change est une
+  //    nouvelle), annonce = son id (+ son statut), conversation = son id (+ l'heure du dernier message), offre = transaction +
+  //    offre, favori = sa notification ;
+  //  · le « déjà vu » vit dans chrome.storage.local (`vrmPanneauVu`, par compte et par liste), jamais dans une variable seule ;
+  //  · la PREMIÈRE lecture d'une liste pour un compte ne marque rien (elle devient le « déjà vu ») ; une lecture partielle
+  //    n'efface rien (on n'oublie jamais un id vu) ; un champ absent (« pas su ») ne vaut pas un changement ;
+  //  · ouvrir la liste (la voir, onglet visible) la marque vue : ses nouvelles rangées restent surlignées le temps de CE regard,
+  //    le compteur de l'onglet s'éteint ; au prochain passage, plus rien.
+  const VU8 = 'vrmPanneauVu', VU8_MAX = 1500;
+  const ONGLET8 = { messages: ['messages', 'offres'], ventes: ['ventes'], annonces: ['annonces'], favoris: ['favoris'] };
+  const SEL8 = { ventes: ['.rangs [data-vente]', 'data-vente'], annonces: ['.rangs [data-annonce], .grille5 [data-annonce]', 'data-annonce'], messages: ['.rangs [data-conv]', 'data-conv'], offres: ['.offre6[data-offre]', 'data-offre'], favoris: ['li[data-fav-qui]', 'data-fav-qui'] };
+  let vu8;   // undefined : pas encore lu (rien n'est marqué tant qu'il n'est pas lu)
+  const montres8 = {};   // liste → ids montrés « nouveaux » pendant CE regard
+  try { chrome.storage.local.get(VU8, (g) => { try { void chrome.runtime.lastError; } catch (_) {} const v = g && g[VU8]; vu8 = v && typeof v === 'object' ? v : {}; try { rendre(); } catch (_) {} }); } catch (_) { vu8 = {}; }
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch[VU8]) return; const v = ch[VU8].newValue; vu8 = v && typeof v === 'object' ? v : {}; try { rendre(); } catch (_) {} }); } catch (_) {}
+  // Les rangées captées, par liste : { cle (compte), items: [[id, signature]] } — `null` quand la liste n'est pas lue.
+  function captes8() {
+    const out = {};
+    const cpt = listes && listes.compte && listes.compte.id ? `${listes.plateforme || 'vinted'}:${listes.compte.id}` : '';
+    const sig = (v) => (v == null ? '' : String(v));
+    if (cpt && listes.ventes && Array.isArray(listes.ventes.liste)) out.ventes = { cle: cpt, items: listes.ventes.liste.filter((x) => x && x.tx).map((x) => [String(x.tx), sig(x.etat)]) };
+    if (cpt && listes.annonces) { const l = Array.isArray(listes.annonces.toutes) ? listes.annonces.toutes : Array.isArray(listes.annonces.liste) ? listes.annonces.liste : null; if (l && !listes.annonces.aConfirmer) out.annonces = { cle: cpt, items: l.filter((x) => x && x.id).map((x) => [String(x.id), sig(x.statut)]) }; }
+    if (cpt && listes.messages && Array.isArray(listes.messages.liste)) out.messages = { cle: cpt, items: listes.messages.liste.filter((x) => x && x.conv).map((x) => [String(x.conv), sig(x.at)]) };
+    if (cpt && Array.isArray(listes.offres)) out.offres = { cle: cpt, items: listes.offres.filter((o) => o && o.tx != null && o.oid != null).map((o) => [o.tx + ':' + o.oid, '']) };
+    const site = etat && etat.site && etat.site.id ? 'vinted:' + etat.site.id : '';
+    if (site && apercuFav && Array.isArray(apercuFav.tous) && apercuFav.tous.length && (apercuFav.etat === 'pret' || apercuFav.etat === 'rien')) out.favoris = { cle: site, items: apercuFav.tous.filter((x) => x && x.id).map((x) => [String(x.id), '']) };
+    return out;
+  }
+  // Nouveau : jamais vu, ou sa signature LUE a changé (une signature absente ne change rien).
+  function nouveaux8(k, c) {
+    const n = new Set(); if (!vu8 || !c) return n;
+    const deja = vu8[c.cle] && vu8[c.cle][k]; if (!deja || typeof deja !== 'object') return n;   // première lecture : rien n'est nouveau
+    for (const [id, sg] of c.items) { if (!Object.prototype.hasOwnProperty.call(deja, id)) n.add(id); else if (sg && deja[id] && deja[id] !== sg) n.add(id); }
+    return n;
+  }
+  function pageVue8() {
+    if (!carte.classList.contains('on') && !LISTES) return '';
+    if (document.visibilityState && document.visibilityState !== 'visible') return '';
+    const p = carte.querySelector('[data-panneau]'); const k = p ? p.getAttribute('data-panneau') : '';
+    const vx = carte.querySelector('.vx6[data-page]'); const k2 = vx ? vx.getAttribute('data-page') : '';
+    return ONGLET8[k] ? k : ONGLET8[k2] ? k2 : '';
+  }
+  // Le nombre pour un onglet (0 pour celui qu'il regarde : ses rangées le disent).
+  function compte8(onglet) {
+    if (!ONGLET8[onglet] || onglet === ongletListe) return 0;
+    const c = captes8(); let n = 0;
+    for (const k of ONGLET8[onglet]) n += nouveaux8(k, c[k]).size;
+    return n;
+  }
+  const badge8 = (onglet) => { const n = compte8(onglet); return n > 0 ? ` <span class="nv8n" data-nouveaux="${n}" aria-label="${esc(n === 1 ? TU('nv8_1') : TU('nv8_n', { n }))}">${n > 99 ? '99+' : n}</span>` : ''; };
+  function vusRegard8() { const kinds = ONGLET8[ongletListe]; if (!kinds) return 0; let n = 0; for (const k of kinds) n += montres8[k] ? montres8[k].size : 0; return n; }
+  const puce8 = () => { const n = vusRegard8(); return n > 0 ? `<span class="nv8" data-nouveaux-vus="${n}">${esc(n === 1 ? TU('nv8_1') : TU('nv8_n', { n }))}</span>` : ''; };
+  // Après chaque rendu : la première lecture devient le « déjà vu » ; la liste regardée est marquée vue. Rend vrai si le
+  //    rendu doit être refait (le compteur, la puce).
+  function majVu8() {
+    if (!vu8 || !vivant()) return false;
+    const c = captes8(), vue = pageVue8(), regard = vue ? ONGLET8[vue] : [];
+    let ecrire = false, refaire = false;
+    const nv = JSON.parse(JSON.stringify(vu8));
+    for (const k of Object.keys(montres8)) if (!regard.includes(k)) { delete montres8[k]; refaire = true; }
+    for (const k of Object.keys(c)) {
+      const x = c[k]; if (!x.items.length) continue;   // une liste vide ne décide rien
+      const parCpt = nv[x.cle] && typeof nv[x.cle] === 'object' ? nv[x.cle] : (nv[x.cle] = {});
+      const deja = parCpt[k] && typeof parCpt[k] === 'object' ? parCpt[k] : null;
+      if (!deja) { parCpt[k] = Object.fromEntries(x.items); ecrire = true; continue; }
+      if (!regard.includes(k)) continue;
+      const neufs = nouveaux8(k, x);
+      if (neufs.size) { const m = montres8[k] || (montres8[k] = new Set()); for (const id of neufs) { if (!m.has(id)) { m.add(id); refaire = true; } } }
+      for (const [id, sg] of x.items) { if (!Object.prototype.hasOwnProperty.call(deja, id) || (sg && deja[id] !== sg)) { delete deja[id]; deja[id] = sg; ecrire = true; } }
+      const ids = Object.keys(deja); if (ids.length > VU8_MAX) { for (const id of ids.slice(0, ids.length - VU8_MAX)) delete deja[id]; ecrire = true; }
+    }
+    if (ecrire) { vu8 = nv; try { chrome.storage.local.set({ [VU8]: nv }); } catch (_) {} }
+    return refaire;
+  }
+  // Les rangées montrées « nouvelles » pendant ce regard : fond teinté de l'accent et diode (aucune couleur de plus).
+  function decorer8() {
+    for (const k of Object.keys(montres8)) {
+      const m = montres8[k]; if (!m || !m.size || !SEL8[k]) continue;
+      carte.querySelectorAll(SEL8[k][0]).forEach((el) => { if (!m.has(String(el.getAttribute(SEL8[k][1])))) return; const r = (el.closest && el.closest('li')) || el; r.setAttribute('data-nouveau', k); });
+    }
+  }
   // 5.545 : + les images de Vestiaire et de Leboncoin (avant : `vinted.net` seul — aucune photo sur ces deux sites).
   const vignette = (u) => (u && /^https:\/\/([\w-]+\.)*(vinted\.net|vestiairecollective\.com|leboncoin\.fr)\//.test(u) ? `<img class="vig" src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '<span class="vig" aria-hidden="true"></span>');
   // 5.379 (capture de Julien : une case « — » au début de chaque vente) : la plaque N° ne
@@ -6965,7 +7055,7 @@ function vrmVerifVisible(sel) {
   }
   function vxHtml(e, corps, extras) {
     const cle = PAGES6[ongletListe] ? ongletListe : 'accueil';
-    const nav = (k, cl) => `<button type="button" class="nav6${cl ? ' ' + cl : ''}" data-onglet-b="${k}" aria-current="${ongletListe === k ? 'page' : 'false'}" title="${esc(TU(PAGES6[k]))}">${ico6(k)}<span>${esc(TU(PAGES6[k]))}</span></button>`;
+    const nav = (k, cl) => `<button type="button" class="nav6${cl ? ' ' + cl : ''}" data-onglet-b="${k}" aria-current="${ongletListe === k ? 'page' : 'false'}" title="${esc(TU(PAGES6[k]))}">${ico6(k)}<span>${esc(TU(PAGES6[k]))}</span>${badge8(k)}</button>`;
     const nom = (listes && listes.compte && listes.compte.nom) || (e && e.site && e.site.nom) || '';
     const lu = luDeLaPage(e);
     return `<div class="vx6"${vxReduit ? ' data-reduit' : ''}${vxPlus ? ' data-plus' : ''} data-vx data-page="${cle}">
@@ -6975,7 +7065,7 @@ function vrmVerifVisible(sel) {
         <div class="grp6">${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>${nav('favoris')}${nav('annonces', 'ordi7')}${nav('ventes')}${nav('messages')}${barreTelephone6(cle, nav)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
-          <h1 data-vx-titre>${esc(TU(PAGES6[cle]))}</h1>${nom || compteVu ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}"><i aria-hidden="true">${esc(((compteVu && compteVu.nom) || nom).charAt(0).toUpperCase())}</i><span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
+          <h1 data-vx-titre>${esc(TU(PAGES6[cle]))}</h1>${puce8()}${nom || compteVu ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}"><i aria-hidden="true">${esc(((compteVu && compteVu.nom) || nom).charAt(0).toUpperCase())}</i><span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
           <span class="esp6"></span><button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>
           <button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
         <div class="corps6" data-defil="corps6">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>
@@ -7005,12 +7095,12 @@ function vrmVerifVisible(sel) {
     else if (ongletListe === 'automatisations') panneau = !vinted ? `<div class="val gris">${esc(TU('m_site', { site: nomSite }))}</div>` : automatisationsHtml();
     else if (ongletListe === 'messages') panneau = !vinted && !(carte.hasAttribute('data-grand') && listes && listes.plateforme === e.plateforme && listes.messages) ? `<div class="val gris" data-liste-site="${esc(e.plateforme)}">${esc(TU('m_site', { site: nomSite }))}</div>` : messagesHtml();
     else panneau = ongletListe === 'annonces' ? annoncesHtml(e) : ventesHtml(e);
-    const tab = (k, t) => `<button role="tab" data-onglet-b="${k}" aria-selected="${ongletListe === k ? 'true' : 'false'}"${ongletListe === k ? ' data-actif' : ''}>${t}</button>`;
+    const tab = (k, t) => `<button role="tab" data-onglet-b="${k}" aria-selected="${ongletListe === k ? 'true' : 'false'}"${ongletListe === k ? ' data-actif' : ''}>${t}${badge8(k)}</button>`;
     const nom = listes && listes.compte && listes.compte.nom ? listes.compte.nom : (e && e.site && e.site.nom) || '';
     return `<section class="listes listes5" data-listes data-onglet="${ongletListe}" data-portee="${porteeTous ? 'tous' : 'ce'}">
       ${vinted && LISTES ? `<div class="vu-seg seg-portee portee" role="group" aria-label="${esc(TU('c_tous'))}"><button data-portee-b="ce" aria-pressed="${porteeTous ? 'false' : 'true'}"${porteeTous ? '' : ' data-actif'}>${nom ? esc(nom) : esc(TU('c_ce_compte'))}</button><button data-portee-b="tous" aria-pressed="${porteeTous ? 'true' : 'false'}"${porteeTous ? ' data-actif' : ''}>${esc(TU('c_tous'))}</button></div>` : ''}
       <div class="vu-seg seg5" role="tablist" aria-label="${esc(TU('c_ce_compte'))}">${tab('messages', esc(TU('c_messages')))}${tab('annonces', esc(TU('c_annonces')))}${tab('favoris', esc(TU('c_favoris')))}${tab('ventes', esc(TU('c_ventes')))}${!LISTES && carte.hasAttribute('data-grand') ? tab('automatisations', esc(TU('c_automatisations'))) : ''}${LISTES ? '' : `<button role="tab" class="reg5" data-onglet-b="parametres" aria-label="${esc(TU('c_parametres'))}" title="${esc(TU('c_parametres'))}" aria-selected="${ongletListe === 'parametres' ? 'true' : 'false'}"${ongletListe === 'parametres' ? ' data-actif' : ''}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 4.9-1.7-.3a7 7 0 0 1-.6 1.5l1 1.4-1.4 1.4-1.4-1a7 7 0 0 1-1.5.6l-.3 1.7h-2l-.3-1.7a7 7 0 0 1-1.5-.6l-1.4 1-1.4-1.4 1-1.4a7 7 0 0 1-.6-1.5l-1.7-.3v-2l1.7-.3c.1-.5.3-1 .6-1.5l-1-1.4 1.4-1.4 1.4 1c.5-.3 1-.5 1.5-.6l.3-1.7h2l.3 1.7c.5.1 1 .3 1.5.6l1.4-1 1.4 1.4-1 1.4c.3.5.5 1 .6 1.5l1.7.3v2Z"/></svg><span class="lib5">${esc(TU('c_parametres'))}</span></button>`}</div>
-      <div class="panneau" role="tabpanel" data-panneau="${ongletListe}">${panneau}</div>
+      <div class="panneau" role="tabpanel" data-panneau="${ongletListe}">${carte.hasAttribute('data-grand') ? '' : puce8()}${panneau}</div>
       ${vinted && (ongletListe === 'annonces' || ongletListe === 'ventes') ? autresHtml() : ''}
     </section>`;
   }
@@ -7318,8 +7408,10 @@ function vrmVerifVisible(sel) {
   }
 
   function rendre() {
-    if (LISTES) { rendreListesSeules(); return; }
+    // 5.579 (`nouveauxpanneau`) : après le rendu, la liste regardée est marquée vue ; un compteur changé ⇒ un rendu de plus.
+    if (LISTES) { rendreListesSeules(); try { if (majVu8()) rendreListesSeules(); decorer8(); } catch (_) {} return; }
     rendreCarte();
+    try { if (majVu8()) rendreCarte(); decorer8(); } catch (_) {}
     if (CADRE) { if (!cadreDitPrete) { cadreDitPrete = true; direAuSite({ __vrmCarte: 'hauteur', h: Math.ceil(hote.getBoundingClientRect().height) + 6 }); direAuSite({ __vrmCarte: 'prete' }); } return; }
     rendreQuestion();
   }
