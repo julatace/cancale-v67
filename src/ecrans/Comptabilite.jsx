@@ -22430,7 +22430,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const su = (x.b && x.b.suivi) || (x.v && x.v.suivi) || x.suiviEbay || '';
     const prix = x.site === 'vinted' && o && o.price ? montant(o.price, { etrangere: 'ecarter' }) : x.site === 'ebay' ? prixVenteEbay(x.ordre) : '';
     return rangeeRoute({ cle, site: x.site, tx, compte: o && o._acc ? accNameOf(o._acc) : (x.site === 'ebay' && x.ordre ? (x.ordre._pseudo || '') : ''),
-      compteCle: o && o._acc && o._acc.vinted_user_id != null ? 'vinted:' + String(o._acc.vinted_user_id) : (x.site === 'ebay' && x.ordre && identiteCompteVente('ebay', x.ordre) ? 'ebay:' + identiteCompteVente('ebay', x.ordre) : ''),   // (5 déc.) filtre Comptes achat: x.site === 'vinted' ? (o ? achatNatifDe(o) : null) : achatAutreSiteDe({ site: x.site, ordre: x.ordre || null, num: x.num || '', annonce: x.lo ? (x.lo.itemId || null) : x.ordre ? ((((x.ordre.lineItems || [])[0]) || {}).legacyItemId || null) : null, titre: x.titre || '' }),
+      compteCle: o && o._acc && o._acc.vinted_user_id != null ? 'vinted:' + String(o._acc.vinted_user_id) : (x.site === 'ebay' && x.ordre && identiteCompteVente('ebay', x.ordre) ? 'ebay:' + identiteCompteVente('ebay', x.ordre) : ''),   /* (5 déc.) filtre Comptes */
+      // (8 déc., ventes-moins-texte) L'ACHAT d'une vente « En route » : ce champ était resté DERRIÈRE le commentaire « // (5 déc.) » posé
+      // en milieu de ligne — depuis le 5 déc., aucune vente partie n'avait plus « Relier un achat » ni « Prix d'achat » (banc ventes-rangee R).
+      achat: x.site === 'vinted' ? (o ? achatNatifDe(o) : null) : achatAutreSiteDe({ site: x.site, ordre: x.ordre || null, num: x.num || '', annonce: x.lo ? (x.lo.itemId || null) : x.ordre ? ((((x.ordre.lineItems || [])[0]) || {}).legacyItemId || null) : null, titre: x.titre || '' }),
       ...(x.site === 'ebay' ? { detail: detailEbayNatif(x.ordre) } : {}),
       annonce: x.site === 'vinted' ? (o ? annonceVenteDe(o) : (x.num ? 'reliee' : 'attente')) : '',   // (2 déc.) l'annonce reliée seule, ou en attente
       marque: (o && (o.brand_title || o.brand)) || extractBrand(String(x.titre || '')) || '', acheteur: pseudoAcheteur(o), num: x.num || '', titre: x.titre || '',

@@ -78,7 +78,10 @@ function mesure(phrasesUi) {
     for (const theme of THEMES) for (const e of VOULUS) {
       const { ctx, pg, erreurs } = await P.ouvrir(nav, { W: 390, sombre: theme === 'sombre', b: bases[theme], url: ECRANS[e], ls: { vrm_apparence: JSON.stringify(theme === 'sombre' ? 'sombre' : 'clair') } });
       try {
-        await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(6000);
+        await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {});
+        // (8 déc.) Machine chargée (charge 30) : 6 s fixes ne suffisaient pas, Ventes était mesurée sur « Aucun colis à envoyer » (5 mots,
+        // faux vert). On attend que la base servie se taise, PUIS les 6 s d'avant (§6.5 : jamais un délai seul pour un état).
+        await pg.waitForLoadState('networkidle', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(6000);
         if (MUT === 'long') await pg.evaluate(() => { const d = document.createElement('div'); d.textContent = 'Cette phrase de mutation est bien trop longue pour un téléphone et doit rougir le banc'; d.style.width = '120px'; document.querySelector('.vrm-main').appendChild(d); });
         const m = await pg.evaluate(mesure, PHRASES_UI); const cle = `${e}@${theme}`; inv[cle] = { mots: m.mots, longs: m.longs.length, retours: m.retours.length, repetes: m.repetes.length };
         if (process.env.DETAIL) console.log('DETAIL ' + cle + '\n    ' + m.blocs.join('\n    '));
