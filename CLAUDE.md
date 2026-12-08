@@ -491,8 +491,6 @@ sans la fonction.
 - **7 déc. · Codes de retrait : par point relais, puis transporteur** (Achats, mode relais ; point inconnu en dernier) — `grouperParPointTransporteur`, banc `retrait-tri-point`. Geste : aucun.
 - **7 déc. · Revue boutons et textes** : 281 textes par `tr()`, J'aime Vestiaire confirmé avant l'envoi · `historique-interface-stock.md` · geste : aucun.
 - **7 déc. · Accueil resserré** (plateformes, esquisse au lieu du noir) · `2026-12-07-accueil-design.md` · geste : aucun.
-- **7 déc. · « Tout comme Vintex » (Julien : design et fonctions, couleurs VRM)** : prime sur les règles visuelles plus anciennes (§7) ; lot 1 : « Choisir une action ▾ », Favoris en tableau (Traitée / Non traitée) · `2026-12-07-tableaux-de-bord.md`.
-- **7 déc. · VTools, achats reliés aux e-mails, reçu VRM ; ext. 5.578** · `2026-12-07-vtools-mails-recus.md` · geste : « Tout lire ».
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
