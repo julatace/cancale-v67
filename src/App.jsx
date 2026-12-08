@@ -35885,7 +35885,7 @@ function AppCoeur() {
         </header>}
         {/* (20 nov., « même squelette ») Le compte Vinted et l'aide SOUS le sélecteur : le sélecteur est à la même hauteur sur
             chaque site (Vinted ajoutait sa ligne de compte au-dessus). */}
-        {natifV || lbcNatif ? null : <div className="v2-tete-tache v2-tete-suite">
+        {natifV || lbcNatif ? null : <div className="v2-tete-tache v2-tete-suite" data-ach-titre-v3={t === 'achats' && vitrineAchatsCoque && !ordi ? '' : undefined}>
           {designV2App ? (() => { const cpt = site === 'vinted' && compteSel ? (comptesChoisissables || []).find((a) => String(a.vinted_user_id) === String(compteSel)) : null;
             const nCpt = site === 'vinted' ? (comptesChoisissables || []).length : 0;
             // (20 nov., « grand titre seul ») Sans choix de compte, rien sous le titre : ni « ? » seul sur sa ligne.

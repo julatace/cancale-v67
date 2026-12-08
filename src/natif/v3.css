@@ -429,9 +429,9 @@
   :root body .vrm-main:not([data-espace="autres"]) [data-achats-pr-v3][data-achats-pr="ferme"] { display: none !important; }
   /* … et rien ne s'intercale entre la barre et les tuiles (la tête d'avant vidée, ses 8 + 8 + 8 px, les blocs vides) */
   :root body .vrm-main:not([data-espace="autres"]) header.v2-tete-tache:has(> [data-ach-titre-v3]),
-  :root body .vrm-main:not([data-espace="autres"]) header.v2-tete-tache:has(> [data-ach-titre-v3]) + .v2-tete-suite:empty { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .v2-tete-suite[data-ach-titre-v3]:empty { display: none !important; }
   :root body .vrm-main:not([data-espace="autres"]) [data-page-native]:has(> .vrm-achats > .av3) { padding-top: 0 !important; }
-  :root body .vrm-main:not([data-espace="autres"]) .vrm-achats:has(> .av3) > :is(.vrm-achats-scan, .vrm-achats-rv):empty { display: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) .vrm-achats[data-achats-v3] > :is(.vrm-achats-scan, .vrm-achats-rv):empty { display: none !important; }
   /* Recherche : un champ au contour d'1 px, rayon 12 */
   :root body .vrm-main:not([data-espace="autres"]) .n-recherche { border: 1px solid var(--n-v3-bord) !important; border-radius: 12px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
   /* Annonces : la liste d'un compte est une liste groupée (rayon 18, à 16 px des bords) */
