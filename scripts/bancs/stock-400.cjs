@@ -24,6 +24,7 @@
 //   C4 chaque cible au doigt de l'écran fait 44 px au moins (rangées, pilules, recherche, scan, ronds du titre) ;
 //   C5 le rangement ouvert : une place LIBRE ne porte aucun N° ;
 //   C6 la recherche d'un N° saute à SA paire : son rangement ouvert, SA dizaine dépliée, SA case visée à l'écran ;
+//   C19 la pastille du « + » seulement sur Rangements (Liste écrit déjà « N à ranger ») ;
 //   C18 « ‹ Menu » : absent ouvert par un lien ; venu du Menu, au-dessus du titre, visible, il ramène au Menu ;
 //   C11 la page descendue, la tête reste collée en haut, opaque (« Stock » en entier, trois ronds), aucune autre barre ;
 //   C12 une seule tête (« Stock » + trois ronds au trait) ; C13 la pilule choisie à l'encre ; C14 les pilules des sites entières ;
@@ -509,6 +510,19 @@ async function defiler(pg, tel) {
             apres = await pg.evaluate(() => ({ ecran: (document.querySelector('.vrm-main') || { getAttribute: () => null }).getAttribute('data-ecran'), menu: !!document.querySelector('[data-n-menu]') })); }
           dit(!direct && viaMenu && rm.present && /Menu/.test(rm.texte || '') && rm.dansTete && rm.auDessus && rm.visible && rm.touche && rm.h >= 44 && rm.w >= 44 && rm.titre === 'Stock' && apres && apres.ecran === 'menu' && apres.menu,
             `${T} : C18 — ouvert par un lien : aucun retour ; venu du Menu : « ‹ Menu » au-dessus de « Stock », visible, et il ramène au Menu`, JSON.stringify({ direct, viaMenu, rm, apres }));
+          // C19 · (§7) La pastille du « + » (les paires À RANGER) : sur Rangements, elle seule dit ce nombre ; sur Liste, qui l'écrit
+          // déjà (« N à ranger »), elle se tait.
+          const pastille = () => pg.evaluate(() => { const b = document.querySelector('[data-s4-a-ranger]'); const g = document.querySelector('[data-sm-a-ranger]'); const l = document.querySelector('[data-sr-lancer]');
+            return { pastille: b ? b.getAttribute('data-s4-a-ranger') : null, groupe: g ? g.getAttribute('data-sm-a-ranger') : null, lancer: l ? l.getAttribute('data-sr-lancer') : null }; });
+          await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
+          await pg.waitForSelector('[data-s4-rangement]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(800);
+          const pR = await pastille();
+          await pg.evaluate(() => { try { localStorage.setItem('vrm_stock_vue', 'articles'); } catch (_) {} });
+          await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
+          await pg.waitForSelector('[data-sm-a-ranger]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(800);
+          const pL = await pastille();
+          dit(pR.pastille && pR.pastille === pR.lancer && !pR.groupe && pL.groupe && pL.pastille == null, `${T} : C19 — la pastille du « + » (à ranger) : sur Rangements seule à dire ce nombre ; sur Liste (« N à ranger » écrit) elle se tait`, JSON.stringify({ pR, pL }));
+          await pg.evaluate(() => { try { localStorage.setItem('vrm_stock_vue', 'rangements'); } catch (_) {} });
           await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
           await pg.waitForSelector('[data-s4-rangement]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(800);
         }

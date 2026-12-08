@@ -934,7 +934,9 @@ export default function StockV2({ s }) {
             <span className="s4-pastille-hote">
               <BoutonIcone className="n-s4b s4-rond-tete" libelle={nPlein ? tr('sr.lancer', { n: nPlein, mot: nPlein > 1 ? mots.noms : mots.nom }) : tr('sr.places.ajouter')} icone={<Icon name="plus" size={18}/>}
                 onClick={() => (nPlein ? lancer(aRangerCles) : setChoixFormeTete(true))} attrs={nPlein ? { 'data-sr-lancer': nPlein, 'data-s4-rond': 'plus' } : { 'data-s4-ajouter': '', 'data-s4-rond': 'plus' }}/>
-              {nPlein && !rackOuvert ? <span className="s4-pastille" aria-hidden="true" data-s4-a-ranger={nPlein}>{nombre(nPlein)}</span> : null}
+              {/* (8 déc., coordinateur — §7, un nombre une fois par écran) La pastille dit les paires À RANGER (pas encore dans un
+                  rangement) ; Liste et Grille écrivent déjà ce nombre (« N à ranger ») : là, elle se tait. */}
+              {nPlein && !rackOuvert && vueVue === 'rangements' ? <span className="s4-pastille" aria-hidden="true" data-s4-a-ranger={nPlein}>{nombre(nPlein)}</span> : null}
             </span>
             <span className="s4-pastille-hote">
               <BoutonIcone className="n-s4b s4-rond-tete" libelle={nMsg ? tr('nav.messages') + ' · ' + nMsg : tr('nav.messages')} icone={<Icon name="chat" size={18}/>}
