@@ -648,7 +648,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
           style={couv ? { left: couv.l + 'px', top: couv.t + 'px', width: couv.w + 'px', height: couv.h + 'px', right: 'auto', bottom: 'auto' } : undefined}/>
       </div>
       <header className="vrm-rtv-tete">
-        <button type="button" className="vrm-rtv-rond" data-scan-r-fermer="" aria-label={tr('scan.r.fermer')} onClick={onAbandon || onFermer}><Icone d={I_FERMER} taille={20}/></button>
+        <button type="button" className="vrm-rtv-rond" data-scan-r-fermer="" aria-label={tr('scan.r.fermer')} onClick={onAbandon || onFermer}><span className="vrm-rtv-pil" aria-hidden="true"><Icone d={I_FERMER} taille={16}/></span></button>
       </header>
       {!sansCam ? (
         <div className={'vrm-rtv-viseur' + (res && (res.etat === 'un' || res.etat === 'plusieurs') ? ' is-trouve' : '') + (luAt || (res && res.etat === 'attente') ? ' is-lu' : '') + (flash ? ' is-flash' : '')} aria-hidden="true"
@@ -779,9 +779,9 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
             </section>
           ) : null}
           <div className="vrm-rtv-outils">
-            {!arrivee ? <button type="button" className={'vrm-rtv-rond' + (rafale ? ' is-actif' : '')} data-scan-u-rafale-bouton={rafale ? '1' : '0'} aria-pressed={rafale ? 'true' : 'false'} aria-label={tr('scan.u.rafale')} title={tr('scan.u.rafale')} onClick={basculerRafale}><Icone d={I_RAFALE}/></button> : null}
-            {lampe != null ? <button type="button" className={'vrm-rtv-rond' + (lampe ? ' is-actif' : '')} data-scan-r-lampe={lampe ? '1' : '0'} aria-pressed={lampe ? 'true' : 'false'} aria-label={tr('scan.r.lampe')} onClick={basculerLampe}><Icone d={I_LAMPE}/></button> : null}
-            {zoom != null ? <button type="button" className={'vrm-rtv-rond vrm-rtv-zoom' + (zoom >= ZOOM_LOIN ? ' is-actif' : '')} data-scan-r-zoom={String(zoom)} aria-pressed={zoom >= ZOOM_LOIN ? 'true' : 'false'} aria-label={tr('scan.r.zoom')} onClick={basculerZoom}>{zoom >= ZOOM_LOIN ? '2×' : '1×'}</button> : null}
+            {!arrivee ? <button type="button" className={'vrm-rtv-rond' + (rafale ? ' is-actif' : '')} data-scan-u-rafale-bouton={rafale ? '1' : '0'} aria-pressed={rafale ? 'true' : 'false'} aria-label={tr('scan.u.rafale')} title={tr('scan.u.rafale')} onClick={basculerRafale}><span className="vrm-rtv-pil" aria-hidden="true"><Icone d={I_RAFALE} taille={16}/></span></button> : null}
+            {lampe != null ? <button type="button" className={'vrm-rtv-rond' + (lampe ? ' is-actif' : '')} data-scan-r-lampe={lampe ? '1' : '0'} aria-pressed={lampe ? 'true' : 'false'} aria-label={tr('scan.r.lampe')} onClick={basculerLampe}><span className="vrm-rtv-pil" aria-hidden="true"><Icone d={I_LAMPE} taille={16}/></span></button> : null}
+            {zoom != null ? <button type="button" className={'vrm-rtv-rond vrm-rtv-zoom' + (zoom >= ZOOM_LOIN ? ' is-actif' : '')} data-scan-r-zoom={String(zoom)} aria-pressed={zoom >= ZOOM_LOIN ? 'true' : 'false'} aria-label={tr('scan.r.zoom')} onClick={basculerZoom}><span className="vrm-rtv-pil" aria-hidden="true">{zoom >= ZOOM_LOIN ? '2×' : '1×'}</span></button> : null}
             {clavier || sansCam ? (
               <form className="vrm-rtv-saisie" onSubmit={valider}>
                 <input ref={saisieRef} data-scan-r-saisie="" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={tr('scan.r.saisie')} aria-label={tr('scan.r.saisie')}
@@ -790,7 +790,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
               </form>
             ) : (
               <button type="button" className="vrm-rtv-touche is-verre" data-scan-r-clavier="" onClick={() => { setClavier(true); setTimeout(() => { try { saisieRef.current && saisieRef.current.focus({ preventScroll: true }); } catch (_) {} }, 30); }}>
-                <Icone d={I_CLAVIER} taille={20}/>{tr('scan.r.taper')}
+                <span className="vrm-rtv-pil"><Icone d={I_CLAVIER} taille={15}/>{tr('scan.r.taper')}</span>
               </button>
             )}
           </div>

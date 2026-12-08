@@ -27,15 +27,15 @@
   /* (8 déc.) L'accent sur la caméra (toujours sombre, clair comme sombre) : l'ardoise claire de VRM, pour la fenêtre
      qui s'allume au code trouvé. */
   --rtv-accent: #C9D6E3;
-  /* (8 déc., Julien : « c'est pas ouf » ; son style « Contour actif ») : des pilules CALMES — un CONTOUR fin sur la
-     caméra (fond presque transparent, juste un voile pour lire sur une image claire), aucune ombre ; l'ACTIVE est
-     REMPLIE À L'ENCRE. La caméra est toujours sombre : l'encre y est celle du mode sombre (#F4F4F5, texte #15171A),
-     comme le bouton plein de VRM en sombre (src/natif/finitions.css). */
-  --rtv-rond: rgb(0 0 0 / .16);
-  --rtv-rond-bord: rgb(255 255 255 / .62);
-  --rtv-rond-texte: #FFFFFF;
-  --rtv-encre-cam: #F4F4F5;
-  --rtv-sur-encre-cam: #15171A;
+  /* (8 déc., Julien : « c'est pas ouf » ; son style « Contour actif » validé, scratchpad boutons10/v3.html) : des
+     pilules CALMES — 34 px, rondes (999 px), un filet de 1 px discret, texte 13 px, aucune ombre ; sur la caméra un voile
+     sombre léger sous le filet pour rester lisible sur une image claire. L'ACTIVE est REMPLIE À L'ENCRE (#F4F4F6,
+     texte #141416), comme dans la maquette. La zone de toucher reste de 44 px (le bouton), la pilule est dessinée dedans. */
+  --rtv-rond: rgb(18 18 20 / .24);
+  --rtv-rond-bord: rgb(255 255 255 / .30);
+  --rtv-rond-texte: #EDEDF0;
+  --rtv-encre-cam: #F4F4F6;
+  --rtv-sur-encre-cam: #141416;
   position: fixed; inset: 0; z-index: 18000;
   display: flex; flex-direction: column;
   background: #000; color: var(--rtv-clair);
@@ -64,15 +64,27 @@
 
 /* La tête : la croix seule (aucun titre, aucun logo sur la caméra — Julien, 8 déc.). */
 .vrm-rtv-tete { position: relative; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 12px;
-  padding: calc(env(safe-area-inset-top, 0px) + 10px) calc(env(safe-area-inset-right, 0px) + 16px) 8px calc(env(safe-area-inset-left, 0px) + 16px); }
-/* Les ronds : la même pilule à contour, ronde (croix, rafale, lampe, zoom) ; l'actif rempli à l'encre (« Contour actif »). */
-.vrm-rtv-rond { position: relative; width: 46px; height: 46px; flex: none; border-radius: 999px !important; border: 1.5px solid var(--rtv-rond-bord); display: inline-grid; place-items: center;
-  background: var(--rtv-rond); color: var(--rtv-rond-texte); cursor: pointer; padding: 0;
-  -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); transition: transform .12s ease, background .2s ease, box-shadow .2s ease; }
-.vrm-rtv-rond:active { transform: scale(.94); }
-/* L'actif (rafale, lampe, 2×) : rempli à l'encre, le contour de la même encre — un seul coup d'œil suffit. */
-.vrm-rtv-rond.is-actif { background: var(--rtv-encre-cam); border-color: var(--rtv-encre-cam); color: var(--rtv-sur-encre-cam); box-shadow: none; }
-.vrm-rtv-rond:focus-visible, .vrm-rtv-touche:focus-visible, .vrm-rtv-plein:focus-visible, .vrm-rtv-lien:focus-visible, .vrm-rtv-rangee:focus-visible { outline: 2px solid #F4F4F5; outline-offset: 2px; }
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) calc(env(safe-area-inset-right, 0px) + 10px) 6px calc(env(safe-area-inset-left, 0px) + 16px); }
+/* Les pilules « Contour actif » (croix, rafale, lampe, zoom, « Taper le n° ») : le BOUTON est la zone de toucher
+   (44 px, transparent, sans bord) ; la pilule visible (`.vrm-rtv-pil`, 34 px) est dessinée au centre. Rien ne bouge
+   quand une pilule s'allume : seules les couleurs changent (même taille, même graisse). */
+.vrm-rtv-rond, .vrm-rtv-touche.is-verre { position: relative; flex: none; min-width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0;
+  border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
+  display: inline-grid; place-items: center; cursor: pointer; color: var(--rtv-rond-texte); font: inherit; }
+.vrm-rtv-rond { width: 44px; }
+.vrm-rtv-pil { height: 34px; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px;
+  border-radius: 999px; border: 1px solid var(--rtv-rond-bord); background: var(--rtv-rond); color: var(--rtv-rond-texte);
+  font-size: 13px; font-weight: 600; letter-spacing: -0.1px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
+  -webkit-backdrop-filter: saturate(140%) blur(14px); backdrop-filter: saturate(140%) blur(14px);
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .12s ease; }
+.vrm-rtv-rond .vrm-rtv-pil { width: 34px; padding: 0; }
+.vrm-rtv-pil svg { flex: none; }
+.vrm-rtv-rond:active .vrm-rtv-pil, .vrm-rtv-touche.is-verre:active .vrm-rtv-pil { transform: scale(.94); }
+/* L'active (rafale, lampe, 2×) : remplie à l'encre, le filet de la même encre. */
+.vrm-rtv-rond.is-actif .vrm-rtv-pil { background: var(--rtv-encre-cam); border-color: var(--rtv-encre-cam); color: var(--rtv-sur-encre-cam); }
+.vrm-rtv-rond:focus-visible, .vrm-rtv-touche.is-verre:focus-visible { outline: none; }
+.vrm-rtv-rond:focus-visible .vrm-rtv-pil, .vrm-rtv-touche.is-verre:focus-visible .vrm-rtv-pil { outline: 2px solid #F4F4F6; outline-offset: 2px; }
+.vrm-rtv-touche:focus-visible, .vrm-rtv-plein:focus-visible, .vrm-rtv-lien:focus-visible, .vrm-rtv-rangee:focus-visible { outline: 2px solid #F4F4F5; outline-offset: 2px; }
 
 /* LA FENÊTRE DE LECTURE (8 déc.) : un rectangle en paysage (la forme d'un code-barres), posé en pixels par
    src/ScannerRetrouver.jsx `fenetreDe` — la MÊME boîte que la zone découpée pour la lecture. Dehors, le voile (son
@@ -97,7 +109,7 @@
 .vrm-rtv-viseur.is-flash .vrm-rtv-ligne { animation: none; opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   .vrm-rtv-ligne { animation: none; transform: translateY(50%); }
-  .vrm-rtv-viseur, .vrm-rtv-rond, .vrm-rtv-plein, .vrm-rtv-feuille { transition: none !important; animation: none !important; }
+  .vrm-rtv-viseur, .vrm-rtv-pil, .vrm-rtv-plein, .vrm-rtv-feuille { transition: none !important; animation: none !important; }
 }
 
 /* L'aide sous la fenêtre : quelques mots, petits (sa hauteur posée par src/ScannerRetrouver.jsx, sous la fenêtre). */
@@ -111,12 +123,10 @@
 
 /* Le bas : outils (lampe, saisie) ou la feuille du résultat. */
 .vrm-rtv-bas { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 0 calc(env(safe-area-inset-right, 0px) + 12px) calc(env(safe-area-inset-bottom, 0px) + 18px) calc(env(safe-area-inset-left, 0px) + 12px); display: flex; justify-content: center; }
-.vrm-rtv-outils { width: min(100%, 520px); display: flex; align-items: center; justify-content: center; gap: 14px; }
+.vrm-rtv-outils { width: min(100%, 520px); display: flex; align-items: center; justify-content: center; gap: 4px; }
 .vrm-rtv-touche { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border-radius: 999px; cursor: pointer;
   font: inherit; font-size: 15px; font-weight: 600; border: 1px solid var(--rtv-filet); background: var(--rtv-porcelaine-2); color: var(--rtv-encre); transition: transform .12s ease; }
 .vrm-rtv-touche:active { transform: scale(.97); }
-.vrm-rtv-touche.is-verre { min-height: 46px; padding: 0 18px 0 15px; gap: 8px; font-size: 15px; font-weight: 500; letter-spacing: -0.005em; border-radius: 999px !important; border-width: 1.5px; border-color: var(--rtv-rond-bord); background: var(--rtv-rond); color: var(--rtv-rond-texte); box-shadow: none; -webkit-backdrop-filter: saturate(140%) blur(16px); backdrop-filter: saturate(140%) blur(16px); }
-.vrm-rtv-touche.is-verre svg { width: 18px; height: 18px; opacity: .9; }
 .vrm-rtv-saisie { flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; padding: 6px; border-radius: 999px; border: 1px solid var(--rtv-verre-bord);
   background: var(--rtv-verre); -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); }
 .vrm-rtv-saisie input { flex: 1 1 auto; min-width: 0; height: 44px; border: 0; border-radius: 999px; padding: 0 16px; background: var(--rtv-porcelaine); color: var(--rtv-encre);
@@ -190,8 +200,8 @@
 
 /* L'ordinateur : la feuille et les outils un peu plus hauts, le viseur plus grand. */
 @media (min-width: 900px) {
-  .vrm-rtv-tete { padding: 18px 24px 8px; }
-  .vrm-rtv-bas { padding-bottom: 28px; }
+  .vrm-rtv-tete { padding: calc(env(safe-area-inset-top, 0px) + 18px) calc(env(safe-area-inset-right, 0px) + 24px) 8px calc(env(safe-area-inset-left, 0px) + 24px); }
+  .vrm-rtv-bas { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
 }
 
 /* Scanner ouvert : l'app dessous n'est plus dessinée (le scanner la couvre entièrement) — le processeur et la

@@ -19,7 +19,9 @@ require('./_porte-banc.cjs');
 //   P9 « Contour actif » (Julien) : chaque pilule inactive est un CONTOUR (fond presque transparent, filet visible),
 //      l'active (aria-pressed) est REMPLIE d'encre opaque ;
 //   P10 la croix : en haut à droite, entière à l'écran, rien par-dessus, et la toucher ferme ;
-//   P11 les zones sûres : la tête suit `safe-area-inset-top`, le bas `safe-area-inset-bottom` (règle lue dans le CSSOM).
+//   P11 les zones sûres : la tête suit `safe-area-inset-top`, le bas `safe-area-inset-bottom` (règle lue dans le CSSOM) ;
+//   P9b la maquette v3 validée : pilule visible 34 px, ronde, filet 1 px discret, texte 13 px, zone de toucher 44 px ;
+//   P12 aucun décalage : vidéo, fenêtre, croix et pilules gardent leur boîte (1,5 s après, et lampe + 2× allumés).
 //  Moteur : `NAVIGATEUR=webkit` (l'iPhone ; la CI, job « Bancs sous WebKit ») ou Chromium (défaut, ce conteneur
 //  ne peut pas télécharger WebKit).
 //  Lancer : BANC_DIST=<dist> node scripts/bancs/scanner-plein-ecran.cjs ; SHOTS=<dossier> pour les captures.
@@ -154,7 +156,7 @@ const mesure = (pg) => pg.evaluate(() => {
   const mots = txt.join(' ').split(/\s+/).filter((w) => /\p{L}/u.test(w));
   // Au-dessus de la caméra : tout élément visible (hors la fenêtre, ses coins et la vidéo) dont la boîte est dans le premier quart.
   const dessus = [...s.querySelectorAll('img, svg image, picture, [class*="logo" i], [data-logo], h1, h2')].filter(visible).map((e) => e.tagName + '.' + String(e.className).slice(0, 30));
-  const boutons = [...s.querySelectorAll('button, input, a[href]')].filter(visible).map((e) => { const r = e.getBoundingClientRect(); return { q: e.getAttribute('aria-label') || e.textContent.trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height), actif: e.getAttribute('aria-pressed'), fond: getComputedStyle(e).backgroundColor, bord: getComputedStyle(e).borderTopColor, bordL: parseFloat(getComputedStyle(e).borderTopWidth) || 0, pilule: !!e.closest('.vrm-rtv-outils') && (e.classList.contains('vrm-rtv-rond') || e.classList.contains('vrm-rtv-touche')), lampe: e.hasAttribute('data-scan-r-lampe'), zoom: e.hasAttribute('data-scan-r-zoom') }; });
+  const boutons = [...s.querySelectorAll('button, input, a[href]')].filter(visible).map((e) => { const r = e.getBoundingClientRect(); return { q: e.getAttribute('aria-label') || e.textContent.trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height), actif: e.getAttribute('aria-pressed'), ...(() => { const pv = e.querySelector('.vrm-rtv-pil') || e; const st = getComputedStyle(pv); const rp = pv.getBoundingClientRect(); return { fond: st.backgroundColor, bord: st.borderTopColor, bordL: parseFloat(st.borderTopWidth) || 0, pilH: Math.round(rp.height * 10) / 10, pilR: parseFloat(st.borderTopLeftRadius) || 0, pilTexte: parseFloat(st.fontSize) || 0 }; })(), pilule: !!e.closest('.vrm-rtv-outils') && (e.classList.contains('vrm-rtv-rond') || e.classList.contains('vrm-rtv-touche')), croix: e.hasAttribute('data-scan-r-fermer'), lampe: e.hasAttribute('data-scan-r-lampe'), zoom: e.hasAttribute('data-scan-r-zoom') }; });
   // Les éléments au-dessus du scanner, hors de lui (un logo de l'app posé par-dessus).
   const pts = [[vw / 2, 30], [40, 30], [vw - 40, 30], [vw / 2, 70], [vw / 2, vh / 2]];
   const etrangers = pts.map(([x, y]) => document.elementFromPoint(x, y)).filter((e) => e && !s.contains(e)).map((e) => e.tagName + '.' + String(e.className).slice(0, 30));
@@ -210,13 +212,27 @@ const rgba = (c) => { const x = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?
 const contourActif = (m, nom) => {
   const pil = m.boutons.filter((x) => x.pilule);
   const ina = pil.filter((x) => x.actif !== 'true'), act = pil.filter((x) => x.actif === 'true');
-  const contour = (x) => { const f = rgba(x.fond), b = rgba(x.bord); return f && b && f.a <= 0.25 && x.bordL >= 1 && b.a >= 0.4; };
+  const contour = (x) => { const f = rgba(x.fond), b = rgba(x.bord); return f && b && f.a <= 0.25 && Math.abs(x.bordL - 1) < 0.01 && b.a >= 0.2 && b.a <= 0.5; };
   dit(ina.length > 0 && ina.every(contour), `${nom} P9 : chaque pilule inactive est un contour`, JSON.stringify(ina.filter((x) => !contour(x))));
   if (act.length) {
     const plein = (x) => { const f = rgba(x.fond); return f && f.a >= 0.9; };
     dit(act.every(plein), `${nom} P9 : l’active est remplie d’encre (opaque)`, JSON.stringify(act));
   }
+  // La maquette v3 : la pilule visible fait 34 px, ronde (rayon ≥ moitié), texte 13 px ; la croix comprise.
+  const v3 = (x) => Math.abs(x.pilH - 34) <= 0.5 && x.pilR >= 17 && Math.abs(x.pilTexte - 13) < 0.01;
+  const toutes = m.boutons.filter((x) => x.pilule || x.croix);
+  dit(toutes.length > 0 && toutes.every(v3), `${nom} P9b : pilules v3 (34 px visibles, rondes, texte 13 px) dans une zone de 44 px`, JSON.stringify(toutes.filter((x) => !v3(x))));
 };
+// P12 aucun décalage : les boîtes de la vidéo, de la fenêtre, de la croix et des pilules ne bougent pas (ni avec le
+// temps, ni quand une pilule s'allume). Mesuré à la main (WebKit n'a pas l'API layout-shift).
+const boites = (pg) => pg.evaluate(() => {
+  const s = document.querySelector('[data-scan-r]'); const o = {};
+  const r = (k, e) => { if (!e) return; const b = e.getBoundingClientRect(); o[k] = [b.left, b.top, b.width, b.height].map((n) => Math.round(n * 10) / 10).join(','); };
+  r('video', s.querySelector('video')); r('fenetre', s.querySelector('[data-scan-r-fenetre]')); r('croix', s.querySelector('[data-scan-r-fermer]'));
+  [...s.querySelectorAll('.vrm-rtv-outils button')].forEach((e, i) => { r('outil' + i, e); r('pil' + i, e.querySelector('.vrm-rtv-pil')); });
+  return o;
+});
+const sansDecalage = (nom, a, b) => { const d = Object.keys(a).filter((k) => a[k] !== b[k]); dit(Object.keys(a).length >= 4 && d.length === 0, `${nom} P12 : aucun décalage (${Object.keys(a).length} boîtes)`, JSON.stringify(d.map((k) => [k, a[k], b[k]]))); };
 
 async function scene(nom, sombre, cam, fn) {
   if (!SCENES.includes(nom[0])) return;
@@ -237,7 +253,10 @@ const shot = async (pg, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: tr
     if (!fs.existsSync(path.join(DIST, 'index.html'))) throw new Error('dist/ absent : npm run build');
     // A — iPhone : la caméra arrière en PORTRAIT (720 × 1280), ni lampe ni zoom, sombre.
     await scene('A · 390 sombre · caméra portrait, sans lampe', true, { cw: 720, ch: 1280, lampe: false, zoom: false }, async ({ pg }) => {
+      const b0 = await boites(pg);
       await verifier(pg, 'A', false);
+      await pg.waitForTimeout(1500);
+      sansDecalage('A (1,5 s plus tard)', b0, await boites(pg));
       await shot(pg, 'scanner-390-sombre');
       await pg.tap('[data-scan-r-fermer]');
       const ferme = await pg.waitForFunction(() => !document.querySelector('[data-scan-r]'), null, { timeout: 5000 }).then(() => true, () => false);
@@ -249,7 +268,10 @@ const shot = async (pg, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: tr
       await shot(pg, 'scanner-390-clair');
       const z = await pg.$('[data-scan-r-zoom]');
       dit(!!z, 'B P7 : le zoom présent (la caméra en a un)');
+      const b0 = await boites(pg);
       if (await pg.$('[data-scan-r-lampe]')) { await pg.tap('[data-scan-r-lampe]', { force: true }); await pg.waitForTimeout(400); }
+      if (z) { await pg.tap('[data-scan-r-zoom]', { force: true }); await pg.waitForTimeout(400); }
+      sansDecalage('B (lampe et 2× allumés)', b0, await boites(pg));
       const m = await mesure(pg);
       const lampeB = m.boutons.find((x) => x.lampe);
       dit(!!lampeB && lampeB.actif === 'true', 'B P7 : la lampe touchée est active (aria-pressed)', JSON.stringify(lampeB));
