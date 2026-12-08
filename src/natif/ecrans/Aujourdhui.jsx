@@ -68,10 +68,12 @@ const PERIODES_JOURNEE = ['jour', 'mois'];
 // « Mardi 25 novembre » : la date du jour, la majuscule en tête (maquettes de Julien).
 const dateLongue = () => { const t = new Date().toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
 const NOTE = { aucune: 'v2.stats.aucune', partiel: 'v2.stats.pasTout' };
-function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onVentes = null, courbe = null }) {
+function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onVentes = null, courbe = null, v3 = false }) {
   // (22 nov., style-clarte) La forme des 7 derniers jours sous chaque chiffre qui en a une (vendu, ventes, bénéfice brut).
   const sept = courbe && Array.isArray(courbe.jours) ? courbe.jours.slice(-7) : null;
-  const etincelle = (cle) => (sept ? <Etincelle valeurs={sept.map((x) => x[cle])}/> : null);
+  // (8 déc., maquette v3 — « rien ne bouge ») Au téléphone, la place de la petite courbe est TENUE sous Vendu, Ventes et Brut
+  // avant que la courbe soit lue (elle arrivait après et grandissait la rangée de 24 px).
+  const etincelle = (cle) => (sept ? <Etincelle valeurs={sept.map((x) => x[cle])}/> : v3 ? <span className="n-tuile-graphe-place" aria-hidden="true"/> : null);
   const { etat = 'encours', raison = '', stats = null, mois = null, moisAvant = '', montant = (x) => String(x), ouvrirPeriode = null } = chiffres;
   const S = etat === 'lu' && stats ? stats[p] : null;
   const V = S ? S.vendu : null;
@@ -102,11 +104,11 @@ function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onV
     // vente) est LA porte : « 3 prix manquants » ouvre la saisie en série (§5 « le chiffre faux est la porte »).
     const nPrix = X && Number.isFinite(X.prixManquants) && X.prixManquants > 0 ? X.prixManquants : 0;
     const achats = !!X && (X.raison === 'achats' || /achat/.test(String(X.note || '')) || nPrix > 0);
-    if (!S || rien) return <Tuile libelle={lib} valeur={null} detail={!S ? (etat === 'encours' ? tr('v2.jour.lecture') : '') : tr('v2.stats.aucune')} attrs={attrs}/>;
+    if (!S || rien) return <Tuile libelle={lib} valeur={null} detail={!S ? (etat === 'encours' ? tr('v2.jour.lecture') : '') : tr('v2.stats.aucune')} graphe={v3 && cle === 'brut' ? etincelle('b') : null} attrs={attrs}/>;
     const porte = achats ? onSaisirPrix : onVentes;
     // (22 nov., style-clarte) Une tuile ne montre JAMAIS un lien comme valeur (« Ouvrir Ventes » écrit en grand se lisait
     // comme un chiffre) : « — » en valeur, la porte en petit dessous (ambre quand c'est un geste à faire : des prix d'achat).
-    return <Tuile libelle={lib} valeur={null} detail={achats ? (nPrix ? tr('jour.prixManquantsN', { n: nPrix }) : tr('v2.ben.prixManquentGeste')) : tr('v2.ben.seCalculeGeste')} ton={achats ? 'ambre' : 'neutre'} onClick={porte}
+    return <Tuile libelle={lib} valeur={null} graphe={v3 && cle === 'brut' ? etincelle('b') : null} detail={achats ? (nPrix ? tr('jour.prixManquantsN', { n: nPrix }) : tr('v2.ben.prixManquentGeste')) : tr('v2.ben.seCalculeGeste')} ton={achats ? 'ambre' : 'neutre'} onClick={porte}
       attrs={{ ...attrs, 'data-v2-porte': achats ? 'prix' : 'ventes', 'data-v2-prix-manquants': achats && nPrix ? String(nPrix) : undefined }}/>;
   };
   // Ce que le banc lit (les nombres, jamais un libellé) : chaque période, chaque chiffre, en centimes ; « » = pas su.
@@ -116,7 +118,8 @@ function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onV
     bp: x.benefice.partiel ? 1 : 0, couverture: x.benefice.couverture || '', panier: cents(x.panier.valeur), ecart: x.ecart == null ? '' : String(x.ecart) }]; })));
   // La MÊME hauteur en lecture, lu, pas su, et d'une période à l'autre : la ligne de l'écart et le détail de chaque fait
   // sont toujours là (une espace insécable quand il n'y a rien à dire) — rien ne saute quand le chiffre arrive.
-  const detailV = !V ? '' : V.valeur == null ? (raison || V.note || '') : [V.partiel ? tr('journee.moins') : '', ecart].filter(Boolean).join(' · ');
+  // (8 déc., maquette v3) au téléphone, la tuile Vendu dit sa valeur et sa courbe, comme les autres (l'écart vit dans Argent).
+  const detailV = !V ? '' : V.valeur == null ? (raison || V.note || '') : [V.partiel ? tr('journee.moins') : '', v3 ? '' : ecart].filter(Boolean).join(' · ');
   // (19 nov., « entre Vintex et celui-là ») QUATRE TUILES à filet : CA vendu · Bénéfice · Ventes · Panier moyen, l'écart en
   // petit sous le CA ; le segmenté Jour · Semaine · Mois au-dessus (à droite à l'ordinateur). Même hauteur dans tous les états.
   return (
@@ -251,18 +254,18 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
 
 // LE PORTE-MONNAIE VINTED (23 nov.) : les soldes lus par l'extension (src/ecrans/Comptabilite.jsx `porteMonnaie`). `pm` null = rien
 // lu ⇒ « — » et le geste (ouvrir son porte-monnaie Vinted) ; partiel ⇒ « au moins » et « N comptes sur M lus ».
-function PorteMonnaie({ pm, montant, Icon, enLecture = false }) {
+function PorteMonnaie({ pm, montant, Icon, enLecture = false, v3 = false }) {
   const partiel = !!pm && pm.m != null && pm.n < pm.m;
   const val = (v) => (v == null ? null : (partiel ? tr('journee.moins') + ' ' : '') + montant(v));
   const lu = !pm ? '' : [pm.jours == null ? '' : pm.jours === 0 ? tr('pm.luAuj') : tr('pm.luIlYa', { n: pm.jours }), partiel ? tr('pm.comptes', { n: pm.n, m: pm.m }) : ''].filter(Boolean).join(' · ');
   return (
     <Carte titre={tr('pm.titre')} attrs={enLecture ? { 'data-v2-bloc-attente': 'portemonnaie', 'aria-busy': 'true' } : { 'data-v2-bloc': 'portemonnaie', 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '', 'data-pm-lus': pm ? String(pm.n) : '0' } }>
       <CasesChiffres className="n-ccs-pm" cases={[
-        { cle: 'attente', icone: <Icon name="clock" size={18}/>, libelle: tr('pm.attente'), valeur: pm ? val(pm.attente) : null, sous: enLecture ? tr('v2.jour.lecture') : pm ? lu : '', enCours: enLecture || null },
-        { cle: 'dispo', icone: <Icon name="euro" size={18}/>, libelle: tr('pm.dispo'), valeur: pm ? val(pm.dispo) : null, sous: pm ? '' : '', enCours: enLecture || null },
+        { cle: 'attente', icone: <Icon name="clock" size={18}/>, libelle: tr('pm.attente'), valeur: pm ? val(pm.attente) : null, sous: enLecture ? tr('v2.jour.lecture') : pm ? (lu || (v3 ? '\u00a0' : '')) : (v3 ? '\u00a0' : ''), enCours: enLecture || null },
+        { cle: 'dispo', icone: <Icon name="euro" size={18}/>, libelle: tr('pm.dispo'), valeur: pm ? val(pm.dispo) : null, sous: v3 ? '\u00a0' : '', enCours: enLecture || null },
       ]}/>
       {/* (8 déc., moins-de-phrases — « que des boutons sinon ») rien lu ⇒ « — » et le geste en BOUTON (avant : « Ouvre ton porte-monnaie Vinted »). */}
-      {!pm && !enLecture ? <Actions attrs={{ 'data-pm-ouvrir': '' }} elements={[{ cle: 'pm-ouvrir', icone: <Icon name="wallet" size={18}/>, libelle: tr('pm.ouvrirBouton'),
+      {!pm && !enLecture && !v3 ? <Actions attrs={{ 'data-pm-ouvrir': '' }} elements={[{ cle: 'pm-ouvrir', icone: <Icon name="wallet" size={18}/>, libelle: tr('pm.ouvrirBouton'),
         onClick: () => { try { window.open('https://www.vinted.fr/wallet/balance', '_blank', 'noopener'); } catch (_) {} } }]}/> : null}
     </Carte>
   );
@@ -389,7 +392,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   // « Tes chiffres » s'ouvre sur le mois (le jour reste à un toucher).
   const une = uneDuJour({ alerte, chiffres, lecture: !pret });
   const alerteBlocs = une.sorte === 'vendu' ? alerte : null;
-  const p = pChoisi || (une.sorte === 'vendu' && une.etat === 'lu' ? 'mois' : 'jour');
+  // (8 déc., maquette v3) Au téléphone, « Jour » d'abord, et il ne change jamais seul (la bascule vers « Mois » à l'arrivée des chiffres
+  // était un saut au chargement) ; à l'ordinateur, la règle d'avant.
+  const p = pChoisi || (!ordinateur ? 'jour' : une.sorte === 'vendu' && une.etat === 'lu' ? 'mois' : 'jour');
   const n = affiche && !affiche.pasSu ? affiche.n : null;
   const nRet = retraits && !retraits.pasSu ? retraits.n : null;
   const rien = pret && n === 0 && nRet === 0;
@@ -757,6 +762,40 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   // Les mesures proposées : Vendu et Bénéfice ; un objectif posé ailleurs en ventes ou en reçu garde la sienne.
   const typesObj = ['ca', 'benefice', ...(objectif && (objectif.type === 'ventes' || objectif.type === 'recu') ? [objectif.type] : [])];
   const retenirDessous = !pret && ceMatin !== undefined && !placeConnue(PLACE_CE_MATIN);
+  // ⚠️⚠️ (8 déc., maquette v3 de Julien — « Tout doit être comme ça appliqué ») AU TÉLÉPHONE, Aujourd'hui est EXACTEMENT la maquette
+  // (boutons10/v3.png) : sous la tête et la ligne d'alerte (la coque, src/App.jsx), le PORTE-MONNAIE VINTED (En attente ·
+  // Disponible), les CHIFFRES (Jour · Mois, quatre tuiles : Vendu, Ventes, Brut, Net, la forme des 7 jours sous les trois
+  // premières), les DERNIÈRES VENTES en quatre photos (« Tout › ») — et RIEN d'autre. Ce qui en est parti reste joignable :
+  // Imprimer (Ventes, « Imprimer N bordereaux »), Ce matin (Messages dans la tête ; bordereaux dans Ventes ; retraits dans Achats),
+  // le graphique et l'objectif (Argent), Relier (Achats), Statistiques (Menu). CHAQUE BLOC A SA TAILLE FINALE DÈS LA PREMIÈRE
+  // IMAGE (Julien, vidéo de son iPhone : « ça bouge quand ça charge ») : le porte-monnaie et les tuiles sont toujours posés
+  // (« — » tant que rien n'est lu, jamais un faux 0), la rangée des quatre photos est réservée (une case vide reste une case).
+  // Banc : onglets-v3 (V1 « vrai téléphone »), meme-contenu (la liste de la maquette).
+  if (!ordinateur) {
+    const v4 = lignesV.slice(0, 4);
+    return (
+      <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v2-affiche': !pret || n == null ? '' : String(n), 'data-v2-attente': pret ? undefined : '1', 'data-v2-cartes': 'portemonnaie,chiffres,ventes' }}>
+        <Colonnes className="n-colonnes-tb">
+          <Colonne pleine attrs={{ 'data-tb': 'portemonnaie' }}><PorteMonnaie pm={porteMonnaie || null} enLecture={!pret && !porteMonnaie} montant={montant} Icon={Icon} v3/></Colonne>
+          <Colonne pleine attrs={{ 'data-tb': 'chiffres' }}><Chiffres chiffres={chiffres || { etat: 'encours' }} p={p} setP={setP} objectif={null} onSaisirPrix={onSaisirPrix} onVentes={onVentes} courbe={courbe} v3/></Colonne>
+          <Colonne pleine attrs={{ 'data-tb': 'ventes' }}>
+            <Carte titre={tr('v2.dv.titre')} action={onVentes ? <LienEntete onClick={onVentes} attrs={{ 'data-v3-tout': 'ventes' }}>{tr('v3.tout')}</LienEntete> : null}
+              attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>
+              <div className="n-v3-photos4" role="list">
+                {[0, 1, 2, 3].map((k) => { const l = v4[k];
+                  if (!l) return <span key={'p' + k} className="n-v3-photo4 n-v3-photo4-vide" aria-hidden="true"/>;
+                  return (
+                    <CaseInventaire key={l.cle} i={k} arrive={false} onClick={l.ouvrir || onVentes || undefined} attrs={{ className: 'n-inventaire-case n-v3-photo4', 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
+                      'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>
+                      <TuilePaire photo={l.photo || ''} numero="" icone={l.photo ? '' : 'cash'} genre="vente" Icon={Icon} taille="xl" Photo={Photo}/>
+                    </CaseInventaire>); })}
+              </div>
+            </Carte>
+          </Colonne>
+        </Colonnes>
+      </Page>
+    );
+  }
   return (
     <Page titre={titre}
       actions={onScanner && !aPilotage ? <BoutonIcone libelle={tr('v2.scanner')} icone={<Icon name="scan" size={22}/>} onClick={onScanner} attrs={{ 'data-v2-scanner': '' }}/> : null}
