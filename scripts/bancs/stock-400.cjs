@@ -632,7 +632,9 @@ async function defiler(pg, tel) {
         await pg.waitForSelector('[data-s4-rangement], .et-meuble', { timeout: 30000 }).catch(() => {});
         await pg.fill('[data-sr-cherche]', cible).catch(() => {});
         await pg.press('[data-sr-cherche]', 'Enter').catch(() => {});
-        await pg.waitForTimeout(1200);
+        // (8 déc.) Le centrage est défilé en douceur, sous une machine chargée : on attend la case À L'ÉCRAN (5 s au plus), puis on juge.
+        await pg.waitForFunction(({ id, i }) => { const c = document.querySelector(`[data-sm-case="${id}:${i}"]`); const r = c && c.getBoundingClientRect(); return !!(r && r.bottom > 0 && r.top < innerHeight); }, { id: mz.id, i: base.slots[cible].i }, { timeout: 5000 }).catch(() => {});
+        await pg.waitForTimeout(300);
         const saut = await pg.evaluate(({ id, i }) => {
           const z = document.querySelector(`[data-sm-zoom="${id}"]`);
           const c = document.querySelector(`[data-sm-case="${id}:${i}"]`);
@@ -671,6 +673,8 @@ async function defiler(pg, tel) {
         await pg.evaluate(() => { try { localStorage.setItem('vrm_stock_vue', 'etagere'); } catch (_) {} });
         await pg.goto(`http://localhost:${port}/?tab=garage`, { waitUntil: 'domcontentloaded' });
         await pg.waitForSelector('.et-meuble', { timeout: 30000 }).catch(() => {});
+        // (8 déc.) Le choix « Leboncoin » relu après le rechargement : on attend qu'il soit APPLIQUÉ (une place hors filtre), 8 s au plus.
+        await pg.waitForSelector('[data-et-hors-filtre]', { timeout: 8000 }).catch(() => {});
         await pg.waitForTimeout(800);
         const f3 = await pg.evaluate(() => ({ nums: [...document.querySelectorAll('.et-place[data-case-num]')].map((e) => e.getAttribute('data-case-num')), hors: document.querySelectorAll('[data-et-hors-filtre]').length,
           sw: document.documentElement.scrollWidth, iw: innerWidth, deborde: [...document.querySelectorAll('.et-meuble')].filter((m) => { const r = m.getBoundingClientRect(); return [...m.querySelectorAll('.et-place')].some((p) => { const q = p.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); }); }).length }));
