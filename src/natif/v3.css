@@ -663,6 +663,12 @@
   :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour]::after { content: none !important; }
   :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] > .n-bouton-icone { display: grid !important; place-items: center !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: inherit !important; }
   :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] svg { width: 15px !important; height: 15px !important; }
+  /* Les pages de Paramètres gardent TOUS les boutons de leur tête d'hier (retour, loupe, scanner, « + », Messages, le compte) : le titre
+     passe à 20 px pour se lire en entier à côté (au lieu de « Param… »). */
+  :root body .n-v3-tete:has(> .n-barre-gauche > button[data-v3-retour]) h1.n-v3-titre { font-size: 20px !important; line-height: 26px !important; letter-spacing: -.3px !important; }
+  /* …et les ronds de droite se serrent : 36 dessinés, 44 au doigt chacun (les zones se chevauchent de 6 px, rien n'est rogné). */
+  :root body .n-v3-tete:has(> .n-barre-gauche > button[data-v3-retour]) > .n-barre-droite { gap: 0 !important; }
+  :root body .n-v3-tete:has(> .n-barre-gauche > button[data-v3-retour]) > .n-barre-droite > * + * { margin-left: -6px !important; }
 }
 /* ARGENT dès 760 px : la rangée de pilules (questions, puis pages) court sur toute la ligne, alignée sur le titre. */
 @media (min-width: 760px) {
