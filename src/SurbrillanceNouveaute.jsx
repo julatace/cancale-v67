@@ -24,7 +24,8 @@ const visible = (e) => {
 const trouver = (cible) => { try { return [...document.querySelectorAll(cible)].filter(visible); } catch (_) { return []; } };
 const DEDANS = 'data-vrm-surbrillance-dedans';
 // (8 déc., revue de la capture) Une rangée dans une carte qui ROGNE (overflow) : l'anneau posé dehors était coupé, rien ne se
-// voyait. Rognée ⇒ l'anneau passe DEDANS (outline-offset négatif, halo intérieur) — toujours visible.
+// voyait ; posé en outline intérieur, le fond de ses enfants le couvrait. Rognée ⇒ l'anneau est un calque `::after` posé
+// PAR-DESSUS l'élément (./quoi-de-neuf.css) ; `static` ⇒ l'élément passe en `relative` (sans décalage : rien ne bouge).
 const MARGE = 14;   // outline 2 + décalage 3 + halo 7, arrondi
 const rogne = (e) => {
   const r = e.getBoundingClientRect();
@@ -68,7 +69,7 @@ export default function SurbrillanceNouveaute({ tab }) {
         for (const e of l) {
           if (e.getAttribute(ATTR) !== d.id) e.setAttribute(ATTR, d.id);
           // rejugé à chaque passe : la mise en page bouge (données, largeur), l'anneau doit rester visible
-          const r = rogne(e); if (r !== e.hasAttribute(DEDANS)) { if (r) e.setAttribute(DEDANS, ''); else e.removeAttribute(DEDANS); }
+          const r = rogne(e); if (r !== e.hasAttribute(DEDANS)) { if (r) e.setAttribute(DEDANS, getComputedStyle(e).position === 'static' ? 'static' : 'pose'); else e.removeAttribute(DEDANS); }
         }
         if (!defile) {
           defile = true;

@@ -16,7 +16,8 @@
 //   S4  chaque élément entouré porte la cible (identité) ; aucun autre élément de la page n'est entouré ;
 //   S5  le premier élément entouré est DANS l'écran visible ;
 //   S6  anneau ardoise (outline 2 px, ni orange ni rouge), rogné par AUCUNE carte (overflow) ; réduit ⇒ aucune animation ;
-//   S7  un toucher sur l'élément entouré efface tout ; « vu » rangé ; rechargée : ni île ni feuille, rien d'entouré.
+//   S7  un toucher sur l'élément entouré efface tout ; « vu » rangé ; rechargée : ni île ni feuille, rien d'entouré ;
+//   S9  l'anneau se VOIT à l'écran : pixels de sa couleur autour de l'élément, avec lui vs sans lui (ni rogné ni couvert).
 //  LA FILE (F0–F2) : trois nouveautés à cible et une sans : aucune feuille, une île à la fois, chacune une fois, la
 //  sans-cible jamais.
 //  `BANC_DIST` (un autre build), `BANC_RACINE`, `LARGEURS=390,1512`, `THEMES=sombre,clair`, `GROUPES`, `FILE`, `SANS_FILE`,
@@ -67,8 +68,10 @@ const sonde = (pg, id, cible) => pg.evaluate(([id, cible]) => {
     const r = p.getBoundingClientRect(); const H = window.innerHeight, W = window.innerWidth;
     dedans = r.top >= 0 && r.top < H - 40 && r.left >= -1 && r.left < W && r.bottom > 0;
     const s = getComputedStyle(p); style = { ow: s.outlineWidth, os: s.outlineStyle, oc: s.outlineColor, oo: s.outlineOffset, anim: s.animationName, dedans: p.hasAttribute('data-vrm-surbrillance-dedans') };
+    // Rognée ⇒ l'anneau est le calque ::after par-dessus l'élément : c'est lui qu'on lit.
+    if (style.dedans) { const a = getComputedStyle(p, '::after'); Object.assign(style, { ow: a.borderTopWidth, os: a.borderTopStyle, oc: a.borderTopColor, oo: '-' + a.top, anim: a.animationName, pos: a.position, z: a.zIndex }); }
     // S6 · l'anneau se VOIT : son tour (décalage + épaisseur, ≥ 0 si dehors) n'est rogné par aucune carte (overflow).
-    const tour = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
+    const tour = style.dedans ? 0 : parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
     style.coupe = [];
     if (tour > 0) for (let q = p.parentElement; q && q !== document.body; q = q.parentElement) {
       if (q.classList.contains('vrm-main')) break;
@@ -86,6 +89,36 @@ const sonde = (pg, id, cible) => pg.evaluate(([id, cible]) => {
 const ECRAN_DE = { favoris: 'messages' };
 const rgb = (c) => (String(c).match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
 const ardoise = (c) => { const [r, g, b] = rgb(c); return b >= r && b >= g - 4 && !(r > 180 && g < 150); };   // bleuté-gris : ni orange ni rouge
+
+// PNG (RGBA 8 bits, non entrelacé — ce que Chromium rend) ⇒ pixels, sans dépendance.
+function lirePng(buf) {
+  const zlib = require('zlib'); let o = 8, w = 0, h = 0, ct = 6; const idat = [];
+  while (o < buf.length) { const n = buf.readUInt32BE(o), t = buf.toString('ascii', o + 4, o + 8), d = buf.slice(o + 8, o + 8 + n);
+    if (t === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); ct = d[9]; } else if (t === 'IDAT') idat.push(d); else if (t === 'IEND') break; o += 12 + n; }
+  const bpp = ct === 6 ? 4 : 3, raw = zlib.inflateSync(Buffer.concat(idat)), st = w * bpp, px = Buffer.alloc(h * st);
+  for (let y = 0; y < h; y++) { const f = raw[y * (st + 1)], li = raw.slice(y * (st + 1) + 1, (y + 1) * (st + 1));
+    for (let x = 0; x < st; x++) { const a = x >= bpp ? px[y * st + x - bpp] : 0, b = y ? px[(y - 1) * st + x] : 0, c = x >= bpp && y ? px[(y - 1) * st + x - bpp] : 0; let v = li[x];
+      if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1; else if (f === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      px[y * st + x] = v & 255; } }
+  return { w, h, bpp, px };
+}
+async function anneauVu(pg, id) {
+  const z = await pg.evaluate((id) => { const e = document.querySelector(`[data-vrm-surbrillance="${id}"]`); if (!e) return null;
+    const r = e.getBoundingClientRect(); const c = getComputedStyle(document.documentElement).getPropertyValue('--vrm-surb').trim();
+    return { x: Math.max(0, r.left - 6), y: Math.max(0, r.top - 6), w: Math.min(window.innerWidth, r.right + 6) - Math.max(0, r.left - 6), h: Math.min(window.innerHeight, r.bottom + 6) - Math.max(0, r.top - 6), c, per: 2 * (r.width + r.height) }; }, id);
+  if (!z || z.w < 4 || z.h < 4) return null;
+  const hex = z.c.replace('#', ''); const ref = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const compte = (b) => { const { w, h, bpp, px } = lirePng(b); let n = 0; for (let i = 0; i < w * h; i++) { const d = Math.abs(px[i * bpp] - ref[0]) + Math.abs(px[i * bpp + 1] - ref[1]) + Math.abs(px[i * bpp + 2] - ref[2]); if (d <= 36) n++; } return n; };
+  const clip = { x: z.x, y: z.y, width: z.w, height: z.h };
+  const avec = compte(await pg.screenshot({ clip }));
+  // Sans lui : une feuille de style qui l'éteint (le composant repose ses attributs à chaque passe : on n'y touche pas).
+  await pg.evaluate(() => { const st = document.createElement('style'); st.id = 'banc-sans-anneau'; st.textContent = ':root body [data-vrm-surbrillance] { outline: none !important; box-shadow: none !important; } :root body [data-vrm-surbrillance]::after { display: none !important; }'; document.head.appendChild(st); });
+  await pg.waitForTimeout(120);
+  const sans = compte(await pg.screenshot({ clip }));
+  await pg.evaluate(() => { const st = document.getElementById('banc-sans-anneau'); if (st) st.remove(); });
+  // Un trait de 2 px sur le tour : au moins la moitié du périmètre (×2 px) en plus.
+  return { avec, sans, gain: avec - sans, attendu: Math.round(z.per * 0.5 * 2 * 0.5), couleur: z.c };
+}
 
 async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe } = {}) {
   IDS = groupe;
@@ -107,7 +140,7 @@ async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe }
     const regarde = () => o.pg.evaluate(() => ({ f: [...document.querySelectorAll('[data-ux-nouveau]')].filter((e) => e.getClientRects().length).length,
       iles: [...document.querySelectorAll('.n-ile')].filter((e) => e.getClientRects().length).map((e) => ({ id: e.getAttribute('data-ux-nouveau-ile') || '', phase: e.getAttribute('data-n-ile-phase'), ouvrir: e.getAttribute('data-n-ile-ouvrir'), top: Math.round(e.getBoundingClientRect().top), h: window.innerHeight })) }));
     const vue = await H.attendre(o.pg, async () => { const x = await regarde(); feuille = Math.max(feuille, x.f); return x.iles.some((i) => i.id === n.id && i.phase === 'ouvert'); }, 22000);
-    await o.pg.waitForTimeout(400);
+    await o.pg.waitForTimeout(900);   // l'île finie de descendre (la capture)
     const x = await regarde(); feuille = Math.max(feuille, x.f);
     dit(feuille === 0, `${T} S0 aucune feuille « Nouveau » à l'ouverture (refusée le 8 déc.)`, { feuille });
     // S1 · UNE petite île en haut, la sienne, qu'on peut toucher.
@@ -127,6 +160,12 @@ async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe }
     dit(s.autres === 0 && s.tousCible, `${T} S4 seuls les éléments de la cible (identité) sont entourés`, s);
     dit(s.dedans, `${T} S5 le premier élément entouré est dans l'écran`, s);
     dit(!!s.style && parseFloat(s.style.ow) >= 2 && s.style.os === 'solid' && ardoise(s.style.oc) && s.style.coupe.length === 0 && (reduit ? s.style.anim === 'none' : true), `${T} S6 anneau ardoise, rogné par aucune carte${reduit ? ', aucune animation' : ''}`, s.style);
+    // S9 · l'anneau se VOIT À L'ÉCRAN (pixels, pas le style) : autour du premier élément entouré, les pixels de la couleur de
+    // l'anneau sont bien plus nombreux AVEC lui que sans lui (mêmes pixels, attributs ôtés le temps d'une capture). Un anneau
+    // rogné par une carte, ou couvert par le fond d'un enfant, ne passe pas.
+    if (!reduit) await o.pg.waitForTimeout(1800);   // les deux battements finis : l'anneau au repos
+    const vu9 = await anneauVu(o.pg, n.id);
+    dit(vu9 && vu9.gain >= vu9.attendu, `${T} S9 l'anneau se voit à l'écran (pixels)`, vu9);
     await capture(o.pg, `${W}-${th}-2-ecran-${n.id}`);
     if (video) await o.pg.waitForTimeout(1500);
     // S7 : le toucher sur l'élément efface ; rechargée, plus rien (ni île ni feuille).
