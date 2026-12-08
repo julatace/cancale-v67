@@ -754,9 +754,10 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .rang.nonlu .ti { font-weight: 700; }
   .pt5 { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--n-accent, #0F6B4C); margin-right: 6px; vertical-align: middle; }
   /* 5.579 (nouveauxpanneau) : nouveau depuis son dernier regard — fond teinté de l'accent + diode ; le compteur de l'onglet. */
-  li[data-nouveau], .offre6[data-nouveau] { background: var(--n-teinte, var(--survol)) !important; box-shadow: inset 3px 0 0 var(--n-accent, var(--accent)); }
+  li[data-nouveau], li[data-nouveau] > :first-child, .offre6[data-nouveau] { background: color-mix(in srgb, var(--n-accent, var(--accent)) 10%, transparent) !important; }
+  li[data-nouveau] > :first-child, .offre6[data-nouveau] { box-shadow: inset 3px 0 0 var(--n-accent, var(--accent)) !important; }
   .nv8n { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--n-accent, var(--accent)); color: var(--n-carte, var(--carte)); font: 700 11px/1 inherit; font-variant-numeric: tabular-nums; vertical-align: middle; flex: none; }
-  .nv8 { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 0 10px; padding: 3px 10px; border-radius: 10px; background: var(--n-teinte, var(--survol)); color: var(--n-encre, var(--texte)); font: 600 12px/1.3 inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .nv8 { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 0 10px; padding: 3px 10px; border-radius: 10px; background: color-mix(in srgb, var(--n-accent, var(--accent)) 12%, transparent); color: var(--n-encre, var(--texte)); font: 600 12px/1.3 inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .panneau > .nv8 { margin: 0 0 8px; }
   .nv8::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--n-accent, var(--accent)); }
   .carte[data-grand] li[data-ouverte] > .rang { background: var(--n-neutre); }
