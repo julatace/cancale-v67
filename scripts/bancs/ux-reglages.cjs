@@ -61,7 +61,7 @@ const apiMails = (emails, { statut = 200, tenue = null } = {}) => (u) => {
 const visibles = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => { const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) < 0.05) return false; } return !e.closest('[inert]'); }).length, sel);
 const nav0 = async () => chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
 // Les aides d'accueil (visite en bulles, conseil) coupées : elles se posent par-dessus tout, ce banc juge autre chose.
-// La feuille « Nouveau » déjà montrée (toutes les nouveautés du dépôt) — sauf dans la partie N, qui la juge.
+// « Nouveau » déjà montré (toutes les nouveautés du dépôt) — sauf dans la partie N, qui juge les îles (la feuille est refusée, 8 déc.).
 const AIDES_OFF = { v: 1, off: { visite: true, glossaire: true, conseil: true }, vues: {} };
 let DEJA = { ids: [] };
 const MAIN = (extra, { nouveau = false } = {}) => H.MAIN({ vrm_aides_accueil: AIDES_OFF, ...(nouveau ? {} : { vrm_nouveau_feuille: DEJA, vrm_nouveautes_vues: { vues: Object.fromEntries(DEJA.ids.map((id) => [id, iso(1)])) } }), ...extra });
