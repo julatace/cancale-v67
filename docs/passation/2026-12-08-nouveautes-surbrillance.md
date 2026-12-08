@@ -1,9 +1,46 @@
-# 8 déc. — « Nouveau » : la ligne touchée ouvre son écran, ce qui a été ajouté est entouré
+# 8 déc. — « Nouveau » : de petites îles en haut ; la toucher ouvre son écran, l'ajout est entouré
 
-## La demande (Julien, mot pour mot)
-« quand on arrive sur VRM, le pop-up qui informe ce qui a été ajouté depuis la dernière fois que VRM a été allumé : je
-veux que quand on clique sur le pop-up ça nous redirige, peu importe de quoi il parle, sur l'info qu'il dit ; je veux que
-ce qui a été ajouté soit entouré en surbrillance ».
+## ⚠️ Le soir, la décision qui prime (Julien, mot pour mot)
+« Le pop-up, c'est vraiment de la grosse merde, ne le mettez pas. Je fais les petits pop-up tout simples qu'on a qui
+arrivent en haut de l'écran, un peu comme les iPhones. C'est trop moche. »
+- La FEUILLE « Nouveau » (`FeuilleNouveauApp`, 21 nov.) est **RETIRÉE et REFUSÉE** : ne jamais la remettre. La carte
+  d'explication de la surbrillance (« Nouveau · titre · OK », « Pas visible ici ») est retirée avec elle.
+- À la place : `IlesNouveauApp` (App.jsx) passe chaque nouveauté **à cible** dans **l'île** existante (`montrerIle`,
+  src/natif/ile.js — la pilule du haut qui porte déjà tous les messages passagers ; aucun style inventé) : « Nouveau » +
+  titre, icône étoile, une à la fois (la file de l'île), partie seule (`dureeIle` avec action, 5 s ; le temps s'arrête
+  sous le doigt). La toucher (`ouvrir`) : « vu », demande de surbrillance, son écran. Mêmes règles d'une fois que la
+  feuille (`vrm_nouveau_feuille`, `vrm_nouveautes_vues`, après le nuage lu, jamais devant une feuille ni un parcours).
+- **Sans cible ⇒ aucune île** (la nouveauté reste dans Paramètres → Aide → Quoi de neuf). Les nouveautés à cible passent
+  d'abord, 3 au plus (`feuilleNouveau(q.aVoir.filter(cible))`).
+- Cible introuvable en 9 s ⇒ la demande s'efface sans rien poser (plus de carte).
+- `kops-copieur` menait à une carte de Kops que rien ne rendait sans données : `KopsResume` montre désormais, sans rien
+  de Kops lu, la seule rangée « Installer VRM Kops (copieur) » (`data-kops-petite`, la cible) — aucun chiffre inventé.
+- L'anneau dans une carte qui ROGNE (rangée de Mes comptes, segments de Ventes) était coupé, puis couvert par le fond des
+  enfants : il y est un calque `::after` par-dessus l'élément (`data-vrm-surbrillance-dedans`, rejugé à chaque passe),
+  de spécificité haute (la v3 éteint le `::after` des segments).
+- L'espace démo du propriétaire (src/natif/EspaceDemo.jsx) rejoue encore une feuille « Quoi de neuf » FICTIVE : pas
+  touché (données de démo, aucune écriture) — à retirer aussi si Julien le veut.
+
+## Preuves (le soir)
+- Banc `scripts/bancs/nouveautes-surbrillance.cjs` réécrit (S0 aucune feuille, S1 une île en haut, S2–S7, S9 l'anneau se
+  voit en PIXELS — avec/sans, décodage PNG sans dépendance ; la FILE F0–F2), joué sur une fusion LOCALE avec la v3
+  (#1863, pas encore sur `main`) : **145 OK · 0 KO** (390/1512 × sombre/clair × Ventes, Messages › Favoris, Mes comptes ;
+  la file ; `reducedMotion`).
+  - **Rouge sur origin/main 7c9e5d007** (build de main, banc copié dedans) : S0 `{"feuille":1}` — la feuille s'ouvre —
+    et S1 sans île, sur les trois nouveautés.
+  - **Mutation** (build muté : l'île touchée ne demande plus la surbrillance) : rouge S3 (0/null/1), S5, S6, S9.
+  - S9 a attrapé deux défauts que les styles calculés ne voyaient pas : la règle v3 en couche (`@layer vrm-v3`) éteint un
+    `!important` sans couche (décalage remis à 0, `::after` éteint) ⇒ l'anneau est posé EN STYLE de l'élément ; dans une
+    rangée qui rogne, son bouton (z-index 1) couvrait le contour ⇒ l'enfant couvrant le porte aussi.
+  - Le banc range l'écriture de `main` (PATCH id=eq.main) que le harnais ignorait : S7 juge vraiment « rechargée, rien ne
+    revient ».
+- `audit-quoi-de-neuf` : la feuille n'existe plus, `IlesNouveauApp` passe par `montrerIle`, sans cible pas d'île, l'île
+  demande la surbrillance ; `--prouve` : 3 nouvelles mutations rouges (île sans demande, île sans cible, la feuille
+  revient). `ux-reglages` partie N jugée en îles.
+- `audit-traduction` 50/0, `audit-icones`, `audit-coherence`, `audit-boutons` verts. Clés `uxr.surb.ici/absent/ok/fermer`
+  retirées (5 langues) ; reste `uxr.surb.nouveau` (la petite ligne de l'île).
+
+## Ce qui suit est le récit du matin (la feuille), gardé tel quel — la feuille et la carte n'existent plus.
 
 ## Quel pop-up (mesuré avant de coder)
 - Le SEUL pop-up qui s'ouvre de lui-même à l'arrivée sur VRM est la feuille **« Nouveau »** (`FeuilleNouveauApp`, App.jsx,
