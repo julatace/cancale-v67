@@ -584,7 +584,11 @@
   :root[data-theme="dark"] body .vrm-main, :root[data-theme="dark"] body .n-onglets, :root[data-theme="dark"] body .n-feuille {
     --n-carte: #232327 !important; --n-carte-2: #2C2C32 !important; --n-bord: #34343B !important; --n-trait: #2E2E34 !important;
     --p-carte: #232327 !important; --p-case: #2C2C32 !important; --fu-carte: #232327 !important; --fu-case: #2C2C32 !important;
-    --g-champ-fond: #2C2C32 !important; --n-curseur: #3A3A41 !important; --c3-capsule: rgb(35 35 39 / .94) !important; }
+    --g-champ-fond: #2C2C32 !important; --n-curseur: #3A3A41 !important; --c3-capsule: rgb(35 35 39 / .94) !important;
+    --pr-surface: #232327 !important; --v2-carte: #232327 !important; }
+  /* Les gestes rapides d'une rangée d'Annonces (glissée vers la gauche) : les deux pans sur les plaques grises de la v3, plus l'ardoise. */
+  :root[data-theme="dark"] body .vrm-main .n-ar-rapide { background: #3A3A3E !important; color: var(--n-v3-sur-plaque) !important; }   /* gris neutres (B − R < 6, V13) */
+  :root[data-theme="dark"] body .vrm-main .n-ar-rapide + .n-ar-rapide { background: #2E2E31 !important; }
 }
 }
 

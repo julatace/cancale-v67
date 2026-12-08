@@ -807,7 +807,7 @@ const FeuilleRecuAchat = aLaDemande(() => import('./ecrans/Achats.jsx').then((m)
 const PublierVestiaire = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.PublierVestiaire })));
 const AnnoncesVestiaire = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.AnnoncesVestiaire })));
 const MessagesVestiaire = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.MessagesVestiaire })));
-const OffresVestiaireMessages = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.OffresVestiaireMessages })));   // (30 nov., 5.467) les offres Vestiaire en tête de Messages
+const OffresVestiaireMessages = aLaDemande(() => import('./ecrans/OffresVestiaireMessages.jsx').then((m) => ({ default: m.OffresVestiaireMessages })));   // (8 déc.) son propre petit morceau (budget-vitesse Messages)   // (30 nov., 5.467) les offres Vestiaire en tête de Messages
 // (10 nov., lot AB) Messages · Tous : un fil par acheteur et par paire (src/filUnique.js).
 const FilsTous = aLaDemande(() => import('./ecrans/FilsTous.jsx').then((m) => ({ default: m.FilsTous })));
 const VentesVestiaire = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.VentesVestiaire })));

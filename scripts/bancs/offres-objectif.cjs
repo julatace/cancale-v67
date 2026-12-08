@@ -208,10 +208,16 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           await aller(pg, 'tab=journee', '[data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
           await pg.locator('[data-v2-bloc="chiffres"] [role="radiogroup"] [role="radio"]').nth(1).click();
           await pg.locator('[data-v2-bloc="chiffres"][data-v2-periode="mois"]').first().waitFor({ timeout: 10000 });
-          await pg.locator('[data-v2-objectif]').first().waitFor({ timeout: 10000 });
+          if (!telJ) await pg.locator('[data-v2-objectif]').first().waitFor({ timeout: 10000 });
+          else await pg.waitForTimeout(1200);
         };
+        // (8 déc., maquette v3 de Julien) Au téléphone, Aujourd'hui = alerte · Porte-monnaie · Chiffres · Dernières ventes, RIEN
+        // d'autre : l'objectif du mois n'y est plus (il se règle et se voit dans Argent · Vendu, jugé plus bas). On juge alors
+        // qu'il n'y est PAS (`absent`) ; à l'ordinateur, Aujourd'hui garde l'objectif et tout est jugé comme avant.
+        const telJ = vp.width < 760;
         const lireJournee = async () => {
           await versMois();
+          if (telJ) return pg.evaluate(() => ({ absent: ![...document.querySelectorAll('[data-v2-objectif]')].some((e) => e.getClientRects().length) }));
           return pg.evaluate(() => { const o = document.querySelector('[data-v2-objectif]'); return o ? { etat: o.getAttribute('data-v2-objectif'), pct: o.getAttribute('data-v2-objectif-pct'), barre: !!(o.matches('[role="progressbar"]') || o.querySelector('[role="progressbar"]')) } : null; });
         };
         const lireArgent = async () => {
@@ -235,6 +241,8 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         let s = await lireStats();
         dit(s && s.type === '' && s.valeur == null, 'Argent · Mois : aucun objectif ⇒ aucune barre ni valeur', JSON.stringify(s));
         let j = await lireJournee();
+        if (telJ) dit(j && j.absent, 'Aujourd’hui · Mois (téléphone, maquette v3) : aucun objectif à l’écran — il vit dans Argent · Vendu', JSON.stringify(j));
+        else {
         dit(j && j.etat === 'aucun' && !j.barre, 'Aujourd’hui · Mois : aucun objectif ⇒ le seul lien pour le fixer, aucune barre', JSON.stringify(j));
         // L'entrée d'Aujourd'hui : « 2k » n'est jamais deviné (rien d'enregistré).
         await pg.locator('[data-v2-objectif="aucun"]').first().click();
@@ -244,6 +252,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
         j = await lireJournee();
         dit(j && j.etat === 'aucun', 'Aujourd’hui : « 2k » n’enregistre rien (jamais deviné)', JSON.stringify(j));
+        }
         let a = await lireArgent();
         dit(a.recu !== null && a.anneau === null, 'Argent · Mois : aucun objectif ⇒ aucun anneau', JSON.stringify(a));
         await versObjectif();
@@ -262,7 +271,8 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         dit(s && s.h != null && s.h <= 6 && s.dedans, 'une barre FINE, dans son bloc', JSON.stringify(s && { h: s.h, d: s.dedans }));
         await shot('[data-objectif-bloc]', 'stats-objectif');
         j = await lireJournee();
-        dit(j && j.etat === 'lu' && j.pct === '59' && j.barre, 'Aujourd’hui · Mois : le MÊME objectif, la MÊME valeur (59 %)', JSON.stringify(j));
+        if (telJ) dit(j && j.absent, 'Aujourd’hui · Mois (téléphone, maquette v3) : l’objectif fixé n’y revient pas — Argent le dit', JSON.stringify(j));
+        else dit(j && j.etat === 'lu' && j.pct === '59' && j.barre, 'Aujourd’hui · Mois : le MÊME objectif, la MÊME valeur (59 %)', JSON.stringify(j));
         await shot('[data-v2-objectif]', 'journee-objectif');
         a = await lireArgent();
         dit(a.recu !== null && (a.recu === '' ? a.anneau === null : !!a.anneau && a.anneau.etat === 'lu' && a.anneau.pct === '59' && a.anneau.cible === '50000'), 'Argent · Mois : l’anneau dit 59 % de 500 € (reçu lu), jamais un anneau sans le reçu', JSON.stringify(a));
@@ -281,7 +291,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         s = await lireStats();
         dit(s && s.type === 'ventes' && s.valeur === '4' && s.pct === '100', 'Nombre de ventes 4 : 4 ventes ce mois (3 Vinted + 1 Leboncoin) ⇒ 100 %', JSON.stringify(s));
         j = await lireJournee();
-        dit(j && j.etat === 'lu' && j.pct === '100', 'Aujourd’hui : 4/4 ⇒ 100 %', JSON.stringify(j));
+        if (!telJ) dit(j && j.etat === 'lu' && j.pct === '100', 'Aujourd’hui : 4/4 ⇒ 100 %', JSON.stringify(j));
         a = await lireArgent();
         dit(a.recu !== null && (a.recu === '' ? a.anneau === null : !!a.anneau && a.anneau.etat === 'lu' && a.anneau.pct === '100'), 'Argent : 4/4 ⇒ 100 % (reçu lu)', JSON.stringify(a));
       });

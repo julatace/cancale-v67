@@ -149,8 +149,10 @@ export function Compteurs({ options = [], valeur, onChange, libelle = '', ligne 
         return (
           <button key={o.cle} type="button" role="radio" className="n-v3-compteur" aria-checked={k === i ? 'true' : 'false'} tabIndex={k === i ? 0 : -1}
             aria-label={o.libelle + ' · ' + n} onClick={() => aller(k)} {...(o.attrs || {})}>
-            {ligne ? <><span className="n-v3-compteur-l" aria-hidden="true">{o.libelle}</span><b className="n-v3-compteur-n" aria-hidden="true">{n}</b></>
-              : <><b className="n-v3-compteur-n" aria-hidden="true">{n}</b><span className="n-v3-compteur-l" aria-hidden="true">{o.libelle}</span></>}
+            {/* (8 déc., onglets-v3 V1) un nombre qui arrive est un NOUVEAU texte à sa place (clé = le nombre) : réécrit dans le même nœud,
+                l'encre des chiffres « 0 » → « 3 » comptait comme un déplacement. La case, elle, ne bouge pas (min-width). */}
+            {ligne ? <><span className="n-v3-compteur-l" aria-hidden="true">{o.libelle}</span><b key={'n' + n} className="n-v3-compteur-n" aria-hidden="true">{n}</b></>
+              : <><b key={'n' + n} className="n-v3-compteur-n" aria-hidden="true">{n}</b><span className="n-v3-compteur-l" aria-hidden="true">{o.libelle}</span></>}
           </button>
         );
       })}

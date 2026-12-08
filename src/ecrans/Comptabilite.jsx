@@ -14754,7 +14754,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const demandes = cleComptesVinted(accounts);
     const cached = !force && entreeCache('convs');
     if (cached) { const mrc = messagesRetires(); const suite={loading:false,items:(cached.items||[]).filter(c=>!mrc.has(String(c._acc&&c._acc.vinted_user_id))),comptes:cached.comptes,ko:accounts.filter(a=>(cached.failedUids||[]).includes(String(a.vinted_user_id)))};dernieresConvs.current=suite;setConvs(suite);return; }
-    setConvs({ loading:true, items:null, error:false });
+    // (8 déc., onglets-v3 V1) Une RELECTURE (forcée par le temps réel) garde la liste déjà lue jusqu'à la nouvelle : avant, `items:null`
+    // rendait « Messages » pas su 250 ms, la ligne « Messages 9 » de « Ce matin » sortait puis revenait et poussait tout l'écran.
+    setConvs((prev) => ({ loading:true, items: prev && Array.isArray(prev.items) && prev.comptes === demandes ? prev.items : null, error:false }));   // les MÊMES comptes seulement
     const out = []; let anyOk=false, anyErr=false;
     // PARALLÈLE (voir loadOrders) : tous les comptes en même temps.
     const results = await Promise.all(accounts.map(async acc => { try{const r=await fetchVintedConversations(acc,1,{force});return {acc,r};}catch{return {acc,r:{ok:false}};} }));

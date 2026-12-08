@@ -87,10 +87,23 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       await ouvrirAlertes(pg);
       const r = await pg.evaluate(RELEVE);
       if (process.env.SONDE) console.log(JSON.stringify(r, null, 1));
-      // 2. Bénéfice « — » : N prix manquants, la porte.
-      const n = r.prix ? Number(r.prix.n) : NaN;
-      dit(r.prix && n > 0 && r.prix.texte.includes(String(n)) && r.prix.porte, `${nom} : 2 le bénéfice « — » dit « ${n} prix manquants » et c'est un bouton (la porte)`, r.prix);
-      dit(!r.prix || W >= 600 || r.prix.hPorte >= 44, `${nom} : 2 la porte fait 44 px au doigt`, r.prix);
+      // 2. Bénéfice « — » : N prix manquants, la porte. (8 déc., maquette v3) Au téléphone le héros de pilotage n'est plus sur
+      // Aujourd'hui : la porte est la tuile « Net » des Chiffres, sur le MOIS (le jour n'a aucune vente dans cette base : la tuile
+      // dit « aucune vente », juste). On choisit « Mois », et la tuile doit dire le nombre, être un VRAI bouton de 44 px.
+      const tel = W < 760;
+      let q = r.prix, porteOk = !!(r.prix && r.prix.porte), hDoigt = r.prix ? r.prix.hPorte : 0;
+      if (tel) {
+        await fermerAlertes(pg);
+        await pg.locator(`[data-v2-bloc="chiffres"] .n-segmente-choix >> nth=${1}`).click().catch(() => {});
+        await pg.waitForFunction(() => !!document.querySelector('[data-v2-prix-manquants]'), null, { timeout: 15000 }).catch(() => {});
+        q = await pg.evaluate(() => { const t = document.querySelector('[data-v2-prix-manquants]'); if (!t) return null; const b = t.getBoundingClientRect();
+          return { n: t.getAttribute('data-v2-prix-manquants'), texte: t.innerText.replace(/\s+/g, ' '), bouton: t.tagName === 'BUTTON' && t.getAttribute('data-v2-porte') === 'prix', h: Math.round(b.height), w: Math.round(b.width) }; });
+        porteOk = !!(q && q.bouton); hDoigt = q ? Math.min(q.h, q.w) : 0;
+        await ouvrirAlertes(pg);
+      }
+      const n = q ? Number(q.n) : NaN;
+      dit(!!q && Number.isFinite(n) && n > 0 && q.texte.includes(String(n)) && porteOk, `${nom} : 2 le bénéfice « — » dit « ${Number.isFinite(n) ? n : '?'} prix manquants » et c'est un bouton (la porte)`, q);
+      dit(!!q && (!tel && W >= 600 || hDoigt >= 44), `${nom} : 2 la porte fait 44 px au doigt`, q);
       // 3. Lecture ancienne.
       dit(r.nLecture === 1 && r.lecture && r.lecture.vu && r.lecture.jours === '5' && /5/.test(r.lecture.titre), `${nom} : 3 UNE ligne « Vinted pas lu depuis 5 jours »`, r.lecture);
       dit(r.lecture && r.lecture.sous.length > 0 && r.lecture.pourquoi && r.lecture.hCompris >= 44, `${nom} : 3 le geste dessous, « Pourquoi ? » replié, « Compris » ≥ 44 px`, r.lecture);
@@ -107,10 +120,12 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       await fermerAlertes(pg);
       // 2. Toucher la porte ouvre la saisie (l'écran change, ou la saisie s'ouvre).
       if (th === 'clair') {
-        const avant = await pg.evaluate(() => location.search + '|' + (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran'));
-        const p = pg.locator('[data-pil-prix-manquants] [data-heros-porte]').first();
+        // (8 déc.) Avant et après se lisent sous la MÊME forme (avant, « après » portait un champ de plus : le contrôle ne pouvait pas échouer).
+        const lireEtat = () => pg.evaluate(() => location.search + '|' + (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran') + '|' + !!document.querySelector('[data-cout-serie], [data-saisie-serie], [data-prix-achat-serie], .vrm-cout-serie'));
+        const avant = await lireEtat();
+        const p = pg.locator(W < 760 ? '[data-v2-prix-manquants][data-v2-porte="prix"]' : '[data-pil-prix-manquants] [data-heros-porte]').first();
         if (await p.count()) { await p.click().catch(() => {}); await pg.waitForTimeout(2500); }
-        const apres = await pg.evaluate(() => location.search + '|' + (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran') + '|' + !!document.querySelector('[data-cout-serie], [data-saisie-serie], [data-prix-achat-serie], .vrm-cout-serie'));
+        const apres = await lireEtat();
         dit(apres !== avant, `${nom} : 2 toucher « N prix manquants » ouvre la saisie des prix`, { avant, apres });
         await pg.screenshot({ path: path.join(SHOTS, `portes-${nom}-saisie.png`), fullPage: false }).catch(() => {});
         // 3. « Compris » range ; rechargée : toujours rangée ; relu puis vieux de 6 jours : revient.
