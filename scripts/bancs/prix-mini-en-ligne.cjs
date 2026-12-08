@@ -99,6 +99,7 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
           const r = t && t.getBoundingClientRect(); const f = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop)').getBoundingClientRect();
           return d ? { open: d.open, h: r ? Math.round(r.height) : 0, dedans: r ? r.right <= f.right + 1 && r.left >= f.left - 1 : false } : null; });
         dit(PQ && PQ.open && PQ.h > 0 && PQ.dedans, `A ${tag} : « Pourquoi › » ouvre la raison, dans la feuille`, PQ);
+        await pg.evaluate(() => { const t = document.querySelector(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-pourquoi] .n-pourquoi-texte'); if (t) t.scrollIntoView({ block: 'nearest' }); }); await attendre(200);
         await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-1-actions.png`) });
         await pq.click().catch(() => {});
         const petits = await pg.evaluate(() => [...document.querySelectorAll(':is([data-eg-menu-actions], .n-tt-pop) [data-eg-prixmini-mode]')].filter((x) => x.getBoundingClientRect().height < 43.5).map((x) => x.innerText));
@@ -118,7 +119,9 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
           const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
           const rs = R(seg), rh = R(h);
           const croise = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
-          const cases = [...seg.querySelectorAll('.n-segmente-choix')].map((c) => ({ txt: c.innerText.trim(), ...R(c) }));
+          // Une case dessinée = son rectangle MOINS ses marges négatives (à l'ordinateur, la zone de 44 px déborde exprès d'un contrôle de 36).
+          const cases = [...seg.querySelectorAll('.n-segmente-choix')].map((c) => { const r = R(c), st = getComputedStyle(c), mt = Math.min(0, parseFloat(st.marginTop) || 0), mb = Math.min(0, parseFloat(st.marginBottom) || 0);
+            return { txt: c.innerText.trim(), l: r.l, r: r.r, t: r.t - mt, b: r.b + mb }; });
           return { n: cases.length, surTitre: cases.filter((c) => croise(c, rh)).map((c) => c.txt), horsBoite: cases.filter((c) => c.b > rs.b + 0.5 || c.t < rs.t - 0.5 || c.r > rs.r + 0.5 || c.l < rs.l - 0.5).map((c) => c.txt),
             boiteSurTitre: croise(rs, rh), css: (() => { const c = getComputedStyle(seg); return { h: c.height, gtc: c.gridTemplateColumns, d: c.display, cls: seg.className, ch: getComputedStyle(seg.querySelector('.n-segmente-choix')).height, chm: getComputedStyle(seg.querySelector('.n-segmente-choix')).margin, w: innerWidth }; })() };
         });
@@ -127,8 +130,12 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
         await pg.click('[data-cp-lot] .vrm-cp-regles .n-segmente-choix:nth-child(3)').catch(() => {}); await attendre(400);
         const SEL = await pg.evaluate(() => { const cs = [...document.querySelectorAll('[data-cp-lot] .vrm-cp-regles .n-segmente-choix')];
           const on = cs.find((c) => c.getAttribute('aria-checked') === 'true'), off = cs.find((c) => c.getAttribute('aria-checked') !== 'true');
-          return on && off ? { on: on.innerText.trim(), fondOn: getComputedStyle(on).backgroundColor, fondOff: getComputedStyle(off).backgroundColor } : null; });
-        dit(SEL && SEL.fondOn !== SEL.fondOff && !/rgba\(0, 0, 0, 0\)|transparent/.test(SEL.fondOn), `F ${tag} : la règle choisie se voit (sa case a un fond)`, SEL);
+          // Deux rangées (téléphone) : la case choisie porte le fond. Une rangée (ordinateur) : le curseur glissant, sous la case choisie.
+          const cur = document.querySelector('[data-cp-lot] .vrm-cp-regles .n-segmente-curseur'), curVu = cur && getComputedStyle(cur).display !== 'none';
+          const sous = curVu ? (() => { const a = cur.getBoundingClientRect(), b = on.getBoundingClientRect(), m = (a.left + a.right) / 2; return m > b.left && m < b.right; })() : null;
+          return on && off ? { on: on.innerText.trim(), curseur: curVu, sous, fondCur: curVu ? getComputedStyle(cur).backgroundColor : null, fondOn: getComputedStyle(on).backgroundColor, fondOff: getComputedStyle(off).backgroundColor } : null; });
+        const vide = (c) => !c || /rgba\(0, 0, 0, 0\)|transparent/.test(c);
+        dit(SEL && (SEL.curseur ? SEL.sous && !vide(SEL.fondCur) : SEL.fondOn !== SEL.fondOff && !vide(SEL.fondOn)), `F ${tag} : la règle choisie se voit (sa case, ou le curseur sous elle)`, SEL);
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         dit(deb <= 0, `F ${tag} : aucun débordement de la page`, deb);
         await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-2-liste.png`) });
