@@ -75,7 +75,7 @@ export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 
           (« Favoris en cours de lecture »), le geste en BOUTON (« Ouvrir Vinted »), la phrase entière (les comptes nommés) sous
           « Pourquoi ? ». Une panne « on s'en occupe » n'a pas de geste : la raison, et la phrase repliée. */}
       {(() => { const t = phraseEtat(etat); const c = t.indexOf(':'), p = t.indexOf('. ');
-        const a = c > 0 ? t.slice(0, c).replace(/[\s\u00a0]+$/, '') : p > 0 ? t.slice(0, p) : t;
+        const a = c > 0 ? t.slice(0, c).replace(/[\s\u00a0]+$/, '') : p > 0 ? t.slice(0, p + 1) : t;
         const geste = etat.cle === 'jamais' || (etat.cle === 'panne' && (etat.type === 'ventes' || etat.type === 'achats'));
         return <>
           <span style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between' }}>

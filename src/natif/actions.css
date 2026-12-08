@@ -16,3 +16,15 @@
   .n-pourquoi[open] > summary::after { transform: rotate(90deg); }
   .n-pourquoi-texte { font: var(--n-t-second); color: var(--n-encre-2); padding-bottom: 4px; }
 }
+
+/* (8 déc., Julien : « simples et beaux, j'aime bien le style du bouton “compacter la session” ») LES PUCES D'ACTION SECONDAIRES :
+   une pilule calme — petite icône au trait + un mot court, coins ronds, filet fin, texte gris doux, du large, ni ombre ni aplat.
+   Hors couche et appuyée (`:root:root body …`) : les anciennes règles (finitions.css, styles-choix.css) posaient un fond
+   « carte-2 » et un relief en !important. Le plein (LE geste de l'écran) n'est pas touché ; l'ambre (geste à faire) non plus. */
+:root:root body .n-actions .n-bouton.n-action[data-n-variante="teinte"]:not([data-n-ton="ambre"]) {
+  background: transparent !important; background-image: none !important; color: var(--n-encre-2) !important;
+  border: 1px solid var(--n-bord) !important; box-shadow: none !important; border-radius: 999px !important;
+  padding-inline: 16px !important; font-weight: 500 !important; gap: 8px; }
+:root:root body .n-actions .n-bouton.n-action[data-n-variante="teinte"]:not([data-n-ton="ambre"]) .n-bouton-icone { color: inherit; opacity: .85; }
+:root:root body .n-actions .n-bouton.n-action[data-n-variante="teinte"]:not([data-n-ton="ambre"]):active { background: var(--n-teinte) !important; transform: none; }
+@media (hover: hover) { :root:root body .n-actions .n-bouton.n-action[data-n-variante="teinte"]:not([data-n-ton="ambre"]):hover { background: var(--n-teinte) !important; color: var(--n-encre) !important; } }
