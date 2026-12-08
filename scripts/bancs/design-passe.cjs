@@ -142,6 +142,8 @@ async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null,
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, externe);
   await pg.route('**/api/**', (r) => {
     const u = r.request().url();
+    // (8 déc., onglets-v3) `BANC_URL` (un serveur de développement) : ses modules (/src/api/…, /node_modules/…/api/…) passent
+    if (process.env.BANC_URL && (!/^https?:\/\/[^/]+\/api\//.test(u) || /\.m?js(\?|$)/.test(u))) return r.fallback();
     if (/mode=confidentialite/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid: UID }) });
     if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proprietaire: true, acces: true }) });
     if (api) { const x = api(u, r.request()); if (x) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) }); }

@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (8 déc., onglets v3 validés par Julien) Pilules à contour, actif plein d'encre, barre du haut opaque, rien ne bouge.
+  { id: 'onglets-v3', date: '2026-12-08', titre: 'Les onglets prennent le dessin validé', phrase: 'Pilules à contour, barre du haut nette, rien ne bouge.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « le moins de phrases possible », « que des boutons sinon ») Les consignes deviennent des boutons.
   { id: 'moins-de-phrases', date: '2026-12-08', titre: 'Moins de phrases, plus de boutons', phrase: 'Les explications sont sous « Pourquoi ? ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., « elle doit juste capter tout le site ») docs/passation/2026-12-08-kops-copieur.md
