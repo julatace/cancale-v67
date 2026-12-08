@@ -1816,8 +1816,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) }; };
       const tous = tousCase.get(String(mid) + ':' + Number(i)) || [];
       if (!tous.length) return null;
-      const decrits = [...tous.filter((k) => ficheParCle[k]), ...tous.filter((k) => !ficheParCle[k])].map(decrire);
-      const articles = [...decrits.filter((a) => !a.hors), ...decrits.filter((a) => a.hors)];
+      const garde = (k) => garderCle(cleNum(k) || k);
+      const articles = [...tous.filter((k) => garde(k) && ficheParCle[k]), ...tous.filter((k) => garde(k) && !ficheParCle[k]), ...tous.filter((k) => !garde(k))].map(decrire);
       const mm = meubles.find((x) => String(x.id) === String(mid));
       return { ...articles[0], articles, places: mm ? placesCase(mm, i) : 1 };
     },

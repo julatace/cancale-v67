@@ -148,11 +148,11 @@ function Apercu({ s, m, r }) {
       <span className="s4-apercu-ligne">
         {places.map((x, j) => {
           const a = x.a; const num = a && !a.hors ? String(a.num) : '';
-          const etat = !a ? 'libre' : a.hors ? 'hors' : 'paire';
+          const etat = !a ? 'libre' : a.hors ? 'hors' : 'pris';
           return (
             <span key={x.i + ':' + j} className="s4-pend" data-s4-spot={x.i} data-s4-spot-etat={etat} data-s4-spot-num={num}>
               {portant ? <span className="s4-croc"/> : null}
-              {etat === 'paire'
+              {etat === 'pris'
                 ? <span className="s4-vig" data-s4-vignette={a.cle || num} data-s4-sans-photo={a.photo ? undefined : ''}><Photo src={a.photo} cote={24} Icon={s.Icon}/></span>
                 : <span className={'s4-vig ' + (etat === 'libre' ? 's4-vig-libre' : 's4-vig-hors')}/>}
               {forme === 'etagere' ? <span className="s4-planche-seg"/> : null}
