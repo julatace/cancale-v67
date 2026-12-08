@@ -14,6 +14,8 @@ import { lireModelesFavoris, rangerModelesFavoris } from '../favorisModelesLigne
 
 const sur = (t) => messageAutoPermis(t, 'vinted');
 const euros = (n) => (Number(n) > 0 ? `${Number(n).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })} €` : '');
+// Le nom HUMAIN d'une variable ({prenom} = Pseudo ; une inconnue : son nom nu, jamais d'accolades à l'écran).
+const nomVariable = (k) => { const c = (VARIABLES_MODELE.find(([n]) => n === (k === 'prenom' ? 'pseudo' : k)) || [])[1]; return c ? tr(c) : String(k); };
 const optsLigne = (uid) => ({ base: SUPABASE_URL, headers: sbAuth(), owner: AUTH.user?.id, ownerActuel: () => AUTH.user?.id, uid, local: load('vinted_bleam', null) });
 
 // `favori` : le 1er favori de sa liste ({ pseudo, titre, prix, offre, marque, taille }) ou null.
@@ -118,7 +120,7 @@ export default function ModelesFavoris({ uid = '', favori = null }) {
         </div>
         {!favori ? <p className="vfm-bulle vfm-bulle-vide" data-fpm-apercu-vide="">—</p>
           : ap.ok ? <p className="vfm-bulle" data-fpm-apercu-texte="">{ap.texte}</p>
-          : ap.raison === 'variable' ? <p className="vfm-bulle vfm-bulle-vide" data-fpm-apercu-manque={ap.manque.join(',')}>{tr('fpm.nePartPas', { v: ap.manque.map((k) => '{' + k + '}').join(' ') })}</p>
+          : ap.raison === 'variable' ? <p className="vfm-bulle vfm-bulle-vide" data-fpm-apercu-manque={ap.manque.join(',')}>{tr('fpm.nePartPas', { v: ap.manque.map(nomVariable).join(' · ') })}</p>
           : ap.raison === 'interdit' ? <p className="vfm-bulle vfm-bulle-vide" data-fpm-apercu-interdit="">{tr('fpm.faute.interdit')}</p>
           : <p className="vfm-bulle vfm-bulle-vide">—</p>}
       </div>

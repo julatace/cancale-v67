@@ -11,6 +11,7 @@
 //   M6 « Enregistrer » : la ligne `vrm_reglages_auto` porte SES 2 modèles (ids a1, m…), `lotAvant` ; la copie d'avant garde
 //      son offre (10 %) ; un modèle interdit (téléphone) n'est pas enregistrable ;
 //   T  aucun débordement horizontal ; captures.
+//   A  aucune accolade visible hors des cases où il écrit, à chaque étape.
 //    node scripts/bancs/favoris-modeles.cjs                 (après npm run build)
 //    BANC_CAPTURE=/tmp/x node scripts/bancs/favoris-modeles.cjs ; BANC_FORMES=390|1512
 //  Aucune donnée réelle : tout est inventé (dépôt public).
@@ -64,7 +65,19 @@ async function contexte(nav, { mobile, sombre }) {
   });
   return ctx;
 }
+// A  aucune accolade à l'écran hors des cases où il écrit (Julien ne lit jamais « {marque} ») : le texte VISIBLE de l'éditeur
+//    (innerText ne contient pas la valeur d'une textarea) et toute bulle ou alerte posée ailleurs dans la page.
+const accolades = async (pg, nom) => {
+  const vu = await pg.evaluate(() => {
+    const r = document.querySelector('[data-fpm-editeur]'); if (!r) return null;
+    const textes = [r.innerText || ''];
+    for (const el of document.querySelectorAll('[role="alert"],[role="status"],[aria-live]')) if (!r.contains(el)) textes.push(el.innerText || '');
+    return textes.join('\n').split('\n').filter((l) => /[{}]/.test(l));
+  }).catch(() => null);
+  dit(Array.isArray(vu) && vu.length === 0, `A aucune accolade visible hors des cases (${nom})`, JSON.stringify(vu));
+};
 const photo = async (pg, nom) => {
+  await accolades(pg, nom);
   if (!CAPT) return;
   try { fs.mkdirSync(CAPT, { recursive: true }); const el = await pg.$('[data-fpm-editeur]'); if (el) { await el.scrollIntoViewIfNeeded(); await el.screenshot({ path: path.join(CAPT, nom + '.png') }); } else await pg.screenshot({ path: path.join(CAPT, nom + '.png') }); } catch (e) { console.log('   (capture ratée : ' + e.message + ')'); }
 };
