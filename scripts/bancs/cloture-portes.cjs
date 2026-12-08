@@ -60,7 +60,8 @@ async function main() {
             const r2 = await mesure();
             const stable = r2.trouve && r.trouve && r2.haut === r.haut && r2.ouvert === r.ouvert;
             r = r2;
-            if (stable && Date.now() - t0 >= 600) break;
+            // (7 déc.) L'app rattrape un défilement interrompu jusqu'à 3 s après le clic (amenerCompta) : on attend ce rattrapage.
+            if (stable && Date.now() - t0 >= 3300) break;
           }
           // …et son haut ne passe pas sous la barre du haut de l’app (≥ 44 px du bord : scroll-margin, argent-v2.css).
           // (7 déc.) Une carte proche du BAS de la page ne peut pas monter plus haut que le fond de la page : défilée jusqu'au

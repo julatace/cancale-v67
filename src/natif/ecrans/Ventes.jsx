@@ -26,8 +26,10 @@ import '../ventes-lisibles.css';
 import { useARegler } from '../../designV2/useARegler.js';
 import { groupesDe, atelierCompleter } from '../../designV2/aRegler.js';   // (21 nov.) vignettes lisibles, titre entier, gestes de l'achat
 import { ParPaquets } from '../../composants/ParPaquets.jsx';
-import { AchatRangee, LiensVente } from './liensVente.jsx';   // (2 déc.) « Relier un achat » / « Relié » sur la rangée ; l'annonce reliée seule (identité)
+import { AchatRangee, LiensVente } from './liensVente.jsx';
+import BoutonRelie from '../BoutonRelie.jsx';   // (7 déc.) « Relié » : une information de la rangée   // (2 déc.) « Relier un achat » / « Relié » sur la rangée ; l'annonce reliée seule (identité)
 import { MetaVente, useAchatRange } from './rangeeVente.jsx';   // (25 nov., ventes-rangee) la rangée compacte
+import { texteCommun, PointDit } from '../texteCommun.jsx';   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 import { demanderOuEst } from '../../ouEstLaPaire.js';
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';   // (4 déc., stock-simple) « Aller chercher N » après « Imprimer »   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
 import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
@@ -50,6 +52,10 @@ const marqueTaille = (r) => joint(...marqueTailleM(r));
 const attenteNum = (r) => (r && r.site && r.site !== 'vinted'
   ? <span key="attente-num" className="n-vr-attente" data-vl-sans-num={r.site}>{tr('vl.sansNumSite')}</span>
   : <span key="attente-vinted" className="n-vr-attente" data-vl-attente-vinted="">{tr('vl.attenteVinted')}</span>);
+
+// La même rangée à envoyer, sans N° : le geste, en gras ; les attributs de l'état (Vinted ou autre site) restent.
+const numAPoser = (r) => <span key="num-a-poser" className="n-vr-attente n-vt-limite" data-vt-ambre="1" data-vn-num-a-poser={r.site || 'vinted'}
+  {...(r.site && r.site !== 'vinted' ? { 'data-vl-sans-num': r.site } : { 'data-vl-attente-vinted': '' })}>{tr('vn.numAPoser')}</span>;
 
 function texteEcheance(e) {
   if (!e) return '';
@@ -105,10 +111,24 @@ function NoteAConfirmer({ rangs }) {
 }
 
 // (2 déc.) Le pied d'une rangée : « Relier un achat » ou « ✓ Relié », puis le champ ouvert au balayage ; rien ⇒ aucun pied.
-const piedAchat = (r, achat, Icon) => ((r.achat && (r.achat.relie === true || r.achat.ouvrir)) || achat.pied ? <AchatRangee a={r.achat} titre={r.titre} Icon={Icon} pied={achat.pied}/> : null);
+// (7 déc., capture iPhone de Julien : un gros « ✓ Relié · 21,39 € » centré sous chaque carte, qui ne glissait pas avec elle)
+// RELIÉ est une INFORMATION de la rangée (`relieMorceau`, dans sa ligne d'état), jamais un bouton sous la carte : la rangée
+// entière se touche (§7) et sa fiche garde « Relié » (l'achat, « Délier » confirmé). Le pied ne porte plus que le GESTE à faire
+// (« Relier un achat ») et le champ ouvert au balayage.
+// (7 déc., telephone-moins-texte) `court` : au téléphone, « Relier un achat » répété sur chaque rangée devient son icône seule
+// (le nom entier reste pour le lecteur d'écran et au survol) ; le geste ne change pas.
+const piedAchat = (r, achat, Icon, court = false) => ((r.achat && r.achat.relie !== true && r.achat.ouvrir) || achat.pied ? <AchatRangee a={r.achat && r.achat.relie === true ? null : r.achat} titre={r.titre} Icon={Icon} pied={achat.pied} court={court}/> : null);
+const relieMorceau = (r) => (r.achat && r.achat.relie === true ? <BoutonRelie key="relie" className="n-vr-relie" titre={r.achat.titre || r.titre} detail={r.achat.prix || ''} attrs={{ 'data-vt-relier': 'relie-info' }}/> : '');
 
-function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
+// (7 déc., telephone-moins-texte — Julien : « pour le téléphone trop de texte ») « à vérifier » sur CHAQUE rangée : l'échéance qui
+// n'est pas une date (estimation dépassée, retard…) et que toutes les rangées concernées partagent est écrite UNE fois en tête de
+// la liste (dans la ligne d'en-tête du groupe) ; la rangée garde un point (le lecteur d'écran et le survol disent le mot). Une date reste écrite.
+const echeanceMot = (r) => (r && r.echeance && r.echeance.code !== 'date' ? echeanceCourte(r.echeance) : '');
+const limiteCommune = (rangs) => texteCommun((rangs || []).filter((r) => echeanceMot(r)), echeanceMot);
+
+function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', sansDit = false }) {
   const ech = echeanceCourte(r.echeance);
+  const echPoint = !!communEch && echeanceMot(r) === communEch;
   const achat = useAchatRange(r.achat, r.titre, Icon);
   const actions = [
     ...achat.actions,
@@ -125,8 +145,14 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
   // le dit une fois, par compte, avec le geste (`NoteAConfirmer`) ; la rangée garde `data-vn-a-confirmer`.
   const morceauxEnv = [
     // (2 déc.) Pas de N° parce que Vinted n'a pas encore donné l'identité de l'annonce : « Attente Vinted » (jamais deviné par le titre).
-    !r.num && r.numAttendu ? attenteNum(r) : '', sansBordereau(r) ? tr('vt.sansBordMeta') : '',
-    ech ? <span key="limite" className="n-vt-limite" data-vt-limite-rangee="" data-vt-ambre={r.echeance && r.echeance.ambre ? '1' : undefined}>{ech}</span> : ''];
+    // (7 déc., capture de Julien : deux cartes sans plaque, « Attente Vinted ») Une vente À ENVOYER sans N° est le seul risque
+    // d'envoyer la mauvaise paire (§5) : la rangée dit le GESTE (« N° à poser », en gras) ; la fiche dit pourquoi et l'offre
+    // (« Choisir la vente de ce bordereau » ou « Poser le N° »). Jamais un N° deviné.
+    // (7 déc.) « sans bordereau » : la ligne « À faire · N sans bordereau » le dit en tête (`sansDit`) et la rangée n'a pas de case ;
+    // le mot reste pour le lecteur d'écran seulement.
+    !r.num && r.numAttendu ? numAPoser(r) : '', sansBordereau(r) ? (sansDit ? <span key="sans" className="n-lu-seul" data-vt-sans-dit="">{tr('vt.sansBordMeta')}</span> : tr('vt.sansBordMeta')) : '',
+    ech ? (echPoint ? <PointDit key="limite" texte={ech} ambre={!!(r.echeance && r.echeance.ambre)} attrs={{ 'data-vt-limite-rangee': '', 'data-vt-limite-point': '', 'data-vt-ambre': r.echeance && r.echeance.ambre ? '1' : undefined }}/>
+      : <span key="limite" className="n-vt-limite" data-vt-limite-rangee="" data-vt-ambre={r.echeance && r.echeance.ambre ? '1' : undefined}>{ech}</span>) : '', relieMorceau(r)];
   return (
     <Rangee
       vignette={vignette(r, Photo, 56)}
@@ -135,7 +161,7 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
       // (2 déc., lot ventes-relier-achat — Julien : « On ne doit pas avoir le bouton Relier à l'annonce : c'est plutôt RELIER UN ACHAT »)
       // Le geste de la rangée : « Relier un achat » (ouvre « Relier achats et ventes » sur CETTE vente), « ✓ Relié » en vert une fois
       // relié (le toucher montre l'achat, « Délier » confirmé). Plus de « Relier à l'annonce » ni de « Délier » isolé sous la rangée.
-      pied={piedAchat(r, achat, Icon)}
+      pied={piedAchat(r, achat, Icon, true)}
       selection={{ cochee: r.coche.on, indisponible: !r.coche.possible, attente: !!r.coche.attente, libelle: tr(r.coche.possible ? 'vv.coche.label' : 'vv.coche.sansBordereau', { titre: r.titre }),
         onChange: () => g.basculer(r.coche.cle), attrs: { 'data-vn-coche': r.cle } }}
       className={sansBordereau(r) ? 'n-vt-rang n-vr n-vt-sans-case' : 'n-vt-rang n-vr'}
@@ -161,7 +187,7 @@ function RangeeRoute({ r, Icon, Photo, choisie, onOuvrir }) {
     <Rangee
       vignette={vignette(r, Photo, 56)}
       titre={r.titre} lignes={2} valeur={prixRangee(r)} valeurForte
-      plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.num} taille={tailleSeule(r)} etat={etat} transporteur={transporteurDe(r)}/>}
+      plaque={<MetaVente site={r.site} logo={r.site ? <LogoSite site={r.site} taille={16}/> : null} num={r.num} taille={tailleSeule(r)} etat={etat} morceaux={[relieMorceau(r)]} transporteur={transporteurDe(r)}/>}
       ton={r.etat.ambre ? 'ambre' : 'neutre'}
       pied={piedAchat(r, achat, Icon)}
       selectionnee={choisie} fin="chevron" onClick={() => onOuvrir(r.cle)} actions={actions.length ? actions : null}
@@ -200,6 +226,8 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
       </Groupe>
       {/* (2 déc., lot ventes-relier-achat) Les DEUX liens de la vente : l'annonce (automatique, par identité) et l'achat (SON geste). */}
       <LiensVente r={r} Icon={Icon}/>
+      {/* (7 déc.) À envoyer sans N° : pourquoi, et le geste (les rangées « Choisir la vente de ce bordereau » / « Poser le N° » plus bas). */}
+      {!route && !r.num && r.numAttendu ? <Groupe nu attrs={{ 'data-vn-pourquoi-num': r.cle }}><Pourquoi>{tr('vn.numAPoserPourquoi')}</Pourquoi></Groupe> : null}
       {(r.notes || []).length ? <Groupe>{r.notes.map((n) => <Rangee key={n.cle} titre={n.texte} lignes={2} ton="neutre" attrs={{ 'data-vn-note': n.cle }}/>)}</Groupe> : null}
       {/* (24 nov., lot suivi-ventes) Un colis vendu PARTI : la piste de l'envoi (dessinée par l'app, `g.parcours`) remplace les étapes. */}
       {r.envoi && g && g.parcours ? <Groupe nu attrs={{ 'data-vn-parcours': r.cle }}>{g.parcours(r)}</Groupe>
@@ -508,6 +536,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // plateforme ou recherche qui les écarte ⇒ la liste entière revient (jamais « À envoyer » vide par un filtre resté posé).
   const sansVus = rangs.filter(sansBordereau);
   const filtreSans = seulSans && sansVus.length > 0;
+  const communEchTel = limiteCommune(filtreSans ? sansVus : rangs);   // (7 déc., telephone-moins-texte) l'échéance commune, dite une fois
   const ecart = joint(nCochesP ? tr('vn.e.coches', { n: nCochesP }) : '');   // (20 nov.) plus de « N à déposer » : le départ est constaté par le suivi (décision « 4 oui »)
   // (audit d'utilité du 19 nov.) Plus de grand chiffre : le segment porte le nombre. L'en-tête de la liste dit ce que
   // le nombre ne dit pas — ce qui part à l'impression, ce qui attend son bordereau, ce qui presse (« au moins » si le
@@ -593,8 +622,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                   onClick={() => setSeulSans(!filtreSans)} attrs={{ 'data-vn-sans-filtre': filtreSans ? '1' : '0', 'aria-pressed': filtreSans ? 'true' : 'false' }}/>
               </Groupe> : null}
               <NoteAConfirmer rangs={rangs}/>
-              <Groupe titre={teteListe} niveau={teteListe === tr('vv.seg.expedier') ? 2 : 0} action={actionPlateforme} attrs={{ 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-affiche': nEnvP == null ? '' : String(nEnvP), 'data-fp-filtre': filtreP ? effP : undefined }}>
-                <ParPaquets items={filtreSans ? sansVus : rangs} rendre={(r) => <RangeeColis key={r.cle} r={r} g={g} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie}/>}/>
+              {/* (7 déc.) l'échéance commune dans la ligne d'en-tête de la liste (« 6 cochés · Date limite : à vérifier ») : aucune ligne de plus */}
+              <Groupe titre={communEchTel ? joint(teteListe, tr('vt.limiteCommune', { t: communEchTel })) : teteListe} niveau={teteListe === tr('vv.seg.expedier') ? 2 : 0} action={actionPlateforme} attrs={{ 'data-vn-limite-commune': communEchTel || undefined, 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-affiche': nEnvP == null ? '' : String(nEnvP), 'data-fp-filtre': filtreP ? effP : undefined }}>
+                <ParPaquets items={filtreSans ? sansVus : rangs} rendre={(r) => <RangeeColis key={r.cle} r={r} g={g} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie} communEch={communEchTel} sansDit={nSansP > 0}/>}/>
                 {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
                 {retoursTel}
               </Groupe>{caches}</>}

@@ -100,7 +100,7 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
   pastille = null, pastilleSous = null, fin = null, interrupteur = null, lignes = 1, onClick = null, href = '', actions = null, ton = 'neutre', selectionnee = false,
   indisponible = false, raison = '', selection = null, note = '', pied = null, className = '', attrs = null }) {
   const idAide = React.useId();
-  const refRangee = React.useRef(null), refCorps = React.useRef(null), refActions = React.useRef(null);
+  const refRangee = React.useRef(null), refCorps = React.useRef(null), refActions = React.useRef(null), refPied = React.useRef(null);
   const geste = React.useRef(null), avaleClic = React.useRef(false);
   const [ouverte, setOuverte] = React.useState(false);
   const aActions = !!(actions && actions.length) && !indisponible;
@@ -110,10 +110,16 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
   const tete = tv ? 'vignette-' + tv : icone ? 'icone' : undefined;
 
   const largeur = () => (refActions.current ? refActions.current.offsetWidth : 0);
+  // (7 déc., capture iPhone de Julien : le pied « ✓ Relié · 21,39 € » restait en place sous la carte glissée et recouvrait le
+  // bas de l'action) Le corps ET le pied glissent ensemble : la rangée entière se déplace, l'action révélée n'est plus cachée.
+  const posee = React.useRef(0);
   const poser = (x, anime) => {
-    const el = refCorps.current; if (!el) return;
-    el.style.transition = anime && !mouvementReduit() ? 'transform var(--n-duree) var(--n-courbe)' : 'none';
-    el.style.transform = x ? `translate3d(${Math.round(x * 10) / 10}px,0,0)` : '';
+    posee.current = x || 0;
+    for (const el of [refCorps.current, refPied.current]) {
+      if (!el) continue;
+      el.style.transition = anime && !mouvementReduit() ? 'transform var(--n-duree) var(--n-courbe)' : 'none';
+      el.style.transform = x ? `translate3d(${Math.round(x * 10) / 10}px,0,0)` : '';
+    }
   };
   const fermer = React.useCallback((focus) => {
     poser(0, true);
@@ -145,7 +151,16 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
       window.removeEventListener('scroll', defile, { capture: true });
     };
   }, [ouverte, fermer]);
-  React.useEffect(() => () => { if (_fermerOuverte === fermer) _fermerOuverte = null; }, [fermer]);
+  React.useEffect(() => () => { if (_fermerOuverte === fermer) _fermerOuverte = null; const g = geste.current; if (g && g.filet) g.filet(); }, [fermer]);
+  // (7 déc.) JAMAIS À MOITIÉ : hors d'un geste, la rangée est fermée (0) ou ouverte de la largeur EXACTE de ses actions. Les
+  // actions ont changé (un geste ajouté ou retiré pendant qu'elle était ouverte) ⇒ elle se recale ; plus d'actions ⇒ fermée.
+  React.useLayoutEffect(() => {
+    if (geste.current && geste.current.actif) return;
+    if (!ouverte) { if (posee.current) poser(0, false); return; }
+    if (!aActions) { fermer(false); return; }
+    const w = largeur();
+    if (w && Math.abs(posee.current + w) > 0.5) poser(-w, false);
+  });
 
   const bas = (e) => {
     if (!aActions || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -159,7 +174,15 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
       if (Math.abs(dy) > Math.abs(dx)) { geste.current = null; return; }   // c'est un défilement : on laisse faire
       g.actif = true;
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+      // (7 déc., « carte restée à moitié glissée ») LE FILET : si le « lever » n'arrive pas à la rangée (capture perdue, rangée
+      // redessinée sous le doigt), la fenêtre le reçoit et la rangée se pose quand même — jamais entre deux.
+      const auLever = (ev) => { if (geste.current === g && ev.pointerId === g.id) haut(ev); };
+      window.addEventListener('pointerup', auLever, true); window.addEventListener('pointercancel', auLever, true);
+      g.filet = () => { window.removeEventListener('pointerup', auLever, true); window.removeEventListener('pointercancel', auLever, true); g.filet = null; };
       if (refRangee.current) refRangee.current.setAttribute('data-n-glisse', '');
+      // (7 déc.) Un glisser au doigt n'est pas un focus clavier : le corps focalisé gardait son anneau (`:focus-visible`), un
+      //    trait clair courbé au bord du corps glissé, la nuit. Le clavier ouvre par ← et met le focus sur la 1re action.
+      if (refCorps.current && document.activeElement === refCorps.current) { try { refCorps.current.blur(); } catch (_) {} }
     }
     const w = largeur(), total = refRangee.current ? refRangee.current.offsetWidth : w;
     const franc = actions.some((a) => a.franc);
@@ -172,6 +195,7 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
   };
   const haut = (e) => {
     const g = geste.current; if (!g || g.id !== e.pointerId) return;
+    if (g.filet) { try { g.filet(); } catch (_) {} }
     geste.current = null;
     if (refRangee.current) refRangee.current.removeAttribute('data-n-glisse');
     if (!g.actif) return;
@@ -283,6 +307,7 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
               type="button"
               className="n-rangee-action"
               data-n-ton={a.ton || 'accent'}
+              data-n-action={a.cle}
               tabIndex={ouverte ? 0 : -1}
               onClick={() => { fermer(false); if (a.onClick) a.onClick(); }}
               onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); fermer(true); } }}
@@ -294,7 +319,7 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
         </div>
       ) : null}
       {corps}
-      {pied ? <div className="n-rangee-pied" data-n-pied="">{pied}</div> : null}
+      {pied ? <div className="n-rangee-pied" data-n-pied="" ref={refPied}>{pied}</div> : null}
     </div>
   );
 }

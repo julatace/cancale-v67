@@ -545,10 +545,11 @@ async function controlesRendu(nav, nom, opt, S) {
             dit(id.length === 3 && id.every((x) => x.image && x.capture === x.id), `${nom} : chaque idée montre SA capture de l'app, chargée, en 3× (≥ 1 000 px de large)`, JSON.stringify(id.map((x) => [x.id, x.image])));
             dit(id.every((x) => x.texte && x.marge >= 20), `${nom} : un titre et une phrase par idée, aucun titre à moins de 20 px du bord`, JSON.stringify(id.map((x) => x.marge)));
             if (!opt.mobile) dit(id.length === 3 && id[0].cote !== 0 && id[1].cote === -id[0].cote && id[2].cote === id[0].cote, '1512 : l’image alterne de côté d’une idée à l’autre', JSON.stringify(id.map((x) => x.cote)));
-            const vides = await pg.evaluate(() => { document.querySelector('[data-section="app"]').scrollIntoView({ block: 'start' }); return null; });
+            // (7 déc., accueil-design) Les tuiles « L'app telle qu'elle est » sont retirées : la plaque des plateformes les remplace.
+            await pg.evaluate(() => document.querySelector('[data-section="plateformes"]').scrollIntoView({ block: 'start' }));
             await pg.waitForTimeout(900);
-            const t = await pg.evaluate(() => [...document.querySelectorAll('.av-tuile')].map((x) => !!x.querySelector('[data-capture] img') && !x.querySelector('.av-fenetre-vide')));
-            dit(t.length >= 2 && t.every(Boolean), `${nom} : aucune tuile vide à l'arrivée`, JSON.stringify(t) + (vides || ''));
+            const t = await pg.evaluate(() => [...document.querySelectorAll('[data-section="plateformes"] .av-tel')].map((x) => { const i = x.querySelector('[data-capture] img'); return !!i && i.complete && i.naturalWidth > 0; }));
+            dit(t.length >= 1 && t.every(Boolean), `${nom} : la plaque des plateformes montre SA capture à l'arrivée`, JSON.stringify(t));
           }
           if (CAPT) await pg.screenshot({ path: path.join(CAPT, `accueil-idees-${opt.largeur}.png`) });
           await ctx.close();
@@ -618,16 +619,20 @@ async function controlesRendu(nav, nom, opt, S) {
           await pg.evaluate(() => window.scrollTo(0, 420)); await pg.waitForTimeout(500);
           const bas = await lire();
           dit(bas.tel === haut.tel && bas.plateau === haut.plateau, `${nom} : l’iPhone ne pivote ni ne flotte au défilement`, `${haut.tel} → ${bas.tel}`);
-          // (l'ancienne invitation revenait à 50 % au bout de 1,9 s : on relève TOUTES les positions prises, pas la dernière)
-          await pg.evaluate(() => document.querySelector('.av-cmp') && document.querySelector('.av-cmp').scrollIntoView({ block: 'center' }));
-          await pg.waitForFunction(() => !!document.querySelector('.av-cmp-curseur'), null, { timeout: 8000 }).catch(() => {});
-          await pg.evaluate(() => { const c = document.querySelector('.av-cmp'); window.__positions = [c.style.getPropertyValue('--x')]; new MutationObserver(() => window.__positions.push(c.style.getPropertyValue('--x'))).observe(c, { attributes: true, attributeFilter: ['style'] }); });
-          await pg.waitForTimeout(2600);
-          const x0 = await pg.evaluate(() => [...new Set(window.__positions || [])]);
-          dit(x0.length === 1 && x0[0] === '50%', `${nom} : le curseur avant/après ne glisse pas tout seul`, JSON.stringify(x0));
-          await pg.focus('.av-cmp-curseur').catch(() => {}); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(200);
-          const x1 = await pg.evaluate(() => { const c = document.querySelector('.av-cmp'); return c ? c.style.getPropertyValue('--x') : null; });
-          dit(x1 && x1 !== '50%', `${nom} : il suit encore la main (flèches du clavier)`, String(x1));
+          // (7 déc., accueil-design) Le curseur avant/après est retiré de la page ; s'il revient, il doit tenir les mêmes règles.
+          if (!(await pg.$('.av-cmp'))) dit(true, `${nom} : aucun curseur avant/après sur la page (retiré le 7 déc.)`);
+          else {
+            // (l'ancienne invitation revenait à 50 % au bout de 1,9 s : on relève TOUTES les positions prises, pas la dernière)
+            await pg.evaluate(() => document.querySelector('.av-cmp') && document.querySelector('.av-cmp').scrollIntoView({ block: 'center' }));
+            await pg.waitForFunction(() => !!document.querySelector('.av-cmp-curseur'), null, { timeout: 8000 }).catch(() => {});
+            await pg.evaluate(() => { const c = document.querySelector('.av-cmp'); window.__positions = [c.style.getPropertyValue('--x')]; new MutationObserver(() => window.__positions.push(c.style.getPropertyValue('--x'))).observe(c, { attributes: true, attributeFilter: ['style'] }); });
+            await pg.waitForTimeout(2600);
+            const x0 = await pg.evaluate(() => [...new Set(window.__positions || [])]);
+            dit(x0.length === 1 && x0[0] === '50%', `${nom} : le curseur avant/après ne glisse pas tout seul`, JSON.stringify(x0));
+            await pg.focus('.av-cmp-curseur').catch(() => {}); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(200);
+            const x1 = await pg.evaluate(() => { const c = document.querySelector('.av-cmp'); return c ? c.style.getPropertyValue('--x') : null; });
+            dit(x1 && x1 !== '50%', `${nom} : il suit encore la main (flèches du clavier)`, String(x1));
+          }
           const H = await pg.evaluate(() => document.documentElement.scrollHeight);
           let pire = { anim: 0, caches: 0, reveils: 0 };
           for (let y = 0; y <= H; y += 700) {

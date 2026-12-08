@@ -140,4 +140,5 @@ export default {
   "natif.pourquoi": "Warum?",
   "lat.outil.montants": "Beträge",
   "lat.outil.presenter": "Vorführen",
+  "vt.limiteCommune": "Frist: {t}",
 };

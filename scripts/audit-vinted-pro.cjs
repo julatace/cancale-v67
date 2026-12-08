@@ -99,6 +99,12 @@ async function controler(racine) {
   ok('D3 une vente déjà déclarée garde son mois', dd.lignes.some((l) => l.id === 'vinted:2' && l.ym === '2026-09' && l.declaree));
   const dp = R.ventesDeclarables({ vinted: items, versements: vers, declare: {} });
   ok('D4 compte particulier : inchangé (5 ventes, prix de la liste)', dp.lignes.length === 5 && dp.ecartees.length === 0);
+  // (7 déc., reglages-donnees) Un prix Pro PAS SU sans date de versement : mis à part et nommé, jamais « à dater » au prix de la liste
+  // (sinon il entrait dans le CA de l'année et DAC7 comme une somme sûre) ; déjà déclarée, elle garde son mois.
+  const dsv = R.ventesDeclarables({ vinted: pr, versements: {}, declare: {} });
+  ok('D5 prix Pro pas su, sans versement ⇒ mis à part, pas « à dater »', !dsv.aDater.some((l) => /^vinted:(2|5)$/.test(l.id)) && dsv.ecartees.filter((e) => e.manque && /^vinted:(2|5)$/.test(e.id)).length === 2, JSON.stringify(dsv.aDater.map((l) => l.id)));
+  const dsd = R.ventesDeclarables({ vinted: pr, versements: {}, declare: { '2026-09': { ids: ['vinted:2'] } } });
+  ok('D6 sans versement mais déjà déclarée ⇒ gardée', !dsd.ecartees.some((e) => e.id === 'vinted:2'));
 
   // ── B ── branchements (code sans commentaires)
   const sans = (f) => fs.readFileSync(path.join(racine, f), 'utf8').replace(/\/\/.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');

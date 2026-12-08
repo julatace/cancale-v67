@@ -1202,7 +1202,7 @@ function MessagesVestiaire() {
           <a data-vc-messages-ouvrir="" href={lien} target="_blank" rel="noreferrer" className="vrm-pied-lien" data-pied-lien="ouvrir-vc">{page ? 'Ouvrir la messagerie ↗' : 'Ouvrir Vestiaire ↗'}</a>
         </div>
         <AimesVestiaire etat={lignesAimes({ aimes: d.aimes, items: d.items, numDe: (pid) => cleNum((pid && d.liens[pid]) || '') })} recette={etatRecetteFavori(d.recettesOffres && d.recettesOffres.favori)}
-          cap={extSait('vcaimes')} versionExt={String(EXT_CAPACITES.vcaimes || '').replace(/\.0$/, '')} envoyer={async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }} Photo={PhotoOffreVc} Feuille={SheetShell}/>
+          cap={extSait('vcaimes')} versionExt={String(EXT_CAPACITES.vcaimes || '').replace(/\.0$/, '')} envoyer={async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }} Photo={PhotoOffreVc} Feuille={SheetShell} confirmer={askConfirm}/>
         <OffresVestiaire etat={offreFil ? offresDu((p) => p !== pidOuvert) : offresEtat} {...propsOffres}/>
         <div className="vrm-message-workspace">
           <div className="vrm-inbox-column">

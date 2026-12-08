@@ -93,7 +93,8 @@ const seq = (j) => j.vinted.map((v) => /conversations$/.test(v.chemin) ? 'C' : /
     dit(cc && Object.keys(cc).sort().join(',') === 'initiator,item_id,opposite_user_id', 'la conversation : les trois champs mesurés, rien d\'autre');
     const p = f.ctx.__vrmPausesVues || [];
     const de = (q) => p.filter((x) => x[0] === 'favori:' + q).map((x) => x[1]);
-    dit(de('transaction').length === 1 && de('transaction')[0] >= 3200 && de('transaction')[0] <= 6000, 'pause conversation → transaction tirée entre 3,2 et 6 s', JSON.stringify(p));
+    // 5.568 : remesuré le 7 déc. (Observateur 2.1, sa décision « tout comme Vintex ») : 2–4 s avant la lecture de la transaction.
+    dit(de('transaction').length === 1 && de('transaction')[0] >= 2000 && de('transaction')[0] <= 4000, 'pause conversation → transaction tirée entre 2 et 4 s (Vintex, 7 déc.)', JSON.stringify(p));
     dit(de('offre').length === 1 && de('offre')[0] >= 300 && de('offre')[0] <= 800, 'pause transaction → offre entre 0,3 et 0,8 s');
     dit(de('reponse').length === 1 && de('reponse')[0] >= 400 && de('reponse')[0] <= 550, 'pause offre → message entre 0,4 et 0,55 s');
   }

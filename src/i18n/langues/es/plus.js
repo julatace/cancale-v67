@@ -44,7 +44,7 @@ export default {
   "plus.double.couverture": "Anuncio conocido en {n} de {total} compras",
   "plus.double.aucun": "Ningún anuncio comprado dos veces.",
   "plus.carnet.ligne": "Libreta de vendedores",
-  "plus.carnet.sous": "A quién compras y lo que te ha dado",
+  "plus.carnet.sous": "Tus vendedores y lo que te dan",
   "plus.carnet.titre": "Libreta de vendedores",
   "plus.carnet.couverture": "Vendedor conocido en {n} de {total} compras",
   "plus.carnet.pourquoi": "El vendedor se lee en la transacción de la compra, nunca se adivina por un alias. Una compra cuya transacción aún no se ha leído no se asigna a nadie.",

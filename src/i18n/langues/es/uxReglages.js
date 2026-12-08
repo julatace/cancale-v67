@@ -15,7 +15,7 @@ export default {
   "uxr.vide.relier": "Vincular una cuenta",
   "uxr.vide.ventes": "Aún no se ha leído ninguna venta.",
   "uxr.vide.stock": "Aún no hay ningún mueble.",
-  "uxr.vide.stockDetail": "Un mueble y sus casillas: cada artículo tiene su sitio.",
+  "uxr.vide.stockDetail": "Cada artículo tiene su casilla.",
   "uxr.vide.stockGeste": "Crear mi primer mueble",
   "uxr.vide.notifs": "Nada por ahora.",
   "uxr.vide.notifsDetail": "Una venta, una oferta o un paquete llegado aparecerá aquí.",

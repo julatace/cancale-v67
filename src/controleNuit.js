@@ -63,6 +63,11 @@ export const CONTROLES = [
   { cle: 'enligne-24h', ou: 'vendeur', nom: 'Annonces à confirmer', notifie: true,
     phrase: (n) => `${n} ${pl(n, 'compte', 'comptes')} : annonces pas relues depuis 24 h`,
     geste: { libelle: 'Mes comptes', aller: '/?tab=vintedaccounts' } },
+  // (7 déc.) Un bilan (e-mail « Ta semaine », e-mail du mois, notification du dimanche) RETENU par le garde-fou
+  // (api/_lib/bilan-coherence.js) : il aurait dit « — » pour les ventes à côté de colis à envoyer ou d'e-mails de vente.
+  { cle: 'bilan-retenu', ou: 'vendeur', nom: 'Bilans retenus', notifie: true,
+    phrase: (n) => `${n} ${pl(n, 'bilan retenu', 'bilans retenus')} : ventes pas relues`,
+    geste: { libelle: 'Mes comptes', aller: '/?tab=vintedaccounts' } },
   { cle: 'totaux-mois', ou: 'vendeur', nom: 'Totaux du mois',
     phrase: (n) => `${n} ${pl(n, 'total du mois ne correspond', 'totaux du mois ne correspondent')} pas à tes ventes`,
     geste: { libelle: 'Ouvrir Argent', aller: '/?tab=compta' } },
