@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (8 déc., « elle doit juste capter tout le site ») docs/passation/2026-12-08-kops-copieur.md
   { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie tout Kops', phrase: 'Ouvre tes pages Kops, « Tout copier », puis envoie le fichier.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
+  // (7 déc., Julien : « les portants sont mal représentés ») Une tringle, des cintres, chaque article pendu avec SON N°.
+  { id: 'stock-portants', date: '2026-12-07', titre: 'Stock : les portants ont leurs cintres', phrase: 'Chaque article pendu avec son N°, les places libres visibles.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (7 déc., Julien : « Pour les codes de retrait, tri quand même, par point de relais s'il te plaît et par transporteur »).
   { id: 'retraits-tri-point-transporteur', date: '2026-12-07', titre: 'Codes de retrait rangés par point relais', phrase: 'Puis par transporteur ; le point inconnu à la fin.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (7 déc., tableaux-de-bord) docs/passation/2026-12-07-tableaux-de-bord.md : les favoris en tableau à l'ordinateur, « Choisir une action ».
