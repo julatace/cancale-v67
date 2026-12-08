@@ -733,7 +733,9 @@ const PhotoEditor = aLaDemande(() => import('./PhotoEditor.jsx').then((m) => ({ 
 // ⟦← App.jsx #48⟧
 const AchatsHorsPlateforme = aLaDemande(() => import('./Achats.jsx').then((m) => ({ default: m.AchatsHorsPlateforme })));
 // (11 nov., lot achats-auto) Achats Leboncoin / eBay / Vestiaire lus dans les e-mails (src/AchatsParEmail.jsx).
-const AchatsParEmail = aLaDemande(() => import('../AchatsParEmail.jsx'));
+// (8 déc., cases-fixes-2) Discret : le bloc se tait tant qu'il lit (`lu === undefined` ⇒ rien) ; son squelette de 3 rangées
+// posé au-dessus de la vitrine d'Achats puis retiré la faisait remonter de 232 px quand le morceau tardait (banc cases-fixes, onglet chargé).
+const AchatsParEmail = aLaDemandeDiscret(() => import('../AchatsParEmail.jsx'));
 // ⟦← App.jsx #49⟧
 const RelierAchatCorps = aLaDemande(() => import('./Achats.jsx').then((m) => ({ default: m.RelierAchatCorps })));
 const AtelierLots = aLaDemande(() => import('./Republier.jsx').then((m) => ({ default: m.AtelierLots })));
