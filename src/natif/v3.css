@@ -146,6 +146,9 @@
   border: 0 !important; border-radius: 11px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-gris) !important;
   font: 400 12px/15px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
 :root body .n-v3-compteur-n { font: 700 18px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; letter-spacing: -.2px !important; }
+/* (8 déc., « rien ne bouge ») « — » (pas encore lu) et « 0 » tiennent la MÊME boîte : le compteur ne rétrécit plus à l'arrivée du nombre
+   (à l'ordinateur, les compteurs voisins et la recherche glissaient de 5 px). Un nombre plus long l'élargit (une vraie donnée). */
+:root body .n-v3-compteur-n { display: inline-block !important; min-width: 1.15em !important; }
 :root body .n-v3-compteur-l { overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; }
 :root body .n-v3-compteur[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
 :root body .n-v3-compteur[aria-checked="true"] .n-v3-compteur-n { color: var(--n-v3-sur-actif) !important; }
@@ -553,5 +556,5 @@
 :root body .n-v3-entete-action.n-ad-tete-v3 { margin-right: -6px !important; }
 :root body .n-v3-entete-action.n-ad-tete-v3 > .n-v3-pilule.n-v3-rond { margin-right: 0 !important; }
 /* (8 déc., CI — « rien ne bouge ») Annonces · téléphone : la rangée d'attente a la hauteur de la vraie (pilules de 44 au doigt). */
-:root body .n-eg-tete[data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 6px 0 !important; }
+:root body [data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 6px 0 !important; }   /* (8 déc.) la pilule dessinée à 32 dans sa case de 44 : l’attente a la hauteur de la vraie rangée (Annonces, Ventes) */
 }
