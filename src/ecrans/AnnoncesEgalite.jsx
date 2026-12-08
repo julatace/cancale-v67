@@ -450,7 +450,10 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         n: filtrerArticles(modele.articles, { ...opts, site: c.site, compte: c.compte, etat: filtre.etat }).length };
     });
   }, [modele, comptesA, sitesP.join(','), filtre.etat, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const barreSC = modele ? <BarreSitesComptes ecran="annonces" total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarre} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/> : null;
+  const barreSC = modele ? <BarreSitesComptes ecran="annonces" total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarre} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
+    // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant le modèle, la MÊME rangée (Toutes · Comptes, sans site ni
+    // nombre) tient sa place : elle arrivait après la liste et poussait tout l'écran de 50 px.
+    : <BarreSitesComptes ecran="annonces" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>;
   // ── (21 nov., prio-recherche) « À REPUBLIER EN PRIORITÉ » ── LA règle « Dorment » au site Vinted, ses exclusions (vendue,
   // masquée, litige ou retour en cours, compte bloqué ou en pause, compte personnel ou d'achats), son classement. Lecture en
   // cours ⇒ undefined ; ratée ⇒ null (jamais « rien à republier »). Publié pour Aujourd'hui (cet appareil), jamais sur un doute.

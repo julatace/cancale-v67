@@ -110,7 +110,14 @@ function sonde() {
           if (!r.some((v, i) => Math.abs(v - p[i]) > px)) continue;
           let q = el.parentElement, couvert = false;
           while (q) { const a = S.prec.get(q), b = m.get(q); if (a && b && b.some((v, i) => Math.abs(v - a[i]) > px)) { couvert = true; break; } q = q.parentElement; }
-          if (!couvert && S.images.length < 60) S.images.push({ t: Math.round(performance.now()), el: nom(el), d: r.map((v, i) => Math.round(v - p[i])) });
+          if (!couvert && S.images.length < 60) {
+            // la CAUSE (rapportée) : ce qui est apparu, parti ou a changé de taille AU-DESSUS de la case, à cette image
+            const y = p[1]; const cause = [];
+            for (const [e2, r2] of m) if (!S.prec.has(e2) && r2[1] < y + 2 && !e2.contains(el) && cause.length < 3) cause.push('+' + nom(e2).slice(0, 50) + ' h' + Math.round(r2[3]));
+            for (const [e2, p2] of S.prec) if (!m.has(e2) && p2[1] < y + 2 && !e2.contains(el) && cause.length < 5) cause.push('−' + nom(e2).slice(0, 50) + (e2.isConnected ? '' : ' (retiré)') + ' h' + Math.round(p2[3]));
+            for (const [e2, r2] of m) { const p2 = S.prec.get(e2); if (p2 && p2[1] < y - 2 && !e2.contains(el) && Math.abs(r2[3] - p2[3]) > px && cause.length < 7) cause.push('↕' + nom(e2).slice(0, 50) + ' h' + Math.round(p2[3]) + '→' + Math.round(r2[3])); }
+            S.images.push({ t: Math.round(performance.now()), el: nom(el), d: r.map((v, i) => Math.round(v - p[i])), cause });
+          }
         }
         S.prec = m;
       }
@@ -258,7 +265,7 @@ async function calme(suivi, t0, pg) {
         if (process.env.DETAIL || f.length) {
           for (const x of (M.sauts || []).slice(0, +(process.env.DETAIL_N || 6))) console.log(`       saut ${x.v} à ${x.t} ms ← ${x.src.join(' | ')}`);
           for (const x of (M.bouges || []).slice(0, +(process.env.DETAIL_N || 6))) console.log(`       case ${x.el} (y ${x.y}) · dx ${x.dx} dy ${x.dy} dw ${x.dw} dh ${x.dh}`);
-          for (const x of (M.images || []).slice(0, +(process.env.DETAIL_N || 6))) console.log(`       image ${x.t} ms : ${x.el} · ${x.d.join(' ')}`);
+          for (const x of (M.images || []).slice(0, +(process.env.DETAIL_N || 6))) console.log(`       image ${x.t} ms : ${x.el} · ${x.d.join(' ')}${x.cause && x.cause.length ? ' ⇐ ' + x.cause.join(' | ') : ''}`);
           if (process.env.DETAIL) for (const x of (M.formes || []).slice(0, +(process.env.DETAIL_N || 6))) console.log(`       forme ${x.el} · ${x.x},${x.y} ${x.w}×${x.h}`);
           for (const e of erreurs.slice(0, 3)) console.log('       ✗ ' + e);
         }
