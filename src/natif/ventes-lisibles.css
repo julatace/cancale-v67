@@ -185,7 +185,7 @@
   .n-rangee.n-vr .n-rangee-valeurs { align-self: start; min-height: 19px; }
   .n-vr-prix { font: var(--n-t-corps-fort); line-height: 19px; font-variant-numeric: var(--n-chiffres); color: var(--n-encre); white-space: nowrap; }
   .n-rangee.n-vr .n-rangee-sous { grid-column: 1 / -1; flex-wrap: wrap; overflow: visible; white-space: normal; }
-  .n-vr-meta { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
+  .n-vr-meta { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; min-height: 20px; /* (8 déc.) la hauteur d'une plaque, N° arrivé ou pas : la rangée ne bouge pas quand il arrive (WebKit +4 px) */ font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
   .n-vr-meta > * { flex: none; white-space: nowrap; }
   .n-vr-meta .n-logo-site { margin: 0; }
   .n-vr-etat { display: inline-flex; align-items: center; gap: 6px; font: var(--n-t-legende-fort); color: var(--n-encre); }

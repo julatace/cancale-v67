@@ -34,7 +34,6 @@ export function MetaVente({ site = '', nomSite = '', logo = null, num = '', numD
     <span className="n-vr-meta" data-vr-meta="" data-vr-attente={enAttente ? '' : undefined} style={enAttente ? { visibility: 'hidden' } : undefined}>
       {logo || (site ? <LogoSite site={site} taille={16} nom={nomSite}/> : null)}
       {num ? <Plaque numero={num} doublon={numDouble}/> : null}
-      {!num && enAttente ? <Plaque numero="0"/> : null}{/* (8 déc.) la ligne, invisible, a déjà la hauteur de SA plaque (WebKit : +4 px à l'arrivée du N°) */}
       {taille ? <span className="n-vr-morceau" data-vr-taille="">{taille}</span> : null}
       {etat && etat.mot ? <span className="n-vr-etat" data-vr-etat={etat.cle || ''} aria-label={etat.aria || undefined} role={etat.aria ? 'img' : undefined}>
         <MiniFrise etapes={etat.etapes}/>{etat.etiquette ? <span className="n-vr-mot" aria-hidden={etat.aria ? 'true' : undefined}>{etat.etiquette}</span>
