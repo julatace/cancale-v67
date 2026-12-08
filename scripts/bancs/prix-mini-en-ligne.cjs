@@ -137,7 +137,11 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
         });
         dit(CH.n === 5 && !CH.surTitre.length && !CH.horsBoite.length && !CH.boiteSurTitre, `F ${tag} : les 5 cases de la règle dans leur boîte, rien sur « N annonces sans prix mini »`, CH);
         // Le choix posé se VOIT (le curseur glissant est éteint ici : c'est la case qui porte le fond).
-        await pg.click('[data-cp-lot] .vrm-cp-regles .n-segmente-choix:nth-child(3)').catch(() => {}); await attendre(400);
+        await pg.click('[data-cp-lot] .vrm-cp-regles .n-segmente-choix:nth-child(3)').catch(() => {});
+        // Le curseur GLISSE (transition) : on attend qu'il soit arrivé sous la case choisie (ou qu'il n'y en ait pas), 3 s au plus.
+        await pg.waitForFunction(() => { const cur = document.querySelector('[data-cp-lot] .vrm-cp-regles .n-segmente-curseur'); const on = document.querySelector('[data-cp-lot] .vrm-cp-regles .n-segmente-choix[aria-checked="true"]');
+          if (!on) return false; if (!cur || getComputedStyle(cur).display === 'none') return true; const a = cur.getBoundingClientRect(), b = on.getBoundingClientRect(), m = (a.left + a.right) / 2; return m > b.left && m < b.right; }, null, { timeout: 3000 }).catch(() => {});
+        await attendre(200);
         const SEL = await pg.evaluate(() => { const cs = [...document.querySelectorAll('[data-cp-lot] .vrm-cp-regles .n-segmente-choix')];
           const on = cs.find((c) => c.getAttribute('aria-checked') === 'true'), off = cs.find((c) => c.getAttribute('aria-checked') !== 'true');
           // Deux rangées (téléphone) : la case choisie porte le fond. Une rangée (ordinateur) : le curseur glissant, sous la case choisie.
