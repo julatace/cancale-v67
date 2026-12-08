@@ -16,7 +16,7 @@
 //
 //  Relevé DANS LA PAGE à chaque image (requestAnimationFrame), sans aucun libellé jugé (§6.4 : la règle, pas l'orthographe) :
 //    C1 · « vide » : une image où la zone de l'écran (hors barre d'onglets) ne montre NI contenu, NI squelette, NI copie,
-//         NI logo de démarrage — un écran blanc. Compté en ms et en nombre d'images ;
+//         NI l'écran de démarrage (le mot VRM et sa barre, 8 déc.) — un écran blanc. Compté en ms et en nombre d'images ;
 //    C2 · « attente nue » : un texte d'attente posé SEUL (un élément `[role=status]`/`[aria-busy=true]` visible SANS brique
 //         de squelette, ou la pastille d'un morceau `[data-morceau-attente]`) — le « Chargement… » nu ;
 //    C3 · premier contenu utile : la première image où l'écran montre ≥ 3 blocs de données (texte hors titre/barre, image)
@@ -68,7 +68,7 @@ function sondes() {
   M.depuis = 0; // remis à l'instant d'un geste (feuille) : on ne juge que ce qui suit
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) M.shifts.push({ t: Math.round(e.startTime - M.t0), v: e.value, src: (e.sources || []).slice(0, 2).map((s) => { const n = s.node; const r = (q) => q ? `${Math.round(q.y)}+${Math.round(q.height)}` : ''; const nm = (e) => e.localName + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/)[0] : '') + ([...e.attributes].find((a) => /^data-/.test(a.name)) ? '[' + [...e.attributes].find((a) => /^data-/.test(a.name)).name + ']' : ''); return (n && n.nodeType === 1 ? nm(n) + (n.parentElement ? '<' + nm(n.parentElement) + (n.parentElement.parentElement ? '<' + nm(n.parentElement.parentElement) : '') : '') : '?') + `[${r(s.previousRect)}→${r(s.currentRect)}]`; }).join(' ') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   const BLOCS = 'i,h2,h3,p,button,a[href],li,img,span,b,strong,small,div,[data-fiche-ligne],.n-rangee,.n-tuile,td,th';
-  const BRIQUES = '.n-os, .vrm-sq-barre, .vrm-skeleton, .vrm-sq-carte, [data-squelette], [data-boot-squelette]';
+  const BRIQUES = '.n-os, .vrm-sq-barre, .vrm-skeleton, .vrm-sq-carte, [data-squelette]';
   const CHROME = 'nav, [data-n-onglets], [data-n-onglet], h1, .vrm-tache-tete, .n-grand-titre, .n-titre-barre, header';
   const nom = (el) => { const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '') + (txt ? ' « ' + txt + ' »' : ''); };
   const visible = (el) => { const r = el.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return null; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0) return null; return r; };
@@ -87,12 +87,17 @@ function sondes() {
     // le logo de démarrage SANS copie ni squelette : il ne montre rien de l'écran (compté comme vide)
     const demarrage = document.getElementById('vrm-demarrage');
     const couvre = !!(demarrage && !demarrage.hasAttribute('data-sortie') && visible(demarrage));
-    const logo = !!(demarrage && !demarrage.hasAttribute('data-sortie') && visible(demarrage) && !demarrage.querySelector('#vrm-apercu') && !demarrage.querySelector('[data-boot-squelette]:not([hidden])'));
+    const logo = !!(demarrage && !demarrage.hasAttribute('data-sortie') && visible(demarrage) && !demarrage.querySelector('#vrm-apercu'));
+    // (8 déc., décision de Julien : « on fait une barre de progression ») l'écran de démarrage est le mot VRM, sa barre et son
+    // pourcentage (`data-boot-chargement`), pour tous — plus le squelette de la coque. Il n'est pas un écran blanc : c'est
+    // l'attente VOULUE (rien les 300 premières ms, puis la barre ; scripts/audit-chargement-barre.cjs). Le temps passé
+    // dessus reste mesuré (`logoMs`), il n'est plus compté « vide ».
+    const attenteVoulue = couvre && !M.feuille && !!demarrage.querySelector('[data-boot-chargement]');
     let blocs = 0, briques = 0; const vu = new Map(); let n = 0;
     for (const el of racine.querySelectorAll(BLOCS)) {
       if (n > 900) break;
       if (cache(el) || el.closest(CHROME)) continue;
-      if (el.closest('#vrm-demarrage') && !el.closest('#vrm-apercu, [data-boot-squelette]')) continue;
+      if (el.closest('#vrm-demarrage') && !el.closest('#vrm-apercu')) continue;
       if (couvre && !M.feuille && !el.closest('#vrm-demarrage')) continue;   // sous l'écran de démarrage : invisible
       const r = visible(el); if (!r) continue;
       n++;
@@ -128,7 +133,7 @@ function sondes() {
     // C1 : rien de l'écran (ni contenu, ni squelette, ni copie) — un fond nu ou le logo seul
     // (avant la PREMIÈRE peinture du navigateur, rien n'est encore à l'écran — ni blanc, ni rien : on ne compte qu'après)
     const peint = (() => { try { return performance.getEntriesByType('paint').length > 0; } catch (_) { return true; } })();
-    const vide = peint && !contenu && !briques && blocs === 0;
+    const vide = peint && !contenu && !briques && blocs === 0 && !attenteVoulue;
     if (vide && t >= M.depuis) { if (videDepuis == null) videDepuis = t; M.vides.push(t); }
     else videDepuis = null;
     // C4 : un bloc déjà affiché qui bouge (après le premier contenu)

@@ -4198,3 +4198,43 @@ geste — le compte à ouvrir — sous « Pourquoi ? » (`lecture.geste`).
 (la raison en titre, le geste dessous, les deux visibles). La version de main est gardée telle quelle (son comportement
 gagne) ; les clés `lecture.court.*` et `lecture.geste` de cette branche, devenues inutiles, sont retirées des 5 langues.
 `ea.rangee.vide` : la phrase plus courte de main est gardée.
+
+## 8 déc. · Ouverture : le mot VRM, sa barre et son pourcentage (`claude/chargement-barre`)
+
+**Demande de Julien** (après plusieurs propositions refusées : chaussures, icônes flottantes, animations autour du logo) :
+« on fait une barre de progression », un pourcentage, « lent au début puis vite », « ça doit pas rester trop longtemps »,
+« le logo doit se fondre avec le fond » ; variante A approuvée (les lettres seules sur le fond, sans teinte : « la couleur
+là est bien »).
+
+**Ce qui est livré**
+- `src/marque/vrmMot.js` : LE tracé vectoriel du mot (2 contours, ~1,4 Ko), fabriqué par `scripts/vrm-mot.py` depuis
+  `public/vrm-wordmark-v3.png` (contour au seuil 50 %, simplification 1,2 px ; IoU 0,993). index.html en porte la copie
+  en ligne (aucun script en ligne : CSP) ; l'audit exige l'égalité.
+- `#vrm-demarrage` (index.html) : le mot (156 px, encre du thème), une barre de 180 × 3 px (`scaleX(--vrm-boot-p)`,
+  aucune mise en page recalculée) et le pourcentage écrit dessous. Fond = le fond réel de l'app (`--n-fond` : #22262B
+  sombre, #FFFFFF clair), PAS le #18181B de la maquette : sinon un saut de couleur à l'entrée (audit-ouverture l'exige).
+  Clair = inversé (encre sombre sur blanc).
+- Rien ne se voit avant 300 ms (opacité 0, animation retardée de 0,3 s, fondu 0,2 s). Exception : dans l'app installée
+  (`display-mode: standalone`) le MOT est là dès l'image 0, comme l'image de lancement iOS (pas de saut) ; la barre et le
+  pourcentage attendent toujours 300 ms.
+- `src/demarrage.js` : la valeur MONTRÉE glisse entre les vrais jalons (page 12 %, app lancée 30 %, morceau téléchargé
+  60 %, coque 82 %) en 450 ms, cubique entrée-sortie (lent, vite, posé) ; jamais en arrière ; un jalon s'arrête à 99 % ;
+  100 % seulement dans `finDemarrage`, qui court à 100 % en 120 ms puis retire l'écran d'un coup (filet `setTimeout` à
+  160 ms si la page ne donne plus d'images). Mesuré : l'app qui vient de se peindre occupe le fil principal ~100 ms (la
+  sortie montait à 258–572 ms) ⇒ `finDemarrage` pose d'abord `data-fin` : le COMPOSITEUR efface l'écran entre 150 et
+  210 ms (index.html, `vrmBootPart`), quoi que fasse le fil principal ; sortie à l'œil ≤ 250 ms. Pourcentage = plancher de la valeur montrée (`Intl.NumberFormat` de
+  la langue). Prête avant de se voir, copie peinte (`data-apercu`) ou « réduire les animations » ⇒ départ immédiat.
+  Réduire les animations : pas de glissé ni de fondu, toujours rien avant 300 ms.
+- **Le squelette de démarrage (`data-vrm-boot-forme`, `data-boot-squelette`, 1er déc.) est RETIRÉ** (décision de Julien
+  du 8 déc., confirmée par le coordinateur : le mot et sa barre pour tous, sessions comprises). Les squelettes de la coque
+  montée (`src/Squelette.jsx`) restent. `audit-chargement-sans-vide` (D, H) et le banc `chargement-sans-vide` suivent :
+  l'écran de démarrage est une attente VOULUE, pas un écran vide.
+- Images de lancement iOS : `public/demarrage/vrm3-*` (24, le mot seul sur le même fond = l'image 0), rendues par
+  `scripts/demarrage-images.cjs` ; renommées (`vrm2` → `vrm3`) parce qu'une image publiée ne change pas de contenu.
+
+**Preuves** : `scripts/audit-chargement-barre.cjs` (A1 mot = source, A2 IoU ≥ 0,985 contre le PNG, A3 images = image 0
+rendue à nouveau, B1 jamais en arrière, B2 100 % seulement au départ et sortie ≤ 250 ms, B3 rien avant 300 ms / départ
+immédiat, B4 réduire les animations) : 1 vert sur 14 sur `origin/main`, tout vert après ; chaque contrôle rougit par
+mutation (B2d : `data-fin` retiré ⇒ rouge). Banc `scripts/bancs/chargement-barre.cjs` (390 px, sombre et clair, lente
+/rapide) : vert sous Chromium (sortie 136–160 ms, rien avant 300 ms, CLS 0, aucun bloc déplacé) ; **WebKit n'a pas pu être
+mesuré** (pas installé dans le conteneur, téléchargement refusé par le réseau) — le banc le saute et le DIT.
