@@ -2,10 +2,12 @@
 // La valeur est celle du panneau de l'extension : `vinted_bleam.comptes[uid].favMessages` dans la ligne `vrm_reglages_auto`
 // (une clé présente dans la ligne gagne sur `main`, `superposerReglagesAuto`). Écriture : relire, fusionner, réécrire en
 // comparer-et-échanger sur `rev` (`reglageAutoNormalise` : UNE section d'UN compte, les autres ne bougent pas). Une lecture
-// ratée n'écrit RIEN. Puis la copie « d'avant » (`vrm_favoris_reglages_{uid}`) comme le fait le panneau (`enregistrer`).
+// ratée n'écrit RIEN. (8 déc.) L'app n'écrit JAMAIS la ligne d'avant `vrm_favoris_reglages_{uid}` (audit-actions-app E1) : elle
+// ne fait que la LIRE (ses textes d'avant, modèle 1). Le serveur lit ces modèles d'abord (api/_lib/favoris.js
+// `modelesFavorisDeLigne`) ; une extension < 5.580 garde le texte d'avant jusqu'à un « Enregistrer » dans le panneau.
 // opts : { base, headers, owner, ownerActuel(), uid, local (la valeur `vinted_bleam` de `main` sur cet appareil), fetcher }.
 import { REGLAGES_AUTO_ID, reglageAutoNormalise, ligneAvecReglage } from './reglagesAutoLigne.js';
-import { lireReglagesFavoris, sauverReglagesFavoris } from './reglagesFavoris.js';
+import { lireReglagesFavoris } from './reglagesFavoris.js';
 import { favMessagesAvecModeles, copieAncienne } from './favorisModeles.js';
 
 const okUid = (u) => /^\d{1,20}$/.test(String(u || ''));
@@ -38,15 +40,8 @@ export async function lireModelesFavoris(opts) {
 export async function rangerModelesFavoris(opts, modeles) {
   const { base, headers, owner, ownerActuel, uid, fetcher = fetch } = opts || {};
   if (!owner || !okUid(uid)) return { ok: false, code: 'compte' };
-  const copie = copieAncienne(modeles);
-  if (!copie) return { ok: false, code: 'sure' };
-  // 1. La copie « d'avant » (comme le panneau) : ses autres réglages (offre, rythme, délai) relus et gardés.
-  try {
-    const a = await lireReglagesFavoris({ uid, owner, ownerActuel, base, headers, fetcher });
-    const { enregistres, ...reste } = a; void enregistres;
-    await sauverReglagesFavoris({ uid, owner, ownerActuel, base, headers, fetcher }, Object.assign({}, reste, { message: copie.message, variantes: copie.variantes }));
-  } catch (_) { return { ok: false, code: 'ecriture' }; }
-  // 2. SES modèles dans la ligne, comparer-et-échanger.
+  if (!copieAncienne(modeles)) return { ok: false, code: 'sure' };   // au moins un modèle sûr (la même règle que le panneau)
+  // SES modèles dans la ligne, comparer-et-échanger.
   for (let n = 0; n < 5; n++) {
     if (ownerActuel && ownerActuel() !== owner) return { ok: false, code: 'session' };
     let l; try { l = await lireLigne({ base, headers, owner, ownerActuel, fetcher }); } catch (_) { l = undefined; }

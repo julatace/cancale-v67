@@ -111,6 +111,26 @@ async function verifier(BG, MOD_SRC, ECRAN) {
     dit(M.verifierModeles([{ texte: 'A' }, { texte: 'B {pseudo}' }], surApp).ok === true, 'T7 deux modèles justes sont refusés');
     const c = M.copieAncienne([{ texte: 'Bonjour {prénom}' }, { texte: 'à {prix_offre}' }, { texte: 'Salut' }]);
     dit(c && c.message === 'Bonjour {pseudo}' && c.variantes.length === 1 && c.variantes[0] === 'Salut', 'T7 la copie « d’avant » n’est pas celle du panneau : ' + JSON.stringify(c));
+    // (8 déc.) L'app n'écrit JAMAIS la ligne d'avant `vrm_favoris_reglages_{uid}` (audit-actions-app E1) : `rangerModelesFavoris`
+    // exécuté sur une fausse base — seule `vrm_reglages_auto` est écrite.
+    {
+      const LIGNE_SRC = fs.readFileSync(path.join(R, 'src', 'favorisModelesLigne.js'), 'utf8');
+      dit(!/sauverReglagesFavoris/.test(LIGNE_SRC.replace(/\/\/.*$/gm, '')), 'T7 src/favorisModelesLigne.js appelle encore sauverReglagesFavoris (l’app écrirait la ligne d’avant)');
+      let LM = null; try { LM = await import('file://' + path.join(R, 'src', 'favorisModelesLigne.js')); } catch (e) { dit(false, 'T7 src/favorisModelesLigne.js ne se charge pas : ' + e.message); }
+      if (LM) {
+        const ecrits = [];
+        const rep = (j, st = 200) => ({ ok: st < 300, status: st, json: async () => j });
+        const fetcher = async (url, o = {}) => {
+          const m = o.method || 'GET';
+          if (m !== 'GET') { let ids = ''; try { const b = JSON.parse(o.body); ids = (Array.isArray(b) ? b : [b]).map((x) => x && x.id).filter(Boolean).join(','); } catch (_) {} ecrits.push(m + ' ' + url + ' ' + ids); return rep([{ id: 'vrm_reglages_auto' }]); }
+          if (/vrm_favoris_reglages_/.test(url)) return rep([{ data: { version: 1, envoisActifs: false, message: 'Avant {pseudo}', pourcentage: 10, offreMode: 'pct', offreValeur: null, arrondi: false, intervalleMinutes: 6, intervalleMaxMinutes: null, rythme: 'normal' } }]);
+          return rep([]);
+        };
+        const r = await LM.rangerModelesFavoris({ base: 'https://x.supabase.co', headers: {}, owner: 'o1', ownerActuel: () => 'o1', uid: '111', local: null, fetcher }, [{ id: 'a1', texte: 'Salut {prénom}' }]);
+        dit(r && r.ok === true, 'T7 « Enregistrer » ne range pas ses modèles : ' + JSON.stringify(r));
+        dit(ecrits.length >= 1 && ecrits.every((e) => /vrm_reglages_auto/.test(e) && !/vrm_favoris_reglages_/.test(e)), 'T7 l’app écrit autre chose que `vrm_reglages_auto` (la ligne d’avant ?) : ' + JSON.stringify(ecrits));
+      }
+    }
     // T8 — les puces de l'écran : les 7 variables demandées, celles du moteur.
     const noms = M.VARIABLES_MODELE.map((x) => x[0]);
     dit(JSON.stringify(noms) === JSON.stringify(['pseudo', 'article', 'taille', 'marque', 'prix', 'remise', 'prix_offre']), 'T8 les puces ne sont pas les 7 demandées : ' + noms.join(','));

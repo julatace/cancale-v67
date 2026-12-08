@@ -8,8 +8,9 @@
 //   M3 l'aperçu montre la VRAIE substitution pour son 1er favori (pseudo, article, taille, prix de l'offre lus) ;
 //   M4 un 2e modèle : « Prix de l'offre » inséré ; « 2 messages · Au hasard » ;
 //   M5 un favori SANS offre ni marque : {marque} retirée comme à l'envoi, {prix_offre} ⇒ « Ne part pas pour lui » (rien inventé) ;
-//   M6 « Enregistrer » : la ligne `vrm_reglages_auto` porte SES 2 modèles (ids a1, m…), `lotAvant` ; la copie d'avant garde
-//      son offre (10 %) ; un modèle interdit (téléphone) n'est pas enregistrable ;
+//   M6 « Enregistrer » : la ligne `vrm_reglages_auto` porte SES 2 modèles (ids a1, m…), `lotAvant` ; l'app n'écrit JAMAIS la
+//      ligne d'avant `vrm_favoris_reglages_{uid}` (audit-actions-app E1 ; elle reste telle quelle) ; un modèle interdit (téléphone)
+//      n'est pas enregistrable ;
 //   T  aucun débordement horizontal ; captures.
 //   A  aucune accolade visible hors des cases où il écrit, à chaque étape.
 //    node scripts/bancs/favoris-modeles.cjs                 (après npm run build)
@@ -44,7 +45,9 @@ function semer() {
   M.st.tables.vinted_accounts = [{ vinted_user_id: A, login: 'boutique_a', domain: 'www.vinted.fr', owner: U.id }];
   M.st.tables.app_data = (M.st.tables.app_data || []).filter((r) => !/^(vrm_reglages_auto|vrm_favoris_reglages_)/.test(r.id));
   M.st.tables.app_data.push({ id: 'vrm_favoris_reglages_' + A, owner: U.id, updated_at: t, data: { version: 1, envoisActifs: false, message: TEXTE_AVANT, pourcentage: 10, offreMode: 'pct', offreValeur: null, arrondi: false, intervalleMinutes: 6, intervalleMaxMinutes: null, rythme: 'normal' } });
+  COPIE_AVANT = JSON.stringify(ligne('vrm_favoris_reglages_' + A).data); COPIE_AVANT_AT = t;
 }
+let COPIE_AVANT = null, COPIE_AVANT_AT = null;
 const ligne = (id) => (M.st.tables.app_data || []).find((r) => r.id === id);
 
 async function contexte(nav, { mobile, sombre }) {
@@ -187,7 +190,7 @@ const curseur = (pg, n, pos) => pg.evaluate(([n, pos]) => { const t = document.q
       dit(fm && fm.un.length === 3 && fm.un[0].id === 'a1' && fm.un[0].texte === attendu && /^m\d+$/.test(fm.un[1].id) && fm.un[1].texte === 'Salut {pseudo}, je te le laisse à {prix_offre}!' && fm.un[2].texte === 'Hello {pseudo}, toujours dispo.' && fm.lotAvant === true && L.data.par === 'app' && L.data.rev === 1,
         'M6 la ligne `vrm_reglages_auto` porte SES 3 modèles (a1 = son texte d’avant), `lotAvant`, rev 1', JSON.stringify(L && L.data));
       const C = ligne('vrm_favoris_reglages_' + A);
-      dit(C && C.data.message === 'Hello {pseudo}, toujours dispo.' && C.data.pourcentage === 10 && C.data.offreMode === 'pct' && !(C.data.variantes || []).length, 'M6 la copie d’avant : son modèle sûr, son offre (10 %) gardée', JSON.stringify(C && C.data));
+      dit(C && JSON.stringify(C.data) === COPIE_AVANT && C.updated_at === COPIE_AVANT_AT, 'M6 l’app n’écrit PAS la ligne d’avant `vrm_favoris_reglages_{uid}` (elle reste telle quelle)', JSON.stringify(C && C.data));
       await attendreQue(pg, () => { const r = document.querySelector('[data-fpm-editeur]'); return r && r.getAttribute('data-fpm-source') === 'perso' && r.getAttribute('data-fpm-modifie') === 'non' ? true : null; }, null, 8000);
       await photo(pg, `4-enregistre-${nom}`);
       await ctx.close();
