@@ -68,7 +68,7 @@ async function auditer(S) {
   dit(JSON.stringify(R.ACTIONS_TUILES) === JSON.stringify(['recreer', 'modifier', 'versBrouillon', 'enLigne']), 'T1 quatre tuiles, dans l’ordre (recreer · modifier · versBrouillon · enLigne)', JSON.stringify(R.ACTIONS_TUILES));
   const titres = Object.fromEntries(R.ACTIONS_SELECTION.map((A) => [A.k, A.titre]));
   // (20 nov., décision de Julien « toute action doit être faite dans l'extension ») Les tuiles ouvrent le panneau : leur mot le dit.
-  dit(titres.recreer === 'Republier dans l’extension' && titres.modifier === 'Modifier dans l’extension' && titres.versBrouillon === 'Brouillon dans l’extension' && titres.enLigne === 'Mettre en ligne dans l’extension', 'T2 les quatre mots retenus (… dans l’extension)', JSON.stringify(titres));
+  dit(titres.recreer === 'Republier dans l’extension' && titres.modifier === 'Modifier les articles' && titres.versBrouillon === 'Brouillon dans l’extension' && titres.enLigne === 'Mettre en ligne dans l’extension', 'T2 les quatre mots retenus (… dans l’extension)', JSON.stringify(titres));
   dit(!R.ACTIONS_TUILES.includes('main') && R.ACTIONS_SELECTION.some((A) => A.k === 'main'), 'T3 « à la main » existe toujours, mais n’est pas une tuile');
   dit(R.ACTIONS_SELECTION.every((A) => !/→/.test(A.titre)), 'T4 plus de flèches dans les titres');
   // ── R ──

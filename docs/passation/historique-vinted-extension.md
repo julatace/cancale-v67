@@ -1451,3 +1451,11 @@ V13 (serveur), `audit-preuve-vente` §1 ter + mutation `bordereau-sur-revenue`, 
 tous les `audit-favoris-*`, `audit-coherence`, `audit-extension-zip`, `audit-traduction`, `audit-quoi-de-neuf`, `npm run build`.
 
 **Geste de Julien** : installer 5.564.0 (remplacer le dossier, ⟳ dans CHAQUE Chrome).
+
+
+## Lignes du §8 de CLAUDE.md déplacées le 7 déc. (telles quelles)
+
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
+| `adistance` · `sauvegardereglages` `lbcoffres` `retoursautres` | `distanceTick` · `sauvegardeReglagesCarte` · `lbc-inject.js:offreMsgLbc` · `retourLbcDe` | **5.436.0** (22 nov. ; 5.435 jamais servie seule) | « À distance » : l'app dépose `cmd_dist_{id}` (un geste, un compte, 24 h, une fois), SON ordinateur l'exécute par le chemin du clic (`2026-11-22-a-distance.md`) ; Paramètres du panneau : « Sauvegarder mes réglages » (fichier JSON daté, liste blanche, aucun secret ni personne) et « Restaurer » (avant/après, rien sans SON « Oui », un compte = le même uid ou SON choix) ; offre Leboncoin captée dans le fil (forme apprise) et notifiée une fois ; retours Leboncoin/Vestiaire/eBay par `api/_lib/retour-vente-suivi.js` — `2026-11-22-apres-finale-ext.md` |
+| `filevisible` `pauseapres` `reessai` `apprisclic` | `dansFile` · `fileGeste` · `peutReessayer` · `vrm-appris.js:apprendre` | **5.433.0** (21 nov.) | UNE file d'écriture (`vrmFile`) : panneau « File d'actions » (retirer, ↑↓ ce qui n'a pas commencé), « Pause après celle-ci » (panneau, écran plein, « En direct » de l'app) ; étape pas prête réessayée 2 fois (jamais un geste parti) ; bouton absent appris de SON clic, irréversible après « Oui » — `2026-11-21-ext-5433.md` |

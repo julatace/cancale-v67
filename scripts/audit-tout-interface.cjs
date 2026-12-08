@@ -6,6 +6,10 @@
 //  on ne fait plus les requêtes. » ⇒ une ÉCRITURE chez Vinted (méthode ≠ GET) ne part plus JAMAIS d'une
 //  requête fabriquée par VRM : elle part de la PAGE de vinted.fr, quand VRM clique et tape dans l'onglet de
 //  travail (`interfaceVinted`, `vrm-formulaire.js`). Les LECTURES (GET) restent permises.
+//  ⚠️ Exceptions par décision de Julien, chacune avec SA liste blanche et son audit : les favoris (5 déc., « fais comme
+//  Vintex » : `ECRITURES_FAVORI`, `audit-favoris-requetes-vintex`) et la MODIFICATION d'une annonce (7 déc., « tu fais
+//  tout comme Vintex, tu ajoutes juste le délai aléatoire » : `ECRITURES_MODIF` = POST item_upload/attributes et PUT
+//  item_upload/items/{id}, par `vintedPageModif`, `audit-modifier-annonce-vintex`). `vintedPage` reste en GET seul.
 //
 //   T1  statique : chaque appel `vintedPage(` / `vintedSend(` du fond porte la méthode littérale 'GET'
 //   T2  statique : aucun `fetch(` du fond vers Vinted (son domaine, une adresse relative de la page) avec une
