@@ -1846,7 +1846,13 @@ export async function lireRegistrePourAdresses(adresses) {
     if (!rp.ok) return null;
     const jp = await rp.json();
     if (!Array.isArray(jp)) return null;
-    if (!(jp[0] && String(jp[0].pret) === 'true' && Number(jp[0].version) === VERSION_ADRESSES)) return undefined;   // pas remplie, ou d'une autre version : l'ancienne lecture
+    // (7 déc., banc des milliers) Le marqueur que la migration 055 ÉCRIT est `{ version: 1, depuis }` — posé EN DERNIER,
+    // après le remplissage, et EFFACÉ par la base au premier échec d'un déclencheur : sa présence à la bonne version EST
+    // « remplie » (contrat §3.11 de 2026-12-05-echelle-base.md). La route exigeait en plus `pret: 'true'`, que rien
+    // n'écrit : en production (lu le 7 déc.) chaque e-mail relisait encore le registre de TOUS les vendeurs. Un `pret`
+    // posé et différent de 'true' garde l'ancienne lecture.
+    const pretLu = jp[0] && jp[0].pret != null ? String(jp[0].pret) : null;
+    if (!(jp[0] && (pretLu === null || pretLu === 'true') && Number(jp[0].version) === VERSION_ADRESSES)) return undefined;   // pas remplie, ou d'une autre version : l'ancienne lecture
     const liste = voulues.map((a) => '"' + a + '"').join(',');
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/email_adresses?adresse=in.(${encodeURIComponent(liste)})&select=adresse,owner,prouvee&order=adresse.asc,owner.asc`, { headers: sbCle(SUPABASE_KEY), signal });
     if (r.status === 404) return undefined;                                   // table absente : l'ancienne lecture
