@@ -84,7 +84,8 @@ function fabriquer(N) {
   }
   for (let n = 1; n <= N; n++) {
     const id = 900000 + n; const t = MODELES[n % MODELES.length] + ' ' + (38 + (n % 9));
-    const photo = n % 9 === 4 ? null : `http://localhost:PORT/ph/${n % 6}.png?n=${n}`;
+    // Un FICHIER par paire (deux fiches au même fichier = la même paire, `jumellesParPhoto` §5) ; 6 images servies.
+    const photo = n % 9 === 4 ? null : `http://localhost:PORT/ph/${n % 6}/p${n}.png?n=${n}`;
     numeros[String(id)] = { numero: String(n), title: t, accountId: '111', numberedAt: iso(AUJ - 20 * J), photo };
     items.push({ id, title: t, is_closed: false, is_hidden: false, is_draft: false, price: { amount: '40.0', currency_code: 'EUR' }, photo: photo ? { url: photo } : null, description: '' });
   }
@@ -106,7 +107,7 @@ const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m +
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 const serveur = (dist) => http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]);
-  const ph = /^\/ph\/(\d)\.png$/.exec(u);
+  const ph = /^\/ph\/(\d)\/p\d+\.png$/.exec(u);
   if (ph) { const n = Number((/[?&]n=(\d+)/.exec(q.url) || [])[1] || 0); return setTimeout(() => { r.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }); r.end(TEINTES[Number(ph[1])]); }, 200 + (n * 37) % 700); }
   let f = u; if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(dist, f);
@@ -202,13 +203,15 @@ async function chargeTenue(b, port, base, { W, clair }) {
   try {
     await pg.waitForSelector('[data-s4-ecran], .sm-ecran, .sr-ecran', { timeout: 60000 }).catch(() => {});
     await pg.waitForTimeout(1500);
-    const avant = await rects(pg); const n0 = tenir.n;
+    const barreD = () => pg.evaluate(() => [...document.querySelectorAll('.n-barre-droite *')].filter((e) => e.children.length === 0 || e.getAttribute('aria-label')).slice(0, 14).map((e) => (e.getAttribute('aria-label') || e.className || e.localName).toString().slice(0, 24) + ':' + Math.round(e.getBoundingClientRect().width)).join(' | '));
+    const avant = await rects(pg); const n0 = tenir.n; const bd0 = await barreD();
     lacher();
-    await pg.waitForTimeout(4000);
-    const apres = await rects(pg);
+    await pg.waitForSelector('[data-stock-fsc-sites], [data-stock-passu]', { timeout: 20000 }).catch(() => {});
+    await pg.waitForTimeout(2500);
+    const apres = await rects(pg); const bd1 = await barreD();
     const bouges = avant.filter((a) => { const x = apres.find((y) => y[0] === a[0]); return !x || x.slice(1).some((v, k) => Math.abs(v - a[k + 1]) > 1); });
     const cls = await pg.evaluate(() => ({ v: window.__s4.shifts.reduce((s, x) => s + x.v, 0), src: window.__s4.shifts.slice(0, 4) }));
-    return { avant: avant.length, apres: apres.length, tenues: n0, bouges: bouges.slice(0, 4).map((a) => [a, apres.find((y) => y[0] === a[0]) || null]), cls, errs: r.errs };
+    return { avant: avant.length, apres: apres.length, tenues: n0, bouges: bouges.slice(0, 4).map((a) => [a, apres.find((y) => y[0] === a[0]) || null]), cls, errs: r.errs, barre: bd0 === bd1 ? undefined : [bd0, bd1] };
   } finally { await r.ctx.close().catch(() => {}); }
 }
 
@@ -240,7 +243,7 @@ async function defiler(pg, tel) {
         const T = `${N} paires · ${W} ${clair ? 'clair' : 'sombre'}`;
         if (!REPRO || process.env.C9) {
           const c9 = await chargeTenue(b, port, base, { W, clair }).catch((e) => ({ err: String(e && e.message || e).split('\n')[0] }));
-          dit(!c9.err && c9.tenues > 0 && c9.avant > 3 && c9.bouges.length === 0 && c9.cls.v === 0, `${T} : C9 — au chargement (base tenue puis lâchée) : aucun bloc ne bouge, somme des décalages = 0`, JSON.stringify(c9.err ? c9 : { tenues: c9.tenues, blocs: c9.avant + '→' + c9.apres, bouges: c9.bouges, cls: +c9.cls.v.toFixed(5), src: c9.cls.v ? c9.cls.src : undefined }));
+          dit(!c9.err && c9.tenues > 0 && c9.avant > 3 && c9.bouges.length === 0 && c9.cls.v === 0, `${T} : C9 — au chargement (base tenue puis lâchée) : aucun bloc ne bouge, somme des décalages = 0`, JSON.stringify(c9.err ? c9 : { tenues: c9.tenues, blocs: c9.avant + '→' + c9.apres, bouges: c9.bouges, cls: +c9.cls.v.toFixed(5), src: c9.cls.v ? c9.cls.src : undefined, barre: c9.cls.v ? c9.barre : undefined }));
         }
         const r = await ouvrir(b, port, base, { W, clair }); const pg = r.pg;
         try {

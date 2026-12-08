@@ -139,7 +139,7 @@
      le nom gris, le choix en encre, un chevron ; un filtre posé = la pilule pleine (comme une puce allumée). */
   .n-fsc { display: flex; align-items: center; gap: 8px; padding: 0 var(--n-marge); margin: 2px 0 6px; }
   .n-fsc > .n-fsc-defile { flex: 1 1 auto; padding: 0; margin: 0; }
-  .n-fsc > .n-fsc-defile { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); scroll-padding-inline: 8px; }
+  .n-fsc > .n-fsc-defile { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); padding-inline-end: 20px; }
   .n-fsc > .n-fsc-b { flex: none; }
   .n-fsc-b .n-fsc-ic { flex: none; }
   /* eBay : un logo-mot ; à la hauteur des autres, il lui faut sa largeur (sinon « ebay » de 4 px). */

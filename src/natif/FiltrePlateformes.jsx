@@ -195,7 +195,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     const d = refDefile.current; if (!d) return;
     const p = d.querySelector('[aria-pressed="true"]'); if (!p) return;
     const rd = d.getBoundingClientRect(), rp = p.getBoundingClientRect(); const a = rp.left - rd.left + d.scrollLeft, b = a + rp.width;
-    if (a < d.scrollLeft) d.scrollLeft = Math.max(0, a - 8); else if (b > d.scrollLeft + d.clientWidth) d.scrollLeft = b - d.clientWidth + 8;
+    if (a < d.scrollLeft) d.scrollLeft = Math.max(0, a - 8); else if (b > d.scrollLeft + d.clientWidth - 24) d.scrollLeft = b - d.clientWidth + 24;
   }, [cleChoix]);
   return (
     <>

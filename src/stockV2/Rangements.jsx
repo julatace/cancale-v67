@@ -147,10 +147,10 @@ export function RangementOuvert({ s, m, vise, fermer, personnaliser, triNum }) {
         </div>) : null}
       {paquets.map((p) => {
         const arts = p.places.filter((x) => x.a);
-        const nums = arts.map((x) => String(x.a.num)).sort(triNum);
+        const nums = arts.filter((x) => !x.a.hors).map((x) => String(x.a.num)).sort(triNum);
         const ouvert = ouverts.has(p.cle);
         const vus = p.places.filter(garde);
-        const tete = nums.length ? plage([nums[0], nums[nums.length - 1]]) : tr('s4.paquetLibre');
+        const tete = nums.length ? plage([nums[0], nums[nums.length - 1]]) : arts.length ? '—' : tr('s4.paquetLibre');
         const idCorps = 's4p-' + m.id + '-' + p.cle.replace(':', '-');
         return (
           <div key={p.cle} className="s4-paquet" data-s4-paquet={p.cle} data-s4-paquet-ouvert={ouvert ? '1' : '0'} data-s4-nums={nums.length ? tete : ''}>
