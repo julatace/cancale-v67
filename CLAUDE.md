@@ -478,7 +478,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **8 déc. · Feuille « Argent à venir » en ovale** : sa classe `vrm-av` était celle de l'avatar rond ; la forme d'une feuille est tenue par la coque · banc `feuille-intacte` · geste : aucun.
+- **8 déc. · Feuille « Argent à venir » en ovale** : sa classe `vrm-av` était celle de l'avatar rond ; la forme d'une feuille est tenue par la coque ; l'entrée native jamais à mi-chemin (`useEntree`) · banc `feuille-intacte` · geste : aucun.
 - **8 déc. · Ext. 5.579.0 : panneau libre pendant une tâche, le nouveau en surbrillance, « Arrêter » ferme l'onglet de travail** (voile sous le panneau ; « déjà vu » par identité ; onglet à lui seulement déverrouillé) · `historique-vinted-extension.md` · geste : installer 5.579.0.
 - **8 déc. · VRM Kops = copieur de découverte (5.580.0.1)** : copie tout ce que Kops montre (réponses, WebSocket, instantanés), aucun calque ni requête ; import retiré · `2026-12-08-kops-copieur.md` · geste : installer, « Tout copier », envoyer le fichier.
 - **7 déc. · Ventes « À envoyer » : une vente que SA transaction relue dit partie sort** (liste périmée, 404) ; glisser net, « N° à poser » · `historique-interface-stock.md` · geste : aucun.
