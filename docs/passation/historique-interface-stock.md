@@ -4198,3 +4198,42 @@ geste — le compte à ouvrir — sous « Pourquoi ? » (`lecture.geste`).
 (la raison en titre, le geste dessous, les deux visibles). La version de main est gardée telle quelle (son comportement
 gagne) ; les clés `lecture.court.*` et `lecture.geste` de cette branche, devenues inutiles, sont retirées des 5 langues.
 `ea.rangee.vide` : la phrase plus courte de main est gardée.
+
+## 8 déc. 2026 — Stock pour 400 paires : les rangements en liste, un rangement ouvert par dizaines (branche `claude/stock-400`)
+
+**Demande (Julien)** : « Dans stock tu peux faire mieux, plus visuel », « ça bug juste », « imagine une personne qui a
+400 articles ». Maquette `stock-400.png` (style v3) : il a VALIDÉ l'écran de gauche (la liste des rangements) et REFUSÉ
+celui de droite (grille à 4 colonnes, « libre » en pointillés, ascenseur). Pour le rangement ouvert, deux variantes
+dessinées (`portant-alternatives.png` : A liste dense par dizaines, B cintres par dizaines) ; il a choisi **B** : « à
+droite le numéro groupé par dizaine, mais au pire tu mets un déroulant pour tout faire dérouler ».
+
+**Ce qui est livré.**
+- `src/stockV2/Rangements.jsx` + `rangements.css` (jetons `--n-*`, primitives `src/natif`, aucun orange) :
+  - `Tuiles400` : Paires · Places libres (capacité − cases occupées) · Dorment (la publication `vrm_paires_dorment`
+    d'Annonces, CONSOMMÉE, jamais recalculée ; « au moins » si des dates manquent).
+  - `ListeRangements` : une rangée par meuble — nom · pièce, occupé/capacité, la plaque de la plage de SES N° (plus
+    petit et plus grand RANGÉS : une description, jamais un N° déduit), 7 photos à taille fixe 30×30 (`loading=lazy`,
+    width/height posés : rien ne bouge quand elles arrivent ; sans photo ⇒ tuile neutre) + « +N », barre fine, chevron.
+    `content-visibility: auto` + `contain-intrinsic-size` : les rangées loin de l'écran ne sont pas dessinées.
+  - `RangementOuvert` (B) : les places dans l'ordre du meuble, barre par barre, par paquets de dix ; en-tête
+    « 69–78 · barre 1 · 9/10 » (bouton 44 px, chevron, `aria-expanded`) ; « Tout déplier / Tout replier ». État de
+    départ posé AVANT le premier dessin (aucun décalage) : tout ouvert jusqu'à 60 places, sinon les 3 premiers paquets.
+    Une place libre = cintre vide « libre », SANS N° (§5).
+- `src/ecrans/Stock.jsx` : `resumeMeuble(m)` (mémorisé par meuble) ; `sV2` porte `dorment` et `triNum`.
+- `src/stockV2/StockV2.jsx` : vue par défaut « Rangements » (`vrm_stock_vue` ; l'ancienne clé `vrm_stock_v2_vue`
+  relue : « meubles » ⇒ meubles, « articles » ⇒ Liste, le reste ⇒ Rangements) ; pilules Rangements · Grille · Liste +
+  entonnoir (les statuts) ; le scan est un bouton rond à côté du champ ; « À ranger » devient la pastille du « + » du titre
+  dans la vue Rangements (la liste reste dans Liste) ; la recherche (Entrée, ou un toucher sur un résultat) ouvre le
+  rangement de LA paire, déplie SA dizaine et la centre (`vise`, identité = la case, jamais un titre).
+- `src/App.jsx` `NumerosAEcrire` : « N° à réécrire sur les cartons » = UNE ligne d'alerte (`data-s4-a-reecrire`),
+  « Voir » déplie la liste existante. La carte d'Aujourd'hui est retirée par la branche `claude/cases-fixes`.
+- Textes : `src/i18n/langues/<l>/stock400.js` (5 langues) ; « Quoi de neuf » : `stock-400`.
+- Les bancs qui jugeaient la Grille par défaut posent maintenant `vrm_stock_vue = 'etagere'`.
+
+**Banc `scripts/bancs/stock-400.cjs`** (données INVENTÉES : 400 / 656 / 2 000 paires, portants 24×3 et étagères 10×6,
+4 % de places libres, une paire sur 9 sans photo, photos 600×800 servies avec 200–900 ms de retard) : C1 aucun décalage
+(CLS + position de chaque rangée image par image), C2/C3 défilement sans tâche longue > 200 ms (CPU ×4), R la rangée,
+T les tuiles, C4 cibles 44 px, C5 places libres sans N°, C6 recherche ⇒ SA dizaine dépliée, SA case à l'écran, C7
+l'alerte en une ligne, C8 replier / déplier / tout, Q aucune erreur, ni case ni N° changés. `REPRO=1` mesure sans juger.
+⚠️ WebKit ne se télécharge pas dans le conteneur (proxy 403) : mesuré sous Chromium émulant l'iPhone 13 (390 px, DPR 3,
+tactile, CPU ×4) ; `NAVIGATEUR=webkit` pour la CI.
