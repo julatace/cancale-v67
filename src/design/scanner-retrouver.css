@@ -68,7 +68,7 @@
 /* Les pilules « Contour actif » (croix, rafale, lampe, zoom, « Taper le n° ») : le BOUTON est la zone de toucher
    (44 px, transparent, sans bord) ; la pilule visible (`.vrm-rtv-pil`, 34 px) est dessinée au centre. Rien ne bouge
    quand une pilule s'allume : seules les couleurs changent (même taille, même graisse). */
-.vrm-rtv-rond, .vrm-rtv-touche.is-verre { position: relative; flex: none; min-width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0;
+.vrm-rtv-rond, .vrm-rtv-touche.is-verre { position: relative; flex: none; min-width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0 !important;
   border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
   display: inline-grid; place-items: center; cursor: pointer; color: var(--rtv-rond-texte); font: inherit; }
 .vrm-rtv-rond { width: 44px; }

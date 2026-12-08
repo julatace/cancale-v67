@@ -169,7 +169,8 @@ const mesure = (pg) => pg.evaluate(() => {
   // La croix : sa boîte, et ce qui est touché en son centre.
   const x = s.querySelector('[data-scan-r-fermer]'); const rx = x ? x.getBoundingClientRect() : null;
   const auCentre = rx ? document.elementFromPoint(rx.left + rx.width / 2, rx.top + rx.height / 2) : null;
-  const croix = rx && { l: rx.left, t: rx.top, r: rx.right, b: rx.bottom, w: rx.width, h: rx.height, dessus: !!(auCentre && x.contains(auCentre)) };
+  const tete = x && x.parentElement; const rt = tete && tete.getBoundingClientRect(); const stT = tete && getComputedStyle(tete), stX = x && getComputedStyle(x);
+  const croix = rx && { l: rx.left, t: rx.top, r: rx.right, b: rx.bottom, w: rx.width, h: rx.height, dessus: !!(auCentre && x.contains(auCentre)), tete: rt && [rt.top, rt.height, stT.paddingTop, stT.paddingBottom, stT.marginTop].join('/'), marge: stX && [stX.marginTop, stX.transform, stX.position, stX.top].join('/') };
   // Les zones sûres, lues dans les règles du CSS (env() n'a pas de valeur hors d'un iPhone : on lit la règle).
   const regles = []; for (const f of document.styleSheets) { let rs; try { rs = f.cssRules; } catch (_) { continue; } const tour = (l) => { for (const r of l) { if (r.cssRules && !r.selectorText) tour(r.cssRules); else if (r.selectorText) regles.push(r); } }; tour(rs); }
   const sur = (sel, mot) => regles.some((r) => r.selectorText.split(',').map((t) => t.trim()).includes(sel) && r.style.cssText.includes(mot));
