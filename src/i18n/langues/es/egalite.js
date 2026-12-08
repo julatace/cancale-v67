@@ -130,5 +130,12 @@ export default {
   "egm.prixSites": "Precio en todas partes",
   "egm.relierSurs": "Vincular entre sitios",
   "egm.avance": "Avanzado",
-  "egm.avanceSous": {"one": "{n} acción más", "other": "{n} acciones más"}
+  "egm.avanceSous": {"one": "{n} acción más", "other": "{n} acciones más"},
+  "egm.mini.titre": "Precio mínimo · {n} por fijar",
+  "egm.mini.pasSu": "Precio mínimo · —",
+  "egm.mini.liste": "Lista",
+  "egm.mini.unParUn": "Uno a uno",
+  "egm.mini.aConfirmer": {"one": "{n} por confirmar", "other": "{n} por confirmar"},
+  "egm.mini.pourquoi": "Por qué",
+  "egm.mini.aConfirmerPourquoi": "Leídos hace más de 24 h: ni contados ni listados. Abre tu armario en vinted.fr para volver a leerlos."
 };

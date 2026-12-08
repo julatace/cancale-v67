@@ -205,3 +205,10 @@
 /* (25 nov., régressions) Un état déjà dit par l'en-tête du compte (« Pas revue récemment ») : sur la rangée, un point gris discret,
    jamais la phrase répétée (src/natif/ecrans/Annonces.jsx `etatGroupe`). Gris, jamais ambre (plus d'orange, 23 nov.). */
 .n-ar-meta .n-ad-point[data-ad-signe] { width: 6px; height: 6px; background: var(--n-encre-2); }
+
+/* (8 déc., prix mini en ligne) « 2 à confirmer · Pourquoi › » sous le groupe « Prix mini · N à poser » du menu Actions : UNE ligne
+   grise ; « Pourquoi » ouvert passe dessous, sur toute la largeur. */
+.n-eg-mini-ac { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; margin: -8px var(--n-marge, 16px) 16px; padding: 0 4px; }
+.n-eg-mini-ac-ligne { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+.n-eg-mini-ac .n-pourquoi { padding: 0; }
+.n-eg-mini-ac .n-pourquoi[open] { flex-basis: 100%; }
