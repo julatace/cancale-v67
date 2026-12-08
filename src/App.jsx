@@ -344,7 +344,7 @@ import { capturerJournee, ecrireInstantane, effacerInstantanes, lireInstantane }
 import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latence-2) l'écran Annonces d'hier, caché : sans ses vignettes
 // (20 nov., affichage instantané) LA COPIE DE CHAQUE ÉCRAN (src/copieEcran.js) : la dernière projection rendue de
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
-import { capturerCopie, ecrireCopie, copieEnMemoire, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
+import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
 // (28 nov., messages-parfaits) la photo de profil dans l'en-tête du fil — (main-vert) chargée avec le premier fil ouvert, sa feuille
 // de style avec elle (le démarrage ne l'emporte plus, budget-vitesse) ; en attendant, un rond vide de la même taille.
@@ -19252,15 +19252,18 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     <Natif.BoutonIcone libelle={tr('glisser.entree')} icone={<Natif.IconeV3 nom="lien" taille={16}/>} onClick={() => { try { window.__vrmRelierCible = { at: Date.now(), cible: '', retour: '' }; window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }} attrs={{ 'data-glisser-ouvrir': 'tete-v3' }}/>
     <Natif.BoutonIcone libelle={tr('ach.plus.bouton')} icone={<Natif.IconeV3 nom="points" taille={16}/>} onClick={() => { try { const b = document.querySelector('[data-ach-plus]'); if (b) b.click(); } catch (_) {} }} attrs={{ 'data-ach-plus-v3': '', 'aria-haspopup': 'dialog' }}/>
   </>) : (<>
+    {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La loupe est la PREMIÈRE de l'île et sa place est toujours
+        tenue (cachée quand l'écran a sa propre recherche) : elle naissait au milieu de l'île après l'écran et poussait le scanner et
+        le « + » de 44 px. */}
+    {v3 ? null : rechercheOuverte || sansRecherche ? <span className="n-tete-loupe-place" aria-hidden="true" data-n-tete-loupe-place="" style={{ width: 44, height: 44, flex: 'none', visibility: 'hidden' }}/> : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={22}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', ...(gestesLoupe || {}) }}/>}
     {/* (24 nov., lot scanner-universel) LE SCANNER, dans la barre du haut de chaque écran : un code lu ⇒ la vente, le colis,
         l'achat ou la paire (src/scanUniversel.js), ouvert directement. */}
     <Natif.BoutonIcone libelle={tr('scan.u.bouton')} icone={<Icon name="scan" size={16}/>} onClick={() => ouvrirRetrouver('tete')} attrs={{ 'data-n-tete-scanner': '', 'data-scan-universel': 'tete' }}/>
     {/* (4 déc. soir, Julien : « mets le + en haut de la page à côté du Scan », « Petit ») LE « + » (Nouveau), seul sur iPhone :
         32 px visibles, contour fin, toucher 44 (finitions.css, couche vrm-net). La barre du bas n'en porte plus. */}
     <BoutonNouveauHaut/>
-    {rechercheOuverte || sansRecherche || v3 ? null : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={22}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', ...(gestesLoupe || {}) }}/>}
     <Natif.ActionsCoque ecran libelleCompte={tr('menu.ouvrirCompte')} sansCompte={tab === 'menu'} onPlus={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }} pointPlus={!!(etat && etat.ton === 'ambre')}
-      messages={tab === 'messages' ? null : { n: nMsg || undefined, libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : '', icone: <Icon name="chat" size={24}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}
+      placeMessages={tab === 'messages'} messages={tab === 'messages' ? null : { n: nMsg || undefined, libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : '', icone: <Icon name="chat" size={24}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}
       avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom="" email={String(AUTH.user.email || '')} taille={30} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }}/>}/>
   </>);
   // (23 nov., audit démo) À l'ordinateur, Aujourd'hui pose SON titre (date et ronds, src/natif/ecrans/Aujourdhui.jsx ;
@@ -31940,6 +31943,9 @@ const ESSENTIELS_ECRAN = {
   cat_bord: ['comptes', 'nuage', 'sites', 'carte', 'ventes', 'achats', 'bordereaux'],
   garage: ['comptes', 'nuage', 'stock'],
   compta: ['comptes', 'nuage', 'stats', 'carte'],
+  // (8 déc., cases-fixes-2) Paramètres : « Plateformes et comptes » dit « N comptes » ; arrivé après l'écran, ce mot repliait le
+  // nom sur deux lignes et poussait toutes les rangées de 4 px (banc cases-fixes, chaud). L'écran attend la liste des comptes.
+  settings: ['comptes'],
 };
 // (9 nov.) « VRM t'aide-t-il ? » (src/satisfaction.js, src/composants/NoteSatisfaction.jsx) :
 // SA ligne `vrm_satisfaction` (RLS), l'abonnement et « propriétaire » lus par la
@@ -32099,7 +32105,12 @@ function CaptureJournee({ uid }) {
 // la relançait (aucune mutation observée) — Ma journée n'avait sa copie qu'à la sortie de page, souvent jamais (banc
 // apparition-fluide : logo puis squelette au chaud). Et une suite de changements ne la repousse pas sans fin : 12 s au plus, la première 4 s après l'écran montré.
 const CAPTURE_ATTENTE_MAX_MS = 12000;
+// (8 déc., cases-fixes-2) Les écrans dont la copie est périmée PENDANT cette visite (src/EtatLecture.jsx) — notés même avant que la
+// capture n'écoute ; oubliés quand l'écran est quitté (la prochaine ouverture montre la ligne dès sa première image).
+const COPIES_PERIMEES = new Set();
+try { if (typeof window !== 'undefined') window.addEventListener('vrm:copie-perimee', (ev) => { if (ev && ev.detail) COPIES_PERIMEES.add(String(ev.detail)); }); } catch (_) {}
 function CaptureCopie({ uid, ecran }) {
+  React.useEffect(() => () => { COPIES_PERIMEES.delete(ecran); }, [ecran]);
   const complet = useAttenteComplete();
   const montre = useEcranMontre();
   React.useEffect(() => {
@@ -32110,7 +32121,7 @@ function CaptureCopie({ uid, ecran }) {
     // de 0 px — rien n'est alors relu (une copie mesurée dans une fenêtre fausse serait coupée n'importe où).
     const largeur0 = window.innerWidth || 0;
     const prendre = () => {
-      t = null; if (mort) return;
+      t = null; if (mort || perimee) return;
       const r = racine(); if (!r) return;
       // Sans abonnement (aperçu flouté) : rien n'est rangé, et ce qui l'était part.
       if (r.closest('[data-apercu]')) { effacerCopiesEcrans(); return; }
@@ -32120,6 +32131,12 @@ function CaptureCopie({ uid, ecran }) {
       const c = capturerCopie(r, { owner: uid, ecran, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
       if (c) ecrireCopie(c);
     };
+    // (8 déc., cases-fixes-2) Une ligne d'état gardée pour la prochaine ouverture (src/EtatLecture.jsx) : la copie part, et
+    // rien n'est recopié pendant cette visite (l'écran montré n'a pas la ligne que la prochaine ouverture aura).
+    let perimee = false;
+    const surPerimee = (ev) => { if (!ev || ev.detail !== ecran) return; perimee = true; perimerCopie(uid, ecran); };
+    if (COPIES_PERIMEES.has(ecran)) surPerimee({ detail: ecran });   // dite avant que la capture n'écoute
+    window.addEventListener('vrm:copie-perimee', surPerimee);
     let depuis = 0;
     const auRepos = () => { depuis = 0; try { (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(prendre, { timeout: 2000 }); } catch (_) { prendre(); } };
     const bientot = (ms = 2500) => {   // 2,5 s de calme : pas entre deux arrivées de lecture
@@ -32133,7 +32150,7 @@ function CaptureCopie({ uid, ecran }) {
     try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
     const cache = () => { if (document.visibilityState === 'hidden') prendre(); };
     window.addEventListener('pagehide', prendre); document.addEventListener('visibilitychange', cache);
-    return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', prendre); document.removeEventListener('visibilitychange', cache); };
+    return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', prendre); document.removeEventListener('visibilitychange', cache); window.removeEventListener('vrm:copie-perimee', surPerimee); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [complet, montre, uid, ecran]);
   return null;
@@ -37113,9 +37130,11 @@ function AppCoeur() {
         {/* (1er déc., lot sonde-captures) « Rien lu » ne vaut pas « rien » : un compte relié dont les ventes (achats, porte-monnaie,
             messages) n'ont pas encore été lues, ou une lecture que la sonde du serveur dit en panne pour TOUS (src/etatLecture.js),
             se DIT en une ligne au-dessus de l'écran — jamais une liste vide présentée comme sue. */}
-        {['ventes','achats','compta','messages'].includes(tab) && !baseKO && accountsLoaded && Array.isArray(vintedAccounts) && vintedAccounts.length
+        {/* (8 déc., cases-fixes-2) Montée AVANT les comptes (`comptes={null}`) : elle redit sa dernière ligne dès la première image ;
+            montée à leur arrivée (≈ 6 s au chaud), elle naissait au-dessus de l'écran déjà peint et le poussait de 40 px. */}
+        {['ventes','achats','compta','messages'].includes(tab) && !baseKO && (!accountsLoaded || (Array.isArray(vintedAccounts) && vintedAccounts.length))
           ? <GardeEcran nom="etat-lecture"><EtatLecture ecran={tab} lire={(q)=>lireTout(q,{ strict: true }).catch(()=>null)}
-              comptes={(()=>{ const masques=new Set((load('vinted_accounts_hidden',[])||[]).map(String)); return vintedAccounts.filter(a=>a && !compteEcarteChoix(a.vinted_user_id, masques, panelOffCoque)).map(a=>({ uid: String(a.vinted_user_id), nom: (accountLabels && accountLabels[a.vinted_user_id]) || a.login || '' })); })()}/></GardeEcran>
+              comptes={!accountsLoaded || !Array.isArray(vintedAccounts) ? null : (()=>{ const masques=new Set((load('vinted_accounts_hidden',[])||[]).map(String)); return vintedAccounts.filter(a=>a && !compteEcarteChoix(a.vinted_user_id, masques, panelOffCoque)).map(a=>({ uid: String(a.vinted_user_id), nom: (accountLabels && accountLabels[a.vinted_user_id]) || a.login || '' })); })()}/></GardeEcran>
           : null}
         {tab==='ventes'&&<GardeEcran nom="ventes">{rendreTache('ventes')}</GardeEcran>}
         {/* (19 nov., Annonces à égalité — Julien : « tout doit être comme Vinted […] sur chaque application ») UNE liste pour
@@ -37133,8 +37152,10 @@ function AppCoeur() {
               {annoncesAncien ? <div className="vrm-eg-retour" style={{padding:'8px 16px 0'}}><Natif.Bouton variante="texte" onClick={()=>setAnnoncesAncien(null)} attrs={{ 'data-eg-retour': '' }}>{'‹ ' + tr('egalite.titre')}</Natif.Bouton></div> : null}
               {rendreTache('annonces', { libre: !!annoncesAncien })}
             </>}</GardeEcran>}
-        {tab==='messages'&&!baseKO&&carteConnexionEbayVisible(comptesEbay)&&<GardeEcran nom="messages:connexion-ebay"><CarteConnexionEbay lire={lireStatutEbayCarte} onReconnecter={allerComptesEbay} onReessayer={reessayerLectureEbay}/></GardeEcran>}
+        {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La carte de connexion eBay arrive avec les comptes eBay, APRÈS
+            l'écran : posée SOUS les messages (elle poussait toute la liste de 71 px quand elle était au-dessus). */}
         {tab==='messages'&&<GardeEcran nom="messages">{rendreTache('messages')}</GardeEcran>}
+        {tab==='messages'&&!baseKO&&carteConnexionEbayVisible(comptesEbay)&&<GardeEcran nom="messages:connexion-ebay"><CarteConnexionEbay lire={lireStatutEbayCarte} onReconnecter={allerComptesEbay} onReessayer={reessayerLectureEbay}/></GardeEcran>}
         {tab==='achats'&&<GardeEcran nom="achats">{rendreTache('achats')}</GardeEcran>}
         {ebayAuto ? <GardeEcran nom="ebay-automatismes"><Natif.PagePoussee ouverte titre={tr('eauto.titre')} onRetour={() => setEbayAuto(false)} attrs={{ 'data-ebay-automatismes': '' }}>
           <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{(ref) => <AutomatismesEbay key={'ea-' + ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save}

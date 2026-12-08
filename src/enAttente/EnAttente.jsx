@@ -8,6 +8,7 @@
 // candidate avec sa photo, AUCUNE pré-choisie ; SON toucher relie (« C'est N°217 »), ou « Aucune » (règle normale).
 // Les règles : src/enAttente.js (§5 : jamais le titre, jamais une ressemblance sans SON toucher). Tout texte par tr().
 import React from 'react';
+import PlaceDossier from './PlaceDossier.jsx';   // (8 déc., cases-fixes) la place de la rangée pendant l'arrivée du module
 import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Champ, Vide, useOrdinateur, Actions, Pourquoi, Pastille, EnteteArticle, Glyphe } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { dossierEnAttente, descriptionAvecReference, texteReference, itemIdDuLien, repondre, CLE_FICHES, CLE_REPONSES, CLE_MARQUER,
@@ -144,7 +145,7 @@ export default function DossierEnAttente({ deps = null, seul = false, onFermerSe
     if (lienPartage) window.__vrmLienPartage = lienPartage;
     return () => { off(); window.removeEventListener('vrm:save', f); window.removeEventListener('vrm:en-attente', maj); };
   }, []);
-  if (!M) return null;
+  if (!M) return seul ? null : <PlaceDossier/>;
   const etat = lireEtat(M.load);
   const enAttenteConf = [...(aConf.annonces || []), ...(aConf.ventes || [])];
   const ficheConf = new Set(enAttenteConf.flatMap((x) => (x.candidats || []).map((c) => String(c.fiche.id))));

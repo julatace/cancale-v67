@@ -205,7 +205,8 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               <span className="n-ar-titre">{a.titre || tr('egalite.sansTitre')}</span>
               <span className="n-ar-droite">{prix}</span>
             </span>
-            <span className="n-ar-meta">
+            {/* (8 déc., cases-fixes-2) N° pas encore posé par la numérotation (`numPasSu`) : la ligne d'infos tient sa place, invisible — le N° qui arrive ne pousse rien. */}
+            <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
               {(!groupe || a.sites.length > 1) ? a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>) : null}
               {/* (8 déc., onglets v3) La plaque N° de la v3 (le chiffre seul, sans l'étiquette à encoche — « le crochet bizarre »). */}
               {a.numero ? (a.doublon ? <Plaque numero={a.numero} doublon/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}

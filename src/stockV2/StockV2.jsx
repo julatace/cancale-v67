@@ -817,6 +817,7 @@ export default function StockV2({ s }) {
   if (!seanceOuverte) nGel.current = null;
   const nPlein = seanceOuverte && nGel.current != null ? nGel.current : aRangerCles.length;
   const chercheVide = !s.q.trim();
+  const litStock = s.nombres.enLigne == null && !!s.nombres.attente;   // (8 déc., cases-fixes) les annonces se lisent encore
   const nStatuts = compterStatuts(s.lignes);
   const vueVue = vue === 'etagere' && !s.meubles.length ? 'meubles' : vue;
   // Le mot du statut sur une rangée (« À poster », « Vendu, à expédier ») — « En ligne » est l'état normal : rien.
@@ -936,7 +937,10 @@ export default function StockV2({ s }) {
               sousTitre={ou ? s.placeEnMots(ou) : tr('sr.reponse.pasRangee')} onClick={() => { if (f && ou) voir(f); }} attrs={{ 'data-aller-chercher': k }}/>); })}
         </Groupe>) : null}
 
-      {chercheVide ? <>
+      {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Tant que les annonces se lisent, le squelette SEUL : rien n'est
+          posé dessous (les statuts, les meubles, le segment arrivaient puis glissaient de 248 px quand le squelette partait). */}
+      {chercheVide && litStock ? <div data-stock-actuelles={s.nombres.etat} aria-busy="true" aria-label={tr('stock.jeLisAnnonces')}><Attente forme="rangees" n={A_RANGER_MONTRES} vignette={56} titre/></div> : null}
+      {chercheVide && !litStock ? <>
         {/* (20 nov., lot arrivee-scan) Les ACHATS arrivés (pas encore d'article) : leur N° et leur case, un toucher. */}
         {/* (1er déc., etagere-a-poster) Un nombre par statut, EN TÊTE : un toucher filtre l'étagère et la liste. */}
         {s.lignes.length ? <Statuts n={nStatuts} statut={statut} setStatut={setStatut}/> : null}

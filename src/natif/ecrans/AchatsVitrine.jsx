@@ -22,7 +22,7 @@ import { Guichet } from '../Guichet.jsx';
 import { lireRetraitsVitrine, abonnerRetraitsVitrine, poserVitrineMontee } from '../../achats/vitrineRetraits.js';
 import { useTuilesSites } from '../../achats/tuilesAchatsSites.js';
 import { useChoixAchats, voitSite, voitCompte } from '../../achats/FiltreAchats.jsx';
-import { useEssentiel } from '../../AttenteEcran.jsx';
+import { useEssentiel, useLectureEcran } from '../../AttenteEcran.jsx';
 import './achats-vitrine.css';
 import AchatsV3 from './AchatsV3.jsx';
 
@@ -98,9 +98,17 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   const aRetirer = points ? groupesPoints.flatMap((g) => { const parCle = new Map(colisVitrine(g.p, aides).map((c) => [c.x, c])); return g.colis.map((x) => parCle.get(x)).filter((c) => c && !hors(c.tx)); }) : [];
   const nRetirer = points ? aRetirer.filter((c) => c.compte).length : null;
   const txRetirer = new Set(aRetirer.filter((c) => c.tx).map((c) => c.tx));
-  // (4 déc., Julien par le coordinateur) Proposés au retrait : les colis COMPTÉS seulement (`c.compte`). Un colis « à vérifier »
-  // (retourné, date passée, sans code…) n'est jamais compté : la règle est celle des points (`colisDuPoint`), la vitrine la consomme ;
-  // il reste dit (« N à vérifier ») et se déplie dans son point.
+  // (4 déc., Julien par le coordinateur) Proposés au retrait : les colis COMPTÉS seulement. Un colis « à vérifier » (retourné,
+  // date passée, sans code…) n'est jamais proposé ici : la règle est celle des points (`colisDuPoint`), la vitrine la consomme ;
+  // il reste dit (« N à vérifier ») et visible dans le tableau détaillé.
+  const aProposer = aRetirer.filter((c) => c.compte);
+  const nVerif = aRetirer.length - aProposer.length;
+  // (8 déc., cases-fixes-2 — Julien : « ça bouge quand ça charge ») Tant que les colis à retirer ne sont pas lus (Vinted vu), la
+  // rangée des pastilles, les points et la grille NE SONT PAS peints : « À retirer » naissait en tête des pastilles (les autres
+  // poussées de 101 px) et ses points poussaient la grille hors de l'écran (CLS 0,48 au banc cases-fixes, froid et chaud).
+  // Leur place est une attente en rangées ; derrière une copie, la copie reste (`useLectureEcran`).
+  const retAttend = vintedVu && !(ret && ret.lu);
+  useLectureEcran(retAttend);
 
   // Les tuiles : chaque achat une fois, dans SA catégorie (à retirer prime, puis en route, puis à relier).
   const tuiles = React.useMemo(() => {

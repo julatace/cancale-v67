@@ -4,7 +4,7 @@
 //
 //    node scripts/bancs/cases-fixes.cjs [<dist>] [port]
 //    ECRANS=journee,annonces,… · LARGEURS=390,1512 · CAPTURES=<dossier> (planche d'images par écran) · JSON=<fichier>
-//    SEUIL_CLS=<x> (0.01) · SEUIL_PX=<n> (1) · DETAIL=1 (les sauts et les cases qui bougent, avec leur élément)
+//    SEUIL_CLS=<x> (0 : la somme doit être NULLE) · SEUIL_PX=<n> (1) · DETAIL=1 (les sauts et les cases qui bougent, avec leur élément)
 //    SCENARIOS=froid,onglet,chaud · THEME=clair|sombre (défaut : celui de l'app, sombre) · NAVIGATEUR=webkit (l'iPhone)
 //    EVAL=<expression> (évaluée dans la page au calme, pour chercher une cause)
 //
@@ -18,8 +18,10 @@
 //    C2 · cases : chaque case visible à la PREMIÈRE image où l'écran a du contenu (carte, tuile, rangée, groupe, héros,
 //         section, image…) est relevée (place dans la page, largeur, hauteur visible) ; au calme, la même case, si elle
 //         est encore là, ne doit pas avoir bougé ni changé de taille de plus de SEUIL_PX ;
+//         (le conteneur de l'écran lui-même n'est jugé que sur sa place et sa largeur : qu'il s'allonge quand la liste arrive
+//         dessous ne déplace rien de peint ; ce qu'il contient est jugé case par case) ;
 //    C3 · aucune erreur JS.
-//  Juge : C1 < SEUIL_CLS, C2 = 0, C3 = 0, par écran et par largeur. Il rapporte tout et sort en erreur (code 1).
+//  Juge : C1 ≤ SEUIL_CLS (0 : aucune somme), C2 = 0, C3 = 0, par écran et par largeur. Il rapporte tout et sort en erreur (code 1).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 // Le design que Julien voit (VRM natif) : sans ça, la garde des bancs sert le DOM d'avant le 17 nov. (_garde-reseau.cjs).
@@ -36,7 +38,7 @@ const PORT = +(process.argv[3] || process.env.BANC_PORT || (21000 + Math.floor(M
 const ECRANS = String(process.env.ECRANS || 'journee,annonces,garage,achats,ventes,compta,messages,settings').split(',');
 const SCENARIOS = String(process.env.SCENARIOS || 'froid,onglet,chaud').split(',');
 const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Number);
-const SEUIL_CLS = +(process.env.SEUIL_CLS || 0.01);
+const SEUIL_CLS = +(process.env.SEUIL_CLS || 0);
 const SEUIL_PX = +(process.env.SEUIL_PX || 1);
 const CAPTURES = process.env.CAPTURES ? path.resolve(process.env.CAPTURES) : '';
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -76,23 +78,43 @@ function sonde() {
   // un défilement (le banc ne défile pas ; l'app peut remonter en haut à l'ouverture d'un écran) : on repart de l'image d'après
   addEventListener('scroll', () => { S.prec = new Map(); }, { capture: true, passive: true });
   // (onglet) `__casesViser(id)` : la mesure repart au toucher de l'onglet ; la 1re image est celle où l'écran visé est posé
-  window.__casesViser = (id) => { S.vise = id; S.t0 = null; S.cases = null; S.premiere = null; S.images = []; S.depuis = Math.round(performance.now()); };
+  window.__casesViser = (id) => { S.vise = id; S.t0 = null; S.cases = null; S.premiere = null; S.images = []; S.reperes = null; S.depuis = Math.round(performance.now()); };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ t: Math.round(e.startTime), v: e.value, src: (e.sources || []).slice(0, 3).map((s) => { const n = s.node; const el = n && (n.nodeType === 1 ? n : n.parentElement); if (!el) return '?'; const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => '[' + a.name + ']').join(''); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + d + ' ' + Math.round(s.previousRect.y) + '→' + Math.round(s.currentRect.y) + ' h' + Math.round(s.previousRect.height) + '→' + Math.round(s.currentRect.height); }) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
-  const SEL = '.n-groupe,.n-tuile,.n-tuile-paire,.n-tuiles,.n-rangee,.n-heros,.n-carte,.n-faits,.n-fait,.n-graphe,.n-courbe,.n-vignette,.n-segmente,.n-recherche,.n-page-contenu > *,[data-fiche-ligne],section,article,img,h1,h2';
+  // (8 déc., cases-fixes-2) Les CASES : les briques natives, les boutons (une rangée-bouton, un choix de segment), et chaque
+  // `ul` et `div` — un `div` ou un `ul` qui n'est pas une brique est une BOÎTE : jugée comme un conteneur, sur sa place
+  // (haut, gauche, largeur) ; qu'elle s'allonge par le bas quand son contenu arrive ne déplace rien de peint (ce qu'elle
+  // pousse dessous est jugé, case par case). Ainsi un bloc qui naît au-dessus, une barre d'icônes qui change de largeur,
+  // une liste poussée hors de l'écran ne peuvent plus revenir sans rougir.
+  const SEL_CASES = '.n-groupe,.n-tuile,.n-tuile-paire,.n-tuiles,.n-rangee,.n-heros,.n-carte,.n-faits,.n-fait,.n-graphe,.n-courbe,.n-vignette,.n-segmente,.n-recherche,.n-page-contenu > *,[data-fiche-ligne],section,article,img,h1,h2,button';
+  const SEL = SEL_CASES + ',ul,div';
   const nom = (el) => { const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => '[' + a.name + ']').join(''); const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + d + (txt ? ' « ' + txt + ' »' : ''); };
+  // (8 déc., cases-fixes-2) `section.achv` est la PAGE d'Achats (la vitrine entière, comme `.n-page-contenu`) : ses rangées d'attente
+  // laissent la place à la barre et aux rangées quand « À retirer » est lu — elle s'allonge par le bas ; ses cases restent jugées une à une.
+  const CONTENEURS = 'section.vrm-tache[data-tache], section.vrm-market-space, section.vrm-colis-section[data-colis-hote], section.achv[data-av], .n-page-contenu, .vrm-main';
+  const boites = new WeakMap();
+  const conteneur = (el) => { let v = boites.get(el); if (v === undefined) { v = el.matches(CONTENEURS) || ((el.localName === 'div' || el.localName === 'ul') && !el.matches(SEL_CASES)); boites.set(el, v); } return v; };
   const releve = () => {
     const main = document.querySelector('.vrm-main') || document.body; const m = new Map(); const H = innerHeight, W = innerWidth;
     for (const el of main.querySelectorAll(SEL)) {
-      if (m.size > 500) break;
+      if (m.size > 2500) break;
       if (el.closest('.vrm-attente-cache, [hidden], [data-ecran-cache], #vrm-demarrage, .n-feuille, [role="dialog"]')) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W) continue;
+      // une case NON PEINTE (visibility: hidden — un segmenté qui attend ses comptes) n'est pas une case qu'on voit bouger
+      if (el.checkVisibility ? !el.checkVisibility({ visibilityProperty: true }) : getComputedStyle(el).visibility === 'hidden') continue;
       m.set(el, [r.left, r.top + scrollY, r.width, Math.min(r.bottom, H) - Math.max(r.top, 0)]);
     }
     return m;
   };
+  // L'ENTRÉE VOULUE d'un écran (5 déc., décision de Julien : src/natif/mouvement.js — une montée de 10 px en 220 ms, transform
+  // seulement, que `layout-shift` ne compte pas non plus) n'est pas une case qui bouge : tant qu'elle joue, on ne relève rien
+  // (la référence repart à l'image d'après). Même chose pour la cascade `n-revele` des cases qui ARRIVENT (src/natif/Jeu.jsx,
+  // 3 px en 160 ms, transform seulement).
+  const entreeJoue = () => { try { return document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.hasAttribute && (a.effect.target.hasAttribute('data-vrm-entree') || a.animationName === 'n-revele')); } catch (_) { return false; } };
   const tour = () => {
     try {
+      if (entreeJoue()) { if (S.cases) S.prec = null; requestAnimationFrame(tour); return; }
+      if (S.cases && !S.prec) S.prec = releve();
       if (S.t0 == null && window.__vrmDemarrage && !document.getElementById('vrm-demarrage')) {
         const ecr = [...document.querySelectorAll('[data-attente-ecran]')].find((x) => !x.closest('[hidden],[data-ecran-cache]') && x.getClientRects().length);
         if (!S.vise || (ecr && ecr.getAttribute('data-attente-ecran') === S.vise)) S.t0 = Math.round(performance.now());
@@ -100,7 +122,7 @@ function sonde() {
       if (S.t0 != null && S.cases == null) {
         const m = releve(); const main = document.querySelector('.vrm-main');
         // la première image où l'écran a du contenu (un texte visible hors briques d'attente)
-        if (main && [...m.keys()].some((el) => /\S/.test(el.textContent || '') && !el.closest('.n-os,.vrm-sq-barre,.vrm-skeleton'))) { S.cases = m; S.premiere = Math.round(performance.now()); S.prec = m; }
+        if (main && [...m.keys()].some((el) => /\S/.test(el.textContent || '') && el.closest('[data-attente-ecran]') && !el.closest('.n-os,.vrm-sq-barre,.vrm-skeleton,.vrm-squelette') && !el.querySelector('.vrm-squelette'))) { S.cases = m; S.premiere = Math.round(performance.now()); S.prec = m; }
       } else if (S.cases && !S.defile) {
         // C2b · image après image (la mesure qui marche aussi sous WebKit, qui n'a pas `layout-shift`) : une case déjà peinte
         // qui change de place ou de taille de plus de SEUIL_PX ; on ne compte que la plus haute (un parent entraîne ses enfants).
@@ -108,11 +130,49 @@ function sonde() {
         for (const [el, r] of m) {
           const p = S.prec.get(el); if (!p) continue;
           if (!r.some((v, i) => Math.abs(v - p[i]) > px)) continue;
+          // L'ÉCRAN LUI-MÊME (le conteneur de l'onglet) n'est pas une case : qu'il s'allonge quand la liste arrive DESSOUS ne déplace
+          // rien de peint. Sa place (haut, gauche, largeur) compte toujours, et tout ce qu'il contient est jugé case par case.
+          if (conteneur(el) && [0, 1, 2].every((i) => Math.abs(r[i] - p[i]) <= px)) continue;
           let q = el.parentElement, couvert = false;
-          while (q) { const a = S.prec.get(q), b = m.get(q); if (a && b && b.some((v, i) => Math.abs(v - a[i]) > px)) { couvert = true; break; } q = q.parentElement; }
-          if (!couvert && S.images.length < 60) S.images.push({ t: Math.round(performance.now()), el: nom(el), d: r.map((v, i) => Math.round(v - p[i])) });
+          while (q) { const a = S.prec.get(q), b = m.get(q); if (a && b && b.some((v, i) => Math.abs(v - a[i]) > px) && !(conteneur(q) && [0, 1, 2].every((i) => Math.abs(b[i] - a[i]) <= px))) { couvert = true; break; } q = q.parentElement; }
+          if (!couvert && S.images.length < 60) {
+            // la CAUSE (rapportée) : ce qui est apparu, parti ou a changé de taille AU-DESSUS de la case, à cette image
+            const y = p[1]; const cause = [];
+            for (const [e2, r2] of m) if (!S.prec.has(e2) && r2[1] < y + 2 && !e2.contains(el) && cause.length < 3) cause.push('+' + nom(e2).slice(0, 50) + ' h' + Math.round(r2[3]));
+            for (const [e2, p2] of S.prec) if (!m.has(e2) && p2[1] < y + 2 && !e2.contains(el) && cause.length < 5) cause.push('−' + nom(e2).slice(0, 50) + (e2.isConnected ? '' : ' (retiré)') + ' h' + Math.round(p2[3]));
+            for (const [e2, r2] of m) { const p2 = S.prec.get(e2); if (p2 && p2[1] < y - 2 && !e2.contains(el) && Math.abs(r2[3] - p2[3]) > px && cause.length < 7) cause.push('↕' + nom(e2).slice(0, 50) + ' h' + Math.round(p2[3]) + '→' + Math.round(r2[3])); }
+            // une case qui change de TAILLE : ce qui est né ou parti DEDANS (la cause est souvent là)
+            if (Math.abs(r[3] - p[3]) > px && !cause.length) {
+              for (const [e2, r2] of m) if (!S.prec.has(e2) && el.contains(e2) && e2 !== el && cause.length < 4) cause.push('dedans +' + nom(e2).slice(0, 50) + ' h' + Math.round(r2[3]));
+              for (const [e2, p2] of S.prec) if (!m.has(e2) && el.contains(e2) && e2 !== el && cause.length < 8) cause.push('dedans −' + nom(e2).slice(0, 50) + ' h' + Math.round(p2[3]));
+              for (const [e2, r2] of m) { const p2 = S.prec.get(e2); if (p2 && e2 !== el && el.contains(e2) && Math.abs(r2[3] - p2[3]) > px && e2.parentElement === el && cause.length < 10) cause.push('dedans ↕' + nom(e2).slice(0, 50) + ' h' + Math.round(p2[3]) + '→' + Math.round(r2[3])); }
+            }
+            // et, pour une carte qui change de taille, le TEXTE qui a changé (le premier écart, avant → après)
+            if (Math.abs(r[3] - p[3]) > px && S.txt && S.txt.has(el)) {
+              const t0 = S.txt.get(el), t1 = (el.textContent || '').replace(/\s+/g, ' ');
+              if (t0 !== t1) { let i = 0; while (i < t0.length && t0[i] === t1[i]) i++; cause.push('texte « ' + t0.slice(Math.max(0, i - 12), i + 28) + ' » → « ' + t1.slice(Math.max(0, i - 12), i + 28) + ' »'); }
+              else cause.push('texte inchangé (style ou image)');
+            }
+            S.images.push({ t: Math.round(performance.now()), el: nom(el), d: r.map((v, i) => Math.round(v - p[i])), cause });
+          }
         }
+        // C2c · LES REPÈRES, par ce qu'ils DISENT et non par leur nœud (8 déc., cases-fixes-2) : la copie d'un écran (src/copieEcran.js)
+        // laisse la place à l'écran vrai — des nœuds NEUFS, que C2b ne compare pas. Un titre, un segmenté, une recherche au même texte,
+        // seul de son espèce aux deux images, qui n'est plus à la même place = l'écran a sauté (Messages au chaud : +40 px à 6 s).
+        { const reperes = new Map(), doubles = new Set();
+          for (const el of document.querySelectorAll('.vrm-main h1, .vrm-main h2, .vrm-main .n-segmente, .vrm-main .n-recherche')) {
+            if (el.closest('.vrm-attente-cache, [hidden], [data-ecran-cache], .n-feuille, [role="dialog"]')) continue;
+            const r = el.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.top >= innerHeight) continue;
+            if (el.checkVisibility ? !el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) : getComputedStyle(el).visibility === 'hidden') continue;
+            const k = el.localName + '|' + (typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter((c) => /^n-|^vrm-/.test(c)).sort().join('.') : '') + '|' + (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+            if (reperes.has(k)) doubles.add(k); else reperes.set(k, [r.left, r.top + scrollY, r.width, el]);
+          }
+          for (const k of doubles) reperes.delete(k);
+          if (S.reperes) for (const [k, r] of reperes) { const p = S.reperes.get(k); if (!p || p[3] === r[3]) continue;   // même nœud : C2b juge
+            if ([0, 1, 2].some((i) => Math.abs(r[i] - p[i]) > px) && S.images.length < 60) S.images.push({ t: Math.round(performance.now()), el: 'repère ' + nom(r[3]), d: [0, 1, 2].map((i) => Math.round(r[i] - p[i])).concat(0), cause: ['nœud remplacé (copie → écran vrai, ou remonté) à une autre place'] }); }
+          S.reperes = reperes; }
         S.prec = m;
+        S.txt = new Map(); for (const el of m.keys()) if (el.localName === 'section' || /\b(n-carte|n-heros|n-groupe)\b/.test(typeof el.className === 'string' ? el.className : '')) S.txt.set(el, (el.textContent || '').replace(/\s+/g, ' '));
       }
     } catch (_) {}
     requestAnimationFrame(tour);
@@ -161,10 +221,11 @@ function sonde() {
     if (S.cases) for (const [el, a] of S.cases) {
       if (!el.isConnected) continue; const b = apres.get(el); if (!b) continue;
       const d = b.map((v, i) => Math.round(v - a[i]));
+      if (conteneur(el) && [0, 1, 2].every((i) => Math.abs(d[i]) <= px)) continue;   // l'écran qui s'allonge n'est pas une case
       if (d.some((v) => Math.abs(v) > px)) {
         // un parent qui bouge entraîne ses enfants : on ne compte que le plus haut
         let p = el.parentElement, couvert = false;
-        while (p) { const pa = S.cases.get(p), pb = apres.get(p); if (pa && pb && pb.some((v, i) => Math.abs(v - pa[i]) > px)) { couvert = true; break; } p = p.parentElement; }
+        while (p) { const pa = S.cases.get(p), pb = apres.get(p); if (pa && pb && pb.some((v, i) => Math.abs(v - pa[i]) > px) && !(conteneur(p) && [0, 1, 2].every((i) => Math.abs(pb[i] - pa[i]) <= px))) { couvert = true; break; } p = p.parentElement; }
         if (!couvert) bouges.push({ el: nom(el), dx: d[0], dy: d[1], dw: d[2], dh: d[3], y: Math.round(a[1]) });
       }
     }
@@ -178,7 +239,7 @@ function sonde() {
     }
     const t0 = S.t0 == null ? Infinity : (S.depuis != null ? S.depuis : S.t0 - 1);
     const vus = S.shifts.filter((s) => s.t >= t0);
-    return { depuis: S.depuis, dbg: { d: window.__vrmDemarrage || null, el: !!document.getElementById('vrm-demarrage'), main: !!document.querySelector('.vrm-main') }, t0: S.t0, premiere: S.premiere, nCases: S.cases ? S.cases.size : 0, cls: Math.round(vus.reduce((a, s) => a + s.v, 0) * 10000) / 10000, clsMesurable: typeof PerformanceObserver !== 'undefined' && (PerformanceObserver.supportedEntryTypes || []).includes('layout-shift'), sauts: vus.filter((s) => s.v > 0.0005).map((s) => ({ t: s.t, v: Math.round(s.v * 10000) / 10000, src: s.src })), bouges, formes, images: S.images, journee: journee() };
+    return { depuis: S.depuis, dbg: { d: window.__vrmDemarrage || null, el: !!document.getElementById('vrm-demarrage'), main: !!document.querySelector('.vrm-main') }, t0: S.t0, premiere: S.premiere, nCases: S.cases ? S.cases.size : 0, cls: Math.round(vus.reduce((a, s) => a + s.v, 0) * 1e6) / 1e6, clsMesurable: typeof PerformanceObserver !== 'undefined' && (PerformanceObserver.supportedEntryTypes || []).includes('layout-shift'), sauts: vus.filter((s) => s.v > 0).map((s) => ({ t: s.t, v: Math.round(s.v * 1e6) / 1e6, src: s.src })), bouges, formes, images: S.images, journee: journee() };
   };
 }
 
@@ -219,7 +280,7 @@ async function calme(suivi, t0, pg) {
   const nav = await lancer(pw, { executablePath: process.env.PW_CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined), args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const rapport = {}; const fautes = [];
   if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
-  console.log(`CASES FIXES — ${path.relative(process.cwd(), DIST) || DIST} · lectures tenues 300–1 500 ms · seuils CLS < ${SEUIL_CLS}, cases ≤ ${SEUIL_PX} px`);
+  console.log(`CASES FIXES — ${path.relative(process.cwd(), DIST) || DIST} · lectures tenues 300–1 500 ms · seuils CLS ≤ ${SEUIL_CLS}, cases ≤ ${SEUIL_PX} px · ${estWebkit ? 'WebKit : pas de `layout-shift` (somme 0 par construction), les RECTANGLES jugent' : 'Chromium : somme `layout-shift` du PerformanceObserver'}`);
   try {
     for (const L of LARGEURS) {
       const tel = L < 600;
@@ -234,7 +295,10 @@ async function calme(suivi, t0, pg) {
         const film = CAPTURES ? (async () => { const d = Date.now(); for (let t = 0; t <= 12000 && filme; t += 500) { const r = t - (Date.now() - d); if (r > 0) await attendre(r); const data = await pg.screenshot({ type: 'jpeg', quality: 45, scale: 'css' }).catch(() => null); if (data) images.push({ t, data: data.toString('base64') }); } })() : null;
         const t0 = Date.now(); suivi.der = t0; const tNav = t0 / 1000;
         await ouvrir();
+        // EVAL0 (outil de recherche) : évalué T0 ms après l'ouverture, pendant le chargement
+        const ev0 = process.env.EVAL0 ? attendre(+(process.env.T0 || 1500) - (Date.now() - t0)).then(() => pg.evaluate(process.env.EVAL0)).then((v) => console.log('       EVAL0 ' + JSON.stringify(v).slice(0, 6000)), (e) => console.log('       EVAL0 ' + String(e))) : null;
         await calme(suivi, t0, pg);
+        if (ev0) await ev0;
         const M = await pg.evaluate((px) => window.__casesBilan(px), SEUIL_PX).catch((e) => ({ erreur: String(e) }));
         if (process.env.EVAL) console.log('       EVAL ' + JSON.stringify(await pg.evaluate(process.env.EVAL).catch((e) => String(e))).slice(0, 4000));
         filme = false; if (film) await film;
@@ -242,7 +306,7 @@ async function calme(suivi, t0, pg) {
         const cle = `${sc}:${id}@${L}`; rapport[cle] = { ...M, erreurs };
         const f = [];
         if (M.erreur || M.t0 == null) f.push('écran jamais montré ' + JSON.stringify(M.dbg || M.erreur));
-        if (M.cls >= SEUIL_CLS) f.push(`CLS ${M.cls}`);
+        if (M.cls > SEUIL_CLS) f.push(`CLS ${M.cls}`);
         if (M.bouges && M.bouges.length) f.push(`${M.bouges.length} case(s) qui bougent`);
         if (M.images && M.images.length) f.push(`${M.images.length} case(s) déplacée(s) d'une image à l'autre`);
         if (M.cls == null || (M.clsMesurable === false && M.cls === 0)) { /* WebKit : pas de layout-shift, C2b juge */ }
@@ -258,9 +322,10 @@ async function calme(suivi, t0, pg) {
         if (process.env.DETAIL || f.length) {
           for (const x of (M.sauts || []).slice(0, +(process.env.DETAIL_N || 6))) console.log(`       saut ${x.v} à ${x.t} ms ← ${x.src.join(' | ')}`);
           for (const x of (M.bouges || []).slice(0, +(process.env.DETAIL_N || 6))) console.log(`       case ${x.el} (y ${x.y}) · dx ${x.dx} dy ${x.dy} dw ${x.dw} dh ${x.dh}`);
-          for (const x of (M.images || []).slice(0, +(process.env.DETAIL_N || 6))) console.log(`       image ${x.t} ms : ${x.el} · ${x.d.join(' ')}`);
+          for (const x of (M.images || []).slice(0, +(process.env.DETAIL_N || 6))) console.log(`       image ${x.t} ms : ${x.el} · ${x.d.join(' ')}${x.cause && x.cause.length ? ' ⇐ ' + x.cause.join(' | ') : ''}`);
           if (process.env.DETAIL) for (const x of (M.formes || []).slice(0, +(process.env.DETAIL_N || 6))) console.log(`       forme ${x.el} · ${x.x},${x.y} ${x.w}×${x.h}`);
           for (const e of erreurs.slice(0, 3)) console.log('       ✗ ' + e);
+          if (M.erreur || M.t0 == null) console.log('       ✗ ' + f[0]);
         }
         if (f.length) fautes.push(`${cle} : ${f.join(', ')}`);
         if (CAPTURES && images.length) {

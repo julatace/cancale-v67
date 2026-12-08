@@ -76,16 +76,21 @@ const lireQuestion = () => { try { const q = window.sessionStorage.getItem(CLE_Q
 
 // Six mois en rangées « mois · barre · montant ». `quoi` = 'recu' garde les data-* d'hier (bancs) ; 'vendu' a les siens.
 function SixMois({ barres, quoi, valeurAffichee, montant, neuf, moisAffiche = null, marques = null }) {
+  // (8 déc., cases-fixes + CI « rien ne bouge ») Pas encore lu (ou rien de su) : la MÊME liste de six mois, à la même hauteur, « — »
+  // partout (pas su ≠ 0) — la carte grandissait de 257 px à l'arrivée des barres et poussait tout ce qui est dessous.
   if (!barres || !barres.some((x) => x.v != null)) {
-    if (quoi !== 'vendu') return null;
-    // (8 déc., CI « rien ne bouge ») Rien de lu : les six mois gardent leur place, « — » partout (pas su ≠ 0) ; la liste arrivait
-    // tard et poussait tout l'écran de 300 px.
     const lang = (typeof document !== 'undefined' && document.documentElement.lang) || 'fr';
     const d0 = new Date();
+    const L = Array.isArray(barres) && barres.length ? barres : [5, 4, 3, 2, 1, 0].map((k) => { const d = new Date(d0.getFullYear(), d0.getMonth() - k, 1); let nom = ''; try { nom = d.toLocaleDateString(lang, { month: 'long' }); } catch (_) { nom = ''; } return { cle: 'm' + k, long: nom, courant: k === 0 }; });
     return (
-      <ol className="n-arg-mois6" aria-label={tr('arq.sixMois')} data-arg-v6="" data-arg-v6-attente="">
-        {[5, 4, 3, 2, 1, 0].map((k) => { const d = new Date(d0.getFullYear(), d0.getMonth() - k, 1); let nom = ''; try { nom = d.toLocaleDateString(lang, { month: 'long' }); } catch (_) { nom = ''; }
-          return <li key={k} className="n-arg-m6" data-courant={k === 0 ? '1' : undefined}><span className="n-arg-m6-nom">{nom}</span><span className="n-arg-m6-piste" aria-hidden="true"/><span className="n-arg-m6-v">{TIRET}</span></li>; })}
+      <ol className="n-arg-mois6" aria-label={tr('arq.sixMois')} data-arg-v6="" data-arg-v6-attente="" data-arg-mois6-vide={barres ? 'passu' : 'lecture'}>
+        {L.map((x) => (
+          <li key={x.cle} className="n-arg-m6" data-courant={x.courant ? '1' : undefined}>
+            <span className="n-arg-m6-nom">{x.long ? String(x.long).replace(/\s+\d{4}$/, '') : '\u00a0'}</span>
+            <span className="n-arg-m6-piste" aria-hidden="true"><span className="n-arg-m6-plein" style={{ width: 0 }}/></span>
+            <span className="n-arg-m6-v">{TIRET}</span>
+          </li>
+        ))}
       </ol>
     );
   }
