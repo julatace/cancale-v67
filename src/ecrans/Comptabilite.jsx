@@ -16526,15 +16526,37 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Vinted (ci-dessus) + les ventes Leboncoin, eBay, Vestiaire des 60 derniers jours, chacune vers SON N° par LES règles
   // d'identité de l'app (`numLigneEbay` avec la coupure du 11 oct., `numeroLbcIdentite`, `ventesVcDe`) — jamais le titre.
   // Un site pas lu n'allume rien (et n'éteint rien d'un autre). Vinted pas lu ⇒ on ne publie pas (la dernière valeur reste).
-  useEffect(() => {
+  // (8 déc.) Les N° prouvés vendus sur les AUTRES sites, calculés UNE fois : le halo du Stock ci-dessous ET la règle
+  // « prix mini : en ligne et invendue » (`ctxPrixMini`, src/prixMiniManquants.js) les lisent.
+  const vendusSites = useMemo(() => {
     try {
       const liensLbc = load('vrm_lbc_liens', {}) || {};
-      const sites = numerosVendusSites({
+      return numerosVendusSites({
         ebay: Array.isArray(ebayCmd) ? ebayCmd : null, ebayEngagee: commandeEbayEngagee, numEbayLigne: (o, li) => numLigneEbay(o, li),
         lbc: lbcLu === true && lbcItemsBenef ? avecDatesLbc(lbcVentes.ventes || [], datesLbc) : null, lbcAnnulee,
         numLbc: (v) => numeroLbcIdentite(v, lbcItemsBenef || {}, liensLbc), dateLbc: (v) => Date.parse((v && v.dateVente) || ''),
         vestiaire: Array.isArray(ventesVc) ? ventesVc : null, vcAnnulee: vcVenteAnnulee, dateVc: (v) => { const t = dateVenteVc(v); return t ? Number(t) : NaN; }, cleNum,
       });
+    } catch (_) { return null; }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ebayCmd, lbcLu, lbcVentes, lbcItemsBenef, ventesVc, datesLbc]);
+  // (8 déc., Julien : « On ne met pas de prix mini sur des articles vendus ») LA preuve de vente que la liste « sans prix
+  // mini » et son compteur lisent PARTOUT (Offres auto, l'atelier « Compléter », son entrée d'Aujourd'hui et d'Annonces) :
+  // les annonces prouvées vendues (Vinted, e-mail, « vendu » à la main ou en main propre), les N° prouvés vendus (Vinted
+  // + autres sites), et les « à confirmer » (comptées à part). Ventes Vinted pas lues ⇒ `vendus` null ⇒ « pas su ».
+  const ctxPrixMini = useMemo(() => {
+    // (8 déc., banc prix-mini-en-ligne) Les ventes lues ne suffisent pas : tant que le lien transaction → annonce
+    // (`txnItem`) n'est pas lu, `annoncesVendues` est VIDE et une paire vendue passait pour invendue ⇒ « pas su ».
+    const vendus = Array.isArray(sales.items) && txnPret && TXN_ETATS_LU === true ? new Set([...annoncesVendues, ...soldManual, ...emailSoldIds].map(String)) : null;
+    if (vendus) for (const [id, d] of Object.entries(decAilleurs || {})) if (d && d.choix === 'vendu-main') vendus.add(String(id));
+    return { vendus, vendusNums: stockVendusVinted ? [...stockVendusVinted] : [], ailleursNums: vendusSites && vendusSites.cles ? [...vendusSites.cles] : [], cleNum,
+      aConfirmer: Array.isArray(listings.aConfirmer) ? annAConfirmer.map((it) => ({ id: String(it.id), numero: (numeros[it.id] && numeros[it.id].numero) || '', is_hidden: !!it.is_hidden, is_closed: !!it.is_closed })) : null };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sales.items, txnPret, annoncesVendues, soldManual, emailSoldIds, decAilleurs, stockVendusVinted, vendusSites, listings.aConfirmer, annAConfirmer, numeros]);
+  useEffect(() => {
+    try {
+      const sites = vendusSites;
+      if (!sites) return;
       const liste = stockVendusPublie(stockVendusVinted, sites);
       if (!liste) return;
       const avant = load('vrm_stock_vendus', null);
@@ -16542,7 +16564,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!meme) save('vrm_stock_vendus', { nums: liste, at: Date.now() });
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stockVendusVinted, ebayCmd, lbcLu, lbcVentes, lbcItemsBenef, ventesVc, datesLbc]);
+  }, [stockVendusVinted, vendusSites]);
   // (11 nov., parité) Les ventes Leboncoin, eBay, Vestiaire reliées à leur paire, par leur id
   // (le même que celui des lignes de `declarables`) : le rapport du mois et le registre
   // annuel y lisent le prix d'achat et le N°. `autresBenefice` pas su ⇒ carte vide (rien inventé).
@@ -18683,9 +18705,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         taille: (x.cible && x.cible.taille) || '', numero: x.fiche && x.fiche.numero ? String(x.fiche.numero) : '', compte: accounts.length > 1 && x.o._acc ? accNameOf(x.o._acc) : '', ts: x.ts })) : null,
       fichesNeuves: avecSansPhoto(neuves, studiosPhoto, cleNum), sansNumero: modeNum === 'moi' ? numerosADemander.map((it) => String(it.id)) : [], sans: completerSans,
       virgule: extSait('offrespage') === 'ok', miniActif: offresAuto === true,
+      vendus: ctxPrixMini.vendus, vendusNums: ctxPrixMini.vendusNums, ailleursNums: ctxPrixMini.ailleursNums, cleNum, aConfirmer: ctxPrixMini.aConfirmer,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enCompleter, only, listings.items, listings.error, sales.items, sales.error, annSelectionnables, fileVendus, numeros, buyByNum, completerSans, numerosADemander, modeNum, offresAuto, completerTick, studiosPhoto]);
+  }, [enCompleter, only, listings.items, listings.error, sales.items, sales.error, annSelectionnables, fileVendus, numeros, buyByNum, completerSans, numerosADemander, modeNum, offresAuto, completerTick, studiosPhoto, ctxPrixMini]);
   // Les compteurs par sorte (src/completer/porte.js) : la MÊME règle que la file, chargée à part (hors du démarrage).
   useEffect(() => {
     if (entreesCompleter === undefined || cache()) return undefined;
@@ -30012,7 +30035,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {zoneMessages==='favoris' && zoneFav==='offres' && <OffresAuto actif={offresAuto} virguleLue={extSait('offrespage')==='ok'} eteindreOffres={()=>{ setOffresAuto(false); save('vinted_offres_auto', false); }}
           refusMsg={refusMsg}
           refusVariantes={refusVariantes} variantesOk={extSait('variantes')==='ok'}
-          annonces={Array.isArray(listings.items) && !listings.error ? annSelectionnables.filter(a=>a.etat==='en-ligne') : null} numeros={numeros}
+          annonces={Array.isArray(listings.items) && !listings.error ? annSelectionnables.filter(a=>a.etat==='en-ligne') : null} numeros={numeros} prixMiniCtx={ctxPrixMini}
           offres={offresConv} lireGarde={lireGardeOffres} comptes={(accounts||[]).filter(a=>/^\d{1,20}$/.test(String(a.vinted_user_id||''))&&!acctOffOf({_acc:a})).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a) }))}
           uidOnglet={(vintedDeChrome()||{}).uid||''} pause={__vmrEtat && __vmrEtat.pause ? __vmrEtat.pause : null} freinsVus={lireFreinsVus()}
           poserSeuils={(liste)=>{ const idx=new Map((listings.items||[]).map(it=>[String(it.id),it])); let n=0; for (const w of liste||[]) { const it=idx.get(String(w.id)); if (!it) continue; const patch={}; if (w.min!==undefined) patch.min=montantSeuil(w.min); if (w.refuse!==undefined) patch.refuse=montantSeuil(w.refuse); updatePair(it, patch); n++; } if ((liste||[]).length>1) toast(`${n} seuil${n>1?'s':''} posé${n>1?'s':''}`); }}
