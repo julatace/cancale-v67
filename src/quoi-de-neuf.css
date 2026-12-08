@@ -87,8 +87,7 @@ html[data-theme="dark"] { --vrm-surb: #C9D6E3; --vrm-surb-halo: rgb(201 214 227 
 }
 @media (prefers-reduced-motion: reduce) { :root body [data-vrm-surbrillance] { animation: none; } }
 .vrm-surb-carte {   /* (8 déc.) le dessin v3 (src/natif/v3.css : ligne d'alerte, rayon 14, 11 × 14 ; jetons --n-v3-*, repli natif) */
-  position: fixed; z-index: 30400; left: 50%; transform: translateX(-50%);
-  top: calc(env(safe-area-inset-top, 0px) + 64px); width: min(560px, calc(100vw - 32px)); box-sizing: border-box;
+  position: relative; margin: 8px 16px 14px; max-width: 560px; box-sizing: border-box;   /* dans le flux : rien couvert */
   display: flex; align-items: center; gap: 12px; padding: 11px 11px 11px 14px; border-radius: 14px;
   background: var(--n-v3-surface, var(--vrm-surface, #fff)); color: var(--n-v3-encre, var(--vrm-ink, #1D1D1F));
 }

@@ -6,13 +6,14 @@
 //  ligne de la feuille « Nouveau » (data-ux-nouveau-ligne) — une page neuve par ligne, la feuille ne revient pas :
 //   S1  la feuille montre exactement les nouveautés non vues attendues (même source que ses lignes : `feuilleNouveau`) ;
 //   S2  la ligne touchée ouvre SON écran (`.vrm-main[data-ecran]` = son `tab`) ;
-//   S3  cible connue ⇒ état « trouve » ; le nombre d'éléments entourés (`[data-vrm-surbrillance=<id>]`) = le nombre que
+//   S3  ligne À CIBLE ⇒ un élément visible la porte et l'état est « trouve » (« Pas visible ici » = rouge) ; le nombre d'éléments entourés (`[data-vrm-surbrillance=<id>]`) = le nombre que
 //       publie l'écran (`data-vrm-surbrillance-n`) = le nombre d'éléments VISIBLES qui portent la cible (par attribut,
 //       jamais par texte) ; ≥ 1 ;  sans cible ⇒ état « absent » : la carte entourée dit la nouveauté ;
 //   S4  chaque élément entouré porte la cible (identité) ; aucun autre élément de la page n'est entouré ;
 //   S5  le premier élément entouré est DANS l'écran visible ;
 //   S6  anneau ardoise (outline 2 px, ni orange ni rouge) ; `prefers-reduced-motion` ⇒ aucune animation ;
-//   S7  un toucher sur l'élément entouré efface tout ; rechargée, la page n'entoure plus rien (vue une fois).
+//   S7  un toucher sur l'élément entouré efface tout ; rechargée, la page n'entoure plus rien (vue une fois) ;
+//   S8  la carte (sans cible) est dans le flux : ni fixe ni absolue, aucun texte de l'écran sous elle.
 //  `BANC_DIST` (un autre build), `LARGEURS=390,1512`, `THEMES=sombre,clair`, `SHOTS=<dossier>` (captures : la feuille,
 //  puis l'écran entouré), `VIDEO=<dossier>` (un film 390 sombre : ouverture, feuille, toucher, défilement, surbrillance),
 //  `IDS=a,b,c` (les nouveautés jouées ; défaut ci-dessous). Un banc ne meurt pas : il rapporte.
@@ -30,8 +31,8 @@ const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'sombre,clair');
 // Des FEUILLES jouées (`;` entre deux feuilles, `,` entre les lignes d'une feuille, 3 au plus) : une cible à DEUX éléments
-// (Ventes), une à un élément (Messages › Favoris), une cible absente de l'écran (Mes comptes, rien de Kops lu : la carte
-// « Pas visible ici ») ; puis une nouveauté sans cible (la carte entourée sur Aujourd'hui).
+// (Ventes), une à un élément (Messages › Favoris), une sur Mes comptes (rien de Kops lu : la rangée « VRM Kops » seule) —
+// chaque ligne À CIBLE doit mener à un élément visible ; puis une nouveauté sans cible (la carte, dans le flux, sur Aujourd'hui).
 const GROUPES = String(process.env.GROUPES || 'ventes-envoyer-juste,favoris-modeles,kops-copieur;nouveautes-surbrillance').split(';').map((g) => g.split(',').map((x) => x.trim()).filter(Boolean)).filter((g) => g.length);
 let IDS = [];
 let ko = 0, ok = 0; const rouges = [];
@@ -61,7 +62,21 @@ const sonde = (pg, id, cible) => pg.evaluate(([id, cible]) => {
     dedans = r.top >= 0 && r.top < H - 40 && r.left >= -1 && r.left < W && r.bottom > 0;
     const s = getComputedStyle(p); style = { ow: s.outlineWidth, os: s.outlineStyle, oc: s.outlineColor, anim: s.animationName };
   }
-  return { etat: m ? m.getAttribute('data-vrm-surbrillance-etat') : null, n: m ? Number(m.getAttribute('data-vrm-surbrillance-n')) : null,
+  // S8 · la carte ne couvre rien : ni posée en fixe/absolu, ni sur un texte de l'écran (titre, rangée) hors d'elle.
+  const k = document.querySelector(`[data-vrm-surbrillance-carte="${id}"]`); let couvre = null, posCarte = null;
+  if (k) {
+    posCarte = getComputedStyle(k).position; const rk = k.getBoundingClientRect(); couvre = [];
+    for (const e of document.querySelectorAll('.vrm-main *')) {
+      if (k.contains(e) || e.contains(k) || !vis(e)) continue;
+      if (![...e.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim())) continue;
+      let f = e, fixe = false; while (f && f !== document.body) { const ps = getComputedStyle(f).position; if (ps === 'fixed' || ps === 'sticky') { fixe = true; break; } f = f.parentElement; }
+      if (fixe) continue;
+      const r = e.getBoundingClientRect();
+      const ix = Math.min(r.right, rk.right) - Math.max(r.left, rk.left), iy = Math.min(r.bottom, rk.bottom) - Math.max(r.top, rk.top);
+      if (ix > 2 && iy > 2) couvre.push((e.textContent || '').trim().slice(0, 30));
+    }
+  }
+  return { couvre, posCarte, etat: m ? m.getAttribute('data-vrm-surbrillance-etat') : null, n: m ? Number(m.getAttribute('data-vrm-surbrillance-n')) : null,
     nEntoures: a.length, autres: entoures.length - a.length, nAttendus: attendus.length, tousCible: cible ? a.every((e) => e.matches(cible)) : true,
     memes: attendus.every((e) => e.getAttribute('data-vrm-surbrillance') === id), carte: !!document.querySelector(`[data-vrm-surbrillance-carte="${id}"]`), absentDit: !!document.querySelector(`[data-vrm-surbrillance-carte="${id}"] [data-vrm-surbrillance-absent]`), dedans, style,
     ecran: (document.querySelector('.vrm-main[data-ecran]') || { getAttribute: () => '' }).getAttribute('data-ecran') };
@@ -90,12 +105,12 @@ async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe }
     await o.pg.waitForTimeout(reduit ? 300 : 1300);   // le défilement doux
     const s = await sonde(o.pg, n.id, cible);
     dit(s.ecran === (ECRAN_DE[n.tab] || n.tab), `${T} S2 l'écran de la nouveauté s'ouvre (${n.tab})`, s.ecran);
-    if (cible && s.nAttendus > 0) {
-      dit(s.etat === 'trouve' && s.nEntoures >= 1 && s.nEntoures === s.n && s.nEntoures === s.nAttendus && s.memes, `${T} S3 entourés = publiés = éléments de la cible (${s.nEntoures}/${s.n}/${s.nAttendus})`, s);
-    } else if (cible) {
-      dit(s.etat === 'absent' && s.carte && s.absentDit && s.nEntoures === 1, `${T} S3 cible absente de l'écran : la carte entourée le dit (« Pas visible ici »)`, s);
+    if (cible) {
+      // (8 déc., revue) une ligne À CIBLE mène à ce qu'elle annonce : la carte « Pas visible ici » n'est plus une réussite.
+      dit(s.nAttendus > 0 && s.etat === 'trouve' && s.nEntoures >= 1 && s.nEntoures === s.n && s.nEntoures === s.nAttendus && s.memes, `${T} S3 entourés = publiés = éléments de la cible (${s.nEntoures}/${s.n}/${s.nAttendus})`, s);
     } else {
       dit(s.etat === 'absent' && s.carte && s.nEntoures === 1, `${T} S3 sans cible : la carte entourée dit la nouveauté`, s);
+      dit(s.posCarte !== 'fixed' && s.posCarte !== 'absolute' && Array.isArray(s.couvre) && s.couvre.length === 0, `${T} S8 la carte est dans le flux, elle ne couvre aucun texte de l'écran`, { pos: s.posCarte, couvre: s.couvre });
     }
     dit(s.autres === 0 && (s.etat === 'trouve' ? s.tousCible : s.nEntoures === 1 && s.carte), `${T} S4 seuls les éléments de la cible (identité) sont entourés${s.etat === 'absent' ? ' — ici la carte seule' : ''}`, s);
     dit(s.dedans, `${T} S5 le premier élément entouré est dans l'écran`, s);

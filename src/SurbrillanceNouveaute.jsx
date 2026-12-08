@@ -10,7 +10,6 @@
 //   · un toucher sur un élément entouré, « OK », ou un autre écran ⇒ tout s'efface (une fois vue, plus jamais).
 // L'état se lit sur `[data-vrm-surbrillance-etat]` (cherche · trouve · absent) et `data-vrm-surbrillance-n`.
 import React from 'react';
-import { createPortal } from 'react-dom';
 import { tr } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { abonnerSurbrillance, demandeSurbrillance, effacerSurbrillance, poserEcranCourant, surSonEcran } from './surbrillanceNouveaute.js';
@@ -76,7 +75,9 @@ export default function SurbrillanceNouveaute({ tab }) {
   if (!d || !surSonEcran(d, tab) || etat.seq !== d.seq) return null;
   const marque = <span hidden data-vrm-surbrillance-etat={etat.quoi} data-vrm-surbrillance-id={d.id} data-vrm-surbrillance-n={String(etat.n)}/>;
   if (etat.quoi !== 'absent') return marque;
-  return <>{marque}{createPortal(
+  // (8 déc., revue de la capture) DANS le flux, sous la tête de l'écran (le composant est monté dans <main>) : elle
+  // pousse le contenu, ne le couvre jamais (posée en fixe, elle cachait le titre « Comptes »).
+  return <>{marque}{(
     <div className="vrm-surb-carte" role="status" data-vrm-surbrillance-carte={d.id} {...{ [ATTR]: d.id }}>
       <div className="vrm-surb-corps">
         <div className="vrm-surb-tete"><span className="vrm-surb-mot">{tr('uxr.surb.nouveau')}</span><span className="vrm-surb-titre">{d.titre}</span></div>
@@ -84,5 +85,5 @@ export default function SurbrillanceNouveaute({ tab }) {
         {d.cible ? <div className="vrm-surb-absent" data-vrm-surbrillance-absent="">{tr('uxr.surb.absent')}</div> : null}
       </div>
       <button type="button" className="n-v3-pilule vrm-surb-ok" data-vrm-surbrillance-ok="" aria-label={tr('uxr.surb.fermer')} onClick={() => effacerSurbrillance(d.seq)}>{tr('uxr.surb.ok')}</button>
-    </div>, document.body)}</>;
+    </div>)}</>;
 }
