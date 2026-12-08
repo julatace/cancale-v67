@@ -363,6 +363,11 @@ export default {
   "prixMini.sousTitre": "En línea sin «Aceptar desde»: sus ofertas te esperan.",
   "prixMini.pasLues": "Anuncios no leídos: «—». Abre Vinted en tu cuenta.",
   "prixMini.toutes": "Cada anuncio en línea tiene su precio mínimo.",
+  "prixMini.liste": "Lista",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.serie": "Uno a uno",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.aConfirmer": "{n} por confirmar: leídos hace más de 24 h",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.ventesPasLues": "Ventas no leídas: «—».",   // (8 déc.) en ligne et invendues seulement
+  "prixMini.modes": "Entrada",   // (8 déc.) en ligne et invendues seulement
   "prixMini.sansNumero": "Sin N.º",
   "prixMini.sansTitre": "Sin título",
   "prixMini.achatInconnu": "compra sin anotar",

@@ -103,10 +103,16 @@ body[data-completer-ouvert] .vrm-pil-zone { display: none; }
 /* La règle en lot sur téléphone : cinq choix (−10 · −15 · −20 · Autre · achat + 10 €) ne tiennent pas sur une ligne
    de 358 px (« achat + 10 € » coupé, banc completer 19 nov.) ⇒ deux rangées de cases, le choix posé sur la case
    elle-même (le curseur glissant ne sait faire qu'une rangée). Mêmes jetons, mêmes 44 px. */
+/* (8 déc., banc prix-mini-en-ligne) La boîte restait d'UNE rangée (36 px) : `src/coque-native.css` rend `height` et `background`
+   de tout `.n-segmente` / `.n-segmente-choix` à CE QUE DISENT LES COUCHES (`revert-layer`, avec #vrm-contenu devant), et ces
+   règles-ci, hors couche, étaient effacées ⇒ « Autre % » et « achat + 10 € » tombaient sur le titre « N annonces sans prix mini »,
+   et le choix posé ne se voyait plus. Elles vivent donc DANS la couche `vrm-natif` (classe doublée : devant `.n-segmente`). */
+@layer vrm-natif {
 @media (max-width: 599px) {
-  .n-segmente.vrm-cp-regles { grid-template-columns: repeat(3, minmax(0, 1fr)); height: auto; row-gap: 3px; }
-  .n-segmente.vrm-cp-regles > .n-segmente-curseur { display: none; }
-  .n-segmente.vrm-cp-regles > .n-segmente-choix { margin: 0; height: var(--n-cible); }
-  .n-segmente.vrm-cp-regles > .n-segmente-choix[aria-checked="true"] { background: var(--n-curseur); }
-  .n-segmente.vrm-cp-regles > .n-segmente-choix:last-child { grid-column: span 2; }
-}
+  .n-segmente.n-segmente.vrm-cp-regles { grid-template-columns: repeat(3, minmax(0, 1fr)); height: auto; row-gap: 3px; }
+  .n-segmente.n-segmente.vrm-cp-regles > .n-segmente-curseur { display: none; }
+  .n-segmente.n-segmente.vrm-cp-regles > .n-segmente-choix { margin: 0; height: var(--n-cible); }
+  .n-segmente.n-segmente.vrm-cp-regles > .n-segmente-choix[aria-checked="true"] { background: var(--n-curseur); }
+  .n-segmente.n-segmente.vrm-cp-regles > .n-segmente-choix:last-child { grid-column: span 2; }
+}}
+
