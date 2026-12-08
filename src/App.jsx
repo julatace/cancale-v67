@@ -1887,7 +1887,7 @@ import { echelleTexte, marquerGrandTexte } from "./grandTexte.js";
 import { echelleTotale, lireTailleTexte } from "./tailleTexte.js";   // (15 nov.) Paramètres → Taille du texte
 import { langueNavigateur, poserLangueUneFois, alignerLangueCompte } from "./langueCompte.js";
 // ⟦→ ecrans/Connexion.jsx #1⟧
-import { tr, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle } from "./i18n/index.js";
+import { tr, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle } from "./i18n/index.js";
 // ⟦→ ecrans/Comptabilite.jsx #113⟧
 // La partie « app » du dictionnaire français arrive AVEC l'app (le fichier d'entrée reste léger).
 import frApp from "./i18n/langues/fr.js";
@@ -2401,39 +2401,39 @@ function typeCompteVinted(json) {
 // la main qui dérive dès qu'EXT_ATTENDUE avance (revue du 9 octobre : « c'est
 // la version à jour qui… » citait trois choses que la 5.161 faisait déjà). Une
 // capacité sans mots ici n'est simplement pas citée : on ne promet pas plus.
+// (7 déc., revue textes/boutons) les mots sont des clés (`rt.cap.*`), dits dans la langue affichée.
 const CAPACITES_DITES = [
-  ['commande', 'générer un bordereau depuis VRM'],
-  ['messagerie', 'répondre et faire une offre depuis VRM'],
-  ['publication', 'publier une annonce sur Leboncoin depuis VRM'],
-  ['lbcfiche', 'publier sur Leboncoin l\'annonce corrigée dans la fiche de VRM'],
-  ['versement', 'relever la date de versement de tes ventes'],
-  ['lbcmsg', 'relever tes messages Leboncoin'],
-  ['lbcpack', 'voir si tu as un pack photo Leboncoin'],
-  ['annulee', 'retirer tout seul le bordereau d\'une vente annulée'],
-  ['confirmer', 'relever les colis à confirmer (« Tout est OK ») avant leur date limite'],
-  ['retraitnotif', 'te prévenir quand elle lit un code de retrait dans une conversation'],
+  ['commande', 'rt.cap.commande'],
+  ['messagerie', 'rt.cap.messagerie'],
+  ['publication', 'rt.cap.publication'],
+  ['lbcfiche', 'rt.cap.lbcfiche'],
+  ['versement', 'rt.cap.versement'],
+  ['lbcmsg', 'rt.cap.lbcmsg'],
+  ['lbcpack', 'rt.cap.lbcpack'],
+  ['annulee', 'rt.cap.annulee'],
+  ['confirmer', 'rt.cap.confirmer'],
+  ['retraitnotif', 'rt.cap.retraitnotif'],
   // (24 oct.) Le serveur lit lui-même Chronopost, Vinted Go et Mondial Relay :
   // l'extension ne lit que ce qu'un transporteur REFUSE au serveur.
-  ['transp', 'lire depuis ton ordinateur le statut des colis qu\'un transporteur refuse au serveur de VRM'],
+  ['transp', 'rt.cap.transp'],
   // (revue du 11 octobre) Ce qui manque VRAIMENT : relier une vente qui a son
   // BORDEREAU, une 5.164 le fait déjà (le bordereau porte l'annonce).
-  ['preuves', 'aller chercher toute seule la preuve des ventes qui n\'ont pas encore de bordereau (anti double vente)'],
-  ['lbcsupprime', 'supprimer ou republier une annonce Leboncoin depuis VRM'],
-  ['lbcstats', 'relever les favoris et les vues de tes annonces Leboncoin'],
+  ['preuves', 'rt.cap.preuves'],
+  ['lbcsupprime', 'rt.cap.lbcsupprime'],
+  ['lbcstats', 'rt.cap.lbcstats'],
   // (31 oct., 5.295) Vestiaire : lire tes conversations, y répondre sur ton clic ;
   // et le point relais où arrivent tes achats Vinted (s'il est dans leur suivi).
-  ['vcfil', 'lire tes conversations Vestiaire'],
-  ['vcrepondre', 'répondre sur Vestiaire depuis VRM'],
-  ['relaisdest', 'relever le point relais où arrivent tes achats (quand Vinted le donne)'],
+  ['vcfil', 'rt.cap.vcfil'],
+  ['vcrepondre', 'rt.cap.vcrepondre'],
+  ['relaisdest', 'rt.cap.relaisdest'],
   // (21 nov., 5.411) le point relais lu dans l'expédition de la commande : « en route vers ce point ».
-  ['relaisprevu', 'savoir à quel point relais arrivent tes achats en route'],
+  ['relaisprevu', 'rt.cap.relaisprevu'],
   // (3 déc., 5.510) Vinted a retiré `my_orders` le 23 nov. : ventes et achats relus par la nouvelle liste de la page.
-  ['commandesnouvelle', 'relire tes ventes et tes achats par la nouvelle liste de Vinted'],
+  ['commandesnouvelle', 'rt.cap.commandesnouvelle'],
   // (7 déc., 5.570) « comme Vintex » : la boîte de messages, puis le détail de chaque commande — sans ouvrir « Mes commandes ».
-  ['commandesboite', 'relire tes ventes et tes achats par ta boîte Vinted'],
+  ['commandesboite', 'rt.cap.commandesboite'],
 ];
-const capacitesManquantes = (v) => (v ? CAPACITES_DITES.filter(([k]) => cmpVersion(v, EXT_CAPACITES[k]) < 0).map(([, t]) => t) : []);
-const listeFr = (l) => (l.length <= 1 ? (l[0] || '') : `${l.slice(0, -1).join(', ')} ni ${l[l.length - 1]}`);
+const capacitesManquantes = (v) => (v ? CAPACITES_DITES.filter(([k]) => cmpVersion(v, EXT_CAPACITES[k]) < 0).map(([, t]) => tr(t)) : []);
 // PALETTE — passe « premium » : neutres plus propres, texte mieux contrasté,
 // bordures plus discrètes, et des jetons d'ÉLÉVATION (ombres) pour donner de la
 // profondeur aux cartes au lieu du rendu plat d'avant. Les clés existantes sont
@@ -2980,7 +2980,7 @@ const nomAppareil = (f) => {
   if (n && !NOM_AUTO_TOTP.test(n)) return n;
   const d = (f && f.created_at) || (NOM_AUTO_TOTP.test(n) ? n.slice(4, 14) : '');
   const t = d ? new Date(d) : null;
-  return t && !isNaN(t) ? `Appareil ajouté le ${t.toLocaleDateString('fr-FR')}` : 'Appareil sans nom';
+  return t && !isNaN(t) ? tr('rt.mfa.ajouteLe', { date: dateLangueCR(t, { day: '2-digit', month: '2-digit', year: 'numeric' }) }) : tr('rt.mfa.sansNom');
 };
 const totpNoms = (u) => {
   const o = {};
@@ -3055,7 +3055,7 @@ const mfaVerifierCode = async (factorId, code, nom) => {
     if (mfaInjoignable(d)) return { ok: false, passu: true };
     if (d.status === 429) return { ok: false, trop: true, message: MFA_TROP() };
     if (d.status === 404) return { ok: false, introuvable: true, message: tr('cx.mfa.plusEnregistre') };
-    return { ok: false, faux: false, message: d.json.msg || d.json.message || `Erreur ${d.status}` };
+    return { ok: false, faux: false, message: d.json.msg || d.json.message ? erreurAuthLisible(d.json.msg || d.json.message) : tr('cx.erreurCode', { n: d.status }) };
   }
   const v = await mfaAppel('POST', `factors/${encodeURIComponent(factorId)}/verify`, { challenge_id: d.json.id, code: c });
   if (!v.ok) {
@@ -3070,7 +3070,7 @@ const mfaVerifierCode = async (factorId, code, nom) => {
   const s2 = sessionFrom(v.json);
   s2.totp = Array.from(new Set([...(Array.isArray(s2.totp) ? s2.totp : []), String(factorId)]));
   const noms = { ...(s2.totpNoms && typeof s2.totpNoms === 'object' ? s2.totpNoms : {}) };
-  if (!noms[String(factorId)]) noms[String(factorId)] = nom || 'Appareil sans nom';
+  if (!noms[String(factorId)]) noms[String(factorId)] = nom || tr('rt.mfa.sansNom');
   s2.totpNoms = noms;
   writeSession(s2);
   return { ok: true, factorId: String(factorId) };
@@ -3117,7 +3117,7 @@ const authValid = () => !!(AUTH.session && AUTH.session.access_token && AUTH.ses
 // un endroit auquel un revendeur qui s'inscrit n'a, et ne doit avoir, aucun
 // accès. Le vrai remède (brancher un serveur d'envoi, cf. la revue du
 // 4 octobre) est un geste du propriétaire, pas de l'utilisateur.
-const MAIL_QUOTA = "Trop d'emails envoyés en peu de temps : le serveur a atteint sa limite pour l'heure. Rien n'est perdu — réessaie dans une heure.";
+const MAIL_QUOTA = () => tr('cx.mail.quota');   // (7 déc., revue textes/boutons) dans la langue affichée
 // ⚠️ 22 oct. — « FOR SECURITY PURPOSES, YOU CAN ONLY REQUEST THIS AFTER N
 //    SECONDS ». GoTrue refuse (429) un email redemandé moins d'une minute après
 //    le précédent pour la MÊME adresse. Mesuré dans ses journaux le 22 octobre :
@@ -3139,7 +3139,7 @@ const texteDelaiEmail = (n) => tr('cx.mail.delai', { n });
 //    la phrase dit la cause et le geste SANS chiffre : sinon « 57 secondes » et
 //    « 57 s » l'un sous l'autre. Là où aucun bouton ne le porte, la phrase garde
 //    le nombre (`texteDelaiEmail`).
-const TEXTE_DELAI_EMAIL_BOUTON = 'Par sécurité, un nouvel e-mail ne peut partir que dans un instant. Regarde ta boîte (et les indésirables) : le précédent est peut-être déjà arrivé.';
+const TEXTE_DELAI_EMAIL_BOUTON = () => tr('rt.mail.delaiBouton');   // (7 déc., revue textes/boutons) dans la langue affichée
 const mapMailError = (err) => {
   const n = delaiDemandeEmail(err);
   if (n) return texteDelaiEmail(n);
@@ -3207,6 +3207,8 @@ const OAUTH_PROVIDERS = [
   // l'a pas activé chez Supabase, rien ne s'affiche. Geste : docs/passation/2026-11-14-accueil-reste.md.
   { id: 'apple',   label: 'Apple' },
 ];
+// (7 déc., revue textes/boutons) Le NOM du fournisseur, lu dans la table : « Discord » ne vaut plus pour tout ce qui n'est pas Google (Apple).
+const nomFournisseurOAuth = (id) => ((OAUTH_PROVIDERS.find((p) => p.id === id) || {}).label || String(id || ''));
 
 // ── CE QUE LA BASE ACCEPTE VRAIMENT ───────────────────────────────────────
 // Supabase publie ses réglages d'authentification. On les lit AVANT d'afficher
@@ -3276,7 +3278,7 @@ const oauthStart = async (provider, intention) => {
       + `&code_challenge=${encodeURIComponent(challenge)}&code_challenge_method=s256`;
     window.location.href = url;
     return { ok: true };
-  } catch (e) { return { ok: false, error: "Impossible d'ouvrir la connexion " + provider + '.' }; }
+  } catch (e) { return { ok: false, error: tr('rt.oauth.ouvrir', { fourn: provider }) }; }
 };
 // ⟦→ ecrans/Reglages.jsx #18⟧
 
@@ -3335,7 +3337,7 @@ const consumeAuthRedirect = async () => {
     oterEssai([sessionStorage,localStorage],'',q.get('vrm_essai')||hash.get('vrm_essai')||'');
     const e={error:q.get('error')||hash.get('error')||'',code:q.get('error_code')||hash.get('error_code')||'',description:q.get('error_description')||hash.get('error_description')||''};
     cleanAuthUrl();
-    if (re) return { error: `La reconnexion avec ${re.provider==='google'?'Google':'Discord'} n’a pas abouti. Rien n’a été effacé.`, reconnexion: re.provider };
+    if (re) return { error: tr('rt.oauth.reco', { fourn: nomFournisseurOAuth(re.provider) }), reconnexion: re.provider };
     return { error: erreurRetourOAuth(e, li?.provider||it?.fournisseur||'', !!li), ...(li?{liaisonRatee:li.provider}:{}) };
   }
 
@@ -3362,7 +3364,7 @@ const consumeAuthRedirect = async () => {
     const intention=lireIntentionOAuth([sessionStorage,localStorage]);
     const fourn=liaison?.provider||reco?.provider||intention?.fournisseur||'';
     const enReco=reco?{reconnexion:reco.provider}:{};
-    if (!verifier) return { error: fourn ? `Cette connexion a commencé sur un autre appareil ou a expiré. ${liaison?`Reclique « Relier ${fourn==='google'?'Google':'Discord'} ».`:`Reclique « Continuer avec ${fourn==='google'?'Google':'Discord'} » ici.`}` : 'Cette connexion a commencé sur un autre appareil ou a expiré. Recommence depuis cet appareil.', ...enReco };
+    if (!verifier) return { error: fourn ? tr(liaison ? 'rt.oauth.ailleursRelier' : 'rt.oauth.ailleursContinuer', { fourn: nomFournisseurOAuth(fourn) }) : tr('rt.oauth.ailleurs'), ...enReco };
     let r = null;
     for (const c of candidats.slice(0, ESSAIS_MAX)) {
       r = await authCall('token?grant_type=pkce', { auth_code: code, code_verifier: c.v });
@@ -3374,10 +3376,10 @@ const consumeAuthRedirect = async () => {
     oterEssai([sessionStorage, localStorage], '', q.get('vrm_essai') || '');
     // Code déjà servi (double clic, retour arrière), expiré, autre appareil : la phrase, jamais l'anglais.
     if (!r.ok) return { error: r.status === 0 ? r.error : erreurRetourOAuth({ code: r.code || '', description: r.error || '' }, fourn, !!liaison), ...(liaison?{liaisonRatee:liaison.provider}:{}), ...enReco };
-    if(typeof r.json?.access_token!=='string'||!r.json.access_token.trim()||typeof r.json?.user?.id!=='string'||!r.json.user.id.trim())return{error:'La connexion n’a pas pu être vérifiée. Recommence depuis VRM.',...enReco};
-    if(!resultatLiaisonPermis(liaison,r.json))return{error:'La liaison ne correspond pas à ton compte VRM. Ta session a été conservée.'};
+    if(typeof r.json?.access_token!=='string'||!r.json.access_token.trim()||typeof r.json?.user?.id!=='string'||!r.json.user.id.trim())return{error:tr('rt.oauth.pasVerifiee'),...enReco};
+    if(!resultatLiaisonPermis(liaison,r.json))return{error:tr('rt.oauth.liaisonAutre')};
     // (11 nov., lot suppression-oauth) Ce fournisseur ouvre un AUTRE compte : sa session reste.
-    if(!reconnexionPermise(reco,r.json))return{error:`Ce ${reco.provider==='google'?'Google':'Discord'} ouvre un autre compte VRM. Ta session est gardée. Rien n’a été effacé.`,reconnexion:reco.provider};
+    if(!reconnexionPermise(reco,r.json))return{error:tr('rt.oauth.autreCompte',{fourn:nomFournisseurOAuth(reco.provider)}),reconnexion:reco.provider};
     const recovery=q.get('type')==='recovery';
     if(recovery)RECOVERY_PENDING=true;
     writeSession(sessionFrom(r.json));
@@ -3393,7 +3395,7 @@ const consumeAuthRedirect = async () => {
     // neuve : Supabase vient de la rattacher (même adresse e-mail vérifiée). Pas de
     // second compte — on le DIT une fois, pour qu'il sache comment il est entré.
     const relieAuto=!liaison&&!reco&&!recovery&&!nouveauOAuth?identiteRelieeAuto(r.json.user,fourn):'';
-    if(relieAuto)setTimeout(()=>{try{toast(`${relieAuto==='google'?'Google':'Discord'} est maintenant relié à ton compte VRM (même adresse e-mail).`,'ok');}catch(_){}},2500);
+    if(relieAuto)setTimeout(()=>{try{toast(tr('rt.oauth.relie',{fourn:nomFournisseurOAuth(relieAuto)}),'ok');}catch(_){}},2500);
     return { ok: true, liaison:liaison?.provider, reconnexion:reco?.provider, recovery, nouveauOAuth, sansCompte, relieAuto };
   }
 
@@ -3401,7 +3403,7 @@ const consumeAuthRedirect = async () => {
   if (at) {
     const type = hash.get('type');
     const valeurDuree=hash.get('expires_in'),duree=valeurDuree===null?3600:Number(valeurDuree);
-    if(!Number.isFinite(duree)||duree<=0||!Number.isFinite(Date.now()+duree*1000)){cleanAuthUrl();return{error:'Ce lien n’est pas utilisable. Redemande un e-mail depuis la connexion.'};}
+    if(!Number.isFinite(duree)||duree<=0||!Number.isFinite(Date.now()+duree*1000)){cleanAuthUrl();return{error:tr('rt.oauth.lienInutilisable')};}
     const sess = {
       access_token: at,
       refresh_token: hash.get('refresh_token') || '',
@@ -3410,7 +3412,7 @@ const consumeAuthRedirect = async () => {
     };
     cleanAuthUrl();
     const me = await fetchMe(at);                        // qui es-tu ?
-    if(typeof me?.id!=='string'||!me.id.trim())return{error:'La connexion n’a pas pu être vérifiée. Recommence depuis VRM.'};
+    if(typeof me?.id!=='string'||!me.id.trim())return{error:tr('rt.oauth.pasVerifiee')};
     // (11 nov., sécurité) Un lien fabriqué par un tiers avec SES jetons ne
     // remplace rien : il faut que CE navigateur ait demandé l'e-mail, et
     // jamais par-dessus le compte d'un autre (src/lienEmail.js).
@@ -3449,7 +3451,7 @@ const fetchMe = async (token) => {
 // Choisir un nouveau mot de passe (après le lien « mot de passe oublié »).
 const authSetPassword = async (password) => {
   const tok=AUTH.session?.access_token,uid=AUTH.session?.user?.id;
-  if(!tok||!uid)return{ok:false,error:'Lien expiré, redemande un email.'};
+  if(!tok||!uid)return{ok:false,error:tr('rt.mdp.lienExpire')};
   const controle=new AbortController(),delai=setTimeout(()=>controle.abort(),20000);
   try {
     const res=await fetch(`${SUPABASE_URL}/auth/v1/user`,{
@@ -3460,10 +3462,10 @@ const authSetPassword = async (password) => {
     const j=await res.json().catch(()=>({}));
     // (7 déc., lot connexion) Compte à double vérification, session aal1 : GoTrue refuse (insufficient_aal).
     if(!res.ok&&(j?.error_code==='insufficient_aal'||/aal2/i.test(String(j?.msg||j?.message||''))))return{ok:false,error:tr('auth.err.mdpDoubleVerif')};
-    if(!res.ok)return{ok:false,error:res.status>=500?'Le changement n’a pas pu être confirmé. Réessaie dans un instant.':j?.msg||j?.message||'Mot de passe refusé.'};
-    if(j?.id!==uid||AUTH.session?.access_token!==tok)return{ok:false,error:'Le changement n’a pas pu être confirmé pour ce compte. Reconnecte-toi avant de continuer.'};
+    if(!res.ok)return{ok:false,error:res.status>=500?tr('rt.mdp.pasConfirme'):(j?.msg||j?.message?erreurAuthLisible(j?.msg||j?.message):tr('rt.mdp.refuse'))};
+    if(j?.id!==uid||AUTH.session?.access_token!==tok)return{ok:false,error:tr('rt.mdp.autreCompte')};
     return{ok:true};
-  }catch(_){return{ok:false,error:'Le changement n’a pas pu être confirmé. Vérifie ta connexion avant de réessayer.'};}
+  }catch(_){return{ok:false,error:tr('rt.mdp.reseau')};}
   finally{clearTimeout(delai);}
 };
 // « Se déconnecter » (un GESTE) déconnecte aussi l'extension de ce Chrome —
@@ -3513,12 +3515,13 @@ const seDeconnecter = async (opts = {}) => {
   };
   const r = await deconnecterSansPerte({
     compter,
-    confirmerSimple: opts.question === false ? null : () => askConfirm(opts.question || { title: 'Se déconnecter ?', desc: 'Tes données restent dans VRM.', ok: 'Se déconnecter', cancel: 'Annuler' }),
-    demander: (n) => askChoix({ title: TEXTES_DECONNEXION.titre(n), desc: TEXTES_DECONNEXION.desc, options: [['envoyer', TEXTES_DECONNEXION.envoyer], ['quand', TEXTES_DECONNEXION.quandMeme]], cancel: 'Annuler' }),
+    confirmerSimple: opts.question === false ? null : () => askConfirm(opts.question || { title: tr('rt.deco.titre'), desc: tr('rt.deco.desc'), ok: tr('rt.deco.ok'), cancel: tr('rt.annuler') }),
+    // (7 déc., revue textes/boutons) les mots de TEXTES_DECONNEXION (module pur, audité seul) dans la langue affichée.
+    demander: (n) => askChoix({ title: tr('rt.deco.attente', { n }), desc: tr('rt.deco.attenteDesc'), options: [['envoyer', tr('rt.deco.envoyer')], ['quand', tr('rt.deco.quandMeme')]], cancel: tr('rt.annuler') }),
     envoyer: () => { try { reprendreSyncMaintenant(); } catch (_) {} },
     attendre: (ms) => new Promise((ok) => setTimeout(ok, ms)),
     deconnecter: authSignOut,
-    dire: (t) => { try { toast(t); } catch (_) {} },
+    dire: (t) => { try { toast(t === TEXTES_DECONNEXION.pasParti ? tr('rt.deco.pasParti') : t); } catch (_) {} },
   });
   return r === 'deconnecte';
 };
@@ -4512,6 +4515,10 @@ const DEFAULT_QUICK_REPLIES = [
   'C\'est parfait ! Je prépare le colis et je l\'envoie très vite 📦',
   'Merci beaucoup pour votre achat et à bientôt ! 🙏',
 ];
+// (7 déc., revue textes/boutons) Tant qu'il n'a pas écrit les siennes, les réponses par défaut se disent dans la
+// langue affichée (`rt.rapide.0` … `rt.rapide.5`, dans l'ordre de DEFAULT_QUICK_REPLIES). Les siennes ne changent jamais.
+const CLES_RAPIDES_DEFAUT = ['rt.rapide.0', 'rt.rapide.1', 'rt.rapide.2', 'rt.rapide.3', 'rt.rapide.4', 'rt.rapide.5'];
+const reponsesParDefaut = () => DEFAULT_QUICK_REPLIES.map((t, i) => { try { return tr(CLES_RAPIDES_DEFAUT[i]) || t; } catch (_) { return t; } });
 
 // ── DEMANDE DE CONFIRMATION ───────────────────────────────────────────────
 // Remplace window.confirm, qui affiche la boîte grise du navigateur : elle ne
@@ -4539,7 +4546,7 @@ const verifierAvantPublication = async (tout, opts = {}) => {
   const lignes = sansCoupees(tout, coupees);
   if (!Array.isArray(lignes) || !lignes.length) return true;
   const n = lignes.length;
-  return (await askConfirm({ kind: 'verif', site: opts.site || '', lignes, titrePerso: opts.titre || '', title: opts.titre || `${n} point${n > 1 ? 's' : ''} à vérifier`, desc: lignes.map((l) => `${l.qui ? l.qui + ' · ' : ''}${l.texte} — ${l.geste}`).join('\n'), ok: opts.ok })) === true;
+  return (await askConfirm({ kind: 'verif', site: opts.site || '', lignes, titrePerso: opts.titre || '', title: opts.titre || tr('rt.verif.points', { n }), desc: lignes.map((l) => `${l.qui ? l.qui + ' · ' : ''}${l.texte} — ${l.geste}`).join('\n'), ok: opts.ok })) === true;
 };
 
 // (12 nov., sécurité des comptes) AVANT D'ENVOYER UN MESSAGE À LA MAIN (tous les sites) :
@@ -4549,7 +4556,7 @@ const verifierMessageAvantEnvoi = async (texte, site = 'vinted') => {
   const lignes = lignesRisqueMessage(texte, site);
   if (!lignes.length) return true;
   const titre = phraseRisqueMessage(site);
-  return (await askConfirm({ kind: 'verif', site, lignes, titrePerso: titre, title: titre, desc: lignes.map((l) => `${l.texte} — ${l.geste}`).join('\n'), ok: 'Envoyer quand même' })) === true;
+  return (await askConfirm({ kind: 'verif', site, lignes, titrePerso: titre, title: titre, desc: lignes.map((l) => `${l.texte} — ${l.geste}`).join('\n'), ok: tr('rt.verif.envoyerQuandMeme') })) === true;
 };
 
 // Meme chose pour window.prompt : une saisie, dans la feuille de l'app.
@@ -4819,7 +4826,7 @@ function AskTextSheet({ q, close }) {
   // Sur téléphone le clavier ne s'ouvre que si le champ prend le focus tout
   // seul ; sinon il faut taper dessus, ce que window.prompt n'imposait pas.
   React.useEffect(() => { const t = setTimeout(() => { try { ref.current.focus(); ref.current.select(); } catch (_) {} }, 60); return () => clearTimeout(t); }, []);
-  const { titre, corps } = sheetTexte(q, 'Saisir');
+  const { titre, corps } = sheetTexte(q, tr('rt.ask.saisir'));
   return (
     <SheetShell onClose={garderEtFermer} z={Z_CONFIRMATION} className="vrm-confirmation" aria-label={String(titre)}>
       {/* (15 nov.) L'article dont on parle (la feuille « Quel N° pour cet article ? ») : sa photo, en tête. */}
@@ -4838,7 +4845,7 @@ function AskTextSheet({ q, close }) {
           <Bouton variante="secondaire" icone="link" data-ask-relier="" onClick={() => { oublier(); close({ relier: true }); }} style={{flexShrink:0}}>{q.suggestion.bouton}</Bouton>
         </div>
       ) : null}
-      {q.suggestion && q.suggestion.autre ? <Bouton variante="discret" icone="search" data-ask-autre="" onClick={() => { oublier(); close({ autre: true }); }} style={{marginTop:4}}>Choisir un autre achat</Bouton> : null}
+      {q.suggestion && q.suggestion.autre ? <Bouton variante="discret" icone="search" data-ask-autre="" onClick={() => { oublier(); close({ autre: true }); }} style={{marginTop:4}}>{tr('rt.ask.autreAchat')}</Bouton> : null}
       <form onSubmit={(e) => { e.preventDefault(); oublier(); close(v); }}>
         <input ref={ref} value={v} onChange={e => setV(e.target.value)}
           aria-label={titre}
@@ -4849,10 +4856,10 @@ function AskTextSheet({ q, close }) {
           style={{width:'100%',boxSizing:'border-box',marginTop:14,border:`1px solid ${C.border}`,borderRadius:12,background:C.surface,color:C.text,fontSize:17,fontWeight:600,padding:'12px 13px',fontFamily:'inherit',outline:'none'}}/>
         <div style={{display:'flex',gap:9,marginTop:12}}>
           <Bouton variante="discret" onClick={() => { oublier(); close(null); }} style={{flex:1}}>
-            {q.cancel || 'Annuler'}
+            {q.cancel || tr('rt.annuler')}
           </Bouton>
           <Bouton variante="primaire" type="submit" style={{flex:2}}>
-            {q.ok || 'Valider'}
+            {q.ok || tr('rt.ask.valider')}
           </Bouton>
         </div>
       </form>
@@ -4864,7 +4871,7 @@ function AskTextSheet({ q, close }) {
 // ligne par alerte, son geste, POURQUOI elle est là (`POURQUOI_ALERTE`), et
 // « Ne plus me le dire » (le code est coupé partout, synchronisé, Paramètres le
 // rallume). Une alerte coupée disparaît de la feuille ; « Publier quand même » reste.
-function ListeVerif({ lignes, titre = '' }) {
+function ListeVerif({ lignes, titre = '', pied = null }) {
   const [coupees, setCoupees] = React.useState(() => lireCoupees(load(CLE_VERIF_COUPEES, null)));
   const couper = (code) => { const r = couperAlerte(load(CLE_VERIF_COUPEES, null), code); save(CLE_VERIF_COUPEES, r); setCoupees(lireCoupees(r)); };
   const vues = lignes.filter((l) => !coupees.has(l.code));
@@ -4873,7 +4880,7 @@ function ListeVerif({ lignes, titre = '' }) {
   const n = vues.length;
   return (
     <>
-    <div data-verif-titre={n} style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:'-0.02em',lineHeight:1.35}}>{titre || (n ? `${n} point${n > 1 ? 's' : ''} à vérifier` : 'Plus rien à vérifier')}</div>
+    <div data-verif-titre={n} style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:'-0.02em',lineHeight:1.35}}>{titre || (n ? tr('rt.verif.points', { n }) : tr('rt.verif.plusRien'))}</div>
     <div className="vrm-verif-liste" data-verif-vues={vues.length} style={{marginTop:12,display:'flex',flexDirection:'column',borderTop:`1px solid ${C.border}`}}>
       {vues.map((l, i) => {
         // « Ne plus me le dire » une fois par SORTE d'alerte (Republier : plusieurs paires).
@@ -4883,12 +4890,14 @@ function ListeVerif({ lignes, titre = '' }) {
             <span data-verif-ambre={l.ambre ? '' : undefined} style={{fontSize:15,fontWeight:600,color:l.ambre ? C.warn : C.text,lineHeight:1.35}}>{l.qui ? <span style={{color:C.muted,fontWeight:600}}>{l.qui} · </span> : null}{l.texte}</span>
             <span style={{fontSize:13,color:C.muted,lineHeight:1.4}}>{l.geste}</span>
             {lien && (l.pourquoi || POURQUOI_ALERTE[l.code]) ? <span data-verif-pourquoi={l.code} style={{fontSize:12,color:C.muted,lineHeight:1.4}}>{l.pourquoi || POURQUOI_ALERTE[l.code]}</span> : null}
-            {lien && NOMS_ALERTES[l.code] ? <button type="button" className="vrm-lien-action" data-verif-couper={l.code} onClick={() => couper(l.code)} style={{alignSelf:'flex-start',minHeight:44,padding:'0 2px',fontSize:13,fontWeight:600,background:'transparent',border:0,boxShadow:'none',color:C.accentTexte || C.accent,cursor:'pointer'}}>Ne plus me le dire</button> : null}
+            {lien && NOMS_ALERTES[l.code] ? <button type="button" className="vrm-lien-action" data-verif-couper={l.code} onClick={() => couper(l.code)} style={{alignSelf:'flex-start',minHeight:44,padding:'0 2px',fontSize:13,fontWeight:600,background:'transparent',border:0,boxShadow:'none',color:C.accentTexte || C.accent,cursor:'pointer'}}>{tr('rt.verif.couper')}</button> : null}
           </div>
         );
       })}
-      {!vues.length ? <p data-verif-tout-coupe="" style={{fontSize:13,color:C.muted,padding:'10px 0',margin:0}}>Tu peux publier.</p> : null}
+      {!vues.length ? <p data-verif-tout-coupe="" style={{fontSize:13,color:C.muted,padding:'10px 0',margin:0}}>{tr('rt.verif.tuPeux')}</p> : null}
     </div>
+    {/* (7 déc., revue textes/boutons) les boutons suivent ce qui RESTE : plus rien ⇒ un seul geste, continuer. */}
+    {typeof pied === 'function' ? pied(n) : null}
     </>
   );
 }
@@ -4903,17 +4912,20 @@ function ConfirmHost() {
   // (3 nov.) VÉRIFIER AVANT DE PUBLIER (`src/verifAnnonce.js`) : une ligne par
   // problème + son geste ; « Corriger » ferme, « Publier quand même » continue.
   if (q.kind === 'verif') return createPortal(
-    <SheetShell onClose={() => close(false)} z={Z_CONFIRMATION} className="vrm-confirmation" aria-label={String(q.title || 'Vérifier')}>
+    <SheetShell onClose={() => close(false)} z={Z_CONFIRMATION} className="vrm-confirmation" aria-label={String(q.title || tr('rt.verif.verifier'))}>
       <div data-verif-sheet={q.site || ''} data-verif-n={(q.lignes || []).length}>
-        <ListeVerif lignes={q.lignes || []} titre={q.titrePerso || ''}/>
+        <ListeVerif lignes={q.lignes || []} titre={q.titrePerso || ''} pied={(n) => n ? (
         <div style={{display:'flex',gap:9,marginTop:16}}>
-          <Bouton variante="discret" data-verif-publier="" onClick={() => close(true)} style={{flex:1}}>{q.ok || 'Publier quand même'}</Bouton>
-          <Bouton variante="primaire" autoFocus data-verif-corriger="" onClick={() => close(false)} style={{flex:1}}>Corriger</Bouton>
-        </div>
+          <Bouton variante="discret" data-verif-publier="" onClick={() => close(true)} style={{flex:1}}>{q.ok || tr('rt.verif.quandMeme')}</Bouton>
+          <Bouton variante="primaire" autoFocus data-verif-corriger="" onClick={() => close(false)} style={{flex:1}}>{tr('rt.verif.corriger')}</Bouton>
+        </div>) : (
+        <div style={{display:'flex',gap:9,marginTop:16}}>
+          <Bouton variante="primaire" autoFocus data-verif-publier="" data-verif-plus-rien="" onClick={() => close(true)} style={{flex:1}}>{tr('rt.verif.continuer')}</Bouton>
+        </div>)}/>
       </div>
     </SheetShell>, document.body);
   if (q.kind === 'choix') {
-    const { titre: tc, corps: cc } = sheetTexte(q, 'Choisis');
+    const { titre: tc, corps: cc } = sheetTexte(q, tr('rt.ask.choisis'));
     return createPortal(
       <SheetShell onClose={() => close(null)} z={Z_CONFIRMATION} className="vrm-confirmation" aria-label={String(tc)}>
         <div style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:'-0.02em',lineHeight:1.35}}>{tc}</div>
@@ -4924,12 +4936,12 @@ function ConfirmHost() {
             <Bouton variante="secondaire" key={val} data-choix={val} onClick={() => close(val)} className={String(lib).length > 24 ? undefined : 'vrm-b-court'} style={String(lib).length > 24 ? {minHeight:44,whiteSpace:'normal',textAlign:'left',height:'auto',padding:'10px 14px'} : {minHeight:44}}>{lib}</Bouton>
           ))}
         </div>
-        <Bouton variante="discret" plein onClick={() => close(null)} style={{marginTop:12}}>{q.cancel || 'Annuler'}</Bouton>
+        <Bouton variante="discret" plein onClick={() => close(null)} style={{marginTop:12}}>{q.cancel || tr('rt.annuler')}</Bouton>
       </SheetShell>, document.body);
   }
   // Le premier paragraphe du message sert de titre : les anciens messages
   // étaient écrits d'un bloc avec des retours à la ligne.
-  const { titre, corps } = sheetTexte(q, 'Confirmer ?');
+  const { titre, corps } = sheetTexte(q, tr('rt.ask.confirmerQ'));
   return createPortal(
     <SheetShell onClose={() => close(false)} z={Z_CONFIRMATION} className="vrm-confirmation" aria-label={String(titre)} data-confirmation={q.irreversible ? 'irreversible' : undefined}>
       {/* (9 nov., DA4) `irreversible: true` (supprimer chez Leboncoin, terminer chez eBay) :
@@ -4942,10 +4954,10 @@ function ConfirmHost() {
       )}
       <div style={{display:'flex',gap:9,marginTop:16}}>
         <Bouton variante="discret" onClick={() => close(false)} style={{flex:1}}>
-          {q.cancel || 'Annuler'}
+          {q.cancel || tr('rt.annuler')}
         </Bouton>
         <Bouton variante="primaire" autoFocus onClick={() => close(true)} style={{flex:2}}>
-          {q.ok || 'Confirmer'}
+          {q.ok || tr('rt.ask.confirmer')}
         </Bouton>
       </div>
     </SheetShell>, document.body
@@ -5120,6 +5132,26 @@ const planifierReprise = () => {
   _syncInfo = { ..._syncInfo, reprise: Date.now() + d };
   _repriseT = setTimeout(() => { _repriseT = null; cloudPush(); }, d);
 };
+// (7 déc., revue textes/boutons) La RAISON d'un envoi raté, dite dans la langue affichée. Les phrases émises restent
+// en français (src/gesteAnnulable.js `natureEchec` les lit) : on les reconnaît ici, à l'affichage seulement ; une
+// raison inconnue passe telle quelle.
+const RAISONS_SYNC = [
+  [/^la base a refusé l'envoi \((\d+)\)/, 'rt.sync.r.refuse'], [/^la base est saturée/, 'rt.sync.r.saturee'],
+  [/^la base n’a pas répondu à temps \((\d+)\)/, 'rt.sync.r.tempsN'], [/^la base ne répond pas \((\d+)\)/, 'rt.sync.r.neRepondPas'],
+  [/^la base a répondu (\d+)/, 'rt.sync.r.repondu'], [/^la base n’a pas répondu à temps$/, 'rt.sync.r.pasATemps'],
+  [/^la base n’a pas répondu$/, 'rt.sync.r.pasRepondu'], [/^un autre appareil a numéroté/, 'rt.sync.r.autreAppareil'],
+  [/^rien à sauvegarder sur cet appareil/, 'rt.sync.r.rien'], [/^ta ligne de réglages ne se relit pas/, 'rt.sync.r.ligne'],
+  [/^lettre de numérotation refusée/, 'rt.sync.r.lettre'], [/^cet écran est plus ancien que tes données/, 'rt.sync.r.ancien'],
+  [/^session à renouveler/, 'rt.sync.r.session'], [/^la ligne change sans cesse/, 'rt.sync.r.change'],
+  [/^pas de connexion internet/, 'rt.sync.r.internet'], [/^le stockage de cet appareil a refusé/, 'rt.sync.r.stockage'],
+  [/^tes réglages n’ont pas pu être lus/, 'rt.sync.r.lus'],
+];
+const raisonSyncTr = (r) => {
+  const t = String(r || '').trim();
+  if (!t) return tr('rt.sync.r.pasRepondu');
+  for (const [re, cle] of RAISONS_SYNC) { const m = re.exec(t); if (m) return tr(cle, { n: m[1] || '' }); }
+  return t;
+};
 function PanneauSync({ onFermer, onReglages }) {
   const [, maj] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => { const off = onSyncChange(() => maj()); const t = setInterval(maj, 5000); const f = (e) => { if (!e.target.closest || !e.target.closest('[data-sync-panneau],.vrm-sync-status')) onFermer(); }; document.addEventListener('pointerdown', f);
@@ -5127,24 +5159,24 @@ function PanneauSync({ onFermer, onReglages }) {
     const echap = (e) => { if (e.key === 'Escape') onFermer(); }; document.addEventListener('keydown', echap);
     return () => { off(); clearInterval(t); document.removeEventListener('pointerdown', f); document.removeEventListener('keydown', echap); }; }, []);
   const i = _syncInfo;
-  const h = (t) => t ? new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : null;
+  const h = (t) => t ? heureLangue(t) : null;
   // (2 nov.) Jamais « tout est sauvegardé » tant que la file d'envoi n'est pas vide.
   let enAttente = 0; try { enAttente = compterEnAttente(localStorage, AUTH.user?.id) || 0; } catch (_) { enAttente = 0; }
-  const titre = enAttente && i.etat !== 'saving' ? `${enAttente} changement${enAttente > 1 ? 's' : ''} en attente d’envoi` : i.etat === 'synced' ? 'Tout est sauvegardé' : i.etat === 'saving' ? 'Sauvegarde en cours…' : i.etat === 'loading' ? 'Chargement de tes réglages…' : i.etat === 'refus' ? 'Sauvegarde bloquée' : i.etat === 'error' ? 'Dernière sauvegarde pas partie' : 'En attente';
+  const titre = enAttente && i.etat !== 'saving' ? tr('rt.sync.enAttenteN', { n: enAttente }) : i.etat === 'synced' ? tr('rt.sync.toutSauve') : i.etat === 'saving' ? tr('rt.sync.enCours') : i.etat === 'loading' ? tr('rt.sync.chargement') : i.etat === 'refus' ? tr('rt.sync.bloquee') : i.etat === 'error' ? tr('rt.sync.pasPartie') : tr('rt.sync.attente');
   const sec = i.reprise ? Math.max(0, Math.round((i.reprise - Date.now()) / 1000)) : null;
   return (
-    <div data-sync-panneau={i.etat} role="dialog" aria-label="Synchronisation" data-noswipe="1"
+    <div data-sync-panneau={i.etat} role="dialog" aria-label={tr('rt.sync.nom')} data-noswipe="1"
       style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 9500, width: 'min(320px, calc(var(--vrm-vw100, 100vw) - 32px))', background: C.card, color: C.text, border: `1px solid ${C.border}`, borderRadius: 14, boxShadow: C.shadowLg || '0 16px 48px rgba(0,0,0,.18)', padding: '14px 16px', fontSize: 13, lineHeight: 1.5, textAlign: 'left' }}>
       <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4, letterSpacing: '-.01em' }}>{titre}</div>
-      {i.okAt && <div style={{ color: C.muted }}>Dernière sauvegarde réussie à {h(i.okAt)}.</div>}
-      {!i.okAt && i.etat !== 'synced' && <div style={{ color: C.muted }}>Aucune sauvegarde réussie depuis l’ouverture de l’app.</div>}
-      {(i.etat === 'error' || i.etat === 'refus') && <div data-sync-raison style={{ marginTop: 6 }}>Pourquoi : {i.raison || 'la base n’a pas répondu'}.</div>}
-      {i.etat === 'error' && <div style={{ color: C.muted, marginTop: 6 }}>Rien n’est perdu : tes changements restent sur cet appareil{sec != null ? ` — nouvel essai dans ${sec} s` : ''}.</div>}
+      {i.okAt && <div style={{ color: C.muted }}>{tr('rt.sync.reussieA', { h: h(i.okAt) })}</div>}
+      {!i.okAt && i.etat !== 'synced' && <div style={{ color: C.muted }}>{tr('rt.sync.aucune')}</div>}
+      {(i.etat === 'error' || i.etat === 'refus') && <div data-sync-raison style={{ marginTop: 6 }}>{tr('rt.sync.pourquoi', { raison: raisonSyncTr(i.raison) })}</div>}
+      {i.etat === 'error' && <div style={{ color: C.muted, marginTop: 6 }}>{sec != null ? tr('rt.sync.rienPerduDans', { s: sec }) : tr('rt.sync.rienPerdu')}</div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
         {/* (5 nov., chantier H) Les boutons de l'app (`Bouton`), plus trois dessins faits main. */}
-        {i.etat === 'error' && <Bouton variante="primaire" taille="petit" data-sync-reessayer="" onClick={() => { reprendreSyncMaintenant(); maj(); }}>Réessayer maintenant</Bouton>}
-        {i.etat === 'refus' && <Bouton variante="primaire" taille="petit" onClick={() => location.reload()}>Recharger la page</Bouton>}
-        <Bouton variante="secondaire" taille="petit" onClick={onReglages}>Paramètres</Bouton>
+        {i.etat === 'error' && <Bouton variante="primaire" taille="petit" data-sync-reessayer="" onClick={() => { reprendreSyncMaintenant(); maj(); }}>{tr('rt.sync.reessayer')}</Bouton>}
+        {i.etat === 'refus' && <Bouton variante="primaire" taille="petit" onClick={() => location.reload()}>{tr('rt.sync.recharger')}</Bouton>}
+        <Bouton variante="secondaire" taille="petit" onClick={onReglages}>{tr('rt.sync.parametres')}</Bouton>
       </div>
     </div>
   );
@@ -5902,7 +5934,7 @@ const cloudPush = () => {
           // La lettre des nouveaux numéros ne peut pas être celle des anciens.
           try { localStorage.setItem('vrm_num_prefixe', JSON.stringify('')); } catch (_) {}
           try { window.dispatchEvent(new Event('vrm-prefixe')); } catch (_) {}
-          toast(`La lettre « ${archiveNumeros() || 'B'} » est celle de tes anciens numéros : tes nouvelles ${motsVendeur().noms} restent en chiffres.`);
+          toast(tr('rt.num.lettreArchive', { lettre: archiveNumeros() || 'B' }));
           _emitSync('error', 'lettre de numérotation refusée');
           // Le reste de cet envoi a été refusé avec lui : on le renvoie UNE fois,
           // sans la lettre (jamais en boucle).
@@ -6398,16 +6430,16 @@ const gesteCorbeille = (e, setters = {}, apres = null) => {
   const entree = e && e.morceaux ? creerEntree(e) : null;
   if (!entree) return null;
   const quoi = entree.numero ? `N°${entree.numero}` : entree.libelle ? `« ${courtCorbeille(entree.libelle)} »` : '';
-  gesteMorceaux(quoi ? `${TEXTE_MIS} · ${quoi}` : TEXTE_MIS, morceauxSupprimer(entree), setters, apres);
+  gesteMorceaux(quoi ? `${tr('rt.corb.mis')} · ${quoi}` : tr('rt.corb.mis'), morceauxSupprimer(entree), setters, apres);   // (7 déc.) TEXTE_MIS dans la langue affichée
   return entree;
 };
 // Restaurer : la valeur d'avant revient à sa place (même id, même N°) ; ce qui a
 // changé depuis est gardé ; un N° porté maintenant par une autre paire ⇒ rien (§5).
 const restaurerCorbeille = (entree) => {
   const plan = planRestauration(entree, (k) => load(k, null), cleNum);
-  if (plan.conflit) { toast(`Le N°${plan.conflit} est porté par ${motsVendeur().autre} : rien n'est restauré.`); return false; }
+  if (plan.conflit) { toast(tr('rt.corb.conflit', { n: plan.conflit })); return false; }
   if (!plan.ok) return false;
-  gesteMorceaux(plan.gardes ? 'Restauré · ce qui a changé depuis est gardé' : `Restauré${entree.numero ? ` · N°${entree.numero}` : ''}`, morceauxRestaurer(entree));
+  gesteMorceaux(plan.gardes ? tr('rt.corb.restaureGarde') : entree.numero ? tr('rt.corb.restaureN', { n: entree.numero }) : tr('rt.corb.restaure'), morceauxRestaurer(entree));
   return true;
 };
 // Une ligne annexe (photo d'un achat, ticket d'une dépense) se VIDE (un DELETE
@@ -6518,7 +6550,7 @@ const poserPoint = (raison, libelle = '', { annulation = null, force = false } =
 // Avant une action en série ou un import : le point part, l'action n'attend pas (l'instantané
 // est déjà pris) ; s'il n'a pas pu être posé, c'est dit une fois.
 const pointAvant = (raison, libelle) => {
-  poserPoint(raison, libelle).then((r) => { if (!r.ok && r.raison !== 'nuage') toast('Point de restauration pas posé (la base n’a pas répondu) : « Revenir en arrière » ne pourra pas défaire ce geste.'); }).catch(() => {});
+  poserPoint(raison, libelle).then((r) => { if (!r.ok && r.raison !== 'nuage') toast(tr('rt.point.pasPose')); }).catch(() => {});
 };
 // Le point du jour : décidé sur la liste du SERVEUR (jamais sur un drapeau de l'appareil).
 onCloudReady(() => { setTimeout(async () => { try { const rows = await listerPointsServeur(); if (pointDuJourManque(rows)) await poserPoint('jour', ''); } catch (_) {} }, 30000); });
@@ -6564,14 +6596,14 @@ const abonnerNotes = (fn) => {
 const poserNotesVue = (f) => { _notesVue = notesPropres(typeof f === 'function' ? f(lireNotesPaires()) : f); notifierNotes(); };
 const editerNotePaire = async (paire, actuelle) => {
   const num = String((paire && paire.numero) || '').trim();
-  const v = await askText({ title: num ? `Note · N°${num}` : `Note sur ${motsArticle(vendActuel()).ce}`, desc: 'Toi seul la vois. Jamais envoyée sur Vinted ni ailleurs.',
-    value: actuelle || '', placeholder: exemplesActuels().note, ok: 'Enregistrer', max: NOTE_MAX, data: 'note-paire' });
+  const v = await askText({ title: num ? tr('rt.note.titreN', { n: num }) : tr('rt.note.titre'), desc: tr('rt.note.desc'),
+    value: actuelle || '', placeholder: exemplesActuels().note, ok: tr('rt.note.ok'), cancel: tr('rt.annuler'), max: NOTE_MAX, data: 'note-paire' });
   if (v == null) return;
   const ops = opsNote(lireNotesPaires(), paire, v, { cleNum });
   if (!ops.length) return;
   // (10 nov., lot Y) Une note effacée va à la corbeille 30 jours (pilule « Annuler » 5 s, puis Paramètres → Corbeille).
   if (!String(v).trim() && actuelle) { gesteCorbeille({ type: 'note', libelle: String(actuelle), numero: num || null, morceaux: ops }, { [CLE_NOTES_PAIRES]: poserNotesVue }); return; }
-  gesteVrm(String(v).trim() ? 'Note enregistrée' : 'Note effacée', ops, { [CLE_NOTES_PAIRES]: poserNotesVue });
+  gesteVrm(String(v).trim() ? tr('rt.note.enregistree') : tr('rt.note.effacee'), ops, { [CLE_NOTES_PAIRES]: poserNotesVue });
 };
 // `ajout` : l'icône discrète pour en écrire une quand il n'y en a pas (Annonces,
 // fiche paire, Stock, Préparer) ; ailleurs (Ventes, scan) seule une note existante se montre.
@@ -6811,11 +6843,22 @@ const ouvrirRappel = (r) => { try { window.dispatchEvent(new CustomEvent('vrm:al
 const DEMANDE_RAPPEL = { id: null };
 const demanderFeuilleRappel = (detail) => { try { window.dispatchEvent(new CustomEvent('vrm:rappel-feuille', { detail })); } catch (_) {} };
 // Les gestes communs (carte du jour, Paramètres, bandeau).
+// (7 déc., revue textes/boutons) « quand » dans la langue affichée : la règle (api/_lib/rappels-perso.js `quandEnMots`, en
+// heure de Paris) décide aujourd'hui / demain / hier ; sinon le jour se dit par la locale courante.
+const quandRappelTr = (jour) => {
+  const fr = quandRappel(jour);
+  if (!fr) return '';
+  if (fr === 'aujourd’hui') return dateRelativeLangue(0, 'day');
+  if (fr === 'demain') return dateRelativeLangue(1, 'day');
+  if (fr === 'hier') return dateRelativeLangue(-1, 'day');
+  const [y, m, d] = String(jour).split('-').map(Number);
+  return dateLangueCR(new Date(Date.UTC(y, m - 1, d, 12)), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) || fr;
+};
 const GESTES_RAPPEL = {
   onOuvrir: (r) => ouvrirRappel(r),
-  onFait: (r) => { const c = marquerFait(lireCarteRappels(), r.id); if (c) gesteRappel('Rappel fait', r.id, c[r.id]); },
+  onFait: (r) => { const c = marquerFait(lireCarteRappels(), r.id); if (c) gesteRappel(tr('rt.rappel.fait'), r.id, c[r.id]); },
   onReporter: (r) => demanderFeuilleRappel({ mode: 'reporter', id: r.id, cible: cibleRappel(r) }),
-  onSupprimer: (r) => { const c = supprimerRappel(lireCarteRappels(), r.id); if (c) gesteRappel('Rappel supprimé', r.id, c[r.id]); },
+  onSupprimer: (r) => { const c = supprimerRappel(lireCarteRappels(), r.id); if (c) gesteRappel(tr('rt.rappel.supprime'), r.id, c[r.id]); },
 };
 // « Me le rappeler » : posé sur la fiche d'un article, la fiche d'une vente, la ligne d'un achat.
 // Sans identité (ni N°, ni annonce, ni transaction), le bouton ne s'affiche pas (§5).
@@ -6826,7 +6869,7 @@ function BoutonRappel({ cible, libelle = '', variante = 'bloc', style = undefine
   if (!c) return null;
   const actif = rappelDeCible(lireRappels(carte), c);
   const ouvrir = () => { if (typeof avant === 'function') { try { avant(); } catch (_) {} } demanderFeuilleRappel({ mode: 'creer', cible: c, libelle, id: actif ? actif.id : null }); };
-  const lib = actif ? `Rappel ${quandRappel(actif.jour)}` : 'Me le rappeler';
+  const lib = actif ? tr('rt.rappel.actif', { quand: quandRappelTr(actif.jour) }) : tr('rt.rappel.bouton');
   if (variante === 'grille') return <Bouton variante="secondaire" icone="clock" data-rappel-bouton={actif ? 'actif' : 'neuf'} onClick={ouvrir}>{lib}</Bouton>;
   if (variante === 'menu') return <button type="button" role="menuitem" data-rappel-bouton={actif ? 'actif' : 'neuf'} onClick={ouvrir} style={style}><Icon name="clock" size={15} style={{ color: C.muted }}/>{lib}</button>;
   if (variante === 'geste') return <button type="button" className="vrm-fiche-geste" data-rappel-bouton={actif ? 'actif' : 'neuf'} onClick={ouvrir} style={style}>{lib}</button>;
@@ -6857,13 +6900,13 @@ function HoteRappels() {
   const enregistrer = ({ choix, note }) => {
     const f = feuille; setFeuille(null);
     if (f.mode === 'reporter') {
-      const c = reporterRappel(lireCarteRappels(), f.id, choix); if (!c) { toast('Pas reporté : ce rappel n’existe plus'); return; }
-      gesteRappel(`Rappel reporté · ${quandRappel(c[f.id].jour)}`, f.id, c[f.id]);
+      const c = reporterRappel(lireCarteRappels(), f.id, choix); if (!c) { toast(tr('rt.rappel.pasReporte')); return; }
+      gesteRappel(tr('rt.rappel.reporte', { quand: quandRappelTr(c[f.id].jour) }), f.id, c[f.id]);
       return;
     }
     const r = nouveauRappel({ cible: f.cible, choix, note }, Date.now(), ...(rF ? [rF.id] : []));
-    if (!r) { toast('Pas enregistré : choisis une date à venir'); return; }
-    gesteRappel(`Rappel posé · ${quandRappel(r.jour)} à 9 h`, r.id, r);
+    if (!r) { toast(tr('rt.rappel.pasEnregistre')); return; }
+    gesteRappel(tr('rt.rappel.pose', { quand: quandRappelTr(r.jour) }), r.id, r);
   };
   return <>
     {feuille ? <FeuilleRappel Feuille={SheetShell} cible={feuille.cible} libelle={feuille.libelle || ''} mode={feuille.mode} existant={rF} onEnregistrer={enregistrer} onFermer={() => setFeuille(null)}/> : null}
@@ -7628,6 +7671,25 @@ const quandFr = (ts, maintenant = Date.now()) => {
   if (dj === 1) return `hier à ${hm}`;
   return `le ${d.getDate()} ${MOIS_COURT_FR[d.getMonth()]} à ${hm}`;
 };
+// (7 déc., revue textes/boutons) La même chose dans la langue affichée (heure et jour par la locale courante) :
+// « il y a 5 min », « aujourd'hui à 14:05 », « hier à … », « le 3 déc. à … ».
+const quandTr = (ts, maintenant = Date.now()) => {
+  const d = new Date(Number(ts)); if (isNaN(d)) return '';
+  const min = Math.round((maintenant - d.getTime()) / 60000);
+  if (min < 60) return tr('rt.q.min', { n: Math.max(1, min) });
+  const h = heureLangue(d);
+  const j0 = new Date(maintenant); j0.setHours(0, 0, 0, 0);
+  const t0 = new Date(d.getTime()); t0.setHours(0, 0, 0, 0);
+  const dj = Math.round((j0 - t0) / 86400000);
+  if (dj === 0) return tr('rt.q.auj', { h });
+  if (dj === 1) return tr('rt.q.hier', { h });
+  return tr('rt.q.le', { date: dateLangueCR(d, { day: 'numeric', month: 'short' }), h });
+};
+const depuisTr = (ts, maintenant = Date.now()) => {
+  const h = (maintenant - Number(ts)) / 3600000;
+  if (!isFinite(h) || !(Number(ts) > 0)) return '';
+  return h < 48 ? tr('rt.q.depuisH', { n: Math.max(1, Math.round(h)) }) : tr('rt.q.depuisJ', { n: Math.round(h / 24) });
+};
 // Les comptes AFFICHÉS (au moins une annonce en ligne à l'écran) dont le dressing
 // est ANCIEN (règle ci-dessus) — du plus ancien au plus récent. `activite` :
 // uid → heure de la dernière capture de ses ventes (absente ⇒ la règle des 12 h).
@@ -7723,20 +7785,22 @@ function FraicheurAnnonces({ lues, enLigne, noms, supprimees, aConfirmer, numero
   const relit = connexion === 'ok' && !perime;                 // la relecture aura vraiment lieu
   const promet = capS === 'ok' && !plusieurs && !sansSouris && relit;
   const s = nSuppr > 1 ? 's' : '';
-  const nAC = ac.length, sAC = nAC > 1 ? 's' : '';
-  const ageAC = (u) => { const t = Number(lues && lues[u]); return t > 0 ? `dernière lecture ${depuisFr(t)}` : 'jamais datée'; };
+  const nAC = ac.length;
+  const ageAC = (u) => { const t = Number(lues && lues[u]); return t > 0 ? tr('rt.fr.derniere', { quand: depuisTr(t) }) : tr('rt.fr.jamaisDatee'); };
   // Le geste, UNE fois, pour ce qui est à confirmer ET ce qui date de quelques heures.
   const aRelire = [...uidsAC, ...vieux];
-  const ceux = aRelire.length > 1 ? 'chacun de ces comptes' : 'ce compte';
-  const elles = nAC > 0 ? (nAC > 1 ? 'elles seront vérifiées' : 'elle sera vérifiée') : 'elles seront relues';
-  const visite = `à ta prochaine visite sur Vinted, sur n'importe lequel de tes comptes${aRelire.length > 3 ? ' (trois comptes par visite)' : ''}`;
+  // (7 déc., revue textes/boutons) dans la langue affichée : des MORCEAUX de phrase entiers (`rt.fr.*`), jamais un « s » collé.
+  const ceux = tr(aRelire.length > 1 ? 'rt.fr.ceuxPlus' : 'rt.fr.ceuxUn');
+  const cleElles = nAC > 0 ? (nAC > 1 ? 'rt.fr.ellesVerif' : 'rt.fr.elleVerif') : 'rt.fr.ellesRelues';
+  const elles = tr(cleElles);
+  const visite = tr(aRelire.length > 3 ? 'rt.fr.visiteTrois' : 'rt.fr.visite');
   const geste = !aRelire.length ? null
-    : ailleurs ? `Avec l'extension VRM à jour, sur l'ordinateur où elle est installée, ${elles} ${visite} ; plus ancienne, ouvre vinted.fr connecté sur ${ceux}.`
-    : perime ? `L'extension ${NAV.de} tourne encore sur son ancien code : rien ne sera relu tant qu'elle n'est pas rechargée — ${NAV.ouvrirPageExt} et ${NAV.rechargerExt}.`
-    : cap === 'ok' && relit ? `${elles.charAt(0).toUpperCase() + elles.slice(1)} ${visite}.`
-    : cap === 'ok' && (connexion === 'non' || connexion === 'autre') ? `L'extension ${NAV.de} n'est pas connectée à ton compte VRM${connexion === 'autre' ? ' (elle écrit dans un autre)' : ''} : tant qu'elle ne l'est pas, rien ne sera relu. VRM la reconnecte de lui-même ; sinon, recharge cette page.`
-    : cap === 'ok' ? `Dès que l'extension ${NAV.de} aura répondu, ${elles} ${visite}.`
-    : `Mets l'extension à jour (${EXT_ATTENDUE}) : elle les vérifiera ${visite}. D'ici là, ouvre vinted.fr connecté sur ${ceux} ${NAV.dansNu} : elle relit son dressing.`;
+    : ailleurs ? tr('rt.fr.g.ailleurs', { elles, visite, ceux })
+    : perime ? tr('rt.fr.g.perime', { de: NAV.de, ouvrir: NAV.ouvrirPageExt, recharger: NAV.rechargerExt })
+    : cap === 'ok' && relit ? tr('rt.fr.g.relit', { elles: tr(cleElles + 'Cap'), visite })
+    : cap === 'ok' && (connexion === 'non' || connexion === 'autre') ? tr(connexion === 'autre' ? 'rt.fr.g.autre' : 'rt.fr.g.non', { de: NAV.de })
+    : cap === 'ok' ? tr('rt.fr.g.attend', { de: NAV.de, elles, visite })
+    : tr('rt.fr.g.maj', { v: EXT_ATTENDUE, visite, ceux, dans: NAV.dansNu });
   const num = (it) => { if (!numeros) return ''; const n = numeros[it.id] && numeros[it.id].numero; return n != null && String(n).trim() !== '' ? `N°${n}` : 'sans N°'; };
   // (9 nov., lot AI — Julien : « ça fait très moche ») L'écran ne garde qu'UNE ligne courte
   // (le signal : retirées, à confirmer, l'heure de lecture) ; TOUT le texte d'avant passe,
@@ -7746,15 +7810,16 @@ function FraicheurAnnonces({ lues, enLigne, noms, supprimees, aConfirmer, numero
   const puces = [];
   if (nSuppr > 0) puces.push({ texte: tr('annonces.retireeVinted', { nSuppr: String(nSuppr), s: String(s) }) });
   if (nAC > 0) puces.push({ texte: tr('annonces.confirmer', { nAC: String(nAC) }), ton: 'ambre' });
-  if (vieux.length === 1) puces.push({ texte: tr('annonces.lu', { quandFr: String(quandFr(Number(lues[vieux[0]]))) }) });
+  if (vieux.length === 1) puces.push({ texte: tr('annonces.lu', { quandFr: String(quandTr(Number(lues[vieux[0]]))) }) });
   else if (vieux.length > 1) puces.push({ texte: tr('annonces.comptesRelire', { vieuxN: String(vieux.length) }), ton: relit ? undefined : 'ambre' });
   if (pubKO) puces.push({ texte: tr('annonces.relectureLue'), ton: 'ambre' });
   const ambre = nAC > 0 || pubKO || (!!geste && !relit);
   const unCompte = aRelire.length === 1 ? nom(aRelire[0]) : '';
-  const phrase = pubKO ? 'Relecture de tes comptes pas lue : rien n’est retiré.'
-    : nAC > 0 ? (relit ? 'À confirmer : VRM les vérifie à ta prochaine visite sur Vinted.' : `À confirmer : ouvre Vinted sur ${unCompte || 'chaque compte'}.`)
-    : aRelire.length ? (relit ? 'Relues à ta prochaine visite sur Vinted.' : `Ouvre Vinted sur ${unCompte || 'chaque compte'} pour les relire.`)
-    : `${nSuppr} annonce${s} retirée${s} de Vinted, enlevée${s} d’ici.`;
+  const compteDit = unCompte || tr('rt.fr.chaqueCompte');
+  const phrase = pubKO ? tr('rt.fr.ph.pubKO')
+    : nAC > 0 ? (relit ? tr('rt.fr.ph.acRelit') : tr('rt.fr.ph.acOuvre', { compte: compteDit }))
+    : aRelire.length ? (relit ? tr('rt.fr.ph.relues') : tr('rt.fr.ph.ouvre', { compte: compteDit }))
+    : tr('rt.fr.ph.retirees', { n: nSuppr });
   return (
     <InfoPop nom="fraicheur-annonces" titre={tr('annonces.annoncesVinted')} ton={ambre ? 'ambre' : 'neutre'} puces={puces} phrase={phrase}
       style={{ ...(style || {}) }}
@@ -7769,17 +7834,17 @@ function FraicheurAnnonces({ lues, enLigne, noms, supprimees, aConfirmer, numero
       {nAC > 0 && <span data-a-confirmer-dit>
         <button type="button" data-a-confirmer-ouvrir aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)}
           className="vrm-lien-action" style={{ border: 'none', background: 'transparent', padding: 0, font: 'inherit', color: C.text, fontWeight: 600, cursor: 'pointer', textAlign: 'left', minHeight: 0 }}>
-          {ouvert ? '▾' : '▸'} {nAC} {tr('annonces.annonce')}{sAC}{uidsAC.length === 1 ? tr('annonces.texte', { nom: String(nom(uidsAC[0])) }) : ''} {tr('annonces.confirmer2')}
+          {ouvert ? '▾' : '▸'} {uidsAC.length === 1 ? tr('rt.fr.acBoutonDe', { n: nAC, nom: String(nom(uidsAC[0])) }) : tr('rt.fr.acBouton', { n: nAC })}
         </button>
         {' '}— {uidsAC.length === 1
           ? ageAC(uidsAC[0])
           : uidsAC.map((u, i) => <React.Fragment key={u}>{i ? ', ' : ''}<b style={{ color: C.text }}>{nom(u)}</b> ({parC[u].length}, {ageAC(u)})</React.Fragment>)}
-        {' '}: {nAC > 1 ? tr('annonces.ellesSont') : tr('annonces.texte2')} {tr('annonces.comptee')}{sAC} {tr('annonces.ligneRienSupprime')}{' '}
+        {' '}: {tr('rt.fr.acPasComptee', { n: nAC })}{' '}
       </span>}
       {vieux.length > 0 && <span data-vieux-dit>
         {vieux.length === 1
-          ? <><b style={{ color: C.text }}>{nom(vieux[0])}</b> {tr('annonces.annoncesLues')} {quandFr(Number(lues[vieux[0]]))}</>
-          : <>{tr('annonces.annoncesLues2')} {vieux.map((u, i) => <React.Fragment key={u}>{i ? ', ' : ''}<b style={{ color: C.text }}>{nom(u)}</b> {quandFr(Number(lues[u]))}</React.Fragment>)}</>}
+          ? <><b style={{ color: C.text }}>{nom(vieux[0])}</b> {tr('annonces.annoncesLues')} {quandTr(Number(lues[vieux[0]]))}</>
+          : <>{tr('annonces.annoncesLues2')} {vieux.map((u, i) => <React.Fragment key={u}>{i ? ', ' : ''}<b style={{ color: C.text }}>{nom(u)}</b> {quandTr(Number(lues[u]))}</React.Fragment>)}</>}
         {' '}{tr('annonces.asSupprimeMis')}{nSuppr > 0 ? tr('annonces.horsCellesEnlevees') : ''}.{' '}
       </span>}
       {geste && <span data-geste-dit>
@@ -9955,7 +10020,15 @@ const regimeFiscal = () => regimeValide(load('vinted_regime', null));
 // (9 nov.) LA règle vit dans src/profilFiscal.js (`cotisationsUrssaf`) : Comptabilité,
 // Ma journée, Statistiques et la configuration de départ lisent la même.
 const urssafConcerne = (r = regimeFiscal()) => cotisationsUrssaf(r);
-const libelleRegime = (r) => (REGIMES_FISCAUX.find((x) => x[0] === r) || [])[1] || 'Statut pas encore choisi';
+// (7 déc., revue textes/boutons) Les mots du statut dans la langue affichée — la table reste la donnée (les `id`
+// ne changent jamais) ; un audit qui exécute ces lignes sans `tr` garde le français.
+const CLES_REGIMES = [
+  ['rt.reg.part.t', 'rt.reg.part.q', 'rt.reg.part.d'], ['rt.reg.micro.t', 'rt.reg.micro.q', 'rt.reg.micro.d'],
+  ['rt.reg.soc.t', 'rt.reg.soc.q', 'rt.reg.soc.d'], ['rt.reg.marge.t', 'rt.reg.marge.q', 'rt.reg.marge.d'],
+];
+const trRegime = (cle, fr) => { try { return typeof tr === 'function' ? (tr(cle) || fr) : fr; } catch (_) { return fr; } };
+const regimesFiscaux = () => REGIMES_FISCAUX.map((x, i) => [x[0], ...x.slice(1).map((t, j) => trRegime(CLES_REGIMES[i][j], t))]);
+const libelleRegime = (r) => { const i = REGIMES_FISCAUX.findIndex((x) => x[0] === r); return i >= 0 ? trRegime(CLES_REGIMES[i][0], REGIMES_FISCAUX[i][1]) : trRegime('rt.reg.aucun', 'Statut pas encore choisi'); };
 // Trois états, comme tout réglage synchronisé : `undefined` tant que le nuage
 // n'est pas arrivé (on ne cache ni ne montre rien sur un « pas su »), puis le
 // choix ou `null`. Suit les écritures (`vrm:save`).
@@ -17185,9 +17258,9 @@ const listeRapides = (q) => (q && q.length ? q.map(t=>({e:'',t})) : QUICK_REPLIE
 // (1er nov., audit A13) Sous une annonce PROUVÉE partie (vendue, supprimée — même
 // sans offre), aucune réponse rapide ne dit « toujours disponible » : un toucher
 // la mettrait dans le champ, et elle serait fausse. Les autres restent.
-const REPONSE_DISPONIBLE = /disponible|\bdispo\b/i;
+const REPONSE_DISPONIBLE = /disponible|\bdispo\b|available|disponibile|verfügbar/i;   // (7 déc.) les réponses par défaut traduites aussi
 const rapidesDuFil = (liste, partie) => (partie ? (liste || []).filter((q) => !REPONSE_DISPONIBLE.test(String(q && q.t || ''))) : liste);
-const reponsesRapidesPartagees = () => { let q = null; try { q = load('vinted_quick_replies', null); } catch (_) {} return listeRapides(Array.isArray(q) && q.length ? q.filter(t => typeof t === 'string' && t.trim()) : DEFAULT_QUICK_REPLIES); };
+const reponsesRapidesPartagees = () => { let q = null; try { q = load('vinted_quick_replies', null); } catch (_) {} return listeRapides(Array.isArray(q) && q.length ? q.filter(t => typeof t === 'string' && t.trim()) : reponsesParDefaut()); };
 // (11 nov., demande de Julien : « plus naturel et simple ») UNE seule entrée pour les réponses
 // rapides : cette rangée, qui défile au doigt, au texte lisible (coupé par la largeur, plus à
 // 24 signes) ; le crayon au bout ouvre leur réglage (`onModifier`). La barre « Réponses
@@ -21053,7 +21126,8 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
               //    (`capacitesManquantes`, tirée d'EXT_CAPACITES, §11).
               : (() => { const retard = !vmrExtPresent() && extEnRetard(d.v); const manque = retard ? capacitesManquantes(d.v) : []; return (
                 <>{tr('ec.pied.lu')} <b style={{ color: C.text }}>{d.at ? ilYaCourt(d.at) : tr('ec.pied.sansDate')}</b>{d.v ? ` · ${tr('ec.pied.version', { v: d.v })}` : ''}. {tr('ec.pied.quand')}
-                {retard ? <> <span style={{ color: C.warn, fontWeight: 600 }}>À mettre à jour en {EXT_ATTENDUE}</span> sur l'ordinateur où elle est installée (Paramètres → État des connexions){manque.length ? <> : celle-ci ne sait pas encore {listeFr(manque)}.</> : '.'}</> : null}</>
+                {retard ? <> <span data-ext-a-jour={EXT_ATTENDUE} style={{ color: C.warn, fontWeight: 600 }}>{tr('rt.cap.maj', { v: EXT_ATTENDUE })}</span>
+                  <Pourquoi>{tr('rt.cap.ou')}{manque.length ? ' ' + tr('rt.cap.manque', { liste: listeDansLaLangue(manque) }) : ''}</Pourquoi></> : null}</>
               ); })()}
           </div>); })()}
         </div>
@@ -37229,7 +37303,7 @@ export { oublierReglageMontage };   // (11 nov., intégration) la lecture gardé
 // // (11 nov., robustesse) la synchro de l'inventaire relie par identité
 // // (16 nov., lot tampons-parametres)
 export { poserPresentation, usePresentation };
-export { lireAchatsImportes, lireAchatsTiersRelies, lireSuiviTiers, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, ecrireAchatsImportes, signalerDemandeSite, annoncerFicheAPublier, sortieCaseStock, texteAvecDescentes, pushNotif, ANNONCES_RETIREES, AUTH_REDIRECT, RECHERCHE_OUVERTURE, BUILD_ID, Badge, BrandMark, Btn, CE_QUE_VOIT_UN_MEMBRE, COL_H, COMPTA_DEFAUT, CadreFil, Card, CaseCgv, ChipsModeles, ChoixDepenses, ChoixPlanches, ComposeConv, DATE_LBC_OK, DEMANDE_ADRESSES, DEMANDE_DEPENSE, DEMANDE_LBC_CIBLE, DEMANDE_REGLAGE_SOUS, DEMANDE_SIGNALEMENTS, DEMANDE_STOCK_CASE, INVENTAIRE_FEUILLE, DICTEE_OK, DOCS_LEGAUX, EBAY_SKIN, EQUIPE_NON_INSTALLE_TXT, EbayCommande, FiltresVentes, GuideReglage, IMPR_MODES, IconeReglage, KpiVentes, LAYOUT, LBC_DESC_MAX, LBC_ETATS, LBC_PHOTOS_MAX, LBC_TITRE_MAX, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MOIS_COMPTA, MOIS_COURTS, NOM_PLAT_STOCK, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVc, PiedSansEnvoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, REGLAGE_PAS_LU, RapidesConv, RecapFrise, SEL_EBAY_ANNONCES, SUPABASE_KEY, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, URL_ITEM_EBAY, ZOOM_KEY, __vmrNotifier, _failedLocalSaves, _fichesEbayMemo, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _startOfDay, _syncInfo, aRetirerDeLbcEbay, aRetirerDeLbcVinted, actionEquipe, ageCourtVc, allerComptesEbay, annonceLbcALui, applyZoom, authSetPassword, authSignOut, avecRetour, beneficeDesJours, beneficeDuMoisPub, brouillonsParametres, caEbayPayees, casesCgvCochees, categorieLbcDe, centimesRecu, centsR, chargeAbonnement, cheminCatalogueVinted, chercherEntreprise, choisirVueEquipe, clePhotoLbc, clesAnnonceLbc, clesVenteStats, cloudPush, comptaChargesMois, compteEcarte, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, comptesStockEcartes, contexteSignalement, EcrireSupportFeuille, dansVueEbay, dateCourteVc, debutPeriode, decalerPeriode, delaiDemandeEmail, demanderQuestionRepub, descriptionDeFaits, descriptionEbayPropre, descriptionLbcDe, doublesVenteEbay, ebayTitre, echeancesAbonnement, ecouterFenetreCsp, ecrireAchatsMasques, ecrireLigneAccompagnement, estRelaisApple, etatEnClair, eurEbay, extEnRetard, fetchHarvestOrders, fetchProInvoices, fetchVintedAccounts, fichesPourEbay, fmtDate, ilYaBr, ilYaCourt, imprimanteChoisie, jumellesParPhoto, lbcDescription, lbcEuro, lbcSortieDe, lbcTitre, lectureEcriteLbc, libellePeriodeCa, lienEbay, lignesRecu, lireAbonnement, lireAchatsLies, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDressings, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireLignesEnLigne, lireModelesRanges, lirePreuvesVenteVinted, lireReglage, lireReglageMontage, lireVentesVestiaire, logoFacture, makeChallenge, makeVerifier, mapMailError, erreurAuthLisible, marquerEbay, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, nomAppareil, numerosDejaVendus, numerosVendusEbay, numerosVendusVc, onSyncChange, ouVenduesTexte, ouvrirRecherchePhoto, ouvrirStripe, placeDansMeubles, poserReglesStreamEnAttente, poserRepubVivant, poserStream, prixLisible, providerEnabled, questionRepubOk, readZoom, rechercheParNumero, recuAvecADater, refLbcPresente, regleEngage, reglesEngagees, repondreSansDepenses, reponsesRapidesPartagees, retraitsEbayAutoPermis, seuilTropBas, signalerComptesEbay, signalerVc, siteCompteEbayTexte, skuEbayDe, sondeLectureSansCompte, texteCentimesRecu, textePerime, texteReglesQuiRestent, tod, typeBordereau, typeCompteEbayTexte, typeCompteVinted, uid, uidsLies, useBeneficeCalcul, useCompteLbcOuvert, useCompteVcOuvert, useComptesAutresSites, useComptesExclus, useEbayPaires, useRegimeFiscal, useReglesStream, useSecondesRestantes, useStream, useVentesCoque, useVentesVestiaire, useMotsArticle, useExemplesVendeur, poserProfilVendeur, proprioTri, valideAnnonceLbc, vcSetter, verifierAvantPublication, vmrAuthEtat, writeSession, xmlEsc, ymCompta, ymCourant, zoneEtiquette, masquerPourEnvoi, oauthStart, dejaEnLigneEbay, dejaEnLigneLbc, DEMANDE_RETOUR_EBAY, seDeconnecter, ecrireCopieLocale, verifierMessageAvantEnvoi, demanderActionAnnonces, confirmerOffresAuto };
+export { lireAchatsImportes, lireAchatsTiersRelies, lireSuiviTiers, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, ecrireAchatsImportes, signalerDemandeSite, annoncerFicheAPublier, sortieCaseStock, texteAvecDescentes, pushNotif, ANNONCES_RETIREES, AUTH_REDIRECT, RECHERCHE_OUVERTURE, BUILD_ID, Badge, BrandMark, Btn, CE_QUE_VOIT_UN_MEMBRE, COL_H, COMPTA_DEFAUT, CadreFil, Card, CaseCgv, ChipsModeles, ChoixDepenses, ChoixPlanches, ComposeConv, DATE_LBC_OK, DEMANDE_ADRESSES, DEMANDE_DEPENSE, DEMANDE_LBC_CIBLE, DEMANDE_REGLAGE_SOUS, DEMANDE_SIGNALEMENTS, DEMANDE_STOCK_CASE, INVENTAIRE_FEUILLE, DICTEE_OK, DOCS_LEGAUX, EBAY_SKIN, EQUIPE_NON_INSTALLE_TXT, EbayCommande, FiltresVentes, GuideReglage, IMPR_MODES, IconeReglage, KpiVentes, LAYOUT, LBC_DESC_MAX, LBC_ETATS, LBC_PHOTOS_MAX, LBC_TITRE_MAX, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MOIS_COMPTA, MOIS_COURTS, NOM_PLAT_STOCK, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVc, PiedSansEnvoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, REGLAGE_PAS_LU, RapidesConv, RecapFrise, SEL_EBAY_ANNONCES, SUPABASE_KEY, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, URL_ITEM_EBAY, ZOOM_KEY, __vmrNotifier, _failedLocalSaves, _fichesEbayMemo, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _startOfDay, _syncInfo, aRetirerDeLbcEbay, aRetirerDeLbcVinted, actionEquipe, ageCourtVc, allerComptesEbay, annonceLbcALui, applyZoom, authSetPassword, authSignOut, avecRetour, beneficeDesJours, beneficeDuMoisPub, brouillonsParametres, caEbayPayees, casesCgvCochees, categorieLbcDe, centimesRecu, centsR, chargeAbonnement, cheminCatalogueVinted, chercherEntreprise, choisirVueEquipe, clePhotoLbc, clesAnnonceLbc, clesVenteStats, cloudPush, comptaChargesMois, compteEcarte, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, comptesStockEcartes, contexteSignalement, EcrireSupportFeuille, dansVueEbay, dateCourteVc, debutPeriode, decalerPeriode, delaiDemandeEmail, demanderQuestionRepub, descriptionDeFaits, descriptionEbayPropre, descriptionLbcDe, doublesVenteEbay, ebayTitre, echeancesAbonnement, ecouterFenetreCsp, ecrireAchatsMasques, ecrireLigneAccompagnement, estRelaisApple, etatEnClair, eurEbay, extEnRetard, fetchHarvestOrders, fetchProInvoices, fetchVintedAccounts, fichesPourEbay, fmtDate, ilYaBr, ilYaCourt, imprimanteChoisie, jumellesParPhoto, lbcDescription, lbcEuro, lbcSortieDe, lbcTitre, lectureEcriteLbc, libellePeriodeCa, lienEbay, lignesRecu, lireAbonnement, lireAchatsLies, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDressings, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireLignesEnLigne, lireModelesRanges, lirePreuvesVenteVinted, lireReglage, lireReglageMontage, lireVentesVestiaire, logoFacture, makeChallenge, makeVerifier, mapMailError, erreurAuthLisible, marquerEbay, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, nomAppareil, numerosDejaVendus, numerosVendusEbay, numerosVendusVc, onSyncChange, ouVenduesTexte, ouvrirRecherchePhoto, ouvrirStripe, placeDansMeubles, poserReglesStreamEnAttente, poserRepubVivant, poserStream, prixLisible, providerEnabled, questionRepubOk, readZoom, rechercheParNumero, recuAvecADater, refLbcPresente, regleEngage, reglesEngagees, repondreSansDepenses, reponsesRapidesPartagees, retraitsEbayAutoPermis, seuilTropBas, signalerComptesEbay, signalerVc, siteCompteEbayTexte, skuEbayDe, sondeLectureSansCompte, texteCentimesRecu, textePerime, texteReglesQuiRestent, tod, typeBordereau, typeCompteEbayTexte, typeCompteVinted, uid, uidsLies, useBeneficeCalcul, useCompteLbcOuvert, useCompteVcOuvert, useComptesAutresSites, useComptesExclus, useEbayPaires, useRegimeFiscal, useReglesStream, useSecondesRestantes, useStream, useVentesCoque, useVentesVestiaire, useMotsArticle, useExemplesVendeur, poserProfilVendeur, proprioTri, valideAnnonceLbc, vcSetter, verifierAvantPublication, vmrAuthEtat, writeSession, xmlEsc, ymCompta, ymCourant, zoneEtiquette, masquerPourEnvoi, oauthStart, dejaEnLigneEbay, dejaEnLigneLbc, DEMANDE_RETOUR_EBAY, seDeconnecter, ecrireCopieLocale, verifierMessageAvantEnvoi, demanderActionAnnonces, confirmerOffresAuto, regimesFiscaux, nomFournisseurOAuth, reponsesParDefaut };
 export { useReceptionEmails };   // (2 déc., budget-demarrage) lu par ecrans/ReglagesPanneaux.jsx (Vérifier l'installation)
 export { BienDemarrerApp, CarteParrainageApp, QuestionAvisApp, MonAvisApp, AvisProprioApp };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { RepriseAppareil };   // (22 nov., choix n° 23) lu par ecrans/Comptabilite.jsx (Aujourd'hui)

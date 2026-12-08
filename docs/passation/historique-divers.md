@@ -2943,9 +2943,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Déplacé tel quel de CLAUDE.md §9 (7 déc., train de mise en ligne, pour rester sous 60 Ko)
 - **7 déc. · Ext. 5.565.0 = train #1675** : pause favoris sur 429/403 (#1622), versement Vestiaire (#1601), achats d'un autre outil (#1635, éteint) · `2026-12-03-train-extension.md` · geste : installer 5.565.0.
-- **7 déc. · Ventes : l'instantané à part est retiré** (photo de Julien : chiffres chevauchés, carte qui débordait) ; la copie de l'écran ou le chargement ordinaire · `historique-interface-stock.md` · geste : aucun.
-- **7 déc. · Vestiaire J'aime : aucun envoi n'était jamais parti** (jeton en objet), ext. 5.562.0 · `historique-vestiaire.md` · geste : installer 5.562.0.
-- **7 déc. · Favoris Vinted : extension < 5.561 refusée par le serveur** (rien ne part ; `audit-favoris-version-min`) · `historique-favoris-messages.md` · geste : 5.561 dans chaque profil.
 
 ### Déplacé tel quel de CLAUDE.md §9 (7 déc., ventes et achats par la boîte, pour rester sous 60 Ko)
 - **7 déc. · Tout supprimer un compte Vinted** : deux temps, nom tapé, copie avant ; N° et compta gardés · `2026-12-01-compte-tout-supprimer.md`.
@@ -2958,8 +2955,3 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Déplacé tel quel de CLAUDE.md §9 (7 déc., train de mise en ligne, pour rester sous 60 Ko)
 - **7 déc. · Ventes et achats lus par la boîte, comme Vintex, ext. 5.570.0** (boîte → détail ; état = code machine, inconnu jamais deviné) · `2026-12-07-ventes-achats-vintex.md` · geste : installer 5.570.0.
-- **7 déc. · Favoris COMME VINTEX, ext. 5.568.0** (« tout comme Vintex, juste le délai aléatoire » ; remplace l'onglet épinglé et les 8–20 s) : SON onglet adopté, suite et écarts de Vintex, refus 403 noté · `historique-favoris-messages.md` · geste : installer 5.568.0.
-
-### Déplacé tel quel de CLAUDE.md §9 (7 déc., ventes à envoyer, pour rester sous 60 Ko)
-- **7 déc. · Éditer les annonces comme Vintex, ext. 5.575.0** : titre, description, prix, taille, en place par les requêtes de la page · `2026-12-07-modifier-annonce-vintex.md` · geste : installer 5.569.0.
-- **7 déc. · Annonces disparues → Republiée ?** (suggestion, relié seulement sur son Oui) · PR #1847 · geste : aucun.

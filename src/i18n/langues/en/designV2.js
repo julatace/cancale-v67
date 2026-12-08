@@ -428,6 +428,8 @@ export default {
   "retraits.p.consigne": "locker",
   "retraits.p.comptoir": "counter",
   "retraits.p.pointRelais": "Pickup point",
+  "retraits.tri.pointInconnu": "Unknown pickup point",
+  "retraits.tri.transpInconnu": "Carrier not stated",
   "retraits.p.echAuj": "last day today",
   "retraits.p.echDemain": "last day tomorrow",
   "retraits.p.echAvant": "by {date}",

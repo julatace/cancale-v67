@@ -428,6 +428,8 @@ export default {
   "retraits.p.consigne": "locker",
   "retraits.p.comptoir": "banco",
   "retraits.p.pointRelais": "Punto di ritiro",
+  "retraits.tri.pointInconnu": "Punto di ritiro sconosciuto",
+  "retraits.tri.transpInconnu": "Corriere non indicato",
   "retraits.p.echAuj": "ultimo giorno oggi",
   "retraits.p.echDemain": "ultimo giorno domani",
   "retraits.p.echAvant": "entro il {date}",

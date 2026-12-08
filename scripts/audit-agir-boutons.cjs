@@ -25,7 +25,7 @@ const SRC = process.env.AGIR_SRC || path.join(RACINE, 'src');
 
 // [nom, fichier, porte (texte exact qui éteint le bouton), remplacement qui RETIRE la porte (la mutation)]
 const BOUTONS = [
-  ['BoutonAgir (Répondre, offres, contre-offre, faire une offre, Vestiaire, eBay…)', 'agir/Agir.jsx', "onClick={v.ok ? onClick : undefined} attrs={a}", 'onClick={onClick} attrs={a}'],
+  ['BoutonAgir (Répondre, offres, contre-offre, faire une offre, Vestiaire, eBay…)', 'agir/Agir.jsx', "onClick={v.ok && !bloque ? onClick : undefined}", 'onClick={onClick}'],
   ['BoutonAgir : la ligne courte', 'agir/Agir.jsx', "raison={v.ok || decrit ? '' : <PasConnectee verdict={v}/>}", "raison={''}"],
   ['BoutonCibles (une sélection)', 'agir/Agir.jsx', "onClick={j.ok ? onClick : undefined} attrs={{ ...attrsPorte(j.verdict, site, geste)", 'onClick={onClick} attrs={{ ...attrsPorte({ ok: true }, site, geste)'],
   ['Composer « Répondre »', 'agir/Agir.jsx', "if (!v.ok) return (\n    <div className=\"vrm-agir-composer vrm-mp-compose vrm-mp-compose-ro\"", "if (false) return (\n    <div className=\"vrm-agir-composer vrm-mp-compose vrm-mp-compose-ro\""],
