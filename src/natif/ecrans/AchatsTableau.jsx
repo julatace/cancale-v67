@@ -222,7 +222,7 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
     return { ...l, statut, statutLibelle: court, statutTitre: plein && plein !== court ? plein : '',
       // (2 déc.) Sous le titre, comme Kops : le prix payé, le vendeur (lu), le compte.
       // (3 déc., lot import-achats-csv) un achat venu d'un fichier importé le dit, discrètement, au bout de la ligne.
-      sous: [l.prix || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', l.compte || '', l.importe ? tr('aic.pastille') : '', l.via === 'kops' ? tr('kops.pastille') : ''].filter(Boolean).join(' · '),
+      sous: [l.prix || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', l.compte || '', l.importe ? tr('aic.pastille') : '', l.via === 'kops' ? tr('kops.pastille') : l.via === 'vtools' ? tr('vtools.pastille') : ''].filter(Boolean).join(' · '),
       delai: statut === 'retirer' ? delaiRetrait({ limite: l.limite || '', arriveeMs: l.arriveeMs || null, transporteur: (l.transporteur && l.transporteur.cle) || '' }, maintenant) : null,
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num : '', l.compte, l.transporteur && l.transporteur.nom, l.suivi && l.suivi.n, l.code, l.point && l.point.nom, l.point && l.point.adresse, l.champs && l.champs.vendeur, l.cle].filter(Boolean).join(' '),
       prixGrille: l.prix, attrs: { 'data-achat-tx': l.cle, 'data-achat-statut': statut, 'data-achat-onglet': l.onglet || 'averifier', 'data-achat-importe': l.importe ? '1' : undefined, 'data-achat-via': l.via || undefined } };

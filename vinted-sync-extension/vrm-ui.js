@@ -56,6 +56,17 @@
     tt_pc_fini: { fr: "Tout est lu", en: "Everything is read", es: "Todo leído", it: "Tutto letto", de: "Alles gelesen" },
     tt_pc_arrete: { fr: "Lecture arrêtée", en: "Reading stopped", es: "Lectura detenida", it: "Lettura fermata", de: "Lesen gestoppt" },
     tt_pc_note: { fr: "Lecture seule : rien acheté, rien envoyé, rien écrit.", en: "Read only: nothing bought, sent or written.", es: "Solo lectura: nada comprado, enviado ni escrito.", it: "Sola lettura: niente acquistato, inviato o scritto.", de: "Nur lesen: nichts gekauft, gesendet oder geschrieben." },
+    // 5.578 (`outilsuivi`) — le suivi de connexion d'un outil (Kops, VTools) : étapes vraies, jamais un minuteur.
+    tt_su_autorise: { fr: "Autorisation accordée", en: "Permission granted", es: "Permiso concedido", it: "Autorizzazione concessa", de: "Erlaubnis erteilt" },
+    tt_su_page: { fr: "Page lue", en: "Page read", es: "Página leída", it: "Pagina letta", de: "Seite gelesen" },
+    tt_su_comptes: { fr: "{n} compte(s) trouvé(s)", en: "{n} account(s) found", es: "{n} cuenta(s) encontrada(s)", it: "{n} account trovato/i", de: "{n} Konto/Konten gefunden" },
+    tt_su_achats: { fr: "{n} achat(s) lu(s)", en: "{n} purchase(s) read", es: "{n} compra(s) leída(s)", it: "{n} acquisto/i letto/i", de: "{n} Kauf/Käufe gelesen" },
+    tt_su_achats_sur: { fr: "{n}/{t} commandes ouvertes", en: "{n}/{t} orders opened", es: "{n}/{t} pedidos abiertos", it: "{n}/{t} ordini aperti", de: "{n}/{t} Bestellungen geöffnet" },
+    tt_su_fini: { fr: "Terminé", en: "Done", es: "Terminado", it: "Finito", de: "Fertig" },
+    tt_su_e_session: { fr: "Connecte l’extension à VRM", en: "Connect the extension to VRM", es: "Conecta la extensión a VRM", it: "Collega l’estensione a VRM", de: "Verbinde die Erweiterung mit VRM" },
+    tt_su_e_lecture: { fr: "VRM injoignable · réessai seul", en: "VRM unreachable · retrying", es: "VRM inaccesible · reintento", it: "VRM irraggiungibile · nuovo tentativo", de: "VRM nicht erreichbar · neuer Versuch" },
+    tt_su_e_onglet: { fr: "Onglet refusé · relance « Tout lire »", en: "Tab refused · start “Read everything” again", es: "Pestaña rechazada · vuelve a «Leer todo»", it: "Scheda rifiutata · riavvia «Leggi tutto»", de: "Tab abgelehnt · „Alles lesen“ neu starten" },
+    tt_su_e_chemins: { fr: "Menu pas trouvé · ouvre ses Achats", en: "Menu not found · open its Purchases", es: "Menú no encontrado · abre sus compras", it: "Menu non trovato · apri i suoi Acquisti", de: "Menü nicht gefunden · öffne dort die Käufe" },
     // 5.577 (7 déc., « ca doit etre automatique ») — le mode, la demande du droit, la lecture de fond, la déconnexion
     tt_pc_fond: { fr: "lit tes comptes d’achat · {l} commande(s) lue(s)", en: "is reading your buying accounts · {l} order(s) read", es: "lee tus cuentas de compra · {l} pedido(s) leído(s)", it: "legge i tuoi account di acquisto · {l} ordine/i letto/i", de: "liest deine Einkaufskonten · {l} Bestellung(en) gelesen" },
     tt_mode: { fr: "Lecture", en: "Reading", es: "Lectura", it: "Lettura", de: "Lesen" },

@@ -23,8 +23,10 @@ import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., branc
 import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
 import { lazySur } from '../chargementSur.js';
-import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers } from '../App.jsx';
+import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies } from '../App.jsx';
 import { KopsResume } from '../kops/KopsResume.jsx';   // (7 déc., ext. 5.577) « Kops : N comptes, N achats lus, N à relier »
+import { SuiviOutil } from '../kops/SuiviOutil.jsx';   // (7 déc., ext. 5.578 `outilsuivi`) le suivi de connexion de Kops et VTools
+import { OUTILS } from '../outilSuivi.js';
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
 import { MIROIR_N, selectAnnoncesVinted, annoncesVintedDe, selectVentesVinted, ventesVintedDe, annoncesLbcDe, annoncesVcDe, filsLbcDe, filsVcDe, filAutreDe, prixVoulu } from './miroir.js';
 import { nomCompteLie } from '../comptesLies.js';
@@ -545,8 +547,24 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     let vivant = true;
     lireLecteurKops().then((x) => { if (vivant) setLecteurKops(x); }, () => { if (vivant) setLecteurKops(null); });
     lireComptesTiers().then((c) => { if (vivant) setComptesTiers(Array.isArray(c) ? c : null); }, () => { if (vivant) setComptesTiers(null); });
-    lireLignesTiers().then((l) => { if (vivant) setResumeKops(resumeTiers(l)); }, () => { if (vivant) setResumeKops(null); });
+    lireLignesTiers().then((l) => { if (vivant) { setResumeKops(resumeTiers(l)); setResumesOutils(l == null ? null : { t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools') }); } }, () => { if (vivant) { setResumeKops(null); setResumesOutils(null); } });
     return () => { vivant = false; };
+  }, []);
+  // (7 déc., ext. 5.578 `outilsuivi`) Le SUIVI de connexion de chaque outil : la ligne de l'extension, relue toutes les 4 s
+  // tant que l'écran est ouvert (une petite ligne projetée) ; les e-mails reliés, relus avec les achats (60 s).
+  const [resumesOutils, setResumesOutils] = React.useState(undefined);
+  const [suiviOutils, setSuiviOutils] = React.useState(undefined);
+  const [liensOutils, setLiensOutils] = React.useState(undefined);
+  React.useEffect(() => {
+    let vivant = true, t = 0;
+    const tour = () => {
+      lireSuiviTiers().then((s) => { if (vivant) setSuiviOutils(s); }, () => { if (vivant) setSuiviOutils(null); });
+      lireLignesTiers({ frais: true }).then((l) => { if (vivant && l != null) setResumesOutils({ t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools') }); }, () => {});
+      t = setTimeout(tour, document.hidden ? 15000 : 4000);
+    };
+    tour();
+    lireAchatsTiersRelies().then((r) => { if (vivant) setLiensOutils(r ? r.liens : null); }, () => { if (vivant) setLiensOutils(null); });
+    return () => { vivant = false; clearTimeout(t); };
   }, []);
   const toutes = listeComptes({ vus: { vinted: vusVinted, leboncoin: listeDe('leboncoin'), vestiaire: listeDe('vestiaire'), ebay: listeDe('ebay') }, ajoutes: [...(Array.isArray(ajoutes) ? ajoutes : []), ...(Array.isArray(comptesTiers) ? comptesTiers : [])], masques });
   const nComptes = compteursComptes(toutes);
@@ -654,7 +672,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
               {fete ? <Coche joue taille={22} attrs={{ 'data-aj-coche': r.cle }}/> : null}
               {r.statut === 'connecte' && r.etat && !fete ? <Etiquette etat={r.etat}/> : <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/>}
               {hors ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="horsoffre">{tr('aj.e.horsoffre')}</span> : null}
-              {r.via === 'kops' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops">{tr('kops.pastille')}</span> : null}
+              {r.via === 'kops' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops">{tr('kops.pastille')}</span> : null}{r.via === 'vtools' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="vtools">{tr('vtools.pastille')}</span> : null}
             </span>;
             const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-via': r.via || undefined, 'data-aj-ajoute': r.ajoute ? '1' : '0', 'data-aj-fete': fete ? '1' : '0', 'data-aj-hors-offre': hors ? '1' : '0' };
             const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
@@ -675,6 +693,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p></Pourquoi>
       </Groupe>
 
+      {OUTILS.map((o) => <SuiviOutil key={o.code} outil={o} suivi={suiviOutils} resume={resumesOutils ? resumesOutils[o.code] : resumesOutils} liens={liensOutils} Icon={Icon} maintenant={maintenant}/>)}
       <KopsResume resume={resumeKops && Array.isArray(comptesTiers) ? { ...resumeKops, comptes: Math.max(resumeKops.comptes, comptesTiers.filter((e) => e.via === 'kops').length) } : resumeKops} lecteur={lecteurKops} Icon={Icon}/>
       <Groupe titre={tr('adist.groupe.ordis')} attrs={{ 'data-adist-groupe': 'ordis' }}>
         {ordis.niveau === 'lecture' ? <Rangee titre={tr('adist.ordi.lecture')}/>

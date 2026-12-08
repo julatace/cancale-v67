@@ -450,6 +450,10 @@ export function commandeDeRec(rec) {
   if (rec.via) { o._via = rec.via; o._acc.via = rec.via; }
   if (ek && ek.etat) { o._etatKops = ek.etat; o._etatSource = ek.source; if (ek.etat === 'inconnu') o._etatBrut = ek.brut; if (rec.etatLuLe) o._etatLuLe = rec.etatLuLe; }
   if (rec.depasse) o._depasse = true;
+  // (7 déc., ext. 5.578) Les e-mails reliés par identité (src/achatsTiersEmails.js) : leurs lignes, le reçu de Vinted, le remboursement.
+  if (Array.isArray(rec.emails) && rec.emails.length) o._emails = rec.emails.slice(0, 12);
+  if (rec.recuVinted) o._recuVinted = rec.recuVinted;
+  if (rec.rembourse) { o._rembourse = true; if (Number.isSafeInteger(rec.rembourseC)) o._rembourseC = rec.rembourseC; }
   if (rec.montantIncertain) {
     // Un montant incertain (nombre entier, devise pas dite, prix lu à l'écran) est MONTRÉ, jamais posé comme prix d'achat.
     o._montantIncertain = true; o._fraisImportesC = null;

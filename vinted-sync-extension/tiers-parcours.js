@@ -21,6 +21,10 @@
 //  ajouter, supprimer, actualiser, exporter, envoyer, accepter, refuser, gérer, groupe, paramètres, enregistrer…) est
 //  REFUSÉ ; un élément sans nom lisible (icône seule : poubelle, ↻) n'est JAMAIS cliqué ; un lien hors de l'outil non plus.
 //  Preuve : scripts/audit-kops-capte.cjs (fausse page de l'outil).
+//  5.578 (`vtoolscapte`) : un outil dont les pages n'ont jamais été vues (VTools, v-tools.com) commence par l'étape
+//  « découvrir » : AUCUN clic — les liens de SON menu (nav, aside, header, [role=navigation|menu]), de la même origine,
+//  dont le NOM ou le chemin dit achats / commandes / suivi / colis (⇒ « achats ») ou comptes (⇒ « comptes ») et aucun mot
+//  d'action, sont envoyés au fond, qui les revérifie et en fait les étapes suivantes. Preuve : scripts/audit-vtools-capte.cjs.
 // ══════════════════════════════════════════════════════════════════════════════
 (() => {
   'use strict';
@@ -201,6 +205,8 @@
     if (reprise && pageI < reprise.page) return;
     const depuis = reprise && pageI === reprise.page ? reprise.ligne : 0;
     const n = Math.min(rangees().length, 500);
+    // 5.578 : combien de commandes cette page MONTRE (le « sur N » du suivi), une fois par page.
+    if (!(reprise && pageI === reprise.page && depuis > 0)) await demander('avance', { onglet: ongletI, page: pageI, ligne: depuis, vus: n });
     for (let i = depuis; i < n && !arret; i++) {
       const r = rangees()[i]; if (!r) break;
       const texte = String(r.textContent || '');
@@ -231,9 +237,41 @@
       await demander('avance', { onglet: ongletI, page: pageI, ligne: i + 1 });
     }
   }
+  // ── 5.578 : DÉCOUVRIR les pages d'un outil jamais vu (aucun clic, des liens LUS) ─────────────────────────────────
+  const MOT_ACHATS = /achat|commande|purchas|order|suivi|colis|livraison|tracking|parcel|shipment/;
+  const MOT_COMPTES = /^(mes )?comptes?( vinted)?$|^(my )?(vinted )?accounts?$|comptes vinted|vinted accounts|multi.?comptes?|multi.?accounts?/;
+  const RE_CHEMIN_DECOUVERTE = /buy|achet|checkout|auto|setting|param|reglage|\/add|ajout|\/new|nouveau|export|delete|suppr|remove|logout|deconn|billing|abonnement|subscription|payment|paiement|admin|cop\b|sniper|bot/i;
+  function decouvrir() {
+    const out = []; const vus = new Set();
+    const liens = Array.from(document.querySelectorAll('nav a[href], aside a[href], header a[href], [role="navigation"] a[href], [role="menu"] a[href], [role="menubar"] a[href]')).slice(0, 200);
+    for (const a of liens) {
+      if (a.closest('[data-vrm-parcours]')) continue;
+      let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (_) { continue; }
+      if (u.origin !== location.origin) continue;
+      const chemin = u.pathname.replace(/\/+$/, '');
+      if (!chemin || chemin === '/' || RE_CHEMIN_DECOUVERTE.test(chemin) || vus.has(chemin)) continue;
+      const nom = nomDe(a);
+      if (!nom || INTERDIT.test(nom)) continue;
+      const p = norm(chemin.replace(/[\/_-]+/g, ' '));
+      const sorte = MOT_COMPTES.test(nom) || /(^| )(comptes?|accounts?)( |$)/.test(p) ? 'comptes' : MOT_ACHATS.test(nom) || MOT_ACHATS.test(p) ? 'achats' : '';
+      if (!sorte) continue;
+      vus.add(chemin); out.push({ chemin, sorte });
+    }
+    return out.slice(0, 12);
+  }
+
   async function parcourir(r) {
     const total = r.nEtapes || 3;
     poserVoile(T('tt_pc_marche', { e: (r.etape || 0) + 1, n: total, l: r.lus || 0 }), 'marche');
+    if (r.id === 'decouvrir') {
+      await attendre(auHasard());
+      if (!(await continuer())) return;
+      await demander('chemins', { chemins: decouvrir() });
+      const f = await demander('etapeFinie');
+      if (f && f.suite) location.assign(f.suite);
+      else if (f && f.etat === 'fini') { poserVoile(T('tt_pc_fini'), 'fini'); setTimeout(retirerVoile, 4000); }
+      return;
+    }
     // La bonne page : on y VA (adresse de l'outil), jamais par un clic dans un menu.
     if (location.pathname.replace(/\/+$/, '') !== r.chemin) { location.assign(location.origin + r.chemin); return; }
     await attendre(auHasard());

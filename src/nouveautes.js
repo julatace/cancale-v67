@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (7 déc., ext. 5.578 vtoolscapte / outilsuivi) docs/passation/2026-12-07-vtools-mails-recus.md : VTools comme Kops, achats reliés aux e-mails.
+  { id: 'vtools-mails-recus', date: '2026-12-07', titre: 'VTools relié, achats reliés aux e-mails', phrase: 'Suivi de connexion animé et reçu VRM pour chaque achat.', tab: 'adistance', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.577 — « ca doit etre automatique », « si email pour dire quoi est relier a quoi », « que tout soit parfait »)
   // (7 déc., « fait une intermediaire ») la petite « VRM Kops » : docs/passation/2026-12-07-kops-tout-capter.md
   { id: 'kops-petite', date: '2026-12-07', titre: 'La petite extension VRM Kops', phrase: 'Elle lit Kops ; si elle s’arrête, l’extension VRM prend le relais.', tab: 'achats', pour: 'tous', mode: 'tous' },

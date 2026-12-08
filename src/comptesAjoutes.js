@@ -186,7 +186,7 @@ export function listeComptes({ vus = {}, ajoutes = [], masques = null } = {}) {
     const x = entreeAjout(e); if (!x || cache(x.site, x.id)) continue;
     // (7 déc., ext. 5.577) un compte lu sur l'outil de ses comptes d'achat : « via Kops », un compte d'ACHAT ; l'étiquette
     // seulement — il rejoint un compte vu par l'extension par le MÊME identifiant, jamais par le pseudo.
-    const via = e && (e.via === 'kops' || e.via === 'outil') ? e.via : null;
+    const via = e && (e.via === 'kops' || e.via === 'vtools' || e.via === 'outil') ? e.via : null;   // (5.578) + « via VTools »
     if (x.id != null) {
       const deja = index.get(`${x.site}:id:${x.id}`);
       if (deja) { if (via) deja.via = deja.via || via; else deja.ajoute = true; deja.lien = deja.lien || x.lien; deja.at = deja.at || x.at; if (!deja.nom && x.pseudo) deja.nom = x.pseudo; continue; }

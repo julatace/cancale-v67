@@ -247,12 +247,13 @@ const MUTATIONS = [
   ['paquet : un remplaçant oublié', 'scripts/extension-kops/kops-fond.js', 'async function compteVintedIci() { return null; }\n', ''],
   ['tour : pas de priorité à la petite', 'vinted-sync-extension/background.js', "  if (!frais || (moi.qui === 'petite' && h.qui === 'grande')) {", '  if (!frais) {'],
   ['tour : n’expire jamais', 'vinted-sync-extension/background.js', 'const TIERS_TOUR_MS = 4 * 60 * 1000;', 'const TIERS_TOUR_MS = 4 * 60 * 1000 * 1e6;'],
-  ['tour : la ligne pas relue au changement', 'vinted-sync-extension/background.js', 'for (const k of Object.keys(tout)) if (tout[k] && typeof tout[k] === \'object\') tout[k].base = false;', ''],
-  ['tour : la capture sans le tour (les deux gardes)', 'vinted-sync-extension/background.js', [["  if (!(await tiersJeLis())) return { ok: true, tais: true, code: 'autre-lit' };", ''], ["  if (!(tourIci && tourIci.lis)) { o.base = false;", "  if (false) { o.base = false;"]]],
+  // (5.578, vtools-mails-recus) un tour PAR OUTIL : les gardes prennent l'outil (`code`) — ancres suivies, mêmes mutations.
+  ['tour : la ligne pas relue au changement', 'vinted-sync-extension/background.js', 'for (const k of Object.keys(tout)) if (k === code && tout[k] && typeof tout[k] === \'object\') tout[k].base = false;', ''],
+  ['tour : la capture sans le tour (les deux gardes)', 'vinted-sync-extension/background.js', [["  if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };", ''], ["  if (!(tourIci && tourIci.lis)) { o.base = false;", "  if (false) { o.base = false;"]]],
   ['tour : éteinte garde le tour', 'vinted-sync-extension/background.js', '    if (moiTiens && frais) return { ecrire: true, lis: false, data: { ...base, tenant: { ...h, bat: 0, rendu: t }, point: tiersPointDe(null) } };', ''],
-  ['tour : le point pas repris', 'vinted-sync-extension/background.js', "      try { await tiersLancer({ point: dec.point, actif: false, fermer: true, auto: 'secours' }); } catch (_) {}", ''],
+  ['tour : le point pas repris', 'vinted-sync-extension/background.js', "      try { await tiersLancer({ point: { ...dec.point, code }, actif: false, fermer: true, auto: 'secours' }); } catch (_) {}", ''],
   ['tour : le secours pas dit', 'vinted-sync-extension/background.js', "  const secours = moi.qui === 'grande' && petiteVue > t - TIERS_PETITE_VUE_MS;", '  const secours = false;'],
-  ['tour : la visite sans le tour', 'vinted-sync-extension/background.js', "    if (!(await tiersJeLis())) return { ok: true, go: false, code: 'autre-lit', tais: true };", ''],
+  ['tour : la visite sans le tour', 'vinted-sync-extension/background.js', "    if (!(await tiersJeLis(codeVisite))) return { ok: true, go: false, code: 'autre-lit', tais: true };", ''],
   ['tour : écrit sans revérifier le tour', 'vinted-sync-extension/background.js', "  if (!(tourIci && tourIci.lis)) { o.base = false;", "  if (false) { o.base = false;"],
   ['app : tour éternel', 'src/kopsCapte.js', '  const lit = !!qui && bat > maintenant - TOUR_KOPS_MS && bat <= maintenant + 60000;', '  const lit = !!qui;'],
 ];
