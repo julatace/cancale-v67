@@ -33,6 +33,17 @@ function base(cas) {
     if (k < garder) { r.data.lieu = LIEU; if (cas === 'depasse' && k === 1) r.data.limite = new Date(Date.now() - 2 * 86400000).toISOString(); k++; }
     else { r.data.status = 'delivered'; r.data.statusLabel = 'Livré / retiré'; r.data.subject = r.data.subject.replace('est disponible', 'a été retiré'); }
   }
+  if (cas === 'un') {
+    // (8 déc. — Julien : « mets aussi les annulés avec ceux qui n'ont pas été récupérés ») Trois achats INVENTÉS aux formes mesurées :
+    // deux colis pas retirés repartis chez le vendeur (statut Vinted « non réclamée - Retournée »), dont un au prix PAS LU ; une
+    // commande annulée. Tous trois dans « Annulés et retours », aucun dans À retirer ni En route ; le total dit « au moins ».
+    const ach = b.rows.find((r) => /_orders_purchased$/.test(r.id)).data.payload.my_orders;
+    const NR = "Commande non réclamée - Retournée à l'expéditeur.rice", d = (j) => new Date(Date.now() - j * 864e5).toISOString();
+    Object.assign(ach[3], { status: NR, title: 'Exemple retour banc', price: { amount: '31.0', currency_code: 'EUR' }, date: d(9) });
+    Object.assign(ach[5], { status: NR, title: 'Exemple retour sans prix banc', price: null, date: d(8) });
+    Object.assign(ach[6], { status: 'Commande annulée', title: 'Exemple annulé banc', price: { amount: '24.0', currency_code: 'EUR' }, date: d(2) });
+    b.arTx = { retour: String(ach[3].transaction_id), sansPrix: String(ach[5].transaction_id), annule: String(ach[6].transaction_id) };
+  }
   if (cas === 'sites') {
     // (4 déc. soir, A2 — règle 11) Deux achats Leboncoin INVENTÉS (forme rangée par l'extension : `lbc_ventes.data.ventes`, objet
     // indexé, `isSeller: false` = un achat) : un expédié (« en route »), un finalisé. Le premier porte le MÊME titre qu'un achat
@@ -163,6 +174,28 @@ function base(cas) {
       }
       const pager = await pg.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.getClientRects().length && /affichés sur/.test(b.textContent) && !b.closest('[data-av]')).length);
       J.dit(nom, 'V11 sous la vitrine, aucun « Voir plus — N affichés sur M » de l’ancienne liste', pager === 0, String(pager));
+      if (cas === 'un' && bb.arTx) {
+        // AR (8 déc.) « Annulés et retours » : les repartis ET l'annulé dans le bloc, par SON n° ; aucun dans À retirer ni En route ;
+        // le prix pas lu ⇒ « au moins » ; téléphone : sous la liste ; ordinateur : la première carte de droite.
+        const ar = await pg.evaluate((T) => {
+          const b = document.querySelector('[data-ar]');
+          const l = (tx) => { const e = b && b.querySelector(`[data-ar-tx="${tx}"]`); return e && e.getClientRects().length ? e.getAttribute('data-ar-sorte') + ':' + e.getAttribute('data-ar-etat') : ''; };
+          const ailleurs = Object.values(T).filter((tx) => document.querySelector(`[data-av] [data-av-rangee-tx="${tx}"], [data-av] [data-av-tuile="${tx}"]`));
+          const droite = document.querySelector('.av3-droite'), bas = document.querySelector('.av3-bas');
+          return { ici: !!b, retour: l(T.retour), sansPrix: l(T.sansPrix), annule: l(T.annule), ailleurs, auMoins: b ? b.getAttribute('data-ar-au-moins') : '',
+            texte: (document.querySelector('[data-ar-a-revenir]') || {}).textContent || '', eur: b ? b.getAttribute('data-ar-eur') : '',
+            place: droite ? (droite.firstElementChild === b ? 'droite-1re' : 'droite-ailleurs') : bas && bas.contains(b) ? 'bas' : 'ailleurs',
+            carteArgent: !!document.querySelector('[data-rv-court], [data-retours-anciens]') };
+        }, bb.arTx);
+        J.dit(nom, 'AR1 le reparti, le reparti sans prix et l’annulé sont dans « Annulés et retours », chacun SA sorte', ar.ici && /^retour:/.test(ar.retour) && /^retour:/.test(ar.sansPrix) && ar.annule === 'annule:rembourse', JSON.stringify(ar));
+        await pg.locator('[data-av-pastille="route"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
+        const enRoute = await pg.evaluate((T) => ({ n: document.querySelectorAll('[data-av] [data-av-tuile]').length, l: Object.values(T).filter((tx) => document.querySelector(`[data-av] [data-av-tuile="${tx}"]`)) }), bb.arTx);
+        await pg.locator('[data-av-pastille="retirer"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
+        J.dit(nom, 'AR2 aucun n’est dans À retirer ni dans En route (la liste En route ouverte)', ar.ailleurs.length === 0 && enRoute.n > 0 && enRoute.l.length === 0, JSON.stringify({ a: ar.ailleurs, r: enRoute }));
+        J.dit(nom, 'AR3 un prix pas lu ⇒ « au moins … à revenir » (31 € sus)', ar.auMoins === '1' && ar.eur === '3100' && /au moins/.test(ar.texte), JSON.stringify({ a: ar.auMoins, e: ar.eur, t: ar.texte }));
+        J.dit(nom, 'AR4 à sa place (téléphone : sous la liste ; ordinateur : 1re carte de droite), plus de carte « Argent à revenir » ni de lien des remboursés', ar.place === (/ordi/.test(vue) ? 'droite-1re' : 'bas') && !ar.carteArgent, JSON.stringify({ p: ar.place, c: ar.carteArgent }));
+        if (SHOTS) { await pg.evaluate(() => { const b = document.querySelector('[data-ar]'); if (b) b.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-annules-retours.png`) }); }
+      }
       if (cas === 'un') {
         // V12 (5 déc.) Calculette et Relier : au téléphone dans le « ⋯ » (un toucher ouvre CHACUN), à l'ordinateur sur la ligne du
         // titre et PAS en double dans le « ⋯ ».

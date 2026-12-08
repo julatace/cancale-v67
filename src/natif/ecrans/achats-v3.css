@@ -178,3 +178,38 @@
   :root body [data-achats-barre-fin] > .n-fsc { padding-inline: 0 !important; }
 }
 }
+
+@layer vrm-v3 {
+/* (8 déc. — Julien : « mets aussi les annulés avec ceux qui n'ont pas été récupérés ») « Annulés et retours » : un en-tête de groupe
+   (titre, nombre, « X € à revenir », « ? »), puis les rangées sur leur surface. Au téléphone sous la liste ; à l'ordinateur la
+   première carte de droite (les rangées à plat dans la carte, aucune surface dans une surface). */
+:root body .av3-ar { margin: 0 !important; }
+:root body .av3-ar-tete { display: flex !important; align-items: center !important; gap: 10px !important; min-height: 32px !important; margin: 0 16px 6px !important; padding: 0 0 0 4px !important; }
+:root body .av3-ar-textes { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 1px !important; }
+:root body .av3-ar-titre { display: flex !important; align-items: baseline !important; gap: 6px !important; min-width: 0 !important; margin: 0 !important; color: var(--n-v3-gris) !important; font: 600 15px/20px var(--n-police) !important; white-space: nowrap !important; }
+:root body .av3-ar-titre > span:first-child { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root body .av3-ar-n { flex: none !important; color: var(--n-v3-gris-2) !important; font-weight: 500 !important; font-variant-numeric: tabular-nums !important; }
+:root body .av3-ar-eur { color: var(--n-v3-encre) !important; overflow: hidden !important; text-overflow: ellipsis !important; font: 600 14px/18px var(--n-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+:root body button.av3-ar-q { appearance: none !important; -webkit-appearance: none !important; position: relative !important; flex: none !important; display: inline-grid !important; place-items: center !important;
+  width: 22px !important; height: 22px !important; min-width: 0 !important; min-height: 0 !important; margin: 0 4px 0 0 !important; padding: 0 !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important;
+  background: transparent !important; color: var(--n-v3-gris) !important; font: 600 12px/1 var(--n-police) !important; cursor: pointer !important; }
+:root body button.av3-ar-q::after { content: '' !important; position: absolute !important; inset: -11px !important; }
+:root body .av3-ar-pourquoi { margin: 0 20px 10px !important; color: var(--n-v3-gris) !important; font: 400 13px/18px var(--n-police) !important; }
+:root body .av3-ar-trace { display: inline-flex !important; align-items: center !important; gap: 6px !important; min-width: 0 !important; overflow: hidden !important; }
+:root body .av3-ar-trace > span:last-child { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root body .av3-ar-points { display: inline-flex !important; gap: 3px !important; flex: none !important; }
+:root body .av3-ar-points > i { width: 6px !important; height: 6px !important; border-radius: 999px !important; border: 1px solid var(--n-v3-gris-2) !important; box-sizing: border-box !important; }
+:root body .av3-ar-points > i[data-fait] { background: var(--n-v3-encre) !important; border-color: var(--n-v3-encre) !important; }
+:root body .av3-ar .av3-anciens { padding: 0 20px !important; }
+/* L'ordinateur : la carte de droite. */
+:root body .av3-ar.av3-ar-ordi { padding: 14px 0 6px !important; }
+:root body .av3-ar-ordi .av3-ar-tete { margin: 0 14px 4px 18px !important; padding: 0 !important; }
+:root body .av3-ar-ordi .av3-ar-titre { font: 600 13px/18px var(--n-police) !important; }
+:root body .av3-ar-ordi .n-v3-liste { margin: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+:root body .av3-ar-ordi .n-v3-ligne-corps { padding: 8px 18px !important; gap: 10px !important; }
+:root body .av3-ar-ordi .n-v3-vignette { width: 36px !important; height: 36px !important; border-radius: 9px !important; }
+:root body .av3-ar-ordi .n-v3-ligne + .n-v3-ligne::before { left: 64px !important; }
+:root body .av3-ar-ordi .n-v3-ligne-titre { font-size: 14px !important; line-height: 18px !important; }
+:root body .av3-ar-ordi .av3-ar-pourquoi { margin: 0 18px 8px !important; }
+:root body .av3-ar-ordi .av3-anciens { padding: 0 18px !important; min-height: 38px !important; }
+}

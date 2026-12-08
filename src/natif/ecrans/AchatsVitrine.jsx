@@ -62,9 +62,9 @@ function etatLigne(l, cat) {
 
 // mois : { libelle, montant (texte) | null, auMoins, n } — n : le nombre de paires du mois (null : pas su).
 // lignes : les lignes d'achat de l'écran (src/ecrans/Comptabilite.jsx, `lignesP`) ; aRelier : Set des n° de transaction « à relier ».
-// argent({ ordi }) : la carte « Argent à revenir » (src/natif/ecrans/ArgentARevenir.jsx `ArgentARevenirCourt`) ; rembourses : le lien
-// « N remboursés ou plus anciens › » (src/RetoursLitiges.jsx `RetoursAnciensLien`) — rendus par l'écran, posés ici à LEUR place.
-export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false, argent = null, rembourses = null }) {
+// argent({ ordi }) : le bloc « Annulés et retours » (src/natif/ecrans/AnnulesRetours.jsx, 8 déc. : il remplace la carte « Argent à
+// revenir » et le lien des remboursés) — rendu par l'écran, posé ici à SA place ; txHors : les n° de ses achats (ni à retirer ni en route).
+export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false, argent = null, rembourses = null, txHors = null }) {
   // L'écran Achats attend sa « carte » (src/App.jsx `ESSENTIELS_ECRAN.achats`) : c'était la carte de chiffres ; en vitrine, c'est la
   // ligne du mois. Sans ce signal, l'attente gardait la copie de l'écran par-dessus le titre (vu au banc achats-vitrine).
   useEssentiel('carte', mois ? true : undefined);
@@ -91,7 +91,10 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // (src/retraitsVue.js `grouperParPointTransporteur`, la même règle que la liste des points). Aucun colis écarté.
   const nomTransp = (k) => { try { return (aides && aides.nomTransporteur ? aides.nomTransporteur(k) : '') || ''; } catch (_) { return ''; } };
   const groupesPoints = points ? grouperParPointTransporteur(points, { nomTransporteur: nomTransp }) : [];
-  const aRetirer = points ? groupesPoints.flatMap((g) => { const parCle = new Map(colisVitrine(g.p, aides).map((c) => [c.x, c])); return g.colis.map((x) => parCle.get(x)).filter(Boolean); }) : [];
+  // (8 déc.) Un colis du bloc « Annulés et retours » (reparti chez le vendeur, ou SA commande annulée — par SON n°) n'est ni à retirer
+  // ni en route : il vit dans ce bloc seulement.
+  const hors = (tx) => !!(tx && txHors && txHors.has(String(tx)));
+  const aRetirer = points ? groupesPoints.flatMap((g) => { const parCle = new Map(colisVitrine(g.p, aides).map((c) => [c.x, c])); return g.colis.map((x) => parCle.get(x)).filter((c) => c && !hors(c.tx)); }) : [];
   const nRetirer = points ? aRetirer.filter((c) => c.compte).length : null;
   const txRetirer = new Set(aRetirer.filter((c) => c.tx).map((c) => c.tx));
   // (4 déc., Julien par le coordinateur) Proposés au retrait : les colis COMPTÉS seulement (`c.compte`). Un colis « à vérifier »
@@ -103,14 +106,14 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
     const out = [];
     for (const l of lignes || []) {
       const tx = String(l.cle);
-      if (txRetirer.has(tx)) continue;
+      if (txRetirer.has(tx) || hors(tx)) continue;
       const cat = l.statut === 'route' ? 'route' : l.statut === 'retirer' ? 'confirmer' : aRelier && aRelier.has(tx) ? 'relier' : 'autre';
       out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? l.champs.taille : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre,
         site: 'vinted', compte: l.compte || '', compteCle: l.compteCle || '' });
     }
     for (const t of autresSites || []) out.push({ ...t, ligne: null, taille: '' });
     return out;
-  }, [aRetirer.map((c) => c.cle + c.code).join(','), lignes, aRelier, autresSites]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aRetirer.map((c) => c.cle + c.code).join(','), lignes, aRelier, autresSites, txHors]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const duSite = (t) => voitSite(sitesC, t.site || 'vinted') && voitCompte(comptesC, t);
   const nRoute = tuiles.filter((t) => duSite(t) && (t.cat === 'route' || t.cat === 'confirmer')).length;

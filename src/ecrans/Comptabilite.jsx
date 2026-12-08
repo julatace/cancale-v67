@@ -307,7 +307,6 @@ import { litigesEtRetours } from '../litigesTousSites.js';   // (23 nov., lot li
 // feuille de style) : chargés quand un écran en montre un (rien pendant le chargement), plus au démarrage d'Aujourd'hui.
 const chargerRetours = () => import('../RetoursLitiges.jsx');
 const RetoursAchatBloc = aLaDemandeDiscret(() => chargerRetours().then((m) => ({ default: m.RetoursAchatBloc })));
-const RetoursAnciensLien = aLaDemandeDiscret(() => chargerRetours().then((m) => ({ default: m.RetoursAnciensLien })));   // (8 déc., Achats v3)
 const RetoursAImprimer = aLaDemandeDiscret(() => chargerRetours().then((m) => ({ default: m.RetoursAImprimer })));
 // (30 nov., lot facture-acheteur-pro-bouton) « Envoyer la facture » d'une vente d'un compte Pro, dans la fiche d'une vente de Ventes
 // (« À envoyer », « En route ») et dans la conversation de Messages — la MÊME cellule que « Terminées » (src/FactureAcheteur.jsx).
@@ -578,7 +577,9 @@ import MarqueSite from "../plateformes/Marque.jsx";
 // ⟦← App.jsx #110⟧
 import { etapesTrajet } from "../retraitTrajet.js";   // (20 nov.) la barre du trajet d'un colis à retirer, étapes LUES seulement
 import { ligneVente, ligneAchat, JOURS_PUB_TRANSP, clePubTransp, lignePubliee, ligneVenteLbc, ligneVenteVc, ligneVenteEbay, ligneAchatVc, ligneAchatLbc, listeSite, suivisPartages, memoTrajet, trajetDeMemo, memoArrivee, ligneNonRetire, CLE_PUB_NON_RETIRES } from "../statsTransporteurs.js";   // (21 nov., lot journee-stats) les colis par transporteur, publiés pour Statistiques
-import ArgentARevenir, { ArgentARevenirCourt } from '../natif/ecrans/ArgentARevenir.jsx';
+import ArgentARevenir from '../natif/ecrans/ArgentARevenir.jsx';
+import AnnulesRetours from '../natif/ecrans/AnnulesRetours.jsx';   // (8 déc., Achats v3)
+import { annulesEtRetours } from '../annulesRetours.js';
 import PointsRelais, { usePubAchats } from '../natif/ecrans/PointsRelais.jsx';
 import { transporteurAchat } from '../transporteurAchat.js';   // (1er déc., achats-suivi-complet) le transporteur de CHAQUE achat
 import { suiviRetourAchat, argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } from '../argentARevenir.js';
@@ -15421,6 +15422,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     return L;
   }, [buysBase, buys.items, buys.error, transpMap, rembAchatsParTx, pickupUnion, indexSuivisAchats]);
+  // (8 déc., Achats v3 — Julien : « mets aussi les annulés avec ceux qui n'ont pas été récupérés et qui sont retournés au vendeur »)
+  // « Annulés et retours » : les retours ci-dessus + les achats que LA règle du coût dit annulés (src/annulesRetours.js), par SON n°.
+  const annulesRetoursD = useMemo(() => {
+    if (buys.error) return undefined;
+    return annulesEtRetours({ retours: retoursArgent, achats: Array.isArray(buys.items) ? buysBase : null,
+      remb: (tx) => (rembAchatsParTx && typeof rembAchatsParTx.get === 'function' ? rembAchatsParTx.get(tx) || null : null), paye: montantCommandeLu });
+  }, [retoursArgent, buysBase, buys.items, buys.error, rembAchatsParTx]);
   // Le total publié pour Argent (sur cet appareil, de CE compte VRM) : nombres seulement, aucun titre ni n°.
   useEffect(() => {
     if (!(only === 'achats' || curSub === 'achats') || retoursArgent === undefined) return;
@@ -28337,8 +28345,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onRelier={() => ouvrirGlisser()} onCalculette={() => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }}
                 onAjouter={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }} onListe={() => poserVueAchats('tableau')}
                 onPoints={baseKO || achatsVidePur ? null : () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }}
-                argent={(o) => <ArgentARevenirCourt suivis={baseKO ? null : retoursArgent} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)}/>}
-                rembourses={<RetoursAnciensLien r={retoursAchatVus} onImprimer={imprimerRetourAchat} Photo={PhotoVinted}/>}/>;
+                txHors={annulesRetoursD && !baseKO ? new Set(annulesRetoursD.lignes.map((l) => l.tx)) : null}
+                argent={(o) => <AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)}/>}/>;
             }
             return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}
               onRafraichir={() => { try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} onOuvrir={ouvrirA} onCode={(l) => { if (l.tk) openQrView(l.tk); }} Icon={Icon}
