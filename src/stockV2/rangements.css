@@ -1,0 +1,88 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   LES RANGEMENTS (8 déc. 2026, lot stock-400) — la maquette validée (stock-400.png, gauche) et le rangement ouvert « B »
+   (cintres par dizaines). Jetons `--n-*` seulement ; aucun orange ; le rouge reste celui de DEUX paires sous un N°.
+   Chaque boîte qui reçoit une photo a sa taille AVANT la photo (aucun décalage quand elle arrive) ; les rangées du bas de
+   liste ne sont pas dessinées tant qu'elles sont loin (`content-visibility`, place gardée par `contain-intrinsic-size`).
+   ════════════════════════════════════════════════════════════════════════════ */
+@layer vrm-natif {
+  .s4-tuiles { margin: 0 0 10px; }
+  .s4-tuiles .n-tuiles-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .s4-tuiles .n-tuile-detail:empty, .s4-tuiles .n-tuile-detail { display: none; }
+
+  .s4-vues { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; flex-wrap: wrap; }
+  .s4-rond { appearance: none; margin: 0; padding: 0; width: 44px; height: 44px; border: 0; background: none; color: var(--n-encre); display: grid; place-items: center; border-radius: 50%; cursor: pointer; flex: none; }
+  .s4-rond > span { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--n-bord-controle, var(--n-trait)); }
+  .s4-rond[aria-pressed="true"] > span { background: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; }
+  .s4-rond:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+
+  .s4-liste { display: flex; flex-direction: column; background: var(--n-carte); border-radius: calc(var(--n-r-carte) + 6px); box-shadow: var(--n-ombre-carte, none); overflow: hidden; margin: 6px 0 12px; }
+  .s4-rangee { appearance: none; margin: 0; border: 0; background: none; color: var(--n-encre); font: inherit; text-align: left; cursor: pointer; width: 100%;
+    display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; position: relative; min-height: 44px;
+    content-visibility: auto; contain-intrinsic-size: auto 118px; }
+  .s4-rangee + .s4-rangee::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--n-trait); }
+  .s4-rangee:active { background: var(--n-appui, color-mix(in srgb, currentColor 8%, transparent)); }
+  .s4-rangee:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; }
+  .s4-rangee-corps { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .s4-rangee-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .s4-nom { font: var(--n-t-corps-fort); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .s4-piece { color: var(--n-encre-2); font-weight: 400; }
+  .s4-occ { font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; flex: none; }
+  .s4-plaque-ligne { display: flex; margin-top: 4px; min-height: 20px; align-items: center; }
+  .s4-vide { font: var(--n-t-second); color: var(--n-encre-3); }
+  .s4-bande { display: flex; gap: 4px; margin-top: 8px; align-items: center; height: 30px; }
+  .s4-vig { width: 30px; height: 30px; border-radius: 7px; overflow: hidden; flex: none; background: var(--n-squelette, var(--n-carte-2)); }
+  .s4-vig img, .s4-cintre-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .s4-sans { display: block; width: 100%; height: 100%; background: var(--n-gris-fond, var(--n-carte-2)); }
+  .s4-plus { font: var(--n-t-legende); color: var(--n-encre-2); margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .s4-barre { display: block; height: 3px; border-radius: 3px; margin-top: 8px; background: var(--n-trait); overflow: hidden; }
+  .s4-barre > i { display: block; height: 100%; border-radius: 3px; background: var(--n-encre-2); }
+  .s4-chevron { color: var(--n-encre-3); font-size: 20px; flex: none; }
+  .s4-ajout { justify-content: center; font: var(--n-t-corps-fort); color: var(--n-encre-2); content-visibility: visible; min-height: 52px; }
+
+  /* Le N° à réécrire : UNE ligne d'alerte */
+  .s4-alerte { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 6px 6px 14px; margin: 0 0 10px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--n-trait); color: var(--n-encre); }
+  .s4-alerte-ic { flex: none; display: grid; place-items: center; color: var(--n-encre-2); }
+  .s4-alerte-txt { flex: 1; min-width: 0; font: var(--n-t-corps); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .s4-lien { appearance: none; border: 0; background: none; margin: 0; padding: 0 12px; min-height: 44px; min-width: 44px; color: var(--n-encre-2); font: var(--n-t-second-fort, var(--n-t-second)); cursor: pointer; border-radius: 10px; }
+  .s4-lien:focus-visible { outline: 2px solid var(--n-accent); }
+
+  /* Le rangement ouvert (« B » : cintres par dizaines) */
+  .s4-ouvert { display: flex; flex-direction: column; }
+  .s4-retour { appearance: none; border: 0; background: none; margin: 0 0 0 -6px; padding: 0 6px; min-height: 44px; align-self: flex-start; color: var(--n-encre-2); font: var(--n-t-corps); cursor: pointer; }
+  .s4-ouvert-nom { margin: 0; font: var(--n-t-grand); color: var(--n-encre); }
+  .s4-ouvert-sous { margin: 4px 0 0; font: var(--n-t-second); color: var(--n-encre-2); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+  .s4-barre-ouvert { margin: 10px 0 4px; }
+  .s4-pilules { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 0; }
+  .s4-deplier { display: flex; justify-content: flex-end; margin: -2px 0 4px; }
+  .s4-deplier-b { appearance: none; border: 0; background: none; min-height: 44px; padding: 0 4px; color: var(--n-encre-2); font: var(--n-t-second-fort, var(--n-t-second)); cursor: pointer; }
+  .s4-paquet { background: var(--n-carte); border-radius: calc(var(--n-r-carte) + 6px); margin: 0 0 10px; box-shadow: var(--n-ombre-carte, none); }
+  .s4-paquet-tete { appearance: none; border: 0; background: none; margin: 0; width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--n-encre-2); font: var(--n-t-second); cursor: pointer; text-align: left; }
+  .s4-paquet-tete b { color: var(--n-encre); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .s4-paquet-titre { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .s4-paquet-n { font-variant-numeric: tabular-nums; }
+  .s4-paquet-chevron { display: grid; place-items: center; width: 20px; }
+  .s4-paquet-tete:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; border-radius: 14px; }
+  .s4-paquet-corps { padding: 0 12px 12px; }
+  .s4-tringle { display: block; height: 4px; border-radius: 4px; background: linear-gradient(var(--n-encre-3), var(--n-encre-2)); opacity: .7; }
+  .s4-cintres { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .s4-cintres.is-portant { margin-top: -1px; }
+  .s4-cintre { appearance: none; border: 0; background: none; margin: 0; padding: 0 0 2px; min-height: 44px; display: flex; flex-direction: column; align-items: center; color: var(--n-encre); cursor: pointer; font: inherit; }
+  .s4-crochet { width: 10px; height: 9px; border: 1.5px solid var(--n-encre-3); border-bottom: 0; border-radius: 6px 6px 0 0; flex: none; }
+  .s4-cintre-ph { width: 100%; aspect-ratio: 1; border-radius: 9px; overflow: hidden; display: block; background: var(--n-squelette, var(--n-carte-2)); }
+  .s4-cintre-vide { background: none; border: 1.5px dashed var(--n-encre-3); box-sizing: border-box; opacity: .7; }
+  .s4-cintre-n { margin-top: 4px; height: 20px; display: flex; align-items: center; }
+  .s4-cintre-lib { margin-top: 4px; height: 20px; display: flex; align-items: center; font: var(--n-t-legende); color: var(--n-encre-3); }
+  .s4-cintre[data-s4-etat="vendue"] .s4-cintre-ph { box-shadow: 0 0 0 2px var(--n-encre); }
+  .s4-cintre[data-s4-etat="doublon"] .s4-cintre-ph { box-shadow: 0 0 0 2px var(--n-doublon); }
+  .s4-cintre[data-vise] .s4-cintre-ph { box-shadow: 0 0 0 3px var(--n-accent); }
+  .s4-cintre:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 10px; }
+  @media (min-width: 700px) { .s4-cintres { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+
+  /* La Grille (l'étagère en photos) : un meuble loin de l'écran n'est pas dessiné (sa place gardée, mesurée une fois). */
+  .et-meuble { content-visibility: auto; contain-intrinsic-size: auto 420px; }
+}
+@layer vrm-natif {
+  .s4-pastille-hote { position: relative; display: inline-flex; }
+  .s4-pastille { position: absolute; top: 0; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--n-encre); color: var(--n-fond);
+    font: 700 10.5px/18px var(--n-police); text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; box-shadow: 0 0 0 2px var(--n-fond); }
+}

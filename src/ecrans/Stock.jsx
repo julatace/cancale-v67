@@ -26,7 +26,7 @@ import { attrsAvantSite, clicAvantSite, PaireAvantSiteHote } from '../paires/Pai
 import { montant } from '../format.js';
 import { ChiffreConseil } from '../Conseils.jsx';
 import { casesProposees, caseEnMots, caseLibreDans, premiereCaseLibre } from '../ouRanger.js';
-import { poseDansCase, choixPlaces, avecPlaces, placesCase } from '../caseCapacite.js';   // (1er déc., etagere-plusieurs) plusieurs articles dans une case
+import { poseDansCase, choixPlaces, avecPlaces, placesCase, caseHors as caseHorsC, caseAbsorbee as caseAbsorbeeC } from '../caseCapacite.js';   // (1er déc., etagere-plusieurs) plusieurs articles dans une case
 // (17 nov., lot stock-rangement) Le nouveau design (essai, `vrm_design_v2`) : le Stock « Ranger » en séance (src/stockV2/).
 import { useDesignV2 } from '../designV2/reglage.js';
 import StockV2 from '../stockV2/StockV2.jsx';
@@ -1755,7 +1755,27 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     nSansTout > 0 ? { k: 'sansnum', titre: tr('sr.etat.sansNum', { n: nSansTout }), geste: tr('sr.etat.sansNumGeste'), faire: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} } } : null,
     nMasq > 0 ? { k: 'masquees', titre: tr('sr.etat.masquees', { n: nMasq }), geste: tr('sr.etat.masqueesGeste') } : null,
   ].filter(Boolean);
+  // (8 déc., lot stock-400) LE RÉSUMÉ D'UN MEUBLE pour la liste des rangements (src/stockV2/Rangements.jsx), une fois par meuble et
+  // par rendu : articles/places (la règle du portant, `comptePortant` : une place hors service ne compte pas, une case qui tient N
+  // places en compte N), le plus petit et le plus grand N° qui y SONT rangés (une description de son contenu — jamais un N° déduit
+  // d'un trou, §5), les 7 premières photos dans l'ordre des cases. Lecture seule.
+  const resumes = new Map();
+  const resumeMeuble = (m) => {
+    const km = String(m && m.id); if (resumes.has(km)) return resumes.get(km);
+    const T = total(m); let n = 0, t = 0; const cles = [];
+    for (let i = 0; i < T; i++) {
+      if (caseHorsC(m, i) || caseAbsorbeeC(m, i)) continue;
+      const tous = tousCase.get(km + ':' + i) || [];
+      n += tous.length; t += Math.max(placesCase(m, i), tous.length);
+      for (const c of [...tous.filter((k) => ficheParCle[k]), ...tous.filter((k) => !ficheParCle[k])]) cles.push(c);
+    }
+    const nums = cles.map((c) => (ficheParCle[c] ? String(ficheParCle[c].numero) : String(c))).sort(triNum);
+    const r = { n, t, libres: Math.max(0, t - n), plage: nums.length ? [nums[0], nums[nums.length - 1]] : null, reste: Math.max(0, cles.length - 7),
+      photos: cles.slice(0, 7).map((c) => { const o = ficheParCle[c]; return { cle: c, num: o ? String(o.numero) : String(c), photo: (o && o.photo) || null }; }) };
+    resumes.set(km, r); return r;
+  };
   const sV2 = designV2 ? {
+    resumeMeuble, triNum, dorment: load('vrm_paires_dorment', null),
     Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, barreSC, aEcrire,   // (21 nov.) « À écrire sur tes cartons » : SOUS le titre
     versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
     Icon, Photo: PhotoVinted, Mic: MicDictee, Feuille: SheetShell, dicteeOk: DICTEE_OK, mots: motsStock,

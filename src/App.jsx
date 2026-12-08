@@ -16300,16 +16300,26 @@ function CarteNumerosAEcrire() {
 // (1er déc., debutant-2 — revue « débutant en 3 secondes » : « 36 N° à écrire » prenait tout le premier écran) Dans le Stock
 // d'aujourd'hui, cette liste vit DANS la feuille « À faire » (repliée sur une ligne, `StockMeubles`) ; la consigne « Barre l'ancien
 // N°… » passe sous « Pourquoi ? ». Les mêmes lignes, le même « C'est fait », la même règle (`lignesNumerosAEcrire`).
+// (8 déc., lot stock-400 — l'info quitte Aujourd'hui, branche cases-fixes) Dans le Stock, « N° à réécrire » est UNE ligne d'alerte
+// (la maquette validée) : le nombre, « Voir » déplie la même liste (les mêmes lignes, le même « C'est fait », la même règle).
 function NumerosAEcrire() {
   const { lignes, fait } = useNumerosAEcrire();
   const [ouvert, setOuvert] = React.useState(false);
+  const [deplie, setDeplie] = React.useState(false);
   if (!lignes.length) return null;
   return (
-    <div data-numeros-a-ecrire={lignes.length} style={{ padding: '8px 0' }}>
-      <Natif.Groupe titre={titreNumerosAEcrire(lignes)}>
-        <ListeNumerosAEcrire lignes={lignes} fait={fait} ouvert={ouvert} setOuvert={setOuvert} ou=""/>
-      </Natif.Groupe>
-      <Natif.Pourquoi attrs={{ 'data-numeros-pourquoi': '' }}>{tr('bd.ne.pied')}</Natif.Pourquoi>
+    <div data-numeros-a-ecrire={lignes.length} data-numeros-deplie={deplie ? '1' : '0'}>
+      <div className="s4-alerte" data-s4-a-reecrire={lignes.length} role="status">
+        <span className="s4-alerte-ic" aria-hidden="true"><Icon name="tag" size={18}/></span>
+        <span className="s4-alerte-txt">{tr('s4.aReecrire', { n: lignes.length })}</span>
+        <button type="button" className="s4-lien" aria-expanded={deplie ? 'true' : 'false'} data-numeros-voir-tout={deplie ? '1' : '0'} onClick={() => setDeplie(!deplie)}>{tr(deplie ? 's4.fermer' : 's4.voir')}</button>
+      </div>
+      {deplie ? <>
+        <Natif.Groupe titre={titreNumerosAEcrire(lignes)}>
+          <ListeNumerosAEcrire lignes={lignes} fait={fait} ouvert={ouvert} setOuvert={setOuvert} ou=""/>
+        </Natif.Groupe>
+        <Natif.Pourquoi attrs={{ 'data-numeros-pourquoi': '' }}>{tr('bd.ne.pied')}</Natif.Pourquoi>
+      </> : null}
     </div>
   );
 }
