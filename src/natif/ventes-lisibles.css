@@ -246,4 +246,8 @@
     background: transparent; flex: none; grid-column: auto; grid-row: auto; z-index: 3; }
   .n-rangee.n-vr.n-vr-relier-dans.n-vr-relier-dans[data-n-a-pied] > .n-rangee-corps { padding-bottom: 8px; }
   .n-rangee.n-vr.n-vr-relier-dans .n-rangee-sous { padding-inline-end: 40px; box-sizing: border-box; }
+  /* En route : l'icône dans la colonne du chevron (réservée par `.n-vr-relier-place`), au milieu de la rangée. */
+  .n-vr-relier-place { display: block; width: 36px; height: 36px; }
+  .n-rangee.n-vr.n-vr-relier-fin .n-rangee-sous { padding-inline-end: 0; }
+  .n-rangee.n-vr.n-vr-relier-fin.n-vr-relier-fin > .n-rangee-pied { bottom: auto; top: calc(50% - 22px); right: 12px; height: 44px; display: flex; align-items: center; }   /* jamais un transform : le balayage pose le sien */
 }
