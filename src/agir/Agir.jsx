@@ -64,12 +64,13 @@ export function BoutonCibles({ cibles, site = 'vinted', geste, pars = undefined,
 
 // (24 nov., lot messages-pro) `decrit` : l'id d'un bandeau qui dit DÉJÀ la raison (une fois par écran, CLAUDE.md §7) ⇒ le
 // bouton éteint ne la répète pas dessous ; le lecteur d'écran la lit quand même (aria-describedby vers le bandeau).
-export function BoutonAgir({ site, compte, geste, par = '', onClick, children, variante = 'teinte', icone = null, large = false, taille = 'normal', attrs = null, className = '', decrit = '' }) {
+// (7 déc., revue textes/boutons) `bloque` : un envoi de la même rangée est en cours ⇒ éteint, n'agit pas (la porte reste ouverte).
+export function BoutonAgir({ site, compte, geste, par = '', onClick, children, variante = 'teinte', icone = null, large = false, taille = 'normal', attrs = null, className = '', decrit = '', bloque = false }) {
   const v = usePeutAgir(site, compte, geste, par);
   const a = { 'data-agir': v.ok ? 'ok' : 'lecture', 'data-agir-site': site, 'data-agir-geste': geste, 'data-agir-raison': v.ok ? undefined : v.raison, 'data-agir-voie': v.ok ? v.voie : undefined,
     ...(!v.ok && decrit ? { 'aria-describedby': decrit } : {}), ...(attrs || {}) };
-  return <Bouton variante={variante} icone={icone} large={large} taille={taille} className={className} indisponible={!v.ok} raison={v.ok || decrit ? '' : <PasConnectee verdict={v}/>}
-    onClick={v.ok ? onClick : undefined} attrs={a}>{children}</Bouton>;
+  return <Bouton variante={variante} icone={icone} large={large} taille={taille} className={className} indisponible={!v.ok || !!bloque} raison={v.ok || decrit ? '' : <PasConnectee verdict={v}/>}
+    onClick={v.ok && !bloque ? onClick : undefined} attrs={bloque ? { ...a, 'data-agir-bloque': '1' } : a}>{children}</Bouton>;
 }
 
 // (24 nov., lot messages-pro — Julien : « ça fait encore beaucoup trop vieux ») LE bandeau « Lecture seule » d'une

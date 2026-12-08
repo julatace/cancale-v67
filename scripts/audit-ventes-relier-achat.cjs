@@ -95,7 +95,7 @@ const tous = (dir, ext = /\.(jsx?|mjs)$/) => { const out = []; const pas = (d) =
   dit(/\(ventesListe \|\| sales\.items \|\| \[\]\)\.find\(\(x\) => String\(x\.transaction_id\) === String\(cible\.tx\)\)/.test(comp), 'R3 le reliage retrouve la vente e-mail (`relierGlisse`)');
 
   // ── R4 : la rangée ──
-  dit((ventes.match(/pied=\{piedAchat\(r, achat, Icon\)\}/g) || []).length === 2 && /<AchatRangee a=\{r\.achat\}/.test(ventes), 'R4 « À envoyer » et « En route » : le pied porte « Relier un achat » / « Relié »');
+  dit((ventes.match(/pied=\{piedAchat\(r, achat, Icon(?:, true)?\)\}/g) || []).length === 2   /* 7 déc. : au téléphone, « Relier un achat » en icône (libellé en title + n-lu-seul) */ && /<AchatRangee a=\{r\.achat\}/.test(ventes), 'R4 « À envoyer » et « En route » : le pied porte « Relier un achat » / « Relié »');
   dit(/<AchatRangee a=\{a\}/.test(lire('src/natif/ecrans/VentesTableau.jsx')), 'R4 « Toutes » au téléphone : le même pied');
   dit(/if \(a && a\.relie === true\) geste = <BoutonRelie/.test(liens) && /else if \(a && a\.ouvrir\) geste = <BoutonRelierAchat/.test(liens), 'R4 « Relié » seulement sur SON lien (`relie === true`), sinon « Relier un achat »');
   dit(!/cle: 'relier'/.test(rv), 'R4 plus de « Relier » en double au balayage');

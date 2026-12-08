@@ -67,6 +67,7 @@
   .dit { font: 500 13px/1.4 var(--vu-police); color: var(--vu-sur-2); }
   .gestes { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
   .gestes.seul { grid-template-columns: 1fr; }
+  .gestes.trois { grid-template-columns: 1fr auto auto; }   /* 5.564 (revue, défaut 12) : trois boutons sur UNE rangée */
   .gestes .vu-btn { min-height: 56px; border-radius: 16px; }
   .gestes .vu-plein { font-size: 18px; }
   .gestes .vu-sec { padding: 0 22px; font-size: 16px; }
@@ -77,7 +78,7 @@
     .droite { justify-items: center; width: 100%; }
     .droite .vu-barre { width: 100%; }
     .titre { font-size: 24px; }
-    .gestes { grid-template-columns: 1fr; }
+    .gestes, .gestes.trois { grid-template-columns: 1fr; }
   }
   .fini { display: grid; justify-items: center; gap: 10px; text-align: center; }
   .coche { width: 56px; height: 56px; border-radius: 999px; display: grid; place-items: center; background: rgb(255 255 255/.16); color: var(--vu-sur); font: 700 28px/1 var(--vu-police); }
@@ -366,7 +367,7 @@
   const segsHtml = (a) => (U.segs ? U.segs(a.fait, a.total) : '');   // 5.551 : la progression en segments (vrm-ui.js)
   const suiteHtml = (a) => {
     const prochain = Number(a.prochain) > Date.now() ? Number(a.prochain) : 0;
-    return a.enCours ? esc(T('a_en_cours')) : prochain ? `<b data-action-dans="${prochain}">${esc(T('a_ensuite', { dans: U.duree(prochain - Date.now()) }))}</b>${QUOI[a.quoi] ? ' · ' + esc(T(QUOI[a.quoi])) : ''}` : esc(T('a_en_cours'));
+    return a.enCours ? esc(T('a_en_cours')) : prochain ? `<b data-action-dans="${prochain}">${esc(T('a_ensuite', { dans: U.duree(prochain - Date.now()) }))}</b>${QUOI[a.quoi] ? ' · ' + esc(T(QUOI[a.quoi], { n: Number(a.limite) > 0 ? Number(a.limite) : 15 })) : ''}` : esc(T('a_en_cours'));
   };
   const suivantsHtml = (a) => {
     const suivants = Array.isArray(a.suivants) ? a.suivants.slice(0, 3) : [];
@@ -498,7 +499,7 @@
     // ⚠️ 5.554 (Julien, 5 déc. : « le texte c'est trop long », puis « même pas de texte explicatif ») : la pause se dit en
     //    DONNÉES seulement — « ⏸ Pause Vinted · 429 », « Reprise 11:36 · dans 13 min » ; la cause, la requête refusée et le
     //    palier passent dans l'infobulle (`title`, lue aussi par le lecteur d'écran), plus aucun « Pourquoi ? » visible.
-    const titre = p.k === 'vinted' ? T('fp_t_vinted') : p.k === 'toi' ? T('fp_t_toi') : T('fp_t_' + p.k);
+    const titre = p.k === 'vinted' ? T('fp_t_vinted') : p.k === 'toi' ? T('fp_t_toi') : T('fp_t_' + p.k, { n: Number(a && a.limite) > 0 ? Number(a.limite) : 15 });   // 5.564 : SA limite
     const vivant = p.j > Date.now();
     const sous = p.k === 'toi' ? '' : vivant ? T('fp_s_h', { h: hm(p.j) }) : T('fp_reprise');
     const pq = [];
@@ -719,9 +720,8 @@
         </div>
         <div class="suiv" data-action-suiv data-action-suivants="${(a.suivants || []).slice(0, 3).length}" data-h="${esc(sv)}"${sv ? '' : ' hidden'}>${sv}</div>
         <div data-essai-zone>${essaiHtml(a)}</div>
-        <div class="dit">${esc(T(a.formulaire ? 'a_bloque_form' : 'a_bloque'))}</div>
         ${pauseDitHtml()}
-        <div class="gestes${a.formulaire ? ' seul' : ''}" data-action-formulaire="${a.formulaire ? '1' : ''}"><button class="vu-btn vu-arret" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button>${pauseBoutonHtml()}${a.formulaire ? '' : `<button class="vu-btn vu-sec" data-reduire>${esc(T('a_reduire'))}</button>`}</div>
+        <div class="gestes${a.formulaire ? ' seul' : pauseBoutonHtml() ? ' trois' : ''}" data-action-formulaire="${a.formulaire ? '1' : ''}" title="${esc(T(a.formulaire ? 'a_bloque_form' : 'a_bloque'))}"><button class="vu-btn vu-arret" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button>${pauseBoutonHtml()}${a.formulaire ? '' : `<button class="vu-btn vu-sec" data-reduire>${esc(T('a_reduire'))}</button>`}</div>
       </div></div>`);
     gel(true);
     try { const b = racine.querySelector('[data-arreter]'); if (b && !racine.contains(ombre.activeElement)) b.focus({ preventScroll: true }); } catch (_) {}
@@ -743,7 +743,7 @@
         ${M.bilanHtml(b, { domaine: location.hostname })}
         ${repriseModif ? `<div class="dit" role="status" data-modif-reprise-ko>${esc(repriseModif)}</div>` : ''}
         ${encore ? pauseDitHtml() : ''}
-        <div class="gestes${encore ? '' : ' seul'}">${encore ? `<button class="vu-btn vu-arret" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button>${pauseBoutonHtml()}<button class="vu-btn vu-sec" data-modif-fermer>${esc(T('m3_fermer'))}</button>` : `<button class="vu-btn vu-arret" data-modif-fermer>${esc(T('m3_fermer'))}</button>`}</div>
+        <div class="gestes${encore ? (pauseBoutonHtml() ? ' trois' : '') : ' seul'}">${encore ? `<button class="vu-btn vu-arret" data-arreter>${esc(arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'))}</button>${pauseBoutonHtml()}<button class="vu-btn vu-sec" data-modif-fermer>${esc(T('m3_fermer'))}</button>` : `<button class="vu-btn vu-arret" data-modif-fermer>${esc(T('m3_fermer'))}</button>`}</div>
       </div></div>`;
     if (vue === 'bilan' && racine.getAttribute('data-hb') === h) return;
     vue = 'bilan'; poser(h); racine.setAttribute('data-hb', h);

@@ -4066,3 +4066,93 @@ restée celle d'avant VRM natif. Reproduit au banc (390 px, sombre, lectures ten
 Retiré comme celui d'Annonces le 23 nov. : ni montré ni rangé (`CaptureVentes` retiré). Sans copie, Ventes montre son
 squelette ordinaire, à la forme de l'écran. `audit-ecrans-restes` D5 (rouge sur le code d'avant). Le banc
 `colis-ventes-instantanes.cjs` (hors CI) part avec le composant ; `src/colisVentesInstantanes.js` reste (tests unitaires).
+
+## 7 déc. · Téléphone : moins de texte (branche `claude/telephone-moins-texte`, ext. 5.574.0)
+
+Julien, sur ses captures iPhone : « ok bien mais pour le téléphone trop de texte ». Règle (CLAUDE.md §7) : une phrase visible
+par bloc (≤ 8 mots), le reste sous « Pourquoi ? » ; une même phrase sur chaque ligne est UNE phrase (en tête du groupe).
+Aucune règle métier ni aucun chiffre ne change : on déplace ou on raccourcit des mots.
+
+**Mesuré d'abord** (banc neuf `scripts/bancs/telephone-moins-texte.cjs`, 390 px tactile, base de `design-passe.cjs`) — mots vus
+avant → après : Aujourd'hui 106 → 106 · Annonces 145 → 135 · Ventes/Colis 415 → 245 · Achats 84 → 81 · Argent 67 → 67 ·
+Messages 525 → 525 (presque tout des messages : données) · Stock 54 → 50 · Réglages 66 → 66. Le banc juge M (plafond de mots
+par écran, `_telephone-mots-plafonds.cjs`, ne fait que descendre), L (aucun bloc > 8 mots), R (aucun libellé sur > 2 lignes
+rendues), D (aucune phrase DE L'INTERFACE — une valeur de `src/i18n/langues/fr` — sur 3 rangées ou plus ; titres et messages
+sont des données). Rouge sur le dist d'avant (7 rouges : « Relier un achat » ×30, « à vérifier » ×27, « sans bordereau » ×15,
+« Lecture seule » ×3, quatre phrases de 9–10 mots), vert après ; `MUTATION=long` rougit L et R.
+
+**App** :
+- `src/natif/texteCommun.jsx` (`texteCommun`, `PointDit`) : une échéance qui n'est pas une date (« date limite à lire »,
+  « à vérifier ») partagée par les lignes s'écrit une fois — sous le titre de « À envoyer » (Aujourd'hui) et au-dessus de la
+  liste de Ventes (« Date limite : à vérifier », `data-vn-limite-commune`) ; la ligne garde un point (mot entier au lecteur
+  d'écran et au survol, `data-vt-limite-point`). Deux états différents restent écrits sur leur ligne.
+- Ventes au téléphone : « sans bordereau » se tait sur la rangée quand la ligne « À faire · N sans bordereau » le dit (lu au
+  lecteur d'écran) ; « Relier un achat » devient son icône dans un rond (`data-vl-court`, nom en `aria-label`/`title`).
+- Relancer au bon moment : « 20 j sans vente » sur la ligne, « Offres pas encore lues » une fois sous la liste.
+- Annonces : le cadenas seul par compte (comme Messages, 1er déc.) au lieu de « Lecture seule » répété.
+- L'état d'une lecture (`EtatLecture`) : la raison en titre, le geste dessous (mêmes mots, deux blocs) ; phrases raccourcies :
+  `ea.rangee.vide`, `plus.carnet.sous`, `uxr.vide.stockDetail` (5 langues).
+
+**Panneau (ext. 5.574.0)**, mesuré dans `panneau-telephone.cjs` (texte vu ≤ 8 mots, ≤ 2 lignes, mots par page avec `MOTS=1`) —
+avant → après : Accueil 75 → 65 · Messagerie 108 → 44 · Favoris 142 → 125 · Automatisations 141 → 23 · Paramètres 358 → 205 ·
+File d'actions 75 (c'était l'Accueil) → 12 :
+- Automatisations : la description coupée (« … ») de chaque ligne se tait au téléphone (entière en tête de sa page).
+- Paramètres : notes (vacances, sauvegarde, compte précieux, gestes appris, ordinateur serveur, outil tiers, logo) sous
+  « Pourquoi ? » (`pq7`) ; « Plus vite = plus de risque. » visible, la phrase entière dessous ; fourchettes « 8–15 s, au hasard ».
+- Messagerie : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit) ; Favoris : l'offre en ligne, message et plancher
+  repliés au téléphone (au survol) ; Commandes : le filtre « Sans bordereau ».
+- **Défaut corrigé** : `file` manquait à `ONGLETS5` — le bouton « File d'actions » ramenait à l'Accueil.
+- `grand-panneau.cjs` : les fourchettes jugées au format « 8–15 s, au hasard » ; `compte-neuf-lectures.cjs` : « Ouvre Vinted »
+  accepté en début de ligne.
+
+Geste de Julien : installer l'extension 5.574.0 (remplacer le dossier, ⟳ dans chaque Chrome ; Orion : `VRM-Orion-dossier.zip`).
+
+## 7 déc. 2026 — Revue des boutons et des textes (branche `claude/revue-textes-boutons`)
+
+Une revue contradictoire avait confirmé 33 défauts (boutons et textes). Chacun a été relu sur `origin/main` avant d'être touché.
+
+**Priorité 1 — Vestiaire · J'aime (`src/AimesVestiaire.jsx`).** Une pastille « −10 % · 90 € » envoyait l'offre à toutes les
+personnes d'un coup, sans question, et restait touchable pendant l'envoi. Désormais : la pastille passe par
+`agirOuPanneau` (la porte de l'app) avec `confirmer` = la feuille commune, titre `aimesVc.envoyer` (le PRIX et le NOMBRE de
+personnes, au plus `PAR_TOUCHER`) ; « Annuler » ⇒ rien ne part. Pendant l'envoi, toutes les pastilles sont éteintes
+(`BoutonAgir bloque`, `data-agir-bloque`). Les deux explications empilées (dont une qui contredisait les pastilles) sont
+devenues une phrase courte, le reste sous « Pourquoi ? ». Preuve : `scripts/audit-aimes-vc-confirmer.cjs` rend le vrai
+composant dans Chromium (porte simulée) — vert ; rouge sur l'arbre d'`origin/main` (`--avant`) ; rouge sous 4 mutations
+(`--prouve` : confirmation retirée, nombre de personnes retiré, pastilles non bloquées, envoi direct).
+`audit-agir-boutons` suit la nouvelle porte de `BoutonAgir` (`v.ok && !bloque`).
+
+**Textes restés en français, passés par `tr()`** (clés `rt.*`, fichier `src/i18n/langues/<l>/revueTextes.js`, fr puis
+en/es/it/de) : alerte « déjà relié », alerte de forme Vinted, alertes de modération (y compris la phrase tronquée d'une
+annonce masquée), annonces masquées / à compléter, écran Leboncoin, double vérification (nom d'appareil daté dans la
+locale), changement de mot de passe (plus jamais le message anglais brut de GoTrue : `erreurAuthLisible`), retours
+Google/Discord (le nom du fournisseur lu dans `OAUTH_PROVIDERS` : Apple n'est plus appelé « Discord »), déconnexion
+(les mots de `TEXTES_DECONNEXION`, module pur, sont traduits dans l'app), « ce que l'extension ne sait pas encore »
+(liste dans la langue, le détail sous « Pourquoi ? »), feuilles de saisie / confirmation / choix / vérification,
+panneau de synchronisation (heure dans la locale, raison reconnue à l'affichage seulement : `natureEchec` lit toujours
+la phrase française émise), rappels (« aujourd'hui / demain / hier » par la règle en heure de Paris, sinon la locale),
+note d'une paire, corbeille, point de restauration (phrase raccourcie), lettre d'archive (≤ 8 mots), réponses rapides
+par défaut (celles qu'il a écrites ne changent jamais ; « disponible » reconnu dans les 5 langues pour la règle A13),
+fraîcheur des annonces (phrases entières au pluriel, plus de « s » collé), statut fiscal (`regimesFiscaux()`, les `id`
+inchangés). Le texte français affiché est resté mot pour mot là où un banc le lit.
+`audit-traduction` couvre 8 fichiers de plus et 18 fonctions d'`App.jsx` (mutation : un texte remis en dur ⇒ rouge).
+
+**Boutons.** « Réessayer » des alertes eBay : `sb-lien`, 44 px. « Masquer » de l'alerte « déjà relié » : `BoutonBase`.
+La feuille « vérifier avant de publier » dont toutes les alertes ont été coupées ne dit plus « Corriger / Publier
+quand même » mais un seul « Continuer » (même `data-verif-publier`).
+
+**Sautés.** Défaut 10 (« Infos cachées » dit « paires ») : déjà juste — `tr()` prend la variante `.art` hors Sneakers.
+Restent en français, hors de cette revue : les phrases de `NAV` (noms du navigateur) glissées dans la fraîcheur, les
+lignes de `src/verifAnnonce.js` / `src/messageSur.js`, `src/auth/erreursOAuth.js` (recopié dans l'extension).
+
+**Suite (même soir).** La CI « comptes-et-reception » était rouge : `scripts/tests/lbc-annonces-interface.cjs` rend
+`src/AnnoncesLeboncoin.jsx` SEUL, sans le français de l'app, et l'écran migré affichait ses clés (« rt.lbc.f.pause »
+au lieu de « En pause »). Rouge sur la tête de la branche, vert sur `origin/main` : la faute était la nôtre. Corrigé dans
+le code, pas dans le test : les clés `rt.lbc.*` vivent dans `src/i18n/langues/<l>/revueLbc.js`, que l'écran pose lui-même
+(`ajouterTextes`, comme `AppInstallable`) et que `<l>.js` étale aussi. Vert après.
+Banc `textes-visibles` : « Crée l'article… » (Annonces) tient en 7 mots ; la ligne d'état « jamais lu »
+(`src/EtatLecture.jsx`, Messages, Ventes, Achats, Argent) dit le fait en une phrase courte (`lecture.court.*`) et le
+geste — le compte à ouvrir — sous « Pourquoi ? » (`lecture.geste`).
+**Fusion de main (8 déc.)** : `src/EtatLecture.jsx` avait été réécrit en même temps par `claude/telephone-moins-texte`
+(la raison en titre, le geste dessous, les deux visibles). La version de main est gardée telle quelle (son comportement
+gagne) ; les clés `lecture.court.*` et `lecture.geste` de cette branche, devenues inutiles, sont retirées des 5 langues.
+`ea.rangee.vide` : la phrase plus courte de main est gardée.

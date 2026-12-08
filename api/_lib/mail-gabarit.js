@@ -159,11 +159,11 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
     + (tete1 ? phraseVerre(para(tete1)) : '')
     + (bouton && urlBouton ? rang(boutonVerre({ urlHtml: echapperHtml(urlBouton), motHtml: echapperHtml(bouton.mot) }), '28px 40px 0') : '')
     + (chiffres.length && titreEcran ? rang(`<p style="margin:0;font-family:${P};font-size:15px;line-height:20px;font-weight:600;color:${V.titre}">${echapperHtml(titreEcran.replace(/\s*:\s*$/, ''))}</p>`, '36px 40px 0') : '')
-    + (chiffres.length ? rang(ecranVerre(chiffres.map(([l, v, n]) => [echapperHtml(l), echapperHtml(v), n ? echapperHtml(n) : ''])), `${titreEcran ? '12px' : '36px'} 40px 44px`)
+    + (chiffres.length ? rang(ecranVerre(...ecranAvecHeros(chiffres.map(([l, v, n]) => [echapperHtml(l), echapperHtml(v), n ? echapperHtml(n) : '']))), `${titreEcran ? '12px' : '36px'} 40px 44px`)
       : vis ? visuelVerre(vis, echapperHtml(tm(lang, VISUELS[vis].alt)))
         : rang('', '0 40px 44px'));
   const corps = reste1.map((t) => rang(p(t), '0 40px 16px')).join('')
-    + (liste.length ? rang(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">${liste.map((x) => `<tr><td class="vv-encre" valign="top" style="width:18px;padding:0 0 10px;font-family:${P};font-size:16px;line-height:24px;color:${V.encre}">•</td><td class="vv-encre" style="padding:0 0 10px;font-family:${P};font-size:16px;line-height:24px;color:${V.encre}">${para(x)}</td></tr>`).join('')}</table>`, '0 40px 8px') : '')
+    + (liste.length ? rang(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">${liste.map((x) => `<tr><td valign="top" style="width:20px;padding:9px 0 10px;font-size:0;line-height:0"><div class="vv-puce" style="width:6px;height:6px;border-radius:3px;background-color:${V.encre};font-size:0;line-height:0">&nbsp;</div></td><td class="vv-encre" style="padding:0 0 10px;font-family:${P};font-size:16px;line-height:24px;color:${V.encre}">${para(x)}</td></tr>`).join('')}</table>`, '0 40px 8px') : '')
     + suite.map((t) => rang(p(t), '0 40px 16px')).join('')
     + (apres ? rang(p(apres, 'font-size:14px;line-height:20px'), '0 40px 16px') : '')
     + (chaps.length && (reste1.length || liste.length || suite.length || apres) ? rang('', '0 0 24px') : '')
@@ -181,6 +181,14 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   if (mentions.length) blocsPied.push(petit(mentions.map(echapperHtml).join('<br>')));
   const html = enveloppeVerre({ lang, titreDoc: echapperHtml(titre), apercuHtml: echapperHtml(apercu), hautHtml: haut, corpsHtml: corps, piedHtml: blocsPied.join('') });
   return { texte, html };
+}
+
+// (3 déc., lot emails-premium) LE chiffre en affiche : la première rangée dont la valeur est un MONTANT lu (un « € » et
+// un chiffre), sinon aucune — une mise en page seulement, la valeur est celle donnée, telle quelle ; un « — » n'est
+// jamais mis en avant. Elle quitte les rangées (jamais deux fois le même nombre).
+export function ecranAvecHeros(lignes) {
+  const i = lignes.length >= 2 ? lignes.findIndex(([, v]) => /\d/.test(v) && /€/.test(v)) : -1;
+  return i < 0 ? [lignes, null] : [lignes.filter((_, k) => k !== i), lignes[i]];
 }
 
 // L'ancien nom (api/_lib/gabarit-email.js, 5 nov.) : le même gabarit.

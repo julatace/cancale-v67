@@ -102,6 +102,15 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     exige(/@media \(prefers-color-scheme:dark\)/.test(html) && /\[data-ogsc\] \.vv-encre/.test(html), 'F6 sombre (prefers-color-scheme + data-ogsc) absent');
     exige(!/#(?:7c3aed|8b5cf6|6d28d9|a855f7|9333ea|5b21b6)/i.test(html) && !/violet|purple/i.test(html), 'F9 violet');
     exige(new RegExp(`<html lang="${langue}"`).test(html), `lang « ${langue} »`);
+    // (3 déc., lot emails-premium) F10 l'OBJET : la carte arrondie posée sur la toile, le pied SOUS la carte (sur la toile),
+    // bord à bord au téléphone ; F11 le chiffre en affiche, jamais redit dans les rangées.
+    exige(new RegExp(`data-vv="toile"[^>]*bgcolor="${V.toile}"`).test(html) && new RegExp(`data-vv="fond"[^>]*border-radius:${V.rayonCarte}px`).test(html), 'F10 la carte arrondie sur la toile absente');
+    const iPied = html.indexOf('data-vv="pied"'), iCarte = html.lastIndexOf('<table', html.indexOf('data-vv="fond"'));
+    const entre = iPied > iCarte && iCarte >= 0 ? html.slice(iCarte, iPied) : '';
+    exige(marque || entre && (entre.match(/<table\b/g) || []).length === (entre.match(/<\/table>/g) || []).length && /class="vv-px vv-pied-toile" data-vv="pied"/.test(html), 'F10 le pied n’est pas SOUS la carte, sur la toile');
+    const heros = (html.match(/class="vv-heros"[^>]*>([^<]+)</) || [])[1];
+    if (heros) exige(html.split(`>${heros}<`).length === 2, `F11 le chiffre en affiche (${heros}) redit dans les rangées`);
+    if (['bilan du mois', 'ta semaine'].includes(nom)) exige(!!heros, 'F11 aucun chiffre en affiche dans un e-mail de chiffres');
     if (modele) {
       // (1er déc. soir) l'adresse seulement là où elle EST le sujet (changement d'adresse) : un e-mail de code n'en a pas besoin.
       const att = ['email_change', 'email_changed'].includes(modele.id) ? ['{{ .Email }}'] : [];
@@ -134,6 +143,7 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     ['titre/haut', V.titre, V.haut, 4.5], ['phrase/haut', V.phrase, V.haut, 4.5], ['phrase/carte du haut', V.phrase, V.hautCarte, 4.5], ['titre/carte du haut', V.titre, V.hautCarte, 4.5],
     ['mot/plein', V.pleinMot, V.plein, 4.5], ['encre/bas', V.encre, V.carte, 4.5], ['gris/bas', V.gris, V.carte, 4.5], ['gris/puits', V.gris, V.puits, 4.5], ['lien/bas', V.lien, V.carte, 4.5],
     ['nuit encre/bas', N.encre, N.fond, 4.5], ['nuit gris/bas', N.gris, N.fond, 4.5], ['nuit lien/bas', N.lien, N.fond, 4.5],
+    ['pied/toile', V.gris, V.toile, 4.5], ['nuit pied/toile', N.piedGris, N.toile, 4.5],
   ];
   const fautesC = paires.filter(([, a, b, s]) => C(a, b) < s).map(([n, a, b]) => `F8 ${n} ${C(a, b).toFixed(2)}:1 < 4,5`);
 
@@ -148,7 +158,7 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     const mutations = [
       ['F1 feuille commune changée', (h, k) => (k === 'bilan du mois' ? h.split('.vv-carte{').join('.vv-x{') : h)],
       ['F1 titre à l’encre', (h, k) => (k === 'magic_link' ? h.split(`color:${V.titre};word-break`).join('color:#111111;word-break') : h)],
-      ['F1 haut redevenu blanc', (h, k) => (k === 'ta semaine' ? h.split(`bgcolor="${V.haut}" style="background-color:${V.haut};padding:0"`).join('bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:0"') : h)],
+      ['F1 haut redevenu blanc', (h, k) => (k === 'ta semaine' ? h.split(`data-vv="haut" bgcolor="${V.haut}" style="border-radius:${V.rayonCarte}px ${V.rayonCarte}px 0 0;background-color:${V.haut}`).join(`data-vv="haut" bgcolor="#FFFFFF" style="border-radius:${V.rayonCarte}px ${V.rayonCarte}px 0 0;background-color:#FFFFFF`) : h)],
       ['F4 deux visuels', (h, k) => (k === 'essai j6' ? h.replace(/(<img class="vv-img"[^>]*>)/, '$1$1') : h)],
       ['F4 image bloquée sans fond', (h, k) => (k === 'paiement échoué' ? h.replace(/(<img class="vv-img"[^>]*)background-color:#[0-9A-Fa-f]+;/, '$1') : h)],
       ['F2 deux pleins', (h, k) => (k === 'essai j1' ? h.replace(/(<td data-vv="plein"[\s\S]*?<\/td>)/, '$1$1') : h)],
@@ -160,6 +170,10 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
       ['F6 sombre retiré', (h, k) => (k === 'suppression faite' ? h.split('[data-ogsc] ').join('[data-x] ') : h)],
       ['F7 code retiré', (h, k) => (k === 'reauthentication' ? h.split('{{ .Token }}').join('') : h)],
       ['F7 variable inventée', (h, k) => (k === 'email_change' ? h.split('{{ .Email }}').join('{{ .Courriel }}') : h)],
+      ['F10 toile retirée', (h, k) => (k === 'essai j1' ? h.split('data-vv="toile"').join('data-vv="x"') : h)],
+      ['F10 pied remis dans la carte', (h, k) => (k === 'paiement échoué' ? h.split('</table></td></tr><tr><td class="vv-px vv-pied-toile"').join('<tr><td class="vv-px vv-pied-toile"') : h)],
+      ['F11 chiffre en affiche redit', (h, k) => (k === 'bilan du mois' ? h.replace('</table></body>', '<p style="margin:0">' + ((h.match(/class="vv-heros"[^>]*>([^<]+)</) || [])[1] || '') + '</p></table></body>') : h)],
+      ['F11 chiffre en affiche absent', (h, k) => (k === 'ta semaine' ? h.split('class="vv-heros"').join('class="vv-x"') : h)],
       ['F9 plein violet', (h, k) => (k === 'essai j3' ? h.split(`bgcolor="${V.plein}"`).join('bgcolor="#7C3AED"') : h)],
     ];
     for (const [nom, fn] of mutations) {
