@@ -21,7 +21,7 @@
 //   C4 chaque cible au doigt de l'écran fait 44 px au moins (rangées, pilules, recherche, scan, ronds du titre) ;
 //   C5 le rangement ouvert : une place LIBRE ne porte aucun N° ;
 //   C6 la recherche d'un N° saute à SA paire : son rangement ouvert, SA dizaine dépliée, SA case visée à l'écran ;
-//   C11 la page descendue, la barre dit « Stock » ;
+//   C11 la page descendue, la barre dit « Stock », en entier (ni coupé ni sous un geste) ;
 //   C10 le filtre des sites (« Leboncoin ») vaut pour les rangements, le rangement ouvert et la Grille ; pilule = ce qui est montré ;
 //   C9 le chargement : la base tenue, puis lâchée — aucun bloc ne bouge, somme des décalages = 0 ;
 //   C8 les dizaines : quelques-unes ouvertes au départ, chacune se replie / se déplie (tête 44 px), « Tout déplier / replier » ;
@@ -320,8 +320,13 @@ async function defiler(pg, tel) {
         // C11 · la page descendue, la barre dit « Stock » (pas seulement « ‹ Menu »)
         if (r.tel) {
           await pg.mouse.move(195, 500); await pg.mouse.wheel(0, 700); await pg.waitForTimeout(600);
-          const tb = await pg.evaluate(() => { const b = document.querySelector('.n-barre-titre'); const c = b && b.querySelector('.n-barre-centre'); return { reduit: !!(b && b.hasAttribute('data-n-reduit')), texte: c ? c.textContent.trim() : null, op: c ? getComputedStyle(c).opacity : null }; });
-          dit(tb.reduit && tb.texte === 'Stock' && tb.op === '1', `${T} : C11 — la page descendue, la barre dit « Stock »`, JSON.stringify(tb));
+          const tb = await pg.evaluate(() => { const b = document.querySelector('.n-barre-titre'); const c = b && b.querySelector('.n-barre-centre'); if (!c) return { reduit: false }; const rg = document.createRange(); rg.selectNodeContents(c); const t = rg.getBoundingClientRect(); const cc = c.getBoundingClientRect();
+            const boite = (q) => { const e = b.querySelector(q); if (!e) return null; const xs = [...e.querySelectorAll('button, a, [role=button]')].map((x) => x.getBoundingClientRect()).filter((x) => x.width); return xs.length ? { g: Math.min(...xs.map((x) => x.left)), d: Math.max(...xs.map((x) => x.right)) } : null; };
+            const ga = boite('.n-barre-gauche'), dr = boite('.n-barre-droite');
+            return { reduit: b.hasAttribute('data-n-reduit'), texte: c.textContent.trim(), op: getComputedStyle(c).opacity, texteG: Math.round(t.left), texteD: Math.round(t.right), boiteG: Math.round(cc.left), boiteD: Math.round(cc.right), retourD: ga && Math.round(ga.d), gestesG: dr && Math.round(dr.g) }; });
+          // Le mot se lit EN ENTIER : ni coupé par sa boîte, ni sous un geste de droite, ni sur le retour (« Stocl » à 390 px).
+          const entier = tb.texteG >= tb.boiteG - 1 && tb.texteD <= tb.boiteD + 1 && (tb.gestesG == null || tb.texteD <= tb.gestesG) && (tb.retourD == null || tb.texteG >= tb.retourD);
+          dit(tb.reduit && tb.texte === 'Stock' && tb.op === '1' && entier, `${T} : C11 — la page descendue, la barre dit « Stock », en entier (ni coupé, ni sous un geste)`, JSON.stringify(tb));
           if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-descendu.png`) }).catch(() => {});
           await pg.mouse.wheel(0, -2000); await pg.waitForTimeout(400);
         }

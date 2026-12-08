@@ -457,11 +457,15 @@
   /* (3 déc., chasse aux défauts) Page en haut, le petit titre est invisible : il ne prend pas de place non plus (il coupait le
      mot du retour, « Par… » sur Connexions de l'extension à 390 px). Banc `barre-retour-mot`. */
   .n-barre-titre:not([data-n-reduit]) .n-barre-centre[aria-hidden="true"] { max-width: 0; padding: 0; }
-  /* (8 déc., lot stock-400) Le petit titre d'un écran qui pose SON grand titre (Stock) : posé AU-DESSUS de la grille, il ne prend
-     la place de personne — les gestes de droite ne bougent pas quand il paraît (banc stock-400, C1). */
+  /* (8 déc., lot stock-400) Le petit titre d'un écran qui pose SON grand titre (Stock) ne prend la place de personne — les
+     gestes de droite ne bougent pas quand il paraît (banc stock-400, C1 et C11). */
   .n-barre-titre[data-n-titre-reduit] { position: sticky; }
   .n-barre-titre[data-n-titre-reduit] > .n-barre-gauche { grid-column: 1; } .n-barre-titre[data-n-titre-reduit] > .n-barre-droite { grid-column: 3; }
-  .n-barre-titre[data-n-titre-reduit] > .n-barre-centre { position: absolute; left: 50%; bottom: 0; height: var(--n-h-barre); display: flex; align-items: center; transform: translateX(-50%); max-width: 34%; padding: 0; pointer-events: none; }
+  /* (8 déc., lot stock-400) le petit titre vit dans la place LIBRE entre le retour et les gestes (colonne 1fr, min 0) : il
+     ne pousse ni l'un ni l'autre quand il paraît, et se coupe proprement s'il manque de place — centré sur l'écran, il
+     passait sous le scanner (« Stocl », 390 px). */
+  .n-barre-titre[data-n-titre-reduit] { grid-template-columns: auto minmax(0, 1fr) max-content; }
+  .n-barre-titre[data-n-titre-reduit] > .n-barre-centre { grid-column: 2; min-width: 0; max-width: none; padding: 0 6px; overflow: hidden; pointer-events: none; }
   .n-barre-retour {
     appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 2px; min-width: var(--n-cible); min-height: var(--n-cible);
     max-width: 100%; margin: 0; padding: 0 8px 0 0; border: 0; border-radius: var(--n-r-bouton); background: transparent; color: var(--n-encre);
