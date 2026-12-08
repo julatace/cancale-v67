@@ -527,7 +527,7 @@ async function defiler(pg, tel) {
             : o.places.some((p, k) => k && p.i < o.places[k - 1].i) ? 'places' : (() => { const n = o.places.map((p) => p.num).filter(Boolean).map(Number); return n.some((x, k) => k && x <= n[k - 1]) ? 'N° pas croissants' : ''; })()
             || (typ === 'etagere' && o.places.some((p) => !p.planche || !p.posee) ? 'planche' : '') || (typ === 'carton' && (!o.boite || o.places.some((p) => p.planche)) ? 'boîte' : '');
           dit(!pb, `${T} : C17 — ${mt.name} ouvert : ses places dans leur ordre, N° croissants, ${typ === 'etagere' ? 'chaque paire posée sur la planche, son N° dessous' : 'une boîte'}`, JSON.stringify({ pb, forme: o && o.forme, places: o ? o.places.slice(0, 12) : null }));
-          if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-ouvert-${typ}.png`) }).catch(() => {});
+          if (SHOT) { await pg.waitForTimeout(1500); await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-ouvert-${typ}.png`) }).catch(() => {}); }
         }
         // C6 · la recherche saute à la paire : un N° du dernier meuble
         const mz = base.meubles.filter((m) => m.type !== 'carton').slice(-1)[0];
