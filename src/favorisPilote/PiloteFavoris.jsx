@@ -20,6 +20,9 @@ import { vuePilote, rebours, heureCourte, PILOTE_MAX } from './pilote.js';
 import './pilote.css';
 import { useOrdinateur } from '../natif/Coque.jsx';
 import FavorisTableau from './FavorisTableau.jsx';
+import { lazySur } from '../chargementSur.js';
+// (8 déc., ext. 5.580 `modelestirage`) SES modèles de messages (plusieurs, au hasard ; variables au curseur ; aperçu vrai).
+const ModelesFavoris = lazySur(() => import('./ModelesFavoris.jsx'));   // un morceau qui rate : relancé, jamais un écran blanc (audit-ouverture)
 
 const PAGE = 40;
 const IcPause = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>;
@@ -37,6 +40,14 @@ async function lireApercu(uid) {
     const r = await requeteJsonBornee(`/api/compte?mode=favoris&uid=${encodeURIComponent(uid)}`, { method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ action: 'apercu' }) }, 20000);
     return r.ok && r.json && r.json.apercu ? r.json.apercu : null;
   } catch (_) { return null; }
+}
+
+// Le 1er favori de SA liste (l'ordre de l'aperçu : du plus récent au plus ancien) pour l'aperçu des modèles ; null sinon.
+function premierFavori(apercu) {
+  const l = apercu && Array.isArray(apercu.tous) && apercu.tous.length ? apercu.tous : apercu && Array.isArray(apercu.lus) ? apercu.lus : [];
+  const x = l.find((y) => y && (y.pseudo || y.titre));
+  if (!x) return null;
+  return { pseudo: String(x.pseudo || ''), titre: String(x.titre || ''), prix: Number(x.prix) > 0 ? Number(x.prix) : null, offre: Number(x.offre) > 0 ? Number(x.offre) : null, marque: String(x.marque || ''), taille: String(x.taille || '') };
 }
 
 function Rangee({ l, coche, onCoche }) {
@@ -78,6 +89,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '' }) {
   const [montre, setMontre] = React.useState(PAGE);
   const [maintenant, setMaintenant] = React.useState(Date.now());
   const [cmd, setCmd] = React.useState('');
+  const [modelesOuverts, setModelesOuverts] = React.useState(false);
   // (7 déc., tableaux-de-bord) À l'ordinateur, les favoris en TABLEAU (./FavorisTableau.jsx) ; « Mis à jour il y a N min » = la
   // dernière lecture de l'aperçu ARRIVÉE (undefined : on lit · null : pas su).
   const ordinateur = useOrdinateur();
@@ -159,6 +171,12 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '' }) {
         {p.porte ? <span className="vfp-pilule vfp-raison" data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
         <Actions elements={actions} className="vfp-actions"/>
       </div>
+      <button type="button" className="vfp-compte vfm-ouvrir" aria-expanded={modelesOuverts} aria-pressed={modelesOuverts} data-fpm-ouvrir="" onClick={() => setModelesOuverts((o) => !o)}>
+        <Icon name="chat" size={16}/>{tr('fpm.ouvrir')}
+      </button>
+      {modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}>
+        <ModelesFavoris uid={uid} favori={premierFavori(apercu)}/>
+      </React.Suspense> : null}
       {ordinateur ? <FavorisTableau vue={p} choix={choix} onCocher={cocher} onRepondre={(ids) => lancer(ids, 'fp.confirmer.envoyer')} majLe={luLe}
         onRafraichir={() => { relireFile(); relireApercu(); }} Icon={Icon}/> : null}
       {!ordinateur && p.pasSu && !p.lignes.length ? <div className="vfp-vide" data-fp-vide="passu"><Icon name="cloudOff" size={18}/><span className="vfp-pilule">—</span></div> : null}

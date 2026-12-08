@@ -103,7 +103,10 @@ const COLLECTIVE = 'vrm.vinted35@gmail.com';
   const gs = require('fs').readFileSync(path.join(R, 'scripts', 'gmail-forwarder.gs'), 'utf8');
   const fwd = gs.slice(gs.indexOf('function forwardVintedEmails'));
   const payload = (fwd.match(/const payload=\{[^\n]*/) || [''])[0];
-  dit(/authentification:header\('Authentication-Results'\)/.test(payload) && /attachments:msg\.getAttachments/.test(payload), 'A11 gmail-forwarder.gs : le transfert ordinaire transmet Authentication-Results');
+  // (7 déc.) La signature transmise est celle que GMAIL a posée (le premier en-tête du brut,
+  // `authentificationGmailVRM`) : getHeader rendait celle d'un relais (iCloud). Rejoué par
+  // scripts/audit-emails-passage-en-cours.cjs P3.
+  dit(/authentification:authentificationGmailVRM\(msg\)/.test(payload) && /function authentificationGmailVRM\(msg\)/.test(gs) && /attachments:msg\.getAttachments/.test(payload), 'A11 gmail-forwarder.gs : le transfert ordinaire transmet Authentication-Results (celui de Gmail)');
 
   // ── B : reconnu, analyse impossible ⇒ gardé entier, à vérifier ──
   const pdf = 'JVBERi0xLjQK' + 'A'.repeat(8000);
