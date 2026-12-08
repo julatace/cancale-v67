@@ -228,7 +228,7 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nA
 // LA PAGE « À RETIRER » : le titre devient « À retirer » ; l'alerte « N colis à vérifier » ; par point (nom · ville), une carte par
 // colis — le QR FOURNI (jamais fabriqué), le code en grand, transporteur · limite, et la coche « Retiré » ; « Scanner un code ».
 function AchatsV3Tel({ ouvrirGuichet, vus, trouve, trier, liste, plus, vide, nRoute, nArrive, estArrive, nRet, gestes, points, verif, verifOuvert, setVerifOuvert, ligneDe,
-  nomTransp, Photo, retirer, sousPoint, argentN, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix, choisir }) {
+  nomTransp, Photo, retirer, sousPoint, argentN, rembourses, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix, choisir }) {
   const [filtre, setFiltre] = React.useState(false);
   const page = choix === 'retirer' ? 'retirer' : choix === 'arrive' ? 'arrive' : 'route';
   // Le titre de la tête : « À retirer » sur sa page, « Achats » sinon (src/App.jsx `vrm:titre-v3`).
@@ -294,11 +294,13 @@ function AchatsV3Tel({ ouvrirGuichet, vus, trouve, trier, liste, plus, vide, nRo
       {filtre || q ? <div className="av3-outils">{recherche}</div> : null}
       <EnteteListe titre={(page === 'arrive' ? tr('av3.arrives') : tr('av.p.route')) + ' · ' + l.length}/>
       {l.length ? <>{liste(l, page)}{plus(l.length)}</> : vide(page === 'arrive' ? 'av3.rienArrive' : 'av3.rienRoute')}
-      {argentN}
       <ListeGroupee plate className="av3-portes">
         {g.onRelier ? <LigneListe icone={<IconeV3 nom="lien"/>} titre={tr('glisser.entree')} fin="chevron" onClick={g.onRelier} attrs={{ 'data-av3-relier': '' }}/> : null}
         {g.onPoints ? <LigneListe icone={<IconeV3 nom="epingle"/>} titre={tr('pr.titre')} fin="chevron" onClick={g.onPoints} attrs={{ 'data-av3-points': '' }}/> : null}
       </ListeGroupee>
+      {/* Sous la maquette : les remboursés puis « Annulés et retours » (l'argent à revenir), comme avant (achats-vitrine AR4). */}
+      {rembourses}
+      {argentN ? <div className="av3-bas">{argentN}</div> : null}
     </section>
   );
 }
@@ -314,15 +316,20 @@ function CarteCode({ c, l, nomTransp, retirer, onOuvrir = null }) {
   const code = codeLisible(c.code);
   const qr = c.qr && !qrKo ? <img src={c.qr} alt={tr('av3.qr')} decoding="async" onError={() => setQrKo(true)}/> : <IconeV3 nom="scan" taille={28}/>;
   const titre = (l && l.titre) || c.titre || '';
+  // Mêmes faits que la rangée (RangeeCode) : la photo prouvée (aucune devinée) et « contenu pas encore lu » sans achat relié.
+  const photo = (l && l.photo) || c.photo || '';
+  const pasLu = !(l || c.contenuLu);
   return (
-    <div className="av3-code-carte" data-av-rangee={c.cle} data-av-rangee-code={c.code || ''} data-av-rangee-tx={c.tx || ''} data-av-compte={c.compte ? '1' : '0'}>
+    <div className="av3-code-carte" data-av-rangee={c.cle} data-av-rangee-code={c.code || ''} data-av-rangee-tx={c.tx || ''} data-av-compte={c.compte ? '1' : '0'}
+      data-av-photo={photo ? String(photo) : ''} data-av-date={c.compte && c.limite ? String(c.limite) : undefined} data-av-pas-lu={pasLu ? '' : undefined}
+      data-av-verif-colis={c.compte ? undefined : c.cle} data-av-verif-raison={raison || undefined}>
       {/* (8 déc. soir) Le QR et le code ouvrent le comptoir (le QR en grand pour la caisse, « Retiré » dedans) — le geste d'hier. */}
       <button type="button" className="av3-code-ouvrir" onClick={onOuvrir || undefined} disabled={!onOuvrir} aria-label={tr('av3.qr') + (code ? ' · ' + code : '')}>
         <span className="av3-code-qr" data-av-qr={c.qr && !qrKo ? '' : undefined}>{qr}</span>
         <span className="av3-code-textes">
           <span className="av3-code-n" data-av-code={c.code || ''}>{code || '—'}</span>
           <span className="av3-code-sous">{[nomT, quand].filter(Boolean).join(' · ')}</span>
-          {titre ? <span className="av3-code-titre">{titre}</span> : null}
+          {titre ? <span className="av3-code-titre">{titre}</span> : pasLu ? <span className="av3-code-titre" data-av-pas-lu-texte="">{tr('retraits.c.pasLuCourt')}</span> : null}
         </span>
       </button>
       {retirer && c.compte ? <Pilule rond icone={<IconeV3 nom="coche" taille={18}/>} libelle={tr('retraits.g.retire') + (code ? ' · ' + code : '')} onClick={() => retirer(c)} className="av3-code-coche" attrs={{ 'data-av-retire': c.cle }}/> : null}

@@ -14,6 +14,10 @@
 //    compté, SA plaque de code, en longueur ; la rangée ouvre le comptoir (QR chargé, « Retiré » ≥ 44 px) ; V4c le colis à date
 //    passée n'est pas proposé (« 1 colis à vérifier » déplie SA raison) ; V5 aucune grille de tuiles ; V6 la page grise, jamais
 //    noire ; V7 aucune erreur JS ; V12 Calculette et Relier une seule fois (barre du haut au téléphone, ligne du titre à l'ordinateur).
+//  (8 déc. soir, Julien : Achats et À retirer « exactement comme la maquette ») AU TÉLÉPHONE : trois TUILES En route · À retirer ·
+//  Arrivés (chacune LE nombre de la vitrine) ; la recherche derrière la pilule filtre ; les colis à retirer sur la page « À retirer »
+//  (la tuile), une CARTE par code (même plaque entière, même date entière, même comptoir) ; Calculette dans « Action ⌄ » et Relier
+//  sur la rangée « Relier achats et ventes » (plus dans la barre du haut). Les mêmes exigences, lues là où la maquette les met.
 //  SHOTS=<dossier> : garde les captures (regarde-les).  BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -72,24 +76,50 @@ function base(cas) {
       if (!vu) continue;
       await pg.waitForFunction(() => document.querySelector('[data-av]').getAttribute('data-av-retirer') !== '', null, { timeout: 30000 }).catch(() => {});
       await pg.waitForTimeout(1500);
-      const m = await pg.evaluate(() => {
+      const tel = /tel/.test(vue);
+      // Au téléphone, la recherche est derrière la pilule « filtre » (la maquette) : l'ouvrir AVANT de la mesurer.
+      const ouvrirFiltre = async () => { if (tel && await pg.locator('[data-av3-filtre="0"]').count()) { await pg.locator('[data-av3-filtre="0"]').first().click(); await pg.waitForSelector('[data-av-cherche]', { timeout: 8000 }).catch(() => {}); } };
+      // « En route » : au téléphone, la page « À retirer » n'a pas les tuiles (la maquette) — on en revient en retouchant l'onglet
+      // Achats (le geste du téléphone), puis la tuile.
+      const versRoute = async () => {
+        if (tel && await pg.locator('[data-av][data-av3-page="retirer"]').count()) { await pg.locator('[data-n-onglet="achats"]').first().click(); await pg.waitForSelector('[data-av-pastille="route"]', { timeout: 8000 }).catch(() => {}); }
+        await pg.locator('[data-av-pastille="route"]').first().click(); await pg.waitForTimeout(400);
+      };
+      await ouvrirFiltre();
+      const mesurer = () => pg.evaluate(() => {
         const r = document.querySelector('[data-av]');
         const past = [...r.querySelectorAll('[data-av-pastille]')].map((b) => ({ cle: b.getAttribute('data-av-pastille'), n: b.getAttribute('data-av-n') }));
         let pub = null; try { pub = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); } catch (_) {}
         const main = document.querySelector('.vrm-main[data-ecran="achats"]');
         const col = r.querySelector('.av3-gauche') || r;
-        return { mois: !!document.querySelector('[data-av-mois]') || /pour 0 paire/.test(document.body.innerText || ''), retirer: r.getAttribute('data-av-retirer'), route: Number(r.getAttribute('data-av-route')), relier: Number(r.getAttribute('data-av-relier')),
+        return { mois: !!document.querySelector('[data-av-mois]') || /pour 0 paire/.test(document.body.innerText || ''), retirer: r.getAttribute('data-av-retirer'), route: Number(r.getAttribute('data-av-route')), relier: Number(r.getAttribute('data-av-relier')), arrive: r.getAttribute('data-av-arrive'),
+          relierRangee: !!document.querySelector('[data-av] [data-av3-relier]'),
           past, grille: document.querySelectorAll('.achv-grille, [data-av-grille] > li.achv-tuile').length,
-          rangees: [...r.querySelectorAll('[data-av-rangee][data-av-compte="1"]')].map((x) => { const pl = x.querySelector('.av3-plaque'); const so = x.querySelector('.n-v3-ligne-sous');
-            return { pasLu: x.hasAttribute('data-av-pas-lu'), photo: !!x.getAttribute('data-av-photo'), code: (x.querySelector('[data-av-code]') || {}).textContent || '', plaqueEntiere: !!(pl && pl.scrollWidth <= pl.clientWidth + 1),
+          rangees: [...r.querySelectorAll('[data-av-rangee][data-av-compte="1"]')].map((x) => { const pl = x.querySelector('.av3-plaque, .av3-code-n'); const so = x.querySelector('.n-v3-ligne-sous, .av3-code-sous');
+            return { carte: x.classList.contains('av3-code-carte'), pasLu: x.hasAttribute('data-av-pas-lu'), photo: !!x.getAttribute('data-av-photo'), code: (x.querySelector('[data-av-code]') || {}).textContent || '', plaqueEntiere: !!(pl && pl.scrollWidth <= pl.clientWidth + 1),
               date: x.getAttribute('data-av-date') || '', sous: so ? so.textContent : '', dateEntiere: !!(so && so.scrollWidth <= so.clientWidth + 1 && so.getBoundingClientRect().right <= window.innerWidth), h: x.getBoundingClientRect().height, w: x.getBoundingClientRect().width }; }),
           debord: [...r.querySelectorAll('[data-av-pastille], [data-av-cherche], [data-av-tri]')].filter((x) => x.getBoundingClientRect().right > window.innerWidth + 1).map((x) => x.getAttribute('data-av-pastille') || x.tagName),
           cherche: (() => { const i = r.querySelector('[data-av-cherche]'); if (!i) return null; const c = document.createElement('canvas').getContext('2d'); const st = getComputedStyle(i); c.font = st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily; return { place: i.placeholder, tient: c.measureText(i.placeholder).width <= i.clientWidth }; })(),
           cleBrute: ((r.innerText || '').match(/\bav3?\.[a-zA-Z.]+/) || [''])[0], verif: r.querySelector('[data-av-verif]') ? r.querySelector('[data-av-verif]').getAttribute('data-av-verif') : '', larg: col.getBoundingClientRect().width,
           pub: pub && Number.isFinite(pub.total) ? pub.total : null, fond: main ? getComputedStyle(main).backgroundColor : '' };
       });
+      const m = await mesurer();
+      if (tel) {
+        // Les colis à retirer vivent sur la page « À retirer » (la tuile) : y aller, puis relire rangées, « à vérifier » et débords.
+        await pg.locator('[data-av-pastille="retirer"]').first().click();
+        const page = await pg.waitForSelector('[data-av][data-av3-page="retirer"]', { timeout: 8000 }).then(() => true).catch(() => false);
+        J.dit(nom, 'V2c au téléphone, la tuile « À retirer » ouvre SA page', page);
+        await pg.waitForTimeout(400);
+        const m2 = await mesurer();
+        Object.assign(m, { rangees: m2.rangees, verif: m2.verif, larg: m2.larg, debord: m.debord.concat(m2.debord) });
+        J.dit(nom, 'V4l au téléphone, chaque colis compté est une CARTE de la page « À retirer » (QR · code · ✓)', m.rangees.every((x) => x.carte), JSON.stringify(m.rangees.map((x) => x.carte)));
+      }
       J.dit(nom, 'V1 plus de ligne du mois (« 0 € pour 0 paire » vit dans Argent)', !m.mois, String(m.mois));
-      J.dit(nom, 'V2 trois compteurs (À retirer · En route · À relier), chacun LE nombre de la vitrine', m.past.length === 3 && m.past[0].n === m.retirer && Number(m.past[1].n) === m.route && Number(m.past[2].n) === m.relier, JSON.stringify(m.past));
+      const pn = (k) => (m.past.find((x) => x.cle === k) || {}).n;
+      if (tel) {
+        J.dit(nom, 'V2 trois tuiles (En route · À retirer · Arrivés), chacune LE nombre de la vitrine', m.past.length === 3 && m.past.map((x) => x.cle).join() === 'route,retirer,arrive' && pn('retirer') === m.retirer && Number(pn('route')) === m.route && pn('arrive') === m.arrive && m.arrive !== '', JSON.stringify({ past: m.past, arrive: m.arrive }));
+        J.dit(nom, 'V2b « Relier achats et ventes » est une rangée sous la liste (un toucher)', m.relierRangee);
+      } else J.dit(nom, 'V2 trois compteurs (À retirer · En route · À relier), chacun LE nombre de la vitrine', m.past.length === 3 && m.past[0].n === m.retirer && Number(m.past[1].n) === m.route && Number(m.past[2].n) === m.relier, JSON.stringify(m.past));
       J.dit(nom, 'V3 « À retirer » = le nombre publié pour le widget (un seul nombre)', m.pub != null && Number(m.retirer) === m.pub, JSON.stringify({ vitrine: m.retirer, publie: m.pub }));
       const attendu = { aucun: 0, un: 1, plusieurs: 3, depasse: 1, sites: 3 }[cas];
       J.dit(nom, `V3b ${attendu} colis à retirer`, Number(m.retirer) === attendu, m.retirer);
@@ -112,7 +142,7 @@ function base(cas) {
       if (cas === 'depasse') J.dit(nom, 'V4c le colis à date passée n’est pas proposé : « 1 colis à vérifier »', m.verif === '1', JSON.stringify({ verif: m.verif, n: m.rangees.length }));
       if (cas === 'depasse') {
         await pg.locator('[data-av-verif] button, button[data-av-verif]').first().click(); await pg.waitForTimeout(400);
-        const vr = await pg.evaluate(() => [...document.querySelectorAll('[data-av-verif-colis]')].map((li) => ({ raison: li.getAttribute('data-av-verif-raison'), texte: (li.querySelector('.n-v3-ligne-sous') || {}).textContent || '', vu: li.getClientRects().length > 0, h: Math.round(li.getBoundingClientRect().height) })));
+        const vr = await pg.evaluate(() => [...document.querySelectorAll('[data-av-verif-colis]')].map((li) => ({ raison: li.getAttribute('data-av-verif-raison'), texte: (li.querySelector('.n-v3-ligne-sous, .av3-code-sous') || {}).textContent || '', vu: li.getClientRects().length > 0, h: Math.round(li.getBoundingClientRect().height) })));
         J.dit(nom, 'V4i « 1 colis à vérifier » se déplie : SA raison en une ligne (date limite dépassée), visible, ≥ 44 px', vr.length === 1 && vr[0].raison === 'depasse' && /dépassée/.test(vr[0].texte) && vr[0].vu && vr[0].h >= 44, JSON.stringify(vr));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-${cas}-verif.png`) });
       }
@@ -147,7 +177,7 @@ function base(cas) {
       if (cas === 'sites') {
         // Les achats Leboncoin sont des rangées de la MÊME liste « En route » (la règle 11 : même article, mêmes gestes) ; la
         // recherche trouve aussi par le nom du site.
-        await pg.locator('[data-av-pastille="route"]').first().click(); await pg.waitForTimeout(300);
+        await versRoute(); await ouvrirFiltre();
         const rangeesSite = () => pg.evaluate(() => { const g = [...document.querySelectorAll('[data-av] [data-av-tuile]')];
           return g.map((li) => ({ cle: li.getAttribute('data-av-tuile'), cat: li.getAttribute('data-av-cat'), site: li.getAttribute('data-av-tuile-site'), liste: (li.closest('[data-av3-liste]') || {}).getAttribute ? li.closest('[data-av3-liste]').getAttribute('data-av3-liste') : '' })); });
         await pg.locator('[data-av-cherche]').first().fill('leboncoin'); await pg.waitForTimeout(500);
@@ -167,8 +197,8 @@ function base(cas) {
         if (await puce.count()) {
           await puce.click(); await pg.waitForTimeout(600);
           const f = await pg.evaluate(() => { const av = document.querySelector('[data-av]'); const g = [...document.querySelectorAll('[data-av] [data-av-tuile]')];
-            return { vitrine: !!(av && av.getClientRects().length), sites: [...new Set(g.map((li) => li.getAttribute('data-av-tuile-site')))], n: g.length, rangees: document.querySelectorAll('[data-av-rangee][data-av-compte="1"]').length }; });
-          J.dit(nom, 'V10e filtre « Leboncoin » : la vitrine reste, seulement Leboncoin (rien de Vinted, ni colis à retirer Vinted)', f.vitrine && f.n === 1 && f.sites.length === 1 && f.sites[0] === 'leboncoin' && f.rangees === 0, JSON.stringify(f));
+            return { vitrine: !!(av && av.getClientRects().length), sites: [...new Set(g.map((li) => li.getAttribute('data-av-tuile-site')))], n: g.length, rangees: document.querySelectorAll('[data-av-rangee][data-av-compte="1"]').length, retirer: av ? av.getAttribute('data-av-retirer') : null }; });
+          J.dit(nom, 'V10e filtre « Leboncoin » : la vitrine reste, seulement Leboncoin (rien de Vinted, ni colis à retirer Vinted)', f.vitrine && f.n === 1 && f.sites.length === 1 && f.sites[0] === 'leboncoin' && f.rangees === 0 && !Number(f.retirer), JSON.stringify(f));
           await pg.locator('[data-fp="achats"] [data-fp-site="toutes"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
         } else J.dit(nom, 'V10e le filtre par site est là (Toutes · Vinted · Leboncoin)', false, 'pas de puce Leboncoin');
       }
@@ -177,6 +207,7 @@ function base(cas) {
       if (cas === 'un' && bb.arTx) {
         // AR (8 déc.) « Annulés et retours » : les repartis ET l'annulé dans le bloc, par SON n° ; aucun dans À retirer ni En route ;
         // le prix pas lu ⇒ « au moins » ; téléphone : sous la liste ; ordinateur : la première carte de droite.
+        if (tel) await versRoute();
         const ar = await pg.evaluate((T) => {
           const b = document.querySelector('[data-ar]');
           const l = (tx) => { const e = b && b.querySelector(`[data-ar-tx="${tx}"]`); return e && e.getClientRects().length ? e.getAttribute('data-ar-sorte') + ':' + e.getAttribute('data-ar-etat') : ''; };
@@ -203,16 +234,18 @@ function base(cas) {
         const visibles = () => pg.evaluate(() => ['calculette', 'relier'].filter((k) => { const r = document.querySelector(`[data-ach-plus-feuille] [data-ach-geste="${k}"]`); return r && r.getClientRects().length > 0; }));
         if (/tel/.test(vue)) {
           await ouvrirMenu();
-          J.dit(nom, 'V12 au téléphone, Calculette et Relier ne sont PAS en double dans le « ⋯ » (ils sont dans la barre du haut)', (await visibles()).length === 0, JSON.stringify(await visibles()));
+          J.dit(nom, 'V12 au téléphone, Calculette et Relier ne sont PAS en double dans le « ⋯ » (ils sont sur l’écran : « Action ⌄ », « Relier achats et ventes »)', (await visibles()).length === 0, JSON.stringify(await visibles()));
           await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600);
-          await pg.locator('[data-achats-calculette="tete-v3"]').first().click();
+          // La page « En route » (celle des outils de la maquette) : la tuile En route.
+          await versRoute();
+          await pg.locator('[data-av3-action] select').first().selectOption('calculette');
           const calc = await pg.waitForSelector('[data-calculette-feuille], [data-calculette]', { timeout: 8000 }).then(() => true).catch(() => false);
-          J.dit(nom, 'V12b « € » de la barre du haut ouvre la calculette', calc);
+          J.dit(nom, 'V12b « Action ⌄ » → Calculette ouvre la calculette', calc);
           await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600);
           await pg.waitForFunction(() => !document.querySelector('[data-calculette-feuille]'), null, { timeout: 5000 }).catch(() => {});
-          await pg.locator('[data-glisser-ouvrir="tete-v3"]').first().click();
+          await pg.locator('[data-av] [data-av3-relier]').first().click();
           const rel = await pg.waitForSelector('[data-relier-glisser]', { timeout: 10000 }).then(() => true).catch(() => false);
-          J.dit(nom, 'V12c le lien de la barre du haut ouvre la feuille Relier', rel);
+          J.dit(nom, 'V12c la rangée « Relier achats et ventes » ouvre la feuille Relier', rel);
           await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600);
         } else {
           await ouvrirMenu();
