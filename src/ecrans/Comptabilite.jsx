@@ -24505,6 +24505,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // dans « à retirer »). Le texte long reste dans l'infobulle (`title`).
         const sousCase = (x) => {
           if (x.pasSu || !x.t) return null;
+          // (8 déc., vendu-payé-pas-à-envoyer) Les ventes sorties de « à envoyer » parce que Vinted ne les a pas relues après leur
+          // limite (`douteEnvoi`) : comptées et dites ici, jamais cachées.
+          if (x.id === 'envoyer' && x.t.aVerifier > 0) return { texte: tr('envoi.doute.compte', { n: x.t.aVerifier }), ambre: true, cle: 'envoi-a-verifier' };
           if (x.id === 'envoyer' && x.t.presses && !x.t.presses.urgent) {
             const p = x.t.presses;
             return p.nAuj > 0 ? { texte: tr('journee.dontAujourdHui', { nAuj: String(p.nAuj) }), ambre: true, cle: 'presses' } : { texte: tr('journee.dontDemain', { x: String(p.n) }), ambre: false, cle: 'presses' };
