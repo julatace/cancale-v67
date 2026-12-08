@@ -273,7 +273,7 @@
   const accrocher = () => { try { if (!hote.isConnected) (document.documentElement || document.body).appendChild(hote); } catch (_) {} };
   accrocher();
 
-  let arretA = 0, action = null, reduit = false, num = '', numPour = '', minuteur = null, finA = 0, arretDemande = false, vintedParle = '';
+  let arretA = 0, action = null, reduit = false, pauseOuverte = '', num = '', numPour = '', minuteur = null, finA = 0, arretDemande = false, vintedParle = '';
   // 5.407 (Julien : « l'affichage qui bloque de l'extension disparaît 1 s ») : UNE action = UN lot
   // (`lot` : sorte, compte, début) ; l'écran reste posé du « Confirmer l'envoi » à la fin, l'arrêt ou
   // « Réduire ». Ce qui le faisait tomber, et ce qui le tient maintenant :
@@ -715,6 +715,22 @@
       poser(`<div class="voile sort" data-action-fin="${esc((a.fin && a.fin.raison) || 'fini')}"><div class="boite vu-coque fini" role="status"><div class="coche" aria-hidden="true">${arret ? '■' : '✓'}</div><div class="quoi">${esc(arret ? T('a_arrete') : T('a_fini'))}</div><div class="suite">${esc(nom)} · ${esc(compte(a))}</div></div></div>`);
       return;
     }
+    // <pause-note-regle> 5.583 (Julien, 8 déc. : l'écran noir pendant « Pause Vinted · 403 ») : pendant une pause posée par Vinted
+    //   (429/403, `attente: 'pause'`) RIEN ne part ⇒ la page lui est RENDUE : une petite note (« ⏸ Pause Vinted · 403 · Reprise
+    //   15:11 »), jamais l'écran plein qui couvre sa boîte. « Agrandir » la rouvre pour CETTE pause seulement.
+    const pauseVinted = a.attente === 'pause' ? 'p' + String(Number(a.pauseVintedJusqua) || 0) : '';
+    if (pauseVinted && pauseOuverte !== pauseVinted) {
+      deverrouiller(); gel(false);
+      const c = a.pauseVintedCause && typeof a.pauseVintedCause === 'object' ? a.pauseVintedCause : {};
+      const j = Number(a.pauseVintedJusqua) || 0;
+      const t = [T('fp_t_vinted'), Number(c.statut) > 0 ? String(Number(c.statut)) : '', j > Date.now() ? T('fp_s_h', { h: hm(j) }) : T('fp_reprise')].filter(Boolean).join(' · ');
+      if (vue === 'note-pause' && !neuf) { const el = racine.querySelector('.pastille .t'); if (el && el.textContent !== t) el.textContent = t; return; }
+      vue = 'note-pause'; lotVu = lot;
+      poser(`<div class="pastille vu-coque" role="status" data-action-pastille data-action-pause-note="${esc(String(Number(c.statut) || 0))}"><span aria-hidden="true">⏸</span><span class="t">${esc(t)}</span><button class="vu-btn vu-arret" data-agrandir data-pause-ouvrir="${esc(pauseVinted)}">${esc(T('a_agrandir'))}</button></div>`);
+      brancher();
+      return;
+    }
+    // </pause-note-regle>
     if (reduit) {
       deverrouiller(); gel(false);
       const t = `${nom} · ${compte(a)}`;
@@ -843,7 +859,7 @@
       try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'fileGeste', quoi: 'pause' }, (r) => { void chrome.runtime.lastError; if (!(r && r.ok)) pauseEnVol = false; lireFilePause(); racine.removeAttribute('data-hb'); rendre(); }); } catch (_) { pauseEnVol = false; }
     }));
     const r = racine.querySelector('[data-reduire]'); if (r) r.addEventListener('click', () => { reduit = true; rendre(); });
-    const g = racine.querySelector('[data-agrandir]'); if (g) g.addEventListener('click', () => { reduit = false; vue = ''; rendre(); });
+    const g = racine.querySelector('[data-agrandir]'); if (g) g.addEventListener('click', () => { reduit = false; vue = ''; pauseOuverte = g.getAttribute('data-pause-ouvrir') || pauseOuverte; rendre(); });
   }
   // Le N° de l'article en cours : la règle des numéros de la page (le compte de l'onglet seul).
   function chercherNum(id) {

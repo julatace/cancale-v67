@@ -160,6 +160,9 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
     const u = String(url);
     const chemin = u.replace(/^https:\/\/[^/]+/, '');
     const entree = { methode: String((opts && opts.method) || 'GET').toUpperCase(), chemin, origine, at: Date.now() };
+    // 5.583 : l'HÔTE (non énumérable : rien ne change pour les audits qui comparent `j.vinted`) et le transport (`xhr` | `fetch`).
+    Object.defineProperty(entree, 'hote', { value: (/^https:\/\/([^/]+)/.exec(u) || [])[1] || '', enumerable: false });
+    Object.defineProperty(entree, 'transport', { value: (opts && opts.__transport) || 'fetch', enumerable: false });
     // 23 oct. : le signal d'interruption de la requête (non énumérable : rien ne change pour les audits qui comparent `j.vinted`).
     Object.defineProperty(entree, 'signal', { value: opts && opts.signal, enumerable: false });
     // 27 oct. : le corps envoyé (non énumérable aussi) — pour les audits qui
@@ -227,10 +230,27 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
         }
         if (Array.isArray(files)) { (j.fichiers = j.fichiers || []).push({ tabId: t && t.id, files: files.slice() }); return [{ result: undefined }]; }
         try { ctx.location = new URL((t && t.url) || 'https://www.vinted.fr/'); } catch (_) { ctx.location = undefined; }
-        return [{ result: await func(...(args || [])) }];
+        // 5.583 : PENDANT la fonction injectée, une requête à une adresse ENTIÈRE de Vinted (api.vinted.fr) part de la PAGE.
+        ctx.__dansPage = (ctx.__dansPage || 0) + 1;
+        try { return [{ result: await func(...(args || [])) }]; } finally { ctx.__dansPage--; }
       } },
       windows: { onRemoved: { addListener() {} } },
       contextMenus: { create() {}, onClicked: { addListener() {} }, removeAll: dual(undefined) },
+    },
+    // 5.583 : XMLHttpRequest de la PAGE (comme la page de Vinted et Vintex, `ty: xmlhttprequest`) : routé vers le faux Vinted,
+    //   origine « page », en-têtes et cookies (`withCredentials`) notés comme pour `fetch`.
+    XMLHttpRequest: class {
+      constructor() { this.status = 0; this.responseText = ''; this._h = {}; this._rh = null; this.withCredentials = false; this.timeout = 0; }
+      open(m, u) { this._m = String(m || 'GET').toUpperCase(); this._u = String(u || ''); }
+      setRequestHeader(k, v) { this._h[k] = v; }
+      getResponseHeader(k) { return this._rh ? this._rh.get(k) : null; }
+      send(body) {
+        const u = /^\//.test(this._u) ? 'https://www.vinted.fr' + this._u : this._u;
+        if (!/^https:\/\/[^/]*vinted\.(fr|com|it|de)\//.test(u)) { setTimeout(() => this.onerror && this.onerror(), 0); return; }
+        appelVinted(u, { method: this._m, headers: Object.assign({}, this._h), body, credentials: this.withCredentials ? 'include' : 'same-origin', __transport: 'xhr' }, 'page')
+          .then(async (r) => { this.status = r.status; this._rh = r.headers; try { this.responseText = await r.text(); } catch (_) { this.responseText = ''; } this.onload && this.onload(); },
+                () => { this.onerror && this.onerror(); });
+      }
     },
     fetch: async (url, opts = {}) => {
       const u0 = String(url);
@@ -243,7 +263,7 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
         }
         return appelVinted('https://www.vinted.fr' + u0, opts, 'page');
       }
-      if (/^https:\/\/[^/]*vinted\.(fr|com|it|de)\//.test(u0)) return appelVinted(u0, opts, 'fond');
+      if (/^https:\/\/[^/]*vinted\.(fr|com|it|de)\//.test(u0)) return appelVinted(u0, opts, ctx.__dansPage > 0 ? 'page' : 'fond');
       // 28 oct. : le CDN des photos Vinted (recréation d'une annonce), servi par l'audit.
       if (/^https:\/\/images\d*\.vinted\.net\//.test(u0)) { j.cdn = (j.cdn || 0) + 1; const c = cdn ? cdn(u0) : null; return c ? rep(c.status || 200, c.body || 'JPEGDATA', 'image/jpeg') : rep(404, ''); }
       if (/^https:\/\/vrm\.center\/api\//.test(u0)) return appelVrm(u0, opts);

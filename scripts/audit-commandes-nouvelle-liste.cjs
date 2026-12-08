@@ -144,11 +144,15 @@ function monter(etat) {
 }
 
 (async () => {
-  console.log('\n── 0. Sa page n’a jamais chargé la liste : rien n’est deviné');
+  console.log('\n── 0. Sa page n’a jamais chargé la liste : la requête MESURÉE seulement (5.583), aucun statut deviné');
   await essaie('jamais', async () => {
     const m = monter({});
     await m.f.ctx.runActiveUnPassage();
-    dit(m.reqNouv().length === 0, '0. aucune requête vers la nouvelle liste (aucune adresse devinée)', JSON.stringify(m.reqNouv().map((x) => x.chemin)));
+    const st0 = m.reqNouv().map((x) => [new URL('https://x' + x.chemin).searchParams.get('type'), new URL('https://x' + x.chemin).searchParams.get('status')].join(':'));
+    // 5.583 (décision du 8 déc.) : sans modèle appris, l'essai SANS statut (gardé seulement si la forme mesurée revient) puis,
+    //   pour les ventes, la requête mesurée chez lui (`status=completed`). Aucun autre statut, jamais un statut d'achat.
+    dit(JSON.stringify(st0.sort()) === JSON.stringify(['purchased:', 'sold:', 'sold:completed']), '0. seulement l’essai sans statut et la requête mesurée (aucun statut deviné)', JSON.stringify(st0));
+    dit(m.reqNouv().length > 0 && m.reqNouv().every((x) => x.hote === 'api.vinted.fr' && x.origine === 'page'), '0. sur l’hôte de l’API, depuis la page (www.vinted.fr répond 404 à cette adresse)', JSON.stringify(m.reqNouv().map((x) => [x.hote, x.origine])));
     dit(m.tx('orders_sold').join(',') === '7001,7002,7003' && m.capCmd('orders_sold') === AVANT, '0. rien d’écrit (rien lu ≠ rien)');
     const d = m.f.j.diags;
     dit(d.includes('lecture_commandes_modele_absent_sold') && d.includes('lecture_commandes_modele_absent_purchased'), '0. noté, pour que l’app dise le geste', JSON.stringify(d.filter((k) => /commandes/.test(k))));
@@ -162,6 +166,7 @@ function monter(etat) {
     const r = m.reqNouv();
     const sold = r.filter((x) => /[?&]type=sold(&|$)/.test(x.chemin)), achat = r.filter((x) => /[?&]type=purchased(&|$)/.test(x.chemin));
     dit(sold.length >= 1 && achat.length >= 1, '1. la nouvelle liste est lue pour les ventes ET les achats', `${sold.length} lecture(s) ventes, ${achat.length} achats`);
+    dit(r.length > 0 && r.every((x) => x.hote === 'api.vinted.fr'), '1. sur api.vinted.fr, l’hôte que la page de Vinted appelle (mesuré le 8 déc.)', JSON.stringify(r.map((x) => x.hote)));
     dit(r.length > 0 && r.every((x) => x.origine === 'page' && x.methode === 'GET'), '1. par la PAGE (moisson dans l’onglet vinted.fr), en lecture seule', JSON.stringify(r.map((x) => [x.origine, x.methode])));
     dit(sold.some((x) => /[?&]page=2(&|$)/.test(x.chemin)) && !sold.some((x) => /[?&]page=3(&|$)/.test(x.chemin)), '1. toutes les pages annoncées (2 sur 2), pas une de plus', JSON.stringify(sold.map((x) => x.chemin)));
     dit(r.length > 0 && r.every((x) => /[?&]per_page=20(&|$)/.test(x.chemin)), '1. avec le `per_page` que la page envoie (20)', JSON.stringify(r.map((x) => x.chemin)));
@@ -223,7 +228,8 @@ function monter(etat) {
     const r = m.reqNouv().slice(n0);
     const achatsRejoues = r.filter((x) => /[?&]type=purchased(&|$)/.test(x.chemin));
     dit(achatsRejoues.length > 0 && achatsRejoues.every((x) => new URL('https://www.vinted.fr' + x.chemin).searchParams.get('status') === STATUTS_PAGE[1]), '6. le `status` envoyé par la page est appris et repris (jamais deviné)', JSON.stringify(r.map((x) => x.chemin)));
-    dit(!r.some((x) => /[?&]type=sold(&|$)/.test(x.chemin)), '6. le côté que sa page n’a pas chargé (ventes) n’est pas demandé', JSON.stringify(r.map((x) => x.chemin)));
+    const stV = r.filter((x) => /[?&]type=sold(&|$)/.test(x.chemin)).map((x) => new URL('https://x' + x.chemin).searchParams.get('status'));
+    dit(stV.every((v) => v === null || v === 'completed'), '6. le côté que sa page n’a pas chargé (ventes) : seulement l’essai sans statut et la requête mesurée', JSON.stringify(r.map((x) => x.chemin)));
   });
 
   console.log('\n── 7. Un 429 sur la nouvelle liste arrête la série');
@@ -241,7 +247,7 @@ function monter(etat) {
     await m.pageCharge(STATUTS_PAGE[0], ['sold']);
     await m.pageCharge(STATUTS_PAGE[1], ['sold']);
     await m.f.ctx.runActiveUnPassage();
-    const st = new Set(m.reqNouv().map((x) => new URL('https://www.vinted.fr' + x.chemin).searchParams.get('status')));
+    const st = new Set(m.reqNouv().filter((x) => /[?&]type=sold(&|$)/.test(x.chemin)).map((x) => new URL('https://www.vinted.fr' + x.chemin).searchParams.get('status')));
     dit(st.size === 2 && STATUTS_PAGE.every((v) => st.has(v)), '8. chaque filtre de sa page est rejoué, aucun autre', JSON.stringify([...st]));
     dit(m.tx('orders_sold').includes('7101'), '8. les ventes sont rangées');
   });

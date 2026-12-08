@@ -3370,6 +3370,9 @@ function commandesDeLaNouvelleListe(p) {
 //   (`lecture_commandes_modele_absent_{type}`) et l'app dit le geste (ouvrir « Mes commandes » sur vinted.fr une fois).
 // Si Vinted change encore sa liste, sa page charge la nouvelle requête et le modèle suit tout seul.
 const NOUV_PARAMS = 'vrmCmdNouvelleParams';
+// 5.583 : l'hôte de l'API Vinted du domaine de l'onglet (`www.vinted.fr` → `https://api.vinted.fr`), celui que la page de
+//   Vinted appelle pour « Mes commandes ». Un domaine inconnu ⇒ '' (rien ne change).
+function hoteApiCommandes(domain) { const m = /^(?:www\.)?vinted\.([a-z]{2,3}(?:\.[a-z]{2})?)$/.exec(String(domain || '')); return m ? 'https://api.vinted.' + m[1] : ''; }
 const NOUV_PARAMS_VIE_MS = 60 * 24 * 3600 * 1000;
 const NOUV_MODELES_MAX = 4;
 const RE_CHEMIN_NOUVELLE = /^\/escrow-orders\/api\/v\d+\/current-user\/escrow-orders\/?$/;
@@ -14038,7 +14041,10 @@ async function pageActiveFetch() {
     // 5.485 : un type dont Vinted a répondu 404 il y a moins de 24 h n'est pas redemandé.
     saute: { sold: await commandesEnPause('sold'), purchased: await commandesEnPause('purchased') },
     // 5.510 : les paramètres que SA page envoie à la nouvelle liste (appris en passant, `apprendreParametresNouvelleListe`).
-    nouvelle: await parametresNouvelleListe() };
+    nouvelle: await parametresNouvelleListe(),
+    // 5.583 (panne des ventes et achats, mesurée le 8 déc.) : la liste de « Mes commandes » est servie par l'hôte de l'API
+    //   (`api.vinted.fr` : 200 pour la page de Vinted), JAMAIS par l'hôte de la page (`www.vinted.fr` : 404, observateur).
+    hoteApi: hoteApiCommandes(domain) };
   // 5.541 (`recettes`) : la nouvelle adresse de « Mes commandes » servie par une recette SIGNÉE (sinon les modèles appris de SA page, 5.533).
   try { await recetteRangee(); const ad = adresseRecette('commandes'); if (ad) incPage.nouvelle.adresse = ad; } catch (_) {}
   // ⚠️ 5.162 : toute la série faite dans la page occupe UNE place de la file
@@ -14054,12 +14060,21 @@ async function pageActiveFetch() {
         let frein = 0;                        // Vinted a dit « ralentis » : plus rien ne part
         let dernierStatut = 0;                // 5.485 : le statut de la dernière réponse (404 = adresse retirée)
         const casse = [];                     // 5.502 (#1601) : [chemin, statut] des listes de commandes en 404/410
+        // 5.583 (<jeton-page-regle>) : le jeton que la PAGE tient MAINTENANT (meta, puis sa config CSRF_TOKEN) ; celui gardé par le
+        //   fond seulement en dernier (il peut dater d'une session d'avant : 403 ACCESS_DENIED du 8 déc.).
+        let jetonPage = '';
+        try {
+          const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
+          const mt = typeof document !== 'undefined' && document.querySelector && document.querySelector('meta[name="csrf-token"]');
+          const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) jetonPage = v;
+          if (!jetonPage) { const re = /\\?["']CSRF_TOKEN\\?["']\s*:\s*\\?["']([A-Za-z0-9_\-+/=.:]{16,300})\\?["']/; for (const sc of typeof document !== 'undefined' && document.scripts ? document.scripts : []) { const m = re.exec(String(sc.textContent || '')); if (m) { jetonPage = m[1]; break; } } }
+        } catch (_) {}
         const get = async (p) => {
           dernierStatut = 0;
           if (frein) return null;
           try {
             const h = { accept: 'application/json' };
-            if (csrfTok) h['x-csrf-token'] = csrfTok;
+            if (jetonPage || csrfTok) h['x-csrf-token'] = jetonPage || csrfTok;
             const r = await fetch(p, { credentials: 'include', headers: h });
             dernierStatut = (r && Number(r.status)) || 0;
             // 5.502 (#1601) : la liste des commandes en 404/410 notée (compteur posé par le fond, `noterCasseCommandes`).
@@ -14143,7 +14158,18 @@ async function pageActiveFetch() {
         const etatN = (o) => String((o && o.transaction_user_status) || '') + '|' + String((o && o.status) || '');
         const nouvelleListe = async (type, inc) => {
           const cfg = (incArg && incArg.nouvelle) || {};
-          const modeles = Array.isArray(cfg[type]) ? cfg[type].slice(0, 4) : [];
+          const modeles0 = Array.isArray(cfg[type]) ? cfg[type].slice(0, 4) : [];
+          // <hote-commandes-regle> 5.583 : l'adresse ENTIÈRE, sur l'hôte de l'API que la page de Vinted appelle (jamais relative :
+          //   relative, elle part vers www.vinted.fr, qui répond 404 depuis le 23 nov.). Rien appris ⇒ la requête MESURÉE de sa
+          //   page (`type=sold&status=completed`, per_page 20) pour les ventes ; pour les achats, rien de mesuré ⇒ rien ne part.
+          const hoteA = typeof (incArg && incArg.hoteApi) === 'string' && /^https:\/\/api\.vinted\.[a-z.]{2,8}$/.test(incArg.hoteApi) ? incArg.hoteApi : '';
+          const absolue = (ch) => (hoteA && /^\/escrow-orders\//.test(ch) ? hoteA : '') + ch;
+          //   Rien appris ⇒ d'abord la même requête SANS filtre de statut (essai demandé le 8 déc. : gardée seulement si Vinted rend
+          //   la forme mesurée, `my_orders` en liste ; chaque élément reste filtré par `commandesEscrowCertaines`), puis, pour les
+          //   ventes, la requête mesurée `status=completed`. Le statut d'un achat n'est jamais deviné.
+          const CH_CMD = '/escrow-orders/api/v2/current-user/escrow-orders';
+          const modeles = modeles0.length ? modeles0 : (hoteA ? [{ chemin: CH_CMD, params: [['per_page', '20'], ['type', type]], essai: true }].concat(type === 'sold' ? [{ chemin: CH_CMD, params: [['per_page', '20'], ['type', 'sold'], ['status', 'completed']], mesure: true }] : []) : []);
+          // </hote-commandes-regle>
           // 5.541 (`recettes`) : une adresse servie par une recette SIGNÉE (validée par le fond : chemin du site de l'onglet,
           //    cases connues) passe d'abord ; rien lu par elle ⇒ les modèles que SA page a envoyés (5.533). Toujours un GET.
           const ad = cfg.adresse && typeof cfg.adresse === 'object' && typeof cfg.adresse.chemin === 'string' && /^\/[a-z0-9_/-]+$/.test(cfg.adresse.chemin) && !/\/\//.test(cfg.adresse.chemin) ? cfg.adresse : null;
@@ -14155,32 +14181,35 @@ async function pageActiveFetch() {
             // {statut} : seulement un filtre que SA page a envoyé (modèles appris), jamais deviné ; aucun ⇒ sans filtre.
             const sts = [...new Set(modeles.map((m) => ((Array.isArray(m && m.params) ? m.params : []).find(([k]) => k === 'status') || [])[1]).filter((x) => typeof x === 'string' && x))].slice(0, 4);
             for (const st of (sts.length ? sts : [''])) {
-              adresses.push({ recette: true, per: perR, url: (pg) => { const q = []; for (const [k, v] of Object.entries(ad.params || {})) { const val = v === '{page}' ? String(pg) : v === '{par_page}' ? String(perR) : v === '{type}' ? typeR : v === '{statut}' ? st : v; if (val === '') continue; q.push(encodeURIComponent(k) + '=' + encodeURIComponent(val)); } return ad.chemin + '?' + q.join('&'); },
+              adresses.push({ recette: true, per: perR, url: (pg) => { const q = []; for (const [k, v] of Object.entries(ad.params || {})) { const val = v === '{page}' ? String(pg) : v === '{par_page}' ? String(perR) : v === '{type}' ? typeR : v === '{statut}' ? st : v; if (val === '') continue; q.push(encodeURIComponent(k) + '=' + encodeURIComponent(val)); } return absolue(ad.chemin) + '?' + q.join('&'); },
                 liste: (r) => auChemin(r, ad.liste), pagination: (r) => auChemin(r, ad.pagination || 'pagination') });
             }
           }
           for (const m of modeles) {
             if (!m || typeof m.chemin !== 'string' || !Array.isArray(m.params)) continue;
             const per = Number((m.params.find(([k]) => k === 'per_page') || [])[1]) || 20;
-            adresses.push({ recette: false, per, url: (pg) => m.chemin + '?' + [['page', String(pg)]].concat(m.params).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&'), liste: (r) => r && r.my_orders, pagination: (r) => r && r.pagination });
+            adresses.push({ recette: false, essai: m.essai === true, per, url: (pg) => absolue(m.chemin) + '?' + [['page', String(pg)]].concat(m.params).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&'), liste: (r) => r && r.my_orders, pagination: (r) => r && r.pagination });
           }
-          const e = { statut: 0, pages: 0, n: 0, modeles: modeles.length, modele: modeles.length ? 'appris' : ad ? 'recette' : 'absent' };
+          const e = { statut: 0, pages: 0, n: 0, modeles: modeles0.length, modele: modeles0.length ? 'appris' : modeles.length ? 'mesure' : ad ? 'recette' : 'absent', hote: hoteA ? 'api' : 'page' };
           nouv[type] = e;
           if (!adresses.length) return null;
           let out = null;
           for (const A of adresses) {
             if (!A.recette && e.recette) break;   // la recette a rendu la liste (tous ses filtres lus) : les modèles appris ne repartent pas
+            if (e.essaiLu) break;                 // 5.583 : la liste sans filtre lue ⇒ la requête filtrée ne repart pas (jamais deux fois la même vente)
             const vus = new Set();
             for (let pg = 1; pg <= NOUV_MAX_PAGES; pg++) {
               if (frein || nouvReq >= NOUV_MAX_REQ) break;
               nouvReq++;
               const r = await get(A.url(pg));
               e.statut = dernierStatut;
+              if (A.essai && pg === 1) e.essai = dernierStatut;   // 5.583 : le statut de l'essai sans filtre, noté par le fond
               const l0 = r ? A.liste(r) : null;
               const lot = Array.isArray(l0) ? l0 : null;
               if (!lot) break;
               e.pages++;
               if (A.recette) e.recette = true;
+              if (A.essai) e.essaiLu = true;
               const pagin = A.pagination(r);
               if (!out) out = { _nouvelleListe: true, order_details_enabled: r.order_details_enabled, pagination: pagin && typeof pagin === 'object' ? pagin : null, my_orders: [] };
               out.my_orders = out.my_orders.concat(lot);
@@ -14277,6 +14306,10 @@ async function pageActiveFetch() {
   for (const [k, cle] of [['sold', 'sold'], ['bought', 'purchased']]) {
     const lu = out[k];
     const e = (out.nouv && out.nouv[cle]) || null;
+    if (e && e.essai != null) noterDiag(`lecture_commandes_essai_${cle}_${Number(e.essai) || 0}`);   // 5.583 : la liste sans filtre de statut, sur l'hôte de l'API
+    if (e && e.hote) noterDiag(`lecture_commandes_hote_${e.hote}`);
+    // 5.583 : rien appris de SA page et rien lu par l'essai ⇒ le geste reste dit (ouvrir « Mes commandes » une fois).
+    if (e && e.modeles === 0 && e.modele !== 'absent' && !(lu && lu._nouvelleListe)) noterDiag(`lecture_commandes_modele_absent_${cle}`);
     if (lu && lu._nouvelleListe) {
       out[k] = commandesDeLaNouvelleListe(lu);
       noterDiag(out[k] ? `lecture_commandes_nouvelle_lue_${cle}` : `lecture_commandes_nouvelle_vide_${cle}`);
@@ -19080,6 +19113,9 @@ async function messageFavoriRelu(acc, uid, uuid, texte, idMsg = '') {
   return false;
 }
 const RAISON_JETON_FAVORI = "VRM n'a pas trouvé le jeton de la page vinted.fr : rien n'est parti. Recharge l'onglet vinted.fr (ou ouvre une conversation), puis relance.";
+// 5.583 (403 du 8 déc.) : le corps d'un message aux FAVORIS a la forme EXACTE de Vintex (mesurée : `content` et
+//   `is_personal_data_sharing_check_skipped`, rien d'autre — pas de `photo_temp_uuids`). Un message ordinaire garde la forme de la page.
+function corpsReplyFavori(texte) { return { content: String(texte == null ? '' : texte), is_personal_data_sharing_check_skipped: false }; }
 async function vintedPageFavori(acc, adresse, corps, options = {}) {
   const estMsg = options.message === true;   // 5.583 : un message ordinaire, SUR SON CLIC, liste blanche des messages (sa conversation seulement)
   if (estMsg ? !ecritureMessagePermise(adresse, options.conv) : !ecritureFavoriPermise(adresse)) { noterDiag(estMsg ? 'message_req_adresse_refusee' : 'favori_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
@@ -19093,34 +19129,48 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
         const L = (typeof location !== 'undefined') ? location : null;
         const hote = String((L && L.hostname) || ''), origine = String((L && L.origin) || '');
         if (!/(^|\.)vinted\.(fr|com|it|de)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
-        // Le jeton, là où la PAGE le tient (jamais inventé).
+        // <jeton-page-regle> 5.583 (403 ACCESS_DENIED du 8 déc. sur `inquiries`, jeton « entete ») : le jeton que la PAGE tient
+        //   MAINTENANT d'abord (meta, puis la config CSRF_TOKEN de la page) ; l'en-tête gardé par le fond (peut être d'une session
+        //   d'avant) seulement en dernier. Jamais inventé.
         const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
         let csrf = '', source = '';
         try { const mt = typeof document !== 'undefined' && document.querySelector('meta[name="csrf-token"]'); const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) { csrf = v; source = 'meta'; } } catch (_) {}
-        if (!csrf && RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }
         if (!csrf) {
           try {
             const re = /\\?["']CSRF_TOKEN\\?["']\s*:\s*\\?["']([A-Za-z0-9_\-+/=.:]{16,300})\\?["']/;
             for (const s of typeof document !== 'undefined' ? document.scripts : []) { const m = re.exec(String(s.textContent || '')); if (m) { csrf = m[1]; source = 'config'; break; } }
           } catch (_) {}
         }
+        const differe = !!(csrf && RE_J.test(String(csrfFond || '')) && String(csrfFond) !== csrf);
+        if (!csrf && RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }
+        // </jeton-page-regle>
         if (!csrf) return { status: 0, ok: false, json: null, sansJeton: true, origine };
         let anon = '';
         try { const mm = typeof document !== 'undefined' && /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}
         const h = { accept: ['application/json', 'text/plain', '*' + '/' + '*'].join(', '), 'content-type': 'application/json', 'x-csrf-token': csrf };   // écrit en morceaux : « étoile-barre-étoile » brouille les lecteurs de code qui ôtent les commentaires
         if (anon) h['x-anon-id'] = anon;
         const envoyes = Object.keys(h);   // 5.568 : les NOMS des en-têtes envoyés (jamais leurs valeurs), pour le diagnostic d'un refus
-        try {
-          const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const t = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delai || 30000) : null;
-          const r = await fetch(adr, { method: 'POST', credentials: 'include', headers: h, body: JSON.stringify(json), ...(ctl ? { signal: ctl.signal } : {}) });
-          if (t) clearTimeout(t);
-          const ent = {};
-          try { for (const k of ['content-type', 'x-datadome', 'x-dd-b', 'cf-mitigated', 'retry-after']) { const v = r.headers && r.headers.get(k); if (v) ent[k] = String(v).slice(0, 200); } } catch (_) {}
-          let brut = ''; try { brut = await r.text(); } catch (_) {}
-          let j = null; try { j = brut ? JSON.parse(brut) : null; } catch (_) {}
-          return { status: r.status, ok: r.ok, json: j, origine, source, entetes: ent, texte: j == null ? String(brut || '').slice(0, 3000) : '', envoyes, anon: !!anon };
-        } catch (_) { return { status: 0, ok: false, json: null, origine, source, reseau: true, envoyes, anon: !!anon }; }
+        // 5.583 : par XMLHttpRequest, comme la page de Vinted et Vintex (`ty: xmlhttprequest` mesuré le 8 déc.), cookies compris.
+        return await new Promise((fin) => {
+          let fait = false; const finir = (o) => { if (!fait) { fait = true; fin(o); } };
+          try {
+            const x = new XMLHttpRequest();
+            x.open('POST', adr, true);
+            x.withCredentials = true;
+            x.timeout = delai || 30000;
+            for (const k of Object.keys(h)) x.setRequestHeader(k, h[k]);
+            x.onload = () => {
+              const ent = {};
+              try { for (const k of ['content-type', 'x-datadome', 'x-dd-b', 'cf-mitigated', 'retry-after']) { const v = x.getResponseHeader(k); if (v) ent[k] = String(v).slice(0, 200); } } catch (_) {}
+              const brut = typeof x.responseText === 'string' ? x.responseText : '';
+              let j = null; try { j = brut ? JSON.parse(brut) : null; } catch (_) {}
+              const st = Number(x.status) || 0;
+              finir({ status: st, ok: st >= 200 && st < 300, json: j, origine, source, entetes: ent, texte: j == null ? String(brut || '').slice(0, 3000) : '', envoyes, anon: !!anon, differe });
+            };
+            x.onerror = x.ontimeout = x.onabort = () => finir({ status: 0, ok: false, json: null, origine, source, reseau: true, envoyes, anon: !!anon, differe });
+            x.send(JSON.stringify(json));
+          } catch (_) { finir({ status: 0, ok: false, json: null, origine, source, reseau: true, envoyes, anon: !!anon, differe }); }
+        });
       }, [String(adresse), corps, lastCsrfByDomain[acc.domain || 'www.vinted.fr'] || '', Number(options.timeoutMs) || 30000]);
       const o = res && res[0] && res[0].result;
       // Aucune réponse lue : la requête a PU partir ⇒ « incertain », jamais « rien n'est parti ».
@@ -19128,6 +19178,7 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
       if (o.horsVinted) { noterDiag('page_hors_vinted'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'onglet' }; }
       if (o.sansJeton) { noterDiag('favori_csrf_absent'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'jeton', raison: RAISON_JETON_FAVORI }; }
       noterDiag('favori_csrf_' + (o.source || 'inconnu'));
+      if (o.differe) noterDiag('favori_csrf_fond_perime');
       const ent = o.entetes && typeof o.entetes === 'object' ? o.entetes : {};
       await secuObserver('vinted', acc && acc.vinted_user_id, { status: o.status, json: o.json, texte: o.texte, entetes: ent });
       // 5.568 : la forme de la requête (onglet, source du jeton, noms des en-têtes) et la réponse brute, pour `noterRefusVinted` (jamais rangées telles quelles).
@@ -27077,7 +27128,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     etape('envoi');
     await noterRegistreFavori(uid,body.itemId,body.recipientId,'m');
     if(attente){await poserAttenteFavori(attente,null);_favorisAttenteIci.delete(attente);attente=null;}
-    const r=await vintedPageFavori(acc,adresseMessagerieApi(acc.domain,`conversations/${uuid}/replies`),{content:texteV,is_personal_data_sharing_check_skipped:false,photo_temp_uuids:null});
+    const r=await vintedPageFavori(acc,adresseMessagerieApi(acc.domain,`conversations/${uuid}/replies`),corpsReplyFavori(texteV));
     if(r&&r.bailPerdu)await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');   // 5.459.1 (revue 2) : rien n'est parti
     // 5.563 : refusé net par Vinted (4xx, frein 429/403 compris) ou arrêté avant de partir (pause, vérification) ⇒ rien n'est parti :
     //    le registre est rendu AVANT `fin` (qui sort sur le frein), sinon le favori resterait « Déjà contacté » sans message.
@@ -31170,7 +31221,7 @@ async function reprendreMessagesFavoris() {
           if (uuidR) {
             // 5.549 : le registre déjà posé par la boucle d'au-dessus (`ids`) ; l'attente effacée AVANT l'envoi (jamais rejouée).
             await poserAttenteFavori(jeton, null);
-            const adrR = adresseMessagerieApi(acc.domain, `conversations/${String(e.convId).toLowerCase()}/replies`), corpsR = { content: e.texte, is_personal_data_sharing_check_skipped: false, photo_temp_uuids: null };
+            const adrR = adresseMessagerieApi(acc.domain, `conversations/${String(e.convId).toLowerCase()}/replies`), corpsR = corpsReplyFavori(e.texte);
             let rq = await vintedPageFavori(acc, adrR, corpsR);
             // 5.564 (revue, défaut 8) : la page pas prête OU son jeton pas trouvé (rien n'est parti) ⇒ l'onglet de travail rechargé une fois, puis l'envoi refait.
             if (rq && rq.rienParti && !rq.bailPerdu && (rq.sansPage === 'onglet' || rq.sansPage === 'jeton') && await rechargerPageFavori(acc)) { noterDiag('favori_reprise_page_rechargee'); rq = await vintedPageFavori(acc, adrR, corpsR); }
