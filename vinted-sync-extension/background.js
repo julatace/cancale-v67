@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.579.0';
+const CODE_VERSION = '5.582.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -25914,6 +25914,7 @@ function fpGroupes(reglage, ancien, ctx, fav, lotPermis) {
   const g = [];
   if (R && R.un.length) {
     if (lotPermis && R.lot.length) g.push({ cas: 'lot', regle: null, versions: R.lot.map((v) => ({ cle: v.id, n: null, lot: true, modele: v.texte })) });
+    else if (lotPermis && R.lotAvant) { const a0 = ancien && typeof ancien === 'object' ? ancien : {}; if (typeof a0.lot === 'string' && a0.lot.trim() && a0.lot.length <= FP_TEXTE_MAX) g.push({ cas: 'lot', regle: null, versions: [{ cle: 'lot', n: 0, lot: true, modele: a0.lot.trim() }] }); }
     for (const r of fpReglesApplicables(R.regles, ctx, fav)) g.push({ cas: 'regle', regle: r.id, versions: r.textes.map((v) => ({ cle: v.id, n: null, modele: v.texte })) });
     g.push({ cas: 'un', regle: null, versions: R.un.map((v, i) => ({ cle: v.id, n: i < 5 ? i + 1 : null, modele: v.texte })) });
     return { source: 'perso', groupes: g };
@@ -25923,6 +25924,18 @@ function fpGroupes(reglage, ancien, ctx, fav, lotPermis) {
   const l = [a.message].concat(Array.isArray(a.variantes) ? a.variantes : []).slice(0, 5);
   g.push({ cas: 'un', regle: null, versions: l.map((t, i) => ({ cle: 'a' + (i + 1), n: i + 1, modele: typeof t === 'string' ? t.trim() : '' })).filter((v) => v.modele) });
   return { source: 'ancien', groupes: g };
+}
+// ── LE TIRAGE (8 déc., ext. 5.580 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») ──
+// Au hasard parmi les versions possibles, jamais celle du dernier message à CET acheteur, puis jamais celle du dernier
+// message du compte (quand une autre est possible) ; une seule possible ⇒ elle. UNE règle pour les deux chemins : avant
+// la 5.580, la version NEUTRE (pseudo, marque ou taille pas sus — le cas de la page de la demande, qui ne dit jamais le
+// pseudo) tirait sans regarder la dernière : deux envois de suite pouvaient partir avec le même texte.
+function fpTirerVersion(possibles, derniere, tirer) {
+  const d = derniere && typeof derniere === 'object' ? derniere : {};
+  let cands = possibles;
+  for (const k of [d.acheteur, d.compte]) { if (k == null || k === '') continue; const c = cands.filter((v) => v.cle !== String(k)); if (c.length) cands = c; }
+  const h = Number((typeof tirer === 'function' ? tirer : Math.random)());
+  return cands[Math.min(cands.length - 1, Math.max(0, Math.floor((Number.isFinite(h) ? h : 0) * cands.length)))];
 }
 // ── LE CHOIX ──────────────────────────────────────────────────────────────
 // x = { reglage, ancien, fav, offre ({ prix } ou null), ctx ({ heure, jour }), lotPermis, sur(texte)→bool,
@@ -25948,11 +25961,7 @@ function choisirMessageFavori(x) {
       possibles.push(Object.assign({}, v, { texte }));
     }
     if (!possibles.length) continue;
-    let cands = possibles;
-    for (const k of [d.acheteur, d.compte]) { if (k == null || k === '') continue; const c = cands.filter((v) => v.cle !== String(k)); if (c.length) cands = c; }
-    const h = Number(tirer());
-    const v = cands[Math.min(cands.length - 1, Math.max(0, Math.floor((Number.isFinite(h) ? h : 0) * cands.length)))];
-    return { ok: true, source, cas: g.cas, regle: g.regle, version: v, possibles: possibles.length };
+    return { ok: true, source, cas: g.cas, regle: g.regle, version: fpTirerVersion(possibles, d, tirer), possibles: possibles.length };
   }
   // 5.450 : le SEUL manque est le pseudo (la nouvelle messagerie ne l'a pas dit) ⇒ la version NEUTRE : la même, sans
   //    {pseudo} / {username} / {prénom} (« Bonjour {pseudo}, … » ⇒ « Bonjour, … ») — jamais un autre nom, jamais refusé pour ça.
@@ -25960,7 +25969,12 @@ function choisirMessageFavori(x) {
   //    {taille} que la fiche ne dit pas (« en taille {taille} » ⇒ rien) — jamais une valeur inventée.
   const NEUTRES = ['pseudo', 'prenom', 'marque', 'taille'];
   if (manques.size && [...manques].every((k) => NEUTRES.includes(k) && !val[k])) {
-    const neutre = (m) => String(m).replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, '').replace(/[ \t]*(?:\b(?:en|de)[ \t]+)?(?:\btaille[ \t]+)?\{taille\}/gi, '').replace(/[ \t]*(?:\b(?:le|la|les|ta|ton|tes|ce|cette|cet|ma|mon|mes)[ \t]+)?\{marque\}/gi, '').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1');   // « ? » et « ! » gardent leur espace (français)
+    // 5.580 : seule la variable PAS SUE est retirée (avant, une marque inconnue retirait aussi le pseudo pourtant lu).
+    const neutre = (m) => { let t = String(m);
+      if (!val.pseudo) t = t.replace(/[ \t]*\{(?:pseudo|username|prénom|prenom)\}/g, '');
+      if (!val.taille) t = t.replace(/[ \t]*(?:\b(?:en|de)[ \t]+)?(?:\btaille[ \t]+)?\{taille\}/gi, '');
+      if (!val.marque) t = t.replace(/[ \t]*(?:\b(?:le|la|les|ta|ton|tes|ce|cette|cet|ma|mon|mes)[ \t]+)?\{marque\}/gi, '');
+      return t.replace(/[ \t]{2,}/g, ' ').replace(/ +([,.])/g, '$1'); };   // « ? » et « ! » gardent leur espace (français)
     for (const g of groupes) {
       const possibles = [];
       for (const v of g.versions) {
@@ -25971,9 +25985,7 @@ function choisirMessageFavori(x) {
         possibles.push(Object.assign({}, v, { modele: mod, texte, neutre: true }));
       }
       if (!possibles.length) continue;
-      const h = Number(tirer());
-      const v = possibles[Math.min(possibles.length - 1, Math.max(0, Math.floor((Number.isFinite(h) ? h : 0) * possibles.length)))];
-      return { ok: true, source, cas: g.cas, regle: g.regle, version: v, possibles: possibles.length, neutre: true };
+      return { ok: true, source, cas: g.cas, regle: g.regle, version: fpTirerVersion(possibles, d, tirer), possibles: possibles.length, neutre: true };
     }
   }
   if (manques.size && !vuInterdit) return { ok: false, source, raison: 'variable', manque: [...manques] };
@@ -42473,6 +42485,10 @@ function fpReglage(o) {
   const R = { actif: false, v: 1, un: fpVersions(o.un, 'u', FP_VERSIONS_MAX), lot: fpVersions(o.lot, 'l', FP_VERSIONS_MAX), regles: fpRegles(o.regles) };
   const reserve = fpReserve(o.reserve, R.un.concat(R.lot, ...R.regles.map((r) => r.textes)).map((v) => v.id));
   if (reserve.length) R.reserve = reserve;
+  // (8 déc., ext. 5.580 `modelestirage`) `lotAvant` : ses messages écrits DANS L'APP (Messages → Favoris) avant toute version
+  // « lot » ici — le message lot de « comme Bleam » (rangé dans l'extension seule) reste celui qui part aux personnes qui ont
+  // aimé plusieurs articles, tant qu'aucune version « lot » n'est écrite (jamais perdu par une écriture de l'app).
+  if (o.lotAvant === true && !R.lot.length) R.lotAvant = true;
   return R;
 }
 const BLEAM_STRATEGIES = ['anti', 'destock', 'vierge'];
@@ -55807,8 +55823,11 @@ async function tiersPermis() { try { return tiersSait() ? !!(await chrome.permis
 // un droit d'hôte OBLIGATOIRE ajouté par une mise à jour désactiverait l'extension chez lui jusqu'à ce qu'il l'accepte
 // (et audit-achats-outil-tiers §A l'interdit) — il reste facultatif.
 const TIERS_MODE = 'vrmTiersMode';
+// 5.581 (8 déc., capture de Julien à 07:18 : Kops resté en squelette sous « VRM lit cet outil · étape 2/3 ») : le PARCOURS
+// n'est plus lancé par défaut. Rien choisi ⇒ 'ouverture' = lecture PASSIVE de ce que SES pages reçoivent, aucun onglet ouvert,
+// aucun clic ; « Tout lire » à la visite et la relecture de fond ne partent qu'en 'auto', SON choix dans le panneau.
 const TIERS_MODES = ['auto', 'ouverture', 'eteint'];
-async function tiersMode() { try { const v = (await chrome.storage.local.get(TIERS_MODE))[TIERS_MODE]; return TIERS_MODES.includes(v) ? v : 'auto'; } catch (_) { return 'auto'; } }
+async function tiersMode() { try { const v = (await chrome.storage.local.get(TIERS_MODE))[TIERS_MODE]; return TIERS_MODES.includes(v) ? v : 'ouverture'; } catch (_) { return 'ouverture'; } }
 async function tiersActif() { return (await tiersMode()) !== 'eteint'; }
 // En service : pas éteint ET le droit accordé par Chrome (sans lui, aucun script ne tourne sur l'outil).
 async function tiersEnService() { return (await tiersActif()) && (await tiersPermis()); }
@@ -55830,9 +55849,9 @@ async function tiersAllumer() {
   if (!tiersSait()) return { ok: false, code: 'sait-pas' };
   if (!(await tiersPermis())) return { ok: false, code: 'refuse' };
   try { await tiersEnregistrer(); } catch (_) { return { ok: false, code: 'erreur' }; }
-  // Autoriser = SON geste : un mode « éteint » repasse en automatique ; un autre mode choisi reste le sien.
+  // Autoriser = SON geste : un mode « éteint » repasse en « quand je l’ouvre » (5.581 : jamais en automatique sans SON choix) ; un autre mode choisi reste le sien.
   const avant = await tiersMode();
-  await chrome.storage.local.set({ [TIERS_ACTIF]: { on: true, at: Date.now() }, ...(avant === 'eteint' ? { [TIERS_MODE]: 'auto' } : {}) });
+  await chrome.storage.local.set({ [TIERS_ACTIF]: { on: true, at: Date.now() }, ...(avant === 'eteint' ? { [TIERS_MODE]: 'ouverture' } : {}) });
   try { await chrome.storage.local.remove(TIERS_DEMANDE); } catch (_) {}
   await tiersArmerRelecture();
   await tiersArmerRelectureVt();
@@ -56392,7 +56411,9 @@ async function tiersParcours(msg, sender) {
     const tab = ongletDe();
     if (tab == null || !dOutil() || (p && tab === p.tabId)) return { ok: true, go: false, code: 'onglet' };
     try { await chrome.storage.local.remove(TIERS_DECO); } catch (_) {}   // une page connectée : la déconnexion est levée
-    if ((await tiersMode()) === 'eteint' || !(await tiersEnService())) return { ok: true, go: false, code: 'eteint' };
+    const modeVisite = await tiersMode();
+    if (modeVisite === 'eteint' || !(await tiersEnService())) return { ok: true, go: false, code: 'eteint' };
+    if (modeVisite !== 'auto') return { ok: true, go: false, code: 'mode' };   // 5.581 : le parcours seulement s'il l'a choisi
     let codeVisite = 't3'; try { codeVisite = (tiersOutilDe(new URL(String(sender.tab.url || '')).hostname.toLowerCase()) || {}).code || 't3'; } catch (_) {}
     if (!(await tiersJeLis(codeVisite))) return { ok: true, go: false, code: 'autre-lit', tais: true };   // l'autre lit cet outil : pas de pastille ici
     if (tiersVivantFrais(p)) return { ok: true, go: false, code: 'deja' };

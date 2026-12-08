@@ -21,6 +21,18 @@ import {AUTO_FAVORI_MAX_MS} from '../../src/favorisAuto.js';
 import {DEMANDES_AUTO} from '../../src/favorisAuto.js';
 import {demanderAuto,etatAuto,reglerAuto,stopAuto,pauseAgentAuto,trierFavorisAuto,ajouterAuto,notificationsCompletes,favorisDepuisNotifications,etatDressingAuto,etatAnnonceAuto,gardeRefuse} from './favoris-auto.js';
 import {apercuCarte,resumeFileCarte} from './favoris-carte.js';
+import {copieAncienne} from '../../src/favorisModeles.js';
+// (8 déc., ext. 5.582 `modelestirage`) SES modèles de messages vivent dans `vrm_reglages_auto` (`vinted_bleam.comptes[uid].favMessages`,
+// écrits par le panneau ou l'app) : le texte de la carte des favoris les lit D'ABORD (même copie sûre que le panneau, `copieAncienne`),
+// la ligne d'avant `vrm_favoris_reglages_{uid}` seulement quand il n'y en a pas. Lu PROJETÉ (jamais `select=data`).
+export const SEL_MODELES_FAVORIS='fm:data->cles->vinted_bleam->comptes';
+// `lignes` : la réponse projetée (tableau) ; rend { message, variantes } | null (aucun modèle sûr pour ce compte).
+export function modelesFavorisDeLigne(lignes,uid){
+  const comptes=Array.isArray(lignes)&&lignes[0]&&lignes[0].fm&&typeof lignes[0].fm==='object'?lignes[0].fm:null;
+  const c=comptes?comptes[String(uid)]:null;
+  const un=c&&typeof c==='object'&&c.favMessages&&typeof c.favMessages==='object'&&Array.isArray(c.favMessages.un)?c.favMessages.un:null;
+  return un&&un.length?copieAncienne(un):null;
+}
 import {traduireResultatFavori} from '../../src/favorisProgression.js';
 
 // (11 nov., M82 de la revue serveur) Jamais `select=data` sur une capture : les
@@ -204,7 +216,11 @@ async function apercuPourCarte(req,{owner,uid,cle,maintenant}){
   if(!Array.isArray(rows)||rows.some(x=>x.owner!==owner))throw new RefusFavoris('Tes favoris n’ont pas pu être relus. Réessaie dans un instant.',503);
   const lire=id=>rows.find(x=>x.id===id)?.data;
   let prefs=null;const brut=lire(ids[2]);
-  if(brut?.version===1&&brut.envoisActifs===false){try{prefs=validerReglagesFavoris(brut);}catch{prefs=null;}}
+  const lm=await lireCommeVendeur(req,`app_data?owner=eq.${owner}&id=eq.vrm_reglages_auto&select=${SEL_MODELES_FAVORIS}`);
+  if(!Array.isArray(lm))throw new RefusFavoris('Tes messages aux favoris n’ont pas pu être relus. Réessaie dans un instant.',503);
+  const modeles=modelesFavorisDeLigne(lm,uid);
+  if(brut?.version===1&&brut.envoisActifs===false){try{prefs=validerReglagesFavoris(modeles?{...brut,message:modeles.message,variantes:modeles.variantes}:brut);}catch{prefs=null;}}
+  else if(modeles){try{prefs=validerReglagesFavoris({message:modeles.message,variantes:modeles.variantes,intervalleMinutes:6});}catch{prefs=null;}}
   if(prefs&&!preparerMessageFavori(prefs.message,prefs.pourcentage).message)prefs=null;
   const archive=lire(ids[3]),capture0=lire(ids[0])||archive,trace=lire(ids[1]);
   if(!capture0||capture0.type!=='notifications'||String(capture0.uid)!==uid)return apercuCarte({vue,prefs,maintenant});
