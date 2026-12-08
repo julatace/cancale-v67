@@ -88,7 +88,9 @@ function sonde() {
   const SEL_CASES = '.n-groupe,.n-tuile,.n-tuile-paire,.n-tuiles,.n-rangee,.n-heros,.n-carte,.n-faits,.n-fait,.n-graphe,.n-courbe,.n-vignette,.n-segmente,.n-recherche,.n-page-contenu > *,[data-fiche-ligne],section,article,img,h1,h2,button';
   const SEL = SEL_CASES + ',ul,div';
   const nom = (el) => { const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => '[' + a.name + ']').join(''); const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + d + (txt ? ' « ' + txt + ' »' : ''); };
-  const CONTENEURS = 'section.vrm-tache[data-tache], section.vrm-market-space, section.vrm-colis-section[data-colis-hote], .n-page-contenu, .vrm-main';
+  // (8 déc., cases-fixes-2) `section.achv` est la PAGE d'Achats (la vitrine entière, comme `.n-page-contenu`) : ses rangées d'attente
+  // laissent la place à la barre et aux rangées quand « À retirer » est lu — elle s'allonge par le bas ; ses cases restent jugées une à une.
+  const CONTENEURS = 'section.vrm-tache[data-tache], section.vrm-market-space, section.vrm-colis-section[data-colis-hote], section.achv[data-av], .n-page-contenu, .vrm-main';
   const boites = new WeakMap();
   const conteneur = (el) => { let v = boites.get(el); if (v === undefined) { v = el.matches(CONTENEURS) || ((el.localName === 'div' || el.localName === 'ul') && !el.matches(SEL_CASES)); boites.set(el, v); } return v; };
   const releve = () => {

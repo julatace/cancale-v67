@@ -7244,6 +7244,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   //    Ce drapeau dit si la lecture a eu lieu ; sans lui on ne peut pas
   //    distinguer « zéro capté » de « jamais demandé ».
   const [labelsPrets, setLabelsPrets] = useState(false);
+  const [labelsTentes, setLabelsTentes] = useState(false);
   // Relire les bordereaux captés — tous les comptes, ou UN seul quand
   // l'extension vient d'en ranger un (on ne relit pas les neuf pour une ligne).
   // Scalaires seulement (§4.4) : les octets du PDF ne partent qu'à l'impression.
@@ -7265,6 +7266,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // ⚠️ « Lu » seulement si TOUT a été lu : sinon « N prêts à imprimer » serait
     //    un minorant présenté comme un total exact (et publié à Ma journée).
     if (metas.every((m) => Array.isArray(m))) setLabelsPrets(true);
+    setLabelsTentes(true);   // (8 déc., cases-fixes-2) une lecture a eu lieu (même partielle) : `identitesPasLues`
   }, [accounts]);
   // L'extension prévient : un bordereau vient d'être rangé → on relit CE compte.
   useEffect(() => {
@@ -20365,7 +20367,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return e && String(e.numero || '').trim() ? String(e.numero).trim() : '';
   };
   // (8 déc., cases-fixes-2) Les sources de l'IDENTITÉ d'un N° (nuage des N°, transaction → annonce, liste des ventes) pas toutes lues.
-  const identitesPasLues = () => !isCloudReady() || !txnPret || (!Array.isArray(sales.items) && !sales.failed);
+  // Les bordereaux captés (`labelsCaptes` : transaction → annonce) en font partie : avant leur 1re lecture, le N° de l'e-mail (« 3 »)
+  // passait avant celui de l'annonce (« 22 »). Borné (`colisAttenteLongue`) : une lecture qui ne vient pas ne laisse pas un blanc pour toujours.
+  const identitesPasLues = () => !isCloudReady() || !txnPret || (!Array.isArray(sales.items) && !sales.failed) || (!labelsTentes && !colisAttenteLongue);
   const numForBord = (b) => {
     // (8 nov.) Le bordereau d'une vente vue par e-mail (absente de la liste Vinted) : la décision
     // par identité seule (`numeroVenteEmail`) — jamais le `numero` retrouvé par titre.

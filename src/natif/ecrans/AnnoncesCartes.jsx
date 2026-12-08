@@ -205,7 +205,8 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               <span className="n-ar-titre">{a.titre || tr('egalite.sansTitre')}</span>
               <span className="n-ar-droite">{prix}</span>
             </span>
-            <span className="n-ar-meta">
+            {/* (8 déc., cases-fixes-2) N° pas encore posé par la numérotation (`numPasSu`) : la ligne d'infos tient sa place, invisible — le N° qui arrive ne pousse rien. */}
+            <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
               {(!groupe || a.sites.length > 1) ? a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>) : null}
               {a.numero ? (a.doublon ? <Plaque numero={a.numero} doublon/> : <EtiquetteN numero={a.numero} className="n-ar-etiq" attrs={{ 'data-inv-n': a.numero }}/>) : null}
               {b && b !== 'bloque' ? <span className="n-ad-etiquette" data-ad-bandeau={b}>{tr('tableau.etat.' + b)}</span> : null}
