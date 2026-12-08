@@ -58,8 +58,10 @@ const CLE_VU = 'vrm_etat_lecture_vu';
 function dernierVu(cle) {
   try { const m = JSON.parse(localStorage.getItem(CLE_VU) || '{}'); const e = m && m[cle]; return e && typeof e === 'object' && e.cle ? e : null; } catch (_) { return null; }
 }
+// (8 déc., cases-fixes-2) Gardée aussi sous `ecran|*` : redite avant que les comptes soient lus (`comptes` null), puis relue.
 function retenirVu(cle, e) {
-  try { const m = JSON.parse(localStorage.getItem(CLE_VU) || '{}') || {}; if (e) m[cle] = e; else delete m[cle]; localStorage.setItem(CLE_VU, JSON.stringify(m)); } catch (_) { /* rien */ }
+  try { const m = JSON.parse(localStorage.getItem(CLE_VU) || '{}') || {}; const tous = cle.split('|')[0] + '|*';
+    for (const k of [cle, tous]) { if (e) m[k] = e; else delete m[k]; } localStorage.setItem(CLE_VU, JSON.stringify(m)); } catch (_) { /* rien */ }
 }
 
 // L'écran de l'onglet a-t-il déjà peint son contenu (sa porte d'attente ouverte) ?
@@ -69,12 +71,14 @@ function ecranMontre() {
 
 export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 'function' ? fetch.bind(globalThis) : null) }) {
   const cleComptes = (Array.isArray(comptes) ? comptes : []).map((c) => c && c.uid).join(',');
-  const cleVu = ecran + '|' + cleComptes;
+  const comptesPasLus = comptes == null;   // les comptes pas encore lus : la dernière ligne de l'écran, rien de relu
+  const cleVu = ecran + '|' + (comptesPasLus ? '*' : cleComptes);
   const [etat, setEtat] = React.useState(() => dernierVu(cleVu) || undefined);
   const montree = React.useRef(!!etat); montree.current = !!etat;
   React.useEffect(() => {
     let vivant = true;
     const types = TYPES_ECRAN[ecran] || [];
+    if (comptesPasLus) return undefined;
     if (!cleComptes || !types.length || typeof lire !== 'function' || !fetcher) { setEtat(null); return undefined; }
     Promise.all([lireCaptures(fetcher), ...types.map((t) => lireLus(t, lire))]).then(([captures, ...lus]) => {
       if (!vivant) return;
@@ -87,7 +91,7 @@ export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 
       setEtat(e);
     }).catch(() => { if (vivant) setEtat(null); });
     return () => { vivant = false; };
-  }, [ecran, cleComptes]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ecran, cleComptes, comptesPasLus]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!etat) return null;
   return (
     <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type}
