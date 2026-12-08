@@ -106,7 +106,6 @@ function camera({ cw, ch, lampe, zoom, detecteur, rafale }) {
 
 async function ouvrir(b, sombre, cam) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  try { await ctx.grantPermissions(['camera'], { origin: `http://localhost:${PORT}` }); } catch (_) {}
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript(({ sombre: s, fiches }) => {
