@@ -201,7 +201,7 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nA
     </div>
   ) : null;
   const argentN = argent ? argent({ ordi }) : null;
-  const attrsSection = { 'data-av3': vue, 'data-av': '', 'data-av-retirer': nRet == null ? '' : String(nRet), 'data-av-route': String(nRoute), 'data-av-relier': String(nRelier) };
+  const attrsSection = { 'data-av3': vue, 'data-av': '', 'data-av-retirer': nRet == null ? '' : String(nRet), 'data-av-route': String(nRoute), 'data-av-relier': String(nRelier), 'data-av-arrive': nArrive == null ? '' : String(nArrive) };
 
   if (ordi) return (
     <section className="av3 av3-ordi" {...attrsSection}>
@@ -216,7 +216,7 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nA
       </div>
     </section>
   );
-  return <AchatsV3Tel {...{ vus, trouve, trier, liste, plus, vide, nRoute, nArrive, estArrive, nRet, gestes, points, verif, verifOuvert, setVerifOuvert, ligneDe,
+  return <AchatsV3Tel {...{ ouvrirGuichet, vus, trouve, trier, liste, plus, vide, nRoute, nArrive, estArrive, nRet, gestes, points, verif, verifOuvert, setVerifOuvert, ligneDe,
     nomTransp, Photo, retirer, sousPoint, argentN, rembourses, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix, choisir }}/>;
 }
 
@@ -227,7 +227,7 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nA
 // (hors plateforme, sources, carnet, recherche, reçus…) est derrière « ⋯ » (la feuille d'Achats). Mêmes nombres que la vitrine.
 // LA PAGE « À RETIRER » : le titre devient « À retirer » ; l'alerte « N colis à vérifier » ; par point (nom · ville), une carte par
 // colis — le QR FOURNI (jamais fabriqué), le code en grand, transporteur · limite, et la coche « Retiré » ; « Scanner un code ».
-function AchatsV3Tel({ vus, trouve, trier, liste, plus, vide, nRoute, nArrive, estArrive, nRet, gestes, points, verif, verifOuvert, setVerifOuvert, ligneDe,
+function AchatsV3Tel({ ouvrirGuichet, vus, trouve, trier, liste, plus, vide, nRoute, nArrive, estArrive, nRet, gestes, points, verif, verifOuvert, setVerifOuvert, ligneDe,
   nomTransp, Photo, retirer, sousPoint, argentN, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix, choisir }) {
   const [filtre, setFiltre] = React.useState(false);
   const page = choix === 'retirer' ? 'retirer' : choix === 'arrive' ? 'arrive' : 'route';
@@ -252,7 +252,7 @@ function AchatsV3Tel({ vus, trouve, trier, liste, plus, vide, nRoute, nArrive, e
         {points.map(({ g: gp, l, nom }) => (l.length ? (
           <div key={gp.cle} className="av3-groupe" data-av-point={gp.cle} data-av-point-nom={nom}>
             <EnteteListe titre={[nom, sousPoint(gp)].filter(Boolean).join(' · ')}/>
-            {l.map((c) => <CarteCode key={c.cle} c={c} l={ligneDe(c)} nomTransp={nomTransp} retirer={retirer}/>)}
+            {l.map((c) => <CarteCode key={c.cle} c={c} l={ligneDe(c)} nomTransp={nomTransp} retirer={retirer} onOuvrir={() => ouvrirGuichet(c)}/>)}
           </div>
         ) : null))}
         {!points.some((p) => p.l.length) && !verif.length ? vide('av3.rienRetirer') : null}
@@ -305,7 +305,7 @@ function AchatsV3Tel({ vus, trouve, trier, liste, plus, vide, nRoute, nArrive, e
 
 // La carte d'un colis à retirer (page « À retirer ») : le QR fourni (sinon l'icône du code), le code en grand, « transporteur · limite »
 // (ou SA raison « à vérifier »), et la coche ronde « Retiré » (annulable, le geste du comptoir). Rien d'autre ne se touche.
-function CarteCode({ c, l, nomTransp, retirer }) {
+function CarteCode({ c, l, nomTransp, retirer, onOuvrir = null }) {
   const [qrKo, setQrKo] = React.useState(false);
   const transp = (c.x && c.x.transporteur && c.x.transporteur !== 'autre' ? c.x.transporteur : '') || (c.p && (c.p.transporteurs || [])[0]) || '';
   const nomT = transp ? nomTransp(transp) : '';
@@ -316,12 +316,15 @@ function CarteCode({ c, l, nomTransp, retirer }) {
   const titre = (l && l.titre) || c.titre || '';
   return (
     <div className="av3-code-carte" data-av-rangee={c.cle} data-av-rangee-code={c.code || ''} data-av-rangee-tx={c.tx || ''} data-av-compte={c.compte ? '1' : '0'}>
-      <span className="av3-code-qr" data-av-qr={c.qr && !qrKo ? '' : undefined}>{qr}</span>
-      <span className="av3-code-textes">
-        <span className="av3-code-n" data-av-code={c.code || ''}>{code || '—'}</span>
-        <span className="av3-code-sous">{[nomT, quand].filter(Boolean).join(' · ')}</span>
-        {titre ? <span className="av3-code-titre">{titre}</span> : null}
-      </span>
+      {/* (8 déc. soir) Le QR et le code ouvrent le comptoir (le QR en grand pour la caisse, « Retiré » dedans) — le geste d'hier. */}
+      <button type="button" className="av3-code-ouvrir" onClick={onOuvrir || undefined} disabled={!onOuvrir} aria-label={tr('av3.qr') + (code ? ' · ' + code : '')}>
+        <span className="av3-code-qr" data-av-qr={c.qr && !qrKo ? '' : undefined}>{qr}</span>
+        <span className="av3-code-textes">
+          <span className="av3-code-n" data-av-code={c.code || ''}>{code || '—'}</span>
+          <span className="av3-code-sous">{[nomT, quand].filter(Boolean).join(' · ')}</span>
+          {titre ? <span className="av3-code-titre">{titre}</span> : null}
+        </span>
+      </button>
       {retirer && c.compte ? <Pilule rond icone={<IconeV3 nom="coche" taille={18}/>} libelle={tr('retraits.g.retire') + (code ? ' · ' + code : '')} onClick={() => retirer(c)} className="av3-code-coche" attrs={{ 'data-av-retire': c.cle }}/> : null}
     </div>
   );

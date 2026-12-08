@@ -251,3 +251,9 @@
   :root[data-vrm-av3-page="retirer"] body [data-tache="achats"] > [data-achats-barre] { display: none !important; }
 }
 }
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root body button.av3-code-ouvrir { appearance: none !important; flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; gap: 14px !important;
+    margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: inherit !important; text-align: start !important; font: inherit !important; cursor: pointer !important; }
+}
+}
