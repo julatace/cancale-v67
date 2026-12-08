@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.578.0';
+const CODE_VERSION = '5.579.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -55755,8 +55755,11 @@ async function tiersPermis() { try { return tiersSait() ? !!(await chrome.permis
 // un droit d'hôte OBLIGATOIRE ajouté par une mise à jour désactiverait l'extension chez lui jusqu'à ce qu'il l'accepte
 // (et audit-achats-outil-tiers §A l'interdit) — il reste facultatif.
 const TIERS_MODE = 'vrmTiersMode';
+// 5.579 (8 déc., capture de Julien à 07:18 : Kops resté en squelette sous « VRM lit cet outil · étape 2/3 ») : le PARCOURS
+// n'est plus lancé par défaut. Rien choisi ⇒ 'ouverture' = lecture PASSIVE de ce que SES pages reçoivent, aucun onglet ouvert,
+// aucun clic ; « Tout lire » à la visite et la relecture de fond ne partent qu'en 'auto', SON choix dans le panneau.
 const TIERS_MODES = ['auto', 'ouverture', 'eteint'];
-async function tiersMode() { try { const v = (await chrome.storage.local.get(TIERS_MODE))[TIERS_MODE]; return TIERS_MODES.includes(v) ? v : 'auto'; } catch (_) { return 'auto'; } }
+async function tiersMode() { try { const v = (await chrome.storage.local.get(TIERS_MODE))[TIERS_MODE]; return TIERS_MODES.includes(v) ? v : 'ouverture'; } catch (_) { return 'ouverture'; } }
 async function tiersActif() { return (await tiersMode()) !== 'eteint'; }
 // En service : pas éteint ET le droit accordé par Chrome (sans lui, aucun script ne tourne sur l'outil).
 async function tiersEnService() { return (await tiersActif()) && (await tiersPermis()); }
@@ -55778,9 +55781,9 @@ async function tiersAllumer() {
   if (!tiersSait()) return { ok: false, code: 'sait-pas' };
   if (!(await tiersPermis())) return { ok: false, code: 'refuse' };
   try { await tiersEnregistrer(); } catch (_) { return { ok: false, code: 'erreur' }; }
-  // Autoriser = SON geste : un mode « éteint » repasse en automatique ; un autre mode choisi reste le sien.
+  // Autoriser = SON geste : un mode « éteint » repasse en « quand je l’ouvre » (5.579 : jamais en automatique sans SON choix) ; un autre mode choisi reste le sien.
   const avant = await tiersMode();
-  await chrome.storage.local.set({ [TIERS_ACTIF]: { on: true, at: Date.now() }, ...(avant === 'eteint' ? { [TIERS_MODE]: 'auto' } : {}) });
+  await chrome.storage.local.set({ [TIERS_ACTIF]: { on: true, at: Date.now() }, ...(avant === 'eteint' ? { [TIERS_MODE]: 'ouverture' } : {}) });
   try { await chrome.storage.local.remove(TIERS_DEMANDE); } catch (_) {}
   await tiersArmerRelecture();
   await tiersArmerRelectureVt();
@@ -56340,7 +56343,9 @@ async function tiersParcours(msg, sender) {
     const tab = ongletDe();
     if (tab == null || !dOutil() || (p && tab === p.tabId)) return { ok: true, go: false, code: 'onglet' };
     try { await chrome.storage.local.remove(TIERS_DECO); } catch (_) {}   // une page connectée : la déconnexion est levée
-    if ((await tiersMode()) === 'eteint' || !(await tiersEnService())) return { ok: true, go: false, code: 'eteint' };
+    const modeVisite = await tiersMode();
+    if (modeVisite === 'eteint' || !(await tiersEnService())) return { ok: true, go: false, code: 'eteint' };
+    if (modeVisite !== 'auto') return { ok: true, go: false, code: 'mode' };   // 5.579 : le parcours seulement s'il l'a choisi
     let codeVisite = 't3'; try { codeVisite = (tiersOutilDe(new URL(String(sender.tab.url || '')).hostname.toLowerCase()) || {}).code || 't3'; } catch (_) {}
     if (!(await tiersJeLis(codeVisite))) return { ok: true, go: false, code: 'autre-lit', tais: true };   // l'autre lit cet outil : pas de pastille ici
     if (tiersVivantFrais(p)) return { ok: true, go: false, code: 'deja' };

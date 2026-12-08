@@ -225,31 +225,38 @@ dit((APP.match(/VRM-extension\.zip/g) || []).length >= 2,
     const differents = [];
     for (const f of attendus) if (arbre[f] !== blob(fs.readFileSync(path.join(SRC, f)))) differents.push(f);
     for (const f of Object.keys(arbre)) if (!f.includes('/') && !attendus.includes(f)) differents.push(f + ' (retiré)');
-    // 7 déc. : la PETITE (« VRM Kops », numéro `{vSrc}.1`) est fabriquée depuis la source ET deux fichiers à elle : s'ils ont
-    //    changé depuis la publication, la petite a changé de contenu sous le même numéro.
-    for (const f of ['scripts/_paquet-kops.cjs', 'scripts/extension-kops/kops-fond.js']) {
-      let avant = null; try { avant = git('rev-parse', `${publie}:${f}`).trim(); } catch (_) { avant = null; }
-      if (avant !== blob(fs.readFileSync(path.join(RACINE, f)))) differents.push(f + ' (la petite)');
-    }
     dit(differents.length === 0, `la version ${vSrc}, déjà servie par ${ref}, n'a pas changé de contenu`,
       differents.length ? `${vSrc} publiée avec un AUTRE contenu (${differents.join(', ')}) — monte la version (un numéro jamais servi ni réservé)` : '');
   }
 }
 
-// 7) LA PETITE (7 déc., « fait une intermediaire ») : public/VRM-Kops.zip, UN dossier `VRM-Kops/`, exactement le paquet que
-//    scripts/_paquet-kops.cjs fabrique depuis la source, au numéro de la source + « .1 » (un contenu, un numéro).
+// 7) LA PETITE (8 déc., « c'est juste pour copier ») : public/VRM-Kops.zip, UN dossier `VRM-Kops/`, exactement
+//    vrm-kops-copieur/ (+ lecture.js, recopie de tiers-forme.js) ; son numéro est le sien (au-dessus de 5.578.0.1, la
+//    petite du 7 déc.) et un numéro déjà servi par main ne change jamais de contenu (un contenu, un numéro).
 {
   const ZK = path.join(RACINE, 'public/VRM-Kops.zip');
+  const DK = path.join(RACINE, 'vrm-kops-copieur');
   dit(fs.existsSync(ZK), 'la petite (VRM Kops) est livrée', fs.existsSync(ZK) ? '' : 'public/VRM-Kops.zip introuvable — node scripts/zip-extension.cjs');
-  if (fs.existsSync(ZK)) {
+  if (fs.existsSync(ZK) && fs.existsSync(DK)) {
     const zk = lireZip(fs.readFileSync(ZK));
     const nk = Object.keys(zk).filter((n) => !n.endsWith('/'));
     dit(nk.length > 0 && nk.every((n) => n.startsWith('VRM-Kops/') && n.split('/').length === 2), 'la petite se dézippe en UN dossier VRM-Kops');
-    let pk = null; try { pk = require('./_paquet-kops.cjs').fabriquerPetite(SRC); } catch (e) { pk = null; }
-    const pareil = !!pk && nk.length === Object.keys(pk).length && nk.every((n) => { const f = n.replace(/^VRM-Kops\//, ''); return pk[f] && zk[n].contenu && Buffer.compare(zk[n].contenu, pk[f]) === 0; });
-    dit(pareil, 'la petite livrée est celle que la source fabrique', pareil ? '' : 'zip périmé — node scripts/zip-extension.cjs');
+    let lecture = null; try { lecture = require('./recopie-lecture-kops.cjs').fabriquer(fs.readFileSync(path.join(SRC, 'tiers-forme.js'), 'utf8')).petite; } catch (_) { lecture = null; }
+    const attendusK = fs.readdirSync(DK).filter((f) => fs.statSync(path.join(DK, f)).isFile());
+    const contenuK = (f) => (f === 'lecture.js' && lecture != null ? Buffer.from(lecture) : fs.readFileSync(path.join(DK, f)));
+    const pareil = nk.length === attendusK.length && nk.every((n) => { const f = n.replace(/^VRM-Kops\//, ''); return attendusK.includes(f) && zk[n].contenu && Buffer.compare(zk[n].contenu, contenuK(f)) === 0; });
+    dit(pareil, 'la petite livrée est vrm-kops-copieur/', pareil ? '' : 'zip périmé — node scripts/zip-extension.cjs');
     let vk = ''; try { vk = JSON.parse(zk['VRM-Kops/manifest.json'].contenu.toString('utf8')).version; } catch (_) {}
-    dit(vk === vSrc + '.1', 'la petite porte le numéro de la source + « .1 »', `petite ${vk} · source ${vSrc}`);
+    const plus = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
+    dit(plus(vk, '5.578.0.1'), 'la petite porte un numéro au-dessus de 5.578.0.1', `petite ${vk}`);
+    // Un numéro déjà servi par main ne change jamais de contenu.
+    let servi = null; try { servi = require('child_process').execFileSync('git', ['show', 'origin/main:public/VRM-Kops.zip'], { cwd: RACINE, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }); } catch (_) { servi = null; }
+    if (servi) {
+      const zs = lireZip(servi);
+      let vs = ''; try { vs = JSON.parse(zs['VRM-Kops/manifest.json'].contenu.toString('utf8')).version; } catch (_) {}
+      const meme = Object.keys(zs).length === Object.keys(zk).length && Object.keys(zk).every((n) => zs[n] && (n.endsWith('/') || (zs[n].contenu && zk[n].contenu && Buffer.compare(zs[n].contenu, zk[n].contenu) === 0)));
+      dit(vs !== vk || meme, `la petite ${vk} n'a pas changé de contenu sous un numéro déjà servi`, vs === vk && !meme ? `${vk} servie par main avec un autre contenu — monte la version de vrm-kops-copieur/manifest.json` : '');
+    }
   }
 }
 
