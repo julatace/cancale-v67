@@ -165,8 +165,8 @@ async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe }
     // l'anneau sont bien plus nombreux AVEC lui que sans lui (mêmes pixels, attributs ôtés le temps d'une capture). Un anneau
     // rogné par une carte, ou couvert par le fond d'un enfant, ne passe pas.
     await o.pg.waitForTimeout(400);
-    const vu9 = await anneauVu(o.pg, n.id);
-    dit(vu9 && vu9.gain >= vu9.attendu, `${T} S9 l'anneau se voit à l'écran (pixels)`, vu9);
+    // (le film n'en prend pas : une capture d'écran change l'échelle des images du film — S9 est jugé par toutes les autres pages)
+    if (!video) { const vu9 = await anneauVu(o.pg, n.id); dit(vu9 && vu9.gain >= vu9.attendu, `${T} S9 l'anneau se voit à l'écran (pixels)`, vu9); }
     await capture(o.pg, `${W}-${th}-2-ecran-${n.id}`);
     if (video) await o.pg.waitForTimeout(1500);
     // S7 : le toucher sur l'élément efface ; rechargée, plus rien (ni île ni feuille).
@@ -224,11 +224,11 @@ async function laFile(nav, W = 390, th = 'sombre') {
   const srv = H.serveur(DIST); await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
-    for (const W of LARGEURS) for (const th of THEMES) for (const g of GROUPES) for (const id of g) if (jouee(id)) await essaie(`[${W} ${th} ${id}]`, () => uneLigne(nav, W, th, jouee(id), { groupe: g }));
-    if (!process.env.SANS_FILE) await essaie('[file]', () => laFile(nav));
+    if (!process.env.FILM_SEUL) for (const W of LARGEURS) for (const th of THEMES) for (const g of GROUPES) for (const id of g) if (jouee(id)) await essaie(`[${W} ${th} ${id}]`, () => uneLigne(nav, W, th, jouee(id), { groupe: g }));
+    if (!process.env.SANS_FILE && !process.env.FILM_SEUL) await essaie('[file]', () => laFile(nav));
     // prefers-reduced-motion : la première nouveauté, 390 sombre.
     const g0 = GROUPES[0], c = jouee(g0[0]);
-    if (c && !process.env.SANS_REDUIT) await essaie('[réduit]', () => uneLigne(nav, 390, 'sombre', c, { reduit: true, groupe: g0 }));
+    if (c && !process.env.SANS_REDUIT && !process.env.FILM_SEUL) await essaie('[réduit]', () => uneLigne(nav, 390, 'sombre', c, { reduit: true, groupe: g0 }));
     const film = jouee(process.env.FILM || 'favoris-modeles') || c;
     if (VIDEO && film) { fs.mkdirSync(VIDEO, { recursive: true }); await essaie('[film]', () => uneLigne(nav, 390, 'sombre', film, { video: VIDEO, groupe: [film.id] })); }
   } finally { await nav.close(); srv.close(); }
