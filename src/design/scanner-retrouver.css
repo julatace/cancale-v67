@@ -76,7 +76,7 @@
    ombre) ; dedans, la caméra nette ; quatre coins ; une ligne discrète qui balaie. */
 .vrm-rtv-viseur { position: absolute; z-index: 1; left: 28px; top: 40%; width: calc(100% - 56px); height: 160px; pointer-events: none; border-radius: 20px;
   box-shadow: 0 0 0 200vmax rgb(0 0 0 / .46); transition: transform .25s cubic-bezier(.2, .9, .3, 1.2), top .28s cubic-bezier(.2, .9, .3, 1.05), box-shadow .3s ease, background-color .3s ease; }
-.vrm-rtv-viseur > i { position: absolute; width: 30px; height: 30px; border: 4px solid var(--rtv-clair); transition: border-color .2s ease; }
+.vrm-rtv-viseur > i { position: absolute; width: 30px; height: 30px; border: 3.5px solid var(--rtv-clair); transition: border-color .2s ease; }
 .vrm-rtv-viseur > i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 20px; }
 .vrm-rtv-viseur > i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; border-top-right-radius: 20px; }
 .vrm-rtv-viseur > i:nth-child(3) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; border-bottom-left-radius: 20px; }

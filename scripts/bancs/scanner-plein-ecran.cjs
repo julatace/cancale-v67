@@ -61,7 +61,8 @@ function videoY4m(cw, ch, fichier) {
   const im = Buffer.concat([Buffer.from('FRAME\n'), Y, UV, UV]);
   fs.writeFileSync(fichier, Buffer.concat([Buffer.from(`YUV4MPEG2 W${cw} H${ch} F10:1 Ip A1:1 C420jpeg\n`), im, im]));
 }
-function camera({ lampe, zoom, detecteur }) {
+function camera({ lampe, zoom, detecteur, rafale }) {
+  if (rafale) { try { localStorage.setItem('vrm_scan_rafale', '1'); } catch (_) {} }
   window.__decoupes = []; window.__vibre = [];
   try { navigator.vibrate = (m) => { window.__vibre.push(m); return true; }; } catch (_) {}
   if (detecteur) {
@@ -214,8 +215,8 @@ const shot = async (pg, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: tr
       dit(actifs.length >= 1 && actifs.every((x) => !clair(x.fond)), 'B P7 : l’actif est enfoncé (aria-pressed), pas une bulle blanche pleine', JSON.stringify(actifs));
       await shot(pg, 'scanner-390-clair-lampe');
     });
-    // C — un code lu et trouvé (la paire N°124) : vibration courte, la fenêtre s'allume.
-    await scene('C · 390 sombre · un code trouvé', true, { cw: 720, ch: 1280, lampe: false, zoom: false, detecteur: 'VRM-124' }, async ({ pg }) => {
+    // C — un code lu et trouvé (la paire N°124), en rafale (rien ne s'ouvre seul : la capture voit l'éclair) : vibration courte, la fenêtre s'allume.
+    await scene('C · 390 sombre · un code trouvé', true, { cw: 720, ch: 1280, lampe: false, zoom: false, detecteur: 'VRM-124', rafale: true }, async ({ pg }) => {
       const vu = await pg.waitForFunction(() => { const f = document.querySelector('[data-scan-r-flash]'); return f && f.getAttribute('data-scan-r-flash') === '1'; }, null, { timeout: 15000, polling: 20 }).then(() => true, () => false);
       await shot(pg, 'scanner-390-sombre-trouve');
       const v = await pg.evaluate(() => window.__vibre.slice());
