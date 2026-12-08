@@ -24,10 +24,6 @@ export default {
   "uxr.nouveau.voirTout": "Alle ansehen",
   // (8 déc., nouveautes-surbrillance) la nouveauté touchée, entourée sur son écran — src/SurbrillanceNouveaute.jsx
   "uxr.surb.nouveau": "Neu",
-  "uxr.surb.ici": "Hier ist es",
-  "uxr.surb.absent": "Hier gerade nicht sichtbar.",
-  "uxr.surb.ok": "OK",
-  "uxr.surb.fermer": "Schließen",
   "uxr.bd.titre": "Erste Schritte",
   "uxr.bd.rang": "{n}/{total}",
   "uxr.bd.masquer": "« Erste Schritte » ausblenden",

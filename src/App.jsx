@@ -32005,46 +32005,48 @@ export function QuoiDeNeufParametres({ onNav }) {
   const q = useQuoiDeNeuf();
   return <QuoiDeNeufReglage liste={q.tout} vues={q.vues} onVoir={(n) => { q.marquer([n.id]); demanderSurbrillance(n); onNav && onNav(n.tab); }}/>;
 }
-// (21 nov., ux-reglages — Julien : « ce qui a changé après chaque mise en ligne ») LA FEUILLE « NOUVEAU » : à la première
+// (21 nov., ux-reglages — Julien : « ce qui a changé après chaque mise en ligne ») [8 déc. : la feuille est RETIRÉE, voir plus bas ;
+// les règles d'une fois restent] LA FEUILLE « NOUVEAU » : à la première
 // ouverture après une mise en ligne, 3 lignes au plus (les plus récentes de `nouveautesAVoir`, src/nouveautes.js), chacune
 // ouvre son écran ; « Plus tard » / « Voir tout » (Paramètres → Aide → Quoi de neuf). Montrée UNE fois : ses nouveautés
 // sont rangées dans `vrm_nouveau_feuille` (SYNC_KEYS) DÈS qu'elle s'ouvre — un rechargement, un autre appareil ne la
 // ramènent pas. Rien au démarrage : elle attend le nuage lu (`useQuoiDeNeuf` ⇒ `pret`), 2,5 s puis un moment calme
 // (`requestIdleCallback`), et jamais par-dessus une autre feuille ou un parcours (`retenu`).
-function FeuilleNouveauApp({ onNav, retenu = false }) {
+// (8 déc., Julien, mot pour mot : « Le pop-up, c'est vraiment de la grosse merde, ne le mettez pas. Je fais les petits pop-up
+// tout simples qu'on a qui arrivent en haut de l'écran, un peu comme les iPhones. ») La feuille « Nouveau » est RETIRÉE —
+// REFUSÉE le 8 déc., ne jamais la remettre. Une nouveauté À CIBLE (`cible`, src/nouveautes.js) = une petite île en haut (la
+// file de l'île, src/natif/ile.js : une à la fois, elle part seule) ; la toucher ouvre SON écran, l'ajout entouré
+// (src/SurbrillanceNouveaute.jsx). Sans cible : aucune île (elle reste dans Paramètres → Quoi de neuf). Une fois par
+// nouveauté (`vrm_nouveau_feuille`, `vrm_nouveautes_vues`).
+function IlesNouveauApp({ onNav, retenu = false }) {
   useLangue();
   const q = useQuoiDeNeuf();
-  const [liste, setListe] = React.useState(null);   // la liste FIGÉE à l'ouverture
-  const [ouverte, setOuverte] = React.useState(false);
   const [calme, setCalme] = React.useState(false);
-  const [essai, setEssai] = React.useState(0);   // une autre feuille (ou la visite) devant : on réessaie plus tard, sans rien ranger
+  const [essai, setEssai] = React.useState(0);   // une feuille (ou la visite) devant : on réessaie plus tard, sans rien ranger
+  const fait = React.useRef(false);
+  const refNav = React.useRef(onNav); refNav.current = onNav;
   React.useEffect(() => {
     let idle = 0; const t = setTimeout(() => { try { idle = typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(() => setCalme(true), { timeout: 4000 }) : setTimeout(() => setCalme(true), 200); } catch (_) { setCalme(true); } }, 2500);
     return () => { clearTimeout(t); try { if (idle && window.cancelIdleCallback) window.cancelIdleCallback(idle); } catch (_) {} };
   }, []);
   const ids = q.aVoir.map((n) => n.id).join(',');
   React.useEffect(() => {
-    if (!calme || retenu || ouverte || liste || !M_NOUVEAUTES || !q.aVoir.length || exempleActif()) return;
+    if (!calme || retenu || fait.current || !M_NOUVEAUTES || !q.aVoir.length || exempleActif()) return;
     let devant = false;
     try { devant = !!document.querySelector('.n-feuille-couche, .vrm-visite, [role="dialog"][aria-modal="true"]'); } catch (_) {}
     if (devant) { const t = setTimeout(() => setEssai((n) => n + 1), 4000); return () => clearTimeout(t); }
-    const l = M_NOUVEAUTES.feuilleNouveau(q.aVoir, load(CLE_NOUVEAU_FEUILLE, null));
+    const l = M_NOUVEAUTES.feuilleNouveau(q.aVoir, load(CLE_NOUVEAU_FEUILLE, null)).filter((n) => !!n.cible);
     if (!l.length) return;
+    fait.current = true;
     save(CLE_NOUVEAU_FEUILLE, M_NOUVEAUTES.feuilleMontree(load(CLE_NOUVEAU_FEUILLE, null), q.aVoir.map((n) => n.id)));
-    setListe(l); setOuverte(true);
+    for (const n of l) {
+      montrerIle({ cle: 'nouveau:' + n.id, t0: tr('uxr.surb.nouveau'), t1: n.titre, icone: 'star', sorte: 'info', duree: dureeIle(n.titre, { action: true }),
+        ouvrir: () => { q.marquer([n.id]); demanderSurbrillance(n); const f = refNav.current; if (f) f(n.tab); },
+        onFin: (r) => { if (r !== 'videe' && r !== 'remplacee' && r !== 'demontee') q.marquer([n.id]); },
+        attrs: { 'data-ux-nouveau-ile': n.id, 'data-ux-nouveau-tab': n.tab } });
+    }
   }, [calme, retenu, ids, essai]);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (!liste) return null;
-  const fermer = () => setOuverte(false);
-  const voirTout = () => { fermer(); DEMANDE_REGLAGE_SOUS.id = 'quoi-de-neuf'; if (onNav) onNav('settings'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} }, 60); };
-  return (
-    <Natif.Feuille ouverte={ouverte} onFermer={fermer} titre={tr('uxr.nouveau.titre')} attrs={{ 'data-ux-nouveau': String(liste.length) }}
-      pied={<div className="ux-nouveau-pied"><Natif.Bouton variante="texte" onClick={fermer} attrs={{ 'data-ux-nouveau-plus-tard': '' }}>{tr('uxr.nouveau.plusTard')}</Natif.Bouton><Natif.Bouton variante="teinte" onClick={voirTout} attrs={{ 'data-ux-nouveau-tout': '' }}>{tr('uxr.nouveau.voirTout')}</Natif.Bouton></div>}>
-      <Natif.Groupe>
-        {liste.map((n) => <Natif.Rangee key={n.id} titre={n.titre} sousTitre={n.phrase} sousLignes={2} fin="chevron" attrs={{ 'data-ux-nouveau-ligne': n.id, 'data-ux-nouveau-tab': n.tab, 'data-ux-nouveau-cible': n.cible ? '1' : '0' }}
-          onClick={() => { q.marquer([n.id]); fermer(); demanderSurbrillance(n); if (onNav) onNav(n.tab); }}/>)}
-      </Natif.Groupe>
-    </Natif.Feuille>
-  );
+  return null;
 }
 export { useQuoiDeNeuf };
 // ⟦→ ecrans/Comptabilite.jsx #264⟧
@@ -36787,8 +36789,8 @@ function AppCoeur() {
         {/* (14 nov., proposition 62) Toucher une ligne de liste ouvre LA fiche de la paire (même composant). */}
         {/* (14 nov., propositions 102-107) Studio sur une paire, séance photo, recherche par couleur. */}
         <HoteAtelier comptes={vintedAccounts}/>
-        {/* (21 nov., ux-reglages) « Nouveau » : une fois après une mise en ligne, jamais devant un parcours ni le premier jour. */}
-        <FeuilleNouveauApp onNav={setTab} retenu={premierJour || pnOuvert || bienvenue || visite || configOuverte || parcoursOuvert || !!ficheNum}/>
+        {/* (21 nov., ux-reglages ; 8 déc. : des îles en haut, plus de feuille) « Nouveau » : une fois après une mise en ligne, jamais devant un parcours ni le premier jour. */}
+        <IlesNouveauApp onNav={setTab} retenu={premierJour || pnOuvert || bienvenue || visite || configOuverte || parcoursOuvert || !!ficheNum}/>
         <SurbrillanceNouveaute tab={tab}/>
         <HoteFicheLigne rendre={rendreFichePaire} deps={{ fiches: load('vinted_annonce_numeros', {}) || {}, txnItem: numData ? (numData.txnItem === undefined ? null : numData.txnItem) : undefined }} onActive={setFicheLigneActive}/>
         {achatFiche && <GardeEcran nom="prixachat-fiche" feuille onFermer={()=>setAchatFiche(null)}><FeuillePrixAchat ventes={[achatFiche]} onEnregistrer={poserPrixAchatVente} onFermer={()=>setAchatFiche(null)} Feuille={SheetShellSurFiche} Bouton={Bouton}/></GardeEcran>}

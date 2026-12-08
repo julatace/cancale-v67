@@ -39,7 +39,8 @@ const emettre = () => abonnes.forEach((f) => { try { f(demande); } catch (_) {} 
 
 // La demande d'une nouveauté touchée : { id, tab, cible|null, titre, phrase }.
 export function demanderSurbrillance(n) {
-  if (!n || !RE_ID.test(String(n.id || '')) || typeof n.tab !== 'string' || !n.tab) return null;
+  // (8 déc.) sans cible sûre, rien à entourer : aucune demande (plus de carte d'explication — refusée avec la feuille).
+  if (!n || !RE_ID.test(String(n.id || '')) || typeof n.tab !== 'string' || !n.tab || !cibleSure(n.cible)) return null;
   demande = { id: n.id, tab: n.tab, cible: cibleSure(n.cible), titre: String(n.titre || ''), phrase: String(n.phrase || ''), depart: ecranCourant, seq: ++seq };
   emettre();
   return demande;

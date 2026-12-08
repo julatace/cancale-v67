@@ -15,9 +15,10 @@
 //   pour    'tous' · 'sneakers' · 'autre' (pas que des sneakers) · 'pro' (micro, société, marge) ·
 //           'proprietaire' (16 nov. : le propriétaire de l'installation SEUL — Julien ; pas su ⇒ caché) ;
 //   mode    'tous' · 'complet' (un écran que l'affichage Simple ne montre pas).
-//   cible   (8 déc., facultatif) l'élément AJOUTÉ sur son écran, entouré quand on touche la ligne (src/surbrillanceNouveaute.js) :
-//           des sélecteurs d'attributs `[data-…]` seulement, posés dans src/ (audit-quoi-de-neuf) ; sans cible ⇒ une carte
-//           entourée dit la nouveauté en haut de l'écran.
+//   cible   (8 déc., facultatif) l'élément AJOUTÉ sur son écran, entouré quand on touche sa petite île en haut (App.jsx
+//           `IlesNouveauApp`, src/surbrillanceNouveaute.js) : des sélecteurs d'attributs `[data-…]` seulement, posés dans
+//           src/ (audit-quoi-de-neuf). Sans cible ⇒ AUCUNE île (seulement Paramètres → Quoi de neuf). La feuille « Nouveau »
+//           et sa carte d'explication sont REFUSÉES (Julien, 8 déc.) : ne jamais les remettre.
 //   titreArt, phraseArt  (26 nov.) la version « article » d'un titre / d'une phrase qui dit « paire »,
 //           montrée hors Sneakers (`pourSonMot`) — exigée par audit-vocabulaire-article (sauf `pour: 'sneakers'`).
 //
@@ -36,7 +37,7 @@ export const NOUVEAUTES = Object.freeze([
   // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
   // (8 déc., Julien : « quand on clique sur le pop-up ça nous redirige […] sur l'info qu'il dit ; ce qui a été ajouté entouré en
   //  surbrillance ») docs/passation/2026-12-08-nouveautes-surbrillance.md
-  { id: 'nouveautes-surbrillance', date: '2026-12-08', titre: 'Nouveau : touche, VRM te montre où', phrase: 'Son écran s’ouvre, ce qui a été ajouté est entouré.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'nouveautes-surbrillance', date: '2026-12-08', titre: 'Les nouveautés arrivent en haut', phrase: 'Touche-la : son écran s’ouvre, l’ajout entouré.', tab: 'journee', pour: 'tous', mode: 'tous' },
   { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous', cible: '[data-fpm-ouvrir]' },
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,
   //  « les nouvelles infos qu'elle capte en surbrillance », « je mets arrêter, l'onglet ne part pas ».
