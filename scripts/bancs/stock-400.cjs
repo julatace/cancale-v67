@@ -24,7 +24,7 @@
 //   C4 chaque cible au doigt de l'écran fait 44 px au moins (rangées, pilules, recherche, scan, ronds du titre) ;
 //   C5 le rangement ouvert : une place LIBRE ne porte aucun N° ;
 //   C6 la recherche d'un N° saute à SA paire : son rangement ouvert, SA dizaine dépliée, SA case visée à l'écran ;
-//   C11 la page descendue, la barre dit « Stock », en entier (ni coupé ni sous un geste) ;
+//   C11 la page descendue, la tête reste collée en haut, opaque (« Stock » en entier, trois ronds), aucune autre barre ;
 //   C12 une seule tête (« Stock » + trois ronds au trait) ; C13 la pilule choisie à l'encre ; C14 les pilules des sites entières ;
 //   C15 l'ordre de la maquette ; C16 le rangement ouvert (sa tête, la paire sans photo distincte d'une libre) ;
 //   C10 le filtre des sites (« Leboncoin ») vaut pour les rangements, le rangement ouvert et la Grille ; pilule = ce qui est montré ;
@@ -242,6 +242,7 @@ async function chargeTenue(b, port, base, { W, clair }) {
     await pg.waitForTimeout(1500);
     const barreD = () => pg.evaluate(() => [...document.querySelectorAll('.n-barre-droite *')].filter((e) => e.children.length === 0 || e.getAttribute('aria-label')).slice(0, 14).map((e) => (e.getAttribute('aria-label') || e.className || e.localName).toString().slice(0, 24) + ':' + Math.round(e.getBoundingClientRect().width)).join(' | '));
     const avant = await rects(pg); const n0 = tenir.n; const bd0 = await barreD();
+    const fscAvant = await pg.evaluate(() => { const c = document.querySelector('[data-s4-ecran] .n-fsc-colle'); return c ? [...c.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().height > 40).slice(0, 6).map((e) => e.className.toString().slice(0, 50) + ':' + Math.round(e.getBoundingClientRect().height)) : null; });
     lacher();
     await pg.waitForSelector('[data-stock-fsc-sites], [data-stock-passu]', { timeout: 20000 }).catch(() => {});
     await pg.waitForTimeout(2500);
@@ -249,7 +250,7 @@ async function chargeTenue(b, port, base, { W, clair }) {
     const etatL = await pg.evaluate(() => ({ sites: !!document.querySelector('[data-stock-fsc-sites]'), passu: !!document.querySelector('[data-stock-passu]'), attente: !!document.querySelector('[data-stock-fsc-attente]'), act: [...document.querySelectorAll('[data-stock-actuelles]')].map((e) => e.getAttribute('data-stock-actuelles')).join(','), paires: (document.querySelector('[data-s4-tuile="paires"]') || { getAttribute: () => null }).getAttribute('data-s4-n') }));
     const bouges = avant.filter((a) => { const x = apres.find((y) => y[0] === a[0]); return !x || x.slice(1).some((v, k) => Math.abs(v - a[k + 1]) > 1); });
     const cls = await pg.evaluate(() => ({ v: window.__s4.shifts.filter((x) => window.__s4.t0Stock != null && x.t >= window.__s4.t0Stock).reduce((s, x) => s + x.v, 0), src: window.__s4.shifts.filter((x) => window.__s4.t0Stock != null && x.t >= window.__s4.t0Stock).slice(0, 4), t0Stock: Math.round(window.__s4.t0Stock || 0) }));
-    return { avant: avant.length, apres: apres.length, tenues: n0, bouges: bouges.slice(0, 4).map((a) => [a, apres.find((y) => y[0] === a[0]) || null]), cls, errs: r.errs, etatL, barre: bd0 === bd1 ? undefined : [bd0, bd1] };
+    return { avant: avant.length, apres: apres.length, tenues: n0, bouges: bouges.slice(0, 4).map((a) => [a, apres.find((y) => y[0] === a[0]) || null]), cls, errs: r.errs, etatL, fscAvant, barre: bd0 === bd1 ? undefined : [bd0, bd1] };
   } finally { await r.ctx.close().catch(() => {}); }
 }
 
@@ -306,7 +307,7 @@ async function defiler(pg, tel) {
         const T = `${N} paires · ${W} ${clair ? 'clair' : 'sombre'}`;
         if (!REPRO || process.env.C9) {
           const c9 = await chargeTenue(b, port, base, { W, clair }).catch((e) => ({ err: String(e && e.message || e).split('\n')[0] }));
-          dit(!c9.err && c9.tenues > 0 && c9.avant > 3 && c9.bouges.length === 0 && c9.cls.v === 0, `${T} : C9 — au chargement (base tenue puis lâchée) : aucun bloc ne bouge, somme des décalages = 0`, JSON.stringify(c9.err ? c9 : { tenues: c9.tenues, blocs: c9.avant + '→' + c9.apres, bouges: c9.bouges, cls: +c9.cls.v.toFixed(5), src: c9.cls.v ? c9.cls.src : undefined, t0Stock: c9.cls.t0Stock, etatL: c9.etatL }));
+          dit(!c9.err && c9.tenues > 0 && c9.avant > 3 && c9.bouges.length === 0 && c9.cls.v === 0, `${T} : C9 — au chargement (base tenue puis lâchée) : aucun bloc ne bouge, somme des décalages = 0`, JSON.stringify(c9.err ? c9 : { tenues: c9.tenues, blocs: c9.avant + '→' + c9.apres, bouges: c9.bouges, cls: +c9.cls.v.toFixed(5), src: c9.cls.v ? c9.cls.src : undefined, t0Stock: c9.cls.t0Stock, etatL: c9.etatL, fscAvant: c9.fscAvant }));
         }
         const r = await ouvrir(b, port, base, { W, clair }); const pg = r.pg;
         try {
@@ -476,13 +477,15 @@ async function defiler(pg, tel) {
         // C11 · la page descendue, la barre dit « Stock » (pas seulement « ‹ Menu »)
         if (r.tel) {
           await pg.mouse.move(195, 500); await pg.mouse.wheel(0, 700); await pg.waitForTimeout(600);
-          const tb = await pg.evaluate(() => { const b = document.querySelector('.n-barre-titre'); const c = b && b.querySelector('.n-barre-centre'); if (!c) return { reduit: false }; const rg = document.createRange(); rg.selectNodeContents(c); const t = rg.getBoundingClientRect(); const cc = c.getBoundingClientRect();
-            const boite = (q) => { const e = b.querySelector(q); if (!e) return null; const xs = [...e.querySelectorAll('button, a, [role=button]')].map((x) => x.getBoundingClientRect()).filter((x) => x.width); return xs.length ? { g: Math.min(...xs.map((x) => x.left)), d: Math.max(...xs.map((x) => x.right)) } : null; };
-            const ga = boite('.n-barre-gauche'), dr = boite('.n-barre-droite');
-            return { reduit: b.hasAttribute('data-n-reduit'), texte: c.textContent.trim(), op: getComputedStyle(c).opacity, texteG: Math.round(t.left), texteD: Math.round(t.right), boiteG: Math.round(cc.left), boiteD: Math.round(cc.right), retourD: ga && Math.round(ga.d), gestesG: dr && Math.round(dr.g) }; });
-          // Le mot se lit EN ENTIER : ni coupé par sa boîte, ni sous un geste de droite, ni sur le retour (« Stocl » à 390 px).
-          const entier = tb.texteG >= tb.boiteG - 1 && tb.texteD <= tb.boiteD + 1 && (tb.gestesG == null || tb.texteD <= tb.gestesG) && (tb.retourD == null || tb.texteG >= tb.retourD);
-          dit(tb.reduit && tb.texte === 'Stock' && tb.op === '1' && entier, `${T} : C11 — la page descendue, la barre dit « Stock », en entier (ni coupé, ni sous un geste)`, JSON.stringify(tb));
+          // (8 déc., fusion v3 — « la tête ne change jamais de forme au défilement ») La tête du Stock RESTE collée en haut, opaque :
+          // « Stock » en entier, ses trois ronds ; aucune autre barre (ni petit titre centré, ni « ‹ Menu ») ne paraît.
+          const tb = await pg.evaluate(() => { const t = document.querySelector('[data-s4-tete]'); if (!t) return { tete: false }; const h = t.querySelector('[data-s4-titre]'); const r = t.getBoundingClientRect();
+            const vis = (e) => { const q = e.getBoundingClientRect(); const s = getComputedStyle(e); return q.width > 0 && q.height > 0 && s.visibility !== 'hidden' && Number(s.opacity) > 0.05; };
+            const autres = [...document.querySelectorAll('.n-barre-titre')].filter(vis).length;
+            const fond = getComputedStyle(t).backgroundColor; const n = (fond.match(/-?[\d.]+/g) || []).map(Number);
+            return { tete: true, haut: Math.round(r.top), texte: h ? h.textContent.trim() : null, entier: h ? h.scrollWidth <= h.clientWidth + 1 : false, op: h ? getComputedStyle(h).opacity : null,
+              ronds: [...t.querySelectorAll('[data-s4-rond]')].filter(vis).length, autres, opaque: n.length >= 3 && !(n.length >= 4 && n[3] < 1), defile: Math.round((document.querySelector('.vrm-main') || {}).scrollTop || scrollY) }; });
+          dit(tb.tete && Math.abs(tb.haut) <= 1 && tb.texte === 'Stock' && tb.entier && tb.op === '1' && tb.ronds === 3 && tb.autres === 0 && tb.opaque && tb.defile > 100, `${T} : C11 — la page descendue, la tête reste en haut, opaque : « Stock » en entier et ses trois ronds, aucune autre barre`, JSON.stringify(tb));
           if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-descendu.png`) }).catch(() => {});
           await pg.mouse.wheel(0, -2000); await pg.waitForTimeout(400);
         }
