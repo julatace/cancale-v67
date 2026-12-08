@@ -141,7 +141,7 @@ export function AdminActivite({ entetes, fetcher = (typeof fetch === 'function' 
           <p style={S.tete}>{tr('adm3.incidents30')}</p>
           {!so ? <p style={S.muet}>— {pasSu(R, 'sondes')}</p> : !so.incidents.length ? <p style={S.muet}>{tr('adm3.aucunIncident')}</p> : (
             <ul style={{ padding: 0, margin: '6px 0 0', maxHeight: 260, overflowY: 'auto' }}>{so.incidents.map((x, k) => (
-              <li key={k} data-adm3-incident={x.composant} style={{ listStyle: 'none', fontSize: 13, padding: '5px 0', borderTop: k ? '.5px solid var(--vrm-line)' : 0, color: 'var(--vrm-ink)' }}>
+              <li key={x.composant + '|' + x.debut} data-adm3-incident={x.composant} style={{ listStyle: 'none', fontSize: 13, padding: '5px 0', borderTop: k ? '.5px solid var(--vrm-line)' : 0, color: 'var(--vrm-ink)' }}>
                 <strong style={{ fontWeight: 600 }}>{composant(x.composant)}</strong> · {dateHeure(x.debut)} · {x.fin ? tr('adm3.duree', { min: x.dureeMin == null ? '?' : nombre(x.dureeMin) }) : tr('adm3.enCours')}
               </li>))}</ul>
           )}
