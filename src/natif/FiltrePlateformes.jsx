@@ -174,7 +174,7 @@ export function ouvrirFiltreSitesComptes(ecran, quoi) { try { window.dispatchEve
 
 const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !== cle) : [...liste, cle]);
 
-export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '' }) {
+export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false }) {
   // (5 déc., Julien : « je veux que ça soit en haut de la page à chaque fois, vu qu'on voit bien le logo de chaque plate-forme »)
   // UNE rangée de puces : « Toutes », puis le LOGO de chaque site (son nombre ; plusieurs se cochent), puis « Comptes » à droite
   // (un menu à cases). Elle défile de côté si elle déborde ; l'écran la pose tout en haut, collée au défilement.
@@ -187,6 +187,10 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   }, [ecran]);
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
   const nT = Number.isFinite(total) ? total : null;
+  const unSeul = seulSansToutes && sites.length === 1 && !sites[0].pasLu;
+  // (8 déc., onglets v3 — « rien ne bouge ») Achats : tant que les nombres ne sont pas lus, la rangée garde sa place mais ne se montre pas
+  // (« Toutes » puis la pilule seule, le nombre qui arrive : « Comptes » glissait de côté).
+  const attente = seulSansToutes && nT == null && !sites.some((o) => !o.pasLu);
   // (8 déc., capture de Julien : « Leboncoin » coupé sous le bouton des comptes) Le site CHOISI est ramené entier dans la rangée
   // (son défilement de côté seulement, jamais la page) ; le bord droit s'estompe quand il reste des sites à droite.
   const refDefile = React.useRef(null);
@@ -201,20 +205,23 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     <>
       <div ref={ref} className={'n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
         data-fsc-options={['toutes:' + (nT == null ? '' : nT), ...sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|')}
-        data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')}>
+        data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')} data-fsc-attente={attente ? '' : undefined}>
         {/* Les sites défilent de côté ; « Comptes » reste FIXE à droite (jamais caché derrière un défilement). */}
         <div className="n-ad-puces n-fsc-defile" ref={refDefile}>
+        {/* (8 déc., Achats v3 — coordinateur) Un SEUL site lu : sa pilule seule (allumée), « Toutes » ne double pas le même nombre. */}
+        {unSeul ? null : <>
         <Puce className="n-ad-puce" presse={!choixSites.length} onClick={() => { if (choixSites.length) onSites([]); }}
           attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'data-fp-n': nT == null ? undefined : String(nT), 'aria-label': nT == null ? tr('fsc.toutes') : tr('fsc.toutes') + ' · ' + nT }}>
           <span className="n-ad-puce-pilule">{tr('fsc.toutes')}{nT != null ? <>{' '}<span className="n-ad-puce-n">{nT}</span></> : null}</span>
         </Puce>
+        </>}
         {sites.map((o) => {
           if (o.pasLu) return (
             <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fsc-site={o.cle} data-fsc-paslu="1" data-fp-site={o.cle} data-fp-paslu="1" role="note" aria-label={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}>
               <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span></span>
             </span>
           );
-          const on = choixSites.includes(o.cle);
+          const on = choixSites.includes(o.cle) || (unSeul && !choixSites.length);
           return (
             <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
               attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n }}>
@@ -228,7 +235,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           <span className="n-ad-puce-pilule">
             <svg className="n-fsc-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.4-.2 4.2 1.4 4.7 4.3"/></svg>
             <span className="n-fsc-l">{tr('fsc.comptes')}</span>{' '}<span className="n-fsc-v">{valComptes}</span>
-            <svg className="n-fsc-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+            <svg className="n-fsc-chevron n-contour-menu" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
           </span>
         </Puce>
       </div>

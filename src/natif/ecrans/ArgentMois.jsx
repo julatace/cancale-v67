@@ -21,13 +21,14 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente } from '../index.js';
+import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente, Pourquoi } from '../index.js';
 import { attenteDe, attrsAttente, estLecture } from '../outils.js';
 import { AideArgent } from './AideArgent.jsx';
 import { AnneauObjectif, BarreChiffre, CouvertureBarre } from './ArgentVisuel.jsx';
 import { useValeurQuiCompte } from '../useMouvement.js';   // (5 déc., lot animations) le chiffre qui compte   // (24 nov., visuel-argent) l'anneau, les barres
 import { useArrive, REVELE_PAS, REVELE_MAX } from '../Jeu.jsx';   // (24 nov.) « sans latence » : l'aide partagée (rien ne bouge si c'est déjà connu)
 const retard = (i) => Math.min(Math.max(0, i | 0), REVELE_MAX) * REVELE_PAS;
+import { ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';   // (8 déc., onglets v3) Statistiques · Déclarer · Factures en liste au téléphone
 import './argent.css';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 
@@ -125,7 +126,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 }
 
 export default function ArgentMois({ poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
-  vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, question: questionImposee = null }) {
+  vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, setQ] = React.useState(lireQuestion);
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -182,7 +183,9 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
             <Grand compte="vendu" valeur={vv} partiel={!!(vendu && vendu.partiel)} montant={montant} raison={vendu ? vendu.note : ''}/>
             {anneau('vendu', vv != null)}
           </div>
-          <p className="n-arg-recu-note" data-arg-grand-note="">{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : tr('arq.venduEn', { mois: moisLong }) + (vendu && vendu.note && !vendu.partiel ? ' · ' + vendu.note : '')}</p>
+          {/* (8 déc., moins-de-phrases — « le moins de phrases possible ») « En décembre » à l'écran ; la règle (« au jour de la vente ») sous « Pourquoi ? ». */}
+          <p className="n-arg-recu-note" data-arg-grand-note="">{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : tr('arq.venduEnCourt', { mois: moisLong }) + (vendu && vendu.note && !vendu.partiel ? ' · ' + vendu.note : '')}</p>
+          {vv == null ? null : <Pourquoi attrs={{ 'data-arg-vendu-pourquoi': '', style: { padding: 0 } }}>{tr('arq.venduEn', { mois: moisLong })}</Pourquoi>}
         </div>
         {(() => {
           // (5 déc., Argent lisible) L'écart au MÊME MOMENT du mois d'avant (src/argentComparaison.js) ; pas comparable ⇒ rien.
@@ -190,14 +193,14 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
           if (!cmp) return null;
           const moisAvant = venduAvant.long || '';
           return <p className="n-arg-compare-mois" data-arg-comparaison={String(cmp.pct)} data-arg-comparaison-mois={cmp.cle} data-arg-comparaison-avant={String(Math.round(Number(venduAvant.v) * 100))} data-arg-comparaison-moins={cmp.auMoins ? '1' : undefined} data-sens={cmp.hausse ? 'hausse' : cmp.baisse ? 'baisse' : 'egal'}>
-            {tr(cmp.auMoins ? 'arq.vsMoisMoins' : 'arq.vsMois', { pct: textePct(cmp.pct), mois: moisAvant })}</p>;
+            {tr(cmp.auMoins ? 'arq.vsMoisMoinsCourt' : 'arq.vsMoisCourt', { pct: textePct(cmp.pct), mois: moisAvant })}</p>;
         })()}
         <SixMois barres={vendu6} quoi="vendu" valeurAffichee={vv} montant={montant} neuf={neuf6}/>
       </Carte>
       <Carte className="n-arg-lignes">
         {/* (5 déc.) L'objectif du mois se règle ICI (il n'est plus dans Statistiques) ; son anneau est à côté du grand chiffre. */}
         {reglageObjectif ? <div className="n-arg-objectif-reglage" data-arg-objectif-reglage="">{reglageObjectif}</div> : null}
-        {allerStats ? <Ligne libelle={tr('arq.versStats')} valeur="" onClick={allerStats} attrs={{ 'data-arg-vers-stats': '' }}/> : null}
+        {/* (8 déc., moins-de-phrases) « Toutes mes statistiques » retiré : l'onglet « Statistiques » est juste au-dessus (un bouton en double). */}
         {comptesRangee}
       </Carte>
     </>);
@@ -351,6 +354,12 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
       <Segmente libelle={tr('arq.libelle')} valeur={q} onChange={choisir} className="n-arg-questions"
         options={QUESTIONS_ARGENT.map((id) => ({ cle: id, libelle: tr('arq.q.' + id), attrs: { 'data-arg-q': id } }))}/>
       <div className="n-arg-col n-arg-panneau" data-arg-panneau-actif={q}>{panneau}</div>
+      {/* (8 déc., onglets v3) Au téléphone, la v3 n'a qu'une capsule (Vendu · Gagné · À déclarer · À venir) : les trois autres pages
+          d'Argent (le segmenté « Mois · Statistiques · Déclarer · Factures » d'avant) sont une liste plate sous le panneau. */}
+      {!ordi && (allerStats || allerDeclarer || allerFactures) ? <ListeGroupee plate className="n-arg-pages-v3" attrs={{ 'data-arg-pages-v3': '' }}>
+        {[['stats', allerStats, 'stats'], ['declarer', allerDeclarer, 'doc'], ['factures', allerFactures, 'doc']].filter(([, f]) => f).map(([id, f, ic]) => (
+          <LigneListe key={id} icone={<IconeV3 nom={ic}/>} titre={tr('v2.ar.seg.' + id)} fin="chevron" onClick={f} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>))}
+      </ListeGroupee> : null}
       <span hidden data-v2-argent-passu={faits.filter((f) => f.pasSu).map((f) => f.id).join(' ')}/>
     </section>
   );

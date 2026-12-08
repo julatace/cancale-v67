@@ -17,7 +17,9 @@ import { nombre } from '../i18n/index.js';   // (28 nov., boutons-donnees) « 1 
 // (24 nov., main-vert) Un `radio` dit son état par `aria-checked` : un `aria-pressed` venu des anciens appelants (attrs) est
 // INTERDIT sur ce rôle (axe aria-allowed-attr, critique) — il est retiré ici, une fois pour tous les appelants.
 const sansPresse = (a) => { if (!a) return {}; const { 'aria-pressed': _p, ...reste } = a; return reste; };
-export function Segmente({ options = [], valeur, onChange, libelle = '', className = '' }) {
+// (8 déc., v3 validée par Julien) `forme` : 'capsule' (défaut : le segmenté de la v3, rond cerclé, l'actif plein d'encre) ou
+// 'pilules' (une rangée de pilules qui défile, comme les filtres de Ventes et Jour / Mois d'Aujourd'hui dans la v3). src/natif/v3.css.
+export function Segmente({ options = [], valeur, onChange, libelle = '', className = '', forme = 'capsule' }) {
   const ref = React.useRef(null);
   const idGroupe = React.useId();
   const i = Math.max(0, options.findIndex((o) => o.cle === valeur));
@@ -53,6 +55,8 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
       aria-label={libelle || undefined}
       onKeyDown={clavier}
       data-n-seg-n={options.length >= 4 ? String(options.length) : undefined}
+      data-v3-forme={forme === 'pilules' ? 'pilules' : 'capsule'}
+      data-n-rangee-pilules={forme === 'pilules' ? '' : undefined}
       style={{ '--n-seg-n': options.length || 1, '--n-seg-i': i }}
     >
       <span className="n-segmente-curseur" aria-hidden="true"/>

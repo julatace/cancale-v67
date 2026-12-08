@@ -12,6 +12,9 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, date as dateI18n } from './i18n/index.js';
+import { Actions } from './natif/Actions.jsx';
+import { LigneAlerte } from './natif/v3.jsx';   // (8 déc.) la ligne d'alerte des onglets v3
+import { Glyphe } from './natif/icones.jsx';
 import { SUFFIXES, TYPES_ECRAN, lusDeLignes, etatEcran } from './etatLecture.js';
 
 const GARDE_MS = 60e3;
@@ -65,16 +68,24 @@ export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 
     }).catch(() => { if (vivant) setEtat(null); });
     return () => { vivant = false; };
   }, [ecran, cleComptes]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [ouvert, setOuvert] = React.useState(false);
   if (!etat) return null;
+  // (8 déc., onglets v3 validés par Julien) UNE ligne cerclée : l'icône, la raison (« Pas relues depuis le 23 nov. ») et
+  // « Pourquoi › » (src/natif/v3.jsx `LigneAlerte`). Le toucher déplie la phrase entière (les comptes nommés) et le geste
+  // « Ouvrir Vinted » quand il y en a un — rien n'est perdu de l'ancienne carte, rien n'est écrit en plus.
+  const t = phraseEtat(etat); const c = t.indexOf(':'), p = t.indexOf('. ');
+  const a = c > 0 ? t.slice(0, c).replace(/[\s\u00a0]+$/, '') : p > 0 ? t.slice(0, p + 1).replace(/\.$/, '') : t;
+  const geste = etat.cle === 'jamais' || (etat.cle === 'panne' && (etat.type === 'ventes' || etat.type === 'achats'));
+  const plus = a !== t || geste;
   return (
-    <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type}
-      style={{ margin: '10px 16px 0', padding: '10px 14px', borderRadius: 12, border: '1px solid var(--n-bord)', background: 'var(--n-carte)', color: 'var(--n-encre)', fontSize: 14, lineHeight: 1.4, fontWeight: etat.cle === 'jamais' ? 600 : 500 }}>
-      {/* (7 déc., telephone-moins-texte — Julien : « pour le téléphone trop de texte ») une phrase de 10 mots sur une ligne : la raison
-          en titre (« Favoris en cours de lecture »), le geste dessous (« ouvre Vinted sur tes 3 comptes. ») — les mêmes mots, deux blocs courts. */}
-      {(() => { const t = phraseEtat(etat); const c = t.indexOf(':'), p = t.indexOf('. ');
-        const [a, b] = c > 0 ? [t.slice(0, c).replace(/[\s\u00a0]+$/, ''), t.slice(c + 1).trim()] : p > 0 ? [t.slice(0, p + 1), t.slice(p + 2).trim()] : [t, ''];
-        if (!b) return t;
-        return <><b style={{ display: 'block', fontWeight: 600 }} data-etat-lecture-raison="">{a}</b><span style={{ display: 'block', fontWeight: 500 }} data-etat-lecture-geste="">{b.replace(/^./, (x) => x.toUpperCase())}</span></>; })()}
+    <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type}>
+      <LigneAlerte icone={<Glyphe nom="info" taille={15}/>} texte={<span data-etat-lecture-raison="">{a}</span>} lien={plus ? 'pourquoi' : ''}
+        onClick={plus ? () => setOuvert((o) => !o) : null} attrs={{ 'aria-expanded': plus ? (ouvert ? 'true' : 'false') : undefined, 'data-etat-lecture-geste': plus ? '' : undefined }}/>
+      {ouvert ? <div className="n-v3-alerte-detail" data-etat-lecture-detail="">
+        {a !== t ? <p>{t}</p> : null}
+        {geste ? <Actions attrs={{ style: { padding: 0 } }} elements={[{ cle: 'ouvrir-vinted', icone: <Glyphe nom="link" taille={18}/>, libelle: tr('lecture.ouvrir'),
+          onClick: () => { try { window.open('https://www.vinted.fr/', '_blank', 'noopener'); } catch (_) {} } }]}/> : null}
+      </div> : null}
     </div>
   );
 }

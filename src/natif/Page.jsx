@@ -204,9 +204,24 @@ function useTitreReduit(refBarre, refTitre) {
 // descendue (avant : « ‹ Menu » seul, la page ne disait plus où on était).
 // (8 déc.) `superpose` : l'écran pose SA tête (Stock au téléphone) ; la barre ne prend pas de place, reste invisible en haut de page
 // et ne paraît (opaque, le petit titre) qu'une fois le grand titre de l'écran (`[data-s4-titre]`) passé dessous.
-export function TetePage({ titre = '', grandTitre = true, titreReduit = false, superpose = false, gauche = null, actions = null, recherche = null, attrs = null }) {
+// ⚠️⚠️ (8 déc., v3 validée par Julien — « je ne tolère pas autre chose ») `v3` : LA TÊTE DES ONGLETS AU TÉLÉPHONE. Le titre (32/700)
+// est DANS la barre, à gauche, SUR la ligne des icônes de 36 ; la barre et la zone du haut (`env(safe-area-inset-top)`) sont UN
+// bloc opaque, collé en haut, qui ne change jamais de forme au défilement (aucun petit titre, aucun fondu) : rien ne peut être
+// peint au-dessus (captures iPhone de Julien, 8 déc. : la carte « 1 paire à republier » SOUS la barre d'état). src/natif/v3.css.
+export function TetePage({ titre = '', grandTitre = true, titreReduit = false, superpose = false, gauche = null, actions = null, recherche = null, attrs = null, v3 = false }) {
   const refBarre = React.useRef(null), refTitre = React.useRef(null);
-  useTitreReduit(refBarre, refTitre);
+  useTitreReduit(refBarre, v3 ? refBarre : refTitre);
+  if (v3) {
+    return (
+      <>
+        <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" {...(attrs || {})}>
+          <div className="n-barre-gauche">{gauche}<h1 className="n-v3-titre">{titre}</h1></div>
+          <div className="n-barre-droite">{actions}</div>
+        </header>
+        {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
+      </>
+    );
+  }
   return (
     <>
       <header className="n-barre-titre" ref={refBarre} data-n-tete="" data-n-titre-reduit={titreReduit ? '' : undefined} data-n-superpose={superpose ? '' : undefined} {...(attrs || {})}>

@@ -214,6 +214,7 @@ import ecran_avis_recus from './it/avisRecus.js';   // (1er déc., lot avis-recu
 import ecran_parite_app from './it/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 import ecran_espace_demo from './it/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
 import ecran_objectif_reste from './it/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
+import ecran_ongletsV3 from './it/ongletsV3.js';
 export default {
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
@@ -2663,4 +2664,5 @@ export default {
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
   ...ecran_reglagesDonnees,
+  ...ecran_ongletsV3,
 };

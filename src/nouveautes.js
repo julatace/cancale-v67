@@ -32,6 +32,14 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (8 déc., lot stock-400) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
   { id: 'stock-400', date: '2026-12-08', titre: 'Stock : tes rangements en un coup d’œil', phrase: 'Chaque rangement, ses N°, ses photos ; la recherche ouvre la bonne place.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (8 déc., Julien : « mets aussi les annulés avec ceux qui n'ont pas été récupérés ») Un bloc pour l'argent qui revient.
+  { id: 'achats-annules-retours', date: '2026-12-08', titre: 'Annulés et retours, un seul bloc', phrase: 'Annulés et colis repartis, avec leur remboursement.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (8 déc., Julien : « vas-y applique ça ») Achats : compteurs, colis par point, code en plaque, Argent à revenir en bas.
+  { id: 'achats-v3-maquette', date: '2026-12-08', titre: 'Achats : tes colis par point relais', phrase: 'Compteurs en haut, code en plaque, QR à côté.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (8 déc., onglets v3 validés par Julien) Pilules à contour, actif plein d'encre, barre du haut opaque, rien ne bouge.
+  { id: 'onglets-v3', date: '2026-12-08', titre: 'Les onglets prennent le dessin validé', phrase: 'Pilules à contour, barre du haut nette, rien ne bouge.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (8 déc., Julien : « le moins de phrases possible », « que des boutons sinon ») Les consignes deviennent des boutons.
+  { id: 'moins-de-phrases', date: '2026-12-08', titre: 'Moins de phrases, plus de boutons', phrase: 'Les explications sont sous « Pourquoi ? ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
   { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,

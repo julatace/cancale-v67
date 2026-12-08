@@ -2686,7 +2686,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     ]},
     AUTH.user && { id:'sortir', titre:null, items:[
       { id:'deconnexion', type:'action', ic:'door', lib:tr('reglages.deconnexion.lib'), danger:true, onClick:()=>{ setAcct({ mode:'out', val:'', err:'', busy:false }); } },
-    ], pied:tr('reglages.deconnexion.pied') },
+    ], pied:<PourquoiNatif attrs={{ 'data-deconnexion-pourquoi': '' }}>{tr('reglages.deconnexion.pied')}</PourquoiNatif> },   // (8 déc., moins-de-phrases) la phrase repliée sous « Pourquoi ? »
     { id:'donnees', titre:tr('reglages.groupe.donnees'), items:[
       // (4 nov.) Tout ce que VRM a envoyé en son nom, lu de ce qui est noté en base.
       // (14 nov., Julien : « il y a 2 “ce que VRM a fait” ») Le JOURNAL quitte « Connexion » : il vit ici, à côté

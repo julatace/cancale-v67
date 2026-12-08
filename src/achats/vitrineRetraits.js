@@ -30,9 +30,16 @@ export function abonnerRetraitsVitrine(f) { ecouteurs.add(f); return () => ecout
 export const CLE_VUE_ACHATS = 'vrm_achats_vue';
 // ⚠️ Seulement dans le design natif (le seul de l'app) : sous l'échafaudage de bancs `vrm_banc_dom_ancien` (src/designV2/reglage.js),
 // les bancs qui jugent des règles métier sur le DOM d'avant gardent le tableau et la section « À retirer » d'avant.
-export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; try { return localStorage.getItem(CLE_VUE_ACHATS) !== 'tableau'; } catch (_) { return true; } };
+// (8 déc., onglets v3 — Julien : « tu appliques exactement ce que j'ai validé ») Au TÉLÉPHONE, Achats est l'écran v3 (la vitrine
+// dessinée en tuiles et listes groupées) : son choix « Liste » vit sous une clé À LUI (`vrm_achats_vue_tel`), posé seulement par
+// « Action → Liste détaillée » ou « Photos · Liste ». Le choix d'hier (`vrm_achats_vue`, souvent posé à l'ordinateur) ne décide plus
+// du téléphone. Une préférence d'affichage, jamais une donnée.
+export const CLE_VUE_ACHATS_TEL = 'vrm_achats_vue_tel';
+const auTelephone = () => { try { return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 759px)').matches; } catch (_) { return false; } };
+const cleVue = () => (auTelephone() ? CLE_VUE_ACHATS_TEL : CLE_VUE_ACHATS);
+export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; try { return localStorage.getItem(cleVue()) !== 'tableau'; } catch (_) { return true; } };
 export function poserVueAchats(v) {
-  try { if (v === 'tableau') localStorage.setItem(CLE_VUE_ACHATS, 'tableau'); else localStorage.removeItem(CLE_VUE_ACHATS); } catch (_) {}
+  try { if (v === 'tableau') localStorage.setItem(cleVue(), 'tableau'); else localStorage.removeItem(cleVue()); } catch (_) {}
   try { window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {}
 }
 
@@ -42,4 +49,23 @@ export function useVueAchatsVitrine() {
   const [v, setV] = useState(vueAchatsVitrine);
   useEffect(() => { const f = () => setV(vueAchatsVitrine()); window.addEventListener('vrm:achats-vue', f); return () => window.removeEventListener('vrm:achats-vue', f); }, []);
   return v;
+}
+
+// (8 déc., onglets v3 — « rien ne bouge au chargement ») Les colis à retirer sont-ils publiés (lus) ? L'écran Achats ne pose ses blocs
+// d'APRÈS la liste (sources, pour acheter, reçus) qu'une fois la liste posée : avant, la liste arrivait et les poussait (layout-shift).
+export function useRetraitsVitrineLus() {
+  const [lus, setLus] = useState(() => !!(etat && etat.lu));
+  useEffect(() => { const f = () => setLus(!!(etat && etat.lu)); f(); return abonnerRetraitsVitrine(f); }, []);
+  return lus;
+}
+
+// (8 déc.) La vitrine POSÉE (sa section rendue) : les blocs d'après la liste attendent ce signal (sinon ils arrivent avant la liste
+// et la liste les pousse). Posé par src/natif/ecrans/AchatsVitrine.jsx au montage, retiré au démontage.
+const ecouteursMontee = new Set();
+let montee = false;
+export function poserVitrineMontee(v) { if (montee === !!v) return; montee = !!v; setTimeout(() => { for (const f of [...ecouteursMontee]) { try { f(); } catch (_) {} } }, 0); }
+export function useVitrineMontee() {
+  const [m, setM] = useState(montee);
+  useEffect(() => { const f = () => setM(montee); f(); ecouteursMontee.add(f); return () => { ecouteursMontee.delete(f); }; }, []);
+  return m;
 }
