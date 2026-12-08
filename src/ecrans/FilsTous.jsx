@@ -30,7 +30,12 @@ import { motifDeLApercu } from '../antiArnaque.js';
 import { FilLeboncoin } from './MessagesLeboncoin.jsx';
 import { BadgeLectureSeule, BoutonAgir } from '../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte)
 import { useFaitsAgir } from '../agir/porte.js';   // (1er déc.) le pseudo eBay d'un compte (le nom posé par la porte)
-import { FilVestiaire, ficheDuNumero } from './Vestiaire.jsx';
+import { ficheDuNumero } from './ficheDuNumero.js';
+import { lazySur } from '../chargementSur.js';
+// (8 déc., budget-vitesse Messages) Le fil Vestiaire se charge quand une conversation Vestiaire s'ouvre (avant : tout l'écran Vestiaire
+// au premier affichage de Messages, ~26 Ko compressés).
+const FilVcParesseux = lazySur(() => import('./Vestiaire.jsx').then((m) => ({ default: m.FilVestiaire })));
+const FilVcALaDemande = (props) => <React.Suspense fallback={null}><FilVcParesseux {...props}/></React.Suspense>;
 import { CLE_FILS_RELIES, convVinted, convLeboncoin, convVestiaire, convEbay, regrouperFils, suggestionsFils, relierFils, refuserFils, delierFil, messagesDuFil, conversationDeReponse, ordreARepondre, attenteARepondre } from '../filUnique.js';
 import { trj } from '../i18n/react.js';
 import { heureListe } from '../ordreConversations.js';   // (15 nov., verre 2) la même heure que la liste Vinted
@@ -413,7 +418,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     if (conv.plateforme === 'vinted') return vintedOuvert === conv.compte + ':' + conv.conv ? rendreVinted() : <div className="vrm-chat-empty" data-fil-etat="charge"><span>{tr('messages.lecture')}</span></div>;
     if (conv.plateforme === 'ebay') return <FilEbay key={conv.cle} x={ebayTous && ebayTous.messages ? ebayTous.messages.get(conv.compte + ':' + conv.conv) : null} onFerme={fermerConv} onEnvoye={relireEbay}/>;
     if (conv.plateforme === 'leboncoin') return <FilLeboncoin key={conv.cle} conv={conv.conv} nom={conv.compteNom || 'Leboncoin'} envoi={autres.lbc && autres.lbc.envoi} onFerme={fermerConv}/>;
-    return <FilVestiaire key={conv.cle} conv={conv.conv} num={conv.num || ''} titre={conv.titre || ''} envoi={autres.vc && autres.vc.envoi} onFerme={fermerConv}/>;
+    return <FilVcALaDemande key={conv.cle} conv={conv.conv} num={conv.num || ''} titre={conv.titre || ''} envoi={autres.vc && autres.vc.envoi} onFerme={fermerConv}/>;
   };
 
   const chargement = vinted === undefined || autres.lbc === undefined || autres.vc === undefined;

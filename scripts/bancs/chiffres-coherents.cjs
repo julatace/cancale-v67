@@ -264,11 +264,21 @@ async function widget() {
         // « À envoyer » : la case de la carte Colis (`data-v2-cj-ligne="envoyer"`, `data-v2-cj-n`) — l'ancienne tuile `data-tuile`.
         const ENV = '[data-tuile="envoyer"], [data-v2-cj-ligne="envoyer"]';
         const nEnv = (pg) => pg.evaluate((ENV) => { const e = [...document.querySelectorAll(ENV)].find((x) => x.getClientRects().length) || document.querySelector(ENV); return e ? (e.getAttribute('data-n') || e.getAttribute('data-v2-cj-n') || null) : null; }, ENV);
+        // (8 déc., maquette v3 de Julien) Au téléphone, Aujourd'hui = alerte · Porte-monnaie · Chiffres · Dernières ventes, RIEN d'autre :
+        // ni « Ce matin » (à envoyer) ni « Imprimer N » n'y sont plus — ils vivent dans Ventes (onglet « À envoyer N », « Imprimer N
+        // bordereaux »), où E et I sont jugés plus bas avec les MÊMES nombres (6 et 2), et dans la pastille de Ventes de la barre.
+        // On juge donc qu'Aujourd'hui ne les montre PAS au téléphone ; à l'ordinateur, tout est jugé comme avant.
+        if (T < 760) {
+          await attendre(pg, () => !!document.querySelector('[data-v3-journee] [data-v2-bloc="chiffres"]'), null, 40000);
+          const vus = await pg.evaluate(([AI, ENV]) => [...document.querySelectorAll(AI + ',' + ENV)].filter((x) => x.getClientRects().length).length, [AI, ENV]);
+          dit(vus === 0, `${T} E/I Ma journée (téléphone, maquette v3) : ni « à envoyer » ni « à imprimer » — dits dans Ventes`, vus);
+        } else {
         await attendre(pg, ([AI, ENV]) => { const e = [...document.querySelectorAll(ENV)].find((x) => x.getClientRects().length) || document.querySelector(ENV); const a = [...document.querySelectorAll(AI)].find((x) => x.getClientRects().length); return e && (e.getAttribute('data-n') || e.getAttribute('data-v2-cj-n')) && a && (a.getAttribute('data-exact') === '1' || a.getAttribute('data-v2-principal-exact') === '1'); }, [AI, ENV], 40000);
         const n = await nEnv(pg);
         dit(n === String(ATT.envoyer), `${T} E Ma journée : ${ATT.envoyer} colis à envoyer`, n);
         const { ai, ex } = await pg.evaluate((AI) => { const a = [...document.querySelectorAll(AI)].find((x) => x.getClientRects().length); return a ? { ai: a.getAttribute('data-journee-a-imprimer') || a.getAttribute('data-v2-principal'), ex: a.getAttribute('data-exact') || a.getAttribute('data-v2-principal-exact') } : { ai: null, ex: null }; }, AI);
         dit(ai === String(ATT.imprimer) && ex === '1', `${T} I Ma journée : ${ATT.imprimer} à imprimer (pas encore imprimés), exact — jamais les prêts déjà imprimés`, `${ai} exact=${ex}`);
+        }
         toutes.push(...(await cartes(pg)).map((c) => ({ ...c, ecran: 'journee' })));
         await shot(pg, `chiffres-journee-${T}`);
         dit(!errs.length, `${T} Z Ma journée sans erreur`, errs.slice(0, 2).join(' | '));
