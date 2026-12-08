@@ -4237,3 +4237,32 @@ T les tuiles, C4 cibles 44 px, C5 places libres sans N°, C6 recherche ⇒ SA di
 l'alerte en une ligne, C8 replier / déplier / tout, Q aucune erreur, ni case ni N° changés. `REPRO=1` mesure sans juger.
 ⚠️ WebKit ne se télécharge pas dans le conteneur (proxy 403) : mesuré sous Chromium émulant l'iPhone 13 (390 px, DPR 3,
 tactile, CPU ×4) ; `NAVIGATEUR=webkit` pour la CI.
+
+**Suite (même jour) — deux retours de Julien sur le Stock en production.**
+1. Capture : « Ici j'ai sélectionné Leboncoin et j'ai des articles de Vinted » (les meubles dessinés de #1834, filtre
+   Leboncoin). Cause : le filtre des sites (`BarreSitesComptes`) ne filtrait que la LISTE (`lignesV2`) ; les meubles
+   (`caseInfo`), la Grille et le rangement ouvert montraient tout. Règle posée UNE fois dans `src/ecrans/Stock.jsx`
+   (`garderCle`) : un N° rangé est gardé si SON article — par identité, `aa.articles` de `src/stockAnnonces.js` (son N°
+   ou l'autre N° de la même paire) — a une annonce sur le site choisi (`correspondFiltre`, le même que la liste et les
+   pilules). Sans annonce lue ⇒ seulement sous « Toutes ». `caseInfo` rend alors la place PRISE mais muette
+   (`hors` : ni N° ni photo, estompée, rien à toucher) — jamais « libre » ; une place libre reste libre. La liste
+   des rangements ne garde que les meubles qui ont une paire du site (photos et plage de CES paires). Mêmes défauts sur sa
+   capture : la Grille débordait à droite (places de 76 px en défilement de côté ⇒ jusqu'à 5 places la planche se
+   partage, au-delà les places passent à la ligne sous la même tringle, `auto-fill`) ; la pilule « Leboncoin » coupée
+   par le bouton des comptes (le site choisi est ramené entier dans sa rangée, le bord droit s'estompe) ; « ‹ Menu » seul
+   en haut une fois descendu (la barre montre « Stock », posé au-dessus de la grille de la barre : `titreReduit`). Une
+   paire VENDUE encore rangée reste (elle est physiquement là, à sortir, §5) et porte « Vendu · à sortir » ; sous un
+   site, elle n'a plus d'annonce ⇒ muette.
+2. « ça se restructure aussi au chargement » : la barre des sites arrivait après la lecture (50 px poussés vers le bas)
+   ⇒ sa place est gardée pendant la lecture (et si elle rate) ; une rangée de rangement a sa hauteur EXACTE avant d'être
+   dessinée (119 px, la bande de photos toujours là) ; les photos ont leur boîte. Le banc C9 TIENT la base, relève
+   chaque bloc, lâche la base, relève encore : rien ne bouge, somme des décalages = 0 (comptée depuis l'apparition de
+   l'écran Stock — le lien `?tab=garage` passe d'abord par l'accueil, dont les décalages ne sont pas ceux du Stock).
+
+**Mesures « ça bug » (main 7be5d419c, 656 paires, iPhone 13 émulé, CPU ×4)** : prêt en 19 s, 562 images dans la page
+(205 mégapixels décodables, ~0,8 Go une fois décodées), 5 446 nœuds, 6 images/s au défilement, 35 tâches longues
+(jusqu'à 762 ms), une image toutes les 1 083 ms au pire ; à 2 000 paires 1 709 images (597 Mpx), 4 images/s. Après :
+37 images (18 Mpx), ~690 nœuds, 50+ images/s. ⚠️ Le conteneur est partagé (charge 15 sur 4 cœurs, mémoire plafonnée) :
+le défilement est joué jusqu'à 3 fois et le meilleur passage compte (le bruit d'à côté n'ajoute que du temps) ; un
+« Target crashed » vient du plafond mémoire du conteneur (noyau : `Memory cgroup out of memory: Killed process … chrome`),
+pas de la page.
