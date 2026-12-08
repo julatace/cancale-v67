@@ -50,3 +50,22 @@ export function useVueAchatsVitrine() {
   useEffect(() => { const f = () => setV(vueAchatsVitrine()); window.addEventListener('vrm:achats-vue', f); return () => window.removeEventListener('vrm:achats-vue', f); }, []);
   return v;
 }
+
+// (8 déc., onglets v3 — « rien ne bouge au chargement ») Les colis à retirer sont-ils publiés (lus) ? L'écran Achats ne pose ses blocs
+// d'APRÈS la liste (sources, pour acheter, reçus) qu'une fois la liste posée : avant, la liste arrivait et les poussait (layout-shift).
+export function useRetraitsVitrineLus() {
+  const [lus, setLus] = useState(() => !!(etat && etat.lu));
+  useEffect(() => { const f = () => setLus(!!(etat && etat.lu)); f(); return abonnerRetraitsVitrine(f); }, []);
+  return lus;
+}
+
+// (8 déc.) La vitrine POSÉE (sa section rendue) : les blocs d'après la liste attendent ce signal (sinon ils arrivent avant la liste
+// et la liste les pousse). Posé par src/natif/ecrans/AchatsVitrine.jsx au montage, retiré au démontage.
+const ecouteursMontee = new Set();
+let montee = false;
+export function poserVitrineMontee(v) { if (montee === !!v) return; montee = !!v; setTimeout(() => { for (const f of [...ecouteursMontee]) { try { f(); } catch (_) {} } }, 0); }
+export function useVitrineMontee() {
+  const [m, setM] = useState(montee);
+  useEffect(() => { const f = () => setM(montee); f(); ecouteursMontee.add(f); return () => { ecouteursMontee.delete(f); }; }, []);
+  return m;
+}

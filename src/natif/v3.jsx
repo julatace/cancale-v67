@@ -45,6 +45,9 @@ export function Pilule({ actif = false, presse, icone = null, n = null, menu = f
 
 // LES ICÔNES DE LA v3, tracées comme dans v3.html (trait 1,7, bouts ronds) : celles qu'aucune icône de l'app ne dessine pareil.
 const TRACES_V3 = {
+  message: '<path d="M4 5h16v11H9l-5 4z"/>',
+  externe: '<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/>',
+  personne: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
   chaussure: '<path d="M3 17.5V12l3.2-1.4 2.6 2.4h3.4l6.6 2.3c.9.3 1.2.9 1.2 1.6v.6H3z"/><path d="M3 20h17"/><path d="M9.5 13l1.2-1.6M12 13l1.2-1.6"/>',
   action: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
   tri: '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',

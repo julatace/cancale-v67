@@ -89,7 +89,9 @@ function base(cas) {
           pub: pub && Number.isFinite(pub.total) ? pub.total : null, fond: main ? getComputedStyle(main).backgroundColor : '' };
       });
       J.dit(nom, 'V1 plus de ligne du mois (« 0 € pour 0 paire » vit dans Argent)', !m.mois, String(m.mois));
-      J.dit(nom, 'V2 trois compteurs (À retirer · En route · À relier), chacun LE nombre de la vitrine', m.past.length === 3 && m.past[0].n === m.retirer && Number(m.past[1].n) === m.route && Number(m.past[2].n) === m.relier, JSON.stringify(m.past));
+      // (8 déc., Kops) À l'ordinateur, les onglets de statut portent les trois mêmes repères (par leur clé, l'ordre est celui de Kops).
+      const pp = Object.fromEntries(m.past.map((x) => [x.cle, x.n]));
+      J.dit(nom, 'V2 trois compteurs (À retirer · En route · À relier), chacun LE nombre de la vitrine', m.past.length === 3 && pp.retirer === m.retirer && Number(pp.route) === m.route && Number(pp.relier) === m.relier, JSON.stringify(m.past));
       J.dit(nom, 'V3 « À retirer » = le nombre publié pour le widget (un seul nombre)', m.pub != null && Number(m.retirer) === m.pub, JSON.stringify({ vitrine: m.retirer, publie: m.pub }));
       const attendu = { aucun: 0, un: 1, plusieurs: 3, depasse: 1, sites: 3 }[cas];
       J.dit(nom, `V3b ${attendu} colis à retirer`, Number(m.retirer) === attendu, m.retirer);
@@ -105,9 +107,9 @@ function base(cas) {
       // comptoir (V4b) qui a « Retiré » (V4g) et le QR chargé (V4h).
       if (/ordi/.test(vue) && m.rangees.length) {
         const ro = await pg.evaluate(() => [...document.querySelectorAll('[data-av] [data-av-rangee][data-av-compte="1"]')].map((x) => { const b = x.querySelector('[data-av-retire]'); const i = x.querySelector('[data-av-qr] img');
-          return { retire: b ? Math.round(b.getBoundingClientRect().height) : 0, horsOuvrir: !!(b && !b.closest('.n-v3-ligne-corps')), qr: !!(i && i.complete && i.naturalWidth > 0), point: (x.closest('.av3-groupe') || {}).querySelector ? ((x.closest('.av3-groupe').querySelector('[data-av-point-sous]') || {}).textContent || '') : '' }; }));
+          return { retire: b ? Math.round(b.getBoundingClientRect().height) : 0, horsOuvrir: !!(b && !b.closest('.n-v3-ligne-corps')), qr: !!(i && i.complete && i.naturalWidth > 0), point: (x.closest('.av3-groupe') || {}).querySelector ? ((x.closest('.av3-groupe').querySelector('[data-av-point-sous]') || {}).textContent || '') : ((x.querySelector('.akv-point') || {}).textContent || '') + ' · ' + ((x.querySelector('.akv-transp') || {}).textContent || '') }; }));
         J.dit(nom, 'V4k à l’ordinateur, chaque rangée : « Retiré » (≥ 44 px, un toucher) et SON QR chargé', ro.length > 0 && ro.every((x) => x.retire >= 44 && x.horsOuvrir && x.qr), JSON.stringify(ro));
-        J.dit(nom, 'V4m sous le point : ville · transporteur', ro.every((x) => /Rennes/.test(x.point) && /Chronopost/i.test(x.point)), JSON.stringify(ro.map((x) => x.point)));
+        J.dit(nom, 'V4m le point et son transporteur sur la rangée (Kops : colonnes Point relais · Transporteur)', ro.every((x) => /Rivoli|Rennes/.test(x.point) && /Chronopost/i.test(x.point)), JSON.stringify(ro.map((x) => x.point)));
       }
       if (cas === 'depasse') J.dit(nom, 'V4c le colis à date passée n’est pas proposé : « 1 colis à vérifier »', m.verif === '1', JSON.stringify({ verif: m.verif, n: m.rangees.length }));
       if (cas === 'depasse') {
@@ -177,23 +179,27 @@ function base(cas) {
       if (cas === 'un' && bb.arTx) {
         // AR (8 déc.) « Annulés et retours » : les repartis ET l'annulé dans le bloc, par SON n° ; aucun dans À retirer ni En route ;
         // le prix pas lu ⇒ « au moins » ; téléphone : sous la liste ; ordinateur : la première carte de droite.
+        const ordiK = /ordi/.test(vue);
+        if (ordiK) { await pg.locator('[data-akv-onglet="annulees"]').first().click().catch(() => {}); await pg.waitForTimeout(500); }
         const ar = await pg.evaluate((T) => {
           const b = document.querySelector('[data-ar]');
           const l = (tx) => { const e = b && b.querySelector(`[data-ar-tx="${tx}"]`); return e && e.getClientRects().length ? e.getAttribute('data-ar-sorte') + ':' + e.getAttribute('data-ar-etat') : ''; };
-          const ailleurs = Object.values(T).filter((tx) => document.querySelector(`[data-av] [data-av-rangee-tx="${tx}"], [data-av] [data-av-tuile="${tx}"]`));
+          const ailleurs = Object.values(T).filter((tx) => document.querySelector(`[data-av] [data-av-rangee-tx="${tx}"]${document.querySelector('[data-akv-onglets]') ? '' : `, [data-av] [data-av-tuile="${tx}"]`}`));
           const droite = document.querySelector('.av3-droite'), bas = document.querySelector('.av3-bas');
           return { ici: !!b, retour: l(T.retour), sansPrix: l(T.sansPrix), annule: l(T.annule), ailleurs, auMoins: b ? b.getAttribute('data-ar-au-moins') : '',
             texte: (document.querySelector('[data-ar-a-revenir]') || {}).textContent || '', eur: b ? b.getAttribute('data-ar-eur') : '',
-            place: droite ? (droite.firstElementChild === b ? 'droite-1re' : 'droite-ailleurs') : bas && bas.contains(b) ? 'bas' : 'ailleurs',
+            place: b && b.closest('.akv-argent') ? 'akv' : droite ? (droite.firstElementChild === b ? 'droite-1re' : 'droite-ailleurs') : bas && bas.contains(b) ? 'bas' : 'ailleurs',
             carteArgent: !!document.querySelector('[data-rv-court], [data-retours-anciens]') };
         }, bb.arTx);
         J.dit(nom, 'AR1 le reparti, le reparti sans prix et l’annulé sont dans « Annulés et retours », chacun SA sorte', ar.ici && /^retour:/.test(ar.retour) && /^retour:/.test(ar.sansPrix) && ar.annule === 'annule:rembourse', JSON.stringify(ar));
         await pg.locator('[data-av-pastille="route"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
         const enRoute = await pg.evaluate((T) => ({ n: document.querySelectorAll('[data-av] [data-av-tuile]').length, l: Object.values(T).filter((tx) => document.querySelector(`[data-av] [data-av-tuile="${tx}"]`)) }), bb.arTx);
         await pg.locator('[data-av-pastille="retirer"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
+        const auPoint = await pg.evaluate((T) => Object.values(T).filter((tx) => document.querySelector(`[data-av] [data-av-rangee-tx="${tx}"], [data-av] [data-av-tuile="${tx}"]`)), bb.arTx);
+        ar.ailleurs.push(...auPoint);
         J.dit(nom, 'AR2 aucun n’est dans À retirer ni dans En route (la liste En route ouverte)', ar.ailleurs.length === 0 && enRoute.n > 0 && enRoute.l.length === 0, JSON.stringify({ a: ar.ailleurs, r: enRoute }));
         J.dit(nom, 'AR3 un prix pas lu ⇒ « au moins … à revenir » (31 € sus)', ar.auMoins === '1' && ar.eur === '3100' && /au moins/.test(ar.texte), JSON.stringify({ a: ar.auMoins, e: ar.eur, t: ar.texte }));
-        J.dit(nom, 'AR4 à sa place (téléphone : sous la liste ; ordinateur : 1re carte de droite), plus de carte « Argent à revenir » ni de lien des remboursés', ar.place === (/ordi/.test(vue) ? 'droite-1re' : 'bas') && !ar.carteArgent, JSON.stringify({ p: ar.place, c: ar.carteArgent }));
+        J.dit(nom, 'AR4 à sa place (téléphone : sous la liste ; ordinateur : sous l’onglet Annulées, comme Kops), plus de carte « Argent à revenir » ni de lien des remboursés', ar.place === (ordiK ? 'akv' : 'bas') && !ar.carteArgent, JSON.stringify({ p: ar.place, c: ar.carteArgent }));
         if (SHOTS) { await pg.evaluate(() => { const b = document.querySelector('[data-ar]'); if (b) b.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `achats-vitrine-${vue}-annules-retours.png`) }); }
       }
       if (cas === 'un') {

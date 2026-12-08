@@ -20,6 +20,9 @@ export default function PucesAchats({ ordi = false }) {
   useLangue();
   const [lue, setLue] = React.useState(() => derniereLue());
   const [ouverte, setOuverte] = React.useState(false);
+  // (8 déc., Kops) À l'ordinateur : « N commandes » (le nombre du tableau, publié par src/natif/ecrans/AchatsV3.jsx) avant l'heure.
+  const [nCmd, setNCmd] = React.useState(() => { try { return Number.isFinite(window.__vrmAchatsN) ? window.__vrmAchatsN : null; } catch (_) { return null; } });
+  React.useEffect(() => { if (!ordi) return undefined; const f = (e) => setNCmd(Number.isFinite(e && e.detail) ? e.detail : null); window.addEventListener('vrm:achats-n', f); return () => window.removeEventListener('vrm:achats-n', f); }, [ordi]);
   React.useEffect(() => ecouterLue((at) => setLue(at)), []);
   React.useEffect(() => {
     if (!lue) return undefined;
@@ -32,6 +35,7 @@ export default function PucesAchats({ ordi = false }) {
   const heure = lue ? dateLangue(lue, { hour: '2-digit', minute: '2-digit' }) : '';
   return (
     <div className={'av3-puces' + (ordi ? ' av3-puces-ordi' : '')} data-av3-puces="" data-av3-puces-n={String((heure ? 1 : 0) + (jour ? 1 : 0))}>
+      {ordi && nCmd != null ? <span className="av3-puce av3-puce-n" data-av3-n-commandes={String(nCmd)}>{tr('av3.k.commandes', { n: nCmd })}</span> : null}
       {heure ? <span className="av3-puce" data-av3-a-jour={String(lue)}><span className="av3-puce-point" aria-hidden="true"/>{tr('av3.aJour', { heure })}</span> : null}
       {jour ? (
         <button type="button" className="av3-puce av3-puce-forte" data-donnees-du={jourParis(t)} aria-haspopup="dialog" aria-expanded={ouverte ? 'true' : 'false'}
