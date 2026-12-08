@@ -122,6 +122,12 @@ function sonde() {
             for (const [e2, r2] of m) if (!S.prec.has(e2) && r2[1] < y + 2 && !e2.contains(el) && cause.length < 3) cause.push('+' + nom(e2).slice(0, 50) + ' h' + Math.round(r2[3]));
             for (const [e2, p2] of S.prec) if (!m.has(e2) && p2[1] < y + 2 && !e2.contains(el) && cause.length < 5) cause.push('−' + nom(e2).slice(0, 50) + (e2.isConnected ? '' : ' (retiré)') + ' h' + Math.round(p2[3]));
             for (const [e2, r2] of m) { const p2 = S.prec.get(e2); if (p2 && p2[1] < y - 2 && !e2.contains(el) && Math.abs(r2[3] - p2[3]) > px && cause.length < 7) cause.push('↕' + nom(e2).slice(0, 50) + ' h' + Math.round(p2[3]) + '→' + Math.round(r2[3])); }
+            // une case qui change de TAILLE : ce qui est né ou parti DEDANS (la cause est souvent là)
+            if (Math.abs(r[3] - p[3]) > px && !cause.length) {
+              for (const [e2, r2] of m) if (!S.prec.has(e2) && el.contains(e2) && e2 !== el && cause.length < 4) cause.push('dedans +' + nom(e2).slice(0, 50) + ' h' + Math.round(r2[3]));
+              for (const [e2, p2] of S.prec) if (!m.has(e2) && el.contains(e2) && e2 !== el && cause.length < 8) cause.push('dedans −' + nom(e2).slice(0, 50) + ' h' + Math.round(p2[3]));
+              for (const [e2, r2] of m) { const p2 = S.prec.get(e2); if (p2 && e2 !== el && el.contains(e2) && Math.abs(r2[3] - p2[3]) > px && e2.parentElement === el && cause.length < 10) cause.push('dedans ↕' + nom(e2).slice(0, 50) + ' h' + Math.round(p2[3]) + '→' + Math.round(r2[3])); }
+            }
             S.images.push({ t: Math.round(performance.now()), el: nom(el), d: r.map((v, i) => Math.round(v - p[i])), cause });
           }
         }
