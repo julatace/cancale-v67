@@ -11917,6 +11917,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (o._venteEmail && vFilter === 'aexpedier') return estColisEmail(o);
       if (o._venteEmail && vFilter === 'transit') return false;
       if (vFilter === 'aexpedier') return aExpedier(o) && !estParti(o) && !estDouteEnvoi(o);
+      if (vFilter === 'averifier') return estDouteEnvoi(o);
       if (vFilter === 'transit') return (st === 'pending' || revient) && !(aExpedier(o) && !estParti(o));
       if (vFilter === 'encours') return st === 'pending';
       if (vFilter === 'finalisees') return st === 'completed';
@@ -22692,6 +22693,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if(only==='annonces' && prendreVue('sansachat')) setAnnSort('sansachat');
       if(only==='annonces' && prendreVue('nonum')) setAnnSort('nonum');   // (14 nov., 133) « N annonces sans N° » → la vue « Sans numéro »
       if(only==='ventes' && prendreVue('annulees')) setVFilter('annulees');
+      // (8 déc.) Ma journée « N ventes à vérifier sur Vinted › » ⇒ Ventes · Toutes, filtrée sur les ventes `douteEnvoi`.
+      if(only==='bordereaux' && colisDans==='ventes' && prendreVue('averifier')) { setVFilter('averifier'); if (onOngletColis) onOngletColis('toutes'); }
       // (12 nov., finitions) Comme « offresauto » : le fil « Tous » (sans section Favoris) ne PREND pas la demande —
       // monté le premier, il la consommait et Messages · Vinted restait sur « Conversations » (banc navigation-fusion L).
       if(only==='messages' && prendreVue('favoris')) setZoneMessages('favoris');   // (5 déc.) Messages · Tous aussi : Conversations · Favoris
@@ -24528,9 +24531,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // dans « à retirer »). Le texte long reste dans l'infobulle (`title`).
         const sousCase = (x) => {
           if (x.pasSu || !x.t) return null;
-          // (8 déc., vendu-payé-pas-à-envoyer) Les ventes sorties de « à envoyer » parce que Vinted ne les a pas relues après leur
-          // limite (`douteEnvoi`) : comptées et dites ici, jamais cachées.
-          if (x.id === 'envoyer' && x.t.aVerifier > 0) return { texte: tr('envoi.doute.compte', { n: x.t.aVerifier }), ambre: true, cle: 'envoi-a-verifier' };
           if (x.id === 'envoyer' && x.t.presses && !x.t.presses.urgent) {
             const p = x.t.presses;
             return p.nAuj > 0 ? { texte: tr('journee.dontAujourdHui', { nAuj: String(p.nAuj) }), ambre: true, cle: 'presses' } : { texte: tr('journee.dontDemain', { x: String(p.n) }), ambre: false, cle: 'presses' };
@@ -25651,7 +25651,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   attrs: { ...attrsCase(xE), 'data-sj-titre': `${n} colis ${Lbas.aEnvoyer}`, 'data-sj-geste': em && em.n > 0 ? VERBES.imprimer : VERBES.voir }, vide: !xE.pasSu && n === 0,
                   tasse: { n: xE.pasSu ? '—' : String(n), l: tr('sj.t.aEnvoyer') },
                   face: (<>
-                    <b className="sj-n sj-n-grand">{chiffreJ(xE, n)}</b>
+                    {/* (8 déc., revue visuelle) Le nombre est déjà dans le titre (« À envoyer · 1 ») : le grand chiffre ne s'écrit que
+                        quand le titre ne le dit pas (pas su), et ne chevauche plus la pile (§7 : un nombre, une fois). */}
+                    {xE.pasSu ? <b className="sj-n sj-n-grand">{chiffreJ(xE, n)}</b> : null}
                     {n > 0 ? <PileVignettes className="sj-pile" srcs={photosCase.envoyer} n={n} Photo={PhotoVinted} mortes={imgMortes} onMorte={noterImgMorte} icone={<Icon name="truck" size={20}/>}/> : null}
                     {/* (15 nov., refonte-journee) Les plaques N° des premiers colis (par identité) et la date du plus pressé. */}
                     {n > 0 && plaquesE.length ? <span className="sj-v-plaques" data-sj-plaques={String(plaquesE.length)}>{plaquesE.map((c) => <PlaqueJ key={c.cle} num={c.num}/>)}</span> : null}
@@ -25667,11 +25669,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       </span>; })}</span> : null}
                     {n > 0 && premier ? <span className="sj-v-premier" data-sj-premier="">{premier.e.date ? <>{tr('sj.v.premierAvant', { d: '' }).replace(/\s*$/, ' ')}<b className="sj-v-am">{premier.e.txt}</b></> : <>{tr('sj.v.premierQuand', { q: '' }).replace(/\s*$/, ' ')}<b className="sj-v-am">{premier.e.txt}</b></>}</span> : null}
                     <span className="sj-sous">
-                      {xE.pasSu ? pasSuTexte(xE) : <span className="sj-sous-l">{n === 0 ? tr('sj.rienAEnvoyer') : em ? tr(em.exact === false ? 'sj.pretsAuMoins' : 'sj.prets', { n: em.n }) : tr('sj.colis', { n })}</span>}
+                      {xE.pasSu ? pasSuTexte(xE) : (() => {
+                        // Tous prêts : « Prêts à imprimer », sans redire le nombre du titre ; une partie : « 2 prêts à imprimer ».
+                        const l = n === 0 ? tr('sj.rienAEnvoyer') : em ? (em.exact !== false && em.n === n ? tr('sj.tousPrets', { n }) : tr(em.exact === false ? 'sj.pretsAuMoins' : 'sj.prets', { n: em.n })) : '';
+                        return l ? <span className="sj-sous-l">{l}</span> : null; })()}
                       {forceDit(xE) || sous(xE)}
                     </span>
                   </>),
-                  plein,
+                  // (8 déc., vendu-payé-pas-à-envoyer) « N ventes à vérifier sur Vinted › » : une rangée qui ouvre Ventes → Toutes
+                  // filtrée sur elles (`douteEnvoi`, vue 'averifier'). Jamais cachées, jamais comptées dans « à envoyer ».
+                  plein: (xE.t && xE.t.aVerifier > 0) || plein ? (<>
+                    {xE.t && xE.t.aVerifier > 0 ? <button type="button" className="sb-lien sj-a-verifier" data-sj-a-verifier={String(xE.t.aVerifier)}
+                      onClick={() => { demanderVue('averifier'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'averifier' })); } catch (_) {} if (onNav) onNav(xE.tab); }}>
+                      <span>{tr('envoi.doute.compte', { n: xE.t.aVerifier })}</span><Icon name="chevron" size={16}/></button> : null}
+                    {plein}</>) : null,
                   deplie: (<>
                     <div className="sj-deplie-affiche">
                       <div><b className="sj-n sj-n-grand">{chiffreJ(xE, n)}</b>

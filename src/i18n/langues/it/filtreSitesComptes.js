@@ -4,7 +4,7 @@ export default {
   "fsc.libelle": "Filtra per piattaforma e per account",
   "fsc.plateformes": "Piattaforme",
   "fsc.comptes": "Account",
-  "fsc.toutes": "Tutte",
+  "fsc.toutes": "Tutti i siti",
   "fsc.tous": "Tutti",
   "fsc.nComptes": {"one": "{n} account", "other": "{n} account"},
   "fsc.toutesPlateformes": "Tutte le piattaforme",

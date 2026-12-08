@@ -9,5 +9,7 @@ export default {
   "envoi.doute.compte": {
     "one": "{n} vendita da verificare su Vinted",
     "other": "{n} vendite da verificare su Vinted"
-  }
+  },
+  // (8 déc.) Ma journée : tous les colis prêts, sans redire le nombre du titre.
+  "sj.tousPrets": { one: "Pronto da stampare", other: "Tutti pronti da stampare" },
 };

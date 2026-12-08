@@ -4,6 +4,7 @@ import { filtreVentesVersStatuts, statutsVersFiltreVentes, FILTRE_VENTES_DEFAUT 
 import { souvenir } from '../memoireEcrans.js';
 import { motEtatVente, categorieVente } from '../ventesEcran.js';
 import React from 'react';
+import { versionMemoire } from '../versionDonnees.js';   // (8 déc.) départs et ventes « à vérifier » publiés (src/departVente.js)
 import { montant } from '../format.js';
 import { L, PAS_SU } from '../libelles.js';
 import { AccVide } from '../ui/Accompagne.jsx';
@@ -146,7 +147,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
         const tx = String(o.transaction_id != null ? o.transaction_id : o.id);
         out.push({ cle: 'vinted:' + tx, site: 'vinted', id: tx, titre: o.title || '(sans titre)', t: ts(o.date),
           prix: euro(o.price && typeof o.price === 'object' ? o.price.amount : o.price), devise: (o.price && o.price.currency_code) || 'EUR',
-          etat: etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }).label,
+          ...(() => { const e = etapeVente(o, { poste: (x) => !!shipDone[String(x.transaction_id)] }); return { etat: e.label, doute: e.doute || null }; })(),   // (8 déc.) `doute` : la vente « à vérifier » (`douteEnvoi`)
           compte: labels[uid] || (o._acc && o._acc.login) || '', compteCle: uid ? 'vinted:' + uid : '', num: '', photo: photosVenteVintedCandidates(o)[0] || photoVentePubliee(tx) || null,   // (25 nov.) sinon la photo de SES sources, publiée par Ventes
           // (21 nov.) « Marque · T42 » sur la rangée (affichage seulement : jamais une identité).
           marque: (o.brand_title || o.brand || extractBrand(String(o.title || '')) || ''), taille: typeof o.size_title === 'string' ? o.size_title : '',
@@ -205,7 +206,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     // (jamais datée au hasard). La règle unique (src/ordreRecent.js, lot AJ du 9 nov.).
     return ordreRecent(out, (l) => l.t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sites, ventesVinted, panelOff, lbcVentes, lbcLu, ebayTous, vc, annLbc, vcLocDep.departsCle, bordTParTx, sigPlanT, versionPhotos, EPV]);
+  }, [sites, ventesVinted, panelOff, lbcVentes, lbcLu, ebayTous, vc, annLbc, vcLocDep.departsCle, bordTParTx, sigPlanT, versionPhotos, EPV, versionMemoire()]);   // (8 déc.) + les départs et doutes publiés
   // (22 nov., Julien : « les ventes annulées pour chaque plateforme doivent être comptabilisées ») LES ANNULÉES de cette
   // liste, par IDENTITÉ (`site:n°`), d'après la règle commune (src/ventesAnnulees.js — chaque plateforme par SA règle).
   // Chaque ligne annulée porte son motif (`annul`) ; au téléphone elles sont rangées dans UN groupe replié « Annulées ».
@@ -270,12 +271,14 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   const [vFiltre, setVFiltre] = useVueSession('ventes-filtre', FILTRE_VENTES_DEFAUT);
   const statutsV = filtreVentesVersStatuts(vFiltre);
   const catDe = (l) => (l.annul && l.annul.sorte === 'annulee' ? 'annulee' : categorieVente(l.etat ? motEtatVente(l.etat) : ''));
-  const garderStatut = (l) => !statutsV.length || statutsV.includes(catDe(l));
+  // (8 déc.) « À vérifier » (Ma journée « N ventes à vérifier sur Vinted › ») : les ventes `douteEnvoi`, par leur n°.
+  const garderStatut = (l) => (vFiltre === 'averifier' ? !!l.doute : !statutsV.length || statutsV.includes(catDe(l)));
   const lignesTel = React.useMemo(() => (seulesAnnulees ? lignes : lignes.filter((l) => !estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
   const lignesAnnul = React.useMemo(() => (seulesAnnulees ? [] : lignes.filter((l) => estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
   const optionsStatutTel = [{ cle: FILTRE_VENTES_DEFAUT, libelle: tr('tableau.tousStatuts') },
     ...[['aexpedier', 'envoyer'], ['transit', 'route'], ['finalisees', 'terminee'], ['annulees', 'annulee']].map(([cle, c]) => ({ cle, libelle: tr('tableau.vente.' + c) }))];
   // Plusieurs statuts cochés à l'ordinateur : le téléphone le DIT (une entrée de plus), jamais un filtre caché.
+  if (vFiltre === 'averifier') optionsStatutTel.push({ cle: 'averifier', libelle: tr('envoi.doute.label') });
   if (!optionsStatutTel.some((o) => o.cle === vFiltre) && statutsV.length) optionsStatutTel.push({ cle: vFiltre, libelle: statutsV.map((c) => tr('tableau.vente.' + c)).join(', ') });
   const filtreStatutTel = { cle: 'statut', libelle: tr('tableau.statut'), valeur: optionsStatutTel.some((o) => o.cle === vFiltre) ? vFiltre : FILTRE_VENTES_DEFAUT, onChange: setVFiltre, options: optionsStatutTel };
   const [nAnnul, setNAnnul] = React.useState(30);
