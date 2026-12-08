@@ -85,7 +85,15 @@ html[data-theme="dark"] { --vrm-surb: #C9D6E3; --vrm-surb-halo: rgb(201 214 227 
   0%, 100% { box-shadow: 0 0 0 7px var(--vrm-surb-halo), 0 0 18px 4px var(--vrm-surb-halo); }
   50% { box-shadow: 0 0 0 11px var(--vrm-surb-halo), 0 0 26px 8px var(--vrm-surb-halo); }
 }
-@media (prefers-reduced-motion: reduce) { :root body [data-vrm-surbrillance] { animation: none; } }
+/* Dans une carte qui rogne (overflow), l'anneau passe dedans : visible quand même. */
+:root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans] {
+  outline-offset: -4px; box-shadow: inset 0 0 0 8px var(--vrm-surb-halo) !important; animation: vrm-surb-pouls-dedans 1.4s ease-in-out 2;
+}
+@keyframes vrm-surb-pouls-dedans {
+  0%, 100% { box-shadow: inset 0 0 0 8px var(--vrm-surb-halo); }
+  50% { box-shadow: inset 0 0 0 14px var(--vrm-surb-halo); }
+}
+@media (prefers-reduced-motion: reduce) { :root body [data-vrm-surbrillance], :root body [data-vrm-surbrillance][data-vrm-surbrillance-dedans] { animation: none; } }
 .vrm-surb-carte {   /* (8 déc.) le dessin v3 (src/natif/v3.css : ligne d'alerte, rayon 14, 11 × 14 ; jetons --n-v3-*, repli natif) */
   position: relative; margin: 8px 16px 14px; max-width: 560px; box-sizing: border-box;   /* dans le flux : rien couvert */
   display: flex; align-items: center; gap: 12px; padding: 11px 11px 11px 14px; border-radius: 14px;

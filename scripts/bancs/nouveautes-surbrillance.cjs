@@ -11,7 +11,7 @@
 //       jamais par texte) ; ≥ 1 ;  sans cible ⇒ état « absent » : la carte entourée dit la nouveauté ;
 //   S4  chaque élément entouré porte la cible (identité) ; aucun autre élément de la page n'est entouré ;
 //   S5  le premier élément entouré est DANS l'écran visible ;
-//   S6  anneau ardoise (outline 2 px, ni orange ni rouge) ; `prefers-reduced-motion` ⇒ aucune animation ;
+//   S6  anneau ardoise (outline 2 px, ni orange ni rouge), rogné par AUCUNE carte (overflow) — sinon il ne se voit pas ; `prefers-reduced-motion` ⇒ aucune animation ;
 //   S7  un toucher sur l'élément entouré efface tout ; rechargée, la page n'entoure plus rien (vue une fois) ;
 //   S8  la carte (sans cible) est dans le flux : ni fixe ni absolue, aucun texte de l'écran sous elle.
 //  `BANC_DIST` (un autre build), `LARGEURS=390,1512`, `THEMES=sombre,clair`, `SHOTS=<dossier>` (captures : la feuille,
@@ -61,6 +61,15 @@ const sonde = (pg, id, cible) => pg.evaluate(([id, cible]) => {
     const r = p.getBoundingClientRect(); const H = window.innerHeight, W = window.innerWidth;
     dedans = r.top >= 0 && r.top < H - 40 && r.left >= -1 && r.left < W && r.bottom > 0;
     const s = getComputedStyle(p); style = { ow: s.outlineWidth, os: s.outlineStyle, oc: s.outlineColor, anim: s.animationName };
+    // S6 · l'anneau se VOIT : son tour (décalage + épaisseur, ≥ 0 si dehors) n'est rogné par aucune carte (overflow).
+    const tour = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
+    style.coupe = [];
+    if (tour > 0) for (let q = p.parentElement; q && q !== document.body; q = q.parentElement) {
+      if (q.classList.contains('vrm-main')) break;
+      const t = getComputedStyle(q); if (t.overflowX === 'visible' && t.overflowY === 'visible') continue;
+      const b = q.getBoundingClientRect();
+      if (r.left - tour < b.left - 0.5 || r.right + tour > b.right + 0.5 || r.top - tour < b.top - 0.5 || r.bottom + tour > b.bottom + 0.5) style.coupe.push(q.className || q.tagName);
+    }
   }
   // S8 · la carte ne couvre rien : ni posée en fixe/absolu, ni sur un texte de l'écran (titre, rangée) hors d'elle.
   const k = document.querySelector(`[data-vrm-surbrillance-carte="${id}"]`); let couvre = null, posCarte = null;
@@ -114,7 +123,7 @@ async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe }
     }
     dit(s.autres === 0 && (s.etat === 'trouve' ? s.tousCible : s.nEntoures === 1 && s.carte), `${T} S4 seuls les éléments de la cible (identité) sont entourés${s.etat === 'absent' ? ' — ici la carte seule' : ''}`, s);
     dit(s.dedans, `${T} S5 le premier élément entouré est dans l'écran`, s);
-    dit(!!s.style && parseFloat(s.style.ow) >= 2 && s.style.os === 'solid' && ardoise(s.style.oc) && (reduit ? s.style.anim === 'none' : true), `${T} S6 anneau ardoise${reduit ? ', aucune animation' : ''}`, s.style);
+    dit(!!s.style && parseFloat(s.style.ow) >= 2 && s.style.os === 'solid' && ardoise(s.style.oc) && s.style.coupe.length === 0 && (reduit ? s.style.anim === 'none' : true), `${T} S6 anneau ardoise, rogné par aucune carte${reduit ? ', aucune animation' : ''}`, s.style);
     await capture(o.pg, `${W}-${th}-2-ecran-${n.id}`);
     if (video) await o.pg.waitForTimeout(1500);
     // S7 : le toucher sur l'élément (ou « OK » de la carte) efface ; rechargée, plus rien.

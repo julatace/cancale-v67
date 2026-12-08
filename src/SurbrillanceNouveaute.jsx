@@ -24,7 +24,22 @@ const visible = (e) => {
   return true;
 };
 const trouver = (cible) => { try { return [...document.querySelectorAll(cible)].filter(visible); } catch (_) { return []; } };
-const nettoyer = () => { try { document.querySelectorAll(`[${ATTR}]`).forEach((e) => { if (!e.closest('[data-vrm-surbrillance-carte]')) e.removeAttribute(ATTR); }); } catch (_) {} };
+const DEDANS = 'data-vrm-surbrillance-dedans';
+// (8 déc., revue de la capture) Une rangée dans une carte qui ROGNE (overflow) : l'anneau posé dehors était coupé, rien ne se
+// voyait. Rognée ⇒ l'anneau passe DEDANS (outline-offset négatif, halo intérieur) — toujours visible.
+const MARGE = 14;   // outline 2 + décalage 3 + halo 7, arrondi
+const rogne = (e) => {
+  const r = e.getBoundingClientRect();
+  for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (p.classList && p.classList.contains('vrm-main')) break;   // l'écran qui défile : il amène l'élément au milieu
+    const s = getComputedStyle(p);
+    if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+    const q = p.getBoundingClientRect();
+    if (r.left - MARGE < q.left || r.right + MARGE > q.right || r.top - MARGE < q.top || r.bottom + MARGE > q.bottom) return true;
+  }
+  return false;
+};
+const nettoyer = () => { try { document.querySelectorAll(`[${ATTR}]`).forEach((e) => { if (!e.closest('[data-vrm-surbrillance-carte]')) { e.removeAttribute(ATTR); e.removeAttribute(DEDANS); } }); } catch (_) {} };
 
 export default function SurbrillanceNouveaute({ tab }) {
   useLangue();
@@ -52,7 +67,7 @@ export default function SurbrillanceNouveaute({ tab }) {
       if (mort) return;
       const l = d.cible ? trouver(d.cible) : [];
       if (l.length) {
-        for (const e of l) if (e.getAttribute(ATTR) !== d.id) e.setAttribute(ATTR, d.id);
+        for (const e of l) if (e.getAttribute(ATTR) !== d.id) { if (rogne(e)) e.setAttribute(DEDANS, ''); e.setAttribute(ATTR, d.id); }
         if (!defile) {
           defile = true;
           try { l[0].scrollIntoView({ block: 'center', inline: 'nearest', behavior: reduit() ? 'auto' : 'smooth' }); } catch (_) {}
