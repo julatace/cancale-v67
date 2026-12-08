@@ -4156,3 +4156,32 @@ geste — le compte à ouvrir — sous « Pourquoi ? » (`lecture.geste`).
 (la raison en titre, le geste dessous, les deux visibles). La version de main est gardée telle quelle (son comportement
 gagne) ; les clés `lecture.court.*` et `lecture.geste` de cette branche, devenues inutiles, sont retirées des 5 langues.
 `ea.rangee.vide` : la phrase plus courte de main est gardée.
+
+## 8 déc. 2026 — Moins de phrases, plus de boutons (branche `claude/moins-de-phrases`)
+
+Julien (8 déc.) : « le moins de phrases possible stp, au pire tu fais des phrases explicatives », puis « du coup que des
+boutons sinon ». Règle appliquée : un nombre, un libellé, une icône ou un bouton parle ; une phrase qui demande un geste
+devient un BOUTON (icône + verbe, `Actions`) ; ce qui explique va sous « Pourquoi ? » (`Pourquoi`) ; rien n'est retiré
+de ce qui dit la vérité (« — », « au moins », couverture). Ventes (et Colis, `?tab=cat_bord` ouvre Ventes) laissé à la
+PR #1837 ; l'extension laissée à son chantier (5.579.0).
+
+- `src/EtatLecture.jsx` (Ventes, Achats, Argent, Messages) : la raison seule (« Favoris en cours de lecture »), le bouton
+  « Ouvrir Vinted » (jamais pour une panne « on s'en occupe »), la phrase entière — les comptes nommés — sous « Pourquoi ? »
+  (`compte-neuf-lectures` lit `textContent`, la phrase y est toujours). Glyphe `link` ajouté à `GLYPHES`.
+- Aujourd'hui : porte-monnaie pas lu ⇒ « — » + bouton « Ouvrir » (avant « Ouvre ton porte-monnaie Vinted ») ; « 7 prochains
+  jours » sans sous-titre ; « Fixer un objectif ».
+- Annonces : « En attente de publication » sans le sous-titre vide ; « À l'instant » (`tableau.maj.instant`).
+- Achats : titre « Pour mieux acheter » (gardé en `aria-label`) et sous-titres explicatifs retirés ; « Achats hors plateforme »
+  sans « Brocante, fournisseur… » quand la liste est vide.
+- Argent · Vendu : « En décembre » (la règle « au jour de la vente » sous « Pourquoi ? »), « −16 % vs novembre » ;
+  « Toutes mes statistiques » retiré (l'onglet « Statistiques » est juste au-dessus).
+- Stock vide : « Aucun meuble », sans détail ; « Créer un meuble » avec son icône.
+- Paramètres : « 1 chose à régler » (les mots d'Aujourd'hui) au lieu de « Tout va bien ? Pas tout à fait » ; la phrase de
+  la déconnexion sous « Pourquoi ? ».
+
+Mots vus à 390 px (sombre, `telephone-moins-texte`, main → après) : journee 118 → 106 · annonces 135 → 127–130 ·
+achats 81 → 64 · argent 67 → 55 · stock 50 → 42 · reglages 66 → 63 · messages 565 → 562 (données). Plafonds baissés
+(`_telephone-mots-plafonds.cjs`) ; le banc rougit sur le build de main pour les six écrans (`BANC_DIST`). `textes-visibles` :
+0 texte long partout sauf Ventes ⇒ plafonds à 0. Banc ajouté en CI, part 1, `ECRANS=journee,annonces,achats,argent,stock,reglages`.
+Messages dépassait déjà son plafond sur main (565 > 525 : des conversations, données) — à revoir avec son chantier.
+`DETAIL=1` sur le banc imprime chaque texte vu avec son nombre de mots.

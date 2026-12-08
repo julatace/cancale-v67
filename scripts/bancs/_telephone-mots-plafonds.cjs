@@ -3,7 +3,7 @@
 // colis 415 · argent 67 · messages 525 (presque tout des messages : données) · stock 54 · reglages 66.
 // Ils ne font que DESCENDRE : un chantier qui retire des mots baisse le sien ; un écran ajouté reçoit le sien.
 // (8 déc., moins-de-phrases — Julien : « le moins de phrases possible », « que des boutons sinon ») baissés à ce qui est vu
-// après le chantier : journee 118 → 106 (main dépassait déjà son plafond) · annonces 135 → 130 · achats 81 → 64 · argent 67 → 55 ·
+// après le chantier : journee 118 → 106 (main dépassait déjà son plafond) · annonces 135 → 132 (127 à 139 selon le rendu de la liste : marge sous main) · achats 81 → 64 · argent 67 → 55 ·
 // stock 50 → 42 · reglages 66 → 63. Ventes et Colis (le même écran, ?tab=cat_bord ouvre Ventes) : leur chantier à part (PR #1837) ;
 // Messages : presque tout des messages (données), inchangé.
-module.exports = { journee: 106, annonces: 130, ventes: 245, achats: 64, colis: 245, argent: 55, messages: 525, stock: 42, reglages: 63 };
+module.exports = { journee: 106, annonces: 132, ventes: 245, achats: 64, colis: 245, argent: 55, messages: 525, stock: 42, reglages: 63 };
