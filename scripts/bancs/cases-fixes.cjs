@@ -4,7 +4,7 @@
 //
 //    node scripts/bancs/cases-fixes.cjs [<dist>] [port]
 //    ECRANS=journee,annonces,… · LARGEURS=390,1512 · CAPTURES=<dossier> (planche d'images par écran) · JSON=<fichier>
-//    SEUIL_CLS=<x> (0.01) · SEUIL_PX=<n> (1) · DETAIL=1 (les sauts et les cases qui bougent, avec leur élément)
+//    SEUIL_CLS=<x> (0 : la somme doit être NULLE) · SEUIL_PX=<n> (1) · DETAIL=1 (les sauts et les cases qui bougent, avec leur élément)
 //    SCENARIOS=froid,onglet,chaud · THEME=clair|sombre (défaut : celui de l'app, sombre) · NAVIGATEUR=webkit (l'iPhone)
 //    EVAL=<expression> (évaluée dans la page au calme, pour chercher une cause)
 //
@@ -19,7 +19,7 @@
 //         section, image…) est relevée (place dans la page, largeur, hauteur visible) ; au calme, la même case, si elle
 //         est encore là, ne doit pas avoir bougé ni changé de taille de plus de SEUIL_PX ;
 //    C3 · aucune erreur JS.
-//  Juge : C1 < SEUIL_CLS, C2 = 0, C3 = 0, par écran et par largeur. Il rapporte tout et sort en erreur (code 1).
+//  Juge : C1 ≤ SEUIL_CLS (0 : aucune somme), C2 = 0, C3 = 0, par écran et par largeur. Il rapporte tout et sort en erreur (code 1).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 // Le design que Julien voit (VRM natif) : sans ça, la garde des bancs sert le DOM d'avant le 17 nov. (_garde-reseau.cjs).
@@ -36,7 +36,7 @@ const PORT = +(process.argv[3] || process.env.BANC_PORT || (21000 + Math.floor(M
 const ECRANS = String(process.env.ECRANS || 'journee,annonces,garage,achats,ventes,compta,messages,settings').split(',');
 const SCENARIOS = String(process.env.SCENARIOS || 'froid,onglet,chaud').split(',');
 const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Number);
-const SEUIL_CLS = +(process.env.SEUIL_CLS || 0.01);
+const SEUIL_CLS = +(process.env.SEUIL_CLS || 0);
 const SEUIL_PX = +(process.env.SEUIL_PX || 1);
 const CAPTURES = process.env.CAPTURES ? path.resolve(process.env.CAPTURES) : '';
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -178,7 +178,7 @@ function sonde() {
     }
     const t0 = S.t0 == null ? Infinity : (S.depuis != null ? S.depuis : S.t0 - 1);
     const vus = S.shifts.filter((s) => s.t >= t0);
-    return { depuis: S.depuis, dbg: { d: window.__vrmDemarrage || null, el: !!document.getElementById('vrm-demarrage'), main: !!document.querySelector('.vrm-main') }, t0: S.t0, premiere: S.premiere, nCases: S.cases ? S.cases.size : 0, cls: Math.round(vus.reduce((a, s) => a + s.v, 0) * 10000) / 10000, clsMesurable: typeof PerformanceObserver !== 'undefined' && (PerformanceObserver.supportedEntryTypes || []).includes('layout-shift'), sauts: vus.filter((s) => s.v > 0.0005).map((s) => ({ t: s.t, v: Math.round(s.v * 10000) / 10000, src: s.src })), bouges, formes, images: S.images, journee: journee() };
+    return { depuis: S.depuis, dbg: { d: window.__vrmDemarrage || null, el: !!document.getElementById('vrm-demarrage'), main: !!document.querySelector('.vrm-main') }, t0: S.t0, premiere: S.premiere, nCases: S.cases ? S.cases.size : 0, cls: Math.round(vus.reduce((a, s) => a + s.v, 0) * 1e6) / 1e6, clsMesurable: typeof PerformanceObserver !== 'undefined' && (PerformanceObserver.supportedEntryTypes || []).includes('layout-shift'), sauts: vus.filter((s) => s.v > 0.0005).map((s) => ({ t: s.t, v: Math.round(s.v * 10000) / 10000, src: s.src })), bouges, formes, images: S.images, journee: journee() };
   };
 }
 
@@ -219,7 +219,7 @@ async function calme(suivi, t0, pg) {
   const nav = await lancer(pw, { executablePath: process.env.PW_CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined), args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const rapport = {}; const fautes = [];
   if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
-  console.log(`CASES FIXES — ${path.relative(process.cwd(), DIST) || DIST} · lectures tenues 300–1 500 ms · seuils CLS < ${SEUIL_CLS}, cases ≤ ${SEUIL_PX} px`);
+  console.log(`CASES FIXES — ${path.relative(process.cwd(), DIST) || DIST} · lectures tenues 300–1 500 ms · seuils CLS ≤ ${SEUIL_CLS}, cases ≤ ${SEUIL_PX} px · ${estWebkit ? 'WebKit : pas de `layout-shift` (somme 0 par construction), les RECTANGLES jugent' : 'Chromium : somme `layout-shift` du PerformanceObserver'}`);
   try {
     for (const L of LARGEURS) {
       const tel = L < 600;
@@ -242,7 +242,7 @@ async function calme(suivi, t0, pg) {
         const cle = `${sc}:${id}@${L}`; rapport[cle] = { ...M, erreurs };
         const f = [];
         if (M.erreur || M.t0 == null) f.push('écran jamais montré ' + JSON.stringify(M.dbg || M.erreur));
-        if (M.cls >= SEUIL_CLS) f.push(`CLS ${M.cls}`);
+        if (M.cls > SEUIL_CLS) f.push(`CLS ${M.cls}`);
         if (M.bouges && M.bouges.length) f.push(`${M.bouges.length} case(s) qui bougent`);
         if (M.images && M.images.length) f.push(`${M.images.length} case(s) déplacée(s) d'une image à l'autre`);
         if (M.cls == null || (M.clsMesurable === false && M.cls === 0)) { /* WebKit : pas de layout-shift, C2b juge */ }
