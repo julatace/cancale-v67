@@ -91,8 +91,14 @@ function sonde() {
     }
     return m;
   };
+  // L'ENTRÉE VOULUE d'un écran (5 déc., décision de Julien : src/natif/mouvement.js — une montée de 10 px en 220 ms, transform
+  // seulement, que `layout-shift` ne compte pas non plus) n'est pas une case qui bouge : tant qu'elle joue, on ne relève rien
+  // (la référence repart à l'image d'après).
+  const entreeJoue = () => { try { return document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.hasAttribute && a.effect.target.hasAttribute('data-vrm-entree')); } catch (_) { return false; } };
   const tour = () => {
     try {
+      if (entreeJoue()) { if (S.cases) S.prec = null; requestAnimationFrame(tour); return; }
+      if (S.cases && !S.prec) S.prec = releve();
       if (S.t0 == null && window.__vrmDemarrage && !document.getElementById('vrm-demarrage')) {
         const ecr = [...document.querySelectorAll('[data-attente-ecran]')].find((x) => !x.closest('[hidden],[data-ecran-cache]') && x.getClientRects().length);
         if (!S.vise || (ecr && ecr.getAttribute('data-attente-ecran') === S.vise)) S.t0 = Math.round(performance.now());
@@ -268,6 +274,7 @@ async function calme(suivi, t0, pg) {
           for (const x of (M.images || []).slice(0, +(process.env.DETAIL_N || 6))) console.log(`       image ${x.t} ms : ${x.el} · ${x.d.join(' ')}${x.cause && x.cause.length ? ' ⇐ ' + x.cause.join(' | ') : ''}`);
           if (process.env.DETAIL) for (const x of (M.formes || []).slice(0, +(process.env.DETAIL_N || 6))) console.log(`       forme ${x.el} · ${x.x},${x.y} ${x.w}×${x.h}`);
           for (const e of erreurs.slice(0, 3)) console.log('       ✗ ' + e);
+          if (M.erreur || M.t0 == null) console.log('       ✗ ' + f[0]);
         }
         if (f.length) fautes.push(`${cle} : ${f.join(', ')}`);
         if (CAPTURES && images.length) {

@@ -303,7 +303,9 @@ const PLACE_CE_MATIN = 'journee-ce-matin';
 export function CeMatin({ ceMatin, lecture = false, Icon }) {
   if (lecture && placeConnue(PLACE_CE_MATIN)) return <PlaceGardee cle={PLACE_CE_MATIN} pret={false}/>;
   const r = lecture ? { etat: 'lecture', lignes: [], pasSu: [] } : lignesCeMatin(ceMatin, { lecture });
-  const pied = r.etat === 'liste' && r.pasSu.length ? tr('cm.pasLu', { quoi: r.pasSu.map((k) => tr('cm.nom.' + k)).join(', ') }) : '';
+  // (8 déc., cases-fixes) La ligne « Pas lu : … » garde sa place même vide : une lecture qui finit plus tard ne fait plus
+  // remonter tout ce qui est dessous (190 → 168 px, capture chaude du banc).
+  const pied = r.etat === 'liste' ? (r.pasSu.length ? tr('cm.pasLu', { quoi: r.pasSu.map((k) => tr('cm.nom.' + k)).join(', ') }) : '\u00a0') : '';
   const groupe = (
     <Groupe titre={tr('cm.titre')} pied={pied} attrs={{ 'data-v2-bloc': 'ce-matin', 'data-cm-etat': r.etat, 'data-cm-ordre': r.lignes.map((l) => l.cle).join(','),
       'data-cm-n': r.lignes.map((l) => l.n).join(','), 'data-cm-passu': r.pasSu.join(','), 'aria-busy': r.etat === 'lecture' ? 'true' : undefined }}>
@@ -745,6 +747,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   const enregistrerObjectif = () => { if (!objectif || !objectif.enregistrer) return; if (objectif.enregistrer(saisie, typeObj)) setObjOuvert(false); else setSaisieKo(true); };
   // Les mesures proposées : Vendu et Bénéfice ; un objectif posé ailleurs en ventes ou en reçu garde la sienne.
   const typesObj = ['ca', 'benefice', ...(objectif && (objectif.type === 'ventes' || objectif.type === 'recu') ? [objectif.type] : [])];
+  const retenirDessous = !pret && ceMatin !== undefined && !placeConnue(PLACE_CE_MATIN);
   return (
     <Page titre={titre}
       actions={onScanner && !aPilotage ? <BoutonIcone libelle={tr('v2.scanner')} icone={<Icon name="scan" size={22}/>} onClick={onScanner} attrs={{ 'data-v2-scanner': '' }}/> : null}
@@ -771,6 +774,10 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         {/* (1er déc., lot une) LA UNE : le seul grand chiffre du jour, avant tout le reste (src/aujourdhui/une.js). */}
         <Colonne pleine attrs={{ 'data-tb': 'une' }}><Une une={une} montant={montant}/></Colonne>
         {ceMatin !== undefined ? <Colonne pleine attrs={{ 'data-tb': 'ce-matin' }}><CeMatin ceMatin={ceMatin || {}} lecture={!pret} Icon={Icon}/></Colonne> : null}
+        {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Sur un appareil qui n'a jamais mesuré « Ce matin », sa hauteur
+            n'est sue qu'une fois lu (1 à 5 lignes) : tant qu'il lit, RIEN n'est posé dessous (le héros arrivait puis descendait de
+            98 px). Ce qui suit arrive d'un bloc, à sa place, quand « Ce matin » est lu. Banc : cases-fixes. */}
+        {retenirDessous ? null : <>
         {/* (21 nov., ext. 5.428 `endirect`) Ce que fait l'extension EN CE MOMENT, en tête (src/extension/EnDirect.jsx). */}
         {/* (23 nov., Julien : « on n'a jamais d'extension sur iPhone ») au téléphone, plus rien de l'extension ici. */}
         {ligneOrdi ? <Colonne pleine>{ligneOrdi}</Colonne> : null}
@@ -836,6 +843,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           <Bouton variante="texte" onClick={() => setPerso(true)} attrs={{ 'data-v2-perso': '' }}>{tr('v2.perso.ouvrir')}</Bouton>
         </div> : null}
         </Colonne> : null}
+        </>}
       </Colonnes>
       <Feuille ouverte={perso} onFermer={() => setPerso(false)} titre={tr('v2.perso.titre')} terminer={tr('v2.perso.termine')} detente="pleine" attrs={{ 'data-v2-feuille-perso': '' }}>
         <Groupe titre={tr('v2.perso.affichees')} pied={tr('v2.perso.pied')}/>

@@ -75,7 +75,22 @@ const lireQuestion = () => { try { const q = window.sessionStorage.getItem(CLE_Q
 
 // Six mois en rangées « mois · barre · montant ». `quoi` = 'recu' garde les data-* d'hier (bancs) ; 'vendu' a les siens.
 function SixMois({ barres, quoi, valeurAffichee, montant, neuf, moisAffiche = null, marques = null }) {
-  if (!barres || !barres.some((x) => x.v != null)) return null;
+  // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Pas encore lu (ou rien de su) : la MÊME liste de mois, vide, à la
+  // même hauteur — la carte grandissait de 257 px à l'arrivée des barres et poussait tout ce qui est dessous.
+  if (!barres || !barres.some((x) => x.v != null)) {
+    const L = Array.isArray(barres) && barres.length ? barres : Array.from({ length: 6 }, (_, i) => ({ cle: 'm' + i, long: '' }));
+    return (
+      <ol className="n-arg-mois6" aria-hidden="true" data-arg-mois6-vide={barres ? 'passu' : 'lecture'}>
+        {L.map((x) => (
+          <li key={x.cle} className="n-arg-m6">
+            <span className="n-arg-m6-nom">{x.long ? String(x.long).replace(/\s+\d{4}$/, '') : '\u00a0'}</span>
+            <span className="n-arg-m6-piste"><span className="n-arg-m6-plein" style={{ width: 0 }}/></span>
+            <span className="n-arg-m6-v">{barres ? TIRET : '\u00a0'}</span>
+          </li>
+        ))}
+      </ol>
+    );
+  }
   const max = Math.max(0, ...barres.map((x) => (x.v > 0 ? x.v : 0)));
   const courant = barres.find((x) => x.courant) || barres[barres.length - 1] || null;
   const recu = quoi === 'recu';
