@@ -7,7 +7,7 @@ export default {
   "kops.n.relier": "da collegare",
   "kops.maj": "Letto il {quand}",
   "kops.ouvrir": "Apri Kops",
-  "kops.pourquoi1": "VRM legge da solo i tuoi account e acquisti Kops: a ogni visita di kops.gg e ogni 20-40 minuti.",
+  "kops.pourquoi1": "Kops viene letto quando apri le sue pagine; nessuna visita automatica. Altrimenti: copia con VRM Kops, poi importala.",
   "kops.pourquoi2": "«Da collegare»: acquisti visti senza il loro numero. Apri l'ordine per collegarlo.",
   "kops.adresse.n": "{n} acquisto/i",
   "kops.adresse.double": "{n} indirizzo/i su due account: niente collegato",
@@ -18,6 +18,7 @@ export default {
   "kops.lecteur.secours": "Riserva: la piccola non risponde più, la grande ha preso il posto",
   "kops.lecteur.personne": "Nessuna estensione legge Kops ora",
   "kops.lecteur.dernier": "Ultimo segnale alle {quand}",
-  "kops.petite.installer": "Installa la piccola estensione VRM Kops",
-  "kops.petite.pourquoi": "Legge Kops; se una si ferma, l’altra continua"
+  "kops.petite.installer": "Installa VRM Kops (copiatore)",
+  "kops.petite.pourquoi": "Copia ciò che ricevono le tue pagine Kops",
+  "kops.copie.importer": "Importa una copia Kops"
 };

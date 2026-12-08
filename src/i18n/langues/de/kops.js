@@ -7,7 +7,7 @@ export default {
   "kops.n.relier": "zu verknüpfen",
   "kops.maj": "Gelesen am {quand}",
   "kops.ouvrir": "Kops öffnen",
-  "kops.pourquoi1": "VRM liest deine Kops-Konten und -Käufe allein: bei jedem Besuch von kops.gg und alle 20 bis 40 Minuten.",
+  "kops.pourquoi1": "Kops wird gelesen, wenn du seine Seiten öffnest; kein automatischer Besuch. Sonst: mit VRM Kops kopieren, dann importieren.",
   "kops.pourquoi2": "„Zu verknüpfen“: Käufe ohne ihre Nummer gesehen. Öffne die Bestellung, um sie zu verknüpfen.",
   "kops.adresse.n": "{n} Kauf/Käufe",
   "kops.adresse.double": "{n} Adresse(n) auf zwei Konten: nichts verknüpft",
@@ -18,6 +18,7 @@ export default {
   "kops.lecteur.secours": "Ersatz: die kleine antwortet nicht mehr, die große hat übernommen",
   "kops.lecteur.personne": "Gerade liest keine Erweiterung Kops",
   "kops.lecteur.dernier": "Letztes Lebenszeichen um {quand}",
-  "kops.petite.installer": "Kleine Erweiterung VRM Kops installieren",
-  "kops.petite.pourquoi": "Sie liest Kops; hält eine an, macht die andere weiter"
+  "kops.petite.installer": "VRM Kops installieren (Kopierer)",
+  "kops.petite.pourquoi": "Sie kopiert, was deine Kops-Seiten empfangen",
+  "kops.copie.importer": "Eine Kops-Kopie importieren"
 };

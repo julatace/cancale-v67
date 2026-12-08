@@ -2,7 +2,7 @@
 export default {
   "aic.titre": "Importer un fichier",
   "aic.menu": "Importer",
-  "aic.phrase": "Importer les achats d'un autre outil (fichier CSV)",
+  "aic.phrase": "Importer les achats d'un autre outil (CSV ou copie)",
   "aic.glisser": "Glisse le fichier ici",
   "aic.choisir": "Choisir un fichier",
   "aic.erreur.lourd": "Fichier trop lourd (20 Mo au plus).",
@@ -43,4 +43,7 @@ export default {
   "aic.col.suivi": "Numéro de suivi",
   "aic.col.point": "Point relais",
   "aic.col.commandee": "Commandée le",
+  "aic.erreur.copie": "Ce fichier n'est pas une copie VRM Kops.",
+  "aic.copie.inconnues": "Réponses lues, aucun achat sûr",
+  "aic.copie.aucun": "Aucun achat avec son numéro dans cette copie."
 };
