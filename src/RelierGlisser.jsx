@@ -468,8 +468,10 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             <span className="vrm-rg-sous">{mode === 'achat' ? tr('glisser.choisiAchat') : tr('glisser.choisiCible')}</span>
             <span className="vrm-rg-titre">{mode === 'achat' ? ((xChoisi && xChoisi.a.title) || '…') : <>{cChoisie && cChoisie.num ? <b className="vrm-rg-num">N°{cChoisie.num}</b> : null}{(cChoisie && cChoisie.titre) || '—'}</>}</span>
             {/* (2 déc., lot ventes-relier-achat) La vente choisie dit son ANNONCE, reliée seule (identité) ou en attente de Vinted : aucun geste. */}
-            {mode === 'cible' && cChoisie && cChoisie.genre === 'vente' && cChoisie.annonce ? <span className={'vrm-vl-etat' + (cChoisie.annonce === 'reliee' ? ' is-fait' : '')} data-vl-annonce={cChoisie.annonce}>
-              {tr('vl.annonce')} · {tr(cChoisie.annonce === 'reliee' ? 'vl.reliee' : 'vl.attente')}{cChoisie.annonce === 'reliee' ? ' ✓' : ''}</span> : null}
+            {/* (8 déc., Julien : « c'est marqué relié alors que non ») Ici, le SEUL lien dit est celui de l'ACHAT. « Annonce · Reliée ✓ »
+                (le lien vente ↔ annonce, `idf`) se lisait « achat relié » : retiré. Toute cible de ce panneau vient d'une liste
+                « sans achat relié » (ciblesGlisser) : « Pas d'achat relié », neutre — jamais vert, jamais « relié » seul. */}
+            {mode === 'cible' && cChoisie ? <span className="vrm-vl-etat vrm-rg-achat-etat" data-glisser-achat-etat="aucun">{tr('glisser.pasAchatRelie')}</span> : null}
           </span>
           {mode === 'achat' && xChoisi ? <span className="vrm-rg-prix">{lotDe(xChoisi.a).lot ? tr('glisser.lot') : prixDe(xChoisi.a) != null ? montant(prixDe(xChoisi.a)) : '—'}</span> : null}
           <button type="button" className="vrm-rg-changer" data-glisser-changer="" onClick={changer}>{tr('glisser.changer')}</button>

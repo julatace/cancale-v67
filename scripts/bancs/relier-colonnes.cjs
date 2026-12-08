@@ -76,6 +76,9 @@ for (let i = 0; i < 2460; i++) {
   const att = i < 4, ann = !att && i < 64; const genre = att ? 'attente' : ann ? 'annonce' : 'vente'; const [uid, nom] = COMPTES[i % 3];
   cibles.push({ key: (att ? 'ea:' : ann ? 'a:' : 'v:') + i, genre, statut: att ? 'attente' : ann ? 'enligne' : 'vendue', titre: MOD[(i + 1) % 6] + ' taille ' + (37 + (i % 8)), num: ann ? String(200 + i) : 'B' + (300 + i),
     taille: String(37 + (i % 8)), site: 'vinted', marque: MOD[(i + 1) % 6].split(' ')[0], ts: NOW - (2 + (i % 500)) * J, prix: 30 + (i % 70), photo: VIGNETTE,
+    // (8 déc., « c'est marqué relié alors que non ») La forme réelle de ciblesGlisser : une vente sur deux a SON annonce (idf),
+    // AUCUNE n'a d'achat relié (toutes viennent d'une liste « sans achat relié »).
+    ...(genre === 'vente' ? { tx: String(900000 + i), idf: i % 2 ? 'vinted:' + (700000 + i) : null, annonce: i % 2 ? 'reliee' : 'attente' } : {}),
     compte: { cle: 'vinted:' + uid, libelle: nom }, sous: (30 + (i % 70)) + ',00 € · ' + (ann ? 'en ligne depuis 12 j' : 'vendue le 3 déc.') });
 }
 const couleursDe = (t) => ['gris', 'blanc', 'beige', 'bleu', 'argent'].filter((c) => new RegExp('(^| )' + c + '( |$)').test(String(t).toLowerCase()));
@@ -286,6 +289,25 @@ const PETITES = () => {
       const pq = pg.locator('[data-relier-glisser] [data-glisser-pourquoi] summary').first();
       if (await pq.count()) { await pq.click(); await pg.waitForTimeout(200); const ouvert = await pg.evaluate(() => { const d = document.querySelector('[data-glisser-pourquoi]'); return !!(d && d.open && d.querySelector('[data-faits-sans-taille]')); });
         dit(ouvert, `${nom} · E « Pourquoi ? » ouvre la phrase entière`); await pg.screenshot({ path: path.join(SHOTS, `${nom}-pourquoi.png`) }); }
+      // I · (8 déc., Julien : « c'est marqué relié alors que non ») Une vente reliée à SON annonce mais SANS achat : jamais « relié ».
+      // La carte choisie dit l'état de l'ACHAT seul (« Pas d'achat relié », neutre) ; aucune rangée de droite ne dit « relié ».
+      const RELIE = 'reli(é|ée|e|ee)(?![a-zà-ÿ])';
+      await pg.evaluate(() => { const d = document.querySelector('[data-glisser-pourquoi]'); if (d) d.open = false; });
+      const bonne = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-glisser-cible^="v:"]')].find((x) => +x.getAttribute('data-glisser-cible').slice(2) % 2 === 1); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true; });
+      await pg.waitForTimeout(500);
+      const I = await pg.evaluate((RE) => { const re = new RegExp(RE, 'i'); const ch = document.querySelector('[data-relier-glisser] [data-glisser-choisi]');
+        const etat = ch && ch.querySelector('[data-glisser-achat-etat]');
+        const txt = ch ? (ch.innerText || '').replace(etat ? etat.innerText : '\u0000', '') : null;
+        const vertDe = (e) => { const m = /rgba?\((\d+), ?(\d+), ?(\d+)/.exec(getComputedStyle(e).color); return !!m && +m[2] > +m[1] + 30 && +m[2] > +m[3]; };
+        const rangees = [...document.querySelectorAll('[data-relier-glisser] [data-glisser-cible]')].filter((r) => re.test(r.innerText || '') || r.querySelector('[data-relie], .is-fait')).map((r) => r.getAttribute('data-glisser-cible'));
+        return { choisie: !!ch, texte: ch ? (ch.innerText || '').replace(/\s+/g, ' ').slice(0, 120) : null, relie: txt == null ? null : re.test(txt), fait: ch ? !!ch.querySelector('.is-fait, [data-relie]') : null,
+          vert: ch ? [...ch.querySelectorAll('*')].some((e) => (e.innerText || '').trim() && e.children.length === 0 && vertDe(e)) : null,
+          etat: etat ? etat.getAttribute('data-glisser-achat-etat') : null, etatTxt: etat ? etat.innerText : null, rangees: rangees.slice(0, 5) }; }, RELIE);
+      await pg.screenshot({ path: path.join(SHOTS, `${nom}-choisie.png`) });
+      dit(bonne && I.choisie, `${nom} · I la vente reliée à son annonce, sans achat, est choisie`, I);
+      dit(I.relie === false && I.fait === false && I.vert === false, `${nom} · I sans achat : jamais « relié », ni coche ni vert sur la carte choisie`, I);
+      dit(I.etat === 'aucun' && /achat/i.test(I.etatTxt || ''), `${nom} · I la carte choisie dit « Pas d'achat relié » (l'état de l'ACHAT seul)`, I);
+      dit(!I.rangees.length, `${nom} · I aucune rangée « sans achat » ne dit « relié »`, I.rangees);
       dit(!errs.length, `${nom} · aucune erreur de page`, errs.slice(0, 3));
       await ctx.close();
   };

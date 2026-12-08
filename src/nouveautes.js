@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (8 déc., relier-colonnes — « c'est marqué relié alors que non ») la carte choisie dit l'état de l'ACHAT seul.
+  { id: 'relier-etat-achat', date: '2026-12-08', titre: 'Relier : « relié » veut dire achat relié', phrase: 'Sans achat relié, la carte dit « Pas d’achat relié ».', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (8 déc., relier-colonnes — « faut juste des colonnes plus petites », « avoir les deux c'est bien ») historique-interface-stock.md.
   { id: 'relier-colonnes', date: '2026-12-08', titre: 'Relier : deux colonnes plus petites', phrase: 'Une pilule par colonne, le clavier ne cache plus rien.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,

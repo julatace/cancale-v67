@@ -4240,3 +4240,16 @@ Sur `origin/main` : 30 rouges ; après : vert (Chromium ; WebKit en CI, job « B
 le conteneur ne peut pas télécharger WebKit). Ce conteneur fait tomber Chromium faute de mémoire : le banc rejoue une vue
 une fois dans un moteur neuf. `relier-filtres` est adapté (au téléphone : la pilule ouvre la feuille de son côté).
 Captures avant/après : scratchpad de la session (`relier/`).
+
+### 8 déc. (suite) — « c'est marqué relié alors que non » (lot relier-colonnes)
+
+Julien (capture iPhone) : la carte « Article choisi » disait « N°300 … **Annonce · Reliée ✓** » en vert, alors que N°300 était
+dans « Sans achat relié » et qu'aucun achat ne lui était relié. Cause : ce libellé (2 déc.) disait le lien **vente ↔ annonce**
+(`annonce: x.idf ? 'reliee' : 'attente'`, `ciblesGlisser` dans `src/ecrans/Comptabilite.jsx`), lu « achat relié ».
+Décision : dans ce panneau, le SEUL lien dit est celui de l'ACHAT. Toute cible vient d'une liste « sans achat relié »,
+donc la carte dit « Pas d'achat relié » (`glisser.pasAchatRelie`, neutre, `data-glisser-achat-etat="aucun"`) ; le lien
+vente ↔ annonce n'est plus dit ici (il reste sur la fiche de la vente, `LiensVente`, « Annonce · Reliée »). Rangées : à gauche
+« Déjà reliés » garde « ✓ Relié » ; les libres et les cibles ne disent rien (l'en-tête « Sans achat relié » le dit une fois).
+Aucune cible ne pouvant porter d'achat ici, il n'y a pas de « Délier » sur la carte choisie (délier reste dans la fiche, « Relié » touché).
+Preuve : `relier-colonnes.cjs` §I (ventes reliées à leur annonce, aucun achat) — rouge sur `origin/main` (« Annonce · Reliée ✓ »,
+vert), vert après ; `audit-ventes-relier-achat` R5 et `ventes-relier-achat.cjs` suivent l'attribut neuf.

@@ -76,5 +76,6 @@ export default {
   "rlf.pilule.tout": "Todo",
   "rlf.pilule.attente": "Sin publicar",
   "glisser.aideCourt": "Toca una compra y luego su venta.",
+  "glisser.pasAchatRelie": "Sin compra enlazada",
   "glisser.chercherCourt": "Buscar",
 };
