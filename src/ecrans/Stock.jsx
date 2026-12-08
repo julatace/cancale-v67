@@ -612,7 +612,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   React.useEffect(() => { if (barreSCVue != null) { try { localStorage.setItem('vrm_stock_fsc_vu', barreSCVue); } catch (_) {} } }, [barreSCVue]);
   // Une lecture RATÉE (`null`) ne dit pas qu'il n'y a pas de barre : la place reste gardée (un blanc, jamais un saut).
   const barreSCPlace = !barreSC && !(aa && !aa.su) && (() => { try { return localStorage.getItem('vrm_stock_fsc_vu') !== '0'; } catch (_) { return true; } })()
-    ? <div className="n-fsc-colle sm-fsc" data-stock-fsc-attente="" aria-hidden="true"><div style={{ minHeight: 44 }}/></div> : null;
+    ? <div className="n-fsc-colle sm-fsc" data-stock-fsc-attente="" aria-hidden="true"><div style={{ minHeight: 32 }}/></div> : null;
   // Les articles montrés : les annonces actuelles (avec un N°), puis les paires
   // RANGÉES qui ne le sont plus (vendues, plus en ligne, gardées, pas su).
   const fiches = [];
