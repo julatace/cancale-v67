@@ -26372,9 +26372,13 @@ async function envoiParDemande(x) {
   await noterRegistreFavori(uid, body.itemId, body.recipientId, 'm');
   const r = await interfaceVinted(acc, 'messageDemande', dM);
   if (r.rienParti || (!r.ok && r.status >= 400 && r.status < 500)) await effacerRegistreFavori(uid, body.itemId, body.recipientId, 'm');
-  if (partie(r)) compterEcrit();
+  // ⚠️ 5.583 (Julien, 8 déc. : « que l'envoi automatique soit mieux ») : un 429/403 sur le message lui-même est un REFUS certain —
+  //    le message n'est PAS parti (et l'offre vient après lui sur ce chemin) : `aucunEnvoi`, la file le remet en attente et il part
+  //    SEUL après la pause (mesuré : audit-favoris-serie-20, la 5ᵉ personne restait « Pas parti · Vinted demande de ralentir »).
+  const freinMessage = !r.ok && (r.status === 429 || r.status === 403);
+  if (partie(r) && !freinMessage) compterEcrit();
   if (r.rienParti && !r.pause) return rep('refuse', 0, raisonFavoriInterface(r), causeFavoriInterface(r));
-  if (r.pause) return rep('refuse', 0, r.robot ? 'vinted_robot' : 'pause_vinted');
+  if (r.pause || freinMessage) { const y = rep('refuse', r.status || 0, r.robot ? 'vinted_robot' : 'pause_vinted'); if (!r.robot) y.json.aucunEnvoi = true; return y; }
   if (r.incertain) return rep('incertain', 0, 'reponse_inconnue');
   if (!r.ok && [400, 422].includes(r.status)) { await noterVersionRefusee(uid, version.modele || version.texte); noterDiag('favori_message_refuse_' + r.status); return rep('refuse', r.status, 'texte_refuse'); }
   if (!r.ok) return rep(r.status >= 400 && r.status < 500 ? 'refuse' : 'incertain', r.status);
@@ -26552,9 +26556,14 @@ async function sequenceFavoriBleam(x) {
   await noterFaitFavori(uid, body.notificationId, { envoi: { conv: String(convId), route: x.convRoute || '', t: String(texte || '').slice(0, 160), at: Date.now(), item: String(body.itemId), qui: String(body.recipientId) } });
   const r = await interfaceVinted(acc, 'message', { conv: String(convId), route: x.convRoute || '', texte, favori: true, humain: true });
   if (r && (r.rienParti || (!r.ok && r.status >= 400 && r.status < 500))) await effacerRegistreFavori(uid, body.itemId, body.recipientId, 'm');
-  if (partie(r)) compterEcrit();
+  // ⚠️ 5.583 (Julien, 8 déc. : « que l'envoi automatique soit mieux ») — MESURÉ (audit-favoris-serie-20) : un 429 sur le message
+  //    finissait « Pas parti · Vinted demande de ralentir » et la personne n'était JAMAIS reprise (2 écritures comptées, pas
+  //    `aucunEnvoi`). Un 429/403 est un refus CERTAIN : le message n'est pas parti ; aucune offre avant lui ⇒ `aucunEnvoi`, la file
+  //    le remet en attente et il part seul après la pause (jamais deux fois : le registre est effacé seulement s'il n'est pas parti).
+  const freinMsg = !!(r && !r.ok && (r.status === 429 || r.status === 403));
+  if (partie(r) && !freinMsg) compterEcrit();
   if (r.rienParti && !r.pause) return { resultat: 'refuse', raison: raisonFavoriInterface(r), cause: causeFavoriInterface(r) };
-  if (r.pause) return { resultat: 'refuse', raison: r.robot ? 'vinted_robot' : 'pause_vinted' };
+  if (r.pause || freinMsg) return { resultat: 'refuse', status: r.status || 0, raison: r.robot ? 'vinted_robot' : 'pause_vinted', ...(!r.robot && !offreDeja ? { aucunEnvoi: true } : {}) };
   if (r.incertain) return { resultat: 'incertain', status: 0, raison: 'reponse_inconnue' };
   if (r.ok && r.json && r.json.code === 0 && r.vu !== true) { noterDiag('favori_message_pas_vu'); await noterTexteRecent(uid, texte); return { resultat: 'incertain', status: r.status, raison: 'reponse_inconnue' }; }
   if (!(r.ok && r.json && r.json.code === 0)) {
@@ -27328,7 +27337,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       const r=await sequenceFavoriBleam({uid,acc,body,offre:repriseMoitie?null:offre,convId,convRoute,c,tx,prixAnnonce,devise,version:versionB,cb:cbF,etape,partie,compterEcrit:()=>{ecrits++;},tRes,premier,offreOuverte:!repriseMoitie&&!!(creation&&creation.offreOuverte)});
       if(r.variante!=null)variante=r.variante;
       if(r.resultat==='envoye'){await noterChoixFavori(uid,body,convId,versionB,r.offreFaite===true);etape('confirmation');}
-      return rep(r.resultat,r.status||0,r.raison,r.cause||'');
+      const y=rep(r.resultat,r.status||0,r.raison,r.cause||'');if(r.aucunEnvoi&&y.json&&y.json.resultat==='refuse')y.json.aucunEnvoi=true;return y;
     }
   }
   let prixOffreFait=null;   // (5.370) le prix de l'offre FAITE, pour {prix}
@@ -27413,12 +27422,13 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   await noterFaitFavori(uid,body.notificationId,{envoi:{conv:String(convId),route:convRoute,t:String(texteFinal||'').slice(0,160),at:Date.now(),item:String(body.itemId),qui:String(body.recipientId)}});
   const r=await interfaceVinted(acc,'message',{conv:String(convId),route:convRoute,texte:texteFinal,favori:true,humain:true});
   if(r.rienParti||(!r.ok&&r.status>=400&&r.status<500))await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');
-  if(partie(r))ecrits++;
+  const freinMsg=!r.ok&&(r.status===429||r.status===403);   // 5.583 : le message refusé par un frein n'est PAS parti
+  if(partie(r)&&!freinMsg)ecrits++;
   // (29 oct., revue) Pas d'onglet, onglet hors de Vinted, ou pause : le message n'est PAS
   // parti (vérifié dans la page avant l'envoi) — un refus certain, pas « à vérifier »
   // (qui arrêtait toutes les files).
   if(r.rienParti&&!r.pause)return rep('refuse',0,raisonFavoriInterface(r),causeFavoriInterface(r));
-  if(r.pause)return rep('refuse',0,r.robot?'vinted_robot':'pause_vinted');
+  if(r.pause||freinMsg){const y=rep('refuse',r.status||0,r.robot?'vinted_robot':'pause_vinted');if(!r.robot&&prixOffreFait==null&&!repriseMoitie)y.json.aucunEnvoi=true;return y;}
   if(r.incertain)return rep('incertain',0,'reponse_inconnue');
   if(r.ok&&r.json?.code===0&&r.vu!==true){noterDiag('favori_message_pas_vu');await noterTexteRecent(uid,texteFinal);return rep('incertain',r.status,'reponse_inconnue');}
   if(r.ok&&r.json?.code===0){variante=Number.isInteger(version.n)&&version.n>0?version.n:null;await noterFaitFavori(uid,body.notificationId,{m:Date.now(),...(variante?{v:variante}:{}),t:String(texteFinal||'').slice(0,160)});if(version.lot){await noterLotEnvoye(uid,body.recipientId);noterDiag('favori_lot_envoye');}else await noterVarianteDerniere(uid,'favori',variante);await noterChoixFavori(uid,body,convId,version,prixOffreFait!=null);await noterTexteRecent(uid,texteFinal);etape('confirmation');return rep('envoye',r.status);}
@@ -27845,7 +27855,13 @@ async function favorisCarte(msg, sender) {
     }
     const selT = ajout ? [...new Set([...(Array.isArray(avant.sel) ? avant.sel : []), ...sel])].slice(-FAVORIS_CARTE_MAX * 2) : sel.slice(0, FAVORIS_CARTE_MAX);
     const itemsT = ajout ? [...(Array.isArray(avant.items) ? avant.items : []), ...items.filter((x) => !(avant.items || []).some((y) => y && y.n && y.n === x.n))].slice(-FAVORIS_CARTE_MAX * 2) : items;
-    const st = Object.assign(ajout ? avant : {}, { v: 1, uid: o.uid, dom: o.dom, actif: true, debut: ajout ? avant.debut : Date.now(), total: selT.length, file: r.json.carte || null, attente: null, prochain: null, fin: null, items: itemsT, sel: selT, jobs: ajout ? jobsDuLot(Object.assign({}, r.json.vue, { lot: null, jobs: (r.json.vue.jobs || []).filter((j) => j && j.etat !== 'annule') }), selT) : jobsDuLot(r.json.vue, selT), travail: ot && ot.tabId != null ? ot.tabId : (ajout ? avant.travail : null), ...(texteEnvoi ? { texteEnvoi } : {}), ...(Object.keys(textesPar).length || (ajout && avant.textesPar) ? { textesPar: Object.assign({}, ajout && avant.textesPar && typeof avant.textesPar === 'object' ? avant.textesPar : {}, textesPar) } : {}), premierFait: ajout ? !!avant.premierFait : false });
+    // ⚠️ 5.583 (mesuré, audit-favoris-serie-20) : un favori que VRM N'A PAS mis dans la file (même article ET même acheteur qu'un
+    //    favori déjà dans la série, ou déjà contacté — l'identité est jugée par le serveur, qui a l'acheteur) restait « En attente »
+    //    pour toujours dans la fenêtre. Il est noté écarté : « Déjà contacté », jamais compté comme à envoyer.
+    const nidsServeur = new Set((Array.isArray(r.json.vue.jobs) ? r.json.vue.jobs : []).map((j) => String(j && j.notificationId || '')));
+    const ecartesIci = sel.filter((n) => !nidsServeur.has(String(n)));
+    const ecartesSerie = [...new Set([...(ajout && Array.isArray(avant.ecartes) ? avant.ecartes : []), ...ecartesIci])].slice(-FAVORIS_CARTE_MAX * 2);
+    const st = Object.assign(ajout ? avant : {}, { v: 1, uid: o.uid, dom: o.dom, actif: true, ecartes: ecartesSerie, debut: ajout ? avant.debut : Date.now(), total: selT.length, file: r.json.carte || null, attente: null, prochain: null, fin: null, items: itemsT, sel: selT, jobs: ajout ? jobsDuLot(Object.assign({}, r.json.vue, { lot: null, jobs: (r.json.vue.jobs || []).filter((j) => j && j.etat !== 'annule') }), selT) : jobsDuLot(r.json.vue, selT), travail: ot && ot.tabId != null ? ot.tabId : (ajout ? avant.travail : null), ...(texteEnvoi ? { texteEnvoi } : {}), ...(Object.keys(textesPar).length || (ajout && avant.textesPar) ? { textesPar: Object.assign({}, ajout && avant.textesPar && typeof avant.textesPar === 'object' ? avant.textesPar : {}, textesPar) } : {}), premierFait: ajout ? !!avant.premierFait : false });
     await poserEtatFavorisCarte(st);
     await noterApercuCarte(o.uid, { etat: 'encours', total: 0 });
     logActivity(`💬 Messages aux favoris lancés depuis la carte : ${sel.length}`);
@@ -27958,12 +27974,16 @@ async function etatDirectPourApp(uid) {
 //  (`items[].n`) — jamais par un titre. L'étape en cours (`etapeFav`) est celle que l'envoi vient d'annoncer.
 const ETATS_LIGNE_FAV = { envoye: 'envoye', ignore: 'saute', refuse: 'pas', incertain: 'verifier', verifie: 'verifier', reserve: 'cours', attente: 'attente', annule: 'annule' };
 function lignesFavoris(st) {
-  const items = Array.isArray(st && st.items) ? st.items.slice(0, FAVORIS_CARTE_MAX) : [];
+  // ⚠️ 5.583 (mesuré, audit-favoris-serie-20) : la série grandie par « Envoyer » pendant l'envoi garde jusqu'à 30 favoris
+  //    (`itemsT`), mais la fenêtre n'en montrait que les 15 premiers : les ajoutés (et leur « Déjà contacté ») n'apparaissaient pas.
+  const items = Array.isArray(st && st.items) ? st.items.slice(0, FAVORIS_CARTE_MAX * 2) : [];
   if (!items.length || !items.some((x) => x && x.n)) return null;
   const jobs = new Map((Array.isArray(st.jobs) ? st.jobs : []).map((j) => [String(j[0]), j]));
   const cours = st.enCours && st.item ? String(st.item.id || '') : '';
   return items.map((x) => {
     const j = x.n ? jobs.get(String(x.n)) : null;
+    // 5.583 : écarté par VRM au lancement (doublon d'identité, déjà contacté) ⇒ « Déjà contacté », jamais « En attente ».
+    if (!j && x.n && Array.isArray(st.ecartes) && st.ecartes.includes(String(x.n))) return { id: x.id, photo: x.photo || '', titre: x.titre || '', etat: 'saute', r: 'conversation_deja_contactee' };
     let etat = j ? (ETATS_LIGNE_FAV[String(j[1])] || 'attente') : 'attente';
     // 5.440.1 : la MÊME règle que le bilan (`bilanFavoris`) : un refus pour une raison de saut (vendu, déjà contacté…) est « sauté ».
     if (etat === 'pas' && GARDES_APP.RAISONS_SAUT.includes(String(j[2] || ''))) etat = 'saute';
@@ -27971,6 +27991,17 @@ function lignesFavoris(st) {
     const r = j && etat !== 'envoye' ? String(j[2] || '').replace(/^filtre_.*/, 'filtre').replace(/[^a-z_]/g, '').slice(0, 40) : '';
     return { id: x.id, photo: x.photo || '', titre: x.titre || '', etat, ...(r ? { r } : {}), ...(j && j[3] ? { offre: 1 } : {}) };
   });
+}
+// L'heure de fin estimée d'une série (fonction pure, `audit-favoris-serie-20`) : `null` sans reste.
+const FAVORI_DUREE_MS = 15000;
+function estimerFinSerie({ reste, maintenant, prochain, pauseMin, pauseMax, parHeure } = {}) {
+  const n = Math.max(0, Math.floor(Number(reste) || 0));
+  if (!n) return null;
+  const t0 = Math.max(Number(maintenant) || 0, Number(prochain) || 0);
+  const moy = ((Math.max(0, Number(pauseMin) || 20) + Math.max(0, Number(pauseMax) || 60)) / 2) * 1000 + FAVORI_DUREE_MS;
+  const h = Math.max(1, Math.floor(Number(parHeure) || 15));
+  const tranches = Math.floor((n - 1) / h);   // au-delà de SA cadence par heure : une heure par tranche pleine
+  return Math.round(t0 + moy * (n - 1) + FAVORI_DUREE_MS + tranches * Math.max(0, 3600000 - moy * h));
 }
 function noterEtapeFavori(nom) {
   const n = String(nom || '').replace(/[^a-z_]/g, '').slice(0, 20);
@@ -27984,7 +28015,14 @@ async function poserActionEnCours(st) {
   const avant = await lireActionEnCours();
   const garderEtape = !!(st.enCours && avant && avant.sorte === 'favoris' && avant.item && item && String(avant.item.id) === String(item.id) && avant.etapeFav);
   const lignes = lignesFavoris(st);
-  await poserAction({ ...(lignes ? { lignes } : {}), ...(garderEtape ? { etapeFav: avant.etapeFav, etapeAt: avant.etapeAt } : {}), actif: true, sorte: 'favoris', uid: String(st.uid), debut: Number(st.debut) || Date.now(),
+  // 5.583 (Julien, 8 déc. : « l'envoi automatique mieux » — le suivi en direct) : le reste et l'heure de fin ESTIMÉE, publiés pour
+  //    la fenêtre et « En direct » de VRM. Le reste = la sélection moins ce qui est fini ; l'heure = SON écart moyen (sa cadence,
+  //    20–60 s par défaut, jamais changée ici) + le temps d'un favori (~15 s mesuré), et le plafond de SA cadence par heure
+  //    (au-delà, une heure de plus par tranche). Une estimation, dite comme telle ; rien n'est retenu ni pressé par elle.
+  const resteF = Math.max(0, (Number(fi.total) || Number(st.total) || 0) - (Number(fi.envoyes) || 0) - ((Number(fi.refuses) || 0) + (Number(fi.ignores) || 0) + (Number(fi.incertains) || 0)));
+  let finEstimee = null;
+  if (resteF > 0) { try { const cad = await cadenceCompte(st.uid); finEstimee = estimerFinSerie({ reste: resteF, maintenant: Date.now(), prochain: Number(st.prochain) || 0, pauseMin: cad.pauseMin, pauseMax: cad.pauseMax, parHeure: cad.favorisHeure }); } catch (_) { finEstimee = null; } }
+  await poserAction({ ...(lignes ? { lignes } : {}), reste: resteF, ...(finEstimee ? { finEstimee } : {}), ...(garderEtape ? { etapeFav: avant.etapeFav, etapeAt: avant.etapeAt } : {}), actif: true, sorte: 'favoris', uid: String(st.uid), debut: Number(st.debut) || Date.now(),
     fait: Number(fi.envoyes) || 0, total: Number(fi.total) || Number(st.total) || 0, pas: (Number(fi.refuses) || 0) + (Number(fi.ignores) || 0) + (Number(fi.incertains) || 0),
     enCours: !!st.enCours, prochain: Number(st.prochain) || null, quoi: String(st.quoi || ''), ...(Number(st.limite) > 0 ? { limite: Number(st.limite) } : {}), attente: String(st.attente || ''),
     verification: st.attente === 'verification', robot: !!st.robot, robotAt: st.robot ? Number(st.robot.at) || null : null, item,
