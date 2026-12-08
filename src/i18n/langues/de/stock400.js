@@ -22,8 +22,8 @@ export default {
   "s4.vue.liste": "Liste",
   "s4.filtrer": "Nach Status filtern",
   "s4.aReecrire": {
-    "one": "{n} Nr. auf einen Karton neu schreiben",
-    "other": "{n} Nr. auf deine Kartons neu schreiben"
+    "one": "{n} Nr. neu zu schreiben",
+    "other": "{n} Nr. neu zu schreiben"
   },
   "s4.voir": "Ansehen",
   "s4.fermer": "Schließen",

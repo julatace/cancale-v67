@@ -279,6 +279,11 @@ async function defiler(pg, tel) {
         const apres = await releve(pg);
         const bouges = premiers.filter(([id, y, h, w]) => { const a = apres.find((x) => x[0] === id); return a && (Math.abs(a[1] - y) > 1 || Math.abs(a[2] - h) > 1 || Math.abs(a[3] - w) > 1); });
         const cls0 = await pg.evaluate(() => window.__s4.shifts.filter((x) => window.__s4.t0Stock != null && x.t >= window.__s4.t0Stock).reduce((s, x) => s + x.v, 0));
+        if (process.env.SONDE_RANG) { // diagnostic : la hauteur de chaque morceau d'une rangée (ne juge rien)
+          const d = await pg.evaluate((id) => { const e = document.querySelector(`[data-s4-rangement="${id}"]`); if (!e) return null; e.scrollIntoView({ block: 'center' });
+            return [...e.querySelectorAll('*')].slice(0, 40).map((x) => (x.className && x.className.baseVal === undefined ? String(x.className).slice(0, 30) : x.tagName) + ':' + Math.round(x.getBoundingClientRect().height)).join(' ') + ' | rangee ' + Math.round(e.getBoundingClientRect().height) + ' ' + getComputedStyle(e).paddingTop + ' ' + getComputedStyle(e).display; }, process.env.SONDE_RANG);
+          console.log('  sonde', process.env.SONDE_RANG, d);
+        }
         // C2 · le défilement
         // Le conteneur est PARTAGÉ (d'autres sessions y tournent) : un passage lent peut venir d'ailleurs. Jusqu'à 3 passages ; le
         // meilleur compte (le bruit d'à côté ne fait qu'ajouter du temps, jamais en retirer). Tous sont imprimés.
@@ -294,7 +299,7 @@ async function defiler(pg, tel) {
         const mem = await pg.evaluate(() => { const im = [...document.images]; return { img: im.length, chargees: im.filter((i) => i.complete && i.naturalWidth).length, pixels: Math.round(im.filter((i) => i.complete).reduce((a, i) => a + i.naturalWidth * i.naturalHeight, 0) / 1e6), tas: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null }; }).catch(() => null);
         console.log(`   ${T} : mémoire — ${JSON.stringify(mem)} (images dans la page, chargées, mégapixels décodables, tas JS Mo)`);
         if (SHOT) await pg.screenshot({ path: path.join(SHOT, `${N}-${W}-${clair ? 'clair' : 'sombre'}-haut.png`) }).catch(() => {});
-        dit(cls.v === 0 && bouges.length === 0, `${T} : C1 — aucun décalage (CLS, et rangées image par image)`, JSON.stringify({ cls: +cls.v.toFixed(4), cls0: +cls0.toFixed(4), bouges: bouges.slice(0, 3), src: cls.v > 0 ? cls.src : undefined }));
+        dit(cls.v === 0 && bouges.length === 0, `${T} : C1 — aucun décalage (CLS, et rangées image par image)`, JSON.stringify({ cls: +cls.v.toFixed(4), cls0: +cls0.toFixed(4), bouges: bouges.slice(0, 3).map((b) => [b, apres.find((x) => x[0] === b[0])]), src: cls.v > 0 ? cls.src : undefined }));
         dit(d.longues.every((x) => x <= 200) && d.ecartMax <= 200, `${T} : C2 — aucune tâche de plus de 200 ms pendant le défilement`, JSON.stringify({ longues: d.longues, ecartMax: d.ecartMax, fps: d.fps }));
         const q = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
         dit(q.sw <= q.iw, `${T} : C3 — aucun défilement de côté`, JSON.stringify(q));

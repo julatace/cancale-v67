@@ -22,8 +22,8 @@ export default {
   "s4.vue.liste": "List",
   "s4.filtrer": "Filter by status",
   "s4.aReecrire": {
-    "one": "{n} No. to rewrite on a box",
-    "other": "{n} No. to rewrite on your boxes"
+    "one": "{n} No. to rewrite",
+    "other": "{n} No. to rewrite"
   },
   "s4.voir": "View",
   "s4.fermer": "Close",

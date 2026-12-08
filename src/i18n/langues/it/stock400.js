@@ -22,8 +22,8 @@ export default {
   "s4.vue.liste": "Elenco",
   "s4.filtrer": "Filtra per stato",
   "s4.aReecrire": {
-    "one": "{n} N. da riscrivere su una scatola",
-    "other": "{n} N. da riscrivere sulle tue scatole"
+    "one": "{n} N. da riscrivere",
+    "other": "{n} N. da riscrivere"
   },
   "s4.voir": "Vedi",
   "s4.fermer": "Chiudi",

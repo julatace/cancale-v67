@@ -22,8 +22,8 @@ export default {
   "s4.vue.liste": "Lista",
   "s4.filtrer": "Filtrar por estado",
   "s4.aReecrire": {
-    "one": "{n} N.º que reescribir en una caja",
-    "other": "{n} N.º que reescribir en tus cajas"
+    "one": "{n} N.º que reescribir",
+    "other": "{n} N.º que reescribir"
   },
   "s4.voir": "Ver",
   "s4.fermer": "Cerrar",
