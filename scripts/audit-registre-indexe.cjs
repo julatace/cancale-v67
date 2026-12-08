@@ -65,7 +65,7 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
     return t;
   };
   let table = tableDepuis();
-  let marqueur = true, tablePresente = true, pannesTable = false, versionMarqueur = 1;
+  let marqueur = true, tablePresente = true, pannesTable = false, versionMarqueur = 1, pretMarqueur = null;
   const compte = { table: 0, registre: 0, preuves: 0, octets: 0 };
   const base = F.fauxFetch;
   global.fetch = async (url, opts = {}) => {
@@ -80,7 +80,10 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
       return new Response(corps, { status: 200 });
     }
     if (u.pathname === '/rest/v1/app_data' && (u.searchParams.get('id') || '') === 'eq.email_adresses_pret') {
-      return new Response(JSON.stringify(marqueur ? [{ pret: 'true', version: String(versionMarqueur) }] : []), { status: 200 });
+      // La VRAIE forme (7 déc.) : la migration 055 écrit `jsonb_build_object('version', 1, 'depuis', now())` — aucun `pret`.
+      // Projeté par `pret:data->>pret,version:data->>version`, PostgREST rend donc `{ pret: null, version: '1' }`.
+      // (Le banc servait un `pret: 'true'` que rien n'écrit : la route passait ici et relisait tout en production.)
+      return new Response(JSON.stringify(marqueur ? [{ pret: pretMarqueur, version: String(versionMarqueur) }] : []), { status: 200 });
     }
     const id = u.searchParams.get('id') || '';
     if (id === 'eq.vrm_email_owners') compte.registre++;
@@ -146,6 +149,11 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
   r = await recevoir({ to: 'vendeur4250@exemple.test', from: 'Vinted <no-reply@vinted.fr>', subject: "Ton article s'est vendu", text: 'acheteur_banc a acheté Paire de banc 34,00 €', messageId: '<reg-5@banc>' });
   dit(r.code === 200 && compte.table === 0 && compte.registre > 0, 'F2b marqueur d’une autre version : la table n’est pas lue, l’ancienne lecture', JSON.stringify(compte));
   versionMarqueur = 1;
+  // F2c : un `pret` posé et différent de 'true' garde l'ancienne lecture.
+  pretMarqueur = 'false'; for (const k of Object.keys(compte)) compte[k] = 0;
+  r = await recevoir({ to: 'vendeur4251@exemple.test', from: 'Vinted <no-reply@vinted.fr>', subject: "Ton article s'est vendu", text: 'acheteur_banc a acheté Paire de banc 35,00 €', messageId: '<reg-6@banc>' });
+  dit(r.code === 200 && compte.table === 0 && compte.registre > 0, 'F2c marqueur `pret: false` : la table n’est pas lue, l’ancienne lecture', JSON.stringify(compte));
+  pretMarqueur = null;
   tablePresente = true; pannesTable = true;
   const avant = [...F.base.keys()].length;
   r = await recevoir({ to: 'vendeur4246@exemple.test', from: 'Vinted <no-reply@vinted.fr>', subject: "Ton article s'est vendu", text: 'acheteur_banc a acheté Paire de banc 33,00 €', messageId: '<reg-4@banc>' });
