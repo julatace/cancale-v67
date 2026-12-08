@@ -103,10 +103,13 @@ body[data-completer-ouvert] .vrm-pil-zone { display: none; }
 /* La règle en lot sur téléphone : cinq choix (−10 · −15 · −20 · Autre · achat + 10 €) ne tiennent pas sur une ligne
    de 358 px (« achat + 10 € » coupé, banc completer 19 nov.) ⇒ deux rangées de cases, le choix posé sur la case
    elle-même (le curseur glissant ne sait faire qu'une rangée). Mêmes jetons, mêmes 44 px. */
+/* (8 déc., banc prix-mini-en-ligne) `[data-style] .n-segmente { height: 40px }` (src/natif/styles-choix.css, 0-2-1) battait
+   `.n-segmente.vrm-cp-regles` (0-2-0) : la boîte restait d'UNE rangée et « Autre % », « achat + 10 € » débordaient SOUS elle, sur
+   le titre « N annonces sans prix mini ». Classe doublée (0-3-0) : la hauteur suit les deux rangées. */
 @media (max-width: 599px) {
-  .n-segmente.vrm-cp-regles { grid-template-columns: repeat(3, minmax(0, 1fr)); height: auto; row-gap: 3px; }
-  .n-segmente.vrm-cp-regles > .n-segmente-curseur { display: none; }
-  .n-segmente.vrm-cp-regles > .n-segmente-choix { margin: 0; height: var(--n-cible); }
-  .n-segmente.vrm-cp-regles > .n-segmente-choix[aria-checked="true"] { background: var(--n-curseur); }
-  .n-segmente.vrm-cp-regles > .n-segmente-choix:last-child { grid-column: span 2; }
+  .n-segmente.n-segmente.vrm-cp-regles { grid-template-columns: repeat(3, minmax(0, 1fr)); height: auto; row-gap: 3px; }
+  .n-segmente.n-segmente.vrm-cp-regles > .n-segmente-curseur { display: none; }
+  .n-segmente.n-segmente.vrm-cp-regles > .n-segmente-choix { margin: 0; height: var(--n-cible); }
+  .n-segmente.n-segmente.vrm-cp-regles > .n-segmente-choix[aria-checked="true"] { background: var(--n-curseur); }
+  .n-segmente.n-segmente.vrm-cp-regles > .n-segmente-choix:last-child { grid-column: span 2; }
 }

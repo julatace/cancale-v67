@@ -134,5 +134,8 @@ export default {
   "egm.mini.titre": "Minimum price · {n} to set",
   "egm.mini.pasSu": "Minimum price · —",
   "egm.mini.liste": "List",
-  "egm.mini.unParUn": "One by one"
+  "egm.mini.unParUn": "One by one",
+  "egm.mini.aConfirmer": {"one": "{n} to confirm", "other": "{n} to confirm"},
+  "egm.mini.pourquoi": "Why",
+  "egm.mini.aConfirmerPourquoi": "Read more than 24 h ago: neither counted nor listed. Open your wardrobe on vinted.fr to read them again."
 };

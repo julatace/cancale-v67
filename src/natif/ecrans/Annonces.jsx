@@ -26,6 +26,7 @@
 import { ChoixCompte } from '../ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import React from 'react';
 import { ouvrirCompleter, useCompteursCompleter } from '../../completer/porte.js';   // (8 déc.) « Prix mini · N à poser » : le compteur de l'atelier (src/prixMiniManquants.js, en ligne et invendues)
+import { Pourquoi } from '../Actions.jsx';   // (8 déc.) « Pourquoi › » des prix mini « à confirmer »
 import { rangerActions } from '../menuActionsAnnonces.js';   // (1er déc., lot debutant-1) Actions en 6 entrées au plus
 import { PropositionLiaison } from './PropositionLiaison.jsx';   // (20 nov.) relier depuis la liste
 import { tr, nombre as nombreI18n } from '../../i18n/index.js';
@@ -256,6 +257,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // 0 ⇒ pas d'entrée. « Liste » ouvre la liste (règle en lot), « Un par un » la série (photo, N°, prix, puis la suivante).
   const cplCompteurs = useCompteursCompleter();
   const nMiniCpl = cplCompteurs === undefined ? undefined : (cplCompteurs && Number.isFinite(cplCompteurs.mini) ? cplCompteurs.mini : null);
+  const nMiniAc = cplCompteurs && Number.isFinite(cplCompteurs.miniAConfirmer) ? cplCompteurs.miniAConfirmer : 0;   // (8 déc.) « N à confirmer », même règle
   const menu = rangerActions(actions);
   const icone = (nom) => (Icon ? <Icon name={nom} size={22}/> : <Glyphe nom={nom} taille={22}/>);
   const rangeeAction = (x, fermer = () => setMenuActions(false)) => <Rangee key={x.cle} icone={x.icone ? icone(x.icone) : null} titre={x.titreMenu || x.libelle} sousTitre={x.court || ''} fin="chevron"
@@ -584,6 +586,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           <Rangee icone={icone('menu')} titre={tr('egm.mini.liste')} fin="chevron" onClick={() => { setMenuActions(false); ouvrirCompleter({ sujet: 'mini', lot: true }); }} attrs={{ 'data-eg-prixmini-mode': 'liste' }}/>
           <Rangee icone={icone('tag')} titre={tr('egm.mini.unParUn')} fin="chevron" onClick={() => { setMenuActions(false); ouvrirCompleter({ sujet: 'mini', serie: true }); }} attrs={{ 'data-eg-prixmini-mode': 'serie' }}/>
         </Groupe> : null}
+        {!A && onCompleter && nMiniAc > 0 ? <div className="n-eg-mini-ac" data-eg-prixmini-ac={String(nMiniAc)}>
+          <p className="n-eg-mini-ac-ligne">{tr('egm.mini.aConfirmer', { n: nMiniAc })}</p>
+          <Pourquoi libelle={tr('egm.mini.pourquoi')} attrs={{ 'data-eg-prixmini-pourquoi': '' }}>{tr('egm.mini.aConfirmerPourquoi')}</Pourquoi>
+        </div> : null}
         {menu.avance.length || autresAvance.length || !ordinateur ? <Groupe attrs={{ 'data-eg-menu-groupe': 'avance' }}>
           {menu.avance.length || autresAvance.length ? <Rangee icone={icone('more')} titre={tr('egm.avance')} valeur={String(menu.avance.length + autresAvance.length)} fin="chevron"
             onClick={() => { setMenuActions(false); setMenuAvance(true); }} attrs={{ 'data-eg-avance': String(menu.avance.length + autresAvance.length) }}/> : null}

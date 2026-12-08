@@ -134,5 +134,8 @@ export default {
   "egm.mini.titre": "Prix mini · {n} à poser",
   "egm.mini.pasSu": "Prix mini · —",
   "egm.mini.liste": "Liste",
-  "egm.mini.unParUn": "Un par un"
+  "egm.mini.unParUn": "Un par un",
+  "egm.mini.aConfirmer": {"one": "{n} à confirmer", "other": "{n} à confirmer"},
+  "egm.mini.pourquoi": "Pourquoi",
+  "egm.mini.aConfirmerPourquoi": "Lues il y a plus de 24 h : ni comptées ni listées. Ouvre ton dressing sur vinted.fr pour les relire."
 };

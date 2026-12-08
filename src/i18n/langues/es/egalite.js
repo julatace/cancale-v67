@@ -134,5 +134,8 @@ export default {
   "egm.mini.titre": "Precio mínimo · {n} por fijar",
   "egm.mini.pasSu": "Precio mínimo · —",
   "egm.mini.liste": "Lista",
-  "egm.mini.unParUn": "Uno a uno"
+  "egm.mini.unParUn": "Uno a uno",
+  "egm.mini.aConfirmer": {"one": "{n} por confirmar", "other": "{n} por confirmar"},
+  "egm.mini.pourquoi": "Por qué",
+  "egm.mini.aConfirmerPourquoi": "Leídos hace más de 24 h: ni contados ni listados. Abre tu armario en vinted.fr para volver a leerlos."
 };

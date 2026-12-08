@@ -150,7 +150,7 @@ const sansCommentaires = (t) => t.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/
   // (19 nov., décision de Julien : « pratique, pas chiant » — l'app ne harcèle plus) La carte « N annonces sans prix mini » de Ma journée est retirée : l'entrée unique « à compléter » ouvre l'atelier
   // (src/completer/), où le prix mini n'est compté dans « tout » que si l'acceptation automatique est ALLUMÉE (`miniActif`).
   dit(!/id: 'prix-mini-manquants'/.test(app) && /jobs\.push\(\{ id: 'completer', n: nC,/.test(app), 'S7 Ma journée : plus de carte « N annonces sans prix mini » — l’entrée unique « à compléter » (19 nov.)');
-  dit(/miniActif: offresAuto === true,/.test(app) && /prixMiniManquants\(\{ annonces, numeros, virgule, vendus, vendusNums, ailleursNums, cleNum \}\)/.test(fs.readFileSync(path.join(SRC, 'completer', 'regles.js'), 'utf8')), 'S8 l’atelier lit la MÊME règle (`prixMiniManquants`, 8 déc. : en ligne et invendues) et ne compte le prix mini que si l’acceptation automatique est allumée');
+  dit(/miniActif: offresAuto === true,/.test(app) && /prixMiniManquants\(\{ annonces, aConfirmer, numeros, virgule, vendus, vendusNums, ailleursNums, cleNum \}\)/.test(fs.readFileSync(path.join(SRC, 'completer', 'regles.js'), 'utf8')), 'S8 l’atelier lit la MÊME règle (`prixMiniManquants`, 8 déc. : en ligne et invendues) et ne compte le prix mini que si l’acceptation automatique est allumée');
   dit(/value=\{saisies\[l\.id\] \|\| ''\}/.test(ecr) && /placeholder=\{tr\('prixMini\.placeholder'\)\}/.test(ecr) && !/setSaisies\(\{\s*\.\.\.[^}]*prix/.test(ecr), 'S9 le champ est vide tant qu’il ne tape rien (aucun prix proposé)');
 
   console.log(`\n${ok} contrôle(s) OK, ${ko} en échec`);

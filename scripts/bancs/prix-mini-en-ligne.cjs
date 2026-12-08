@@ -10,7 +10,9 @@ require('./_porte-banc.cjs');
 //     publiée sur l'autre compte — son N° est vendu  · 52000, 52001 (compte 333) : « à confirmer »
 //   L. Annonces → Actions (⋯) → « Prix mini · 7 à poser » (le chemin NATIF : Offres auto n'est plus joignable) ;
 //      « Liste » : exactement les 7 annonces en ligne et invendues (51004-51007, 51010, 51012, 51013) ;
-//   S. « Un par un » ouvre l'atelier en SÉRIE sur le prix mini : 1/7 ;
+//   A. « 2 à confirmer · Pourquoi › » sous l'entrée, la raison s'ouvre dans la feuille ;
+//   S. « Un par un » ouvre l'atelier en SÉRIE sur le prix mini : x/7 ;
+//   F. dans la règle en lot, les 5 cases restent dans leur boîte et ne touchent pas le titre de la liste ;
 //   F. rangées 44 px, aucun débordement, aucune erreur. Captures SHOTS — à REGARDER (§6.2).
 //  §6.1 : sur origin/main, l'entrée n'existe pas et la liste porte la paire vendue ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
@@ -85,7 +87,18 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
           return { n: g && g.getAttribute('data-eg-prixmini'), txt: g ? g.innerText.replace(/\s+/g, ' ') : '', modes: [...document.querySelectorAll('[data-eg-menu-actions] [data-eg-prixmini-mode]')].map((e) => e.getAttribute('data-eg-prixmini-mode')) }; });
         dit(L.n === String(ATTENDUS.length) && new RegExp('\\b' + ATTENDUS.length + '\\b').test(L.txt), `L ${tag} : le nombre = les ${ATTENDUS.length} annonces en ligne et invendues`, L);
         dit(JSON.stringify(L.modes) === '["liste","serie"]', `L ${tag} : « Liste » et « Un par un »`, L.modes);
+        // ── A : « 2 à confirmer · Pourquoi › » sous l'entrée (même règle, comptées à part) ──
+        const AC = await pg.evaluate(() => { const e = document.querySelector('[data-eg-menu-actions] [data-eg-prixmini-ac]'); return e ? { n: e.getAttribute('data-eg-prixmini-ac'), txt: e.innerText.replace(/\s+/g, ' ').trim() } : null; });
+        dit(AC && AC.n === '2' && /\b2\b/.test(AC.txt), `A ${tag} : « 2 à confirmer » dit sous l’entrée`, AC);
+        const pq = pg.locator('[data-eg-menu-actions] [data-eg-prixmini-pourquoi] > summary');
+        await pq.scrollIntoViewIfNeeded().catch(() => {});
+        await pq.click().catch(() => {}); await attendre(400);
+        const PQ = await pg.evaluate(() => { const d = document.querySelector('[data-eg-menu-actions] [data-eg-prixmini-pourquoi]'); const t = d && d.querySelector('.n-pourquoi-texte');
+          const r = t && t.getBoundingClientRect(); const f = document.querySelector('[data-eg-menu-actions]').getBoundingClientRect();
+          return d ? { open: d.open, h: r ? Math.round(r.height) : 0, dedans: r ? r.right <= f.right + 1 && r.left >= f.left - 1 : false } : null; });
+        dit(PQ && PQ.open && PQ.h > 0 && PQ.dedans, `A ${tag} : « Pourquoi › » ouvre la raison, dans la feuille`, PQ);
         await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-1-actions.png`) });
+        await pq.click().catch(() => {});
         const petits = await pg.evaluate(() => [...document.querySelectorAll('[data-eg-menu-actions] [data-eg-prixmini-mode]')].filter((x) => x.getBoundingClientRect().height < 43.5).map((x) => x.innerText));
         dit(!petits.length, `F ${tag} : rangées ≥ 44 px`, petits);
         // ── Liste : la règle en lot, les MÊMES 7 ──
@@ -95,6 +108,19 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
         const ids = await pg.evaluate(() => [...new Set([...document.querySelectorAll('[data-cp-lot-ligne]')].map((e) => e.getAttribute('data-cp-lot-ligne')))].sort());
         dit(JSON.stringify(ids) === JSON.stringify(ATTENDUS), `L ${tag} : « Liste » montre exactement les 7 annonces en ligne et invendues`, ids);
         dit(!JAMAIS.some((id) => ids.includes(id)), `L ${tag} : ni vendue (Vinted, à la main, même N° sur l’autre compte), ni masquée, ni réglée, ni « à confirmer »`, ids.filter((id) => JAMAIS.includes(id)));
+        // Rien ne se chevauche : les cases de la règle (« Autre % », « achat + 10 € »…) restent DANS leur boîte et au-dessus du titre de la liste.
+        const CH = await pg.evaluate(() => {
+          const seg = document.querySelector('[data-cp-lot] .vrm-cp-regles'), g = document.querySelector('[data-cp-lot-liste]');
+          const h = g && (g.querySelector('.n-groupe-titre') || g.querySelector('.n-groupe-tete') || g);
+          if (!seg || !h) return { manque: !seg ? 'segment' : 'titre' };
+          const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+          const rs = R(seg), rh = R(h);
+          const croise = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+          const cases = [...seg.querySelectorAll('.n-segmente-choix')].map((c) => ({ txt: c.innerText.trim(), ...R(c) }));
+          return { n: cases.length, surTitre: cases.filter((c) => croise(c, rh)).map((c) => c.txt), horsBoite: cases.filter((c) => c.b > rs.b + 0.5 || c.t < rs.t - 0.5 || c.r > rs.r + 0.5 || c.l < rs.l - 0.5).map((c) => c.txt),
+            boiteSurTitre: croise(rs, rh) };
+        });
+        dit(CH.n === 5 && !CH.surTitre.length && !CH.horsBoite.length && !CH.boiteSurTitre, `F ${tag} : les 5 cases de la règle dans leur boîte, rien sur « N annonces sans prix mini »`, CH);
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         dit(deb <= 0, `F ${tag} : aucun débordement de la page`, deb);
         await pg.screenshot({ path: path.join(SHOTS, `prix-mini-${tag}-2-liste.png`) });

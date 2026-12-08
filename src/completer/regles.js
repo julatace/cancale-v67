@@ -66,7 +66,7 @@ export const cleSans = (cle, sujet) => `${cle}|${sujet}`;
 //                lues (`vendus` absent) ⇒ les annonces sont « pas su » : aucune n'est demandée (8 déc.).
 // Rend { file, anciennes, mis, etat } : `file` rangée, chaque article avec SES manques seulement.
 export function fileCompleter({ annonces, numeros = {}, prixAchat = null, ventes, fichesNeuves = [], sansNumero = null, sans = null,
-  virgule = false, miniActif = true, maintenant = Date.now(), joursVentes = VENTES_JOURS, vendus, vendusNums = null, ailleursNums = null, cleNum = null } = {}) {
+  virgule = false, miniActif = true, maintenant = Date.now(), joursVentes = VENTES_JOURS, vendus, vendusNums = null, ailleursNums = null, cleNum = null, aConfirmer = null } = {}) {
   const S = sans && typeof sans === 'object' ? sans : {};
   const mis = [];
   const garde = (cle, manques) => manques.filter((m) => { if (S[cleSans(cle, m)] == null) return true; mis.push({ cle, sujet: m }); return false; });
@@ -88,7 +88,7 @@ export function fileCompleter({ annonces, numeros = {}, prixAchat = null, ventes
   }
   // (8 déc.) LA règle « en ligne et invendue » (src/prixMiniManquants.js) : une annonce vendue, vendue ailleurs, masquée,
   // supprimée n'est jamais dans la file (ni prix mini, ni achat demandé comme « en ligne »).
-  const pm = Array.isArray(annonces) ? prixMiniManquants({ annonces, numeros, virgule, vendus, vendusNums, ailleursNums, cleNum }) : null;
+  const pm = Array.isArray(annonces) ? prixMiniManquants({ annonces, aConfirmer, numeros, virgule, vendus, vendusNums, ailleursNums, cleNum }) : null;   // (8 déc.) + les « à confirmer », comptées à part
   if (pm) {
     const ctxHors = versContexte({ vendus, vendusNums, ailleursNums, cleNum });
     const sansMini = new Map(pm.lignes.map((l) => [String(l.id), l]));
@@ -136,7 +136,7 @@ export function fileCompleter({ annonces, numeros = {}, prixAchat = null, ventes
   calmes.sort(parPrix);
   neuves.sort(parNum);
   for (const a of recentes) a.rang = 1; for (const a of chaudes) a.rang = 2; for (const a of calmes) a.rang = 3; for (const a of neuves) a.rang = 4; for (const a of anciennes) a.rang = 5;
-  return { file: [...recentes, ...chaudes, ...calmes, ...neuves], anciennes, mis, miniActif: miniActif !== false,
+  return { file: [...recentes, ...chaudes, ...calmes, ...neuves], anciennes, mis, miniActif: miniActif !== false, miniAConfirmer: pm ? pm.aConfirmer : null,
     etat: { annonces: pm ? 'lu' : 'pas-su', ventes: Array.isArray(ventes) ? 'lu' : 'pas-su' } };
 }
 
@@ -175,6 +175,7 @@ export function compteurs(res) {
     achatVentes: luV ? n('achat', 'vente') : null, achatAnnonces: lu ? n('achat', 'annonce') : null,
     achat: lu && luV ? n('achat') : null, mini: lu ? n('mini') : null, numero: lu ? n('numero') : null, prix: n('prix'), photo: n('photo'),
     anciennes: luV ? (res.anciennes || []).length : null, mis: (res.mis || []).length, miniActif: res.miniActif !== false,
+    miniAConfirmer: lu && Number.isFinite(res.miniAConfirmer) ? res.miniAConfirmer : null,   // (8 déc.) les « à confirmer » de `prixMiniManquants`, dites à part
   };
 }
 

@@ -18687,7 +18687,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         taille: (x.cible && x.cible.taille) || '', numero: x.fiche && x.fiche.numero ? String(x.fiche.numero) : '', compte: accounts.length > 1 && x.o._acc ? accNameOf(x.o._acc) : '', ts: x.ts })) : null,
       fichesNeuves: avecSansPhoto(neuves, studiosPhoto, cleNum), sansNumero: modeNum === 'moi' ? numerosADemander.map((it) => String(it.id)) : [], sans: completerSans,
       virgule: extSait('offrespage') === 'ok', miniActif: offresAuto === true,
-      vendus: ctxPrixMini.vendus, vendusNums: ctxPrixMini.vendusNums, ailleursNums: ctxPrixMini.ailleursNums, cleNum,
+      vendus: ctxPrixMini.vendus, vendusNums: ctxPrixMini.vendusNums, ailleursNums: ctxPrixMini.ailleursNums, cleNum, aConfirmer: ctxPrixMini.aConfirmer,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enCompleter, only, listings.items, listings.error, sales.items, sales.error, annSelectionnables, fileVendus, numeros, buyByNum, completerSans, numerosADemander, modeNum, offresAuto, completerTick, studiosPhoto, ctxPrixMini]);
