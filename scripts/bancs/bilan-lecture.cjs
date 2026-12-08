@@ -61,7 +61,7 @@ const FAUX_CHROME = `(() => {
 })();`;
 
 async function ouvrir(nav, { largeur = 1512, hauteur = 900, theme = 'light', mouvement = 'no-preference', echelle = 1, video = null } = {}) {
-  const ctx = await nav.newContext(Object.assign({ viewport: { width: largeur, height: hauteur }, colorScheme: theme, reducedMotion: mouvement, deviceScaleFactor: echelle }, video ? { recordVideo: { dir: video, size: { width: largeur, height: hauteur } } } : {}));
+  const ctx = await nav.newContext(Object.assign({ viewport: { width: largeur, height: hauteur }, colorScheme: theme, reducedMotion: mouvement, deviceScaleFactor: echelle }, video ? { recordVideo: { dir: video, size: { width: largeur * echelle, height: hauteur * echelle } } } : {}));
   const pg = await ctx.newPage();
   await pg.route('https://kops.gg/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: PAGE }));
   await pg.route('https://img.banc.invalid/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG(r.request().url().replace(/\D+/g, '')) }));
@@ -113,8 +113,9 @@ const attendreEtat = async (pg, e, ms = 15000) => { const t = Date.now(); while 
       const h = await attendreEtat(pg, 'carte');
       await pg.waitForTimeout(400);
       await pg.screenshot({ path: path.join(SORTIE, '4-carte-390-sombre.png') });
-      const [x, y, w, hh] = String(h && h.fermer || '0,0,0,0').split(',').map(Number);
-      dit(w >= 32 && hh >= 32, 'la croix de la carte se touche au doigt (≥ 32 px)', h && h.fermer);
+      const h2 = await hote(pg);
+      const [x, y, w, hh] = String(h2 && h2.fermer || '0,0,0,0').split(',').map(Number);
+      dit(w >= 44 && hh >= 44, 'la croix de la carte se touche au doigt (≥ 44 px)', h2 && h2.fermer);
       await pg.mouse.click(x + w / 2, y + hh / 2);
       const apres = await hote(pg);
       dit(apres && apres.etat === 'ferme', 'la carte se ferme sur son toucher', JSON.stringify(apres));
@@ -161,16 +162,16 @@ const attendreEtat = async (pg, e, ms = 15000) => { const t = Date.now(); while 
       const dir = path.join(SORTIE, 'video'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
       const { ctx, pg } = await ouvrir(nav, { echelle: 2, video: dir });
       await pg.evaluate(() => { window.__allerVrm = true; });
-      await pg.waitForTimeout(800);
+      await pg.waitForTimeout(400);
       await envoyer(pg, BIL(), LIGNES);
       const h = await attendreEtat(pg, 'carte');
-      await pg.waitForTimeout(1600);
+      await pg.waitForTimeout(1100);
       const h2 = await hote(pg);
       const [x, y, w, hh] = String(h2 && h2.voir || '0,0,0,0').split(',').map(Number);
       await pg.mouse.move(x + w / 2, y + hh / 2, { steps: 8 });
       await pg.waitForTimeout(300);
       await pg.mouse.click(x + w / 2, y + hh / 2);
-      await pg.waitForTimeout(1400);
+      await pg.waitForTimeout(1000);
       const vid = pg.video();
       await ctx.close();
       const webm = path.join(SORTIE, 'ajoute-a-vrm-1512.webm');

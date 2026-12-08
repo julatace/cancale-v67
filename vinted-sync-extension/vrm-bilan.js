@@ -81,7 +81,7 @@
       border-radius: 999px; padding: 1px 8px; font: 600 11px/16px inherit; white-space: nowrap; }
     .marque[data-ouvert] { white-space: normal; max-width: 240px; }
     .jeton { position: fixed; z-index: 3; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 7px; background: var(--ar) center/cover no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.25);
-      transition: transform .62s cubic-bezier(.4,.0,.2,1), opacity .62s ease; }
+      transition: transform .5s cubic-bezier(.4,.0,.2,1), opacity .5s ease; }
     .jeton.point { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; }
     .boite { position: fixed; z-index: 2; right: 16px; bottom: 16px; pointer-events: auto; background: var(--fond); color: var(--texte); border: 1px solid var(--ligne); box-shadow: var(--ombre);
       border-radius: 999px; padding: 8px 14px 8px 10px; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); box-sizing: border-box;
@@ -93,7 +93,7 @@
     .tete { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
     .tete h2 { all: unset; font: 700 15px/1.2 inherit; flex: 1; }
     .qui { color: var(--doux); font-size: 12px; margin-top: 2px; }
-    .x { all: unset; cursor: pointer; width: 32px; height: 32px; border-radius: 50%; text-align: center; line-height: 32px; color: var(--doux); font-size: 18px; }
+    .x { all: unset; cursor: pointer; width: 44px; height: 44px; margin: -6px -8px -6px 0; border-radius: 50%; text-align: center; line-height: 44px; color: var(--doux); font-size: 18px; }
     .x:focus-visible, .voir:focus-visible { outline: 2px solid var(--ar); outline-offset: 2px; }
     .ligne { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--ligne); }
     .ligne .v { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
@@ -213,8 +213,8 @@
           r.appendChild(j); compter('jetons');
           const t = cible();
           requestAnimationFrame(() => requestAnimationFrame(() => { j.style.transform = `translate(${t.x - x0}px, ${t.y - y0}px) scale(.55)`; j.style.opacity = '.2'; }));
-          setTimeout(() => j.remove(), 680);
-          await new Promise((ok) => setTimeout(ok, 620));
+          setTimeout(() => j.remove(), 560);
+          await new Promise((ok) => setTimeout(ok, 480));
         } else await new Promise((ok) => setTimeout(ok, RAPIDE ? 140 : 0));
       }
       if (l.v !== 'ecarte' && passe) { passe.vus++; poserCompteur(passe.vus); }

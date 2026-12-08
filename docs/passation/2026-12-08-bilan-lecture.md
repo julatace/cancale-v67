@@ -37,7 +37,7 @@
   jamais vu « à vérifier », ensuite 1 vente neuve). Rouge sur 5.583 (11) ; mutations `touslus`, `zero`, `toujours`, `ecart`,
   `premiere` rouges.
 - `scripts/bancs/bilan-lecture.cjs` (vrai `vrm-bilan.js`, vrai `popup.js`) : la page reste cliquable pendant la lecture, 10
-  contours + 2 « écarté », compteur à 10, carte (2 anomalies), « Voir dans VRM » → Achats, croix ≥ 32 px, mouvement réduit,
+  contours + 2 « écarté », compteur à 10, carte (2 anomalies), « Voir dans VRM » → Achats, croix ≥ 44 px, mouvement réduit,
   passe identique sans carte, panneau. Captures 390 et 1512 ; `BILAN_VIDEO=1` : vidéo 10 s (1512, échelle 2) et GIF.
 
 ## Pas fait
