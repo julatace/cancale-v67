@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
+  { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,
   //  « les nouvelles infos qu'elle capte en surbrillance », « je mets arrêter, l'onglet ne part pas ».
   { id: 'ext-579-panneau-libre', date: '2026-12-08', titre: 'Extension : le nouveau en surbrillance', phrase: 'Panneau libre pendant une tâche ; Arrêter ferme l’onglet de travail.', tab: 'adistance', pour: 'tous', mode: 'tous' },
