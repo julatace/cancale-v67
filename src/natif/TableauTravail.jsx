@@ -156,7 +156,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
   recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null,
   actionsSurCoches = false, statutsPilules = false, actionsPlus = null }) {
-  // (8 déc., prix mini à l'ordinateur) `actionsPlus({ fermer, Choix })` : un bloc posé SOUS les actions du menu « Choisir une action »
+  // (8 déc., prix mini à l'ordinateur) `actionsPlus({ fermer, Choix })` : un bloc posé EN TÊTE du menu « Choisir une action » (une chose à faire : vue sans défiler)
   // (l'écran en donne le contenu ; `Choix` = la même rangée de menu ; `fermer` referme le menu).
   // (7 déc., tableaux-de-bord, maquettes « style Vintex ») `statutsPilules` : à l'ordinateur, le filtre Statut est une rangée de PILULES
   // à compteurs (« Non traitées 2 · Traitées 3 · Tous 7 ») au lieu du menu ; un choix à la fois, les MÊMES compteurs (lignes montrées).
@@ -382,6 +382,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // ── le contenu des menus (le même à l'ordinateur et dans la feuille du téléphone) ─────────────────────────────────
   const corpsActions = (
     <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.choisirAction')}>
+      {actionsPlus && !surCoches ? actionsPlus({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
       {actions.map((x) => { const n = x.pour ? liste.filter((l) => !l.grise && x.pour(l)).length : null;
         if (surCoches) { const j = jugerPour(x); const nC = j.c.length;
           return <ChoixMenu key={x.cle} choisi={false} libelle={nC ? x.libelle + ' · ' + nC : x.libelle} indisponible={!j.ok} raison={j.ok ? '' : j.raison}
@@ -389,7 +390,6 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
         return <ChoixMenu key={x.cle} choisi={action === x.cle} libelle={x.libelle} indisponible={n === 0} raison={n === 0 ? (x.aucune || tr('tableau.actionAucune')) : ''}
           onClick={() => choisirAction(x.cle)} attrs={{ 'data-tt-action': x.cle }}/>; })}
       {action ? <ChoixMenu choisi={false} libelle={tr('tableau.actionAnnuler')} onClick={() => { setAction(null); setMenu(''); }} attrs={{ 'data-tt-action-annuler': '' }}/> : null}
-      {actionsPlus && !surCoches ? actionsPlus({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
     </div>
   );
   const corpsStatut = (

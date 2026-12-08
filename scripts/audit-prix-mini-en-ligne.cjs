@@ -179,9 +179,9 @@ const PRIS = ['5003', '5004', '5005', '5006', '5008', '5009', '5010', '5011', '5
     && /aConfirmer: ctxPrixMini\.aConfirmer/.test(app) && /cplCompteurs\.miniAConfirmer/.test(ann) && /data-eg-prixmini-ac/.test(ann) && /<Pourquoi /.test(ann),
     'B10 « N à confirmer · Pourquoi › » dans l’entrée native : le nombre de `prixMiniManquants` (via les compteurs de l’atelier)');
   const tt = sansCommentaires(lire('src/natif/TableauTravail.jsx')), att = sansCommentaires(lire('src/natif/ecrans/AnnoncesTableau.jsx'));
-  dit(/actionsPlus=\{miniTableau\}/.test(ann) && /actionsPlus=\{actionsPlus\}/.test(att) && /actionsPlus && !surCoches \? actionsPlus\(\{ fermer: \(\) => setMenu\(''\), Choix: ChoixMenu \}\)/.test(tt)
+  dit(/actionsPlus=\{miniTableau\}/.test(ann) && /actionsPlus=\{actionsPlus\}/.test(att) && /aria-label=\{tr\('tableau\.choisirAction'\)\}>\s*\{actionsPlus && !surCoches \? actionsPlus\(\{ fermer: \(\) => setMenu\(''\), Choix: ChoixMenu \}\) : null\}\s*\{actions\.map\(/.test(tt)
     && /const miniTableau = [\s\S]*?cplCompteurs|const miniTableau = [\s\S]*?nMiniCpl[\s\S]*?data-eg-prixmini-ac/.test(ann),
-    'B11 à l’ordinateur (le tableau, sans « ⋯ ») : le même bloc sous « Choisir une action »');
+    'B11 à l’ordinateur (le tableau, sans « ⋯ ») : le même bloc EN TÊTE de « Choisir une action »');
   const langues = ['fr', 'en', 'es', 'it', 'de'];
   const manquent = [];
   for (const l of langues) { const t = lire(`src/i18n/langues/${l}.js`); for (const k of ['prixMini.liste', 'prixMini.serie', 'prixMini.aConfirmer', 'prixMini.ventesPasLues', 'prixMini.modes']) if (!t.includes(`"${k}"`)) manquent.push(l + ':' + k);
