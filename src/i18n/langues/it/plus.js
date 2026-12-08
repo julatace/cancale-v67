@@ -44,7 +44,7 @@ export default {
   "plus.double.couverture": "Annuncio noto per {n} acquisti su {total}",
   "plus.double.aucun": "Nessun annuncio comprato due volte.",
   "plus.carnet.ligne": "Taccuino dei venditori",
-  "plus.carnet.sous": "Da chi compri e quanto ti ha reso",
+  "plus.carnet.sous": "I tuoi venditori e quanto rendono",
   "plus.carnet.titre": "Taccuino dei venditori",
   "plus.carnet.couverture": "Venditore noto per {n} acquisti su {total}",
   "plus.carnet.pourquoi": "Il venditore è letto sulla transazione dell’acquisto, mai indovinato dal nome utente. Un acquisto la cui transazione non è ancora stata letta non va a nessuno.",

@@ -140,3 +140,6 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 .vrm-mp-bandeau .vrm-agir-pc-ic { display: none; }
 /* (1er déc., debutant-2) Le cadenas discret de l'en-tête d'un groupe (Messages) : la même information que la pastille, sans bruit. */
 .vrm-agir-badge-ic { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--n-encre-2, #6B7280); flex: none; }
+/* (7 déc., banc modifier-annonces) « Éditer les annonces » : « Annuler » ne se coupe jamais en deux lignes (« Annu / ler » à 390). */
+[data-modif-pied] [data-modif-annuler][data-modif-annuler] { white-space: nowrap !important; }
+[data-modif-tout] [data-modif-appliquer][data-modif-appliquer] { white-space: nowrap !important; flex: 1 0 auto; }

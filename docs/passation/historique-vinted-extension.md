@@ -1454,5 +1454,13 @@ tous les `audit-favoris-*`, `audit-coherence`, `audit-extension-zip`, `audit-tra
 
 
 ### Déplacé tel quel de CLAUDE.md §8 (7 déc., republier comme Vintex, pour rester sous 60 Ko)
+## Lignes du §8 de CLAUDE.md déplacées le 7 déc. (telles quelles)
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
 | `adistance` · `sauvegardereglages` `lbcoffres` `retoursautres` | `distanceTick` · `sauvegardeReglagesCarte` · `lbc-inject.js:offreMsgLbc` · `retourLbcDe` | **5.436.0** (22 nov. ; 5.435 jamais servie seule) | « À distance » : l'app dépose `cmd_dist_{id}` (un geste, un compte, 24 h, une fois), SON ordinateur l'exécute par le chemin du clic (`2026-11-22-a-distance.md`) ; Paramètres du panneau : « Sauvegarder mes réglages » (fichier JSON daté, liste blanche, aucun secret ni personne) et « Restaurer » (avant/après, rien sans SON « Oui », un compte = le même uid ou SON choix) ; offre Leboncoin captée dans le fil (forme apprise) et notifiée une fois ; retours Leboncoin/Vestiaire/eBay par `api/_lib/retour-vente-suivi.js` — `2026-11-22-apres-finale-ext.md` |
 | `filevisible` `pauseapres` `reessai` `apprisclic` | `dansFile` · `fileGeste` · `peutReessayer` · `vrm-appris.js:apprendre` | **5.433.0** (21 nov.) | UNE file d'écriture (`vrmFile`) : panneau « File d'actions » (retirer, ↑↓ ce qui n'a pas commencé), « Pause après celle-ci » (panneau, écran plein, « En direct » de l'app) ; étape pas prête réessayée 2 fois (jamais un geste parti) ; bouton absent appris de SON clic, irréversible après « Oui » — `2026-11-21-ext-5433.md` |
+
+### Déplacé tel quel de CLAUDE.md §8 (8 déc., train de mise en ligne, pour rester sous 60 Ko)
+| `santenote` `precieux` `relancesansachat` `lotauto` `brouillonsauto` `demasquee` | `noteCompteDe` · `precieuxBloque` · `lrOffreSansAchat` · `lotFavorisAuto` · `brouillonsAutoTick` · `moderationCarte` | **5.438.0** (22 nov. ; contient la 5.437) | note de santé et cadence par palier, compte précieux, relance offre acceptée sans achat, lot seul, brouillons seuls, « à nouveau visible » — `2026-11-22-ext-5438.md` |
+| `prixminipublier` `negointelligente` `formulairerythme` `descriptioncoller` `favorisautobilan` `repubverification` `nuitaussi` | voir `EXT_CAPACITES` | **5.437.0** (22 nov.) | prix mini à la publication, négo intelligente, formulaire en ordre variable, pause « en vérification », nuit sans blocage — `2026-11-22-ext-5437.md` |
+| `vcmoderation` | `transitionModVc` | **5.439.0** (23 nov.) | Vestiaire : compteurs de modération (`users/me/products/count`, lus au passage) et « validée / refusée / à corriger » noté sur l'annonce ; mot d'une annonce en attente jamais vu — `2026-11-22-annulees-vc.md` |
