@@ -610,7 +610,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // descend quand elle arrive. On ne la garde pas si, la dernière fois sur cet appareil, la lecture n'en a pas donné.
   const barreSCVue = aa ? (aa.su ? '1' : '0') : null;
   React.useEffect(() => { if (barreSCVue != null) { try { localStorage.setItem('vrm_stock_fsc_vu', barreSCVue); } catch (_) {} } }, [barreSCVue]);
-  const barreSCPlace = !barreSC && lecture === undefined && (() => { try { return localStorage.getItem('vrm_stock_fsc_vu') !== '0'; } catch (_) { return true; } })()
+  // Une lecture RATÉE (`null`) ne dit pas qu'il n'y a pas de barre : la place reste gardée (un blanc, jamais un saut).
+  const barreSCPlace = !barreSC && !(aa && !aa.su) && (() => { try { return localStorage.getItem('vrm_stock_fsc_vu') !== '0'; } catch (_) { return true; } })()
     ? <div className="n-fsc-colle sm-fsc" data-stock-fsc-attente="" aria-hidden="true"><div style={{ minHeight: 44 }}/></div> : null;
   // Les articles montrés : les annonces actuelles (avec un N°), puis les paires
   // RANGÉES qui ne le sont plus (vendues, plus en ligne, gardées, pas su).
