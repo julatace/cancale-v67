@@ -32,6 +32,12 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (7 déc., ext. 5.569 `modifannonce`) docs/passation/2026-12-07-modifier-annonce-vintex.md : « Éditer les annonces » comme Vintex.
   { id: 'modifier-annonces-sur-place', date: '2026-12-07', titre: 'Éditer tes annonces Vinted depuis VRM', phrase: 'Titre, description, prix et taille de plusieurs articles à la fois.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (7 déc., telephone-moins-texte — Julien : « ok bien mais pour le téléphone trop de texte ») une phrase répétée sur chaque ligne
+  // dite une fois en tête ; « Relier un achat » en icône ; explications du panneau sous « Pourquoi ? » ; ext. 5.574.0.
+  { id: 'telephone-moins-texte', date: '2026-12-07', titre: 'Téléphone : moins de texte', phrase: 'Extension 5.574.0 : une phrase par bloc, le reste sous « Pourquoi ? ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (7 déc., ext. 5.570, `commandesboite`) docs/passation/2026-12-07-ventes-achats-vintex.md : Vinted a retiré sa liste des
+  // commandes (404 depuis le 23 nov.) ; l'extension relit tes ventes et tes achats par ta boîte puis le détail de chaque commande.
+  { id: 'ventes-achats-boite', date: '2026-12-07', titre: 'Ventes et achats relus à nouveau', phrase: 'Par ta boîte Vinted, sans ouvrir « Mes commandes ».', tab: 'sales', pour: 'tous', mode: 'tous' },
   // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
   // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
   { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous' },

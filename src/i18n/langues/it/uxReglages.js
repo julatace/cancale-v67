@@ -15,7 +15,7 @@ export default {
   "uxr.vide.relier": "Collega un account",
   "uxr.vide.ventes": "Nessuna vendita letta per ora.",
   "uxr.vide.stock": "Nessun mobile per ora.",
-  "uxr.vide.stockDetail": "Un mobile e le sue caselle: ogni articolo ha il suo posto.",
+  "uxr.vide.stockDetail": "Ogni articolo ha la sua casella.",
   "uxr.vide.stockGeste": "Crea il mio primo mobile",
   "uxr.vide.notifs": "Niente per ora.",
   "uxr.vide.notifsDetail": "Una vendita, un’offerta o un pacco arrivato appariranno qui.",

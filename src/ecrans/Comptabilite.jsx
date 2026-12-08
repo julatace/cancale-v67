@@ -15635,7 +15635,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       { k: 'exporter', libelle: 'Exporter', icone: 'doc', faire: (cles) => {
         const L = lignes(cles);
         const csv = csvDe(['Date', 'Compte', 'Article', 'N°', 'Prix payé (€)', 'État', 'N° de transaction'],
-          L.map(({ o, st }) => [o.date && Number.isFinite(new Date(o.date).getTime()) ? new Date(o.date).toLocaleDateString('fr-FR') : '', o._acc ? accNameOf(o._acc) : '', o.title || '', buyNumByTxn[String(o.transaction_id)] ?? '', montantCommande(o).toFixed(2).replace('.', ','), st.label || '', String(o.transaction_id)]));
+          L.map(({ o, st }) => [o.date && Number.isFinite(new Date(o.date).getTime()) ? new Date(o.date).toLocaleDateString('fr-FR') : '', o._acc ? accNameOf(o._acc) : '', o.title || '', buyNumByTxn[String(o.transaction_id)] ?? '', (montantCommandeLu(o) == null ? '' : montantCommandeLu(o).toFixed(2).replace('.', ',')), st.label || '', String(o.transaction_id)]));
         telechargerFichier(csv, `achats-${dateLocaleISO()}.csv`, 'text/csv;charset=utf-8');
         return resumeSerie({ faits: L, pasFaits: [] }, { un: 'achat exporté', plusieurs: 'achats exportés' });
       } },
@@ -24657,7 +24657,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       <div style={{padding:'10px 11px 11px'}}>
                         <UneLigne texte={o.title||'—'} title={o.title||undefined} style={{display:'block',fontSize:13,fontWeight:600,color:C.text,overflow:'hidden',whiteSpace:'nowrap'}}/>
                         <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:8,marginTop:4}}>
-                          <span className="vrm-display" style={{fontSize:15,fontWeight:700,color:C.text}}>{montantCommande(o).toFixed(0)}&nbsp;€</span>
+                          <span className="vrm-display" style={{fontSize:15,fontWeight:700,color:C.text}}>{montantCommandeLu(o) == null ? '—' : <>{montantCommandeLu(o).toFixed(0)}&nbsp;€</>}</span>
                         </div>
                         <div style={{fontSize:12,color:C.muted,marginTop:6,display:'flex',alignItems:'center',gap:6,minWidth:0}}>
                           <span style={{width:7,height:7,borderRadius:999,background:vs.color,flexShrink:0}}/>
@@ -28034,7 +28034,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       <div style={{flex:1,minWidth:0}}>
                         <div style={{fontSize:15,fontWeight:600,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{o.title||tr('ventes.achat')}</div>
                         <div style={{fontSize:12,color:C.muted,marginTop:2}} data-non-retire={rembourseR(r) ? 'rembourse' : 'retourne'}>
-                          {tr(cleReparti(rembourseR(r) ? 'rembourse' : null))} · {montant(montantCommande(o))}{isFinite(j) ? tr('achats.commandeJours', { n: String(j) }) : ''}{st?` · ${st}`:''}
+                          {tr(cleReparti(rembourseR(r) ? 'rembourse' : null))} · {montant(montantCommandeLu(o))}{isFinite(j) ? tr('achats.commandeJours', { n: String(j) }) : ''}{st?` · ${st}`:''}
                         </div>
                         {(()=>{ const su = r.t ? suiviDeLigne(r.t) : suivisAchat(o, indexSuivisAchats)[0]; const e = entreeSuiviAchat(o); return su ? <LigneTransporteur transp={transpMap} suivi={su} carrier={(r.t && r.t.carrier) || (e && e.transporteur) || transporteurDeForme(su) || ''}/> : null; })()}
                       </div>
@@ -28137,7 +28137,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const car = trA.cle || carEcrit || (su ? transporteurDeForme(su) : '') || '';
               const trC = car || su ? transporteurColis(car, su) : null;
               const ls = su && st.step !== 0 ? ligneSuiviAchat(o, su, car, trA.dit ? trA : trC, !st.retour && st.step >= 1 && st.step < 4) : null;
-              const m = montantCommande(o);
+              const m = montantCommandeLu(o);   // (7 déc.) un achat relu par la boîte n'a pas de prix (le total payé n'est pas dans le détail) : « — », jamais 0,00 €
               // Le POINT : le lieu LU dans l'e-mail relié par identité, complété par le suivi du transporteur du MÊME n° (Vinted Go :
               // rue + ville + identifiant du point) ou par la conversation de SA commande — jamais par un autre colis du même nom.
               const ra = relaisDe(o);
@@ -28241,7 +28241,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               if (cle === 'retire') { markPickupDoneSerie(L.map((l) => l.o)); return; }
               if (cle === 'vinted') { const u = lienConv(L[0].o); if (u) window.open(u, '_blank', 'noopener'); return; }
               if (cle === 'exporter') { const csv = csvDe(['Date', 'Compte', 'Article', 'N°', 'Prix payé (€)', 'État', 'Transporteur', 'Point relais', 'N° de suivi', 'N° de transaction'],
-                L.map((l) => { const o = l.o; return [o.date && Number.isFinite(new Date(o.date).getTime()) ? new Date(o.date).toLocaleDateString('fr-FR') : '', l.compte || '', o.title || '', buyNumByTxn[l.cle] ?? '', montantCommande(o).toFixed(2).replace('.', ','), (l.etape && l.etape.label) || '', (l.transporteur && l.transporteur.nom) || '', l.point ? [l.point.nom, l.point.adresse].filter(Boolean).join(', ') : '', (l.suivi && l.suivi.n) || '', l.cle]; }));
+                L.map((l) => { const o = l.o; return [o.date && Number.isFinite(new Date(o.date).getTime()) ? new Date(o.date).toLocaleDateString('fr-FR') : '', l.compte || '', o.title || '', buyNumByTxn[l.cle] ?? '', (montantCommandeLu(o) == null ? '' : montantCommandeLu(o).toFixed(2).replace('.', ',')), (l.etape && l.etape.label) || '', (l.transporteur && l.transporteur.nom) || '', l.point ? [l.point.nom, l.point.adresse].filter(Boolean).join(', ') : '', (l.suivi && l.suivi.n) || '', l.cle]; }));
                 telechargerFichier(csv, `achats-${dateLocaleISO()}.csv`, 'text/csv;charset=utf-8'); return; }
               if (cle === 'masquer') { masquerAchats(L.map((l) => l.o)); }
             };
@@ -28327,7 +28327,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const numA = buyNumByTxn[String(o.transaction_id)];
             // (14 nov., proposition 62) Toucher l'achat ouvre LA fiche de la paire qu'il a payée (le N° relié par
             // SON n° de transaction, `buyNumByTxn`) ; sans N° relié, la fiche de l'achat seul (« pas de paire »).
-            const flAchat = attrsFicheLigne({ contexte: 'achat', site: 'vinted', cle: 'b' + String(o.transaction_id), nums: numA != null && numA !== '' ? [String(numA)] : [], photo: orderPhoto(o) || '', titre: o.title || '', prix: montant(montantCommande(o), { devise: o.price?.currency_code || 'EUR' }) || '' });
+            const flAchat = attrsFicheLigne({ contexte: 'achat', site: 'vinted', cle: 'b' + String(o.transaction_id), nums: numA != null && numA !== '' ? [String(numA)] : [], photo: orderPhoto(o) || '', titre: o.title || '', prix: montant(montantCommandeLu(o), { devise: o.price?.currency_code || 'EUR' }) || '' });
             return (
             <React.Fragment key={o.transaction_id}>
             {!achatsGroupees && i === achatsSansDate.i ? <LigneSansDate n={achatsSansDate.n}/> : null}
@@ -28428,7 +28428,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 )}
               </div>
               {/* Prix à deux décimales et une virgule (jamais « 21.0 € » brut). */}
-              <div className="vrm-buy-price" style={{color:C.text}}>{montant(montantCommande(o), { devise: o.price?.currency_code || 'EUR', centimes: 'toujours' })}</div>
+              <div className="vrm-buy-price" style={{color:C.text}}>{montant(montantCommandeLu(o), { devise: o.price?.currency_code || 'EUR', centimes: 'toujours' })}</div>
               {/* Actions rapides : suivre · code en accès direct ; le reste dans un
                   menu « … » (attestations, étiquette SKU, note interne, masquer). */}
               {(() => {
@@ -28441,7 +28441,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 // le numérotage (G1 le redemande à ce moment-là). On ne relie
                 // RIEN automatiquement (§5) : il la renumérote/rephotographie.
                 const arrive = st.step>=3 && !cancelled && !st.retour;
-                const prixPaye = montantCommande(o).toFixed(2).replace('.',',');
+                const prixPaye = montantCommandeLu(o) == null ? '' : montantCommandeLu(o).toFixed(2).replace('.',',');
                 const peutSuivre = !!(suivi && (st.step===2||st.step===3));
                 const peutCode = !!(st.step===3 && tk && (qrImage(tk)||codeRetrait(tk.code)));
                 const item = { display:'flex',alignItems:'center',gap:10,width:'100%',textAlign:'left',border:'none',background:'transparent',color:C.text,fontSize:15,fontWeight:600,padding:'0 14px',minHeight:44,cursor:'pointer',fontFamily:'inherit',textDecoration:'none',boxSizing:'border-box' };
@@ -28457,7 +28457,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     {!cancelled && <button type="button" role="menuitem" data-achat-diviser={tid} style={item} onClick={()=>{ close(); setDiviserTx(tid); }}><Icon name="grid" size={15} style={{color:C.muted}}/>{libelleDiviser(o)}</button>}
                     {peutCode && <button type="button" role="menuitem" className="vrm-buy-menu-tel" style={item} onClick={()=>{ close(); openQrView(tk); }}><Icon name="key" size={15} style={{color:C.muted}}/>{tr('achats.codeRetrait')}</button>}
                     {peutSuivre && <a role="menuitem" className="vrm-buy-menu-tel" href={trackUrl(tk.carrier||'', suivi)} target="_blank" rel="noreferrer" style={item} onClick={close}><Icon name="truck" size={15} style={{color:C.muted}}/>{tr('achats.suivreColis2')}</a>}
-                    {arrive && <button type="button" role="menuitem" data-copier-prix={prixPaye} style={item} onClick={async ()=>{ close(); try { await navigator.clipboard.writeText(prixPaye); toast(tr('achats.prixPayeCopie', { prixPaye: String(prixPaye) })); } catch(_) { toast(tr('suivi.journal.pasCopie'),'error'); } }}><Icon name="cash" size={15} style={{color:C.muted}}/>{tr('achats.copierPrixPaye')}</button>}
+                    {arrive && prixPaye && <button type="button" role="menuitem" data-copier-prix={prixPaye} style={item} onClick={async ()=>{ close(); try { await navigator.clipboard.writeText(prixPaye); toast(tr('achats.prixPayeCopie', { prixPaye: String(prixPaye) })); } catch(_) { toast(tr('suivi.journal.pasCopie'),'error'); } }}><Icon name="cash" size={15} style={{color:C.muted}}/>{tr('achats.copierPrixPaye')}</button>}
                     <button type="button" role="menuitem" style={item} onClick={()=>{ close(); setNoteEdit({tid,title:o.title,val:note}); }}><Icon name="doc" size={15} style={{color:C.muted}}/>{note?tr('achats.modifierNoteInterne'):tr('achats.ajouterNoteInterne')}</button>
                     {/* (11 nov.) « Me le rappeler » : par le n° de transaction de l'achat (§5). */}
                     <BoutonRappel variante="menu" style={item} avant={close} cible={{ sorte: 'achat', tx: String(o.transaction_id || ''), num: numA || '', plat: 'vinted' }} libelle={numA ? `N°${numA} · ${o.title || ''}` : (o.title || '')}/>

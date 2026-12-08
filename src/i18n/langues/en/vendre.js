@@ -46,8 +46,8 @@ export default {
   "rf.carte.vinted": {"one": "{n} person likes {num}", "other": "{n} people like {num}"},
   "rf.carte.vestiaire": {"one": "{n} person likes {num}", "other": "{n} people like {num}"},
   "rf.carte.ebay": {"one": "{n} person watches {num}", "other": "{n} people watch {num}"},
-  "rf.depuis": "for {j} d, no offer and no sale",
-  "rf.depuisPasLues": "for {j} d, no sale · offers not read",
+  "rf.depuis": "{j} d, no offer, no sale",
+  "rf.depuisPasLues": "{j} d without a sale",
   "rf.sansNum": "this listing",
   "rf.geste.favoris": "Offer to favourites",
   "rf.geste.observateurs": "Offer to watchers",
@@ -77,4 +77,5 @@ export default {
   "doublons.carte": "{n} listings, 1 pair",
   "doublons.carteNum": "No.{num} · {n} listings, 1 pair",
   "doublons.geste": "Remove the extra one on Vinted.",
+  "rf.offresPasLues": "Offers not read yet",
 };
