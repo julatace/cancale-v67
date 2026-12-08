@@ -21014,6 +21014,9 @@ async function ongletTravailVinted(acc, uid, opts = {}) {
   let mem = null; try { mem = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { mem = null; }
   // 5.579 (`arretferme`) : juste après SON arrêt, aucun moteur ne rouvre d'onglet de travail ; SA série relancée (`serie: false`) oui.
   if (mem && Number(mem.arretParLui) > 0 && opts.serie !== false && Date.now() - Number(mem.arretParLui) < TRAVAIL_SERIE_MS) { noterDiag('travail_arret_pas_rouvert'); return { refus: 'travail-ferme' }; }
+  // SA série relancée lève SON arrêt : les tours suivants de CETTE série (sans `serie: false`) retrouvent leur onglet
+  //    (`audit-favoris-marche` M4 : « Envoyer » après l'arrêt part, à chaque fois).
+  if (mem && Number(mem.arretParLui) > 0 && opts.serie === false) { mem = await majOngletTravail((m) => (m && Number(m.arretParLui) > 0 ? { ...m, arretParLui: 0 } : null)); }
   // 5.568 : l'onglet de travail est remis en état AVANT de chercher la page du compte — adopté, il peut être son SEUL onglet
   //    vinted.fr (déchargé ou parti ailleurs, `pageVintedPour` dirait « aucun onglet » alors que le sien est là).
   let t = null;
@@ -21084,7 +21087,7 @@ function fermerTravailApresArret() {
       await new Promise((r) => setTimeout(r, 400));
     }
     let m = null; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m = null; }
-    if (!m || m.tabId !== tabId) return { rien: true };   // remplacé entre-temps (une série qu'il a relancée) : on n'y touche pas
+    if (!m || m.tabId !== tabId || Number(m.arretParLui) !== arret) return { rien: true };   // SA série relancée (arrêt levé) ou remplacé entre-temps (une série qu'il a relancée) : on n'y touche pas
     await tenirOngletTravail(tabId, false);
     await majOngletTravail(() => ({ tabId: null, uid: m.uid || '', arretParLui: arret, maj: Date.now() }));
     if (m.adopte) {
