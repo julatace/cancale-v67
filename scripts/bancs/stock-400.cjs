@@ -134,12 +134,10 @@ function sonde() {
   const S = window.__s4 = { shifts: [], longues: [], defile: false, ecarts: [], images: 0, t0: 0 };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ v: e.value, t: Math.round(e.startTime), src: (e.sources || []).slice(0, 2).map((s) => { const n = s.node; const el = n && (n.nodeType === 1 ? n : n.parentElement); const R = (r) => [r.x, r.y, r.width, r.height].map(Math.round).join(','); return el ? el.localName + '.' + String(el.className || '').split(' ').slice(0, 2).join('.') + [...el.attributes].filter((a) => a.name.startsWith('data-')).slice(0, 2).map((a) => '[' + a.name + '=' + a.value.slice(0, 10) + ']').join('') + ' ' + R(s.previousRect) + '→' + R(s.currentRect) : '?'; }) }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) S.longues.push({ d: Math.round(e.duration), t: Math.round(e.startTime), defile: S.defile }); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
-  S.barre = []; let dern = '';
-  const lit = () => { const b = document.querySelector('.n-barre-droite'); if (!b) return; const v = Math.round(b.getBoundingClientRect().width) + ' ' + [...b.querySelectorAll('*')].filter((c) => c.getAttribute('aria-label') || /^(button|img|svg)$/.test(c.localName)).slice(0, 12).map((c) => (c.getAttribute('aria-label') || c.className.baseVal || c.className || c.localName).toString().slice(0, 16) + '=' + Math.round(c.getBoundingClientRect().width)).join(','); if (v !== dern) { dern = v; S.barre.push([...document.querySelectorAll('h1')].map((h) => h.textContent.trim().slice(0, 12)).join('/') + ' ' + document.querySelectorAll('[data-s4-ecran], .sm-ecran').length + ' ' + Math.round(performance.now()) + ':' + v); } };
   // L'adresse `?tab=garage` passe d'abord par l'écran d'accueil (la coque applique le lien après la session) : les décalages comptent
   // à partir de la PREMIÈRE image où l'écran Stock est là (`S.t0Stock`) — ceux de l'accueil ne sont pas ceux du Stock.
   S.t0Stock = null;
-  const t00 = performance.now(); const boucle = () => { if (S.t0Stock == null && document.querySelector('[data-sr-ecran], .sr-ecran')) S.t0Stock = performance.now(); lit(); if (performance.now() - t00 < 40000) requestAnimationFrame(boucle); }; requestAnimationFrame(boucle);
+  const t00 = performance.now(); const boucle = () => { if (S.t0Stock == null && document.querySelector('[data-sr-ecran], .sr-ecran')) S.t0Stock = performance.now(); if (S.t0Stock == null && performance.now() - t00 < 40000) requestAnimationFrame(boucle); }; requestAnimationFrame(boucle);
   let prec = 0;
   const tour = (t) => { if (S.defile) { if (prec) S.ecarts.push(t - prec); S.images++; } prec = t; requestAnimationFrame(tour); };
   requestAnimationFrame(tour);
@@ -268,9 +266,11 @@ async function defiler(pg, tel) {
         // C2 · le défilement
         // Le conteneur est PARTAGÉ (d'autres sessions y tournent) : un passage lent peut venir d'ailleurs. Jusqu'à 3 passages ; le
         // meilleur compte (le bruit d'à côté ne fait qu'ajouter du temps, jamais en retirer). Tous sont imprimés.
+        let prof = null; if (process.env.PROFIL) { prof = await pg.context().newCDPSession(pg); await prof.send('Profiler.enable'); await prof.send('Profiler.setSamplingInterval', { interval: 200 }); await prof.send('Profiler.start'); }
         let d = null; const passages = [];
         for (let k = 0; k < 3; k++) { const x = await defiler(pg, r.tel); passages.push({ fps: x.fps, max: Math.max(0, ...x.longues), ecart: x.ecartMax });
           if (!d || Math.max(x.ecartMax, ...x.longues) < Math.max(d.ecartMax, ...d.longues)) d = x; if (d.longues.every((v) => v <= 200) && d.ecartMax <= 200) break; }
+        if (prof) { const { profile } = await prof.send('Profiler.stop'); fs.writeFileSync(`${process.env.PROFIL}-${N}-${W}-${clair ? 'clair' : 'sombre'}.cpuprofile`, JSON.stringify(profile)); }
         if (passages.length > 1) console.log(`   ${T} : passages de défilement ${JSON.stringify(passages)}`);
         const cls = await pg.evaluate(() => ({ v: window.__s4.shifts.filter((x) => window.__s4.t0Stock != null && x.t >= window.__s4.t0Stock).reduce((s, x) => s + x.v, 0), src: window.__s4.shifts.filter((x) => window.__s4.t0Stock != null && x.t >= window.__s4.t0Stock).slice(-4) }));
         const longuesTout = await pg.evaluate(() => window.__s4.longues.map((x) => x.d));
