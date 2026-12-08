@@ -76,7 +76,19 @@ const lireQuestion = () => { try { const q = window.sessionStorage.getItem(CLE_Q
 
 // Six mois en rangées « mois · barre · montant ». `quoi` = 'recu' garde les data-* d'hier (bancs) ; 'vendu' a les siens.
 function SixMois({ barres, quoi, valeurAffichee, montant, neuf, moisAffiche = null, marques = null }) {
-  if (!barres || !barres.some((x) => x.v != null)) return null;
+  if (!barres || !barres.some((x) => x.v != null)) {
+    if (quoi !== 'vendu') return null;
+    // (8 déc., CI « rien ne bouge ») Rien de lu : les six mois gardent leur place, « — » partout (pas su ≠ 0) ; la liste arrivait
+    // tard et poussait tout l'écran de 300 px.
+    const lang = (typeof document !== 'undefined' && document.documentElement.lang) || 'fr';
+    const d0 = new Date();
+    return (
+      <ol className="n-arg-mois6" aria-label={tr('arq.sixMois')} data-arg-v6="" data-arg-v6-attente="">
+        {[5, 4, 3, 2, 1, 0].map((k) => { const d = new Date(d0.getFullYear(), d0.getMonth() - k, 1); let nom = ''; try { nom = d.toLocaleDateString(lang, { month: 'long' }); } catch (_) { nom = ''; }
+          return <li key={k} className="n-arg-m6" data-courant={k === 0 ? '1' : undefined}><span className="n-arg-m6-nom">{nom}</span><span className="n-arg-m6-piste" aria-hidden="true"/><span className="n-arg-m6-v">{TIRET}</span></li>; })}
+      </ol>
+    );
+  }
   const max = Math.max(0, ...barres.map((x) => (x.v > 0 ? x.v : 0)));
   const courant = barres.find((x) => x.courant) || barres[barres.length - 1] || null;
   const recu = quoi === 'recu';
@@ -185,12 +197,13 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
           </div>
           {/* (8 déc., moins-de-phrases — « le moins de phrases possible ») « En décembre » à l'écran ; la règle (« au jour de la vente ») sous « Pourquoi ? ». */}
           <p className="n-arg-recu-note" data-arg-grand-note="">{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : tr('arq.venduEnCourt', { mois: moisLong }) + (vendu && vendu.note && !vendu.partiel ? ' · ' + vendu.note : '')}</p>
-          {vv == null ? null : <Pourquoi attrs={{ 'data-arg-vendu-pourquoi': '', style: { padding: 0 } }}>{tr('arq.venduEn', { mois: moisLong })}</Pourquoi>}
+          {/* (8 déc., CI « rien ne bouge ») toujours là : la règle ne dépend pas du chiffre (il arrivait après et poussait l'écran) */}
+          <Pourquoi attrs={{ 'data-arg-vendu-pourquoi': '', style: { padding: 0 } }}>{tr('arq.venduEn', { mois: moisLong })}</Pourquoi>
         </div>
         {(() => {
           // (5 déc., Argent lisible) L'écart au MÊME MOMENT du mois d'avant (src/argentComparaison.js) ; pas comparable ⇒ rien.
           const cmp = venduAvant ? comparerMois({ v: vv, partiel: !!(vendu && vendu.partiel) }, venduAvant) : null;
-          if (!cmp) return null;
+          if (!cmp) return <p className="n-arg-compare-mois" aria-hidden="true" data-arg-comparaison-vide="">{'\u00a0'}</p>;   // (8 déc.) sa ligne gardée : rien ne bouge quand l'écart arrive
           const moisAvant = venduAvant.long || '';
           return <p className="n-arg-compare-mois" data-arg-comparaison={String(cmp.pct)} data-arg-comparaison-mois={cmp.cle} data-arg-comparaison-avant={String(Math.round(Number(venduAvant.v) * 100))} data-arg-comparaison-moins={cmp.auMoins ? '1' : undefined} data-sens={cmp.hausse ? 'hausse' : cmp.baisse ? 'baisse' : 'egal'}>
             {tr(cmp.auMoins ? 'arq.vsMoisMoinsCourt' : 'arq.vsMoisCourt', { pct: textePct(cmp.pct), mois: moisAvant })}</p>;

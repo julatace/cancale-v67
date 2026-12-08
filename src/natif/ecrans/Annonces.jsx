@@ -185,6 +185,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const [cherche, setCherche] = React.useState(false);   // (8 déc., onglets v3) au téléphone, le champ de recherche vit derrière « ⋯ »
   const [menuFiltre, setMenuFiltre] = React.useState(false);
   const [teteLibre, setTeteLibre] = React.useState(false);
+  // (8 déc., CI) Une liste VIDE au premier rendu n'est pas encore « lu vide » : la vraie liste arrivait 80 ms plus tard (« En ligne »
+  // passait de rien à « 246 » et poussait les pilules). « 0 » ne vaut qu'après 4 s sans rien.
+  const [zeroSur, setZeroSur] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setZeroSur(true), 4000); return () => clearTimeout(t); }, []);
   React.useEffect(() => { const t = setTimeout(() => setTeteLibre(true), 20000); return () => clearTimeout(t); }, []);   // (8 déc., onglets v3) le rond « filtre » de l'en-tête d'un compte
   const [triPropre, setTriPropre] = React.useState('recent');
   const tri = onTriTel ? (triTel || 'recent') : triPropre;
@@ -293,7 +297,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // de la pilule choisie n'est pas su (il élargissait sa pilule et poussait les autres) ; au plus 20 s.
   const nEtat = (optionsEtat.find((o) => o.cle === filtre.etat) || {}).n;
   // « 0 » avant la lecture des comptes ne s'écrit pas (la pilule n'a pas de nombre) : su = un nombre > 0, ou une liste lue vide.
-  const nEtatSu = Array.isArray(articles) && (nEtat > 0 || (nEtat === 0 && !articles.length));
+  const nEtatSu = Array.isArray(articles) && (nEtat > 0 || (nEtat === 0 && !articles.length && zeroSur));
   const teteAttente = !ordinateur && !A && !nEtatSu && !teteLibre;
   const tete = teteAttente ? <div className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete="" data-eg-tete-v3="" data-v3-comptes-attente="" aria-busy="true">
     {[104, 98, 92, 96].map((l) => <span key={"os" + l} className="n-os n-v3-os-pilule" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}

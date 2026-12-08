@@ -367,12 +367,14 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   if (pretLu || delai) dejaPret.current = true;
   const pret = dejaPret.current;
   // (1er déc., lot debutant-1) Le geste du jour : true (des bordereaux prêts : le plein en tête) · 'place' (on lit : sa place tenue) · null.
-  const geste = plein && plein.n > 0 && typeof plein.faire === 'function' ? true : !pret ? 'place' : null;
   // (24 nov., livrable-2) Les places tenues (porte-monnaie, « Par site ») restent 3 s de plus après `pret` : leurs données
   // arrivent au rendu suivant — sans ce délai, la place disparaissait une seconde puis revenait (deux sauts au lieu d'aucun).
   const [graceFinie, setGraceFinie] = React.useState(false);
   React.useEffect(() => { if (!pret) return undefined; const t = setTimeout(() => setGraceFinie(true), 3000); return () => clearTimeout(t); }, [pret]);
   const tenirPlace = !pret || !graceFinie;
+  // (8 déc., CI « rien ne bouge ») La place du geste du jour tient aussi les 3 s d'après la lecture : les bordereaux prêts arrivent
+  // au rendu suivant (le bouton s'insérait 50 px au-dessus du héros, ou la place partait puis le bouton revenait).
+  const geste = plein && plein.n > 0 && typeof plein.faire === 'function' ? true : tenirPlace ? 'place' : null;
   // ⚠️ « À FAIRE » QUITTE CET ÉCRAN : ses groupes sont PUBLIÉS pour leurs onglets, chacun avec son geste. Seulement une
   // fois les lectures arrivées ; des groupes absents (null) = la base ne répond pas : la publication d'avant reste.
   React.useEffect(() => { if (pret && pretLu && Array.isArray(groupes)) publierARegler(groupes); });

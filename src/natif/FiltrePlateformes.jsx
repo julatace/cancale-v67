@@ -190,7 +190,11 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   const unSeul = seulSansToutes && sites.length === 1 && !sites[0].pasLu;
   // (8 déc., onglets v3 — « rien ne bouge ») Achats : tant que les nombres ne sont pas lus, la rangée garde sa place mais ne se montre pas
   // (« Toutes » puis la pilule seule, le nombre qui arrive : « Comptes » glissait de côté).
-  const attente = seulSansToutes && nT == null && !sites.some((o) => !o.pasLu);
+  // Aucun site encore lu (« Toutes 0 » puis la pilule du site : 37 px de glissement) compte aussi comme l'attente ; au plus 4 s
+  // (un vendeur sans achat voit sa rangée : la montrer n'est pas un décalage, elle était déjà à sa place).
+  const [attenteFinie, setAttenteFinie] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), 4000); return () => clearTimeout(t); }, []);
+  const attente = !attenteFinie && (nT == null || !sites.length) && !sites.some((o) => !o.pasLu);
   return (
     <>
       <div ref={ref} className={'n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
