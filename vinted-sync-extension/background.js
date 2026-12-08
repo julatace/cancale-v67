@@ -24070,11 +24070,14 @@ function secuDefi(rep) {
   //    l'en-tête ne vaut « contrôle » que sur un REFUS (≥ 400) ; `cf-mitigated: challenge` est un défi.
   if (st >= 400 && (/protected|blocked/i.test(String(e['x-datadome'] || '')) || /^\d+$/.test(String(e['x-dd-b'] || '').trim()))) return 'robot';
   if (/challenge/i.test(String(e['cf-mitigated'] || ''))) return 'robot';
-  const html = /text\/html/i.test(String(e['content-type'] || ''));
-  if (st < 400 && !html && !r.defi) return '';
+  // ⚠️ 5.583 : une réponse NORMALE (< 400) n'est jamais un défi par son texte — toute page HTML d'un site protégé porte la
+  //    balise DataDome et un cadre reCAPTCHA (`\bdatadome\b`, `recaptcha` y sont partout). Seuls un défi VU par la page
+  //    (`defi: true`) ou un REFUS (≥ 400) qui porte l'adresse ou la phrase du défi arrêtent le compte.
+  if (r.defi === true) return 'robot';
+  if (st < 400) return '';
   let txt = String(r.texte || '').slice(0, 6000);
   try { if (r.json != null) txt += ' ' + JSON.stringify(r.json).slice(0, 6000); } catch (_) {}
-  if (r.defi === true || /captcha-delivery\.com|geo\.captcha|\bdatadome\b|\bcaptcha\b|cf-chl|challenge-platform|hcaptcha|recaptcha|turnstile|just a moment|verify you are (?:a )?human|v[ée]rifi(?:e|er) que vous [êe]tes (?:un )?humain/i.test(txt)) return 'robot';
+  if (/captcha-delivery\.com|geo\.captcha|cf-chl|challenge-platform|hcaptcha\.com\/|turnstile|just a moment|verify you are (?:a )?human|v[ée]rifi(?:e|er) que vous [êe]tes (?:un )?humain|"captcha"\s*:/i.test(txt)) return 'robot';
   if (st >= 400 && /automat|activit[ée] inhabituelle|unusual activity|suspicious|restreint|restricted|suspendu|suspended|banned|bloqu[ée]/i.test(txt)) return 'restreint';
   return '';
 }
@@ -24811,13 +24814,21 @@ async function carnetDe(uid) {
   return (Array.isArray(m[uid]) ? m[uid] : []).filter((e) => e && CARNET_SORTES.includes(e.s) && t - Number(e.t) < CARNET_JOURS * 864e5).map((e) => ({ t: Number(e.t), s: e.s }));
 }
 // 13. La vérification demandée par Vinted (captcha) : posée sur une réponse qui en parle.
+// ⚠️ 5.583 (Julien, 8 déc. : « ça met que Vinted demande une vérification, je sais pas pourquoi alors que non ») : toute page
+//    HTML de Vinted (une 404 d'annonce vendue, une 410…) porte la balise DataDome (`js.datadome.co`) et un cadre reCAPTCHA :
+//    les mots « datadome », « captcha », « robot » ne PROUVENT rien. Une vérification n'est vraie que sur un REFUS 403/429
+//    (DataDome répond 403) qui porte l'adresse du défi (`captcha-delivery.com`, `geo.captcha`) ou une phrase de défi, ou
+//    l'en-tête DataDome d'un refus (`x-dd-b`). « Pas su » ne vaut pas « oui » ; l'arrêt AU vrai captcha ne change pas.
+const RE_DEFI_VINTED = /captcha-delivery\.com|geo\.captcha|interstitial\.captcha|je ne suis pas un robot|not a robot|are you a robot|verify you are (?:a )?human|"captcha"\s*:/i;
 function estCaptchaVinted(r) {
   if (!r || typeof r !== 'object' || r.pause) return false;
   const st = Number(r.status) || 0;
-  if (r.ok && st < 400) return false;
+  if (st !== 403 && st !== 429) return false;
+  const e = r.entetes && typeof r.entetes === 'object' ? r.entetes : {};
+  if (/^\d+$/.test(String(e['x-dd-b'] || '').trim()) || /blocked/i.test(String(e['x-datadome'] || ''))) return true;
   let t = '';
-  try { t = typeof r.text === 'string' && r.text ? r.text.slice(0, 6000) : (r.json == null ? '' : JSON.stringify(r.json).slice(0, 6000)); } catch (_) {}
-  return /captcha|datadome|je ne suis pas un robot|not a robot|are you a robot|\brobot\b/i.test(t);
+  try { t = (typeof r.text === 'string' && r.text ? r.text.slice(0, 6000) : '') + (typeof r.texte === 'string' ? ' ' + r.texte.slice(0, 6000) : '') + (r.json == null ? '' : ' ' + JSON.stringify(r.json).slice(0, 6000)); } catch (_) {}
+  return RE_DEFI_VINTED.test(t);
 }
 // (12 nov., ajouts validés) LE MÊME ARRÊT NET pour trois causes, compte par compte :
 //   · `captcha`    : Vinted demande une vérification (n° 13) ;
@@ -26870,7 +26881,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     }catch{return rep('refuse',0,'autorisation_expiree','autorisation');}
     {const g=await garde();if(g)return g;}
     // 6a. Le registre : une offre ou un message déjà faits à CET acheteur pour CET article ⇒ rien ne part. Illisible ⇒ rien non plus.
-    {const rg=await registreFavori(uid);if(rg===null)return rep('refuse',0,'historique_non_verifie');const deja=rg[cleRegistreFavori(body.itemId,body.recipientId)];if(deja&&deja.m){noterDiag('favori_req_registre_message');return rep('ignore',0,'conversation_deja_contactee');}
+    {const rg=await registreFavori(uid);if(rg===null)return rep('refuse',0,'historique_non_verifie');const deja=rg[cleRegistreFavori(body.itemId,body.recipientId)];if(deja&&deja.m){noterDiag('favori_req_registre_message');const dj=await dejaParCetteSerie(uid,body);if(dj)return dj==='envoye'?rep('envoye',0,''):rep('incertain',0,'reponse_inconnue');return rep('ignore',0,'conversation_deja_contactee');}
       // 5.459.1 : l'offre partie, le message pas (un envoi coupé) ⇒ REPRISE : la conversation relue décide ; jamais une 2ᵉ offre.
       if(deja&&deja.o){repriseMoitie=true;noterDiag('favori_req_reprise_moitie');}}
     // 5.568 (« tout pareil que Vintex ») : le temps d'écriture (SON rythme, au hasard) passe AVANT la demande, sur la longueur de SON
@@ -27057,7 +27068,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if([400,422].includes(r.status)){await noterFaitFavori(uid,body.notificationId,{refus:messageRefusVinted(r.json)||'',refusAt:Date.now()});await noterVersionRefusee(uid,versionV.modele||versionV.texte);noterDiag('favori_message_refuse_'+r.status);return rep('refuse',r.status,'texte_refuse');}
     return rep(r.status>=400&&r.status<500?'refuse':'incertain',r.status);
   }
-  {const rg=await registreFavori(uid);if(rg===null)return rep('refuse',0,'historique_non_verifie');const deja=rg[cleRegistreFavori(body.itemId,body.recipientId)];if(deja&&deja.m){noterDiag('favori_page_registre_message');return rep('ignore',0,'conversation_deja_contactee');}
+  {const rg=await registreFavori(uid);if(rg===null)return rep('refuse',0,'historique_non_verifie');const deja=rg[cleRegistreFavori(body.itemId,body.recipientId)];if(deja&&deja.m){noterDiag('favori_page_registre_message');const dj=await dejaParCetteSerie(uid,body);if(dj)return dj==='envoye'?rep('envoye',0,''):rep('incertain',0,'reponse_inconnue');return rep('ignore',0,'conversation_deja_contactee');}
     // L'offre partie, le message pas (un envoi coupé) ⇒ REPRISE : la conversation relue décide ; jamais une 2ᵉ offre.
     if(deja&&deja.o){repriseMoitie=true;noterDiag('favori_page_reprise_moitie');}}
   // La cloche : lue À L'ÉCRAN par l'étape de la page (`favoriOuvrir`), jamais par une requête. Une ligne que la cloche ne montre
@@ -27536,20 +27547,54 @@ function cochablesApercu(a) {
 //  l'acheteur venant du serveur (`acheteurId`, n° de la notification) ; jamais le titre ni le pseudo. Marqué `deja` et
 //  `cochable: false` AVANT que `cochablesApercu` fixe ce que `lancer` accepte. Registre illisible (`null`) ⇒ rien n'est changé
 //  (l'envoi relit le registre et refuse de toute façon). Fonction pure : `audit-favoris-deja-contacte`.
+// ⚠️ 5.583 (Julien, 8 déc. 13:46 : « quand on a envoyé un message, ça met déjà contacté et pas envoyé ») : le registre « jamais
+//    deux fois » (article + acheteur) est posé AVANT l'envoi ; un favori RE-PRIS par la file (bail repris, compte rendu perdu,
+//    tour suivant) trouvait SON propre message au registre et finissait « Déjà contacté » — « 0 sur 5 envoyés · 1 déjà contacté ».
+//    Ce qui a été fait sur CE favori (`faits`, par SON n° de notification) tranche : message relu ⇒ « envoyé » (rien ne repart) ;
+//    envoi parti sans relecture ⇒ « à vérifier » (relu seul ensuite) ; rien sur CE favori ⇒ contacté AVANT : « Déjà contacté ».
+async function dejaParCetteSerie(uid, body) {
+  const nid = body && typeof body.notificationId === 'string' ? body.notificationId : '';
+  if (!nid) return '';
+  let f = null; try { f = (await faitsFavoris(uid))[nid] || null; } catch (_) { f = null; }
+  if (!f || typeof f !== 'object') return '';
+  if (Number(f.m) > 0) return 'envoye';
+  const e = f.envoi && typeof f.envoi === 'object' ? f.envoi : null;
+  if (e && Number(e.at) > 0 && String(e.item || body.itemId) === String(body.itemId) && !(Number(f.refusAt) > Number(e.at)) && !(Number(f.pasParti) > Number(e.at))) return 'a_verifier';
+  return '';
+}
 const RAISONS_DEJA_CONTACTE = Object.freeze(['conversation_deja_contactee', 'conversation_existante']);
-function marquerDejaContactes(a, registre) {
-  if (!a || !Array.isArray(a.tous) || !registre || typeof registre !== 'object') return 0;
+// ⚠️ 5.583 (Julien, 8 déc. : « ça propose de contacter les personnes alors qu'un message a déjà été envoyé ») : aussi CE QUI A
+//    ÉTÉ FAIT sur CE favori (`faits`, par son id de notification, écrit AU GESTE) : un message parti (`m`), un envoi en cours
+//    de relecture (« à vérifier » : `envoi` sans refus après lui), une réponse de l'acheteur (`repondu`). Un favori ainsi
+//    marqué n'est jamais cochable (ni « Tout sélectionner », ni l'automatique, ni `lancer`). Par identité seulement.
+function etatFaitFavori(f) {
+  if (!f || typeof f !== 'object') return '';
+  if (Number(f.m) > 0) return 'envoye';
+  if (Number(f.repondu) > 0) return 'conversation';
+  const e = f.envoi && typeof f.envoi === 'object' ? f.envoi : null;
+  // « à vérifier » : Vinted a RENDU un id de message à cet envoi (`idm`) sans que la relecture le voie encore — parti peut-être.
+  //    Un envoi coupé avant de partir (rien rendu) n'est pas « à vérifier » : le registre `m` est déjà effacé, il redevient envoyable.
+  if (e && Number(e.at) > 0 && e.idm && !(Number(f.refusAt) > Number(e.at)) && !(Number(f.pasParti) > Number(e.at))) return 'a_verifier';
+  return '';
+}
+function marquerDejaContactes(a, registre, faits) {
+  if (!a || !Array.isArray(a.tous)) return 0;
+  const reg = registre && typeof registre === 'object' ? registre : null, fa = faits && typeof faits === 'object' ? faits : null;
+  if (!reg && !fa) return 0;
   let n = 0;
   for (const x of a.tous) {
-    if (!x || x.cochable !== true || !/^[1-9]\d{0,19}$/.test(String(x.acheteurId || '')) || !/^[1-9]\d{0,19}$/.test(String(x.itemId || ''))) continue;
-    const r = registre[cleRegistreFavori(x.itemId, x.acheteurId)];
+    if (!x || x.cochable !== true) continue;
+    const fe = fa && typeof x.id === 'string' && x.id ? etatFaitFavori(fa[x.id]) : '';
+    if (fe) { x.deja = fe; x.cochable = false; n++; continue; }
+    if (!reg || !/^[1-9]\d{0,19}$/.test(String(x.acheteurId || '')) || !/^[1-9]\d{0,19}$/.test(String(x.itemId || ''))) continue;
+    const r = reg[cleRegistreFavori(x.itemId, x.acheteurId)];
     if (r && (Number(r.m) > 0 || Number(r.c) > 0)) { x.deja = Number(r.m) > 0 ? 'registre' : 'conversation'; x.cochable = false; n++; }
   }
   return n;
 }
 async function noterApercuCarte(uid, a) {
   try {
-    { const rg = await registreFavori(uid); if (rg) marquerDejaContactes(a, rg); }
+    { const rg = await registreFavori(uid); const fa = await faitsFavoris(uid).catch(() => null); marquerDejaContactes(a, rg, fa); }
     { const RB = await bleamCompte(uid).catch(() => null); if (RB && RB.favoris && RB.favoris.actif) a = filtrerApercuFavoris(a, Object.assign({}, RB.favoris, { apresMin: 0 }), await contactsFavoris(String(uid)), Date.now()); }   // 5.410.4 ; 5.419 : sans « N min après le favori » (un envoi qu'il lance)
     const m = (await chrome.storage.local.get(FAVORIS_CARTE_APERCU))[FAVORIS_CARTE_APERCU] || {};
     m[String(uid)] = { at: Date.now(), etat: String(a && a.etat || ''), total: Number(a && a.total) || 0, raison: String(a && a.raison || ''), cochables: cochablesApercu(a) };
@@ -27683,7 +27728,33 @@ async function favorisCarte(msg, sender) {
       if (!t || t.length > 2000 || (j && (j.erreur || (j.motifs && j.motifs.length))) || !texteSurVinted(t).ok) return refuse('texte', 'Ce message ne peut pas partir tel quel (variable inconnue ou mot que Vinted refuse) : corrige-le. Rien n’est parti.');
       texteEnvoi = t;
     }
-    if (msg.taux != null) {
+    // ⚠️ 5.583 (Julien, 8 déc. : « je veux qu'on puisse plus personnaliser les messages après qu'on a sélectionné ») : le texte
+    //    modifié POUR UNE PERSONNE de ce lot (clé = SON n° de notification, jamais un pseudo ni un titre), jugé comme le texte du
+    //    lot ; un seul texte refusé ⇒ rien ne part. Un favori sans texte à lui prend le texte du lot (ou ses versions).
+    const textesPar = {};
+    if (msg.textes != null) {
+      if (typeof msg.textes !== 'object' || Array.isArray(msg.textes)) return refuse('texte', 'Les messages personnalisés sont illisibles : rien n’est parti.');
+      for (const [id, v] of Object.entries(msg.textes).slice(0, FAVORIS_CARTE_MAX)) {
+        if (!sel.includes(id) || typeof v !== 'string') continue;
+        const t = v.trim(); if (!t) continue;
+        const j = fpJugerTexte(t);
+        if (t.length > 2000 || (j && (j.erreur || (j.motifs && j.motifs.length))) || !texteSurVinted(t).ok) return refuse('texte', 'Un message personnalisé ne peut pas partir tel quel (variable inconnue ou mot que Vinted refuse) : corrige-le. Rien n’est parti.');
+        textesPar[id] = t;
+      }
+    }
+    // 5.583 : l'offre au PRIX (un montant pour tout le lot), au lieu du % — remontée au plancher (prix mini, sinon achat + 10 %)
+    //    et toujours sous le prix de chaque annonce à l'envoi (`offreFavoriDetail`), comme le %.
+    if (msg.prixOffre != null) {
+      const px = Math.round(Number(msg.prixOffre) * 100) / 100;
+      if (!(isFinite(px) && px >= 1 && px <= 99999)) return refuse('taux', 'Le prix de l’offre doit être d’au moins 1 €. Rien n’est parti.');
+      const R = reglagesL;
+      if (!(R.offreMode === 'prix' && Number(R.offreValeur) === px)) {
+        const w = await reglagesFavorisCarte({ offre: { prix: px } }, sender);
+        if (!w.ok) return refuse('reglages', (w.raison || 'Le prix de l’offre n’a pas pu être enregistré') + ' Rien n’est parti.');
+        msg.relire = true;
+      }
+    }
+    if (msg.taux != null && msg.prixOffre == null) {
       const pct = Number(msg.taux), arr = msg.arrondi === true;
       if (!Number.isInteger(pct) || pct < 1 || pct > 90) return refuse('taux', 'La réduction doit être de 1 à 90 %. Rien n’est parti.');
       const R = reglagesL;
@@ -27774,7 +27845,7 @@ async function favorisCarte(msg, sender) {
     }
     const selT = ajout ? [...new Set([...(Array.isArray(avant.sel) ? avant.sel : []), ...sel])].slice(-FAVORIS_CARTE_MAX * 2) : sel.slice(0, FAVORIS_CARTE_MAX);
     const itemsT = ajout ? [...(Array.isArray(avant.items) ? avant.items : []), ...items.filter((x) => !(avant.items || []).some((y) => y && y.n && y.n === x.n))].slice(-FAVORIS_CARTE_MAX * 2) : items;
-    const st = Object.assign(ajout ? avant : {}, { v: 1, uid: o.uid, dom: o.dom, actif: true, debut: ajout ? avant.debut : Date.now(), total: selT.length, file: r.json.carte || null, attente: null, prochain: null, fin: null, items: itemsT, sel: selT, jobs: ajout ? jobsDuLot(Object.assign({}, r.json.vue, { lot: null, jobs: (r.json.vue.jobs || []).filter((j) => j && j.etat !== 'annule') }), selT) : jobsDuLot(r.json.vue, selT), travail: ot && ot.tabId != null ? ot.tabId : (ajout ? avant.travail : null), ...(texteEnvoi ? { texteEnvoi } : {}), premierFait: ajout ? !!avant.premierFait : false });
+    const st = Object.assign(ajout ? avant : {}, { v: 1, uid: o.uid, dom: o.dom, actif: true, debut: ajout ? avant.debut : Date.now(), total: selT.length, file: r.json.carte || null, attente: null, prochain: null, fin: null, items: itemsT, sel: selT, jobs: ajout ? jobsDuLot(Object.assign({}, r.json.vue, { lot: null, jobs: (r.json.vue.jobs || []).filter((j) => j && j.etat !== 'annule') }), selT) : jobsDuLot(r.json.vue, selT), travail: ot && ot.tabId != null ? ot.tabId : (ajout ? avant.travail : null), ...(texteEnvoi ? { texteEnvoi } : {}), ...(Object.keys(textesPar).length || (ajout && avant.textesPar) ? { textesPar: Object.assign({}, ajout && avant.textesPar && typeof avant.textesPar === 'object' ? avant.textesPar : {}, textesPar) } : {}), premierFait: ajout ? !!avant.premierFait : false });
     await poserEtatFavorisCarte(st);
     await noterApercuCarte(o.uid, { etat: 'encours', total: 0 });
     logActivity(`💬 Messages aux favoris lancés depuis la carte : ${sel.length}`);
@@ -27795,6 +27866,7 @@ async function favorisCarte(msg, sender) {
     if (!nid || typeof msg.parti !== 'boolean') return { ok: false, code: 'selection', raison: 'Choix invalide : rien n’a changé.' };
     const r = await apiFavorisCarte(o.uid, 'trancher', { notificationId: nid, parti: msg.parti });
     if (!r.ok) return { ok: false, code: 'serveur', raison: (r.json && r.json.message) || 'VRM n’a pas enregistré ton choix. Réessaie.' };
+    await noterFaitFavori(o.uid, nid, msg.parti ? { m: Date.now() } : { pasParti: Date.now() });   // 5.583 : SON choix tranche aussi « à vérifier » ici
     await noterApercuCarte(o.uid, { etat: '', total: 0 }).catch(() => {});
     logActivity(`💬 Favori à vérifier tranché : ${msg.parti ? 'parti' : 'pas parti'}.`);
     return { ok: true };
@@ -27962,6 +28034,13 @@ async function reprendreApresVerification(sender, captchaVu) {
 //  `captchaEnCours`, qui lève l'arrêt sur la même preuve), ni la couche anti-robot (`robotDeLaRequete`). Alors la MÊME file
 //  repart (chez VRM : `reprendre` si elle s'était arrêtée), au rythme de la prudence de 24 h — inchangée. Rend vrai si la file
 //  repart (ou si elle est finie : rien à reprendre), faux si elle attend encore.
+// 5.583 : le texte qui part pour CE favori : le sien (personnalisé après la sélection), sinon celui du lot, sinon ses versions.
+function texteFavoriDuLot(st, nid) {
+  const p = st && st.textesPar && typeof st.textesPar === 'object' ? st.textesPar : null;
+  const id = typeof nid === 'string' ? nid : '';
+  if (p && id && Object.prototype.hasOwnProperty.call(p, id) && typeof p[id] === 'string' && p[id].trim()) return p[id];
+  return st && typeof st.texteEnvoi === 'string' ? st.texteEnvoi : null;
+}
 async function repriseVerifSeule(st, autres) {
   if (!st || !st.robot) return true;
   const uid = String(st.uid);
@@ -29950,7 +30029,8 @@ async function reglagesFavorisCarte(msg, sender) {
     if (Array.isArray(msg.variantes)) voulu.variantes = msg.variantes.map((t) => String(t == null ? '' : t));
     if (['normal', 'prudent', 'perso'].includes(msg.rythme)) voulu.rythme = msg.rythme;
     // 5.417 : l'offre au % (et l'arrondi à l'euro inférieur) réglée depuis l'éditeur ; toujours remontée au plancher à l'envoi.
-    if (msg.offre && typeof msg.offre === 'object') { voulu.pourcentage = msg.offre.pct; voulu.offreMode = 'pct'; voulu.offreValeur = null; voulu.arrondi = msg.offre.arrondi === true; }
+    if (msg.offre && typeof msg.offre === 'object' && msg.offre.prix != null) { voulu.pourcentage = null; voulu.offreMode = 'prix'; voulu.offreValeur = Number(msg.offre.prix); voulu.arrondi = false; }   // 5.583 : SON prix d'offre pour ce lot (toujours remonté au plancher à l'envoi)
+    else if (msg.offre && typeof msg.offre === 'object') { voulu.pourcentage = msg.offre.pct; voulu.offreMode = 'pct'; voulu.offreValeur = null; voulu.arrondi = msg.offre.arrondi === true; }
     if (voulu.intervalleMinutes == null) voulu.intervalleMinutes = 6;
     delete voulu.rev;
     try { return GARDES_APP.validerReglagesFavoris(voulu, { graine: grainePerso }); } catch (e) { refus = String(e && e.message || 'réglages refusés').slice(0, 300); return undefined; }
@@ -30099,7 +30179,9 @@ async function favorisPersoCarte(msg, sender) {
   if (quoi === 'envoi') {
     const pct = msg.taux == null || msg.taux === '' ? null : Number(msg.taux);
     if (pct != null && !(Number.isInteger(pct) && pct >= 1 && pct <= 90)) return { ok: false, code: 'taux', raison: 'La réduction doit être de 1 à 90 %.' };
-    const offre = pct != null ? { mode: 'pct', valeur: pct, arrondi: msg.arrondi === true } : null;
+    const pxO = msg.prixOffre == null || msg.prixOffre === '' ? null : Math.round(Number(msg.prixOffre) * 100) / 100;
+    if (pxO != null && !(isFinite(pxO) && pxO >= 1 && pxO <= 99999)) return { ok: false, code: 'taux', raison: 'Le prix de l’offre doit être d’au moins 1 €.' };
+    const offre = pxO != null ? { mode: 'prix', valeur: pxO, arrondi: false } : pct != null ? { mode: 'pct', valeur: pct, arrondi: msg.arrondi === true } : null;
     const items = (Array.isArray(msg.items) ? msg.items : []).slice(0, FAVORIS_CARTE_MAX).filter((x) => x && /^\d{1,20}$/.test(String(x.itemId || '')));
     const offres = [];
     for (const x of items) {
@@ -30121,7 +30203,18 @@ async function favorisPersoCarte(msg, sender) {
     // 5.420 : SES versions « 1 article » (pour « Choisir une autre version » à l'étape Message) — les textes seulement, jugés.
     let versions = [];
     try { const Rv = await favPersoCompte(String(uid)); const Lv = Rv ? fpReglage(Rv).un : (anc ? [anc.message].concat(anc.variantes).filter(Boolean).map((t, i) => ({ id: 'a' + (i + 1), texte: t })) : []); versions = Lv.slice(0, 8).map((v) => ({ id: String(v.id).slice(0, 16), texte: String(v.texte).slice(0, 2000), sure: texteSurVinted(v.texte).ok && !fpErreurTexte(v.texte) })); } catch (_) { versions = []; }
-    return { ok: true, uid: String(uid), offres, index: ix, message: ap, modele: modele || null, cle: ap && ap.ok ? ap.cle : null, juge: texte ? fpJugerTexte(texte) : null, versions };
+    // 5.583 : l'aperçu de CHAQUE favori du lot (son texte à lui s'il l'a modifié, sinon celui du lot), par la même chaîne qu'à
+    //    l'envoi (`fpApercu`), avec SON offre (plancher compris) — l'étape « Message » le montre en direct, rangée par rangée.
+    const parP = msg.textes && typeof msg.textes === 'object' && !Array.isArray(msg.textes) ? msg.textes : {};
+    const apercus = items.map((x, i) => {
+      const id = typeof x.id === 'string' && x.id.length <= 160 ? x.id : '';
+      const tp = id && typeof parP[id] === 'string' && parP[id].trim() ? parP[id].trim().slice(0, 4000) : null;
+      const regP = tp ? { un: [{ id: 'perso', texte: tp }], lot: [], regles: [] } : reg;
+      const o = offres[i];
+      const a2 = fpApercu(regP ? fpReglage(regP) : null, anc, { pseudo: x.pseudo, titre: x.titre, prix: x.prix }, o && o.offre ? { prix: o.offre } : null, false, null);
+      return { id, itemId: String(x.itemId), perso: !!tp, ok: !!(a2 && a2.ok), texte: a2 && a2.ok ? String(a2.texte || '').slice(0, 2000) : '', raison: a2 && !a2.ok ? String(a2.raison || '') : '', juge: tp ? fpJugerTexte(tp) : null };
+    });
+    return { ok: true, uid: String(uid), offres, index: ix, message: ap, modele: modele || null, cle: ap && ap.ok ? ap.cle : null, juge: texte ? fpJugerTexte(texte) : null, versions, apercus };
   }
   if (quoi === 'enregistrer') {
     const R = fpReglage(msg.reglage && typeof msg.reglage === 'object' ? msg.reglage : {});
@@ -30602,7 +30695,7 @@ async function tickFavorisCarte() {
       let r = null;
       // 5.419 : le 1er message de CE lot part avec le temps d'écriture de son clic ; le message modifié pour cet envoi suit.
       const premierIci = !st.premierFait;
-      try { r = await avecBailFavori(st.uid, t.jeton, () => executerPourAppCoeur({ uid: st.uid, method: 'POST', endpoint: '/vrm/favoris', body: t, __carte: true, __manuel: t.auto !== true, __premier: premierIci, __texte: typeof st.texteEnvoi === 'string' ? st.texteEnvoi : null })); } catch (_) { r = null; }
+      try { r = await avecBailFavori(st.uid, t.jeton, () => executerPourAppCoeur({ uid: st.uid, method: 'POST', endpoint: '/vrm/favoris', body: t, __carte: true, __manuel: t.auto !== true, __premier: premierIci, __texte: texteFavoriDuLot(st, t.notificationId) })); } catch (_) { r = null; }
       // 5.520 : refusé AVANT tout geste par la file des actions (le tour d'un autre profil) ⇒ « rien parti, réessaie après »
       //    (le code d'attente que la file du serveur comprend), jamais « à vérifier ».
       const brut = r && r.code === 'tour' && r.rienParti ? { ok: false, code: 'plafond', data: { apresMs: Number(r.attendreMs) || 60000, ecrits: 0 } }
@@ -32010,8 +32103,20 @@ async function santeCarte(msg, sender) {
   if (!s) return { ok: false, code: 'pas-su' };
   return { ok: true, ici: ici ? String(ici) : '', ...s };
 }
+// ⚠️ 5.583 (Julien, 8 déc.) : l'arrêt « vérification » montré (panneau, santé, à distance, ordinateur serveur) est celui que la
+//    porte appliquerait : la vérification PASSÉE (la page de CE compte répond normalement depuis, `luNormalDepuis`) ou levée par
+//    SA reprise n'est plus montrée ni appliquée — avant, le drapeau brut de `vrmCaptcha` restait affiché tant qu'aucun geste
+//    ne passait par la porte (et la veille, arrêtée par lui, ne lisait plus rien : il ne tombait jamais). Un drapeau d'un
+//    AUTRE compte ne compte jamais ici (clé = le compte demandé). La modération et la déconnexion gardent leurs règles.
 async function arretCompteCarte(uid) {
-  try { const e = (await lireLocal('vrmCaptcha'))[String(uid)] || {}; const c = Number(e.depuis); return c > 0 ? { depuis: c, quoi: ARRETS.includes(e.quoi) ? e.quoi : 'captcha' } : null; } catch (_) { return null; }
+  try {
+    const u = String(uid || ''); if (!/^\d{1,20}$/.test(u)) return null;
+    const e = (await lireLocal('vrmCaptcha'))[u] || {}; const c = Number(e.depuis);
+    if (!(c > 0)) return null;
+    const quoi = ARRETS.includes(e.quoi) ? e.quoi : 'captcha';
+    if (quoi === 'captcha' && !(await captchaEnCours(u, null))) return null;
+    return { depuis: c, quoi };
+  } catch (_) { return null; }
 }
 
 // ── 3. RÉPARER EN UN CLIC ────────────────────────────────────────────────────
