@@ -108,6 +108,8 @@ const appComp = charge('src/App.jsx', ['etapeVente', 'phaseAchat', 'etapeAchat',
   partisTransp: new Map(),
   // (8 nov., « à envoyer » prouvé) la règle unique (api/_lib/depart-vente.js) : aucune preuve ici.
   partisVinted: new Map(), raisonDepartPubliee: () => null,
+  // (8 déc.) les ventes « à vérifier » publiées par Colis (api/_lib/depart-vente.js `douteEnvoi`) : aucune ici.
+  douteEnvoiPublie: () => null,
   // (5 nov.) `achatStage` lit les fins prouvées par `pickupUnion` (aucune ici).
   pickupUnion: { txFinis: new Set() },
   // (15 nov.) … et les achats EN RETOUR (bordereau de retour reçu, api/_lib/suivi-colis.js) : aucun ici.
