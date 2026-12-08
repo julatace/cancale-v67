@@ -1,0 +1,300 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « ONGLETS v3 » (8 déc.) — la maquette v3 VALIDÉE par Julien, mesurée sur l'app RENDUE.
+//
+//  Julien (8 déc.) : « Tu appliques exactement ce que j'ai validé, je ne tolère pas autre chose » ; « il ne doit pas y avoir
+//  de bug visuel, que ça ne bouge pas au chargement ». Ses captures iPhone (390 pt, sombre) montraient du contenu peint
+//  AU-DESSUS de la barre du haut, sous la barre d'état. La maquette : v3.html (src/natif/v3.css en recopie chaque mesure).
+//
+//    node scripts/bancs/onglets-v3.cjs     (BANC_DIST=<dist> · SHOTS=<dossier> · ONGLETS=journee,… · VUES=390-sombre,…)
+//    NAVIGATEUR=webkit : WebKit (le moteur de Safari) avec l'appareil « iPhone 13 » de Playwright ; Chromium par défaut,
+//    même appareil émulé (390 × 844, tactile, échelle 3) avec la zone du haut de l'iPhone (47 px en haut, 34 en bas).
+//
+//  Vrai `dist/`, base INVENTÉE (design-passe + `_base-messages-stock`, rien de réel). Vues : 390 sombre, 390 clair, 1512
+//  sombre. Onglets : Aujourd'hui, Annonces, Ventes, Achats, Achats · À retirer, Argent. On juge par la GÉOMÉTRIE et des
+//  attributs (jamais un libellé) :
+//    V1 · rien ne bouge au chargement : la lecture de la base est TENUE ; les rectangles de la tête (barre, titre, icônes),
+//         de la barre d'onglets et de la première rangée de pilules / capsule sont relevés pendant l'attente, puis après la
+//         lecture — aucun n'a bougé (> 0,5 px) ; et la somme des `layout-shift` (PerformanceObserver, hors geste) vaut 0
+//         (Chromium ; WebKit ne publie pas cette mesure : les rectangles image par image la remplacent) ;
+//    V2 · rien n'est peint au-dessus du bas de la barre du haut, page défilée (`elementFromPoint` sur une grille) — la
+//         barre et la zone du haut (`env(safe-area-inset-top)`) sont UN bloc opaque ;
+//    V3 · aucun débordement de côté, aucun texte rogné dans une pilule, une tuile, une ligne (scrollWidth > clientWidth
+//         sans points de suspension) ;
+//    V4 · la gouttière de 16 px (390) ;
+//    V5 · cibles ≥ 44 × 44 au doigt (le dessin + sa zone ::after) : pilules, choix de capsule, icônes de la barre, onglets ;
+//    V6 · aucune transformation laissée par une animation (translate / scale ≠ 1) une fois l'écran posé ;
+//    V7 · la pilule ou le choix ACTIF est plein d'encre (sombre : fond clair, texte foncé ; clair : l'inverse) ;
+//    V8 · la géométrie de la v3 : barre (titre 32/700 à 16 px, SUR la ligne des icônes de 36, écart 6, dernière à 16 px du
+//         bord) ; pilules 32 de haut, rondes, 6 px entre deux ; capsule 40 (choix 32) ; héros rayon 20 ; tuiles rayon 18 ;
+//         liste groupée rayon 18 à 16 px des bords ; barre d'onglets 84 (50 + la zone du bas), icône active dans 56 × 34.
+//  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const path = require('path'), fs = require('fs');
+require('./_porte-banc.cjs');
+const P = require('./design-passe.cjs');
+const B = require('./_base-messages-stock.cjs');
+const { lancer, estWebkit } = require('./_navigateur.cjs');
+const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
+const SHOTS = process.env.SHOTS || '';
+const ONGLETS = String(process.env.ONGLETS || 'journee,annonces,ventes,achats,retirer,argent').split(',').filter(Boolean);
+const VUES = String(process.env.VUES || '390-sombre,390-clair,1512-sombre').split(',').filter(Boolean);
+const HAUT = estWebkit ? 0 : 47, BAS = estWebkit ? 0 : 34;
+const URL_ONGLET = { journee: 'journee', annonces: 'annonces', ventes: 'ventes', achats: 'achats', retirer: 'achats', argent: 'compta' };
+const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
+
+// ── Avant tout script : la mesure du chargement (layout-shift et rectangles image par image) ──
+function sonde() {
+  const S = window.__v3 = { cls: 0, sources: [], sauts: [], prec: null, fini: false };
+  try {
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue; S.cls += e.value;
+      if (S.sources.length < 8) for (const s of e.sources || []) { const n = s.node; S.sources.push((n && n.nodeType === 1 ? (n.className && typeof n.className === 'string' ? n.tagName.toLowerCase() + '.' + n.className.split(' ')[0] : n.tagName.toLowerCase()) : n ? '#texte' : '?') + ` ${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}`); } } })
+      .observe({ type: 'layout-shift', buffered: true });
+    S.mesure = true;
+  } catch (_) { S.mesure = false; }
+  const SEL = '.n-barre-titre, .n-barre-titre h1, .n-onglets, [data-n-rangee-pilules], .n-v3-capsule, .n-segmente';
+  const tour = () => {
+    if (S.fini) return;
+    try {
+      const m = new Map();
+      for (const el of document.querySelectorAll(SEL)) { if (!el.getClientRects().length || el.closest('[hidden],[data-ecran-cache],.n-feuille,[inert]')) continue;
+        const r = el.getBoundingClientRect(); m.set(el, [r.left, r.top + scrollY, r.width, r.height].map(Math.round)); }
+      if (S.prec) for (const [el, v] of m) { const p = S.prec.get(el); if (p && v.some((x, i) => Math.abs(x - p[i]) > 0.5) && S.sauts.length < 20) S.sauts.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} Δ${v.map((x, i) => x - p[i]).join(',')}`); }
+      S.prec = m;
+    } catch (_) {}
+    requestAnimationFrame(tour);
+  };
+  requestAnimationFrame(tour);
+}
+
+// ── Les rectangles qui ne doivent pas bouger entre l'attente et la lecture ──
+function rectsStables() {
+  const out = {};
+  const vu = (e) => e && e.getClientRects().length && !e.closest('[hidden],[data-ecran-cache],.n-feuille,[inert]');
+  const poser = (cle, e) => { if (!vu(e)) return; const r = e.getBoundingClientRect(); out[cle] = [r.left, r.top, r.width, r.height].map((x) => Math.round(x * 2) / 2); };
+  const barre = [...document.querySelectorAll('.n-barre-titre')].find(vu);
+  poser('barre', barre);
+  if (barre) { poser('titre', barre.querySelector('h1')); [...barre.querySelectorAll('.n-barre-droite button')].filter(vu).forEach((b, i) => poser('icone' + i, b)); }
+  poser('onglets', document.querySelector('.n-onglets'));
+  const main = document.querySelector('.vrm-main') || document.body;
+  [...main.querySelectorAll('[data-n-rangee-pilules], .n-v3-capsule')].filter(vu).slice(0, 2).forEach((e, i) => poser('rangee' + i, e));
+  return out;
+}
+
+// ── Dans la page : la mesure de l'écran posé ──
+function juger({ W, sombre, onglet }) {
+  const out = { dessus: [], deborde: [], rogne: [], gouttiere: [], cibles: [], transfo: [], encre: [], geo: [], vus: { pilules: 0, blocs: 0 } };
+  const vis = (el) => { if (!el || !el.isConnected) return false; if (el.closest('[hidden],[inert],[data-ecran-cache],.vrm-sr-only,.sr-only,.n-lu-seul,.n-feuille,[role="dialog"]')) return false;
+    if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2 && r.bottom > 0 && r.top < innerHeight; };
+  const nom = (el) => { const c = typeof el.className === 'string' ? el.className.split(/\s+/).filter(Boolean).slice(0, 2).join('.') : '';
+    const d = [...el.attributes].filter((a) => a.name.startsWith('data-')).slice(0, 1).map((a) => `[${a.name}]`).join('');
+    return `${el.tagName.toLowerCase()}${c ? '.' + c : ''}${d} « ${(el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 26)} »`; };
+  const rgba = (s) => { const t = String(s || ''); const c = t.match(/color\(srgb ([^)]+)\)/); if (c) { const p = c[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0] * 255, g: p[1] * 255, b: p[2] * 255, a: p.length > 3 ? p[3] : 1 }; }
+    const m = t.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const peint = (cs) => { const b = rgba(cs.backgroundColor); return (b && b.a > 0.05) || (cs.backgroundImage !== 'none' && !/url\(/.test(cs.backgroundImage)); };
+  const borde = (cs) => ['Top', 'Right', 'Bottom', 'Left'].some((k) => parseFloat(cs['border' + k + 'Width']) > 0 && (rgba(cs['border' + k + 'Color']) || { a: 0 }).a > 0.05) || /inset 0px 0px 0px 1px/.test(cs.boxShadow);
+  const main = document.querySelector('.vrm-main') || document.body;
+  const barre = [...document.querySelectorAll('.n-barre-titre')].find(vis) || null;
+  const rb = barre ? barre.getBoundingClientRect() : null;
+  const tel = W < 600;
+  const defileCote = (el) => { for (let q = el.parentElement; q && q !== document.body; q = q.parentElement) { const cs = getComputedStyle(q); if (/(auto|scroll)/.test(cs.overflowX) && q.scrollWidth > q.clientWidth + 1) return q; } return null; };
+  const zone = (el) => { // la zone touchée : le rectangle, agrandi par un ::after positionné (inset négatif)
+    const r = el.getBoundingClientRect(); const a = getComputedStyle(el, '::after');
+    if (!a || a.content === 'none' || a.content === 'normal' || a.position !== 'absolute') return { l: r.width, h: r.height };
+    const v = (x) => (x === 'auto' ? 0 : -Math.min(0, parseFloat(x) || 0));
+    return { l: r.width + v(a.left) + v(a.right), h: r.height + v(a.top) + v(a.bottom) };
+  };
+
+  // V2 · au-dessus du bas de la barre : seulement la barre
+  if (tel && rb) {
+    for (const y of [1, 12, 30, 46, Math.max(2, (rb.top + rb.bottom) / 2), Math.max(2, rb.bottom - 2)]) {
+      if (y > rb.bottom - 1) continue;
+      for (const x of [4, 60, 140, 200, 260, 330, W - 4]) {
+        const e = document.elementFromPoint(x, y); if (!e) { out.dessus.push({ x, y, quoi: 'rien (trou)' }); continue; }
+        if (e.closest('.n-barre-titre')) continue;
+        if (e.closest('.n-ile-zone,.vrm-toasts,.vrm-neuf-hote')) continue;
+        out.dessus.push({ x, y: Math.round(y), quoi: nom(e) });
+      }
+    }
+    const cs = getComputedStyle(barre); const fond = rgba(cs.backgroundColor);
+    if (!fond || fond.a < 0.999) out.dessus.push({ x: 0, y: 0, quoi: `barre pas opaque (${cs.backgroundColor})` });
+    if (rb.top > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: 'barre pas collée en haut' });
+  }
+  // V3 · débordement, textes rognés
+  if (document.scrollingElement.scrollWidth > innerWidth + 1) out.deborde.push({ quoi: 'la page défile de côté', de: document.scrollingElement.scrollWidth - innerWidth });
+  for (const el of main.querySelectorAll('*')) {
+    if (out.deborde.length > 12) break;
+    const r = el.getBoundingClientRect(); if (r.right <= innerWidth + 1 && r.left >= -1) continue;
+    if (!vis(el) || defileCote(el)) continue;
+    out.deborde.push({ quoi: nom(el), de: Math.round(Math.max(r.right - innerWidth, -r.left)) });
+  }
+  for (const el of main.querySelectorAll('.n-v3-pilule, .n-v3-capsule-choix, .n-v3-tuile-valeur, .n-v3-heros-valeur, .n-v3-ligne-valeur, .n-v3-alerte-lien, .n-v3-entete-action, .n-barre-titre h1')) {
+    if (!vis(el) || defileCote(el)) continue;
+    const cs = getComputedStyle(el); if (cs.textOverflow === 'ellipsis' && el.matches('.n-barre-titre h1')) continue;
+    if (el.scrollWidth > el.clientWidth + 1 && cs.textOverflow !== 'ellipsis') out.rogne.push({ quoi: nom(el), de: el.scrollWidth - el.clientWidth });
+  }
+  if (barre) { const h = barre.querySelector('h1'); if (h && vis(h) && h.scrollWidth > h.clientWidth + 1) out.rogne.push({ quoi: 'titre coupé ' + nom(h), de: h.scrollWidth - h.clientWidth }); }
+  // V4 · gouttière
+  if (tel) {
+    for (const el of main.querySelectorAll('.n-v3-liste, .n-v3-tuiles, .n-v3-heros, .n-v3-alerte, .n-v3-capsule, .n-groupe-carte, .n-carte, section, article')) {
+      if (out.gouttiere.length > 12) break;
+      if (!vis(el) || defileCote(el)) continue;
+      const r = el.getBoundingClientRect(); if (r.width < 40 || r.height < 20) continue;
+      const cs = getComputedStyle(el); if (!peint(cs) && !borde(cs) && !el.matches('.n-v3-tuiles')) continue;
+      let dans = false; for (let q = el.parentElement; q && q !== main; q = q.parentElement) { const c2 = getComputedStyle(q); if ((peint(c2) || borde(c2)) && q.getBoundingClientRect().width < innerWidth - 1) { dans = true; break; } } if (dans) continue;
+      out.vus.blocs++;
+      if (Math.abs(r.left - 16) > 0.6 || Math.abs(innerWidth - r.right - 16) > 0.6) out.gouttiere.push({ quoi: nom(el), g: Math.round(r.left), d: Math.round(innerWidth - r.right) });
+    }
+  }
+  // V5 · cibles, V7 · encre
+  const min = tel ? 43.5 : 31.5;
+  const controles = [...main.querySelectorAll('.n-v3-pilule, .n-v3-capsule-choix, .n-v3-lien, button.n-v3-alerte, button.n-v3-tuile, [data-n-pilule], .n-segmente-choix')].filter(vis);
+  if (barre) controles.push(...[...barre.querySelectorAll('.n-barre-droite button')].filter(vis));
+  controles.push(...[...document.querySelectorAll('.n-onglets .n-onglet')].filter(vis));
+  const vusC = new Set();
+  for (const p of controles) {
+    if (vusC.has(p)) continue; vusC.add(p);
+    const r = p.getBoundingClientRect(); const coupee = r.right > innerWidth - 2 || r.left < 2;
+    const z = zone(p);
+    if (z.h < min || (!coupee && z.l < min)) out.cibles.push({ quoi: nom(p), l: Math.round(z.l), h: Math.round(z.h) });
+    if (!p.matches('.n-v3-pilule, .n-v3-capsule-choix, [data-n-pilule], .n-segmente-choix')) continue;
+    out.vus.pilules++;
+    const actif = p.getAttribute('aria-pressed') === 'true' || p.getAttribute('aria-checked') === 'true' || p.classList.contains('is-actif');
+    const cs = getComputedStyle(p); const b = rgba(cs.backgroundColor), c = rgba(cs.color);
+    const plein = b && b.a > 0.5;
+    if (actif && !p.matches('.n-v3-grand')) {
+      const ok = plein && c && (sombre ? lum(b) > 0.75 && lum(c) < 0.1 : lum(b) < 0.05 && lum(c) > 0.75);
+      if (!ok) out.encre.push({ quoi: nom(p), fond: plein ? cs.backgroundColor : 'aucun' });
+    } else if (!actif && !p.matches('.n-v3-grand') && plein && (sombre ? lum(b) > 0.5 : lum(b) < 0.1)) out.encre.push({ quoi: nom(p), fond: 'encre au repos' });
+  }
+  // V6 · transformations laissées
+  for (const el of main.querySelectorAll('*')) {
+    if (out.transfo.length > 8) break;
+    if (el instanceof SVGElement || !vis(el)) continue;
+    const t = getComputedStyle(el).transform; if (!t || t === 'none') continue;
+    const m = t.match(/matrix\(([^)]+)\)/); if (!m) { out.transfo.push({ quoi: nom(el), t }); continue; }
+    const [a, b2, c2, d, e, f] = m[1].split(',').map(Number);
+    if (Math.abs(a - 1) > 0.001 || Math.abs(d - 1) > 0.001 || Math.abs(b2) > 0.001 || Math.abs(c2) > 0.001 || Math.abs(e) > 0.5 || Math.abs(f) > 0.5) {
+      const r = el.getBoundingClientRect(); if (r.width < 16 && r.height < 16) continue;   // une flèche tournée, un point
+      out.transfo.push({ quoi: nom(el), t });
+    }
+  }
+  // V8 · la géométrie de la v3
+  const ecart = (quoi, v, attendu, tol = 1) => { if (v == null || Math.abs(v - attendu) > tol) out.geo.push(`${quoi} ${v == null ? '—' : Math.round(v * 10) / 10} (v3 ${attendu})`); };
+  if (tel) {
+    if (!barre) out.geo.push('aucune barre du haut');
+    else {
+      const h1 = barre.querySelector('h1');
+      if (!h1 || !vis(h1)) out.geo.push('titre pas dans la barre');
+      else {
+        const cs = getComputedStyle(h1), r = h1.getBoundingClientRect();
+        const rg = document.createRange(); rg.selectNodeContents(h1); const tx = rg.getBoundingClientRect();
+        ecart('titre : taille', parseFloat(cs.fontSize), 32, 0.1); ecart('titre : graisse', Number(cs.fontWeight), 700, 0);
+        ecart('titre : gauche', tx.left, 16, 1.5); ecart('titre : haut (sous la zone du haut)', r.top - rb.top - HAUT_RENDU(), 6, 1.5);
+        const ics = [...barre.querySelectorAll('.n-barre-droite button')].filter(vis);
+        if (!ics.length) out.geo.push('aucune icône dans la barre');
+        else {
+          const ri = ics.map((b) => b.getBoundingClientRect());
+          for (const q of ri) { ecart('icône : côté', q.width, 36, 0.6); ecart('icône : haut', q.height, 36, 0.6); }
+          ecart('icônes : centre / titre', (ri[0].top + ri[0].bottom) / 2 - (r.top + r.bottom) / 2, 0, 2.5);
+          for (let i = 1; i < ri.length; i++) ecart('icônes : écart', ri[i].left - ri[i - 1].right, 6, 0.6);
+          ecart('dernière icône : bord droit', innerWidth - ri[ri.length - 1].right, 16, 0.6);
+        }
+        ecart('barre : bas (sous la zone du haut)', rb.bottom - HAUT_RENDU(), 55, 1.5);
+      }
+    }
+    const tb = document.querySelector('.n-onglets');
+    if (tb && vis(tb)) { const r = tb.getBoundingClientRect(); ecart('barre d’onglets : haut', r.height - BAS_RENDU(), 50, 1); ecart('barre d’onglets : bas', innerHeight - r.bottom, 0, 0.6);
+      const a = tb.querySelector('.n-onglet[aria-current="page"] .n-onglet-icone'); if (a) { const q = a.getBoundingClientRect(); ecart('onglet actif : largeur', q.width, 56, 1); ecart('onglet actif : haut', q.height, 34, 1); } }
+    const pil = [...main.querySelectorAll('.n-v3-pilules > .n-v3-pilule')].filter(vis);
+    for (const p of pil.slice(0, 6)) { const r = p.getBoundingClientRect(); ecart('pilule : haut', r.height, 32, 0.6); ecart('pilule : rayon', parseFloat(getComputedStyle(p).borderTopLeftRadius) >= 16 ? 16 : 0, 16, 0); }
+    const rg = [...main.querySelectorAll('.n-v3-pilules')].filter(vis)[0];
+    if (rg) { const ps = [...rg.children].filter(vis); for (let i = 1; i < Math.min(ps.length, 4); i++) ecart('pilules : écart', ps[i].getBoundingClientRect().left - ps[i - 1].getBoundingClientRect().right, 6, 0.6);
+      if (ps[0]) ecart('pilules : première à gauche', ps[0].getBoundingClientRect().left + (rg.scrollLeft || 0), 16, 0.6); }
+    const cap = [...main.querySelectorAll('.n-v3-capsule')].find(vis);
+    if (cap) { ecart('capsule : haut', cap.getBoundingClientRect().height, 40, 0.6); const c = cap.querySelector('[aria-checked="true"]'); if (c) ecart('capsule : choix', c.getBoundingClientRect().height, 32, 0.6); }
+    for (const [sel, ray, quoi] of [['.n-v3-heros', 20, 'héros'], ['.n-v3-tuile', 18, 'tuile'], ['.n-v3-liste', 18, 'liste groupée'], ['.n-v3-alerte', 14, 'alerte']]) {
+      const e = [...main.querySelectorAll(sel)].find(vis); if (!e) continue;
+      ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), ray, 0.1);
+    }
+    const ligne = [...main.querySelectorAll('.n-v3-liste .n-v3-vignette')].find(vis);
+    if (ligne) { const r = ligne.getBoundingClientRect(); ecart('vignette : côté', r.width, 48, 0.6); ecart('ligne : haut', ligne.closest('.n-v3-ligne').getBoundingClientRect().height, 70, 1); }
+  }
+  function HAUT_RENDU() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }
+  function BAS_RENDU() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return h; }
+  return out;
+}
+
+async function allerRetirer(pg) {
+  // Achats · « À retirer » : la tuile qui porte cette vue (par l'attribut, jamais le libellé)
+  const fait = await pg.evaluate(() => { const c = document.querySelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]'); if (c) { c.click(); return true; } return false; });
+  await pg.waitForTimeout(fait ? 1400 : 200);
+  return fait;
+}
+
+(async () => {
+  await new Promise((r) => P.srv.listen(P.PORT, r));
+  const nav = await lancer(pw, { executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage', '--renderer-process-limit=1', '--disable-features=site-per-process'] });
+  const defauts = []; let juges = 0;
+  const dire = (ok, l) => console.log(`${ok ? '✅' : '❌'} ${l}`);
+  try {
+    for (const vue of VUES) {
+      const [Ws, theme] = vue.split('-'); const W = Number(Ws); const sombre = theme !== 'clair'; const tel = W < 600;
+      for (const onglet of ONGLETS) {
+        // un contexte NEUF par écran : rien en cache, la lecture tenue est la première
+        const contexte = tel ? { userAgent: IPHONE.userAgent, deviceScaleFactor: SHOTS ? 3 : 2 } : null;
+        const o = await P.ouvrir(nav, { W, sombre, b: P.base(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: tel ? 2 : 1, contexte,
+          ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });   // le design de l'app (sans lui, _garde-reseau sert le DOM d'avant) ; l'aide « VRM sur ton écran d'accueil » déjà vue
+        if (!estWebkit && tel) { try { const s = await o.ctx.newCDPSession(o.pg); await s.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: HAUT, bottom: BAS, left: 0, right: 0 } }); } catch (e) { console.log('ℹ️ zone du haut non émulée : ' + e.message); } }
+        await o.pg.addInitScript(sonde);
+        // LA LECTURE TENUE : chaque lecture de app_data attend le feu vert
+        let lacher; const feu = new Promise((r) => { lacher = r; }); let tenues = 0;
+        await o.pg.route('**/rest/v1/app_data**', async (route) => { tenues++; await feu; return route.fallback(); });
+        await o.pg.goto(`${process.env.BANC_URL || `http://localhost:${P.PORT}`}/?tab=${URL_ONGLET[onglet]}`, { waitUntil: 'domcontentloaded' });
+        await o.pg.waitForSelector('.n-barre-titre, .n-onglets', { timeout: 25000 }).catch(() => {});
+        await o.pg.waitForTimeout(1500);
+        const avant = await o.pg.evaluate(rectsStables);
+        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-${vue}-attente.png`) }).catch(() => {}); }
+        lacher();
+        await P.pret(o.pg); await o.pg.waitForTimeout(900);
+        if (onglet === 'retirer' && !(await allerRetirer(o.pg))) { dire(false, `${onglet} · ${vue} · la tuile « À retirer » est introuvable`); defauts.push({ onglet, vue, quoi: 'retirer' }); }
+        const apres = await o.pg.evaluate(rectsStables);
+        const charge = await o.pg.evaluate(() => { const S = window.__v3 || {}; S.fini = true; return { cls: S.cls || 0, mesure: !!S.mesure, sources: S.sources || [], sauts: S.sauts || [] }; });
+        const bouge = [];
+        for (const k of Object.keys(avant)) { const a = avant[k], b = apres[k]; if (!b) { if (!/^rangee/.test(k)) bouge.push(`${k} disparu`); continue; } if (a.some((x, i) => Math.abs(x - b[i]) > 0.5)) bouge.push(`${k} [${a.join(',')}]→[${b.join(',')}]`); }
+        for (const k of Object.keys(apres)) if (!avant[k] && /^(barre|titre|onglets|icone)/.test(k)) bouge.push(`${k} absent pendant l'attente`);
+        if (onglet !== 'retirer') { if (charge.mesure && charge.cls > 0) bouge.push(`layout-shift ${charge.cls.toFixed(4)} (${charge.sources.slice(0, 3).join(' ; ')})`); if (!charge.mesure) for (const s of charge.sauts.slice(0, 3)) bouge.push('saut ' + s); }
+        if (!tenues) bouge.push('aucune lecture tenue (la base n’a pas été lue ?)');
+        if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-${vue}-haut.png`) }).catch(() => {});
+        // page défilée
+        await o.pg.evaluate(() => { const els = [document.scrollingElement, ...document.querySelectorAll('main, .vrm-main, .n-coque-ecran, .n-page')].filter(Boolean);
+          for (const e of els) if (e.scrollHeight > e.clientHeight + 200) e.scrollTop = 260; window.dispatchEvent(new Event('scroll')); });
+        await o.pg.waitForTimeout(700);
+        const r = await o.pg.evaluate(juger, { W, sombre, onglet });
+        if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-${vue}-defile.png`) }).catch(() => {});
+        juges++;
+        const lignes = [
+          ['V1 rien ne bouge au chargement', bouge],
+          ['V2 rien au-dessus de la barre', r.dessus.map((x) => `${x.quoi} à (${x.x},${x.y})`)],
+          ['V3 aucun débordement ni texte rogné', [...r.deborde.map((x) => `${x.quoi} +${x.de}px`), ...r.rogne.map((x) => `rogné ${x.quoi} +${x.de}px`)]],
+          ['V4 gouttière 16 px', r.gouttiere.map((x) => `${x.quoi} ${x.g}/${x.d}`)],
+          ['V5 cibles ≥ 44', r.cibles.map((x) => `${x.quoi} ${x.l}×${x.h}`)],
+          ['V6 aucune transformation laissée', r.transfo.map((x) => `${x.quoi} ${x.t}`)],
+          ['V7 l’actif plein d’encre', r.encre.map((x) => `${x.quoi} ${x.fond}`)],
+          ['V8 géométrie de la v3', r.geo],
+        ];
+        for (const [quoi, l] of lignes) {
+          const u = [...new Set(l)];
+          dire(!u.length, `${onglet} · ${vue} · ${quoi}${u.length ? ' — ' + u.slice(0, 5).join(' ; ') + (u.length > 5 ? ` (+${u.length - 5})` : '') : ''}`);
+          if (u.length) defauts.push({ onglet, vue, quoi, n: u.length });
+        }
+        if (!r.vus.pilules && onglet !== 'retirer') { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
+        if (o.erreurs.length) { dire(false, `${onglet} · ${vue} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`); defauts.push({ onglet, vue, quoi: 'erreurs' }); }
+        await o.ctx.close().catch(() => {});
+      }
+    }
+  } finally { await nav.close(); P.srv.close(); }
+  console.log(`\n${defauts.length ? '❌' : '✅'} onglets v3 : ${juges} écrans jugés, ${defauts.length} défaut(s)${estWebkit ? ' (WebKit, iPhone 13)' : ' (Chromium, iPhone 13 émulé, encoche 47/34)'}`);
+  process.exit(defauts.length || !juges ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
