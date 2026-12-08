@@ -1801,6 +1801,7 @@
     f6_e_envoye_h: { fr: 'Envoyé · {h}', en: 'Sent · {h}', es: 'Enviado · {h}', it: 'Inviato · {h}', de: 'Gesendet · {h}' },
     f6_v: { fr: 'version {v}', en: 'version {v}', es: 'versión {v}', it: 'versione {v}', de: 'Version {v}' },
     fa_l_deja: { fr: 'Déjà contacté', en: 'Already contacted', es: 'Ya contactado', it: 'Già contattato', de: 'Bereits kontaktiert' },
+    ann_sur: { fr: '{n} sur {m} montrées', en: '{n} of {m} shown', es: '{n} de {m} mostradas', it: '{n} su {m} mostrate', de: '{n} von {m} angezeigt' },
     v9_a_confirmer: { fr: 'à confirmer', en: 'to confirm', es: 'por confirmar', it: 'da confermare', de: 'zu bestätigen' },
     v9_a_confirmer_r: { fr: 'Liste lue il y a plus de 24 h : ouvre « Mes commandes »', en: 'List read over 24 h ago: open “My orders”', es: 'Lista leída hace más de 24 h: abre «Mis pedidos»', it: 'Elenco letto oltre 24 h fa: apri «I miei ordini»', de: 'Liste vor über 24 h gelesen: öffne „Meine Bestellungen“' },
     fa_reste_fin: { fr: '{n} restants · fin vers {h}', en: '{n} left · ends around {h}', es: '{n} restantes · fin hacia las {h}', it: '{n} rimanenti · fine verso le {h}', de: '{n} übrig · Ende gegen {h}' },

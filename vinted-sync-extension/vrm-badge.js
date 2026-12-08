@@ -5020,6 +5020,8 @@ function vrmVerifVisible(sel) {
     const q = annCherche.trim().toLowerCase();
     const toutes = Array.isArray(a.toutes) ? a.toutes : a.liste.map((x) => Object.assign({ statut: a.aConfirmer ? 'a_confirmer' : 'en_vente' }, x));
     const choisis = annStatuts || new Set(STATUTS5);
+    const tronque6 = Number(a.nTous) > toutes.length;
+    const nIci6 = (k) => toutes.filter((x) => (x.statut || 'a_confirmer') === k).length;
     const vus = trier5(toutes.filter((x) => choisis.has(x.statut || 'a_confirmer') && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)), annTri);
     for (const id of [...annSel]) if (!toutes.some((x) => x.id === id)) annSel.delete(id);
     const nSel = [...annSel].length;
@@ -5034,7 +5036,10 @@ function vrmVerifVisible(sel) {
     // Vestiaire : tant que le geste n'est pas appris, « Supprimer » est éteint et le geste à faire UNE fois est dit.
     const vcPasAppris = site === 'vestiaire' && vcSuppr6 && !vcApprisOk ? `<p class="note5" data-vc-suppr-pas-appris>${esc(TU('a_vc_suppr_pas_appris'))}</p>` : '';
     // 5.571 : « Fermée » (5.564) comme « À confirmer » : montrée seulement quand une annonce l'est (jamais un « 0 » inutile).
-    const statutMenu = `<details class="cols5 statut6" data-ann-statut-menu${annStatutOuvert ? ' open' : ''}><summary>${esc(TU('a_statut'))}${annStatuts ? ` · ${annStatuts.size}` : ''}</summary><div class="cols5-l">${STATUTS5.filter((k) => (k !== 'a_confirmer' && k !== 'ferme') || (st && st[k])).map((k) => `<label><input type="checkbox" data-ann-statut="${k}"${choisis.has(k) ? ' checked' : ''}> <span>${esc(TU(k === 'a_confirmer' ? 's_pas_revues' : 's_' + k))}</span><b>${st ? Number(st[k] || 0).toLocaleString('fr-FR') : '—'}</b></label>`).join('')}</div></details>`;
+    const statutMenu = `<details class="cols5 statut6" data-ann-statut-menu${annStatutOuvert ? ' open' : ''}><summary>${esc(TU('a_statut'))}${annStatuts ? ` · ${annStatuts.size}` : ''}</summary><div class="cols5-l">${STATUTS5.filter((k) => (k !== 'a_confirmer' && k !== 'ferme') || (st && st[k])).map((k) => `<label><input type="checkbox" data-ann-statut="${k}"${choisis.has(k) ? ' checked' : ''}> <span>${esc(TU(k === 'a_confirmer' ? 's_pas_revues' : 's_' + k))}</span><b data-ann-statut-n="${k}">${st ? (tronque6 && nIci6(k) !== Number(st[k] || 0) ? `${nIci6(k).toLocaleString('fr-FR')} / ${Number(st[k] || 0).toLocaleString('fr-FR')}` : Number(st[k] || 0).toLocaleString('fr-FR')) : '—'}</b></label>`).join('')}</div></details>`
+      // ⚠️ 5.583 (revue du panneau, défaut 6) : au-delà de 300 annonces, les lignes montrées ne sont pas toutes : « 300 sur 400 » est DIT
+      //    (et chaque compteur « n / total »), « Tout sélectionner » ne choisit que celles qui sont montrées.
+      + (tronque6 ? `<p class="note5" data-ann-sur="${toutes.length}" data-ann-tous="${Number(a.nTous)}">${esc(TU('ann_sur', { n: toutes.length.toLocaleString('fr-FR'), m: Number(a.nTous).toLocaleString('fr-FR') }))}</p>` : '');
     const outils = `<div class="barre5 barre6">${actions}<input type="search" class="cherche5" data-ann-cherche placeholder="${esc(TU('a_chercher'))}" aria-label="${esc(TU('a_chercher'))}" value="${esc(annCherche)}">${statutMenu}</div>`
       + (st ? '' : `<div class="val gris" data-statuts-pas-su>${esc(TU('a_statuts_pas_su'))}</div>`) + noteRevue5(a);
     const ligneN = `<div class="n6"><span data-ann-n="${vus.length}">${esc(TU('a_n_articles', { n: vus.length }))}</span><span class="n6-d"><span class="vu-seg vue5" role="group" aria-label="${esc(TU('a_vue'))}"><button type="button" data-ann-vue="liste" aria-pressed="${annVue === 'liste'}" aria-label="${esc(TU('a_liste'))}">☰</button><button type="button" data-ann-vue="grille" aria-pressed="${annVue === 'grille'}" aria-label="${esc(TU('a_grille'))}">▦</button></span>`
@@ -5197,9 +5202,9 @@ function vrmVerifVisible(sel) {
   // 5.545 : « à vérifier » (date limite passée, aucune preuve) reste dans les filtres « à expédier » — jamais caché ;
   //    « livrée » (prouvée par le transporteur) est rangée avec les terminées.
   const aEnvoyer9 = (x) => x.etat === 'a_expedier' || x.etat === 'a_verifier';
-  const filtreV9 = (x, k) => (k === 'tous' ? true : k === 'sans_bord' ? aEnvoyer9(x) && x.bordereau !== true : k === 'bord_pret' ? aEnvoyer9(x) && x.bordereau === true : k === 'en_route' ? x.etat === 'en_route' : k === 'terminees' ? x.etat === 'finalisee' || x.etat === 'annulee' || x.etat === 'livree' : true);
+  const filtreV9 = (x, k) => (k === 'tous' ? true : k === 'sans_bord' ? aEnvoyer9(x) && x.bordereau !== true && !x.depose : k === 'bord_pret' ? aEnvoyer9(x) && x.bordereau === true && !x.depose : k === 'en_route' ? x.etat === 'en_route' : k === 'terminees' ? x.etat === 'finalisee' || x.etat === 'annulee' || x.etat === 'livree' : true);
   // « Commander le bordereau » : Vinted, à expédier, sans bordereau rangé (jamais un autre site : eBay, §2.8).
-  const commandable = (x) => !!(x && listes && listes.plateforme === 'vinted' && x.etat === 'a_expedier' && x.bordereau === false && /^\d{1,20}$/.test(String(x.tx || '')));
+  const commandable = (x) => !!(x && listes && listes.plateforme === 'vinted' && x.etat === 'a_expedier' && !x.depose && x.bordereau === false && /^\d{1,20}$/.test(String(x.tx || '')));
   function selVentes() { const l = (listes && listes.ventes && listes.ventes.liste) || []; return l.filter((x) => venSel.has(String(x.tx))); }
   function copierTexte(t) {
     const repli = () => { try { const z = document.createElement('textarea'); z.value = t; z.setAttribute('readonly', ''); z.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(z); z.select(); const ok = document.execCommand('copy'); z.remove(); return ok; } catch (_) { return false; } };
@@ -6811,6 +6816,9 @@ function vrmVerifVisible(sel) {
   // L'heure de la dernière lecture de CE que la page montre (jamais une heure inventée ; « — » sinon).
   function luDeLaPage(e) {
     const l = listes || {};
+    // ⚠️ 5.583 (revue du panneau, défaut 4) : l'Accueil montre les annonces, les ventes ET les messages ⇒ la PLUS ANCIENNE de leurs
+    //    lectures (jamais « mis à jour à l'instant » parce que le panneau vient de se recharger : `listesAt` n'est pas une lecture).
+    if (ongletListe === 'accueil' || !ongletListe) { const lus = [l.annonces && l.annonces.lu, l.ventes && l.ventes.lu, l.messages && l.messages.lu].map(Number).filter((x) => x > 0); return lus.length ? Math.min(...lus) : 0; }
     const pick = ongletListe === 'annonces' ? l.annonces && l.annonces.lu : ongletListe === 'ventes' ? l.ventes && l.ventes.lu : ongletListe === 'messages' ? l.messages && l.messages.lu : null;
     return Number(pick) || Number(listesAt) || Number(e && e.flux && e.flux.okAt) || 0;
   }
@@ -7063,7 +7071,8 @@ function vrmVerifVisible(sel) {
     const ventesJour = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => Number(x.date) >= auj.getTime() && x.etat !== 'annulee').length : null;
     const aExpedier = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => x.etat === 'a_expedier' && !x.depose).length : null;
     const nonLus = l.messages && Array.isArray(l.messages.liste) ? l.messages.liste.filter((x) => x.nonlu).length : (l.messages && l.messages.nonlusSite != null ? l.messages.nonlusSite : null);
-    const enVente = l.annonces && l.annonces.statuts ? l.annonces.statuts.en_vente : (l.annonces ? l.annonces.total : null);
+    // ⚠️ 5.583 (revue du panneau, défaut 4) : un dressing lu il y a plus de 24 h (`aConfirmer`) ne dit PAS « 0 en vente » : « — ».
+    const enVente = l.annonces && l.annonces.aConfirmer ? null : l.annonces && l.annonces.statuts ? l.annonces.statuts.en_vente : (l.annonces ? l.annonces.total : null);
     const j = e && e.plateforme === 'vinted' ? site.jauge : null;
     const tuile = (k, n, page, ton) => `<button type="button" class="tu6" data-onglet-b="${page}" data-accueil="${k}"${ton ? ` data-ton="${ton}"` : ''}><span>${esc(TU(k))}</span><b>${n == null ? '—' : Number(n).toLocaleString('fr-FR')}</b></button>`;
     // 5.473 : deux freins de Vinted dans la même minute (la pause et la prudence de 24 h qu'un MÊME refus pose) = UN événement.
@@ -7186,7 +7195,7 @@ function vrmVerifVisible(sel) {
     brancherImpression(racine);
     try { brancherGestes6(racine); } catch (_) {}
     racine.querySelectorAll('[data-onglet-b]').forEach((b) => b.addEventListener('click', () => {
-      ongletListe = b.getAttribute('data-onglet-b'); vxPlus = false; ranger({ vrmCarteOnglet: ongletListe });
+      ongletListe = b.getAttribute('data-onglet-b'); vxPlus = false; if (!impEnVol) impEtat = null; ranger({ vrmCarteOnglet: ongletListe });   // 5.583 (revue, défaut 9) : la ligne d'état d'impression ne survit pas à un changement de page
       if (ongletListe !== 'favoris' || grand6()) chargerListes(false);
       if (LISTES) rendreListesSeules(); else rendre();
     }));
