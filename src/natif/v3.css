@@ -84,7 +84,9 @@
   color: var(--n-v3-pilule-texte) !important; font: 400 13px/16px var(--n-police) !important; letter-spacing: -.1px !important; white-space: nowrap !important;
   cursor: pointer !important; transform: none !important; -webkit-tap-highlight-color: transparent !important; touch-action: manipulation !important; }
 :root body .n-v3-pilule::after ,
-:root body .n-contour::after { content: none !important; }   /* (8 déc., CI) 44 au doigt MESURÉS sur le bouton : 6 px transparents dessus et dessous, les 32 dessinés au milieu */
+:root body .n-contour::after { content: none !important; }   /* (8 déc., revue de la maquette) le plein de l'actif est PEINT dans les 32 du milieu (`background-clip` APRÈS le raccourci `background`,
+   qui le remettait à border-box : la pilule blanche débordait de la capsule de 2 px en haut et en bas). */
+/* (8 déc., CI) 44 au doigt MESURÉS sur le bouton : 6 px transparents dessus et dessous, les 32 dessinés au milieu */
 :root body .n-v3-pilule.n-v3-rond { width: 44px !important; padding: 0 !important; margin: -6px !important; border-width: 6px !important; }
 :root body .n-v3-pilule.is-actif,
 :root body .n-contour.is-actif, :root body .n-v3-pilule[aria-pressed="true"] , :root body .n-contour[aria-pressed="true"] {
@@ -170,7 +172,7 @@
   color: var(--n-v3-gris-2) !important; font: 400 13px/16px var(--n-police) !important; letter-spacing: -.1px !important; white-space: nowrap !important; transform: none !important; }
 /* (8 déc., CI) 44 au doigt MESURÉS sur le bouton : 6 px transparents dessus et dessous, le plein peint dans les 32 du milieu */
 :root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix::after { content: none !important; }
-:root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+:root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix[aria-checked="true"] { background: var(--n-v3-actif) !important; background-clip: padding-box !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
 :root body .n-segmente.vrm-cp-regles[data-v3-forme="capsule"] { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; height: auto !important; min-height: 0 !important; row-gap: 3px !important; border-radius: 22px !important; }   /* (8 déc., CI) la règle du prix mini : 5 cases sur deux lignes, dans leur boîte */
 :root body .n-segmente.vrm-cp-regles[data-v3-forme="capsule"] > .n-segmente-choix { margin: 0 !important; border-width: 0 !important; height: 44px !important; min-height: 44px !important; }
 :root body .n-segmente[data-v3-forme] > .n-segmente-choix :is(.n-segmente-libelle, .n-segmente-n) { color: inherit !important; }   /* (8 déc., CI) l'actif : son texte, jamais l'encre d'un autre calque (1,01:1) */
@@ -605,3 +607,5 @@
   :root body .vrm-main [data-argent-vue][data-arg-q-v3="attends"] #compta-detail { display: none !important; }
 }
 }
+/* (8 déc., maquette v3) Ventes : la puce de la limite la plus proche, à droite de la ligne du héros (« dans 6 h »). */
+:root body .n-v3-puce-dl { flex: none !important; padding: 4px 10px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; font: 600 13px/16px var(--n-police) !important; color: var(--n-v3-encre) !important; }

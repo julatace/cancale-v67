@@ -48,4 +48,5 @@ export default {
   "av3.ar.pourquoi": "Stornierte Käufe und nicht abgeholte Pakete, zurück beim Verkäufer. Vinted erstattet eine stornierte Bestellung; ein zurückgeschicktes Paket wird nach seiner Rückkehr erstattet (E-Mail „… wurde erstattet“).",
   "av3.ar.manque": "Die Summe zählt, was gelesen ist: {manque}.",
   "av3.ar.passu": "Erstattungen noch nicht gelesen: der Betrag ist unbekannt.",
+  "v3.ventes.prochaine": "Nächste Frist"
 };

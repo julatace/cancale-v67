@@ -48,4 +48,5 @@ export default {
   "av3.ar.pourquoi": "Las compras anuladas y los paquetes no recogidos, devueltos al vendedor. Vinted reembolsa un pedido anulado; un paquete devuelto se reembolsa a su vuelta (e-mail «… ha sido reembolsado»).",
   "av3.ar.manque": "El total cuenta lo leído: {manque}.",
   "av3.ar.passu": "Reembolsos aún no leídos: el importe no se sabe.",
+  "v3.ventes.prochaine": "Próximo plazo"
 };

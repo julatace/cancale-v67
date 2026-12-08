@@ -125,7 +125,7 @@ function SixMois({ barres, quoi, valeurAffichee, montant, neuf, moisAffiche = nu
 }
 
 // Le grand chiffre d'une question : « au moins » posé devant un minimum, « — » + la raison quand on ne sait pas.
-function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, onClick = null, nomTouche = '', compte = '' }) {
+function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, onClick = null, nomTouche = '', compte = '', sansChevron = false }) {
   // (5 déc., lot animations) Le chiffre COMPTE de sa vraie valeur précédente (même `compte`, cette session) vers la nouvelle,
   // 320 ms ; « pas su » (`null`) n'est jamais compté. Les data-* gardent la VRAIE valeur (`valeur`), jamais l'intermédiaire.
   const vue = useValeurQuiCompte(compte ? 'arg:' + compte : '', valeur);
@@ -133,7 +133,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
   const corps = (<>
     {partiel && valeur != null ? <span className="n-arg-recu-moins">{tr('journee.moins')}</span> : null}
     <span className="n-arg-recu-n" {...attrsAttente(attenteDe(null, n != null || !!texte, raison), 'valeur')}>{n == null ? (texte || TIRET) : milliers(n)}</span>{u ? <span className="n-arg-recu-u">{u}</span> : null}
-    {onClick ? <span className="n-arg-l-chev n-arg-grand-chev" aria-hidden="true"/> : null}
+    {onClick && !sansChevron ? <span className="n-arg-l-chev n-arg-grand-chev" aria-hidden="true"/> : null}
   </>);
   const props = { 'data-arg-montant': '', 'data-arg-grand': '', 'data-n-vide': n == null && !texte ? '1' : undefined, 'data-arg-grand-v': cents(valeur), 'data-arg-grand-partiel': partiel && valeur != null ? '1' : undefined, ...(attrs || {}) };
   // Toucher le grand chiffre ouvre SON détail (l'écran « Argent à venir », le bénéfice ligne par ligne) — comme la rangée d'hier.
@@ -385,7 +385,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
         <div className="n-arg-recu">
           {tete('attends')}
           <div className="n-arg-recu-ligne">
-            <Grand compte="avenir" valeur={aV} partiel={!!(A && A.auMoins)} montant={montant} raison={A ? A.sous : ''} onClick={A ? A.onClick : null} nomTouche={A && !A.pasSu ? `${A.l} : ${A.v}` : ''}
+            <Grand compte="avenir" valeur={aV} partiel={!!(A && A.auMoins)} montant={montant} raison={A ? A.sous : ''} onClick={A ? A.onClick : null} nomTouche={A && !A.pasSu ? `${A.l} : ${A.v}` : ''} sansChevron
               attrs={A ? { 'data-v2-argent-fait': 'attente', 'data-v2-argent-valeur': A.cents, 'data-v2-pas-su': A.pasSu ? '' : undefined, 'data-v2-argent-source': A.source || undefined } : null}/>
           </div>
           {A && A.pasSu ? <p className="n-arg-recu-note" data-arg-grand-note="">{A.sous || tr('v2.ar.pasSu')}</p> : null}

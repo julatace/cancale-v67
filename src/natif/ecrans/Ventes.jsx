@@ -699,7 +699,12 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               : !E.rangs.length ? <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')}/>
               : <>
                 {nPresses || boutonImprimer ? <HerosV3 className="n-vn-v3-carte" attrs={{ 'data-vn-v3-carte': '' }}>
-                  {nPresses ? <div className="n-v3-dl"><span><b>{nPresses.toLocaleString()}</b> {tr('v3.ventes.avantDemain')}</span></div> : null}
+                  {/* (8 déc., maquette v3) la ligne du haut est TOUJOURS là : « N avant demain » quand ça presse, sinon « Prochaine limite » ;
+                      à droite, la puce de la limite la plus proche (« dans 2 j », ou sa date) — la même échéance que les rangées. */}
+                  {(() => { const e1 = [...liste].map((r) => r.echeance).filter((e) => e && e.code === 'date').sort((x, y) => (rangLimite(x) - rangLimite(y)) || ((x.dans ?? 99) - (y.dans ?? 99)))[0] || null;
+                    const puce = e1 ? (e1.dans ? tr('vv.ech.dans', { n: e1.dans }) : e1.texte) : '';
+                    return <div className="n-v3-dl" data-vn-v3-dl={nPresses ? 'presses' : 'prochaine'}><span>{nPresses ? <><b>{nPresses.toLocaleString()}</b> {tr('v3.ventes.avantDemain')}</> : tr('v3.ventes.prochaine')}</span>
+                      {puce ? <span className="n-v3-puce-dl">{puce}</span> : null}</div>; })()}
                   {boutonImprimer ? <div className="n-vn-v3-imprimer">{boutonImprimer}</div> : null}
                 </HerosV3> : null}
                 <ListeGroupee attrs={{ 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
@@ -723,7 +728,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {(accesVu || (surEnvoyer && nSansP > 0)) ? <ListeGroupee plate attrs={{ 'data-vn-raccourcis': '' }}>
             {accesVu ? <LigneListe icone={<IconeV3 nom="coche"/>} titre={tr('vn.acces.titre')} valeur={String(nAccesV3)} fin="chevron" onClick={() => setFeuilleAvant(true)}
               attrs={{ 'data-vn-acces': '', 'data-vn-acces-ouvrir': '', 'data-vn-acces-n': String(nAccesV3) }}/> : null}
-            {surEnvoyer && nSansP > 0 ? <LigneListe icone={<IconeV3 nom="imprimer"/>} titre={filtreSans ? tr('vt.sansTout') : tr('vt.sansCourt', { n: nSansP })} fin="chevron" onClick={() => setSeulSans(!filtreSans)}
+            {surEnvoyer && nSansP > 0 && (!accesVu || filtreSans) ? <LigneListe icone={<IconeV3 nom="imprimer"/>} titre={filtreSans ? tr('vt.sansTout') : tr('vt.sansCourt', { n: nSansP })} fin="chevron" onClick={() => setSeulSans(!filtreSans)}
               attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': filtreSans ? '1' : '0', 'aria-pressed': filtreSans ? 'true' : 'false' }}/> : null}
           </ListeGroupee> : null}
           {accesVu ? <Feuille ouverte={feuilleAvant} onFermer={() => setFeuilleAvant(false)} titre={tr('vn.acces.titre')} detente="pleine" attrs={{ 'data-vn-acces-feuille': '' }}>
@@ -740,6 +745,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         <Feuille ouverte={feuilleGestes} onFermer={() => setFeuilleGestes(false)} titre={tr('v2v.outils.titre')} detente="moitie" detentes={['moitie', 'pleine']}>
           <Groupe attrs={{ 'data-vn-v3-outils': '' }}>
             <Rangee icone={<Icon name="search" size={22}/>} titre={tr('v2v.rechercher')} fin="chevron" onClick={() => { setFeuilleGestes(false); setCherche(true); }} attrs={{ 'data-vn-v3-chercher': '' }}/>
+            {/* (8 déc., maquette v3) sous « À régler et retours », la maquette n'a qu'UNE rangée : « N sans bordereau » (le filtre) vit ici. */}
+            {surEnvoyer && nSansP > 0 && accesVu && !filtreSans ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('vt.sansCourt', { n: nSansP })} fin="chevron"
+              onClick={() => { setFeuilleGestes(false); setSeulSans(true); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '0', 'data-vn-sans-plus': '' }}/> : null}
           </Groupe>
           {barre ? <div className="n-vn-v3-barre" data-vn-v3-barre="">{barre}</div> : null}
           {corpsOutils}

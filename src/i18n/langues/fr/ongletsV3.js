@@ -48,4 +48,5 @@ export default {
   "av3.ar.pourquoi": "Les achats annulés et les colis pas retirés, repartis chez le vendeur. Vinted rembourse une commande annulée ; un colis reparti est remboursé à son retour (e-mail « … a été remboursée »).",
   "av3.ar.manque": "Le total compte ce qui est lu : {manque}.",
   "av3.ar.passu": "Remboursements pas encore lus : le montant n’est pas su.",
+  "v3.ventes.prochaine": "Prochaine limite"
 };
