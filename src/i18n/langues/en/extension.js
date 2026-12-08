@@ -159,7 +159,7 @@ export default {
   "ext.raison.site-ferme": "open {domaine} signed in as {compte}",
   "ext.raison.site-passu-ferme": "open {domaine} signed in as {compte}",
   "ext.bilan.groupe": "Added to VRM",
-  "ext.bilan.pied": "The last read of each source, as the extension wrote it.",
+  "ext.bilan.pied": "Last read of each source.",
   "ext.bilan.ligne": "{n} new · {m} updated",
   "ext.bilan.pasSu": "— ({raison})",
   "ext.bilan.anomalies": {"one": "{n} anomaly", "other": "{n} anomalies"},

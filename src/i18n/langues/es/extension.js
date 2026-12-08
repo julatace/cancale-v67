@@ -159,7 +159,7 @@ export default {
   "ext.raison.site-ferme": "abre {domaine} con la cuenta {compte}",
   "ext.raison.site-passu-ferme": "abre {domaine} con la cuenta {compte}",
   "ext.bilan.groupe": "Añadido a VRM",
-  "ext.bilan.pied": "La última lectura de cada fuente, tal como la escribió la extensión.",
+  "ext.bilan.pied": "Última lectura de cada fuente.",
   "ext.bilan.ligne": "{n} nuevos · {m} actualizados",
   "ext.bilan.pasSu": "— ({raison})",
   "ext.bilan.anomalies": {"one": "{n} anomalía", "other": "{n} anomalías"},

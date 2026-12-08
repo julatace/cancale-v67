@@ -159,7 +159,7 @@ export default {
   "ext.raison.site-ferme": "öffne {domaine}, angemeldet als {compte}",
   "ext.raison.site-passu-ferme": "öffne {domaine}, angemeldet als {compte}",
   "ext.bilan.groupe": "Zu VRM hinzugefügt",
-  "ext.bilan.pied": "Die letzte Abfrage jeder Quelle, so wie die Erweiterung sie geschrieben hat.",
+  "ext.bilan.pied": "Letzte Abfrage jeder Quelle.",
   "ext.bilan.ligne": "{n} neu · {m} aktualisiert",
   "ext.bilan.pasSu": "— ({raison})",
   "ext.bilan.anomalies": {"one": "{n} Auffälligkeit", "other": "{n} Auffälligkeiten"},

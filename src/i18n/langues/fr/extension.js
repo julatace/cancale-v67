@@ -160,7 +160,7 @@ export default {
   "ext.raison.site-ferme": "ouvre {domaine} connecté à {compte}",
   "ext.raison.site-passu-ferme": "ouvre {domaine} connecté à {compte}",
   "ext.bilan.groupe": "Ajouté à VRM",
-  "ext.bilan.pied": "La dernière lecture de chaque source, telle que l’extension l’a écrite.",
+  "ext.bilan.pied": "Dernière lecture de chaque source.",
   "ext.bilan.ligne": "{n} nouveaux · {m} mis à jour",
   "ext.bilan.pasSu": "— ({raison})",
   "ext.bilan.anomalies": {"one": "{n} anomalie", "other": "{n} anomalies"},

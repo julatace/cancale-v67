@@ -40,6 +40,13 @@
   contours + 2 « écarté », compteur à 10, carte (2 anomalies), « Voir dans VRM » → Achats, croix ≥ 44 px, mouvement réduit,
   passe identique sans carte, panneau. Captures 390 et 1512 ; `BILAN_VIDEO=1` : vidéo 10 s (1512, échelle 2) et GIF.
 
+- `scripts/bancs/bilan-lecture-app.cjs` (vrai `dist/`, faux Supabase du banc) : Réglages → Extension, groupe « Ajouté à VRM »
+  à 390 et 1512, clair et sombre (2 rangées, anomalies comptées, « pas su » jamais 0, aucune phrase de plus de 8 mots, aucun
+  orange), puis la cible de « Voir dans VRM » (Achats). Captures prises sur un build qui contient #1863 (dessin v3 des onglets).
+  Mutations `groupe-absent`, `pied-long`, `passu-zero` rouges.
+- Dessin v3 (règle de Julien du 8 déc. : rien de l'ancien dessin) : carte ardoise, aucun orange, « Voir dans VRM » = icône + verbe,
+  croix 44 px, pied du groupe en 5 mots.
+
 ## Pas fait
 - « Le compte de Kops diffère du compteur de la page » : aucun compteur de la page de l'outil n'a été mesuré ; pas lu, pas
   deviné.
