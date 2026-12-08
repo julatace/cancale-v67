@@ -81,6 +81,19 @@ const attendre = async (pg, f) => {
   await pg.waitForSelector(f.sel, { timeout: 8000 }).catch(() => {});
   await pg.waitForFunction((sel) => { const t = [...document.querySelectorAll(sel)]; const F = t[t.length - 1]; return !!F && (!F.getAnimations || F.getAnimations().every((a) => a.playState !== 'running')); }, f.sel, { timeout: 4000, polling: 50 }).catch(() => {});
   await pg.waitForTimeout(450);   // la transition CSS de la Feuille native (getAnimations la compte aussi) et un rendu
+  // (8 déc., CI chargée : 3 bancs à la fois) une entrée ralentie (une transition pas encore partie au premier regard, une
+  // image sur deux sautée) a été jugée en plein vol (translateY 16 px, 62 px). On attend que la feuille soit IMMOBILE :
+  // aucune animation en cours ET la même forme calculée à 300 ms d'écart, 8 s au plus. Une forme restée de travers mais
+  // immobile (le défaut cherché) est jugée telle quelle : F1 reste rouge.
+  const forme = () => pg.evaluate((sel) => { const t = [...document.querySelectorAll(sel)]; const F = t[t.length - 1]; if (!F) return null; const s = getComputedStyle(F); const court = !F.getAnimations || F.getAnimations({ subtree: false }).some((a) => a.playState === 'running'); return `${s.transform}|${s.opacity}|${court}`; }, f.sel).catch(() => null);
+  const fin = Date.now() + 8000;
+  let a = await forme();
+  while (Date.now() < fin) {
+    await pg.waitForTimeout(300);
+    const b = await forme();
+    if (b === a && b && !b.endsWith('|true')) break;
+    a = b;
+  }
 };
 // Une capture ratée (le navigateur du banc qui tombe sous la charge) est DITE, jamais un arrêt du banc.
 const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); try { await pg.screenshot({ path: path.join(SHOTS, `${nom}.png`) }); } catch (e) { console.log(`⚠️ capture ${nom} ratée : ${String(e.message || e).split('\n')[0].slice(0, 120)}`); } };
@@ -117,13 +130,14 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
     const x = Math.max(0, Math.min(a.right, c.right) - Math.max(a.left, c.left)), y = Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top));
     chevauche = x * y > 1 ? `${Math.round(x)}×${Math.round(y)} px` : '';
   }
-  return { W, classe: String(F.className || ''), fs: F.classList.contains('vrm-fs'), transform: s.transform, clip: s.clipPath, masque: s.maskImage || s.webkitMaskImage || 'none',
+  const couche = F.closest('[data-n-etat]');
+  return { W, etat: couche ? couche.getAttribute('data-n-etat') : '', enLigne: F.style.transform || '', anims: F.getAnimations ? F.getAnimations().map((a) => `${a.constructor.name}:${a.playState}:${a.transitionProperty || a.animationName || ''}`).join(',') : '', classe: String(F.className || ''), fs: F.classList.contains('vrm-fs'), transform: s.transform, clip: s.clipPath, masque: s.maskImage || s.webkitMaskImage || 'none',
     display: s.display, dir: s.flexDirection, largeur: Math.round(r.width), gauche: Math.round(r.left), droite: Math.round(r.right), rayons, dehors, debord, chevauche, titre: titre ? titre.textContent.trim() : '' };
 }, sel);
 
 const juger = (m, T, quoi) => {
   if (!m) { dit(false, `${T} ${quoi} : la feuille s'ouvre`); return; }
-  dit(m.transform === 'none' && m.clip === 'none' && (!m.masque || m.masque === 'none'), `F1 ${T} ${quoi} : au repos, ni transformée, ni rognée (transform ${m.transform}, clip-path ${m.clip})`, JSON.stringify({ t: m.transform, c: m.clip, m: m.masque }));
+  dit(m.transform === 'none' && m.clip === 'none' && (!m.masque || m.masque === 'none'), `F1 ${T} ${quoi} : au repos, ni transformée, ni rognée (transform ${m.transform}, clip-path ${m.clip})`, JSON.stringify({ t: m.transform, c: m.clip, m: m.masque, etat: m.etat, enLigne: m.enLigne, anims: m.anims }));
   const px = m.rayons.map((x) => (/%/.test(x) ? Infinity : Math.max(...x.split(' ').map(parseFloat))));
   const basNul = !(m.fs && m.W < 768) || (px[2] === 0 && px[3] === 0);
   dit(px.every((v) => v <= 40) && basNul, `F2 ${T} ${quoi} : coins normaux${m.fs && m.W < 768 ? ', ceux du bas à 0' : ''} (${m.rayons.join(' / ')})`, m.rayons.join(' / '));

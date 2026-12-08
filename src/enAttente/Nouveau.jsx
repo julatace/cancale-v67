@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { Feuille } from '../natif/Feuille.jsx';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
-import { focusables, mouvementReduit, portailNatif, useDernier } from '../natif/outils.js';
+import { focusables, mouvementReduit, portailNatif, useDernier, useEntree } from '../natif/outils.js';
 import { signalerNouveau } from './preparer.js';
 import { Groupe } from '../natif/Groupe.jsx';
 import { Rangee } from '../natif/Rangee.jsx';
@@ -56,13 +56,13 @@ function IleNouveau({ ouverte, onFermer, actions, nAttente, onEnAttente, choisir
   React.useEffect(() => {
     if (ouverte) {
       setGeo(geometrie()); setMonte(true); setEtat('entree');
-      const r = requestAnimationFrame(() => requestAnimationFrame(() => setEtat('ouverte')));
-      return () => cancelAnimationFrame(r);
+      return undefined;
     }
     setEtat('sortie');
     const t = setTimeout(() => setMonte(false), mouvementReduit() ? 0 : DUREE_SORTIE_ILE);
     return () => clearTimeout(t);
   }, [ouverte]);
+  useEntree(ouverte, { etat, setEtat });   // (8 déc.) l'entrée jamais à mi-chemin (src/natif/outils.js)
   // La barre bouge (rotation, clavier) : l'île suit.
   React.useEffect(() => {
     if (!monte) return undefined;
