@@ -249,10 +249,12 @@ async function chargeTenue(b, port, base, { W, clair }) {
     await pg.waitForSelector('[data-stock-fsc-sites], [data-stock-passu]', { timeout: 20000 }).catch(() => {});
     await pg.waitForTimeout(2500);
     const apres = await rects(pg); const bd1 = await barreD();
+    if (SHOT) await pg.screenshot({ path: path.join(SHOT, `c9-${W}-${clair ? 'clair' : 'sombre'}.png`) }).catch(() => {});
+    const audessus = await pg.evaluate(() => { const a = document.querySelector('.vrm-main .vrm-attente'); if (!a) return null; const out = []; let x = a; while (x && x.previousElementSibling == null && x.parentElement) x = x.parentElement; const sib = []; for (let y = a.previousElementSibling; y; y = y.previousElementSibling) sib.push((y.className || y.localName).toString().slice(0, 60) + ':' + Math.round(y.getBoundingClientRect().height)); return sib.slice(0, 6); });
     const etatL = await pg.evaluate(() => ({ sites: !!document.querySelector('[data-stock-fsc-sites]'), passu: !!document.querySelector('[data-stock-passu]'), attente: !!document.querySelector('[data-stock-fsc-attente]'), act: [...document.querySelectorAll('[data-stock-actuelles]')].map((e) => e.getAttribute('data-stock-actuelles')).join(','), paires: (document.querySelector('[data-s4-tuile="paires"]') || { getAttribute: () => null }).getAttribute('data-s4-n') }));
     const bouges = avant.filter((a) => { const x = apres.find((y) => y[0] === a[0]); return !x || x.slice(1).some((v, k) => Math.abs(v - a[k + 1]) > 1); });
     const cls = await pg.evaluate(() => ({ v: window.__s4.shifts.filter((x) => window.__s4.t0Stock != null && x.t >= window.__s4.t0Stock).reduce((s, x) => s + x.v, 0), src: window.__s4.shifts.filter((x) => window.__s4.t0Stock != null && x.t >= window.__s4.t0Stock).slice(0, 4), t0Stock: Math.round(window.__s4.t0Stock || 0) }));
-    return { avant: avant.length, apres: apres.length, tenues: n0, bouges: bouges.slice(0, 4).map((a) => [a, apres.find((y) => y[0] === a[0]) || null]), cls, errs: r.errs, etatL, fscAvant, barre: bd0 === bd1 ? undefined : [bd0, bd1] };
+    return { avant: avant.length, apres: apres.length, tenues: n0, bouges: bouges.slice(0, 4).map((a) => [a, apres.find((y) => y[0] === a[0]) || null]), cls, errs: r.errs, etatL, fscAvant, audessus, barre: bd0 === bd1 ? undefined : [bd0, bd1] };
   } finally { await r.ctx.close().catch(() => {}); }
 }
 
@@ -309,7 +311,7 @@ async function defiler(pg, tel) {
         const T = `${N} paires · ${W} ${clair ? 'clair' : 'sombre'}`;
         if (!REPRO || process.env.C9) {
           const c9 = await chargeTenue(b, port, base, { W, clair }).catch((e) => ({ err: String(e && e.message || e).split('\n')[0] }));
-          dit(!c9.err && c9.tenues > 0 && c9.avant > 3 && c9.bouges.length === 0 && c9.cls.v === 0, `${T} : C9 — au chargement (base tenue puis lâchée) : aucun bloc ne bouge, somme des décalages = 0`, JSON.stringify(c9.err ? c9 : { tenues: c9.tenues, blocs: c9.avant + '→' + c9.apres, bouges: c9.bouges, cls: +c9.cls.v.toFixed(5), src: c9.cls.v ? c9.cls.src : undefined, t0Stock: c9.cls.t0Stock, etatL: c9.etatL, fscAvant: c9.fscAvant }));
+          dit(!c9.err && c9.tenues > 0 && c9.avant > 3 && c9.bouges.length === 0 && c9.cls.v === 0, `${T} : C9 — au chargement (base tenue puis lâchée) : aucun bloc ne bouge, somme des décalages = 0`, JSON.stringify(c9.err ? c9 : { tenues: c9.tenues, blocs: c9.avant + '→' + c9.apres, bouges: c9.bouges, cls: +c9.cls.v.toFixed(5), src: c9.cls.v ? c9.cls.src : undefined, t0Stock: c9.cls.t0Stock, etatL: c9.etatL, fscAvant: c9.fscAvant, audessus: c9.audessus }));
         }
         const r = await ouvrir(b, port, base, { W, clair }); const pg = r.pg;
         try {
