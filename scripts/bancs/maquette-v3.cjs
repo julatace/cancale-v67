@@ -39,6 +39,53 @@ const MAQUETTE = {
     tuiles: [['En attente'], ['Disponible'], ['Vendu'], ['Ventes'], ['Brut'], ['Net']],
     photos: [0, 4],
   },
+  // Annonces : plateformes (Toutes · Vinted · Leboncoin · …) · états (En ligne · À publier · Dorment · Republier · …) · une ligne
+  // d'alerte (0-1) · par compte : tri « Récentes » + filtre, les rangées · « Régler » (0-1).
+  annonces: {
+    titres: [['Annonces'], ['.+', 0, 20]],
+    // (la bande des plateformes finit sur le rond des comptes, la bande des états sur « Actions », coupés au bord dans la maquette)
+    boutons: [...TETE, MENU, ['Toutes.*'], ['.*Vinted.*'], ['.*Leboncoin.*', 0, 1], ['.*(eBay|Vestiaire).*', 0, 2], ['Comptes.*', 0, 1],
+      ['En ligne.*'], ['À publier.*'], ['Dorment.*'], ['Republier.*'], ['Actions', 0, 1],
+      ['.*(attente|bloqué|vérifier|Voir).*', 0, 1],
+      // par compte : l'en-tête (« pseudo · N ») puis ses rangées (titre · N° · prix) — aucun « ⋯ » sur la rangée
+      ['(Plus )?[Rr]écentes.*|Trier.*'], ['Filtr.*'], ['.+ · # · .*annonces.*|.+€.*', 0, 400], ['Régler.*', 0, 1], ...BARRE],
+    tuiles: [],
+    photos: [0, 400],
+  },
+  // Ventes : ligne de fraîcheur (0-1) · À envoyer · En route · Toutes · Annulées · la carte « N avant demain » + Imprimer · rangées ·
+  // « À régler et retours ».
+  ventes: {
+    titres: [['Ventes'], ['.+', 0, 20]],
+    boutons: [...TETE, MENU, ['.*(relues?|Pourquoi).*', 0, 1], ['À envoyer.*'], ['En route.*'], ['Toutes.*'], ['Annul.*'],
+      ['Imprimer.*', 0, 1], ['.+#.*', 0, 400], ['À régler et retours.*'], ...BARRE],
+    tuiles: [],
+    photos: [0, 400],
+  },
+  // Achats : plateformes · trois cases En route / À retirer / Arrivés · Action · Récents · filtre · « … » · rangées ·
+  // Relier achats et ventes · Points relais.
+  achats: {
+    titres: [['Achats'], ['.+', 0, 20]],
+    boutons: [...TETE, MENU, ['Toutes.*'], ['.*Vinted.*'], ['.*Leboncoin.*', 0, 1], ['.*(eBay|Vestiaire).*', 0, 2],
+      ['Action.*'], ['Récents.*'], ['Filtr.*'], ['(Plus|Autres).*'], ['.+#.*', 0, 400], ['Relier achats et ventes.*'], ['Points relais.*'], ...BARRE],
+    tuiles: [['En route'], ['À retirer'], ['Arrivés']],
+    photos: [0, 400],
+  },
+  // À retirer : alerte « N colis à vérifier » (0-1) · par point : la carte du code (QR + code + ✓) · Scanner un code · Ajouter un QR.
+  retirer: {
+    titres: [['À retirer'], ['.+', 0, 40]],
+    boutons: [...TETE, MENU, ['.*vérifier.*', 0, 1], ['.*(Retiré|retiré).*', 0, 200], ['Scanner un code'], ['Ajouter un QR'], ...BARRE],
+    tuiles: [],
+    photos: [0, 0],
+  },
+  // Argent : Vendu · Gagné · À déclarer · À venir · « Combien j'attends » · En route / Livrée · À revenir · Disponible · Comptes ·
+  // Gains et versements.
+  argent: {
+    titres: [['Argent'], ['.+', 0, 6]],
+    boutons: [...TETE, MENU, ['Vendu'], ['Gagné'], ['À déclarer'], ['À venir'], ['À revenir.*'], ['Disponible.*'], ['Comptes.*'],
+      ['Gains et versements.*'], ...BARRE],
+    tuiles: [['Combien j.attends', 0, 1], ['En route'], ['Livrée']],
+    photos: [0, 0],
+  },
 };
 
 function inventaire() {
@@ -101,6 +148,10 @@ function ouCaDiverge(liste, cases) {
         const sel = '[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]';
         await o.pg.waitForSelector(sel, { timeout: 8000 }).catch(() => {});
         await o.pg.evaluate((s) => { const c = document.querySelector(s); if (c) c.click(); }, sel); await o.pg.waitForTimeout(1800);
+      }
+      if (onglet === 'argent') {   // la maquette montre l'onglet « À venir » (« Combien j'attends ») choisi
+        await o.pg.waitForSelector('[data-arg-q="attends"]', { timeout: 8000 }).catch(() => {});
+        await o.pg.evaluate(() => { const c = document.querySelector('[data-arg-q="attends"]'); if (c) c.click(); }); await o.pg.waitForTimeout(1500);
       }
       // la fenêtre aussi haute que l'écran défilant : tout l'écran est relevé (et la capture le montre entier)
       const h = await o.pg.evaluate(() => { let m = 0; for (const e of [document.scrollingElement, ...document.querySelectorAll('.vrm-main, main, .n-page')]) if (e) m = Math.max(m, e.scrollHeight - e.clientHeight); return innerHeight + m; });

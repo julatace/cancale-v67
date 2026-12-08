@@ -26,6 +26,7 @@ require('./_porte-banc.cjs');
 //  `BANC_DIST=<dist d'avant>` : rouge. `SHOTS=…` les captures.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 const { toucherQuestion } = require('./_argent-question.cjs');
 const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -103,7 +104,7 @@ async function annoncesTel(nav, b) {
       return { coupes, ar };`));
     dit(!m.coupes.length, `A22 390 : le segmenté d'Annonces n'est pas tronqué (${m.coupes.join(' | ')})`, m.coupes);
     dit(m.ar === 0, 'A24 390 : « N à régler » sans orange', m.ar);
-    await pg.locator('[data-ad-gestes]').first().click({ timeout: 6000 }).catch(() => {});
+    await decouvrirGestes(pg, '[data-ad-gestes]'); await pg.locator('[data-ad-gestes]').first().click({ timeout: 6000 }).catch(() => {});
     await pg.waitForTimeout(900);
     const g = await pg.evaluate(new Function(`${VIS} return [...document.querySelectorAll('[data-ad-geste]')].filter(vis).map((x) => x.getAttribute('data-ad-geste'));`));
     dit(g.length > 0 && g[0] === 'relierAchat', `R16 390 : le « ⋯ » d'une annonce sans achat relié commence par « Relier un achat » (${g.join(', ')})`, g);

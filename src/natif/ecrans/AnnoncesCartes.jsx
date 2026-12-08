@@ -142,7 +142,9 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
 // de l'article ; toucher la rangée ouvre sa fiche). Deux formes à comparer : 'a' = le prix à droite, en haut (et « mini »
 // dessous) ; 'b' = le prix en gras DANS la méta, le titre a toute la largeur. L'état n'est dit (étiquette douce) que s'il n'est pas
 // « en ligne » et pas déjà dit par l'en-tête du compte (« Compte bloqué »).
-export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null }) {
+export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false }) {
+  // (8 déc., maquette v3) `plusAuGlisse` : la maquette de Julien n'a pas de « ⋯ » sur la rangée — les gestes de l'article passent
+  // dans le glissement (« Plus », à côté de Baisser et Republier) et par un appui long ; la feuille des gestes est la même.
   // (24 nov., lot visuel-annonces — Julien : « améliore le design et la praticité ») Une rangée plus nette : photo 60 (par identité),
   // l'étiquette papier du N°, le titre sur 2 lignes, le prix à droite ; ♡ et 👁 en petites icônes ; l'état seulement s'il diffère
   // de l'onglet ; le logo du site seulement si la liste n'est PAS rangée par compte (ou paire sur 2 sites). Hauteur FIXE (72).
@@ -168,7 +170,9 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
   // La taille en dernier : si la ligne manque de place, c'est elle qui s'efface (jamais un mot coupé en deux).
   if (!trace && a.taille && !tailleDansTitre(a.titre, a.taille)) bouts.push(<span key="taille">{tr('egalite.taille', { t: a.taille })}</span>);
   // Le glissement : transform seulement, suivi au doigt, puis ouvert (largeur des boutons) ou fermé — jamais à moitié.
-  const rap = !selection && Array.isArray(rapides) && rapides.length ? rapides : null;
+  const plusG = plusAuGlisse && onGestes && !selection ? { cle: 'plus', libelle: tr('tableau.plusActions'), icone: 'more', gestes: true, onClick: () => onGestes(a) } : null;
+  const rap0 = !selection && Array.isArray(rapides) && rapides.length ? rapides : [];
+  const rap = plusG ? [...rap0, plusG] : rap0.length ? rap0 : null;
   const W = rap ? rap.length * 84 : 0;
   const [ouvert, setOuvert] = React.useState(false);
   const corpsRef = React.useRef(null), geste = React.useRef(null), avale = React.useRef(false);
@@ -193,11 +197,13 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
       data-inv-photo={a.photo || ''} data-ad-ouvert={ouvert ? '1' : undefined} {...(attrs || {})}>
       {rap ? <span className="n-ar-rapides" aria-hidden={ouvert ? undefined : 'true'} style={{ width: W }}>
         {rap.map((x) => <button key={x.cle} type="button" className="n-ar-rapide" data-ad-rapide={x.cle} tabIndex={ouvert ? 0 : -1}
+          {...(x.gestes ? { 'data-ad-gestes': a.cle } : {})}
           {...(x.porte ? { 'data-agir': 'lecture', 'data-agir-ligne': 'dedans', 'data-agir-raison': x.porte.code || '', 'aria-disabled': 'true', title: x.porte.long || x.porte.raison } : {})}
           onClick={(e) => { e.stopPropagation(); if (x.porte) return; setOuvert(false); x.onClick(); }}>{Icon && x.icone ? <Icon name={x.icone} size={20}/> : null}<span>{x.libelle}</span>{x.porte ? <small className="vrm-agir-pc" data-agir-pc="">{x.porte.raison}</small> : null}</button>)}
       </span> : null}
       <span className="n-ar-glisse" ref={corpsRef} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
-        <button type="button" className="n-ar-corps" data-n-famille="rangee" onClick={clic} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}>
+        <button type="button" className="n-ar-corps" data-n-famille="rangee" onClick={clic}
+          onContextMenu={plusG ? (e) => { e.preventDefault(); setOuvert(false); onGestes(a); } : undefined} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}>
           {selection ? <span className="n-ar-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={16}/> : null}</span> : null}
           <span className="n-ar-photo"><PhotoCadre a={a} Photo={Photo} taille={20}/></span>
           <span className="n-ar-texte">
@@ -218,7 +224,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
             </span>
           </span>
         </button>
-        {onGestes && !selection ? <BoutonPlus a={a} onGestes={onGestes} className="n-ar-plus"/> : null}
+        {onGestes && !selection && !plusG ? <BoutonPlus a={a} onGestes={onGestes} className="n-ar-plus"/> : null}
       </span>
     </div>
   );
