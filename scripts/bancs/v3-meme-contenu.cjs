@@ -45,11 +45,12 @@ const RELEVE = () => {
   } finally { await nav.close().catch(() => {}); srv.close(); }
   if (process.env.RELEVER) { if (!SORTIE) throw new Error('BANC_REF manquant'); fs.writeFileSync(SORTIE, JSON.stringify(releve, null, 1) + '\n'); console.log('relevé écrit :', SORTIE); return; }
   const J = B.journal('v3-meme-contenu');
-  const { main: ref, ecartsV3 } = require(REF);
-  // Attendu : main, avec les écarts de la v3 validée appliqués (retirés, ajoutés, titres).
-  const attendu = (cle) => { const m = ref[cle], e = ecartsV3[cle]; if (!e) return m; const b = m.boutons.slice();
+  const { main: ref, ecartsV3, ecartsMaquette = {} } = require(REF);
+  // Attendu : main, avec les écarts de la v3 validée puis ceux de la maquette appliqués (retirés, ajoutés, titres), écrits en clair.
+  const appliquer = (m, e) => { if (!e) return m; const b = m.boutons.slice();
     for (const x of e.retires || []) { const i = b.indexOf(x); if (i >= 0) b.splice(i, 1); }
     return { boutons: b.concat(e.ajoutes || []).sort(), titres: e.titres || m.titres }; };
+  const attendu = (cle) => appliquer(appliquer(ref[cle], ecartsV3[cle]), ecartsMaquette[cle]);
   for (const cle of Object.keys(ref)) {
     const [ecran, vue] = cle.split('@'); const a = attendu(cle), b = releve[cle] || {};
     if (b.erreur) { J.dit(vue, `${ecran} : le banc a pu lire l'écran`, false, b.erreur); continue; }
@@ -57,7 +58,7 @@ const RELEVE = () => {
     const ca = compte(a.boutons), cb = compte(b.boutons);
     const manquent = Object.keys(ca).filter((k) => (cb[k] || 0) < ca[k]).map((k) => `${k} ×${ca[k] - (cb[k] || 0)}`);
     const enPlus = Object.keys(cb).filter((k) => (ca[k] || 0) < cb[k]).map((k) => `${k} ×${cb[k] - (ca[k] || 0)}`);
-    J.dit(vue, `${ecran} : les mêmes boutons que main${ecartsV3[cle] ? ' (+ écarts de #1863)' : ''} (${a.boutons.length})`, !manquent.length && !enPlus.length, JSON.stringify({ manquent, enPlus }));
+    J.dit(vue, `${ecran} : les mêmes boutons que main${ecartsV3[cle] ? ' (+ écarts de #1863)' : ''}${ecartsMaquette[cle] ? ' (+ maquette)' : ''} (${a.boutons.length})`, !manquent.length && !enPlus.length, JSON.stringify({ manquent, enPlus }));
     J.dit(vue, `${ecran} : les mêmes titres, dans le même ordre`, JSON.stringify(a.titres) === JSON.stringify(b.titres), JSON.stringify({ main: a.titres, ici: b.titres }));
   }
   process.exit(J.fin('') ? 1 : 0);
