@@ -4266,3 +4266,11 @@ tactile, CPU ×4) ; `NAVIGATEUR=webkit` pour la CI.
 le défilement est joué jusqu'à 3 fois et le meilleur passage compte (le bruit d'à côté n'ajoute que du temps) ; un
 « Target crashed » vient du plafond mémoire du conteneur (noyau : `Memory cgroup out of memory: Killed process … chrome`),
 pas de la page.
+3. Mesure au profileur (2 000 paires, 390 px, CPU ×4) : la tâche longue restante au défilement (200–280 ms) était un
+   re-rendu de TOUTE l'app au passage du seuil de 44 px — un état `defile` de l'app (`App.jsx`, « grand titre façon iOS »)
+   posé à chaque passage et lu nulle part. Retiré (la barre suit déjà le défilement par `Natif.TetePage`). Le banc ne
+   compte plus dans un passage les tâches d'un passage précédent, et sa sonde de la barre (lecture de taille à chaque
+   image) est retirée.
+4. Le petit titre « Stock » centré sur l'écran passait sous le scanner (« Stocl », capture du banc à 390 px) : il vit
+   maintenant dans la place LIBRE entre le retour et les gestes (`[data-n-titre-reduit]`, colonne `minmax(0, 1fr)`), ne
+   pousse personne quand il paraît ; C11 exige le mot entier, ni coupé ni sous un geste.
