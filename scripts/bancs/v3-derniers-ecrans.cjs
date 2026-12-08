@@ -21,8 +21,8 @@
 //        bouton plein en bloc ;
 //    K · COULEURS (390 sombre, ces écrans ET le Stock `garage`) : aucune ardoise bleutée d'avant (B − R ≥ 6 et G − R ≥ 3) sur une grande surface
 //        (≥ 3 % de la capture) — la v3 est neutre ;
-//    C · ACHATS : le code de retrait (`.av3-plaque`) n'est plus une plaque à chasse fixe — la police de l'app, ≥ 17 px, le
-//        contour de la surface v3.
+//    C · ACHATS : le code de retrait (`.av3-plaque`) est celui de la maquette v3 « À retirer » : grand (22), à chasse fixe, sans
+//        plaque ; au téléphone il est le titre de la rangée (tuile du QR à gauche) et un colis compté porte le rond coché (44).
 //  Chaque vue : pas d'erreur JS. Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -153,11 +153,17 @@ async function achats(pg, vue) {
   await pg.waitForSelector('.av3-plaque', { timeout: 10000 }).catch(() => {});   // machine chargée : attendre la carte, pas un délai fixe
   const m = await pg.evaluate(([VUs]) => {
     const vu = eval(VUs);
-    return [...document.querySelectorAll('.av3-plaque')].filter(vu).slice(0, 3).map((e) => { const c = getComputedStyle(e); return { police: c.fontFamily, taille: parseFloat(c.fontSize), contour: c.boxShadow }; });
+    return [...document.querySelectorAll('.av3-plaque')].filter(vu).slice(0, 3).map((e) => { const c = getComputedStyle(e); const rang = e.closest('.n-v3-ligne');
+      const coche = rang ? rang.querySelector('.av3-coche') : null; const rc = coche && vu(coche) ? coche.getBoundingClientRect() : null;
+      return { police: c.fontFamily, taille: parseFloat(c.fontSize), contour: c.boxShadow, fond: c.backgroundColor, titre: !!e.closest('.n-v3-ligne-titre'), compte: rang && rang.getAttribute('data-av-compte'), coche: rc ? Math.round(Math.min(rc.width, rc.height)) : 0 }; });
   }, [VU]);
+  const tel = /^tel/.test(vue);
   dit(vue, 'C0 Achats : des codes de retrait sont montrés', m.length > 0, m.length);
-  dit(vue, 'C1 Achats : le code n\'est plus en chasse fixe, ≥ 17 px, sur la surface cerclée v3',
-    m.length > 0 && m.every((x) => !/mono|menlo|courier|consolas/i.test(x.police) && x.taille >= 17 && x.contour && x.contour !== 'none'), m);
+  // La maquette v3 « À retirer » : le code grand (22), à chasse fixe, sans plaque ; au téléphone il est le TITRE de la rangée, et un
+  // colis compté porte le rond coché (44 au doigt).
+  dit(vue, 'C1 Achats : le code de la maquette — 22 px, chasse fixe, sans plaque' + (tel ? ', titre de la rangée' : ''),
+    m.length > 0 && m.every((x) => /mono|menlo/i.test(x.police) && x.taille >= 22 && (!x.contour || x.contour === 'none') && /rgba\(0, 0, 0, 0\)|transparent/.test(x.fond) && (!tel || x.titre)), m);
+  if (tel) dit(vue, 'C2 Achats : un colis compté porte le rond coché de la maquette (44 au doigt)', m.some((x) => x.compte === '1') && m.filter((x) => x.compte === '1').every((x) => x.coche >= 44), m);
 }
 
 (async () => {
