@@ -38,7 +38,7 @@ export const SITES_EXTENSION = [
   { motif: /^lgonxzrzjcqthjtbdpzo\.supabase\.co$/, nom: 'ta base VRM' },
   // (3 déc., ext. 5.502 `formetiers`, #1635) droit FACULTATIF, demandé seulement s'il allume « Achats d'un autre outil » ;
   // jamais le nom d'un outil dans un texte visible (règle du 1er déc.).
-  { motif: /(^|\.)getkops\.com$|(^|\.)v-tools\.com$/, nom: 'l’outil d’achat que tu autorises (s’il est allumé)' },
+  { motif: /(^|\.)getkops\.com$|(^|\.)v-tools\.com$|(^|\.)kops\.gg$/, nom: 'l’outil d’achat que tu autorises (s’il est allumé)' },
   { motif: /^(vrm\.center|cancale-v67-ten\.vercel\.app)$/, nom: 'VRM' },
 ];
 

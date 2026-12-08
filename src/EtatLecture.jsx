@@ -69,7 +69,12 @@ export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 
   return (
     <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type}
       style={{ margin: '10px 16px 0', padding: '10px 14px', borderRadius: 12, border: '1px solid var(--n-bord)', background: 'var(--n-carte)', color: 'var(--n-encre)', fontSize: 14, lineHeight: 1.4, fontWeight: etat.cle === 'jamais' ? 600 : 500 }}>
-      {phraseEtat(etat)}
+      {/* (7 déc., telephone-moins-texte — Julien : « pour le téléphone trop de texte ») une phrase de 10 mots sur une ligne : la raison
+          en titre (« Favoris en cours de lecture »), le geste dessous (« ouvre Vinted sur tes 3 comptes. ») — les mêmes mots, deux blocs courts. */}
+      {(() => { const t = phraseEtat(etat); const c = t.indexOf(':'), p = t.indexOf('. ');
+        const [a, b] = c > 0 ? [t.slice(0, c).replace(/[\s\u00a0]+$/, ''), t.slice(c + 1).trim()] : p > 0 ? [t.slice(0, p + 1), t.slice(p + 2).trim()] : [t, ''];
+        if (!b) return t;
+        return <><b style={{ display: 'block', fontWeight: 600 }} data-etat-lecture-raison="">{a}</b><span style={{ display: 'block', fontWeight: 500 }} data-etat-lecture-geste="">{b.replace(/^./, (x) => x.toUpperCase())}</span></>; })()}
     </div>
   );
 }
