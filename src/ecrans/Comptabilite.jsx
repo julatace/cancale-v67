@@ -65,6 +65,7 @@ import { TeteStudio, BoutonPlein, Rond, TuilesFiltres } from '../design/StudioVe
 import { statutRetourneExpediteur, cleReparti } from '../../api/_lib/colis-non-retire.js';
 import { sortiParSuivis, sortiParSuivi, suiviDeLigne, lienSuivi, codePostalLu, nouvelleVinted, transporteurDeForme, colisInternational, suiviValide, TRANSPORTEURS_SAISIE, normaliserCodePostal, idSuiviManuel, finDeCommandeAchat, txAchatsEnRetour, achatEnRetour, fusionTransporteur, ligneDuTransporteur, ligneDeSuiviTransporteur, leverGarde, incidentDeSuivis, incidentDeLigne, repartiAffichable, nomTransporteurSuivi } from '../../api/_lib/suivi-colis.js';
 import { repriseNumerosRecreation, tableRecrees, archivesAEcrire } from '../repriseNumero.js';
+import { ecouterSauvegarde } from '../ecouteCles.js';
 import { etatAnnonceVinted, raisonPasSelectionnable, actionsPossibles, raisonCommune, ACTIONS_TUILES, ETATS_ANNONCE, liensRepubMain, fusionLiensRecrees, candidatsNouvelle, etatSuiviMain, minisSelection, ecritureMini } from '../annoncesActions.js';
 import { phraseJournee as phraseATrancher, photosJournee as photosATrancher, typesJournee as typesATrancher, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher, attendSesCartes as attendSesCartesTrancher, JOB_SOURCE as JOB_SOURCE_TRANCHER } from '../aTrancher.js';
 import ATrancher from '../ATrancher.jsx';
@@ -11142,6 +11143,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // et la MÊME règle (`repriseNumerosRecreation`) remet le N°.
   const [repubMain, setRepubMain] = useState(() => { const v = load('vrm_repub_main', {}); return v && typeof v === 'object' ? v : {}; });
   useEffect(() => onCloudReady(() => setRepubMain((v) => (v && Object.keys(v).length) ? v : (() => { const w = load('vrm_repub_main', {}); return w && typeof w === 'object' ? w : {}; })())), []);
+  // (7 déc., « Republiée ? ») Un lien posé AILLEURS (la feuille des annonces disparues, src/AlerteModeration.jsx) est relu ici :
+  // sinon le prochain `poserRepubMain` réécrivait la clé depuis l'état d'avant et effaçait SON lien.
+  useEffect(() => ecouterSauvegarde('vrm_repub_main', () => { const w = load('vrm_repub_main', {}); if (w && typeof w === 'object') setRepubMain((v) => (JSON.stringify(v) === JSON.stringify(w) ? v : w)); }), []);
   const poserRepubMain = (ancienId, patch) => setRepubMain((prev) => {
     const k = String(ancienId); const u = { ...prev };
     if (patch === null) delete u[k]; else u[k] = { ...(prev[k] || {}), ...patch };
