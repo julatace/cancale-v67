@@ -131,6 +131,7 @@ jobs:
           node --test scripts/tests/connexion-session.test.mjs scripts/tests/connexion-moyens.test.mjs
           node scripts/bancs/connexion-claire.cjs
           node scripts/tests/connexion-actions-interface.cjs
+          node scripts/bancs/accueil-parfait.cjs
         env:
           NODE_OPTIONS: --require=${{ github.workspace }}/scripts/bancs/_garde-reseau.cjs
       - name: Vérifier les captures de messagerie

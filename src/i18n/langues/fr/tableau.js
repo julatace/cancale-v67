@@ -401,5 +401,6 @@ export default {
   "la.inv.confirmerAnnonce": "Relier à cette annonce ?",
   "la.inv.achete": "Ton achat",
   "la.inv.lot": "Lot · {k} sur {n} relié(s) : choisis l’article suivant",
-  "la.inv.lotSans": "Lot · {k} relié(s) : choisis l’article suivant"
+  "la.inv.lotSans": "Lot · {k} relié(s) : choisis l’article suivant",
+  "tableau.pilule.tous": "Tous",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
 };

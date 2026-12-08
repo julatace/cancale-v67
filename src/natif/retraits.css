@@ -523,3 +523,17 @@
   }
   @media (prefers-reduced-motion: reduce) { .n-rp-bd-plus, .n-rp-bd-chevron, .n-rp-bd-corps, .n-rp-bd-corps:active { transition: none; transform: none; } }
 }
+
+@layer vrm-natif {
+  /* (7 déc., Julien : « tri quand même, par point de relais et par transporteur ») LA LISTE RANGÉE : un groupe par point (nom,
+     ville, nombre), dedans un sous-groupe par transporteur (logo + nom), dedans les rangées longues. Aucune couleur neuve. */
+  .n-rp-tri { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .n-rp-tri-point { min-width: 0; }
+  .n-rp-tri-point-tete { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin: 0; padding: 0 4px; font: 600 17px/22px var(--n-police); color: var(--n-encre); }
+  .n-rp-tri-point-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-rp-tri-ville { flex: none; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-rp-tri-n { margin-left: auto; flex: none; font: 600 13px/16px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .n-rp-tri-transp-tete { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 6px 0 0; padding: 0 4px; font: 600 13px/16px var(--n-police); color: var(--n-encre-2); }
+  .n-rp-tri-logo { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; overflow: hidden; color: var(--n-encre-2); }
+  .n-rp-tri .n-rp-longue { margin: 4px 0 0; }
+}

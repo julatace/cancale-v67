@@ -30,7 +30,7 @@ import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » :
 import { Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Attente, Champ, Vide, Puce } from '../natif/index.js';
 import ArrivesARanger from '../ArrivesARanger.jsx';   // (20 nov., lot arrivee-scan) les achats arrivés, à numéroter et ranger
 import { ouvrirRetrouver } from '../retrouverColis.js';
-import MeubleDessin from './MeubleDessin.jsx';
+import MeubleDessin, { comptePortant } from './MeubleDessin.jsx';
 import { placeEnMotsLongue } from './placeMots.js';
 import { InstallationGuidee, Bulles, AideStock } from './Accompagnement.jsx';   // (4 déc., stock-simple) l'accompagnement   // (4 déc., stock-simple) « Garage · Étagère A · 2e rangée, 4e case »
 import { meubleNeuf, placeDe, formeDe, bornesDe, meubleRegle, avecCapacite, avecCapaciteTout, avecDivision, avecFusion, avecHors, caseUtilisable, piecesDe, pieceDe, remplissage, FORMES_ORDRE } from '../stockPlaces.js';
@@ -46,6 +46,9 @@ import { groupesPointures, filtrerPointure, INCONNUE } from '../idees29/tailles.
 import { STATUTS, compterStatuts, garderStatut } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) Tout · En ligne · À poster · Vendu, à expédier
 import '../idees29/idees29.css';
 import { ouvrirCompleter, useCompteursCompleter } from '../completer/porte.js';   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
+// (7 déc., lot stock-portants) Le compte d'un meuble : un portant se compte en ARTICLES PENDUS sur ses places (3 pulls et une paire
+// dans une case = 4), les autres meubles en cases prises — la même règle que le dessin (`comptePortant`).
+const pleinDe = (s, m, c) => { if (m && m.type === 'portant') { const p = comptePortant(m, (i) => s.caseInfo(m.id, i)); return tr('port.compte', { n: p.n, t: nombre(p.t) }); } return tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) }); };
 
 const mouvementReduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 const DUREE_VOL = 260;          // ms : l'article vole dans sa case (NATIF.md : 200–300 ms)
@@ -588,7 +591,7 @@ function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation =
         </div>
         <div>
           <h2 className="sm-zoom-nom">{m.name}</h2>
-          <p className="sm-zoom-n">{tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) })}{c.aSortir ? <span className="sm-tuile-sortir" data-sr-a-sortir={c.aSortir}> · {tr('sr.places.aSortir', { n: c.aSortir })}</span> : null}</p>
+          <p className="sm-zoom-n">{pleinDe(s, m, c)}{c.aSortir ? <span className="sm-tuile-sortir" data-sr-a-sortir={c.aSortir}> · {tr('sr.places.aSortir', { n: c.aSortir })}</span> : null}</p>
         </div>
         <div className="sm-defile" onPointerDown={glisser.onPointerDown} data-sm-glisser={m.id}>
           <MeubleDessin m={m} info={(i) => s.caseInfo(m.id, i)} mode="pres" vise={vise && String(vise.m) === String(m.id) ? vise.i : null} onCase={(i) => s.toucherCase(m.id, i)}/>
@@ -619,10 +622,10 @@ function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation =
     onClickCapture: (e) => { if (longRef.current === 'fait') { longRef.current = null; e.preventDefault(); e.stopPropagation(); } }, onContextMenu: (e) => e.preventDefault(), 'data-stp-tuile': id });
   const tuile = (x) => { const c = s.compteMeuble(x); return (
         <button key={x.id} type="button" className="sm-tuile" {...appuiLong(x.id)} data-sr-place-ouvrir={x.id} data-sm-tuile={x.id} data-sm-large={Number(x.cols) >= 6 ? '' : undefined} onClick={() => setZoom(String(x.id))}
-          aria-label={`${x.name} · ${tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) })}${c.aSortir ? ' · ' + tr('sr.places.aSortir', { n: c.aSortir }) : ''}`}>
+          aria-label={`${x.name} · ${pleinDe(s, x, c)}${c.aSortir ? ' · ' + tr('sr.places.aSortir', { n: c.aSortir }) : ''}`}>
           <span className="sm-tuile-tete">
             <span className="sm-tuile-nom">{x.name}{x.porte ? <span className="sm-tuile-porte" data-sm-porte="">{tr('rgt.porte')}</span> : null}</span>
-            <span className="sm-tuile-n">{tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) })}{c.aSortir ? <span className="sm-tuile-sortir" data-sr-a-sortir={c.aSortir}> · {tr('sr.places.aSortir', { n: c.aSortir })}</span> : null}</span>
+            <span className="sm-tuile-n">{pleinDe(s, x, c)}{c.aSortir ? <span className="sm-tuile-sortir" data-sr-a-sortir={c.aSortir}> · {tr('sr.places.aSortir', { n: c.aSortir })}</span> : null}</span>
           </span>
           <MeubleDessin m={x} info={(i) => s.caseInfo(x.id, i)} mode="loin" vise={vise && String(vise.m) === String(x.id) ? vise.i : null}/>
         </button>); };
@@ -669,13 +672,17 @@ function Etagere({ s, statut }) {
         const c = s.compteMeuble(m);
         const etages = [];
         let unitesMax = cols;
+        // (7 déc., lot stock-portants) Un PORTANT : chaque étage est une BARRE (une tringle, pas une planche), chaque article
+        // y PEND sur un cintre (sa photo dans la silhouette, SA plaque N°), deux montants et un socle ; « 6/8 » au bout de la barre.
+        const portant = m.type === 'portant';
+        const cintre = (o) => (portant ? { 'data-et-cintre': String(o.num) } : {});
         // Un ARTICLE sur sa place : sa photo, son mot, sa plaque N° (le même dessin pour une case seule ou partagée).
         const article = (o, attrs, label, onClick) => {
           const st = o.double ? 'doublon' : (o.etat === 'vendue' ? 'vendue' : o.statut || (o.etat === 'aposter' ? 'aposter' : ''));
           const estompe = statut && statut !== 'tout' && (o.statut || '') !== statut;
           const mot = st === 'aposter' ? tr('et.statut.aposter') : st === 'vendue' ? tr('et.case.vendue') : '';
           return (
-            <button type="button" className="et-place is-prise" {...attrs} data-case-num={o.cle || undefined} data-et-statut={st || 'aucun'} data-et-estompe={estompe ? '' : undefined}
+            <button type="button" className="et-place is-prise" {...attrs} {...cintre(o)} data-case-num={o.cle || undefined} data-et-statut={st || 'aucun'} data-et-estompe={estompe ? '' : undefined}
               aria-label={[tr('natif.plaque.numero', { numero: String(o.num) }), o.titre, mot, label].filter(Boolean).join(' · ')} onClick={onClick}>
               <span className="et-photo" aria-hidden="true">{o.photo ? <img src={o.photo} alt="" loading="lazy" decoding="async" draggable="false"/> : <span className="et-sans">{Icon ? <Icon name="box" size={22}/> : null}</span>}</span>
               {mot ? <span className="et-mot" aria-hidden="true" data-et-mot={st}>{mot}</span> : null}
@@ -689,7 +696,9 @@ function Etagere({ s, statut }) {
             const i = r * cols + k;
             const o = s.caseInfo(m.id, i);
             const id = String(m.id) + ':' + i;
-            const ou = tr('et.ou', { r: r + 1, c: k + 1 });
+            const ou = tr(portant ? 'port.ou' : 'et.ou', { r: r + 1, c: k + 1 });
+            // (7 déc., lot stock-portants) Une case HORS SERVICE (« Personnaliser ») n'est pas une place libre : barrée, rien ne s'y pose.
+            if (caseHors(m, i)) { unites += 1; places.push(<span key={id} className="et-place is-hors" data-et-hors={id} role="img" aria-label={tr('stp.case.hors', { r: r + 1, c: k + 1 })}><span className="et-hors" aria-hidden="true"/></span>); continue; }
             const arts = o && Array.isArray(o.articles) ? o.articles : (o ? [o] : []);
             const tient = Math.max(1, (o && Number(o.places)) || 1);
             // (1er déc., lot etagere-plusieurs) UNE CASE QUI TIENT PLUSIEURS ARTICLES : ils sont posés CÔTE À CÔTE sur la planche
@@ -698,7 +707,7 @@ function Etagere({ s, statut }) {
             if (o && (arts.length > 1 || tient > 1)) {
               const w = Math.max(tient, arts.length); unites += w;
               const reste = [];
-              for (let j = arts.length; j < tient; j++) reste.push(<button key={'r' + j} type="button" className="et-place is-reste" data-et-reste={id} aria-label={tr('cap.placeLibre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherPlaceLibre(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>);
+              for (let j = arts.length; j < tient; j++) reste.push(<button key={'r' + j} type="button" className="et-place is-reste" data-et-reste={id} data-et-cintre-libre={portant ? '' : undefined} aria-label={tr('cap.placeLibre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherPlaceLibre(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>);
               places.push(
                 <div key={id} className="et-case" data-et-place={id} data-et-multi={arts.length} data-et-places={tient} style={{ gridColumn: 'span ' + w, '--et-w': w }} role="group"
                   aria-label={tr('cap.case', { r: r + 1, c: k + 1, n: arts.length, t: tient })}>
@@ -709,21 +718,30 @@ function Etagere({ s, statut }) {
               continue;
             }
             unites += 1;
-            if (!o) { places.push(<button key={id} type="button" className="et-place is-libre" data-et-place={id} aria-label={tr('et.libre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherCase(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>); continue; }
+            if (!o) { places.push(<button key={id} type="button" className="et-place is-libre" data-et-place={id} data-et-cintre-libre={portant ? '' : undefined} aria-label={tr(portant ? 'port.libre' : 'et.libre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherCase(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>); continue; }
             places.push(<React.Fragment key={id}>{article(o, { 'data-et-place': id }, ou, () => s.toucherCase(m.id, i))}</React.Fragment>);
           }
           unitesMax = Math.max(unitesMax, unites);
           etages.push(places);
         }
         // Toutes les planches à la MÊME mesure (la plus large) : une place a la même taille d'un étage à l'autre.
-        const planches = etages.map((places, r) => <div key={r} className="et-etage" data-et-etage={r + 1} style={{ '--et-cols': unitesMax }} role="group" aria-label={tr('et.etage', { r: r + 1 })}>{places}</div>);
+        const planches = etages.map((places, r) => { const cb = portant ? comptePortant(m, (i) => s.caseInfo(m.id, i), r) : null; return (
+          <div key={r} className={'et-etage' + (portant ? ' et-barre' : '')} data-et-etage={r + 1} style={{ '--et-cols': unitesMax }} role="group" aria-label={portant ? tr('port.barre', { r: r + 1, n: cb.n, t: cb.t }) : tr('et.etage', { r: r + 1 })}>
+            {portant ? <span className="et-tringle" data-et-tringle="" aria-hidden="true"/> : null}
+            {portant ? <span className="et-remplissage" data-et-remplissage={cb.n + '/' + cb.t} aria-hidden="true">{tr('cap.compte', { n: cb.n, t: cb.t })}</span> : null}
+            {places}
+          </div>); });
         return (
           <article key={m.id} className="et-meuble" data-et-meuble={m.id} data-et-large={unitesMax > 6 ? '' : undefined}>
             <header className="et-tete">
               <h2 className="et-nom">{m.name}</h2>
-              <span className="et-n">{tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) })}</span>
+              <span className="et-n">{pleinDe(s, m, c)}</span>
             </header>
-            <div className="et-defile" data-et-large={unitesMax > 6 ? '' : undefined}><div className="et-planches">{planches}</div></div>
+            <div className="et-defile" data-et-large={unitesMax > 6 ? '' : undefined}><div className={'et-planches' + (portant ? ' et-portant' : '')} data-et-portant={portant ? '' : undefined}>
+              {portant ? <><span className="et-montant" data-et-montant="g" aria-hidden="true"/><span className="et-montant" data-et-montant="d" aria-hidden="true"/></> : null}
+              {planches}
+              {portant ? <span className="et-socle" data-et-socle="" aria-hidden="true"/> : null}
+            </div></div>
           </article>);
       })}
     </section>

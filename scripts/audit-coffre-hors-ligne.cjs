@@ -125,7 +125,7 @@ function sources() {
   }
   dit(!fautes.length, 'C7 les écrans lisent et écrivent par le coffre (rien en clair)', fautes.join(' ¦ '));
   const app = sans(fs.readFileSync(path.join(R, 'src/App.jsx'), 'utf8'));
-  const w = app.slice(app.indexOf('const wipeLocalData = () => {'), app.indexOf('const wipeLocalData = () => {') + 4000);
+  const w = app.slice(app.indexOf('const wipeLocalData = ('), app.indexOf('const wipeLocalData = (') + 4000);
   dit(/effacerCoffre\(\)/.test(w), 'C7 la déconnexion (`wipeLocalData`) efface le coffre');
   dit(/ecrirePhoto\(uid, photo, stockageCoffre\(uid\)\)/.test(sans(fs.readFileSync(path.join(R, 'src/ecrans/Comptabilite.jsx'), 'utf8'))), 'C7 la photo de Ma journée s\'écrit dans le coffre de CE compte');
   return { ko, out };

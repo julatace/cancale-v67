@@ -79,6 +79,7 @@ function vrmVerifVisible(sel) {
   // `U.T(clé, vars)` : les textes neufs, en cinq langues. Absent (ancien manifeste) ⇒ le français.
   const U = globalThis.VRM_UI || { T: (k, v) => k, raisonFileFav: (o) => String((o && (o.texte || o.raison)) || ''), duree: (ms) => Math.round(ms / 60000) + ' min', etiquette: () => '', barre: () => '', monter: () => {}, esc };
   const TU = (k, v) => U.T(k, v);
+  const LANGUE_P = () => { try { return (U.langue && U.langue()) || 'fr'; } catch (_) { return 'fr'; } };   // 5.564 : la langue du panneau (heures)
   // 5.188 : le HTML de nos propres gabarits (valeurs passées par `esc`) est posé
   // par DOMParser plutôt que `innerHTML =` — même résultat, et c'est la forme que
   // les boutiques (Firefox, Edge) relisent sans avertissement.
@@ -115,11 +116,11 @@ function vrmVerifVisible(sel) {
     const ms = Date.now() - Number(t || 0);
     if (!t || !isFinite(ms) || ms < 0) return '';
     const min = Math.round(ms / 60000);
-    if (min < 1) return "à l'instant";
-    if (min < 60) return `il y a ${min} min`;
+    if (min < 1) return TU('d_instant');
+    if (min < 60) return TU('d_min', { n: min });
     const h = Math.round(min / 60);
-    if (h < 48) return `il y a ${h} h`;
-    return `il y a ${Math.round(h / 24)} j`;
+    if (h < 48) return TU('d_h', { n: h });
+    return TU('d_j', { n: Math.round(h / 24) });
   };
   // 5.379 : la marque du disjoncteur Leboncoin (lbc-relay.js), lue telle quelle — 30 min au plus.
   const deCoteLbc = () => { try { if (!/(^|\.)leboncoin\.fr$/i.test(String(location.hostname || ''))) return null; const v = JSON.parse(sessionStorage.getItem('vrm_lbc_de_cote') || 'null'); const age = Date.now() - Number(v && v.t); return v && typeof v === 'object' && age >= 0 && age < 1800000 ? v : null; } catch (_) { return null; } };
@@ -1267,6 +1268,8 @@ function vrmVerifVisible(sel) {
   .rg6 b { display: block; font: 500 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
   /* 22 nov. (audit, banc « tout toucher ») : les sept jours de la semaine faisaient 32 px de large — chacun 44 px, la rangée passe à la ligne s'il le faut. */
   .rg6.jours6 { flex-wrap: wrap; }
+  .rg6[data-tt-modes] { flex-wrap: wrap; gap: 8px; justify-content: flex-start; }   /* 5.578 : les trois modes (#1845) débordaient à 390 px — ils passent à la ligne */
+  .rg6[data-tt-modes] > span { flex: 1 1 100%; }
   .rg6.jours6 > .vue5 { grid-auto-columns: minmax(44px, 1fr); flex: 1 1 322px; max-width: 100%; }
   .rg6 small { display: block; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
   .rg6 .v6 { font-weight: 600; text-align: right; }
@@ -1970,6 +1973,9 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .pq7[open] > summary::after { transform: rotate(90deg); }
   .carte[data-grand] .pq7-c { padding: 0 0 8px; font: 400 13px/19px var(--n-police); color: var(--n-encre-2); }
   .carte[data-grand] .pq7-c p { margin: 0 0 6px; }
+  /* 5.574 (7 déc., Julien : « pour le téléphone trop de texte ») : au téléphone, la description coupée (« … ») d'une automatisation
+     dans la liste se tait (elle est entière en tête de sa page), la seconde ligne des messages aux favoris aussi (au survol, dans « Messages »). */
+  @media (max-width: 760px) { .carte[data-grand] .au6-i .me, .carte[data-grand] .ag6-t .ag6-msg, .carte[data-grand] .ag6-t small.ag6-msg, .carte[data-grand] [data-messages-nonlus] .lu-q { display: none !important; } .carte[data-grand] .au6-i .mil { flex: 1 1 auto; } }
   .carte[data-grand] .un7 { margin: 0 0 4px; }
   /* Une fourchette « au hasard » : la phrase en titre, deux curseurs nommés dessous. */
   .carte[data-grand] .cd7-l { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
@@ -2288,45 +2294,45 @@ function vrmVerifVisible(sel) {
   // à faire. Tout vient de l'état que la carte avait déjà (aucune lecture de plus) :
   // la ligne ne dit jamais plus que les lignes du détail. `geste` = ambre, `pause` =
   // Vinted freine (gris), `ok` (gris, ✓), `attente` (gris, pas su ou rien encore).
-  const heureCourte = (t) => { try { const n = Number(t); if (!(n > 0)) return ''; if (Date.now() - n > 20 * 3600000) return depuis(n); return 'à ' + new Date(n).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
-  const heureFin = (t) => { try { return new Date(Number(t)).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  const heureCourte = (t) => { try { const n = Number(t); if (!(n > 0)) return ''; if (Date.now() - n > 20 * 3600000) return depuis(n); return TU('d_a_heure', { h: new Date(n).toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit' }) }); } catch (_) { return ''; } };
+  const heureFin = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   const envoiRefuse = (f, v) => !!(f && f.koAt && (!f.okAt || f.koAt > f.okAt) && f.koStatut !== 'sans_session' && !refusAvantConnexion(f, v));
   function resumeEtat(e) {
-    if (perime) return { etat: 'geste', texte: 'Extension à redémarrer — voir ci-dessous' };
-    if (!e) return { etat: 'attente', texte: pasSu ? 'L’extension ne répond pas' : 'Vérification…' };
+    if (perime) return { etat: 'geste', texte: TU('r_redemarrer') };
+    if (!e) return { etat: 'attente', texte: TU(pasSu ? 'r_muette' : 'r_verification') };
     const v = e.vrm;
-    if (!v) return { etat: 'attente', texte: 'Connexion à VRM pas sue pour l’instant' };
-    if (v.connecte === false) return { etat: 'geste', texte: v.expiree ? 'Session VRM expirée : reconnecte-toi' : 'À connecter à VRM' };
-    if (e.bascule) return { etat: 'geste', texte: 'Compte VRM changé : vérifie ci-dessous' };
+    if (!v) return { etat: 'attente', texte: TU('r_vrm_pas_su') };
+    if (v.connecte === false) return { etat: 'geste', texte: TU(v.expiree ? 'r_session_expiree' : 'r_a_connecter') };
+    if (e.bascule) return { etat: 'geste', texte: TU('r_bascule') };
     const site = e.site || {};
     const nom = site.nom || '';
     if (e.plateforme === 'vinted') {
-      if (!site.id) return { etat: 'attente', texte: 'Aucun compte Vinted connecté ici' };
-      if (site.choix === 'non') return { etat: 'attente', texte: (nom || 'Ce compte') + ' ignoré : ton choix' };
+      if (!site.id) return { etat: 'attente', texte: TU('r_aucun_vinted') };
+      if (site.choix === 'non') return { etat: 'attente', texte: TU('r_ignore', { nom: nom || TU('r_ce_compte') }) };
       const maint = Date.now();
-      if (site.pause && Number(site.pause.jusqua) > maint) return { etat: 'pause', texte: 'Pause : Vinted freine · reprise à ' + heureFin(site.pause.jusqua) };
-      if (site.frein && Number(site.frein.jusqua) > maint) return { etat: 'pause', texte: (site.frein.restreint ? 'Mises en ligne bloquées 24 h' : 'Mises en ligne en pause') + ' · reprise à ' + heureFin(site.frein.jusqua) };
+      if (site.pause && Number(site.pause.jusqua) > maint) return { etat: 'pause', texte: TU('r_pause_vinted', { h: heureFin(site.pause.jusqua) }) };
+      if (site.frein && Number(site.frein.jusqua) > maint) return { etat: 'pause', texte: TU(site.frein.restreint ? 'r_frein_bloque' : 'r_frein_pause', { h: heureFin(site.frein.jusqua) }) };
     }
     const f = e.flux || {};
-    if (e.capte && envoiRefuse(f, v) && !(site.choix === 'non' && e.plateforme === 'vinted')) return { etat: 'geste', texte: 'Dernier envoi refusé : voir ci-dessous' };
+    if (e.capte && envoiRefuse(f, v) && !(site.choix === 'non' && e.plateforme === 'vinted')) return { etat: 'geste', texte: TU('r_envoi_refuse') };
     if (e.plateforme === 'leboncoin') {
       const n = e.aRetirer && Array.isArray(e.aRetirer.liste) ? e.aRetirer.liste.length : 0;
-      if (n) return { etat: 'geste', texte: (() => { const m = (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : null) || { nom: 'paire', noms: 'paires' }; return n > 1 ? `${n} ${m.noms} à retirer de Leboncoin` : `1 ${m.nom} à retirer de Leboncoin`; })() };
+      if (n) return { etat: 'geste', texte: (() => { const m = (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : null) || { nom: 'paire', noms: 'paires' }; return n > 1 ? TU('r_lbc_retirer_n', { n, noms: m.noms }) : TU('r_lbc_retirer_1', { nom: m.nom }); })() };
       const l = e.lbc;
-      if (l && l.compte && l.compte.ok === false) return { etat: 'geste', texte: 'Leboncoin attend un geste : voir ci-dessous' };
-      if (!site.id && !(l && l.compte && l.compte.ok === true)) return { etat: 'attente', texte: 'Compte Leboncoin pas encore reconnu' };
-      if (l && l.annonces && l.annonces.ok === true) return { etat: 'ok', texte: (nom || 'Leboncoin') + ' · annonces lues', coche: true };
-      return { etat: 'attente', texte: (nom || 'Leboncoin') + ' · annonces pas encore lues' };
+      if (l && l.compte && l.compte.ok === false) return { etat: 'geste', texte: TU('r_lbc_geste') };
+      if (!site.id && !(l && l.compte && l.compte.ok === true)) return { etat: 'attente', texte: TU('r_lbc_pas_reconnu') };
+      if (l && l.annonces && l.annonces.ok === true) return { etat: 'ok', texte: TU('r_lbc_lues', { nom: nom || 'Leboncoin' }), coche: true };
+      return { etat: 'attente', texte: TU('r_lbc_pas_lues', { nom: nom || 'Leboncoin' }) };
     }
     if (e.plateforme === 'vestiaire') {
       const c = e.vcCapte || {};
       const ats = Object.keys(c).map((k) => Number(c[k] && c[k].at) || 0).filter((x) => x > 0);
-      if (Object.keys(c).some((k) => c[k] && c[k].inconnu)) return { etat: 'attente', texte: 'Vestiaire : une page pas encore lue' };
-      return ats.length ? { etat: 'ok', texte: 'Vestiaire lu ' + depuis(Math.max(...ats)), coche: true } : { etat: 'attente', texte: 'Vestiaire pas encore lu' };
+      if (Object.keys(c).some((k) => c[k] && c[k].inconnu)) return { etat: 'attente', texte: TU('r_vc_page') };
+      return ats.length ? { etat: 'ok', texte: TU('r_vc_lu', { quand: depuis(Math.max(...ats)) }), coche: true } : { etat: 'attente', texte: TU('r_vc_pas_lu') };
     }
-    if (!e.capte) return { etat: 'attente', texte: `VRM ne lit pas encore ${NOM_SITE[e.plateforme] || 'ce site'}` };
-    if (f.okAt) return { etat: 'ok', texte: (nom || 'Compte ' + (NOM_SITE[e.plateforme] || '')) + ' · à jour ' + heureCourte(f.okAt), coche: true };
-    return { etat: 'attente', texte: (nom || 'Ce compte') + ' · rien envoyé pour l’instant' };
+    if (!e.capte) return { etat: 'attente', texte: TU('r_ne_lit_pas', { site: NOM_SITE[e.plateforme] || TU('r_ce_site') }) };
+    if (f.okAt) return { etat: 'ok', texte: TU('r_a_jour', { nom: nom || TU('r_compte_site', { site: NOM_SITE[e.plateforme] || '' }), quand: heureCourte(f.okAt) }), coche: true };
+    return { etat: 'attente', texte: TU('r_rien_envoye', { nom: nom || TU('r_ce_compte') }) };
   }
   // 5.354 : le mini-résumé du mois. Chaque nombre est celui de VRM, ou « — ».
   let moisOuvert = false;
@@ -2457,7 +2463,8 @@ function vrmVerifVisible(sel) {
       const cf = comptesFav(fi, st), pas = cf.deja + cf.pas + cf.sautes + cf.verifier;
       const dans = !st.enCours && Number(st.prochain) > Date.now() ? dansFav(st.prochain) : '';
       const att = st.attente && ATTENTES_FAV[st.attente];
-      const pour = QUOI_FAV[st.quoi] ? TU(QUOI_FAV[st.quoi]) : '';
+      // 5.564 (revue, défaut 9) : le plafond de l'heure dit SA cadence (la limite que la porte a appliquée), 15 seulement sans elle.
+      const pour = QUOI_FAV[st.quoi] ? TU(QUOI_FAV[st.quoi], { n: Number(st.limite) > 0 ? Number(st.limite) : 15 }) : '';
       const etat = st.enCours ? `<span class="p-dans">· ${esc(TU('f_part'))}</span>` : dans ? `<span class="p-dans">· ${esc(TU('f_prochain', { dans: '\u0000' })).replace('\u0000', `<span data-fav-dans="${Number(st.prochain)}">${esc(dans)}</span>`)}${['sorte', 'heure', 'jour'].includes(String(st.quoi || '')) || Number(st.prochain) - Date.now() > 120000 ? ` <span class="p-h" data-fav-heure="${Number(st.prochain)}">${esc(TU('f_a_heure', { h: heureFl(st.prochain) }))}</span>` : ''}</span>` : '';   // 5.419 : un plafond qui bloque dit l'HEURE du prochain envoi
       return `<section class="fav principal" data-fav="encours" data-fav-envoyes="${faits}" data-fav-total="${total}"${st.attente ? ` data-fav-attente="${esc(st.attente)}"` : ''}${st.quoi ? ` data-fav-quoi="${esc(st.quoi)}"` : ''}>
         <div class="p-t fav-l" role="status"><span class="p-nom">${esc(TU('f_titre'))}</span><b class="p-n">${esc(TU('f_sur', { n: faits, total }))}</b></div>
@@ -2522,7 +2529,7 @@ function vrmVerifVisible(sel) {
   // (liste à cocher, récapitulatif, « Confirmer l'envoi », file gardée) : rien ne part sans son toucher.
   function etapeFav(e) {
     const a = apercuFav;
-    if (favorisFileHtml(e)) return 5;
+    if (fileFavActive(e)) return 5;   // 5.564 (revue, défaut 10) : l'envoi EN COURS seulement — son bilan n'est pas « les messages partent »
     if (a && avecListe(a) && vueFav === 'recap' && a.etat === 'pret') return 4;
     if (a && (avecListe(a) || (a.etat === 'pret' && Array.isArray(a.liste) && a.liste.length))) return 1;
     return 0;
@@ -2549,7 +2556,9 @@ function vrmVerifVisible(sel) {
     // 5.406 : l'envoi en cours (ou son bilan) est la ligne PRINCIPALE, en haut de la carte : il
     // n'est pas redit ici (sauf dans la fenêtre « listes », qui n'a pas de ligne principale).
     const file = favorisFileHtml(e);
-    if (file) return LISTES ? file : `<div class="val gris" data-fav-en-haut>${esc(TU('f_en_haut'))}</div>`;
+    // 5.564 (revue, défaut 10) : hors de la fenêtre « listes », « suis-les en haut » seulement PENDANT l'envoi ; son bilan (fin,
+    //    « onglet fermé », jusqu'à 6 h) ne cache plus la liste des favoris.
+    if (file && (LISTES || fileFavActive(e))) return LISTES ? file : `<div class="val gris" data-fav-en-haut>${esc(TU('f_en_haut'))}</div>`;
     const a = apercuFav;
     // 5.459.1 (Julien, 28 nov. : « ça m'affiche que les favoris n'ont pas pu être lus ») : cette phrase ne dit QUE la LECTURE ratée
     //    de la liste (`favLectureKo`) — jamais un envoi refusé, qui se dit sur la rangée du favori, la liste restant affichée.
@@ -3198,8 +3207,11 @@ function vrmVerifVisible(sel) {
     if (!r) return '';
     const on = r.on === true, ag = favAgent6 || {};
     const texte = (r.textes[0] || '').replace(/\s+/g, ' ').trim();
-    const desc = [texte ? TU('afv_message', { t: texte.length > 80 ? texte.slice(0, 78) + '…' : texte }) : '', r.taux != null ? TU('afv_offre', { t: r.taux }) : TU('fr_sans_offre'), TU('afv_plancher'), on && r.parHeure ? TU('e10_par_h', { n: r.parHeure }) : ''].filter(Boolean).join(' · ');
-    const inter = `<button type="button" class="ag6-int" role="switch" aria-checked="${on}" data-ag-switch="${on ? 'on' : 'off'}"${agEnVol ? ' disabled' : ''}><span class="ag6-t"><b>${esc(TU('afv_titre'))}</b><small>${esc(desc)}</small></span><i class="ag6-i" aria-hidden="true"></i></button>`;
+    // 5.574 (7 déc., Julien : « pour le téléphone trop de texte ») : l'offre et le rythme d'abord ; le message et le plancher dans
+    // une seconde ligne que le téléphone replie (le message se lit dans « Messages » plus bas, le plancher reste dans « Pourquoi ? »).
+    const desc = [r.taux != null ? TU('afv_offre', { t: r.taux }) : TU('fr_sans_offre'), on && r.parHeure ? TU('e10_par_h', { n: r.parHeure }) : ''].filter(Boolean).join(' · ');
+    const desc2 = [texte ? TU('afv_message', { t: texte.length > 80 ? texte.slice(0, 78) + '…' : texte }) : '', TU('afv_plancher')].filter(Boolean).join(' · ');
+    const inter = `<button type="button" class="ag6-int" role="switch" aria-checked="${on}" data-ag-switch="${on ? 'on' : 'off'}"${agEnVol ? ' disabled' : ''} title="${esc(desc2)}"><span class="ag6-t"><b>${esc(TU('afv_titre'))}</b><small>${esc(desc)}</small><small class="ag6-msg">${esc(desc2)}</small></span><i class="ag6-i" aria-hidden="true"></i></button>`;
     const conf = !on && agConfirme ? `<div class="ag6-conf" data-ag-confirme role="alertdialog"><p>${esc(TU('afv_conf'))}</p><div class="ag6-b"><button type="button" class="vu-btn" data-ag-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-ag-oui${agEnVol ? ' disabled' : ''}>${esc(TU('afv_allumer'))}</button></div></div>` : '';
     let vivant = '';
     if (on) {
@@ -3950,7 +3962,7 @@ function vrmVerifVisible(sel) {
   // Ventes […] Tu peux faire des Paramètres dans l'extension ») : cinq onglets ; « Messages » d'abord.
   // 5.473 (Julien, 1er déc. : « non enlève ») : la page « Notifications » est RETIRÉE du panneau (le journal capté et les
   // notifications du téléphone restent) ; un onglet rangé, un lien ou un état d'avant qui la nomme retombe sur Accueil.
-  const ONGLETS5 = ['accueil', 'messages', 'annonces', 'favoris', 'ventes', 'automatisations', 'sante', 'parametres'];
+  const ONGLETS5 = ['accueil', 'messages', 'annonces', 'favoris', 'ventes', 'automatisations', 'file', 'sante', 'parametres'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
   let ficheOuverte = '';   // 'a:{id}' (une annonce) ou 'v:{tx}' (une vente) dépliée — une à la fois
   let menuCompteOuvert = false, ongletListe = 'accueil', porteeTous = false, listes = null, listesAt = 0, listesEnVol = false, listesErreur = '';
   try { chrome.storage.local.get(['vrmCarteOnglet', 'vrmCartePortee'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} g = g || {}; if (ONGLETS5.includes(g.vrmCarteOnglet) && !hote.hasAttribute('data-lien-panneau')) ongletListe = g.vrmCarteOnglet; if (g.vrmCartePortee === 'tous') porteeTous = true; }); } catch (_) {}
@@ -4007,12 +4019,14 @@ function vrmVerifVisible(sel) {
   // glissaient d'une ligne à l'autre et les en-têtes ne tombaient pas au-dessus de leur colonne.
   const W6 = { prix: '76px', date: '148px', vues: '60px', favoris: '72px', statut: '150px', mini: '84px', achat: '84px', place: '140px' };
   const W6V = { prix: '72px', date: '96px', transporteur: '156px', limite: '112px', statut: '216px', bordereau: '128px' };   // 5.545 : statut 216 px (« À vérifier · date limite passée » entier)
-  const STATUTS5 = ['en_vente', 'brouillon', 'masque', 'reserve', 'vendu', 'a_confirmer'];
+  const STATUTS5 = ['en_vente', 'brouillon', 'masque', 'reserve', 'vendu', 'ferme', 'a_confirmer'];
   let annConfirme = null, annEnVol = false, annResultat = null, annActionPre = '';
   // 5.470 (`supprimervinted`) : « Supprimer » UNE annonce — Leboncoin (5.410) ou Vinted, selon le site du panneau. Le fond rend
   //    d'abord SA confirmation « sans retour » (rien ne part) ; seul « Oui, supprimer de … » renvoie avec `sansRetour`.
   // 5.539 (`vcsupprime`) : Vestiaire aussi — le geste APPRIS de SA suppression à la main ; pas appris ⇒ « Supprimer » éteint, dit.
   function siteIci6() { const h = String(location.hostname || ''); return (listes && listes.plateforme) || (/leboncoin\.fr$/i.test(h) ? 'leboncoin' : /vestiairecollective\.com$/i.test(h) ? 'vestiaire' : 'vinted'); }
+  // 5.571 (`repubrequetes`) : les gestes Vinted, plus « Publier les brouillons » et « Sauvegarder dans le cloud » juste après « Republier ».
+  function avecGestesRepub6(l) { const i = l.indexOf('republier') + 1; return [...l.slice(0, i), 'publier_brouillons', 'cloud', ...l.slice(i)]; }
   function actionSupprimer6() { const pf = siteIci6(); return pf === 'leboncoin' ? 'supprimerLbcCarte' : pf === 'vestiaire' ? 'supprimerVcCarte' : 'supprimerVintedCarte'; }
   const texteSupprOk6 = () => TU(actionSupprimer6() === 'supprimerVintedCarte' ? 'a_supprime_ok_vinted' : actionSupprimer6() === 'supprimerVcCarte' ? 'a_supprime_ok_vc' : 'a_supprime_ok');
   let vcSuppr6 = null, vcSupprLu6 = false;
@@ -4140,10 +4154,31 @@ function vrmVerifVisible(sel) {
   //    avant départ lancé en même temps), puis « Republier maintenant » (SON 2e toucher) lance le MÊME chemin que l'atelier
   //    (`atelierLancer` : contrôle, ordre coffre → brouillon relu → suppression → mise en ligne, onglet de travail, plafonds,
   //    jamais deux en ligne). Espacement par défaut (au hasard 2 à 6 min) ; « Retour » montre les réglages de l'atelier.
+  // 5.571 (`repubrequetes`, Julien, 7 déc. : « tout comme Vintex ») : les options de l'atelier, les défauts de Vintex —
+  //    photos modifiées OUI (un réglage pour toutes), titre et prix NON, sauvegarde dans le cloud OUI, publier automatiquement
+  //    OUI après 15 min (tiré au hasard autour, jamais deux fois le même).
+  function photoDefaut6() { return { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1, flipH: false, flipV: false, crop: 'aucun', cadre: false }; }
+  function optDefaut6() { return { photos: true, titreOn: false, titreMode: 'prefixe', titreVal: '', titreChe: '', prixOn: false, prixPct: -10, cloud: true, publier: true, delai: 15 }; }
+  function optEnvoi6(o0) { const o = Object.assign(optDefaut6(), o0 || {}); return { photos: o.photos, titre: o.titreOn ? { mode: o.titreMode, valeur: o.titreVal, chercher: o.titreChe } : null, prix: o.prixOn ? { pct: Number(o.prixPct) } : null, cloud: o.cloud, publier: o.publier, delai: Number(o.delai) }; }
+  function optionsAtelierHtml6(g) {
+    const o = Object.assign(optDefaut6(), g.opt || {}), ph = g.photo;
+    const sw = (k, on, lib) => `<label class="rg6 sw7-l"><span><b>${esc(TU(lib))}</b></span><input type="checkbox" role="switch" class="sw7" data-atelier-opt="${k}"${on ? ' checked' : ''}></label>`;
+    const curseur = (k, min, max, pas, lib) => `<label class="champ6 cd6"><b>${esc(TU(lib))}</b><span class="cd6-l"><input type="range" min="${min}" max="${max}" step="${pas}" value="${ph[k]}" data-atelier-photo="${k}"><output>${esc(String(ph[k]))}</output></span></label>`;
+    const photos = o.photos ? `<div data-atelier-photos-reglages>
+        <div class="rg6"><span><b>${esc(TU('rq_retourner'))}</b></span><div class="vu-seg vue5" role="group">${['flipH', 'flipV'].map((k) => `<button type="button" data-atelier-flip="${k}" aria-pressed="${ph[k] === true}">${esc(TU('rq_' + k))}</button>`).join('')}</div></div>
+        <div class="rg6"><span><b>${esc(TU('rq_recadrer'))}</b></span><div class="vu-seg vue5" role="group">${['aucun', '1:1', '4:5', '3:4', '16:9'].map((k) => `<button type="button" data-atelier-crop="${k}" aria-pressed="${(ph.crop || 'aucun') === k}">${esc(k === 'aucun' ? TU('rq_aucun') : k)}</button>`).join('')}</div></div>
+        <label class="rg6 sw7-l"><span><b>${esc(TU('rq_cadre'))}</b></span><input type="checkbox" role="switch" class="sw7" data-atelier-cadre${ph.cadre ? ' checked' : ''}></label>
+        ${curseur('rot', -15, 15, 1, 'rq_incliner')}${curseur('bright', 0.5, 1.5, 0.05, 'g6_luminosite')}${curseur('contrast', 0.5, 1.5, 0.05, 'g6_contraste')}${curseur('sat', 0, 2, 0.05, 'g6_saturation')}${curseur('zoom', 1, 2, 0.05, 'g6_zoom')}
+        <p class="note5">${esc(TU('rq_photos_toutes'))}</p></div>` : '';
+    const titre = o.titreOn ? `<div class="rg6" data-atelier-titre-mode="${esc(o.titreMode)}"><div class="vu-seg vue5" role="group">${['prefixe', 'suffixe', 'remplacer'].map((k) => `<button type="button" data-atelier-titre-choix="${k}" aria-pressed="${o.titreMode === k}">${esc(TU('rq_titre_' + k))}</button>`).join('')}</div></div>${o.titreMode === 'remplacer' ? `<label class="champ6"><b>${esc(TU('rq_chercher'))}</b><input type="text" maxlength="80" data-atelier-titre-che value="${esc(o.titreChe)}"></label>` : ''}<label class="champ6"><b>${esc(TU('rq_texte'))}</b><input type="text" maxlength="80" data-atelier-titre-val value="${esc(o.titreVal)}"></label>` : '';
+    const prix = o.prixOn ? `<label class="rg6"><span><b>${esc(TU('rq_prix_pct'))}</b></span><span class="outils"><input type="number" min="-50" max="50" step="1" class="prix6" data-atelier-prix-pct value="${esc(String(o.prixPct))}" aria-label="%"><span>%</span></span></label>` : '';
+    const pub = o.publier ? `<label class="rg6"><span><b>${esc(TU('rq_delai'))}</b><small>${esc(TU('rq_delai_note'))}</small></span><span class="outils"><input type="number" min="0" max="240" step="1" class="prix6" data-atelier-delai value="${esc(String(o.delai))}" aria-label="min"><span>min</span></span></label>` : `<p class="note5" data-atelier-brouillons>${esc(TU('rq_brouillons'))}</p>`;
+    return `<div data-atelier-options>${sw('photos', o.photos, 'rq_photos')}${photos}${sw('titreOn', o.titreOn, 'rq_titre')}${titre}${sw('prixOn', o.prixOn, 'rq_prix')}${prix}${sw('cloud', o.cloud, 'rq_cloud')}${sw('publier', o.publier, 'rq_publier')}${pub}</div>`;
+  }
   function republierDirect6(ids) {
     const l = [...new Set((ids || []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, 50);
     if (!l.length) return;
-    geste6 = { k: 'atelier', ids: l, mode: 'aleatoire', min: 2, max: 6, photo: { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 }, verif: null, verifEnCours: false, quand: 'maintenant', at: atDefaut6(), progConf: false, aa: true, direct: true };
+    geste6 = { k: 'atelier', ids: l, mode: 'aleatoire', min: 2, max: 6, photo: photoDefaut6(), opt: optDefaut6(), verif: null, verifEnCours: false, quand: 'maintenant', at: atDefaut6(), progConf: false, aa: true, direct: true };
     geste6Etat = null; rendre(); atelierVerifier6(null, null);
   }
   // ══ 5.424 — « PUBLIER AUSSI SUR… » : la feuille avant / après (champ par champ, ✓ ou « à choisir »), puis la frise ══
@@ -4291,17 +4326,16 @@ function vrmVerifVisible(sel) {
       return `<section class="geste6" data-geste="prix"><h3>${esc(TU('g6_prix_titre', { n: geste6.ids.length }))}</h3>${etat}${hc}<div class="outils">${[5, 10, 15, 20].map((p) => `<button type="button" class="vu-btn" data-prix-pct="${p}">−${p} %</button>`).join('')}</div>${lignes}${ppChoix}<div class="pied6">${fermer}<button type="button" class="vu-btn vu-plein" data-prix-confirmer${geste6EnVol ? ' disabled' : ''}>${esc(TU('m3_revoir'))}</button></div></section>`;
     }
     if (geste6.k === 'atelier') {
-      const g = geste6, ph = g.photo;
+      const g = geste6;
       const liste = g.ids.map((id, i) => { const x = de(id); const v = g.verif && g.verif.paires ? g.verif.paires[id] : null;
         const detail = v ? `${etiquette5(v.etat, TU('g6_v_' + (['ok', 'corrige', 'a-corriger', 'absente'].includes(v.etat) ? v.etat.replace('-', '_') : 'pas_verifie')), v.etat === 'a-corriger' ? 'ambre' : '')}${(v.corrections || []).map((c) => `<small>${esc((c.nom || c.champ) + ' : ' + (c.raison || ''))}</small>`).join('')}${(v.manque || []).map((m) => `<small>${esc(TU('g6_manque', { m }))}</small>`).join('')}${v.raison && v.etat !== 'ok' ? `<small>${esc(v.raison)}</small>` : ''}${v.etat === 'a-corriger' && v.question && Array.isArray(v.question.options) ? `<label class="champ6"><b>${esc(TU('g6_choisir', { nom: v.question.nom || v.question.champ }))}</b><select data-atelier-question="${esc(id)}" data-champ="${esc(v.question.champ)}"><option value=""></option>${v.question.options.map((o) => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select></label>` : v.etat === 'a-corriger' && v.question && v.question.geste ? `<small>${esc(v.question.geste)}</small>` : ''}${v.etat === 'a-corriger' || v.etat === 'absente' ? `<button type="button" class="vu-btn" data-atelier-retirer="${esc(id)}">${esc(TU('g6_retirer'))}</button>` : ''}` : '';
         return `<li class="rg6" data-atelier-paire="${esc(id)}" data-verif="${esc(v ? v.etat : '')}"><span><b>${i + 1}. ${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b>${detail}</span><span class="outils"><button type="button" class="rond6" data-atelier-haut="${i}" aria-label="${esc(TU('g6_monter'))}"${i ? '' : ' disabled'}>↑</button><button type="button" class="rond6" data-atelier-bas="${i}" aria-label="${esc(TU('g6_descendre'))}"${i < g.ids.length - 1 ? '' : ' disabled'}>↓</button></span></li>`; }).join('');
-      const curseur = (k, min, max, pas, lib) => `<label class="champ6 cd6"><b>${esc(TU(lib))}</b><span class="cd6-l"><input type="range" min="${min}" max="${max}" step="${pas}" value="${ph[k]}" data-atelier-photo="${k}"><output>${esc(String(ph[k]))}</output></span></label>`;
       const rs = g.verif && g.verif.resume, lp = g.verif && g.verif.lancer;
       const recap = g.verifEnCours ? `<p class="note5" data-atelier-recap="cours">${esc(TU('g6_verif_cours'))}</p>` : rs ? `<p class="note5" data-atelier-recap="${rs.aCorriger ? 'bloque' : 'ok'}"><b>${esc(TU('g6_verif_recap', { v: rs.verifiees, c: rs.corrige, a: rs.aCorriger }))}</b>${rs.absente ? ' · ' + esc(TU('g6_verif_absentes', { n: rs.absente })) : ''}${rs.pasVerifie ? ' · ' + esc(TU('g6_verif_pas', { n: rs.pasVerifie })) : ''}</p>` : '';
       return `<section class="geste6" data-geste="atelier"><h3>${esc(TU('g6_atelier_titre', { n: g.ids.length }))}</h3><p class="note5">${esc(TU('g6_atelier_ordre'))}</p>${etat}${recap}<ol class="au6-l">${liste}</ol>
         <div class="rg6"><span><b>${esc(TU('g6_espacement'))}</b></span><div class="vu-seg vue5" role="group">${['fixe', 'aleatoire'].map((k) => `<button type="button" data-atelier-mode="${k}" aria-pressed="${g.mode === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
         <div class="rg6"><span><b>${esc(TU(g.mode === 'aleatoire' ? 'g6_entre' : 'g6_toutes'))}</b></span><span class="outils"><input type="number" min="1" max="120" class="prix6" data-atelier-min value="${g.min}" aria-label="min">${g.mode === 'aleatoire' ? `<input type="number" min="1" max="120" class="prix6" data-atelier-max value="${g.max}" aria-label="max">` : ''}<span>min</span></span></div>
-        ${curseur('bright', 0.5, 1.5, 0.05, 'g6_luminosite')}${curseur('contrast', 0.5, 1.5, 0.05, 'g6_contraste')}${curseur('sat', 0, 2, 0.05, 'g6_saturation')}${curseur('zoom', 1, 2, 0.05, 'g6_zoom')}${curseur('rot', -15, 15, 1, 'g6_rotation')}
+        ${optionsAtelierHtml6(g)}
         <div class="rg6" data-atelier-quand="${esc(g.quand)}"><span><b>${esc(TU('g6_quand'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('g6_quand'))}">${['maintenant', 'programmer'].map((k) => `<button type="button" data-atelier-quand-choix="${k}" aria-pressed="${g.quand === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
         ${g.quand === 'programmer' ? `<label class="rg6" data-atelier-heure><span><b>${esc(TU('g6_prog_heure'))}</b><small>${esc(TU('g6_prog_ouvert'))}</small></span><input type="datetime-local" class="prix6 heure6" data-atelier-at value="${esc(g.at)}" min="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MIN))}" max="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MAX))}" aria-label="${esc(TU('g6_prog_heure'))}"></label>` : ''}
         ${g.progConf ? `<div class="conf5" role="alertdialog" data-atelier-prog-confirme="${esc(String(atDe6(g.at) || ''))}"><p class="prog6-q">${esc(phraseProg6(g.ids.length, atDe6(g.at), { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }))}</p><div class="pied6 prog6-pied"><button type="button" class="vu-btn" data-atelier-prog-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-atelier-prog-oui${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_confirmer'))}</button></div></div>` : ''}
@@ -4602,7 +4636,11 @@ function vrmVerifVisible(sel) {
     // 5.437 : la série en pause parce que Vinted vérifie une annonce (relue 5 → 10 → 20 → 30 min ; 24 h ⇒ SON geste).
     const vf = a.verif && a.etat === 'cours' ? a.verif : null;
     const vfH = vf ? `<div class="conf5" role="status" data-atelier-verif="${vf.aToi ? 'a-toi' : 'attente'}"><p>${esc(TU(vf.aToi ? 'rv_24h' : 'rv_pause', { t: vf.titre || vf.nouvelId }))}</p>${vf.aToi ? '' : `<p class="note5">${esc(TU('rv_relu', { h: (() => { try { return new Date(Number(vf.prochaine)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })() }))}</p>`}${vf.aToi ? `<div class="outils"><a class="vu-btn vu-sec" href="https://www.vinted.fr/items/${esc(vf.nouvelId)}" target="_blank" rel="noopener">${esc(TU('rv_voir'))}</a><button type="button" class="vu-btn vu-plein" data-atelier-verif-reprendre>${esc(TU('rv_reprendre'))}</button></div>` : ''}</div>` : '';
-    return pr + `<section class="geste6" data-atelier-etat="${esc(a.etat)}"><h3>${esc(TU('g6_atelier_suivi', { i: Math.min(a.i, a.ids.length), n: a.ids.length }))}</h3>${vfH}${l}${a.etat === 'cours' ? `<div class="pied6"><span></span><button type="button" class="vu-btn" data-atelier-arreter>${esc(TU('g6_arreter'))}</button></div>` : ''}</section>`;
+    // 5.571 (`repubrequetes`) : « Tâches » comme Vintex — N/M terminée(s), et l'étape de la paire en cours (« Envoi de la photo 3/13… »).
+    const finies = a.ids.filter((id) => { const p = a.paires && a.paires[id]; return p && (p.etape === 'fait' || p.etape === 'planifiee'); }).length;
+    const rp = live && live.repub && live.repub.photos && Number(live.repub.photos.total) > 0 ? live.repub.photos : null;
+    const etapeTache = a.etat === 'cours' && rp && Number(rp.fait) < Number(rp.total) ? `<p class="note5" data-tache-etape="photo">${esc(TU('rq_photo_n', { i: Math.min(Number(rp.total), Number(rp.fait) + 1), n: Number(rp.total) }))}</p>` : '';
+    return pr + `<section class="geste6" data-atelier-etat="${esc(a.etat)}" data-taches="${finies}/${a.ids.length}"><h3>${esc(TU('rq_taches', { f: finies, n: a.ids.length }))}</h3>${etapeTache}${vfH}${l}${a.etat === 'cours' ? `<div class="pied6"><span></span><button type="button" class="vu-btn" data-atelier-arreter>${esc(TU('g6_arreter'))}</button></div>` : ''}</section>`;
   }
   // Les OFFRES en attente (Messagerie, Commandes) : accepter (vend la paire : confirmation, garde anti double-vente),
   // contre-offre (au-dessus de son offre, jamais sous ton plancher), refuser.
@@ -4683,6 +4721,16 @@ function vrmVerifVisible(sel) {
     R.querySelectorAll('[data-atelier-mode]').forEach((b) => b.addEventListener('click', () => { geste6.mode = b.getAttribute('data-atelier-mode'); if (geste6.mode === 'aleatoire' && !(geste6.max > geste6.min)) geste6.max = geste6.min + 3; rendre(); }));
     const am = R.querySelector('[data-atelier-min]'); if (am) am.addEventListener('change', () => { geste6.min = Math.max(1, Math.min(120, Math.round(Number(am.value)) || 1)); rendre(); });
     const ax = R.querySelector('[data-atelier-max]'); if (ax) ax.addEventListener('change', () => { geste6.max = Math.max(1, Math.min(120, Math.round(Number(ax.value)) || 1)); rendre(); });
+    // 5.571 (`repubrequetes`) : les options de Vintex.
+    R.querySelectorAll('[data-atelier-opt]').forEach((c) => c.addEventListener('change', () => { if (!geste6) return; geste6.opt = Object.assign(optDefaut6(), geste6.opt || {}, { [c.getAttribute('data-atelier-opt')]: c.checked }); rendre(); }));
+    R.querySelectorAll('[data-atelier-flip]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-atelier-flip'); geste6.photo[k] = geste6.photo[k] !== true; rendre(); }));
+    R.querySelectorAll('[data-atelier-crop]').forEach((b) => b.addEventListener('click', () => { geste6.photo.crop = b.getAttribute('data-atelier-crop'); rendre(); }));
+    { const c = R.querySelector('[data-atelier-cadre]'); if (c) c.addEventListener('change', () => { geste6.photo.cadre = c.checked; rendre(); }); }
+    R.querySelectorAll('[data-atelier-titre-choix]').forEach((b) => b.addEventListener('click', () => { geste6.opt.titreMode = b.getAttribute('data-atelier-titre-choix'); rendre(); }));
+    { const c = R.querySelector('[data-atelier-titre-val]'); if (c) c.addEventListener('input', () => { geste6.opt.titreVal = c.value; }); }
+    { const c = R.querySelector('[data-atelier-titre-che]'); if (c) c.addEventListener('input', () => { geste6.opt.titreChe = c.value; }); }
+    { const c = R.querySelector('[data-atelier-prix-pct]'); if (c) c.addEventListener('change', () => { const n = Math.round(Number(c.value)); geste6.opt.prixPct = Number.isFinite(n) ? Math.max(-50, Math.min(50, n)) : -10; rendre(); }); }
+    { const c = R.querySelector('[data-atelier-delai]'); if (c) c.addEventListener('change', () => { const n = Math.round(Number(c.value)); geste6.opt.delai = Number.isFinite(n) ? Math.max(0, Math.min(240, n)) : 15; rendre(); }); }
     R.querySelectorAll('[data-atelier-photo]').forEach((c) => c.addEventListener('input', () => { geste6.photo[c.getAttribute('data-atelier-photo')] = Number(c.value); const o = c.parentNode.querySelector('output'); if (o) o.textContent = c.value; }));
     R.querySelectorAll('[data-atelier-question]').forEach((c) => c.addEventListener('change', () => { if (!c.value) return; const id = c.getAttribute('data-atelier-question'); atelierVerifier6([id], { [id]: { [c.getAttribute('data-champ')]: c.value } }); }));
     R.querySelectorAll('[data-atelier-retirer]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-atelier-retirer'); geste6.ids = geste6.ids.filter((x) => x !== id); atelierVerifier6([], null); }));
@@ -4691,7 +4739,7 @@ function vrmVerifVisible(sel) {
     const pNon = R.querySelector('[data-atelier-prog-non]'); if (pNon) pNon.addEventListener('click', () => { geste6.progConf = false; rendre(); });
     const pOui = R.querySelector('[data-atelier-prog-oui]'); if (pOui) pOui.addEventListener('click', () => {
       const g = geste6; const at = atDe6(g.at);
-      envoyer6({ action: 'atelierProgrammer', ids: g.ids.slice(), espacement: { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }, photo: Object.assign({}, g.photo), at, confirme: true }, (r) => {
+      envoyer6({ action: 'atelierProgrammer', ids: g.ids.slice(), espacement: { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }, photo: Object.assign({}, g.photo), options: optEnvoi6(g.opt), at, confirme: true }, (r) => {
         if (r && r.ok) { geste6 = null; geste6Etat = null; annSel.clear(); chargerListes(true); } else { g.progConf = false; geste6Etat = { ok: false, texte: r && r.code === 'precieux' ? TU('pr_b_repub') : (r && r.raison) || TU('ra_ko') }; } });
     });
     const pAn = R.querySelector('[data-atelier-prog-annuler]'); if (pAn) pAn.addEventListener('click', () => envoyer6({ action: 'atelierProgAnnuler' }, () => chargerListes(true)));
@@ -4703,7 +4751,7 @@ function vrmVerifVisible(sel) {
       // « Programmer à … » : l'heure qu'IL a tapée, vérifiée ici (2 min à 7 jours), puis la phrase à confirmer.
       if (g.quand === 'programmer') { const at = atDe6(g.at); if (at == null || at < Date.now() + PROG_AVANCE_MIN || at > Date.now() + PROG_AVANCE_MAX) { geste6Etat = { ok: false, texte: TU('g6_prog_heure_ko') }; rendre(); return; } geste6Etat = null; g.progConf = true; rendre(); return; }
       if (!g.aa) { g.aa = true; geste6Etat = null; rendre(); return; }   // 5.423 : d'abord la feuille Avant | Après (« Republier maintenant »)
-      envoyer6({ action: 'atelierLancer', ids: g.ids.slice(), espacement: { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }, photo: Object.assign({}, g.photo), confirme: true }, (r) => {
+      envoyer6({ action: 'atelierLancer', ids: g.ids.slice(), espacement: { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }, photo: Object.assign({}, g.photo), options: optEnvoi6(g.opt), confirme: true }, (r) => {
         if (r && r.ok) { geste6 = null; geste6Etat = null; annSel.clear(); chargerListes(true); } else geste6Etat = { ok: false, texte: r && r.code === 'precieux' ? TU('pr_b_repub') : (r && r.raison) || TU('ra_ko') }; });   // 5.438 : « compte précieux » dit dans SA langue
     });
     R.querySelectorAll('[data-atelier-reprendre]').forEach((b) => b.addEventListener('click', () => { if (geste6EnVol) return; envoyer6({ action: 'atelierReprendre', id: b.getAttribute('data-atelier-reprendre'), confirme: true }, () => chargerListes(true)); }));
@@ -4812,12 +4860,13 @@ function vrmVerifVisible(sel) {
     if (site === 'vestiaire') chargerVcSuppr6(false);
     if (site === 'leboncoin') chargerLbcRepub6(false);
     const vcApprisOk = !!(vcSuppr6 && vcSuppr6.appris === true);
-    const gestes = site === 'leboncoin' ? ['baisser', 'republier_lbc', 'supprimer', 'ouvrir'] : site === 'vestiaire' ? ['baisser', 'supprimer', 'ouvrir'] : ['republier_direct', 'republier', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir'];   // 5.470 : « Supprimer » UNE annonce Vinted (SA confirmation « sans retour »)
+    const gestes = site === 'leboncoin' ? ['baisser', 'republier_lbc', 'supprimer', 'ouvrir'] : site === 'vestiaire' ? ['baisser', 'supprimer', 'ouvrir'] : avecGestesRepub6(['republier_direct', 'republier', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir']);   /* 5.571 : « Publier les brouillons » et « Sauvegarder dans le cloud » ajoutés après « Republier » */   // 5.470 : « Supprimer » UNE annonce Vinted (SA confirmation « sans retour »)
     const actions = `<select class="act5" data-ann-action aria-label="${esc(TU('a_choisir'))}"${nSel ? '' : ' disabled'}><option value="">${esc(nSel ? TU('a_choisir_n', { n: nSel }) : TU('a_choisir'))}</option>`
-      + gestes.map((k) => `<option value="${k}"${((k === 'ouvrir' || k === 'supprimer' || k === 'publier') && nSel !== 1) || ((k === 'masquer' || k === 'afficher' || k === 'aussi' || k === 'republier_lbc') && nSel > 10) || (k === 'supprimer' && site === 'vestiaire' && !vcApprisOk) ? ' disabled' : ''}${annActionPre === k ? ' selected' : ''}>${esc(TU(k === 'supprimer' && site === 'vinted' ? 'ac_supprimer_vinted' : k === 'supprimer' && site === 'vestiaire' ? 'ac_supprimer_vc' : 'ac_' + k))}</option>`).join('') + '</select>';
+      + gestes.map((k) => `<option value="${k}"${((k === 'ouvrir' || k === 'supprimer' || k === 'publier') && nSel !== 1) || ((k === 'masquer' || k === 'afficher' || k === 'aussi' || k === 'republier_lbc' || k === 'publier_brouillons') && nSel > 10) || (k === 'supprimer' && site === 'vestiaire' && !vcApprisOk) ? ' disabled' : ''}${annActionPre === k ? ' selected' : ''}>${esc(TU(k === 'supprimer' && site === 'vinted' ? 'ac_supprimer_vinted' : k === 'supprimer' && site === 'vestiaire' ? 'ac_supprimer_vc' : 'ac_' + k))}</option>`).join('') + '</select>';
     // Vestiaire : tant que le geste n'est pas appris, « Supprimer » est éteint et le geste à faire UNE fois est dit.
     const vcPasAppris = site === 'vestiaire' && vcSuppr6 && !vcApprisOk ? `<p class="note5" data-vc-suppr-pas-appris>${esc(TU('a_vc_suppr_pas_appris'))}</p>` : '';
-    const statutMenu = `<details class="cols5 statut6" data-ann-statut-menu${annStatutOuvert ? ' open' : ''}><summary>${esc(TU('a_statut'))}${annStatuts ? ` · ${annStatuts.size}` : ''}</summary><div class="cols5-l">${STATUTS5.filter((k) => k !== 'a_confirmer' || (st && st.a_confirmer)).map((k) => `<label><input type="checkbox" data-ann-statut="${k}"${choisis.has(k) ? ' checked' : ''}> <span>${esc(TU(k === 'a_confirmer' ? 's_pas_revues' : 's_' + k))}</span><b>${st ? Number(st[k] || 0).toLocaleString('fr-FR') : '—'}</b></label>`).join('')}</div></details>`;
+    // 5.571 : « Fermée » (5.564) comme « À confirmer » : montrée seulement quand une annonce l'est (jamais un « 0 » inutile).
+    const statutMenu = `<details class="cols5 statut6" data-ann-statut-menu${annStatutOuvert ? ' open' : ''}><summary>${esc(TU('a_statut'))}${annStatuts ? ` · ${annStatuts.size}` : ''}</summary><div class="cols5-l">${STATUTS5.filter((k) => (k !== 'a_confirmer' && k !== 'ferme') || (st && st[k])).map((k) => `<label><input type="checkbox" data-ann-statut="${k}"${choisis.has(k) ? ' checked' : ''}> <span>${esc(TU(k === 'a_confirmer' ? 's_pas_revues' : 's_' + k))}</span><b>${st ? Number(st[k] || 0).toLocaleString('fr-FR') : '—'}</b></label>`).join('')}</div></details>`;
     const outils = `<div class="barre5 barre6">${actions}<input type="search" class="cherche5" data-ann-cherche placeholder="${esc(TU('a_chercher'))}" aria-label="${esc(TU('a_chercher'))}" value="${esc(annCherche)}">${statutMenu}</div>`
       + (st ? '' : `<div class="val gris" data-statuts-pas-su>${esc(TU('a_statuts_pas_su'))}</div>`) + noteRevue5(a);
     const ligneN = `<div class="n6"><span data-ann-n="${vus.length}">${esc(TU('a_n_articles', { n: vus.length }))}</span><span class="n6-d"><span class="vu-seg vue5" role="group" aria-label="${esc(TU('a_vue'))}"><button type="button" data-ann-vue="liste" aria-pressed="${annVue === 'liste'}" aria-label="${esc(TU('a_liste'))}">☰</button><button type="button" data-ann-vue="grille" aria-pressed="${annVue === 'grille'}" aria-label="${esc(TU('a_grille'))}">▦</button></span>`
@@ -4826,7 +4875,7 @@ function vrmVerifVisible(sel) {
     //    « sans retour »), rendue par le fond lui-même ; « Oui, supprimer de Leboncoin » renvoie avec `sansRetour`.
     const cs = annConfirme && (annConfirme.k === 'supprimer' || annConfirme.k === 'republier_lbc') && annConfirme.conf ? annConfirme.conf : null;
     const conf = cs ? `<div class="conf5" role="alertdialog" data-ann-confirme="${esc(annConfirme.k)}" data-irreversible><p><b>${esc(cs.titre)}</b></p>${(cs.lignes || []).map((l) => `<p>${esc(l)}</p>`).join('')}<p class="note5">${esc(cs.reste || '')}</p><p><b>${esc(cs.sansRetour || '')}</b></p><div class="outils"><button type="button" class="vu-btn vu-plein" data-ann-confirme-ok${annEnVol ? ' disabled' : ''}>${esc(cs.ok)}</button><button type="button" class="vu-btn vu-sec" data-ann-confirme-non>${esc(TU('a_annuler'))}</button></div></div>`
-      : annConfirme ? `${U.MODIF && (annConfirme.k === 'masquer' || annConfirme.k === 'afficher') ? `<div class="aa6" data-ann-aa>${U.MODIF.avantApresHtml(lignesMasquer6(annConfirme))}</div>` : ''}<div class="conf5" role="alertdialog" data-ann-confirme="${esc(annConfirme.k)}"><span>${esc(TU(annConfirme.k === 'masquer' ? 'a_conf_masquer' : 'a_conf_afficher', { n: annConfirme.ids.length }))}</span><button type="button" class="vu-btn vu-plein" data-ann-confirme-ok${annEnVol ? ' disabled' : ''}>${esc(TU(annConfirme.k === 'masquer' ? 'ac_masquer' : 'ac_afficher'))}</button><button type="button" class="vu-btn vu-sec" data-ann-confirme-non>${esc(TU('a_annuler'))}</button></div>` : '';   // 5.423 : l'avant / après de chaque annonce AVANT les boutons
+      : annConfirme ? `${U.MODIF && (annConfirme.k === 'masquer' || annConfirme.k === 'afficher') ? `<div class="aa6" data-ann-aa>${U.MODIF.avantApresHtml(lignesMasquer6(annConfirme))}</div>` : ''}<div class="conf5" role="alertdialog" data-ann-confirme="${esc(annConfirme.k)}"><span>${esc(TU(annConfirme.k === 'masquer' ? 'a_conf_masquer' : annConfirme.k === 'publier_brouillons' ? 'a_conf_brouillons' : 'a_conf_afficher', { n: annConfirme.ids.length }))}</span><button type="button" class="vu-btn vu-plein" data-ann-confirme-ok${annEnVol ? ' disabled' : ''}>${esc(TU(annConfirme.k === 'masquer' ? 'ac_masquer' : annConfirme.k === 'publier_brouillons' ? 'ac_publier_brouillons' : 'ac_afficher'))}</button><button type="button" class="vu-btn vu-sec" data-ann-confirme-non>${esc(TU('a_annuler'))}</button></div>` : '';   // 5.423 : l'avant / après de chaque annonce AVANT les boutons
     const res = annResultat ? `<div class="${annResultat.ok ? 'val' : 'err'}" role="status" data-ann-resultat="${annResultat.ok ? 'ok' : 'ko'}">${esc(annResultat.texte)}</div>` : '';
     const tout = vus.length && vus.every((x) => annSel.has(x.id));
     const depot = depotVue();
@@ -5248,6 +5297,21 @@ function vrmVerifVisible(sel) {
     const cok = racine.querySelector('[data-ann-confirme-ok]');
     if (cok) cok.addEventListener('click', () => {
       const c = annConfirme; if (!c || annEnVol) return;
+      // 5.571 : « Publier les brouillons » (Vinted, SA confirmation) — un brouillon après l'autre, par le chemin gardé de la mise en ligne.
+      if (c.k === 'publier_brouillons') {
+        annEnVol = true; rendre();
+        try {
+          chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'brouillonsCarte', ids: c.ids.slice(0, 10), confirme: true }, (r) => {
+            void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
+            const n = r && Array.isArray(r.faits) ? r.faits.filter((x) => x.ok).length : 0;
+            const ko1 = r && Array.isArray(r.faits) ? r.faits.find((x) => !x.ok) : null;
+            annResultat = r && r.ok && n ? { ok: true, texte: TU('a_brouillons_ok', { n }) + (ko1 && ko1.raison ? ' — ' + ko1.raison : '') } : { ok: false, texte: (ko1 && ko1.raison) || (r && r.raison) || TU('ra_ko') };
+            if (n) { annSel.clear(); chargerListes(true); }
+            rendre();
+          });
+        } catch (_) { annEnVol = false; annConfirme = null; annResultat = { ok: false, texte: TU('ra_ko') }; rendre(); }
+        return;
+      }
       if (c.k === 'republier_lbc') {
         annEnVol = true; rendre();
         try {
@@ -5294,7 +5358,20 @@ function vrmVerifVisible(sel) {
       // Les gestes en série passent par leurs chemins GARDÉS : l'atelier Republier et la baisse de VRM (sur SON
       // clic là-bas), le parcours des favoris de la carte. Jamais de suppression en série.
       if (k === 'republier_direct') { republierDirect6(ids); return; }   // 5.429 : « Republier maintenant », sans passer par l'atelier
-      if (k === 'republier') { geste6 = { k: 'atelier', ids: ids.slice(0, 50), mode: 'aleatoire', min: 3, max: 8, photo: { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 }, verif: null, verifEnCours: false, quand: 'maintenant', at: atDefaut6(), progConf: false }; geste6Etat = null; rendre(); atelierVerifier6(null, null); return; }
+      if (k === 'republier') { geste6 = { k: 'atelier', ids: ids.slice(0, 50), mode: 'aleatoire', min: 3, max: 8, photo: photoDefaut6(), opt: optDefaut6(), verif: null, verifEnCours: false, quand: 'maintenant', at: atDefaut6(), progConf: false }; geste6Etat = null; rendre(); atelierVerifier6(null, null); return; }
+      if (k === 'publier_brouillons' && ids.length <= 10) { annConfirme = { k, ids }; annResultat = null; rendre(); return; }
+      // 5.571 : « Sauvegarder dans le cloud » — rien ne part chez Vinted (le coffre VRM), donc aucune confirmation.
+      if (k === 'cloud') {
+        annEnVol = true; annResultat = null; rendre();
+        try {
+          chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'cloudCarte', ids: ids.slice(0, 50) }, (r) => {
+            void chrome.runtime.lastError; annEnVol = false;
+            annResultat = r && r.ok ? { ok: true, texte: TU('a_cloud_ok', { n: r.n || 0 }) + (r.manque ? ' — ' + TU('a_cloud_manque', { n: r.manque }) : '') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+            rendre();
+          });
+        } catch (_) { annEnVol = false; annResultat = { ok: false, texte: TU('ra_ko') }; rendre(); }
+        return;
+      }
       if (k === 'baisser') { geste6 = { k: 'prix', ids: ids.slice(0, 20), prix: {} }; geste6Etat = null; rendre(); return; }
       if (k === 'aussi' && ids.length <= 10) { ouvrirAussi6(ids); return; }
       if (k === 'publier' && ids.length === 1) { geste6 = { k: 'publier', id: ids[0], site: 'leboncoin', questions: [], problemes: [], reponses: {} }; geste6Etat = null; rendre(); return; }
@@ -5400,7 +5477,7 @@ function vrmVerifVisible(sel) {
       + `${fait5('p_depuis', x.jours != null ? TU('p_jours', { n: x.jours }) : null, 'depuis')}${fait5('p_favoris', x.favoris != null ? String(x.favoris) : null, 'favoris')}${fait5('p_vues', x.vues != null ? String(x.vues) : null, 'vues')}${fait5('p_place', x.place || null, 'place')}</div>`
       + (x.description ? `<p class="desc5" data-desc>${esc(x.description)}</p>` : '')
       + (/vinted\./.test(String(ici || '')) && /^\d{4,15}$/.test(String(x.id || '')) ? courbeHtml(String(x.id)) : '')
-      + `<div class="ge5">${/^\d{4,15}$/.test(String(x.id)) && /(^|\.)vinted\./.test(String(location.hostname || '')) && x.statut !== 'vendu' && x.statut !== 'brouillon' ? `<button type="button" class="vu-btn vu-sec" data-repub-direct-b="${esc(x.id)}">${esc(TU('rd_bouton'))}</button>` : ''}${listes && listes.plateforme === 'vinted' ? `<button type="button" class="vu-btn vu-sec" data-aussi-un="${esc(x.id)}">${esc(TU('ac_aussi'))}</button>` : ''}<a class="vu-btn vu-sec" href="${esc(lien)}" target="_top" data-geste="ouvrir">${esc(TU('p_ouvrir_vinted'))}</a><a class="vu-btn vu-sec" href="https://vrm.center/?tab=annonces&site=vinted" target="_blank" rel="noopener" data-geste="vrm">${esc(TU('p_gerer_vrm'))}</a></div></div>`;
+      + `<div class="ge5">${/^\d{4,15}$/.test(String(x.id)) && /(^|\.)vinted\./.test(String(location.hostname || '')) && x.statut !== 'vendu' && x.statut !== 'ferme' && x.statut !== 'brouillon' ? `<button type="button" class="vu-btn vu-sec" data-repub-direct-b="${esc(x.id)}">${esc(TU('rd_bouton'))}</button>` : ''}${listes && listes.plateforme === 'vinted' ? `<button type="button" class="vu-btn vu-sec" data-aussi-un="${esc(x.id)}">${esc(TU('ac_aussi'))}</button>` : ''}<a class="vu-btn vu-sec" href="${esc(lien)}" target="_top" data-geste="ouvrir">${esc(TU('p_ouvrir_vinted'))}</a><a class="vu-btn vu-sec" href="https://vrm.center/?tab=annonces&site=vinted" target="_blank" rel="noopener" data-geste="vrm">${esc(TU('p_gerer_vrm'))}</a></div></div>`;
   }
   function ficheVenteHtml(x, ici) {
     const conv = /^[1-9]\d{0,19}$/.test(String(x.conv || '')) ? x.conv : '';
@@ -5510,7 +5587,7 @@ function vrmVerifVisible(sel) {
     const liste = `<ul class="rangs" data-messages="${vus.length}" data-defil="messages">${vus.map((x) => LISTES
       ? `<li><a class="rang${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" href="${esc(ici + '/inbox/' + x.conv)}" target="_blank" rel="noopener">${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.qui || '—')}</span><span class="me">${esc(x.texte || '')}</span></span></a></li>`
       : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}><button type="button" class="rang${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}" aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="ti">${x.nonlu ? '<i class="pt5" aria-label="non lu"></i>' : ''}${esc(x.qui || '—')}</span><span class="me">${esc(x.at ? depuis(x.at) : '')}${x.texte ? ' · ' + esc(x.texte) : ''}</span>${triOn ? tcRaison(x.conv) : ''}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
-    const tete = `<div class="lu" data-messages-nonlus="${nl}">${esc(nl ? TU('m_nonlus', { n: nl }) : TU('m_tous_lus'))}${lu ? ' · ' + esc(TU('c_lu', { quand: lu })) : ''}</div>`;
+    const tete = `<div class="lu" data-messages-nonlus="${nl}">${esc(nl ? TU('m_nonlus', { n: nl }) : TU('m_tous_lus'))}${lu ? `<span class="lu-q"> · ${esc(TU('c_lu', { quand: lu }))}</span>` : ''}</div>`;   // 5.574 : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit sous le titre)
     if (LISTES) return tete + liste;
     const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? offresHtml(choisie.conv) + convHtml(choisie, ici) : `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span></div>`}</div>`;
     return `${carte.hasAttribute('data-grand') && !LISTES ? offresHtml() + offresLbcHtml() + offresVcHtml() : ''}<div class="deux5"><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
@@ -6159,6 +6236,7 @@ function vrmVerifVisible(sel) {
     const desc = g.description === 'taper' ? 'taper' : 'coller';
     return `<section class="grp5" data-comme-bleam="formulaire"><h3>${esc(TU('pr7_titre'))}</h3>
       <p class="note5 un7" data-cb-ligne>${esc(TU('pr7_ligne'))}</p>
+      <div class="rg6" data-cb-repub="${g.repub === 'formulaire' ? 'formulaire' : 'requetes'}"><span><b>${esc(TU('cb_repub'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('cb_repub'))}">${['requetes', 'formulaire'].map((k) => `<button type="button" data-cb-repub-choix="${k}" aria-pressed="${(g.repub === 'formulaire' ? 'formulaire' : 'requetes') === k}">${esc(TU('cb_repub_' + k))}</button>`).join('')}</div></div>
       <div class="rg6" data-cb-description="${desc}"><span><b>${esc(TU('cb_desc'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('cb_desc'))}">${['coller', 'taper'].map((k) => `<button type="button" data-cb-desc="${k}" aria-pressed="${desc === k}">${esc(TU('cb_desc_' + k))}</button>`).join('')}</div></div>
       ${inter7('data-cb-eveil', g.eveil !== false, TU('cb_eveil'), '')}
       ${pq7(`<p>${esc(TU('cb_formulaire_note'))}</p><p>${esc(TU('cb_seule'))}</p><p>${esc(TU(desc === 'taper' ? 'cb_desc_taper_note' : 'cb_desc_coller_note'))}</p><p data-cb-ordre>${esc(TU('cb_ordre_note'))}</p><p>${esc(TU('cb_eveil_note'))}</p>${g.methodeAvant === 'directe' ? `<p data-cb-directe-ignoree>${esc(TU('cb_directe_ignoree'))}</p>` : ''}`, ' data-cb-pourquoi')}
@@ -6202,7 +6280,7 @@ function vrmVerifVisible(sel) {
     const cible = v === true ? false : true;
     const conf = vacConfirme != null ? `<div class="conf5" role="alertdialog" data-vac-confirme="${vacConfirme ? 'on' : 'off'}"><span>${esc(TU(vacConfirme ? 'va_q_on' : 'va_q_off'))}</span><div class="outils"><button type="button" class="vu-btn vu-plein" data-vac-oui${vacEnVol ? ' disabled' : ''}>${esc(TU(vacConfirme ? 'va_oui_on' : 'va_oui_off'))}</button><button type="button" class="vu-btn" data-vac-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
     return `<section class="grp5" data-vacances="${v === true ? 'on' : v === false ? 'off' : 'pas-su'}"><h3>${esc(TU('va_titre'))}</h3>
-      <div class="rg6"><span><b>${esc(TU('va_etat'))}</b><small>${esc(TU('va_note'))}</small></span><span class="v6" data-vac-etat>${esc(etat)}</span></div>
+      <div class="rg6"><span><b>${esc(TU('va_etat'))}</b></span><span class="v6" data-vac-etat>${esc(etat)}</span></div>${pq7(`<p>${esc(TU('va_note'))}</p>`, ' data-vac-pq')}
       ${conf}
       ${vacMsg ? `<p class="note5" role="status" data-vac-msg="${esc(vacMsg.code)}"${vacMsg.ton ? ` data-ton="${vacMsg.ton}"` : ''}>${esc(vacMsg.texte)}</p>` : ''}
       ${vacConfirme == null ? `<div class="outils"><button type="button" class="vu-btn" data-vac-poser="${cible ? 'on' : 'off'}"${vacEnVol || vacEtat == null ? ' disabled' : ''}>${esc(TU(cible ? 'va_mettre' : 'va_rouvrir'))}</button></div>` : ''}
@@ -6283,7 +6361,7 @@ function vrmVerifVisible(sel) {
     const autres = v && Array.isArray(v.autres) ? v.autres.filter((l) => l && l.code !== 'eteint' || (l && l.compte)) : [];
     const lignesAutres = autres.length ? `<ul class="rangs" data-os-autres="${autres.length}">${autres.slice(0, 8).map((l) => `<li class="rg6" data-os-autre="${esc(l.code)}"><span><b>${esc(TU('os_c_' + (['pret', 'deconnecte', 'captcha', 'pause', 'prudence', 'budget', 'off', 'eteint'].includes(l.code) ? l.code : 'eteint'), { nom: l.nom || l.compte || '—' }))}</b></span></li>`).join('')}</ul>` : '';
     const etapes = ['profil', 'extension', 'connecter', 'vinted', 'allumer', 'garder'];
-    return `<section class="grp5" data-serveur-panneau data-os-on="${on ? '1' : '0'}"><h3>${esc(TU('os_titre'))}</h3><p class="note5">${esc(TU('os_note'))}</p>
+    return `<section class="grp5" data-serveur-panneau data-os-on="${on ? '1' : '0'}"><h3>${esc(TU('os_titre'))}</h3>${pq7(`<p>${esc(TU('os_note'))}</p>`)}
       ${etat}
       <div class="outils"><button type="button" class="vu-btn" data-os-basculer="${on ? 'eteindre' : 'allumer'}"${srvEnVol ? ' disabled' : ''}>${esc(TU(on ? 'os_eteindre' : 'os_allumer'))}</button></div>
       ${on ? `<div class="rg6" data-os-rapide="${s0.rapide === false ? '0' : '1'}"><span><b>${esc(TU(s0.rapide === false ? 'os_rapide_off' : 'os_rapide_on'))}</b><small>${esc(TU(s0.rapide === false ? 'os_rapide_off_sous' : 'os_rapide_on_sous'))}</small></span></div>
@@ -6294,6 +6372,95 @@ function vrmVerifVisible(sel) {
         <p class="note5">${esc(TU('os_regle'))}</p>
       </details>
     </section>`;
+  }
+  // 5.486 (`formetiers`) : « Achats d'un autre outil » — éteint par défaut ; Allumer ouvre la page de l'extension qui
+  //    demande le droit (seule à pouvoir le faire) ; Éteindre rend le droit. L'état vient du fond (`tiersCarte`).
+  let ttVue = null, ttEnVol = false, ttLu = 0;
+  function lireTiers(forcer) {
+    if (ttEnVol || (!forcer && Date.now() - ttLu < 5000)) return;
+    ttEnVol = true; ttLu = Date.now();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiers', quoi: 'etat' }, (r) => { void chrome.runtime.lastError; ttEnVol = false; if (r && r.ok) { ttVue = r; rendre(); } }); } catch (_) { ttEnVol = false; }
+  }
+  function tiersHtml() {
+    lireTiers(false);
+    const v = ttVue, on = !!(v && v.on);
+    const etat = !v ? '' : v.sait === false ? `<p class="note5" data-tt-etat="sait-pas">${esc(TU('tt_sait_pas'))}</p>`
+      : `<div class="rg6" data-tt-etat="${on ? 'on' : 'off'}" data-tt-pages="${on ? Number(v.pages) || 0 : ''}"><span><b>${esc(on ? (v.pages ? TU('tt_on_n', { n: v.pages }) : TU('tt_on_rien')) : TU('tt_off'))}</b>${on ? `<small data-tt-import="${esc(v.import || 'rien')}" data-tt-achats="${Number(v.achats) || 0}" data-tt-comptes="${Number(v.comptes) || 0}">${esc(v.achats || v.comptes ? TU('tt_import_n', { a: Number(v.achats) || 0, c: Number(v.comptes) || 0 }) : TU('tt_import_rien'))}</small>` : ''}${on && v.sansIdentite ? `<small data-tt-sans-id="${Number(v.sansIdentite)}">${esc(TU('tt_sans_id', { n: Number(v.sansIdentite) }))}</small>` : ''}</span>${v.sait === false ? '' : `<button type="button" class="vu-btn ra6" data-tt-basculer="${on ? 'eteindre' : 'allumer'}" aria-pressed="${on}"${ttEnVol ? ' disabled' : ''}>${esc(TU(on ? 'tt_eteindre' : 'tt_allumer'))}</button>`}</div>`;
+    // 5.577 (parcours) : « Tout lire » (SON bouton), puis Pause / Reprendre / Arrêter.
+    const pc = v && v.parcours, pe = pc && pc.etat;
+    // 5.578 : le panneau ne nomme aucun outil (audit-achats-outil-tiers J) : UN « Tout lire » — le fond choisit l'outil de
+    // l'onglet, sinon celui lu le plus récemment (t3 ou t2) ; la pastille posée SUR l'outil lance celui-là.
+    const lancer = () => `<button type="button" class="vu-btn ra6" data-tt-pc="lancer">${esc(TU('tt_lire_tout'))}</button>`;
+    const parcours = !on ? '' : `<div class="rg6" data-tt-parcours="${esc(pe || 'aucun')}"><span><b>${esc(pe === 'marche' ? TU('tt_pc_marche', { e: (Number(pc.etape) || 0) + 1, n: Number(pc.nEtapes) || Number(pc.n) || 3, l: Number(pc.lus) || 0 }) : pe === 'pause' ? TU('tt_pc_pause') : pe === 'fini' ? TU('tt_pc_fini') : pe === 'arrete' ? TU('tt_pc_arrete') : TU('tt_lire_tout'))}</b><small>${esc(TU('tt_pc_note'))}</small></span>${pe === 'marche'
+      ? `<button type="button" class="vu-btn ra6" data-tt-pc="pause">${esc(TU('tt_pause'))}</button><button type="button" class="vu-btn ra6" data-tt-pc="arreter">${esc(TU('tt_arreter'))}</button>`
+      : pe === 'pause' || pe === 'arrete' ? `<button type="button" class="vu-btn ra6" data-tt-pc="reprendre">${esc(TU('tt_reprendre'))}</button>${lancer()}`
+      : lancer()}</div>`;
+    // 5.577 (7 déc., « ca doit etre automatique ») : le MODE — Automatique (par défaut) · Quand je l'ouvre · Éteint ; et
+    // « déconnecté de l'outil », dit ici tant que c'est vrai.
+    const mode = v && v.mode ? v.mode : 'auto';
+    const modes = !v || v.sait === false ? '' : `<div class="rg6" data-tt-modes="${esc(mode)}" role="group" aria-label="${esc(TU('tt_mode'))}"><span><b>${esc(TU('tt_mode'))}</b></span>${['auto', 'ouverture', 'eteint'].map((m) => `<button type="button" class="vu-btn ra6" data-tt-mode="${m}" aria-pressed="${m === mode}"${ttEnVol ? ' disabled' : ''}>${esc(TU('tt_mode_' + m))}</button>`).join('')}</div>`;
+    const deco = v && v.deco && on ? `<p class="note5" data-tt-deco="1">${esc(TU('tt_deco'))}</p>` : '';
+    return `<section class="grp5" data-tiers-panneau data-tt-on="${on ? '1' : '0'}"><h3>${esc(TU('tt_titre'))}</h3>${pq7(`<p>${esc(TU('tt_note'))}</p>`)}${etat}${modes}${deco}${parcours}${on ? suiviOutilsHtml(v) : ''}</section>`;
+  }
+  // 5.578 (`outilsuivi`) — le SUIVI de connexion de chaque outil, sur les vrais événements du fond (aucun minuteur) :
+  // autorisation · page lue · comptes trouvés · achats lus (commandes ouvertes / vues) · terminé ; l'erreur et SON geste.
+  function suiviOutilsHtml(v) {
+    const su = (v && v.suivi) || {}, O = su.outils || {};
+    // L'outil du parcours en cours, sinon celui lu le plus récemment : UN suivi, sans nom (l'app, elle, nomme chaque outil).
+    const frais = (o) => Math.max(Number(o && o.pageLue) || 0, Number(o && o.range) || 0, Number(o && o.parcours && o.parcours.debut) || 0);
+    const pcCode = v && v.parcours && /^t[23]$/.test(String(v.parcours.code || '')) && O[v.parcours.code] ? v.parcours.code : '';
+    const choisi = pcCode || Object.keys(O).filter((c) => /^t[123]$/.test(c)).sort((x, y) => frais(O[y]) - frais(O[x]))[0];
+    const lignes = (choisi ? [choisi] : []).map((c) => {
+      const o = O[c] || {}, p = o.parcours || {};
+      const pas = [
+        ['autorise', !!su.autorise, TU('tt_su_autorise')],
+        ['page', !!o.pageLue, TU('tt_su_page')],
+        ['comptes', (o.comptes || 0) > 0, TU('tt_su_comptes', { n: Number(o.comptes) || 0 })],
+        // (la même règle que l'app, src/outilSuivi.js) : « achats lus » n'est fait qu'une fois le parcours sorti des commandes.
+        ['achats', (o.achats || 0) > 0 && !(p.etat === 'marche' && p.id === 'achats'), p.vus ? TU('tt_su_achats_sur', { n: Number(p.lus) || 0, t: Number(p.vus) || 0 }) : TU('tt_su_achats', { n: Number(o.achats) || 0 })],
+        ['fini', p.etat === 'fini', TU('tt_su_fini')],
+      ];
+      const ici = (pas.find((x) => !x[1]) || [''])[0];
+      const err = o.erreur ? `<small data-tt-su-erreur="${esc(o.erreur)}">${esc(TU('tt_su_e_' + o.erreur))}</small>` : '';
+      return `<div data-tt-suivi="${c}" style="padding:8px 16px">${err}<ol style="list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px">${pas.map(([k, fait, t]) => `<li data-tt-su="${k}" data-tt-su-etat="${fait ? 'fait' : k === ici && p.etat === 'marche' ? 'ici' : 'attente'}" style="display:flex;gap:8px;align-items:center;opacity:${fait || k === ici ? 1 : .55}"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:9px;${fait ? 'background:#2E7D4F;color:#fff' : 'border:2px solid currentColor'};font-size:11px;${k === ici && p.etat === 'marche' ? 'animation:vrm-tt-pouls 1.2s ease-in-out infinite' : ''}">${fait ? '✓' : ''}</span><span>${esc(t)}</span></li>`).join('')}</ol></div>`;
+    }).join('');
+    return lignes ? `<style>@keyframes vrm-tt-pouls{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.8);opacity:.6}}@media (prefers-reduced-motion:reduce){[data-tt-su] span{animation:none!important}}</style>${lignes}` : '';
+  }
+  // 5.577 : le BANDEAU de la carte — l'outil a été ouvert dans ce navigateur, le droit n'est pas donné, le mode n'est pas
+  // « éteint » ⇒ « Autoriser VRM à lire… » (son toucher ouvre la page où Chrome demande). Rien d'autre.
+  function tiersBandeauHtml() {
+    lireTiers(false);
+    const v = ttVue;
+    if (!v || v.sait === false || v.permis !== false || v.mode === 'eteint' || !v.vuOutil) return '';
+    return `<div class="vu-bandeau" data-tt-bandeau="autoriser"><span>${esc(TU('tt_bandeau'))}</span><button type="button" class="vu-btn" data-tt-autoriser>${esc(TU('tt_p_autoriser'))}</button></div>`;
+  }
+  function brancherBandeauTiers(R) {
+    const b = R && R.querySelector('[data-tt-autoriser]');
+    if (!b) return;
+    b.addEventListener('click', () => {
+      b.disabled = true;
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiers', quoi: 'allumer' }, () => { void chrome.runtime.lastError; ttLu = 0; lireTiers(true); }); } catch (_) {}
+    });
+  }
+  function brancherTiers(R) {
+    R.querySelectorAll('[data-tt-pc]').forEach((b) => b.addEventListener('click', () => {
+      const quoi = b.getAttribute('data-tt-pc');
+      if (!/^(lancer|pause|reprendre|arreter)$/.test(quoi)) return;
+      ttEnVol = true; rendre();
+      const code = /^t[23]$/.test(String(b.getAttribute('data-tt-code') || '')) ? b.getAttribute('data-tt-code') : undefined;   // 5.578 : l'outil
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiersParcours', quoi, code }, () => { void chrome.runtime.lastError; ttEnVol = false; lireTiers(true); }); } catch (_) { ttEnVol = false; rendre(); }
+    }));
+    R.querySelectorAll('[data-tt-mode]').forEach((b) => b.addEventListener('click', () => {
+      const mode = b.getAttribute('data-tt-mode');
+      if (!/^(auto|ouverture|eteint)$/.test(mode)) return;
+      ttEnVol = true; rendre();
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiers', quoi: 'mode', mode }, (r) => { void chrome.runtime.lastError; ttEnVol = false; if (r && r.ok) ttVue = r; ttLu = Date.now(); rendre(); }); } catch (_) { ttEnVol = false; rendre(); }
+    }));
+    R.querySelectorAll('[data-tt-basculer]').forEach((b) => b.addEventListener('click', () => {
+      const quoi = b.getAttribute('data-tt-basculer') === 'eteindre' ? 'eteindre' : 'allumer';
+      ttEnVol = true; rendre();
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiers', quoi }, (r) => { void chrome.runtime.lastError; ttEnVol = false; if (r && r.ok) ttVue = r; ttLu = Date.now(); rendre(); }); } catch (_) { ttEnVol = false; rendre(); }
+    }));
   }
   function brancherServeur(R) {
     R.querySelectorAll('[data-os-basculer]').forEach((b) => b.addEventListener('click', () => {
@@ -6314,7 +6481,7 @@ function vrmVerifVisible(sel) {
         ${(a.refus || []).length ? `<p class="note5" data-sr-refus="${a.refus.length}">${esc(TU('sr_refuses', { n: a.refus.length }))} ${esc(a.refus.slice(0, 3).map((x) => x.raison).join(' · '))}</p>` : ''}
         <div class="outils"><button type="button" class="vu-btn" data-sr-non>${esc(TU(lignes.length ? 'sr_non_btn' : 'c_fermer'))}</button>${lignes.length ? `<button type="button" class="vu-btn vu-plein" data-sr-oui${srEnVol ? ' disabled' : ''}>${esc(TU('sr_oui_btn'))}</button>` : ''}</div>
       </div>` : '';
-    return `<section class="grp5" data-sauvegarde-reglages><h3>${esc(TU('sr_titre'))}</h3><p class="note5">${esc(TU('sr_note'))}</p>
+    return `<section class="grp5" data-sauvegarde-reglages><h3>${esc(TU('sr_titre'))}</h3>${pq7(`<p>${esc(TU('sr_note'))}</p>`, ' data-sr-pq')}
       ${srEtat ? `<p class="note5" role="status" data-sr-etat="${srEtat.ok ? 'ok' : 'ko'}">${esc(srEtat.texte)}</p>` : ''}
       ${apercu}
       ${a ? '' : `<div class="outils"><button type="button" class="vu-btn" data-sr-sauver${srEnVol ? ' disabled' : ''}>${esc(TU('sr_sauver'))}</button><label class="vu-btn sr-fichier"><input type="file" accept="application/json,.json" data-sr-fichier hidden><span>${esc(TU('sr_restaurer'))}</span></label></div>`}
@@ -6432,7 +6599,7 @@ function vrmVerifVisible(sel) {
       ${curseur('actionsHeure', 10, 100, 1, c.actionsHeure, TU('cd_par_heure', { n: c.actionsHeure }))}
       ${curseur('parJour', 20, 1000, 10, jour, TU('cd_par_jour', { n: jour }))}
       <div class="champ6 cd6" data-cad-pause-hasard><b data-cad-pause>${esc(TU('cd_pause_hasard', { a: c.pauseMin, b: c.pauseMax }))}</b><span class="cd7-l"><label><small>${esc(TU('hz_tot'))}</small><input type="range" min="20" max="240" step="5" value="${c.pauseMin}" data-cad="pauseMin" aria-label="${esc(TU('cd_pause_min'))}"></label><label><small>${esc(TU('hz_tard'))}</small><input type="range" min="20" max="240" step="5" value="${c.pauseMax}" data-cad="pauseMax" aria-label="${esc(TU('cd_pause_max'))}"></label></span></div>
-      <p class="note5" data-cad-risque>${esc(TU('cd_risque'))}</p>
+      <p class="note5" data-cad-risque>${esc(TU('cd_risque_c'))}</p>${pq7(`<p>${esc(TU('cd_risque'))}</p>`)}
       ${cadConfirme ? `<div class="conf5" role="alertdialog" data-cad-confirme><p>${esc(TU('cd_confirme_q'))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-cad-oui>${esc(TU('cd_oui'))}</button><button type="button" class="vu-btn" data-cad-non>${esc(TU('ra_annuler'))}</button></div></div>` : ''}
       ${cadEtat ? `<p class="note5" role="status" data-cad-etat="${cadEtat.ok ? 'ok' : 'ko'}">${esc(cadEtat.texte)}</p>` : ''}
       ${cadConfirme ? '' : `<div class="outils"><button type="button" class="vu-lien" data-cad-defaut>${esc(TU('cd_defaut'))}</button><button type="button" class="vu-btn vu-plein" data-cad-enregistrer${cadEnVol || !cadBrouillon ? ' disabled' : ''}>${esc(TU('ra_enregistrer'))}</button></div>`}
@@ -6567,7 +6734,7 @@ function vrmVerifVisible(sel) {
     const c = santeDuCompte6();
     const ph = c ? `<p class="note5" data-pr-cadence="${esc(c.phrase ? c.phrase.cle : 'passu')}">${esc(phraseNote6(c))}</p>` : '';
     const conf = prConfirme ? `<div class="conf5" role="alertdialog" data-pr-confirme><p>${esc(TU('pr_conf_q'))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-pr-oui>${esc(TU('pr_oui'))}</button><button type="button" class="vu-btn" data-pr-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
-    return `<section class="grp5" data-precieux="${on ? 'oui' : 'non'}"><h3>${esc(TU('pr_titre'))}</h3><p class="note5" data-pr-note>${esc(TU('pr_note'))}</p><div class="rg6"><span><b>${esc(TU(on ? 'pr_on' : 'pr_non'))}</b></span><button type="button" class="vu-btn ra6" data-pr-bascule aria-pressed="${on}"${bmEnVol ? ' disabled' : ''}>${esc(TU(on ? 'pr_eteindre' : 'pr_allumer'))}</button></div>${conf}${ph}${bmEtat && !prConfirme && bmEtatPr ? `<p class="note5" role="status" data-pr-etat="${bmEtat.ok ? 'ok' : 'ko'}">${esc(bmEtat.texte)}</p>` : ''}</section>`;
+    return `<section class="grp5" data-precieux="${on ? 'oui' : 'non'}"><h3>${esc(TU('pr_titre'))}</h3>${pq7(`<p>${esc(TU('pr_note'))}</p>`, ' data-pr-note')}<div class="rg6"><span><b>${esc(TU(on ? 'pr_on' : 'pr_non'))}</b></span><button type="button" class="vu-btn ra6" data-pr-bascule aria-pressed="${on}"${bmEnVol ? ' disabled' : ''}>${esc(TU(on ? 'pr_eteindre' : 'pr_allumer'))}</button></div>${conf}${ph}${bmEtat && !prConfirme && bmEtatPr ? `<p class="note5" role="status" data-pr-etat="${bmEtat.ok ? 'ok' : 'ko'}">${esc(bmEtat.texte)}</p>` : ''}</section>`;
   }
   let bmEtatPr = false;
   // La ligne « bloqué : compte précieux » posée dans chaque automatisation qu'il bloque.
@@ -6691,7 +6858,7 @@ function vrmVerifVisible(sel) {
     lireAppris6(false);
     const a = apprisV;
     const n = a && !a.pasSu ? Number(a.n) || 0 : null;
-    return `<section class="grp5" data-appris="${n == null ? '' : n}"><h3>${esc(TU('ap7_titre'))}</h3><p class="note5">${esc(TU('ap7_note'))}</p>
+    return `<section class="grp5" data-appris="${n == null ? '' : n}"><h3>${esc(TU('ap7_titre'))}</h3>${pq7(`<p>${esc(TU('ap7_note'))}</p>`, ' data-appris-pq')}
       ${n == null ? `<p class="note5">—</p>` : n === 0 ? `<p class="note5" data-appris-aucun>${esc(TU('ap7_aucun'))}</p>` : `<p class="note5"><b>${esc(TU(n === 1 ? 'ap7_n_1' : 'ap7_n', { n }))}</b></p>${(a.liste || []).slice(0, 8).map((x) => `<div class="rg6" data-appris-el="${esc(x.nom)}"><span><b>${esc(x.libelle)}</b><small>${esc(NOM_SITE[x.site] || x.site)}${x.at ? ' · ' + esc(dateCourte5(x.at)) : ''}</small></span>${x.confirme ? `<span class="v6">${etiquette5('ok', TU('ap7_confirme'), '')}</span>` : ''}</div>`).join('')}`}
       ${apprisEtat ? `<p class="note5" role="status" data-appris-etat="${apprisEtat.ok ? 'ok' : 'ko'}">${esc(apprisEtat.texte)}</p>` : ''}
       ${n ? (apprisConf ? `<div class="conf5" role="alertdialog" data-appris-conf><p>${esc(TU('ap7_oublier_q'))}</p><div class="outils"><button type="button" class="vu-btn" data-appris-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-appris-oui>${esc(TU('ap7_oublier'))}</button></div></div>` : `<div class="outils"><button type="button" class="lien" data-appris-oublier>${esc(TU('ap7_oublier'))}</button></div>`) : ''}
@@ -6748,7 +6915,7 @@ function vrmVerifVisible(sel) {
       ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
       <section class="sec6"><h3>${esc(TU('v6_capte'))}</h3>${impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : ''}${capte === null ? `<p class="note5">—</p>` : capte.length ? capte.map((x) => { const vt = (x.s === 'ventes' || x.s === 'bordereaux') && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.find((y) => y.tx === String(x.id || '').split(':')[0]) : null;
         // 5.410.2 : une vente captée dit son livreur, son n° de suivi, sa date limite et s'imprime d'ici.
-        return vt ? `<div class="rg6 vte6" data-accueil-capte="${esc(x.s)}" data-accueil-vente="${esc(vt.tx)}"><span><b>${esc(TU('ns_' + x.s))} · ${esc(vt.titre || '')}</b><small>${esc(depuis(x.t) || '')}${vt.limite ? ' · ' + esc(TU('v_avant', { d: limiteCourte6(vt.limite) })) : ''}</small><span class="env6">${transpHtml6(vt, 16)}</span></span><span class="v6">${boutonImp6(vt)}</span></div>`
+        return vt ? `<div class="rg6 vte6" data-accueil-capte="${esc(x.s)}" data-accueil-vente="${esc(vt.tx)}"><span><b>${esc(TU('ns_' + x.s))} · <span data-donnee>${esc(vt.titre || '')}</span></b><small>${esc(depuis(x.t) || '')}${vt.limite ? ' · ' + esc(TU('v_avant', { d: limiteCourte6(vt.limite) })) : ''}</small><span class="env6">${transpHtml6(vt, 16)}</span></span><span class="v6">${boutonImp6(vt)}</span></div>`
           : x.s === 'refus' ? `<div class="rg6" data-accueil-capte="refus" data-refus="${esc(x.q || '')}"><span><b>${esc(TU(['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? 'nq_' + x.q : 'ns_refus'))}</b><small>${esc(depuis(x.t) || '')}${['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? ' · ' + esc(TU('nq_' + x.q + '_quoi')) : ''}</small></span></div>`
           : `<div class="rg6" data-accueil-capte="${esc(x.s)}"><span><b>${esc(TU('ns_' + x.s))}</b><small>${esc(depuis(x.t) || '')}</small></span></div>`; }).join('') : `<p class="note5">${esc(TU('v6_rien_capte'))}</p>`}</section>
     </div>`;
@@ -6882,6 +7049,7 @@ function vrmVerifVisible(sel) {
     const auR = racine.querySelector('[data-auto-retour]'); if (auR) auR.addEventListener('click', () => { autoDetail = false; rendre(); });
     // 5.410.3 : la méthode de republication (un toucher l'écrit), la séquence des favoris, le message « lot », le délai de l'offre.
     racine.querySelectorAll('[data-cb-desc]').forEach((b) => b.addEventListener('click', () => poserCommeBleam({ description: b.getAttribute('data-cb-desc') })));   // 5.437
+    racine.querySelectorAll('[data-cb-repub-choix]').forEach((b) => b.addEventListener('click', () => poserCommeBleam({ repub: b.getAttribute('data-cb-repub-choix') })));   // 5.571 (`repubrequetes`)
     { const ev = racine.querySelector('[data-cb-eveil]'); if (ev) ev.addEventListener('change', () => poserCommeBleam({ eveil: !!ev.checked })); }   // 5.437
     racine.querySelectorAll('[data-cb-methode]').forEach((c) => c.addEventListener('change', () => { if (c.checked) poserCommeBleam({ methode: c.getAttribute('data-cb-methode') }); }));
     { const l = racine.querySelector('[data-cb-lot]'); if (l) l.addEventListener('input', () => { cbLot = l.value; cbMsg = null; }); }
@@ -6923,6 +7091,7 @@ function vrmVerifVisible(sel) {
     const cadE = racine.querySelector('[data-cad-enregistrer]'); if (cadE) cadE.addEventListener('click', () => cadEnvoyer(false));
     brancherSauvegarde(racine);
     brancherServeur(racine);
+    brancherTiers(racine);
     // 5.432 : le seuil de la garde du prix (desserrer au-delà de 40 % ⇒ SA confirmation).
     { const gs = racine.querySelector('[data-gp-seuil]'); if (gs) { gs.addEventListener('input', () => { gpBrouillon = Number(gs.value); gpConfirme = false; gpEtat = null; const o = racine.querySelector('[data-gp-v]'); if (o) o.textContent = gs.value + ' %'; const e = racine.querySelector('[data-gp-enregistrer]'); if (e) e.disabled = false; }); gs.addEventListener('change', () => rendre()); } }
     const gpEnvoyer = (confirme) => {
@@ -7040,13 +7209,13 @@ function vrmVerifVisible(sel) {
   function etatQuatre(e, r) {
     const site = e.site || {}, maint = Date.now();
     if (r.etat === 'geste') return { k: 'geste', t: r.texte };
-    if (e.toutArrete) return { k: 'arrete', t: 'Tout arrêté' };
-    if (site.arret) return { k: 'geste', t: site.arret.quoi === 'moderation' ? 'Arrêté : message de Vinted à lire' : site.arret.quoi === 'deconnecte' ? 'Arrêté : Vinted t’a déconnecté' : 'Arrêté : Vinted demande une vérification' };
+    if (e.toutArrete) return { k: 'arrete', t: TU('e_tout_arrete') };
+    if (site.arret) return { k: 'geste', t: TU(site.arret.quoi === 'moderation' ? 'e_arret_moderation' : site.arret.quoi === 'deconnecte' ? 'e_arret_deconnecte' : 'e_arret_verif') };
     if (r.etat === 'pause') return { k: 'pause', t: r.texte };
     const pr = site.jauge && Number(site.jauge.prudence);
-    if (pr > maint) return { k: 'prudence', t: 'Prudence jusqu’à ' + heureFin(pr) };
+    if (pr > maint) return { k: 'prudence', t: TU('e_prudence', { h: heureFin(pr) }) };
     const n = Number(e.enAttenteReseau) || 0;
-    if (n > 0) return { k: 'reseau', t: n > 1 ? `${n} gestes en attente de réseau` : '1 geste en attente de réseau' };
+    if (n > 0) return { k: 'reseau', t: n > 1 ? TU('e_reseau_n', { n }) : TU('e_reseau_1') };
     if (r.etat === 'attente') return { k: 'attente', t: r.texte };
     return { k: 'normal', t: 'Normal', coche: true };
   }
@@ -7219,7 +7388,7 @@ function vrmVerifVisible(sel) {
         ${resumeHtml(resumeEtat(null))}
         ${lignePerime || `<div class="ligne"><div class="val gris">${pasSu ? SI_MUETTE : 'Vérification…'}</div></div>`}
         ${pasSu && !perime ? '<button class="b sec" data-reparer>Réparer</button>' : ''}${repHtml()}`);
-      brancherReparer();
+      brancherReparer(); brancherBandeauTiers(carte);
       const fermerV = carte.querySelector('[data-fermer-carte]');
       if (fermerV) fermerV.addEventListener('click', fermerCarte);
       poserFormulaire(formulaireDemande);
@@ -7432,7 +7601,8 @@ function vrmVerifVisible(sel) {
       ${gardePrixHtml()}
       ${sauvegardeHtml()}
       ${serveurHtml()}
-      <section class="grp5"><h3>${esc(TU('r_logo'))}</h3><p class="note5">${esc(TU('r_logo_note'))}</p><div class="outils">${`<button class="lien" data-mini-logo>${mini ? 'Agrandir le logo' : 'Réduire le logo'}</button>`}${`<button class="lien" data-replacer-logo>${esc(TU('r_remettre'))}</button>`}</div></section>
+      ${tiersHtml()}
+      <section class="grp5"><h3>${esc(TU('r_logo'))}</h3>${pq7(`<p>${esc(TU('r_logo_note'))}</p>`)}<div class="outils">${`<button class="lien" data-mini-logo>${mini ? 'Agrandir le logo' : 'Réduire le logo'}</button>`}${`<button class="lien" data-replacer-logo>${esc(TU('r_remettre'))}</button>`}</div></section>
       <section class="grp5"><h3>${esc(TU('r_arrivee'))}</h3><div class="outils">${e.capteCoupe === true || e.capteCoupe === false ? `<button class="lien" data-capte-reglage="${e.capteCoupe ? 'allumer' : 'couper'}">${e.capteCoupe ? 'Dire ce que VRM capte' : 'Ne plus dire ce que VRM capte'}</button>` : ''}${moisMasque ? '<button class="lien" data-mois-afficher>Afficher le résumé du mois</button>' : ''}</div></section>
       <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}${lienVrm('?tab=settings', 'r_langue')}</section>
       ${connecte && e.toutArrete ? '<div class="outils"><button class="lien" data-tout-reprendre>Reprendre les gestes automatiques</button></div>' : ''}
@@ -7444,14 +7614,14 @@ function vrmVerifVisible(sel) {
       // 5.410 : le panneau « comme Vintex ». Ce qui se passe maintenant (envoi en cours, version, réparation, lecture de
       // l'historique, alertes du site) reste AU-DESSUS de la page ; les listes sont la page.
       if (e.plateforme === 'vinted') lireCommeBleam(false);   // 5.410.3 : l'onglet qui travaille, nommé en haut du panneau
-      const extras = [ongletListe === 'favoris' && e.plateforme === 'vinted' ? '' : principal, e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? `<button class="b sec" data-reparer data-a-reparer="${esc(e.aReparer.join(' '))}">Réparer</button>` : '', repHtml(), progression, historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
+      const extras = [ongletListe === 'favoris' && e.plateforme === 'vinted' ? '' : principal, e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), tiersBandeauHtml(), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? `<button class="b sec" data-reparer data-a-reparer="${esc(e.aReparer.join(' '))}">Réparer</button>` : '', repHtml(), progression, historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
       const liste = listesHtml(e, parametres5);
       poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, extras));
     } else poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${lbcVisible ? `<div class="t5"><b class="nom">VRM</b></div>` : tete5}
       ${lbcVisible ? `<div class="lbc5"><div class="ligne lbc-tete"><div class="lib">Compte ${esc(nomSite)}</div>${compteSite}</div>${lbcLignes}${ligneCapture(e)}</div>` : ''}
       ${principal}
       ${sous5}
-      ${majHtml(e.maj)}
+      ${majHtml(e.maj)}${tiersBandeauHtml()}
       ${Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? `<button class="b sec" data-reparer data-a-reparer="${esc(e.aReparer.join(' '))}">Réparer</button>` : ''}${repHtml()}
       ${progression}
       ${historique}
@@ -7467,7 +7637,7 @@ function vrmVerifVisible(sel) {
     if (hautCarte) carte.scrollTop = hautCarte;
     reposerDefil();
     if (grand5) garderPanneau();
-    brancherReparer();
+    brancherReparer(); brancherBandeauTiers(carte);
     brancherRapport();
     brancherObservation(carte);
     const det = carte.querySelector('[data-detail]');

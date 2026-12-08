@@ -31,6 +31,8 @@ import { tm, tmN, langueMail, eurosMail, dateMail } from './mail-textes.js';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { DESTINATIONS } from './lien-notif.js';
+// (7 déc.) Le garde-fou : « — » pour les ventes à côté d'une activité prouvée ne part jamais (api/_lib/bilan-coherence.js).
+import { incoherenceVentes, raisonRetenue } from './bilan-coherence.js';
 
 export const SITE = 'https://vrm.center';
 export const ID_CHOIX = 'bilan_semaine_mail_choix';
@@ -43,7 +45,7 @@ const URL_BASE = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo
 
 // ── LE BÉNÉFICE DE LA SEMAINE (la publication de Ventes, la règle de l'app) ──
 export function beneficeDeLaSemaine(pub, sem) {
-  if (!pub || typeof pub !== 'object' || !pub.jours || typeof pub.jours !== 'object') return { etat: 'pas-su' };
+  if (!pub || typeof pub !== 'object' || !pub.jours || typeof pub.jours !== 'object') return { etat: 'pas-su', pasPublie: true };
   const [y1, m1, d1] = sem.lundi.split('-').map(Number);
   const r = beneficeDesJours(pub.jours, new Date(y1, m1 - 1, d1), new Date(y1, m1 - 1, d1 + 7));
   if (!r.n || !r.nCout) return { etat: 'pas-su', n: r.n || 0 };
@@ -79,14 +81,39 @@ export function lignesSemaine(s, langue = 'fr') {
   const v = s.vendu, be = s.benefice;
   const val = (x, f) => (!x || x.etat === 'pas-su' ? '—' : x.etat === 'partiel' ? (Number(f.n) > 0 ? auMoins(f.txt) : '—') : f.txt);
   return [
-    [T('sem.ventes'), val(v, { n: v && v.n, txt: String(v && v.n) }), v && v.etat === 'pas-su' ? T('sem.pasSu') : ''],
+    [T('sem.ventes'), val(v, { n: v && v.n, txt: String(v && v.n) }), noteVentes(v, L)],
     [T('sem.vendu'), val(v, { n: v && v.eur, txt: eur(v && v.eur) }), ''],
     [T('sem.benefice'), be.etat === 'pas-su' ? '—' : eur(be.brut),
-      be.etat === 'partiel' ? tmN(L, 'sem.couverture', be.nCout, { k: be.nCout, n: be.n }) : be.etat === 'su' ? T('sem.formule') : ''],
+      be.etat === 'partiel' ? tmN(L, 'sem.couverture', be.nCout, { k: be.nCout, n: be.n }) : be.etat === 'su' ? T('sem.formule') : noteBenefice(be, v, L)],
     [T('sem.aEnvoyer'), val(s.aEnvoyer, { n: s.aEnvoyer.n, txt: String(s.aEnvoyer.n) }), ''],
     [T('sem.aRetirer'), s.aRetirer && s.aRetirer.etat === 'su' ? String(s.aRetirer.n) : '—', ''],
   ];
 }
+// (7 déc., e-mail du 7 déc. : « — » sans un mot dessous) UN « — » OU UN « AU MOINS » DIT TOUJOURS POURQUOI, sur sa rangée :
+// les comptes dont la liste des ventes n'est pas relue (leur nom, la date de leur dernière lecture), sinon « données
+// incomplètes » ; le geste est écrit sous l'écran (`sem.gesteRelire`). Le bénéfice « — » dit lui aussi pourquoi.
+export function noteVentes(v, langue = 'fr') {
+  const L = langueMail(langue);
+  if (!v) return tm(L, 'sem.pasSu');
+  if (v.etat === 'pas-su') return tm(L, 'sem.pasSu');
+  if (v.etat !== 'partiel') return '';
+  const cs = Array.isArray(v.comptesPasRelus) ? v.comptesPasRelus : [];
+  if (!cs.length) return tm(L, 'sem.incomplet');
+  const nom = (c) => (Number.isFinite(c.cap) && c.cap > 0 ? `${c.nom} (${dateMail(c.cap, L, { day: 'numeric', month: 'short' })})` : c.nom);
+  const liste = cs.slice(0, 3).map(nom).join(', ') + (cs.length > 3 ? ` +${cs.length - 3}` : '');
+  return tm(L, 'sem.pasRelus', { comptes: liste });
+}
+export function noteBenefice(be, v, langue = 'fr') {
+  const L = langueMail(langue);
+  if (!be || be.etat !== 'pas-su') return '';
+  if (Number(be.n) > 0) return tmN(L, 'sem.sansCout', be.n);
+  // Aucune publication de l'écran Ventes pour la semaine, ou des ventes que la publication ne porte pas encore.
+  if (be.pasPublie || (v && Number(v.n) > 0)) return tm(L, 'sem.beneficePasPublie');
+  return '';
+}
+// Le geste à faire quand des comptes ne sont pas relus (une phrase, sous l'écran des chiffres).
+export const gesteSemaine = (s) => !!(s && s.vendu && s.vendu.etat === 'partiel' && Array.isArray(s.vendu.comptesPasRelus) && s.vendu.comptesPasRelus.length);
+
 // Des chiffres SÛRS (l'e-mail de l'essai « pendant ton absence ») : ventes, colis à envoyer et à retirer tous LUS en
 // entier (jamais un partiel, jamais un « pas su »), et au moins une chose à dire. Le bénéfice peut être partiel : sa
 // couverture est écrite à côté.
@@ -99,6 +126,7 @@ export function texteSemaine(s, { lien = '', langue = 'fr' } = {}) {
   const chiffres = lignesSemaine(s, L);
   const suite = [];
   if (v && v.etat === 'partiel') suite.push(T('sem.manque'));
+  if (gesteSemaine(s)) suite.push(T('sem.gesteRelire'));
   suite.push(T('sem.regles'));
   const debut = dateMail(Date.parse(`${s.lundi}T12:00:00Z`), L), fin = dateMail(Date.parse(`${s.dimanche}T12:00:00Z`), L);
   const { texte, html } = gabaritMail({
@@ -132,9 +160,16 @@ export const lienSemaine = (owner, service) => { const t = jetonSemaine(owner, s
 
 // ── LE PASSAGE D'UN VENDEUR (cron du matin, son contexte) ───────────────────
 // Entrées : fonctions (le cron les siennes, le banc les fausses) — mêmes conventions que bilanMoisVendeur.
-export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, lireDonnees, lirePub, lireMain = async () => undefined, colis = async () => null, adresse, envoyer, compteur, config, service }) {
+// (7 déc.) `retenir(quoi, periode, inc)` / `lever(quoi)` : la note du garde-fou pour le contrôle de nuit (`noterRetenu`,
+// `leverRetenu`) ; absentes (un appelant d'avant) ⇒ rien n'est noté, le garde-fou retient quand même.
+export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, lireDonnees, lirePub, lireMain = async () => undefined, colis = async () => null, adresse, envoyer, compteur, config, service, retenir = async () => false, lever = async () => false }) {
   const sem = semainePassee(maintenant);
-  if (sem.jour > JOUR_MAX) return null;
+  if (sem.jour > JOUR_MAX) {
+    // (7 déc.) Après le rattrapage du mardi, seul un e-mail RETENU par le garde-fou repart (dès qu'il est cohérent).
+    const e0 = await lireEnvois();
+    const x = e0 && e0.semaines && e0.semaines[sem.lundi];
+    if (!(x && x.issue === 'retenu')) return null;
+  }
   const choix = await lireChoix();
   if (choix === undefined) return 'réglage illisible — rien';
   const configure = !!(config && config.pret);
@@ -151,6 +186,15 @@ export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix
   if (!d || (Array.isArray(d.comptes) && !d.comptes.length && !Array.isArray(d.lbc) && !Array.isArray(d.ebay))) return 'aucun compte lié';
   const [pub, main, co] = await Promise.all([lirePub().catch(() => undefined), lireMain().catch(() => undefined), colis().catch(() => null)]);
   const s = calculerSemaine({ d, pub: pub || null, main, colis: co, sem, maintenant });
+  // (7 déc.) LE GARDE-FOU : des ventes « — » à côté de colis à envoyer ou d'e-mails de vente ⇒ rien ne part, la semaine
+  // n'est PAS réservée (elle repart au passage suivant), l'écart est noté pour le contrôle de nuit.
+  const inc = incoherenceVentes({ vendu: s.vendu, colis: s.aEnvoyer && s.aEnvoyer.etat !== 'pas-su' ? s.aEnvoyer.n : null });
+  if (inc) {
+    const base0 = { ...((envois && envois.semaines) || {}) };
+    await ecrireEnvois({ semaines: { ...base0, [sem.lundi]: { at: new Date(maintenant).toISOString(), issue: 'retenu', raison: inc.raison } } });
+    try { await retenir('semaine-mail', sem.lundi, inc); } catch (_) {}
+    return raisonRetenue(inc);
+  }
   if (semaineVide(s)) return 'rien à dire cette semaine';
   const adr = await adresse();
   if (!adr || adr.etat !== 'ok') return `adresse ${adr ? adr.etat : 'pas su'}`;
@@ -169,6 +213,7 @@ export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix
   if (issue === 'refuse') compteur.reste += 1;
   const fin = issue === 'refuse' ? base : { ...base, [sem.lundi]: { at: new Date(maintenant).toISOString(), issue } };
   if (!(await ecrireEnvois({ semaines: fin })) && issue === 'refuse') await ecrireEnvois({ semaines: fin });
+  if (issue !== 'refuse') { try { await lever('semaine-mail'); } catch (_) {} }
   return { semaine: sem.lundi, issue, vendu: s.vendu.etat, benefice: s.benefice.etat };
 }
 

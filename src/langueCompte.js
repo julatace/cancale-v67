@@ -4,9 +4,15 @@
 // l'utilisateur Supabase (`user_metadata.langue`), que les modèles d'e-mails
 // lisent (`{{ if eq .Data.langue "en" }}`). 'fr' ou 'en', rien d'autre ;
 // le français par défaut.
+// (7 déc., accueil-parfait) Les CINQ langues (comme `langueDuNavigateur` de src/i18n) : « de-AT » ⇒ de,
+// « es » ⇒ es. Avant, tout ce qui n'était pas l'anglais devenait 'fr' : le premier e-mail de compte d'un
+// vendeur espagnol, italien ou allemand inscrit par Google/Discord partait en français.
 export const langueNavigateur = (nav = (typeof navigator !== 'undefined' ? navigator : null)) => {
-  const l = String((nav && (nav.languages && nav.languages[0])) || (nav && nav.language) || '').toLowerCase();
-  return /^en(?:-|$)/.test(l) ? 'en' : 'fr';
+  const liste = [];
+  try { if (nav && Array.isArray(nav.languages)) liste.push(...nav.languages); } catch (_) {}
+  try { if (nav && nav.language) liste.push(nav.language); } catch (_) {}
+  for (const x of liste) { const l = String(x || '').toLowerCase().split(/[-_]/)[0]; if (['fr', 'en', 'es', 'it', 'de'].includes(l)) return l; }
+  return 'fr';
 };
 // (15 nov.) Les cinq langues de l'app (src/i18n) : les notifications push suivent
 // celle du compte (api/_lib/push.js, `langueDuVendeur`). (17 nov.) Les e-mails aussi :

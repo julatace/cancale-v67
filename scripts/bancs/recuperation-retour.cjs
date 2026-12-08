@@ -38,7 +38,7 @@ const { chromium } = require("playwright"),
     for (const width of [320, 390, 1512])
       for (const mode of ["fragment", "pkce"]) {
         const page = await browser.newPage({
-          viewport: { width, height: 900 },
+          viewport: { width, height: 900 }, locale: "fr-FR",
         });
         page.setDefaultTimeout(8000);
         await page.emulateMedia({ reducedMotion: "reduce" });

@@ -418,7 +418,8 @@ async function a7() {
   // (25 nov., décision de Julien du 24 nov. — CLAUDE.md §3) l'offre aux personnes qui aiment part DEPUIS VRM par la porte, UNE
   // commande pour CET article (son identifiant), au nom de SON compte ; pas connecté ⇒ le bouton du panneau sur CET article.
   const rA = await require('./_porte-agir.cjs').regle({ code: ecran,
-    porte: /const ok = usePeutAgir\('vestiaire', x\.compte \|\| '', 'favoris', 'file'\)\.ok;[\s\S]*envoyerGeste\(\{ site: 'vestiaire', compte: x\.compte \|\| '', geste: 'favoris', distGeste: 'aimes', args: \{ produit: String\(x\.produit\)/,
+    // (7 déc., revue textes/boutons) par `agirOuPanneau` AVEC sa confirmation (prix, nombre) : audit-aimes-vc-confirmer l'exécute.
+    porte: /const ok = usePeutAgir\('vestiaire', x\.compte \|\| '', 'favoris', 'file'\)\.ok;[\s\S]*agirOuPanneau\(\{ site: 'vestiaire', compte: x\.compte \|\| '', geste: 'favoris', distGeste: 'aimes', args: \{ produit: String\(x\.produit\)[\s\S]*confirmer: \(\) =>/,
     repli: /if \(!ok\) return <BoutonExtension className="sb-touche avc-geste" action="favoris" site="vestiaire" compte=\{x\.compte \|\| '\*'\} ids=\{\[String\(x\.produit\)\]\}/ });
   dit(appels.length === 0 && rA.ok, 'A7 · (24 nov.) l’offre aux personnes qui aiment : DEPUIS VRM par la porte sur CET article ; sinon le panneau sur CET article', rA.detail);
   const VC = fs.readFileSync(path.join(racine, 'src/ecrans/Vestiaire.jsx'), 'utf8');

@@ -428,6 +428,8 @@ export default {
   "retraits.p.consigne": "consigne",
   "retraits.p.comptoir": "comptoir",
   "retraits.p.pointRelais": "Point relais",
+  "retraits.tri.pointInconnu": "Point relais inconnu",
+  "retraits.tri.transpInconnu": "Transporteur pas dit",
   "retraits.p.echAuj": "dernier jour aujourd’hui",
   "retraits.p.echDemain": "dernier jour demain",
   "retraits.p.echAvant": "avant le {date}",
