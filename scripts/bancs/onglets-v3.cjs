@@ -275,6 +275,8 @@ async function allerRetirer(pg) {
     for (const vue of VUES) {
       const [Ws, theme] = vue.split('-'); const W = Number(Ws); const sombre = theme !== 'clair'; const tel = W < 600;
       for (const onglet of ONGLETS) {
+        // « À retirer » est une vue du TÉLÉPHONE dans la v3 (la tuile d'Achats) ; à l'ordinateur, Achats est son tableau de travail.
+        if (onglet === 'retirer' && !tel) continue;
         // un contexte NEUF par écran : rien en cache, la lecture tenue est la première
         const contexte = tel ? { userAgent: IPHONE.userAgent, deviceScaleFactor: SHOTS ? 3 : 2 } : null;
         const o = await P.ouvrir(nav, { W, sombre, b: P.base(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: tel ? 2 : 1, contexte,
