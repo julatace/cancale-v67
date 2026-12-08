@@ -478,6 +478,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **8 déc. · « Nouveau » : la ligne touchée ouvre son écran, l'ajout entouré** (cible `data-*` par nouveauté, sinon carte) · `2026-12-08-nouveautes-surbrillance.md` · geste : aucun.
 - **8 déc. · Prix mini : en ligne et invendues seulement** (« pas de prix mini sur des articles vendus ») : `prixMiniManquants` seul propriétaire (Offres auto, « Compléter », Aujourd'hui, Annonces) ; « à confirmer » à part ; entrée : Annonces → Actions « Prix mini · N à poser » (Liste · Un par un) · `audit-prix-mini-en-ligne`, banc `prix-mini-en-ligne` · geste : aucun.
 - **8 déc. · Favoris : plusieurs messages au hasard, puces de variables, aperçu réel, ext. 5.582.0** (Messages → Favoris → Messages ; même valeur que le panneau ; tirage neutre ne répète plus ; l'app n'écrit plus `vrm_favoris_reglages_*`, la carte lit `favMessages` d'abord ; < 5.580 : ancien texte jusqu'à « Enregistrer » au panneau) · `historique-favoris-messages.md` · geste : installer 5.582.0.
 - **8 déc. · Ext. 5.579.0 : panneau libre pendant une tâche, le nouveau en surbrillance, « Arrêter » ferme l'onglet de travail** (voile sous le panneau ; « déjà vu » par identité ; onglet à lui seulement déverrouillé) · `historique-vinted-extension.md` · geste : installer 5.579.0.
@@ -489,7 +490,6 @@ sans la fonction.
 - **7 déc. · Charge à 2 000 / 5 000 vendeurs** : e-mail rangé par la table indexée (le marqueur de 055 n'a pas de `pret` : on relisait tout), cron du matin −40 %, widget borné au mois ; banc `scripts/charge/banc-milliers.cjs` · `2026-12-07-charge-milliers.md` · geste : aucun.
 - **7 déc. · Ventes « À envoyer » : une vente que SA transaction relue dit partie sort** (liste périmée, 404) ; glisser net, « N° à poser » · `historique-interface-stock.md` · geste : aucun.
 - **7 déc. · Stock : les portants dessinés en portants** (« les portants sont mal représentés ») : tringle par barre, montants, socle, chaque article PENDU sur un cintre avec SON N° (plusieurs par case, dans l'ordre), cintres vides = places libres, « 6/8 » par barre, dans Meubles ET l'étagère en photos ; vue seule (`src/stockV2/MeubleDessin.jsx` `Portant`, banc `stock-portants`). Le Stock 3D (`RoomPlan`) n'est rendu nulle part. Geste : aucun.
-- **7 déc. · Codes de retrait : par point relais, puis transporteur** (Achats, mode relais ; point inconnu en dernier) — `grouperParPointTransporteur`, banc `retrait-tri-point`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

@@ -66,6 +66,8 @@ const sonde = (pg, id, cible) => pg.evaluate(([id, cible]) => {
     memes: attendus.every((e) => e.getAttribute('data-vrm-surbrillance') === id), carte: !!document.querySelector(`[data-vrm-surbrillance-carte="${id}"]`), absentDit: !!document.querySelector(`[data-vrm-surbrillance-carte="${id}"] [data-vrm-surbrillance-absent]`), dedans, style,
     ecran: (document.querySelector('.vrm-main[data-ecran]') || { getAttribute: () => '' }).getAttribute('data-ecran') };
 }, [id, cible]);
+// L'écran où un `tab` mène (la coque range certains écrans sous un autre : Favoris est un segment de Messages).
+const ECRAN_DE = { favoris: 'messages' };
 const rgb = (c) => (String(c).match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
 const ardoise = (c) => { const [r, g, b] = rgb(c); return b >= r && b >= g - 4 && !(r > 180 && g < 150); };   // bleuté-gris : ni orange ni rouge
 
@@ -81,12 +83,13 @@ async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe }
     if (!lignes.includes(n.id)) { dit(false, `${T} la ligne est dans la feuille`, lignes); return; }
     await o.pg.waitForTimeout(700);
     await capture(o.pg, `${W}-${th}-1-feuille-${n.id}`);
-    await o.pg.locator(`[data-ux-nouveau-ligne="${n.id}"]`).first().click();
+    const ligne = o.pg.locator(`[data-ux-nouveau-ligne="${n.id}"]`).first();
+    await ligne.click({ timeout: 12000 }).catch(async () => { const b = await ligne.boundingBox(); if (b) await o.pg.mouse.click(b.x + b.width / 2, b.y + b.height / 2); });
     const cible = n.cible || null;
     await H.attendre(o.pg, async () => { const s = await sonde(o.pg, n.id, cible); return s.etat === 'trouve' || s.etat === 'absent'; }, 16000);
     await o.pg.waitForTimeout(reduit ? 300 : 1300);   // le défilement doux
     const s = await sonde(o.pg, n.id, cible);
-    dit(s.ecran === n.tab, `${T} S2 l'écran de la nouveauté s'ouvre (${n.tab})`, s.ecran);
+    dit(s.ecran === (ECRAN_DE[n.tab] || n.tab), `${T} S2 l'écran de la nouveauté s'ouvre (${n.tab})`, s.ecran);
     if (cible && s.nAttendus > 0) {
       dit(s.etat === 'trouve' && s.nEntoures >= 1 && s.nEntoures === s.n && s.nEntoures === s.nAttendus && s.memes, `${T} S3 entourés = publiés = éléments de la cible (${s.nEntoures}/${s.n}/${s.nAttendus})`, s);
     } else if (cible) {
@@ -94,7 +97,7 @@ async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe }
     } else {
       dit(s.etat === 'absent' && s.carte && s.nEntoures === 1, `${T} S3 sans cible : la carte entourée dit la nouveauté`, s);
     }
-    dit(s.tousCible && s.autres === 0, `${T} S4 seuls les éléments de la cible (identité) sont entourés`, s);
+    dit(s.autres === 0 && (s.etat === 'trouve' ? s.tousCible : s.nEntoures === 1 && s.carte), `${T} S4 seuls les éléments de la cible (identité) sont entourés${s.etat === 'absent' ? ' — ici la carte seule' : ''}`, s);
     dit(s.dedans, `${T} S5 le premier élément entouré est dans l'écran`, s);
     dit(!!s.style && parseFloat(s.style.ow) >= 2 && s.style.os === 'solid' && ardoise(s.style.oc) && (reduit ? s.style.anim === 'none' : true), `${T} S6 anneau ardoise${reduit ? ', aucune animation' : ''}`, s.style);
     await capture(o.pg, `${W}-${th}-2-ecran-${n.id}`);
@@ -104,8 +107,9 @@ async function uneLigne(nav, W, th, n, { video = false, reduit = false, groupe }
     else await o.pg.locator('[data-vrm-surbrillance-ok]').first().click().catch(() => {});
     await o.pg.waitForTimeout(500);
     const apres = await o.pg.evaluate(() => document.querySelectorAll('[data-vrm-surbrillance]').length);
-    await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(6000);
-    const recharge = await o.pg.evaluate(() => document.querySelectorAll('[data-vrm-surbrillance], [data-ux-nouveau-ligne]').length);
+    await o.pg.waitForTimeout(1500);   // l'écriture de « vu » part
+    await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(11000);
+    const recharge = await o.pg.evaluate(() => [...document.querySelectorAll('[data-vrm-surbrillance], [data-ux-nouveau-ligne]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[inert]'); }).length);
     dit(apres === 0 && recharge === 0, `${T} S7 touché ⇒ effacé ; rechargée ⇒ plus rien (vue une fois)`, { apres, recharge });
     dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   } finally {

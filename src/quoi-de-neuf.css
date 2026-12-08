@@ -78,7 +78,7 @@ html[data-theme="dark"] { --vrm-surb: #C9D6E3; --vrm-surb-halo: rgb(201 214 227 
 :root body [data-vrm-surbrillance] {
   outline: 2px solid var(--vrm-surb) !important; outline-offset: 3px;
   box-shadow: 0 0 0 7px var(--vrm-surb-halo), 0 0 18px 4px var(--vrm-surb-halo) !important;
-  scroll-margin: 96px 0 120px; position: relative; z-index: 1;
+  scroll-margin: 96px 0 120px;
   animation: vrm-surb-pouls 1.4s ease-in-out 2;
 }
 @keyframes vrm-surb-pouls {
