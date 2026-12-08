@@ -136,7 +136,7 @@
   display: flex !important; box-sizing: border-box !important; padding: 3px !important; height: 40px !important; min-height: 40px !important; gap: 0 !important;
   border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; }
 :root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix {
-  appearance: none !important; position: relative !important; flex: 1 1 0 !important; min-width: 0 !important; height: 32px !important; min-height: 32px !important; margin: 0 !important; padding: 0 4px !important;
+  appearance: none !important; position: relative !important; flex: 1 1 0 !important; min-width: 44px !important; height: 32px !important; min-height: 32px !important; margin: 0 !important; padding: 0 4px !important;
   display: flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important; border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
   color: var(--n-v3-gris-2) !important; font: 400 13px/16px var(--n-police) !important; letter-spacing: -.1px !important; white-space: nowrap !important; transform: none !important; }
 :root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix::after { content: '' !important; position: absolute !important; inset: -6px 0 !important; }
@@ -271,6 +271,8 @@
 
 /* ── LA BARRE DU HAUT (téléphone) : titre 32/700 à gauche SUR la ligne des icônes de 36 ; la zone du haut et la barre sont UN
    bloc opaque collé en haut (aucun ::before translucide, aucun fondu, aucun petit titre). v3 : titre à 47 + 6, barre de 55. ── */
+/* (8 déc.) Un choix de segmenté fait 44 de large au moins (« 7 j », « Mois » : 30 avant) — 44 px au doigt, partout. */
+:root body .n-segmente-choix { min-width: 44px !important; }
 @media (max-width: 759px) {
   :root body .n-barre-titre.n-v3-tete {
     position: sticky !important; top: 0 !important; z-index: 60 !important; box-sizing: border-box !important;
