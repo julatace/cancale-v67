@@ -428,6 +428,8 @@ export default {
   "retraits.p.consigne": "Packstation",
   "retraits.p.comptoir": "Schalter",
   "retraits.p.pointRelais": "Abholstelle",
+  "retraits.tri.pointInconnu": "Unbekannte Abholstelle",
+  "retraits.tri.transpInconnu": "Versanddienst nicht genannt",
   "retraits.p.echAuj": "letzter Tag heute",
   "retraits.p.echDemain": "letzter Tag morgen",
   "retraits.p.echAvant": "bis {date}",

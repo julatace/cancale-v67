@@ -4,7 +4,7 @@
 //  Données SYNTHÉTIQUES de retirer-scene-julien.cjs (dépôt public : aucun n°, code ni adresse réels). L'écran SERVI (design de
 //  production : `vrm_banc_dom_ancien` jamais posé). 390 tactile clair/sombre, 1512 clair/sombre. Exige :
 //   L1 aucune grande carte par point (`.n-rp-carte`) : une rangée longue par colis (`.n-rp-longue-ligne`), 7 colis ;
-//   L2 chaque rangée : un titre lisible (jamais « n°… » seul), le point (nom · ville), le code en bouton ≥ 44 px, « Retiré » ≥ 44 px ;
+//   L2 chaque rangée : un titre lisible (jamais « n°… » seul), le point (nom · ville ; depuis le 7 déc. en tête de son groupe), le code en bouton ≥ 44 px, « Retiré » ≥ 44 px ;
 //   L3 le QR FOURNI est sur la rangée (pixels lus) ; un QR qui ne répond pas ne laisse aucune image cassée ;
 //   L4 toucher le code ouvre le comptoir (une feuille) ;
 //   L5 rien ne déborde (pas de défilement horizontal) ; aucune erreur.
@@ -168,7 +168,7 @@ process.env.BANC_DESIGN_V2 = 'defaut';
           const lignes = [...document.querySelectorAll('.n-rp-longue-ligne')].filter((l) => l.getBoundingClientRect().height > 0);
           const h = (e) => (e ? Math.round(e.getBoundingClientRect().height) : 0);
           return { cartes: document.querySelectorAll('.n-rp-carte').length, n: lignes.length, deborde: document.documentElement.scrollWidth > innerWidth + 1,
-            l: lignes.map((l) => ({ titre: (l.querySelector('.n-rp-longue-titre') || {}).textContent || '', lieu: (l.querySelector('[data-rp-longue-lieu]') || {}).textContent || '',
+            l: lignes.map((l) => ({ titre: (l.querySelector('.n-rp-longue-titre') || {}).textContent || '', lieu: (l.querySelector('[data-rp-longue-lieu]') || {}).textContent || (l.closest('[data-rp-tri-point]') || { getAttribute: () => '' }).getAttribute('data-rp-tri-point-nom') || '',   // (7 déc.) le point est dit en tête de SON groupe
               code: l.getAttribute('data-rp-code'), hc: h(l.querySelector('[data-rp-longue-code]')), hr: h(l.querySelector('[data-rp-longue-retire]')),
               qr: (() => { const i = l.querySelector('[data-rp-qr] img'); return i ? (i.complete ? i.naturalWidth : -1) : null; })(), qrAbsent: (l.querySelector('[data-rp-qr-absent]') || { getAttribute: () => null }).getAttribute('data-rp-qr-absent') })) };
         });

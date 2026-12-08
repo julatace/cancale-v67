@@ -94,7 +94,8 @@ function verifier(SRC, BG, APP) {
     // L'app : lit la ligne et y recopie ses gestes.
     const a = APP.replace(/\/\/.*$/gm, '');
     dit(/const appliquerReglagesAutoLigne\s*=/.test(a) && /appliquerReglagesAutoLigne\(\)/.test(a.slice(a.indexOf('markCloudReady(); '))), 'l’app ne relit pas la ligne des réglages au chargement');
-    dit(/REGLAGES_AUTO_CLES\.includes\(k\)[^;]*ecrireReglagesAutoLigne\(owner, k, r\.v\)/.test(a), 'l’app ne recopie pas ses réglages dans la ligne dédiée');
+    // (7 déc., lot reglages-donnees) la copie passe par `pousserReglageAuto` (notée en attente, renvoyée si ratée).
+    dit(/REGLAGES_AUTO_CLES\.includes\(k\)[^;]*pousserReglageAuto\(owner, k, r\.v\)/.test(a) && /const pousserReglageAuto[\s\S]{0,400}ecrireReglagesAutoLigne\(owner, k, v\)/.test(a),'l’app ne recopie pas ses réglages dans la ligne dédiée');
     dit(!/id=eq\.\$\{SUPABASE_ROW\}[^`]*reglages/.test(a), 'l’app écrit les réglages dans main');
     return fautes;
   })();
@@ -113,7 +114,7 @@ function verifier(SRC, BG, APP) {
     ['bg', 'baisse hors bornes', "if (!RA_BAISSE_PCT.includes(pct) || !RA_BAISSE_JOURS.includes(jours))", "if (!(pct > 0) || !(jours > 0))"],
     ['bg', 'écrit dans main', "const r = await modifierLigneCas(REGLAGES_AUTO_ID,", "const r = await modifierLigneCas('main',"],
     ['bg', 'plafond réglable', "'vinted_offres_paliers', 'vinted_baisse_regle'];", "'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_offres_garde'];"],
-    ['app', 'app ne recopie plus', "if (owner && REGLAGES_AUTO_CLES.includes(k) && !r.conflit) ecrireReglagesAutoLigne(owner, k, r.v);", ''],
+    ['app', 'app ne recopie plus', "if (owner && REGLAGES_AUTO_CLES.includes(k) && !r.conflit) pousserReglageAuto(owner, k, r.v);", ''],
     ['app', 'app ne relit plus', "      appliquerReglagesAutoLigne();\n", ''],
   ];
   let ok = 0;

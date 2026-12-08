@@ -6,7 +6,7 @@ export default {
   "aic.glisser": "Glisse le fichier ici",
   "aic.choisir": "Choisir un fichier",
   "aic.erreur.lourd": "Fichier trop lourd (20 Mo au plus).",
-  "aic.erreur.format": "Enregistre-le en .csv.",
+  "aic.erreur.format": "Exporte-le en « CSV brut », puis réessaie.",
   "aic.erreur.vide": "Aucune ligne lue dans ce fichier.",
   "aic.erreur.illisible": "Fichier illisible.",
   "aic.erreur.ecriture": "Rien n'a été écrit. Réessaie.",

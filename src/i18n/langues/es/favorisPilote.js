@@ -40,4 +40,18 @@ export default {
   "fp.commande.pris": "Recibido",
   "fp.commande.refuse": "Rechazado",
   "fp.plus": "+{n}",
+  // (7 déc., tableaux-de-bord) les favoris en tableau, à l'ordinateur — src/favorisPilote/FavorisTableau.jsx
+  "fp.tt.repondre": "Responder a los favoritos",
+  "fp.tt.aucun": "Ningún favorito que contactar.",
+  "fp.tt.max": "{n} como máximo a la vez.",
+  "fp.tt.traitee": "Atendida",
+  "fp.tt.nonTraitee": "Sin atender",
+  "fp.tt.recu": "Recibido el",
+  "fp.tt.envoi": "Envío",
+  "fp.tt.aujourdhui": "Hoy",
+  "fp.tt.favoris": {"one": "{n} favorito", "other": "{n} favoritos"},
+  "fp.tt.favorisSur": "{n} de {total} favoritos",
+  "fp.tt.chercher": "Buscar en los favoritos",
+  "fp.tt.vide": "Aún no hay favoritos.",
+  "fp.tt.pasSu": "Favoritos no leídos.",
 };

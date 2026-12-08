@@ -127,7 +127,7 @@ const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().
   dit(/PRIX_MINI/.test(ui) && /pm_titre: \{ fr: [^}]*en: [^}]*es: [^}]*it: [^}]*de: /.test(ui), 'vrm-ui.js : la rangée « Prix minimum », textes en 5 langues');
   dit((badge.match(/pmPoser6\(g, /g) || []).length >= 2 && /pmPoser6\(g, pmArts, \(\) => envoyer6\(\{ action: 'publierAussiLancer'/.test(badge) && /pmPoser6\(g, \[\{[^\n]*\}\], \(\) => envoyer6\(\{ action: 'publierCarte'/.test(badge), 'panneau : « Publier partout » et « Publier sur… » rangent le prix mini AVANT de lancer');
   dit(/action: 'prixMiniCarte', quoi: 'poser'[^\n]*\n[^\n]*if \(r && r\.ok\) \{ pmPour = ''; lancer\(\)/.test(depot), 'panneau : le dépôt de fiches range le prix mini AVANT le dépôt (rien ne part si l’écriture rate)');
-  dit(/pmAbsorber\(fiches, l\.cles\[PM_CLE\], cleNum\)/.test(app) && /apres: \{ min: v, minAt: new Date\(\)\.toISOString\(\) \}/.test(app), 'l’app absorbe le prix mini posé et date sa propre saisie (minAt)');
+  dit(/pmAbsorber\(fiches, (?:l\.cles|lc)\[PM_CLE\], cleNum\)/.test(app) && /apres: \{ min: v, minAt: new Date\(\)\.toISOString\(\) \}/.test(app), 'l’app absorbe le prix mini posé et date sa propre saisie (minAt)');
   console.log(`\n${ko ? '❌' : '✅'} audit-prix-mini-pose : ${ok} verts${ko ? `, ${ko} rouges` : ''}`);
   process.exit(ko ? 1 : 0);
 })();

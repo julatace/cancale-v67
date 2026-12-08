@@ -31,7 +31,7 @@ import Accueil from './Accueil.jsx';
 import { lienEntree } from './accueil/lienEntree.js';
 // (11 nov., lot traduction) La langue est prête AVANT le premier rendu (src/i18n/index.js) ;
 // la racine se redessine quand elle change (Paramètres → Langue, ou relue du nuage).
-import { tr, preparerLangue, langueInitiale } from './i18n/index.js';
+import { tr, preparerLangue, langueInitiale, completerLangueCourante } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { DemarrageVRM } from './Chargement.jsx';
 import { suivreDemarrage, etapeDemarrage } from './demarrage.js';
@@ -156,7 +156,10 @@ if (typeof window !== 'undefined') {
   });
   window.addEventListener('appinstalled', () => { window.__vrmInviteInstallation = null; });
 }
-const App = lazySur(() => import('./App.jsx'));
+// (7 déc., accueil-design) Venu de la page d'accueil dans une autre langue que le français, l'app attend SA langue entière
+// (la page publique n'en a chargé que la partie « accueil », src/i18n/index.js) : jamais une phrase en français le temps
+// qu'elle arrive. Une langue déjà entière (ou le français) ne fait rien attendre.
+const App = lazySur(() => Promise.all([import('./App.jsx'), completerLangueCourante()]).then(([m]) => m));
 // Le film de la page d'accueil (`?film`, export MP4) est un morceau à part : un
 // visiteur de la page ne le télécharge jamais, et `?film` ne charge pas l'app.
 const Film = lazySur(() => import('./AccueilFilm.jsx'));
@@ -334,7 +337,9 @@ const traduireDemarrage = () => {
     }
   } catch (_) {}
 };
-Promise.all([preparerLangue().catch(() => {}), apercuPeint]).then(() => { traduireDemarrage(); monter(); }, monter);
+// (7 déc.) La page publique (accueil, tarifs, film) n'attend que la partie « accueil » de sa langue.
+const pagePublique = !versApp() && !comptableDemande && !partenaireDemande;
+Promise.all([preparerLangue(2000, { publique: pagePublique }).catch(() => {}), apercuPeint]).then(() => { traduireDemarrage(); monter(); }, monter);
 // (6 nov.) L'écran de démarrage d'index.html part quand la page montre autre chose
 // qu'une attente (src/demarrage.js) — l'écran d'ouverture prêt, l'accueil, la connexion.
 suivreDemarrage();

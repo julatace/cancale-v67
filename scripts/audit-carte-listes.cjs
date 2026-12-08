@@ -125,6 +125,25 @@ function monde(capAnnonces = 20 * 60000) {
     dit(f2.relectures === 0, 'lu il y a 20 min ⇒ pas de relecture', String(f2.relectures));
   });
 
+  // 5.564 (revue, défauts 15, 16, 17) :
+  console.log('F. Fermée ≠ vendue ; paiement échoué = annulée ; SES suppressions écartées (<enligne-regle>)');
+  await essai('F', async () => {
+    const f = monde();
+    const L = f.lignes.harvest_111_listings;
+    const items = L.payload.items.slice();
+    items.push(Object.assign({}, items[0], { id: 111005, is_closed: true, item_closing_action: null }), Object.assign({}, items[0], { id: 111006, is_closed: true, item_closing_action: 'sold' }));
+    L.payload.items = items; L.nItems = items.length;
+    f.lignes.harvest_111_supprimees = { uid: '111', ids: { 111004: iso(T0 - 60000) } };   // supprimée APRÈS la lecture du dressing (il y a 20 min)
+    f.lignes.harvest_111_orders_sold.payload.my_orders.push({ transaction_id: 11100009, conversation_id: 5011100009, title: 'Remboursée', price: { amount: '60.0' }, item_id: 111009, date: iso(T0 - H), status: 'Le paiement a été validé', transaction_user_status: 'failed' });
+    const r = await f.envoyer({ from: 'vrm-badge', action: 'carteListes' }, ONGLET);
+    const st = Object.fromEntries(((r.annonces && r.annonces.toutes) || []).map((x) => [x.id, x.statut]));
+    dit(st['111005'] === 'ferme' && st['111006'] === 'vendu', '« Statut » : fermée sans « sold » ⇒ « fermée », jamais « vendu » ; fermée « sold » ⇒ vendu', JSON.stringify(st));
+    const enLigne = ((r.annonces && r.annonces.liste) || []).map((x) => x.id);
+    dit(!enLigne.includes('111004') && enLigne.includes('111003') && st['111004'] !== 'en_vente', 'une annonce supprimée APRÈS la lecture n’est plus « en vente » (comme l’app)', JSON.stringify({ enLigne, s4: st['111004'] }));
+    const v = ((r.ventes && r.ventes.liste) || []).find((x) => x.tx === '11100009');
+    dit(v && v.etat === 'annulee' && v.vendue === false, '« Le paiement a été validé » + `failed` (remboursée) ⇒ annulée, jamais « en route »', JSON.stringify(v));
+  });
+
   console.log(`\n${ok} ✅  ${ko} ❌`);
   if (process.argv.includes('--prouve')) await prouver();
   process.exit(ko ? 1 : 0);

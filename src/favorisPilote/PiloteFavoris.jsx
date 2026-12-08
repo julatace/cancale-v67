@@ -18,6 +18,8 @@ import { requeteJsonBornee } from '../requeteJsonBornee.js';
 import { relireSiVisible } from '../rythmeLectures.js';
 import { vuePilote, rebours, heureCourte, PILOTE_MAX } from './pilote.js';
 import './pilote.css';
+import { useOrdinateur } from '../natif/Coque.jsx';
+import FavorisTableau from './FavorisTableau.jsx';
 
 const PAGE = 40;
 const IcPause = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>;
@@ -76,11 +78,19 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '' }) {
   const [montre, setMontre] = React.useState(PAGE);
   const [maintenant, setMaintenant] = React.useState(Date.now());
   const [cmd, setCmd] = React.useState('');
+  // (7 déc., tableaux-de-bord) À l'ordinateur, les favoris en TABLEAU (./FavorisTableau.jsx) ; « Mis à jour il y a N min » = la
+  // dernière lecture de l'aperçu ARRIVÉE (undefined : on lit · null : pas su).
+  const ordinateur = useOrdinateur();
+  const [luLe, setLuLe] = React.useState(undefined);
   const suivi = useSuiviCommande(cmd);
 
-  const relireFile = React.useCallback(async () => { if (!uid) return; const v = await lireFile(uid); setVue((x) => (v === null && x ? x : v)); }, [uid]);
-  const relireApercu = React.useCallback(async () => { if (!uid) return; const a = await lireApercu(uid); setApercu((x) => (a === null && x ? x : a)); }, [uid]);
-  React.useEffect(() => { setApercu(undefined); setVue(undefined); setChoix(new Set()); setMontre(PAGE); relireFile(); relireApercu(); }, [uid, relireFile, relireApercu]);
+  // ⚠️ (7 déc., lot reglages-donnees) Le compte AFFICHÉ, lu après chaque attente : une réponse arrivée pour l'ANCIEN compte
+  //    (il a touché une autre pastille entre-temps) est jetée — jamais les favoris d'un compte sous le nom d'un autre.
+  const uidRef = React.useRef(uid);
+  uidRef.current = uid;
+  const relireFile = React.useCallback(async () => { if (!uid) return; const pour = uid; const v = await lireFile(pour); if (uidRef.current !== pour) return; setVue((x) => (v === null && x ? x : v)); }, [uid]);
+  const relireApercu = React.useCallback(async () => { if (!uid) return; const pour = uid; const a = await lireApercu(pour); if (uidRef.current !== pour) return; setApercu((x) => (a === null && x ? x : a)); setLuLe((t) => (a === null ? (t === undefined ? null : t) : Date.now())); }, [uid]);
+  React.useEffect(() => { setApercu(undefined); setVue(undefined); setChoix(new Set()); setMontre(PAGE); setLuLe(undefined); relireFile(); relireApercu(); }, [uid, relireFile, relireApercu]);
 
   const p = vuePilote({ apercu, vue, presences, uid, porte, choix, maintenant });
   // En direct : la file relue toutes les 8 s pendant un envoi (écran visible), 60 s sinon ; tout de suite quand la présence
@@ -96,6 +106,8 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '' }) {
   React.useEffect(() => { if (suivi && ['fait', 'refuse', 'incertain', 'perimee'].includes(suivi.etat)) { relireFile(); setTimeout(relireApercu, 1500); } }, [suivi && suivi.etat]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const basculer = (id) => setChoix((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else if (n.size < PILOTE_MAX) n.add(id); return n; });
+  // Le tableau coche par paquets (Maj + clic, « tout cocher ») : la MÊME borne de 15, dans l'ordre reçu.
+  const cocher = (ids, on) => setChoix((s) => { const n = new Set(s); for (const id of ids) { if (!on) n.delete(id); else if (n.size < PILOTE_MAX) n.add(id); } return n; });
   // UN geste = UNE commande (la porte relue au moment du geste, `envoyerGeste` ; un double toucher ne double rien).
   const deposer = async (distGeste, args, confirme = false) => {
     const r = await envoyerGeste({ site: 'vinted', compte: uid, geste: distGeste === 'favoris' ? 'favoris' : 'favorisPilote', distGeste, args, confirme });
@@ -103,8 +115,9 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '' }) {
     return r;
   };
   const lancer = async (ids, cle) => {
+    const pour = uid;
     const ok = await askConfirm({ title: tr(cle, { n: ids.length }), ok: tr('fp.confirmer.oui'), cancel: tr('fp.confirmer.non') });
-    if (!ok) return;
+    if (!ok || uidRef.current !== pour) return;   // (7 déc.) le compte a changé pendant la question : rien ne part
     const r = await deposer('favoris', { ids }, true);
     if (r && r.ok) setChoix(new Set());
   };
@@ -146,11 +159,13 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '' }) {
         {p.porte ? <span className="vfp-pilule vfp-raison" data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
         <Actions elements={actions} className="vfp-actions"/>
       </div>
-      {p.pasSu && !p.lignes.length ? <div className="vfp-vide" data-fp-vide="passu"><Icon name="cloudOff" size={18}/><span className="vfp-pilule">—</span></div> : null}
-      {p.lecture && !p.lignes.length ? <ul className="vfp-liste vfp-squelette" aria-hidden="true">{[0, 1, 2].map((i) => <li key={i} className="vfp-rangee"><span className="vfp-rangee-in"/></li>)}</ul> : null}
-      {!p.lecture && !p.pasSu && !p.lignes.length ? <div className="vfp-vide" data-fp-vide="rien"><Icon name="heart" size={18}/><span className="vfp-pilule">0</span></div> : null}
-      {lignes.length ? <ul className="vfp-liste" data-fp-liste="">{lignes.map((l) => <Rangee key={l.id} l={l} coche={choix.has(l.id)} onCoche={basculer}/>)}</ul> : null}
-      {p.lignes.length > montre ? <button type="button" className="vfp-plus" data-fp-plus="" onClick={() => setMontre((m) => m + PAGE)}>{tr('fp.plus', { n: p.lignes.length - montre })}</button> : null}
+      {ordinateur ? <FavorisTableau vue={p} choix={choix} onCocher={cocher} onRepondre={(ids) => lancer(ids, 'fp.confirmer.envoyer')} majLe={luLe}
+        onRafraichir={() => { relireFile(); relireApercu(); }} Icon={Icon}/> : null}
+      {!ordinateur && p.pasSu && !p.lignes.length ? <div className="vfp-vide" data-fp-vide="passu"><Icon name="cloudOff" size={18}/><span className="vfp-pilule">—</span></div> : null}
+      {!ordinateur && p.lecture && !p.lignes.length ? <ul className="vfp-liste vfp-squelette" aria-hidden="true">{[0, 1, 2].map((i) => <li key={i} className="vfp-rangee"><span className="vfp-rangee-in"/></li>)}</ul> : null}
+      {!ordinateur && !p.lecture && !p.pasSu && !p.lignes.length ? <div className="vfp-vide" data-fp-vide="rien"><Icon name="heart" size={18}/><span className="vfp-pilule">0</span></div> : null}
+      {!ordinateur && lignes.length ? <ul className="vfp-liste" data-fp-liste="">{lignes.map((l) => <Rangee key={l.id} l={l} coche={choix.has(l.id)} onCoche={basculer}/>)}</ul> : null}
+      {!ordinateur && p.lignes.length > montre ? <button type="button" className="vfp-plus" data-fp-plus="" onClick={() => setMontre((m) => m + PAGE)}>{tr('fp.plus', { n: p.lignes.length - montre })}</button> : null}
     </section>
   );
 }

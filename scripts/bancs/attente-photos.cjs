@@ -122,6 +122,9 @@ function base() {
     const json = (s, b) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(b) });
     if (meth === 'GET') {
       const like = /id=like\.([\w]+)\*/.exec(u), eq = /id=eq\.([\w]+)/.exec(u), dans = /id=in\.\(([^)]*)\)/.exec(u);
+      // (7 déc.) La relecture d'un dossier : la ligne exacte + ses pages (`or=(id.eq.X,id.like.X\_s*)`, src/studioPhoto.js).
+      const ou = /or=\(id\.eq\.(\w+),id\.like\.([\w\\]+)\*\)/.exec(u);
+      if (ou) { if (B.panneLecture) return json(500, {}); const p = ou[2].replace(/\\/g, ''); return json(200, Object.entries(B.lignes).filter(([k]) => k === ou[1] || k.startsWith(p)).map(([id, d]) => ({ id, photos: d.photos }))); }
       if (like) { if (B.panneLecture) return json(500, {}); return json(200, Object.entries(B.lignes).filter(([k]) => k.startsWith(like[1])).map(([id, d]) => ({ id, photos: d.photos }))); }
       if (eq) return json(200, B.lignes[eq[1]] ? [{ id: eq[1], data: B.lignes[eq[1]] }] : []);
       if (dans) return json(200, dans[1].split(',').filter((k) => B.lignes[k]).map((k) => ({ id: k, p: (B.lignes[k].photos[0] || {}).img })));

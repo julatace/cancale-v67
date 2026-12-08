@@ -95,7 +95,12 @@ const tous = (dir, ext = /\.(jsx?|mjs)$/) => { const out = []; const pas = (d) =
   dit(/\(ventesListe \|\| sales\.items \|\| \[\]\)\.find\(\(x\) => String\(x\.transaction_id\) === String\(cible\.tx\)\)/.test(comp), 'R3 le reliage retrouve la vente e-mail (`relierGlisse`)');
 
   // ── R4 : la rangée ──
-  dit((ventes.match(/pied=\{piedAchat\(r, achat, Icon\)\}/g) || []).length === 2 && /<AchatRangee a=\{r\.achat\}/.test(ventes), 'R4 « À envoyer » et « En route » : le pied porte « Relier un achat » / « Relié »');
+  // (7 déc., capture de Julien : le gros « ✓ Relié » sous chaque carte) le pied porte « Relier un achat » ; « Relié » est une
+  // INFORMATION de la ligne d'état (`relieMorceau`, dans les DEUX rangées), le bouton reste dans la fiche (`LiensVente`).
+  // (7 déc., telephone-moins-texte) au téléphone, « Relier un achat » en icône (`court`, libellé en title + n-lu-seul).
+  dit((ventes.match(/pied=\{piedAchat\(r, achat, Icon(?:, true)?\)\}/g) || []).length === 2 && /<AchatRangee a=\{r\.achat && r\.achat\.relie === true \? null : r\.achat\}[^>]*court=\{court\}/.test(ventes)
+    && (ventes.match(/relieMorceau\(r\)/g) || []).length >= 2, 'R4 « À envoyer » et « En route » : le pied porte « Relier un achat » (icône au téléphone) ; « Relié » sur la ligne d\'état');
+  dit(/pied=\{piedAchat\(r, achat, Icon, true\)\}/.test(ventes) && /data-vl-court=\{court && Icon \? '1' : undefined\}/.test(liens), 'R4 au téléphone, « Relier un achat » répété devient son icône (`court`)');
   dit(/<AchatRangee a=\{a\}/.test(lire('src/natif/ecrans/VentesTableau.jsx')), 'R4 « Toutes » au téléphone : le même pied');
   dit(/if \(a && a\.relie === true\) geste = <BoutonRelie/.test(liens) && /else if \(a && a\.ouvrir\) geste = <BoutonRelierAchat/.test(liens), 'R4 « Relié » seulement sur SON lien (`relie === true`), sinon « Relier un achat »');
   dit(!/cle: 'relier'/.test(rv), 'R4 plus de « Relier » en double au balayage');
