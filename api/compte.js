@@ -971,6 +971,14 @@ async function abonnement(req, res) {
 // 10 novembre (20 h, décision de Julien) : Pro = tous les comptes vendeurs, sans limite.
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
 const CGV_VERSION = '2026-12-01';   // (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
+// (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
+const CASE_CGV_STRIPE = {
+  fr: (u) => `J'accepte les [conditions générales de vente de VRM](${u}).`,
+  en: (u) => `I accept the [VRM terms of sale](${u}).`,
+  es: (u) => `Acepto las [condiciones generales de venta de VRM](${u}).`,
+  it: (u) => `Accetto le [condizioni generali di vendita di VRM](${u}).`,
+  de: (u) => `Ich akzeptiere die [Allgemeinen Verkaufsbedingungen von VRM](${u}).`,
+};
 async function checkout(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
@@ -1047,6 +1055,7 @@ async function checkout(req, res) {
   // `false` = éligible ; `true` = déjà utilisé ; `null` = pas su ⇒ pas d'essai.
   const idsVinted = await lireVintedIds(u.id);
   const avecEssai = (await essaiDejaUtilise(u.email, idsVinted)) === false;
+  const langueStripe = ['fr', 'en', 'es', 'it', 'de'].includes(corps.langue) ? corps.langue : 'fr';
   const params = {
     mode: 'subscription',
     line_items: [{ price: annuel ? annuel.id : prix.id, quantity: 1 }],
@@ -1059,7 +1068,8 @@ async function checkout(req, res) {
         ...(avecEssai ? { essai: '7j', essai_email: normEmail(u.email), essai_vinted: idsVinted.join(',') } : {}) },
       ...(avecEssai ? { trial_period_days: 7 } : {}),
     },
-    locale: 'fr',
+    // (7 déc., accueil-parfait) La page de paiement de Stripe dans la langue de VRM (fr, en, es, it, de ; sinon fr).
+    locale: langueStripe,
     // ⚠️ LES CGV SE FONT ACCEPTER AVANT DE PAYER (5 octobre). Un abonnement
     //    vendu en ligne sans case « j'accepte les conditions de vente » n'a pas
     //    de CGV opposables : la case est OBLIGATOIRE (`required`), Stripe
@@ -1069,7 +1079,7 @@ async function checkout(req, res) {
     //    (Paramètres → Détails publics). Tant qu'elle manque, il refuse d'ouvrir
     //    le paiement — c'est dit plus bas, jamais contourné en retirant la case.
     consent_collection: { terms_of_service: 'required' },
-    custom_text: { terms_of_service_acceptance: { message: `J'accepte les [conditions générales de vente de VRM](${APP_URL}/legal/cgv.html).` } },
+    custom_text: { terms_of_service_acceptance: { message: (CASE_CGV_STRIPE[langueStripe] || CASE_CGV_STRIPE.fr)(`${APP_URL}/legal/cgv.html`) } },
   };
   if (ligne && ligne.client_stripe) params.customer = ligne.client_stripe;
   else if (u.email) params.customer_email = u.email;

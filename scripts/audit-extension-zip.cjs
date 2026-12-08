@@ -225,8 +225,31 @@ dit((APP.match(/VRM-extension\.zip/g) || []).length >= 2,
     const differents = [];
     for (const f of attendus) if (arbre[f] !== blob(fs.readFileSync(path.join(SRC, f)))) differents.push(f);
     for (const f of Object.keys(arbre)) if (!f.includes('/') && !attendus.includes(f)) differents.push(f + ' (retiré)');
+    // 7 déc. : la PETITE (« VRM Kops », numéro `{vSrc}.1`) est fabriquée depuis la source ET deux fichiers à elle : s'ils ont
+    //    changé depuis la publication, la petite a changé de contenu sous le même numéro.
+    for (const f of ['scripts/_paquet-kops.cjs', 'scripts/extension-kops/kops-fond.js']) {
+      let avant = null; try { avant = git('rev-parse', `${publie}:${f}`).trim(); } catch (_) { avant = null; }
+      if (avant !== blob(fs.readFileSync(path.join(RACINE, f)))) differents.push(f + ' (la petite)');
+    }
     dit(differents.length === 0, `la version ${vSrc}, déjà servie par ${ref}, n'a pas changé de contenu`,
       differents.length ? `${vSrc} publiée avec un AUTRE contenu (${differents.join(', ')}) — monte la version (un numéro jamais servi ni réservé)` : '');
+  }
+}
+
+// 7) LA PETITE (7 déc., « fait une intermediaire ») : public/VRM-Kops.zip, UN dossier `VRM-Kops/`, exactement le paquet que
+//    scripts/_paquet-kops.cjs fabrique depuis la source, au numéro de la source + « .1 » (un contenu, un numéro).
+{
+  const ZK = path.join(RACINE, 'public/VRM-Kops.zip');
+  dit(fs.existsSync(ZK), 'la petite (VRM Kops) est livrée', fs.existsSync(ZK) ? '' : 'public/VRM-Kops.zip introuvable — node scripts/zip-extension.cjs');
+  if (fs.existsSync(ZK)) {
+    const zk = lireZip(fs.readFileSync(ZK));
+    const nk = Object.keys(zk).filter((n) => !n.endsWith('/'));
+    dit(nk.length > 0 && nk.every((n) => n.startsWith('VRM-Kops/') && n.split('/').length === 2), 'la petite se dézippe en UN dossier VRM-Kops');
+    let pk = null; try { pk = require('./_paquet-kops.cjs').fabriquerPetite(SRC); } catch (e) { pk = null; }
+    const pareil = !!pk && nk.length === Object.keys(pk).length && nk.every((n) => { const f = n.replace(/^VRM-Kops\//, ''); return pk[f] && zk[n].contenu && Buffer.compare(zk[n].contenu, pk[f]) === 0; });
+    dit(pareil, 'la petite livrée est celle que la source fabrique', pareil ? '' : 'zip périmé — node scripts/zip-extension.cjs');
+    let vk = ''; try { vk = JSON.parse(zk['VRM-Kops/manifest.json'].contenu.toString('utf8')).version; } catch (_) {}
+    dit(vk === vSrc + '.1', 'la petite porte le numéro de la source + « .1 »', `petite ${vk} · source ${vSrc}`);
   }
 }
 

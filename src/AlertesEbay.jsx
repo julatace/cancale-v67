@@ -89,7 +89,7 @@ export default function AlertesEbay({ headers, theme: C, revente = () => undefin
       {' '}<Pourquoi>{tr('alertesEbay.pourquoi', { parHeure: lim.parHeure, partAuto: lim.partAuto, plafond: lim.plafondJour })}</Pourquoi>
     </p>
     {vue === undefined && <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>{tr('alertesEbay.lecture')}</p>}
-    {vue === null && <p data-alertes-etat="pas-su" style={{ fontSize: 13, color: C.muted, margin: 0 }}>— {erreur || tr('alertesEbay.pasSu')} <button type="button" onClick={lire} style={{ marginLeft: 6 }}>{tr('commun.reessayer')}</button></p>}
+    {vue === null && <p data-alertes-etat="pas-su" style={{ fontSize: 13, color: C.muted, margin: 0 }}>— {erreur || tr('alertesEbay.pasSu')} <button type="button" className="sb-lien" data-alertes-reessayer="" onClick={lire} style={{ marginLeft: 6, minHeight: 44 }}>{tr('commun.reessayer')}</button></p>}
     {vue && erreur && <p role="alert" style={{ fontSize: 13, color: C.muted, margin: 0 }}>{erreur}</p>}
     {vue && !nouvelles.length && enAlerte.length > 0 && <p data-alertes-vide="" style={{ fontSize: 13, color: C.muted, margin: 0 }}>{vue.dernier && vue.dernier.at ? tr('alertesEbay.videDepuis', { quand: jourHeure(vue.dernier.at) }) : tr('alertesEbay.videPasEncore')}</p>}
     {nouvelles.length > 0 && <>

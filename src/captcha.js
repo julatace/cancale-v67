@@ -20,6 +20,7 @@
 //
 // RÈGLE : clé vide ⇒ AUCUN widget, AUCUN chargement chez Cloudflare, et les
 // appels partent EXACTEMENT comme avant. Rien ne change le jour du déploiement.
+import { tr } from './i18n/index.js';
 export const TURNSTILE_SITE_KEY = String(
   (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_TURNSTILE_SITE_KEY) || ''
 ).trim();
@@ -64,6 +65,11 @@ export function corpsAvecCaptcha(path, body) {
   return jeton ? { ...body, gotrue_meta_security: { captcha_token: jeton } } : body;
 }
 
+// (7 déc., accueil-parfait) Les mêmes phrases DANS LA LANGUE AFFICHÉE (cx.captcha.*, cinq langues) : c'est elles
+// que l'écran de connexion dit. Les constantes françaises ci-dessous restent (repli, audits qui les injectent).
+export const msgCaptchaAttente = () => tr('cx.captcha.attente');
+export const msgCaptchaRefus = () => tr('cx.captcha.refus');
+export const msgCaptchaErreur = () => tr('cx.captcha.erreur');
 export const MSG_CAPTCHA_ATTENTE = "Termine d'abord la vérification anti-robot (la case juste au-dessus du bouton), puis réessaie.";
 export const MSG_CAPTCHA_REFUS = "La vérification anti-robot a expiré ou a été refusée. Elle se relance au-dessus du bouton — attends qu'elle soit validée, puis réessaie.";
 export const MSG_CAPTCHA_ERREUR = "La vérification anti-robot n'a pas pu se charger : challenges.cloudflare.com ne répond pas sur ce réseau. Désactive un bloqueur de publicité ou de traqueurs pour vrm.center (ou change de réseau), puis touche « Réessayer ».";

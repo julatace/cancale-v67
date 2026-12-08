@@ -80,6 +80,7 @@ const MUTATIONS = {
   'relu-un-essai': ["for (let k = 0; k < 3; k++) {\n    await pauseFavori('relire', uid);", "for (let k = 0; k < 1; k++) {\n    await pauseFavori('relire', uid);"],
   'rien-apres-offre': ["if(offreFaiteIci){noterDiag('favori_req_message_apres_offre_rien');", "if(false){"],
   'envoye-sans-relecture': ["const vuR=parRep?true:await messageFavoriRelu(acc,uid,uuid,texteV,idMessageReponse(r.json));", "const vuR=true;"],
+  'frein-garde-registre': ["else if(r&&(r.rienParti||r.pause||(Number(r.status)>=400&&Number(r.status)<500)))await effacerRegistreFavori", "else if(false)await effacerRegistreFavori"],
   'chemin-interface-par-defaut': ["return v === 'interface' ? 'interface' : 'requetes'; } catch (_) { return 'requetes'; } }", "return v === 'requetes' ? 'requetes' : 'interface'; } catch (_) { return 'interface'; } }"],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -111,7 +112,7 @@ function monter(o = {}) {
   const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, store,
     vinted: (e) => {
       if (e.methode === 'POST' && e.chemin === '/messaging/main/inquiries') return o.inquiry || { status: 201, body: { id: UUID, conversation_id: UUID, transaction_id: 5001 } };
-      if (e.methode === 'GET' && e.chemin.split('?')[0] === `/messaging/main/conversations/${UUID}`) { if (o.refuseParametre && e.chemin.includes('?')) return { status: 403, body: { code: 403 } }; lectures++; if (o.convJamais || lectures <= (o.conv404 || 0)) return { status: 404, body: { code: 404 } }; if (envoyes.length) lecturesApres++; const cv2 = o.pasRelu || !envoyes.length || lecturesApres <= (o.retardRelu || 0) ? conv : Object.assign({}, conv, { messages: (conv.messages || []).concat(envoyes) }); return { status: 200, body: o.convPlate ? cv2 : { conversation: cv2 } }; }
+      if (e.methode === 'GET' && e.chemin.split('?')[0] === `/messaging/main/conversations/${UUID}`) { if (o.refuseParametre && e.chemin.includes('?')) return { status: 403, body: { code: 403 } }; if (o.convFrein) return { status: o.convFrein, body: {} }; lectures++; if (o.convJamais || lectures <= (o.conv404 || 0)) return { status: 404, body: { code: 404 } }; if (envoyes.length) lecturesApres++; const cv2 = o.pasRelu || !envoyes.length || lecturesApres <= (o.retardRelu || 0) ? conv : Object.assign({}, conv, { messages: (conv.messages || []).concat(envoyes) }); return { status: 200, body: o.convPlate ? cv2 : { conversation: cv2 } }; }
       if (e.methode === 'GET' && e.chemin === '/api/v2/conversations/301') return o.ancienne404 ? { status: 404, body: { code: 404 } } : { status: 200, body: { conversation: { id: 301, opposite_user: { id: 201 }, transaction: { id: 5001, item_id: 101 } } } };
       if (e.methode === 'GET' && /^\/api\/v2\/transactions\/\d+$/.test(e.chemin)) { if (o.tx404) return { status: 404, body: { code: 404 } }; return { status: 200, body: { transaction: o.txBrute || Object.assign({ id: 5001, item_id: 101, buyer_id: 201, item_title: 'Baskets banc', item: { id: 101, price: { amount: '50.0', currency_code: 'EUR' } } }, o.tx || {}) } }; }
       if (e.methode === 'POST' && /^\/api\/v2\/transactions\/\d+\/offers$/.test(e.chemin)) { if (o.jetonPerduApresOffre) etat.sansJeton = true; return o.offre || { status: 200, body: { code: 0 } }; }
@@ -341,6 +342,26 @@ const court = (f, r) => JSON.stringify({ r: r && (r.json || r.erreur), v: f.j.vi
     f.store.vrmFavoriAttente = { 'dddddddd-dddd-4ddd-8ddd-dddddddddddd': { uid: UID, convId: UUID, texte: "Bonjour, l'article te plaît toujours ?", itemId: '101', recipientId: '201', requetes: true, jusqua: Date.now() - 1000, suivi: 's' } };
     const nEnv = await f.ctx.reprendreMessagesFavoris();
     dit(ecr(f).filter((x) => /replies$/.test(x.chemin)).length === 1 && nEnv === 1, 'V59 la reprise après un worker tué relit avec la même tolérance ⇒ « envoyé »', JSON.stringify({ nEnv, appels: f.appels })); }
+  // 7 déc. (5.563) : un message REFUSÉ par Vinted en 429/403 (frein) n'a rien créé ⇒ le registre « jamais deux fois » est rendu ;
+  //    sinon le favori reste « Déjà contacté » et ne reçoit jamais son message.
+  const regM = (f) => { const u = ((f.store || {}).vrmFavorisFaits || {})[UID] || {}; const e = u['101:201']; return !!(e && e.m); };
+  for (const st of [429, 403]) { const f = monter(Object.assign({}, MESUREE, { reponse: { status: st, body: { code: st } } })); const r = await jouer(f);
+    dit(res(r).resultat === 'refuse' && ecr(f).some((x) => /replies$/.test(x.chemin)) && !regM(f), `V60 message refusé ${st} (frein) ⇒ le registre « message parti » est effacé (rien n'est parti)`, court(f, r) + JSON.stringify((f.store || {}).vrmFavorisFaits)); }
+  // 7 déc. (5.564, revue) :
+  //  V61 le jeton de la page perdu au moment du MESSAGE (après SON offre) : rien n'est parti ⇒ le registre « message » est rendu.
+  { const f = monter(Object.assign({}, MESUREE, { jetonPerduApresOffre: true })); const r = await jouer(f);
+    dit(!ecr(f).some((x) => /replies$/.test(x.chemin)) && !regM(f), 'V61 message pas parti (jeton de la page perdu) ⇒ le registre « message parti » est effacé', court(f, r) + JSON.stringify((f.store || {}).vrmFavorisFaits)); }
+  //  V62 Vinted freine (429/403) une RELECTURE après la demande : ni offre ni message ⇒ `aucunEnvoi` (le favori reste envoyable).
+  for (const st of [429, 403]) { const f = monter(Object.assign({}, MESUREE, { convFrein: st })); const r = await jouer(f);
+    dit(res(r).resultat === 'refuse' && res(r).aucunEnvoi === true && ecr(f).length === 1, `V62 relecture freinée ${st} après la demande seule ⇒ refus « aucunEnvoi », ni offre ni message`, court(f, r)); }
+  //  V63 la demande sans réponse claire (5xx) : au plus la conversation ouverte ⇒ refus « creation_non_confirmee » + `aucunEnvoi`.
+  for (const st of [502, 201]) { const f = monter(Object.assign({}, MESUREE, st === 201 ? { inquiry: { status: 201, body: { inquiry_id: 'x' } } } : { inquiry: { status: st, body: {} } })); const r = await jouer(f);
+    dit(res(r).resultat === 'refuse' && res(r).raison === 'creation_non_confirmee' && res(r).aucunEnvoi === true && ecr(f).length === 1, `V63 demande ${st === 201 ? 'sans uuid' : 'en ' + st} ⇒ « pas envoyé », envoyable (jamais un « à vérifier » que rien ne relit)`, court(f, r)); }
+  //  V64 le jeton de la page introuvable à la demande ⇒ l'onglet de travail rechargé une fois, la demande refaite ⇒ envoyé.
+  { const f = monter(Object.assign({}, MESUREE, { sansJeton: true })); let recharge = 0;
+    f.ctx.rechargerPageFavori = async () => { recharge++; f.ctx.document.querySelector = (q) => (q === 'meta[name="csrf-token"]' ? { getAttribute: () => f.JETON_PAGE } : null); return true; };
+    const r = await jouer(f);
+    dit(recharge === 1 && res(r).resultat === 'envoye', 'V64 jeton de la page introuvable ⇒ page rechargée une fois, puis envoyé', court(f, r) + ' recharge=' + recharge); }
   { const src = fs.readFileSync(BG, 'utf8'); const tc = src.slice(src.indexOf('async function tickFavorisCarte'), src.indexOf('async function favorisPourCarte')); const pi = src.slice(src.indexOf('async function piloteFavorisTick'), src.indexOf('// ══ 5.410 — LA VEILLE DES REPUBLICATIONS'));
     dit(/avecBailFavori\(st\.uid, t\.jeton, \(\) => executerPourAppCoeur/.test(tc) && /avecBailFavori\(uid, tr\.jeton, \(\) => executerPourAppCoeur/.test(pi), 'V43 la carte et le mode auto tiennent le bail de bout en bout'); }
   console.log(ko ? `❌ favoris par requêtes comme Vintex : ${ko} rouge(s), ${ok} vert(s)` : `✅ favoris par requêtes comme Vintex : ${ok} vert(s)`);

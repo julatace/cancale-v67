@@ -1295,6 +1295,26 @@ Récit : `historique-interface-stock.md` (« LES QUATRE OUTILS DES ANNONCES »).
 | `alertemasquee` `courbeannonce` `endirect` | `masquesConnusLocaux` · `noterCourbes` · `etatDirectPourApp` | **5.428.0** (21 nov.) | masquée PAR VINTED seulement (ni par lui — sa requête vue —, ni par VRM — journal), titre, taille, raison si Vinted la donne (jamais vue en base : « ne dit pas pourquoi »), conseil, une alerte, levée ; courbe vues/favoris par annonce et par jour (`courbes_annonces_{uid}_{nav}`, 120 j, jamais interpolée) ; « En direct » (Aujourd'hui, Extension) + « Tout arrêter » — `2026-11-21-ext-5428.md` |
 | `retirerpartout` | `retirerPartoutTick` | **5.426.0** (21 nov.) | vendue PROUVÉE sur un site ⇒ ses autres annonces (identité) retirées, réversible : Leboncoin en pause par la page (réglage + confirmation), Vestiaire dit ; annulée ⇒ remise ; sonne à 30 min — `2026-11-21-ext-5426.md` |
 
+### Déplacé tel quel de CLAUDE.md §8 (2 déc., ext. 5.493.0, pour rester sous 60 Ko)
+
+| `retirerpartout` | `retirerPartoutTick` | **5.426.0** (21 nov.) | vendue PROUVÉE sur un site ⇒ ses autres annonces (identité) retirées, réversible : Leboncoin en pause par la page (réglage + confirmation), Vestiaire dit ; annulée ⇒ remise ; sonne à 30 min — `2026-11-21-ext-5426.md` |
+
+## 1er–2 décembre 2026 — Extension 5.493.0 : l'IA des favoris, la date de versement Vestiaire (branche `claude/ext-versement-vc-ia`, PR #1601)
+
+Numérotée 5.481.0 le 1er déc., renumérotée 5.493.0 le 2 déc. après deux fusions de `main` (5.492.0 servie ; 5.479–5.492 prises par d'autres lots).
+
+1. **`favorisia` — le message aux favoris écrit par l'IA du vendeur.** Après le choix habituel (`choixMessageFavori`), `versionFavoriIa` demande à `POST https://vrm.center/api/compte?mode=favoris-ia` (contrat de la PR #1570, `docs/passation/2026-12-01-ia-messages-favoris.md` sur `claude/ia-messages-favoris`) un texte pour CE favori : `{action:'generer', article:{titre, taille, prix}, offrePct?, prixOffre?, langue, devise}` — titre de la conversation, taille lue dans SON dressing (base, pas Vinted), prix de l'annonce, le % réglé et le prix de l'offre qui partira (`choixP.op`, plancher compris), langue du SITE (`langueDomaineVinted` : .de/.at de, .it, .es, .co.uk/.com en, sinon fr), devise. **Jamais le pseudo ni la conversation.** Jeton de la session VRM (`authToken`), délai 8 s (`AbortSignal.timeout`). 200 `{ok:true, message}` (≤ 400 car., sans accolade) ⇒ la version `{cle:'ia'}` remplace le modèle ; elle passe ensuite par les MÊMES règles (`texteSurVinted`, `texteJamaisRepete`, garde du prix, rythme, plafonds, captcha, compte de l'onglet, offre avant message). Tout le reste (ok:false, 400/401/402/503/5xx, réseau, délai, texte vide/à trou/interdit) ⇒ ses modèles, exactement comme avant, sans rien dire (diag `favori_ia_*`). « Pas de clé » / « éteint » ⇒ plus demandé 15 min, « plafond » 60 min, 402 30 min, 401 5 min (variable du worker : perdue au réveil, une demande de plus seulement). Jamais d'IA pour un texte qu'il a écrit (`texteEnvoi`), un message de lot, une reprise après une offre déjà faite. L'appel n'est pas une action Vinted (aucune place du plafond, aucune requête Vinted). Les statistiques par version portent la clé `ia`.
+2. **`verseLe` Vestiaire.** `vc-inject.js:noteTimeline` : `steps.sellerPayment.status === 'done'` ⇒ `verseLe = displayDate` tel quel (≤ 40 car.) ; `vc.js` le relaie ; `background.js` (`rangerVcTimeline`) l'écrit à côté de `paiementEstime` et le garde (`verseLeVc(prev.verseLe)`), y compris quand la liste des ventes réécrit la vente ; jamais effacé par un vide. L'app le lit déjà (`dateEcriteVc`, PR #1576).
+3. **Le 404 des commandes : RETIRÉ de ce lot.** La 5.481 comptait `lecture_orders_{sold|purchased}_{404|410}` ; `main` (5.485, `docs/passation/2026-12-01-commandes-panne.md`) compte déjà le 404 de la 1re page (`lecture_commandes_absentes_{sold|purchased}`, par les trois chemins) et met ce type en pause 24 h. Le compteur de la 5.481 est retiré, le comportement de `main` gardé. ⚠️ Pour la garde de fraîcheur (PR #1577, `api/_lib/garde-fraicheur.js`) : `RE_DIAG_CASSE` (`_404$`) et `FAM_DE_DIAG` (`orders_sold`) ne reconnaissent PAS `lecture_commandes_absentes_sold` ; et avec la pause de 24 h, le compteur vaut au plus 1 par jour et par navigateur (sous `INDICE_MIN` = 3). À adapter dans #1577 : reconnaître `^lecture_commandes_absentes_(sold|purchased)$` (flux ventes / achats) comme certain dès 1.
+
+Preuves : `scripts/audit-ext-5493.cjs` (vrai `background.js` par `_fond-vm.cjs` et la fausse page Vinted ; vraie page Vestiaire `vc-inject.js` + vrai relais `vc.js` par `_vc-vente-orion.cjs`), rouge sur `main` d'avant, `--prouve` (chaque mutation rouge).
+Limites : aucun essai avec une vraie clé d'IA ni sur le vrai Vinted/Vestiaire ; la forme `steps.sellerPayment.displayDate` vient du relevé `vc_recon` (1er déc.), jamais vue avec `status: 'done'` chez lui ; tant que #1570 n'est pas fusionnée, la route répond 404 ⇒ modèles (rien ne change pour lui).
+
+⚠️ **3 déc. (train d'extension, 5.502.0) : la partie 1 (`favorisia`, l'IA des favoris par la clé du vendeur) est RETIRÉE** — CLAUDE.md §2.9 (28 nov. : « je ne veux pas avoir à mettre de clé, ni pour moi ni pour les utilisateurs », ni clé ni IA serveur). Le compteur `lecture_orders_*` (partie 3) est REMIS à côté de `dernierStatut` de main (les deux comportements). Servi : `verseLe` Vestiaire + le compteur. Récit : `docs/passation/2026-12-03-train-extension.md`.
+
+### Ligne de la table §8 de CLAUDE.md déplacée telle quelle le 3 déc. (train d'extension 5.502.0, taille du fichier)
+
+| `depotprepare` `depotpanneau` `ordrephotos` `suiviboost` | `depotTick` · `vrm-depot.js:depotHtml` · `vrm-formulaire.js:nomsFichiers` · `noterSuiviAnnonces` | **5.429.0** (21 nov.) | « Préparer » une fiche dans l'app puis « Déposer N sur Vinted » au panneau (brouillon ou publier, par l'interface, relu, N° lié, jamais deux dépôts, frise) ; couverture en 1re, ordre des photos relu ; relevé journalier pour « boost rentable » ; « Republier maintenant » direct — `2026-11-21-ext-5429.md` |
 ## Lignes de la table §8 de CLAUDE.md déplacées le 5 déc. (telles quelles, place pour `averifierseul`)
 
 | capacité | fonction de l'extension | arrivée en | ce que l'app promet |
@@ -1379,6 +1399,76 @@ forme inconnue jamais conclue, base muette), S (route `/api/push` exécutée) ; 
 (la page qui montre le bandeau), puis regarder si la carte paraît ; si rien ne paraît, le diagnostic
 `restriction_forme_inconnue` ou l'absence de bandeau sur l'ordinateur le diront à la session suivante.
 
-### Rangées de CLAUDE.md §8 déplacées telles quelles (7 déc., lot d'intégration G)
-| `filevisible` `pauseapres` `reessai` `apprisclic` | `dansFile` · `fileGeste` · `peutReessayer` · `vrm-appris.js:apprendre` | **5.433.0** (21 nov.) | UNE file d'écriture (`vrmFile`) : panneau « File d'actions » (retirer, ↑↓ ce qui n'a pas commencé), « Pause après celle-ci » (panneau, écran plein, « En direct » de l'app) ; étape pas prête réessayée 2 fois (jamais un geste parti) ; bouton absent appris de SON clic, irréversible après « Oui » — `2026-11-21-ext-5433.md` |
+## 7 déc. 2026 — Extension 5.564.0 : les 17 défauts de la revue de l'extension
+
+Branche `claude/fix-extension-5564`, partie de `claude/fix-extension-5563` (PR #1825, pas encore fusionnée : `main` servait 5.562.0).
+La revue (17 défauts, confirmés sur `origin/main`) est corrigée en une version. Aucun garde-fou retiré (garde, plafonds, une
+requête à la fois, pause 429/403, compte de l'onglet), aucun défaut de cadence changé. Données des bancs inventées.
+
+**Republication (`background.js`)**
+1. « Refaire » d'une paire dont l'ancienne est DÉJÀ supprimée (déjà comptée au quota du jour) n'est plus bloquée par le quota
+   plein : `gardeJourRepub` ne s'applique qu'à une paire pas encore supprimée (sinon elle restait supprimée, rien en ligne).
+2. « Reprendre » un `fait` écrit par un ÉCHEC (`sans-id`, `formulaire-ecart`, `suppression-refusee-NNN`, `CAUSES_FAIT_ECHEC`) ne dit
+   plus « déjà fait / en ligne ✓ » : code `a-corriger`, « ton annonce est toujours en ligne… supprime le brouillon en trop ».
+3. « Refaire » qui met en ligne réserve 2 gestes au plafond (brouillon + « Ajouter »), rendus au prorata de ce qui est parti.
+4. Suppression / mise en ligne par la page arrêtées AVANT tout clic (`identite`, `onglet`, `script`, `hors-file` :
+   `arretAvantClicFormulaire`) : « rien n'est parti », le brouillon attend (`a-publier` / `brouillon-a-refaire`), verrou levé,
+   jamais « peut-être supprimée / peut-être en ligne ».
+
+**Favoris, chemin « requêtes de la page » (`executerMessageFavori`, `api/_lib/favoris-file.js`)**
+5. Registre `m` effacé aussi quand rien n'est parti (`rienParti`, pause), pas seulement sur 4xx.
+6. Les refus d'après la création de conversation où AUCUN message n'est parti (relecture 429/403, jeton perdu, frein) portent
+   `aucunEnvoi: true` ; le serveur les remet en file (`ecrits===0 || aucunEnvoi`), `onglet_vinted` et `pause_vinted` compris.
+7. `inquiries` incertaine, 5xx, ou sans uuid ⇒ `refuse` `creation_non_confirmee` + `aucunEnvoi`, relançable
+   (`RIEN_PARTI_RELANCABLE`) — avant : `incertain` pour toujours.
+8. Jeton de la page absent : la page vinted.fr est rechargée une fois et la requête rejouée (inquiries et reprise au réveil).
+   ⚠️ Partiel : la phrase de l'app pour `onglet_vinted` (« Ouvre vinted.fr… ») est inchangée (une raison neuve demandait les
+   listes blanches du serveur et les cartes de l'app).
+
+**Panneau (`vrm-badge.js`, `vrm-action.js`, `vrm-ui.js`)**
+9. Le plafond des favoris dit SA cadence : la porte (`porteDiscretion`) rend `limite`, transmise par `attenteAvantFavori`,
+   l'état publié, la carte (`q_sorte` « {n} par heure maximum ») et l'écran d'action (`fp_t_sorte` « Plafond {n}/h »).
+10. Le BILAN d'un envoi fini (ou « onglet fermé ») n'est plus « les messages partent » : `etapeFav` et `favorisOngletCorps`
+    testent `fileFavActive`, la liste des favoris reste affichée.
+11. `resumeEtat`, `etatQuatre`, `depuis`, `heureCourte`, `heureFin` passent par `TU()` (≈ 40 clés `d_*`, `e_*`, `r_*` en
+    cinq langues) ; les heures dans la langue du panneau.
+12. Écran d'action : la phrase longue « Vinted est verrouillé… » passe en infobulle (`title`) des boutons ; trois boutons
+    (Réduire, Pause, Tout arrêter) = une rangée (`.gestes.trois`), une colonne sous 560 px.
+
+**Ventes et dressing (`background.js`, et `src/App.jsx` pour le bloc partagé)**
+13. `<preuve-vente-regle>` : `preuvesParBordereau` ne prouve plus une vente par son bordereau quand la transaction lue est
+    revenue (`PAS_UNE_VENTE`) — même texte dans l'app et l'extension.
+14. `listePlusRiche` : une page qui se dit partielle (20 sur `total_entries` 23) ne remplace jamais une liste rangée complète
+    (`ignore_partiel_sur_complet`) ; elle remplace toujours une liste rangée partielle plus pauvre.
+15. Carte « Mes annonces » : `is_closed` sans `item_closing_action === 'sold'` = « Fermée » (`ferme`), plus « Vendue » ; pas de
+    bouton Republier dessus.
+16. `etatVenteCarte` : `transaction_user_status === 'failed'` ⇒ « annulée ».
+17. `carteListes` passe les suppressions de modération (`suppressionsModeration`) à `enLigneDuCompte` (avant : `new Set()`).
+
+**Contrôles** (chacun rouge sur le code d'avant, `git archive` de la base dans le bloc-notes, `AUDIT_BG=` / `--src` / `LISTES_RACINE`) :
+`audit-revue-ext-5564` (R1–R9, 37 verts ; 32 rouges sur l'avant), `audit-favoris-requetes-vintex` V61–V64, `audit-favoris-revue`
+V13 (serveur), `audit-preuve-vente` §1 ter + mutation `bordereau-sur-revenue`, `audit-carte-listes` §F. Verts aussi :
+tous les `audit-favoris-*`, `audit-coherence`, `audit-extension-zip`, `audit-traduction`, `audit-quoi-de-neuf`, `npm run build`.
+
+**Geste de Julien** : installer 5.564.0 (remplacer le dossier, ⟳ dans CHAQUE Chrome).
+
+
+### Déplacé tel quel de CLAUDE.md §8 (7 déc., republier comme Vintex, pour rester sous 60 Ko)
+## Lignes du §8 de CLAUDE.md déplacées le 7 déc. (telles quelles)
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
 | `adistance` · `sauvegardereglages` `lbcoffres` `retoursautres` | `distanceTick` · `sauvegardeReglagesCarte` · `lbc-inject.js:offreMsgLbc` · `retourLbcDe` | **5.436.0** (22 nov. ; 5.435 jamais servie seule) | « À distance » : l'app dépose `cmd_dist_{id}` (un geste, un compte, 24 h, une fois), SON ordinateur l'exécute par le chemin du clic (`2026-11-22-a-distance.md`) ; Paramètres du panneau : « Sauvegarder mes réglages » (fichier JSON daté, liste blanche, aucun secret ni personne) et « Restaurer » (avant/après, rien sans SON « Oui », un compte = le même uid ou SON choix) ; offre Leboncoin captée dans le fil (forme apprise) et notifiée une fois ; retours Leboncoin/Vestiaire/eBay par `api/_lib/retour-vente-suivi.js` — `2026-11-22-apres-finale-ext.md` |
+| `filevisible` `pauseapres` `reessai` `apprisclic` | `dansFile` · `fileGeste` · `peutReessayer` · `vrm-appris.js:apprendre` | **5.433.0** (21 nov.) | UNE file d'écriture (`vrmFile`) : panneau « File d'actions » (retirer, ↑↓ ce qui n'a pas commencé), « Pause après celle-ci » (panneau, écran plein, « En direct » de l'app) ; étape pas prête réessayée 2 fois (jamais un geste parti) ; bouton absent appris de SON clic, irréversible après « Oui » — `2026-11-21-ext-5433.md` |
+
+### Déplacé tel quel de CLAUDE.md §8 (8 déc., train de mise en ligne, pour rester sous 60 Ko)
+| `santenote` `precieux` `relancesansachat` `lotauto` `brouillonsauto` `demasquee` | `noteCompteDe` · `precieuxBloque` · `lrOffreSansAchat` · `lotFavorisAuto` · `brouillonsAutoTick` · `moderationCarte` | **5.438.0** (22 nov. ; contient la 5.437) | note de santé et cadence par palier, compte précieux, relance offre acceptée sans achat, lot seul, brouillons seuls, « à nouveau visible » — `2026-11-22-ext-5438.md` |
+| `prixminipublier` `negointelligente` `formulairerythme` `descriptioncoller` `favorisautobilan` `repubverification` `nuitaussi` | voir `EXT_CAPACITES` | **5.437.0** (22 nov.) | prix mini à la publication, négo intelligente, formulaire en ordre variable, pause « en vérification », nuit sans blocage — `2026-11-22-ext-5437.md` |
+| `vcmoderation` | `transitionModVc` | **5.439.0** (23 nov.) | Vestiaire : compteurs de modération (`users/me/products/count`, lus au passage) et « validée / refusée / à corriger » noté sur l'annonce ; mot d'une annonce en attente jamais vu — `2026-11-22-annulees-vc.md` |
+| `favorislienapp` `favoriscommande` | `lienFavoriProfond` · `identiteParCommande` | **5.440.1** (23 nov. nuit) | favoris : la notification au lien d'application (`vintedfr://messaging?item_id=&user_id=`) reconnue par ses DEUX identités ; conversation sans article ⇒ identité par SA commande (uuid, n°, acheteur, côté vendeur, article), forme inconnue notée (clés/types), sinon rien ne part |
+| `reperage` `clocheauto` `messagerieuuid` `fenetrefavoris` | `vrm-trouver.js:trouver` · `pageNotifsConnue` · `retenirRouteConv` · `lignesFavoris` | **5.440.0** (23 nov.) | favoris sans geste, messagerie uuid, fenêtre ligne par ligne |
+| `connexionpanneau` | `ouvrirPanneauConnexion` | **5.460.0** (29 nov.) | pas connecté : grand panneau flouté, connexion dedans ; mot de passe et code avec le jeton anti-robot de vrm.center |
+| `marquelue` | `marquesUnTour` | **5.469.0** (30 nov.) | marque invisible LUE (pixels dans le worker, `<filigrane-regle>`) sur les photos 1–3 du dressing (vendues comprises), Leboncoin, Vestiaire ⇒ `photo_marque_*` ; budget de LECTURE, jamais relue — `2026-11-29-en-attente.md` (PR 4) |
+| `fichevc` `supprimervinted` | `publierFicheCarte` · `supprimerVintedCarte` | **5.471.0** (30 nov.) | panneau : fiche « En attente » publiée sur Vestiaire (agent, ses questions, photos du studio) ; UNE annonce Vinted supprimée, SA confirmation « sans retour », jamais auto — `2026-11-29-en-attente.md` (PR 5) |
+| `verroupartage` | `prendreTourPartage` | **5.468.0** (30 nov.) | « un compte à la fois » et « la même série pas partout » tenus entre TOUS les navigateurs du même compte VRM (ligne `discretion_partagee`, comparer-échanger sur `rev`, site par site) ; gestes automatiques seulement, « pas su » ⇒ attend, tour de 10 min qui expire seul — `2026-11-30-ordi-tous-comptes.md` |
+| `lbcaccepteroffre` | `repondreOffreLbc` | **5.466.0** (30 nov.) | offre Leboncoin acceptée / refusée par la page (bouton appris), « fait » vu à l'écran |
+| `serveur` | `serveurTick` | **5.470.0** (30 nov. ; 5.457, 5.468 et 5.469 jamais servies pour elle) | « Mode ordinateur allumé » : un profil Chrome par compte, veille de la boîte 1 min 30–3 min au hasard (« veille rapide », lecture 40/h pour CE compte ; normale 4–7 min, 20/h), notification avec le TEXTE et le compte, l'e-mail d'après se tait, tour d'écriture entre profils (champ `ecriture` de `discretion_partagee`, la ligne de `verroupartage`), page « Ordinateur serveur » — `2026-11-28-ordinateur-serveur.md` |

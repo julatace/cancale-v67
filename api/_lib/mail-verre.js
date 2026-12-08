@@ -36,7 +36,11 @@ export const VERRE = Object.freeze({
   // LE bouton (le plein de l'app en sombre)
   plein: '#5BD68F', pleinMot: '#13241A', hauteurBouton: 50, rayonBouton: 12,
   images: IMAGES,
-  logo: `${IMAGES}vrm-mot-blanc.png`, logoL: 72, logoH: 18,
+  // (7 déc.) Le logo SUR SA PLAQUE graphite (scripts/mails-neuf/logo-plaque.cjs, coins arrondis, fond transparent) :
+  // une boîte qui inverse les couleurs en sombre (Gmail sur téléphone) éclaircit le haut #22262B mais ne touche jamais
+  // une image — le mot blanc seul y devenait presque invisible (photo de Julien, « Ta semaine » du 7 déc.). Sur le haut
+  // normal la plaque se fond dans le graphite.
+  logo: `${IMAGES}vrm-logo-plaque.png`, logoL: 88, logoH: 30,
   nuit: { fond: '#22262B', carte: '#22262B', encre: '#F1F4F2', gris: '#A8B1AC', filet: '#3B4148', puits: '#2E3339', lien: '#F1F4F2', toile: '#141719', piedGris: '#98A19C' },
   // (3 déc., lot emails-premium — Julien : « ça peut être 10 fois mieux ») L'e-mail devient un OBJET posé sur une toile :
   // une carte de 600 px aux coins de 24 (le haut graphite et le bas blanc DEDANS), sur une toile gris pierre ; le pied

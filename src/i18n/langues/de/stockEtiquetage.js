@@ -90,5 +90,9 @@ export default {
   "cap.placeLibre": "Freier Platz im Fach Ebene {r}, Platz {c}",
   "cap.compte": "{n}/{t}",
   "cap.plus": "+{n}",
-  "cap.etAutres": "mit {nums}"
+  "cap.etAutres": "mit {nums}",
+  "port.compte": {"one": "{n} Artikel hängt · {t} Plätze", "other": "{n} Artikel hängen · {t} Plätze"},
+  "port.barre": "Stange {r} · {n} Artikel auf {t} Plätzen",
+  "port.ou": "Stange {r}, Platz {c}",
+  "port.libre": "Freier Bügel — Stange {r}, Platz {c}"
 };

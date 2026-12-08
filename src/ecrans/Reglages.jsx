@@ -1,5 +1,10 @@
 import { PlateformesSetting } from '../App.jsx';
 import { lazySur, versionChargee } from '../chargementSur.js';
+// (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
+const ToutSupprimerCompte = lazySur(() => import('../ToutSupprimerCompte.jsx'), { raison: 'fond' });
+const regleToutSupprimer = () => import('../compteToutSupprimer.js');
+import { CLE_SUPPRIMES } from '../comptesSupprimes.js';
+import { jourParis } from '../dateParis.js';
 // (5 déc.) La version de CET appareil : date de compilation · code court du fichier principal (`/assets/index-<code>.js`).
 const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8) : ''; return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: BUILD_ID, code }) : BUILD_ID; };
 const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   // (5 déc., audit-site-3) l'espace démo du propriétaire
@@ -67,7 +72,7 @@ import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReg
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, FORMES as FORMES_ETIQUETTE, QUESTIONS as QUESTIONS_ETIQUETTE, ANNONCE_EXEMPLE, lireReglageEtiquette, etiquetteDe, poserEtiquette, proposition as propositionEtiquette } from '../etiquetteNumero.js';
 import { bilanThermique } from '../App.jsx';   // (11 nov., lot thermique) ce que l'aperçu a fait
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, mesureCoupee as mesureCoupeeLue } from '../mesureDemarrage.js';   // (16 nov., satisfaction-clients)
-import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation } from '../App.jsx';
+import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation } from '../App.jsx';
 
 // (8 nov.) En tête (hors des morceaux recollés) : App.jsx importe déjà ces deux noms ; recollé
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
@@ -150,7 +155,7 @@ import EspaceEmails from '../EspaceEmails.jsx';
 import { feuillesExport, fichiersExport, zipStocke, nomExport } from "../exportDonnees.js";
 import { toutesMesDonnees } from "../exportRgpd.js";
 import { SauvegardeDonnees } from '../SauvegardeDonnees.jsx';
-import { lecteurPdfBordereau } from '../sauvegardeDonnees.js';   // (15 nov., lot argent-plus) « Télécharger toutes mes données »   // (12 nov.) RGPD : toutes ses données
+import { lecteurPdfBordereau, lireSauvegarde, zipSauvegarde } from '../sauvegardeDonnees.js';   // (15 nov., lot argent-plus) « Télécharger toutes mes données »   // (12 nov.) RGPD : toutes ses données
 // ⟦← App.jsx #11⟧
 import { MesuresTerrain } from "../composants/MesuresTerrain.jsx";
 import { PlantagesTerrain } from "../composants/PlantagesTerrain.jsx";
@@ -221,7 +226,7 @@ const lireConnexionsOAuth = async()=>{
 // (11 nov., lot connexions-oauth) La fiche est RELUE au clic (le compte affiché peut dater) ;
 // règle et phrases : src/auth/delierOAuth.js (refus de GoTrue traduits, e-mail qui change dit).
 const oauthDelier = async (provider, id) => {
- const nom=provider==='google'?'Google':'Discord';
+ const nom=nomFournisseurOAuth(provider);
  let fiche=null;
  try{const r=await fetch(`${SUPABASE_URL}/auth/v1/user`,{headers:{apikey:SUPABASE_KEY,...enTeteSession()},signal:signalDelai(15000)});if(r.ok)fiche=await r.json();}catch(_){fiche=null;}
  const plan=planDelier(fiche,provider,id);
@@ -334,6 +339,93 @@ const supprimerDonneesCompte = async (uid0, login, scopes) => {
     }
     return { ok: true, n };
   } catch (_) { return { ok: false, n: 0 }; }
+};
+// ── « TOUT SUPPRIMER » UN COMPTE VINTED (1er déc.) — les lectures et écritures de la règle ──
+// (src/compteToutSupprimer.js `toutSupprimerCompte`). Le vendeur de la session SEUL : chaque
+// requête porte `owner=eq.<lui>` en plus de la RLS. Le DELETE rend les ids vraiment effacés
+// (`return=representation`) : un « 200 sans ligne » ne compte pas comme effacé.
+const apiToutSupprimer = (() => {
+  const moi = () => (AUTH.user && AUTH.user.id) || '';
+  const parOwner = () => `owner=eq.${encodeURIComponent(moi())}`;
+  return {
+    lire: (q) => (moi() ? lireTout(`${parOwner()}&${q}`, { voirSupprimes: true, maxPages: 200 }) : Promise.resolve(null)),
+    lireNoire: async () => {
+      if (!moi()) return null;
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_blocked_accounts&${parOwner()}&select=data`, { headers: sbAuth() });
+        if (!r.ok) return null;
+        const j = await r.json();
+        return Array.isArray(j) ? ((j[0] && j[0].data) || {}) : null;
+      } catch (_) { return null; }
+    },
+    ecrireNoire: async (data) => {
+      if (!moi()) return false;
+      try {
+        const w = await fetch(`${SUPABASE_URL}/rest/v1/app_data`, { method: 'POST', headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify([withOwner({ id: 'vrm_blocked_accounts', data })]) });
+        if (!w.ok) return false;
+        // Gardé sur l'appareil tout de suite : chaque lecture l'écarte dès maintenant (src/comptesSupprimes.js).
+        try { localStorage.setItem(CLE_SUPPRIMES, JSON.stringify((data.uids || []).map(String))); } catch (_) {}
+        return true;
+      } catch (_) { return false; }
+    },
+    supprimer: async (ids) => {
+      if (!moi() || !ids.length) return [];
+      try {
+        const liste = ids.map((x) => encodeURIComponent(`"${String(x).replace(/"/g, '')}"`)).join(',');
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?${parOwner()}&id=in.(${liste})&select=id`, { method: 'DELETE', headers: sbAuth({ Prefer: 'return=representation' }) });
+        if (!r.ok) return null;
+        const j = await r.json();
+        return Array.isArray(j) ? j.map((x) => String(x && x.id)) : null;
+      } catch (_) { return null; }
+    },
+    vider: async (ids, uid) => {
+      if (!moi() || !ids.length) return true;
+      try {
+        const w = await fetch(`${SUPABASE_URL}/rest/v1/app_data`, { method: 'POST', headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(ids.map((id) => withOwner({ id, data: { supprime: true, uid: String(uid), purgedAt: new Date().toISOString() } }))) });
+        return !!w.ok;
+      } catch (_) { return false; }
+    },
+    supprimerCompte: async (uid) => {
+      const { estUid } = await regleToutSupprimer();
+      if (!moi() || !estUid(uid)) return false;
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&${parOwner()}`, { method: 'DELETE', headers: sbAuth({ Prefer: 'return=minimal' }) });
+        return !!r.ok;
+      } catch (_) { return false; }
+    },
+    // Ses entrées dans les cartes de `main` : retirées sur CET appareil, envoyées au nuage par la file d'envoi
+    // (fusion à trois : un retrait reste un retrait). Rend vrai quand l'appareil a gardé chaque carte.
+    nettoyerCartes: async (uid, cles) => { const { sansCompte } = await regleToutSupprimer(); return Promise.all(cles.map((k) => new Promise((ok) => {
+      const { valeur, change } = sansCompte(load(k, null), uid);
+      if (!change) { ok(true); return; }
+      save(k, valeur, (bien) => ok(!!bien));
+    }))).then((l) => l.every(Boolean)); },
+    // `panel_accounts_off[uid] === false` : rallumé depuis le panneau, l'extension le reprendrait (ligne de l'extension, lue seulement).
+    lireRallume: async (uid) => {
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.panel_accounts_off&${parOwner()}&select=data`, { headers: sbAuth() });
+        if (!r.ok) return null;
+        const j = await r.json();
+        if (!Array.isArray(j)) return null;
+        const m = (j[0] && j[0].data) || {};
+        return m[String(uid)] === false;
+      } catch (_) { return null; }
+    },
+  };
+})();
+// « Télécharger une copie d'abord » : la sauvegarde de « Télécharger toutes mes données »
+// (src/sauvegardeDonnees.js), gardée aux lignes de l'inventaire de CE compte.
+const copieDuCompte = (uid) => async (ids) => {
+  const owner = (AUTH.user && AUTH.user.id) || '';
+  const lu = await lireSauvegarde({ lireTout: (q, o) => lireTout(q, { ...(o || {}), voirSupprimes: true }), lirePdf: lecteurPdfBordereau({ fetcher: (u, o) => fetch(u, o), url: SUPABASE_URL, auth: () => sbAuth(), owner }), owner, seulement: (id) => ids.has(id) });
+  const src = await sourcesExportDonnees().catch(() => null);
+  const login = String(((await fetchVintedAccounts().catch(() => null)) || []).find((a) => String(a.vinted_user_id) === String(uid))?.login || '');
+  const sienne = (l) => Array.isArray(l) && l[0] === 'vinted' && [String(uid), login].filter(Boolean).includes(String(l[1]));
+  const sources = src ? { ...src, releve: Array.isArray(src.releve) ? src.releve.filter(sienne) : null, achats: Array.isArray(src.achats) ? src.achats.filter((a) => a && [String(uid), login].filter(Boolean).includes(String(a.compte))) : null } : null;
+  const z = zipSauvegarde({ lu, sources, quand: new Date() });
+  const nom = `VRM-copie-compte-${uid}-${jourParis(new Date())}.zip`;
+  telechargerFichier(new Blob([z.octets], { type: 'application/zip' }), nom, 'application/zip');
+  return { complet: z.etat.complet, manques: z.etat.manques, nom };
 };
 // ⟦← App.jsx #23⟧
 const apercuEcritPublie = (site) => _apercuEcrit[site] || null;
@@ -1094,21 +1186,16 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
       // On dit exactement ce qui part, et ce qui reste. « Déconnecter » laissait
       // croire à un simple débranchement — Julien veut choisir ses comptes et
       // supprimer les autres pour de bon.
-      desc: "Ses jetons, ses annonces, ses ventes et ses achats captés sont effacés, et l'extension ne le recaptera plus (avant, il revenait tout seul au bout de 10 minutes). Son chiffre d'affaires passé reste dans tes statistiques — c'est de l'argent réellement gagné. Tes numéros de garage et tes factures ne bougent pas. Réversible depuis « Tout réafficher ».",
+      // ⚠️ (7 déc., lot reglages-donnees) La phrase disait « son chiffre d'affaires
+      //    passé reste dans tes statistiques » : FAUX. `deleteVintedAccount` vide ses
+      //    lignes et `comptesSupprimes.js` l'écarte de toutes les lectures (décision
+      //    du 29 oct. : ses ventes sortent du CA déclaré). On dit la vérité.
+      desc: tr('reglagesDonnees.supprimerCompte.desc'),
       ok: 'Supprimer', cancel: 'Garder', danger: true,
     })) return;
-    // ⚠️ UNE SEULE QUESTION. Une deuxième feuille s'ouvrait juste après la
-    // première (« garder son chiffre d'affaires passé ? ») : deux boîtes à la
-    // suite pour un seul geste, et surtout — mesuré au banc — tant qu'on n'y
-    // répondait pas, LA SUPPRESSION NE PARTAIT PAS. On garde le comportement
-    // sensé par défaut : ses ventes passées restent dans le chiffre d'affaires,
-    // parce que c'est de l'argent réellement gagné. Ça ne se devine pas, c'est
-    // écrit dans la confirmation ci-dessus.
-    const login = String(acc.login || '').trim().toLowerCase();
-    if (login) {
-      const cur = (load('vinted_ca_keep_removed', []) || []).map(String);
-      save('vinted_ca_keep_removed', [...new Set([...cur, login])]);
-    }
+    // ⚠️ UNE SEULE QUESTION (une deuxième feuille bloquait la suppression).
+    //    (7 déc.) L'écriture de `vinted_ca_keep_removed` est RETIRÉE : aucune
+    //    lecture nulle part ne s'en servait, elle laissait croire que le CA restait.
     // ⚠️ On MASQUE aussi le compte de façon permanente (vinted_accounts_hidden,
     // clé synchronisée). Supprimer la ligne Supabase ne suffit pas : un compte
     // encore connecté dans Chrome est RE-CAPTURÉ par l'extension au prochain
@@ -1190,6 +1277,9 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   // calcule sur les ventes : la modale le dit, pas de fausse case qui
   // dupliquerait « ventes ». Le blocage définitif reste une option à part.
   const [delCible, setDelCible] = useState(null);     // le compte visé, ou null
+  const [tscCible, setTscCible] = useState(null);     // (1er déc.) « Tout supprimer » : le compte visé, ou null
+  // Écarté pendant la feuille : à « Fermer », la FICHE du compte (Mes comptes › compte) n'a plus rien à montrer ⇒ retour à « Mes comptes ».
+  const tscParti = useRef(false);
   const [delScopes, setDelScopes] = useState({ annonces: true, ventes: true, bordereaux: true, releves: true, achats: true, messages: true, compte: true });
   const [delBusy, setDelBusy] = useState(false);
   const ouvrirSuppression = (acc) => { setDelScopes({ annonces: true, ventes: true, bordereaux: true, releves: true, achats: true, messages: true, compte: true }); setDelCible(acc); };
@@ -1211,7 +1301,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   // Blocage DÉFINITIF (option à part, dans la modale) : compte fermé par Vinted
   // — l'extension ne doit plus JAMAIS le recapter. On DÉLÈGUE à
   // `disconnectAccount`, le chemin éprouvé (sa propre confirmation, l'écriture
-  // `vrm_blocked_accounts`, le `vinted_ca_keep_removed`, le toast) : pas de
+  // `vrm_blocked_accounts`, le toast) : pas de
   // logique dupliquée, et `disconnectAccount` reste vivant (pas de code mort).
   const bloquerDefinitif = async () => {
     const acc = delCible; if (!acc) return;
@@ -1255,15 +1345,20 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
       ok: 'Tout réafficher', cancel: 'Annuler',
     })) return;
     setRemise(true);
-    setHiddenAccts(new Set()); save('vinted_accounts_hidden', []);
+    // (7 déc., reglages-donnees) LA BASE D'ABORD, et sa réponse LUE : un 401, un 5xx ou un 522 ne lève rien (`fetch`), et
+    // l'écran annonçait « Tous les comptes sont réaffichés » alors que la liste noire restait en base (le compte re-supprimé
+    // au chargement suivant). Écriture refusée ou coupée ⇒ RIEN n'est réaffiché ici, et c'est dit.
+    let w = null;
     try {
-      await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_blocked_accounts`, {
+      w = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_blocked_accounts`, {
         method: 'PATCH',
         headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-        body: JSON.stringify({ data: { uids: [], logins: [], note: 'tout réaffiché depuis l\'app' } }),
+        body: JSON.stringify(withOwner({ data: { uids: [], logins: [], note: 'tout réaffiché depuis l\'app' } })),
       });
-      setRetires({ uids: [], logins: [] });
-    } catch (_) { /* le démasquage local est déjà fait */ }
+    } catch (_) { w = null; }
+    if (!w || !w.ok) { setRemise(false); toast(tr('reglagesDonnees.toutAfficher.echec')); return; }
+    setRetires({ uids: [], logins: [] });
+    setHiddenAccts(new Set()); save('vinted_accounts_hidden', []);
     // ⚠️ Ici `blockedAccts` est un useMemo (pas d'état) : on écrit la clé, et
     // l'app la relit au prochain démarrage. Appeler un `setBlockedAccts`
     // inexistant dans CE composant planterait l'écran (même famille de bug
@@ -1324,6 +1419,8 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
               {retireesAnn[uid] && <span data-annonces-retirees={uid} style={{fontSize:13,color:C.muted}}>Annonces retirées · <button type="button" className="vrm-lien-action" onClick={()=>remettreAnnonces(acc)} style={{border:'none',background:'transparent',color:C.accentTexte,fontWeight:600,cursor:'pointer',padding:0,minHeight:44,fontFamily:'inherit',fontSize:'inherit'}}>Les remettre</button></span>}
               {retiresMsg[uid] && <span data-messages-retires={uid} style={{fontSize:13,color:C.muted}}>Messages retirés · <button type="button" className="vrm-lien-action" onClick={()=>remettreMessages(acc)} style={{border:'none',background:'transparent',color:C.accentTexte,fontWeight:600,cursor:'pointer',padding:0,minHeight:44,fontFamily:'inherit',fontSize:'inherit'}}>Les remettre</button></span>}
               <Bouton variante="discret" icone="trash" onClick={()=>ouvrirSuppression(acc)}>Supprimer des données…</Bouton>
+              {/* (1er déc., Julien) « en plus de désactiver un compte, tout supprimer » : la feuille en deux temps (src/ToutSupprimerCompte.jsx). */}
+              <Bouton variante="discret" icone="trash" data-tout-supprimer-ouvrir={uid} onClick={()=>setTscCible(acc)}>{tr('tsc.bouton')}</Bouton>
             </div>
           </details>
         )}/>
@@ -1331,6 +1428,15 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   };
 
   const modale = (<>
+      {/* ── (1er déc.) « TOUT SUPPRIMER » UN COMPTE VINTED : deux temps, le nom tapé, sur SON toucher seul ── */}
+      {tscCible && <React.Suspense fallback={null}><ToutSupprimerCompte ouverte={!!tscCible} uid={String(tscCible.vinted_user_id)} login={tscCible.login || ''} nom={accountName(tscCible)}
+        api={apiToutSupprimer} copie={copieDuCompte(String(tscCible.vinted_user_id))} onFermer={() => { setTscCible(null); if (tscParti.current && mode === 'fiche' && onRetour) { tscParti.current = false; onRetour(); } }}
+        onFini={(r) => {
+          const acc = tscCible;
+          // Écarté (même si l'effacement n'a pas tout fini) : il quitte la liste ; la feuille dit le reste.
+          if (r && r.exclu) { tscParti.current = true; setAccounts((prev) => prev.filter((a) => String(a.vinted_user_id) !== String(acc.vinted_user_id))); }
+          // Pas d'île « tout est supprimé » en plus : la feuille le dit déjà (une phrase, une fois).
+        }}/></React.Suspense>}
       {/* ── MODALE : SUPPRIMER LES DONNÉES D'UN COMPTE (ciblé, récupérable) ──── */}
       {delCible && (()=>{ const acc = delCible;
         const Case = ({ k, titre, sous }) => (
@@ -2092,7 +2198,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
               style={{width:'100%',boxSizing:'border-box',marginTop:12,border:`1px solid ${acct.err?C.danger:C.border}`,borderRadius:12,padding:'13px 14px',fontSize:17,minHeight:44,background:C.card,color:C.text,outline:'none',fontFamily:'inherit'}}/>
           )}
           {acct.err && <div role="alert" style={{fontSize:13,color:C.danger,marginTop:8,lineHeight:1.4}}>{acct.err}</div>}
-          {M==='email' && resteEmail > 0 && <div role="status" data-auth-attente={resteEmail} style={{fontSize:13,color:C.text,marginTop:8,lineHeight:1.4}}>{TEXTE_DELAI_EMAIL_BOUTON}</div>}
+          {M==='email' && resteEmail > 0 && <div role="status" data-auth-attente={resteEmail} style={{fontSize:13,color:C.text,marginTop:8,lineHeight:1.4}}>{tr('cx.mail.delaiBouton')}</div>}
           <div style={{display:'flex',gap:9,marginTop:16}}>
             <Bouton variante="discret" onClick={close} style={{flex:1}}>Annuler</Bouton>
             <Bouton variante="primaire" onClick={valider} occupe={!!acct.busy} disabled={(M!=='out' && !acct.val.trim()) || (M==='email' && resteEmail > 0)} title={M!=='out' && !acct.val.trim() ? tr(M==='email' ? 'uxr.acct.raisonEmail' : 'uxr.acct.raisonMdp') : undefined}
@@ -2198,7 +2304,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     save(w.cle, w.valeur, (ok) => res(ok !== false));
     try { window.dispatchEvent(new Event(w.cle === CLE_PREFIXE ? 'vrm-prefixe' : w.cle === CLE_QUI ? 'vrm-numero-ecrit' : 'vrm-etiquetage')); } catch (_) {}
   }))).then((r) => { const ok = r.every(Boolean); if (ok) toast(tr('etq.enregistre')); return ok; });
-  const valRegime = (() => { const r = regimeFiscal(); const x = r && REGIMES_FISCAUX.find((g) => g[0] === r); return x ? x[1] : 'À choisir'; })();
+  const valRegime = (() => { const r = regimeFiscal(); const x = r && regimesFiscaux().find((g) => g[0] === r); return x ? x[1] : tr('rt.reg.aChoisir'); })();
   const valZoom = (() => { const z = readZoom(); const t = etroit && Number(z) < 1 ? '1' : z; return (ZOOMS.find(([v]) => v === t) || [, 'Normal'])[1]; })();
   const derniereSauvegarde = (() => { const t = Number(load('vinted_last_backup', 0)) || 0; const days = t ? Math.floor((Date.now() - t) / 86400000) : null; return { t, days, old: days === null || days >= 30 }; })();
   const tokWidget = load('vrm_widget_token', '');
@@ -3081,7 +3187,7 @@ function DoubleVerification({ onEtat } = {}) {
     if (!r.ok || !r.json.id || !t) {
       const brut = String((r.json && (r.json.code || r.json.error_code)) || '') + ' ' + String((r.json && (r.json.msg || r.json.message)) || '');
       if (mfaInjoignable(r)) setMsg({ t: PASSU, ton: 'passu' });
-      else if (r.status === 429) setMsg({ t: MFA_TROP + " Rien n'a changé.", ton: 'err' });
+      else if (r.status === 429) setMsg({ t: MFA_TROP() + ' ' + tr('cx.mfa.rienChange'), ton: 'err' });
       else if (/name_conflict|friendly name/i.test(brut)) setMsg({ t: `Le service de connexion connaît déjà un appareil nommé « ${n} » : choisis un autre nom. Rien n'a changé.`, ton: 'err' });
       else if (r.status === 403 || /insufficient_aal|aal2/i.test(brut)) setMsg({ t: "Pour ajouter un appareil, VRM doit d'abord revérifier ton code : déconnecte-toi, reconnecte-toi (mot de passe + code), puis réessaie. Rien n'a changé.", ton: 'err' });
       else setMsg({ t: (r.json && (r.json.msg || r.json.message)) ? `Le service de connexion a refusé : « ${r.json.msg || r.json.message} ». Rien n'est activé.` : `Le service de connexion a refusé (erreur ${r.status}). Rien n'est activé.`, ton: 'err' });
@@ -6324,7 +6430,7 @@ function RegimeSetting({ nu = false }) {
       <div style={{display:'flex',flexDirection:'column',gap:8}}>
         {/* (1er nov.) La ligne courte (« Je vends mes propres affaires », « SAS, SASU… »)
             aide à se reconnaître : elle n'était dite que dans Comptabilité. */}
-        {REGIMES_FISCAUX.map(([id,t,qui,d])=>(
+        {regimesFiscaux().map(([id,t,qui,d])=>(
           <button type="button" key={id} onClick={()=>pick(id)} style={{textAlign:'left',display:'flex',gap:10,alignItems:'flex-start',padding:'10px 12px',borderRadius:12,cursor:'pointer',
             border:`1px solid ${regime===id?C.accent:C.border}`,background:regime===id?`${C.accent}12`:'transparent'}}>
             <span style={{flexShrink:0,width:18,height:18,marginTop:1,borderRadius:12,border:`2px solid ${regime===id?C.accent:C.border}`,display:'flex',alignItems:'center',justifyContent:'center'}}>

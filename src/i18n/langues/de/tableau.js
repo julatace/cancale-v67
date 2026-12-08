@@ -401,5 +401,6 @@ export default {
   "la.inv.confirmerAnnonce": "Mit dieser Anzeige verknüpfen?",
   "la.inv.achete": "Dein Einkauf",
   "la.inv.lot": "Paket · {k} von {n} verknüpft: wähle den nächsten Artikel",
-  "la.inv.lotSans": "Paket · {k} verknüpft: wähle den nächsten Artikel"
+  "la.inv.lotSans": "Paket · {k} verknüpft: wähle den nächsten Artikel",
+  "tableau.pilule.tous": "Alle",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
 };

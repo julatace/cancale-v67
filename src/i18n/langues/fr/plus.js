@@ -44,7 +44,7 @@ export default {
   "plus.double.couverture": "Annonce connue pour {n} achats sur {total}",
   "plus.double.aucun": "Aucune annonce achetée deux fois.",
   "plus.carnet.ligne": "Carnet des vendeurs",
-  "plus.carnet.sous": "Chez qui tu achètes, ce que ça t’a rapporté",
+  "plus.carnet.sous": "Tes vendeurs et ce qu’ils rapportent",
   "plus.carnet.titre": "Carnet des vendeurs",
   "plus.carnet.couverture": "Vendeur connu pour {n} achats sur {total}",
   "plus.carnet.pourquoi": "Le vendeur est lu sur la transaction de l’achat, jamais deviné par un pseudo. Un achat dont la transaction n’a pas encore été relue n’est rangé chez personne.",

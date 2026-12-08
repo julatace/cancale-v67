@@ -546,10 +546,15 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       finales = out;
       return out;
     };
-    const r = await M.creerArticleEnAttente({ ...v, site: ou.site, compte: ou.compte, photos: imgs, empreintes: prets.map((p) => p.empreinte).filter(Boolean), photosDe: imgs.length ? photosDe : null });
+    // (7 déc., lot reglages-donnees) SON réglage « Marquer mes photos » est passé : éteint ⇒ aucune marque posée.
+    const r = await M.creerArticleEnAttente({ ...v, site: ou.site, compte: ou.compte, photos: imgs, empreintes: prets.map((p) => p.empreinte).filter(Boolean), marquer, photosDe: imgs.length ? photosDe : null });
     if (!r || !r.ok) { const t = tr('ea.refus.' + ((r && r.raison) || 'numeros')); setPhotos(avant); setPhase('photos'); setEtapes(null); setRaison(t); return t; }
     setEtapes((e) => ({ ...e, numero: r.numero, dossier: 'fait' }));
     if (!imgs.length) { await finir(r, true); return tr('ea.cree', { n: r.numero }); }
+    // (7 déc.) Les images que la création a VRAIMENT écrites (la marque à clé est posée par `creerArticleEnAttente`) :
+    //    « Réessayer » réécrit celles-ci, jamais les photos d'avant la marque.
+    if (Array.isArray(r.finales) && r.finales.length === imgs.length) finales = r.finales;
+    setEtapes((e) => ({ ...e, marque: (marquer && r.fiche && r.fiche.marquees) ? { fait: imgs.length, total: imgs.length } : 'sans' }));
     refCree.current = { numero: r.numero, fiche: r.fiche, finales };
     if (!r.photosOk) { tous('erreur-enreg'); setEtapes((e) => ({ ...e, enreg: 'erreur' })); return ''; }
     tous('enregistre'); setEtapes((e) => ({ ...e, enreg: 'fait' }));

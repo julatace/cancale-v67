@@ -34,12 +34,18 @@ export const LOCALES = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de:
 export const CLE_LANGUE = 'vrm_langue';
 
 const deux = (a, b) => Promise.all([a, b]).then(([x, y]) => ({ default: { ...(x && x.default), ...(y && y.default) } }));
-const CHARGEURS = {
-  en: () => deux(import('./langues/en-accueil.js'), import('./langues/en.js')),
-  es: () => deux(import('./langues/es-accueil.js'), import('./langues/es.js')),
-  it: () => deux(import('./langues/it-accueil.js'), import('./langues/it.js')),
-  de: () => deux(import('./langues/de-accueil.js'), import('./langues/de.js')),
+// (7 déc., accueil-design) Les deux parties de chaque langue, chargeables à part : la page d'accueil publique (comme le
+// français, qui n'y a que `fr-accueil.js`) n'attend plus le dictionnaire de TOUTE l'app (≈ 1 Mo, 290 Ko compressés, jusqu'à
+// 2 s d'écran blanc sur une 4G pour un visiteur anglais, espagnol, italien ou allemand). La partie « app » suit : quand le
+// navigateur est libre, quand l'app est demandée (`ajouterSourceApp`), et l'app ne s'affiche jamais sans elle
+// (`completerLangueCourante`, attendue par main.jsx avant de monter App).
+const PARTIES = {
+  en: [() => import('./langues/en-accueil.js'), () => import('./langues/en.js')],
+  es: [() => import('./langues/es-accueil.js'), () => import('./langues/es.js')],
+  it: [() => import('./langues/it-accueil.js'), () => import('./langues/it.js')],
+  de: [() => import('./langues/de-accueil.js'), () => import('./langues/de.js')],
 };
+const CHARGEURS = Object.fromEntries(Object.entries(PARTIES).map(([l, [a, b]]) => [l, () => deux(a(), b())]));
 
 let langue = 'fr';
 let dict = fr;
@@ -48,7 +54,7 @@ const abonnes = new Set();
 
 export const estLangue = (l) => LANGUES.includes(l);
 // La partie « app » du français (src/i18n/langues/fr.js), posée par App.jsx à son chargement.
-export function ajouterSourceApp(d) { if (d && typeof d === 'object') { Object.assign(fr, d); appDansLaPage = true; if (langue === 'fr') emettre(); } }
+export function ajouterSourceApp(d) { if (d && typeof d === 'object') { Object.assign(fr, d); appDansLaPage = true; if (langue === 'fr') emettre(); else completerLangue(langue); } }
 // (17 nov., lot vitesse-poids) Le français des écrans à la demande (src/i18n/langues/fr-reste.js,
 // rempli au build : scripts/_francais-differe.cjs) arrive AVANT l'écran qui le lit — personne ne
 // l'a encore affiché, on ne redessine rien, sauf si une de ses clés a été demandée avant lui.
@@ -138,14 +144,47 @@ function emettre() {
 }
 export function abonnerLangue(fn) { abonnes.add(fn); return () => abonnes.delete(fn); }
 
+const rangerEnAttente = (l) => { if (charges[l] && enAttenteTextes[l]) { for (const [k, v] of Object.entries(enAttenteTextes[l])) if (charges[l][k] == null) charges[l][k] = v; delete enAttenteTextes[l]; } };
 export async function chargerLangue(l) {
-  if (charges[l]) return charges[l];
+  if (charges[l]) return partielles[l] ? completerLangue(l) : charges[l];
   if (!CHARGEURS[l]) return null;
   const m = await CHARGEURS[l]();
+  if (charges[l]) return partielles[l] ? completerLangue(l) : charges[l];   // la partie « accueil » est arrivée entre-temps
   charges[l] = (m && m.default) || null;
-  if (charges[l] && enAttenteTextes[l]) { for (const [k, v] of Object.entries(enAttenteTextes[l])) if (charges[l][k] == null) charges[l][k] = v; delete enAttenteTextes[l]; }
+  rangerEnAttente(l);
   return charges[l];
 }
+// La partie « accueil » seule (page publique) ; la langue est notée PARTIELLE jusqu'à sa partie « app ».
+const partielles = {};
+async function chargerPartieAccueil(l) {
+  if (charges[l]) return charges[l];
+  if (!PARTIES[l]) return null;
+  const m = await PARTIES[l][0]();
+  if (charges[l]) return charges[l];
+  charges[l] = { ...((m && m.default) || {}) };
+  partielles[l] = true;
+  rangerEnAttente(l);
+  return charges[l];
+}
+// La partie « app » rejoint la langue (une seule demande ; ratée ⇒ redemandée la fois suivante). Le dictionnaire est
+// complété EN PLACE (le même objet) : la page redessine, rien ne se perd.
+const completions = {};
+function completerLangue(l) {
+  if (!partielles[l] || !PARTIES[l]) return Promise.resolve(charges[l] || null);
+  if (!completions[l]) {
+    completions[l] = PARTIES[l][1]().then((m) => {
+      const d = (m && m.default) || {};
+      const cible = charges[l];
+      for (const k of Object.keys(d)) cible[k] = d[k];
+      delete partielles[l];
+      if (l === langue) emettre();
+      return cible;
+    }, () => { delete completions[l]; return charges[l]; });
+  }
+  return completions[l];
+}
+// Pour main.jsx : l'app ne se monte qu'avec SA langue entière (sinon des phrases en français, le temps qu'elle arrive).
+export function completerLangueCourante() { return completerLangue(langue).catch(() => null); }
 // Pose une langue (chargée d'abord : jamais une moitié d'écran dans l'autre langue).
 // Un chargement raté garde la langue d'avant et rend false.
 export async function appliquerLangue(l) {
@@ -159,10 +198,19 @@ export async function appliquerLangue(l) {
 }
 // Au démarrage : la langue initiale, au plus `ms` d'attente (au-delà, le français
 // s'affiche et la langue arrive dès que son morceau est là).
-export function preparerLangue(ms = 2000) {
+// (7 déc.) `{ publique: true }` (la page d'accueil, sans l'app) : la partie « accueil » seule, la partie « app » quand le
+// navigateur est libre (après le chargement de la page).
+export function preparerLangue(ms = 2000, { publique = false } = {}) {
   const l = langueInitiale();
   if (l === 'fr') { emettre(); return Promise.resolve(true); }
-  return Promise.race([appliquerLangue(l), new Promise((r) => setTimeout(() => r(false), ms))]);
+  if (!publique) return Promise.race([appliquerLangue(l), new Promise((r) => setTimeout(() => r(false), ms))]);
+  const pose = chargerPartieAccueil(l).then((d) => { if (!d) return false; langue = l; dict = d; emettre(); planifierCompletion(l); return true; }, () => false);
+  return Promise.race([pose, new Promise((r) => setTimeout(() => r(false), ms))]);
+}
+function planifierCompletion(l) {
+  if (typeof window === 'undefined') { completerLangue(l); return; }
+  const lancer = () => { const go = () => completerLangue(l); try { if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500); } catch (_) { go(); } };
+  if (document.readyState === 'complete') setTimeout(lancer, 1000); else window.addEventListener('load', () => setTimeout(lancer, 1000), { once: true });
 }
 // Le choix du vendeur : rangé (par `ranger`, le `save` de l'app ⇒ synchronisé), puis posé.
 export function choisirLangue(l, ranger) {

@@ -39,7 +39,7 @@ export { Barres } from './Barres.jsx';
 export { Vignettes, CodeRetrait } from './Vignettes.jsx';   // (19 nov.) ajoutés pour « Aujourd'hui » : src/natif/complements.css
 export { Colonnes, Colonne } from './Colonnes.jsx';   // (19 nov.) deux colonnes à l'ordinateur, une au téléphone
 export { TableauTravail, depuisMaj } from './TableauTravail.jsx';   // (19 nov. soir) le tableau de travail des listes (NATIF.md §2 bis)
-export { Carte, Tuiles, Tuile } from './Carte.jsx';   // (19 nov.) carte-tableau à filet et tuiles de chiffres (« entre Vintex et celui-là »)
+export { Carte, Tuiles, Tuile, TuileUne } from './Carte.jsx';   // (19 nov.) carte-tableau à filet et tuiles de chiffres (« entre Vintex et celui-là »)
 export { GrapheJours, Etincelle, Repartition } from './Graphe.jsx';
 export { Heros, ActionsRondes, CasesChiffres } from './Heros.jsx';   // (22 nov., « en noir ») la carte héros d'Aujourd'hui et ses actions rondes   // (22 nov., style-clarte) les graphiques d'Aujourd'hui
 export { Courbe, Progression, Champ } from './Courbe.jsx';   // (19 nov.) la courbe des 30 jours, la progression de l'objectif, un champ court

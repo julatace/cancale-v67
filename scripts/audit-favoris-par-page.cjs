@@ -213,6 +213,13 @@ async function partieA() {
     const v = await f.ctx.verifierFavorisAVerifier();
     dit(v && v.verdict === null && !f.vrm.some((c) => c.action === 'trancher'), 'A7 une conversation pas lue en entier ⇒ rien n’est conclu (« pas su » ne vaut ni oui ni non)', JSON.stringify({ v })); }
 
+  // 7 déc. (5.563) : un message dont l'AUTEUR n'est pas lisible (forme de la nouvelle messagerie pas mesurée) ⇒ « pas su »,
+  //    jamais « Pas parti » : le registre « jamais deux fois » reste, rien n'est tranché.
+  { const f = monter({ store: { vrmFavorisCarte: etatCarte(), vrmFavorisFaitsN: faits('Bonjour !'), vrmFavorisFaits: { [UID]: { '101:201': { m: Date.now() - 600000 } } } }, conv: { messages: [{ id: 'x9', type: 'text', body: 'Bonjour !' }] }, page: { texteVu: false } });
+    const v = await f.ctx.verifierFavorisAVerifier();
+    const reg = ((f.store.vrmFavorisFaits || {})[UID] || {})['101:201'];
+    dit(v && v.verdict === null && v.pourquoi === 'auteur' && !f.vrm.some((c) => c.action === 'trancher') && !!(reg && reg.m), 'A7 un message à l’auteur illisible ⇒ « pas su » (auteur) : rien n’est tranché, le registre reste', JSON.stringify({ v, reg })); }
+
   console.log('\nA8. Le chemin des requêtes : remis par SA décision du 5 déc. (« fais comme Vintex »), 3 écritures, la cloche jamais par `fetch`');
   { const src = fs.readFileSync(BG, 'utf8').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
     const cloche = ['async function listeClocheJusqua', 'function adresseClocheVinted'].filter((x) => src.includes(x));

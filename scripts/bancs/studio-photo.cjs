@@ -124,6 +124,9 @@ async function preparer(ctx, rows, ort, journal, opts = {}) {
         if (src === 'id') return [al, id]; let v = data; for (const s of src.replace(/^data(->>|->)/, '').split(/->>|->/)) v = v == null ? null : v[s];
         return [al, v == null ? null : (src.includes('->>') && typeof v === 'object' ? JSON.stringify(v) : v)]; }));
     if (eq) return j(rows.has(eq[1]) ? [forme(eq[1], rows.get(eq[1]))] : []);
+    // (7 déc.) `or=(id.eq.X,id.like.Y*)` : la ligne exacte + ses pages (src/studioPhoto.js) ; `\_` = « _ » au sens propre.
+    const ou = /[?&]or=\(id\.eq\.([^,]*),id\.like\.([^)]*)\)/.exec(u);
+    if (ou) { const re = new RegExp('^' + ou[2].replace(/\\_/g, '_').replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j([...rows].filter(([id]) => id === ou[1] || re.test(id)).map(([id, d]) => forme(id, d))); }
     const lk = /id=like\.([^&]*)/.exec(u);
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j([...rows].filter(([id]) => re.test(id)).map(([id, d]) => forme(id, d))); }
     return j([]);

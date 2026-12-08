@@ -90,5 +90,9 @@ export default {
   "cap.placeLibre": "Sitio libre en el hueco estante {r}, sitio {c}",
   "cap.compte": "{n}/{t}",
   "cap.plus": "+{n}",
-  "cap.etAutres": "con {nums}"
+  "cap.etAutres": "con {nums}",
+  "port.compte": {"one": "{n} artículo colgado · {t} sitios", "other": "{n} artículos colgados · {t} sitios"},
+  "port.barre": "Barra {r} · {n} artículos en {t} sitios",
+  "port.ou": "barra {r}, sitio {c}",
+  "port.libre": "Percha libre — barra {r}, sitio {c}"
 };
