@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.583.0';
+const CODE_VERSION = '5.584.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -34469,9 +34469,13 @@ async function carteListes(msg, sender) {
         const nSv = (v) => String(v || '').toUpperCase().replace(/[\s\u00a0-]+/g, '').trim();
         const aEnv = lignes.filter((x) => x.etat === 'a_expedier');
         if (aEnv.length) {
-          let eti = null; try { const er = await sbGet('app_data?id=eq.vrm_bord_transporteurs&select=pdf:data->pdf'); eti = er && er[0] && er[0].pdf && typeof er[0].pdf === 'object' ? er[0].pdf : null; } catch (_) { eti = null; }
+          // 5.584 (9 déc., « colis Colissimo déposé, encore à déposer ») + le n° relu dans le texte de SON e-mail de bordereau
+          //    (`vrm_bord_transporteurs.parTx[tx].s`, la passe du matin : api/_lib/transporteur-anciens.js) — la même fusion
+          //    que l'app (`transporteurRelu`) : seulement pour un bordereau sans AUCUN n°, jamais à la place d'un n° rangé.
+          let eti = null, relu = null; try { const er = await sbGet('app_data?id=eq.vrm_bord_transporteurs&select=pdf:data->pdf,parTx:data->parTx'); eti = er && er[0] && er[0].pdf && typeof er[0].pdf === 'object' ? er[0].pdf : null; relu = er && er[0] && er[0].parTx && typeof er[0].parTx === 'object' ? er[0].parTx : null; } catch (_) { eti = null; relu = null; }
+          const formeRelue = (v) => { const s0 = String(v || '').trim(); return /^\d{8}$/.test(s0) || /^[5-9][A-Z]\d{11}$/.test(s0) || /^[A-Z]{2}[A-Z0-9]{6,}$/.test(s0) ? s0 : ''; };
           const svDe = new Map();
-          for (const x of aEnv) { const k = nSv(x.suivi) || nSv(eti && eti[x.tx] && eti[x.tx].s); if (k && /^[A-Z0-9]{6,40}$/.test(k)) svDe.set(x.tx, k); }
+          for (const x of aEnv) { const k = nSv(x.suivi) || nSv(eti && eti[x.tx] && eti[x.tx].s) || nSv(formeRelue(relu && relu[x.tx] && relu[x.tx].s)); if (k && /^[A-Z0-9]{6,40}$/.test(k)) svDe.set(x.tx, k); }
           const compte = new Map(); for (const k of svDe.values()) compte.set(k, (compte.get(k) || 0) + 1);
           const ks = [...new Set(svDe.values())].filter((k) => compte.get(k) === 1);
           if (ks.length) {
