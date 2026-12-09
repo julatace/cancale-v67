@@ -26,6 +26,8 @@ import { achatDuNumeroLu, modifierCle, AUTH, Bouton, BoutonBordereau, C, ChipsMo
 
 // ⟦← App.jsx #1⟧
 import { PhotosAnnonceEbay } from '../ebay/PhotosAnnonce.jsx';
+import { SanteAnnonceEbay } from '../ebay/SanteAnnonce.jsx';   // (9 déc., ebay-photos-sante) la santé de chaque annonce
+import { ventesParCategorie } from '../ebay/santeAnnonce.js';
 import { PHOTOS_AJOUT_MAX, PHOTOS_EBAY_MAX, estPhotoAjoutee, placesPhotos, deplacerPhoto, avecPhotosAjoutees, photoEnJpegBase64 } from '../photosEbayAjout.js';
 // ⟦← App.jsx #2⟧
 import {etatSourceMemoire} from '../suiviComptes.js';
@@ -2194,7 +2196,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible }) {
 //                 connus de VRM ; titreDeNum : N° → titre ; pris : N° → annonce
 //                 eBay qui le porte déjà (une paire, une annonce).
 function EbayAnnonceCard({ it, first, onSaved, numero = '', eligible, paires = [], numsConnus = null, titreDeNum = null, pris = null, onSku, onOffre, compteNom = '',
-  regle = null, bloquee = null, achat, onRegle, enLot = false, prixAffiche, nomCompteConfirm = '',onRelire, offreEnCours = null }) {
+  regle = null, bloquee = null, achat, onRegle, enLot = false, prixAffiche, nomCompteConfirm = '',onRelire, offreEnCours = null, ventesCat = null }) {
   const E = EBAY_SKIN;
   // (1er déc., agir-connecte-partout) Modifier, faire une offre, supprimer : seulement si eBay est connecté sur CE compte (la porte :
   // SON jeton, jamais l'extension). Sinon les gestes sont éteints d'avance, la ligne courte dessous ; voir l'annonce reste possible.
@@ -2638,6 +2640,9 @@ function EbayAnnonceCard({ it, first, onSaved, numero = '', eligible, paires = [
           </div>
         </div>
       )}
+          {/* (9 déc., ebay-photos-sante) La santé de l'annonce : chaque fait lu chez eBay, chaque point faible ouvre SON geste. */}
+          {!supprimee && <SanteAnnonceEbay it={it} ventes={ventesCat} appel={appelEbay} corpsCompte={corpsCompteEbay(it._compte)} confirm={askConfirm} nomCompte={nomCompteConfirm} Bouton={Bouton} desactive={!vE.ok}
+            onGeste={(g) => { if (g === 'photos') { setEdit(false); setPhotosOuvert(true); } else { setEdit(true); setMsg(''); setPrice(null); setQty(String(it.qty ?? '')); setTitreEdite(it.title || ''); setDescEditee(descSimple); } }}/>}
           {!edit ? (
             <div className="vrm-eb-fiche-gestes">
               <Bouton variante="secondaire" taille="petit" icone="pencil" data-ebay-revise-ouvrir={it.itemId} disabled={supprimee || !vE.ok} {...pE} onClick={() => { setEdit(true);setMsg('');setPrice(null);setQty(String(it.qty ?? ''));setTitreEdite(it.title || '');setDescEditee(descSimple); }}>Modifier l’annonce</Bouton>
@@ -4368,6 +4373,8 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
   }, [connected, items, programmees, comptesStatut, comptesRelies, resync]);
   // ── L'ANTI DOUBLE VENTE : la règle partagée, sur ce que l'écran a lu ───────
   const fiches = React.useMemo(() => load('vinted_annonce_numeros', {}) || {}, [nuage, items]);
+  // (9 déc., ebay-photos-sante) SES ventes eBay par catégorie (catégorie de l'annonce vendue, par son n°) : pas lues ⇒ null.
+  const ventesCats = React.useMemo(() => (Array.isArray(commandes) && Array.isArray(items) ? ventesParCategorie(commandes, items) : null), [commandes, items]);
   // ── UNE PAIRE DÉJÀ VENDUE, TOUTES PLATEFORMES (6 octobre) : LE verdict que
   //    consomment le planificateur, le formulaire et l'alerte « à annuler » (§11).
   // (1er nov., audit A1) Vendue sur Vestiaire (par identité) = déjà vendue aussi.
@@ -5278,7 +5285,8 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
               onOffre={() => chargerEligibles()} offreEnCours={eligibles && eligibles.enCours ? (eligibles.enCours[String(it.itemId)] || null) : null}
               regle={etatVue(it)} bloquee={regleBloquee(it)} achat={n && achats.has(n) ? achats.get(n) : undefined}
               onRegle={surRegle} enLot={enLot.has(String(it.itemId))} prixAffiche={prixLocaux.has(cle) ? prixLocaux.get(cle) : undefined}
-              nomCompteConfirm={plusieursComptes ? nomRef(it._compte || 'principal') : ''} onRelire={()=>relireRegles([it],true)}/>
+              nomCompteConfirm={plusieursComptes ? nomRef(it._compte || 'principal') : ''} onRelire={()=>relireRegles([it],true)}
+              ventesCat={ventesCats ? (ventesCats.get(String((it.detail && it.detail.categoryId) || '')) || []) : null}/>
           </div>
         );
       })}
