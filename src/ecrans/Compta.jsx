@@ -70,6 +70,8 @@ import { valeurChiffre, raisonCourte, sansCompteSur } from '../design/carteChiff
 import { questionsArgent } from '../argent.js';
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) le nouveau design, en essai
 import ArgentMoisV2Vue from '../natif/ecrans/ArgentMois.jsx';
+import { DeclarerV4, PilulesArgentV4, poserVueArgentV4, FacturesV4 } from '../natif/ecrans/ArgentV4.jsx';   // (9 déc.) maquettes 14 et 15 au téléphone
+import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { ArgentARevenirTuile, usePubARevenir } from '../natif/ecrans/ArgentARevenir.jsx';   // (1er déc., achats-suivi-complet)
 import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';   // (24 nov., visuel-argent) seuils en jauges, à venir en cartes
 import { useObjectifMois } from '../App.jsx';
@@ -155,6 +157,7 @@ const ListeFacturesPro = aLaDemande(() => import('../FacturePro.jsx').then((m) =
 const BanqueCarteL = aLaDemande(() => import('../banque/BanqueCarte.jsx'));   // (28 nov., lot banque-factures)
 const FacturesRecuesCarteL = aLaDemande(() => import('../facturx/FacturesRecuesCarte.jsx'));
 const FacturesAEnvoyer = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesAEnvoyer })));
+const FacturesV4Hote = React.lazy(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesV4Hote })));   // (9 déc., maquette v4 15)
 const SiVentePro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.SiVentePro })));   // (1er déc., lot argent-simple)
 // ⟦← App.jsx #9⟧
 // Le taux est un RÉGLAGE, pas une constante : il dépend de l'activité et de
@@ -924,9 +927,15 @@ function Sales({catalog,setCatalog,sales,setSales,invoices,invoiceSettings,entre
 // ⟦← App.jsx #20⟧
 
 /* ── Factures ───────────────────────────────────────── */
-function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoiceSettings,entreprises,setEntreprises,activeEnt,setActiveEnt,argentNav=null}) {
+function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoiceSettings,entreprises,setEntreprises,activeEnt,setActiveEnt,argentNav=null,ouvrirAbonnement=null}) {
   const designV2 = useDesignV2();   // (17 nov., phase 2) allumé : les segments SOUS le titre, dans l'en-tête (avant les actions)
   const ordiFac = useOrdinateur();
+  // (9 déc., maquette v4 15 VALIDÉE) Au téléphone : la page Factures (Émises · Abonnement, Ma facture) ; le « + » de la tête ouvre la
+  // nouvelle facture ; les factures reçues (e-mails) et leurs gestes d'hier dans une feuille, ouverte par sa rangée.
+  const largeFac = useArgentLarge();
+  const telFac = !ordiFac && !largeFac;
+  const [recuesV4, setRecuesV4] = useState(false);
+  const [ficheV4, setFicheV4] = useState(false);
   const [searchInput,setSearchInput]=useState('');
   const [search,setSearch]=useState('');
   const [zone,setZone]=useState('attente'); // 'attente' | 'comptabilisees'
@@ -935,6 +944,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
   useEffect(()=>{ const f=()=>{ const n=prendreDemande('facture'); if(n){ setSearchInput(n); setSearch(n); setPage(null); } }; f(); window.addEventListener('vrm:recherche-ouvrir',f); return ()=>window.removeEventListener('vrm:recherche-ouvrir',f); },[]);
   const [showAll,setShowAll]=useState(false);
   const [showForm,setShowForm]=useState(false);
+  React.useEffect(() => { const f = () => setShowForm(true); window.addEventListener('vrm:fac-v4-nouvelle', f); return () => window.removeEventListener('vrm:fac-v4-nouvelle', f); }, []);
   const [showSettings,setShowSettings]=useState(false);
   // « Facturation Pro » vit ICI depuis le 30 sept. (Julien : « ça doit être dans
   // l'onglet Facture », plus dans Réglages). Même composant, même ligne
@@ -1177,16 +1187,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
   // (20 nov., lot argent-natif) Au téléphone, « Argent » est le grand titre de la coque : l'écran ne le redit pas.
   const pleinFacture = <BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} titre={tr('compta.nouvelleFacture')} attrs={{ 'data-v2-principal': 'facture', 'data-fac-principal': '' }} onClick={()=>setShowForm(true)}>{tr('v2.fac.nouvelle')}</BoutonV2>;
   const facAucune = !search.trim() && !(counters.attente > 0) && !(counters.comptabilisees > 0);
-  if (designV2 && argentNav) return (
-    <div data-espace="argent" data-argent-factures="" className="v2-fac" style={{padding:16}}>
-      <header className="v2-tete-tache v2-tete-argent" data-v2-factures-tete="">
-        {/* (1er déc., lot argent-simple) Le plein « Nouvelle facture » seulement s'il y a une vente Pro (`SiVentePro`) ; sinon le
-            geste vit dans l'état vide et dans « ⋯ ». */}
-        {ordiFac ? <div className="v2-titre-ligne"><h1>{L.argent}</h1>
-          <SiVentePro deps={DEPS_FACTURE} oui={pleinFacture}/></div> : null}
-        {argentNav}
-      </header>
-      {/* (2 déc., lot argent-v2) Aucune facture du tout : ni recherche ni onglets (rien à chercher, « 0 · 0 ») ; « ⋯ » reste. */}
+  const corpsFac = (<>
       <div className="v2-fac-outils" data-v2-fac-outils="" data-fac-aucune={facAucune ? '1' : undefined}>
         <div className="v2-fac-champ" hidden={facAucune}><ChampRecherche valeur={searchInput} onChange={(v)=>{ setSearchInput(v); setSearch(v); setPage(null); }} placeholder={tr('v2.fac.chercher')} label={tr('v2.fac.chercher')} data-v2-fac-recherche=""/></div>
         {ordiFac ? null : <SiVentePro deps={DEPS_FACTURE} oui={pleinFacture}/>}
@@ -1227,6 +1228,31 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
       <ListeFacturesPro deps={DEPS_FACTURE}/>
       <SeuilTvaFactures deps={DEPS_FACTURE}/>
       <TvaMargeCarte deps={DEPS_FACTURE}/>
+  </>);
+  if (designV2 && argentNav && telFac) return (
+    <div data-espace="argent" data-argent-factures="" className="v2-fac n-arg-v4page" data-fac-v4="">
+      <React.Suspense fallback={<FacturesV4 F={{ lignes: undefined }} montant={fmt}/>}>
+        <FacturesV4Hote deps={DEPS_FACTURE} montant={fmt} F={{ abonnement: ouvrirAbonnement, maFacture: () => setFicheV4(true),
+          autres: [{ cle: 'recues', icone: 'doc', titre: tr('v4a.fac.recues'), valeur: (counters.attente || 0) + (counters.comptabilisees || 0) || null, onClick: () => setRecuesV4(true) },
+            { cle: 'electronique', icone: 'doc', titre: tr('v4a.fac.electronique'), onClick: () => { try { window.dispatchEvent(new Event('vrm:fac-v4-electronique')); } catch (_) {} } }] }}/>
+      </React.Suspense>
+      <NFeuille ouverte={recuesV4} onFermer={() => setRecuesV4(false)} titre={tr('v4a.fac.recues')} detente="pleine" attrs={{ 'data-fac-v4-recues-feuille': '' }}>{corpsFac}</NFeuille>
+      <NFeuille ouverte={ficheV4} onFermer={() => setFicheV4(false)} titre={tr('compta.maFacture')} detente="pleine" attrs={{ 'data-fac-v4-fiche-feuille': '' }}><FicheFacturation deps={DEPS_FACTURE}/></NFeuille>
+      {showForm&&<InvoiceForm onClose={()=>setShowForm(false)} onSave={addInvoice} nextNumber={nextInvoiceNumber} catalog={catalog}/>}
+      {showSettings&&<InvoiceSettings settings={invoiceSettings} setSettings={(s)=>{setInvoiceSettings(s);save('vinted_invoice_settings',s);}} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} onClose={()=>setShowSettings(false)}/>}
+    </div>
+  );
+  if (designV2 && argentNav) return (
+    <div data-espace="argent" data-argent-factures="" className="v2-fac" style={{padding:16}}>
+      <header className="v2-tete-tache v2-tete-argent" data-v2-factures-tete="">
+        {/* (1er déc., lot argent-simple) Le plein « Nouvelle facture » seulement s'il y a une vente Pro (`SiVentePro`) ; sinon le
+            geste vit dans l'état vide et dans « ⋯ ». */}
+        {ordiFac ? <div className="v2-titre-ligne"><h1>{L.argent}</h1>
+          <SiVentePro deps={DEPS_FACTURE} oui={pleinFacture}/></div> : null}
+        {argentNav}
+      </header>
+      {/* (2 déc., lot argent-v2) Aucune facture du tout : ni recherche ni onglets (rien à chercher, « 0 · 0 ») ; « ⋯ » reste. */}
+      {corpsFac}
       {showForm&&<InvoiceForm onClose={()=>setShowForm(false)} onSave={addInvoice} nextNumber={nextInvoiceNumber} catalog={catalog}/>}
       {showSettings&&<InvoiceSettings settings={invoiceSettings} setSettings={(s)=>{setInvoiceSettings(s);save('vinted_invoice_settings',s);}} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} onClose={()=>setShowSettings(false)}/>}
     </div>
@@ -4444,6 +4470,39 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
 // La carte « ce qui est daté / pourquoi / le geste » (lot DJ7) est RETIRÉE : plus aucun
 // « Ouvrir Vinted », « Dater à la main », « Les dater ». Il reste UNE ligne discrète
 // (`LigneDatesVersement`), et le total dit sa couverture (« au moins », §5).
+// ⚠️⚠️ (9 déc., maquette v4 VALIDÉE 14-argent-declarer.png) DÉCLARER AU TÉLÉPHONE : « À déclarer pour novembre », le montant (le CA de la
+// période, `usePrevisionUrssaf` — daté au VERSEMENT, « ≥ » s'il est partiel), « cotisations … · 12,4 % » (la même ligne, `tauxUrssaf()`),
+// LE bouton blanc « J'ai déclaré novembre » (le geste d'hier, `demanderDeclaration` sur le premier mois pas noté ; désactivé à sa place
+// quand rien n'est à noter), « Ventes à dater » et « Plafond micro » (`jaugeSeuils`, régime micro seulement), puis les mois DÉJÀ notés
+// de l'année (le registre `vrm_urssaf_declare`, écrit sur SON clic seulement). Tout le détail d'hier (copier, ouvrir l'URSSAF, mois
+// bouclé, révision, statut, exports, DAC7, comptable…) : la feuille « Déclaration », ouverte par les rangées et par le « ⋯ ».
+function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
+  const { P, ligne, regLu, regPret } = usePrevisionUrssaf();
+  const regime = useRegimeFiscal();
+  const [activite] = useLigneSynchro('vrm_micro_options', lireActiviteMicro);
+  const J = React.useMemo(() => (ligne ? jaugeSeuils({ ligne, now: new Date(), activite: activite || 'vente' }) : null), [ligne, activite]);
+  const loc = localeCourante();
+  const nomMois = (ym, maj = false) => { try { const [y, m] = String(ym).split('-').map(Number); const t = new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'long' }); return maj ? t.charAt(0).toLocaleUpperCase(loc) + t.slice(1) : t; } catch (_) { return String(ym || ''); } };
+  const mois = Array.isArray(P.mois) ? P.mois : [];
+  const periode = mois.length === 1 ? nomMois(mois[0]) : (P.label || '');
+  const mesure = P.etat === 'lu' || P.etat === 'passu';
+  const ouverte = mesure && !P.enCours;
+  const aNoter = ouverte && regPret ? mois.filter((ym) => !moisDeclare(regLu, ym)) : [];
+  const annee = new Date().getFullYear();
+  const declares = regPret && regLu && typeof regLu === 'object'
+    ? Object.keys(regLu).filter((ym) => /^\d{4}-\d{2}$/.test(ym) && ym.slice(0, 4) === String(annee) && moisDeclare(regLu, ym)).sort().reverse()
+      .map((ym) => { const e = regLu[ym] || {}; const ca = e.ca != null && Number.isFinite(Number(e.ca)) ? Number(e.ca) : null; return { ym, libelle: nomMois(ym, true), ca }; })
+    : [];
+  const plafond = regime === 'micro' && J && J.plafond && J.plafond.pct != null ? Math.round(J.plafond.pct) : null;
+  const D = {
+    lu: P.etat !== 'encours', periode, annee,
+    ca: P.etat === 'lu' ? P.ca : null, partiel: !!P.partiel, cotis: P.etat === 'lu' ? P.apayer : null, taux: String(tauxUrssaf()).replace('.', ','),
+    geste: { libelle: tr('v4a.dec.aiDeclare', { mois: aNoter.length ? nomMois(aNoter[0]) : periode }), onClick: aNoter.length ? () => demanderDeclaration(aNoter[0], onNav) : null,
+      attrs: aNoter.length ? { 'data-fu-geste': '', 'data-urssaf-cest-declare': aNoter[0] } : { 'data-urssaf-cest-declare-v4': '' } },
+    aDater: mesure ? (Number(P.aDater) || 0) : null, plafond, declares, ouvrirDetail,
+  };
+  return <DeclarerV4 D={D} montant={montant}/>;
+}
 function PrevisionUrssafCarte({ onNav }) {
   const { P, ligne, regLu, regPret } = usePrevisionUrssaf();
   const [copie, setCopie] = React.useState('');
@@ -5025,6 +5084,17 @@ const portesCloture = ({ onNav }) => ({
 });
 const CLES_PUB_ARGENT = ['vinted_urssaf_mois'];
 function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = false, vue = 'resume', allerVue = null, argentNav = null }) {
+  // (9 déc., maquettes v4 14 et 15) Au téléphone, Déclarer et Factures suivent la maquette ; leur détail d'hier est dans une feuille.
+  const ordiV4 = useOrdinateur(), largeV4 = useArgentLarge();
+  const telV4 = !ordiV4 && !largeV4;
+  const [detailDecl, setDetailDecl] = React.useState(false);
+  const [detailFac, setDetailFac] = React.useState(false);
+  React.useEffect(() => {
+    if (!telV4 || (vue !== 'declarer' && vue !== 'factures')) return undefined;
+    const f = (e) => { if (e && e.detail && e.detail.tab === 'argent') { e.preventDefault(); if (vue === 'declarer') setDetailDecl(true); else setDetailFac(true); } };
+    window.addEventListener('vrm:v4-plus', f); return () => window.removeEventListener('vrm:v4-plus', f);
+  }, [telV4, vue]);
+  React.useEffect(() => { const f = () => setDetailFac(true); window.addEventListener('vrm:fac-v4-electronique', f); return () => window.removeEventListener('vrm:fac-v4-electronique', f); }, []);
   const [data, setData] = React.useState(() => {
     try { const d = load('vrm_compta', null); return d && typeof d === 'object' ? { ...COMPTA_DEFAUT, ...d } : { ...COMPTA_DEFAUT }; }
     catch (_) { return { ...COMPTA_DEFAUT }; }
@@ -5572,6 +5642,11 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
       </div>
 
       <div className="vrm-argent-partie" data-argent-vue="declarer" hidden={vue !== 'declarer'}>
+      {telV4 ? <section className="n-arg-v4dec" data-arg-v4dec="">
+        <PilulesArgentV4 valeur="declarer" onChange={(k) => { if (k !== 'declarer') { poserVueArgentV4(k); if (allerVue) allerVue('resume'); else if (onNav) onNav('argent'); } }}/>
+        <DeclarerV4Compta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)}/>
+      </section> : null}
+      {(() => { const avant = (<>
       <section id="compta-urssaf" className="vrm-compta-q" data-compta-q="declarer" data-cible="urssaf" style={{ scrollMarginTop: 72 }}>
         <div className="vrm-compta-q-tete">
           <h2 className="vrm-compta-question" data-compta-question="declarer">{tr('compta.combienJeDois')}</h2>
@@ -5653,13 +5728,19 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
           <StatutFiscal partie="statut" liveStats={liveStats} onNav={onNav} />
           <ProfilFiscalCarte onNav={onNav} />
         </section>
+      </>);
+      return telV4 ? <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{avant}</NFeuille> : avant; })()}
       </div>
 
       <div className="vrm-argent-partie" data-argent-vue="factures" hidden={vue !== 'factures'}>
+        {(() => { const avant = (<>
           {/* FACTURATION ÉLECTRONIQUE — Factur-X par vente + récap e-reporting du mois. */}
           <FacturationElectroniqueCarte data={data} maj={maj} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           {/* (28 nov., lot banque-factures) Relevé bancaire, rapprochement au clic, factures reçues — montés seulement ici. */}
           {vue === 'factures' ? <BanqueEtFacturesRecues lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} /> : null}
+        </>);
+        // (9 déc., maquette 15) Au téléphone : la facturation électronique et la banque dans une feuille (rangée de Factures, ou « ⋯ »).
+        return telV4 ? <NFeuille ouverte={detailFac} onFermer={() => setDetailFac(false)} titre={tr('v4a.fac.electronique')} detente="pleine" attrs={{ 'data-fac-v4-electronique-feuille': '' }}>{avant}</NFeuille> : avant; })()}
       </div>
     </div>
   );

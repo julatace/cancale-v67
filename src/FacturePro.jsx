@@ -46,7 +46,8 @@ import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEn
 
 const ID_CFG = 'vrm_pro_facture';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
-import { Rangee, Vignette, Plaque, Pastille, Pourquoi, BoutonIcone, Glyphe } from './natif/index.js';   // (30 nov., lot facture-acheteur-pro-bouton) les rangées natives de « À envoyer »
+import { Rangee, Vignette, Plaque, Pastille, Pourquoi, BoutonIcone, Glyphe } from './natif/index.js';
+import { FacturesV4 } from './natif/ecrans/ArgentV4.jsx';   // (9 déc.) maquette v4 15   // (30 nov., lot facture-acheteur-pro-bouton) les rangées natives de « À envoyer »
 const VIDE = { nom: '', forme: '', siret: '', adresse: '', codePostal: '', ville: '', tva_regime: '', tva_taux: '', tva: '', rcs: '', capital: '', email: '', telephone: '', prefixe: 'FA', couleur: COULEURS[0], logo: '', note: '', message: '', mentionPaiement: '', envoiPar: 'vrm', copie: true, envoiAuto: false, messageConv: '', messageConvLangue: '', convAuto: false };
 
 // ── Une seule lecture de la fiche pour tout l'écran (trois états) ────────────
@@ -1461,6 +1462,30 @@ function telecharger(octets, nom, type) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 const libelleMois = (m) => { try { const t = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`)); return t.charAt(0).toUpperCase() + t.slice(1); } catch (_) { return m; } };
+// (9 déc., maquette v4 15-argent-factures.png) LES FACTURES ÉMISES pour la page Factures du téléphone : le MÊME registre que la liste
+// d'hier (`lignesRegistre`, les pièces émises et numérotées), la plus récente d'abord. `undefined` en lecture · `null` pas lu · tableau.
+// `ouvrir(id)` : le PDF de la pièce, le même chemin que la liste d'hier (rien de recalculé, rien d'écrit).
+export function useFacturesEmisesV4(deps) {
+  const d = useFactures(deps);
+  const lignes = React.useMemo(() => {
+    if (d === undefined) return undefined;
+    if (d === null) return null;
+    const loc = localeCourante();
+    return lignesRegistre(d.toutes).slice().reverse().map((l) => {
+      const t = Date.parse(l.emiseLe);
+      const dt = Number.isFinite(t) ? new Date(t) : null;
+      return { id: l.id, numero: l.numero, acheteur: l.acheteur, avoir: !!l.avoir, ttc: l.ttc,
+        jour: dt ? dt.toLocaleDateString(loc, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : (l.emiseJour || ''),
+        mois: dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}` : '' };
+    });
+  }, [d]);
+  const ouvrir = async (id) => {
+    const c = await lireContenu(deps, id);
+    if (!c) { deps.toast("Le PDF n'a pas pu être lu — réessaie."); return; }
+    ouvrirPdf(c, deps);
+  };
+  return { lignes, ouvrir };
+}
 export function ListeFacturesPro({ deps }) {
   const d = useFactures(deps);
   const etatEnvoi = useEtatEnvoi(deps);   // (29 nov., lot factures-acheteur-2) « En attente : tes ventes Vinted ne sont plus relues… »
@@ -1569,4 +1594,10 @@ export function ListeFacturesPro({ deps }) {
       {envoyerTx ? <FeuilleFactureVente vente={venteDe(envoyerTx)} preuve={null} facture={d.factures.get(envoyerTx) || null} avoir={d.avoirs.get(envoyerTx) || null} deps={deps} fermer={() => setEnvoyerTx('')}/> : null}
     </section>
   );
+}
+
+// (9 déc., maquette v4 15) La page Factures du téléphone, avec SES factures émises (chargée à la demande avec ce fichier).
+export function FacturesV4Hote({ deps, F, montant }) {
+  const { lignes, ouvrir } = useFacturesEmisesV4(deps);
+  return <FacturesV4 F={{ ...F, lignes, ouvrir }} montant={montant}/>;
 }
