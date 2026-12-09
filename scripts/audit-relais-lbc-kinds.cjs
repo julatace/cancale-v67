@@ -57,6 +57,8 @@ const exemple = {
   // 5.537 (4 déc., parité) : la carte d'une personne, tes avis, les numéros d'une conversation (identifiants inventés).
   lbcprofil: { uuid: 'cccc3333-0000-4000-8000-000000000003', overall: 0.98, n: 37, forme: ['overall_score:number'], moi: 'aaaa1111-0000-4000-8000-000000000001' },
   lbcavis: { uuid: 'aaaa1111-0000-4000-8000-000000000001', scores: [1, 0.5], total: 2, moi: 'aaaa1111-0000-4000-8000-000000000001' },
+  // 5.586 (9 déc., avatarsites) : la photo de profil du compte de l'onglet (identifiant et adresse inventés).
+  lbcavatar: { uuid: 'aaaa1111-0000-4000-8000-000000000001', url: 'https://img.leboncoin.fr/api/v1/tenants/exemple/avatar.jpg', moi: 'aaaa1111-0000-4000-8000-000000000001' },
   lbcconvtx: { conv: 'a1b2c3d4-0000', item: '1000000001', tx: ['7777777'], moi: 'aaaa1111-0000-4000-8000-000000000001' },
 };
 
