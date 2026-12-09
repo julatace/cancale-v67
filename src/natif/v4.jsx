@@ -104,6 +104,24 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
   );
 }
 
+// (9 déc.) LE TITRE D'UNE PAIRE dans TOUTES les listes : « Modèle · taille » (maquettes : « Nike Samba · 36 », « New Balance XT-6 ·
+// 40 »). AFFICHAGE SEULEMENT (le titre rangé ne change jamais). La taille LUE à part est retirée du titre où elle est écrite
+// (« taille 40 », « T. 40 », « T40 », « pointure 40 », « EU 40 ») et posée après « · » ; sans taille à part, « taille 40 » / « T. 40 » /
+// « pointure 40 » écrit à la FIN du titre devient « · 40 » ; rien d'autre (une taille pas sûre : le titre tel quel). Un titre tout en
+// minuscules prend une majuscule au début (« nike samba » → « Nike samba ») ; les autres mots ne changent pas.
+const TAILLE_ECRITE = '(?:taille|pointure|size|t\\.|t(?=\\s*\\d)|eu)';
+const majuscule = (x) => (x && x === x.toLowerCase() ? x.charAt(0).toLocaleUpperCase() + x.slice(1) : x);
+export function titreTaille(titre, taille) {
+  const ti = String(titre || '').trim(); const t = taille != null ? String(taille).trim() : '';
+  if (!t) {
+    const m = new RegExp('^(.*?)\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*(\\d{2}(?:[.,]5)?(?:\\s*[23]\\/3|\\s*1\\/2)?)(?![0-9])\\s*$', 'i').exec(ti);
+    return majuscule(m && m[1].trim() ? m[1].trim() + ' · ' + m[2].replace(/\s+/g, ' ') : ti);
+  }
+  const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const base = ti.replace(new RegExp('\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
+  return majuscule(base ? base + ' · ' + t : (ti ? ti + ' · ' + t : t));
+}
+
 // LE BOUTON BLANC : le seul plein de l'écran (54, rayon plein). Sans geste (rien à faire, ou en lecture) il reste à SA place,
 // désactivé — jamais un bouton qui part et fait remonter l'écran.
 export function BoutonBlanc({ icone = null, onClick = null, attrs = null, children }) {

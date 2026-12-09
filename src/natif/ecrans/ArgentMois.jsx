@@ -439,7 +439,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
     const nb = (x) => Math.round(Number(x)).toLocaleString(loc);
     const lu = versements.etat !== 'encours' || valeur != null;
     const R = repartition;
-    const eur = (x, signe = '', auMoins = false) => (x == null || !Number.isFinite(Number(x)) ? null : (auMoins ? '≥ ' : '') + signe + montant(Math.abs(Number(x))));
+    const eur = (x, signe = '', auMoins = false) => (x == null || !Number.isFinite(Number(x)) ? null : (auMoins ? '≥ ' : '') + (Math.round(Math.abs(Number(x)) * 100) ? signe : '') + montant(Math.abs(Number(x))));   // §4.12 : jamais « −0 € »
     const lignes = [
       { cle: 'ventes', libelle: tr('v4.r.ventes'), valeur: R ? eur(R.ca) : null },
       { cle: 'achats', libelle: tr('v4.r.achats'), valeur: R ? eur(R.cout, '−', R.nCout != null && R.n != null && R.nCout < R.n) : null },
