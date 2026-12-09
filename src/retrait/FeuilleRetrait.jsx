@@ -156,7 +156,9 @@ function motDe(l, envoi) {
   if (l.etat === 'verifier') return tr('rpg.etat.verifier');
   if (l.etat === 'pasSur') return tr('rpg.etat.pasSur');
   if (l.etat === 'aToi') return tr('rpg.etat.aToi');
-  return tr('rpg.etat.enLigne');
+  // « Encore en ligne » est déjà l'en-tête du groupe (§7 : une phrase répétée sur chaque ligne n'en est qu'une) : le rond
+  // pointillé le montre ; le lecteur d'écran l'entend quand même.
+  return <span className="n-lu-seul">{tr('rpg.etat.enLigne')}</span>;
 }
 
 // UNE annonce : photo, « Modèle · taille », N°, compte, prix ; et, quand c'est à lui, le pas à pas.
