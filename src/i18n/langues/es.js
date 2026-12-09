@@ -44,6 +44,7 @@ import ecran_depot from './es/depot.js';
 import ecran_avant_publier from './es/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
 import ecran_enAttente from './es/enAttente.js';
 import ecran_atelierVente from './es/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
+import ecran_photoPreuve from './es/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_avenir from './es/avenir.js';
 import ecran_journee_stats from './es/journeeStats.js';   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_rentabilite from './es/rentabilite.js';   // (21 nov.) rentabilité : ce que tu vends le mieux, coût réel
@@ -108,6 +109,7 @@ import ecran_ebayParite from './es/ebayParite.js';   // (1er déc., ebay-parite)
 import ecran_ebaylecture from './es/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_offres_auto_sites from './es/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_ebayauto from './es/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
+import ecran_ebayReglagesVente from './es/ebayReglagesVente.js';   // (9 déc., lot ebay-reglages-vente) Réglages de vente eBay
 import ecran_ebayDirect from './es/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_serie_selection from './es/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './es/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
@@ -215,6 +217,8 @@ import ecran_avis_recus from './es/avisRecus.js';   // (1er déc., lot avis-recu
 import ecran_parite_app from './es/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 import ecran_espace_demo from './es/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
 import ecran_objectif_reste from './es/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
+import ecran_ongletsV3 from './es/ongletsV3.js';
+import ecran_v4Argent from './es/v4Argent.js';
 export default {
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
@@ -2525,6 +2529,7 @@ export default {
   ...ecran_avant_publier,
   ...ecran_enAttente,
   ...ecran_atelierVente,
+  ...ecran_photoPreuve,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,
@@ -2557,6 +2562,7 @@ export default {
   ...ecran_ebayauto,
   ...ecran_offres_auto_sites,
   ...ecran_ebayDirect,
+  ...ecran_ebayReglagesVente,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
   ...ecran_finition,
@@ -2669,4 +2675,6 @@ export default {
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
   ...ecran_reglagesDonnees,
+  ...ecran_ongletsV3,
+  ...ecran_v4Argent,
 };
