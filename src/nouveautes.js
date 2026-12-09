@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (9 déc., ebay-europe) Vendre sur eBay.de/.it/.es (même prix, euros), soldes au plancher, authenticité garantie lue chez eBay.
+  { id: 'ebay-europe', date: '2026-12-09', titre: 'eBay : vendre en Europe, soldes, authenticité', phrase: 'Allemagne, Italie, Espagne au même prix ; soldes jamais sous ton plancher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., atelier-vente) Le « + » : photos comme Vinted, appareil natif, tri en paquets, marquage, « Annonce reconnue ».
   { id: 'atelier-vente', date: '2026-12-09', titre: 'Nouvel atelier : photos, marque, galerie', phrase: 'Cent photos triées en articles ; VRM reconnaît l’annonce postée.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., ext. 5.586 avatarsites) Julien : « la photo de profil de chaque compte partout ».
