@@ -260,3 +260,9 @@
   :root:root body :is(.n-v4a-sel-pilule, .v4r-pilule) .n-bouton-libelle { white-space: nowrap !important; overflow-wrap: normal !important; }
 }
 }
+
+/* (9 déc., v4 « tailles fixes ») La case du nombre des segments d'Annonces tient TROIS chiffres (« En ligne 214 ») : le nombre qui
+   arrive au chargement ne pousse plus « Brouillons » ni « Toutes » (banc onglets-v3 V1, mesuré : +10 px pour un 3ᵉ chiffre). */
+@layer vrm-v3 {
+  :root:root body [data-ad-v4] .n-segmente .n-segmente-choix .n-segmente-n.n-segmente-n-place { display: inline-block !important; min-width: 3ch !important; font-variant-numeric: tabular-nums !important; text-align: left !important; }
+}
