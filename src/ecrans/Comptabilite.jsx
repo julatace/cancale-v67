@@ -13426,6 +13426,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const v = JSON.stringify(pub);
       if (pubRetoursRef.current === v) return;
       pubRetoursRef.current = v;
+      // (9 déc., fluidité) La MÊME publication déjà rangée (par un autre écran monté, ou avant un remontage) ne se réécrit pas :
+      // son `at` neuf la rendait « changée » à chaque passage, et chaque écran gardé redevenait périmé (src/ecransGardes.jsx) —
+      // mesuré (banc fluidite-generale, 390 ×4) : Annonces et Ventes remontés à CHAQUE visite, 1,4 à 2,3 s au lieu du retour tel quel.
+      { const avant = load(CLE_PUB_RETOURS, null); if (avant && avant.owner === owner) { const { owner: _o, at: _a, ...reste } = avant; if (JSON.stringify(reste) === v) return; } }
       save(CLE_PUB_RETOURS, { owner, at: Date.now(), ...pub });
       try { window.dispatchEvent(new CustomEvent(EVT_PUB_RETOURS)); } catch (_) {}
     } catch (_) { /* une publication ratée n'écrit rien */ }
