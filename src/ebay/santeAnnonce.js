@@ -34,31 +34,7 @@ const nombre = (v) => { if (v === '' || v == null) return null; const n = Number
 const texteSeul = (h) => String(h || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&amp;/g, ' ').replace(/\s+/g, ' ').trim();
 const mediane = (l) => { const s = l.slice().sort((a, b) => a - b); const m = s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; return Math.round(m * 100) / 100; };
 
-// SES ventes eBay rangées par catégorie : la catégorie d'une vente est celle de l'ANNONCE vendue,
-// connue par son n° d'annonce (`legacyItemId`) dans les annonces lues — jamais par le titre.
-// Une commande annulée, une autre devise qu'EUR ou un montant illisible : écartés.
-export function ventesParCategorie(commandes, annonces) {
-  const cat = new Map();
-  for (const a of Array.isArray(annonces) ? annonces : []) {
-    const c = a && a.detail && /^\d{1,10}$/.test(String(a.detail.categoryId || '')) ? String(a.detail.categoryId) : '';
-    if (c && a.itemId) cat.set(String(a.itemId), c);
-  }
-  const out = new Map();
-  for (const o of Array.isArray(commandes) ? commandes : []) {
-    if (!o || (o.cancelStatus && /^CANCEL/i.test(String(o.cancelStatus.cancelState || '')))) continue;
-    for (const l of Array.isArray(o.lineItems) ? o.lineItems : []) {
-      const c = cat.get(String((l && l.legacyItemId) || ''));
-      const m = l && l.lineItemCost;
-      if (!c || !m || m.currency !== 'EUR') continue;
-      const q = Number.isInteger(l.quantity) && l.quantity > 0 ? l.quantity : 1;
-      const v = nombre(m.value);
-      if (v == null || v <= 0) continue;
-      if (!out.has(c)) out.set(c, []);
-      out.get(c).push(Math.round((v / q) * 100) / 100);
-    }
-  }
-  return out;
-}
+export { ventesParCategorie } from './ventesCategorie.js';
 
 // `it` l'annonce lue · `diag` la lecture `diagnostic` (undefined en cours · null pas su · objet) ·
 // `trafic` la ligne du rapport de trafic de CETTE annonce (undefined · null pas su · objet) ·

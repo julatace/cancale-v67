@@ -26,8 +26,7 @@ import { achatDuNumeroLu, modifierCle, AUTH, Bouton, BoutonBordereau, C, ChipsMo
 
 // ⟦← App.jsx #1⟧
 import { PhotosAnnonceEbay } from '../ebay/PhotosAnnonce.jsx';
-import { SanteAnnonceEbay } from '../ebay/SanteAnnonce.jsx';   // (9 déc., ebay-photos-sante) la santé de chaque annonce
-import { ventesParCategorie } from '../ebay/santeAnnonce.js';
+import { ventesParCategorie } from '../ebay/ventesCategorie.js';   // (9 déc., ebay-photos-sante) SES ventes par catégorie
 import { PHOTOS_AJOUT_MAX, PHOTOS_EBAY_MAX, estPhotoAjoutee, placesPhotos, deplacerPhoto, avecPhotosAjoutees, photoEnJpegBase64 } from '../photosEbayAjout.js';
 // ⟦← App.jsx #2⟧
 import {etatSourceMemoire} from '../suiviComptes.js';
@@ -65,6 +64,9 @@ import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov., refon
 import { BarreOutils, Filtres } from '../ui/index.js';   // (14 nov., passe 2) « Gel-1130 » ne se coupe pas au trait d'union
 const FactureEbayParesseuse = lazySur(() => import('../FactureAutres.jsx').then((m) => ({ default: m.FactureAutreVente })));
 const FactureEbayVente = (props) => <React.Suspense fallback={null}><FactureEbayParesseuse {...props}/></React.Suspense>;
+// (9 déc., ebay-photos-sante) La santé d'une annonce : chargée à l'ouverture d'une fiche, pas avec l'écran.
+const SanteAnnonceParesseuse = lazySur(() => import('../ebay/SanteAnnonce.jsx').then((m) => ({ default: m.SanteAnnonceEbay })));
+const SanteAnnonceEbay = (props) => <React.Suspense fallback={null}><SanteAnnonceParesseuse {...props}/></React.Suspense>;
 
 // ⟦← App.jsx #7⟧
 
