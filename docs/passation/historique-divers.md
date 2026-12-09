@@ -3002,7 +3002,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **8 déc. · Ext. 5.579.0 : panneau libre pendant une tâche, le nouveau en surbrillance, « Arrêter » ferme l'onglet de travail** (voile sous le panneau ; « déjà vu » par identité ; onglet à lui seulement déverrouillé) · `historique-vinted-extension.md` · geste : installer 5.579.0.
 - **8 déc. · Onglets au dessin v3 validé** (« je ne tolère pas autre chose ») : pièces `src/natif/v3.jsx` + `v3.css` (pilule, capsule, liste groupée, tuile, héros, alerte), barre du haut opaque avec sa zone, clair = v3 inversée, rien ne bouge au chargement ; Achats = maquettes iPhone droite / ordi B (compteurs, points, plaque + QR + « Retiré », « Annulés et retours » = annulés + repartis, `src/annulesRetours.js` ; pied 2×2) ; bancs `onglets-v3`, `achats-vitrine` · `2026-12-08-onglets-v3.md` · geste : aucun.
 
-### Lignes de §9 déplacées le 9 déc. (filigrane-v2, CLAUDE.md à 60 Ko)
+### Lignes de §9 déplacées le 9 déc. (filigrane-v2 et ebay-chiffres, CLAUDE.md à 60 Ko)
 - **8 déc. · Favoris : plusieurs messages au hasard, puces de variables, aperçu réel, ext. 5.582.0** (Messages → Favoris → Messages ; même valeur que le panneau ; tirage neutre ne répète plus ; l'app n'écrit plus `vrm_favoris_reglages_*`, la carte lit `favMessages` d'abord ; < 5.580 : ancien texte jusqu'à « Enregistrer » au panneau) · `historique-favoris-messages.md` · geste : installer 5.582.0.
 
 ### Ligne de §9 déplacée le 9 déc. (photo-preuve, CLAUDE.md à 60 Ko)
