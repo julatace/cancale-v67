@@ -174,6 +174,12 @@ async function tableau(b, vp, sombre, nom) {
     dit(!v.some((x) => /^null:|—/.test(x)), `V2 ${nom}. une date pas lue n'affiche aucun compte à rebours`, v.join(' | '));
     await pg.$eval('[data-vt-delai-ebay]', (x) => x.scrollIntoView({ block: 'center' }));
     await capt(pg, `${nom}-commandes`);
+    // La vente ouverte dit aussi le temps qui reste (« Délai d'envoi eBay »).
+    const rang = pg.locator('[data-vn-rang]').filter({ has: pg.locator(`[data-vt-delai-ebay="${3 * H}"]`) }).filter({ visible: true }).first();
+    await rang.click();
+    const fiche = await pg.waitForSelector(`[data-vn-delai-ebay="${3 * H}"]`, { timeout: 10000 }).then((e) => e.innerText()).catch(() => '');
+    dit(/Reste 3 h 0 min/.test(fiche), `V3 ${nom}. la vente ouverte : « Délai d'envoi eBay · Reste 3 h 0 min »`, fiche.replace(/\s+/g, ' '));
+    await capt(pg, `${nom}-vente`);
   });
   dit(errs.length === 0, `L2 ${nom}. aucune erreur de page`, errs.slice(0, 1).join(''));
   await ctx.close();
