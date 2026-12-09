@@ -4448,7 +4448,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       couvert: (de) => !!(S.vendu && Array.isArray(S.vendu.lignes) && S.vendu.lignes.some((l) => Number(l.ts) < de)) });
     const date = new Date(C.prev.a).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
     const vs = C.pct == null ? { texte: '', raison: C.raison }
-      : { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), suite: tr('v4.ar.vsAnnee', { annee: C.anneePrev, date }), bon: C.pct > 0, pct: C.pct, raison: '' };
+      : { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), suite: tr('v4.ar.vsAnnee', { annee: String(C.anneePrev), date }), bon: C.pct > 0, pct: C.pct, raison: '' };
     const vbA = sansCompteSur(valeurChiffre('benefice', { id: 'benefice', p: 'annee' }, S, sel, REGLES_CARTE), S);
     const BA = vbA && vbA.B ? vbA.B : null;
     return { annee: y, mois: moisA, recu, partiel, vs, lu: S.ligneUrssaf !== undefined,

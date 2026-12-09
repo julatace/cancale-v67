@@ -63,7 +63,7 @@ export function AnneeV4({ A, montant }) {
   const lettre = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'narrow' }).toLocaleLowerCase(loc); } catch (_) { return ''; } };
   const lu = !!(A && A.lu);
   const R = A ? A.repartition : null;
-  const eur = (x, signe = '', auMoins = false) => (x == null || !Number.isFinite(Number(x)) ? null : (auMoins ? '≥ ' : '') + signe + montant(Math.abs(Number(x))));
+  const eur = (x, signe = '', auMoins = false) => (x == null || !Number.isFinite(Number(x)) ? null : (auMoins ? '≥ ' : '') + (Math.abs(Number(x)) >= 0.005 ? signe : '') + montant(Math.abs(Number(x))));   // « 0 € », jamais « −0 € »
   const B = A && A.benefice != null && Number.isFinite(Number(A.benefice)) ? Number(A.benefice) : null;
   const lignes = [
     { cle: 'ventes', libelle: tr('v4.r.ventes'), valeur: R ? eur(R.ca) : null },
@@ -76,11 +76,11 @@ export function AnneeV4({ A, montant }) {
   const ecart = E ? { texte: E.texte, suite: E.suite, bon: E.bon } : null;
   return (
     <div className="n-v4-col" data-arg-v4-annee="">
-      <GrandChiffre libelle={tr('v4.recuAnnee', { annee: A ? A.annee : new Date().getFullYear() })}
+      <GrandChiffre libelle={tr('v4.recuAnnee', { annee: String(A ? A.annee : new Date().getFullYear()) })}
         valeur={!lu ? undefined : A.recu == null ? null : (A.partiel ? '≥ ' : '') + nb(A.recu)} unite="€"
         sous={B != null ? tr('v4.benefice', { m: (B < 0 ? '−' : '') + montant(Math.abs(B)) }) : ''} ecart={ecart}
         attrs={{ 'data-arg-panneau': 'annee', 'data-arg-recu-annee': cents(A && A.recu), 'data-arg-partiel': A && A.partiel ? '1' : undefined, 'data-arg-vs': E ? String(E.pct) : '', 'data-arg-vs-raison': A && A.vs ? A.vs.raison || '' : 'absent' }}/>
-      <BarresAnnee libelle={tr('v4a.mois12', { annee: A ? A.annee : '' })} mois={(A ? A.mois : []).map((m) => ({ ...m, libelle: lettre(m.cle) }))}/>
+      <BarresAnnee libelle={tr('v4a.mois12', { annee: A ? String(A.annee) : '' })} mois={(A ? A.mois : []).map((m) => ({ ...m, libelle: lettre(m.cle) }))}/>
       <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': 'annee' }}/>
     </div>
   );
