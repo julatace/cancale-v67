@@ -75,7 +75,8 @@ async function parametres(pg, vue, tel) {
       taille: h ? parseFloat(getComputedStyle(h).fontSize) : null };
   }, [VU, decrire]);
   const m = await lire();
-  if (!tel) { dit(vue, 'S5 Paramètres (ordinateur) : le titre a la taille des autres écrans (30)', m.taille === 30, m.taille); return; }
+  // (9 déc., maquette v4 54 : `.titre` 34 px, la taille de TOUS les écrans de l'ordinateur v4)
+  if (!tel) { dit(vue, 'S5 Paramètres (ordinateur) : le titre a la taille des écrans v4 (34, maquette 54)', m.taille === 34, m.taille); return; }
   dit(vue, 'S1 Paramètres : la tête v3 porte le titre', m.tete && !!m.titre, m);
   dit(vue, 'S2 Paramètres : plus de « ‹ Menu » ni de grand titre d\'avant', !m.vieux.length, m.vieux);
   dit(vue, 'S3 Paramètres : le retour est le rond de la tête, 44 × 44 au doigt', !!m.retour && m.retour.w >= 44 && m.retour.h >= 44, m.retour);
@@ -150,10 +151,13 @@ async function titreEntier(pg, vue, nom) {
     const rh = h1.getBoundingClientRect(), rt = t ? t.getBoundingClientRect() : null;
     const cache = !!(rt && h1.closest('[data-v3-titre-ligne]') && rh.top < rt.bottom - 1);
     return { titre: h1.textContent.trim(), sw: h1.scrollWidth, cw: h1.clientWidth, ellipse: c.textOverflow, taille: parseFloat(c.fontSize), cache,
-      boutons: btns.length, petits: btns.filter((r) => r.width < 44 || r.height < 44).length, chevauche };
+      retour: !!(t && [...t.querySelectorAll('.n-barre-gauche > [data-v3-retour]')].some(vu)), boutons: btns.length, petits: btns.filter((r) => r.width < 44 || r.height < 44).length, chevauche };
   }, [VU]);
   dit(vue, `T ${nom} : le titre tient entier, sans « … », visible sous la barre`, !!m.titre && m.sw <= m.cw + 1 && m.ellipse !== 'ellipsis' && !m.cache, m);
-  dit(vue, `T ${nom} : la barre garde ses boutons, 44 au doigt, sans chevauchement`, m.boutons >= 2 && !m.petits && !m.chevauche, m);
+  // (9 déc., maquettes v4 25 à 45) une page de Paramètres n'a que le rond « ‹ » (44) dans sa barre : il doit y être, ramener aux
+  // Paramètres ou au Menu, et c'est le seul exigé ; ailleurs, la barre garde au moins deux boutons.
+  const pageParametres = ['settings', 'settings-categorie', 'vintedaccounts', 'connexions', 'organisation', 'masques'].includes(nom);
+  dit(vue, `T ${nom} : la barre garde ses boutons, 44 au doigt, sans chevauchement`, (pageParametres ? m.boutons >= 1 && m.retour : m.boutons >= 2) && !m.petits && !m.chevauche, m);
 }
 
 // K · LES COULEURS (sombre) : la capture de l'écran, décodée dans la page (un <canvas>), ses couleurs dominantes (≥ 3 % de la surface,
