@@ -38,4 +38,6 @@ export default {
   "uxr.bd.pret": "Tutto pronto",
   "uxr.acct.raisonEmail": "Scrivi prima il nuovo indirizzo",
   "uxr.acct.raisonMdp": "Scrivi prima la nuova password",
+  "uxr.vide.stockCourt": "Nessun mobile",
+  "uxr.vide.stockGesteCourt": "Crea un mobile"
 };
