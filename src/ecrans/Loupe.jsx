@@ -4,7 +4,8 @@ import { motsVendeur } from '../profilVendeur.js';
 import { tr } from '../i18n/index.js';
 import { C, commandeEbayEngagee, etapeVente, lbcAnnulee, lbcEuro, lbcFinalisee, prixCourt, rechercheParNumero, PhotoVinted, orderPhoto, Icon } from '../App.jsx';
 import { etapeMotVc } from '../../api/_lib/vestiaire-regle.js';
-import { titreTaille } from '../natif/v4.jsx';   // (9 déc., v4) « Modèle · taille »
+import { titreTaille } from '../natif/v4.jsx';
+import { CompteV4 } from '../natif/CompteV4.jsx';   // (9 déc., v4) « Modèle · taille »
 import '../natif/v4-annonces.css';   // (9 déc., maquette v4 48)
 const LETTRE = { vinted: 'V', leboncoin: 'L', ebay: 'e', vestiaire: 'VC' };
 import { Plaque } from '../natif/Plaque.jsx';
@@ -59,8 +60,10 @@ function ToutSurLeNumero({ q, numData, comptes, onNav, onStock, onChercher, onFi
   // Annonce · Vente · Colis · (le reste : histoire, stock, ancien N°). Chaque ligne d'hier est gardée, à sa place de groupe.
   const prixA = (p) => (p ? prixCourt(String(p).replace(',', '.')) : null);
   const sousTete = [a0 && a0.taille, rn.stock ? (rn.stock.nom || rn.stock.itemName) : null].filter(Boolean).join(' · ');
+  // (9 déc., Julien) un compte = sa photo et son pseudo (CompteV4) : « Vinted · compte_1 » de la maquette.
+  const compteDe = (uid) => { const c = (comptes || []).find((x) => x && String(x.vinted_user_id) === String(uid)); return uid != null ? <CompteV4 compte={{ uid: String(uid), login: (c && c.login) || '#' + uid, site: 'vinted' }} taille={28}/> : 'Vinted'; };
   const lignesAnnonce = [
-    ...(a0 && !annoncesListe.length ? [ligne('a' + a0.id, { 'data-tout-annonce': a0.id, 'data-tout-annonce-etat': a0.etat }, 'Vinted', ETAT_ANN[a0.etat], () => (onFiche && rn.etat === 'trouve' ? onFiche(k) : onNav('cat_annonces')), null, prixA(a0.price), 'vinted')] : []),
+    ...(a0 && !annoncesListe.length ? [ligne('a' + a0.id, { 'data-tout-annonce': a0.id, 'data-tout-annonce-etat': a0.etat }, compteDe(a0.accountId), ETAT_ANN[a0.etat], () => (onFiche && rn.etat === 'trouve' ? onFiche(k) : onNav('cat_annonces')), null, prixA(a0.price), a0.accountId != null ? '' : 'vinted')] : []),
     ...annoncesListe.map((a) => ligne('a' + a.id, { 'data-tout-annonce': a.id, 'data-tout-annonce-etat': a.etat }, a.title || '(sans titre)', ETAT_ANN[a.etat], () => (onFiche && rn.etat === 'trouve' ? onFiche(k) : onNav('cat_annonces')), null, prixA(a.price), 'vinted')),
     ...annLbc.map((a) => ligneSite('al' + a.id, { 'data-tout-annonce-lbc': a.id, 'data-tout-annonce-etat': a.etat || 'inconnu' }, a.title, tr('pa.loupe.annonceLbc'), tr('pa.loupe.etatLbc.' + (ETATS_LBC.includes(a.etat) ? a.etat : 'inconnu')), () => onNav('plat_leboncoin'))),
     ...annVc.map((a) => ligneSite('av' + a.id, { 'data-tout-annonce-vc': a.id, 'data-tout-annonce-etat': a.etat || 'pas-dit' }, a.title, tr('pa.loupe.annonceVc'), tr('pa.loupe.etatVc.' + (ETATS_VC.includes(a.etat) ? a.etat : 'pas-dit')), () => onNav('plat_vestiaire'))),

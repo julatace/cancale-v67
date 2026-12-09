@@ -622,7 +622,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       tri={tri} tris={trisV4} onTri={setTri} anciennete={ancienneteV4} anciennetes={anciennetesV4} onAnciennete={(c) => onFiltre({ ...filtre, etat: c === 'toutes' ? etatV4 : c })}
       photo={filtre.etat === 'photodouble'} onPhoto={photoDouble ? () => onFiltre({ ...filtre, etat: filtre.etat === 'photodouble' ? 'enligne' : 'photodouble' }) : null}
       n={Array.isArray(articles) ? listeVue.length : null} onEffacer={effacerV4}/>
-    <FeuilleCompte ouverte={v4Compte} onFermer={() => setV4Compte(false)} comptes={sc ? (sc.comptes || []).map((c) => ({ cle: c.cle, site: c.site, libelle: c.libelle, n: c.n })) : []} valeur={compteV4}
+    <FeuilleCompte ouverte={v4Compte} onFermer={() => setV4Compte(false)} comptes={sc ? (sc.comptes || []).map((c) => ({ cle: c.cle, site: c.site, uid: c.uid, login: c.login, libelle: c.libelle, n: c.n })) : []} valeur={compteV4}
       onChoisir={(c) => { if (sc) sc.onComptes(c ? [c] : []); setV4Compte(false); }}/>
     <FeuillePlus ouverte={v4Plus} onFermer={() => setV4Plus(false)} haut={plusHaut} bas={plusBas} outils={plusOutils}/>
     <FeuilleV4 ouverte={v4Baisses} onFermer={() => setV4Baisses(false)} titre={tr('v4a.baisses')} attrs={{ 'data-ad-v4-baisses-feuille': '' }}>{baisses ? baisses.contenu : null}</FeuilleV4>

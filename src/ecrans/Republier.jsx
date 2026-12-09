@@ -58,7 +58,8 @@ import { CLE_REGLAGES_REPUB, TITRE_VINTED_MAX, PHOTO_NEUTRE, CURSEURS_PHOTO, RED
 // ⟦← App.jsx #2⟧
 import { AccAvant, AccApres, AccEchec } from '../ui/Accompagne.jsx';
 import { empreinteDepuisPixels, COTE_EMPREINTE } from '../photoEmpreinte.js';   // (15 nov.) l'empreinte de la photo PRODUITE (registre)
-import { ajouterAuRegistre, CLE_PHOTOS_VRM } from '../republieTelephone.js';   // (14 nov.) les quatre moments du geste
+import { ajouterAuRegistre, CLE_PHOTOS_VRM } from '../republieTelephone.js';
+import '../natif/v4-annonces.css';   // (9 déc., maquette v4 47) l'atelier au fond v4   // (14 nov.) les quatre moments du geste
 
 // ── ÉDITEUR DE PHOTO (recadrer / zoomer / redresser / éclaircir) ──────────────
 // Julien choisit une photo DEPUIS SON TÉLÉPHONE (sa photo d'origine, meilleure

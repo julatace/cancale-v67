@@ -85,7 +85,9 @@
   :root:root body .n-v4a-liste .n-ar-v4-droite .n-ar-prix { font: 600 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
   :root:root body .n-v4a-liste .n-ar-v4-fav { display: flex !important; align-items: center !important; gap: 4px !important; height: 17px !important; margin-top: 3px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
   :root:root body .n-v4a-liste .n-ar-v4-fav .n-v4a-ico { width: 15px !important; height: 15px !important; stroke-width: 1.7 !important; }
-  :root:root body .n-v4a-liste .n-ar-os { height: 76px !important; }
+  /* le squelette a la forme de la rangée : même gouttière (celle de la carte), même fond, vignette 50 rayon 14 */
+  :root:root body .n-v4a-liste .n-ar-os { height: 76px !important; padding: 0 !important; gap: 14px !important; background: transparent !important; }
+  :root:root body .n-v4a-liste .n-ar-os .n-ar-os-photo { width: 50px !important; height: 50px !important; flex: none !important; border-radius: 14px !important; }
 }
 
 /* ── 48 « Tout sur le N° » (src/ecrans/Loupe.jsx) : titre 28/700 et plaque 30 mono, « taille · rangement » 15 gris, puis les groupes ── */
@@ -106,4 +108,39 @@
 :root:root body .v4l .v4l-double { margin: 0 0 16px !important; font: 600 13px/18px var(--n-police) !important; color: var(--n-doublon) !important; }
 :root:root body .v4l .v4l-lien { display: block !important; min-height: 44px !important; padding: 0 !important; border: 0 !important; background: none !important; color: inherit !important; text-decoration: underline !important; font: inherit !important; cursor: pointer !important; }
 :root:root body .v4l .v4l-lien:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+
+/* ── 47 Republier (src/ecrans/Republier.jsx, l'atelier) au téléphone : la page entière sur le fond v4, grand titre, la liste en UNE carte
+   (rangées 76, vignette 50 rayon 14, coche ronde à droite de la maquette rendue par la case native ronde), champs à 40 rayon 20. ── */
+@media (max-width: 759px) {
+  :root:root body [data-republier] { max-width: none !important; max-height: 100dvh !important; height: 100dvh !important; border-radius: 0 !important; background: var(--n-v3-fond) !important; color: var(--n-v3-encre) !important; }
+  :root:root body [data-republier] > div:first-of-type { border-bottom: 0 !important; padding: 14px 22px 10px !important; }
+  :root:root body [data-republier] > div:first-of-type > div:first-child > div:first-child { font: 700 34px/40px var(--n-police) !important; letter-spacing: -.025em !important; color: var(--n-v3-encre) !important; }
+  :root:root body [data-republier] [data-republier-avancee] { border-bottom: 0 !important; padding: 10px 22px !important; background: var(--n-v3-fond) !important; }
+  :root:root body [data-republier] > div:last-of-type { padding: 12px 22px 24px !important; gap: 16px !important; }
+  :root:root body [data-republier] input:not([type]), :root:root body [data-republier] input[type="text"], :root:root body [data-republier] input[type="search"], :root:root body [data-republier] select {
+    height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; padding: 0 15px !important; font: 400 15px/20px var(--n-police) !important; box-shadow: none !important; }
+  :root:root body [data-republier] [data-republier-tout], :root:root body [data-republier] [data-republier-rien] { min-height: 44px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; box-shadow: none !important; font: 500 15px/20px var(--n-police) !important; }
+  :root:root body [data-republier] [data-republier-liste] { border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; padding: 0 16px !important; }
+  :root:root body [data-republier] [data-republier-paire] { min-height: 76px !important; padding: 13px 0 !important; gap: 14px !important; border: 0 !important; border-top: 1px solid var(--n-v3-trait) !important; background: transparent !important; flex-direction: row-reverse !important; align-items: center !important; }
+  :root:root body [data-republier] [data-republier-paire]:first-child { border-top: 0 !important; }
+  :root:root body [data-republier] [data-republier-paire] > span:nth-of-type(1) { width: 50px !important; height: 50px !important; border-radius: 14px !important; background: var(--n-v3-surface-2) !important; }
+  :root:root body [data-republier] [data-republier-paire] > span:nth-of-type(2) > span:first-child { font: 600 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body [data-republier] [data-republier-paire] > span:nth-of-type(2) > span + span { font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; margin-top: 3px !important; }
+  :root:root body [data-republier] [data-republier-paire] > input[type="checkbox"] { appearance: none !important; -webkit-appearance: none !important; width: 26px !important; height: 26px !important; margin: 0 !important; border-radius: 50% !important; border: 2px solid var(--n-v3-faible) !important; background: transparent !important; flex: none !important; }
+  :root:root body [data-republier] [data-republier-paire] > input[type="checkbox"]:checked { border-color: var(--n-v3-encre) !important; background: var(--n-v3-encre) !important; box-shadow: inset 0 0 0 5px var(--n-v3-surface) !important; }
+  :root:root body [data-republier] [data-republier-paire] > input[type="checkbox"]:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+}
+
+/* ── 05 Fiche d'un article (src/natif/ecrans/Fiche.jsx) au téléphone : la photo 230 rayon 24 dans la gouttière de 22, titre 28/700,
+   sections en cartes v4 (rayon 22, sans bordure). ── */
+@media (max-width: 759px) {
+  :root:root body .n-fiche .nf:not([data-nf-ordi]) .nf-galerie { margin: 0 22px 22px !important; background: transparent !important; }
+  :root:root body .n-fiche .nf:not([data-nf-ordi]) .nf-cadre { border-radius: 24px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; }
+  :root:root body .n-fiche .nf:not([data-nf-ordi]) .nf-defile { aspect-ratio: auto !important; height: 230px !important; max-height: 230px !important; }
+  :root:root body .n-fiche .nf:not([data-nf-ordi]) .nf-photo { height: 230px !important; }
+  :root:root body .n-fiche .nf:not([data-nf-ordi]) .nf-infos { padding: 0 22px !important; }
+  :root:root body .n-fiche .nf-titre { font: 700 28px/34px var(--n-police) !important; letter-spacing: -.025em !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-fiche .nf-section-titre { font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; text-transform: none !important; margin: 0 0 10px !important; }
+  :root:root body .n-fiche :is(.nf-tableau, .nf-sites, .nf-frise) { border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+}
 }
