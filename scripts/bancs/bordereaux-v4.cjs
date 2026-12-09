@@ -235,8 +235,9 @@ async function scenarioV(b, vue) {
     await installerJournal(pg);
     await toucher(o, '[data-impr-lot]');
     const t1 = await attendre(pg, () => { const a = document.querySelector('[data-impr-attente]'); return a && a.getAttribute('data-impr-attente-fait') === '2' && document.querySelectorAll('[data-impr-attente-carte]').length === 2; }, null, 60000);
-    await pg.waitForTimeout(700);
-    const e1 = await mesure(pg);
+    // la feuille fini d'entrer (machine chargée : son glissement peut dépasser 700 ms) — le bouton à la même place deux fois
+    let e1 = await mesure(pg);
+    for (let i = 0; i < 40; i++) { await pg.waitForTimeout(250); const e = await mesure(pg); const pareil = e.bouton && e1.bouton && e.bouton.boite === e1.bouton.boite; e1 = e; if (pareil && i >= 2) break; }
     dit(t1 && e1.phase === 'lecture' && e1.fait === 2 && e1.fait === regle.servis && e1.chiffre === '2' && e1.total === 5 && /5/.test(e1.compteur) && e1.cartes === 2 && e1.apercu === 0,
       `${nom} : V1 lectures tenues ⇒ « 2 sur 5 » = les PDF réellement servis (${regle.servis}), 2 étiquettes, pas d'aperçu`, JSON.stringify(e1));
     dit(!!e1.bouton && e1.bouton.eteint && /^Imprimer 5 bordereaux$/.test(e1.bouton.txt), `${nom} : V1 le bouton « Imprimer 5 bordereaux » est là dès l'attente, ÉTEINT`, JSON.stringify(e1.bouton));
@@ -406,16 +407,21 @@ async function scenarioG(b, vue) {
     for (let i = 1; i <= 4; i++) { await D.va(x0 + (loinX - x0) * i / 4, y0 + (loinY - y0) * i / 4); await deuxImages(pg); }
     const m2 = await lire();
     const marge = 15 * 72 / 25.4 + 1;
-    const resiste = m2.vu.x >= cx - marge && m2.vu.y >= cy - marge && (m2.r.l - a0.r.l) > (loinX - x0) + 20;
-    dit(resiste, `${nom} : G2 tiré loin dehors : il résiste (élastique ≤ 15 mm hors du cadre)`, `vu ${m2.vu.x.toFixed(1)},${m2.vu.y.toFixed(1)} · cadre ${cx},${cy}`);
+    // (9 déc.) Le N° d'origine posé À CÔTÉ de l'étiquette : sous le doigt, la zone souple va de sa place à l'étiquette
+    // (pas de saut à la prise) ; au-delà, l'élastique ; lâché, il est DANS l'étiquette (G2 suivant).
+    const sx0 = Math.min(cx, a0.x), sy0 = Math.min(cy, a0.y);
+    const resiste = m2.vu.x >= sx0 - marge && m2.vu.y >= sy0 - marge && (m2.r.l - a0.r.l) > (loinX - x0) + 20;
+    dit(resiste, `${nom} : G2 tiré loin dehors : il résiste (élastique ≤ 15 mm hors de l'étiquette ou de sa place)`, `vu ${m2.vu.x.toFixed(1)},${m2.vu.y.toFixed(1)} · souple ${sx0},${sy0} · cadre ${cx},${cy}`);
     await shot(pg, `${vue}-glisse-dehors`);
     await D.haut();
-    await pg.waitForTimeout(900); await apercuStable(pg);
+    // le toast dure 4 s : on le guette dès le lâcher (machine chargée : la recomposition du PDF peut durer plus)
+    const toastVu = await attendre(pg, () => !!document.querySelector('[data-impr-apercu-annuler-toast][data-on="1"]'), null, 3500).catch(() => false);
+    await deuxImages(pg);
     const m3 = await lire();
     const dedans = m3.x >= cx - 0.6 && m3.y >= cy - 0.6 && m3.x + m3.w <= cx + cw + 0.6 && m3.y + m3.h <= cy + ch + 0.6;
     dit(dedans && (m3.x !== a0.x || m3.y !== a0.y), `${nom} : G2 lâché : posé DANS le cadre permis`, `${m3.x.toFixed(1)},${m3.y.toFixed(1)} ${m3.w.toFixed(1)}×${m3.h.toFixed(1)} · cadre ${a0.cadre.join(',')}`);
     // G4a — Annuler le ramène
-    dit(m3.toast, `${nom} : G4 « Déplacé · Annuler » s'affiche`);
+    dit(toastVu && m3.toast, `${nom} : G4 « Déplacé · Annuler » s'affiche`);
     await toucher(o, '[data-impr-apercu-annuler]');
     await attendre(pg, ([n, x, y]) => { const e = document.querySelector(n); return e && Math.abs(+e.dataset.x - x) < 0.6 && Math.abs(+e.dataset.y - y) < 0.6; }, [N, a0.x, a0.y], 20000);
     await apercuStable(pg);
