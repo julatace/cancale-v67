@@ -143,3 +143,53 @@ export function ListeChiffres({ lignes = [], attrs = null }) {
 }
 
 export const libelleNombre = (n) => tr('v4.ventes', { n });
+
+// GLISSER POUR AGIR (9 déc., validé par Julien) : une ligne glissée vers la GAUCHE montre UNE action sobre (fond surface 2, icône +
+// verbe) ; relâchée AU-DELÀ du seuil, l'action part UNE fois ; en deçà, la ligne revient (retour élastique). Le geste ne prend que
+// l'horizontal net (le défilement vertical reste au navigateur : `touch-action: pan-y`) ; le toucher qui suit un glissement ne
+// rouvre pas la ligne. Sans action ⇒ rien (aucun gestionnaire). Mouvement réduit ⇒ aucun ressort, la ligne se repose net.
+// Usage : const G = useGlisseAction({ icone, libelle, faire, attrs }) ; <LigneListe attrs={{ ...attrs, ...G.attrs }}>{G.panneau}</LigneListe>
+export const SEUIL_GLISSE = 88;
+export function useGlisseAction(action) {
+  const [dx, setDx] = React.useState(0);
+  const [tire, setTire] = React.useState(false);
+  const st = React.useRef(null);
+  const taire = React.useRef(0);
+  if (!action || typeof action.faire !== 'function') return { attrs: {}, panneau: null };
+  const MAX = 132;
+  const fin = () => { st.current = null; setTire(false); setDx(0); };
+  const attrs = {
+    'data-v4-glisse': dx <= -SEUIL_GLISSE ? 'pret' : dx < 0 ? 'tire' : '',
+    style: { '--v4-glisse': dx + 'px' },
+    onPointerDown: (e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; st.current = { x: e.clientX, y: e.clientY, id: e.pointerId, mode: null, el: e.currentTarget }; },
+    onPointerMove: (e) => {
+      const s = st.current; if (!s || s.id !== e.pointerId) return;
+      const ddx = e.clientX - s.x, ddy = e.clientY - s.y;
+      if (!s.mode) {
+        if (Math.abs(ddx) < 10 && Math.abs(ddy) < 10) return;
+        s.mode = ddx < 0 && Math.abs(ddx) > Math.abs(ddy) * 1.3 ? 'h' : 'v';
+        if (s.mode === 'v') { st.current = null; return; }
+        try { s.el.setPointerCapture(e.pointerId); } catch (_) { /* rien */ }
+        setTire(true);
+      }
+      setDx(Math.max(-MAX, Math.min(0, ddx)));
+    },
+    onPointerUp: (e) => {
+      const s = st.current; if (!s || s.id !== e.pointerId) { st.current = null; return; }
+      const d = Math.min(0, e.clientX - s.x);
+      fin();
+      if (s.mode !== 'h') return;
+      taire.current = Date.now();
+      if (d <= -SEUIL_GLISSE) { try { action.faire(s.el); } catch (_) { /* rien */ } }
+    },
+    onPointerCancel: () => fin(),
+    onClickCapture: (e) => { if (Date.now() - taire.current < 400) { e.preventDefault(); e.stopPropagation(); } },
+    ...(action.attrs || {}),
+  };
+  const panneau = (
+    <span className={cx('n-v4-glisse-action', tire && 'is-tire')} aria-hidden="true" data-v4-glisse-action="">
+      {action.icone ? <span className="n-v4-glisse-ic">{action.icone}</span> : null}<span>{action.libelle}</span>
+    </span>
+  );
+  return { attrs, panneau, tire };
+}

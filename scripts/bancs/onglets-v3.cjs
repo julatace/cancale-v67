@@ -212,7 +212,7 @@ function juger({ W, sombre, onglet }) {
   // (8 déc.) Le DESSIN d'un contrôle (la géométrie de la v3), pas sa cible au doigt : un rond de 36 tracé par `::before` dans un
   // bouton de 44, une pilule de 32 peinte dans la boîte de remplissage d'un bouton de 44 (bords transparents de 6).
   const dessin = (b) => { const r = b.getBoundingClientRect(); const cs = getComputedStyle(b), sb = getComputedStyle(b, '::before');
-    if (sb.content && sb.content !== 'none' && sb.position === 'absolute' && parseFloat(sb.borderTopWidth) > 0) { const i = (k) => parseFloat(sb[k]) || 0; return { left: r.left + i('left'), right: r.right - i('right'), top: r.top + i('top'), bottom: r.bottom - i('bottom'), width: r.width - i('left') - i('right'), height: r.height - i('top') - i('bottom') }; }
+    if (sb.content && sb.content !== 'none' && sb.position === 'absolute' && (parseFloat(sb.borderTopWidth) > 0 || !/^rgba\(0, 0, 0, 0\)$|transparent/.test(sb.backgroundColor))) {   // (9 déc., v4) un rond PLEIN (fond carte, sans contour) est un dessin aussi const i = (k) => parseFloat(sb[k]) || 0; return { left: r.left + i('left'), right: r.right - i('right'), top: r.top + i('top'), bottom: r.bottom - i('bottom'), width: r.width - i('left') - i('right'), height: r.height - i('top') - i('bottom') }; }
     const w = (k) => (/^rgba\(0, 0, 0, 0\)$|transparent/.test(cs[k + 'Color']) ? parseFloat(cs[k + 'Width']) || 0 : 0);
     const t = w('borderTop'), bo = w('borderBottom'), l = w('borderLeft'), ri = w('borderRight');
     return { left: r.left + l, right: r.right - ri, top: r.top + t, bottom: r.bottom - bo, width: r.width - l - ri, height: r.height - t - bo }; };
@@ -403,8 +403,8 @@ async function allerRetirer(pg) {
           dire(!u.length, `${onglet} · ${vue} · ${quoi}${u.length ? ' — ' + u.slice(0, 5).join(' ; ') + (u.length > 5 ? ` (+${u.length - 5})` : '') : ''}`);
           if (u.length) defauts.push({ onglet, vue, quoi, n: u.length });
         }
-        // (9 déc., v4) Aujourd'hui n'a plus de pilules (maquette 01) : chargé = le grand chiffre posé.
-        if (onglet === 'journee' ? !(r.vus.v4 || r0.vus.v4) : (!r.vus.pilules && onglet !== 'retirer')) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
+        // (9 déc., v4) Aujourd'hui et Achats n'ont plus de pilules (maquettes 01, 09) : chargé = le grand chiffre / les cases posés.
+        if (onglet === 'journee' ? !(r.vus.v4 || r0.vus.v4) : onglet === 'achats' ? !(r.vus.blocs || r0.vus.blocs) : (!r.vus.pilules && onglet !== 'retirer')) {   // Achats : les trois cases (maquette 09) dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
         if (o.erreurs.length) { dire(false, `${onglet} · ${vue} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`); defauts.push({ onglet, vue, quoi: 'erreurs' }); }
         await o.ctx.close().catch(() => {});
       }
