@@ -141,6 +141,7 @@ export function EnvoyerAppImprimante({ octets, dpi = null, versPng }) {
   }, [octets, d, versPng]);
   const envoyer = () => {
     if (etat.etat !== 'pret') return;
+    if (!(navigator.share && partageImagesPossible(etat.fichiers))) return;
     try { const pr = navigator.share({ files: etat.fichiers, title: tr('thimp.app.titre') }); if (pr && pr.catch) pr.catch(() => {}); } catch (_) {}
   };
   const raison = etat.etat === 'charge' ? tr('thimp.app.prepare') : etat.etat === 'absent' ? tr('thimp.app.absent') : etat.etat === 'ko' ? tr('thimp.app.ko') : '';
