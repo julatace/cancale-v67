@@ -70,14 +70,15 @@ const projette = (row, sel) => {
   }
   return out;
 };
-async function ouvrir(b, vp, sombre) {
+async function ouvrir(b, vp, sombre, vends) {
   const ctx = await b.newContext({ viewport: vp, locale: 'fr-FR', colorScheme: sombre ? 'dark' : 'light', ...(vp.width < 600 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const envois = [];
   await pg.addInitScript((s) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_ebay_guide_vu', 'true');
     localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 }));
-    localStorage.setItem('vinted_dark', s ? 'true' : 'false'); } catch (_) {} }, sombre);
+    localStorage.setItem('vinted_dark', s.sombre ? 'true' : 'false');
+    localStorage.setItem('vrm_banc_vends', '1'); localStorage.setItem('vrm_je_vends', JSON.stringify(s.vends)); } catch (_) {} }, { sombre, vends });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
   await pg.route('**/rest/v1/**', async (route) => {
     const u = decodeURIComponent(metaVersData(route.request().url()));
@@ -122,16 +123,19 @@ const feuilleConfirm = (pg) => pg.locator('div[style*="z-index: 2000"]');
   let b;
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    for (const [vp, sombre] of [[{ width: 390, height: 844 }, false], [{ width: 390, height: 844 }, true], [{ width: 1512, height: 950 }, false], [{ width: 1512, height: 950 }, true]]) {
-      const nom = `${vp.width}${sombre ? '-sombre' : ''}`;
+    // (9 déc.) Le vendeur de Sneakers, puis un vendeur de vêtements : les tables de pointures ne jouent que pour le premier.
+    const SN = { choix: 'sneakers', at: '2026-11-01T10:00:00.000Z' }, AUTRE = { choix: 'autre', categories: ['vetements'], at: '2026-11-01T10:00:00.000Z' };
+    for (const [vp, sombre, vends] of [[{ width: 390, height: 844 }, false, SN], [{ width: 390, height: 844 }, true, SN], [{ width: 1512, height: 950 }, false, SN], [{ width: 1512, height: 950 }, true, SN], [{ width: 390, height: 844 }, false, AUTRE]]) {
+      const autre = vends === AUTRE;
+      const nom = `${vp.width}${sombre ? '-sombre' : ''}${autre ? '-vetements' : ''}`;
       console.log(`── ${nom}`);
       remettre();
-      const { ctx, pg, errs, envois } = await ouvrir(b, vp, sombre);
+      const { ctx, pg, errs, envois } = await ouvrir(b, vp, sombre, vends);
       await essaie(nom + ' : la feuille s’ouvre', async () => {
         await versAnnoncesEbay(pg);
         await pg.locator('[data-ebft-ouvrir]').filter({ visible: true }).first().click({ timeout: 15000 });
         await pg.waitForSelector('[data-ebft-ligne]', { timeout: 20000 });
-        await pg.waitForFunction(() => !document.querySelector('[data-ebft-envoyer-tout]')?.closest('[aria-disabled="true"]') && !document.querySelector('[data-ebft-envoyer-tout][disabled]') && document.querySelector('[data-ebft-table="nike-homme"]'), null, { timeout: 20000 }).catch(() => {});
+        await pg.waitForFunction((autre) => !document.querySelector('[data-ebft-envoyer-tout]')?.closest('[aria-disabled="true"]') && !document.querySelector('[data-ebft-envoyer-tout][disabled]') && (document.querySelector('[data-ebft-table="nike-homme"]') || autre), autre, { timeout: 20000 }).catch(() => {});
         await pg.waitForTimeout(800);
       });
       const l = await pg.evaluate(() => [...document.querySelectorAll('[data-ebft-ligne]')].map((e) => ({ id: e.getAttribute('data-ebft-ligne'), num: e.getAttribute('data-ebft-num'), n: Number(e.getAttribute('data-ebft-longueur')), table: e.getAttribute('data-ebft-table'), t: e.innerText.split('\n')[0] })));
@@ -139,14 +143,20 @@ const feuilleConfirm = (pg) => pg.locator('div[style*="z-index: 2000"]');
       dit(l.length === 4 && !l.some((x) => x.id === '110000000009'), nom + ' : 4 annonces reliées proposées, jamais celle sans SKU au même titre', l.map((x) => x.id).join(','));
       dit(l.length > 0 && l.every((x) => x.n > 0 && x.n <= 80), nom + ' : chaque titre ≤ 80 caractères', l.map((x) => x.n).join(','));
       const n21 = l.find((x) => x.num === '21'), n23 = l.find((x) => x.num === '23'), n24 = l.find((x) => x.num === '24');
-      dit(!!n21 && n21.table === 'nike-homme' && /US 9/.test(n21.t) && /UK 8/.test(n21.t), nom + ' : Nike homme 42,5 ⇒ US 9 · UK 8 (table nike-homme)', n21 && n21.t);
-      dit(!!n23 && !n23.table && !/US|UK/.test(n23.t), nom + ' : Autry (sans table) : aucune conversion', n23 && n23.t);
-      dit(!!n24 && n24.table === 'nike-femme', nom + ' : Nike femme : la table femme, distincte', n24 && n24.table);
+      if (autre) {
+        dit(l.length > 0 && l.every((x) => !x.table && !/\b(US|UK) \d/.test(x.t)), nom + ' : hors Sneakers, aucune conversion US/UK ni table', l.map((x) => x.t).join(' | '));
+        const txt = await pg.evaluate(() => (document.querySelector('[data-ebft-feuille]') || document.body).innerText);
+        dit(!/pointure|table (Nike|adidas)/i.test(txt), nom + ' : hors Sneakers, ni « pointure » ni « table … » à l’écran', (txt.match(/.{0,30}(pointure|table (Nike|adidas)).{0,30}/i) || [''])[0]);
+      } else {
+        dit(!!n21 && n21.table === 'nike-homme' && /US 9/.test(n21.t) && /UK 8/.test(n21.t), nom + ' : Nike homme 42,5 ⇒ US 9 · UK 8 (table nike-homme)', n21 && n21.t);
+        dit(!!n23 && !n23.table && !/US|UK/.test(n23.t), nom + ' : Autry (sans table) : aucune conversion', n23 && n23.t);
+        dit(!!n24 && n24.table === 'nike-femme', nom + ' : Nike femme : la table femme, distincte', n24 && n24.table);
+      }
       dit(envois.length === 0, nom + ' : rien n’est parti à l’ouverture', JSON.stringify(envois));
       await pg.screenshot({ path: path.join(CAPTURES, `ebft-${nom}.png`) });
       const d = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
       dit(d.sw <= d.cw + 1, nom + ' : aucun débordement horizontal', `${d.sw}/${d.cw}`);
-      if (!sombre) {
+      if (!sombre && !autre) {
         await essaie(nom + ' : Annuler n’envoie rien', async () => {
           await pg.locator('[data-ebft-envoyer-tout]').first().click({ timeout: 10000 });
           await feuilleConfirm(pg).getByRole('button', { name: 'Annuler' }).click({ timeout: 20000 });
