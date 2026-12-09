@@ -87,4 +87,23 @@
   :root:root body .n-v4a-liste .n-ar-v4-fav .n-v4a-ico { width: 15px !important; height: 15px !important; stroke-width: 1.7 !important; }
   :root:root body .n-v4a-liste .n-ar-os { height: 76px !important; }
 }
+
+/* ── 48 « Tout sur le N° » (src/ecrans/Loupe.jsx) : titre 28/700 et plaque 30 mono, « taille · rangement » 15 gris, puis les groupes ── */
+:root:root body .vrm-tout-num.v4l { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+:root:root body .v4l-tete { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0 0 24px !important; }
+:root:root body .v4l-tete-t { min-width: 0 !important; }
+:root:root body .v4l-titre { margin: 0 !important; font: 700 28px/34px var(--n-police) !important; letter-spacing: -.025em !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .v4l-sous { margin: 2px 0 0 !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .v4l-plaque { flex: none !important; }
+:root:root body .v4l-plaque .n-plaque-prefixe { display: none !important; }
+:root:root body .v4l-plaque .n-plaque:not([data-n-doublon]) { font: 700 30px/1 ui-monospace, Menlo, monospace !important; padding: 14px 18px !important; border-radius: 14px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; border: 0 !important; box-shadow: none !important; letter-spacing: .04em !important; }
+:root:root body .v4l-plaque .n-plaque :is(.n-plaque-numero) { font: inherit !important; }
+:root:root body .v4l .v4l-t { flex: 1 !important; min-width: 0 !important; display: block !important; }
+:root:root body .v4l .v4l-tt { display: block !important; font: 400 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .v4l .v4l-d { display: block !important; margin-top: 2px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .v4l .v4l-chev { flex: none !important; font-size: 20px !important; line-height: 1 !important; color: var(--n-v3-faible) !important; }
+:root:root body .v4l .v4l-note { margin: 0 0 16px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .v4l .v4l-double { margin: 0 0 16px !important; font: 600 13px/18px var(--n-police) !important; color: var(--n-doublon) !important; }
+:root:root body .v4l .v4l-lien { display: block !important; min-height: 44px !important; padding: 0 !important; border: 0 !important; background: none !important; color: inherit !important; text-decoration: underline !important; font: inherit !important; cursor: pointer !important; }
+:root:root body .v4l .v4l-lien:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
 }

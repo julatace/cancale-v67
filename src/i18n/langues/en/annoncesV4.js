@@ -36,4 +36,6 @@ export default {
   "v4a.tri.vues": "Most viewed",
   "v4a.tri.favoris": "Most favourites",
   "v4a.tri.anciennes": "Oldest",
+  "v4a.lAnnonce": "Listing",
+  "v4a.lVente": "Sale",
 };
