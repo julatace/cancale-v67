@@ -280,3 +280,12 @@ export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attr
     </span>
   );
 }
+
+// (9 déc., Aujourd'hui v4) « Par site » : une pastille par site (logo + nombre), chacune se touche (Ventes filtré sur ce site).
+export function RangeeSites({ sites = [], libelle = '', onChoisir = null, attrs = null }) {
+  return (
+    <div className="n-v4-sites" role="list" aria-label={libelle} {...(attrs || {})}>
+      {sites.map((s) => <button key={s.cle} type="button" role="listitem" className="n-v4-site" onClick={() => onChoisir && onChoisir(s.cle)} aria-label={s.libelle} data-v4-site={s.cle}>{s.icone}{s.texte}</button>)}
+    </div>
+  );
+}
