@@ -2799,9 +2799,9 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
     const r = await publierLot(lot, {
       surPas: (i, n) => setPub({ i, n }),
       avant: (d) => {
-        if (itemDeBrouillon(d).err) return { ok: false, raison: 'incomplet', geste: tr('eimp.pub.incomplet') };
         const g = gardePublication(d.prix, plancherDe(d));
         if (!g.ok) return { ok: false, raison: g.raison, plancherC: g.plancherC, geste: g.raison === 'plancher' ? tr('eimp.pub.plancher', { plancher: monnaieTr((g.plancherC || 0) / 100) }) : tr('eimp.pub.zero') };
+        if (itemDeBrouillon(d).err) return { ok: false, raison: 'incomplet', geste: tr('eimp.pub.incomplet') };
         return { ok: true };
       },
       faire: async (d) => {
