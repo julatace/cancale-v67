@@ -19530,7 +19530,8 @@ function BottomBar({tab,setTab,sites,badges}) {
   //   le même nombre sur tous les écrans) ; Annonces ne porte pas le nombre d'annonces (pas un geste, audit §2.5).
   const ORDRE_NATIF=['journee',ID_PAIRES,'ventes','achats','compta'];
   const groupeMontre=groupeBarre(tabMontre,BAR_GROUPE);
-  const allume=ORDRE_NATIF.includes(groupeMontre)?groupeMontre:'';
+  // (9 déc., v4 stock — maquettes 17a-18 : le Stock est sous Annonces) Sur le Stock, la barre allume « Annonces » ; groupeBarre ne change pas.
+  const allume=tabMontre==='garage'?ID_PAIRES:(ORDRE_NATIF.includes(groupeMontre)?groupeMontre:'');
   const nb=(id)=>badgesBarre&&typeof badgesBarre[id]==='number'&&badgesBarre[id]>0?badgesBarre[id]:0;
   const ongletsNatifs=ORDRE_NATIF.map(id=>BOTTOM_TABS.find(t=>t.id===id)).filter(Boolean).map(t=>{
     const n=t.id===ID_PAIRES?0:nb(t.id);
