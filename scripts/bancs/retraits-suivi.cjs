@@ -106,7 +106,7 @@ const ouvrir = async (b, vp, sombre, tab) => {
   await pg.clock.install({ time: maintenant });
   await pg.addInitScript((s) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_visite_vue', JSON.stringify(true));
     // (4 déc., A2) Achats s'ouvre sur sa vitrine ; la section « À retirer » jugée ici vit dans « Tableau détaillé ».
-    localStorage.setItem('vrm_achats_vue', 'tableau'); } catch (_) {} }, !!sombre);
+    localStorage.setItem('vrm_achats_vue', 'tableau'); localStorage.setItem('vrm_achats_vue_tel', 'tableau'); } catch (_) {} }, !!sombre);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => {
     const u = r.request().url();
     if (/api-adresse\.data\.gouv\.fr/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ features: [] }) });
