@@ -34,6 +34,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'message-apres-vente-ebay', date: '2026-12-09', titre: 'Ton message après la vente eBay', phrase: 'Un seul message à l’acheteur payé, ton texte, éteint par défaut.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., lot message-vente-source) Argent : le bénéfice par compte Vinted d'achat, Leboncoin, boutique, autre.
   { id: 'benefice-par-source', date: '2026-12-09', titre: 'Bénéfice par source d’achat', phrase: 'Par compte Vinted, Leboncoin, boutique : la couverture dite.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (9 déc., litige-assistant) Julien : « la date limite, les preuves, et pas à pas jusqu'à la remise en stock ».
+  { id: 'litige-assistant', date: '2026-12-09', titre: 'Litige ou retour : l’assistant pas à pas', phrase: 'Date limite, preuves rassemblées, puis retour en stock sous son N°.', tab: 'litiges', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-chiffres) eBay → Chiffres : où vendre au même prix, ce qui part vite, le relevé du mois.
+  { id: 'ebay-chiffres', date: '2026-12-09', titre: 'eBay : où vendre, ce qui part vite', phrase: 'Et le relevé du mois, identique à Argent, en CSV ou PDF.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
   { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., lot ebay-reglages-vente) Julien : « fais tout » — retours en un toucher, exigences acheteurs, enchères au plancher.
