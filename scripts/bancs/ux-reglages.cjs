@@ -108,7 +108,8 @@ async function partieP(nav, W, th) {
   // Apparence : trois choix, aucun interrupteur « Mode sombre ».
   if (W < 600) { await pg.locator('[data-categorie-ouvrir="apparence"]').first().click().catch(() => {}); await pg.waitForTimeout(900); }
   else { await pg.locator('.vrm-pm-sommaire [data-categorie-ouvrir="apparence"]').first().click().catch(() => {}); await pg.waitForTimeout(900); }
-  dit(await visibles(pg, '[data-reglage-sombre]') === 0, `${T} P7 aucun interrupteur « Mode sombre » (un seul réglage)`);
+  // (9 déc., maquette v4 40) « Sombre » est une pilule (radio) du thème : aucun INTERRUPTEUR ni rangée « Mode sombre » à côté.
+  dit(await visibles(pg, '[data-reglage-sombre]:not([role="radio"]), [data-reglage-id="sombre"]') === 0 && await visibles(pg, '[role="radiogroup"] [role="radio"][data-reglage-sombre]') === 1, `${T} P7 aucun interrupteur « Mode sombre » (un seul réglage : la pilule « Sombre »)`);
   await pg.locator('[data-sous-ouvrir="apparence"]').first().click().catch(() => {});
   await pg.waitForTimeout(900);
   const choix = await pg.evaluate(() => [...document.querySelectorAll('[data-apparence]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-apparence')));
