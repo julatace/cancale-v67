@@ -285,6 +285,8 @@
    LE bouton blanc, un lien. L'animation (1re fois seulement, ≤ 1,4 s) : la rangée entre en tête de la liste (les deux
    lignes fantômes glissent dessous et s'effacent, 420 ms), le montant monte (JS, 800 ms après 380), la coche se trace
    (300 ms à 1,1 s). Aucune hauteur ne change : la scène a la hauteur de la rangée dès la 1re image. */
+:root:root body .n-feuille.n-va .n-feuille-corps { padding-inline: 22px !important; }
+:root:root body .n-feuille.n-va .n-feuille-pied { border-top: 0 !important; padding-inline: 22px !important; }
 :root:root body .n-va .n-va-scene { position: relative !important; height: 72px !important; margin: 4px 0 26px !important; overflow: hidden !important; }
 :root:root body .n-va .n-va-rangee, :root:root body .n-va .n-va-fantome { position: absolute !important; inset: 0 !important; display: flex !important; align-items: center !important; gap: 14px !important; }
 :root:root body .n-va .n-va-photo { flex: none !important; width: 64px !important; height: 64px !important; border-radius: 16px !important; overflow: hidden !important; background: #fff !important; display: flex !important; align-items: center !important; justify-content: center !important; }
@@ -316,6 +318,6 @@
 :root:root body .n-va .n-va-scene.is-anim .n-va-fantome-2 { animation-name: n-va-pousse-2 !important; }
 :root:root body .n-va .n-va-scene.is-anim .n-va-coche :is(circle, path) { stroke-dasharray: 1 !important; stroke-dashoffset: 1; animation: n-va-trace 300ms ease-out 1100ms both !important; }
 @media (prefers-reduced-motion: reduce) {
-  :root:root body .n-va .n-va-scene.is-anim * { animation: none !important; }
+  :root:root body .n-va .n-va-scene.is-anim :is(.n-va-rangee, .n-va-fantome, .n-va-fantome-2, .n-va-coche circle, .n-va-coche path) { animation: none !important; stroke-dashoffset: 0 !important; }
   :root:root body .n-va .n-va-fantome { display: none !important; }
 }

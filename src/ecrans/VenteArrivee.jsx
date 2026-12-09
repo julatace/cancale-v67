@@ -46,7 +46,8 @@ export function FeuilleVenteArrivee({ entree, autres = 0, animer = false, onFerm
   const recu = montantRecuVc(v);
   const montant = useCompte(recu.eur, animer, 380);
   const [etat, setEtat] = React.useState('');
-  const photo = urlPhotoVc(v.photo || '');
+  const [photoKo, setPhotoKo] = React.useState(false);
+  const photo = photoKo ? '' : urlPhotoVc(v.photo || '');
   const bord = v.bordereau && v.bordereau.id ? v.bordereau : null;
   const limiteT = Date.parse(String(v.limite || ''));
   const limite = v.aExpedier && Number.isFinite(limiteT) ? tr('va.limite', { date: dateLoc(limiteT, { day: 'numeric', month: 'long' }) }) : '';
@@ -70,7 +71,7 @@ export function FeuilleVenteArrivee({ entree, autres = 0, animer = false, onFerm
       <div className={cx('n-va-scene', animer && 'is-anim')} aria-live="polite">
         {animer ? <><div className="n-va-fantome" aria-hidden="true"><i/><b/></div><div className="n-va-fantome n-va-fantome-2" aria-hidden="true"><i/><b/></div></> : null}
         <div className="n-va-rangee" data-va-rangee="">
-          <span className="n-va-photo" data-va-photo={photo ? 'photo' : 'vide'}>{photo ? <img src={photo} alt="" decoding="async" referrerPolicy="no-referrer"/> : <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z"/></svg>}</span>
+          <span className="n-va-photo" data-va-photo={photo ? 'photo' : 'vide'}>{photo ? <img src={photo} alt="" decoding="async" referrerPolicy="no-referrer" onError={() => setPhotoKo(true)}/> : <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z"/></svg>}</span>
           <span className="n-va-texte">
             <span className="n-va-site">{site ? `${tr('va.capte')} · ${site}` : tr('va.capte')}</span>
             <span className="n-va-titre">{titre}</span>

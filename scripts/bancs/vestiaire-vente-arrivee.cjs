@@ -44,7 +44,18 @@ const jeu = ({ memo = null, vente = venteVc() } = {}) => [
   { id: 'vc_ventes', data: { forme: 2, capturedAt: iso(0.01), ventes: { [ART]: vente }, lectures: { ventes: { at: iso(0.01), complet: true }, 'a-expedier': { at: iso(0.01), complet: true } } } },
 ];
 // Le navigateur du banc sert la photo Vestiaire (le reste du dehors reste coupé par nouveau-vendeur.cjs).
-const navAvecPhoto = (nav) => ({ newContext: async (o) => { const c = await nav.newContext(o); await c.route(/images\.vestiairecollective\.com/, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG })); return c; } });
+// (Une route de PAGE passe avant celle du contexte, et la dernière posée d'abord : la photo est servie juste APRÈS la coupure du dehors.)
+const navAvecPhoto = (nav) => ({ newContext: async (o) => {
+  const c = await nav.newContext(o);
+  const newPage = c.newPage.bind(c);
+  c.newPage = async () => {
+    const pg = await newPage();
+    const route = pg.route.bind(pg);
+    pg.route = async (motif, f) => { await route(motif, f); if (motif instanceof RegExp && /localhost/.test(motif.source)) await route(/images\.vestiairecollective\.com/, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG })); };
+    return pg;
+  };
+  return c;
+} });
 
 const feuille = (pg) => pg.evaluate(() => {
   const f = document.querySelector('[data-vente-arrivee]'); if (!f) return null;
