@@ -63,7 +63,7 @@ export function creerEuropeEbay(d) {
     if (s.statut && s.statut !== 'Active') return { ko: refus(409, 'plus-en-ligne', 'Cette annonce n\'est plus en ligne sur eBay — rien n\'a été envoyé.') };
     if (s.devise !== 'EUR' || !Number.isInteger(s.prixC)) return { ko: refus(409, 'hors-euro', 'Le prix de cette annonce n\'est pas lu en euros — rien n\'a été envoyé (VRM ne convertit jamais).') };
     const num = numDeAnnonce({ sku: s.sku, itemId: s.itemId, debut: s.debut }, lv.mk);
-    if (!num) return { ko: refus(409, 'sans-numero', 'Cette annonce n\'a pas de N° (SKU VRM-n°) : relie-la d\'abord à sa paire — sans identité, une vente ailleurs ne pourrait pas la retirer.') };
+    if (!num) return { ko: refus(409, 'sans-numero', 'Cette annonce n\'a pas de N° (SKU VRM-n°) : relie-la d\'abord à son article — sans identité, une vente ailleurs ne pourrait pas la retirer.') };
     const siteO = siteDeEbay(s.site) || m.site;
     return { source: { ...s, num, site: siteO }, mk: lv.mk, m };
   }
@@ -139,7 +139,7 @@ export function creerEuropeEbay(d) {
       if (c) {
         const g = await client(token, o.m).trading('GetItem', `<ItemID>${c.itemId}</ItemID>`);
         if (!g.ok) return { ko: refus(503, 'pas-su', 'Je n\'ai pas pu relire ta copie sur ' + cible.nom + ' — rien n\'a été envoyé.') };
-        if ((balise(g.xml, 'ListingStatus') || 'Active') === 'Active') return { ko: refus(409, 'deja', `Cette paire est déjà sur ${cible.nom} — rien n'a été envoyé.`, { itemId: c.itemId }) };
+        if ((balise(g.xml, 'ListingStatus') || 'Active') === 'Active') return { ko: refus(409, 'deja', `Cet article est déjà sur ${cible.nom} — rien n'a été envoyé.`, { itemId: c.itemId }) };
       }
       const l = await d.listeVendeur(token);
       if (!l || !l.ok || !l.complet) return { ko: refus(503, 'pas-su', 'Je n\'ai pas pu relire toutes tes annonces eBay — rien n\'a été envoyé.') };
@@ -149,7 +149,7 @@ export function creerEuropeEbay(d) {
         const g = await client(token, o.m).trading('GetItem', `<ItemID>${x.itemId}</ItemID>`);
         const site = g.ok ? siteDeEbay(balise(g.xml, 'Site')) : '';
         if (!site) return { ko: refus(503, 'pas-su', 'Je n\'ai pas pu relire sur quel site est une autre annonce de ce N° — rien n\'a été envoyé.') };
-        if (site === dm.site) return { ko: refus(409, 'deja', `Cette paire est déjà sur ${cible.nom} — rien n'a été envoyé.`, { itemId: String(x.itemId) }) };
+        if (site === dm.site) return { ko: refus(409, 'deja', `Cet article est déjà sur ${cible.nom} — rien n'a été envoyé.`, { itemId: String(x.itemId) }) };
       }
     }
     return { dm, cible, o, pol, reg };

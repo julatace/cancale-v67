@@ -65,8 +65,8 @@ export default {
   "ebaySoldes.raison.autre": "Excluido",
   "ebaySoldes.grosse": "bajada grande",
   "ebaySoldes.exclues": {
-    "one": "{n} par excluido",
-    "other": "{n} pares excluidos"
+    "one": "{n} artículo excluido",
+    "other": "{n} artículos excluidos"
   },
   "ebaySoldes.poser": {
     "one": "Rebajar {n} anuncio",
@@ -84,7 +84,7 @@ export default {
   "ebaySoldes.arreter": "Detener",
   "ebaySoldes.arretee": "Rebajas detenidas.",
   "ebaySoldes.arretKo": "No detenidas: reintenta.",
-  "ebaySoldes.pourquoi": "El mínimo: tu precio mínimo, si no compra + 10 %. Sin ninguno, el par se excluye. El servidor relee cada precio en eBay antes de enviar. eBay muestra el precio anterior tachado.",
+  "ebaySoldes.pourquoi": "El mínimo: tu precio mínimo, si no compra + 10 %. Sin ninguno, el artículo se excluye. El servidor relee cada precio en eBay antes de enviar. eBay muestra el precio anterior tachado.",
   "ebayAG.titre": "Garantía de autenticidad",
   "ebayAG.sous": "Lo que eBay dice de tus anuncios",
   "ebayAG.lire": "Leer en eBay",

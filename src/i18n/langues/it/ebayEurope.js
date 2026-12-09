@@ -65,8 +65,8 @@ export default {
   "ebaySoldes.raison.autre": "Escluso",
   "ebaySoldes.grosse": "forte ribasso",
   "ebaySoldes.exclues": {
-    "one": "{n} paio escluso",
-    "other": "{n} paia escluse"
+    "one": "{n} articolo escluso",
+    "other": "{n} articoli esclusi"
   },
   "ebaySoldes.poser": {
     "one": "Scontare {n} annuncio",
@@ -84,7 +84,7 @@ export default {
   "ebaySoldes.arreter": "Interrompi",
   "ebaySoldes.arretee": "Saldi interrotti.",
   "ebaySoldes.arretKo": "Non interrotti: riprova.",
-  "ebaySoldes.pourquoi": "Il minimo: il tuo prezzo minimo, altrimenti acquisto + 10%. Senza nessuno dei due, il paio è escluso. Il server rilegge ogni prezzo su eBay prima di inviare. eBay mostra il vecchio prezzo barrato.",
+  "ebaySoldes.pourquoi": "Il minimo: il tuo prezzo minimo, altrimenti acquisto + 10%. Senza nessuno dei due, l’articolo è escluso. Il server rilegge ogni prezzo su eBay prima di inviare. eBay mostra il vecchio prezzo barrato.",
   "ebayAG.titre": "Garanzia di autenticità",
   "ebayAG.sous": "Cosa dice eBay dei tuoi annunci",
   "ebayAG.lire": "Leggi da eBay",

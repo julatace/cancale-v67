@@ -65,8 +65,8 @@ export default {
   "ebaySoldes.raison.autre": "Exclue",
   "ebaySoldes.grosse": "grosse baisse",
   "ebaySoldes.exclues": {
-    "one": "{n} paire exclue",
-    "other": "{n} paires exclues"
+    "one": "{n} article exclu",
+    "other": "{n} articles exclus"
   },
   "ebaySoldes.poser": {
     "one": "Solder {n} annonce",
@@ -84,7 +84,7 @@ export default {
   "ebaySoldes.arreter": "Arrêter",
   "ebaySoldes.arretee": "Soldes arrêtées.",
   "ebaySoldes.arretKo": "Pas arrêtées : réessaie.",
-  "ebaySoldes.pourquoi": "Le plancher : ton prix mini, sinon achat + 10 %. Sans l’un ni l’autre, la paire est exclue. Le serveur relit chaque prix chez eBay avant d’envoyer. eBay affiche l’ancien prix barré.",
+  "ebaySoldes.pourquoi": "Le plancher : ton prix mini, sinon achat + 10 %. Sans l’un ni l’autre, l’article est exclu. Le serveur relit chaque prix chez eBay avant d’envoyer. eBay affiche l’ancien prix barré.",
   "ebayAG.titre": "Authenticité garantie",
   "ebayAG.sous": "Ce qu’eBay dit de tes annonces",
   "ebayAG.lire": "Lire chez eBay",

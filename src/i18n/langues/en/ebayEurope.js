@@ -65,8 +65,8 @@ export default {
   "ebaySoldes.raison.autre": "Excluded",
   "ebaySoldes.grosse": "big drop",
   "ebaySoldes.exclues": {
-    "one": "{n} pair excluded",
-    "other": "{n} pairs excluded"
+    "one": "{n} item excluded",
+    "other": "{n} items excluded"
   },
   "ebaySoldes.poser": {
     "one": "Discount {n} listing",
@@ -84,7 +84,7 @@ export default {
   "ebaySoldes.arreter": "Stop",
   "ebaySoldes.arretee": "Sale stopped.",
   "ebaySoldes.arretKo": "Not stopped: try again.",
-  "ebaySoldes.pourquoi": "The floor: your minimum price, otherwise purchase + 10%. With neither, the pair is excluded. The server re-reads each price from eBay before sending. eBay shows the old price struck through.",
+  "ebaySoldes.pourquoi": "The floor: your minimum price, otherwise purchase + 10%. With neither, the item is excluded. The server re-reads each price from eBay before sending. eBay shows the old price struck through.",
   "ebayAG.titre": "Authenticity Guarantee",
   "ebayAG.sous": "What eBay says about your listings",
   "ebayAG.lire": "Read from eBay",

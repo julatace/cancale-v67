@@ -65,8 +65,8 @@ export default {
   "ebaySoldes.raison.autre": "Ausgeschlossen",
   "ebaySoldes.grosse": "starke Senkung",
   "ebaySoldes.exclues": {
-    "one": "{n} Paar ausgeschlossen",
-    "other": "{n} Paare ausgeschlossen"
+    "one": "{n} Artikel ausgeschlossen",
+    "other": "{n} Artikel ausgeschlossen"
   },
   "ebaySoldes.poser": {
     "one": "{n} Angebot reduzieren",
@@ -84,7 +84,7 @@ export default {
   "ebaySoldes.arreter": "Beenden",
   "ebaySoldes.arretee": "Sale beendet.",
   "ebaySoldes.arretKo": "Nicht beendet: erneut versuchen.",
-  "ebaySoldes.pourquoi": "Die Untergrenze: dein Mindestpreis, sonst Einkauf + 10 %. Ohne beides wird das Paar ausgeschlossen. Der Server liest jeden Preis vor dem Senden bei eBay nach. eBay zeigt den alten Preis durchgestrichen.",
+  "ebaySoldes.pourquoi": "Die Untergrenze: dein Mindestpreis, sonst Einkauf + 10 %. Ohne beides wird der Artikel ausgeschlossen. Der Server liest jeden Preis vor dem Senden bei eBay nach. eBay zeigt den alten Preis durchgestrichen.",
   "ebayAG.titre": "Echtheitsprüfung",
   "ebayAG.sous": "Was eBay zu deinen Angeboten sagt",
   "ebayAG.lire": "Bei eBay lesen",
