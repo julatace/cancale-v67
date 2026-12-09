@@ -92,15 +92,15 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .ebt-ouf { display: grid; gap: 22px; min-width: 0; margin-top: 16px; }
 .ebt-ouf > section { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .ebt-ouf > section > *, .ebt-soldes-reglages > * { min-width: 0; max-width: 100%; }
-.ebt-europe-feuille { display: grid; gap: 14px; padding: 4px 0 12px; min-width: 0; }
+.ebt-europe-feuille { display: grid; gap: 14px; padding: 4px var(--n-marge, 16px) 12px; min-width: 0; }
 .ebt-europe-trad, .ebt-europe-verif { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
 .ebt-europe-note, .ebt-europe-verif > span { margin: 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2); }
 .ebt-europe-msg { margin: 0; font-size: 14px; line-height: 1.4; font-weight: 700; color: var(--n-encre); }
 .ebt-europe-champ { display: grid; gap: 6px; min-width: 0; font-size: 13px; color: var(--n-encre-2); }
-.ebt-europe-champ input, .ebt-europe-champ textarea { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.4;
+.ebt-europe-champ .ebt-europe-saisie { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.4;
   color: var(--n-encre); background: var(--n-carte-2); border: 1px solid var(--n-bord-controle, var(--n-bord)); border-radius: 10px; }
-.ebt-europe-champ textarea { resize: vertical; min-height: 120px; }
-.ebt-europe-champ input:focus-visible, .ebt-europe-champ textarea:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
+textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
+.ebt-europe-champ .ebt-europe-saisie:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
 .ebt-europe-aspects { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .ebt-europe-aspects legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--n-encre-2); }
 .ebt-soldes-reglages { display: grid; gap: 12px; padding: 12px 16px; min-width: 0; }

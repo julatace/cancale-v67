@@ -79,11 +79,11 @@ function FeuilleSite({ source, site, onFermer, appel, corpsCompte, confirmer, su
         </div>
         <label className="ebt-europe-champ">
           <span data-europe-long={long}>{tr('ebayEurope.champTitre', { n: long })}</span>
-          <input value={titre} maxLength={TITRE_MAX} onChange={(e) => { setTitre(e.target.value); setFrais(undefined); }} data-europe-titre={site.site}/>
+          <input className="ebt-europe-saisie" value={titre} maxLength={TITRE_MAX} onChange={(e) => { setTitre(e.target.value); setFrais(undefined); }} data-europe-titre={site.site}/>
         </label>
         <label className="ebt-europe-champ">
           <span>{tr('ebayEurope.champDescription')}</span>
-          <textarea rows={6} value={description} onChange={(e) => { setDescription(e.target.value); setFrais(undefined); }} data-europe-description={site.site}/>
+          <textarea className="ebt-europe-saisie" rows={6} value={description} onChange={(e) => { setDescription(e.target.value); setFrais(undefined); }} data-europe-description={site.site}/>
         </label>
         {(site.aspects || []).length ? (
           <fieldset className="ebt-europe-aspects">
@@ -91,7 +91,7 @@ function FeuilleSite({ source, site, onFermer, appel, corpsCompte, confirmer, su
             {site.aspects.map((a) => (
               <label key={a.nom} className="ebt-europe-champ">
                 <span>{a.nom}{a.requis ? ' · ' + tr('ebayEurope.requis') : ''}</span>
-                <input value={aspects[a.nom] || ''} maxLength={65} onChange={(e) => setAspects((x) => ({ ...x, [a.nom]: e.target.value }))} data-europe-aspect={a.nom}/>
+                <input className="ebt-europe-saisie" value={aspects[a.nom] || ''} maxLength={65} onChange={(e) => setAspects((x) => ({ ...x, [a.nom]: e.target.value }))} data-europe-aspect={a.nom}/>
               </label>
             ))}
           </fieldset>
