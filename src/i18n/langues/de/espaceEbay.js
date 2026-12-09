@@ -24,6 +24,8 @@ export default {
   "ebe.r.sante.sous": "Verkäuferstufe, Angebote zu korrigieren",
   "ebe.r.trafic": "Traffic",
   "ebe.r.trafic.sous": "Aufrufe und Verkäufe je Angebot",
+  "ebe.r.analyse": "Analyse",
+  "ebe.r.analyse.sous": "Warum es nicht verkauft, dein Verkäuferstatus",
   "ebe.r.promo": "Werbung",
   "ebe.r.promo.sous": "Sales und Rabatte",
   "ebe.panne": "Ich konnte deine Daten nicht lesen",

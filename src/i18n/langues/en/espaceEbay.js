@@ -24,6 +24,8 @@ export default {
   "ebe.r.sante.sous": "Seller level, listings to fix",
   "ebe.r.trafic": "Traffic",
   "ebe.r.trafic.sous": "Views and sales per listing",
+  "ebe.r.analyse": "Analysis",
+  "ebe.r.analyse.sous": "Why it isn’t selling, your seller level",
   "ebe.r.promo": "Promotion",
   "ebe.r.promo.sous": "Sales and discounts",
   "ebe.panne": "I couldn’t read your data",

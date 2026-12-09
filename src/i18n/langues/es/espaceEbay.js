@@ -24,6 +24,8 @@ export default {
   "ebe.r.sante.sous": "Nivel de vendedor, anuncios por corregir",
   "ebe.r.trafic": "Tráfico",
   "ebe.r.trafic.sous": "Vistas y ventas por anuncio",
+  "ebe.r.analyse": "Análisis",
+  "ebe.r.analyse.sous": "Por qué no se vende, tu nivel de vendedor",
   "ebe.r.promo": "Promoción",
   "ebe.r.promo.sous": "Rebajas y descuentos",
   "ebe.panne": "No he podido leer tus datos",

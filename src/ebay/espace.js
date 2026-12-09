@@ -23,6 +23,7 @@ export const RUBRIQUES = Object.freeze([
   Object.freeze({ cle: 'messages', sec: 'messages', icone: 'chat', plus: true }),
   Object.freeze({ cle: 'sante', sec: 'sante', icone: 'pulse', plus: true }),
   Object.freeze({ cle: 'trafic', sec: 'trafic', icone: 'chart', plus: true }),
+  Object.freeze({ cle: 'analyse', sec: 'analyse', icone: 'ampoule' }),   // (9 déc., lot ebay-analyse) src/ebay/AnalyseEbay.jsx
   Object.freeze({ cle: 'promo', sec: 'promo', icone: 'cadeau', plus: true }),
 ]);
 const PAR_CLE = new Map(RUBRIQUES.map((r) => [r.cle, r]));
