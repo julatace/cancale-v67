@@ -60,6 +60,7 @@ async function telephone(nav, b, sombre, erreursTout) {
   await toucher(pg, '[data-n-tete] [data-n-coque-plus]').catch(() => {});
   // Ventes a SA feuille « ⋯ » (v4) : sa rangée « Menu » mène au Menu.
   await pg.waitForTimeout(700);
+  if ((await ecranVu(pg)) !== 'menu' && await pg.locator('[data-v4-vers-menu]').first().isVisible().catch(() => false)) { await toucher(pg, '[data-v4-vers-menu]').catch(() => {}); await pg.waitForTimeout(700); }
   if ((await ecranVu(pg)) !== 'menu') { await pg.evaluate(() => { try { window.dispatchEvent(new Event('vrm:v4-menu')); } catch (_) {} }); }
   await attendreEcran(pg, 'menu'); await pg.waitForTimeout(800);
   const rangee = await pg.locator('[data-onglets-modifier-ouvrir="menu"]').count();
