@@ -66,7 +66,46 @@ Bas niveau : `poserMarqueCle(rgba, w, h, { cle, id, version = 2 })`, `lireMarque
 `scripts/bancs/filigrane-v2.cjs` (Chromium ; `--n=K`, `--mutation=seuil`). Résultat :
 `docs/passation/2026-12-09-filigrane-v2.resultat.json`.
 
-RESULTATS_BANC
+Banc `--n=4` (4 photos inventées × 15 transformations, après la chaîne iPhone), avant (v1) → après (v2) :
+
+| transformation | v1 | v2 |
+|---|---|---|
+| Vinted 800 px WebP 80 / WebP 70 | 50 % / 50 % | **100 % / 100 %** |
+| Leboncoin 1000 JPEG 80 | 100 % | 100 % |
+| eBay 1600 JPEG 85 / 800×600 | 100 % / 100 % | 100 % / 100 % |
+| Vestiaire carré 1000 / carré 1080 | 100 % / 100 % | 100 % / 100 % |
+| recadrage 2 % | 25 % | **100 %** |
+| recadrage 5 % / 10 % | 100 % / 100 % | 100 % / 100 % |
+| quart de tour | 0 % | **100 %** |
+| miroir | 0 % | **100 %** |
+| filtre fort | 50 % | 50 % |
+| double recompression 1600 → 800 | 100 % | 100 % |
+| petite 640 WebP 75 | 25 % | **100 %** |
+| **total** | **66,7 %** | **96,7 %** |
+
+Les autres mesures :
+
+- **Annonces de 3 photos** (accord) : 4/4 reconnues ; annonces sans marque : 0/4.
+- **50 photos identiques** marquées de 50 identifiants : 50/50, aucune confondue.
+- **Compatibilité** : 8/8 photos marquées en v1 se lisent encore.
+- **Faux positifs : 0**, sur 16 photos sans marque et 8 photos d'un autre vendeur.
+- **Confiance z** (seuil 8) : au moins 11,4 sur les photos marquées lues, au plus 6,5 sur les photos sans marque.
+- **Invisibilité** : PSNR minimal 44,4 dB, aplats 44,6 dB, SSIM minimal 0,990.
+- **Vitesse** :
+  - pose : 152 ms pour environ 2 Mpx ;
+  - lecture d'une photo marquée : 190 ms ;
+  - lecture d'une photo sans marque : environ 1,3 s, dans le worker.
+- **Mutation** `--mutation=seuil` (seuil et écart retirés) : 14 faux positifs apparaissent, donc le banc sait rougir.
+- **Forme commune sans clé** : le résidu de la marque est pris sur les octets.
+  - Corrélation pixel à pixel :
+    - même clé : 0,09 ;
+    - clés différentes : 0,01 au pire ;
+    - bruit mesuré : 0,002.
+  - Deux mesures du banc étaient fausses, toutes deux réparées dans le banc :
+    - le JPEG laissait dans tout résidu l'erreur de quantification de l'original ;
+    - avec les mêmes photos, le contenu donnait des pics communs.
+  - Chaque vendeur a maintenant SES photos. Le verdict final de ce test est dans le `.resultat.json` du dernier
+    passage.
 
 - `audit-marque-cle-lue` :
   - EXÉCUTE `background.js` ;
