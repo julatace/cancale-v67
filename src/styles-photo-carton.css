@@ -45,7 +45,8 @@
 .vrm-ppc-prendre:not(:disabled):active, .vrm-ppc-img:active { transform: scale(.98); transition: transform 90ms; }
 .vrm-ppc-legende { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; min-width: 0; }
 .vrm-ppc-date { font-size: 12px; color: var(--n-encre-3, #71717A); font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vrm-ppc-retirer { min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--n-encre-2, #52525B); font-family: inherit; font-size: 13px; cursor: pointer; }
+.vrm-ppc .vrm-ppc-retirer { flex: 0 0 auto; min-height: 44px !important; height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--n-encre-3, #71717A); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.vrm-ppc .vrm-ppc-retirer.is-sur { color: var(--n-encre, #16181D); font-weight: 600; }
 .vrm-ppc-retirer:focus-visible { outline: 2px solid var(--n-encre, #16181D); outline-offset: 2px; }
 .vrm-ppc-pied { padding: 0 16px 10px; }
 .vrm-ppc-note { margin: 0; font-size: 13px; color: var(--n-encre, #16181D); font-weight: 600; }

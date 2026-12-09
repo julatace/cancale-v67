@@ -416,6 +416,8 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
       <TableauTravail key={m.onglet} id={'ventes-' + m.onglet} titre={tr('vn.titre')} compte={null} cases={surEnvoyer} coches={surEnvoyer ? coches : null} onCocher={surEnvoyer ? cocher : null} majLe={majLe} onRafraichir={() => { setMajLe(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} lignes={lignes} filtres={filtresSite} statuts={statuts} colonnes={colonnes}
         onOuvrir={(l) => setChoisie((c) => (c === l.cle ? null : l.cle))} ligneChoisie={ouverte ? ouverte.cle : ''}
         menuLigne={(l) => [{ cle: 'ouvrir', libelle: tr('tableau.ouvrirVente'), onClick: () => setChoisie(l.cle) },
+          // (9 déc., lot photo-preuve) le geste facultatif de la ligne, comme le balayage au téléphone
+          ...(l.r.preuve ? [{ cle: 'photo-colis', libelle: tr('ppc.titre'), onClick: () => gestePhotoPreuve(l.r.preuve) }] : []),
           ...(l.r.lienSuivi ? [{ cle: 'suivre', libelle: tr('vv.volet.suivre'), onClick: () => { try { window.open(l.r.lienSuivi, '_blank', 'noopener'); } catch (_) {} } }] : [])]}
         unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<><DonneesDu flux={['ventes', 'commandes']}/>{avant}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
         pied={surEnvoyer && E.bordsPasSu ? tr('vt.bordsPasSu') : ''} grille={false}

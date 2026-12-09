@@ -18,4 +18,5 @@ export default {
   "ppc.r.identite": "Kein sicherer Verkauf, um das Foto abzulegen.",
   "ppc.legende": "Paketfoto",
   "ppc.retirer": "Entfernen",
+  "ppc.retirerSur": "Ja, entfernen",
 };

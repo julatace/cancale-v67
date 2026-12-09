@@ -48,6 +48,8 @@ export function PhotosPreuve({ vente, attrs = null }) {
   const [photos, setPhotos] = React.useState(undefined);   // undefined lecture · null pas su · [{ src, at, rang }]
   const [envoi, setEnvoi] = React.useState(0);              // le rang en cours d'envoi
   const [note, setNote] = React.useState('');
+  const [sur, setSur] = React.useState(0);                   // le rang dont « Retirer » attend sa confirmation
+  React.useEffect(() => { if (!sur) return undefined; const t = setTimeout(() => setSur(0), 5000); return () => clearTimeout(t); }, [sur]);
   React.useEffect(() => {
     if (!id) return undefined;
     let vivant = true;
@@ -74,7 +76,12 @@ export function PhotosPreuve({ vente, attrs = null }) {
     const p = L[i];
     ouvrirVisionneuse(L.map((x) => x.src), i, { titre: tr('ppc.legende'), sous: [id.num ? `N°${id.num}` : '', p ? quand(p.at) : ''].filter(Boolean).join(' · ') });
   };
-  const retirer = async (rang) => { setNote(''); const ok = await retirerPhotoPreuve(id, rang); if (!ok) setNote(tr('ppc.r.envoi')); };
+  // Retirer une preuve ne se rattrape pas : un 1er toucher demande « Oui, retirer » (5 s), le 2e retire.
+  const retirer = async (rang) => {
+    if (sur !== rang) { setSur(rang); return; }
+    setSur(0); setNote('');
+    const ok = await retirerPhotoPreuve(id, rang); if (!ok) setNote(tr('ppc.r.envoi'));
+  };
   const etat = photos === undefined ? 'lecture' : photos === null ? 'pas-su' : String(photos.length);
   return (
     <div className="vrm-ppc" data-preuve-colis={cle} data-preuve-etat={etat} {...(attrs || {})}>
@@ -88,7 +95,7 @@ export function PhotosPreuve({ vente, attrs = null }) {
               </button>
               <figcaption className="vrm-ppc-legende">
                 <span className="vrm-ppc-date">{quand(p.at)}</span>
-                <button type="button" className="sb-lien vrm-ppc-retirer" onClick={() => retirer(rang)} aria-label={tr('ppc.retirerN', { n: rang })} data-preuve-retirer={rang}>{tr('ppc.retirer')}</button>
+                <button type="button" className={'vrm-ppc-retirer' + (sur === rang ? ' is-sur' : '')} onClick={() => retirer(rang)} aria-label={sur === rang ? tr('ppc.retirerSur') : tr('ppc.retirerN', { n: rang })} data-preuve-retirer={rang} data-preuve-sur={sur === rang ? '1' : undefined}>{sur === rang ? tr('ppc.retirerSur') : tr('ppc.retirer')}</button>
               </figcaption>
             </figure>
           );

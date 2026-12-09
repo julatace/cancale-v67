@@ -71,25 +71,31 @@ async function brancherPhotos(pg, store, ecrits) {
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
       await attendre(pg, () => !!document.querySelector('[data-vn="ventes"]'), 40000);
       await pg.evaluate(() => { const b = document.querySelector('[data-colis-onglet-choix="envoyer"]'); if (b) b.click(); });
-      await attendre(pg, () => !!document.querySelector('[data-vn-rang^="v:"]'), 30000);
+      await attendre(pg, (tel) => !!document.querySelector(tel ? '[data-vn-rang^="v:"]' : '[data-tt-plus^="v:"]'), 30000, tel);
       await pg.waitForTimeout(1500);
-      // L — les lignes
-      const L = await pg.evaluate(() => {
-        const rangs = [...document.querySelectorAll('.n-rangee[data-vn-rang^="v:"]')];
-        return { n: rangs.length, cles: rangs.map((r) => r.getAttribute('data-vn-rang')),
-          avecGeste: rangs.filter((r) => [...r.querySelectorAll('.n-rangee-action')].some((a) => /Photo du colis/.test(a.textContent))).length,
+      // L — les lignes (téléphone : le balayage ; ordinateur : le « ⋯ » de la ligne du tableau)
+      const L = await pg.evaluate((tel) => {
+        const rangs = tel ? [...document.querySelectorAll('.n-rangee[data-vn-rang^="v:"]')] : [...document.querySelectorAll('[data-tt-plus^="v:"]')].map((b) => b.closest('tr'));
+        return { n: rangs.length, cles: rangs.map((r) => tel ? r.getAttribute('data-vn-rang') : r.querySelector('[data-tt-plus]').getAttribute('data-tt-plus')),
+          avecGeste: tel ? rangs.filter((r) => [...r.querySelectorAll('.n-rangee-action')].some((a) => /Photo du colis/.test(a.textContent))).length : null,
           surLigne: rangs.filter((r) => r.querySelector('[data-preuve-colis], [data-preuve-case]')).length,
           reproche: /pas de photo|photo manquante|sans photo du colis/i.test(document.querySelector('.vrm-main').innerText) };
-      });
+      }, tel);
       if (!dit(L.n >= 2, `les ventes Vinted à expédier sont rendues (${L.n})`)) { await ctx.close(); continue; }
-      dit(L.avecGeste === L.n, `L chaque ligne porte « Photo du colis » au balayage (${L.avecGeste}/${L.n})`);
+      const menuDe = async (cle, choix) => { await pg.locator(`[data-tt-plus="${cle}"]`).first().click(); await attendre(pg, (c) => !!document.querySelector(`[data-tt-plus-choix="${c}"]`), 4000, choix); };
+      if (!tel) {
+        let n = 0; for (const cle of L.cles.slice(0, 3)) { await menuDe(cle, 'photo-colis'); if (await pg.evaluate(() => [...document.querySelectorAll('[data-tt-plus-choix="photo-colis"]')].some((e) => /Photo du colis/.test(e.textContent)))) n++; await pg.keyboard.press('Escape'); await pg.waitForTimeout(200); }
+        L.avecGeste = n; L.n = Math.min(3, L.n);
+      }
+      dit(L.avecGeste === L.n, `L chaque ligne porte « Photo du colis » (${tel ? 'balayage' : 'menu ⋯'} : ${L.avecGeste}/${L.n})`);
       dit(!L.surLigne && !L.reproche, 'L aucune photo ni reproche posés sur les lignes (geste facultatif)', L);
       const tx1 = L.cles[0].slice(2), tx2 = L.cles[1].slice(2);
       // Une 1re photo déjà rangée pour la vente 1 (hier soir).
       store.set('colis_photo_v_' + tx1, { b64: PHOTO1, at: '2026-12-08T19:42:00.000Z', site: 'v', tx: tx1, num: '', rang: 1 });
       await pg.screenshot({ path: path.join(SHOTS, `preuve-liste-${W}-${th}.png`) });
       // F — la fiche
-      await pg.locator(`[data-vn-rang="v:${tx1}"] .n-rangee-corps`).first().click();
+      if (tel) await pg.locator(`[data-vn-rang="v:${tx1}"] .n-rangee-corps`).first().click();
+      else { await menuDe('v:' + tx1, 'ouvrir'); await pg.locator('[data-tt-plus-choix="ouvrir"]').first().click(); }
       const vu = await attendre(pg, () => { const g = [...document.querySelectorAll('[data-vn-preuve]')].find((e) => e.getClientRects().length); return !!(g && g.querySelector('[data-preuve-case="1"][data-preuve-at]')); }, 12000);
       const F = await pg.evaluate(() => {
         const g = [...document.querySelectorAll('[data-vn-preuve]')].find((e) => e.getClientRects().length); if (!g) return null;
@@ -123,10 +129,19 @@ async function brancherPhotos(pg, store, ecrits) {
         const e2 = ecrits.filter((x) => x.id === 'colis_photo2_v_' + tx1);
         dit(ecrits.length === 1 && e2.length === 1 && e2[0].owner === UID && /^data:image\/jpeg;base64,/.test(e2[0].data.b64) && e2[0].data.tx === tx1 && e2[0].data.b64.length <= 480 * 1024,
           `P UNE écriture, SA ligne colis_photo2_v_${tx1} (owner, JPEG ≤ 480 Ko, n° de CETTE vente)`, ecrits.map((x) => ({ id: x.id, o: x.owner, t: x.data && x.data.tx })));
-        const rempli = await pg.evaluate(() => { const g = [...document.querySelectorAll('[data-vn-preuve]')].find((e) => e.getClientRects().length); return g ? g.getAttribute('data-preuve-etat') : ''; });
+        const rempli = await pg.evaluate(() => { const g = [...document.querySelectorAll('[data-vn-preuve]')].find((e) => e.getClientRects().length); const p = g && g.querySelector('[data-preuve-etat]'); return p ? p.getAttribute('data-preuve-etat') : ''; });
         dit(rempli === '2', `P les deux cases sont pleines, datées (état ${rempli})`);
         await pg.waitForTimeout(400);
         await pg.screenshot({ path: path.join(SHOTS, `preuve-fiche-2-${W}-${th}.png`) });
+        // R — « Retirer » ne se rattrape pas : le 1er toucher demande « Oui, retirer », rien n'est écrit ; le 2e vide SA ligne.
+        const nR = ecrits.length;
+        const clic = () => pg.evaluate(() => { const g = [...document.querySelectorAll('[data-vn-preuve]')].find((e) => e.getClientRects().length); const b = g && g.querySelector('[data-preuve-retirer="2"]'); if (b) b.click(); return b ? b.textContent.trim() : ''; });
+        await clic(); await pg.waitForTimeout(300);
+        const demande = await pg.evaluate(() => { const b = document.querySelector('[data-preuve-retirer="2"][data-preuve-sur="1"]'); return b ? b.textContent.trim() : ''; });
+        dit(/Oui, retirer/.test(demande) && ecrits.length === nR, `R 1er toucher : « ${demande} », rien écrit`);
+        await clic(); await attendre(pg, () => !!document.querySelector('[data-preuve-case="2"].is-vide'), 6000);
+        const vid = ecrits.slice(nR);
+        dit(vid.length === 1 && vid[0].id === 'colis_photo2_v_' + tx1 && vid[0].data.b64 === null, 'R 2e toucher : SA ligne vidée, la 1re photo reste', vid.map((x) => x.id));
       }
       // G — le geste de la LIGNE d'une autre vente
       if (tel) {
@@ -135,9 +150,11 @@ async function brancherPhotos(pg, store, ecrits) {
         await attendre(pg, () => !!document.querySelector(`.n-rangee[data-vn-rang^="v:"]`), 10000);
       }
       const n0 = ecrits.length;
+      if (!tel) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(300); await menuDe('v:' + tx2, 'photo-colis'); }
       const [fc2] = await Promise.all([pg.waitForEvent('filechooser', { timeout: 8000 }).catch(() => null),
-        pg.evaluate((tx) => { const r = document.querySelector(`.n-rangee[data-vn-rang="v:${tx}"]`); const a = r && [...r.querySelectorAll('.n-rangee-action')].find((x) => /Photo du colis/.test(x.textContent)); if (a) a.click(); }, tx2)]);
-      if (dit(!!fc2, 'G le balayage « Photo du colis » d’une autre vente ouvre l’appareil photo')) {
+        tel ? pg.evaluate((tx) => { const r = document.querySelector(`.n-rangee[data-vn-rang="v:${tx}"]`); const a = r && [...r.querySelectorAll('.n-rangee-action')].find((x) => /Photo du colis/.test(x.textContent)); if (a) a.click(); }, tx2)
+          : pg.locator('[data-tt-plus-choix="photo-colis"]').first().click()]);
+      if (dit(!!fc2, `G « Photo du colis » d’une autre vente (${tel ? 'balayage' : 'menu ⋯'}) ouvre l’appareil photo`)) {
         await fc2.setFiles({ name: 'colis2.jpg', mimeType: 'image/jpeg', buffer: JPEG });
         await attendre(pg, () => false, 2500).catch(() => {});
         const nv = ecrits.slice(n0);

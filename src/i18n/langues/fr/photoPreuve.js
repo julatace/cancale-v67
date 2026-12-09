@@ -18,4 +18,5 @@ export default {
   "ppc.r.identite": "Pas de vente sûre où ranger la photo.",
   "ppc.legende": "Photo du colis",
   "ppc.retirer": "Retirer",
+  "ppc.retirerSur": "Oui, retirer",
 };

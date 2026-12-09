@@ -18,4 +18,5 @@ export default {
   "ppc.r.identite": "No certain sale to file the photo with.",
   "ppc.legende": "Parcel photo",
   "ppc.retirer": "Remove",
+  "ppc.retirerSur": "Yes, remove",
 };
