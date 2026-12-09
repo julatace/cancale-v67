@@ -129,7 +129,14 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // theme-color et la racine partent de la NUIT (le script de démarrage remet le clair pour qui l'a choisi).
   dit(new RegExp('<meta name="theme-color" content="' + nuit + '"').test(html) && /<html[^>]*\sdata-theme="dark"/.test(html), 'la balise theme-color d\'index.html part déjà du fond de nuit, et la racine est déjà sombre (avant tout script : défaut sombre)');
   const man = JSON.parse(fs.readFileSync(path.join(R, 'public', 'manifest.webmanifest'), 'utf8'));
-  dit(String(man.background_color).toUpperCase() === nuitN && String(man.theme_color).toUpperCase() === nuitN, 'manifeste : fond de lancement et couleur du thème = fond natif de NUIT (`--n-fond` sombre, défaut du 25 nov.) : aucun éclair clair au lancement', man.background_color + ' / ' + man.theme_color);
+  // (9 déc., v4 — Julien : « ouverture comme une vraie app ») l'app installée est celle du téléphone : son lancement est au
+  // NOIR de la page v4 (`--n-v3-fond` de src/natif/v3.css), la même couleur que l'écran de démarrage au téléphone et que
+  // la première image de l'app — rien de gris entre l'icône et le premier écran.
+  const v3css = fs.readFileSync(path.join(R, 'src', 'natif', 'v3.css'), 'utf8');
+  const fondsV4 = [...v3css.matchAll(/--n-v3-fond:\s*(#[0-9A-Fa-f]{6})\s*;/g)].map((m) => m[1].toUpperCase()); const nuitV4 = fondsV4[1] || '?', clairV4 = fondsV4[0] || '?';   // clair d'abord, puis sombre
+  dit(String(man.background_color).toUpperCase() === nuitV4 && String(man.theme_color).toUpperCase() === nuitV4, 'manifeste : fond de lancement et couleur du thème = noir de la page v4 (`--n-v3-fond`, défaut sombre) : aucun éclair clair ni gris au lancement', man.background_color + ' / ' + man.theme_color + ' ≠ ' + nuitV4);
+  dit(/@media \(max-width: 759px\)\{\s*:root\{--vrm-verre-uni:#F2F2F4;--vrm-verre-uni-nuit:#0B0B0D\}/.test(html) && nuitV4 === '#0B0B0D' && clairV4 === '#F2F2F4', 'au téléphone, l\'écran de démarrage est au noir v4 (clair : #F2F2F4)');
+  dit(/html\[data-theme="light"\] #vrm-demarrage \.vrm-boot-logo\{filter:invert\(1\)\}/.test(html), 'le logo du démarrage : blanc sur noir, inversé en clair');
 
   console.log(ko ? `\n❌ audit-ouverture : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ audit-ouverture : ${ok} vert(s)`);
   process.exit(ko ? 1 : 0);
