@@ -35,9 +35,16 @@ async function main() {
       const { ctx, pg, J } = await B.ouvrir(nav, vue, b);
       try {
         await B.demarrer(pg, ICI, 'argent_declarer');
+        // (9 déc., v4 au téléphone, maquette 14) La clôture vit dans le détail de Déclarer, une feuille ouverte par le « ⋯ » : comme Julien.
+        await pg.waitForSelector('[data-arg-v4dec], [data-cloture-porte]', { timeout: 20000 }).catch(() => {});
+        if (await pg.locator('[data-arg-v4dec]:visible').count() && await pg.locator('[data-v4-rond="menu"]:visible').count()) {
+          await pg.locator('[data-v4-rond="menu"]:visible').first().click().catch(() => {});
+          await pg.waitForSelector('[data-arg-v4-dec-detail]', { state: 'visible', timeout: 15000 }).catch(() => {});
+          await pg.waitForTimeout(600);
+        }
         await pg.waitForSelector('[data-cloture-porte]', { timeout: 20000 }).catch(() => {});
         for (const cle of ['revenus', 'seuils']) {
-          const porte = await pg.$(`[data-cloture-porte="${cle}"]`);
+          const porte = await pg.$(`[data-cloture-porte="${cle}"]:visible`) || await pg.$(`[data-cloture-porte="${cle}"]`);
           // Un statut pour qui l'étape est « sans objet » ne la montre pas : rien à toucher (dit, pas jugé). Un micro-entrepreneur la voit toujours.
           if (!porte) { if (c.regime === 'micro' || !c.regime) dit(vue, `[${c.statut}] « ${cle} » : le bouton « Voir » est là`, false, 'absent'); else console.log(`ℹ️ [${vue}] [${c.statut}] « ${cle} » : étape sans objet, pas montrée`); continue; }
           await pg.evaluate(() => window.scrollTo(0, 0));

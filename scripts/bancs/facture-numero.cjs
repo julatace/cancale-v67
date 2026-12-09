@@ -45,6 +45,12 @@ async function main() {
           await pg.waitForTimeout(900);
           if (await pg.$('[data-fe-mois]')) { await pg.evaluate(() => history.back()); await pg.waitForTimeout(900); }
         } else dit(vue, 'Argent → Factures : « Facturation électronique » est là', false);
+        // (9 déc., v4) La feuille de la facturation électronique (ouverte de SA rangée) se referme, comme Julien, avant le « + ».
+        for (let i = 0; i < 3 && await pg.locator('[data-fac-v4-electronique-feuille]:visible').count(); i++) {
+          const xf = await pg.$('[data-fac-v4-electronique-feuille] .n-feuille-croix:visible');
+          if (xf) await xf.click().catch(() => {}); else await pg.keyboard.press('Escape').catch(() => {});
+          await pg.waitForTimeout(700);
+        }
         // (9 déc., maquette v4 15) au téléphone, « Créer une facture » est le rond « + » de la tête de Factures (le même formulaire).
         const bouton = await pg.waitForSelector('button:has-text("Créer une facture"):visible, button[data-fac-v4-nouvelle]:visible', { timeout: 20000 }).catch(() => null);
         dit(vue, 'Argent → Factures : « Créer une facture » est là', !!bouton);

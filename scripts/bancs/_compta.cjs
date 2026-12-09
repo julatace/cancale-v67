@@ -23,7 +23,9 @@ async function toucherVisible(pg, sel, timeout = 15000) {
 }
 async function ouvrirFeuilleV4(pg, feuille) {
   if (await pg.locator(`${feuille}:visible`).count()) return true;
-  await toucherVisible(pg, '[data-v4-rond="menu"]').catch(() => {});
+  // Le « ⋯ » de la barre ; sans lui (base sans le nouveau design), le même signal que le « ⋯ » envoie.
+  if (await pg.locator('[data-v4-rond="menu"]:visible').count()) await toucherVisible(pg, '[data-v4-rond="menu"]').catch(() => {});
+  else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'argent' } })));
   return pg.waitForSelector(feuille, { state: 'visible', timeout: 15000 }).then(() => pg.waitForTimeout(500)).then(() => true, () => false);
 }
 async function fermerFeuillesV4(pg) {
@@ -56,6 +58,11 @@ async function allerSegment(pg, seg, { attendre = 15000, electronique = false } 
     await pg.waitForFunction((sel) => { const b = document.querySelector(sel); return !!(b && b.getAttribute('aria-current') === 'page'); }, sel, { timeout: 15000 }).catch(() => {});
     if (seg !== 'stats') await pg.waitForFunction((seg) => { const p = document.querySelector(`[data-argent-vue="${seg}"]`); return !p || !p.hidden; }, seg === 'resume' ? 'resume' : seg, { timeout: 15000 }).catch(() => {});
   }
+  // (9 déc.) La page v4 du téléphone peut suivre l'ancienne barre de segments (base sans le nouveau design) : son détail reste
+  // dans SA feuille, ouverte comme Julien.
+  await pg.waitForTimeout(400);
+  if (seg === 'declarer' && await pg.locator('[data-arg-v4dec]:visible').count()) await ouvrirFeuilleV4(pg, '[data-arg-v4-dec-detail]');
+  if (seg === 'factures' && electronique && await pg.locator('[data-fac-v4]:visible').count()) await ouvrirFeuilleV4(pg, '[data-fac-v4-electronique-feuille]');
   return true;
 }
 async function ouvrirReplis(pg, sel, attendre) {
