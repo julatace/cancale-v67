@@ -141,4 +141,5 @@ export default {
   "lat.outil.montants": "Beträge",
   "lat.outil.presenter": "Vorführen",
   "vt.limiteCommune": "Frist: {t}",
+  "pm.ouvrirBouton": "Öffnen"
 };
