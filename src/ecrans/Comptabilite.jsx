@@ -30039,7 +30039,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       {/* (5 déc., ext. 5.560 `favorispilote`) Messages · Tous : Conversations · Favoris. Depuis le 20 nov. Messages montre
           toujours « Tous » : la zone Favoris de Vinted n'était plus jointe nulle part. Le segment la rend (lien `?tab=favoris`
           compris) ; le fil reste MONTÉ, caché (`display: contents` sinon : sa mise en page est intacte). */}
-      {curSub==='messages' && filTous && <div className="v2m-tete" data-msg-zone-tous=""><SegmentV2 sansSelected label={tr('v2.msg.seg')} value={zoneMessages==='favoris'?'favoris':'conversations'}
+      {/* (8 déc., v3 — Julien : « aucun ancien design ») Conversations · Favoris : les PILULES de la v3, plus la capsule d'avant. */}
+      {curSub==='messages' && filTous && <div className="v2m-tete" data-msg-zone-tous=""><SegmentV2 forme="pilules" sansSelected label={tr('v2.msg.seg')} value={zoneMessages==='favoris'?'favoris':'conversations'}
         onChange={(v)=>setZoneMessages(v==='favoris'?'favoris':'conversations')}
         options={[{ v:'conversations', l:tr('v2.msg.conversations') },{ v:'favoris', l:tr('v2.msg.favoris') }]} attrs={{'data-msg-seg-tous':''}}/></div>}
       {curSub==='messages' && filTous && zoneMessages==='favoris' && <div className="vrm-fav-tous" style={{padding:'0 16px'}}><FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
@@ -30061,7 +30062,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             favoris reçus, offre aux favoris, mode auto), son nom d'hier. */}
         {/* (17 nov., nouveau design) UN segmenté : Conversations · Offres · Favoris — les MÊMES zones qu'hier (`zoneMessages`,
             `zoneFav`) ; la rangée « Conversations / Favoris & offres » et « Favoris / Offres auto » ne sont pas rendues allumé. */}
-        {designV2 && <div className="v2m-tete" data-v2-msg-tete=""><SegmentV2 label={tr('v2.msg.seg')} value={zoneMessages==='conversations'?'conversations':zoneFav==='offres'?'offres':'favoris'}
+        {designV2 && <div className="v2m-tete" data-v2-msg-tete=""><SegmentV2 forme="pilules" label={tr('v2.msg.seg')} value={zoneMessages==='conversations'?'conversations':zoneFav==='offres'?'offres':'favoris'}
           onChange={(v)=>{ if(v==='conversations') setZoneMessages('conversations'); else { setZoneMessages('favoris'); setZoneFav(v==='offres'?'offres':'favoris'); } }}
           options={[{ v:'conversations', l:tr('v2.msg.conversations') },{ v:'offres', l:tr('v2.msg.offres') },{ v:'favoris', l:tr('v2.msg.favoris') }]} attrs={{'data-v2-msg-seg':''}}/></div>}
         {!designV2 && <div className="vrm-messages-sections" role="group" aria-label="Choisir Conversations ou Favoris & offres">
