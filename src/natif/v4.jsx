@@ -98,7 +98,7 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
       <EmplacementValeur valeur={tVal} date={tDate}/>
       {tj ? <span className="n-v4-touche-trait" aria-hidden="true" style={{ left: (x(ti) / W) * 100 + '%' }}>{vals[ti] != null ? <i style={{ top: y(vals[ti]) + 'px' }}/> : null}</span> : null}
       <div className="n-v4-jours" aria-hidden="true">
-        {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={i} className={i === T.length - 1 ? 'on' : undefined}>{j ? jourLettre(j) : ' '}</span>)}
+        {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={j ? 'j' + j.de : 'case' + i} className={i === T.length - 1 ? 'on' : undefined}>{j ? jourLettre(j) : ' '}</span>)}
       </div>
     </figure>
   );
