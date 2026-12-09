@@ -77,10 +77,12 @@ async function verifier(dossier, { silencieux = false, ebayJsx = 'src/ecrans/Eba
   dit(asp['Pointure US'] === undefined, 'A2 deux valeurs de la liste valent 9 (« US 9 », « 9 ») ⇒ rien posé');
   const sans = P.aspectsPointure(attrs, c('Autry', 'homme', '42'), { pointure: P.lirePointure('42') });
   dit(!sans['US Shoe Size'] && !sans['UK Shoe Size'] && sans['EU Shoe Size'] === '42', 'A3 marque sans table : US et UK vides, EU tel quel (jamais 42 dans US)');
-  let auto = null;
+  let auto = null, autoAutre = null;
   try {
     const code = extraireAuto(fs.readFileSync(path.join(RACINE, ebayJsx), 'utf8'));
-    auto = code && new Function('convertirPointure', 'aspectsPointure', 'systemeAspect', 'lirePointure', code)(P.convertirPointure, P.aspectsPointure, P.systemeAspect, P.lirePointure);
+    // `vendCourant` (src/profilVendeur.js) : la règle d'un vendeur de Sneakers, puis celle d'un autre vendeur (A7).
+    const fab = (vend) => code && new Function('convertirPointure', 'aspectsPointure', 'systemeAspect', 'lirePointure', 'vendCourant', code)(P.convertirPointure, P.aspectsPointure, P.systemeAspect, P.lirePointure, () => vend);
+    auto = fab('sneakers'); autoAutre = fab('autre');
   } catch (e) { auto = null; }
   if (auto) {
     const at = [{ nom: 'US Shoe Size', valeurs: [] }, { nom: 'UK Shoe Size', valeurs: [] }, { nom: 'EU Shoe Size', valeurs: [] }, { nom: 'Marque', valeurs: [] }];
@@ -90,6 +92,8 @@ async function verifier(dossier, { silencieux = false, ebayJsx = 'src/ecrans/Eba
     dit(o2['US Shoe Size'] === '9' && o2['UK Shoe Size'] === '8' && o2['EU Shoe Size'] === '42,5', 'A5 publication : Nike homme 42,5 ⇒ US 9 · UK 8 · EU 42,5');
     const o3 = auto(at, { titre: 'Nike Dunk 42,5', marque: 'Nike', taille: '42,5', faits: { marque: 'Nike', taille: '', genre: 'homme' } });
     dit(!o3['US Shoe Size'], 'A6 publication : une pointure lue dans le TITRE ne se convertit pas (seulement la pointure enregistrée)');
+    const o4 = autoAutre(at, { titre: 'Nike Dunk 42,5', marque: 'Nike', taille: '42,5', faits: { marque: 'Nike', taille: '42,5', genre: 'homme' } });
+    dit(!o4['US Shoe Size'] && !o4['UK Shoe Size'] && o4['EU Shoe Size'] === '42,5', 'A7 publication hors Sneakers : aucune conversion (US/UK vides, EU telle quelle)');
   } else dit(false, 'A4 `autoRemplirAttributs` lisible dans Ebay.jsx');
 
   // ── T et I : titre ──
@@ -170,6 +174,10 @@ function verifierFichiers() {
   for (const l of ['en', 'es', 'it', 'de']) { const t = lire(`src/i18n/langues/${l}/ebayFicheTexte.js`); manque = manque.concat([...fr.matchAll(/"(ebft\.[^"]+)"/g)].map((m) => m[1]).filter((k) => !t.includes(`"${k}"`)).map((k) => l + ':' + k)); }
   dit(!manque.length, 'S8 chaque texte par tr(), en fr puis en/es/it/de' + (manque.length ? ' — manque ' + manque.join(', ') : ''));
   dit(/id: 'ebay-fiche-texte'/.test(lire('src/nouveautes.js')), 'S9 une ligne dans Quoi de neuf');
+  const so = sansCommentaires(lire('src/ebay/titreSources.js'));
+  dit(/const sn = vendCourant\(\) === 'sneakers';/.test(so) && /pointure: sn \? /.test(so) && /genre: sn \? /.test(so), 'S10 hors Sneakers : ni genre ni pointure pour le titre et les réponses (aucune conversion montrée)');
+  const rq2 = sansCommentaires(lire('src/ebay/ReponsesQuestion.jsx'));
+  dit(/m\.id !== 'mesures' \|\| vendCourant\(\) === 'sneakers'/.test(rq2), 'S11 hors Sneakers : pas de bouton « Semelle »');
   return fautes;
 }
 
@@ -215,6 +223,8 @@ function verifierFichiers() {
   // Mutations des écrans : le corps qui envoie un prix, la feuille qui envoie sans confirmer, la publication d'avant.
   const MUTF = [
     ['src/ecrans/Ebay.jsx', (s) => s.replace("title: titre, expectedTitle: it.title || '',", "title: titre, expectedTitle: it.title || '', price: it.price, expectedPrice: it.price,"), 'le prix envoyé avec le titre'],
+    ['src/ebay/ReponsesQuestion.jsx', (s) => s.replace("m.id !== 'mesures' || vendCourant() === 'sneakers'", 'true'), '« Semelle » hors Sneakers'],
+    ['src/ebay/titreSources.js', (s) => s.replace("const sn = vendCourant() === 'sneakers';", 'const sn = true;'), 'genre et pointure donnés hors Sneakers (titre, réponses)'],
     ['src/ebay/titreFeuille.jsx', (s) => s.replace("const ok = await confirmer(", "const ok = true || await confirmer("), 'envoi sans confirmation'],
     ['src/ebay/ReponsesQuestion.jsx', (s) => s.replace("onClick={() => m.texte && onChoisir(m.texte)}", "onClick={() => m.texte && onChoisir(m.texte)} onMouseEnter={() => fetch('/api/ebay', { method: 'POST', body: JSON.stringify({ action: 'repondre', body: m.texte }) })}"), 'réponse envoyée seule'],
   ];
@@ -226,17 +236,18 @@ function verifierFichiers() {
     console.log((r.length ? '  ✓ ROUGE' : '  ✗ VERT ') + ' sous la mutation : ' + nom);
     if (!r.length) rate++;
   }
-  // Le code d'avant de la publication (US Shoe Size ⇐ la pointure EU) doit rougir A4.
-  {
+  // Le code d'avant de la publication (US Shoe Size ⇐ la pointure EU) doit rougir A4 ; la conversion pour tout vendeur, A7.
+  for (const [de, vers, nom] of [
+    ["    if (systemeAspect(a.nom)) { if (pointuresSys[a.nom]) out[a.nom] = pointuresSys[a.nom]; continue; }\n", '', 'publication d’avant (EU recopiée dans US)'],
+    ["const conv = vendCourant() === 'sneakers' ? convertirPointure(", "const conv = true ? convertirPointure(", 'conversion pour tout vendeur (pas seulement Sneakers)'],
+  ]) {
     const p = path.join(RACINE, 'src/ecrans/Ebay.jsx'), avant = fs.readFileSync(p, 'utf8');
-    const apres = avant.replace("    if (systemeAspect(a.nom)) { if (pointuresSys[a.nom]) out[a.nom] = pointuresSys[a.nom]; continue; }\n", '');
-    if (apres === avant) { console.log('  ? mutation introuvable : publication d’avant'); rate++; }
-    else {
-      fs.writeFileSync(p, apres);
-      let r; try { r = await verifier(dos, { silencieux: true }); } finally { fs.writeFileSync(p, avant); }
-      console.log((r.length ? '  ✓ ROUGE' : '  ✗ VERT ') + ' sous la mutation : publication d’avant (EU recopiée dans US)');
-      if (!r.length) rate++;
-    }
+    const apres = avant.replace(de, vers);
+    if (apres === avant) { console.log('  ? mutation introuvable : ' + nom); rate++; continue; }
+    fs.writeFileSync(p, apres);
+    let r; try { r = await verifier(dos, { silencieux: true }); } finally { fs.writeFileSync(p, avant); }
+    console.log((r.length ? '  ✓ ROUGE' : '  ✗ VERT ') + ' sous la mutation : ' + nom);
+    if (!r.length) rate++;
   }
   console.log(rate ? `ROUGE : ${rate} mutation(s) sans effet` : 'VERT : chaque mutation rougit l’audit');
   process.exit(rate ? 1 : 0);

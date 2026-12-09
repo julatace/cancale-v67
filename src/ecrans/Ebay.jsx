@@ -21,7 +21,7 @@ import { friseVente } from '../recapVente.js';
 import Frise from '../design/Frise.jsx';
 import { friseVenteFusion } from '../design/friseFusion.js';
 import { attrCible } from '../cibleNotif.js';
-import { champsFacultatifs, motsVendeur, motArticle } from '../profilVendeur.js';
+import { champsFacultatifs, motsVendeur, motArticle, vendCourant } from '../profilVendeur.js';
 import { achatDuNumeroLu, modifierCle, AUTH, Bouton, BoutonBordereau, C, ChipsModeles, CompteVente, CoutAchatVente, DEMANDE_EBAY_PAIRE, EBAY_SKIN, EXT_ATTENDUE, EbayCommande, FiltresVentes, Icon, KpiVentes, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, MOIS_COURTS, NUM_OK, PhotoVente, PhotoVinted, Pourquoi, SB_CONFLICT, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, SUPABASE_URL, ScreenHead, SheetShell, Skeleton, URL_ITEM_EBAY, _fichesEbayMemo, aExpedier, allerComptesEbay, appelEbay, askConfirm, caEbayPayees, centsR, cheminCatalogueVinted, clavierNum, cleNum, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, connexionExtensionVrm, corpsCompteEbay, dansVueEbay, descriptionDeFaits, descriptionEbayPropre, doublesVenteEbay, ebayTitre, enTeteSession, etatEnClair, etatRegleOffre, eurEbay, extSait, extractBrand, extractSize, familleArticle, fichesPourEbay, fmt, isCloudReady, jumellesParPhoto, lbcAnnoncesSession, lienEbay, lienItemEbay, lireEbayParCompte, lireEbayTous, lireFichesPage, lireObjet, lirePreuvesVenteVinted, lireReglesEbay, load, marcheEbayDeRef, marquerEbay, nomCompteEbay, numDeSkuEbay, numEbayLu, numLigneEbay, numerosDejaVendus, onCloudReady, onVmrExt, ouVenduesTexte, prixAchatDe, prixCompatibleRegle, raisonExtGlobale, regleEngage, reglesEngagees, resultatReviseEbay, retraitsEbayAutoPermis, save, sbAuth, seuilTropBas, signalerComptesEbay, siteCompteEbayTexte, skuEbayDe, texteReglesQuiRestent, toast, triNum, typeCompteEbayTexte, useEbayPaires, useEstProprietaire, useSansSouris, useStateCle, useVentesVestiaire, useVueSession, verifierAvantPublication, vmrCmd, vmrExtPresent, withOwner, vendActuel, exemplesActuels, dejaEnLigneEbay, optsNumeroVerif } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
@@ -140,7 +140,8 @@ function autoRemplirAttributs(attributs, { titre, marque, taille, faits = {} }) 
   // (9 déc., ebay-fiche-texte) « US Shoe Size », « UK Shoe Size », « EU Shoe Size » : la valeur de la table de SA marque et
   // de SON genre (src/ebay/pointures.js), jamais la pointure EU recopiée dans US/UK ; sans table sûre, rien.
   const pz = String(faits.taille || '');   // la pointure ENREGISTRÉE seulement (jamais lue dans le titre)
-  const conv = convertirPointure({ marque: faits.marque, genre: faits.genre, taille: pz });
+  // Les tables ne servent qu'à un vendeur de Sneakers (comme l'outil Sneakers) : ailleurs, US/UK restent vides, EU telle quelle.
+  const conv = vendCourant() === 'sneakers' ? convertirPointure({ marque: faits.marque, genre: faits.genre, taille: pz }) : { etat: 'aucune', raison: 'genre' };
   const pointuresSys = aspectsPointure(attributs, conv, { pointure: conv.etat === 'ok' ? null : lirePointure(pz, 'EU') });
   for (const a of attributs || []) {
     if (!a) continue;

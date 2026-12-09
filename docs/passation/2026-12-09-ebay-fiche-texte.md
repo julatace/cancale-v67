@@ -73,3 +73,13 @@ message de l'acheteur. Un toucher REMPLIT le champ ; il relit et envoie par son 
 
 Ouvrir une fois « Titres au maximum » et comparer deux ou trois pointures converties avec l'étiquette réelle de la
 paire (ou le guide de la marque) ; signaler toute ligne fausse.
+
+## Hors Sneakers (même jour, après le rouge de audit-vendeur-generaliste)
+VRM sert tout vendeur. Les tables de pointures ne jouent que pour un vendeur de Sneakers (`vendCourant() === 'sneakers'`) :
+`ficheTitre` (src/ebay/titreSources.js) ne donne ni genre ni pointure ailleurs, donc aucune conversion n'est montrée ni
+mise dans le titre (« taille 42 » / « taille M » telle quelle) ; à la publication (Ebay.jsx `autoRemplirAttributs`), US/UK
+restent vides et EU est telle quelle ; la note « table … » de la feuille et le bouton « Semelle » des réponses sont
+réservés à Sneakers. Les textes français disent « taille » (plus « pointure »), « Taille : {t}. » (plus « La paire »).
+Audit : A7, S10, S11 + trois mutations ; audit-vendeur-generaliste et audit-vocabulaire-article verts (exceptions
+justifiées : chemins d'import, phrase de la semelle, deux clés à nom calculé, la nouveauté `pour: 'sneakers'`, 'air jordan'
+retiré d'un titre).

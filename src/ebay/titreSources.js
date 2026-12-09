@@ -9,6 +9,7 @@
 import { SUPABASE_URL, sbAuth, cheminCatalogueVinted, familleArticle, load, cleNum } from '../App.jsx';
 import { ficheDe, CLE_SNEAKERS } from '../sneakers/stockage.js';
 import { refEffective } from '../sneakers/reference.js';
+import { vendCourant } from '../profilVendeur.js';
 
 // Le catalogue Vinted (~550 Ko) : lu UNE fois, projeté (`data->>corps`), gardé une heure (§4.4).
 let _cat = null, _catA = 0, _enVol = null;
@@ -47,8 +48,11 @@ export function paireDuNum(paires, num) {
 // La fiche pour la règle du titre : seulement des FAITS (Vinted, ou posés par lui).
 export function ficheTitre(p, genre) {
   if (!p) return null;
-  const sn = ficheDe(load(CLE_SNEAKERS, {}), p.num) || {};
-  const ref = refEffective(sn.ref, p.title).ref;
-  return { num: p.num, titre: p.title || '', marque: sn.marque || p.marque || '', couleur: p.couleur || '', ref,
-    taille: p.tailleVinted || p.taille || '', pointure: sn.pointure || null, genre: genre || '', etat: p.etat || '' };
+  // (9 déc.) Les tables de pointures (EU/US/UK) ne servent qu'à un vendeur de Sneakers : ailleurs, pas de genre ni de
+  // pointure ⇒ aucune conversion (« taille 42 » reste telle quelle), comme l'outil Sneakers (audit-vendeur-generaliste B7).
+  const sn = vendCourant() === 'sneakers';
+  const fs = ficheDe(load(CLE_SNEAKERS, {}), p.num) || {};
+  const ref = refEffective(fs.ref, p.title).ref;
+  return { num: p.num, titre: p.title || '', marque: fs.marque || p.marque || '', couleur: p.couleur || '', ref,
+    taille: p.tailleVinted || p.taille || '', pointure: sn ? (fs.pointure || null) : null, genre: sn ? (genre || '') : '', etat: p.etat || '' };
 }
