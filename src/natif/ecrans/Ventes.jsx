@@ -155,7 +155,9 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', san
     // le mot reste pour le lecteur d'écran seulement.
     !r.num && r.numAttendu ? numAPoser(r) : '', sansBordereau(r) ? (sansDit ? <span key="sans" className="n-lu-seul" data-vt-sans-dit="">{tr('vt.sansBordMeta')}</span> : tr('vt.sansBordMeta')) : '',
     ech ? (echPoint ? <PointDit key="limite" texte={ech} ambre={!!(r.echeance && r.echeance.ambre)} attrs={{ 'data-vt-limite-rangee': '', 'data-vt-limite-point': '', 'data-vt-ambre': r.echeance && r.echeance.ambre ? '1' : undefined }}/>
-      : <span key="limite" className="n-vt-limite" data-vt-limite-rangee="" data-vt-ambre={r.echeance && r.echeance.ambre ? '1' : undefined}>{ech}</span>) : '', relieMorceau(r)];
+      : <span key="limite" className="n-vt-limite" data-vt-limite-rangee="" data-vt-ambre={r.echeance && r.echeance.ambre ? '1' : undefined}>{ech}</span>) : '',
+    // (9 déc., lot ebay-heure-delai) eBay : le temps qui reste jusqu'à la date LUE (« Reste 1 j 4 h ») ; pas lue ⇒ rien ici.
+    r.delai && r.delai.lu ? <span key="delai" className="n-vt-limite" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : '', relieMorceau(r)];
   return (
     <Rangee
       vignette={vignette(r, Photo, 56)}
@@ -220,6 +222,8 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
           <Fait libelle={tr('vv.fiche.vendu')} valeur={(route ? r.prix : d.vendu) || null}/>
           <Fait libelle={tr('vv.fiche.pourToi')} valeur={(route ? (r.pourToi ? r.prix : '') : d.pourToi) || null} detail={!route && d.sansFrais ? tr('vv.fiche.sansFrais') : ''}/>
           {!route ? <Fait libelle={tr('vv.col.limite')} valeur={texteEcheance(r.echeance) || null} ton={r.echeance && r.echeance.ambre ? 'ambre' : 'neutre'} detail={r.echeance && r.echeance.sorte === 'estimee' ? tr('vv.ech.estimee') : ''}/> : null}
+          {/* (9 déc., lot ebay-heure-delai) eBay : le compte à rebours jusqu'à SA date limite lue ; pas lue ⇒ « — ». */}
+          {!route && r.delai ? <Fait libelle={tr('ebd.titre')} valeur={r.delai.lu ? r.delai.texte : null} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
           {!route ? <Fait libelle={tr('vv.col.ou')} valeur={textePlace(r.place) || null}/> : null}
           <Fait libelle={tr('vv.col.transport')} valeur={r.transporteur || null} detail={route ? (r.envoi ? '' : r.suivi) : texteBordereau(r.bordereau)}/>   {/* (24 nov.) la piste dit le n° (un nombre une fois, §7) */}
           <Fait libelle={tr('vn.f.acheteur')} valeur={r.acheteur || null}/>
@@ -385,7 +389,10 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
       // puis « dans 5 j ») au lieu d'une longue : la colonne garde la largeur de la date.
       rendu: (l) => { const e = l.r.echeance; const masque = e && e.code === 'estimee-depassee' && aVerifierPartout; const t = masque ? '' : texteEcheance(e); if (!t) return null;
         const deux = e && e.code === 'date' && e.sorte !== 'estimee' && e.dans;
-        return <span className="n-vt-limite" data-vt-ambre={e.ambre ? '1' : undefined} title={t}>{deux ? <><span className="n-vt-limite-l">{tr('vv.ech.avantLe', { date: e.texte })}</span><span className="n-vt-limite-l n-vt-limite-dans">{tr('vv.ech.dans', { n: e.dans })}</span></> : t}</span>; } }] : []),
+        // (9 déc., lot ebay-heure-delai) eBay : le compte à rebours sur la 2e ligne (« Reste 1 j 4 h »), à la place de « dans N j ».
+        const dl = l.r.delai && l.r.delai.lu ? l.r.delai : null;
+        return <span className="n-vt-limite" data-vt-ambre={e.ambre ? '1' : undefined} title={t}>{dl ? <><span className="n-vt-limite-l">{deux ? tr('vv.ech.avantLe', { date: e.texte }) : t}</span><span className="n-vt-limite-l n-vt-limite-dans" data-vt-delai-ebay={String(dl.ms)}>{dl.texte}</span></>
+          : deux ? <><span className="n-vt-limite-l">{tr('vv.ech.avantLe', { date: e.texte })}</span><span className="n-vt-limite-l n-vt-limite-dans">{tr('vv.ech.dans', { n: e.dans })}</span></> : t}</span>; } }] : []),
   ];
   const statuts = surEnvoyer
     ? STATUTS_ENVOYER.map((c) => ({ cle: c, libelle: tr('vt.st.' + c), ton: 'ambre' }))

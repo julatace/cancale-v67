@@ -24,6 +24,8 @@ import { Feuille } from '../ui/Feuille.jsx';
 import { etatPartie, verseMois, derniersVersements, totauxTrafic, transformation, etatSante, nbACorriger, litigesOuverts, aFaireEbay, commandeDe, moisParis, calendrierVersements, correctionsEvidentes } from './tableau.js';
 import { carteConnexionEbay } from './santeConnexion.js';
 import { Pourquoi } from '../natif/Actions.jsx';
+import { delaiEnvoiEbay, texteDelaiEbay } from '../../api/_lib/ebay-a-expedier.js';
+import { heuresDeVente } from './meilleureHeure.js';
 import './espace-ebay.css';
 
 // ── La lecture d'une action, gardée 3 minutes par compte (changer de section ne relit pas eBay).
@@ -94,7 +96,9 @@ const Pied = ({ at, lecture, onRelire }) => (at ? <div className="ebt-pied" data
 // ══ LE TABLEAU ═══════════════════════════════════════════════════════════════
 // `aExpedier` : le nombre de colis eBay à poster de ce compte (la règle `colisEbay`, lue par
 // l'app) ; `onSection(x)` mène à une section ; `onMessages` à Messages · eBay.
-export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMessages, onReconnecter, maintenant = Date.now() }) {
+// (9 déc., lot ebay-heure-delai) `colis` : les commandes à poster de ce compte, dans l'ordre de `colisEbay` (délai
+// d'envoi) ; `commandes` : ses commandes eBay rangées (heures de vente). Absents ⇒ rien de plus n'est dessiné.
+export function TableauEbay({ compte, headers, aExpedier = null, colis = null, commandes = null, onSection, onMessages, onReconnecter, maintenant = Date.now() }) {
   const [t, relire, at, lecture] = useLectureEbay('tableau', compte, headers);
   const pret = t && t.ok !== false;
   if (t && t.ok === false) return <div className="ebt" data-ebt="tableau" data-ebt-etat="ko"><Groupe titre={tr('ebt.tableau.titre')} large><Panne ko={t.ko} onReconnecter={onReconnecter} onReessayer={relire}/></Groupe></div>;
@@ -123,6 +127,8 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
           <div className="ebt-carte">{afaire.map((x) => <Rangee key={x.cle} nom={tr('ebt.afaire.' + x.cle, { n: x.n == null ? 0 : x.n })} detail={tr('ebt.afaire.' + x.cle + '.geste')} libre onClick={x.section ? aller(x.section) : undefined} attrs={{ 'data-ebt-afaire-ligne': x.cle }}/>)}</div>
         </LigneAFaire> : null}
       </div>
+
+      <DelaiEnvoiEbay colis={colis} onOuvrir={aller('ventes')} maintenant={maintenant}/>
 
       <Groupe titre={tr('ebt.argent.titre')} lien={tr('ebt.toutVoir')} onLien={aller('argent')} attrs={{ 'data-ebt-groupe': 'argent', 'data-etat': t === undefined ? 'en-cours' : etatPartie(t.argent) }}>
         {t === undefined ? <Squelette/> : t.argent && t.argent.ko && !solde ? <Panne ko={t.argent.ko} onReconnecter={onReconnecter} onReessayer={relire}/> : <>
@@ -153,6 +159,7 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
           {ev ? <Rangee nom={tr('ebt.sante.evaluations')} detail={ev.an && ev.an.negatives != null ? tr('ebt.sante.negatives', { n: ev.an.negatives }) : ''} valeur={ev.pourcent != null ? nombre(ev.pourcent, { maximumFractionDigits: 1 }) + ' %' : ev.score != null ? nombre(ev.score) : '—'} gris onClick={aller('sante')} attrs={{ 'data-ebt-evaluations': ev.score ?? 'pas-su' }}/> : null}
         </>}
       </Groupe>
+      <HeuresVenteEbay commandes={commandes}/>
       <Groupe titre={tr('ebt.gestes.titre')} attrs={{ 'data-ebt-groupe': 'gestes' }} pied={tr('ebt.gestes.pied')}>
         <Rangee nom={tr('ebt.gestes.offres')} detail={tr('ebt.gestes.offres.aide')} valeur={pret && t.offres && !t.offres.ko && t.offres.n ? nombre(t.offres.n) : ''} geste={!!(pret && t.offres && t.offres.n)} onClick={aller('offres')} attrs={{ 'data-ebt-geste': 'offres' }}/>
         <Rangee nom={tr('ebt.gestes.soldes')} detail={tr('ebt.gestes.soldes.aide')} onClick={aller('promo')} attrs={{ 'data-ebt-geste': 'soldes' }}/>
@@ -161,6 +168,57 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
       </Groupe>
       <div className="ebt-large"><Pied at={at} lecture={lecture} onRelire={relire}/></div>
     </div>
+  );
+}
+
+// ══ LE DÉLAI D'ENVOI eBAY (9 déc., lot ebay-heure-delai) ═══════════════════════
+// Chaque commande à poster de CE compte, la plus urgente en haut : l'ordre est celui de la règle
+// `colisEbay` (api/_lib/ebay-a-expedier.js, la date limite LUE `shipByDate` d'abord, sans date à la fin) —
+// aucun second tri ici. Le compte à rebours (`delaiEnvoiEbay`) se redessine à la minute. Pas de date lue
+// ⇒ « — » et « Date d'eBay pas lue », jamais une estimation. Aucune couleur de reproche : une date passée
+// se dit, en gris comme les autres.
+function useMinute(maintenant) {
+  const [t, setT] = useState(() => maintenant);
+  useEffect(() => { setT(maintenant); const id = setInterval(() => setT(Date.now()), 60000); return () => clearInterval(id); }, [maintenant]);
+  return t;
+}
+const PARIS = { timeZone: 'Europe/Paris' };
+export function DelaiEnvoiEbay({ colis, onOuvrir, maintenant = Date.now() }) {
+  const t = useMinute(maintenant);
+  if (!Array.isArray(colis) || !colis.length) return null;
+  return (
+    <Groupe titre={tr('ebd.titre')} n={colis.length} pied={tr('ebd.pied')} attrs={{ 'data-ebt-groupe': 'delai', 'data-ebd-n': colis.length }}>
+      {colis.map((x, i) => {
+        const d = delaiEnvoiEbay(x.limite, t);
+        const quand = x.limite != null ? tr('ebd.avant', { date: dateTr(x.limite, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...PARIS }) }) : tr('ebd.pasLue');
+        return <Rangee key={x.compte + ':' + x.orderId} nom={x.titre || tr('ebd.commande', { id: x.orderId })} detail={quand} valeur={texteDelaiEbay(d, tr)} gris={!d} onClick={onOuvrir}
+          attrs={{ 'data-ebd-rang': i, 'data-ebd-commande': x.orderId, 'data-ebd-limite': x.limite == null ? 'pas-lue' : String(x.limite), 'data-ebd-reste': d ? String(d.ms) : 'pas-su', 'data-ebd-passe': d && d.passe ? '1' : undefined }}/>;
+      })}
+    </Groupe>
+  );
+}
+
+// ══ TES HEURES DE VENTE eBAY (9 déc., lot ebay-heure-delai) ═══════════════════
+// Des FAITS : ses commandes eBay comptées par heure et par jour, à l'heure de Paris (src/ebay/meilleureHeure.js).
+// Moins de 20 ventes : on le dit, rien n'est proposé. Deux heures à égalité : « aucune ne se détache ».
+const nomJour = (j) => dateTr(Date.UTC(2026, 0, 4 + j, 12), { weekday: 'long', timeZone: 'UTC' });
+export function HeuresVenteEbay({ commandes }) {
+  const a = heuresDeVente(commandes);
+  if (!a) return null;
+  if (!a.assez) return (
+    <Groupe titre={tr('ebh.titre')} attrs={{ 'data-ebt-groupe': 'heures', 'data-ebh-n': a.n, 'data-ebh-assez': '0' }}>
+      <div className="ebt-vide" data-ebh-peu={a.n}>{tr('ebh.peu', { n: a.n, min: a.min })}</div>
+    </Groupe>
+  );
+  const ventes = (n) => tr('ebh.nVentes', { n });
+  return (
+    <Groupe titre={tr('ebh.titre')} pied={tr('ebh.pied', { n: a.n })} attrs={{ 'data-ebt-groupe': 'heures', 'data-ebh-n': a.n, 'data-ebh-assez': '1', 'data-ebh-heure': a.meilleureHeure ? a.meilleureHeure.heure : 'aucune', 'data-ebh-jour': a.meilleurJour ? a.meilleurJour.jour : 'aucun' }}>
+      {a.meilleureHeure ? <Rangee nom={tr('ebh.meilleureHeure')} detail={ventes(a.meilleureHeure.n)} valeur={tr('ebh.creneau', { de: a.meilleureHeure.heure, a: (a.meilleureHeure.heure + 1) % 24 })} attrs={{ 'data-ebh-meilleure': a.meilleureHeure.heure }}/>
+        : <div className="ebt-vide" data-ebh-aucune="">{tr('ebh.aucune')}</div>}
+      {a.meilleurJour ? <Rangee nom={tr('ebh.meilleurJour')} detail={ventes(a.meilleurJour.n)} valeur={nomJour(a.meilleurJour.jour)} attrs={{ 'data-ebh-meilleur-jour': a.meilleurJour.jour }}/> : null}
+      {a.heures.filter((h) => !a.meilleureHeure || h.heure !== a.meilleureHeure.heure).map((h) => <Rangee key={'h' + h.heure} nom={tr('ebh.creneau', { de: h.heure, a: (h.heure + 1) % 24 })} valeur={ventes(h.n)} gris attrs={{ 'data-ebh-creneau': h.heure, 'data-n': h.n }}/>)}
+      {a.jours.filter((j) => !a.meilleurJour || j.jour !== a.meilleurJour.jour).map((j) => <Rangee key={'j' + j.jour} nom={nomJour(j.jour)} valeur={ventes(j.n)} gris attrs={{ 'data-ebh-jour-rang': j.jour, 'data-n': j.n }}/>)}
+    </Groupe>
   );
 }
 

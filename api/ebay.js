@@ -1000,7 +1000,21 @@ async function handlePublish(b, ctx) {
   // (488) au lieu de créer une seconde annonce — un essai repris après un
   // résultat incertain ne peut plus doubler la paire. Jamais lu dans `item`.
   const uuidPub = UUID_EBAY.test(String(b.uuid || '')) ? String(b.uuid) : '';
-  const it = { ...s.item, regleOffre: ro.regle, uuid: uuidPub };
+  // (9 déc., lot ebay-heure-delai) « PROGRAMMER À LA MEILLEURE HEURE » (SON choix, éteint par défaut) passe par CETTE route :
+  // `scheduleTime` (ISO UTC) ⇒ <ScheduleTime>, eBay met l'annonce en ligne LUI-MÊME à cette heure. Les gardes de
+  // `programmer` : heure validée (15 min – 3 semaines), N° et état exigés, UUID exigé (un second envoi ne double rien),
+  // frais revérifiés à blanc juste avant (inconnus ⇒ refus, plus chers que vus ⇒ refus). Sans `scheduleTime` : rien
+  // ne change, la publication part tout de suite comme avant.
+  let quandPub = '';
+  if (b.scheduleTime != null && b.scheduleTime !== '') {
+    quandPub = heureProgrammation(b.scheduleTime);
+    if (!quandPub) return { status: 400, body: { ok: false, reason: 'heure', error: 'Heure de mise en ligne refusée : entre 15 minutes et 3 semaines à l\'avance. Rien n\'a été envoyé.' } };
+    if (!ETAT_OK.test(String(it00.conditionId || ''))) return { status: 400, body: { ok: false, reason: 'champs', error: 'L\'état de l\'article est nécessaire pour programmer : rien n\'a été envoyé.' } };
+    if (!s.item.sku) return { status: 400, body: { ok: false, reason: 'numero', error: `Pour programmer, ${MV().le} doit avoir son N° : rien n'a été envoyé.` } };
+    if (!uuidPub) return { status: 400, body: { ok: false, reason: 'uuid', error: 'Envoi mal formé (identifiant d\'envoi) : rien n\'a été envoyé.' } };
+    if (!(typeof b.fraisVus === 'number' && Number.isFinite(b.fraisVus) && b.fraisVus >= 0)) return { status: 400, body: { ok: false, reason: 'frais-vus', error: 'Vérifie d\'abord les frais : rien n\'a été envoyé.' } };
+  }
+  const it = { ...s.item, regleOffre: ro.regle, uuid: uuidPub, scheduleTime: quandPub };
   let num={ok:true,mk:null};
   if(it.sku){num=await numerotationVendeur(ctx.owner);const ref=numerotationRefus(b,num);if(ref)return ref;}
   const at = await jetonDe(ctx);
@@ -1013,6 +1027,15 @@ async function handlePublish(b, ctx) {
     const deja = await dejaChezEbay(ctx, at.token, it.sku, 'publié', num.mk);
     if (deja) return deja;
   }
+  let fraisProg = null;
+  if (quandPub) {
+    const v = await tradingVerifyAddFixedPriceItem(at.token, it);
+    if (v.status === 0) return { status: 503, body: { ok: false, error: 'eBay injoignable — rien n\'a été envoyé.' } };
+    if (!v.ok) return { status: 200, body: { ok: false, etape: 'verif', error: v.err || 'eBay refuserait cette annonce.', erreurs: v.erreurs } };
+    if (v.frais.total == null) return { status: 502, body: { ok: false, reason: 'frais-pas-su', error: 'eBay n\'a pas annoncé ses frais — je ne programme rien sans les connaître. Revérifie.' } };
+    if (v.frais.total > b.fraisVus + 0.005) return { status: 409, body: { ok: false, reason: 'frais', frais: v.frais, fraisVus: b.fraisVus, error: `Les frais ont changé depuis ta vérification (${v.frais.total.toFixed(2)} € au lieu de ${b.fraisVus.toFixed(2)} €) — rien n'a été envoyé.` } };
+    fraisProg = v.frais;
+  }
   const r = await tradingAddFixedPriceItem(at.token, it);
   if (sansAck(r)) return { status: 504, body: { ok: false, reason: 'incertain', error: 'eBay n\'a pas répondu clairement — je ne sais pas si l\'annonce a été créée. Rafraîchis depuis eBay avant de recommencer.' } };
   // ⚠️ L'API Trading renvoie HTTP 200 même sur un refus (l'erreur est dans le
@@ -1021,10 +1044,17 @@ async function handlePublish(b, ctx) {
   // réponse). Relue chez eBay, son SKU exigé (`confirmerDoublon`) : sinon
   // « incertain », jamais « publiée ».
   if (!r.ok && it.uuid && (r.erreurs || []).some((e) => e.code === '488')) {
-    const d = await confirmerDoublon(at.token, r, it, null);
+    const d = await confirmerDoublon(at.token, r, it, quandPub || null);
     return d.status === 200 ? { status: 200, body: { ...d.body, compte: ctx.compte.pseudo || '' } } : d;
   }
   if (!r.ok || !r.itemId) return { status: r.status >= 400 ? r.status : 422, body: { ok: false, error: r.err || 'eBay a refusé la publication', ack: r.ack } };
+  // Programmée : la vérité rendue est celle d'eBay (StartTime), jamais l'heure demandée seule ; sa règle d'offre est rangée
+  // comme une programmation (`rangerRegleProgrammee`).
+  if (quandPub) {
+    const corps = resultatProgramme(r.itemId, it, quandPub, r.debut, r.fin, { frais: fraisProg, compte: ctx.compte.pseudo || '', avertissements: r.avertissements, programme: quandPub });
+    if (it.regleOffre) corps.offre = await rangerRegleProgrammee(ctx, at.token, corps, it, quandPub);
+    return { status: 200, body: corps };
+  }
   // (9 octobre) Publiée AVEC une règle d'offre : on relit chez eBay ce qu'il en
   // a gardé (une catégorie qui n'accepte pas le seuil le perd sans refuser
   // l'annonce [non mesuré]). Sans règle : aucun appel de plus.
