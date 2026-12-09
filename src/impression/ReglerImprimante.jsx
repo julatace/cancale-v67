@@ -21,7 +21,6 @@ import { useLangue } from '../i18n/react.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { papierThermique, fmtMm, dpiRendu, CONTRASTES } from './thermique.js';
 import { fabriquerPageTest, longueurRegleMm, pageDuTest } from './pageTest.js';
-import { nomFormatImpression } from './nomFormat.js';
 import '../styles-impression.css';
 
 export const SYSTEMES = Object.freeze(['windows', 'mac', 'iphone']);
@@ -37,8 +36,8 @@ export function CarteReglerImprimante({ reg, ouverte, onOuverte, Segmente, Bouto
   useLangue();
   const [os, setOs] = React.useState(() => systemeProbable());
   const p = papierThermique(reg);
-  const papierNom = nomFormatImpression('thermique', reg).replace(/^[^·]*·\s*/, '');
-  const dims = `${fmtMm(p.w)} × ${p.h != null ? fmtMm(p.h) + ' mm' : '…'}`;
+  const dims = p.h != null ? `${fmtMm(p.w)} × ${fmtMm(p.h)} mm` : `${fmtMm(p.w)} mm`;
+  const papierNom = p.id === 'autre' ? dims : tr(`impression.format.${p.id}`);   // le nom long, traduit (« 4 × 6 pouces »)
   const ref = React.useRef(null);
   React.useEffect(() => { if (ouverte && ref.current && ref.current.scrollIntoView) { try { ref.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {} } }, [ouverte]);
   return (
