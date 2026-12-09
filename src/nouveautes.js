@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (9 déc., retirer-partout-auto — Julien : « si tu es sûr que c'est exactement le même article, tu mets en pause ») feuille guidée.
   { id: 'retirer-partout-auto', date: '2026-12-09', titre: 'Vendue : retirée seule des autres sites', phrase: 'Leboncoin en pause, eBay en pause, Vinted masquée ; pas à pas sinon.', titreArt: 'Vendu : retiré seul des autres sites', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-reglages-vente) Julien : « fais tout » — retours en un toucher, exigences acheteurs, enchères au plancher.
+  { id: 'ebay-reglages-vente', date: '2026-12-09', titre: 'eBay : retours, acheteurs à risque, enchères', phrase: 'Réglés d’un toucher ; une enchère jamais sous ton plancher.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., photo-preuve) « Photo du colis » : 1 ou 2 photos datées, rangées avec la vente, pour un litige.
   { id: 'photo-preuve-colis', date: '2026-12-09', titre: 'Photo du colis, preuve en cas de litige', phrase: 'La paire dans son carton, datée, rangée avec sa vente.', titreArt: 'Photo du colis, preuve en cas de litige', phraseArt: 'L’article dans son carton, daté, rangé avec sa vente.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'filigrane-v2', date: '2026-12-09', titre: 'Tes photos reconnues même recadrées ou tournées', phrase: 'La marque invisible tient aussi sur eBay, carré, miroir, recompression.', tab: 'extension', pour: 'tous', mode: 'tous' },

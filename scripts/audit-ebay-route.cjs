@@ -2783,7 +2783,15 @@ const RA = {};
       const finA = dA < 0 ? -1 : t.indexOf("for (const m of ['baisse', 'offres', 'paliers'])", dA);
       const blocA = dA >= 0 && finA > dA ? t.slice(dA, finA) : '';
       const okA = !!blocA && /jugerRelance\(/.test(blocA) && /presente\(/.test(blocA) && blocA.indexOf("'VerifyRelistFixedPriceItem'") < blocA.indexOf("'RelistFixedPriceItem'");
-      while ((m = APPEL.exec(t))) if (!(d >= 0 && m.index > d && m.index < fin) && !(okA && m.index > dA && m.index < finA) && !(dP >= 0 && m[0] === "'AddItem'" && m.index > dP && m.index < finP)) fautifs.push(`${path.basename(f)}:${t.slice(0, m.index).split('\n').length} ${m[0]}`);
+      // (9 déc., lot ebay-reglages-vente) Passer UNE annonce à prix fixe aux ENCHÈRES, sur SON clic : `AddItem` permis
+      // SEULEMENT dans `enchereLancer` d'ebay-reglages-vente.js, APRÈS son `confirme`, la vérification des frais
+      // (`VerifyAddItem`) et la fin de l'annonce fixe (`d.terminer`). Tenu en détail par audit-ebay-reglages-vente.
+      const dV = path.basename(f) === 'ebay-reglages-vente.js' ? t.indexOf('async function enchereLancer(') : -1;
+      const finV = dV < 0 ? -1 : t.indexOf('\n  }\n', dV);
+      const blocV = dV >= 0 && finV > dV ? t.slice(dV, finV) : '';
+      const iAddV = blocV.indexOf("'AddItem'");
+      const okV = iAddV > 0 && blocV.indexOf("if (b.confirme !== true) return") >= 0 && blocV.indexOf("if (b.confirme !== true) return") < blocV.indexOf("'VerifyAddItem'") && blocV.indexOf("'VerifyAddItem'") < blocV.indexOf('d.terminer(') && blocV.indexOf('d.terminer(') < iAddV;
+      while ((m = APPEL.exec(t))) if (!(d >= 0 && m.index > d && m.index < fin) && !(okA && m.index > dA && m.index < finA) && !(dP >= 0 && m[0] === "'AddItem'" && m.index > dP && m.index < finP) && !(okV && m[0] === "'AddItem'" && m.index > dV && m.index < finV)) fautifs.push(`${path.basename(f)}:${t.slice(0, m.index).split('\n').length} ${m[0]}`);
     }
     try {
       const { appelTrading } = await import(require('url').pathToFileURL(path.join(RACINE, 'api', '_lib', 'ebay-parametres.js')).href);
