@@ -176,7 +176,7 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
     // (élastique seulement au-delà) ; lâché, le ressort le ramène DANS l'étiquette — jamais posé dehors.
     const souple = cadre ? (() => { const x = Math.min(cadre.x, b.x), y = Math.min(cadre.y, b.y); return { x, y, w: Math.max(cadre.x + cadre.w, b.x + b.w) - x, h: Math.max(cadre.y + cadre.h, b.y + b.h) - y }; })() : null;
     geste.current = { quoi, type: taille ? 'taille' : 'glisse', x0: e.clientX, y0: e.clientY, avant: { ...b }, com: { ...b }, gauche, dessus, cadre, souple,
-      cibles: ciblesAimant(p, cadre, origine), wMin: largeurMini(b, p.format === 'thermique'), raf: 0, vis: null, garde: null };
+      cibles: ciblesAimant(p, cadrePermis(p, null) || cadre, origine), wMin: largeurMini(b, p.format === 'thermique'), raf: 0, vis: null, garde: null };
     finirMolette(true);
     lever(quoi, b);
     setActif(quoi);
@@ -193,8 +193,9 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
     // Le centre lâché SUR une zone interdite : refusé, même si l'aimant l'en a tiré (un bord qui déborde, lui, s'aimante).
     const cx = brut ? brut.x + brut.w / 2 : 0, cy = brut ? brut.y + brut.h / 2 : 0;
     const surCentre = brut ? zonesDe(quoi).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h) : null;
-    // Tiré dehors puis ramené par le bord sur un code : la place libre la plus proche dans l'étiquette (jamais dehors).
-    if (brut && !surCentre && surInterdit(b, quoi) && (Math.abs(b.x - brut.x) > 0.5 || Math.abs(b.y - brut.y) > 0.5)) {
+    // Un bord qui déborde sur un code (le centre, lui, n'y est pas), ou ramené par le bord dessus : la place libre la plus
+    // proche du cadre (jamais dehors). Le centre SUR un code : refusé, il revient.
+    if (brut && !surCentre && surInterdit(b, quoi)) {
       const libre = placeLibre(b, cadrePermis(p, p.place || avant), zonesDe(quoi), chevauche);
       if (libre) b = libre;
     }

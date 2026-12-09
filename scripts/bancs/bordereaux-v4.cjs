@@ -439,7 +439,7 @@ async function scenarioG(b, vue) {
       dit(m5.refus && m5.indice === 'qr', `${nom} : G3 au-dessus du QR : refusé pendant le geste, l'indice le dit`, `refus=${m5.refus} indice=${m5.indice}`);
       await shot(pg, `${vue}-refus-qr`);
       await D.haut();
-      await pg.waitForTimeout(900);
+      await attendre(pg, (n) => { const e = document.querySelector(n); return e && !e.classList.contains('is-refus'); }, N, 5000);
       const m6 = await lire();
       dit(Math.abs(m6.x - a1.x) < 0.6 && Math.abs(m6.y - a1.y) < 0.6 && !m6.refus, `${nom} : G3 lâché sur le QR : il revient à sa place`, `${m6.x},${m6.y} ← ${a1.x},${a1.y}`);
     } else dit(false, `${nom} : G3 la zone du QR est dessinée`);
