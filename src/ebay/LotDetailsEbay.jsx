@@ -77,18 +77,21 @@ export function PlancherLotEbay({ C, articles, prixC }) {
 // ── BOÎTE, ACCESSOIRES ET DÉFAUTS d'UN article (par son N°) ──
 export function DetailsArticleEbay({ C, article, details, onChange, Photo, titre }) {
   const d = detailsPropres(details);
-  const [brouillons, setBrouillons] = React.useState(() => d.defauts.map((x) => ({ ...x })));
+  // Chaque ligne en cours porte une clé locale (`_k`, jamais rangée) : React suit la ligne, pas sa place.
+  const numero = React.useRef(0);
+  const avecCle = (l) => l.map((x) => ({ ...x, _k: ++numero.current }));
+  const [brouillons, setBrouillons] = React.useState(() => avecCle(d.defauts));
   const [choixPhoto, setChoixPhoto] = React.useState(-1);
   // Le registre a changé ailleurs (un autre article choisi) : on repart de ce qui est rangé.
   const cle = article ? String(article.num) : '';
-  React.useEffect(() => { setBrouillons(detailsPropres(details).defauts.map((x) => ({ ...x }))); setChoixPhoto(-1); }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { setBrouillons(avecCle(detailsPropres(details).defauts)); setChoixPhoto(-1); }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!article) return null;
   const photos = (Array.isArray(article.photos) ? article.photos : []).filter((u) => /^https?:\/\//.test(String(u || '')));
-  const ranger = (acc, defauts) => onChange({ acc, defauts });
+  const ranger = (acc, defauts) => onChange({ acc, defauts: defauts.map((x) => ({ texte: x.texte, photo: x.photo })) });
   const basculer = (k) => { const acc = { ...d.acc }; if (acc[k]) delete acc[k]; else acc[k] = true; ranger(acc, brouillons); };
   const changerDefaut = (i, champ, v) => { const l = brouillons.map((x, j) => (j === i ? { ...x, [champ]: v } : x)); setBrouillons(l); if (champ === 'photo') ranger(d.acc, l); };
   const finirTexte = () => ranger(d.acc, brouillons);
-  const ajouter = () => { if (brouillons.length >= DEFAUTS_MAX) return; setBrouillons([...brouillons, { texte: '', photo: '' }]); };
+  const ajouter = () => { if (brouillons.length >= DEFAUTS_MAX) return; setBrouillons([...brouillons, { texte: '', photo: '', _k: ++numero.current }]); };
   const retirer = (i) => { const l = brouillons.filter((_, j) => j !== i); setBrouillons(l); setChoixPhoto(-1); ranger(d.acc, l); };
   return (
     <div data-ebay-details={article.num} style={{ display: 'grid', gap: 12 }}>
@@ -109,7 +112,7 @@ export function DetailsArticleEbay({ C, article, details, onChange, Photo, titre
         <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{tr('ebld.def.titre')}</div>
         {brouillons.length === 0 ? <div data-ebay-defauts="0" style={ligne(C)}>{tr('ebld.def.aucun')}</div> : null}
         {brouillons.map((x, i) => (
-          <div key={i} data-ebay-defaut={i} style={{ display: 'grid', gap: 6, border: `1px solid ${C.border}`, borderRadius: 12, padding: 10, background: C.card }}>
+          <div key={x._k} data-ebay-defaut={i} style={{ display: 'grid', gap: 6, border: `1px solid ${C.border}`, borderRadius: 12, padding: 10, background: C.card }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input value={x.texte} maxLength={DEFAUT_TEXTE_MAX} onChange={(e) => changerDefaut(i, 'texte', e.target.value)} onBlur={finirTexte}
                 aria-label={tr('ebld.def.champ')} placeholder={tr('ebld.def.exemple')} data-ebay-defaut-texte={i}
