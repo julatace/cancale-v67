@@ -353,6 +353,16 @@ async function jouerGlisse(pg, onglet) {
   if (onglet === 'ventes') { const ouverte = await pg.evaluate(() => { const d = document.querySelector('[data-vn-detail]'); return d ? d.getAttribute('data-vn-detail') : ''; }); if (ouverte) pb.push('le glissement a ouvert la fiche ' + ouverte); }
   return pb;
 }
+// (9 déc., V15) Achats « À retirer » : trois colis INVENTÉS arrivés au point (la forme des e-mails de suivi rangés, comme
+// retrait-autre-ville.cjs) — sans eux la base du banc n'a rien à retirer et le geste « Retiré » ne peut pas être joué.
+function avecRetraits(b) {
+  const t0 = Date.now(), iso = (j) => new Date(t0 - j * 86400000).toISOString(), jour = (j) => new Date(t0 + j * 86400000).toISOString().slice(0, 10);
+  const track = (suivi, lieu, code) => ({ id: `email_track_mondialrelay_${suivi}`, data: { type: 'suivi', carrier: 'mondialrelay', suivi, status: 'available', statusLabel: 'Arrivé au point de retrait',
+    subject: `Votre colis ${suivi} est disponible`, receivedAt: iso(0.3), emailAt: iso(0.3), arriveLe: iso(0.3), code, lieu, limite: jour(4), consigne: false, account: '' } });
+  b.rows.push(track('90000101', 'TABAC CENTRAL, 8 Rue de la Gare, 56000 Vannes', '481516'), track('90000102', 'TABAC CENTRAL, 8 Rue de la Gare, 56000 Vannes', '234201'),
+    track('90000103', 'POINT PRESSE, 3 Rue Haute, 56000 Vannes', '771903'));
+  return b;
+}
 async function allerRetirer(pg) {
   // Achats · « À retirer » : la tuile qui porte cette vue (par l'attribut, jamais le libellé)
   await pg.waitForSelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]', { timeout: 8000 }).catch(() => {});   // l'écran posé (machine lente)
@@ -374,7 +384,7 @@ async function allerRetirer(pg) {
         if (onglet === 'retirer' && !tel) continue;
         // un contexte NEUF par écran : rien en cache, la lecture tenue est la première
         const contexte = tel ? { userAgent: IPHONE.userAgent, deviceScaleFactor: SHOTS ? 3 : 2 } : null;
-        const o = await P.ouvrir(nav, { W, sombre, b: P.base(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: tel ? 2 : 1, contexte,
+        const o = await P.ouvrir(nav, { W, sombre, b: (onglet === 'achats' || onglet === 'retirer') ? avecRetraits(P.base()) : P.base(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: tel ? 2 : 1, contexte,
           ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });   // le design de l'app (sans lui, _garde-reseau sert le DOM d'avant) ; l'aide « VRM sur ton écran d'accueil » déjà vue
         if (!estWebkit && tel) { try { const s = await o.ctx.newCDPSession(o.pg); await s.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: HAUT, bottom: BAS, left: 0, right: 0 } }); } catch (e) { console.log('ℹ️ zone du haut non émulée : ' + e.message); } }
         await o.pg.addInitScript(sonde);
