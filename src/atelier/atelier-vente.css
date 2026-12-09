@@ -56,19 +56,19 @@
   .atv-grande img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .atv-grande-basse { aspect-ratio: 4 / 3; margin-bottom: 18px; }
   .atv-grande-vide { color: var(--n-encre-3); }
-  .atv-bande { display: flex; gap: 8px; overflow-x: auto; padding: 12px 2px 8px; scrollbar-width: none; touch-action: pan-x; }
+  .atv-bande { display: flex; gap: 8px; overflow-x: auto; padding: 14px 14px 8px 2px; scrollbar-width: none; touch-action: pan-x; }
   .atv-bande::-webkit-scrollbar { display: none; }
   .atv-bande-place { position: relative; flex: none; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
   .atv-bande-place.is-tiree { z-index: 2; transition: none; }
-  .atv-bande-photo { width: 60px; height: 60px; border-radius: 14px; border: 0; padding: 0; overflow: hidden; background: var(--n-carte); cursor: grab; position: relative; touch-action: none; display: block; }
+  .atv-bande-photo { width: 64px; height: 64px; border-radius: 14px; border: 0; padding: 0; overflow: hidden; background: var(--n-carte); cursor: grab; position: relative; touch-action: none; display: block; }
   .atv-bande-photo img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
   .atv-bande-photo.is-choisie { box-shadow: 0 0 0 2px var(--n-encre); }
   .atv-couv { position: absolute; left: 0; right: 0; bottom: 0; font-size: 8.5px; font-weight: 600; text-align: center; padding: 2px 0 3px; background: color-mix(in srgb, var(--n-fond) 70%, transparent); color: var(--n-encre); }
   .atv-coche { position: absolute; right: 4px; bottom: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--n-encre); color: var(--n-fond); display: grid; place-items: center; }
-  .atv-bande-x { position: absolute; top: -10px; right: -10px; width: 30px; height: 30px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; cursor: pointer; color: var(--n-encre); }
-  .atv-bande-x::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--n-fond); }
+  .atv-bande-x { position: absolute; top: -13px; right: -13px; width: 44px; height: 44px; z-index: 1; border: 0; background: transparent; padding: 0; display: grid; place-items: center; cursor: pointer; color: var(--n-encre); }
+  .atv-bande-x::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--n-fond); }
   .atv-bande-x > * { position: relative; }
-  .atv-bande-plus { width: 60px; height: 60px; flex: none; border-radius: 14px; border: 1px solid var(--n-bord); background: transparent; color: var(--n-encre-2); display: grid; place-items: center; cursor: pointer; }
+  .atv-bande-plus { width: 64px; height: 64px; flex: none; border-radius: 14px; border: 1px solid var(--n-bord); background: transparent; color: var(--n-encre-2); display: grid; place-items: center; cursor: pointer; }
 
   .atv-depot { position: relative; height: min(56vh, 460px); border-radius: 26px; border: 1.5px dashed var(--n-bord); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; text-align: center; }
   .atv-depot b { font-size: 22px; font-weight: 700; }
@@ -124,11 +124,8 @@
   .atv-badge { font-size: 11.5px; color: var(--n-encre-2); background: var(--n-carte-2); border-radius: 7px; padding: 3px 7px; }
   .atv-puces { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .atv-puces::-webkit-scrollbar { display: none; }
-  .atv-puce { flex: none; min-height: 44px; border: 0; background: transparent; color: var(--n-encre); font: 500 13px/1 var(--n-police); padding: 0 2px; cursor: pointer; position: relative; display: grid; place-items: center; }
-  .atv-puce::before { content: ""; position: absolute; inset: 8px 0; border-radius: 14px; background: var(--n-carte-2); z-index: 0; }
-  .atv-puce { padding: 0 12px; }
-  .atv-puce { isolation: isolate; }
-  .atv-puce::before { z-index: -1; }
+  .atv-puce { flex: none; min-height: 44px; min-width: 44px; border: 0; background: transparent; color: var(--n-encre); font: 500 13px/1 var(--n-police); padding: 0 12px; cursor: pointer; position: relative; display: grid; place-items: center; isolation: isolate; }
+  .atv-puce::before { content: ""; position: absolute; inset: 8px 0; border-radius: 14px; background: var(--n-carte-2); z-index: -1; }
   .atv-puce.is-statique { min-height: 36px; }
   .atv-mini-bande { display: flex; gap: 6px; margin-bottom: 14px; }
   .atv-mini-bande .atv-vig { width: 32px; height: 32px; border-radius: 8px; }
@@ -154,7 +151,8 @@
   .atv-paquet-tete b { font-size: 16px; font-weight: 600; }
   .atv-paquet-nb { margin-left: auto; font-size: 13px; color: var(--n-encre-2); white-space: nowrap; }
   .atv-paquet-pourquoi { font-size: 13px; color: var(--n-encre-2); margin: 6px 0 0; }
-  .atv-paquet-photos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .atv-paquet-photos { display: flex; flex-wrap: nowrap; gap: 6px; margin-top: 12px; }
+  [data-atv-ordi="1"] .atv-paquet-photos { flex-wrap: wrap; }
   .atv-vig { width: 44px; height: 44px; border-radius: 11px; overflow: hidden; background: var(--n-carte-2); display: grid; place-items: center; flex: none; position: relative; }
   .atv-vig img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .atv-vig-bouton { border: 0; padding: 0; cursor: pointer; }

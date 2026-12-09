@@ -572,8 +572,8 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
     const revoir = paquets.filter(aRevoir), prets = paquets.filter((p) => !aRevoir(p));
     const numero = new Map(); { let k = 0; const ordre = paquets.slice().sort((a, b) => photos.findIndex((p) => p.cle === a.photos[0]) - photos.findIndex((p) => p.cle === b.photos[0])); for (const p of ordre) numero.set(p.id, ++k); }
     const src = (k) => { const p = photos.find((x) => x.cle === k); return p ? (p.img || p.apercu) : ''; };
-    const maxVig = ordinateur ? 99 : 6;
     const carte = (p) => {
+      const maxVig = ordinateur ? 99 : p.photos.length > 6 ? 5 : 6;   // une seule rangée à 390 px : 5 + « +N »
       const nom = tr('atv.article', { n: numero.get(p.id) });
       const autre = p.semblableA ? numero.get(p.semblableA) : null;
       return (
