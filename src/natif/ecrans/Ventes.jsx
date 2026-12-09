@@ -37,7 +37,8 @@ import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, us
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../../filtrePlateforme.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { BoutonBlanc, Lab, useGlisseAction, titreTaille, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
-import '../v4-argent.css';   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
+import '../v4-argent.css';
+import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
 
 const joint = (...x) => x.filter(Boolean).join(' · ');
 // La photo d'une rangée : la <PhotoVinted> de l'app quand elle est passée (sans référent, relais de l'extension quand l'adresse
@@ -354,7 +355,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
       </div>
       <ListeGroupee className="n-vn-v4-carte" attrs={{ 'data-vn-detail-tete': r.cle }}>
         <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)}
-          sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span> : null}<span className="n-v3-sous-texte">{joint(site, r.compte)}</span></span>}/>
+          sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span> : null}{r.compte ? <CompteV4 compte={{ uid: String(r.compteCle || '').split(':')[1] || '', login: r.compte, site: r.site || 'vinted' }} taille={22}/> : <span className="n-v3-sous-texte">{site}</span>}</span>}/>
       </ListeGroupee>
       <div className="n-v4-col n-vn-v4-heros">
         <GrandChiffre libelle={quand ? tr('v4v.vendueLe', { date: quand }) : tr('v4v.vendue')} valeur={prixTxt || null} unite="€"

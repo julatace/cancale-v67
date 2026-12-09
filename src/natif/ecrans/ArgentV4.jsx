@@ -13,6 +13,7 @@ import { GrandChiffre, BoutonBlanc, DuoCases, Lab, ListeChiffres } from '../v4.j
 import { ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';
 import { cx } from '../outils.js';
 import '../v4-argent.css';
+import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo
 
 // ── LA VUE D'ARGENT (Mois · Année) : partagée entre l'écran Mois (src/natif/ecrans/ArgentMois.jsx) et les pilules de Déclarer
 // (une autre partie de l'écran), pour qu'« Année » touché sur Déclarer ouvre l'année. Une variable de module + un événement :
@@ -62,7 +63,7 @@ export function AnneeV4({ A, montant }) {
   const lettre = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'narrow' }).toLocaleLowerCase(loc); } catch (_) { return ''; } };
   const lu = !!(A && A.lu);
   const R = A ? A.repartition : null;
-  const eur = (x, signe = '', auMoins = false) => (x == null || !Number.isFinite(Number(x)) ? null : (auMoins ? '≥ ' : '') + signe + montant(Math.abs(Number(x))));
+  const eur = (x, signe = '', auMoins = false) => (x == null || !Number.isFinite(Number(x)) ? null : (auMoins ? '≥ ' : '') + (Math.abs(Number(x)) >= 0.005 ? signe : '') + montant(Math.abs(Number(x))));   // « 0 € », jamais « −0 € »
   const B = A && A.benefice != null && Number.isFinite(Number(A.benefice)) ? Number(A.benefice) : null;
   const lignes = [
     { cle: 'ventes', libelle: tr('v4.r.ventes'), valeur: R ? eur(R.ca) : null },
@@ -75,11 +76,11 @@ export function AnneeV4({ A, montant }) {
   const ecart = E ? { texte: E.texte, suite: E.suite, bon: E.bon } : null;
   return (
     <div className="n-v4-col" data-arg-v4-annee="">
-      <GrandChiffre libelle={tr('v4.recuAnnee', { annee: A ? A.annee : new Date().getFullYear() })}
+      <GrandChiffre libelle={tr('v4.recuAnnee', { annee: String(A ? A.annee : new Date().getFullYear()) })}
         valeur={!lu ? undefined : A.recu == null ? null : (A.partiel ? '≥ ' : '') + nb(A.recu)} unite="€"
         sous={B != null ? tr('v4.benefice', { m: (B < 0 ? '−' : '') + montant(Math.abs(B)) }) : ''} ecart={ecart}
         attrs={{ 'data-arg-panneau': 'annee', 'data-arg-recu-annee': cents(A && A.recu), 'data-arg-partiel': A && A.partiel ? '1' : undefined, 'data-arg-vs': E ? String(E.pct) : '', 'data-arg-vs-raison': A && A.vs ? A.vs.raison || '' : 'absent' }}/>
-      <BarresAnnee libelle={tr('v4a.mois12', { annee: A ? A.annee : '' })} mois={(A ? A.mois : []).map((m) => ({ ...m, libelle: lettre(m.cle) }))}/>
+      <BarresAnnee libelle={tr('v4a.mois12', { annee: A ? String(A.annee) : '' })} mois={(A ? A.mois : []).map((m) => ({ ...m, libelle: lettre(m.cle) }))}/>
       <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': 'annee' }}/>
     </div>
   );
@@ -179,7 +180,7 @@ export function StatsV4({ S }) {
             : rapides.slice(0, 2).map((g) => <LigneListe key={g.k} titre={g.titre} valeur={jours(g.mediane)} fin="chevron" onClick={S.parModele || null} attrs={{ 'data-sv-v4-rapide': g.k }}/>)}
       </ListeGroupee>
       <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-sv-v4-pages': '' }}>
-        <LigneListe titre={tr('v4a.st.parCompte')} valeur={S && S.compte ? S.compte : null} fin="chevron" onClick={S ? S.parCompte : null} attrs={{ 'data-sv-v4-page': 'comptes' }}/>
+        <LigneListe titre={tr('v4a.st.parCompte')} valeur={S && S.compteV4 ? <CompteV4 compte={S.compteV4} taille={22}/> : S && S.compte ? S.compte : null} fin="chevron" onClick={S ? S.parCompte : null} attrs={{ 'data-sv-v4-page': 'comptes' }}/>
         {S && S.prix ? <LigneListe titre={tr('v4a.st.prix')} fin="chevron" onClick={S.prix} attrs={{ 'data-sv-v4-page': 'prix' }}/> : null}
         <LigneListe titre={tr('stats.boostRentable')} fin="chevron" onClick={S ? S.boost : null} attrs={{ 'data-sv-v4-page': 'boost' }}/>
         {S && S.semaine ? <LigneListe titre={tr('v4a.st.semaine')} fin="chevron" onClick={S.semaine} attrs={{ 'data-sv-v4-page': 'semaine', 'data-ouvre-ma-semaine': '' }}/> : null}
