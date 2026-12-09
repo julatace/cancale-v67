@@ -36,7 +36,7 @@ import { nombreAChercher, allerChercher } from '../../allerChercher.js';   // (4
 import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../../filtrePlateforme.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
-import { BoutonBlanc, Lab, useGlisseAction } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
+import { BoutonBlanc, Lab, useGlisseAction, titreTaille } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
 
 const joint = (...x) => x.filter(Boolean).join(' · ');
 // La photo d'une rangée : la <PhotoVinted> de l'app quand elle est passée (sans référent, relais de l'extension quand l'adresse
@@ -89,10 +89,7 @@ const echeanceCourte = (e) => (!e ? '' : e.code !== 'date' ? e.texte : e.sorte =
 // l'achat se fait au balayage (seulement quand il manque), dans la fiche et dans le tableau de l'ordinateur.
 // (9 déc., maquette v4 06) « Modèle · taille » : la taille LUE (r.taille) sortie du titre (« … taille 40 ») et posée après « · ».
 // Sans taille lue, le titre tel quel (rien de deviné).
-const titreV4 = (r) => { const t = r && r.taille != null ? String(r.taille).trim() : ''; const ti = String((r && r.titre) || '');
-  if (!t) return ti; const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const base = ti.replace(new RegExp('\\s*[-,·]?\\s*(?:taille|pointure|size|eu|t)\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
-  return (base || ti) + ' · ' + t; };
+const titreV4 = (r) => titreTaille(r && r.titre, r && r.taille);   // (9 déc.) « Modèle · taille », la pièce partagée (src/natif/v4.jsx)
 const tailleSeule = (r) => morceauxMarqueTaille({ titre: r.titre, taille: r.taille }, (t) => tr('vv.taille', { t }))[0] || '';
 const transporteurDe = (r) => (r && r.transporteurCle ? { cle: r.transporteurCle, nom: r.transporteur || '', logo: logoTr(r, 18) } : null);
 const prixRangee = (r) => (r.prix ? <span className="n-vr-prix" data-vt-prix="">{r.prix}</span> : null);
