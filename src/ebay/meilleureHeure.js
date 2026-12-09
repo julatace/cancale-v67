@@ -18,6 +18,7 @@
 // Rien n'est écrit, rien n'est appelé. La programmation reste SON choix (éteinte par défaut).
 // ════════════════════════════════════════════════════════════════════════════
 
+import { jourDecale } from '../dateParis.js';
 export const VENTES_MIN = 20;
 export const PROG_MIN_MS = 20 * 60 * 1000;
 const PARIS = 'Europe/Paris';
@@ -82,7 +83,7 @@ function parisVersUtc(date, heure) {
   for (const dec of [1, 2]) { const t = base - dec * 3600000; const p = heureJourParis(t); if (p && p.date === date && p.heure === heure && p.minute === 0) return t; }
   return null;
 }
-const jourSuivant = (date) => { const [y, mo, d] = date.split('-').map(Number); const t = new Date(Date.UTC(y, mo - 1, d + 1)); return t.toISOString().slice(0, 10); };
+const jourSuivant = (date) => jourDecale(date, 1);   // la règle unique des jours (src/dateParis.js)
 
 export function prochaineMeilleureHeure(analyse, maintenant = Date.now()) {
   if (!analyse || !analyse.assez || !analyse.meilleureHeure) return null;
