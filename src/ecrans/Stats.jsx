@@ -2260,7 +2260,9 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     const rapides4 = C4 ? (C4.classes || []).map((g) => ({ k: String(g.k), titre: String(g.k), mediane: g.mediane })) : lignes === undefined || extras === undefined ? undefined : null;
     const nomC = (k) => { const c = Array.isArray(comptes) ? comptes.find((x) => x.k === k) : null; return c ? c.nom : ''; };
     const compte = meilleurCompte ? nomC(meilleurCompte) : Array.isArray(comptes) && comptes.length === 1 ? comptes[0].nom : '';
-    return <StatsV4 S={{ ...v4, delai, marge, rapides: rapides4, compte }}/>;
+    const kC = meilleurCompte || (Array.isArray(comptes) && comptes.length === 1 ? comptes[0].k : '');
+    const compteV4 = compte ? { uid: /^\d{1,20}$/.test(String(kC || '')) ? String(kC) : '', login: compte, site: 'vinted' } : null;   // (9 déc.) photo ronde + pseudo (CompteV4)
+    return <StatsV4 S={{ ...v4, delai, marge, rapides: rapides4, compte, compteV4 }}/>;
   }
   return (
     <div className="vrm-stats-vitrine" data-sv-periode={b.type} data-sv-de={b.de} data-sv-a={b.a}>

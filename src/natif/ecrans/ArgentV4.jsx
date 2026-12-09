@@ -13,6 +13,7 @@ import { GrandChiffre, BoutonBlanc, DuoCases, Lab, ListeChiffres } from '../v4.j
 import { ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';
 import { cx } from '../outils.js';
 import '../v4-argent.css';
+import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo
 
 // ── LA VUE D'ARGENT (Mois · Année) : partagée entre l'écran Mois (src/natif/ecrans/ArgentMois.jsx) et les pilules de Déclarer
 // (une autre partie de l'écran), pour qu'« Année » touché sur Déclarer ouvre l'année. Une variable de module + un événement :
@@ -179,7 +180,7 @@ export function StatsV4({ S }) {
             : rapides.slice(0, 2).map((g) => <LigneListe key={g.k} titre={g.titre} valeur={jours(g.mediane)} fin="chevron" onClick={S.parModele || null} attrs={{ 'data-sv-v4-rapide': g.k }}/>)}
       </ListeGroupee>
       <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-sv-v4-pages': '' }}>
-        <LigneListe titre={tr('v4a.st.parCompte')} valeur={S && S.compte ? S.compte : null} fin="chevron" onClick={S ? S.parCompte : null} attrs={{ 'data-sv-v4-page': 'comptes' }}/>
+        <LigneListe titre={tr('v4a.st.parCompte')} valeur={S && S.compteV4 ? <CompteV4 compte={S.compteV4} taille={22}/> : S && S.compte ? S.compte : null} fin="chevron" onClick={S ? S.parCompte : null} attrs={{ 'data-sv-v4-page': 'comptes' }}/>
         {S && S.prix ? <LigneListe titre={tr('v4a.st.prix')} fin="chevron" onClick={S.prix} attrs={{ 'data-sv-v4-page': 'prix' }}/> : null}
         <LigneListe titre={tr('stats.boostRentable')} fin="chevron" onClick={S ? S.boost : null} attrs={{ 'data-sv-v4-page': 'boost' }}/>
         {S && S.semaine ? <LigneListe titre={tr('v4a.st.semaine')} fin="chevron" onClick={S.semaine} attrs={{ 'data-sv-v4-page': 'semaine', 'data-ouvre-ma-semaine': '' }}/> : null}
