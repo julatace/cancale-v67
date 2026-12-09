@@ -21,6 +21,11 @@
   :root:root body .n-v4a-liste .n-v3-ligne-ic { width: 36px !important; height: 36px !important; flex: none !important; display: grid !important; place-items: center !important; border-radius: 10px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
   :root:root body .n-v4a-liste .n-v3-ligne { display: flex !important; align-items: center !important; }
   :root:root body .n-v4a-liste .n-v3-ligne > .n-v3-ligne-corps { flex: 1 1 auto !important; min-width: 0 !important; }
+  /* Mois · la ligne Bénéfice quand des prix d'achat manquent : la porte de la saisie (« — · 3 prix manquants »), sur une ligne. */
+  :root:root body .n-v4-r[data-v2-porte="prix"] { cursor: pointer !important; gap: 12px !important; }
+  :root:root body .n-v4-r[data-v2-porte="prix"] > span { flex: none !important; }
+  :root:root body .n-v4-r[data-v2-porte="prix"] > b { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; text-align: right !important; }
+  :root:root body .n-v4a-porte-prix i { font-style: normal !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; }
   :root:root body .n-v4a-coche { display: inline-grid !important; place-items: center !important; width: 28px !important; height: 28px !important; margin-left: 10px !important; color: var(--n-v3-encre) !important; flex: none !important; }
 
   /* Les squelettes des listes : la taille du texte qu'ils attendent. */
