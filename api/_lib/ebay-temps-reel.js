@@ -339,7 +339,7 @@ export function creerAbonnementDirect({ jeton, tradingCall, identiteEbay, lireDo
     const ab = d && d.abonnements && d.abonnements[ref] ? d.abonnements[ref] : null;
     return rep(200, { ok: true, pret: !!cles(), actif: prefs ? tousActifs(prefs) : null, partiel: prefs ? (!tousActifs(prefs) && !aucunActif(prefs)) : null,
       depuis: ab && ab.actif ? Number(ab.at) || null : null, recuLe: Number(d && d.recuLe) || null,
-      derniers: (Array.isArray(d && d.derniers) ? d.derniers : []).filter((e) => e && e.ref === ref).slice(0, 10).map((e) => ({ sorte: e.sorte, id: String(e.id || ''), titre: e.titre || '', eur: e.eur != null ? e.eur : null, at: e.at, ...(e.retrait && typeof e.retrait === 'object' ? { retrait: { masquer: Number(e.retrait.masquer) || 0, retirer: Number(e.retrait.retirer) || 0 } } : {}) })) });
+      derniers: (Array.isArray(d && d.derniers) ? d.derniers : []).filter((e) => e && e.ref === ref).slice(0, 10).map((e) => ({ sorte: e.sorte, id: String(e.id || ''), titre: e.titre || '', eur: e.eur != null ? e.eur : null, at: e.at, ...(e.retrait && typeof e.retrait === 'object' ? { retrait: { masquer: Number(e.retrait.masquer) || 0, retirer: Number(e.retrait.retirer) || 0, ...(e.retrait.rien ? { rien: String(e.retrait.rien).slice(0, 30) } : {}) } } : {}) })) });
   }
   // ÉCRITURE : SON clic (`confirme:true`), activer ou couper. Relu après : « fait » seulement si eBay le montre.
   async function regler(b, ctx) {
