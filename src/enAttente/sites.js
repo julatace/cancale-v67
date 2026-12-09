@@ -8,7 +8,7 @@ import { descriptionAvecReference } from '../enAttente.js';
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const str = (v) => String(v == null ? '' : v).trim();
 
-// Rend { leboncoin: { ids: Set, titres } | null, vestiaire: { ids: Set, titres } | null, ebay: Set(cleN) | null,
+// Rend { leboncoin: { ids: Set, titres } | null, vestiaire: { ids: Set, titres } | null, ebay: Set(cleN) | null, ebayIds: Set(itemId) | null,
 //        empreintes: { leboncoin: {…} | null, vestiaire: {…} | null }, marques: { leboncoin: { [adId]: N° } | null, vestiaire: … } }.
 export async function lireSitesArticle(M) {
   if (M && typeof M.lireSitesEA === 'function') return M.lireSitesEA();
@@ -41,7 +41,7 @@ export async function lireSitesArticle(M) {
       return { ids, titres };
     } catch (_) { return null; }
   })();
-  const eb = (async () => { try { const e = await M.lireEbayEnLigne(); return e && e.nums instanceof Set ? e.nums : null; } catch (_) { return null; } })();
+  const eb = (async () => { try { const e = await M.lireEbayEnLigne(); return e && e.nums instanceof Set ? e : null; } catch (_) { return null; } })();
   // Les empreintes des photos des annonces Leboncoin / Vestiaire (écrites par l'extension, 5.384) : la PROPOSITION seulement.
   const emp = (async () => {
     try {
@@ -54,16 +54,19 @@ export async function lireSitesArticle(M) {
   // (30 nov., marque-lue) Les marques invisibles LUES par l'extension (5.469.0) sur SES photos Leboncoin / Vestiaire : une identité.
   const mq = (async () => {
     try {
-      const r = await M.lireBaseRelue(`${M.SUPABASE_URL}/rest/v1/app_data?id=in.(photo_marque_lbc,photo_marque_vc)&select=id,m:data->payload->marques`);
+      // (9 déc., filigrane-v2, extension 5.584 `marquev2`) eBay aussi : `photo_marque_ebay`.
+      const r = await M.lireBaseRelue(`${M.SUPABASE_URL}/rest/v1/app_data?id=in.(photo_marque_lbc,photo_marque_vc,photo_marque_ebay)&select=id,m:data->payload->marques`);
       const { marquesSitesDe } = await import('./marquesLues.js');
       return marquesSitesDe(Array.isArray(r) ? r : null);
-    } catch (_) { return { leboncoin: null, vestiaire: null }; }
+    } catch (_) { return { leboncoin: null, vestiaire: null, ebay: null }; }
   })();
-  const [leboncoin, vestiaire, ebay, empreintes, marques] = await Promise.all([lbc, vc, eb, emp, mq]);
+  const [leboncoin, vestiaire, ebayLu, empreintes, marques] = await Promise.all([lbc, vc, eb, emp, mq]);
+  const ebay = ebayLu ? ebayLu.nums : null;
+  const ebayIds = ebayLu && ebayLu.ids instanceof Set ? { ids: ebayLu.ids } : null;
   // Une empreinte d'annonce qui n'est pas (ou plus) dans SES annonces lues n'est jamais proposée.
   const garder = (e, l) => (e && l ? Object.fromEntries(Object.entries(e).filter(([id]) => l.ids.has(String(id)))) : null);
-  return { leboncoin, vestiaire, ebay, empreintes: { leboncoin: garder(empreintes.leboncoin, leboncoin), vestiaire: garder(empreintes.vestiaire, vestiaire) },
-    marques: { leboncoin: garder(marques.leboncoin, leboncoin), vestiaire: garder(marques.vestiaire, vestiaire) } };
+  return { leboncoin, vestiaire, ebay, ebayIds: ebayIds ? ebayIds.ids : null, empreintes: { leboncoin: garder(empreintes.leboncoin, leboncoin), vestiaire: garder(empreintes.vestiaire, vestiaire) },
+    marques: { leboncoin: garder(marques.leboncoin, leboncoin), vestiaire: garder(marques.vestiaire, vestiaire), ebay: garder(marques.ebay, ebayIds) } };
 }
 
 // ── LE BROUILLON eBAY D'UN ARTICLE EN ATTENTE ─────────────────────────────────────────────────────────────────────
