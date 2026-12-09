@@ -214,7 +214,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               <span className="n-ar-titre">{a.titre ? titreTaille(a.titre, a.taille) : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
                 {a.numero ? (a.doublon ? <Plaque numero={a.numero} doublon/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
-                <span className="n-ar-v4-lieu">{grise && selection.raison ? selection.raison : trace ? texteTrace(trace)
+                <span className="n-ar-v4-lieu" data-ad-raison={grise && selection.raison ? '' : undefined}>{grise && selection.raison ? selection.raison : trace ? texteTrace(trace)
                   : [a.sites.map((x) => nomSite(x)).join(' + '), a.depuis != null ? (Date.now() - a.depuis < 864e5 ? tr('inv.age.jour') : depuisTexte(a.depuis)) : ''].filter(Boolean).join(' · ')}</span>
               </span>
             </span>

@@ -193,6 +193,9 @@ const segment = async (pg, tel, e) => { for (let k = 0; k < 2; k++) { await gest
   if (await pg.waitForFunction((e) => !!document.querySelector(`[data-eg-ecran][data-eg-etat="${e}"]`), e, { timeout: 3000 }).then(() => true).catch(() => false)) break; } await pg.waitForTimeout(600); };
 // Le mode « sélection » d'une action (téléphone) : « ⋯ » puis l'action ; ses cases se cochent au toucher de la rangée.
 const modeAction = async (pg, k) => {
+  // (9 déc., v4 — maquette 04) Au téléphone, « Actions » vit dans la feuille du « ⋯ » de la tête (« Sélectionner ») : on l'ouvre
+  // d'abord. Le chemin change, rien de ce qui est jugé ensuite ne change.
+  if (!(await pg.locator('[data-eg-actions]:visible').count()) && await pg.locator('[data-v4-rond="menu"]:visible').count()) await geste(pg, true, '[data-v4-rond="menu"]');
   await pg.locator('[data-eg-actions]:visible').first().waitFor({ timeout: 15000 }).catch(() => {});
   await geste(pg, true, '[data-eg-actions]');
   // (1er déc., lot debutant-1) le menu rangé : un geste rare est sous « Avancé ».
