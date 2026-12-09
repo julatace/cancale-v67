@@ -124,7 +124,10 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const uidVinted = (choix && choix.vinted) || '';
   React.useEffect(() => { if (!A || vue !== 'publication') return undefined; let vivant = true;
     const lire = () => lireVus(M, uidVinted).then((x) => { if (vivant) setVus(x || {}); }, () => {});
-    lire(); const i = setInterval(lire, 20000); return () => { vivant = false; clearInterval(i); }; }, [A, vue, uidVinted]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Relue toutes les 20 s, et quand l'extension dit qu'une tâche a bougé (l'annonce vient peut-être d'être lue).
+    const e = (ev) => { const x = ev && ev.detail; if (x && (x.quoi === 'aussifile' || x.quoi === 'enligne')) lire(); };
+    lire(); const i = setInterval(lire, 20000); window.addEventListener('vrm:ext', e);
+    return () => { vivant = false; clearInterval(i); window.removeEventListener('vrm:ext', e); }; }, [A, vue, uidVinted]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Une tâche Leboncoin / Vestiaire « faite » avec l'identifiant rendu : la fiche est RELIÉE à cette annonce (identité, §5).
   React.useEffect(() => {
@@ -132,15 +135,17 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     for (const site of ['leboncoin', 'vestiaire']) {
       const t = tacheDe(site);
       if (!t || t.etat !== 'fait' || !/^[\w-]{1,40}$/.test(String(t.id || ''))) continue;
-      if (site === 'leboncoin' && !(fiche.lienLbc && fiche.lienLbc.adId)) import('../enAttente/EnAttente.jsx').then((m) => { m.relierLbcFiche(M, fiche, String(t.id), cle, 'publication'); maj(); }, () => {});
-      if (site === 'vestiaire' && !(fiche.lienVc && fiche.lienVc.productId)) import('../enAttente/EnAttente.jsx').then((m) => { m.relierVcFiche(M, fiche, String(t.id), cle, 'publication'); maj(); }, () => {});
+      const relie = site === 'leboncoin' ? !!(fiche.lienLbc && fiche.lienLbc.adId) : !!(fiche.lienVc && fiche.lienVc.productId);
+      if (relie) continue;
+      const fn = site === 'leboncoin' ? 'relierLbcFiche' : 'relierVcFiche';
+      (typeof M[fn] === 'function' ? Promise.resolve(M) : import('../enAttente/EnAttente.jsx')).then((m) => { m[fn](M, fiche, String(t.id), cle, 'publication'); maj(); }, () => {});
     }
   }, [taches]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!fiche) return null;
   const choisis = SITES_PUB.filter((s) => choix && choix[s]);
   // Les photos : l'extension les relit dans le studio (le N°) ; ici, celles que l'atelier vient de marquer (ou la fiche).
-  const nPhotos = nPhotosConnu || (Array.isArray(fiche.vignettes) ? fiche.vignettes.length : 0) || (Array.isArray(fiche.empreintes) ? fiche.empreintes.length : 0) || 1;
+  const nPhotos = nPhotosConnu || (fiche.depot && Array.isArray(fiche.depot.photos) ? fiche.depot.photos.length : 0) || (Array.isArray(fiche.vignettes) ? fiche.vignettes.length : 0) || (Array.isArray(fiche.empreintes) ? fiche.empreintes.length : 0) || 1;
 
   // CE QUI RETIENT un site AVANT tout envoi (rien ne part) : la porte, un champ obligatoire, la catégorie eBay.
   const avantDe = (site, f = fiche) => {
@@ -150,7 +155,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     if (site === 'vinted') { const m = manquesDepot(f, nPhotos, 'publier'); return m.manque.length ? { code: 'choisir', champs: m.manque } : null; }
     if (site === 'leboncoin' || site === 'vestiaire') {
       const t = tacheDe(site);
-      const fa = feuilleAussi(faEntree(f, photosComptees(nPhotos)), { sites: [site], reponses: { ...((t && t.reponses) || {}), ...((pub.reponses && pub.reponses[site]) || {}) }, pct: {}, deja: { [site]: false }, marqueVc: f.marque ? { etat: 'listee', valeur: f.marque } : null });
+      const fa = feuilleAussi(faEntree(f, photosComptees(nPhotos)), { sites: [site], reponses: { ...((t && t.reponses) || {}), ...((((f.atelierPub || {}).reponses) || {})[site] || {}) }, pct: {}, deja: { [site]: false }, marqueVc: f.marque ? { etat: 'listee', valeur: f.marque } : null });
       const S = fa && fa.ok ? fa.sites[site] : null;
       if (!S) return { code: 'choisir', champs: ['titre'] };
       if (S.etat === 'refus') return { code: 'refus', refus: (S.refus && S.refus.code) || '' };
@@ -236,7 +241,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const relancer = async (site) => {
     const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
     const a = avantDe(site, f);
-    const av = { ...avants }; if (a) av[site] = a; else delete av[site];
+    const av = { ...((f.atelierPub || {}).avant || {}) }; if (a) av[site] = a; else delete av[site];
     ecrirePub({ avant: av });
     if (a) return;
     if (site === 'ebay') { lancerEbay(); return; }
@@ -249,7 +254,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     if (sorte === 'ebay') { ecrirePub({ ebayCat: valeur }); lancerEbay(); return; }
     if (sorte === 'fiche') { M.modifierArticleEnAttente(ficheId, champ === 'couleurs' ? { couleurs: [valeur] } : { [champ]: valeur }); maj(); }
     else {
-      const rp = { ...(pub.reponses || {}) }; rp[site] = { ...(rp[site] || {}), [champ]: String(valeur) };
+      const rp = { ...((((M.load('vrm_fiches_neuves', {}) || {})[ficheId] || {}).atelierPub || {}).reponses || {}) }; rp[site] = { ...(rp[site] || {}), [champ]: String(valeur) };
       ecrirePub({ reponses: rp });
     }
     await relancer(site);
@@ -269,7 +274,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     const e = etats[site]; if (!e) return '';
     if (e.etat === 'enligne') return tr('atvp.e.enligne');
     if (e.etat === 'cours') return tr(e.code === 'lecture' ? 'atvp.e.lecture' : site === 'ebay' && e.code === 'photos' ? 'atvp.e.photos' : 'atvp.e.cours');
-    if (e.etat === 'file') return tr(site === 'vinted' ? 'atvp.e.fileVinted' : 'atvp.e.file', { site: NOMS[site] });
+    if (e.etat === 'file') return tr('atvp.e.file');
     if (e.geste === 'choisir') return tr('atvp.e.choisir', { champ: nomChamp(e.champ) });
     if (e.geste === 'ouvrir') { const v = (avants[site] || {}).verdict; const c = v ? cleCourte(v) : ''; return c ? tr(c) : tr('atvp.e.ouvrir', { site: NOMS[site] }); }
     if (e.geste === 'frais') return tr('atvp.e.frais');
@@ -318,7 +323,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
         return (
           <div key={s} className="atvp-ligne" data-atvp-site={s} data-atvp-etat={e.etat} data-atvp-geste={e.geste || ''} data-atvp-code={e.code || ''}>
             <CompteV4 compte={{ uid: choix[s], login: nomCompte(s, choix[s]), site: s }} taille={44} sansNom/>
-            <span className="atvp-site"><b className="vrm-sensible">{nomCompte(s, choix[s])}</b><small>{NOMS[s]}</small>{e.etat === 'geste' || e.etat === 'arret' ? <small className="atvp-raison" data-atvp-phrase="">{phrase(s)}</small> : null}</span>
+            <span className="atvp-site"><b className="vrm-sensible">{nomCompte(s, choix[s])}</b><small>{NOMS[s]}</small>{e.etat === 'geste' || e.etat === 'arret' ? <small className="atvp-raison" data-atvp-phrase="">{phrase(s)}</small> : e.etat === 'file' ? <small className="atvp-raison">{tr('atvp.e.fileVinted', { site: NOMS[s] })}</small> : null}</span>
             {gs ? <button type="button" className="atvp-geste" onClick={gs.faire} data-atvp-faire={s}>{gs.libelle}</button>
               : <><span className={'atvp-val' + (e.etat === 'enligne' ? ' is-fort' : '')} data-atvp-phrase="">{e.etat === 'geste' || e.etat === 'arret' ? '' : phrase(s)}</span><Rond etat={e.etat}/></>}
           </div>);
@@ -335,8 +340,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
       <div className="atv-ecran" data-atv-ecran="ou-vendre">
         <div className="atv-defile">
           <Tete onFermer={onFermer} tirets={4}/>
-          <div className={ordinateur ? 'atv-fiche-cols' : ''}>
-            {ordinateur ? <div className="atv-fiche-photo">{photo ? <img src={photo} alt=""/> : null}</div> : null}
+          <div className={ordinateur && photo ? 'atv-fiche-cols' : ''}>
+            {ordinateur && photo ? <div className="atv-fiche-photo"><img src={photo} alt=""/></div> : null}
             <div>
               <h2 className="atv-titre" data-atv-titre="">{tr('atvp.ouVendre')}</h2>
               <p className="atv-sous">{titreArticle}</p>
@@ -358,15 +363,15 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     <div className="atv-ecran" data-atv-ecran="publication" data-atvp-k={String(compte.k)} data-atvp-n={String(compte.n)} data-atvp-partout={fini ? '1' : '0'}>
       <div className="atv-defile">
         <Tete onFermer={onFermer} tirets={5}/>
-        <div className={ordinateur ? 'atv-fiche-cols' : ''}>
-          {ordinateur ? <div className="atv-fiche-photo">{photo ? <img src={photo} alt=""/> : null}</div> : null}
+        <div className={ordinateur && photo ? 'atv-fiche-cols' : ''}>
+          {ordinateur && photo ? <div className="atv-fiche-photo"><img src={photo} alt=""/></div> : null}
           <div>
             <h2 className="atv-titre" data-atv-titre="">{tr('atvp.publication')}</h2>
             <p className="atv-sous"><b>{compte.k}</b> {tr('atvp.surN', { n: compte.n })}{compte.gestes ? ' · ' + (compte.gestes === 1 ? tr('atvp.unGeste') : tr('atvp.nGestes', { n: compte.gestes })) : ''}</p>
             {fini ? <div className="atv-carte atv-ligne" data-atvp-reconnue=""><span className="atv-ligne-ic"><Glyphe nom="check" taille={14}/></span><span className="atv-ligne-txt"><b>{tr('atvp.reconnuePartout')}</b><small>{tr('atvp.reconnueSous', { n: fiche.numero })}</small></span></div> : null}
             {listeSuivi}
             {dit ? <p className="atv-dit" role="status">{dit}</p> : null}
-            {ordinateur ? <div className="atvp-pied-ordi"><Pilule onClick={onFermer} attrs={{ 'data-atvp-plus-tard': fini ? 'fini' : '' }}>{fini ? tr('atv.termine') : tr('atvp.plusTard')}</Pilule></div> : null}
+            {ordinateur ? <div className="atvp-pied-ordi"><Pilule plein={fini} onClick={onFermer} attrs={{ 'data-atvp-plus-tard': fini ? 'fini' : '' }}>{fini ? tr('atv.termine') : tr('atvp.plusTard')}</Pilule></div> : null}
           </div>
         </div>
       </div>
@@ -394,7 +399,9 @@ function FeuilleChoisir({ choisir, fiche, ebayCats, onFermer, onRepondre }) {
     </>;
   } else if (q && Array.isArray(q.choix) && q.choix.length) {                      // une question de Leboncoin / Vestiaire : des libellés
     const k = q.site ? q.site + '|' + q.champ : q.champ;
-    corps = <div className="atv-liste atv-liste-defile" data-atvp-choix={q.champ}>{q.choix.slice(0, 120).map((c) => bouton(c, c, () => onRepondre(site, k, c, 'reponse'), { 'data-atvp-option': c }))}</div>;
+    // Une catégorie de la table de VRM (« chaussures/baskets/homme ») se lit « Chaussures › Baskets › Homme ».
+    const lisible = (c) => (/^[a-z-]+(\/[a-z-]*)+$/.test(c) ? c.split('/').filter(Boolean).map((x) => x.charAt(0).toUpperCase() + x.slice(1).replace(/-/g, ' ')).join(' › ') : c);
+    corps = <div className="atv-liste atv-liste-defile" data-atvp-choix={q.champ}>{q.choix.slice(0, 120).map((c) => bouton(c, lisible(c), () => onRepondre(site, k, c, 'reponse'), { 'data-atvp-option': c }))}</div>;
   } else if (champ === 'colis') {
     corps = <div className="atv-liste" data-atvp-choix="colis">{Object.keys(COLIS_DEPOT).map((c) => bouton(c, tr('atvp.colis.' + c), () => onRepondre(site, 'colis', c, 'fiche'), { 'data-atvp-option': c }))}</div>;
   } else if (champ === 'etat') {

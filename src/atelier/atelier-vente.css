@@ -189,16 +189,18 @@
 
   /* (9 déc., atelier-publier) « Où vendre » et « Publication » — maquettes A9, A10, A11, O4 (src/atelier/Publier.jsx). */
   .atvp-tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
-  .atvp-tuile { background: var(--n-carte); border-radius: 20px; padding: 16px 18px; display: grid; gap: 6px; min-height: 92px; align-content: center; min-width: 0; }
+  .atvp-tuile { background: var(--n-carte); border-radius: 20px; padding: 14px 18px; display: grid; gap: 4px; min-height: 84px; align-content: center; min-width: 0; }
   .atvp-tuile small { font-size: 14px; color: var(--n-encre-2); }
   .atvp-gros { font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; color: var(--n-encre); }
   .atvp-num { font-variant-numeric: tabular-nums; }
-  .atvp-euro { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-  .atvp-saisie { width: 100%; min-width: 0; min-height: 44px; border: 0; background: transparent; padding: 0; font-family: var(--n-police); }
+  .atvp-euro { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 28px; font-weight: 700; }   /* 1em = 28px : la règle « au moins 16 px » des champs (natif.css) le garde */
+  .atvp-tuile .atvp-saisie { flex: 0 1 auto; width: 3.6ch; field-sizing: content; min-width: 44px; max-width: 100%; min-height: 44px; border: 0; background: transparent; padding: 0; margin: 0;
+    font: 700 28px/1.1 var(--n-police); letter-spacing: -0.01em; color: var(--n-encre); }
+  @supports (field-sizing: content) { .atvp-tuile .atvp-saisie { width: auto; } }   /* le chiffre colle au « € » */
   .atvp-saisie::placeholder { color: var(--n-encre-3); }
   .atvp-tuile:focus-within { box-shadow: 0 0 0 2px var(--n-encre) inset; }
   .atvp-saisie:focus-visible { outline: none; }
-  .atvp-liste { display: grid; padding: 0 16px; margin-top: 16px; }
+  .atvp-liste { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 16px; margin-top: 16px; }
   .atvp-ligne { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 0; color: var(--n-encre); text-align: left; }
   .atvp-liste > .atvp-ligne + .atvp-ligne { border-top: 1px solid var(--n-bord); }
   .atvp-ligne-bouton { width: 100%; border: 0; background: transparent; font: inherit; cursor: pointer; }
@@ -213,7 +215,7 @@
   .atvp-inter i { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--n-encre-2); transition: transform .18s ease, background .18s ease; }
   .atvp-inter.is-on { background: var(--n-encre); }
   .atvp-inter.is-on i { transform: translateX(20px); background: var(--n-fond); }
-  .atvp-val { font-size: 15px; color: var(--n-encre-2); white-space: nowrap; }
+  .atvp-val { flex: 0 1 auto; min-width: 0; font-size: 15px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .atvp-val.is-fort { color: var(--n-encre); font-weight: 600; }
   .atvp-rond { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box; }
   .atvp-rond.is-ok { background: var(--n-encre); color: var(--n-fond); }

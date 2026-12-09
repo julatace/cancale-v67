@@ -397,7 +397,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   React.useEffect(() => {
     if (!ouverte || !depart || !depart.ficheId || !M) return;
     const f = (M.load('vrm_fiches_neuves', {}) || {})[depart.ficheId];
-    if (f && depart.vue === 'publication') { setCree({ fiche: f, numero: f.numero, finales: [], marquees: !!f.marquees, photosOk: true }); setEtape('publication'); return; }   // (9 déc.) la reprise d'une publication
+    if (f && (depart.vue === 'publication' || depart.vue === 'ou-vendre')) { setCree({ fiche: f, numero: f.numero, finales: [], marquees: !!f.marquees, photosOk: true }); setEtape(depart.vue === 'publication' ? 'publication' : 'fin'); return; }   // (9 déc.) la reprise d'une publication
     if (f) { setFicheOuverte({ fiche: f, photo: '', retour: 'fermer' }); setEtape('fiche'); }
   }, [ouverte, depart, M]);
 
