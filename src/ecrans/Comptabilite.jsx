@@ -683,7 +683,6 @@ import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivi
 // le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
 import { deposerSuppressionDifferee } from '../agir/porte.js';
 import { lienVoulu } from '../App.jsx';   // (1er déc., relier-achats-enregistre) un lien changé EXPRÈS (src/gardeLiens.js)
-import { DEMANDE_REGLAGE_SOUS } from '../App.jsx';   // (9 déc., lot mode-vacances) le rappel du retour ouvre Réglages → Mode vacances
 import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
 import { memoParTexte } from '../memoParTexte.js';
 // (3 déc., vitesse-3dec) Les couleurs d'un titre d'achat (la règle `extractColors` de l'app), calculées une fois par titre :
