@@ -17190,7 +17190,7 @@ function CadreFil({ etiquette, onFermer, refPanneau, attrs, children }) {
     </div></ResponsiveChatPortal>
   );
 }
-function TeteFil({ onFermer, photo, nom, sensible = false, titre, compte, title, libelleFermer = 'Fermer la conversation', children }) {
+function TeteFil({ onFermer, photo, nom, sensible = false, titre, compte, title, libelleFermer = 'Fermer la conversation', sousV4 = null, children }) {
   return (
     <div className="vrm-chat-head" style={{borderBottom:`1px solid ${C.border}`,background:C.card}} title={title}>
       <button type="button" className="vrm-chat-back" aria-label={libelleFermer} onClick={onFermer} style={{color:C.accentTexte}}>
@@ -17205,6 +17205,8 @@ function TeteFil({ onFermer, photo, nom, sensible = false, titre, compte, title,
         {/* (revue) Le compte a sa propre place, jamais coupé : sur téléphone le
             titre de la paire se coupe, le nom du compte reste lisible. */}
         <div className="vrm-chat-head-s" style={{color:C.muted}}>{titre&&<span className="vrm-chat-head-titre">{titre}</span>}{titre&&compte&&<span aria-hidden="true" className="vrm-chat-head-sep"> · </span>}{compte&&<span className="vrm-chat-head-compte" data-fil-compte="">{compte}</span>}</div>
+        {/* (9 déc., v4 maquette 20) Au téléphone, sous le nom : la note de l'acheteur (« ★ 4,9 · 132 ») ; la paire et le compte sont dans la carte. */}
+        {sousV4 ? <div className="vrm-chat-head-v4" data-fil-tete-v4="">{sousV4}</div> : null}
       </div>
       {children}
     </div>
@@ -19325,7 +19327,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       let pris = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: ecran } }); window.dispatchEvent(ev); pris = ev.defaultPrevented; } catch (_) {}
       if (pris) return; revenirSurOnglet(); if (setTab) setTab('menu'); }} attrs={{ 'data-v4-rond': 'plus', 'data-v4-plus': ecran }}/>;
   const actionsSousV4 = !sousV4 ? null : sousV4 === 'litiges' ? <span aria-hidden="true"/> : (<>
-    {sousV4 === 'messages' ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-v4-chercher': tab }}/> : null}
+    {sousV4 === 'messages' && !titreV3Ici ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-v4-chercher': tab }}/> : null}
     {plusV4(sousV4)}
   </>);
   const actionsV4 = actionsSousV4 || (!ongletV4 ? null : (<>
