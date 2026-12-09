@@ -19,7 +19,7 @@ export const RUBRIQUES = Object.freeze([
   Object.freeze({ cle: 'commandes', sec: 'ventes', icone: 'truck', v3: 'camion', liste: true }),
   Object.freeze({ cle: 'argent', sec: 'argent', icone: 'wallet', v3: 'euro', liste: true }),
   Object.freeze({ cle: 'acheteurs', sec: 'clients', icone: 'users', v3: 'personne', liste: true }),
-  Object.freeze({ cle: 'retours', sec: 'retours', icone: 'undo', v3: 'retour', liste: true }),
+  Object.freeze({ cle: 'retours', sec: 'retours', icone: 'undo', liste: true }),
   Object.freeze({ cle: 'auto', sec: 'auto', icone: 'eclair', liste: true }),
   Object.freeze({ cle: 'offres', sec: 'offres', icone: 'offreAuto' }),
   Object.freeze({ cle: 'messages', sec: 'messages', icone: 'chat' }),
