@@ -20,7 +20,7 @@ import { clesVenteStats, dateMiseEnLigneMs, lireReleveVentes, lireExtrasRepartit
 import './chiffres-ebay.css';
 
 const eurC = (c) => (c == null ? '—' : monnaie(c / 100));
-const jours = (j) => (j == null ? '—' : tr('ebc.jours', { n: nombre(j, { maximumFractionDigits: 1 }) }));
+const jours = (j) => (j == null ? '—' : tr('ebc.jours', { n: Math.round(j * 10) / 10 }));
 const libMois = (ym) => { const s = dateTr(ym + '-15T12:00:00Z', { month: 'long', year: 'numeric' }); return s ? s.charAt(0).toUpperCase() + s.slice(1) : ym; };
 
 // Les lectures de la base, une fois par montage (projetées ; une ligne pas lue ⇒ null pour CE morceau).

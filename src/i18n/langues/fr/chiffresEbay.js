@@ -6,6 +6,7 @@ export default {
   "ov.portPartout": "Port payé par l’acheteur sur les quatre sites : hors des montants.",
   "ov.releveLe": "relevé le {date}",
   "ebc.ov.titre": "Où cette paire te rapporte le plus",
+  "ebc.ov.titre.art": "Où cet article te rapporte le plus",
   "ebc.vite.titre": "Ce qui part vite sur eBay",
   "ebc.vite.axe": "Comparer par",
   "ebc.axe.modele": "Modèle",
@@ -16,17 +17,14 @@ export default {
     "other": "{n} jours"
   },
   "ebc.vite.ebay": {
-    "zero": "eBay · aucune vente datée",
     "one": "eBay · {n} vente datée",
     "other": "eBay · {n} ventes datées"
   },
   "ebc.vite.vinted": {
-    "zero": "Vinted · aucune vente datée",
     "one": "Vinted · {n} vente datée",
     "other": "Vinted · {n} ventes datées"
   },
   "ebc.peu": {
-    "zero": "Pas de vente datée des deux côtés : rien à comparer",
     "one": "{n} vente, pas assez pour comparer (il en faut {min})",
     "other": "{n} ventes, pas assez pour comparer (il en faut {min})"
   },

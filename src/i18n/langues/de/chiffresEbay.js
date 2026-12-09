@@ -6,6 +6,7 @@ export default {
   "ov.portPartout": "Versand zahlt der Käufer auf allen vier Seiten: nicht in den Beträgen.",
   "ov.releveLe": "geprüft am {date}",
   "ebc.ov.titre": "Wo dieses Paar dir am meisten bringt",
+  "ebc.ov.titre.art": "Wo dir dieser Artikel am meisten bringt",
   "ebc.vite.titre": "Was auf eBay schnell weggeht",
   "ebc.vite.axe": "Vergleichen nach",
   "ebc.axe.modele": "Modell",
@@ -16,17 +17,14 @@ export default {
     "other": "{n} Tage"
   },
   "ebc.vite.ebay": {
-    "zero": "eBay · kein datierter Verkauf",
     "one": "eBay · {n} datierter Verkauf",
     "other": "eBay · {n} datierte Verkäufe"
   },
   "ebc.vite.vinted": {
-    "zero": "Vinted · kein datierter Verkauf",
     "one": "Vinted · {n} datierter Verkauf",
     "other": "Vinted · {n} datierte Verkäufe"
   },
   "ebc.peu": {
-    "zero": "Auf beiden Seiten kein datierter Verkauf: nichts zu vergleichen",
     "one": "{n} Verkauf, zu wenig zum Vergleichen ({min} nötig)",
     "other": "{n} Verkäufe, zu wenig zum Vergleichen ({min} nötig)"
   },

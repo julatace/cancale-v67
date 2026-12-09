@@ -6,6 +6,7 @@ export default {
   "ov.portPartout": "Spedizione pagata dall’acquirente sui quattro siti: fuori dagli importi.",
   "ov.releveLe": "verificato il {date}",
   "ebc.ov.titre": "Dove questo paio ti rende di più",
+  "ebc.ov.titre.art": "Dove questo articolo ti rende di più",
   "ebc.vite.titre": "Cosa vende in fretta su eBay",
   "ebc.vite.axe": "Confronta per",
   "ebc.axe.modele": "Modello",
@@ -16,17 +17,14 @@ export default {
     "other": "{n} giorni"
   },
   "ebc.vite.ebay": {
-    "zero": "eBay · nessuna vendita datata",
     "one": "eBay · {n} vendita datata",
     "other": "eBay · {n} vendite datate"
   },
   "ebc.vite.vinted": {
-    "zero": "Vinted · nessuna vendita datata",
     "one": "Vinted · {n} vendita datata",
     "other": "Vinted · {n} vendite datate"
   },
   "ebc.peu": {
-    "zero": "Nessuna vendita datata da entrambe le parti: niente da confrontare",
     "one": "{n} vendita, non basta per confrontare (ne servono {min})",
     "other": "{n} vendite, non basta per confrontare (ne servono {min})"
   },

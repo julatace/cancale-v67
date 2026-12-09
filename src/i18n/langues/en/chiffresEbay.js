@@ -6,6 +6,7 @@ export default {
   "ov.portPartout": "Postage paid by the buyer on all four sites: left out of the amounts.",
   "ov.releveLe": "checked on {date}",
   "ebc.ov.titre": "Where this pair earns you the most",
+  "ebc.ov.titre.art": "Where this item earns you the most",
   "ebc.vite.titre": "What sells fast on eBay",
   "ebc.vite.axe": "Compare by",
   "ebc.axe.modele": "Model",
@@ -16,17 +17,14 @@ export default {
     "other": "{n} days"
   },
   "ebc.vite.ebay": {
-    "zero": "eBay · no dated sale",
     "one": "eBay · {n} dated sale",
     "other": "eBay · {n} dated sales"
   },
   "ebc.vite.vinted": {
-    "zero": "Vinted · no dated sale",
     "one": "Vinted · {n} dated sale",
     "other": "Vinted · {n} dated sales"
   },
   "ebc.peu": {
-    "zero": "No dated sale on both sides: nothing to compare",
     "one": "{n} sale, not enough to compare ({min} needed)",
     "other": "{n} sales, not enough to compare ({min} needed)"
   },
