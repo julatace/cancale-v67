@@ -57,7 +57,5 @@ export default {
   "ebstock.epuise": "ausverkauft",
   "ebstock.pasSu": "Nicht neu gelesen: nichts geändert.",
   "ebstock.numero": "Nr. {n} · Exemplare",
-  "ebstock.sansNumero": "Ohne Nr. · Exemplare",
-  "ebpub.retrait.lot-pas-su": "Nr. {n}: eBay-Bestand nicht angepasst.",
-  "ebpub.retrait.lot-pas-su.geste": "Menge auf eBay senken."
+  "ebstock.sansNumero": "Ohne Nr. · Exemplare"
 };
