@@ -25667,7 +25667,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const xM = Tc('messages');
               const jobsM = jobsDe(['messages-ebay', 'vestiaire-messages']);
               if (xM && visT('messages').montree) {
-                const n = nDe(xM), ailleurs = sommeN(jobsM);
+                // (9 déc., ebay-seul) Le nombre de la case compte DÉJÀ les messages eBay (`tuiles.messages.ebay`) : « + N ailleurs » ne les recompte pas.
+                const n = nDe(xM), ailleurs = Math.max(0, sommeN(jobsM) - (xM.t && Number(xM.t.ebay) > 0 ? Number(xM.t.ebay) : 0));
                 const nonLues = (convs.items || []).filter((c) => !acctOffOf(c) && conversationNonLue(c) && !conversationRetiree(convRetirees, String((c._acc && c._acc.vinted_user_id) || ''), c));
                 const estOffre = (c) => /\boffre\b|\d\s?€/i.test(String(c.description || ''));
                 out.simples.push({ id: 'messages', lib: xM.pasSu ? tr('sj.l.messages') : tr('sj.v.messagesN', { n }), aria: tr('sj.aria.messages', { n: xM.pasSu ? '—' : n }), attrs: attrsCase(xM), vide: !xM.pasSu && n === 0 && !ailleurs,
@@ -25941,7 +25942,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       )}
 
       {/* (23 nov., lot litiges-retours) « Litiges et retours » : TOUS les sites, ventes ET retours d'achat (src/litigesTousSites.js). */}
-      {curSub==='litiges' && <LitigesEnCours r={litigesVentesEcran} bi={retoursModeles} ra={litigesTousSites} Photo={PhotoVinted} onDossier={fabriquerDossierLitige} onPasAPas={(c) => setPapCle(c.cle)} entete={<ScreenHead icon="alert" title={tr('lit2.titre')}/>}/>}
+      {curSub==='litiges' && <LitigesEnCours r={litigesVentesEcran} bi={sansAchatsVinted ? null : retoursModeles} ra={litigesTousSites} Photo={PhotoVinted} onDossier={fabriquerDossierLitige} onPasAPas={(c) => setPapCle(c.cle)} entete={<ScreenHead icon="alert" title={tr('lit2.titre')}/>}/>}
       {/* (11 nov., lot retours-litiges) La feuille « Pas à pas » d'une carte (src/retourPasAPas.js) : recalculée à
           chaque rendu — « Paire revenue » passe par `remettreDepuisCarte` (SON N°, conflit DEMANDÉ). */}
       {curSub==='litiges' && papCle && (() => {
