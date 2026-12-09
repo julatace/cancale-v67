@@ -330,7 +330,7 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // la porte du Menu est la rangée « Menu » (`data-v4-vers-menu`) de la feuille du « ⋯ » de Ventes et Achats. Ailleurs, la
         // photo du compte. Les MÊMES exigences jugent le Menu ; « retour » doit revenir sur l'écran d'où on l'a ouvert.
         const ouvrirMenu = async (pg) => {
-          if (await pg.locator(TETE).first().isVisible().catch(() => false)) { const d = await ecran(pg).catch(() => ({})); await ouvrirMenu(pg); return d.ecran || 'journee'; }
+          if (await pg.locator(TETE).first().isVisible().catch(() => false)) { const d = await ecran(pg).catch(() => ({})); await toucher(pg, TETE); return d.ecran || 'journee'; }
           if ((await ecran(pg).catch(() => ({}))).ecran !== 'ventes') await allerOnglet(pg, 'ventes');
           await toucher(pg, '[data-v4-rond="menu"]'); await toucher(pg, '[data-v4-vers-menu]');
           return 'ventes';
