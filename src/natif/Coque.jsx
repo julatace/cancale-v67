@@ -83,9 +83,12 @@ export function CoqueRacine({ defile = 'page', volets = 'deux', className = '', 
 export function CoqueEcran({ className = '', attrs = null, children }) {
   return <main className={cx('n-coque-ecran', className)} data-n-coque-ecran="" {...(attrs || {})}>{children}</main>;
 }
-export function ActionsCoque({ messages = null, compte = null, avatar = null, plusOuvert = false, onPlus, pointPlus = false, sansCompte = false, libelleCompte = '', ecran = false }) {
+export function ActionsCoque({ messages = null, placeMessages = false, compte = null, avatar = null, plusOuvert = false, onPlus, pointPlus = false, sansCompte = false, libelleCompte = '', ecran = false }) {
   return (
     <>
+      {/* (8 déc., cases-fixes-2) Sur l'écran Messages, la bulle n'est pas montrée mais SA place reste (`placeMessages`) : la barre
+          d'icônes gardait sa largeur d'un onglet à l'autre, sinon ses icônes glissaient de 44 px à chaque passage. */}
+      {!messages && placeMessages ? <span className="n-coque-messages-place" aria-hidden="true" data-n-coque-messages-place="" style={{ width: 44, height: 44, flex: 'none', visibility: 'hidden' }}/> : null}
       {messages ? (
         <BoutonIcone
           libelle={messages.n && messages.libellePastille ? messages.libellePastille : (messages.libelle || tr('natif.messages'))}
