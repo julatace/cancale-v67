@@ -412,7 +412,9 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     V.B.tracks = [track('30000801', '2026-10-24')];
     V.A.tracks = [track('30000802', '2026-10-24')];
     pannes.add('B:email_track'); pannes.add('A:email_track');
-    await lancer(SOIR);
+    const rp = await lancer(SOIR);
+    const bp = rp.corps && rp.corps.bilans ? rp.corps.bilans.find((x) => x.owner === 'A') : null;
+    dit(bp && bp.retraits === 'pas su', 'le cron rapporte « pas su » pour les retraits (jamais 0)', JSON.stringify(bp && bp.retraits));
     const a = soirDe('A')[0] || {};
     dit(soirDe('B').length === 0, 'B : les colis à retirer illisibles et rien d’autre ⇒ rien (jamais « 0 à retirer »)', `${soirDe('B').length}`);
     dit(a.title === 'Demain : 2 colis à déposer' && !/retir/i.test((a.title || '') + (a.body || '')), 'A : retraits illisibles ⇒ ils ne sont pas dits (ni nombre ni « 0 ») ; les colis à déposer, eux, le sont', `${a.title} / ${a.body}`);
@@ -445,6 +447,11 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     await Promise.all([lancer(SOIR), lancer(SOIR, horaire)]);
     await lancer(SOIR + 600000); await lancer(SOIR + 900000, horaire);
     dit(soirDe('A').length === 1, 'cron, passage horaire et relance le même soir (deux à la fois, puis encore) ⇒ UNE notification', `${soirDe('A').length}`);
+    // Le curseur du passage (ligne du propriétaire neutre) perdu : c'est le mémo DU VENDEUR (persisté, jamais une variable
+    // de module) qui garde « une fois par soir ».
+    delete memos['00000000-0000-0000-0000-000000000000']; delete (memos.A || {}).push_journal;   // (et le centre de notifications, qui reconnaît son tag)
+    await lancer(SOIR + 1200000);
+    dit(soirDe('A').length === 1, 'curseur du passage et centre perdus, relancé : le mémo du vendeur (`soir_reminder_dedup`) garde UNE notification', `${soirDe('A').length}`);
   });
   await essaie('langue', async () => {
     reset(); froid(); V.A.langue = 'en'; V.A.tracks = [track('30000901', '2026-10-25')];

@@ -1605,9 +1605,9 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
   if (!prefsSoir) return { soir: 'préférences pas lues — rien envoyé' };
   // (9 déc.) Sans heure choisie : 20 h, heure de Paris (HEURE_SOIR_DEFAUT, api/_lib/notif-textes.js), été comme
   // hiver — le cron de Vercel de 18:00 UTC (19 h l'hiver) attend ; le passage horaire et les relances la servent.
-  if (!soirALHeure(prefsSoir, maintenant)) return { soir: `pas encore ${reglageSoir(prefsSoir).heure ?? HEURE_SOIR_DEFAUT} h` };
   if (!(await pushCategorieActive('soir'))) return { soir: 'désactivé par le vendeur' };
   if (!resumeSoirActif(prefsSoir)) return { soir: 'résumé du soir éteint par le vendeur' };
+  if (!soirALHeure(prefsSoir, maintenant)) return { soir: `pas encore ${reglageSoir(prefsSoir).heure ?? HEURE_SOIR_DEFAUT} h` };
   const d = await lireDonneesColis();
   const t = txsAExpedier(d);
   if (!t) return { soir: 'lecture ratée — rien envoyé' };
