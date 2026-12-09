@@ -82,7 +82,7 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
   if (cour.length) morceaux.push(cour);
   const ligne = morceaux.map((m) => m.map(([a, b], k) => (k ? 'L' : 'M') + a.toFixed(1) + ',' + b.toFixed(1)).join(' ')).join(' ');
   const aire = morceaux.filter((m) => m.length > 1).map((m) => m.map(([a, b], k) => (k ? 'L' : 'M') + a.toFixed(1) + ',' + b.toFixed(1)).join(' ') + ` L${m[m.length - 1][0].toFixed(1)},${H} L${m[0][0].toFixed(1)},${H} Z`).join(' ');
-  const jourLettre = (j) => { try { return new Date(j.de).toLocaleDateString(localeCourante(), { weekday: 'narrow' }); } catch (_) { return ''; } };
+  const jourLettre = (j) => { try { return new Date(j.de).toLocaleDateString(localeCourante(), { weekday: 'narrow' }).toLocaleUpperCase(localeCourante()); } catch (_) { return ''; } };
   const id = React.useId ? React.useId().replace(/:/g, '') : 'v4c';
   const { i: ti, attrs: tAttrs } = useToucheGraphe(L.length);
   const tj = ti != null ? L[ti] : null;
