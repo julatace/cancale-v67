@@ -45,6 +45,7 @@ import { creerRemisesEbay } from './_lib/ebay-remises.js';
 import { creerAutomatismesEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 // (15 nov., eBay complet 2) L'argent réel (Finances, signé), le trafic, la santé du compte, les litiges.
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
+import { creerDormantesEbay } from './_lib/ebay-dormantes.js';   // (9 déc., lot ebay-dormantes-groupe)
 import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour) corriger, relier au catalogue, photos — sur SON clic
 import { cleSignature } from './_lib/ebay-signature.js';
 import { optionsPublication, aspectsPropres, xmlOptions, appelTrading, lireAspects, lireConditions, lirePolitiques, lireEmplacements, lirePolitiquesActivees, lireCategories, etatJeton } from './_lib/ebay-parametres.js';
@@ -2105,6 +2106,10 @@ const gestionEbay=creerGestionEbay({accessToken:jetonDe,ebayJson,tradingCall,api
 const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx),
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
+// (9 déc., lot ebay-dormantes-groupe) Recréer les annonces qui dorment, modifier plusieurs annonces : le prix passe par
+// `handleRevise` (le chemin de son clic), comme la modification en masse.
+const dormantesEbay=creerDormantesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
+  reviser:(b,ctx)=>handleRevise(b,ctx)});
 // (17 octobre) Après la vente : retours, annulations, promotion, achats.
 // Une annulation ACCEPTÉE marque la commande rangée « CANCELED » (comparer-et-
 // échanger) : elle sort aussitôt des colis à faire, sans attendre la synchro.
@@ -2441,6 +2446,12 @@ async function handleApp(req, res) {
       autolancer: (ctx) => automatismesEbay.lancer(b, ctx),
       masse: (ctx) => automatismesEbay.masse(b, ctx),
       similaire: (ctx) => automatismesEbay.similaire(b, ctx),
+      // (9 déc., lot ebay-dormantes-groupe) api/_lib/ebay-dormantes.js : les annonces qui dorment (lecture), RECRÉER une
+      // annonce (fin + remise en vente, SON toucher confirmé), et « Modifier plusieurs » UNE annonce à la fois (aperçu, puis SON toucher).
+      dormantes: (ctx) => dormantesEbay.dormantes(b, ctx),
+      recreer: (ctx) => dormantesEbay.recreer(b, ctx),
+      groupelire: (ctx) => dormantesEbay.groupelire(b, ctx),
+      groupe: (ctx) => dormantesEbay.groupe(b, ctx),
       // (4 déc., lot ebay-temps-reel) Réglages → eBay → « En direct » : l'état, et SON clic (activer / couper).
       directlire: (ctx) => abonnementDirect.lire(b, ctx),
       directregler: (ctx) => abonnementDirect.regler(b, ctx),
@@ -2455,7 +2466,7 @@ async function handleApp(req, res) {
     // illisible) ou pas géré par VRM est REFUSÉ : jamais publié en France à la
     // place.
     const marche=marcheDuCompte(rc.compte);
-    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','programmer','relanceverif','relancer']);
+    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','programmer','relanceverif','relancer','recreer']);
     if(creeAnnonce.has(action)&&(!marche||rc.compte.siteInconnu)){
       res.status(!marche?409:503).json({ok:false,reason:!marche?'marche-non-gere':'marche-pas-su',error:!marche
         ?'Ce compte eBay est inscrit sur un site eBay que VRM ne gère pas encore (VRM gère eBay.fr, eBay.co.uk, eBay.com, eBay.de, eBay.it, eBay.es) — rien n\'a été envoyé.'
