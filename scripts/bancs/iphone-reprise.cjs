@@ -325,7 +325,7 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // Menu (`data-ecran="menu"`, `[data-n-menu]`), plus une feuille : ses entrées sont les tuiles et rangées `[data-n-plus-entree]`
         // (l'écran visé sur `data-nav-entree`). Messages n'y est plus (la bulle en haut à droite) : B5 touche « E-mails ».
         // Mêmes exigences : ≥ 44 px, touchables, libellés entiers ; « retour » ferme et reste dans VRM ; une entrée y va.
-        const TETE = '[data-n-coque-compte]';
+        const TETE = '[data-n-coque-compte]:not([data-v4-rond])';   // (9 déc.) le « ⋯ » v4 porte aussi data-n-coque-compte : ce n'est pas la photo
         // (9 déc., maquettes v4 01 et 08) Sur Aujourd'hui v4, la barre du haut n'a que Scanner et Messages (deux ronds au plus) :
         // la porte du Menu est la rangée « Menu » (`data-v4-vers-menu`) de la feuille du « ⋯ » de Ventes et Achats. Ailleurs, la
         // photo du compte. Les MÊMES exigences jugent le Menu ; « retour » doit revenir sur l'écran d'où on l'a ouvert.

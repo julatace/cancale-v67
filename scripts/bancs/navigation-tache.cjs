@@ -268,7 +268,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // (9 déc., maquettes v4 01 et 08) Aujourd'hui v4 n'a que Scanner et Messages en haut : la porte du Menu est la rangée « Menu »
           // (`data-v4-vers-menu`) de la feuille du « ⋯ » de Ventes. Ailleurs, la photo du compte. Le Menu est jugé pareil.
           const porteMenu = async () => {
-            if (await pg.locator('[data-n-coque-compte]:visible').count()) return toucher(pg, tel, '[data-n-coque-compte]:visible');
+            if (await pg.locator('[data-n-coque-compte]:not([data-v4-rond]):visible').count()) return toucher(pg, tel, '[data-n-coque-compte]:not([data-v4-rond]):visible');
             await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
             await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await pg.waitForTimeout(400);
             return toucher(pg, tel, '[data-v4-vers-menu]:visible');
