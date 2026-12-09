@@ -657,6 +657,11 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       </header>
       <h1 className="n-grand-titre n-v4a-sel-titre">{A.libelle}</h1>
       <div className="n-page-contenu">
+        {/* Les gestes autres que Republier (brouillon ⇄ en ligne, à la main…) gardent le choix En ligne · Brouillons · Toutes :
+            un brouillon doit pouvoir se cocher pour « Remettre en ligne ». Republier (maquette 47) n'agit que sur l'en ligne. */}
+        {A.cle !== 'recreer' ? <div className="n-eg-tete n-v3-pilules n-v3-defile n-v4a-sel-segments" data-eg-tete="" data-ad-v4-pilules="">
+          <Segmente forme="pilules" libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsV4}/>
+        </div> : null}
         <div className="n-v4a-sel-pilules">
           <Bouton variante="teinte" ajuste bloc="contenu" className="n-v4a-sel-pilule" onClick={sc && (sc.comptes || []).length > 1 ? () => setV4Compte(true) : undefined} attrs={{ 'aria-haspopup': 'dialog', 'data-ad-v4-sel-compte': compteV4 || '' }}>
             {compteSel ? <CompteV4 compte={{ uid: compteSel.uid, login: compteSel.login || compteSel.libelle, site: compteSel.site }} taille={24} site={false}/> : <span className="n-v4a-sel-t">{tr('v4a.tousComptes')}</span>}
