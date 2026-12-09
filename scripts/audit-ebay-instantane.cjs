@@ -262,7 +262,7 @@ const MUTATIONS = [
   ['rejouée ⇒ ajoutée deux fois', ".filter((e) => !deja.has(cle({ ...e, site: 'vinted' })));", ';', 'api/_lib/ebay-vente-direct.js'],
   ['relecture ratée acquittée', "if (!rv || rv.rejouer || rv.ok !== true) return rep(503", "if (!rv) return rep(503", 'api/_lib/ebay-temps-reel.js'],
   ['masquage par titre', "const n = numeroAnnonceEbay(a, mk, fiches, liensEbay);", "const n = numeroAnnonceEbay(a, mk, fiches, liensEbay); if (vinted) for (const [kk, vv] of vinted) if (kk !== cleNum(n)) for (const x of vv) if (x && x.titre && (vinted.get(cleNum(n)) || [])[0] && x.titre === (vinted.get(cleNum(n)) || [])[0].titre) masquer.push({ id: String(x.id), uid: String(x.uid), num: kk });", 'api/_lib/ebay-vente-direct.js'],
-  ['l\'extension ignore la ligne du serveur', "const vd = await venduDirectLu();   // 5.587 : + les ventes eBay vues en secondes par le serveur\n  const liste = listeAvecDirect(m[MASQ_LISTE_CLE]", "const vd = null;\n  const liste = listeAvecDirect(m[MASQ_LISTE_CLE]", 'vinted-sync-extension/background.js'],
+  ['l\'extension ignore la ligne du serveur', "const vd = await venduDirectLu();   // 5.588 : + les ventes eBay vues en secondes par le serveur\n  const liste = listeAvecDirect(m[MASQ_LISTE_CLE]", "const vd = null;\n  const liste = listeAvecDirect(m[MASQ_LISTE_CLE]", 'vinted-sync-extension/background.js'],
   ['l\'extension oublie les 48 h', "t - Number(e.at) < VD_GARDE_MS", "true", 'vinted-sync-extension/background.js'],
 ];
 function mutations() {

@@ -32,7 +32,7 @@ Julien veut « le meilleur outil pour eBay ». Deux parties.
    - Les entrées sont idempotentes, par `site:id|commande`, et gardées 48 h.
 6. Toute relecture ou écriture ratée répond **503**, et eBay rejoue la notification.
    - Un compte déconnecté (`not-connected`, `reconnecter`) est définitif : on répond 200, rien n'est retiré, et l'app rattrape le retrait.
-7. L'extension **5.587.0** (`venduebaydirect`, `listeAvecDirect`) ajoute cette ligne aux chemins EXISTANTS : « vendue ailleurs ⇒ masquée sur Vinted » (`masquerAilleursTick`) et « retirer partout » (`retirerPartoutTick`).
+7. L'extension **5.588.0** (`venduebaydirect`, `listeAvecDirect`) ajoute cette ligne aux chemins EXISTANTS : « vendue ailleurs ⇒ masquée sur Vinted » (`masquerAilleursTick`) et « retirer partout » (`retirerPartoutTick`).
    - Elle agit sur le compte de l'onglet, dans les plafonds, et la suppression reste à son toucher.
    - Une entrée du serveur n'est jamais effacée par la liste de l'app, et ne démasque jamais rien.
    - Elle agit même si l'app n'est pas ouverte.
@@ -85,6 +85,6 @@ Julien veut « le meilleur outil pour eBay ». Deux parties.
    - Sa valeur est le « Dev ID » de developer.ebay.com → Application Keys, jeu Production.
    - Ne la colle jamais dans le chat. Sans elle, « eBay en direct » dit « pas encore prêt » et la veille du quart d'heure reste seule.
 2. VRM → Réglages → eBay → « eBay en direct » → allumer, pour chaque compte eBay.
-3. Installer l'extension **5.587.0** dans chaque Chrome : remplacer le dossier, puis ⟳.
+3. Installer l'extension **5.588.0** dans chaque Chrome : remplacer le dossier, puis ⟳.
 4. eBay → Promotion → « La pub rapporte-t-elle ? ». S'il dit « eBay n'a pas donné le droit », reconnecte eBay (Réglages → eBay) : un jeton ancien n'a pas `sell.marketing` ou `sell.finances`.
 5. Rien à poser dans le portail développeur eBay : l'adresse de notification est envoyée par VRM (`SetNotificationPreferences`) quand tu allumes.
