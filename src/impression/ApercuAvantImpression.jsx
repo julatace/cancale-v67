@@ -197,7 +197,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   const koAttente = Object.values((progression && progression.etats) || {}).filter((e) => e === 'ko').length;
   const manquent = res ? absents.length : koAttente;
   const nImprime = res ? plages.length : Math.max(0, n - koAttente);
-  const texteImprimer = manquent ? tr('tampons.bx.imprimerLes', { n: nImprime }) : tr('tampons.apx.imprimer', { n: nImprime });
+  const texteImprimer = manquent ? (nImprime === 1 ? tr('tampons.bx.imprimerLe') : tr('tampons.bx.imprimerLes', { n: nImprime })) : tr('tampons.apx.imprimer', { n: nImprime });
   const plageCourante = plages[Math.min(actif, Math.max(0, plages.length - 1))] || null;
   const itCourant = plageCourante ? (items.find((x) => String(x.cle) === String(plageCourante.cle)) || {}) : {};
   const poseCourante = plageCourante ? ((plageCourante.poses || [])[0] || null) : null;

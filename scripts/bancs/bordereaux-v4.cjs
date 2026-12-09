@@ -312,22 +312,29 @@ async function scenarioK(b, vue) {
   const { pg } = o;
   try {
     await lotPret(pg); await pg.waitForTimeout(400);
+    await installerJournal(pg);
     await toucher(o, '[data-impr-lot]');
-    const vu = await attendre(pg, () => !!document.querySelector('[data-impr-attente] [data-impr-attente-ko]'), null, 60000);
+    // pendant la tenue de 9504 : la case de 9503 est « ko » (contour), aucune étiquette inventée, aucune carte encore.
+    const vu = await attendre(pg, () => !!document.querySelector('[data-impr-attente] .vrm-bx-segs i[data-etat="ko"]'), null, 60000);
     await pg.waitForTimeout(500);
-    const k = await pg.evaluate(() => { const ko = document.querySelector('[data-impr-attente] [data-impr-attente-ko]'); const a = document.querySelector('[data-impr-attente]');
-      return ko ? { num: ((ko.querySelector('b') || {}).textContent || '').trim(), raison: ((ko.querySelector('span') || {}).textContent || '').replace(/^\s*·\s*/, '').trim(), fait: +a.getAttribute('data-impr-attente-fait'),
-        kos: document.querySelectorAll('[data-impr-attente-ko]').length, cartePile: document.querySelectorAll('[data-impr-attente-carte="9503"]').length, pile: [...document.querySelectorAll('[data-impr-attente-carte]')].map((e) => e.getAttribute('data-impr-attente-carte')) } : null; });
-    const mots = k ? k.raison.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length : 99;
-    dit(vu && k && k.num === 'N°262' && mots >= 2 && mots <= 5 && k.kos === 1, `${nom} : K la carte du raté dit « N°262 · ${k ? k.raison : '?'} » (≤ 5 mots)`, JSON.stringify(k));
+    const k = await pg.evaluate(() => { const a = document.querySelector('[data-impr-attente]');
+      return a ? { fait: +a.getAttribute('data-impr-attente-fait'), segKo: document.querySelectorAll('[data-impr-attente] .vrm-bx-segs i[data-etat="ko"]').length,
+        kosPendant: document.querySelectorAll('[data-impr-attente-ko]').length, cartePile: document.querySelectorAll('[data-impr-attente-carte="9503"]').length, pile: [...document.querySelectorAll('[data-impr-attente-carte]')].map((e) => e.getAttribute('data-impr-attente-carte')) } : null; });
+    dit(vu && k && k.segKo === 1 && k.kosPendant === 0, `${nom} : K pendant la préparation, la case du raté reste vide (aucune carte avant la fin)`, JSON.stringify(k));
     dit(k && k.cartePile === 0 && k.pile.length === 2, `${nom} : K aucune étiquette inventée pour le PDF pas reçu (la pile n'a que les 2 reçus)`, k && k.pile.join(','));
     dit(k && k.fait === 2, `${nom} : K n ne compte pas le PDF en panne (2 reçus)`, String(k && k.fait));
     await shot(pg, `${vue}-echec`);
     r4();
     await attendre(pg, () => { const b = document.querySelector('[data-impr-apercu-imprimer]'); return b && !b.disabled; }, null, 90000);
+    await pg.waitForTimeout(300);
+    const J = await journal(pg);
+    const ko = (J.ko || [])[0] || null, raison = ko ? ko.raison.replace(/^\s*·\s*/, '').trim() : '';
+    const mots = ko ? raison.split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length : 99;
+    dit(ko && ko.num === 'N°262' && mots >= 2 && mots <= 5 && J.ko.length === 1, `${nom} : K la préparation finie, la carte dit « N°262 · ${raison} » (≤ 5 mots)`, JSON.stringify(J.ko));
+    dit(J.faits.every((f, i) => i === 0 || f >= J.faits[i - 1]) && Math.max(...J.faits) === 4, `${nom} : K n ne recule jamais et finit à 4`, J.faits.join(','));
     const m = await pg.evaluate(() => ({ manque: [...document.querySelectorAll('[data-impr-apercu-manque-cle]')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()), btn: (document.querySelector('[data-impr-apercu-imprimer]') || {}).textContent }));
-    dit(m.manque.length === 1 && /N°262/.test(m.manque[0]) && /PDF/.test(m.manque[0]) && !!(await pg.$('[data-impr-apercu-reessayer]')) && /Imprimer 4 bordereaux/.test(m.btn || ''),
-      `${nom} : K l'aperçu : « Imprimer 4 bordereaux » tout de suite + la carte N°262 et « Réessayer »`, JSON.stringify(m));
+    dit(m.manque.length === 1 && /N°262/.test(m.manque[0]) && /PDF/.test(m.manque[0]) && !!(await pg.$('[data-impr-apercu-reessayer]')) && /Imprimer les 4/.test(m.btn || ''),
+      `${nom} : K l'aperçu : « Imprimer les 4 » tout de suite + la carte N°262 et « Réessayer »`, JSON.stringify(m));
     await shot(pg, `${vue}-echec-apercu`);
     dit(o.errs.length === 0, `${nom} : K aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${nom} : le scénario K s'exécute`, String(e.message).slice(0, 300)); }
