@@ -21907,7 +21907,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // 4 tirets, carte illustrée, segmenté coupé, « TES MEILLEURES SOURCES — ») Aucun compte relié (PROUVÉ), aucun achat lu,
   // aucun achat hors plateforme : UN `Vide` (« Relier un compte ») et la rangée « Achats hors plateforme · Ajouter » dessous.
   const achatsVidePur = noAcc && !baseKO && !buysBase.length && !(offBuys || []).length;
-  const apresListePret = baseKO || achatsVidePur || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && (!vitrineAchats || modeRetraits || vitrineMontee || (vitrineArrivee && retraitsVitrineLus)));   // (8 déc.) la vitrine v3 posée (`vitrineMontee`) ; sinon cases-fixes : `vitrineArrivee`
+  // (9 déc.) À l'ordinateur il n'y a pas de vitrine à attendre (la liste est posée avec les achats lus) : les blocs d'après viennent
+  // avec elle — ils arrivaient 12 s plus tard (colis à retirer lus) et poussaient la page (onglets-v3 V1, CLS 0,28 à 1512).
+  const apresListePret = baseKO || achatsVidePur || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && (!vitrineAchats || ordiAchats || modeRetraits || vitrineMontee || (vitrineArrivee && retraitsVitrineLus)));   // (8 déc.) la vitrine v3 posée (`vitrineMontee`) ; sinon cases-fixes : `vitrineArrivee`
   // Posé pendant le rendu de Colis (les colonnes), lu juste après dans le même rendu.
   let colisSansCompte = false;
   // (2 nov.) L'onglet de Colis montré à CE rendu (« À envoyer » / « À retirer ») : posé

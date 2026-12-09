@@ -489,7 +489,10 @@ async function allerRetirer(pg) {
           if (u.length) defauts.push({ onglet, vue, quoi, n: u.length });
         }
         // (9 déc., v4) Aujourd'hui et Achats n'ont plus de pilules (maquettes 01, 09) : chargé = le grand chiffre / les cases posés.
-        if (onglet === 'journee' ? !(r.vus.v4 || r0.vus.v4) : onglet === 'achats' ? !(r.vus.blocs || r0.vus.blocs) : (!r.vus.pilules && onglet !== 'retirer')) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
+        // Au téléphone seulement (la v4 n'y est encore que là) ; à l'ordinateur, ses pilules ou ses blocs v4.
+        const vuV4 = onglet === 'journee' ? (r.vus.v4 || r0.vus.v4) : onglet === 'achats' ? (r.vus.blocs || r0.vus.blocs) : false;
+        const vuPil = r.vus.pilules || r0.vus.pilules || onglet === 'retirer';
+        if (tel ? !(onglet === 'journee' || onglet === 'achats' ? vuV4 : vuPil) : !(vuV4 || vuPil)) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
         // V15 · GLISSER POUR AGIR (9 déc., validé par Julien) : Ventes « À envoyer » → Imprimer, Achats « À retirer » → Retiré.
         if (tel && sombre && (onglet === 'ventes' || onglet === 'achats') && process.env.GLISSE !== '0') {
           const g = await jouerGlisse(o.pg, onglet);

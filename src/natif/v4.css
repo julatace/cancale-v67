@@ -113,8 +113,8 @@
 :root:root body [data-v4-glisse="tire"] > .n-v3-ligne-corps, :root:root body [data-v4-glisse="pret"] > .n-v3-ligne-corps { transition: none !important; background: var(--n-v3-surface) !important; }
 :root:root body .n-v4-glisse-action { position: absolute !important; z-index: 0 !important; top: 0 !important; bottom: 0 !important; right: -16px !important; display: flex !important; align-items: center !important; justify-content: flex-end !important; gap: 8px !important;
   width: calc(-1 * var(--v4-glisse, 0px) + 16px) !important; padding: 0 18px 0 0 !important; box-sizing: border-box !important; overflow: hidden !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important;
-  font: 600 15px/20px var(--n-police) !important; white-space: nowrap !important; opacity: 0 !important; pointer-events: none !important; }
-:root:root body .n-v4-glisse-action.is-tire { opacity: 1 !important; }
+  font: 600 15px/20px var(--n-police) !important; white-space: nowrap !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+:root:root body .n-v4-glisse-action.is-tire { opacity: 1 !important; visibility: visible !important; }
 :root:root body [data-v4-glisse="pret"] .n-v4-glisse-action { color: var(--n-v3-encre) !important; }
 :root:root body .n-v4-glisse-ic { display: inline-flex !important; }
 @media (prefers-reduced-motion: reduce) { :root:root body [data-v4-glisse] > .n-v3-ligne-corps { transition: none !important; } }
