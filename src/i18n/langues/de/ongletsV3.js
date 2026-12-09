@@ -54,5 +54,24 @@ export default {
   "av3.pourAcheter": "Verkäuferliste und Suchliste",
   "av3.filtrer": "Filtern",
   "av3.ajouterAchat": "Kauf hinzufügen",
-  "av3.rienArrive": "Nichts angekommen."
+  "av3.rienArrive": "Nichts angekommen.",
+  // (9 déc., v4 validée par Julien)
+  "v4.vendu.semaine": "Diese Woche verkauft",
+  "v4.vendu.semaineMoins": "Diese Woche verkauft · mindestens",
+  "v4.ventes": {"one": "{n} Verkauf", "other": "{n} Verkäufe"},
+  "v4.imprimer": "Etiketten drucken",
+  "v4.rienImprimer": "Kein Etikett zu drucken",
+  "v4.courbe": "Verkauft pro Tag, letzte 7 Tage",
+  "v4.menu": "Menü",
+  "v4.chercher": "Suchen",
+  "v4.aRegler": {"one": "{n} Sache zu klären", "other": "{n} Sachen zu klären"},
+  "v4.recu": "Erhalten im {mois}",
+  "v4.recuMoins": "Erhalten im {mois} · mindestens",
+  "v4.benefice": "Gewinn {m}",
+  "v4.mois6": "Erhalten pro Monat, letzte 6 Monate",
+  "v4.r.ventes": "Verkäufe",
+  "v4.r.achats": "Einkäufe",
+  "v4.r.frais": "Gebühren",
+  "v4.r.benefice": "Gewinn",
+  "v4.nouveau": "Neu"
 };

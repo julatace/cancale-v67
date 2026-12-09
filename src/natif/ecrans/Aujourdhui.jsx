@@ -29,7 +29,8 @@ import { numsPhotoDouble } from './photoDoubleTexte.js';   // (22 nov.) « N°14
 import { PlaceGardee, placeConnue } from '../PlaceGardee.jsx';   // (25 nov.) « Par site » : la place de la dernière fois
 import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er déc., lot debutant-1) « N choses à régler » SOUS le titre à l'ordinateur
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
-import { texteCommun, PointDit } from '../texteCommun.jsx';   // (7 déc., telephone-moins-texte) la même échéance UNE fois
+import { texteCommun, PointDit } from '../texteCommun.jsx';
+import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 // « 1 107 € » ⇒ [« 1 107 », « € »] : l'unité est posée à côté du chiffre par <Affiche>.
@@ -775,28 +776,55 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   // IMAGE (Julien, vidéo de son iPhone : « ça bouge quand ça charge ») : le porte-monnaie et les tuiles sont toujours posés
   // (« — » tant que rien n'est lu, jamais un faux 0), la rangée des quatre photos est réservée (une case vide reste une case).
   // Banc : onglets-v3 (V1 « vrai téléphone »), meme-contenu (la liste de la maquette).
+  // ⚠️⚠️⚠️ (9 déc., maquette v4 VALIDÉE par Julien — « Ok pour ça », « Fais tout parfaitement, tu appliques ça maintenant ») AU
+  // TÉLÉPHONE, Aujourd'hui est EXACTEMENT la maquette (docs/design/maquettes-validees/v4/proposition-aujourdhui.png) : sous la tête
+  // (2 ronds : Scanner, Messages), « Vendu cette semaine » en GRAND CHIFFRE (« N ventes · ±N % », le vert seulement pour un écart
+  // positif), la COURBE des 7 jours, LE bouton blanc « Imprimer N bordereaux », En attente · Disponible (le porte-monnaie Vinted),
+  // DERNIÈRES VENTES en quatre photos — et RIEN d'autre (Julien : « on ne doit pas avoir d'infos de merde »). Ce qui en est parti
+  // reste joignable : « N choses à régler » (Messages, en tête), Jour/Mois et Brut/Net (Argent), le reste des chiffres (Statistiques).
+  // TAILLES FIXES (Julien : « les boutons doivent être figés ») : chaque bloc a sa hauteur dès la première image (src/natif/v4.css) ;
+  // pas encore lu = squelette de la même taille, pas su = « — » (§5) ; le bouton reste à sa place, éteint, quand rien n'est à imprimer.
+  // Les nombres viennent des MÊMES sources qu'avant (`chiffres.stats.semaine`, `courbe.jours`, `plein`, `porteMonnaie`, `ventes`).
   if (!ordinateur) {
     const v4 = lignesV.slice(0, 4);
+    const lu = !!(chiffres && chiffres.etat === 'lu' && chiffres.stats && chiffres.stats.semaine);
+    const S = lu ? chiffres.stats.semaine : null;
+    const V = S ? S.vendu : null;
+    const [nV, uV] = V && V.valeur != null ? coupe(montant(V.valeur)) : [null, ''];
+    const valeurV = chiffres && chiffres.etat === 'encours' && !lu ? undefined : nV;
+    const nbV = S && S.ventes && S.ventes.valeur != null ? S.ventes.valeur : null;
+    const signe = (x) => (x > 0 ? '+' : x < 0 ? '\u2212' : '\u00b1') + nombre(Math.abs(x)) + ' %';
+    const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0 } : null;
+    const joursC = courbe && Array.isArray(courbe.jours) ? courbe.jours.slice(-7) : null;
+    const pm = porteMonnaie || null;
+    const pmPartiel = !!pm && pm.m != null && pm.n < pm.m;
+    const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : (pmPartiel ? '\u2265 ' : '') + montant(v));
+    const peutImprimer = !!(plein && plein.n > 0 && typeof plein.faire === 'function');
     return (
-      <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v2-affiche': !pret || n == null ? '' : String(n), 'data-v2-attente': pret ? undefined : '1', 'data-v2-cartes': 'portemonnaie,chiffres,ventes' }}>
-        <Colonnes className="n-colonnes-tb">
-          <Colonne pleine attrs={{ 'data-tb': 'portemonnaie' }}><PorteMonnaie pm={porteMonnaie || null} enLecture={!pret && !porteMonnaie} montant={montant} Icon={Icon} v3/></Colonne>
-          <Colonne pleine attrs={{ 'data-tb': 'chiffres' }}><Chiffres chiffres={chiffres || { etat: 'encours' }} p={p} setP={setP} objectif={null} onSaisirPrix={onSaisirPrix} onVentes={onVentes} courbe={courbe} v3/></Colonne>
-          <Colonne pleine attrs={{ 'data-tb': 'ventes' }}>
-            <Carte titre={tr('v2.dv.titre')} action={onVentes ? <LienEntete onClick={onVentes} attrs={{ 'data-v3-tout': 'ventes' }}>{tr('v3.tout')}</LienEntete> : null}
-              attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>
-              <div className="n-v3-photos4" role="list">
-                {[0, 1, 2, 3].map((k) => { const l = v4[k];
-                  if (!l) return <span key={'p' + k} className="n-v3-photo4 n-v3-photo4-vide" aria-hidden="true"/>;
-                  return (
-                    <CaseInventaire key={l.cle} i={k} arrive={false} onClick={l.ouvrir || onVentes || undefined} attrs={{ className: 'n-inventaire-case n-v3-photo4', 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
-                      'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>
-                      <TuilePaire photo={l.photo || ''} numero="" icone={l.photo ? '' : 'cash'} genre="vente" Icon={Icon} taille="xl" Photo={Photo}/>
-                    </CaseInventaire>); })}
-              </div>
-            </Carte>
-          </Colonne>
-        </Colonnes>
+      <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v2-affiche': !pret || n == null ? '' : String(n), 'data-v2-attente': pret ? undefined : '1', 'data-v2-cartes': 'chiffres,geste,portemonnaie,ventes' }}>
+        <div className="n-v4-journee">
+          <GrandChiffre libelle={V && V.partiel ? tr('v4.vendu.semaineMoins') : tr('v4.vendu.semaine')} valeur={valeurV} unite={uV}
+            sous={nbV != null ? tr('v4.ventes', { n: nbV }) : ''} ecart={ecart}
+            attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': 'semaine', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '' }}/>
+          <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>
+          <div className="n-v4-espace-geste" aria-hidden="true"/>
+          <BoutonBlanc icone={<Icon name="printer" size={19}/>} onClick={peutImprimer ? plein.faire : null}
+            attrs={{ 'data-v2-geste-jour': peutImprimer ? 'imprimer' : pret ? 'rien' : 'lecture', 'data-v2-principal': peutImprimer ? String(plein.n) : undefined, 'data-v2-principal-exact': peutImprimer ? (plein.exact === false ? '0' : '1') : undefined }}>
+            {peutImprimer ? tr('v2.imprimer', { n: plein.n }) : pret ? tr('v4.rienImprimer') : tr('v4.imprimer')}
+          </BoutonBlanc>
+          <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
+            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: tr('pm.attente'), attrs: { 'data-pm-case': 'attente' } },
+            { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: tr('pm.dispo'), attrs: { 'data-pm-case': 'dispo' } },
+          ]}/>
+          <Lab>{tr('v2.dv.titre')}</Lab>
+          <PhotosQuatre attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>
+            {v4.map((l, k) => (
+              <CaseInventaire key={l.cle} i={k} arrive={false} onClick={l.ouvrir || onVentes || undefined} attrs={{ className: 'n-inventaire-case n-v4-ph', 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
+                'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>
+                <TuilePaire photo={l.photo || ''} numero="" icone={l.photo ? '' : 'cash'} genre="vente" Icon={Icon} taille="xl" Photo={Photo}/>
+              </CaseInventaire>))}
+          </PhotosQuatre>
+        </div>
       </Page>
     );
   }

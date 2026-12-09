@@ -15,6 +15,7 @@ import './styles-choix-jetons.css';   // (24 nov., style-graphite) les jetons de
 import './styles-choix.css';   // (24 nov.) la famille de boutons de ces styles (rien sans `data-style`)
 import './styleChoix.js';   // (24 nov.) pose `data-style` sur la racine (le choix de cet appareil)
 import './v3.css';   // (8 déc., v3 validée par Julien) le dessin des onglets — couche `vrm-v3`, devant toutes (index.html)
+import './v4.css';   // (9 déc., v4 validée par Julien) les jetons et pièces de la v4 — même couche, un cran plus précise
 
 export { poserIcone, iconePosee, Glyphe, GLYPHES } from './icones.jsx';
 export { Bouton, BoutonIcone, useGesteUnique } from './Bouton.jsx';
@@ -51,3 +52,4 @@ export { Puce } from './Puce.jsx';   // (24 nov., visuel-annonces) la puce d'une
 // (8 déc., v3 validée par Julien) LES PIÈCES DES ONGLETS v3 — la pilule, la capsule, la liste groupée, la tuile, le héros, la ligne
 // d'alerte (src/natif/v3.jsx, dessin src/natif/v3.css, importé ici en DERNIER).
 export { Pilule, RangeePilules, Capsule, Compteurs, EnteteListe, LienEntete, ListeGroupee, LigneListe, Tuiles as TuilesV3, Tuile as TuileV3, HerosV3, LigneAlerte, PiluleMenu, IconeV3, AlerteFeuille } from './v3.jsx';
+export { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, BarresMois, ListeChiffres } from './v4.jsx';   // (9 déc.) les pièces de la v4

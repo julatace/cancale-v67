@@ -365,6 +365,8 @@ async function allerRetirer(pg) {
         if (onglet !== 'retirer') { if (charge.mesure && charge.cls > 0) bouge.push(`layout-shift ${charge.cls.toFixed(4)} (${charge.sources.slice(0, 3).join(' ; ')})`); if (!charge.mesure) for (const s of charge.sauts.slice(0, 3)) bouge.push('saut ' + s); }
         if (!tenues) bouge.push('aucune lecture tenue (la base n’a pas été lue ?)');
         if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-${vue}-haut.png`) }).catch(() => {});
+        // (9 déc.) MESURE=<sélecteurs séparés par ;> : imprime les rectangles (comparer avec la maquette au pixel près).
+        if (process.env.MESURE) { const r = await o.pg.evaluate((sels) => sels.split(";").map((q) => [q, [...document.querySelectorAll(q)].slice(0, 3).map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join(","); }).join(" | ")]), process.env.MESURE).catch(() => []); for (const [q, v] of r) console.log(`   📏 ${onglet} ${vue} ${q} → ${v}`); }
         const r0 = await o.pg.evaluate(juger, { W, sombre, onglet });   // (8 déc.) l'écran EN HAUT est jugé aussi (ce qui défile hors de vue y est vu)
         // page défilée
         await o.pg.evaluate(() => { const els = [document.scrollingElement, ...document.querySelectorAll('main, .vrm-main, .n-coque-ecran, .n-page')].filter(Boolean);

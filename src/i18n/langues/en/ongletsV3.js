@@ -54,5 +54,24 @@ export default {
   "av3.pourAcheter": "Seller book and wish list",
   "av3.filtrer": "Filter",
   "av3.ajouterAchat": "Add a purchase",
-  "av3.rienArrive": "Nothing arrived."
+  "av3.rienArrive": "Nothing arrived.",
+  // (9 déc., v4 validée par Julien)
+  "v4.vendu.semaine": "Sold this week",
+  "v4.vendu.semaineMoins": "Sold this week · at least",
+  "v4.ventes": {"one": "{n} sale", "other": "{n} sales"},
+  "v4.imprimer": "Print labels",
+  "v4.rienImprimer": "No label to print",
+  "v4.courbe": "Sold per day, last 7 days",
+  "v4.menu": "Menu",
+  "v4.chercher": "Search",
+  "v4.aRegler": {"one": "{n} thing to sort out", "other": "{n} things to sort out"},
+  "v4.recu": "Received in {mois}",
+  "v4.recuMoins": "Received in {mois} · at least",
+  "v4.benefice": "profit {m}",
+  "v4.mois6": "Received per month, last 6 months",
+  "v4.r.ventes": "Sales",
+  "v4.r.achats": "Purchases",
+  "v4.r.frais": "Fees",
+  "v4.r.benefice": "Profit",
+  "v4.nouveau": "New"
 };

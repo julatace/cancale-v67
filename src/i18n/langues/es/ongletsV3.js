@@ -54,5 +54,24 @@ export default {
   "av3.pourAcheter": "Agenda de vendedores y lista de búsqueda",
   "av3.filtrer": "Filtrar",
   "av3.ajouterAchat": "Añadir una compra",
-  "av3.rienArrive": "Nada ha llegado."
+  "av3.rienArrive": "Nada ha llegado.",
+  // (9 déc., v4 validée par Julien)
+  "v4.vendu.semaine": "Vendido esta semana",
+  "v4.vendu.semaineMoins": "Vendido esta semana · al menos",
+  "v4.ventes": {"one": "{n} venta", "other": "{n} ventas"},
+  "v4.imprimer": "Imprimir etiquetas",
+  "v4.rienImprimer": "Ninguna etiqueta que imprimir",
+  "v4.courbe": "Vendido por día, últimos 7 días",
+  "v4.menu": "Menú",
+  "v4.chercher": "Buscar",
+  "v4.aRegler": {"one": "{n} cosa por resolver", "other": "{n} cosas por resolver"},
+  "v4.recu": "Recibido en {mois}",
+  "v4.recuMoins": "Recibido en {mois} · al menos",
+  "v4.benefice": "beneficio {m}",
+  "v4.mois6": "Recibido por mes, últimos 6 meses",
+  "v4.r.ventes": "Ventas",
+  "v4.r.achats": "Compras",
+  "v4.r.frais": "Gastos",
+  "v4.r.benefice": "Beneficio",
+  "v4.nouveau": "Nuevo"
 };

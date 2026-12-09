@@ -12,63 +12,73 @@
    ⚠️ 44 px au doigt : la v3 DESSINE 32 (pilules) et 36 (icônes) ; la zone touchée déborde du dessin (::after, inset négatif)
    jusqu'à 44 × 44 sans rien déplacer — la géométrie reste celle de la maquette. */
 
+/* (9 déc., v4 validée par Julien — « design parfait, sobre, minimaliste », « hyper aéré », « assez sombre ») Les jetons de la v4
+   (maquette docs/design/maquettes-validees/v4/maquette-v4.html) : page #0B0B0D, cartes #17171A SANS bordure, surface 2 #202024
+   (vignettes, plaque N°, codes), filet #26262B, encre #F5F5F7, gris #8E8E95, gris faible #5C5C63. Le clair = la même chose
+   inversée (page claire, cartes blanches, encre #16181D). Les noms --n-v3-* restent (toutes les pièces les lisent). */
 :root {
-  --n-v3-fond: #F2F2F5;
-  --n-v3-surface: linear-gradient(#FFFFFF, #FCFCFD);
-  --n-v3-relief: inset 0 0 0 1px #E3E3E8;
-  --n-v3-heros: radial-gradient(120% 140% at 0 0, #FFFFFF, #F8F8FA 60%);
-  --n-v3-heros-relief: inset 0 0 0 1px #E3E3E8;
-  --n-v3-bord: #D9D9DE;              /* l'alerte, la capsule, les icônes du haut */
-  --n-v3-bord-pilule: #D2D2D8;
-  --n-v3-trait: #E9E9ED;
+  --n-v3-fond: #F2F2F4;
+  --n-v3-surface: #FFFFFF;
+  --n-v3-surface-2: #EDEDF0;
+  --n-v3-relief: none;
+  --n-v3-heros: #FFFFFF;
+  --n-v3-heros-relief: none;
+  --n-v3-bord: #E4E4E8;
+  --n-v3-bord-pilule: transparent;
+  --n-v3-trait: #E6E6EA;
   --n-v3-encre: #16181D;
-  --n-v3-pilule-texte: #2C2C33;
-  --n-v3-gris: #66666E;              /* 5,4:1 sur la page, 5,8:1 sur blanc */
-  --n-v3-gris-2: #3F3F47;
-  --n-v3-gt: #9A9AA2;
-  --n-v3-icone: #2C2C33;
+  --n-v3-pilule-texte: #3A3A42;
+  --n-v3-gris: #6B6B73;              /* 5,0:1 sur la page */
+  --n-v3-gris-2: #3A3A42;
+  --n-v3-gt: #A2A2AA;
+  --n-v3-faible: #A2A2AA;
+  --n-v3-icone: #16181D;
   --n-v3-actif: #16181D;
   --n-v3-sur-actif: #FFFFFF;
-  --n-v3-plaque: #E6E6EB;
+  --n-v3-plaque: #EDEDF0;
   --n-v3-sur-plaque: #16181D;
-  --n-v3-onglets: rgb(242 242 245 / .94);
-  --n-v3-onglets-bord: #E0E0E5;
-  --n-v3-onglet: #66666E;
-  --n-v3-onglet-actif: #E2E2E8;
-  --n-v3-barre-trace: #C9C9D0;       /* la barre neutre d'une tuile (« rien ce jour ») */
+  --n-v3-onglets: rgb(242 242 244 / .92);
+  --n-v3-onglets-bord: #E4E4E8;
+  --n-v3-onglet: #6E6E76;
+  --n-v3-onglet-actif: transparent;
+  --n-v3-barre-trace: #D4D4DA;       /* la barre neutre d'une tuile, les mois passés d'Argent */
   --n-v3-split-2: #8E8E96;
   --n-v3-split-3: #C4C4CB;
-  --n-v3-puits: #E8E8ED;             /* le creux des compteurs d'Achats, les puces « À jour » */
-  --n-v3-code: #ECECF0;              /* la plaque du code de retrait */
+  --n-v3-puits: #FFFFFF;             /* les compteurs d'Achats : des cases-cartes */
+  --n-v3-code: #EDEDF0;              /* la plaque du code de retrait */
+  --n-v3-vert: #1E8A52;              /* un écart positif, un bénéfice — SEULEMENT */
 }
 :root[data-theme="dark"] {
-  --n-v3-fond: #18181B;
-  --n-v3-surface: linear-gradient(#25252A, #212125);
-  --n-v3-relief: inset 0 1px 0 rgb(255 255 255 / .05);
-  --n-v3-heros: radial-gradient(120% 140% at 0 0, #2E2E31, #212125 60%);
-  --n-v3-heros-relief: inset 0 1px 0 rgb(255 255 255 / .07);
-  --n-v3-bord: #34343B;
-  --n-v3-bord-pilule: #3A3A42;
-  --n-v3-trait: #2F2F35;
-  --n-v3-encre: #F4F4F6;
-  --n-v3-pilule-texte: #D8D8DE;
-  --n-v3-gris: #8E8E96;
-  --n-v3-gris-2: #C8C8CE;
-  --n-v3-gt: #5E5E66;
-  --n-v3-icone: #DADAE0;
-  --n-v3-actif: #F4F4F6;
-  --n-v3-sur-actif: #141416;
-  --n-v3-plaque: #38383F;
-  --n-v3-sur-plaque: #F4F4F6;
-  --n-v3-onglets: rgb(24 24 27 / .94);
-  --n-v3-onglets-bord: #2A2A30;
-  --n-v3-onglet: #8A8A92;             /* 5,1:1 sur la barre (4,12 avec #7A7A82 : banc accessibilite) */
-  --n-v3-onglet-actif: #2E2E31;
-  --n-v3-barre-trace: #5E5E66;
-  --n-v3-split-2: #8E8E96;
-  --n-v3-split-3: #4A4A52;
-  --n-v3-puits: #232327;
-  --n-v3-code: #2E2E31;
+  --n-v3-fond: #0B0B0D;
+  --n-v3-surface: #17171A;
+  --n-v3-surface-2: #202024;
+  --n-v3-relief: none;
+  --n-v3-heros: #17171A;
+  --n-v3-heros-relief: none;
+  --n-v3-bord: #26262B;
+  --n-v3-bord-pilule: transparent;
+  --n-v3-trait: #26262B;
+  --n-v3-encre: #F5F5F7;
+  --n-v3-pilule-texte: #C9C9CF;
+  --n-v3-gris: #8E8E95;
+  --n-v3-gris-2: #C9C9CF;
+  --n-v3-gt: #5C5C63;
+  --n-v3-faible: #5C5C63;
+  --n-v3-icone: #F5F5F7;
+  --n-v3-actif: #F5F5F7;
+  --n-v3-sur-actif: #000000;
+  --n-v3-plaque: #202024;
+  --n-v3-sur-plaque: #F5F5F7;
+  --n-v3-onglets: rgb(11 11 13 / .92);
+  --n-v3-onglets-bord: #18181B;
+  --n-v3-onglet: #5C5C63;
+  --n-v3-onglet-actif: transparent;
+  --n-v3-barre-trace: #2A2A30;
+  --n-v3-split-2: #8E8E95;
+  --n-v3-split-3: #3A3A40;
+  --n-v3-puits: #17171A;
+  --n-v3-code: #202024;
+  --n-v3-vert: #5BD68F;
 }
 
 /* ── (8 déc., « aucun ancien design » — Julien : « sur ta capture les couleurs sont pas les mêmes ») LES COULEURS DE LA v3 PARTOUT AU
@@ -82,12 +92,12 @@
      de détail et la barre d'onglets : chacun reçoit ici l'équivalent neutre de la v3 (l'ardoise → #18181B / #25252A / #2E2E35 / #3A3A42). */
   html:root:root[data-theme="dark"], html:root:root[data-theme="dark"] [data-style]:not([data-style=""]),
   html:root:root[data-theme="dark"] body .vrm-main.vrm-main, html:root:root[data-theme="dark"] body .n-coque-detail.n-coque-detail {
-    --n-fond-degrade: none; --n-laterale: #25252A; --n-trait: #2F2F35; --g-champ-fond: #2E2E35; --n-curseur: #3A3A42; --c3-capsule: rgb(37 37 42 / .94);
-    --d-case: #2E2E35; --p-fond: #18181B; --p-carte: #25252A; --p-case: #2E2E35;
-    --n-fond: #18181B; --n-carte: #25252A; --n-carte-2: #2E2E35; --n-bord: #3A3A42; --n-appui: #2E2E35; --n-inactif: #2E2E35; --n-barre: rgb(24 24 27 / .94); --n-sur-plein: #18181B; --n-gris-fond: #2E2E35; --n-gris-bord: #3A3A42; --n-ic-tuile: #2E2E35; --n-heros: #25252A; --n-heros-2: #25252A; --n-graphe-barre: #232327; --ap-fond: #18181B; --ap-carte: #25252A; --ap-carte-2: #2E2E35; --ap-sur-plein: #18181B; --d-fond: #18181B; --d-fond-atelier: #18181B; --vrm-bg: #18181B; --fu-fond: #18181B; --w-fond: #18181B; --bx-sol: #18181B; --sb-haut: #18181B; --d-carte: #25252A; --fu-carte: #25252A; --w-carte: #25252A; --vrm-surface: #25252A; --sb-touche-fond: #25252A; --sv-haut: #18181B; --sv-milieu: #18181B; --sv-bas: #18181B; --sv-colle: #18181B; --sv-brume: #18181B; --sv-feuille: #18181B; --sb-aplat: #18181B; --sb-bas: #18181B; --sb-socle: #18181B; --sv-verre: #25252A; --sv-verre-2: #25252A; --sv-porcelaine: #25252A; --sv-porcelaine-2: #25252A; --sb-porcelaine: #25252A; --sb-porcelaine-2: #25252A; --sb-plein-encre: #18181B; --v2-plein-texte: #18181B; --pr-surface: #25252A;
+    --n-fond-degrade: none; --n-laterale: #17171A; --n-trait: #26262B; --g-champ-fond: #202024; --n-curseur: #26262B; --c3-capsule: rgb(23 23 26 / .94);
+    --d-case: #202024; --p-fond: #0B0B0D; --p-carte: #17171A; --p-case: #202024;
+    --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-appui: #202024; --n-inactif: #202024; --n-barre: rgb(11 11 13 / .92); --n-sur-plein: #0B0B0D; --n-gris-fond: #202024; --n-gris-bord: #26262B; --n-ic-tuile: #202024; --n-heros: #17171A; --n-heros-2: #17171A; --n-graphe-barre: #202024; --ap-fond: #0B0B0D; --ap-carte: #17171A; --ap-carte-2: #202024; --ap-sur-plein: #0B0B0D; --d-fond: #0B0B0D; --d-fond-atelier: #0B0B0D; --vrm-bg: #0B0B0D; --fu-fond: #0B0B0D; --w-fond: #0B0B0D; --bx-sol: #0B0B0D; --sb-haut: #0B0B0D; --d-carte: #17171A; --fu-carte: #17171A; --w-carte: #17171A; --vrm-surface: #17171A; --sb-touche-fond: #17171A; --sv-haut: #0B0B0D; --sv-milieu: #0B0B0D; --sv-bas: #0B0B0D; --sv-colle: #0B0B0D; --sv-brume: #0B0B0D; --sv-feuille: #0B0B0D; --sb-aplat: #0B0B0D; --sb-bas: #0B0B0D; --sb-socle: #0B0B0D; --sv-verre: #17171A; --sv-verre-2: #17171A; --sv-porcelaine: #17171A; --sv-porcelaine-2: #17171A; --sb-porcelaine: #17171A; --sb-porcelaine-2: #17171A; --sb-plein-encre: #0B0B0D; --v2-plein-texte: #0B0B0D; --pr-surface: #17171A;
   }
   html:root:root:not([data-theme="dark"]), html:root:root:not([data-theme="dark"]) [data-style]:not([data-style=""]) {
-    --n-fond: #F2F2F5; --n-laterale: #FFFFFF; --n-carte: #FFFFFF; --n-carte-2: #ECECF0; --n-bord: #E3E3E8; --n-trait: #E9E9ED;
+    --n-fond: #F2F2F4; --n-laterale: #FFFFFF; --n-carte: #FFFFFF; --n-carte-2: #EDEDF0; --n-bord: #E4E4E8; --n-trait: #E6E6EA;
   }
 }
 
@@ -97,13 +107,13 @@
 @media (max-width: 759px) {
   html:root[data-theme="dark"] body .vrm-app-shell, html:root:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-app-shell > .vrm-main.vrm-main.vrm-main { background: var(--n-v3-fond) !important; background-image: none !important; }
   html:root:not([data-theme="dark"]) body .vrm-app-shell, html:root:not([data-theme="dark"]) body .vrm-main { background: var(--n-v3-fond) !important; background-image: none !important; }
-  html:root[data-theme="dark"] body [style*="background: rgb(34, 38, 43)"], html:root[data-theme="dark"] body [style*="background-color: rgb(34, 38, 43)"] { background: #18181B !important; }
-  html:root[data-theme="dark"] body [style*="background: rgb(46, 51, 57)"], html:root[data-theme="dark"] body [style*="background-color: rgb(46, 51, 57)"] { background: #25252A !important; }
-  html:root[data-theme="dark"] body [style*="background: rgb(56, 62, 69)"], html:root[data-theme="dark"] body [style*="background-color: rgb(56, 62, 69)"] { background: #2E2E35 !important; }
-  html:root[data-theme="dark"] body [style*="border: 1px solid rgb(71, 78, 86)"] { border-color: #3A3A42 !important; }
+  html:root[data-theme="dark"] body [style*="background: rgb(34, 38, 43)"], html:root[data-theme="dark"] body [style*="background-color: rgb(34, 38, 43)"] { background: #0B0B0D !important; }
+  html:root[data-theme="dark"] body [style*="background: rgb(46, 51, 57)"], html:root[data-theme="dark"] body [style*="background-color: rgb(46, 51, 57)"] { background: #17171A !important; }
+  html:root[data-theme="dark"] body [style*="background: rgb(56, 62, 69)"], html:root[data-theme="dark"] body [style*="background-color: rgb(56, 62, 69)"] { background: #202024 !important; }
+  html:root[data-theme="dark"] body [style*="border: 1px solid rgb(71, 78, 86)"] { border-color: #26262B !important; }
   /* Organisation (src/operations/operations.css pose ses gris la nuit en dur) */
-  html:root[data-theme="dark"] body .vrm-operations[data-ops-dark=true] :is(.ops-carte, .ops-form, .ops-vide, .ops-erreur) { background: #25252A !important; border-color: #3A3A42 !important; }
-  html:root[data-theme="dark"] body .vrm-operations[data-ops-dark=true] :is(button, .ops-recherche input, .ops-champ input, .ops-champ select, .ops-champ textarea, .ops-suivi select) { background: #2E2E35 !important; }
+  html:root[data-theme="dark"] body .vrm-operations[data-ops-dark=true] :is(.ops-carte, .ops-form, .ops-vide, .ops-erreur) { background: #17171A !important; border-color: #26262B !important; }
+  html:root[data-theme="dark"] body .vrm-operations[data-ops-dark=true] :is(button, .ops-recherche input, .ops-champ input, .ops-champ select, .ops-champ textarea, .ops-suivi select) { background: #202024 !important; }
 }
 
   /* (8 déc.) La plaque N° d'une photo posée À PLAT dans la v3 (jeu.css la penchait de 4°) : aucune transformation laissée (onglets-v3 V6), au téléphone ET à l'ordinateur. */

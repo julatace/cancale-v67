@@ -54,5 +54,24 @@ export default {
   "av3.pourAcheter": "Carnet et liste de recherche",
   "av3.filtrer": "Filtrer",
   "av3.ajouterAchat": "Ajouter un achat",
-  "av3.rienArrive": "Rien d’arrivé."
+  "av3.rienArrive": "Rien d’arrivé.",
+  // (9 déc., v4 validée par Julien)
+  "v4.vendu.semaine": "Vendu cette semaine",
+  "v4.vendu.semaineMoins": "Vendu cette semaine · au moins",
+  "v4.ventes": {"one": "{n} vente", "other": "{n} ventes"},
+  "v4.imprimer": "Imprimer les bordereaux",
+  "v4.rienImprimer": "Aucun bordereau à imprimer",
+  "v4.courbe": "Vendu par jour, 7 derniers jours",
+  "v4.menu": "Menu",
+  "v4.chercher": "Chercher",
+  "v4.aRegler": {"one": "{n} chose à régler", "other": "{n} choses à régler"},
+  "v4.recu": "Reçu en {mois}",
+  "v4.recuMoins": "Reçu en {mois} · au moins",
+  "v4.benefice": "bénéfice {m}",
+  "v4.mois6": "Reçu par mois, 6 derniers mois",
+  "v4.r.ventes": "Ventes",
+  "v4.r.achats": "Achats",
+  "v4.r.frais": "Frais",
+  "v4.r.benefice": "Bénéfice",
+  "v4.nouveau": "Nouveau"
 };

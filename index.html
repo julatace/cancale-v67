@@ -624,16 +624,17 @@
        #18181B / #F2F2F5, le titre À GAUCHE sur la ligne des trois ronds de 36 (barre de 55), cinq onglets égaux sans disque
        central (50 + la zone du bas) — l'app montée se pose exactement dessus, rien ne saute. */
     @media (max-width: 759px){
-      :root{--vrm-verre-uni:#F2F2F5;--vrm-verre-uni-nuit:#18181B}
-      html[data-theme="dark"] body{background:#18181B}
-      html[data-theme="light"] body{background:#F2F2F5}
-      .vrm-boot-sq .bs-haut{justify-content:flex-end;gap:6px;height:55px;padding:6px 16px 10px}
-      .vrm-boot-sq .bs-haut::before{content:"";margin-right:auto;width:150px;height:30px;border-radius:8px;background:var(--bs-os)}
-      .vrm-boot-sq .bs-haut i{width:36px;height:36px;margin:0}
+      :root{--vrm-verre-uni:#F2F2F4;--vrm-verre-uni-nuit:#0B0B0D}
+      html[data-theme="dark"] body{background:#0B0B0D}
+      html[data-theme="light"] body{background:#F2F2F4}
+      .vrm-boot-sq .bs-haut{justify-content:flex-end;gap:10px;height:62px;padding:12px 22px 12px}
+      .vrm-boot-sq .bs-haut::before{content:"";margin-right:auto;width:170px;height:34px;border-radius:8px;background:var(--bs-os)}
+      .vrm-boot-sq .bs-haut i{width:38px;height:38px;margin:0}
+      .vrm-boot-sq .bs-haut i:nth-child(n+3){display:none}
       .vrm-boot-sq .bs-titre{display:none}
-      .vrm-boot-sq{--bs-barre:rgb(242 242 245 / .94);--bs-bord:#E0E0E5}
-      html[data-theme="dark"] .vrm-boot-sq{--bs-barre:rgb(24 24 27 / .94);--bs-bord:#2A2A30}
-      .vrm-boot-sq .bs-carte{border-radius:18px;box-shadow:none}
+      .vrm-boot-sq{--bs-barre:rgb(242 242 244 / .92);--bs-bord:#E4E4E8}
+      html[data-theme="dark"] .vrm-boot-sq{--bs-barre:rgb(11 11 13 / .92);--bs-bord:#18181B}
+      .vrm-boot-sq .bs-carte{border-radius:22px;box-shadow:none}
       .vrm-boot-sq .bs-onglets{grid-template-columns:repeat(5,1fr);height:calc(50px + env(safe-area-inset-bottom,0px));padding-top:9px}
       .vrm-boot-sq .bs-onglets > span{justify-content:flex-start;gap:4px;height:41px}
       .vrm-boot-sq .bs-onglets > span i:first-child{width:23px;height:23px}

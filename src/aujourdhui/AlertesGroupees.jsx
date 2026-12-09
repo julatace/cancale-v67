@@ -42,6 +42,8 @@ function noter(cle, oui) { if (!!presentes.get(cle) === !!oui) return; if (oui) 
 export function nombreAlertes() { return presentes.size; }
 export function clesAlertes() { return [...presentes.keys()]; }
 const sAbonner = (f) => { abonnes.add(f); return () => abonnes.delete(f); };
+// (9 déc., v4) Le nombre de choses à régler, pour la bulle Messages d'Aujourd'hui (la ligne vit en tête de Messages au téléphone).
+export function useNombreAlertes() { return React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0); }
 
 // Une alerte : rendue dans le conteneur commun, comptée quand elle dessine quelque chose qui n'est pas une information seule.
 export function AlerteGroupee({ cle, children }) {
