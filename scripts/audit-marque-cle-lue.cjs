@@ -20,7 +20,10 @@
 //    K7  une image par tour, sans cookie, sur le budget de LECTURE ;
 //    P1  les photos d'un dossier : la ligne `studio_photos_{N°}` puis ses pages `_s2`, `_s3`… dans l'ordre ; le N°120
 //        jamais mêlé au N°12 ; une page pas lue ⇒ null (rien ne part) ; un dépôt prend jusqu'à 20 photos, SON ordre ;
-//    P2  aucun lecteur des photos d'un dossier ne lit encore la seule première ligne.
+//    P2  aucun lecteur des photos d'un dossier ne lit encore la seule première ligne ;
+//    K9  (9 déc., 5.584 `marquev2`) eBay : la photo de SON annonce (`ebay_listings`) lue sur `i.ebayimg.com` (la plus grande,
+//        s-l1600), sans cookie, sur un budget de LECTURE à part ⇒ `photo_marque_ebay` ; sans marque ⇒ rien ;
+//    K10 (9 déc.) une photo marquée en VERSION 1 (avant le 9 déc.) se lit toujours ; une marquée en version 2 aussi (K1).
 //  `--recopie` : recopie le bloc. `--mutation` : trois mutations (dans des COPIES de background.js) — clé ignorée à la
 //  lecture, pages ignorées, clé pas lue prise pour « aucune clé » — chacune doit ROUGIR le banc ; rend 0 seulement si
 //  toutes rougissent.
@@ -47,6 +50,7 @@ const MUTATIONS = {
   'cle-ignoree': ['    if (FILIGRANE_CLE.cleValide(cle)) {', '    if (false) {'],
   'pages-ignorees': ['...pages.flatMap((x) => x.photos)]', ']'],
   'accord-ignore': ['    if (ent.l.length >= ent.nb) {', '    if (ent.l.length >= 1) {'],
+  'ebay-sans-budget': ["    const lu = await compterLecture('ebay:images', EMPREINTES_SITES_MAX_HEURE);", "    const lu = { ok: true };"],
   'cle-pas-lue': ["  if (!Array.isArray(r)) return null;\n  const c = r[0] && typeof r[0].cle", "  if (!Array.isArray(r)) return '';\n  const c = r[0] && typeof r[0].cle"],
 };
 
@@ -77,11 +81,13 @@ async function banc(src, titre) {
   const CLE = Array.from({ length: 32 }, (_, i) => ((i * 37 + 11) & 255).toString(16).padStart(2, '0')).join('');
   const AUTRE = Array.from({ length: 32 }, (_, i) => ((i * 91 + 200) & 255).toString(16).padStart(2, '0')).join('');
   const aCle = (p, id, cle = CLE) => { const q = { w: p.w, h: p.h, data: new Uint8ClampedArray(p.data) }; if (!K.poserMarqueCle(q.data, q.w, q.h, { cle, id })) throw new Error('pose'); return q; };
+  const aCleV1 = (p, id, cle = CLE) => { const q = { w: p.w, h: p.h, data: new Uint8ClampedArray(p.data) }; if (!K.poserMarqueCle(q.data, q.w, q.h, { cle, id, version: 1 })) throw new Error('pose v1'); return q; };
   const aNum = (p, n) => { const q = { w: p.w, h: p.h, data: new Uint8ClampedArray(p.data) }; if (!F.poserFiligrane(q.data, q.w, q.h, String(n))) throw new Error('pose'); return q; };
   const IMAGES = new Map();
   const servir = (nom, img) => { IMAGES.set(nom, img); return nom; };
   const uV = (nom) => `https://images1.vinted.net/tc/inv/${nom}.jpeg?s=sig`;
   const uL = (nom) => `https://img.leboncoin.fr/api/v1/lbcpb1/images/inv/${nom}.jpg?rule=ad-image`;
+  const uE = (nom) => `https://i.ebayimg.com/images/g/${nom}/s-l500.jpg`;
   const uC = (nom) => `https://images.vestiairecollective.com/images/resized/w=256,q=75/produit/${nom}.jpg`;
   const base1 = photo(1), base2 = photo(2), base3 = photo(3);
   servir('a1', aCle(base1, 4242)); servir('s1', aCle(base2, 90001));
@@ -95,7 +101,7 @@ async function banc(src, titre) {
     main: mainDe(o),
     harvest_111_listings: { payload: { items: o.items || [item(1001, 'a1'), item(1002, 's1', { is_closed: true, item_closing_action: 'sold' }), item(1003, 'n1'), item(1004, 'o1'), item(1005, 'v1')] } },
     vinted_item_details: {},
-    lbc_listings: { items: o.lbc || {} }, vc_listings: { items: o.vc || {} },
+    lbc_listings: { items: o.lbc || {} }, vc_listings: { items: o.vc || {} }, ebay_listings: { items: o.ebay || [] },
   }, o.lignes || {});
   const { faireFond } = require('./_fond-vm.cjs');
   const nouveau = (o = {}) => {
@@ -109,6 +115,8 @@ async function banc(src, titre) {
     f.ctx.fetch = async (u, opts) => {
       const s = String(u);
       const m = /^https:\/\/(images1\.vinted\.net|img\.leboncoin\.fr|images\.vestiairecollective\.com)\/.*\/([^/?]+)\.jpe?g/.exec(s);
+      const me = /^https:\/\/i\.ebayimg\.com\/images\/g\/([^/]+)\/s-l\d+\.jpg$/.exec(s);
+      if (me) { f.images.push({ u: s, cred: opts && opts.credentials, nom: me[1] }); return { ok: true, status: 200, headers: { get: (k) => (/content-type/i.test(k) ? 'image/jpeg' : null) }, blob: async () => new Blob([me[1]]) }; }
       if (m) { f.images.push({ u: s, cred: opts && opts.credentials, nom: m[2] }); return { ok: true, status: 200, headers: { get: (k) => (/content-type/i.test(k) ? 'image/jpeg' : null) }, blob: async () => new Blob([m[2]]) }; }
       if (/\/rest\/v1\//.test(s)) f.base.push(decodeURIComponent(s));
       return fetch0(u, opts);
@@ -186,6 +194,20 @@ async function banc(src, titre) {
     const m = marques(g, 'photo_marque_111');
     dit(!Object.keys(m3).length && m['2001'] === 'k7001' && !('2002' in m) && m['2003'] === 'k7004' && g.images.length === 6,
       'K8 · l’ACCORD des photos d’une annonce : deux concordantes ⇒ k7001 ; une intègre sans contradiction ⇒ k7004 ; deux identifiants différents ⇒ RIEN ; rien rangé avant la dernière photo', JSON.stringify({ apres3: m3, m, img: g.images.length })); }
+  // K9 · eBay (5.584) : la photo de SON annonce, la plus grande, sans cookie, budget de LECTURE à part.
+  { servir('b1', aCle(photo(21), 53000)); servir('b2', photo(22));
+    const g = nouveau({ items: [], ebay: [{ itemId: '123456789012', photo: uE('b1'), depuis: new Date(maintenant - 864e5).toISOString() }, { itemId: '123456789013', photo: uE('b2'), depuis: new Date(maintenant - 864e5).toISOString() }] });
+    await tours(g, 1);
+    const lect = ((g.store.vrmLectures || {})['ebay:images'] || []).slice();   // (`libre` vide le budget à chaque tour : lu après UN tour)
+    await tours(g, 3);
+    const me = marques(g, 'photo_marque_ebay');
+    dit(me['123456789012'] === 'k53000' && !('123456789013' in me) && g.images.length === 2 && g.images.every((i) => i.cred === 'omit' && /\/s-l1600\.jpg$/.test(i.u)) && lect.length === 1,
+      'K9 · eBay : marque ⇒ `photo_marque_ebay` k53000 ; sans marque ⇒ rien ; la plus grande image (s-l1600), sans cookie, budget de LECTURE à part', JSON.stringify({ me, img: g.images.map((i) => i.u), lect: lect.length })); }
+  // K10 · compatibilité : une photo marquée en version 1 (avant le 9 déc.) se lit toujours.
+  { servir('w1', aCleV1(photo(23), 61000));
+    const g = nouveau({ items: [item(3001, 'w1')] }); await tours(g, 2);
+    const m = marques(g, 'photo_marque_111');
+    dit(m['3001'] === 'k61000', 'K10 · une photo marquée en VERSION 1 se lit toujours (k61000)', JSON.stringify(m)); }
   // P1 · les pages du dossier
   { const ph = (n, k) => Array.from({ length: n }, (_, i) => ({ id: `${k}-${i}`, img: 'data:image/jpeg;base64,QUFB' }));
     const lignes = { studio_photos_12: { photos: ph(12, 'a') }, studio_photos_12_s2: { photos: ph(12, 'b') }, studio_photos_12_s3: { photos: ph(1, 'c') }, studio_photos_120: { photos: ph(3, 'x') }, studio_photos_120_s2: { photos: ph(2, 'y') } };
