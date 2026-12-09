@@ -35,7 +35,7 @@ import { nombreAChercher, allerChercher } from '../../allerChercher.js';   // (4
 import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../../filtrePlateforme.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
-import { GuichetDepot } from '../GuichetDepot.jsx';   // (9 déc., envois sans impression) le QR de dépôt, en grand   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
+const GuichetDepot = React.lazy(() => import('../GuichetDepot.jsx').then((m) => ({ default: m.GuichetDepot })));   // chargée au premier toucher seulement (budget d'ouverture)   // (9 déc., envois sans impression) le QR de dépôt, en grand   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
 
 const joint = (...x) => x.filter(Boolean).join(' · ');
 // La photo d'une rangée : la <PhotoVinted> de l'app quand elle est passée (sans référent, relais de l'extension quand l'adresse
@@ -464,7 +464,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       sousTitre={E.plein && E.plein.n > 0 ? '' : tr('envoiQr.rien', { n: qrE.length })} fin="chevron" onClick={() => setDepotQr({ depart: qrE[0].cle })}
       attrs={{ 'data-vn-qr-ouvrir': '', 'data-vn-qr-rien': E.plein && E.plein.n > 0 ? '0' : '1' }}/>
   </Groupe> : null;
-  const feuilleQr = depotQr ? <GuichetDepot envois={qrE} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/> : null;
+  const feuilleQr = depotQr ? <React.Suspense fallback={null}><GuichetDepot envois={qrE} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/></React.Suspense> : null;
   const avantA = avant || entreeAnnulees ? <>{avant}{entreeAnnulees}</> : null;
   // (25 nov., Julien : « un filtre avec toutes les plateformes et par plateforme dans les onglets ») LE FILTRE DE L'ONGLET :
   // « Toutes » puis chaque site PRÉSENT dans la liste montrée (son logo, son nombre), retenu sur cet appareil. Il filtre la liste,

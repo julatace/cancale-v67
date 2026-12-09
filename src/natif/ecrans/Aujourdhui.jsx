@@ -28,7 +28,7 @@ import { publierARegler } from '../../designV2/aRegler.js';
 import { numsPhotoDouble } from './photoDoubleTexte.js';   // (22 nov.) « N°142 et N°157 »
 import { PlaceGardee } from '../PlaceGardee.jsx';   // (25 nov.) « Par site » : la place de la dernière fois
 import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er déc., lot debutant-1) « N choses à régler » SOUS le titre à l'ordinateur
-import { GuichetDepot } from '../GuichetDepot.jsx';   // (9 déc., envois sans impression) le QR de dépôt, en grand
+const GuichetDepot = React.lazy(() => import('../GuichetDepot.jsx').then((m) => ({ default: m.GuichetDepot })));   // chargée au premier toucher seulement (budget d'ouverture)   // (9 déc., envois sans impression) le QR de dépôt, en grand
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 
@@ -859,7 +859,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         {saisieKo ? <Groupe pied={typeObj === 'ventes' ? tr('objr.invalideVentes') : tr('v2.obj.invalide')}/> : null}
         {objectif && objectif.cible && objectif.retirer ? <Groupe><Rangee titre={tr('v2.obj.retirer')} onClick={() => { objectif.retirer(); setObjOuvert(false); }}/></Groupe> : null}
       </Feuille>
-      {depotQr && Array.isArray(envoisQr) ? <GuichetDepot envois={envoisQr} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/> : null}
+      {depotQr && Array.isArray(envoisQr) ? <React.Suspense fallback={null}><GuichetDepot envois={envoisQr} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/></React.Suspense> : null}
     </Page>
   );
 }
