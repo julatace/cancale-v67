@@ -216,22 +216,29 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); }
       }
       // ── H. Hors ligne (téléphone) ──
+      // Annonces garde l'écran vivant hors ligne (Aujourd'hui et les onglets de colis ont leur vue hors ligne DÉDIÉE — photo de la
+      // dernière lecture complète, bancs hors-ligne / hors-reseau : règle existante, non jugée ici).
       if (CAS.has('H')) {
-        await toucher(pg, selOnglet('journee'), true).catch(() => {}); await pret(pg, 'journee'); await calme(pg, 1000, 15000);
+        await toucher(pg, selOnglet('annonces'), true).catch(() => {}); await pret(pg, 'annonces'); await calme(pg, 1000, 15000);
         const signes = () => pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? (m.innerText || '').replace(/\s+/g, '').length : 0; });
         const bandeaux = () => pg.evaluate(() => [...document.querySelectorAll('[role="alert"], [class*="bandeau"], [data-bandeau]')].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 300 && r.height > 0; }).length);
+        const pointVu = () => pg.evaluate(() => { const b = [...document.querySelectorAll('[data-hors-ligne-point]')].find((x) => x.getBoundingClientRect().width > 0); const p = b && b.querySelector('[data-coin-hors-ligne]'); const r = p && p.getBoundingClientRect(); return { porteur: b ? (b.getAttribute('aria-label') || '') : null, point: !!(r && r.width > 0), couleur: p ? getComputedStyle(p).backgroundColor : null }; });
         const s0 = await signes(), b0 = await bandeaux();
         await ctx.setOffline(true);
         await attendre(800);
-        const point = await pg.evaluate(() => { const b = document.querySelector('[data-n-coque-messages]'); return { bulle: !!b, point: !!(b && b.querySelector('[data-coin-hors-ligne]')), libelle: b && b.getAttribute('aria-label') }; });
+        const point = await pointVu();
         const s1 = await signes(), b1 = await bandeaux();
-        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'H-hors-ligne-390.png') });
-        dit(point.bulle && point.point, 'H hors ligne : un point gris sur la bulle d’Aujourd’hui (qui porte les alertes)', JSON.stringify(point));
-        dit(s1 >= s0 * 0.9 && s0 > 50, 'H les dernières infos restent affichées', `${s0} → ${s1} signes`);
+        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, 'H-hors-ligne-390.png') }); }
+        const gris = (c) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(c || ''); return !!m && Math.max(+m[1], +m[2], +m[3]) - Math.min(+m[1], +m[2], +m[3]) <= 12; };
+        dit(point.point && gris(point.couleur), 'H hors ligne : un petit point GRIS sur le rond du haut (aucun bandeau)', JSON.stringify(point));
+        dit(s1 >= s0 * 0.9 && s0 > 50, 'H les dernières infos restent affichées (Annonces)', `${s0} → ${s1} signes`);
         dit(b1 <= b0, 'H aucun bandeau neuf', `${b0} → ${b1}`);
+        await toucher(pg, selOnglet('journee'), true).catch(() => {}); await attendre(1500);
+        const pointJ = await pointVu();
+        dit(pointJ.point, 'H Aujourd’hui hors ligne : le point gris est sur la bulle', JSON.stringify(pointJ));
         await ctx.setOffline(false);
-        await attendre(800);
-        const parti = await pg.evaluate(() => !document.querySelector('[data-n-coque-messages] [data-coin-hors-ligne]'));
+        await attendre(1200);
+        const parti = await pg.evaluate(() => !document.querySelector('[data-coin-hors-ligne]'));
         dit(parti, 'H de retour en ligne, le point s’en va');
       }
       if (erreurs.length) console.log('  erreurs de page (téléphone) : ' + erreurs.slice(0, 3).join(' | '));

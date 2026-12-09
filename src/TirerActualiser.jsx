@@ -44,7 +44,8 @@ function permis(cible) {
   if (!main || !main.contains(cible)) return null;
   if (!ECRANS_TIRER.test(main.getAttribute('data-ecran') || '')) return null;
   if (cible.closest('input, textarea, select, [contenteditable="true"], [data-noswipe], [data-sans-tirer], [role="slider"]')) return null;
-  if (document.querySelector('[aria-modal="true"]')) return null;
+  // Une feuille OUVERTE (visible) arrête tout ; une feuille gardée montée mais cachée ne compte pas.
+  for (const f of document.querySelectorAll('[aria-modal="true"]')) { const r = f.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return null; }
   return main;
 }
 
