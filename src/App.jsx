@@ -4421,6 +4421,9 @@ const SYNC_KEYS = [
   // (11 nov., ebay-complet) Les réglages de publication eBay par défaut (Paramètres → Comptes eBay ;
   // src/ebay/parametres.js `defautsDepuis` relit chaque valeur) et « 1re publication » déjà guidée.
   'vrm_ebay_publication_defaut','vrm_ebay_guide_vu',
+  // (9 déc., lot ebay-accompagnement) L'onglet eBay : le mode simple / expert et les bulles d'aide déjà fermées, par écran
+  // (src/ebay/accompagnement.js `reglagesLus`) — synchronisés : une bulle fermée sur l'iPhone ne revient pas sur l'ordinateur.
+  'vrm_ebay_accompagnement',
   'vrm_ebay_couts',
   'vrm_ebay_vue',             // l'onglet eBay : « Tous les comptes » ou UN compte (9 octobre)
   'vrm_ebay_compte_pub',      // le dernier compte eBay choisi pour publier / programmer
@@ -37282,6 +37285,10 @@ function AppCoeur() {
         {/* (9 déc., lot espace-ebay) L'ONGLET eBAY : le tableau du jour puis les rubriques ; chaque rubrique est la section eBay
             ci-dessus (`rendreEbay`), sans rien recopier. Sa rubrique ouverte : la sous-section `espace:{cle}` (`platSub`). */}
         {tab==='ebay'&&<GardeEcran nom="ebay" resetKey={platSub}><EspaceEbayEcran sub={platSub} onSub={(x)=>setPlatSub(x)} rendre={rendreEbay} baseKO={baseKO}
+          load={load} save={save} onCloudReady={onCloudReady}
+          publication={Array.isArray(comptesEbay)&&comptesEbay.some((c)=>c&&!c.implicite)?{ appel: appelEbay, corpsCompte: corpsCompteEbay, compte: ebayVueEff,
+            comptes: comptesEbay.filter((c)=>c&&!c.implicite).map((c)=>({ ref: c.ref, nom: nomCompteEbay(c) })),
+            typeCompte: ((comptesEbay.find((c)=>c&&c.ref===ebayVueEff)||comptesEbay[0]||{}).type)||'', defauts: load('vrm_ebay_publication_defaut', null) }:null}
           relie={comptesEbay===undefined?undefined:comptesEbay===null?null:comptesEbay.some((c)=>c&&!c.implicite)} onRelier={allerComptesEbay}/></GardeEcran>}
         {tab==='annonces'&&<GardeEcran nom="annonces">{!baseKO && !annoncesAncien && sectionDeTache('annonces', platSub)==='annonces'
           ? <>

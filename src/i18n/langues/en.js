@@ -44,6 +44,7 @@ import ecran_depot from './en/depot.js';
 import ecran_avant_publier from './en/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
 import ecran_enAttente from './en/enAttente.js';
 import ecran_espaceEbay from './en/espaceEbay.js';   // (9 déc., lot espace-ebay)
+import ecran_ebayAccompagnement from './en/ebayAccompagnement.js';   // (9 déc., lot ebay-accompagnement)
 import ecran_atelierVente from './en/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './en/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_avenir from './en/avenir.js';
@@ -2528,11 +2529,9 @@ export default {
   ...ecran_avant_publier,
   ...ecran_enAttente,
   ...ecran_atelierVente,
-<<<<<<< HEAD
   ...ecran_photoPreuve,
-=======
   ...ecran_espaceEbay,
->>>>>>> origin/claude/espace-ebay
+  ...ecran_ebayAccompagnement,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,
