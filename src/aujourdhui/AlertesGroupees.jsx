@@ -47,11 +47,16 @@ function noter(cle, oui, qui = 'un') {
   if (s.size) presentes.set(cle, s); else presentes.delete(cle);
   if (presentes.has(cle) !== avant) publier();
 }
-// Les rendus « principaux » montés, par clé (le secours se tait quand l'un d'eux est là).
-const principales = new Map();
-const abonnesP = new Set();
-const sAbonnerP = (f) => { abonnesP.add(f); return () => abonnesP.delete(f); };
-function monter(cle, d) { principales.set(cle, (principales.get(cle) || 0) + d); for (const f of abonnesP) { try { f(); } catch (_) {} } }
+// (9 déc.) UNE alerte = UNE ligne, quel que soit le nombre de rendus montés (Aujourd'hui, son secours sur Messages, un écran gardé
+// monté) : par clé, un seul rendu dessine — un rendu principal d'abord, sinon le premier monté (banc aujourdhui-portes 3 : deux
+// « pas lu depuis 5 jours » dans la feuille).
+const rendus = new Map();   // cle -> [{ qui, principal }]
+const abonnesR = new Set();
+const sAbonnerR = (f) => { abonnesR.add(f); return () => abonnesR.delete(f); };
+const publierR = () => { for (const f of abonnesR) { try { f(); } catch (_) {} } };
+function inscrire(cle, qui, principal) { const l = (rendus.get(cle) || []).filter((x) => x.qui !== qui); l.push({ qui, principal }); rendus.set(cle, l); publierR(); }
+function desinscrire(cle, qui) { const l = (rendus.get(cle) || []).filter((x) => x.qui !== qui); if (l.length) rendus.set(cle, l); else rendus.delete(cle); publierR(); }
+function dessinateur(cle) { const l = rendus.get(cle) || []; const p = l.find((x) => x.principal) || l[0]; return p ? p.qui : null; }
 export function nombreAlertes() { return presentes.size; }
 export function clesAlertes() { return [...presentes.keys()]; }
 const sAbonner = (f) => { abonnes.add(f); return () => abonnes.delete(f); };
@@ -63,8 +68,8 @@ export function AlerteGroupee({ cle, children, secours = false }) {
   const [hote] = React.useState(hotes);
   const ref = React.useRef(null);
   const [qui] = React.useState(() => Math.random().toString(36).slice(2));
-  React.useLayoutEffect(() => { if (secours) return undefined; monter(cle, 1); return () => monter(cle, -1); }, [cle, secours]);
-  const autre = React.useSyncExternalStore(sAbonnerP, () => !!secours && (principales.get(cle) || 0) > 0, () => false);
+  React.useLayoutEffect(() => { inscrire(cle, qui, !secours); return () => desinscrire(cle, qui); }, [cle, qui, secours]);
+  const autre = React.useSyncExternalStore(sAbonnerR, () => dessinateur(cle) !== qui, () => true);
   React.useLayoutEffect(() => {
     const el = ref.current; if (!el) return undefined;
     // (4 déc., Julien : « 2 choses à régler » et UNE seule dans la feuille) Un enfant VIDE (rien à lire, rien à toucher — ex.
@@ -75,7 +80,7 @@ export function AlerteGroupee({ cle, children, secours = false }) {
     let mo = null; try { mo = new MutationObserver(voir); mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-info-seule'] }); } catch (_) {}
     return () => { if (mo) mo.disconnect(); noter(cle, false, qui); };
   }, [cle, autre]);
-  // Le secours (Messages au téléphone v4) se tait quand le rendu principal (Aujourd'hui) est monté : une alerte, une ligne.
+  // Un autre rendu de la même alerte dessine (le principal d'abord) : celui-ci se tait — une alerte, une ligne.
   if (!hote || autre) return null;
   return createPortal(<div ref={ref} data-alerte-groupee={cle}>{children}</div>, hote);
 }
