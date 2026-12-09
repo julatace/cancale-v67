@@ -478,6 +478,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **9 déc. · Extension 5.591.0 : design v4** partout (jetons v3.css, plein blanc, listes 22, plaque plate) ; `2026-12-09-extension-v4.md`. Geste : installer 5.591.0.
 - **9 déc. · Design v4 appliqué** (« Parfait applique à toute l'app ») : sombre #0B0B0D, un bouton blanc de 54, gouttière 22 ; pièces `src/natif/v4.jsx` (graphiques à toucher, glisser pour agir, `titreTaille`, `CompteV4`), « +18 % vs nov. au 9 » (`src/comparaisonMemePoint.js`), base de démo `DEMO=1` · `2026-12-09-design-v4.md` · geste : aucun (PR pas fusionnée, feu vert du coordinateur).
 - **9 déc. · eBay › Réglages de vente** : retours en un toucher (N annonces dit et confirmé), exigences acheteurs d'eBay (pas su ⇒ rien), enchère au plancher (départ ET réserve, fin à son heure) ; envoi international d'eBay absent pour eBay.fr. `2026-12-09-ebay-reglages-vente.md`. Geste : aucun.
 - **9 déc. · « Photo du colis » : 1 ou 2 photos datées rangées avec CETTE vente (par identité), facultatif** (balayage de la ligne + fiche près d'« Imprimer » ; privé, `app_data` RLS ; `photosPreuveDe` pour les litiges). `2026-12-09-photo-preuve.md`. Geste : aucun.
