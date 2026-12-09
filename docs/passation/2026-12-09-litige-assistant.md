@@ -59,7 +59,12 @@ sera fusionnée, `Lab`/`ListeChiffres` peuvent remplacer `vrm-asl-lab`/`vrm-asl-
   là, n° de l'aller pris, étapes non faites de l'aller, remise auto ferme la fenêtre, date sur `remis.at`). Sur l'arbre
   d'avant (origin/main) : rouge (module absent).
 - Banc `scripts/bancs/litige-assistant.cjs` (390 tactile clair/sombre, 1512 clair ; trois ventes AU MÊME TITRE : retour en
-  transit, retour arrivé, transaction suspendue) — résultat et captures : voir la PR.
+  transit, retour arrivé, transaction suspendue) : **81 verts, 0 rouge** ; captures regardées (dates des étapes
+  qui se coupaient à 390 px corrigées : `white-space: nowrap`, valeur des preuves à sa largeur).
+- `scripts/bancs/retours-litiges.cjs` : le « Pas à pas » d’avant reste vert (carte, « Paire revenue · N°21 », 44 px) ;
+  5 rouges (9502 « Remboursé 45,90 € » dans Achats, « Tout imprimer » des Ventes) **identiques sur origin/main**
+  (même banc lancé depuis `git archive origin/main`) : pas de ce lot.
+- CI : tout vert sauf « Vitesse d’ouverture (Ventes, non bloquant) », rouge sur toutes les branches du jour.
 - Audits verts : traduction, quoi-de-neuf, retours-litiges, litiges-ecran, litiges-tous-sites, vocabulaire-article,
   boutons, style-vintex, icones.
 
