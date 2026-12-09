@@ -199,6 +199,8 @@ async function partieB(nav, viewport, tactile, sombre) {
           // (6 déc., reprise #1729) Ventes, Messages et Annonces ont depuis le 5 déc. la rangée « Plateformes · Comptes » de main
           // (`BarreSitesComptes`, choix multiples) : leur choix de compte est SON bouton « Comptes » — jugé à part (FSC ci-dessous).
           const SEL = '[data-cc-bouton], [data-tt-ouvre="filtre:compte"], [data-fsc-ouvrir="comptes"]';
+          // (9 déc., v4 maquette 19) Messages au téléphone : la rangée « Plateformes · Comptes » est dans la feuille du rond « ⋯ » de la barre.
+          if (ecran === 'messages' && w < 600) { const plus = pg.locator('[data-v4-plus="messages"]'); if (await plus.first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true).catch(() => false)) { const deja = await pg.evaluate((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL); if (!deja) { await pg.waitForFunction(() => document.querySelectorAll('[data-fils-tous] button[data-fil]').length > 0, null, { timeout: 30000 }).catch(() => {}); await plus.first().click(); await pg.waitForTimeout(500); } } }
           const trouve = await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL, { timeout: 30000 }).then(() => true).catch(() => false);
           dit(trouve, `${nom} : un filtre de compte visible`);
           if (!trouve) { await pg.screenshot({ path: path.join(CAPT, `sans-${ecran}-${w}.png`) }); return; }

@@ -159,8 +159,7 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       // coupe) et aucune barre VIDE (un bloc peint, sans texte ni contrôle) au-dessus du titre.
       // BANC_MUTANT=barre|coupe : le défaut posé dans la page ⇒ le contrôle doit rougir (il sait échouer).
       if (process.env.BANC_MUTANT === 'barre') await pg.evaluate(() => { const h = [...document.querySelectorAll('h1')].find((x) => /Messages/.test(x.textContent)); if (h) { const d = document.createElement('div'); d.style.cssText = 'height:28px;width:300px;background:#D0D2D6;border-radius:10px'; const bloc = h.parentElement; bloc.parentElement.insertBefore(d, bloc); } });
-      if (process.env.BANC_MUTANT === 'coupe') await pg.evaluate(() => { const r = document.querySelector('[data-fp="messages"]'); if (r) { r.style.flexWrap = 'nowrap'; r.style.overflow = 'hidden'; r.style.maxWidth = '140px'; } });
-      const haut = await pg.evaluate(() => {
+      const lireHaut = () => pg.evaluate(() => {
         const vis = (e) => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
         const puces = [...document.querySelectorAll('[data-fp="messages"] [data-fp-site]')].filter(vis);
         const rognees = puces.filter((pu) => { const r = pu.getBoundingClientRect(); for (let a = pu.parentElement; a && a !== document.body; a = a.parentElement) { const st = getComputedStyle(a); if (!/(hidden|clip|auto|scroll)/.test(st.overflowX + st.overflowY + st.overflow)) continue; const b = a.getBoundingClientRect(); if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) return true; } return r.top < 0; }).map((pu) => pu.getAttribute('data-fp-site'));
@@ -169,8 +168,19 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
         const vides = [...document.querySelectorAll('main *, .vrm-main *')].filter((e) => { if (!vis(e)) return false; const r = e.getBoundingClientRect(); if (r.bottom > yT || r.height < 16 || r.width < 120) return false; const st = getComputedStyle(e); const peint = (st.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(st.backgroundColor)) || parseFloat(st.borderTopWidth) > 0; if (!peint) return false; return !(e.innerText || '').trim() && !e.querySelector('button, a, input, svg, img'); }).map((e) => (e.className || e.tagName).toString().slice(0, 60) + ':' + Math.round(e.getBoundingClientRect().height));
         return { puces: puces.map((pu) => pu.getAttribute('data-fp-site')), rognees, titre: !!titre, vides };
       });
+      let haut = await lireHaut();
+      // (9 déc., v4 maquette 19) Au téléphone, la rangée « Plateformes · Comptes » est rangée dans la feuille du rond « ⋯ » de la barre
+      // (`data-v4-plus`) : la barre vide se juge sur l'écran, la rangée entière se juge LÀ où elle est (feuille ouverte).
+      let feuilleV4 = false;
+      if (mobile && !haut.puces.length && await pg.locator('[data-v4-plus="messages"]:visible').count()) {
+        await pg.locator('[data-v4-plus="messages"]:visible').first().click(); feuilleV4 = true;
+        await attendreQue(pg, () => document.querySelectorAll('[data-fp="messages"] [data-fp-site]').length >= 2 ? true : null); await attendre(700);
+      }
+      if (process.env.BANC_MUTANT === 'coupe') await pg.evaluate(() => { const r = document.querySelector('[data-fp="messages"]'); if (r) { r.style.flexWrap = 'nowrap'; r.style.overflow = 'hidden'; r.style.maxWidth = '140px'; } });
+      if (feuilleV4 || process.env.BANC_MUTANT === 'coupe') { const h2 = await lireHaut(); haut = { ...h2, titre: haut.titre, vides: haut.vides }; }
       dit(haut.puces.length >= 2 && haut.rognees.length === 0, `${nom} : la rangée des sites est entière (${haut.puces.join(', ')})`, JSON.stringify(haut));
       dit(haut.titre && haut.vides.length === 0, `${nom} : aucune barre vide au-dessus du titre « Messages »`, JSON.stringify(haut.vides));
+      if (feuilleV4) { await pg.keyboard.press('Escape'); await attendre(600); }
       // (4 déc., capture de Julien : Safari ≈1440 × 900, sombre, beaucoup de conversations, volet liste défilé) — ordinateur seulement.
       if (!mobile) {
         pgCourante = pg; await pg.setViewportSize({ width: 1440, height: 900 }); await attendre(900);
