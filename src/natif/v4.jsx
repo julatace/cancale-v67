@@ -109,7 +109,7 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
 // (« taille 40 », « T. 40 », « T40 », « pointure 40 », « EU 40 ») et posée après « · » ; sans taille à part, « taille 40 » / « T. 40 » /
 // « pointure 40 » écrit à la FIN du titre devient « · 40 » ; rien d'autre (une taille pas sûre : le titre tel quel). Un titre tout en
 // minuscules prend une majuscule au début (« nike samba » → « Nike samba ») ; les autres mots ne changent pas.
-const TAILLE_ECRITE = '(?:taille|pointure|size|t\\.|t(?=\\s*\\d)|eu)';
+const TAILLE_ECRITE = /(?:taille|pointure|size|t\.|t(?=\s*\d)|eu)/.source;
 const majuscule = (x) => (x && x === x.toLowerCase() ? x.charAt(0).toLocaleUpperCase() + x.slice(1) : x);
 export function titreTaille(titre, taille) {
   const ti = String(titre || '').trim(); const t = taille != null ? String(taille).trim() : '';
