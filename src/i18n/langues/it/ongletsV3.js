@@ -74,6 +74,8 @@ export default {
   "v4.r.frais": "Commissioni",
   "v4.r.benefice": "Utile",
   "v4.nouveau": "Nuovo",
+  "v4.glisse.imprimer": "Stampa",
+  "v4.glisse.retire": "Ritirato",
   "v4.argent": "Denaro",
   "av3.qrCourt": "QR",
   "v4.ar.factures": "Fatture",

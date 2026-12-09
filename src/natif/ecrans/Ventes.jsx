@@ -36,7 +36,7 @@ import { nombreAChercher, allerChercher } from '../../allerChercher.js';   // (4
 import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../../filtrePlateforme.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
-import { BoutonBlanc, Lab } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
+import { BoutonBlanc, Lab, useGlisseAction } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
 
 const joint = (...x) => x.filter(Boolean).join(' · ');
 // La photo d'une rangée : la <PhotoVinted> de l'app quand elle est passée (sans référent, relais de l'extension quand l'adresse
@@ -212,6 +212,10 @@ function RangeeV3Vente({ r, Photo, onOuvrir, route = false }) {
   const num = r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span>
     : !route && r.numAttendu ? <b className="n-v3-a-poser" data-vn-num-a-poser={r.site || 'vinted'}
       {...(r.site && r.site !== 'vinted' ? { 'data-vl-sans-num': r.site } : { 'data-vl-attente-vinted': '' })}>{tr('vn.numAPoser')}</b> : null;
+  // (9 déc., validé par Julien) « À envoyer » : glisser à gauche ⇒ « Imprimer » le bordereau de CETTE vente (le geste de sa fiche).
+  const impr = !route && r.gestes && typeof r.gestes.imprimer === 'function' ? r.gestes.imprimer : null;
+  const G = useGlisseAction(impr ? { icone: <IconeV3 nom="imprimer"/>, libelle: tr('v4.glisse.imprimer'), attrs: { 'data-vn-glisse': r.cle },
+    faire: (el) => impr({ currentTarget: el, target: el, preventDefault() {}, stopPropagation() {} }) } : null);
   return (
     <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
@@ -220,7 +224,7 @@ function RangeeV3Vente({ r, Photo, onOuvrir, route = false }) {
       className="n-vt-rang"
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
-          'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix }}/>
+          'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix, ...G.attrs }}>{G.panneau}</LigneListe>
   );
 }
 

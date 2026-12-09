@@ -212,7 +212,7 @@ function juger({ W, sombre, onglet }) {
   // (8 déc.) Le DESSIN d'un contrôle (la géométrie de la v3), pas sa cible au doigt : un rond de 36 tracé par `::before` dans un
   // bouton de 44, une pilule de 32 peinte dans la boîte de remplissage d'un bouton de 44 (bords transparents de 6).
   const dessin = (b) => { const r = b.getBoundingClientRect(); const cs = getComputedStyle(b), sb = getComputedStyle(b, '::before');
-    if (sb.content && sb.content !== 'none' && sb.position === 'absolute' && parseFloat(sb.borderTopWidth) > 0) { const i = (k) => parseFloat(sb[k]) || 0; return { left: r.left + i('left'), right: r.right - i('right'), top: r.top + i('top'), bottom: r.bottom - i('bottom'), width: r.width - i('left') - i('right'), height: r.height - i('top') - i('bottom') }; }
+    if (sb.content && sb.content !== 'none' && sb.position === 'absolute' && (parseFloat(sb.borderTopWidth) > 0 || !/^rgba\(0, 0, 0, 0\)$|transparent/.test(sb.backgroundColor))) { /* (9 déc., v4) un rond PLEIN (fond carte, sans contour) est un dessin aussi */ const i = (k) => parseFloat(sb[k]) || 0; return { left: r.left + i('left'), right: r.right - i('right'), top: r.top + i('top'), bottom: r.bottom - i('bottom'), width: r.width - i('left') - i('right'), height: r.height - i('top') - i('bottom') }; }
     const w = (k) => (/^rgba\(0, 0, 0, 0\)$|transparent/.test(cs[k + 'Color']) ? parseFloat(cs[k + 'Width']) || 0 : 0);
     const t = w('borderTop'), bo = w('borderBottom'), l = w('borderLeft'), ri = w('borderRight');
     return { left: r.left + l, right: r.right - ri, top: r.top + t, bottom: r.bottom - bo, width: r.width - l - ri, height: r.height - t - bo }; };
@@ -323,6 +323,36 @@ function juger({ W, sombre, onglet }) {
   return out;
 }
 
+// V15 : le geste JOUÉ à la souris (événements pointer réels) sur une ligne qui porte l'action : 1) 50 px à gauche puis relâché (sous
+// le seuil) ⇒ rien, la ligne revient ; 2) 70 px vers le BAS ⇒ rien (le défilement reste libre) ; 3) 130 px à gauche ⇒ UNE action, celle
+// de CETTE ligne, et le toucher qui suit le glissement n'ouvre pas sa fiche ; 4) seules les lignes qui ont l'action portent le geste.
+async function jouerGlisse(pg, onglet) {
+  const pb = [];
+  const attr = onglet === 'ventes' ? 'data-vn-glisse' : 'data-av-glisse';
+  await pg.evaluate(() => { window.__glisse = []; window.addEventListener('vrm:v4-glisse-fait', (e) => window.__glisse.push(String(e.detail || ''))); });
+  if (onglet === 'achats') { await pg.click('[data-av3-tuile="retirer"]').catch(() => {}); await pg.waitForTimeout(600); }
+  const n = await pg.evaluate((a) => document.querySelectorAll('[' + a + ']').length, attr);
+  if (!n) return ['aucune ligne avec l’action (' + attr + ')'];
+  const tous = await pg.evaluate(() => document.querySelectorAll('[data-v4-glisse]').length);
+  if (tous !== n) pb.push(`${tous} lignes portent le geste, ${n} ont l’action`);
+  const cible = await pg.evaluate((a) => { const els = [...document.querySelectorAll('[' + a + ']')]; const e = els[Math.min(1, els.length - 1)]; e.scrollIntoView({ block: 'center' }); return e.getAttribute(a); }, attr);
+  await pg.waitForTimeout(400);
+  const rect = async () => pg.evaluate(([a, c]) => { const e = document.querySelector('[' + a + '="' + c + '"]'); const r = e.getBoundingClientRect(); return { x: r.right - 30, y: r.top + r.height / 2 }; }, [attr, cible]);
+  const geste = async (dx, dy) => { const p = await rect(); await pg.mouse.move(p.x, p.y); await pg.mouse.down(); for (let i = 1; i <= 12; i++) await pg.mouse.move(p.x + dx * i / 12, p.y + dy * i / 12); await pg.mouse.up(); await pg.waitForTimeout(700); };
+  const faits = () => pg.evaluate(() => window.__glisse.slice());
+  await geste(-50, 0);
+  if ((await faits()).length) pb.push('une action sous le seuil');
+  const t = await pg.evaluate(([a, c]) => { const e = document.querySelector('[' + a + '="' + c + '"] > .n-v3-ligne-corps'); return e ? getComputedStyle(e).transform : 'absent'; }, [attr, cible]);
+  if (t !== 'none' && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t)) pb.push('la ligne n’est pas revenue (' + t + ')');
+  await geste(0, 70);
+  if ((await faits()).length) pb.push('une action sur un geste vertical');
+  await geste(-130, 0);
+  const f = await faits();
+  if (f.length !== 1) pb.push(`${f.length} action(s) au lieu d’une`);
+  else if (!f[0].includes(attr + '=' + cible)) pb.push('l’action d’une autre ligne : ' + f[0]);
+  if (onglet === 'ventes') { const ouverte = await pg.evaluate(() => { const d = document.querySelector('[data-vn-detail]'); return d ? d.getAttribute('data-vn-detail') : ''; }); if (ouverte) pb.push('le glissement a ouvert la fiche ' + ouverte); }
+  return pb;
+}
 async function allerRetirer(pg) {
   // Achats · « À retirer » : la tuile qui porte cette vue (par l'attribut, jamais le libellé)
   await pg.waitForSelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]', { timeout: 8000 }).catch(() => {});   // l'écran posé (machine lente)
@@ -403,8 +433,14 @@ async function allerRetirer(pg) {
           dire(!u.length, `${onglet} · ${vue} · ${quoi}${u.length ? ' — ' + u.slice(0, 5).join(' ; ') + (u.length > 5 ? ` (+${u.length - 5})` : '') : ''}`);
           if (u.length) defauts.push({ onglet, vue, quoi, n: u.length });
         }
-        // (9 déc., v4) Aujourd'hui n'a plus de pilules (maquette 01) : chargé = le grand chiffre posé.
-        if (onglet === 'journee' ? !(r.vus.v4 || r0.vus.v4) : (!r.vus.pilules && onglet !== 'retirer')) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
+        // (9 déc., v4) Aujourd'hui et Achats n'ont plus de pilules (maquettes 01, 09) : chargé = le grand chiffre / les cases posés.
+        if (onglet === 'journee' ? !(r.vus.v4 || r0.vus.v4) : onglet === 'achats' ? !(r.vus.blocs || r0.vus.blocs) : (!r.vus.pilules && onglet !== 'retirer')) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
+        // V15 · GLISSER POUR AGIR (9 déc., validé par Julien) : Ventes « À envoyer » → Imprimer, Achats « À retirer » → Retiré.
+        if (tel && sombre && (onglet === 'ventes' || onglet === 'achats') && process.env.GLISSE !== '0') {
+          const g = await jouerGlisse(o.pg, onglet);
+          dire(!g.length, `${onglet} · ${vue} · V15 glisser pour agir (seuil, vertical libre, une action, la bonne ligne)${g.length ? ' — ' + g.join(' ; ') : ''}`);
+          if (g.length) defauts.push({ onglet, vue, quoi: 'V15', n: g.length });
+        }
         if (o.erreurs.length) { dire(false, `${onglet} · ${vue} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`); defauts.push({ onglet, vue, quoi: 'erreurs' }); }
         await o.ctx.close().catch(() => {});
       }
