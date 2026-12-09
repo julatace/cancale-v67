@@ -244,11 +244,11 @@ async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
   await p2.waitForTimeout(150);
   await shot2('A8-relue');
   await toucher(p2, tactile, '[data-atv-continuer="fiche"]');
-  await p2.waitForSelector('[data-atv-ecran="fin"]', { timeout: 6000 }).catch(() => {});
+  await p2.waitForSelector('[data-atv-ecran="ou-vendre"]', { timeout: 6000 }).catch(() => {});
   await p2.waitForTimeout(350);
-  const fin = await p2.evaluate(() => ({ modif: window.__modifs.slice(-1)[0] || null, plaque: !!document.querySelector('[data-atv-ecran="fin"] .n-plaque, [data-atv-ecran="fin"] [data-n-plaque]'), marque: !!document.querySelector('[data-atv-marque-posee]'), enreg: !!document.querySelector('[data-atv-enregistrer]') }));
-  dit(fin.modif && fin.modif.modele === 'Gel 1130' && fin.modif.marque && fin.modif.taille && fin.modif.etat && fin.marque && fin.enreg,
-    `${nom} M6. la fiche ENREGISTRÉE sur le dossier (modèle, marque, taille, état), « Marque posée », « Enregistrer dans la galerie »`, fin);
+  const fin = await p2.evaluate(() => ({ modif: window.__modifs.slice(-1)[0] || null, ouVendre: !!document.querySelector('[data-atv-ecran="ou-vendre"] [data-atvp-tuiles]'), publier: !!document.querySelector('[data-atvp-publier]'), enreg: !!document.querySelector('[data-atv-enregistrer]') }));
+  dit(fin.modif && fin.modif.modele === 'Gel 1130' && fin.modif.marque && fin.modif.taille && fin.modif.etat && fin.ouVendre && fin.publier && fin.enreg,
+    `${nom} M6. la fiche ENREGISTRÉE sur le dossier (modèle, marque, taille, état), puis « Où vendre » (tuiles, « Publier sur N sites », « Enregistrer dans la galerie »)`, fin);
   await shot2('M6-fin');
   await controlesVisuels(p2, nom, 'M6');
   dit(!err2.length, `${nom} fiche : aucune erreur de page`, err2);
