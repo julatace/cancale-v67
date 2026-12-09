@@ -275,7 +275,7 @@ export default {
   "ebp.apart.retenu": "Einbehalten {m}",
   "ebp.apart.verse": "Ausgezahlt {m}",
   "ebp.apart.pied": "Nie umgerechnet oder addiert.",
-  "ebf.titre": "Versandmaterial",
-  "ebf.lien": "Kartons und Umschläge bei eBay",
-  "ebf.detail": "Öffnet eBay. VRM kauft nichts.",
+  "ebfo.titre": "Versandmaterial",
+  "ebfo.lien": "Kartons und Umschläge bei eBay",
+  "ebfo.detail": "Öffnet eBay. VRM kauft nichts.",
 };

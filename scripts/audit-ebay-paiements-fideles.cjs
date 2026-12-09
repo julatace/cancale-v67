@@ -216,7 +216,7 @@ async function verifier(racine) {
     dit(!!L && L('www.ebay.com') === 'https://www.ebay.com/str/ebayshippingsupplies' && /^https:\/\/www\.ebay\.fr\/sch\//.test(L('www.ebay.fr')) && /^https:\/\/www\.ebay\.de\//.test(L('www.ebay.de')) && /^https:\/\/www\.ebay\.fr\//.test(L('exemple.test')), 'U6. le lien fournitures mène à eBay, sur le marché du vendeur (un inconnu retombe sur eBay.fr)', L ? [L('www.ebay.com'), L('www.ebay.fr'), L('exemple.test')].join(' ') : 'absent');
     const fe = (/export function FournituresEbay[\s\S]*?\n\}\n/.exec(esp) || [''])[0];
     dit(!!fe && /href=\{href\}/.test(fe) && !/onClick|appelerEbay|fetch\(/.test(fe) && /<FournituresEbay domaine=\{domaine\}/.test(esp) && /<TableauEbay [^>]*domaine=\{domaine\}/.test(lire(racine, 'src/App.jsx')), 'U7. fournitures : un SIMPLE lien externe (aucun appel, aucun achat), montré au tableau eBay');
-    const cles = ['ebp.titre', 'ebp.retenu', 'ebp.raison.passu', 'ebp.liberation', 'ebp.liberation.passu', 'ebp.couverture.entiere', 'ebp.couverture.partielle', 'ebp.prochain', 'ebp.prochain.sansDate', 'ebp.apart', 'ebp.apart.pied', 'ebp.pied', 'ebf.titre', 'ebf.lien', 'ebf.detail', 'crm.revient', 'crm.revient.sous', 'crm.fiche.revient', 'crm.fiche.revient.pied'];
+    const cles = ['ebp.titre', 'ebp.versements', 'ebp.autresVersements', 'ebp.retenu', 'ebp.raison.passu', 'ebp.liberation', 'ebp.liberation.passu', 'ebp.couverture.entiere', 'ebp.couverture.partielle', 'ebp.prochain', 'ebp.prochain.sansDate', 'ebp.apart', 'ebp.apart.pied', 'ebp.pied', 'ebfo.titre', 'ebfo.lien', 'ebfo.detail', 'crm.revient', 'crm.revient.sous', 'crm.fiche.revient', 'crm.fiche.revient.pied'];
     const manque = [], longs = [], mots = [];
     for (const lg of ['fr', 'en', 'es', 'it', 'de']) {
       const txt = lire(racine, `src/i18n/langues/${lg}/ebaytableau.js`) + lire(racine, `src/i18n/langues/${lg}/ebayCrm.js`);
@@ -232,6 +232,10 @@ async function verifier(racine) {
       }
     }
     dit(!manque.length, 'U8. chaque texte existe dans les 5 langues', manque.join(' '));
+    // Une clé déjà prise ailleurs (« ebf.titre » = « Mes favoris eBay ») afficherait l'autre texte : chaque clé une seule fois.
+    const tousFr = fs.readdirSync(path.join(racine, 'src/i18n/langues/fr')).filter((f) => f.endsWith('.js')).map((f) => lire(racine, 'src/i18n/langues/fr/' + f)).join('\n') + lire(racine, 'src/i18n/langues/fr.js') + lire(racine, 'src/i18n/langues/fr-reste.js');
+    const doubles = cles.filter((k) => (tousFr.match(new RegExp('["\']' + k.replace(/\./g, '\\.') + '["\']\\s*:', 'g')) || []).length !== 1);
+    dit(!doubles.length, 'U8b. aucune clé de texte n’en écrase une autre (chaque clé une seule fois)', doubles.join(' '));
     dit(!longs.length, 'U9. une phrase par bloc, 8 mots au plus', longs.join(' '));
     dit(!mots.length && !/encaiss/i.test(sansCommentaires(pe + fe)), 'U10. ni « paire », ni « pointure », ni « encaissé »', mots.join(' '));
     const nv = lire(racine, 'src/nouveautes.js');
@@ -254,10 +258,11 @@ const MUTATIONS = {
   'seuil-un': ['api/_lib/ebay-crm-regle.js', 'export const SEUIL_REVIENT = 2;', 'export const SEUIL_REVIENT = 1;'],
   'fiche-sans-fidelite': ['api/_lib/ebay-crm.js', ' fidelite: fideliteAcheteur(siennes),', ''],
   'ko-zero': ['src/ebay/EspaceEbay.jsx', "      <Rangee nom={tr('ebp.retenu')} valeur=\"—\" gris attrs={{ 'data-ebp-retenu': 'pas-su' }}/>", "      <Rangee nom={tr('ebp.retenu')} valeur={0} gris attrs={{ 'data-ebp-retenu': 'pas-su' }}/>"],
-  'lien-qui-achete': ['src/ebay/EspaceEbay.jsx', "      <Rangee nom={tr('ebf.lien')} detail={tr('ebf.detail')} href={href} attrs={{ 'data-ebf-lien': href }}/>", "      <Rangee nom={tr('ebf.lien')} detail={tr('ebf.detail')} onClick={() => appelerEbay('acheterfournitures', {})} attrs={{ 'data-ebf-lien': href }}/>"],
+  'lien-qui-achete': ['src/ebay/EspaceEbay.jsx', "      <Rangee nom={tr('ebfo.lien')} detail={tr('ebfo.detail')} href={href} attrs={{ 'data-ebf-lien': href }}/>", "      <Rangee nom={tr('ebfo.lien')} detail={tr('ebfo.detail')} onClick={() => appelerEbay('acheterfournitures', {})} attrs={{ 'data-ebf-lien': href }}/>"],
   'boutique-autre-pays': ['src/ebay/fournitures.js', "  const q = RECHERCHE[d] ? d : 'www.ebay.fr';", "  const q = 'www.ebay.co.uk';"],
   'versements-en-double': ['src/ebay/EspaceEbay.jsx', '{autresVersements.length ? autresVersements.slice(0, 20).map(', '{a.versements.length ? a.versements.slice(0, 20).map('],
-  'texte-paire': ['src/i18n/langues/fr/ebaytableau.js', '"ebf.lien": "Cartons et enveloppes sur eBay"', '"ebf.lien": "Cartons pour tes paires sur eBay"'],
+  'cle-deja-prise': ['src/i18n/langues/fr/ebaytableau.js', '"ebfo.titre": ', '"ebf.titre": '],
+  'texte-paire': ['src/i18n/langues/fr/ebaytableau.js', '"ebfo.lien": "Cartons et enveloppes sur eBay"', '"ebfo.lien": "Cartons pour tes paires sur eBay"'],
 };
 function copie(mut) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ebay-paiements-'));

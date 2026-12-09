@@ -275,7 +275,7 @@ export default {
   "ebp.apart.retenu": "Retenido {m}",
   "ebp.apart.verse": "Transferido {m}",
   "ebp.apart.pied": "Nunca convertido ni sumado.",
-  "ebf.titre": "Material de envío",
-  "ebf.lien": "Cajas y sobres en eBay",
-  "ebf.detail": "Se abre en eBay. VRM no compra nada.",
+  "ebfo.titre": "Material de envío",
+  "ebfo.lien": "Cajas y sobres en eBay",
+  "ebfo.detail": "Se abre en eBay. VRM no compra nada.",
 };

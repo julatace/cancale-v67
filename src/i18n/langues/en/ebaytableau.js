@@ -275,7 +275,7 @@ export default {
   "ebp.apart.retenu": "Held {m}",
   "ebp.apart.verse": "Paid out {m}",
   "ebp.apart.pied": "Never converted or added up.",
-  "ebf.titre": "Shipping supplies",
-  "ebf.lien": "Boxes and mailers on eBay",
-  "ebf.detail": "Opens on eBay. VRM buys nothing.",
+  "ebfo.titre": "Shipping supplies",
+  "ebfo.lien": "Boxes and mailers on eBay",
+  "ebfo.detail": "Opens on eBay. VRM buys nothing.",
 };

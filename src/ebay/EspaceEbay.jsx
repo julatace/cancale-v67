@@ -389,8 +389,8 @@ export function PaiementsEbay({ compte, headers, onReconnecter }) {
 export function FournituresEbay({ domaine = 'www.ebay.fr' }) {
   const href = lienFournituresEbay(domaine);
   return (
-    <Groupe titre={tr('ebf.titre')} attrs={{ 'data-ebf': '' }}>
-      <Rangee nom={tr('ebf.lien')} detail={tr('ebf.detail')} href={href} attrs={{ 'data-ebf-lien': href }}/>
+    <Groupe titre={tr('ebfo.titre')} attrs={{ 'data-ebf': '' }}>
+      <Rangee nom={tr('ebfo.lien')} detail={tr('ebfo.detail')} href={href} attrs={{ 'data-ebf-lien': href }}/>
     </Groupe>
   );
 }

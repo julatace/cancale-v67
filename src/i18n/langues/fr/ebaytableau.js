@@ -275,7 +275,7 @@ export default {
   "ebp.apart.retenu": "Retenu {m}",
   "ebp.apart.verse": "Versé {m}",
   "ebp.apart.pied": "Jamais converti ni additionné.",
-  "ebf.titre": "Fournitures d’envoi",
-  "ebf.lien": "Cartons et enveloppes sur eBay",
-  "ebf.detail": "S’ouvre chez eBay. VRM n’achète rien.",
+  "ebfo.titre": "Fournitures d’envoi",
+  "ebfo.lien": "Cartons et enveloppes sur eBay",
+  "ebfo.detail": "S’ouvre chez eBay. VRM n’achète rien.",
 };

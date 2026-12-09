@@ -275,7 +275,7 @@ export default {
   "ebp.apart.retenu": "Trattenuto {m}",
   "ebp.apart.verse": "Accreditato {m}",
   "ebp.apart.pied": "Mai convertito né sommato.",
-  "ebf.titre": "Materiale di spedizione",
-  "ebf.lien": "Scatole e buste su eBay",
-  "ebf.detail": "Si apre su eBay. VRM non compra nulla.",
+  "ebfo.titre": "Materiale di spedizione",
+  "ebfo.lien": "Scatole e buste su eBay",
+  "ebfo.detail": "Si apre su eBay. VRM non compra nulla.",
 };
