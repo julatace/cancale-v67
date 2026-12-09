@@ -132,17 +132,20 @@ async function parcours(b, vp, sombre, nom) {
   await essaie(nom + ' J', async () => {
     await aller(pg, 'tab=ebay');
     await attendre(pg, '[data-espace-ebay="jour"] [data-ebt-rubriques]');
-    await attendre(pg, '[data-ebt-chiffre="observateurs"][data-n]');
+    await attendre(pg, '[data-ebt-chiffre="observateurs"]:not([data-n="en-cours"])');
     const ch = await pg.$$eval('[data-ebt-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebt-chiffre'), x.getAttribute('data-n') + '|' + (x.getAttribute('data-partiel') || '')])));
     dit(ch.observateurs === '8|1' || ch.observateurs === '8|true', `J1 ${nom} : 8 observateurs « au moins » (une annonce muette)`, JSON.stringify(ch));
     dit(!('verse' in ch), `J2 ${nom} : le même nombre une seule fois (« versé » laissé à l’Argent)`, JSON.stringify(ch));
     const rub = await pg.$$eval('[data-ebe-rubrique]', (l) => l.map((x) => x.getAttribute('data-ebe-rubrique')));
-    dit(['annonces', 'offres', 'commandes', 'argent', 'acheteurs', 'retours', 'auto'].every((k) => rub.includes(k)), `J3 ${nom} : les rubriques`, rub.join(','));
+    dit(rub.join(',') === 'annonces,commandes,argent,acheteurs,retours,auto', `J3 ${nom} : UNE liste (Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes)`, rub.join(','));
+    const v4 = await pg.evaluate(() => ({ logo: !!document.querySelector('[data-espace-ebay] .ss-tete-hote, [data-espace-ebay] .ss-tete'), sous: document.querySelectorAll('[data-ebe-rubriques] .n-v3-ligne-sous').length, cases: document.querySelectorAll('[data-ebe-tuiles] .n-v4-case').length, afaire: !!document.querySelector('[data-espace-ebay] [data-ebt-afaire]') }));
+    dit(!v4.logo && !v4.sous && v4.cases === 4 && !v4.afaire, `V1 ${nom} : quatre cases v4, ni logo, ni phrase, ni « À faire », aucun sous-titre`, JSON.stringify(v4));
     if (vp.width < 600) { const m = await mesures(pg); dit(m.horiz <= 0 && m.pleins <= 1, `M1 ${nom} : rien ne déborde, au plus un plein`, JSON.stringify(m)); }
     await capt(pg, nom + '-jour');
   });
   await essaie(nom + ' O', async () => {
-    await ouvrirRubrique(pg, 'offres');
+    await pg.click('[data-ebt-chiffre="offres"]'); await attendre(pg, '[data-espace-ebay="offres"]');
+    dit(!(await pg.$('[data-espace-ebay] .ss-tete-hote')), `V2 ${nom} : la page Offres a UN titre (ni logo ni phrase)`);
     await attendre(pg, '[data-ebay-offre-reperes]');
     const r = await pg.$$eval('[data-ebay-offre-reperes]', (l) => l.map((x) => [x.getAttribute('data-ebay-offre-reperes'), x.getAttribute('data-mini'), x.getAttribute('data-achat'), x.textContent.trim()]));
     dit(r.length === 2 && r[0][0] === '12' && r[0][1] === '8000' && r[0][2] === '4500', `O1 ${nom} : l’offre sur l’annonce du N° 12 porte mini 80 € et achat 45 €`, JSON.stringify(r));

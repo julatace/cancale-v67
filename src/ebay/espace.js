@@ -11,19 +11,21 @@
 // Trois états partout : undefined = en cours · null = pas su · valeur.
 export const PREFIXE = 'espace:';
 
-// `sec` : la section de l'espace eBay de l'app (`rendreEbay(sec)`). `plus` : rangée dans « Plus » (moins courante).
+// `sec` : la section de l'espace eBay de l'app (`rendreEbay(sec)`). `liste` : une rangée de la liste de l'onglet (icône + UN mot,
+// Julien, 9 déc. : « assez brouillon ») ; les autres s'ouvrent par une case (Offres, Messages) ou par un lien d'un écran eBay
+// (Santé, Trafic, Promotion — aussi dans Ventes · eBay et Annonces · eBay). `v3` : l'icône de la v4 (src/natif/v3.jsx `IconeV3`).
 export const RUBRIQUES = Object.freeze([
-  Object.freeze({ cle: 'annonces', sec: 'annonces', icone: 'tag' }),
+  Object.freeze({ cle: 'annonces', sec: 'annonces', icone: 'tag', v3: 'chaussure', liste: true }),
+  Object.freeze({ cle: 'commandes', sec: 'ventes', icone: 'truck', v3: 'camion', liste: true }),
+  Object.freeze({ cle: 'argent', sec: 'argent', icone: 'wallet', v3: 'euro', liste: true }),
+  Object.freeze({ cle: 'acheteurs', sec: 'clients', icone: 'users', v3: 'personne', liste: true }),
+  Object.freeze({ cle: 'retours', sec: 'retours', icone: 'undo', v3: 'retour', liste: true }),
+  Object.freeze({ cle: 'auto', sec: 'auto', icone: 'eclair', liste: true }),
   Object.freeze({ cle: 'offres', sec: 'offres', icone: 'offreAuto' }),
-  Object.freeze({ cle: 'commandes', sec: 'ventes', icone: 'truck' }),
-  Object.freeze({ cle: 'argent', sec: 'argent', icone: 'wallet' }),
-  Object.freeze({ cle: 'acheteurs', sec: 'clients', icone: 'users' }),
-  Object.freeze({ cle: 'retours', sec: 'retours', icone: 'undo' }),
-  Object.freeze({ cle: 'auto', sec: 'auto', icone: 'eclair' }),
-  Object.freeze({ cle: 'messages', sec: 'messages', icone: 'chat', plus: true }),
-  Object.freeze({ cle: 'sante', sec: 'sante', icone: 'pulse', plus: true }),
-  Object.freeze({ cle: 'trafic', sec: 'trafic', icone: 'chart', plus: true }),
-  Object.freeze({ cle: 'promo', sec: 'promo', icone: 'cadeau', plus: true }),
+  Object.freeze({ cle: 'messages', sec: 'messages', icone: 'chat' }),
+  Object.freeze({ cle: 'sante', sec: 'sante', icone: 'pulse' }),
+  Object.freeze({ cle: 'trafic', sec: 'trafic', icone: 'chart' }),
+  Object.freeze({ cle: 'promo', sec: 'promo', icone: 'cadeau' }),
 ]);
 const PAR_CLE = new Map(RUBRIQUES.map((r) => [r.cle, r]));
 const PAR_SEC = new Map(RUBRIQUES.map((r) => [r.sec, r]));

@@ -33,6 +33,8 @@ const MUTATIONS = {
   'accept-auto': ['src/ebayGestion.jsx', " useEffect(()=>{charger();const timer=", " useEffect(()=>{(rows||[]).forEach(o=>agir(o,'Accept'));},[rows]);\n useEffect(()=>{charger();const timer="],
   'litige-tout': ['src/litigesEcran.js', "  const du = (c) => c && (c.plateforme || 'vinted') === site;", '  const du = () => true;'],
   'rubrique-perdue': ['src/App.jsx', "          {sec==='retours'&&<div", "          {false&&<div"],
+  'tete-site': ['src/App.jsx', "{!opts.aller && ['tableau'", "{['tableau'"],
+  'sous-titre': ['src/ecrans/EspaceEbay.jsx', "titre={tr('ebe.r.' + r.cle)} fin=\"chevron\"", "titre={tr('ebe.r.' + r.cle)} sous={tr('ebe.r.' + r.cle)} fin=\"chevron\""],
 };
 
 async function juger(racine) {
@@ -108,7 +110,18 @@ async function juger(racine) {
   dit(tab && !INTERDIT.test(tab) && !INTERDIT.test(esp) && !INTERDIT.test(bloc), 'E1 l’onglet n’achète aucune étiquette et ne pose jamais « livraison gratuite » (§2.8)');
   dit(tab && !/appelerEbay|fetch\s*\(|\/api\/ebay/.test(tab) && !/appelerEbay|fetch\s*\(/.test(esp), 'E2 l’onglet n’appelle eBay pour rien : il range les écrans qui existent');
   const fr = L('src/i18n/langues/fr/espaceEbay.js') || '';
-  dit(/étiquette prépayée d’eBay/.test(fr), 'E3 la rubrique Commandes dit l’étiquette PRÉPAYÉE d’eBay (l’acheteur paie le port)');
+  const cmdR = Array.isArray(E.RUBRIQUES) ? E.RUBRIQUES.find((r) => r.cle === 'commandes') : null;
+  dit(cmdR && cmdR.sec === 'ventes' && /\{sec==='ventes'&&<EbayVentes /.test(app), 'E3 la rubrique Commandes est l’écran des commandes d’eBay (`EbayVentes` : l’étiquette PRÉPAYÉE d’eBay, l’acheteur paie le port)');
+  // ── V : le dessin v4 (Julien, 9 déc. : « assez brouillon ») : quatre cases, UNE liste icône + un mot, ni logo ni phrase ──
+  const tabSrc = L('src/ecrans/EspaceEbay.jsx') || '';
+  const espSrc = L('src/ebay/EspaceEbay.jsx') || '';
+  const listees = Array.isArray(E.RUBRIQUES) ? E.RUBRIQUES.filter((r) => r.liste).map((r) => r.cle) : [];
+  dit(JSON.stringify(listees) === JSON.stringify(['annonces', 'commandes', 'argent', 'acheteurs', 'retours', 'auto']), 'V1 la liste : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes', listees);
+  dit(/<LigneListe [^>]*fin="chevron"/.test(tabSrc) && !/sousTitre=|\bsous=\{/.test(tabSrc), 'V2 une rangée = une icône, UN mot, le chevron ; aucun sous-titre');
+  const casesV4 = (espSrc.match(/<DuoCases attrs=\{\{ 'data-ebe-tuiles': '' \}\} cases=\{\[([\s\S]*?)\]\}\/>/) || ['', ''])[1];
+  const clesCases = [...casesV4.matchAll(/\{ cle: '([a-z]+)'/g)].map((m) => m[1]);
+  dit(JSON.stringify(clesCases) === JSON.stringify(['expedier', 'offres', 'messages', 'observateurs']) && (casesV4.match(/onClick: /g) || []).length === 4, 'V3 quatre cases v4 (à expédier · offres · messages · observateurs), chacune ouvre sa page', clesCases);
+  dit(/\{!opts\.aller && \['tableau'[^\n]*<TeteSite /.test(app) && /opts\.aller\?null:<GuidesEbay ids=\{\['offre'\]\}\/>/.test(app), 'V4 dans l’onglet : ni logo ni phrase d’en-tête (TeteSite, guides), un seul titre');
 
   // ── A : §3, aucune acceptation automatique ──
   const sansCom = gest.replace(/\/\/[^\n]*/g, '');
