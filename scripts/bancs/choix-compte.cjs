@@ -199,6 +199,10 @@ async function partieB(nav, viewport, tactile, sombre) {
           // (6 déc., reprise #1729) Ventes, Messages et Annonces ont depuis le 5 déc. la rangée « Plateformes · Comptes » de main
           // (`BarreSitesComptes`, choix multiples) : leur choix de compte est SON bouton « Comptes » — jugé à part (FSC ci-dessous).
           const SEL = '[data-cc-bouton], [data-tt-ouvre="filtre:compte"], [data-fsc-ouvrir="comptes"]';
+          // (9 déc., v4 — maquettes 02/03/24) Annonces au téléphone : « Compte » est une rangée de la feuille Filtres (rond de la tête) ;
+          // on ouvre d'abord la feuille. Le chemin change, rien de ce qui est jugé ensuite ne change.
+          if (ecran === 'annonces') { await pg.waitForTimeout(1500); const vu = await pg.evaluate((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL);
+            if (!vu) { const r = await pg.$('[data-ad-v4-rond-filtres]'); if (r && await r.isVisible()) { await r.click().catch(() => {}); await pg.waitForTimeout(700); } } }
           const trouve = await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL, { timeout: 30000 }).then(() => true).catch(() => false);
           dit(trouve, `${nom} : un filtre de compte visible`);
           if (!trouve) { await pg.screenshot({ path: path.join(CAPT, `sans-${ecran}-${w}.png`) }); return; }

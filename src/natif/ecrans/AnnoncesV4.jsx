@@ -111,7 +111,7 @@ export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', o
       </> : null}
       <GroupeV4 attrs={{ 'data-ad-v4-rangees': '' }}>
         <RangV4 t={tr('v4a.etat')} val={lib(etats, etat)} onClick={() => setSous('etat')} attrs={{ 'data-ad-v4-r': 'etat' }}/>
-        {onCompte ? <RangV4 t={tr('v4a.compte')} val={compte || tr('v4a.tous')} onClick={onCompte} attrs={{ 'data-ad-v4-r': 'compte' }}/> : null}
+        {onCompte ? <RangV4 t={tr('v4a.compte')} val={compte || tr('v4a.tous')} onClick={onCompte} attrs={{ 'data-ad-v4-r': 'compte', 'data-fsc-ouvrir': 'comptes' }}/> : null}
         <RangV4 t={tr('v4a.trierPar')} val={lib(tris, tri)} onClick={() => setSous('tri')} attrs={{ 'data-ad-v4-r': 'tri' }}/>
         <RangV4 t={tr('v4a.anciennete')} val={lib(anciennetes, anciennete)} onClick={() => setSous('anciennete')} attrs={{ 'data-ad-v4-r': 'anciennete' }}/>
         <RangV4 t={tr('v4a.photoDouble')} sw={!!photo} desactive={!onPhoto} onClick={onPhoto ? () => onPhoto(!photo) : () => {}} attrs={{ 'data-ad-v4-r': 'photo' }}/>
@@ -130,11 +130,11 @@ export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', o
 // ── 24 COMPTE ── « Tous les comptes » ✓, puis chaque compte : lettre du site, pseudo, son nombre (gris).
 export function FeuilleCompte({ ouverte, onFermer, comptes = [], valeur = '', onChoisir }) {
   return (
-    <FeuilleV4 ouverte={ouverte} onFermer={onFermer} titre={tr('v4a.compte')} attrs={{ 'data-ad-v4-compte': '' }}>
+    <FeuilleV4 ouverte={ouverte} onFermer={onFermer} titre={tr('v4a.compte')} attrs={{ 'data-ad-v4-compte': '', 'data-fsc-feuille': 'comptes' }}>
       <GroupeV4>
-        <RangV4 t={tr('v4a.tousComptes')} fin={!valeur ? 'ok' : 'none'} onClick={() => onChoisir('')} attrs={{ 'data-ad-v4-compte-choix': '' }}/>
+        <RangV4 t={tr('v4a.tousComptes')} fin={!valeur ? 'ok' : 'none'} onClick={() => onChoisir('')} attrs={{ 'data-ad-v4-compte-choix': '', 'data-fsc-choix': 'tous' }}/>
         {comptes.map((c) => <RangV4 key={c.cle} av={<AvatarCompte compte={{ uid: c.uid, login: c.login || c.libelle, site: c.site }} taille={28}/>} t={c.libelle} val={c.n != null ? nombre(c.n) : null} fin={valeur === c.cle ? 'ok' : 'none'}
-          onClick={() => onChoisir(c.cle)} attrs={{ 'data-ad-v4-compte-choix': c.cle }}/>)}
+          onClick={() => onChoisir(c.cle)} attrs={{ 'data-ad-v4-compte-choix': c.cle, 'data-fsc-compte': c.cle }}/>)}
       </GroupeV4>
     </FeuilleV4>
   );
