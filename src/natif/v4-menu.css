@@ -25,7 +25,7 @@
 :root:root body .n-menu-v4 .n-grille-menu-pied { display: none !important; }
 :root:root body .n-menu-v4 .n-grille-menu-tuiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
 :root:root body .n-menu-v4 .n-tuile-menu { position: relative !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: flex-start !important;
-  gap: 10px !important; min-height: 78px !important; margin: 0 !important; padding: 14px 11px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; box-shadow: none !important;
+  gap: 10px !important; min-height: 78px !important; margin: 0 !important; padding: 14px 10px !important; overflow: hidden !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; box-shadow: none !important;
   color: var(--n-v3-encre) !important; text-align: left !important; }
 :root:root body .n-menu-v4 .n-tuile-menu::before { display: none !important; }
 :root:root body .n-menu-v4 .n-tuile-menu:active { background: var(--n-v3-surface-2) !important; }
@@ -34,7 +34,7 @@
 :root:root body .n-menu-v4 .n-tuile-menu-icone { flex: 0 0 22px !important; width: 22px !important; height: 22px !important; color: var(--n-v3-encre) !important; }
 :root:root body .n-menu-v4 .n-tuile-menu-icone svg { width: 22px !important; height: 22px !important; }
 :root:root body .n-menu-v4 .n-tuile-menu-libelle { flex: 0 0 auto !important; width: 100% !important; font: 600 13px/17px var(--n-police) !important; color: var(--n-v3-encre) !important;
-  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; display: block !important; -webkit-line-clamp: unset !important; }
+  white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; letter-spacing: -.01em !important; display: block !important; -webkit-line-clamp: unset !important; }
 :root:root body .n-menu-v4 .n-tuile-menu[data-n-plus-entree="automatisations-ext"] .n-tuile-menu-libelle { font-size: 12.5px !important; }
 :root:root body .n-menu-v4 .n-tuile-menu-pastille { position: absolute !important; top: 10px !important; right: 10px !important; }
 :root:root body .n-menu-v4 .n-tuile-menu-pastille > * { min-width: 17px !important; height: 17px !important; padding: 0 5px !important; box-sizing: border-box !important; border-radius: 9px !important;
