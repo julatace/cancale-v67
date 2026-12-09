@@ -239,7 +239,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           // (4 déc., F9 argent-visuel) Un onglet = une question : l'anneau d'un objectif de ventes (ca, nombre) est posé à droite du
           // grand chiffre de « Vendu » ; `recu` lit ce grand chiffre (un build d'avant : le reçu). La règle ne change pas.
           const q = await toucherQuestion(pg, 'vendu');
-          if (q) return pg.evaluate(() => { const o = document.querySelector('[data-agv-objectif]'); const r = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand]')].find((e) => e.getClientRects().length);
+          if (q) return pg.evaluate(() => { const o = document.querySelector('[data-agv-objectif]'); const r = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand], [data-arg-v4-feuille] [data-arg-grand]')].find((e) => e.getClientRects().length);
             return { recu: r ? r.getAttribute('data-arg-grand-v') : null, anneau: o ? { etat: o.getAttribute('data-agv-objectif'), pct: o.getAttribute('data-agv-objectif-pct'), cible: o.getAttribute('data-agv-objectif-cible') } : null }; });
           // L'anneau est posé À DROITE DU REÇU du mois (ArgentMois.jsx) : reçu pas su (« Reçu en novembre : … », la ligne du geste)
           // ⇒ pas de ligne du reçu, pas d'anneau — l'objectif reste dit dans Aujourd'hui et Statistiques. `recu` = « » : pas su.
