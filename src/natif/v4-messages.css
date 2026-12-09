@@ -49,6 +49,8 @@
   :root:root body .vrm-main .vg-ms-liste .vg-fil-v4-2 { display: flex !important; align-items: center !important; gap: 6px !important; height: 19px !important; margin-top: 4px !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important;
     font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .vrm-main .vg-ms-liste .vg-fil[data-nonlu] .vg-fil-v4-2, :root:root body .vrm-main .vg-ms-liste .vg-fil-v4-2[data-fil-v4-2="offre"] { color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-v4-tx { flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  :root:root body .vrm-main .vg-ms-liste .vg-fil-v4-2 .vg-fil-a-repondre { flex: none !important; height: 19px !important; margin: 0 !important; padding: 0 8px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-v3-surface-2) !important; font: 600 12px/19px var(--n-police) !important; color: var(--n-v3-encre) !important; }
   :root:root body .vrm-main .vg-ms-liste .vg-fil.is-current { background: none !important; }
   :root:root body .vrm-main .vg-ms-liste .vg-fil-2 { display: none !important; }
 
@@ -141,5 +143,8 @@
   :root:root body .vfp-v4-val small { font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
   :root:root body .vfp.vfp-v4 .n-v3-ligne.is-choisie .n-v3-vignette { box-shadow: 0 0 0 2px var(--n-v3-encre) !important; border-radius: 14px !important; }
   :root:root body .vfp.vfp-v4 .n-v3-ligne-sous { display: flex !important; align-items: center !important; }
+  /* La rangée « Plateformes · Comptes » dans la feuille « ⋯ » de Messages : ses puces passent à la ligne, aucune rognée (comme sur l'écran). */
+  :root:root body [data-msg-v4-filtres] .n-fsc { align-items: flex-start !important; }
+  :root:root body [data-msg-v4-filtres] .n-fsc-defile { flex-wrap: wrap !important; overflow: visible !important; row-gap: 0 !important; min-width: 0 !important; }
 }
 }

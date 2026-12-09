@@ -652,14 +652,14 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                                 <span className="vg-fil-quand">{f.nonLu === true ? <i className="vg-fil-nl" aria-label={tr('messages.nonLu')}/> : null}{f.at ? heureListe(f.at) : ''}</span>
                               </span>
                               {/* (9 déc., maquette v4 19) au téléphone, la 2ᵉ ligne : l'offre s'il y en a une, sinon le dernier message */}
-                              {telV4 ? <span className="vg-fil-v4-2" data-fil-v4-2={offre ? 'offre' : d && d.apercu ? 'apercu' : 'vide'}>{offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) }) : d && d.apercu ? <>{d.deMoi === true ? tr('messages.toi') + ' ' : ''}{d.apercu}</> : tr('messages.apercuPasLu')}<PastilleArnaque motif={motif}/></span> : null}
+                              {telV4 ? <span className="vg-fil-v4-2" data-fil-v4-2={offre ? 'offre' : d && d.apercu ? 'apercu' : 'vide'}>{/* le geste à faire reste vu (§7) */attenteARepondre(f) != null ? <span className="vg-fil-etat vg-fil-a-repondre" data-fil-a-repondre="">{tr('verre2.msg.aRepondre')}</span> : null}<span className="vg-fil-v4-tx">{offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) }) : d && d.apercu ? <>{d.deMoi === true ? tr('messages.toi') + ' ' : ''}{d.apercu}</> : tr('messages.apercuPasLu')}</span><PastilleArnaque motif={motif}/></span> : null}
                               <span className="vg-fil-2" hidden={telV4 || undefined}>
                                 {/* (3 déc., messages-beaux 2) L'APERÇU du dernier message toujours (une ligne), l'offre en badge calme à droite (texte,
                                     sans puce) ; le N° est passé sur la ligne du nom. */}
                                 <span className="vg-fil-extrait vg-fil-apercu" data-fil-apercu={d && d.apercu ? 'lu' : 'pas-lu'}>{d && d.apercu ? <>{d.deMoi === true ? <span className="vg-fil-toi">{tr('messages.toi')} </span> : null}{d.apercu}</> : offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })
                                   : (() => { const ti = (f.convs.find((c) => c.titre) || {}).titre || ''; return ti && ti !== nomF ? ti : tr('messages.apercuPasLu'); })()}</span>
                                 {offre ? <span className="vg-fil-badge-offre" data-fil-badge-offre="" data-fil-offre-puce="">{tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })}</span> : null}
-                                {attenteARepondre(f) != null ? <span className="vg-fil-etat vg-fil-a-repondre" data-fil-a-repondre="">{tr('verre2.msg.aRepondre')}</span> : null}
+                                {!telV4 && attenteARepondre(f) != null ? <span className="vg-fil-etat vg-fil-a-repondre" data-fil-a-repondre="">{tr('verre2.msg.aRepondre')}</span> : null}
                                 {f.convs.length > 1 ? <span className="vrm-msg-etat vg-fil-etat" data-fil-relie="">{trj('messages.conv', { x: f.convs.length })}</span> : null}
                                 <PastilleArnaque motif={motif}/>
                                 {f.plateformes.length > 1 ? <Marques plateformes={f.plateformes}/> : null}
