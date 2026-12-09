@@ -43,7 +43,7 @@ const rapporte = (quoi) => console.log('  · ' + quoi);
 const med = (L) => { const a = L.filter((x) => Number.isFinite(x)).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
 
 function base() {
-  const b = fabriquer({ comptes: 3, annonces: 2500, ventes: 1500 });
+  const b = fabriquer({ comptes: 3, annonces: Number(process.env.ANNONCES) || 2500, ventes: Number(process.env.VENTES) || 1500 });
   const m = b.main[0].data;
   const at = '2026-11-01T10:00:00.000Z';
   m.vrm_bienvenue_vue = { at }; m.vrm_visite_vue = { at }; m.vrm_je_vends = { choix: 'sneakers', at };
@@ -112,7 +112,7 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
       }
       await calme(pg, 1500, 30000);
       // ── G. Les 5 onglets vus une fois, puis revisités ──
-      if (CAS.has('G') || CAS.has('T') || CAS.has('D') || CAS.has('R')) {
+      if (CAS.has('G') || CAS.has('T')) {
         for (const o of ONGLETS) { await toucher(pg, selOnglet(o), true).catch(() => {}); await pret(pg, o); await calme(pg, 1200, 20000);
           await pg.evaluate((o) => { const e = document.querySelector(`.vrm-main [data-attente-ecran="${o}"]`); if (e) e.__flMarque = o; }, o); }
       }
@@ -157,18 +157,22 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
       }
       // ── R. L'onglet actif retouché (téléphone) ──
       if (CAS.has('R')) {
-        await toucher(pg, selOnglet('ventes'), true).catch(() => {}); await pret(pg, 'ventes'); await calme(pg, 1000, 15000);
+        // L'onglet de la liste la plus longue (Ventes ; sinon Annonces) : il faut pouvoir défiler de 900 px.
+        let oR = 'ventes';
+        for (const o of ['ventes', 'annonces']) { oR = o; await toucher(pg, selOnglet(o), true).catch(() => {}); await pret(pg, o); await calme(pg, 1000, 15000);
+          const haut = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.scrollHeight - m.clientHeight : 0; }); rapporte(`R ${o} : ${haut} px à défiler`); if (haut > 1200) break; }
+        const selR = selOnglet(oR);
         const def = () => pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return Math.round(m && m.scrollHeight > m.clientHeight + 1 ? m.scrollTop : (document.scrollingElement || document.documentElement).scrollTop); });
         await pg.evaluate(() => { window.__flRetouche = 0; addEventListener('vrm:onglet-retouche', () => { window.__flRetouche++; }); const m = document.querySelector('.vrm-main'); const d = m && m.scrollHeight > m.clientHeight + 1 ? m : document.scrollingElement; d.scrollTop = 900; });
         await attendre(300);
         const avant = await def();
-        await toucher(pg, selOnglet('ventes'), true).catch(() => {});
+        await toucher(pg, selR, true).catch(() => {});
         await attendre(1500);
         const apres = await def();
         const r1 = await pg.evaluate(() => window.__flRetouche);
         dit(avant > 300 && apres <= 1, `R liste défilée (${avant} px) + onglet actif retouché ⇒ remonte en haut (${apres} px)`);
         dit(r1 === 0, 'R …sans fermer la sous-page (la remontée seule)', `retouches ${r1}`);
-        await toucher(pg, selOnglet('ventes'), true).catch(() => {});
+        await toucher(pg, selR, true).catch(() => {});
         await attendre(500);
         const r2 = await pg.evaluate(() => window.__flRetouche);
         dit(r2 === 1 && (await def()) <= 1, 'R déjà en haut ⇒ rien ne bouge, la sous-page se ferme (vrm:onglet-retouche)', `retouches ${r2}`);
@@ -176,7 +180,7 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
         await pg.emulateMedia({ reducedMotion: 'reduce' });
         await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); const d = m && m.scrollHeight > m.clientHeight + 1 ? m : document.scrollingElement; d.scrollTop = 900; });
         await attendre(200);
-        await toucher(pg, selOnglet('ventes'), true).catch(() => {});
+        await toucher(pg, selR, true).catch(() => {});
         await attendre(120);
         dit((await def()) <= 1, 'R mouvement réduit : la remontée est instantanée (≤ 120 ms)');
         await pg.emulateMedia({ reducedMotion: 'no-preference' });
