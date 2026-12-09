@@ -926,7 +926,7 @@ const StockVinted = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({
 const Inventory = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ default: m.Inventory })));
 import { createPortal, flushSync } from "react-dom";
 import { etatLectureEbay } from './ebay/santeConnexion.js';   // (30 nov., lot ebay-complet-lecture)
-import { numerosDeSkuLot } from './ebay/lotDetails.js';   // (9 déc., lot ebay-lot-boite-defauts) les N° d'un lot vendu sur eBay
+import { numerosDeSkuLot } from './ebay/skuLot.js';   // (9 déc., lot ebay-lot-boite-defauts) les N° d'un lot vendu sur eBay
 import { useZoneMessages, usePlaceBas, poserPlaceBas } from './natif/zoneMessages.js';   // (19 nov., fiche directe) les messages DANS la fiche, jamais par-dessus
 // (5 nov., chantier B) Les composants partagés et l'écriture unique des euros (docs/passation/2026-11-05-chantier-b.md).
 import { montant, fmt as fmtMontant, fmtE as fmtEMontant, fmtE0 as fmtE0Montant, prixTxt as prixTxtMontant } from "./format.js";

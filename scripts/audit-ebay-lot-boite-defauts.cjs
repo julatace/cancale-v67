@@ -34,7 +34,7 @@ const { spawnSync } = require('child_process');
 let R = path.join(__dirname, '..');
 
 const MUTS = {
-  doublon: ['src/ebay/lotDetails.js', "  if (new Set(l).size !== l.length) return '';\n  const s = PREFIXE_LOT", "  const s = PREFIXE_LOT"],
+  doublon: ['src/ebay/skuLot.js', "  if (new Set(l).size !== l.length) return '';\n  const s = PREFIXE_LOT", "  const s = PREFIXE_LOT"],
   inconnu: ['src/ebay/lotDetails.js', 'for (const k of ACCESSOIRES) if (a[k] === true) acc[k] = true;', 'for (const k of ACCESSOIRES) if (k in a) acc[k] = true;'],
   oui: ['src/ebay/lotDetails.js', 'if (oui) { out[k] = { nom, valeur: String(oui) }; break; }', 'out[k] = { nom, valeur: String(oui || \'Oui\') }; break;'],
   tete: ['src/ebay/lotDetails.js', "if (base.trim()) h.push('<p>'", "if (base.trim()) h.unshift('<p>'"],

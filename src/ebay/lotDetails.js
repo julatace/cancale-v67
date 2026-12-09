@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // eBay : VENDRE UN LOT · BOÎTE ET ACCESSOIRES · DÉFAUTS (9 déc., lot ebay-lot-boite-defauts)
 // Règles PURES (aucune lecture, aucune écriture) : l'app (src/ecrans/Ebay.jsx), la route
-// (api/ebay.js) et l'app « vendu » (src/App.jsx) les importent — une règle, un propriétaire.
+// (api/ebay.js) les importent ; l'app « vendu » (src/App.jsx) lit le SKU par src/ebay/skuLot.js — une règle, un propriétaire.
 // Récit : docs/passation/2026-12-09-ebay-lot-boite-defauts.md.
 //
 // 1. LE LOT. Plusieurs articles choisis par SES touchers, par IDENTITÉ (leur N°), jamais par
@@ -21,16 +21,12 @@ export const CLE_DETAILS_EBAY = 'vrm_ebay_details';   // { [cleNum]: { acc: {boi
 export const ACCESSOIRES = Object.freeze(['boite', 'etiquettes', 'accessoires', 'facture']);
 export const DEFAUTS_MAX = 10;
 export const DEFAUT_TEXTE_MAX = 140;
-export const LOT_MIN = 2;
-export const LOT_MAX = 12;
-export const SKU_MAX = 50;                 // la longueur d'un SKU chez eBay
 export const PHOTOS_MAX = 24;              // les photos d'une annonce eBay
 export const COND_DESC_MAX = 1000;         // ConditionDescription, borne d'eBay
-export const PREFIXE_LOT = 'VRM-LOT-';
 
+import { cleNum, NUM_OK, LOT_MIN, LOT_MAX, SKU_MAX, PREFIXE_LOT, skuLot, numerosDeSkuLot } from './skuLot.js';
+export { cleNum, LOT_MIN, LOT_MAX, SKU_MAX, PREFIXE_LOT, skuLot, numerosDeSkuLot };
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null);
-export const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
-const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
 const urlPhoto = (u) => { const s = String(u == null ? '' : u).trim(); return /^https?:\/\/\S+$/.test(s) ? s : ''; };
 const texte1 = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
@@ -57,26 +53,6 @@ export function avecDetails(store, num, d, maintenant = Date.now()) {
   if (!Object.keys(p.acc).length && !p.defauts.length) delete out[k];
   else out[k] = { ...p, at: maintenant };
   return out;
-}
-
-// ── LE LOT : son SKU, et les N° qu'un SKU lu chez eBay désigne ──────────────
-// Un N° illisible, en double, trop peu ou trop d'articles, ou un SKU trop long ⇒ '' (rien ne part).
-export function skuLot(numeros) {
-  if (!Array.isArray(numeros)) return '';
-  const l = numeros.map(cleNum);
-  if (l.length < LOT_MIN || l.length > LOT_MAX) return '';
-  if (l.some((k) => !k || !NUM_OK.test(k))) return '';
-  if (new Set(l).size !== l.length) return '';
-  const s = PREFIXE_LOT + l.join('-');
-  return s.length <= SKU_MAX ? s : '';
-}
-// STRICT, comme `numDeSkuEbay` : « VRM-LOT-12-15 » et rien d'autre ; null si ce n'est pas un lot.
-export function numerosDeSkuLot(sku) {
-  const m = /^\s*VRM-LOT-((?:[A-Z]{1,3})?\d{1,6}(?:-(?:[A-Z]{1,3})?\d{1,6})+)\s*$/i.exec(String(sku == null ? '' : sku));
-  if (!m) return null;
-  const l = m[1].split('-').map(cleNum);
-  if (l.length < LOT_MIN || l.length > LOT_MAX || l.some((k) => !NUM_OK.test(k)) || new Set(l).size !== l.length) return null;
-  return l;
 }
 
 // Les photos du lot : la 1re de chaque article d'abord, puis la 2e… (chaque article montré), 24 au plus.

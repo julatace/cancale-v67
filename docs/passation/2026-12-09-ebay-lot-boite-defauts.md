@@ -9,7 +9,7 @@ Branche `claude/ebay-lot-boite-defauts`. Trois fonctions sur l'écran eBay → P
   titre restent deux choix distincts (banc LB1 : 401 et 403 choisis, pas la 402 au même titre).
 - « Préparer le lot (n) » : titre « Lot de n articles » (modifiable), photos de CHAQUE article en alternance
   (`photosDuLot`, 24 au plus), quantité 1.
-- **Identité du lot = son SKU** `VRM-LOT-401-403-B7` (`skuLot`, `src/ebay/lotDetails.js`) : eBay garde la liste,
+- **Identité du lot = son SKU** `VRM-LOT-401-403-B7` (`skuLot`, `src/ebay/skuLot.js`, réexporté par `src/ebay/lotDetails.js` ; à part pour que le paquet du démarrage ne porte que la lecture du SKU — budget-vitesse dépassé de 1 Ko sinon) : eBay garde la liste,
   aucune ligne neuve en base. N° normalisés par `cleNum`, doublon ⇒ refus, 50 caractères au plus, 2 à 12 N°.
   `numerosDeSkuLot` est strict (un SKU qui n'est pas exactement de cette forme n'est pas un lot).
 - **Prix = sa saisie.** Sous le prix : « Plancher : 55,00 € » = somme des prix mini connus, couverture dite
