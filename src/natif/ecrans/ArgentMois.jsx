@@ -459,8 +459,10 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
           <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': '' }}/>
         </div>}
         <Feuille ouverte={feuilleV4} onFermer={() => setFeuilleV4(false)} titre={tr('v4.argent')} detente="moitie" attrs={{ 'data-arg-v4-feuille': '' }}>
+          {/* (9 déc.) Choisir une question GARDE la feuille ouverte : son panneau (« En attente », l'objectif du mois…) vit dessous,
+              dans la feuille ; la refermer le rendait introuvable. */}
           <Groupe>
-            {QUESTIONS_ARGENT.map((id) => <Rangee key={id} titre={tr('arq.q.' + id)} fin={id === q ? 'coche' : 'chevron'} onClick={() => { setFeuilleV4(false); choisir(id); }} attrs={{ 'data-arg-q': id }}/>)}
+            {QUESTIONS_ARGENT.map((id) => <Rangee key={id} titre={tr('arq.q.' + id)} fin={id === q ? 'coche' : 'chevron'} onClick={() => choisir(id)} attrs={{ 'data-arg-q': id, 'aria-current': id === q ? 'true' : undefined }}/>)}
           </Groupe>
           <Groupe>
             {pages.map(([id, f, , titre]) => <Rangee key={id} titre={titre} fin="chevron" onClick={() => { setFeuilleV4(false); f(); }} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>)}

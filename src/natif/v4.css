@@ -27,7 +27,7 @@
 :root:root body .n-v4-graphe { margin: 18px 0 0 !important; padding: 0 !important; color: var(--n-v3-encre) !important; }
 :root:root body .n-v4-graphe svg { display: block !important; width: 100% !important; height: 90px !important; overflow: visible !important; }
 :root:root body .n-v4-jours { display: flex !important; justify-content: space-between !important; height: 17px !important; margin-top: 8px !important; font: 400 12px/17px var(--n-police) !important; color: var(--n-v3-faible) !important; }
-:root:root body .n-v4-jours span { flex: 0 0 auto !important; min-width: 12px !important; text-align: center !important; text-transform: uppercase !important; }
+:root:root body .n-v4-jours span { flex: 0 0 auto !important; min-width: 12px !important; text-align: center !important; }
 :root:root body .n-v4-jours span.on { color: var(--n-v3-encre) !important; }
 /* (9 déc.) graphiques à toucher : l'emplacement de la valeur est PRIS sur l'écart du dessus (18 px courbe, 26 px barres) —
    hauteur fixe, en position absolue, il ne pousse rien ; un trait vertical gris et un point blanc ; la barre touchée blanche. */
