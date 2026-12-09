@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (9 déc., ebay-lot-boite-defauts) eBay : vendre un lot, boîte et accessoires, défauts en tête — docs/passation/2026-12-09-ebay-lot-boite-defauts.md.
+  { id: 'ebay-lot-boite-defauts', date: '2026-12-09', titre: 'eBay : lots, boîte et défauts bien affichés', phrase: 'Plusieurs articles en une annonce ; défauts en tête, photo comprise.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
   { id: 'filigrane-v2', date: '2026-12-09', titre: 'Tes photos reconnues même recadrées ou tournées', phrase: 'La marque invisible tient aussi sur eBay, carré, miroir, recompression.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (9 déc., atelier-vente) Le « + » : photos comme Vinted, appareil natif, tri en paquets, marquage, « Annonce reconnue ».
   { id: 'atelier-vente', date: '2026-12-09', titre: 'Nouvel atelier : photos, marque, galerie', phrase: 'Cent photos triées en articles ; VRM reconnaît l’annonce postée.', tab: 'annonces', pour: 'tous', mode: 'tous' },

@@ -65,6 +65,7 @@ const jetonDe = (ctx) => accessToken(ctx.owner, ctx.compte.suffixe);
 const ligneDe = (base, ctx) => base + (ctx.compte.suffixe || '');
 const nomCompte = (c) => (c && c.pseudo) ? `« ${c.pseudo} »` : (c && c.principal ? 'principal' : '');
 import { numeroExterne } from './_lib/numerotation.js';
+import { skuLot, numerosDeSkuLot, conditionDescriptionPropre } from '../src/ebay/lotDetails.js';   // (9 déc.) lot, boîte et défauts
 import { avecMarche, marcheCourant, marcheDuCompte, MARCHE_DEFAUT, lienAnnonce } from './_lib/ebay-marches.js';
 
 // ── LECTURE des données eBay du vendeur (centraliser dans VRM) ───────────────
@@ -754,6 +755,9 @@ function itemXml(it) {
     `<Currency>${marcheCourant().devise}</Currency><Country>${marcheCourant().pays}</Country>` +
     `<Location>${esc(X.lieu || it.location || marcheCourant().lieu)}</Location>` + X.codePostal +
     `<ConditionID>${esc(it.conditionId || '3000')}</ConditionID>` + X.apresEtat +
+    // (9 déc., lot ebay-lot-boite-defauts) SES défauts, mot pour mot (`conditionDescriptionPropre` relu par
+    // `avecSku`) ; sans défaut saisi : rien n'est émis (jamais « sans défaut »). eBay ne la prend pas pour du neuf.
+    (it.conditionDescription && String(it.conditionId || '3000') !== '1000' ? `<ConditionDescription>${esc(it.conditionDescription)}</ConditionDescription>` : '') +
     (pics ? `<PictureDetails>${pics}</PictureDetails>` : '') +
     (specs ? `<ItemSpecifics>${specs}</ItemSpecifics>` : '') +
     `<DispatchTimeMax>${X.delai != null ? X.delai : parseInt(it.dispatchDays || 3, 10)}</DispatchTimeMax>` + (X.colis || '') +
@@ -864,7 +868,16 @@ function avecSku(it, compte) {
   if (op.options && op.options.format === 'enchere' && parseInt(it.quantity || 1, 10) !== 1) return { err: 'Une enchère vend un seul article (quantité 1) : rien n\'a été envoyé à eBay.', reason: 'parametres' };
   const asp = aspectsVus(it && it.aspects);
   if (asp.err) return { err: asp.err, reason: 'parametres' };
-  const propre = { ...it, aspects: asp.aspects, parametres: undefined, options: op.options, scheduleTime: '', uuid: '', regleOffre: null };
+  const propre = { ...it, aspects: asp.aspects, parametres: undefined, options: op.options, scheduleTime: '', uuid: '', regleOffre: null, lot: undefined, conditionDescription: conditionDescriptionPropre(it && it.conditionDescription) };
+  // (9 déc.) UN LOT : ses N° (choisis par SES touchers) deviennent le SKU `VRM-LOT-…` — eBay garde la liste,
+  // et la vente marque chaque N°. Un N° illisible, en double, ou un lot ET un N° seul : rien ne part.
+  if (it && it.lot != null) {
+    if (brut) return { err: 'Un lot ou un article seul, pas les deux : rien n\'a été envoyé à eBay.', reason: 'lot' };
+    const sl = skuLot(it.lot);
+    if (!sl) return { err: 'Lot illisible (de 2 à 12 N° différents) : rien n\'a été envoyé à eBay.', reason: 'lot' };
+    if (parseInt(it.quantity || 1, 10) !== 1) return { err: 'Un lot se vend en un exemplaire (quantité 1) : rien n\'a été envoyé à eBay.', reason: 'lot' };
+    return { item: { ...propre, sku: sl } };
+  }
   if (!brut) return { item: { ...propre, sku: '' } };
   const sku = skuDe(brut);
   if (!sku) return { err: `Numéro ${MV().deNom} illisible : rien n'a été envoyé à eBay.` };
@@ -950,8 +963,10 @@ async function dejaChezEbay(ctx, tokenCourant, sku, verbe, mk) {
   const v = await comptesAVerifier(ctx, tokenCourant);
   if (!v.ok) return v.err;
   const plusieurs = v.liste.length > 1;
-  const voulu=numDeSku(sku);
-  const meme=x=>!!voulu && numeroExterne(numDeSku(x.sku),x.itemId,'ebayAnnonces',null,mk)===voulu;
+  // (9 déc.) Un LOT (`VRM-LOT-12-15`) porte plusieurs N° : un N° déjà en vente seul OU dans un autre lot ne part pas.
+  const voulus=new Set(numerosDeSkuLot(sku)||[numDeSku(sku)].filter(Boolean));
+  const numsDe=x=>{const l=numerosDeSkuLot(x.sku);return l?l:[numeroExterne(numDeSku(x.sku),x.itemId,'ebayAnnonces',null,mk)].filter(Boolean);};
+  const meme=x=>voulus.size>0 && numsDe(x).some(n=>voulus.has(n));
   for (const { compte, token } of v.liste) {
     const ou = plusieurs && nomCompte(compte) ? ` (compte eBay ${nomCompte(compte)})` : '';
     // Chaque compte relu sur SON marché (eBay.co.uk, .com…) : `compte` vient du
