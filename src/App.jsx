@@ -19355,12 +19355,12 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
     const ext = tuile('extension'), dist = tuile('adistance');
     return [
       { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [{ ...preparer, libelle: tr('v4.menu.photos') }, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
-        { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="spark" size={taille}/>, onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } },
+        { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } },
         ext ? { ...ext, libelle: tr('v4.menu.extension') } : null].filter(Boolean) },
       { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
         { cle: 'question', libelle: tr('question.titre'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },
-        dist ? { ...dist, libelle: tr('v4.menu.adistance') } : null,
-        vus.has('communaute') || tab === 'communaute' ? tuile('communaute') : null].filter(Boolean) },
+        dist ? { ...dist, libelle: tr('v4.menu.adistance'), icone: <Icon name="ordi" size={taille}/> } : null,
+        vus.has('communaute') || tab === 'communaute' ? { ...tuile('communaute'), icone: <Icon name="users" size={taille}/> } : null].filter(Boolean) },
     ].filter((g) => g.tuiles.length);
   }
   return [...tete,

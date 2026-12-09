@@ -6,7 +6,7 @@
 
 @layer vrm-v3 {
 
-:root:root body .n-menu.n-menu-v4 { padding: 0 0 34px !important; }
+:root:root body .n-menu.n-menu-v4 { padding: 28px 0 34px !important; }
 
 /* La carte du compte. */
 :root:root body .n-menu-v4 .n-carte-compte { box-sizing: border-box !important; width: calc(100% - 44px) !important; min-height: 70px !important; margin: 0 22px 28px !important; padding: 0 16px !important; gap: 13px !important;
@@ -35,7 +35,7 @@
 :root:root body .n-menu-v4 .n-tuile-menu-icone svg { width: 22px !important; height: 22px !important; }
 :root:root body .n-menu-v4 .n-tuile-menu-libelle { flex: 0 0 auto !important; width: 100% !important; font: 600 13px/17px var(--n-police) !important; color: var(--n-v3-encre) !important;
   white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; display: block !important; -webkit-line-clamp: unset !important; }
-:root:root body .n-menu-v4 .n-tuile-menu[data-n-plus-entree="automatismes"] .n-tuile-menu-libelle { font-size: 12.5px !important; }
+:root:root body .n-menu-v4 .n-tuile-menu[data-n-plus-entree="automatisations-ext"] .n-tuile-menu-libelle { font-size: 12.5px !important; }
 :root:root body .n-menu-v4 .n-tuile-menu-pastille { position: absolute !important; top: 10px !important; right: 10px !important; }
 :root:root body .n-menu-v4 .n-tuile-menu-pastille > * { min-width: 17px !important; height: 17px !important; padding: 0 5px !important; box-sizing: border-box !important; border-radius: 9px !important;
   background: var(--n-v3-encre) !important; color: var(--n-v3-fond) !important; font: 700 11px/17px var(--n-police) !important; box-shadow: none !important; border: 0 !important; }

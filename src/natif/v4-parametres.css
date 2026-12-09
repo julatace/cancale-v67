@@ -21,11 +21,10 @@
 :root:root body .vrm-set[data-reglages-disposition="telephone"] .ux-pm-titre { display: none !important; }
 
 /* ═══ Le champ « Chercher un réglage » (maquette : 40, rayon 20, fond carte, loupe 17 grise, texte 15 gris faible) ═══ */
-:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche { box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: -2px 0 16px !important; padding: 2px 0 !important;
-  border: 0 !important; background: none !important; box-shadow: none !important; }
-:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche > :is(.vrm-champ-recherche-rond, label, div):first-child,
-:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche .vrm-champ-recherche-rond { height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important;
-  background: var(--n-v3-surface) !important; box-shadow: none !important; padding: 0 15px !important; gap: 9px !important; }
+:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche { box-sizing: border-box !important; display: flex !important; align-items: center !important; height: 44px !important; min-height: 44px !important;
+  margin: -2px 0 16px !important; padding: 0 15px !important; gap: 9px !important; border: solid transparent !important; border-width: 2px 0 !important; border-radius: 22px !important;
+  background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important; outline: 0 !important; }
+:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche:focus-within { box-shadow: inset 0 0 0 2px var(--n-v3-trait) !important; }
 :root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche .vrm-champ-recherche-saisie { height: 40px !important; min-height: 40px !important; border: 0 !important; background: transparent !important;
   font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; padding: 0 !important; box-shadow: none !important; }
 :root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche .vrm-champ-recherche-saisie::placeholder { color: var(--n-v3-faible) !important; opacity: 1 !important; }
@@ -47,6 +46,7 @@
   box-sizing: border-box !important; display: flex !important; align-items: center !important; gap: 13px !important; width: 100% !important; min-height: 54px !important; margin: 0 !important; padding: 8px 0 !important;
   border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; text-align: left !important; position: relative !important; }
 :root:root body .vrm-set :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > *) + :is(.v2-rangee, *) { border-top: 1px solid var(--n-v3-trait) !important; }
+:root:root body .vrm-set :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > .vrm-set-ligne)::before,
 :root:root body .vrm-set :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > .vrm-set-ligne)::after { display: none !important; }
 :root:root body .vrm-set :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > .vrm-set-ligne):is(:active) { background: transparent !important; opacity: .7 !important; }
 :root:root body .vrm-set :is(.v2-pm-liste > .v2-rangee, .vrm-set-liste > .vrm-set-ligne):focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; border-radius: 12px !important; }
