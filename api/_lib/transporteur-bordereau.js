@@ -65,10 +65,41 @@ export function transporteurDeTexteBordereau(texte) {
 // La MÊME règle à la réception (`parseBordereauEmail`) et pour les anciens
 // bordereaux (api/_lib/transporteur-anciens.js). Le premier n° écrit, comme la
 // réception. Rend { n, fin } (fin = indice juste après le n°) ou null.
-const RE_SUIVI_MR = /N[°ºo]?\s*de\s*suivi\s*:?\s*(\d{8})(?!\d)/i;
+// (9 déc.) « *N° de suivi :* 12345678 » : le gras (astérisques) est sauté, comme les autres formes.
+const RE_SUIVI_MR = /N[°ºo]?\s*de\s*suivi[\s:*_]*(\d{8})(?!\d)/i;
 export function suiviMondialRelayLu(texte) {
   const s = String(texte == null ? '' : texte);
   const m = RE_SUIVI_MR.exec(s);
   return m ? { n: m[1], fin: m.index + m[0].length } : null;
 }
 export const suiviMondialRelayDuTexte = (texte) => { const l = suiviMondialRelayLu(texte); return l ? l.n : ''; };
+
+// ── (9 déc., « colis déposé, encore à déposer ») LE N° DE SUIVI ÉCRIT DANS L'E-MAIL DU BORDEREAU — UNE règle ──────
+// Julien (9 déc.) : « J'ai reçu par mail la confirmation que mon colis a été expédié (Colissimo) et le colis est encore
+// marqué à déposer […] tu as dans les mails le numéro de suivi, tu ne dois pas pouvoir te tromper. » Mesuré (lecture
+// seule) : le bordereau Colissimo du 26 nov. n'avait AUCUN n° rangé — l'e-mail disait « *N° de suivi :* 8B… » mais la
+// réception d'alors ne lisait pas l'ID13 Colissimo (corrigé le 29 nov., pour les e-mails reçus APRÈS seulement), le PDF
+// relu n'en donnait pas, et la relecture des anciens textes ne cherchait qu'un n° Mondial Relay. Les e-mails La Poste
+// « Votre colis est déposé ! » / « livré » de CE n° ne pouvaient donc désigner aucune vente.
+// ⇒ La MÊME règle à la réception (`parseBordereauEmail`, api/email-inbound.js) et pour les anciens bordereaux
+//   (api/_lib/transporteur-anciens.js) : le n° qui suit « N° de suivi » dans l'e-mail de CETTE transaction (une
+//   identité, jamais devinée), dans cet ordre :
+//     1. deux lettres puis lettres/chiffres (Chronopost XW…TS, Vinted Go VGS…) — en MAJUSCULES, sinon c'est un mot ;
+//     2. l'ID13 Colissimo (un chiffre de 5 à 9, une lettre, 11 chiffres : « 8B00000000000 ») ;
+//     3. 8 chiffres (Mondial Relay).
+//   Aucune autre forme (un code-barres de 26 chiffres n'est pas un n° que le transporteur écrit dans ses e-mails).
+// Rend { n, fin } (fin = indice juste après le n°) ou null.
+const RE_SUIVI_LETTRES = /N[°ºo]?\s*de\s*suivi[\s:*_]*([A-Z]{2}[A-Z0-9]{6,})/i;
+const RE_SUIVI_MOT = /suivi[\s:*_]*([A-Z]{2}[A-Z0-9]{6,})/i;
+const RE_SUIVI_ID13 = /N[°ºo]?\s*de\s*suivi[\s:*_]*([5-9][A-Z]\d{11})(?![0-9A-Z])/;
+export function suiviBordereauLu(texte) {
+  const s = String(texte == null ? '' : texte);
+  const m = RE_SUIVI_LETTRES.exec(s) || RE_SUIVI_MOT.exec(s);
+  if (m && /^[A-Z0-9]{8,}$/.test(m[1].trim())) return { n: m[1].trim(), fin: m.index + m[0].length };
+  const c = RE_SUIVI_ID13.exec(s);
+  if (c) return { n: c[1], fin: c.index + c[0].length };
+  return suiviMondialRelayLu(s);
+}
+export const suiviBordereauDuTexte = (texte) => { const l = suiviBordereauLu(texte); return l ? l.n : ''; };
+// Une forme que cette règle peut avoir rangée (l'app n'accepte rien d'autre de la relecture).
+export const formeSuiviBordereau = (n) => { const s = String(n == null ? '' : n).trim(); return /^\d{8}$/.test(s) || /^[5-9][A-Z]\d{11}$/.test(s) || /^[A-Z]{2}[A-Z0-9]{6,}$/.test(s); };

@@ -8,8 +8,9 @@
 //   · les colis à déposer dont la date limite LUE (e-mail du bordereau, eBay,
 //     Vestiaire — api/_lib/limite-envoi.js) tombe demain, avec l'heure la plus
 //     proche ; ceux déjà en retard ; les dates ESTIMÉES passées (« vérifie ») ;
-//   · les colis à retirer dont le dernier jour LU tombe demain (la règle du
-//     rappel du matin, `rappelsRetraitDuJour`, un jour plus loin) ;
+//   · (9 déc.) TOUS les colis à retirer (arrivée prouvée, aucune fin prouvée : la règle
+//     du rappel du matin, `rappelsRetraitDuJour`, jourCible 'tous'), dont ceux au dernier
+//     jour LU demain ;
 //   · les offres Vestiaire REÇUES, à trancher, qui expirent avant demain soir
 //     (l'échéance lue par l'extension). Vinted : aucune — ses offres n'expirent
 //     pas (Julien, 5 nov.). eBay : les offres ne sont pas rangées en base (lues
@@ -37,8 +38,13 @@ export function offresVcDemain(ligne, { maintenant = Date.now(), demain, horsPla
 }
 
 // La décision. `colis` : null (pas su) ou { demain, heure, retard, aVerifier, manque } ;
-// `retraits` : null (pas su) ou [{ suivi, lieu, tx }] ; `offres` : null (pas su) ou [...].
-export function resumeDuSoir({ colis = null, retraits = null, offres = null } = {}) {
+// `retraits` : null (pas su) ou [{ suivi, lieu, tx, etat }] — (9 déc.) TOUS les colis à retirer, `etat`
+// 'demain' (dernier jour LU demain) ou 'present' ; `offres` : null (pas su) ou [...].
+// (9 déc., lot resume-soir-20h) `neuf` : false = tout ce qu'il y a à dire l'a déjà été un soir précédent
+// (aucun colis, aucun retrait nouveau, aucun dernier jour demain) ⇒ rien ne sonne : on ne redit pas
+// chaque soir la même chose (« pratique, pas chiant »). Quand elle part, elle dit TOUT (jamais un total
+// partiel présenté comme complet). `langue` : celle du compte (texteSoir).
+export function resumeDuSoir({ colis = null, retraits = null, offres = null, neuf = null, langue = 'fr' } = {}) {
   const c = colis || {};
   const nColis = (c.demain || 0) + (c.retard || 0) + (c.aVerifier || 0);
   const r = Array.isArray(retraits) ? retraits : [];
@@ -48,11 +54,15 @@ export function resumeDuSoir({ colis = null, retraits = null, offres = null } = 
     const passu = [colis === null && 'colis', retraits === null && 'retraits', offres === null && 'offres'].filter(Boolean);
     return { envoyer: false, raison: passu.length ? `rien de su pour demain (${passu.join(', ')} pas lus) — rien envoyé` : 'rien demain — rien envoyé', compte };
   }
+  if (neuf === false) return { envoyer: false, raison: 'rien de neuf depuis le dernier résumé — rien envoyé', compte };
+  const lieux = [...new Set(r.map((x) => String((x && x.lieu) || '').split(',')[0].trim()).filter(Boolean))];
+  const derniers = r.filter((x) => x && x.etat === 'demain');
   const txt = texteSoir({
     colis: nColis ? c : null,
-    retraits: { n: r.length, lieu: r.length === 1 ? r[0].lieu : '' },
+    retraits: { n: r.length, demain: derniers.length, lieu: r.length === 1 && lieux.length === 1 ? r[0].lieu : '', lieuDernier: derniers.length === 1 ? derniers[0].lieu : '' },
     offres: { n: o.length },
     manque: nColis ? c.manque : null,
+    langue,
   });
   const url = nColis ? DESTINATIONS.colis({})
     : r.length ? DESTINATIONS.retrait(r.length === 1 ? { suivi: r[0].suivi, tx: r[0].tx } : {})

@@ -192,7 +192,7 @@ const tr = (cle, o) => base.set(`${A}|email_track_${cle}`, { status: 'available'
 
 (async () => {
   const T = Date.parse('2026-10-27T08:00:00Z');        // mardi, 9 h à Paris
-  const SOIR = Date.parse('2026-10-27T18:05:00Z');     // le même jour, 19 h 05
+  const SOIR = Date.parse('2026-10-27T19:05:00Z');     // le même jour, 20 h 05 (9 déc. : le résumé du soir part à 20 h, Paris)
   const vraiNow = Date.now;
   let cron = null;
   const lancer = async (t, query = {}) => { Date.now = () => t; try { const r = faireRes(); await cron({ method: 'GET', headers: { authorization: 'Bearer cle-banc-cron' }, query }, r); return r; } finally { Date.now = vraiNow; } };
@@ -235,7 +235,9 @@ const tr = (cle, o) => base.set(`${A}|email_track_${cle}`, { status: 'available'
     const avant = pushes.length;
     const r2 = await lancer(SOIR, { moment: 'soir' });
     const soir = pushes.slice(avant).filter((x) => /^soir-/.test(x.tag || ''));
-    const notifs40000001 = pushes.filter((x) => x.tag === 'retrait-demain-40000001').length + soir.filter((x) => /retir/i.test(`${x.title} ${x.body}`)).length;
+    // (9 déc., lot resume-soir-20h) Le résumé compte TOUS les colis à retirer (un total n'est jamais partiel) : le
+    // 40000001 y est compté, mais son « dernier jour » (dit ce matin) n'est pas redit.
+    const notifs40000001 = pushes.filter((x) => x.tag === 'retrait-demain-40000001').length + soir.filter((x) => /dernier/i.test(`${x.title} ${x.body}`)).length;
     dit(notifs40000001 === 1, 'UNE notification par colis et par jour : le résumé du soir ne redit pas le colis rappelé ce matin', `${notifs40000001} · soir : ${soir.map((x) => x.title + ' | ' + x.body).join(' / ') || 'rien'} · ${JSON.stringify((r2.corps && (r2.corps.bilans || r2.corps)) || {}).slice(0, 300)}`);
     // Sans rappel du matin (mémo vide : cron du matin sauté) ⇒ le soir le dit, une fois.
     prepare(); await oublis();
