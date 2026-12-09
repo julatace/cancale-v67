@@ -120,6 +120,8 @@ async function segment(pg, seg) {
   // (8 déc., Argent v3) au téléphone, depuis « Mois », les pages sont la liste sous le panneau (`data-arg-pages-v3`).
   // (9 déc., v4) Les pilules de la v3 (dès 760 px, `data-arg-pilules`) et de la v4 au téléphone (Mois · Année · Déclarer) portent la même page.
   const sel = `[data-v2-argent-nav] [data-section="${seg}"]:visible, [data-arg-pages-v3] [data-section="${seg}"]:visible, [data-arg-pilules] [data-section="${seg}"]:visible`;
+  // (9 déc., v4) la feuille de la question (« ⋯ ») reste ouverte après un toucher de question : on la ferme, comme Julien.
+  if (await pg.locator('[data-arg-v4-feuille]:visible').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForSelector('[data-arg-v4-feuille]', { state: 'hidden', timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(400); }
   await pg.waitForSelector(sel, { timeout: 40000 });
   await pg.locator(sel).first().click({ timeout: 20000 });
   await pg.waitForFunction((seg) => { const p = document.querySelector(`[data-argent-vue="${seg}"]`); return !!p && !p.hidden; }, seg, { timeout: 20000 });
@@ -174,8 +176,8 @@ async function mode(b, vp, sombre) {
     await essaie(`${nom} D Aujourd'hui`, async () => {
       // (9 déc., v4 au téléphone) Aujourd'hui n'a plus le bloc des Chiffres : AUCUN net n'y est écrit (la règle « un net dit
       // avant tes dépenses » est jugée là où il vit, Argent · Mois, en « D Argent »). Un net visible ici sans la phrase reste rouge.
-      if (tel && await pg.waitForSelector('[data-v4-journee], [data-v2-bloc="chiffres"]', { timeout: 40000 }).then((e) => e.evaluate((x) => x.matches('[data-v4-journee]'))).catch(() => false)
-        && !(await pg.$('[data-v2-bloc="chiffres"]'))) {
+      await pg.waitForSelector('[data-v4-journee], [data-v2-bloc="chiffres"]', { timeout: 40000 }).catch(() => {});
+      if (tel && await pg.$('[data-v4-journee]') && !(await pg.$('[data-v2-stat="net"]'))) {
         const nets = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-stat="net"], [data-benef-notion="benefice"]')].filter((e) => e.checkVisibility() && !e.closest('[aria-hidden="true"]')).map((e) => e.innerText.replace(/\s+/g, ' ')));
         check(nets.every((t) => /avant tes dépenses/.test(t)), `${nom} — D Aujourd'hui (v4) : aucun net écrit sans « avant tes dépenses »`, nets);
         const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Aujourd'hui : aucun orange rendu`, o);
