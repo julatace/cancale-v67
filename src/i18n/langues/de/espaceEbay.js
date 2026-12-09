@@ -42,4 +42,12 @@ export default {
   "ebe.litiges.filtre": "Nur {site} · Alle zeigen",
   "ebe.entreeAnnonces": "eBay-Bereich",
   "ebe.entreeAnnonces.sous": "Ganz eBay an einem Ort",
+  "ebe.recu.titre": "Erhalten pro Bestellung",
+  "ebe.recu.pied": "Erhalten {net} · Gebühren {frais}",
+  "ebe.recu.piedPartiel": "Mindestens {net} erhalten · Gebühren {frais} · {n} beiseite",
+  "ebe.recu.ecartees.pied": "Nie gezählt: Betrag, Gebühren oder Währung unlesbar",
+  "ebe.raison.devise": "Andere Währung ({devise})",
+  "ebe.raison.frais": "eBay-Gebühren unbekannt",
+  "ebe.raison.montant": "Erhaltener Betrag unbekannt",
+  "ebe.raison.autre": "Betrag unlesbar",
 };

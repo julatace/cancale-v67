@@ -42,4 +42,12 @@ export default {
   "ebe.litiges.filtre": "Solo {site} · Vedi tutto",
   "ebe.entreeAnnonces": "Spazio eBay",
   "ebe.entreeAnnonces.sous": "Tutto eBay nello stesso posto",
+  "ebe.recu.titre": "Ricevuto per ordine",
+  "ebe.recu.pied": "Ricevuto {net} · commissioni {frais}",
+  "ebe.recu.piedPartiel": "Almeno {net} ricevuti · commissioni {frais} · {n} a parte",
+  "ebe.recu.ecartees.pied": "Mai contati: importo, commissioni o valuta illeggibili",
+  "ebe.raison.devise": "Altra valuta ({devise})",
+  "ebe.raison.frais": "Commissioni eBay sconosciute",
+  "ebe.raison.montant": "Importo ricevuto sconosciuto",
+  "ebe.raison.autre": "Importo illeggibile",
 };

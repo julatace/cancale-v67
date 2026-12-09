@@ -42,4 +42,12 @@ export default {
   "ebe.litiges.filtre": "{site} only · Show all",
   "ebe.entreeAnnonces": "eBay space",
   "ebe.entreeAnnonces.sous": "All of eBay in one place",
+  "ebe.recu.titre": "Received per order",
+  "ebe.recu.pied": "Received {net} · fees {frais}",
+  "ebe.recu.piedPartiel": "At least {net} received · fees {frais} · {n} set aside",
+  "ebe.recu.ecartees.pied": "Never counted: amount, fees or currency unreadable",
+  "ebe.raison.devise": "Other currency ({devise})",
+  "ebe.raison.frais": "eBay fees unknown",
+  "ebe.raison.montant": "Amount received unknown",
+  "ebe.raison.autre": "Amount unreadable",
 };

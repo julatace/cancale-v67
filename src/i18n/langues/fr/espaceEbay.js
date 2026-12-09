@@ -42,4 +42,12 @@ export default {
   "ebe.litiges.filtre": "{site} seulement · Tout voir",
   "ebe.entreeAnnonces": "Espace eBay",
   "ebe.entreeAnnonces.sous": "Tout eBay au même endroit",
+  "ebe.recu.titre": "Reçu par commande",
+  "ebe.recu.pied": "Reçu {net} · frais {frais}",
+  "ebe.recu.piedPartiel": "Au moins {net} reçus · frais {frais} · {n} à part",
+  "ebe.recu.ecartees.pied": "Jamais comptées : montant, frais ou devise illisibles",
+  "ebe.raison.devise": "Autre devise ({devise})",
+  "ebe.raison.frais": "Frais eBay inconnus",
+  "ebe.raison.montant": "Montant reçu inconnu",
+  "ebe.raison.autre": "Montant illisible",
 };
