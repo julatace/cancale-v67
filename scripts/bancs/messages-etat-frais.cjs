@@ -239,6 +239,8 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       await attendreQue(pg, () => document.querySelectorAll('[data-fils-tous] button[data-fil]').length >= 3 ? true : null);
       await attendre(1200);
       lu = await ouvrirFil(pg, C3); await attendre(1800);
+      // (9 déc.) L'ÉTAT, pas un délai fixe (règle de preuve n° 5) : l'en-tête de la négociation, 10 s au plus (sous une machine chargée).
+      await attendreQue(pg, () => document.querySelector('.vrm-chat-negociation-etat') ? true : null, undefined, 10000);
       e = await lireEtat(pg);
       dit(lu && e.txt && /Prix accepté/.test(e.txt), `${nom} : témoin — une offre acceptée sans rien après reste « Prix accepté »`, JSON.stringify({ txt: e.txt }));
       dit(erreurs.length === 0, `${nom} : aucune erreur de page`, erreurs.join(' | '));
