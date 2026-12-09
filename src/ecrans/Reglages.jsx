@@ -130,7 +130,7 @@ import { grouperAppareils } from '../appareilsGroupes.js';
 // (9 nov.) Le profil fiscal (src/profilFiscal.js) : la famille « Rappels » dit si l'URSSAF en fait partie.
 import { useProfilFiscal } from '../App.jsx';
 import { useExemplesVendeur, vendActuel } from '../App.jsx';   // (11 nov., lot DJ2) exemples selon ce qu'il vend
-import {FAMILLES as FAMILLES_NOTIF,familleActive as familleNotifActive,reglageCalme,heureValide,reglageSoir,HEURES_SOIR,reglageJours,JOURS_SEMAINE,jourCalme,CAPTE_TYPES,capteActif} from '../../api/_lib/notif-textes.js';
+import {FAMILLES as FAMILLES_NOTIF,familleActive as familleNotifActive,reglageCalme,heureValide,reglageSoir,HEURES_SOIR,resumeSoirActif,reglageJours,JOURS_SEMAINE,jourCalme,CAPTE_TYPES,capteActif} from '../../api/_lib/notif-textes.js';
 import {reglageSeuilAvis,SEUILS_AVIS,SEUIL_AVIS_DEFAUT,avisTousAllume} from '../avisNegatif.js';   // (11 nov.) le seuil « avis négatif » (push_prefs.avisSeuil)
 import {apercuFamille as apercuFamilleNotif} from '../../api/_lib/notif-apercus.js';
 import {embellir as embellirNotif,ICONE_FAMILLE as ICONE_FAMILLE_NOTIF} from '../../api/_lib/notif-belle.js';
@@ -1981,12 +1981,15 @@ function PushPrefsSetting({ comptes, onMuets }) {
           Rangée dans `push_prefs.soirHeure` ; le serveur la lit (api/_lib/notif-textes.js, `soirALHeure`). */}
       {/* (14 nov., passe design 3) Plus de `<select>` natif (règle 3 : un choix est un composant du système) :
           le segmenté, comme « Regrouper ». « Auto » = le défaut inchangé (19 h l'hiver, 20 h l'été), dit au survol. */}
-      <div className="vrm-np-ligne vrm-np-ligne-col" data-np-soir={soir.heure == null ? 'defaut' : String(soir.heure)}>
-        <span className="vrm-np-lib">Résumé du soir<small>Ce qu’il y a à faire demain.</small></span>
+      {/* (9 déc., lot resume-soir-20h) « Auto » = 20 h, heure de Paris (api/_lib/notif-textes.js `HEURE_SOIR_DEFAUT`) ;
+          « Éteint » coupe le résumé SEUL (`push_prefs.soirActif = false`, lu par le serveur : `resumeSoirActif`) ; allumé
+          par défaut, comme toute la famille « Rappels ». */}
+      <div className="vrm-np-ligne vrm-np-ligne-col" data-np-soir={!resumeSoirActif(prefs || {}) ? 'eteint' : soir.heure == null ? 'defaut' : String(soir.heure)}>
+        <span className="vrm-np-lib">{tr('reglages.push.soirTitre')}<small>{tr('reglages.push.soirSous')}</small></span>
         <div className="vrm-np-choix" data-np-soir-choix="">
-          <Segmente label="Heure du résumé du soir" plein value={soir.heure == null ? '' : String(soir.heure)} disabled={!prefs||busy}
-            onChange={(v)=>{ const suite = { ...(prefs || {}) }; if (v === '') delete suite.soirHeure; else suite.soirHeure = Number(v); ecrirePrefs(suite, 'L’heure du résumé'); }}
-            options={[{ v: '', l: tr('reglages.push.soirAuto'), titre: tr('reglages.push.soirAutoTitre'), data: { 'data-np-soir-opt': '' } }, ...HEURES_SOIR.map((h)=>({ v: String(h), l: `${h} h`, data: { 'data-np-soir-opt': String(h) } }))]}/>
+          <Segmente label={tr('reglages.push.soirLabel')} plein value={!resumeSoirActif(prefs || {}) ? 'off' : soir.heure == null ? '' : String(soir.heure)} disabled={!prefs||busy}
+            onChange={(v)=>{ const suite = { ...(prefs || {}) }; if (v === 'off') { suite.soirActif = false; } else { delete suite.soirActif; if (v === '') delete suite.soirHeure; else suite.soirHeure = Number(v); } ecrirePrefs(suite, tr('reglages.push.soirLabel')); }}
+            options={[{ v: '', l: tr('reglages.push.soirAuto'), titre: tr('reglages.push.soirAutoTitre'), data: { 'data-np-soir-opt': '' } }, ...HEURES_SOIR.map((h)=>({ v: String(h), l: `${h} h`, data: { 'data-np-soir-opt': String(h) } })), { v: 'off', l: tr('reglages.push.soirEteint'), data: { 'data-np-soir-opt': 'off' } }]}/>
         </div>
       </div>
       {soirCalme ? <div className="vrm-np-relance" data-np-soir-calme="">Pendant tes heures calmes : il ne sonnera pas.</div> : null}

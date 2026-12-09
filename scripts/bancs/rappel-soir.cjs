@@ -151,6 +151,9 @@ const filtreId = (id, q) => {
 };
 global.fetch = async (url, opts = {}) => {
   const u = decodeURIComponent(String(url)), m = opts.method || 'GET';
+  // (9 déc.) La langue du compte (route d'administration de Supabase, `user_metadata.langue`) : celle du vendeur du banc.
+  const adm = /\/auth\/v1\/admin\/users\/([^/?]+)/.exec(u);
+  if (adm) { lus.push(u); return V[adm[1]] && V[adm[1]].langue ? rep({ id: adm[1], user_metadata: { langue: V[adm[1]].langue } }) : rep({}, 404); }
   if (!u.includes('/rest/v1/')) return rep({}, 404);
   const [table, q = ''] = u.split('/rest/v1/')[1].split('?');
   const own = (/(?:^|&)owner=eq\.([^&]+)/.exec(q) || [])[1] || null;
@@ -199,7 +202,9 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     const lect = lus.filter((u) => /orders_sold|email\\?_bord|ebay_orders|ebay_comptes|vinted_accounts|soir_reminder_dedup/.test(u));
     // (13 nov.) La liste des VENDEURS à traiter (`vinted_accounts?select=owner`, aucune donnée, seulement les owner)
     // n'est pas une lecture des données d'un vendeur : elle ne porte pas de filtre. Toute autre lecture en porte un.
-    const enumVendeurs = (u) => /vinted_accounts\?select=owner(&|$)/.test(u);
+    // (9 déc.) De même la sonde des captures (1er déc., passage GLOBAL du cron, api/_lib/sonde-captures.js `SELECT_LIGNES`) :
+    // l'identifiant, le vendeur et deux DATES de chaque ligne, aucune donnée — jamais lue pour une notification d'un vendeur.
+    const enumVendeurs = (u) => /vinted_accounts\?select=owner(&|$)/.test(u) || /[?&]select=id,owner,updated_at,cap:meta->>capturedAt(&|$)/.test(u);
     dit(lect.length > 0 && lect.filter((u) => !enumVendeurs(u)).every((u) => /owner=eq\./.test(u)), 'toutes les lectures portent owner=eq.<vendeur> (hors la liste des vendeurs, qui ne lit que les owner)', `${lect.length} lectures`);
     dit(!pushes.some((x) => /^(ship-reminder|urssaf-|bilan-)/.test(x.tag || '')), 'le passage du soir n’envoie ni le rappel du matin, ni l’URSSAF, ni le bilan');
   });
@@ -241,10 +246,11 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     const b = soirDe('B'), p = b[0] || {};
     console.log(`     sur le téléphone de B : « ${p.title} » / « ${p.body} » → ${p.url}`);
     dit(b.length === 1, 'B (aucun colis à poster) reçoit UNE notification du soir', `${b.length}`);
-    dit(p.title === 'Demain : 1 retrait, 1 offre Vestiaire', 'le titre : 1 retrait (dernier jour LU demain), 1 offre (Vestiaire, reçue, expire demain ; 6ef2983d : « offres Vestiaire », celles de Vinted n’expirent pas)', p.title);
-    dit(/dernier jour pour retirer à Tabac des Halles/i.test(p.body || '') && !/Vannes|Bar Test/.test(p.body || ''), 'le corps nomme le point du colis de demain — pas celui dont le dernier jour est aujourd’hui (le matin l’a dit)', p.body);
+    // (9 déc., lot resume-soir-20h) « à retirer » = TOUS les colis prouvés arrivés et pas finis (3 ici), dont 1 au dernier jour LU demain.
+    dit(p.title === 'Demain : 3 retraits, 1 offre Vestiaire', '(9 déc.) le titre : 3 retraits (tous les colis arrivés, pas seulement le dernier jour), 1 offre (Vestiaire, reçue, expire demain ; 6ef2983d : celles de Vinted n’expirent pas)', p.title);
+    dit(/^Dernier jour pour 1 retrait · 2 autres à retirer · 1 offre Vestiaire expire demain soir$/i.test(p.body || '') && !/Vannes|Bar Test/.test(p.body || ''), 'le corps : 1 au dernier jour, 2 autres, l’offre — trop long pour le point (≤ 90), jamais celui dont le dernier jour est aujourd’hui (le matin l’a dit)', p.body);
     dit(/1 offre Vestiaire expire demain soir/.test(p.body || '') && !/Vinted/.test(p.body || ''), 'l’offre envoyée par lui et celle qui expire dans 3 jours ne sont pas dites ; aucune offre Vinted (elles n’expirent pas)', p.body);
-    dit(p.url === '/?tab=achats&cible=retrait&suivi=30000077', 'le toucher ouvre la carte de CE colis à retirer (son n° de suivi)', p.url);
+    dit(p.url === '/?tab=achats&cible=colonne&colonne=retirer', '(9 déc.) plusieurs colis à retirer : le toucher ouvre la colonne « À retirer »', p.url);
     reset();
     V.B.vcOffres = { n101: offreVc('101', Date.parse('2026-10-22T13:00:00Z')) };
     await lancer(SOIR);
@@ -275,7 +281,9 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     const l = soirDe('A');
     const p = l[1] || {};
     console.log(`     le lendemain, sur le téléphone de A : « ${p.title} » / « ${p.body} »`);
-    dit(l.length === 2 && !/N°215|N°193|en retard|2 colis/.test((p.title || '') + (p.body || '')) && /1 date estimée passée/.test(p.body || ''), 'le lendemain : N°215 (limite aujourd’hui, en retard) et N°193 déjà dits ne sont PAS redits ; seul le colis neuf (date estimée passée) l’est', `${p.title} / ${p.body}`);
+    // (9 déc.) Il ne sonne que pour le colis NEUF, mais quand il part il compte TOUT (jamais un total partiel présenté comme complet) ;
+    // les N° déjà dits ne sont pas redits.
+    dit(l.length === 2 && !/N°215|N°193/.test((p.title || '') + (p.body || '')) && p.title === 'Demain : 3 colis à déposer' && /^2 déjà en retard · 1 date estimée passée/.test(p.body || ''), 'le lendemain : le colis neuf (date estimée passée) fait sonner ; le total dit les 3 (2 déjà en retard compris), sans redire N°215 ni N°193', `${p.title} / ${p.body}`);
     reset();
     await lancer(SOIR);
     V.A.bords[1].data.dateLimite = '23/10/2026 12:00';   // le bordereau de 107 (déjà dit) donne une limite LUE au lendemain
@@ -321,7 +329,7 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     reset(); V.A.prefs = { soirHeure: 22 };
     let r = await lancer(SOIR);
     const bil = r.corps && r.corps.bilans ? r.corps.bilans.find((x) => x.owner === 'A') : null;
-    dit(soirDe('A').length === 0 && /pas encore son heure/.test(String(bil && bil.soir)) && !((memos.A || {}).soir_reminder_dedup), 'C8. A a choisi 22 h : le cron de 20 h 05 n’envoie rien, ne mémorise rien', JSON.stringify(bil && bil.soir));
+    dit(soirDe('A').length === 0 && /pas encore 22 h/.test(String(bil && bil.soir)) && !((memos.A || {}).soir_reminder_dedup), 'C8. A a choisi 22 h : le cron de 20 h 05 n’envoie rien, ne mémorise rien', JSON.stringify(bil && bil.soir));
     r = await lancer(SOIR + 3600000, horaire);
     dit(soirDe('A').length === 0, 'C8. passage horaire à 21 h 05 : pas encore 22 h ⇒ rien');
     r = await lancer(SOIR + 2 * 3600000, horaire);
@@ -330,14 +338,26 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     dit(soirDe('A').length === 1, 'C8. une fois par soir : 23 h 05 ⇒ rien de plus');
     dit(r.corps && r.corps.passage === 'heure' && !('sondes' in r.corps), 'C8. le passage horaire ne fait que le résumé (ni sondes, ni eBay relu, ni bilan)', JSON.stringify(Object.keys(r.corps || {})));
   });
+  // (9 déc., lot resume-soir-20h — demande validée par Julien : « à 20 h, heure de Paris ») Sans heure choisie : 20 h,
+  // été comme hiver. Ni le passage horaire ni le CRON de 19 h 05 (Paris) ne partent avant — l'hiver, le cron de
+  // Vercel (18:00 UTC) tombe à 19 h : il doit attendre.
   await essaie('heure par défaut', async () => {
     reset();
     await lancer(SOIR - 2 * 3600000, horaire);
-    dit(soirDe('A').length === 0, '(16 nov.) sans heure choisie, le passage horaire de 18 h 05 ne fait rien (défaut 19 h)');
-    await lancer(SOIR - 3600000, horaire);
-    dit(soirDe('A').length === 1, '(16 nov.) sans heure choisie : 19 h 05 (heure de Paris), le défaut', `${soirDe('A').length}`);
-    await lancer(SOIR);
-    dit(soirDe('A').length === 1, '(16 nov.) le cron de 20 h 05 ne le redit pas (mémo du jour)');
+    dit(soirDe('A').length === 0, '(9 déc.) sans heure choisie, le passage horaire de 18 h 05 ne fait rien');
+    let r = await lancer(SOIR - 3600000, horaire);
+    dit(soirDe('A').length === 0, '(9 déc.) sans heure choisie, le passage horaire de 19 h 05 ne fait rien (défaut 20 h)', `${soirDe('A').length}`);
+    r = await lancer(SOIR - 3600000);
+    const bil = r.corps && r.corps.bilans ? r.corps.bilans.find((x) => x.owner === 'A') : null;
+    dit(soirDe('A').length === 0 && /pas encore 20 h/.test(String(bil && bil.soir)) && !((memos.A || {}).soir_reminder_dedup), '(9 déc.) le cron de 19 h 05 (l’heure du cron de Vercel l’hiver) n’envoie rien, ne mémorise rien', JSON.stringify(bil && bil.soir));
+    await lancer(SOIR, horaire);
+    dit(soirDe('A').length === 1, '(9 déc.) sans heure choisie : 20 h 05 (heure de Paris), le défaut — il part', `${soirDe('A').length}`);
+    await lancer(SOIR + 1500000);
+    dit(soirDe('A').length === 1, '(9 déc.) le cron / la relance de 20 h 30 ne le redit pas (mémo du jour)');
+    const T = await import('file://' + path.join(RACINE, 'api', '_lib', 'notif-textes.js'));
+    const hiver = Date.parse('2026-12-09T18:05:00Z'), hiver2 = Date.parse('2026-12-09T19:05:00Z');
+    dit(T.HEURE_SOIR_DEFAUT === 20 && T.soirALHeure({}, hiver) === false && T.soirALHeure({}, hiver2) === true && T.soirALHeure(null, hiver2) === true,
+      '(9 déc.) l’hiver : 18:05 UTC (19 h 05 à Paris) ⇒ pas encore ; 19:05 UTC (20 h 05) ⇒ oui', `${T.HEURE_SOIR_DEFAUT} ${T.soirALHeure({}, hiver)} ${T.soirALHeure({}, hiver2)}`);
   });
   await essaie('heure plus tôt', async () => {
     reset(); V.A.prefs = { soirHeure: 18 };
@@ -350,6 +370,98 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     reset(); V.A.prefs = { soirHeure: 19, soir: false };
     await lancer(SOIR - 3600000 + 600000, horaire);
     dit(soirDe('A').length === 0, 'C8. une heure choisie ne rallume pas une préférence coupée');
+  });
+
+  // ═══ (9 déc., lot resume-soir-20h) « 3 colis à déposer demain · 2 à retirer » ═══════════════════════
+  console.log('\n── (9 déc.) Une notification : à déposer · à retirer');
+  const push = await import('file://' + path.join(RACINE, 'api', '_lib', 'push.js'));
+  const froid = () => { try { push.oublierPrefsVues(); push.oublierLangues(); } catch (_) {} };
+  await essaie('deux sortes', async () => {
+    reset(); froid();
+    V.A.tracks = [track('30000501', '2026-10-25')];
+    await lancer(SOIR);
+    const p = soirDe('A')[0] || {};
+    console.log(`     sur le téléphone de A : « ${p.title} » / « ${p.body} »`);
+    dit(soirDe('A').length === 1 && p.title === 'Demain : 2 colis, 1 retrait', 'A : UNE notification « Demain : 2 colis, 1 retrait » (le corps détaille à déposer · à retirer)', p.title);
+    dit(/1 avant 23 h 59 : N°215 · 1 déjà en retard : N°193 · À retirer à Tabac des Halles$/i.test(p.body || ''), 'le corps : le détail des colis puis le point du colis à retirer', p.body);
+    dit(soirDe('B').length === 0, 'B (rien) : rien — chaque vendeur le sien, dans le même passage', `${soirDe('B').length}`);
+  });
+  await essaie('plusieurs vendeurs', async () => {
+    reset(); froid();
+    V.B.tracks = [track('30000601', '2026-10-25'), track('30000602', '2026-10-26', 'Bar Test, 5 Rue Exemple, 56000 Vannes')];
+    await lancer(SOIR);
+    const a = soirDe('A'), b = soirDe('B');
+    dit(a.length === 1 && b.length === 1 && a[0].title === 'Demain : 2 colis à déposer' && b[0].title === 'Demain : 2 colis à retirer', 'A et B : une notification chacun, chacun ses nombres (A 2 à déposer, B 2 à retirer)', `${a.map((x) => x.title)} | ${b.map((x) => x.title)}`);
+    dit(!/30000601|Tabac|Vannes/.test(a[0] && (a[0].title + a[0].body + a[0].url)) && !/N°/.test(b[0] && b[0].body), 'rien de B chez A, rien de A chez B', `${a[0] && a[0].body} | ${b[0] && b[0].body}`);
+  });
+  await essaie('retrait neuf seulement', async () => {
+    reset(); froid();
+    V.B.tracks = [track('30000701', '2026-10-24')];
+    await lancer(SOIR);
+    const p = soirDe('B')[0] || {};
+    dit(soirDe('B').length === 1 && p.title === 'Demain : 1 colis à retirer' && /^À retirer à Tabac des Halles$/.test(p.body || '') && p.url === '/?tab=achats&cible=retrait&suivi=30000701', '1er soir : « Demain : 1 colis à retirer » — le toucher ouvre SA carte', `${p.title} / ${p.body} → ${p.url}`);
+    const r2 = await lancer(SOIR + J);
+    const bil = r2.corps && r2.corps.bilans ? r2.corps.bilans.find((x) => x.owner === 'B') : null;
+    dit(soirDe('B').length === 1 && /rien de neuf/.test(String(bil && bil.soir)), '2e soir, le même colis toujours là, rien de neuf ⇒ rien ne sonne (on ne redit pas chaque soir la même chose)', JSON.stringify(bil && bil.soir));
+    await lancer(SOIR + 2 * J);
+    const q = soirDe('B')[1] || {};
+    dit(soirDe('B').length === 2 && /^Dernier jour pour retirer à Tabac des Halles$/.test(q.body || ''), '3e soir : son dernier jour LU est demain (et le matin ne l’a pas dit) ⇒ il sonne', `${q.title} / ${q.body}`);
+  });
+  await essaie('retraits pas lus', async () => {
+    reset(); froid();
+    V.B.tracks = [track('30000801', '2026-10-24')];
+    V.A.tracks = [track('30000802', '2026-10-24')];
+    pannes.add('B:email_track'); pannes.add('A:email_track');
+    const rp = await lancer(SOIR);
+    const bp = rp.corps && rp.corps.bilans ? rp.corps.bilans.find((x) => x.owner === 'A') : null;
+    dit(bp && bp.retraits === 'pas su', 'le cron rapporte « pas su » pour les retraits (jamais 0)', JSON.stringify(bp && bp.retraits));
+    const a = soirDe('A')[0] || {};
+    dit(soirDe('B').length === 0, 'B : les colis à retirer illisibles et rien d’autre ⇒ rien (jamais « 0 à retirer »)', `${soirDe('B').length}`);
+    dit(a.title === 'Demain : 2 colis à déposer' && !/retir/i.test((a.title || '') + (a.body || '')), 'A : retraits illisibles ⇒ ils ne sont pas dits (ni nombre ni « 0 ») ; les colis à déposer, eux, le sont', `${a.title} / ${a.body}`);
+  });
+  await essaie('préférences pas lues', async () => {
+    reset(); froid();
+    pannes.add('A:push_prefs');
+    const r = await lancer(SOIR);
+    const bil = r.corps && r.corps.bilans ? r.corps.bilans.find((x) => x.owner === 'A') : null;
+    dit(soirDe('A').length === 0 && /préférences pas lues/.test(String(bil && bil.soir)), 'préférences illisibles (et aucune copie) ⇒ rien : ni son heure ni « éteint » ne se devinent', JSON.stringify(bil && bil.soir));
+  });
+  await essaie('éteint', async () => {
+    reset(); froid(); V.A.prefs = { soirActif: false };
+    const r = await lancer(SOIR);
+    const bil = r.corps && r.corps.bilans ? r.corps.bilans.find((x) => x.owner === 'A') : null;
+    dit(soirDe('A').length === 0 && /éteint/.test(String(bil && bil.soir)) && !((memos.A || {}).soir_reminder_dedup), 'Paramètres → Notifications, « Résumé du soir » · Éteint ⇒ rien, rien mémorisé', JSON.stringify(bil && bil.soir));
+    reset(); froid(); V.A.prefs = { soirActif: true };
+    await lancer(SOIR);
+    dit(soirDe('A').length === 1, 'rallumé ⇒ il part');
+  });
+  await essaie('compte exclu', async () => {
+    reset(); froid(); V.A.main.vinted_accounts_hidden = ['11'];
+    await lancer(SOIR);
+    // Un compte écarté des TOTAUX (compta, bilan) garde ses cartons sur l'étagère : la règle de Colis (app, widget,
+    // soir — src/ecrans/Comptabilite.jsx `toShip` : « un colis à poster n'est pas une préférence d'affichage »).
+    dit(soirDe('A').length === 1 && (soirDe('A')[0].title || '') === 'Demain : 2 colis à déposer', 'un compte écarté des totaux garde ses colis à déposer (la règle de Colis, la même que l’app et le widget)', soirDe('A').map((x) => x.title).join(' | '));
+  });
+  await essaie('double déclenchement', async () => {
+    reset(); froid();
+    await Promise.all([lancer(SOIR), lancer(SOIR, horaire)]);
+    await lancer(SOIR + 600000); await lancer(SOIR + 900000, horaire);
+    dit(soirDe('A').length === 1, 'cron, passage horaire et relance le même soir (deux à la fois, puis encore) ⇒ UNE notification', `${soirDe('A').length}`);
+    // Le curseur du passage (ligne du propriétaire neutre) perdu : c'est le mémo DU VENDEUR (persisté, jamais une variable
+    // de module) qui garde « une fois par soir ».
+    delete memos['00000000-0000-0000-0000-000000000000']; delete (memos.A || {}).push_journal;   // (et le centre de notifications, qui reconnaît son tag)
+    await lancer(SOIR + 1200000);
+    dit(soirDe('A').length === 1, 'curseur du passage et centre perdus, relancé : le mémo du vendeur (`soir_reminder_dedup`) garde UNE notification', `${soirDe('A').length}`);
+  });
+  await essaie('langue', async () => {
+    reset(); froid(); V.A.langue = 'en'; V.A.tracks = [track('30000901', '2026-10-25')];
+    await lancer(SOIR);
+    const p = soirDe('A')[0] || {};
+    dit(p.title === 'Tomorrow: 2 parcels, 1 pickup' && /already late/.test(p.body || ''), 'la langue du compte (Paramètres → Langue) : en anglais', `${p.title} / ${p.body}`);
+    const A = await import('file://' + path.join(RACINE, 'api', '_lib', 'notif-apercus.js'));
+    const ex = { colis: { demain: 3, retard: 0, aVerifier: 0 }, retraits: { n: 2, demain: 0 }, offres: { n: 0 } };
+    const tous = A.LANGUES_SOIR.map((l) => A.texteSoir({ ...ex, langue: l }));
+    dit(A.LANGUES_SOIR.length === 5 && tous.every((t) => t.title.length <= 40 && /3/.test(t.title) && /2/.test(t.title)) && new Set(tous.map((t) => t.title)).size === 5, 'cinq langues, titre ≤ 40, les deux nombres dans chacune', tous.map((t) => t.title).join(' | '));
   });
 
   console.log('\n── Le matin ne part pas le soir, et inversement');
