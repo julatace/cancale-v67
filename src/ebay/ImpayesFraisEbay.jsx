@@ -27,7 +27,7 @@ export function ImpayesEbay({ orders, headers, confirm, maintenant = Date.now() 
   const parId = useMemo(() => new Map((orders || []).map((o) => [(o._compte || 'principal') + ':' + o.orderId, o])), [orders]);
   if (!l.prets.length && !l.attente.length && !l.date.length) return null;
   const annuler = async (x) => {
-    const ok = await confirm({ title: tr('eif.imp.conf.titre'), desc: tr('eif.imp.conf.desc', { id: x.orderId }), ok: tr('eif.imp.conf.ok'), cancel: tr('eif.imp.conf.non') });
+    const ok = await confirm({ title: tr('eif.imp.conf.titre', { id: x.orderId }), desc: tr('eif.imp.conf.desc'), ok: tr('eif.imp.conf.ok'), cancel: tr('eif.imp.conf.non') });
     if (!ok) return;
     const k = x.compte + ':' + x.orderId;
     try {
