@@ -22,6 +22,9 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+// (9 déc., lot ebay-europe — « Soldes eBay ») LE PLANCHER : une remise ne fait JAMAIS passer une annonce sous son prix
+// mini (sinon achat + 10 %) ; ni l'un ni l'autre ⇒ l'annonce est exclue et dite. La règle : src/ebay/soldes.js.
+import { ligneSolde, pctSoldes } from '../../src/ebay/soldes.js';
 const ID = /^\d{6,19}$/;
 const ID_PROMO = /^[0-9A-Za-z_-]{1,40}$/;
 export const DUREE_MAX_JOURS = 30;
@@ -78,7 +81,25 @@ export function lirePromotions(data) {
   })).filter((p) => ID_PROMO.test(p.id));
 }
 
-export function creerRemisesEbay({ accessToken, apiOrigin, marketplace, lireAnnonces, fetcher = (...a) => fetchAvecDelai(...a), maintenant = () => Date.now() }) {
+// LES LIGNES d'une remise jugées contre le plancher (pure). `vivantes` : Map itemId → { prixC, devise, plancher, plancherLu,
+// num, titre } (les annonces RELUES chez eBay et leur plancher) ; `pct` : la remise par article (période) ou le plus
+// haut palier (quantité) ; `vus` : { itemId: prixSoldéC } qu'il a confirmés (facultatif) ; `garde` : appliquer la garde
+// de prix (période). Rend { ok: [ids], exclues: [{ itemId, raison, … }] }.
+export function jugerLignesRemise({ ids, vivantes, pct, vus = null, garde = true, seuil }) {
+  const ok = [], exclues = [];
+  for (const id of ids) {
+    const a = vivantes && vivantes.get(String(id));
+    if (!a) { exclues.push({ itemId: String(id), raison: 'plus-en-ligne' }); continue; }
+    const vu = vus && Number.isInteger(vus[id]) ? vus[id] : null;
+    const l = ligneSolde({ prixC: a.prixC, pct, plancher: a.plancher, plancherLu: a.plancherLu, devise: a.devise, seuil, confirmeC: garde ? vu : null });
+    const r = !l.ok && l.raison === 'a-confirmer' && !garde ? { ...l, ok: true } : l;
+    if (r.ok && vus && vu != null && vu !== r.apresC) { exclues.push({ itemId: String(id), num: a.num || '', raison: 'prix-change', apresC: r.apresC }); continue; }
+    if (r.ok) ok.push(String(id)); else exclues.push({ itemId: String(id), num: a.num || '', titre: a.titre || '', raison: r.raison, apresC: r.apresC ?? null, plancherC: r.plancherC ?? null, prixC: a.prixC ?? null });
+  }
+  return { ok, exclues };
+}
+
+export function creerRemisesEbay({ accessToken, apiOrigin, marketplace, lireAnnonces, lirePlanchers = null, fetcher = (...a) => fetchAvecDelai(...a), maintenant = () => Date.now() }) {
   const MK = `${apiOrigin}/sell/marketing/v1`;
   const mk = () => (typeof marketplace === 'function' ? marketplace() : marketplace);
   const jeton = async (ctx) => { const r = await accessToken(ctx); return r.ok && r.token ? r : echec(r.error || 'Compte eBay indisponible.', r.status || 502, r.reason); };
@@ -110,6 +131,16 @@ export function creerRemisesEbay({ accessToken, apiOrigin, marketplace, lireAnno
     const d = demandeRemise(b, annonces, maintenant());
     if (d.err) return echec(d.err, d.status || 400, d.reason);
     const a = await jeton(ctx); if (!a.token) return a;
+    // (9 déc.) LE PLANCHER, sur les annonces RELUES chez eBay : une seule ligne sous le plancher (ou sans plancher,
+    // ou dont le prix a changé depuis qu'il l'a vu) ⇒ RIEN ne part, et chaque ligne écartée est dite.
+    if (!lirePlanchers) return echec('Je ne sais pas relire tes planchers ici — rien n\'a été envoyé.', 503, 'planchers-pas-lus');
+    let vivantes;
+    try { vivantes = await lirePlanchers(ctx, a.token); } catch (_) { vivantes = undefined; }
+    if (!vivantes || typeof vivantes.get !== 'function') return echec('Je n\'ai pas pu relire tes annonces et leurs planchers chez eBay — rien n\'a été envoyé.', 503, 'planchers-pas-lus');
+    const pctMax = d.type === 'periode' ? d.remise : Math.max(...d.paliers);
+    const vus = b.vus && typeof b.vus === 'object' && !Array.isArray(b.vus) ? b.vus : null;
+    const j = jugerLignesRemise({ ids: d.ids, vivantes, pct: pctMax, vus, garde: d.type === 'periode', seuil: b.seuilGarde });
+    if (j.exclues.length) return { status: 409, body: { ok: false, reason: 'plancher', error: `${j.exclues.length} annonce(s) passeraient sous leur plancher, n'en ont pas, ou ont changé de prix — rien n'a été envoyé.`, exclues: j.exclues } };
     const chemin = d.type === 'periode' ? 'item_price_markdown' : 'item_promotion';
     const r = await json(`${MK}/${chemin}`, a.token, { method: 'POST', body: corpsRemise(d, mk()) });
     if (r.coupure || r.status >= 500) return echec('eBay n\'a pas répondu — je ne sais pas si la remise est posée. Relis tes remises avant de recommencer.', 504, 'incertain');
@@ -134,5 +165,23 @@ export function creerRemisesEbay({ accessToken, apiOrigin, marketplace, lireAnno
     if (!r.ok) return echec(msg(r, 'eBay a refusé de retirer la remise.'), r.status >= 400 ? r.status : 502, 'refus');
     return succes({ geste: enCours ? 'pause' : 'supprimee' });
   }
-  return { remises, poser, retirer };
+  // (9 déc., « Soldes eBay ») L'APERÇU : chaque annonce en ligne RELUE chez eBay, son plancher, son prix soldé à `pct` —
+  // ce que l'écran montre AVANT sa confirmation (LECTURE seule).
+  async function apercu(b, ctx) {
+    const p = pctSoldes(b.pct);
+    if (p == null) return echec('Remise : un nombre entier entre 5 et 80 %.', 400, 'pct');
+    const a = await jeton(ctx); if (!a.token) return a;
+    if (!lirePlanchers) return echec('Je ne sais pas relire tes planchers ici.', 503, 'planchers-pas-lus');
+    let vivantes;
+    try { vivantes = await lirePlanchers(ctx, a.token); } catch (_) { vivantes = undefined; }
+    if (!vivantes || typeof vivantes.get !== 'function') return echec('Je n\'ai pas pu relire tes annonces et leurs planchers chez eBay.', 503, 'planchers-pas-lus');
+    const lignes = [];
+    for (const [id, x] of vivantes) {
+      const l = ligneSolde({ prixC: x.prixC, pct: p, plancher: x.plancher, plancherLu: x.plancherLu, devise: x.devise, seuil: b.seuilGarde });
+      lignes.push({ itemId: id, titre: x.titre || '', photo: x.photo || '', num: x.num || '', prixC: x.prixC ?? null, apresC: l.apresC ?? null, plancherC: x.plancher ? x.plancher.c : null, plancherDe: x.plancher ? x.plancher.de : null, ok: l.ok || l.raison === 'a-confirmer', aConfirmer: l.raison === 'a-confirmer', raison: l.ok ? '' : l.raison });
+      if (lignes.length >= 500) break;
+    }
+    return succes({ pct: p, lignes });
+  }
+  return { remises, poser, retirer, apercu };
 }
