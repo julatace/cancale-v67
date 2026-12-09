@@ -146,5 +146,12 @@ export default {
   "crm.ecrire.envoyer": "Envoyer",
   "crm.ecrire.confirmer.titre": "Envoyer à {acheteur} ?",
   "crm.ecrire.envoye": "Message envoyé.",
-  "crm.erreur": "Ça n’a pas marché : {raison}"
+  "crm.erreur": "Ça n’a pas marché : {raison}",
+  // (9 déc., lot ebay-paiements-fideles)
+  "crm.revient": "Revient",
+  "crm.revient.sous": {"one": "{n} achat · {dates}", "other": "{n} achats · {dates}"},
+  "crm.fiche.revient": "Acheteur qui revient",
+  "crm.fiche.revient.n": {"one": "{n} achat chez toi", "other": "{n} achats chez toi"},
+  "crm.fiche.revient.pied": "Information seule. Rien n’est envoyé.",
+  "crm.fiche.revient.aVerifier": {"one": "{n} commande à vérifier, pas comptée", "other": "{n} commandes à vérifier, pas comptées"},
 };

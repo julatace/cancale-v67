@@ -146,5 +146,12 @@ export default {
   "crm.ecrire.envoyer": "Send",
   "crm.ecrire.confirmer.titre": "Send to {acheteur}?",
   "crm.ecrire.envoye": "Message sent.",
-  "crm.erreur": "That didn’t work: {raison}"
+  "crm.erreur": "That didn’t work: {raison}",
+  // (9 déc., lot ebay-paiements-fideles)
+  "crm.revient": "Returning",
+  "crm.revient.sous": {"one": "{n} purchase · {dates}", "other": "{n} purchases · {dates}"},
+  "crm.fiche.revient": "Returning buyer",
+  "crm.fiche.revient.n": {"one": "{n} purchase from you", "other": "{n} purchases from you"},
+  "crm.fiche.revient.pied": "Information only. Nothing is sent.",
+  "crm.fiche.revient.aVerifier": {"one": "{n} order to check, not counted", "other": "{n} orders to check, not counted"},
 };

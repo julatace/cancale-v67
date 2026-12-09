@@ -146,5 +146,12 @@ export default {
   "crm.ecrire.envoyer": "Enviar",
   "crm.ecrire.confirmer.titre": "¿Enviar a {acheteur}?",
   "crm.ecrire.envoye": "Mensaje enviado.",
-  "crm.erreur": "No ha funcionado: {raison}"
+  "crm.erreur": "No ha funcionado: {raison}",
+  // (9 déc., lot ebay-paiements-fideles)
+  "crm.revient": "Repite",
+  "crm.revient.sous": {"one": "{n} compra · {dates}", "other": "{n} compras · {dates}"},
+  "crm.fiche.revient": "Comprador que repite",
+  "crm.fiche.revient.n": {"one": "{n} compra contigo", "other": "{n} compras contigo"},
+  "crm.fiche.revient.pied": "Solo información. No se envía nada.",
+  "crm.fiche.revient.aVerifier": {"one": "{n} pedido por revisar, no contado", "other": "{n} pedidos por revisar, no contados"},
 };

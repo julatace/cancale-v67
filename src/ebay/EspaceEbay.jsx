@@ -23,6 +23,7 @@ import { LigneAFaire } from '../ui/LigneAFaire.jsx';
 import { Feuille } from '../ui/Feuille.jsx';
 import { etatPartie, verseMois, derniersVersements, totauxTrafic, transformation, etatSante, nbACorriger, litigesOuverts, aFaireEbay, commandeDe, moisParis, calendrierVersements, correctionsEvidentes } from './tableau.js';
 import { carteConnexionEbay } from './santeConnexion.js';
+import { lienFournituresEbay } from './fournitures.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import './espace-ebay.css';
 
@@ -94,7 +95,7 @@ const Pied = ({ at, lecture, onRelire }) => (at ? <div className="ebt-pied" data
 // ══ LE TABLEAU ═══════════════════════════════════════════════════════════════
 // `aExpedier` : le nombre de colis eBay à poster de ce compte (la règle `colisEbay`, lue par
 // l'app) ; `onSection(x)` mène à une section ; `onMessages` à Messages · eBay.
-export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMessages, onReconnecter, maintenant = Date.now() }) {
+export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMessages, onReconnecter, domaine = 'www.ebay.fr', maintenant = Date.now() }) {
   const [t, relire, at, lecture] = useLectureEbay('tableau', compte, headers);
   const pret = t && t.ok !== false;
   if (t && t.ok === false) return <div className="ebt" data-ebt="tableau" data-ebt-etat="ko"><Groupe titre={tr('ebt.tableau.titre')} large><Panne ko={t.ko} onReconnecter={onReconnecter} onReessayer={relire}/></Groupe></div>;
@@ -159,6 +160,7 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
         <Rangee nom={tr('ebt.gestes.relancer')} detail={tr('ebt.gestes.relancer.aide')} onClick={aller('annonces')} attrs={{ 'data-ebt-geste': 'relancer' }}/>
         <Rangee nom={tr('ebt.gestes.corriger')} detail={tr('ebt.gestes.corriger.aide')} valeur={ac ? nombre(ac) : ''} geste={!!ac} onClick={aller('sante')} attrs={{ 'data-ebt-geste': 'corriger' }}/>
       </Groupe>
+      <FournituresEbay domaine={domaine}/>
       <div className="ebt-large"><Pied at={at} lecture={lecture} onRelire={relire}/></div>
     </div>
   );
@@ -193,6 +195,7 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
           { cle: 'verse', n: vm ? monnaie(vm.eur) : null, l: tr('ebt.bande.verse', { mois }), garderVide: true, attrs: { 'data-ebt-chiffre': 'verse', 'data-n': vm ? vm.eur : 'pas-su' } },
         ]}/>
       </div>
+      <PaiementsEbay compte={compte} headers={headers} onReconnecter={onReconnecter}/>
       <CalendrierVersements versements={a.versements} solde={solde} maintenant={maintenant}/>
       {a.ok === false ? <Groupe titre={tr('ebt.argent.titre')} large><Panne ko={a.ko || { raison: a.reason }} onReconnecter={onReconnecter} onReessayer={relire}/></Groupe> : null}
       {Array.isArray(a.versements) ? <Groupe titre={tr('ebt.argent.versements')} n={a.versements.length} attrs={{ 'data-ebt-versements': a.versements.length }} pied={tr('ebt.argent.versements.pied')}>
@@ -337,6 +340,63 @@ function CalendrierVersements({ versements, solde, maintenant }) {
       {solde && solde.dispo && solde.dispo.v ? <Rangee nom={tr('ebt.calendrier.prochain')} detail={tr('ebt.calendrier.prochain.aide')} valeur={euros(solde.dispo)} gris attrs={{ 'data-ebt-cal': 'prochain' }}/> : null}
       {c.recents.map((p) => <Rangee key={'a' + p.id} nom={tr('ebt.calendrier.arrive', { date: dateTr(p.date, { weekday: 'long', day: 'numeric', month: 'long' }) })} detail={p.vers || ''} valeur={euros(p.montant)} gris attrs={{ 'data-ebt-cal': 'arrive' }}/>)}
       {c.rates.map((p) => <Rangee key={'x' + p.id} nom={tr('ebt.versement.' + (p.statut === 'REVERSED' ? 'REVERSED' : p.statut === 'RETRYABLE_FAILED' ? 'RETRYABLE_FAILED' : 'TERMINAL_FAILED'))} detail={p.date ? dateCourte(p.date) : ''} valeur={euros(p.montant)} geste attrs={{ 'data-ebt-cal': 'rate' }}/>)}
+    </Groupe>
+  );
+}
+
+// ══ (9 déc., lot ebay-paiements-fideles) LES PAIEMENTS EN ATTENTE ════════════════════════════
+// Retenu par eBay (raison et libération TELLES QU'eBAY LES ÉCRIT), prochain versement, derniers.
+// Règle : api/_lib/ebay-paiements.js (action `paiements`). Pas lu ⇒ « — » et « Réessayer », jamais 0 ;
+// une autre devise à part, jamais convertie ; la couverture du détail est dite.
+export function PaiementsEbay({ compte, headers, onReconnecter }) {
+  const [p, relire, , lecture] = useLectureEbay('paiements', compte, headers);
+  const reessayer = <div className="ebt-plus"><button type="button" className="ebt-lien" disabled={lecture} onClick={relire} data-ebp-reessayer="">{tr(lecture ? 'ebt.lecture' : 'ebt.reessayer')}</button></div>;
+  if (p === undefined) return <Groupe titre={tr('ebp.titre')} attrs={{ 'data-ebp': 'en-cours' }}><Squelette n={3}/></Groupe>;
+  if (!p || p.ok === false) return (
+    <Groupe titre={tr('ebp.titre')} attrs={{ 'data-ebp': 'ko' }}>
+      <Rangee nom={tr('ebp.retenu')} valeur="—" gris attrs={{ 'data-ebp-retenu': 'pas-su' }}/>
+      <Rangee nom={tr('ebp.prochain')} valeur="—" gris attrs={{ 'data-ebp-prochain': 'pas-su' }}/>
+      <Panne ko={p && p.ko && p.ko.raison ? p.ko : { raison: (p && p.reason) || 'pas-su' }} onReconnecter={onReconnecter}/>
+      {reessayer}
+    </Groupe>
+  );
+  const dev = p.devise || 'EUR';
+  const cv = p.couverture;
+  const koR = p.ko && p.ko.retenues, koV = p.ko && p.ko.versements;
+  const piedRetenu = !cv ? tr('ebp.couverture.passu') : cv.entiere ? tr('ebp.couverture.entiere')
+    : cv.total != null && cv.complet && !cv.sansMontant ? tr('ebp.couverture.partielle', { somme: monnaie(cv.somme, dev), total: monnaie(cv.total, dev) }) : tr('ebp.couverture.enPartie');
+  const jourLong = (iso) => dateTr(iso, { weekday: 'long', day: 'numeric', month: 'long' });
+  return (<>
+    <Groupe titre={tr('ebp.titre')} attrs={{ 'data-ebp': 'lu', 'data-ebp-devise': p.devise || '' }} pied={piedRetenu}>
+      <Rangee nom={tr('ebp.retenu')} valeur={p.retenu ? euros(p.retenu) : '—'} geste={!!(p.retenu && p.retenu.v)} gris={!p.retenu} attrs={{ 'data-ebp-retenu': p.retenu ? p.retenu.v : 'pas-su', 'data-ebp-couverture': cv ? (cv.entiere ? 'entiere' : 'partielle') : 'pas-su' }}/>
+      {Array.isArray(p.retenues) ? p.retenues.slice(0, 20).map((r) => <Rangee key={r.id} libre
+        nom={r.orderId ? tr('ebt.argent.commande', { id: r.orderId }) : tr('ebp.retenue')}
+        detail={[r.raison || tr('ebp.raison.passu'), r.liberation ? tr('ebp.liberation', { date: dateCourte(r.liberation + 'T12:00:00Z') }) : tr('ebp.liberation.passu')].join(' · ')}
+        valeur={euros(r.montant)} gris attrs={{ 'data-ebp-retenue': r.id, 'data-ebp-liberation': r.liberation || 'pas-su' }}/>) : null}
+      {koR ? <><Rangee nom={tr('ebp.raison.passu')} detail={koR.erreur || ''} valeur="—" gris attrs={{ 'data-ebp-retenues': 'pas-su' }}/>{reessayer}</> : null}
+    </Groupe>
+    <Groupe titre={tr('ebp.versements')} attrs={{ 'data-ebp-versements': koV ? 'pas-su' : 'lu' }} pied={tr('ebp.pied')}>
+      {koV ? <><Rangee nom={tr('ebp.prochain')} detail={koV.erreur || ''} valeur="—" gris attrs={{ 'data-ebp-prochain': 'pas-su' }}/>{reessayer}</> : <>
+        {p.prochain ? <Rangee nom={tr('ebp.prochain')} detail={p.prochain.date ? tr('ebp.prochain.lance', { date: jourLong(p.prochain.date) }) : tr('ebp.prochain.sansDate')} valeur={euros(p.prochain.montant)} attrs={{ 'data-ebp-prochain': p.prochain.date ? p.prochain.date.slice(0, 10) : 'sans-date' }}/>
+          : p.dispo && p.dispo.v ? <Rangee nom={tr('ebp.prochain')} detail={tr('ebp.prochain.sansDate')} valeur={euros(p.dispo)} gris attrs={{ 'data-ebp-prochain': 'sans-date' }}/>
+          : <Rangee nom={tr('ebp.prochain')} detail={tr('ebp.prochain.aucun')} valeur="—" gris attrs={{ 'data-ebp-prochain': 'aucun' }}/>}
+        {(p.derniers || []).map((v) => <Rangee key={v.id} nom={tr('ebp.arrive', { date: dateCourte(v.date) })} detail={v.vers || ''} valeur={euros(v.montant)} gris attrs={{ 'data-ebp-dernier': v.id }}/>)}
+        {Array.isArray(p.derniers) && !p.derniers.length ? <div className="ebt-vide">{tr('ebp.derniers.aucun')}</div> : null}
+      </>}
+    </Groupe>
+    {p.apart && p.apart.length ? <Groupe titre={tr('ebp.apart')} n={p.apart.length} attrs={{ 'data-ebp-apart': p.apart.map((a) => a.devise).join(' ') }} pied={tr('ebp.apart.pied')}>
+      {p.apart.map((a) => <Rangee key={a.devise} nom={a.devise} detail={[a.nRetenues ? tr('ebp.apart.retenu', { m: monnaie(a.retenu, a.devise) }) : '', a.nVersements ? tr('ebp.apart.verse', { m: monnaie(a.verse, a.devise) }) : ''].filter(Boolean).join(' · ')} gris attrs={{ 'data-ebp-apart-ligne': a.devise }}/>)}
+    </Groupe> : null}
+  </>);
+}
+
+// ══ (9 déc., lot ebay-paiements-fideles) LES FOURNITURES D'ENVOI : un lien, rien d'autre ═════
+// VRM n'achète rien et ne paie rien (§2.8) : la rangée ouvre eBay dans un nouvel onglet.
+export function FournituresEbay({ domaine = 'www.ebay.fr' }) {
+  const href = lienFournituresEbay(domaine);
+  return (
+    <Groupe titre={tr('ebf.titre')} attrs={{ 'data-ebf': '' }}>
+      <Rangee nom={tr('ebf.lien')} detail={tr('ebf.detail')} href={href} attrs={{ 'data-ebf-lien': href }}/>
     </Groupe>
   );
 }

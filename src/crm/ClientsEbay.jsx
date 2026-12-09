@@ -15,6 +15,8 @@ import FicheAcheteur, { ZoneTexte } from './FicheAcheteur.jsx';
 import './crm.css';
 
 const jour = (iso) => (iso ? dateLangue(iso, { day: 'numeric', month: 'short' }) : '—');
+// Les dates des achats (les 4 plus récentes, la plus récente d'abord ; « … » s'il y en a d'autres).
+const datesAchats = (dates) => { const l = (Array.isArray(dates) ? dates : []).slice().reverse(); return l.slice(0, 4).map(jour).join(', ') + (l.length > 4 ? ', …' : ''); };
 const ilYa = (t) => { const ms = Date.now() - (typeof t === 'number' ? t : Date.parse(t || '')); if (!Number.isFinite(ms)) return '—'; const m = Math.round(ms / 60000); return m < 60 ? dateRelative(-m, 'minute') : m < 1440 ? dateRelative(-Math.round(m / 60), 'hour') : dateRelative(-Math.round(m / 1440), 'day'); };
 const NOM_SITE = { ebay: 'eBay', vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
 const AUTO = [
@@ -42,7 +44,12 @@ function Acheteurs({ headers, compte, onFiche }) {
     <div className="crm-vues"><ChampRecherche valeur={q} onChange={setQ} placeholder={tr('crm.chercher')} attrs={{ 'data-crm-chercher': '' }}/></div>
     {vus === undefined ? <Attente forme="rangees" n={5}/> : vus === null ? <PasSu onRelire={charger} raison={err}/> : !l.length ? <Vide phrase={tr('crm.acheteurs.vide')}/> :
       <Groupe titre={tr('crm.acheteurs.titre')} pied={tr('crm.acheteurs.pied')} attrs={{ 'data-crm-acheteurs': vus.length }}>
-        {vus.length ? vus.map((a) => <Rangee key={a.acheteur} titre={a.acheteur} sousTitre={tr('crm.acheteurs.sous', { n: a.n, quand: jour(a.dernier) })} fin="chevron" onClick={() => onFiche(a.acheteur)} attrs={{ 'data-crm-acheteur': a.acheteur }}/>) : <Rangee titre={tr('crm.acheteurs.aucun')}/>}
+        {/* (9 déc., lot ebay-paiements-fideles) Un acheteur qui revient (2 achats ou plus, par SON identifiant eBay) est
+            MARQUÉ, avec le nombre et les dates : information seule, aucune action ni offre (refusées par Julien). */}
+        {vus.length ? vus.map((a) => <Rangee key={a.acheteur} titre={a.acheteur} lignes={a.revient ? 2 : 1}
+          sousTitre={a.revient ? tr('crm.revient.sous', { n: a.achats, dates: datesAchats(a.dates) }) : tr('crm.acheteurs.sous', { n: a.n, quand: jour(a.dernier) })}
+          detailValeur={a.revient ? tr('crm.revient') : ''} fin="chevron" onClick={() => onFiche(a.acheteur)}
+          attrs={{ 'data-crm-acheteur': a.acheteur, 'data-crm-revient': a.revient ? a.achats : '0' }}/>) : <Rangee titre={tr('crm.acheteurs.aucun')}/>}
       </Groupe>}
   </>;
 }
