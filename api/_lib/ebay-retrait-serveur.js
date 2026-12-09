@@ -41,6 +41,7 @@
 import { numDeSku } from './double-vente.js';
 import { numeroExterne, cleNum } from './numerotation.js';
 import { classifyOrderStatus } from './ventes-regle.js';
+import { retraitEbayAllume, retirerOuPauser } from './ebay-pause.js';   // (9 déc.) en pause si l'option « en rupture » est lue, sinon terminée
 
 export const ID_ECHECS = 'ebay_retraits_echecs';
 export const ECHECS_MAX = 50;
@@ -100,7 +101,7 @@ export async function retirerEbayServeur(deps, vente) {
   const maintenant = Number(deps.maintenant) || Date.now();
   const reglage = await deps.lireReglageVendeur('vrm_ebay_retrait_auto', owner);
   if (reglage === undefined) return { eteint: false, faits: [], echecs: [], pasSu: 'reglage' };   // pas su ⇒ rien, rien noté
-  if (reglage !== 'true') return { eteint: true, faits: [], echecs: [] };
+  if (retraitEbayAllume(reglage) === false) return { eteint: true, faits: [], echecs: [] };   // (9 déc.) allumé par défaut : seul « false » l'éteint
   const ou = ['Vinted', 'Leboncoin', 'Vestiaire'].includes(String(vente.ou || '')) ? String(vente.ou) : 'Vinted';
   const echecs = [], faits = [];
   const noter = (e) => echecs.push({ ...e, ou, at: maintenant });
@@ -134,12 +135,15 @@ export async function retirerEbayServeur(deps, vente) {
     const debut = Date.parse(balise(xml, 'StartTime') || '');
     if (!Number.isFinite(debut) || !Number.isFinite(venteMs)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'debut-pas-su' }); continue; }
     if (!(debut < venteMs)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'ebay-apres-vente' }); continue; }
-    const r = await cl.trading('EndFixedPriceItem', `<ItemID>${f.itemId}</ItemID><EndingReason>NotAvailable</EndingReason>`, true);
-    if (!r || r.status === 0 || (!r.ok && !r.ack)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'incertain' }); continue; }
+    // (9 déc.) En PAUSE (quantité 0) si l'option « en rupture de stock » est LUE activée et que l'annonce n'a rien vendu ;
+    // sinon terminée (api/_lib/ebay-pause.js — la même règle que la route).
+    const r = await retirerOuPauser((nom, inner) => cl.trading(nom, inner, nom !== 'GetUserPreferences' && nom !== 'GetItem'), f.itemId, { xmlItem: g.xml });
+    if (r.incertain) { noter({ numero: f.numero, itemId: f.itemId, raison: 'incertain' }); continue; }
     if (!r.ok) { noter({ numero: f.numero, itemId: f.itemId, raison: 'refus', message: String(r.err || '').slice(0, 200) }); continue; }
-    // Fait : sortie de la liste rangée (lire-fusionner-écrire gardé), puis le journal que l'app et la notification lisent.
-    await deps.modifierDonnee('ebay_listings' + suffixe, owner, (d) => (!d || !Array.isArray(d.items) || !d.items.some((x) => x && String(x.itemId) === f.itemId)) ? undefined : { ...d, items: d.items.filter((x) => !(x && String(x.itemId) === f.itemId)) });
-    const entree = { itemId: f.itemId, sku: 'VRM-' + f.numero, titre: f.titre.slice(0, 140), at: maintenant, ou, par: 'serveur' };
+    if (r.deja) continue;                                                                        // déjà en pause (quantité 0) : rien de neuf
+    // Terminée : sortie de la liste rangée (lire-fusionner-écrire gardé). En pause, elle reste chez eBay (et dans la liste).
+    if (r.mode === 'fin') await deps.modifierDonnee('ebay_listings' + suffixe, owner, (d) => (!d || !Array.isArray(d.items) || !d.items.some((x) => x && String(x.itemId) === f.itemId)) ? undefined : { ...d, items: d.items.filter((x) => !(x && String(x.itemId) === f.itemId)) });
+    const entree = { itemId: f.itemId, sku: 'VRM-' + f.numero, titre: f.titre.slice(0, 140), at: maintenant, ou, par: 'serveur', mode: r.mode, rupture: r.rupture, ...(r.mode === 'pause' ? { quantiteAvant: r.quantiteAvant } : {}) };
     const w = await deps.modifierDonnee('ebay_retraits_auto' + suffixe, owner, (d) => ({ ...(d || {}), items: [entree, ...((d && Array.isArray(d.items)) ? d.items : [])].slice(0, 50) }));
     faits.push({ ...entree, journal: w === true });
   }
