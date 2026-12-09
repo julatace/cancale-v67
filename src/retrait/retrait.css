@@ -5,7 +5,7 @@
    avec sa coche (`.rpg-vient`) ; tout est coupé en mouvement réduit.
    ════════════════════════════════════════════════════════════════════════════ */
 @layer vrm-natif {
-  .rpg-feuille .n-feuille-corps { padding-bottom: 12px; }
+  .rpg-feuille .n-feuille-corps { padding-bottom: 12px; padding-inline: var(--n-marge, 16px); }
   .rpg-tete { display: grid; grid-template-columns: 108px 1fr; gap: 20px; align-items: center; padding: 4px 0 24px; }
   .rpg-grande-photo { width: 108px; height: 108px; border-radius: 26px; background: var(--n-carte-2); overflow: hidden; display: block; }
   .rpg-grande-photo img, .rpg-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -22,7 +22,7 @@
   .rpg-ligne-tete:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; border-radius: 22px; }
   .rpg-photo { width: 48px; height: 48px; border-radius: 12px; background: var(--n-carte); overflow: hidden; display: block; }
   .rpg-ligne-milieu { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .rpg-ligne-titre { font-size: 16px; font-weight: 600; color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rpg-ligne-titre { font-size: 16px; font-weight: 600; line-height: 1.25; color: var(--n-encre); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
   .rpg-compte { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .rpg-avatar { position: relative; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--n-gris-fond, var(--n-carte)); color: var(--n-encre); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
   .rpg-avatar-site { position: absolute; right: -6px; bottom: -4px; min-width: 14px; height: 14px; padding: 0 2px; border-radius: 7px; background: var(--n-carte); color: var(--n-encre-2); font-size: 8px; font-weight: 700; display: inline-grid; place-items: center; box-shadow: 0 0 0 1.5px var(--n-carte-2); }
@@ -95,6 +95,7 @@
 
   /* La carte en tête de Ma journée. */
   .rpg-carte { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+  .rpg-carte.rpg-carte-marge { margin-inline: var(--n-marge, 16px); }
   .rpg-carte-l { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; min-height: 72px; padding: 12px 16px; border-radius: 22px; background: var(--n-carte); cursor: pointer; }
   .rpg-carte-l:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .rpg-carte-sous { font-size: 14px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -111,4 +112,10 @@
   @media (prefers-reduced-motion: reduce) {
     .rpg-feuille *, .rpg-carte * { transition: none !important; animation: none !important; }
   }
+}
+
+/* Hors couche : le plein de la feuille est une BARRE pleine largeur (la règle de base `.sb-btn-plein`, ronde et hors
+   couche, gagnerait sinon sur `@layer vrm-natif`). */
+.rpg-feuille .sb-btn-plein.rpg-plein, .rpg-confirme .sb-btn-plein.rpg-plein {
+  flex-direction: row; width: 100%; height: auto; min-height: 56px; padding: 0 22px; border-radius: 28px; font-size: 18px; font-weight: 700; line-height: 1.2;
 }

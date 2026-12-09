@@ -306,7 +306,7 @@ export function FeuilleRetrait({ num, onFermer }) {
 // ── LA CARTE EN TÊTE DE MA JOURNÉE (une rangée par vente pas encore retirée partout) ─────────────────────────────────────
 const VUS = 'vrm_retrait_fini_vu';   // par appareil : les ventes « Retirée partout » déjà montrées (commodité, §localStorage)
 const vusLus = () => { try { return JSON.parse(localStorage.getItem(VUS) || '{}') || {}; } catch (_) { return {}; } };
-export function CarteRetraits() {
+export function CarteRetraits({ marge = false } = {}) {
   const { guide } = useGuide();
   const [num, setNum] = React.useState(NUM_RETRAIT_LIEN);
   const [vus] = React.useState(vusLus);
@@ -324,7 +324,7 @@ export function CarteRetraits() {
   return (
     <>
       {l.length ? (
-        <section className="rpg-carte" aria-label={tr('rpg.nom')} data-rpg-carte={l.length}>
+        <section className={'rpg-carte' + (marge ? ' rpg-carte-marge' : '')} aria-label={tr('rpg.nom')} data-rpg-carte={l.length}>
           {l.slice(0, 4).map((v) => (
             <button key={v.num} type="button" className="rpg-carte-l" onClick={() => setNum(v.num)} data-rpg-carte-num={v.num} data-rpg-carte-fini={v.fini ? '1' : '0'}>
               <span className="rpg-photo" aria-hidden="true">{v.photo ? <img src={v.photo} alt="" loading="lazy" decoding="async"/> : null}</span>
