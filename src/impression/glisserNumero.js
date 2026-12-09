@@ -113,6 +113,24 @@ export function borner(b, cadre) {
   return { ...b, x: Math.max(cadre.x, Math.min(cadre.x + cadre.w - w, b.x)), y: Math.max(cadre.y, Math.min(cadre.y + cadre.h - h, b.y)) };
 }
 
+// (9 déc.) Ramené DANS le cadre par le bord, le N° tomberait sur un code ou un QR : la place libre du cadre la plus
+// proche (pas de 2 pt, aucune zone touchée). Aucune ⇒ null (le geste est refusé, le N° revient d'où il venait).
+export function placeLibre(b, cadre, zones, touche) {
+  if (!cadre || !b) return null;
+  const w = Math.min(b.w, cadre.w), h = Math.min(b.h, cadre.h);
+  let mieux = null, dMin = Infinity;
+  for (let y = cadre.y; y <= cadre.y + cadre.h - h + 0.01; y += 2) {
+    for (let x = cadre.x; x <= cadre.x + cadre.w - w + 0.01; x += 2) {
+      const d = (x - b.x) ** 2 + (y - b.y) ** 2;
+      if (d >= dMin) continue;
+      const c = { ...b, x, y, w, h };
+      if ((zones || []).some((z) => touche(c, z))) continue;
+      mieux = c; dMin = d;
+    }
+  }
+  return mieux;
+}
+
 // Le ressort (réponse en s, rebond 0..1) : position normalisée 0 → 1 au temps dt (ms). Les valeurs de la maquette :
 // soulevé 0,22 s ; posé 0,32 s rebond 0,15 ; refusé (retour) 0,38 s.
 export function ressort(dt, reponse = 0.3, rebond = 0) {

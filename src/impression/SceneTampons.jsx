@@ -19,7 +19,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { chevauche } from './tampons.js';
-import { cadrePermis, largeurMini, redimensionner, ciblesAimant, aimanterDoux, borneElastique, borner, ressort } from './glisserNumero.js';
+import { cadrePermis, largeurMini, redimensionner, ciblesAimant, aimanterDoux, borneElastique, borner, ressort, placeLibre } from './glisserNumero.js';
 
 const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -87,15 +87,15 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
     if (G.type === 'pince' && pts.length >= 2) {
       const f = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) / G.d0;
       const r = redimensionner(G.avant, f, G.wMin, G.cadre, 0.5, 0.5); mini = r.auMini;
-      garde = borner(r, G.cadre); vis = borneElastique(r, G.cadre);
+      garde = borner(r, G.cadre); vis = borneElastique(r, G.souple || G.cadre);
     } else if (G.type === 'taille' && pts.length) {
       const dx = (pts[0].x - G.x0) / k, f = (G.avant.w + (G.gauche ? -dx : dx)) / G.avant.w;
       const r = redimensionner(G.avant, f, G.wMin, G.cadre, G.gauche ? 1 : 0, G.dessus ? 1 : 0); mini = r.auMini;
-      garde = borner(r, G.cadre); vis = borneElastique(r, G.cadre);
+      garde = borner(r, G.cadre); vis = borneElastique(r, G.souple || G.cadre);
     } else if (pts.length) {
       const brut = { ...G.avant, x: G.avant.x + (pts[0].x - G.x0) / k, y: G.avant.y + (pts[0].y - G.y0) / k };
       const mag = aimanterDoux(brut, G.cibles, 8 / k, 14 / k);
-      G.brut = brut; garde = borner(mag, G.cadre); vis = borneElastique(mag, G.cadre); vis.guides = mag.guides;
+      G.brut = brut; garde = borner(mag, G.cadre); vis = borneElastique(mag, G.souple || G.cadre); vis.guides = mag.guides;
     } else return;
     G.vis = vis; G.garde = garde;
     peindre(vis, G.com, vis.guides || null);
@@ -172,7 +172,10 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
     // (5 déc.) La poignée passée à gauche / en haut : le tampon grandit vers elle (le coin opposé reste en place).
     const gauche = !!(poig && poig.classList.contains('vrm-tampon-poignee-g')), dessus = !!(poig && poig.classList.contains('vrm-tampon-poignee-h'));
     const origine = p.place || b, cadre = cadrePermis(p, origine);
-    geste.current = { quoi, type: taille ? 'taille' : 'glisse', x0: e.clientX, y0: e.clientY, avant: { ...b }, com: { ...b }, gauche, dessus, cadre,
+    // (9 déc.) Le N° posé À CÔTÉ de l'étiquette (place trop étroite) : sous le doigt il suit 1:1 entre sa place et l'étiquette
+    // (élastique seulement au-delà) ; lâché, le ressort le ramène DANS l'étiquette — jamais posé dehors.
+    const souple = cadre ? (() => { const x = Math.min(cadre.x, b.x), y = Math.min(cadre.y, b.y); return { x, y, w: Math.max(cadre.x + cadre.w, b.x + b.w) - x, h: Math.max(cadre.y + cadre.h, b.y + b.h) - y }; })() : null;
+    geste.current = { quoi, type: taille ? 'taille' : 'glisse', x0: e.clientX, y0: e.clientY, avant: { ...b }, com: { ...b }, gauche, dessus, cadre, souple,
       cibles: ciblesAimant(p, cadre, origine), wMin: largeurMini(b, p.format === 'thermique'), raf: 0, vis: null, garde: null };
     finirMolette(true);
     lever(quoi, b);
@@ -189,7 +192,13 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
   const lacher = (quoi, b, avant, facteur, brut = null, vu = null) => {
     // Le centre lâché SUR une zone interdite : refusé, même si l'aimant l'en a tiré (un bord qui déborde, lui, s'aimante).
     const cx = brut ? brut.x + brut.w / 2 : 0, cy = brut ? brut.y + brut.h / 2 : 0;
-    const z = surInterdit(b, quoi) || (brut ? zonesDe(quoi).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h) : null);
+    const surCentre = brut ? zonesDe(quoi).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h) : null;
+    // Tiré dehors puis ramené par le bord sur un code : la place libre la plus proche dans l'étiquette (jamais dehors).
+    if (brut && !surCentre && surInterdit(b, quoi) && (Math.abs(b.x - brut.x) > 0.5 || Math.abs(b.y - brut.y) > 0.5)) {
+      const libre = placeLibre(b, cadrePermis(p, p.place || avant), zonesDe(quoi), chevauche);
+      if (libre) b = libre;
+    }
+    const z = surInterdit(b, quoi) || surCentre;
     if (z) {
       setBoites((x) => ({ ...x, [quoi]: avant }));
       if (vu) lancerRessort(vu, avant, { reponse: 0.38, rebond: 0, fin: enleverLeve }); else enleverLeve();

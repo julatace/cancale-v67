@@ -60,6 +60,14 @@ async function juger(dir) {
   const E = pose.etiquette;
   dit(Math.abs(c2.x - E.x) < 1e-6 && Math.abs(c2.y - E.y) < 1e-6 && Math.abs(c2.w - E.w) < 1e-6 && Math.abs(c2.h - E.h) < 1e-6 && G.borner(cote, c2).x + cote.w <= E.x + E.w + 1e-6,
     'G5 le cadre est l’ÉTIQUETTE seule, même quand le N° d’origine est posé à côté : il n’en sort jamais');
+  // G7 (9 déc.) : ramené par le bord sur un code, le N° prend la place libre la plus proche DANS l'étiquette, jamais sur le code
+  const touche = (a, z) => a.x < z.x + z.w && a.x + a.w > z.x && a.y < z.y + z.h && a.y + a.h > z.y;
+  const zoneCode = { x: E.x, y: E.y, w: E.w, h: 40 };
+  const ramene = G.borner({ ...b0, x: E.x - 60, y: E.y - 60 }, c2);
+  const libre = G.placeLibre(ramene, c2, [zoneCode], touche);
+  dit(touche(ramene, zoneCode) && libre && !touche(libre, zoneCode) && libre.x >= E.x - 1e-6 && libre.y >= E.y - 1e-6 && libre.x + libre.w <= E.x + E.w + 1e-6 && libre.y + libre.h <= E.y + E.h + 1e-6 && libre.y - (zoneCode.y + zoneCode.h) < 2.01,
+    'G7 ramené sur un code : la place libre la plus proche, DANS l’étiquette');
+  dit(G.placeLibre(ramene, c2, [{ x: E.x, y: E.y, w: E.w, h: E.h }], touche) === null, 'G7 aucune place libre ⇒ null (le geste est refusé)');
   // G6
   dit(/requestAnimationFrame\(image\)/.test(scene) && /style\.transform = `translate\(/.test(scene), 'G6 le geste est peint par requestAnimationFrame + transform');
   const bouge = (/const bouge = \(e\) => \{([\s\S]*?)\n  \};/.exec(scene) || [])[1] || '';
@@ -84,6 +92,7 @@ const MUTATIONS = [
   ['cadre élargi à la place d’origine', 'glisserNumero.js', /const x = Math\.max\(0, e\.x\), y = Math\.max\(0, e\.y\), X = Math\.min\(pose\.W, e\.x \+ e\.w\), Y = Math\.min\(pose\.H, e\.y \+ e\.h\);/,
     'let x = e.x, y = e.y, X = e.x + e.w, Y = e.y + e.h; if (b0) { x = Math.min(x, b0.x); y = Math.min(y, b0.y); X = Math.max(X, b0.x + b0.w); Y = Math.max(Y, b0.y + b0.h); }'],
   ['cadre = la page', 'glisserNumero.js', /if \(!e \|\| !\(e\.w > 40 && e\.h > 40\)\) return page;/, 'return page;'],
+  ['place libre sur le code', 'glisserNumero.js', /      if \(\(zones \|\| \[\]\)\.some\(\(z\) => touche\(c, z\)\)\) continue;\n/, ''],
   ['setState à chaque mouvement', 'SceneTampons.jsx', /    demanderImage\(\);\n  \};/, '    demanderImage(); setBoites((x) => x);\n  };'],
 ];
 
