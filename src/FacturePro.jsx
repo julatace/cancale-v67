@@ -46,8 +46,11 @@ import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEn
 
 const ID_CFG = 'vrm_pro_facture';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
-import { Rangee, Vignette, Plaque, Pastille, Pourquoi, BoutonIcone, Glyphe } from './natif/index.js';
-import { FacturesV4 } from './natif/ecrans/ArgentV4.jsx';   // (9 déc.) maquette v4 15   // (30 nov., lot facture-acheteur-pro-bouton) les rangées natives de « À envoyer »
+import { Rangee, Vignette, Plaque, Pastille, Pourquoi, BoutonIcone, Glyphe } from './natif/index.js';   // (30 nov., lot facture-acheteur-pro-bouton) les rangées natives de « À envoyer »
+import { lazySur } from './chargementSur.js';
+// (9 déc., maquette v4 15) La page Factures du téléphone, À LA DEMANDE : ce fichier est sur le chemin de Ventes (le bouton « Facture »
+// d'une vente), la page d'Argent n'y entre pas (budget de vitesse de Ventes).
+const FacturesV4 = lazySur(() => import('./natif/ecrans/ArgentV4.jsx').then((m) => ({ default: m.FacturesV4 })));
 const VIDE = { nom: '', forme: '', siret: '', adresse: '', codePostal: '', ville: '', tva_regime: '', tva_taux: '', tva: '', rcs: '', capital: '', email: '', telephone: '', prefixe: 'FA', couleur: COULEURS[0], logo: '', note: '', message: '', mentionPaiement: '', envoiPar: 'vrm', copie: true, envoiAuto: false, messageConv: '', messageConvLangue: '', convAuto: false };
 
 // ── Une seule lecture de la fiche pour tout l'écran (trois états) ────────────
