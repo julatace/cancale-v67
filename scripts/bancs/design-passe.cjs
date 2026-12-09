@@ -59,6 +59,8 @@ const srv = http.createServer((q, r) => {
 const vignette = (graine) => {
   let h = 0; for (const c of String(graine)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const t = h % 360;
+  // (9 déc., v4) VIGNETTES_V4=1 : les photos inventées de la maquette v4 (fond graphite, la chaussure claire) — données inventées seulement.
+  if (process.env.VIGNETTES_V4 === '1') return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="hsl(${t},14%,15%)"/><path d="M70 250 C90 200 140 190 170 170 L210 150 C230 175 260 185 300 190 C330 195 345 215 340 245 L340 262 L70 262 Z" fill="hsl(${t},30%,${58 + (h % 14)}%)"/></svg>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="hsl(${t},28%,88%)"/><path d="M70 250 C90 200 140 190 170 170 L210 150 C230 175 260 185 300 190 C330 195 345 215 340 245 L340 262 L70 262 Z" fill="hsl(${t},35%,${35 + (h % 30)}%)"/></svg>`;
 };
 // (19 nov., fiche directe) `PHOTOS_BANC=<dossier>` : de VRAIES photos de chaussures (libres, jamais celles d'un vendeur,

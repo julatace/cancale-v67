@@ -73,5 +73,20 @@ export default {
   "v4.r.achats": "Compras",
   "v4.r.frais": "Gastos",
   "v4.r.benefice": "Beneficio",
-  "v4.nouveau": "Nuevo"
+  "v4.nouveau": "Nuevo",
+  "v4.ar.vsMois": "vs {mois} al día {j}",
+  "v4.ar.vsAnnee": "vs {annee} al {date}",
+  "v4.glisse.imprimer": "Imprimir",
+  "v4.glisse.retire": "Recogido",
+  "v4.argent": "Dinero",
+  "av3.qrCourt": "QR",
+  "v4.ar.factures": "Facturas",
+  "v4.ar.stats": "Estadísticas",
+  "v4.ar.mois": "Mes",
+  "v4.ar.annee": "Año",
+  "v4.ar.declarer": "Declarar",
+  "v4.recuAnnee": "Recibido en {annee}",
+  "v4.vn.avantDemain": "Antes de mañana · {n}",
+  "v4.vn.semaine": "Esta semana · {n}",
+  "v4.vn.ensuite": "Más tarde · {n}"
 };
