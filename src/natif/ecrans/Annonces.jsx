@@ -57,6 +57,7 @@ import { depuisMaj } from '../TableauTravail.jsx';
 import GrilleInventaire from '../visuel/GrilleInventaire.jsx';
 import { useArrive } from '../Jeu.jsx';
 import { FiltrePlateformes } from '../FiltrePlateformes.jsx';   // (25 nov.) le filtre par plateforme de l'onglet (règle : src/filtrePlateforme.js)
+import { Pilule, IconeV3, LienEntete, BoutonTexteV3 } from '../v3.jsx';   // (8 déc., onglets v3) la rangée des pilules, le « ⋯ » rond, l'en-tête d'un compte
 import { Puce } from '../Puce.jsx';   // (24 nov., visuel-annonces) les puces de filtre, natives
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (24 nov.) le rond du compte, le même que sur ses tuiles   // (24 nov., lot visuel-annonces) la grille d'inventaire virtualisée
 
@@ -181,6 +182,14 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // (24 nov., lot visuel-annonces — « la praticité ») Au pouce, sous les segments : un tri et des puces (Sans N°, À confirmer, un
   // compte). Elles filtrent ce que l'écran a DÉJÀ donné (aucune lecture, aucune règle) ; « Dorment » reste un segment.
   const [puce, setPuce] = React.useState('');
+  const [cherche, setCherche] = React.useState(false);   // (8 déc., onglets v3) au téléphone, le champ de recherche vit derrière « ⋯ »
+  const [menuFiltre, setMenuFiltre] = React.useState(false);
+  const [teteLibre, setTeteLibre] = React.useState(false);
+  // (8 déc., CI) Une liste VIDE au premier rendu n'est pas encore « lu vide » : la vraie liste arrivait 80 ms plus tard (« En ligne »
+  // passait de rien à « 246 » et poussait les pilules). « 0 » ne vaut qu'après 4 s sans rien.
+  const [zeroSur, setZeroSur] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setZeroSur(true), 4000); return () => clearTimeout(t); }, []);
+  React.useEffect(() => { const t = setTimeout(() => setTeteLibre(true), 20000); return () => clearTimeout(t); }, []);   // (8 déc., onglets v3) le rond « filtre » de l'en-tête d'un compte
   const [triPropre, setTriPropre] = React.useState('recent');
   const tri = onTriTel ? (triTel || 'recent') : triPropre;
   const setTri = onTriTel || setTriPropre;
@@ -284,9 +293,19 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     // est dans « ⋯ » (et le « + » de la barre). L'ordinateur (sans tableau de travail) le garde.
     : (onPublier && articles !== undefined && ordinateur ? <Bouton variante="plein" onClick={onPublier} attrs={{ 'data-eg-publier': '' }}>{tr('egalite.publier')}</Bouton> : null);
 
-  const tete = (
-    <div className="n-eg-tete" data-eg-tete="">
-      <Segmente libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsEtat}/>
+  // (8 déc., onglets v3 — « que ça ne bouge pas au chargement ») Au téléphone, la rangée garde sa forme d'attente tant que le nombre
+  // de la pilule choisie n'est pas su (il élargissait sa pilule et poussait les autres) ; au plus 20 s.
+  const nEtat = (optionsEtat.find((o) => o.cle === filtre.etat) || {}).n;
+  // « 0 » avant la lecture des comptes ne s'écrit pas (la pilule n'a pas de nombre) : su = un nombre > 0, ou une liste lue vide.
+  const nEtatSu = Array.isArray(articles) && (nEtat > 0 || (nEtat === 0 && !articles.length && zeroSur));
+  const teteAttente = !ordinateur && !A && !nEtatSu && !teteLibre;
+  const tete = teteAttente ? <div className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete="" data-eg-tete-v3="" data-v3-comptes-attente="" aria-busy="true">
+    {[104, 98, 92, 96].map((l) => <span key={"os" + l} className="n-os n-v3-os-pilule" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}
+  </div> : (
+    <div className={!ordinateur && !A ? 'n-eg-tete n-v3-pilules n-v3-defile' : 'n-eg-tete'} data-eg-tete="" data-eg-tete-v3={!ordinateur && !A ? '' : undefined}>
+      <Segmente forme="pilules" libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsEtat}/>
+      {/* (8 déc., onglets v3) Au téléphone, « ⋯ » est le rond au bout des pilules (la v3 n'a pas de rangée de recherche). */}
+      {!ordinateur && !A && (actions.length || onPublier || (onEcranSite && ecransMenu.length)) && articles !== undefined ? <Pilule rond libelle={tr('egalite.actions')} icone={<IconeV3 nom="points"/>} onClick={() => setMenuActions(true)} attrs={{ 'data-eg-actions': '' }}/> : null}
       <div className="n-eg-outils" data-eg-outils={A || (filtreSite && sites.length > 1) ? '1' : undefined}>
         {A ? <>
           <Bouton variante="texte" onClick={toutCocher} attrs={{ 'data-eg-tout': '' }}>{tousVisibles.every((a) => sel.has(a.cle)) && sel.size ? tr('egalite.selection.rien') : tr('egalite.selection.tout')}</Bouton>
@@ -423,7 +442,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     return out.length ? out : null;
   };
   const rangeeTel = (a, cleCompte, rv = null, etatDit = null) => (
-    <RangeeArticle key={a.cle + '|' + cleCompte} a={a} forme={formeRangee} groupe etatDit={etatDit} revele={rv} rapides={rapidesDe(a)} onOuvrir={ouvrir} onGestes={(x) => setGestesDe(x.cle)} euros={euros} depuisTexte={depuisTexte}
+    <RangeeArticle key={a.cle + '|' + cleCompte} a={a} forme={formeRangee} groupe etatDit={etatDit} revele={rv} rapides={rapidesDe(a)} plusAuGlisse onOuvrir={ouvrir} onGestes={(x) => setGestesDe(x.cle)} euros={euros} depuisTexte={depuisTexte}
       nomSite={nomSite} Icon={Icon} Photo={Photo} plusVue={plusVueDe && !A ? plusVueDe(a) : null} selection={A ? { cochee: sel.has(a.cle), cochable: cochable(a), raison: A.raisonLigne && !cochable(a) ? A.raisonLigne(a) : '', onBascule: () => basculer(a) } : null}
       attrs={{ 'data-eg-article': a.cle, 'data-eg-sites': a.sites.join(','), 'data-eg-numero': a.numero || '', 'data-eg-coche': A ? (sel.has(a.cle) ? '1' : '0') : undefined, 'data-eg-compte': cleCompte }}/>
   );
@@ -435,7 +454,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     const k = g.articles.filter((a) => bandeauDe(a) === 'aconfirmer').length;
     return k >= 2 ? { cle: 'aconfirmer', n: k, tous: k === g.articles.length } : null;
   };
-  const enTeteCompte = (g, n) => {
+  const enTeteCompte = (g, n, premier = false) => {
     const titre = g.cle === 'sans' ? tr('egalite.groupe.sansCompte') : (g.pseudo || ('#' + g.compte));
     const eg = etatGroupe(g);
     const ouvertG = !replis.has(g.cle);
@@ -456,6 +475,12 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           {!bloque && eg ? <span className="n-ad-etiquette" data-ad-bandeau={eg.cle} data-ad-etat-groupe={String(eg.n)}>{tr('tableau.etat.' + eg.cle) + (eg.tous ? '' : ' · ' + eg.n)}</span> : null}
           <span className="n-ad-chevron" data-ouvert={ouvertG ? '1' : '0'} aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span>
         </button>
+        {/* (8 déc., onglets v3) Au téléphone, l'en-tête du PREMIER compte porte le tri (« Récentes ⌄ ») et le rond « filtre » :
+            la rangée des puces d'avant n'existe plus, « Sans N° » et « À confirmer » sont dans ce filtre et sous la liste. */}
+        {premier && !ordinateur && !A ? <div className="n-v3-entete-action n-ad-tete-v3">
+          <Pilule menu icone={<IconeV3 nom="tri"/>} onClick={() => setMenuTri(true)} attrs={{ 'data-ad-tri': tri, 'aria-haspopup': 'dialog' }}>{tr('inv.tri.' + tri)}</Pilule>
+          <Pilule rond libelle={tr('vn.filtrer')} icone={<IconeV3 nom="filtre"/>} presse={!!puce} onClick={() => setMenuFiltre(true)} attrs={{ 'data-ad-filtre-v3': puce || '', 'aria-haspopup': 'dialog' }}/>
+        </div> : null}
         {/* (1er déc., fiabilité — « une annonce Vestiaire sans compte ») Jamais en silence : UNE phrase dit pourquoi et le geste. */}
         {g.cle === 'sans' && ouvertG ? <p className="n-ad-phrase" data-ad-phrase-sans-compte="">{tr('egalite.groupe.sansCompteRaison')}</p> : null}
         {bloque && ouvertG ? <p className="n-ad-phrase" data-ad-phrase-bloque="">{trace ? tr('egalite.d.bloque.phraseDate', { d: texteTrace(trace) }) : tr('egalite.d.bloque.phrase')}</p> : null}
@@ -472,6 +497,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   if (sansAchatTous) sujets.push({ cle: 'achat', n: sansAchatTous, libelle: tr('egalite.groupe.achats', { n: sansAchatTous }), go: () => onCompleter('achat') });
   // (21 nov., 2e passe) « À régler » et « Mis à jour » sur UNE ligne fine : « Mis à jour il y a 18 min · ● 24 à régler › · ⟳ ».
   const nRegler = sujets.reduce((t, x) => t + x.n, 0);
+  const nSansNum = liste.filter((a) => !a.numero).length, nAConf = liste.filter((a) => a.annonces.some((x) => x.etat === 'aconfirmer')).length;
   const aReglerTel = sujets.length ? (
     <button type="button" data-n-famille="lien" className="n-ad-afaire n-ad-aregler" data-ad-aregler={String(nRegler)} aria-label={tr('egalite.d.aReglerN', { n: nRegler }) + ' · ' + sujets.map((x) => x.libelle).join(' · ')}
       onClick={() => (sujets.length === 1 ? sujets[0].go() : setReglerTel(true))}>
@@ -480,7 +506,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const barreHaut = (
     <div className="n-eg-recherche">
       <ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('egalite.chercher')} libelle={tr('egalite.chercherNom')}/>
-      {(actions.length || onPublier || (onEcranSite && ecransMenu.length)) && !A && articles !== undefined ? <BoutonIcone libelle={tr('egalite.actions')} icone={<Glyphe nom="more" taille={22}/>} onClick={() => setMenuActions(true)} attrs={{ 'data-eg-actions': '' }}/> : null}
+      {/* (8 déc., cases-fixes) Le bouton « … » est là dès la lecture (éteint) : le champ ne rétrécit plus de 52 px à l'arrivée des annonces. */}
+      {ordinateur && (actions.length || onPublier || (onEcranSite && ecransMenu.length)) && !A ? (articles !== undefined
+        ? <BoutonIcone libelle={tr('egalite.actions')} icone={<Glyphe nom="more" taille={22}/>} onClick={() => setMenuActions(true)} attrs={{ 'data-eg-actions': '' }}/>
+        : <BoutonIcone libelle={tr('egalite.actions')} icone={<Glyphe nom="more" taille={22}/>} indisponible raison={tr('inv.chargement')} attrs={{ 'data-eg-actions-attente': '' }}/>) : null}
     </div>
   );
   // (24 nov., lot visuel-annonces) Le squelette a la FORME finale : l'intertitre d'un compte, puis la grille aux mêmes cases.
@@ -489,15 +518,15 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   return (
     <>
       <Page titre={tr('egalite.titre')} plein={plein} avantRecherche={barreSites && !A ? <div className="n-fsc-colle" data-fsc-haut="">{barreSites}</div> : null} attrs={{ 'data-eg-ecran': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': ordinateur ? 'tableau' : 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste' }}
-        recherche={barreHaut}>
+        recherche={ordinateur || cherche || recherche ? barreHaut : null}>
         {tete}
         {fp && !A && !ordinateur ? <FiltrePlateformes ecran="annonces" options={fp.options} valeur={fp.valeur} onChange={fp.onChange}/> : null}
         {/* Pendant la lecture, la rangée des puces est déjà là (même hauteur) : rien ne saute à l'arrivée. */}
-        {!A && !enPrio && articles === undefined && !ordinateur ? <div className="n-ad-puces" aria-hidden="true" data-ad-puces-os="">{[96, 84, 110].map((w) => <span key={'os-' + w} className="n-ad-puce"><span className="n-ad-puce-pilule n-os" style={{ width: w }}/></span>)}</div> : null}
+        {false ? <div className="n-ad-puces" aria-hidden="true" data-ad-puces-os="">{[96, 84, 110].map((w) => <span key={'os-' + w} className="n-ad-puce"><span className="n-ad-puce-pilule n-os" style={{ width: w }}/></span>)}</div> : null}
         {/* (30 nov., apparition fluide — vidéo de Julien) Une puce vide (« Sans N° 0 ») ne paraît que si C'EST elle qui est choisie :
             avant, toucher « À confirmer » faisait naître « Sans N° 0 » devant elle, et la puce touchée sautait sous le doigt. */}
-        {!A && !enPrio && Array.isArray(articles) && liste.length ? <div className="n-ad-puces" role="toolbar" aria-label={tr('inv.puces')} data-ad-puces="">
-          <Puce className="n-ad-puce" onClick={() => setMenuTri(true)} attrs={{ 'data-ad-tri': tri, 'aria-haspopup': 'dialog' }}><span className="n-ad-puce-pilule">{Icon ? <Icon name="filter" size={15}/> : null}{tr('inv.tri.' + tri)}</span></Puce>
+        {!A && !enPrio && Array.isArray(articles) && liste.length && ordinateur ? <div className="n-ad-puces" role="toolbar" aria-label={tr('inv.puces')} data-ad-puces="">
+          <Puce className="n-ad-puce" menu icone={Icon ? <Icon name="filter" size={16}/> : null} onClick={() => setMenuTri(true)} attrs={{ 'data-ad-tri': tri, 'aria-haspopup': 'dialog' }}>{tr('inv.tri.' + tri)}</Puce>
           {[['sansnum', liste.filter((a) => !a.numero).length], ['aconfirmer', liste.filter((a) => a.annonces.some((x) => x.etat === 'aconfirmer')).length]].filter(([c, k]) => k > 0 || puce === c)
             .map(([c, k]) => <Puce key={c} className="n-ad-puce" presse={puce === c} onClick={() => setPuce((p) => (p === c ? '' : c))} attrs={{ 'data-ad-puce': c, 'data-ad-puce-n': String(k) }}><span className="n-ad-puce-pilule">{tr('inv.puce.' + c)}<span className="n-ad-puce-n">{k}</span></span></Puce>)}
           {/* (5 déc.) Les comptes : « Comptes » de la rangée du haut quand elle est là (un seul contrôle des comptes). */}
@@ -507,7 +536,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
             comptes={groupesTous.filter((g) => g.cle !== 'sans').map((g) => ({ id: g.cle, site: g.site, nom: g.pseudo || ('#' + g.compte), n: g.articles.length }))}
             valeur={puce.startsWith('compte:') ? puce.slice(7) : ''} onChange={(v) => setPuce(v ? 'compte:' + v : '')}/> : null}
         </div> : null}
-        {(travail || aReglerTel) && !A && !ordinateur ? <div className="n-ad-maj" data-ad-maj={!travail ? 'aucun' : majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>
+        {false ? <div className="n-ad-maj" data-ad-maj={!travail ? 'aucun' : majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>
           <span className="n-ad-maj-texte" data-copie-vide="" {...(attrsAttente(!!travail && majLe === undefined, 'valeur') || {})}>{travail ? depuisMaj(majLe, maintenantMaj) : ''}</span>
           {aReglerTel}
           {travail && travail.onRafraichir ? <BoutonIcone libelle={tr('tableau.rafraichir')} indisponible={!!travail.rafraichit} icone={Icon ? <Icon name="sync" size={18}/> : null}
@@ -532,7 +561,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
               const ouvertG = !replis.has(g.cle);
               return (
                 <section key={g.cle} className="n-ad-section" data-eg-groupe={g.cle} data-eg-groupe-n={String(n)}>
-                  {enTeteCompte(g, n)}
+                  {enTeteCompte(g, n, g === groupes[0])}
                   {ouvertG ? <>
                     {vueG ? <GrilleInventaire items={g.articles} cle={(a) => a.cle + '|' + g.cle} rendu={(a, i, rv) => carte(a, g.cle, rv, etatGroupe(g))} corps={96} revele={enArrivee} debut={debutDe(g.cle)} attrs={{ 'data-ad-grille': g.cle }}/>
                       : <GrilleInventaire items={g.articles} ligne={72} gap={0} cle={(a) => a.cle + '|' + g.cle} rendu={(a, i, rv) => rangeeTel(a, g.cle, rv, etatGroupe(g))} revele={enArrivee} debut={debutDe(g.cle)} className="n-ar-liste" attrs={{ 'data-ad-forme': formeRangee, 'data-ad-liste-compte': g.cle }}/>}
@@ -540,6 +569,17 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
                 </section>);
             })}</div>}
         {!enPrio && (ordinateur && liste.length > max) ? <Groupe nu><Bouton variante="texte" large onClick={() => setMax((m) => m + PAR_PAGE)} attrs={{ 'data-eg-plus': '' }}>{tr('egalite.plus', { n: ordinateur ? liste.length - max : resteGroupes })}</Bouton></Groupe> : null}
+        {/* (8 déc., onglets v3) Sous la liste, au téléphone : « 11 sans N° · 14 à confirmer      Régler › » — chaque nombre filtre la
+            liste (touché à nouveau : tout revient), « Régler › » mène aux sujets à régler (le geste d'avant). */}
+        {!ordinateur && !A && !enPrio && Array.isArray(articles) && liste.length && (nSansNum || nAConf || puce === 'sansnum' || puce === 'aconfirmer' || sujets.length) ? <div className="n-v3-entete n-ad-pied-v3" data-ad-pied-v3="">
+          <div className="n-ad-pied-v3-n">
+            {[['sansnum', nSansNum, 'v3.ad.sansNum'], ['aconfirmer', nAConf, 'v3.ad.aConfirmer']].filter(([c, k]) => k > 0 || puce === c).map(([c, k, cle], i) => <React.Fragment key={c}>
+              {i ? <span aria-hidden="true">{' · '}</span> : null}
+              <BoutonTexteV3 className="n-ad-pied-v3-puce" presse={puce === c} onClick={() => setPuce((p) => (p === c ? '' : c))} attrs={{ 'data-ad-puce': c, 'data-ad-puce-n': String(k) }}>{tr(cle, { n: k })}</BoutonTexteV3>
+            </React.Fragment>)}
+          </div>
+          {sujets.length ? <LienEntete onClick={() => (sujets.length === 1 ? sujets[0].go() : setReglerTel(true))} attrs={{ 'data-ad-aregler': String(nRegler) }}>{tr('v3.ad.regler')}</LienEntete> : null}
+        </div> : null}
         {/* (20 nov., « téléphone bâclé ») Sous la liste, seulement ce qui MANQUE (un site pas lu : « rien lu » n'est pas « rien »). */}
         {!enPrio && Array.isArray(articles) && manque ? <Groupe nu pied={manque} attrs={{ 'data-eg-pied': '' }}/> : null}
       </Page>
@@ -558,6 +598,19 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       <Feuille ouverte={menuTri} onFermer={() => setMenuTri(false)} titre={tr('inv.tri.titre')} attrs={{ 'data-ad-menu-tri': '' }}>
         <Groupe>{['recent', 'prixHaut', 'prixBas', 'vues', 'favoris', 'anciennes'].map((t) => <Rangee key={t} titre={tr('inv.tri.' + t)} fin={tri === t ? 'coche' : null}
           onClick={() => { setTri(t); setMenuTri(false); }} attrs={{ 'data-ad-tri-choix': t }}/>)}</Groupe>
+      </Feuille>
+
+      {/* (8 déc., onglets v3) Le rond « filtre » de l'en-tête : Sans N°, À confirmer, le compte (les puces d'avant, au même état `puce`). */}
+      <Feuille ouverte={menuFiltre} onFermer={() => setMenuFiltre(false)} titre={tr('vn.filtrer')} attrs={{ 'data-ad-menu-filtre': '' }}>
+        <Groupe>
+          <Rangee titre={tr('v3.ad.tout')} fin={!puce ? 'coche' : null} onClick={() => { setPuce(''); setMenuFiltre(false); }} attrs={{ 'data-ad-filtre-choix': '' }}/>
+          {[['sansnum', nSansNum], ['aconfirmer', nAConf]].map(([c, k]) => <Rangee key={c} titre={tr('inv.puce.' + c)} valeur={String(k)} fin={puce === c ? 'coche' : null}
+            onClick={() => { setPuce(c); setMenuFiltre(false); }} attrs={{ 'data-ad-filtre-choix': c }}/>)}
+        </Groupe>
+        {groupesTous.filter((g) => g.cle !== 'sans').length > 1 && !barreSites ? <Groupe titre={tr('cc.titre')}>
+          <div className="n-ad-filtre-compte"><ChoixCompte court comptes={groupesTous.filter((g) => g.cle !== 'sans').map((g) => ({ id: g.cle, site: g.site, nom: g.pseudo || ('#' + g.compte), n: g.articles.length }))}
+            valeur={puce.startsWith('compte:') ? puce.slice(7) : ''} onChange={(v) => { setPuce(v ? 'compte:' + v : ''); setMenuFiltre(false); }}/></div>
+        </Groupe> : null}
       </Feuille>
 
       <Feuille ouverte={reglerTel && sujets.length > 1} onFermer={() => setReglerTel(false)} titre={tr('egalite.aRegler')} attrs={{ 'data-ad-feuille-regler': '' }}>
@@ -593,6 +646,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         {menu.avance.length || autresAvance.length || !ordinateur ? <Groupe attrs={{ 'data-eg-menu-groupe': 'avance' }}>
           {menu.avance.length || autresAvance.length ? <Rangee icone={icone('more')} titre={tr('egm.avance')} valeur={String(menu.avance.length + autresAvance.length)} fin="chevron"
             onClick={() => { setMenuActions(false); setMenuAvance(true); }} attrs={{ 'data-eg-avance': String(menu.avance.length + autresAvance.length) }}/> : null}
+          {/* (8 déc., onglets v3) Au téléphone : chercher (le champ d'avant, ouvert en haut) et relire (« À l'instant ⟳ » d'avant). */}
+          {!ordinateur ? <Rangee icone={icone('search')} titre={tr('v2v.rechercher')} fin="chevron" onClick={() => { setMenuActions(false); setCherche(true); }} attrs={{ 'data-ad-v3-chercher': '' }}/> : null}
+          {!ordinateur && travail && travail.onRafraichir ? <Rangee icone={icone('sync')} titre={tr('tableau.rafraichir')} valeur={depuisMaj(majLe, maintenantMaj)} indisponible={!!travail.rafraichit}
+            onClick={() => { if (!travail.rafraichit) { setMenuActions(false); travail.onRafraichir(); } }} attrs={{ 'data-ad-rafraichir': '', 'data-ad-maj': majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu' }}/> : null}
           {/* (24 nov.) L'affichage vit ici : Liste par défaut, Détaillé (les tuiles) — UNE rangée qui bascule. */}
           {!ordinateur ? <Rangee icone={icone(vueTel === 'liste' ? 'menu' : 'grid')} titre={tr('inv.affichage')} valeur={tr('inv.vue.' + vueTel)}
             onClick={() => { setMenuActions(false); basculerVue(); }} attrs={{ 'data-ad-affichage': vueG ? 'grille' : 'liste', 'data-ad-vue-choix': vueTel === 'liste' ? 'grille' : 'liste' }}/> : null}

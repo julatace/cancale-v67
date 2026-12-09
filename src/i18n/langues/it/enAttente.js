@@ -317,4 +317,7 @@ export default {
   "eap.vue.original": "Originale",
   "eap.garderOriginal": "Tieni l’originale",
   "eap.pqAuto": "VRM prepara ogni foto aggiunta: luce più giusta, nient’altro — niente ritaglio, sfondo invariato, colori naturali. Se la correzione rischiasse di rovinare la foto, non viene fatta. L’originale è conservato.",
+  "ea.v3.n": "{n} in attesa",
+  "ea.v3.bloque": "account bloccato",
+  "ea.v3.aConfirmer": "{n} da confermare"
 };
