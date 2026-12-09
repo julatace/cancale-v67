@@ -25,6 +25,7 @@ import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { ETATS_DEPOT } from '../depot/regles.js';
 import { motsNavigateur } from '../navigateurExtension.js';
 import { regrouper, signatureCouleurs, heureExif, deplacerPhoto, separerPhoto, retirerPhoto, fusionner, accepter, aRevoir } from './paquets.js';
+import PublierAtelier from './Publier.jsx';
 import './atelier-vente.css';
 
 const CLE_MARQUER = 'vrm_marquer_photos';
@@ -396,6 +397,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   React.useEffect(() => {
     if (!ouverte || !depart || !depart.ficheId || !M) return;
     const f = (M.load('vrm_fiches_neuves', {}) || {})[depart.ficheId];
+    if (f && (depart.vue === 'publication' || depart.vue === 'ou-vendre')) { setCree({ fiche: f, numero: f.numero, finales: [], marquees: !!f.marquees, photosOk: true }); setEtape(depart.vue === 'publication' ? 'publication' : 'fin'); return; }   // (9 déc.) la reprise d'une publication
     if (f) { setFicheOuverte({ fiche: f, photo: '', retour: 'fermer' }); setEtape('fiche'); }
   }, [ouverte, depart, M]);
 
@@ -544,30 +546,11 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
         if (ficheOuverte.retour === 'fermer') { fermer(); return; }
         setCree((c) => (c ? { ...c, fiche: f } : c)); setEtape('fin');
       }}/>;
-  } else if (etape === 'fin' && cree) {
-    const f = cree.fiche || {};
-    corps = (
-      <div className="atv-ecran" data-atv-ecran="fin">
-        <div className="atv-defile">
-          <Tete onFermer={fermer} tirets={5}/>
-          <div className="atv-grande atv-grande-basse">{cree.finales[0] ? <img src={cree.finales[0]} alt=""/> : null}</div>
-          <div className="atv-fin-tete">
-            <div><h2 className="atv-titre atv-titre-moyen" data-atv-titre="">{[f.modele || f.titre || tr('ea.sansTitre'), f.taille].filter(Boolean).join(' · ')}</h2>
-              <p className="atv-sous">{[f.marque, f.etat].filter(Boolean).join(' · ')}</p></div>
-            <Plaque numero={cree.numero} grand/>
-          </div>
-          {cree.marquees ? (
-            <div className="atv-carte atv-ligne" data-atv-marque-posee="">
-              <span className="atv-ligne-ic"><Glyphe nom="check" taille={14}/></span>
-              <span className="atv-ligne-txt"><b>{tr('atv.marquePosee', { n: cree.numero })}</b><small>{tr('atv.reconnuePartout')}</small></span>
-            </div>) : null}
-          <p className="atv-lab">{tr('atv.sesAnnonces')}</p>
-          <SitesPoster M={M} etat={tr('atv.pasVue')}/>
-        </div>
-        <div className="atv-pied">{sortie === 'partage' || sortie === 'telecharge'
-          ? <Pilule plein onClick={fermer} attrs={{ 'data-atv-termine': '' }}>{tr('atv.termine')}</Pilule>
-          : <Pilule plein onClick={enregistrerGalerie} icone={<Glyphe nom="save" taille={16}/>} attrs={{ 'data-atv-enregistrer': '' }}>{tr('atv.enregistrerGalerie')}</Pilule>}</div>
-      </div>);
+  } else if ((etape === 'fin' || etape === 'publication') && cree && cree.fiche && cree.fiche.id) {
+    // (9 déc., atelier-publier) « OÙ VENDRE » puis « PUBLICATION » (maquettes A9, A10, A11, O4) : src/atelier/Publier.jsx.
+    corps = <PublierAtelier M={M} ficheId={cree.fiche.id} numero={cree.numero} photo={cree.finales[0] || ''} nPhotos={cree.finales.length} ordinateur={ordinateur}
+      vue={etape === 'publication' ? 'publication' : 'ou-vendre'} onVue={(v) => setEtape(v === 'publication' ? 'publication' : 'fin')} onFermer={fermer}
+      onGalerie={cree.finales.length ? enregistrerGalerie : null} ui={{ Tete, Pilule }}/>;
   } else if (etape === 'tri' || etape === 'paquets') {
     const enTri = etape === 'tri';
     const revoir = paquets.filter(aRevoir), prets = paquets.filter((p) => !aRevoir(p));
