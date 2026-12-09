@@ -73,9 +73,10 @@
 
 /* L'interrupteur des rangées : 51 × 31 (zone 44), éteint piste #2A2A30 rond gris, allumé piste encre rond couleur de page. */
 :root:root body .vrm-set .vrm-switch { width: 51px !important; min-width: 51px !important; height: 44px !important; flex: 0 0 51px !important; }
-:root:root body .vrm-set .vrm-switch::before { top: 6.5px !important; width: 51px !important; height: 31px !important; border-radius: 16px !important; background: var(--n-v3-barre-trace) !important; box-shadow: none !important; }
-:root:root body .vrm-set .vrm-switch::after { top: 9.5px !important; left: 3px !important; width: 25px !important; height: 25px !important; background: var(--n-v3-gris) !important; box-shadow: none !important; }
-:root:root body .vrm-set .vrm-switch[aria-checked="true"]::before { background: var(--n-v3-actif) !important; }
+:root:root body .vrm-set .vrm-switch { position: relative !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+:root:root body .vrm-set .vrm-switch::before { content: "" !important; position: absolute !important; left: 0 !important; right: auto !important; background-image: none !important; top: 6.5px !important; width: 51px !important; height: 31px !important; border-radius: 16px !important; background: var(--n-v3-barre-trace) !important; box-shadow: none !important; }
+:root:root body .vrm-set .vrm-switch::after { content: "" !important; position: absolute !important; border-radius: 50% !important; right: auto !important; top: 9.5px !important; left: 3px !important; width: 25px !important; height: 25px !important; background: var(--n-v3-gris) !important; box-shadow: none !important; }
+:root:root body .vrm-set .vrm-switch[aria-checked="true"]::before { background: var(--n-v3-actif) !important; background-image: none !important; }
 :root:root body .vrm-set .vrm-switch[aria-checked="true"]::after { transform: translateX(20px) !important; background: var(--n-v3-fond) !important; }
 :root:root body .vrm-set .n-interrupteur { width: 51px !important; height: 31px !important; border-radius: 16px !important; background: var(--n-v3-barre-trace) !important; }
 :root:root body .vrm-set .n-interrupteur::after { top: 3px !important; left: 3px !important; width: 25px !important; height: 25px !important; background: var(--n-v3-gris) !important; box-shadow: none !important; }
@@ -130,5 +131,8 @@
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu .vrm-pm-cat-h { display: block !important; margin: 0 0 24px !important; padding: 0 !important; font: 700 26px/32px var(--n-police) !important; letter-spacing: -.65px !important; color: var(--n-v3-encre) !important; }
   :root:root body .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu .vrm-pm-cat { margin: 0 !important; padding: 0 !important; }
 }
+
+/* Une catégorie ou une page ouverte (téléphone) : 28 sous le grand titre de la barre, comme la maquette (26 à 45). */
+:root:root body .vrm-set[data-reglages-disposition="telephone"]:is([data-categorie-ouverte]:not([data-categorie-ouverte=""]), [data-sous-ecran-ouvert]:not([data-sous-ecran-ouvert=""])) { padding-top: 22px !important; }
 
 }

@@ -55,4 +55,11 @@ export default {
   "v4.menu.automatismes": "Automatiken",
   "v4.menu.extension": "Erweiterung",
   "v4.menu.adistance": "Aus der Ferne",
+  "v4.pm.l.mes-comptes": "Meine Konten",
+  "v4.comptes.vinted": "Vinted · in den Summen",
+  "v4.comptes.autres": "Andere Seiten",
+  "v4.comptes.relier": "Konto verknüpfen",
+  "v4.comptes.totaux": "In den Summen",
+  "v4.comptes.achats": "Nur Käufe",
+  "v4.comptes.ouvrir": "Öffnen",
 };

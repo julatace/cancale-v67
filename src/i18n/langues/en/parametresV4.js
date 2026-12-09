@@ -55,4 +55,11 @@ export default {
   "v4.menu.automatismes": "Automations",
   "v4.menu.extension": "Extension",
   "v4.menu.adistance": "Remote",
+  "v4.pm.l.mes-comptes": "My accounts",
+  "v4.comptes.vinted": "Vinted · in totals",
+  "v4.comptes.autres": "Other sites",
+  "v4.comptes.relier": "Link an account",
+  "v4.comptes.totaux": "In totals",
+  "v4.comptes.achats": "Purchases only",
+  "v4.comptes.ouvrir": "Open",
 };
