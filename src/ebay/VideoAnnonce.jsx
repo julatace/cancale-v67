@@ -115,7 +115,7 @@ export function VideoAnnonceEbay({ it, Bouton, appel, confirm, corpsCompte = {},
         </div>
       )}
       <div className="vrm-eb-fiche-gestes">
-        <input ref={refFichier} type="file" accept="video/mp4,.mp4" hidden data-ebay-video-fichier={itemId} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; choisir(f); }}/>
+        <input ref={refFichier} type="file" accept=".mp4,video/mp4" hidden data-ebay-video-fichier={itemId} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; choisir(f); }}/>
         <Bouton variante="secondaire" taille="petit" icone="play" data-ebay-video-choisir={itemId} disabled={occupe} onClick={() => refFichier.current && refFichier.current.click()}>{tr(choix ? 'ebayVideo.autre' : 'ebayVideo.choisir')}</Bouton>
         {v && v.ok && etape !== 'fait' && <Bouton variante="secondaire" taille="petit" data-ebay-video-envoyer={itemId} disabled={occupe} occupe={occupe} onClick={envoyer}>{tr('ebayVideo.envoyer')}</Bouton>}
       </div>
