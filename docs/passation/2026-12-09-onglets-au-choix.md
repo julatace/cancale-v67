@@ -41,6 +41,13 @@ Demande de Julien, mot pour mot : « on peut laisser le choix un peu comme les a
 - Banc `scripts/bancs/onglets-choix.cjs` (390 tactile clair/sombre, 1512 clair/sombre) : K1 défaut exact, K2 feuille, K3
   − Argent − Achats + Stock glissé en 2e, K4 5 places égales ≥ 44 libellés ≥ 10 px, K5 Stock sans « ‹ Menu », K6 deux touchers
   par Plus, K7 rechargement, K8 Leboncoin / eBay jamais blanc, K9 colonne de l'ordinateur. `VIDEO=dossier` filme le geste.
+  Mesuré le 9 déc. : 32 verts, 0 rouge ; sur le build de claude/design-v4 (`BANC_DIST`) : 7 verts, 27 rouges (K1 reste vert :
+  le défaut ne change pas). Captures regardées : un écran ajouté (Stock) avait DEUX titres (la tête v3 + celui de l'écran) —
+  corrigé (`ajouteSansTitre` dans `TeteNative`, K5 compte les titres).
+- `onglets-menu` (70 verts / 38 rouges) et `barre-onglets` (natif-coque 3 / 2) : les MÊMES rouges sur design-v4 seule (têtes v4).
+- Achats affiche « Achats » deux fois (tête + écran) : déjà sur design-v4 seule, pas touché ici.
+- `budget-vitesse` : JS « appareil neuf » de Ventes, Achats et Argent relevé à la main (+25 / +28 Ko de plafond ; raison dans
+  `scripts/budget-vitesse.json`, `releves`) — la règle et le catalogue sont au démarrage, la feuille et l'espace eBay à la demande.
 
 ## Geste de Julien
 Aucun. Pour essayer : Menu (le « ⋯ ») → « Onglets de la barre ».
