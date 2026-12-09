@@ -42,8 +42,9 @@ const dit = (bon, quoi, detail = '') => { if (bon) ok++; else { ko++; KO.push(qu
 const rapporte = (quoi) => console.log('  · ' + quoi);
 const med = (L) => { const a = L.filter((x) => Number.isFinite(x)).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
 
+// `formeReelle` : les N° sous les noms que l'app lit (sans lui, 2 500 annonces arrivent SANS N° et la numérotation réécrit tout à chaque passage : un écran gardé périmé par la base, pas par l'app).
 function base() {
-  const b = fabriquer({ comptes: 3, annonces: Number(process.env.ANNONCES) || 2500, ventes: Number(process.env.VENTES) || 1500 });
+  const b = fabriquer({ comptes: 3, annonces: Number(process.env.ANNONCES) || 2500, ventes: Number(process.env.VENTES) || 1500, formeReelle: true });
   const m = b.main[0].data;
   const at = '2026-11-01T10:00:00.000Z';
   m.vrm_bienvenue_vue = { at }; m.vrm_visite_vue = { at }; m.vrm_je_vends = { choix: 'sneakers', at };
