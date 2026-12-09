@@ -21285,7 +21285,8 @@ function CarteFeteEbay({ onNav }) {
   const [v, setV] = useState(_feteEbay);
   useEffect(() => { _feteEbayEcoutes.add(setV); setV(_feteEbay); return () => { _feteEbayEcoutes.delete(setV); }; }, []);
   if (!v) return null;
-  return <PremiereVenteEbayLazy montant={v.montant} Icon={Icon} onFermer={() => poserFeteEbay(null)} onEtiquette={() => { poserFeteEbay(null); if (onNav) onNav('ventes'); }}/>;
+  // Dans le même cadre que « À retirer ailleurs » (`.sj-alertes`) : pleine largeur de la tête d'Aujourd'hui.
+  return <div className="sj-alertes" data-ebay-fete-place=""><PremiereVenteEbayLazy montant={v.montant} Icon={Icon} onFermer={() => poserFeteEbay(null)} onEtiquette={() => { poserFeteEbay(null); if (onNav) onNav('ventes'); }}/></div>;
 }
 function GuideDemarrageApp(props) {
   const profil = useProfilVendeur();

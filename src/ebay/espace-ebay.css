@@ -123,6 +123,7 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .efete-coche { margin: 4px 0 6px; }
 /* (9 déc.) Une CARTE dans Aujourd'hui, jamais une feuille qui s'ouvre seule. */
 .efete-carte { box-sizing: border-box; width: 100%; margin: 0 0 12px; padding: 18px 16px 14px; background: var(--n-carte, #fff); border: 1px solid var(--n-bord, rgba(0,0,0,.08)); border-radius: var(--n-r-carte, 16px); }
+.efete-carte .efete-plus-tard { justify-self: center; text-align: center; }
 .efete-carte .efete-titre { font-size: 20px; }
 .efete-carte .efete-montant { font-size: 30px; }
 .efete-cercle { stroke: var(--n-vert, #1E8E5A); opacity: .9; transform-origin: 44px 44px; animation: efete-cercle 420ms cubic-bezier(.32,.72,0,1) both; }

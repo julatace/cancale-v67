@@ -253,7 +253,7 @@ const MUTATIONS = [
   { nom: 'publier sans confirmation', fichier: 'src/ecrans/Ebay.jsx', de: '    if (!ok) return;\n    setBusy(true); setMsg(\'\'); setPub({ i: 0, n: lot.length });', vers: '    setBusy(true); setMsg(\'\'); setPub({ i: 0, n: lot.length });' },
   { nom: 'publication sans garde du plancher', fichier: 'src/ecrans/Ebay.jsx', de: 'const g = gardePublication(d.prix, plancherDe(d));', vers: 'const g = { ok: true };' },
   { nom: 'second brouillon pour le même N°', fichier: 'src/ecrans/Ebay.jsx', de: '|| (b.numero != null && cleNum(b.numero) === numero', vers: '|| (false' },
-  { nom: 'la fête redevient une feuille', fichier: 'src/App.jsx', de: '  return <PremiereVenteEbayLazy montant={v.montant}', vers: '  return <SheetShell onClose={() => poserFeteEbay(null)}/> || <PremiereVenteEbayLazy montant={v.montant}' },
+  { nom: 'la fête redevient une feuille', fichier: 'src/App.jsx', de: '<PremiereVenteEbayLazy montant={v.montant}', vers: '<SheetShell onClose={() => poserFeteEbay(null)}/> || <PremiereVenteEbayLazy montant={v.montant}' },
   { nom: 'carte hors d\'Aujourd\'hui', fichier: 'src/ecrans/Comptabilite.jsx', de: '                <CarteFeteEbay onNav={onNav}/>\n', vers: '' },
   { nom: 'marqueur écrit à la fermeture', fichier: 'src/App.jsx', de: '    if (r.montrer || r.marquer) save(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente(r, Date.now()));\n', vers: '' },
   { nom: 'marqueur pas synchronisé', fichier: 'src/App.jsx', de: '  CLE_PREMIERE_VENTE_EBAY,   // (9 déc.)', vers: '  // (9 déc.)' },
