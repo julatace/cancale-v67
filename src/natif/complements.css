@@ -294,13 +294,6 @@
   .n-ne-ancien { color: var(--n-encre-2); text-decoration-thickness: 2px; }
   .n-ne-raison { color: var(--n-encre-2); }
   /* (29 nov., aujourdhui-leger) La carte repliée d'Aujourd'hui : une puce par N° (la plaque, l'ancien barré, ✓ à 44 px), « +N ». */
-  .n-ne-puces { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px 8px; }
-  .n-ne-puce { display: inline-flex; align-items: center; border-radius: 22px; box-shadow: 0 0 0 .5px var(--n-bord); }
-  .n-ne-puce-n, .n-ne-puce-fait, .n-ne-puce-plus { min-height: 44px; min-width: 44px; border: 0; background: transparent; color: var(--n-encre); cursor: pointer; font: var(--n-t-corps-fort); }
-  .n-ne-puce-n { display: inline-flex; align-items: center; gap: 6px; padding: 0 4px 0 10px; }
-  .n-ne-puce-n .n-ne-ancien { font: var(--n-t-second); }
-  .n-ne-puce-fait { display: inline-flex; align-items: center; justify-content: center; border-radius: 22px; color: var(--n-encre-2); }
-  .n-ne-puce-plus { padding: 0 14px; border-radius: 22px; box-shadow: 0 0 0 .5px var(--n-bord); color: var(--n-encre-2); }
   .n-ne-pied { margin: 0; padding: 4px 16px 12px; color: var(--n-encre-2); font: var(--n-t-second); }
 }
 
