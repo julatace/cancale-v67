@@ -635,11 +635,12 @@ function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation =
         <span className="sm-assistant-ic" aria-hidden="true">{Icon ? <Icon name="spark" size={20}/> : null}</span>
         <span className="sm-assistant-mots"><span className="sm-assistant-titre">{tr('rgt.ouvrir')}</span><span className="sm-assistant-detail">{tr('rgt.ouvrirDetail')}</span></span>
       </button> : null}
+      {/* (8 déc., moins-de-phrases) « Aucun meuble » seul (le détail « Chaque article a sa case. » retiré : les boutons disent le geste). */}
       {/* (21 nov., ux-reglages, audit design n° 29) Aucun meuble : le `Vide` natif (une icône, une phrase, « Créer mon
           premier meuble ») à la place de la carte « Comment marche le Stock » permanente (l'explication reste derrière le « ? »). */}
-      {s.meubles.length === 0 ? <Vide icone={Icon ? <Icon name="grid" size={40}/> : null} phrase={tr('uxr.vide.stock')} detail={tr('uxr.vide.stockDetail')}
+      {s.meubles.length === 0 ? <Vide icone={Icon ? <Icon name="grid" size={40}/> : null} phrase={tr('uxr.vide.stockCourt')}
         action={<span className="sm-vide-gestes">{ouvrirInstallation ? <Bouton variante="teinte" icone={Icon ? <Icon name="grid" size={18}/> : null} attrs={{ 'data-stp-installer': 'vide' }} onClick={ouvrirInstallation}>{tr('stp.inst.titre')}</Bouton> : null}<Bouton variante="texte" icone={Icon ? <Icon name="spark" size={18}/> : null} attrs={{ 'data-rgt-ouvrir': 'vide' }} onClick={ouvrirAssistant}>{tr('rgt.ouvrir')}</Bouton>
-          <Bouton variante="texte" attrs={{ 'data-creer-meuble': '', 'data-ux-vide-geste': 'meuble' }} onClick={s.creerMeuble}>{tr('uxr.vide.stockGeste')}</Bouton></span>}/> : null}
+          <Bouton variante="texte" icone={Icon ? <Icon name="plus" size={18}/> : null} attrs={{ 'data-creer-meuble': '', 'data-ux-vide-geste': 'meuble' }} onClick={s.creerMeuble}>{tr('uxr.vide.stockGesteCourt')}</Bouton></span>}/> : null}
       {parPiece ? (
         <div className="n-i29-puces stp-pieces" role="toolbar" aria-label={tr('stp.pieces')} data-stp-pieces={pieces.length} data-stp-piece-vue={pieceVue == null ? 'toutes' : pieceVue || '-'}>
           <Puce className="n-i29-puce" presse={pieceVue == null} onClick={() => setPieceChoisie(null)} attrs={{ 'data-stp-piece-puce': 'toutes' }}><span className="n-i29-pilule">{tr('stp.toutes')}</span></Puce>
@@ -753,7 +754,7 @@ function Statuts({ n, statut, setStatut }) {
   return (
     <div className="et-statuts-c"><div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut}>
       {STATUTS.map((k) => (
-        <Puce key={k} className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]) }}>
+        <Puce key={k} tuile className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]) }}>
           <span className="et-statut-n">{nombre(n[k])}</span><span className="et-statut-l" data-ton={k}>{tr('et.statut.' + k)}</span>
         </Puce>))}
     </div></div>
@@ -816,6 +817,7 @@ export default function StockV2({ s }) {
   if (!seanceOuverte) nGel.current = null;
   const nPlein = seanceOuverte && nGel.current != null ? nGel.current : aRangerCles.length;
   const chercheVide = !s.q.trim();
+  const litStock = s.nombres.enLigne == null && !!s.nombres.attente;   // (8 déc., cases-fixes) les annonces se lisent encore
   const nStatuts = compterStatuts(s.lignes);
   const vueVue = vue === 'etagere' && !s.meubles.length ? 'meubles' : vue;
   // Le mot du statut sur une rangée (« À poster », « Vendu, à expédier ») — « En ligne » est l'état normal : rien.
@@ -935,7 +937,10 @@ export default function StockV2({ s }) {
               sousTitre={ou ? s.placeEnMots(ou) : tr('sr.reponse.pasRangee')} onClick={() => { if (f && ou) voir(f); }} attrs={{ 'data-aller-chercher': k }}/>); })}
         </Groupe>) : null}
 
-      {chercheVide ? <>
+      {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Tant que les annonces se lisent, le squelette SEUL : rien n'est
+          posé dessous (les statuts, les meubles, le segment arrivaient puis glissaient de 248 px quand le squelette partait). */}
+      {chercheVide && litStock ? <div data-stock-actuelles={s.nombres.etat} aria-busy="true" aria-label={tr('stock.jeLisAnnonces')}><Attente forme="rangees" n={A_RANGER_MONTRES} vignette={56} titre/></div> : null}
+      {chercheVide && !litStock ? <>
         {/* (20 nov., lot arrivee-scan) Les ACHATS arrivés (pas encore d'article) : leur N° et leur case, un toucher. */}
         {/* (1er déc., etagere-a-poster) Un nombre par statut, EN TÊTE : un toucher filtre l'étagère et la liste. */}
         {s.lignes.length ? <Statuts n={nStatuts} statut={statut} setStatut={setStatut}/> : null}
