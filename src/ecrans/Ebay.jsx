@@ -36,11 +36,15 @@ import {formaterMontantEbay} from '../montantsEbay.js';
 // ⟦← App.jsx #5⟧
 import { relanceProposable, numeroSorti } from '../ebayRelance.js';
 import { FeuilleOffresEbay, FeuilleRelanceEbay, lignesOffres } from '../ebay/SeriesEbay.jsx';   // (23 nov.) eBay en série, sur SON clic
-import { majorationDe, prixMajore, MAJORATION_CLE } from '../ebay/automatismes.js';   // (28 nov., lot ebay-automatismes) « +x % sur eBay »
+import { majorationDe, prixMajore, MAJORATION_CLE, planchersAPublier } from '../ebay/automatismes.js';   // (28 nov., lot ebay-automatismes) « +x % sur eBay »
+// (9 déc., lot ebay-import-reussite) « Importer mes annonces Vinted » : brouillons seulement, publiés sur SON toucher.
+import { annoncesAImporter, planchersParNum, gardePublication, publierLot, IMPORT_MAX_LOT } from '../ebay/importVinted.js';
+import { EntreeImportVinted, FeuilleImportVinted } from '../ebay/ImportVinted.jsx';
+import { ficheSite } from '../correspondances.js';
 // ⟦← App.jsx #6⟧
 import { GroupeIos, RangeeIos } from "../composants/Ios.jsx";
 // (11 nov., lot ebay-complet) Tous les réglages de publication, les questions, les fenêtres guidées.
-import { tr, date as dateTr } from '../i18n/index.js';
+import { tr, date as dateTr, monnaie as monnaieTr } from '../i18n/index.js';
 import { partir as partirVoyage, issueEbay } from '../natif/voyage.js';   // (3 déc., animations-voyage) l'article vers eBay, ItemID rendu seulement
 import { CLE_DEFAUTS_EBAY, CLE_GUIDE_VU, defautsDepuis, fusionner as fusionnerReglagesEbay, parametresServeur, apresPublication, resume as resumeReglagesEbay, preRemplir, questions as questionsEbay, traduireErreur, DEFAUTS_USINE as REGLAGES_EBAY_USINE } from '../ebay/parametres.js';
 import FeuilleParametresEbay from '../ebay/FeuilleParametresEbay.jsx';
@@ -666,7 +670,9 @@ async function preparerBrouillonPartout(p, { prix, titre, categorie } = {}) {
   if (!(px > 0)) return { accepte: false, code: 'prix', raison: 'prix pas su : rien n’est enregistré' };
   const cur = await lireBrouillonsEbay();
   if (cur === null) return { accepte: false, code: 'lecture', raison: 'tes brouillons eBay ne sont pas lus — rien n’est écrit, réessaie dans un moment' };
-  const memePaire = (items) => Object.values(items || {}).find((b) => b && String(b.pairId || '') === pairId) || null;
+  // (9 déc., import Vinted) Le même N° dans un brouillon PAS ENCORE PARTI compte aussi : jamais deux brouillons pour un carton.
+  const memePaire = (items) => Object.values(items || {}).find((b) => b && (String(b.pairId || '') === pairId
+    || (b.numero != null && cleNum(b.numero) === numero && (!b.etatBrouillon || b.etatBrouillon === 'brouillon')))) || null;
   const dejaLa = (b) => ({ accepte: true, etape: 'brouillon', deja: true, brouillonId: b.id || null, complet: !(b.etatBrouillon && b.etatBrouillon !== 'brouillon') && !itemDeBrouillon(b).err, manque: [] });
   { const d = memePaire(cur); if (d) return dejaLa(d); }
   const t = String(titre || (p && p.title) || '').trim();
@@ -2718,7 +2724,7 @@ function EbayAnnonceCard({ it, first, onSaved, numero = '', eligible, paires = [
 // toutes, on les VÉRIFIE chez eBay (à blanc : rien n'est créé, les frais
 // remontent par nom), puis on les PROGRAMME. Ce qui manque est dit brouillon
 // par brouillon — la MÊME règle que le formulaire (`itemDeBrouillon`, §11).
-function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlanifier, onBrouillons, vue = '*', comptesPub = [] }) {
+function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlanifier, onBrouillons, vue = '*', comptesPub = [], planchers = null, compteDefaut = 'principal', onPublie }) {
   const E = EBAY_SKIN;
   const [choix, setChoix] = React.useState(() => new Set());
   const [verifs, setVerifs] = React.useState({});      // id → {etat:'en-cours'|'ok'|'refus'|'erreur', frais, err, cle}
@@ -2771,6 +2777,65 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
     if (w.ok) { setChoix((s) => { const n = new Set(s); n.delete(d.id); return n; }); if (onBrouillons) onBrouillons(w.items); }
     else setMsg(w.raison === 'lecture' ? 'Je n\'ai pas pu relire tes brouillons — rien n\'a été supprimé.' : 'La suppression a échoué — réessaie.');
   };
+  // (9 déc., lot ebay-import-reussite) PUBLIER un brouillon, ou la sélection, d'UN toucher + UNE confirmation.
+  // Un à la fois (on attend chaque réponse), au plus IMPORT_MAX_LOT ; son plancher jamais franchi
+  // (`gardePublication`, sans « confirmer quand même ») ; l'identifiant d'envoi RANGÉ avant l'envoi
+  // (un second essai ne crée jamais une seconde annonce, erreur 488 d'eBay) ; le premier échec ARRÊTE tout
+  // et dit le geste. La route revérifie le N° sur TOUS ses comptes eBay (`dejaChezEbay`).
+  const [pub, setPub] = React.useState(null);        // null · { i, n } · { faits, arret, restants }
+  const publierBrouillons = async (lot0) => {
+    const lot = lot0.filter(Boolean).slice(0, IMPORT_MAX_LOT);
+    if (!lot.length || connected !== true || busy) return;
+    const refs = [...new Set(lot.map((d) => d.compte || compteDefaut))];
+    const nomRef = (ref) => nomCompteEbay(comptesPub.find((c) => c.ref === ref) || { principal: ref === 'principal' });
+    const ok = await askConfirm({
+      title: tr('eimp.pub.titre', { n: lot.length }),
+      desc: [tr('eimp.pub.desc'), plusieurs ? tr('eimp.pub.descCompte', { compte: refs.map(nomRef).join(', ') }) : '', lot0.length > lot.length ? tr('eimp.pub.max', { n: IMPORT_MAX_LOT }) : ''].filter(Boolean).join('\n\n'),
+      ok: tr('eimp.pub.oui'), cancel: tr('eimp.annuler'),
+    });
+    if (!ok) return;
+    setBusy(true); setMsg(''); setPub({ i: 0, n: lot.length });
+    const plancherDe = (d) => (planchers && typeof planchers.get === 'function' && d.numero != null ? planchers.get(cleNum(d.numero)) || null : null);
+    const r = await publierLot(lot, {
+      surPas: (i, n) => setPub({ i, n }),
+      avant: (d) => {
+        if (itemDeBrouillon(d).err) return { ok: false, raison: 'incomplet', geste: tr('eimp.pub.incomplet') };
+        const g = gardePublication(d.prix, plancherDe(d));
+        if (!g.ok) return { ok: false, raison: g.raison, plancherC: g.plancherC, geste: g.raison === 'plancher' ? tr('eimp.pub.plancher', { plancher: monnaieTr((g.plancherC || 0) / 100) }) : tr('eimp.pub.zero') };
+        return { ok: true };
+      },
+      faire: async (d) => {
+        const b = itemDeBrouillon(d);
+        const ref = d.compte || compteDefaut;
+        let uuid = d.uuid || '';
+        if (!uuid) {
+          const neuf = uuidEnvoiEbay(); let dejaRange = '';
+          const w = await modifierBrouillonsEbay((items) => { const cur = items[d.id]; if (cur && cur.uuid) { dejaRange = String(cur.uuid); return false; } if (cur) items[d.id] = { ...cur, uuid: neuf }; return items; });
+          if (!w.ok) return { ok: false, raison: 'lecture', geste: tr('eimp.pub.lecture') };
+          uuid = dejaRange || neuf;
+        }
+        const { code, j } = await appelEbay({ action: 'publish', item: b.item, confirme: true, uuid, ...corpsCompteEbay(ref) });   // posé après SON toucher
+        if (j && j.ok) {
+          try { const li = lienApresPublication({ itemId: j.itemId, pairId: d.pairId, numero: d.numero || (j.sku ? numDeSkuEbay(j.sku) : ''), fiches: fichesPourEbay(), cle: cleNum }); if (li) noterLienEbay(li.itemId, li.pairId, li.numero, 'publication'); } catch (_) {}
+          await modifierBrouillonsEbay((items) => { if (items[d.id]) items[d.id] = { ...items[d.id], etatBrouillon: 'en-ligne', programme: { itemId: j.itemId, debut: null, demande: null, at: Date.now(), compte: ref }, envoi: { ok: true, at: Date.now() } }; return items; });
+          return { ok: true, itemId: j.itemId };
+        }
+        if (code === 0 || !j || code === 504 || (j && j.reason === 'incertain')) {
+          // Peut-être partie : l'identifiant d'envoi reste rangé, le brouillon n'est JAMAIS marqué « échec ».
+          await modifierBrouillonsEbay((items) => { if (items[d.id]) items[d.id] = { ...items[d.id], envoi: { incertain: true, at: Date.now() } }; return items; });
+          return { ok: false, incertain: true, raison: 'incertain', geste: tr('eimp.pub.incertain') };
+        }
+        const err = String((j && j.error) || '');
+        await modifierBrouillonsEbay((items) => { if (items[d.id]) items[d.id] = { ...items[d.id], envoi: { ok: false, err, at: Date.now() } }; return items; });
+        return { ok: false, raison: 'refus', geste: tr('eimp.pub.refus', { raison: err || '—' }) };
+      },
+    });
+    setPub(r);
+    const fin = await lireBrouillonsEbay();
+    if (fin && onBrouillons) onBrouillons(fin);
+    if (r.faits.length) { setChoix(new Set()); if (onPublie) onPublie(); }
+    setBusy(false);
+  };
   const etatListe = brouillons === undefined ? 'charge' : brouillons === null ? 'pas-su' : 'lu';
   const btn = { border: `1px solid ${E.border}`, background: 'transparent', color: E.text, borderRadius: 12, padding: '8px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' };
   // (6 nov., v36-visuel) Une ligne ; le « comment » derrière le « ⓘ ».
@@ -2809,6 +2874,8 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
                 : null}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flexShrink: 0 }}>
+              <button type="button" className="sb-touche" data-brouillon-publier={d.id} disabled={busy || connected !== true || !!b.err} onClick={() => publierBrouillons([d])}
+                style={{ ...btn, minHeight: 44, opacity: (busy || connected !== true || b.err) ? 0.5 : 1 }}>{tr('eimp.pub.un')}</button>
               <button type="button" data-brouillon-modifier={d.id} onClick={() => onModifier && onModifier(d)} style={btn}>Modifier</button>
               <button type="button" data-brouillon-supprimer={d.id} onClick={() => supprimer(d)} aria-label="Supprimer ce brouillon" style={{ ...btn, borderColor: 'transparent', color: E.danger }}>Supprimer</button>
             </div>
@@ -2821,6 +2888,15 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
             style={{ ...btn, flex: '1 1 160px', maxWidth: 320, padding: '11px 14px', opacity: (busy || !coches.length || connected !== true) ? 0.5 : 1 }}>{busy ? 'eBay vérifie…' : `Vérifier la sélection${coches.length ? ` (${coches.length})` : ''}`}</button>
           <button type="button" data-brouillons-programmer={coches.length} disabled={busy || !coches.length || connected !== true} onClick={() => onPlanifier && onPlanifier(coches)}
             style={{ ...btn, flex: '1 1 160px', maxWidth: 320, padding: '11px 14px', border: 'none', background: E.accent, color: '#fff', opacity: (busy || !coches.length || connected !== true) ? 0.5 : 1 }}>{`Programmer la sélection${coches.length ? ` (${coches.length})` : ''}`}</button>
+          <button type="button" data-brouillons-publier={coches.length} disabled={busy || !coches.length || connected !== true} onClick={() => publierBrouillons(liste.filter((d) => choix.has(d.id)))}
+            style={{ ...btn, flex: '1 1 160px', maxWidth: 320, padding: '11px 14px', opacity: (busy || !coches.length || connected !== true) ? 0.5 : 1 }}>{tr('eimp.pub.selection', { n: coches.length })}</button>
+        </div>
+      )}
+      {pub && pub.i != null && <div data-brouillons-pub-pas={`${pub.i}/${pub.n}`} role="status" style={{ fontSize: 13, color: E.muted, marginTop: 8 }}>{tr('eimp.pub.enCours', { i: pub.i, n: pub.n })}</div>}
+      {pub && pub.faits && (
+        <div data-brouillons-pub-bilan={pub.faits.length} data-arret={pub.arret ? pub.arret.raison : ''} role="status" style={{ fontSize: 13, color: E.text, marginTop: 8, lineHeight: 1.45 }}>
+          {pub.faits.length > 0 && <div>{tr('eimp.pub.fini', { n: pub.faits.length })}</div>}
+          {pub.arret && <div><b>{tr('eimp.pub.arret', { titre: (pub.arret.element && (pub.arret.element.titre || (pub.arret.element.numero ? `N°${cleNum(pub.arret.element.numero)}` : ''))) || '—' })}</b> {pub.arret.geste}</div>}
         </div>
       )}
       {liste.length > 0 && connected !== true && <div style={{ fontSize: 12, color: E.muted, marginTop: 6 }}>{connected === false ? 'Relie ton compte eBay (Paramètres → Comptes eBay) pour vérifier et programmer.' : connected === null ? 'Je n\'ai pas pu savoir si ton compte eBay est relié — rouvre l\'écran dans un moment.' : ''}</div>}
@@ -4075,7 +4151,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
   const [illisiblesAnnonces, setIllisiblesAnnonces] = React.useState([]);   // comptes dont les annonces n'ont pas pu être lues
   const [comptesStatut, setComptesStatut] = React.useState(undefined);      // {cle,pseudo,principal,relie}[] — la route
   const [connected, setConnected] = React.useState(undefined); // true/false/null(pas su)/undefined(en cours)
-  const { paires, enLigne, toutesLues } = useEbayPaires(comptes);  // source partagée avec l'onglet Compte (§11)
+  const { paires, enLigne, toutesLues, doubles: doublesVinted, pret: pairesPretes } = useEbayPaires(comptes);  // source partagée avec l'onglet Compte (§11)
   const [commandes, setCommandes] = React.useState(undefined);       // ebay_orders : undefined · null · []
   const [vendusVinted, setVendusVinted] = React.useState(undefined); // prouvées vendues : undefined · null · Set
   // (11 octobre) Les ventes Vinted EN COURS qu'aucune preuve ne relie encore à
@@ -4594,6 +4670,35 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
   const comptesPub = comptesRelies.map((c) => ({ ...c, pseudo: c.pseudo || ((Array.isArray(comptesEbay) ? comptesEbay : []).find((x) => x.ref === c.ref) || {}).pseudo || '' }));
   const compteDefautPub = (vueSeule && comptesPub.some((c) => c.ref === vue)) ? vue
     : (comptesPub.some((c) => c.ref === comptePubMemo) ? comptePubMemo : ((comptesPub[0] && comptesPub[0].ref) || 'principal'));
+  // (9 déc., lot ebay-import-reussite) « IMPORTER MES ANNONCES VINTED » : ce qui est EN LIGNE sur Vinted, avec un N°,
+  // pas encore sur eBay (SKU VRM-{n°}, tous comptes, programmées comprises), pas en brouillon, pas vendue ; son
+  // plancher jamais franchi. Tout ce qui n'est pas LU ⇒ « pas su », rien proposé (src/ebay/importVinted.js).
+  const [importOuvert, setImportOuvert] = React.useState(false);
+  const planchersImport = React.useMemo(() => { try { return planchersParNum(planchersAPublier(fiches, load('vinted_buyprice_by_num', {}) || {}, null).parNum); } catch (_) { return null; } }, [fiches, nuage]);
+  const analyseImport = React.useMemo(() => {
+    const ebayLu = (items === undefined || programmees === undefined) ? undefined
+      : (Array.isArray(items) && !(illisiblesAnnonces && illisiblesAnnonces.length) && (programmees === 'jamais' || (programmees && typeof programmees === 'object')));
+    const maj = majorationDe(load(MAJORATION_CLE, null), compteDefautPub);
+    return annoncesAImporter({
+      paires: pairesPretes ? paires : undefined, enLigne, doubles: doublesVinted, ventes: ventesConnues, dejaSurEbay, ebayLu,
+      brouillons: brouillons === undefined ? undefined : (brouillons && typeof brouillons === 'object' ? brouillons : null),
+      jumelles: jumellesParPhoto(paires, (k) => !!(dejaSurEbay.has(k) && !(dejaSurEbay.get(k) || {}).via)),
+      planchers: planchersImport, majorer: (px) => prixMajore(px, maj), cle: cleNum,
+    });
+  }, [paires, enLigne, doublesVinted, ventesConnues, dejaSurEbay, items, programmees, illisiblesAnnonces, brouillons, planchersImport, compteDefautPub, pairesPretes]);
+  // UN brouillon par annonce cochée (le chemin de « Publier partout » : identité, N°, catégorie retenue ou à compléter).
+  // RIEN n'est publié ici : la mise en vente reste « Publier » dans les brouillons, sur SON toucher.
+  const creerBrouillonImport = async (el) => {
+    let categorie = null;
+    try { const f = ficheSite('ebay', el.paire, load('vrm_correspondances', null)); categorie = (f && f.valeurs && f.valeurs.categorie) || null; } catch (_) { categorie = null; }
+    const r = await preparerBrouillonPartout(el.paire, { prix: el.prix, titre: el.titre, categorie });
+    if (r && r.accepte) return { ok: true, brouillonId: r.brouillonId, deja: !!r.deja };
+    const code = (r && r.code) || '';
+    const geste = { lecture: 'eimp.geste.lecture', ecriture: 'eimp.geste.ecriture', numero: 'eimp.geste.numero', prix: 'eimp.geste.prix' }[code] || 'eimp.geste.reessaie';
+    return { ok: false, raison: code || 'refus', geste: tr(geste) };
+  };
+  const apresImport = async () => { const b = await lireBrouillonsEbay(); if (b) setBrouillons(b); };
+  const voirBrouillons = () => { setImportOuvert(false); apresImport(); setTimeout(() => { try { const n = document.querySelector('[data-ebay-brouillons]'); if (n) n.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 80); };
   const publier = (connected === true || ouvrirBrouillon)
     ? <EbayPublier paires={paires} onPublie={resync} dejaSurEbay={dejaSurEbay} brouillon={ouvrirBrouillon} onBrouillon={(b) => setBrouillons(b)}
         enLigne={enLigne} vendusVinted={vendusVinted} ventes={ventesConnues}
@@ -4616,6 +4721,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
   // ne la redisent pas (§7). Appelée là où ces lignes sont calculées.
   const outilsSuite = (dits) => (<>
     <EbayBrouillons brouillons={brouillons} connected={connected} paires={paires} vue={vueSeule ? vue : '*'} comptesPub={comptesPub}
+      planchers={planchersImport} compteDefaut={compteDefautPub} onPublie={() => resync()}
       onModifier={(d) => setOuvrirBrouillon({ ...d })}
       onPlanifier={(ids) => setPlanif(ids)}
       onBrouillons={(b) => setBrouillons(b)} />
@@ -4983,6 +5089,12 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
       </div>
     );
   })();
+  // (9 déc.) L'entrée « Importer mes annonces Vinted » (compte eBay relié seulement) et sa feuille.
+  const importer = connected === true ? (<>
+    <EntreeImportVinted analyse={analyseImport} onOuvrir={() => setImportOuvert(true)} Icon={Icon} />
+    {importOuvert && <FeuilleImportVinted analyse={analyseImport} creer={creerBrouillonImport}
+      onFermer={() => { setImportOuvert(false); apresImport(); }} onVoirBrouillons={voirBrouillons} SheetShell={SheetShell} Icon={Icon} />}
+  </>) : null;
   if (baseKO) return wrap(<>{head()}<div style={{ color: E.muted, fontSize: 13, marginTop: 10 }}>Je n'ai pas pu lire tes données (rien n'est perdu) : réessaie dans un instant.</div></>);
   if (items === undefined) return wrap(<>{head()}{publier}{alertes}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}<div style={{ color: E.muted, fontSize: 13, marginTop: 10 }}>Chargement…</div></>);
   if (items === null) return wrap(<>{head()}{publier}{alertes}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}<div style={{ color: E.muted, fontSize: 13, marginTop: 10 }}>Je n'ai pas pu lire tes annonces eBay. Réessaie dans un instant.</div></>);
@@ -4992,7 +5104,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
   // ⚠️ Une paire VENDUE sur eBay sort de cette liste (l'annonce est terminée) :
   //    c'est justement quand il n'en reste aucune que « retire-la de Vinted »
   //    compte le plus. Les alertes passent donc AVANT ce cas.
-  if (!itemsVue.length) return wrap(<>{head(0)}{publier}{alertes}{ligneComptesIllisibles}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}<div style={{ color: E.muted, fontSize: 13, marginTop: 10, lineHeight: 1.5 }}>{vueSeule ? 'Aucune annonce sur ce compte' : 'Aucune annonce eBay'}{connected === true ? null : <div style={{ marginTop: 8 }}><Bouton variante="primaire"  data-vers-comptes-ebay="" onClick={allerComptesEbay} style={{ minHeight: 44 }}>Relier eBay</Bouton></div>}</div></>);
+  if (!itemsVue.length) return wrap(<>{head(0)}{publier}{alertes}{importer}{ligneComptesIllisibles}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}<div style={{ color: E.muted, fontSize: 13, marginTop: 10, lineHeight: 1.5 }}>{vueSeule ? 'Aucune annonce sur ce compte' : 'Aucune annonce eBay'}{connected === true ? null : <div style={{ marginTop: 8 }}><Bouton variante="primaire"  data-vers-comptes-ebay="" onClick={allerComptesEbay} style={{ minHeight: 44 }}>Relier eBay</Bouton></div>}</div></>);
   // ── 4. L'OFFRE AUX OBSERVATEURS et les annonces pas reliées : une phrase
   //    chacune, au-dessus de la liste ; sur la carte, seulement le bouton ou la
   //    pastille, qui distinguent (§7). ─────────────────────────────────────────
@@ -5242,6 +5354,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
     )}
     </AFaireSite>
     {alertes}
+    {importer}
     {ligneComptesIllisibles}
     {lignePasSu}
     {ligneSansPreuve}

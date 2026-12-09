@@ -85,8 +85,8 @@ export default {
   "eimp.geste.prix": "Prix illisible : corrige-le sur Vinted.",
   "eimp.voir": "Voir mes brouillons",
   "eimp.coche": "Coche au moins une annonce.",
+  "eimp.creer.aucun": "Créer les brouillons",
   "eimp.creer": {
-    "zero": "Créer les brouillons",
     "one": "Créer {n} brouillon",
     "other": "Créer {n} brouillons"
   },

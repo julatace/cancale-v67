@@ -85,8 +85,8 @@ export default {
   "eimp.geste.prix": "Preis unlesbar: auf Vinted korrigieren.",
   "eimp.voir": "Meine Entwürfe ansehen",
   "eimp.coche": "Mindestens eine Anzeige auswählen.",
+  "eimp.creer.aucun": "Entwürfe erstellen",
   "eimp.creer": {
-    "zero": "Entwürfe erstellen",
     "one": "{n} Entwurf erstellen",
     "other": "{n} Entwürfe erstellen"
   },

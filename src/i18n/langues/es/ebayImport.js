@@ -85,8 +85,8 @@ export default {
   "eimp.geste.prix": "Precio ilegible: corrígelo en Vinted.",
   "eimp.voir": "Ver mis borradores",
   "eimp.coche": "Marca al menos un anuncio.",
+  "eimp.creer.aucun": "Crear los borradores",
   "eimp.creer": {
-    "zero": "Crear los borradores",
     "one": "Crear {n} borrador",
     "other": "Crear {n} borradores"
   },

@@ -85,8 +85,8 @@ export default {
   "eimp.geste.prix": "Unreadable price: fix it on Vinted.",
   "eimp.voir": "See my drafts",
   "eimp.coche": "Tick at least one listing.",
+  "eimp.creer.aucun": "Create the drafts",
   "eimp.creer": {
-    "zero": "Create the drafts",
     "one": "Create {n} draft",
     "other": "Create {n} drafts"
   },

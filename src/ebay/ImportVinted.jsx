@@ -115,7 +115,7 @@ export function FeuilleImportVinted({ analyse, creer, onFermer, onVoirBrouillons
           ) : liste.length ? (
             <Bouton variante="plein" icone={Icon ? <Icon name="versBrouillon" size={18}/> : null} onClick={lancer} indisponible={!nCoches || enCours}
               raison={!nCoches ? tr('eimp.coche') : ''} attrs={{ 'data-ebay-import-creer': Math.min(nCoches, IMPORT_MAX_LOT) }}>
-              {tr('eimp.creer', { n: (Math.min(nCoches, IMPORT_MAX_LOT) || 0) })}
+              {nCoches ? tr('eimp.creer', { n: Math.min(nCoches, IMPORT_MAX_LOT) }) : tr('eimp.creer.aucun')}
             </Bouton>
           ) : null}
           <p className="eimp-note">{tr('eimp.jamaisPublie')}</p>

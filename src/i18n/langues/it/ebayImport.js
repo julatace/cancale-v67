@@ -85,8 +85,8 @@ export default {
   "eimp.geste.prix": "Prezzo illeggibile: correggilo su Vinted.",
   "eimp.voir": "Vedi le mie bozze",
   "eimp.coche": "Seleziona almeno un annuncio.",
+  "eimp.creer.aucun": "Crea le bozze",
   "eimp.creer": {
-    "zero": "Crea le bozze",
     "one": "Crea {n} bozza",
     "other": "Crea {n} bozze"
   },
