@@ -1,0 +1,48 @@
+/* ── eBay → Chiffres (9 déc., lot ebay-chiffres) — src/ebay/ChiffresEbay.jsx ─────────────────────────────────────
+   Dessin v4 (« sobre, minimaliste, aéré ») : titres de section HORS de la carte, chiffres 22–26/700 tabulaires, libellé 13
+   gris dessous, listes groupées à filet fin, aucune couleur d'accent sur un montant, aucun orange, aucun rouge.
+   Jetons du natif ; ceux de la v3/v4 (`--n-v3-*`) gagnent quand ils sont posés. Fichier À PART (et non espace-ebay.css)
+   parce que d'autres lots eBay modifient celui-là en même temps. Hauteurs fixes : rien ne bouge au chargement. */
+.ebc { display: grid; gap: 34px; padding: 8px 16px 32px; max-width: 1100px; margin: 0 auto; min-width: 0; box-sizing: border-box; }
+.ebc-bloc { display: grid; gap: 10px; min-width: 0; }
+.ebc-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.ebc-titre { margin: 0; font: var(--n-t-section, 600 17px/24px system-ui); color: var(--n-v3-encre, var(--n-encre, inherit)); }
+.ebc-carte { background: var(--n-v3-carte, var(--n-carte, transparent)); border: 1px solid var(--n-v3-filet, var(--n-bord, rgb(127 127 127 / .2))); border-radius: 16px; overflow: hidden; min-width: 0; }
+.ebc-ov > * { margin: 0 !important; }
+.ebc-cases, .ebc-face { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+.ebc-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ebc-case { display: grid; gap: 2px; align-content: center; min-height: 76px; padding: 12px 16px; box-sizing: border-box; min-width: 0;
+  border-bottom: 1px solid var(--n-v3-filet, var(--n-trait, rgb(127 127 127 / .16))); }
+.ebc-case:nth-child(odd) { border-right: 1px solid var(--n-v3-filet, var(--n-trait, rgb(127 127 127 / .16))); }
+.ebc-case-v { font: 700 22px/28px var(--n-police, system-ui); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--n-v3-encre, var(--n-encre, inherit)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ebc-case-l { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, var(--n-gris, #6E6E73)); overflow-wrap: anywhere; }
+/* (9 déc.) « au moins » sur sa ligne : le montant n'est jamais coupé */
+.ebc-case-pre { font: 600 12px/16px var(--n-police, system-ui); color: var(--n-v3-gris, var(--n-gris, #6E6E73)); }
+.ebc-case.is-fort .ebc-case-v { font-size: 26px; line-height: 32px; }
+.ebc-ligne { margin: 0; padding: 12px 16px; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, var(--n-gris, #6E6E73)); border-bottom: 1px solid var(--n-v3-filet, var(--n-trait, rgb(127 127 127 / .16))); }
+.ebc-liste { list-style: none; margin: 0; padding: 0; }
+.ebc-rangee { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px; box-sizing: border-box; min-width: 0; }
+.ebc-rangee + .ebc-rangee { border-top: 1px solid var(--n-v3-filet, var(--n-trait, rgb(127 127 127 / .16))); }
+.ebc-textes { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.ebc-nom { font: 400 15px/20px var(--n-police, system-ui); color: var(--n-v3-encre, var(--n-encre, inherit)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ebc-detail { font: 400 12px/17px var(--n-police, system-ui); color: var(--n-v3-gris, var(--n-gris, #6E6E73)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ebc-valeur, .ebc-duo b { font: 600 15px/20px var(--n-police, system-ui); font-variant-numeric: tabular-nums; color: var(--n-v3-encre, var(--n-encre, inherit)); white-space: nowrap; }
+.ebc-duo { display: grid; justify-items: end; gap: 1px; flex: none; }
+.ebc-duo span { font: 400 12px/17px var(--n-police, system-ui); font-variant-numeric: tabular-nums; color: var(--n-v3-gris, var(--n-gris, #6E6E73)); white-space: nowrap; }
+.ebc-vide { margin: 0; padding: 16px; font: 400 14px/20px var(--n-police, system-ui); color: var(--n-v3-gris, var(--n-gris, #6E6E73)); }
+.ebc-os { height: 152px; background: var(--n-squelette, rgb(127 127 127 / .06)); }
+.ebc-plus { padding: 4px 8px 8px; }
+.ebc-export { display: flex; gap: 10px; flex-wrap: wrap; }
+.ebc-export > * { flex: 1 1 140px; }
+.ebc-mois select { min-height: 44px; max-width: 60vw; padding: 0 12px; border-radius: 10px; border: 1px solid var(--n-bord-controle, #8A8A8A);
+  background: var(--n-v3-carte, var(--n-carte, transparent)); color: var(--n-v3-encre, var(--n-encre, inherit)); font: 600 15px/20px var(--n-police, system-ui); }
+.ebc-mois select:focus-visible { outline: 2px solid var(--n-v3-encre, var(--n-encre, currentColor)); outline-offset: 2px; }
+.ebc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (min-width: 900px) {
+  .ebc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; padding: 16px 24px 40px; }
+  .ebc-bloc[data-ebc-bloc="releve"] { grid-column: 1 / -1; }
+  .ebc-cases { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ebc-cases .ebc-case { border-right: 1px solid var(--n-v3-filet, var(--n-trait, rgb(127 127 127 / .16))); }
+  .ebc-cases .ebc-case:last-child { border-right: 0; }
+  .ebc-export > * { flex: 0 0 auto; }
+}
