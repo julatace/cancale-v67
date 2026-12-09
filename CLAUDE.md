@@ -237,7 +237,7 @@ aucun mot de modèle commun écarte la suggestion).
   20 oct.)** : `doublonsAReattribuer` — une vente à poster garde le N°, sinon le N°
   saisi à la main puis le plus ancien ; garage ou vente annulée en jeu ⇒ rien n'est
   deviné ; « pas su » ne change rien ; la liste « nouveaux numéros à écrire sur tes
-  cartons » reste jusqu'à « C'est écrit » ; (c) une paire **republiée** garde le N°
+  cartons » vit dans **Stock** seulement (plus de carte sur Aujourd'hui, 8 déc.) et reste jusqu'à « C'est écrit » ; (c) une paire **republiée** garde le N°
   de l'ancienne (`src/repriseNumero.js`, par identité).
 - **Deux paires présentes sous le même numéro** est le seul risque irréversible :
   c'est le seul endroit où le **rouge** est justifié.
@@ -479,6 +479,8 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **9 déc. · Vendeur eBay seul** : sans Vinted ni extension, plus rien ne suppose Vinted (Aujourd'hui, Argent, Stats, Stock, Messages, Litiges, Menu, Achats) ; banc `ebay-seul`. `2026-12-09-ebay-seul.md`. Geste : aucun.
+- **9 déc. · Design v4 appliqué** (« Parfait applique à toute l'app ») : sombre #0B0B0D, un bouton blanc de 54, gouttière 22 ; pièces `src/natif/v4.jsx` (graphiques à toucher, glisser pour agir, `titreTaille`, `CompteV4`), « +18 % vs nov. au 9 » (`src/comparaisonMemePoint.js`), base de démo `DEMO=1` · `2026-12-09-design-v4.md` · geste : aucun (PR pas fusionnée, feu vert du coordinateur).
+- **9 déc. · eBay › Réglages de vente** : retours en un toucher (N annonces dit et confirmé), exigences acheteurs d'eBay (pas su ⇒ rien), enchère au plancher (départ ET réserve, fin à son heure) ; envoi international d'eBay absent pour eBay.fr. `2026-12-09-ebay-reglages-vente.md`. Geste : aucun.
 - **9 déc. · « Photo du colis » : 1 ou 2 photos datées rangées avec CETTE vente (par identité), facultatif** (balayage de la ligne + fiche près d'« Imprimer » ; privé, `app_data` RLS ; `photosPreuveDe` pour les litiges). `2026-12-09-photo-preuve.md`. Geste : aucun.
 - **9 déc. · Filigrane v2 : la marque de SES photos tient recadrage, carré, ¼ de tour, miroir, WebP ; eBay lu par la marque, ext. 5.587.0** (banc : 66,7 % → 96,7 % ; 0 faux positif ; deux marques mêlées ⇒ pas su ; v1 lue) · `2026-12-09-filigrane-v2.md` · geste : installer 5.587.0.
 - **9 déc. · Atelier de mise en vente (le « + »)** : appareil natif (aucun voyant), bande « comme Vinted », marquage n sur N, « Enregistrer dans la galerie », vrac trié en paquets (rien avant Valider), IA de Chrome sur ordinateur seulement, « Annonce reconnue ». `2026-12-09-atelier.md`. Geste : aucun.
@@ -486,8 +488,6 @@ sans la fonction.
 - **9 déc. · Résumé du soir : 20 h (Paris), « Demain : 3 colis, 2 retraits »** (une notification, seulement s'il y a du neuf ; tout compté ; « pas su » ⇒ rien ; Paramètres → Notifications · Éteint). `2026-12-09-resume-soir-20h.md`. Geste : aucun.
 - **9 déc. · Colissimo déposé encore « à déposer » : n° relu dans l’e-mail de SON bordereau, ext. 5.584.0** (règle unique `suiviBordereauDuTexte`, ID13 compris ; passe du matin même transporteur rangé ; 1 vente sort) · `historique-colis-retraits.md` (9 déc.) · geste : installer 5.584.0.
 - **8 déc. soir · Passation : design = maquette v3 contenu compris, ancien gris bleuté interdit, rien ne bouge au chargement, feuille « Nouveau » refusée, ordre de fusion** · `2026-12-08-passation-soir.md` · geste : trancher la photo du compte dans la barre.
-- **8 déc. · 403 des favoris et ventes/achats figés depuis le 23 nov. : causes mesurées, ext. 5.583.0** (403 `inquiries` = jeton gardé par le fond passé avant celui de la page ⇒ jeton de la page d'abord, XHR, corps de Vintex ; « Mes commandes » rejouée sur www (404) ⇒ api.vinted.fr, « Toutes » d'abord ; pause = petite note ; table `audit-table-vintex`) · `2026-12-08-requetes-vintex.md` · geste : installer 5.583.0.
-- **8 déc. · Ext. 5.583 : l'écran qui bloque part à la fin** (pouls 20 s/60 s, nettoyage au démarrage), message dans n'importe quelle conversation par la chaîne de Vintex (relu avant « envoyé »), 429/403 d'un favori remis en file, reste + heure de fin ; **Commandes : UNE règle** (`src/commandeEtat.js` → extension + `api/_lib`, `recopie-commande-etat.cjs`, 12 états, jamais en arrière, gestes par l'état) · `historique-favoris-messages.md` · geste : installer 5.583.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

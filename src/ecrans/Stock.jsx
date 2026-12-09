@@ -603,7 +603,12 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const barreSC = aa && aa.su ? <div className="n-fsc-colle sm-fsc" data-fsc-haut="" data-stock-fsc-sites={sitesSC.join(',') || 'tous'} data-stock-fsc-comptes={comptesSC.join(',') || 'tous'}>
     <BarreSitesComptes ecran="stock" total={enLigneSC.length} sites={optionsSitesSC} choixSites={sitesSC} onSites={poserSitesSC}
       comptes={optionsComptesSC.map((c) => ({ cle: c.cle, libelle: c.libelle, site: c.site, n: c.n }))} choixComptes={comptesSC} onComptes={poserComptesSC}/>
-  </div> : null;
+  </div>
+    // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant la lecture des annonces, la MÊME rangée (Toutes · Comptes) tient
+    // sa place : elle arrivait après la recherche et poussait tout l'écran de 50 px.
+    : <div className="n-fsc-colle sm-fsc" data-fsc-haut="" data-stock-fsc-sites="" aria-busy="true">
+      <BarreSitesComptes ecran="stock" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>
+    </div>;
   // Les articles montrés : les annonces actuelles (avec un N°), puis les paires
   // RANGÉES qui ne le sont plus (vendues, plus en ligne, gardées, pas su).
   const fiches = [];

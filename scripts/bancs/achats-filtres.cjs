@@ -105,7 +105,7 @@ async function principal() {
       const tel = Number(fen) < 600;
       const ou = String(fen);
       const o = await P.ouvrir(nav, { W: Number(fen), sombre: true, b: base(), url: '/?tab=journee', api: B.apiVolume });
-      await o.pg.evaluate(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_filtre_plateformes'); localStorage.removeItem('vrm_achats_vue'); } catch (_) {} });
+      await o.pg.evaluate(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_filtre_plateformes'); localStorage.removeItem('vrm_achats_vue'); localStorage.removeItem('vrm_achats_vue_tel'); } catch (_) {} });
       try {
         await aller(o);
         // ── C1 ──

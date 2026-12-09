@@ -29,7 +29,9 @@
     // l'app pose la sienne (src/App.jsx, `t.haut`). `data-vrm-boot` : le fond du document est ce bleu tant que
     // l'écran de démarrage est là (retiré par src/demarrage.js) — rien de blanc entre deux chargements.
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', d ? BOOT_NUIT : BOOT_CLAIR);
+    // (8 déc., onglets v3) au téléphone, la page de la v3 (v4 : #0B0B0D / #F2F2F4, src/natif/v3.css) : la barre d'état ne change pas de teinte au montage
+    var tel = false; try { tel = !!(window.matchMedia && window.matchMedia('(max-width: 759px)').matches); } catch (e) {}
+    if (m) m.setAttribute('content', tel ? (d ? '#0B0B0D' : '#F2F2F4') : (d ? BOOT_NUIT : BOOT_CLAIR));
     document.documentElement.setAttribute('data-vrm-boot', '');
     // (24 nov., style-graphite) le STYLE choisi sur cet appareil (`vrm_style`, src/natif/styleChoix.js : même clé, même liste)
     var st = lire('vrm_style');

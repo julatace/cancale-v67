@@ -1,3 +1,4 @@
+const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 // Banc : LA FEUILLE « REPUBLIER À LA MAIN » REFAITE (23 nov.).
 // Julien, trois captures iPhone : « ça doit être beaucoup mieux, plus pratique » ; puis « trop de texte, pas assez de beaux
 // boutons ». Données INVENTÉES (dépôt public). 390 px tactile (partage de fichiers simulé) et 1512 px, clair et sombre.
@@ -152,7 +153,7 @@ const ouvrir = async (pg, id) => {
   await pg.waitForTimeout(400);
   if (await pg.$(g)) {
     // Téléphone : le « ⋯ » de la rangée, puis « Republier à la main ».
-    await clic(pg, g);
+    await decouvrirGestes(pg, g); await clic(pg, g);
     const r = pg.locator('button.n-rangee-corps', { hasText: 'Republier à la main' }).first();
     await r.waitFor({ timeout: 8000 }).catch(() => {});
     touchers++; await r.click({ timeout: 5000 }).catch(() => {});

@@ -154,5 +154,11 @@ export default {
   "vn.o.stockN": "Wo sind diese Artikel im Lager",
   "vn.o.bordsFaits": {"one": "{n} Etikett bereits erledigt", "other": "{n} Etiketten bereits erledigt"},
   "vn.o.voir": "Anzeigen",
-  "vn.o.masquer": "Ausblenden"
+  "vn.o.masquer": "Ausblenden",
+  // (8 déc., ventes-moins-texte) les raccourcis du téléphone ; « à vérifier » dit une fois (le point sur la rangée)
+  "vn.acces.court": "Zu klären",
+  "vt.sansCourt": {"one": "{n} ohne Etikett", "other": "{n} ohne Etikett"},
+  "vn.aVerifier.point": "Frist zu prüfen",
+  "vn.aVerifier.n": {"one": "{n} zu prüfen", "other": "{n} zu prüfen"},
+  "vn.aVerifier.pourquoi": "Der Punkt: Frist nicht gelesen. VRM schätzt sie auf Verkauf + 7 Tage, und dieser Tag ist vorbei. Keine Verspätung: prüfe das echte Datum auf der Seite.",
 };
