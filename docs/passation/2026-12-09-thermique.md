@@ -59,7 +59,20 @@ Direction v4 : aucune couleur neuve, aucun bouton plein ajouté (touches `vrm-im
 `Bouton` secondaire), cibles ≥ 44 px, une phrase visible par bloc. « Quoi de neuf » : `thermique-imprimante`.
 
 ## Preuves
-(à compléter ci-dessous par les résultats)
+- `node scripts/audit-thermique-imprimante.cjs` : 28 verts / 0 ; `--prouve` : 10/10 mutations rougissent ;
+  sur un arbre `git archive origin/main` : 4 verts / 24 rouges.
+- `node scripts/bancs/thermique-imprimante.cjs` (sans dist, code réel extrait) : 91 verts / 0 ; mutations
+  `dpiFige` `moduleFige` `sansDhl` `pastilleFigee` `regleCourte` `sansBords` `pngGris` : toutes rouges (2 à 25) ;
+  sur origin/main : 1 vert / 51 rouges. Pages test rendues et regardées pour les 8 papiers (10×15, 10×10, ql62, DHL…).
+- `scripts/bancs/imprimante.cjs` étendu (sur dist, 1512 et 390 px) : tous les contrôles du lot verts (papiers,
+  203 d'avant, 300 écrit, carte repliée, page test prête « 10 cm », question, « Non » ouvre la carte, 3 réglages ×
+  3 systèmes, ≤ 8 mots, cibles 44 px, aucun débordement). Captures regardées (`regler-390/1512`,
+  `impression-*-thermique-regler`). ⚠️ 5 rouges **antérieurs** au lot : le faux serveur du banc attend encore
+  `data->>pdfB64=not.is.null` et `like.email_bord_*` alors que l'app lit `meta->>_pdf=eq.true` et `prefixeLike`
+  (224c968f7) ⇒ « aperçus » vides ; banc hors CI, à porter dans un lot à part. `window.print` neutralisé dans le
+  banc (le Chromium en émulation téléphone plantait sur l'impression seule de la visionneuse).
+- CI de la PR #1883 : seul rouge « Vitesse d'ouverture » (déjà rouge sur main) ; `audit-safari` avait relevé un
+  `navigator.share` sans test au moment du geste, corrigé.
 
 ## Non fait / à savoir
 - Non mesuré sur une vraie imprimante (aucune ici) : la page test est faite pour que Julien (ou un utilisateur) le fasse.

@@ -107,6 +107,9 @@ async function rendre(nav, { largeur, pdfs, pdfjs, panne = false, vide = false, 
   await pg.addInitScript((s) => {
     try { localStorage.setItem('vrm_session', JSON.stringify(s)); } catch (_) {}
     try { localStorage.setItem('vrm_imprimante', JSON.stringify('normale')); } catch (_) {}
+    // (9 déc.) La page test lance l'impression seule (visionneuse `auto`) : sans imprimante, le Chromium du banc en
+    // émulation téléphone plante sur print() (mesuré, 390 px, deux fois) — neutralisée comme dans les autres bancs d'impression.
+    try { window.print = () => {}; } catch (_) {}
     // (11 nov.) Le Chromium du banc parle anglais : depuis la traduction, l'app le suivrait. Le banc juge le français.
     try { localStorage.setItem('vrm_langue', JSON.stringify('fr')); } catch (_) {}
   }, SESSION);
