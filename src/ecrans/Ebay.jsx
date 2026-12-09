@@ -26,7 +26,7 @@ import { achatDuNumeroLu, modifierCle, AUTH, Bouton, BoutonBordereau, C, ChipsMo
 
 // ⟦← App.jsx #1⟧
 import { PhotosAnnonceEbay } from '../ebay/PhotosAnnonce.jsx';
-const VideoAnnonceEbay = React.lazy(() => import('../ebay/VideoAnnonce.jsx'));   // (9 déc., lot ebay-retour-video) sa vidéo dans l'annonce (API Media), à la demande
+const VideoAnnonceEbay = lazySur(() => import('../ebay/VideoAnnonce.jsx'));   // (9 déc., lot ebay-retour-video) sa vidéo dans l'annonce (API Media), à la demande
 import { PHOTOS_AJOUT_MAX, PHOTOS_EBAY_MAX, estPhotoAjoutee, placesPhotos, deplacerPhoto, avecPhotosAjoutees, photoEnJpegBase64 } from '../photosEbayAjout.js';
 // ⟦← App.jsx #2⟧
 import {etatSourceMemoire} from '../suiviComptes.js';
