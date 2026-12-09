@@ -22253,7 +22253,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const cle = String(e.key);
         // (21 nov.) L'achat de CETTE vente (Relier, prix d'achat) — les règles de son site (`achatAutreSiteDe`) ; la marque pour la ligne.
         const annonceA = e.__autre === 'eb' ? (((x.ordre && x.ordre.lineItems) || [])[0] || {}).legacyItemId : e.__autre === 'lbc' ? (x.itemId || null) : null;
-        return rangeeEnvoyer({ cle, site, autreSite: true, aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
+        // (9 déc., lot photo-preuve) l'identité de SA vente pour la « Photo du colis » : id Vestiaire, n° de transaction Leboncoin, n° de commande eBay.
+        const preuveA = e.__autre === 'vc' ? (v.id != null ? String(v.id) : '') : e.__autre === 'lbc' ? (x.txId != null ? String(x.txId) : '') : e.__autre === 'eb' ? (x.orderId != null ? String(x.orderId) : '') : '';
+        return rangeeEnvoyer({ cle, site, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: true, aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
           marque: extractBrand(String(titre || '')) || '', achat: achatAutreSiteDe({ site, ordre: e.__autre === 'eb' ? (x.ordre || null) : null, num, annonce: annonceA, titre }),
           t: [v.date, v.soldAt, v.dateVente, x.date, x.creationDate, x.ordre && x.ordre.creationDate, o.date, o.createdAt], compte: e.__autre === 'eb' ? (x.pseudo || x.compte || '') : '',
           // (5 déc.) l'identité du compte (filtre Comptes) : celle de SA lecture, la même que la liste « Toutes » (`identiteCompteVente`).
@@ -22292,7 +22294,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let quand = ''; try { quand = dv && Number.isFinite(dv.getTime()) ? dv.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) + ' · ' + dv.toLocaleTimeString(localeCourante(), { hour: 'numeric', minute: '2-digit' }) : ''; } catch (_) { quand = ''; }
       // (5 déc.) l'identité du compte (filtre Comptes) : `vinted:{uid}` — celui de la vente, sinon le compte NOMMÉ par le bordereau s'il est un des siens.
       const accCle = acc && acc.vinted_user_id != null ? acc : (b && b.account ? (accounts || []).find((a) => a && a.vinted_user_id != null && (accNameOf(a) === b.account || a.login === b.account)) : null);
-      return rangeeEnvoyer({ cle, site: 'vinted', tx: e.txn || '', compte: acc ? accNameOf(acc) : ((b && b.account) || ''), compteCle: accCle ? 'vinted:' + String(accCle.vinted_user_id) : '', acheteur: pseudoAcheteur(o),
+      return rangeeEnvoyer({ cle, site: 'vinted', tx: e.txn || '', preuve: o && o.transaction_id != null ? { site: 'vinted', tx: String(o.transaction_id) } : null, compte: acc ? accNameOf(acc) : ((b && b.account) || ''), compteCle: accCle ? 'vinted:' + String(accCle.vinted_user_id) : '', acheteur: pseudoAcheteur(o),
         num, numDouble: !!(num && conflitsNum.some((x) => cleNum(x.numero) === cleNum(num))), titre, photo,
         taille: o && (typeof o.size_title === 'string' ? o.size_title : (typeof o.size === 'string' ? o.size : '')),
         achat: o ? achatNatifDe(o) : null, marque: (o && (o.brand_title || o.brand)) || extractBrand(String(titre || '')) || '',
@@ -22454,7 +22456,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const so = sousDe ? sousDe(x) : { t: '', ambre: false };
     const su = (x.b && x.b.suivi) || (x.v && x.v.suivi) || x.suiviEbay || '';
     const prix = x.site === 'vinted' && o && o.price ? montant(o.price, { etrangere: 'ecarter' }) : x.site === 'ebay' ? prixVenteEbay(x.ordre) : '';
-    return rangeeRoute({ cle, site: x.site, tx, compte: o && o._acc ? accNameOf(o._acc) : (x.site === 'ebay' && x.ordre ? (x.ordre._pseudo || '') : ''),
+    const preuveR = x.site === 'vinted' ? tx : x.site === 'vestiaire' && x.v && x.v.id != null ? String(x.v.id) : x.site === 'ebay' && x.ordre && x.ordre.orderId != null ? String(x.ordre.orderId) : '';
+    return rangeeRoute({ cle, site: x.site, tx, preuve: preuveR ? { site: x.site, tx: preuveR } : null, compte: o && o._acc ? accNameOf(o._acc) : (x.site === 'ebay' && x.ordre ? (x.ordre._pseudo || '') : ''),
       compteCle: o && o._acc && o._acc.vinted_user_id != null ? 'vinted:' + String(o._acc.vinted_user_id) : (x.site === 'ebay' && x.ordre && identiteCompteVente('ebay', x.ordre) ? 'ebay:' + identiteCompteVente('ebay', x.ordre) : ''),   // (5 déc.) filtre Comptes achat: x.site === 'vinted' ? (o ? achatNatifDe(o) : null) : achatAutreSiteDe({ site: x.site, ordre: x.ordre || null, num: x.num || '', annonce: x.lo ? (x.lo.itemId || null) : x.ordre ? ((((x.ordre.lineItems || [])[0]) || {}).legacyItemId || null) : null, titre: x.titre || '' }),
       ...(x.site === 'ebay' ? { detail: detailEbayNatif(x.ordre) } : {}),
       annonce: x.site === 'vinted' ? (o ? annonceVenteDe(o) : (x.num ? 'reliee' : 'attente')) : '',   // (2 déc.) l'annonce reliée seule, ou en attente

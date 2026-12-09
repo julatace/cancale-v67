@@ -32,6 +32,11 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (9 déc., ebay-europe) Vendre sur eBay.de/.it/.es (même prix, euros), soldes au plancher, authenticité garantie lue chez eBay.
   { id: 'ebay-europe', date: '2026-12-09', titre: 'eBay : vendre en Europe, soldes, authenticité', phrase: 'Allemagne, Italie, Espagne au même prix ; soldes jamais sous ton plancher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-reglages-vente) Julien : « fais tout » — retours en un toucher, exigences acheteurs, enchères au plancher.
+  { id: 'ebay-reglages-vente', date: '2026-12-09', titre: 'eBay : retours, acheteurs à risque, enchères', phrase: 'Réglés d’un toucher ; une enchère jamais sous ton plancher.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., photo-preuve) « Photo du colis » : 1 ou 2 photos datées, rangées avec la vente, pour un litige.
+  { id: 'photo-preuve-colis', date: '2026-12-09', titre: 'Photo du colis, preuve en cas de litige', phrase: 'La paire dans son carton, datée, rangée avec sa vente.', titreArt: 'Photo du colis, preuve en cas de litige', phraseArt: 'L’article dans son carton, daté, rangé avec sa vente.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'filigrane-v2', date: '2026-12-09', titre: 'Tes photos reconnues même recadrées ou tournées', phrase: 'La marque invisible tient aussi sur eBay, carré, miroir, recompression.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (9 déc., atelier-vente) Le « + » : photos comme Vinted, appareil natif, tri en paquets, marquage, « Annonce reconnue ».
   { id: 'atelier-vente', date: '2026-12-09', titre: 'Nouvel atelier : photos, marque, galerie', phrase: 'Cent photos triées en articles ; VRM reconnaît l’annonce postée.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., ext. 5.586 avatarsites) Julien : « la photo de profil de chaque compte partout ».
