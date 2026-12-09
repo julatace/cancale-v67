@@ -123,7 +123,8 @@ const capteEl = async (pg, sel, nom) => { if (SHOT) { const el = await pg.$(sel)
   let b;
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    for (const [vp, sombre, traducteur] of [[{ width: 390, height: 844 }, false, false], [{ width: 1512, height: 950 }, true, true], [{ width: 390, height: 844 }, true, true], [{ width: 1512, height: 950 }, false, false]]) {
+    const VUES = [[{ width: 390, height: 844 }, false, false], [{ width: 1512, height: 950 }, true, true], [{ width: 390, height: 844 }, true, true], [{ width: 1512, height: 950 }, false, false]];
+    for (const [vp, sombre, traducteur] of VUES.filter((_, i) => !process.env.BANC_VUES || process.env.BANC_VUES.split(',').includes(String(i)))) {
       const tag = vp.width + (sombre ? '-sombre' : '-clair');
       console.log(`── ${tag}${traducteur ? ' · traducteur' : ' · sans traducteur'}`);
       envois = [];
@@ -215,9 +216,9 @@ const capteEl = async (pg, sel, nom) => { if (SHOT) { const el = await pg.$(sel)
         await pg.waitForTimeout(1500);
         const toutes = pg.getByText('Toutes', { exact: true }).last(); if (await toutes.count()) { await toutes.click(); await pg.waitForTimeout(1200); }
         await capture(pg, 'ventes-' + tag);
-        await pg.waitForSelector(`[data-ebay-vente="${ORDRE.orderId}"]`, { timeout: 15000 });
-        const ligne = `[data-ebay-vente="${ORDRE.orderId}"]`;
-        if (!(await pg.$(ligne + ' [data-ag-parcours]'))) { const t = await pg.$(ligne + ' button, ' + ligne + ' [role=button]'); if (t) await t.click(); await pg.waitForTimeout(800); }
+        // La commande s'ouvre d'un toucher sur sa ligne (le tableau des ventes, toutes plateformes) : son détail porte le parcours.
+        await pg.getByText('Nike Dunk Low Panda 42 essai').first().click({ timeout: 15000 }); await pg.waitForTimeout(1500);
+        await capture(pg, 'fiche-' + tag);
         await pg.waitForSelector('[data-ag-parcours]', { timeout: 8000 });
         const et = await pg.$$eval('[data-ag-etape]', (l) => l.map((x) => x.getAttribute('data-ag-etape') + ':' + x.getAttribute('data-ag-etape-etat')));
         dit(et.join(',') === 'vendue:fait,envoyee:fait,verifiee:encours,acheteur:attente', 'le parcours LU : vendue → envoyée → vérification en cours → acheteur à venir', et.join(','));
