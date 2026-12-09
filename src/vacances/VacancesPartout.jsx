@@ -159,6 +159,7 @@ export default function VacancesPartout({ comptes = [] }) {
     const cmd = {};
     for (const uid of sejour.sites.vinted) {
       if (retourVinted(sejour.parti.avant.vinted[uid]) !== 'rouvrir') continue;
+      if (L.vinted && L.vinted[uid] === false) continue;   // LU déjà ouvert : rien à envoyer
       if (!agirMaintenant('vinted', uid, 'vacances', 'file').ok) continue;
       const r = await envoyerGeste({ site: 'vinted', compte: uid, geste: 'vacances', distGeste: 'vacances', args: { vacances: false }, confirme: true });
       if (r && r.ok && r.id) cmd[uid] = String(r.id);

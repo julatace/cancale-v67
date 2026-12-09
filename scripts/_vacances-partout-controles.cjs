@@ -206,4 +206,4 @@ const MUT_EBAY = {
   delai_court: (s) => s.replace('const delai = DELAIS_EBAY.find((d) => d >= jours);', 'const delai = DELAIS_EBAY[0];'),
 };
 
-module.exports = { controlesPartout, MUT_PARTOUT, MUT_EBAY };
+module.exports = { controlesPartout, MUT_PARTOUT, MUT_EBAY, fauxEbay, fausseBase };
