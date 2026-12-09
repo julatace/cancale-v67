@@ -1,0 +1,427 @@
+// ══════════════════════════════════════════════════════════════════════════════
+//  « OÙ VENDRE » ET « PUBLICATION » — LA FIN DE L'ATELIER (9 déc., lot atelier-publier ; maquettes A9, A10, A11, O3, O4)
+//  Julien : « Ok pour publier sur les 3 sites d'un seul bouton depuis l'atelier, mais ça doit bien être fait. »
+// ══════════════════════════════════════════════════════════════════════════════
+//  · OÙ VENDRE : le N° (la plaque), le prix et le prix mini (la garde du prix, src/gardePrix.js, à la main : un prix sous le
+//    plancher se CONFIRME au chiffre), puis chaque compte (photo + pseudo, `CompteV4`) avec son interrupteur — un compte par site.
+//    Un compte que l'extension ne peut pas servir (porte `peutAgir`, geste `publierfile`) est éteint, la raison et le geste dits.
+//    UN bouton blanc : « Publier sur N sites ».
+//  · LES CHEMINS EXISTANTS SEULEMENT : Vinted, Leboncoin, Vestiaire ⇒ la file par site `vrm_aussi_file` (l'extension la lance
+//    quand CE compte est ouvert dans un onglet : dépôt par l'interface pour Vinted, « Publier aussi » pour les deux autres) ;
+//    eBay ⇒ son API (brouillon `VRM-{N°}`, frais annoncés par eBay — des frais > 0 attendent SON toucher —, `programmer`).
+//    Aucune requête nouvelle de VRM vers Vinted.
+//  · PUBLICATION : site par site, En file → En cours → « En ligne » seulement VU (src/atelier/publier.js `vusEnLigne`) ; un
+//    blocage dit SON geste (« Catégorie à choisir · Choisir ») ; « Terminer plus tard » ferme, tout reste (la fiche garde
+//    `atelierPub`, la file garde ses tâches) et se reprend depuis l'article (« En attente »).
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import { Glyphe } from '../natif/icones.jsx';
+import { CompteV4, poserLecteurAvatars, avatarsDepuisProfils } from '../natif/CompteV4.jsx';
+import { useFaitsAgir, agirMaintenant } from '../agir/porte.js';
+import { cleCourte } from '../agir/court.js';
+import { gardeCentimes, gardePlancher, gardePrixRegle } from '../gardePrix.js';
+import { manquesDepot, ETATS_DEPOT, COLIS_DEPOT } from '../depot/regles.js';
+import { ecritureMini } from '../publier/avantPublier.js';
+import { feuilleAussi } from '../publier/aussi.js';
+import { faEntree, faCle } from '../enAttente/fileAussi.js';
+import { lireFileAussi, mettreEnFileAussi } from '../enAttente/fileAussiApp.js';
+import { emplacementDe } from '../paireASortir.js';
+import { SITES_PUB, CLE_SITES_ATV, lignesComptes, choixParDefaut, basculer, memoDuChoix, centimes, etatSite, compteEnLigne, reconnuePartout, demandesFile, vusEnLigne } from './publier.js';
+
+const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
+const OUVRIR = { vinted: 'https://www.vinted.fr/', leboncoin: 'https://www.leboncoin.fr/', vestiaire: 'https://fr.vestiairecollective.com/' };
+const COULEURS = ['Noir', 'Blanc', 'Gris', 'Beige', 'Marron', 'Bleu', 'Rouge', 'Vert', 'Jaune', 'Rose', 'Multicolore'];
+const CHAMPS_TEXTE = ['categorie', 'marque', 'taille', 'titre', 'description'];
+const lireLocal = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
+const ecrireLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+const eur = (c) => (Number.isInteger(c) ? (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €' : '—');
+const nomChamp = (k) => (['categorie', 'colis', 'couleurs', 'etat', 'marque', 'taille', 'titre', 'description', 'photos', 'prix', 'catalog_id', 'size', 'condition', 'color', 'brand', 'univers', 'type', 'couleur', 'pointure'].includes(k) ? tr('atvp.champ.' + k) : tr('atvp.champ.autre'));
+const photosComptees = (n) => Array.from({ length: Math.max(0, Math.min(20, n)) }, (_, i) => 'data:image/jpeg;base64,AAAA' + 'A'.repeat(i));
+
+// La lecture des photos de profil (une fois par session, projetée) : seulement si personne ne l'a posée.
+let lecteurPose = false;
+function poserLecteur(M) {
+  if (lecteurPose || !M || !M.SUPABASE_URL || typeof M.sbAuth !== 'function') return;
+  lecteurPose = true;
+  poserLecteurAvatars(async () => {
+    try { const r = await fetch(`${M.SUPABASE_URL}/rest/v1/app_data?id=like.harvest_*_profile&select=id,th:data->payload->user->photo->thumbnails`, { headers: M.sbAuth() }); if (!r.ok) return null; const l = await r.json(); return Array.isArray(l) ? avatarsDepuisProfils(l) : null; } catch (_) { return null; }
+  });
+}
+
+// Les comptes par site : Vinted (les comptes lus), Leboncoin / Vestiaire (ceux que l'extension a vus dans ses onglets : la
+// porte connaît leurs noms), eBay (le registre). `null` pour un site = pas su (rien d'allumé d'office).
+async function lireComptes(M, faits) {
+  if (M && typeof M.comptesPublier === 'function') return M.comptesPublier();   // le banc (base inventée)
+  const out = { vinted: null, leboncoin: [], vestiaire: [], ebay: null };
+  try { const { lireComptesVintedEA } = await import('../enAttente/sites.js'); const l = await lireComptesVintedEA(M); out.vinted = Array.isArray(l) ? l.map((c) => ({ uid: String(c.uid), login: c.nom || '' })) : null; } catch (_) { out.vinted = null; }
+  for (const site of ['leboncoin', 'vestiaire']) {
+    const noms = (faits && faits.noms && faits.noms[site]) || {};
+    const ids = new Set(Object.keys(noms));
+    for (const p of Array.isArray(faits && faits.presences) ? faits.presences : []) for (const c of (p && p.comptes) || []) if (c && c.site === site && c.id) ids.add(String(c.id).replace(/^(lbc-account|vc):/i, ''));
+    out[site] = [...ids].map((id) => ({ uid: id, login: noms[id] || '' }));
+  }
+  try { const l = typeof M.lireComptesEbay === 'function' ? await M.lireComptesEbay() : null; out.ebay = Array.isArray(l) ? l.map((c) => ({ uid: c.ref, login: c.pseudo || 'eBay' })) : null; } catch (_) { out.ebay = null; }
+  return out;
+}
+// Ce qui est VU en ligne : SES annonces Leboncoin / Vestiaire / eBay lues, et la dernière lecture « en ligne » du dressing Vinted.
+async function lireVus(M, uidVinted) {
+  if (M && typeof M.vusPublier === 'function') return M.vusPublier();   // le banc
+  let sites = null; try { sites = await (await import('../enAttente/sites.js')).lireSitesArticle(M); } catch (_) { sites = null; }
+  let vinted = null;
+  if (/^\d{1,20}$/.test(String(uidVinted || '')) && M.SUPABASE_URL) {
+    try { const r = await fetch(`${M.SUPABASE_URL}/rest/v1/app_data?id=eq.harvest_${uidVinted}_enligne&select=ids:data->ids`, { headers: M.sbAuth(), cache: 'no-store' });
+      if (r.ok) { const l = await r.json(); vinted = Array.isArray(l) ? new Set(((l[0] && l[0].ids) || []).map(String)) : null; } } catch (_) { vinted = null; }
+  }
+  return { vinted, numerosVinted: (M.load && M.load('vinted_annonce_numeros', {})) || {}, leboncoin: sites && sites.leboncoin ? sites.leboncoin.ids : null, vestiaire: sites && sites.vestiaire ? sites.vestiaire.ids : null, ebay: sites ? sites.ebay : null };
+}
+
+function Rond({ etat }) {
+  if (etat === 'enligne') return <span className="atvp-rond is-ok" aria-hidden="true"><Glyphe nom="check" taille={14}/></span>;
+  if (etat === 'cours') return <span className="atvp-rond is-cours" aria-hidden="true"/>;
+  return <span className="atvp-rond is-attente" aria-hidden="true"/>;
+}
+
+export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPhotos: nPhotosConnu = 0, ordinateur = false, vue, onVue, onFermer, onGalerie = null, ui }) {
+  const { Tete, Pilule } = ui;
+  const [A, setA] = React.useState(() => (M0 && M0.banc ? {} : null));
+  React.useEffect(() => { if (A) return undefined; let vivant = true; import('../App.jsx').then((m) => { if (vivant) setA(m); }, () => { if (vivant) setA({}); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const M = React.useMemo(() => ({ ...(A || {}), ...(M0 || {}) }), [A, M0]);
+  const cle = M.cleNum || ((v) => String(v == null ? '' : v).trim().toUpperCase());
+  const [tic, setTic] = React.useState(0);
+  const maj = () => setTic((n) => n + 1);
+  const fiche = ((M.load && M.load('vrm_fiches_neuves', {})) || {})[ficheId] || null;
+  const pub = (fiche && fiche.atelierPub) || {};
+  const faits = useFaitsAgir();
+  const [comptes, setComptes] = React.useState(undefined);
+  const [choix, setChoix] = React.useState(null);
+  const [prix, setPrix] = React.useState(() => (fiche && fiche.prix != null ? String(fiche.prix).replace('.', ',') : ''));
+  const [mini, setMini] = React.useState(() => (fiche && fiche.min ? String(fiche.min).replace('.', ',') : ''));
+  const [confirmeC, setConfirmeC] = React.useState(null);
+  const [dit, setDit] = React.useState('');
+  const [envoi, setEnvoi] = React.useState(false);
+  const [taches, setTaches] = React.useState(undefined);
+  const [vus, setVus] = React.useState({});
+  const [ebay, setEbay] = React.useState(() => { const e = pub.ebay || null; return e && e.etat === 'cours' ? { ...e, etat: 'incertain' } : e; });   // une coupure pendant l'envoi : « Vérifier » (le même envoi, jamais deux)
+  const [choisir, setChoisir] = React.useState(null);      // { site, champ, questions? }
+  const [ebayCats, setEbayCats] = React.useState(undefined);
+
+  React.useEffect(() => { poserLecteur(M); }, [M]);
+  React.useEffect(() => { if (!A) return undefined; let vivant = true; lireComptes(M, faits).then((c) => { if (vivant) setComptes(c); }, () => { if (vivant) setComptes(null); }); return () => { vivant = false; }; }, [A, faits && faits.noms]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lignes = React.useMemo(() => lignesComptes(comptes || {}), [comptes]);
+  const verdict = (site, uid) => (site === 'ebay' ? agirMaintenant('ebay', uid, 'publier') : agirMaintenant(site, uid, 'publierfile', ''));
+  React.useEffect(() => {
+    if (choix || comptes === undefined) return;
+    const deja = pub.sites && typeof pub.sites === 'object' ? Object.fromEntries(Object.entries(pub.sites).map(([s, x]) => [s, x && x.compte])) : null;
+    setChoix(deja || choixParDefaut(lignes, lireLocal(CLE_SITES_ATV), (s, u) => verdict(s, u).ok));
+  }, [comptes]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // La file (relue toutes les 6 s pendant la publication) et ce qui est vu en ligne (toutes les 20 s).
+  const relireFile = React.useCallback(() => lireFileAussi(M).then((t) => setTaches(t === null ? null : t || {})), [M]);
+  React.useEffect(() => { if (!A) return undefined; relireFile(); if (vue !== 'publication') return undefined; const i = setInterval(relireFile, 6000);
+    const e = (ev) => { const x = ev && ev.detail; if (x && x.quoi === 'aussifile') relireFile(); }; window.addEventListener('vrm:ext', e);
+    return () => { clearInterval(i); window.removeEventListener('vrm:ext', e); }; }, [A, vue, relireFile]);
+  const tacheDe = (site) => (taches && fiche ? taches[faCle(site, fiche.numero, cle)] || null : null);
+  const uidVinted = (choix && choix.vinted) || '';
+  React.useEffect(() => { if (!A || vue !== 'publication') return undefined; let vivant = true;
+    const lire = () => lireVus(M, uidVinted).then((x) => { if (vivant) setVus(x || {}); }, () => {});
+    // Relue toutes les 20 s, et quand l'extension dit qu'une tâche a bougé (l'annonce vient peut-être d'être lue).
+    const e = (ev) => { const x = ev && ev.detail; if (x && (x.quoi === 'aussifile' || x.quoi === 'enligne')) lire(); };
+    lire(); const i = setInterval(lire, 20000); window.addEventListener('vrm:ext', e);
+    return () => { vivant = false; clearInterval(i); window.removeEventListener('vrm:ext', e); }; }, [A, vue, uidVinted]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Une tâche Leboncoin / Vestiaire « faite » avec l'identifiant rendu : la fiche est RELIÉE à cette annonce (identité, §5).
+  React.useEffect(() => {
+    if (!fiche || !taches) return;
+    for (const site of ['leboncoin', 'vestiaire']) {
+      const t = tacheDe(site);
+      if (!t || t.etat !== 'fait' || !/^[\w-]{1,40}$/.test(String(t.id || ''))) continue;
+      const relie = site === 'leboncoin' ? !!(fiche.lienLbc && fiche.lienLbc.adId) : !!(fiche.lienVc && fiche.lienVc.productId);
+      if (relie) continue;
+      const fn = site === 'leboncoin' ? 'relierLbcFiche' : 'relierVcFiche';
+      (typeof M[fn] === 'function' ? Promise.resolve(M) : import('../enAttente/EnAttente.jsx')).then((m) => { m[fn](M, fiche, String(t.id), cle, 'publication'); maj(); }, () => {});
+    }
+  }, [taches]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!fiche) return null;
+  const choisis = SITES_PUB.filter((s) => choix && choix[s]);
+  // Les photos : l'extension les relit dans le studio (le N°) ; ici, celles que l'atelier vient de marquer (ou la fiche).
+  const nPhotos = nPhotosConnu || (fiche.depot && Array.isArray(fiche.depot.photos) ? fiche.depot.photos.length : 0) || (Array.isArray(fiche.vignettes) ? fiche.vignettes.length : 0) || (Array.isArray(fiche.empreintes) ? fiche.empreintes.length : 0) || 1;
+
+  // CE QUI RETIENT un site AVANT tout envoi (rien ne part) : la porte, un champ obligatoire, la catégorie eBay.
+  const avantDe = (site, f = fiche) => {
+    const uid = choix && choix[site]; if (!uid) return null;
+    const v = verdict(site, uid);
+    if (!v.ok) return { code: 'porte', verdict: v };
+    if (site === 'vinted') { const m = manquesDepot(f, nPhotos, 'publier'); return m.manque.length ? { code: 'choisir', champs: m.manque } : null; }
+    if (site === 'leboncoin' || site === 'vestiaire') {
+      const t = tacheDe(site);
+      const fa = feuilleAussi(faEntree(f, photosComptees(nPhotos)), { sites: [site], reponses: { ...((t && t.reponses) || {}), ...((((f.atelierPub || {}).reponses) || {})[site] || {}) }, pct: {}, deja: { [site]: false }, marqueVc: f.marque ? { etat: 'listee', valeur: f.marque } : null });
+      const S = fa && fa.ok ? fa.sites[site] : null;
+      if (!S) return { code: 'choisir', champs: ['titre'] };
+      if (S.etat === 'refus') return { code: 'refus', refus: (S.refus && S.refus.code) || '' };
+      const qs = (S.questions || []).filter((q) => q.raison !== 'marques-vc-pas-lues');
+      return S.etat === 'pret' || !qs.length ? null : { code: 'choisir', champs: qs.map((q) => q.champ), questions: qs };
+    }
+    return null;
+  };
+  const avants = pub.avant || {};   // retenus lors du dernier « Publier » (relus de la fiche)
+  const etats = {};
+  const vu = vusEnLigne(fiche, vus, cle, (tacheDe('vinted') || {}).id || '');
+  for (const s of choisis) etats[s] = etatSite(s, { enLigne: vu[s], tache: tacheDe(s), ebay, avant: avants[s] || null });
+  const compte = compteEnLigne(choisis, etats);
+
+  // ── « PUBLIER SUR N SITES » ─────────────────────────────────────────────────────────────────────────────────────────
+  const prixC = centimes(prix), miniC = centimes(mini);
+  const achatC = gardeCentimes(((M.load && M.load('vinted_buyprice_by_num', {})) || {})[cle(fiche.numero)]);
+  const g = Number.isInteger(prixC) ? gardePrixRegle({ prixC, plancher: gardePlancher(Number.isInteger(miniC) ? miniC : null, achatC), mode: 'main', confirmeC }) : null;
+  const ecrirePub = (patch) => { const p = { ...((((M.load && M.load('vrm_fiches_neuves', {})) || {})[ficheId] || {}).atelierPub || {}), ...patch, at: new Date().toISOString() }; M.modifierArticleEnAttente(ficheId, { atelierPub: p }); maj(); return p; };
+
+  const lancerEbay = async (fraisOk = null) => {
+    const uid = choix && choix.ebay; if (!uid) return;
+    const cat = (((M.load('vrm_fiches_neuves', {}) || {})[ficheId] || {}).atelierPub || {}).ebayCat || null;
+    if (!cat) { const e = { etat: 'choisir' }; setEbay(e); ecrirePub({ ebay: e }); return; }
+    const enCours = { etat: 'cours', etape: 'photos', at: Date.now() }; setEbay(enCours); ecrirePub({ ebay: enCours });
+    const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
+    let x = null; try { const m = typeof M.preparerEbayEnAttente === 'function' ? M : await import('../enAttente/sites.js'); x = await m.preparerEbayEnAttente(M, f, { categorie: cat }); } catch (_) { x = null; }
+    let e;
+    if (!x || !x.ok) e = { etat: 'refus', err: (x && (x.detail || x.raison)) || '' };
+    else {
+      M.modifierArticleEnAttente(ficheId, { ebay: { brouillonId: x.brouillonId, at: new Date().toISOString() } });
+      setEbay({ etat: 'cours', etape: 'envoi', at: Date.now() });
+      let r = null; try { const pub2 = typeof M.publierBrouillonEbayMaintenant === 'function' ? M.publierBrouillonEbayMaintenant : (await import('../ecrans/Ebay.jsx')).publierBrouillonEbayMaintenant; r = await pub2(x.brouillonId, { compte: uid, fraisOk }); } catch (_) { r = null; }
+      e = !r ? { etat: 'incertain' } : r.etat === 'en-ligne' ? { etat: 'en-ligne', itemId: r.itemId } : r.etat === 'frais' ? { etat: 'frais', fees: r.fees } : r.etat === 'manque' ? { etat: 'manque', err: r.err } : r.etat === 'incertain' ? { etat: 'incertain' } : { etat: 'refus', err: r.err || '' };
+    }
+    setEbay(e); ecrirePub({ ebay: e });
+  };
+
+  const envoyerFile = async (sites, reponses = {}) => {
+    const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
+    const ch = Object.fromEntries(Object.entries(choix || {}).filter(([s]) => sites.includes(s)));
+    const dem = demandesFile({ fiche: f, choix: ch, taches: taches || {}, avant: {}, cle, reponses });
+    if (!dem.length) return { ok: true, n: 0 };
+    const r = await mettreEnFileAussi(M, dem);
+    relireFile();
+    return r && r.ok ? { ok: true, n: dem.length } : { ok: false, raison: (r && r.raison) || 'ecriture' };
+  };
+
+  const publier = async () => {
+    if (envoi || !choisis.length) return;
+    setDit('');
+    if (!Number.isInteger(prixC)) { setDit(tr('atvp.prixIllisible')); return; }
+    if (mini.trim() && !Number.isInteger(miniC)) { setDit(tr('atvp.miniIllisible')); return; }
+    if (Number.isInteger(miniC) && miniC > prixC) { setDit(tr('atvp.miniAuDessus')); return; }
+    if (g && g.bloque) { setDit(tr('atvp.prixBloque')); return; }
+    if (g && g.aConfirmer) { setConfirmeC(prixC); setDit(tr('atvp.prixSous', { p: eur(prixC), pl: eur(g.plancherC) })); return; }
+    setEnvoi(true);
+    try {
+      // Le prix et le prix mini sur la fiche (et la ligne du prix mini par N°, lue par l'extension), puis le choix retenu.
+      M.modifierArticleEnAttente(ficheId, { prix: prixC / 100, ...(Number.isInteger(miniC) ? ecritureMini(miniC) : {}) });
+      if (Number.isInteger(miniC) && typeof M.poserPrixMiniLigne === 'function') { try { await M.poserPrixMiniLigne({ num: String(fiche.numero), min: String(miniC / 100), prix: prixC / 100 }); } catch (_) {} }
+      ecrireLocal(CLE_SITES_ATV, memoDuChoix(choix, lignes));
+      const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
+      const av = {};
+      for (const s of choisis) { const a = avantDe(s, f); if (a) av[s] = a; }
+      ecrirePub({ sites: Object.fromEntries(choisis.map((s) => [s, { compte: choix[s] }])), avant: av, lance: true });
+      const r = await envoyerFile(['vinted', 'leboncoin', 'vestiaire'].filter((s) => choix[s] && !av[s]));
+      if (!r.ok) { setDit(tr('atvp.pasEcrit')); return; }
+      onVue('publication');
+      if (choix.ebay && !av.ebay && !(ebay && ebay.etat === 'en-ligne')) lancerEbay();
+    } finally { setEnvoi(false); }
+  };
+
+  // ── LES GESTES D'UN SITE ────────────────────────────────────────────────────────────────────────────────────────────
+  const ouvrirChoisir = async (site) => {
+    const e = etats[site];
+    if (site === 'ebay') { setChoisir({ site, champ: 'categorie' }); setEbayCats(undefined); let l = null; try { const fn = typeof M.categoriesEbayPour === 'function' ? M.categoriesEbayPour : (await import('../ecrans/Ebay.jsx')).categoriesEbayPour; l = await fn(fiche.titre || [fiche.marque, fiche.modele].filter(Boolean).join(' ')); } catch (_) { l = null; } setEbayCats(l); return; }
+    const t = tacheDe(site);
+    const av = avants[site];
+    const qs = t && t.etat === 'a-choisir' && Array.isArray(t.questions) && t.questions.length ? t.questions : av && av.questions ? av.questions : null;
+    setChoisir({ site, champ: e.champ, questions: qs });
+  };
+  const relancer = async (site) => {
+    const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
+    const a = avantDe(site, f);
+    const av = { ...((f.atelierPub || {}).avant || {}) }; if (a) av[site] = a; else delete av[site];
+    ecrirePub({ avant: av });
+    if (a) return;
+    if (site === 'ebay') { lancerEbay(); return; }
+    const r = await envoyerFile([site], (((M.load('vrm_fiches_neuves', {}) || {})[ficheId] || {}).atelierPub || {}).reponses || {});
+    if (!r.ok) setDit(tr('atvp.pasEcrit'));
+  };
+  // SA réponse dans la feuille « Choisir » : un champ de la fiche, ou une réponse à une question d'un site.
+  const repondre = async (site, champ, valeur, sorte) => {
+    setChoisir(null);
+    if (sorte === 'ebay') { ecrirePub({ ebayCat: valeur }); lancerEbay(); return; }
+    if (sorte === 'fiche') { M.modifierArticleEnAttente(ficheId, champ === 'couleurs' ? { couleurs: [valeur] } : { [champ]: valeur }); maj(); }
+    else {
+      const rp = { ...((((M.load('vrm_fiches_neuves', {}) || {})[ficheId] || {}).atelierPub || {}).reponses || {}) }; rp[site] = { ...(rp[site] || {}), [champ]: String(valeur) };
+      ecrirePub({ reponses: rp });
+    }
+    await relancer(site);
+  };
+  const geste = (site) => {
+    const e = etats[site]; if (!e) return null;
+    const t = tacheDe(site);
+    if (e.geste === 'choisir') return { libelle: tr('atvp.g.choisir'), faire: () => ouvrirChoisir(site) };
+    if (e.geste === 'frais') return { libelle: tr('atvp.g.frais', { f: e.frais == null ? '—' : eur(Math.round(e.frais * 100)) }), faire: () => lancerEbay(e.frais) };
+    if (e.geste === 'ouvrir' || e.geste === 'finir' || (e.geste === 'verifier' && site !== 'ebay')) return OUVRIR[site] ? { libelle: tr(e.geste === 'verifier' ? 'atvp.g.verifier' : 'atvp.g.ouvrir'), faire: () => { try { window.open(OUVRIR[site], '_blank', 'noopener'); } catch (_) {} } } : null;
+    if (e.geste === 'verifier' && site === 'ebay') return { libelle: tr('atvp.g.verifier'), faire: () => lancerEbay() };
+    if (e.geste === 'ebay') return { libelle: tr('atvp.g.ebay'), faire: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay' })); } catch (_) {} onFermer(); } };
+    if (e.geste === 'remettre' && t && t.etat === 'arrete') return { libelle: tr('atvp.g.remettre'), faire: () => relancer(site) };
+    return null;
+  };
+  const phrase = (site) => {
+    const e = etats[site]; if (!e) return '';
+    if (e.etat === 'enligne') return tr('atvp.e.enligne');
+    if (e.etat === 'cours') return tr(e.code === 'lecture' ? 'atvp.e.lecture' : site === 'ebay' && e.code === 'photos' ? 'atvp.e.photos' : 'atvp.e.cours');
+    if (e.etat === 'file') return tr('atvp.e.file');
+    if (e.geste === 'choisir') return tr('atvp.e.choisir', { champ: nomChamp(e.champ) });
+    if (e.geste === 'ouvrir') { const v = (avants[site] || {}).verdict; const c = v ? cleCourte(v) : ''; return c ? tr(c) : tr('atvp.e.ouvrir', { site: NOMS[site] }); }
+    if (e.geste === 'frais') return tr('atvp.e.frais');
+    if (e.geste === 'verifier') return tr('atvp.e.verifier');
+    if (e.geste === 'finir') return tr('atvp.e.finir');
+    if (e.geste === 'ebay') return tr('atvp.e.ebay');
+    if (e.code === 'vendue') return tr('atvp.e.vendue');
+    return tr('atvp.e.arret');
+  };
+  const nomCompte = (site, uid) => { const l = lignes.find((x) => x.site === site && x.uid === uid); return l ? l.login : NOMS[site]; };
+
+  // ── RENDU ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  const titreArticle = [fiche.modele || fiche.titre || tr('ea.sansTitre'), fiche.taille].filter(Boolean).join(' · ');
+  // La case du Stock : celle où CE N° est rangé (le plan du Stock) ; pas rangé ⇒ « — ».
+  let caseStock = '—';
+  try { const e = emplacementDe(fiche.numero, { slots: M.load('vrm_slots', {}) || {}, meubles: M.load('vrm_meubles', []) || [], cle }); if (e && e.lieu) caseStock = String.fromCharCode(64 + Math.min(26, e.lieu.rangee)) + e.lieu.colonne; } catch (_) {}
+  const tuiles = (
+    <div className="atvp-tuiles" data-atvp-tuiles="">
+      <div className="atvp-tuile"><b className="atvp-gros atvp-num">{numero || fiche.numero}</b><small>{tr('atvp.numero')}</small></div>
+      <div className="atvp-tuile" data-atvp-case={caseStock}><b className="atvp-gros atvp-num">{caseStock}</b><small>{tr('atvp.case')}</small></div>
+      <label className="atvp-tuile"><span className="atvp-euro"><input className="atvp-saisie atvp-gros" inputMode="decimal" value={prix} onChange={(e) => { setPrix(e.target.value); setConfirmeC(null); }} placeholder="—" aria-label={tr('atvp.prix')} data-atvp-prix="" readOnly={vue === 'publication'} size={5}/><b className="atvp-gros">€</b></span><small>{tr('atvp.prix')}</small></label>
+      <label className="atvp-tuile"><span className="atvp-euro"><input className="atvp-saisie atvp-gros" inputMode="decimal" value={mini} onChange={(e) => { setMini(e.target.value); setConfirmeC(null); }} placeholder="—" aria-label={tr('atvp.mini')} data-atvp-mini="" readOnly={vue === 'publication'} size={5}/><b className="atvp-gros">€</b></span><small>{tr('atvp.mini')}</small></label>
+    </div>);
+
+  const listeChoix = comptes === undefined ? <div className="atv-carte atvp-liste" data-atvp-comptes="" aria-busy="true"><div className="atvp-ligne atvp-ligne-vide"/></div> : (
+    <div className="atv-carte atvp-liste" data-atvp-comptes={String(lignes.length)}>
+      {!lignes.length ? <p className="atv-note atv-note-gauche">{tr('atvp.aucunCompte')}</p> : null}
+      {lignes.map((l) => {
+        const v = verdict(l.site, l.uid);
+        const on = !!(choix && choix[l.site] === l.uid);
+        const court = v.ok ? '' : (cleCourte(v) ? tr(cleCourte(v)) : tr('atvp.e.ouvrir', { site: NOMS[l.site] }));
+        return (
+          <button key={l.cle} type="button" role="switch" aria-checked={on} className={'atvp-ligne atvp-ligne-bouton' + (on ? '' : ' is-eteint')} disabled={!v.ok && !on}
+            onClick={() => setChoix((c) => basculer(c, l.site, l.uid))} title={v.ok ? '' : tr(v.cle, v.vars)}
+            data-atvp-compte={l.cle} data-atvp-on={on ? '1' : '0'} data-atvp-porte={v.ok ? 'ok' : v.raison}>
+            <CompteV4 compte={{ uid: l.uid, login: l.login, site: l.site }} taille={44} sansNom/>
+            <span className="atvp-site"><b className="vrm-sensible">{l.login}</b><small>{court || NOMS[l.site]}</small></span>
+            <span className={'atvp-inter' + (on ? ' is-on' : '')} aria-hidden="true"><i/></span>
+          </button>);
+      })}
+    </div>);
+
+  const listeSuivi = (
+    <div className="atv-carte atvp-liste" data-atvp-suivi={choisis.join(',')}>
+      {choisis.map((s) => { const e = etats[s]; const gs = geste(s);
+        return (
+          <div key={s} className="atvp-ligne" data-atvp-site={s} data-atvp-etat={e.etat} data-atvp-geste={e.geste || ''} data-atvp-code={e.code || ''}>
+            <CompteV4 compte={{ uid: choix[s], login: nomCompte(s, choix[s]), site: s }} taille={44} sansNom/>
+            <span className="atvp-site"><b className="vrm-sensible">{nomCompte(s, choix[s])}</b><small>{NOMS[s]}</small>{e.etat === 'geste' || e.etat === 'arret' ? <small className="atvp-raison" data-atvp-phrase="">{phrase(s)}</small> : e.etat === 'file' ? <small className="atvp-raison">{tr('atvp.e.fileVinted', { site: NOMS[s] })}</small> : null}</span>
+            {gs ? <button type="button" className="atvp-geste" onClick={gs.faire} data-atvp-faire={s}>{gs.libelle}</button>
+              : <><span className={'atvp-val' + (e.etat === 'enligne' ? ' is-fort' : '')} data-atvp-phrase="">{e.etat === 'geste' || e.etat === 'arret' ? '' : phrase(s)}</span><Rond etat={e.etat}/></>}
+          </div>);
+      })}
+    </div>);
+
+  const feuille = choisir ? <FeuilleChoisir choisir={choisir} fiche={fiche} ebayCats={ebayCats} onFermer={() => setChoisir(null)} onRepondre={repondre}/> : null;
+
+  if (vue !== 'publication') {
+    const n = choisis.length;
+    const libelle = g && g.aConfirmer && confirmeC === prixC && Number.isInteger(prixC) ? tr('atvp.confirmer', { p: eur(prixC) }) : n === 1 ? tr('atvp.publierUn') : tr('atvp.publier', { n });
+    const bouton = <Pilule plein onClick={publier} desactive={!n || envoi || !A} icone={<Glyphe nom="send" taille={16}/>} attrs={{ 'data-atvp-publier': String(n) }}>{libelle}</Pilule>;
+    return (
+      <div className="atv-ecran" data-atv-ecran="ou-vendre">
+        <div className="atv-defile">
+          <Tete onFermer={onFermer} tirets={4}/>
+          <div className={ordinateur && photo ? 'atv-fiche-cols' : ''}>
+            {ordinateur && photo ? <div className="atv-fiche-photo"><img src={photo} alt=""/></div> : null}
+            <div>
+              <h2 className="atv-titre" data-atv-titre="">{tr('atvp.ouVendre')}</h2>
+              <p className="atv-sous">{titreArticle}</p>
+              {tuiles}
+              {listeChoix}
+              {dit ? <p className="atv-dit" role="status" data-atvp-dit="">{dit}</p> : null}
+              <p className="atv-note atv-note-gauche">{tr('atvp.note')}</p>
+              {onGalerie ? <button type="button" className="atvp-lien" onClick={onGalerie} data-atv-enregistrer="">{tr('atv.enregistrerGalerie')}</button> : null}
+              {ordinateur ? <div className="atvp-pied-ordi">{bouton}</div> : null}
+            </div>
+          </div>
+        </div>
+        {!ordinateur ? <div className="atv-pied">{bouton}</div> : null}
+        {feuille}
+      </div>);
+  }
+  const fini = reconnuePartout(choisis, etats);
+  return (
+    <div className="atv-ecran" data-atv-ecran="publication" data-atvp-k={String(compte.k)} data-atvp-n={String(compte.n)} data-atvp-partout={fini ? '1' : '0'}>
+      <div className="atv-defile">
+        <Tete onFermer={onFermer} tirets={5}/>
+        <div className={ordinateur && photo ? 'atv-fiche-cols' : ''}>
+          {ordinateur && photo ? <div className="atv-fiche-photo"><img src={photo} alt=""/></div> : null}
+          <div>
+            <h2 className="atv-titre" data-atv-titre="">{tr('atvp.publication')}</h2>
+            <p className="atv-sous"><b>{compte.k}</b> {tr('atvp.surN', { n: compte.n })}{compte.gestes ? ' · ' + (compte.gestes === 1 ? tr('atvp.unGeste') : tr('atvp.nGestes', { n: compte.gestes })) : ''}</p>
+            {fini ? <div className="atv-carte atv-ligne" data-atvp-reconnue=""><span className="atv-ligne-ic"><Glyphe nom="check" taille={14}/></span><span className="atv-ligne-txt"><b>{tr('atvp.reconnuePartout')}</b><small>{tr('atvp.reconnueSous', { n: fiche.numero })}</small></span></div> : null}
+            {listeSuivi}
+            {dit ? <p className="atv-dit" role="status">{dit}</p> : null}
+            {ordinateur ? <div className="atvp-pied-ordi"><Pilule plein={fini} onClick={onFermer} attrs={{ 'data-atvp-plus-tard': fini ? 'fini' : '' }}>{fini ? tr('atv.termine') : tr('atvp.plusTard')}</Pilule></div> : null}
+          </div>
+        </div>
+      </div>
+      {!ordinateur ? <div className="atv-pied"><Pilule plein={fini} onClick={onFermer} attrs={{ 'data-atvp-plus-tard': fini ? 'fini' : '' }}>{fini ? tr('atv.termine') : tr('atvp.plusTard')}</Pilule></div> : null}
+      {feuille}
+    </div>);
+}
+
+// LA FEUILLE « CHOISIR » : le champ qui manque (sur la fiche) ou la question d'un site (SES choix parmi la liste du site).
+function FeuilleChoisir({ choisir, fiche, ebayCats, onFermer, onRepondre }) {
+  const { site, champ } = choisir;
+  const [texte, setTexte] = React.useState(() => String((fiche && fiche[champ]) || ''));
+  const [cherche, setCherche] = React.useState('');
+  const q = Array.isArray(choisir.questions) ? choisir.questions.find((x) => x && x.champ === champ) || choisir.questions[0] : null;
+  let corps;
+  const bouton = (cle, libelle, faire, attrs = {}) => <button key={cle} type="button" className="atv-ligne atv-ligne-bouton" onClick={faire} {...attrs}><span className="atv-ligne-txt"><b>{libelle}</b></span><Glyphe nom="chevron" taille={14}/></button>;
+  const filtre = (l) => { const c = cherche.trim().toLowerCase(); return c ? l.filter((x) => String(x[1]).toLowerCase().includes(c)) : l; };
+  if (site === 'ebay') {
+    corps = ebayCats === undefined ? <p className="atv-note">{tr('atvp.lecture')}</p> : !ebayCats || !ebayCats.length ? <p className="atv-note">{tr('atvp.ebayPasDeCat')}</p>
+      : <div className="atv-liste atv-liste-defile" data-atvp-choix="ebay">{ebayCats.map((c) => bouton(c.id, c.nom, () => onRepondre('ebay', 'categorie', { id: c.id, nom: c.nom }, 'ebay'), { 'data-atvp-option': c.id }))}</div>;
+  } else if (q && Array.isArray(q.options) && q.options.length) {                  // une question de Vinted : [[id, libellé]]
+    corps = <>
+      <input className="atvp-cherche" value={cherche} onChange={(e) => setCherche(e.target.value)} placeholder={tr('atvp.chercher')} aria-label={tr('atvp.chercher')}/>
+      <div className="atv-liste atv-liste-defile" data-atvp-choix={q.champ}>{filtre(q.options).slice(0, 80).map((o) => bouton(o[0], o[1], () => onRepondre(site, q.champ, o[0], 'reponse'), { 'data-atvp-option': o[0] }))}</div>
+    </>;
+  } else if (q && Array.isArray(q.choix) && q.choix.length) {                      // une question de Leboncoin / Vestiaire : des libellés
+    const k = q.site ? q.site + '|' + q.champ : q.champ;
+    // Une catégorie de la table de VRM (« chaussures/baskets/homme ») se lit « Chaussures › Baskets › Homme ».
+    const lisible = (c) => (/^[a-z-]+(\/[a-z-]*)+$/.test(c) ? c.split('/').filter(Boolean).map((x) => x.charAt(0).toUpperCase() + x.slice(1).replace(/-/g, ' ')).join(' › ') : c);
+    corps = <div className="atv-liste atv-liste-defile" data-atvp-choix={q.champ}>{q.choix.slice(0, 120).map((c) => bouton(c, lisible(c), () => onRepondre(site, k, c, 'reponse'), { 'data-atvp-option': c }))}</div>;
+  } else if (champ === 'colis') {
+    corps = <div className="atv-liste" data-atvp-choix="colis">{Object.keys(COLIS_DEPOT).map((c) => bouton(c, tr('atvp.colis.' + c), () => onRepondre(site, 'colis', c, 'fiche'), { 'data-atvp-option': c }))}</div>;
+  } else if (champ === 'etat') {
+    corps = <div className="atv-liste" data-atvp-choix="etat">{ETATS_DEPOT.map((e, i) => bouton(e, tr('depot.etat.' + i), () => onRepondre(site, 'etat', e, 'fiche'), { 'data-atvp-option': e }))}</div>;
+  } else if (champ === 'couleurs') {
+    corps = <div className="atv-liste atv-liste-defile" data-atvp-choix="couleurs">{COULEURS.map((c) => bouton(c, c, () => onRepondre(site, 'couleurs', c, 'fiche'), { 'data-atvp-option': c }))}</div>;
+  } else if (CHAMPS_TEXTE.includes(champ)) {
+    corps = <form className="atvp-texte" onSubmit={(e) => { e.preventDefault(); if (texte.trim()) onRepondre(site, champ, texte.trim(), 'fiche'); }}>
+      {champ === 'description' ? <textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={4} aria-label={nomChamp(champ)} data-atvp-saisie={champ}/> : <input value={texte} onChange={(e) => setTexte(e.target.value)} aria-label={nomChamp(champ)} placeholder={champ === 'categorie' ? tr('atvp.categorieEx') : ''} data-atvp-saisie={champ}/>}
+      <button type="submit" className="atvp-geste" disabled={!texte.trim()} data-atvp-valider={champ}>{tr('atvp.valider')}</button>
+    </form>;
+  } else corps = <p className="atv-note">{tr('atvp.surLeSite', { site: NOMS[site] })}</p>;
+  return (
+    <div className="atv-feuille-couche" data-atvp-feuille={site + ':' + champ}>
+      <div className="atv-voile" onClick={onFermer} aria-hidden="true"/>
+      <div className="atv-feuille" role="dialog" aria-modal="true" aria-label={tr('atvp.choisirTitre', { champ: nomChamp(champ) })}>
+        <span className="atv-poignee" aria-hidden="true"/>
+        <div className="atv-feuille-tete"><h3>{tr('atvp.choisirTitre', { champ: nomChamp(champ) })}</h3><button type="button" className="atv-rond atv-rond-petit" onClick={onFermer} aria-label={tr('atv.fermer')}><Glyphe nom="close" taille={14}/></button></div>
+        <p className="atv-sous">{NOMS[site]}{q && q.texte ? ' · « ' + q.texte + ' »' : ''}</p>
+        {corps}
+      </div>
+    </div>);
+}
