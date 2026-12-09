@@ -142,7 +142,7 @@ async function verifier(dossier, { silencieux = false, ebayJsx = 'src/ecrans/Eba
   const sansConv = R.modelesPaire(R.faitsReponse({ marque: 'Autry', taille: '42', genre: 'homme', etat: 'Bon état' }, null, '', 'fr'), 'fr').find((m) => m.id === 'taille');
   dit(sansConv.texte.includes('EU 42') && !/US|UK/.test(sansConv.texte), 'R4 marque sans table : la taille seule, aucune conversion dite');
   const en = R.modelesPaire(R.faitsReponse(fiche, null, '', 'en'), 'en').find((m) => m.id === 'taille');
-  dit(/size EU 42\.5/.test(en.texte) && /men/.test(en.texte), 'R5 dans la langue du message (anglais : « size EU 42.5 », « men »)');
+  dit(/Size: EU 42\.5/.test(en.texte) && /men/.test(en.texte), 'R5 dans la langue du message (anglais : « Size: EU 42.5 », « men »)');
   return fautes;
 }
 
@@ -188,7 +188,7 @@ function verifierFichiers() {
     ['titre.js', "export const PRIORITE = Object.freeze(['marque', 'modele', 'taille', 'ref', 'us', 'etat', 'couleur', 'uk']);", "export const PRIORITE = Object.freeze(['marque', 'modele', 'taille', 'ref', 'uk', 'etat', 'couleur', 'us']);", 'US lâché avant UK'],
     ['titre.js', "const marque = propre(fiche.marque);", "const marque = propre(fiche.marque) || (propre(fiche.titre).split(' ')[0] || '');", 'marque lue dans le titre'],
     ['titre.js', "return k ? (ETATS[k][langue] || ETATS[k].fr) : '';", "return k ? (ETATS[k][langue] || ETATS[k].fr) : 'Occasion';", 'état inconnu deviné'],
-    ['titre.js', "taille = pointure.sys === 'EU' ? `${MOT_TAILLE[L]} ${fmt(pointure.val)}`", "taille = pointure.sys === 'EU' ? `T${fmt(pointure.val)}`", '« T42 » au lieu de « taille 42 »'],
+    ['titre.js', "taille = pz.sys === 'EU' ? `${MOT_TAILLE[L]} ${fmt(pz.val)}`", "taille = pz.sys === 'EU' ? `T${fmt(pz.val)}`", '« T42 » au lieu de « taille 42 »'],
     ['pointures.js', "  if (!f) return { etat: 'aucune', raison: 'marque' };", "  const f0 = f || 'nike';", 'marque inconnue convertie en Nike'],
     ['pointures.js', "if (g !== 'homme' && g !== 'femme') return { etat: 'aucune', raison: 'genre' };", "if (g !== 'homme' && g !== 'femme') return convertirPointure({ marque, genre: 'homme', taille: p });", 'genre inconnu ⇒ homme'],
     ['pointures.js', "if (g === 'enfant') return { etat: 'aucune', raison: 'enfant' };", '', 'enfant converti'],

@@ -93,20 +93,20 @@ export function composerTitreEbay(fiche = {}, { max = TITRE_EBAY_MAX, langue = '
   const marque = propre(fiche.marque);
   const couleur = propre(fiche.couleur);
   const ref = propre(fiche.ref);
-  const pointure = fiche.pointure && fiche.pointure.sys ? fiche.pointure : lirePointure(fiche.taille, 'EU');
+  const pz = fiche.pointure && fiche.pointure.sys ? fiche.pointure : lirePointure(fiche.taille, 'EU');
   let modele = modeleDeTitre(fiche.titre, { marque, ref, couleur });
-  // Le nombre nu qui EST la pointure de la fiche (« Medalist low 41 ») : réécrit dans la taille, pas redit.
-  if (pointure && pointure.sys === 'EU') {
-    const nus = [texteValeur(pointure.val, true), texteValeur(pointure.val, false)].filter(Boolean).map(echap);
+  // Le nombre nu qui EST la pz de la fiche (« Medalist low 41 ») : réécrit dans la taille, pas redit.
+  if (pz && pz.sys === 'EU') {
+    const nus = [texteValeur(pz.val, true), texteValeur(pz.val, false)].filter(Boolean).map(echap);
     modele = propre(modele.replace(new RegExp('(^|\\s)(' + nus.join('|') + ')(?=\\s|$)', 'g'), ' '));
   }
-  const conv = pointure ? convertirPointure({ marque, genre: fiche.genre, taille: pointure }) : { etat: 'aucune', raison: 'taille' };
+  const conv = pz ? convertirPointure({ marque, genre: fiche.genre, taille: pz }) : { etat: 'aucune', raison: 'taille' };
   const fmt = (v) => texteValeur(v, virgule);
   let taille = '', us = '', uk = '';
   if (conv.etat === 'ok') {
     taille = `${MOT_TAILLE[L]} EU ${fmt(conv.valeurs.EU)}`; us = `US ${fmt(conv.valeurs.US)}`; uk = `UK ${fmt(conv.valeurs.UK)}`;
-  } else if (pointure) {
-    taille = pointure.sys === 'EU' ? `${MOT_TAILLE[L]} ${fmt(pointure.val)}` : `${MOT_TAILLE[L]} ${pointure.sys} ${fmt(pointure.val)}`;
+  } else if (pz) {
+    taille = pz.sys === 'EU' ? `${MOT_TAILLE[L]} ${fmt(pz.val)}` : `${MOT_TAILLE[L]} ${pz.sys} ${fmt(pz.val)}`;
   } else if (propre(fiche.taille) && /^[A-Z0-9]{1,4}$/i.test(propre(fiche.taille))) {
     taille = `${MOT_TAILLE[L]} ${propre(fiche.taille).toUpperCase()}`;   // une taille lettre (M, XL) : telle quelle
   }

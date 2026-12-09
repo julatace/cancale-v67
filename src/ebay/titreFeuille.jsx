@@ -17,6 +17,7 @@ import { Bouton } from '../natif/Bouton.jsx';
 import { propositionTitre, TITRE_EBAY_MAX } from './titre.js';
 import { genresDePaires, paireDuNum, ficheTitre } from './titreSources.js';
 import { TABLES } from './pointures.js';
+import { vendCourant } from '../profilVendeur.js';
 
 // Les lignes de la feuille (règle pure, exécutée par l'audit) : { it, num, etat: 'sans-fiche'|'propose'|'pareil'|'vide', prop }.
 export function lignesTitres(items, paires, { numDe, genres, langueDe } = {}) {
@@ -70,7 +71,7 @@ export default function TitresEbay({ ouverte, onFermer, items, paires, numDe, la
         {!proposees.length && <Rangee titre={!genres ? tr('ebft.enCours') : tr('ebft.rien')} attrs={{ 'data-ebft-vide': genres ? '1' : 'encours' }}/>}
         {lignes.filter((l) => l.etat === 'propose').map((l) => {
           const k = cleLigne(l), is = issues.get(k) || null, conv = l.prop.conversion;
-          const note = [`${l.prop.longueur}/${TITRE_EBAY_MAX}`, conv && conv.etat === 'ok' ? nomTable(conv.table) : l.genreEnCours ? '…' : tr(`ebft.conv.sans.${conv ? conv.raison : 'taille'}`),
+          const note = [`${l.prop.longueur}/${TITRE_EBAY_MAX}`, vendCourant() !== 'sneakers' ? '' : conv && conv.etat === 'ok' ? nomTable(conv.table) : l.genreEnCours ? '…' : tr(`ebft.conv.sans.${conv ? conv.raison : 'taille'}`),
             is && is.etat === 'ok' ? tr('ebft.fait') : is && is.etat === 'ko' ? is.msg : ''].filter(Boolean).join(' · ');
           return <Rangee key={k} titre={l.prop.titre} lignes={2} sousTitre={tr('ebft.avant', { titre: l.prop.avant || '—' })} sousLignes={2} note={note}
             attrs={{ 'data-ebft-ligne': l.it.itemId, 'data-ebft-num': l.num, 'data-ebft-longueur': l.prop.longueur, 'data-ebft-table': conv && conv.etat === 'ok' ? conv.table : '', 'data-ebft-issue': is ? is.etat : '' }}

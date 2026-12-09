@@ -19,15 +19,15 @@ import { convertirPointure, lirePointure, texteValeur } from './pointures.js';
 import { motEtat } from './titre.js';
 
 const PH = {
-  fr: { bonjour: 'Bonjour,', merci: 'Merci pour votre question !', taille: 'La paire est en taille {t}.', conv: 'Soit US {us} et UK {uk} (table {table}).',
+  fr: { bonjour: 'Bonjour,', merci: 'Merci pour votre question !', taille: 'Taille : {t}.', conv: 'Soit US {us} et UK {uk} (table {table}).',
     etat: 'État : {e}.', defauts: 'Défauts : {d}.', reelle: 'Taille réelle : {r}.', semelle: 'Longueur de semelle intérieure : {cm} cm.', photos: 'Toutes les photos sont sur l’annonce : {lien}', fin: 'Bonne journée !' },
-  en: { bonjour: 'Hello,', merci: 'Thanks for your question!', taille: 'This pair is size {t}.', conv: 'That is US {us} and UK {uk} ({table} chart).',
+  en: { bonjour: 'Hello,', merci: 'Thanks for your question!', taille: 'Size: {t}.', conv: 'That is US {us} and UK {uk} ({table} chart).',
     etat: 'Condition: {e}.', defauts: 'Flaws: {d}.', reelle: 'True fit: {r}.', semelle: 'Insole length: {cm} cm.', photos: 'All photos are on the listing: {lien}', fin: 'Have a nice day!' },
-  de: { bonjour: 'Hallo,', merci: 'Danke für Ihre Frage!', taille: 'Das Paar hat Größe {t}.', conv: 'Also US {us} und UK {uk} (Tabelle {table}).',
+  de: { bonjour: 'Hallo,', merci: 'Danke für Ihre Frage!', taille: 'Größe: {t}.', conv: 'Also US {us} und UK {uk} (Tabelle {table}).',
     etat: 'Zustand: {e}.', defauts: 'Mängel: {d}.', reelle: 'Passform: {r}.', semelle: 'Innensohle: {cm} cm.', photos: 'Alle Fotos sind im Angebot: {lien}', fin: 'Einen schönen Tag!' },
-  it: { bonjour: 'Buongiorno,', merci: 'Grazie per la domanda!', taille: 'Il paio è taglia {t}.', conv: 'Cioè US {us} e UK {uk} (tabella {table}).',
+  it: { bonjour: 'Buongiorno,', merci: 'Grazie per la domanda!', taille: 'Taglia: {t}.', conv: 'Cioè US {us} e UK {uk} (tabella {table}).',
     etat: 'Condizioni: {e}.', defauts: 'Difetti: {d}.', reelle: 'Vestibilità: {r}.', semelle: 'Lunghezza soletta: {cm} cm.', photos: 'Tutte le foto sono nell’inserzione: {lien}', fin: 'Buona giornata!' },
-  es: { bonjour: 'Hola,', merci: '¡Gracias por su pregunta!', taille: 'El par es talla {t}.', conv: 'Es decir US {us} y UK {uk} (tabla {table}).',
+  es: { bonjour: 'Hola,', merci: '¡Gracias por su pregunta!', taille: 'Talla: {t}.', conv: 'Es decir US {us} y UK {uk} (tabla {table}).',
     etat: 'Estado: {e}.', defauts: 'Defectos: {d}.', reelle: 'Talla real: {r}.', semelle: 'Largo de plantilla: {cm} cm.', photos: 'Todas las fotos están en el anuncio: {lien}', fin: '¡Que tenga un buen día!' },
 };
 const GENRE = { fr: { homme: 'homme', femme: 'femme' }, en: { homme: 'men', femme: 'women' }, de: { homme: 'Herren', femme: 'Damen' }, it: { homme: 'uomo', femme: 'donna' }, es: { homme: 'hombre', femme: 'mujer' } };
@@ -58,7 +58,8 @@ export function faitsReponse(fiche, infos, lien, langue = 'fr') {
   const i = infos && typeof infos === 'object' && !infos.cachee ? infos : {};
   if (propre(i.defauts)) out.defauts = propre(i.defauts);
   if (propre(i.taille)) out.reelle = propre(i.taille);
-  if (Number.isFinite(Number(i.semelle)) && Number(i.semelle) >= 10 && Number(i.semelle) <= 40) out.semelle = virgule ? String(i.semelle).replace('.', ',') : String(i.semelle);
+  const sem = Number(i.semelle);   // en cm, borné : 10 à 40
+  if (Number.isFinite(sem) && sem >= 10 && sem <= 40) out.semelle = virgule ? String(i.semelle).replace('.', ',') : String(i.semelle);
   if (LIEN_EBAY.test(String(lien || ''))) out.lien = String(lien);
   return out;
 }

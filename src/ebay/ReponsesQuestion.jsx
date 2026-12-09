@@ -15,6 +15,7 @@ import { langueDuMessage } from '../questionsFrequentes.js';
 import { infosDe, CLE_INFOS_PAIRES } from '../infosPaire.js';
 import { paireDuNum, ficheTitre, genreDePaire } from './titreSources.js';
 import { faitsReponse, modelesPaire } from './pointuresReponses.js';
+import { vendCourant } from '../profilVendeur.js';
 import '../crm/crm.css';
 
 const LANGUES = ['fr', 'en', 'de', 'it', 'es'];
@@ -36,7 +37,8 @@ export default function ReponsesQuestion({ paire, question = '', onChoisir }) {
   const langue = LANGUES.includes(lq) ? lq : (LANGUES.includes(langueCourante()) ? langueCourante() : 'fr');
   const infos = infosDe(load(CLE_INFOS_PAIRES, {}), { numero: p.num });
   const faits = faitsReponse(ficheTitre(p, genre), infos, paire.lien && paire.lien.href, langue);
-  const modeles = modelesPaire(faits, langue);
+  // La semelle n'est saisie que chez un vendeur de Sneakers (InfosPaire `sn`) : ailleurs, pas de bouton « Semelle ».
+  const modeles = modelesPaire(faits, langue).filter((m) => m.id !== 'mesures' || vendCourant() === 'sneakers');
   return <div className="crm-modeles" role="group" aria-label={tr('ebft.rep.groupe', { num })} data-ebft-rep={modeles.filter((m) => m.texte).length} data-ebft-rep-langue={langue}>
     {modeles.map((m) => <button key={m.id} type="button" className="crm-modele" disabled={!m.texte} data-ebft-rep-modele={m.id}
       title={m.texte ? undefined : tr('ebft.rep.manque.' + m.manque[0])} onClick={() => m.texte && onChoisir(m.texte)}>{tr('ebft.rep.' + m.id)}</button>)}
