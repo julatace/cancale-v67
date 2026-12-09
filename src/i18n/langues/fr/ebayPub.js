@@ -37,5 +37,5 @@ export default {
   "epub.arrete.fait": "Campagne arrêtée, relue chez eBay.",
   "epub.arrete.envoye": "Arrêt envoyé ; eBay ne le montre pas encore. Actualise dans un moment.",
   "epub.erreur": "Ça n’a pas marché — rien n’a changé. Réessaie.",
-  "epub.pourquoi": "eBay ne facture une vente sponsorisée que si la pub l’a amenée : chaque frais de pub lu dans tes versements prouve une vente, commande par commande. Bénéfice = argent reçu de la vente − frais de pub − prix d’achat de CETTE paire (par son N°). Une vente remboursée, un panier de plusieurs annonces ou un prix d’achat pas saisi ne sont pas comptés : ils sont nommés."
+  "epub.pourquoi": "eBay ne facture une vente sponsorisée que si la pub l’a amenée : chaque frais de pub lu dans tes versements prouve une vente, commande par commande. Bénéfice = argent reçu de la vente − frais de pub − prix d’achat de CET article (par son N°). Une vente remboursée, un panier de plusieurs annonces ou un prix d’achat pas saisi ne sont pas comptés : ils sont nommés."
 };

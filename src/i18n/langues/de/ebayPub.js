@@ -37,5 +37,5 @@ export default {
   "epub.arrete.fait": "Kampagne gestoppt, bei eBay geprüft.",
   "epub.arrete.envoye": "Stopp gesendet; eBay zeigt ihn noch nicht. Gleich aktualisieren.",
   "epub.erreur": "Das hat nicht geklappt — nichts geändert. Erneut versuchen.",
-  "epub.pourquoi": "eBay berechnet einen beworbenen Verkauf nur, wenn die Werbung ihn gebracht hat: jede Werbegebühr in deinen Auszahlungen belegt einen Verkauf, Bestellung für Bestellung. Gewinn = erhaltenes Geld − Werbegebühren − Einkaufspreis DIESES Paares (nach seiner Nr.). Ein erstatteter Verkauf, ein Warenkorb mit mehreren Angeboten oder ein fehlender Einkaufspreis werden nicht gezählt: sie werden genannt."
+  "epub.pourquoi": "eBay berechnet einen beworbenen Verkauf nur, wenn die Werbung ihn gebracht hat: jede Werbegebühr in deinen Auszahlungen belegt einen Verkauf, Bestellung für Bestellung. Gewinn = erhaltenes Geld − Werbegebühren − Einkaufspreis DIESES Artikels (nach seiner Nr.). Ein erstatteter Verkauf, ein Warenkorb mit mehreren Angeboten oder ein fehlender Einkaufspreis werden nicht gezählt: sie werden genannt."
 };

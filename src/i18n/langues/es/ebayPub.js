@@ -37,5 +37,5 @@ export default {
   "epub.arrete.fait": "Campaña detenida, comprobada en eBay.",
   "epub.arrete.envoye": "Detención enviada; eBay aún no la muestra. Actualiza en un momento.",
   "epub.erreur": "No funcionó — nada cambió. Reintenta.",
-  "epub.pourquoi": "eBay solo cobra una venta patrocinada si la publicidad la trajo: cada comisión leída en tus pagos prueba una venta, pedido por pedido. Beneficio = dinero recibido − comisiones de publicidad − precio de compra de ESTE par (por su N°). Una venta reembolsada, una cesta de varios anuncios o un precio de compra sin introducir no se cuentan: se nombran."
+  "epub.pourquoi": "eBay solo cobra una venta patrocinada si la publicidad la trajo: cada comisión leída en tus pagos prueba una venta, pedido por pedido. Beneficio = dinero recibido − comisiones de publicidad − precio de compra de ESTE artículo (por su N°). Una venta reembolsada, una cesta de varios anuncios o un precio de compra sin introducir no se cuentan: se nombran."
 };

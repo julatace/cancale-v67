@@ -37,5 +37,5 @@ export default {
   "epub.arrete.fait": "Campagna fermata, riletta su eBay.",
   "epub.arrete.envoye": "Arresto inviato; eBay non lo mostra ancora. Aggiorna tra un momento.",
   "epub.erreur": "Non ha funzionato — nulla è cambiato. Riprova.",
-  "epub.pourquoi": "eBay addebita una vendita sponsorizzata solo se la pubblicità l’ha portata: ogni commissione letta nei tuoi pagamenti prova una vendita, ordine per ordine. Utile = denaro ricevuto − commissioni pubblicità − prezzo d’acquisto di QUESTO paio (dal suo N°). Una vendita rimborsata, un carrello di più annunci o un prezzo d’acquisto mancante non sono contati: sono nominati."
+  "epub.pourquoi": "eBay addebita una vendita sponsorizzata solo se la pubblicità l’ha portata: ogni commissione letta nei tuoi pagamenti prova una vendita, ordine per ordine. Utile = denaro ricevuto − commissioni pubblicità − prezzo d’acquisto di QUESTO articolo (dal suo N°). Una vendita rimborsata, un carrello di più annunci o un prezzo d’acquisto mancante non sono contati: sono nominati."
 };
