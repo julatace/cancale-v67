@@ -19,6 +19,7 @@
 //  Sur l'arbre d'avant (git archive origin/main), il doit ROUGIR (aucune grille, aucun segment « Bloqués »).
 // ═══════════════════════════════════════════════════════════
 'use strict';
+const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..');
@@ -123,7 +124,7 @@ async function ouvrir(nav, opts, q, { garder = null } = {}) {
 }
 const MUT = {
   photo: '.n-ar-photo{height:auto !important;min-height:0 !important}.n-ad-photo{aspect-ratio:auto !important}',
-  rond: '.n-ar-plus,.n-ad-plus{width:24px !important;height:24px !important;align-self:center !important}',
+  rond: '.n-ar-plus,.n-ad-plus,.n-ar-rapide{width:24px !important;height:24px !important;align-self:center !important}',
   rouge: '.n-ar-prix,.n-ad-prix{color:#d70015 !important}',
   contraste: '.n-ar-titre,.n-ad-titre{color:#c8c8c8 !important}',
   carte: '.n-ar-liste{margin:0 16px !important;border-radius:12px !important}',
@@ -161,7 +162,7 @@ async function juger(nav, mutant = '') {
         dit(k.nItems === 3 && k.traces === 3 && k.teteBloque === 1, `K ${ou} : « Bloqués » montre 3 annonces, chacune sa trace datée, l'en-tête « Compte bloqué »`, { n: k.nItems, traces: k.traces, tete: k.teteBloque });
         dit(r.segEnLigne === enLigneSansBloque && enLigneSansBloque === 7, `K ${ou} : « En ligne » ne compte pas le compte bloqué (${r.segEnLigne})`, { seg: r.segEnLigne, regle: enLigneSansBloque });
         if (!mutant) await pg.screenshot({ path: path.join(SHOTS, `bloque-${forme}-390${sombre ? '-sombre' : ''}.png`) });
-        await pg.click('[data-eg-article] [data-ad-gestes]'); await pg.waitForTimeout(500);
+        await decouvrirGestes(pg, '[data-eg-article] [data-ad-gestes]'); await pg.click('[data-eg-article] [data-ad-gestes]'); await pg.waitForTimeout(500);
         const g = await pg.evaluate(() => ({ aucun: !!document.querySelector('[data-ad-aucun-geste]'), gestes: [...document.querySelectorAll('[data-ad-geste]')].map((x) => x.getAttribute('data-ad-geste')) }));
         dit(g.aucun && g.gestes.every((x) => x === 'fiche'), `K ${ou} : « ⋯ » d'une annonce bloquée n'offre aucun geste (seulement ouvrir)`, g);
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);

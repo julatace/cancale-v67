@@ -16,13 +16,13 @@
 // Mouvement : rien ne bouge au chargement ; une ligne qui passe à « vu » se replie avec sa coche ; mouvement réduit respecté.
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Feuille, Plaque } from '../natif/index.js';
+import { Feuille, Plaque, titreTaille } from '../natif/index.js';
 import { guideRetraits, journalEbayParId, cleMarque, aRemettreEbay, NOM_SITE, BOUTON_SITE } from '../../api/_lib/retrait-guide.js';
 import { RETIRER_CLE, RETRAITS_REGISTRE, RETIRER_REGLAGE_CLE } from '../retirerPartout.js';
 import { agirMaintenant, useFaitsAgir, envoyerSerie } from '../agir/porte.js';
 import { pauseLbcAgir } from '../agir/Agir.jsx';
 import { porteDe } from '../gestesSites.js';
-import { titreTaille, NUM_RETRAIT_LIEN } from './titre.js';
+import { NUM_RETRAIT_LIEN } from './lien.js';
 import { AUTH, SUPABASE_URL, sbAuth, load, save, appelEbay, corpsCompteEbay, onCloudReady } from '../App.jsx';
 import './retrait.css';
 
