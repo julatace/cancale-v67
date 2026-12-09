@@ -46,7 +46,9 @@ const MUTATIONS = {
   'deplacer-rien': ['onClick={() => { setPaquets((l) => deplacerPhoto(l, deplacer, p.id)); setDeplacer(null); }}', 'onClick={() => { setDeplacer(null); }}'],
 };
 // (mutation ia-iphone) l'effet qui ne demande l'API que sur ordinateur doit sauter aussi.
-const MUT_SUITE = { 'ia-iphone': [['if (!ordinateur) return undefined;\n    let vivant = true;', 'let vivant = true;'], ['if (!m.iaProposable()) {', 'if (false) {']] };
+const MUT_SUITE = { 'ia-iphone': [['if (!ordinateur) return undefined;\n    let vivant = true;', 'let vivant = true;']] };
+// (mutation ia-iphone) …et la règle « téléphone ⇒ jamais d'IA » de src/atelier/iaFiche.js affaiblie (l'écran et le module ont chacun leur verrou).
+const MUT_IA = { 'ia-iphone': [["if (n.userAgentData && typeof n.userAgentData.mobile === 'boolean' && n.userAgentData.mobile) return true;", ''], ['if (/iPhone|iPad|iPod|Android|Mobile/i.test(ua)) return true;', '']] };
 
 function construire(mutation) {
   const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
@@ -59,6 +61,11 @@ function construire(mutation) {
     b.onResolve({ filter: /compteBloqueEtat\.js$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'compte-bloque-banc.js') }));
     b.onResolve({ filter: /BoutonExtension\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'bouton-extension-banc.jsx') }));
     // Le banc LIT les photos de l'atelier (le nom du fichier dessiné ⇒ son article) : une ligne posée par le banc, rien d'autre.
+    if (MUT_IA[mutation]) b.onLoad({ filter: /src[\\/]atelier[\\/]iaFiche\.js$/ }, (a) => {
+      let s = fs.readFileSync(a.path, 'utf8');
+      for (const [de, vers] of MUT_IA[mutation]) { if (!s.includes(de)) throw new Error('mutation non appliquée : ' + mutation); s = s.split(de).join(vers); }
+      return { contents: s, loader: 'js' };
+    });
     b.onLoad({ filter: /src[\\/]atelier[\\/]Atelier\.jsx$/ }, (a) => {
       let s = fs.readFileSync(a.path, 'utf8');
       const ancre = 'const refPhotos = React.useRef([]); refPhotos.current = photos;';
@@ -365,7 +372,7 @@ async function passeVrac(nav, { largeur, hauteur, tactile, theme, ia }) {
     if (PROUVE) {
       let tout = true;
       const cibles = { 'cree-au-tri': [1], 'faux-progres': [0], 'appareil-multiple': [0], 'ia-iphone': [1], 'deplacer-rien': [1] };
-      for (const mut of Object.keys(MUTATIONS)) {
+      for (const mut of Object.keys(MUTATIONS).filter((k) => !process.env.MUTS || process.env.MUTS.split(',').includes(k))) {
         await construire(mut); rouges = 0; verts = 0;
         for (const i of cibles[mut]) { try { await passes[i](); } catch (e) { rouges++; } }
         console.log(rouges ? `  ✅ mutation « ${mut} » : ${rouges} rouge(s)` : `  ❌ mutation « ${mut} » : rien n'a rougi`);
