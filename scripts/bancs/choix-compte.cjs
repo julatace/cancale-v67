@@ -117,7 +117,7 @@ async function partieA(nav, viewport, tactile, sombre) {
     await pg.locator('[data-boite-email], [data-boite-pile-tete]').first().waitFor({ timeout: 15000 }).catch(async (e) => { await pg.screenshot({ path: path.join(CAPT, 'echec-' + w + '.png') }); console.log('    url', pg.url(), erreurs.slice(0,3)); throw e; });
     const ouvrir = async () => {
       if (w >= 600) await pg.locator('[data-v2-mail-compte] [data-cc-bouton]').click({ timeout: 4000 });
-      else { await pg.locator('[data-v2-mail-plus]').click(); await pg.locator('[data-v2-mail-compte-feuille] [data-cc-bouton]').click({ timeout: 4000 }); }
+      else { /* (9 déc., v4 maquette 22) au téléphone, le « ⋯ » est le rond de la barre du haut (`data-v4-plus`) : la MÊME feuille */ await pg.locator('[data-v2-mail-plus]:visible, [data-v4-plus="emails"]:visible').first().click(); await pg.locator('[data-v2-mail-compte-feuille] [data-cc-bouton]').click({ timeout: 4000 }); }
       await pg.waitForFunction(() => [...document.querySelectorAll('[data-cc]')].some((x) => x.getClientRects().length), null, { timeout: 4000 });
       await pg.waitForTimeout(450);
     };
