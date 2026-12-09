@@ -9,7 +9,9 @@
 
 export async function publierPlanchersEbay({ load, save, userId, maintenant = Date.now() }) {
   try {
-    if (load('vrm_ebay_auto_actif', false) !== true || !userId) return false;
+    // (9 déc., lot ebay-marketing) …ou quand il se sert des soldes / remises eBay (`vrm_ebay_marketing_actif`, posé à
+    // l'ouverture de Marketing) : le serveur écarte toute remise qui passerait sous ce plancher.
+    if ((load('vrm_ebay_auto_actif', false) !== true && load('vrm_ebay_marketing_actif', false) !== true) || !userId) return false;
     const fiches = load('vinted_annonce_numeros', null);
     if (!fiches || typeof fiches !== 'object' || !Object.keys(fiches).length) return false;
     const { planchersAPublier, memesPlanchers, PLANCHERS_CLE } = await import('./automatismes.js');

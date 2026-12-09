@@ -42,9 +42,12 @@ import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_l
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
-import { creerAutomatismesEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
+import { creerAutomatismesEbay, lectureVendeur, numDeAnnonce } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 // (15 nov., eBay complet 2) L'argent réel (Finances, signé), le trafic, la santé du compte, les litiges.
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
+import { creerMarketingEbay } from './_lib/ebay-marketing.js';   // (9 déc., lot ebay-marketing) promotion gardée (éteinte, plafond), « rentable ? »
+import { planchersDit, plancherEbay, majorationDe } from '../src/ebay/automatismes.js';
+import { centimes as centimesEbay } from './_lib/ebay-relance.js';
 import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour) corriger, relier au catalogue, photos — sur SON clic
 import { cleSignature } from './_lib/ebay-signature.js';
 import { optionsPublication, aspectsPropres, xmlOptions, appelTrading, lireAspects, lireConditions, lirePolitiques, lireEmplacements, lirePolitiquesActivees, lireCategories, etatJeton } from './_lib/ebay-parametres.js';
@@ -2109,8 +2112,14 @@ const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireRegl
 // Une annulation ACCEPTÉE marque la commande rangée « CANCELED » (comparer-et-
 // échanger) : elle sort aussitôt des colis à faire, sans attendre la synchro.
 // (11 nov., ebay-complet) Les REMISES (période, quantité) posées et retirées sur SON clic.
-const remisesEbay=creerRemisesEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,
-  lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||'')})).filter(x=>x.itemId):[];}});
+// (9 déc., lot ebay-marketing) Chaque annonce rangée vient AVEC son prix, sa devise, son N° (SKU `VRM-{n°}` traduit par
+// la numérotation 013) et SON plancher (prix mini, sinon achat + 10 %, remonté de la majoration eBay — publié par
+// l'app, `vrm_planchers_ebay`) : `plancher` undefined = pas su (publication absente ou périmée) ⇒ l'article est écarté.
+const remisesEbay=creerRemisesEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,devise:()=>'EUR',   // le plancher est en euros : une annonce dans une autre devise est écartée, jamais convertie
+  lireAnnonces:async(ctx)=>{const [d,lv]=await Promise.all([lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner),lectureVendeur({owner:ctx.owner,lireReglageVendeur})]);if(d===undefined)return undefined;
+    const pd=lv.planchers===undefined?'pas-su':planchersDit(lv.planchers),maj=majorationDe(lv.majoration,ctx.compte&&!ctx.compte.principal&&ctx.compte.cle?String(ctx.compte.cle):'principal');
+    return Array.isArray(d?.items)?d.items.map(x=>{const itemId=String(x.itemId||'');const num=lv.mk===undefined?'':numDeAnnonce({sku:x.sku,itemId,debut:x.depuis||''},lv.mk);
+      return {itemId,prixC:centimesEbay(x.price),devise:x.currency||'',num,plancher:!num?null:pd?undefined:plancherEbay(lv.planchers,num,maj)};}).filter(x=>x.itemId):[];}});
 const apresVenteEbay=creerApresVenteEbay({accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),titre:String(x.title||''),prix:x.price??null})).filter(x=>x.itemId):[];},
   marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);},
@@ -2121,6 +2130,8 @@ const apresVenteEbay=creerApresVenteEbay({accessToken:jetonDe,tradingCall,apiOri
 // (15 nov., eBay complet 2) Lecture seule : argent (Finances API, apiz + signature), trafic,
 // santé, évaluations reçues, litiges. La date de versement de chaque commande est rangée
 // dans `ebay_versements{suffixe}` (dates et montants seulement, par n° de commande).
+const marketingEbay=creerMarketingEbay({lireDonnee,modifierDonnee,lireReglageVendeur,lireProjetee:(id,owner,sel)=>lireProjeteeEbay(id,owner,sel),accessToken:jetonDe,apresVente:apresVenteEbay,
+  marketplace:()=>marcheCourant().marketplace,devise:()=>'EUR',signe:()=>cleSignature()});   // l'argent reste en euros (§3 International) : autre devise écartée et dite
 const tableauEbay=creerTableauEbay({accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   ranger:(ctx,fn)=>modifierDonnee(ligneDe('ebay_versements',ctx),ctx.owner,fn),
   lireMessages:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_messages',ctx),ctx.owner);return d&&typeof d==='object'?{nonLus:d.nonLus,complet:d.complet,capturedAt:d.capturedAt}:undefined;},
@@ -2365,15 +2376,20 @@ async function handleApp(req, res) {
       deciderretour:(ctx)=>apresVenteEbay.deciderRetour(b,ctx),
       rembourserretour:(ctx)=>apresVenteEbay.rembourserRetour(b,ctx),
       decannulation:(ctx)=>apresVenteEbay.deciderAnnulation(b,ctx),
-      promotion:(ctx)=>apresVenteEbay.promotion(b,ctx),
-      promouvoir:(ctx)=>apresVenteEbay.promouvoir(b,ctx),
-      changertaux:(ctx)=>apresVenteEbay.changerTaux(b,ctx),
+      // (9 déc., lot ebay-marketing) La promotion passe par SA garde (éteinte par défaut, plafond) : api/_lib/ebay-marketing.js.
+      promotion:(ctx)=>marketingEbay.promotion(b,ctx),
+      promouvoir:(ctx)=>marketingEbay.promouvoir(b,ctx),
+      changertaux:(ctx)=>marketingEbay.changerTaux(b,ctx),
+      marketinglire:(ctx)=>marketingEbay.lire(b,ctx),
+      marketingregler:(ctx)=>marketingEbay.regler(b,ctx),
+      promorentable:(ctx)=>marketingEbay.rentable(b,ctx),
       arreterpromo:(ctx)=>apresVenteEbay.arreterPromotion(b,ctx),
       achats:(ctx)=>apresVenteEbay.achats(b,ctx),
       // (30 nov., lot ebay-complet-lecture) Ses favoris eBay (objets suivis, côté acheteur) : lecture seule.
       favoris:(ctx)=>apresVenteEbay.favoris(b,ctx),
       remises:(ctx)=>remisesEbay.remises(b,ctx),
       poserremise:(ctx)=>remisesEbay.poser(b,ctx),
+      remiseapercu:(ctx)=>remisesEbay.apercu(b,ctx),
       retirerremise:(ctx)=>remisesEbay.retirer(b,ctx),
       repondreoffre:(ctx)=>gestionEbay.repondreOffre(b,ctx),
       modifierannonce:(ctx)=>handleModifierAnnonceGestion(b,ctx),

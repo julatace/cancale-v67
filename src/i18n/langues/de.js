@@ -109,6 +109,7 @@ import ecran_ebaylecture from './de/ebayLecture.js';   // (30 nov., lot ebay-com
 import ecran_offres_auto_sites from './de/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_ebayauto from './de/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
 import ecran_ebayDirect from './de/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
+import ecran_ebayMarketing from './de/ebayMarketing.js';   // (9 déc., lot ebay-marketing) eBay → Promotion
 import ecran_serie_selection from './de/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './de/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './de/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -1779,8 +1780,8 @@ export default {
   "ebay.remise.sous": "Für einen Zeitraum oder nach Menge. Der Käufer zahlt weiter das Porto.",
   "ebay.remise.passu": "Rabatte nicht gelesen.",
   "ebay.remise.aucuneEnCours": "Kein Rabatt aktiv.",
-  "ebay.remise.type.periode": "Rabatt für einen Zeitraum",
-  "ebay.remise.type.quantite": "Mengenrabatt",
+  "ebay.remise.type.periode": "Shop-Sale",
+  "ebay.remise.type.quantite": "Rabatt ab 2 Artikeln",
   "ebay.remise.pourcent": "Rabatt",
   "ebay.remise.palier": "Ab {n}",
   "ebay.remise.duree": "Tage",
@@ -2557,6 +2558,7 @@ export default {
   ...ecran_ebayauto,
   ...ecran_offres_auto_sites,
   ...ecran_ebayDirect,
+  ...ecran_ebayMarketing,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
   ...ecran_finition,

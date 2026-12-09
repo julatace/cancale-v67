@@ -5461,6 +5461,7 @@ function EbayRemises({ compte = 'principal' }) {
   const [choisies, setChoisies] = React.useState({});
   const [msg, setMsg] = React.useState('');
   const [occupe, setOccupe] = React.useState(false);
+  const [ecartes, setEcartes] = React.useState([]);   // (9 déc.) les articles écartés : sous leur plancher, ou plancher pas su
   const relire = React.useCallback(async () => {
     setListe(undefined);
     const { j } = await appelEbay({ action: 'remises', ...corpsCompteEbay(compte) });
@@ -5480,7 +5481,19 @@ function EbayRemises({ compte = 'principal' }) {
     setMsg('');
     if (!ids.length) { setMsg(tr('ebay.remise.aucune')); return; }
     const corps = { action: 'poserremise', type, listingIds: ids, debut: new Date(Date.now() + 60000).toISOString(), fin: new Date(fin).toISOString(), ...(type === 'periode' ? { remise: Number(remise) } : { paliers: paliers.filter((x) => String(x).trim()).map(Number) }), ...corpsCompteEbay(compte) };
-    const ok = await askConfirm({ title: tr('ebay.remise.conf.titre'), desc: [type === 'periode' ? tr('ebay.remise.conf.periode', { n: ids.length, r: Number(remise) }) : tr('ebay.remise.conf.quantite', { n: ids.length, paliers: corps.paliers.map((p, i) => `${i + 2}+ : −${p} %`).join(' · ') }), tr('ebay.remise.conf.fin', { date: finTexte(fin) }), tr('ebay.remise.conf.port')].join('\n\n'), ok: tr('ebay.remise.conf.ok'), cancel: tr('ebay.conf.annuler') });
+    // (9 déc., lot ebay-marketing) LE PLANCHER d'abord : la route dit, SANS rien envoyer, quels articles passeraient sous
+    // leur prix plancher (prix mini, sinon achat + 10 %) ; ils sont écartés et nommés ici, les autres partent.
+    setOccupe(true);
+    const { j: ap } = await appelEbay({ ...corps, action: 'remiseapercu' });
+    setOccupe(false);
+    if (!ap || !ap.ok) { setMsg((ap && ap.error) || tr('ebay.err.autre')); return; }
+    const titreDe = (id) => { const a = (annonces || []).find((x) => String(x.itemId) === String(id)); return (a && a.title) || String(id); };
+    const ecartes = Array.isArray(ap.ecartes) ? ap.ecartes : [];
+    setEcartes(ecartes);
+    if (!(ap.retenus || []).length) { setMsg(tr('emk.remise.aucune')); return; }
+    const ditEcartes = ecartes.length ? tr('emk.remise.ecartes', { n: ecartes.length, liste: ecartes.slice(0, 5).map((e) => titreDe(e.itemId)).join(' · ') }) : '';
+    corps.listingIds = ap.retenus;
+    const ok = await askConfirm({ title: tr('ebay.remise.conf.titre'), desc: [ditEcartes, type === 'periode' ? tr('ebay.remise.conf.periode', { n: corps.listingIds.length, r: Number(remise) }) : tr('ebay.remise.conf.quantite', { n: corps.listingIds.length, paliers: corps.paliers.map((p, i) => `${i + 2}+ : −${p} %`).join(' · ') }), tr('ebay.remise.conf.fin', { date: finTexte(fin) }), tr('ebay.remise.conf.port')].filter(Boolean).join('\n\n'), ok: tr('ebay.remise.conf.ok'), cancel: tr('ebay.conf.annuler') });
     if (!ok) return;
     setOccupe(true);
     const { j } = await appelEbay({ ...corps, confirme: true });
@@ -5535,6 +5548,7 @@ function EbayRemises({ compte = 'principal' }) {
         </div>
       )}
       <Bouton variante="primaire" occupe={occupe} data-ebay-remise-poser="" onClick={poser}>{tr('ebay.remise.poser', { n: ids.length })}</Bouton>
+      {ecartes.length ? <p data-ebay-remise-ecartes={ecartes.length} style={{ fontSize: 13, color: C.muted, margin: '8px 0 0' }}>{tr('emk.remise.ecartes.court', { n: ecartes.length })}</p> : null}
       {msg && <p role="status" data-ebay-remise-msg style={{ fontSize: 13, color: C.text, marginTop: 8 }}>{msg}</p>}
     </section>
   );
