@@ -4,8 +4,10 @@ Branche `claude/ebay-impayes-frais`. Demande : « le meilleur outil eBay » — 
 
 ## 1. L'acheteur qui ne paie pas
 
-**Où** : eBay → Ventes (`?tab=plat_ebay&section=ventes`, le chiffre « À expédier » du tableau eBay y mène),
-bloc « Acheteurs qui n'ont pas payé », au-dessus des frais. Il n'apparaît que s'il y a une commande impayée.
+**Où** : l'écran Ventes (`?tab=ventes`, `src/ecrans/Comptabilite.jsx`), juste sous « commandes eBay à vérifier
+avant de poster », bloc « Acheteurs qui n'ont pas payé », chargé à la demande. Il n'apparaît que s'il y a une
+commande eBay non payée. ⚠️ Pas dans eBay → Ventes : `?tab=plat_ebay&section=ventes` ouvre l'écran Ventes natif,
+l'ancien `EbayVentes` (`src/ecrans/Ebay.jsx`) n'est plus joignable (mesuré au banc le 9 déc.).
 
 **La règle** (`api/_lib/ebay-impayes-frais.js`, importée telle quelle par l'app et par la route) :
 - impayée = `orderPaymentStatus` ni `PAID` ni remboursée, et aucune annulation en cours
@@ -32,7 +34,7 @@ n'existe en base. Si eBay refuse ce motif, l'écran le dit et donne le geste à 
 
 ## 2. Les frais eBay détaillés par vente
 
-**Où** : eBay → Ventes, bloc « Frais eBay par vente » (un par compte eBay de la vue), le mois au choix (12 derniers).
+**Où** : eBay → Argent (`?tab=plat_ebay&section=argent`, `ArgentEbay` de `src/ebay/EspaceEbay.jsx`), en bas, bloc « Frais eBay par vente » du compte affiché, le mois au choix (12 derniers).
 
 **Lecture** (`fraisventes`) : Finances API `getTransactions` (`apiz.ebay.com`, signé), le mois demandé avec un jour
 de marge de chaque côté (fuseau de Paris), 10 pages de 200 au plus (au-delà : « Lecture partielle », dit).
