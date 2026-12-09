@@ -133,7 +133,7 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
   let b;
   try {
     b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    const VUES = [[{ width: 390, height: 844 }, true], [{ width: 390, height: 844 }, false], [{ width: 1512, height: 950 }, true], [{ width: 1512, height: 950 }, false]];
+    const VUES = [[{ width: 390, height: 844 }, true], [{ width: 390, height: 844 }, false], [{ width: 1512, height: 950 }, true], [{ width: 1512, height: 950 }, false]].slice(0, Number(process.env.BANC_NVUES) || 4);
     for (const [vp, sombre] of VUES) {
       const tel = vp.width < 600, tag = `${vp.width}-${sombre ? 'sombre' : 'clair'}`;
       console.log(`── ${tag}`);

@@ -179,7 +179,8 @@
   :root:root body .ecx-liens { display: flex !important; justify-content: space-between !important; align-items: center !important; width: 100% !important; }
   :root:root body .ecx-fiche .ecx-av { margin: 6px 0 16px !important; animation: ecx-pop 420ms cubic-bezier(.32, .72, 0, 1) both !important; }
   :root:root body .ecx-actions { width: 100% !important; display: grid !important; gap: 10px !important; margin-top: 22px !important; }
-  :root:root body .ecx-actions .sb-touche { width: 100% !important; min-height: 48px !important; justify-content: center !important; }
+  :root:root body .ecx-actions .sb-touche { width: 100% !important; min-height: 48px !important; justify-content: center !important; background: var(--n-v3-surface-2) !important; border: 1px solid var(--n-v3-trait) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .ecx-actions .sb-touche[aria-pressed="true"] { opacity: .6 !important; }
 
   /* L'accompagnement */
   :root:root body .ecx-progres { display: flex !important; gap: 6px !important; width: 100% !important; margin: 0 0 24px !important; }
