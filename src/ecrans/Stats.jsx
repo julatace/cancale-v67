@@ -16,7 +16,7 @@ import React, { useState, useMemo } from 'react';
 import { L } from '../libelles.js';
 import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
 import { datesMiseAutres, enLigneAutres, bilanSite, SITES_PARITE } from '../delaisSites.js';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : délai, taux, ce qui part vite
-import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues } from '../App.jsx';
+import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues, useProfilVendeur } from '../App.jsx';
 import { caAutresParJour, sommePlage, resumeFinaliseVestiaire } from '../caAutresParJour.js';   // (11 nov., parité) le finalisé des autres plateformes par jour
 import { phrasePlage } from '../periodeCalendrier.js';
 import { lireSupprimes, CLE_SUPPRIMES } from '../comptesSupprimes.js';
@@ -1378,7 +1378,7 @@ function CarteStatsVitrine({ k, titre, droite, corps, attrs, cls }) {
     </section>
   );
 }
-function AnnulationsEtNotes({ b, panelOff, autres = null }) {
+function AnnulationsEtNotes({ b, panelOff, autres = null, sansNotes = false }) {
   const { ventes, ko } = useVentesCoque();
   const [profils, setProfils] = React.useState(undefined);
   React.useEffect(() => { let mort = false; lireProfilsNotes().then((x) => { if (!mort) setProfils(x); }); return () => { mort = true; }; }, []);
@@ -1505,7 +1505,7 @@ function AnnulationsEtNotes({ b, panelOff, autres = null }) {
           <AvisLus comptes={N.comptes}/>
         </div>),
     { 'data-sv-carte': 'notes', 'data-sv-etat': N.etat });
-  return <div className="vrm-sv-rangee vrm-sv-rangee-2" data-sv-annul-notes="">{annul}{notes}</div>;
+  return <div className="vrm-sv-rangee vrm-sv-rangee-2" data-sv-annul-notes="">{annul}{sansNotes ? null : notes}</div>;
 }
 // ── PAR CATÉGORIE (11 nov., lot stats-categories, src/statsCategories.js) ────
 // La catégorie vient de Vinted (catalog_id de l'annonce, reliée par SA
@@ -1928,6 +1928,13 @@ function BlocPariteSite({ B, jours }) {
 }
 function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo = null, apresTuiles = null, autresAnnul = null, sansPanorama = false }) {
   const sansCompteStats = useSansCompte();   // (11 nov., états vides) aucun compte relié, prouvé par la coque
+  // (9 déc., vendeur eBay seul) SES plateformes (son choix, ou Vinted retiré quand aucun compte Vinted n'existe et qu'un autre site
+  // est relié) : les cartes propres à un site qu'il n'utilise pas (notes des profils Vinted, « Tes comptes Vinted », Leboncoin,
+  // Vestiaire) ne se montrent pas — une carte « pas lu » pour un site où il ne vend pas n'est pas un manque (§2.11).
+  const profilStats = useProfilVendeur();
+  const sitesStats = Array.isArray(profilStats.plateformes) ? profilStats.plateformes : null;
+  const sansVintedStats = !!sitesStats && !sitesStats.includes('vinted');
+  const paritesMontrees = SITES_PARITE.filter((site) => !sitesStats || sitesStats.includes(site.toLowerCase()));
   const maintenant = React.useMemo(() => Date.now(), [periode, liveStats]); // eslint-disable-line react-hooks/exhaustive-deps
   const b = React.useMemo(() => bornesPeriode(periode, maintenant), [periode, maintenant]);
   const { releve, stock, benef, extras: extrasLu, lignes, autres } = useReleveStats();
@@ -2298,17 +2305,17 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
             ), { 'data-sv-carte': 'comptes' })}
       </div>
       {/* (4 déc., lot parite-app) LEBONCOIN ET VESTIAIRE, comme Vinted : temps pour vendre, taux de vente, ce qui part vite. */}
-      <div className="vrm-sv-rangee vrm-sv-rangee-2" data-pa-sites="">
-        {SITES_PARITE.map((site) => <React.Fragment key={site}>{carte('sv-pa-' + site.toLowerCase(), site, Array.isArray(sitesAutres) ? tr('pa.droite') : null,
+      {paritesMontrees.length ? <div className="vrm-sv-rangee vrm-sv-rangee-2" data-pa-sites="">
+        {paritesMontrees.map((site) => <React.Fragment key={site}>{carte('sv-pa-' + site.toLowerCase(), site, Array.isArray(sitesAutres) ? tr('pa.droite') : null,
           sitesAutres === null ? vide(tr('stats.encoreCalcule'), { 'data-sv-etat': 'passu' })
             : sitesAutres === undefined ? vide(tr('pa.encours'), { 'data-sv-etat': 'encours' })
               : <BlocPariteSite B={sitesAutres.find((x) => x && x.site === site)} jours={jours}/>,
           { 'data-sv-carte': 'pa-' + site.toLowerCase(), 'data-pa-site': site })}</React.Fragment>)}
-      </div>
+      </div> : null}
       {/* (13 nov., lot 36-27) « Tes comptes Vinted » : un compte = une ligne, sur 30 j / 90 j / année (src/comptesVinted.js). */}
-      <ComptesVinted refCarte={refComptesV} vendu={vendu} manque={manque} nonComptees={(liveStats && liveStats.venduNonComptees) || []}
+      {sansVintedStats ? null : <ComptesVinted refCarte={refComptesV} vendu={vendu} manque={manque} nonComptees={(liveStats && liveStats.venduNonComptees) || []}
         releve={!lignes ? (releve ? undefined : null) : lignes} annonces={extras === undefined ? 'encours' : datesPasSu ? 'passu' : 'lu'}
-        offresBrut={offresBrut} comptes={comptesVinted} ecarte={ecarteStats} Segmente={Segmente} fmt={fmt}/>
+        offresBrut={offresBrut} comptes={comptesVinted} ecarte={ecarteStats} Segmente={Segmente} fmt={fmt}/>}
       {/* (3 nov.) « Ce qui rapporte le plus » : le relevé de la période, classé (src/ceQuiRapporte.js). */}
       <CeQuiRapporte lignes={lp} Segmente={Segmente} fmt={fmt} etat={!releve ? 'passu' : 'encours'}/>
       {/* (14 nov., lot argent-choix — proposition 80) Modèle ET taille, sur les ventes RELIÉES seulement ; « À racheter » (src/quoiRacheter.js). */}
@@ -2382,7 +2389,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       </div>
       {/* (21 nov., ext. 5.429) « Boosts du mois » : chaque boost relevé par l'extension, pendant contre la même durée avant. */}
       {boostsMois ? <BoostsDuMois base={STUDIO_BASE} {...boostsMois}/> : null}
-      <AnnulationsEtNotes b={b} panelOff={panelOff} autres={autresAnnul}/>
+      <AnnulationsEtNotes b={b} panelOff={panelOff} autres={autresAnnul} sansNotes={sansVintedStats}/>
       <div className="vrm-sv-note vrm-sv-pied">
         {/* (3 nov., critique #4) Plus la phrase de définitions (« Vendu : toutes tes plateformes… ») : restent les seuls MANQUES nommés (§5). */}
         {liveStats && liveStats.venduSansDate ? `${pl(liveStats.venduSansDate, 'vente')} Leboncoin sans date` : ''}{liveStats && (liveStats.venduNonComptees || []).length ? <span data-stats-non-comptees={liveStats.venduNonComptees.length}>{tr('stats.dansVendu', { x: String(liveStats.venduSansDate ? ' · ' : ''), phraseNonComptees: String(phraseNonComptees(liveStats.venduNonComptees)) })}</span> : null}

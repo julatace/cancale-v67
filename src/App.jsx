@@ -33426,7 +33426,14 @@ function AppCoeur() {
   //    (`accountsLoaded`) ET elle a réussi (`!baseKO`). Sans ça, une base qui
   //    hoquette accueille quelqu'un qui a neuf comptes par « installe
   //    l'extension ».
-  const premierJour = accountsLoaded && !baseKO && vintedAccounts.length === 0;
+  // (9 déc., vendeur eBay seul) « Premier jour » = AUCUN compte sur AUCUN site, pas « aucun compte Vinted » : un
+  //    vendeur qui ne vend que sur eBay (ou Leboncoin, Vestiaire) voyait Ma journée vidée et le guide de départ
+  //    (§2.11 : Vinted n'est pas le pivot). Les autres sites doivent être LUS (registre eBay et sonde des lignes
+  //    revenus) : « pas su » ne décide rien. Ces deux lectures sont déclarées ici (avant elles l'étaient plus bas).
+  const comptesEbay = useComptesEbay();
+  const [sitesLus,setSitesLus]=useState(undefined);
+  const autreSiteRelie = (Array.isArray(comptesEbay) && comptesEbay.some((c) => c && !c.implicite)) || !!(sitesLus && (sitesLus.leboncoin || sitesLus.vestiaire || sitesLus.ebay));
+  const premierJour = accountsLoaded && !baseKO && vintedAccounts.length === 0 && comptesEbay !== undefined && sitesLus !== undefined && !autreSiteRelie;
   // (27 oct.) La présentation d'arrivée (src/Bienvenue.jsx) : une fois, pour une
   // nouvelle personne (aucun compte Vinted lié, base lue), seulement quand le
   // nuage est arrivé (« pas su » ne la rouvre pas sur un autre appareil).
@@ -33673,7 +33680,6 @@ function AppCoeur() {
   // compte illisible ⇒ `null` (« pas su ») : jamais un total partiel présenté
   // comme complet. `ebayCmdTous` garde le détail par compte pour le résumé
   // de l'onglet eBay (le compte choisi, ou tous).
-  const comptesEbay = useComptesEbay();
   useRelectureEbay();
   useRelectureTransporteurs();
   // ── (31 oct.) LES SITES OÙ IL A UN COMPTE : la rangée de filtres de Ventes,
@@ -33681,20 +33687,24 @@ function AppCoeur() {
   // (« aucune entrée vide »). Leboncoin et Vestiaire : une ligne rangée par
   // l'extension existe (`select=id`, aucune donnée lue). Pas su (lecture en
   // cours ou ratée) ⇒ le site est montré : « pas su » ne cache rien.
-  const [sitesLus,setSitesLus]=useState(undefined);
   useEffect(()=>{ let vivant=true, timer, sequence=0; const relire=()=>{ clearTimeout(timer); timer=setTimeout(lire, 400); }; const lire=async()=>{ const numero=++sequence;
     try{ const r=await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=in.(lbc_listings,lbc_ventes,lbc_accounts,vc_session,vc_listings,vc_ventes,ebay_orders,ebay_listings)&select=id`,{headers:sbAuth()});
       if(!r.ok) throw new Error('lecture'); const j=await r.json(); if(!Array.isArray(j)) throw new Error('forme');
       const ids=new Set(j.map(x=>String(x&&x.id))); if(vivant && numero===sequence) setSitesLus({ leboncoin:['lbc_listings','lbc_ventes','lbc_accounts'].some(k=>ids.has(k)), vestiaire:['vc_session','vc_listings','vc_ventes'].some(k=>ids.has(k)), ebay:['ebay_orders','ebay_listings'].some(k=>ids.has(k)) });
     }catch(_){ if(vivant && numero===sequence) setSitesLus(avant=>avant===undefined?null:avant); }
   }; lire(); const off=onCloudReady(relire); const ext=e=>{ if(e?.detail?.type==='maj') relire(); }; window.addEventListener('vrm:ext',ext); window.addEventListener('focus',relire); return ()=>{ vivant=false; clearTimeout(timer); if(typeof off==='function')off(); window.removeEventListener('vrm:ext',ext); window.removeEventListener('focus',relire); }; },[]);
+  const profilSites = useProfilVendeur();
+  // (9 déc., vendeur eBay seul) SES plateformes (`plateformesAffichees` : son choix, ou — sans choix — Vinted retiré
+  // quand on SAIT qu'il n'y a aucun compte et qu'un autre site est relié) sans Vinted : ni Vinted ni Vestiaire ne
+  // sont plus forcés (règle du 1er nov., faite pour un vendeur Vinted). Pas su (`null`) ⇒ la règle d'avant.
+  const sansVintedProfil = Array.isArray(profilSites.plateformes) && !profilSites.plateformes.includes('vinted');
   const sitesPresents=useMemo(()=>{
     const s=new Set();
     // (1er nov., vendeur neuf) VINTED EST TOUJOURS LÀ — c'est le site principal :
     // un vendeur qui n'a encore relié aucun compte voyait « Tous les sites ·
     // Vestiaire » dans Ventes, sans Vinted, et aucun geste. Son écran Vinted dit
     // « Aucun compte Vinted lié » et le geste (`NoAcc`), comme Annonces.
-    s.add('vinted');
+    if(!sansVintedProfil) s.add('vinted');
     if(!sitesLus || sitesLus.leboncoin) s.add('leboncoin');
     // eBay : un compte relié au registre, ou des lignes du compte principal
     // d'avant le registre (le compte « implicite » seul ne prouve rien).
@@ -33707,13 +33717,12 @@ function AppCoeur() {
     // app ouverte, laissait Vestiaire absent des filtres et de la colonne —
     // « rien n'apparaît dans VRM ». Son écran dit lui-même « pas encore lu » et
     // le geste à faire.
-    s.add('vestiaire');
+    if(!sansVintedProfil || profilSites.plateformes.includes('vestiaire') || !sitesLus || sitesLus.vestiaire) s.add('vestiaire');
     return s;
-  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay]);
+  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|')]);
   SITES_COQUE.v = sitesPresents ? [...sitesPresents] : ['vinted'];
   // Les sites RELIÉS (un compte Vinted, une lecture Leboncoin / eBay / Vestiaire) — pas « présents » : Vinted et Vestiaire
   // sont toujours dans `sitesPresents`. Servent à « Plus » (une rangée par plateforme) et aux achats des autres sites.
-  const profilSites = useProfilVendeur();
   const sitesRelies = useMemo(() => {
     const r = [];
     if (Array.isArray(vintedAccounts) && vintedAccounts.length) r.push('vinted');

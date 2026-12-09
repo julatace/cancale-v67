@@ -14409,6 +14409,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Suit l'ENSEMBLE des comptes (`cleComptes`), pas leur nombre : un compte lié
   // ou retiré relit (le cache ne sert plus une liste qui ne le couvre pas).
   useEffect(() => { if (accounts.length) loadOrders('sold', setSales); /* eslint-disable-next-line */ }, [cleComptes]);
+  // (9 déc., vendeur eBay seul) Un vendeur dont les plateformes n'ont pas Vinted (son choix, ou aucun compte Vinted PROUVÉ et
+  // un autre site relié — `plateformesAffichees`) : la liste de ses ventes Vinted est LUE et vide (il n'a aucun compte, la
+  // liste des comptes est lue), pas « pas su » — sinon rien n'était jamais publié (CA, reçu, URSSAF : « pas calculé · ouvre
+  // Ventes ») alors que ses ventes eBay sont là. Aucune règle ne change : `ventesDeclarables` reçoit `vinted: []`.
+  const vintedHorsProfil = Array.isArray(profilPlateformes.plateformes) && !profilPlateformes.plateformes.includes('vinted');
+  useEffect(() => { if (!accounts.length && accountsReady && !baseKO && vintedHorsProfil && !Array.isArray(sales.items)) setSales({ loading: false, items: [], failed: [], failedUids: [], comptes: cleComptes }); /* eslint-disable-next-line */ }, [cleComptes, accountsReady, baseKO, vintedHorsProfil, sales.items]);
   useEffect(() => { buysCharges.current = Array.isArray(buys.items); }, [buys.items]);
   // (31 oct.) Colis lit aussi les achats : sa colonne « À retirer » est la liste de `pickupUnion`.
   useEffect(() => { if ((curSub==='achats'||curSub==='journee'||curSub==='bordereaux'||curSub==='ventes') && accounts.length && (buys.items===null || (buys.comptes && buys.comptes!==cleComptes) || !(Date.now() - (_commandesLuesA.purchased || 0) < _CACHE_TTL))) loadOrders('purchased', setBuys); /* eslint-disable-next-line */ }, [sub, cleComptes]);   // (13 nov.) copie partagée : relue (discrètement) si sa lecture a plus de 3 min, comme un écran neuf
@@ -22596,7 +22602,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (curSub !== 'bordereaux' || !onOngletVu || ongletReporte.current === ongletColisVu) return;
     ongletReporte.current = ongletColisVu; onOngletVu(ongletColisVu);
   });
-  const NoAcc = () => !noAcc ? null : (baseKO
+  // (9 déc., vendeur eBay seul) Un vendeur dont les plateformes n'ont pas Vinted (son choix, ou aucun compte Vinted PROUVÉ
+  // et un autre site relié) ne reçoit pas « Aucun compte Vinted lié · installe l'extension » sur chaque écran : il est dit
+  // une fois, dans Réglages → Mes plateformes (§2.11).
+  const NoAcc = () => (!noAcc || vintedHorsProfil) ? null : (baseKO
     ? <LignePanne>Je n'ai pas pu lire tes comptes Vinted — ce n'est pas « aucun compte lié ».</LignePanne>
     : <div className="vrm-noacc" style={{marginBottom:12}}>{/* (2 nov.) la carte touchait le sélecteur posé dessous (Messages, Achats) */}<EmptyState icon="link" title="Aucun compte Vinted lié" vide="comptes"
         action={onNav && <Bouton variante="secondaire" icone="link" onClick={()=>onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton>}/></div>
