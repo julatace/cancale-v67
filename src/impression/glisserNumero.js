@@ -17,16 +17,17 @@ export const TN_12MM = (12 * MM_PT) / 0.7;
 export const sm = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 export const elastique = (depasse, dim, c = 0.55) => (depasse * dim * c) / (dim + c * Math.abs(depasse));
 
-// Le cadre où le N° peut aller : l'ÉTIQUETTE seule (la partie utile lue dans le PDF) — « le N° ne sort JAMAIS de
-// l'étiquette » (9 déc., choix de l'orchestrateur pour Julien). Un N° automatique posé À CÔTÉ d'elle (marge de la
-// feuille A4) y entre au premier geste et n'en ressort plus (« Remettre à l'origine » le ramène). Sans étiquette
-// connue : la page. `b0` n'élargit plus rien (gardé pour la signature).
-export function cadrePermis(pose, b0) {   // eslint-disable-line no-unused-vars
+// Le cadre où le N° peut aller : l'ÉTIQUETTE (la partie utile lue dans le PDF) — « le N° ne sort JAMAIS de
+// l'étiquette » (9 déc., choix de l'orchestrateur pour Julien). Seule exception : la place AUTOMATIQUE `b0` posée à
+// côté d'elle (étiquette sans place de 12 mm, règle du 2 déc.) reste permise — le cadre va de l'étiquette à cette
+// place, jamais plus loin (sinon le moindre réglage la jetterait sur le code-barres). Sans étiquette connue : la page.
+export function cadrePermis(pose, b0) {
   if (!pose) return null;
   const page = { x: 0, y: 0, w: pose.W, h: pose.H };
   const e = pose.etiquette;
   if (!e || !(e.w > 40 && e.h > 40)) return page;
-  const x = Math.max(0, e.x), y = Math.max(0, e.y), X = Math.min(pose.W, e.x + e.w), Y = Math.min(pose.H, e.y + e.h);
+  let x = Math.max(0, e.x), y = Math.max(0, e.y), X = Math.min(pose.W, e.x + e.w), Y = Math.min(pose.H, e.y + e.h);
+  if (b0 && b0.w > 0 && b0.h > 0) { x = Math.max(0, Math.min(x, b0.x)); y = Math.max(0, Math.min(y, b0.y)); X = Math.min(pose.W, Math.max(X, b0.x + b0.w)); Y = Math.min(pose.H, Math.max(Y, b0.y + b0.h)); }
   return { x, y, w: X - x, h: Y - y };
 }
 

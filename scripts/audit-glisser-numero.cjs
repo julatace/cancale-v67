@@ -7,7 +7,7 @@
 //      au-delà de 15 mm) ; au lâcher `borner` la remet DEDANS ;
 //   G4 jamais sous 12 mm de chiffre : `largeurMini` + `redimensionner` ; un pincement plus petit est retenu (`auMini`) ;
 //      en classique le plancher est 12 mm même si le N° d'origine était plus petit ;
-//   G5 le cadre est l'ÉTIQUETTE seule, même quand le N° d'origine est posé à côté (« il ne sort JAMAIS de l'étiquette ») ;
+//   G5 le cadre est l'ÉTIQUETTE (« il ne sort JAMAIS de l'étiquette ») ; une place automatique posée À CÔTÉ reste permise, jamais la page ;
 //   G6 SceneTampons : le geste peint par requestAnimationFrame + transform (aucun setState de boîte pendant le geste),
 //      il appelle aimanterDoux / borneElastique / borner / largeurMini, et le PDF porte le corps du N° (`tn`).
 // `--prouve` : chaque règle réaffaiblie dans une copie ⇒ l'audit DOIT rougir.
@@ -55,11 +55,17 @@ async function juger(dir) {
   dit(G.redimensionner(petit, 1, G.largeurMini(petit, false), cadre).tn >= G.TN_12MM - 1e-6, 'G4 classique : un N° d’origine plus petit remonte à 12 mm');
   dit(Math.abs(G.redimensionner(b0, 1.5, wMin, cadre).w - b0.w * 1.5) < 1e-6, 'G4 agrandir suit le geste (×1,5)');
   // G5
-  const cote = { ...b0, x: 340, y: 60 };   // posé à côté de l'étiquette, dans la marge de la feuille
-  const c2 = G.cadrePermis(pose, cote);
   const E = pose.etiquette;
-  dit(Math.abs(c2.x - E.x) < 1e-6 && Math.abs(c2.y - E.y) < 1e-6 && Math.abs(c2.w - E.w) < 1e-6 && Math.abs(c2.h - E.h) < 1e-6 && G.borner(cote, c2).x + cote.w <= E.x + E.w + 1e-6,
-    'G5 le cadre est l’ÉTIQUETTE seule, même quand le N° d’origine est posé à côté : il n’en sort jamais');
+  const sur = { ...b0, x: E.x + 20, y: E.y + 200 };   // place automatique SUR l'étiquette
+  const c1 = G.cadrePermis(pose, sur);
+  const cote = { ...b0, x: 340, y: 60 };   // place automatique À CÔTÉ de l'étiquette, dans la marge de la feuille
+  const c3 = G.cadrePermis(pose, cote);
+  const dans = (b, c) => b.x >= c.x - 1e-6 && b.y >= c.y - 1e-6 && b.x + b.w <= c.x + c.w + 1e-6 && b.y + b.h <= c.y + c.h + 1e-6;
+  dit(Math.abs(c1.x - E.x) < 1e-6 && Math.abs(c1.y - E.y) < 1e-6 && Math.abs(c1.w - E.w) < 1e-6 && Math.abs(c1.h - E.h) < 1e-6,
+    'G5 N° posé sur l’étiquette : le cadre est l’ÉTIQUETTE seule, il n’en sort jamais');
+  dit(dans(cote, c3) && dans(E, c3) && c3.x + c3.w <= cote.x + cote.w + 1e-6 && c3.y >= Math.min(E.y, cote.y) - 1e-6 && c3.w < pose.W - 1 && c3.h < pose.H - 1,
+    'G5 N° posé à côté : le cadre va de l’étiquette à SA place automatique, jamais la page');
+  const c2 = G.cadrePermis(pose, null);
   // G7 (9 déc.) : ramené par le bord sur un code, le N° prend la place libre la plus proche DANS l'étiquette, jamais sur le code
   const touche = (a, z) => a.x < z.x + z.w && a.x + a.w > z.x && a.y < z.y + z.h && a.y + a.h > z.y;
   const zoneCode = { x: E.x, y: E.y, w: E.w, h: 40 };
@@ -89,8 +95,8 @@ const MUTATIONS = [
   ['sans élastique', 'glisserNumero.js', /if \(x < x0\) x = x0 - elastique\(x0 - x, dim, 0\.25\); else if \(x > x1\) x = x1 \+ elastique\(x - x1, dim, 0\.25\);/, ''],
   ['bornes retirées', 'glisserNumero.js', /return \{ \.\.\.b, x: Math\.max\(cadre\.x, Math\.min\(cadre\.x \+ cadre\.w - w, b\.x\)\), y: Math\.max\(cadre\.y, Math\.min\(cadre\.y \+ cadre\.h - h, b\.y\)\) \};/, 'return b;'],
   ['plancher 12 mm retiré', 'glisserNumero.js', /const w = Math\.max\(wMin, Math\.min\(wMax, b0\.w \* f\)\)/, 'const w = Math.min(wMax, b0.w * f)'],
-  ['cadre élargi à la place d’origine', 'glisserNumero.js', /const x = Math\.max\(0, e\.x\), y = Math\.max\(0, e\.y\), X = Math\.min\(pose\.W, e\.x \+ e\.w\), Y = Math\.min\(pose\.H, e\.y \+ e\.h\);/,
-    'let x = e.x, y = e.y, X = e.x + e.w, Y = e.y + e.h; if (b0) { x = Math.min(x, b0.x); y = Math.min(y, b0.y); X = Math.max(X, b0.x + b0.w); Y = Math.max(Y, b0.y + b0.h); }'],
+  ['cadre élargi à la place courante', 'glisserNumero.js', /  if \(b0 && b0\.w > 0 && b0\.h > 0\) \{/, '  b0 = b0 && { ...b0, x: b0.x - 200, y: b0.y - 200, w: b0.w + 400, h: b0.h + 400 };\n  if (b0 && b0.w > 0 && b0.h > 0) {'],
+  ['place automatique à côté oubliée', 'glisserNumero.js', /  if \(b0 && b0\.w > 0 && b0\.h > 0\) \{/, '  if (false) {'],
   ['cadre = la page', 'glisserNumero.js', /if \(!e \|\| !\(e\.w > 40 && e\.h > 40\)\) return page;/, 'return page;'],
   ['place libre sur le code', 'glisserNumero.js', /      if \(\(zones \|\| \[\]\)\.some\(\(z\) => touche\(c, z\)\)\) continue;\n/, ''],
   ['setState à chaque mouvement', 'SceneTampons.jsx', /    demanderImage\(\);\n  \};/, '    demanderImage(); setBoites((x) => x);\n  };'],
