@@ -148,7 +148,7 @@ async function confirmer(pg, oui) {
 }
 
 (async () => {
-  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     // ── 1. L'IMPORT, à 390 px clair puis 1512 px sombre (le parcours complet sur la première) ──
     for (const [vp, sombre, complet] of [[{ width: 390, height: 844 }, false, true], [{ width: 1512, height: 950 }, true, true], [{ width: 390, height: 844 }, true, false], [{ width: 1512, height: 950 }, false, false]]) {
