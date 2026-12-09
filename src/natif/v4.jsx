@@ -180,7 +180,10 @@ export function useGlisseAction(action) {
       fin();
       if (s.mode !== 'h') return;
       taire.current = Date.now();
-      if (d <= -SEUIL_GLISSE) { try { action.faire(s.el); } catch (_) { /* rien */ } }
+      if (d <= -SEUIL_GLISSE) {
+        try { window.dispatchEvent(new CustomEvent('vrm:v4-glisse-fait', { detail: Object.entries(action.attrs || {}).map(([k, v]) => k + '=' + v).join(' ') })); } catch (_) { /* rien */ }
+        try { action.faire(s.el); } catch (_) { /* rien */ }
+      }
     },
     onPointerCancel: () => fin(),
     onClickCapture: (e) => { if (Date.now() - taire.current < 400) { e.preventDefault(); e.stopPropagation(); } },
