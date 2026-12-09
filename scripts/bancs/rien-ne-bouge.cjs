@@ -80,7 +80,7 @@ const vignette = (u) => { let h = 0; for (const c of String(u)) h = (h * 31 + c.
 function sonde() {
   const S = { debut: null, suivis: [], shifts: [], images: 0, armer: null };
   window.__rnb = S;
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ t: e.startTime, v: e.value, src: (e.sources || []).slice(0, 3).map((s) => { const n = s.node; if (!n || n.nodeType !== 1) return n ? '#texte' : '?'; const a = s.previousRect, b = s.currentRect; const txt = (n.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24); return n.localName + (typeof n.className === 'string' && n.className.trim() ? '.' + n.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (txt ? ` « ${txt} »` : '') + (a && b ? ` y${Math.round(a.y)}→${Math.round(b.y)} h${Math.round(a.height)}→${Math.round(b.height)}` : ''); }).join(' | ') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ t: e.startTime, v: e.value, src: (e.sources || []).slice(0, 3).map((s) => { const n = s.node; if (!n || n.nodeType !== 1) return n ? '#texte' : '?'; const a = s.previousRect, b = s.currentRect; const txt = (n.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24); return n.localName + (typeof n.className === 'string' && n.className.trim() ? '.' + n.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (txt ? ` « ${txt} »` : '') + (a && b ? ` x${Math.round(a.x)}→${Math.round(b.x)} y${Math.round(a.y)}→${Math.round(b.y)} w${Math.round(a.width)}→${Math.round(b.width)} h${Math.round(a.height)}→${Math.round(b.height)}` : ''); }).join(' | ') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   const SEL = ['button', '[role="button"]', '[role="tab"]', '[role="switch"]', 'a[href]', 'input', 'select', 'textarea', 'nav', 'header', 'h1', 'h2', 'h3', 'li',
     '.n-onglets', '.n-onglet', '.n-barre', '.n-barre-titre', '.n-laterale', '.n-tuile', '.n-rangee', '.n-groupe-tete', '.n-pastille', '.n-puce', '.n-segmente', '.n-segmente-choix',
     '[class*="pilule"]', '[class*="tuile"]', '[class*="rangee"]', '[class*="chip"]', '[class*="pastille"]', '[data-fiche-ligne]', '[data-n-onglet]', '.sb-touche', '.sb-rond', '.sb-btn-plein', '.sb-lien'].join(',');
@@ -366,7 +366,7 @@ async function mesurerReglage(ctx, P, etiq, fichier, avant, cliquer, ouverte) {
             if (!cats.length) { rouges++; console.log(`KO  ${W} · ${nb} · paramètres — aucune catégorie lue (le banc ne mesurerait rien)`); }
             for (const cat of cats) {
               const sc = `[data-categorie-ouvrir="${cat}"]`;
-              await mesurerReglage(ctx, P, `${W} · ${nb} · paramètres › ${cat}`, `${nb}-${W}-param-${cat}`, [], sc, '[data-categorie-retour]');
+              await mesurerReglage(ctx, P, `${W} · ${nb} · paramètres › ${cat}`, `${nb}-${W}-param-${cat}`, [], sc, `[data-categorie-retour], ${sc}[aria-current="true"]`);   // ordinateur (v4) : la catégorie s'ouvre dans le volet de droite, sa ligne marquée
               if (PARAMETRES !== 'tout') continue;
               const pr = await ouvrirReglages(ctx, P);
               await toucher(pr, sc); await calme(P, pr);
