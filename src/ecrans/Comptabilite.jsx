@@ -441,7 +441,7 @@ import { parcoursEnvoi, groupesEnvois } from '../../api/_lib/suivi-envoi.js';   
 import { ParcoursEnvoi, MesEnvois, ListeEnvois } from '../SuiviEnvoi.jsx';   // (10 nov., lot BE) la frise d'une vente, étape par étape
 import FriseVente from "../FriseVente.jsx";
 import { sourceDeVente, horsParNumero, publierSources } from "../sourceAchats.js";
-import { bilanSources, publierMeilleures, lireMeilleures } from "../meilleuresSources.js";   // (11 nov.) tes meilleures sources   // (10 nov., lot BG) d'où viennent mes achats
+import { bilanSources, publierMeilleures, lireMeilleures, EVT_MEILLEURES } from "../meilleuresSources.js";   // (11 nov.) tes meilleures sources   // (10 nov., lot BG) d'où viennent mes achats
 import { lignesVitesse, publierVitesse } from "../vitesseEnvoi.js";
 // ⟦← App.jsx #75⟧
 import { lignesEnvois, publierEnvois } from "../santeComptes.js";
@@ -21911,7 +21911,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const achatsVidePur = noAcc && !baseKO && !buysBase.length && !(offBuys || []).length;
   // (9 déc.) À l'ordinateur comme au téléphone, les blocs d'après la liste attendent la vitrine POSÉE (sa liste à sa hauteur finale,
   // colis à retirer lus — src/natif/ecrans/AchatsVitrine.jsx) : la liste qui rétrécissait les faisait remonter (onglets-v3 V1, 0,28 à 1512).
-  const apresListePretIci = baseKO || achatsVidePur || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && (!vitrineAchats || modeRetraits || vitrineMontee || (vitrineArrivee && retraitsVitrineLus)));   // (8 déc.) la vitrine v3 posée (`vitrineMontee`) ; sinon cases-fixes : `vitrineArrivee`
+  // (9 déc., onglets-v3 achats 1512) « Tes meilleures sources » (le premier bloc d'après la liste) dit « — » tant que son calcul n'est pas
+  // publié, puis ses rangées : 60 px de différence, « Pour acheter » remontait. Les blocs d'après la liste attendent la publication
+  // (10 s au plus : une lecture ratée ne la publie jamais, la carte dit alors « — » à sa place).
+  const [msPublie, setMsPublie] = useState(() => lireMeilleures(AUTH.user?.id || '') != null);
+  useEffect(() => {
+    if (msPublie) return undefined;
+    const f = () => { if (lireMeilleures(AUTH.user?.id || '') != null) setMsPublie(true); };
+    window.addEventListener(EVT_MEILLEURES, f); f();
+    const t = setTimeout(() => setMsPublie(true), 10000);
+    return () => { window.removeEventListener(EVT_MEILLEURES, f); clearTimeout(t); };
+  }, [msPublie]);
+  const apresListePretIci = baseKO || achatsVidePur || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && (msPublie || !dansPlateforme) && (!vitrineAchats || modeRetraits || vitrineMontee || (vitrineArrivee && retraitsVitrineLus)));   // (8 déc.) la vitrine v3 posée (`vitrineMontee`) ; sinon cases-fixes : `vitrineArrivee`
   // (9 déc.) Une RELECTURE des achats (buys repassé « en cours ») n'est pas un « pas su » : ce qui était posé sous la liste reste,
   // le temps de CET écran monté (avant : les blocs d'après la liste tombaient à 0 vers 11 s à l'ordinateur, layout-shift 0,54,
   // banc onglets-v3 achats 1512). Un nouvel écran repart de « pas prêt ».
