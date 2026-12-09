@@ -83,7 +83,7 @@ import { verdictExpediteur, enteteAuthentification, resumeAuthentification } fro
 import { estConfirmationTransfert, lireConfirmationTransfert, authentifieGoogle, sansLienConfirmation, idCodeGmail } from './_lib/transfert-gmail.js';
 import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
-import { transporteurDeTexteBordereau, suiviMondialRelayDuTexte } from './_lib/transporteur-bordereau.js';
+import { transporteurDeTexteBordereau, suiviBordereauDuTexte } from './_lib/transporteur-bordereau.js';
 import { estBordereauRetour, lireBordereauRetour, estRemboursementAchat, lireRemboursementAchat, estDemandeRetourAchat, lireDemandeRetourAchat, PREFIXE_DEMANDE_RETOUR } from './_lib/retour-email.js';
 import { domaineReception, enveloppeDe, jetonsDesAdresses, vendeurDeJeton, adresseDeJeton, lireCodeTransfert, RAISON_QUARANTAINE, ID_CODE, ID_VU, ID_ESSAI, codeEssaiDe } from './_lib/adresse-reception.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
@@ -616,15 +616,10 @@ function parseBordereauEmail({ subject, text, html, attachments }) {
   // « *N° de suivi :* 6B12345678901 » — l'astérisque (gras) cassait « : », et l'ID13 Colissimo commence par un CHIFFRE :
   // `suivi` restait vide, le colis ne se retrouvait pas au scan. Le gras est sauté ; l'ID13 (chiffre de 5 à 9, lettre,
   // 11 chiffres) est lu en plus des formes à deux lettres.
-  let suivi = all.match(/N[°ºo]?\s*de\s*suivi[\s:*_]*([A-Z]{2}[A-Z0-9]{6,})/i);
-  if (!suivi) suivi = all.match(/suivi[\s:*_]*([A-Z]{2}[A-Z0-9]{6,})/i);
-  // Garde-fou : un vrai n° de suivi est en MAJUSCULES/chiffres — sinon c'est un
-  // mot de phrase attrapé par erreur (ex. « suivi apparaissent »).
-  if (suivi && /^[A-Z0-9]{8,}$/.test(suivi[1].trim())) data.suivi = suivi[1].trim();
-  if (!data.suivi) { const c = all.match(/N[°ºo]?\s*de\s*suivi[\s:*_]*([5-9][A-Z]\d{11})(?![0-9A-Z])/); if (c) data.suivi = c[1]; }
-  // (9 nov.) Un n° Mondial Relay (8 chiffres) écrit après « N° de suivi » : la même
-  // identité (cet e-mail = CETTE transaction), que l'ancienne forme ne lisait pas.
-  if (!data.suivi) { const mr = suiviMondialRelayDuTexte(all); if (mr) data.suivi = mr; }
+  // (9 déc.) UNE règle, partagée avec la relecture des anciens bordereaux (api/_lib/transporteur-bordereau.js
+  // `suiviBordereauDuTexte`) : deux lettres + lettres/chiffres en MAJUSCULES (sinon un mot de phrase attrapé, ex.
+  // « suivi apparaissent »), puis l'ID13 Colissimo, puis 8 chiffres Mondial Relay (« *N° de suivi :* » compris).
+  data.suivi = suiviBordereauDuTexte(all);
   // (9 nov., Colis → Envoyés) Le transporteur NOMMÉ dans le texte de CET e-mail (sujet +
   // corps, jamais les pièces) : un seul nom, sinon rien (api/_lib/transporteur-bordereau.js).
   data.transporteur = transporteurDeTexteBordereau(subject + '\n' + body + '\n' + htmlText);
