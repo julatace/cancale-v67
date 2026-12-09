@@ -180,7 +180,7 @@ function Ligne({ l, v, envoi, ouvert, onOuvrir, onFait, anime }) {
 // ── LA FEUILLE D'UNE VENTE ──────────────────────────────────────────────────────────────────────────────────────────
 export function FeuilleRetrait({ num, onFermer }) {
   useFaitsAgir();
-  const { guide } = useGuide();
+  const { guide, lu } = useGuide();
   const v = (guide || []).find((x) => x.num === num) || null;
   const [envois, setEnvois] = React.useState({});      // site:id → { etat:'encours' } | { etat:'echec', texte }
   const [ouvert, setOuvert] = React.useState(null);
@@ -201,13 +201,21 @@ export function FeuilleRetrait({ num, onFermer }) {
     const t = setInterval(() => { n++; relireRetraits(); if (n >= 24) { clearInterval(t); setEnvois((x) => { const y = { ...x }; for (const k of Object.keys(y)) if (y[k].etat === 'encours') y[k] = { etat: 'echec', texte: tr('rpg.raison.envoye') }; return y; }); } }, 5000);
     return () => clearInterval(t);
   }, [attend]);
+  // Feuille ouverte, pas fini : VRM revérifie toutes les 15 s (SON « C'est fait », un geste fait ailleurs) — 3 lectures projetées.
+  const finie = !!(v && v.fini);
+  React.useEffect(() => {
+    if (finie) return undefined;
+    const t = setInterval(() => { if (typeof document === 'undefined' || !document.hidden) relireRetraits(); }, 15000);
+    return () => clearInterval(t);
+  }, [finie]);
   // Une ligne vue ⇒ son envoi est fini.
   React.useEffect(() => {
     if (!v) return;
     setEnvois((x) => { let ch = false; const y = { ...x }; for (const l of v.lignes) { const k = l.site + ':' + l.id; if (y[k] && l.etat === 'vu') { delete y[k]; ch = true; } } return ch ? y : x; });
   }, [v]);
   if (!v) return null;
-  const aMoi = v.lignes.filter((l) => peutRetirer(l) && !(envois[l.site + ':' + l.id]));
+  // Une lecture (registre, masquées, journal eBay) pas encore faite ou ratée ⇒ « pas su » : rien ne part d'ici (§5 « pas su »).
+  const aMoi = lu ? v.lignes.filter((l) => peutRetirer(l) && !(envois[l.site + ':' + l.id])) : [];
   const aToi = v.lignes.filter((l) => l.etat !== 'vu' && !peutRetirer(l) && !(envois[l.site + ':' + l.id] && envois[l.site + ':' + l.id].etat === 'encours'));
   const retirer = async () => {
     setConfirme(false);
@@ -232,7 +240,7 @@ export function FeuilleRetrait({ num, onFermer }) {
     ? <button type="button" className="sb-btn-plein rpg-plein" onClick={() => { onFermer(); aller('?tab=colis'); }} data-rpg-imprimer="">{tr('rpg.imprimer')}</button>
     : aMoi.length
       ? <button type="button" className="sb-btn-plein rpg-plein" onClick={() => setConfirme(true)} data-rpg-pour-moi={aMoi.length}>{tr('rpg.pourMoi')}</button>
-      : premierAToi && premierAToi.lien
+      : lu && premierAToi && premierAToi.lien
         ? <a className="sb-btn-plein rpg-plein" href={premierAToi.lien} target="_blank" rel="noreferrer" data-rpg-ouvrir-site={premierAToi.site}>{tr('rpg.ouvrirSite', { site: NOM_SITE[premierAToi.site] })}</a>
         : <button type="button" className="sb-btn-plein rpg-plein" disabled aria-disabled="true" data-rpg-attente="">{tr('rpg.attente')}</button>;
   return (
