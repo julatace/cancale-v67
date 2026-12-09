@@ -115,7 +115,7 @@ const ouvrir = async (b, vp, sombre) => {
   await pg.addInitScript((s) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_visite_vue', JSON.stringify(true));
     // (4 déc. soir, A2) Achats s'ouvre sur sa VITRINE (une seule version des rangées « à retirer », banc achats-vitrine) ; la liste
     // des points en rangées longues (`RetraitsPoints`, variante « liste », jugée ici) vit dans « Tableau détaillé ».
-    localStorage.setItem('vrm_achats_vue', 'tableau'); } catch (_) {} }, !!sombre);
+    localStorage.setItem('vrm_achats_vue', 'tableau'); localStorage.setItem('vrm_achats_vue_tel', 'tableau'); } catch (_) {} }, !!sombre);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => {
     const u = r.request().url();
     const m = /images1\.vinted\.net\/t\/b(\d+)\//.exec(u);

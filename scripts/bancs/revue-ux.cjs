@@ -26,6 +26,7 @@ require('./_porte-banc.cjs');
 //  `BANC_DIST=<dist d'avant>` : rouge. `SHOTS=…` les captures.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 const { toucherQuestion } = require('./_argent-question.cjs');
 const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -103,7 +104,7 @@ async function annoncesTel(nav, b) {
       return { coupes, ar };`));
     dit(!m.coupes.length, `A22 390 : le segmenté d'Annonces n'est pas tronqué (${m.coupes.join(' | ')})`, m.coupes);
     dit(m.ar === 0, 'A24 390 : « N à régler » sans orange', m.ar);
-    await pg.locator('[data-ad-gestes]').first().click({ timeout: 6000 }).catch(() => {});
+    await decouvrirGestes(pg, '[data-ad-gestes]'); await pg.locator('[data-ad-gestes]').first().click({ timeout: 6000 }).catch(() => {});
     await pg.waitForTimeout(900);
     const g = await pg.evaluate(new Function(`${VIS} return [...document.querySelectorAll('[data-ad-geste]')].filter(vis).map((x) => x.getAttribute('data-ad-geste'));`));
     dit(g.length > 0 && g[0] === 'relierAchat', `R16 390 : le « ⋯ » d'une annonce sans achat relié commence par « Relier un achat » (${g.join(', ')})`, g);
@@ -122,7 +123,8 @@ async function journee(nav, b) {
     await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:numeros-donnes', { detail: { message: '3 nouvelles paires numérotées · N° 301, 302, 303' } })));
     await pg.waitForTimeout(600);
     const toast = await pg.evaluate(new Function(`${VIS} return [...document.querySelectorAll('[data-toast-numeros] .n-toast, .n-place-bas .n-toast')].some(vis);`));
-    dit(carte && !toast, 'T14 390 : la carte d\'Aujourd\'hui dit les N° neufs ⇒ pas de toast en plus', { carte, toast });
+    // ⚠️ (8 déc., Julien : « supprime les numéros à écrire, c'est nul ») plus de carte sur Aujourd'hui : ni carte, ni toast.
+    dit(!carte && !toast, 'T14 390 : Aujourd\'hui ne montre plus les N° neufs (décision du 8 déc. : Stock seulement) — ni carte, ni toast', { carte, toast });
     await pg.screenshot({ path: path.join(SHOTS, 'journee-390.png') });
     // F11 / F12 : la fiche d'une paire.
     await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '1' })));

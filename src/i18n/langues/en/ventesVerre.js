@@ -154,5 +154,11 @@ export default {
   "vn.o.stockN": "Where are these items in stock",
   "vn.o.bordsFaits": {"one": "{n} label already handled", "other": "{n} labels already handled"},
   "vn.o.voir": "Show them",
-  "vn.o.masquer": "Hide"
+  "vn.o.masquer": "Hide",
+  // (8 déc., ventes-moins-texte) les raccourcis du téléphone ; « à vérifier » dit une fois (le point sur la rangée)
+  "vn.acces.court": "To settle",
+  "vt.sansCourt": {"one": "{n} without label", "other": "{n} without label"},
+  "vn.aVerifier.point": "Deadline to check",
+  "vn.aVerifier.n": {"one": "{n} to check", "other": "{n} to check"},
+  "vn.aVerifier.pourquoi": "The dot: deadline not read. VRM estimates it as the sale + 7 days, and that day has passed. It is not late: check the real date on the site.",
 };

@@ -21,9 +21,11 @@ import './styles-retours.css';
 import './natif/actions.css';
 import './styles-retours-cartes.css';   // (23 nov., lot retours-suivi) la carte refaite : gris clair, carte blanche, aucun orange
 import { motsVendeur } from './profilVendeur.js';
-import { attrCible } from './cibleNotif.js';
+import { Feuille } from './natif/Feuille.jsx';   // (8 déc.) « N remboursés ou plus anciens › » d'Achats v3 : leur liste dans une feuille
+import { BoutonTexteV3 } from './natif/v3.jsx';   // (8 déc.) le bouton de texte v3 (« Plus anciens › »)
+import { attrCible } from './cibleNotif.js';   // (15 nov.) la notification « À renvoyer » ouvre CETTE carte
 import { assistantLitige } from './assistantLitige.js';   // (9 déc.) l'assistant litige et retour : date limite, étapes, preuves
-import { SIGNALER_JOURS_VINTED } from './retourPasAPas.js';   // (15 nov.) la notification « À renvoyer » ouvre CETTE carte
+import { SIGNALER_JOURS_VINTED } from './retourPasAPas.js';
 // (intégration g1) retours-litiges × vocabulaire-article : les textes qui nomment l'article ont une variante
 // `.art` (« l’article ») hors Sneakers ; un vendeur Sneakers garde « la paire » mot pour mot.
 const AVEC_ART = new Set(['pap.verifier', 'pap.etape.recevoir', 'pap.etape.fait', 'pap.revenue', 'pap.revenueN', 'pap.contester', 'asl.e.verifier', 'asl.e.stock']);
@@ -363,8 +365,11 @@ const indexPrincipal = (cartes) => (cartes || []).findIndex((c) => c && c.etape 
 
 // Achats → « À renvoyer » (au-dessus des listes). `r` : retoursAchat() ; rien à dire ⇒ rien.
 // `sansAchatsSeuls` : sur « Tous », l'achat « à renvoyer » SANS bordereau a déjà sa carte et son lien dans la liste.
-export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDepose = null, Photo = null, now, sansAchatsSeuls = false }) {
-  const r = sansAchatsSeuls && rBrut && rBrut.etat === 'lu' ? { ...rBrut, cartes: rBrut.cartes.filter((c) => c.source !== 'achat') } : rBrut;
+// (8 déc., Achats v3 — Julien : « vas-y applique ça ») `sansAnciens` : les retours terminés ne sont plus ici (le lien
+// « N remboursés ou plus anciens › » est posé par la vitrine, `RetoursAnciensLien`) ; sans retour en cours, rien (jamais « À renvoyer 0 »).
+export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDepose = null, Photo = null, now, sansAchatsSeuls = false, sansAnciens = false }) {
+  const r0 = sansAchatsSeuls && rBrut && rBrut.etat === 'lu' ? { ...rBrut, cartes: rBrut.cartes.filter((c) => c.source !== 'achat') } : rBrut;
+  const r = sansAnciens && r0 && r0.etat === 'lu' ? { ...r0, anciennes: [] } : r0;
   if (!r || r.etat === 'encours') return null;
   if (r.etat === 'passu') return <p className="vrm-ret-note" data-retours-achat="passu">{tr('retours.passu')}</p>;
   if (!r.cartes.length && !r.anciennes.length) return r.manques.length ? <p className="vrm-ret-note" data-retours-manques={r.manques.join('|')}>{tr('retours.manques', { liste: r.manques.join(', ') })}</p> : null;
@@ -381,6 +386,23 @@ export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDe
       ) : null}
       {r.manques.length ? <p className="vrm-ret-note" data-retours-manques={r.manques.join('|')}>{tr('retours.manques', { liste: r.manques.join(', ') })}</p> : null}
     </section>
+  );
+}
+
+// (8 déc., Achats v3) « N remboursés ou plus anciens › » : UNE ligne ; la toucher ouvre leurs cartes (les mêmes) dans une feuille.
+export function RetoursAnciensLien({ r, onImprimer, Photo = null, now }) {
+  const [ouverte, setOuverte] = React.useState(false);
+  const l = r && r.etat === 'lu' ? r.anciennes || [] : [];
+  if (!l.length) return null;
+  return (
+    <>
+      <BoutonTexteV3 className="av3-anciens" onClick={() => setOuverte(true)} attrs={{ 'aria-haspopup': 'dialog', 'aria-expanded': ouverte ? 'true' : 'false', 'data-retours-anciens': l.length }}>
+        {tr('retours.finis', { n: l.length })}<span aria-hidden="true">{' ›'}</span>
+      </BoutonTexteV3>
+      <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={tr('av3.anciens.titre')} attrs={{ 'data-retours-anciens-feuille': '' }}>
+        <div className="vrm-rt-grille">{l.map((c) => <CarteRenvoyer key={c.cle} c={c} onImprimer={onImprimer} Photo={Photo} now={now}/>)}</div>
+      </Feuille>
+    </>
   );
 }
 

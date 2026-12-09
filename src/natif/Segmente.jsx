@@ -5,6 +5,9 @@
 //   valeur    la `cle` choisie
 //   onChange  (cle) => …
 //   libelle   le nom du groupe pour le lecteur d'écran (« Filtrer les ventes »)
+//   enAttente (8 déc., cases-fixes-2) vrai tant que les comptes des choix ne sont pas sus : les libellés ne sont pas PEINTS
+//             (le rail reste, sa place est tenue) — un compte qui arrivait après décalait son libellé de 9 px sous le doigt.
+//             Au plus `ATTENTE_SEGMENTE_MS`, puis montrés tels quels.
 // Clavier : ← → changent le choix (Début / Fin vont aux extrémités) ; Tab entre et sort du groupe.
 // Le curseur glisse (transform seulement) ; mouvement réduit ⇒ il se pose.
 // Exemple :
@@ -17,8 +20,14 @@ import { nombre } from '../i18n/index.js';   // (28 nov., boutons-donnees) « 1 
 // (24 nov., main-vert) Un `radio` dit son état par `aria-checked` : un `aria-pressed` venu des anciens appelants (attrs) est
 // INTERDIT sur ce rôle (axe aria-allowed-attr, critique) — il est retiré ici, une fois pour tous les appelants.
 const sansPresse = (a) => { if (!a) return {}; const { 'aria-pressed': _p, ...reste } = a; return reste; };
-export function Segmente({ options = [], valeur, onChange, libelle = '', className = '' }) {
+// (8 déc., v3 validée par Julien) `forme` : 'capsule' (défaut : le segmenté de la v3, rond cerclé, l'actif plein d'encre) ou
+// 'pilules' (une rangée de pilules qui défile, comme les filtres de Ventes et Jour / Mois d'Aujourd'hui dans la v3). src/natif/v3.css.
+export const ATTENTE_SEGMENTE_MS = 20000;   // (8 déc.) rien n'est bloqué (le rail est là, invisible) : une lecture lente (téléphone chargé) ne fait plus sauter les libellés
+export function Segmente({ options = [], valeur, onChange, libelle = '', className = '', forme = 'capsule', enAttente = false }) {
   const ref = React.useRef(null);
+  const [assezAttendu, setAssezAttendu] = React.useState(false);
+  React.useEffect(() => { if (!enAttente || assezAttendu) return undefined; const t = setTimeout(() => setAssezAttendu(true), ATTENTE_SEGMENTE_MS); return () => clearTimeout(t); }, [enAttente, assezAttendu]);
+  const cache = !!enAttente && !assezAttendu;
   const idGroupe = React.useId();
   const i = Math.max(0, options.findIndex((o) => o.cle === valeur));
   const choisir = (k) => { const o = options[k]; if (o && o.cle !== valeur && onChange) onChange(o.cle); };
@@ -53,6 +62,10 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
       aria-label={libelle || undefined}
       onKeyDown={clavier}
       data-n-seg-n={options.length >= 4 ? String(options.length) : undefined}
+      data-v3-forme={forme === 'pilules' ? 'pilules' : 'capsule'}
+      data-n-rangee-pilules={forme === 'pilules' ? '' : undefined}
+      data-n-seg-attente={cache ? '' : undefined}
+      aria-busy={cache ? 'true' : undefined}
       style={{ '--n-seg-n': options.length || 1, '--n-seg-i': i }}
     >
       <span className="n-segmente-curseur" aria-hidden="true"/>
@@ -67,9 +80,12 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
           onClick={() => choisir(k)}
           {...sansPresse(o.attrs)}
         >
-          <span className="n-segmente-libelle">{o.libelle}</span>
+          <span className="n-segmente-libelle" title={typeof o.libelle === 'string' ? o.libelle : undefined}>{o.libelle}</span>
           {/* (26 nov.) Un espace avant le compte : le nom lu est « À envoyer 3 », jamais « À envoyer3 » (test controles-finitions-interface). */}
-          {o.n ? <>{' '}<span className="n-segmente-n">{typeof o.n === 'number' ? nombre(o.n) : o.n}</span></> : null}
+          {/* (9 déc., v4 « tailles fixes ») `place` : la case du nombre est TOUJOURS là (3 chiffres réservés), vide tant qu'il n'est pas su ou nul —
+              la pilule a la même largeur du premier rendu à la fin (banc onglets-v3 V1). */}
+          {o.n ? <>{' '}<span className={o.place ? 'n-segmente-n n-segmente-n-place' : 'n-segmente-n'}>{typeof o.n === 'number' ? nombre(o.n) : o.n}</span></>
+            : o.place ? <>{' '}<span className="n-segmente-n n-segmente-n-place" aria-hidden="true"/></> : null}
         </button>
       ))}
     </div>

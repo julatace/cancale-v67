@@ -132,6 +132,10 @@
   .n-action-ronde { appearance: none; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 56px; margin: 0; padding: 0; border: 0; background: transparent;
     color: var(--n-encre); font: var(--n-t-legende-fort); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   .n-action-ronde:disabled { cursor: default; opacity: .5; }
+  /* (8 déc., capture iPhone de Julien : un carré gris derrière le disque « Imprimer ») La case d'un geste rond ne se peint
+     JAMAIS : ni l'aplat d'un bouton éteint (src/styles-finition.css §6), ni le reflet de toucher d'iOS (carré, et qui peut
+     rester posé). L'appui se voit sur le DISQUE seul (`:active`, plus bas) et s'en va au lâcher. */
+  .n-action-ronde, .n-action-ronde:disabled { background: transparent; -webkit-tap-highlight-color: transparent; }
   .n-action-ronde-disque { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-bord), var(--n-ombre-xs);
     transition: transform 120ms ease-out, background-color 120ms ease-out; }
   .n-action-ronde[data-n-plein] .n-action-ronde-disque { background: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; }
