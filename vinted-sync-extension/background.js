@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.588.0';
+const CODE_VERSION = '5.592.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -21324,7 +21324,7 @@ async function marquerOngletTravail(tabId, raison) {
 }
 // Le voile reposé à CHAQUE page chargée dans l'onglet de travail (une navigation efface la page, donc le voile).
 // 5.472.0 (`aussifile`) : un onglet Leboncoin ou Vestiaire qui finit de charger ⇒ une tâche de la file de CE site part peut-être (hors onglet de travail).
-try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (!info || info.status !== 'complete' || AUSSI_ONGLETS.has(tabId)) return; const u = String((tab && tab.url) || ''); if (!/^https:\/\/(?:[a-z0-9-]+\.)*(leboncoin\.fr|vestiairecollective\.com)\//i.test(u)) return; setTimeout(() => { aussiFileTick('onglet').catch(() => {}); offresAutoSitesTick('onglet').catch(() => {}); }, 4000); }); } catch (_) {}
+try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (!info || info.status !== 'complete' || AUSSI_ONGLETS.has(tabId)) return; const u = String((tab && tab.url) || ''); const surVinted = /^https:\/\/www\.vinted\.fr\//i.test(u); if (!surVinted && !/^https:\/\/(?:[a-z0-9-]+\.)*(leboncoin\.fr|vestiairecollective\.com)\//i.test(u)) return; if (surVinted) { if (Date.now() - _faVintedLu < 60000) return; _faVintedLu = Date.now(); setTimeout(() => { aussiFileTick('onglet').catch(() => {}); }, 4000); return; } setTimeout(() => { aussiFileTick('onglet').catch(() => {}); offresAutoSitesTick('onglet').catch(() => {}); }, 4000); }); } catch (_) {}
 try { chrome.tabs.onUpdated.addListener((tabId, info) => { if (!info || info.status !== 'complete') return; (async () => { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; if (m && m.tabId === tabId && !(Number(m.fermeAt) > 0)) await marquerOngletTravail(tabId, m.raison || ''); })().catch(() => {}); }); } catch (_) {}
 // ══ 5.479.0 (`travailtenu`, Julien, 1er déc. 14:41 : « Envoi arrêté : l'onglet de travail de VRM a été fermé », 0 sur 1, alors
 //  qu'il n'avait rien fermé — « corrige, elle ne marche pas ») — L'ONGLET DE TRAVAIL TENU, UN ENVOI NE MEURT PLUS À CAUSE DE LUI.
@@ -23611,12 +23611,13 @@ async function depotTick(maintenant = Date.now()) {
     const payload = GARDES_APP.payloadDepot(x.fiche, ph.photos);
     const suivi = (k, d) => { modifierDepot((y) => { const fi = y.fiches[id] = y.fiches[id] || {}; const p = fi.preuves = fi.preuves || {}; const t = Date.now();
       if (k === 'photos') p.photos = t; else if (k === 'champ' && d && d.champ === 'prix') p.formulaire = t; else if (k === 'brouillon') p.brouillon = t; else if (k === 'ordre') { p.ordre = t; fi.ordre = d && d.etat; } else if (k === 'ordre-pas-su') fi.ordre = 'pas-su'; else if (k === 'numero') p.numero = t; else if (k === 'enLigne') p.enLigne = t; }).catch(() => {}); };
-    const r = await avecActionPlein('deposer', { uid: a.uid, id, num: x.numero, total: a.ids.length }, () => creerVintedFiche({ cmd: 'creerVintedFiche', uid: a.uid, confirme: true, serie: true, fiche: payload }, suivi));
+    const r = await avecActionPlein('deposer', { uid: a.uid, id, num: x.numero, total: a.ids.length }, () => creerVintedFiche(Object.assign({ cmd: 'creerVintedFiche', uid: a.uid, confirme: true, serie: true, fiche: payload }, a.reponses && typeof a.reponses === 'object' ? { reponses: a.reponses } : {}), suivi));   // 5.589 : SES réponses (la file de l'atelier)
     try { await _depotChaine; } catch (_) {}
     if (!(r && r.accepte === true && r.etape === 'fait')) {
       const code = String((r && r.code) || (r && r.etape) || 'sans-reponse');
       const raison = String((r && r.raison) || 'l’extension n’a pas eu de réponse claire').slice(0, 240);
-      const q = r && r.question ? { champ: r.question.champ, nom: r.question.nom } : null;
+      // 5.589 (`vintedfile`) : la question garde ses choix (300 au plus, les plus proches de la fiche d'abord) pour SON toucher dans VRM.
+      const q = r && r.question ? { champ: r.question.champ, nom: r.question.nom, texte: String(r.question.texte || '').slice(0, 60), options: faOptions(r.question.options, r.question.texte, 300) } : null;
       await fin(r && r.etape === 'incertain' ? 'incertain' : 'arret', { raison, code, ...(q ? { question: q } : {}), ...(r && r.draftId ? { draftId: String(r.draftId) } : {}) }, DEPOT_ARRET_LOT.has(code) || (r && r.etape === 'incertain') ? { code, raison } : null);
       return { etat: 'arret', id };
     }
@@ -30184,11 +30185,16 @@ async function publierAussiEtat(msg) {
 // vendue entre-temps (preuve) ⇒ annulée, et c'est dit. Une tâche à la fois, un site à la fois.
 // <file-aussi-regle>
 const FA_ID = 'vrm_aussi_file';
-const FA_SITES = ['leboncoin', 'vestiaire'];
+const FA_SITES_AUSSI = ['leboncoin', 'vestiaire'];
+// (9 déc., atelier-publier, ext. 5.589.0 `vintedfile` — Julien : « publier sur les 3 sites d'un seul bouton depuis l'atelier, mais
+// ça doit bien être fait ») VINTED entre dans la même file : la tâche part par le DÉPÔT de l'extension (`depotTick` : formulaire
+// rempli par l'interface, relu, N° lié, puis « Publier » seulement si rien ne manque), au nom du compte de l'onglet, quand ce
+// compte est ouvert sur vinted.fr — jamais deux (la même clé site + N°, plus les verrous du dépôt).
+const FA_SITES = ['leboncoin', 'vestiaire', 'vinted'];
 const FA_MAX = 200;
 const FA_ETATS = ['attente', 'a-choisir', 'en-cours', 'fait', 'pas-su', 'arrete', 'annule'];
 // Les refus PASSAGERS : la tâche reste en attente (elle repartira à la prochaine ouverture du site).
-const FA_PASSAGERS = /^(onglet|autre-compte|plafond|en-cours|lbc-pause|stockage|lecture|session|canal|tout-arrete|lbc-absent|vc-absent|deux-comptes|secu-[\w-]+|file|pause)$/;
+const FA_PASSAGERS = /^(onglet|autre-compte|plafond|en-cours|lbc-pause|stockage|lecture|session|canal|tout-arrete|lbc-absent|vc-absent|deux-comptes|secu-[\w-]+|file|pause|onglet-vinted|vinted-absent|vinted-autre|vinted-pause|plafond-bordereaux|depot|atelier)$/;
 const faCle = (site, numero, cleNumF) => String(site) + ':' + cleNumF(numero);
 // La ligne, toujours complète (forme fausse ⇒ ignorée).
 function faLigne(v) {
@@ -30243,9 +30249,35 @@ function faApres(job, r, maintenant) {
   const e = r && typeof r === 'object' ? r : {};
   if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
+  // Un champ à choisir (rien n'est parti) : SES réponses remplaceront la tâche (faDemande accepte « à choisir »).
+  if (e.etat === 'a-choisir') return Object.assign(j, { etat: 'a-choisir', code: 'a-choisir', questions: (Array.isArray(e.questions) ? e.questions : []).slice(0, 10), raison: String(e.raison || '').slice(0, 240) });
   if (e.code === 'deja') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
   if (FA_PASSAGERS.test(String(e.code || ''))) return Object.assign(j, { etat: 'attente', raison: String(e.raison || '').slice(0, 240), essais: (Number(job.essais) || 0) + 1 });
   return Object.assign(j, { etat: 'arrete', code: String(e.code || '').slice(0, 40), raison: String(e.raison || '').slice(0, 240) });
+}
+// Les choix d'une question de Vinted ([[id, libellé]]), au plus `max` : ceux qui partagent le plus de mots avec ce que la fiche
+// dit d'abord (une PROPOSITION d'ordre : c'est SON toucher qui choisit), puis l'ordre de Vinted. Forme fausse ⇒ écartée.
+function faOptions(options, texte, max) {
+  const mots = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length > 1);
+  const voulu = new Set(mots(texte));
+  const l = (Array.isArray(options) ? options : []).filter((o) => Array.isArray(o) && /^\d{1,12}$/.test(String(o[0])) && String(o[1] == null ? '' : o[1]).trim())
+    .map((o, i) => ({ o: [String(o[0]), String(o[1]).slice(0, 120)], i, n: voulu.size ? mots(o[1]).filter((m) => voulu.has(m)).length : 0 }));
+  l.sort((a, b) => b.n - a.n || a.i - b.i);
+  return l.slice(0, Math.max(0, Number(max) || 0)).map((x) => x.o);
+}
+// L'issue du DÉPÔT d'une fiche (la ligne du lot `vrmDepotLot.fiches[id]`, écrite par `depotTick`) ⇒ l'issue pour `faApres`.
+// « Publiée » seulement avec l'identifiant rendu par Vinted APRÈS « Publier » ; une coupure pendant ⇒ « pas su », jamais relancée.
+function faDepotIssue(fi) {
+  const x = fi && typeof fi === 'object' ? fi : null;
+  if (!x) return { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde ton dressing Vinted' };
+  const raison = String(x.raison || '').slice(0, 240);
+  if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+  if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };
+  if (x.etape === 'attente') return { code: 'depot', raison: 'un autre dépôt tournait : la publication repartira' };
+  const q = x.question && typeof x.question === 'object' && x.question.champ ? x.question : null;
+  if (q) return { etat: 'a-choisir', raison, questions: [{ site: 'vinted', champ: String(q.champ).slice(0, 30), texte: String(q.texte || '').slice(0, 60), options: faOptions(q.options, q.texte, 300) }] };
+  if (x.etape === 'arret' && Array.isArray(x.manque) && x.manque.length) return { etat: 'a-choisir', raison, questions: x.manque.slice(0, 10).map((k) => ({ site: 'vinted', champ: String(k).slice(0, 30) })) };
+  return { code: x.etape === 'brouillon-arret' ? 'brouillon-arret' : String(x.code || 'arret').slice(0, 40), raison };
 }
 // L'article tel que « Publier aussi » l'attend, depuis le BROUILLON (son identité : `brouillon`, son N°) et ses photos.
 function faEntree(fiche, photos) {
@@ -30299,6 +30331,7 @@ async function aussiFileTickUn() {
   for (const site of FA_SITES) {
     const p = faProchaine(ligne, site);
     if (!p) continue;
+    if (site === 'vinted') { const rv = await faVintedTache(p, main); if (rv) return rv; continue; }
     const c = await compteUniqueOnglets(site);
     if (!c.ok) continue;
     if (p.job.compte && String(p.job.compte) !== String(c.compte)) continue;
@@ -30357,6 +30390,63 @@ async function aussiFileTickUn() {
     return { site, etat: r && r.etat };
   }
   return { attente: attente.length };
+}
+// ══ 5.589.0 (`vintedfile`, 9 déc. — Julien : « publier sur les 3 sites d'un seul bouton depuis l'atelier, mais ça doit bien être
+// fait ») ═══ LA TÂCHE VINTED DE LA FILE ═══════════════════════════════════════════════════════════════════════════════════════
+// Elle part par le DÉPÔT EXISTANT (5.429, `depotTick` : formulaire rempli par l'interface, relu contre la fiche, ordre des photos
+// relu, N° lié, puis « Publier » seulement si rien ne manque — sinon le brouillon reste, nommé), au nom du compte OUVERT dans
+// l'onglet vinted.fr, dans les plafonds et gardes du dépôt (50/h, réserve, frein, captcha, une requête à la fois, un formulaire
+// à la fois). Rien d'autre : aucune requête nouvelle de VRM vers Vinted.
+//   · aucun compte Vinted ouvert, ou un autre que celui choisi, ou un dépôt / une republication qui tourne ⇒ elle ATTEND (rien) ;
+//   · il manque un champ obligatoire (catégorie, colis…) ⇒ « à choisir », AVANT tout geste ;
+//   · « en cours » écrit AVANT le dépôt (un autre Chrome ne la relance pas) ; jamais deux : le dépôt refuse une fiche déjà reliée ;
+//   · « faite » seulement avec l'identifiant rendu par Vinted après « Publier ».
+let _faVintedLu = 0;
+async function faVintedTache(p, main) {
+  const ici = await compteConnecte('www.vinted.fr').catch(() => null);
+  if (!/^\d{1,20}$/.test(String(ici || ''))) return null;
+  if (p.job.compte && String(p.job.compte) !== String(ici)) return null;
+  const cur = await depotEtat(); if (cur && cur.etat === 'cours') return null;
+  { const at = await atelierEtat(); if (at && at.etat === 'cours') return null; }
+  const fiche = (main.vrm_fiches_neuves || {})[p.job.brouillon];
+  if (!fiche || fiche.retireeAt || cleNum(fiche.numero) !== cleNum(p.job.numero)) {
+    await faEcrire(p.cle, (x) => (x.etat === 'attente' ? Object.assign(x, { etat: 'arrete', code: 'brouillon', raison: 'l’article n’est plus « en attente » (ou son N° a changé) — rien n’est parti', maj: Date.now() }) : null));
+    return { site: 'vinted', etat: 'arrete' };
+  }
+  const l = await fichesDepotLues();
+  if (l === null) return { lu: false };
+  const x = l.find((y) => y.id === String(fiche.id));
+  if (!x) return { lu: false };
+  if (x.depose) {   // déjà sur Vinted (un dépôt d'avant) : jamais un second
+    const r = x.depose === 'en-ligne' && /^\d{4,15}$/.test(String(x.draftId || '')) ? { etat: 'publiee', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) }
+      : { code: 'brouillon-arret', raison: 'cette fiche a déjà son brouillon sur Vinted : publie-le depuis tes brouillons — rien n’est reparti' };
+    await faEcrire(p.cle, (y) => (y.etat === 'attente' ? faApres(y, r, Date.now()) : null));
+    return { site: 'vinted', etat: r.etat || r.code };
+  }
+  let st; try { st = await photosStudioToutes(cleNum(fiche.numero)); } catch (_) { st = null; }
+  if (!Array.isArray(st)) return { lu: false };
+  const ph = GARDES_APP.photosDepot(fiche, st);
+  const mq = GARDES_APP.manquesDepot(fiche, ph.erreur ? 0 : ph.photos.length, 'publier');
+  if (mq.manque.length) {
+    await faEcrire(p.cle, (y) => (y.etat === 'attente' ? faApres(y, { etat: 'a-choisir', questions: mq.manque.map((k) => ({ site: 'vinted', champ: k })), raison: 'il manque ' + mq.manque.map((k) => NOMS_CHAMP_DEPOT[k] || k).join(', ') + ' — rien n’est parti' }, Date.now()) : null));
+    return { site: 'vinted', etat: 'a-choisir' };
+  }
+  const pris = await faEcrire(p.cle, (y) => (y.etat === 'attente' ? Object.assign(y, { etat: 'en-cours', maj: Date.now() }) : null));
+  if (pris !== true) return null;
+  _aussiEnVol = true;
+  let fi = null;
+  try {
+    const id = String(fiche.id);
+    const a = { v: 1, uid: String(ici), ids: [id], i: 0, mode: 'publier', etat: 'cours', prochain: Date.now(), lanceLe: Date.now(), aussi: p.cle,
+      reponses: p.job.reponses && typeof p.job.reponses === 'object' ? p.job.reponses : {}, fiches: { [id]: { etape: 'attente', numero: x.numero, titre: x.titre, preuves: {} } } };
+    let pose = true; try { await chrome.storage.local.set({ [DEPOT_CLE]: a }); } catch (_) { pose = false; }
+    if (!pose) fi = { etape: 'arret', code: 'stockage', raison: RAISON_STOCKAGE };
+    else { await depotTick(); try { await _depotChaine; } catch (_) {} const fin = await depotEtat(); fi = fin && fin.aussi === p.cle ? fin.fiches[id] : null; }
+  } finally { _aussiEnVol = false; }
+  const r = faDepotIssue(fi);
+  await faEcrire(p.cle, (y) => faApres(y, r, Date.now()));
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  return { site: 'vinted', etat: r.etat || r.code };
 }
 async function publierAussiStop() {
   const jobs = await aussiLire(AUSSI_JOBS);

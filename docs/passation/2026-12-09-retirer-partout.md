@@ -1,6 +1,6 @@
 # 9 déc. — Vendue ⇒ retirée seule des autres sites, et la feuille « Retirée partout »
 
-Branche `claude/retirer-partout-auto`. Extension **5.588.0** (capacité `retirerdefaut`).
+Branche `claude/retirer-partout-auto`. Extension **5.592.0** (capacité `retirerdefaut`).
 
 ## La décision de Julien (mot pour mot)
 
@@ -68,5 +68,5 @@ N°17 » / « retirée sur Leboncoin, eBay · reste à faire : Vestiaire ». Une
 
 ## Geste de Julien
 
-Installer l'extension 5.588.0. Rien d'autre : tout est allumé par défaut ; l'éteindre = Paramètres du panneau →
+Installer l'extension 5.592.0. Rien d'autre : tout est allumé par défaut ; l'éteindre = Paramètres du panneau →
 Automatisations → Retirer partout (Leboncoin) et écran eBay (retrait automatique).
