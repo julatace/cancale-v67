@@ -19288,8 +19288,9 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // reste joignable : le « + » (Nouveau) et Messages sont en tête du Menu (`groupesMenu`, téléphone), le Scanner est sur Aujourd'hui
   // et Achats, la photo du compte dans Paramètres. Les autres écrans gardent leur tête jusqu'à leur maquette validée.
   const ongletV4 = v3 && !reglagesV3 ? (tab === 'journee' ? 'journee' : tab === 'ventes' ? 'ventes' : tab === 'achats' ? 'achats' : argentTab ? 'argent' : '') : '';
-  const rondMenu = <Natif.BoutonIcone libelle={tr('menu.ouvrirCompte')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }}
-    attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu' }} pastille={etat && etat.ton === 'ambre' ? <span className="n-coin-point" aria-hidden="true"/> : null}/>;
+  // (9 déc., hors ligne propre) Sur les onglets sans bulle, le « ⋯ » porte le même point gris (aucun bandeau).
+  const rondMenu = <Natif.BoutonIcone libelle={tr('menu.ouvrirCompte') + (horsLigneTete ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }}
+    attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu', 'data-hors-ligne-point': horsLigneTete ? '' : undefined }} pastille={etat && etat.ton === 'ambre' ? <>{<span className="n-coin-point" aria-hidden="true"/>}{horsLigneTete ? <span className="n-coin-hl" data-coin-hors-ligne="" aria-hidden="true"/> : null}</> : horsLigneTete ? <span className="n-coin-hl" data-coin-hors-ligne="" aria-hidden="true"/> : null}/>;
   const rondScanner = <Natif.BoutonIcone libelle={tr('scan.u.bouton')} icone={<Natif.IconeV3 nom="scan" taille={18}/>} onClick={() => ouvrirRetrouver('tete')} attrs={{ 'data-n-tete-scanner': '', 'data-scan-universel': 'tete', 'data-v4-rond': 'scanner' }}/>;
   const actionsV4 = !ongletV4 ? null : (<>
     {ongletV4 === 'journee' ? rondScanner : null}
