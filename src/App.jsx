@@ -118,6 +118,7 @@ import './styles-etat-actions.css'; // (8 nov.) style de ./RepubProgramme.jsx, g
 import './styles-boutons.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-vitrine.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-messages.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
+import './natif/v4-menu.css'; // (9 déc., maquette v4 23) le Menu du téléphone
 import './styles-journee-chiffres.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-recap-vente.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-finition.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -19279,7 +19280,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // La loupe n'y est plus (la v3 n'en a pas ; Annonces, Ventes et Achats ont leur recherche dans l'écran).
   // (8 déc., « aucun ancien design » — Julien : « Je ne dois avoir aucun ancien design dans l'application ») Messages porte aussi la
   // tête v3 (son grand titre DANS la barre, plus une ligne de titre sous elle) ; sa bulle n'y est pas (on y est déjà).
-  const v3 = !ordi && (!depuisMenu || reglagesV3 || stockV4 || !!sousV4) && tab !== 'menu';
+  const v3 = !ordi && (!depuisMenu || reglagesV3 || stockV4 || !!sousV4);   // (9 déc., maquette v4 23) le Menu aussi : son titre dans la barre, la croix à droite
   // (8 déc., Achats v3 — Julien : « vas-y applique ça ») Sur Achats (la vitrine), la tête porte SES trois ronds : Calculette, Relier,
   // « ⋯ » (la feuille d'Achats : Ajouter, Retrouver un colis — le scanner —, Arrivée, Points relais, le compte, l'aide). Messages et
   // le Menu restent sur chaque autre onglet. Les mêmes gestes que leurs boutons d'hier.
@@ -19320,7 +19321,13 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {ongletV4 === 'garage' && !(titreStock && titreStock.sansLoupe) ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab: 'garage' } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-v4st-loupe': '' }}/> : null}
     {ongletV4 !== 'journee' && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus) ? rondMenu : null}
   </>));
-  const actions = ordi ? null : actionsV4 || (<>
+  // (9 déc., maquettes v4 23 et 25–45 VALIDÉES) Paramètres et ses pages : la barre ne porte QUE le rond de retour (la maquette n'a
+  // aucun autre bouton) ; le Menu : son titre et la croix qui le ferme (retour à l'écran d'avant). Le scanner, le « + » et Messages
+  // restent sur les onglets (Aujourd'hui, Achats) et dans le Menu.
+  const menuV4 = !ordi && tab === 'menu';
+  const fermerMenuV4 = () => { const av = precedent.current.avant; if (av && av !== 'menu' && window.history.state && window.history.state.vrmTab === 'menu') { try { window.history.back(); return; } catch (_) {} } if (setTab) setTab(av && av !== 'menu' ? av : 'journee'); };
+  const actionsMenuV4 = menuV4 ? <Natif.BoutonIcone libelle={tr('v4.menu.fermer')} icone={<Icon name="close" size={16}/>} onClick={fermerMenuV4} attrs={{ 'data-v4-rond': 'fermer', 'data-n-menu-fermer': '' }}/> : null;
+  const actions = ordi ? null : reglagesV3 ? null : menuV4 ? actionsMenuV4 : actionsV4 || (<>
     {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La loupe est la PREMIÈRE de l'île et sa place est toujours
         tenue (cachée quand l'écran a sa propre recherche) : elle naissait au milieu de l'île après l'écran et poussait le scanner et
         le « + » de 44 px. */}
@@ -19373,6 +19380,22 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
   // onglets validés : ils sont en tête de Gestion du Menu (le « ⋯ » de la barre l'ouvre). Les mêmes gestes.
   const nouveauV4 = { cle: 'nouveau-v4', libelle: tr('v4.nouveau'), icone: <Icon name="plus" size={taille}/>, onChoisir: basculerNouveau, attrs: { 'data-n-plus-entree': 'nouveau', 'data-nv-ouvrir-menu': '' } };
   const favoris = { cle: 'favoris-ext', libelle: tr('menu.favorisCourt'), icone: <Icon name="heart" size={taille}/>, onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'favoris' }), attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris', 'data-n-favoris': '' } };
+  // ⚠️⚠️ (9 déc., maquette v4 23 VALIDÉE par Julien) LE MENU DU TÉLÉPHONE : « Outils » (Photos · Stock · Favoris · E-mails ·
+  // Automatismes · Extension) et « Aide » (Une question · À distance · Communauté), trois par rangée, rien d'autre. Ce qui en sort
+  // reste joignable : Messages (rond d'Aujourd'hui), le « + » (ses gestes : Photos ici, Publier ailleurs dans Annonces, le scanner sur
+  // Aujourd'hui et Achats, Relier dans Achats), Parrainage (Paramètres › Mon compte), État des actions (Paramètres › Aide › Tout va bien ?).
+  if (!ordi) {
+    const ext = tuile('extension'), dist = tuile('adistance');
+    return [
+      { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [{ ...preparer, libelle: tr('v4.menu.photos') }, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
+        { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } },
+        ext ? { ...ext, libelle: tr('v4.menu.extension') } : null].filter(Boolean) },
+      { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
+        { cle: 'question', libelle: tr('question.titre'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },
+        dist ? { ...dist, libelle: tr('v4.menu.adistance'), icone: <Icon name="ordi" size={taille}/> } : null,
+        vus.has('communaute') || tab === 'communaute' ? { ...tuile('communaute'), icone: <Icon name="users" size={taille}/> } : null].filter(Boolean) },
+    ].filter((g) => g.tuiles.length);
+  }
   return [...tete,
     { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [ordi ? null : nouveauV4, ordi ? null : preparer, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, tuile('messages'), favoris, tuile('emails')].filter(Boolean) },
     { titre: tr('menu.groupe.extension'), cle: 'extension', pied: ordi ? '' : tr('menu.extensionPied'), tuiles: [
@@ -19404,26 +19427,20 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
   const nomCompte = (entreprise && entreprise.nom) || '';
   const nomCoque = useNomCoque({ owner: uid, headers: enTeteSession, nom: nomCompte, email: mail });
   const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 22 });
+  void streamVisible; void etats; void sombre; void basculerSombre;   // (9 déc., v4) plus dans le Menu : Paramètres les porte
   return (
-    <div className="n-menu" data-n-menu="" data-n-feuille-plus="">
+    <div className="n-menu n-menu-v4" data-n-menu="" data-n-feuille-plus="">
       <CarteCompte avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={40} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }} taille={40}/>}
         nom={<span className="vrm-sensible">{uid ? nomCoque.texte : tr('menu.compte')}</span>} sousTitre={tr('menu.parametres')}
         onChoisir={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }} attrs={{ 'data-n-plus-entree': 'settings', 'data-nav-entree': 'settings', 'data-profil-tete': '' }}/>
       {groupes.map((g) => <GrilleMenu key={g.cle} titre={g.titre} pied={g.pied} tuiles={g.tuiles.map((t) => ({ ...t, pastille: t.pastille }))} attrs={{ 'data-n-menu-groupe': g.cle }}/>)}
+      {/* (9 déc., maquette v4 23) Les trois interrupteurs, dans l'ordre de la maquette ; le thème, la langue et la déconnexion sont dans
+          Paramètres (Apparence, Mon compte) ; l'état de la synchronisation, dans « Tout va bien ? ». */}
       <Natif.Groupe attrs={{ 'data-n-menu-reglages': '' }}>
         <Natif.Rangee titre={tr('coque.cacherMontants')} icone={<Icon name="eyeOff" size={22}/>} interrupteur={{ actif: montants, onChange: (v) => poserMontants(v), attrs: { 'data-bouton-montants': '', 'data-montants-caches': montants ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'montants' }}/>
+        <Natif.Rangee titre={tr('natif.plus.stream')} icone={<Icon name="stream" size={22}/>} interrupteur={{ actif: stream, onChange: (v) => poserStream(v), attrs: { 'data-bouton-stream': '', 'data-stream-on': stream ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'stream' }}/>
         <Natif.Rangee titre={tr('presentation.lib')} icone={<Icon name="presentation" size={22}/>} interrupteur={{ actif: presentation, onChange: (v) => poserPresentation(v), attrs: { 'data-bouton-presentation': '', 'data-presentation-on': presentation ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'presentation' }}/>
-        {streamVisible || stream ? <Natif.Rangee titre={tr('natif.plus.stream')} icone={<Icon name="stream" size={22}/>} interrupteur={{ actif: stream, onChange: (v) => poserStream(v), attrs: { 'data-bouton-stream': '', 'data-stream-on': stream ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'stream' }}/> : null}
-        {/* (21 nov., comme le Menu de Bleam) le bas du Menu : thème, langue, déconnexion — les mêmes gestes que Paramètres
-            (Apparence et langue, Se déconnecter), à un toucher ; la langue ouvre SA rubrique, la déconnexion demande d'abord. */}
-        {basculerSombre ? <Natif.Rangee titre={tr('menu.sombre')} icone={<Icon name="contraste" size={22}/>} interrupteur={{ actif: !!sombre, onChange: () => basculerSombre(), attrs: { 'data-bouton-sombre': '', 'data-sombre': sombre ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'sombre' }}/> : null}
-        <Natif.Rangee titre={tr('menu.langue')} icone={<Icon name="langue" size={22}/>} valeur={NOMS_LANGUES[langueCourante()] || ''} fin="chevron"
-          onClick={() => { DEMANDE_REGLAGE_SOUS.id = 'apparence'; revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }} attrs={{ 'data-n-plus-entree': 'langue' }}/>
       </Natif.Groupe>
-      {uid ? <Natif.Groupe attrs={{ 'data-n-menu-sortie': '' }}>
-        <Natif.Rangee titre={tr('menu.deconnexion')} icone={<Icon name="door" size={22}/>} onClick={() => { seDeconnecter(); }} attrs={{ 'data-n-plus-entree': 'deconnexion', 'data-n-deconnexion': '' }}/>
-      </Natif.Groupe> : null}
-      {etats ? <div className="n-coque-etats" data-n-etats="">{etats}</div> : null}
     </div>
   );
 }
@@ -37363,7 +37380,9 @@ function AppCoeur() {
           (elle est fixe : rien ne bouge à l'écran) — au clavier, Tab la parcourt avant l'écran, comme on la lit. */}
       {/* (23 nov., style-clarte-4) La place des messages, DANS le flux, sous l'écran (au-dessus de la barre au téléphone) : src/natif/zoneMessages.js. */}
       <div className="n-place-bas" data-place-bas="" ref={poserPlaceBas}/>
-      {ordi ? null : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/>}
+      {/* (9 déc., maquettes v4 23 et 25–45 validées) Le Menu, Paramètres et ses pages n'ont pas la barre du bas (pages poussées :
+          le rond de retour, puis la croix du Menu, ramènent aux onglets). */}
+      {ordi || ['menu', 'settings', 'vintedaccounts', 'connexions', 'organisation', 'masques'].includes(tab) ? null : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/>}
       <HotePreparerPhotos/>
       <HoteNouveau/>
       <HoteEnAttente/>

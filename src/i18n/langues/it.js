@@ -217,6 +217,7 @@ import ecran_objectif_reste from './it/objectifReste.js';   // (23 nov.) Objecti
 import ecran_ongletsV3 from './it/ongletsV3.js';
 import ecran_annoncesV4 from './it/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
 import ecran_stockV4 from './it/stockV4.js';
+import ecran_parametresV4 from './it/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 export default {
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
@@ -2669,4 +2670,5 @@ export default {
   ...ecran_ongletsV3,
   ...ecran_annoncesV4,
   ...ecran_stockV4,
+  ...ecran_parametresV4,
 };
