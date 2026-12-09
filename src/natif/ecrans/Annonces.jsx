@@ -210,6 +210,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     return () => { window.removeEventListener('vrm:v4-plus', plus); window.removeEventListener('vrm:ad-v4-filtres', filtres); };
   }, [ordinateur]);
   const groupesTous = React.useMemo(() => groupesParCompte(liste, filtre.site, ETATS_FILTRE[filtre.etat]), [liste, filtre.site, filtre.etat]);
+  const ordreVu = React.useRef({ vue: null, rang: new Map() });
   const listeVue = React.useMemo(() => {
     let l = liste;
     if (puce === 'sansnum') l = l.filter((a) => !a.numero);
@@ -221,8 +222,19 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     else if (tri === 'vues') l = l.slice().sort((x, y) => n(y.vues) - n(x.vues));
     else if (tri === 'favoris') l = l.slice().sort((x, y) => n(y.favoris) - n(x.favoris));
     else if (tri === 'anciennes') l = l.slice().sort((x, y) => (x.depuis == null ? Infinity : x.depuis) - (y.depuis == null ? Infinity : y.depuis));
+    // (v4, rien ne bouge au chargement) Au téléphone, une rangée déjà montrée garde SA place tant que la vue (tri, puce,
+    // filtre, recherche) ne change pas : un N° qui arrive après coup ne réordonne pas les rangées à égalité de date.
+    // Une rangée nouvelle se range après celles déjà montrées, dans l'ordre du tri.
+    if (!ordinateur) {
+      const vue = [tri, puce, filtre.site, filtre.etat, recherche].join('|');
+      const R = ordreVu.current;
+      if (R.vue !== vue) { R.vue = vue; R.rang = new Map(); }
+      const rang = R.rang;
+      l.forEach((a) => { if (!rang.has(a.cle)) rang.set(a.cle, rang.size); });
+      l = l.slice().sort((x, y) => rang.get(x.cle) - rang.get(y.cle));
+    }
     return l;
-  }, [liste, puce, tri, groupesTous]);
+  }, [liste, puce, tri, groupesTous, ordinateur, filtre.site, filtre.etat, recherche]);
   const groupes = React.useMemo(() => groupesParCompte(listeVue, filtre.site, ETATS_FILTRE[filtre.etat]), [listeVue, filtre.site, filtre.etat]);
   // (24 nov., lot visuel-annonces) « Sans latence » : le contenu DÉJÀ connu s'affiche tel quel ; seule la liste qui ARRIVE (la
   // lecture finie pendant que l'écran est ouvert) se dévoile, une fois (GrilleInventaire fige les rangs). Calculé AU RENDU.
