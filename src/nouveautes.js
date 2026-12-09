@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (9 déc., ebay-lot-boite-defauts) eBay : vendre un lot, boîte et accessoires, défauts en tête — docs/passation/2026-12-09-ebay-lot-boite-defauts.md.
   { id: 'ebay-lot-boite-defauts', date: '2026-12-09', titre: 'eBay : lots, boîte et défauts bien affichés', phrase: 'Plusieurs articles en une annonce ; défauts en tête, photo comprise.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-chiffres) eBay → Chiffres : où vendre au même prix, ce qui part vite, le relevé du mois.
+  { id: 'ebay-chiffres', date: '2026-12-09', titre: 'eBay : où vendre, ce qui part vite', phrase: 'Et le relevé du mois, identique à Argent, en CSV ou PDF.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
   { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., lot ebay-reglages-vente) Julien : « fais tout » — retours en un toucher, exigences acheteurs, enchères au plancher.
