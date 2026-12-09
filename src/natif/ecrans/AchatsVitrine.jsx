@@ -118,7 +118,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
       const tx = String(l.cle);
       if (txRetirer.has(tx) || hors(tx)) continue;
       const cat = l.statut === 'route' ? 'route' : l.statut === 'retirer' ? 'confirmer' : aRelier && aRelier.has(tx) ? 'relier' : 'autre';
-      out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? l.champs.taille : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre,
+      out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? l.champs.taille : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre, estimee: l.estimee || null,
         site: 'vinted', compte: l.compte || '', compteCle: l.compteCle || '' });
     }
     for (const t of autresSites || []) out.push({ ...t, ligne: null, taille: '' });
