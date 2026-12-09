@@ -44,6 +44,7 @@ async function verifier(SRC, B) {
   const essai = (f) => { try { return f(); } catch (e) { return { erreur: String(e && e.message) }; } };
   let M; try { M = await charger(SRC); } catch (e) { dit(false, 'src/assistantLitige.js ne se charge pas : ' + e.message); return ko; }
   if (typeof M.assistantLitige !== 'function') { dit(false, 'A0 assistantLitige existe'); return ko; }
+  const etat = (L) => L.map((e) => e.cle + ':' + e.etat).join(',');
   // ── D : la date limite
   const dLue = M.limiteAssistant({ c: carte({ limiteTexte: '14 déc.', limite: '2026-12-14T22:59:00Z' }), retour: null });
   dit(dLue.etat === 'lue' && dLue.texte === '14 déc.' && dLue.source === 'email' && dLue.quoi === 'repondre', 'D1 date LUE dans l’e-mail ⇒ dite telle quelle, source e-mail');
@@ -64,10 +65,18 @@ async function verifier(SRC, B) {
   const dRecu = M.limiteAssistant({ c: carte(), retour: retour({ suiviRetour: null, recu: true, recuLe: new Date(T_ARR).toISOString() }) });
   dit(dRecu.etat === 'estimee' && Date.parse(dRecu.at) === T_ARR + 2 * J, 'D7 SON toucher « Reçu » daté vaut arrivée (estimation)');
   const dFini = M.limiteAssistant({ c: carte(), retour: retour({ remis: { at: '2026-12-06T10:00:00Z', num: '21' } }) });
-  dit(dFini.etat === 'fini', 'D8 remis en stock ⇒ plus d’échéance');
+  dit(dFini.etat === 'fini', 'D8 remis en stock par SON toucher ⇒ plus d’échéance');
+  // Une remise AUTOMATIQUE (arrivée prouvée ⇒ stock) laisse la fenêtre ouverte : l'échéance estimée reste dite tant qu'elle court.
+  const arrive = sv({ arrive: true, arriveAt: new Date(T_ARR).toISOString(), arriveSource: 'transporteur', etape: 'arrive' });
+  const rAuto = retour({ suiviRetour: arrive, recu: true, recuLe: new Date(T_ARR).toISOString(), remis: { at: new Date(T_ARR).toISOString(), num: '21', auto: true } });
+  const dAuto = M.limiteAssistant({ c: carte(), retour: rAuto, maintenant: T_ARR + J });
+  dit(dAuto.etat === 'estimee' && Date.parse(dAuto.at) === T_ARR + 2 * J, `D9 remise automatique, fenêtre ouverte ⇒ l’estimation reste — ${JSON.stringify(dAuto)}`);
+  const eAuto = M.etapesAssistant({ c: carte(), p: pap({ revenue: { possible: false, raison: 'deja-remise', num: '21' } }), retour: rAuto, maintenant: T_ARR + J });
+  dit(etat(eAuto) === 'repondre:fait,retour:fait,verifier:la,stock:fait' && eAuto[2].geste && eAuto[2].geste.quoi === 'signaler', `D10 remise automatique : vérifier reste là (signaler), le stock est fait — ${etat(eAuto)}`);
+  dit(M.limiteAssistant({ c: carte(), retour: rAuto, maintenant: T_ARR + 3 * J }).etat === 'fini', 'D11 fenêtre passée ⇒ fini');
+  dit(M.limiteAssistant({ c: carte(), retour: retour({ suiviRetour: null, remis: { at: '2026-12-01T10:00:00Z', num: '21', auto: true } }), maintenant: Date.parse('2026-12-02T10:00:00Z') }).etat === 'fini', 'D12 remise d’avant sans arrivée datée : jamais une date calculée sur `remis.at`');
   // ── E : les étapes
   const eSans = M.etapesAssistant({ c: carte(), p: pap({ etape: 'repondre', revenue: { possible: false, raison: 'pas-de-colis' } }), retour: null });
-  const etat = (L) => L.map((e) => e.cle + ':' + e.etat).join(',');
   dit(etat(eSans) === 'repondre:la,retour:avenir,verifier:avenir,stock:avenir', `E1 aucun retour : « Répondre » est la seule étape là — ${etat(eSans)}`);
   dit(eSans[0].geste && eSans[0].geste.url === 'https://www.vinted.fr/inbox/c9401' && eSans.slice(1).every((e) => !e.geste), 'E1b un seul geste : SA conversation (un lien, aucune action envoyée)');
   const eRoute = M.etapesAssistant({ c: carte(), p: pap(), retour: retour(), lienRetour: 'https://www.chronopost.fr/x' });
@@ -139,6 +148,8 @@ async function verifier(SRC, B) {
     ['colis pas su = absent', "else if (colis === null) out.push({ cle: 'colis', etat: 'passu' });", "else if (colis === null) out.push({ cle: 'colis', etat: 'aucun' });"],
     ['deux étapes là', "const etat = fait[k] ? 'fait' : k === la ? 'la'", "const etat = fait[k] ? 'fait' : !fait[k] ? 'la'"],
     ['n° de l’aller pris', "out.push({ cle: 'suiviRetour', etat: sv.suivi ? 'ok' : 'passu'", "out.push({ cle: 'suiviRetour', etat: 'ok'"],
+    ['remise auto ferme la fenêtre', '  if (!retour.remis.auto) return true;\n', '  return true;\n'],
+    ['date sur remis.at', "  if (retour.remis) return { at: null, source: 'stock' };", "  if (retour.remis) return { at: msDe(retour.remis.at), source: 'stock' };"],
     ['étapes non faites de l’aller', "frise.etapes.filter((e) => e && e.etat === 'fait')", 'frise.etapes.filter((e) => e)'],
   ];
   let rouges = 0;

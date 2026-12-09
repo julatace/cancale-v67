@@ -505,7 +505,7 @@ export function PasAPasRetour({ c, p, Feuille, onClose, onRevenue, onDossier, Bo
   const ex = extras || {};
   const svR = retour && retour.suiviRetour;
   const lienR = svR && svR.suivi && svR.transporteur ? (lienSuivi(String(svR.transporteur).toLowerCase(), svR.suivi) || {}) : null;
-  const a = assistantLitige({ c, p, retour, frise: ex.frise, echanges: ex.echanges, colis: ex.colis, lienRetour: lienR && lienR.site ? lienR.url : null });
+  const a = assistantLitige({ c, p, retour, frise: ex.frise, echanges: ex.echanges, colis: ex.colis, lienRetour: lienR && lienR.site ? lienR.url : null, maintenant: Date.now() });
   const faireDossier = async () => {
     if (dossier === 'encours' || !onDossier) return;
     setDossier('encours');

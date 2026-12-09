@@ -53,19 +53,31 @@ export function arriveeRetour(retour) {
   const sv = retour.suiviRetour || null;
   if (sv && sv.arrive) return { at: msDe(sv.arriveAt), source: sv.arriveSource || 'transporteur' };
   if (retour.recu) return { at: msDe(retour.recuLe), source: retour.recuPreuve || 'toi' };
-  if (retour.remis) return { at: msDe(retour.remis.at), source: 'stock' };
+  // Remis en stock sans arrivée datée (une remise d'avant ; `remis.at` peut être le début du retour) : arrivé, date pas sue.
+  if (retour.remis) return { at: null, source: 'stock' };
   return null;
 }
 
-// LA DATE LIMITE à montrer en tête. `c` : la carte ; `retour` : la ligne du retour (ou null).
-// Rend { etat: 'lue'|'estimee'|'passu'|'fini', quoi: 'repondre'|'verifier', texte, at, source, raison }.
-export function limiteAssistant({ c, retour = null } = {}) {
+// L'échéance ESTIMÉE de la vérification (arrivée datée + 2 j), en ms, ou null.
+const echeanceVerif = (arr) => (arr && arr.at != null ? arr.at + SIGNALER_JOURS_VINTED * JOUR : null);
+// La vérification est finie : remis en stock ET (SON toucher l'a remis, ou l'échéance estimée est passée). Une remise
+// AUTOMATIQUE (arrivée prouvée ⇒ stock, src/retoursStock.js) laisse la fenêtre de 2 jours ouverte : il peut encore signaler.
+function verifFinie(retour, arr, maintenant) {
+  if (!retour || !retour.remis) return false;
+  if (!retour.remis.auto) return true;
+  const e = echeanceVerif(arr);
+  return e == null || (Number.isFinite(maintenant) && maintenant > e);
+}
+
+// LA DATE LIMITE à montrer en tête. `c` : la carte ; `retour` : la ligne du retour (ou null) ; `maintenant` : l'horloge.
+// Rend { etat: 'lue'|'estimee'|'passu'|'fini', quoi: 'repondre'|'verifier'|'stock', texte, at, source, raison }.
+export function limiteAssistant({ c, retour = null, maintenant } = {}) {
   const vinted = ((c && c.plateforme) || 'vinted') === 'vinted';
-  if (retour && retour.remis) return { etat: 'fini', quoi: 'stock', texte: '', at: null, source: '', raison: '' };
   const arr = arriveeRetour(retour);
+  if (verifFinie(retour, arr, maintenant)) return { etat: 'fini', quoi: 'stock', texte: '', at: null, source: '', raison: '' };
   if (arr && vinted) {
     if (arr.at == null) return { etat: 'passu', quoi: 'verifier', texte: '', at: null, source: 'regle-vinted', raison: 'arrivee-sans-date' };
-    return { etat: 'estimee', quoi: 'verifier', texte: '', at: new Date(arr.at + SIGNALER_JOURS_VINTED * JOUR).toISOString(), source: 'regle-vinted', raison: arr.source };
+    return { etat: 'estimee', quoi: 'verifier', texte: '', at: new Date(echeanceVerif(arr)).toISOString(), source: 'regle-vinted', raison: arr.source };
   }
   if (c && c.limiteTexte) return { etat: 'lue', quoi: 'repondre', texte: str(c.limiteTexte), at: c.limite || null, source: c.plateforme === 'ebay' ? 'ebay' : 'email', raison: '' };
   if (retour && vinted) return { etat: 'passu', quoi: 'verifier', texte: '', at: null, source: 'regle-vinted', raison: 'pas-arrive' };
@@ -121,13 +133,14 @@ export function preuvesAssistant({ c, retour = null, frise, echanges, colis } = 
 // LES ÉTAPES DU GUIDE. `p` : `pasAPasVente(c, { retour })` (étape, « Paire revenue », lien pour contester).
 // Rend [{ cle, etat: 'fait'|'la'|'avenir', geste }] — geste : { type: 'lien', url, quoi } · { type: 'revenue', possible,
 // num, raison } · null. La SEULE « là » est la première étape pas faite.
-export function etapesAssistant({ c, p, retour = null, lienRetour = null } = {}) {
+export function etapesAssistant({ c, p, retour = null, lienRetour = null, maintenant } = {}) {
   const arr = arriveeRetour(retour);
   const remis = !!(retour && retour.remis) || (p && p.revenue && p.revenue.raison === 'deja-remise');
   const fait = {
     repondre: !!retour,                        // un retour accepté/initié : la réponse a eu lieu (la transaction a avancé)
     retour: !!arr || remis,
-    verifier: remis,                           // la paire remise en stock ⇒ vérifiée (SON toucher l'a dit)
+    // vérifiée : SON toucher l'a remise en stock, ou la fenêtre estimée d'une remise automatique est passée
+    verifier: verifFinie(retour, arr, maintenant) || (remis && !(retour && retour.remis)),
     stock: remis,
   };
   const conv = p && p.contester ? p.contester.url : (c && c.geste && c.geste.url) || '';
@@ -151,10 +164,10 @@ export function etapesAssistant({ c, p, retour = null, lienRetour = null } = {})
 }
 
 // L'ASSEMBLAGE : ce que la feuille montre.
-export function assistantLitige({ c, p, retour = null, frise, echanges, colis, lienRetour = null } = {}) {
+export function assistantLitige({ c, p, retour = null, frise, echanges, colis, lienRetour = null, maintenant } = {}) {
   if (!c || !p) return null;
-  const limite = limiteAssistant({ c, retour });
-  const etapes = etapesAssistant({ c, p, retour, lienRetour });
+  const limite = limiteAssistant({ c, retour, maintenant });
+  const etapes = etapesAssistant({ c, p, retour, lienRetour, maintenant });
   const preuves = preuvesAssistant({ c, retour, frise, echanges, colis });
   const prochaine = (etapes.find((e) => e.etat === 'la') || {}).cle || 'fini';
   const nPreuves = preuves.filter((x) => x.etat === 'ok').length;
