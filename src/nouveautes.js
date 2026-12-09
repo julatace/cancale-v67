@@ -44,6 +44,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'v4-messages', date: '2026-12-09', titre: 'Messages, e-mails et retours redessinés', phrase: 'Listes nettes, le reste dans le « ⋯ ».', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (9 déc., maquettes v4 23, 25-45, 54 validées) Le Menu, Paramètres et Mes comptes au dessin v4.
   { id: 'v4-parametres', date: '2026-12-09', titre: 'Paramètres et Menu redessinés', phrase: 'Une liste, huit rubriques, vos comptes avec leur photo.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., ext. 5.586 avatarsites) Julien : « la photo de profil de chaque compte partout ».
+  { id: 'ext-5586-avatars', date: '2026-12-09', titre: 'Photo de profil Leboncoin et Vestiaire', phrase: 'Lue au passage sur leurs pages.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., lot resume-soir-20h) Julien : « une seule notification le soir à 20 h : 3 colis à déposer demain · 2 à retirer ».
   { id: 'resume-soir-20h', date: '2026-12-09', titre: 'Le soir à 20 h : demain en bref', phrase: 'Colis à déposer et à retirer, seulement s’il y en a.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., ext. 5.584 — Julien : « colis Colissimo déposé, encore marqué à déposer ») n° relu dans l'e-mail de SON bordereau.
