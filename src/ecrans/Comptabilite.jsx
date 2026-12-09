@@ -320,7 +320,7 @@ const RetoursAVerifier = aLaDemandeDiscret(() => chargerRetours().then((m) => ({
 // ⟦← App.jsx #27⟧
 import { lireBordereauRetour, lireDemandeRetourAchat, estBordereauRetour, PREFIXE_DEMANDE_RETOUR } from '../../api/_lib/retour-email.js';   // (15 nov., lot retours) LA règle du serveur, relue ici
 import { pasAPasVente } from "../retourPasAPas.js";
-import { litigesDesVentes, retoursParModele, preuvesVente, nombreLitigesPublie } from "../litigesEcran.js";
+import { litigesDesVentes, retoursParModele, preuvesVente, nombreLitigesPublie, litigesDuSite, NOM_SITE as NOM_SITE_LITIGE } from "../litigesEcran.js";
 // ⟦← App.jsx #28⟧
 import {centimes,coutsVente,beneficePaire,champsCharges,poserForfaitEmballage,forfaitEmballagePose} from "../beneficePaire.js";
 import { coutReelVente, netDeVenteRangee, ficheDeLaRegle } from "../coutReel.js";   // (21 nov., lot rentabilite) le coût réel de chaque vente
@@ -6699,7 +6699,7 @@ function PointsRelaisAchats() {
 }
 // (5 déc., A2) L'identité du compte d'un achat Vinted (« vinted:{uid} », celui sous lequel SA lecture l'a rangé) : la clé du filtre Comptes.
 const cleCompteAchatV = (o) => { const id = identiteCompteVente('vinted', o || {}); return id ? 'vinted:' + id : ''; };
-function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, sectionsAutres = null }) {
+function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, sectionsAutres = null }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
   // rendus par moteur en 42 s, un par lecture qui arrive. Dans ce moteur, un `setState` appelé HORS d'un geste (réponse
   // d'une lecture, minuterie) part en transition (`useStateVague`) : React regroupe les mises à jour arrivées avant son
@@ -25927,7 +25927,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       )}
 
       {/* (23 nov., lot litiges-retours) « Litiges et retours » : TOUS les sites, ventes ET retours d'achat (src/litigesTousSites.js). */}
-      {curSub==='litiges' && <LitigesEnCours r={litigesVentesEcran} bi={retoursModeles} ra={litigesTousSites} Photo={PhotoVinted} onDossier={fabriquerDossierLitige} onPasAPas={(c) => setPapCle(c.cle)} entete={<ScreenHead icon="alert" title={tr('lit2.titre')}/>}/>}
+      {/* (9 déc., lot espace-ebay) Venu de l'onglet eBay : filtré sur eBay (`litigesDuSite`) ; les retours d'ACHAT (Vinted) ne
+          s'y montrent pas ; « Tout voir » retire le filtre. */}
+      {curSub==='litiges' && siteLitiges ? <div className="vrm-lit-filtre" data-litiges-filtre={siteLitiges} style={{ padding: '8px 16px 0' }}><Natif.Bouton variante="texte" onClick={() => onSiteLitiges && onSiteLitiges(null)} attrs={{ 'data-litiges-tout-voir': '' }}>{tr('ebe.litiges.filtre', { site: NOM_SITE_LITIGE[siteLitiges] || siteLitiges })}</Natif.Bouton></div> : null}
+      {curSub==='litiges' && <LitigesEnCours r={siteLitiges ? litigesDuSite(litigesVentesEcran, siteLitiges) : litigesVentesEcran} bi={retoursModeles} ra={siteLitiges ? null : litigesTousSites} Photo={PhotoVinted} onDossier={fabriquerDossierLitige} onPasAPas={(c) => setPapCle(c.cle)} entete={<ScreenHead icon="alert" title={tr('lit2.titre')}/>}/>}
       {/* (11 nov., lot retours-litiges) La feuille « Pas à pas » d'une carte (src/retourPasAPas.js) : recalculée à
           chaque rendu — « Paire revenue » passe par `remettreDepuisCarte` (SON N°, conflit DEMANDÉ). */}
       {curSub==='litiges' && papCle && (() => {

@@ -43,6 +43,7 @@ import ecran_capte from './es/capte.js';   // (14 nov., extension 5.377) « L'ex
 import ecran_depot from './es/depot.js';
 import ecran_avant_publier from './es/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
 import ecran_enAttente from './es/enAttente.js';
+import ecran_espaceEbay from './es/espaceEbay.js';   // (9 déc., lot espace-ebay)
 import ecran_atelierVente from './es/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_avenir from './es/avenir.js';
 import ecran_journee_stats from './es/journeeStats.js';   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
@@ -2524,6 +2525,7 @@ export default {
   ...ecran_avant_publier,
   ...ecran_enAttente,
   ...ecran_atelierVente,
+  ...ecran_espaceEbay,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,
