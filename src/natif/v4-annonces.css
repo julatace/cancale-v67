@@ -60,7 +60,7 @@
 /* ═══ 02 Annonces au téléphone ═══ */
 @media (max-width: 759px) {
   /* le champ : 40, rayon 20, fond carte, la loupe 17 grise ; 18 sous lui, puis les pilules */
-  :root:root body [data-ad-v4] .n-page-recherche { padding: 0 22px 18px !important; margin: 0 !important; }
+  :root:root body [data-ad-v4] .n-page-recherche { padding: 24px 22px 18px !important; margin: 0 !important; }
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche { height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; padding: 0 15px !important; gap: 9px !important; }
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche input { font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche input::placeholder { color: var(--n-v3-faible) !important; opacity: 1 !important; }
@@ -70,7 +70,10 @@
   /* la liste : UN bloc carte (rayon 22, padding 0 16), une rangée = 13 + 50 + 13, le filet dans la rangée (hauteur fixe 76) */
   :root:root body .n-v4a-liste { margin: 0 22px 28px !important; padding: 0 16px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; overflow: hidden !important; }
   :root:root body .n-v4a-liste .n-ar { height: 76px !important; }
-  :root:root body .n-v4a-liste .n-ar + .n-ar, :root:root body .n-v4a-liste [data-n-revele] + [data-n-revele] .n-ar { box-shadow: inset 0 1px 0 var(--n-v3-trait) !important; }
+  /* la carte, c'est .n-v4a-liste : la grille dedans (v4.css la dessine aussi en carte) n'ajoute ni marge ni fond */
+  :root:root body .vrm-main:not([data-espace="autres"]) .n-v4a-liste .n-ad-section .n-inv-grille.n-inv-liste, :root:root body .vrm-main .n-v4a-liste .n-inv-grille { margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  /* le filet de la maquette (`.ligne{border-top}`) : toute la largeur de la carte, rien de décalé */
+  :root:root body .n-v4a-liste .n-inv-case + .n-inv-case .n-ar::before { left: 0 !important; right: 0 !important; border-top: 1px solid var(--n-v3-trait) !important; }
   :root:root body .n-v4a-liste .n-ar-glisse { background: var(--n-v3-surface) !important; }
   :root:root body .n-v4a-liste .n-ar-corps { gap: 14px !important; height: 76px !important; padding: 13px 0 !important; background: transparent !important; }
   :root:root body .n-v4a-liste .n-ar-photo, :root:root body .n-v4a-liste .n-ar-photo :is(img, .n-vignette, span) { width: 50px !important; height: 50px !important; min-width: 50px !important; border-radius: 14px !important; }

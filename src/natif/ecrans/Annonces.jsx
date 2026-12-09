@@ -618,7 +618,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   );
   const feuillesV4 = ordinateur ? null : <>
     <FeuilleFiltres ouverte={v4Filtres} onFermer={() => setV4Filtres(false)} sites={sitesV4} site={siteV4} onSite={(c) => { if (sc) sc.onSites(c === 'tous' ? [] : [c]); }}
-      etat={etatV4} etats={etatsV4} onEtat={(e) => onFiltre({ ...filtre, etat: e })} compte={compteV4Nom} onCompte={sc && (sc.comptes || []).length > 1 ? () => setV4Compte(true) : null}
+      etat={etatV4} etats={etatsV4} onEtat={(e) => onFiltre({ ...filtre, etat: e })} compte={compteV4Nom} onCompte={sc && (sc.comptes || []).length > 1 ? () => { setV4Filtres(false); setV4Compte(true); } : null}
       tri={tri} tris={trisV4} onTri={setTri} anciennete={ancienneteV4} anciennetes={anciennetesV4} onAnciennete={(c) => onFiltre({ ...filtre, etat: c === 'toutes' ? etatV4 : c })}
       photo={filtre.etat === 'photodouble'} onPhoto={photoDouble ? () => onFiltre({ ...filtre, etat: filtre.etat === 'photodouble' ? 'enligne' : 'photodouble' }) : null}
       n={Array.isArray(articles) ? listeVue.length : null} onEffacer={effacerV4}/>
