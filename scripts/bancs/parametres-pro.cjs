@@ -92,12 +92,16 @@ function base() {
           const paires = [['ventes', 'ventes'], ['stock', 'garage'], ['argent', 'compta'], ['plateformes', 'adistance'], ['auto', 'automatisations-ext']];
           const res = paires.map(([s, b]) => ({ s, b, ok: !!sect(s) && sect(s) === barre(b), aSect: !!sect(s), aBarre: !!barre(b) }));
           const ic = [...document.querySelectorAll('[data-pm-ic]')].filter((e) => e.getClientRects().length && e.getAttribute('data-pm-ic') !== 'compte');
-          const fonds = ic.filter((e) => { const cs = getComputedStyle(e); return /gradient/.test(cs.backgroundImage) || !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(cs.backgroundColor); }).map((e) => e.getAttribute('data-pm-ic'));
+          // (3 déc., train) La tuile NEUTRE de #1629 (audit-icones-style : chaque rangée a sa tuile grise, `data-pm-cat`)
+          // est arrivée sur main après cette PR et gagne. Reste interdit : une tuile en COULEUR (teinte vive) ou en dégradé.
+          const vive = (c) => { const m = /rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/.exec(c); if (!m || (m[4] != null && +m[4] === 0)) return false; const v = [+m[1], +m[2], +m[3]]; return Math.max(...v) - Math.min(...v) > 24; };
+          const tuile = (e) => e.closest('[data-pm-cat]') || e;
+          const fonds = ic.filter((e) => { const cs = getComputedStyle(tuile(e)); const ci = getComputedStyle(e); return /gradient/.test(cs.backgroundImage) || /gradient/.test(ci.backgroundImage) || vive(cs.backgroundColor) || vive(ci.backgroundColor); }).map((e) => e.getAttribute('data-pm-ic'));
           return { res, fonds, nIc: ic.length, med: document.querySelectorAll('[data-pm-cat]').length };
         });
         const pareilles = m.res.filter((x) => x.aBarre);
         dit(pareilles.length >= 3 && pareilles.every((x) => x.ok), `I 1512 ${t} : les sections ont l'icône de la barre latérale (${pareilles.filter((x) => x.ok).length}/${pareilles.length})`, m.res);
-        dit(m.nIc >= 8 && !m.fonds.length && !m.med, `I 1512 ${t} : aucune icône sur un médaillon coloré (${m.nIc} icônes)`, m);
+        dit(m.nIc >= 8 && !m.fonds.length && (m.med === 0 || m.med >= m.nIc), `I 1512 ${t} : aucune icône sur un médaillon coloré (${m.nIc} icônes), tuiles neutres partout ou nulle part`, m);
       }
       if (PARTIES.has('P')) {
         const trop = [];

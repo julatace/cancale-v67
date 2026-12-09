@@ -2770,7 +2770,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   React.useEffect(() => { if (!etroit && droiteRef.current) droiteRef.current.scrollTop = 0; }, [etroit, sous, catActive, rechercheReglage]);
   const bureauPro = () => {
     const cats = designV2 ? catsV2 : categories;
-    const idActif = ouvert && catDuPanneau ? idV2(catDuPanneau) : idV2(catActive || cat || 'compte');
+    // (3 déc., train) Les sections fusionnées (« securite-donnees ») n'existent qu'en design v2 : sans lui, « Sécurité des
+    // données » (id `donnees`) restait sur « Mon compte » au clic (banc export-donnees, 1512).
+    const versId = designV2 ? idV2 : (x) => x;
+    const idActif = ouvert && catDuPanneau ? versId(catDuPanneau) : versId(catActive || cat || 'compte');
     const section = cats.find((x) => x.id === idActif) || cats[0];
     const choisir = (id) => { setSous(null); setRechercheReglage(''); setCatActive(id); setCat(null); };
     return (
@@ -2789,7 +2792,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         <div className="vrm-pm-contenu pm-pro-droite" ref={droiteRef} data-pm-droite="" tabIndex={-1}>
           {ouvert ? (<>
             <div className="vrm-set-nav ux-pm-barre" data-ux-pm-barre="">
-              <BoutonNatif variante="texte" className="vrm-set-retour ux-pm-retour" icone={<GlypheNatif nom="chevron" taille={22} className="n-barre-retour-fleche"/>} onClick={fermerSous} attrs={{ 'data-sous-retour': '', 'aria-label': tr('natif.retourVers', { ecran: catDuPanneau ? titreCat(idV2(catDuPanneau)) : tr('ecran.settings') }) }}>{catDuPanneau ? titreCat(idV2(catDuPanneau)) : tr('ecran.settings')}</BoutonNatif>
+              <BoutonNatif variante="texte" className="vrm-set-retour ux-pm-retour" icone={<GlypheNatif nom="chevron" taille={22} className="n-barre-retour-fleche"/>} onClick={fermerSous} attrs={{ 'data-sous-retour': '', 'aria-label': tr('natif.retourVers', { ecran: catDuPanneau ? titreCat(versId(catDuPanneau)) : tr('ecran.settings') }) }}>{catDuPanneau ? titreCat(versId(catDuPanneau)) : tr('ecran.settings')}</BoutonNatif>
             </div>
             <h2 className="vrm-set-h1 vrm-set-sous-h ux-pm-titre pm-pro-titre" data-ux-pm-titre="">{ouvert.lib}</h2>
           </>) : q ? (
