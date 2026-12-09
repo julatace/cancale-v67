@@ -16,7 +16,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
-import { Plaque } from '../natif/Plaque.jsx';
 import { CompteV4, poserLecteurAvatars, avatarsDepuisProfils } from '../natif/CompteV4.jsx';
 import { useFaitsAgir, agirMaintenant } from '../agir/porte.js';
 import { cleCourte } from '../agir/court.js';
@@ -26,6 +25,7 @@ import { ecritureMini } from '../publier/avantPublier.js';
 import { feuilleAussi } from '../publier/aussi.js';
 import { faEntree, faCle } from '../enAttente/fileAussi.js';
 import { lireFileAussi, mettreEnFileAussi } from '../enAttente/fileAussiApp.js';
+import { emplacementDe } from '../paireASortir.js';
 import { SITES_PUB, CLE_SITES_ATV, lignesComptes, choixParDefaut, basculer, memoDuChoix, centimes, etatSite, compteEnLigne, reconnuePartout, demandesFile, vusEnLigne } from './publier.js';
 
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
@@ -81,7 +81,7 @@ function Rond({ etat }) {
   return <span className="atvp-rond is-attente" aria-hidden="true"/>;
 }
 
-export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', ordinateur = false, vue, onVue, onFermer, ui }) {
+export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPhotos: nPhotosConnu = 0, ordinateur = false, vue, onVue, onFermer, onGalerie = null, ui }) {
   const { Tete, Pilule } = ui;
   const [A, setA] = React.useState(() => (M0 && M0.banc ? {} : null));
   React.useEffect(() => { if (A) return undefined; let vivant = true; import('../App.jsx').then((m) => { if (vivant) setA(m); }, () => { if (vivant) setA({}); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -139,7 +139,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', ord
 
   if (!fiche) return null;
   const choisis = SITES_PUB.filter((s) => choix && choix[s]);
-  const nPhotos = fiche.depot && Array.isArray(fiche.depot.photos) ? fiche.depot.photos.length : (Array.isArray(fiche.photosOrigine) ? fiche.photosOrigine.length : 0);
+  // Les photos : l'extension les relit dans le studio (le N°) ; ici, celles que l'atelier vient de marquer (ou la fiche).
+  const nPhotos = nPhotosConnu || (Array.isArray(fiche.vignettes) ? fiche.vignettes.length : 0) || (Array.isArray(fiche.empreintes) ? fiche.empreintes.length : 0) || 1;
 
   // CE QUI RETIENT un site AVANT tout envoi (rien ne part) : la porte, un champ obligatoire, la catégorie eBay.
   const avantDe = (site, f = fiche) => {
@@ -158,7 +159,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', ord
     }
     return null;
   };
-  const [avants, setAvants] = [pub.avant || {}, null];   // retenus lors du dernier « Publier » (relus de la fiche)
+  const avants = pub.avant || {};   // retenus lors du dernier « Publier » (relus de la fiche)
   const etats = {};
   const vu = vusEnLigne(fiche, vus, cle, (tacheDe('vinted') || {}).id || '');
   for (const s of choisis) etats[s] = etatSite(s, { enLigne: vu[s], tache: tacheDe(s), ebay, avant: avants[s] || null });
@@ -282,11 +283,15 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', ord
 
   // ── RENDU ────────────────────────────────────────────────────────────────────────────────────────────────────────────
   const titreArticle = [fiche.modele || fiche.titre || tr('ea.sansTitre'), fiche.taille].filter(Boolean).join(' · ');
+  // La case du Stock : celle où CE N° est rangé (le plan du Stock) ; pas rangé ⇒ « — ».
+  let caseStock = '—';
+  try { const e = emplacementDe(fiche.numero, { slots: M.load('vrm_slots', {}) || {}, meubles: M.load('vrm_meubles', []) || [], cle }); if (e && e.lieu) caseStock = String.fromCharCode(64 + Math.min(26, e.lieu.rangee)) + e.lieu.colonne; } catch (_) {}
   const tuiles = (
     <div className="atvp-tuiles" data-atvp-tuiles="">
-      <div className="atvp-tuile atvp-tuile-num"><Plaque numero={numero || fiche.numero} grand/><small>{tr('atvp.numero')}</small></div>
-      <label className="atvp-tuile"><input className="atvp-saisie" inputMode="decimal" value={prix} onChange={(e) => { setPrix(e.target.value); setConfirmeC(null); }} placeholder="—" aria-label={tr('atvp.prix')} data-atvp-prix="" readOnly={vue === 'publication'}/><small>{tr('atvp.prix')}</small></label>
-      <label className="atvp-tuile"><input className="atvp-saisie" inputMode="decimal" value={mini} onChange={(e) => { setMini(e.target.value); setConfirmeC(null); }} placeholder="—" aria-label={tr('atvp.mini')} data-atvp-mini="" readOnly={vue === 'publication'}/><small>{tr('atvp.mini')}</small></label>
+      <div className="atvp-tuile"><b className="atvp-gros atvp-num">{numero || fiche.numero}</b><small>{tr('atvp.numero')}</small></div>
+      <div className="atvp-tuile" data-atvp-case={caseStock}><b className="atvp-gros atvp-num">{caseStock}</b><small>{tr('atvp.case')}</small></div>
+      <label className="atvp-tuile"><span className="atvp-euro"><input className="atvp-saisie atvp-gros" inputMode="decimal" value={prix} onChange={(e) => { setPrix(e.target.value); setConfirmeC(null); }} placeholder="—" aria-label={tr('atvp.prix')} data-atvp-prix="" readOnly={vue === 'publication'} size={5}/><b className="atvp-gros">€</b></span><small>{tr('atvp.prix')}</small></label>
+      <label className="atvp-tuile"><span className="atvp-euro"><input className="atvp-saisie atvp-gros" inputMode="decimal" value={mini} onChange={(e) => { setMini(e.target.value); setConfirmeC(null); }} placeholder="—" aria-label={tr('atvp.mini')} data-atvp-mini="" readOnly={vue === 'publication'} size={5}/><b className="atvp-gros">€</b></span><small>{tr('atvp.mini')}</small></label>
     </div>);
 
   const listeChoix = comptes === undefined ? <div className="atv-carte atvp-liste" data-atvp-comptes="" aria-busy="true"><div className="atvp-ligne atvp-ligne-vide"/></div> : (
@@ -300,8 +305,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', ord
           <button key={l.cle} type="button" role="switch" aria-checked={on} className={'atvp-ligne atvp-ligne-bouton' + (on ? '' : ' is-eteint')} disabled={!v.ok && !on}
             onClick={() => setChoix((c) => basculer(c, l.site, l.uid))} title={v.ok ? '' : tr(v.cle, v.vars)}
             data-atvp-compte={l.cle} data-atvp-on={on ? '1' : '0'} data-atvp-porte={v.ok ? 'ok' : v.raison}>
-            <CompteV4 compte={{ uid: l.uid, login: l.login, site: l.site }} taille={36}/>
-            <span className="atvp-site"><small>{NOMS[l.site]}</small>{court ? <small className="atvp-raison">{court}</small> : null}</span>
+            <CompteV4 compte={{ uid: l.uid, login: l.login, site: l.site }} taille={44} sansNom/>
+            <span className="atvp-site"><b className="vrm-sensible">{l.login}</b><small>{court || NOMS[l.site]}</small></span>
             <span className={'atvp-inter' + (on ? ' is-on' : '')} aria-hidden="true"><i/></span>
           </button>);
       })}
@@ -312,8 +317,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', ord
       {choisis.map((s) => { const e = etats[s]; const gs = geste(s);
         return (
           <div key={s} className="atvp-ligne" data-atvp-site={s} data-atvp-etat={e.etat} data-atvp-geste={e.geste || ''} data-atvp-code={e.code || ''}>
-            <CompteV4 compte={{ uid: choix[s], login: nomCompte(s, choix[s]), site: s }} taille={36}/>
-            <span className="atvp-site"><small>{NOMS[s]}</small>{e.etat === 'geste' || e.etat === 'arret' ? <small className="atvp-raison" data-atvp-phrase="">{phrase(s)}</small> : null}</span>
+            <CompteV4 compte={{ uid: choix[s], login: nomCompte(s, choix[s]), site: s }} taille={44} sansNom/>
+            <span className="atvp-site"><b className="vrm-sensible">{nomCompte(s, choix[s])}</b><small>{NOMS[s]}</small>{e.etat === 'geste' || e.etat === 'arret' ? <small className="atvp-raison" data-atvp-phrase="">{phrase(s)}</small> : null}</span>
             {gs ? <button type="button" className="atvp-geste" onClick={gs.faire} data-atvp-faire={s}>{gs.libelle}</button>
               : <><span className={'atvp-val' + (e.etat === 'enligne' ? ' is-fort' : '')} data-atvp-phrase="">{e.etat === 'geste' || e.etat === 'arret' ? '' : phrase(s)}</span><Rond etat={e.etat}/></>}
           </div>);
@@ -339,6 +344,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', ord
               {listeChoix}
               {dit ? <p className="atv-dit" role="status" data-atvp-dit="">{dit}</p> : null}
               <p className="atv-note atv-note-gauche">{tr('atvp.note')}</p>
+              {onGalerie ? <button type="button" className="atvp-lien" onClick={onGalerie} data-atv-enregistrer="">{tr('atv.enregistrerGalerie')}</button> : null}
               {ordinateur ? <div className="atvp-pied-ordi">{bouton}</div> : null}
             </div>
           </div>

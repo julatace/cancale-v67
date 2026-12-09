@@ -186,8 +186,61 @@
   .atv-guide-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--n-carte-2); display: grid; place-items: center; }
   .atv-liste-guide { background: var(--n-carte-2); margin: 4px 0 8px; }
 
+
+  /* (9 déc., atelier-publier) « Où vendre » et « Publication » — maquettes A9, A10, A11, O4 (src/atelier/Publier.jsx). */
+  .atvp-tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+  .atvp-tuile { background: var(--n-carte); border-radius: 20px; padding: 16px 18px; display: grid; gap: 6px; min-height: 92px; align-content: center; min-width: 0; }
+  .atvp-tuile small { font-size: 14px; color: var(--n-encre-2); }
+  .atvp-gros { font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; color: var(--n-encre); }
+  .atvp-num { font-variant-numeric: tabular-nums; }
+  .atvp-euro { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  .atvp-saisie { width: 100%; min-width: 0; min-height: 44px; border: 0; background: transparent; padding: 0; font-family: var(--n-police); }
+  .atvp-saisie::placeholder { color: var(--n-encre-3); }
+  .atvp-tuile:focus-within { box-shadow: 0 0 0 2px var(--n-encre) inset; }
+  .atvp-saisie:focus-visible { outline: none; }
+  .atvp-liste { display: grid; padding: 0 16px; margin-top: 16px; }
+  .atvp-ligne { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 0; color: var(--n-encre); text-align: left; }
+  .atvp-liste > .atvp-ligne + .atvp-ligne { border-top: 1px solid var(--n-bord); }
+  .atvp-ligne-bouton { width: 100%; border: 0; background: transparent; font: inherit; cursor: pointer; }
+  .atvp-ligne-bouton:focus-visible, .atvp-geste:focus-visible, .atvp-lien:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 12px; }
+  .atvp-ligne.is-eteint .n-v4-compte, .atvp-ligne.is-eteint .atvp-site { opacity: .45; }
+  .atvp-ligne-vide { min-height: 72px; }
+  .atvp-site { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .atvp-site b { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .atvp-site small { font-size: 14px; color: var(--n-encre-2); }
+  .atvp-site .atvp-raison { margin-top: 6px; }
+  .atvp-inter { flex: none; width: 52px; height: 32px; border-radius: 16px; background: var(--n-carte-2); position: relative; transition: background .18s ease; }
+  .atvp-inter i { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--n-encre-2); transition: transform .18s ease, background .18s ease; }
+  .atvp-inter.is-on { background: var(--n-encre); }
+  .atvp-inter.is-on i { transform: translateX(20px); background: var(--n-fond); }
+  .atvp-val { font-size: 15px; color: var(--n-encre-2); white-space: nowrap; }
+  .atvp-val.is-fort { color: var(--n-encre); font-weight: 600; }
+  .atvp-rond { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box; }
+  .atvp-rond.is-ok { background: var(--n-encre); color: var(--n-fond); }
+  .atvp-rond.is-cours { border: 2px solid var(--n-carte-2); border-top-color: var(--n-encre); animation: atvp-tourne 1s linear infinite; }
+  .atvp-rond.is-attente { border: 1.5px dashed var(--n-encre-3); }
+  @keyframes atvp-tourne { to { transform: rotate(360deg); } }
+  .atvp-geste { flex: none; min-height: 44px; padding: 0 20px; border-radius: 22px; border: 0; background: var(--n-encre); color: var(--n-fond); font: 600 15px/1 var(--n-police); cursor: pointer; }
+  .atvp-geste:disabled { opacity: .45; cursor: default; }
+  .atvp-lien { display: block; min-height: 44px; margin: 4px auto 0; padding: 0 12px; border: 0; background: transparent; color: var(--n-encre-2); font: 600 14px/44px var(--n-police); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .atvp-pied-ordi { display: flex; justify-content: flex-end; margin-top: 22px; }
+  .atvp-cherche { width: 100%; box-sizing: border-box; min-height: 44px; border-radius: 12px; border: 0; background: var(--n-carte-2); color: var(--n-encre); padding: 0 14px; font: 15px var(--n-police); margin: 8px 0; }
+  .atvp-texte { display: grid; gap: 10px; margin-top: 8px; }
+  .atvp-texte input, .atvp-texte textarea { width: 100%; box-sizing: border-box; min-height: 44px; border-radius: 12px; border: 0; background: var(--n-carte-2); color: var(--n-encre); padding: 10px 14px; font: 15px var(--n-police); }
+  .atvp-texte .atvp-geste { justify-self: end; }
+  .atvp-cherche:focus-visible, .atvp-texte input:focus-visible, .atvp-texte textarea:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
+  [data-atv-ordi="1"] .atvp-tuiles { grid-template-columns: repeat(4, 1fr); }
+  /* Le compte (src/natif/CompteV4.jsx) : la photo ronde, l'initiale à défaut (place fixe : rien ne bouge), la pastille du site. */
+  .n-v4-compte { display: flex; align-items: center; gap: 10px; min-width: 0; flex: none; }
+  .n-v4-av { position: relative; flex: none; display: grid; place-items: center; width: var(--v4-av, 28px); height: var(--v4-av, 28px); border-radius: 50%; background: var(--n-carte-2); }
+  .n-v4-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+  .n-v4-av b { font: 600 calc(var(--v4-av, 28px) * .42)/1 var(--n-police); color: var(--n-encre-2); }
+  .n-v4-av-site { position: absolute; right: -3px; bottom: -3px; min-width: 18px; height: 18px; padding: 0 3px; box-sizing: border-box; border-radius: 9px; background: var(--n-fond); color: var(--n-encre-2); font: 700 9px/18px var(--n-police); font-style: normal; text-align: center; }
+  .n-v4-compte-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px/20px var(--n-police); color: var(--n-encre); }
   @media (prefers-reduced-motion: reduce) {
     .atv-trame i, .atv-feuille, .atv-guide { animation: none; }
+    .atvp-rond.is-cours { animation: none; }
+    .atvp-inter, .atvp-inter i { transition: none; }
     .atv-bande-place, .atv-progres i { transition: none; }
   }
 }
