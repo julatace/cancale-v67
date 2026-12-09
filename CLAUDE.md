@@ -478,6 +478,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **9 déc. · eBay : « Annonces qui dorment » (recréer : fin + remise en vente, même SKU, SON toucher) et « Modifier plusieurs » (prix/%, quantité, délai, texte en fin ; aperçu ; garde + plancher)** (Automatismes eBay › Outils ; `api/_lib/ebay-dormantes.js`, aucun automatisme) · `2026-12-09-ebay-dormantes-groupe.md` · Geste : aucun.
 - **9 déc. · « Photo du colis » : 1 ou 2 photos datées rangées avec CETTE vente (par identité), facultatif** (balayage de la ligne + fiche près d'« Imprimer » ; privé, `app_data` RLS ; `photosPreuveDe` pour les litiges). `2026-12-09-photo-preuve.md`. Geste : aucun.
 - **9 déc. · Filigrane v2 : la marque de SES photos tient recadrage, carré, ¼ de tour, miroir, WebP ; eBay lu par la marque, ext. 5.587.0** (banc : 66,7 % → 96,7 % ; 0 faux positif ; deux marques mêlées ⇒ pas su ; v1 lue) · `2026-12-09-filigrane-v2.md` · geste : installer 5.587.0.
 - **9 déc. · Atelier de mise en vente (le « + »)** : appareil natif (aucun voyant), bande « comme Vinted », marquage n sur N, « Enregistrer dans la galerie », vrac trié en paquets (rien avant Valider), IA de Chrome sur ordinateur seulement, « Annonce reconnue ». `2026-12-09-atelier.md`. Geste : aucun.
@@ -486,7 +487,6 @@ sans la fonction.
 - **9 déc. · Colissimo déposé encore « à déposer » : n° relu dans l’e-mail de SON bordereau, ext. 5.584.0** (règle unique `suiviBordereauDuTexte`, ID13 compris ; passe du matin même transporteur rangé ; 1 vente sort) · `historique-colis-retraits.md` (9 déc.) · geste : installer 5.584.0.
 - **8 déc. soir · Passation : design = maquette v3 contenu compris, ancien gris bleuté interdit, rien ne bouge au chargement, feuille « Nouveau » refusée, ordre de fusion** · `2026-12-08-passation-soir.md` · geste : trancher la photo du compte dans la barre.
 - **8 déc. · 403 des favoris et ventes/achats figés depuis le 23 nov. : causes mesurées, ext. 5.583.0** (403 `inquiries` = jeton gardé par le fond passé avant celui de la page ⇒ jeton de la page d'abord, XHR, corps de Vintex ; « Mes commandes » rejouée sur www (404) ⇒ api.vinted.fr, « Toutes » d'abord ; pause = petite note ; table `audit-table-vintex`) · `2026-12-08-requetes-vintex.md` · geste : installer 5.583.0.
-- **8 déc. · Ext. 5.583 : l'écran qui bloque part à la fin** (pouls 20 s/60 s, nettoyage au démarrage), message dans n'importe quelle conversation par la chaîne de Vintex (relu avant « envoyé »), 429/403 d'un favori remis en file, reste + heure de fin ; **Commandes : UNE règle** (`src/commandeEtat.js` → extension + `api/_lib`, `recopie-commande-etat.cjs`, 12 états, jamais en arrière, gestes par l'état) · `historique-favoris-messages.md` · geste : installer 5.583.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
