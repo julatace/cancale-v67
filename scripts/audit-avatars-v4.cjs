@@ -48,5 +48,17 @@ const lecteur = (/Natif\.poserLecteurAvatars\([\s\S]*?\n\}\);/.exec(app) || ['']
 verifie(/id=eq\.profils_sites&select=id,l:data->leboncoin,v:data->vestiaire/.test(lecteur), 'l\'app lit profils_sites projetée (jamais select=data)');
 verifie(/Natif\.avatarsDepuisSites/.test(lecteur) && /if \(!Array\.isArray\(l\)\) return null;/.test(lecteur), 'Vinted pas su ⇒ pas su ; profils_sites pas su ⇒ Vinted reste servi');
 
+console.log('\n4. Le rond de l\'inventaire (Annonces, Stock : src/natif/visuel/Inventaire.jsx) passe par la même lecture');
+const inv = fs.readFileSync(path.join(__dirname, '..', 'src', 'natif', 'visuel', 'Inventaire.jsx'), 'utf8');
+verifie(/import \{[^}]*\bcleAvatar\b[^}]*\busePhotoSiteCompte\b[^}]*\} from '\.\.\/CompteV4\.jsx'/.test(inv), 'Inventaire.jsx lit Leboncoin et Vestiaire par CompteV4 (cleAvatar, usePhotoSiteCompte)');
+const avInv = (/export function AvatarCompte\(\{ pseudo[\s\S]*?\n\}/.exec(inv) || [''])[0];
+verifie(/usePhotoSiteCompte\(clePhotoSiteDe\(cle\)\)/.test(avInv) && /usePhotoCompte\(cle\) \|\| photoSite/.test(avInv), 'le rond prend la photo Vinted, sinon celle du site, par la clé du compte');
+const cpsd = (/export const clePhotoSiteDe = [\s\S]*?\n\};/.exec(inv) || [''])[0];
+let clePS = () => 'x';
+if (cpsd) { try { clePS = vm.runInNewContext(cpsd.replace('export const', 'const') + '\n;clePhotoSiteDe', { cleAvatar: cle }); } catch (e) { console.log('  ! ' + e.message); } }
+verifie(clePS('leboncoin:lbc-account:0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D') === 'leboncoin:0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d' && clePS('vestiaire:12345678') === 'vestiaire:12345678', 'clé du rond (site:compte) → clé de CompteV4');
+verifie(clePS('vinted:123') === '' && clePS('') === '' && clePS('depop:1') === '', 'Vinted (sa propre lecture), vide, site inconnu ⇒ aucune clé de site (rien lu)');
+verifie(/export function usePhotoSiteCompte\(cle\)[\s\S]{0,200}if \(!cle\) return undefined;/.test(s), 'usePhotoSiteCompte sans clé ne lit rien');
+
 console.log(`\n${ko ? '✗' : '✓'} audit-avatars-v4 : ${ok} vérifiés, ${ko} en défaut`);
 process.exit(ko ? 1 : 0);

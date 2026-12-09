@@ -84,6 +84,14 @@ function useAvatar(cle) {
   React.useEffect(() => { abonnes.add(maj); charger(); return () => { abonnes.delete(maj); }; }, []);
   return cle ? avatars.get(cle) || '' : '';
 }
+// (9 déc., intégration v4) La même photo pour un rond qui n'est PAS celui de CompteV4 (le rond de l'inventaire Annonces/Stock,
+// src/natif/visuel/photosProfil.js) : Leboncoin et Vestiaire par la même lecture partagée. Sans clé, rien n'est lu (la lecture
+// ne part qu'au premier rond qui en a besoin) — jamais une seconde lecture.
+export function usePhotoSiteCompte(cle) {
+  const [, maj] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => { if (!cle) return undefined; abonnes.add(maj); charger(); return () => { abonnes.delete(maj); }; }, [cle]);
+  return cle ? avatars.get(cle) || '' : '';
+}
 
 export function initialeDe(login) { const s = String(login || '').replace(/^[^0-9a-zA-ZÀ-ÿ]+/, ''); return s ? s.charAt(0).toLocaleUpperCase() : '?'; }
 
