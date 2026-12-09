@@ -137,7 +137,14 @@ async function passage(nav, { quoi, W, BRUIT, estMorceauPerime }) {
   const aller = (x) => pg.evaluate((y) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: y })), x).then(() => pg.waitForTimeout(1500));
   await geste('chercher un article', async () => {
     await aller('ventes');
-    const c = pg.locator('input[type="search"], input[placeholder*="echerch"], [role="searchbox"]').first();
+    // (9 déc.) Sur iPhone (v4), le champ est derrière la loupe de l'en-tête : un client la touche d'abord
+    // (comme parcours-iphone, bugs-totale-gestes). Le geste reste exigé : ni loupe ni champ ⇒ pas fait.
+    const SEL = 'input[type="search"], input[placeholder*="echerch"], [role="searchbox"]';
+    if (!(await pg.locator(SEL).filter({ visible: true }).count())) {
+      const l = pg.locator('[data-n-tete-loupe], [data-recherche-loupe]').filter({ visible: true }).first();
+      if (await l.count()) { await l.click(); await pg.waitForTimeout(1000); }
+    }
+    const c = pg.locator(SEL).filter({ visible: true }).first();
     if (!(await c.isVisible().catch(() => false))) return false;
     await c.fill('nike'); await pg.waitForTimeout(600); await c.fill(''); return true;
   });
