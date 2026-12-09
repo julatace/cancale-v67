@@ -98,14 +98,16 @@ async function telephone(nav, b, sombre, erreursTout) {
   dit(k4 && Math.max(...k4.larg) - Math.min(...k4.larg) <= 1 && Math.min(...k4.haut) >= 44 && k4.libelles.every((l) => l && l.px >= 10 && l.entier), `K4 ${t} : 5 places égales (${k4 && k4.larg.join('/')}), ≥ 44, libellés ≥ 10 px entiers`, k4);
   // K5
   await toucher(pg, '[data-n-onglet="garage"]').catch(() => {}); await attendreEcran(pg, 'garage'); await pg.waitForTimeout(900);
-  const k5 = { ecran: await ecranVu(pg), actif: (await barre(pg) || {}).actif, retour: await pg.locator('[data-n-tete] [data-n-retour-menu]').count() };
-  dit(k5.ecran === 'garage' && k5.actif === 'garage' && k5.retour === 0, `K5 ${t} : Stock s’ouvre depuis la barre, s’allume, sans « ‹ Menu »`, k5);
+  const k5 = { ecran: await ecranVu(pg), actif: (await barre(pg) || {}).actif, retour: await pg.locator('[data-n-tete] [data-n-retour-menu]').count(),
+    titres: await pg.evaluate(() => [...document.querySelectorAll('h1, h2, [class*="titre"]')].filter((x) => x.getClientRects().length && x.getBoundingClientRect().top < 400 && !x.querySelector('h1, h2, [class*="titre"]') && x.textContent.trim() === 'Stock').length) };
+  dit(k5.ecran === 'garage' && k5.actif === 'garage' && k5.retour === 0 && k5.titres === 1, `K5 ${t} : Stock s’ouvre depuis la barre, s’allume, sans « ‹ Menu », UN titre « Stock »`, k5);
   await pg.screenshot({ path: path.join(SHOTS, `390-${sombre ? 'sombre' : 'clair'}-4-stock.png`) });
   // K6 — deux touchers
   for (const id of ['compta', 'achats']) {
     await toucher(pg, '[data-n-onglet="__plus"]').catch(() => {}); await attendreEcran(pg, 'menu'); await pg.waitForTimeout(700);
     const plus = await pg.evaluate(() => ({ actif: (document.querySelector('[data-n-onglets] [aria-current="page"]') || { getAttribute: () => null }).getAttribute('data-n-onglet'),
       tuiles: [...document.querySelectorAll('[data-n-menu-groupe="plus"] [data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree')), modifier: !!document.querySelector('[data-n-menu-groupe="plus"] [data-onglets-modifier-ouvrir="plus"]') }));
+    if (id === 'compta') await pg.locator('[data-n-menu-groupe="plus"]').first().scrollIntoViewIfNeeded({ timeout: 4000 }).catch(() => {});
     if (id === 'compta') await pg.screenshot({ path: path.join(SHOTS, `390-${sombre ? 'sombre' : 'clair'}-5-plus.png`) });
     dit(plus.actif === '__plus' && plus.tuiles.includes(id) && plus.modifier, `K6 ${t} : « Plus » allumé, ${id} en tête du Menu, « Modifier » à côté`, plus);
     await toucher(pg, `[data-n-menu-groupe="plus"] [data-nav-entree="${id}"]`).catch(() => {});
