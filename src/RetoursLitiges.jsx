@@ -21,10 +21,14 @@ import './styles-retours.css';
 import './natif/actions.css';
 import './styles-retours-cartes.css';   // (23 nov., lot retours-suivi) la carte refaite : gris clair, carte blanche, aucun orange
 import { motsVendeur } from './profilVendeur.js';
+import { Feuille } from './natif/Feuille.jsx';   // (8 déc.) « N remboursés ou plus anciens › » d'Achats v3 : leur liste dans une feuille
+import { BoutonTexteV3 } from './natif/v3.jsx';   // (8 déc.) le bouton de texte v3 (« Plus anciens › »)
 import { attrCible } from './cibleNotif.js';   // (15 nov.) la notification « À renvoyer » ouvre CETTE carte
+import { assistantLitige } from './assistantLitige.js';   // (9 déc.) l'assistant litige et retour : date limite, étapes, preuves
+import { SIGNALER_JOURS_VINTED } from './retourPasAPas.js';
 // (intégration g1) retours-litiges × vocabulaire-article : les textes qui nomment l'article ont une variante
 // `.art` (« l’article ») hors Sneakers ; un vendeur Sneakers garde « la paire » mot pour mot.
-const AVEC_ART = new Set(['pap.verifier', 'pap.etape.recevoir', 'pap.etape.fait', 'pap.revenue', 'pap.revenueN', 'pap.contester']);
+const AVEC_ART = new Set(['pap.verifier', 'pap.etape.recevoir', 'pap.etape.fait', 'pap.revenue', 'pap.revenueN', 'pap.contester', 'asl.e.verifier', 'asl.e.stock']);
 const tv = (k, p) => tr(AVEC_ART.has(k) && motsVendeur().nom !== 'paire' ? k + '.art' : k, p);
 
 const ICONE_RETOUR = (
@@ -361,8 +365,11 @@ const indexPrincipal = (cartes) => (cartes || []).findIndex((c) => c && c.etape 
 
 // Achats → « À renvoyer » (au-dessus des listes). `r` : retoursAchat() ; rien à dire ⇒ rien.
 // `sansAchatsSeuls` : sur « Tous », l'achat « à renvoyer » SANS bordereau a déjà sa carte et son lien dans la liste.
-export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDepose = null, Photo = null, now, sansAchatsSeuls = false }) {
-  const r = sansAchatsSeuls && rBrut && rBrut.etat === 'lu' ? { ...rBrut, cartes: rBrut.cartes.filter((c) => c.source !== 'achat') } : rBrut;
+// (8 déc., Achats v3 — Julien : « vas-y applique ça ») `sansAnciens` : les retours terminés ne sont plus ici (le lien
+// « N remboursés ou plus anciens › » est posé par la vitrine, `RetoursAnciensLien`) ; sans retour en cours, rien (jamais « À renvoyer 0 »).
+export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDepose = null, Photo = null, now, sansAchatsSeuls = false, sansAnciens = false }) {
+  const r0 = sansAchatsSeuls && rBrut && rBrut.etat === 'lu' ? { ...rBrut, cartes: rBrut.cartes.filter((c) => c.source !== 'achat') } : rBrut;
+  const r = sansAnciens && r0 && r0.etat === 'lu' ? { ...r0, anciennes: [] } : r0;
   if (!r || r.etat === 'encours') return null;
   if (r.etat === 'passu') return <p className="vrm-ret-note" data-retours-achat="passu">{tr('retours.passu')}</p>;
   if (!r.cartes.length && !r.anciennes.length) return r.manques.length ? <p className="vrm-ret-note" data-retours-manques={r.manques.join('|')}>{tr('retours.manques', { liste: r.manques.join(', ') })}</p> : null;
@@ -379,6 +386,23 @@ export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDe
       ) : null}
       {r.manques.length ? <p className="vrm-ret-note" data-retours-manques={r.manques.join('|')}>{tr('retours.manques', { liste: r.manques.join(', ') })}</p> : null}
     </section>
+  );
+}
+
+// (8 déc., Achats v3) « N remboursés ou plus anciens › » : UNE ligne ; la toucher ouvre leurs cartes (les mêmes) dans une feuille.
+export function RetoursAnciensLien({ r, onImprimer, Photo = null, now }) {
+  const [ouverte, setOuverte] = React.useState(false);
+  const l = r && r.etat === 'lu' ? r.anciennes || [] : [];
+  if (!l.length) return null;
+  return (
+    <>
+      <BoutonTexteV3 className="av3-anciens" onClick={() => setOuverte(true)} attrs={{ 'aria-haspopup': 'dialog', 'aria-expanded': ouverte ? 'true' : 'false', 'data-retours-anciens': l.length }}>
+        {tr('retours.finis', { n: l.length })}<span aria-hidden="true">{' ›'}</span>
+      </BoutonTexteV3>
+      <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={tr('av3.anciens.titre')} attrs={{ 'data-retours-anciens-feuille': '' }}>
+        <div className="vrm-rt-grille">{l.map((c) => <CarteRenvoyer key={c.cle} c={c} onImprimer={onImprimer} Photo={Photo} now={now}/>)}</div>
+      </Feuille>
+    </>
   );
 }
 
@@ -445,13 +469,65 @@ export function RetoursAImprimer({ r, lignes = null, coches = null, onBascule = 
 
 const MOT_PREUVE = { transaction: 'pap.prouve.transaction', email: 'pap.prouve.email', 'commande+email': 'pap.prouve.deux', ebay: 'pap.prouve.ebay' };
 const MOT_SOURCE = { email: 'pap.source.email', ebay: 'pap.source.ebay', 'non-ecrite': 'pap.source.nonEcrite', 'regle-vinted': 'pap.source.regle' };
-const ETAPES = ['repondre', 'attendre', 'recevoir', 'recu', 'rembourse', 'fait'];
 
-// La feuille « Pas à pas ». `p` : pasAPasVente(c, { retour }). `Feuille` : la SheetShell de l'app.
-export function PasAPasRetour({ c, p, Feuille, onClose, onRevenue, onDossier, Bouton = BoutonBase }) {
+// ── (9 déc.) L'ASSISTANT « LITIGE ET RETOUR » — la feuille « Pas à pas » prolongée (src/assistantLitige.js) ───────────
+// Julien : « la DATE LIMITE pour répondre, les preuves déjà connues, et pas à pas jusqu'à la fin : réponse, retour du colis
+// suivi, puis remise en stock avec SON numéro ». Trois blocs, une phrase visible chacun, le reste sous « Pourquoi ? » :
+//   1. la date limite — LUE, ESTIMÉE (dite « estimation ») ou « — » avec SA raison ;
+//   2. les étapes — une seule « là » (avec la remise en stock quand le colis est arrivé), SON geste à côté (un lien vers le
+//      site, ou « Paire revenue · N° » : SON N°, la remise en stock existante) ;
+//   3. les preuves — photo de l'annonce, messages, colis envoyé et ses étapes, colis retour et ses étapes, format du
+//      colis, bordereau, carton ; « Préparer mon dossier ».
+// Aucune action envoyée à Vinted : les gestes sont des LIENS (SON toucher ouvre le site) et une écriture de VRM.
+// `p` : pasAPasVente(c, { retour }). `retour` : la ligne du retour (src/retoursStock.js) ou null. `extras` :
+// { frise, echanges, colis } lus à l'ouverture (undefined = en lecture). `Feuille` : la SheetShell de l'app.
+const MOT_PREUVE_ASL = { photo: 'asl.p.photo', messages: 'asl.p.messages', suiviAller: 'asl.p.suiviAller', suiviRetour: 'asl.p.suiviRetour', colis: 'asl.p.colis', bordereau: 'pap.bordereau', carton: 'pap.carton' };
+const IC_ASL = {
+  photo: <><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/></>,
+  messages: <path d="M4 5h16v11H9l-5 4z"/>,
+  suiviAller: <><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/></>,
+  suiviRetour: <><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></>,
+  colis: <><path d="M3 8l9-4 9 4-9 4z"/><path d="M3 8v9l9 4 9-4V8"/></>,
+  bordereau: <><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h7M9 17h5"/></>,
+  carton: <><path d="M3 8l9-4 9 4-9 4z"/><path d="M12 12v9"/></>,
+};
+const icAsl = (k) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{IC_ASL[k]}</svg>;
+const jourAsl = (ms) => { if (ms == null || !isFinite(ms)) return ''; try { return new Date(ms).toLocaleDateString(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+const jourIsoAsl = (iso) => jourAsl(Date.parse(String(iso || '')));
+
+// La valeur d'une preuve, en quelques mots (jamais « 0 » pour un pas-su : « pas lu », §5).
+function valeurPreuve(x) {
+  if (x.etat === 'encours') return tr('asl.v.lecture');
+  if (x.etat === 'passu') return x.cle === 'suiviRetour' ? tr('vr.suivi.pasLu') : tr('asl.v.pasLu');
+  if (x.etat === 'aucun') return x.cle === 'suiviRetour' ? tr('asl.v.pasDeRetour') : x.cle === 'messages' ? tr('asl.v.aucunMsg') : '—';
+  if (x.cle === 'messages') return x.dernier && x.dernier.quand ? tr('asl.v.messages', { n: x.n, quand: x.dernier.quand }) : tr('asl.v.messagesN', { n: x.n });
+  if (x.cle === 'suiviAller') { const der = x.etapes && x.etapes.length ? x.etapes[x.etapes.length - 1] : null; return [x.n, x.statut || (der ? der.label : '')].filter(Boolean).join(' · ') || '✓'; }
+  if (x.cle === 'suiviRetour') { const e = (x.etapes || []).filter((y) => y.fait).pop(); return [x.n, e ? tr('vr.colis.' + e.cle) : ''].filter(Boolean).join(' · '); }
+  if (x.cle === 'colis') return x.poids ? tr('asl.v.colis', { titre: x.titre || '—', poids: x.poids }) : x.titre;
+  return '✓';
+}
+// Les étapes d'un colis, en petite frise lisible (la date seulement quand elle est lue).
+function FriseAsl({ etapes, cleDe }) {
+  if (!Array.isArray(etapes) || !etapes.length) return null;
+  return (
+    <ol className="vrm-asl-frise" aria-label={tr('asl.p.etapes')}>
+      {etapes.map((e, i) => (
+        <li key={(e.cle || '') + i} className={e.fait === false ? '' : 'is-fait'} data-asl-frise={e.cle}>
+          <span>{cleDe(e)}</span>{e.at ? <small>{jourAsl(e.at)}</small> : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function PasAPasRetour({ c, p, Feuille, onClose, onRevenue, onDossier, Bouton = BoutonBase, retour = null, extras = null, Photo = null }) {
   const [dossier, setDossier] = React.useState('');
   const [revenue, setRevenue] = React.useState('');
   if (!c || !p || !Feuille) return null;
+  const ex = extras || {};
+  const svR = retour && retour.suiviRetour;
+  const lienR = svR && svR.suivi && svR.transporteur ? (lienSuivi(String(svR.transporteur).toLowerCase(), svR.suivi) || {}) : null;
+  const a = assistantLitige({ c, p, retour, frise: ex.frise, echanges: ex.echanges, colis: ex.colis, lienRetour: lienR && lienR.site ? lienR.url : null, maintenant: Date.now() });
   const faireDossier = async () => {
     if (dossier === 'encours' || !onDossier) return;
     setDossier('encours');
@@ -463,47 +539,90 @@ export function PasAPasRetour({ c, p, Feuille, onClose, onRevenue, onDossier, Bo
     let r = false; try { r = await onRevenue(c); } catch (_) { r = false; }
     if (r) setRevenue('ok');
   };
+  const L = a.limite;
+  const dateLimite = L.etat === 'lue' ? L.texte : L.etat === 'estimee' ? jourIsoAsl(L.at) : '';
+  const phraseLimite = L.etat === 'fini' ? tr('asl.limite.fini')
+    : L.etat === 'estimee' ? tr('asl.limite.estimee')
+    : L.etat === 'lue' ? tr(L.source === 'ebay' ? 'pap.source.ebay' : 'pap.source.email')
+    : L.raison === 'pas-arrive' ? tv('pap.verifier', { n: SIGNALER_JOURS_VINTED })
+    : L.raison === 'arrivee-sans-date' ? tr('asl.raison.arriveeSansDate') : tr('pap.source.nonEcrite');
+  const remise = revenue === 'ok' || p.revenue.raison === 'deja-remise';
+  const geste = (e) => {
+    const g = e.geste; if (!g || e.etat === 'fait') return null;
+    if (g.type === 'revenue') {
+      if (remise) return <span className="vrm-ret-note is-ok" data-pap-remise="">{tr('pap.dejaRemise')}</span>;
+      return (<>
+        <Bouton variante="primaire" icone="check" disabled={!g.possible} data-pap-revenue={g.possible ? g.num : ''} data-assistant-geste="stock" onClick={faireRevenue}>{g.possible ? tv('pap.revenueN', { n: g.num }) : tv('pap.revenue')}</Bouton>
+        {!g.possible ? <span className="vrm-ret-note" data-pap-revenue-raison={g.raison}>{tr(g.raison === 'sans-numero' ? 'pap.sansNumero' : 'pap.pasDeColis')}</span> : null}
+      </>);
+    }
+    if (g.quoi === 'signaler') return <Bouton variante="secondaire" href={g.url} target="_blank" rel="noreferrer" data-pap-contester={g.url} data-assistant-geste="verifier">{tv('pap.contester')} ↗</Bouton>;
+    if (g.quoi === 'suivre') return <Bouton variante="secondaire" href={g.url} target="_blank" rel="noreferrer" data-assistant-geste="retour">{tr('vr.suivi.suivre')}</Bouton>;
+    if (e.etat !== 'la') return null;
+    return <Bouton variante="secondaire" href={g.url} target="_blank" rel="noreferrer" data-assistant-geste="repondre">{tr('asl.g.repondre')} ↗</Bouton>;
+  };
+  const P = Photo || null;
   return (
-    <Feuille onClose={onClose} maxWidth={560} z={9100} titre={tr('pap.titre')} className="vrm-pap" data-pap={c.cle} data-pap-etape={p.etape} aria-label={tr('pap.titre')}>
+    <Feuille onClose={onClose} maxWidth={560} z={9100} titre={tr('asl.titre')} className="vrm-pap vrm-asl" data-pap={c.cle} data-pap-etape={p.etape} data-assistant={a.prochaine} aria-label={tr('asl.titre')}>
       <p className="vrm-pap-preuve" data-pap-preuve={p.preuve}>{c.num ? tr('retours.numero', { n: c.num }) + ' · ' : ''}{tr(MOT_PREUVE[p.preuve] || MOT_PREUVE.transaction)}</p>
-      <section className="vrm-pap-bloc" aria-label={tr('pap.delais')}>
-        <h3>{tr('pap.delais')}</h3>
-        {p.delais.map((d) => (
-          <div key={d.quoi} className="vrm-pap-ligne" data-pap-delai={d.quoi} data-pap-source={d.source} data-pap-quand={d.quand || ''}>
-            <span>{d.quoi === 'repondre' ? (d.quand ? tr('pap.repondreAvant', { date: d.quand }) : tr('pap.repondreNonEcrite')) : tv('pap.verifier', { n: d.jours })}</span>
-            <small>{tr(MOT_SOURCE[d.source])}</small>
-          </div>
-        ))}
+      {/* 1. LA DATE LIMITE — lue, estimée (dite), ou « — » avec sa raison. */}
+      <section className="vrm-pap-bloc vrm-asl-limite" aria-label={tr('pap.delais')} data-assistant-limite={L.etat} data-assistant-limite-quoi={L.quoi} data-assistant-limite-at={L.at || ''} data-assistant-limite-raison={L.raison || ''}>
+        <p className="vrm-asl-lab">{tr(L.quoi === 'verifier' ? 'asl.limite.verifier' : L.quoi === 'stock' ? 'asl.limite.stock' : 'asl.limite.repondre')}{L.etat === 'estimee' ? <span className="vrm-asl-estim" data-assistant-estimation=""> · {tr('asl.estimation')}</span> : null}</p>
+        {L.etat !== 'fini' ? <p className="vrm-asl-date" data-assistant-date="">{dateLimite || '—'}</p> : null}
+        <p className="vrm-asl-phrase">{phraseLimite}</p>
+        <PourquoiRetour attrs={{ 'data-assistant-pourquoi': 'limite' }}>
+          {p.delais.map((d) => (
+            <span key={d.quoi} className="vrm-pap-ligne" data-pap-delai={d.quoi} data-pap-source={d.source} data-pap-quand={d.quand || ''}>
+              <span>{d.quoi === 'repondre' ? (d.quand ? tr('pap.repondreAvant', { date: d.quand }) : tr('pap.repondreNonEcrite')) : tv('pap.verifier', { n: d.jours })}</span>
+              <small>{tr(MOT_SOURCE[d.source])}</small>
+            </span>
+          ))}
+          {L.etat === 'estimee' ? <span className="vrm-pap-ligne" data-assistant-pourquoi-estimee=""><span>{tr('asl.pourquoi.estimee', { n: SIGNALER_JOURS_VINTED })}</span></span> : null}
+        </PourquoiRetour>
       </section>
+      {/* 2. LES ÉTAPES — la première pas faite est « là », SON geste à côté. */}
       <section className="vrm-pap-bloc" aria-label={tr('pap.ceQueTuFais')}>
         <h3>{tr('pap.ceQueTuFais')}</h3>
-        <ol className="vrm-pap-etapes">
-          {ETAPES.filter((e) => e !== 'repondre' || p.etape === 'repondre').map((e) => (
-            <li key={e} className={e === p.etape ? 'is-la' : ETAPES.indexOf(e) < ETAPES.indexOf(p.etape) ? 'is-fait' : ''} data-pap-etape-li={e}>{tv('pap.etape.' + e)}</li>
-          ))}
+        <ol className="vrm-asl-etapes">
+          {a.etapes.map((e) => {
+            const g = geste(e);
+            return (
+              <li key={e.cle} className={'vrm-asl-etape is-' + e.etat} data-assistant-etape={e.cle} data-assistant-etape-etat={e.etat} aria-current={e.etat === 'la' ? 'step' : undefined}>
+                <span className="vrm-asl-puce" aria-hidden="true">{e.etat === 'fait' ? COCHE : null}</span>
+                <span className="vrm-asl-etape-corps">
+                  <span className="vrm-asl-etape-mot">{tv('asl.e.' + e.cle)}</span>
+                  {g ? <span className="vrm-pap-gestes">{g}</span> : null}
+                </span>
+              </li>
+            );
+          })}
         </ol>
       </section>
-      <section className="vrm-pap-bloc" aria-label={tr('pap.preuves')}>
-        <h3>{tr('pap.preuves')}</h3>
-        <div className="vrm-pap-ligne" data-pap-carton={p.preuves.carton}><span>{tr('pap.carton')}</span><b>{p.preuves.carton === 'ok' ? '✓' : '—'}</b></div>
-        <div className="vrm-pap-ligne" data-pap-bordereau={p.preuves.bordereau}><span>{tr('pap.bordereau')}</span><b>{p.preuves.bordereau === 'ok' ? '✓' : '—'}</b></div>
+      {/* 3. LES PREUVES déjà connues, une rangée chacune. */}
+      <section className="vrm-pap-bloc" aria-label={tr('pap.preuves')} data-assistant-preuves={a.nPreuves}>
+        <h3>{tr('asl.preuves', { n: a.nPreuves })}</h3>
+        <ul className="vrm-asl-preuves">
+          {a.preuves.map((x) => (
+            <li key={x.cle} className="vrm-asl-preuve" data-assistant-preuve={x.cle} data-assistant-preuve-etat={x.etat}
+              {...(x.cle === 'carton' ? { 'data-pap-carton': x.etat === 'ok' ? 'ok' : 'aucun' } : x.cle === 'bordereau' ? { 'data-pap-bordereau': x.etat } : {})}>
+              <span className="vrm-asl-preuve-ic">{x.cle === 'photo' && x.etat === 'ok' && P ? <P src={x.src} alt="" loading="lazy" className="vrm-asl-vignette" repli={icAsl('photo')}/> : icAsl(x.cle)}</span>
+              <span className="vrm-asl-preuve-corps">
+                <span className="vrm-asl-preuve-mot">{tr(MOT_PREUVE_ASL[x.cle])}</span>
+                {(x.cle === 'suiviAller' || x.cle === 'suiviRetour') && x.etat === 'ok' ? (
+                  <FriseAsl etapes={x.etapes} cleDe={(e) => (x.cle === 'suiviRetour' ? tr('vr.colis.' + e.cle) : e.label)}/>
+                ) : null}
+              </span>
+              <span className={'vrm-asl-preuve-val' + (x.etat === 'ok' ? ' is-ok' : '')}>{valeurPreuve(x)}</span>
+            </li>
+          ))}
+        </ul>
         {onDossier ? (
           <div className="vrm-pap-gestes">
             <Bouton variante="secondaire" icone="download" occupe={dossier === 'encours'} data-pap-dossier={dossier || 'pret'} onClick={faireDossier}>{tr('pap.dossier')}</Bouton>
             {dossier === 'ok' ? <span className="vrm-ret-note" role="status">{tr('pap.dossierOk')}</span> : dossier === 'passu' ? <span className="vrm-ret-note" role="status">{tr('pap.dossierPasSu')}</span> : null}
           </div>
         ) : null}
-      </section>
-      <section className="vrm-pap-bloc" aria-label={tr('pap.reception')}>
-        <h3>{tr('pap.reception')}</h3>
-        <div className="vrm-pap-gestes">
-          {revenue === 'ok' || p.revenue.raison === 'deja-remise'
-            ? <span className="vrm-ret-note is-ok" data-pap-remise="">{tr('pap.dejaRemise')}</span>
-            : <Bouton variante="primaire" icone="check" disabled={!p.revenue.possible} data-pap-revenue={p.revenue.possible ? p.revenue.num : ''} onClick={faireRevenue}>{p.revenue.possible ? tv('pap.revenueN', { n: p.revenue.num }) : tv('pap.revenue')}</Bouton>}
-          {p.contester ? <Bouton variante="secondaire" href={p.contester.url} target="_blank" rel="noreferrer" data-pap-contester={p.contester.url}>{tv('pap.contester')} ↗</Bouton> : null}
-        </div>
-        {!p.revenue.possible && p.revenue.raison !== 'deja-remise' && revenue !== 'ok' ? <p className="vrm-ret-note" data-pap-revenue-raison={p.revenue.raison}>{tr(p.revenue.raison === 'sans-numero' ? 'pap.sansNumero' : 'pap.pasDeColis')}</p> : null}
-        {p.contester ? <p className="vrm-ret-note">{tr('pap.contesterAide')}</p> : null}
+        <PourquoiRetour attrs={{ 'data-assistant-pourquoi': 'preuves' }}>{tr('asl.pourquoi.preuves')}</PourquoiRetour>
       </section>
     </Feuille>
   );

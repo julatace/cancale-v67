@@ -19,6 +19,7 @@ import React from 'react';
 import { tr, heure as heureLoc, date as dateLoc, dateRelative, monnaie } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Vignette, Bouton, Attente, Segmente, Feuille, Toast, PagePoussee, Champ, LogoSite, poserIcone, iconePosee } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
+import { Pilule } from '../natif/v3.jsx';   // (8 déc., v3) « Ajouter un compte » : le grand bouton de la v3, à la même place (le bas de l'écran)
 import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., brancher-vrm) l'état de chaque compte : la règle de « Brancher VRM »
 import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
@@ -420,7 +421,7 @@ function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRe
               {['vinted', 'leboncoin'].includes(compte.site) ? <Rangee titre={tr('adist.relire')} sousTitre={compte.lu ? tr('adist.compte.lu', { age: ilYa(compte.lu, maintenant) }) : tr('adist.compte.jamaisLu')} fin="chevron"
                 onClick={() => envoyer({ geste: 'relire', site: compte.site, compte: compte.id, args: {} })} attrs={{ 'data-adist-relire': `${compte.site}:${compte.id}` }}/> : null}
             </Groupe>
-            <div className="n-adist-segment"><Segmente libelle={compte.nom || compte.id} valeur={vue} onChange={setVue} options={vues.map((k) => ({ cle: k, libelle: tr('adist.vue.' + k), attrs: { 'data-adist-vue': k } }))}/></div>
+            <div className="n-adist-segment"><Segmente forme="pilules" libelle={compte.nom || compte.id} valeur={vue} onChange={setVue} options={vues.map((k) => ({ cle: k, libelle: tr('adist.vue.' + k), attrs: { 'data-adist-vue': k } }))}/></div>
             {vue === 'messages' ? (
               <Groupe pied={lu(boite)} attrs={{ 'data-adist-boite': compte.id }}>
                 {boite === undefined ? <Attente forme="rangees" n={4}/> : boite === null ? <Rangee titre="—" sousTitre={tr('adist.messages.passu')}/>
@@ -442,7 +443,7 @@ function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRe
               </Groupe>
             ) : (
               <>
-                <div className="n-adist-segment"><Segmente libelle={tr('adist.vue.ventes')} valeur={groupeV} onChange={setGroupeV}
+                <div className="n-adist-segment"><Segmente forme="pilules" libelle={tr('adist.vue.ventes')} valeur={groupeV} onChange={setGroupeV}
                   options={['envoyer', 'route', 'terminees'].map((k) => ({ cle: k, libelle: tr('adist.ventes.' + k), n: nV(k) || undefined, attrs: { 'data-adist-ventes-seg': k } }))}/></div>
                 <Groupe pied={lu(ventes)} attrs={{ 'data-adist-ventes': compte.id }}>
                   {ventes === undefined ? <Attente forme="rangees" n={4}/> : ventes === null ? <Rangee titre="—" sousTitre={tr('adist.miroir.passu')}/>
@@ -647,14 +648,14 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const liste = g[seg] || [];
   const nomCompte = (c) => { const x = comptes.find((k) => k.site === c.site && k.id === c.compte); return (x && x.nom) || c.compte; };
   return (
-    <Page titre={tr('adist.titre')} plein={<Bouton variante="plein" icone={<Icon name="plus" size={18}/>} onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{tr('aj.ajouter')}</Bouton>}
+    <Page titre={tr('adist.titre')} plein={<Pilule grand icone={<Icon name="plus" size={18}/>} onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{tr('aj.ajouter')}</Pilule>}
       attrs={{ 'data-ecran-adistance': '', 'data-adist-ordis': ordis.niveau, 'data-adist-rt': rt || 'absent' }}>
       {/* (1er déc., brancher-vrm ; 2 déc. « je ne veux plus de texte ») Une rangée par compte : logo, nom, une étiquette ;
           la phrase commune et la légende sont sous « Pourquoi ? » du groupe. */}
       {/* (2 déc., lot ajout-compte) Des onglets d'état avec leurs compteurs (chaque compte compté UNE fois), puis une rangée
           par compte : vu par l'extension (son étiquette de « Brancher VRM ») ou ajouté à la main (« Pas encore connecté »). */}
       <div className="n-adist-segment n-aj-onglets" data-aj-onglets="">
-        <Segmente libelle={tr('aj.seg.libelle')} valeur={segComptes} onChange={setSegComptes}
+        <Segmente forme="pilules" libelle={tr('aj.seg.libelle')} valeur={segComptes} onChange={setSegComptes}
           options={['tous', 'connecte', 'attente', 'averifier'].map((k) => ({ cle: k, libelle: tr('aj.seg.' + k), n: comptesVinted === undefined ? undefined : nComptes[k], attrs: { 'data-aj-seg': k, 'data-aj-n': String(nComptes[k]) } }))}/>
       </div>
       <Groupe titre={tr('adist.groupe.comptes')} attrs={{ 'data-adist-groupe': 'comptes', 'data-aj-tous': String(nComptes.tous), 'data-aj-connectes': String(nComptes.connecte), 'data-aj-attente': String(nComptes.attente), 'data-aj-averifier': String(nComptes.averifier) }}>
@@ -712,7 +713,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
 
       <Groupe titre={tr('adist.groupe.file')} attrs={{ 'data-adist-groupe': 'file' }}>
         <div className="n-adist-segment">
-          <Segmente libelle={tr('adist.groupe.file')} valeur={seg} onChange={setSeg} options={['attente', 'cours', 'fait', 'refuse'].map((k) => ({ cle: k, libelle: tr('adist.file.' + k), n: g[k].length || undefined, attrs: { 'data-adist-seg': k } }))}/>
+          <Segmente forme="pilules" libelle={tr('adist.groupe.file')} valeur={seg} onChange={setSeg} options={['attente', 'cours', 'fait', 'refuse'].map((k) => ({ cle: k, libelle: tr('adist.file.' + k), n: g[k].length || undefined, attrs: { 'data-adist-seg': k } }))}/>
         </div>
         {file === undefined ? <Attente forme="rangees" n={2}/> : !liste.length ? <Rangee titre={tr('adist.file.vide')} attrs={{ 'data-adist-file-vide': seg }}/>
           : liste.slice(0, 40).map((c) => {
