@@ -31105,8 +31105,16 @@ const applyZoom = (z) => {
 const enTeteSession = () => (AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {});
 // (9 déc., Julien : « la photo de profil du compte et le pseudo ») La photo d'un compte Vinted : la vignette de SON profil, déjà captée
 // par l'extension (`harvest_{uid}_profile`), lue UNE fois, projetée (les vignettes seulement, jamais `select=data`) et seulement quand un
-// compte est dessiné (src/natif/CompteV4.jsx). Aucune requête à Vinted.
-Natif.poserLecteurAvatars(async () => { const l = await lireTout('id=like.harvest_*_profile&select=id,th:data->payload->user->photo->thumbnails').catch(() => null); return Array.isArray(l) ? Natif.avatarsDepuisProfils(l) : null; });
+// compte est dessiné (src/natif/CompteV4.jsx). Aucune requête à Vinted. Leboncoin et Vestiaire (ext. 5.586) : la ligne `profils_sites`,
+// projetée sur ses deux cartes ; une lecture ratée de cette ligne ⇒ l'initiale pour ces sites, Vinted reste servi.
+Natif.poserLecteurAvatars(async () => {
+  const [l, s] = await Promise.all([
+    lireTout('id=like.harvest_*_profile&select=id,th:data->payload->user->photo->thumbnails').catch(() => null),
+    lireTout('id=eq.profils_sites&select=id,l:data->leboncoin,v:data->vestiaire').catch(() => null),
+  ]);
+  if (!Array.isArray(l)) return null;
+  return [...Natif.avatarsDepuisProfils(l), ...(Array.isArray(s) ? Natif.avatarsDepuisSites(s) : [])];
+});
 // ── LA FACTURE PRO (2 nov.) : les outils de l'app que src/FacturePro.jsx emprunte.
 // ⚠️ (16 nov., lot compta-donnees, reste de 2026-11-12-donnees-suite.md) COMPARER-ET-ÉCHANGER
 //    sur `data.rev` : l'appelant relit la fiche (`frais`), y pose sa saisie, et passe les
