@@ -237,7 +237,7 @@ async function scenarioV(b, vue) {
     const t1 = await attendre(pg, () => { const a = document.querySelector('[data-impr-attente]'); return a && a.getAttribute('data-impr-attente-fait') === '2' && document.querySelectorAll('[data-impr-attente-carte]').length === 2; }, null, 60000);
     // la feuille fini d'entrer (machine chargée : son glissement peut dépasser 700 ms) — le bouton à la même place deux fois
     let e1 = await mesure(pg);
-    for (let i = 0; i < 40; i++) { await pg.waitForTimeout(250); const e = await mesure(pg); const pareil = e.bouton && e1.bouton && e.bouton.boite === e1.bouton.boite; e1 = e; if (pareil && i >= 2) break; }
+    for (let i = 0; i < 16; i++) { await pg.waitForTimeout(250); const e = await mesure(pg); const pareil = e.bouton && e1.bouton && e.bouton.boite === e1.bouton.boite; e1 = e; if (pareil && i >= 2) break; }
     dit(t1 && e1.phase === 'lecture' && e1.fait === 2 && e1.fait === regle.servis && e1.chiffre === '2' && e1.total === 5 && /5/.test(e1.compteur) && e1.cartes === 2 && e1.apercu === 0,
       `${nom} : V1 lectures tenues ⇒ « 2 sur 5 » = les PDF réellement servis (${regle.servis}), 2 étiquettes, pas d'aperçu`, JSON.stringify(e1));
     dit(!!e1.bouton && e1.bouton.eteint && /^Imprimer 5 bordereaux$/.test(e1.bouton.txt), `${nom} : V1 le bouton « Imprimer 5 bordereaux » est là dès l'attente, ÉTEINT`, JSON.stringify(e1.bouton));
@@ -339,6 +339,7 @@ async function scenarioK(b, vue) {
     const m = await pg.evaluate(() => ({ manque: [...document.querySelectorAll('[data-impr-apercu-manque-cle]')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()), btn: (document.querySelector('[data-impr-apercu-imprimer]') || {}).textContent }));
     dit(m.manque.length === 1 && /N°262/.test(m.manque[0]) && /PDF/.test(m.manque[0]) && !!(await pg.$('[data-impr-apercu-reessayer]')) && /Imprimer les 4/.test(m.btn || ''),
       `${nom} : K l'aperçu : « Imprimer les 4 » tout de suite + la carte N°262 et « Réessayer »`, JSON.stringify(m));
+    await apercuStable(pg);
     await shot(pg, `${vue}-echec-apercu`);
     dit(o.errs.length === 0, `${nom} : K aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${nom} : le scénario K s'exécute`, String(e.message).slice(0, 300)); }
