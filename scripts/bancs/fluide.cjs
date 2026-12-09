@@ -63,7 +63,7 @@ async function cdpDe(pg) { const c = await pg.context().newCDPSession(pg); await
 const SONDES = () => {
   window.__fl = { longues: [], allume: [], saves: [] };
   // Chaque écriture qui rend les écrans gardés périmés (même règle que src/ecransGardes.jsx : ni `inchange`, ni distante neutre), datée.
-  addEventListener('vrm:save', (e) => { const d = e && e.detail; if (d && d.inchange === true) return; let n = null; try { const v = localStorage.getItem(String(d && d.k)); n = v == null ? null : v.length; } catch (_) {} window.__fl.saves.push({ k: String(d && d.k || '?') + (d && d.distant ? '(distant)' : '') + (n == null ? '' : ':' + n), t: performance.now() }); if (window.__fl.saves.length > 600) window.__fl.saves.shift(); });
+  addEventListener('vrm:save', (e) => { const d = e && e.detail; if (d && d.inchange === true) return; if (d && !d.distant && ['vinted_analyse_open', 'vinted_tips_open', 'vinted_off_open', 'vrm_reprise_ecrans', 'vrm_a_trancher'].includes(d.k)) return; let n = null; try { const v = localStorage.getItem(String(d && d.k)); n = v == null ? null : v.length; } catch (_) {} window.__fl.saves.push({ k: String(d && d.k || '?') + (d && d.distant ? '(distant)' : '') + (n == null ? '' : ':' + n), t: performance.now() }); if (window.__fl.saves.length > 600) window.__fl.saves.shift(); });
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__fl.longues.push({ t: e.startTime, d: e.duration }); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
   let tDown = 0;
   addEventListener('pointerdown', () => { tDown = performance.now(); }, true);
@@ -126,7 +126,9 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
       }
       if (CAS.has('G') || CAS.has('T')) {
         const res = {};
-        for (let tour = 0; tour < 2; tour++) for (const o of ONGLETS) {
+        // Un tour de rodage d'abord (non jugé) : les publications qui naissent UNE fois après la première lecture (colis prêts,
+        // argent à revenir, journal des vues…) changent vraiment les données — un écran refait alors est honnête. Puis 2 tours jugés.
+        for (let tour = 0; tour < 3; tour++) for (const o of ONGLETS) {
           await pg.evaluate(() => { window.__fl.allume = []; });
           const ech = pg.evaluate(() => window.__flEchantillon(1800));
           const ta = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); const q = (window.__flQuitte = window.__flQuitte || {}); if (m) q[(m.getAttribute('data-ecran') || '').replace(/^paires$/, 'annonces')] = performance.now(); return performance.now(); });
@@ -135,8 +137,8 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
           const e = await ech;
           const meme = await pg.evaluate((o) => { const e = document.querySelector(`.vrm-main [data-attente-ecran="${o}"]`); return !!(e && e.__flMarque === o); }, o);
           const al = await pg.evaluate(() => window.__fl.allume.slice());
-          if (!meme) rapporte(`G ${o} remonté — écrit depuis qu'on l'a quitté : ${await pg.evaluate((o) => { const t = (window.__flQuitte || {})[o] || 0; return [...new Set(window.__fl.saves.filter((x) => x.t >= t).map((x) => x.k))].slice(0, 24).join(', ') || '(rien : navigation ou âge)'; }, o)}`);
-          (res[o] = res[o] || []).push({ tU, meme, sq: e.sq, vide: e.vide, allume: al[0] == null ? null : al[0] });
+          if (!meme) rapporte(`G ${o}${tour ? '' : ' (rodage)'} remonté — écrit depuis qu'on l'a quitté : ${await pg.evaluate((o) => { const t = (window.__flQuitte || {})[o] || 0; return [...new Set(window.__fl.saves.filter((x) => x.t >= t).map((x) => x.k))].slice(0, 24).join(', ') || '(rien : navigation ou âge)'; }, o)}`);
+          if (tour > 0) (res[o] = res[o] || []).push({ tU, meme, sq: e.sq, vide: e.vide, allume: al[0] == null ? null : al[0] });
           await pg.evaluate((o) => { const e = document.querySelector(`.vrm-main [data-attente-ecran="${o}"]`); if (e) e.__flMarque = o; }, o);
           await calme(pg, 1000, 15000);
         }
