@@ -54,7 +54,9 @@ function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStoc
   // alors le site (« Vente Vestiaire ») et son état ; un autre titre est écrit, avec le site devant l'état.
   const ligneSite = (cle, attrs, titre, quoi, etat, onClick, icone) => {
     const t = String(titre || ''), meme = !!t && t === tete.titre;
-    return ligne(cle, attrs, meme ? quoi : (t || tr('loupe.num.sansTitre')), meme ? etat : `${quoi} · ${etat}`, onClick, meme ? (icone || null) : null);
+    // (9 déc., maquette v4 48) la lettre du site sur la rangée (V · L · e · VC), comme « Vinted · compte ».
+    const site = attrs['data-tout-annonce-lbc'] != null ? 'leboncoin' : (attrs['data-tout-annonce-vc'] != null || attrs['data-tout-vente'] === 'vestiaire') ? 'vestiaire' : '';
+    return ligne(cle, attrs, meme ? quoi : (t || tr('loupe.num.sansTitre')), meme ? etat : `${quoi} · ${etat}`, onClick, meme ? (icone || null) : null, null, site);
   };
   // (9 déc., maquette v4 48) De haut en bas : le titre (28) et la plaque N°, la ligne « taille · rangement » ; puis les groupes
   // Annonce · Vente · Colis · (le reste : histoire, stock, ancien N°). Chaque ligne d'hier est gardée, à sa place de groupe.
