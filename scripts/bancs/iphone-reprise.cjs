@@ -332,7 +332,13 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         const ouvrirMenu = async (pg) => {
           if (await pg.locator(TETE).first().isVisible().catch(() => false)) { const d = await ecran(pg).catch(() => ({})); await toucher(pg, TETE); return d.ecran || 'journee'; }
           if ((await ecran(pg).catch(() => ({}))).ecran !== 'ventes') await allerOnglet(pg, 'ventes');
-          await toucher(pg, '[data-v4-rond="menu"]'); await toucher(pg, '[data-v4-vers-menu]');
+          // `:visible` + attente : une feuille fermée garde ses rangées dans la page (un `first()` caché ne se touche pas).
+          for (let k = 0; k < 3; k++) {
+            await toucher(pg, '[data-v4-rond="menu"]:visible');
+            await pg.locator('[data-v4-vers-menu]:visible').first().waitFor({ timeout: 5000 }).catch(() => {});
+            await toucher(pg, '[data-v4-vers-menu]:visible');
+            if (await pg.waitForFunction(() => { const m = document.querySelector('[data-n-menu]'); return !!m && m.getClientRects().length > 0; }, null, { timeout: 5000 }).then(() => true).catch(() => false)) break;
+          }
           return 'ventes';
         };
         const menu = () => pg.evaluate(() => {

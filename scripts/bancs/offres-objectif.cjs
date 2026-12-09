@@ -215,8 +215,9 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           // (9 déc., v4 au téléphone, maquette 03) Aujourd'hui n'a plus de bloc des chiffres Jour · Mois : rien à toucher, on juge
           // l'écran tel quel (l'objectif n'y est PAS, `lireJournee`). À l'ordinateur et sur un build d'avant : inchangé.
           if (telJ) {
+            // (le bloc v4 de la semaine porte aussi data-v2-bloc="chiffres", mais sans choix de période : c'est lui qui décide)
             await aller(pg, 'tab=journee', '[data-v4-journee], [data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
-            if (await pg.$('[data-v4-journee]') && !(await pg.$('[data-v2-bloc="chiffres"]'))) { await pg.waitForTimeout(1200); return; }
+            if (await pg.$('[data-v4-journee]') && !(await pg.$('[data-v2-bloc="chiffres"] [role="radiogroup"]'))) { await pg.waitForTimeout(1200); return; }
           }
           await aller(pg, 'tab=journee', '[data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
           await pg.locator('[data-v2-bloc="chiffres"] [role="radiogroup"] [role="radio"]').nth(1).click();

@@ -38,7 +38,20 @@ function hotes() {
 const presentes = new Map();
 const abonnes = new Set();
 const publier = () => { for (const f of abonnes) { try { f(); } catch (_) {} } };
-function noter(cle, oui) { if (!!presentes.get(cle) === !!oui) return; if (oui) presentes.set(cle, true); else presentes.delete(cle); publier(); }
+// (9 déc.) Par instance : deux rendus de la MÊME alerte (Aujourd'hui et son secours sur Messages) comptent une fois, et le départ de
+// l'un n'efface pas l'autre.
+function noter(cle, oui, qui = 'un') {
+  const avant = presentes.has(cle);
+  const s = presentes.get(cle) || new Set();
+  if (oui) s.add(qui); else s.delete(qui);
+  if (s.size) presentes.set(cle, s); else presentes.delete(cle);
+  if (presentes.has(cle) !== avant) publier();
+}
+// Les rendus « principaux » montés, par clé (le secours se tait quand l'un d'eux est là).
+const principales = new Map();
+const abonnesP = new Set();
+const sAbonnerP = (f) => { abonnesP.add(f); return () => abonnesP.delete(f); };
+function monter(cle, d) { principales.set(cle, (principales.get(cle) || 0) + d); for (const f of abonnesP) { try { f(); } catch (_) {} } }
 export function nombreAlertes() { return presentes.size; }
 export function clesAlertes() { return [...presentes.keys()]; }
 const sAbonner = (f) => { abonnes.add(f); return () => abonnes.delete(f); };
@@ -46,20 +59,24 @@ const sAbonner = (f) => { abonnes.add(f); return () => abonnes.delete(f); };
 export function useNombreAlertes() { return React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0); }
 
 // Une alerte : rendue dans le conteneur commun, comptée quand elle dessine quelque chose qui n'est pas une information seule.
-export function AlerteGroupee({ cle, children }) {
+export function AlerteGroupee({ cle, children, secours = false }) {
   const [hote] = React.useState(hotes);
   const ref = React.useRef(null);
+  const [qui] = React.useState(() => Math.random().toString(36).slice(2));
+  React.useLayoutEffect(() => { if (secours) return undefined; monter(cle, 1); return () => monter(cle, -1); }, [cle, secours]);
+  const autre = React.useSyncExternalStore(sAbonnerP, () => !!secours && (principales.get(cle) || 0) > 0, () => false);
   React.useLayoutEffect(() => {
     const el = ref.current; if (!el) return undefined;
     // (4 déc., Julien : « 2 choses à régler » et UNE seule dans la feuille) Un enfant VIDE (rien à lire, rien à toucher — ex.
     // `<div data-verifications-journee="0">`) n'est pas une chose à régler : il n'est plus compté (une liste vide n'est jamais une réponse).
     const plein = (c) => !!((c.textContent || '').trim() || c.querySelector('button, a, input, img, svg, [role="button"]'));
-    const voir = () => { let oui = false; for (const c of el.children) if (!c.hasAttribute('data-info-seule') && !c.querySelector('[data-info-seule]') && plein(c)) { oui = true; break; } noter(cle, oui); };
+    const voir = () => { let oui = false; for (const c of el.children) if (!c.hasAttribute('data-info-seule') && !c.querySelector('[data-info-seule]') && plein(c)) { oui = true; break; } noter(cle, oui, qui); };
     voir();
     let mo = null; try { mo = new MutationObserver(voir); mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-info-seule'] }); } catch (_) {}
-    return () => { if (mo) mo.disconnect(); noter(cle, false); };
-  }, [cle]);
-  if (!hote) return null;
+    return () => { if (mo) mo.disconnect(); noter(cle, false, qui); };
+  }, [cle, autre]);
+  // Le secours (Messages au téléphone v4) se tait quand le rendu principal (Aujourd'hui) est monté : une alerte, une ligne.
+  if (!hote || autre) return null;
   return createPortal(<div ref={ref} data-alerte-groupee={cle}>{children}</div>, hote);
 }
 
