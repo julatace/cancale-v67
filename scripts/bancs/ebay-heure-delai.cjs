@@ -200,8 +200,22 @@ async function peu(b) {
 }
 
 async function ouvrirFormulaire(pg) {
-  await aller(pg, 'tab=annonces&site=ebay');
-  await attendre(pg, '[data-poster="ebay"]');
+  // Depuis Annonces natif, l'écran eBay s'ouvre par « Tout l'écran eBay » (bouton du tableau à l'ordinateur,
+  // « ⋯ › Avancé » au téléphone) — même chemin que ebay-annonces.cjs.
+  await aller(pg, 'tab=annonces');
+  await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 }).catch(() => {});
+  await pg.waitForTimeout(1500);
+  const vu = (q) => pg.locator(q).filter({ visible: true }).first();
+  if (!(await vu('[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) {
+    await vu('[data-eg-actions]').click({ timeout: 15000 }).catch(() => {});
+    await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {});
+  }
+  await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 }).catch(() => {});
+  try { await attendre(pg, '[data-poster="ebay"]'); } catch (e) {
+    await capt(pg, 'echec-formulaire');
+    console.log('    (écran : ' + (await pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 400))) + ')');
+    throw e;
+  }
   await pg.waitForTimeout(800);
   await pg.click('[data-poster="ebay"]');
   await attendre(pg, 'text=N°401', 15000);
@@ -222,7 +236,7 @@ async function formulaire(b, vp, sombre, nom) {
     const etat = await lab.getAttribute('data-ebh-programmer'), quand = await lab.getAttribute('data-ebh-quand');
     const coche = await pg.$eval('[data-ebh-programmer] input', (x) => x.checked);
     dit(etat === '0' && !coche, `P1 ${nom}. « Programmer à la meilleure heure » est DÉCOCHÉE par défaut`);
-    dit(quand === ATTENDU_PROG && /mardi/i.test(await lab.innerText()) && /14 ventes à 20 h/.test(await lab.innerText()), `P2 ${nom}. l'heure proposée : mardi 15 déc. 20 h (Paris), « 14 ventes à 20 h »`, quand + ' · ' + (await lab.innerText()).replace(/\s+/g, ' '));
+    dit(quand === ATTENDU_PROG && /mar\.? 15 déc\.?, 20:00/i.test(await lab.innerText()) && /14 ventes à 20 h/.test(await lab.innerText()), `P2 ${nom}. l'heure proposée : mardi 15 déc. 20 h (Paris), « 14 ventes à 20 h »`, quand + ' · ' + (await lab.innerText()).replace(/\s+/g, ' '));
     await lab.scrollIntoViewIfNeeded();
     await capt(pg, `${nom}-programmer`);
     if (vp.width < 600) dit((await horiz(pg)) <= 0, `L4 ${nom}. formulaire : aucun défilement horizontal`);
@@ -276,11 +290,15 @@ async function sansCase(b) {
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  dist/ absent : npm run build'); process.exit(1); }
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  // BANC_SEUL=formulaire : seulement la partie « Vendre sur eBay » (pour la mettre au point).
+  const seulForm = process.env.BANC_SEUL === 'formulaire';
   try {
-    await tableau(b, { width: 390, height: 844 }, false, '390-clair');
-    await tableau(b, { width: 390, height: 844 }, true, '390-sombre');
-    await tableau(b, { width: 1512, height: 1000 }, false, '1512-clair');
-    await tableau(b, { width: 1512, height: 1000 }, true, '1512-sombre');
+    if (!seulForm) {
+      await tableau(b, { width: 390, height: 844 }, false, '390-clair');
+      await tableau(b, { width: 390, height: 844 }, true, '390-sombre');
+      await tableau(b, { width: 1512, height: 1000 }, false, '1512-clair');
+      await tableau(b, { width: 1512, height: 1000 }, true, '1512-sombre');
+    }
     await peu(b);
     await formulaire(b, { width: 390, height: 844 }, false, '390-clair');
     await formulaire(b, { width: 390, height: 844 }, true, '390-sombre');
