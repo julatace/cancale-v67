@@ -32,6 +32,7 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (9 déc., retirer-partout-auto — Julien : « si tu es sûr que c'est exactement le même article, tu mets en pause ») feuille guidée.
   { id: 'retirer-partout-auto', date: '2026-12-09', titre: 'Vendue : retirée seule des autres sites', phrase: 'Leboncoin en pause, eBay en pause, Vinted masquée ; pas à pas sinon.', titreArt: 'Vendu : retiré seul des autres sites', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'filigrane-v2', date: '2026-12-09', titre: 'Tes photos reconnues même recadrées ou tournées', phrase: 'La marque invisible tient aussi sur eBay, carré, miroir, recompression.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (9 déc., atelier-vente) Le « + » : photos comme Vinted, appareil natif, tri en paquets, marquage, « Annonce reconnue ».
   { id: 'atelier-vente', date: '2026-12-09', titre: 'Nouvel atelier : photos, marque, galerie', phrase: 'Cent photos triées en articles ; VRM reconnaît l’annonce postée.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., ext. 5.586 avatarsites) Julien : « la photo de profil de chaque compte partout ».

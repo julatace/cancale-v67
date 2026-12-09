@@ -616,7 +616,7 @@ const ReponsesRapidesAppP = (props) => <Suspense fallback={null}><ReponsesRapide
 import { manquesDepot } from '../depot/regles.js';   // (22 nov., intégration finale)
 import { RETIRER_CLE, listeRetirerPartout } from '../retirerPartout.js';
 import { CarteRetraits, nCarteRetraits, remettreEbayAnnulees } from '../retrait/FeuilleRetrait.jsx';   // (9 déc.) « Retirée partout »
-import { NUM_RETRAIT_LIEN } from '../retrait/titre.js';   // (22 nov., intégration finale)
+import { NUM_RETRAIT_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale)
 import { bleamDe } from '../reglagesAutoLigne.js';   // (22 nov., intégration finale)
 import { BoutonTraduire, TraductionAbsente, NoteAcheteurApp, NoteAcheteurAvis } from '../TraduireLocal.jsx';   // (22 nov., intégration finale)
 import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.js';   // (22 nov., intégration finale)

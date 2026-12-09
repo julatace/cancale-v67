@@ -13,11 +13,4 @@ export function titreTaille(titre, taille) {
   const base = ti.replace(new RegExp('\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
   return majuscule(base ? base + ' · ' + t : (ti ? ti + ' · ' + t : t));
 }
-// Le N° d'une notification « Vendue sur X » : lu UNE fois au chargement de l'app (avant que l'adresse soit nettoyée).
-export const NUM_RETRAIT_LIEN = (() => {
-  try {
-    const p = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
-    const n = p.get('cible') === 'retirerpartout' ? String(p.get('num') || '') : '';
-    return /^[A-Za-z0-9+-]{1,24}$/.test(n) ? n : null;
-  } catch (_) { return null; }
-})();
+export { NUM_RETRAIT_LIEN } from './lien.js';
