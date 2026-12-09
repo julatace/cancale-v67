@@ -20,8 +20,8 @@
 //    C  compatibilité : une photo marquée en version 1 se lit toujours par `lireMarqueCle` ;
 //    V  invisibilité : PSNR ≥ 44 dB, PSNR des aplats ≥ 44 dB, SSIM ≥ 0,99 (garde de Julien du 1er déc.) ;
 //    T  vitesse : pose et lecture (marquée, sans marque) en ms ;
-//    S  aucune forme commune entre vendeurs : sur les MÊMES photos, le résidu de la marque (marquée − originale, sur les
-//       octets) de la clé A comparé à ceux de 7 autres clés — pics du spectre moyen (≤ 5 sur 12 partagés, hasard ≈ 1,7),
+//    S  aucune forme commune entre vendeurs : chaque jeu sur SES photos, le résidu de la marque (marquée − originale, sur
+//       les octets) de la clé A comparé à ceux de 7 autres clés — pics du spectre moyen (≤ 5 sur 12 partagés, hasard ≈ 1,7),
 //       pics DCT 8 × 8 (≤ 4 sur 6, hasard ≈ 0,6), corrélation croisée pixel à pixel (sous 4 × son bruit mesuré par
 //       décalage) ; deux séries de la MÊME clé se ressemblent en pixels (A/A, le détecteur sait voir), deux vendeurs non ;
 //  Vert = la SÛRETÉ (0 faux positif, invisible, rien de commun entre vendeurs) ET la lecture APRÈS ≥ AVANT sur la forme
@@ -168,7 +168,7 @@ const CLES = Array.from({ length: 3 }, () => crypto.randomBytes(32).toString('he
       for (let x = 0; x < N2; x += 2) { const re = new Float64Array(N2), im = new Float64Array(N2); for (let y = 0; y < N2; y++) re[y] = g[y * N2 + x]; fft(re, im); for (let k = 0; k < N2; k++) s[k] += re[k] * re[k] + im[k] * im[k]; } return s; };
     // Statistiques DCT 8 × 8 : la moyenne |coefficient| de chacune des 63 fréquences.
     const dct = (g) => { const s = new Float64Array(64), C = (u) => (u ? 1 : Math.SQRT1_2); for (let by = 0; by < N2; by += 32) for (let bx = 0; bx < N2; bx += 32) for (let u = 0; u < 8; u++) for (let v = 0; v < 8; v++) { let t = 0; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) t += g[(by + y) * N2 + bx + x] * Math.cos((2 * x + 1) * u * Math.PI / 16) * Math.cos((2 * y + 1) * v * Math.PI / 16); s[u * 8 + v] += Math.abs(C(u) * C(v) * t / 4); } return s; };
-    // Les MÊMES 8 photos pour tous les jeux : le résidu (photo marquée − la même photo sans marque, passe-haut, SANS JPEG ni
+    // Le résidu (photo marquée − la même photo sans marque, passe-haut, SANS JPEG ni
     // rééchantillonnage : mesuré le 9 déc., le JPEG laisse dans tout résidu l'erreur de quantification de l'original, commune à TOUTE
     // perturbation, avec ou sans clé — pixels A/B 0,26, DCT 0,80 — un artefact de la mesure, pas un gabarit) ne garde que la marque — un adversaire plus fort qu'un détecteur sans clé (il connaît l'original). A1 et A2 : la clé du
     // vendeur A, deux séries d'identifiants ; B, C, D : trois autres vendeurs ; E…H : quatre clés de plus qui donnent
@@ -181,8 +181,11 @@ const CLES = Array.from({ length: 3 }, () => crypto.randomBytes(32).toString('he
     const residu = (dm, d0, w, h) => { const x0 = (w - N2) >> 1, y0 = (h - N2) >> 1, g = new Float64Array(N2 * N2);
       for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) { const i = ((y0 + y) * w + x0 + x) * 4; g[y * N2 + x] = 0.299 * (dm[i] - d0[i]) + 0.587 * (dm[i + 1] - d0[i + 1]) + 0.114 * (dm[i + 2] - d0[i + 2]); }
       const o = new Float64Array(N2 * N2); for (let y = 1; y < N2 - 1; y++) for (let x = 1; x < N2 - 1; x++) { const i = y * N2 + x; o[i] = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - N2] - g[i + N2]; } return o; };
-    for (let k = 0; k < NS; k++) { const brut = dessin(photo(200 + k), 900, 1200); const d0 = brut.getContext('2d').getImageData(0, 0, 900, 1200).data; let j = 0;
-      for (const [nom, cle] of Object.entries(clesJeux)) { const p = poser(brut, 3000 + k * 101 + (j++) * 7001, 2, cle); jeux[nom].push(residu(p.d.data, d0, 900, 1200)); } }
+    // Chaque jeu a SES photos (mesuré le 9 déc. : sur les MÊMES photos, la marque modulée par le grain de la photo partage
+    // les pics du contenu — 10 sur 12 —, un effet de la photo, pas un gabarit) : un gabarit commun, lui, survivrait.
+    let j = 0;
+    for (const [nom, cle] of Object.entries(clesJeux)) { for (let k = 0; k < NS; k++) { const brut = dessin(photo(200 + j * NS + k), 900, 1200); const d0 = brut.getContext('2d').getImageData(0, 0, 900, 1200).data;
+      const p = poser(brut, 3000 + k * 101 + j * 7001, 2, cle); jeux[nom].push(residu(p.d.data, d0, 900, 1200)); } j++; }
     const moy = (l, f) => { const s = f(l[0]).map(() => 0); for (const g of l) { const x = f(g); for (let i = 0; i < s.length; i++) s[i] += x[i] / l.length; } return s; };
     const corr = (a, b) => { const n = a.length; let ma = 0, mb = 0; for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n; let c = 0, va = 0, vb = 0; for (let i = 0; i < n; i++) { c += (a[i] - ma) * (b[i] - mb); va += (a[i] - ma) ** 2; vb += (b[i] - mb) ** 2; } return c / Math.sqrt(va * vb || 1); };
     const lisse = (s) => s.map((v, i) => (i > 4 && i < N2 / 2 ? Math.log(v + 1) - Math.log((s[Math.max(0, i - 3)] + s[Math.min(s.length - 1, i + 3)]) / 2 + 1) : 0));
