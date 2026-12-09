@@ -43,7 +43,7 @@ function corps(src, debut) {
 
 const FICHIERS_MODULES = ['src/ebay/importVinted.js', 'src/ebay/premiereVente.js', 'src/ebay/recapSemaine.js', 'src/gardePrix.js'];
 const FICHIERS_TEXTE = { ebay: 'src/ecrans/Ebay.jsx', feuille: 'src/ebay/ImportVinted.jsx', fete: 'src/ebay/PremiereVenteEbay.jsx', app: 'src/App.jsx',
-  bilan: 'api/_lib/bilan-semaine.js', semaine: 'src/maSemaine.js', semaineVue: 'src/MaSemaine.jsx', agent: 'src/agentEbay.js', fr: 'src/i18n/langues/fr/ebayImport.js' };
+  bilan: 'api/_lib/bilan-semaine.js', semaine: 'src/maSemaine.js', semaineVue: 'src/MaSemaine.jsx', agent: 'src/agentEbay.js', fr: 'src/i18n/langues/fr/ebayImport.js', journee: 'src/ecrans/Comptabilite.jsx' };
 
 // Les modules purs, copiés dans un dossier à part (une mutation ne touche que la copie).
 async function chargerModules(mut) {
@@ -198,10 +198,9 @@ async function controles(M, T) {
     const sync = (/const SYNC_KEYS\s*=\s*\[[\s\S]*?\];/.exec(sApp) || [''])[0];
     dit(/CLE_PREMIERE_VENTE_EBAY/.test(sync), 'F8 le marqueur est synchronisé (vu sur un appareil, vu partout)');
     const carte = (/function CarteFeteEbay\([\s\S]{0,700}?\n\}/.exec(sApp) || [''])[0];
-    const guide = (/function GuideDemarrageApp\(props\) \{[\s\S]{0,4000}?return <>/.exec(sApp) || [''])[0];
     const sFete0 = sansCommentaires(T.fete);
     dit(!!carte && !/SheetShell|GardeEcran|Feuille|createPortal/.test(carte + sFete0) && !/<GardeEcran nom="premiere-vente-ebay"/.test(sApp)
-      && /<CarteFeteEbay onNav=/.test((/function GuideDemarrageApp\(props\) \{[\s\S]*?return <><CarteFeteEbay[^>]*>/.exec(sApp) || [''])[0]) && guide.length > 0,
+      && /<CarteFeteEbay onNav=\{onNav\}\/>\s*\{AF\.alertes \|\| null\}/.test(sansCommentaires(T.journee)),
       'F10 une CARTE dans Aujourd\'hui, jamais une feuille qui s\'ouvre seule (règle « aucune feuille ne s\'ouvre seule »)');
     const sFete = sFete0;
     dit(/prefers-reduced-motion/.test(lire('src/ebay/espace-ebay.css')) && /onEtiquette/.test(sFete) && !/appelEbay|fetch\(/.test(sFete), 'F9 mouvement réduit respecté ; « Imprimer l\'étiquette eBay » mène à SES ventes (aucun achat d\'étiquette)');
@@ -255,7 +254,7 @@ const MUTATIONS = [
   { nom: 'publication sans garde du plancher', fichier: 'src/ecrans/Ebay.jsx', de: 'const g = gardePublication(d.prix, plancherDe(d));', vers: 'const g = { ok: true };' },
   { nom: 'second brouillon pour le même N°', fichier: 'src/ecrans/Ebay.jsx', de: '|| (b.numero != null && cleNum(b.numero) === numero', vers: '|| (false' },
   { nom: 'la fête redevient une feuille', fichier: 'src/App.jsx', de: '  return <PremiereVenteEbayLazy montant={v.montant}', vers: '  return <SheetShell onClose={() => poserFeteEbay(null)}/> || <PremiereVenteEbayLazy montant={v.montant}' },
-  { nom: 'carte hors d\'Aujourd\'hui', fichier: 'src/App.jsx', de: '  return <><CarteFeteEbay onNav={props.onNav}/><LangueDetecteeCarte', vers: '  return <><LangueDetecteeCarte' },
+  { nom: 'carte hors d\'Aujourd\'hui', fichier: 'src/ecrans/Comptabilite.jsx', de: '                <CarteFeteEbay onNav={onNav}/>\n', vers: '' },
   { nom: 'marqueur écrit à la fermeture', fichier: 'src/App.jsx', de: '    if (r.montrer || r.marquer) save(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente(r, Date.now()));\n', vers: '' },
   { nom: 'marqueur pas synchronisé', fichier: 'src/App.jsx', de: '  CLE_PREMIERE_VENTE_EBAY,   // (9 déc.)', vers: '  // (9 déc.)' },
   { nom: 'récap absent de la notification', fichier: 'api/_lib/bilan-semaine.js', de: 'l.push(ligneEbaySemaine(b.ebay))', vers: 'void 0' },

@@ -55,7 +55,8 @@ marcherait plus pour elle — le risque de double vente. Les brouillons de VRM (
 `premiereVenteEbay` (src/ebay/premiereVente.js, pur, sans import) dans la coque d'App.jsx : quand les commandes eBay
 sont LUES (`ebayCommandes` tableau), le nuage arrivé (`isCloudReady`), hors mode exemple, et qu'il existe EXACTEMENT
 une vente eBay (lignes de `ventesFaites` + `nonComptees` eBay) ⇒ une CARTE `PremiereVenteEbay.jsx` (chargée à la
-demande) posée en tête d'Aujourd'hui (`CarteFeteEbay` dans `GuideDemarrageApp`, magasin de module `poserFeteEbay`) —
+demande) posée en tête d'Aujourd'hui, avant les alertes (`CarteFeteEbay`, exportée d'App.jsx, rendue dans
+src/ecrans/Comptabilite.jsx ; magasin de module `poserFeteEbay`) —
 jamais une feuille qui s'ouvre seule (règle de Julien du 4 déc., « aucune feuille ne s'ouvre seule » ; une première
 version en feuille cachait la page et faisait rougir le banc `navigation-tache` en CI) : coche animée (respecte `prefers-reduced-motion`), « Ta première vente eBay ! », le montant reçu
 (`montantRecuEbay` : dû au vendeur − frais eBay, port retiré ; frais pas lus ⇒ « — »), « Imprimer l'étiquette eBay »
@@ -90,3 +91,9 @@ Tous par `tr()` (`eimp.*`, src/i18n/langues/{fr,en,es,it,de}/ebayImport.js). Auc
 ## Geste de Julien
 
 Aucun. Pour essayer : Annonces › ⋯ › « Tout l'écran eBay » › « Importer mes annonces Vinted ».
+
+## Banc
+
+`scripts/bancs/ebay-import-reussite.cjs` (65 contrôles, 390 et 1512 px, clair et sombre). Sa fausse base sert la vraie
+forme de l'écriture des brouillons : PATCH gardé par `data->>rev` (comparer-et-échanger) qui rend la ligne avec
+`return=representation`, [] quand la garde ne tient pas. Le banc n'est pas dans la liste de la CI (lancé à la main).

@@ -97,10 +97,24 @@ async function ouvrir(b, vp, sombre, { local = {} } = {}) {
   await pg.route('**/rest/v1/**', async (route) => {
     const u = decodeURIComponent(metaVersData(route.request().url()));
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) }).catch(() => {});
+    if (route.request().method() === 'PATCH') {
+      // La forme de PostgREST : PATCH gardé par `data->>rev` (comparer-et-échanger, src/ligneCas.js),
+      // la ligne modifiée rendue si `return=representation` ; une garde qui ne tient pas ⇒ [] (devancé).
+      let corps = {}; try { corps = JSON.parse(route.request().postData() || '{}'); } catch (_) {}
+      const id = (/[?&]id=eq\.([^&]*)/.exec(u) || [])[1];
+      const g = /data->>rev=(eq\.(\d+)|is\.null)/.exec(u);
+      const i = rows.findIndex((r) => r.id === id);
+      const revLigne = i >= 0 && rows[i].data && Number.isSafeInteger(rows[i].data.rev) ? rows[i].data.rev : null;
+      const tient = !g || (g[1] === 'is.null' ? revLigne === null : revLigne === Number(g[2]));
+      if (i < 0 || !tient || !corps.data) return j([]);
+      rows[i] = { id, data: corps.data };
+      return j(/return=representation/.test(route.request().headers().prefer || '') ? [{ id }] : []);
+    }
     if (route.request().method() !== 'GET') {
       // Toute écriture est GARDÉE (§6.3) : `main` (le marqueur de la fête) et les brouillons eBay.
       try { for (const l of [].concat(JSON.parse(route.request().postData() || 'null') || [])) { if (!l || !l.id || !l.data) continue; const i = rows.findIndex((r) => r.id === l.id); if (i >= 0) rows[i] = { id: l.id, data: l.data }; else rows.push({ id: l.id, data: l.data }); } } catch (_) {}
-      return j([]);
+      let lignes = []; try { lignes = [].concat(JSON.parse(route.request().postData() || 'null') || []).filter((l) => l && l.id).map((l) => ({ id: l.id })); } catch (_) { lignes = []; }
+      return j(/return=representation/.test(route.request().headers().prefer || '') ? lignes : []);
     }
     if (/select=owner/.test(u)) return j({ m: 1 }, 400);
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
@@ -174,7 +188,12 @@ async function confirmer(pg, oui) {
         if (!complet) return;
         await vu(o.pg, '[data-ebay-import-tout]').click();
         await vu(o.pg, '[data-ebay-import-creer]').click();
-        await o.pg.waitForSelector('[data-ebay-import-fini]', { timeout: 30000 });
+        await o.pg.waitForSelector('[data-ebay-import-fini], [data-ebay-import-arret]', { timeout: 30000 });
+        if (await o.pg.locator('[data-ebay-import-arret]').count()) {
+          const arr = await o.pg.locator('[data-ebay-import-arret]').first();
+          await o.pg.screenshot({ path: path.join(CAPT, `arret-${nom}.png`) });
+          throw new Error('création arrêtée : ' + (await arr.getAttribute('data-ebay-import-arret')) + ' — ' + (await arr.innerText()));
+        }
         const fini = await o.pg.getAttribute('[data-ebay-import-fini]', 'data-ebay-import-fini');
         const B = Object.values(brouillons());
         const neufs = B.filter((d) => ['31', '32', '33'].includes(String(d.numero)));
@@ -184,6 +203,7 @@ async function confirmer(pg, oui) {
         await vu(o.pg, '[data-ebay-import-voir]').click();
         await o.pg.waitForSelector('[data-ebay-import]', { state: 'detached', timeout: 10000 }).catch(() => {});
         await o.pg.waitForSelector('[data-brouillon-publier]', { timeout: 15000 });
+        await o.pg.waitForFunction(() => document.querySelectorAll('[data-brouillon-publier]').length >= 4, null, { timeout: 15000 }).catch(() => {});
         const nb = await o.pg.locator('[data-brouillon-publier]').count();
         dit(nb === 4, `${nom} : les 4 brouillons portent « Publier »`, String(nb));
         // Publier le N°31 : Annuler ⇒ rien ; Oui ⇒ UN publish confirmé, avec son identifiant d'envoi.
