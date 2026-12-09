@@ -12,7 +12,8 @@
 //   · « n sur N » à une place FIXE : n = les PDF réellement reçus (jamais inventé), le chiffre roule (260 ms) ; une case
 //     par bordereau dessous : grise = PDF reçu, blanche = N° posé, cerclée = raté ;
 //   · fin : une coche blanche se dessine, puis l'étiquette du dessus va à sa place sur SA feuille A4 (420 ms,
-//     cubic-bezier(.32,.72,0,1)) — `onFin` ; un raté : l'étiquette concernée le dit en ≤ 5 mots ;
+//     cubic-bezier(.32,.72,0,1)) — `onFin` ; un raté n'a AUCUNE étiquette (on n'invente pas un PDF qu'on n'a pas) :
+//     une carte « N°x · PDF pas reçu » sous la légende, et l'aperçu imprime les autres tout de suite (« Réessayer ») ;
 //   · `prefers-reduced-motion` : les mêmes états, fixes, sans mouvement ; la fin passe tout de suite à l'aperçu.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
@@ -59,18 +60,23 @@ export default function AttenteBordereaux({ lignes, progression, papier = 'norma
   const etats = (progression && progression.etats) || {}, raisons = (progression && progression.raisons) || {};
   const total = lignes.length;
   // L'ordre de la pile : une étiquette va sur le DESSUS quand SON PDF arrive, puis quand SON N° est posé (le tampon se voit).
-  const memo = React.useRef({ ordre: [], vus: {}, poseA: {}, avant: 0 });
+  const memo = React.useRef({ ordre: [], vus: {}, poseA: {}, recus: {}, avant: 0 });
   const M = memo.current, maintenant = typeof performance !== 'undefined' ? performance.now() : Date.now();
   for (const l of lignes) {
     const e = etats[l.cle];
-    if (e !== 'lu' && e !== 'pose' && e !== 'ko') continue;
+    // (9 déc.) Un raté n'entre PAS dans la pile : aucune étiquette inventée pour un PDF qu'on n'a pas — il est dit en carte.
+    if (e === 'ko' && M.ordre.includes(l.cle)) { M.ordre = M.ordre.filter((c) => c !== l.cle); M.vus[l.cle] = e; }
+    if (e !== 'lu' && e !== 'pose') continue;
+    M.recus[l.cle] = 1;
     if (M.vus[l.cle] === e) continue;
     M.vus[l.cle] = e; M.ordre = M.ordre.filter((c) => c !== l.cle).concat(l.cle);
     if (e === 'pose') M.poseA[l.cle] = maintenant;
   }
   const parCle = new Map(lignes.map((l, i) => [l.cle, { ...l, i }]));
   const arrivees = M.ordre.filter((c) => parCle.has(c));
-  const recus = lignes.filter((l) => etats[l.cle] === 'lu' || etats[l.cle] === 'pose').length;
+  // n ne recule JAMAIS : un PDF reçu reste compté (même si son tampon rate ensuite — la carte le dit).
+  const recus = lignes.filter((l) => M.recus[l.cle]).length;
+  const enMain = lignes.filter((l) => etats[l.cle] === 'lu' || etats[l.cle] === 'pose').length;
   const poses = lignes.filter((l) => etats[l.cle] === 'pose').length;
   const kos = lignes.filter((l) => etats[l.cle] === 'ko');
   // Le chiffre qui roule : l'ancien sort par le haut, le nouveau entre par le bas.
@@ -94,7 +100,7 @@ export default function AttenteBordereaux({ lignes, progression, papier = 'norma
     return () => ids.forEach(clearTimeout);
   }, [fini]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const phase = echec ? 'echec' : fin ? 'fin' : recus + kos.length < total ? 'lecture' : poses + kos.length < total ? 'tampon' : 'fin';
+  const phase = echec ? 'echec' : fin ? 'fin' : enMain + kos.length < total ? 'lecture' : poses + kos.length < total ? 'tampon' : 'fin';
   const coche = fin && !kos.length && !echec;
   const dessus = arrivees[arrivees.length - 1];
   const thermique = papier === 'thermique';
@@ -119,12 +125,6 @@ export default function AttenteBordereaux({ lignes, progression, papier = 'norma
                 <span className="vrm-bx-papier" dangerouslySetInnerHTML={{ __html: papierSvg(11 + (l.i % 9) * 7) }}/>
                 {e === 'pose' ? <i className="vrm-bx-trace"/> : null}
                 {e === 'pose' ? <span className="vrm-bx-tampon" data-impr-attente-tampon={l.num || ''}>{l.num ? <><small>N°</small><b>{l.num}</b></> : <b>✓</b>}</span> : null}
-                {e === 'ko' ? (
-                  <span className="vrm-bx-ko" data-raison={raisons[cle] || 'pasLu'}>
-                    {l.num ? <b>{`N°${l.num}`}</b> : null}
-                    <span>{raisonCourte(raisons[cle])}</span>
-                  </span>
-                ) : null}
               </div>
             </div>
           );
@@ -144,6 +144,17 @@ export default function AttenteBordereaux({ lignes, progression, papier = 'norma
         {lignes.map((l) => <i key={l.cle} data-etat={etats[l.cle] || 'attente'} style={total > 12 ? { width: Math.max(3, Math.floor((300 - total * 3) / total)) } : undefined}/>)}
       </div>
       <p className="vrm-bx-legende" role={echec ? 'alert' : undefined} data-impr-attente-legende="">{legende}</p>
+      {/* Les ratés : une carte par bordereau (≤ 2 montrées, puis « +n »), jamais une étiquette dessinée. */}
+      {kos.length ? (
+        <div className="vrm-bx-kos" role="alert">
+          {kos.slice(0, 2).map((l) => (
+            <p key={l.cle} className="vrm-bx-ko" data-impr-attente-ko={l.cle} data-raison={raisons[l.cle] || 'pasLu'}>
+              <b>{l.num ? `N°${l.num}` : tr('tampons.apx.sansNum')}</b><span>{` · ${raisonCourte(raisons[l.cle])}`}</span>
+            </p>
+          ))}
+          {kos.length > 2 ? <p className="vrm-bx-ko vrm-bx-ko-plus">{`+${kos.length - 2}`}</p> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

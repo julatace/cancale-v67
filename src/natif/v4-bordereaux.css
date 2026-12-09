@@ -60,12 +60,13 @@
   100% { opacity: .94; transform: none; filter: none; } }
 .vrm-bx-trace { border-radius: 9px; box-shadow: 0 0 0 1.5px rgb(21 21 23 / .25); opacity: 0; animation: vrm-bx-trace .52s both; }
 @keyframes vrm-bx-trace { 0%, 38% { opacity: 0; transform: none; } 39% { opacity: .9; transform: none; animation-timing-function: cubic-bezier(.23,1,.32,1); } 100% { opacity: 0; transform: scale(1.1); } }
-/* un raté : sur l'étiquette concernée, ≤ 5 mots */
-.vrm-bx-etiq[data-etat="ko"] .vrm-bx-papier { opacity: .3; filter: grayscale(1); }
-.vrm-bx-ko { position: absolute; left: 12px; right: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 12px 10px; border-radius: 14px; background: var(--n-v3-surface); color: var(--n-v3-encre); font: 600 15px/20px var(--n-police); text-align: center; }
-.vrm-bx-ko b { font-size: 17px; font-variant-numeric: tabular-nums; }
-.vrm-bx-ko span { color: var(--n-v3-gris); font-weight: 500; }
+/* un raté : AUCUNE étiquette dessinée — une carte « N°x · PDF pas reçu » sous la légende (≤ 2, puis « +n ») */
+.vrm-bx-kos { position: absolute; left: 50%; top: 470px; width: min(346px, 100%); transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; }
+.vrm-bx-ko { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; border-radius: 18px; background: var(--n-v3-surface);
+  color: var(--n-v3-encre); font: 400 15px/20px var(--n-police); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-bx-ko b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.vrm-bx-ko span { color: var(--n-v3-gris); }
+.vrm-bx-ko-plus { color: var(--n-v3-gris); }
 /* « n sur N » : place fixe, le chiffre qui roule ; puis la coche */
 .vrm-bx-compteur { position: absolute; left: 0; right: 0; top: 368px; height: 40px; display: flex; justify-content: center; align-items: center; transition: opacity .21s ease; }
 .vrm-bx-cpt { display: flex; align-items: baseline; gap: .25em; font: 700 28px/1.2 var(--n-police); letter-spacing: -.02em; color: var(--n-v3-encre); font-variant-numeric: tabular-nums;
@@ -132,6 +133,14 @@
 .vrm-bx-reglages .vrm-apx-origine { min-height: 44px; font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; text-decoration: underline; text-underline-offset: 3px; }
 .vrm-apx .vrm-apx-pied.vrm-tampons-apercu-pied { display: block; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); }
 .vrm-apx .vrm-apx-pied > :last-child { width: 100%; min-width: 0; }
+/* le pied : « Enregistrer » (touche discrète) à côté du bouton blanc qui prend le reste */
+.vrm-bx-actions { display: flex; align-items: stretch; gap: 10px; }
+.vrm-bx-actions > .vrm-bx-imprimer { flex: 1 1 auto; min-width: 0; }
+.vrm-bx-actions > .vrm-bx-enregistrer { flex: none; min-height: 50px; padding: 0 16px; gap: 8px; }
+.vrm-bx-enregistrer-ic svg { display: block; width: 20px; height: 20px; }
+@media (max-width: 420px) { .vrm-bx-actions > .vrm-bx-enregistrer { width: 50px; padding: 0; } .vrm-bx-enregistrer-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+/* −/+ de la taille (ordinateur) : deux ronds discrets à droite des réglages */
+.vrm-bx-taille { display: flex; gap: 6px; margin-left: auto; }
 .vrm-apx .vrm-apx-papier-pastille { background: var(--n-v3-surface); box-shadow: none; color: var(--n-v3-encre); }
 .vrm-apx .vrm-apx-papier:disabled .vrm-apx-papier-pastille { opacity: 1; }
 
@@ -154,10 +163,14 @@
   :root:root body .n-v4-plein.vrm-bx-imprimer { margin: 0 !important; transition: background-color .26s ease, color .26s ease, transform .1s ease !important; }
   :root:root body .n-v4-plein.vrm-bx-imprimer:disabled { opacity: 1 !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-faible) !important; cursor: default !important; }
   :root:root body .n-v4-plein.vrm-bx-imprimer:active:not(:disabled) { opacity: 1 !important; transform: scale(.97) !important; }
+  @media (prefers-reduced-motion: reduce) { :root:root body .n-v4-plein.vrm-bx-imprimer { transition: none !important; } :root:root body .n-v4-plein.vrm-bx-imprimer:active:not(:disabled) { transform: none !important; } }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vrm-bx-scene *, .vrm-bx-scene *::after, .vrm-bx-leve, .vrm-bx-toast, .vrm-bx-fente > div { animation: none !important; transition: none !important; }
+  /* (9 déc.) mouvement réduit : AUCUN mouvement dans la feuille — ni respiration, ni glissade (la feuille elle-même, la piste,
+     les vignettes, le toast, la copie du N°) ; les états restent, fixes. */
+  .vrm-bx-scene *, .vrm-bx-scene *::after, .vrm-bx-leve, .vrm-bx-toast, .vrm-bx-fente > div,
+  .vrm-fs.vrm-apx, .vrm-apx *, .vrm-apx *::before, .vrm-apx *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .vrm-bx-c-vieux, .vrm-bx-trace { display: none !important; }
   .vrm-bx-leve.is-pris { transform: none; }
 }

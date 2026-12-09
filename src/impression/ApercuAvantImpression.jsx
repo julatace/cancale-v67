@@ -84,7 +84,7 @@ function Manquants({ liste, onReessayer }) {
 }
 
 // ── UNE DIAPOSITIVE : la page du bordereau, entière (ce qui sort de l'imprimante) ─────────
-function Diapo({ pg, pose, perso, res, largeurDispo, hauteurMax, dessiner, occupe, onPoser, onRefus, onIndice, onVignette }) {
+function Diapo({ pg, pose, perso, res, largeurDispo, hauteurMax, dessiner, occupe, onPoser, onRefus, onIndice, onVignette, onPrendre, commandeTaille }) {
   const cadre = cadreMontre(pose, 'page');
   const ppt = Math.max(0.2, Math.min(largeurDispo / cadre.w, hauteurMax / cadre.h, 1400 / pose.W));
   const largeur = Math.round(pose.W * ppt);
@@ -95,7 +95,7 @@ function Diapo({ pg, pose, perso, res, largeurDispo, hauteurMax, dessiner, occup
         <SceneTampons octets={res.unitBytes || res.bytes} pose={pose} largeur={largeur} dessiner={dessiner} occupe={occupe}
           libres={{ n: !!perso.n || (pose.libre && !('n' in perso)), m: !!perso.m }} libelles={{ n: tr('tampons.el.n'), m: tr('tampons.el.m'), mVerrou: tr('tampons.el.mVerrou') }}
           onDessine={(cv) => onVignette(pg.cle, cv, pose, cadreMontre(pose, 'page'))}
-          onPoser={onPoser} onRefus={onRefus} onIndice={onIndice}/>
+          onPoser={onPoser} onRefus={onRefus} onIndice={onIndice} onPrendre={onPrendre} commandeTaille={commandeTaille}/>
       </div>
     </div>
   );
@@ -104,10 +104,21 @@ function Diapo({ pg, pose, perso, res, largeurDispo, hauteurMax, dessiner, occup
 const ICONE_IMPRIMER = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg>
 );
-const INDICES = ['adresse', 'code', 'qr', 'mini'];
+const INDICES = ['adresse', 'code', 'qr', 'mini', 'glisse'];
+// (9 déc.) « Glisse le N° » : montré au PREMIER usage seulement, effacé au premier geste — un confort de CET appareil
+// (jamais une donnée), d'où le stockage du navigateur, protégé (navigation privée : on le remontre, sans plus).
+const CLE_GLISSE_VU = 'vrm_bx_glisse_vu';
+const glisseDejaVu = () => { try { return localStorage.getItem(CLE_GLISSE_VU) === '1'; } catch (_) { return false; } };
+const ICONE_ENREGISTRER = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+);
 
-export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, entree, dessiner, onPoser, onOrigine, onTous, onImprimer, onFermer, onPapier = null, occupe = false, progression = null }) {   // eslint-disable-line no-unused-vars
+export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, entree, dessiner, onPoser, onOrigine, onTous, onImprimer, onEnregistrer = null, onFermer, onPapier = null, occupe = false, progression = null }) {   // eslint-disable-line no-unused-vars
   useLangue();
+  const [glisseVu, setGlisseVu] = React.useState(glisseDejaVu);
+  const surPrendre = () => { if (glisseVu) return; setGlisseVu(true); try { localStorage.setItem(CLE_GLISSE_VU, '1'); } catch (_) {} };
+  const [cmdTaille, setCmdTaille] = React.useState(null);   // les boutons −/+ (ordinateur) : { f, k } pour la diapositive montrée
+  const tailleDe = (f) => { surPrendre(); setCmdTaille({ f, k: Date.now() + Math.random() }); };
   React.useEffect(() => { if (onMonte) onMonte(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [vu, setVu] = React.useState(null);      // le dernier PDF prêt montré (pas d'éclair pendant qu'on refait)
   React.useEffect(() => { if (entree && entree.etat === 'pret' && entree.res) setVu(entree.res); }, [entree && entree.res, entree && entree.etat]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -190,7 +201,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   // Le refus dit sous la feuille (3 mots) ; l'attribut reste jusqu'au geste suivant, le mot s'efface après 1,6 s.
   const [refusVu, setRefusVu] = React.useState(false);
   const surRefus = (q) => { setRefus(q); setRefusVu(true); clearTimeout(minuteurRefus.current); minuteurRefus.current = setTimeout(() => setRefusVu(false), 1600); };
-  const motIndice = indice && INDICES.includes(indice) ? indice : refusVu && refus ? (['qr', 'code', 'adresse'].includes(refus) ? refus : 'code') : null;
+  const motIndice = indice && INDICES.includes(indice) ? indice : refusVu && refus ? (['qr', 'code', 'adresse'].includes(refus) ? refus : 'code') : !glisseVu && montreApercu && poseCourante ? 'glisse' : null;
   const annuler = () => {
     const d = dernier; if (!d) return; setDernier(null);
     if (!d.libreAvant && onOrigine) onOrigine(d.cle, d.quoi, d.pose); else onPoser(d.cle, d.quoi, d.avant, d.pose, 1);
@@ -220,7 +231,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
                   <div key={pg.cle} role="listitem" aria-label={`${qui({ num: it.numero })} · ${tr('tampons.apx.position', { i: i + 1, n: plages.length })}`} className="vrm-apx-diapo vrm-tampons-apercu-item" data-impr-apercu-item={pg.cle} data-cle-forme={pose ? pose.cle : ''} data-mode={pose ? pose.mode : ''} data-zone={pose ? pose.zone || '' : ''}
                     data-n={pose && pose.place ? `${pose.place.x.toFixed(1)},${pose.place.y.toFixed(1)}` : ''} data-m={pose && pose.mentionBoite ? `${pose.mentionBoite.x.toFixed(1)},${pose.mentionBoite.y.toFixed(1)}` : ''}>
                     {pose ? <Diapo pg={pg} pose={pose} perso={perso} res={res} largeurDispo={largeurDispo} hauteurMax={hauteurMax} dessiner={dessiner} occupe={occupe || enCours}
-                      onVignette={surVignette} onIndice={setIndice}
+                      onVignette={surVignette} onIndice={setIndice} onPrendre={surPrendre} commandeTaille={i === actif ? cmdTaille : null}
                       onPoser={(quoi, b, f, info) => { setRefus(null); setRefusVu(false); if (info && info.avant) setDernier({ cle: pg.cle, quoi, avant: info.avant, pose, libreAvant: !!info.libreAvant, k: Date.now() }); onPoser(pg.cle, quoi, b, pose, f); }} onRefus={surRefus}/>
                       : <p className="vrm-impr-sous">{tr('tampons.apercu.sansPose')}</p>}
                   </div>
@@ -280,6 +291,13 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
               {tr('tampons.apercu.tous')}
             </label>
             {poseCourante ? <button type="button" className="sb-lien vrm-apx-origine" data-impr-apercu-origine={`${plageCourante.cle}:n`} disabled={occupe} onClick={() => onOrigine(plageCourante.cle, 'n', poseCourante)}>{tr('tampons.apercu.origine.n')}</button> : null}
+            {/* À l'ordinateur : la taille aussi par −/+ (discrets ; la molette sur le N° fait pareil) — jamais sous 12 mm. */}
+            {poseCourante && !mobile ? (
+              <span className="vrm-bx-taille" data-impr-apercu-taille="">
+                <button type="button" className="sb-rond" aria-label={tr('tampons.bx.plusPetit')} disabled={occupe} onClick={() => tailleDe(1 / 1.1)} data-impr-apercu-moins=""><span aria-hidden="true">−</span></button>
+                <button type="button" className="sb-rond" aria-label={tr('tampons.bx.plusGrand')} disabled={occupe} onClick={() => tailleDe(1.1)} data-impr-apercu-plus=""><span aria-hidden="true">+</span></button>
+              </span>
+            ) : null}
           </div>
         </div>
       )}
@@ -288,10 +306,19 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
           {tr('tampons.bx.deplace')}
           <button type="button" data-impr-apercu-annuler="" tabIndex={dernier ? 0 : -1} disabled={!dernier || occupe} onClick={annuler}><span>{tr('tampons.bx.annuler')}</span></button>
         </div>
-        {/* Le bouton blanc est là dès la première image, éteint (rien ne bouge) ; il s'allume quand la fin est jouée (coche, feuille) et le PDF prêt. */}
-        <button type="button" className="n-v4-plein vrm-bx-imprimer" data-impr-apercu-imprimer="" data-imprime="1" disabled={occupe || !montreApercu} onClick={onImprimer}>
-          <span className="n-v4-plein-centre"><span className="n-v4-plein-ic" aria-hidden="true">{ICONE_IMPRIMER}</span><span className="n-v4-plein-txt">{tr('tampons.apx.imprimer', { n: nImprime })}</span></span>
-        </button>
+        {/* Le bouton blanc est là dès la première image, éteint (rien ne bouge) ; il s'allume quand la fin est jouée (coche, feuille) et le PDF prêt.
+            « Enregistrer » (le même PDF en fichier, par les mêmes portes qu'Imprimer) en touche discrète à côté. */}
+        <div className="vrm-bx-actions">
+          {onEnregistrer ? (
+            <button type="button" className="sb-touche vrm-bx-enregistrer" data-impr-apercu-enregistrer="" disabled={occupe || !montreApercu} onClick={onEnregistrer}
+              aria-label={tr('tampons.pret.enregistrer')}>
+              <span className="vrm-bx-enregistrer-ic" aria-hidden="true">{ICONE_ENREGISTRER}</span><span className="vrm-bx-enregistrer-txt">{tr('tampons.pret.enregistrer')}</span>
+            </button>
+          ) : null}
+          <button type="button" className="n-v4-plein vrm-bx-imprimer" data-impr-apercu-imprimer="" data-imprime="1" disabled={occupe || !montreApercu} onClick={onImprimer}>
+            <span className="n-v4-plein-centre"><span className="n-v4-plein-ic" aria-hidden="true">{ICONE_IMPRIMER}</span><span className="n-v4-plein-txt">{tr('tampons.apx.imprimer', { n: nImprime })}</span></span>
+          </button>
+        </div>
       </div>
     </Feuille>
   );

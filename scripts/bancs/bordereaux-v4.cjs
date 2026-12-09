@@ -18,6 +18,10 @@
 //  G3 posé sur le QR : refusé (indice dit), il revient à sa place ;
 //  G4 posé ailleurs : « Annuler » le ramène ; reposé : le PDF imprimé porte le N° EXACTEMENT là ;
 //  G5 la poignée tirée vers l'intérieur : jamais moins de 12 mm de chiffre (`data-tn` ≥ 48,6 pt).
+//  (9 déc., choix de l'orchestrateur) V1 chaque bordereau tamponné dès que SON PDF arrive (pendant la lecture tenue) ;
+//  « Enregistrer » éteint pendant l'attente, allumé avec le bouton blanc ; K aucune étiquette dessinée pour le raté, une
+//  carte « N°262 · PDF pas reçu » puis « Imprimer 4 bordereaux » + « Réessayer » ; G0 « Glisse le N° » au premier usage,
+//  effacé au premier geste et retenu ; G6 à l'ordinateur −/+ et la molette (jamais sous 12 mm), au téléphone aucun −/+.
 //  PARTOUT : aucune erreur d'app. SHOTS=dossier : captures ; VIDEO=dossier : vidéo de V.
 'use strict';
 const path = require('path'), fs = require('fs'), http = require('http');
@@ -193,7 +197,7 @@ const installerJournal = (pg) => pg.evaluate(() => {
     const a = document.querySelector('[data-impr-attente]');
     if (a) { const f = +a.getAttribute('data-impr-attente-fait'); if (J.faits[J.faits.length - 1] !== f) J.faits.push(f); }
     document.querySelectorAll('[data-impr-attente-tampon]').forEach((e) => { J.tampons[e.getAttribute('data-impr-attente-tampon')] = 1; });
-    document.querySelectorAll('[data-impr-attente-carte][data-etat="ko"] .vrm-bx-ko').forEach((k) => { const s = { num: ((k.querySelector('b') || {}).textContent || '').trim(), raison: ((k.querySelector('span') || {}).textContent || '').trim() }; if (!J.ko.some((x) => x.num === s.num && x.raison === s.raison)) J.ko.push(s); });
+    document.querySelectorAll('[data-impr-attente-ko]').forEach((k) => { const s = { num: ((k.querySelector('b') || {}).textContent || '').trim(), raison: ((k.querySelector('span') || {}).textContent || '').trim() }; if (!J.ko.some((x) => x.num === s.num && x.raison === s.raison)) J.ko.push(s); });
     const marque = (k, c) => { if (c && J.t[k] == null) J.t[k] = Math.round(performance.now() - t0); };
     marque('tampon', document.querySelector('[data-impr-attente-tampon]'));
     marque('coche', document.querySelector('[data-impr-attente] [data-coche]'));
@@ -212,7 +216,7 @@ const mesure = (pg) => pg.evaluate(() => {
   return {
     phase: a && a.getAttribute('data-impr-attente'), fait: a ? +a.getAttribute('data-impr-attente-fait') : null, total: a ? +a.getAttribute('data-impr-attente-total') : null,
     chiffre: n && n.lastElementChild ? n.lastElementChild.textContent.trim() : null, compteur: c ? c.textContent.replace(/\s+/g, ' ').trim() : '',
-    lus: document.querySelectorAll('[data-impr-attente-carte][data-etat="lu"]').length, cartes: document.querySelectorAll('[data-impr-attente-carte]').length,
+    lus: document.querySelectorAll('[data-impr-attente-carte][data-etat="lu"]').length, poses: a ? +a.getAttribute('data-impr-attente-poses') : null, enregistrer: (() => { const x = document.querySelector('[data-impr-apercu-enregistrer]'); return x ? (x.disabled ? 'eteint' : 'allume') : 'absent'; })(), cartes: document.querySelectorAll('[data-impr-attente-carte]').length,
     bouton: b ? { eteint: b.disabled, boite: r(b), txt: b.textContent.trim() } : null, boiteCompteur: r(c), apercu: document.querySelectorAll('[data-impr-apercu-item]').length,
     finies: anims.filter((an) => { const t = an.effect.getComputedTiming(); return t.iterations !== Infinity; }).map((an) => an.animationName || 'transition').join(','),
     boucles: anims.filter((an) => an.effect.getComputedTiming().iterations === Infinity).map((an) => an.animationName || '?').join(','),
@@ -230,23 +234,28 @@ async function scenarioV(b, vue) {
     await lotPret(pg); await pg.waitForTimeout(400);
     await installerJournal(pg);
     await toucher(o, '[data-impr-lot]');
-    const t1 = await attendre(pg, () => { const a = document.querySelector('[data-impr-attente]'); return a && a.getAttribute('data-impr-attente-fait') === '2' && document.querySelectorAll('[data-impr-attente-carte][data-etat="lu"]').length === 2; }, null, 60000);
+    const t1 = await attendre(pg, () => { const a = document.querySelector('[data-impr-attente]'); return a && a.getAttribute('data-impr-attente-fait') === '2' && document.querySelectorAll('[data-impr-attente-carte]').length === 2; }, null, 60000);
     await pg.waitForTimeout(700);
     const e1 = await mesure(pg);
-    dit(t1 && e1.phase === 'lecture' && e1.fait === 2 && e1.fait === regle.servis && e1.chiffre === '2' && e1.total === 5 && /5/.test(e1.compteur) && e1.lus === 2 && e1.cartes === 2 && e1.apercu === 0,
+    dit(t1 && e1.phase === 'lecture' && e1.fait === 2 && e1.fait === regle.servis && e1.chiffre === '2' && e1.total === 5 && /5/.test(e1.compteur) && e1.cartes === 2 && e1.apercu === 0,
       `${nom} : V1 lectures tenues ⇒ « 2 sur 5 » = les PDF réellement servis (${regle.servis}), 2 étiquettes, pas d'aperçu`, JSON.stringify(e1));
     dit(!!e1.bouton && e1.bouton.eteint && /^Imprimer 5 bordereaux$/.test(e1.bouton.txt), `${nom} : V1 le bouton « Imprimer 5 bordereaux » est là dès l'attente, ÉTEINT`, JSON.stringify(e1.bouton));
+    // Au fil de l'eau : les 2 PDF reçus sont TAMPONNÉS pendant que la 3ᵉ lecture est tenue (on n'attend pas la dernière).
+    const auFil = await attendre(pg, () => { const a = document.querySelector('[data-impr-attente]'); return a && a.getAttribute('data-impr-attente-poses') === '2'; }, null, 20000);
+    const Jf = await journal(pg);
+    dit(auFil && regle.servis === 2 && Jf.tampons['260'] && Jf.tampons['261'], `${nom} : V1 chaque bordereau tamponné dès que SON PDF arrive (N°260 et N°261 posés, la 3ᵉ lecture encore tenue)`, `poses ${auFil} · servis ${regle.servis} · ${Object.keys(Jf.tampons).join(',')}`);
+    dit(e1.enregistrer === 'eteint', `${nom} : V1 « Enregistrer » est là, éteint pendant l'attente`, e1.enregistrer);
     await shot(pg, `${vue}-attente-2`);
     await pg.waitForTimeout(1500);
     const e2 = await mesure(pg);
-    dit(e2.fait === 2 && e2.chiffre === '2' && e2.lus === 2 && e2.bouton && e2.bouton.boite === e1.bouton.boite && e2.boiteCompteur === e1.boiteCompteur && e2.bouton.eteint,
+    dit(e2.fait === 2 && e2.chiffre === '2' && e2.cartes === 2 && e2.bouton && e2.bouton.boite === e1.bouton.boite && e2.boiteCompteur === e1.boiteCompteur && e2.bouton.eteint,
       `${nom} : V2 rien ne bouge pendant la tenue (bouton et compteur à leur place, même chiffre)`, `${e1.bouton.boite} → ${e2.bouton && e2.bouton.boite} · ${e1.boiteCompteur} → ${e2.boiteCompteur}`);
     dit(e2.finies === '' && /respire|souffle/.test(e2.boucles) && e2.boucles.split(',').every((x) => /respire|souffle/.test(x)), `${nom} : V2 aucune animation finie pendant la tenue, seule la respiration`, `finies=[${e2.finies}] boucles=[${e2.boucles}]`);
     r3();
     const t3 = await attendre(pg, () => { const a = document.querySelector('[data-impr-attente]'); return a && a.getAttribute('data-impr-attente-fait') === '4'; }, null, 60000);
     await pg.waitForTimeout(900);
     const e3 = await mesure(pg);
-    dit(t3 && e3.fait === 4 && e3.fait === regle.servis && e3.chiffre === '4' && e3.lus === 4 && e3.bouton && e3.bouton.eteint && e3.apercu === 0, `${nom} : V3 la 3ᵉ relâchée ⇒ « 4 sur 5 » (la 5ᵉ toujours tenue), bouton éteint`, JSON.stringify(e3));
+    dit(t3 && e3.fait === 4 && e3.fait === regle.servis && e3.chiffre === '4' && e3.cartes === 4 && e3.bouton && e3.bouton.eteint && e3.apercu === 0, `${nom} : V3 la 3ᵉ relâchée ⇒ « 4 sur 5 » (la 5ᵉ toujours tenue), bouton éteint`, JSON.stringify(e3));
     await shot(pg, `${vue}-attente-4`);
     r5();
     const allume = await attendre(pg, () => { const b = document.querySelector('[data-impr-apercu-imprimer]'); return b && !b.disabled; }, null, 90000);
@@ -260,6 +269,7 @@ async function scenarioV(b, vue) {
       `${nom} : V4 tampons → coche → feuille → aperçu → bouton allumé, dans cet ordre`, JSON.stringify(t));
     const e4 = await mesure(pg);
     dit(e4.bouton && !e4.bouton.eteint && e4.bouton.txt === 'Imprimer 5 bordereaux' && e4.apercu === 5, `${nom} : V4 l'aperçu des 5, « Imprimer 5 bordereaux » allumé`, JSON.stringify(e4.bouton));
+    dit(e4.enregistrer === 'allume', `${nom} : V4 « Enregistrer » allumé à côté du bouton blanc`, e4.enregistrer);
     await shot(pg, `${vue}-apercu`);
     dit((await deborde(pg)) <= 1, `${nom} : V rien ne déborde`);
     dit(o.errs.length === 0, `${nom} : V aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
@@ -303,18 +313,22 @@ async function scenarioK(b, vue) {
   try {
     await lotPret(pg); await pg.waitForTimeout(400);
     await toucher(o, '[data-impr-lot]');
-    const vu = await attendre(pg, () => !!document.querySelector('[data-impr-attente-carte][data-etat="ko"] .vrm-bx-ko'), null, 60000);
+    const vu = await attendre(pg, () => !!document.querySelector('[data-impr-attente] [data-impr-attente-ko]'), null, 60000);
     await pg.waitForTimeout(500);
-    const k = await pg.evaluate(() => { const c = document.querySelector('[data-impr-attente-carte][data-etat="ko"]'); const ko = c && c.querySelector('.vrm-bx-ko'); const a = document.querySelector('[data-impr-attente]');
-      return ko ? { num: ((ko.querySelector('b') || {}).textContent || '').trim(), raison: ((ko.querySelector('span') || {}).textContent || '').trim(), dessus: c.classList.contains('is-dessus'), fait: +a.getAttribute('data-impr-attente-fait'), kos: document.querySelectorAll('[data-impr-attente-carte][data-etat="ko"]').length } : null; });
+    const k = await pg.evaluate(() => { const ko = document.querySelector('[data-impr-attente] [data-impr-attente-ko]'); const a = document.querySelector('[data-impr-attente]');
+      return ko ? { num: ((ko.querySelector('b') || {}).textContent || '').trim(), raison: ((ko.querySelector('span') || {}).textContent || '').replace(/^\s*·\s*/, '').trim(), fait: +a.getAttribute('data-impr-attente-fait'),
+        kos: document.querySelectorAll('[data-impr-attente-ko]').length, cartePile: document.querySelectorAll('[data-impr-attente-carte="9503"]').length, pile: [...document.querySelectorAll('[data-impr-attente-carte]')].map((e) => e.getAttribute('data-impr-attente-carte')) } : null; });
     const mots = k ? k.raison.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length : 99;
-    dit(vu && k && k.num === 'N°262' && mots >= 2 && mots <= 5 && k.kos === 1, `${nom} : K l'étiquette en panne dit « N°262 » et quoi faire en ≤ 5 mots`, JSON.stringify(k));
+    dit(vu && k && k.num === 'N°262' && mots >= 2 && mots <= 5 && k.kos === 1, `${nom} : K la carte du raté dit « N°262 · ${k ? k.raison : '?'} » (≤ 5 mots)`, JSON.stringify(k));
+    dit(k && k.cartePile === 0 && k.pile.length === 2, `${nom} : K aucune étiquette inventée pour le PDF pas reçu (la pile n'a que les 2 reçus)`, k && k.pile.join(','));
     dit(k && k.fait === 2, `${nom} : K n ne compte pas le PDF en panne (2 reçus)`, String(k && k.fait));
     await shot(pg, `${vue}-echec`);
     r4();
     await attendre(pg, () => { const b = document.querySelector('[data-impr-apercu-imprimer]'); return b && !b.disabled; }, null, 90000);
-    const m = await pg.evaluate(() => [...document.querySelectorAll('[data-impr-apercu-manque-cle]')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    dit(m.length === 1 && /N°262/.test(m[0]) && !!(await pg.$('[data-impr-apercu-reessayer]')), `${nom} : K l'aperçu nomme N°262 et propose « Réessayer »`, JSON.stringify(m));
+    const m = await pg.evaluate(() => ({ manque: [...document.querySelectorAll('[data-impr-apercu-manque-cle]')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()), btn: (document.querySelector('[data-impr-apercu-imprimer]') || {}).textContent }));
+    dit(m.manque.length === 1 && /N°262/.test(m.manque[0]) && /PDF/.test(m.manque[0]) && !!(await pg.$('[data-impr-apercu-reessayer]')) && /Imprimer 4 bordereaux/.test(m.btn || ''),
+      `${nom} : K l'aperçu : « Imprimer 4 bordereaux » tout de suite + la carte N°262 et « Réessayer »`, JSON.stringify(m));
+    await shot(pg, `${vue}-echec-apercu`);
     dit(o.errs.length === 0, `${nom} : K aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${nom} : le scénario K s'exécute`, String(e.message).slice(0, 300)); }
   try { r4(); } catch (_) {}
@@ -375,6 +389,9 @@ async function scenarioG(b, vue) {
       if (!m.guide) { sansGuide++; ecarts.push(Math.max(Math.abs((m.r.l - a0.r.l) - dx), Math.abs((m.r.t - a0.r.t) - dy))); }
     }
     const pire = ecarts.length ? Math.max(...ecarts) : 99;
+    const vuGlisse = await pg.evaluate(() => { try { return localStorage.getItem('vrm_bx_glisse_vu'); } catch (_) { return null; } });
+    const mG = await lire();
+    dit(a0.indice === 'glisse' && mG.indice !== 'glisse' && vuGlisse === '1', `${nom} : G0 1er usage : « Glisse le N° » dit, effacé au premier geste et retenu`, `avant ${a0.indice} · pendant ${mG.indice} · retenu ${vuGlisse}`);
     dit(sansGuide >= 3 && pire <= 1.5, `${nom} : G1 le N° suit le doigt 1:1 (écart max ${pire.toFixed(2)} px sur ${sansGuide} images sans aimant)`, ecarts.map((e) => e.toFixed(2)).join(' '));
     dit(mise && etat, `${nom} : G1 pendant le geste : seule la transformation change (left/top/width et la place rangée intacts)`, `mise=${mise} etat=${etat}`);
     // G2 — loin dehors : élastique borné, puis posé dedans.
@@ -428,6 +445,24 @@ async function scenarioG(b, vue) {
       dit(m8.tn >= 48.5, `${nom} : G5 posé : le chiffre garde ≥ 12 mm (corps ${m8.tn.toFixed(1)} pt)`);
       if (m8.toast) { await toucher(o, '[data-impr-apercu-annuler]'); await pg.waitForTimeout(600); await apercuStable(pg); }
     } else dit(false, `${nom} : G5 la poignée du N° est là`);
+    // G6 — à l'ordinateur : −/+ (et la molette) changent la taille, jamais sous 12 mm ; au téléphone, pas de −/+ (le pincement)
+    const tailleBtns = await pg.$('[data-impr-apercu-plus]');
+    if (!tactile) {
+      const t0 = await lire();
+      await toucher(o, '[data-impr-apercu-plus]'); await toucher(o, '[data-impr-apercu-plus]');
+      await pg.waitForTimeout(700); await apercuStable(pg);
+      const t1 = await lire();
+      dit(t1.w > t0.w * 1.12 && t1.tn > t0.tn, `${nom} : G6 « + » ×2 ⇒ le N° grandit (${t0.w.toFixed(1)} → ${t1.w.toFixed(1)} pt)`);
+      for (let i = 0; i < 12; i++) await pg.click('[data-impr-apercu-moins]');
+      await pg.waitForTimeout(700); await apercuStable(pg);
+      const t2 = await lire();
+      dit(t2.tn >= 48.5 && t2.w < t1.w, `${nom} : G6 « − » ×12 ⇒ il rapetisse mais garde ≥ 12 mm (corps ${t2.tn.toFixed(1)} pt)`);
+      await pg.locator(N).hover();
+      await pg.mouse.wheel(0, -240); await pg.waitForTimeout(800); await apercuStable(pg);
+      const t3 = await lire();
+      dit(t3.w > t2.w + 0.5, `${nom} : G6 la molette sur le N° l'agrandit (${t2.w.toFixed(1)} → ${t3.w.toFixed(1)} pt)`);
+      await toucher(o, `[data-impr-apercu-origine]`); await pg.waitForTimeout(700); await apercuStable(pg);
+    } else dit(!tailleBtns, `${nom} : G6 au téléphone, pas de −/+ (le pincement suffit)`);
     // G4b — posé ailleurs, puis imprimé : exactement là
     await pg.locator(N).scrollIntoViewIfNeeded(); await pg.waitForTimeout(300);
     const a3 = await lire();

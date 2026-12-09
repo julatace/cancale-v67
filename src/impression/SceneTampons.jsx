@@ -24,7 +24,7 @@ import { cadrePermis, largeurMini, redimensionner, ciblesAimant, aimanterDoux, b
 const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 const lerp = (a, b, k) => a + (b - a) * k;
 
-export default function SceneTampons({ octets, pose, page, largeur, dessiner, onPoser, onRefus, onIndice = null, onDessine = null, libres = {}, libelles = {}, occupe = false, compact = false }) {
+export default function SceneTampons({ octets, pose, page, largeur, dessiner, onPoser, onRefus, onIndice = null, onDessine = null, onPrendre = null, commandeTaille = null, libres = {}, libelles = {}, occupe = false, compact = false }) {
   const cv = React.useRef(null), scene = React.useRef(null);
   // `dessins` : combien de fois la page a été dessinée — les tampons restent visibles pendant qu'un geste la refait
   // (pas d'éclair) ; `pret` (data-pret) ne dit « 1 » qu'une fois le dernier dessin fini.
@@ -174,8 +174,10 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
     const origine = p.place || b, cadre = cadrePermis(p, origine);
     geste.current = { quoi, type: taille ? 'taille' : 'glisse', x0: e.clientX, y0: e.clientY, avant: { ...b }, com: { ...b }, gauche, dessus, cadre,
       cibles: ciblesAimant(p, cadre, origine), wMin: largeurMini(b, p.format === 'thermique'), raf: 0, vis: null, garde: null };
+    finirMolette(true);
     lever(quoi, b);
     setActif(quoi);
+    if (onPrendre) { try { onPrendre(quoi); } catch (_) {} }
   };
   const bouge = (e) => {
     if (!pointeurs.current.has(e.pointerId)) return;
@@ -228,7 +230,44 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
     const n = borner({ ...b, x: b.x + d[0], y: b.y + d[1] }, cadrePermis(p, p && p.place ? p.place : b));
     setBoites((x) => ({ ...x, [quoi]: n })); lacher(quoi, n, b, 1);
   };
-  React.useEffect(() => () => { const G = geste.current; if (G && G.raf) cancelAnimationFrame(G.raf); if (anim.current) cancelAnimationFrame(anim.current.raf); }, []);
+  // ── La TAILLE à l'ordinateur (9 déc.) : la molette au-dessus du N°, ou les boutons −/+ de l'aperçu (`commandeTaille`) ──
+  // Même règle que le pincement (redimensionner autour du centre, borné à l'étiquette, jamais sous 12 mm) ; peint en
+  // transform sur la copie soulevée, posé 350 ms après le dernier cran (un seul PDF refait par série de crans).
+  const molette = React.useRef(null);   // { com, vis, t }
+  const finirMolette = (abandon = false) => {
+    const M = molette.current; if (!M) return;
+    clearTimeout(M.t); molette.current = null; dire(null);
+    if (abandon || !M.vis || Math.abs(M.vis.w - M.com.w) < 0.3) { if (elN.current) elN.current.style.transform = ''; if (!abandon) enleverLeve(); return; }
+    lacher('n', M.vis, M.com, M.vis.w / M.com.w, null, M.vis);
+  };
+  const tailler = (f) => {
+    const b = ref.current.boites.n;
+    if (!p || !b || !dessins || occupe || geste.current || !(f > 0)) return;
+    let M = molette.current;
+    if (!M) { M = molette.current = { com: { ...b }, vis: { ...b }, t: 0 }; lever('n', b); }
+    const cadre = cadrePermis(p, p.place || M.com);
+    const base = { ...M.com, x: M.vis.x, y: M.vis.y, w: M.vis.w, h: M.vis.h, tn: M.com.tn ? M.com.tn * (M.vis.w / M.com.w) : M.com.tn };
+    const r = redimensionner(base, f, largeurMini(M.com, p.format === 'thermique') , cadre, 0.5, 0.5);
+    const n = borner(r, cadre);
+    M.vis = n;
+    peindre(n, M.com, null);
+    dire(r.auMini ? 'mini' : null);
+    clearTimeout(M.t); M.t = setTimeout(() => finirMolette(false), 350);
+  };
+  const taillerRef = React.useRef(tailler); taillerRef.current = tailler;
+  React.useEffect(() => {
+    const sc = scene.current; if (!sc) return undefined;
+    const roue = (e) => {
+      const el = e.target && e.target.closest ? e.target.closest('[data-tampon-el="n"]') : null;
+      if (!el || e.ctrlKey) return;
+      e.preventDefault();
+      taillerRef.current(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004));
+    };
+    sc.addEventListener('wheel', roue, { passive: false });
+    return () => sc.removeEventListener('wheel', roue);
+  }, []);
+  React.useEffect(() => { if (commandeTaille && commandeTaille.f) taillerRef.current(commandeTaille.f); }, [commandeTaille && commandeTaille.k]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => () => { const G = geste.current; if (G && G.raf) cancelAnimationFrame(G.raf); if (anim.current) cancelAnimationFrame(anim.current.raf); if (molette.current) clearTimeout(molette.current.t); }, []);
   const boite = (quoi) => {
     const b = boites[quoi]; if (!b) return null;
     // (5 déc., capture de Julien : le rond vert déborde du cadre) La poignée reste DANS la page montrée : au coin bas-droit du

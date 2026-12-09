@@ -15706,7 +15706,11 @@ const composerBordereaux = async (items, resolvePos, opts = {}) => {
   // sont sélectionnés ») `opts.apercu` : true ⇒ la feuille s'ouvre UNE fois par forme sans place gardée ;
   // 'force' (« Placer le tampon ») ⇒ une fois par forme, toujours ; false ⇒ jamais. Annuler ⇒ rien.
   const dejaLot = {};
-  for (const [index, it] of items.entries()) {
+  for (const [index, it0] of items.entries()) {
+    // (9 déc., lot v4-bordereaux) Un item peut être une PROMESSE (le PDF encore en lecture) : chaque bordereau est tamponné
+    // dès que SON PDF arrive, pendant que le suivant se lit. `null` = pas de PDF (déjà dit par l'appelant), rien à poser.
+    const it = it0 && typeof it0.then === 'function' ? await it0 : it0;
+    if (!it) continue;
     const debut = out.getPageCount();
     try {
       const src = await PDFDocument.load(it.pdfBuf);

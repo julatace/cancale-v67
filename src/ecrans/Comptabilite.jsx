@@ -21461,23 +21461,39 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (1er déc., lot apercu-bordereaux) `suivi(evt)` : chaque étape RÉELLE, pour l'attente animée de l'aperçu —
   // { type: 'lu', cle, ok, raison } après la lecture de CHAQUE PDF, { type: 'pose', cle, ok, mode } après SON tampon.
   const composerLot = async (lignes, format, tampons, { apercu = false, pas = null, places = null, suivi = null } = {}) => {
-    const items = [], raisons = {};
+    const raisons = {};
     const dire = (e) => { if (suivi) { try { suivi(e); } catch (_) {} } };
     // (22 nov., défaut « Argent bloqué ») Les étiquettes lues pendant la composition : UN signal à la fin (`avecRafaleEtiquettes`).
     // (24 nov., main-vert) La progression avance APRÈS la lecture de CHAQUE bordereau (dans la boucle de lecture) — depuis
     // le 22 nov. elle ne bougeait qu'une fois TOUT lu (0 sur 50, puis 50 d'un coup ; banc lot-preparation-reprise).
-    const lues = await avecRafaleEtiquettes(async () => { const L = []; for (const l of lignes) { const o = await lireOctetsLigne(l); L.push(o); dire({ type: 'lu', cle: String(l.cle), ok: !!o.buf, raison: o.raison || '' }); if (pas) pas(L.length); } return L; });
-    for (const [i, l] of lignes.entries()) {
-      const o = lues[i];
-      if (!o.buf) { raisons[l.cle] = o.raison; continue; }
-      items.push({ numero: l.num || '', title: l.titre || '', pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
+    // (9 déc., lot v4-bordereaux — « tamponner chaque bordereau dès que SON PDF arrive ») Les lectures restent UNE à la fois,
+    // dans l'ordre, mais la composition n'attend plus la dernière : chaque item est une promesse que `composerBordereaux`
+    // attend à son tour — le PDF lu est tamponné pendant que le suivant se lit (l'attente animée suit ce rythme réel).
+    let lus = 0, prec = Promise.resolve();
+    const flux = lignes.map((l) => {
+      const p = prec.then(async () => {
+        const o = await lireOctetsLigne(l);
+        lus++; dire({ type: 'lu', cle: String(l.cle), ok: !!o.buf, raison: o.raison || '' }); if (pas) pas(lus);
+        if (!o.buf) { raisons[l.cle] = o.raison; return null; }
+        return { numero: l.num || '', title: l.titre || '', pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null };
+      });
+      prec = p.catch(() => null);
+      return p;
+    });
+    let r = null;
+    try {
+      r = await avecRafaleEtiquettes(() => composerBordereaux(flux, (w, h) => posForFormat(w, h, false), { imprimante: format, apercu, etape: (e) => dire({ type: 'pose', ...e }) }));
+    } catch (e) {
+      // Aucun PDF lu : le lot est vide (dit par ligne), pas une panne de composition.
+      const tous = await Promise.all(flux.map((p) => p.catch(() => null)));
+      if (!tous.some(Boolean) && !estTamponAnnule(e)) return { vide: true, raisons, lignes };
+      throw e;
     }
-    if (!items.length) return { vide: true, raisons, lignes };
-    const r = await composerBordereaux(items, (w, h) => posForFormat(w, h, false), { imprimante: format, apercu, etape: (e) => dire({ type: 'pose', ...e }) });
+    const items = await Promise.all(flux);
     (r.rates || []).forEach((i) => { raisons[items[i].cle] = items[i].retour ? 'retourIllisible' : 'illisible'; });
     const reussies = (r.reussis || []).map((i) => items[i].cle);
     const url = URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' }));
-    return { ...r, url, items: items.map((it) => ({ ...it, pdfBuf: null, invBytes: null })), raisons, lignes, reussies, owner: AUTH.user?.id || null };
+    return { ...r, url, items: items.filter(Boolean).map((it) => ({ ...it, pdfBuf: null, invBytes: null })), raisons, lignes, reussies, owner: AUTH.user?.id || null };
   };
   // La signature compte AUSSI ce qui change le PDF hors des lignes : les places de tampon gardées (« Toujours ici ») et le
   // réglage d'impression (papier thermique, contenu du tampon) — un PDF préparé avant un de ces changements n'est plus le bon.
@@ -21622,6 +21638,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return;
     }
     attendrePuisOuvrir(sig, choisies, numeros, () => composerLot(choisies, format, tampons, { places, pas: (f) => setImprBusy({ fait: f, total: choisies.length }) }));
+  };
+  // (9 déc., lot v4-bordereaux) « Enregistrer » à côté du bouton blanc : LE PDF que l'aperçu montre, gardé en fichier — par
+  // les MÊMES portes qu'« Imprimer » (compte et bordereaux inchangés, version des N° relue, N° à vérifier DEMANDÉS, §5).
+  const enregistrerApercu = async () => {
+    const a = apercuRef.current; if (!a || imprBusy) return;
+    const { choisies, format, tampons, places } = a;
+    const sig = a.sig || sigAvecPlaces(sigImpr(choisies, format, tampons), places);
+    const pret = pretPour(sig); if (!pret || !pret.bytes) return;
+    const maintenant = new Map(lignesLotImpression().map((l) => [l.cle, sigLigneLot(l)]));
+    if ((a.proprio !== undefined && (AUTH.user?.id || null) !== a.proprio) || choisies.some((l) => maintenant.get(l.cle) !== sigLigneLot(l))) { toast(tr('impr.change')); return; }
+    const numeros = choisies.flatMap(numerosDeLigne);
+    try {
+      if (numeros.some(Boolean) && !(await assurerVersionNumerotation())) { toast(NUMEROS_PERIMES_IMPRESSION); return; }
+      if (!(await confirmerNumerosAVerifier(numeros))) return;
+    } catch (_) { return; }
+    telechargerFichier(pret.bytes, pret.filename || 'bordereaux.pdf', 'application/pdf');
   };
   // Un tampon posé sur une vignette : pour CE bordereau (cette fois) et, « tous de ce type » coché, gardé pour la forme.
   const poserApercu = (cle, quoi, b, pose, facteur = 1) => {
@@ -31027,7 +31059,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             </div> : null}
             {choixPapier ? <ChoixPapier Feuille={SheetShell} valeur={formatRetenu(load('vrm_imprimante', null)) ? formatLot : null} puisImprimer={!!choixPapier.puis} onChoisir={choisirPapier} onFermer={() => { const c = choixPapier; setChoixPapier(null); if (c && c.apercu) setApercuImpr(c.apercu); }}/> : null}
             {apercuImpr ? <ApercuAvantImpression onMonte={libererBoutonsImprime} Feuille={SheetShell} Bouton={Bouton} etat={apercuImpr} entree={prepsRef.current.get(apercuImpr.sig) || null} dessiner={dessinerPdf} occupe={!!imprBusy} progression={progresRef.current.get(apercuImpr.sig) || null}
-              onPoser={poserApercu} onOrigine={origineApercu} onTous={(v) => setApercuImpr((x) => (x ? { ...x, tous: v } : x))} onImprimer={imprimerApercu} onFermer={() => setApercuImpr(null)}
+              onPoser={poserApercu} onOrigine={origineApercu} onTous={(v) => setApercuImpr((x) => (x ? { ...x, tous: v } : x))} onImprimer={imprimerApercu} onEnregistrer={enregistrerApercu} onFermer={() => setApercuImpr(null)}
               onPapier={() => { const a = apercuRef.current; if (!a || imprBusy) return; setApercuImpr(null); setChoixPapier({ puis: null, apercu: a }); }}/> : null}
             {imprEtat ? <FeuilleImpression Feuille={SheetShell} Bouton={Bouton} etat={imprEtat} dessiner={dessinerPdf} occupe={!!imprBusy}
               pretManque={!!(imprEtat.manque && imprEtat.manque.size && pretPour(sigManque(imprEtat, imprEtat.manque)))}
