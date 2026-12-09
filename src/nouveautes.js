@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (9 déc., lot thermique-imprimante — Julien : « fais bien les bordereaux pour les imprimantes thermiques, regarde comment font les autres »)
+  { id: 'thermique-imprimante', date: '2026-12-09', titre: 'Imprimante thermique : réglée une fois, page test', phrase: 'Papier, échelle, marges ; 203 ou 300 dpi ; images vers l’app.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., ext. 5.584 — Julien : « colis Colissimo déposé, encore marqué à déposer ») n° relu dans l'e-mail de SON bordereau.
   { id: 'colis-depose-colissimo', date: '2026-12-09', titre: 'Colissimo déposé : la vente part seule', phrase: 'Le n° de suivi de son bordereau relie l’e-mail La Poste.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.583 messageriepage / ecranfin / seriefiable / commandesfrais) Julien : « l'écran qui bloque doit partir », « comme Vintex ».

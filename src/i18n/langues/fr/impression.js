@@ -7,7 +7,7 @@ export default {
   "impr.rien": "Aucun bordereau prêt à imprimer pour l’instant.",
   "impr.rienDeNeuf": "Rien de neuf à imprimer : choisis ceux à réimprimer.",
   "impr.format.normale": "Classique · A4",
-  "impr.format.thermique": "Thermique · 10×15",
+  "impr.format.thermique": "Thermique · {papier}",
   "impr.format.planche4": "4 par page A4",
   "impr.formatAria": "Papier : {format}. Changer",
   "impr.choisir": "Choisir",

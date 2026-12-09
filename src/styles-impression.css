@@ -63,3 +63,19 @@
 :root[data-theme="dark"] .vrm-impr-touche, :root[data-theme="dark"] .vrm-impr-papier, :root[data-theme="dark"] .vrm-impr-vignette { background: var(--d-case, #2C2C2E); border-color: rgba(255,255,255,.10); box-shadow: inset 0 .5px 0 rgba(255,255,255,.09), 0 1px 2px rgba(0,0,0,.5); }
 :root[data-theme="dark"] .vrm-impr-touche:active, :root[data-theme="dark"] .vrm-impr-touche[aria-checked="true"], :root[data-theme="dark"] .vrm-impr-papier[aria-checked="true"], :root[data-theme="dark"] .vrm-impr-vignette[aria-pressed="true"] { background: #111113; box-shadow: inset 0 1px 3px rgba(0,0,0,.8); }
 :root[data-theme="dark"] .vrm-impr-feuille .vrm-fs-corps > .vrm-impr-pied { box-shadow: 0 -8px 16px -12px rgba(0,0,0,.9); }
+
+/* (9 déc., lot thermique-imprimante) « Régler ton imprimante, une fois », la page test, les images vers l'app —
+   src/impression/ReglerImprimante.jsx. Les touches et liens d'au-dessus ; aucune couleur neuve. */
+.vrm-thimp-carte { margin-top: 14px; padding: 12px 14px; border-radius: 16px; border: .5px solid var(--d-trait, rgba(0,0,0,.10)); background: var(--d-carte, #fff); }
+.vrm-thimp-tete { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.vrm-thimp-titre { font-size: var(--d-t-15, 15px); font-weight: 600; color: var(--d-encre, var(--vrm-ink, #1D1D1F)); }
+.vrm-thimp-phrase { margin-top: 2px; font-size: var(--d-t-13, 13px); line-height: 1.4; color: var(--d-gris, var(--vrm-muted, #6E6E73)); }
+.vrm-thimp-liste { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.vrm-thimp-etape { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.vrm-thimp-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px;
+  background: var(--d-creux, var(--d-remplir, rgba(120,120,128,.12))); color: var(--d-encre, var(--vrm-ink, #1D1D1F)); }
+.vrm-thimp-etape-titre { font-size: var(--d-t-15, 15px); font-weight: 600; line-height: 1.35; color: var(--d-encre, var(--vrm-ink, #1D1D1F)); padding-top: 4px; overflow-wrap: anywhere; }
+.vrm-thimp-test, .vrm-thimp-app { margin-top: 12px; display: grid; gap: 6px; justify-items: start; }
+.vrm-thimp-question { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: var(--d-t-15, 15px); font-weight: 600; color: var(--d-encre, var(--vrm-ink, #1D1D1F)); }
+.vrm-thimp-touche { min-height: 44px; min-width: 64px; }
+:root[data-theme="dark"] .vrm-thimp-carte { background: var(--d-case, #2C2C2E); border-color: rgba(255,255,255,.10); }

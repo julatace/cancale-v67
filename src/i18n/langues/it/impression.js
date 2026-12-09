@@ -7,7 +7,7 @@ export default {
   "impr.rien": "Nessuna etichetta pronta da stampare per ora.",
   "impr.rienDeNeuf": "Niente di nuovo da stampare: scegli quali ristampare.",
   "impr.format.normale": "Classica · A4",
-  "impr.format.thermique": "Termica · 10×15",
+  "impr.format.thermique": "Termica · {papier}",
   "impr.format.planche4": "4 per pagina A4",
   "impr.formatAria": "Carta: {format}. Cambia",
   "impr.choisir": "Scegli",

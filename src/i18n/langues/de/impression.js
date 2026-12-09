@@ -7,7 +7,7 @@ export default {
   "impr.rien": "Noch kein Etikett druckbereit.",
   "impr.rienDeNeuf": "Nichts Neues zu drucken: wähle, was neu soll.",
   "impr.format.normale": "Normal · A4",
-  "impr.format.thermique": "Thermo · 10×15",
+  "impr.format.thermique": "Thermo · {papier}",
   "impr.format.planche4": "4 pro A4-Seite",
   "impr.formatAria": "Papier: {format}. Ändern",
   "impr.choisir": "Auswählen",
