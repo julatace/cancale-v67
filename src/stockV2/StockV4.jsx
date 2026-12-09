@@ -200,7 +200,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
         {s.q.trim() && L.length ? (
           <ListeGroupee attrs={{ 'data-v4st-res': String(L.length) }}>
             {L.map((f) => { const k = s.cleDe(f); const ou = s.ouEst(f); const adr = ou && ou.meuble ? libelleCase(lettres.get(String(ou.meuble.id)), ou.i) : '';
-              return <CartePaire key={k} s={s} a={{ cle: k }} sous={tr('v4st.num', { num: String(f.numero) }) + ' · ' + (adr ? tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { c: adr }) : tr('v4st.aRanger'))}
+              return <CartePaire key={k} s={s} a={{ cle: k }} sous={tr('v4st.num', { num: String(f.numero) }) + ' · ' + (adr ? tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { m: String(ou.meuble.name || ''), n: nombre(ou.i + 1) }) : tr('v4st.aRanger'))}
                 plaque={adr} onClick={() => montrerPaire(f)} attrs={{ 'data-v4st-res-paire': k, 'data-v4st-res-case': adr || 'aranger' }}/>; })}
           </ListeGroupee>) : null}
         {s.q.trim() && !L.length ? <Lab attrs={{ 'data-v4st-rien': '' }}>{tr('v4st.rien')}</Lab> : null}
@@ -243,7 +243,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
         {arts.length ? (
           <ListeGroupee attrs={{ 'data-v4st-carte': lib }}>
             {arts.map((a) => <CartePaire key={a.cle} s={s} a={a} plaque={lib}
-              sous={tr(portant ? 'v4st.crochetX' : 'v4st.caseX', { c: lib })} onClick={() => ouvrirFiche(a.cle, m.id, choisie)}
+              sous={tr(portant ? 'v4st.crochetX' : 'v4st.caseX', { m: String(m.name || ''), n: nombre(choisie + 1) })} onClick={() => ouvrirFiche(a.cle, m.id, choisie)}
               attrs={{ 'data-v4st-article': a.cle }}/>)}
           </ListeGroupee>) : null}
       </section>

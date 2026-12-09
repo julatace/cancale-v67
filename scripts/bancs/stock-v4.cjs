@@ -35,7 +35,11 @@ const BASE_NUMEROS = Object.fromEntries(NUMS.map((n) => [String(9000 + Number(n)
 const SLOTS = {}; let k = 1;
 const poser = (m, libres, total) => { for (let i = 0; i < total; i++) if (!libres.includes(i)) SLOTS[String(k++)] = { m, i }; };
 poser('mA', [3, 10], 12); poser('mB', [7], 12); poser('mP', [2], 7);
-const RANGES = Object.keys(SLOTS); // 1..27
+// (9 déc.) Le N° 26 (pendu en P6) est un ancien N° d'ARCHIVE « B7 » : la case B7 (Étagère B) porte le N° 17. Taper « B7 » désigne le N°
+// (cleNum), jamais la case du même nom.
+const ARCH = 'B7'; SLOTS[ARCH] = SLOTS['26']; delete SLOTS['26']; NUMS[25] = ARCH; BASE_NUMEROS['9026'].numero = ARCH;
+const idDe = (n) => (n === ARCH ? 9026 : 9000 + Number(n));
+const RANGES = Object.keys(SLOTS); // 1..27 (26 = B7)
 const EN_LIGNE = [...RANGES, '31', '32', '33'];
 const MAIN = {
   vinted_annonce_numeros: Object.fromEntries(Object.entries(BASE_NUMEROS).filter(([, v]) => EN_LIGNE.includes(v.numero))),
@@ -48,7 +52,7 @@ const MAIN = {
   vrm_je_vends: { choix: 'sneakers' },
   vrm_numerotation: { archive: 'B', version: 2, coupure: '2026-10-09T00:00:00Z' },
 };
-const enLigne = EN_LIGNE.map((n) => ({ id: 9000 + Number(n), title: 'Nike Dunk Low 42', is_closed: false, is_hidden: false, is_draft: false, price: { amount: '60.0', currency_code: 'EUR' }, photo: null, description: '' }));
+const enLigne = EN_LIGNE.map((n) => ({ id: idDe(n), title: 'Nike Dunk Low 42', is_closed: false, is_hidden: false, is_draft: false, price: { amount: '60.0', currency_code: 'EUR' }, photo: null, description: '' }));
 const ROWS = [
   { id: 'main', data: MAIN },
   { id: 'harvest_111_listings', data: { capturedAt: iso(AUJ - 3600e3), nItems: enLigne.length, payload: { items: enLigne } } },
@@ -218,6 +222,20 @@ const CLES_NUM = ['vinted_annonce_numeros', 'vinted_used_numeros', 'vrm_num_doub
       const v6b = await pg.evaluate(() => { const e = document.querySelector('[data-v4st-vue="sans-case"]'); const bt = e && e.querySelector('[data-v4st-ranger-paire]'); return e && { k: e.getAttribute('data-v4st-paire'), bouton: bt ? bt.getAttribute('data-v4st-ranger-paire') : null, actif: bt ? !bt.disabled : false }; });
       dit(v6b && v6b.k === '33' && v6b.bouton === '33' && v6b.actif, `${T} : V6 — « 33 » (sans case) ⇒ « À ranger » et Ranger`, JSON.stringify(v6b));
       await sh('chercher-33');
+      // V7 — « B7 » tapé : le N° d'archive B7 (pendu en P6), jamais la paire rangée dans la case B7 (N° 17) ; la carte dit le meuble.
+      await pg.locator('[data-v4st-retour]').first().tap({ timeout: 5000 }).catch(() => {});
+      await pg.locator('[data-v4st-loupe]').first().tap({ timeout: 5000 }).catch(() => {});
+      await pg.waitForSelector('[data-v4st-cherche]', { timeout: 8000 }).catch(() => {});
+      await pg.fill('[data-v4st-cherche]', 'B7').catch(() => {}); await pg.press('[data-v4st-cherche]', 'Enter').catch(() => {});
+      await pg.waitForSelector('[data-v4st-ouvert]', { timeout: 8000 }).catch(() => {});
+      await pg.waitForTimeout(400);
+      const v7 = await pg.evaluate(() => { const e = document.querySelector('[data-v4st-ouvert]'); if (!e) return null; const pl = e.querySelector('.v4st-plaque'); const cs = pl ? getComputedStyle(pl) : null;
+        const carte = e.querySelector('[data-v4st-article]');
+        return { m: e.getAttribute('data-v4st-ouvert'), choisie: [...e.querySelectorAll('[data-v4st-etat="choisie"]')].map((c) => c.getAttribute('data-v4st-case')), article: [...e.querySelectorAll('[data-v4st-article]')].map((c) => c.getAttribute('data-v4st-article')),
+          sous: carte ? carte.textContent.replace(/\s+/g, ' ').trim() : '', mono: cs ? /mono|menlo/i.test(cs.fontFamily) : null, rayon: cs ? parseFloat(cs.borderTopLeftRadius) : 0, h: pl ? pl.getBoundingClientRect().height : 0 }; });
+      dit(v7 && v7.m === 'mP' && JSON.stringify(v7.choisie) === '["P6"]' && JSON.stringify(v7.article) === '["B7"]' && /Portant P · crochet 6/.test(v7.sous) && v7.mono === false && v7.rayon >= v7.h / 2 - 1,
+        `${T} : V7 — « B7 » ⇒ le N° B7 (Portant P, P6), jamais la case B7 ; la carte dit « Portant P · crochet 6 », plaque de case ronde, pas gravée`, JSON.stringify(v7));
+      await sh('chercher-b7');
       // Q
       const q = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
       dit(!r.errs.length && q.sw <= q.iw, `${T} : Q — aucune erreur, aucun défilement de côté`, JSON.stringify({ errs: r.errs.slice(0, 2), ...q }));
