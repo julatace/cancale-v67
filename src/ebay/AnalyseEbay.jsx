@@ -69,7 +69,7 @@ function Groupe({ titre, n, children, pied, attrs = {} }) {
     </section>
   );
 }
-const Squelette = ({ n = 3 }) => <div aria-busy="true" style={{ padding: '8px 0' }}>{Array.from({ length: n }, (_, i) => <div key={i} className="ebt-squelette"/>)}</div>;
+const Squelette = ({ n = 3 }) => <div aria-busy="true" style={{ padding: '8px 0' }}>{Array.from({ length: n }, (_, i) => <div key={'s' + i} className="ebt-squelette"/>)}</div>;
 // Pas su : « — » et la raison ; le geste « Reconnecte eBay » n'est montré qu'UNE fois (par AnalyseEbay).
 function PasSu({ x, onReconnecter, onReessayer, sansReco }) {
   const r = raisonDe(x);

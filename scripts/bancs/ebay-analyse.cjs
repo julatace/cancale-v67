@@ -15,6 +15,7 @@
 //   S. jeton sans le droit Analytics ⇒ UNE ligne « Reconnecte eBay pour voir ceci », jamais un écran vide ;
 //   V. 390 tactile clair et 1512 sombre : aucun défilement horizontal, cibles ≥ 44 px, au plus un plein,
 //      aucune erreur de page.
+require('./_garde-reseau.cjs');
 const path = require('path'), fs = require('fs'), http = require('http');
 const { pathToFileURL } = require('url');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
