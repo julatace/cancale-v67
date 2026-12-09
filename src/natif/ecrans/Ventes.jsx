@@ -37,7 +37,7 @@ import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, us
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../../filtrePlateforme.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { BoutonBlanc, Lab, useGlisseAction, titreTaille, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
-import '../v4-argent.css';
+import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
 
 const joint = (...x) => x.filter(Boolean).join(' · ');
@@ -542,6 +542,11 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const [feuillePlateforme, setFeuillePlateforme] = React.useState(false);
   const [feuilleGestes, setFeuilleGestes] = React.useState(false);
   const [feuilleEbay, setFeuilleEbay] = React.useState(false);   // (9 déc., v4 08) « eBay · Offres, clients »
+  // (9 déc., budget de vitesse) La vente ouverte (07) et les feuilles « ⋯ » (08) attendent LEUR feuille de styles avant de s'ouvrir :
+  // elle n'est plus chargée avec Ventes. Rien ne s'ouvre sans elle (une première image hors maquette se verrait), rien n'est perdu.
+  const [cssV4, setCssV4] = React.useState(false);
+  const besoinCssV4 = choisie != null || feuilleGestes || feuilleEbay;
+  React.useEffect(() => { if (!besoinCssV4 || cssV4) return undefined; let vivant = true; chargerCssArgentV4().then(() => { if (vivant) setCssV4(true); }); return () => { vivant = false; }; }, [besoinCssV4, cssV4]);
   const [seulSans, setSeulSans] = React.useState(false);   // (23 nov.) « N sans bordereau » filtre la liste
   const [feuilleAvant, setFeuilleAvant] = React.useState(false);
   const [cherche, setCherche] = React.useState(false);   // (8 déc., v3) au téléphone, la recherche s'ouvre par « ⋯ › Rechercher »
@@ -809,14 +814,14 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {children}
         </Page>
         {/* (9 déc., maquette v4 07) la vente ouverte : sa tête est DANS la page (rond retour, Messages, « ⋯ »), la barre de la page est cachée */}
-        <PagePoussee ouverte={!!ouverte} titre={ouverte && ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : ouverte ? tr('vn.detail') : ''} libelleRetour={tr('vn.titre')} onRetour={() => setChoisie(null)}
+        <PagePoussee ouverte={!!ouverte && cssV4} titre={ouverte && ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : ouverte ? tr('vn.detail') : ''} libelleRetour={tr('vn.titre')} onRetour={() => setChoisie(null)}
           className="n-vn-v4-poussee" attrs={{ 'data-vn-detail': ouverte ? ouverte.cle : '', 'data-vn-v4-detail': '' }}>
           {ouverte ? <DetailVenteV4 r={ouverte} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} onRetour={() => setChoisie(null)}/> : null}
         </PagePoussee>
         {/* ⚠️ (9 déc., maquette v4 08 VALIDÉE) LE « ⋯ » DE VENTES : Toutes les ventes · Retours et litiges · Bordereaux · Imprimante · eBay, puis
             Carte de remerciement · Exporter les ventes. Le reste des outils d'avant (chercher, annulées, sans bordereau, scanner, stock, relier
             en série, bordereaux faits, plateformes, Menu) suit dans un troisième groupe : rien ne disparaît. */}
-        <Feuille ouverte={feuilleGestes} onFermer={() => setFeuilleGestes(false)} titre={tr('vn.titre')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-vn-v4-feuille': '' }}>
+        <Feuille ouverte={feuilleGestes && cssV4} onFermer={() => setFeuilleGestes(false)} titre={tr('vn.titre')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-vn-v4-feuille': '' }}>
           <ListeGroupee className="n-v4a-liste n-vn-v4-plus" attrs={{ 'data-vn-v4-plus': '1' }}>
             <LigneListe fin="chevron" icone={<IconeV3 nom="colis" taille={18}/>} titre={tr('v4v.toutes')} onClick={fg(() => g.onglet && g.onglet('toutes'))} attrs={{ 'data-vn-v4-toutes': '' }}/>
             {accesVu ? <LigneListe fin="chevron" icone={<IconeV3 nom="retour" taille={18}/>} titre={tr('v4v.retours')} valeur={nAccesV3 - nAnnul > 0 ? (nAccesV3 - nAnnul).toLocaleString() : ''} onClick={() => { setFeuilleGestes(false); setFeuilleAvant(true); }}
@@ -845,7 +850,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           </ListeGroupee>
           {barre ? <div className="n-vn-v3-barre" data-vn-v3-barre="">{barre}</div> : null}
         </Feuille>
-        {g.sections ? <Feuille ouverte={feuilleEbay} onFermer={() => setFeuilleEbay(false)} titre={Logo && Logo.nom ? Logo.nom('ebay') : 'eBay'} detente="moitie">
+        {g.sections ? <Feuille ouverte={feuilleEbay && cssV4} onFermer={() => setFeuilleEbay(false)} titre={Logo && Logo.nom ? Logo.nom('ebay') : 'eBay'} detente="moitie">
           <ListeGroupee className="n-v4a-liste" attrs={{ 'data-tache-sections': 'ebay' }}>
             {g.sections.map((x) => <LigneListe key={x.cle} titre={x.libelle} fin="chevron" onClick={() => { setFeuilleEbay(false); if (x.onClick) x.onClick(); }} attrs={{ 'data-tache-section-entree': x.cle }}/>)}
           </ListeGroupee>

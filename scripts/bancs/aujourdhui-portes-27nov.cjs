@@ -133,8 +133,9 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       // 2. Toucher la porte ouvre la saisie (l'écran change, ou la saisie s'ouvre).
       if (th === 'clair') {
         // (8 déc.) Avant et après se lisent sous la MÊME forme (avant, « après » portait un champ de plus : le contrôle ne pouvait pas échouer).
-        const lireEtat = () => pg.evaluate(() => location.search + '|' + (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran') + '|' + !!document.querySelector('[data-cout-serie], [data-saisie-serie], [data-prix-achat-serie], .vrm-cout-serie'));
+        const lireEtat = () => pg.evaluate(() => location.search + '|' + (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran') + '|' + !!document.querySelector('[data-cout-serie], [data-saisie-serie], [data-prix-achat-serie], .vrm-cout-serie, [data-fillbuy-feuille]'));
         if (v4tel) { await pg.locator('nav[data-n-onglets] [data-nav-entree="compta"]').first().click().catch(() => {}); await pg.waitForSelector('[data-v2-prix-manquants]', { timeout: 15000 }).catch(() => {}); }
+        // (9 déc., v4) Au téléphone l'onglet ne s'écrit pas dans l'adresse : la saisie se juge sur SA feuille (`data-fillbuy-feuille`), la vraie.
         const avant = await lireEtat();
         const p = pg.locator(W < 760 ? '[data-v2-prix-manquants][data-v2-porte="prix"]' : '[data-pil-prix-manquants] [data-heros-porte]').first();
         if (await p.count()) { await p.click().catch(() => {}); await pg.waitForTimeout(2500); }
