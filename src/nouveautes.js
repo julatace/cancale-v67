@@ -34,6 +34,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-analyse', date: '2026-12-09', titre: 'eBay : pourquoi ça ne vend pas', phrase: 'Un geste par annonce, ton niveau vendeur, caractéristiques complétées.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., espace-ebay) L'onglet eBay : le tableau du jour, puis annonces, offres, commandes, argent, acheteurs, retours, automatismes.
   { id: 'espace-ebay', date: '2026-12-09', titre: 'Un onglet eBay : tout eBay ensemble', phrase: 'Commandes, offres, argent, acheteurs et retours au même endroit.', tab: 'ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., photo-preuve) « Photo du colis » : 1 ou 2 photos datées, rangées avec la vente, pour un litige.
+  { id: 'photo-preuve-colis', date: '2026-12-09', titre: 'Photo du colis, preuve en cas de litige', phrase: 'La paire dans son carton, datée, rangée avec sa vente.', titreArt: 'Photo du colis, preuve en cas de litige', phraseArt: 'L’article dans son carton, daté, rangé avec sa vente.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'filigrane-v2', date: '2026-12-09', titre: 'Tes photos reconnues même recadrées ou tournées', phrase: 'La marque invisible tient aussi sur eBay, carré, miroir, recompression.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (9 déc., atelier-vente) Le « + » : photos comme Vinted, appareil natif, tri en paquets, marquage, « Annonce reconnue ».
   { id: 'atelier-vente', date: '2026-12-09', titre: 'Nouvel atelier : photos, marque, galerie', phrase: 'Cent photos triées en articles ; VRM reconnaît l’annonce postée.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., ext. 5.586 avatarsites) Julien : « la photo de profil de chaque compte partout ».
