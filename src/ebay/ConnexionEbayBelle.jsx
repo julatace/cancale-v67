@@ -77,11 +77,11 @@ export function AccueilEbay({ busy = false, onConnecter, passu = false }) {
       </div>
       <Lab>{tr('ecx.pourra')}</Lab>
       <ul className="ecx-liste" data-ecx-pourra={pourra.length}>
-        {pourra.map(([ic, k], i) => <RangeePromesse key={k} icone={ic} texte={tr(k)} i={i} attrs={{ 'data-ecx-pourra-ligne': k.split('.').pop() }}/>)}
+        {pourra.map(([ic, cle], i) => <RangeePromesse key={cle} icone={ic} texte={tr(cle)} i={i} attrs={{ 'data-ecx-pourra-ligne': cle.split('.').pop() }}/>)}
       </ul>
       <Lab>{tr('ecx.jamais')}</Lab>
       <ul className="ecx-liste" data-ecx-jamais={jamais.length}>
-        {jamais.map(([ic, k], i) => <RangeePromesse key={k} icone={ic} texte={tr(k)} barre i={i + pourra.length} attrs={{ 'data-ecx-jamais-ligne': k.split('.').pop() }}/>)}
+        {jamais.map(([ic, cle], i) => <RangeePromesse key={cle} icone={ic} texte={tr(cle)} barre i={i + pourra.length} attrs={{ 'data-ecx-jamais-ligne': cle.split('.').pop() }}/>)}
       </ul>
       <Pourquoi attrs={{ 'data-ecx-pourquoi': 'accueil' }}>
         <p>{tr('ecx.pourquoi.mdp')}</p><p>{tr('ecx.pourquoi.jamais')}</p><p>{tr('ecx.pourquoi.plusieurs')}</p>
@@ -310,7 +310,7 @@ export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, synci
     corps = (
       <>
         <div className="ecx-rep" data-ecx-politiques={p === undefined ? 'lecture' : p ? 'lu' : 'passu'}>
-          {['paiement', 'retour', 'expedition'].map((k) => <div className="ecx-r" key={k} data-ecx-pol={k}><span>{tr('ecx.politiques.' + k)}</span><b className="ecx-r-long">{val(k)}</b></div>)}
+          {['paiement', 'retour', 'expedition'].map((pol) => <div className="ecx-r" key={pol} data-ecx-pol={pol}><span>{tr('ecx.politiques.' + pol)}</span><b className="ecx-r-long">{val(pol)}</b></div>)}
         </div>
         {p && p.activees === false ? <p className="ecx-note" data-ecx-pol-inactives="">{tr('ecx.politiques.inactives')}</p> : null}
       </>
@@ -331,12 +331,12 @@ export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, synci
   } else {
     const faites = ETAPES.filter((k) => k !== 'fini');
     corps = (
-      <ul className="ecx-recap" data-ecx-recap={faites.map((k) => d.etapes[k] || '').join(',')}>
-        {faites.map((k) => (
-          <li key={k} className={cx('ecx-recap-l', d.etapes[k] === 'fait' && 'is-fait')}>
-            <span className="ecx-recap-ic" aria-hidden="true">{d.etapes[k] === 'fait' ? <Ic nom="coche" taille={16}/> : null}</span>
-            <span>{tr('ecx.etape.' + k + '.titre')}</span>
-            <b>{tr(d.etapes[k] === 'fait' ? 'ecx.recap.fait' : 'ecx.recap.passe')}</b>
+      <ul className="ecx-recap" data-ecx-recap={faites.map((etape) => d.etapes[etape] || '').join(',')}>
+        {faites.map((etape) => (
+          <li key={etape} className={cx('ecx-recap-l', d.etapes[etape] === 'fait' && 'is-fait')}>
+            <span className="ecx-recap-ic" aria-hidden="true">{d.etapes[etape] === 'fait' ? <Ic nom="coche" taille={16}/> : null}</span>
+            <span>{tr('ecx.etape.' + etape + '.titre')}</span>
+            <b>{tr(d.etapes[etape] === 'fait' ? 'ecx.recap.fait' : 'ecx.recap.passe')}</b>
           </li>
         ))}
       </ul>
@@ -348,7 +348,7 @@ export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, synci
     <Feuille ouverte onFermer={onFermer} titre="" attrs={{ 'data-ecx-feuille': 'guide', 'data-ecx-etape': etape, 'aria-label': tr('ecx.guide.titre') }}>
       <div className="ecx-guide">
         <div className="ecx-progres" role="progressbar" aria-valuemin={1} aria-valuemax={ETAPES.length} aria-valuenow={i + 1} aria-label={tr('ecx.guide.etape', { n: i + 1, total: ETAPES.length })}>
-          {ETAPES.map((k, j) => <i key={k} className={cx(j < i && 'is-passe', j === i && 'is-ici')}/>)}
+          {ETAPES.map((etp, j) => <i key={etp} className={cx(j < i && 'is-passe', j === i && 'is-ici')}/>)}
         </div>
         <div key={etape} className={cx('ecx-pas', sens < 0 && 'is-retour')} data-ecx-pas={etape}>
           <span className={cx('ecx-pas-ic', etape === 'fini' && 'is-fini')} aria-hidden="true">
