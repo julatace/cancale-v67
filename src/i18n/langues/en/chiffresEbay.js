@@ -53,6 +53,7 @@ export default {
     "one": "{n} sale set aside (amount not sure), left out of the total",
     "other": "{n} sales set aside (amount not sure), left out of the total"
   },
+  "ebc.releve.sansMois": {"one": "{n} eBay sale in no month (date unknown), left out of the total", "other": "{n} eBay sales in no month (date unknown), left out of the total"},
   "ebc.releve.commande": "Order {id}",
   "ebc.datee.versement": "paid out",
   "ebc.datee.commande": "dated by order",

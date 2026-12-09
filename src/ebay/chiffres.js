@@ -151,11 +151,13 @@ export function releveMoisEbay({ decl, ym, finances = null, publie = undefined, 
   const aPart = (decl.ecartees || []).filter((x) => x && x.plateforme === 'eBay' && x.ts != null && mDe && mDe(x.ts) === ym)
     .map((x) => ({ id: x.id, orderId: String(x.id || '').replace(/^ebay:/, ''), raison: str(x.raison), titre: str(x.titre) }));
   const aDater = (decl.aDater || []).filter((x) => x && x.plateforme === 'eBay').length;
+  // Écartées SANS date (remboursement partiel : la règle ne garde pas la date) : leur mois n'est pas su — dites à part.
+  const aPartSansMois = (decl.ecartees || []).filter((x) => x && x.plateforme === 'eBay' && x.ts == null).length;
   const pub = publie === undefined ? undefined : publie;
   const accord = pub == null ? null : (pub.c === cRecu && pub.n === lignes.length);
   return {
     ym, lignes, n: lignes.length, cRecu, cFrais, nFrais, cPub, nPub,
-    pubComplete: nPub === lignes.length, partiel: aPart.length > 0, aPart, aDater,
+    pubComplete: nPub === lignes.length, partiel: aPart.length > 0, aPart, aDater, aPartSansMois,
     finances: finances ? 'lu' : 'pasSu', publie: pub, accord,
   };
 }

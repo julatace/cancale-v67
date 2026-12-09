@@ -53,6 +53,7 @@ export default {
     "one": "{n} vente à part (montant pas sûr), hors du total",
     "other": "{n} ventes à part (montant pas sûr), hors du total"
   },
+  "ebc.releve.sansMois": {"one": "{n} vente eBay hors de tout mois (date pas sue), hors du total", "other": "{n} ventes eBay hors de tout mois (date pas sue), hors du total"},
   "ebc.releve.commande": "Commande {id}",
   "ebc.datee.versement": "versée",
   "ebc.datee.commande": "datée à la commande",

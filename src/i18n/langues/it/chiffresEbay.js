@@ -53,6 +53,7 @@ export default {
     "one": "{n} vendita a parte (importo non sicuro), fuori dal totale",
     "other": "{n} vendite a parte (importo non sicuro), fuori dal totale"
   },
+  "ebc.releve.sansMois": {"one": "{n} vendita eBay senza mese (data non nota), fuori dal totale", "other": "{n} vendite eBay senza mese (data non nota), fuori dal totale"},
   "ebc.releve.commande": "Ordine {id}",
   "ebc.datee.versement": "versata",
   "ebc.datee.commande": "datata all’ordine",

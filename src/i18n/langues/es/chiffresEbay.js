@@ -53,6 +53,7 @@ export default {
     "one": "{n} venta aparte (importe no seguro), fuera del total",
     "other": "{n} ventas aparte (importe no seguro), fuera del total"
   },
+  "ebc.releve.sansMois": {"one": "{n} venta de eBay sin mes (fecha desconocida), fuera del total", "other": "{n} ventas de eBay sin mes (fecha desconocida), fuera del total"},
   "ebc.releve.commande": "Pedido {id}",
   "ebc.datee.versement": "pagada",
   "ebc.datee.commande": "fechada por pedido",

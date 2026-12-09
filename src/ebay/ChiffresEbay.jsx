@@ -159,6 +159,7 @@ function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
             {R.accord == null ? tr('ebc.releve.accordPasSu') : R.accord ? tr('ebc.releve.accordOk') : tr('ebc.releve.accordEcart', { argent: eurC(R.publie.c) })}
           </p>
           {R.aPart.length ? <p className="ebc-ligne" data-ebc-apart={R.aPart.length}>{tr('ebc.releve.aPart', { n: R.aPart.length })}</p> : null}
+          {R.aPartSansMois || R.aDater ? <p className="ebc-ligne" data-ebc-sans-mois={R.aPartSansMois + R.aDater}>{tr('ebc.releve.sansMois', { n: R.aPartSansMois + R.aDater })}</p> : null}
           {R.lignes.length ? <ul className="ebc-liste" role="list" data-ebc-lignes={R.lignes.length}>
             {visibles.map((l) => (
               <li key={l.id} className="ebc-rangee" data-ebc-ligne={l.orderId} data-c={l.cRecu}>

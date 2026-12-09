@@ -53,6 +53,7 @@ export default {
     "one": "{n} Verkauf beiseite (Betrag unsicher), nicht im Gesamtbetrag",
     "other": "{n} Verkäufe beiseite (Betrag unsicher), nicht im Gesamtbetrag"
   },
+  "ebc.releve.sansMois": {"one": "{n} eBay-Verkauf ohne Monat (Datum unbekannt), nicht im Gesamtbetrag", "other": "{n} eBay-Verkäufe ohne Monat (Datum unbekannt), nicht im Gesamtbetrag"},
   "ebc.releve.commande": "Bestellung {id}",
   "ebc.datee.versement": "ausgezahlt",
   "ebc.datee.commande": "nach Bestellung datiert",
