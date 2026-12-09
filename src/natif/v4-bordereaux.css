@@ -161,6 +161,8 @@
   :root:root body .n-v4-plein.vrm-bx-imprimer { margin: 0 !important; transition: background-color .26s ease, color .26s ease, transform .1s ease !important; }
   :root:root body .n-v4-plein.vrm-bx-imprimer:disabled { opacity: 1 !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-faible) !important; cursor: default !important; }
   :root:root body .n-v4-plein.vrm-bx-imprimer:active:not(:disabled) { opacity: 1 !important; transform: scale(.97) !important; }
+  /* « Réessayer » de la carte du raté : la pastille pleine de la maquette 03 (aucun contour hérité d'une règle de bouton) */
+  :root:root body .vrm-bx-manque button { border: 0 !important; box-shadow: none !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
   @media (prefers-reduced-motion: reduce) { :root:root body .n-v4-plein.vrm-bx-imprimer { transition: none !important; } :root:root body .n-v4-plein.vrm-bx-imprimer:active:not(:disabled) { transform: none !important; } }
 }
 

@@ -150,7 +150,7 @@ export default {
   "tampons.bx.annuler": "Deshacer",
   "tampons.bx.imprimerLe": "Imprimir la etiqueta",
   "tampons.bx.imprimerLes": "Imprimir las {n}",
-  "tampons.bx.glisse": "Desliza el N.º",
+  "tampons.bx.indice.glisse": "Desliza el N.º",
   "tampons.bx.plusPetit": "N.º más pequeño",
   "tampons.bx.plusGrand": "N.º más grande",
 };

@@ -223,7 +223,6 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
         <AttenteBordereaux lignes={lignesAttente} progression={progression} papier={papier} fini={!!res} echec={!!(entree && entree.etat === 'echec' && !res)} onFin={() => setAttente(false)} onReessayer={etat.reessayer || null}/>
       ) : (
         <div className="vrm-apx-corps" data-impr-apercu-vue="page" data-impr-apercu-papier={papier} data-impr-apercu-actif={actif}>
-          <Manquants liste={absents.map((a) => ({ ...a, cle: String(a.cle) }))} onReessayer={etat.reessayer || null}/>
           {entree && entree.etat === 'echec' ? <p role="alert" className="vrm-apx-note">{tr('tampons.bx.echec')}</p> : null}
           <div className="vrm-apx-scene">
             <div ref={piste} className="vrm-apx-piste vrm-tampons-apercu-liste" role="list" onScroll={surDefile}>
@@ -258,6 +257,8 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
             </div>
             <div className="vrm-bx-indice" aria-live="polite"><span><i/>{motIndice ? tr(`tampons.bx.indice.${motIndice}`) : ''}</span></div>
           </div>
+          {/* (maquette 03) la carte du raté SOUS la feuille, au-dessus du bouton blanc */}
+          <Manquants liste={absents.map((a) => ({ ...a, cle: String(a.cle) }))} onReessayer={etat.reessayer || null}/>
           {/* (5 déc., Julien : « jamais par le titre ») Sans N° prouvé : l'aperçu le DIT (le tampon écrit l'état, jamais le titre seul). */}
           {!itCourant.retour && !String(itCourant.numero || '').trim() ? (
             <div className="vrm-apx-sans-num" data-impr-apercu-sans-num={itCourant.site || ''}>

@@ -150,7 +150,7 @@ export default {
   "tampons.bx.annuler": "Rückgängig",
   "tampons.bx.imprimerLe": "Das Etikett drucken",
   "tampons.bx.imprimerLes": "Die {n} drucken",
-  "tampons.bx.glisse": "Nr. verschieben",
+  "tampons.bx.indice.glisse": "Nr. verschieben",
   "tampons.bx.plusPetit": "Nr. kleiner",
   "tampons.bx.plusGrand": "Nr. größer",
 };

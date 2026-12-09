@@ -150,7 +150,7 @@ export default {
   "tampons.bx.annuler": "Undo",
   "tampons.bx.imprimerLe": "Print the label",
   "tampons.bx.imprimerLes": "Print the {n}",
-  "tampons.bx.glisse": "Drag the No.",
+  "tampons.bx.indice.glisse": "Drag the No.",
   "tampons.bx.plusPetit": "Smaller No.",
   "tampons.bx.plusGrand": "Larger No.",
 };

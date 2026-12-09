@@ -150,7 +150,7 @@ export default {
   "tampons.bx.annuler": "Annuler",
   "tampons.bx.imprimerLe": "Imprimer le bordereau",
   "tampons.bx.imprimerLes": "Imprimer les {n}",
-  "tampons.bx.glisse": "Glisse le N°",
+  "tampons.bx.indice.glisse": "Glisse le N°",
   "tampons.bx.plusPetit": "N° plus petit",
   "tampons.bx.plusGrand": "N° plus grand",
 };

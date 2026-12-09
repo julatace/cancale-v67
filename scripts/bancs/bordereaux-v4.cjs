@@ -271,6 +271,9 @@ async function scenarioV(b, vue) {
     const e4 = await mesure(pg);
     dit(e4.bouton && !e4.bouton.eteint && e4.bouton.txt === 'Imprimer 5 bordereaux' && e4.apercu === 5, `${nom} : V4 l'aperçu des 5, « Imprimer 5 bordereaux » allumé`, JSON.stringify(e4.bouton));
     dit(e4.enregistrer === 'allume', `${nom} : V4 « Enregistrer » allumé à côté du bouton blanc`, e4.enregistrer);
+    await apercuStable(pg);
+    const brutes = await pg.evaluate(() => (document.body.innerText.match(/\btampons\.[a-z][\w.]*/g) || []).join(','));
+    dit(!brutes, `${nom} : V4 aucune clé de traduction brute à l'écran (indice compris)`, brutes);
     await shot(pg, `${vue}-apercu`);
     dit((await deborde(pg)) <= 1, `${nom} : V rien ne déborde`);
     dit(o.errs.length === 0, `${nom} : V aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));

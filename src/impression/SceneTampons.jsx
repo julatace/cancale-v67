@@ -252,7 +252,7 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
   };
   const tailler = (f) => {
     const b = ref.current.boites.n;
-    if (!p || !b || !dessins || occupe || geste.current || !(f > 0)) return;
+    if (!p || !b || !dessins || occupe || geste.current || !(f > 0)) return false;
     let M = molette.current;
     if (!M) { M = molette.current = { com: { ...b }, vis: { ...b }, t: 0 }; lever('n', b); }
     const cadre = cadrePermis(p, p.place || M.com);
@@ -263,6 +263,7 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
     peindre(n, M.com, null);
     dire(r.auMini ? 'mini' : null);
     clearTimeout(M.t); M.t = setTimeout(() => finirMolette(false), 350);
+    return true;
   };
   const taillerRef = React.useRef(tailler); taillerRef.current = tailler;
   React.useEffect(() => {
@@ -276,7 +277,10 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
     sc.addEventListener('wheel', roue, { passive: false });
     return () => sc.removeEventListener('wheel', roue);
   }, []);
-  React.useEffect(() => { if (commandeTaille && commandeTaille.f) taillerRef.current(commandeTaille.f); }, [commandeTaille && commandeTaille.k]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Un « + » touché pendant que la page se refait n'est jamais perdu : il attend la page prête (dessins, pas occupé).
+  const tailleEnAttente = React.useRef(null);
+  React.useEffect(() => { if (commandeTaille && commandeTaille.f) tailleEnAttente.current = (tailleEnAttente.current || 1) * commandeTaille.f; }, [commandeTaille && commandeTaille.k]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { const f = tailleEnAttente.current; if (f && taillerRef.current(f)) tailleEnAttente.current = null; });
   React.useEffect(() => () => { const G = geste.current; if (G && G.raf) cancelAnimationFrame(G.raf); if (anim.current) cancelAnimationFrame(anim.current.raf); if (molette.current) clearTimeout(molette.current.t); }, []);
   const boite = (quoi) => {
     const b = boites[quoi]; if (!b) return null;

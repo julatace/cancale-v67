@@ -150,7 +150,7 @@ export default {
   "tampons.bx.annuler": "Annulla",
   "tampons.bx.imprimerLe": "Stampa l’etichetta",
   "tampons.bx.imprimerLes": "Stampa le {n}",
-  "tampons.bx.glisse": "Trascina il N°",
+  "tampons.bx.indice.glisse": "Trascina il N°",
   "tampons.bx.plusPetit": "N° più piccolo",
   "tampons.bx.plusGrand": "N° più grande",
 };
