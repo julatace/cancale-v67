@@ -273,10 +273,13 @@ const ECRANS = [
           const sc = document.querySelector('[data-n-tete-scanner]');
           const pr = p && p.getBoundingClientRect(), sr = sc && sc.getBoundingClientRect();
           const voisin = !!(pr && sr && Math.abs((pr.top + pr.bottom) / 2 - (sr.top + sr.bottom) / 2) <= 4 && Math.abs(pr.left - sr.right) <= 24 && pr.bottom <= innerHeight / 3);
-          return { disque: !!document.querySelector('[data-sb-disque], .sb-disque'), nPlus: tous.length, voisin, plus: p ? { courant: p.getAttribute('aria-current'), w: Math.round(pr.width), h: Math.round(pr.height) } : null, largeurs: t }; });
+          return { v4: !!document.querySelector('[data-v4-rond]'), disque: !!document.querySelector('[data-sb-disque], .sb-disque'), nPlus: tous.length, voisin, plus: p ? { courant: p.getAttribute('aria-current'), w: Math.round(pr.width), h: Math.round(pr.height) } : null, largeurs: t }; });
         // « Aujourd'hui » garde sa part ×1,25 (son libellé, studio.css) ; les quatre autres sont égaux, sans trou.
         const [l0, ...lr] = sansDisque.largeurs;
-        dit(!sansDisque.disque && sansDisque.plus && sansDisque.plus.courant == null && sansDisque.plus.w >= 44 && sansDisque.plus.h >= 44 && sansDisque.voisin && sansDisque.largeurs.length === 5 && Math.max(...lr) - Math.min(...lr) <= 2 && l0 <= Math.round(lr[0] * 1.3) + 1, `A10 ${qui} : un seul « + » (en haut à côté du Scan, ≥ 44, jamais actif), cinq onglets sans trou (${sansDisque.largeurs.join(' · ')})`, JSON.stringify(sansDisque));
+        // (9 déc., maquettes v4) Sur un onglet v4, la tête n'a que ses deux ronds : le « + » est en tête du Menu (audit-rafale-plus P1) ;
+        // alors AUCUN « + » visible (ni en bas ni en haut), et les cinq onglets égaux restent exigés.
+        const plusJuste = sansDisque.v4 ? sansDisque.nPlus === 0 : (sansDisque.plus && sansDisque.plus.courant == null && sansDisque.plus.w >= 44 && sansDisque.plus.h >= 44 && sansDisque.voisin);
+        dit(!sansDisque.disque && plusJuste && sansDisque.largeurs.length === 5 && Math.max(...lr) - Math.min(...lr) <= 2 && l0 <= Math.round(lr[0] * 1.3) + 1, `A10 ${qui} : un seul « + » (en haut à côté du Scan, ≥ 44, jamais actif), cinq onglets sans trou (${sansDisque.largeurs.join(' · ')})`, JSON.stringify(sansDisque));
         // A4 · l'onglet allumé = l'écran, pour chaque écran (au toucher de la barre).
         const vus = [];
         for (const id of ['paires', 'achats', 'ventes', 'compta', 'journee']) {

@@ -59,6 +59,8 @@ const srv = http.createServer((q, r) => {
 const vignette = (graine) => {
   let h = 0; for (const c of String(graine)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const t = h % 360;
+  // (9 déc., v4) VIGNETTES_V4=1 : les photos inventées de la maquette v4 (fond graphite, la chaussure claire) — données inventées seulement.
+  if (process.env.VIGNETTES_V4 === '1') return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="hsl(${t},14%,15%)"/><path d="M70 250 C90 200 140 190 170 170 L210 150 C230 175 260 185 300 190 C330 195 345 215 340 245 L340 262 L70 262 Z" fill="hsl(${t},30%,${58 + (h % 14)}%)"/></svg>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="hsl(${t},28%,88%)"/><path d="M70 250 C90 200 140 190 170 170 L210 150 C230 175 260 185 300 190 C330 195 345 215 340 245 L340 262 L70 262 Z" fill="hsl(${t},35%,${35 + (h % 30)}%)"/></svg>`;
 };
 // (19 nov., fiche directe) `PHOTOS_BANC=<dossier>` : de VRAIES photos de chaussures (libres, jamais celles d'un vendeur,
@@ -101,9 +103,10 @@ async function rest(route, b) {
   const r = servir(lignes, decodeURIComponent(metaVersData(req.url())), req.headers());
   return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': r.range || '0-0/0' }, body: JSON.stringify(r.body) });
 }
-async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null, dsf = 1, video = '', ls = null }) {
+// (8 déc., onglets-v3) `contexte` : des options de contexte EN PLUS (l'appareil « iPhone 13 » de Playwright sous WebKit : UA, échelle 3).
+async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null, dsf = 1, video = '', ls = null, contexte = null }) {
   const tel = W < 600;
-  const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: dsf } : { viewport: { width: 1512, height: 950 }, deviceScaleFactor: dsf }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', ...(video ? { recordVideo: { dir: video, size: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 } } } : {}) });
+  const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: dsf } : { viewport: { width: 1512, height: 950 }, deviceScaleFactor: dsf }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', ...(video ? { recordVideo: { dir: video, size: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 } } } : {}) , ...(contexte || {}) });
   const pg = await ctx.newPage();
   const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 200)));
@@ -141,13 +144,15 @@ async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null,
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, externe);
   await pg.route('**/api/**', (r) => {
     const u = r.request().url();
+    // (8 déc., onglets-v3) `BANC_URL` (un serveur de développement) : ses modules (/src/api/…, /node_modules/…/api/…) passent
+    if (process.env.BANC_URL && (!/^https?:\/\/[^/]+\/api\//.test(u) || /\.m?js(\?|$)/.test(u))) return r.fallback();
     if (/mode=confidentialite/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid: UID }) });
     if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proprietaire: true, acces: true }) });
     if (api) { const x = api(u, r.request()); if (x) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) }); }
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
   await pg.route('**/rest/v1/**', (r) => rest(r, b));
-  await pg.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(`${process.env.BANC_URL || `http://localhost:${PORT}`}${url}`, { waitUntil: 'domcontentloaded' });
   return { ctx, pg, erreurs, tel };
 }
 const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 25000 }).catch(() => {}); await pg.waitForTimeout(2800); };
