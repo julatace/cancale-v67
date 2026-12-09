@@ -131,8 +131,15 @@ const ls = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.
       const { ctx, pg, errs } = await contexte(b, vp, sombre, { ia: true, ua: ORDI });
       try {
         dit((await ouvrir(pg)) === 1, `S0 ${T} « Préparer » ouvre la feuille, 3 photos lues`);
-        const s1 = await attendre(pg, () => { const F = document.querySelector('[data-preparer]'); const d = F && F.querySelector('textarea[data-prep-champ="description"]'); return d && d.value ? { desc: d.value, modele: F.querySelector('[data-prep-modele]').getAttribute('data-prep-modele'), etat: F.querySelector('[data-prep-manque]').textContent } : null; }, 8000);
-        dit(s1 && s1.modele === 'mv' && s1.desc === 'Adidas Gazelle, taille 42, Très bon état. Défauts : {défauts}. Envoi soigné.' && /\{défauts\}/.test(s1.etat), `S1 ${T} description vide ⇒ le modèle par défaut de Vinted, rempli ; {défauts} reste écrit et nommé`, s1);
+        const s1 = await attendre(pg, () => { const F = document.querySelector('[data-preparer]'); const d = F && F.querySelector('textarea[data-prep-champ="description"]'); return d && d.value ? { desc: d.value, modele: F.querySelector('[data-prep-modele]').getAttribute('data-prep-modele'), etat: F.querySelector('[data-prep-manque]').textContent, manque: F.querySelector('[data-prep-manque]').getAttribute('data-prep-manque') } : null; }, 8000);
+        dit(s1 && s1.modele === 'mv' && s1.desc === 'Adidas Gazelle, taille 42, Très bon état. Défauts : {defauts}. Envoi soigné.' && /\{defauts\}/.test(s1.etat) && /description/.test(s1.manque), `S1 ${T} description vide ⇒ le modèle par défaut de Vinted, rempli ; {défauts} reste écrit, nommé, et bloque le dépôt`, s1);
+        if (tel) {
+          // 390 tactile = un téléphone (appareil mobile) : la règle de Julien, aucune mention d'IA, aucune session.
+          await pg.waitForTimeout(1200);
+          const t0 = await pg.evaluate(() => ({ bloc: !!document.querySelector('[data-fp-etat]'), appels: window.__iaAppels }));
+          dit(!t0.bloc && t0.appels.create === 0, `P4 ${T} téléphone : aucune mention d’IA, aucune session`, t0);
+          await pg.screenshot({ path: nomF('1-modele') });
+        } else {
         const bloc = await attendre(pg, () => (document.querySelector('[data-fp-etat="pret"]') ? 1 : null), 8000);
         dit(bloc === 1, `P1 ${T} « Depuis une photo » : l'IA du navigateur est là (entrée image demandée à l'API)`);
         await pg.evaluate(() => { const x = document.querySelector('[data-fp-etat]'); if (x) x.scrollIntoView({ block: 'start' }); });
@@ -148,6 +155,7 @@ const ls = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.
         const p2 = await pg.evaluate(() => ({ titre: document.querySelector('[data-preparer] [data-prep-champ="titre"]').value, statut: [...document.querySelectorAll('[data-fp-champ]')].map((x) => x.getAttribute('data-fp-champ') + ':' + x.getAttribute('data-fp-statut')).join(' ') }));
         dit(p2.titre === 'Adidas Gazelle bleu marine' && p2.statut === 'marque:propose type:propose couleur:propose titre:valide', `P2 ${T} SON « Valider » sur le titre le pose ; les autres restent proposés`, p2);
         await pg.screenshot({ path: nomF('2-valide') });
+        }
         if (tel) { const petits = await pg.$$eval('[data-fp-etat] button', (l) => l.filter((x) => { const r = x.getBoundingClientRect(); return r.height && (r.height < 43.5 || r.width < 43.5); }).map((x) => x.outerHTML.slice(0, 80))); dit(!petits.length, `F ${T} cibles ≥ 44 px`, petits); }
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         dit(deb <= 1, `F ${T} aucun débordement horizontal`, deb);

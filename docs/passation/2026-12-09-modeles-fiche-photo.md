@@ -15,8 +15,10 @@ Ajouté :
   site** : `poserDefautSite` le retire des autres modèles.
 - **`src/modelesSite.js`** (pur) : `remplirArticle` remplit avec ce que l'ARTICLE sait — `{marque} {modèle} {taille}
   {état} {défauts} {couleur} {type} {titre} {N°}` (accents ou pas, casse mise à part ; `{prix}`, `{colis}`,
-  `{pointure_eu}` aussi). Un champ que l'article ne connaît pas **reste écrit** (« {défauts} ») et il est nommé
-  (`manques`) ; un nom inconnu reste aussi (`inconnues`). Rien n'est inventé.
+  `{pointure_eu}` aussi). Un champ que l'article ne connaît pas **reste écrit**, sous son nom sans accent
+  (« {défauts} » ⇒ « {defauts} ») et il est nommé (`manques`) : c'est la forme que la garde du dépôt Vinted
+  (`variablesRestantes`, recopiée dans l'extension) reconnaît — le banc l'a montré, sous l'accent elle ne le voyait pas
+  et la fiche se disait prête. Un nom inconnu reste tel qu'il l'a écrit (`inconnues`). Rien n'est inventé.
 - Ordre : modèle de CE modèle > de CETTE marque > **défaut du site** > défaut général. `descriptionACreation` ne pose
   RIEN sur une description déjà écrite.
 - Branché : « Préparer la fiche » (Vinted, `descriptionPourSite(…, 'vinted')`), eBay « nouvelle annonce »
@@ -39,7 +41,7 @@ fiche ») + `src/iaNavigateur.js` (`imageDisponible`, `ouvrirSessionImage`, `dem
   (type ⇒ Catégorie). Rien n'est posé seul.
 - **Porte** : `etatPhoto` = 'pret' seulement si l'API existe ET que son entrée IMAGE se dit disponible (demandé à
   `availability`, jamais supposé). Sinon « IA du navigateur absente sur cet appareil. », aucun bouton, aucune session.
-- **iPhone / tablette : rien du tout** (décision de Julien du 9 déc. pour l'atelier : « sur iPhone, aucune mention
+- **iPhone / tablette (et tout appareil tactile mobile, la fenêtre 390 tactile du banc comprise) : rien du tout** (décision de Julien du 9 déc. pour l'atelier : « sur iPhone, aucune mention
   d'IA » — elle prime sur « le dire »).
 - **Jamais de prix** (§3, prix conseillé refusé) : pas de champ prix demandé, une clé prix ignorée, un prix retiré du
   titre ; jamais de taille. Aucune identité par ressemblance (§5) : la proposition ne relie rien.

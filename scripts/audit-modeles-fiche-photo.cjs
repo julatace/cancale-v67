@@ -49,14 +49,14 @@ async function controles(racine, silencieux) {
     const r = S.remplirArticle('{marque} {modèle} / {modele} · T{taille} · {état} · {couleur} · {N°}', ART);
     return r.texte === 'Nike Air Max 90 / Air Max 90 · T42 · Très bon état · Blanc · N°27' && r.manques.length === 0 ? true : r;
   });
-  await essai('M2 · un champ que l’article ne connaît pas RESTE écrit et il est nommé ({défauts})', () => {
+  await essai('M2 · un champ que l’article ne connaît pas RESTE écrit, il est nommé, et la garde du dépôt le voit', async () => {
     const r = S.remplirArticle('Défauts : {défauts}. Type : {type}.', ART);
-    return r.texte === 'Défauts : {défauts}. Type : {type}.' && r.manques.join('|') === 'défauts|type' ? true : r;
+    const G = await import(pathToFileURL(path.join(racine, 'src/depot/regles.js')).href);
+    return r.texte === 'Défauts : {defauts}. Type : {type}.' && r.manques.join('|') === 'defauts|type' && G.variablesRestantes(r.texte).join('|') === 'defauts|type' ? true : r;
   });
   await essai('M3 · rien n’est inventé : article vide ⇒ le texte ne change pas, tout est « à compléter »', () => {
-    const t = '{marque} {modèle} {taille} {état} {défauts} {N°}';
-    const r = S.remplirArticle(t, {});
-    return r.texte === t && r.manques.length === 6 ? true : r;
+    const r = S.remplirArticle('{marque} {modèle} {taille} {état} {défauts} {N°}', {});
+    return r.texte === '{marque} {modele} {taille} {etat} {defauts} {N°}' && r.manques.length === 6 ? true : r;
   });
   await essai('M4 · un nom inconnu reste aussi, dans `inconnues` (jamais effacé)', () => {
     const r = S.remplirArticle('Semelle {semelle} · {marque}', ART);
@@ -84,7 +84,7 @@ async function controles(racine, silencieux) {
     const e2 = S.descriptionPourSite(l, ART, 'ebay');
     const e3 = S.descriptionPourSite(l, { marque: 'Adidas' }, 'leboncoin');
     const e4 = S.descriptionPourSite(L0.filter((m) => !m.portee), { marque: 'Adidas' }, 'vestiaire');
-    return e1 && e1.modeleId === 'b' && e1.portee === 'site' && e1.texte === 'B 42 {défauts}' && e1.manques.join() === 'défauts'
+    return e1 && e1.modeleId === 'b' && e1.portee === 'site' && e1.texte === 'B 42 {defauts}' && e1.manques.join() === 'defauts'
       && e2 && e2.modeleId === 'm' && e3 && e3.modeleId === 'd' && e4 === null ? true : { e1, e2, e3, e4 };
   });
   await essai('M9 · à la création : une description déjà écrite n’est JAMAIS remplacée', () => {
@@ -163,7 +163,8 @@ async function controles(racine, silencieux) {
 }
 
 const MUTATIONS = [
-  ['un champ manquant effacé (inventé vide)', 'src/modelesSite.js', "if (!val[k]) { if (!manques.includes(nom)) manques.push(nom); return tout; }", "if (!val[k]) return '';"],
+  ['un champ manquant effacé (inventé vide)', 'src/modelesSite.js', "if (!val[k]) { if (!manques.includes(k)) manques.push(k); return '{' + k + '}'; }", "if (!val[k]) return '';"],
+  ['trou laissé sous une forme que la garde ne voit pas', 'src/modelesSite.js', "return '{' + k + '}'; }", 'return tout; }'],
   ['deux défauts sur un site', 'src/modelesSite.js', 'const l = (m.defautPour || []).filter((x) => x !== site);', 'const l = (m.defautPour || []).slice();'],
   ['texte écrit remplacé à la création', 'src/modelesSite.js', 'if (str(descriptionActuelle)) return null;', ''],
   ['défaut du site oublié', 'src/modelesSite.js', "else if (duSite) { m = duSite; portee = 'site'; }", ''],

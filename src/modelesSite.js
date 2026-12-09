@@ -46,8 +46,8 @@ export function valeursArticle(a) {
   };
 }
 
-// Le texte rempli. Rend { texte, manques, inconnues } : un champ connu SANS valeur reste « {tel qu'écrit} » et est dans
-// `manques` (le nom écrit) ; un nom inconnu reste aussi et est dans `inconnues`.
+// Le texte rempli. Rend { texte, manques, inconnues } : un champ connu SANS valeur reste écrit « {defauts} » et est dans
+// `manques` ; un nom inconnu reste tel qu'il l'a écrit et est dans `inconnues`.
 const RE = /\{\s*([^{}\n]{1,24}?)\s*\}/g;
 export function remplirArticle(texte, article) {
   const val = valeursArticle(article);
@@ -55,7 +55,9 @@ export function remplirArticle(texte, article) {
   const out = String(texte == null ? '' : texte).replace(RE, (tout, nom) => {
     const k = champDe(nom);
     if (!k) { if (!inconnues.includes(nom)) inconnues.push(nom); return tout; }
-    if (!val[k]) { if (!manques.includes(nom)) manques.push(nom); return tout; }
+    // Pas su : le champ RESTE écrit, sous son nom sans accent (« {défauts} » ⇒ « {defauts} ») — la forme que la garde du
+    // dépôt (src/depot/regles.js `variablesRestantes`, recopiée dans l'extension) reconnaît : rien ne part avec un trou.
+    if (!val[k]) { if (!manques.includes(k)) manques.push(k); return '{' + k + '}'; }
     return val[k];
   });
   return { texte: out, manques, inconnues };
