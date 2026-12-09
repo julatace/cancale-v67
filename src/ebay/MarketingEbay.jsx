@@ -36,12 +36,12 @@ export default function MarketingEbay({ compte = 'principal', headers, confirm, 
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const lireReglages = useCallback(async () => {
-    try { const j = await appelerEbay('marketinglire', corpsCompte, headers); setReg(j.reglages); setPlafond(j.reglages.promo.plafond != null ? String(j.reglages.promo.plafond).replace('.', ',') : ''); }
+    try { const j = await appelerEbay('marketinglire', corpsCompte, headers); if (!j || !j.reglages || !j.reglages.promo) throw new Error('illisible'); setReg(j.reglages); setPlafond(j.reglages.promo.plafond != null ? String(j.reglages.promo.plafond).replace('.', ',') : ''); }
     catch (_) { setReg(null); }
   }, [compte, headers]);   // eslint-disable-line react-hooks/exhaustive-deps
   const lireRentable = useCallback(async () => {
     setRent(undefined);
-    try { setRent(await appelerEbay('promorentable', corpsCompte, headers)); }
+    try { const j = await appelerEbay('promorentable', corpsCompte, headers); setRent(Number.isInteger(j && j.n) ? j : { err: '', reason: 'illisible' }); }
     catch (e) { setRent({ err: e.message || '', reason: e.reason || 'pas-su' }); }
   }, [compte, headers]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { lireReglages(); lireRentable(); }, [lireReglages, lireRentable]);
