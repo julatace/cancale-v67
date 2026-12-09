@@ -169,12 +169,12 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
       // ── D. Défilement d'Annonces au doigt ──
       if (CAS.has('D')) {
         await toucher(pg, selOnglet('annonces'), true).catch(() => {}); await pret(pg, 'annonces'); await calme(pg, 1200, 20000);
-        const n = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); let k = 0; if (m) for (const e of m.querySelectorAll('*')) if (getComputedStyle(e).contentVisibility === 'auto') k++; return k; });
+        const n = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); if (!m) return 0; const g = new Map(); for (const e of m.querySelectorAll('*')) { const h = e.offsetHeight; if (h < 40 || h > 140 || !e.parentElement) continue; const c = e.parentElement; g.set(c, (g.get(c) || 0) + 1); } return Math.max(0, ...g.values()); });
         await pg.evaluate(() => { window.__flImg = []; window.__fl.longues = []; let d = performance.now(); const f = () => { const t = performance.now(); window.__flImg.push(t - d); d = t; if (window.__flImg.length < 400) requestAnimationFrame(f); }; requestAnimationFrame(f); });
         for (let i = 0; i < 6; i++) { await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 600, yDistance: -700, speed: 2500, gestureSourceType: 'touch' }).catch(() => {}); }
         const r = await pg.evaluate(() => { const I = window.__flImg.slice(5); const tot = I.reduce((a, b) => a + b, 0); return { fps: Math.round(I.length / (tot / 1000)), pire: Math.round(Math.max(0, ...window.__fl.longues.map((x) => x.d))), p95: Math.round(I.slice().sort((a, b) => a - b)[Math.floor(I.length * 0.95)] || 0) }; });
         sortie.defilement = { ...r, rangees: n };
-        dit(r.fps >= 45, `D défilement d'Annonces (${n} rangées posées) : ${r.fps} images/s ≥ 45 (image p95 ${r.p95} ms)`);
+        dit(r.fps >= 45, `D défilement d'Annonces (${n} rangées dans la plus longue liste posée) : ${r.fps} images/s ≥ 45 (image p95 ${r.p95} ms)`);
         dit(r.pire <= 150, `D défilement : plus longue tâche ${r.pire} ms ≤ 150`);
       }
       // ── R. L'onglet actif retouché (téléphone) ──
