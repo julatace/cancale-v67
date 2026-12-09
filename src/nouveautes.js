@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (9 déc., lot vestiaire-vente-parfaite) Julien : « je veux que ça s'affiche en pop-up quand j'ouvre VRM », bordereau dans Ventes.
+  { id: 'vente-arrivee-vestiaire', date: '2026-12-09', titre: 'Ta vente Vestiaire s’ouvre à l’arrivée', phrase: 'Photo, prix, N° et bordereau à imprimer, en un toucher.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
   { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., lot ebay-reglages-vente) Julien : « fais tout » — retours en un toucher, exigences acheteurs, enchères au plancher.

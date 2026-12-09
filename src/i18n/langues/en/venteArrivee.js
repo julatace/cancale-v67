@@ -1,0 +1,23 @@
+// en · La vente qui arrive (9 déc., Vestiaire) — src/ecrans/VenteArrivee.jsx.
+export default {
+  "va.titre": "New sale",
+  "va.capte": "Sale picked up",
+  "va.pourToi": "For you",
+  "va.pasSu": "Amount not read yet",
+  "va.imprimer": "Print the label",
+  "va.voir": "See the sale",
+  "va.fermer": "Later",
+  "va.sansBordereau": "Label not received yet",
+  "va.sansBordereauPourquoi": "Open this sale on Vestiaire: the extension brings the label back.",
+  "va.limite": "Ship before {date}",
+  "va.autres": {"one": "+ {n} other sale", "other": "+ {n} other sales"},
+  "va.num": "No. {n}",
+  "va.sansNum": "No. pending",
+  "va.annonce": "New sale on {site}: {titre}",
+  "va.imprimeErreur": "Label not opened. Try again.",
+  "nv.venteArrivee.titre": "New sale when you open VRM",
+  "nv.venteArrivee.texte": "A Vestiaire sale picked up opens full size, label ready to print.",
+  "vv.fiche.vendueLe": "Sold on",
+  "vv.fiche.envoi": "Shipping",
+  "vv.fiche.transporteur": "Carrier",
+};
