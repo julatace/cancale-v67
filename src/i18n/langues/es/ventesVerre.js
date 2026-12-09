@@ -154,5 +154,11 @@ export default {
   "vn.o.stockN": "Dónde están estos artículos en el stock",
   "vn.o.bordsFaits": {"one": "{n} etiqueta ya tratada", "other": "{n} etiquetas ya tratadas"},
   "vn.o.voir": "Verlas",
-  "vn.o.masquer": "Ocultar"
+  "vn.o.masquer": "Ocultar",
+  // (8 déc., ventes-moins-texte) les raccourcis du téléphone ; « à vérifier » dit une fois (le point sur la rangée)
+  "vn.acces.court": "Por resolver",
+  "vt.sansCourt": {"one": "{n} sin etiqueta", "other": "{n} sin etiqueta"},
+  "vn.aVerifier.point": "Fecha límite por comprobar",
+  "vn.aVerifier.n": {"one": "{n} por comprobar", "other": "{n} por comprobar"},
+  "vn.aVerifier.pourquoi": "El punto: fecha límite no leída. VRM la estima en la venta + 7 días, y ese día ya pasó. No es un retraso: mira la fecha real en el sitio.",
 };

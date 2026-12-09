@@ -121,7 +121,7 @@ const ICONE_ETAPE = { envoyer: 'box', route: 'truck', livree: 'home', versement:
 const GENRE_ETAPE = { envoyer: 'rappel', route: 'arrivee', livree: 'arrivee', versement: 'argent', autre: 'offre' };
 // La hauteur de « À venir » (titre + une rangée de cartes, 390 px) tenue sur un appareil qui ne l'a jamais mesurée.
 const HAUTEUR_AVENIR = 115;
-export function AVenirCartes({ A, montant, onOuvrir, Icon }) {
+export function AVenirCartes({ A, montant, onOuvrir, Icon, sansTitre = false }) {
   const pret = !!A && !A.enCours;
   const neuf = useArrive(pret, 'argent-avenir');
   // (25 nov., chargement propre — banc chargement-structure : « À venir » arrivait après l'écran et poussait « Versements
@@ -132,7 +132,7 @@ export function AVenirCartes({ A, montant, onOuvrir, Icon }) {
   const seul = parEtape.length === 1;
   return (<PlaceGardee cle="argent-avenir" pret defaut={HAUTEUR_AVENIR}>
     <section className="n-agv-avenir" aria-label={tr('agv.aVenir')} data-agv-avenir={String(parEtape.length)}>
-      <h2 className="n-agv-avenir-titre">{tr('agv.aVenir')}</h2>
+      {sansTitre ? null : <h2 className="n-agv-avenir-titre">{tr('agv.aVenir')}</h2>}
       <div className="n-agv-avenir-grille">
         {parEtape.map((g, i) => (
           <button key={g.etape} type="button" {...revele(i, 'n-agv-av-carte', neuf)}

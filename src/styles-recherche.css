@@ -188,3 +188,9 @@ html body [data-cible-eclaire][data-cible-eclaire]:not(#_):not(#_) {
 /* Le champ de liste qui écoute : la même onde, à la place de la loupe. */
 .vrm-champ-recherche[data-voix-ecoute="1"] .vrm-champ-recherche-loupe .vrm-voix-onde { height: 14px; gap: 2px; }
 .vrm-champ-recherche[data-voix-ecoute="1"] .vrm-champ-recherche-loupe .vrm-voix-onde > i { width: 2px; }
+
+/* (29 nov., capture de Julien : « une grande bande vide en haut » ; 8 déc. : déplacée de src/natif/ecrans/achats-suivi.css, chargée
+   avec le tableau d'Achats, pour être là dès la première image) À l'ordinateur, la barre du haut d'Achats sans marge au-dessus. */
+@media (min-width: 1024px) {
+  :root:root:root body .vrm-app-shell .vrm-main[data-ecran="achats"] > .vrm-barre-haut { margin-top: 0 !important; padding-top: 4px !important; }
+}
