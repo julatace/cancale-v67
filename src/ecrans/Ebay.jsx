@@ -702,6 +702,66 @@ async function preparerBrouillonPartout(p, { prix, titre, categorie } = {}) {
   if (doublon) return dejaLa(doublon);
   return { accepte: true, etape: 'brouillon', complet: !manque.length && !itemDeBrouillon(b).err, manque, brouillonId: id };
 }
+// ── (9 déc., atelier-publier) LA MISE EN LIGNE D'UN BROUILLON, TOUT DE SUITE — le chemin des brouillons (« Programmer »,
+// `confirmer` de la liste) pour UN brouillon : l'UUID d'envoi rangé AVANT (488 : jamais deux annonces après une coupure), la
+// vérification d'eBay (`pubverify`) et SES frais, puis `programmer` (heure vide = tout de suite) avec `fraisVus`. L'item est
+// celui de `itemDeBrouillon` (livraison gérée par eBay, §2.8 ; SKU `VRM-{n°}` ; le prix du brouillon = le prix vu).
+// Des frais annoncés > 0 ne partent jamais sans SON accord (`fraisOk` = le montant qu'il a vu et accepté).
+// Rend { etat: 'en-ligne', itemId } · { etat: 'frais', fees } · { etat: 'manque', err } · { etat: 'refus', err }
+//      · { etat: 'incertain', err } (la route a PEUT-ÊTRE créé l'annonce : jamais renvoyé seul).
+async function publierBrouillonEbayMaintenant(brouillonId, { compte = 'principal', fraisOk = null } = {}) {
+  const tous = await lireBrouillonsEbay();
+  if (tous === null) return { etat: 'refus', err: 'lecture' };
+  const d = tous[brouillonId];
+  if (!d) return { etat: 'refus', err: 'introuvable' };
+  if (d.programme && d.programme.itemId) return { etat: 'en-ligne', itemId: String(d.programme.itemId) };
+  const b = itemDeBrouillon(d);
+  if (b.err) return { etat: 'manque', err: b.err };
+  const v = await appelEbay({ action: 'pubverify', item: b.item, scheduleTime: '', ...corpsCompteEbay(compte) });
+  if (!(v.j && v.j.ok)) return { etat: 'refus', err: (v.j && v.j.error) || '' };
+  const fees = typeof v.j.fees === 'number' ? v.j.fees : null;
+  if (fees == null || (fees > 0 && !(typeof fraisOk === 'number' && Math.abs(fraisOk - fees) < 0.005))) return { etat: 'frais', fees };
+  let uuid = d.uuid || '';
+  if (!uuid) {
+    const neuf = uuidEnvoiEbay(); let dejaRange = '';
+    const w = await modifierBrouillonsEbay((items) => { const cur = items[brouillonId]; if (cur && cur.uuid) { dejaRange = String(cur.uuid); return false; } if (cur) items[brouillonId] = { ...cur, uuid: neuf }; return items; });
+    if (!w.ok) return { etat: 'refus', err: 'ecriture' };
+    uuid = dejaRange || neuf;
+  }
+  const sku = d.numero ? skuEbayDe(d.numero) : '';
+  const corps = { action: 'programmer', confirme: true, uuid, fraisVus: fees, scheduleTime: '', item: b.item, ...corpsCompteEbay(compte) };
+  const incertain = (x) => x.code === 0 || !x.j || x.code === 504 || (x.j && x.j.reason === 'incertain');
+  let r = await appelEbay(corps);
+  const repris = incertain(r);
+  if (repris) {
+    const lu = await appelEbay({ action: 'programmees', ...corpsCompteEbay(compte) });
+    const trouve = lu.j && lu.j.ok && sku ? [...(lu.j.items || []), ...(lu.j.enLigne || [])].find((x) => x && skuEbayDe(numDeSkuEbay(x.sku)) === sku) : null;
+    if (trouve) r = { code: 200, j: { ok: true, itemId: trouve.itemId, debut: trouve.debut || null, retrouvee: true } };
+    else if (lu.j && lu.j.ok) r = await appelEbay(corps);
+  }
+  let j = r.j || {};
+  if (repris && !j.ok && r.code === 409 && /^deja-/.test(String(j.reason || '')) && j.itemId) j = { ok: true, itemId: String(j.itemId), retrouvee: true };
+  if (j.ok && j.itemId) {
+    await modifierBrouillonsEbay((items) => { if (items[brouillonId]) items[brouillonId] = { ...items[brouillonId], etatBrouillon: 'en-ligne', programme: { itemId: String(j.itemId), debut: j.debut || null, fin: j.fin || null, demande: null, sku, enLigneMaintenant: true, at: Date.now(), compte, pseudo: '' }, envoi: { ok: true, at: Date.now() } }; return items; });
+    try { const li = lienApresPublication({ itemId: j.itemId, pairId: d.pairId || '', numero: d.numero || '', fiches: fichesPourEbay(), cle: cleNum }); if (li) noterLienEbay(li.itemId, li.pairId, li.numero, 'publication'); } catch (_) {}
+    return { etat: 'en-ligne', itemId: String(j.itemId) };
+  }
+  if (repris || incertain(r)) return { etat: 'incertain', err: j.error || '' };
+  await modifierBrouillonsEbay((items) => { if (items[brouillonId]) items[brouillonId] = { ...items[brouillonId], envoi: { ok: false, err: j.error || '', at: Date.now() } }; return items; });
+  return { etat: 'refus', err: j.error || '' };
+}
+// Les catégories qu'eBay PROPOSE pour un titre (`pubinfo`) : [{ id, nom }] (la suggérée d'abord), [] rien, null pas su.
+// Une proposition : c'est SON toucher qui choisit (15 nov. : aucune catégorie devinée).
+async function categoriesEbayPour(titre) {
+  let r = null; try { r = await appelEbay({ action: 'pubinfo', title: String(titre || '').slice(0, 80) }); } catch (_) { r = null; }
+  if (!(r && r.j && r.j.ok !== false && r.code === 200)) return null;
+  const c = catDepuisPubinfoEbay(r.j, '');
+  const out = []; const vus = new Set();
+  const ajoute = (id, nom) => { const k = String(id || ''); if (!/^\d{1,9}$/.test(k) || vus.has(k)) return; vus.add(k); out.push({ id: k, nom: String(nom || k).slice(0, 120) }); };
+  if (c.categoryId) ajoute(c.categoryId, c.categoryName);
+  for (const x of c.cats || []) ajoute(x && x.categoryId, x && x.categoryName);
+  return out.slice(0, 30);
+}
 // ⟦← App.jsx #20⟧
 
 // `brouillon` (5 octobre) : un brouillon à rouvrir pour le modifier ; il
@@ -5576,4 +5636,4 @@ function EbayRemises({ compte = 'principal' }) {
     </section>
   );
 }
-export { EbayAnnonces, EbayConnexion, EbayVentes, GuidesEbay, EbayRemises, preparerBrouillonPartout };
+export { EbayAnnonces, EbayConnexion, EbayVentes, GuidesEbay, EbayRemises, preparerBrouillonPartout, publierBrouillonEbayMaintenant, categoriesEbayPour };
