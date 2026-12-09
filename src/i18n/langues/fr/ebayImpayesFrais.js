@@ -18,7 +18,7 @@ export default {
   "eif.frais.titre.compte": "Frais eBay · {compte}",
   "eif.frais.mois": "Mois",
   "eif.frais.lecture": "Lecture chez eBay…",
-  "eif.frais.panne": "Frais pas lus chez eBay.",
+  "eif.frais.panne": "Frais pas lus.",
   "eif.frais.reessayer": "Réessayer",
   "eif.frais.aucune": "Aucune vente eBay ce mois-ci",
   "eif.frais.recu": "Ce que tu reçois",

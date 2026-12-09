@@ -18,7 +18,7 @@ export default {
   "eif.frais.titre.compte": "Commissioni eBay · {compte}",
   "eif.frais.mois": "Mese",
   "eif.frais.lecture": "Lettura su eBay…",
-  "eif.frais.panne": "Commissioni non lette su eBay.",
+  "eif.frais.panne": "Commissioni non lette.",
   "eif.frais.reessayer": "Riprova",
   "eif.frais.aucune": "Nessuna vendita eBay questo mese",
   "eif.frais.recu": "Quello che ricevi",
