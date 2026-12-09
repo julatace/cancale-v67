@@ -2389,6 +2389,8 @@ async function handleApp(req, res) {
       finances: (ctx) => handleFinances(ctx),
       // (15 nov., eBay complet 2) LECTURE SEULE — api/_lib/ebay-tableau.js.
       argent: (ctx) => tableauEbay.argent(b, ctx),
+      // (9 déc., lot ebay-paiements-fideles) L'argent EN ATTENTE : retenu (raison, libération lue), prochain versement, derniers — lecture seule.
+      paiements: (ctx) => tableauEbay.paiements(b, ctx),
       trafic: (ctx) => tableauEbay.trafic(b, ctx),
       sante: (ctx) => tableauEbay.sante(b, ctx),
       evaluationsrecues: (ctx) => tableauEbay.evaluationsrecues(b, ctx),

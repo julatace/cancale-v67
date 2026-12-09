@@ -33,7 +33,7 @@ import { sbCle } from './cle.js';
 import {
   cleAcheteur, acheteurMasque, acheteurDeCommande, memeAcheteur, AUTOMATISMES, AUTO_MESSAGE, LONGUEUR_EVALUATION, LONGUEUR_MESSAGE, LONGUEUR_SUJET,
   ENVOIS_PAR_PASSAGE, ENVOIS_PAR_JOUR, normaliserReglages, normaliserExclus, cleExclusion, estExclu, exclusDuSite, texteValide, choisirTexte,
-  jugerAutomatisme, raisonBlocage, commandesDeAcheteur, resumeAchats, annuaireAcheteurs, TEXTES_MAX, DELAI_MAX_J,
+  jugerAutomatisme, raisonBlocage, commandesDeAcheteur, resumeAchats, annuaireAcheteurs, fideliteAcheteur, TEXTES_MAX, DELAI_MAX_J,
 } from './ebay-crm-regle.js';
 
 const liste = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
@@ -197,7 +197,7 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
       litiges = tousLitiges(rl).filter((x) => memeAcheteur(x.acheteur, c) || (x.orderId && siennes.some((o) => o.orderId === x.orderId))).map(({ acheteur, ...x }) => x);
       litigesManque = rl.manque;
     }
-    return succes({ acheteur: nom, cle: c, ...achats, comptes: [...new Set(siennes.map((o) => o._compte || 'principal'))], commandesLues: orders.length,
+    return succes({ acheteur: nom, cle: c, ...achats, fidelite: fideliteAcheteur(siennes), comptes: [...new Set(siennes.map((o) => o._compte || 'principal'))], commandesLues: orders.length,
       messages, avis, avisSur: 200, litiges, litigesManque, exclu: estExclu(exclus, 'ebay', c), lienBloquer: `https://${domaine()}/bmgt/BuyerBlock` });
   }
 

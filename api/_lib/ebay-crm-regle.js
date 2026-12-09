@@ -204,8 +204,33 @@ export function resumeAchats(commandes) {
   lignes.sort((a, b) => (Date.parse(b.date || '') || 0) - (Date.parse(a.date || '') || 0));
   return { commandes: lignes, total: { eur: nEur ? (eur / 100).toFixed(2) : null, nCompte: nEur, illisibles, autresDevises: Object.entries(autres).map(([devise, n]) => ({ devise, n })) } };
 }
+// (9 déc., lot ebay-paiements-fideles) LES ACHETEURS QUI REVIENNENT — INFORMATION SEULE.
+// Un achat = une commande PAYÉE de CET identifiant eBay (jamais un nom), pas annulée ; un paiement
+// pas confirmé ou une annulation en cours n'est pas compté, il est NOMMÉ (`aVerifier`). Deux achats ou
+// plus ⇒ `revient`. Les dates sont celles des commandes, la plus ancienne d'abord.
+// ⚠️ Julien a REFUSÉ toute action vers les anciens acheteurs (segments, offres, relances : §3,
+// 11 oct. et 28 nov.) : cette règle ne déclenche RIEN, elle ne sert qu'à l'affichage.
+export const SEUIL_REVIENT = 2;
+export function fideliteAcheteur(commandes) {
+  const dates = []; let aVerifier = 0;
+  const vues = new Set();
+  for (const o of (Array.isArray(commandes) ? commandes : [])) {
+    if (!o || typeof o.orderId !== 'string' || vues.has(o.orderId)) continue;
+    vues.add(o.orderId);
+    const k = etatCommandeEbay(o).kind;
+    if (k === 'cancelled') continue;
+    // Paiement pas confirmé, ou annulation en cours : pas su ⇒ pas compté, NOMMÉ.
+    const annulationEnCours = !['', 'NONE_REQUESTED', 'CANCEL_REJECTED'].includes(String((o.cancelStatus && o.cancelStatus.cancelState) || '').toUpperCase());
+    if (k === 'payment' || annulationEnCours) { aVerifier++; continue; }
+    const t = Date.parse(o.creationDate || '');
+    dates.push(Number.isFinite(t) ? new Date(t).toISOString() : null);
+  }
+  dates.sort((a, b) => (a ? Date.parse(a) : Infinity) - (b ? Date.parse(b) : Infinity));
+  return { achats: dates.length, dates, aVerifier, revient: dates.length >= SEUIL_REVIENT };
+}
 // L'annuaire : un acheteur par identifiant (jamais par nom), le plus récent d'abord.
 // `q` cherche dans l'IDENTIFIANT seulement (une proposition ; c'est son toucher qui ouvre la fiche).
+// Chaque acheteur porte sa fidélité (achats, dates, `revient`) — information seule.
 export function annuaireAcheteurs(orders, q = '', max = 200) {
   const par = new Map();
   const qq = String(q || '').trim().toLowerCase();
@@ -213,10 +238,10 @@ export function annuaireAcheteurs(orders, q = '', max = 200) {
     const c = acheteurDeCommande(o);
     if (!c || acheteurMasque(c)) continue;
     if (qq && !c.includes(qq)) continue;
-    const x = par.get(c) || { acheteur: String(o.buyer.username).trim(), n: 0, dernier: 0, comptes: new Set() };
-    x.n++; x.dernier = Math.max(x.dernier, Date.parse(o.creationDate || '') || 0); x.comptes.add(o._compte || 'principal');
+    const x = par.get(c) || { acheteur: String(o.buyer.username).trim(), n: 0, dernier: 0, comptes: new Set(), commandes: [] };
+    x.n++; x.dernier = Math.max(x.dernier, Date.parse(o.creationDate || '') || 0); x.comptes.add(o._compte || 'principal'); x.commandes.push(o);
     par.set(c, x);
   }
   return [...par.values()].sort((a, b) => b.dernier - a.dernier || a.acheteur.localeCompare(b.acheteur)).slice(0, max)
-    .map((x) => ({ acheteur: x.acheteur, n: x.n, dernier: x.dernier ? new Date(x.dernier).toISOString() : null, comptes: [...x.comptes] }));
+    .map((x) => { const f = fideliteAcheteur(x.commandes); return { acheteur: x.acheteur, n: x.n, dernier: x.dernier ? new Date(x.dernier).toISOString() : null, comptes: [...x.comptes], achats: f.achats, dates: f.dates.slice(-12), aVerifier: f.aVerifier, revient: f.revient }; });
 }
