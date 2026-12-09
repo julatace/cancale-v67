@@ -35,7 +35,7 @@ const ENTREE = `
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import ${'{'} ajouterSourceApp ${'}'} from ${S('src/i18n/index.js')};
-import frNatif from ${S('src/i18n/langues/fr/natif.js')};
+import frNatif from ${S('src/i18n/langues/fr.js')};
 import frPlus from ${S('src/i18n/langues/fr/ebayPlus.js')};
 import EbayPlus from ${S('src/ebay/EbayPlus.jsx')};
 ajouterSourceApp({ ...frNatif, ...frPlus });
@@ -110,7 +110,7 @@ const MESURE = () => {
 (async () => {
   try { construire(); } catch (e) { console.log('❌ construction : ' + String(e.message).slice(0, 400)); process.exit(1); }
   const srv = await servir();
-  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const b = await chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined), args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const VP = [{ nom: '390', vp: { width: 390, height: 844 }, mobile: true }, { nom: '1512', vp: { width: 1512, height: 900 }, mobile: false }];
   const ouvrir = async (v, theme, cas) => {
     const ctx = await b.newContext({ viewport: v.vp, locale: 'fr-FR', colorScheme: theme === 'dark' ? 'dark' : 'light', ...(v.mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
