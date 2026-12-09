@@ -60,7 +60,7 @@ import { AccAvant, AccApres, AccEchec } from '../ui/Accompagne.jsx';
 import { empreinteDepuisPixels, COTE_EMPREINTE } from '../photoEmpreinte.js';   // (15 nov.) l'empreinte de la photo PRODUITE (registre)
 import { ajouterAuRegistre, CLE_PHOTOS_VRM } from '../republieTelephone.js';
 import '../natif/v4-annonces.css';
-import { useOrdinateur } from '../natif/index.js';
+import { useOrdinateur, Bouton as BoutonN, BoutonIcone } from '../natif/index.js';
 import { CompteV4 } from '../natif/CompteV4.jsx';
 import { GroupeV4, RangV4, FeuilleV4, IcoV4 } from '../natif/ecrans/AnnoncesV4.jsx';
 import { BoutonBlanc, VignetteV4, titreTaille } from '../natif/v4.jsx';   // (9 déc., maquette v4 47) l'atelier au fond v4   // (14 nov.) les quatre moments du geste
@@ -2353,7 +2353,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
       <FermeAuRetour fermer={fermer} />
       <div onClick={(ev) => ev.stopPropagation()} data-republier data-republier-action={action} data-republier-etape={etape} data-republier-mode={mode} style={{ background: C.bg, width: '100%', maxWidth: 640, maxHeight: '94dvh', borderRadius: '14px 14px 0 0', display: 'flex', flexDirection: 'column', overflow: 'hidden', paddingBottom: 'env(safe-area-inset-bottom)' }}>
         {v4 ? <div className="v4r-tete" data-republier-v4="">
-          <button type="button" className="v4r-rond" onClick={fermer} aria-label={tr('natif.retour')}><IcoV4 nom="retour" taille={20}/></button>
+          <BoutonIcone className="v4r-rond" libelle={tr('natif.retour')} icone={<IcoV4 nom="retour" taille={20}/>} onClick={fermer}/>
           <h2 className="v4r-titre">{A.titre}</h2>
         </div> : null}
         {!v4 && <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '12px 16px', borderBottom: `1px solid ${C.border}`, flexShrink: 0 }}>
@@ -2391,13 +2391,13 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
             const espTxt = espMode === 'fixe' ? tr('v4a.rep.toutesN', { n: repubClamp(esp) }) : tr('v4a.rep.hasard');
             return <>
               <div className="v4r-pilules">
-                <button type="button" className="v4r-pilule" onClick={() => setV4Compte(true)} aria-haspopup="dialog" data-republier-v4-compte={compteUid || ''}>
+                <BoutonN variante="teinte" ajuste bloc="contenu" className="v4r-pilule" onClick={() => setV4Compte(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-republier-v4-compte': compteUid || '' }}>
                   {compteUid ? <CompteV4 compte={{ uid: compteUid, login: nomCompte, site: 'vinted' }} taille={24} site={false}/> : <span className="v4r-pilule-t">{tr('v4a.rep.aucunCompte')}</span>}
                   <svg className="v4r-chevron" viewBox="0 0 12 8" aria-hidden="true" focusable="false"><path d="M1 1.5l5 5 5-5"/></svg>
-                </button>
-                <button type="button" className="v4r-pilule" disabled={!dispo.length} onClick={() => (tous ? setSel(new Set()) : setSel(new Set(dispo.map((a) => a.id))))} aria-pressed={tous} data-republier-tout={tous ? undefined : ''} data-republier-rien={tous ? '' : undefined}>
+                </BoutonN>
+                <BoutonN variante="teinte" ajuste bloc="contenu" className="v4r-pilule" onClick={() => dispo.length && (tous ? setSel(new Set()) : setSel(new Set(dispo.map((a) => a.id))))} attrs={{ 'aria-pressed': tous ? 'true' : 'false', 'data-republier-tout': tous ? undefined : '', 'data-republier-rien': tous ? '' : undefined }}>
                   <span className="v4r-pilule-t">{tr('v4a.rep.choisies', { n: sel.size })}</span>
-                </button>
+                </BoutonN>
               </div>
               <BoutonBlanc icone={<IcoV4 nom="sync" taille={20}/>} onClick={sel.size ? () => setEtape(suivante) : null} attrs={{ 'data-republier-suivant': '' }}>{tr('v4a.rep.republierN', { n: sel.size })}</BoutonBlanc>
               <div className="v4r-liste" data-republier-liste="">

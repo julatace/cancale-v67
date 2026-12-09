@@ -54,7 +54,9 @@ function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStoc
   // alors le site (« Vente Vestiaire ») et son état ; un autre titre est écrit, avec le site devant l'état.
   const ligneSite = (cle, attrs, titre, quoi, etat, onClick, icone) => {
     const t = String(titre || ''), meme = !!t && t === tete.titre;
-    return ligne(cle, attrs, meme ? quoi : (t || tr('loupe.num.sansTitre')), meme ? etat : `${quoi} · ${etat}`, onClick, meme ? (icone || null) : null);
+    // (9 déc., maquette v4 48) la lettre du site sur la rangée (V · L · e · VC), comme « Vinted · compte ».
+    const site = attrs['data-tout-annonce-lbc'] != null ? 'leboncoin' : (attrs['data-tout-annonce-vc'] != null || attrs['data-tout-vente'] === 'vestiaire') ? 'vestiaire' : '';
+    return ligne(cle, attrs, meme ? quoi : (t || tr('loupe.num.sansTitre')), meme ? etat : `${quoi} · ${etat}`, onClick, meme ? (icone || null) : null, null, site);
   };
   // (9 déc., maquette v4 48) De haut en bas : le titre (28) et la plaque N°, la ligne « taille · rangement » ; puis les groupes
   // Annonce · Vente · Colis · (le reste : histoire, stock, ancien N°). Chaque ligne d'hier est gardée, à sa place de groupe.
@@ -107,7 +109,7 @@ function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStoc
       </div>
       {rn.ancienNumero && <p className="v4l-note">Un ancien numéro (d'avant la remise à zéro) : il ne désigne que l'histoire.</p>}
       {rn.double && (
-        <div data-tout-double="1" role="alert" className="v4l-double">
+        <div data-tout-double="1" role="alert" className="v4l-double" style={{ color: C.doublon }}>
           Deux {motsVendeur().noms} présent{motsVendeur().e}s portent le N°{k}. Vérifie là où {motsVendeur().elle}s sont rangé{motsVendeur().e}s avant d'imprimer un bordereau.
           <button type="button" onClick={() => onNav('cat_annonces')} className="v4l-lien">Voir dans Annonces</button>
         </div>
