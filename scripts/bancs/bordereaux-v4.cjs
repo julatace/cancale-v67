@@ -482,7 +482,11 @@ async function scenarioG(b, vue) {
     const vx = Math.sign((cx + cw / 2) - (a3.x + a3.w / 2)) || 1, vy = Math.sign((cy + ch / 2) - (a3.y + a3.h / 2)) || -1;
     const px = a3.r.l + a3.r.w * 0.4, py = a3.r.t + a3.r.h * 0.5;
     await D.bas(px, py); await deuxImages(pg);
-    for (let i = 1; i <= 6; i++) { await D.va(px + vx * 5 * i, py + vy * 9 * i); await deuxImages(pg); }
+    // vers un blanc sûr : le long de l'étiquette (sur le code, le refus est juste — c'est G3) ; aucune zone touchée
+    const zonesG4 = await pg.evaluate((sc) => [...document.querySelectorAll(`${sc} [data-tampon-interdit]`)].map((z) => { const r = z.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }), S);
+    const libreG4 = (dx, dy) => !zonesG4.some(([l, t, r, b]) => a3.r.l + dx < r && a3.r.l + a3.r.w + dx > l && a3.r.t + dy < b && a3.r.t + a3.r.h + dy > t);
+    const pasG4 = [[vx * 5, vy * 9], [vx * 5, 0], [-vx * 5, 0], [0, -vy * 5]].find(([dx, dy]) => libreG4(dx * 6, dy * 6)) || [vx * 5, vy * 9];
+    for (let i = 1; i <= 6; i++) { await D.va(px + pasG4[0] * i, py + pasG4[1] * i); await deuxImages(pg); }
     await D.haut();
     await pg.waitForTimeout(900); await apercuStable(pg);
     const bx = await lire();
