@@ -837,7 +837,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } }}
       // (9 déc., maquette v4 02-04) Au téléphone, les baisses proposées passent dans « ⋯ » (leur feuille) ; Filtres lit les sites et comptes.
-      enAttente={<>{ordiAE ? carteBaisses : null}<React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
+      enAttente={<>{carteBaisses}<React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
       sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }}
       baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil} nNumerosAEcrire={nNumerosAEcrire}
       onEcranSite={onEcranSite} ecransRelies={ecransRelies} limites={limites} manque={manque}

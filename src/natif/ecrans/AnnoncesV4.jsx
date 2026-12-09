@@ -117,7 +117,7 @@ export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', o
         <RangV4 t={tr('v4a.photoDouble')} sw={!!photo} desactive={!onPhoto} onClick={onPhoto ? () => onPhoto(!photo) : () => {}} attrs={{ 'data-ad-v4-r': 'photo' }}/>
       </GroupeV4>
       <button type="button" className="n-v4a-plein" onClick={onFermer} data-ad-v4-voir={n == null ? '' : String(n)}>
-        <span className="n-v4a-plein-txt">{n == null ? tr('v4a.voirAttente') : tr('v4a.voir', { n: nombre(n) })}</span>
+        <span className="n-v4a-plein-txt">{n == null ? tr('v4a.voirAttente') : tr('v4a.voir', { n })}</span>
       </button>
     </FeuilleV4>
     <FeuilleV4 ouverte={ouverte && !!choix} onFermer={() => setSous('')} titre={choix ? choix.titre : ''} attrs={{ 'data-ad-v4-choix': sous || undefined }}>

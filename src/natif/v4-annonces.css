@@ -238,3 +238,16 @@
   :root:root body .n-v4a-sel .n-v4a-g { margin: 0 22px !important; }
 }
 }
+
+/* (9 déc.) Les pilules, ronds et la photo passent par les boutons natifs (audit-boutons-natifs) : leur bloc ne casse pas la rangée. */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root:root body :is(.n-v4a-sel-pilules, .v4r-pilules) > .n-bouton-bloc { display: flex !important; flex: 0 1 auto !important; width: auto !important; min-width: 0 !important; max-width: 62% !important; }
+  :root:root body :is(.n-v4a-sel-pilule, .v4r-pilule) { max-width: 100% !important; justify-content: flex-start !important; }
+  :root:root body :is(.n-v4a-sel-pilule, .v4r-pilule) > .n-bouton-libelle { display: flex !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; overflow: hidden !important; }
+  :root:root body .n-v4f .n-v4f-corps > .n-bouton-bloc { display: block !important; width: 100% !important; margin: 0 0 26px !important; }
+  :root:root body .n-v4f .n-v4f-photo { margin: 0 !important; min-height: 230px !important; justify-content: stretch !important; }
+  :root:root body .n-v4f .n-v4f-photo > .n-bouton-libelle { display: block !important; width: 100% !important; height: 230px !important; }
+  :root:root body :is(.n-v4f-rond, .n-v4a-sel-rond, .v4r-rond).n-bouton-icone-seule { min-width: 44px !important; box-shadow: none !important; }
+}
+}

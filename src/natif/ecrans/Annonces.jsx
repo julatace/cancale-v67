@@ -628,20 +628,20 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const selV4 = A && !ordinateur ? (
     <div className="n-page n-v4a-sel" data-eg-ecran="" data-ad-v4="" data-ad-v4-sel={A.cle} data-eg-selection={A.cle} data-eg-site={filtre.site} data-eg-etat={filtre.etat} data-eg-vue="liste" data-ad-vue="liste">
       <header className="n-barre-titre n-v4a-sel-barre">
-        <div className="n-barre-gauche"><button type="button" className="n-v4a-sel-rond" onClick={quitter} aria-label={tr('egalite.selection.annuler')} data-eg-annuler=""><IcoV4 nom="retour" taille={20}/></button></div>
+        <div className="n-barre-gauche"><BoutonIcone className="n-v4a-sel-rond" libelle={tr('egalite.selection.annuler')} icone={<IcoV4 nom="retour" taille={20}/>} onClick={quitter} attrs={{ 'data-eg-annuler': '' }}/></div>
         <div className="n-barre-centre" aria-hidden="true"/>
         <div className="n-barre-droite"/>
       </header>
       <h1 className="n-grand-titre n-v4a-sel-titre">{A.libelle}</h1>
       <div className="n-page-contenu">
         <div className="n-v4a-sel-pilules">
-          <button type="button" className="n-v4a-sel-pilule" onClick={sc && (sc.comptes || []).length > 1 ? () => setV4Compte(true) : undefined} disabled={!(sc && (sc.comptes || []).length > 1)} aria-haspopup="dialog" data-ad-v4-sel-compte={compteV4 || ''}>
+          <Bouton variante="teinte" ajuste className="n-v4a-sel-pilule" onClick={sc && (sc.comptes || []).length > 1 ? () => setV4Compte(true) : undefined} attrs={{ 'aria-haspopup': 'dialog', 'data-ad-v4-sel-compte': compteV4 || '' }}>
             {compteSel ? <CompteV4 compte={{ uid: compteSel.uid, login: compteSel.login || compteSel.libelle, site: compteSel.site }} taille={24} site={false}/> : <span className="n-v4a-sel-t">{tr('v4a.tousComptes')}</span>}
             <svg className="n-v4a-sel-chev" viewBox="0 0 12 8" aria-hidden="true" focusable="false"><path d="M1 1.5l5 5 5-5"/></svg>
-          </button>
-          <button type="button" className="n-v4a-sel-pilule" disabled={!cochablesV4.length} onClick={() => setSel(tousV4 ? new Set() : new Set(cochablesV4.map((a) => a.cle)))} aria-pressed={tousV4} data-eg-tout="">
+          </Bouton>
+          <Bouton variante="teinte" ajuste className="n-v4a-sel-pilule" onClick={() => cochablesV4.length && setSel(tousV4 ? new Set() : new Set(cochablesV4.map((a) => a.cle)))} attrs={{ 'aria-pressed': tousV4 ? 'true' : 'false', 'data-eg-tout': '' }}>
             <span className="n-v4a-sel-t">{tr('v4a.rep.choisies', { n: choisis.length })}</span>
-          </button>
+          </Bouton>
         </div>
         <BoutonBlanc icone={<IcoV4 nom={A.cle === 'recreer' ? 'sync' : 'check'} taille={20}/>} onClick={jugement.ok ? lancer : null} attrs={{ 'data-eg-lancer': A.cle, 'data-eg-n': String(choisis.length), title: !jugement.ok ? (jugement.raison || tr('egalite.selection.aucune')) : undefined }}>{A.libelle + (choisis.length ? ' ' + choisis.length : '')}</BoutonBlanc>
         {choisis.length && !jugement.ok && jugement.raison ? <p className="n-v4a-sel-raison" data-eg-raison="">{jugement.raison}</p> : null}
