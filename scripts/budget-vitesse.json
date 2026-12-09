@@ -155,7 +155,7 @@
     "octets": 3628805,
     "doublons": 28,
     "entieres": 0,
-    "js": 1981,
+    "js": 1993,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -236,7 +236,7 @@
     "octets": 3494423,
     "doublons": 33,
     "entieres": 0,
-    "js": 1966,
+    "js": 1993,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.ebay_listings&select=items:data->items,capturedAt:data->>capturedAt|": 2,
@@ -722,6 +722,14 @@
     "annonces"
    ],
    "raison": "onglets v3 (#1863, dessin validé par Julien le 8 déc.) : le JS+CSS « appareil neuf » d'Annonces mesuré 1 971 Ko en CI contre 1 957-1 958 sur les trois dernières fusions de main (PR 1871-1873) : +14 Ko = src/natif/v3.css (13 Ko compressés, le dessin des cinq onglets, chargé au démarrage : Annonces le porte elle-même) et le kit src/natif/v3.jsx. Récupéré par le code d'abord : rien à prendre sans risque — les règles propres à Argent, Ventes et Aujourd'hui (≈ 2 Ko) restent au démarrage (déplacées dans la feuille de leur écran, elles arriveraient après la première image : onglets-v3 V1), et l'essai sur api/_lib/notif-redaction.js (une affectation au chargement) n'a rien gagné (notif-belle lit tout le registre). Plafond = 1 971 + 10 Ko (≈ +0,5 %), relevé à la main : la mesure locale est bimodale (1 584 / 1 993 Ko selon les morceaux chargés dans la fenêtre). Les autres écrans ne bougent pas."
+  },
+  {
+   "date": "2026-12-09",
+   "ecrans": [
+    "annonces",
+    "achats"
+   ],
+   "raison": "message après la vente eBay + bénéfice par source (#1911) : JS « appareil neuf » mesuré 1 983 Ko en CI sur Annonces ET Achats (budgets 1 981 / 1 966). Part de la PR mesurée en gzip sur deux builds (main a2c8fde33 contre la branche) : fr-reste +0,4 Ko, nouveautes +0,1, App +0,04, Comptabilite +0,13 (le reste est dans des morceaux à la demande : AutomatismesEbay, RentabiliteSources, Stats, en/es/it/de) ⇒ ≤ 1 Ko au démarrage. Achats n'avait pas été relevé avec le v3.css du 8 déc. (+14 Ko, voir le relevé précédent) : son écart de 17 Ko vient de là. Plafond = 1 983 + 10 Ko sur les deux, relevé à la main comme le 8 déc. (mesure locale bimodale). Les autres écrans ne bougent pas."
   }
  ]
 }
