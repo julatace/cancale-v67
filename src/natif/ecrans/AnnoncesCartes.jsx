@@ -7,6 +7,7 @@
 // l'écran avec la règle du segment « Dorment » (`dortDe`) — jamais un conseil inventé : pas de donnée ⇒ pas d'étiquette.
 // Aucun geste de plateforme ici : le « ⋯ » ouvre la feuille des gestes EXISTANTS de l'écran (les mêmes que « Actions »).
 import React from 'react';
+import { titreTaille, VignetteV4 } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
 import { tr } from '../../i18n/index.js';
 import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';
@@ -205,12 +206,12 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
         <button type="button" className="n-ar-corps" data-n-famille="rangee" onClick={clic}
           onContextMenu={plusG ? (e) => { e.preventDefault(); setOuvert(false); onGestes(a); } : undefined} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}>
           {selection ? <span className="n-ar-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={16}/> : null}</span> : null}
-          <span className="n-ar-photo"><PhotoCadre a={a} Photo={Photo} taille={20}/></span>
+          <span className="n-ar-photo">{v4 ? <VignetteV4 src={a.photo || ''} taille={50} rayon={14}/> : <PhotoCadre a={a} Photo={Photo} taille={20}/>}</span>
           {/* (9 déc., maquette v4 02) « Modèle · taille » ; dessous la plaque N° puis « Site · 3 j » ; à droite le prix et « ♡ 4 ». Aucune
               étiquette d'état sur la rangée (Julien : « enlève les textes de merde ») ; la raison d'une case grisée reste (sélection). */}
           {v4 ? <>
             <span className="n-ar-texte">
-              <span className="n-ar-titre">{(a.titre || tr('egalite.sansTitre')) + (a.taille && !tailleDansTitre(a.titre, a.taille) ? ' · ' + a.taille : '')}</span>
+              <span className="n-ar-titre">{a.titre ? titreTaille(a.titre, a.taille) : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
                 {a.numero ? (a.doublon ? <Plaque numero={a.numero} doublon/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
                 <span className="n-ar-v4-lieu">{grise && selection.raison ? selection.raison : trace ? texteTrace(trace)
