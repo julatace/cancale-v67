@@ -172,8 +172,8 @@ export async function retirerEbayServeur(deps, vente) {
         const entreeQ = { itemId: f.itemId, sku: 'VRM-' + f.numero, exemplaires: { avant: q.dispo, vers: dq.vers }, cleVente, titre: f.titre.slice(0, 140), at: maintenant, ou, par: 'serveur' };
         let dejaComptee = false;
         const jq = await deps.modifierDonnee('ebay_retraits_auto' + suffixe, owner, (dj) => { const l = dj && Array.isArray(dj.items) ? dj.items : []; dejaComptee = l.some((x) => x && x.itemId === f.itemId && x.cleVente === cleVente); if (dejaComptee) return undefined; return { ...(dj || {}), items: [entreeQ, ...l].slice(0, 50) }; });
-        if (jq !== true) { noter({ numero: f.numero, itemId: f.itemId, raison: 'lot-pas-su' }); continue; }
-        if (dejaComptee) continue;                                                               // cette vente est déjà comptée : rien
+        if (dejaComptee && jq !== null && jq !== false) continue;                                // cette vente est déjà comptée : rien
+        if (jq !== true || dejaComptee) { noter({ numero: f.numero, itemId: f.itemId, raison: 'lot-pas-su' }); continue; }
         const w = await cl.trading('ReviseInventoryStatus', `<InventoryStatus><ItemID>${f.itemId}</ItemID><Quantity>${dq.vers}</Quantity></InventoryStatus>`, true);
         if (!w || w.status === 0 || (!w.ok && !w.ack)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'incertain' }); continue; }
         if (!w.ok) { noter({ numero: f.numero, itemId: f.itemId, raison: 'refus', message: String(w.err || '').slice(0, 200) }); continue; }
