@@ -44,6 +44,10 @@ import { tr, date as dateTr } from '../i18n/index.js';
 import { partir as partirVoyage, issueEbay } from '../natif/voyage.js';   // (3 déc., animations-voyage) l'article vers eBay, ItemID rendu seulement
 import { CLE_DEFAUTS_EBAY, CLE_GUIDE_VU, defautsDepuis, fusionner as fusionnerReglagesEbay, parametresServeur, apresPublication, resume as resumeReglagesEbay, preRemplir, questions as questionsEbay, traduireErreur, DEFAUTS_USINE as REGLAGES_EBAY_USINE } from '../ebay/parametres.js';
 import FeuilleParametresEbay from '../ebay/FeuilleParametresEbay.jsx';
+import TitresEbay from '../ebay/titreFeuille.jsx';   // (9 déc., ebay-fiche-texte) « Titres au maximum », sur SON toucher
+import { convertirPointure, aspectsPointure, systemeAspect, lirePointure } from '../ebay/pointures.js';   // (9 déc.) pointures sans erreur
+import { composerTitreEbay } from '../ebay/titre.js';
+import { ficheTitre } from '../ebay/titreSources.js';
 import { groupesAspects, validerAspects, phraseAspect } from '../ebay/aspectsPublication.js';   // (30 nov., ebay-publication-complete)
 import { livraisonPublication } from '../../api/_lib/ebay-livraison.js';
 import { echecVisible } from '../../api/_lib/ebay-retrait-serveur.js';   // (30 nov.) retraits faits par le serveur, et ceux qui n'ont pas pu
@@ -133,8 +137,14 @@ function autoRemplirAttributs(attributs, { titre, marque, taille, faits = {} }) 
   const out = {};
   const hay = ' ' + String(titre || '').toLowerCase() + ' ';
   const echap = (s) => String(s).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // (9 déc., ebay-fiche-texte) « US Shoe Size », « UK Shoe Size », « EU Shoe Size » : la valeur de la table de SA marque et
+  // de SON genre (src/ebay/pointures.js), jamais la pointure EU recopiée dans US/UK ; sans table sûre, rien.
+  const pz = String(faits.taille || '');   // la pointure ENREGISTRÉE seulement (jamais lue dans le titre)
+  const conv = convertirPointure({ marque: faits.marque, genre: faits.genre, taille: pz });
+  const pointuresSys = aspectsPointure(attributs, conv, { pointure: conv.etat === 'ok' ? null : lirePointure(pz, 'EU') });
   for (const a of attributs || []) {
     if (!a) continue;
+    if (systemeAspect(a.nom)) { if (pointuresSys[a.nom]) out[a.nom] = pointuresSys[a.nom]; continue; }
     const nl = String(a.nom || '').toLowerCase();
     if (!Array.isArray(a.valeurs) || !a.valeurs.length) {   // texte libre : jamais deviné — seulement un FAIT capté
       if (/marque|brand/.test(nl) && faits.marque) out[a.nom] = String(faits.marque);
@@ -918,7 +928,11 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     pairCourante.current = p.id;
     genreRef.current = p.catalogId != null && p.catalogId !== '' ? cheminVintedApp(p.catalogId).then((ch) => familleArticle({ chemin: ch }).genre).catch(() => '') : Promise.resolve('');
     setPairId(p.id); setPickerOpen(false); setPairQ('');
-    setTitre(ebayTitre(p.title || '', p.taille || ''));   // « taille 36 », pas « T36 »
+    const titre0 = ebayTitre(p.title || '', p.taille || '');
+    setTitre(titre0);   // « taille 36 », pas « T36 »
+    // (9 déc., ebay-fiche-texte) Dès que le genre de SA catégorie Vinted est lu : le titre au maximum (marque, modèle, coloris,
+    // référence, pointures converties par la table de SA marque, état) — seulement s'il n'a pas déjà retouché le champ.
+    genreRef.current.then((g) => { if (pairCourante.current !== p.id) return; const c = composerTitreEbay(ficheTitre(p, g), { langue: String(marcheEbayDeRef(comptePub).langue || 'fr').slice(0, 2) }).titre; if (c && c.length >= 3) setTitre((t) => (t === titre0 ? c : t)); }).catch(() => {});
     setPhotos((old) => avecPhotosAjoutees(p.photos || [], autrePaire ? [] : old.split(/\s+/).filter(Boolean)).join('\n'));   // (5 nov.) ses photos ajoutées restent — pas d'un article à l'autre
     setDesc(p.desc || descriptionDeFaits(p));              // sa description Vinted ; à défaut, ses FAITS captés (jamais inventés)
     // (28 nov., lot ebay-automatismes) Le prix ajusté pour eBay (« +x % », SON réglage par compte, eBay › Automatismes) :
@@ -4072,6 +4086,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
   const [relitVentes, setRelitVentes] = React.useState(false);
   const [toutesOuvert, setToutesOuvert] = React.useState(false);       // le panneau « Une règle pour toutes »
   const [reglagesEbay, setReglagesEbay] = React.useState(null);        // (6 nov.) la feuille « Réglages eBay » : null · 'liste' · 'regle'
+  const [titresOuvert, setTitresOuvert] = React.useState(false);       // (9 déc.) la feuille « Titres au maximum »
   const [illisiblesAnnonces, setIllisiblesAnnonces] = React.useState([]);   // comptes dont les annonces n'ont pas pu être lues
   const [comptesStatut, setComptesStatut] = React.useState(undefined);      // {cle,pseudo,principal,relie}[] — la route
   const [connected, setConnected] = React.useState(undefined); // true/false/null(pas su)/undefined(en cours)
@@ -5254,6 +5269,10 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
         <button type="button" className="vrm-icon-control vrm-ebay-reglages-bouton" aria-label="Réglages eBay" title="Réglages eBay" data-ebay-reglages-ouvrir="" data-geste={gesteRegle ? '1' : undefined} onClick={() => setReglagesEbay('liste')}>
           <Icon name="gear" size={20}/>
         </button>
+        {/* (9 déc., ebay-fiche-texte) Les titres composés depuis la fiche, avant/après ; rien ne part sans SON toucher. */}
+        <button type="button" className="vrm-icon-control" aria-label={tr('ebft.ouvrir')} title={tr('ebft.ouvrir')} data-ebft-ouvrir="" onClick={() => setTitresOuvert(true)}>
+          <Icon name="pencil" size={20}/>
+        </button>
         {publier}
       </BarreOutils>
       {/* (6 nov.) Pour le conseil « Annonces eBay à relier » : le compte du filtre « À relier ». */}
@@ -5335,6 +5354,14 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
       {rangeeRegle}
       {reglageAuto}
     </GroupeIos>
+    {titresOuvert && <TitresEbay ouverte onFermer={() => { setTitresOuvert(false); resync(); }} items={itemsVue} paires={paires}
+      numDe={(it) => numEbayLu(it.sku, it.itemId, null, it.depuis)} langueDe={(it) => String(marcheEbayDeRef(it._compte).langue || 'fr').slice(0, 2)}
+      confirmer={askConfirm} envoyer={async (it, titre) => {
+        // Le TITRE seul et le titre vu : le prix n'est pas dans le corps, il n'est jamais touché (api/_lib/ebay-gestion.js).
+        const r = await appelEbay({ action: 'modifierannonce', itemId: it.itemId, title: titre, expectedTitle: it.title || '', confirme: true, ...corpsCompteEbay(it._compte) });
+        if (r && r.j && r.j.ok) return { ok: true };
+        return { ok: false, incertain: !r || !r.code || r.code >= 500, msg: r && r.j && r.j.error ? String(r.j.error) : '' };
+      }}/>}
     {reglagesEbay && (
       <SheetShell onClose={() => { if (!lotEnCours) setReglagesEbay(null); }} titre={reglagesEbay === 'liste' ? 'Réglages eBay' : 'Règle d’offre'} maxWidth={560} data-ebay-reglages-feuille={reglagesEbay}>
         <div className="vrm-ebay-reglages-feuille">
