@@ -126,9 +126,16 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
       }
       if (CAS.has('G') || CAS.has('T')) {
         const res = {};
-        // Un tour de rodage d'abord (non jugé) : les publications qui naissent UNE fois après la première lecture (colis prêts,
-        // argent à revenir, journal des vues…) changent vraiment les données — un écran refait alors est honnête. Puis 2 tours jugés.
-        for (let tour = 0; tour < 3; tour++) for (const o of ONGLETS) {
+        // Des tours de RODAGE d'abord (non jugés) : les écritures qui naissent UNE fois après la première lecture (colis prêts,
+        // argent à revenir, N° relus, journal des vues…) changent vraiment les données — un écran refait alors est honnête. Le
+        // rodage s'arrête au premier tour où les 5 onglets reviennent tels quels (au plus 4 tours : une écriture refaite à CHAQUE
+        // passage, comme la publication des retours d'avant le 9 déc., ne se calme jamais). Puis 2 tours jugés.
+        let rodage = 0, calmeAtteint = false;
+        for (let tour = 0; tour < 99; tour++) {
+          if (!calmeAtteint && rodage >= 4) calmeAtteint = true;
+          const juge = calmeAtteint; let tousRevenus = true;
+          if (juge && (res[ONGLETS[0]] || []).length >= 2) break;
+          for (const o of ONGLETS) {
           await pg.evaluate(() => { window.__fl.allume = []; });
           const ech = pg.evaluate(() => window.__flEchantillon(1800));
           const ta = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); const q = (window.__flQuitte = window.__flQuitte || {}); if (m) q[(m.getAttribute('data-ecran') || '').replace(/^paires$/, 'annonces')] = performance.now(); return performance.now(); });
@@ -137,11 +144,16 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
           const e = await ech;
           const meme = await pg.evaluate((o) => { const e = document.querySelector(`.vrm-main [data-attente-ecran="${o}"]`); return !!(e && e.__flMarque === o); }, o);
           const al = await pg.evaluate(() => window.__fl.allume.slice());
-          if (!meme) rapporte(`G ${o}${tour ? '' : ' (rodage)'} remonté — écrit depuis qu'on l'a quitté : ${await pg.evaluate((o) => { const t = (window.__flQuitte || {})[o] || 0; return [...new Set(window.__fl.saves.filter((x) => x.t >= t).map((x) => x.k))].slice(0, 24).join(', ') || '(rien : navigation ou âge)'; }, o)}`);
-          if (tour > 0) (res[o] = res[o] || []).push({ tU, meme, sq: e.sq, vide: e.vide, allume: al[0] == null ? null : al[0] });
+          if (!meme) tousRevenus = false;
+          if (!meme) rapporte(`G ${o}${juge ? '' : ' (rodage ' + (rodage + 1) + ')'} remonté — écrit depuis qu'on l'a quitté : ${await pg.evaluate((o) => { const t = (window.__flQuitte || {})[o] || 0; return [...new Set(window.__fl.saves.filter((x) => x.t >= t).map((x) => x.k))].slice(0, 24).join(', ') || '(rien : navigation ou âge)'; }, o)}`);
+          if (juge) (res[o] = res[o] || []).push({ tU, meme, sq: e.sq, vide: e.vide, allume: al[0] == null ? null : al[0] });
           await pg.evaluate((o) => { const e = document.querySelector(`.vrm-main [data-attente-ecran="${o}"]`); if (e) e.__flMarque = o; }, o);
           await calme(pg, 1000, 15000);
+          }
+          if (!juge) { rodage++; if (tousRevenus) calmeAtteint = true; }
         }
+        sortie.rodage = rodage;
+        rapporte(`G rodage : ${rodage} tour(s) avant le calme`);
         sortie.onglets = res;
         for (const o of ONGLETS) {
           const L = res[o] || [];
