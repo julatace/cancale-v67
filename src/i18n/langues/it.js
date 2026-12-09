@@ -215,6 +215,7 @@ import ecran_espace_demo from './it/espaceDemo.js';   // (5 déc.) l'espace dém
 import ecran_objectif_reste from './it/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 import ecran_ongletsV3 from './it/ongletsV3.js';
 import ecran_annoncesV4 from './it/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
+import ecran_stockV4 from './it/stockV4.js';
 export default {
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
@@ -2665,4 +2666,5 @@ export default {
   ...ecran_reglagesDonnees,
   ...ecran_ongletsV3,
   ...ecran_annoncesV4,
+  ...ecran_stockV4,
 };
