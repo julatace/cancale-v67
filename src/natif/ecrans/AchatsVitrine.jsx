@@ -70,7 +70,6 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // ligne du mois. Sans ce signal, l'attente gardait la copie de l'écran par-dessus le titre (vu au banc achats-vitrine).
   useEssentiel('carte', mois ? true : undefined);
   const [ret, setRet] = React.useState(lireRetraitsVitrine);
-  React.useLayoutEffect(() => { poserVitrineMontee(true); return () => poserVitrineMontee(false); }, []);
   React.useEffect(() => abonnerRetraitsVitrine(() => setRet(lireRetraitsVitrine())), []);
   const [q, setQ] = React.useState('');
   const [tri, setTri] = React.useState('recent');
@@ -110,6 +109,12 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // Leur place est une attente en rangées ; derrière une copie, la copie reste (`useLectureEcran`).
   const retAttend = vintedVu && !(ret && ret.lu);
   useLectureEcran(retAttend);
+  // (9 déc., onglets-v3 achats 1512) La vitrine se dit POSÉE quand sa liste est à sa hauteur finale : les colis à retirer lus (la case
+  // montrée passe de « En route » à « À retirer » à ce moment-là, la liste rétrécit). Avant, posée au montage, les blocs d'après la liste
+  // arrivaient avec elle et remontaient (layout-shift 0,28). Pas lus au bout de 15 s : posée quand même (les blocs ne restent jamais absents).
+  const [posee, setPosee] = React.useState(false);
+  React.useEffect(() => { if (!retAttend) { setPosee(true); return undefined; } const t = setTimeout(() => setPosee(true), 15000); return () => clearTimeout(t); }, [retAttend]);
+  React.useLayoutEffect(() => { if (!posee) return undefined; poserVitrineMontee(true); return () => poserVitrineMontee(false); }, [posee]);
 
   // Les tuiles : chaque achat une fois, dans SA catégorie (à retirer prime, puis en route, puis à relier).
   const tuiles = React.useMemo(() => {
