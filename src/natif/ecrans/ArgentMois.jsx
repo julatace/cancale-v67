@@ -455,6 +455,14 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
         bon: false, onClick: geste.onClick || lignes[3].onClick,
         attrs: { 'data-v2-prix-manquants': String(nPrixV4), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(geste.sur || ''), 'aria-label': tr('v4.r.benefice') + ' : ' + manque } };
     }
+    // (9 déc., règle du 22 oct.) Aucune dépense jamais notée : la ligne Bénéfice le DIT (« avant tes dépenses »), comme la case
+    // Bénéfice d'hier — Aujourd'hui v4 n'a plus de tuile Net, c'est ici que la phrase vit au téléphone.
+    if (B && !B.pasSu && B.avantDepenses) {
+      const av = tr('v2.stats.netAvantDepenses');
+      const l3 = lignes[3];
+      lignes[3] = { ...l3, valeur: <span className="n-v4a-avdep">{l3.valeur == null ? '—' : l3.valeur}<small>{av}</small></span>,
+        attrs: { ...(l3.attrs || {}), 'data-v2-avant-depenses': '' } };
+    }
     const moisCourt = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'short' }); } catch (_) { return ''; } };
     const pages = [['factures', allerFactures, 'doc', tr('v4.ar.factures')], ['stats', allerStats, 'chart', tr('v4.ar.stats')]].filter(([, f]) => f);
     return (

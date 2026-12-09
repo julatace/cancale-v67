@@ -25,6 +25,8 @@
   :root:root body .n-v4-r[data-v2-porte="prix"] { cursor: pointer !important; gap: 12px !important; }
   :root:root body .n-v4-r[data-v2-porte="prix"] > span { flex: none !important; }
   :root:root body .n-v4-r[data-v2-porte="prix"] > b { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; text-align: right !important; }
+  :root:root body .n-v4-r[data-v2-avant-depenses] > b { text-align: right !important; }
+  :root:root body .n-v4a-avdep small { display: block !important; font-size: 13px !important; font-weight: 400 !important; color: var(--n-v3-gris) !important; margin-top: 2px !important; }
   :root:root body .n-v4a-porte-prix i { font-style: normal !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; }
   :root:root body .n-v4a-coche { display: inline-grid !important; place-items: center !important; width: 28px !important; height: 28px !important; margin-left: 10px !important; color: var(--n-v3-encre) !important; flex: none !important; }
 

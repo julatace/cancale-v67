@@ -181,6 +181,13 @@ async function mode(b, vp, sombre) {
         const nets = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-stat="net"], [data-benef-notion="benefice"]')].filter((e) => e.checkVisibility() && !e.closest('[aria-hidden="true"]')).map((e) => e.innerText.replace(/\s+/g, ' ')));
         check(nets.every((t) => /avant tes dépenses/.test(t)), `${nom} — D Aujourd'hui (v4) : aucun net écrit sans « avant tes dépenses »`, nets);
         const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Aujourd'hui : aucun orange rendu`, o);
+        // Le net du mois vit sur la rangée Bénéfice d'Argent · Mois (ListeChiffres) : elle DOIT dire « avant tes dépenses ».
+        await ouvrir(pg, 'compta');
+        await pg.waitForSelector('[data-arg-repartition]', { timeout: 40000 });
+        await pg.waitForSelector('[data-arg-repartition] [data-v2-avant-depenses]', { timeout: 40000 }).catch(() => {});
+        const r = await pg.evaluate(() => { const e = document.querySelector('[data-arg-repartition] [data-v2-avant-depenses]'); return e ? { vu: e.checkVisibility(), t: e.innerText.replace(/\s+/g, ' ') } : null; });
+        check(!!r && r.vu && /avant tes dépenses/.test(r.t), `${nom} — D Argent · Mois (v4), rangée Bénéfice : « avant tes dépenses » (aucune dépense jamais notée)`, r);
+        await ouvrir(pg, 'journee');
         return;
       }
       await pg.waitForSelector('[data-v2-bloc="chiffres"][data-v2-chiffres="lu"]', { timeout: 40000 });
