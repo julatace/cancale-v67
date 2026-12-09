@@ -75,7 +75,7 @@ export async function lireSitesArticle(M) {
 // part par LE chemin de « Publier partout » (`preparerBrouillonPartout`) : SKU `VRM-{N°}` = l'identité (§5), livraison gérée
 // par eBay (§2.8 : aucune étiquette achetée, jamais « livraison gratuite »), un BROUILLON — la mise en ligne reste celle de
 // ses brouillons eBay (frais annoncés, sa confirmation). Rend { ok, brouillonId, manque } ou { ok: false, raison (clé tr) }.
-export async function preparerEbayEnAttente(M, f) {
+export async function preparerEbayEnAttente(M, f, { categorie = null } = {}) {   // (9 déc.) `categorie` : SON choix parmi celles d'eBay (atelier)
   const prix = Number(f && f.prix);
   if (!(prix > 0)) return { ok: false, raison: 'prix' };
   if (!str(f && f.numero) || !/^\d{1,7}$/.test(str(f.numero))) return { ok: false, raison: 'numero' };
@@ -84,7 +84,7 @@ export async function preparerEbayEnAttente(M, f) {
   if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) {
     const urls0 = f.photosOrigine.filter((u) => /^https:\/\//.test(str(u))).slice(0, 12);
     if (!urls0.length) return { ok: false, raison: 'aucunePhoto' };
-    return brouillon(M, f, prix, urls0);
+    return brouillon(M, f, prix, urls0, categorie);
   }
   let imgs = null;
   try {
@@ -100,12 +100,12 @@ export async function preparerEbayEnAttente(M, f) {
     if (!u) return { ok: false, raison: 'photoRefusee', detail: (r && r.j && r.j.error) || '' };
     urls.push(u);
   }
-  return brouillon(M, f, prix, urls);
+  return brouillon(M, f, prix, urls, categorie);
 }
-async function brouillon(M, f, prix, urls) {
+async function brouillon(M, f, prix, urls, categorie = null) {
   const preparer = typeof M.preparerBrouillonEbay === 'function' ? M.preparerBrouillonEbay : (await import('../ecrans/Ebay.jsx')).preparerBrouillonPartout;
   const p = { id: 'en-attente:' + f.id, num: str(f.numero), title: str(f.titre), marque: str(f.marque), desc: descriptionAvecReference(str(f.description), f.numero), photos: urls, cover: urls[0] };
-  let r = null; try { r = await preparer(p, { prix, titre: str(f.titre) }); } catch (_) { r = null; }
+  let r = null; try { r = await preparer(p, { prix, titre: str(f.titre), ...(categorie ? { categorie } : {}) }); } catch (_) { r = null; }
   if (!r || !r.accepte) return { ok: false, raison: 'ebayRefus', detail: (r && r.raison) || '' };
   return { ok: true, brouillonId: r.brouillonId || '', manque: Array.isArray(r.manque) ? r.manque : [], deja: !!r.deja };
 }
