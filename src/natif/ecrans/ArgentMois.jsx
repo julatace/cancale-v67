@@ -470,7 +470,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
         <PilulesArgentV4 valeur={vueV4 === 'annee' ? 'annee' : 'mois'} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else poserVueV4(k); }}/>
         {vueV4 === 'annee' ? <AnneeV4 A={annee} montant={montant}/> : <div className="n-v4-col">
           <GrandChiffre libelle={tr('v4.recu', { mois: moisLong })} valeur={!lu ? undefined : valeur == null ? null : (partiel ? '≥ ' : '') + nb(valeur)} unite="€"
-            sous={B && !B.pasSu ? tr('v4.benefice', { m: B.v }) : ''} ecart={vsMois && vsMois.texte ? { texte: vsMois.texte, suite: vsMois.suite, bon: vsMois.bon } : null}
+            sous="" ecart={vsMois && vsMois.texte ? { texte: vsMois.texte, suite: vsMois.suite, bon: vsMois.bon } : null}
             attrs={{ 'data-arg-panneau': 'recu', 'data-arg-recu': cents(valeur), 'data-arg-partiel': partiel ? '1' : undefined, 'data-arg-vs': vsMois && vsMois.pct != null ? String(vsMois.pct) : '', 'data-arg-vs-raison': vsMois ? vsMois.raison || '' : 'absent' }}/>
           <BarresMois libelle={tr('v4.mois6')} mois={barres.slice(-6).map((b, i, a) => ({ cle: b.cle, libelle: moisCourt(b.cle), v: b.v, courant: i === a.length - 1 }))}/>
           <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': '' }}/>

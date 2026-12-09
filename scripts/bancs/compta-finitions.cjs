@@ -153,7 +153,10 @@ async function orangesRendus(pg) {
 const MONTANT = /-?\d{1,3}(?:[\u202f\u00a0 ]\d{3})*(?:,\d{2})?[\u202f\u00a0 ]?€/g;
 // Le texte VISIBLE d'un segment, les lignes de liste retirées (elles détaillent un total) et le texte « lecteur d'écran » seul.
 const texteSegment = (pg, seg, retirer) => pg.evaluate(([seg, retirer]) => {
-  const e = document.querySelector(`[data-argent-vue="${seg}"]`); if (!e) return '';
+  // (9 déc., v4 au téléphone, maquette 14) Le parcours d'hier de Déclarer est dans SA feuille (portail, hors du segment) : ouverte,
+  // c'est elle l'écran à l'avant — on y juge la même règle (chaque montant de la période ouverte écrit une fois).
+  const f = seg === 'declarer' ? document.querySelector('[data-arg-v4-dec-detail]') : null;
+  const e = f && f.checkVisibility() ? f : document.querySelector(`[data-argent-vue="${seg}"]`); if (!e) return '';
   const c = e.cloneNode(true); c.querySelectorAll(retirer + ', .n-lu-seul').forEach((x) => x.remove());
   c.style.cssText = 'position:absolute;left:-99999px;top:0;width:' + e.clientWidth + 'px'; document.body.appendChild(c); const t = c.innerText; c.remove(); return t;
 }, [seg, retirer]);
