@@ -542,12 +542,12 @@ const ImpressionBordereaux = ({ mode, reg, changer }) => {
           <span style={{ fontSize: 12, color: C.muted }}>{tr('impression.marge.aide', { defaut: fmtMm(fmt.marge), max: MARGE_MAX_MM })}</span>
         </div>
         <div style={{ marginTop: 12 }}>
-          <Segmente label={tr('impression.encre')} plein value={reg.encre} onChange={(v) => changer({ encre: v })}
+          <Segmente forme="pilules" label={tr('impression.encre')} plein value={reg.encre} onChange={(v) => changer({ encre: v })}
             options={ENCRES.map((v) => ({ v, l: tr(`impression.encre.${v}`), data: { 'data-impression-encre': v } }))}/>
           <div style={aide}>{tr(reg.encre === 'noir' ? 'impression.encre.noir.aide' : 'impression.encre.tel.aide')}</div>
         </div>
         {reg.encre === 'noir' && <div style={{ marginTop: 12 }}>
-          <Segmente label={tr('impression.contraste')} plein value={reg.contraste} onChange={(v) => changer({ contraste: v })}
+          <Segmente forme="pilules" label={tr('impression.contraste')} plein value={reg.contraste} onChange={(v) => changer({ contraste: v })}
             options={Object.keys(CONTRASTES).map((v) => ({ v, l: tr(`impression.contraste.${v}`), data: { 'data-impression-contraste': v } }))}/>
         </div>}
       </> : <div style={aide}>{tr('impression.a4')}</div>}
@@ -664,7 +664,7 @@ const ImprimanteSetting = ({ nu = false }) => {
   return (
     <div data-imprimante-reglage={mode} style={nu ? {} : {padding:'13px 16px',borderRadius:12,border:`1px solid ${C.border}`,background:C.card,marginBottom:8}}>
       {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text}}>Imprimante et bordereaux</div>}
-      <Segmente label="Imprimante" plein value={mode} onChange={choisir} style={{marginTop:nu?0:10}}
+      <Segmente forme="pilules" label="Imprimante" plein value={mode} onChange={choisir} style={{marginTop:nu?0:10}}
         options={IMPR_MODES.map((v) => ({ v, l: v === 'thermique' ? tr('reglages.imprimante.thermique', { papier: nomPapier(papier) }) : v === 'planche4' ? tr('cp.planche.choix') : tr('reglages.imprimante.normale'), data: { 'data-imprimante-choix': v } }))}/>
       <div className="vrm-setting-applique" role="status" style={{color:erreurMode?C.warn:C.text}}>{erreurMode||(mode==='planche4'?tr('cp.planche.applique'):`Format appliqué sur cet appareil : ${mode==='thermique'?`étiquettes ${nomPapier(papier)}`:'papier A4'}.`)}</div>
       <GuideReglage titre="Avant d’imprimer" etapes={[
@@ -1971,7 +1971,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
       <div className="vrm-np-ligne vrm-np-ligne-col" data-np-soir={!resumeSoirActif(prefs || {}) ? 'eteint' : soir.heure == null ? 'defaut' : String(soir.heure)}>
         <span className="vrm-np-lib">{tr('reglages.push.soirTitre')}<small>{tr('reglages.push.soirSous')}</small></span>
         <div className="vrm-np-choix" data-np-soir-choix="">
-          <Segmente label={tr('reglages.push.soirLabel')} plein value={!resumeSoirActif(prefs || {}) ? 'off' : soir.heure == null ? '' : String(soir.heure)} disabled={!prefs||busy}
+          <Segmente forme="pilules" label={tr('reglages.push.soirLabel')} plein value={!resumeSoirActif(prefs || {}) ? 'off' : soir.heure == null ? '' : String(soir.heure)} disabled={!prefs||busy}
             onChange={(v)=>{ const suite = { ...(prefs || {}) }; if (v === 'off') { suite.soirActif = false; } else { delete suite.soirActif; if (v === '') delete suite.soirHeure; else suite.soirHeure = Number(v); } ecrirePrefs(suite, tr('reglages.push.soirLabel')); }}
             options={[{ v: '', l: tr('reglages.push.soirAuto'), titre: tr('reglages.push.soirAutoTitre'), data: { 'data-np-soir-opt': '' } }, ...HEURES_SOIR.map((h)=>({ v: String(h), l: `${h} h`, data: { 'data-np-soir-opt': String(h) } })), { v: 'off', l: tr('reglages.push.soirEteint'), data: { 'data-np-soir-opt': 'off' } }]}/>
         </div>
@@ -1982,7 +1982,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
       <div className="vrm-np-ligne vrm-np-ligne-col" data-np-avis-seuil={String(reglageSeuilAvis(prefs || {}))}>
         <span className="vrm-np-lib">Avis négatif<small>Prévenu quand un avis Vinted arrive à ce nombre d’étoiles ou moins.</small></span>
         <div className="vrm-np-choix" data-np-avis-choix="">
-          <Segmente label="Seuil d’un avis négatif" plein value={String(reglageSeuilAvis(prefs || {}))} disabled={!prefs||busy}
+          <Segmente forme="pilules" label="Seuil d’un avis négatif" plein value={String(reglageSeuilAvis(prefs || {}))} disabled={!prefs||busy}
             onChange={(x)=>{ const v = Number(x); const suite = { ...(prefs || {}) }; if (v === SEUIL_AVIS_DEFAUT) delete suite.avisSeuil; else suite.avisSeuil = v; ecrirePrefs(suite, 'Le seuil des avis'); }}
             options={SEUILS_AVIS.map((n)=>({ v: String(n), l: `${n}★`, data: { 'data-np-avis-opt': String(n) } }))}/>
         </div>
@@ -1998,7 +1998,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
           la première sonne, les suivantes partent ensemble. L'urgent passe tout de suite. */}
       <div className="vrm-np-ligne vrm-np-ligne-col" data-np-regrouper={regroupe?'on':'off'} data-np-fenetre={fenetre}>
         <span className="vrm-np-lib">Regrouper<small>{regroupe ? `Une notification, puis un résumé toutes les ${fenetre >= 60 ? 'heures' : `${fenetre} min`}. L’urgent sonne tout de suite.` : 'Chaque notification sonne seule.'}</small></span>
-        <Segmente label="Regrouper" plein value={regroupe ? String(fenetre || FENETRES_GROUPE[0]) : 'non'} disabled={!prefs||busy}
+        <Segmente forme="pilules" label="Regrouper" plein value={regroupe ? String(fenetre || FENETRES_GROUPE[0]) : 'non'} disabled={!prefs||busy}
           onChange={(v)=>ecrirePrefs(v==='non' ? { ...(prefs || {}), regrouper: false } : { ...(prefs || {}), regrouper: true, groupe: { ...((prefs && prefs.groupe) || {}), fenetre: Number(v) } }, 'Le regroupement')}
           options={[{ v: 'non', l: 'Non' }, ...FENETRES_GROUPE.map((f) => ({ v: String(f), l: f >= 60 ? '1 h' : `${f} min` }))].map((o) => ({ ...o, data: { 'data-np-fenetre-choix': o.v } }))}/>
       </div>
@@ -2689,7 +2689,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     ]},
     AUTH.user && { id:'sortir', titre:null, items:[
       { id:'deconnexion', type:'action', ic:'door', lib:tr('reglages.deconnexion.lib'), danger:true, onClick:()=>{ setAcct({ mode:'out', val:'', err:'', busy:false }); } },
-    ], pied:tr('reglages.deconnexion.pied') },
+    ], pied:<PourquoiNatif attrs={{ 'data-deconnexion-pourquoi': '' }}>{tr('reglages.deconnexion.pied')}</PourquoiNatif> },   // (8 déc., moins-de-phrases) la phrase repliée sous « Pourquoi ? »
     { id:'donnees', titre:tr('reglages.groupe.donnees'), items:[
       // (4 nov.) Tout ce que VRM a envoyé en son nom, lu de ce qui est noté en base.
       // (14 nov., Julien : « il y a 2 “ce que VRM a fait” ») Le JOURNAL quitte « Connexion » : il vit ici, à côté
@@ -2922,8 +2922,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // retours, deux destinations). Une page de Paramètres ouverte le dit à la barre, qui porte alors SON retour (le même
   // libellé, le geste retour) ; celui de la page se tait au téléphone (styles-reglages.css).
   const pageReglages = etroit && !q && (ouvert || catOuverte) ? (ouvert ? titreRetour : tr('ecran.settings')) : '';
-  React.useEffect(() => { try { window.__vrmPageReglages = pageReglages || ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, [pageReglages]);
-  React.useEffect(() => () => { try { window.__vrmPageReglages = ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, []);
+  // (8 déc., v3 — Julien : « aucun ancien design ») La barre du haut du téléphone porte aussi le TITRE de la page ouverte (la tête v3 :
+  // le titre dans la barre, plus un grand titre sous elle) : le nom du panneau, de la catégorie, sinon « Paramètres ».
+  const titrePageReglages = pageReglages ? (ouvert ? (typeof ouvert.lib === 'string' ? ouvert.lib : '') : catOuverte ? titreCat(catOuverte.id) : '') : '';
+  React.useEffect(() => { try { window.__vrmPageReglages = pageReglages || ''; window.__vrmTitreReglages = titrePageReglages || ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, [pageReglages, titrePageReglages]);
+  React.useEffect(() => () => { try { window.__vrmPageReglages = ''; window.__vrmTitreReglages = ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, []);
 
   return (
     <div ref={racine} className="vrm-set vrm-pm" data-espace="autres" data-reglages-disposition={etroit ? 'telephone' : 'ordinateur'} data-sous-ecran-ouvert={ouvert ? ouvert.id : ''}
@@ -4489,7 +4492,7 @@ function AffichageSetting() {
   };
   return (
     <div data-reglage-affichage-mode={p.mode} data-reglage-affichage-choix={r.choix}>
-      <Segmente label="Affichage" plein value={r.choix} onChange={choisir}
+      <Segmente forme="pilules" label="Affichage" plein value={r.choix} onChange={choisir}
         options={[['auto', 'Automatique'], ['simple', 'Simple'], ['complet', 'Complet']].map(([v, l]) => ({ v, l, data: { 'data-affichage-choix': v } }))}/>
       <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{r.choix === 'auto' ? phraseAffichageAuto(p) : r.choix === 'simple' ? 'Simple, choisi par toi.' : 'Complet, choisi par toi.'}</div>
       <div style={{ fontSize: 13, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>
@@ -4542,7 +4545,7 @@ function JeVendsSetting() {
   const cats = r.categories && r.choix !== 'auto' ? nomsCategories(r.categories, r.autre) : [];
   return (
     <div data-reglage-je-vends={vend} data-reglage-je-vends-choix={r.choix}>
-      <Segmente label="Je vends" plein value={r.choix} onChange={choisir}
+      <Segmente forme="pilules" label="Je vends" plein value={r.choix} onChange={choisir}
         options={[['auto', 'Automatique'], ['sneakers', 'Sneakers'], ['autre', 'Autre']].map(([v, l]) => ({ v, l, data: { 'data-je-vends-choix': v } }))}/>
       <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{vend === 'sneakers' ? 'Sneakers : VRM parle de « paires » et vérifie taille et marque avant de publier.' : 'Autre : VRM parle d’« articles » ; taille et marque sont facultatives.'}</div>
       {cats.length ? <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.45 }} data-reglage-je-vends-categories={cats.length}>Tu as dit vendre : {cats.join(', ')}.</div> : null}
@@ -4833,7 +4836,7 @@ function NumerosSetting({ nu = false, onStock, onAnnonces }) {
             Le format des <b>prochains</b> numéros. Ceux déjà donnés ne changent pas.
           </div>
           {erreurLocal&&<p role="alert" style={{fontSize:12,color:C.warn}}>{erreurLocal}</p>}
-          <Segmente label="Format des prochains numéros" value={mode} onChange={choix} style={{marginTop:10}}
+          <Segmente forme="pilules" label="Format des prochains numéros" value={mode} onChange={choix} style={{marginTop:10}}
             options={[{ v:'chiffres', l:'Chiffres · 1, 2, 3…' }, { v:'lettre', l:`Avec une lettre · ${ex}1, ${ex}2…` }]}/>
           {/* (30 oct.) Le format ENREGISTRÉ, en une ligne (une carte à quatre cases
               redisait le choix du dessus). Il peut différer du choix tant qu'aucune
@@ -5242,7 +5245,7 @@ function ZoomSetting({ nu = false }) {
       <div style={{fontSize:13,color:C.muted,marginTop:nu?0:3,lineHeight:1.45}}>
         Réglage propre à cet appareil.
       </div>
-      <Segmente label="Taille de l'affichage" plein value={selection} onChange={choisir} style={{marginTop:11}}
+      <Segmente forme="pilules" label="Taille de l'affichage" plein value={selection} onChange={choisir} style={{marginTop:11}}
         options={choix.map(([v, label]) => ({ v, l: label }))}/>
     </div>
   );

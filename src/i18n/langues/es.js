@@ -45,6 +45,7 @@ import ecran_avant_publier from './es/avantPublier.js';   // (28 nov.) avant de 
 import ecran_enAttente from './es/enAttente.js';
 import ecran_espaceEbay from './es/espaceEbay.js';   // (9 déc., lot espace-ebay)
 import ecran_atelierVente from './es/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
+import ecran_photoPreuve from './es/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_avenir from './es/avenir.js';
 import ecran_journee_stats from './es/journeeStats.js';   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_rentabilite from './es/rentabilite.js';   // (21 nov.) rentabilité : ce que tu vends le mieux, coût réel
@@ -215,6 +216,8 @@ import ecran_avis_recus from './es/avisRecus.js';   // (1er déc., lot avis-recu
 import ecran_parite_app from './es/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 import ecran_espace_demo from './es/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
 import ecran_objectif_reste from './es/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
+import ecran_ongletsV3 from './es/ongletsV3.js';
+import ecran_v4Argent from './es/v4Argent.js';
 export default {
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
@@ -2526,6 +2529,7 @@ export default {
   ...ecran_enAttente,
   ...ecran_atelierVente,
   ...ecran_espaceEbay,
+  ...ecran_photoPreuve,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,
@@ -2669,4 +2673,6 @@ export default {
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
   ...ecran_reglagesDonnees,
+  ...ecran_ongletsV3,
+  ...ecran_v4Argent,
 };

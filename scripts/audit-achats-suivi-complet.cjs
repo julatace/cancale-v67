@@ -185,7 +185,7 @@ async function main() {
   const C = lire('src/ecrans/Comptabilite.jsx'), AT = lire('src/natif/ecrans/AchatsTableau.jsx');
   dit((C.match(/transporteurAchat\(\{/g) || []).length >= 3, 'B1 Achats (tableau, rangée, publication) lisent LA règle du transporteur d\'un achat');
   dit(/cle: 'pas-dit', raison: trA\.raison/.test(C) && /data-achat-transporteur-raison/.test(AT) && /tr\('asc\.pasDit'\)/.test(C), 'B2 « Pas encore dit » et SA raison, au tableau comme à la rangée');
-  dit(/<ArgentARevenir suivis=\{retoursArgent\}/.test(C) && /<PointsRelaisAchats\/>/.test(C), 'B3 Achats montre « Argent à revenir » et « Points relais »');
+  dit(/<ArgentARevenir suivis=\{retoursArgent\}/.test(C) && /<PointsRelaisAchats( v3=\{vitrineAchats\})?\/>/.test(C), 'B3 Achats montre « Argent à revenir » et « Points relais »');
   dit(/<PointsRelais lignes=\{PR\}/.test(lire('src/natif/ecrans/StatsTransporteurs.jsx')) && /pointsRelais=\{pubT\.achats\}/.test(lire('src/aujourdhui/StatsBranche.jsx')), 'B4 Statistiques → Transporteurs montre les points relais');
   dit(/<ArgentARevenirTuile P=\{aRevenir\}/.test(lire('src/ecrans/Compta.jsx')), 'B5 Argent montre « Argent à revenir »');
   const langues = ['fr', 'en', 'es', 'it', 'de'].filter((l) => /"rv\.titre"/.test(lire(`src/i18n/langues/${l}/achatsSuiviComplet.js`)) && /achatsSuiviComplet/.test(lire(`src/i18n/langues/${l}.js`)));
