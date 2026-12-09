@@ -34,7 +34,7 @@
 /* ═══ Les listes groupées (premier écran, catégories, sous-pages) ═══ */
 :root:root body .vrm-set :is(.v2-pm-liste, .vrm-set-liste) { display: block !important; margin: 0 0 28px !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important;
   background: var(--n-v3-surface) !important; box-shadow: none !important; overflow: hidden !important; }
-:root:root body .vrm-set .vrm-set-groupe { margin: 0 !important; padding: 0 !important; }
+:root:root body .vrm-set .vrm-set-groupe { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
 :root:root body .vrm-set .vrm-set-groupe > .vrm-set-liste { margin-bottom: 28px !important; }
 :root:root body .vrm-set .vrm-set-titre, :root:root body .vrm-set .v2-pm-h { margin: 0 0 10px !important; padding: 0 !important; font: 400 13px/16px var(--n-police) !important; letter-spacing: 0 !important;
   text-transform: none !important; color: var(--n-v3-gris) !important; }
@@ -69,7 +69,7 @@
 :root:root body .vrm-set .v2-pm-chev { display: flex !important; flex: 0 0 8px !important; margin: 0 !important; }
 /* Une action rare et sans retour (« Supprimer mon compte », « Résilier ») : le texte gris clair de la maquette, jamais rouge. */
 :root:root body .vrm-set .vrm-set-liste > .vrm-set-ligne[data-reglage-id="fermer"] .vrm-set-lib > b { color: var(--n-v3-pilule-texte) !important; }
-:root:root body .vrm-set .vrm-set-liste > .vrm-set-ligne[data-reglage-id="fermer"] .vrm-set-ic { display: none !important; }
+:root:root body .vrm-set .vrm-set-liste > .vrm-set-ligne[data-reglage-id="fermer"] :is(.vrm-set-ic, .vrm-set-chev) { display: none !important; }
 
 /* L'interrupteur des rangées : 51 × 31 (zone 44), éteint piste #2A2A30 rond gris, allumé piste encre rond couleur de page. */
 :root:root body .vrm-set .vrm-switch { width: 51px !important; min-width: 51px !important; height: 44px !important; flex: 0 0 51px !important; }
