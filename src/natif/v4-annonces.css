@@ -144,3 +144,32 @@
   :root:root body .n-fiche :is(.nf-tableau, .nf-sites, .nf-frise) { border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
 }
 }
+
+/* ── 05 Fiche v4 au téléphone (Fiche.jsx, rendu `!ordi`, `.n-v4f`) : la barre en ronds 44 (retour · partager, « ⋯ »), la photo 230
+   rayon 24, « Modèle » 28/700 et « Marque · taille · âge » 15 gris, la plaque 30 mono à droite, les cases Prix / Achat, les sites. ── */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root:root body .n-v4f .n-barre-titre { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 8px 22px 12px !important; min-height: 60px !important; }
+  :root:root body .n-v4f .n-barre-centre { display: none !important; }
+  :root:root body .n-v4f .n-barre-retour { width: 44px !important; height: 44px !important; min-width: 44px !important; padding: 0 !important; border-radius: 50% !important; background: var(--n-v3-surface) !important; justify-content: center !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-v4f .n-barre-retour-libelle { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; }
+  :root:root body .n-v4f .n-v4f-ronds { display: flex !important; gap: 10px !important; }
+  :root:root body .n-v4f .n-v4f-rond { width: 44px !important; height: 44px !important; border-radius: 50% !important; border: 0 !important; padding: 0 !important; display: grid !important; place-items: center !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; cursor: pointer !important; }
+  :root:root body .n-v4f .n-v4f-rond:disabled { opacity: .4 !important; cursor: default !important; }
+  :root:root body .n-v4f .n-v4f-rond:focus-visible, :root:root body .n-v4f .n-barre-retour:focus-visible, :root:root body .n-v4f .n-v4f-photo:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+  :root:root body .n-v4f .n-v4f-rond .n-v4a-ico { stroke: currentColor !important; }
+  :root:root body .n-v4f .n-v4f-corps { padding: 4px 22px 40px !important; }
+  :root:root body .n-v4f .n-v4f-photo { display: block !important; width: 100% !important; height: 230px !important; padding: 0 !important; border: 0 !important; border-radius: 24px !important; overflow: hidden !important; background: var(--n-v3-surface-2) !important; margin: 0 0 26px !important; cursor: zoom-in !important; }
+  :root:root body .n-v4f .n-v4f-photo .n-v4-vig { width: 100% !important; height: 230px !important; border-radius: 24px !important; }
+  :root:root body .n-v4f .n-v4f-photo .n-v4-vig img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+  :root:root body .n-v4f .n-v4f-tete { display: flex !important; align-items: flex-start !important; gap: 14px !important; min-height: 58px !important; margin: 0 0 26px !important; }
+  :root:root body .n-v4f .n-v4f-tete-t { flex: 1 1 auto !important; min-width: 0 !important; }
+  :root:root body .n-v4f .n-v4f-titre { margin: 0 !important; font: 700 28px/34px var(--n-police) !important; letter-spacing: -.025em !important; color: var(--n-v3-encre) !important; overflow-wrap: anywhere !important; }
+  :root:root body .n-v4f .n-v4f-sous { margin: 6px 0 0 !important; height: 20px !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body .n-v4f .n-v4f-plaque { flex: 0 0 auto !important; }
+  :root:root body .n-v4f .n-v4f-plaque .n-plaque:not([data-n-doublon]) { min-width: 74px !important; height: 58px !important; padding: 0 16px !important; border: 0 !important; border-radius: 16px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; font: 700 30px/58px var(--n-police) !important; box-shadow: none !important; }
+  :root:root body .n-v4f .n-v4f-plaque .n-plaque > :not(:last-child) { display: none !important; }
+  :root:root body .n-v4f .n-v4-duo { margin: 0 0 28px !important; }
+  :root:root body .n-v4f .n-v4f-publier { color: var(--n-v3-encre) !important; }
+}
+}

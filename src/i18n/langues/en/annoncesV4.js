@@ -38,4 +38,7 @@ export default {
   "v4a.tri.anciennes": "Oldest",
   "v4a.lAnnonce": "Listing",
   "v4a.lVente": "Sale",
+  "v4a.partager": "Share",
+  "v4a.prix": "Price",
+  "v4a.achat": "Cost",
 };
