@@ -30054,17 +30054,19 @@ async function lireEbayEnLigne() {
   try {
     const lu = await lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items');
     if (!lu) return null;
-    const nums = new Set(); const liste = [];
+    const nums = new Set(); const liste = []; const ids = new Set();
     // (15 nov., étagères) Le pseudo du compte (posé par `marquerEbay`), le prix, la date ; `frais` : la ligne de SON
     // compte lue il y a moins de 24 h (<enligne-regle>, pour dire « en ligne » sur la case — rien d'autre ne change).
     const luDe = new Map((lu.lignes || []).map(({ compte, ligne }) => [compte && compte.ref, ligne && ligne.capturedAt ? (Number(ligne.capturedAt) || Date.parse(ligne.capturedAt)) : NaN]));
-    for (const x of lu.items) { const c = numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis); if (c) nums.add(cleNum(c)); const t = luDe.get(x && x._compte);
+    for (const x of lu.items) { const c = numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis); if (c) nums.add(cleNum(c)); if (x && x.itemId != null && /^\d{6,15}$/.test(String(x.itemId))) ids.add(String(x.itemId)); const t = luDe.get(x && x._compte);
       liste.push({ numero: c || '', title: (x && x.title) || '', photo: (x && x.photo) || null, pseudo: (x && x._pseudo) || '', prix: x && (x.price != null ? x.price : x.prix), depuis: x && x.depuis, frais: Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < 24 * 3600 * 1000 }); }
     // (11 nov., lot pas-en-ligne) La date de lecture de CHAQUE compte (`capturedAt` de sa ligne ;
     // ligne absente ⇒ jamais lu) : « pas en ligne » ne se prouve qu'avec des lectures fraîches. Le compte
     // « principal » IMPLICITE (aucun registre eBay) sans ligne n'est pas un compte : pas d'eBay chez lui.
     const comptes = (lu.lignes || []).filter((x) => x && x.ligne !== undefined && !(x.ligne === null && x.compte && x.compte.implicite)).map(({ compte, ligne }) => ({ nom: nomCompteEbay(compte), lu: ligne && ligne.capturedAt ? (Number(ligne.capturedAt) || Date.parse(ligne.capturedAt) || null) : null }));   // (1er déc.) capturedAt en millisecondes : `tsCapture`
-    return { liste, nums, illisibles: (lu.illisibles || []).map((c) => nomCompteEbay(c)), comptes };
+    // (9 déc., filigrane-v2) `ids` : les identifiants des annonces eBay lues — une marque lue sur une photo eBay ne relie
+    // que si SON annonce est dans cette liste (pas su ⇒ rien).
+    return { liste, nums, ids, illisibles: (lu.illisibles || []).map((c) => nomCompteEbay(c)), comptes };
   } catch (_) { return null; }
 }
 // ⟦→ ecrans/Comptabilite.jsx #259⟧

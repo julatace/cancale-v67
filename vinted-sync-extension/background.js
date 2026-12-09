@@ -11100,7 +11100,7 @@ const MARQUES_ACCORD = 'vrmMarquesAccord';      // 5.484 : { [ligne|id]: { nb, l
 const MARQUES_DERNIERE = 'vrmMarquesDerniere';
 const MARQUES_FREIN = 'vrmMarquesFrein';        // { vinted|lbc|vc: ms }
 const MARQUES_BASCULE = 'vrmMarquesBascule';
-const LIGNE_MARQUES_SITE = { lbc: 'photo_marque_lbc', vc: 'photo_marque_vc' };
+const LIGNE_MARQUES_SITE = { lbc: 'photo_marque_lbc', vc: 'photo_marque_vc', ebay: 'photo_marque_ebay' };
 const ligneMarques = (p) => (p.src === 'vinted' ? `photo_marque_${p.uid}` : LIGNE_MARQUES_SITE[p.src]);
 // La date (ms) d'une photo Vinted : `photo.high_resolution.timestamp` (secondes, présente sur 690 / 693 annonces rangées le
 // 30 nov. ; `created_at_ts` n'est rangé sur aucune). Inconnue ⇒ null : l'annonce n'est pas lue (pas su ≠ récente).
@@ -11117,7 +11117,24 @@ function adresseMarque(src, url) {
   const u = String(url || '');
   if (src === 'lbc') return u.replace(/([?&]rule=)ad-[a-z-]+/i, '$1ad-large');
   if (src === 'vc') return u.replace(/\/resized\/w=\d+/i, '/resized/w=1024');
+  // 5.584 (`marquev2`) : eBay — la plus grande des images `s-l…` (1600) ; les autres formes (« $_1 », 800 × 600) telles quelles.
+  if (src === 'ebay') return u.replace(/\/s-l\d{2,4}\.(jpg|jpeg|png|webp)/i, '/s-l1600.$1');
   return u;
+}
+// 5.584 (`marquev2`, 9 déc.) — LES PHOTOS DE SES ANNONCES eBAY à lire : `ebay_listings` (items : itemId, photo, depuis), la photo
+// servie par `i.ebayimg.com` (serveur public des images, sans compte ni cookie, droit d'hôte déjà au manifeste). Une annonce mise
+// en ligne avant l'horizon n'est pas lue (une photo d'avant ne peut pas porter la marque) ; date inconnue ⇒ lue (comme Leboncoin).
+function photosEbayMarques(items, horizon) {
+  const out = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    if (!it || typeof it !== 'object') continue;
+    const id = String(it.itemId == null ? '' : it.itemId);
+    if (!/^\d{6,15}$/.test(id) || !urlImageEbay(String(it.photo || ''))) continue;
+    const t = dateMs(it.depuis);
+    if (t != null && t < horizon) continue;
+    out.push({ base: { src: 'ebay', compte: 'ebay', id, t: t || 0 }, urls: [String(it.photo)] });
+  }
+  return out;
 }
 // L'horizon : la date de la plus ancienne fiche MARQUÉE encore ouverte, moins 2 jours. null = aucune (rien à lire) ;
 // undefined = pas su (lecture ratée : rien ne part).
@@ -11156,7 +11173,8 @@ async function planMarques() {
   const deja = await sbGet('app_data?id=like.photo_marque_*&select=id,m:data->payload->marques');
   const lbc = await sbGetLbc('app_data?id=eq.lbc_listings&select=i:data->items');
   const vc = await sbGet('app_data?id=eq.vc_listings&select=i:data->items');
-  if (dressings === null || deja === null || lbc === null || vc === null) return null;
+  const eb = await sbGet('app_data?id=eq.ebay_listings&select=i:data->items');
+  if (dressings === null || deja === null || lbc === null || vc === null || eb === null) return null;
   let details = {};
   const dr = await sbGet('app_data?id=eq.vinted_item_details&select=data');
   if (dr !== null) details = (dr[0] && dr[0].data) || {};
@@ -11170,7 +11188,7 @@ async function planMarques() {
       if (vues.size >= MARQUES_PAR_ANNONCE) break;
       const url = adresseMarque(base.src, typeof u0 === 'string' ? u0 : (u0 && (u0.full_size_url || u0.url)));
       const k = clePhotoEmpreinte(url);
-      const ok = base.src === 'vinted' ? urlImageVinted(url) : urlImageSite(base.src, url);
+      const ok = base.src === 'vinted' ? urlImageVinted(url) : base.src === 'ebay' ? urlImageEbay(url) : urlImageSite(base.src, url);
       if (!k || !ok || vues.has(k)) continue;
       const e = Object.assign({}, base, { k, url }); rangs[vues.size].push(e); poses.push(e); vues.add(k);
     }
@@ -11211,6 +11229,7 @@ async function planMarques() {
     if (t != null && t < horizon) continue;
     ajoute({ src: 'vc', compte, id, t: t || 0 }, [it.photo]);
   }
+  for (const x of photosEbayMarques(eb && eb[0] && eb[0].i, horizon)) ajoute(x.base, x.urls);
   for (const r of rangs) r.sort((a, b) => (b.t || 0) - (a.t || 0) || String(b.id).localeCompare(String(a.id)));
   const plan = { at: Date.now(), photos: rangs[0].concat(rangs[1], rangs[2]).map(({ t, ...x }) => x) };
   try { await chrome.storage.local.set({ [MARQUES_PLAN]: plan }); } catch (_) {}
@@ -11235,8 +11254,9 @@ async function marqueDeBlob(blob, cle) {
     // l'ACCORD de ses photos (`accordMarques`, la règle), jamais par une photo seule qui contredirait une autre.
     let lecture = null;
     if (FILIGRANE_CLE.cleValide(cle)) {
+      // 5.584 (`marquev2`) : la version 2 d'abord (mot de code, confiance chiffrée), puis la version 1 ; `soft` sert l'accord.
       const k = FILIGRANE_CLE.lireMarqueCle(px, w, h, cle);
-      lecture = k ? { etat: k.etat, id: k.etat === 'lu' ? k.id : null, proj: Array.isArray(k.proj) ? k.proj : null } : null;
+      lecture = k ? { etat: k.etat, id: k.etat === 'lu' ? k.id : null, proj: Array.isArray(k.proj) ? k.proj : null, soft: Array.isArray(k.soft) ? k.soft : null, v: k.version || null } : null;
       if (k && k.etat === 'lu') return { code: '', lecture };
     }
     const r = lireFiligraneImage(px, w, h);
@@ -11249,13 +11269,13 @@ async function rangerMarques() {
   try { file = (await chrome.storage.local.get(MARQUES_FILE))[MARQUES_FILE] || []; } catch (_) { return false; }
   if (!file.length) return true;
   const restent = [], parLigne = {};
-  for (const e of file) if (e && /^photo_marque_(\d{1,15}|lbc|vc)$/.test(String(e.ligne || ''))) (parLigne[e.ligne] = parLigne[e.ligne] || []).push(e);
+  for (const e of file) if (e && /^photo_marque_(\d{1,15}|lbc|vc|ebay)$/.test(String(e.ligne || ''))) (parLigne[e.ligne] = parLigne[e.ligne] || []).push(e);
   for (const [ligne, liste] of Object.entries(parLigne)) {
     const r = await sbGet(`app_data?id=eq.${ligne}&select=m:data->payload->marques`);
     if (r === null) { restent.push(...liste); noterDiag('marques_lecture_ratee'); continue; }
     const marques = Object.assign({}, (r[0] && r[0].m && typeof r[0].m === 'object') ? r[0].m : {});
     for (const e of liste) marques[e.id] = String(e.n);
-    const site = /^photo_marque_(lbc|vc)$/.exec(ligne);
+    const site = /^photo_marque_(lbc|vc|ebay)$/.exec(ligne);
     const data = { type: 'photo_marques', capturedAt: new Date().toISOString(), nItems: Object.keys(marques).length, payload: { version: 1, marques } };
     if (site) data.site = site[1]; else data.uid = ligne.slice('photo_marque_'.length);
     const ok = await supabaseUpsert('app_data', [{ id: ligne, data }], 'id');
@@ -11304,6 +11324,7 @@ async function marquesUnTour() {
     if (Array.isArray(m) && (Number(m[1]) >= 0 || t - Number(m[0]) < EMPREINTES_RETRY_MS)) continue;   // déjà lue : jamais relue
     if (trouvees.has(`${ligneMarques(p)}|${p.id}`)) continue;                                           // sa marque est lue
     if (p.src === 'vinted') { if (!uidVinted || String(p.uid) !== String(uidVinted)) continue; }
+    else if (p.src === 'ebay') { if (freine('ebay')) continue; }                                           // serveur public des images : aucun compte
     else if (freine(p.src) || !(await ouvert(p.src, p.compte))) continue;
     cible = p; break;
   }
@@ -11321,6 +11342,14 @@ async function marquesUnTour() {
     try { await chrome.storage.local.set({ [MARQUES_MEMO]: memo, [MARQUES_DERNIERE]: Date.now() }); } catch (_) {}
     // `status` reste 0 : un refus du site des IMAGES ne pose pas la pause de TOUT Vinted — son frein est le sien.
     rep = await requeteVinted('image', () => imageMarque(cible.url));
+  } else if (cible.src === 'ebay') {
+    // 5.584 : eBay — l'image publique `i.ebayimg.com`, sans cookie, sur un budget de LECTURE à part (8 / h) ; aucune requête à eBay.
+    if (!urlImageEbay(cible.url)) return 0;
+    const lu = await compterLecture('ebay:images', EMPREINTES_SITES_MAX_HEURE);
+    if (!lu.ok) { noterDiag('marques_budget'); return 0; }
+    memo[cible.k] = [Date.now(), -1];
+    try { await chrome.storage.local.set({ [MARQUES_MEMO]: memo, [MARQUES_DERNIERE]: Date.now() }); } catch (_) {}
+    rep = await imageMarque(cible.url);
   } else {
     const pf = SITE_IMPORT[cible.src];
     if (await secuRobotDit(pf, cible.compte)) { noterDiag('marques_robot'); return 0; }
@@ -11348,7 +11377,7 @@ async function marquesUnTour() {
     let acc = {}; try { acc = (await chrome.storage.local.get(MARQUES_ACCORD))[MARQUES_ACCORD] || {}; } catch (_) { return 0; }
     const ent = acc[cleAnnonce] && Array.isArray(acc[cleAnnonce].l) ? acc[cleAnnonce] : { nb: 0, l: [], at: Date.now() };
     ent.nb = Math.max(1, Math.min(MARQUES_PAR_ANNONCE, Number(cible.nb) || 1));
-    if (!ent.l.some((x) => x.k === cible.k)) ent.l.push({ k: cible.k, etat: lu.lecture.etat, id: lu.lecture.id, proj: lu.lecture.proj });
+    if (!ent.l.some((x) => x.k === cible.k)) ent.l.push({ k: cible.k, etat: lu.lecture.etat, id: lu.lecture.id, proj: lu.lecture.proj, soft: lu.lecture.soft || null });
     if (ent.l.length >= ent.nb) {
       const a = FILIGRANE_CLE.accordMarques(ent.l, cleVendeur);
       delete acc[cleAnnonce];
