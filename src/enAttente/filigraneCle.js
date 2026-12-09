@@ -318,22 +318,36 @@ export function poserMarqueV2(rgba, w, h, { cle, id, amplitude = AMPLITUDE_V2 } 
 // et le second (z = corrélation / 8 : loi normale centrée réduite pour un mot qui n'est pas dans la photo).
 export function decoderV2(f, y) {
   if (!f || !y || y.length !== CHIPS_V2) return { id: null, z: 0, z2: 0 };
-  const T = new Float64Array(8 * 256);
-  for (let k = 0; k < 8; k++) for (let b = 0; b < 256; b++) { let s = 0; for (let j = 0; j < 8; j++) s += ((b >>> j) & 1 ? 1 : -1) * y[8 * k + j]; T[k * 256 + b] = s; }
-  let best = -Infinity, best2 = -Infinity, bid = 0;
-  const lim = 1 << BITS_ID, [c0, c1, c2, c3] = f.code;
-  for (let id = 1; id < lim; id++) {
-    // (motV2, sans tableau : 2^20 fois)
-    const hh = fmix((fmix((id ^ c0) >>> 0) + c1) >>> 0), a = fmix((hh ^ c2) >>> 0), b = fmix(((a + c3) ^ Math.imul(id, 0x9E3779B1)) >>> 0);
-    const s = T[a & 255] + T[256 + ((a >>> 8) & 255)] + T[512 + ((a >>> 16) & 255)] + T[768 + (a >>> 24)]
-      + T[1024 + (b & 255)] + T[1280 + ((b >>> 8) & 255)] + T[1536 + ((b >>> 16) & 255)] + T[1792 + (b >>> 24)];
-    if (s > best) { best2 = best; best = s; bid = id; } else if (s > best2) best2 = s;
+  const passe = (y, sauf) => {
+    const T = new Float64Array(8 * 256);
+    for (let k = 0; k < 8; k++) for (let b = 0; b < 256; b++) { let s = 0; for (let j = 0; j < 8; j++) s += ((b >>> j) & 1 ? 1 : -1) * y[8 * k + j]; T[k * 256 + b] = s; }
+    let best = -Infinity, best2 = -Infinity, bid = 0;
+    const lim = 1 << BITS_ID, [c0, c1, c2, c3] = f.code;
+    for (let id = 1; id < lim; id++) {
+      if (id === sauf) continue;
+      // (motV2, sans tableau : 2^20 fois)
+      const hh = fmix((fmix((id ^ c0) >>> 0) + c1) >>> 0), a = fmix((hh ^ c2) >>> 0), b = fmix(((a + c3) ^ Math.imul(id, 0x9E3779B1)) >>> 0);
+      const s = T[a & 255] + T[256 + ((a >>> 8) & 255)] + T[512 + ((a >>> 16) & 255)] + T[768 + (a >>> 24)]
+        + T[1024 + (b & 255)] + T[1280 + ((b >>> 8) & 255)] + T[1536 + ((b >>> 16) & 255)] + T[1792 + (b >>> 24)];
+      if (s > best) { best2 = best; best = s; bid = id; } else if (s > best2) best2 = s;
+    }
+    return { id: bid, z: best / Math.sqrt(CHIPS_V2), z2: best2 / Math.sqrt(CHIPS_V2) };
+  };
+  const d = passe(y, 0);
+  // Une SECONDE marque ? Le mot gagnant retiré des coefficients, ce qui reste est redécodé : seul, ce reste n'est que du
+  // bruit (sous le seuil) ; une deuxième marque (deux photos mêlées, un montage) y passe le seuil ⇒ `zr`, et c'est « pas su ».
+  if (d.z >= SEUIL_Z_V2) {
+    const [a, b] = motV2(f, d.id), c = (k) => (((k < 32 ? a >>> k : b >>> (k - 32)) & 1) ? 1 : -1);
+    let p = 0; for (let k = 0; k < CHIPS_V2; k++) p += c(k) * y[k]; p /= CHIPS_V2;
+    const r = Array.from(y, (v, k) => v - p * c(k));
+    d.zr = passe(r, d.id).z;
   }
-  return { id: bid, z: best / Math.sqrt(CHIPS_V2), z2: best2 / Math.sqrt(CHIPS_V2) };
+  return d;
 }
-// La décision, la MÊME pour une photo et pour l'accord de plusieurs : seuil ET écart, sinon rien.
+// La décision, la MÊME pour une photo et pour l'accord de plusieurs : seuil ET écart, sinon rien. Et si le reste, le mot
+// gagnant retiré, passe lui aussi le seuil, la photo porte deux marques : « pas su », jamais l'une des deux.
 export function decisionV2(d) {
-  return d && idValide(d.id) && d.z >= SEUIL_Z_V2 && d.z - d.z2 >= ECART_Z_V2 ? d.id : null;
+  return d && idValide(d.id) && d.z >= SEUIL_Z_V2 && d.z - d.z2 >= ECART_Z_V2 && !(d.zr >= SEUIL_Z_V2) ? d.id : null;
 }
 // La luminance d'une image, une fois.
 export function luminance(rgba, w, h) {

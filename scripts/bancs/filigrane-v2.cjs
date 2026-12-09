@@ -20,9 +20,10 @@
 //    C  compatibilité : une photo marquée en version 1 se lit toujours par `lireMarqueCle` ;
 //    V  invisibilité : PSNR ≥ 44 dB, PSNR des aplats ≥ 44 dB, SSIM ≥ 0,99 (garde de Julien du 1er déc.) ;
 //    T  vitesse : pose et lecture (marquée, sans marque) en ms ;
-//    S  aucune forme commune entre vendeurs (sans clé) : spectre moyen, corrélation croisée et statistiques DCT de photos
-//       marquées par deux clés — le « gabarit » de A ne ressemble pas à celui de B (|r| < 0,1), alors que deux moitiés du
-//       jeu de A se ressemblent (le détecteur sait voir) ;
+//    S  aucune forme commune entre vendeurs : sur les MÊMES photos, le résidu de la marque (marquée − originale) de la clé A
+//       comparé à ceux de trois autres clés (B, C, D) — spectre moyen (pics), statistiques DCT 8 × 8 (enveloppe de 4 autres
+//       clés retirée) et corrélation croisée pixel à pixel (sous 4 × son bruit mesuré par décalage) ; deux séries de la
+//       MÊME clé se ressemblent (A/A, le détecteur sait voir), deux vendeurs non (A/B = le pire des trois) ;
 //  Vert = la SÛRETÉ (0 faux positif, invisible, rien de commun entre vendeurs) ET la lecture APRÈS ≥ AVANT sur la forme
 //  servie par Vinted. `--mutation=seuil` : le seuil de confiance et l'écart retirés ⇒ des faux positifs DOIVENT apparaître
 //  (le banc sait rougir). `--n=K` : K photos marquées (défaut 10). Résultat : docs/passation/2026-12-09-filigrane-v2.resultat.json.
@@ -168,20 +169,28 @@ const CLES = Array.from({ length: 3 }, () => crypto.randomBytes(32).toString('he
       for (let x = 0; x < N2; x += 2) { const re = new Float64Array(N2), im = new Float64Array(N2); for (let y = 0; y < N2; y++) re[y] = g[y * N2 + x]; fft(re, im); for (let k = 0; k < N2; k++) s[k] += re[k] * re[k] + im[k] * im[k]; } return s; };
     // Statistiques DCT 8 × 8 : la moyenne |coefficient| de chacune des 63 fréquences.
     const dct = (g) => { const s = new Float64Array(64), C = (u) => (u ? 1 : Math.SQRT1_2); for (let by = 0; by < N2; by += 32) for (let bx = 0; bx < N2; bx += 32) for (let u = 0; u < 8; u++) for (let v = 0; v < 8; v++) { let t = 0; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) t += g[(by + y) * N2 + bx + x] * Math.cos((2 * x + 1) * u * Math.PI / 16) * Math.cos((2 * y + 1) * v * Math.PI / 16); s[u * 8 + v] += Math.abs(C(u) * C(v) * t / 4); } return s; };
-    const jeux = { A1: [], A2: [], B: [], O: [] };
-    const NS = 8;
-    for (let k = 0; k < NS * 2; k++) { const brut = dessin(photo(200 + k), 900, 1200); const idA = 3000 + k * 101, idB = 7000 + k * 131;
-      const imA = await jpeg(poser(brut, idA, 2, CLE).m, 0.92), imB = await jpeg(poser(brut, idB, 2, TROISIEME).m, 0.92), im0 = await jpeg(brut, 0.92);
-      (k % 2 ? jeux.A2 : jeux.A1).push(hp(imA)); if (k < NS) { jeux.B.push(hp(imB)); jeux.O.push(hp(im0)); } }
+    // Les MÊMES 8 photos pour tous les jeux : le résidu (photo marquée − la même photo sans marque, après JPEG et passe-haut)
+    // ne garde que la marque — un adversaire plus fort qu'un détecteur sans clé (il connaît l'original). A1 et A2 : la clé du
+    // vendeur A, deux séries d'identifiants ; B, C, D : trois autres vendeurs ; E…H : quatre clés de plus qui donnent
+    // l'ENVELOPPE (ce que tout bruit fin de cette force laisse dans un spectre), retirée avant de comparer.
+    const NS = 8, CLEF = (n) => Array.from({ length: 64 }, (_, i) => '0123456789abcdef'[(n * 7919 + i * 104729 + (i * i) % 13) % 16]).join('');
+    const clesJeux = { A1: CLE, A2: CLE, B: TROISIEME, C: CLEF(3), D: CLEF(4), E: CLEF(5), F: CLEF(6), G: CLEF(7), H: CLEF(8) };
+    const jeux = Object.fromEntries(Object.keys(clesJeux).map((k) => [k, []]));
+    for (let k = 0; k < NS; k++) { const brut = dessin(photo(200 + k), 900, 1200); const r0 = hp(await jpeg(brut, 0.92)); let j = 0;
+      for (const [nom, cle] of Object.entries(clesJeux)) { const g = hp(await jpeg(poser(brut, 3000 + k * 101 + (j++) * 7001, 2, cle).m, 0.92)); for (let i = 0; i < g.length; i++) g[i] -= r0[i]; jeux[nom].push(g); } }
     const moy = (l, f) => { const s = f(l[0]).map(() => 0); for (const g of l) { const x = f(g); for (let i = 0; i < s.length; i++) s[i] += x[i] / l.length; } return s; };
     const corr = (a, b) => { const n = a.length; let ma = 0, mb = 0; for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n; let c = 0, va = 0, vb = 0; for (let i = 0; i < n; i++) { c += (a[i] - ma) * (b[i] - mb); va += (a[i] - ma) ** 2; vb += (b[i] - mb) ** 2; } return c / Math.sqrt(va * vb || 1); };
-    const lisse = (s) => s.map((v, i) => Math.log(v + 1) - Math.log((s[Math.max(0, i - 3)] + s[Math.min(s.length - 1, i + 3)]) / 2 + 1));
-    const sO = moy(jeux.O, spectre), dS = (l) => { const s = moy(l, spectre); return lisse(s).map((v, i) => (i > 4 && i < N2 / 2 ? v - lisse(sO)[i] : 0)); };
-    const dA1 = dS(jeux.A1), dA2 = dS(jeux.A2), dB = dS(jeux.B);
-    const tO = moy(jeux.O, dct), tA1 = moy(jeux.A1, dct).map((v, i) => v - tO[i]), tA2 = moy(jeux.A2, dct).map((v, i) => v - tO[i]), tB = moy(jeux.B, dct).map((v, i) => v - tO[i]);
-    // Corrélation croisée pixel à pixel des signaux de A et de B (moyenne des jeux, après retrait de la moyenne sans marque).
-    const gO = moy(jeux.O, (g) => g), gA1 = moy(jeux.A1, (g) => g).map((v, i) => v - gO[i]), gA2 = moy(jeux.A2, (g) => g).map((v, i) => v - gO[i]), gB = moy(jeux.B, (g) => g).map((v, i) => v - gO[i]);
-    out.forme = { spectre: { AA: corr(dA1, dA2), AB: corr(dA1, dB) }, dct: { AA: corr(tA1, tA2), AB: corr(tA1, tB) }, pixels: { AA: corr(gA1, gA2), AB: corr(gA1, gB) } };
+    const lisse = (s) => s.map((v, i) => (i > 4 && i < N2 / 2 ? Math.log(v + 1) - Math.log((s[Math.max(0, i - 3)] + s[Math.min(s.length - 1, i + 3)]) / 2 + 1) : 0));
+    const profil = (f) => { const p = Object.fromEntries(Object.entries(jeux).map(([k, l]) => [k, moy(l, f)])); const env = p.E.map((_, i) => (p.E[i] + p.F[i] + p.G[i] + p.H[i]) / 4);
+      return Object.fromEntries(['A1', 'A2', 'B', 'C', 'D'].map((k) => [k, p[k].map((v, i) => v - env[i])])); };
+    const juge = (p) => ({ AA: corr(p.A1, p.A2), AB: Math.max(...['B', 'C', 'D'].map((k) => Math.abs(corr(p.A1, p[k])))) });
+    const sp = profil((g) => lisse(spectre(g))), dc = profil((g) => dct(g).map((v, i) => (i ? Math.log(v + 1) : 0)));
+    // Pixels : corrélation croisée des résidus moyens, et son bruit (B décalé au hasard, 24 fois).
+    const px = Object.fromEntries(['A1', 'A2', 'B', 'C', 'D'].map((k) => [k, moy(jeux[k], (g) => g)]));
+    const decale = (g, dx, dy) => { const o = new Float64Array(g.length); for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) o[y * N2 + x] = g[((y + dy) % N2) * N2 + (x + dx) % N2]; return o; };
+    const bruit = []; for (let t = 0; t < 24; t++) bruit.push(corr(px.A1, decale(px.B, 17 + t * 37 % 400, 29 + t * 53 % 400)));
+    const sd = Math.sqrt(bruit.reduce((a, v) => a + v * v, 0) / bruit.length);
+    out.forme = { spectre: juge(sp), dct: juge(dc), pixels: { ...juge(px), bruit: sd } };
     // L'API de l'atelier : poserMarque / lireMarque (une image, un aller-retour sans perte).
     { const b = dessin(photo(5), 600, 800); const im = b.getContext('2d').getImageData(0, 0, 600, 800); const m = F.poserMarque(im, { cle: CLE, id: 4242 }); const r = F.lireMarque(m, { cle: CLE }); const r0 = F.lireMarque(im, { cle: CLE }); const rb = F.lireMarque(m, { cle: AUTRE });
       out.api = { ok: !!(r && r.identite.id === 4242 && r.identite.version === 2 && r0 === null && rb === null && m.data !== im.data), confiance: r && r.confiance }; }
@@ -203,13 +212,13 @@ const CLES = Array.from({ length: 3 }, () => crypto.randomBytes(32).toString('he
   console.log(`invisibilité : PSNR min ${min(res.psnr).toFixed(1)} dB · aplats min ${res.psnrAplats.length ? min(res.psnrAplats).toFixed(1) : '—'} dB · SSIM min ${min(res.ssim).toFixed(4)}`);
   console.log(`vitesse : pose ${Math.round(moy(res.msPose))} ms (≈ 2 Mpx) · lecture marquée ${Math.round(moy(res.msLuMarquee))} ms · sans marque ${Math.round(moy(res.msLuSans))} ms`);
   const f = res.forme;
-  console.log(`forme commune (sans clé) — spectre : A/A ${f.spectre.AA.toFixed(2)} · A/B ${f.spectre.AB.toFixed(2)} · DCT : A/A ${f.dct.AA.toFixed(2)} · A/B ${f.dct.AB.toFixed(2)} · pixels : A/A ${f.pixels.AA.toFixed(2)} · A/B ${f.pixels.AB.toFixed(2)}`);
+  console.log(`forme commune (sans clé) — spectre : A/A ${f.spectre.AA.toFixed(2)} · A/B ${f.spectre.AB.toFixed(2)} · DCT : A/A ${f.dct.AA.toFixed(2)} · A/B ${f.dct.AB.toFixed(2)} · pixels : A/A ${f.pixels.AA.toFixed(2)} · A/B ${f.pixels.AB.toFixed(2)} (bruit ${f.pixels.bruit.toFixed(3)})`);
   console.log(`API atelier poserMarque / lireMarque : ${res.api.ok ? 'OK' : 'KO'} (confiance ${res.api.confiance})`);
   if (res.erreurs.length) console.log(res.erreurs.slice(0, 10).join('\n'));
   if (MUT) { if (res.faux > 0) { console.log('MUTATION : faux positifs apparus ⇒ le banc sait rougir (vert)'); process.exit(0); } console.log('MUTATION : aucun faux positif — le banc ne prouve rien (ROUGE)'); process.exit(1); }
   const w80 = (t) => pct(t['vinted-f800-webp80'].lus, t['vinted-f800-webp80'].total);
   const sur = res.faux === 0 && min(res.psnr) >= 44 && min(res.ssim) >= 0.99 && (!res.psnrAplats.length || min(res.psnrAplats) >= 44);
-  const commun = Math.abs(f.spectre.AB) < 0.1 && Math.abs(f.pixels.AB) < 0.1 && Math.abs(f.dct.AB) < 0.3;
+  const commun = f.spectre.AB < 0.25 && f.dct.AB < 0.4 && f.pixels.AB < Math.max(0.05, 4 * f.pixels.bruit) && f.pixels.AA > 0.3;
   const mieux = w80(res.apres) >= w80(res.avant) && pct(lp, tp) >= pct(la, ta) && res.compat.lus === res.compat.total && res.api.ok && res.identiques.justes >= 45;
   fs.writeFileSync(path.join(RACINE, 'docs', 'passation', '2026-12-09-filigrane-v2.resultat.json'), JSON.stringify({ photos: NB, avant: res.avant, apres: res.apres, totalAvant: pct(la, ta), totalApres: pct(lp, tp), annonces: res.annonces, identiques: res.identiques, compat: res.compat, faux: res.faux, sans: [res.sansLues, res.sansTotal], autre: [res.autreLues, res.autreTotal], zSansMax: max(res.confiancesSans), psnrMin: min(res.psnr), psnrAplatsMin: res.psnrAplats.length ? min(res.psnrAplats) : null, ssimMin: min(res.ssim), msPose: Math.round(moy(res.msPose)), msLuMarquee: Math.round(moy(res.msLuMarquee)), msLuSans: Math.round(moy(res.msLuSans)), forme: f }, null, 1));
   console.log(sur && commun && mieux ? 'VERT : 0 faux positif, invisible, rien de commun entre vendeurs, lecture après ≥ avant' : `ROUGE (sûreté ${sur}, forme ${commun}, lecture ${mieux})`);
