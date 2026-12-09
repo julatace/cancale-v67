@@ -1510,7 +1510,7 @@ Preuve : `scripts/bancs/panneau-libre-nouveaux.cjs` (vraie extension ZIPPÉE dan
 | `contreoffrepage` `lbccontreoffre` `vccontreoffre` | `contreOffreVintedMain` · `lbc-ecrire.js:contrer` · `vc-offre-ui.js:contrer` | **5.472.0** (1er déc.) | contre-offre d'un toucher par la page (Leboncoin, Vestiaire : geste APPRIS de SA contre-offre, sinon éteint) — `2026-11-30-contre-offres-page.md` |
 | `codepage` | `noterCodeRetraitPage` | **5.495.0** (2 déc.) | le code de retrait et le QR fourni que la PAGE reçoit en ouvrant SA commande (`parcel_collection_code`, forme mesurée), rangés pour un ACHAT du compte de l'onglet (`panel_colis_relais`) — `2026-12-02-achats-kops.md` |
 
-## 9 déc. — Ext. 5.584.0 : la photo de profil des comptes Leboncoin et Vestiaire (`avatarsites`)
+## 9 déc. — Ext. 5.586.0 : la photo de profil des comptes Leboncoin et Vestiaire (`avatarsites`)
 
 Julien : « la photo de profil de chaque compte partout dans l'app, avec le pseudo ». Vinted l'avait déjà
 (`harvest_{uid}_profile`, `payload.user.photo.thumbnails`). Pour les autres sites, rien n'était capté.

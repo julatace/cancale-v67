@@ -1038,7 +1038,7 @@
   let entetesApi = null;
   const ID_CONV = /^(?=[\w-]*\d)[\w-]{3,40}$/;
   const PAS_FIL = /zendesk|partners|notification|support|help|report|block|signal/i;
-  // 5.584 (9 déc.) — LA PHOTO DE PROFIL DU COMPTE DE CE DOCUMENT (et de lui seul : `data.id` = `moiId`), lue sur ce que la page
+  // 5.586 (9 déc.) — LA PHOTO DE PROFIL DU COMPTE DE CE DOCUMENT (et de lui seul : `data.id` = `moiId`), lue sur ce que la page
   // a chargé : `users/profile/{id}`, `users/{id}`, `users/me` (`{ data: { id, picture: { path } } }`, MESURÉ le 9 déc.) et la
   // requête `user.user` de `__NEXT_DATA__` (`picture.path`, même forme). Le chemin `/profil/…` vit sous images.vestiairecollective.com ;
   // « missing_avatar » (pas de photo) ou une autre forme ⇒ rien ne part. Jamais la photo d'une autre personne.

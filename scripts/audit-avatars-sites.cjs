@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT — LA PHOTO DE PROFIL DES COMPTES LEBONCOIN ET VESTIAIRE (ext. 5.584, `avatarsites`)
+//  AUDIT — LA PHOTO DE PROFIL DES COMPTES LEBONCOIN ET VESTIAIRE (ext. 5.586, `avatarsites`)
 //  Julien, 9 déc. : « la photo de profil de chaque compte partout dans l'app, avec le pseudo ».
 //  Règle (`<avatar-site-regle>`, background.js) : seulement ce que la PAGE a déjà chargé ; le compte de la photo est
 //  CELUI DE L'ONGLET ; une ligne dédiée `profils_sites` (jamais `main`) ; jamais une photo écrasée par du vide ou une

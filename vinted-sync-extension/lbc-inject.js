@@ -59,7 +59,7 @@
   }
   if (window.__vrmLbcInjected) return; window.__vrmLbcInjected = true;
   const TAG = 'CANCALE_LBC';
-  const CAPTEUR_VERSION='5.584.0';
+  const CAPTEUR_VERSION='5.586.0';
   // ⚠️⚠️ 5.362 (revue, moyennes 60 et 63) — UN CANAL PRIVÉ AVEC lbc-relay.js POUR
   //    LES ORDRES. Les ordres du fond (pause, suppression, réponse — leur jeton, le
   //    texte du message) et leurs résultats passaient par `window.postMessage(…,'*')` :
@@ -1445,7 +1445,7 @@
     parcourir(obj && obj.conversationContext && obj.conversationContext.integrations);
     return [...vus];
   }
-  // 5.584 (9 déc.) — LA PHOTO DE PROFIL DU COMPTE DE CE DOCUMENT, et de lui seul (uuid = `moiLbc()`), lue sur ce que la page a chargé :
+  // 5.586 (9 déc.) — LA PHOTO DE PROFIL DU COMPTE DE CE DOCUMENT, et de lui seul (uuid = `moiLbc()`), lue sur ce que la page a chargé :
   // `api/profile-picture/v1/users/{uuid}/picture` → `{ default, small_url, medium_url, large_url, extra_large_url }` et la carte
   // `user-card` → `profile_picture.{is_default, default, medium_url…}` (formes MESURÉES, lbc_recon.schemas, 23 nov.). Photo par défaut,
   // adresse vide ou hors leboncoin.fr ⇒ rien ne part. Jamais la photo d'une autre personne.

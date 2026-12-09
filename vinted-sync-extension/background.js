@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.584.0';
+const CODE_VERSION = '5.586.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -5362,7 +5362,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       })();
       return true;
     }
-    // 5.584 (9 déc.) : la PHOTO DE PROFIL du compte Vestiaire de CET onglet, lue par la page (aucune requête de VRM).
+    // 5.586 (9 déc.) : la PHOTO DE PROFIL du compte Vestiaire de CET onglet, lue par la page (aucune requête de VRM).
     if (msg && msg.from === 'cancale-vc' && msg.action === 'vcAvatar') {
       (async () => {
         try {
@@ -55567,7 +55567,7 @@ async function surProfilLbcVu(msg, compteOnglet) {
   return { ok: true, note };
 }
 
-// ══ 5.584 (9 déc., Julien : « la photo de profil de chaque compte partout ») — LA PHOTO DE PROFIL DES COMPTES LEBONCOIN ET VESTIAIRE ══
+// ══ 5.586 (9 déc., Julien : « la photo de profil de chaque compte partout ») — LA PHOTO DE PROFIL DES COMPTES LEBONCOIN ET VESTIAIRE ══
 // <avatar-site-regle> Seulement ce que la PAGE a déjà chargé (aucune requête de VRM, aucun budget d'écriture) : Leboncoin
 // `api/profile-picture/v1/users/{uuid}/picture` et `api/user-card/v2/{uuid}/infos` (formes MESURÉES dans `lbc_recon.schemas`, 23 nov. :
 // `default`, `medium_url`… / `profile_picture.{is_default,medium_url}`) ; Vestiaire `users/profile/{id}`, `users/{id}`, `users/me` et la

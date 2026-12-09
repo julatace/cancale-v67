@@ -205,7 +205,7 @@
         chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcMoi', id, source: d.source === 'stream' || d.source === 'page' ? d.source : 'users/me', forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 80).map((c) => String(c).slice(0, 120)) }, () => { void chrome.runtime.lastError; });
         return;
       }
-      // 5.584 : la photo de profil du compte de CET onglet (son adresse seule, sous images.vestiairecollective.com/profil/).
+      // 5.586 : la photo de profil du compte de CET onglet (son adresse seule, sous images.vestiairecollective.com/profil/).
       if (d.kind === 'vcavatar') {
         const id = String(d.id || ''), url = String(d.url || '');
         if (!/^\d{1,15}$/.test(id) || !/^https:\/\/images\.vestiairecollective\.com\/profil\/[\w.-]{1,120}$/i.test(url)) return;
