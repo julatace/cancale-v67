@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (9 déc., v4) Stock visuel au téléphone : étagères en cases, portants à crochets, Ranger « Posée en A4 ».
+  { id: 'stock-v4-cases', date: '2026-12-09', titre: 'Stock : tes étagères en cases', phrase: 'Chaque paire dans sa case, « Posée en A4 » pour ranger.', titreArt: 'Stock : tes étagères en cases', phraseArt: 'Chaque article dans sa case, « Posé en A4 » pour ranger.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « Je ne dois avoir aucun ancien design ») Messages, Paramètres, Argent et les codes d'Achats au dessin v3.
   { id: 'v3-derniers-ecrans', date: '2026-12-08', titre: 'Messages et Paramètres au même dessin', phrase: 'Titre dans la barre, pilules, code de retrait net.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.583 messageriepage / ecranfin / seriefiable / commandesfrais) Julien : « l'écran qui bloque doit partir », « comme Vintex ».
