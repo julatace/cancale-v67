@@ -30,7 +30,7 @@ import { PlaceGardee, placeConnue } from '../PlaceGardee.jsx';   // (25 nov.) «
 import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er déc., lot debutant-1) « N choses à régler » SOUS le titre à l'ordinateur
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';
-import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, ListeChiffres } from '../v4.jsx';
+import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, ListeChiffres, RangeeSites } from '../v4.jsx';
 import { choisirPlateformeDe } from '../FiltrePlateformes.jsx';   // (9 déc.) « Par site » ouvre Ventes filtré   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
@@ -874,10 +874,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             { cle: 'benefice', valeur: valCh(B), libelle: kn ? tr('v4.aj.beneficeSur', { k: kn[1], n: kn[2] }) : tr('v4.aj.benefice'), onClick: onNav ? () => onNav('compta') : undefined,
               attrs: { 'data-v4-benefice': B && B.valeur != null ? cents(B.valeur) : '', 'data-v4-benefice-couverture': B && B.couverture ? B.couverture : '' } },
           ]}/>
-          {parSite.length ? <div className="n-v4-sites" role="list" aria-label={tr('v4.aj.parSite')} data-v4-sites={parSite.map((s) => s.cle + ':' + s.n).join(',')}>
-            {parSite.map((s) => <button key={s.cle} type="button" role="listitem" className="n-v4-site" onClick={() => versVentesSite(s.cle)} aria-label={s.site + ' · ' + tr('v4.ventes', { n: s.n })} data-v4-site={s.cle}>
-              <LogoSite site={s.site} taille={18}/>{nombre(s.n)}</button>)}
-          </div> : null}
+          {parSite.length ? <RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSite.map((s) => s.cle + ':' + s.n).join(',') }}
+            sites={parSite.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.site} taille={18}/>, texte: nombre(s.n) }))}/> : null}
           {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
         </div>
       </Page>
