@@ -680,6 +680,7 @@ import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivi
 // le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
 import { deposerSuppressionDifferee } from '../agir/porte.js';
 import { lienVoulu } from '../App.jsx';   // (1er déc., relier-achats-enregistre) un lien changé EXPRÈS (src/gardeLiens.js)
+import { DEMANDE_REGLAGE_SOUS } from '../App.jsx';   // (9 déc., lot mode-vacances) le rappel du retour ouvre Réglages → Mode vacances
 import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
 import { memoParTexte } from '../memoParTexte.js';
 // (3 déc., vitesse-3dec) Les couleurs d'un titre d'achat (la règle `extractColors` de l'app), calculées une fois par titre :
@@ -5897,7 +5898,8 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, ...reste }) {
   })();
   return <AujourdhuiV2 {...reste} onNav={onNav} calculer={calculer} outils={OUTILS_AUJOURDHUI} porteMonnaie={porteMonnaie}
     onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); }}
-    onMessages={() => { if (onNav) onNav('messages'); }} onJournal={() => { if (onNav) onNav('settings'); }}/>;
+    onMessages={() => { if (onNav) onNav('messages'); }} onJournal={() => { if (onNav) onNav('settings'); }}
+    onReglage={(id) => { DEMANDE_REGLAGE_SOUS.id = id; if (onNav) onNav('settings'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} }, 60); }}/>;
 }
 // ⟦← App.jsx #250⟧
 // (31 oct.) Plus d'interrupteur dans Réglages → Affichage (sa décision) : le

@@ -42,7 +42,8 @@ import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_l
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
-import { creerAutomatismesEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
+import { creerAutomatismesEbay, clientEbay } from './_lib/ebay-automatismes.js';
+import { creerVacancesEbay } from './_lib/ebay-vacances.js';   // (9 déc., lot mode-vacances) le délai d'envoi allongé pendant l'absence, puis remis   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 // (15 nov., eBay complet 2) L'argent réel (Finances, signé), le trafic, la santé du compte, les litiges.
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
 import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour) corriger, relier au catalogue, photos — sur SON clic
@@ -2105,6 +2106,10 @@ const gestionEbay=creerGestionEbay({accessToken:jetonDe,ebayJson,tradingCall,api
 const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx),
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
+// (9 déc., lot mode-vacances) Le mode vacances eBay : le délai d'envoi de chaque annonce en ligne allongé, l'avant LU et
+// noté, puis remis au retour (api/_lib/ebay-vacances.js). Le même client Trading que les automatismes (SON jeton, SON marché).
+const vacancesEbay=creerVacancesEbay({lireDonnee,modifierDonnee,
+  client:async(ctx)=>{const at=await jetonDe(ctx);return at&&at.ok?{client:clientEbay({fetcher:(...a)=>fetchAvecDelai(...a),token:at.token,marche:marcheCourant(),origine:EBAY_API})}:{ko:at||{}};}});
 // (17 octobre) Après la vente : retours, annulations, promotion, achats.
 // Une annulation ACCEPTÉE marque la commande rangée « CANCELED » (comparer-et-
 // échanger) : elle sort aussitôt des colis à faire, sans attendre la synchro.
@@ -2444,6 +2449,10 @@ async function handleApp(req, res) {
       // (4 déc., lot ebay-temps-reel) Réglages → eBay → « En direct » : l'état, et SON clic (activer / couper).
       directlire: (ctx) => abonnementDirect.lire(b, ctx),
       directregler: (ctx) => abonnementDirect.regler(b, ctx),
+      // (9 déc., lot mode-vacances) Réglages → Mode vacances : l'état, SON départ, SON retour (confirmés ici).
+      vacanceslire: (ctx) => vacancesEbay.lire(b, ctx),
+      vacancespartir: (ctx) => vacancesEbay.partir(b, ctx),
+      vacancesrentrer: (ctx) => vacancesEbay.rentrer(b, ctx),
     };
     if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) { res.status(400).json({ ok: false, error: 'action inconnue' }); return; }
     const rc = await resoudreCompte(b.compte, owner);

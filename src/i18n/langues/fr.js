@@ -219,6 +219,7 @@ import ecran_baisse_prop from './fr/baisseProp.js';   // (1er déc., lot baisse-
 import ecran_avis_recus from './fr/avisRecus.js';   // (1er déc., lot avis-recus)
 import ecran_parite_app from './fr/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 import ecran_espace_demo from './fr/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
+import ecran_vacances_partout from './fr/vacancesPartout.js';   // (9 déc.) mode vacances partout en un geste
 import ecran_objectif_reste from './fr/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 export default {
   ...ecran_revue_lbc,
@@ -831,7 +832,7 @@ export default {
   "reglages.toutvabien.lib": "Tout va bien ?",
   "reglages.discretion.desc": "Plafond par jour et freins de Vinted, compte par compte.",
   "reglages.discretion.lib": "Discrétion",
-  "reglages.vacances.desc": "Mettre tes comptes en pause pendant ton absence, puis rouvrir.",
+  "reglages.vacances.desc": "Tous tes sites en pause, puis tout remis au retour.",
   "reglages.vacances.lib": "Mode vacances",
   "reglages.copieannonces.desc": "Télécharger un zip par compte : titres, prix, N°, photos.",
   "reglages.copieannonces.lib": "Copie de mes annonces",
@@ -2674,4 +2675,5 @@ export default {
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
   ...ecran_reglagesDonnees,
+  ...ecran_vacances_partout,
 };
