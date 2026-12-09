@@ -94,7 +94,7 @@ export function DetailsArticleEbay({ C, article, details, onChange, Photo, titre
   const ajouter = () => { if (brouillons.length >= DEFAUTS_MAX) return; setBrouillons([...brouillons, { texte: '', photo: '', _k: ++numero.current }]); };
   const retirer = (i) => { const l = brouillons.filter((_, j) => j !== i); setBrouillons(l); setChoixPhoto(-1); ranger(d.acc, l); };
   return (
-    <div data-ebay-details={article.num} style={{ display: 'grid', gap: 12, minWidth: 0 }}>
+    <div data-ebay-details={article.num} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 12, minWidth: 0 }}>
       {titre ? <div className="vrm-display" style={{ fontSize: 14, fontWeight: 700, color: C.accentTexte }}>N°{article.num}</div> : null}
       <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'grid', gap: 6, minWidth: 0 }}>
         <legend style={{ fontSize: 13, fontWeight: 600, color: C.text, marginBottom: 6 }}>{tr('ebld.acc.titre')}</legend>
@@ -108,15 +108,15 @@ export function DetailsArticleEbay({ C, article, details, onChange, Photo, titre
         </div>
         <div style={ligne(C)}>{tr('ebld.acc.inconnu')}</div>
       </fieldset>
-      <div style={{ display: 'grid', gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 8, minWidth: 0 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{tr('ebld.def.titre')}</div>
         {brouillons.length === 0 ? <div data-ebay-defauts="0" style={ligne(C)}>{tr('ebld.def.aucun')}</div> : null}
         {brouillons.map((x, i) => (
-          <div key={x._k} data-ebay-defaut={i} style={{ display: 'grid', gap: 6, border: `1px solid ${C.border}`, borderRadius: 12, padding: 10, background: C.card }}>
+          <div key={x._k} data-ebay-defaut={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', minWidth: 0, gap: 6, border: `1px solid ${C.border}`, borderRadius: 12, padding: 10, background: C.card }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input value={x.texte} maxLength={DEFAUT_TEXTE_MAX} onChange={(e) => changerDefaut(i, 'texte', e.target.value)} onBlur={finirTexte}
                 aria-label={tr('ebld.def.champ')} placeholder={tr('ebld.def.exemple')} data-ebay-defaut-texte={i}
-                style={{ flex: 1, minWidth: 0, minHeight: 44, padding: '0 12px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.card2 || C.card, color: C.text, fontSize: 15, fontFamily: 'inherit' }} />
+                style={{ flex: 1, width: 0, minWidth: 0, minHeight: 44, padding: '0 12px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.card2 || C.card, color: C.text, fontSize: 15, fontFamily: 'inherit' }} />
               <button type="button" className="sb-rond" aria-label={tr('ebld.def.retirer')} data-ebay-defaut-retirer={i} onClick={() => retirer(i)} style={{ minWidth: 44, minHeight: 44 }}>×</button>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

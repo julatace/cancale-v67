@@ -6,7 +6,8 @@
 //       le titre « Lot de 2 articles », les photos de CHAQUE article ;
 //   LB2 le plancher = somme des prix mini (30 + 25 = 55,00 €), et « sous ce plancher » à 50 € ;
 //   LB3 boîte cochée et un défaut (texte + SA photo) rangés par N° (`vrm_ebay_details`), rien d'autre ;
-//   LB4 « Vérifier » envoie le lot (401, 403), le bloc des défauts EN TÊTE de la description, ConditionDescription, la
+//   LB4 « Vérifier » envoie le lot (401, 403), le bloc des défauts EN TÊTE de la description (photo 3 = la place de 401-2
+//       dans l'annonce, photos en alternance 401-1, 403-1, 401-2…), ConditionDescription, la
 //       boîte dite pour la N°401 seule, et aucune caractéristique « Boîte d'origine » (la 403 ne l'a pas cochée) ;
 //   LB5 « Publier » DEMANDE (la confirmation nomme N°401 et N°403) ; « Annuler » ⇒ rien ne part ; « Oui » ⇒ UN publish ;
 //   LB6 cibles ≥ 44 px au doigt (390), aucun débordement de côté, aucune erreur de page, aucun « paire » à l'écran.
@@ -154,8 +155,8 @@ const cibles = (pg, sel) => pg.$$eval(sel, (l) => l.filter((x) => x.offsetParent
     const vi = (v && v.item) || {};
     const desc = String(vi.description || '');
     dit(JSON.stringify(vi.lot) === '["401","403"]' && !vi.numero && String(vi.quantity) === '1', `${nom} · « Vérifier » envoie le lot 401, 403 (aucun N° seul), quantité 1`, JSON.stringify({ lot: vi.lot, numero: vi.numero, q: vi.quantity }));
-    dit(desc.indexOf('Défauts') >= 0 && desc.indexOf('Défauts') < desc.indexOf('Ce lot contient') && /N°401 : Petite tache au col \(photo 2\)/.test(desc) && /N°401 — Veste en jean bleue M · Fourni avec : Boîte d'origine\./.test(desc) && /<li>N°403 — Sac à main cuir noir<\/li>/.test(desc), `${nom} · description : défauts EN TÊTE, chaque N°, boîte dite pour la 401 seule`, desc.slice(0, 160));
-    dit(vi.conditionDescription === 'Défauts : N°401 : Petite tache au col (photo 2)' && !(vi.aspects && vi.aspects["Boîte d'origine"]), `${nom} · ConditionDescription = ses mots ; pas de « Boîte d'origine : Oui » (la 403 ne l'a pas)`, String(vi.conditionDescription));
+    dit(desc.indexOf('Défauts') >= 0 && desc.indexOf('Défauts') < desc.indexOf('Ce lot contient') && /N°401 : Petite tache au col \(photo 3\)/.test(desc) && /N°401 — Veste en jean bleue M · Fourni avec : Boîte d'origine\./.test(desc) && /<li>N°403 — Sac à main cuir noir<\/li>/.test(desc), `${nom} · description : défauts EN TÊTE, chaque N°, boîte dite pour la 401 seule`, desc.slice(0, 160));
+    dit(vi.conditionDescription === 'Défauts : N°401 : Petite tache au col (photo 3)' && !(vi.aspects && vi.aspects["Boîte d'origine"]), `${nom} · ConditionDescription = ses mots ; pas de « Boîte d'origine : Oui » (la 403 ne l'a pas)`, String(vi.conditionDescription));
     // ── LB5 : Publier DEMANDE ──
     const pub = pg.getByRole('button', { name: /^Publier/ }).last();
     const avantPub = envois.filter((x) => x.action === 'publish').length;

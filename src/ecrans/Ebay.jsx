@@ -1601,7 +1601,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
           {/* (9 déc.) BOÎTE, ACCESSOIRES ET DÉFAUTS : par article (son N°), écrits sur SES gestes. */}
           {(enLot || (pairSel && !lotChoix)) ? (
             <BlocEbay n="1c" titre={tr('ebld.bloc.titre')}>
-              <div style={{ display: 'grid', gap: 18, minWidth: 0 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 18, minWidth: 0 }}>
                 {(enLot ? lotArts : [pairSel]).map((a) => (
                   <DetailsArticleEbay key={a.id} C={C} Photo={PhotoVinted} titre={enLot} article={enLot ? a : { ...a, photos: urls }} details={detailsDe(details, a.num)} onChange={(d) => poserDetails(a.num, d)} />
                 ))}
