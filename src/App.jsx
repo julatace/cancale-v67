@@ -19169,6 +19169,9 @@ const ONGLETS_SITES = {};
 const entreeOnglet = (id) => {
   const c = entreeCatalogue(id); if (!c) return null;
   if (c.site) {
+    // L'onglet eBay mène à l'écran `ebay` dès qu'il existe (branche claude/espace-ebay : il est alors dans ONGLETS_LIENS), sinon
+    // à `espace_ebay` (qui le cherche à la demande, puis retombe sur Ventes · eBay).
+    if (c.site === 'ebay' && ONGLETS_LIENS.includes('ebay')) { if (!ONGLETS_SITES.__ebay) { const o = { id: 'ebay', cle: 'ebay', site: 'ebay', icon: 'box', onglet: id }; Object.defineProperty(o, 'label', { get: () => tr('onglets.site.ebay'), enumerable: true }); ONGLETS_SITES.__ebay = o; } return ONGLETS_SITES.__ebay; }
     if (!ONGLETS_SITES[id]) { const o = { id: c.cible, cle: c.cible, site: c.site, icon: 'box', onglet: id }; Object.defineProperty(o, 'label', { get: () => tr('onglets.site.' + c.site), enumerable: true }); ONGLETS_SITES[id] = o; }
     return ONGLETS_SITES[id];
   }
@@ -19639,7 +19642,7 @@ function BottomBar({tab,setTab,sites,badges}) {
   const choisirNatif=(id0)=>{ setPlusOuvert(false);
     // (9 déc., onglets-au-choix) « Plus » ouvre l'écran Menu ; un espace de site, la tâche filtrée sur son site (`plat_<site>`).
     const e=id0===ID_PLUS?null:entreeOnglet(id0);
-    if(e&&e.site&&e.id!=='espace_ebay'){ const r=redirigerOnglet(e.id,null,ONGLETS_DEPLACES); setSiteTouche({ id:id0, tab:r.tab });
+    if(e&&e.site&&e.site!=='ebay'){ const r=redirigerOnglet(e.id,null,ONGLETS_DEPLACES); setSiteTouche({ id:id0, tab:r.tab });
       if(siteAllume===id0){ remonterEnHaut(); return; } revenirSurOnglet(); setTab(e.id); return; }
     if(siteTouche) setSiteTouche(null);
     const id=id0===ID_PLUS?'menu':e?e.id:id0;
@@ -32544,7 +32547,7 @@ function AppCoeur() {
     setTabBrut(r.tab);
   },[]);
   // (9 déc., onglets-au-choix) L'onglet « eBay » sans espace eBay (pas encore livré) : Ventes · eBay, comme l'ancien chemin.
-  const repliEspaceEbay=React.useCallback(()=>setTab('plat_ebay'),[setTab]);
+  const repliEspaceEbay=React.useCallback(()=>setTab(ONGLETS_LIENS.includes('ebay')?'ebay':'plat_ebay'),[setTab]);
   setTabRegler.current=setTab;   // (19 nov.) « À régler » : le geste d'une rangée gardée ouvre son écran par CE chemin
   // L'écran où une photo Vinted a échoué en premier (le bilan `diag_photos`).
   React.useEffect(()=>{ photosVinted.ecranActuel(tab); },[tab]);

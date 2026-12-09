@@ -114,16 +114,17 @@ export function choixPlusRecent(a, b) {
 }
 export const nouveauChoix = (avant, barre, maintenant = Date.now()) => ({ v: VERSION_ONGLETS, barre: [...barre], rev: (Number(avant && avant.rev) || 0) + 1, at: maintenant });
 
-// Le hook : { brut, barre, poser(ids), parDefaut() }. Sans outils ⇒ le défaut, rien d'écrit.
 // Les identifiants d'ÉCRAN (`tab`) que porte la barre choisie — pour la coque (une place de la barre ne porte pas « ‹ Menu »,
-// et passer de l'une à l'autre remplace l'historique au lieu d'empiler). `load` : celui de l'app.
+// et passer de l'une à l'autre remplace l'historique au lieu d'empiler). L'onglet eBay : `espace_ebay`, ou l'écran `ebay`
+// (branche claude/espace-ebay) quand il existe. `load` : celui de l'app.
 export function tabsDeBarre(brut) {
-  return barreDe(brut).ids.map((id) => { const e = entreeCatalogue(id); return id === 'paires' ? 'paires' : e ? e.cible : id; });
+  return barreDe(brut).ids.flatMap((id) => { const e = entreeCatalogue(id); return id === 'ebay' ? ['espace_ebay', 'ebay'] : [e ? e.cible : id]; });
 }
 export const choixCourant = (load) => { let v = null; try { v = load ? load(CLE_ONGLETS, null) : null; } catch (_) { v = null; } return choixPlusRecent(memoire, v); };
 // `memoire` : le dernier choix posé dans CETTE page — l'écriture de l'app peut partir un peu plus tard (sa file), la barre,
 // le Menu et la colonne (chacun son hook) lisent tout de suite le même.
 let memoire = null;
+// Le hook : { brut, barre, poser(ids), parDefaut() }. Sans outils ⇒ le défaut, rien d'écrit.
 export function useOngletsChoix(o) {
   const lire = React.useCallback(() => { let v = null; try { v = o ? o.load(o.cle || CLE_ONGLETS, null) : null; } catch (_) { v = null; } return choixPlusRecent(memoire, v); }, [o]);
   const [brut, setBrut] = React.useState(lire);
