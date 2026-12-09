@@ -187,6 +187,9 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         dit(etat.racine === '1' && etat.memo === '1' && etat.bouton === '1', `B ${tag} : mémorisé sur l'appareil, l'interrupteur « Stream » le dit`, JSON.stringify(etat));
         // Éteint à la main : les montants reviennent SANS recharger (l'onglet Ventes rejoint par la navigation de l'app).
         await pg.click('[data-bouton-stream]'); await attendre(400);
+        // (9 déc., v4 — maquette 23 validée par Julien) Au téléphone, le Menu est une page sans barre du bas, fermée par sa croix :
+        // on la ferme (navigation de l'app, sans recharger), puis on touche l'onglet Ventes.
+        if (W < 600 && await pg.locator('[data-n-menu-fermer]').count()) { await pg.click('[data-n-menu-fermer]'); await attendre(500); }
         await pg.locator(W < 600 ? '[data-n-onglet="ventes"]' : '[data-n-laterale] [data-n-entree="ventes"], [data-n-laterale] [data-nav-entree="ventes"]').first().click();
         await pg.waitForSelector('[data-tache="ventes"]', { timeout: 15000 }).catch(() => {}); await attendre(2200);
         const rendu = await MONTANTS(pg);
