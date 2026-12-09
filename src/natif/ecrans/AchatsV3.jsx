@@ -24,7 +24,7 @@ import { poserVueAchats } from '../../achats/vitrineRetraits.js';
 import { mentionVerif } from '../../retraitsVue.js';
 import { nomPlateforme } from '../../plateformes.js';
 import './achats-v3.css';
-import { Lab, useGlisseAction } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
+import { Lab, useGlisseAction, SilhouetteV4 } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
 
 const PAR_PAGE = 30;
 const jourCourt = (j) => { try { return dateLangue(new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(j)) ? j + 'T12:00:00' : j), { day: 'numeric', month: 'short' }); } catch (_) { return String(j || ''); } };
@@ -32,7 +32,7 @@ const jourMs = (ms) => (ms ? jourCourt(ms) : '');
 // Le code lu « 482913 » s'écrit « 482 913 » (lisible au comptoir) ; un autre format reste tel quel.
 const codeLisible = (c) => String(c || '').replace(/^(\d{3})(\d{3})$/, '$1 $2');
 
-const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><IconeV3 nom="chaussure" taille={22}/></span>;
+const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><SilhouetteV4/></span>;   // (9 déc., v4) la silhouette des maquettes
 
 // Une rangée d'achat (En route, À relier) : photo, titre · taille, icône + point (ou transporteur) · date, prix.
 function RangeeAchat({ t, Photo, onToucher, v4 = false }) {

@@ -196,3 +196,20 @@ export function useGlisseAction(action) {
   );
   return { attrs, panneau, tire };
 }
+
+// LA VIGNETTE v4 (9 déc., pièce partagée — toutes les listes et vignettes) : un carré sombre (surface 2), rayon et taille FIXES,
+// réservés dès la 1re image (aucun saut quand la photo arrive) ; la vraie photo recadrée (cover), chargée paresseusement ; sans
+// photo (ou photo cassée) : la silhouette des maquettes, même taille. `taille` en px (50 dans une liste, 0 = remplit son parent).
+export function SilhouetteV4() {
+  return <svg className="n-v4-silhouette" viewBox="0 0 40 20" aria-hidden="true"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z"/></svg>;
+}
+export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attrs = null }) {
+  const [ko, setKo] = React.useState(false);
+  React.useEffect(() => { setKo(false); }, [src]);
+  const style = taille ? { width: taille, height: taille, ...(rayon != null ? { borderRadius: rayon } : {}) } : (rayon != null ? { borderRadius: rayon } : undefined);
+  return (
+    <span className={cx('n-v4-vig', !taille && 'n-v4-vig-plein')} style={style} data-v4-vig={src && !ko ? 'photo' : 'vide'} {...(attrs || {})}>
+      {src && !ko ? <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setKo(true)}/> : <SilhouetteV4/>}
+    </span>
+  );
+}

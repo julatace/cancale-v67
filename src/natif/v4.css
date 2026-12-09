@@ -82,6 +82,17 @@
 :root:root body .vrm-main [data-v4-journee] .n-v4-duo { margin-top: 0 !important; }   /* la v3 remontait le porte-monnaie de 12 */
 :root:root body .n-v4-espace-geste { display: block !important; height: 28px !important; }
 
+/* ═══ La vignette v4 (VignetteV4, et toute vignette de liste d'avant) : carré sombre, taille et rayon fixes, photo en cover ═══ */
+:root:root body .n-v4-vig { position: relative !important; display: inline-grid !important; place-items: center !important; flex: none !important; box-sizing: border-box !important; overflow: hidden !important;
+  border-radius: 14px !important; background: var(--n-v3-surface-2) !important; vertical-align: middle !important; }
+:root:root body .n-v4-vig-plein { width: 100% !important; height: 100% !important; }
+:root:root body .n-v4-vig > img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 0 !important; }
+:root:root body .n-v4-silhouette { width: 80% !important; height: auto !important; fill: var(--n-v3-faible) !important; }
+@media (max-width: 759px) {
+  :root:root body .n-v3-liste .n-v3-vignette { width: 50px !important; height: 50px !important; flex: none !important; border-radius: 14px !important; overflow: hidden !important; background: var(--n-v3-surface-2) !important; }
+  :root:root body .n-v3-liste .n-v3-vignette img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+}
+
 /* ═══ Glisser pour agir (useGlisseAction) ═══ */
 :root:root body [data-v4-glisse] { touch-action: pan-y !important; overflow: hidden !important; }
 :root:root body [data-v4-glisse] > .n-v3-ligne-corps { position: relative !important; z-index: 1 !important; transform: translateX(var(--v4-glisse, 0px)) !important; transition: transform 380ms cubic-bezier(.2, 1.3, .4, 1) !important; }
