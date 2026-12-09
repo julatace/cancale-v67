@@ -157,7 +157,8 @@ const ListeFacturesPro = aLaDemande(() => import('../FacturePro.jsx').then((m) =
 const BanqueCarteL = aLaDemande(() => import('../banque/BanqueCarte.jsx'));   // (28 nov., lot banque-factures)
 const FacturesRecuesCarteL = aLaDemande(() => import('../facturx/FacturesRecuesCarte.jsx'));
 const FacturesAEnvoyer = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesAEnvoyer })));
-const FacturesV4Hote = React.lazy(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesV4Hote })));   // (9 déc., maquette v4 15)
+import { lazySur } from '../chargementSur.js';
+const FacturesV4Hote = lazySur(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesV4Hote })));   // (9 déc., maquette v4 15) jamais React.lazy nu (audit-ouverture)
 const SiVentePro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.SiVentePro })));   // (1er déc., lot argent-simple)
 // ⟦← App.jsx #9⟧
 // Le taux est un RÉGLAGE, pas une constante : il dépend de l'activité et de
@@ -5730,7 +5731,10 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
           <ProfilFiscalCarte onNav={onNav} />
         </section>
       </>);
-      return telV4 ? <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{avant}</NFeuille> : avant; })()}
+      // (9 déc.) Feuille fermée : les cartes RESTENT MONTÉES, cachées (mêmes lectures, mêmes publications, mêmes data-*) —
+      // une feuille fermée démonte son contenu, et rien de ce que Déclarer publiait ne doit s'arrêter au téléphone.
+      return telV4 ? <>{detailDecl ? null : <div className="v2-cache-ancienne" hidden style={{ display: 'none' }}>{avant}</div>}
+        <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{detailDecl ? avant : null}</NFeuille></> : avant; })()}
       </div>
 
       <div className="vrm-argent-partie" data-argent-vue="factures" hidden={vue !== 'factures'}>
@@ -5741,7 +5745,8 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
           {vue === 'factures' ? <BanqueEtFacturesRecues lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} /> : null}
         </>);
         // (9 déc., maquette 15) Au téléphone : la facturation électronique et la banque dans une feuille (rangée de Factures, ou « ⋯ »).
-        return telV4 ? <NFeuille ouverte={detailFac} onFermer={() => setDetailFac(false)} titre={tr('v4a.fac.electronique')} detente="pleine" attrs={{ 'data-fac-v4-electronique-feuille': '' }}>{avant}</NFeuille> : avant; })()}
+        return telV4 ? <>{detailFac ? null : <div className="v2-cache-ancienne" hidden style={{ display: 'none' }}>{avant}</div>}
+          <NFeuille ouverte={detailFac} onFermer={() => setDetailFac(false)} titre={tr('v4a.fac.electronique')} detente="pleine" attrs={{ 'data-fac-v4-electronique-feuille': '' }}>{detailFac ? avant : null}</NFeuille></> : avant; })()}
       </div>
     </div>
   );
