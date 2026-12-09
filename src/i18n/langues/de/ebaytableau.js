@@ -252,6 +252,7 @@ export default {
   "ebt.journal.ajouterphotos": "Fotos hinzugefügt",
   "ebt.reconnecter": "Mein eBay-Konto neu verbinden",
   // (9 déc., lot ebay-paiements-fideles)
+  "ebp.autresVersements": "Ältere Auszahlungen",
   "ebp.titre": "Ausstehende Zahlungen",
   "ebp.retenu": "Von eBay einbehalten",
   "ebp.retenue": "Einbehaltenes Geld",
@@ -262,7 +263,7 @@ export default {
   "ebp.couverture.partielle": "Details gelesen: {somme} von {total}.",
   "ebp.couverture.enPartie": "Details nur teilweise gelesen.",
   "ebp.couverture.passu": "Details der Einbehalte nicht gelesen.",
-  "ebp.versements": "Auszahlungen",
+  "ebp.versements": "Nächste und letzte Auszahlungen",
   "ebp.prochain": "Nächste Auszahlung",
   "ebp.prochain.lance": "Gestartet am {date}",
   "ebp.prochain.sansDate": "eBay nennt noch kein Datum",

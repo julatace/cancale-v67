@@ -252,6 +252,7 @@ export default {
   "ebt.journal.ajouterphotos": "Fotos añadidas",
   "ebt.reconnecter": "Volver a conectar mi cuenta de eBay",
   // (9 déc., lot ebay-paiements-fideles)
+  "ebp.autresVersements": "Transferencias anteriores",
   "ebp.titre": "Pagos pendientes",
   "ebp.retenu": "Retenido por eBay",
   "ebp.retenue": "Dinero retenido",
@@ -262,7 +263,7 @@ export default {
   "ebp.couverture.partielle": "Detalle leído: {somme} de {total}.",
   "ebp.couverture.enPartie": "Detalle leído solo en parte.",
   "ebp.couverture.passu": "Detalle de retenciones no leído.",
-  "ebp.versements": "Transferencias",
+  "ebp.versements": "Próxima y últimas transferencias",
   "ebp.prochain": "Próxima transferencia",
   "ebp.prochain.lance": "Iniciada el {date}",
   "ebp.prochain.sansDate": "eBay aún no da la fecha",

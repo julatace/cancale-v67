@@ -252,6 +252,7 @@ export default {
   "ebt.journal.ajouterphotos": "Photos added",
   "ebt.reconnecter": "Reconnect my eBay account",
   // (9 déc., lot ebay-paiements-fideles)
+  "ebp.autresVersements": "Older payouts",
   "ebp.titre": "Pending payments",
   "ebp.retenu": "Held by eBay",
   "ebp.retenue": "Money on hold",
@@ -262,7 +263,7 @@ export default {
   "ebp.couverture.partielle": "Details read: {somme} of {total}.",
   "ebp.couverture.enPartie": "Details only partly read.",
   "ebp.couverture.passu": "Hold details not read.",
-  "ebp.versements": "Payouts",
+  "ebp.versements": "Next and latest payouts",
   "ebp.prochain": "Next payout",
   "ebp.prochain.lance": "Started on {date}",
   "ebp.prochain.sansDate": "Date not given by eBay yet",

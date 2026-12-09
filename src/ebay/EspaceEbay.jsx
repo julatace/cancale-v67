@@ -24,6 +24,7 @@ import { Feuille } from '../ui/Feuille.jsx';
 import { etatPartie, verseMois, derniersVersements, totauxTrafic, transformation, etatSante, nbACorriger, litigesOuverts, aFaireEbay, commandeDe, moisParis, calendrierVersements, correctionsEvidentes } from './tableau.js';
 import { carteConnexionEbay } from './santeConnexion.js';
 import { lienFournituresEbay } from './fournitures.js';
+import { resumePaiements } from '../../api/_lib/ebay-paiements.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import './espace-ebay.css';
 
@@ -186,6 +187,9 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
   const horsAutres = a.horsVente ? Object.entries(a.horsVente).filter(([c]) => c !== 'EUR') : [];
   const mois = dateTr(moisParis(maintenant) + '-15T12:00:00Z', { month: 'long' });
   const visibles = tout ? eur : eur.slice(0, 30);
+  // Les versements déjà montrés par « Paiements en attente » (prochain, derniers : la même règle) ne se répètent pas.
+  const dejaMontres = (() => { const r = resumePaiements({ solde, versements: Array.isArray(a.versements) ? a.versements : null }); return new Set([r.prochain, ...(r.derniers || [])].filter(Boolean).map((p) => p.id)); })();
+  const autresVersements = Array.isArray(a.versements) ? a.versements.filter((p) => !dejaMontres.has(p.id)) : [];
   return (
     <div className="ebt" data-ebt="argent" data-ebt-etat={a.ok === false ? 'ko' : 'lu'}>
       <div className="ebt-large">
@@ -195,11 +199,12 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
           { cle: 'verse', n: vm ? monnaie(vm.eur) : null, l: tr('ebt.bande.verse', { mois }), garderVide: true, attrs: { 'data-ebt-chiffre': 'verse', 'data-n': vm ? vm.eur : 'pas-su' } },
         ]}/>
       </div>
+      {/* (9 déc., lot ebay-paiements-fideles) « Paiements en attente » remplace ici le calendrier (en route, au prochain,
+          arrivés : le même argent) — le calendrier reste pour Ma journée. Un nombre ne s'écrit pas deux fois sur l'écran. */}
       <PaiementsEbay compte={compte} headers={headers} onReconnecter={onReconnecter}/>
-      <CalendrierVersements versements={a.versements} solde={solde} maintenant={maintenant}/>
       {a.ok === false ? <Groupe titre={tr('ebt.argent.titre')} large><Panne ko={a.ko || { raison: a.reason }} onReconnecter={onReconnecter} onReessayer={relire}/></Groupe> : null}
-      {Array.isArray(a.versements) ? <Groupe titre={tr('ebt.argent.versements')} n={a.versements.length} attrs={{ 'data-ebt-versements': a.versements.length }} pied={tr('ebt.argent.versements.pied')}>
-        {a.versements.length ? a.versements.slice(0, 20).map((p) => <Rangee key={p.id} nom={p.date ? dateTr(p.date, { day: 'numeric', month: 'long' }) : '—'} detail={[tr('ebt.versement.' + (['SUCCEEDED', 'INITIATED', 'RETRYABLE_FAILED', 'TERMINAL_FAILED', 'REVERSED'].includes(p.statut) ? p.statut : 'AUTRE')), p.n != null ? tr('ebt.argent.nVentes', { n: p.n }) : '', p.vers].filter(Boolean).join(' · ')} valeur={euros(p.montant)} geste={/FAILED|REVERSED/.test(p.statut)} gris={p.statut === 'INITIATED'} attrs={{ 'data-ebt-versement': p.statut }}/>)
+      {Array.isArray(a.versements) && (!a.versements.length || autresVersements.length) ? <Groupe titre={tr(a.versements.length ? 'ebp.autresVersements' : 'ebt.argent.versements')} n={autresVersements.length} attrs={{ 'data-ebt-versements': autresVersements.length }} pied={tr('ebt.argent.versements.pied')}>
+        {autresVersements.length ? autresVersements.slice(0, 20).map((p) => <Rangee key={p.id} nom={p.date ? dateTr(p.date, { day: 'numeric', month: 'long' }) : '—'} detail={[tr('ebt.versement.' + (['SUCCEEDED', 'INITIATED', 'RETRYABLE_FAILED', 'TERMINAL_FAILED', 'REVERSED'].includes(p.statut) ? p.statut : 'AUTRE')), p.n != null ? tr('ebt.argent.nVentes', { n: p.n }) : '', p.vers].filter(Boolean).join(' · ')} valeur={euros(p.montant)} geste={/FAILED|REVERSED/.test(p.statut)} gris={p.statut === 'INITIATED'} attrs={{ 'data-ebt-versement': p.statut }}/>)
           : <div className="ebt-vide">{tr('ebt.argent.aucunVersement')}</div>}
       </Groupe> : null}
       {cmd ? <Groupe titre={tr('ebt.argent.parCommande')} n={eur.length} large attrs={{ 'data-ebt-par-commande': eur.length }}
@@ -330,19 +335,8 @@ const ecrire = (action, payload, compte, headers) => appelerEbay(action, { ...pa
 const Issue = ({ issue }) => (issue ? <div className="ebt-panne" role="status" data-ebt-issue={issue.etat}><span className="ebt-panne-texte">{issue.texte}</span></div> : null);
 const issueDe = (e) => ({ etat: e && e.reason === 'incertain' ? 'incertain' : 'refus', texte: (e && e.message) || tr('ebt.geste.refus') });
 
-// Le calendrier des versements (Argent, et la ligne de Ma journée).
-function CalendrierVersements({ versements, solde, maintenant }) {
-  const c = calendrierVersements(versements, maintenant);
-  if (!c || (!c.enRoute.length && !c.recents.length && !c.rates.length && !(solde && solde.dispo && solde.dispo.v))) return null;
-  return (
-    <Groupe titre={tr('ebt.calendrier.titre')} attrs={{ 'data-ebt-calendrier': c.enRoute.length }} pied={tr('ebt.calendrier.pied')}>
-      {c.enRoute.map((p) => <Rangee key={'r' + p.id} nom={tr('ebt.calendrier.enRoute', { date: dateTr(p.date, { weekday: 'long', day: 'numeric', month: 'long' }) })} detail={p.vers || ''} valeur={euros(p.montant)} attrs={{ 'data-ebt-cal': 'en-route' }}/>)}
-      {solde && solde.dispo && solde.dispo.v ? <Rangee nom={tr('ebt.calendrier.prochain')} detail={tr('ebt.calendrier.prochain.aide')} valeur={euros(solde.dispo)} gris attrs={{ 'data-ebt-cal': 'prochain' }}/> : null}
-      {c.recents.map((p) => <Rangee key={'a' + p.id} nom={tr('ebt.calendrier.arrive', { date: dateTr(p.date, { weekday: 'long', day: 'numeric', month: 'long' }) })} detail={p.vers || ''} valeur={euros(p.montant)} gris attrs={{ 'data-ebt-cal': 'arrive' }}/>)}
-      {c.rates.map((p) => <Rangee key={'x' + p.id} nom={tr('ebt.versement.' + (p.statut === 'REVERSED' ? 'REVERSED' : p.statut === 'RETRYABLE_FAILED' ? 'RETRYABLE_FAILED' : 'TERMINAL_FAILED'))} detail={p.date ? dateCourte(p.date) : ''} valeur={euros(p.montant)} geste attrs={{ 'data-ebt-cal': 'rate' }}/>)}
-    </Groupe>
-  );
-}
+// (9 déc., lot ebay-paiements-fideles) Le calendrier des versements d'Argent · eBay est remplacé par « Paiements en attente »
+// (PaiementsEbay) ; sa règle `calendrierVersements` reste celle de Ma journée.
 
 // ══ (9 déc., lot ebay-paiements-fideles) LES PAIEMENTS EN ATTENTE ════════════════════════════
 // Retenu par eBay (raison et libération TELLES QU'eBAY LES ÉCRIT), prochain versement, derniers.

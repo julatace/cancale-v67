@@ -204,6 +204,8 @@ async function verifier(racine) {
     const brancheKo = (/if \(!p \|\| p\.ok === false\) return \([\s\S]*?\n  \);/.exec(pe) || [''])[0];
     dit(/valeur="—"/.test(brancheKo) && /reessayer/.test(brancheKo) && !/valeur=\{?["']?0/.test(brancheKo), 'U1. lecture ratée : « — » et « Réessayer », jamais 0', brancheKo.slice(0, 200));
     dit(/<PaiementsEbay /.test((/export function ArgentEbay[\s\S]*?\n\}\n/.exec(esp) || [''])[0]), 'U2. les paiements en attente sont montrés dans Argent · eBay');
+    const ar = sansCommentaires((/export function ArgentEbay[\s\S]*?\n\}\n/.exec(esp) || [''])[0]);
+    dit(!/<CalendrierVersements/.test(ar) && /dejaMontres/.test(ar) && /autresVersements\.slice/.test(ar), 'U2b. Argent : un versement montré par « Paiements en attente » ne se répète pas (calendrier retiré, historique sans doublon)');
     dit(/data-ebp-apart/.test(pe) && /ebp\.apart\.pied/.test(pe), 'U3. une autre devise a son groupe à part');
     dit(/ebp\.couverture\.(entiere|partielle|enPartie|passu)/.test(pe), 'U4. la couverture est dite sous le retenu');
     const cl = lire(racine, 'src/crm/ClientsEbay.jsx'), fa = lire(racine, 'src/crm/FicheAcheteur.jsx');
@@ -254,6 +256,7 @@ const MUTATIONS = {
   'ko-zero': ['src/ebay/EspaceEbay.jsx', "      <Rangee nom={tr('ebp.retenu')} valeur=\"—\" gris attrs={{ 'data-ebp-retenu': 'pas-su' }}/>", "      <Rangee nom={tr('ebp.retenu')} valeur={0} gris attrs={{ 'data-ebp-retenu': 'pas-su' }}/>"],
   'lien-qui-achete': ['src/ebay/EspaceEbay.jsx', "      <Rangee nom={tr('ebf.lien')} detail={tr('ebf.detail')} href={href} attrs={{ 'data-ebf-lien': href }}/>", "      <Rangee nom={tr('ebf.lien')} detail={tr('ebf.detail')} onClick={() => appelerEbay('acheterfournitures', {})} attrs={{ 'data-ebf-lien': href }}/>"],
   'boutique-autre-pays': ['src/ebay/fournitures.js', "  const q = RECHERCHE[d] ? d : 'www.ebay.fr';", "  const q = 'www.ebay.co.uk';"],
+  'versements-en-double': ['src/ebay/EspaceEbay.jsx', '{autresVersements.length ? autresVersements.slice(0, 20).map(', '{a.versements.length ? a.versements.slice(0, 20).map('],
   'texte-paire': ['src/i18n/langues/fr/ebaytableau.js', '"ebf.lien": "Cartons et enveloppes sur eBay"', '"ebf.lien": "Cartons pour tes paires sur eBay"'],
 };
 function copie(mut) {

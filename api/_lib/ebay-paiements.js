@@ -88,7 +88,7 @@ export function resumePaiements({ solde = null, versements = null, retenues = nu
       principaux.push(p);
     }
     const enRoute = principaux.filter((p) => p.statut === 'INITIATED').sort((a, b) => t(a) - t(b));
-    out.prochain = enRoute[0] ? { date: enRoute[0].date, montant: enRoute[0].montant, statut: 'INITIATED' } : null;
+    out.prochain = enRoute[0] ? { id: enRoute[0].id, date: enRoute[0].date, montant: enRoute[0].montant, statut: 'INITIATED' } : null;
     out.derniers = principaux.filter((p) => p.statut === 'SUCCEEDED').sort((a, b) => t(b) - t(a)).slice(0, 5);
   }
   out.apart = Object.values(apart).map((a) => ({ devise: a.devise, retenu: a.nRetenues ? a.retenu : null, nRetenues: a.nRetenues, nVersements: a.versements.length, verse: a.versements.filter((p) => p.statut === 'SUCCEEDED').reduce((s, p) => arrondi(s + p.montant.v), 0) }));

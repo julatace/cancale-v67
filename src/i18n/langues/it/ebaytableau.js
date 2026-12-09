@@ -252,6 +252,7 @@ export default {
   "ebt.journal.ajouterphotos": "Foto aggiunte",
   "ebt.reconnecter": "Ricollega il mio account eBay",
   // (9 déc., lot ebay-paiements-fideles)
+  "ebp.autresVersements": "Accrediti precedenti",
   "ebp.titre": "Pagamenti in attesa",
   "ebp.retenu": "Trattenuto da eBay",
   "ebp.retenue": "Denaro trattenuto",
@@ -262,7 +263,7 @@ export default {
   "ebp.couverture.partielle": "Dettaglio letto: {somme} su {total}.",
   "ebp.couverture.enPartie": "Dettaglio letto solo in parte.",
   "ebp.couverture.passu": "Dettaglio delle trattenute non letto.",
-  "ebp.versements": "Accrediti",
+  "ebp.versements": "Prossimo e ultimi accrediti",
   "ebp.prochain": "Prossimo accredito",
   "ebp.prochain.lance": "Avviato il {date}",
   "ebp.prochain.sansDate": "eBay non ha ancora dato la data",
