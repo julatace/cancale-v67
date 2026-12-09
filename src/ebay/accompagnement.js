@@ -182,6 +182,6 @@ export function uuidEnvoi(alea = null) {
 // (coupure, 504, `incertain` : l'annonce a pu être créée — relire avant de recommencer, le même uuid protège).
 export function issuePublication(code, j) {
   if (j && j.ok === true && j.itemId) return 'publiee';
-  if (code === 0 || code === 504 || !j || (j && j.reason === 'incertain')) return 'incertaine';
+  if (code === 0 || code === 504 || !j || j.ok === true || j.reason === 'incertain') return 'incertaine';
   return 'refusee';
 }
