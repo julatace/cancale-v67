@@ -106,11 +106,17 @@ const toucher = (page, tactile, sel) => (tactile ? page.tap(sel, { force: true }
 
 async function ouvrirAppareil(page, tactile) {
   await page.waitForSelector('[data-nv-ouvrir]', { timeout: 15000 });
-  await toucher(page, tactile, '[data-nv-ouvrir]');
-  await page.waitForSelector('[data-nv-action="photos"]', { timeout: 6000 }).catch(() => {});
-  await page.waitForTimeout(400);
-  await toucher(page, tactile, '[data-nv-action="photos"]');
-  await page.waitForSelector('[data-ea-rafale]', { timeout: 10000 }).catch(() => {});
+  // Le geste RÉEL (toucher le « + », puis la tuile Photos VISIBLE une fois l'île posée) ; l'île animée peut avaler un toucher
+  // trop tôt : jusqu'à 3 essais, chacun jugé sur l'appareil réellement monté.
+  for (let essai = 0; essai < 3; essai++) {
+    if (!(await page.$('[data-nv-action="photos"]'))) await toucher(page, tactile, '[data-nv-ouvrir]');
+    await page.waitForSelector('[data-nv-action="photos"]', { timeout: 6000 }).catch(() => {});
+    await page.waitForTimeout(700);
+    const box = await page.evaluate(() => { const t = [...document.querySelectorAll('[data-nv-action="photos"]')].map((x) => x.getBoundingClientRect()).find((b) => b.width > 1 && b.height > 1 && b.top >= 0 && b.top < innerHeight);
+      return t ? { x: t.left + t.width / 2, y: t.top + t.height / 2 } : null; });
+    if (box) { if (tactile) await page.touchscreen.tap(box.x, box.y); else await page.mouse.click(box.x, box.y); }
+    if (await page.waitForSelector('[data-ea-rafale]', { timeout: 4000 }).then(() => true, () => false)) return;
+  }
 }
 async function prendre(page, tactile, n) {
   const avant = await page.evaluate(() => Number((document.querySelector('[data-ea-rafale]') || { getAttribute: () => 0 }).getAttribute('data-ea-prises')));

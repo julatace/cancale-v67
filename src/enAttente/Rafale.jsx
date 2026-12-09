@@ -152,7 +152,7 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity, guide
       </div>
       <div className="ea-raf-haut">
         <button type="button" className="ea-raf-rond" onClick={fermer} aria-label={n ? tr('ea.raf.fermerGarder', { n }) : tr('ea.raf.fermer')} data-ea-raf-fermer=""><Glyphe nom="close" taille={22}/></button>
-        {g ? (
+        {g && !repli ? (
           <span className="ea-raf-compte pg-vue" aria-live="polite" data-ea-raf-compte={String(n)} data-pg-vue={g.enCours}>
             {g.rang >= 0 ? tr('pg.vueN', { vue: nomVue(g.enCours), k: g.rang + 1, n: guide.length }) : nomVue(VUE_EN_PLUS)}</span>
         ) : <span className="ea-raf-compte" aria-live="polite" data-ea-raf-compte={String(n)}>{n ? tr('ea.raf.nPhotos', { n }) : tr('ea.raf.titre')}</span>}
@@ -161,7 +161,7 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity, guide
       <div className="ea-raf-bas">
         {g && !repli ? <p className="pg-manque" role="status" data-pg-manque={g.manque.join(',')}>
           {g.manque.length ? tr('pg.manque', { liste: g.manque.map((id) => nomVue(id)).join(', ') }) : tr('pg.complet')}</p> : null}
-        {g ? (
+        {g && !repli ? (
           <div ref={refBande} className="ea-raf-bande pg-bande" role="group" aria-label={tr('pg.bande')} data-ea-raf-bande="" data-pg-bande="">
             {guide.map((v) => {
               const l = liste.filter((x) => x.vue === v.id), u = l.length ? urlDe(l[l.length - 1].cle) : '';
