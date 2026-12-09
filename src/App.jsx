@@ -4806,7 +4806,7 @@ function PuceProposition(props) { return <PucePropositionBase Feuille={SheetShel
 const DEMANDE_SIGNALEMENTS = { on: false };
 // (6 nov.) Un conseil (src/accompagnement.js, `action: 'reglages:…'`) ouvre un panneau de
 // Paramètres : la demande est servie au montage de l'écran, ou tout de suite s'il est ouvert.
-const DEMANDE_REGLAGE_SOUS = { id: null };
+export const DEMANDE_REGLAGE_SOUS = { id: null };
 // (10 nov., lot BC) La semaine demandée par un lien `?tab=semaine&lundi=AAAA-MM-JJ` (la notification
 // du bilan) : lue par l'écran « Ma semaine » à son montage, ou par l'événement `vrm:semaine`.
 const DEMANDE_SEMAINE = { lundi: null };
@@ -35921,6 +35921,8 @@ function AppCoeur() {
                colis, Arrivée d'un colis), le choix du compte et l'aide — rien de perdu, deux touchers au plus. */
             ? (() => { const nCptA = site === 'vinted' ? (comptesChoisissables || []).length : 0;
                 const gesteA = (cle, icone, titre, faire, attrs) => <Natif.Rangee key={cle} icone={<Icon name={icone} size={22}/>} titre={titre} onClick={faire} attrs={{ 'data-ach-geste': cle, ...attrs }}/>;
+                const calcA = vitrineAchatsCoque && ordi ? null : gesteA('calculette', 'euro', tr('achats.calculette'), () => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }, { 'data-achats-calculette': 'menu' });
+                const relierA = vitrineAchatsCoque && ordi ? null : gesteA('relier', 'link', tr('glisser.entree'), () => { try { window.__vrmRelierCible = { at: Date.now(), cible: '', retour: '' }; window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, { 'data-glisser-ouvrir': 'menu' });
                 return <div className="v2-titre-ligne" data-ach-titre="" data-ach-titre-v3={vitrineAchatsCoque && !ordi ? '' : undefined} data-ach-titre-ordi-v3={vitrineAchatsCoque && ordi ? '' : undefined} style={{ paddingRight: 0 }}><h1>{TITRES_TACHE[t]}</h1>
                   {vitrineAchatsCoque && ordi ? <PucesAchats ordi/> : null}
                   {/* (4 déc. soir, A2) LA PLACE des actions d'Achats à l'ordinateur (Calculette, Relier achats et ventes), rendues par
@@ -35932,14 +35934,21 @@ function AppCoeur() {
                       <Natif.Groupe>
                         {gesteA('ajouter', 'plus', tr('ach.plus.ajouter'), () => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }, { 'data-v2-principal': 'ajouter-achat' })}
                         {gesteA('retrouver', 'scan', tr('scan.r.bouton'), () => ouvrirRetrouver(t), { 'data-scan-retrouver-bouton': t })}
-                        {gesteA('arrivee', 'box', tr('ach.plus.arrivee'), () => ouvrirRetrouver('achats', '', 'arrivee'), { 'data-arv-bouton': 'achats' })}
+                        {gesteA('arrivee', 'box', vitrineAchatsCoque && !ordi ? tr('v4h.arrivee') : tr('ach.plus.arrivee'), () => ouvrirRetrouver('achats', '', 'arrivee'), { 'data-arv-bouton': 'achats' })}
                         {/* (5 déc., A2) Au téléphone, « Calculette » et « Relier achats et ventes » vivent ICI (à l'ordinateur : sur la ligne du
                             titre, src/designV2/design-v2.css les masque dans ce menu — jamais deux fois). Les mêmes gestes que leurs boutons. */}
-                        {vitrineAchatsCoque && ordi ? null : gesteA('calculette', 'euro', tr('achats.calculette'), () => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }, { 'data-achats-calculette': 'menu' })}
-                        {vitrineAchatsCoque && ordi ? null : gesteA('relier', 'link', tr('glisser.entree'), () => { try { window.__vrmRelierCible = { at: Date.now(), cible: '', retour: '' }; window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, { 'data-glisser-ouvrir': 'menu' })}
+                        {vitrineAchatsCoque ? null : calcA}
+                        {vitrineAchatsCoque ? null : relierA}
                         {/* (8 déc., Achats v3) « Points relais » (délais, % retirés) : la barre à part n'est plus posée sur Achats, elle s'ouvre d'ici. */}
                         {vitrineAchatsCoque ? gesteA('points', 'pin', tr('pr.titre'), () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }, { 'data-av3-points-ouvrir': '' }) : null}
                       </Natif.Groupe>
+                      {/* ⚠️ (9 déc., maquette v4 49 VALIDÉE) Au téléphone : Ajouter · Retrouver · Arrivée · Points relais, puis Calculette · Relier achats
+                          et ventes · Compte ; le reste des outils suit, dans des groupes à part (rien ne disparaît). */}
+                      {vitrineAchatsCoque && !ordi ? <Natif.Groupe attrs={{ 'data-av4-groupe-outils': '' }}>
+                        {calcA}
+                        {relierA}
+                        {site==='vinted' && nCptA > 1 ? <div data-ach-compte=""><SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte}/></div> : null}
+                      </Natif.Groupe> : null}
                       {/* (8 déc. soir, maquette v3) Au téléphone, ce qu'Achats avait sous la liste s'ouvre d'ici, en feuille (src/ecrans/Comptabilite.jsx `secV3`). */}
                       {vitrineAchatsCoque && !ordi ? <Natif.Groupe>
                         {[['hors', 'box', tr('achats.achatsHorsPlateforme')], ['sources', 'chart', tr('av3.sources')], ['plus', 'users', tr('av3.pourAcheter')], ['recus', 'mail', tr('emails.recusAchatE')]].map(([cle, ic, titre]) =>
@@ -35953,7 +35962,7 @@ function AppCoeur() {
                         {gesteA('liste', 'grid', tr('v3.ach.liste'), () => { try { const x = window.__vrmAv4; if (x && x.liste) x.liste(); } catch (_) {} }, { 'data-av-vue-choix': 'liste' })}
                         {gesteA('menu', 'more', tr('v4.menu'), () => { try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }, { 'data-av4-menu': '' })}
                       </Natif.Groupe> : null}
-                      {site==='vinted' && nCptA > 1 ? <div data-ach-compte=""><SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte}/></div> : null}
+                      {site==='vinted' && nCptA > 1 && !(vitrineAchatsCoque && !ordi) ? <div data-ach-compte=""><SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte}/></div> : null}
                       <div className="v2-aide" data-ach-aide=""><PhraseEcran cle={t}/></div>
                     </div>
                   </MenuPlateformeV2></div>; })()
