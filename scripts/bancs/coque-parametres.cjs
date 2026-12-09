@@ -212,7 +212,8 @@ async function parametres(nav, { W, theme }) {
     await pg.locator('[data-categorie-retour]').first().click().catch(() => {}); await attendre(500);
   }
   // (15 nov., verre 2) Au téléphone : neuf tuiles à icône + « Mon compte » en carte à AVATAR (maquette validée) ⇒ 9 icônes distinctes.
-  dit(!m.doublons.length && m.n >= (W < 600 ? 9 : 12), 'H3', `${T} Réglages : une icône par ligne (${m.n} distinctes)`, m.doublons.join(' ¦ '));
+  // (9 déc., maquette v4 25) au téléphone : la carte du compte (avatar) + les HUIT catégories à icône ⇒ 8 icônes distinctes.
+  dit(!m.doublons.length && m.n >= (W < 600 ? 8 : 12), 'H3', `${T} Réglages : une icône par ligne (${m.n} distinctes)`, m.doublons.join(' ¦ '));
   dit(!m.orgaLigne && m.orgaLien, 'H3', `${T} « Organisation » : UNE entrée, joignable (la rangée de Ventes › Stock)`, JSON.stringify({ ligne: m.orgaLigne, lien: m.orgaLien }));
   dit(!m.cdc.length, 'H3', `${T} Réglages : aucune carte dans une carte`, m.cdc.join(' ¦ '));
   dit(!m.statut || (m.statut.haut >= m.statut.titreHaut - 4 && m.statut.haut <= m.statut.titreBas), 'H3', `${T} « Enregistrement… » dans la ligne du titre, pas au-dessus`, JSON.stringify(m.statut));
