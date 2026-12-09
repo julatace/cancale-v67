@@ -110,6 +110,18 @@ async function ouvrir(b, vp, sombre, opts = {}) {
   });
   return { ctx, pg, errs, envois };
 }
+// L'écran eBay (brouillons, outils) s'ouvre depuis Annonces : bouton du tableau à l'ordinateur,
+// « ⋯ › Avancé › Tout l'écran eBay » au téléphone (même chemin que ebay-annonces.cjs).
+async function versEcranEbay(pg) {
+  await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 }).catch(() => {});
+  await pg.waitForTimeout(1500);
+  const vu = (q) => pg.locator(q).filter({ visible: true }).first();
+  await vu('[data-eg-actions]').click({ timeout: 15000 }).catch(() => {});
+  await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {});
+  if (!(await vu('[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) await pg.keyboard.press('Escape').catch(() => {});
+  await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
+}
 const debord = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const petitesCibles = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.height < 43.5 || r.width < 43.5); }).map((e) => e.getAttribute('data-ebay-variantes-verifier') != null ? 'verifier' : (e.textContent || '').trim().slice(0, 30)), sel);
 
@@ -118,7 +130,7 @@ async function scenario(b, vp, sombre) {
   remettre();
   const { ctx, pg, errs, envois } = await ouvrir(b, vp, sombre, { stockKo: sombre && vp.width < 600 });
   await essaie(nom + ' : la feuille des variantes', async () => {
-    await pg.goto(`http://localhost:${PORT}/?tab=annonces&site=ebay`, { waitUntil: 'domcontentloaded' });
+    await versEcranEbay(pg);
     await pg.waitForSelector('[data-ebay-brouillons="lu"]', { timeout: 40000 });
     await pg.waitForTimeout(600);
     dit(!(await pg.$('[data-brouillons-variantes]')), nom + ' : rien coché ⇒ pas de bouton « variantes »');
