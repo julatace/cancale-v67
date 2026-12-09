@@ -2983,5 +2983,11 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de §9 déplacées le 9 déc. (atelier-vente, CLAUDE.md à 60 Ko)
 - **8 déc. · Ext. 5.579.0 : panneau libre pendant une tâche, le nouveau en surbrillance, « Arrêter » ferme l'onglet de travail** (voile sous le panneau ; « déjà vu » par identité ; onglet à lui seulement déverrouillé) · `historique-vinted-extension.md` · geste : installer 5.579.0.
 
-### Ligne de §9 déplacée le 9 déc. (ebay-plus, CLAUDE.md à 60 Ko)
+### Lignes de §9 déplacées le 9 déc. (filigrane-v2, CLAUDE.md à 60 Ko)
 - **8 déc. · Favoris : plusieurs messages au hasard, puces de variables, aperçu réel, ext. 5.582.0** (Messages → Favoris → Messages ; même valeur que le panneau ; tirage neutre ne répète plus ; l'app n'écrit plus `vrm_favoris_reglages_*`, la carte lit `favMessages` d'abord ; < 5.580 : ancien texte jusqu'à « Enregistrer » au panneau) · `historique-favoris-messages.md` · geste : installer 5.582.0.
+
+### Ligne de §9 déplacée le 9 déc. (photo-preuve, CLAUDE.md à 60 Ko)
+- **8 déc. · Prix mini : en ligne et invendues seulement** (« pas de prix mini sur des articles vendus ») : `prixMiniManquants` seul propriétaire (Offres auto, « Compléter », Aujourd'hui, Annonces) ; « à confirmer » à part ; entrée : Annonces → Actions « Prix mini · N à poser » (Liste · Un par un) · `audit-prix-mini-en-ligne`, banc `prix-mini-en-ligne` · geste : aucun.
+
+### Ligne de §9 déplacée le 9 déc. (ebay-plus, CLAUDE.md à 60 Ko)
+- **8 déc. · Ext. 5.583 : l'écran qui bloque part à la fin** (pouls 20 s/60 s, nettoyage au démarrage), message dans n'importe quelle conversation par la chaîne de Vintex (relu avant « envoyé »), 429/403 d'un favori remis en file, reste + heure de fin ; **Commandes : UNE règle** (`src/commandeEtat.js` → extension + `api/_lib`, `recopie-commande-etat.cjs`, 12 états, jamais en arrière, gestes par l'état) · `historique-favoris-messages.md` · geste : installer 5.583.0.
