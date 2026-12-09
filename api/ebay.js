@@ -49,7 +49,8 @@ import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour)
 import { cleSignature } from './_lib/ebay-signature.js';
 import { optionsPublication, aspectsPropres, xmlOptions, appelTrading, lireAspects, lireConditions, lirePolitiques, lireEmplacements, lirePolitiquesActivees, lireCategories, etatJeton } from './_lib/ebay-parametres.js';
 import { sbCle } from './_lib/cle.js';
-import { lireEtatJeton, keysReady, canConsent, ruName, authUrl, appToken, jetonApplication, oublierJetonApplication, hasRefresh, accessToken, storeData, lireReglageVendeur, lireDonnee, lireResumeCommandes, modifierDonnee,
+import { creerEbayPlus } from './_lib/ebay-plus.js';   // (9 déc., lot ebay-plus) ventes réussies, mode absence, code promo public
+import { lireEtatJeton, keysReady, canConsent, ruName, authUrl, appToken, jetonApplication, jetonApplicationScope, oublierJetonApplication, hasRefresh, accessToken, storeData, lireReglageVendeur, lireDonnee, lireResumeCommandes, modifierDonnee,
   lireComptes, comptesActifs, rangerConnexion, apprendrePrincipal, apprendreTypes, resoudreCompte, deconnecterCompte, suffixeCompte, normaliserRegistre, cleCompteDe,
   montantOk, valideRegleOffre, seuilTropBas } from './_lib/ebay.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
@@ -2105,6 +2106,12 @@ const gestionEbay=creerGestionEbay({accessToken:jetonDe,ebayJson,tradingCall,api
 const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx),
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
+// (9 déc., lot ebay-plus) api/_lib/ebay-plus.js. Le code promo relit SES annonces en ligne chez eBay avec leur
+// plancher (la lecture des automatismes : prix vu, prix mini sinon achat + 10 %, majoration) — jamais sous le plancher.
+const ebayPlus=creerEbayPlus({accessToken:jetonDe,jetonApplicationScope,tradingCall,apiOrigin:EBAY_API,marche:()=>marcheCourant(),
+  lireAnnoncesPlancher:async(ctx)=>{const r=await automatismesEbay.lire({annonces:true},ctx);const x=r&&r.body;if(!x||!x.ok)return undefined;
+    if(!Array.isArray(x.annonces))return {annonces:null,raison:x.raisonAnnonces||'pas-lu'};
+    return {annonces:x.annonces,planchers:x.planchers&&x.planchers.etat,enEuros:x.enEuros};}});
 // (17 octobre) Après la vente : retours, annulations, promotion, achats.
 // Une annulation ACCEPTÉE marque la commande rangée « CANCELED » (comparer-et-
 // échanger) : elle sort aussitôt des colis à faire, sans attendre la synchro.
@@ -2444,6 +2451,15 @@ async function handleApp(req, res) {
       // (4 déc., lot ebay-temps-reel) Réglages → eBay → « En direct » : l'état, et SON clic (activer / couper).
       directlire: (ctx) => abonnementDirect.lire(b, ctx),
       directregler: (ctx) => abonnementDirect.regler(b, ctx),
+      // (9 déc., lot ebay-plus) api/_lib/ebay-plus.js — ventes réussies (des FAITS, aucun prix proposé), mode absence
+      // (boutique seulement, SON toucher), code promo PUBLIC (jamais privé, jamais sous le plancher, fin obligatoire).
+      ventesreussies: () => ebayPlus.ventesReussies(b),
+      absencelire: (ctx) => ebayPlus.absenceLire(b, ctx),
+      absenceregler: (ctx) => ebayPlus.absenceRegler(b, ctx),
+      codeslire: (ctx) => ebayPlus.codesLire(b, ctx),
+      codeverifier: (ctx) => ebayPlus.codeVerifier(b, ctx),
+      codecreer: (ctx) => ebayPlus.codeCreer(b, ctx),
+      codearreter: (ctx) => ebayPlus.codeArreter(b, ctx),
     };
     if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) { res.status(400).json({ ok: false, error: 'action inconnue' }); return; }
     const rc = await resoudreCompte(b.compte, owner);
@@ -2462,7 +2478,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','promouvoir','changertaux','arreterpromo']);
+    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','promouvoir','changertaux','arreterpromo','absenceregler','codecreer','codearreter']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la

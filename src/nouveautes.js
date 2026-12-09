@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (9 déc., lot ebay-plus) docs/passation/2026-12-09-ebay-plus.md : ventes réussies (faits), mode absence, code promo public.
+  { id: 'ebay-plus', date: '2026-12-09', titre: 'eBay : ventes réussies, absence, code promo', phrase: 'Des faits sur 90 jours ; un code public, jamais sous ton mini.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., atelier-vente) Le « + » : photos comme Vinted, appareil natif, tri en paquets, marquage, « Annonce reconnue ».
   { id: 'atelier-vente', date: '2026-12-09', titre: 'Nouvel atelier : photos, marque, galerie', phrase: 'Cent photos triées en articles ; VRM reconnaît l’annonce postée.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., ext. 5.586 avatarsites) Julien : « la photo de profil de chaque compte partout ».
