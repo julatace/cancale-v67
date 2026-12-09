@@ -5703,10 +5703,12 @@ const lireModelesRanges = () => lireModeles(load(CLE_MODELES, []));
 const lireStudioDates = (num) => lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${encodeURIComponent('studio_photos_' + cleNum(num))}&select=${selectStudio()}`);
 // ⟦→ ecrans/Reglages.jsx #21⟧
 // La rangée de chips au-dessus d'une description (Leboncoin, eBay, brouillon de Republier).
-function ChipsModeles({ valeur, surChange, champ, vars }) {
+// (9 déc., lot modeles-fiche-photo) `site` : la fiche est créée pour CE site — son modèle par défaut se pose dans une
+// description vide (src/modelesSite.js).
+function ChipsModeles({ valeur, surChange, champ, vars, site = '' }) {
   const [modeles, setModeles] = React.useState(() => lireModelesRanges());
   React.useEffect(() => { const f = () => setModeles(lireModelesRanges()); const off = onCloudReady(f); window.addEventListener('vrm:save', f); return () => { if (typeof off === 'function') off(); window.removeEventListener('vrm:save', f); }; }, []);
-  return <InsererModele modeles={modeles} valeur={valeur} surChange={surChange} champ={champ} vars={vars}/>;
+  return <InsererModele modeles={modeles} valeur={valeur} surChange={surChange} champ={champ} vars={vars} site={site}/>;
 }
 // (8 nov.) La préférence de l'appareil (`prefers-color-scheme`), pour l'apparence
 // « Automatique » : lue à l'instant, et suivie en direct quand on l'écoute.

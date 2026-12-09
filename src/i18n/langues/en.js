@@ -41,6 +41,7 @@ import ecran_v2_ventes from './en/v2ventes.js';   // (17 nov.) Ventes, nouveau d
 import ecran_correspondances from './en/correspondances.js';   // (15 nov.) Publier partout : catégories qui correspondent
 import ecran_capte from './en/capte.js';   // (14 nov., extension 5.377) « L'extension a capté »
 import ecran_depot from './en/depot.js';
+import ecran_modelesFiche from './en/modelesFiche.js';
 import ecran_avant_publier from './en/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
 import ecran_enAttente from './en/enAttente.js';
 import ecran_atelierVente from './en/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
@@ -2522,6 +2523,7 @@ export default {
   ...ecran_v2_ventes,
   ...ecran_capte,
   ...ecran_depot,
+  ...ecran_modelesFiche,
   ...ecran_avant_publier,
   ...ecran_enAttente,
   ...ecran_atelierVente,
