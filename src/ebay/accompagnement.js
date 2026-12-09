@@ -160,7 +160,7 @@ export function apercuDe(item, { etats = null, categorie = '' } = {}) {
     photos: Array.isArray(item.photos) ? item.photos.slice() : [],
     titre: String(item.title || ''),
     prix: Number.isFinite(prix) && prix > 0 ? prix : null,
-    etat: e ? { texte: e.label } : { cle: ETATS_STANDARD.includes(String(item.conditionId)) ? 'eba.etat.' + item.conditionId : '', id: String(item.conditionId || '') },
+    etat: e ? { texte: e.label, id: String(item.conditionId || '') } : { cle: ETATS_STANDARD.includes(String(item.conditionId)) ? 'eba.etat.' + item.conditionId : '', id: String(item.conditionId || '') },
     categorie: String(categorie || ''),
     caracteristiques: Object.entries(item.aspects || {}).filter(([, v]) => String(v || '').trim()).map(([nom, valeur]) => ({ nom, valeur: String(valeur) })),
     description: String(item.description || ''),

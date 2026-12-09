@@ -102,7 +102,7 @@ async function ouvrir(b, vp, sombre, opts = {}) {
     const u = decodeURIComponent(metaVersData(req.url()));
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
     if (req.method() !== 'GET') { ecritures.push({ url: u, corps: req.postData() || '' }); return j([]); }
-    if (/select=owner/.test(u)) return j({ m: 1 }, 400);
+    if (/select=owner/.test(u)) return j([]);   // base cloisonnée : les réglages synchronisés partent au nuage
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     const forme = (r) => (sel && sel !== 'data,updated_at,cap:data->>capturedAt' && !/^id,data/.test(sel)) ? projette(r, sel) : ({ ...r, updated_at: iso(MAINTENANT), cap: r.data && r.data.capturedAt });
