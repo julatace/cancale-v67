@@ -478,6 +478,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **9 déc. · Résumé du soir : 20 h (Paris), « Demain : 3 colis, 2 retraits »** (une notification, seulement s'il y a du neuf ; tout compté ; « pas su » ⇒ rien ; Paramètres → Notifications · Éteint). `2026-12-09-resume-soir-20h.md`. Geste : aucun.
 - **9 déc. · Colissimo déposé encore « à déposer » : n° relu dans l’e-mail de SON bordereau, ext. 5.584.0** (règle unique `suiviBordereauDuTexte`, ID13 compris ; passe du matin même transporteur rangé ; 1 vente sort) · `historique-colis-retraits.md` (9 déc.) · geste : installer 5.584.0.
 - **9 déc. · Design v4 appliqué** (« Parfait applique à toute l'app ») : sombre #0B0B0D, un bouton blanc de 54, gouttière 22 ; pièces `src/natif/v4.jsx` (graphiques à toucher, glisser pour agir, `titreTaille`, `CompteV4`), « +18 % vs nov. au 9 » (`src/comparaisonMemePoint.js`), base de démo `DEMO=1` · `2026-12-09-design-v4.md` · geste : aucun (PR pas fusionnée, feu vert du coordinateur).
 - **8 déc. soir · Passation : design = maquette v3 contenu compris, ancien gris bleuté interdit, rien ne bouge au chargement, feuille « Nouveau » refusée, ordre de fusion** · `2026-12-08-passation-soir.md` · geste : trancher la photo du compte dans la barre.
