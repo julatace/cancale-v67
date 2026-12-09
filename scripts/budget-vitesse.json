@@ -76,7 +76,7 @@
     "octets": 3502820,
     "doublons": 28,
     "entieres": 0,
-    "js": 1991,
+    "js": 2016,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -236,7 +236,7 @@
     "octets": 3494423,
     "doublons": 33,
     "entieres": 0,
-    "js": 1966,
+    "js": 1994,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.ebay_listings&select=items:data->items,capturedAt:data->>capturedAt|": 2,
@@ -458,7 +458,7 @@
     "octets": 4042054,
     "doublons": 11,
     "entieres": 0,
-    "js": 1966,
+    "js": 1994,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
@@ -722,6 +722,15 @@
     "annonces"
    ],
    "raison": "onglets v3 (#1863, dessin validé par Julien le 8 déc.) : le JS+CSS « appareil neuf » d'Annonces mesuré 1 971 Ko en CI contre 1 957-1 958 sur les trois dernières fusions de main (PR 1871-1873) : +14 Ko = src/natif/v3.css (13 Ko compressés, le dessin des cinq onglets, chargé au démarrage : Annonces le porte elle-même) et le kit src/natif/v3.jsx. Récupéré par le code d'abord : rien à prendre sans risque — les règles propres à Argent, Ventes et Aujourd'hui (≈ 2 Ko) restent au démarrage (déplacées dans la feuille de leur écran, elles arriveraient après la première image : onglets-v3 V1), et l'essai sur api/_lib/notif-redaction.js (une affectation au chargement) n'a rien gagné (notif-belle lit tout le registre). Plafond = 1 971 + 10 Ko (≈ +0,5 %), relevé à la main : la mesure locale est bimodale (1 584 / 1 993 Ko selon les morceaux chargés dans la fenêtre). Les autres écrans ne bougent pas."
+  },
+  {
+   "date": "2026-12-09",
+   "ecrans": [
+    "ventes",
+    "achats",
+    "compta"
+   ],
+   "raison": "onglets au choix (#1894, Julien : « comme les apps iPhone ») : le JS « appareil neuf » mesuré en CI 2 006 Ko (Ventes, plafond 1 991), 1 984 (Achats et Argent, plafond 1 966) contre 1 963 pour Achats sur claude/design-v4 seule (marge de 3 Ko). Au démarrage, la barre doit savoir SES onglets dès la première image : src/ongletsChoix.js (règle + catalogue, 3,6 Ko minifié), ses textes français (1 Ko), la barre, la colonne et le Menu qui les lisent. Tout le reste est à la demande : la feuille « Modifier » (src/onglets/ModifierBarre.jsx), l’espace eBay (import.meta.glob), les autres langues. Plafond = mesure CI + ≈ 10 Ko, relevé à la main sur ces trois écrans seulement ; rien d’autre ne bouge."
   }
  ]
 }
