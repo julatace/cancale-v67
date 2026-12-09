@@ -197,10 +197,11 @@ async function banc(src, titre) {
   // K9 · eBay (5.584) : la photo de SON annonce, la plus grande, sans cookie, budget de LECTURE à part.
   { servir('b1', aCle(photo(21), 53000)); servir('b2', photo(22));
     const g = nouveau({ items: [], ebay: [{ itemId: '123456789012', photo: uE('b1'), depuis: new Date(maintenant - 864e5).toISOString() }, { itemId: '123456789013', photo: uE('b2'), depuis: new Date(maintenant - 864e5).toISOString() }] });
-    await tours(g, 4);
+    await tours(g, 1);
+    const lect = ((g.store.vrmLectures || {})['ebay:images'] || []).slice();   // (`libre` vide le budget à chaque tour : lu après UN tour)
+    await tours(g, 3);
     const me = marques(g, 'photo_marque_ebay');
-    const lect = (g.store.vrmLectures || {})['ebay:images'] || [];
-    dit(me['123456789012'] === 'k53000' && !('123456789013' in me) && g.images.length === 2 && g.images.every((i) => i.cred === 'omit' && /\/s-l1600\.jpg$/.test(i.u)) && lect.length === 2,
+    dit(me['123456789012'] === 'k53000' && !('123456789013' in me) && g.images.length === 2 && g.images.every((i) => i.cred === 'omit' && /\/s-l1600\.jpg$/.test(i.u)) && lect.length === 1,
       'K9 · eBay : marque ⇒ `photo_marque_ebay` k53000 ; sans marque ⇒ rien ; la plus grande image (s-l1600), sans cookie, budget de LECTURE à part', JSON.stringify({ me, img: g.images.map((i) => i.u), lect: lect.length })); }
   // K10 · compatibilité : une photo marquée en version 1 (avant le 9 déc.) se lit toujours.
   { servir('w1', aCleV1(photo(23), 61000));
