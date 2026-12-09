@@ -72,6 +72,8 @@ const MESURER = (mut) => {
           const base = pg.url().replace(/\?.*$/, '');
           await pg.goto(base + '?tab=ventes', { waitUntil: 'domcontentloaded' });
           await pg.waitForFunction(() => !!document.querySelector('[data-colis-barre-btn="imprimer"][data-imprimer-prets]'), null, { timeout: 30000 }).catch(() => {});
+          // (9 déc.) Les bordereaux prêts se lisent APRÈS les ventes : on attend l'état (N ≥ 1), jamais la 1re image — rouge s'il ne vient pas.
+          await pg.waitForFunction(() => { const e = document.querySelector('[data-colis-barre-btn="imprimer"][data-imprimer-prets]'); return !!e && Number(e.getAttribute('data-vn-plein')) >= 1; }, null, { timeout: 20000 }).catch(() => {});
           const v = await pg.evaluate(() => { const e = document.querySelector('[data-colis-barre-btn="imprimer"][data-imprimer-prets]'); const r = e ? e.getBoundingClientRect() : null; return e ? { n: Number(e.getAttribute('data-vn-plein')), h: Math.round(r.height), vu: r.height > 0 } : null; });
           dit(!!v && v.vu && v.n >= 1 && v.h >= 44, 'bordereaux : Ventes porte « Imprimer N bordereaux » (N ≥ 1, 44 px)', v);
           await pg.goto(base + '?tab=achats', { waitUntil: 'domcontentloaded' });

@@ -42,7 +42,8 @@ import ecran_correspondances from './de/correspondances.js';   // (15 nov.) Publ
 import ecran_capte from './de/capte.js';   // (14 nov., extension 5.377) « L'extension a capté »
 import ecran_depot from './de/depot.js';
 import ecran_avant_publier from './de/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
-import ecran_enAttente from './de/enAttente.js';   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
+import ecran_enAttente from './de/enAttente.js';
+import ecran_atelierVente from './de/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_avenir from './de/avenir.js';
 import ecran_journee_stats from './de/journeeStats.js';   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_rentabilite from './de/rentabilite.js';   // (21 nov.) rentabilité : ce que tu vends le mieux, coût réel
@@ -215,6 +216,7 @@ import ecran_espace_demo from './de/espaceDemo.js';   // (5 déc.) l'espace dém
 import ecran_objectif_reste from './de/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 import ecran_ongletsV3 from './de/ongletsV3.js';
 import ecran_fluide from './de/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
+import ecran_v4Argent from './de/v4Argent.js';
 export default {
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
@@ -775,7 +777,11 @@ export default {
   "reglages.push.lib": "Handy-Mitteilungen",
   "reglages.push.muets": { one: "{n} Konto ohne E-Mail: keine Mitteilung", other: "{n} Konten ohne E-Mail: keine Mitteilung" },
   "reglages.push.soirAuto": "Auto",
-  "reglages.push.soirAutoTitre": "19 Uhr im Winter, 20 Uhr im Sommer",
+  "reglages.push.soirTitre": "Abendübersicht",
+  "reglages.push.soirSous": "Was morgen zu tun ist.",
+  "reglages.push.soirLabel": "Uhrzeit der Abendübersicht",
+  "reglages.push.soirAutoTitre": "20 Uhr, Pariser Zeit",
+  "reglages.push.soirEteint": "Aus",
   "reglages.raccourcis-clavier.desc": "Am Computer: „g“, dann ein Buchstabe, „?“ für die Liste.",
   "reglages.raccourcis-clavier.lib": "Tastenkürzel",
   "reglages.raccourcis-siri.desc": "Einen Einkauf hinzufügen oder eine Nr. finden, per Siri.",
@@ -2520,6 +2526,7 @@ export default {
   ...ecran_depot,
   ...ecran_avant_publier,
   ...ecran_enAttente,
+  ...ecran_atelierVente,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,
@@ -2665,4 +2672,5 @@ export default {
   ...ecran_reglagesDonnees,
   ...ecran_ongletsV3,
   ...ecran_fluide,
+  ...ecran_v4Argent,
 };

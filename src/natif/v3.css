@@ -71,7 +71,7 @@
   --n-v3-sur-plaque: #F5F5F7;
   --n-v3-onglets: rgb(11 11 13 / .92);
   --n-v3-onglets-bord: #18181B;
-  --n-v3-onglet: #5C5C63;
+  --n-v3-onglet: #8E8E95;            /* (9 déc.) libellés des onglets ≥ 4,5:1 sur #0B0B0D (accessibilite@390 : #5C5C63 = 2,96:1) */
   --n-v3-onglet-actif: transparent;
   --n-v3-barre-trace: #2A2A30;
   --n-v3-split-2: #8E8E95;
@@ -682,6 +682,10 @@
   /* Le « ? » de l'aide : le rond de la tête v3 (36 dessinés, 44 au doigt), à droite de « Sur cet appareil seulement ». */
   :root body .vrm-set .vrm-set-tete { justify-content: space-between !important; flex-wrap: nowrap !important; margin: 0 0 8px !important; }
   :root body .vrm-set .vrm-set-tete > .vrm-pf-set-aide { order: 2 !important; margin: 0 -4px 0 auto !important; }
+  /* (9 déc.) La ligne d'état (« Sur cet appareil seulement ») partage la rangée avec le « ? » : elle rétrécit et coupe (…), jamais
+     plus large que la place qui reste (avant : `flex: 1 0 100%` de styles-reglages.css + `nowrap` ⇒ le « ? » sortait de 24 px
+     à droite au zoom 200 %, banc accessibilite-clavier Z1). */
+  :root body .vrm-set .vrm-set-tete > .vrm-settings-status { flex: 1 1 auto !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; }
   :root body .vrm-set .vrm-set-tete .vrm-aide-bouton { position: relative !important; width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; padding: 0 !important;
     border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-icone) !important; }
   :root body .vrm-set .vrm-set-tete .vrm-aide-bouton::before { content: '' !important; position: absolute !important; inset: 4px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; pointer-events: none !important; }

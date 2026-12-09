@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.583.0';
+const CODE_VERSION = '5.586.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -5362,6 +5362,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       })();
       return true;
     }
+    // 5.586 (9 déc.) : la PHOTO DE PROFIL du compte Vestiaire de CET onglet, lue par la page (aucune requête de VRM).
+    if (msg && msg.from === 'cancale-vc' && msg.action === 'vcAvatar') {
+      (async () => {
+        try {
+          let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+          if (!/(^|\.)vestiairecollective\.com$/i.test(hote) || (sender && sender.frameId > 0)) { sendResponse({ ok: false }); return; }
+          sendResponse(await surAvatarSiteVu('vestiaire', msg.id, msg.url, await compteVcCapture(sender && sender.tab && sender.tab.id, msg.id)));
+        } catch (e) { sendResponse({ ok: false, error: String(e) }); }
+      })();
+      return true;
+    }
     // 5.319 : tes OFFRES Vestiaire et la recette d'une réponse faite par toi sur la page.
     // 5.392 : les personnes qui ont aimé TES articles (gardées dans CE navigateur ; la base n'en reçoit que des nombres).
     if (msg && msg.from === 'cancale-vc' && msg.action === 'vcAimes') {
@@ -5664,6 +5675,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           // réponse, par endpoint. Jamais de valeur (§ « capte tout »).
           // 5.537 (parité) : ce que la PAGE a vu, aucune requête de VRM — cadre principal d'un onglet leboncoin.fr,
           // au nom du compte de CET onglet (session privée prouvée), jamais d'un autre.
+          if (msg.action === 'lbcAvatar') {
+            const tabUrl = (sender && sender.tab && sender.tab.url) || '';
+            if ((sender && sender.frameId > 0) || !/^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\//i.test(tabUrl)) { sendResponse({ ok: false }); return; }
+            const compteOnglet = await compteOngletLbc(sender.tab.id);
+            if (!compteOnglet || String(msg.moi || '').toLowerCase() !== String(compteOnglet).toLowerCase()) { sendResponse({ ok: false, code: 'onglet' }); return; }
+            sendResponse(await surAvatarSiteVu('leboncoin', String(msg.uuid || '').toLowerCase(), msg.url, String(compteOnglet).toLowerCase())); return;
+          }
           if (msg.action === 'lbcProfil' || msg.action === 'lbcAvis' || msg.action === 'lbcConvTx') {
             const tabUrl = (sender && sender.tab && sender.tab.url) || '';
             if ((sender && sender.frameId > 0) || !/^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\//i.test(tabUrl)) { sendResponse({ ok: false }); return; }
@@ -34469,9 +34487,13 @@ async function carteListes(msg, sender) {
         const nSv = (v) => String(v || '').toUpperCase().replace(/[\s\u00a0-]+/g, '').trim();
         const aEnv = lignes.filter((x) => x.etat === 'a_expedier');
         if (aEnv.length) {
-          let eti = null; try { const er = await sbGet('app_data?id=eq.vrm_bord_transporteurs&select=pdf:data->pdf'); eti = er && er[0] && er[0].pdf && typeof er[0].pdf === 'object' ? er[0].pdf : null; } catch (_) { eti = null; }
+          // 5.584 (9 déc., « colis Colissimo déposé, encore à déposer ») + le n° relu dans le texte de SON e-mail de bordereau
+          //    (`vrm_bord_transporteurs.parTx[tx].s`, la passe du matin : api/_lib/transporteur-anciens.js) — la même fusion
+          //    que l'app (`transporteurRelu`) : seulement pour un bordereau sans AUCUN n°, jamais à la place d'un n° rangé.
+          let eti = null, relu = null; try { const er = await sbGet('app_data?id=eq.vrm_bord_transporteurs&select=pdf:data->pdf,parTx:data->parTx'); eti = er && er[0] && er[0].pdf && typeof er[0].pdf === 'object' ? er[0].pdf : null; relu = er && er[0] && er[0].parTx && typeof er[0].parTx === 'object' ? er[0].parTx : null; } catch (_) { eti = null; relu = null; }
+          const formeRelue = (v) => { const s0 = String(v || '').trim(); return /^\d{8}$/.test(s0) || /^[5-9][A-Z]\d{11}$/.test(s0) || /^[A-Z]{2}[A-Z0-9]{6,}$/.test(s0) ? s0 : ''; };
           const svDe = new Map();
-          for (const x of aEnv) { const k = nSv(x.suivi) || nSv(eti && eti[x.tx] && eti[x.tx].s); if (k && /^[A-Z0-9]{6,40}$/.test(k)) svDe.set(x.tx, k); }
+          for (const x of aEnv) { const k = nSv(x.suivi) || nSv(eti && eti[x.tx] && eti[x.tx].s) || nSv(formeRelue(relu && relu[x.tx] && relu[x.tx].s)); if (k && /^[A-Z0-9]{6,40}$/.test(k)) svDe.set(x.tx, k); }
           const compte = new Map(); for (const k of svDe.values()) compte.set(k, (compte.get(k) || 0) + 1);
           const ks = [...new Set(svDe.values())].filter((k) => compte.get(k) === 1);
           if (ks.length) {
@@ -55547,6 +55569,55 @@ async function surProfilLbcVu(msg, compteOnglet) {
   await noterNoteLbc(uuid, note, Date.now());
   await publierNoteLbc(uuid, note).catch(() => false);
   return { ok: true, note };
+}
+
+// ══ 5.586 (9 déc., Julien : « la photo de profil de chaque compte partout ») — LA PHOTO DE PROFIL DES COMPTES LEBONCOIN ET VESTIAIRE ══
+// <avatar-site-regle> Seulement ce que la PAGE a déjà chargé (aucune requête de VRM, aucun budget d'écriture) : Leboncoin
+// `api/profile-picture/v1/users/{uuid}/picture` et `api/user-card/v2/{uuid}/infos` (formes MESURÉES dans `lbc_recon.schemas`, 23 nov. :
+// `default`, `medium_url`… / `profile_picture.{is_default,medium_url}`) ; Vestiaire `users/profile/{id}`, `users/{id}`, `users/me` et la
+// requête `user.user` de la page (forme MESURÉE le 9 déc. : `data.picture.path` = « /profil/… », image sous images.vestiairecollective.com).
+// Le compte de la photo est CELUI DE L'ONGLET (`compteOngletLbc` / `compteVcCapture`), jamais un autre. Rangée dans UNE ligne dédiée,
+// `profils_sites` = { leboncoin: { [id]: { photo: { url, lueLe } } }, vestiaire: { … } } (comparer-échanger, jamais `main`, jamais une
+// ligne d'un autre écrivain). Une photo par défaut (`default`, `missing_avatar`), une adresse hors du site ou vide ⇒ RIEN n'est écrit :
+// une photo n'est jamais écrasée par du vide (§4.2). Même adresse relue < 24 h ⇒ rien n'est réécrit. eBay : GetUser (serveur) ne porte
+// aucune photo et l'extension ne lit aucune page du compte ⇒ rien (l'app montre l'initiale). </avatar-site-regle>
+const AVATAR_SITES_LIGNE = 'profils_sites';
+const AVATAR_SITES_MEMO = 'vrmAvatarsSites';
+const AVATAR_SITES_REECRIRE_MS = 24 * 3600e3;
+const AVATAR_SITES_URL = {
+  leboncoin: /^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\/[^\s"'<>\\]{1,400}$/i,
+  vestiaire: /^https:\/\/images\.vestiairecollective\.com\/profil\/[\w.-]{1,120}$/i,
+};
+function avatarSiteValide(site, url) {
+  const u = String(url == null ? '' : url), re = AVATAR_SITES_URL[site];
+  return !!(re && re.test(u) && !/missing_avatar|default_avatar|avatar_default/i.test(u));
+}
+async function surAvatarSiteVu(site, compte, url, compteOnglet) {
+  const id = String(compte == null ? '' : compte);
+  if (!compteOnglet || id !== String(compteOnglet)) return { ok: false, code: 'autre-compte' };
+  return noterAvatarSite(site, id, url);
+}
+async function noterAvatarSite(site, compte, url) {
+  const id = String(compte == null ? '' : compte);
+  if (!AVATAR_SITES_URL[site] || !/^[\w-]{1,64}$/.test(id)) return { ok: false, code: 'compte' };
+  if (!avatarSiteValide(site, url)) return { ok: false, code: 'url' };          // jamais du vide, jamais une photo par défaut
+  const cle = site + ':' + id;
+  let memo = {};
+  try { memo = (await chrome.storage.local.get(AVATAR_SITES_MEMO))[AVATAR_SITES_MEMO] || {}; } catch (_) { memo = {}; }
+  const m = memo[cle];
+  if (m && m.url === url && Date.now() - Number(m.at || 0) < AVATAR_SITES_REECRIRE_MS) return { ok: true, deja: true };
+  const lueLe = new Date().toISOString();
+  const w = await modifierLigneCas(AVATAR_SITES_LIGNE, (d0) => {
+    const d = d0 && typeof d0 === 'object' ? d0 : {};
+    const s = Object.assign({}, d[site] && typeof d[site] === 'object' ? d[site] : {});
+    s[id] = Object.assign({}, s[id] && typeof s[id] === 'object' ? s[id] : {}, { photo: { url: String(url), lueLe } });
+    return Object.assign({}, d, { v: CODE_VERSION, [site]: s });
+  });
+  if (w !== true) return { ok: false, code: w === null ? 'lecture' : 'ecriture' };
+  memo[cle] = { url: String(url), at: Date.now() };
+  try { await chrome.storage.local.set({ [AVATAR_SITES_MEMO]: Object.fromEntries(Object.entries(memo).slice(-40)) }); } catch (_) {}
+  try { notifierApp({ type: 'maj', quoi: 'avatars' }); } catch (_) {}
+  return { ok: true };
 }
 
 // ── 3. SANTÉ DU COMPTE VENDEUR ──

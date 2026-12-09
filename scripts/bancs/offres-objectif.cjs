@@ -152,9 +152,16 @@ const contexte = async (b, vp, sombre) => {
   await pg.route('**/api/**', (r) => (/\/api\/ebay/.test(r.request().url()) ? r.fallback() : r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' })));
   return { ctx, pg, errs, ebayEcrits };
 };
+// (9 déc., maquette v4 16) Au téléphone, Statistiques est la page de la maquette ; tout l'écran d'avant (la carte « Les offres »
+// comprise, rien de retiré) s'ouvre dans sa feuille depuis une de ses rangées (« Par compte ») : on l'ouvre, puis on juge la même règle.
+const V4_STATS = '[data-arg-v4-stats] [data-sv-v4-page="comptes"]';
 const aller = async (pg, url, attend) => {
   await pg.goto(`http://localhost:${PORT}/?${url}`, { waitUntil: 'domcontentloaded' });
-  await pg.locator(attend).first().waitFor({ timeout: 30000 });
+  await pg.locator(/tab=dashboard/.test(url) ? `${attend}, ${V4_STATS}` : attend).first().waitFor({ timeout: 30000 });
+  if (/tab=dashboard/.test(url) && !(await pg.locator(attend).first().isVisible().catch(() => false)) && await pg.locator(V4_STATS).count()) {
+    await pg.waitForTimeout(800); await pg.locator(V4_STATS).first().click();
+    await pg.locator(attend).first().waitFor({ timeout: 30000 });
+  }
   await pg.waitForTimeout(2000);
 };
 const barre = (pg, page) => pg.evaluate((page) => {
@@ -205,6 +212,13 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         // Aujourd'hui : le segment du bloc des chiffres Jour · Mois (PERIODES_JOURNEE = ['jour', 'mois']) ⇒ « Mois », le 2ᵉ choix
         // (jugé sur `data-v2-periode`, jamais sur le libellé).
         const versMois = async () => {
+          // (9 déc., v4 au téléphone, maquette 03) Aujourd'hui n'a plus de bloc des chiffres Jour · Mois : rien à toucher, on juge
+          // l'écran tel quel (l'objectif n'y est PAS, `lireJournee`). À l'ordinateur et sur un build d'avant : inchangé.
+          if (telJ) {
+            // (le bloc v4 de la semaine porte aussi data-v2-bloc="chiffres", mais sans choix de période : c'est lui qui décide)
+            await aller(pg, 'tab=journee', '[data-v4-journee], [data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
+            if (await pg.$('[data-v4-journee]') && !(await pg.$('[data-v2-bloc="chiffres"] [role="radiogroup"]'))) { await pg.waitForTimeout(1200); return; }
+          }
           await aller(pg, 'tab=journee', '[data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
           await pg.locator('[data-v2-bloc="chiffres"] [role="radiogroup"] [role="radio"]').nth(1).click();
           await pg.locator('[data-v2-bloc="chiffres"][data-v2-periode="mois"]').first().waitFor({ timeout: 10000 });
@@ -226,7 +240,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           // (4 déc., F9 argent-visuel) Un onglet = une question : l'anneau d'un objectif de ventes (ca, nombre) est posé à droite du
           // grand chiffre de « Vendu » ; `recu` lit ce grand chiffre (un build d'avant : le reçu). La règle ne change pas.
           const q = await toucherQuestion(pg, 'vendu');
-          if (q) return pg.evaluate(() => { const o = document.querySelector('[data-agv-objectif]'); const r = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand]')].find((e) => e.getClientRects().length);
+          if (q) return pg.evaluate(() => { const o = document.querySelector('[data-agv-objectif]'); const r = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand], [data-arg-v4-feuille] [data-arg-grand]')].find((e) => e.getClientRects().length);
             return { recu: r ? r.getAttribute('data-arg-grand-v') : null, anneau: o ? { etat: o.getAttribute('data-agv-objectif'), pct: o.getAttribute('data-agv-objectif-pct'), cible: o.getAttribute('data-agv-objectif-cible') } : null }; });
           // L'anneau est posé À DROITE DU REÇU du mois (ArgentMois.jsx) : reçu pas su (« Reçu en novembre : … », la ligne du geste)
           // ⇒ pas de ligne du reçu, pas d'anneau — l'objectif reste dit dans Aujourd'hui et Statistiques. `recu` = « » : pas su.

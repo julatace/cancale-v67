@@ -35,25 +35,49 @@ const noir = (v) => {
   return false;
 };
 const JETON_FOND = /^--[\w-]*(fond|bg|page|sol|aplat|carte|surface|case)[\w-]*$/i;
+// ⚠️ EXCEPTION DATÉE ET CITÉE — 9 déc., maquettes v4 validées par Julien : page #0B0B0D, cartes #17171A, surface #202024
+// (« assez sombre », « exactement comme ça » ; docs/design/maquettes-validees/v4/, docs/passation/2026-12-09-design-v4.md).
+// Limitée à CES valeurs exactes, dans la seule feuille des jetons v4 (src/natif/v3.css, couche vrm-v3), dans ses blocs sombres.
+// Tout autre noir (#000, #0A0A0B…, `black`, ou ces valeurs dans une autre feuille) reste interdit — `--mutation` le prouve.
+const V4_FICHIER = /[\\/]natif[\\/]v3\.css$/;
+const V4_VALEURS = new Set(['#0b0b0d', '#17171a', '#202024']);
+const excuseV4 = (f, v) => V4_FICHIER.test(f) && V4_VALEURS.has(String(v).replace(/!important/, '').trim().toLowerCase());
+function relever(lire) {
 const n1 = [], n2 = [];
 let blocs = 0;
 for (const f of fichiers) {
   if (HORS.some((r) => r.test(f))) continue;
-  const brut = fs.readFileSync(path.join(R, f), 'utf8');
+  const brut = lire(f);
   const s = brut.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));   // les commentaires partent, les lignes restent
   for (const m of s.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
     const sel = m[1], corps = m[2];
     if (!/dark/i.test(sel) || SEL_POP.test(sel)) continue;
     blocs++;
     const ligne = s.slice(0, m.index + m[1].length).split('\n').length;
-    for (const d of corps.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) if (JETON_FOND.test(d[1]) && noir(d[2].replace(/!important/, ''))) n1.push(`${f}:${ligne} ${d[1]}: ${d[2].trim()}`);
+    for (const d of corps.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) if (JETON_FOND.test(d[1]) && noir(d[2].replace(/!important/, '')) && !excuseV4(f, d[2])) n1.push(`${f}:${ligne} ${d[1]}: ${d[2].trim()}`);
     for (const d of corps.matchAll(/background(?:-color)?\s*:\s*([^;]+)/g)) {
       const v = d[1].replace(/!important/, '').trim();
       const repli = /var\([^,()]+,\s*([^)]+)\)/.exec(v);
-      if (noir(v) || (repli && noir(repli[1]))) n2.push(`${f}:${ligne} background: ${v}`);
+      if ((noir(v) && !excuseV4(f, v)) || (repli && noir(repli[1]) && !excuseV4(f, repli[1]))) n2.push(`${f}:${ligne} background: ${v}`);
     }
   }
 }
+return { n1, n2, blocs };
+}
+const lireVrai = (f) => fs.readFileSync(path.join(R, f), 'utf8');
+if (process.argv.includes('--mutation')) {
+  // Chaque mutation DOIT faire rougir : un autre noir dans la feuille v4, la valeur v4 dans une autre feuille, `black` en fond v4.
+  const v3 = fichiers.find((f) => V4_FICHIER.test(f)), autre = fichiers.find((f) => /[\\/]natif[\\/]v4\.css$/.test(f));
+  const MUT = [
+    ['un autre noir (#0A0A0B) dans la feuille v4', (f, t) => (f === v3 ? t.replace(/#0B0B0D/g, '#0A0A0B') : t)],
+    ['#0B0B0D posé en fond sombre dans une autre feuille', (f, t) => (f === autre ? t + '\n:root[data-theme="dark"] body .x { background: #0B0B0D; }\n' : t)],
+    ['`black` en jeton de fond dans la feuille v4', (f, t) => (f === v3 ? t + '\n:root[data-theme="dark"] { --n-v3-fond-x: black; }\n' : t)],
+  ];
+  let ok = true;
+  for (const [nom, mut] of MUT) { const r = relever((f) => mut(f, lireVrai(f))); const rouge = r.n1.length + r.n2.length > 0; console.log(`${rouge ? '✅' : '❌'} mutation « ${nom} » ⇒ ${rouge ? 'rouge' : 'VERT (la règle ne la voit pas)'}`); ok = ok && rouge; }
+  process.exit(ok ? 0 : 1);
+}
+const { n1, n2, blocs } = relever(lireVrai);
 dit(blocs > 50, `les blocs « sombre » des feuilles de src/ sont lus (${blocs})`);
 dit(!n1.length, `N1 en sombre, aucun jeton de fond de page ou de carte n'est noir (${n1.length})`, n1.join('\n   '));
 dit(!n2.length, `N2 en sombre, aucun fond posé en noir, même en repli (${n2.length})`, n2.join('\n   '));

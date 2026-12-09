@@ -42,7 +42,8 @@ import ecran_correspondances from './es/correspondances.js';   // (15 nov.) Publ
 import ecran_capte from './es/capte.js';   // (14 nov., extension 5.377) « L'extension a capté »
 import ecran_depot from './es/depot.js';
 import ecran_avant_publier from './es/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
-import ecran_enAttente from './es/enAttente.js';   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
+import ecran_enAttente from './es/enAttente.js';
+import ecran_atelierVente from './es/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_avenir from './es/avenir.js';
 import ecran_journee_stats from './es/journeeStats.js';   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_rentabilite from './es/rentabilite.js';   // (21 nov.) rentabilité : ce que tu vends le mieux, coût réel
@@ -215,6 +216,7 @@ import ecran_espace_demo from './es/espaceDemo.js';   // (5 déc.) l'espace dém
 import ecran_objectif_reste from './es/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 import ecran_ongletsV3 from './es/ongletsV3.js';
 import ecran_fluide from './es/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
+import ecran_v4Argent from './es/v4Argent.js';
 export default {
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
@@ -775,7 +777,11 @@ export default {
   "reglages.push.lib": "Notificaciones del móvil",
   "reglages.push.muets": { one: "{n} cuenta sin e-mail: sin notificación", other: "{n} cuentas sin e-mail: sin notificación" },
   "reglages.push.soirAuto": "Auto",
-  "reglages.push.soirAutoTitre": "19 h en invierno, 20 h en verano",
+  "reglages.push.soirTitre": "Resumen de la noche",
+  "reglages.push.soirSous": "Lo que hay que hacer mañana.",
+  "reglages.push.soirLabel": "Hora del resumen de la noche",
+  "reglages.push.soirAutoTitre": "20 h, hora de París",
+  "reglages.push.soirEteint": "Apagado",
   "reglages.raccourcis-clavier.desc": "En ordenador: «g» y luego una letra, «?» para la lista.",
   "reglages.raccourcis-clavier.lib": "Atajos de teclado",
   "reglages.raccourcis-siri.desc": "Añadir una compra o encontrar un N.º hablando con Siri.",
@@ -2520,6 +2526,7 @@ export default {
   ...ecran_depot,
   ...ecran_avant_publier,
   ...ecran_enAttente,
+  ...ecran_atelierVente,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,
@@ -2665,4 +2672,5 @@ export default {
   ...ecran_reglagesDonnees,
   ...ecran_ongletsV3,
   ...ecran_fluide,
+  ...ecran_v4Argent,
 };

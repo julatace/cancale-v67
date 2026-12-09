@@ -18,6 +18,7 @@
 // vérifier » restent dits (une ligne, ils se déplient dans leur point) ; « ⋯ » porte Ajouter, Retrouver, Arrivée, Points relais,
 // le compte et l'aide.
 import React from 'react';
+import { arriveePrevue } from '../../relaisPrevision.js';   // (9 déc., v4 10) « Arrivent demain » : l'arrivée LUE seulement
 import { tr, date as dateLangue } from '../../i18n/index.js';
 import { Pilule, PiluleMenu, IconeV3, ListeGroupee, LigneListe, LigneAlerte, Compteurs, Capsule, Tuiles, Tuile } from '../v3.jsx';
 import { poserVueAchats } from '../../achats/vitrineRetraits.js';
@@ -252,7 +253,7 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nA
     </section>
   );
   return <AchatsV3Tel {...{ ouvrirGuichet, vus, trouve, trier, liste, plus, vide, nRoute, nArrive, estArrive, nRet, gestes, points, verif, verifOuvert, setVerifOuvert, ligneDe,
-    nomTransp, Photo, retirer, sousPoint, argentN, rembourses, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix, choisir }}/>;
+    nomTransp, Photo, retirer, sousPoint, argentN, rembourses, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix: vue, choisir }}/>;   // (9 déc.) la case vue : SON choix, sinon la première qui a quelque chose (« À retirer » d'abord)
 }
 
 // ── LE TÉLÉPHONE, EXACTEMENT LA MAQUETTE v3 (8 déc., Julien : « Achats + À retirer exactement comme la maquette ») ──────────────
@@ -287,6 +288,9 @@ function AchatsV3Tel({ ouvrirGuichet, vus, trouve, trier, liste, plus, vide, nRo
       attrs={{ 'data-av3-tuile': cle, ...attrs }}/>
   );
   const l = page === 'retirer' ? [] : trier(vus.filter((t) => (page === 'arrive' ? estArrive(t) : (t.cat === 'route' || t.cat === 'confirmer')) && trouve(t)));
+  const arriveBientot = (t) => { const ar = arriveePrevue({ estimee: t && t.estimee }); return ar.cle === 'lue' && ar.dans <= 1; };
+  const bientot = page === 'route' ? l.filter(arriveBientot) : [];
+  const tard = page === 'route' ? l.filter((t) => !arriveBientot(t)) : [];
   return (
     <section className="av3 av3-tel av3-v4" {...attrsSection} data-av3-page={page}>
       <Tuiles colonnes={3} className="av3-tuiles">
@@ -308,8 +312,17 @@ function AchatsV3Tel({ ouvrirGuichet, vus, trouve, trier, liste, plus, vide, nRo
         {verif.length ? <LigneAlerte icone={<IconeV3 nom="colis"/>} texte={tr('av.aVerifier', { n: verif.length })} lien={verifOuvert ? '' : 'voir'} className="av3-verif"
           onClick={() => setVerifOuvert((v) => !v)} attrs={{ 'data-av-verif': String(verif.length), 'aria-expanded': verifOuvert ? 'true' : 'false' }}/> : null}
       </> : <>
+        {/* (9 déc., maquette v4 10) « En route » : « Arrivent demain · N » (arrivée LUE demain ou aujourd'hui, src/relaisPrevision.js) puis
+            « Plus tard · N » (tout le reste, dont les dates pas encore dites : jamais devinées). Sans aucune arrivée lue : « En route · N ». */}
+        {page === 'route' && l.length && bientot.length ? <>
+          <div className="n-v4-col" data-av4-groupe="demain"><Lab>{tr('v4h.demain', { n: bientot.length.toLocaleString() })}</Lab></div>
+          {liste(bientot, page, true)}
+          {tard.length ? <><div className="n-v4-col" data-av4-groupe="tard"><Lab>{tr('v4h.plusTard', { n: tard.length.toLocaleString() })}</Lab></div>{liste(tard, page, true)}</> : null}
+          {plus(l.length)}
+        </> : <>
         <div className="n-v4-col"><Lab>{(page === 'arrive' ? tr('av3.arrives') : tr('av.p.route')) + ' · ' + l.length.toLocaleString()}</Lab></div>
         {l.length ? <>{liste(l, page, true)}{plus(l.length)}</> : vide(page === 'arrive' ? 'av3.rienArrive' : 'av3.rienRoute')}
+        </>}
       </>}
       {rembourses}
       {argentN ? <div className="av3-bas">{argentN}</div> : null}
