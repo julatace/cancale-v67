@@ -141,4 +141,5 @@ export default {
   "lat.outil.montants": "Montants",
   "lat.outil.presenter": "Présenter",
   "vt.limiteCommune": "Date limite : {t}",
+  "pm.ouvrirBouton": "Ouvrir"
 };
