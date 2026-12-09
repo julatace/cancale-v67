@@ -4,7 +4,7 @@
 //
 //    node scripts/bancs/rien-ne-bouge.cjs [dist]
 //    LARGEURS=390,1512 · BASES=vide,normal,mille · ECRANS=journee,ventes,… · PARAMETRES=0|categories|tout (défaut tout)
-//    OUVERTURES=neuf,2e · SEUIL=0.5 (px) · SHOTS=<dossier> (captures « tenu » et « final ») · JSON=<fichier> · DETAIL=6 · BANC_PORT
+//    OUVERTURES=neuf,2e · TEMOIN=1 (une bande glissée après la 1re image : doit être rouge) · SEUIL=0.5 (px) · SHOTS=<dossier> (captures « tenu » et « final ») · JSON=<fichier> · DETAIL=6 · BANC_PORT
 //
 //  Pour chaque écran (les onglets et les écrans de « Plus ») et chaque page de Paramètres (chaque catégorie, chaque
 //  sous-page), à 390 TACTILE et à 1512, avec trois comptes servis — VIDE (un vendeur qui arrive), NORMAL (3 comptes),
@@ -218,6 +218,14 @@ async function contexte(nav, W, b, P) {
     } catch (_) {}
   }, SESSION);
   await ctx.addInitScript(sonde);
+  // TÉMOIN=1 : le contrôle du contrôle. 400 ms après la première image, une bande de 24 px est glissée en tête de l'écran :
+  // le banc DOIT la voir (rouge). Un banc qui resterait vert ici ne mesurerait rien.
+  if (process.env.TEMOIN === '1') await ctx.addInitScript(() => {
+    const t = setInterval(() => {
+      const S = window.__rnb; if (!S || S.debut == null) return; clearInterval(t);
+      setTimeout(() => { const m = document.querySelector('.vrm-main'); if (!m) return; const d = document.createElement('div'); d.style.height = '24px'; d.setAttribute('data-rnb-temoin', ''); m.prepend(d); }, 400);
+    }, 50);
+  });
   const externe = (r) => {
     const u = r.request().url();
     if (/vinted\.net|\.(jpe?g|png|webp)(\?|$)/i.test(u) || r.request().resourceType() === 'image') return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: vignette(u) }).catch(() => {});
