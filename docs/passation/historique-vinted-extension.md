@@ -1509,3 +1509,37 @@ Preuve : `scripts/bancs/panneau-libre-nouveaux.cjs` (vraie extension ZIPPÉE dan
 | `aussifile` | `aussiFileTick` | **5.472.0** (1er déc. ; 5.469 et 5.471 jamais servies pour elle) | « Autres sites » d’un article En attente : une tâche par site et N° (`vrm_aussi_file`), publiée à l’ouverture du site, jamais deux |
 | `contreoffrepage` `lbccontreoffre` `vccontreoffre` | `contreOffreVintedMain` · `lbc-ecrire.js:contrer` · `vc-offre-ui.js:contrer` | **5.472.0** (1er déc.) | contre-offre d'un toucher par la page (Leboncoin, Vestiaire : geste APPRIS de SA contre-offre, sinon éteint) — `2026-11-30-contre-offres-page.md` |
 | `codepage` | `noterCodeRetraitPage` | **5.495.0** (2 déc.) | le code de retrait et le QR fourni que la PAGE reçoit en ouvrant SA commande (`parcel_collection_code`, forme mesurée), rangés pour un ACHAT du compte de l'onglet (`panel_colis_relais`) — `2026-12-02-achats-kops.md` |
+
+## 9 déc. — Ext. 5.586.0 : la photo de profil des comptes Leboncoin et Vestiaire (`avatarsites`)
+
+Julien : « la photo de profil de chaque compte partout dans l'app, avec le pseudo ». Vinted l'avait déjà
+(`harvest_{uid}_profile`, `payload.user.photo.thumbnails`). Pour les autres sites, rien n'était capté.
+
+**Mesuré en lecture seule (9 déc., projections, noms de clés seulement)** :
+- Leboncoin (`lbc_recon.schemas`, 23 nov.) : la page charge `api/profile-picture/v1/users/{uuid}/picture`
+  → `default, small_url, medium_url, large_url, extra_large_url` ; la carte `api/user-card/v2/{uuid}/infos`
+  porte `profile_picture.{is_default, default, medium_url…}` ; `users/me/linked_accounts` porte des
+  `profile_picture.*_url` nuls (non utilisés). Images de Leboncoin sous `img.leboncoin.fr`.
+- Vestiaire (`vc_brut_*`) : `users/profile/{id}` → `data.picture.path` = « /profil/… » ; la requête
+  `user.user` de `__NEXT_DATA__` porte le même `picture.path` ; le fil des notifications montre l'adresse
+  complète `https://images.vestiairecollective.com/profil/…`. « /profil/missing_avatar.gif » = pas de photo
+  (c'est le cas du compte mesuré : il aura l'initiale tant qu'il n'a pas posé de photo).
+- eBay : Trading `GetUser` (lu par `api/_lib/ebay.js`) ne porte aucune photo, et l'extension ne lit aucune
+  page du compte eBay ⇒ rien à capter sans requête nouvelle ; l'app montre l'initiale.
+
+**Ce qui est fait** : `lbc-inject.js` (`avatarLbcDe`, `posterAvatarLbc`) et `vc-inject.js` (`avatarVcDe`,
+`posterAvatarVc`, `noteAvatarVc`) lisent la photo sur les réponses que la page charge déjà (et sur la lecture
+de santé déjà faite), SEULEMENT pour le compte de ce document ; le relais transmet `lbcAvatar` / `vcAvatar` ;
+le fond (`surAvatarSiteVu`, `noterAvatarSite`, bloc `<avatar-site-regle>`) vérifie le compte de l'onglet
+(`compteOngletLbc`, `compteVcCapture`), le cadre principal et l'adresse (site, pas de photo par défaut), puis
+range par comparer-échanger dans la ligne dédiée **`profils_sites`** =
+`{ leboncoin: { [uuid]: { photo: { url, lueLe } } }, vestiaire: { [id]: { photo: { url, lueLe } } } }`.
+Une ligne à part (et pas `lbc_accounts` / `vc_session`) : `noterSessionVc` réécrit `vc_session` en entier et
+`storeLbcAccount` n'est pas en comparer-échanger — une photo y aurait été perdue ou aurait effacé un compte.
+Jamais du vide ni une photo par défaut sur une photo ; même adresse < 24 h ⇒ rien réécrit ; lecture ratée ⇒ rien.
+Aucune requête vers les sites, aucun budget d'écriture.
+
+**Preuve** : `scripts/audit-avatars-sites.cjs` (vrai `background.js` dans `_fond-vm.cjs`, lecteurs de page
+extraits) — 12 rouges sur le code d'avant (`--src`/`--ext`), rouge par mutation (garde du compte retirée ;
+garde de l'adresse retirée). Côté app (branche `claude/v4-avatars-sites`, intégrée avec le design v4) :
+`AvatarCompte` lit aussi `profils_sites` (clé `site:id`).
