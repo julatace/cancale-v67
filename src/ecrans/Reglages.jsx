@@ -2942,7 +2942,16 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         {chevron}
       </button>
     );
-    return ligne({ id: k, type: 'panneau', ic: sp.ic, lib: tr(sp.titre), data: { 'data-v4-sous-page': k } });
+    return ligne({ id: k, type: 'panneau', ic: sp.ic, lib: tr(sp.titre), val: k === 'prudence' ? cadenceV4() : null, data: { 'data-v4-sous-page': k } });
+  };
+  // (9 déc., maquette v4 34) « Prudence · 50 / h » : la cadence d'actions par heure, telle que l'extension la lit (`vinted_cadence`,
+  // une valeur par compte, défaut 50 — src/reglagesAutoLigne.js). Plusieurs comptes à des cadences différentes ⇒ rien (jamais une moyenne).
+  const cadenceV4 = () => {
+    let c; try { c = load('vinted_cadence', null); } catch (_) { return null; }
+    const comptesC = c && typeof c === 'object' && c.comptes && typeof c.comptes === 'object' ? Object.values(c.comptes) : [];
+    const v = new Set(comptesC.map((x) => (x && Number.isInteger(x.actionsHeure) ? x.actionsHeure : 50)));
+    if (!v.size) v.add(50);
+    return v.size === 1 ? tr('v4.pm.parHeure', { n: [...v][0] }) : null;
   };
   const groupesV4 = (gs) => gs.map((g) => (
     <section key={g.id} className="vrm-set-groupe vrm-pm4-groupe" data-groupe-reglages={g.id}>

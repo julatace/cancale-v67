@@ -62,4 +62,5 @@ export default {
   "v4.comptes.totaux": "En los totales",
   "v4.comptes.achats": "Solo compras",
   "v4.comptes.ouvrir": "Abrir",
+  "v4.pm.parHeure": "{n} / h",
 };
