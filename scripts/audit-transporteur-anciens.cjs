@@ -439,11 +439,13 @@ function base() {
     PANNE = () => false;
     // Un bordereau qui porte DÉJÀ un n° (réception d'après le 29 nov.) n'est pas candidat : son texte n'est pas relu.
     await poser10();
-    LIGNES = LIGNES.map((l) => (l.id === 'email_bord_' + TX10[0] ? { ...l, data: { ...l.data, suivi: SV10(0) } } : l));
+    // Les 50 bordereaux portent leur n° : aucun n'est candidat, aucun texte n'est lu (un seul candidat
+    // pourrait tomber hors du lot borné de la passe et laisser passer la faute).
+    LIGNES = LIGNES.map((l) => { const k = TX10.indexOf(String(l.id).replace(/^email_bord_/, '')); return /^email_bord_/.test(l.id) && k >= 0 ? { ...l, data: { ...l.data, suivi: SV10(k) } } : l; });
     APPELS = [];
     await lancer();
-    const lusTextes = APPELS.filter((a) => a.meth === 'GET' && /in\.\(email_texte_/.test(a.u)).map((a) => a.u).join(' ');
-    dit(!lusTextes.includes('email_texte_x0,') && !lusTextes.includes('email_texte_x0)'), 'T10 un bordereau qui a déjà son n° : son texte n\'est pas relu', lusTextes.slice(0, 200));
+    const lusTextes = APPELS.filter((a) => a.meth === 'GET' && /email_texte_/.test(String(a.u))).map((a) => a.u).join(' ');
+    dit(lusTextes === '', 'T10 des bordereaux qui ont déjà leur n° : aucun texte relu', lusTextes.slice(0, 200));
   });
 
   // (9 déc.) T11 — LA MÊME FUSION DANS L'EXTENSION : le bloc « déposé ⇒ En route » du VRAI background.js, exécuté.
