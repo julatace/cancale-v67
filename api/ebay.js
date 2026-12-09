@@ -42,7 +42,8 @@ import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_l
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
-import { creerAutomatismesEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
+import { creerAutomatismesEbay } from './_lib/ebay-automatismes.js';
+import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 // (15 nov., eBay complet 2) L'argent réel (Finances, signé), le trafic, la santé du compte, les litiges.
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
 import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour) corriger, relier au catalogue, photos — sur SON clic
@@ -2106,6 +2107,9 @@ const gestionEbay=creerGestionEbay({accessToken:jetonDe,ebayJson,tradingCall,api
 const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx),
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
+// (9 déc., lot ebay-reglages-vente) Réglages de vente : la fin de l'annonce à prix fixe passe par le MÊME chemin que SON clic.
+const reglagesVente=creerReglagesVente({lireReglageVendeur,accessToken,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),origine:EBAY_API,
+  terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
 // (17 octobre) Après la vente : retours, annulations, promotion, achats.
 // Une annulation ACCEPTÉE marque la commande rangée « CANCELED » (comparer-et-
 // échanger) : elle sort aussitôt des colis à faire, sans attendre la synchro.
@@ -2454,6 +2458,13 @@ async function handleApp(req, res) {
       // (4 déc., lot ebay-temps-reel) Réglages → eBay → « En direct » : l'état, et SON clic (activer / couper).
       directlire: (ctx) => abonnementDirect.lire(b, ctx),
       directregler: (ctx) => abonnementDirect.regler(b, ctx),
+      // (9 déc., lot ebay-reglages-vente) Réglages → eBay → « Réglages de vente » (api/_lib/ebay-reglages-vente.js).
+      ventelire: (ctx) => reglagesVente.lire(b, ctx),
+      venteexigences: (ctx) => reglagesVente.exigences(b, ctx),
+      venteretour: (ctx) => reglagesVente.politiqueRetour(b, ctx),
+      venteappliquer: (ctx) => reglagesVente.appliquerRetour(b, ctx),
+      encherefrais: (ctx) => reglagesVente.enchereFrais(b, ctx),
+      encherelancer: (ctx) => reglagesVente.enchereLancer(b, ctx),
     };
     if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) { res.status(400).json({ ok: false, error: 'action inconnue' }); return; }
     const rc = await resoudreCompte(b.compte, owner);
@@ -2465,14 +2476,14 @@ async function handleApp(req, res) {
     // illisible) ou pas géré par VRM est REFUSÉ : jamais publié en France à la
     // place.
     const marche=marcheDuCompte(rc.compte);
-    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','programmer','relanceverif','relancer']);
+    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','programmer','relanceverif','relancer','encherefrais','encherelancer']);
     if(creeAnnonce.has(action)&&(!marche||rc.compte.siteInconnu)){
       res.status(!marche?409:503).json({ok:false,reason:!marche?'marche-non-gere':'marche-pas-su',error:!marche
         ?'Ce compte eBay est inscrit sur un site eBay que VRM ne gère pas encore (VRM gère eBay.fr, eBay.co.uk, eBay.com, eBay.de, eBay.it, eBay.es) — rien n\'a été envoyé.'
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','promouvoir','changertaux','arreterpromo']);
+    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la
@@ -2488,6 +2499,12 @@ async function handleApp(req, res) {
     if (action === 'publish' && b.agent === true) {
       res.status(410).json({ ok: false, reason: 'agent-arrete', error: 'L\'agent eBay est arrêté — rien n\'a été publié. Publie depuis eBay → Annonces.' });
       return;
+    }
+    // (9 déc., lot ebay-reglages-vente) Une ENCHÈRE ne part jamais sous le plancher (prix de départ ET réserve), par
+    // aucun chemin de publication : sans plancher connu, elle est refusée et dite.
+    if (action === 'publish' || action === 'pubverify' || action === 'programmer') {
+      const g = await avecMarche(marche||MARCHE_DEFAUT, () => reglagesVente.gardeCreation(b, ctx));
+      if (g) { res.status(g.status).json(g.body); return; }
     }
     const r = await avecMarche(marche||MARCHE_DEFAUT, () => commerciales.has(action) && b.confirme===true
       ? executerAvecJournal({action,b,execute:()=>ACTIONS[action](ctx),modifier:fn=>modifierDonnee(ligneDe('ebay_agent_journal',ctx),owner,fn)})

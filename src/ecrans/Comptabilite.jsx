@@ -21922,7 +21922,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const t = setTimeout(() => setMsPublie(true), 10000);
     return () => { window.removeEventListener(EVT_MEILLEURES, f); clearTimeout(t); };
   }, [msPublie]);
-  const apresListePretIci = baseKO || achatsVidePur || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && (msPublie || !dansPlateforme) && (!vitrineAchats || modeRetraits || vitrineMontee || (vitrineArrivee && retraitsVitrineLus)));   // (8 déc.) la vitrine v3 posée (`vitrineMontee`) ; sinon cases-fixes : `vitrineArrivee`
+  // Et son morceau chargé : avant, son squelette de 3 rangées (208 px) précédait la carte (148 px) — « Pour acheter » remontait de 60 px.
+  const [msCharge, setMsCharge] = useState(false);
+  useEffect(() => { let vivant = true; const f = () => { if (vivant) setMsCharge(true); };
+    if (only !== 'achats') return undefined;   // Achats seul (le budget des autres écrans ne la charge pas)
+    try { Promise.resolve(MeilleuresSources.precharger ? MeilleuresSources.precharger() : null).then(f, f); } catch (_) { f(); }
+    return () => { vivant = false; }; }, [only]);
+  const apresListePretIci = baseKO || achatsVidePur || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && ((msPublie && (msCharge || only !== 'achats')) || !dansPlateforme) && (!vitrineAchats || modeRetraits || vitrineMontee || (vitrineArrivee && retraitsVitrineLus)));   // (8 déc.) la vitrine v3 posée (`vitrineMontee`) ; sinon cases-fixes : `vitrineArrivee`
   // (9 déc.) Une RELECTURE des achats (buys repassé « en cours ») n'est pas un « pas su » : ce qui était posé sous la liste reste,
   // le temps de CET écran monté (avant : les blocs d'après la liste tombaient à 0 vers 11 s à l'ordinateur, layout-shift 0,54,
   // banc onglets-v3 achats 1512). Un nouvel écran repart de « pas prêt ».

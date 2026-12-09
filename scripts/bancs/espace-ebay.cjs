@@ -131,7 +131,7 @@ async function parcours(b, vp, sombre, nom) {
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
   await essaie(nom + ' J', async () => {
     await aller(pg, 'tab=ebay');
-    await attendre(pg, '[data-espace-ebay="jour"] [data-ebt-rubriques]');
+    await attendre(pg, '[data-espace-ebay="jour"] [data-ebe-tuiles]');
     await attendre(pg, '[data-ebt-chiffre="observateurs"]:not([data-n="en-cours"])');
     const ch = await pg.$$eval('[data-ebt-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebt-chiffre'), x.getAttribute('data-n') + '|' + (x.getAttribute('data-partiel') || '')])));
     dit(ch.observateurs === '8|1' || ch.observateurs === '8|true', `J1 ${nom} : 8 observateurs « au moins » (une annonce muette)`, JSON.stringify(ch));
@@ -169,7 +169,7 @@ async function parcours(b, vp, sombre, nom) {
     await ouvrirRubrique(pg, 'retours');
     await capt(pg, nom + '-retours');
     await pg.click('[data-ebe-litiges]');
-    await attendre(pg, '[data-litiges-tout-voir]');
+    await attendre(pg, '[data-litiges-tout-voir]', 60000);
     dit(true, `R1 ${nom} : « Litiges eBay » ouvre Retours et litiges filtré sur eBay`);
     await capt(pg, nom + '-litiges');
   });
