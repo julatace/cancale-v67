@@ -817,30 +817,30 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             en série, bordereaux faits, plateformes, Menu) suit dans un troisième groupe : rien ne disparaît. */}
         <Feuille ouverte={feuilleGestes} onFermer={() => setFeuilleGestes(false)} titre={tr('vn.titre')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-vn-v4-feuille': '' }}>
           <ListeGroupee className="n-v4a-liste n-vn-v4-plus" attrs={{ 'data-vn-v4-plus': '1' }}>
-            <LigneListe icone={<IconeV3 nom="lignes" taille={18}/>} titre={tr('v4v.toutes')} onClick={fg(() => g.onglet && g.onglet('toutes'))} attrs={{ 'data-vn-v4-toutes': '' }}/>
-            {accesVu ? <LigneListe icone={<IconeV3 nom="retour" taille={18}/>} titre={tr('v4v.retours')} valeur={nAccesV3 - nAnnul > 0 ? (nAccesV3 - nAnnul).toLocaleString() : ''} onClick={() => { setFeuilleGestes(false); setFeuilleAvant(true); }}
+            <LigneListe fin="chevron" icone={<IconeV3 nom="colis" taille={18}/>} titre={tr('v4v.toutes')} onClick={fg(() => g.onglet && g.onglet('toutes'))} attrs={{ 'data-vn-v4-toutes': '' }}/>
+            {accesVu ? <LigneListe fin="chevron" icone={<IconeV3 nom="retour" taille={18}/>} titre={tr('v4v.retours')} valeur={nAccesV3 - nAnnul > 0 ? (nAccesV3 - nAnnul).toLocaleString() : ''} onClick={() => { setFeuilleGestes(false); setFeuilleAvant(true); }}
               attrs={{ 'data-vn-acces': '', 'data-vn-acces-ouvrir': '', 'data-vn-acces-n': String(nAccesV3) }}/> : null}
-            <LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4v.bordereaux')} valeur={P.n > 0 ? P.n.toLocaleString() : ''} onClick={fg(g.choisir)}
+            <LigneListe fin="chevron" icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4v.bordereaux')} valeur={P.n > 0 ? P.n.toLocaleString() : ''} onClick={fg(g.choisir)}
               attrs={{ 'data-lot-ouvrir': '1', 'data-impr-autres': String(E.autres || 0), title: E.exclus ? tr('impr.exclu.choisir', { liste: E.exclus }) : undefined }}/>
-            <LigneListe icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('v4v.imprimante')} valeur={tr('v4v.fmt.' + (E.format === 'thermique' || E.format === 'planche4' ? E.format : 'normale'))} onClick={fg(g.format)} attrs={{ 'data-impr-format': E.format }}/>
-            {g.sections ? <LigneListe icone={<IconeV3 nom="externe" taille={18}/>} titre={Logo && Logo.nom ? Logo.nom('ebay') : 'eBay'} valeur={tr('v4v.ebayVal')} onClick={() => { setFeuilleGestes(false); setFeuilleEbay(true); }} attrs={{ 'data-vn-v4-ebay': '' }}/> : null}
+            <LigneListe fin="chevron" icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('v4v.imprimante')} valeur={tr('v4v.fmt.' + (E.format === 'thermique' || E.format === 'planche4' ? E.format : 'normale'))} onClick={fg(g.format)} attrs={{ 'data-impr-format': E.format }}/>
+            {g.sections ? <LigneListe fin="chevron" icone={<IconeV3 nom="stats" taille={18}/>} titre={Logo && Logo.nom ? Logo.nom('ebay') : 'eBay'} valeur={tr('v4v.ebayVal')} onClick={() => { setFeuilleGestes(false); setFeuilleEbay(true); }} attrs={{ 'data-vn-v4-ebay': '' }}/> : null}
           </ListeGroupee>
           {g.carteMerci || g.exporter ? <ListeGroupee className="n-v4a-liste n-vn-v4-plus">
-            {g.carteMerci ? <LigneListe icone={<IconeV3 nom="message" taille={18}/>} titre={tr('confort.merci.lib')} onClick={fg(g.carteMerci)} attrs={{ 'data-vn-v4-carte': '' }}/> : null}
-            {g.exporter ? <LigneListe icone={<IconeV3 nom="externe" taille={18}/>} titre={tr('v4v.exporter')} onClick={fg(g.exporter)} attrs={{ 'data-vn-v4-exporter': '' }}/> : null}
+            {g.carteMerci ? <LigneListe fin="chevron" icone={<IconeV3 nom="message" taille={18}/>} titre={tr('confort.merci.lib')} onClick={fg(g.carteMerci)} attrs={{ 'data-vn-v4-carte': '' }}/> : null}
+            {g.exporter ? <LigneListe fin="chevron" icone={<IconeV3 nom="externe" taille={18}/>} titre={tr('v4v.exporter')} onClick={fg(g.exporter)} attrs={{ 'data-vn-v4-exporter': '' }}/> : null}
           </ListeGroupee> : null}
           <ListeGroupee className="n-v4a-liste n-vn-v4-plus" attrs={{ 'data-vn-v3-outils': '', 'data-vn-outils': '' }}>
-            <LigneListe icone={<IconeV3 nom="loupe" taille={18}/>} titre={tr('v2v.rechercher')} onClick={() => { setFeuilleGestes(false); setCherche(true); }} attrs={{ 'data-vn-v3-chercher': '' }}/>
-            <LigneListe icone={<IconeV3 nom="retour" taille={18}/>} titre={tr('vv.seg.annulees')} valeur={NL.annulees ? NL.annulees.toLocaleString() : ''} onClick={() => { setFeuilleGestes(false); g.onglet('annulees'); }} attrs={{ 'data-vn-v4-annulees': '' }}/>
-            {surEnvoyer && filtreSans ? <LigneListe icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('vt.sansTout')} onClick={() => { setFeuilleGestes(false); setSeulSans(false); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '1' }}/> : null}
-            {surEnvoyer && nSansP > 0 && !filtreSans ? <LigneListe icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('vt.sansCourt', { n: nSansP })}
+            <LigneListe fin="chevron" icone={<IconeV3 nom="loupe" taille={18}/>} titre={tr('v2v.rechercher')} onClick={() => { setFeuilleGestes(false); setCherche(true); }} attrs={{ 'data-vn-v3-chercher': '' }}/>
+            <LigneListe fin="chevron" icone={<IconeV3 nom="retour" taille={18}/>} titre={tr('vv.seg.annulees')} valeur={NL.annulees ? NL.annulees.toLocaleString() : ''} onClick={() => { setFeuilleGestes(false); g.onglet('annulees'); }} attrs={{ 'data-vn-v4-annulees': '' }}/>
+            {surEnvoyer && filtreSans ? <LigneListe fin="chevron" icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('vt.sansTout')} onClick={() => { setFeuilleGestes(false); setSeulSans(false); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '1' }}/> : null}
+            {surEnvoyer && nSansP > 0 && !filtreSans ? <LigneListe fin="chevron" icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('vt.sansCourt', { n: nSansP })}
               onClick={() => { setFeuilleGestes(false); setSeulSans(true); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '0', 'data-vn-sans-plus': '' }}/> : null}
-            <LigneListe icone={<IconeV3 nom="scan" taille={18}/>} titre={tr('sv.scanner.envoi')} onClick={fg(g.scanner)} attrs={{ 'data-vn-outil': 'scanner' }}/>
-            {g.stock ? <LigneListe icone={<IconeV3 nom="maison" taille={18}/>} titre={tr(g.stock.n > 1 ? 'vn.o.stockN' : 'vn.o.stock1')} onClick={fg(g.stock.ouvrir)} attrs={{ 'data-colis-stock': String(g.stock.n) }}/> : null}
-            {g.serieRelier ? <LigneListe icone={<IconeV3 nom="lien" taille={18}/>} titre={tr('la.serie.entree')} valeur={g.serieRelier.n.toLocaleString()} onClick={fg(g.serieRelier.ouvrir)} attrs={{ 'data-vn-serie-relier': String(g.serieRelier.n) }}/> : null}
-            {g.bordsFaits ? <LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('vn.o.bordsFaits', { n: g.bordsFaits.n })} valeur={tr(g.bordsFaits.ouvert ? 'vn.o.masquer' : 'vn.o.voir')} onClick={fg(g.bordsFaits.basculer)}
+            <LigneListe fin="chevron" icone={<IconeV3 nom="scan" taille={18}/>} titre={tr('sv.scanner.envoi')} onClick={fg(g.scanner)} attrs={{ 'data-vn-outil': 'scanner' }}/>
+            {g.stock ? <LigneListe fin="chevron" icone={<IconeV3 nom="maison" taille={18}/>} titre={tr(g.stock.n > 1 ? 'vn.o.stockN' : 'vn.o.stock1')} onClick={fg(g.stock.ouvrir)} attrs={{ 'data-colis-stock': String(g.stock.n) }}/> : null}
+            {g.serieRelier ? <LigneListe fin="chevron" icone={<IconeV3 nom="lien" taille={18}/>} titre={tr('la.serie.entree')} valeur={g.serieRelier.n.toLocaleString()} onClick={fg(g.serieRelier.ouvrir)} attrs={{ 'data-vn-serie-relier': String(g.serieRelier.n) }}/> : null}
+            {g.bordsFaits ? <LigneListe fin="chevron" icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('vn.o.bordsFaits', { n: g.bordsFaits.n })} valeur={tr(g.bordsFaits.ouvert ? 'vn.o.masquer' : 'vn.o.voir')} onClick={fg(g.bordsFaits.basculer)}
               attrs={{ 'data-bords-faits': String(g.bordsFaits.n), 'data-bords-faits-voir': '', 'aria-expanded': g.bordsFaits.ouvert ? 'true' : 'false' }}/> : null}
-            <LigneListe icone={<IconeV3 nom="points" taille={18}/>} titre={tr('v4.menu')} onClick={() => { setFeuilleGestes(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-vn-v4-menu': '' }}/>
+            <LigneListe fin="chevron" icone={<IconeV3 nom="points" taille={18}/>} titre={tr('v4.menu')} onClick={() => { setFeuilleGestes(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-vn-v4-menu': '' }}/>
           </ListeGroupee>
           {barre ? <div className="n-vn-v3-barre" data-vn-v3-barre="">{barre}</div> : null}
         </Feuille>
