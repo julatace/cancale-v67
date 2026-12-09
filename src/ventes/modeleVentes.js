@@ -83,6 +83,15 @@ export function statutRangee(r) {
 // (2 déc., lot ventes-relier-achat) L'ÉTAT DE L'ANNONCE d'une vente, posé par l'écran (`identiteAnnonce`) : rien d'autre n'est admis.
 const annonceDe = (v) => (v === 'reliee' || v === 'attente' ? v : '');
 
+// (9 déc., lot photo-preuve) L'IDENTITÉ où ranger la « Photo du colis » (src/preuveColis.js) : le site et SA vente
+// (n° de transaction Vinted / Leboncoin, id Vestiaire, n° de commande eBay). Fournie par l'écran, jamais déduite d'un titre.
+const SITES_PREUVE = new Set(['vinted', 'vestiaire', 'leboncoin', 'ebay']);
+function preuveDe(p, site) {
+  if (!p || typeof p !== 'object') return null;
+  const s = str(p.site) || site; const tx = str(p.tx);
+  return SITES_PREUVE.has(s) && tx ? { site: s, tx } : null;
+}
+
 // UNE RANGÉE « À ENVOYER ». `f` = les faits lus par l'écran (aucun n'est calculé ici).
 export function rangeeEnvoyer(f = {}) {
   const autreSite = !!f.autreSite;
@@ -116,6 +125,7 @@ export function rangeeEnvoyer(f = {}) {
     fiche: f.fiche || null,     // les `data-fl-*` de la rangée (src/ficheLigne.js) : l'identité qui ouvre SA fiche
     detail: f.detail || null,   // ce que le détail montre (vendu, pour toi, étapes…) — rempli par l'écran
     gestes: f.gestes || {},
+    preuve: preuveDe(f.preuve, str(f.site) || 'vinted'),   // (9 déc.) la « Photo du colis » de CETTE vente
   };
 }
 
@@ -131,6 +141,7 @@ export function rangeeRoute(f = {}) {
     annonce: annonceDe(f.annonce),   // (2 déc.)
     transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t), achat: f.achat || null, suivi: str(f.suivi), lienSuivi: str(f.lienSuivi),
     fiche: f.fiche || null, detail: f.detail || null, gestes: f.gestes || {},
+    preuve: preuveDe(f.preuve, str(f.site) || 'vinted'),   // (9 déc.) la « Photo du colis » se revoit une fois parti
     // (24 nov., lot suivi-ventes) la piste de l'envoi (api/_lib/suivi-envoi.js), dessinée par le détail ; null sinon.
     envoi: f.envoi && f.envoi.parcours ? f.envoi : null,
   };

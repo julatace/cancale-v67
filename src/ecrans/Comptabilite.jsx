@@ -441,7 +441,7 @@ import { parcoursEnvoi, groupesEnvois } from '../../api/_lib/suivi-envoi.js';   
 import { ParcoursEnvoi, MesEnvois, ListeEnvois } from '../SuiviEnvoi.jsx';   // (10 nov., lot BE) la frise d'une vente, étape par étape
 import FriseVente from "../FriseVente.jsx";
 import { sourceDeVente, horsParNumero, publierSources } from "../sourceAchats.js";
-import { bilanSources, publierMeilleures, lireMeilleures } from "../meilleuresSources.js";   // (11 nov.) tes meilleures sources   // (10 nov., lot BG) d'où viennent mes achats
+import { bilanSources, publierMeilleures, lireMeilleures, EVT_MEILLEURES } from "../meilleuresSources.js";   // (11 nov.) tes meilleures sources   // (10 nov., lot BG) d'où viennent mes achats
 import { lignesVitesse, publierVitesse } from "../vitesseEnvoi.js";
 // ⟦← App.jsx #75⟧
 import { lignesEnvois, publierEnvois } from "../santeComptes.js";
@@ -21911,7 +21911,24 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const achatsVidePur = noAcc && !baseKO && !buysBase.length && !(offBuys || []).length;
   // (9 déc.) À l'ordinateur comme au téléphone, les blocs d'après la liste attendent la vitrine POSÉE (sa liste à sa hauteur finale,
   // colis à retirer lus — src/natif/ecrans/AchatsVitrine.jsx) : la liste qui rétrécissait les faisait remonter (onglets-v3 V1, 0,28 à 1512).
-  const apresListePretIci = baseKO || achatsVidePur || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && (!vitrineAchats || modeRetraits || vitrineMontee || (vitrineArrivee && retraitsVitrineLus)));   // (8 déc.) la vitrine v3 posée (`vitrineMontee`) ; sinon cases-fixes : `vitrineArrivee`
+  // (9 déc., onglets-v3 achats 1512) « Tes meilleures sources » (le premier bloc d'après la liste) dit « — » tant que son calcul n'est pas
+  // publié, puis ses rangées : 60 px de différence, « Pour acheter » remontait. Les blocs d'après la liste attendent la publication
+  // (10 s au plus : une lecture ratée ne la publie jamais, la carte dit alors « — » à sa place).
+  const [msPublie, setMsPublie] = useState(() => lireMeilleures(AUTH.user?.id || '') != null);
+  useEffect(() => {
+    if (msPublie) return undefined;
+    const f = () => { if (lireMeilleures(AUTH.user?.id || '') != null) setMsPublie(true); };
+    window.addEventListener(EVT_MEILLEURES, f); f();
+    const t = setTimeout(() => setMsPublie(true), 10000);
+    return () => { window.removeEventListener(EVT_MEILLEURES, f); clearTimeout(t); };
+  }, [msPublie]);
+  // Et son morceau chargé : avant, son squelette de 3 rangées (208 px) précédait la carte (148 px) — « Pour acheter » remontait de 60 px.
+  const [msCharge, setMsCharge] = useState(false);
+  useEffect(() => { let vivant = true; const f = () => { if (vivant) setMsCharge(true); };
+    if (only !== 'achats') return undefined;   // Achats seul (le budget des autres écrans ne la charge pas)
+    try { Promise.resolve(MeilleuresSources.precharger ? MeilleuresSources.precharger() : null).then(f, f); } catch (_) { f(); }
+    return () => { vivant = false; }; }, [only]);
+  const apresListePretIci = baseKO || achatsVidePur || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && ((msPublie && (msCharge || only !== 'achats')) || !dansPlateforme) && (!vitrineAchats || modeRetraits || vitrineMontee || (vitrineArrivee && retraitsVitrineLus)));   // (8 déc.) la vitrine v3 posée (`vitrineMontee`) ; sinon cases-fixes : `vitrineArrivee`
   // (9 déc.) Une RELECTURE des achats (buys repassé « en cours ») n'est pas un « pas su » : ce qui était posé sous la liste reste,
   // le temps de CET écran monté (avant : les blocs d'après la liste tombaient à 0 vers 11 s à l'ordinateur, layout-shift 0,54,
   // banc onglets-v3 achats 1512). Un nouvel écran repart de « pas prêt ».
@@ -22326,7 +22343,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const cle = String(e.key);
         // (21 nov.) L'achat de CETTE vente (Relier, prix d'achat) — les règles de son site (`achatAutreSiteDe`) ; la marque pour la ligne.
         const annonceA = e.__autre === 'eb' ? (((x.ordre && x.ordre.lineItems) || [])[0] || {}).legacyItemId : e.__autre === 'lbc' ? (x.itemId || null) : null;
-        return rangeeEnvoyer({ cle, site, autreSite: true, aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
+        // (9 déc., lot photo-preuve) l'identité de SA vente pour la « Photo du colis » : id Vestiaire, n° de transaction Leboncoin, n° de commande eBay.
+        const preuveA = e.__autre === 'vc' ? (v.id != null ? String(v.id) : '') : e.__autre === 'lbc' ? (x.txId != null ? String(x.txId) : '') : e.__autre === 'eb' ? (x.orderId != null ? String(x.orderId) : '') : '';
+        return rangeeEnvoyer({ cle, site, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: true, aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
           marque: extractBrand(String(titre || '')) || '', achat: achatAutreSiteDe({ site, ordre: e.__autre === 'eb' ? (x.ordre || null) : null, num, annonce: annonceA, titre }),
           t: [v.date, v.soldAt, v.dateVente, x.date, x.creationDate, x.ordre && x.ordre.creationDate, o.date, o.createdAt], compte: e.__autre === 'eb' ? (x.pseudo || x.compte || '') : '',
           // (5 déc.) l'identité du compte (filtre Comptes) : celle de SA lecture, la même que la liste « Toutes » (`identiteCompteVente`).
@@ -22365,7 +22384,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let quand = ''; try { quand = dv && Number.isFinite(dv.getTime()) ? dv.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) + ' · ' + dv.toLocaleTimeString(localeCourante(), { hour: 'numeric', minute: '2-digit' }) : ''; } catch (_) { quand = ''; }
       // (5 déc.) l'identité du compte (filtre Comptes) : `vinted:{uid}` — celui de la vente, sinon le compte NOMMÉ par le bordereau s'il est un des siens.
       const accCle = acc && acc.vinted_user_id != null ? acc : (b && b.account ? (accounts || []).find((a) => a && a.vinted_user_id != null && (accNameOf(a) === b.account || a.login === b.account)) : null);
-      return rangeeEnvoyer({ cle, site: 'vinted', tx: e.txn || '', compte: acc ? accNameOf(acc) : ((b && b.account) || ''), compteCle: accCle ? 'vinted:' + String(accCle.vinted_user_id) : '', acheteur: pseudoAcheteur(o),
+      return rangeeEnvoyer({ cle, site: 'vinted', tx: e.txn || '', preuve: o && o.transaction_id != null ? { site: 'vinted', tx: String(o.transaction_id) } : null, compte: acc ? accNameOf(acc) : ((b && b.account) || ''), compteCle: accCle ? 'vinted:' + String(accCle.vinted_user_id) : '', acheteur: pseudoAcheteur(o),
         num, numPasSu: !num && identitesPasLues(), numDouble: !!(num && conflitsNum.some((x) => cleNum(x.numero) === cleNum(num))), titre, photo,
         taille: o && (typeof o.size_title === 'string' ? o.size_title : (typeof o.size === 'string' ? o.size : '')),
         achat: o ? achatNatifDe(o) : null, marque: (o && (o.brand_title || o.brand)) || extractBrand(String(titre || '')) || '',
@@ -22527,7 +22546,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const so = sousDe ? sousDe(x) : { t: '', ambre: false };
     const su = (x.b && x.b.suivi) || (x.v && x.v.suivi) || x.suiviEbay || '';
     const prix = x.site === 'vinted' && o && o.price ? montant(o.price, { etrangere: 'ecarter' }) : x.site === 'ebay' ? prixVenteEbay(x.ordre) : '';
-    return rangeeRoute({ cle, site: x.site, tx, compte: o && o._acc ? accNameOf(o._acc) : (x.site === 'ebay' && x.ordre ? (x.ordre._pseudo || '') : ''),
+    const preuveR = x.site === 'vinted' ? tx : x.site === 'vestiaire' && x.v && x.v.id != null ? String(x.v.id) : x.site === 'ebay' && x.ordre && x.ordre.orderId != null ? String(x.ordre.orderId) : '';
+    return rangeeRoute({ cle, site: x.site, tx, preuve: preuveR ? { site: x.site, tx: preuveR } : null, compte: o && o._acc ? accNameOf(o._acc) : (x.site === 'ebay' && x.ordre ? (x.ordre._pseudo || '') : ''),
       compteCle: o && o._acc && o._acc.vinted_user_id != null ? 'vinted:' + String(o._acc.vinted_user_id) : (x.site === 'ebay' && x.ordre && identiteCompteVente('ebay', x.ordre) ? 'ebay:' + identiteCompteVente('ebay', x.ordre) : ''),   /* (5 déc.) filtre Comptes */
       // (8 déc., ventes-moins-texte) L'ACHAT d'une vente « En route » : ce champ était resté DERRIÈRE le commentaire « // (5 déc.) » posé
       // en milieu de ligne — depuis le 5 déc., aucune vente partie n'avait plus « Relier un achat » ni « Prix d'achat » (banc ventes-rangee R).
