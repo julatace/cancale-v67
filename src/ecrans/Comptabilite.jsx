@@ -22708,6 +22708,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // son « ⋯ » ouvre SA feuille (le mode automatique, le Menu). On y entre par la feuille « ⋯ » de Messages (ou `?tab=favoris`).
   const telV4Msg = useTelephoneV4();
   const [feuilleFavV4,setFeuilleFavV4]=React.useState(false);
+  const [feuilleConvV4,setFeuilleConvV4]=React.useState(false);
   useVuePousseeV4({ actif: telV4Msg && only==='messages' && zoneMessages==='favoris', tab: 'messages', titre: tr('menu.favorisCourt'), onRetour: () => setZoneMessages('conversations'), onPlus: () => setFeuilleFavV4(true) });
   const [feuilleMsgV2,setFeuilleMsgV2]=React.useState(false);
   const [plusGroupeV2,setPlusGroupeV2]=React.useState({});   // (17 nov., nouveau design) la suite de CHAQUE compte   // (17 nov., nouveau design) la feuille « ⋯ » de Messages
@@ -22898,7 +22899,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 droite. La source (« lu sur Vinted ») passe dans l'infobulle. */}
             <TeteFil onFermer={()=>setOpenConv(null)} title={`${accName(openConv.acc)} · ${openConv.source==='extension'?'Lu sur Vinted':'Conversation enregistrée'}`}
               photo={openConv.header?.photo} nom={openConv.header?.login||'Conversation'} sensible
-              titre={openConv.conversation?.transaction?.item_title||openConv.conversation?.transaction?.item?.title||openConv.header?.title} compte={accName(openConv.acc)}>
+              titre={openConv.conversation?.transaction?.item_title||openConv.conversation?.transaction?.item?.title||openConv.header?.title} compte={accName(openConv.acc)}
+              sousV4={telV4Msg && !openConv.loading && !openConv.error && openConv.conversation?.opposite_user ? <NoteAcheteurApp u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), String(openConv.acc?.vinted_user_id||'')).noteAcheteurs}/> : null}>
               {/* (revue) Une offre dont l'annonce est partie : LE geste est dans le
                   bloc de l'offre (« Retirer de la liste ») — pas deux fois (§7). (1er déc., debutant-2) Le bouton dit ce qu'il fait :
                   « Masquer » (la conversation sort de la liste de VRM, revient au prochain message ; rien ne change sur Vinted). */}
@@ -22906,7 +22908,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               {!offrePartieDuFil(openConv)&&<button className="vrm-chat-retirer vrm-mb-ico" type="button" data-conv-retirer={String(openConv.convId)} aria-label={tr('deb2.msg.masquerAria')} title={tr('deb2.msg.masquerTitre',{quand:phraseRetour(1)})} onClick={()=>retirerConvDeLaListe(openConv)} style={{color:C.text}}><Icon name="eyeOff" size={18}/></button>}
               {/* (5 nov., revue 3.8) Un fil en panne a SON « Réessayer » : l'icône de relecture se tait. */}
               {!openConv.error&&<button className="vrm-icon-control vrm-chat-sync vrm-mb-ico" type="button" aria-label={openConv.refreshing?"Actualisation en cours":"Actualiser la conversation"} disabled={openConv.loading||openConv.refreshing} aria-busy={!!openConv.refreshing} onClick={actualiserConversation} style={{color:C.muted}}><Icon name="sync" size={17}/></button>}
-            </TeteFil>
+            
+              {/* (9 déc., v4 maquette 20) Au téléphone : UN rond « ⋯ » ; Masquer, Actualiser et Proposer une offre sont dans SA feuille. */}
+              {telV4Msg ? <button type="button" className="vrm-chat-plus-v4" data-fil-plus-v4="" aria-label={tr('v4.menu')} aria-haspopup="dialog" onClick={()=>setFeuilleConvV4(true)}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button> : null}
+</TeteFil>
             {/* (24 nov., lot messages-pro) LECTURE SEULE dite UNE fois, en tête du fil (la raison de la porte + « Ouvrir Vinted ») :
                 les gestes éteints dessous ne la répètent pas, le champ devient une barre fine. */}
             {!openConv.loading && !openConv.error && openConv.convId && <BandeauLectureSeule site="vinted" compte={String(openConv.acc?.vinted_user_id||'')} conv={openConv.convId} gestes={['repondre','offre']} lien={`https://www.vinted.fr/inbox/${openConv.convId}`} parLeChamp={openConv.conversation?.allow_reply!==false}/>}
@@ -22942,12 +22947,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   <MiniatureArticle photo={pc.photo||(fc&&fc.photo)||null} Photo={PhotoVinted} className="vrm-chat-paire-ph"/>
                   <div className="vrm-chat-paire-t">
                     {pc.titre && <div className="vrm-chat-paire-n" style={{color:C.text}}>{pc.titre}{fc&&fc.taille&&!String(pc.titre||'').trim().endsWith(String(fc.taille))?<span data-fil-taille=""> · {fc.taille}</span>:null}</div>}
+                    {telV4Msg ? <div className="vrm-chat-paire-v4" data-fil-paire-v4="">{pc.num ? <span className="n-v3-n" data-fil-paire-v4-n={pc.num}>{pc.num}</span> : null}<span className="vrm-chat-paire-v4-c">{accName(openConv.acc)}</span></div> : null}
                     <div className="vrm-chat-paire-l" style={{color:C.muted}}>
                       {ligne.map((x,k)=><React.Fragment key={k}>{k?' · ':''}<span className={k===0&&pc.prix!=null?'vrm-chat-paire-prix':undefined} title={k===0&&pc.prix!=null?(pc.prixDe==='vente'?'Prix de la vente':"Prix de l'annonce"):undefined}>{x}</span></React.Fragment>)}
                       {pc.etat && <> <span className="vrm-msg-etat" data-etat={pc.etat.k} style={{borderColor:C.border}}>{pc.etat.t}</span></>}
                       {pc.url && <> <a href={pc.url} target="_blank" rel="noreferrer" style={{color:C.muted}}>Annonce ↗</a></>}
                     </div>
                   </div>
+                  {telV4Msg && pc.prix!=null ? <b className="vrm-chat-paire-v4-p" data-fil-paire-v4-prix={String(pc.prix)}>{prix(pc.prix,pc.devise)}</b> : null}
                   {pc.num && <Numero n={pc.num} className="vrm-chat-paire-numero"/>}
                   {/* (5 déc., Messages v2) Toucher le carton de l'article ouvre SA fiche (« Tout sur le N° », par le N° — identité). */}
                   {pc.num && <button type="button" className="vrm-chat-paire-ouvrir" data-fil-paire-ouvrir={pc.num} aria-label={tr('messages.ouvrirFiche',{n:pc.num})} onClick={()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:String(pc.num)})); }catch(_){} }}/>}
@@ -23033,7 +23040,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       </>}/>
               )}</React.Fragment>; })}
               {carteOffre && !carteOffrePosee ? carteOffre.el : null}
-              {!carteOffre && !deuxVolets ? faireOffreDuFil() : null}
+              {!carteOffre && !deuxVolets && !telV4Msg ? faireOffreDuFil() : null}
               {/* (21 nov., ext. 5.430) Navigateur sans traducteur intégré : UNE ligne dit pourquoi il n'y a pas « Traduire ». */}
               {!openConv.loading && !openConv.error && <TraductionAbsente textes={(openConv.messages||[]).filter((m)=>m && !m.mine && m.kind!=='event' && m.kind!=='offer' && m.body).slice(-6).map((m)=>String(m.body))}/>}
               {/* (11 nov.) L'ENVOI SE VOIT DANS LE FIL : la bulle « Envoi… » pendant, « Envoyé ✓ » quand Vinted l'a
@@ -23105,6 +23112,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               </div>
             ); })()}
           </div>
+          {telV4Msg ? <Natif.Feuille ouverte={feuilleConvV4} onFermer={()=>setFeuilleConvV4(false)} titre={openConv.header?.login||tr('nav.messages')} attrs={{ 'data-fil-feuille-v4': '' }}>
+            <Natif.Groupe>
+              {!offrePartieDuFil(openConv) ? <Natif.Rangee titre={tr('deb2.msg.masquerAria')} icone={<Icon name="eyeOff" size={18}/>} onClick={()=>{ setFeuilleConvV4(false); retirerConvDeLaListe(openConv); }} attrs={{ 'data-fil-v4-masquer': '' }}/> : null}
+              {!openConv.error ? <Natif.Rangee titre={tr('v4.msg.actualiser')} icone={<Icon name="sync" size={18}/>} onClick={()=>{ setFeuilleConvV4(false); actualiserConversation(); }} attrs={{ 'data-fil-v4-actualiser': '' }}/> : null}
+              {openConv.convId ? <Natif.Rangee titre={tr('mpro.ouvrir',{site:'Vinted'})} icone={<Icon name="link" size={18}/>} onClick={()=>{ try { window.open(`https://www.vinted.fr/inbox/${openConv.convId}`,'_blank','noopener'); } catch(_){} }} attrs={{ 'data-fil-v4-ouvrir': '' }}/> : null}
+            </Natif.Groupe>
+            {!carteOffre ? faireOffreDuFil() : null}
+          </Natif.Feuille> : null}
         </div></ResponsiveChatPortal>
   ); };
 
