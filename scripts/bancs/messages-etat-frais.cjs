@@ -181,7 +181,8 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       if (feuilleV4 || process.env.BANC_MUTANT === 'coupe') { const h2 = await lireHaut(); haut = { ...h2, titre: haut.titre, vides: haut.vides }; }
       dit(haut.puces.length >= 2 && haut.rognees.length === 0, `${nom} : la rangée des sites est entière (${haut.puces.join(', ')})`, JSON.stringify(haut));
       dit(haut.titre && haut.vides.length === 0, `${nom} : aucune barre vide au-dessus du titre « Messages »`, JSON.stringify(haut.vides));
-      if (feuilleV4) { await pg.keyboard.press('Escape'); await attendre(600); }
+      // La feuille mesurée, l'écran repart propre (rechargé, comme avant la feuille) : la suite juge les fils, pas la feuille.
+      if (feuilleV4) { await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' }); await attendreQue(pg, () => document.querySelectorAll('[data-fils-tous] button[data-fil]').length >= 3 ? true : null); await attendre(1500); }
       // (4 déc., capture de Julien : Safari ≈1440 × 900, sombre, beaucoup de conversations, volet liste défilé) — ordinateur seulement.
       if (!mobile) {
         pgCourante = pg; await pg.setViewportSize({ width: 1440, height: 900 }); await attendre(900);
