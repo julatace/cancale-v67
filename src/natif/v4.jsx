@@ -146,6 +146,8 @@ export function DuoCases({ cases = [], attrs = null }) {
           <Tag key={c.cle} type={c.onClick ? 'button' : undefined} className="n-v4-case" onClick={c.onClick || undefined} {...(c.attrs || {})}>
             <span className="n-v4-case-v">{c.valeur === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : c.valeur == null ? '—' : c.valeur}</span>
             <span className="n-v4-case-l">{c.libelle}</span>
+            {/* (9 déc.) Une mini-barre vers un objectif POSÉ (0–100), au pied de la case, sans changer sa hauteur ; rien sans objectif. */}
+            {Number.isFinite(c.barre) ? <span className="n-v4-case-barre" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, c.barre)) + '%' }}/></span> : null}
           </Tag>
         );
       })}
@@ -156,13 +158,17 @@ export function DuoCases({ cases = [], attrs = null }) {
 // L'EN-TÊTE D'UNE SECTION (13 gris, rien d'autre).
 export function Lab({ children, attrs = null }) { return <p className="n-v4-lab n-v4-lab-section" {...(attrs || {})}>{children}</p>; }
 
-// QUATRE PHOTOS : la rangée est réservée dès la première image ; une case sans vente reste une case.
-export function PhotosQuatre({ children, attrs = null }) {
+// QUATRE PHOTOS : la rangée est réservée dès la première image. (9 déc., capture de Julien : des carrés gris vides) Une case sans
+// vente n'est dessinée qu'en lecture (`attente` : le squelette) ; lue, elle garde sa place sans rien peindre — jamais un carré vide.
+export function PhotosQuatre({ children, attrs = null, attente = false, pied = null }) {
   const enfants = React.Children.toArray(children).slice(0, 4);
   return (
-    <div className="n-v4-photos" role="list" {...(attrs || {})}>
-      {[0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>)}
-    </div>
+    <>
+      <div className="n-v4-photos" role="list" {...(attrs || {})}>
+        {[0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className={cx('n-v4-ph', 'n-v4-ph-vide', !attente && 'n-v4-ph-rien')} aria-hidden="true"/>)}
+      </div>
+      {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{[0, 1, 2, 3].map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
+    </>
   );
 }
 
