@@ -50,7 +50,7 @@ const SCHEMA = {
   properties: Object.fromEntries(CHAMPS_IA.map((k) => [k, { type: 'object', properties: { valeur: { type: 'string' }, sur: { type: 'boolean' } }, required: ['valeur', 'sur'] }])),
   required: CHAMPS_IA,
 };
-const CONSIGNE = 'Tu remplis la fiche de vente d’une paire de chaussures d’occasion, en français. '
+const CONSIGNE = 'Tu remplis la fiche de vente d’un article d’occasion, en français. '
   + 'Pour chaque champ, donne la valeur et "sur": true seulement si elle est écrite ou visible sans doute possible ; sinon une valeur vide ou "sur": false. '
   + 'N’invente jamais une taille ni une marque. État parmi : ' + ETATS_DEPOT.join(', ') + '. Description : 2 phrases, sans prix.';
 

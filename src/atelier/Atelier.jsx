@@ -23,6 +23,7 @@ import { Plaque } from '../natif/Plaque.jsx';
 import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { ETATS_DEPOT } from '../depot/regles.js';
+import { motsNavigateur } from '../navigateurExtension.js';
 import { regrouper, signatureCouleurs, heureExif, deplacerPhoto, separerPhoto, retirerPhoto, fusionner, accepter, aRevoir } from './paquets.js';
 import './atelier-vente.css';
 
@@ -275,7 +276,7 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
           <div className="atv-fiche-champs">
             {iaLa ? (
               <div className="atv-ia" data-atv-ia={ia.etat} data-atv-ia-image={ia.image ? '1' : '0'}>
-                <p className="atv-ia-ligne"><Glyphe nom="spark" taille={12}/>{ia.travail ? tr('atv.ia.remplit') : ia.image ? tr('atv.ia.lit') : tr('atv.ia.texteSeul')}</p>
+                <p className="atv-ia-ligne"><Glyphe nom="spark" taille={12}/>{ia.travail ? tr('atv.ia.remplit', { nav: motsNavigateur().nom }) : ia.image ? tr('atv.ia.lit', { nav: motsNavigateur().nom }) : tr('atv.ia.texteSeul')}</p>
                 <div className="atv-ia-saisie">
                   <input value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('atv.ia.ph')} aria-label={tr('atv.ia.ph')} data-atv-ia-texte=""/>
                   <Pilule onClick={lancerIA} desactive={ia.travail} icone={<Glyphe nom="spark" taille={14}/>} attrs={{ 'data-atv-ia-remplir': '' }}>{tr('atv.ia.remplir')}</Pilule>
@@ -308,7 +309,7 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
             <div className="atv-puces">{['marque', 'modele', 'taille', 'etat', 'couleur', 'description'].map((k) => <span key={k} className="atv-puce is-statique">{tr('atv.champ.' + k)}</span>)}</div>
             <div className="atv-liste atv-liste-guide">
               <div className="atv-ligne"><span className="atv-ligne-ic"><Glyphe nom="pencil" taille={14}/></span><span className="atv-ligne-txt"><b>{tr('atv.ia.guide.relis')}</b><small>{tr('atv.ia.guide.relisSous')}</small></span></div>
-              <div className="atv-ligne"><span className="atv-ligne-ic"><Glyphe nom="save" taille={14}/></span><span className="atv-ligne-txt"><b>{ia.etat === 'disponible' ? tr('atv.ia.guide.prete') : tr('atv.ia.guide.telecharge')}</b><small>{ia.image ? tr('atv.ia.guide.horsLigne') : tr('atv.ia.texteSeul')}</small></span></div>
+              <div className="atv-ligne"><span className="atv-ligne-ic"><Glyphe nom="save" taille={14}/></span><span className="atv-ligne-txt"><b>{ia.etat === 'disponible' ? tr('atv.ia.guide.prete', { nav: motsNavigateur().nom }) : tr('atv.ia.guide.telecharge', { nav: motsNavigateur().nom })}</b><small>{ia.image ? tr('atv.ia.guide.horsLigne') : tr('atv.ia.texteSeul')}</small></span></div>
             </div>
             <Pilule plein onClick={lancerIA} icone={<Glyphe nom="spark" taille={14}/>} attrs={{ 'data-atv-ia-activer': '' }}>{tr('atv.ia.activer')}</Pilule>
             <button type="button" className="atv-lien" onClick={plusTard} data-atv-ia-plus-tard="">{tr('atv.ia.plusTard')}</button>

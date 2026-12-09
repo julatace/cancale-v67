@@ -18001,7 +18001,7 @@ async function creerArticleEnAttente(champs) {
   const photos = (Array.isArray(c.photos) ? c.photos : []).filter((x) => typeof x === 'string' && /^data:image\//.test(x));
   const ids = photos.map((_, i) => id + '-' + i);
   const fiche = { id, numero, origine: 'en-attente', creeAt: new Date().toISOString(), titre: str(c.titre).slice(0, 200), marque: str(c.marque).slice(0, 60),
-    ...(str(c.atelier) ? { atelier: str(c.atelier).slice(0, 12) } : {}),   // (9 déc.) 'article' | 'vrac' : créée par l'atelier de mise en vente
+    ...(c.atelier === 'article' || c.atelier === 'vrac' ? { atelier: c.atelier } : {}),   // (9 déc.) 'article' | 'vrac' : créée par l'atelier de mise en vente
     description: String(c.description == null ? '' : c.description).slice(0, 5000), ...(str(c.compte) ? { compte: str(c.compte) } : {}),
     // (29 nov., en-attente-2) Le site qu'il a choisi à la création (Vinted, Leboncoin, Vestiaire, eBay — rien = pas encore choisi)
     // et SON prix de vente tapé (le prix envoyé à eBay, montré avant l'envoi ; jamais deviné).
