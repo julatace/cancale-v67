@@ -25,6 +25,8 @@ import {useBrouillonCommande} from './brouillonsCommandesEbay.js';
 import {useConversationFocus} from './conversationFocus.js';
 import {createPortal} from 'react-dom';
 import React,{useEffect,useState,useRef} from 'react';
+import { retourAControler } from './ebay/retourControle.js';   // (9 déc., lot ebay-retour-video) « Contrôler la paire » d'un retour arrivé
+const ControleRetourEbay=React.lazy(()=>import('./ebay/ControleRetourEbay.jsx'));
 import { publierAchatsSite } from './achats/nombresAchatsSites.js';
 import { publierTuilesSite } from './achats/tuilesAchatsSites.js';
 import { nomCompteVente } from './plateformes.js';   // (5 déc.) le nom du compte d'un achat (filtre Comptes d'Achats)   // (4 déc. soir, A2) les achats eBay dans la grille de la vitrine d'Achats
@@ -321,9 +323,9 @@ const issueTexte=(f,C)=>f==='fait'?<span role="status" className="ss-ret-issue" 
 // Les refus qui se règlent en reconnectant le compte eBay (droit manquant,
 // jeton expiré, compte déconnecté ou mal désigné) : un bouton y mène.
 const GESTE_RECONNECTER=new Set(['scope','compte','compte-deconnecte','compte-inconnu','reconnecter','not-connected']);
-export function EbayRetours({compte='principal',headers,confirm,theme:C,onCommandeAnnulee,onReconnecter}){
+export function EbayRetours({compte='principal',headers,confirm,theme:C,onCommandeAnnulee,onReconnecter,controle=null}){
  const call=(action,payload,headers,options)=>appelerEbay(action,{...payload,...(compte && compte!=='principal'?{compte}:{})},headers,options);
- const S=styleUI(C),[ret,setRet]=useState(undefined),[ann,setAnn]=useState(undefined),[message,setMessage]=useState(''),[raisons,setRaisons]=useState({}),[busy,setBusy]=useState(false),[faits,setFaits]=useState({}),[motifs,setMotifs]=useState({});
+ const S=styleUI(C),[ret,setRet]=useState(undefined),[ann,setAnn]=useState(undefined),[message,setMessage]=useState(''),[raisons,setRaisons]=useState({}),[busy,setBusy]=useState(false),[faits,setFaits]=useState({}),[motifs,setMotifs]=useState({}),[controleId,setControleId]=useState(null);
  async function charger(){setBusy(true);setMessage('');
   const [r,a]=await Promise.all([call('retours',{},headers).then(j=>({ok:j.retours}),e=>({ko:e})),call('annulations',{},headers).then(j=>({ok:j.annulations}),e=>({ko:e}))]);
   setRet(r.ok || null);setAnn(a.ok || null);setRaisons({r:r.ko?.message || '',a:a.ko?.message || '',rr:r.ko?.reason || '',ar:a.ko?.reason || ''});setBusy(false);}
@@ -362,7 +364,9 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
     sousTitre={[r.acheteur?trEbt('ss.ret.acheteur',{nom:r.acheteur}):'',r.motif?(MOTIFS_RETOUR[r.motif] || r.motif):'',r.remboursementPrevu?trEbt('ss.ret.aRembourser',{montant:euros(r.remboursementPrevu)}):''].filter(Boolean).join(' · ')} sousLignes={2}
     note={r.commentaire?`« ${r.commentaire} »`:''}
     attrs={{'data-ebay-retour':r.returnId}}
-    pied={issueTexte(f,C) || (attend ? <span className="ss-ret-gestes ss-ret-gestes-motif">
+    pied={issueTexte(f,C) || (controle && retourAControler(r) ? <span className="ss-ret-gestes">
+     <Bouton variante="teinte" icone={null} attrs={{'data-geste':'retour-controler','data-erv-ouvrir':r.returnId}} onClick={()=>setControleId(r.returnId)}>{trEbt('erv.ouvrir')}</Bouton>
+    </span> : null) || (attend ? <span className="ss-ret-gestes ss-ret-gestes-motif">
      <span className="ss-ret-gestes">
       <Bouton variante="teinte" indisponible={busy} attrs={{'data-geste':'retour-accepter'}} onClick={()=>agir(k,'deciderretour',{returnId:r.returnId,decision:'ACCEPT'},{title:'Accepter le retour ?',desc:`${r.titre || r.itemId}\n\nL’acheteur renvoie ${motsVendeur().le}. Tu devras le rembourser${r.remboursementPrevu?' ('+euros(r.remboursementPrevu)+')':''} à réception.`,ok:'Accepter le retour',cancel:'Annuler'})}>{trEbt('ss.ret.retour.accepter')}</Bouton>
       <Bouton variante="texte" indisponible={busy} attrs={{'data-geste':'retour-refuser'}} onClick={()=>{const t=String(motifs[k]||'').trim();if(!t){setMessage('Écris pourquoi tu refuses : eBay le transmet à l’acheteur.');return;}return agir(k,'deciderretour',{returnId:r.returnId,decision:'DECLINE',commentaire:t},{title:'Refuser le retour ?',desc:`${r.titre || r.itemId}\nMotif : « ${t} »\n\nL’acheteur peut demander à eBay d’intervenir.`,ok:'Refuser le retour',cancel:'Annuler'});}}>{trEbt('ss.ret.refuser')}</Bouton>
@@ -372,6 +376,11 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
      <Bouton variante="teinte" indisponible={busy} attrs={{'data-geste':'retour-rembourser'}} onClick={()=>agir(k,'rembourserretour',{returnId:r.returnId,montantVu:r.remboursementPrevu.value,devise:r.remboursementPrevu.currency},{title:`Rembourser ${euros(r.remboursementPrevu)} ?`,desc:`${r.titre || r.itemId}${r.acheteur?' · '+r.acheteur:''}\n\n${euros(r.remboursementPrevu)} partent vers l’acheteur. Un remboursement ne se reprend pas.`,ok:`Rembourser ${euros(r.remboursementPrevu)}`,cancel:'Annuler'})}>{trEbt('ss.ret.rembourser',{montant:euros(r.remboursementPrevu)})}</Bouton>
     </span> : <span className="ss-ret-etat">{r.rembourse?trEbt('ss.ret.rembourse',{montant:euros(r.rembourse)}):trEbt('ss.ret.encours',{etat:r.etat || trEbt('ss.ret.etatInconnu')})}</span>)}/>;})}
   </Groupe>}
+  {/* (9 déc., lot ebay-retour-video) La feuille de contrôle à l'arrivée (src/ebay/ControleRetourEbay.jsx), chargée à la demande. */}
+  {controle && controleId && (ouverts||[]).some(r=>r.returnId===controleId) && <React.Suspense fallback={null}>
+   <ControleRetourEbay retour={(ouverts||[]).find(r=>r.returnId===controleId)} appel={(action,payload,options)=>call(action,payload,headers,options)} confirm={confirm} deps={controle.deps || {}} onAssistant={controle.onAssistant || null}
+    onFermer={()=>setControleId(null)} onFait={(etat)=>{setFaits(x=>({...x,['r:'+controleId]:etat==='rembourse'?'fait':etat}));}}/>
+  </React.Suspense>}
  </section>;
 }
 

@@ -80,3 +80,21 @@
   .ss-ret-issue, .ss-ret-etat { font: var(--n-t-legende); color: var(--n-encre-2); overflow-wrap: anywhere; }
   .ss-ret-issue[data-ss-issue="incertain"] { color: var(--n-ambre); }
 }
+
+/* (9 déc., lot ebay-retour-video) La feuille « Contrôle du retour » eBay (src/ebay/ControleRetourEbay.jsx) :
+   les photos côte à côte (fiche · annonce · colis), les cases Oui / Non, la retenue saisie. Jetons --n-* seulement. */
+@layer vrm-natif {
+  .erv-cote { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 12px 16px 16px; }
+  .erv-photos { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .erv-photos-titre { font: var(--n-t-legende-fort); color: var(--n-encre-2); }
+  .erv-photos-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+  .erv-photos-liste img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--n-r-vignette); background: var(--n-carte-2); border: 1px solid var(--n-bord); display: block; }
+  .erv-photos-vide { font: var(--n-t-legende); color: var(--n-encre-2); padding: 18px 8px; border-radius: var(--n-r-vignette); border: 1px dashed var(--n-bord); text-align: center; overflow-wrap: anywhere; }
+  .erv-oui-non { display: flex; gap: 8px; flex-wrap: wrap; }
+  .erv-oui-non .n-bouton[aria-pressed="true"] { background: var(--n-plein); color: var(--n-sur-plein); }
+  .erv-retenue { display: flex; flex-direction: column; gap: 8px; align-items: stretch; width: 100%; min-width: 0; }
+  .erv-retenue .n-champ-saisie { width: 100%; }
+  .erv-note { font: var(--n-t-legende); color: var(--n-encre-2); overflow-wrap: anywhere; }
+  p.erv-note { margin: 4px 16px 16px; }
+  @media (max-width: 520px) { .erv-cote { grid-template-columns: 1fr; } .erv-photos-liste { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+}

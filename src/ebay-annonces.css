@@ -89,3 +89,11 @@
 .vrm-main .vrm-ebay-annonces .vrm-eb-vendre [data-poster="ebay"] > span:last-child { color: var(--vrm-muted); font-size: 20px; }
 /* « … » : un geste discret, à l'encre secondaire — l'accent reste rare (§7). */
 .vrm-main .vrm-eb-gestes .vrm-b[data-ebay-carte-plus] { color: var(--vrm-muted) !important; }
+
+/* (9 déc., lot ebay-retour-video) « Vidéo » d'une annonce en ligne (src/ebay/VideoAnnonce.jsx). */
+.vrm-eb-video { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--vrm-line); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vrm-eb-video-choix { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vrm-eb-video-nom { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.vrm-eb-video-meta, .vrm-eb-video-note { font-size: 12px; line-height: 1.45; color: var(--vrm-muted); overflow-wrap: anywhere; }
+.vrm-eb-video-avance { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--vrm-muted); }
+.vrm-eb-video-avance progress { width: 100%; height: 6px; accent-color: currentColor; }
