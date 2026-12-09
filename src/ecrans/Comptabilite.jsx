@@ -20249,6 +20249,51 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!tx || !retoursSuivis || retoursSuivis.etat !== 'lu') return null;
     return retoursSuivis.lignes.find((x) => x.tx === tx) || (retoursSuivis.remises || []).find((x) => x.tx === tx) || null;
   };
+  // (9 déc., litige-assistant) Les preuves que l'assistant rassemble à son ouverture, par la TRANSACTION de la carte :
+  // les messages de SA conversation (égalité exacte du n°, projection — la lecture du dossier PDF) et le format du colis
+  // (`package_size` de SA transaction, deux scalaires projetés, jamais `select=data`). Lecture ratée ⇒ `null` (« pas lu »).
+  // Rien n'est demandé à Vinted : ce sont des lignes déjà rangées par l'extension.
+  const [papExtras, setPapExtras] = useState(null);
+  useEffect(() => {
+    if (!papCle || !litigesSuivis || litigesSuivis.etat !== 'lu') { setPapExtras(null); return undefined; }
+    const l = (litigesSuivis.lignes || []).find((x) => x && x.cle === papCle);
+    const o = l && l.commande && l.commande.transaction_id != null ? l.commande : null;
+    const tx = o ? String(o.transaction_id) : '';
+    const uid = o && o._acc && o._acc.vinted_user_id != null ? String(o._acc.vinted_user_id) : '';
+    let frise = null;
+    try { frise = o ? friseProuveeDe(o, l).frise : null; } catch (_) { frise = null; }
+    if (!/^\d{1,20}$/.test(tx)) { setPapExtras({ cle: papCle, frise, echanges: null, colis: null }); return undefined; }
+    let vivant = true;
+    setPapExtras({ cle: papCle, frise, echanges: undefined, colis: undefined });
+    (async () => {
+      const [echanges, colis] = await Promise.all([
+        (async () => {
+          try {
+            const { echangesDossier } = await import('../dossierLitige.js');
+            const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.harvest_*_conv_*&data->payload->conversation->transaction->>id=eq.${tx}&select=id,tx:data->payload->conversation->transaction->>id,opp:data->payload->conversation->opposite_user->>id,messages:data->payload->conversation->messages`, { headers: sbAuth() });
+            const rows = r.ok ? await r.json() : null;
+            if (!Array.isArray(rows)) return null;
+            const e = echangesDossier(rows, tx);
+            return e == null ? [] : e;   // aucune conversation de CETTE transaction rangée : « aucun message lu » (lu, rien)
+          } catch (_) { return null; }
+        })(),
+        (async () => {
+          if (!/^\d{1,20}$/.test(uid)) return null;
+          try {
+            const { formatColis } = await import('../assistantLitige.js');
+            const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.harvest_${uid}_txn_${tx}&select=id,pt:data->payload->transaction->order->package_size->>title,pw:data->payload->transaction->order->package_size->>weight_description`, { headers: sbAuth() });
+            const rows = r.ok ? await r.json() : null;
+            if (!Array.isArray(rows)) return null;
+            if (!rows.length) return null;   // transaction pas rangée : pas su
+            return formatColis({ title: rows[0].pt, weight_description: rows[0].pw });
+          } catch (_) { return null; }
+        })(),
+      ]);
+      if (vivant) setPapExtras({ cle: papCle, frise, echanges, colis });
+    })();
+    return () => { vivant = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [papCle, litigesSuivis]);
   const fabriquerDossierLitige = async (c, { avecBordereau = false } = {}) => {
     try {
       const { contenuDossierLitige, pdfDossierLitige, nomFichierDossier, imageEnOctets, echangesDossier } = await import('../dossierLitige.js');
@@ -26032,6 +26077,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (!c) return null;
         const retour = retourDeTxPap(c.tx);
         return <PasAPasRetour c={c} p={pasAPasVente(c, { retour })} Feuille={SheetShell} Bouton={Bouton} onClose={() => setPapCle(null)} onDossier={fabriquerDossierLitige}
+          retour={retour} Photo={PhotoVinted} extras={papExtras && papExtras.cle === c.cle ? papExtras : { frise: undefined, echanges: undefined, colis: undefined }}
           onRevenue={async () => { if (retour && !retour.remis) await remettreDepuisCarte(retour); return false; }}/>;
       })()}
       {curSub==='ventes' && (<>
