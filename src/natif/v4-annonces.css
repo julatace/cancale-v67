@@ -229,6 +229,7 @@
   :root:root body .n-v4a-sel .n-v4a-sel-chev { width: 12px !important; height: 8px !important; flex: none !important; fill: none !important; stroke: var(--n-v3-gris) !important; stroke-width: 1.8 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
   :root:root body .n-v4a-sel :is(.n-v4a-sel-pilule, .n-v4a-sel-rond):focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
   :root:root body .n-v4a-sel .n-v4-plein { margin: 0 22px 26px !important; width: auto !important; }
+  :root:root body .n-v4a-sel .n-v4a-sel-lancer { display: flex !important; flex-direction: column !important; align-items: stretch !important; }
   :root:root body .n-v4a-sel .n-v4a-sel-raison { margin: -16px 22px 18px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; text-align: center !important; }
   :root:root body .n-v4a-sel .n-v4a-liste { margin-bottom: 26px !important; }
   :root:root body .n-v4a-sel .n-ar-corps { display: flex !important; }
@@ -242,7 +243,7 @@
 /* (9 déc.) Les pilules, ronds et la photo passent par les boutons natifs (audit-boutons-natifs) : leur bloc ne casse pas la rangée. */
 @layer vrm-v3 {
 @media (max-width: 759px) {
-  :root:root body :is(.n-v4a-sel-pilules, .v4r-pilules) > .n-bouton-bloc { display: flex !important; flex: 0 1 auto !important; width: auto !important; min-width: 0 !important; max-width: 62% !important; }
+  :root:root body :is(.n-v4a-sel-pilules, .v4r-pilules) > .n-bouton-bloc:not([data-n-bloc="contenu"]) { display: flex !important; flex: 0 1 auto !important; width: auto !important; min-width: 0 !important; max-width: 62% !important; }
   :root:root body :is(.n-v4a-sel-pilule, .v4r-pilule) { max-width: 100% !important; justify-content: flex-start !important; }
   :root:root body :is(.n-v4a-sel-pilule, .v4r-pilule) > .n-bouton-libelle { display: flex !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; overflow: hidden !important; }
   :root:root body .n-v4f .n-v4f-corps > .n-bouton-bloc { display: block !important; width: 100% !important; margin: 0 0 26px !important; }
