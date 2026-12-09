@@ -224,6 +224,7 @@ import ecran_annoncesV4 from './fr/annoncesV4.js';   // (9 déc.) Annonces v4 au
 import ecran_stockV4 from './fr/stockV4.js';
 import ecran_parametresV4 from './fr/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './fr/v4Argent.js';
+import ecran_fluide from './fr/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 export default {
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
@@ -2678,4 +2679,5 @@ export default {
   ...ecran_stockV4,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
+  ...ecran_fluide,
 };
