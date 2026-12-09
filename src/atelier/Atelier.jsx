@@ -66,7 +66,7 @@ async function lireIndices(f) {
 
 // ── PIÈCES ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 function Tirets({ n, total = 5 }) {
-  return <div className="atv-tirets" aria-hidden="true" data-atv-etape={String(n)}>{Array.from({ length: total }, (_, i) => <i key={i} className={i < n ? 'on' : ''}/>)}</div>;
+  return <div className="atv-tirets" aria-hidden="true" data-atv-etape={String(n)}>{Array.from({ length: total }, (_, i) => 'etape-' + (i + 1)).map((id, i) => <i key={id} className={i < n ? 'on' : ''}/>)}</div>;
 }
 function Tete({ onFermer, retour = false, tirets = 0, droite = null }) {
   return (
@@ -284,7 +284,7 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
                 {ia.dit ? <p className="atv-dit" role="status">{ia.dit}</p> : null}
               </div>) : null}
             {!ordinateur ? (
-              <div className="atv-mini-bande" aria-hidden="true">{(f0.vignettes || []).slice(0, 6).map((s, i) => <Vignette key={i} src={s}/>)}</div>) : null}
+              <div className="atv-mini-bande" aria-hidden="true">{(f0.vignettes || []).slice(0, 6).map((s) => <Vignette key={String(s).slice(-48)} src={s}/>)}</div>) : null}
             <div className="atv-carte atv-champs">
               {ligne('marque', tr('atv.champ.marque'))}
               {ligne('modele', tr('atv.champ.modele'))}
@@ -507,7 +507,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
             {imgs.map((src, i) => {
               const fait = fini || i < marque.fait; const encours = !fini && i === marque.fait;
               return (
-                <span key={i} className={'atv-case' + (encours ? ' is-encours' : '') + (fait ? ' is-fait' : '')} data-atv-case={fait ? 'fait' : encours ? 'encours' : 'attente'}>
+                <span key={String(src).slice(-48)} className={'atv-case' + (encours ? ' is-encours' : '') + (fait ? ' is-fait' : '')} data-atv-case={fait ? 'fait' : encours ? 'encours' : 'attente'}>
                   <img src={src} alt="" draggable={fini ? 'true' : 'false'}/>
                   {encours ? <span className="atv-trame" aria-hidden="true"><i/></span> : null}
                 </span>);
