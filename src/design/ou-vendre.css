@@ -34,3 +34,5 @@
 .vrm-ov-sources p { margin: 0 0 6px; line-height: 1.4; }
 .vrm-ov-sources ul { margin: 0; padding: 0 0 0 16px; line-height: 1.6; }
 .vrm-ov-sources a { color: var(--sb-lien, #16181D); }
+/* (9 déc., lot ebay-chiffres) Titre posé par l'écran (eBay → Chiffres) : gardé pour le lecteur d'écran seulement. */
+.vrm-ov-titre.vrm-ov-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
