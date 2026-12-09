@@ -19237,8 +19237,21 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // Ses pages poussées (Mes comptes, Connexions de l'extension, Organisation, Annonces masquées) aussi : leur titre dans la barre, le rond
   // ramène aux Paramètres.
   const reglagesV3 = !ordi && (tab === 'settings' || sousReglages);
+  // ⚠️⚠️ (9 déc., maquettes v4 19–22 et 46 VALIDÉES) Messages, E-mails et Retours au téléphone : le rond de retour à gauche, LEURS
+  // ronds à droite (Messages : Chercher · « ⋯ » ; E-mails : « ⋯ » ; Retours : aucun), le grand titre SOUS la barre. Le rond de retour
+  // envoie `vrm:v4-retour` (annulable : un écran qui a une vue poussée — Favoris dans Messages — la referme) ; sinon il ramène d'où
+  // l'on vient (Messages : Aujourd'hui ; Retours : Ventes ; E-mails : le Menu).
+  const sousV4 = !ordi && (tab === 'messages' || tab === 'emails' || tab === 'litiges') ? tab : '';
+  const retourV4 = () => {
+    let pris = false; try { const ev = new CustomEvent('vrm:v4-retour', { cancelable: true, detail: { tab } }); window.dispatchEvent(ev); pris = ev.defaultPrevented; } catch (_) {}
+    if (pris) return;
+    if (tab === 'emails') { retourMenu(); return; }
+    revenirSurOnglet(); if (setTab) setTab(tab === 'litiges' ? 'ventes' : 'journee');
+  };
   const fermerReglages = pageR ? () => { try { window.history.back(); } catch (_) {} } : sousReglages ? () => { if (setTab) setTab('settings'); } : retourMenu;
-  const gaucheV3 = reglagesV3 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: libRetour })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={fermerReglages}
+  const gaucheV3 = sousV4 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: tab === 'emails' ? tr('menu.titre') : tab === 'litiges' ? tr('nav.ventes') : tr('nav.journee.court') })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={retourV4}
+    attrs={{ 'data-v3-retour': '', 'data-v4-retour': tab, 'data-n-retour-menu': tab === 'emails' ? '' : undefined }}/>
+    : reglagesV3 ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: libRetour })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={fermerReglages}
     attrs={{ 'data-v3-retour': '', 'data-n-retour-menu': pageR || sousReglages ? undefined : '', 'data-n-retour-reglages': pageR || sousReglages ? '' : undefined }}/> : null;
   const gauche = depuisMenu ? (
     <button type="button" className="n-barre-retour" data-n-retour-menu={sousReglages || pageR ? undefined : ''} data-n-retour-reglages={sousReglages || pageR ? '' : undefined} onClick={pageR ? () => { try { window.history.back(); } catch (_) {} } : sousReglages ? () => { if (setTab) setTab('settings'); } : retourMenu} aria-label={tr('natif.retourVers', { ecran: libRetour })}>
@@ -19258,7 +19271,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // La loupe n'y est plus (la v3 n'en a pas ; Annonces, Ventes et Achats ont leur recherche dans l'écran).
   // (8 déc., « aucun ancien design » — Julien : « Je ne dois avoir aucun ancien design dans l'application ») Messages porte aussi la
   // tête v3 (son grand titre DANS la barre, plus une ligne de titre sous elle) ; sa bulle n'y est pas (on y est déjà).
-  const v3 = !ordi && (!depuisMenu || reglagesV3) && tab !== 'menu';
+  const v3 = !ordi && (!depuisMenu || reglagesV3 || !!sousV4) && tab !== 'menu';
   // (8 déc., Achats v3 — Julien : « vas-y applique ça ») Sur Achats (la vitrine), la tête porte SES trois ronds : Calculette, Relier,
   // « ⋯ » (la feuille d'Achats : Ajouter, Retrouver un colis — le scanner —, Arrivée, Points relais, le compte, l'aide). Messages et
   // le Menu restent sur chaque autre onglet. Les mêmes gestes que leurs boutons d'hier.
@@ -19279,14 +19292,23 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       if (pris) return; revenirSurOnglet(); if (setTab) setTab('menu'); }}
     attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu' }} pastille={etat && etat.ton === 'ambre' ? <span className="n-coin-point" aria-hidden="true"/> : null}/>;
   const rondScanner = <Natif.BoutonIcone libelle={tr('scan.u.bouton')} icone={<Natif.IconeV3 nom="scan" taille={18}/>} onClick={() => ouvrirRetrouver('tete')} attrs={{ 'data-n-tete-scanner': '', 'data-scan-universel': 'tete', 'data-v4-rond': 'scanner' }}/>;
-  const actionsV4 = !ongletV4 ? null : (<>
+  // (9 déc., v4) les ronds de Messages et d'E-mails : le « ⋯ » envoie `vrm:v4-plus` (l'écran ouvre SA feuille), la loupe de Messages
+  // `vrm:v4-chercher` (l'écran ouvre SA recherche). Retours n'a aucun rond (maquette 46).
+  const plusV4 = (ecran) => <Natif.BoutonIcone libelle={tr('v4.menu')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={() => {
+      let pris = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: ecran } }); window.dispatchEvent(ev); pris = ev.defaultPrevented; } catch (_) {}
+      if (pris) return; revenirSurOnglet(); if (setTab) setTab('menu'); }} attrs={{ 'data-v4-rond': 'plus', 'data-v4-plus': ecran }}/>;
+  const actionsSousV4 = !sousV4 ? null : sousV4 === 'litiges' ? <span aria-hidden="true"/> : (<>
+    {sousV4 === 'messages' ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-v4-chercher': tab }}/> : null}
+    {plusV4(sousV4)}
+  </>);
+  const actionsV4 = actionsSousV4 || (!ongletV4 ? null : (<>
     {ongletV4 === 'journee' ? rondScanner : null}
     {ongletV4 === 'journee' ? <Natif.ActionsCoque ecran sansCompte messages={{ n: nMsg || (nAlertesV4 > 0 ? true : undefined), libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : nAlertesV4 > 0 ? tr('v4.aRegler', { n: nAlertesV4 }) : '', icone: <Natif.IconeV3 nom="message" taille={18}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}/> : null}
     {/* (9 déc., v4) la loupe est TOUJOURS là (maquette 06) : sur la liste des colis, elle ouvre la recherche de la liste (`vrm:vn-chercher`) */}
     {ongletV4 === 'ventes' ? (sansRecherche ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new Event('vrm:vn-chercher')); } catch (_) {} }} attrs={{ 'data-n-tete-loupe': '', 'data-v4-rond': 'chercher', 'data-vn-v4-chercher': '' }}/> : <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', 'data-v4-rond': 'chercher', ...(gestesLoupe || {}) }}/>) : null}
     {ongletV4 === 'achats' ? rondScanner : null}
     {ongletV4 !== 'journee' ? rondMenu : null}
-  </>);
+  </>));
   const actions = ordi ? null : actionsV4 || (<>
     {/* (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La loupe est la PREMIÈRE de l'île et sa place est toujours
         tenue (cachée quand l'écran a sa propre recherche) : elle naissait au milieu de l'île après l'écran et poussait le scanner et
@@ -19305,7 +19327,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (23 nov., audit démo) À l'ordinateur, Aujourd'hui pose SON titre (date et ronds, src/natif/ecrans/Aujourdhui.jsx ;
   // `sj-titre` pour un compte neuf) : la coque n'en ajoute pas un second (banc titre-unique).
   return (
-    v3 ? <Natif.TetePage v3 titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre)} gauche={gaucheV3} titreDessous={reglagesV3} actions={actions} attrs={{ 'data-tete-native': 'v3' }}/>
+    v3 ? <Natif.TetePage v3 titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : sousV4 === 'litiges' ? tr('v4.retours.titre') : titre)} gauche={gaucheV3} titreDessous={reglagesV3 || !!sousV4} actions={actions} attrs={{ 'data-tete-native': 'v3', 'data-v4-sous': sousV4 || undefined }}/>
     : <Natif.TetePage titre={!natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? '' : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={gauche} actions={actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
   );
 }
