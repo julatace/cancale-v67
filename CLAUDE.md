@@ -479,6 +479,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **9 déc. · Atelier : publier sur N sites d'un bouton (ext. 5.589.0)** : « Où vendre » (comptes, prix gardé, N°), Vinted par la file → dépôt existant, Leboncoin/Vestiaire par la file, eBay par l'API ; « En ligne » seulement VU. `2026-12-09-atelier-publier.md`. Geste : installer 5.589.0.
+- **9 déc. · Assistant litige et retour** : date limite lue, estimée (dite) ou « — » avec sa raison ; étapes jusqu’au retour en stock sous SON N° ; preuves rassemblées par identité. `2026-12-09-litige-assistant.md`. Geste : aucun.
 - **9 déc. · Design v4 appliqué** (« Parfait applique à toute l'app ») : sombre #0B0B0D, un bouton blanc de 54, gouttière 22 ; pièces `src/natif/v4.jsx` (graphiques à toucher, glisser pour agir, `titreTaille`, `CompteV4`), « +18 % vs nov. au 9 » (`src/comparaisonMemePoint.js`), base de démo `DEMO=1` · `2026-12-09-design-v4.md` · geste : aucun (PR pas fusionnée, feu vert du coordinateur).
 - **9 déc. · eBay › Réglages de vente** : retours en un toucher (N annonces dit et confirmé), exigences acheteurs d'eBay (pas su ⇒ rien), enchère au plancher (départ ET réserve, fin à son heure) ; envoi international d'eBay absent pour eBay.fr. `2026-12-09-ebay-reglages-vente.md`. Geste : aucun.
 - **9 déc. · « Photo du colis » : 1 ou 2 photos datées rangées avec CETTE vente (par identité), facultatif** (balayage de la ligne + fiche près d'« Imprimer » ; privé, `app_data` RLS ; `photosPreuveDe` pour les litiges). `2026-12-09-photo-preuve.md`. Geste : aucun.
@@ -487,7 +488,6 @@ sans la fonction.
 - **9 déc. · Atelier de mise en vente (le « + »)** : appareil natif (aucun voyant), bande « comme Vinted », marquage n sur N, « Enregistrer dans la galerie », vrac trié en paquets (rien avant Valider), IA de Chrome sur ordinateur seulement, « Annonce reconnue ». `2026-12-09-atelier.md`. Geste : aucun.
 - **9 déc. · Ext. 5.586.0 : photo de profil des comptes Leboncoin et Vestiaire captée au passage** (`avatarsites` : pages déjà lues, compte de l'onglet, ligne `profils_sites`, jamais écrasée par du vide ; eBay : aucune photo lisible sans requête ⇒ initiale) · `historique-vinted-extension.md` · geste : installer 5.586.0.
 - **9 déc. · Résumé du soir : 20 h (Paris), « Demain : 3 colis, 2 retraits »** (une notification, seulement s'il y a du neuf ; tout compté ; « pas su » ⇒ rien ; Paramètres → Notifications · Éteint). `2026-12-09-resume-soir-20h.md`. Geste : aucun.
-- **9 déc. · Colissimo déposé encore « à déposer » : n° relu dans l’e-mail de SON bordereau, ext. 5.584.0** (règle unique `suiviBordereauDuTexte`, ID13 compris ; passe du matin même transporteur rangé ; 1 vente sort) · `historique-colis-retraits.md` (9 déc.) · geste : installer 5.584.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
