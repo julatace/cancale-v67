@@ -614,7 +614,9 @@ import { suiviRetourVente, suiviRetourAutreSite, numerosPartages, retoursEnRoute
 const ReponsesRapidesAppParesseuses = lazySur(() => import('../ReponsesRapidesApp.jsx'));
 const ReponsesRapidesAppP = (props) => <Suspense fallback={null}><ReponsesRapidesAppParesseuses {...props}/></Suspense>;
 import { manquesDepot } from '../depot/regles.js';   // (22 nov., intégration finale)
-import { RETIRER_CLE, listeRetirerPartout } from '../retirerPartout.js';   // (22 nov., intégration finale)
+import { RETIRER_CLE, listeRetirerPartout } from '../retirerPartout.js';
+import { CarteRetraits, nCarteRetraits, remettreEbayAnnulees } from '../retrait/FeuilleRetrait.jsx';   // (9 déc.) « Retirée partout »
+import { NUM_RETRAIT_LIEN } from '../retrait/titre.js';   // (22 nov., intégration finale)
 import { bleamDe } from '../reglagesAutoLigne.js';   // (22 nov., intégration finale)
 import { BoutonTraduire, TraductionAbsente, NoteAcheteurApp, NoteAcheteurAvis } from '../TraduireLocal.jsx';   // (22 nov., intégration finale)
 import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.js';   // (22 nov., intégration finale)
@@ -23111,6 +23113,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         compteNom: ad.accountName || nomL(compte),
         titre: ad.subject || ad.title,
         photo: ad.images?.[0],
+        prix: ad.price,   // (9 déc.) le guide « Retirée partout » montre le prix de CETTE annonce (lu, jamais deviné)
         capture: ad.seenAt,
         active: !annonceLbcEnVente(ad, venduesL)
           ? false
@@ -23152,6 +23155,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         compteNom: a._compteNom || a._compte || "eBay",
         titre: a.title,
         photo: a.photo,
+        prix: a.price,
         capture:
           Number(
             ea.lignes?.find((l) => l.compte.ref === (a._compte || "principal"))
@@ -23207,6 +23211,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           compteNom: accNameOf(it._acc || {}),
           titre: it.title,
           photo: it.photo,
+          prix: it.price,
+          taille: it.size_title || it.size || '',
           capture: listings.lues?.[String(it._acc?.vinted_user_id)],
           active: !ventesVintedProuvees.has(String(it.id)),
           lien: /^\d+$/.test(String(it.id))
@@ -23214,12 +23220,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             : null,
           onglet: "cat_annonces",
         });
+    // (9 déc.) Le prix de la vente (lu sur SA commande, en euros ; sinon rien) : « Vendue sur Vinted · 58 € » du guide.
+    const montantVinted = new Map();
+    for (const o of sales.items || []) if (txnItem[String(o.transaction_id)]) { const m = montantCommandeLu(o); if (m != null && m > 0) montantVinted.set(String(txnItem[String(o.transaction_id)]), m); }
     for (const id of ventesVintedProuvees)
       ventes.push({
         id: String(id),
         numero: numeros[id]?.numero,
         plateforme: "Vinted",
         engagee: true,
+        ...(montantVinted.has(String(id)) ? { montant: montantVinted.get(String(id)) } : {}),
       });
     for (const o of sales.items || [])
       if (
@@ -23287,13 +23297,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const t = setTimeout(async () => {
       let l;
       let rp;
-      try { const data = await chargerRetraitsMulti(); l = listeMasquerAilleurs(data, articlesVendusAilleurs(data)); rp = listeRetirerPartout(data); }
+      let dataRp = null;
+      try { const data = await chargerRetraitsMulti(); dataRp = data; l = listeMasquerAilleurs(data, articlesVendusAilleurs(data)); rp = listeRetirerPartout(data); }
       catch (_) { l = listeMasquerAilleurs(null, null); rp = listeRetirerPartout(null); }
       // (22 nov., « beaucoup plus fluide ») Republiées à chaque passage avec une heure neuve (`at`), ces deux listes rendaient les
       // écrans gardés périmés à CHAQUE changement d'onglet (banc fluidite-generale : `vinted_masquer_ailleurs`,
       // `vrm_retirer_partout` avant chaque toucher ⇒ Ventes, Achats, Ma journée remontés, 1 à 4 s). Le même contenu n'est
       // réécrit qu'une fois l'heure (l'extension les juge fraîches 48 h : MASQ_AGE_MAX_MS, RP_AGE_MAX_MS) ; un contenu changé part tout de suite.
-      if (vivant) { publierSiNeuf(MASQUER_CLE, l); publierSiNeuf(RETIRER_CLE, rp); }   // (21 nov., ext. 5.426) les AUTRES sites aussi : Leboncoin, Vestiaire, eBay (src/retirerPartout.js)
+      if (vivant) { publierSiNeuf(MASQUER_CLE, l); publierSiNeuf(RETIRER_CLE, rp); }
+      // (9 déc.) Vente annulée ⇒ l'annonce eBay mise en PAUSE par VRM revient à sa quantité (liste complète, annonce VUE, plus vendue).
+      if (vivant && dataRp) remettreEbayAnnulees(dataRp, rp).catch(() => {});   // (21 nov., ext. 5.426) les AUTRES sites aussi : Leboncoin, Vestiaire, eBay (src/retirerPartout.js)
     }, 6000);
     return () => { vivant = false; clearTimeout(t); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -25209,8 +25222,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const nListe = resteAF.length + (trancherVu ? 1 : 0);
               // (15 nov., retrait-ailleurs) « À retirer ailleurs » EN TÊTE, au-dessus des autres alertes d'argent.
               const raTete = articlesTeteRA().length > 0;
-              const alertesHaut = alertesAF.length || raTete ? (
+              // (9 déc.) « Retirée partout » : une carte par vente prouvée encore en ligne ailleurs, en tout premier (src/retrait/).
+              const rpTete = nCarteRetraits() > 0 || !!NUM_RETRAIT_LIEN;
+              const alertesHaut = alertesAF.length || raTete || rpTete ? (
                 <section className="sj-alertes" ref={retenirAlertesHaut} aria-label={tr('sj.alertes')} data-sj-alertes={alertesAF.length}>
+                  {rpTete ? <CarteRetraits/> : null}
                   {raTete ? blocRetirerAilleurs(true) : null}
                   {alertesAF.length ? <div className="vrm-day-task-list" data-alertes-argent="">{alertesAF}</div> : null}
                 </section>

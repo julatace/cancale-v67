@@ -30272,7 +30272,8 @@ const aVenirCoque = (x) => argentAVenir({ ...x, etatTx: TXN_ETATS_LU === false ?
 // prouvée vendue sur Vinted qui y figure ⇒ `aAnnulerEbay` : « programmée sur
 // eBay — à annuler », avant qu'eBay ne la mette en ligne tout seul.
 // ── RETRAIT AUTOMATIQUE D'eBAY (proposition 8, 6 octobre) ───────────────────
-// Allumé par LUI (`vrm_ebay_retrait_auto`), jamais par défaut. Quand l'app
+// (9 déc., décision de Julien) ALLUMÉ PAR DÉFAUT (`vrm_ebay_retrait_auto` absent = allumé, SON « false » l'éteint) ;
+// en PAUSE (quantité 0) si l'option « en rupture de stock » d'eBay est lue, sinon terminée (api/_lib/ebay-pause.js). Quand l'app
 // s'ouvre et que la règle commune (`doublesVenteEbay`) trouve une paire PROUVÉE
 // vendue sur Vinted encore en vente sur eBay (SKU `VRM-{n°}`), on la retire —
 // une à la fois, 5 au plus par passage, et chaque annonce n'est tentée qu'une
@@ -30427,7 +30428,12 @@ const retirerEbayAuto = async (liste, continuer) => {
           body: JSON.stringify({ action: 'retirer', itemId: id, confirme: true, auto: true, sku: skuEbayDe(d.numero) || a.sku, titre: a.title || '', venduLe: d.venduLe || '', ou: d.ou || 'Vinted', ...corpsCompteEbay(a._compte) }) });
         const code = r && Number.isFinite(r.status) ? r.status : 0;
         const j = await r.json().catch(() => null);
-        if (j && j.ok) {
+        if (j && j.ok && j.deja) {
+          /* (9 déc.) déjà en pause par VRM : rien de neuf, pas de place prise, rien à dire */
+        } else if (j && j.ok && j.mode === 'pause') {
+          n += 1;
+          toast(tr('rpg.toast.ebayPause', { n: String(d.numero || ''), site: d.ou || 'Vinted' }), 'ok');
+        } else if (j && j.ok) {
           n += 1;
           // Le journal est ce qui lui permet de RELIRE ce qui est parti en son
           // nom : s'il n'a pas pu être écrit, on le dit.
@@ -30473,7 +30479,7 @@ function listeRA(numero = null) {
   const plan = fusionPlan(RA.plan, RA.gardes);
   return listeARetirer(plan, {
     resultats: avecRelecture(RA.resultats, v), enCours: RA.enCours, attente: RA.attente, marques: marquesRA(), completes: v.completes || [],
-    ebayAuto: load('vrm_ebay_retrait_auto', false) === true, ebayTentes: __retraitEbayAutoTentes,
+    ebayAuto: load('vrm_ebay_retrait_auto', true) !== false, ebayTentes: __retraitEbayAutoTentes,
   }, numero);
 }
 const sitesRA = () => { const out = {}; for (const a of fusionPlan(RA.plan, RA.gardes).articles || []) for (const s of a.sites || []) out[s.cle] = { a, s }; return out; };
@@ -35255,7 +35261,7 @@ function AppCoeur() {
           const vcCap=(dvE.aRetirerEbayAilleurs||[]).some(d=>d&&d.ou==='Vestiaire')?await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_ventes&select=cap:data->>capturedAt`,{headers:sbAuth()}).then(r=>r.ok?r.json():null,()=>null):null;
           return passageRetraitEbayAuto({
             nuageAuDepart,
-            continuer:()=>!cancelled && load('vrm_ebay_retrait_auto',false)===true,
+            continuer:()=>!cancelled && load('vrm_ebay_retrait_auto',true)!==false,   /* (9 déc., décision de Julien) allumé par défaut, SON « false » l'éteint */
             annonces:annE||[], commandes:ords||[], enLigne:enLigneE,
             toutesLues:!!(lusE && lusE.toutesLues), vendusVinted:vendusE,
             lireNumeros:()=>load('vinted_annonce_numeros',{})||{},

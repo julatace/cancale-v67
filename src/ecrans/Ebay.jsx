@@ -4118,13 +4118,13 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
   // Retrait automatique (proposition 8) : l'interrupteur, et ce qui a été retiré
   // en son nom (`ebay_retraits_auto`, écrit par la route). Trois états pour le
   // journal : `undefined` en cours · `null` pas su · tableau.
-  const [retraitAuto, setRetraitAuto] = useStateCle('vrm_ebay_retrait_auto', () => load('vrm_ebay_retrait_auto', false) === true);
+  const [retraitAuto, setRetraitAuto] = useStateCle('vrm_ebay_retrait_auto', () => load('vrm_ebay_retrait_auto', true) !== false);
   // (revue du 11 octobre) À l'arrivée du nuage, le réglage EST celui du nuage :
   // `v || …` ne pouvait jamais repasser à faux — éteint sur un autre appareil,
   // l'écran disait ALLUMÉ (« VRM retire tout seul ») pendant que le retrait
   // automatique, qui lit `load(…)`, ne faisait rien. Aucune saisie n'est à
   // protéger ici : le bouton est désactivé tant que le nuage n'est pas lu.
-  React.useEffect(() => onCloudReady(() => setRetraitAuto(load('vrm_ebay_retrait_auto', false) === true)), []);
+  React.useEffect(() => onCloudReady(() => setRetraitAuto(load('vrm_ebay_retrait_auto', true) !== false)), []);
   const [journalAuto, setJournalAuto] = React.useState(undefined);
   const [echecsRetrait, setEchecsRetrait] = React.useState(undefined);   // (30 nov.) undefined · null (pas su) · [] · [échecs]
   // Le réglage est SYNCHRONISÉ : tant que le nuage n'est pas arrivé, on ne sait
@@ -4145,7 +4145,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
     if (retraitAuto) { setRetraitAuto(false); save('vrm_ebay_retrait_auto', false); return; }
     const ok = await askConfirm({
       title: 'Retirer d\'eBay, sans te demander, un article vendu sur Vinted ?',
-      desc: `Seulement quand tout est sûr : ${CONDITIONS_RETRAIT_AUTO}. Sinon, rien ne part : elle reste dans « à retirer », avec le bouton, et VRM te dit pourquoi. Ça se fait quand VRM est ouvert, et aussi VRM fermé dès que l'e-mail de la vente arrive (Vinted ou Vestiaire). Une annonce eBay terminée ne revient pas : il faudrait la republier.`,
+      desc: `Seulement quand tout est sûr : ${CONDITIONS_RETRAIT_AUTO}. Sinon, rien ne part : elle reste dans « à retirer », avec le bouton, et VRM te dit pourquoi. Ça se fait quand VRM est ouvert, et aussi VRM fermé dès que l'e-mail de la vente arrive (Vinted ou Vestiaire). Si l'option « en rupture de stock » est activée chez eBay, l'annonce est mise en PAUSE (quantité 0) et revient seule si la vente est annulée ; sinon elle est terminée (une annonce terminée ne revient pas : il faudrait la republier).`,
       ok: 'Allumer', cancel: 'Annuler',
     });
     if (!ok) return;
