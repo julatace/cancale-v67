@@ -22,7 +22,7 @@ import { ventesAMontrer, marquerMontrees, animationDejaVue, CLE_VENTES_MONTREES 
 import { AUTH, Icon, imprimerBordereauVc, isCloudReady, load, onCloudReady, save, urlPhotoVc, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
 import '../natif/v4.css';
 
-const NOM_SITE = { vestiaire: 'Vestiaire Collective' };
+const NOM_SITE_VA = { vestiaire: 'Vestiaire Collective' };
 const DUREE_COMPTE = 800;
 
 // Une feuille ou une confirmation est déjà ouverte : on attend (jamais par-dessus un geste en cours).
@@ -52,7 +52,7 @@ export function FeuilleVenteArrivee({ entree, autres = 0, animer = false, onFerm
   const limite = v.aExpedier && Number.isFinite(limiteT) ? tr('va.limite', { date: dateLoc(limiteT, { day: 'numeric', month: 'long' }) }) : '';
   const num = v.num ? tr('va.num', { n: v.num }) : tr('va.sansNum');
   const titre = String(v.titre || v.title || '').trim() || tr('va.titre');
-  const site = NOM_SITE[entree && entree.site] || '';
+  const site = NOM_SITE_VA[entree && entree.site] || '';
   const imprimerClic = async () => {
     if (etat === 'lecture' || !bord) return;
     setEtat('lecture');
@@ -70,7 +70,7 @@ export function FeuilleVenteArrivee({ entree, autres = 0, animer = false, onFerm
       <div className={cx('n-va-scene', animer && 'is-anim')} aria-live="polite">
         {animer ? <><div className="n-va-fantome" aria-hidden="true"><i/><b/></div><div className="n-va-fantome n-va-fantome-2" aria-hidden="true"><i/><b/></div></> : null}
         <div className="n-va-rangee" data-va-rangee="">
-          <span className="n-va-photo" data-va-photo={photo ? 'photo' : 'vide'}>{photo ? <img src={photo} alt="" decoding="async"/> : <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z"/></svg>}</span>
+          <span className="n-va-photo" data-va-photo={photo ? 'photo' : 'vide'}>{photo ? <img src={photo} alt="" decoding="async" referrerPolicy="no-referrer"/> : <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z"/></svg>}</span>
           <span className="n-va-texte">
             <span className="n-va-site">{site ? `${tr('va.capte')} · ${site}` : tr('va.capte')}</span>
             <span className="n-va-titre">{titre}</span>
