@@ -226,7 +226,7 @@ export const SOUS_PAGES_V4 = {
   prudence: { cat: 'extension', ic: 'shield', titre: 'v4.pm.l.prudence', groupes: [{ items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] }] },
   'quand-filmes': { cat: 'apparence', ic: 'stream', titre: 'v4.pm.l.quand-filmes', groupes: [{ items: ['presentation', 'stream-on', 'stream'] }] },
   raccourcis: { cat: 'apparence', ic: 'spark', titre: 'v4.pm.l.raccourcis', groupes: [{ items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] }] },
-  'aide-revoir': { cat: 'aide', ic: 'help', titre: 'v4.pm.l.aide-revoir', groupes: [{ items: ['configuration', 'bien-demarrer', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] }] },
+  'aide-revoir': { cat: 'aide', ic: 'revoir', titre: 'v4.pm.l.aide-revoir', groupes: [{ items: ['configuration', 'bien-demarrer', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] }] },
   'aide-admin': { cat: 'aide', ic: 'key', titre: 'v4.pm.l.aide-admin', groupes: [{ items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] }] },
 };
 // Sous un panneau, ses rangées sœurs (maquette 45 : « Tout va bien ? » puis les quatre vérifications).

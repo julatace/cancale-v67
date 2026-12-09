@@ -145,7 +145,7 @@ export default function SecuriteComptes({ comptes = [] }) {
     return (
       <div key={c.cle} className="vrm-ios-rangee vrm-secu-rangee" data-secu-compte={c.cle} data-secu-niveau={ph ? ph.niveau : (etat === null ? 'pas-su' : 'lecture')} data-secu-ouvert={ici ? '1' : '0'}>
         <button type="button" className="vrm-ios-rangee-zone" aria-expanded={ici} onClick={() => setOuvert(ici ? '' : c.cle)}>
-          <span className="vrm-ios-icone vrm-secu-initiale" aria-hidden="true"><AvatarCompte compte={{ uid: c.plateforme === 'vinted' ? c.compte : null, login: c.nom, site: c.plateforme }} taille={28}/></span>
+          <span className="vrm-ios-icone vrm-secu-initiale" aria-hidden="true"><AvatarCompte compte={{ uid: c.compte, login: c.nom, site: c.plateforme }} taille={28}/></span>
           <span className="vrm-ios-texte">
             <span className="vrm-ios-titre">{c.nom}</span>
             <span className="vrm-ios-detail" data-secu-phrase="" data-ton={ph && ph.niveau === 'robot' ? 'geste' : undefined}>{texte}</span>
