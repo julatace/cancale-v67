@@ -2445,7 +2445,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (4 déc., A4) Les automatismes de l'extension (Vinted, Leboncoin, Vestiaire) : UNE rangée de la catégorie « Automatismes et
       // offres », qui ouvre le panneau de l'extension (décision du 20 nov.) — avant, une rangée à part sous la liste.
       { id:'automatisations-ext', type:'nav', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:tr('auto.ext.desc'), val:tr('actionsExt.autoActives', { n: automatisationsActives(load) }), onClick:()=>ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), data:{ 'data-auto-ouvrir':'', 'data-vrm-panneau':'automatisations', 'data-auto-actives': String(automatisationsActives(load)) } },
-      ebayCompte && { id:'ebay-automatismes', type:'nav', ic:'eclair', lib:tr('eauto.titre'), desc:tr('eauto.reglages.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} }, data:{ 'data-reglage-ebay-automatismes':'' } },
+      ebayCompte && { id:'ebay-automatismes', type:'nav', ic:'eclair', lib:tr('eauto.titre'), desc:tr('eauto.reglages.desc'), val: ((a) => (a === true ? tr('v4.pm.v.actifs') : a === false ? tr('v4.pm.v.eteints') : null))(load('vrm_ebay_auto_actif', null)), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} }, data:{ 'data-reglage-ebay-automatismes':'' } },
       ebayCompte && { id:'ebay-recherches', type:'nav', ic:'jumelles', lib:tr('ebay.recherches.titre'), desc:'', onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-recherches')); } catch (_) {} }, data:{ 'data-reglage-ebay-recherches':'' } },
     ]},
     { id:'emails-reglages', titre:tr('reglages.groupe.emails-reglages'), items:[

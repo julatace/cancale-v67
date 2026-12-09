@@ -63,4 +63,6 @@ export default {
   "v4.comptes.achats": "Achats seulement",
   "v4.comptes.ouvrir": "Ouvrir",
   "v4.pm.parHeure": "{n} / h",
+  "v4.pm.v.eteints": "Éteints",
+  "v4.pm.v.actifs": "Actifs",
 };

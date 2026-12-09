@@ -63,4 +63,6 @@ export default {
   "v4.comptes.achats": "Solo compras",
   "v4.comptes.ouvrir": "Abrir",
   "v4.pm.parHeure": "{n} / h",
+  "v4.pm.v.eteints": "Apagados",
+  "v4.pm.v.actifs": "Activos",
 };

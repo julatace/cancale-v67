@@ -63,4 +63,6 @@ export default {
   "v4.comptes.achats": "Solo acquisti",
   "v4.comptes.ouvrir": "Apri",
   "v4.pm.parHeure": "{n} / h",
+  "v4.pm.v.eteints": "Spenti",
+  "v4.pm.v.actifs": "Attivi",
 };
