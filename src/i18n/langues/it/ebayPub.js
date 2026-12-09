@@ -19,7 +19,7 @@ export default {
   "epub.autredevise": "{n} operazioni in un’altra valuta, escluse",
   "epub.parannonce": "Per annuncio",
   "epub.aucune": "Nessun annuncio sponsorizzato",
-  "epub.l.ventes": "{n} vendite",
+  "epub.l.ventes": "vendite da pubblicità: {n}",
   "epub.l.aucune": "nessuna vendita dalla pubblicità",
   "epub.l.pub": "pubblicità {m}",
   "epub.l.taux": "tasso {t} %",

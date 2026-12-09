@@ -19,7 +19,7 @@ export default {
   "epub.autredevise": "{n} transactions in another currency, left out",
   "epub.parannonce": "By listing",
   "epub.aucune": "No sponsored listing",
-  "epub.l.ventes": "{n} sales",
+  "epub.l.ventes": "sales from ads: {n}",
   "epub.l.aucune": "no sale from ads",
   "epub.l.pub": "ads {m}",
   "epub.l.taux": "rate {t} %",

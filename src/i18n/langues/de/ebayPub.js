@@ -19,7 +19,7 @@ export default {
   "epub.autredevise": "{n} Buchungen in anderer Währung, ausgelassen",
   "epub.parannonce": "Pro Angebot",
   "epub.aucune": "Kein beworbenes Angebot",
-  "epub.l.ventes": "{n} Verkäufe",
+  "epub.l.ventes": "Verkäufe durch Werbung: {n}",
   "epub.l.aucune": "kein Verkauf durch Werbung",
   "epub.l.pub": "Werbung {m}",
   "epub.l.taux": "Satz {t} %",

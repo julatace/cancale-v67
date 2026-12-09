@@ -19,7 +19,7 @@ export default {
   "epub.autredevise": "{n} opérations dans une autre devise, écartées",
   "epub.parannonce": "Par annonce",
   "epub.aucune": "Aucune annonce sponsorisée",
-  "epub.l.ventes": "{n} ventes",
+  "epub.l.ventes": "ventes par la pub : {n}",
   "epub.l.aucune": "aucune vente par la pub",
   "epub.l.pub": "pub {m}",
   "epub.l.taux": "taux {t} %",

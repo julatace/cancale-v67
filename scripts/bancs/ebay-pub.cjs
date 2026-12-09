@@ -137,7 +137,9 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-p
         await pg.click('[data-pub-arreter="C1"]');
         await pg.waitForTimeout(500);
         await pg.getByRole('button', { name: 'Arrêter la campagne' }).last().click();
-        await pg.waitForSelector('[data-pub-message]', { timeout: 15000 });
+        await pg.waitForSelector('[data-pub-message]', { timeout: 15000 }).catch(() => null);
+        await pg.screenshot({ path: path.join(CAPT, nom + '-apres-arret.png') });
+        dit(!!(await pg.$('[data-pub-message]')), nom + ' : le résultat de l\'arrêt est dit (relu chez eBay)', await pg.evaluate(() => document.body.innerText.slice(-300)));
         const ar = envois.filter((x) => x.action === 'pubarreter');
         dit(ar.length === 1 && ar[0].campaignId === 'C1' && ar[0].confirme === true, nom + ' : confirmé ⇒ UNE requête pubarreter { C1, confirme:true }', JSON.stringify(ar));
         dit(envois.filter((x) => x.action === 'pubrapport').length >= 2, nom + ' : le rapport est RELU après l\'arrêt');
