@@ -60,7 +60,9 @@ async function cdpDe(pg) { const c = await pg.context().newCDPSession(pg); await
 
 // Sondes posées AVANT tout script : l'échantillonneur par image (squelette, vide), l'allumage d'onglet, les tâches longues.
 const SONDES = () => {
-  window.__fl = { longues: [], allume: [] };
+  window.__fl = { longues: [], allume: [], saves: [] };
+  // Chaque écriture qui rend les écrans gardés périmés (même règle que src/ecransGardes.jsx : ni `inchange`, ni distante neutre), datée.
+  addEventListener('vrm:save', (e) => { const d = e && e.detail; if (d && d.inchange === true) return; let n = null; try { const v = localStorage.getItem(String(d && d.k)); n = v == null ? null : v.length; } catch (_) {} window.__fl.saves.push({ k: String(d && d.k || '?') + (d && d.distant ? '(distant)' : '') + (n == null ? '' : ':' + n), t: performance.now() }); if (window.__fl.saves.length > 600) window.__fl.saves.shift(); });
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__fl.longues.push({ t: e.startTime, d: e.duration }); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
   let tDown = 0;
   addEventListener('pointerdown', () => { tDown = performance.now(); }, true);
@@ -97,6 +99,11 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
     {
       const { ctx, pg, erreurs } = await P.ouvrir(nav, { W: 390, b, url: '/?tab=journee', sombre: true, ls: { vrm_apparence: '"sombre"' } });
       await pg.addInitScript(SONDES);
+      // Toutes les FORMES de lecture de notre base vues depuis l'ouverture (chemin + select, sans Range ni dates) : tirer pour
+      // actualiser ne doit relancer que des lectures que l'app fait déjà.
+      const forme = (u) => { try { const x = new URL(u); const q = [...x.searchParams.entries()].filter(([k]) => ['id', 'select', 'key'].includes(k)).map(([k, v]) => k + '=' + v.replace(/\d{4}-\d\d-\d\dT[^&,)]*/g, 'T')).sort().join('&'); return x.pathname + '?' + q; } catch (_) { return u; } };
+      const formesVues = new Set();
+      pg.on('request', (rq) => { const u = rq.url(); if (/\/rest\/v1\//.test(u) && rq.method() === 'GET') formesVues.add(forme(u)); });
       if (MUTATION === 'sans-argent') await pg.addInitScript(() => { window.__VRM_ECRANS_GARDABLES = ['journee', 'achats', 'ventes', 'annonces']; window.__VRM_MAX_GARDES = 4; });
       const cdp = await cdpDe(pg);
       const t0 = Date.now();
@@ -113,7 +120,7 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
       await calme(pg, 1500, 30000);
       // ── G. Les 5 onglets vus une fois, puis revisités ──
       if (CAS.has('G') || CAS.has('T')) {
-        for (const o of ONGLETS) { await toucher(pg, selOnglet(o), true).catch(() => {}); await pret(pg, o); await calme(pg, 1200, 20000);
+        for (const o of ONGLETS) { await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); const q = (window.__flQuitte = window.__flQuitte || {}); if (m) q[(m.getAttribute('data-ecran') || '').replace(/^paires$/, 'annonces')] = performance.now(); }); await toucher(pg, selOnglet(o), true).catch(() => {}); await pret(pg, o); await calme(pg, 1200, 20000);
           await pg.evaluate((o) => { const e = document.querySelector(`.vrm-main [data-attente-ecran="${o}"]`); if (e) e.__flMarque = o; }, o); }
       }
       if (CAS.has('G') || CAS.has('T')) {
@@ -121,13 +128,13 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
         for (let tour = 0; tour < 2; tour++) for (const o of ONGLETS) {
           await pg.evaluate(() => { window.__fl.allume = []; });
           const ech = pg.evaluate(() => window.__flEchantillon(1800));
-          const ta = await pg.evaluate(() => performance.now());
+          const ta = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); const q = (window.__flQuitte = window.__flQuitte || {}); if (m) q[(m.getAttribute('data-ecran') || '').replace(/^paires$/, 'annonces')] = performance.now(); return performance.now(); });
           await toucher(pg, selOnglet(o), true).catch(() => {});
           const tU = await pg.evaluate(([o, ta]) => new Promise((ok) => { const f = () => { const e = document.querySelector(`.vrm-main [data-attente-ecran="${o}"]`); const r = e && e.getBoundingClientRect(); if (e && r.height > 0 && /pret|plafond/.test(e.getAttribute('data-attente') || '')) return ok(Math.round(performance.now() - ta)); if (performance.now() - ta > 8000) return ok(null); requestAnimationFrame(f); }; f(); }), [o, ta]);
           const e = await ech;
           const meme = await pg.evaluate((o) => { const e = document.querySelector(`.vrm-main [data-attente-ecran="${o}"]`); return !!(e && e.__flMarque === o); }, o);
           const al = await pg.evaluate(() => window.__fl.allume.slice());
-          if (!meme) rapporte(`G ${o} remonté — clés qui ont périmé les écrans gardés : ${await pg.evaluate(() => (window.__vrmPerimes || []).slice(-8).join(', ') || '(aucune : nav ou âge)')}`);
+          if (!meme) rapporte(`G ${o} remonté — écrit depuis qu'on l'a quitté : ${await pg.evaluate((o) => { const t = (window.__flQuitte || {})[o] || 0; return [...new Set(window.__fl.saves.filter((x) => x.t >= t).map((x) => x.k))].slice(0, 24).join(', ') || '(rien : navigation ou âge)'; }, o)}`);
           (res[o] = res[o] || []).push({ tU, meme, sq: e.sq, vide: e.vide, allume: al[0] == null ? null : al[0] });
           await pg.evaluate((o) => { const e = document.querySelector(`.vrm-main [data-attente-ecran="${o}"]`); if (e) e.__flMarque = o; }, o);
           await calme(pg, 1000, 15000);
@@ -190,8 +197,9 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
         await toucher(pg, selOnglet('journee'), true).catch(() => {}); await pret(pg, 'journee'); await calme(pg, 1500, 20000);
         await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); if (m) m.scrollTop = 0; (document.scrollingElement || document.documentElement).scrollTop = 0; });
         const lectures = []; const autres = [];
-        const ecoute = (rq) => { const u = rq.url(); if (/\/rest\/v1\/app_data/.test(u)) lectures.push(decodeURIComponent(u)); else if (!/^https?:\/\/(localhost|127\.0\.0\.1)/.test(u) && !/^data:|^blob:/.test(u)) autres.push(u); };
+        const ecoute = (rq) => { const u = rq.url(); if (/\/rest\/v1\//.test(u)) lectures.push(u); else if (!/^https?:\/\/(localhost|127\.0\.0\.1)/.test(u) && !/^data:|^blob:/.test(u)) autres.push(u); };
         await attendre(2500);
+        const avantTirer = new Set(formesVues);
         pg.on('request', ecoute);
         const repere = await pg.evaluate(() => { const e = document.querySelector('.vrm-main [data-attente-ecran="journee"]'); return e ? Math.round(e.getBoundingClientRect().top) : null; });
         const doigt = async (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] });
@@ -210,7 +218,10 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
         sortie.tirer = { vu, tourne, finEtat, lectures: lectures.length, autres };
         dit(!!vu && vu.etat === 'pret' && vu.op > 0.9 && vu.pos === 'fixed', 'P le doigt tire en haut d’Aujourd’hui : le petit cercle paraît (position fixe), prêt au seuil', JSON.stringify(vu));
         dit(repere != null && pendant === repere, 'P …il ne pousse rien (le haut de l’écran ne bouge pas)', `${repere} → ${pendant}`);
-        dit(/^actualise/.test(tourne || '') && lectures.some((u) => /id=eq\.main/.test(u) && /select=rev/.test(u)), 'P relâché : il tourne et relance la lecture existante de `main` (version scalaire)', `état ${tourne} · ${lectures.length} lecture(s) de la base`);
+        const neuves = [...new Set(lectures.map(forme))].filter((f) => !avantTirer.has(f));
+        rapporte('P lectures relancées : ' + [...new Set(lectures.map(forme))].slice(0, 8).join(' | '));
+        dit(/^actualise/.test(tourne || '') && lectures.length > 0, 'P relâché : il tourne et relance des lectures de la base', `état ${tourne} · ${lectures.length} lecture(s)`);
+        dit(!neuves.length, 'P …seulement des lectures que l’app faisait déjà (aucune forme neuve)', neuves.slice(0, 3).join(' | '));
         dit(!autres.length, 'P aucune requête vers un autre hôte (aucun site, §3)', autres.slice(0, 3).join(' '));
         dit(finEtat === 'repos', 'P puis il s’efface', String(finEtat));
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); }
@@ -262,6 +273,9 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
         dit(avant > 300 && apres <= 1, `R ordinateur : l'entrée active de la barre latérale retouchée ⇒ remonte (${avant} → ${apres} px)`);
       }
       if (CAS.has('H')) {
+        // La cloche de l'ordinateur vit dans la barre du haut des écrans (Ventes et Aujourd'hui ont leur propre tête) : Annonces.
+        await pg.locator('[data-rail-natif] [data-nav-entree="annonces"]:visible').first().click({ timeout: 10000 }).catch(() => {});
+        await pret(pg, 'annonces', 60000); await calme(pg, 1000, 15000);
         await ctx.setOffline(true);
         await attendre(800);
         const cloche = await pg.evaluate(() => { const c = [...document.querySelectorAll('[data-tete-cloche], [data-centre-notifs-cloche]')].find((x) => x.getBoundingClientRect().width > 0); return c ? { point: !!c.querySelector('[data-coin-hors-ligne]'), libelle: c.getAttribute('aria-label') } : null; });
