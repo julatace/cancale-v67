@@ -79,7 +79,7 @@ const vignette = (u) => { let h = 0; for (const c of String(u)) h = (h * 31 + c.
 function sonde() {
   const S = { debut: null, suivis: [], shifts: [], images: 0, armer: null };
   window.__rnb = S;
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ t: e.startTime, v: e.value, src: (e.sources || []).slice(0, 3).map((s) => { const n = s.node; if (!n || n.nodeType !== 1) return n ? '#texte' : '?'; return n.localName + (typeof n.className === 'string' && n.className.trim() ? '.' + n.className.trim().split(/\s+/).slice(0, 2).join('.') : ''); }).join(' | ') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) S.shifts.push({ t: e.startTime, v: e.value, src: (e.sources || []).slice(0, 3).map((s) => { const n = s.node; if (!n || n.nodeType !== 1) return n ? '#texte' : '?'; const a = s.previousRect, b = s.currentRect; const txt = (n.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24); return n.localName + (typeof n.className === 'string' && n.className.trim() ? '.' + n.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (txt ? ` « ${txt} »` : '') + (a && b ? ` y${Math.round(a.y)}→${Math.round(b.y)} h${Math.round(a.height)}→${Math.round(b.height)}` : ''); }).join(' | ') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   const SEL = ['button', '[role="button"]', '[role="tab"]', '[role="switch"]', 'a[href]', 'input', 'select', 'textarea', 'nav', 'header', 'h1', 'h2', 'h3', 'li',
     '.n-onglets', '.n-onglet', '.n-barre', '.n-barre-titre', '.n-laterale', '.n-tuile', '.n-rangee', '.n-groupe-tete', '.n-pastille', '.n-puce', '.n-segmente', '.n-segmente-choix',
     '[class*="pilule"]', '[class*="tuile"]', '[class*="rangee"]', '[class*="chip"]', '[class*="pastille"]', '[data-fiche-ligne]', '[data-n-onglet]', '.sb-touche', '.sb-rond', '.sb-btn-plein', '.sb-lien'].join(',');
@@ -120,7 +120,7 @@ function sonde() {
     try {
       if (S.debut == null && premiere()) { S.debut = performance.now(); S.suivis = relever(); S.sy0 = scrollY; }
       else if (S.debut != null && !S.fige) {
-        S.images++;
+        S.images++; if (Math.abs(scrollY - (S.sy0 || 0)) > Math.abs(S.syMax || 0)) S.syMax = scrollY - (S.sy0 || 0);
         for (const s of S.suivis) {
           if (!s.el.isConnected) { s.parti = true; continue; }
           const rs = s.el.getClientRects(); if (!rs.length) { s.cache = true; continue; }
@@ -164,7 +164,7 @@ function sonde() {
     const els = new Set(S.suivis.filter((s) => !s.parti && s.pire > seuil).map((s) => s.el));
     const racines = bouges.filter((b) => { const s = S.suivis.find((x) => x.nom === b.nom && (b.remonte ? x.parti : !x.parti)); if (!s || b.remonte) return true; let p = s.el.parentElement; while (p) { if (els.has(p)) return false; p = p.parentElement; } return true; });
     const shifts = S.shifts.filter((x) => S.debut != null && x.t >= S.debut);
-    return { suivis: S.suivis.length, compares, images: S.images, bouges: bouges.length, racines: racines.sort((a, b) => b.d - a.d).slice(0, 40).map((b) => ({ ...b, avant: b.avant.map((v) => Math.round(v * 10) / 10), apres: b.apres ? b.apres.map((v) => Math.round(v * 10) / 10) : null, d: Math.round(b.d * 10) / 10 })), cls: shifts.reduce((a, x) => a + x.v, 0), shifts: shifts.slice(0, 8).map((x) => ({ t: Math.round(x.t - S.debut), v: Math.round(x.v * 10000) / 10000, src: x.src })), defile: scrollY - (S.sy0 || 0) };
+    return { suivis: S.suivis.length, compares, images: S.images, bouges: bouges.length, racines: racines.sort((a, b) => b.d - a.d).slice(0, 40).map((b) => ({ ...b, avant: b.avant.map((v) => Math.round(v * 10) / 10), apres: b.apres ? b.apres.map((v) => Math.round(v * 10) / 10) : null, d: Math.round(b.d * 10) / 10 })), cls: shifts.reduce((a, x) => a + x.v, 0), shifts: shifts.slice(0, 8).map((x) => ({ t: Math.round(x.t - S.debut), v: Math.round(x.v * 10000) / 10000, src: x.src })), defile: scrollY - (S.sy0 || 0), doc: `défilement max ${Math.round(S.syMax || 0)} px · page ${document.documentElement.scrollHeight} px pour ${innerHeight}` };
   };
 }
 
@@ -229,6 +229,8 @@ async function contexte(nav, W, b, P) {
 }
 
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+// Une lecture dans la page qui ne répond pas (page figée) ne bloque jamais le banc : `null` au bout de `ms`.
+const avecDelai = (p, ms = 30000) => Promise.race([p.catch(() => null), attendre(ms).then(() => null)]);
 async function calme(P, pg) {
   const t0 = Date.now();
   while (Date.now() - t0 < MAX_CALME_MS) {
@@ -255,7 +257,8 @@ function juger(etiq, r, notes) {
   console.log(`${ok ? 'OK  ' : 'KO  '}${etiq}${r ? ` — ${r.suivis} suivis, ${r.compares} comparés, ${r.images} images` : ''}${notes ? ' · ' + notes : ''}${fautes.length ? ' — ' + fautes.join(' ; ') : ''}`);
   if (r && !ok) {
     for (const x of r.racines.slice(0, DETAIL)) console.log(`      ${x.d} px ${x.remonte ? '(remonté) ' : ''}${x.nom} · ${x.avant.join(',')} → ${x.apres ? x.apres.join(',') : '?'}${x.quand != null ? ' à ' + x.quand + ' ms' : ''}`);
-    for (const s of r.shifts.slice(0, 3)) console.log(`      shift ${s.v} à ${s.t} ms : ${s.src}`);
+    if (process.env.SONDE) console.log("      " + r.doc);
+    for (const s of r.shifts.slice(0, DETAIL)) console.log(`      shift ${s.v} à ${s.t} ms : ${s.src}`);
   }
   resultats.push({ etiq, ok, fautes, ...(r || {}) });
 }
@@ -271,12 +274,12 @@ async function mesurerEcran(ctx, P, etiq, url, fichier) {
   let vu = false;
   while (Date.now() - t0 < MAX_TENU_MS) { vu = await pg.evaluate(() => window.__rnb && window.__rnb.debut != null).catch(() => false); if (vu) break; await attendre(100); }
   if (!vu) note = 'l’écran de démarrage attend les réponses (première image après le relâchement)';
-  else { await attendre(1200); await pg.screenshot({ path: path.join(SHOTS, fichier + '-tenu.png') }).catch(() => {}); }
+  else { await attendre(1200); await pg.screenshot({ path: path.join(SHOTS, fichier + '-tenu.png'), timeout: 15000 }).catch(() => {}); }
   const n = P.relacher();
   await calme(P, pg);
   if (!vu) { const t1 = Date.now(); while (Date.now() - t1 < 15000 && !(await pg.evaluate(() => window.__rnb && window.__rnb.debut != null).catch(() => false))) await attendre(100); await calme(P, pg); }
-  await pg.screenshot({ path: path.join(SHOTS, fichier + '-final.png') }).catch(() => {});
-  const r = await pg.evaluate((s) => window.__rnb.bilan(s), SEUIL).catch(() => null);
+  await pg.screenshot({ path: path.join(SHOTS, fichier + '-final.png'), timeout: 15000 }).catch(() => {});
+  const r = await avecDelai(pg.evaluate((s) => window.__rnb.bilan(s), SEUIL));
   juger(etiq, r, [note, `${n} réponse(s) tenue(s)`, `${Math.round((Date.now() - t0) / 100) / 10} s`, erreurs.length ? `${erreurs.length} erreur(s) JS : ${erreurs[0]}` : ''].filter(Boolean).join(' · '));
   return pg;
 }
@@ -319,24 +322,28 @@ async function mesurerReglage(ctx, P, etiq, fichier, avant, cliquer, ouverte) {
     await toucher(pg, cliquer);
     const t0 = Date.now(); let vu = false;
     while (Date.now() - t0 < 8000) { vu = await pg.evaluate(() => window.__rnb.debut != null).catch(() => false); if (vu) break; await attendre(80); }
-    if (vu) { await attendre(1000); await pg.screenshot({ path: path.join(SHOTS, fichier + '-tenu.png') }).catch(() => {}); }
+    if (vu) { await attendre(1000); await pg.screenshot({ path: path.join(SHOTS, fichier + '-tenu.png'), timeout: 15000 }).catch(() => {}); }
     const n = P.relacher();
     await calme(P, pg);
-    await pg.screenshot({ path: path.join(SHOTS, fichier + '-final.png') }).catch(() => {});
-    const r = vu ? await pg.evaluate((s) => window.__rnb.bilan(s), SEUIL).catch(() => null) : null;
+    await pg.screenshot({ path: path.join(SHOTS, fichier + '-final.png'), timeout: 15000 }).catch(() => {});
+    const r = vu ? await avecDelai(pg.evaluate((s) => window.__rnb.bilan(s), SEUIL)) : null;
     juger(etiq, r, `${n} réponse(s) tenue(s)${vu ? '' : ' · page pas ouverte'} · ${Math.round((Date.now() - t0) / 100) / 10} s`);
   } finally { await pg.close().catch(() => {}); }
 }
 
 (async () => {
   await new Promise((ok) => srv.listen(PORT, ok));
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  const lancer = () => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  let nav = await lancer();
   console.log(`rien-ne-bouge · ${path.relative(process.cwd(), DIST) || DIST} · seuil ${SEUIL} px · captures ${SHOTS}`);
   try {
     for (const nb of BASES) {
       const b = FABRIQUES[nb](); if (!b) continue;
       for (const W of LARGEURS) {
         for (const ecran of ECRANS) {
+          // Un navigateur tombé (machine à court de mémoire) est relancé : l'écran est dit rouge, jamais compté vert.
+          if (!nav.isConnected()) { try { await nav.close(); } catch (_) {} nav = await lancer(); }
+          try {
           // Deux ouvertures : appareil NEUF (aucune copie, aucun cache), puis la 2e (sa copie d'écran est montrée).
           const P = porte();
           const ctx = await contexte(nav, W, b, P);
@@ -359,10 +366,11 @@ async function mesurerReglage(ctx, P, etiq, fichier, avant, cliquer, ouverte) {
           }
           await pg.close();
           await ctx.close();
+          } catch (e) { rouges++; console.log(`KO  ${W} · ${nb} · ${ecran} — le banc n’a pas pu finir : ${String(e && e.message || e).split('\n')[0].slice(0, 160)}`); }
         }
       }
     }
-  } finally { await nav.close(); srv.close(); }
+  } finally { try { await nav.close(); } catch (_) {} srv.close(); }
   if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify(resultats, null, 1));
   console.log(`\n${verts} verts, ${rouges} rouges — captures : ${SHOTS}`);
   process.exit(rouges ? 1 : 0);
