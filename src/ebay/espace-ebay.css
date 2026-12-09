@@ -85,3 +85,12 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 @container ebt-place (max-width: 699px) {
   .ebt { grid-template-columns: minmax(0, 1fr); padding: 4px 16px 28px; }
 }
+
+/* ── (9 déc., lot espace-ebay) L'ONGLET eBAY (src/ecrans/EspaceEbay.jsx) : la tête d'une rubrique (« ‹ eBay » et son titre
+   quand l'écran de la rubrique n'en porte pas) ; tout le reste est l'écran eBay de l'app. Rien ne déborde (390 px). */
+.vrm-ebe { min-width: 0; }
+.vrm-ebe-tete { display: grid; gap: 2px; padding: 8px 16px 0; min-width: 0; }
+.vrm-ebe-tete > button, .vrm-ebe-tete [data-ebe-retour] { justify-self: start; width: auto; margin-inline: 0 auto; text-align: start; justify-content: flex-start; }
+.vrm-ebe-titre { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; color: var(--n-encre, inherit); overflow-wrap: anywhere; }
+.vrm-ebe > .n-groupe, .vrm-ebe > [data-ebe-etat] { margin: 12px 16px; }
+.ebt [data-ebt-rubriques] { display: grid; gap: 22px; }
