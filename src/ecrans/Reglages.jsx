@@ -2955,7 +2955,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     const choix = ['sombre', 'clair', 'auto'].concat(apparence === 'soir' ? ['soir'] : []).filter((m) => APPARENCES.includes(m));
     return (
       <div className="vrm-pm4-theme" role="radiogroup" aria-label={tr('reglages.apparence.lib')} data-reglage-id="apparence" data-reglage-apparence={apparence || ''} data-apparence-choix={apparence || ''}>
-        {choix.map((m) => <button key={m} type="button" role="radio" aria-checked={apparence === m} className={'vrm-pm4-pilule' + (apparence === m ? ' is-actif' : '')} data-apparence={m} data-apparence-coche={apparence === m ? '1' : '0'} onClick={() => onApparence(m)}>{m === 'auto' ? tr('v4.pm.auto') : libelleApparence(m)}</button>)}
+        {choix.map((m) => <BoutonNatif key={m} variante="texte" className={'vrm-pm4-pilule' + (apparence === m ? ' is-actif' : '')} onClick={() => onApparence(m)} attrs={{ role: 'radio', 'aria-checked': apparence === m, 'data-apparence': m, 'data-apparence-coche': apparence === m ? '1' : '0' }}>{m === 'auto' ? tr('v4.pm.auto') : libelleApparence(m)}</BoutonNatif>)}
       </div>
     );
   };
