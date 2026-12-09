@@ -31016,7 +31016,7 @@ const applyZoom = (z) => {
 const enTeteSession = () => (AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {});
 // (9 déc., Julien : « la photo de profil du compte et le pseudo ») La photo d'un compte Vinted : la vignette de SON profil, déjà captée
 // par l'extension (`harvest_{uid}_profile`), lue UNE fois, projetée (les vignettes seulement, jamais `select=data`) et seulement quand un
-// compte est dessiné (src/natif/CompteV4.jsx). Aucune requête à Vinted. Leboncoin et Vestiaire (ext. 5.584) : la ligne `profils_sites`,
+// compte est dessiné (src/natif/CompteV4.jsx). Aucune requête à Vinted. Leboncoin et Vestiaire (ext. 5.586) : la ligne `profils_sites`,
 // projetée sur ses deux cartes ; une lecture ratée de cette ligne ⇒ l'initiale pour ces sites, Vinted reste servi.
 Natif.poserLecteurAvatars(async () => {
   const [l, s] = await Promise.all([

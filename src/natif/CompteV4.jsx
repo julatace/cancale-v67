@@ -6,7 +6,7 @@
 //   Sans photo : l'initiale du pseudo sur #202024, à la même taille (rien ne bouge quand la photo arrive : la place est la même).
 // LA PHOTO : seulement ce que la page lue fournit DÉJÀ — Vinted : la ligne `harvest_{uid}_profile` (captée par l'extension en lisant
 // SON profil : `payload.user.photo.thumbnails`, mesuré le 9 déc. en lecture : 9 profils sur 20 portent une photo). Aucune requête
-// nouvelle à Vinted (§3). Leboncoin et Vestiaire (ext. 5.584, `avatarsites`) : la ligne `profils_sites` = { leboncoin|vestiaire:
+// nouvelle à Vinted (§3). Leboncoin et Vestiaire (ext. 5.586, `avatarsites`) : la ligne `profils_sites` = { leboncoin|vestiaire:
 // { [id]: { photo: { url, lueLe } } } }, captée au passage par l'extension sur les pages déjà lues, pour le compte de l'onglet seul.
 // eBay : aucune photo lisible (GetUser n'en porte pas) ⇒ l'initiale. La clé d'un compte : l'uid pour Vinted, `site:id` ailleurs
 // (`cleAvatar` — jamais un pseudo : deux comptes au même pseudo sur deux sites n'ont jamais la même photo).

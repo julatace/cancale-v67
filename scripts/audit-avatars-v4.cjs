@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT — LA PHOTO DE CHAQUE COMPTE DANS `CompteV4` / `AvatarCompte` (9 déc., ext. 5.584 `avatarsites`)
+//  AUDIT — LA PHOTO DE CHAQUE COMPTE DANS `CompteV4` / `AvatarCompte` (9 déc., ext. 5.586 `avatarsites`)
 //  · Vinted : la vignette de `harvest_{uid}_profile`, clé = l'uid (comme avant) ;
 //  · Leboncoin, Vestiaire : la ligne `profils_sites` (forme écrite par l'extension), clé = `site:id` ;
 //  · jamais par pseudo, jamais la photo d'un autre site, adresse du site seulement ;
@@ -30,7 +30,7 @@ verifie(cle({ uid: '12345678', site: 'vc' }) === 'vestiaire:12345678', 'Vestiair
 verifie(cle({ uid: '12345678', site: 'vestiaire' }) !== cle({ uid: '12345678', site: 'vinted' }), 'le même identifiant sur deux sites : deux clés');
 verifie(cle({ uid: '1', site: 'depop' }) === '' && cle({ login: 'x' }) === '', 'site inconnu ou sans identifiant ⇒ aucune photo (jamais par pseudo)');
 
-console.log('\n2. La ligne profils_sites (forme de l\'extension 5.584)');
+console.log('\n2. La ligne profils_sites (forme de l\'extension 5.586)');
 const l = [{ id: 'profils_sites',
   l: { '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d': { photo: { url: 'https://img.leboncoin.fr/x/profil/abc?rule=avatar', lueLe: '2026-12-09T10:00:00.000Z' } }, 'ffffffff-1111-4222-8333-444444444444': { photo: { url: 'https://pub.example.com/x.png' } } },
   v: { '12345678': { photo: { url: 'https://images.vestiairecollective.com/profil/12345678-abc', lueLe: '2026-12-09T10:00:00.000Z' } } } }];
