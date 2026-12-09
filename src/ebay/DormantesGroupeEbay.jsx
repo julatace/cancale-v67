@@ -186,8 +186,11 @@ export default function DormantesGroupeEbay({ vue = 'dormantes', compte = 'princ
             {modePrix !== 'aucun' ? <label className="eauto-champ"><span>{tr(modePrix === 'pct' ? 'eauto.grp.pctLib' : 'eauto.grp.montantLib')}</span>
               <input value={valeurPrix} onChange={(e) => setValeurPrix(e.target.value)} inputMode={modePrix === 'pct' ? 'text' : 'decimal'} placeholder={modePrix === 'pct' ? '-10' : '49'} data-grp-valeur=""/></label> : null}
             <label className="eauto-champ"><span>{tr('eauto.grp.quantite')}</span><input value={quantite} onChange={(e) => setQuantite(e.target.value)} inputMode="numeric" placeholder={tr('eauto.grp.inchange')} data-grp-quantite=""/></label>
-            <Segmente libelle={tr('eauto.grp.delai')} valeur={delai} onChange={setDelai}
-              options={[{ cle: '', libelle: tr('eauto.grp.inchange'), attrs: { 'data-grp-delai': '' } }, ...DELAIS_ENVOI.map((v) => ({ cle: String(v), libelle: tr('eauto.jours', { n: String(v) }), attrs: { 'data-grp-delai': String(v) } }))]}/>
+            <label className="eauto-champ"><span>{tr('eauto.grp.delai')}</span>
+              <select value={delai} onChange={(e) => setDelai(e.target.value)} data-grp-delai="">
+                <option value="">{tr('eauto.grp.inchange')}</option>
+                {DELAIS_ENVOI.map((v) => <option key={v} value={String(v)}>{tr('eauto.jours', { n: String(v) })}</option>)}
+              </select></label>
             <label className="eauto-champ"><span>{tr('eauto.grp.texte')}</span><textarea value={texte} maxLength={TEXTE_MAX} rows={3} onChange={(e) => setTexte(e.target.value)} placeholder={tr('eauto.grp.textePh')} data-grp-texte=""/></label>
           </div>
         </Groupe>

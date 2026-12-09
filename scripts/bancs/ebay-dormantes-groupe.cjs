@@ -83,11 +83,11 @@ const etatPage = (pg) => pg.evaluate(() => {
   const r = document.querySelector('[data-dorm]');
   return { etat: r ? r.getAttribute('data-dorm') : null, vue: r ? r.getAttribute('data-dorm-vue') : null,
     lignes: [...document.querySelectorAll('[data-dorm-annonce]')].map((e) => [e.getAttribute('data-dorm-annonce'), e.getAttribute('data-dorm-choix'), e.getAttribute('data-dorm-resultat') || '']),
-    texte: (r && r.innerText) || '', pleins: [...document.querySelectorAll('[data-dorm] .n-bouton--plein, [data-dorm] [data-variante="plein"]')].filter((e) => e.offsetParent !== null).length,
-    mort: /n'a pas pu s'afficher|Cannot access|is not defined/.test(document.body.innerText), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth };
+    texte: (r && r.innerText) || '', pleins: [...document.querySelectorAll('[data-dorm] .n-bouton--plein, [data-dorm] [data-n-variante="plein"]')].filter((e) => e.offsetParent !== null).length,
+    mort: /n'a pas pu s'afficher|Cannot access|is not defined/.test(document.body.innerText), sw: Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('[data-dorm] *')].filter((e) => e.offsetParent !== null).map((e) => Math.ceil(e.getBoundingClientRect().right))), cw: document.documentElement.clientWidth };
 });
-const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-dorm] button, [data-dorm] a, [data-dorm] input, [data-dorm] textarea, [data-dorm] [role=radio]')]
-  .filter((e) => e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden').map((e) => { const x = ((e.tagName === 'INPUT' || e.tagName === 'TEXTAREA') && e.closest('label')) || e; const r = x.getBoundingClientRect(); return { t: (e.innerText || e.getAttribute('aria-label') || e.tagName).slice(0, 30), h: Math.round(r.height) }; })
+const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-dorm] button, [data-dorm] a, [data-dorm] input, [data-dorm] textarea, [data-dorm] select, [data-dorm] [role=radio]')]
+  .filter((e) => e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden').map((e) => { const x = ((e.tagName === 'INPUT' || e.tagName === 'TEXTAREA' || e.tagName === 'SELECT') && e.closest('label')) || e; const r = x.getBoundingClientRect(); return { t: (e.innerText || e.getAttribute('aria-label') || e.tagName).slice(0, 30), h: Math.round(r.height) }; })
   .filter((c) => c.h > 0 && c.h < 44));
 const cocher = async (pg, id) => pg.click(`[data-dorm-annonce="${id}"] input[type=checkbox], [data-dorm-annonce="${id}"] .n-rangee-case`, { force: true });
 
@@ -147,7 +147,7 @@ const cocher = async (pg, id) => pg.click(`[data-dorm-annonce="${id}"] input[typ
       await cocher(pg, '140000000001'); await cocher(pg, '140000000002');
       await pg.click('[data-grp-prix="pct"]');
       await pg.fill('[data-grp-valeur]', '-10');
-      await pg.click('[data-grp-delai="1"]');
+      await pg.selectOption('[data-grp-delai]', '1');
       await pg.screenshot({ path: path.join(CAPT, nom + '-groupe.png'), fullPage: true });
       await pg.click('[data-grp-apercu="2"]');
       await pg.waitForSelector('[data-grp-feuille]', { timeout: 10000 });
