@@ -38,8 +38,8 @@ function semer(base, { avecExt }) {
   base.rows.push({ id: 'vrm_retraits_partout', data: { v: 1, rev: 1, items: {} } }, { id: 'vinted_masquees_vrm', data: { items: {} } }, { id: 'ebay_retraits_auto', data: { items: [] } });
   if (avecExt) {
     // Son ordinateur allumé, le compte Leboncoin dans son onglet (la forme de `publierPresence`, background.js).
-    base.rows.push({ id: 'presence_banc', data: { v: 1, at: iso(t), atMs: t, ver: '5.587.0', code: '5.587.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'leboncoin', id: LBC, nom: 'Atelier Sophie' }, { site: 'vinted', id: VUID, nom: 'shop_sophie' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
-    base.rows.push({ id: 'ext_appareil_banc', data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: '5.587.0', code: '5.587.0', atMs: t, at: iso(t), vus: { leboncoin: { [LBC]: t - 60000 } }, flux: { leboncoin: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: '5.587.0', depassee: false } });
+    base.rows.push({ id: 'presence_banc', data: { v: 1, at: iso(t), atMs: t, ver: '5.588.0', code: '5.588.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'leboncoin', id: LBC, nom: 'Atelier Sophie' }, { site: 'vinted', id: VUID, nom: 'shop_sophie' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
+    base.rows.push({ id: 'ext_appareil_banc', data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: '5.588.0', code: '5.588.0', atMs: t, at: iso(t), vus: { leboncoin: { [LBC]: t - 60000 } }, flux: { leboncoin: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: '5.588.0', depassee: false } });
   }
 }
 const ligne = (base, id) => base.rows.find((r) => r.id === id);
