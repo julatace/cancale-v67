@@ -50,6 +50,7 @@ import ecran_avant_publier from './fr/avantPublier.js';   // (28 nov.) avant de 
 import ecran_enAttente from './fr/enAttente.js';
 import ecran_ebayRetourVideo from './fr/ebayRetourVideo.js';   // (9 déc., lot ebay-retour-video)
 import ecran_atelierVente from './fr/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
+import ecran_photoPreuve from './fr/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_avenir from './fr/avenir.js';
 import ecran_journee_stats from './fr/journeeStats.js';   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_rentabilite from './fr/rentabilite.js';   // (21 nov.) rentabilité : ce que tu vends le mieux, coût réel
@@ -2531,6 +2532,7 @@ export default {
   ...ecran_enAttente,
   ...ecran_atelierVente,
   ...ecran_ebayRetourVideo,
+  ...ecran_photoPreuve,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,

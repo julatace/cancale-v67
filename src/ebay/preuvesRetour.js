@@ -16,6 +16,8 @@ export async function photosPreuveRetour(orderId) {
     try {
       const m = await charger();
       if (m && typeof m.photosPreuveDe === 'function') {
+        // Une commande que la règle de preuve ne sait pas désigner rend [] : ce n'est pas « aucune photo ».
+        if (typeof m.identitePreuve === 'function' && !m.identitePreuve({ site: 'ebay', tx })) return { etat: 'non-gere', photos: [] };
         const l = await m.photosPreuveDe({ site: 'ebay', tx });
         return Array.isArray(l) ? { etat: 'lu', photos: l.filter((p) => p && p.src).slice(0, 2) } : { etat: 'pas-su', photos: [] };
       }
