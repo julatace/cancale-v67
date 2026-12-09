@@ -50,6 +50,8 @@ async function allerSegmentV4(pg, seg, { electronique = false } = {}) {
 async function allerSegment(pg, seg, { attendre = 15000, electronique = false } = {}) {
   const sel = `[data-argent-nav] [data-section="${seg}"]`;
   try { await pg.waitForSelector(`${sel}, ${V4_PILULES}`, { state: 'attached', timeout: Math.min(attendre, 6000) }); } catch (_) { return false; }
+  // (9 déc.) La page v4 : une feuille ouverte (le détail de Déclarer) couvre la page — elle se ferme d'abord, comme Julien.
+  if (await pg.locator(V4_PILULES).count()) await fermerFeuillesV4(pg);
   if (!(await pg.$(sel)) && await pg.locator(`${V4_PILULES}:visible`).count()) return allerSegmentV4(pg, seg, { electronique });
   if (!(await pg.$(sel))) return false;
   const deja = await pg.evaluate((sel) => { const b = document.querySelector(sel); return !!(b && b.getAttribute('aria-current') === 'page'); }, sel);
