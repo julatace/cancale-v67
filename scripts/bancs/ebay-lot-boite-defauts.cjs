@@ -106,7 +106,7 @@ const cibles = (pg, sel) => pg.$$eval(sel, (l) => l.filter((x) => x.offsetParent
     await pg.click('[data-ebay-lot-article="401"]').catch(() => {});
     await pg.click('[data-ebay-lot-article="403"]').catch(() => {});
     await pg.waitForTimeout(200);
-    const choix = await pg.$$eval('[data-ebay-lot-article][data-choisi="1"]', (l) => l.map((x) => x.getAttribute('data-ebay-lot-article')));
+    const choix = await pg.$$eval('[data-ebay-lot-article][data-choisi="1"]', (l) => l.map((x) => x.getAttribute('data-ebay-lot-article')).sort());
     dit(choix.join() === '401,403', `${nom} · SES touchers : N°401 et 403 choisis, pas la 402 (même titre)`, choix.join());
     const choixEl = await pg.$('[data-ebay-lot-choix]');
     if (choixEl) { await choixEl.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(150); await pg.screenshot({ path: path.join(SHOTS, `lot-choix-${nom}.png`) }); }
@@ -116,6 +116,12 @@ const cibles = (pg, sel) => pg.$$eval(sel, (l) => l.filter((x) => x.offsetParent
     const titreVal = await pg.$eval('input[maxlength="80"]', (x) => x.value).catch(() => '');
     const nPh = await pg.$eval('[data-ebay-photos-n]', (x) => x.getAttribute('data-ebay-photos-n')).catch(() => '');
     dit(!!lot && (await lot.getAttribute('data-ebay-lot')) === '401,403' && titreVal === 'Lot de 2 articles' && nPh === '5', `${nom} · lot préparé : N°401,403, « Lot de 2 articles », 5 photos (de chaque article)`, `${titreVal} · ${nPh}`);
+    // La catégorie d'abord (le prix se pose après, comme lui).
+    const trouver = pg.getByRole('button', { name: 'Trouver la catégorie eBay' });
+    if (await trouver.count()) { await trouver.scrollIntoViewIfNeeded().catch(() => {}); await trouver.click().catch(() => {}); }
+    await pg.waitForSelector('[data-ebay-aspect="requis"]', { timeout: 15000 }).catch(() => {});
+    const marque = await pg.$('[data-ebay-aspect="requis"]:has(label:text("Marque")) input');
+    if (marque) await marque.fill('Diverses');
     // ── LB2 : le plancher ──
     const prix = pg.locator('input[placeholder="ex. 74"]').first();
     await prix.fill('50').catch(() => {});
@@ -131,19 +137,16 @@ const cibles = (pg, sel) => pg.$$eval(sel, (l) => l.filter((x) => x.offsetParent
     await pg.fill(`${d401} [data-ebay-defaut-texte="0"]`, 'Petite tache au col').catch(() => {});
     await pg.click(`${d401} [data-ebay-defaut-photo="0"]`).catch(() => {});
     await pg.click(`${d401} [data-ebay-defaut-photo-choix="2"]`).catch(() => {});
-    await pg.waitForTimeout(300);
+    await pg.waitForTimeout(2000);
     const reg = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_ebay_details') || '{}'); } catch (_) { return {}; } });
     const r401 = reg['401'] || {};
     dit(r401.acc && r401.acc.boite === true && Object.keys(r401.acc).length === 1 && r401.defauts && r401.defauts.length === 1 && r401.defauts[0].texte === 'Petite tache au col' && r401.defauts[0].photo === 'https://img.example/401-2.jpg' && !reg['403'], `${nom} · rangé par N° : boîte + « Petite tache au col » (photo 401-2), rien pour la 403`, JSON.stringify(reg).slice(0, 200));
     const det = await pg.$('[data-ebay-details="401"]');
     if (det) { await det.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(150); await pg.screenshot({ path: path.join(SHOTS, `defauts-${nom}.png`) }); }
+    const deborde = await pg.$$eval('[data-ebay-details]', (l) => l.flatMap((d) => { const R = d.parentElement.getBoundingClientRect(); return [...d.querySelectorAll('*')].filter((x) => x.offsetParent && x.getBoundingClientRect().right > R.right + 1).map((x) => x.tagName + ':' + (x.textContent || '').trim().slice(0, 20)); }));
+    dit(!deborde.length, `${nom} · cases et défauts tiennent dans leur bloc (rien ne dépasse à droite)`, deborde.slice(0, 3).join(' | '));
     if (largeur < 500) { const petits = await cibles(pg, '[data-ebay-details] button, [data-ebay-details] label'); dit(!petits.length, `${nom} · cibles des cases et défauts ≥ 44 px`, JSON.stringify(petits.slice(0, 3))); }
-    // ── LB4 : catégorie, caractéristique, Vérifier ──
-    const trouver = pg.getByRole('button', { name: 'Trouver la catégorie eBay' });
-    if (await trouver.count()) await trouver.click().catch(() => {});
-    await pg.waitForTimeout(800);
-    const marque = await pg.$('[data-ebay-aspect="requis"]:has(label:text("Marque")) input');
-    if (marque) await marque.fill('Diverses');
+    // ── LB4 : Vérifier ──
     await pg.waitForTimeout(200);
     const verif = pg.getByRole('button', { name: /^Vérifier/ }).first();
     if (await verif.count()) { await verif.scrollIntoViewIfNeeded().catch(() => {}); await verif.click().catch(() => {}); await pg.waitForTimeout(800); }

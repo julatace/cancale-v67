@@ -94,11 +94,11 @@ export function DetailsArticleEbay({ C, article, details, onChange, Photo, titre
   const ajouter = () => { if (brouillons.length >= DEFAUTS_MAX) return; setBrouillons([...brouillons, { texte: '', photo: '', _k: ++numero.current }]); };
   const retirer = (i) => { const l = brouillons.filter((_, j) => j !== i); setBrouillons(l); setChoixPhoto(-1); ranger(d.acc, l); };
   return (
-    <div data-ebay-details={article.num} style={{ display: 'grid', gap: 12 }}>
+    <div data-ebay-details={article.num} style={{ display: 'grid', gap: 12, minWidth: 0 }}>
       {titre ? <div className="vrm-display" style={{ fontSize: 14, fontWeight: 700, color: C.accentTexte }}>N°{article.num}</div> : null}
-      <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'grid', gap: 6 }}>
+      <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'grid', gap: 6, minWidth: 0 }}>
         <legend style={{ fontSize: 13, fontWeight: 600, color: C.text, marginBottom: 6 }}>{tr('ebld.acc.titre')}</legend>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 6 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(140px,100%),1fr))', gap: 6 }}>
           {ACCESSOIRES.map((k) => (
             <label key={k} data-ebay-acc={k} data-coche={d.acc[k] ? '1' : '0'} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '0 10px', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, color: C.text, fontSize: 14, cursor: 'pointer' }}>
               <input type="checkbox" checked={!!d.acc[k]} onChange={() => basculer(k)} style={{ width: 20, height: 20, margin: 0, accentColor: C.accent }} />
