@@ -170,6 +170,8 @@ async function verifier(racine) {
     dit(g1.cle === 'aspects' && g1.n === 3 && g1b.cle === 'titre' && g1c.cle === 'aspects' && g1c.n === null, 'G1. peu vue ⇒ caractéristiques (3), rien ne manque ⇒ titre, pas lu ⇒ « à vérifier » (n null)', JSON.stringify([g1, g1b, g1c]));
     const g2 = R.gesteUtile({ affichages: 1800, affichagesRecherche: 1500, clicsRecherche: 6, vues: 12, ventes: 0 }, { debut: vieux, maintenant: T });
     dit(g2.cle === 'photo', 'G2. 1 500 affichages en recherche, 6 clics (0,4 %) ⇒ photo de couverture', JSON.stringify(g2));
+    const g2b = R.gesteUtile({ affichages: 300, affichagesRecherche: 150, clicsRecherche: 1, vues: 3, ventes: 0 }, { debut: vieux, maintenant: T });
+    dit(g2b.cle !== 'photo', 'G2b. 150 affichages en recherche seulement : le taux de clic ne se juge pas (pas « photo »)', JSON.stringify(g2b));
     const g3 = R.gesteUtile({ affichages: 1200, affichagesRecherche: 900, clicsRecherche: 45, vues: 60, ventes: 0 }, { debut: vieux, maintenant: T });
     dit(g3.cle === 'prix' && Object.keys(g3).join() === 'cle', 'G3. 60 vues sans vente ⇒ « revois ton prix », et AUCUN montant dans la réponse', JSON.stringify(g3));
     const g4 = R.gesteUtile({ affichages: 10, vues: 1, ventes: 0 }, { debut: new Date(T - 2 * JOUR).toISOString(), maintenant: T });
@@ -274,7 +276,7 @@ async function verifier(racine) {
     const appels = [...s.matchAll(/ecrire\(\s*'completeraspects'/g)].map((m) => m.index);
     dit(appels.length >= 1, 'U1. l’écran appelle `completeraspects`', appels.length);
     // Chaque appel est précédé, dans SA fonction, d'une confirmation attendue.
-    const okConf = appels.every((i) => { const avant = s.slice(Math.max(0, i - 1600), i); const debut = Math.max(avant.lastIndexOf('async ('), avant.lastIndexOf('async function')); return debut >= 0 && /await\s+confirm\(/.test(avant.slice(debut)); });
+    const okConf = appels.every((i) => { const avant = s.slice(Math.max(0, i - 1600), i); const debut = Math.max(avant.lastIndexOf('async ('), avant.lastIndexOf('async function')); return debut >= 0 && /if\s*\(\s*!\s*\(\s*await\s+confirm\(/.test(avant.slice(debut)); });
     dit(okConf, 'U2. chaque envoi suit SA confirmation (`await confirm(`) dans la même fonction');
     const charges = appels.map((i) => s.slice(i, i + 220));
     dit(charges.every((c) => !/\b(price|prix|quantity|shipping)\s*:/.test(c)), 'U3. aucun prix, quantité ni livraison dans ce que l’écran envoie', charges.join(' | ').slice(0, 300));
