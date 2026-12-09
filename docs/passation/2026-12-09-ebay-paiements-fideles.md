@@ -31,6 +31,11 @@ Rien n'écrit chez eBay, rien n'est rangé en base, rien n'est acheté.
   session. Si eBay écrit sa date de libération autrement (« Jun 1 » sans année), l'écran dit « non
   donnée » et montre la raison, qui contient le texte d'eBay — rien n'est inventé.
 
+- **Pas de doublon** : dans Argent · eBay, « Paiements en attente » REMPLACE le calendrier des versements
+  (en route, au prochain, arrivés : le même argent) ; l'historique des versements ne répète pas ceux déjà
+  montrés (titre « Versements plus anciens »). La règle `calendrierVersements` reste pour Ma journée ; le banc
+  `ebay-tableau` (G6) suit le changement.
+
 ## 2. Acheteurs qui reviennent (Clients · eBay) — information seule
 
 - Règle `fideliteAcheteur` dans `api/_lib/ebay-crm-regle.js` (la même pour la route et l'app) ; l'annuaire
@@ -53,12 +58,15 @@ Rien n'écrit chez eBay, rien n'est rangé en base, rien n'est acheté.
 - Une rangée-lien (`<a target="_blank" rel="noopener noreferrer">`), « Cartons et enveloppes sur eBay »,
   « S'ouvre chez eBay. VRM n'achète rien. » Aucun appel, aucun paiement, aucune étiquette (§2.8).
 - ⚠️ Les adresses n'ont pas pu être ouvertes depuis la session (réseau fermé) : à vérifier d'un toucher.
+- ⚠️ Piège rencontré : la clé `ebf.titre` existait déjà (« Mes favoris eBay », `ebayLecture.js`) et
+  `audit-traduction` ne voit pas une clé définie deux fois — la carte affichait le mauvais titre (vu sur la
+  capture). Clés renommées `ebfo.*` ; l'audit du lot exige que chacune de ses clés n'existe qu'une fois (U8b).
 
 ## Preuves
 
-- `node scripts/audit-ebay-paiements-fideles.cjs` : 36 contrôles verts (route EXÉCUTÉE contre un faux eBay
-  qui vérifie la signature Ed25519). `--avant` (origin/main) : 29 rouges. `--prouve` : 16/16 mutations
-  rougies (libération devinée, raison oubliée, prochain = arrivé, devises mêlées, couverture toujours
+- `node scripts/audit-ebay-paiements-fideles.cjs` : 38 contrôles verts (route EXÉCUTÉE contre un faux eBay
+  qui vérifie la signature Ed25519). `--avant` (origin/main) : 29 rouges. `--prouve` : 18/18 mutations
+  rougies (doublon de versements, clé déjà prise, libération devinée, raison oubliée, prochain = arrivé, devises mêlées, couverture toujours
   entière, retenues `[]`, solde à 0, non signé, regroupé par nom, annulée comptée, seuil 1, fiche sans
   fidélité, « 0 » à la place de « — », lien qui achète, autre pays, texte « paires »).
 - `scripts/bancs/ebay-paiements-fideles.cjs` : 390 px et 1512 px, clair et sombre, plus la panne et
