@@ -19271,7 +19271,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // la porte du Menu (l'ancienne photo du compte : mêmes repères `data-n-coque-plus`, même geste). Ce qui n'est plus dans la barre
   // reste joignable : le « + » (Nouveau) et Messages sont en tête du Menu (`groupesMenu`, téléphone), le Scanner est sur Aujourd'hui
   // et Achats, la photo du compte dans Paramètres. Les autres écrans gardent leur tête jusqu'à leur maquette validée.
-  const ongletV4 = v3 && !reglagesV3 ? (tab === 'journee' ? 'journee' : tab === 'ventes' ? 'ventes' : tab === 'achats' ? 'achats' : argentTab ? 'argent' : '') : '';
+  const ongletV4 = v3 && !reglagesV3 ? (tab === 'journee' ? 'journee' : tab === 'ventes' ? 'ventes' : tab === 'achats' ? 'achats' : tab === 'annonces' ? 'annonces' : argentTab ? 'argent' : '') : '';
   const rondMenu = <Natif.BoutonIcone libelle={tr('menu.ouvrirCompte')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={() => {
       // (9 déc., v4) le « ⋯ » d'un écran qui a SA feuille (Ventes, Achats, Argent : maquettes 08, 49) l'ouvre ; sinon le Menu. L'écran
       // annule l'événement quand il l'a pris ; sa feuille porte une rangée « Menu » (`vrm:v4-menu`).
@@ -19285,6 +19285,8 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {/* (9 déc., v4) la loupe est TOUJOURS là (maquette 06) : sur la liste des colis, elle ouvre la recherche de la liste (`vrm:vn-chercher`) */}
     {ongletV4 === 'ventes' ? (sansRecherche ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new Event('vrm:vn-chercher')); } catch (_) {} }} attrs={{ 'data-n-tete-loupe': '', 'data-v4-rond': 'chercher', 'data-vn-v4-chercher': '' }}/> : <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', 'data-v4-rond': 'chercher', ...(gestesLoupe || {}) }}/>) : null}
     {ongletV4 === 'achats' ? rondScanner : null}
+    {/* (9 déc., v4 — maquette 02) Annonces : le rond Filtres (feuille 03 de l'écran, `vrm:ad-v4-filtres`) puis « ⋯ » (feuille 04). */}
+    {ongletV4 === 'annonces' ? <Natif.BoutonIcone libelle={tr('v4a.filtres')} icone={<svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M7 12h10M10 17h4"/></svg>} onClick={() => { try { window.dispatchEvent(new Event('vrm:ad-v4-filtres')); } catch (_) {} }} attrs={{ 'data-v4-rond': 'filtres', 'data-ad-v4-rond-filtres': '' }}/> : null}
     {ongletV4 !== 'journee' ? rondMenu : null}
   </>);
   const actions = ordi ? null : actionsV4 || (<>

@@ -458,6 +458,15 @@ async function allerRetirer(pg) {
         for (const k of Object.keys(r)) if (Array.isArray(r[k]) && k !== 'dessus' && Array.isArray(r0[k])) { const vu = new Set(r[k].map((x) => JSON.stringify(x))); for (const x of r0[k]) if (!vu.has(JSON.stringify(x))) r[k].push(x); }
         r.vus.pilules = Math.max(r.vus.pilules, r0.vus.pilules); r.vus.blocs = Math.max(r.vus.blocs, r0.vus.blocs);
         if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-${vue}-defile.png`) }).catch(() => {});
+        // (9 déc.) FEUILLES=<nom>:<sélecteur>[><sélecteur>…];… : une capture par feuille (maquettes 03, 04, 24…), APRÈS le jugement
+        // (rien de jugé ne change) ; chaque sélecteur est touché à son tour, puis Échap referme tout.
+        if (SHOTS && process.env.FEUILLES) for (const f of String(process.env.FEUILLES).split(';').filter(Boolean)) {
+          const [nom, chaine] = [f.slice(0, f.indexOf(':')), f.slice(f.indexOf(':') + 1)];
+          await o.pg.evaluate(() => { for (const e of [document.scrollingElement, ...document.querySelectorAll('main, .vrm-main, .n-coque-ecran, .n-page')].filter(Boolean)) e.scrollTop = 0; });
+          for (const q of chaine.split('>')) { await o.pg.locator(q).first().click({ timeout: 5000 }).catch((e) => console.log(`   (feuille ${nom} : ${q} pas touché — ${String(e.message).split('\n')[0]})`)); await o.pg.waitForTimeout(900); }
+          await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-${vue}-${nom}.png`) }).catch(() => {});
+          for (let i = 0; i < 3; i++) { await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(400); }
+        }
         juges++;
         const lignes = [
           ['V1 rien ne bouge au chargement', bouge],

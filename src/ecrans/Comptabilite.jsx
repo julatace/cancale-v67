@@ -16141,6 +16141,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     gesteVrm(ids.length === 1 ? tr('nn.geste.ecrit', { numero: String(n1.numero || '') }) : tr('nn.geste.tous', { n: ids.length }), ops, { vinted_annonce_numeros: setNumeros });
   };
   const ouvrirAEcrire = () => ouvrirNouveauxNumeros({ vend: vendMots(), lignes: nouveauxAEcrire, onEcrit: ecrireNouveaux });
+  // (9 déc., maquette v4 04) « Nouveaux N° à écrire » est aussi une rangée du « ⋯ » d'Annonces : le nombre et le geste publiés ici
+  // (un seul propriétaire, la même liste que la tâche d'Aujourd'hui), lus par src/ecrans/AnnoncesEgalite.jsx.
+  const nAEcrireV4 = modeNum === 'vrm' ? nouveauxAEcrire.length : 0;
+  useEffect(() => { try { window.__vrmNnOuvrir = ouvrirAEcrire; } catch (_) { /* rien */ } });
+  useEffect(() => { try { window.__vrmNnN = nAEcrireV4; window.dispatchEvent(new Event('vrm:nn-aecrire')); } catch (_) { /* rien */ } }, [nAEcrireV4]);
   // (15 nov., src/republieTelephone.js) SA réponse à « N°42 republiée ? ». « Oui » : le lien nouvelle → ancienne de
   // « Republier à la main » (`vrm_repub_main`, synchronisé), la reprise (`repriseNumerosRecreation`) remet le N°.
   // « Non » : `vrm_republie_reponses[nouvelId]` ⇒ la règle normale (un N° neuf). Un geste annulable, dit une fois.
