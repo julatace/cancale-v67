@@ -427,6 +427,11 @@ async function allerRetirer(pg) {
         const o = await P.ouvrir(nav, { W, sombre, b: DEMO ? fabriquerDemo() : (onglet === 'achats' || onglet === 'retirer') ? avecRetraits(P.base()) : P.base(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: tel ? 2 : 1, contexte,
           ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });   // le design de l'app (sans lui, _garde-reseau sert le DOM d'avant) ; l'aide « VRM sur ton écran d'accueil » déjà vue
         if (!estWebkit && tel) { try { const s = await o.ctx.newCDPSession(o.pg); await s.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: HAUT, bottom: BAS, left: 0, right: 0 } }); } catch (e) { console.log('ℹ️ zone du haut non émulée : ' + e.message); } }
+        // (9 déc.) DEMO : l'app a déjà tourné sur cet appareil — Ventes ouvert une fois publie ce que les autres écrans lisent
+        // (le reçu daté au versement, le bénéfice par jour : `vinted_urssaf_mois`, `vrm_benefice_jours`), comme chez un vendeur.
+        if (DEMO) { await o.pg.goto(`${process.env.BANC_URL || `http://localhost:${P.PORT}`}/?tab=ventes`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+          await o.pg.waitForFunction(() => { try { return Object.keys(localStorage).some((k) => /vinted_urssaf_mois/.test(k)) && Object.keys(localStorage).some((k) => /vrm_benefice_jours/.test(k)); } catch (_) { return false; } }, null, { timeout: 30000 }).catch(() => {});
+          await o.pg.waitForTimeout(1500); }
         await o.pg.addInitScript(sonde);
         // LA LECTURE TENUE : chaque lecture de app_data attend le feu vert
         let lacher; const feu = new Promise((r) => { lacher = r; }); let tenues = 0;

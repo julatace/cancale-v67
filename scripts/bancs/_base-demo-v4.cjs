@@ -5,23 +5,25 @@
 //
 //  Rien n'est écrit pour l'écran : ce sont des DONNÉES (ventes, transactions, bordereaux, colis, solde) que l'app lit et
 //  calcule par ses propres règles — si un chiffre diffère de la maquette, c'est la règle qui le dit, pas la base.
-//    · Aujourd'hui : 13 ventes sur les 7 derniers jours (567 €), 506 € la semaine d'avant (+12 %), 6 bordereaux prêts,
+//    · Aujourd'hui : 13 ventes cette semaine (567 €), 506 € à la même période de la semaine d'avant (+12 %), 6 bordereaux prêts,
 //      solde 212 € en attente / 84 € disponible, 9 conversations non lues ;
 //    · Ventes : 30 à envoyer (limites lues dans les e-mails des bordereaux : une demain, les autres dans la semaine),
 //      18 en route ;
 //    · Achats : 12 en route, 41 arrivés, 3 à retirer (4821 et 7730 au même relais, un QR seul dans un locker) ;
 //    · Argent : 1 284 € reçus ce mois (versements des ventes finalisées), cinq mois d'avant, 1 088 € reçus du 1er au 9 du
 //      mois d'avant (+18 % au 9).
-//  Les dates partent du dernier midi passé (comme _base-volume.cjs) : deux passages le même jour servent la même base.
+//  Les dates partent du jour du lancement (jours du calendrier).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
-const midi = new Date(); midi.setHours(12, 0, 0, 0);
-if (midi.getTime() > Date.now()) midi.setDate(midi.getDate() - 1);
-const NOW = midi.getTime(), J = 86400000;
+// « Maintenant » = l'instant du lancement ; un jour J−d est le jour du CALENDRIER (une vente « d'aujourd'hui » est toujours
+// aujourd'hui, avant maintenant), entre 8 h et 14 h.
+const NOW = Date.now() - 60000, J = 86400000;
 const iso = (t) => new Date(t).toISOString();
-const ilYa = (j, h = 0) => NOW - j * J - h * 3600000;
+const ilYa = (j, h = 0) => { const d = new Date(NOW); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - j); const t = d.getTime() + (8 + h) * 3600000; return t < NOW ? t : NOW - (h + 1) * 60000; };
 const frais = (ms) => new Date(Date.now() - ms).toISOString();
 const UID = '3150000000';
+// La limite d'envoi telle que l'e-mail du bordereau l'écrit (« 10/12/2026 18 h 00 », heure de Paris — api/_lib/limite-envoi.js).
+const limiteTexte = (t) => { const p = Object.fromEntries(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(new Date(t)).map((x) => [x.type, x.value])); return `${p.day}/${p.month}/${p.year} 18 h 00`; };
 const LOGIN = 'atelier_sneakers';
 
 const PAIRES = [
@@ -44,30 +46,36 @@ function fabriquerDemo() {
     rows.push({ id: `harvest_${UID}_txn_${t}`, data: { capturedAt: iso(versement || quand), payload: { transaction: { id: t, item_id: it, status: etat === 'fini' ? 450 : 300, status_title: st,
       status_updated_at: iso(versement || quand), shipment: { status_title: etat === 'route' ? 'En cours d\'acheminement' : etat === 'fini' ? 'Livré' : '' }, item: { id: it, title: `${modele} taille ${taille}` } } } } });
     if (limite != null) rows.push({ id: `email_bord_${t}`, data: { filename: `bordereau-${t}.pdf`, transaction: String(t), receivedAt: iso(quand + 3600000), suivi: 'XW' + t, modele, numero: String(num),
-      dateLimite: iso(limite), ...(pdf ? { pdfB64: 'JVBERi0xLjQK' + 'x'.repeat(2000) } : {}) } });
+      dateLimite: limiteTexte(limite), ...(pdf ? { pdfB64: 'JVBERi0xLjQK' + 'x'.repeat(2000) } : {}) } });
     numeros[it] = { numero: String(num), num: String(num), accountId: UID, numberedAt: iso(quand - 20 * J), title: `${modele} taille ${taille}`, ...(achat != null ? { buyPrice: String(achat) } : {}), ...(fr != null ? { frais: fr } : {}) };
     num++;
     return t;
   };
-  // ── Aujourd'hui : 13 ventes des 7 derniers jours = 567 € (par jour, de J−6 à aujourd'hui : 52 · 64 · 88 · 76 · 96 · 80 · 111) ──
-  const parJour = [[52], [30, 34], [44, 44], [40, 36], [58, 38], [44, 36], [53, 58]];   // J−6 … J−0 ; 13 ventes
+  // ── Aujourd'hui : « cette semaine » = depuis lundi (w jours) : 13 ventes = 567 € réparties de lundi à aujourd'hui ; 17 autres à
+  //    envoyer plus tôt dans les 7 jours (la courbe), hors de la semaine en cours ET de la même période de la semaine d'avant. ──
+  const w = (new Date(NOW).getDay() + 6) % 7;                 // jours depuis lundi (0 le lundi)
+  const PRIX13 = [53, 58, 44, 36, 40, 36, 44, 44, 30, 34, 52, 38, 58];   // 567 €
   let k = 0, prets = 0;
-  parJour.forEach((prixDuJour, i) => {
-    const d = 6 - i;
-    prixDuJour.forEach((p, n) => {
-      // limite lue : J+1 pour la plus récente seulement (« Avant demain · 1 »), les autres dans la semaine
-      const lim = d === 0 && n === 0 ? NOW + 1 * J : NOW + (2 + ((k * 3) % 5)) * J;
-      vente({ quand: ilYa(d, 2 + n), prix: p, k: k++, etat: 'envoyer', limite: lim, pdf: prets < 6 && (prets++, true) });
-    });
+  PRIX13.forEach((p, i) => {
+    const d = i % (w + 1);
+    // le bordereau reçu (l'e-mail, sa limite LUE) : les 6 plus récentes ; la toute première a sa limite demain (« Avant demain · 1 »)
+    const bord = prets < 6 && d === 0 || (prets < 6 && i >= 13 - (6 - prets));
+    const lim = bord ? (prets === 0 ? NOW + 1 * J : NOW + (2 + prets) * J) : null;
+    vente({ quand: ilYa(d, 1 + (i % 6)), prix: p, k: k++, etat: 'envoyer', limite: lim, pdf: bord });
+    if (bord) prets++;
   });
-  // ── 17 autres ventes à envoyer, vendues il y a 14 à 16 jours (hors des deux semaines comparées) ──
-  for (let i = 0; i < 17; i++) vente({ quand: ilYa(14 + (i % 3), i % 5), prix: 40 + (i * 7) % 35, k: k++, etat: 'envoyer', limite: NOW + (2 + (i % 5)) * J });
+  // les 17 autres : les jours d'avant lundi encore dans les 7 derniers jours (sinon il y a 3 à 5 jours), la courbe monte vers aujourd'hui
+  const tot = [];
+  for (let d = w + 1; d <= 5; d++) tot.push(d);
+  if (!tot.length) tot.push(3, 4, 5);
+  for (let i = 0; i < 17; i++) vente({ quand: ilYa(tot[i % tot.length], 1 + (i % 7)), prix: 26 + (i * 5) % 22, k: k++, etat: 'envoyer' });
   // ── 18 en route, vendues il y a 17 à 19 jours ──
   for (let i = 0; i < 18; i++) vente({ quand: ilYa(17 + (i % 3), i % 4), prix: 35 + (i * 9) % 50, k: k++, etat: 'route' });
   // ── La semaine d'avant (J−7, J−8) : 9 ventes FINALISÉES = 506 €, versées depuis ──
   const jourMois = new Date(NOW).getDate();
   const avant = [62, 48, 70, 55, 44, 66, 58, 51, 52];
-  avant.forEach((p, i) => vente({ quand: ilYa(7 + (i % 2), i % 5), prix: p, k: k++, etat: 'fini', versement: ilYa(Math.max(0, Math.min(6, jourMois - 2) - (i % 3))), achat: Math.round(p * 0.55), frais: 0 }));
+  // la MÊME période de la semaine d'avant (de lundi au même jour) : 506 €
+  avant.forEach((p, i) => vente({ quand: ilYa(7 + (i % (w + 1)), 1 + (i % 5)), prix: p, k: k++, etat: 'fini', versement: ilYa(Math.max(0, Math.min(6, jourMois - 2) - (i % 3))), achat: Math.round(p * 0.55), frais: 0 }));
   // ── Le reste du reçu du mois : 778 € versés ce mois-ci (1 284 € en tout), ventes d'il y a 20 à 30 jours ──
   const reste = [92, 88, 104, 76, 98, 110, 84, 126];
   reste.forEach((p, i) => vente({ quand: ilYa(20 + i, 3), prix: p, k: k++, etat: 'fini', versement: ilYa(Math.max(0, (jourMois - 1) - (i % Math.max(1, jourMois)))), achat: Math.round(p * 0.55), frais: 0 }));
@@ -98,21 +106,21 @@ function fabriquerDemo() {
   rows.push({ id: `harvest_${UID}_enligne`, data: { capturedAt: frais(60000), complet: true, n: items.length, ids: items.map((x) => x.id), items: items.map((x) => ({ id: x.id, title: x.title })) } });
   rows.push({ id: `harvest_${UID}_profile`, data: { capturedAt: frais(60000), payload: { user: { id: Number(UID), login: LOGIN, feedback_reputation: 1 } } } });
   // ── Le solde : 212 € en attente, 84 € disponibles ──
-  rows.push({ id: `harvest_${UID}_billing`, data: { capturedAt: frais(60000), payload: { user_balance: { escrow_amount: { amount: '212.0' }, available_amount: { amount: '84.0' } } } } });
+  rows.push({ id: `harvest_${UID}_billing`, data: { capturedAt: frais(60000), payload: { main: { amount: '84.0', currency_code: 'EUR' }, escrow: { amount: '212.0', currency_code: 'EUR' } } } });
   // ── Achats : 12 en route, 41 arrivés ──
   const achats = []; let conv = 19000000000;
   for (let i = 0; i < 12; i++) achats.push({ transaction_id: tx++, conversation_id: conv++, title: `${PAIRES[(i + 3) % PAIRES.length][0]} taille ${PAIRES[(i + 3) % PAIRES.length][1]}`, price: { amount: String(30 + (i * 5) % 40) + '.0', currency_code: 'EUR' }, status: 'Colis en cours d\'acheminement', date: iso(ilYa(1 + i % 4)), photo: { url: `https://images1.vinted.net/t/${item++}/f800/a.jpeg?s=demo` } });
-  for (let i = 0; i < 41; i++) achats.push({ transaction_id: tx++, conversation_id: conv++, title: `${PAIRES[(i + 5) % PAIRES.length][0]} taille ${PAIRES[(i + 5) % PAIRES.length][1]}`, price: { amount: String(28 + (i * 3) % 45) + '.0', currency_code: 'EUR' }, status: 'Commande finalisée', date: iso(ilYa(8 + i)), photo: { url: `https://images1.vinted.net/t/${item++}/f800/a.jpeg?s=demo` } });
+  for (let i = 0; i < 41; i++) achats.push({ transaction_id: tx++, conversation_id: conv++, title: `${PAIRES[(i + 5) % PAIRES.length][0]} taille ${PAIRES[(i + 5) % PAIRES.length][1]}`, price: { amount: String(28 + (i * 3) % 45) + '.0', currency_code: 'EUR' }, status: 'Commande finalisée', date: iso(ilYa(1 + (i % 6))), photo: { url: `https://images1.vinted.net/t/${item++}/f800/a.jpeg?s=demo` } });
   rows.push({ id: `harvest_${UID}_orders_purchased`, data: { capturedAt: frais(120000), nItems: achats.length, payload: { my_orders: achats } } });
   // ── 3 à retirer : 4821 et 7730 au même relais, un QR seul dans un locker ──
   const jourDans = (j) => new Date(NOW + j * J).toISOString().slice(0, 10);
   const track = (carrier, suivi, lieu, extra) => ({ id: `email_track_${carrier}_${suivi}`, data: { type: 'suivi', carrier, suivi, status: 'available', statusLabel: 'Arrivé au point de retrait',
     subject: `Votre colis ${suivi} est disponible`, receivedAt: iso(ilYa(0, 3)), emailAt: iso(ilYa(0, 3)), arriveLe: iso(ilYa(0, 3)), lieu, consigne: false, account: '', ...extra } });
-  rows.push(track('mondialrelay', '90000201', 'RELAIS TABAC DU PORT, 4 Quai Gambetta, 35260 Cancale', { code: '4821', limite: jourDans(0), artTitle: 'Nike Air Max 90 · 42' }));
-  rows.push(track('mondialrelay', '90000202', 'RELAIS TABAC DU PORT, 4 Quai Gambetta, 35260 Cancale', { code: '7730', limite: jourDans(-1), artTitle: 'Adidas Samba · 41' }));
+  rows.push(track('mondialrelay', '90000201', 'RELAIS TABAC DU PORT, 4 Quai Gambetta, 35260 Cancale', { code: '4821', limite: jourDans(5), artTitle: 'Nike Air Max 90 · 42' }));
+  rows.push(track('mondialrelay', '90000202', 'RELAIS TABAC DU PORT, 4 Quai Gambetta, 35260 Cancale', { code: '7730', limite: jourDans(4), artTitle: 'Adidas Samba · 41' }));
   const qrcode = require('qrcode-generator');
   const q = qrcode(0, 'M'); q.addData('VINTEDGO-DEMO-0003'); q.make(); const u = q.createDataURL(8, 16);
-  rows.push(track('vintedgo', 'VG000000203', 'LOCKER GARE, Place de la Gare, 35400 Saint-Malo', { code: null, qrB64: u.split(',')[1], qrType: u.slice(5, u.indexOf(';')), limite: jourDans(-2), artTitle: 'New Balance 2002R · 43', consigne: true }));
+  rows.push(track('vintedgo', 'VG000000203', 'LOCKER GARE, Place de la Gare, 35400 Saint-Malo', { code: null, qrB64: u.split(',')[1], qrType: u.slice(5, u.indexOf(';')), limite: jourDans(3), artTitle: 'New Balance 2002R · 43', consigne: true }));
   // ── 9 conversations non lues ──
   const convs = [];
   for (let i = 0; i < 14; i++) convs.push({ id: conv + i, unread: i < 9, updated_at: iso(ilYa(0, i)), opposite_user: { id: 9100 + i, login: 'acheteur_demo_' + i }, item_count: 1, description: 'Bonjour, elle est toujours disponible ?' });
