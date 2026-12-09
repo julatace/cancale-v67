@@ -110,11 +110,19 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .eban-niveau-sous { font-size: 13px; color: var(--n-encre-2, #6E6E73); line-height: 1.4; }
 @media (min-width: 900px) { .eban-entonnoir { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; } .eban-etape { grid-template-columns: 1fr; } .eban-barre { grid-column: auto; } }
 
-/* ── (9 déc., lot espace-ebay) L'ONGLET eBAY (src/ecrans/EspaceEbay.jsx) : la tête d'une rubrique (« ‹ eBay » et son titre
-   quand l'écran de la rubrique n'en porte pas) ; tout le reste est l'écran eBay de l'app. Rien ne déborde (390 px). */
-.vrm-ebe { min-width: 0; }
-.vrm-ebe-tete { display: grid; gap: 2px; padding: 8px 16px 0; min-width: 0; }
-.vrm-ebe-tete > button, .vrm-ebe-tete [data-ebe-retour] { justify-self: start; width: auto; margin-inline: 0 auto; text-align: start; justify-content: flex-start; }
-.vrm-ebe-titre { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; color: var(--n-encre, inherit); overflow-wrap: anywhere; }
-.vrm-ebe > .n-groupe, .vrm-ebe > [data-ebe-etat] { margin: 12px 16px; }
-.ebt [data-ebt-rubriques] { display: grid; gap: 22px; }
+/* ── (9 déc., lot espace-ebay ; soir : dessin v4, Julien « assez brouillon », « exactement comme le Stock ») L'ONGLET eBAY
+   (src/ecrans/EspaceEbay.jsx) : les pièces v4 (DuoCases, ListeGroupee) dans la colonne v4 (`n-v4-col`, gouttière 22) ; leurs
+   propres marges de côté sont donc remises à 0 (comme src/natif/v4-argent.css). Les QUATRE cases : 2 × 2 au téléphone, une rangée
+   à l'ordinateur. Même couche que
+   la v4 (`vrm-v3`), un cran plus précis : sinon ses !important passent devant. */
+@layer vrm-v3 {
+  :root:root body .vrm-ebe.n-v4-col { min-width: 0 !important; }
+  :root:root body .vrm-ebe.n-v4-col .n-v3-liste { margin: 0 0 28px !important; }
+  :root:root body .vrm-ebe.n-v4-col .n-v3-entete { padding: 0 0 10px !important; }
+  /* Au téléphone, les cases de la v4 telles quelles (2 × 2 : « Observateurs » ne tient pas dans un quart de 390 px sans couper le
+     mot, mesuré au banc) ; dès 760 px, les quatre sur UNE rangée. */
+  :root:root body .vrm-ebe [data-ebe-tuiles].n-v4-duo { margin: 0 0 28px !important; }
+  @media (min-width: 760px) { :root:root body .vrm-ebe [data-ebe-tuiles].n-v4-duo { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+  :root:root body .vrm-ebe-tete { display: grid !important; justify-items: start !important; gap: 4px !important; margin: 0 0 18px !important; padding: 0 22px !important; }
+  :root:root body .vrm-ebe-tete .n-v3-entete { padding: 0 !important; }
+}
