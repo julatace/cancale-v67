@@ -15,6 +15,7 @@ import { filtrerRangs, rangChoisi, statutRangee } from '../../ventes/modeleVente
 import { TableauTravail } from '../TableauTravail.jsx';
 import { useNombresListeVentes } from '../../ventes/nombresListeVentes.js';   // (5 déc.) « Toutes » et « Annulées » : leurs nombres
 import { Pourquoi } from '../Actions.jsx';   // (30 nov.) « Pourquoi ? » du bordereau eBay prépayé
+import { PhotosPreuve, gestePhotoPreuve } from '../../PhotosPreuve.jsx';   // (9 déc., lot photo-preuve) « Photo du colis »
 import { useOrdinateur } from '../Coque.jsx';
 import { FermeAuRetourUi } from '../../ui/retour.jsx';
 import { Pastille } from '../Pastille.jsx';
@@ -135,6 +136,8 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', san
     r.gestes.depose ? { cle: 'depose', libelle: tr('vn.b.depose'), ton: 'neutre', icone: <Icon name="check" size={20}/>, onClick: r.gestes.depose } : null,
     r.gestes.imprimer ? { cle: 'imprimer', libelle: tr('vn.b.imprimer'), icone: <Icon name="printer" size={20}/>, onClick: () => r.gestes.imprimer(), franc: true } : null,
     // (4 déc., F3 bordereau-ebay) Le bordereau eBay DÉJÀ PAYÉ, récupéré par l'extension (jamais acheté, §2.8).
+    // (9 déc., lot photo-preuve) FACULTATIF, un toucher : l'appareil photo, la photo rangée avec CETTE vente (par identité).
+    r.preuve ? { cle: 'photo-colis', libelle: tr('ppc.titre'), ton: 'neutre', icone: <Icon name="camera" size={20}/>, onClick: () => gestePhotoPreuve(r.preuve) } : null,
     r.gestes.recupererEbay ? { cle: 'recuperer-ebay', libelle: tr('eb9.bouton'), icone: <Icon name="printer" size={20}/>, onClick: (ev) => r.gestes.recupererEbay(ev), franc: true } : null,
     // (1er déc., lot ou-est-la-paire) Balayer ⇒ « Où est-elle ? » : le N° (trouvé par identité) et sa place, en très grand.
     r.num ? { cle: 'ou-est', libelle: tr('oe.bouton'), ton: 'neutre', icone: <Icon name="pin" size={20}/>, onClick: () => demanderOuEst(r.num, { titre: r.titre, photo: r.photo || '' }) } : null,
@@ -263,6 +266,12 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
         {r.fiche && g.fiche ? <Rangee icone={<Icon name="info" size={22}/>} titre={tr('vn.g.fiche')} fin="chevron" onClick={() => g.fiche(r)} attrs={{ 'data-vn-geste': 'fiche' }}/> : null}
         {G.masquer ? <Rangee icone={<Icon name="eyeOff" size={22}/>} titre={tr('vn.g.masquer')} onClick={G.masquer} attrs={{ 'data-vn-geste': 'masquer' }}/> : null}
       </Groupe>
+      {/* (9 déc., lot photo-preuve) « Photo du colis » : une ou deux photos de la paire dans son carton, datées, rangées avec
+          CETTE vente (par identité). Facultatif, à côté d'« Imprimer » ; jamais une étape, jamais bloquant. */}
+      {r.preuve ? <Groupe titre={tr('ppc.titre')} attrs={{ 'data-vn-preuve': r.cle }}>
+        <PhotosPreuve vente={{ ...r.preuve, num: r.num || '' }}/>
+        <div className="vrm-ppc-pied"><Pourquoi libelle={tr('ppc.facultatif')}>{tr('ppc.pourquoi')}</Pourquoi></div>
+      </Groupe> : null}
       {/* (30 nov., ebay-publication-complete) Le bordereau d'une vente eBay : PRÉPAYÉ par l'acheteur (§2.8), dit une fois. */}
       {G.lien && G.lien.sorte === 'etiquette-ebay' ? <Groupe nu attrs={{ 'data-vn-bordereau-ebay': r.cle }}><Pourquoi>{tr('ebpub.bordereau.pourquoi')}</Pourquoi></Groupe> : null}
       {G.generer && Generer ? <Groupe nu attrs={{ 'data-vn-generer': r.cle }}><Generer {...G.generer}/></Groupe> : null}
