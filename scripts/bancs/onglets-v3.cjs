@@ -43,6 +43,9 @@ require('./_porte-banc.cjs');
 if (!process.env.VIGNETTES_V4) process.env.VIGNETTES_V4 = '1';   // (9 déc.) les photos inventées de la maquette v4
 const P = require('./design-passe.cjs');
 const B = require('./_base-messages-stock.cjs');
+// (9 déc.) DEMO=1 : la base de démonstration INVENTÉE qui reproduit le contenu des maquettes v4 (captures côte à côte).
+const DEMO = process.env.DEMO === '1';
+const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const { lancer, estWebkit } = require('./_navigateur.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
@@ -421,7 +424,7 @@ async function allerRetirer(pg) {
         if (onglet === 'retirer' && !tel) continue;
         // un contexte NEUF par écran : rien en cache, la lecture tenue est la première
         const contexte = tel ? { userAgent: IPHONE.userAgent, deviceScaleFactor: SHOTS ? 3 : 2 } : null;
-        const o = await P.ouvrir(nav, { W, sombre, b: (onglet === 'achats' || onglet === 'retirer') ? avecRetraits(P.base()) : P.base(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: tel ? 2 : 1, contexte,
+        const o = await P.ouvrir(nav, { W, sombre, b: DEMO ? fabriquerDemo() : (onglet === 'achats' || onglet === 'retirer') ? avecRetraits(P.base()) : P.base(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: tel ? 2 : 1, contexte,
           ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });   // le design de l'app (sans lui, _garde-reseau sert le DOM d'avant) ; l'aide « VRM sur ton écran d'accueil » déjà vue
         if (!estWebkit && tel) { try { const s = await o.ctx.newCDPSession(o.pg); await s.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: HAUT, bottom: BAS, left: 0, right: 0 } }); } catch (e) { console.log('ℹ️ zone du haut non émulée : ' + e.message); } }
         await o.pg.addInitScript(sonde);
