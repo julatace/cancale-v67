@@ -212,6 +212,13 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         // Aujourd'hui : le segment du bloc des chiffres Jour · Mois (PERIODES_JOURNEE = ['jour', 'mois']) ⇒ « Mois », le 2ᵉ choix
         // (jugé sur `data-v2-periode`, jamais sur le libellé).
         const versMois = async () => {
+          // (9 déc., v4 au téléphone, maquette 03) Aujourd'hui n'a plus de bloc des chiffres Jour · Mois : rien à toucher, on juge
+          // l'écran tel quel (l'objectif n'y est PAS, `lireJournee`). À l'ordinateur et sur un build d'avant : inchangé.
+          if (telJ) {
+            // (le bloc v4 de la semaine porte aussi data-v2-bloc="chiffres", mais sans choix de période : c'est lui qui décide)
+            await aller(pg, 'tab=journee', '[data-v4-journee], [data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
+            if (await pg.$('[data-v4-journee]') && !(await pg.$('[data-v2-bloc="chiffres"] [role="radiogroup"]'))) { await pg.waitForTimeout(1200); return; }
+          }
           await aller(pg, 'tab=journee', '[data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
           await pg.locator('[data-v2-bloc="chiffres"] [role="radiogroup"] [role="radio"]').nth(1).click();
           await pg.locator('[data-v2-bloc="chiffres"][data-v2-periode="mois"]').first().waitFor({ timeout: 10000 });
@@ -233,7 +240,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           // (4 déc., F9 argent-visuel) Un onglet = une question : l'anneau d'un objectif de ventes (ca, nombre) est posé à droite du
           // grand chiffre de « Vendu » ; `recu` lit ce grand chiffre (un build d'avant : le reçu). La règle ne change pas.
           const q = await toucherQuestion(pg, 'vendu');
-          if (q) return pg.evaluate(() => { const o = document.querySelector('[data-agv-objectif]'); const r = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand]')].find((e) => e.getClientRects().length);
+          if (q) return pg.evaluate(() => { const o = document.querySelector('[data-agv-objectif]'); const r = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand], [data-arg-v4-feuille] [data-arg-grand]')].find((e) => e.getClientRects().length);
             return { recu: r ? r.getAttribute('data-arg-grand-v') : null, anneau: o ? { etat: o.getAttribute('data-agv-objectif'), pct: o.getAttribute('data-agv-objectif-pct'), cible: o.getAttribute('data-agv-objectif-cible') } : null }; });
           // L'anneau est posé À DROITE DU REÇU du mois (ArgentMois.jsx) : reçu pas su (« Reçu en novembre : … », la ligne du geste)
           // ⇒ pas de ligne du reçu, pas d'anneau — l'objectif reste dit dans Aujourd'hui et Statistiques. `recu` = « » : pas su.

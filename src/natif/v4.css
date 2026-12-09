@@ -202,6 +202,9 @@
   /* La capsule (segmenté pleine largeur) : une rangée de pilules de la v4 (fond carte, la choisie blanche). */
   :root:root body .n-v3-capsule, :root:root body .n-segmente[data-v3-forme="capsule"] { height: 44px !important; min-height: 44px !important; padding: 0 !important; gap: 8px !important; border: 0 !important; background: transparent !important; justify-content: flex-start !important; }
   :root:root body .n-v3-capsule { margin: 0 22px 28px !important; }
+  /* (9 déc.) La grille des règles du prix mini (5 cases sur 2 rangées, src/completer/Completer.jsx) garde sa hauteur : la capsule à
+     44 px laissait « Autre % » et « achat + 10 € » hors de leur boîte, sur la phrase dessous (banc prix-mini-en-ligne F). */
+  :root:root body .n-segmente.vrm-cp-regles[data-v3-forme="capsule"] { height: auto !important; min-height: 0 !important; row-gap: 3px !important; }
   :root:root body .n-v3-capsule-choix, :root:root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix {
     flex: 0 0 auto !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 15px !important; border: solid transparent !important; border-width: 4px 0 !important;
     border-radius: 999px !important; background: var(--n-v3-surface) !important; background-clip: padding-box !important; color: var(--n-v3-pilule-texte) !important; font: 400 15px/18px var(--n-police) !important; }

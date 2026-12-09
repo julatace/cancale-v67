@@ -305,6 +305,7 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   // (moderation, forme, connexions, connexion-ebay, verification) s'écrivent `{(tab==='journee'||(tab==='messages'&&…))&&` — les
   // MÊMES blocs, le même contenu, comptés une fois chacun ; + 1 : `messages:alertes` (`<LigneAlertes>` en tête de Messages au
   // téléphone v4 ; `journee:alertes` reste pour l'ancien design). Rien de perdu ; retirer n'importe quel bloc ⇒ rouge.
-  dit(nMontes >= 44, `N6 le nombre d’écrans montés ne baisse pas (${nMontes} ≥ 44 : 43 de main le 9 déc. + messages:alertes de la v4)`);
+  // 45 : + 1 `messages:lecture` (l'ordinateur et la lecture ancienne, rendus par Aujourd'hui seul, rendus aussi pour Messages v4).
+  dit(nMontes >= 45, `N6 le nombre d’écrans montés ne baisse pas (${nMontes} ≥ 45 : 43 de main le 9 déc. + messages:alertes + messages:lecture de la v4)`);
   fin();
 })().catch((err) => { console.log('❌ l’audit s’exécute : ' + (err && err.stack || err)); process.exit(1); });

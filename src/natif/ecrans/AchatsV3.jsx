@@ -253,7 +253,7 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nA
     </section>
   );
   return <AchatsV3Tel {...{ ouvrirGuichet, vus, trouve, trier, liste, plus, vide, nRoute, nArrive, estArrive, nRet, gestes, points, verif, verifOuvert, setVerifOuvert, ligneDe,
-    nomTransp, Photo, retirer, sousPoint, argentN, rembourses, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix, choisir }}/>;
+    nomTransp, Photo, retirer, sousPoint, argentN, rembourses, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix: vue, choisir }}/>;   // (9 déc.) la case vue : SON choix, sinon la première qui a quelque chose (« À retirer » d'abord)
 }
 
 // ── LE TÉLÉPHONE, EXACTEMENT LA MAQUETTE v3 (8 déc., Julien : « Achats + À retirer exactement comme la maquette ») ──────────────

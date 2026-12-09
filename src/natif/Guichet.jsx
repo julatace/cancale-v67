@@ -23,7 +23,7 @@ import { adresseQrLocale } from '../journeeHorsLigne.js';
 import { rangeeRetrait } from '../contenuColis.js';
 import { Plaque } from './Plaque.jsx';
 import './guichet.css';
-import './v4-argent.css';   // (9 déc., maquette v4 11) le comptoir au téléphone
+import { chargerCssArgentV4 } from './cssArgentV4.js';   // (9 déc., maquette v4 11) le comptoir au téléphone : sa feuille de styles à la demande (budget d'Achats)
 import { IconeV3 } from './v3.jsx';
 
 // « 978216 » ⇒ ['978', '216'] (la même découpe que la rangée : src/natif/RetraitsPoints.jsx `grouperCode`).
@@ -132,7 +132,14 @@ function Diapo({ x, aides, Photo, etat, onRetire, onAnnuler, loc, actif, nomPoin
 }
 
 // `colis` : les colis du point (comptés puis « à vérifier » gardés), dans l'ordre de la carte ; `depart` : la clé du colis touché.
-export function Guichet({ point, colis = [], depart = '', aides, Photo, Icon, Logo, nomPoint = '', onFermer }) {
+// (9 déc., budget de vitesse) Le comptoir attend SA feuille de styles v4 (src/natif/v4-argent.css) avant de se montrer : importée ici
+// statiquement, elle pesait 12 Ko sur la première ouverture d'Achats. Ratée, il s'ouvre quand même (au dessin d'hier).
+export function Guichet(props) {
+  const [pret, setPret] = React.useState(false);
+  React.useEffect(() => { let vivant = true; chargerCssArgentV4().then(() => { if (vivant) setPret(true); }); return () => { vivant = false; }; }, []);
+  return pret ? <GuichetCorps {...props}/> : null;
+}
+function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo, nomPoint = '', onFermer }) {
   const [liste] = React.useState(() => colis.filter(Boolean));   // la copie : un colis retiré reste ici « Retiré ✓ »
   const [etats, setEtats] = React.useState({});
   const i0 = Math.max(0, liste.findIndex((x) => (x.cle || x.id) === depart));

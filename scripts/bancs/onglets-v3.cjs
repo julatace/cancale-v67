@@ -49,7 +49,9 @@ const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const { lancer, estWebkit } = require('./_navigateur.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
-const ONGLETS = String(process.env.ONGLETS || 'journee,annonces,ventes,achats,retirer,argent').split(',').filter(Boolean);
+// (9 déc.) Les écrans refaits en v4 et mis en ligne : Aujourd'hui, Ventes, Achats (+ À retirer), Argent. Annonces n'est pas encore
+// refaite (groupe v4-annonces) : elle reste jugeable par ONGLETS=annonces, et rejoindra cette liste avec sa refonte.
+const ONGLETS = String(process.env.ONGLETS || 'journee,ventes,achats,retirer,argent').split(',').filter(Boolean);
 const VUES = String(process.env.VUES || '390-sombre,390-clair,1512-sombre,1512-clair').split(',').filter(Boolean);
 const HAUT = estWebkit ? 0 : 47, BAS = estWebkit ? 0 : 34;
 const URL_ONGLET = { journee: 'journee', annonces: 'annonces', ventes: 'ventes', achats: 'achats', retirer: 'achats', argent: 'compta' };

@@ -455,6 +455,14 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
         bon: false, onClick: geste.onClick || lignes[3].onClick,
         attrs: { 'data-v2-prix-manquants': String(nPrixV4), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(geste.sur || ''), 'aria-label': tr('v4.r.benefice') + ' : ' + manque } };
     }
+    // (9 déc., règle du 22 oct.) Aucune dépense jamais notée : la ligne Bénéfice le DIT (« avant tes dépenses »), comme la case
+    // Bénéfice d'hier — Aujourd'hui v4 n'a plus de tuile Net, c'est ici que la phrase vit au téléphone.
+    if (B && !B.pasSu && B.avantDepenses) {
+      const av = tr('v2.stats.netAvantDepenses');
+      const l3 = lignes[3];
+      lignes[3] = { ...l3, valeur: <span className="n-v4a-avdep">{l3.valeur == null ? '—' : l3.valeur}<small>{av}</small></span>,
+        attrs: { ...(l3.attrs || {}), 'data-v2-avant-depenses': '' } };
+    }
     const moisCourt = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'short' }); } catch (_) { return ''; } };
     const pages = [['factures', allerFactures, 'doc', tr('v4.ar.factures')], ['stats', allerStats, 'chart', tr('v4.ar.stats')]].filter(([, f]) => f);
     return (
@@ -462,7 +470,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
         <PilulesArgentV4 valeur={vueV4 === 'annee' ? 'annee' : 'mois'} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else poserVueV4(k); }}/>
         {vueV4 === 'annee' ? <AnneeV4 A={annee} montant={montant}/> : <div className="n-v4-col">
           <GrandChiffre libelle={tr('v4.recu', { mois: moisLong })} valeur={!lu ? undefined : valeur == null ? null : (partiel ? '≥ ' : '') + nb(valeur)} unite="€"
-            sous={B && !B.pasSu ? tr('v4.benefice', { m: B.v }) : ''} ecart={vsMois && vsMois.texte ? { texte: vsMois.texte, suite: vsMois.suite, bon: vsMois.bon } : null}
+            sous="" ecart={vsMois && vsMois.texte ? { texte: vsMois.texte, suite: vsMois.suite, bon: vsMois.bon } : null}
             attrs={{ 'data-arg-panneau': 'recu', 'data-arg-recu': cents(valeur), 'data-arg-partiel': partiel ? '1' : undefined, 'data-arg-vs': vsMois && vsMois.pct != null ? String(vsMois.pct) : '', 'data-arg-vs-raison': vsMois ? vsMois.raison || '' : 'absent' }}/>
           <BarresMois libelle={tr('v4.mois6')} mois={barres.slice(-6).map((b, i, a) => ({ cle: b.cle, libelle: moisCourt(b.cle), v: b.v, courant: i === a.length - 1 }))}/>
           <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': '' }}/>

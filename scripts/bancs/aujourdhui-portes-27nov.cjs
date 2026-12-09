@@ -53,6 +53,8 @@ const RELEVE = () => {
     lecture: la ? { cle: la.getAttribute('data-lecture-ancienne'), jours: la.getAttribute('data-lecture-ancienne-jours'), vu: vu(la), titre: (la.querySelector('.n-rangee-titre') || {}).innerText || '', sous: (la.querySelector('.n-rangee-sous') || {}).innerText || '',
       pourquoi: !!la.querySelector('details[data-lecture-ancienne-pourquoi]:not([open])'), hCompris: h(la.querySelector('[data-lecture-ancienne-compris]')) } : null,
     nLecture: document.querySelectorAll('[data-lecture-ancienne]').length,
+    // Où vit chaque ligne (le rapport dit où est le double, s'il y en a un).
+    ouLecture: [...document.querySelectorAll('[data-lecture-ancienne]')].map((e) => { const ch = []; for (let p = e.parentElement; p && ch.length < 10; p = p.parentElement) ch.push(p.tagName.toLowerCase() + (typeof p.className === 'string' && p.className ? '.' + p.className.split(' ')[0] : '') + [...p.attributes].filter((x) => x.name.startsWith('data-')).slice(0, 2).map((x) => '[' + x.name + ']').join('')); return ch.join('<'); }),
     ordi: ord ? { titre: (rg.querySelector('.n-rangee-titre') || {}).innerText || '', sous: sous ? sous.innerText : '', motsSous: mots(sous), sousVu: vu(sous), pourquoi: !!pq, ferme: !!pq && !pq.open,
       manque: pq ? (pq.querySelector('[data-adist-pourquoi="manque"]') || {}).textContent || '' : '', geste: pq ? (pq.querySelector('[data-adist-pourquoi="geste"]') || {}).textContent || '' : '',
       hSummary: pq ? h(pq.querySelector('summary')) : 0 } : null,
@@ -117,7 +119,7 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       dit(!!q && Number.isFinite(n) && n > 0 && q.texte.includes(String(n)) && porteOk, `${nom} : 2 le bénéfice « — » dit « ${Number.isFinite(n) ? n : '?'} prix manquants » et c'est un bouton (la porte)`, q);
       dit(!!q && (!tel && W >= 600 || hDoigt >= 44), `${nom} : 2 la porte fait 44 px au doigt`, q);
       // 3. Lecture ancienne.
-      dit(r.nLecture === 1 && r.lecture && r.lecture.vu && r.lecture.jours === '5' && /5/.test(r.lecture.titre), `${nom} : 3 UNE ligne « Vinted pas lu depuis 5 jours »`, r.lecture);
+      dit(r.nLecture === 1 && r.lecture && r.lecture.vu && r.lecture.jours === '5' && /5/.test(r.lecture.titre), `${nom} : 3 UNE ligne « Vinted pas lu depuis 5 jours »`, r.nLecture === 1 ? r.lecture : { ...r.lecture, n: r.nLecture, ou: r.ouLecture });
       dit(r.lecture && r.lecture.sous.length > 0 && r.lecture.pourquoi && r.lecture.hCompris >= 44, `${nom} : 3 le geste dessous, « Pourquoi ? » replié, « Compris » ≥ 44 px`, r.lecture);
       // 4. Ordinateur éteint.
       dit(r.ordi && r.ordi.sousVu && r.ordi.motsSous > 0 && r.ordi.motsSous <= 8, `${nom} : 4 « ${r.ordi && r.ordi.titre} » : UNE phrase visible de 8 mots au plus`, r.ordi);
@@ -133,8 +135,9 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       // 2. Toucher la porte ouvre la saisie (l'écran change, ou la saisie s'ouvre).
       if (th === 'clair') {
         // (8 déc.) Avant et après se lisent sous la MÊME forme (avant, « après » portait un champ de plus : le contrôle ne pouvait pas échouer).
-        const lireEtat = () => pg.evaluate(() => location.search + '|' + (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran') + '|' + !!document.querySelector('[data-cout-serie], [data-saisie-serie], [data-prix-achat-serie], .vrm-cout-serie'));
+        const lireEtat = () => pg.evaluate(() => location.search + '|' + (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran') + '|' + !!document.querySelector('[data-cout-serie], [data-saisie-serie], [data-prix-achat-serie], .vrm-cout-serie, [data-fillbuy-feuille]'));
         if (v4tel) { await pg.locator('nav[data-n-onglets] [data-nav-entree="compta"]').first().click().catch(() => {}); await pg.waitForSelector('[data-v2-prix-manquants]', { timeout: 15000 }).catch(() => {}); }
+        // (9 déc., v4) Au téléphone l'onglet ne s'écrit pas dans l'adresse : la saisie se juge sur SA feuille (`data-fillbuy-feuille`), la vraie.
         const avant = await lireEtat();
         const p = pg.locator(W < 760 ? '[data-v2-prix-manquants][data-v2-porte="prix"]' : '[data-pil-prix-manquants] [data-heros-porte]').first();
         if (await p.count()) { await p.click().catch(() => {}); await pg.waitForTimeout(2500); }

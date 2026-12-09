@@ -120,6 +120,8 @@ async function segment(pg, seg) {
   // (8 déc., Argent v3) au téléphone, depuis « Mois », les pages sont la liste sous le panneau (`data-arg-pages-v3`).
   // (9 déc., v4) Les pilules de la v3 (dès 760 px, `data-arg-pilules`) et de la v4 au téléphone (Mois · Année · Déclarer) portent la même page.
   const sel = `[data-v2-argent-nav] [data-section="${seg}"]:visible, [data-arg-pages-v3] [data-section="${seg}"]:visible, [data-arg-pilules] [data-section="${seg}"]:visible`;
+  // (9 déc., v4) la feuille de la question (« ⋯ ») reste ouverte après un toucher de question : on la ferme, comme Julien.
+  if (await pg.locator('[data-arg-v4-feuille]:visible').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForSelector('[data-arg-v4-feuille]', { state: 'hidden', timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(400); }
   await pg.waitForSelector(sel, { timeout: 40000 });
   await pg.locator(sel).first().click({ timeout: 20000 });
   await pg.waitForFunction((seg) => { const p = document.querySelector(`[data-argent-vue="${seg}"]`); return !!p && !p.hidden; }, seg, { timeout: 20000 });
@@ -151,7 +153,10 @@ async function orangesRendus(pg) {
 const MONTANT = /-?\d{1,3}(?:[\u202f\u00a0 ]\d{3})*(?:,\d{2})?[\u202f\u00a0 ]?€/g;
 // Le texte VISIBLE d'un segment, les lignes de liste retirées (elles détaillent un total) et le texte « lecteur d'écran » seul.
 const texteSegment = (pg, seg, retirer) => pg.evaluate(([seg, retirer]) => {
-  const e = document.querySelector(`[data-argent-vue="${seg}"]`); if (!e) return '';
+  // (9 déc., v4 au téléphone, maquette 14) Le parcours d'hier de Déclarer est dans SA feuille (portail, hors du segment) : ouverte,
+  // c'est elle l'écran à l'avant — on y juge la même règle (chaque montant de la période ouverte écrit une fois).
+  const f = seg === 'declarer' ? document.querySelector('[data-arg-v4-dec-detail]') : null;
+  const e = f && f.checkVisibility() ? f : document.querySelector(`[data-argent-vue="${seg}"]`); if (!e) return '';
   const c = e.cloneNode(true); c.querySelectorAll(retirer + ', .n-lu-seul').forEach((x) => x.remove());
   c.style.cssText = 'position:absolute;left:-99999px;top:0;width:' + e.clientWidth + 'px'; document.body.appendChild(c); const t = c.innerText; c.remove(); return t;
 }, [seg, retirer]);
@@ -174,11 +179,18 @@ async function mode(b, vp, sombre) {
     await essaie(`${nom} D Aujourd'hui`, async () => {
       // (9 déc., v4 au téléphone) Aujourd'hui n'a plus le bloc des Chiffres : AUCUN net n'y est écrit (la règle « un net dit
       // avant tes dépenses » est jugée là où il vit, Argent · Mois, en « D Argent »). Un net visible ici sans la phrase reste rouge.
-      if (tel && await pg.waitForSelector('[data-v4-journee], [data-v2-bloc="chiffres"]', { timeout: 40000 }).then((e) => e.evaluate((x) => x.matches('[data-v4-journee]'))).catch(() => false)
-        && !(await pg.$('[data-v2-bloc="chiffres"]'))) {
+      await pg.waitForSelector('[data-v4-journee], [data-v2-bloc="chiffres"]', { timeout: 40000 }).catch(() => {});
+      if (tel && await pg.$('[data-v4-journee]') && !(await pg.locator('[data-v2-stat="net"]:visible').count())) {
         const nets = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-stat="net"], [data-benef-notion="benefice"]')].filter((e) => e.checkVisibility() && !e.closest('[aria-hidden="true"]')).map((e) => e.innerText.replace(/\s+/g, ' ')));
         check(nets.every((t) => /avant tes dépenses/.test(t)), `${nom} — D Aujourd'hui (v4) : aucun net écrit sans « avant tes dépenses »`, nets);
         const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Aujourd'hui : aucun orange rendu`, o);
+        // Le net du mois vit sur la rangée Bénéfice d'Argent · Mois (ListeChiffres) : elle DOIT dire « avant tes dépenses ».
+        await ouvrir(pg, 'compta');
+        await pg.waitForSelector('[data-arg-repartition]', { timeout: 40000 });
+        await pg.waitForSelector('[data-arg-repartition] [data-v2-avant-depenses]', { timeout: 40000 }).catch(() => {});
+        const r = await pg.evaluate(() => { const e = document.querySelector('[data-arg-repartition] [data-v2-avant-depenses]'); return e ? { vu: e.checkVisibility(), t: e.innerText.replace(/\s+/g, ' ') } : null; });
+        check(!!r && r.vu && /avant tes dépenses/.test(r.t), `${nom} — D Argent · Mois (v4), rangée Bénéfice : « avant tes dépenses » (aucune dépense jamais notée)`, r);
+        await ouvrir(pg, 'journee');
         return;
       }
       await pg.waitForSelector('[data-v2-bloc="chiffres"][data-v2-chiffres="lu"]', { timeout: 40000 });

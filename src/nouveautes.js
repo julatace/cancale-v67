@@ -44,6 +44,13 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'v4-messages', date: '2026-12-09', titre: 'Messages, e-mails et retours redessinés', phrase: 'Listes nettes, le reste dans le « ⋯ ».', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (9 déc., maquettes v4 23, 25-45, 54 validées) Le Menu, Paramètres et Mes comptes au dessin v4.
   { id: 'v4-parametres', date: '2026-12-09', titre: 'Paramètres et Menu redessinés', phrase: 'Une liste, huit rubriques, vos comptes avec leur photo.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-reglages-vente) Julien : « fais tout » — retours en un toucher, exigences acheteurs, enchères au plancher.
+  { id: 'ebay-reglages-vente', date: '2026-12-09', titre: 'eBay : retours, acheteurs à risque, enchères', phrase: 'Réglés d’un toucher ; une enchère jamais sous ton plancher.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., photo-preuve) « Photo du colis » : 1 ou 2 photos datées, rangées avec la vente, pour un litige.
+  { id: 'photo-preuve-colis', date: '2026-12-09', titre: 'Photo du colis, preuve en cas de litige', phrase: 'La paire dans son carton, datée, rangée avec sa vente.', titreArt: 'Photo du colis, preuve en cas de litige', phraseArt: 'L’article dans son carton, daté, rangé avec sa vente.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'filigrane-v2', date: '2026-12-09', titre: 'Tes photos reconnues même recadrées ou tournées', phrase: 'La marque invisible tient aussi sur eBay, carré, miroir, recompression.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (9 déc., atelier-vente) Le « + » : photos comme Vinted, appareil natif, tri en paquets, marquage, « Annonce reconnue ».
+  { id: 'atelier-vente', date: '2026-12-09', titre: 'Nouvel atelier : photos, marque, galerie', phrase: 'Cent photos triées en articles ; VRM reconnaît l’annonce postée.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., ext. 5.586 avatarsites) Julien : « la photo de profil de chaque compte partout ».
   { id: 'ext-5586-avatars', date: '2026-12-09', titre: 'Photo de profil Leboncoin et Vestiaire', phrase: 'Lue au passage sur leurs pages.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., lot resume-soir-20h) Julien : « une seule notification le soir à 20 h : 3 colis à déposer demain · 2 à retirer ».

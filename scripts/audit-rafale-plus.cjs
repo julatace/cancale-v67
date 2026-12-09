@@ -55,7 +55,9 @@ function verifier(src) {
   dit(/className="n-laterale-plus"[^\n]*onClick=\{ouvrirNouveau\}/.test(app), 'P1 « Nouveau » de la barre latérale ouvre la même feuille');
   dit((app.match(/<HoteNouveau\/>/g) || []).length === 1, 'P1 la feuille est montée une fois dans la coque');
   // P2
-  dit(plus.join() === 'photos,galerie,publier,scanner,relier' && /cle: 'photos', principal: true[^\n]*ouvrirPreparerPhotos\(\{ appareil: true \}\)/.test(fn) && /cle: 'galerie', fichiers: true[^\n]*ouvrirPreparerPhotos\(\{ fichiers: l \}\)/.test(fn),
+  // (9 déc., atelier-vente, décision de Julien : « pas de point rouge de caméra ») Photos et Galerie ouvrent l'ATELIER de mise en
+  // vente (src/atelier/Atelier.jsx : appareil photo natif, bande, tri, marquage) — mêmes gestes, mêmes arguments ; banc atelier-vente.
+  dit(plus.join() === 'photos,galerie,publier,scanner,relier' && /cle: 'photos', principal: true[^\n]*ouvrirAtelierVente\(\{ appareil: true \}\)/.test(fn) && /cle: 'galerie', fichiers: true[^\n]*ouvrirAtelierVente\(\{ fichiers: l \}\)/.test(fn),
     'P2 la feuille : Photos (l\'appareil, en grand), Depuis mes photos (la galerie, du geste), Publier, Scanner, Relier', plus);
   dit(/onEnAttente=\{ouvrirEnAttente\}/.test(app) && (app.match(/<HoteEnAttente\/>/g) || []).length === 1, 'P2 « Mes N° en attente » : la feuille du « + » ouvre le dossier (monté une fois)');
   dit(/ouvrirRetrouver\('plus'\)/.test(fn) && /relierDepuisPlus/.test(fn), 'P2 Scanner et Relier ouvrent leurs parcours existants');

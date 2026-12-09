@@ -325,14 +325,20 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // Menu (`data-ecran="menu"`, `[data-n-menu]`), plus une feuille : ses entrées sont les tuiles et rangées `[data-n-plus-entree]`
         // (l'écran visé sur `data-nav-entree`). Messages n'y est plus (la bulle en haut à droite) : B5 touche « E-mails ».
         // Mêmes exigences : ≥ 44 px, touchables, libellés entiers ; « retour » ferme et reste dans VRM ; une entrée y va.
-        const TETE = '[data-n-coque-compte]';
+        const TETE = '[data-n-coque-compte]:not([data-v4-rond])';   // (9 déc.) le « ⋯ » v4 porte aussi data-n-coque-compte : ce n'est pas la photo
         // (9 déc., maquettes v4 01 et 08) Sur Aujourd'hui v4, la barre du haut n'a que Scanner et Messages (deux ronds au plus) :
         // la porte du Menu est la rangée « Menu » (`data-v4-vers-menu`) de la feuille du « ⋯ » de Ventes et Achats. Ailleurs, la
         // photo du compte. Les MÊMES exigences jugent le Menu ; « retour » doit revenir sur l'écran d'où on l'a ouvert.
         const ouvrirMenu = async (pg) => {
-          if (await pg.locator(TETE).first().isVisible().catch(() => false)) { const d = await ecran(pg).catch(() => ({})); await ouvrirMenu(pg); return d.ecran || 'journee'; }
+          if (await pg.locator(TETE).first().isVisible().catch(() => false)) { const d = await ecran(pg).catch(() => ({})); await toucher(pg, TETE); return d.ecran || 'journee'; }
           if ((await ecran(pg).catch(() => ({}))).ecran !== 'ventes') await allerOnglet(pg, 'ventes');
-          await toucher(pg, '[data-v4-rond="menu"]'); await toucher(pg, '[data-v4-vers-menu]');
+          // `:visible` + attente : une feuille fermée garde ses rangées dans la page (un `first()` caché ne se touche pas).
+          for (let k = 0; k < 3; k++) {
+            await toucher(pg, '[data-v4-rond="menu"]:visible');
+            await pg.locator('[data-v4-vers-menu]:visible').first().waitFor({ timeout: 5000 }).catch(() => {});
+            await toucher(pg, '[data-v4-vers-menu]:visible');
+            if (await pg.waitForFunction(() => { const m = document.querySelector('[data-n-menu]'); return !!m && m.getClientRects().length > 0; }, null, { timeout: 5000 }).then(() => true).catch(() => false)) break;
+          }
           return 'ventes';
         };
         const menu = () => pg.evaluate(() => {
