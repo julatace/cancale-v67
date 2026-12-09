@@ -45,7 +45,8 @@ import { creerRemisesEbay } from './_lib/ebay-remises.js';
 import { creerAutomatismesEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 // (15 nov., eBay complet 2) L'argent réel (Finances, signé), le trafic, la santé du compte, les litiges.
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
-import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour) corriger, relier au catalogue, photos — sur SON clic
+import { creerGestesEbay } from './_lib/ebay-gestes.js';
+import { creerAnalyseEbay } from './_lib/ebay-analyse.js';   // (9 déc., lot ebay-analyse) entonnoir, niveau vendeur, caractéristiques de la catégorie   // (15 nov., 2e tour) corriger, relier au catalogue, photos — sur SON clic
 import { cleSignature } from './_lib/ebay-signature.js';
 import { optionsPublication, aspectsPropres, xmlOptions, appelTrading, lireAspects, lireConditions, lirePolitiques, lireEmplacements, lirePolitiquesActivees, lireCategories, etatJeton } from './_lib/ebay-parametres.js';
 import { sbCle } from './_lib/cle.js';
@@ -2129,6 +2130,10 @@ const tableauEbay=creerTableauEbay({accessToken:jetonDe,tradingCall,lireXml:lire
 // (15 nov., eBay complet 3) Les GESTES sur une annonce (diagnostic en lecture ; caractéristiques,
 // produit du catalogue, photos en écriture, confirmées, relues avant et après, journalisées).
 const gestesEbay=creerGestesEbay({accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,jetonApplication,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace});
+// (9 déc., lot ebay-analyse) « Pourquoi ça ne vend pas », « Ton niveau vendeur », « Annonce plus visible » : lectures,
+// et `completeraspects` (caractéristiques seulement, jamais un prix) sur SON toucher — api/_lib/ebay-analyse.js.
+const analyseEbay=creerAnalyseEbay({accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,langue:()=>marcheCourant().langue||'fr-FR',
+  lire:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),debut:x.depuis||'',photo:x.photo||'',sku:x.sku||'',titre:x.title||''})).filter(x=>x.itemId):[];}});
 // (28 nov., lot ebay-crm) api/_lib/ebay-crm.js — les commandes rangées de TOUS ses comptes, projetées.
 const lireCommandesCrm=lecteurCommandes({sbUrl:process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co',cle:()=>process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '',portee:porteeEbay,lireComptes,comptesActifs});
 const crmEbay=creerCrmEbay({accessToken:jetonDe,lireDonnee,modifierDonnee,tradingCall,apiOrigin:EBAY_API,lireCommandes:lireCommandesCrm});
@@ -2401,6 +2406,11 @@ async function handleApp(req, res) {
       ajouterphotos: (ctx) => gestesEbay.ajouterPhotos(b, ctx),
       // (4 déc., lot ebay-complet F2) Les photos d'une annonce en ligne, changées depuis sa fiche (retirer, ordre, ajout).
       photosannonce: (ctx) => gestesEbay.remplacerPhotos(b, ctx),
+      // (9 déc., lot ebay-analyse) api/_lib/ebay-analyse.js
+      entonnoir: (ctx) => analyseEbay.entonnoir(b, ctx),
+      niveauvendeur: (ctx) => analyseEbay.niveauvendeur(b, ctx),
+      aspectsannonces: (ctx) => analyseEbay.aspectsannonces(b, ctx),
+      completeraspects: (ctx) => analyseEbay.completeraspects(b, ctx),
       publish: (ctx) => handlePublish(b, ctx),
       // (5 nov.) Une photo prise ou choisie sur le téléphone, confiée à
       // l'hébergement d'images d'eBay : rend son adresse i.ebayimg.com, que
@@ -2462,7 +2472,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','promouvoir','changertaux','arreterpromo']);
+    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','promouvoir','changertaux','arreterpromo']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la
