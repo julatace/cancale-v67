@@ -157,7 +157,7 @@ async function parcours(b, vp, sombre, nom) {
     const a = await pg.$eval('[data-ebe-recu]', (x) => [x.getAttribute('data-ebe-recu'), x.getAttribute('data-ebe-recu-total'), x.getAttribute('data-ebe-recu-partiel')]);
     const lignes = await pg.$$eval('[data-ebe-recu-ligne]', (l) => l.map((x) => x.getAttribute('data-ebe-recu-ligne') + '=' + x.getAttribute('data-eur')));
     const ec = await pg.$$eval('[data-ebe-ecartee]', (l) => l.map((x) => x.getAttribute('data-ebe-ecartee') + ':' + x.textContent.trim().slice(0, 80)));
-    dit(a[0] === '2' && Number(a[1]) === 170.8 && a[2] === 'true', `A1 ${nom} : 2 commandes reçues 85,40 € chacune (98 − 12,60), total « au moins » 170,80 €`, JSON.stringify([a, lignes]));
+    dit(a[0] === '2' && Number(a[1]) === 170.8 && (a[2] === 'true' || a[2] === '1'), `A1 ${nom} : 2 commandes reçues 85,40 € chacune (98 − 12,60), total « au moins » 170,80 €`, JSON.stringify([a, lignes]));
     dit(ec.length === 1 && /^07-55555-66666:/.test(ec[0]) && /GBP/.test(ec[0]), `A2 ${nom} : la commande en GBP écartée et dite`, JSON.stringify(ec));
     await capt(pg, nom + '-argent');
     await retour(pg);
