@@ -367,7 +367,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
       </div> : null}
       <ListeGroupee className="n-v4a-liste" attrs={{ 'data-vn-v4-faits': r.cle }}>
         {!route ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
-        <LigneListe titre={tr('vv.col.transport')} valeur={r.transporteur || '—'} fin="chevron" onClick={ouvrirPlus}/>
+        <LigneListe titre={tr('ac.filtre.transporteur')} valeur={r.transporteur || '—'} fin="chevron" onClick={ouvrirPlus}/>
         <LigneListe titre={tr('vn.f.acheteur')} valeur={r.acheteur || '—'} fin="chevron" onClick={ouvrirPlus}/>
         <LigneListe titre={tr('v4v.suivi')} fin={suivi ? 'chevron' : null} onClick={suivi ? () => { try { window.open(suivi, '_blank', 'noopener'); } catch (_) {} } : null} attrs={{ 'data-vn-geste': 'suivre-v4', 'data-vn-v4-suivi': suivi ? '1' : '0' }}/>
       </ListeGroupee>

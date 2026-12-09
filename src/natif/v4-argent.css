@@ -49,6 +49,8 @@
   /* 15 et 16 : la page commence à 28 sous le grand titre (les pilules). */
   :root:root body [data-arg-v4-factures], :root:root body [data-arg-v4-stats] { padding-top: 6px !important; }
   :root:root body .n-arg-v4page { margin-inline: -16px !important; }
+  /* Factures est posée sans gouttière (mesuré : son parent n'a aucun retrait) : pas de marge négative, la colonne garde ses 22. */
+  :root:root body .n-arg-v4page[data-fac-v4] { margin-inline: 0 !important; }
 
   /* 07 · La vente ouverte : la barre de la page poussée cède sa place à la tête de la maquette (rond retour · Messages · « ⋯ », 38 dessinés
      dans 44, rien d'autre) ; la carte de la paire, le grand prix à 28, le bouton blanc à 34, les faits. */
@@ -76,9 +78,12 @@
   :root:root body .n-feuille[data-vn-v4-feuille] .n-feuille-titre,
   :root:root body [data-v2-feuille="achats-plus"] .v2-feuille-titre { font: 700 28px/34px var(--n-police) !important; letter-spacing: -.5px !important; text-align: left !important; color: var(--n-v3-encre) !important; margin: 0 !important; }
   :root:root body .n-feuille[data-vn-v4-feuille] .n-feuille-croix,
-  :root:root body [data-v2-feuille="achats-plus"] [data-v2-feuille-fermer] { width: 44px !important; height: 44px !important; border-radius: 999px !important; border: 0 !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; }
+  :root:root body [data-v2-feuille="achats-plus"] [data-v2-feuille-fermer] { width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border-radius: 999px !important; border: 0 !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; }
   :root:root body .n-feuille[data-vn-v4-feuille] .n-feuille-corps { padding-inline: 0 !important; }
+  :root:root body .n-feuille[data-vn-v4-feuille] { background: var(--n-v3-fond) !important; }
   :root:root body [data-v2-feuille="achats-plus"] .v2-feuille-tete { padding-inline: 22px !important; }
+  :root:root body [data-v2-feuille="achats-plus"] .v2-feuille { padding-inline: 0 !important; background: var(--n-v3-fond) !important; }
+  :root:root body [data-ach-plus-feuille] { margin: 0 !important; padding: 0 !important; }
   :root:root body [data-v2-feuille="achats-plus"] .v2-feuille-corps { padding-inline: 0 !important; }
   :root:root body [data-ach-plus-feuille] .n-groupe { margin: 0 22px 22px !important; }
   :root:root body [data-ach-plus-feuille] .n-groupe-carte { border: 0 !important; box-shadow: none !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; padding: 0 16px !important; }
@@ -103,8 +108,8 @@
   :root:root body .n-gc-photo, :root:root body .n-gc-paire-meta { display: none !important; }
   :root:root body .n-gc-paire-titre { font: 700 28px/34px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--n-v3-encre) !important; }
   :root:root body .n-gc-blanc { background: none !important; box-shadow: none !important; padding: 0 !important; gap: 0 !important; border-radius: 0 !important; }
-  :root:root body .n-gc-qr { order: -1 !important; width: 236px !important; height: 236px !important; aspect-ratio: auto !important; border-radius: 28px !important; background: #F5F5F7 !important; padding: 22px !important; margin: 26px 0 22px !important; }
-  :root:root body .n-gc-code-bloc { gap: 4px !important; }
+  :root:root body .n-gc-qr { order: -1 !important; width: 236px !important; height: 236px !important; aspect-ratio: auto !important; border-radius: 28px !important; background: #F5F5F7 !important; padding: 22px !important; margin: 26px 0 0 !important; }
+  :root:root body .n-gc-code-bloc { gap: 4px !important; margin-top: 22px !important; }   /* sous le QR, ou sous le titre quand aucun QR n'est fourni */
   :root:root body .n-gc-code-mot { display: none !important; }
   :root:root body .n-gc-code-bloc.is-second .n-gc-code-mot, :root:root body [data-gc-desaccord] .n-gc-code-mot { display: block !important; }
   :root:root body .n-gc-code { font: 700 46px/1 ui-monospace, Menlo, monospace !important; letter-spacing: .14em !important; gap: .3em !important; color: var(--n-v3-encre) !important; }

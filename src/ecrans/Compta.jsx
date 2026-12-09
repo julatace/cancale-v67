@@ -4500,7 +4500,7 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
     geste: { libelle: tr('v4a.dec.aiDeclare', { mois: aNoter.length ? nomMois(aNoter[0]) : periode }), onClick: aNoter.length ? () => demanderDeclaration(aNoter[0], onNav) : null,
       attrs: aNoter.length ? { 'data-fu-geste': '', 'data-urssaf-cest-declare': aNoter[0] } : { 'data-urssaf-cest-declare-v4': '' } },
     // « pas su » (passu) sans compte lu ⇒ « — », jamais 0 (§5 : rien lu ne vaut pas rien).
-    aDater: P.etat === 'lu' ? (Number(P.aDater) || 0) : P.etat === 'passu' && P.aDater != null ? Number(P.aDater) : null, plafond, declares, ouvrirDetail,
+    aDater: P.etat === 'lu' ? (Number(P.aDater) || 0) : P.etat === 'passu' && ligne && ligne.aDater ? Number(P.aDater) || 0 : null, plafond, declares, ouvrirDetail,
   };
   return <DeclarerV4 D={D} montant={montant}/>;
 }
