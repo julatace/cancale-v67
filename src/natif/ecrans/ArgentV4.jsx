@@ -1,0 +1,189 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  ARGENT v4 AU TÉLÉPHONE — les maquettes VALIDÉES par Julien le 9 déc. (13 Année · 14 Déclarer · 15 Factures · 16 Statistiques).
+//  Julien : « fais exactement ça », « enlève les textes de merde », « que le chargement ne fasse pas bouger les boutons ».
+//  AUCUN calcul ici : chaque chiffre arrive calculé par l'écran propriétaire (src/ecrans/Compta.jsx, src/ecrans/Stats.jsx,
+//  src/FacturePro.jsx) par les MÊMES règles qu'hier. Trois états partout : `undefined` en lecture (squelette de la même taille) ·
+//  `null` pas su (« — », §5) · la valeur lue. Rien de ce qui existait ne disparaît : ce qui n'a pas de place sur la maquette est
+//  derrière le « ⋯ » du haut ou une rangée qui ouvre sa page.
+// ════════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { tr } from '../../i18n/index.js';
+import { Segmente } from '../index.js';
+import { GrandChiffre, BoutonBlanc, DuoCases, Lab, ListeChiffres } from '../v4.jsx';
+import { ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';
+import { cx } from '../outils.js';
+import '../v4-argent.css';
+
+// ── LA VUE D'ARGENT (Mois · Année) : partagée entre l'écran Mois (src/natif/ecrans/ArgentMois.jsx) et les pilules de Déclarer
+// (une autre partie de l'écran), pour qu'« Année » touché sur Déclarer ouvre l'année. Une variable de module + un événement :
+// rien d'écrit, rien de synchronisé (un choix d'affichage, revenu à « Mois » au rechargement).
+let VUE_ARGENT = 'mois';
+const EV_VUE = 'vrm:arg-v4-vue';
+export const poserVueArgentV4 = (v) => { VUE_ARGENT = v === 'annee' ? 'annee' : 'mois'; try { window.dispatchEvent(new CustomEvent(EV_VUE, { detail: VUE_ARGENT })); } catch (_) {} };
+export function useVueArgentV4() {
+  const [v, setV] = React.useState(VUE_ARGENT);
+  React.useEffect(() => { const f = () => setV(VUE_ARGENT); window.addEventListener(EV_VUE, f); f(); return () => window.removeEventListener(EV_VUE, f); }, []);
+  return [v, poserVueArgentV4];
+}
+
+// LES PILULES D'ARGENT : Mois · Année · Déclarer (maquettes 12, 13, 14). `data-section` garde les repères d'hier.
+export function PilulesArgentV4({ valeur, onChange }) {
+  return (
+    <div className="n-v3-pilules" data-arg-pilules="v4">
+      <Segmente forme="pilules" libelle={tr('v2.ar.segments')} valeur={valeur} onChange={onChange}
+        options={[{ cle: 'mois', libelle: tr('v4.ar.mois'), attrs: { 'data-section': 'resume' } }, { cle: 'annee', libelle: tr('v4.ar.annee'), attrs: { 'data-section': 'annee' } }, { cle: 'declarer', libelle: tr('v4.ar.declarer'), attrs: { 'data-section': 'declarer' } }]}/>
+    </div>
+  );
+}
+
+const locale = () => { try { return document.documentElement.lang || 'fr'; } catch (_) { return 'fr'; } };
+const nb = (x) => Math.round(Number(x)).toLocaleString(locale());
+const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
+
+// LES DOUZE BARRES DE L'ANNÉE (maquette 13) : la pièce des six mois, sur douze colonnes ; un mois à venir n'a pas de barre (sa
+// colonne reste, la lettre aussi) ; un mois pas su = une barre vide (pointillé), jamais une barre à 0 inventée.
+export function BarresAnnee({ mois = [], libelle = '', attrs = null }) {
+  const max = Math.max(0, ...mois.map((m) => (m.v != null ? Number(m.v) : 0)));
+  return (
+    <div className="n-v4-barres n-v4a-barres12" role="img" aria-label={libelle} data-v4-barres={mois.map((m) => (m.v == null ? '' : cents(m.v))).join(',')} {...(attrs || {})}>
+      {mois.map((m) => (
+        <div key={m.cle} className={cx(m.courant && 'on', m.v == null && !m.futur && 'is-passu', m.futur && 'is-futur')}>
+          <i style={{ height: m.futur ? '0%' : m.v == null || max <= 0 ? '4%' : Math.max(4, Math.round((Number(m.v) / max) * 100)) + '%' }}/>
+          <span>{m.libelle}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── 13 · ANNÉE. `A` : { annee, mois, recu, partiel, ecart, lu, benefice, repartition } (src/ecrans/Compta.jsx `ArgentMoisV2`).
+export function AnneeV4({ A, montant }) {
+  const loc = locale();
+  const lettre = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'narrow' }).toLocaleLowerCase(loc); } catch (_) { return ''; } };
+  const lu = !!(A && A.lu);
+  const R = A ? A.repartition : null;
+  const eur = (x, signe = '', auMoins = false) => (x == null || !Number.isFinite(Number(x)) ? null : (auMoins ? '≥ ' : '') + signe + montant(Math.abs(Number(x))));
+  const B = A && A.benefice != null && Number.isFinite(Number(A.benefice)) ? Number(A.benefice) : null;
+  const lignes = [
+    { cle: 'ventes', libelle: tr('v4.r.ventes'), valeur: R ? eur(R.ca) : null },
+    { cle: 'achats', libelle: tr('v4.r.achats'), valeur: R ? eur(R.cout, '−', R.nCout != null && R.n != null && R.nCout < R.n) : null },
+    { cle: 'frais', libelle: tr('v4.r.frais'), valeur: R ? eur(R.frais, '−', R.fraisInconnus > 0) : null },
+    { cle: 'benefice', libelle: tr('v4.r.benefice'), valeur: B == null ? null : (B < 0 ? '−' : '') + montant(Math.abs(B)), bon: B != null && B > 0 },
+  ];
+  // « +31 % vs 2025 au 9 déc. » : la comparaison au même point (src/comparaisonMemePoint.js, calculée par l'écran) ; pas sûre ⇒ rien.
+  const E = A && A.vs && A.vs.texte ? A.vs : null;
+  const ecart = E ? { texte: E.texte, suite: E.suite, bon: E.bon } : null;
+  return (
+    <div className="n-v4-col" data-arg-v4-annee="">
+      <GrandChiffre libelle={tr('v4.recuAnnee', { annee: A ? A.annee : new Date().getFullYear() })}
+        valeur={!lu ? undefined : A.recu == null ? null : (A.partiel ? '≥ ' : '') + nb(A.recu)} unite="€"
+        sous={B != null ? tr('v4.benefice', { m: (B < 0 ? '−' : '') + montant(Math.abs(B)) }) : ''} ecart={ecart}
+        attrs={{ 'data-arg-panneau': 'annee', 'data-arg-recu-annee': cents(A && A.recu), 'data-arg-partiel': A && A.partiel ? '1' : undefined, 'data-arg-vs': E ? String(E.pct) : '', 'data-arg-vs-raison': A && A.vs ? A.vs.raison || '' : 'absent' }}/>
+      <BarresAnnee libelle={tr('v4a.mois12', { annee: A ? A.annee : '' })} mois={(A ? A.mois : []).map((m) => ({ ...m, libelle: lettre(m.cle) }))}/>
+      <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': 'annee' }}/>
+    </div>
+  );
+}
+
+// ── 14 · DÉCLARER. `D` : { lu, periode, ca, partiel, cotis, taux, geste: { libelle, onClick|null, attrs }, aDater, plafond, declares,
+// ouvrirDetail } (src/ecrans/Compta.jsx `DeclarerV4Compta`). Les rangées ouvrent le détail d'hier (la feuille « Déclaration »).
+export function DeclarerV4({ D, montant }) {
+  const lu = !!(D && D.lu);
+  const coche = <span className="n-v4a-coche" aria-hidden="true"><IconeV3 nom="coche" taille={18}/></span>;
+  return (
+    <div className="n-v4-col" data-arg-v4-declarer="">
+      <GrandChiffre libelle={D && D.periode ? tr('v4a.dec.titre', { mois: D.periode }) : tr('v4.ar.declarer')}
+        valeur={!lu ? undefined : D.ca == null ? null : (D.partiel ? '≥ ' : '') + nb(D.ca)} unite="€"
+        sous={lu && D.cotis != null ? tr('v4a.dec.cotis', { m: (D.partiel ? '≥ ' : '') + montant(D.cotis), taux: D.taux }) : ''}
+        attrs={{ 'data-arg-panneau': 'declarer', 'data-prevision-ca-v4': cents(D && D.ca), 'data-arg-partiel': D && D.partiel ? '1' : undefined }}/>
+      <div className="n-v4a-geste">
+        <BoutonBlanc icone={<IconeV3 nom="coche" taille={18}/>} onClick={D && D.geste ? D.geste.onClick : null} attrs={(D && D.geste && D.geste.attrs) || null}>{D && D.geste ? D.geste.libelle : tr('v4a.dec.aiDeclare', { mois: '' })}</BoutonBlanc>
+      </div>
+      <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-dec-lignes': '' }}>
+        <LigneListe titre={tr('v4a.dec.aDater')} valeur={!lu ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : D.aDater == null ? '—' : nb(D.aDater)} fin="chevron" onClick={D ? D.ouvrirDetail : null}
+          attrs={{ 'data-arg-v4-adater': lu && D.aDater != null ? String(D.aDater) : '' }}/>
+        <LigneListe titre={tr('v4a.dec.plafond')} valeur={!lu ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : D.plafond == null ? '—' : nb(D.plafond) + ' %'} fin="chevron" onClick={D ? D.ouvrirDetail : null}
+          attrs={{ 'data-arg-v4-plafond': lu && D.plafond != null ? String(D.plafond) : '' }}/>
+      </ListeGroupee>
+      {D && Array.isArray(D.declares) && D.declares.length ? <>
+        <Lab>{String(D.annee)}</Lab>
+        <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-declares': String(D.declares.length) }}>
+          {D.declares.map((x) => <LigneListe key={x.ym} titre={x.libelle} valeur={x.ca == null ? '—' : montant(x.ca)} fin={coche} attrs={{ 'data-arg-v4-declare': x.ym }}/>)}
+        </ListeGroupee>
+      </> : null}
+    </div>
+  );
+}
+
+// ── 15 · FACTURES. `F` : { lignes (undefined lecture · null pas su · [{ id, numero, acheteur, jour, mois, ttc, avoir }]),
+// ouvrir(id), maFacture(), abonnement(), autres: [{ cle, titre, onClick }] }.
+export function FacturesV4({ F, montant }) {
+  const loc = locale();
+  const L = F ? F.lignes : undefined;
+  const groupes = React.useMemo(() => {
+    if (!Array.isArray(L)) return [];
+    const out = []; const par = new Map();
+    for (const l of L) { const k = l.mois || ''; if (!par.has(k)) { const g = { cle: k, lignes: [] }; par.set(k, g); out.push(g); } par.get(k).lignes.push(l); }
+    return out;
+  }, [L]);
+  const nomMois = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); const t = new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'long' }); return t.charAt(0).toLocaleUpperCase(loc) + t.slice(1); } catch (_) { return ym; } };
+  return (
+    <div className="n-v4-col" data-arg-v4-factures="" data-fac-v4-n={Array.isArray(L) ? String(L.length) : ''}>
+      <div className="n-v3-pilules" data-fac-v4-pilules="">
+        <Segmente forme="pilules" libelle={tr('compta.factures')} valeur="emises" onChange={(k) => { if (k === 'abonnement' && F && F.abonnement) F.abonnement(); }}
+          options={[{ cle: 'emises', libelle: tr('v4a.fac.emises'), n: Array.isArray(L) && L.length ? L.length : null, place: true, attrs: { 'data-fac-v4': 'emises' } }, { cle: 'abonnement', libelle: tr('v4a.fac.abonnement'), attrs: { 'data-fac-v4': 'abonnement' } }]}/>
+      </div>
+      {L === undefined ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-lecture': '' }}>
+        {[0, 1].map((k) => <LigneListe key={k} icone={<IconeV3 nom="doc" taille={18}/>} titre={<span className="n-v4-os n-v4a-os-titre" aria-hidden="true"/>} sous={<span className="n-v4-os n-v4a-os-sous" aria-hidden="true"/>}/>)}
+      </ListeGroupee> : null}
+      {L === null ? <ListeGroupee className="n-v4a-liste"><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.pasLues')} valeur="—"/></ListeGroupee> : null}
+      {groupes.map((g) => (
+        <React.Fragment key={g.cle}>
+          <Lab>{nomMois(g.cle)}</Lab>
+          <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-mois': g.cle }}>
+            {g.lignes.map((l) => <LigneListe key={l.id} icone={<IconeV3 nom="doc" taille={18}/>} titre={l.numero} sous={[l.acheteur, l.jour].filter(Boolean).join(' · ')}
+              valeur={l.ttc == null ? '—' : (l.avoir ? '−' : '') + montant(Math.abs(l.ttc) / 100)} fin="chevron" onClick={F && F.ouvrir ? () => F.ouvrir(l.id) : null}
+              attrs={{ 'data-fac-v4-ligne': l.numero }}/>)}
+          </ListeGroupee>
+        </React.Fragment>
+      ))}
+      <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-fac-v4-fiche': '' }}>
+        <LigneListe icone={<IconeV3 nom="personne" taille={18}/>} titre={tr('compta.maFacture')} valeur={tr('v4a.fac.siret')} fin="chevron" onClick={F ? F.maFacture : null} attrs={{ 'data-fac-v4-ma-facture': '' }}/>
+      </ListeGroupee>
+      {F && Array.isArray(F.autres) && F.autres.length ? <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-fac-v4-autres': '' }}>
+        {F.autres.map((a) => <LigneListe key={a.cle} icone={<IconeV3 nom={a.icone || 'doc'} taille={18}/>} titre={a.titre} valeur={a.valeur == null ? null : a.valeur} fin="chevron" onClick={a.onClick} attrs={{ 'data-fac-v4-autre': a.cle }}/>)}
+      </ListeGroupee> : null}
+    </div>
+  );
+}
+
+// ── 16 · STATISTIQUES. `S` : { fenetre, setFenetre, delai, marge, rapides (undefined · null · [{ k, titre, mediane }]), compte,
+// parCompte(), prix(), boost(), semaine() }.
+export function StatsV4({ S }) {
+  const rapides = S ? S.rapides : undefined;
+  const jours = (n) => tr('v4a.st.jours', { n: nb(n) });
+  return (
+    <div className="n-v4-col" data-arg-v4-stats="" data-sv-v4-fenetre={S ? S.fenetre : ''}>
+      <div className="n-v3-pilules" data-st-v4-pilules="">
+        <Segmente forme="pilules" libelle={tr('stats.periode')} valeur={S ? S.fenetre : '30'} onChange={(k) => { if (S && S.setFenetre) S.setFenetre(k); }}
+          options={[{ cle: '30', libelle: tr('v4a.st.j30'), attrs: { 'data-st-v4': '30' } }, { cle: '90', libelle: tr('v4a.st.j90'), attrs: { 'data-st-v4': '90' } }, { cle: 'annee', libelle: tr('v4.ar.annee'), attrs: { 'data-st-v4': 'annee' } }]}/>
+      </div>
+      <DuoCases cases={[
+        { cle: 'delai', valeur: !S || S.delai === undefined ? undefined : S.delai == null ? null : jours(S.delai), libelle: tr('v4a.st.pourVendre'), attrs: { 'data-sv-v4': 'delai', 'data-sv-mediane': S && S.delai != null ? String(S.delai) : '' } },
+        { cle: 'marge', valeur: !S || S.marge === undefined ? undefined : S.marge == null ? null : nb(S.marge) + ' %', libelle: tr('v4a.st.marge'), attrs: { 'data-sv-v4': 'marge', 'data-sp-marge': S && S.marge != null ? String(S.marge) : '' } },
+      ]}/>
+      <Lab>{tr('stats.partVite')}</Lab>
+      <ListeGroupee className="n-v4a-liste" attrs={{ 'data-sv-v4-rapides': Array.isArray(rapides) ? String(rapides.length) : '' }}>
+        {rapides === undefined ? [0, 1].map((k) => <LigneListe key={k} titre={<span className="n-v4-os n-v4a-os-titre" aria-hidden="true"/>}/>)
+          : !rapides || !rapides.length ? <LigneListe titre={tr('v4a.st.pasAssez')} valeur="—"/>
+            : rapides.slice(0, 2).map((g) => <LigneListe key={g.k} titre={g.titre} valeur={jours(g.mediane)} fin="chevron" onClick={S.parModele || null} attrs={{ 'data-sv-v4-rapide': g.k }}/>)}
+      </ListeGroupee>
+      <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-sv-v4-pages': '' }}>
+        <LigneListe titre={tr('v4a.st.parCompte')} valeur={S && S.compte ? S.compte : null} fin="chevron" onClick={S ? S.parCompte : null} attrs={{ 'data-sv-v4-page': 'comptes' }}/>
+        {S && S.prix ? <LigneListe titre={tr('v4a.st.prix')} fin="chevron" onClick={S.prix} attrs={{ 'data-sv-v4-page': 'prix' }}/> : null}
+        <LigneListe titre={tr('stats.boostRentable')} fin="chevron" onClick={S ? S.boost : null} attrs={{ 'data-sv-v4-page': 'boost' }}/>
+        {S && S.semaine ? <LigneListe titre={tr('v4a.st.semaine')} fin="chevron" onClick={S.semaine} attrs={{ 'data-sv-v4-page': 'semaine', 'data-ouvre-ma-semaine': '' }}/> : null}
+      </ListeGroupee>
+    </div>
+  );
+}

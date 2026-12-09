@@ -70,6 +70,8 @@ import { valeurChiffre, raisonCourte, sansCompteSur } from '../design/carteChiff
 import { questionsArgent } from '../argent.js';
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) le nouveau design, en essai
 import ArgentMoisV2Vue from '../natif/ecrans/ArgentMois.jsx';
+import { DeclarerV4, PilulesArgentV4, poserVueArgentV4, FacturesV4 } from '../natif/ecrans/ArgentV4.jsx';   // (9 déc.) maquettes 14 et 15 au téléphone
+import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { ArgentARevenirTuile, usePubARevenir } from '../natif/ecrans/ArgentARevenir.jsx';   // (1er déc., achats-suivi-complet)
 import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';   // (24 nov., visuel-argent) seuils en jauges, à venir en cartes
 import { useObjectifMois } from '../App.jsx';
@@ -155,6 +157,7 @@ const ListeFacturesPro = aLaDemande(() => import('../FacturePro.jsx').then((m) =
 const BanqueCarteL = aLaDemande(() => import('../banque/BanqueCarte.jsx'));   // (28 nov., lot banque-factures)
 const FacturesRecuesCarteL = aLaDemande(() => import('../facturx/FacturesRecuesCarte.jsx'));
 const FacturesAEnvoyer = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesAEnvoyer })));
+const FacturesV4Hote = React.lazy(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesV4Hote })));   // (9 déc., maquette v4 15)
 const SiVentePro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.SiVentePro })));   // (1er déc., lot argent-simple)
 // ⟦← App.jsx #9⟧
 // Le taux est un RÉGLAGE, pas une constante : il dépend de l'activité et de
@@ -924,9 +927,15 @@ function Sales({catalog,setCatalog,sales,setSales,invoices,invoiceSettings,entre
 // ⟦← App.jsx #20⟧
 
 /* ── Factures ───────────────────────────────────────── */
-function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoiceSettings,entreprises,setEntreprises,activeEnt,setActiveEnt,argentNav=null}) {
+function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoiceSettings,entreprises,setEntreprises,activeEnt,setActiveEnt,argentNav=null,ouvrirAbonnement=null}) {
   const designV2 = useDesignV2();   // (17 nov., phase 2) allumé : les segments SOUS le titre, dans l'en-tête (avant les actions)
   const ordiFac = useOrdinateur();
+  // (9 déc., maquette v4 15 VALIDÉE) Au téléphone : la page Factures (Émises · Abonnement, Ma facture) ; le « + » de la tête ouvre la
+  // nouvelle facture ; les factures reçues (e-mails) et leurs gestes d'hier dans une feuille, ouverte par sa rangée.
+  const largeFac = useArgentLarge();
+  const telFac = !ordiFac && !largeFac;
+  const [recuesV4, setRecuesV4] = useState(false);
+  const [ficheV4, setFicheV4] = useState(false);
   const [searchInput,setSearchInput]=useState('');
   const [search,setSearch]=useState('');
   const [zone,setZone]=useState('attente'); // 'attente' | 'comptabilisees'
@@ -935,6 +944,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
   useEffect(()=>{ const f=()=>{ const n=prendreDemande('facture'); if(n){ setSearchInput(n); setSearch(n); setPage(null); } }; f(); window.addEventListener('vrm:recherche-ouvrir',f); return ()=>window.removeEventListener('vrm:recherche-ouvrir',f); },[]);
   const [showAll,setShowAll]=useState(false);
   const [showForm,setShowForm]=useState(false);
+  React.useEffect(() => { const f = () => setShowForm(true); window.addEventListener('vrm:fac-v4-nouvelle', f); return () => window.removeEventListener('vrm:fac-v4-nouvelle', f); }, []);
   const [showSettings,setShowSettings]=useState(false);
   // « Facturation Pro » vit ICI depuis le 30 sept. (Julien : « ça doit être dans
   // l'onglet Facture », plus dans Réglages). Même composant, même ligne
@@ -1177,16 +1187,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
   // (20 nov., lot argent-natif) Au téléphone, « Argent » est le grand titre de la coque : l'écran ne le redit pas.
   const pleinFacture = <BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} titre={tr('compta.nouvelleFacture')} attrs={{ 'data-v2-principal': 'facture', 'data-fac-principal': '' }} onClick={()=>setShowForm(true)}>{tr('v2.fac.nouvelle')}</BoutonV2>;
   const facAucune = !search.trim() && !(counters.attente > 0) && !(counters.comptabilisees > 0);
-  if (designV2 && argentNav) return (
-    <div data-espace="argent" data-argent-factures="" className="v2-fac" style={{padding:16}}>
-      <header className="v2-tete-tache v2-tete-argent" data-v2-factures-tete="">
-        {/* (1er déc., lot argent-simple) Le plein « Nouvelle facture » seulement s'il y a une vente Pro (`SiVentePro`) ; sinon le
-            geste vit dans l'état vide et dans « ⋯ ». */}
-        {ordiFac ? <div className="v2-titre-ligne"><h1>{L.argent}</h1>
-          <SiVentePro deps={DEPS_FACTURE} oui={pleinFacture}/></div> : null}
-        {argentNav}
-      </header>
-      {/* (2 déc., lot argent-v2) Aucune facture du tout : ni recherche ni onglets (rien à chercher, « 0 · 0 ») ; « ⋯ » reste. */}
+  const corpsFac = (<>
       <div className="v2-fac-outils" data-v2-fac-outils="" data-fac-aucune={facAucune ? '1' : undefined}>
         <div className="v2-fac-champ" hidden={facAucune}><ChampRecherche valeur={searchInput} onChange={(v)=>{ setSearchInput(v); setSearch(v); setPage(null); }} placeholder={tr('v2.fac.chercher')} label={tr('v2.fac.chercher')} data-v2-fac-recherche=""/></div>
         {ordiFac ? null : <SiVentePro deps={DEPS_FACTURE} oui={pleinFacture}/>}
@@ -1227,6 +1228,31 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
       <ListeFacturesPro deps={DEPS_FACTURE}/>
       <SeuilTvaFactures deps={DEPS_FACTURE}/>
       <TvaMargeCarte deps={DEPS_FACTURE}/>
+  </>);
+  if (designV2 && argentNav && telFac) return (
+    <div data-espace="argent" data-argent-factures="" className="v2-fac n-arg-v4page" data-fac-v4="">
+      <React.Suspense fallback={<FacturesV4 F={{ lignes: undefined }} montant={fmt}/>}>
+        <FacturesV4Hote deps={DEPS_FACTURE} montant={fmt} F={{ abonnement: ouvrirAbonnement, maFacture: () => setFicheV4(true),
+          autres: [{ cle: 'recues', icone: 'doc', titre: tr('v4a.fac.recues'), valeur: (counters.attente || 0) + (counters.comptabilisees || 0) || null, onClick: () => setRecuesV4(true) },
+            { cle: 'electronique', icone: 'doc', titre: tr('v4a.fac.electronique'), onClick: () => { try { window.dispatchEvent(new Event('vrm:fac-v4-electronique')); } catch (_) {} } }] }}/>
+      </React.Suspense>
+      <NFeuille ouverte={recuesV4} onFermer={() => setRecuesV4(false)} titre={tr('v4a.fac.recues')} detente="pleine" attrs={{ 'data-fac-v4-recues-feuille': '' }}>{corpsFac}</NFeuille>
+      <NFeuille ouverte={ficheV4} onFermer={() => setFicheV4(false)} titre={tr('compta.maFacture')} detente="pleine" attrs={{ 'data-fac-v4-fiche-feuille': '' }}><FicheFacturation deps={DEPS_FACTURE}/></NFeuille>
+      {showForm&&<InvoiceForm onClose={()=>setShowForm(false)} onSave={addInvoice} nextNumber={nextInvoiceNumber} catalog={catalog}/>}
+      {showSettings&&<InvoiceSettings settings={invoiceSettings} setSettings={(s)=>{setInvoiceSettings(s);save('vinted_invoice_settings',s);}} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} onClose={()=>setShowSettings(false)}/>}
+    </div>
+  );
+  if (designV2 && argentNav) return (
+    <div data-espace="argent" data-argent-factures="" className="v2-fac" style={{padding:16}}>
+      <header className="v2-tete-tache v2-tete-argent" data-v2-factures-tete="">
+        {/* (1er déc., lot argent-simple) Le plein « Nouvelle facture » seulement s'il y a une vente Pro (`SiVentePro`) ; sinon le
+            geste vit dans l'état vide et dans « ⋯ ». */}
+        {ordiFac ? <div className="v2-titre-ligne"><h1>{L.argent}</h1>
+          <SiVentePro deps={DEPS_FACTURE} oui={pleinFacture}/></div> : null}
+        {argentNav}
+      </header>
+      {/* (2 déc., lot argent-v2) Aucune facture du tout : ni recherche ni onglets (rien à chercher, « 0 · 0 ») ; « ⋯ » reste. */}
+      {corpsFac}
       {showForm&&<InvoiceForm onClose={()=>setShowForm(false)} onSave={addInvoice} nextNumber={nextInvoiceNumber} catalog={catalog}/>}
       {showSettings&&<InvoiceSettings settings={invoiceSettings} setSettings={(s)=>{setInvoiceSettings(s);save('vinted_invoice_settings',s);}} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} onClose={()=>setShowSettings(false)}/>}
     </div>
@@ -4219,10 +4245,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   // La phrase de l'affiche : la note de la MÊME règle (le manque, les ventes à dater), sinon « au jour du versement ».
   const phrase = qR.valeur == null ? (qR.note || tr('v2.ar.pasSu')) : qR.note ? qR.note : tr('v2.ar.auVersement');
   // Les six mois : le mois en cours = l'affiche (la même valeur) ; avant, la ligne publiée, mois par mois.
-  const barres = (() => {
-    const d = new Date(); const out = [];
-    for (let k = 5; k >= 0; k--) {
-      const de = new Date(d.getFullYear(), d.getMonth() - k, 1);
+  // (9 déc., v4 Année) UN mois = une barre : la règle d'hier, sortie de la boucle pour servir aussi aux douze mois de l'année.
+  const barreDe = (de, k) => {
+    {
       const ym = `${de.getFullYear()}-${String(de.getMonth() + 1).padStart(2, '0')}`;
       const R = k === 0 ? { valeur: qR.valeur, partiel: qR.partiel } : recuPublieEntre(S.ligneUrssaf, { ym, complet: true });
       // (22 nov., chasse P1-4) Les ventes de CE mois sans date de versement (à dater) : le mois est un minimum, dit
@@ -4236,9 +4261,13 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       // Sinon l'historique commence peut-être après : « — » et une piste vide, jamais « 0 € ».
       const couvert = k === 0 || !!(S.vendu && Array.isArray(S.vendu.lignes) && S.vendu.lignes.some((l) => Number(l.ts) < de.getTime()));
       const zeroNonCouvert = k > 0 && R.valeur === 0 && !couvert;
-      out.push({ cle: ym, l: de.toLocaleDateString(localeCourante(), { month: 'narrow' }), long: de.toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric' }), v: R.valeur == null || zeroNonCouvert || (R.valeur === 0 && !R.partiel && (nAD > 0 || dansPeriode)) ? null : R.valeur, partiel: !!R.partiel || (R.valeur != null && (nAD > 0 || dansPeriode)), aDater: nAD, courant: k === 0, couvert });
+      return { cle: ym, l: de.toLocaleDateString(localeCourante(), { month: 'narrow' }), long: de.toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric' }), v: R.valeur == null || zeroNonCouvert || (R.valeur === 0 && !R.partiel && (nAD > 0 || dansPeriode)) ? null : R.valeur, partiel: !!R.partiel || (R.valeur != null && (nAD > 0 || dansPeriode)), aDater: nAD, courant: k === 0, couvert };
       // ⚠️ « au moins 0 € » ne se dit jamais (§5) : un mois à 0 € reçu dont des ventes sont à dater se dit « — · N à dater ».
     }
+  };
+  const barres = (() => {
+    const d = new Date(); const out = [];
+    for (let k = 5; k >= 0; k--) out.push(barreDe(new Date(d.getFullYear(), d.getMonth() - k, 1), k));
     return out;
   })();
   // (9 déc., ajout validé par Julien) « +18 % vs nov. au 9 » : le reçu du mois en cours (LE grand chiffre, `qR`) comparé au mois
@@ -4379,7 +4408,54 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   // « Combien je déclare ? » : la prochaine déclaration, la réponse « À déclarer » de `questionsArgent` (`declarerDe`).
   const qD = Q.find((x) => x.id === 'declarer') || null;
   const declarer = qD ? { valeur: qD.valeur, partiel: !!qD.partiel, texte: qD.texte || null, note: qD.note || '', raison: qD.raison || '', periode: qD.periode || '', mois: P && Array.isArray(P.mois) ? P.mois.slice() : [] } : null;
-  return <ArgentMoisV2Vue vsMois={vsMois} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
+  // (9 déc., maquette v4 VALIDÉE 13-argent-annee.png) L'ANNÉE : les douze mois de l'année civile, chaque barre par la MÊME règle
+  // (`barreDe` : le reçu daté au VERSEMENT, la couverture de l'historique) ; un mois à venir n'a pas de barre. Le total = la somme des
+  // mois connus ; un mois pas su ou partiel ⇒ « ≥ » (§5, le total partiel le dit) ; rien de connu ⇒ « — » (jamais « au moins 0 »).
+  // Le bénéfice et sa répartition : `valeurChiffre('benefice', p: 'annee')` (la règle de la case Bénéfice, sur l'année).
+  const annee = (() => {
+    const d = new Date(), y = d.getFullYear(), m = d.getMonth();
+    const pad = (n) => String(n).padStart(2, '0');
+    const moisA = [];
+    for (let i = 0; i < 12; i++) moisA.push(i > m ? { cle: `${y}-${pad(i + 1)}`, v: null, futur: true } : barreDe(new Date(y, i, 1), m - i));
+    const passes = moisA.filter((x) => !x.futur), connus = passes.filter((x) => x.v != null);
+    const c = connus.reduce((t, x) => t + Math.round(Number(x.v) * 100), 0);
+    const partiel = connus.length < passes.length || connus.some((x) => x.partiel);
+    const recu = !connus.length || (partiel && !(c > 0)) ? null : c / 100;
+    // (9 déc., coordinateur) La comparaison AU MÊME POINT de l'année d'avant (src/comparaisonMemePoint.js, mode « annee ») : le reçu
+    // du 1er janvier au jour J contre l'année d'avant du 1er janvier au même jour. Le reçu entre deux instants : les MOIS ENTIERS
+    // par `recu[ym]` (la ligne publiée), le mois coupé par `recuJours` — et seulement si les jours publiés remontent jusqu'au début
+    // de ce mois (sinon « pas su » : une somme de jours absents ne vaut pas 0). Ventes à dater, couverture, zéro ⇒ la ligne se tait.
+    const AD = S.ligneUrssaf && S.ligneUrssaf.aDater && typeof S.ligneUrssaf.aDater === 'object' ? S.ligneUrssaf.aDater : null;
+    const ymDe = (t) => { const x = new Date(t); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; };
+    const aDaterEntre = (de, fin) => {
+      if (!AD || !(Number(AD.n) > 0)) return 0;
+      if (AD.parMois && typeof AD.parMois === 'object') { let n = 0; for (const [ymK, k] of Object.entries(AD.parMois)) if (ymK >= ymDe(de) && ymK <= ymDe(fin - 1)) n += Number(k) || 0; return n; }
+      return Number(AD.de) < fin && Number(AD.a) >= de ? Number(AD.n) : 0;
+    };
+    const jourCle = (t) => { const x = new Date(t); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
+    const recuEntre = (de, a) => {
+      const L = S.ligneUrssaf; if (!L) return { valeur: null };
+      const D = new Date(de), F = new Date(a);
+      let t = 0, partiel = false;
+      for (let k = D.getMonth(); k < F.getMonth(); k++) { const R = recuPublieEntre(L, { ym: `${D.getFullYear()}-${pad(k + 1)}`, complet: true }); if (R.valeur == null) return { valeur: null }; partiel = partiel || !!R.partiel; t += Math.round(R.valeur * 100); }
+      const debutCoupe = new Date(F.getFullYear(), F.getMonth(), 1).getTime();
+      const jours = L.recuJours && typeof L.recuJours === 'object' && !Array.isArray(L.recuJours) ? Object.keys(L.recuJours) : [];
+      if (!jours.some((k) => k <= jourCle(debutCoupe))) return { valeur: null };
+      const R = recuPublieEntre(L, { de: debutCoupe, a }); if (R.valeur == null) return { valeur: null };
+      return { valeur: (t + Math.round(R.valeur * 100)) / 100, partiel: partiel || !!R.partiel };
+    };
+    const C = comparaisonMemePoint({ mode: 'annee', cur: { valeur: recu, partiel }, recuEntre, aDaterEntre,
+      couvert: (de) => !!(S.vendu && Array.isArray(S.vendu.lignes) && S.vendu.lignes.some((l) => Number(l.ts) < de)) });
+    const date = new Date(C.prev.a).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
+    const vs = C.pct == null ? { texte: '', raison: C.raison }
+      : { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), suite: tr('v4.ar.vsAnnee', { annee: C.anneePrev, date }), bon: C.pct > 0, pct: C.pct, raison: '' };
+    const vbA = sansCompteSur(valeurChiffre('benefice', { id: 'benefice', p: 'annee' }, S, sel, REGLES_CARTE), S);
+    const BA = vbA && vbA.B ? vbA.B : null;
+    return { annee: y, mois: moisA, recu, partiel, vs, lu: S.ligneUrssaf !== undefined,
+      benefice: vbA && vbA.valeur != null ? vbA.valeur : null,
+      repartition: BA ? { ca: BA.ca, cout: BA.cout, frais: BA.frais, n: BA.n, nCout: BA.nCout, fraisInconnus: BA.fraisInconnus || 0 } : null };
+  })();
+  return <ArgentMoisV2Vue vsMois={vsMois} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
     reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
@@ -4394,6 +4470,39 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
 // La carte « ce qui est daté / pourquoi / le geste » (lot DJ7) est RETIRÉE : plus aucun
 // « Ouvrir Vinted », « Dater à la main », « Les dater ». Il reste UNE ligne discrète
 // (`LigneDatesVersement`), et le total dit sa couverture (« au moins », §5).
+// ⚠️⚠️ (9 déc., maquette v4 VALIDÉE 14-argent-declarer.png) DÉCLARER AU TÉLÉPHONE : « À déclarer pour novembre », le montant (le CA de la
+// période, `usePrevisionUrssaf` — daté au VERSEMENT, « ≥ » s'il est partiel), « cotisations … · 12,4 % » (la même ligne, `tauxUrssaf()`),
+// LE bouton blanc « J'ai déclaré novembre » (le geste d'hier, `demanderDeclaration` sur le premier mois pas noté ; désactivé à sa place
+// quand rien n'est à noter), « Ventes à dater » et « Plafond micro » (`jaugeSeuils`, régime micro seulement), puis les mois DÉJÀ notés
+// de l'année (le registre `vrm_urssaf_declare`, écrit sur SON clic seulement). Tout le détail d'hier (copier, ouvrir l'URSSAF, mois
+// bouclé, révision, statut, exports, DAC7, comptable…) : la feuille « Déclaration », ouverte par les rangées et par le « ⋯ ».
+function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
+  const { P, ligne, regLu, regPret } = usePrevisionUrssaf();
+  const regime = useRegimeFiscal();
+  const [activite] = useLigneSynchro('vrm_micro_options', lireActiviteMicro);
+  const J = React.useMemo(() => (ligne ? jaugeSeuils({ ligne, now: new Date(), activite: activite || 'vente' }) : null), [ligne, activite]);
+  const loc = localeCourante();
+  const nomMois = (ym, maj = false) => { try { const [y, m] = String(ym).split('-').map(Number); const t = new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'long' }); return maj ? t.charAt(0).toLocaleUpperCase(loc) + t.slice(1) : t; } catch (_) { return String(ym || ''); } };
+  const mois = Array.isArray(P.mois) ? P.mois : [];
+  const periode = mois.length === 1 ? nomMois(mois[0]) : (P.label || '');
+  const mesure = P.etat === 'lu' || P.etat === 'passu';
+  const ouverte = mesure && !P.enCours;
+  const aNoter = ouverte && regPret ? mois.filter((ym) => !moisDeclare(regLu, ym)) : [];
+  const annee = new Date().getFullYear();
+  const declares = regPret && regLu && typeof regLu === 'object'
+    ? Object.keys(regLu).filter((ym) => /^\d{4}-\d{2}$/.test(ym) && ym.slice(0, 4) === String(annee) && moisDeclare(regLu, ym)).sort().reverse()
+      .map((ym) => { const e = regLu[ym] || {}; const ca = e.ca != null && Number.isFinite(Number(e.ca)) ? Number(e.ca) : null; return { ym, libelle: nomMois(ym, true), ca }; })
+    : [];
+  const plafond = regime === 'micro' && J && J.plafond && J.plafond.pct != null ? Math.round(J.plafond.pct) : null;
+  const D = {
+    lu: P.etat !== 'encours', periode, annee,
+    ca: P.etat === 'lu' ? P.ca : null, partiel: !!P.partiel, cotis: P.etat === 'lu' ? P.apayer : null, taux: String(tauxUrssaf()).replace('.', ','),
+    geste: { libelle: tr('v4a.dec.aiDeclare', { mois: aNoter.length ? nomMois(aNoter[0]) : periode }), onClick: aNoter.length ? () => demanderDeclaration(aNoter[0], onNav) : null,
+      attrs: aNoter.length ? { 'data-fu-geste': '', 'data-urssaf-cest-declare': aNoter[0] } : { 'data-urssaf-cest-declare-v4': '' } },
+    aDater: mesure ? (Number(P.aDater) || 0) : null, plafond, declares, ouvrirDetail,
+  };
+  return <DeclarerV4 D={D} montant={montant}/>;
+}
 function PrevisionUrssafCarte({ onNav }) {
   const { P, ligne, regLu, regPret } = usePrevisionUrssaf();
   const [copie, setCopie] = React.useState('');
@@ -4975,6 +5084,17 @@ const portesCloture = ({ onNav }) => ({
 });
 const CLES_PUB_ARGENT = ['vinted_urssaf_mois'];
 function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = false, vue = 'resume', allerVue = null, argentNav = null }) {
+  // (9 déc., maquettes v4 14 et 15) Au téléphone, Déclarer et Factures suivent la maquette ; leur détail d'hier est dans une feuille.
+  const ordiV4 = useOrdinateur(), largeV4 = useArgentLarge();
+  const telV4 = !ordiV4 && !largeV4;
+  const [detailDecl, setDetailDecl] = React.useState(false);
+  const [detailFac, setDetailFac] = React.useState(false);
+  React.useEffect(() => {
+    if (!telV4 || (vue !== 'declarer' && vue !== 'factures')) return undefined;
+    const f = (e) => { if (e && e.detail && e.detail.tab === 'argent') { e.preventDefault(); if (vue === 'declarer') setDetailDecl(true); else setDetailFac(true); } };
+    window.addEventListener('vrm:v4-plus', f); return () => window.removeEventListener('vrm:v4-plus', f);
+  }, [telV4, vue]);
+  React.useEffect(() => { const f = () => setDetailFac(true); window.addEventListener('vrm:fac-v4-electronique', f); return () => window.removeEventListener('vrm:fac-v4-electronique', f); }, []);
   const [data, setData] = React.useState(() => {
     try { const d = load('vrm_compta', null); return d && typeof d === 'object' ? { ...COMPTA_DEFAUT, ...d } : { ...COMPTA_DEFAUT }; }
     catch (_) { return { ...COMPTA_DEFAUT }; }
@@ -5522,6 +5642,11 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
       </div>
 
       <div className="vrm-argent-partie" data-argent-vue="declarer" hidden={vue !== 'declarer'}>
+      {telV4 ? <section className="n-arg-v4dec" data-arg-v4dec="">
+        <PilulesArgentV4 valeur="declarer" onChange={(k) => { if (k !== 'declarer') { poserVueArgentV4(k); if (allerVue) allerVue('resume'); else if (onNav) onNav('argent'); } }}/>
+        <DeclarerV4Compta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)}/>
+      </section> : null}
+      {(() => { const avant = (<>
       <section id="compta-urssaf" className="vrm-compta-q" data-compta-q="declarer" data-cible="urssaf" style={{ scrollMarginTop: 72 }}>
         <div className="vrm-compta-q-tete">
           <h2 className="vrm-compta-question" data-compta-question="declarer">{tr('compta.combienJeDois')}</h2>
@@ -5603,13 +5728,19 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
           <StatutFiscal partie="statut" liveStats={liveStats} onNav={onNav} />
           <ProfilFiscalCarte onNav={onNav} />
         </section>
+      </>);
+      return telV4 ? <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{avant}</NFeuille> : avant; })()}
       </div>
 
       <div className="vrm-argent-partie" data-argent-vue="factures" hidden={vue !== 'factures'}>
+        {(() => { const avant = (<>
           {/* FACTURATION ÉLECTRONIQUE — Factur-X par vente + récap e-reporting du mois. */}
           <FacturationElectroniqueCarte data={data} maj={maj} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           {/* (28 nov., lot banque-factures) Relevé bancaire, rapprochement au clic, factures reçues — montés seulement ici. */}
           {vue === 'factures' ? <BanqueEtFacturesRecues lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} /> : null}
+        </>);
+        // (9 déc., maquette 15) Au téléphone : la facturation électronique et la banque dans une feuille (rangée de Factures, ou « ⋯ »).
+        return telV4 ? <NFeuille ouverte={detailFac} onFermer={() => setDetailFac(false)} titre={tr('v4a.fac.electronique')} detente="pleine" attrs={{ 'data-fac-v4-electronique-feuille': '' }}>{avant}</NFeuille> : avant; })()}
       </div>
     </div>
   );

@@ -218,6 +218,7 @@ import ecran_ongletsV3 from './es/ongletsV3.js';
 import ecran_annoncesV4 from './es/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
 import ecran_stockV4 from './es/stockV4.js';
 import ecran_parametresV4 from './es/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
+import ecran_v4Argent from './es/v4Argent.js';
 export default {
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
@@ -2671,4 +2672,5 @@ export default {
   ...ecran_annoncesV4,
   ...ecran_stockV4,
   ...ecran_parametresV4,
+  ...ecran_v4Argent,
 };
