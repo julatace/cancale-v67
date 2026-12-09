@@ -29,6 +29,15 @@
 :root:root body .n-v4-jours { display: flex !important; justify-content: space-between !important; height: 17px !important; margin-top: 8px !important; font: 400 12px/17px var(--n-police) !important; color: var(--n-v3-faible) !important; }
 :root:root body .n-v4-jours span { flex: 0 0 auto !important; min-width: 12px !important; text-align: center !important; text-transform: uppercase !important; }
 :root:root body .n-v4-jours span.on { color: var(--n-v3-encre) !important; }
+/* (9 déc.) graphiques à toucher : l'emplacement de la valeur est PRIS sur l'écart du dessus (18 px courbe, 26 px barres) —
+   hauteur fixe, en position absolue, il ne pousse rien ; un trait vertical gris et un point blanc ; la barre touchée blanche. */
+:root:root body .n-v4-graphe, :root:root body .n-v4-barres { position: relative !important; touch-action: pan-y !important; -webkit-user-select: none !important; user-select: none !important; -webkit-tap-highlight-color: transparent !important; outline: none !important; }
+:root:root body .n-v4-graphe:focus-visible, :root:root body .n-v4-barres:focus-visible { outline: 2px solid var(--n-v3-gris) !important; outline-offset: 4px !important; border-radius: 8px !important; }
+:root:root body .n-v4-touche-val { position: absolute !important; left: 0 !important; right: 0 !important; top: -18px !important; height: 18px !important; display: flex !important; align-items: center !important; gap: 8px !important; overflow: hidden !important; white-space: nowrap !important; pointer-events: none !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-v4-barres .n-v4-touche-val { top: -24px !important; }
+:root:root body .n-v4-touche-val b { font-weight: 600 !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .n-v4-touche-trait { position: absolute !important; top: 0 !important; height: 90px !important; width: 1px !important; margin-left: -0.5px !important; background: var(--n-v3-faible) !important; pointer-events: none !important; }
+:root:root body .n-v4-touche-trait i { position: absolute !important; left: -4px !important; width: 9px !important; height: 9px !important; margin-top: -4.5px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; box-shadow: 0 0 0 2px var(--n-v3-fond) !important; }
 
 :root:root body .n-v4-plein {
   appearance: none !important; -webkit-appearance: none !important; box-sizing: border-box !important; display: flex !important; align-items: center !important; justify-content: center !important; gap: 10px !important;
@@ -67,6 +76,10 @@
 :root:root body .n-v4-barres > div.is-passu i { background: none !important; box-shadow: inset 0 0 0 1px var(--n-v3-barre-trace) !important; }
 :root:root body .n-v4-barres span { height: 15px !important; font: 400 12px/15px var(--n-police) !important; color: var(--n-v3-faible) !important; white-space: nowrap !important; }
 :root:root body .n-v4-barres > div.on span { color: var(--n-v3-encre) !important; }
+:root:root body .n-v4-barres.is-touche > div i { background: var(--n-v3-barre-trace) !important; }
+:root:root body .n-v4-barres.is-touche > div.touche i { background: var(--n-v3-encre) !important; }
+:root:root body .n-v4-barres.is-touche > div span { color: var(--n-v3-faible) !important; }
+:root:root body .n-v4-barres.is-touche > div.touche span { color: var(--n-v3-encre) !important; }
 
 :root:root body .n-v4-rep { display: grid !important; margin: 30px 0 0 !important; padding: 0 18px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
 :root:root body .n-v4-r { appearance: none !important; box-sizing: border-box !important; display: flex !important; justify-content: space-between !important; align-items: center !important; height: 54px !important; margin: 0 !important; padding: 0 !important;
