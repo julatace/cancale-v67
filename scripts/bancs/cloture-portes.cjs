@@ -17,8 +17,8 @@ const VUES = String(process.env.VUES || 'tel,ordi').split(',').map((x) => x.trim
 const { dit, fin } = B.journal('cloture-portes');
 
 const CAS = [
-  { statut: 'pas choisi', regime: null, revenus: '[data-argent-vue="declarer"] [data-statut-carte="question"]', seuils: '#compta-dac7' },
-  { statut: 'particulier', regime: 'particulier', revenus: '[data-argent-vue="declarer"] [data-statut-carte="particulier"]', seuils: '#compta-dac7' },
+  { statut: 'pas choisi', regime: null, revenus: ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-statut-carte="question"]', seuils: '#compta-dac7' },
+  { statut: 'particulier', regime: 'particulier', revenus: ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-statut-carte="particulier"]', seuils: '#compta-dac7' },
   { statut: 'micro', regime: 'micro', revenus: '[data-micro-repli]', seuils: '[data-micro-repli]' },
 ];
 
@@ -54,7 +54,10 @@ async function main() {
           // (6 déc.) Mesuré quand le défilement doux est FINI (deux mesures égales), jamais après un délai fixe : la CI lente
           // mesurait en plein défilement (« haut 1571 », la cible encore en route). Au plus 8 s.
           const mesure = () => pg.evaluate((sel) => {
-            const d = document.querySelector(sel);
+            // (9 déc., v4) Au téléphone la carte vit dans la feuille du détail de Déclarer, son double caché reste monté dans la page :
+            // la cible jugée est celle qu'on peut voir (sinon la première), la règle « amène sa cible à l'écran » ne change pas.
+            const ds = [...document.querySelectorAll(sel)];
+            const d = ds.find((e) => !e.closest('[hidden]') && e.getClientRects().length > 0) || ds[0];
             if (!d) return { trouve: false };
             const b = d.getBoundingClientRect(); const s = getComputedStyle(d);
             const cache = !!d.closest('[hidden]') || s.display === 'none' || b.height === 0;

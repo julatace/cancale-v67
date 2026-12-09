@@ -21918,6 +21918,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const apresListeVuRef = React.useRef(false);
   if (apresListePretIci) apresListeVuRef.current = true;
   const apresListePret = apresListePretIci || apresListeVuRef.current;
+  // (9 déc., onglets-v3 achats 1512) Derrière une COPIE de l'écran (src/AttenteEcran.jsx), l'écran vrai ne prend sa place qu'avec ses
+  // blocs d'après la liste : la copie les montrait, l'écran vrai arrivait sans eux (layout-shift 0,5 à 1,07, ils tombaient à 0 puis
+  // revenaient). Sans copie : sans effet ; borné par `PLAFOND_PEINT_COPIE_MS`. À l'ordinateur seulement (la vitrine du téléphone a les siens).
+  useLectureEcran(!!ordiAchats && !apresListePret);
   // Posé pendant le rendu de Colis (les colonnes), lu juste après dans le même rendu.
   let colisSansCompte = false;
   // (2 nov.) L'onglet de Colis montré à CE rendu (« À envoyer » / « À retirer ») : posé
