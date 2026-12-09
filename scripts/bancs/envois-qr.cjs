@@ -27,7 +27,7 @@ const UUID = { T1: '11111111-aaaa-4bbb-8ccc-000000000001', T2: '22222222-aaaa-4b
 const qrDe = (t) => `https://api.leboncoin.fr/api/shippingproxy/v1/parcels/${UUID[t]}/qrcode.png`;
 const pdfDe = (t) => `https://api.leboncoin.fr/api/shippingproxy/v1/parcels/${UUID[t]}/label`;
 const vente = (t, item, qr) => ({ txId: t, itemId: item, isSeller: true, title: 'Nike Air Force 1 blanche 42', price: 6000, prixListe: 6000, dateVente: iso(AUJ - J),
-  stepStatus: 'validation', stepLabel: 'Paiement effectué', deliveryMethod: 'mondial_relay', deliveryLabel: 'Mondial Relay', account: 'lbc-banc', accountName: 'compte-banc',
+  stepStatus: 'validation', stepLabel: 'Colis à envoyer', parcelColor: 'pending', parcelStatus: 'waiting', deliveryMethod: 'mondial_relay', deliveryLabel: 'Mondial Relay', account: 'lbc-banc', accountName: 'compte-banc',
   image: 'https://img.example/meme-photo.jpg', at: iso(AUJ - J),
   label: { reference: 'REF' + item, trackingUrl: 'https://www.example.com/suivi?ens=X', voucherUrl: pdfDe(t), ...(qr ? { qrUrl: qrDe(t) } : {}) } });
 const MAIN = {
@@ -77,7 +77,6 @@ async function ouvrir(b, port, tel) {
   } catch (_) {} });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   // Posée APRÈS le fourre-tout : Playwright essaie la dernière route d'abord. L'image du QR de Leboncoin (une image de banc).
-  await pg.route(/api\.leboncoin\.fr\/api\/shippingproxy\/v1\/parcels\/[^/]+\/qrcode\.png$/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
   await pg.route('**/rest/v1/**', (route) => {
     const req = route.request();
     const u = decodeURIComponent(metaVersData(req.url()));
@@ -96,9 +95,10 @@ async function ouvrir(b, port, tel) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? JSON.stringify({ ok: true, actif: true, acces: true, statut: 'active', configure: false, obligatoire: false }) : '{}' }));
+  await pg.route(/api\.leboncoin\.fr\/api\/shippingproxy\/v1\/parcels\/[^/]+\/qrcode\.png$/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));   // APRÈS `**/api/**` : Playwright essaie la dernière route d'abord (le QR a « /api/ » dans son chemin)
   await pg.addInitScript(({ m }) => { try {
     if (sessionStorage.getItem('banc_pose')) return; sessionStorage.setItem('banc_pose', '1');
-    localStorage.setItem('vrm_acces_direct', '1'); for (const k in m) localStorage.setItem(k, JSON.stringify(m[k]));
+    localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_design_v2', '1');   // le design de production (Aujourd’hui natif) for (const k in m) localStorage.setItem(k, JSON.stringify(m[k]));
   } catch (_) {} }, { m: MAIN });
   return { ctx, pg, errs };
 }
