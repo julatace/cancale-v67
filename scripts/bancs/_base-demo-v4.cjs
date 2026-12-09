@@ -104,7 +104,7 @@ function fabriquerDemo() {
   }
   rows.push({ id: `harvest_${UID}_listings`, data: { capturedAt: frais(60000), nItems: items.length, payload: { items, pagination: { total_entries: items.length } } } });
   rows.push({ id: `harvest_${UID}_enligne`, data: { capturedAt: frais(60000), complet: true, n: items.length, ids: items.map((x) => x.id), items: items.map((x) => ({ id: x.id, title: x.title })) } });
-  rows.push({ id: `harvest_${UID}_profile`, data: { capturedAt: frais(60000), payload: { user: { id: Number(UID), login: LOGIN, feedback_reputation: 1 } } } });
+  rows.push({ id: `harvest_${UID}_profile`, data: { capturedAt: frais(60000), payload: { user: { id: Number(UID), login: LOGIN, feedback_reputation: 1, photo: { url: 'https://images1.vinted.net/t/demo_profil/f800/p.jpeg?s=demo', thumbnails: [{ type: 'thumb100', url: 'https://images1.vinted.net/t/demo_profil/100x100/p.jpeg?s=demo' }] } } } } });
   // ── Le solde : 212 € en attente, 84 € disponibles ──
   rows.push({ id: `harvest_${UID}_billing`, data: { capturedAt: frais(60000), payload: { main: { amount: '84.0', currency_code: 'EUR' }, escrow: { amount: '212.0', currency_code: 'EUR' } } } });
   // ── Achats : 12 en route, 41 arrivés ──
