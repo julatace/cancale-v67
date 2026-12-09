@@ -71,7 +71,7 @@
   --n-v3-sur-plaque: #F5F5F7;
   --n-v3-onglets: rgb(11 11 13 / .92);
   --n-v3-onglets-bord: #18181B;
-  --n-v3-onglet: #5C5C63;
+  --n-v3-onglet: #8E8E95;            /* (9 déc.) libellés des onglets ≥ 4,5:1 sur #0B0B0D (accessibilite@390 : #5C5C63 = 2,96:1) */
   --n-v3-onglet-actif: transparent;
   --n-v3-barre-trace: #2A2A30;
   --n-v3-split-2: #8E8E95;

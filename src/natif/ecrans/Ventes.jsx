@@ -709,8 +709,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           recherche={cherche ? <ChampRecherche valeur={q} onChange={setQ} placeholder={tr('v2v.rechercher')} libelle={tr('v2v.rechercher')} onScanner={g.retrouver} attrs={{ 'data-vn-champ': '' }}/> : null}>
           <div className="n-vn-colle n-v3-pilules n-v3-defile" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
           {surEnvoyer ? <div className="n-v4-col">
+            {/* (9 déc.) Le bouton est là dès la 1re image (rien ne saute) ; ses nombres n'existent qu'une fois Ventes lu (« pas su » ≠ 0). */}
             <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={peutImprimer ? (fp.imprimer || g.imprimer) : null}
-              attrs={{ 'data-vn-plein': String(P.n || 0), 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': P.nVentes, 'data-impr-lot': P.nVentes, 'data-impr-retours-coches': P.nRetours,
+              attrs={{ 'data-vn-plein': E.lu ? String(P.n || 0) : undefined, 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': E.lu ? P.nVentes : undefined, 'data-impr-lot': P.nVentes, 'data-impr-retours-coches': P.nRetours,
                 'aria-busy': P.occupe ? 'true' : undefined, title: P.raison ? tr('vn.plein.' + P.raison) : undefined }}>{libImprimer}</BoutonBlanc>
           </div> : null}
           {surEnvoyer ? <>
@@ -766,7 +767,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             {surEnvoyer && filtreSans ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('vt.sansTout')} fin="chevron" onClick={() => { setFeuilleGestes(false); setSeulSans(false); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '1' }}/> : null}
             {surEnvoyer && nSansP > 0 && !filtreSans ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('vt.sansCourt', { n: nSansP })} fin="chevron"
               onClick={() => { setFeuilleGestes(false); setSeulSans(true); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '0', 'data-vn-sans-plus': '' }}/> : null}
-            <Rangee icone={<Icon name="more" size={22}/>} titre={tr('v4.menu')} fin="chevron" onClick={() => { setFeuilleGestes(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-vn-v4-menu': '' }}/>
+            <Rangee icone={<Icon name="more" size={22}/>} titre={tr('v4.menu')} fin="chevron" onClick={() => { setFeuilleGestes(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-v4-vers-menu': '', 'data-vn-v4-menu': '' }}/>
           </Groupe>
           {barre ? <div className="n-vn-v3-barre" data-vn-v3-barre="">{barre}</div> : null}
           {corpsOutils}

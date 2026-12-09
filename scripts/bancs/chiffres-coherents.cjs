@@ -270,8 +270,14 @@ async function widget() {
         // On juge donc qu'Aujourd'hui ne les montre PAS au téléphone ; à l'ordinateur, tout est jugé comme avant.
         if (T < 760) {
           await attendre(pg, () => !!document.querySelector('[data-v3-journee] [data-v2-bloc="chiffres"]'), null, 40000);
-          const vus = await pg.evaluate(([AI, ENV]) => [...document.querySelectorAll(AI + ',' + ENV)].filter((x) => x.getClientRects().length).length, [AI, ENV]);
-          dit(vus === 0, `${T} E/I Ma journée (téléphone, maquette v3) : ni « à envoyer » ni « à imprimer » — dits dans Ventes`, vus);
+          // (9 déc., maquette v4 01) Aujourd'hui v4 porte de nouveau LE bouton blanc « Imprimer N bordereaux » : N = les reçus pas
+          // encore imprimés, exact, le MÊME que Ventes (I) ; « à envoyer » n'y est toujours pas (il est dans Ventes, jugé plus bas).
+          const v4 = await pg.evaluate(() => !!document.querySelector('[data-v4-rond]'));
+          if (v4) await attendre(pg, () => { const a = document.querySelector('[data-v2-principal]'); return !!a; }, null, 20000);
+          const vu = await pg.evaluate(([AI, ENV]) => { const vis = (x) => x.getClientRects().length > 0; const a = [...document.querySelectorAll(AI)].filter(vis);
+            return { ai: a.length, n: a[0] ? a[0].getAttribute('data-v2-principal') : null, ex: a[0] ? a[0].getAttribute('data-v2-principal-exact') : null, env: [...document.querySelectorAll(ENV)].filter(vis).length }; }, [AI, ENV]);
+          if (v4) dit(vu.ai === 1 && vu.n === String(ATT.imprimer) && vu.ex === '1' && vu.env === 0, `${T} I Ma journée (téléphone, maquette v4) : « Imprimer ${ATT.imprimer} » exact, une fois ; « à envoyer » dit dans Ventes`, vu);
+          else dit(vu.ai + vu.env === 0, `${T} E/I Ma journée (téléphone, maquette v3) : ni « à envoyer » ni « à imprimer » — dits dans Ventes`, vu);
         } else {
         await attendre(pg, ([AI, ENV]) => { const e = [...document.querySelectorAll(ENV)].find((x) => x.getClientRects().length) || document.querySelector(ENV); const a = [...document.querySelectorAll(AI)].find((x) => x.getClientRects().length); return e && (e.getAttribute('data-n') || e.getAttribute('data-v2-cj-n')) && a && (a.getAttribute('data-exact') === '1' || a.getAttribute('data-v2-principal-exact') === '1'); }, [AI, ENV], 40000);
         const n = await nEnv(pg);
@@ -303,7 +309,11 @@ async function widget() {
         const badge = await pg.evaluate(() => [...[...document.querySelectorAll('[data-badge-n]')].map((x) => x.getAttribute('data-badge-n')),
           ...[...document.querySelectorAll('[data-nav-entree="ventes"] .n-pastille')].filter((x) => x.getClientRects().length).map((x) => (x.textContent || '').replace(/\D/g, ''))]);
         dit(carte === String(ATT.envoyer) && ong === String(ATT.envoyer) && rec === String(ATT.envoyer), `${T} E Colis : carte, onglet et récapitulatif disent ${ATT.envoyer}`, `carte ${carte} · onglet ${ong} · récap ${rec}`);
-        dit(badge.includes(String(ATT.envoyer)), `${T} E la barre (badge de Colis) dit ${ATT.envoyer}`, JSON.stringify(badge));
+        // (9 déc., maquette v4) Au téléphone v4, la barre du bas n'a AUCUNE pastille (le nombre est dans l'écran : l'onglet
+        // « À envoyer N » de Ventes, jugé juste au-dessus) : alors aucune pastille visible ; ailleurs, la pastille dit le nombre.
+        const sansPastille = T < 760 && await pg.evaluate(() => !!document.querySelector('[data-v4-rond]'));
+        if (sansPastille) dit(badge.length === 0 && ong === String(ATT.envoyer), `${T} E la barre v4 n'a aucune pastille ; l'onglet « À envoyer » dit ${ATT.envoyer}`, JSON.stringify({ badge, ong }));
+        else dit(badge.includes(String(ATT.envoyer)), `${T} E la barre (badge de Colis) dit ${ATT.envoyer}`, JSON.stringify(badge));
         const imp = await pg.evaluate(() => { const e = document.querySelector('[data-carte-chiffre="imprimer"]'); if (e) return e.getAttribute('data-carte-valeur'); const r = document.querySelector('[data-colis-resume="ventes"] [data-colis-resume-case="imprimer"]'); if (r) return r.getAttribute('data-n'); const b = document.querySelector('[data-colis-barre-btn="imprimer"][data-imprimer-prets]'); return b ? b.getAttribute('data-imprimer-prets') : null; });
         dit(imp === String(ATT.imprimer), `${T} I Colis : la case « À imprimer » dit ${ATT.imprimer}`, imp);
         const recTxt = await pg.evaluate(() => { const e = document.querySelector('[data-colis-recap-texte]'); return e ? e.textContent : ''; });

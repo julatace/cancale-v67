@@ -265,7 +265,15 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // Le MENU (l'ancien « Plus ») : la photo du compte ouvre l'écran Menu.
           // (27 nov.) Sous charge (police CI), le toucher sur la photo se perdait pendant le calcul de l'écran (capture : Aujourd'hui
           // resté affiché) : jusqu'à trois touchers, chacun jugé sur le Menu MONTRÉ (§6.5), jamais sur un délai.
-          for (let k = 0; k < 3; k++) { await toucher(pg, tel, '[data-n-coque-compte]:visible');
+          // (9 déc., maquettes v4 01 et 08) Aujourd'hui v4 n'a que Scanner et Messages en haut : la porte du Menu est la rangée « Menu »
+          // (`data-v4-vers-menu`) de la feuille du « ⋯ » de Ventes. Ailleurs, la photo du compte. Le Menu est jugé pareil.
+          const porteMenu = async () => {
+            if (await pg.locator('[data-n-coque-compte]:visible').count()) return toucher(pg, tel, '[data-n-coque-compte]:visible');
+            await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
+            await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await pg.waitForTimeout(400);
+            return toucher(pg, tel, '[data-v4-vers-menu]:visible');
+          };
+          for (let k = 0; k < 3; k++) { await porteMenu();
             if (await pg.waitForFunction(() => !!document.querySelector('[data-n-menu]'), null, { timeout: 5000 }).then(() => true).catch(() => false)) break; }
           const f =await pg.evaluate(() => { const m = document.querySelector('[data-n-menu]'); if (!m) return null;
             return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), groupes: [...m.querySelectorAll('[data-n-menu-groupe]')].map((g) => ({ t: g.getAttribute('data-n-menu-groupe'), n: g.querySelectorAll('[data-n-plus-entree]').length, ids: [...g.querySelectorAll('[data-n-plus-entree]')].map((e) => e.getAttribute('data-nav-entree') || e.getAttribute('data-n-plus-entree')) })),

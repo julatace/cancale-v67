@@ -326,6 +326,15 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // (l'écran visé sur `data-nav-entree`). Messages n'y est plus (la bulle en haut à droite) : B5 touche « E-mails ».
         // Mêmes exigences : ≥ 44 px, touchables, libellés entiers ; « retour » ferme et reste dans VRM ; une entrée y va.
         const TETE = '[data-n-coque-compte]';
+        // (9 déc., maquettes v4 01 et 08) Sur Aujourd'hui v4, la barre du haut n'a que Scanner et Messages (deux ronds au plus) :
+        // la porte du Menu est la rangée « Menu » (`data-v4-vers-menu`) de la feuille du « ⋯ » de Ventes et Achats. Ailleurs, la
+        // photo du compte. Les MÊMES exigences jugent le Menu ; « retour » doit revenir sur l'écran d'où on l'a ouvert.
+        const ouvrirMenu = async (pg) => {
+          if (await pg.locator(TETE).first().isVisible().catch(() => false)) { const d = await ecran(pg).catch(() => ({})); await ouvrirMenu(pg); return d.ecran || 'journee'; }
+          if ((await ecran(pg).catch(() => ({}))).ecran !== 'ventes') await allerOnglet(pg, 'ventes');
+          await toucher(pg, '[data-v4-rond="menu"]'); await toucher(pg, '[data-v4-vers-menu]');
+          return 'ventes';
+        };
         const menu = () => pg.evaluate(() => {
           const f = document.querySelector('[data-n-menu]');
           if (!f || !f.getClientRects().length) return null;
@@ -335,7 +344,7 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           return { entrees, ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') };
         });
         // B3 · le menu ouvert
-        await toucher(pg, TETE);
+        const depuis = await ouvrirMenu(pg);
         await pg.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})))).catch(() => {});
         const p = await menu();
         await capture(pg, `menu-${mode}-${sombre ? 'sombre' : 'clair'}`);
@@ -344,19 +353,19 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // B4 · retour avec le menu ouvert
         await pg.goBack({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(800);
         const e4 = await ecran(pg).catch(() => ({ url: 'perdu' }));
-        dit(/^http:\/\/localhost/.test(e4.url) && e4.ecran === 'journee', `B4 ${qui} : « retour » ferme le menu et reste dans VRM, sur Ma journée`, JSON.stringify(e4));
+        dit(/^http:\/\/localhost/.test(e4.url) && e4.ecran === depuis, `B4 ${qui} : « retour » ferme le menu et reste dans VRM, sur l’écran d’où il a été ouvert (${depuis})`, JSON.stringify(e4));
         dit(/^http:\/\/localhost/.test(e4.url) && !(await menu().catch(() => 'perdu')), `B4 ${qui} : le menu est fermé`);
         let pg2 = pg;
         if (!/^http:\/\/localhost/.test(e4.url)) { await pg.close().catch(() => {}); ({ pg: pg2 } = await ouvrirPage(ctx, '?tab=journee')); }
         pg = pg2;
         // B5 · menu ouvert, toucher une entrée y va et le ferme
-        await toucher(pg, TETE); await toucher(pg, '[data-n-menu] [data-nav-entree="emails"]');
+        await ouvrirMenu(pg); await toucher(pg, '[data-n-menu] [data-nav-entree="emails"]');
         const e5 = await ecran(pg);
         dit(e5.ecran === 'emails' && !(await menu()), `B5 ${qui} : menu ouvert, toucher E-mails y va et le ferme`, JSON.stringify(e5));
         // B6 · sur un écran du menu, la barre n'allume AUCUN autre onglet (l'onglet allumé = l'écran montré, ou rien)
         const vus = [];
         for (const id of ['garage', 'emails', 'extension']) {
-          await toucher(pg, TETE); const ok = await toucher(pg, `[data-n-menu] [data-nav-entree="${id}"]`);
+          await ouvrirMenu(pg); const ok = await toucher(pg, `[data-n-menu] [data-nav-entree="${id}"]`);
           if (!ok) continue;
           vus.push(await pg.evaluate(() => { const a = document.querySelector('nav[data-n-onglets] [aria-current="page"]'); return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), actif: a ? a.getAttribute('data-nav-entree') : '' }; }));
         }
