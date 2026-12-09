@@ -31,7 +31,8 @@ import { completerRecettes, completerAchats, facturesParVente, SELECT_FACTURES_R
 import RegistresVue from '../RegistresVue.jsx';
 import CalendrierFiscalCarte from '../composants/CalendrierFiscal.jsx';   // (16 nov., confiance-clients) les échéances de l'année
 import { xlsxClasseur } from '../xlsxSimple.js';
-import { tr, localeCourante } from '../i18n/index.js';
+import { tr, localeCourante, nombre as nombreLoc } from '../i18n/index.js';
+import { comparaisonMemePoint } from '../comparaisonMemePoint.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
 import { aVenirPour } from '../argentAVenir.js';   // (15 nov., verre 2) la part « à venir », la règle de la coque
 import { resumeEtapes, ouvrirArgentAVenir, Groupe as GroupeAVenir } from '../ArgentAVenirEcran.jsx';
@@ -4240,6 +4241,24 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     }
     return out;
   })();
+  // (9 déc., ajout validé par Julien) « +18 % vs nov. au 9 » : le reçu du mois en cours (LE grand chiffre, `qR`) comparé au mois
+  // d'avant du 1er au même jour (`recuPublieEntre`, la même ligne publiée, les mêmes comptes) ; ventes à dater, couverture
+  // partielle, mois d'avant à 0 ou pas su ⇒ la ligne se tait (src/comparaisonMemePoint.js).
+  const vsMois = (() => {
+    const AD = S.ligneUrssaf && S.ligneUrssaf.aDater && typeof S.ligneUrssaf.aDater === 'object' ? S.ligneUrssaf.aDater : null;
+    const ymDe = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+    const aDaterEntre = (de, fin) => {
+      if (!AD || !(Number(AD.n) > 0)) return 0;
+      if (AD.parMois && typeof AD.parMois === 'object') { let n = 0; for (const [ymK, k] of Object.entries(AD.parMois)) if (ymK >= ymDe(de) && ymK <= ymDe(fin - 1)) n += Number(k) || 0; return n; }
+      return Number(AD.de) < fin && Number(AD.a) >= de ? Number(AD.n) : 0;
+    };
+    const C = comparaisonMemePoint({ mode: 'mois', cur: { valeur: qR.valeur, partiel: qR.partiel },
+      recuEntre: (de, a) => (S.ligneUrssaf ? recuPublieEntre(S.ligneUrssaf, { de, a }) : { valeur: null }), aDaterEntre,
+      couvert: (de) => !!(S.vendu && Array.isArray(S.vendu.lignes) && S.vendu.lignes.some((l) => Number(l.ts) < de)) });
+    if (C.pct == null) return { texte: '', raison: C.raison };
+    const mois = new Date(C.prev.de).toLocaleDateString(localeCourante(), { month: 'short' });
+    return { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), suite: tr('v4.ar.vsMois', { mois, j: C.jour }), bon: C.pct > 0, pct: C.pct, raison: '' };
+  })();
   // Le bénéfice : la règle de la case d'hier (le net ; sinon le brut des ventes au prix connu, jamais « au moins »).
   const vb = v('benefice');
   const Bn = vb && vb.B ? vb.B : null;
@@ -4360,12 +4379,14 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   // « Combien je déclare ? » : la prochaine déclaration, la réponse « À déclarer » de `questionsArgent` (`declarerDe`).
   const qD = Q.find((x) => x.id === 'declarer') || null;
   const declarer = qD ? { valeur: qD.valeur, partiel: !!qD.partiel, texte: qD.texte || null, note: qD.note || '', raison: qD.raison || '', periode: qD.periode || '', mois: P && Array.isArray(P.mois) ? P.mois.slice() : [] } : null;
-  return <ArgentMoisV2Vue poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
+  return <ArgentMoisV2Vue vsMois={vsMois} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
     reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
     aVenirA={aV} aRevenirP={aRevenir} ouvrirAVenir={ouvrirArgentAVenir} ouvrirARevenir={onNav ? () => onNav('achats') : null} Icon={Icon}
     allerGains={() => { const part = document.querySelector('[data-argent-vue="resume"]'); if (part) part.removeAttribute('data-arg-q-v3'); ouvrirRepliCompta('compta-groupe-gains'); }}
+    // (9 déc., v4) Ventes · Achats · Frais du mois : le cumul du bénéfice (`resumeBenefice`, déjà calculé pour la case Bénéfice).
+    repartition={Bn ? { ca: Bn.ca, cout: Bn.cout, frais: Bn.frais, n: Bn.n, nCout: Bn.nCout, fraisInconnus: Bn.fraisInconnus || 0 } : null}
     vendu={qV ? { valeur: qV.valeur, partiel: qV.partiel, note: qV.note, onClick: () => { if (onNav) onNav('stats'); } } : null}/>;
 }
 // (15 nov., extension 5.390) Julien : « Enlève les 1741 ventes à dater, cela n'a aucun sens.

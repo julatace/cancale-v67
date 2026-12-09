@@ -73,5 +73,20 @@ export default {
   "v4.r.achats": "Purchases",
   "v4.r.frais": "Fees",
   "v4.r.benefice": "Profit",
-  "v4.nouveau": "New"
+  "v4.nouveau": "New",
+  "v4.ar.vsMois": "vs {mois} by the {j}",
+  "v4.ar.vsAnnee": "vs {annee} by {date}",
+  "v4.glisse.imprimer": "Print",
+  "v4.glisse.retire": "Picked up",
+  "v4.argent": "Money",
+  "av3.qrCourt": "QR",
+  "v4.ar.factures": "Invoices",
+  "v4.ar.stats": "Statistics",
+  "v4.ar.mois": "Month",
+  "v4.ar.annee": "Year",
+  "v4.ar.declarer": "Declare",
+  "v4.recuAnnee": "Received in {annee}",
+  "v4.vn.avantDemain": "Before tomorrow · {n}",
+  "v4.vn.semaine": "This week · {n}",
+  "v4.vn.ensuite": "Later · {n}"
 };
