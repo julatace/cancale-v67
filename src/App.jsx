@@ -865,6 +865,9 @@ const EspaceEbayEcran = aLaDemande(() => import('./ecrans/EspaceEbay.jsx'));
 // Le total d'observateurs d'un compte eBay (la ligne des annonces, la même projection que partout ; la règle : src/ebay/espace.js).
 const lireObservateursEbay = async (ref) => { const lu = await lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items').catch(() => null); const { observateursDe } = await import('./ebay/espace.js'); return observateursDe(lu, ref); };
 // Les repères d'une offre eBay : SON N° par identité (`numEbayLu`, jamais le titre), les fiches et les prix d'achat (src/ebayGestion.jsx).
+// Le « Reçu par commande » de l'onglet (rubrique Argent) : LA règle `montantRecuEbay`, sur les ventes du CA eBay (payées, pas
+// annulées : `commandeEbayEngagee`). Des flèches : rien n'est lu avant leur déclaration (plus bas dans ce fichier).
+const RECU_EBAY = Object.freeze({ de: (o) => montantRecuEbay(o), garder: (o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PAID' && commandeEbayEngagee(o) });
 const REPERES_OFFRES_EBAY = Object.freeze({ numDe: (id) => numEbayLu(null, id, null, null) || '', fiches: () => fichesPourEbay(), achats: () => load('vinted_buyprice_by_num', {}) || {} });
 const EnDirectEbay = aLaDemande(() => import('./ebay/EnDirectEbay.jsx'));   // (4 déc., lot ebay-temps-reel) Réglages → eBay → « eBay en direct »
 // (25 nov., régressions — captures iPhone de Julien : trois cartes grises sous « Personnaliser », pour toujours) Ce bloc
@@ -36169,7 +36172,7 @@ function AppCoeur() {
             const colis=cmd?colisEbay(cmd):null;
             const numDe=(a)=>{ if(a&&Array.isArray(a.lineItems)){ const l0=a.lineItems[0]||{}; return numEbayLu(l0.sku,l0.legacyItemId||l0.itemId,null,null)||''; } return numEbayLu(a&&a.sku,a&&a.itemId,null,a&&a.debut)||''; };
             return sec==='tableau'?<TableauEbay key={'tb-'+ref} compte={ref} headers={enTeteSession} aExpedier={colis?colis.aPoster.length:null} onSection={allerSec} onMessages={()=>{ setEbayVue(ref); if(opts.aller){ allerSec('messages'); return; } setTab('ebay_messages'); }} onReconnecter={allerComptesEbay} espace={opts.espace?{ ...opts.espace, lireObservateurs: lireObservateursEbay }:null}/>
-              :sec==='argent'?<ArgentEbay key={'ar-'+ref} compte={ref} headers={enTeteSession} commandes={cmd} numDe={numDe} onReconnecter={allerComptesEbay}/>
+              :sec==='argent'?<ArgentEbay key={'ar-'+ref} compte={ref} headers={enTeteSession} commandes={cmd} numDe={numDe} onReconnecter={allerComptesEbay} recu={opts.aller?RECU_EBAY:null}/>
               :sec==='trafic'?<TraficEbay key={'tf-'+ref} compte={ref} headers={enTeteSession} numDe={numDe} domaine={domaine} onReconnecter={allerComptesEbay} onPromotion={()=>allerSec('promo')} onAnnonces={()=>allerSec('annonces')} confirm={askConfirm} photosDe={photosFicheEbay}/>
               :<SanteEbay key={'sa-'+ref} compte={ref} headers={enTeteSession} domaine={domaine} onReconnecter={allerComptesEbay} onAnnonces={()=>allerSec('annonces')} confirm={askConfirm} photosDe={photosFicheEbay}/>;
           }}</EbayActionCompte>)}

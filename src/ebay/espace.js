@@ -77,3 +77,29 @@ export function reperesOffre(parNum, num) {
   const ok = (v) => (Number.isInteger(v) && v > 0 ? v : null);
   return { num: k, miniC: Array.isArray(e) ? ok(e[0]) : null, achatC: Array.isArray(e) ? ok(e[1]) : null };
 }
+
+// ── LE REÇU PAR COMMANDE (l'onglet eBay, rubrique Argent) ───────────────────────────────────────────────────────────────
+// `recuDe` : la règle `montantRecuEbay` de l'app (totalDueSeller − totalMarketplaceFee, le port de l'acheteur retiré, §2.8),
+// PASSÉE par l'app : jamais recopiée ici. `ledger` : les commandes lues dans les finances d'eBay ({ [orderId]: { versement… } }),
+// reliées par le n° de commande (identité). Montant, frais ou devise illisibles ⇒ ÉCARTÉE (avec sa raison), le total « au moins ».
+// `recu` : { de(o) ⇒ { eur, raison } (montantRecuEbay), garder(o) ⇒ la commande est une vente (payée, pas annulée :
+// la règle du CA eBay de l'app) } ; une commande qui n'est pas une vente n'est ni comptée ni « à part ». Remboursée (lu dans
+// les finances d'eBay) ⇒ à part (« remboursée »).
+export function recuParCommande(commandes, recu, ledger = null) {
+  const recuDe = recu && typeof recu.de === 'function' ? recu.de : null;
+  if (!Array.isArray(commandes) || !recuDe) return null;
+  const garder = recu && typeof recu.garder === 'function' ? recu.garder : () => true;
+  const lignes = [], ecartees = [];
+  for (const o of commandes) {
+    if (!o || !o.orderId || !garder(o)) continue;
+    const r = recuDe(o) || { eur: null, raison: '' };
+    const l = ledger && ledger[o.orderId] ? ledger[o.orderId] : null;
+    if (l && l.rembourse) { ecartees.push({ id: String(o.orderId), o, raison: 'rembourse' }); continue; }
+    if (r.eur == null) { ecartees.push({ id: String(o.orderId), o, raison: r.raison || '' }); continue; }
+    const fv = o.totalMarketplaceFee && o.totalMarketplaceFee.value != null ? Math.round(Number(o.totalMarketplaceFee.value) * 100) / 100 : null;
+    lignes.push({ id: String(o.orderId), o, eur: r.eur, frais: Number.isFinite(fv) ? fv : null, versement: l && l.versement ? l.versement : null, statut: l ? l.statut || '' : '', pub: l && l.autresFrais ? l.autresFrais : 0, quand: Date.parse(o.creationDate || '') || 0 });
+  }
+  lignes.sort((a, b) => b.quand - a.quand || a.id.localeCompare(b.id));
+  const c = (v) => Math.round(v * 100);
+  return { lignes, ecartees, total: lignes.reduce((t, x) => t + c(x.eur), 0) / 100, frais: lignes.reduce((t, x) => t + c(x.frais || 0), 0) / 100, partiel: ecartees.length > 0 };
+}
