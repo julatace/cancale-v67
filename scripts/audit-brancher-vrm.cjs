@@ -275,7 +275,9 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   // ── N. La navigation ─────────────────────────────────────────────────────────
   const FAMILLE = ['extension', 'adistance', 'vintedaccounts', 'serveur', 'connexions'];
   const montes = new Set([...app.matchAll(/\{tab==='([a-z_]+)'\s*&&\s*<GardeEcran/g)].map((m) => m[1]));
-  const nMontes = (app.match(/\{tab==='[a-z_]+'\s*&&/g) || []).length;
+  // (9 déc., v4) un bloc monté sur deux onglets s'écrit `{(tab==='journee'||(tab==='messages'&&…))&&` (les alertes en tête de
+  // Messages au téléphone) : c'est le MÊME bloc, compté une fois.
+  const nMontes = (app.match(/\{\(?tab==='[a-z_]+'(?:\|\|\(tab==='[a-z_]+'[^)\n]*\))?\)?\s*&&/g) || []).length;
   const absents = FAMILLE.filter((t) => !montes.has(t));
   dit(!absents.length, `N1 chaque route du sujet est MONTÉE (${FAMILLE.join(', ')})`, absents.join(', '));
   // Tous les appels de navigation de src/ qui visent une route du sujet.
@@ -299,6 +301,6 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   dit(/<EcranADistance\b/.test(vaRendre('vintedaccounts')) && /<EcranADistance\b/.test(vaRendre('adistance')), 'N5 l’ancienne route « Comptes liés » (vintedaccounts) rend le MÊME écran que « Mes comptes »');
   // (7 déc.) 43 → 42 : `{tab==='ventes'&&…<CaptureVentes/>` (l'enregistreur de l'instantané de Ventes, retiré) était compté ; ce n'était
   // pas un écran — les écrans montés (`montes`) sont inchangés.
-  dit(nMontes >= 42, `N6 le nombre d’écrans montés ne baisse pas (${nMontes} ≥ 42, compté sur origin/main le 7 déc.)`);
+  dit(nMontes >= 43, `N6 le nombre d’écrans montés ne baisse pas (${nMontes} ≥ 43, compté sur origin/main le 9 déc. avec les blocs à deux onglets)`);
   fin();
 })().catch((err) => { console.log('❌ l’audit s’exécute : ' + (err && err.stack || err)); process.exit(1); });
