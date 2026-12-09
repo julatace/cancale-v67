@@ -689,6 +689,7 @@ import { memoParTexte } from '../memoParTexte.js';
 // le tableau d'Achats refait ses ~800 lignes à chaque rendu (src/memoParTexte.js).
 const couleursDuTitre = memoParTexte((t) => extractColors(t));
 import { relierFusion } from '../natif/relier-anim.js';
+import { useTelephoneV4, useVuePousseeV4 } from '../messages/v4Messages.js';   // (9 déc.) Messages et Favoris au dessin v4 (maquettes 19, 21)
 import { poserNumerotationReglee } from '../numerotationEtat.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
 const DonneesDu = aLaDemandeDiscret(() => import('../DonneesDu.jsx'));
@@ -4360,8 +4361,13 @@ const rechaufferQr = async (photo) => {
 // parti » — chaque geste UNE commande pour l'extension de CE compte (src/favorisPilote/). Sans extension connectée : tout
 // reste visible, les gestes éteints, une pastille de raison. Les réglages automatiques restent dans le panneau.
 const PiloteFavoris = aLaDemande(() => import('../favorisPilote/PiloteFavoris.jsx'));
-function FavorisDansExtension({ nomCompte = '', uid = '', comptes = [] }) {
+function FavorisDansExtension({ nomCompte = '', uid = '', comptes = [], v4 = false, feuilleV4 = false, fermerFeuilleV4 = null }) {
   void nomCompte;
+  // (9 déc., maquette v4 21) Au téléphone, le mode automatique passe dans la feuille du « ⋯ » de Favoris (la même rangée).
+  if (v4) return <div data-favoris-panneau="" data-favoris-v4="">
+    <PiloteFavoris comptes={comptes} uidInitial={uid} v4 feuilleV4={feuilleV4} fermerFeuilleV4={fermerFeuilleV4}
+      piedFeuille={<Natif.Groupe attrs={{ 'data-favoris-reglages': '' }}><RangeeExtension action="automatisations" ids={['favoris']} libelle={tr('actionsExt.favoris.auto')}/></Natif.Groupe>}/>
+  </div>;
   return <div data-favoris-panneau="">
     <PiloteFavoris comptes={comptes} uidInitial={uid}/>
     <Natif.Groupe attrs={{ 'data-favoris-reglages': '' }}>
@@ -22703,6 +22709,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [only, listings.items, listings.error, annBase, numeros, nouveauxFav, articlesVendusFavoris, listingDates]);
   const ventesFavorisHisto = useMemo(() => ventesPourHistorique({ ventes: sales.items || [], txnItem, conversations: convs.items || [], uid: favorisUid, annulee: (v) => classifyOrderStatus(v.status) === 'cancelled' }), [sales.items, txnItem, convs.items, favorisUid]);
   const [zoneMessages,setZoneMessages]=React.useState('conversations');
+  // (9 déc., maquette v4 21) Au téléphone, Favoris est une vue POUSSÉE de Messages : son titre dans la barre, le rond la referme,
+  // son « ⋯ » ouvre SA feuille (le mode automatique, le Menu). On y entre par la feuille « ⋯ » de Messages (ou `?tab=favoris`).
+  const telV4Msg = useTelephoneV4();
+  const [feuilleFavV4,setFeuilleFavV4]=React.useState(false);
+  useVuePousseeV4({ actif: telV4Msg && only==='messages' && zoneMessages==='favoris', tab: 'messages', titre: tr('menu.favorisCourt'), onRetour: () => setZoneMessages('conversations'), onPlus: () => setFeuilleFavV4(true) });
   const [feuilleMsgV2,setFeuilleMsgV2]=React.useState(false);
   const [plusGroupeV2,setPlusGroupeV2]=React.useState({});   // (17 nov., nouveau design) la suite de CHAQUE compte   // (17 nov., nouveau design) la feuille « ⋯ » de Messages
   // (11 nov., lot DJ8) Favoris & offres : deux vues, « Favoris » et « Offres auto ».
@@ -30049,9 +30060,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         onChange={(v)=>setZoneMessages(v==='favoris'?'favoris':'conversations')}
         options={[{ v:'conversations', l:tr('v2.msg.conversations') },{ v:'favoris', l:tr('v2.msg.favoris') }]} attrs={{'data-msg-seg-tous':''}}/></div>}
       {curSub==='messages' && filTous && zoneMessages==='favoris' && <div className="vrm-fav-tous" style={{padding:'0 16px'}}><FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
-          comptes={(accounts||[]).filter(a=>/^\d{1,20}$/.test(String(a.vinted_user_id||''))&&!acctOffOf({_acc:a})).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a) }))}/></div>}
+          comptes={(accounts||[]).filter(a=>/^\d{1,20}$/.test(String(a.vinted_user_id||''))&&!acctOffOf({_acc:a})).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a) }))}
+          v4={telV4Msg} feuilleV4={feuilleFavV4} fermerFeuilleV4={()=>setFeuilleFavV4(false)}/></div>}
       {curSub==='messages' && filTous && <div style={{display:zoneMessages==='favoris'?'none':'contents'}} data-msg-fils-hote="">
-      <FilsTous pairesLues={resumesConv !== undefined}
+      <FilsTous pairesLues={resumesConv !== undefined} onFavoris={()=>setZoneMessages('favoris')}
         vinted={noAcc ? [] : convs.items==null ? (convs.error ? null : undefined) : (convs.items||[]).filter(c=>{ const u=String((c._acc&&c._acc.vinted_user_id)||''); return accountUids.has(u)&&!acctOffOf(c)&&!conversationRetiree(convRetirees,u,c); }).map(c=>{ const u=String(c._acc.vinted_user_id); const o=offresConv instanceof Map ? (offresConv.get(`${u}_${c.id}`) || null) : null; const oo=o&&offresConfirmees.current.has(cleOffreVinted(u,o))?null:offreOuverte(o,u,lectureOffres); const paire=paireDeConv(u, c.id, null); /* (16 nov., anti-arnaque) le dernier message du FIL capté, auteur PROUVÉ — la même règle que la liste Vinted (motifConv) */ const ex=extraitConversation(c, paire&&paire.r, paire&&paire.titre, normTitle); const dernier = ex.kind==='message' && ex.source==='fil' && !ex.vinted && (ex.de==='eux'||ex.de==='toi') ? { texte: ex.texte, deMoi: ex.de==='toi' } : null; return { c, paire, compte: accName(c._acc), offre: oo, dernier }; })}
         compteOnglet={compteConnecte}
         vintedOuvert={openConv ? String(openConv.acc?.vinted_user_id||'')+':'+String(openConv.convId) : ''}
