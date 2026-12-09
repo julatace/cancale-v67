@@ -177,7 +177,7 @@ async function mode(b, vp, sombre) {
       // (9 déc., v4 au téléphone) Aujourd'hui n'a plus le bloc des Chiffres : AUCUN net n'y est écrit (la règle « un net dit
       // avant tes dépenses » est jugée là où il vit, Argent · Mois, en « D Argent »). Un net visible ici sans la phrase reste rouge.
       await pg.waitForSelector('[data-v4-journee], [data-v2-bloc="chiffres"]', { timeout: 40000 }).catch(() => {});
-      if (tel && await pg.$('[data-v4-journee]') && !(await pg.$('[data-v2-stat="net"]'))) {
+      if (tel && await pg.$('[data-v4-journee]') && !(await pg.locator('[data-v2-stat="net"]:visible').count())) {
         const nets = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-stat="net"], [data-benef-notion="benefice"]')].filter((e) => e.checkVisibility() && !e.closest('[aria-hidden="true"]')).map((e) => e.innerText.replace(/\s+/g, ' ')));
         check(nets.every((t) => /avant tes dépenses/.test(t)), `${nom} — D Aujourd'hui (v4) : aucun net écrit sans « avant tes dépenses »`, nets);
         const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Aujourd'hui : aucun orange rendu`, o);
