@@ -47,11 +47,13 @@ export function useChoixAchats() {
 }
 
 // La rangée, TOUT EN HAUT d'Achats (au-dessus de « À retirer » et de la vitrine).
-export function FiltreAchats() {
+// (8 déc., Achats v3) `fin` : ce que la coque pose au bout de la rangée (à l'ordinateur, « Photos · Liste »).
+export function FiltreAchats({ fin = null } = {}) {
   const c = useChoixAchats();
-  return <div className="n-fsc-colle" data-fsc-haut="" data-achats-barre="">
+  return <div className="n-fsc-colle" data-fsc-haut="" data-achats-barre="" data-achats-barre-fin={fin ? '' : undefined}>
     <BarreSitesComptes ecran="achats" total={c.total} sites={c.optSites} choixSites={c.sites} onSites={c.poserSites}
-      comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes}/>
+      comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes}/>   {/* (8 déc. soir) « Toutes » d'abord, comme la maquette v3 et Annonces */}
+    {fin}
   </div>;
 }
 

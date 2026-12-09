@@ -77,15 +77,20 @@ export function SqTeteTache({ titre, date = false }) {
 // (jamais redessiné ici), et aucun bouton d'action n'est posé au-dessus d'un squelette.
 const recherche = <div style={{ padding: '4px 16px 8px' }}><span className="n-os" style={{ height: 36, borderRadius: 10 }}/></div>;
 const segmente = <div style={{ padding: '4px 16px 8px' }}><span className="n-os" style={{ height: 32, borderRadius: 9 }}/></div>;
+// (8 déc., v3 validée) Au téléphone, Ventes et Achats ont la forme de la v3 : la rangée de pilules (32, gouttière 16, 10 dessous),
+// la carte d'action / les trois tuiles, puis la liste groupée — la rangée des pilules est À SA PLACE avant l'arrivée (rien ne bouge).
+const pilulesV3 = <div style={{ display: 'flex', gap: 6, padding: '6px 16px 10px' }}>{[96, 92, 88, 70].map((l, i) => <span key={i} className="n-os" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}</div>;
+const tuilesV3 = <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, margin: '0 16px 12px' }}>{[0, 1, 2].map((i) => <span key={i} className="n-os" style={{ height: 78, borderRadius: 18 }}/>)}</div>;
 export const FORMES = {
   journee: () => <>
     <Attente forme="affiche"/>
     <Attente forme="faits" n={3} colonnes={3}/>
     <Attente forme="rangees" n={4} vignette={44} titre/>
   </>,
-  ventes: () => <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></>,
-  annonces: () => <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></>,
-  achats: () => <>{recherche}<Attente forme="rangees" n={8} vignette={56} titre/></>,
+  ventes: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : <>{pilulesV3}<Attente forme="rangees" n={8} vignette={48}/></>),
+  // (8 déc., onglets v3) Au téléphone : les sites, les états (deux rangées de pilules de 32), puis la liste (vignette 48).
+  annonces: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : <>{pilulesV3}{pilulesV3}<Attente forme="rangees" n={8} vignette={48} titre/></>),
+  achats: ({ ordi } = {}) => (ordi ? <>{recherche}<Attente forme="rangees" n={8} vignette={56} titre/></> : <>{tuilesV3}{pilulesV3}<Attente forme="rangees" n={8} vignette={48}/></>),
   messages: () => <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>,
   cat_bord: () => <><Attente forme="rangees" n={6} vignette={56} titre/></>,
   garage: () => <>{segmente}<Attente forme="rangees" n={6} vignette={56} titre/></>,
