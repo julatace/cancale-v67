@@ -4,7 +4,7 @@
 //
 //    node scripts/bancs/rien-ne-bouge.cjs [dist]
 //    LARGEURS=390,1512 · BASES=vide,normal,mille · ECRANS=journee,ventes,… · PARAMETRES=0|categories|tout (défaut tout)
-//    SEUIL=0.5 (px) · SHOTS=<dossier> (captures « tenu » et « final ») · JSON=<fichier> · DETAIL=6 · BANC_PORT
+//    OUVERTURES=neuf,2e · SEUIL=0.5 (px) · SHOTS=<dossier> (captures « tenu » et « final ») · JSON=<fichier> · DETAIL=6 · BANC_PORT
 //
 //  Pour chaque écran (les onglets et les écrans de « Plus ») et chaque page de Paramètres (chaque catégorie, chaque
 //  sous-page), à 390 TACTILE et à 1512, avec trois comptes servis — VIDE (un vendeur qui arrive), NORMAL (3 comptes),
@@ -39,6 +39,7 @@ const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const BASES = liste('BASES', 'vide,normal,mille');
 const ECRANS = liste('ECRANS', 'journee,ventes,annonces,achats,messages,garage,cat_bord,emails,argent,stats,settings,extension,communaute');
 const PARAMETRES = String(process.env.PARAMETRES || 'tout');
+const OUVERTURES = liste('OUVERTURES', 'neuf,2e');   // `2e` seul : la 1re ouverture fabrique la copie sans être jugée
 const SEUIL = Number(process.env.SEUIL || 0.5);
 const DETAIL = Number(process.env.DETAIL || 6);
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-rien-ne-bouge');
@@ -212,6 +213,8 @@ async function contexte(nav, W, b, P) {
       localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id);
       localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: 'banc' })); localStorage.setItem('vrm_visite_vue', JSON.stringify({ at: 'banc' }));
       localStorage.setItem('vrm_aide_installation_vue', '1'); localStorage.setItem('vrm_langue', 'fr');
+      // Le design de l'app, celui que Julien voit (sans lui, _garde-reseau.cjs sert le DOM d'avant le 17 nov.).
+      localStorage.setItem('vrm_design_v2', '1'); localStorage.setItem('vrm_aide_installation', JSON.stringify({ vue: true, visites: 99 }));
     } catch (_) {}
   }, SESSION);
   await ctx.addInitScript(sonde);
@@ -347,8 +350,8 @@ async function mesurerReglage(ctx, P, etiq, fichier, avant, cliquer, ouverte) {
           // Deux ouvertures : appareil NEUF (aucune copie, aucun cache), puis la 2e (sa copie d'écran est montrée).
           const P = porte();
           const ctx = await contexte(nav, W, b, P);
-          const p1 = await mesurerEcran(ctx, P, `${W} · ${nb} · ${ecran} · neuf`, `/?tab=${ecran}`, `${nb}-${W}-${ecran}-neuf`);
-          await p1.close();
+          if (OUVERTURES.includes('neuf')) { const p1 = await mesurerEcran(ctx, P, `${W} · ${nb} · ${ecran} · neuf`, `/?tab=${ecran}`, `${nb}-${W}-${ecran}-neuf`); await p1.close(); }
+          else { const p1 = await ctx.newPage(); P.tenir = false; await p1.goto(`http://localhost:${PORT}/?tab=${ecran}`, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {}); await calme(P, p1); await attendre(1500); await p1.close(); }
           const pg = await mesurerEcran(ctx, P, `${W} · ${nb} · ${ecran} · 2e`, `/?tab=${ecran}`, `${nb}-${W}-${ecran}-2e`);
           if (ecran === 'settings' && PARAMETRES !== '0') {
             const cats = await pg.evaluate(() => [...new Set([...document.querySelectorAll('[data-categorie-ouvrir]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-categorie-ouvrir')))]).catch(() => []);

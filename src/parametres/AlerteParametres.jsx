@@ -35,7 +35,11 @@ export function useChosesARegarder() {
   const { etat } = useEtatCapture();
   const [base, setBase] = React.useState(() => (_syncInfo && _syncInfo.etat) || '');
   React.useEffect(() => onSyncChange((st) => setBase(String(st || ''))), []);
-  return chosesARegarder({ etat, base });
+  const out = chosesARegarder({ etat, base });
+  // (9 déc., rien-ne-bouge) `lu` : l'état des captures est-il là ? Paramètres l'attend (donnée essentielle) : la rangée d'alerte
+  // arrivée après l'écran poussait toutes les catégories de 64 px (banc rien-ne-bouge).
+  out.lu = etat !== undefined;
+  return out;
 }
 
 export function AlerteParametres({ onVoir }) {

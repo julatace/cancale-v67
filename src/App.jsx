@@ -31987,7 +31987,8 @@ const ESSENTIELS_ECRAN = {
   compta: ['comptes', 'nuage', 'stats', 'carte'],
   // (8 déc., cases-fixes-2) Paramètres : « Plateformes et comptes » dit « N comptes » ; arrivé après l'écran, ce mot repliait le
   // nom sur deux lignes et poussait toutes les rangées de 4 px (banc cases-fixes, chaud). L'écran attend la liste des comptes.
-  settings: ['comptes'],
+  // (9 déc., rien-ne-bouge) …et l'état des captures (la rangée « 1 chose à régler » en tête) : arrivée après, elle poussait tout de 64 px.
+  settings: ['comptes', 'alerte'],
 };
 // (9 nov.) « VRM t'aide-t-il ? » (src/satisfaction.js, src/composants/NoteSatisfaction.jsx) :
 // SA ligne `vrm_satisfaction` (RLS), l'abonnement et « propriétaire » lus par la
