@@ -31,6 +31,8 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (9 déc., photo-preuve) « Photo du colis » : 1 ou 2 photos datées, rangées avec la vente, pour un litige.
+  // (9 déc., photos-guidees) L'appareil d'un nouvel article montre un cadre par vue attendue et ce qui manque.
+  { id: 'photos-guidees', date: '2026-12-09', titre: 'Photos guidées : une vue à la fois', phrase: 'Face, côté, semelle… VRM dit ce qui manque.', titreArt: 'Photos guidées : une vue à la fois', phraseArt: 'Devant, dos, détail… VRM dit ce qui manque.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   { id: 'photo-preuve-colis', date: '2026-12-09', titre: 'Photo du colis, preuve en cas de litige', phrase: 'La paire dans son carton, datée, rangée avec sa vente.', titreArt: 'Photo du colis, preuve en cas de litige', phraseArt: 'L’article dans son carton, daté, rangé avec sa vente.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'filigrane-v2', date: '2026-12-09', titre: 'Tes photos reconnues même recadrées ou tournées', phrase: 'La marque invisible tient aussi sur eBay, carré, miroir, recompression.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (9 déc., atelier-vente) Le « + » : photos comme Vinted, appareil natif, tri en paquets, marquage, « Annonce reconnue ».
