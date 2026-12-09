@@ -115,6 +115,9 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
       dit(s.etat === 'pret' && !s.mort, nom + ' : la page est rendue', JSON.stringify(s));
       dit((await vi()) === '0', nom + ' : « Publier sur eBay chaque nouvelle annonce Vinted » est ÉTEINT par défaut', JSON.stringify(s.moteurs));
       dit(s.sw <= s.cw + 1, nom + ' : aucun débordement horizontal', s.sw + ' > ' + s.cw);
+      // Un débordement dans un conteneur qui défile ne se voit pas sur la page : chaque groupe doit tenir dans l'écran.
+      const bords = await pg.evaluate(() => [...document.querySelectorAll('[data-eauto-groupe]')].map((g) => [g.getAttribute('data-eauto-groupe'), Math.round(g.getBoundingClientRect().left), Math.round(g.getBoundingClientRect().right)]));
+      dit(bords.length > 0 && bords.every(([, l, r]) => l >= -1 && r <= vp.width + 1), nom + ' : chaque groupe tient dans la largeur de l’écran', JSON.stringify(bords));
       const groupe = pg.locator('[data-eauto-groupe="vinted"]');
       await groupe.scrollIntoViewIfNeeded();
       await groupe.screenshot({ path: path.join(CAPT, nom + '-reglage-eteint.png') });
