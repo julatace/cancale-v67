@@ -16,6 +16,8 @@ import { EtatPanne } from './composants/EtatPanne.jsx';
 import { useOrdinateur } from './natif/Coque.jsx';
 import { Attente, Vide } from './natif/index.js';   // (21 nov., ux-reglages) les trois états natifs
 import { tr } from './i18n/index.js';
+import { useHorsLigneEtat } from './horsLigneEtat.js';
+import { LigneHorsLigne } from './LigneHorsLigne.jsx';   // (9 déc., hors ligne propre) un point gris, une ligne, aucun bandeau
 import './centre-notifs-panneau.css';   // (1er déc.) le panneau de droite et la feuille allégée, chargés avec le centre
 
 const nomType = (f) => (TYPES_CENTRE.find((t) => t.id === f) || {}).titre || (f === 'test' ? 'Essai' : 'Autre');
@@ -68,7 +70,8 @@ function GroupeNotifs({ g, lu, onOuvrir, Icon }) {
 // la cloche, et la ligne entière (son détail, son geste) en tête de la feuille.
 export function BoutonCentreNotifs({ nonLues, onOuvrir, Icon, alerte = false, alerteNom = '' }) {
   const n = Number.isSafeInteger(nonLues) && nonLues > 0 ? nonLues : 0;
-  const lib = (n ? `Notifications : ${n} non lue${n > 1 ? 's' : ''}` : 'Notifications') + (alerte && alerteNom ? ` · ${alerteNom}` : '');
+  const hl = useHorsLigneEtat();
+  const lib = (n ? `Notifications : ${n} non lue${n > 1 ? 's' : ''}` : 'Notifications') + (alerte && alerteNom ? ` · ${alerteNom}` : '') + (hl ? ' · ' + tr('fluide.horsLigne') : '');
   return (
     <button className="vrm-hbtn vrm-cn-cloche" type="button" data-centre-notifs-cloche="" data-non-lues={Number.isSafeInteger(nonLues) ? String(nonLues) : ''}
       aria-label={lib} title={lib} onClick={onOuvrir} data-cn-alerte={alerte ? '1' : undefined}>
@@ -76,6 +79,7 @@ export function BoutonCentreNotifs({ nonLues, onOuvrir, Icon, alerte = false, al
       {/* (14 nov., refonte de la coque) « 9+ » au plus : au-delà, le nombre exact est dans la feuille (et lu dans `aria-label`). */}
       {alerte ? <span className="vrm-cn-alerte" data-cn-point-alerte="" aria-hidden="true"/> : null}
       {n ? <span className="vrm-cn-pastille" data-cn-pastille={String(n)} aria-hidden="true">{n > 9 ? '9+' : n}</span> : null}
+      {hl ? <span className="vrm-cn-hl" data-coin-hors-ligne="" aria-hidden="true"/> : null}
     </button>
   );
 }
@@ -89,6 +93,9 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   const [etat, setEtat] = React.useState({ entrees: undefined, lu: null, ix: null });
   const [filtre, setFiltre] = React.useState('');
   const ordinateur = useOrdinateur();
+  // (9 déc., hors ligne propre) UNE ligne en tête : hors ligne, les dernières infos connues restent affichées.
+  const hl = useHorsLigneEtat();
+  const ligneHL = hl ? <LigneHorsLigne/> : null;
   const vivant = React.useRef(true);
   const lire = React.useCallback(async () => {
     setEtat((e) => ({ ...e, entrees: undefined }));
@@ -178,6 +185,7 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
     return (
       <SheetShell onClose={onFermer} titre={tr('tete.notifs')} maxWidth={400} z={z} FermeAuRetour={Fermer}
         className="vrm-cn-feuille vrm-cn-panneau vrm-fs-droite" aria-label={tr('tete.notifs')} data-centre-notifs="" data-centre-notifs-panneau="" data-centre-etat={etatListe} data-noswipe="1">
+        {ligneHL}
         {outils}
         {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
         {reste.length ? resume : null}
@@ -190,6 +198,7 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   return (
     <SheetShell onClose={onFermer} titre={tr('tete.notifs')} maxWidth={560} z={z} FermeAuRetour={Fermer}
       className="vrm-cn-feuille" aria-label={tr('tete.notifs')} data-centre-notifs="" data-centre-etat={etatListe} data-noswipe="1">
+      {ligneHL}
       {outils}
       {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
       {reste.length ? resume : null}
@@ -199,3 +208,4 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
     </SheetShell>
   );
 }
+
