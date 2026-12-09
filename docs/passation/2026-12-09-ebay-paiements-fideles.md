@@ -65,7 +65,7 @@ Rien n'écrit chez eBay, rien n'est rangé en base, rien n'est acheté.
 ## Preuves
 
 - `node scripts/audit-ebay-paiements-fideles.cjs` : 38 contrôles verts (route EXÉCUTÉE contre un faux eBay
-  qui vérifie la signature Ed25519). `--avant` (origin/main) : 29 rouges. `--prouve` : 18/18 mutations
+  qui vérifie la signature Ed25519). `--avant` (origin/main) : 31 rouges. `--prouve` : 18/18 mutations
   rougies (doublon de versements, clé déjà prise, libération devinée, raison oubliée, prochain = arrivé, devises mêlées, couverture toujours
   entière, retenues `[]`, solde à 0, non signé, regroupé par nom, annulée comptée, seuil 1, fiche sans
   fidélité, « 0 » à la place de « — », lien qui achète, autre pays, texte « paires »).
