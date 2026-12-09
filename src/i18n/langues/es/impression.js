@@ -71,4 +71,15 @@ export default {
   "impr.retour.titreBouton": {"one": "+ {n} etiqueta de devolución (una compra que devuelves), sellada DEVOLUCIÓN", "other": "+ {n} etiquetas de devolución (compras que devuelves), selladas DEVOLUCIÓN"},
   "impr.raison.retourSansPdf": "la etiqueta de devolución aún no ha llegado: abre el e-mail de Vinted",
   "impr.raison.retourIllisible": "PDF de devolución ilegible: ábrelo desde el e-mail de Vinted",
+  // (9 déc., envois sans impression) src/envoiDepot.js, src/natif/GuichetDepot.jsx
+  "impr.exclu.qr": "{nom}: QR en la entrega",
+  "envoiQr.rien": {"one": "{n} envío con QR, nada que imprimir", "other": "{n} envíos con QR, nada que imprimir"},
+  "envoiQr.aussi": {"one": "+ {n} envío con QR", "other": "+ {n} envíos con QR"},
+  "envoiQr.ligne": "Mostrar en la entrega · QR",
+  "envoiQr.montrer": "Mostrar el QR",
+  "envoiQr.titre": "En la entrega",
+  "envoiQr.alt": "QR de entrega · {titre}",
+  "envoiQr.horsLigne": "Sin conexión · QR guardados aquí",
+  "envoiQr.qrKo": "QR no guardado sin conexión: abre Leboncoin.",
+  "envoiQr.limite": "Antes del {date}",
 };

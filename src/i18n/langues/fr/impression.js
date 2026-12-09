@@ -71,4 +71,15 @@ export default {
   "impr.retour.titreBouton": {"one": "+ {n} bordereau de retour (un achat que tu renvoies), tamponné RETOUR", "other": "+ {n} bordereaux de retour (des achats que tu renvoies), tamponnés RETOUR"},
   "impr.raison.retourSansPdf": "bordereau de retour pas encore là : ouvre l’e-mail de Vinted",
   "impr.raison.retourIllisible": "PDF du retour illisible : ouvre-le depuis l’e-mail de Vinted",
+  // (9 déc., envois sans impression) src/envoiDepot.js, src/natif/GuichetDepot.jsx
+  "impr.exclu.qr": "{nom} : QR au dépôt",
+  "envoiQr.rien": {"one": "{n} envoi au QR, rien à imprimer", "other": "{n} envois au QR, rien à imprimer"},
+  "envoiQr.aussi": {"one": "+ {n} envoi au QR", "other": "+ {n} envois au QR"},
+  "envoiQr.ligne": "À présenter au dépôt · QR",
+  "envoiQr.montrer": "Montrer le QR",
+  "envoiQr.titre": "Au dépôt",
+  "envoiQr.alt": "QR de dépôt · {titre}",
+  "envoiQr.horsLigne": "Hors ligne · QR gardés ici",
+  "envoiQr.qrKo": "QR pas gardé hors ligne : ouvre Leboncoin.",
+  "envoiQr.limite": "Avant le {date}",
 };

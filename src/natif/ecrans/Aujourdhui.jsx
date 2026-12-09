@@ -28,6 +28,7 @@ import { publierARegler } from '../../designV2/aRegler.js';
 import { numsPhotoDouble } from './photoDoubleTexte.js';   // (22 nov.) « N°142 et N°157 »
 import { PlaceGardee } from '../PlaceGardee.jsx';   // (25 nov.) « Par site » : la place de la dernière fois
 import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er déc., lot debutant-1) « N choses à régler » SOUS le titre à l'ordinateur
+import { GuichetDepot } from '../GuichetDepot.jsx';   // (9 déc., envois sans impression) le QR de dépôt, en grand
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 
@@ -333,9 +334,10 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
 export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
-  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, bas = null, teteDroite = null, onRelier = null, aEcrire = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
+  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, bas = null, teteDroite = null, onRelier = null, aEcrire = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null, envoisQr = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
   const ordinateur = useOrdinateur();
   const [modifier, setModifier] = React.useState(false);
+  const [depotQr, setDepotQr] = React.useState(null);   // (9 déc.) la feuille du QR de dépôt (src/natif/GuichetDepot.jsx)
   const [defait, setDefait] = React.useState(null);   // le choix d'avant « Remettre par défaut » (annulable 10 s)
   const [pChoisi, setP] = React.useState(null);
   const [fen, setFen] = React.useState(7);   // (22 nov., style-clarte) la fenêtre du graphique : 7 ou 30 jours
@@ -759,6 +761,14 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           {geste === 'place' ? <div className="n-geste-jour-place" aria-hidden="true"/> : <Bouton variante="plein" large icone={<Icon name="printer" size={20}/>} onClick={plein.faire}
             attrs={{ 'data-v2-principal': String(plein.n), 'data-v2-principal-exact': plein.exact === false ? '0' : '1' }}>{tr('v2.imprimer', { n: plein.n })}</Bouton>}
         </Colonne> : null}
+        {/* (9 déc., Julien : « Ok pour les envois sans impression ») LES ENVOIS AU QR, séparés de « Imprimer N » (qui ne les compte
+            pas) : « À présenter au dépôt · QR », le toucher ouvre le QR en grand. La liste est la publication de Colis
+            (`vrm_envois_qr`, src/envoiDepot.js) : aucune règle ici. */}
+        {Array.isArray(envoisQr) && envoisQr.length ? <Colonne pleine attrs={{ 'data-tb': 'qr' }}><Groupe attrs={{ 'data-v2-qr': String(envoisQr.length) }}>
+          <Rangee icone={<Icon name="qr" size={22}/>} titre={tr('envoiQr.ligne')} valeur={String(envoisQr.length)}
+            sousTitre={plein && plein.n > 0 ? '' : tr('envoiQr.rien', { n: envoisQr.length })} fin="chevron" onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
+            attrs={{ 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': plein && plein.n > 0 ? '0' : '1' }}/>
+        </Groupe></Colonne> : null}
         {haut ? <Colonne pleine>{haut}</Colonne> : null}
         {/* (27 nov., lot scan-ce-matin) « Ce matin », en tête : la liste ordonnée de ce qui attend (src/aujourdhui/ceMatin.js). */}
         {/* (1er déc., lot une) LA UNE : le seul grand chiffre du jour, avant tout le reste (src/aujourdhui/une.js). */}
@@ -849,6 +859,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         {saisieKo ? <Groupe pied={typeObj === 'ventes' ? tr('objr.invalideVentes') : tr('v2.obj.invalide')}/> : null}
         {objectif && objectif.cible && objectif.retirer ? <Groupe><Rangee titre={tr('v2.obj.retirer')} onClick={() => { objectif.retirer(); setObjOuvert(false); }}/></Groupe> : null}
       </Feuille>
+      {depotQr && Array.isArray(envoisQr) ? <GuichetDepot envois={envoisQr} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/> : null}
     </Page>
   );
 }

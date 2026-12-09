@@ -34,7 +34,8 @@ import { demanderOuEst } from '../../ouEstLaPaire.js';
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';   // (4 déc., stock-simple) « Aller chercher N » après « Imprimer »   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
 import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../../filtrePlateforme.js';
-import { DonneesDu } from '../../DonneesDu.jsx';   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
+import { DonneesDu } from '../../DonneesDu.jsx';
+import { GuichetDepot } from '../GuichetDepot.jsx';   // (9 déc., envois sans impression) le QR de dépôt, en grand   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
 
 const joint = (...x) => x.filter(Boolean).join(' · ');
 // La photo d'une rangée : la <PhotoVinted> de l'app quand elle est passée (sans référent, relais de l'extension quand l'adresse
@@ -453,6 +454,17 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const entreeAnnulees = nAnnul > 0 ? <Groupe attrs={{ 'data-vn-entree-annulees': String(nAnnul) }}>
     <Rangee icone={<Icon name="restore" size={22}/>} titre={tr('fsc.annulees.entree')} valeur={String(nAnnul)} fin="chevron" onClick={() => g.onglet && g.onglet('annulees')} attrs={{ 'data-vn-ouvrir-annulees': '' }}/>
   </Groupe> : null;
+  // (9 déc., Julien : « Ok pour les envois sans impression ») LES ENVOIS AU QR : la ligne « À présenter au dépôt · QR »,
+  // séparée des bordereaux à imprimer (le plein ne les compte pas : src/lotSelection.js) ; son toucher ouvre le QR en grand.
+  // La liste est celle du modèle (`E.qr`, src/envoiDepot.js `entreeEnvoiQr`) : aucune règle ici.
+  const [depotQr, setDepotQr] = React.useState(null);
+  const qrE = Array.isArray(E.qr) ? E.qr : [];
+  const blocQr = surEnvoyer && qrE.length ? <Groupe attrs={{ 'data-vn-qr': String(qrE.length) }}>
+    <Rangee icone={<Icon name="qr" size={22}/>} titre={tr('envoiQr.ligne')} valeur={String(qrE.length)}
+      sousTitre={E.plein && E.plein.n > 0 ? '' : tr('envoiQr.rien', { n: qrE.length })} fin="chevron" onClick={() => setDepotQr({ depart: qrE[0].cle })}
+      attrs={{ 'data-vn-qr-ouvrir': '', 'data-vn-qr-rien': E.plein && E.plein.n > 0 ? '0' : '1' }}/>
+  </Groupe> : null;
+  const feuilleQr = depotQr ? <GuichetDepot envois={qrE} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/> : null;
   const avantA = avant || entreeAnnulees ? <>{avant}{entreeAnnulees}</> : null;
   // (25 nov., Julien : « un filtre avec toutes les plateformes et par plateforme dans les onglets ») LE FILTRE DE L'ONGLET :
   // « Toutes » puis chaque site PRÉSENT dans la liste montrée (son logo, son nombre), retenu sur cet appareil. Il filtre la liste,
@@ -586,10 +598,11 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   if (ordinateur && !surListe) {
     return <>
       {barreHaut}
-      <VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={avantA} avantRoute={avantRoute} apresListe={apresListe}
+      <VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={blocQr || avantA ? <>{blocQr}{avantA}</> : null} avantRoute={avantRoute} apresListe={apresListe}
         filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>
       {children}
       {feuilles}
+      {feuilleQr}
     </>;
   }
   // `vv-tete` : la section des colis cache tout le reste sous « Toutes » (src/design/ventes-verre.css) — le segmenté doit rester.
@@ -621,6 +634,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                 <Rangee icone={<Icon name="printer" size={22}/>} ton="ambre" titre={filtreSans ? tr('vt.sansTout') : tr('vt.sansAFaire', { n: nSansP })} fin="chevron"
                   onClick={() => setSeulSans(!filtreSans)} attrs={{ 'data-vn-sans-filtre': filtreSans ? '1' : '0', 'aria-pressed': filtreSans ? 'true' : 'false' }}/>
               </Groupe> : null}
+              {blocQr}
               <NoteAConfirmer rangs={rangs}/>
               {/* (7 déc.) l'échéance commune dans la ligne d'en-tête de la liste (« 6 cochés · Date limite : à vérifier ») : aucune ligne de plus */}
               <Groupe titre={communEchTel ? joint(teteListe, tr('vt.limiteCommune', { t: communEchTel })) : teteListe} niveau={teteListe === tr('vv.seg.expedier') ? 2 : 0} action={actionPlateforme} attrs={{ 'data-vn-limite-commune': communEchTel || undefined, 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-affiche': nEnvP == null ? '' : String(nEnvP), 'data-fp-filtre': filtreP ? effP : undefined }}>
@@ -659,6 +673,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       {plateforme ? <Feuille ouverte={feuillePlateforme} onFermer={() => setFeuillePlateforme(false)} titre={tr('vn.plateformes')} detente="moitie">
         <Groupe>{plateforme.options.map((o) => <Rangee key={o.cle} titre={o.libelle} fin={o.cle === plateforme.cle ? 'coche' : null} onClick={() => { setFeuillePlateforme(false); plateforme.onChoisir(o.cle); }} attrs={{ 'data-vn-plateforme-choix': o.cle }}/>)}</Groupe>
       </Feuille> : null}
+      {feuilleQr}
     </>
   );
 }
