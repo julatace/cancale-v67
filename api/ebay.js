@@ -1548,6 +1548,7 @@ async function handleRetirer(b, ctx) {
   const itemId = String(b.itemId || '').trim();
   if (!ID_EBAY.test(itemId)) return { status: 400, body: { ok: false, error: 'annonce eBay invalide' } };
   const auto = b.auto === true;
+  let xmlItemLu = null;   // (9 déc.) le GetItem déjà relu par le contrôle du SKU sert aussi au choix pause / fin
   const skuAttendu = String(b.sku || '').trim();
   let marqueur = null;
   let venduMs = NaN;
@@ -1576,6 +1577,7 @@ async function handleRetirer(b, ctx) {
   if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason, error: at.error } };
   if (auto) {
     const g = await tradingCall(at.token, 'GetItem', `<ItemID>${itemId}</ItemID>`);
+    if (g.ok) xmlItemLu = g.xml;
     if (g.status === 0 || !g.ok) return { status: 503, body: { ok: false, reason: 'sku-pas-su', error: `eBay n'a pas dit ${MV().quelle} porte cette annonce — rien n'a été retiré.` } };
     const skuEbay = lireBalise(String(g.xml || '').replace(/<Variations>[\s\S]*?<\/Variations>/g, ''), 'SKU');
     const lu = numeroExterne(numDeSku(skuEbay), itemId, 'ebayAnnonces', null, marqueur);
@@ -1601,7 +1603,7 @@ async function handleRetirer(b, ctx) {
   }
   let r, mode = 'fin', rupture = null, quantiteAvant = null;
   if (enPause) {
-    const g = await retirerOuPauser((nom, inner) => tradingCall(at.token, nom, inner), itemId);
+    const g = await retirerOuPauser((nom, inner) => tradingCall(at.token, nom, inner), itemId, { xmlItem: xmlItemLu });
     if (g.incertain) return { status: 504, body: { ok: false, reason: 'incertain', mode: g.mode, error: 'eBay n\'a pas répondu — je ne sais pas si l\'annonce a été retirée. Regarde sur eBay avant de recommencer.' } };
     if (!g.ok) return { status: 422, body: { ok: false, error: messageEbaySur(g.err) || 'eBay a refusé le retrait.', ack: g.ack, mode: g.mode } };
     if (g.deja) return { status: 200, body: { ok: true, deja: true, mode: 'pause', rupture: true, ...(auto ? { auto: true, journal: true } : {}) } };
