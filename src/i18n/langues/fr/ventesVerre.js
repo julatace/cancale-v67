@@ -154,5 +154,11 @@ export default {
   "vn.o.stockN": "Où sont ces articles dans le stock",
   "vn.o.bordsFaits": {"one": "{n} bordereau déjà traité", "other": "{n} bordereaux déjà traités"},
   "vn.o.voir": "Les voir",
-  "vn.o.masquer": "Masquer"
+  "vn.o.masquer": "Masquer",
+  // (8 déc., ventes-moins-texte) les raccourcis du téléphone ; « à vérifier » dit une fois (le point sur la rangée)
+  "vn.acces.court": "À régler",
+  "vt.sansCourt": {"one": "{n} sans bordereau", "other": "{n} sans bordereau"},
+  "vn.aVerifier.point": "Date limite à vérifier",
+  "vn.aVerifier.n": {"one": "{n} à vérifier", "other": "{n} à vérifier"},
+  "vn.aVerifier.pourquoi": "Le point : date limite pas lue. VRM l'estime à la vente + 7 jours, et ce jour est passé. Ce n'est pas un retard : regarde la vraie date sur le site.",
 };

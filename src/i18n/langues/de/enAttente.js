@@ -317,6 +317,9 @@ export default {
   "eap.vue.original": "Original",
   "eap.garderOriginal": "Original behalten",
   "eap.pqAuto": "VRM bereitet jedes neue Foto vor: besseres Licht, sonst nichts — kein Zuschnitt, kein anderer Hintergrund, natürliche Farben. Würde die Anpassung dem Foto schaden, unterbleibt sie. Das Original bleibt.",
+  "ea.v3.n": "{n} wartend",
+  "ea.v3.bloque": "Konto gesperrt",
+  "ea.v3.aConfirmer": "{n} zu bestätigen",
   // (9 déc., photos-guidees) l'appareil guidé : les vues attendues (src/photosGuidees.js)
   "pg.titre": "Geführte Fotos",
   "pg.vueN": "{vue} · {k}/{n}",

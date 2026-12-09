@@ -8,7 +8,8 @@
 // candidate avec sa photo, AUCUNE pré-choisie ; SON toucher relie (« C'est N°217 »), ou « Aucune » (règle normale).
 // Les règles : src/enAttente.js (§5 : jamais le titre, jamais une ressemblance sans SON toucher). Tout texte par tr().
 import React from 'react';
-import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Champ, Vide, useOrdinateur, Actions, Pourquoi, Pastille, EnteteArticle, Glyphe } from '../natif/index.js';
+import PlaceDossier from './PlaceDossier.jsx';   // (8 déc., cases-fixes) la place de la rangée pendant l'arrivée du module
+import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Champ, Vide, useOrdinateur, Actions, Pourquoi, Pastille, EnteteArticle, Glyphe, LigneAlerte, IconeV3 } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { dossierEnAttente, descriptionAvecReference, texteReference, itemIdDuLien, repondre, CLE_FICHES, CLE_REPONSES, CLE_MARQUER,
   produitVcDuLien, lienVcEnAttente, propositionsAutresSites, etatsSitesFiche, SITES_EA, fichesOuvertes, liaisonsParMarque } from '../enAttente.js';
@@ -135,6 +136,7 @@ export function compterEnAttente(load) {
 // `seul` (1er déc., rafale-plus) : la feuille du dossier SEULE, ouverte, sans la rangée (montée par la coque depuis le « + »).
 export default function DossierEnAttente({ deps = null, seul = false, onFermerSeul = null }) {
   const [M, setM] = React.useState(deps);
+  const ordiEA = useOrdinateur();   // (8 déc., maquette v3) la ligne d'alerte au téléphone
   const [, maj] = React.useReducer((x) => x + 1, 0);
   const [ouvert, setOuvert] = React.useState(() => !!seul || (!seul && !!rouvrirFraiche()));
   const [rouvrir, setRouvrir] = React.useState(() => (seul ? '' : rouvrirFraiche()));   // (2 déc.) la fiche à rouvrir au retour de Relier
@@ -159,7 +161,7 @@ export default function DossierEnAttente({ deps = null, seul = false, onFermerSe
     if (lienPartage) window.__vrmLienPartage = lienPartage;
     return () => { off(); window.removeEventListener('vrm:save', f); window.removeEventListener('vrm:en-attente', maj); };
   }, []);
-  if (!M) return null;
+  if (!M) return seul ? null : <PlaceDossier/>;
   const etat = lireEtat(M.load);
   const enAttenteConf = [...(aConf.annonces || []), ...(aConf.ventes || [])];
   const ficheConf = new Set(enAttenteConf.flatMap((x) => (x.candidats || []).map((c) => String(c.fiche.id))));
@@ -167,8 +169,17 @@ export default function DossierEnAttente({ deps = null, seul = false, onFermerSe
   const total = d['a-confirmer'].length + d['a-poster'].length + d['pas-vue'].length;
   const nBloques = cbTete && cbTete.bloques instanceof Set ? cbTete.bloques.size : 0;
   const sous = enAttenteConf.length ? tr('ea.rangee.aConfirmer', { n: enAttenteConf.length }) : nBloques ? tr('ea.rangee.bloque', { n: nBloques })
-    : d['pas-vue'].length ? tr('ea.rangee.pasVues', { n: d['pas-vue'].length }) : total ? tr('ea.rangee.aPoster', { n: d['a-poster'].length }) : tr('ea.rangee.vide');
+    : d['pas-vue'].length ? tr('ea.rangee.pasVues', { n: d['pas-vue'].length }) : total ? tr('ea.rangee.aPoster', { n: d['a-poster'].length }) : '';   // (8 déc., moins-de-phrases) vide ⇒ le titre seul (avant : « Crée l’article, poste-le du téléphone »)
   if (seul) return <Dossier M={M} ouvert={ouvert} onFermer={() => { setOuvert(false); if (onFermerSeul) onFermerSeul(); }} d={d} conf={enAttenteConf} etat={etat} maj={maj}/>;
+  // (8 déc., maquette v3 de Julien) Au téléphone : UNE ligne d'alerte v3 — « 4 en attente · compte bloqué · Voir › » — à la place de
+  // la rangée ; le dossier (la feuille) est le même. L'ordinateur garde la rangée.
+  if (!ordiEA) return (
+    <>
+      <LigneAlerte icone={<IconeV3 nom="horloge"/>} texte={[total ? tr('ea.v3.n', { n: total }) : tr('ea.titre'), nBloques ? tr('ea.v3.bloque') : enAttenteConf.length ? tr('ea.v3.aConfirmer', { n: enAttenteConf.length }) : ''].filter(Boolean).join(' · ')}
+        onClick={() => setOuvert(true)} attrs={{ 'data-ea-dossier': String(total), 'data-ea-confirmer': String(enAttenteConf.length), 'data-ea-ouvrir': '' }}/>
+      <Dossier M={M} ouvert={ouvert} onFermer={() => setOuvert(false)} d={d} conf={enAttenteConf} etat={etat} maj={maj} rouvrir={rouvrir} onRouvert={() => setRouvrir('')}/>
+    </>
+  );
   return (
     <>
       <Groupe attrs={{ 'data-ea-dossier': String(total), 'data-ea-confirmer': String(enAttenteConf.length) }}>
