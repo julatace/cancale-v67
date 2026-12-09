@@ -114,6 +114,15 @@ async function page(b, T, opts={}){
 }
 const aller=async(pg,tab,repere,ms=1500)=>{
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`,{waitUntil:'domcontentloaded'});
+  // (9 déc., v4 au téléphone, maquette 16) Statistiques = la page courte ; la page d'hier (Gains, Aperçu…) s'ouvre en feuille par
+  // « Par compte », comme Julien. Le repère est alors cherché dans la feuille ; la règle jugée ne change pas.
+  if(tab==='dashboard'&&repere){
+    await pg.waitForFunction((r)=>document.querySelector(r)||document.querySelector('[data-arg-v4-stats] [data-sv-v4-page="comptes"]'),repere,{timeout:20000}).catch(()=>{});
+    if(!(await pg.$(repere))&&await pg.$('[data-arg-v4-stats] [data-sv-v4-page="comptes"]')){
+      await pg.waitForTimeout(800); await pg.locator('[data-arg-v4-stats] [data-sv-v4-page="comptes"]').first().click().catch(()=>{});
+      await pg.waitForSelector('[data-stats-v4-detail]',{timeout:15000}).catch(()=>{});
+    }
+  }
   if(repere) await pg.waitForFunction((r)=>document.querySelector(r)||/pas pu s'afficher/.test(document.body.innerText),repere,{timeout:20000}).catch(()=>{});
   await pg.waitForTimeout(ms);
 };
@@ -172,7 +181,8 @@ const vue=async(pg,cle)=>{
         await aller(pg,'compta','[data-benef-etat]',1500);
         await ouvrirAvanceCompta(pg).catch(()=>{});
         // Le design natif : Argent › « Déclarer » (le segment, comme Julien).
-        const decl=pg.locator('button[data-section="declarer"]').first();
+        const decl=pg.locator('button[data-section="declarer"]:visible').first();   // (8 déc., onglets v3) au téléphone, « Déclarer » est le BOUTON d'une rangée de la liste des pages ; l'ancien segmenté y reste monté, caché
+        await decl.waitFor({ state:'visible', timeout:15000 }).catch(()=>{});
         if(await decl.count()){ await decl.click().catch(()=>{}); await pg.waitForSelector('[data-export-comptable]',{state:'visible',timeout:30000}).catch(()=>{}); }
         const E1=await exportDe(pg,YM1), E2=await exportDe(pg,YM2);
         console.log('   export',JSON.stringify({ E1, E2 }));
