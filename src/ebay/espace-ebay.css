@@ -85,3 +85,26 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 @container ebt-place (max-width: 699px) {
   .ebt { grid-template-columns: minmax(0, 1fr); padding: 4px 16px 28px; }
 }
+/* ── (9 déc., lot ebay-analyse) « Pourquoi ça ne vend pas », « Ton niveau vendeur », « Annonce plus visible »
+   (src/ebay/AnalyseEbay.jsx). Jetons du natif seulement ; aucun orange : un geste = encre grasse + point d'accent.
+   L'entonnoir : quatre étapes, la barre à l'échelle logarithmique (12 000 affichages et 3 ventes tiennent sur un écran). */
+.eban-tout { display: grid; gap: 0; min-width: 0; }
+.eban-geste { color: var(--n-encre, inherit); font-weight: 700; }
+.eban-geste::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--n-accent, currentColor); margin-right: 6px; vertical-align: 1px; }
+.eban-tiret { font-weight: 700; margin-right: 2px; }
+.eban-entonnoir { list-style: none; margin: 0; padding: 14px 16px 16px; display: grid; gap: 12px; }
+.eban-etape { display: grid; grid-template-columns: minmax(64px, auto) 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 5px; align-items: baseline; min-width: 0; }
+.eban-etape-n { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--n-encre, inherit); }
+.eban-etape-l { font-size: 13px; line-height: 1.35; color: var(--n-encre-2, #6E6E73); min-width: 0; overflow-wrap: anywhere; }
+.eban-etape-taux { color: var(--n-encre, inherit); font-weight: 600; font-variant-numeric: tabular-nums; }
+.eban-barre { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--n-carte-2, rgb(127 127 127 / .12)); overflow: hidden; }
+.eban-barre > i { display: block; height: 100%; border-radius: 3px; background: var(--n-graphe-barre-fort, var(--n-encre, #16181D)); }
+.eban-etape[data-eban-etape="ventes"] .eban-barre > i { background: var(--n-vert, var(--n-encre, #16181D)); }
+.eban-niveau { padding: 16px; display: grid; gap: 6px; }
+.eban-paliers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
+.eban-palier { height: 6px; border-radius: 3px; background: var(--n-carte-2, rgb(127 127 127 / .14)); }
+.eban-palier.is-atteint { background: var(--n-graphe-barre-fort, var(--n-encre, #16181D)); }
+.eban-palier.is-ici { background: var(--n-accent, var(--n-encre, #16181D)); }
+.eban-niveau-nom { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: var(--n-encre, inherit); overflow-wrap: anywhere; }
+.eban-niveau-sous { font-size: 13px; color: var(--n-encre-2, #6E6E73); line-height: 1.4; }
+@media (min-width: 900px) { .eban-entonnoir { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; } .eban-etape { grid-template-columns: 1fr; } .eban-barre { grid-column: auto; } }

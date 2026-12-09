@@ -96,8 +96,9 @@ export function creerAnalyseEbay({ accessToken, tradingCall, lireXml, apiOrigin 
   async function aspectsannonces(b, ctx) {
     let ids = [...new Set(liste(b.itemIds).map(String))].filter((x) => ID.test(x));
     let total = null, suite = null;
+    const enLigne = lire ? await lire(ctx).catch(() => undefined) : undefined;
+    const rangee = new Map(Array.isArray(enLigne) ? enLigne.filter((x) => x && ID.test(String(x.itemId || ''))).map((x) => [String(x.itemId), x]) : []);
     if (!ids.length) {
-      const enLigne = lire ? await lire(ctx).catch(() => undefined) : undefined;
       if (!Array.isArray(enLigne)) return echec("Tes annonces eBay ne sont pas encore lues — ouvre Annonces · eBay d'abord.", 409, 'pas-lu');
       const tous = enLigne.map((x) => String((x && x.itemId) || '')).filter((x) => ID.test(x));
       const d = Math.max(0, Number.isInteger(b.depuis) ? b.depuis : 0);
@@ -116,7 +117,8 @@ export function creerAnalyseEbay({ accessToken, tradingCall, lireXml, apiOrigin 
     const annonces = lues.map(([id, x]) => {
       if (!x) return { itemId: id, ko: 'annonce' };
       const attributs = cats.get(x.categorie) || null;
-      return { itemId: id, titre: x.titre, categorie: x.categorie, statut: x.statut, variantes: x.variantes, specs: x.specs, attributs, ...(attributs ? {} : { ko: 'categorie' }) };
+      const e = rangee.get(id) || {};
+      return { itemId: id, titre: x.titre, sku: String(e.sku || '').slice(0, 40), photo: /^https:\/\/i\.ebayimg\.com\//.test(String(e.photo || '')) ? e.photo : '', categorie: x.categorie, statut: x.statut, variantes: x.variantes, specs: x.specs, attributs, ...(attributs ? {} : { ko: 'categorie' }) };
     });
     return { status: 200, body: { ok: true, annonces, total, suite, luLe: maintenant() } };
   }
