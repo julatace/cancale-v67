@@ -199,7 +199,7 @@
    commune CompteV4 prendra cette place), initiale 700 sur la surface 2 ; la rangée garde sa hauteur, rien ne bouge au chargement. */
 @layer vrm-v3 {
 :root:root body .n-v4-compte-rond { display: grid !important; place-items: center !important; width: 30px !important; height: 30px !important; flex: 0 0 30px !important; }
-:root:root body .n-rangee[data-n-tete="icone"]:has(> .n-rangee-corps .n-v4-compte-rond) .n-rangee-icone { flex: 0 0 30px !important; width: 30px !important; height: 30px !important; }
+:root:root body .n-rangee[data-n-tete="icone"][data-v4-compte-rangee] .n-rangee-icone { flex: 0 0 30px !important; width: 30px !important; height: 30px !important; }
 :root:root body [data-v4-comptes] .n-rangee-corps { min-height: 62px !important; }
 }
 @layer vrm-v3 {

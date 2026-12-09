@@ -135,7 +135,7 @@
 /* Notifications (maquette 39) : les réglages du téléphone DANS la page, en tête ; leur rangée « Sur le téléphone » n'y est plus. */
 :root:root body .vrm-set[data-reglages-disposition="telephone"]:has(> [data-pm4-dans-page]) { display: flex !important; flex-direction: column !important; }
 :root:root body .vrm-set[data-reglages-disposition="telephone"] > [data-pm4-dans-page] { order: -1 !important; margin: 0 0 28px !important; }
-:root:root body .vrm-set[data-reglages-disposition="telephone"]:has(> [data-pm4-dans-page]) .vrm-set-ligne[data-reglage-id="push"] { display: none !important; }
+:root:root body .vrm-set[data-reglages-disposition="telephone"][data-pm4-push-dans-page] .vrm-set-ligne[data-reglage-id="push"] { display: none !important; }
 
 /* Une catégorie ou une page ouverte (téléphone) : 28 sous le grand titre de la barre, comme la maquette (26 à 45). */
 :root:root body .vrm-set[data-reglages-disposition="telephone"]:is([data-categorie-ouverte]:not([data-categorie-ouverte=""]), [data-sous-ecran-ouvert]:not([data-sous-ecran-ouvert=""])) { padding-top: 22px !important; }

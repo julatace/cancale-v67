@@ -664,9 +664,9 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const nom = (c && (c.nom || c.id)) || r.nom || r.id || '—';
     const achats = r.site === 'vinted' && roleCompte(load(CLE_ROLES_COMPTES, {}), r.id) === 'achats';
     const sous = r.statut !== 'connecte' ? null : achats ? tr('v4.comptes.achats') : r.site === 'vinted' ? (c && c.luSu && c.lu ? tr('adist.miroir.lu', { age: ilYa(c.lu, maintenant) }) : '') : (NOMS_SITES[r.site] || 'eBay');
-    const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.site === 'vinted' ? r.id : null, login: nom, site: r.site }} taille={28}/></span>;
+    const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28}/></span>;
     const ouvrir = () => (c ? setOuvert(c) : r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r));
-    const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-adist-compte': `${r.site}:${r.id}` };
+    const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-adist-compte': `${r.site}:${r.id}`, 'data-v4-compte-rangee': '' };
     if (r.statut !== 'connecte' || achats) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sous || ''} valeur={r.statut !== 'connecte' ? <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/> : null} fin="chevron" onClick={ouvrir} attrs={aj}/>;
     return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sous || ''} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
       interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('v4.comptes.totaux'), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
