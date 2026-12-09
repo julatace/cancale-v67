@@ -15995,6 +15995,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     // </numerotation-passage>
     poserAConfirmerEA('annonces', eaAttente); poserReconnuesEA(eaReconnues);
+    // (9 déc., atelier-vente) « Annonce reconnue · N° 12 sur Vinted » : une annonce reliée PAR LA MARQUE à sa fiche de l'atelier, dite une fois.
+    if (eaReconnues.length) import('../atelier/reconnue.js').then((m) => m.notifierReconnues(eaReconnues, { alerte: (t, c) => alerteLocale(t, c, '?tab=annonces'), toast, tr }), () => {});
     // (30 nov., publier-achat-prixmini) L'HÉRITAGE : l'annonce reconnue PAR IDENTITÉ comme un article « En attente »
     // (`enAttente.fiche`, posé ci-dessus) prend SON achat relié et SON prix mini (src/publier/avantPublier.js `heritageAvant` :
     // rien d'écrasé ; le prix mini le plus récent gagne). Jamais par ressemblance : sans `enAttente.fiche`, rien.
