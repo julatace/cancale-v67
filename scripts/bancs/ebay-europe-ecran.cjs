@@ -72,7 +72,7 @@ async function ouvrir(b, vp, { sombre, traducteur }) {
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript(([s, t]) => {
-    try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_apparence', s ? 'sombre' : 'clair'); } catch (_) {}
+    try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_apparence', JSON.stringify(s ? 'sombre' : 'clair')); localStorage.setItem('vinted_dark', s ? 'true' : 'false'); } catch (_) {}
     // Le traducteur intégré du navigateur, simulé (l'API Translator de Chrome) — ou ABSENT.
     if (t) window.Translator = { availability: async () => 'available', create: async (o) => ({ translate: async (x) => '[' + o.targetLanguage + '] ' + x, destroy() {} }) };
     else { try { delete window.Translator; } catch (_) {} window.Translator = undefined; }
@@ -212,6 +212,9 @@ const capteEl = async (pg, sel, nom) => { if (SHOT) { const el = await pg.$(sel)
       dit((await deborde(pg)) <= 1, 'aucun débordement horizontal (Promotion)');
       await essaie('Parcours de la commande', async () => {
         await section(pg, 'ventes');
+        await pg.waitForTimeout(1500);
+        const toutes = pg.getByText('Toutes', { exact: true }).last(); if (await toutes.count()) { await toutes.click(); await pg.waitForTimeout(1200); }
+        await capture(pg, 'ventes-' + tag);
         await pg.waitForSelector(`[data-ebay-vente="${ORDRE.orderId}"]`, { timeout: 15000 });
         const ligne = `[data-ebay-vente="${ORDRE.orderId}"]`;
         if (!(await pg.$(ligne + ' [data-ag-parcours]'))) { const t = await pg.$(ligne + ' button, ' + ligne + ' [role=button]'); if (t) await t.click(); await pg.waitForTimeout(800); }
