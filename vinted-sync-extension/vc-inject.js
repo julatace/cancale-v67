@@ -700,6 +700,7 @@
         if (!/^\d{1,15}$/.test(id)) continue;
         if (moiId && moiSource === 'users/me') break;          // `/users/me` lu dans ce document fait foi
         if (moiId !== id) { moiId = id; moiSource = 'page'; post({ kind: 'vcmoi', id, source: 'page', forme: ['user.user.id'] }); }
+        posterAvatarVc(d);
         break;
       }
       for (const q of qs) {
@@ -1037,6 +1038,34 @@
   let entetesApi = null;
   const ID_CONV = /^(?=[\w-]*\d)[\w-]{3,40}$/;
   const PAS_FIL = /zendesk|partners|notification|support|help|report|block|signal/i;
+  // 5.586 (9 déc.) — LA PHOTO DE PROFIL DU COMPTE DE CE DOCUMENT (et de lui seul : `data.id` = `moiId`), lue sur ce que la page
+  // a chargé : `users/profile/{id}`, `users/{id}`, `users/me` (`{ data: { id, picture: { path } } }`, MESURÉ le 9 déc.) et la
+  // requête `user.user` de `__NEXT_DATA__` (`picture.path`, même forme). Le chemin `/profil/…` vit sous images.vestiairecollective.com ;
+  // « missing_avatar » (pas de photo) ou une autre forme ⇒ rien ne part. Jamais la photo d'une autre personne.
+  const avatarsVcVus = new Set();
+  function avatarVcDe(d) {
+    const p = d && typeof d === 'object' && d.picture && typeof d.picture === 'object' ? d.picture.path : (d && typeof d.picture === 'string' ? d.picture : '');
+    const v = typeof p === 'string' ? p.trim() : '';
+    if (!v || /missing_avatar|default_avatar|avatar_default/i.test(v)) return '';
+    if (/^\/profil\/[\w.-]{1,120}$/.test(v)) return 'https://images.vestiairecollective.com' + v;
+    if (/^https:\/\/images\.vestiairecollective\.com\/profil\/[\w.-]{1,120}$/i.test(v)) return v;
+    return '';
+  }
+  function posterAvatarVc(d) {
+    if (!moiId || !d || typeof d !== 'object' || Array.isArray(d) || String(d.id == null ? '' : d.id) !== moiId) return;
+    const url = avatarVcDe(d);
+    if (!url || avatarsVcVus.has(moiId + '|' + url)) return;
+    avatarsVcVus.add(moiId + '|' + url);
+    post({ kind: 'vcavatar', id: moiId, url });
+  }
+  function noteAvatarVc(url, texte) {
+    try {
+      let u; try { u = new URL(url, location.origin); } catch (_) { return; }
+      if (!DE_VC(url) || !/^\/(?:v\d+\/)?users\/(?:profile\/)?(?:me|\d{1,15})\/?$/i.test(u.pathname)) return;
+      let obj; try { obj = JSON.parse(texte); } catch (_) { return; }
+      posterAvatarVc(obj && obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data) ? obj.data : obj);
+    } catch (_) {}
+  }
   function noteMoi(url, texte) {
     try {
       let u; try { u = new URL(url, location.origin); } catch (_) { return; }
@@ -2358,7 +2387,7 @@
       const adresse = d.quoi === 'messages' ? `${API_FAV}/notification-feed/v2?offset=0&limit=60&category=messages&${Q_FAV}` : `${API_FAV}/users/${moiId}?${Q_FAV}`;
       const r = await requeteFav(adresse, 'GET', null, h);
       if (!reussie(r)) return fin({ statut: r.statut, erreur: r.erreur || 'refus', defi: r.defi === true });
-      if (d.quoi === 'moi') { const sv = santeVcDeJson(r.json); return fin(sv ? { statut: r.statut, quoi: 'moi', sante: sv, moi: moiId } : { statut: r.statut, quoi: 'moi', erreur: 'forme', moi: moiId }); }
+      if (d.quoi === 'moi') { try { posterAvatarVc(r.json && r.json.data); } catch (_) {} const sv = santeVcDeJson(r.json); return fin(sv ? { statut: r.statut, quoi: 'moi', sante: sv, moi: moiId } : { statut: r.statut, quoi: 'moi', erreur: 'forme', moi: moiId }); }
       const l = messagesVcDeJson(r.json);
       return fin(l ? { statut: r.statut, quoi: 'messages', convs: l, moi: moiId } : { statut: r.statut, quoi: 'messages', erreur: 'forme', moi: moiId });
     } finally { lectureVcEnCours = false; }
@@ -2409,7 +2438,7 @@
             // 5.299 : une réponse d'ERREUR (401, 404, 500…) n'est ni une liste, ni un compte, ni un schéma.
             // 5.364 : TON changement de prix à la main (réponse JSON ou non) ⇒ la recette du prix.
             if (DE_VC(url) && res.status >= 200 && res.status < 300 && /^(POST|PUT|PATCH)$/i.test(String(meth)) && !/json/i.test(String(ct || ''))) notePrixManuel(url, meth, res.status, corpsEnvoye, ent, '');
-            if (DE_VC(url) && res.status >= 200 && res.status < 300 && /json/i.test(String(ct || ''))) res.clone().text().then((t) => { if (/^(POST|PUT|PATCH)$/i.test(String(meth))) { notePrixManuel(url, meth, res.status, corpsEnvoye, ent, t); noteReponseOffre(url, meth, res.status, corpsEnvoye, ent, t); } else noteOffres(url, meth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, meth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, meth, res.status, t); }).catch(() => {});
+            if (DE_VC(url) && res.status >= 200 && res.status < 300 && /json/i.test(String(ct || ''))) res.clone().text().then((t) => { if (/^(POST|PUT|PATCH)$/i.test(String(meth))) { notePrixManuel(url, meth, res.status, corpsEnvoye, ent, t); noteReponseOffre(url, meth, res.status, corpsEnvoye, ent, t); } else noteOffres(url, meth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, meth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, meth, res.status, t); }).catch(() => {});
           } catch (_) {}
         }).catch(() => {});
       } catch (_) {}
@@ -2436,7 +2465,7 @@
             if ((DE_VC(url) || DE_STREAM(url)) && /^(POST|PUT)$/i.test(String(this.__vcMeth || ''))) noteEnvoi(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH);
             if (t && DE_STREAM(url) && this.status >= 200 && this.status < 300 && /json/i.test(String(ct || ''))) noteStream(url, this.__vcMeth, this.status, t);
             if (DE_VC(url) && this.status >= 200 && this.status < 300 && /^(POST|PUT|PATCH)$/i.test(String(this.__vcMeth || ''))) notePrixManuel(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH, t && /json/i.test(String(ct || '')) ? t : '');
-            if (t && this.status >= 200 && this.status < 300 && /json/i.test(String(ct || ''))) { if (DE_VC(url) && /^(POST|PUT|PATCH)$/i.test(String(this.__vcMeth || ''))) noteReponseOffre(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH, t); else if (DE_VC(url)) noteOffres(url, this.__vcMeth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, this.__vcMeth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, this.__vcMeth, this.status, t); }
+            if (t && this.status >= 200 && this.status < 300 && /json/i.test(String(ct || ''))) { if (DE_VC(url) && /^(POST|PUT|PATCH)$/i.test(String(this.__vcMeth || ''))) noteReponseOffre(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH, t); else if (DE_VC(url)) noteOffres(url, this.__vcMeth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, this.__vcMeth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, this.__vcMeth, this.status, t); }
           } catch (_) {}
         });
       } catch (_) {}

@@ -1,0 +1,206 @@
+{
+ "photos": 4,
+ "avant": {
+  "vinted-f800-webp80": {
+   "lus": 0,
+   "total": 4,
+   "faux": 0
+  },
+  "vinted-f800-webp70": {
+   "lus": 0,
+   "total": 4,
+   "faux": 0
+  },
+  "leboncoin-1000-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "ebay-1600-j85": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "ebay-800x600-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "vestiaire-carre-1000-j85": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "carre-1080-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "recadrage2-1024-j80": {
+   "lus": 0,
+   "total": 4,
+   "faux": 0
+  },
+  "recadrage5-1024-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "recadrage10-1024-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "rotation90-1024-j80": {
+   "lus": 0,
+   "total": 4,
+   "faux": 0
+  },
+  "miroir-1024-j80": {
+   "lus": 0,
+   "total": 4,
+   "faux": 0
+  },
+  "filtre-1024-j80": {
+   "lus": 2,
+   "total": 4,
+   "faux": 0
+  },
+  "double-1600j85-800j70": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "petit-640-webp75": {
+   "lus": 0,
+   "total": 4,
+   "faux": 0
+  }
+ },
+ "apres": {
+  "vinted-f800-webp80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "vinted-f800-webp70": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "leboncoin-1000-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "ebay-1600-j85": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "ebay-800x600-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "vestiaire-carre-1000-j85": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "carre-1080-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "recadrage2-1024-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "recadrage5-1024-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "recadrage10-1024-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "rotation90-1024-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "miroir-1024-j80": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "filtre-1024-j80": {
+   "lus": 2,
+   "total": 4,
+   "faux": 0
+  },
+  "double-1600j85-800j70": {
+   "lus": 4,
+   "total": 4,
+   "faux": 0
+  },
+  "petit-640-webp75": {
+   "lus": 2,
+   "total": 4,
+   "faux": 0
+  }
+ },
+ "totalAvant": 56.7,
+ "totalApres": 93.3,
+ "annonces": {
+  "lues": 4,
+  "total": 4,
+  "faux": 0,
+  "sansLues": 0,
+  "sansTotal": 4
+ },
+ "identiques": {
+  "justes": 50,
+  "total": 50,
+  "faux": 0
+ },
+ "compat": {
+  "lus": 8,
+  "total": 8
+ },
+ "faux": 0,
+ "sans": [
+  0,
+  16
+ ],
+ "autre": [
+  0,
+  8
+ ],
+ "zSansMax": 6.72,
+ "psnrMin": 44.257447749290165,
+ "psnrAplatsMin": 44.59342062818381,
+ "ssimMin": 0.9912680802234127,
+ "msPose": 152,
+ "msLuMarquee": 206,
+ "msLuSans": 992,
+ "forme": {
+  "spectre": {
+   "AA": 0.9964707376482743,
+   "AB": 0.29245721408152986
+  },
+  "dct": {
+   "AA": 0.902400227354588,
+   "AB": 0.7990309294734943
+  },
+  "pixels": {
+   "AA": 0.3839253128962135,
+   "AB": 0.26045628307403257,
+   "bruit": 0.003187188154623922
+  }
+ }
+}
