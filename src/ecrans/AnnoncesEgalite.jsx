@@ -473,7 +473,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const parNom = new Map(); for (const c of comptesA) { const n = (c.pseudo || '#' + c.compte).toLocaleLowerCase('fr'); parNom.set(n, (parNom.get(n) || 0) + 1); }
     return comptesA.filter((c) => !sitesP.length || sitesP.includes(c.site)).map((c) => {
       const nom = c.pseudo || ('#' + c.compte);
-      return { cle: c.cle, site: c.site, libelle: parNom.get(nom.toLocaleLowerCase('fr')) > 1 ? nom + ' · ' + (NOM_SITE[c.site] || c.site) : nom,
+      return { cle: c.cle, site: c.site, uid: c.compte, login: nom, libelle: parNom.get(nom.toLocaleLowerCase('fr')) > 1 ? nom + ' · ' + (NOM_SITE[c.site] || c.site) : nom,
         n: filtrerArticles(modele.articles, { ...opts, site: c.site, compte: c.compte, etat: filtre.etat }).length };
     });
   }, [modele, comptesA, sitesP.join(','), filtre.etat, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps

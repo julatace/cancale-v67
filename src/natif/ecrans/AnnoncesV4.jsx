@@ -10,6 +10,7 @@ import React from 'react';
 import { tr, nombre } from '../../i18n/index.js';
 import { Feuille } from '../Feuille.jsx';
 import { cx } from '../outils.js';
+import { AvatarCompte } from '../CompteV4.jsx';   // (9 déc.) la photo du compte (maquette 24 + demande de Julien)
 import '../v4-annonces.css';
 
 const TRAITS = {
@@ -60,7 +61,7 @@ export function GroupeV4({ lab = '', attrs = null, className = '', children }) {
 
 // UNE RANGÉE. `fin` : 'chev' (défaut quand elle se touche) · 'ok' (la coche du choix) · 'none' · un élément. `sw` : un interrupteur
 // (true/false) ; `desactive` : visible, éteinte, la raison au survol et au lecteur d'écran.
-export function RangV4({ ic = null, site = null, t, val = null, fin, sw, onClick = null, desactive = false, raison = '', attrs = null }) {
+export function RangV4({ ic = null, site = null, av = null, t, val = null, fin, sw, onClick = null, desactive = false, raison = '', attrs = null }) {
   const aSw = sw !== undefined;
   const finR = aSw ? <span className={cx('n-v4a-sw', sw && 'on')} aria-hidden="true"/> : fin === 'ok' ? <IcoV4 nom="check" taille={20} className="n-v4a-ok"/>
     : fin === 'none' ? null : fin && typeof fin === 'object' ? fin : (onClick || fin === 'chev') ? <Chevron/> : null;
@@ -70,7 +71,7 @@ export function RangV4({ ic = null, site = null, t, val = null, fin, sw, onClick
       aria-checked={aSw ? (sw ? 'true' : 'false') : undefined} aria-disabled={desactive ? 'true' : undefined} title={desactive && raison ? raison : undefined}
       onClick={onClick && !desactive ? onClick : undefined} {...(attrs || {})}>
       {ic ? <span className="n-v4a-ic"><IcoV4 nom={ic}/></span> : null}
-      {site ? <LettreSite site={site}/> : null}
+      {av || (site ? <LettreSite site={site}/> : null)}
       <span className="n-v4a-t">{t}</span>
       {val != null && val !== '' ? <span className="n-v4a-val">{val}</span> : null}
       {finR}
@@ -132,7 +133,7 @@ export function FeuilleCompte({ ouverte, onFermer, comptes = [], valeur = '', on
     <FeuilleV4 ouverte={ouverte} onFermer={onFermer} titre={tr('v4a.compte')} attrs={{ 'data-ad-v4-compte': '' }}>
       <GroupeV4>
         <RangV4 t={tr('v4a.tousComptes')} fin={!valeur ? 'ok' : 'none'} onClick={() => onChoisir('')} attrs={{ 'data-ad-v4-compte-choix': '' }}/>
-        {comptes.map((c) => <RangV4 key={c.cle} site={c.site} t={c.libelle} val={c.n != null ? nombre(c.n) : null} fin={valeur === c.cle ? 'ok' : 'none'}
+        {comptes.map((c) => <RangV4 key={c.cle} av={<AvatarCompte compte={{ uid: c.uid, login: c.login || c.libelle, site: c.site }} taille={28}/>} t={c.libelle} val={c.n != null ? nombre(c.n) : null} fin={valeur === c.cle ? 'ok' : 'none'}
           onClick={() => onChoisir(c.cle)} attrs={{ 'data-ad-v4-compte-choix': c.cle }}/>)}
       </GroupeV4>
     </FeuilleV4>
