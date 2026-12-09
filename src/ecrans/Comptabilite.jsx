@@ -18795,6 +18795,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const reg = lireRegistre(registreFo);
       const hors = horsParNumero(offBuys, cleNum);
       const ctx = { hors, registre: reg, cleNum };
+      // (9 déc., lot message-vente-source) Le compte Vinted qui a ACHETÉ : lu sur l'achat (`_acc`) relié par SON n° de
+      // transaction (`buyFromId`), seulement quand TOUS les comptes d'achats sont lus ; sinon '' (pas su, jamais deviné).
+      const achatsLus = Array.isArray(buys.items) && !(Array.isArray(buys.failedUids) ? buys.failedUids : []).some((u) => !acctOff(u));
+      const accDeTx = new Map(achatsLus ? buys.items.filter((x) => x && x.transaction_id != null && x._acc && x._acc.vinted_user_id != null).map((x) => [String(x.transaction_id), x._acc]) : []);
+      const compteDe = (e, src) => { if (!src || src.cle !== 'vinted' || !e) return {}; const acc = accDeTx.get(String(e.buyFromId || '')); return acc ? { compte: String(acc.vinted_user_id), compteNom: accNameOf(acc) || '' } : {}; };
       const lignes = [];
       for (const o of sales.items) {
         if (!o || isHidden(o) || o.transaction_id == null || classifyOrderStatus(o.status) !== 'completed') continue;
@@ -18803,7 +18808,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const devise = o.price && o.price.currency_code;
         const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, e);
         const src = e ? sourceDeVente(e, ctx) : null;
-        lignes.push({ id: String(o.transaction_id), ts: t, cle: src ? src.cle : '', libelle: src ? src.libelle : '', benefice: lb.benefice == null ? null : Math.round(lb.benefice * 100), partiel: lb.etat === 'partiel' });
+        lignes.push({ id: String(o.transaction_id), ts: t, cle: src ? src.cle : '', libelle: src ? src.libelle : '', benefice: lb.benefice == null ? null : Math.round(lb.benefice * 100), partiel: lb.etat === 'partiel', ...compteDe(e, src) });
       }
       for (const x of autresBenefice) {
         if (!x || !isFinite(x.ts)) continue;
@@ -18811,12 +18816,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const f = x.num && !/\+/.test(x.num) ? ficheUniqueDuNumero(numeros, cleNum(x.num)) : null;
         const src = f ? sourceDeVente(withBuyByNum(f), ctx) : null;
         const b = x.achat != null && isFinite(x.eur) ? Math.round((x.eur - x.achat - (x.frais || 0)) * 100) : null;
-        lignes.push({ id: String(x.id), ts: x.ts, cle: src ? src.cle : '', libelle: src ? src.libelle : '', benefice: b, partiel: false });
+        lignes.push({ id: String(x.id), ts: x.ts, cle: src ? src.cle : '', libelle: src ? src.libelle : '', benefice: b, partiel: false, ...compteDe(f ? withBuyByNum(f) : null, src) });
       }
       publierSources(lignes, { owner: AUTH.user?.id || '' });
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, sales.failedUids, numeros, saleOv, buyByNum, offBuys, registreFo, autresBenefice, hiddenSales, hiddenAccts]);
+  }, [sales.items, sales.failedUids, buys.items, buys.failedUids, numeros, saleOv, buyByNum, offBuys, registreFo, autresBenefice, hiddenSales, hiddenAccts]);
   // ── (11 nov.) TES MEILLEURES SOURCES — publiées pour Argent et Achats (src/meilleuresSources.js) ──
   // Les ACHATS (Vinted lus, hors annulés — la règle de « Dépensé » ; hors plateforme ; en gros chez
   // un fournisseur QU'IL a créé), et les ventes prouvées pas annulées, rattachées à LEUR achat par

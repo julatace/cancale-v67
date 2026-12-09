@@ -107,7 +107,8 @@ import ecran_ebaytableau from './it/ebaytableau.js';   // (15 nov., eBay complet
 import ecran_ebayParite from './it/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
 import ecran_ebaylecture from './it/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_offres_auto_sites from './it/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
-import ecran_ebayauto from './it/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
+import ecran_ebayauto from './it/ebayauto.js';
+import ecran_messageVenteSource from './it/messageVenteSource.js';   // (9 déc., lot message-vente-source)   // (28 nov., lot ebay-automatismes) eBay › Automatismes
 import ecran_ebayDirect from './it/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_serie_selection from './it/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './it/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
@@ -2555,6 +2556,7 @@ export default {
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
+  ...ecran_messageVenteSource,
   ...ecran_offres_auto_sites,
   ...ecran_ebayDirect,
   ...ecran_scan_retrouver,
