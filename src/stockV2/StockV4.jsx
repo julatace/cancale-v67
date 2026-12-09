@@ -15,7 +15,7 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
-import { DuoCases, BoutonBlanc, Lab, VignetteV4 } from '../natif/v4.jsx';
+import { DuoCases, BoutonBlanc, Lab, VignetteV4, titreTaille } from '../natif/v4.jsx';
 import { Pilule, RangeePilules, ListeGroupee, LigneListe, IconeV3 } from '../natif/v3.jsx';
 import { cx } from '../natif/outils.js';
 import { lettresMeubles, libelleCase, dimsMeuble, estPortant, placesLibres, casesLibres, caseLibreSuivante } from './casesV4.js';
@@ -94,7 +94,7 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
 // LA CARTE D'UNE PAIRE (17b, 17c, 18) : vignette, « titre · taille », la ligne grise ; à droite la plaque blanche de la case.
 function CartePaire({ s, a, sous, plaque = '', onClick = null, attrs = null }) {
   const f = a && a.cle ? s.ficheDe(a.cle) : null;
-  const titre = (f && f.title) || (a && a.titre) || '—';
+  const brut = (f && f.title) || (a && a.titre) || ''; const titre = brut ? titreTaille(brut, (a && a.taille) || null) : '—';   // (9 déc.) « Modèle · taille », affichage seul
   const photo = (f && f.photo) || (a && a.photo) || '';
   return (
     <LigneListe image={<VignetteV4 src={photo} alt=""/>}
