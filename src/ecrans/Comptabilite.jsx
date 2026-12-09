@@ -14415,6 +14415,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Ventes ») alors que ses ventes eBay sont là. Aucune règle ne change : `ventesDeclarables` reçoit `vinted: []`.
   const vintedHorsProfil = Array.isArray(profilPlateformes.plateformes) && !profilPlateformes.plateformes.includes('vinted');
   useEffect(() => { if (!accounts.length && accountsReady && !baseKO && vintedHorsProfil && !Array.isArray(sales.items)) setSales({ loading: false, items: [], failed: [], failedUids: [], comptes: cleComptes }); /* eslint-disable-next-line */ }, [cleComptes, accountsReady, baseKO, vintedHorsProfil, sales.items]);
+  // (9 déc., ebay-seul) De même pour ses conversations Vinted : aucune (lues) — la case « Messages » d'Aujourd'hui compte alors celles d'eBay, au lieu d'attendre.
+  useEffect(() => { if (!accounts.length && accountsReady && !baseKO && vintedHorsProfil && !Array.isArray(convs.items)) setConvs({ loading: false, items: [] }); /* eslint-disable-next-line */ }, [accountsReady, baseKO, vintedHorsProfil, convs.items, accounts.length]);
   useEffect(() => { buysCharges.current = Array.isArray(buys.items); }, [buys.items]);
   // (31 oct.) Colis lit aussi les achats : sa colonne « À retirer » est la liste de `pickupUnion`.
   useEffect(() => { if ((curSub==='achats'||curSub==='journee'||curSub==='bordereaux'||curSub==='ventes') && accounts.length && (buys.items===null || (buys.comptes && buys.comptes!==cleComptes) || !(Date.now() - (_commandesLuesA.purchased || 0) < _CACHE_TTL))) loadOrders('purchased', setBuys); /* eslint-disable-next-line */ }, [sub, cleComptes]);   // (13 nov.) copie partagée : relue (discrètement) si sa lecture a plus de 3 min, comme un écran neuf
@@ -23829,7 +23831,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const nE = ebayMsg.total, avecMsg = ebayMsg.comptes.filter(c => c.n > 0);
           const ou = ebayMsg.plusieurs && avecMsg.length ? ` (${avecMsg.map(c => `${c.nom} ${c.n}`).join(', ')})` : '';
           const ditE = nE ? `${ebayMsg.auMoins ? 'au moins ' : ''}${nE} message${nE>1?'s':''} eBay sans réponse${ou}` : 'aucun message eBay sans réponse';
-          tuiles.messages = { n: unread + nE, sub: `${unread ? tuiles.messages.sub : 'Aucun message Vinted récent non lu'} · ${ditE}`, ebay: nE, versEbay: !unread && nE > 0 };
+          tuiles.messages = { n: unread + nE, sub: sansAchatsVinted && !unread ? ditE : `${unread ? tuiles.messages.sub : 'Aucun message Vinted récent non lu'} · ${ditE}`, ebay: nE, versEbay: !unread && nE > 0 };
           if (nE > 0) {
             // Un seul compte eBay a des messages ⇒ eBay → Messages s'ouvre sur LUI.
             const seul = avecMsg.length === 1 ? avecMsg[0].ref : null;
@@ -25487,7 +25489,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               haut={!baseKO ? <><RepriseAppareil titreDe={(id) => { const f = ficheUniqueDuNumero(numeros, cleNum(id)); if (!f) return ''; const t = String(f.title || '').trim(), z = String(f.size || '').trim(); return t && z && !t.includes(z) ? tr('af.rep.taille', { titre: t, taille: z }) : t; }}
                 onOuvrir={(id) => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(id) })); } catch (_) {} }}/><BienDemarrerApp comptes={accounts} comptesLus={!!accountsReady} onNav={onNav}
                 lecture={(Array.isArray(listings.items) && listings.items.length > 0) || (Array.isArray(sales.items) && sales.items.length > 0) ? true : null}/></> : null}
-              pret={baseKO || [xE, xR, xM, xP].every((x) => !!x && !x.pasSu)}
+              pret={baseKO || [xE, xR, xM, ...(sansAchatsVinted ? [] : [xP])].every((x) => !!x && !x.pasSu)}
               affiche={{ n: nE, pasSu: nE == null, sous: ecart, ambre: colisJournee.some((c) => c.e && c.e.ambre), prets: nE == null || !em ? null : { n: nPrets, exact: em.exact !== false } }}
               // (19 nov., fiche directe) Un colis de la bande désigne un article : le toucher ouvre SA fiche, par identité (son N°,
               // le n° de transaction de SA vente, l'identifiant de son annonce — src/ficheLigne.js), jamais par son titre.
@@ -25713,7 +25715,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
 
               // ── PRIX À BAISSER (les conseils de prix, la liste d'Annonces).
               const xP = Tc('prix');
-              if (xP && visT('prix').montree) {
+              // (9 déc., ebay-seul) « Prix à baisser » lit les annonces VINTED : sans Vinted, la case se tait (jamais une brique qui attend).
+              if (xP && visT('prix').montree && !sansAchatsVinted) {
                 const n = nDe(xP);
                 out.simples.push({ id: 'prix', lib: tr('sj.l.prixBaisser'), aria: tr('sj.aria.prixBaisser', { n: xP.pasSu ? '—' : n }), attrs: attrsCase(xP), vide: !xP.pasSu && n === 0,
                   tasse: { n: xP.pasSu ? '—' : String(n), l: tr('sj.t.prixBaisser') },
