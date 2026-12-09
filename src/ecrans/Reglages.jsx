@@ -2988,8 +2988,18 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (8 déc., v3 — Julien : « aucun ancien design ») La barre du haut du téléphone porte aussi le TITRE de la page ouverte (la tête v3 :
   // le titre dans la barre, plus un grand titre sous elle) : le nom du panneau, de la catégorie, sinon « Paramètres ».
   const titrePageReglages = pageReglages ? (ouvert ? (ouvert.titrePage || (typeof ouvert.lib === 'string' ? ouvert.lib : '')) : catOuverte ? titreCat(catOuverte.id) : '') : '';
-  React.useEffect(() => { try { window.__vrmPageReglages = pageReglages || ''; window.__vrmTitreReglages = titrePageReglages || ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, [pageReglages, titrePageReglages]);
-  React.useEffect(() => () => { try { window.__vrmPageReglages = ''; window.__vrmTitreReglages = ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, []);
+  // (9 déc., v4) Le rond « ‹ » de la barre (App.jsx) est LE retour d'une page ou d'une sous-page au téléphone : il porte
+  // `data-categorie-retour` / `data-sous-retour` (le niveau ouvert, publié ici) et ferme par l'événement `vrm:reglages-retour`
+  // (un cran : le panneau, puis la catégorie) — même ouverte par un lien, sans entrée d'historique.
+  const niveauReglages = ouvert ? 'sous' : catOuverte && !q ? 'cat' : '';
+  // (9 déc., maquette v4 39) Notifications : les réglages du téléphone (activer, « Me prévenir ») DANS la page, en tête — le panneau
+  // monté (jamais paresseux) est simplement montré là, avant la liste (`order` : src/natif/v4-parametres.css).
+  const pushDansPage = !!(etroit && !q && !ouvert && catOuverte && idV2(catOuverte.id) === 'notifications');
+  const retourRef = React.useRef(null);
+  retourRef.current = () => { if (ouvert) fermerSous(); else if (catOuverte) fermerCategorie(); };
+  React.useEffect(() => { const f = () => { try { retourRef.current && retourRef.current(); } catch (_) {} }; window.addEventListener('vrm:reglages-retour', f); return () => window.removeEventListener('vrm:reglages-retour', f); }, []);
+  React.useEffect(() => { try { window.__vrmPageReglages = pageReglages || ''; window.__vrmTitreReglages = titrePageReglages || ''; window.__vrmNiveauReglages = niveauReglages; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, [pageReglages, titrePageReglages, niveauReglages]);
+  React.useEffect(() => () => { try { window.__vrmPageReglages = ''; window.__vrmTitreReglages = ''; window.__vrmNiveauReglages = ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, []);
 
   return (
     <div ref={racine} className="vrm-set vrm-pm" data-espace="autres" data-reglages-disposition={etroit ? 'telephone' : 'ordinateur'} data-sous-ecran-ouvert={ouvert ? ouvert.id : ''}
@@ -3100,7 +3110,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
           </div>
         )}
       </>}
-      {panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!ouvert || ouvert.id!==it.id} data-sous-ecran={it.id} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
+      {panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!(ouvert && ouvert.id===it.id) && !(it.id === 'push' && pushDansPage)} data-sous-ecran={it.id} data-pm4-dans-page={it.id === 'push' && pushDansPage ? '' : undefined} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
         {contenuPanneau(it,false)}
         {APRES_PANNEAU_V4[it.id] ? groupesV4([{ id: `v4-apres-${it.id}`, titreCle: null, items: APRES_PANNEAU_V4[it.id].map((id) => itemsV4.get(id)).filter(Boolean) }].filter((g) => g.items.length)) : null}
       </div>)}
