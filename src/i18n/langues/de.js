@@ -104,6 +104,7 @@ import ecran_vendre from './de/vendre.js';   // (15 nov., vendre plus) baisses c
 import ecran_ebayPublication from './de/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
 import ecran_ebaytableau from './de/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_ebayParite from './de/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
+import ecran_ebayAnalyse from './de/ebayAnalyse.js';   // (9 déc., ebay-analyse) entonnoir, niveau vendeur, caractéristiques
 import ecran_ebaylecture from './de/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_offres_auto_sites from './de/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_ebayauto from './de/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
@@ -2550,6 +2551,7 @@ export default {
   ...ecran_vendre,
   ...ecran_ebaytableau,
   ...ecran_ebayParite,
+  ...ecran_ebayAnalyse,
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
