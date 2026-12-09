@@ -97,6 +97,10 @@ const S = {
 const JA = 'JetonA0123456789abcdefghijKLMNOPQ';
 const JB = 'JetonB0123456789abcdefghijKLMNOPQ';
 const NOW = Date.parse('2026-11-10T09:00:00Z');
+// L'horloge de la route est figée sur NOW : les SMS du jeu sont datés de novembre et la
+// route remplace une date de plus de 30 jours par l'heure de réception (`dateSms`) —
+// sans ça, l'audit rougit seul à partir du 9 décembre 2026 (la règle n'a pas changé).
+Date.now = () => NOW;
 
 async function suite(widgetDefault, { quiet = false } = {}) {
   let ko = 0;
