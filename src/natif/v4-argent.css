@@ -14,6 +14,7 @@
 
   /* Les rangées des listes de la maquette : 64 de haut, titre 17/400, valeur grise, chevron gris faible. */
   :root:root body .n-v4a-liste .n-v3-ligne-corps { min-height: 64px !important; box-sizing: border-box !important; padding: 10px 0 !important; }
+  :root:root body .n-v4a-liste .n-v3-ligne-corps:not(:has(.n-v3-ligne-ic, .n-v3-ligne-sous, img)) { min-height: 54px !important; padding: 8px 0 !important; }   /* une ligne sans icône : 54 (maquettes 07, 16) */
   :root:root body .n-v4a-liste .n-v3-ligne-titre { font: 400 17px/22px var(--n-police) !important; letter-spacing: -.2px !important; color: var(--n-v3-encre) !important; }
   :root:root body .n-v4a-liste .n-v3-ligne-sous { font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .n-v4a-liste .n-v3-ligne-valeur { font: 400 17px/22px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
@@ -63,7 +64,24 @@
   :root:root body .n-vn-v4-fiche > .n-v4a-liste { margin: 0 22px !important; }
 
   /* 08 · Le « ⋯ » de Ventes : des listes de la maquette dans la feuille (22 entre deux groupes). */
-  :root:root body .n-vn-v4-plus, :root:root body .n-feuille-couche [data-tache-sections] { margin: 0 0 22px !important; }
+  :root:root body .n-vn-v4-plus, :root:root body .n-feuille-couche [data-tache-sections] { margin: 0 22px 22px !important; }
+  /* 08 et 49 · la tête des deux feuilles « ⋯ » : le titre à gauche (28/700), le X dans son rond (44) ; les groupes sans contour. */
+  :root:root body .n-feuille[data-vn-v4-feuille] .n-feuille-barre { display: flex !important; align-items: center !important; justify-content: space-between !important; padding: 4px 22px 18px !important; min-height: 44px !important; }
+  :root:root body .n-feuille[data-vn-v4-feuille] .n-feuille-gauche:empty { display: none !important; }
+  :root:root body .n-feuille[data-vn-v4-feuille] .n-feuille-titre,
+  :root:root body [data-v2-feuille="achats-plus"] .v2-feuille-titre { font: 700 28px/34px var(--n-police) !important; letter-spacing: -.5px !important; text-align: left !important; color: var(--n-v3-encre) !important; margin: 0 !important; }
+  :root:root body .n-feuille[data-vn-v4-feuille] .n-feuille-croix,
+  :root:root body [data-v2-feuille="achats-plus"] [data-v2-feuille-fermer] { width: 44px !important; height: 44px !important; border-radius: 999px !important; border: 0 !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-feuille[data-vn-v4-feuille] .n-feuille-corps { padding-inline: 0 !important; }
+  :root:root body [data-v2-feuille="achats-plus"] .v2-feuille-tete { padding-inline: 22px !important; }
+  :root:root body [data-v2-feuille="achats-plus"] .v2-feuille-corps { padding-inline: 0 !important; }
+  :root:root body [data-ach-plus-feuille] .n-groupe { margin: 0 22px 22px !important; }
+  :root:root body [data-ach-plus-feuille] .n-groupe-carte { border: 0 !important; box-shadow: none !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; padding: 0 16px !important; }
+  :root:root body [data-ach-plus-feuille] .n-rangee-corps { min-height: 64px !important; padding-block: 10px !important; gap: 14px !important; }
+  :root:root body [data-ach-plus-feuille] .n-rangee-icone { width: 36px !important; height: 36px !important; flex: none !important; display: grid !important; place-items: center !important; border-radius: 10px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+  :root:root body [data-ach-plus-feuille] .n-rangee-icone svg { width: 18px !important; height: 18px !important; }
+  :root:root body [data-ach-plus-feuille] .n-rangee-titre { font: 400 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body [data-ach-plus-feuille] .n-rangee-chevron { color: var(--n-v3-gris) !important; }
 
   /* 11 · Le comptoir : le X seul en haut à droite ; le point (13 gris), le modèle (28/700), le QR sur sa carte BLANCHE de 236 (rayon 28,
      marge 22 — le lecteur du comptoir lit mal un écran sombre), le code en 46 chasse fixe, « Transporteur · avant le … », les points, et
