@@ -4806,7 +4806,7 @@ function PuceProposition(props) { return <PucePropositionBase Feuille={SheetShel
 const DEMANDE_SIGNALEMENTS = { on: false };
 // (6 nov.) Un conseil (src/accompagnement.js, `action: 'reglages:…'`) ouvre un panneau de
 // Paramètres : la demande est servie au montage de l'écran, ou tout de suite s'il est ouvert.
-export const DEMANDE_REGLAGE_SOUS = { id: null };
+const DEMANDE_REGLAGE_SOUS = { id: null };
 // (10 nov., lot BC) La semaine demandée par un lien `?tab=semaine&lundi=AAAA-MM-JJ` (la notification
 // du bilan) : lue par l'écran « Ma semaine » à son montage, ou par l'événement `vrm:semaine`.
 const DEMANDE_SEMAINE = { lundi: null };
