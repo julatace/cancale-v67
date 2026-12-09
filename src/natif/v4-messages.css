@@ -143,5 +143,8 @@
   :root:root body .vfp-v4-val small { font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
   :root:root body .vfp.vfp-v4 .n-v3-ligne.is-choisie .n-v3-vignette { box-shadow: 0 0 0 2px var(--n-v3-encre) !important; border-radius: 14px !important; }
   :root:root body .vfp.vfp-v4 .n-v3-ligne-sous { display: flex !important; align-items: center !important; }
+  /* La rangée « Plateformes · Comptes » dans la feuille « ⋯ » de Messages : ses puces passent à la ligne, aucune rognée (comme sur l'écran). */
+  :root:root body [data-msg-v4-filtres] .n-fsc { align-items: flex-start !important; }
+  :root:root body [data-msg-v4-filtres] .n-fsc-defile { flex-wrap: wrap !important; overflow: visible !important; row-gap: 0 !important; min-width: 0 !important; }
 }
 }

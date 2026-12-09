@@ -145,7 +145,7 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
   const nav = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles()}`, '--use-angle=swiftshader'] });
   console.log(`app ${DIST}`);
   try {
-    const formes = COURT ? [[false, false]] : [[true, false], [true, true], [false, false], [false, true]];
+    const formes = COURT ? [[false, false]] : process.env.BANC_TEL ? [[true, false], [true, true]] : [[true, false], [true, true], [false, false], [false, true]];
     for (const [mobile, sombre] of formes) {
       const nom = `${mobile ? '390' : '1512'}-${sombre ? 'sombre' : 'clair'}`;
       console.log(`\n── ${nom}`);
@@ -166,7 +166,8 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
         const titre = [...document.querySelectorAll('h1')].find((h) => vis(h) && /Messages/.test(h.textContent));
         const yT = titre ? titre.getBoundingClientRect().top : 0;
         const vides = [...document.querySelectorAll('main *, .vrm-main *')].filter((e) => { if (!vis(e)) return false; const r = e.getBoundingClientRect(); if (r.bottom > yT || r.height < 16 || r.width < 120) return false; const st = getComputedStyle(e); const peint = (st.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(st.backgroundColor)) || parseFloat(st.borderTopWidth) > 0; if (!peint) return false; return !(e.innerText || '').trim() && !e.querySelector('button, a, input, svg, img'); }).map((e) => (e.className || e.tagName).toString().slice(0, 60) + ':' + Math.round(e.getBoundingClientRect().height));
-        return { puces: puces.map((pu) => pu.getAttribute('data-fp-site')), rognees, titre: !!titre, vides };
+        const pourquoi = puces.slice(0, 1).map((pu) => { const r = pu.getBoundingClientRect(); for (let a = pu.parentElement; a && a !== document.body; a = a.parentElement) { const st = getComputedStyle(a); if (!/(hidden|clip|auto|scroll)/.test(st.overflowX + st.overflowY + st.overflow)) continue; const b = a.getBoundingClientRect(); if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) return `${a.className} [${Math.round(b.top)},${Math.round(b.bottom)}] puce [${Math.round(r.top)},${Math.round(r.bottom)}]`; } return `haut ${Math.round(r.top)}`; });
+        return { puces: puces.map((pu) => pu.getAttribute('data-fp-site')), rognees, titre: !!titre, vides, pourquoi: rognees.length ? pourquoi : undefined };
       });
       let haut = await lireHaut();
       // (9 déc., v4 maquette 19) Au téléphone, la rangée « Plateformes · Comptes » est rangée dans la feuille du rond « ⋯ » de la barre
