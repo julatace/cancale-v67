@@ -589,7 +589,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     : { site: x.plat, compte: x.pseudo || '', compteCle: x.compte ? x.plat + ':' + x.compte : '' });
   const ligneSC = (f) => ({ annonces: (Array.isArray(f && f.sites) ? f.sites : []).map(annonceSC) });
   const enLigneSC = aa ? partagerParEtat(aa.articles).enLigne.map(ligneSC) : [];
-  const pasLusSC = aa ? [...new Set(aa.manque.filter((x) => x.plateforme !== 'vinted' || !aa.articles.some((a) => (a.plateformes || []).includes('vinted'))).map((x) => x.plateforme))] : [];
+  const pasLusSC = aa ? [...new Set(aa.manque.filter((x) => x.plateforme !== 'vinted' || !aa.articles.some((a) => (a.plateformes || []).includes('vinted'))).map((x) => x.plateforme))].filter((id) => !sitesStock || sitesStock.includes(id)) : [];
   const optionsSitesSC = optionsSites(enLigneSC, { pasLus: pasLusSC });
   const sitesSC = sitesEffectifs(choixSitesSC.join(','), optionsSitesSC);
   const comptesTousSC = optionsComptesArticles(enLigneSC);

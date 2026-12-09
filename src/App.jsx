@@ -19328,9 +19328,13 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
   // Paramètres → Notifications (et « Voir les notifications envoyées » y ouvre la liste) ; `?tab=notifications` y mène.
   // La clé reste `favoris-ext` (celle de l'ancienne tuile) : ce n'est PAS l'ancien onglet « Favoris & offres » (`favoris`, rangé dans Messages).
   const favoris = { cle: 'favoris-ext', libelle: tr('menu.favorisCourt'), icone: <Icon name="heart" size={taille}/>, onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'favoris' }), attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris', 'data-n-favoris': '' } };
+  // (9 déc., ebay-seul) Un vendeur sans aucun site que l'extension sert (ni Vinted, ni Leboncoin, ni Vestiaire — eBay seul,
+  // par l'API officielle) : les tuiles qui n'ouvrent que le panneau de l'extension (Favoris, Automatismes) se taisent ; la
+  // tuile « Extension » de l'Aide reste (elle dit une fois à quoi elle sert). « Pas su » (`sites` absent) ⇒ tout montré.
+  const sansExtension = !!(sites && typeof sites.has === 'function' && !['vinted', 'leboncoin', 'vestiaire'].some((x) => sites.has(x)));
   return [...tete,
-    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [ordi ? null : preparer, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, ordi ? tuile('messages') : null, favoris, tuile('emails')].filter(Boolean) },
-    { titre: tr('menu.groupe.extension'), cle: 'extension', pied: ordi ? '' : tr('menu.extensionPied'), tuiles: [
+    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [ordi ? null : preparer, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, ordi ? tuile('messages') : null, sansExtension ? null : favoris, tuile('emails')].filter(Boolean) },
+    sansExtension ? { cle: 'extension', tuiles: [] } : { titre: tr('menu.groupe.extension'), cle: 'extension', pied: ordi ? '' : tr('menu.extensionPied'), tuiles: [
       { cle: 'automatisations-ext', libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }] },
     { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
       // (1er déc., lot aide-question) « Une question ? » : la réponse de l'aide en un toucher, sinon « Écrire à VRM ».

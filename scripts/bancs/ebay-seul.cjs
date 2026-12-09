@@ -234,10 +234,20 @@ async function tournee(nav, { W, sombre }) {
   const base = JSON.parse(JSON.stringify(LIGNES()));
   const o = await ouvrir(nav, { W, sombre, base });
   const vu = {};
+  let vuVentesAEnvoyer = '';
   for (const tab of ECRANS) {
     await o.pg.evaluate((t) => { window.scrollTo(0, 0); window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + t })); }, tab);
     await ecranPret(o.pg, '', { max: 20000 });
+    // Les squelettes d'écran (`.vrm-squelette`, `.n-attente`) : on attend qu'ils partent (≤ 15 s) — un écran lent n'est pas vide.
+    await o.pg.waitForFunction(() => !document.querySelector('.vrm-squelette, .n-attente, .vrm-skeleton'), null, { timeout: 15000 }).catch(() => {});
     await o.pg.waitForTimeout(600);
+    // Ventes : la vue d'office est « À envoyer » ; les ventes faites sont sous « Toutes ».
+    if (tab === 'ventes') {
+      const tx0 = await textes(o.pg);
+      vuVentesAEnvoyer = tx0.tout;
+      await o.pg.evaluate(() => { const b = [...document.querySelectorAll('button, [role="tab"], [role="radio"]')].find((x) => /^\s*Toutes\s*$/.test(x.textContent || '')); if (b) b.click(); });
+      await o.pg.waitForTimeout(900);
+    }
     const r = await INSPECTE(o.pg, o.tel);
     const tx = await textes(o.pg);
     vu[tab] = tx;
@@ -263,6 +273,15 @@ async function tournee(nav, { W, sombre }) {
   if (vu.annonces) { const n = ANNONCES.filter((a) => t('annonces').includes(a.title.slice(0, 24))).length; dit(n >= 6, `${T} E5 Annonces : les annonces eBay (${n}/12 titres vus)`, t('annonces').slice(0, 200).replace(/\s+/g, ' ')); }
   if (vu.garage) dit(ANNONCES.slice(0, 8).some((a) => t('garage').includes(a.title)) || /\b8\b[^\n]{0,30}(paires?|articles?)/.test(t('garage')), `${T} E6 Stock : les N° des SKU VRM-{n°} des annonces eBay`, t('garage').slice(0, 300).replace(/\s+/g, ' '));
   if (vu.compta) { const s = t('compta'); dit(/\d[\d\s ]*,\d\d\s*€/.test(s) && !/\b0,00\s*€\s*\n?\s*(?:vendu|chiffre)/i.test(s), `${T} E7 Argent : un chiffre lu des ventes eBay`, s.slice(0, 300).replace(/\s+/g, ' ')); }
+  // Les corrections du 9 déc. (chacune rouge sur le code d'avant) :
+  //   (E3 ci-dessus : Aujourd'hui n'est plus l'écran vide du « premier jour » d'un compte neuf)
+  //   E10 Argent ne renvoie pas vers « ouvre Ventes » / « pas calculé » quand les ventes eBay sont lues ;
+  //   E11 Stock ne dit pas « Pas lu : Vestiaire » (un site qu'il n'a pas) ;
+  //   E12 Messages ne dit ni « Aucun compte » ni « Extension pas joignable ».
+  if (vu.compta) dit(!/ouvre Ventes|pas (?:encore )?calcul/i.test(t('compta')), `${T} E10 Argent : rien « à ouvrir dans Ventes »`, (t('compta').match(/.{0,60}(?:ouvre Ventes|pas (?:encore )?calcul).{0,40}/i) || [''])[0]);
+  if (vu.garage) dit(!/Pas lu\s*:?\s*Vestiaire/i.test(t('garage')), `${T} E11 Stock : pas de « Pas lu : Vestiaire »`, (t('garage').match(/.{0,40}Pas lu.{0,40}/i) || [''])[0]);
+  if (vu.messages) dit(!/Aucun compte|Extension pas joignable/i.test(t('messages')), `${T} E12 Messages : ni « Aucun compte » ni l'extension`, (t('messages').match(/.{0,40}(?:Aucun compte|Extension pas joignable).{0,40}/i) || [''])[0]);
+  if (vu.ventes) dit(titresCmd.slice(0, 2).every((x) => vuVentesAEnvoyer.includes(x.slice(0, 24))), `${T} E4b Ventes · À envoyer : les 2 commandes eBay`, vuVentesAEnvoyer.slice(0, 200).replace(/\s+/g, ' '));
   if (vu.messages) dit(MESSAGES.some((m) => t('messages').includes(m.body) || t('messages').includes(m.sender)), `${T} E8 Messages : la question eBay`, t('messages').slice(0, 300).replace(/\s+/g, ' '));
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.slice(0, 4).join(' ¦ '));
   await o.ctx.close();
