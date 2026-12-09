@@ -21919,13 +21919,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // publié, puis ses rangées : 60 px de différence, « Pour acheter » remontait. Les blocs d'après la liste attendent la publication
   // (10 s au plus : une lecture ratée ne la publie jamais, la carte dit alors « — » à sa place).
   const [msPublie, setMsPublie] = useState(() => lireMeilleures(AUTH.user?.id || '') != null);
+  // (9 déc., onglets-v3 achats 1512) Les 10 s comptent depuis la LECTURE des ventes et des achats (ce dont la publication a besoin),
+  // plus depuis l'ouverture : une base lente les mangeait, les blocs se posaient avec « — » et la publication arrivait 0,1 s après
+  // (la carte grandissait, « Pour acheter » descendait de 12 px). Une lecture ratée ne publiera jamais : les blocs se posent aussitôt.
+  const msLectureFaite = (Array.isArray(sales.items) || !!sales.error) && (Array.isArray(buys.items) || !!buys.error);
+  const msJamais = !!sales.error || !!buys.error || [sales.failedUids, buys.failedUids].some((l) => Array.isArray(l) && l.some((u) => !acctOff(u)));
   useEffect(() => {
     if (msPublie) return undefined;
+    if (msJamais) { setMsPublie(true); return undefined; }
     const f = () => { if (lireMeilleures(AUTH.user?.id || '') != null) setMsPublie(true); };
     window.addEventListener(EVT_MEILLEURES, f); f();
-    const t = setTimeout(() => setMsPublie(true), 10000);
-    return () => { window.removeEventListener(EVT_MEILLEURES, f); clearTimeout(t); };
-  }, [msPublie]);
+    const t = setTimeout(() => setMsPublie(true), msLectureFaite ? 10000 : 30000);   // une lecture jamais lancée ne bloque pas les blocs
+    return () => { window.removeEventListener(EVT_MEILLEURES, f); if (t) clearTimeout(t); };
+  }, [msPublie, msLectureFaite, msJamais]);
   // Et son morceau chargé : avant, son squelette de 3 rangées (208 px) précédait la carte (148 px) — « Pour acheter » remontait de 60 px.
   const [msCharge, setMsCharge] = useState(false);
   useEffect(() => { let vivant = true; const f = () => { if (vivant) setMsCharge(true); };
