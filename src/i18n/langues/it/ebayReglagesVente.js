@@ -55,7 +55,7 @@ export default {
   "evente.ench.plancher": "Soglia {p}",
   "evente.ench.sansPlancher": "Nessuna soglia: imposta un prezzo minimo",
   "evente.ench.feuille": "Metti all'asta",
-  "evente.ench.plancherPied": "La tua soglia: {p}. Il paio mantiene il suo n.",
+  "evente.ench.plancherPied": "La tua soglia: {p}. Il n. resta lo stesso.",
   "evente.ench.depart": "Prezzo base (€)",
   "evente.ench.reserve": "Prezzo di riserva (€)",
   "evente.ench.facultatif": "facoltativo",

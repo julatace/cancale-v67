@@ -55,7 +55,7 @@ export default {
   "evente.ench.plancher": "Untergrenze {p}",
   "evente.ench.sansPlancher": "Keine Untergrenze: Mindestpreis setzen",
   "evente.ench.feuille": "Versteigern",
-  "evente.ench.plancherPied": "Deine Untergrenze: {p}. Das Paar behält seine Nr.",
+  "evente.ench.plancherPied": "Deine Untergrenze: {p}. Die Nr. bleibt gleich.",
   "evente.ench.depart": "Startpreis (€)",
   "evente.ench.reserve": "Mindestpreis (€)",
   "evente.ench.facultatif": "optional",

@@ -55,7 +55,7 @@ export default {
   "evente.ench.plancher": "Mínimo {p}",
   "evente.ench.sansPlancher": "Sin mínimo: pon un precio mínimo",
   "evente.ench.feuille": "Poner en subasta",
-  "evente.ench.plancherPied": "Tu mínimo: {p}. El par conserva su n.º.",
+  "evente.ench.plancherPied": "Tu mínimo: {p}. El n.º se conserva.",
   "evente.ench.depart": "Precio de salida (€)",
   "evente.ench.reserve": "Precio de reserva (€)",
   "evente.ench.facultatif": "opcional",
