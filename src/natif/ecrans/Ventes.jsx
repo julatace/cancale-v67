@@ -36,7 +36,7 @@ import { nombreAChercher, allerChercher } from '../../allerChercher.js';   // (4
 import { FiltrePlateformes, useFiltrePlateforme, filtreTableau, phraseFiltre, usePasLus, useFiltreSites, useFiltreComptes, BarreSitesComptes, CachesParFiltre, texteFiltre } from '../FiltrePlateformes.jsx';   // (25 nov.) « Toutes · Vinted · Leboncoin… » de l'onglet
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif, filtrerPlateforme, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../../filtrePlateforme.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
-import { BoutonBlanc, Lab } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
+import { BoutonBlanc, Lab, useGlisseAction } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
 
 const joint = (...x) => x.filter(Boolean).join(' · ');
 // La photo d'une rangée : la <PhotoVinted> de l'app quand elle est passée (sans référent, relais de l'extension quand l'adresse
@@ -87,6 +87,12 @@ const echeanceCourte = (e) => (!e ? '' : e.code !== 'date' ? e.texte : e.sorte =
 // au téléphone (src/natif/ecrans/rangeeVente.jsx) : photo de 56, le titre sur deux lignes au plus et le PRIX aligné à droite, puis UNE
 // ligne « site · N° · taille · état · transporteur » ; ~84–100 px au lieu de ~260. Plus de pied « Relier · + prix » sur chaque rangée :
 // l'achat se fait au balayage (seulement quand il manque), dans la fiche et dans le tableau de l'ordinateur.
+// (9 déc., maquette v4 06) « Modèle · taille » : la taille LUE (r.taille) sortie du titre (« … taille 40 ») et posée après « · ».
+// Sans taille lue, le titre tel quel (rien de deviné).
+const titreV4 = (r) => { const t = r && r.taille != null ? String(r.taille).trim() : ''; const ti = String((r && r.titre) || '');
+  if (!t) return ti; const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const base = ti.replace(new RegExp('\\s*[-,·]?\\s*(?:taille|pointure|size|eu|t)\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
+  return (base || ti) + ' · ' + t; };
 const tailleSeule = (r) => morceauxMarqueTaille({ titre: r.titre, taille: r.taille }, (t) => tr('vv.taille', { t }))[0] || '';
 const transporteurDe = (r) => (r && r.transporteurCle ? { cle: r.transporteurCle, nom: r.transporteur || '', logo: logoTr(r, 18) } : null);
 const prixRangee = (r) => (r.prix ? <span className="n-vr-prix" data-vt-prix="">{r.prix}</span> : null);
@@ -206,15 +212,19 @@ function RangeeV3Vente({ r, Photo, onOuvrir, route = false }) {
   const num = r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span>
     : !route && r.numAttendu ? <b className="n-v3-a-poser" data-vn-num-a-poser={r.site || 'vinted'}
       {...(r.site && r.site !== 'vinted' ? { 'data-vl-sans-num': r.site } : { 'data-vl-attente-vinted': '' })}>{tr('vn.numAPoser')}</b> : null;
+  // (9 déc., validé par Julien) « À envoyer » : glisser à gauche ⇒ « Imprimer » le bordereau de CETTE vente (le geste de sa fiche).
+  const impr = !route && r.gestes && typeof r.gestes.imprimer === 'function' ? r.gestes.imprimer : null;
+  const G = useGlisseAction(impr ? { icone: <IconeV3 nom="imprimer"/>, libelle: tr('v4.glisse.imprimer'), attrs: { 'data-vn-glisse': r.cle },
+    faire: (el) => impr({ currentTarget: el, target: el, preventDefault() {}, stopPropagation() {} }) } : null);
   return (
-    <LigneListe image={vignette(r, Photo, 50)} titre={r.titre} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
+    <LigneListe image={vignette(r, Photo, 50)} titre={titreV4(r)} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
       sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{num}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined}>{ech}</span></span>}
       className="n-vt-rang"
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
-          'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix }}/>
+          'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix, ...G.attrs }}>{G.panneau}</LigneListe>
   );
 }
 
@@ -486,7 +496,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const ordinateur = useOrdinateur();
   // (9 déc., v4) le « ⋯ » du haut ouvre la feuille de Ventes au téléphone (la maquette n'a plus de « ⋯ » dans la rangée des pilules)
   React.useEffect(() => { if (ordinateur) return undefined; const f = (e) => { if (e && e.detail && e.detail.tab === 'ventes') { e.preventDefault(); setFeuilleGestes(true); } };
-    window.addEventListener('vrm:v4-plus', f); return () => window.removeEventListener('vrm:v4-plus', f); }, [ordinateur]);
+    const c = () => setCherche(true);
+    window.addEventListener('vrm:v4-plus', f); window.addEventListener('vrm:vn-chercher', c);
+    return () => { window.removeEventListener('vrm:v4-plus', f); window.removeEventListener('vrm:vn-chercher', c); }; }, [ordinateur]);
   // Combien « À régler » en a pour Ventes : la MÊME publication et la même règle que le bloc (src/designV2/aRegler.js `groupesDe`).
   const pubRegler = useARegler();
   // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») La ligne « À régler et retours » arrivait APRÈS la liste et la

@@ -74,6 +74,8 @@ export default {
   "v4.r.frais": "Gastos",
   "v4.r.benefice": "Beneficio",
   "v4.nouveau": "Nuevo",
+  "v4.glisse.imprimer": "Imprimir",
+  "v4.glisse.retire": "Recogido",
   "v4.argent": "Dinero",
   "av3.qrCourt": "QR",
   "v4.ar.factures": "Facturas",
