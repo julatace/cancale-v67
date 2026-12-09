@@ -120,7 +120,9 @@ function branchements(bavard) {
   dit(!/vmrCmd|vmrExec|fetch\(/.test(feuille), 'la feuille « Agir » n’appelle ni l’extension ni le réseau : elle ouvre les écrans existants');
   dit(/from '\.\.\/vendrePlus\.js'/.test(STATS) && /classerSansConclureTropVite\(/.test(STATS) && /compteQuiVendLeMieux\(/.test(STATS), 'Statistiques : part vite et meilleur compte par les règles du module');
   dit(/classementRapporte\(lp, 'compte'\)/.test(STATS), 'Statistiques : le brut par compte vient de `classementRapporte` (la règle du bénéfice brut)');
-  dit(/marqueLue: String\(\(it && it\.brand\) \|\| ''\)/.test(STATS), 'la marque de « part vite » est celle LUE sur l’annonce (jamais devinée du titre)');
+  // (9 déc., lot ebay-chiffres) le mapping est déplacé tel quel dans src/lignesReleve.js, que Statistiques appelle.
+  const LIGNES = (() => { try { return fs.readFileSync(path.join(R, 'src', 'lignesReleve.js'), 'utf8'); } catch (_) { return ''; } })();
+  dit(/marqueLue: String\(\(it && it\.brand\) \|\| ''\)/.test(STATS) || (/marqueLue: String\(\(it && it\.brand\) \|\| ''\)/.test(LIGNES) && /lignesDuReleve\(releve, extras, autres,/.test(STATS)), 'la marque de « part vite » est celle LUE sur l’annonce (jamais devinée du titre)');
   return ko;
 }
 
