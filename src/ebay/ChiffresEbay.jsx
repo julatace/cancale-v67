@@ -126,7 +126,6 @@ function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
   const R = React.useMemo(() => releveMoisEbay({ decl, ym, finances: fin ? fin.commandes : null, publie: partPubliee(ligneUrssaf, ym), ymDe: ymDeTs }), [decl, ym, fin, ligneUrssaf]);
   const [tout, setTout] = React.useState(false);
   const etat = R === undefined ? 'en-cours' : R === null ? 'pas-su' : 'lu';
-  const auMoins = (s) => (R && R.partiel ? tr('ebc.auMoins') + ' ' + s : s);
   const exporter = async (sorte) => {
     if (!R) return undefined;
     const nom = `Releve-eBay-${R.ym}.${sorte}`;
@@ -152,8 +151,8 @@ function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
           <div className="ebc-cases">
             <div className="ebc-case" data-ebc-chiffre="ventes" data-n={R.n}><span className="ebc-case-v">{nombre(R.n)}</span><span className="ebc-case-l">{tr('ebc.releve.ventes')}</span></div>
             <div className="ebc-case" data-ebc-chiffre="frais" data-c={R.cFrais}><span className="ebc-case-v">{eurC(R.cFrais)}</span><span className="ebc-case-l">{tr('ebc.releve.frais')}</span></div>
-            <div className="ebc-case" data-ebc-chiffre="pub" data-c={R.nPub ? R.cPub : 'pas-su'}><span className="ebc-case-v">{R.n && !R.nPub ? '—' : (R.pubComplete ? eurC(R.cPub) : tr('ebc.auMoins') + ' ' + eurC(R.cPub))}</span><span className="ebc-case-l">{R.n && !R.pubComplete ? tr('ebc.releve.pubSur', { n: R.nPub, total: R.n }) : tr('ebc.releve.pub')}</span></div>
-            <div className="ebc-case is-fort" data-ebc-chiffre="recu" data-c={R.cRecu}><span className="ebc-case-v">{auMoins(eurC(R.cRecu))}</span><span className="ebc-case-l">{tr('ebc.releve.recu')}</span></div>
+            <div className="ebc-case" data-ebc-chiffre="pub" data-c={R.nPub ? R.cPub : 'pas-su'}>{R.n && R.nPub && !R.pubComplete ? <span className="ebc-case-pre">{tr('ebc.auMoins')}</span> : null}<span className="ebc-case-v">{R.n && !R.nPub ? '—' : eurC(R.cPub)}</span><span className="ebc-case-l">{R.n && !R.pubComplete ? tr('ebc.releve.pubSur', { n: R.nPub, total: R.n }) : tr('ebc.releve.pub')}</span></div>
+            <div className="ebc-case is-fort" data-ebc-chiffre="recu" data-c={R.cRecu}>{R.partiel ? <span className="ebc-case-pre" data-ebc-au-moins="">{tr('ebc.auMoins')}</span> : null}<span className="ebc-case-v">{eurC(R.cRecu)}</span><span className="ebc-case-l">{tr('ebc.releve.recu')}</span></div>
           </div>
           <p className="ebc-ligne" data-ebc-coherence={R.accord == null ? 'pas-su' : R.accord ? 'ok' : 'ecart'}>
             {R.accord == null ? tr('ebc.releve.accordPasSu') : R.accord ? tr('ebc.releve.accordOk') : tr('ebc.releve.accordEcart', { argent: eurC(R.publie.c) })}

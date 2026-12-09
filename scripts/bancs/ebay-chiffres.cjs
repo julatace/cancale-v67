@@ -132,7 +132,13 @@ async function ouvrir(b, vp, sombre, publie) {
     : { ok: true, ready: true, canConsent: true }) }));
   return { ctx, pg, errs };
 }
-const capt = async (pg, nom, plein = true) => { try { await pg.waitForTimeout(700); fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `ebay-chiffres-${nom}.png`), fullPage: plein }); } catch (_) {} };
+// L'app défile dans son propre conteneur : une capture « pleine page » ne montre que le haut. On capture l'écran,
+// puis chaque bloc (la capture d'élément l'amène à l'écran).
+const capt = async (pg, nom, blocs = true) => { try {
+  await pg.waitForTimeout(700); fs.mkdirSync(CAPT, { recursive: true });
+  await pg.screenshot({ path: path.join(CAPT, `ebay-chiffres-${nom}.png`) });
+  if (blocs) for (const k of ['ouvendre', 'vite', 'releve']) { const el = await pg.$(`[data-ebc-bloc="${k}"]`); if (el) await el.screenshot({ path: path.join(CAPT, `ebay-chiffres-${nom}-${k}.png`) }); }
+} catch (_) {} };
 const aller = async (pg, q) => { try { await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } };
 const mesures = (pg) => pg.evaluate(() => {
   const r = { horiz: document.documentElement.scrollWidth - window.innerWidth, petits: [], pleins: 0 };
@@ -219,7 +225,7 @@ const lu = (pg) => pg.waitForSelector('[data-ebc-bloc="releve"][data-etat="lu"]'
       await pg.waitForSelector('[data-ebc-bloc="releve"][data-etat="pas-su"]', { timeout: 30000 });
       const t = await pg.$eval('[data-ebc-bloc="releve"]', (x) => x.textContent);
       dit(!!(await pg.$('[data-ebc-raison="commandes"]')) && !/\b0,00\s?€/.test(t), 'P1. commandes illisibles ⇒ la raison dite, jamais 0,00 €', t.slice(0, 160));
-      await capt(pg, '390-panne', false);
+      await capt(pg, '390-panne');
     });
     await ctx.close();
     SC = { versementsKO: true };
