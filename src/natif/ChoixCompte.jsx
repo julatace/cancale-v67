@@ -24,7 +24,7 @@ import { ChampRecherche } from './Page.jsx';
 import { LogoSite } from './LogoSite.jsx';
 import { useOrdinateur } from './Coque.jsx';
 
-const Chevron = () => <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+const Chevron = () => <svg className="n-contour-menu" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 const Personne = () => <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" className="vrm-ui-menu-compte-ic"><circle cx="8" cy="5.4" r="2.9" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M2.6 14c.6-2.7 2.8-4.3 5.4-4.3s4.8 1.6 5.4 4.3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>;
 
 const nomSite = (site) => (site === 'autre' ? tr('cc.autres') : nomPlateforme(site));
@@ -87,7 +87,7 @@ export function ChoixCompte({ comptes = [], nonRelies = [], valeur = '', onChang
   const choisir = (val) => { setOuvert(false); if (String(val) !== v && onChange) onChange(val); };
   return (
     <>
-      <button type="button" className={'vrm-ui-menu-compte sb-touche n-cc-bouton' + (className ? ' ' + className : '')} aria-haspopup="dialog" aria-expanded={ouvert}
+      <button type="button" className={'vrm-ui-menu-compte sb-touche n-cc-bouton n-contour' + (className ? ' ' + className : '')} aria-haspopup="dialog" aria-expanded={ouvert}
         aria-label={tr('listes.choisirCompte', { nom })} data-ui-menu-compte={v || 'tous'} data-cc-bouton={v || 'tous'} onClick={() => setOuvert(true)} {...attrs}>
         {court ? <Personne/> : null}{choisi ? <LogoSite site={choisi.site} taille={16}/> : null}<span translate={choisi || adr ? 'no' : undefined}>{nomVu}</span><Chevron/>
       </button>

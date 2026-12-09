@@ -163,7 +163,7 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   const sansPhotoVide = sansPhoto.filter((e) => !e.querySelector('[data-n-sans-photo]') || [...e.querySelectorAll('img')].some((i) => i.complete && i.naturalWidth === 0 && vis(i))).length;
   const pastillesMain = 0;
   // Les N° : la plaque native (`Plaque`, `.n-plaque`) des rangées de Ventes.
-  const nums = [...document.querySelectorAll('[data-tache="ventes"] .n-plaque')].filter(vis);
+  const nums = [...document.querySelectorAll('[data-tache="ventes"] :is(.n-plaque, .n-v3-n)')].filter(vis);
   // (16 nov., bancs-rouges-a) « Verre dépoli » (15 nov., maquette 9 choisie par Julien, studio-verre.css §10) : la plaque N°
   // est une plaquette BLANCHE en relief, l'encre sombre — partout, la nuit aussi. La règle d'avant (« jamais blanc en
   // sombre ») visait une pastille blanche au texte clair, illisible ; ce qui est jugé maintenant : le N° se LIT, encre
@@ -246,8 +246,17 @@ const ANNUL = async (pg) => {
   await allerOnglet(pg, 'dashboard');
   // (5 déc., Argent lisible) Statistiques natif n'a plus de « Mois ▾ » : les cartes suivent la fenêtre de l'Aperçu (30 j par
   // défaut, `bornesPeriode('j30')`) — elle couvre le jeu (ventes de 2 à 16 jours). Jugé : la vitrine est bien sur cette fenêtre.
-  await pg.waitForSelector('[data-sv-periode]', { timeout: 25000 });
-  const per = await pg.evaluate(() => [...document.querySelectorAll('[data-sv-periode]')].map((e) => e.getAttribute('data-sv-periode')).join(','));
+  // (9 déc., v4 au téléphone, maquette 16) Statistiques = 30 jours · 90 jours · Année (`data-sv-v4-fenetre`) ; la page d'hier, ses
+  // cartes (Annulations comprises), s'ouvre en feuille par « Par compte » — comme Julien. La fenêtre est jugée pareil (30 j).
+  await pg.locator('[data-sv-periode], [data-arg-v4-stats]').filter({ visible: true }).first().waitFor({ timeout: 25000 });
+  const v4 = await pg.locator('[data-arg-v4-stats]:visible').count();
+  if (v4) {
+    const f = await pg.getAttribute('[data-arg-v4-stats]', 'data-sv-v4-fenetre');
+    if (f !== '30') throw new Error(`Statistiques (v4) n'est pas sur la fenêtre de 30 j : ${f}`);
+    await pg.locator('[data-arg-v4-stats] [data-sv-v4-page="comptes"]').first().click({ timeout: 20000 });
+    await pg.waitForSelector('[data-stats-v4-detail] [data-sv-periode]', { timeout: 25000 });
+  }
+  const per = await pg.evaluate(() => [...document.querySelectorAll('[data-sv-periode]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-sv-periode')).join(','));
   if (per !== 'j30') throw new Error(`la vitrine n'est pas sur la fenêtre de 30 j : ${per}`);
   await pg.waitForSelector('[data-stats-carte="sv-annulations"] [data-sv-annul]:not([data-sv-annul="encours"])', { timeout: 25000 }).catch(() => {});
   await pg.waitForTimeout(800);
