@@ -19198,6 +19198,8 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   React.useEffect(() => { const f = (e) => setTitreV3(e && e.detail && e.detail.titre ? e.detail : null); window.addEventListener('vrm:titre-v3', f); return () => window.removeEventListener('vrm:titre-v3', f); }, []);
   const titreV3Ici = titreV3 && (titreV3.tab === tab || groupeBarre(tab, BAR_GROUPE) === titreV3.tab) ? titreV3.titre : '';
   const etat = useEtatActionsVu();
+  // (9 déc., v4) la rangée « Menu » des feuilles « ⋯ »
+  React.useEffect(() => { const f = () => { revenirSurOnglet(); if (setTab) setTab('menu'); }; window.addEventListener('vrm:v4-menu', f); return () => window.removeEventListener('vrm:v4-menu', f); });
   const nAlertesV4 = useNombreAlertes();   // (9 déc., v4) un point sur la bulle Messages d'Aujourd'hui quand il y a quelque chose à régler
   const uid = (AUTH.user && AUTH.user.id) || '';
   const natif = ECRANS_NATIFS.has(tab);
@@ -19270,7 +19272,11 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // reste joignable : le « + » (Nouveau) et Messages sont en tête du Menu (`groupesMenu`, téléphone), le Scanner est sur Aujourd'hui
   // et Achats, la photo du compte dans Paramètres. Les autres écrans gardent leur tête jusqu'à leur maquette validée.
   const ongletV4 = v3 && !reglagesV3 ? (tab === 'journee' ? 'journee' : tab === 'ventes' ? 'ventes' : tab === 'achats' ? 'achats' : argentTab ? 'argent' : '') : '';
-  const rondMenu = <Natif.BoutonIcone libelle={tr('menu.ouvrirCompte')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }}
+  const rondMenu = <Natif.BoutonIcone libelle={tr('menu.ouvrirCompte')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={() => {
+      // (9 déc., v4) le « ⋯ » d'un écran qui a SA feuille (Ventes, Achats, Argent : maquettes 08, 49) l'ouvre ; sinon le Menu. L'écran
+      // annule l'événement quand il l'a pris ; sa feuille porte une rangée « Menu » (`vrm:v4-menu`).
+      let pris = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: ongletV4 } }); window.dispatchEvent(ev); pris = ev.defaultPrevented; } catch (_) {}
+      if (pris) return; revenirSurOnglet(); if (setTab) setTab('menu'); }}
     attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu' }} pastille={etat && etat.ton === 'ambre' ? <span className="n-coin-point" aria-hidden="true"/> : null}/>;
   const rondScanner = <Natif.BoutonIcone libelle={tr('scan.u.bouton')} icone={<Natif.IconeV3 nom="scan" taille={18}/>} onClick={() => ouvrirRetrouver('tete')} attrs={{ 'data-n-tete-scanner': '', 'data-scan-universel': 'tete', 'data-v4-rond': 'scanner' }}/>;
   const actionsV4 = !ongletV4 ? null : (<>
@@ -35917,8 +35923,8 @@ function AppCoeur() {
                         {gesteA('arrivee', 'box', tr('ach.plus.arrivee'), () => ouvrirRetrouver('achats', '', 'arrivee'), { 'data-arv-bouton': 'achats' })}
                         {/* (5 déc., A2) Au téléphone, « Calculette » et « Relier achats et ventes » vivent ICI (à l'ordinateur : sur la ligne du
                             titre, src/designV2/design-v2.css les masque dans ce menu — jamais deux fois). Les mêmes gestes que leurs boutons. */}
-                        {vitrineAchatsCoque ? null : gesteA('calculette', 'euro', tr('achats.calculette'), () => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }, { 'data-achats-calculette': 'menu' })}
-                        {vitrineAchatsCoque ? null : gesteA('relier', 'link', tr('glisser.entree'), () => { try { window.__vrmRelierCible = { at: Date.now(), cible: '', retour: '' }; window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, { 'data-glisser-ouvrir': 'menu' })}
+                        {vitrineAchatsCoque && ordi ? null : gesteA('calculette', 'euro', tr('achats.calculette'), () => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }, { 'data-achats-calculette': 'menu' })}
+                        {vitrineAchatsCoque && ordi ? null : gesteA('relier', 'link', tr('glisser.entree'), () => { try { window.__vrmRelierCible = { at: Date.now(), cible: '', retour: '' }; window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, { 'data-glisser-ouvrir': 'menu' })}
                         {/* (8 déc., Achats v3) « Points relais » (délais, % retirés) : la barre à part n'est plus posée sur Achats, elle s'ouvre d'ici. */}
                         {vitrineAchatsCoque ? gesteA('points', 'pin', tr('pr.titre'), () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }, { 'data-av3-points-ouvrir': '' }) : null}
                       </Natif.Groupe>
@@ -35926,6 +35932,13 @@ function AppCoeur() {
                       {vitrineAchatsCoque && !ordi ? <Natif.Groupe>
                         {[['hors', 'box', tr('achats.achatsHorsPlateforme')], ['sources', 'chart', tr('av3.sources')], ['plus', 'users', tr('av3.pourAcheter')], ['recus', 'mail', tr('emails.recusAchatE')]].map(([cle, ic, titre]) =>
                           gesteA('sec-' + cle, ic, titre, () => { try { window.dispatchEvent(new CustomEvent('vrm:achats-section', { detail: cle })); } catch (_) {} }, { 'data-av3-section': cle }))}
+                      </Natif.Groupe> : null}
+                      {/* (9 déc., v4) ce qui était sur la rangée des outils d'Achats (Chercher, Récents ⌄, Liste) et le Menu (le « ⋯ » du haut ouvre cette feuille) */}
+                      {vitrineAchatsCoque && !ordi ? <Natif.Groupe>
+                        {gesteA('chercher', 'search', tr('v4.chercher'), () => { try { window.dispatchEvent(new Event('vrm:av4-chercher')); } catch (_) {} }, { 'data-av4-chercher': '' })}
+                        {gesteA('trier', 'filter', tr('av.trierPar'), () => { try { window.dispatchEvent(new Event('vrm:av4-trier')); } catch (_) {} }, { 'data-av4-trier': '' })}
+                        {gesteA('liste', 'grid', tr('v3.ach.liste'), () => { try { const x = window.__vrmAv4; if (x && x.liste) x.liste(); } catch (_) {} }, { 'data-av-vue-choix': 'liste' })}
+                        {gesteA('menu', 'more', tr('v4.menu'), () => { try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }, { 'data-av4-menu': '' })}
                       </Natif.Groupe> : null}
                       {site==='vinted' && nCptA > 1 ? <div data-ach-compte=""><SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte}/></div> : null}
                       <div className="v2-aide" data-ach-aide=""><PhraseEcran cle={t}/></div>

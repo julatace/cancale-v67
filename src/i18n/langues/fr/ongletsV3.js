@@ -73,5 +73,16 @@ export default {
   "v4.r.achats": "Achats",
   "v4.r.frais": "Frais",
   "v4.r.benefice": "Bénéfice",
-  "v4.nouveau": "Nouveau"
+  "v4.nouveau": "Nouveau",
+  "v4.argent": "Argent",
+  "av3.qrCourt": "QR",
+  "v4.ar.factures": "Factures",
+  "v4.ar.stats": "Statistiques",
+  "v4.ar.mois": "Mois",
+  "v4.ar.annee": "Année",
+  "v4.ar.declarer": "Déclarer",
+  "v4.recuAnnee": "Reçu en {annee}",
+  "v4.vn.avantDemain": "Avant demain · {n}",
+  "v4.vn.semaine": "Cette semaine · {n}",
+  "v4.vn.ensuite": "Plus tard · {n}"
 };

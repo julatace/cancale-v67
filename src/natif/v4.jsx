@@ -72,8 +72,10 @@ export function BoutonBlanc({ icone = null, onClick = null, attrs = null, childr
   const actif = typeof onClick === 'function';
   return (
     <button type="button" className={cx('n-v4-plein', !actif && 'is-eteint')} onClick={actif ? onClick : undefined} disabled={!actif} aria-disabled={actif ? undefined : 'true'} {...(attrs || {})}>
-      {icone ? <span className="n-v4-plein-ic" aria-hidden="true">{icone}</span> : null}
-      <span className="n-v4-plein-txt">{children}</span>
+      <span className="n-v4-plein-centre" data-v4-centre="">
+        {icone ? <span className="n-v4-plein-ic" aria-hidden="true">{icone}</span> : null}
+        <span className="n-v4-plein-txt">{children}</span>
+      </span>
     </button>
   );
 }

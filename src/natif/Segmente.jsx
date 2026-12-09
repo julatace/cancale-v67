@@ -82,7 +82,10 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
         >
           <span className="n-segmente-libelle" title={typeof o.libelle === 'string' ? o.libelle : undefined}>{o.libelle}</span>
           {/* (26 nov.) Un espace avant le compte : le nom lu est « À envoyer 3 », jamais « À envoyer3 » (test controles-finitions-interface). */}
-          {o.n ? <>{' '}<span className="n-segmente-n">{typeof o.n === 'number' ? nombre(o.n) : o.n}</span></> : null}
+          {/* (9 déc., v4 « tailles fixes ») `place` : la case du nombre est TOUJOURS là (3 chiffres réservés), vide tant qu'il n'est pas su ou nul —
+              la pilule a la même largeur du premier rendu à la fin (banc onglets-v3 V1). */}
+          {o.n ? <>{' '}<span className={o.place ? 'n-segmente-n n-segmente-n-place' : 'n-segmente-n'}>{typeof o.n === 'number' ? nombre(o.n) : o.n}</span></>
+            : o.place ? <>{' '}<span className="n-segmente-n n-segmente-n-place" aria-hidden="true"/></> : null}
         </button>
       ))}
     </div>
