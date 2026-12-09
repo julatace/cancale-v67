@@ -1927,6 +1927,7 @@ import RetraitsFiche from './RetraitsFiche.jsx';   // (21 nov., ext. 5.426) une 
 import { BoutonTraduire } from './TraduireLocal.jsx';   // (22 nov., intégration finale)
 import { publierPlanchersEbay as publierPlanchersEbayDe } from './ebay/publierPlanchers.js';   // (28 nov., lot ebay-automatismes)
 import { pairesAuGarage } from './pairesGarage.js';   // (1er déc., audit fiabilité des données) « pas su » n'est jamais 0
+import './retrait/titre.js';   // (9 déc., retirer-partout-auto) le lien de la notification « à retirer » capté tôt
 // ⟦→ ecrans/Reglages.jsx #16⟧
 
 // Version visible, pour vérifier d'un coup d'œil si l'app a bien chargé la
