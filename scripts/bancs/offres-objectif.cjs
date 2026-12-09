@@ -152,9 +152,16 @@ const contexte = async (b, vp, sombre) => {
   await pg.route('**/api/**', (r) => (/\/api\/ebay/.test(r.request().url()) ? r.fallback() : r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' })));
   return { ctx, pg, errs, ebayEcrits };
 };
+// (9 déc., maquette v4 16) Au téléphone, Statistiques est la page de la maquette ; tout l'écran d'avant (la carte « Les offres »
+// comprise, rien de retiré) s'ouvre dans sa feuille depuis une de ses rangées (« Par compte ») : on l'ouvre, puis on juge la même règle.
+const V4_STATS = '[data-arg-v4-stats] [data-sv-v4-page="comptes"]';
 const aller = async (pg, url, attend) => {
   await pg.goto(`http://localhost:${PORT}/?${url}`, { waitUntil: 'domcontentloaded' });
-  await pg.locator(attend).first().waitFor({ timeout: 30000 });
+  await pg.locator(/tab=dashboard/.test(url) ? `${attend}, ${V4_STATS}` : attend).first().waitFor({ timeout: 30000 });
+  if (/tab=dashboard/.test(url) && !(await pg.locator(attend).first().isVisible().catch(() => false)) && await pg.locator(V4_STATS).count()) {
+    await pg.waitForTimeout(800); await pg.locator(V4_STATS).first().click();
+    await pg.locator(attend).first().waitFor({ timeout: 30000 });
+  }
   await pg.waitForTimeout(2000);
 };
 const barre = (pg, page) => pg.evaluate((page) => {

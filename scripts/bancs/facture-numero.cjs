@@ -23,8 +23,17 @@ async function main() {
         await B.demarrer(pg, ICI, 'argent');
         // Le segment « Factures » d'Argent (comme un toucher).
         // (8 déc., Argent v3) au téléphone, les pages d'Argent sont la liste sous le panneau (`data-arg-page-v3`), plus un segment.
-        const seg = await pg.waitForSelector('button[role="radio"]:has-text("Factures"):visible, [data-arg-page-v3="factures"]:visible', { timeout: 20000 }).catch(() => null);
+        // (9 déc., v4) La pilule « Factures » de la v3 (dès 760 px) ; au téléphone, la rangée « Factures » de la feuille « ⋯ » d'Argent.
+        const SEG = 'button[role="radio"]:has-text("Factures"):visible, [data-arg-page-v3="factures"]:visible, [data-arg-pilule="page"][data-section="factures"]:visible';
+        let seg = await pg.waitForSelector(`${SEG}, [data-v4-rond="menu"]:visible`, { timeout: 20000 }).catch(() => null);
+        if (seg && await seg.evaluate((e) => e.matches('[data-v4-rond="menu"]'))) {
+          await seg.click().catch(() => {});
+          seg = await pg.waitForSelector('[data-arg-v4-feuille] [data-arg-page-v3="factures"]:visible', { timeout: 10000 }).catch(() => null);
+        }
         if (seg) { await seg.click().catch(() => {}); await pg.waitForTimeout(2500); }
+        // (9 déc., maquette v4 15) Au téléphone, la facturation électronique s'ouvre de SA rangée de Factures (feuille) ; la même carte.
+        const rangeeFe = await pg.$('[data-fac-v4-autre="electronique"]:visible');
+        if (rangeeFe) { await rangeeFe.click().catch(() => {}); await pg.waitForTimeout(1500); }
         // « Facturation électronique » : le choix du mois fait 44 px au doigt (il en faisait 40).
         const fe = await pg.waitForSelector('button:has-text("Facturation électronique"):visible', { timeout: 20000 }).catch(() => null);
         if (fe) {
@@ -36,7 +45,8 @@ async function main() {
           await pg.waitForTimeout(900);
           if (await pg.$('[data-fe-mois]')) { await pg.evaluate(() => history.back()); await pg.waitForTimeout(900); }
         } else dit(vue, 'Argent → Factures : « Facturation électronique » est là', false);
-        const bouton = await pg.waitForSelector('button:has-text("Créer une facture"):visible', { timeout: 20000 }).catch(() => null);
+        // (9 déc., maquette v4 15) au téléphone, « Créer une facture » est le rond « + » de la tête de Factures (le même formulaire).
+        const bouton = await pg.waitForSelector('button:has-text("Créer une facture"):visible, button[data-fac-v4-nouvelle]:visible', { timeout: 20000 }).catch(() => null);
         dit(vue, 'Argent → Factures : « Créer une facture » est là', !!bouton);
         if (!bouton) continue;
         await bouton.click();

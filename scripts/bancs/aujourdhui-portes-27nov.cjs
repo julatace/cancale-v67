@@ -94,7 +94,10 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       let q = r.prix, porteOk = !!(r.prix && r.prix.porte), hDoigt = r.prix ? r.prix.hPorte : 0;
       if (tel) {
         await fermerAlertes(pg);
-        await pg.locator(`[data-v2-bloc="chiffres"] .n-segmente-choix >> nth=${1}`).click().catch(() => {});
+        // (9 déc., v4) Au téléphone, Aujourd'hui n'a plus le bloc des Chiffres : la porte est la ligne « Bénéfice » d'Argent · Mois
+        // (« — · N prix manquants », la même règle, les mêmes data-*). Sans le bloc, on va sur Argent ; on juge la même porte.
+        if (await pg.locator('[data-v2-bloc="chiffres"]').count()) await pg.locator(`[data-v2-bloc="chiffres"] .n-segmente-choix >> nth=${1}`).click().catch(() => {});
+        else { await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=compta', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('[data-v2-argent-mois]', { timeout: 30000 }).catch(() => {}); }
         await pg.waitForFunction(() => !!document.querySelector('[data-v2-prix-manquants]'), null, { timeout: 15000 }).catch(() => {});
         q = await pg.evaluate(() => { const t = document.querySelector('[data-v2-prix-manquants]'); if (!t) return null; const b = t.getBoundingClientRect();
           return { n: t.getAttribute('data-v2-prix-manquants'), texte: t.innerText.replace(/\s+/g, ' '), bouton: t.tagName === 'BUTTON' && t.getAttribute('data-v2-porte') === 'prix', h: Math.round(b.height), w: Math.round(b.width) }; });
@@ -122,6 +125,7 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       if (th === 'clair') {
         // (8 déc.) Avant et après se lisent sous la MÊME forme (avant, « après » portait un champ de plus : le contrôle ne pouvait pas échouer).
         const lireEtat = () => pg.evaluate(() => location.search + '|' + (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran') + '|' + !!document.querySelector('[data-cout-serie], [data-saisie-serie], [data-prix-achat-serie], .vrm-cout-serie'));
+        if (W < 760 && !(await pg.locator('[data-v2-bloc="chiffres"]').count())) { await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=compta', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('[data-v2-prix-manquants]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(800); }
         const avant = await lireEtat();
         const p = pg.locator(W < 760 ? '[data-v2-prix-manquants][data-v2-porte="prix"]' : '[data-pil-prix-manquants] [data-heros-porte]').first();
         if (await p.count()) { await p.click().catch(() => {}); await pg.waitForTimeout(2500); }

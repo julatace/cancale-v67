@@ -446,6 +446,15 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
       { cle: 'frais', libelle: tr('v4.r.frais'), valeur: R ? eur(R.frais, '−', R.fraisInconnus > 0) : null },
       { cle: 'benefice', libelle: tr('v4.r.benefice'), valeur: B && !B.pasSu ? B.v : null, bon: bV != null && bV > 0, onClick: B && B.onClick ? B.onClick : null },
     ];
+    // (9 déc., §5 « le chiffre faux est la porte pour le corriger ») Des prix d'achat manquent : la ligne Bénéfice le dit
+    // (« — · N prix manquants », ou « au moins X € · N prix manquants » si une partie est connue) et c'est la porte de la saisie en série.
+    const nPrixV4 = geste && Number(geste.n) > 0 ? Number(geste.n) : 0;
+    if (nPrixV4 && B) {
+      const manque = tr('jour.prixManquantsN', { n: nPrixV4 });
+      lignes[3] = { ...lignes[3], valeur: <span className="n-v4a-porte-prix">{B.pasSu || bV == null ? '—' : (B.auMoins ? tr('journee.moins') + ' ' : '') + B.v}<i>{' · ' + manque}</i></span>,
+        bon: false, onClick: geste.onClick || lignes[3].onClick,
+        attrs: { 'data-v2-prix-manquants': String(nPrixV4), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(geste.sur || ''), 'aria-label': tr('v4.r.benefice') + ' : ' + manque } };
+    }
     const moisCourt = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'short' }); } catch (_) { return ''; } };
     const pages = [['factures', allerFactures, 'doc', tr('v4.ar.factures')], ['stats', allerStats, 'chart', tr('v4.ar.stats')]].filter(([, f]) => f);
     return (
