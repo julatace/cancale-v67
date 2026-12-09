@@ -96,5 +96,6 @@
   .erv-retenue .n-champ-saisie { width: 100%; }
   .erv-note { font: var(--n-t-legende); color: var(--n-encre-2); overflow-wrap: anywhere; }
   p.erv-note { margin: 4px 16px 16px; }
-  @media (max-width: 520px) { .erv-cote { grid-template-columns: 1fr; } .erv-photos-liste { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .erv-oui-non { flex-wrap: nowrap; }
+  @media (max-width: 520px) { .erv-cote { gap: 8px; padding: 10px 12px 14px; } .erv-photos-liste { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); } .erv-photos-vide { padding: 12px 4px; } }
 }

@@ -146,7 +146,7 @@ export function ControleRetourEbay({ retour, appel, confirm, deps = {}, onAssist
       <Groupe titre={tr('erv.recu')} attrs={{ 'data-erv-cases': '' }}>
         {CASES_CONTROLE.map((k) => (
           <Rangee key={k} titre={tr('erv.case.' + k, { n: fiche && fiche.num ? fiche.num : '—' })} attrs={{ 'data-erv-case': k, 'data-erv-valeur': cases[k] || '' }}
-            pied={<span className="erv-oui-non">
+            fin={<span className="erv-oui-non">
               <Bouton variante="teinte" taille="compact" attrs={{ 'aria-pressed': cases[k] === 'oui' ? 'true' : 'false', 'data-erv-oui': k }} onClick={() => poser(k, 'oui')}>{tr('erv.oui')}</Bouton>
               <Bouton variante="teinte" taille="compact" attrs={{ 'aria-pressed': cases[k] === 'non' ? 'true' : 'false', 'data-erv-non': k }} onClick={() => poser(k, 'non')}>{tr('erv.non')}</Bouton>
             </span>}/>
