@@ -2641,7 +2641,7 @@ function EbayAnnonceCard({ it, first, onSaved, numero = '', eligible, paires = [
         </div>
       )}
           {/* (9 déc., ebay-photos-sante) La santé de l'annonce : chaque fait lu chez eBay, chaque point faible ouvre SON geste. */}
-          {!supprimee && <SanteAnnonceEbay it={it} ventes={ventesCat} appel={appelEbay} corpsCompte={corpsCompteEbay(it._compte)} confirm={askConfirm} nomCompte={nomCompteConfirm} Bouton={Bouton} desactive={!vE.ok}
+          {!supprimee && <SanteAnnonceEbay it={it} lien={url || ''} ventes={ventesCat} appel={appelEbay} corpsCompte={corpsCompteEbay(it._compte)} confirm={askConfirm} nomCompte={nomCompteConfirm} Bouton={Bouton} desactive={!vE.ok}
             onGeste={(g) => { if (g === 'photos') { setEdit(false); setPhotosOuvert(true); } else { setEdit(true); setMsg(''); setPrice(null); setQty(String(it.qty ?? '')); setTitreEdite(it.title || ''); setDescEditee(descSimple); } }}/>}
           {!edit ? (
             <div className="vrm-eb-fiche-gestes">

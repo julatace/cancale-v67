@@ -34,7 +34,7 @@ function lireTrafic(appel, compte, corpsCompte) {
 
 const eur = (n) => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' €';
 
-export function SanteAnnonceEbay({ it, ventes = null, appel, corpsCompte = {}, confirm, nomCompte = '', Bouton, onGeste, desactive = false }) {
+export function SanteAnnonceEbay({ it, lien = '', ventes = null, appel, corpsCompte = {}, confirm, nomCompte = '', Bouton, onGeste, desactive = false }) {
   const [diag, setDiag] = React.useState(undefined);
   const [trafic, setTrafic] = React.useState(undefined);
   const [aspectsOuverts, setAspectsOuverts] = React.useState(false);
@@ -111,7 +111,7 @@ export function SanteAnnonceEbay({ it, ventes = null, appel, corpsCompte = {}, c
         <div className="vrm-eb-sante-aspects" data-ebay-sante-aspects={p.manque.length}>
           {p.manque.slice(0, 8).map((n) => {
             const vs = (p.suggestions && p.suggestions[n]) || [];
-            if (!vs.length) return <Bouton key={n} variante="discret" taille="petit" href={(it.url || `https://www.ebay.fr/itm/${itemId}`)} target="_blank" rel="noreferrer" data-ebay-sante-asp-ebay={n}>{tr('ebaySante.asp.surEbay', { nom: n })}</Bouton>;
+            if (!vs.length) return lien ? <Bouton key={n} variante="discret" taille="petit" href={lien} target="_blank" rel="noreferrer" data-ebay-sante-asp-ebay={n}>{tr('ebaySante.asp.surEbay', { nom: n })}</Bouton> : null;
             return vs.slice(0, 3).map((v) => <Bouton key={n + v} variante="secondaire" taille="petit" data-ebay-sante-asp={n + ':' + v} disabled={occupe || desactive} occupe={occupe} onClick={() => ajouter(n, v)}>{tr('ebaySante.asp.ajouter', { nom: n, valeur: v })}</Bouton>);
           })}
         </div>
