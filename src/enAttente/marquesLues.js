@@ -27,8 +27,9 @@ export async function lireMarquesLues() {
 // ── LES MARQUES LUES SUR LEBONCOIN ET VESTIAIRE (30 nov., lot marque-lue, extension 5.469.0) ──────────────────────────
 // `photo_marque_lbc` / `photo_marque_vc` · `data.payload.marques = { [idAnnonce]: '217' }` — un N° LU avec sa somme juste.
 // Rend { leboncoin: { [adId]: N° } | null, vestiaire: { [productId]: N° } | null } (null = lecture ratée : « pas su »).
+// (9 déc., filigrane-v2, extension 5.584 `marquev2`) `photo_marque_ebay` · { [itemId]: 'k…' } ⇒ `ebay`.
 export function marquesSitesDe(rows) {
-  if (!Array.isArray(rows)) return { leboncoin: null, vestiaire: null };
+  if (!Array.isArray(rows)) return { leboncoin: null, vestiaire: null, ebay: null };
   const de = (ligne, re) => {
     const r = rows.find((x) => x && x.id === ligne);
     const m = r && r.m && typeof r.m === 'object' ? r.m : {};
@@ -36,5 +37,5 @@ export function marquesSitesDe(rows) {
     for (const [id, code] of Object.entries(m)) if (re.test(id) && codeLu(code)) out[id] = codeLu(code);
     return out;
   };
-  return { leboncoin: de('photo_marque_lbc', /^\d{5,15}$/), vestiaire: de('photo_marque_vc', /^[\w-]{1,40}$/) };
+  return { leboncoin: de('photo_marque_lbc', /^\d{5,15}$/), vestiaire: de('photo_marque_vc', /^[\w-]{1,40}$/), ebay: de('photo_marque_ebay', /^\d{6,15}$/) };
 }

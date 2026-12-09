@@ -64,6 +64,8 @@ function lireEtat(load) {
   // (29 nov., en-attente-2) Vestiaire : le lien du produit collé (`vrm_vc_liens`, la carte de src/lienVestiaire.js).
   for (const e of Object.values(load('vrm_vc_liens', {}) || {})) if (e && e.numero) portes.add(cle(e.numero));
   for (const f of Object.values(neuves)) if (f && f.lienVc && f.lienVc.at && !reconnues[cle(f.numero)]) reconnues[cle(f.numero)] = { par: f.lienVc.par === 'marque' ? 'marque' : 'lien', at: f.lienVc.at, ou: 'vestiaire' };
+  // (9 déc., filigrane-v2) eBay : l'annonce reconnue par SA marque (lue par l'extension 5.584) porte le N° de la fiche.
+  for (const f of Object.values(neuves)) if (f && f.ebayMarque && f.ebayMarque.itemId && f.ebayMarque.at && !f.retireeAt) { portes.add(cle(f.numero)); if (!reconnues[cle(f.numero)]) reconnues[cle(f.numero)] = { par: 'marque', at: f.ebayMarque.at, ou: 'ebay' }; }
   return { neuves, portes, portesVinted, reconnues, cle };
 }
 
@@ -88,7 +90,7 @@ export function relierVcFiche(M, f, productId, cle, par = 'lien') {
 // `liaisonsParMarque`). Rend le nombre de liaisons posées.
 export async function relierParMarques(M, { lu = null } = {}) {
   const etat = lireEtat(M.load);
-  const fiches = fichesOuvertes(etat.neuves).filter((f) => f.marquees && (!(f.lienLbc && f.lienLbc.adId) || !(f.lienVc && f.lienVc.productId)));
+  const fiches = fichesOuvertes(etat.neuves).filter((f) => f.marquees && (!(f.lienLbc && f.lienLbc.adId) || !(f.lienVc && f.lienVc.productId) || !(f.ebayMarque && f.ebayMarque.itemId)));
   if (!fiches.length) return 0;
   let sites = lu;
   if (!sites) { try { sites = await (await import('./sites.js')).lireSitesArticle(M); } catch (_) { sites = null; } }
@@ -96,10 +98,18 @@ export async function relierParMarques(M, { lu = null } = {}) {
   const vc = M.vcCarte ? M.vcCarte('vrm_vc_liens') : (M.load('vrm_vc_liens', {}) || {});
   const liaisons = liaisonsParMarque({ fiches, marquesSites: sites.marques, cle: etat.cle,
     relies: { leboncoin: M.load('vrm_lbc_liens', {}) || {}, vestiaire: vc || {} },
-    presentes: { leboncoin: sites.leboncoin ? sites.leboncoin.ids : null, vestiaire: sites.vestiaire ? sites.vestiaire.ids : null } });
+    presentes: { leboncoin: sites.leboncoin ? sites.leboncoin.ids : null, vestiaire: sites.vestiaire ? sites.vestiaire.ids : null, ebay: sites.ebayIds instanceof Set ? sites.ebayIds : null } });
   let n = 0;
   for (const x of liaisons) {
     const f = (M.load(CLE_FICHES, {}) || {})[x.fiche.id] || x.fiche;
+    // (9 déc., filigrane-v2) eBay : l'annonce reconnue par SA marque est notée sur la fiche (aucune carte de lien eBay ;
+    // une annonce déjà reliée à une AUTRE fiche par sa marque n'est jamais reprise).
+    if (x.site === 'ebay') {
+      const prise = Object.values(M.load(CLE_FICHES, {}) || {}).some((g) => g && g.id !== f.id && g.ebayMarque && String(g.ebayMarque.itemId) === String(x.id));
+      if (prise || (f.ebayMarque && f.ebayMarque.itemId)) continue;
+      M.modifierArticleEnAttente(f.id, { ebayMarque: { itemId: String(x.id), at: new Date().toISOString(), par: 'marque' }, posteAt: f.posteAt || new Date().toISOString() });
+      n++; continue;
+    }
     const r = x.site === 'leboncoin' ? relierLbcFiche(M, f, x.id, etat.cle, 'marque') : relierVcFiche(M, f, x.id, etat.cle, 'marque');
     if (r.ok) n++;
   }
@@ -743,7 +753,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const lu = sites || {};
   const relies = { leboncoin: new Set(Object.keys(M.load('vrm_lbc_liens', {}) || {})), vestiaire: new Set(Object.keys((M.vcCarte ? M.vcCarte('vrm_vc_liens') : M.load('vrm_vc_liens', {})) || {})) };
   const props = sites ? propositionsAutresSites({ fiche: f, empreintesSites: lu.empreintes || {}, relies }) : [];
-  const etats = etatsSitesFiche(f, { cle: etat.cle, vus: { vinted: etat.portesVinted.has(k), leboncoin: lu.leboncoin ? lu.leboncoin.ids : null, vestiaire: lu.vestiaire ? lu.vestiaire.ids : null, ebay: lu.ebay || null },
+  const etats = etatsSitesFiche(f, { cle: etat.cle, vus: { vinted: etat.portesVinted.has(k), leboncoin: lu.leboncoin ? lu.leboncoin.ids : null, vestiaire: lu.vestiaire ? lu.vestiaire.ids : null, ebay: lu.ebay || null, ebayIds: lu.ebayIds || null },
     aConfirmer: { vinted: aConfirmerVinted, leboncoin: props.some((x) => x.site === 'leboncoin'), vestiaire: props.some((x) => x.site === 'vestiaire') } });
   const prixEnr = () => { const n = Number(String(prix).replace(',', '.').trim()); const v = Number.isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 100) / 100 : undefined; if (v !== f.prix) modifier({ prix: v }); };
   const envoyerEbay = async () => {

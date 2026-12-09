@@ -21909,9 +21909,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // 4 tirets, carte illustrée, segmenté coupé, « TES MEILLEURES SOURCES — ») Aucun compte relié (PROUVÉ), aucun achat lu,
   // aucun achat hors plateforme : UN `Vide` (« Relier un compte ») et la rangée « Achats hors plateforme · Ajouter » dessous.
   const achatsVidePur = noAcc && !baseKO && !buysBase.length && !(offBuys || []).length;
-  // (9 déc.) À l'ordinateur il n'y a pas de vitrine à attendre (la liste est posée avec les achats lus) : les blocs d'après viennent
-  // avec elle — ils arrivaient 12 s plus tard (colis à retirer lus) et poussaient la page (onglets-v3 V1, CLS 0,28 à 1512).
-  const apresListePretIci = baseKO || achatsVidePur || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && (!vitrineAchats || ordiAchats || modeRetraits || vitrineMontee || (vitrineArrivee && retraitsVitrineLus)));   // (8 déc.) la vitrine v3 posée (`vitrineMontee`) ; sinon cases-fixes : `vitrineArrivee`
+  // (9 déc.) À l'ordinateur comme au téléphone, les blocs d'après la liste attendent la vitrine POSÉE (sa liste à sa hauteur finale,
+  // colis à retirer lus — src/natif/ecrans/AchatsVitrine.jsx) : la liste qui rétrécissait les faisait remonter (onglets-v3 V1, 0,28 à 1512).
+  const apresListePretIci = baseKO || achatsVidePur || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && (!vitrineAchats || modeRetraits || vitrineMontee || (vitrineArrivee && retraitsVitrineLus)));   // (8 déc.) la vitrine v3 posée (`vitrineMontee`) ; sinon cases-fixes : `vitrineArrivee`
   // (9 déc.) Une RELECTURE des achats (buys repassé « en cours ») n'est pas un « pas su » : ce qui était posé sous la liste reste,
   // le temps de CET écran monté (avant : les blocs d'après la liste tombaient à 0 vers 11 s à l'ordinateur, layout-shift 0,54,
   // banc onglets-v3 achats 1512). Un nouvel écran repart de « pas prêt ».
