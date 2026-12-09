@@ -15,7 +15,7 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
-import { DuoCases, BoutonBlanc, Lab } from '../natif/v4.jsx';
+import { DuoCases, BoutonBlanc, Lab, VignetteV4 } from '../natif/v4.jsx';
 import { Pilule, RangeePilules, ListeGroupee, LigneListe, IconeV3 } from '../natif/v3.jsx';
 import { cx } from '../natif/outils.js';
 import { lettresMeubles, libelleCase, dimsMeuble, estPortant, placesLibres, casesLibres, caseLibreSuivante } from './casesV4.js';
@@ -97,7 +97,7 @@ function CartePaire({ s, a, sous, plaque = '', onClick = null, attrs = null }) {
   const titre = (f && f.title) || (a && a.titre) || '—';
   const photo = (f && f.photo) || (a && a.photo) || '';
   return (
-    <LigneListe image={photo ? <img src={photo} alt="" loading="lazy" decoding="async"/> : <span className="v4st-vig" aria-hidden="true"><Silhouette cle={a && a.cle}/></span>}
+    <LigneListe image={<VignetteV4 src={photo} alt=""/>}
       titre={titre} sous={sous}
       fin={plaque ? <span className="v4st-plaque" data-v4st-plaque={plaque}>{plaque}</span> : null} onClick={onClick} attrs={attrs}/>
   );

@@ -10,7 +10,8 @@
 :root:not([data-theme="dark"]) { --v4st-t0: #7DAE78; --v4st-t1: #B0A862; --v4st-t2: #5EA08F; --v4st-t3: #AE886C; --v4st-t4: #9A9AA2; --v4st-t5: #929D7D; }
 
 @layer vrm-v3 {
-  :root:root body .v4st { display: block !important; padding: 0 22px 28px !important; margin: 0 !important; }
+  /* l'hôte du Stock (.vrm-ms-stock.sr-hote) pose déjà 4 px en haut et 16 px de côté : 22 px de côté et 28 sous le titre au total (maquette) */
+  :root:root body .v4st { display: block !important; padding: 12px 6px 28px !important; margin: 0 !important; }
   :root:root body .v4st .n-v4-duo { margin-bottom: 24px !important; }
   :root:root body .v4st .n-v4-lab { margin: 0 0 10px !important; }
   :root:root body .v4st-sec { margin-top: 28px !important; }
@@ -51,6 +52,11 @@
   :root:root body .v4st-meuble.is-grand .v4st-planche { gap: 8px !important; }
   :root:root body .v4st-meuble.is-grand .v4st-planche b { font-size: 12.5px !important; padding: 4px 6px !important; }
   :root:root body .v4st-meuble.is-grand .v4st-vise-txt { font-size: 24px !important; }
+  /* 44 px au doigt sans rien déplacer : la zone touchée d'une case déborde sur les espaces et sur SON N° de la planche (dessin intact). */
+  :root:root body .v4st-meuble.is-grand button.v4st-case { position: relative !important; }
+  :root:root body .v4st-meuble.is-grand button.v4st-case::after { content: "" !important; position: absolute !important; top: -4px !important; bottom: -24px !important; left: -4px !important; right: -4px !important; }
+  :root:root body .v4st-portant.is-grand button.v4st-crochet { position: relative !important; }
+  :root:root body .v4st-portant.is-grand button.v4st-crochet::after { content: "" !important; position: absolute !important; top: 0 !important; bottom: 0 !important; left: -3px !important; right: -3px !important; }
 
   /* les teintes (une par article, stable pour SON N°) */
   :root:root body :is(.v4st-sil, .v4st-pendue) path[data-t="0"] { fill: var(--v4st-t0) !important; }
@@ -110,5 +116,5 @@
   :root:root body .v4st-config-gap { height: 28px !important; }
 
   /* La tête de Ranger : « 1 sur 12 » au centre, en gris 13 (src/App.jsx pose `data-v4st-centre`). */
-  :root:root body .n-v3-tete[data-v4st-centre] .n-v3-titre { position: absolute !important; left: 0 !important; right: 0 !important; text-align: center !important; pointer-events: none !important; font: 400 15px/49px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; }
+  :root:root body .n-v3-tete[data-v4st-centre] .n-v3-titre { position: absolute !important; left: 0 !important; right: 0 !important; text-align: center !important; pointer-events: none !important; font: 400 13px/49px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; }
 }
