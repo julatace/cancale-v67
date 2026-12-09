@@ -143,6 +143,11 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
   return (
     <div className="eauto" data-eauto="pret" data-eauto-compte={compte}>
       {message ? <p className="eauto-message" role="status" data-eauto-message="">{message}</p> : null}
+      {/* (9 déc., lot ebay-dormantes-groupe) Les deux outils de SON toucher : recréer ce qui dort, modifier plusieurs annonces. */}
+      <Groupe titre={tr('eauto.outils.titre')} attrs={{ 'data-eauto-groupe': 'outils' }}>
+        <Rangee titre={tr('eauto.dorm.titre')} sousTitre={tr('eauto.dorm.desc')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes', { detail: { vue: 'dormantes' } })); } catch (_) {} }} attrs={{ 'data-eauto-outil': 'dormantes' }}/>
+        <Rangee titre={tr('eauto.grp.titre')} sousTitre={tr('eauto.grp.desc')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes', { detail: { vue: 'groupe' } })); } catch (_) {} }} attrs={{ 'data-eauto-outil': 'groupe' }}/>
+      </Groupe>
       {/* Le plancher : la règle qui ne se franchit jamais, et sa fraîcheur. */}
       <Groupe titre={tr('eauto.plancher.titre')} pied={tr('eauto.plancher.pied')} attrs={{ 'data-eauto-groupe': 'plancher' }}>
         <Rangee titre={tr(plOk ? 'eauto.plancher.ok' : 'eauto.plancher.' + (pl.etat === 'absent' ? 'absent' : pl.etat === 'perime' ? 'perime' : 'passu'), { n: nombre(pl.n || 0) })}
