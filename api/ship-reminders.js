@@ -22,13 +22,12 @@
 
 import './_lib/sans-bruit.js';
 import crypto from 'node:crypto';
-import { sendPushToAll, pushCategorieActive, prefsDuVendeur, vidangerResume, instantNotif, instantCalme } from './_lib/push.js';
+import { sendPushToAll, pushCategorieActive, prefsDuVendeur, vidangerResume, instantNotif, instantCalme, langueDuVendeur } from './_lib/push.js';
 import { CLE_RAPPELS, MEMO_RAPPELS, lireRappels, rappelsDus, partagerRetardServeur, memoApres, texteRappel, texteRappels, lienRappel, TAG_RAPPEL } from './_lib/rappels-perso.js';
 import { LIGNE_PROGRAMME as LIGNE_REPUB_PROG, MEMO_PROGRAMME as MEMO_REPUB_PROG, programmesManques, memoApres as memoRepubApres, texteManque as texteRepubManque, cleManque as cleRepubManque, URL_REPUBLIER, FENETRE_DEPART_MS as FENETRE_REPUB_MS, MARGE_APPAREIL_MS as MARGE_REPUB_MS, MAX_AGE_MS as AGE_REPUB_MS } from './_lib/repub-programme-notif.js';
 import { CLE_REMISES, MEMO_REMISES, lireRemises, remisesDues, memoRemisesApres, texteRappelRemise, texteRappelsRemise, TAG_REMISE, instantRemise } from './_lib/remises-main-propre.js';
 import { resumeReveil, ID_REVEIL } from './_lib/reveil-calme.js';
-import { reglageCalme, reglageSoir, soirALHeure, reglageJours, dansHeuresCalmes } from './_lib/notif-textes.js';
-const HEURE_SOIR_DEFAUT = 19;
+import { reglageCalme, reglageSoir, soirALHeure, reglageJours, dansHeuresCalmes, HEURE_SOIR_DEFAUT, resumeSoirActif } from './_lib/notif-textes.js';
 import { lireJournal, lireLu } from './_lib/journal-notifs.js';
 import { DESTINATIONS, lienNotif } from './_lib/lien-notif.js';
 import { passageFacturesAuto } from './_lib/factures-auto.js';
@@ -1601,13 +1600,14 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
   if (deja === undefined) return { soir: 'mémo illisible — rien envoyé' };
   if (deja && deja.date === today) return { soir: 'déjà envoyé' };
   const prefsSoir = await prefsDuVendeur();
-  if (horaire && !prefsSoir) return { soir: 'préférences pas lues — rien envoyé' };
-  // (16 nov., lot alerte-soir-colis — mission : « heure réglable, défaut 19 h, heure de Paris ») Sans heure
-  // choisie, le passage horaire sert le défaut à 19 h (l'été, le cron de Vercel tombe à 20 h) ; le cron
-  // reste le filet (le mémo du jour fait qu'un seul part).
-  if (horaire && reglageSoir(prefsSoir).heure == null && !soirALHeure({ soirHeure: HEURE_SOIR_DEFAUT }, maintenant)) return { soir: `pas encore ${HEURE_SOIR_DEFAUT} h (défaut)` };
-  if (!soirALHeure(prefsSoir || {}, maintenant)) return { soir: `pas encore son heure (${reglageSoir(prefsSoir).heure} h)` };
+  // (9 déc., lot resume-soir-20h) Préférences pas lues ⇒ rien (le cron comme le passage horaire) : on ne
+  // devine ni son heure ni s'il a éteint le résumé (« pas su » ne vaut pas « oui »).
+  if (!prefsSoir) return { soir: 'préférences pas lues — rien envoyé' };
+  // (9 déc.) Sans heure choisie : 20 h, heure de Paris (HEURE_SOIR_DEFAUT, api/_lib/notif-textes.js), été comme
+  // hiver — le cron de Vercel de 18:00 UTC (19 h l'hiver) attend ; le passage horaire et les relances la servent.
+  if (!soirALHeure(prefsSoir, maintenant)) return { soir: `pas encore ${reglageSoir(prefsSoir).heure ?? HEURE_SOIR_DEFAUT} h` };
   if (!(await pushCategorieActive('soir'))) return { soir: 'désactivé par le vendeur' };
+  if (!resumeSoirActif(prefsSoir)) return { soir: 'résumé du soir éteint par le vendeur' };
   const d = await lireDonneesColis();
   const t = txsAExpedier(d);
   if (!t) return { soir: 'lecture ratée — rien envoyé' };
@@ -1620,9 +1620,11 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
   // (10 nov.) « Demain » = les limites LUES seulement (une estimée n'est qu'un
   // plancher) ; l'heure = la plus proche des lues. Bordereaux illisibles ⇒ les
   // dates Vinted ne sont pas sues : Vinted nommé (« au moins »).
-  // (16 nov., lot alerte-soir-colis) COLIS PAR COLIS, par identité (api/_lib/soir-colis.js) : la même
-  // classe que `compterEcheances`, mais chaque colis déjà dit un soir précédent n'est pas redit — sauf
-  // si sa date limite est demain. Vestiaire reste compté en nombres (pas d'identité ici).
+  // (16 nov., lot alerte-soir-colis) COLIS PAR COLIS, par identité (api/_lib/soir-colis.js) : chaque colis déjà
+  // dit un soir précédent ne fait plus sonner — sauf si sa date limite est demain. Vestiaire reste compté en
+  // nombres (pas d'identité ici).
+  // (9 déc., lot resume-soir-20h) Quand le résumé PART, il compte TOUT (les colis déjà dits compris) : un
+  // total partiel ne se présente jamais comme complet. Les N°, eux, ne sont redits que pour les colis neufs.
   const manqueDates = [...manque];
   let vintedSoir = [];
   if (Array.isArray(d.bords)) vintedSoir = colisVintedDuSoir({ txs: [...t.vinted], ventes: ventesParTx(d), bords: bordsDuVendeur(d), maintenant });
@@ -1633,12 +1635,13 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
   const tous = [...vintedSoir, ...ebaySoir];
   const dits = aDireCeSoir(tous, memoColis, today);
   const deJa = tous.length - dits.length;
-  const nb = (cl) => dits.filter((c) => c.classe === cl).length;
+  const nb = (cl) => tous.filter((c) => c.classe === cl).length;
   let retard = nb('retard'), aVerifier = nb('verifier'), demain = nb('demain');
-  const lusDemain = dits.filter((c) => c.classe === 'demain' && c.heure && c.cle.startsWith('v:')).sort((a, b) => a.at - b.at);
+  const lusDemain = tous.filter((c) => c.classe === 'demain' && c.heure && c.cle.startsWith('v:')).sort((a, b) => a.at - b.at);
   const heureDemain = lusDemain.length ? lusDemain[0].heure : null;
+  const vcDus = t.vestiaire ? t.vestiaire.overdue + t.vestiaire.today + t.vestiaire.tomorrow : 0;
   if (t.vestiaire) { retard += t.vestiaire.overdue + t.vestiaire.today; demain += t.vestiaire.tomorrow; }
-  // Les N° des colis Vinted dits (identité : item_id de la transaction → N°). Pas su ⇒ sans N°.
+  // Les N° des colis Vinted NEUFS ce soir (identité : item_id de la transaction → N°). Pas su ⇒ sans N°.
   let nums = null;
   try {
     const parTx = await numerosVintedDuSoir(dits.filter((c) => c.tx).map((c) => c.tx));
@@ -1646,20 +1649,24 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
     nums = { demain: liste('demain'), retard: liste('retard') };
   } catch (_) { nums = null; }
   const colis = { demain, retard, aVerifier, manque: manqueDates, nums,
-    heure: ebaySoir.some((c) => c.classe === 'demain' && dits.includes(c)) || (t.vestiaire && t.vestiaire.tomorrow) ? null : heureDemain };
-  // Les colis à retirer dont le dernier jour (lu) est DEMAIN : la règle du matin, un jour plus loin.
-  let retraits = null;
+    heure: ebaySoir.some((c) => c.classe === 'demain') || (t.vestiaire && t.vestiaire.tomorrow) ? null : heureDemain };
+  // (9 déc.) TOUS les colis à retirer : arrivée prouvée, aucune fin prouvée par aucune identité (la règle du
+  // matin, `rappelsRetraitDuJour`, jourCible 'tous') ; 'demain' = dernier jour LU demain. Lecture ratée ⇒
+  // « pas su » : les retraits ne sont pas dits (et ne font pas sonner), le cron le rapporte.
+  // Font sonner : un colis arrivé depuis le dernier résumé (mémo `retraits` de `soir_reminder_dedup`, par
+  // n° de suivi), ou un dernier jour demain qui n'a pas eu son « 📍 Demain dernier jour » ce matin (13 nov. :
+  // une notification par colis et par jour, mémo `colis_retrait_dedup`).
+  let retraits = null, retraitsNeufs = 0, memoRetraits = null;
   try {
-    const rr = await retraitsDuJour(maintenant, 1);
-    // (13 nov.) UNE NOTIFICATION PAR COLIS ET PAR JOUR : un colis qui a déjà reçu son
-    // « 📍 Demain dernier jour » ce matin (mémo `colis_retrait_dedup`, clé `demain-{n°}` datée
-    // d'aujourd'hui — son identité) n'est pas redit ce soir. Le rappel du matin n'est pas parti
-    // (cron sauté, mémo sans lui) ⇒ le résumé le dit, une fois. Mémo illisible ⇒ « pas su » :
-    // les retraits ne sont pas dits (mieux vaut rien que deux fois), le cron le rapporte.
+    const rr = await retraitsDuJour(maintenant, 'tous');
     const memo = typeof rr === 'string' ? undefined : await getRow('colis_retrait_dedup');
     if (typeof rr !== 'string' && memo !== undefined) {
       const dejaDits = objet(memo && memo.envoyes);
-      retraits = rr.liste.filter((x) => x.etat === 'demain' && dejaDits[x.cle] !== today).map((x) => ({ suivi: x.suivi, lieu: x.lieu, tx: txUniqueDe(rr.txsPar, x.suivi) }));
+      const vusSoir = objet(deja && deja.retraits);
+      retraits = rr.liste.filter((x) => x.etat === 'demain' || x.etat === 'present').map((x) => ({ suivi: x.suivi, lieu: x.lieu, tx: txUniqueDe(rr.txsPar, x.suivi), etat: x.etat, cle: x.cle }));
+      retraitsNeufs = retraits.filter((x) => !vusSoir[x.suivi] || (x.etat === 'demain' && dejaDits[x.cle] !== today && vusSoir[x.suivi] !== 'demain:' + today)).length;
+      memoRetraits = {};
+      for (const x of retraits) memoRetraits[x.suivi] = x.etat === 'demain' ? 'demain:' + today : (vusSoir[x.suivi] || today);
     }
   } catch (_) { retraits = null; }
   // Les offres Vestiaire reçues qui expirent avant demain soir (projetées, jamais `select=data`).
@@ -1668,11 +1675,14 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
     const [ligne, regle] = await Promise.all([getRowProjete('vc_offres', ['offres', 'capturedAt']), regleDuVendeur(proprietaireCourant()).catch(() => null)]);
     offres = offresVcDemain(ligne, { maintenant, demain: parisDate(1), horsPlan: (cpt) => venteAutreHorsPlan(regle, 'vestiaire', cpt) });
   } catch (_) { offres = null; }
-  const r = resumeDuSoir({ colis, retraits, offres });
+  const neuf = dits.length > 0 || vcDus > 0 || retraitsNeufs > 0 || (Array.isArray(offres) && offres.length > 0);
+  let langue = 'fr';
+  try { langue = await langueDuVendeur(); } catch (_) { langue = 'fr'; }
+  const r = resumeDuSoir({ colis, retraits, offres, neuf, langue });
   const bilan = { n, retard, aVerifier, demain, dejaDits: deJa, auMoins: manqueDates.length > 0, manque: manqueDates,
-    retraits: retraits === null ? 'pas su' : retraits.length, offres: offres === null ? 'pas su' : offres.length };
+    retraits: retraits === null ? 'pas su' : retraits.length, retraitsNeufs, offres: offres === null ? 'pas su' : offres.length };
   if (!r.envoyer) return { soir: r.raison, ...bilan };
-  if (!(await ecrireDedup('soir_reminder_dedup', { date: today, n, compte: r.compte, colis: memoColisApres(memoColis, dits, today) }))) return { soir: 'mémo non écrit — rien envoyé' };
+  if (!(await ecrireDedup('soir_reminder_dedup', { date: today, n, compte: r.compte, colis: memoColisApres(memoColis, dits, today), retraits: memoRetraits || objet(deja && deja.retraits) }))) return { soir: 'mémo non écrit — rien envoyé' };
   const envoi = await sendPushToAll({ cat: 'soir', title: r.title, body: r.body, tag: 'soir-' + today, url: r.url });
   return { soir: 'envoyé', ...bilan, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
 }
