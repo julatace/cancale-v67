@@ -141,4 +141,5 @@ export default {
   "lat.outil.montants": "Importi",
   "lat.outil.presenter": "Presenta",
   "vt.limiteCommune": "Scadenza: {t}",
+  "pm.ouvrirBouton": "Apri"
 };
