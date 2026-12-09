@@ -63,7 +63,7 @@ export const CATEGORIES = [
   ] },
   { id: 'apparence', ic: 'palette', groupes: [
     { id: 'langue', items: ['langue', 'apparence', 'sombre', 'taille-texte', 'zoom'] },
-    { id: 'ecrans', titre: 'parametres.g.ecrans', items: ['affichage-mode', 'ma-journee', 'atelier'] },
+    { id: 'ecrans', titre: 'parametres.g.ecrans', items: ['affichage-mode', 'onglets-barre', 'ma-journee', 'atelier'] },
     { id: 'stream', titre: 'parametres.g.stream', items: ['presentation', 'stream-on', 'stream'] },
     { id: 'raccourcis', titre: 'parametres.g.raccourcis', items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] },
   ] },
