@@ -245,7 +245,7 @@ async function tournee(nav, { W, sombre }) {
     if (tab === 'ventes') {
       const tx0 = await textes(o.pg);
       vuVentesAEnvoyer = tx0.tout;
-      await o.pg.evaluate(() => { const b = [...document.querySelectorAll('button, [role="tab"], [role="radio"]')].find((x) => /^\s*Toutes\s*$/.test(x.textContent || '')); if (b) b.click(); });
+      await o.pg.evaluate(() => { const L = [...document.querySelectorAll('button, [role="tab"], [role="radio"]')].filter((x) => /^\s*Toutes\s*\d*\s*$/.test(x.textContent || '') && x.getClientRects().length); const b = L[L.length - 1]; if (b) b.click(); });   // le segment (le dernier « Toutes N »), pas le filtre des sites
       await o.pg.waitForTimeout(900);
     }
     const r = await INSPECTE(o.pg, o.tel);
@@ -257,7 +257,7 @@ async function tournee(nav, { W, sombre }) {
     dit(!r.debord && !r.dehors.length, `${nom} : rien ne déborde à droite`, JSON.stringify(r.dehors));
     if (o.tel) dit(!r.petits.length, `${nom} : chaque cible au doigt fait 44 px`, r.petits.slice(0, 6).join(' ¦ '));
     if (!PERMIS_VINTED.has(tab)) {
-      const v = tx.lignes.filter((l) => /\bVinted\b/.test(l));
+      const v = tx.lignes.filter((l) => /\bVinted\b(?! Go)/.test(l));   // « Vinted Go » est un transporteur, pas la plateforme
       dit(!v.length, `${nom} : E1 Vinted n'est pas nommé à un vendeur eBay seul`, [...new Set(v)].slice(0, 5).join(' ¦ '));
     }
     if (!['extension', 'settings', 'connexions'].includes(tab)) {

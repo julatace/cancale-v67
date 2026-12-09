@@ -95,7 +95,8 @@ export function litigesDesVentes({ res, preuves = null, retourDe = null, sites =
   const plateformes = [];
   const etatV = !res ? 'encours' : res.etat;
   const manquesV = res && Array.isArray(res.manques) ? res.manques.filter((m) => !/eBay/.test(m)) : [];
-  plateformes.push({ site: 'vinted', etat: etatV === 'lu' ? (manquesV.length ? 'passu' : 'lu') : etatV,
+  // (9 déc., ebay-seul) Des sites DONNÉS sans Vinted (un vendeur eBay seul, `sitesPresents`) : Vinted n'est pas listé.
+  if (!sites || typeof sites.has !== 'function' || sites.has('vinted')) plateformes.push({ site: 'vinted', etat: etatV === 'lu' ? (manquesV.length ? 'passu' : 'lu') : etatV,
     raison: etatV === 'encours' ? 'lecture…' : manquesV.length ? `pas lu : ${manquesV.join(', ')}` : '' });
   if (utilise('ebay')) {
     plateformes.push({ site: 'ebay', etat: ebay === undefined ? 'encours' : ebay === null ? 'passu' : 'lu',

@@ -21443,7 +21443,10 @@ const lireCommandesParcours = () => lireLignesParcours('id=like.harvest_*_orders
 // (14 nov., n° 135) Les sites de l'extension (Leboncoin, Vestiaire) : `select=id`, rien lu d'autre.
 const lireSitesParcours = () => lireLignesParcours(REQUETE_SITES_PARCOURS);
 // La route du parcours : les plateformes qu'IL a choisies (« Où vends-tu ? »), jamais devinées.
-const routeParcoursIci = () => routeParcours(lirePlateformes(load(CLE_PLATEFORMES, null)));
+// (9 déc., ebay-seul) Sans choix posé, SES plateformes connues (`PROFIL_VENDEUR.plateformes` : Vinted retiré seulement quand on
+// SAIT qu'il n'a aucun compte et qu'un autre site est relié) donnent la route : un vendeur eBay seul n'a pas d'étape « extension ».
+const routeParcoursIci = () => { const r = lirePlateformes(load(CLE_PLATEFORMES, null)); const p = PROFIL_VENDEUR.plateformes;
+  return routeParcours(r || (Array.isArray(p) && p.length && !p.includes('vinted') ? { sites: p } : null)); };
 // Une lecture qui GARDE la dernière valeur lue pendant qu'elle relit (pas de « Je vérifie… »
 // toutes les 10 s) ; la première lecture ratée rend `null` (pas su), jamais « aucun ».
 function useLectureParcours(lire, actif, tour, cle) {
@@ -35857,7 +35860,10 @@ function AppCoeur() {
     // ouvert exprès (« Tout l'écran Leboncoin », `libre`). Un lien `&site=…` d'hier ne fige plus personne sur un site.
     const siteDem=siteDeTache(t,platSub), secDem=sectionDeTache(t,platSub), sousDem=sousSections(t,siteDem);
     const sousSection=!!sousDem && secDem!==sousDem[0][0];   // une section propre à un site (pas sa liste principale)
-    const site=libre||sousSection ? siteDem : siteDeTache(t,null);
+    const site0=libre||sousSection ? siteDem : siteDeTache(t,null);
+    // (9 déc., ebay-seul) Le défaut « Vinted » d'une tâche (Achats) pour un vendeur SANS Vinted (sites LUS, Vinted absent) :
+    // son premier site présent, jamais « Tes achats Vinted ne sont pas encore lus ». Pas su ⇒ le défaut d'avant.
+    const site=!libre && !sousSection && site0==='vinted' && sitesPresents && !sitesPresents.has('vinted') && sitesPresents.size ? [...sitesPresents][0] : site0;
     const sec=libre||sousSection ? secDem : sectionDeTache(t,site);
     const sous=sousSections(t,site);
     // (19 nov., « VRM natif ») Ventes : l'écran natif porte son grand titre, sa recherche, son filtre et ses listes ; la tête,

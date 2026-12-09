@@ -1658,6 +1658,9 @@ const delaiSP = (r) => (r.heures < 24 ? `${Math.max(1, r.heures)} h` : `${Strin
 function MesRecords({ vendu, releve, partiel, onGo }) {
   const R = React.useMemo(() => recordsDe({ vendu, releve, partiel }), [vendu, releve, partiel]);
   const [ouvert, setOuvert] = React.useState(null);
+  // (9 déc., ebay-seul) « Vente la plus rapide » se lit sur la date de mise en ligne VINTED : sans Vinted, la ligne se tait.
+  const profilRec = useProfilVendeur();
+  const sansVintedRec = Array.isArray(profilRec.plateformes) && !profilRec.plateformes.includes('vinted');
   const ligne = (k, lib, x, val, sous, attrs) => {
     // (28 nov., boutons-donnees) Le relevé absent (vente, rapide) est « pas encore calculé » — la MÊME raison que « Tes 10
     // meilleures ventes », qui lit le même relevé ; « pas pu être lu » reste pour les ventes (mois, semaine).
@@ -1728,7 +1731,7 @@ function MesRecords({ vendu, releve, partiel, onGo }) {
         {ligne('mois', tr('stats.meilleurMois2'), M, M && !M.pasAssez ? fmt(M.eur) : '', M && !M.pasAssez ? `${nomMoisSP(M.k)} · ${plSP(M.n, 'vente')}${lu}` : M ? `pas assez de données (${plSP(M.nGroupes, 'mois', 'mois')} de ventes)` : '', M && !M.pasAssez ? { 'data-sp-record-k': M.k, 'data-sp-record-v': String(Math.round(M.eur * 100)) } : {})}
         {ligne('semaine', tr('stats.meilleureSemaine'), S, S && !S.pasAssez ? fmt(S.eur) : '', S && !S.pasAssez ? `du ${new Date(S.de).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })} · ${plSP(S.n, 'vente')}${lu}` : S ? 'pas assez de données' : '', S && !S.pasAssez ? { 'data-sp-record-v': String(Math.round(S.eur * 100)) } : {})}
         {ligne('vente', tr('stats.meilleureVente'), V, V && !V.pasAssez ? `+${fmt(V.brut)}` : '', V && !V.pasAssez ? `parmi les ventes au prix d’achat connu (${V.nCout} sur ${V.n}) · ${V.titre || 'Sans titre'}` : V ? `pas assez de données\u00a0· prix d’achat connu ${V.nCout} sur ${V.n}` : '', V && !V.pasAssez ? { 'data-sp-record-v': String(Math.round(V.brut * 100)), 'data-sp-record-couv': `${V.nCout}/${V.n}` } : {})}
-        {ligne('rapide', tr('stats.ventePlusRapide'), Q, Q && !Q.pasAssez ? delaiSP(Q) : '', Q && !Q.pasAssez ? `parmi ${plSP(Q.nDelai, 'vente Vinted datée', 'ventes Vinted datées')} · ${Q.titre || 'Sans titre'}` : Q ? 'pas assez de ventes Vinted à la date de mise en ligne connue' : '', Q && !Q.pasAssez ? { 'data-sp-record-h': String(Q.heures) } : {})}
+        {sansVintedRec ? null : ligne('rapide', tr('stats.ventePlusRapide'), Q, Q && !Q.pasAssez ? delaiSP(Q) : '', Q && !Q.pasAssez ? `parmi ${plSP(Q.nDelai, 'vente Vinted datée', 'ventes Vinted datées')} · ${Q.titre || 'Sans titre'}` : Q ? 'pas assez de ventes Vinted à la date de mise en ligne connue' : '', Q && !Q.pasAssez ? { 'data-sp-record-h': String(Q.heures) } : {})}
       </div>
       {feuille()}
     </>
@@ -2242,7 +2245,8 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       {sansPanorama ? null : <section className="vrm-pano" data-pano="" aria-label={tr('pano.titre')}>
         {tVendu}{tBenef}
         {evolutionCarte}
-        {tDelai}{tEnLigne}{tTotal}
+        {/* (9 déc., ebay-seul) « Temps pour vendre » se lit sur la date de mise en ligne des annonces VINTED : sans Vinted, il se tait. */}
+        {sansVintedStats ? null : tDelai}{tEnLigne}{tTotal}
         <RepartitionCarte R={repartition} comptes={comptes} partiel={partielVendu} fmt={fmt} Carte={CarteFn} vide={vide} droite={titrePeriodeStats(b).split(' · ')[0]}/>
       </section>}
       {/* (14 nov., lot argent-choix — 81) L'objectif du mois juste sous les tuiles : il était à ~6 écrans de défilement. */}
@@ -2257,7 +2261,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       <div className="vrm-sv-rangee vrm-sv-rangee-3">
         {/* (5 déc., stats sans doublon) La carte « Vendu par semaine / par jour / par mois » de la période est retirée : ses
             barres sont celles de l'Évolution (même somme, `ventesFaites`), au grain choisi. */}
-        {carte('sv-rapides', tr('stats.partVite'), rapidesC && (rapides.length || rapidesC.peu.length) ? 'jours pour vendre' : null, !lignes
+        {sansVintedStats ? null : carte('sv-rapides', tr('stats.partVite'), rapidesC && (rapides.length || rapidesC.peu.length) ? 'jours pour vendre' : null, !lignes
           ? vide(tr('stats.encoreCalcule'), { 'data-sv-etat': 'passu' })
           : extras === undefined ? vide(tr('stats.jeLisDates'), { 'data-sv-etat': 'encours' })
             : datesPasSu ? vide(tr('stats.annoncesOntPu'), { 'data-sv-etat': 'passu' })
@@ -2329,7 +2333,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       {/* (11 nov., lot sante-comptes) « Santé des comptes » : chaque compte Vinted, en forme ou à surveiller (src/SanteComptes.jsx). */}
       <SanteComptes variante="stats" sansCompte={sansCompteStats}/>
       {/* (10 nov., lot I) « Marge par plateforme » : vendu de `venduLignes`, bénéfice du relevé de Ventes (src/margePlateforme.js). */}
-      <MargePlateforme liveStats={liveStats} releve={lp} de={b.de} a={b.a} onSaisirPrix={onSaisirPrix} lireLignesSites={lireLignesSitesMarge} sansCompte={sansCompteStats}/>
+      <MargePlateforme liveStats={liveStats} releve={lp} de={b.de} a={b.a} onSaisirPrix={onSaisirPrix} lireLignesSites={lireLignesSitesMarge} sansCompte={sansCompteStats} sansVinted={sansVintedStats}/>
       {/* (11 nov., lot stats-categories) « Par catégorie » : seulement si DEUX familles sont connues (src/statsCategories.js). */}
       <ParCategorie vendu={Array.isArray(vendu) ? vendu.filter(dansP) : vendu} lp={lp} extras={extras} stock={stock} b={b}/>
       {/* (4 nov.) Les offres de la période, par compte (src/statsOffres.js). */}
