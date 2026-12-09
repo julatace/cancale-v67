@@ -25,7 +25,8 @@
   :root:root body .vrm-main .vg-ms-groupe { margin: 0 0 28px !important; padding: 0 !important; }
   :root:root body .vrm-main .vg-ms-groupe-h { display: block !important; margin: 0 !important; padding: 0 22px 10px !important; min-height: 0 !important; font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .vrm-main .vg-ms-groupe-h b { font: inherit !important; color: inherit !important; }
-  :root:root body .vrm-main .vg-ms-groupe-h > :not(b) { display: none !important; }
+  :root:root body .vrm-main .vg-ms-groupe-h > :not(b, .n-v4-compte) { display: none !important; }
+  :root:root body .vrm-main .vg-ms-groupe-h .n-v4-compte-nom { font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .vrm-main .vrm-message-workspace .vg-ms-liste { margin: 0 22px !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; overflow: hidden !important; }
   /* La rangée : avatar 50 (deux lettres), « pseudo · paire » 16/600, la 2ᵉ ligne 13 ; l'heure à droite, le point blanc dessous. */
   :root:root body .vrm-main .vg-ms-liste .vg-fil { position: relative !important; display: flex !important; align-items: center !important; gap: 14px !important; width: 100% !important; min-height: 76px !important; margin: 0 !important; padding: 13px 0 !important;
@@ -68,7 +69,9 @@
   /* La carte de l'article : vignette 60 rayon 14 · titre 17/600 · N° (plaque v3) + compte 15 gris · prix 17/600 à droite. */
   :root:root body .vrm-chat-panel .vrm-chat-paire { display: flex !important; align-items: center !important; gap: 14px !important; margin: 4px 22px 12px !important; padding: 16px !important; min-height: 92px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
   :root:root body .vrm-chat-panel .vrm-chat-paire-ph, :root:root body .vrm-chat-panel .vrm-chat-paire-ph img { flex: none !important; width: 60px !important; height: 60px !important; border-radius: 14px !important; background: var(--n-v3-surface-2) !important; object-fit: cover !important; }
-  :root:root body .vrm-chat-panel .vrm-chat-paire-t { flex: 1 1 auto !important; min-width: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire-t { display: block !important; flex: 1 1 auto !important; min-width: 0 !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .n-v4-vig { flex: none !important; }
+  :root:root body .vrm-chat-panel .vrm-chat-paire .n-v4-compte-nom { font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
   :root:root body .vrm-chat-panel .vrm-chat-paire-n { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font: 600 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; }
   :root:root body .vrm-chat-panel :is(.vrm-chat-paire-l, .vrm-chat-paire-numero) { display: none !important; }
   :root:root body .vrm-chat-panel .vrm-chat-paire-v4 { display: flex !important; align-items: center !important; gap: 10px !important; margin-top: 6px !important; min-width: 0 !important; }
@@ -91,6 +94,41 @@
   :root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-champ::placeholder { color: var(--n-v3-gris) !important; opacity: 1 !important; }
   :root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-envoyer { flex: none !important; display: grid !important; place-items: center !important; width: 52px !important; min-width: 52px !important; height: 52px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; box-shadow: none !important; }
   :root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-envoyer:disabled { opacity: 1 !important; color: var(--n-v3-gris) !important; }
+
+  /* ═══ E-mails (22) ═══ */
+  :root:root body .vrm-main [data-mail-tete-v2] { display: none !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-haut { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; position: static !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-natures { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; scrollbar-width: none !important; margin: 0 !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-nature-point { display: none !important; }
+  :root:root body .n-mail-boite[data-mail-v4]:not([data-mail-v4-cherche]) .n-mail-outils { display: none !important; }
+  :root:root body .n-mail-boite[data-mail-v4][data-mail-v4-cherche] .n-mail-outils { margin: 0 22px 20px !important; }
+  :root:root body .n-mail-boite[data-mail-v4][data-mail-v4-cherche] .n-mail-outils > :not(.n-mail-cherche) { display: none !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-corps, :root:root body .n-mail-boite[data-mail-v4] .n-mail-liste-col, :root:root body .n-mail-boite[data-mail-v4] .n-mail-liste { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-jour { margin: 0 0 28px !important; padding: 0 !important; background: none !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-jour-titre { margin: 0 !important; padding: 0 22px 10px !important; position: static !important; background: none !important; font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; text-transform: none !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-jour > ul { margin: 0 22px !important; padding: 0 16px !important; list-style: none !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; overflow: hidden !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-item { position: relative !important; display: flex !important; align-items: center !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-item + .n-mail-item { border-top: 1px solid var(--n-v3-trait) !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-ligne { display: flex !important; align-items: center !important; gap: 14px !important; flex: 1 1 auto !important; min-width: 0 !important; min-height: 76px !important; margin: 0 !important; padding: 14px 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--n-v3-encre) !important; text-align: left !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-ligne > :is(.n-mail-point, .n-mail-avatar, .n-mail-marque, .n-mail-vignette) { display: none !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-v4-ic { flex: none !important; display: grid !important; place-items: center !important; width: 30px !important; height: 30px !important; border-radius: 9px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-txt { display: block !important; flex: 1 1 auto !important; min-width: 0 !important; }
+  :root:root body .n-mail-boite[data-mail-v4] :is(.n-mail-date, .n-mail-milieu) { display: none !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-de { display: block !important; margin: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-sujet { font: 400 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; letter-spacing: -.2px !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-item[data-pas-lu] .n-mail-sujet { font-weight: 600 !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-v4-2 { display: block !important; margin-top: 3px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-fin { display: none !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-v4-boite { margin: 0 22px 28px !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-v4-boite .n-groupe { margin: 0 !important; }
+  :root:root body .n-mail-boite[data-mail-v4] .n-mail-v4-boite .n-groupe-carte { border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+
+  /* ═══ Retours (46) ═══ */
+  :root:root body .vrm-lit .vrm-lit-v4 { margin: 0 0 28px !important; }
+  :root:root body .vrm-lit .vrm-lit-v4 .n-segmente[data-v3-forme="pilules"] { padding: 0 22px 28px !important; margin: 0 !important; }
+  :root:root body .vrm-lit .vrm-lit-v4 .n-v3-liste { margin: 0 22px !important; }
+  :root:root body .vrm-lit .vrm-lit-v4 .n-v3-ligne-sous { display: flex !important; align-items: center !important; gap: 10px !important; }
+  :root:root body .vrm-lit .vrm-lit-v4-etat { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
 
   /* ═══ Favoris (21) ═══ */
   :root:root body .vrm-main .vrm-fav-tous { padding: 0 22px !important; }

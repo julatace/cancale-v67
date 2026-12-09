@@ -12,7 +12,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Icon, askConfirm, sbAuth, load } from '../App.jsx';
-import { DuoCases, BoutonBlanc, Lab, VignetteV4 } from '../natif/v4.jsx';   // (9 déc.) la maquette v4 21 au téléphone
+import { DuoCases, BoutonBlanc, Lab, VignetteV4, titreTaille } from '../natif/v4.jsx';   // (9 déc.) la maquette v4 21 au téléphone
 import { ListeGroupee, LigneListe } from '../natif/v3.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
@@ -184,7 +184,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
             const num = (nums[l.itemId] && nums[l.itemId].numero) || '';
             const remise = l.offre && l.prix ? Math.round((1 - l.offre / l.prix) * 100) : null;
             const coche = choix.has(l.id);
-            return <LigneListe key={l.id} className={coche ? 'is-choisie' : undefined} image={<VignetteV4 src={l.photo}/>} titre={l.titre || '—'}
+            return <LigneListe key={l.id} className={coche ? 'is-choisie' : undefined} image={<VignetteV4 src={l.photo}/>} titre={l.titre ? titreTaille(l.titre, l.taille) : '—'}
               sous={<>{num ? <span className="n-v3-n" data-fp-v4-num="">{num}</span> : null}<span>{[l.pseudo, depuis(l.recu, maintenant)].filter(Boolean).join(' · ')}</span></>}
               valeur={<span className="vfp-v4-val"><b>{euros(l.prix)}</b>{remise > 0 ? <small>{'−' + remise + ' %'}</small> : null}</span>}
               onClick={() => basculer(l.id)} attrs={{ 'data-fp-rangee': l.id, 'data-fp-etat': l.etat, 'data-fp-coche': coche ? 'oui' : 'non' }} attrsCorps={{ 'aria-pressed': coche ? 'true' : 'false' }}/>;

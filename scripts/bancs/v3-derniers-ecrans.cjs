@@ -48,8 +48,9 @@ async function messages(pg, vue, tel) {
   const m = await pg.evaluate(([VUs, Ds]) => {
     const vu = eval(VUs), d = eval(Ds);
     const main = document.querySelector('.vrm-main') || document.body;
-    const tete = [...document.querySelectorAll('[data-v3-tete] h1.n-v3-titre')].filter(vu);
-    const titresHors = [...main.querySelectorAll('h1')].filter((h) => vu(h) && !h.closest('[data-v3-tete]')).map(d);
+    // (9 déc., v4 maquette 19) Le grand titre peut être SOUS la barre, dans la ligne de titre de la tête (`data-v3-titre-ligne`) : c'est la tête.
+    const tete = [...document.querySelectorAll('[data-v3-tete] h1.n-v3-titre, [data-v3-titre-ligne] h1')].filter(vu);
+    const titresHors = [...main.querySelectorAll('h1')].filter((h) => vu(h) && !h.closest('[data-v3-tete], [data-v3-titre-ligne]')).map(d);
     const capsules = [...main.querySelectorAll('.n-segmente:not([data-v3-forme="pilules"]), .n-v3-capsule, .vrm-messages-sections')].filter(vu).map(d);
     const pilules = [...main.querySelectorAll('.n-segmente[data-v3-forme="pilules"]')].filter(vu).map(d);
     return { tete: tete.length, titresHors, capsules, pilules };
@@ -59,7 +60,20 @@ async function messages(pg, vue, tel) {
     dit(vue, 'M2 Messages : aucun titre posé sous la barre', !m.titresHors.length, m.titresHors);
   }
   dit(vue, 'M3 Messages : aucune capsule ni segmenté d\'avant', !m.capsules.length, m.capsules);
-  dit(vue, 'M4 Messages : les vues sont des pilules v3 (deux rangées)', m.pilules.length >= 2, m.pilules);
+  if (!tel) { dit(vue, 'M4 Messages : les vues sont des pilules v3 (deux rangées)', m.pilules.length >= 2, m.pilules); return; }
+  // (9 déc., v4 maquette 19) Au téléphone : UNE rangée de pilules (Tous · Offres · Non lus) ; Favoris est dans la feuille du « ⋯ »
+  // (la même vue, jamais perdue) — le banc ouvre le « ⋯ » et y cherche la rangée Favoris.
+  dit(vue, 'M4 Messages : les vues sont des pilules v3 (une rangée au téléphone)', m.pilules.length >= 1, m.pilules);
+  const fav = await pg.evaluate(async (VUs) => {
+    const vu = eval(VUs);
+    const rond = [...document.querySelectorAll('[data-v4-plus]')].find(vu);
+    if (!rond) return 'pas de rond ⋯';
+    rond.click();
+    for (let i = 0; i < 30; i++) { await new Promise((r) => setTimeout(r, 100)); const f = [...document.querySelectorAll('[data-msg-v4-favoris]')].find(vu); if (f) return 'ok'; }
+    return 'pas de rangée Favoris dans la feuille';
+  }, VU);
+  dit(vue, 'M4b Messages : Favoris se rejoint par le « ⋯ »', fav === 'ok', fav);
+  await pg.keyboard.press('Escape').catch(() => {});
 }
 
 async function parametres(pg, vue, tel) {
