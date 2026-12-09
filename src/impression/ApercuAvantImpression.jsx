@@ -288,8 +288,8 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
           {tr('tampons.bx.deplace')}
           <button type="button" data-impr-apercu-annuler="" tabIndex={dernier ? 0 : -1} disabled={!dernier || occupe} onClick={annuler}><span>{tr('tampons.bx.annuler')}</span></button>
         </div>
-        {/* Le bouton blanc est là dès la première image, éteint (rien ne bouge) ; il s'allume quand le PDF est prêt. */}
-        <button type="button" className="n-v4-plein vrm-bx-imprimer" data-impr-apercu-imprimer="" data-imprime="1" disabled={occupe || !res} onClick={onImprimer}>
+        {/* Le bouton blanc est là dès la première image, éteint (rien ne bouge) ; il s'allume quand la fin est jouée (coche, feuille) et le PDF prêt. */}
+        <button type="button" className="n-v4-plein vrm-bx-imprimer" data-impr-apercu-imprimer="" data-imprime="1" disabled={occupe || !montreApercu} onClick={onImprimer}>
           <span className="n-v4-plein-centre"><span className="n-v4-plein-ic" aria-hidden="true">{ICONE_IMPRIMER}</span><span className="n-v4-plein-txt">{tr('tampons.apx.imprimer', { n: nImprime })}</span></span>
         </button>
       </div>

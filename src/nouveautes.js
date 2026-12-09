@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (9 déc., lot v4-bordereaux — animation et geste validés par Julien) chaque étiquette arrive avec SON PDF, le N° suit le doigt.
+  { id: 'v4-bordereaux', date: '2026-12-09', titre: 'Bordereaux : chaque étiquette arrive avec son PDF', phrase: 'Le N° se tamponne, puis se déplace au doigt, borné.', tab: 'cat_bord', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
   { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « Je ne dois avoir aucun ancien design ») Messages, Paramètres, Argent et les codes d'Achats au dessin v3.

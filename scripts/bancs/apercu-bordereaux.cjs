@@ -168,7 +168,7 @@ const pdfOuvert = async (pg) => pg.evaluate(async () => {
 const toutPret = () => { const e = document.querySelector('[data-impr-apercu]'); return !!e && e.getAttribute('data-impr-apercu') === 'pret' && document.querySelectorAll('[data-impr-apercu-item] [data-tampons-scene][data-pret="1"]').length === document.querySelectorAll('[data-impr-apercu-item]').length && document.querySelectorAll('[data-impr-apercu-item]').length > 0; };
 const etatAttente = (pg) => pg.evaluate(() => {
   const a = document.querySelector('[data-impr-attente]');
-  return { a: a ? a.getAttribute('data-impr-attente') : null, cartes: [...document.querySelectorAll('[data-impr-attente-carte]')].map((e) => e.getAttribute('data-etat')), compteur: (document.querySelector('.vrm-apx-compteur-n') || {}).textContent || '', items: document.querySelectorAll('[data-impr-apercu-item]').length, ouv: window.__ouvertures.length };
+  return { a: a ? a.getAttribute('data-impr-attente') : null, cartes: [...document.querySelectorAll('[data-impr-attente-carte]')].map((e) => e.getAttribute('data-etat')), compteur: a ? `${a.getAttribute('data-impr-attente-fait')}/${a.getAttribute('data-impr-attente-total')}` : '', items: document.querySelectorAll('[data-impr-apercu-item]').length, ouv: window.__ouvertures.length };
 });
 
 async function scenarioA(b, vue) {
