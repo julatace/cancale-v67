@@ -148,6 +148,7 @@ export default {
   "tampons.bx.indice.mini": "12 mm au minimum",
   "tampons.bx.deplace": "N° déplacé",
   "tampons.bx.annuler": "Annuler",
+  "tampons.bx.imprimerLes": {"one": "Imprimer le bordereau", "other": "Imprimer les {n}"},
   "tampons.bx.glisse": "Glisse le N°",
   "tampons.bx.plusPetit": "N° plus petit",
   "tampons.bx.plusGrand": "N° plus grand",

@@ -56,7 +56,7 @@ const IMPR_COCHE = (
   <svg className="vrm-bx-coche" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" pathLength="1"/><path d="M12.5 20.5l5 5 10-10.5" pathLength="1"/></svg>
 );
 
-export default function AttenteBordereaux({ lignes, progression, papier = 'normale', fini = false, echec = false, onFin = null }) {
+export default function AttenteBordereaux({ lignes, progression, papier = 'normale', fini = false, echec = false, onFin = null, onReessayer = null }) {
   const etats = (progression && progression.etats) || {}, raisons = (progression && progression.raisons) || {};
   const total = lignes.length;
   // L'ordre de la pile : une étiquette va sur le DESSUS quand SON PDF arrive, puis quand SON N° est posé (le tampon se voit).
@@ -144,15 +144,17 @@ export default function AttenteBordereaux({ lignes, progression, papier = 'norma
         {lignes.map((l) => <i key={l.cle} data-etat={etats[l.cle] || 'attente'} style={total > 12 ? { width: Math.max(3, Math.floor((300 - total * 3) / total)) } : undefined}/>)}
       </div>
       <p className="vrm-bx-legende" role={echec ? 'alert' : undefined} data-impr-attente-legende="">{legende}</p>
-      {/* Les ratés : une carte par bordereau (≤ 2 montrées, puis « +n »), jamais une étiquette dessinée. */}
-      {kos.length ? (
+      {/* Les ratés (maquette « Un bordereau manque ») : pendant la préparation, SA case reste vide (contour) — jamais une
+          étiquette dessinée ; la préparation finie, une carte « N°27 · PDF pas reçu » et « Réessayer » (≤ 2, puis « +n »). */}
+      {kos.length && fini ? (
         <div className="vrm-bx-kos" role="alert">
-          {kos.slice(0, 2).map((l) => (
-            <p key={l.cle} className="vrm-bx-ko" data-impr-attente-ko={l.cle} data-raison={raisons[l.cle] || 'pasLu'}>
-              <b>{l.num ? `N°${l.num}` : tr('tampons.apx.sansNum')}</b><span>{` · ${raisonCourte(raisons[l.cle])}`}</span>
-            </p>
+          {kos.slice(0, 2).map((l, i) => (
+            <div key={l.cle} className="vrm-bx-manque vrm-bx-ko" data-impr-attente-ko={l.cle} data-raison={raisons[l.cle] || 'pasLu'}>
+              <p><b>{l.num ? `N°${l.num}` : tr('tampons.apx.sansNum')}</b><span>{` · ${raisonCourte(raisons[l.cle])}`}</span></p>
+              {i === 0 && onReessayer ? <button type="button" data-impr-attente-reessayer="" onClick={onReessayer}>{tr('tampons.apx.reessayer')}</button> : null}
+            </div>
           ))}
-          {kos.length > 2 ? <p className="vrm-bx-ko vrm-bx-ko-plus">{`+${kos.length - 2}`}</p> : null}
+          {kos.length > 2 ? <p className="vrm-bx-ko-plus">{`+${kos.length - 2}`}</p> : null}
         </div>
       ) : null}
     </div>

@@ -148,6 +148,7 @@ export default {
   "tampons.bx.indice.mini": "12 mm como mínimo",
   "tampons.bx.deplace": "N.º movido",
   "tampons.bx.annuler": "Deshacer",
+  "tampons.bx.imprimerLes": {"one": "Imprimir la etiqueta", "other": "Imprimir las {n}"},
   "tampons.bx.glisse": "Desliza el N.º",
   "tampons.bx.plusPetit": "N.º más pequeño",
   "tampons.bx.plusGrand": "N.º más grande",

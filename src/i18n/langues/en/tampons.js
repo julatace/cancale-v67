@@ -148,6 +148,7 @@ export default {
   "tampons.bx.indice.mini": "12 mm minimum",
   "tampons.bx.deplace": "No. moved",
   "tampons.bx.annuler": "Undo",
+  "tampons.bx.imprimerLes": {"one": "Print the label", "other": "Print the {n}"},
   "tampons.bx.glisse": "Drag the No.",
   "tampons.bx.plusPetit": "Smaller No.",
   "tampons.bx.plusGrand": "Larger No.",

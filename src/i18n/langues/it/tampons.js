@@ -148,6 +148,7 @@ export default {
   "tampons.bx.indice.mini": "Minimo 12 mm",
   "tampons.bx.deplace": "N° spostato",
   "tampons.bx.annuler": "Annulla",
+  "tampons.bx.imprimerLes": {"one": "Stampa l’etichetta", "other": "Stampa le {n}"},
   "tampons.bx.glisse": "Trascina il N°",
   "tampons.bx.plusPetit": "N° più piccolo",
   "tampons.bx.plusGrand": "N° più grande",

@@ -148,6 +148,7 @@ export default {
   "tampons.bx.indice.mini": "Mindestens 12 mm",
   "tampons.bx.deplace": "Nr. verschoben",
   "tampons.bx.annuler": "Rückgängig",
+  "tampons.bx.imprimerLes": {"one": "Das Etikett drucken", "other": "Die {n} drucken"},
   "tampons.bx.glisse": "Nr. verschieben",
   "tampons.bx.plusPetit": "Nr. kleiner",
   "tampons.bx.plusGrand": "Nr. größer",

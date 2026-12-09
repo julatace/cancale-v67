@@ -193,7 +193,11 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   };
   const lignesAttente = (etat.choisies || []).map((l) => ({ cle: String(l.cle), num: l.num || '', titre: l.titre || '' }));
   const absents = res && res.lignes ? absentsDuLot(res.lignes, res.reussies || plages.map((p) => p.cle), res.raisons || {}) : [];
-  const nImprime = res ? plages.length : n;
+  // (9 déc., maquette « Un bordereau manque ») des ratés : « Imprimer les N » (les autres partent tout de suite), dès l'attente.
+  const koAttente = Object.values((progression && progression.etats) || {}).filter((e) => e === 'ko').length;
+  const manquent = res ? absents.length : koAttente;
+  const nImprime = res ? plages.length : Math.max(0, n - koAttente);
+  const texteImprimer = manquent ? tr('tampons.bx.imprimerLes', { n: nImprime }) : tr('tampons.apx.imprimer', { n: nImprime });
   const plageCourante = plages[Math.min(actif, Math.max(0, plages.length - 1))] || null;
   const itCourant = plageCourante ? (items.find((x) => String(x.cle) === String(plageCourante.cle)) || {}) : {};
   const poseCourante = plageCourante ? ((plageCourante.poses || [])[0] || null) : null;
@@ -216,7 +220,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
         </button>
       </div>
       {!montreApercu ? (
-        <AttenteBordereaux lignes={lignesAttente} progression={progression} papier={papier} fini={!!res} echec={!!(entree && entree.etat === 'echec' && !res)} onFin={() => setAttente(false)}/>
+        <AttenteBordereaux lignes={lignesAttente} progression={progression} papier={papier} fini={!!res} echec={!!(entree && entree.etat === 'echec' && !res)} onFin={() => setAttente(false)} onReessayer={etat.reessayer || null}/>
       ) : (
         <div className="vrm-apx-corps" data-impr-apercu-vue="page" data-impr-apercu-papier={papier} data-impr-apercu-actif={actif}>
           <Manquants liste={absents.map((a) => ({ ...a, cle: String(a.cle) }))} onReessayer={etat.reessayer || null}/>
@@ -316,7 +320,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
             </button>
           ) : null}
           <button type="button" className="n-v4-plein vrm-bx-imprimer" data-impr-apercu-imprimer="" data-imprime="1" disabled={occupe || !montreApercu} onClick={onImprimer}>
-            <span className="n-v4-plein-centre"><span className="n-v4-plein-ic" aria-hidden="true">{ICONE_IMPRIMER}</span><span className="n-v4-plein-txt">{tr('tampons.apx.imprimer', { n: nImprime })}</span></span>
+            <span className="n-v4-plein-centre"><span className="n-v4-plein-ic" aria-hidden="true">{ICONE_IMPRIMER}</span><span className="n-v4-plein-txt">{texteImprimer}</span></span>
           </button>
         </div>
       </div>

@@ -61,12 +61,10 @@
 .vrm-bx-trace { border-radius: 9px; box-shadow: 0 0 0 1.5px rgb(21 21 23 / .25); opacity: 0; animation: vrm-bx-trace .52s both; }
 @keyframes vrm-bx-trace { 0%, 38% { opacity: 0; transform: none; } 39% { opacity: .9; transform: none; animation-timing-function: cubic-bezier(.23,1,.32,1); } 100% { opacity: 0; transform: scale(1.1); } }
 /* un raté : AUCUNE étiquette dessinée — une carte « N°x · PDF pas reçu » sous la légende (≤ 2, puis « +n ») */
-.vrm-bx-kos { position: absolute; left: 50%; top: 470px; width: min(346px, 100%); transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; }
-.vrm-bx-ko { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; border-radius: 18px; background: var(--n-v3-surface);
-  color: var(--n-v3-encre); font: 400 15px/20px var(--n-police); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-bx-kos { position: absolute; left: 50%; top: 470px; width: min(346px, 100%); transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 20; }
 .vrm-bx-ko b { font-weight: 700; font-variant-numeric: tabular-nums; }
-.vrm-bx-ko span { color: var(--n-v3-gris); }
-.vrm-bx-ko-plus { color: var(--n-v3-gris); }
+.vrm-bx-ko-plus { margin: 0; text-align: center; font: 400 13px/18px var(--n-police); color: var(--n-v3-gris); }
+.vrm-bx-scene[data-fin="feuille"] .vrm-bx-kos { opacity: 0; }
 /* « n sur N » : place fixe, le chiffre qui roule ; puis la coche */
 .vrm-bx-compteur { position: absolute; left: 0; right: 0; top: 368px; height: 40px; display: flex; justify-content: center; align-items: center; transition: opacity .21s ease; }
 .vrm-bx-cpt { display: flex; align-items: baseline; gap: .25em; font: 700 28px/1.2 var(--n-police); letter-spacing: -.02em; color: var(--n-v3-encre); font-variant-numeric: tabular-nums;
