@@ -241,7 +241,7 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
         style={{ left: b.x * ppt, top: b.y * ppt, width: b.w * ppt, height: b.h * ppt }}/>
     );
     return (
-      <div key={quoi} ref={elN} data-tampon-el={quoi} data-x={b.x.toFixed(2)} data-y={b.y.toFixed(2)} data-w={b.w.toFixed(2)} data-h={b.h.toFixed(2)} data-libre={libres[quoi] ? '1' : '0'}
+      <div key={quoi} ref={elN} data-tampon-el={quoi} data-x={b.x.toFixed(2)} data-y={b.y.toFixed(2)} data-w={b.w.toFixed(2)} data-h={b.h.toFixed(2)} data-libre={libres[quoi] ? '1' : '0'} data-tn={b.tn ? (+b.tn).toFixed(1) : undefined}
         tabIndex={0} role="slider" aria-label={libelles[quoi] || quoi} aria-valuetext={`${Math.round(b.x)}, ${Math.round(b.y)}`} onKeyDown={clavier(quoi)}
         className={'vrm-tampons-el vrm-bx-numero' + (compact ? ' vrm-tampons-el-compact' : '')}
         style={{ left: b.x * ppt, top: b.y * ppt, width: b.w * ppt, height: b.h * ppt }}>
@@ -252,7 +252,7 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
   };
   return (
     <div ref={scene} className="vrm-tampon-scene vrm-tampons-scene" data-tampons-scene="" data-pret={pret ? '1' : '0'} data-ppt={ppt.toFixed(4)} data-cle={p ? p.cle : ''}
-      data-page={p ? (page != null ? page : p.page) : ''} data-geste={actif || undefined} style={{ width: largeur }}
+      data-page={p ? (page != null ? page : p.page) : ''} data-geste={actif || undefined} data-cadre={p ? (() => { const c = cadrePermis(p, p.place || boites.n); return c ? [c.x, c.y, c.w, c.h].map((v) => v.toFixed(1)).join(',') : undefined; })() : undefined} style={{ width: largeur }}
       onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
       <canvas ref={cv} className="vrm-tampon-page" aria-hidden="true" data-stream-image="bordereau"/>
       {p && dessins > 0 && zonesDe(actif || 'n').map((z) => (
