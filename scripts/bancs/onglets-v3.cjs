@@ -363,6 +363,43 @@ function avecRetraits(b) {
     track('90000103', 'POINT PRESSE, 3 Rue Haute, 56000 Vannes', '771903'));
   return b;
 }
+// V16 · GRAPHIQUES À TOUCHER (9 déc., validé par Julien) : la souris posée sur la courbe (Aujourd'hui) ou les barres (Argent)
+// choisit un point ; la valeur s'écrit au-dessus, dans un emplacement de hauteur fixe ; RIEN ne bouge (les rectangles des blocs
+// voisins) ; la barre touchée blanche, les autres grises ; la souris partie ⇒ l'état normal ; les flèches au clavier.
+async function jouerGraphe(pg, onglet) {
+  const pb = [];
+  const sel = onglet === 'journee' ? '.n-v4-graphe' : '.n-v4-barres';
+  const n = await pg.evaluate((s) => { const e = document.querySelector(s); if (!e) return 0; e.scrollIntoView({ block: 'center' }); return 1; }, sel);
+  if (!n) return ['aucun graphique (' + sel + ')'];
+  await pg.waitForTimeout(300);
+  const blocs = () => pg.evaluate((s) => { const g = document.querySelector(s); const sec = g.parentElement; return [...sec.children].map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)].join(':'); }).join(' '); }, sel);
+  const avant = await blocs();
+  const r = await pg.evaluate((s) => { const e = document.querySelector(s).getBoundingClientRect(); return { x: e.left, y: e.top, w: e.width, h: e.height }; }, sel);
+  await pg.mouse.move(r.x + r.w * 0.02, r.y + r.h / 2);
+  await pg.waitForTimeout(150);
+  const etat = () => pg.evaluate((s) => { const g = document.querySelector(s); const v = g.querySelector('.n-v4-touche-val'); const t = g.querySelector('.n-v4-touche-trait');
+    const barres = [...g.querySelectorAll(':scope > div i')].map((i) => getComputedStyle(i).backgroundColor);
+    return { i: g.getAttribute('data-v4-touche'), val: v ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres }; }, sel);
+  const e0 = await etat();
+  if (e0.i !== '0') pb.push(`le premier point n’est pas choisi (data-v4-touche=${e0.i})`);
+  if (!e0.val) pb.push('aucune valeur écrite au-dessus');
+  if (e0.h !== 18) pb.push(`emplacement de ${e0.h} px au lieu de 18`);
+  if (onglet === 'journee' && !e0.trait) pb.push('ni trait ni point sur la courbe');
+  if (onglet === 'argent') { const blanc = e0.barres.filter((c) => /245, 245, 247|22, 24, 29/.test(c)).length; if (blanc !== 1) pb.push(`${blanc} barres blanches au lieu d’une (la touchée)`); }
+  await pg.mouse.move(r.x + r.w * 0.98, r.y + r.h / 2); await pg.waitForTimeout(150);
+  const e1 = await etat();
+  if (e1.i == null || Number(e1.i) < 5) pb.push(`le glissement à droite ne choisit pas le dernier point (${e1.i})`);
+  const pendant = await blocs();
+  if (pendant !== avant) pb.push('un bloc a bougé pendant le toucher');
+  await pg.mouse.move(r.x + r.w / 2, r.y - 200); await pg.waitForTimeout(150);
+  const e2 = await etat();
+  if (e2.i !== '' || e2.val) pb.push('la souris partie, la valeur reste');
+  await pg.focus(sel); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(100);
+  const e3 = await etat();
+  if (e3.i == null || e3.i === '' || !e3.val) pb.push('les flèches au clavier ne choisissent rien');
+  await pg.keyboard.press('Escape');
+  return pb;
+}
 async function allerRetirer(pg) {
   // Achats · « À retirer » : la tuile qui porte cette vue (par l'attribut, jamais le libellé)
   await pg.waitForSelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]', { timeout: 8000 }).catch(() => {});   // l'écran posé (machine lente)
@@ -450,6 +487,11 @@ async function allerRetirer(pg) {
           const g = await jouerGlisse(o.pg, onglet);
           dire(!g.length, `${onglet} · ${vue} · V15 glisser pour agir (seuil, vertical libre, une action, la bonne ligne)${g.length ? ' — ' + g.join(' ; ') : ''}`);
           if (g.length) defauts.push({ onglet, vue, quoi: 'V15', n: g.length });
+        }
+        if ((onglet === 'journee' || onglet === 'argent') && tel && process.env.GRAPHE !== '0') {
+          const g = await jouerGraphe(o.pg, onglet);
+          dire(!g.length, `${onglet} · ${vue} · V16 graphique à toucher (valeur au-dessus, rien ne bouge, retour, clavier)${g.length ? ' — ' + g.join(' ; ') : ''}`);
+          if (g.length) defauts.push({ onglet, vue, quoi: 'V16', n: g.length });
         }
         if (o.erreurs.length) { dire(false, `${onglet} · ${vue} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`); defauts.push({ onglet, vue, quoi: 'erreurs' }); }
         await o.ctx.close().catch(() => {});
