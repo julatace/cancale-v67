@@ -104,8 +104,12 @@ export function rangeeEnvoyer(f = {}) {
     // (1er déc., fiabilité — « des paires vendues n'ont pas de numéro ») « N° en attente » sur TOUS les sites : une vente
     // Leboncoin, Vestiaire ou eBay sans N° le dit aussi (avant, elle se taisait). Jamais un N° deviné.
     num: str(f.num), numDouble: !!f.numDouble, numAttendu: !str(f.num),
+    // (8 déc., cases-fixes-2) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, non peinte (src/natif/ecrans/
+    // rangeeVente.jsx `enAttente`) — le N° qui arrivait poussait la taille et la date limite sous le doigt.
+    numPasSu: !str(f.num) && f.numPasSu === true,
     titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     prix: str(f.prix), transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t),
+    vendueLe: tempsVente(f.vendueLe),   // (9 déc., v4 07) « Vendue le … » : la date de la VENTE seule, jamais celle du bordereau
     annonce: annonceDe(f.annonce),   // (2 déc.) 'reliee' (identité automatique) · 'attente' (Vinted pas encore lu) · '' (pas dit)
     achat: f.achat || null,   // (20 nov.) { relie, prix, ouvrir } : la colonne « Achat » (Relier), lue par l'écran ; null hors Vinted
     bordereau: etatBordereau({ pdf: !!f.pdf, imprime: !!f.imprime, autreSite }),
@@ -134,6 +138,7 @@ export function rangeeRoute(f = {}) {
     cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur), compteCle: str(f.compteCle),   // (5 déc.)
     num: str(f.num), titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     prix: str(f.prix), pourToi: !!f.pourToi && !!str(f.prix),
+    vendueLe: tempsVente(f.vendueLe),
     etapes: etapesRoute(f.lues || {}),
     etat: { texte: str(f.etat), ambre: !!f.etatAmbre },
     annonce: annonceDe(f.annonce),   // (2 déc.)

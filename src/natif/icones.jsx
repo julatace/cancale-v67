@@ -6,14 +6,14 @@
 //     « ⋯ », scanner, image) viennent du même `Icon`, posé UNE fois par l'app :
 //       import { poserIcone } from './natif/index.js';   poserIcone(Icon);
 //     Rien de posé (un composant monté seul, sans l'app) ⇒ le glyphe ne dessine rien et ne lève rien.
-// Noms utilisés (tous présents dans ICON_PATHS) : chevron · check · search · close · more · scan · image · pencil · trash · plus · mic.
+// Noms utilisés (tous présents dans ICON_PATHS) : chevron · check · search · close · more · scan · image · pencil · trash · plus · mic · link.
 import React from 'react';
 
 let _Icon = null;
 export function poserIcone(C) { _Icon = typeof C === 'function' ? C : null; }
 export function iconePosee() { return !!_Icon; }
 
-export const GLYPHES = Object.freeze(['chevron', 'check', 'search', 'close', 'more', 'scan', 'image', 'pencil', 'trash', 'plus', 'mic']);   // (1er déc.) + micro : la recherche à la voix des champs natifs. (20 nov.) + crayon, corbeille, plus : les boutons d'icône des écrans natifs (jamais un emoji)
+export const GLYPHES = Object.freeze(['chevron', 'check', 'search', 'close', 'more', 'scan', 'image', 'pencil', 'trash', 'plus', 'mic', 'link', 'info']);   // (8 déc., onglets v3) + info : la ligne d'alerte d'une lecture (src/EtatLecture.jsx)   // (8 déc.) + lien : « Ouvrir Vinted » (src/EtatLecture.jsx)   // (1er déc.) + micro : la recherche à la voix des champs natifs. (20 nov.) + crayon, corbeille, plus : les boutons d'icône des écrans natifs (jamais un emoji)
 
 export function Glyphe({ nom, taille = 20, className = '' }) {
   const C = _Icon;
