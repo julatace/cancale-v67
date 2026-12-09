@@ -45,6 +45,7 @@ import { creerRemisesEbay } from './_lib/ebay-remises.js';
 import { creerAutomatismesEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 // (15 nov., eBay complet 2) L'argent réel (Finances, signé), le trafic, la santé du compte, les litiges.
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
+import { creerImpayesFraisEbay } from './_lib/ebay-impayes-frais.js';   // (9 déc., ebay-impayes-frais) l'acheteur qui ne paie pas · les frais par vente
 import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour) corriger, relier au catalogue, photos — sur SON clic
 import { cleSignature } from './_lib/ebay-signature.js';
 import { optionsPublication, aspectsPropres, xmlOptions, appelTrading, lireAspects, lireConditions, lirePolitiques, lireEmplacements, lirePolitiquesActivees, lireCategories, etatJeton } from './_lib/ebay-parametres.js';
@@ -2118,6 +2119,11 @@ const apresVenteEbay=creerApresVenteEbay({accessToken:jetonDe,tradingCall,apiOri
   rangerAchats:(ctx,l)=>relireAchatsCompte({owner:ctx.owner,suffixe:ctx.compte.suffixe || '',force:true,deja:{achats:l,complet:false}},depsAchats()),
 });
 
+// (9 déc., ebay-impayes-frais) Annuler « l'acheteur n'a pas payé » (SON toucher, confirmé, relu avant/après ;
+// la commande rangée n'est marquée annulée que si eBay la dit CANCELED) et les frais détaillés par vente (lecture).
+const impayesFraisEbay=creerImpayesFraisEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
+  marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);}});
+
 // (15 nov., eBay complet 2) Lecture seule : argent (Finances API, apiz + signature), trafic,
 // santé, évaluations reçues, litiges. La date de versement de chaque commande est rangée
 // dans `ebay_versements{suffixe}` (dates et montants seulement, par n° de commande).
@@ -2387,6 +2393,9 @@ async function handleApp(req, res) {
       parametres: (ctx) => handleParametres(b, ctx),
       pubverify: (ctx) => handleVerify(b, ctx),
       finances: (ctx) => handleFinances(ctx),
+      // (9 déc., ebay-impayes-frais) api/_lib/ebay-impayes-frais.js
+      annulerimpaye: (ctx) => impayesFraisEbay.annulerImpaye(b, ctx),
+      fraisventes: (ctx) => impayesFraisEbay.fraisVentes(b, ctx),
       // (15 nov., eBay complet 2) LECTURE SEULE — api/_lib/ebay-tableau.js.
       argent: (ctx) => tableauEbay.argent(b, ctx),
       trafic: (ctx) => tableauEbay.trafic(b, ctx),
@@ -2462,7 +2471,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','promouvoir','changertaux','arreterpromo']);
+    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la
