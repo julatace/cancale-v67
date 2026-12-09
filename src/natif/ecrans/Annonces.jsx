@@ -59,8 +59,9 @@ import { useArrive } from '../Jeu.jsx';
 import { FiltrePlateformes } from '../FiltrePlateformes.jsx';   // (25 nov.) le filtre par plateforme de l'onglet (règle : src/filtrePlateforme.js)
 import { Pilule, IconeV3, LienEntete, BoutonTexteV3 } from '../v3.jsx';   // (8 déc., onglets v3) la rangée des pilules, le « ⋯ » rond, l'en-tête d'un compte
 import { Puce } from '../Puce.jsx';
-import { FeuilleFiltres, FeuilleCompte, FeuillePlus, FeuilleV4 } from './AnnoncesV4.jsx';   // (9 déc.) la maquette v4 au téléphone (02, 03, 04, 24)
-import { Lab } from '../v4.jsx';   // (24 nov., visuel-annonces) les puces de filtre, natives
+import { FeuilleFiltres, FeuilleCompte, FeuillePlus, FeuilleV4, GroupeV4, RangV4, IcoV4 } from './AnnoncesV4.jsx';
+import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) la maquette v4 au téléphone (02, 03, 04, 24)
+import { Lab, BoutonBlanc } from '../v4.jsx';   // (24 nov., visuel-annonces) les puces de filtre, natives
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (24 nov.) le rond du compte, le même que sur ses tuiles   // (24 nov., lot visuel-annonces) la grille d'inventaire virtualisée
 
 const PAR_PAGE = 60;
@@ -616,6 +617,42 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       {!enPrio && Array.isArray(articles) && manque ? <Groupe nu pied={manque} attrs={{ 'data-eg-pied': '' }}/> : null}
     </Page>
   );
+  // (9 déc., MAQUETTE v4 47 — Julien : « tout doit être parfait ») LA SÉLECTION D'UN GESTE AU TÉLÉPHONE (Republier, Ailleurs, Modifier…) :
+  // le rond retour, le grand titre du geste, deux pilules (le compte : sa photo et son pseudo ⌄ · « N choisies », qui coche / décoche
+  // tout ce qui est affiché), le bouton blanc « Republier N », la liste (coche ronde à droite), et pour Republier ce que la file
+  // fait de toute façon : l'espacement au hasard (§3) et les photos telles quelles. Le geste part par le MÊME chemin (`lancer` →
+  // `onAction`, la porte, SA confirmation) ; une raison de refus (≤ 1 ligne) reste dite sous le bouton.
+  const cochablesV4 = A ? listeVue.filter(cochable) : [];
+  const tousV4 = cochablesV4.length > 0 && cochablesV4.every((a) => sel.has(a.cle));
+  const compteSel = compteV4 && sc ? (sc.comptes || []).find((c) => c.cle === compteV4) || null : null;
+  const selV4 = A && !ordinateur ? (
+    <div className="n-page n-v4a-sel" data-eg-ecran="" data-ad-v4="" data-ad-v4-sel={A.cle} data-eg-selection={A.cle} data-eg-site={filtre.site} data-eg-etat={filtre.etat} data-eg-vue="liste" data-ad-vue="liste">
+      <header className="n-barre-titre n-v4a-sel-barre">
+        <div className="n-barre-gauche"><button type="button" className="n-v4a-sel-rond" onClick={quitter} aria-label={tr('egalite.selection.annuler')} data-eg-annuler=""><IcoV4 nom="retour" taille={20}/></button></div>
+        <div className="n-barre-centre" aria-hidden="true"/>
+        <div className="n-barre-droite"/>
+      </header>
+      <h1 className="n-grand-titre n-v4a-sel-titre">{A.libelle}</h1>
+      <div className="n-page-contenu">
+        <div className="n-v4a-sel-pilules">
+          <button type="button" className="n-v4a-sel-pilule" onClick={sc && (sc.comptes || []).length > 1 ? () => setV4Compte(true) : undefined} disabled={!(sc && (sc.comptes || []).length > 1)} aria-haspopup="dialog" data-ad-v4-sel-compte={compteV4 || ''}>
+            {compteSel ? <CompteV4 compte={{ uid: compteSel.uid, login: compteSel.login || compteSel.libelle, site: compteSel.site }} taille={24} site={false}/> : <span className="n-v4a-sel-t">{tr('v4a.tousComptes')}</span>}
+            <svg className="n-v4a-sel-chev" viewBox="0 0 12 8" aria-hidden="true" focusable="false"><path d="M1 1.5l5 5 5-5"/></svg>
+          </button>
+          <button type="button" className="n-v4a-sel-pilule" disabled={!cochablesV4.length} onClick={() => setSel(tousV4 ? new Set() : new Set(cochablesV4.map((a) => a.cle)))} aria-pressed={tousV4} data-eg-tout="">
+            <span className="n-v4a-sel-t">{tr('v4a.rep.choisies', { n: choisis.length })}</span>
+          </button>
+        </div>
+        <BoutonBlanc icone={<IcoV4 nom={A.cle === 'recreer' ? 'sync' : 'check'} taille={20}/>} onClick={jugement.ok ? lancer : null} attrs={{ 'data-eg-lancer': A.cle, 'data-eg-n': String(choisis.length), title: !jugement.ok ? (jugement.raison || tr('egalite.selection.aucune')) : undefined }}>{A.libelle + (choisis.length ? ' ' + choisis.length : '')}</BoutonBlanc>
+        {choisis.length && !jugement.ok && jugement.raison ? <p className="n-v4a-sel-raison" data-eg-raison="">{jugement.raison}</p> : null}
+        {articles === undefined ? null : !listeVue.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={tr('egalite.vide.' + (filtre.etat === 'toutes' ? 'enligne' : filtre.etat))}/> : listeV4}
+        {A.cle === 'recreer' ? <GroupeV4 attrs={{ 'data-ad-v4-sel-reglages': '' }}>
+          <RangV4 t={tr('v4a.rep.espacement')} val={tr('v4a.rep.hasard')} attrs={{ 'data-ad-v4-sel-esp': 'hasard' }}/>
+          <RangV4 t={tr('v4a.rep.photos')} val={tr('v4a.rep.tellesQuelles')} attrs={{ 'data-ad-v4-sel-photos': 'telles' }}/>
+        </GroupeV4> : null}
+      </div>
+    </div>
+  ) : null;
   const feuillesV4 = ordinateur ? null : <>
     <FeuilleFiltres ouverte={v4Filtres} onFermer={() => setV4Filtres(false)} sites={sitesV4} site={siteV4} onSite={(c) => { if (sc) sc.onSites(c === 'tous' ? [] : [c]); }}
       etat={etatV4} etats={etatsV4} onEtat={(e) => onFiltre({ ...filtre, etat: e })} compte={compteV4Nom} onCompte={sc && (sc.comptes || []).length > 1 ? () => { setV4Filtres(false); setV4Compte(true); } : null}
@@ -629,7 +666,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   </>;
   return (
     <>
-      {!ordinateur ? pageV4 : <Page titre={tr('egalite.titre')} plein={plein} avantRecherche={barreSites && !A ? <div className="n-fsc-colle" data-fsc-haut="">{barreSites}</div> : null} attrs={{ 'data-eg-ecran': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': ordinateur ? 'tableau' : 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste' }}
+      {!ordinateur ? (selV4 || pageV4) : <Page titre={tr('egalite.titre')} plein={plein} avantRecherche={barreSites && !A ? <div className="n-fsc-colle" data-fsc-haut="">{barreSites}</div> : null} attrs={{ 'data-eg-ecran': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': ordinateur ? 'tableau' : 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste' }}
         recherche={ordinateur || cherche || recherche ? barreHaut : null}>
         {tete}
         {fp && !A && !ordinateur ? <FiltrePlateformes ecran="annonces" options={fp.options} valeur={fp.valeur} onChange={fp.onChange}/> : null}

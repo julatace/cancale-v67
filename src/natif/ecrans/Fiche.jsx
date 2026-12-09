@@ -307,20 +307,21 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
   // relié / délier), et « Plus » (achat proposé, note, facture, questions, Partout, retraits, courbes, vendue ailleurs) — rien ne se perd.
   if (!ordi && (A || sans)) {
     const tailleV = tailleF && suDe(tailleF, valeurDe(tailleF)) ? String(valeurDe(tailleF)) : String((A && A.taille) || '');
-    const complet = titreTaille(String(titre || ''), tailleV);
+    const titreBrut = String((A ? A.titre : sans && sans.titre) || '');   // le texte (`titre` est un rendu : mots insécables)
+    const complet = titreTaille(titreBrut, tailleV);
     const coupe = complet.lastIndexOf(' · ');
     const corps = coupe > 0 ? complet.slice(0, coupe) : complet;
     const tailleT = coupe > 0 ? complet.slice(coupe + 3) : tailleV;
     const marque = MARQUES.find((m) => corps.toLowerCase().startsWith(m.toLowerCase() + ' ')) || '';
     const modeleBrut = marque ? corps.slice(marque.length + 1).trim() : corps;
-    const modele = modeleBrut ? modeleBrut.charAt(0).toLocaleUpperCase() + modeleBrut.slice(1) : corps;
+    const modele = modeleBrut ? modeleBrut.charAt(0).toLocaleUpperCase() + modeleBrut.slice(1) : (corps || T.sansTitre);
     const age = quandF && quandF.jours != null ? T.jours(quandF.jours) : '';
     const sousT = [marque, tailleT, age].filter(Boolean).join(' · ');
     const achatF = fait('achat');
     const achatV = achatF ? valeurDe(achatF) : null;
     const rangees = A && !A.double && Array.isArray(A.rangeesSites) ? A.rangeesSites : [];
     const lienPartage = (rangees.find((r) => r.lien) || {}).lien || '';
-    const partager = lienPartage ? () => { try { if (navigator.share) navigator.share({ title: String(titre || ''), url: lienPartage }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(lienPartage).catch(() => {}); } catch (_) { /* rien */ } } : null;
+    const partager = lienPartage ? () => { try { if (navigator.share) navigator.share({ title: titreBrut, url: lienPartage }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(lienPartage).catch(() => {}); } catch (_) { /* rien */ } } : null;
     const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.facture || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.courbe || blocs.courbeAutre || blocs.contexte || blocs.actions || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
     const ouvrirV4 = (f) => { setV4Plus(false); setV4F(f); };
     const rondsV4 = <span className="n-v4f-ronds">
@@ -358,7 +359,7 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
             })}
           </GroupeV4> : null}
         </div>
-        <FeuilleV4 ouverte={v4Plus} onFermer={() => setV4Plus(false)} titre={modele || T.titre} attrs={{ 'data-fd-plus': v4Plus ? '1' : '0', 'data-fd-actions': v4Plus ? '1' : '0' }}>
+        <FeuilleV4 ouverte={v4Plus} onFermer={() => setV4Plus(false)} titre={modele || T.sansTitre} attrs={{ 'data-fd-plus': v4Plus ? '1' : '0', 'data-fd-actions': v4Plus ? '1' : '0' }}>
           {plein || tousGestes.length ? <GroupeV4 attrs={{ 'data-fd-tuiles': tousGestes.map((g) => g.cle).join(',') }}>
             {plein ? <RangV4 t={plein.libelle} onClick={() => { setV4Plus(false); plein.onClick(); }} attrs={{ 'data-fd-plein': '', ...(plein.attrs || {}) }}/> : null}
             {tousGestes.map((g) => <RangV4 key={g.cle} t={g.libelle} onClick={() => toucher(g) || setV4Plus(false)} attrs={{ 'data-fd-tuile': g.cle, ...(g.attrs || {}) }}/>)}

@@ -107,7 +107,7 @@ function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStoc
       </div>
       {rn.ancienNumero && <p className="v4l-note">Un ancien numéro (d'avant la remise à zéro) : il ne désigne que l'histoire.</p>}
       {rn.double && (
-        <div data-tout-double="1" role="alert" className="v4l-double">
+        <div data-tout-double="1" role="alert" className="v4l-double" style={{ color: C.doublon }}>
           Deux {motsVendeur().noms} présent{motsVendeur().e}s portent le N°{k}. Vérifie là où {motsVendeur().elle}s sont rangé{motsVendeur().e}s avant d'imprimer un bordereau.
           <button type="button" onClick={() => onNav('cat_annonces')} className="v4l-lien">Voir dans Annonces</button>
         </div>
