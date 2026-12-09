@@ -227,6 +227,8 @@ async function confirmer(pg, oui) {
         dit(v === '4550', `${nom} : l'écran de réussite dit ce qu'eBay verse (52,40 − 6,90 = 45,50 €)`, v);
         dit(await o.pg.locator('[data-ebay-fete-etiquette]').count() === 1, `${nom} : « Imprimer l'étiquette eBay »`);
         dit((await deborde(o.pg)) <= 1, `${nom} : pas de débordement`);
+        const dansFeuille = await o.pg.evaluate(() => { const e = document.querySelector('[data-ebay-premiere-vente]'); return !!(e && e.closest('[role="dialog"], .sb-sheet, .vrm-sheet, [aria-modal="true"]')); });
+        dit(!dansFeuille, `${nom} : une carte dans Aujourd'hui, aucune feuille ne s'ouvre seule`);
         await o.pg.screenshot({ path: path.join(CAPT, `fete-${nom}.png`) });
         await vu(o.pg, '[data-ebay-fete-fermer]').click();
         await o.pg.waitForTimeout(800);

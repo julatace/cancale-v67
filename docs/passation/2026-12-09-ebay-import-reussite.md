@@ -54,11 +54,13 @@ marcherait plus pour elle — le risque de double vente. Les brouillons de VRM (
 
 `premiereVenteEbay` (src/ebay/premiereVente.js, pur, sans import) dans la coque d'App.jsx : quand les commandes eBay
 sont LUES (`ebayCommandes` tableau), le nuage arrivé (`isCloudReady`), hors mode exemple, et qu'il existe EXACTEMENT
-une vente eBay (lignes de `ventesFaites` + `nonComptees` eBay) ⇒ la feuille `PremiereVenteEbay.jsx` (chargée à la
-demande) : coche animée (respecte `prefers-reduced-motion`), « Ta première vente eBay ! », le montant reçu
+une vente eBay (lignes de `ventesFaites` + `nonComptees` eBay) ⇒ une CARTE `PremiereVenteEbay.jsx` (chargée à la
+demande) posée en tête d'Aujourd'hui (`CarteFeteEbay` dans `GuideDemarrageApp`, magasin de module `poserFeteEbay`) —
+jamais une feuille qui s'ouvre seule (règle de Julien du 4 déc., « aucune feuille ne s'ouvre seule » ; une première
+version en feuille cachait la page et faisait rougir le banc `navigation-tache` en CI) : coche animée (respecte `prefers-reduced-motion`), « Ta première vente eBay ! », le montant reçu
 (`montantRecuEbay` : dû au vendeur − frais eBay, port retiré ; frais pas lus ⇒ « — »), « Imprimer l'étiquette eBay »
 (mène à Ventes, où vit l'étiquette prépayée d'eBay), « Plus tard ». Plusieurs ventes eBay déjà là ⇒ marquée en
-silence (jamais fêtée en retard). Le marqueur `vrm_ebay_premiere_vente` ({ at, tx }) est écrit À L'OUVERTURE et il est
+silence (jamais fêtée en retard). Le marqueur `vrm_ebay_premiere_vente` ({ at, tx }) est écrit QUAND LA CARTE EST POSÉE et il est
 dans SYNC_KEYS : vu sur un appareil, vu partout, jamais deux fois.
 
 ## 3. La part eBay du récap de la semaine

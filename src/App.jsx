@@ -21231,6 +21231,17 @@ async function lireLitigesVinted() {
 async function changerCompteVrm() {
   await seDeconnecter({ question: { title: 'Changer de compte VRM ?', desc: 'Tu seras déconnecté de ce compte sur cet appareil, puis tu pourras te connecter avec le compte VRM qui porte ce compte Vinted.', ok: 'Me déconnecter', cancel: 'Annuler' } });
 }
+// (9 déc., lot ebay-import-reussite) La carte « Ta première vente eBay ! » : décidée UNE fois par la coque (marqueur
+// synchronisé posé à la décision), gardée ici pour la session, montrée en tête d'Aujourd'hui jusqu'à « Plus tard ».
+let feteEbayDecidee = false, _feteEbay = null;
+const _feteEbayEcoutes = new Set();
+function poserFeteEbay(v) { _feteEbay = v; for (const f of _feteEbayEcoutes) { try { f(v); } catch (_) {} } }
+function CarteFeteEbay({ onNav }) {
+  const [v, setV] = useState(_feteEbay);
+  useEffect(() => { _feteEbayEcoutes.add(setV); setV(_feteEbay); return () => { _feteEbayEcoutes.delete(setV); }; }, []);
+  if (!v) return null;
+  return <PremiereVenteEbayLazy montant={v.montant} Icon={Icon} onFermer={() => poserFeteEbay(null)} onEtiquette={() => { poserFeteEbay(null); if (onNav) onNav('ventes'); }}/>;
+}
 function GuideDemarrageApp(props) {
   const profil = useProfilVendeur();
   if (exempleActif()) return null;
@@ -21242,7 +21253,7 @@ function GuideDemarrageApp(props) {
   // geste chacune) ; la liste « Relie tes comptes » ne reste que pour les sites qui restent
   // une fois ce parcours fini (eBay à côté de Leboncoin, par exemple).
   const relierListe = sansVinted && aRelier.length > 0 ? <section className="vrm-choix-plateformes" data-guide-sites="" aria-label="Relier mes plateformes"><h2 style={{fontSize:17,margin:'0 0 8px'}}>Relie tes comptes</h2><p className="vrm-cp-note">Tes plateformes sont prêtes. Voici comment faire arriver tes données.</p><ul style={{fontSize:13,lineHeight:1.6,paddingLeft:18}}>{aRelier.map(id => <li key={id}><b>{nomPlateforme(id)}</b> : {id === 'ebay' ? 'Paramètres → Comptes eBay → Relier un compte.' : `ouvre ton compte sur ${id === 'leboncoin' ? 'leboncoin.fr' : 'vestiairecollective.com'} dans le navigateur avec l’extension VRM.`}</li>)}</ul><Bouton variante="secondaire" onClick={()=>props.onNav?.('settings')}>Ouvrir les paramètres</Bouton></section> : null;
-  return <><LangueDetecteeCarte save={save}/><AlerteDejaRelie lire={lireLitigesVinted} comptes={props.comptes} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="journee"/>
+  return <><CarteFeteEbay onNav={props.onNav}/><LangueDetecteeCarte save={save}/><AlerteDejaRelie lire={lireLitigesVinted} comptes={props.comptes} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="journee"/>
     <CarteParcoursApp comptes={props.comptes} plein={!!props.plein} sinon={relierListe}/></>;
 }
 // (21 nov., ux-reglages — Julien : « Bien démarrer 3/5 avec barre, comme Bleam ») LA CARTE D'AUJOURD'HUI (src/bienDemarrer/) :
@@ -34786,14 +34797,15 @@ function AppCoeur() {
   }, [liveStats, ventesCoque, ventesCoqueEmail, ventesKO, lbcVentes, lbcCoqueLu, ebayCommandes, panelOffCoque, nuagePret, masquesTick, jourCle, vintedAccounts, datesLbcTick, ventesVcCoque, excluAutreCoque, versementsCoque, decAilleursCoque, txnVerCoque]);
   // (9 déc., lot ebay-import-reussite) LA PREMIÈRE VENTE eBAY, fêtée UNE fois pour toutes (marqueur synchronisé,
   // posé dès l'ouverture) : seulement quand les commandes eBay sont LUES, le nuage arrivé, hors mode exemple ;
-  // plusieurs ventes eBay déjà là ⇒ marqué en silence, jamais fêté en retard (src/ebay/premiereVente.js).
-  const [feteEbay, setFeteEbay] = useState(null);
+  // plusieurs ventes eBay déjà là ⇒ marqué en silence, jamais fêté en retard (src/ebay/premiereVente.js). Une CARTE dans
+  // Aujourd'hui (`CarteFeteEbay`), jamais une feuille qui s'ouvre seule (banc sans-feuille-seule).
   useEffect(() => {
-    if (feteEbay || !nuagePret || !Array.isArray(ebayCommandes) || !liveStatsVus || liveStatsVus.venduPasSu) return;
+    if (feteEbayDecidee || !nuagePret || !Array.isArray(ebayCommandes) || !liveStatsVus || liveStatsVus.venduPasSu) return;
     const r = premiereVenteEbay({ lignes: liveStatsVus.venduLignes, nonComptees: liveStatsVus.venduNonComptees, marqueur: load(CLE_PREMIERE_VENTE_EBAY, null),
       pret: isCloudReady(), exemple: exempleActif() });
     if (r.montrer || r.marquer) save(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente(r, Date.now()));
-    if (r.montrer) setFeteEbay({ montant: r.montant });
+    if (r.montrer || r.marquer) feteEbayDecidee = true;
+    if (r.montrer) poserFeteEbay({ montant: r.montant });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveStatsVus, nuagePret, ebayCommandes]);
   // (9 nov., lot AC) « À trancher » : les lignes et leur somme (badge de la navigation, écran).
@@ -37264,8 +37276,6 @@ function AppCoeur() {
       {/* (14 nov., idée 136) La visite d'un écran : la première ouverture de Ma journée, Annonces, Ventes,
           Achats par un compte neuf, ou sur SON geste (« Revoir la visite »). Jamais avec la visite d'arrivée. */}
       {!bienvenue && !pnOuvert && !configOuverte && !parcoursOuvert && !visite ? <GardeEcran nom="visite-ecran"><VisiteEcranHote tab={tab} z={Z_CONFIRMATION}/></GardeEcran> : null}
-      {feteEbay && !bienvenue && !pnOuvert && !configOuverte && !parcoursOuvert && !visite && <GardeEcran nom="premiere-vente-ebay" feuille onFermer={() => setFeteEbay(null)}><PremiereVenteEbayLazy montant={feteEbay.montant} SheetShell={SheetShell} Icon={Icon}
-        onFermer={() => setFeteEbay(null)} onEtiquette={() => { setFeteEbay(null); setTab('ventes'); }}/></GardeEcran>}
       {nuagePret && !baseKO && <GardeEcran nom="accueil-nouveaux"><AccueilNouveauxCoque tab={tab} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)} deps={DEPS_ACCUEIL_NOUVEAUX}
         donnees={{ vendu: liveStatsVus ? { lignes: liveStatsVus.venduPasSu ? null : liveStatsVus.venduLignes, pasSu: !!liveStatsVus.venduPasSu, enAttente: !!liveStatsVus.venduEnAttente, manque: liveStatsVus.venduManque || [], nonCompteesAnnee: nonCompteesDe(liveStatsVus.venduNonComptees, new Date(new Date().getFullYear(), 0, 1).getTime()).length } : undefined,
           caParMois: liveStatsVus && liveStatsVus.caParMois, enLigne: widgetBase || undefined, parcours: lirePositionParcours(load(CLE_PARCOURS, null)),
