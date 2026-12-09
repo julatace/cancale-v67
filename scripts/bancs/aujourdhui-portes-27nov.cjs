@@ -82,6 +82,14 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', style: '', b });
       await pg.waitForFunction(() => !!document.querySelector('[data-lecture-ancienne]'), null, { timeout: 30000 }).catch(() => {});
       await pg.waitForFunction(() => !!document.querySelector('[data-adist-jour="eteint"]'), null, { timeout: 15000 }).catch(() => {});
+      // (9 déc., maquettes v4 01 et 19) Au téléphone v4, Aujourd'hui n'a que Scanner et Messages en haut : la ligne « N choses à
+      // régler » et sa feuille vivent EN TÊTE DE MESSAGES (la bulle d'Aujourd'hui y mène, sa pastille compte les alertes). Le banc
+      // y va par la bulle, comme Julien, puis juge la même règle. Ailleurs (ordinateur, ancien design), Aujourd'hui.
+      const v4tel = W < 760 && !!(await pg.$('[data-v4-rond]'));
+      const versAlertes = async (p) => { if (!v4tel) return; await p.locator('[data-n-coque-messages]').first().click().catch(() => {});
+        await p.waitForFunction(() => document.querySelector('.vrm-main') && document.querySelector('.vrm-main').getAttribute('data-ecran') === 'messages', null, { timeout: 15000 }).catch(() => {});
+        await p.waitForSelector('[data-alertes-ligne]', { timeout: 15000 }).catch(() => {}); };
+      await versAlertes(pg);
       const ligneN = await pg.evaluate(() => { const l = document.querySelector('[data-alertes-ligne]'); return l ? Number(l.getAttribute('data-alertes-ligne')) : null; });
       dit(ligneN >= 2, `${nom} : 1 la ligne « N choses à régler » compte la lecture ancienne et l'ordinateur éteint`, ligneN);
       await ouvrirAlertes(pg);
@@ -94,14 +102,15 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       let q = r.prix, porteOk = !!(r.prix && r.prix.porte), hDoigt = r.prix ? r.prix.hPorte : 0;
       if (tel) {
         await fermerAlertes(pg);
-        // (9 déc., v4) Au téléphone, Aujourd'hui n'a plus le bloc des Chiffres : la porte est la ligne « Bénéfice » d'Argent · Mois
-        // (« — · N prix manquants », la même règle, les mêmes data-*). Sans le bloc, on va sur Argent ; on juge la même porte.
-        if (await pg.locator('[data-v2-bloc="chiffres"]').count()) await pg.locator(`[data-v2-bloc="chiffres"] .n-segmente-choix >> nth=${1}`).click().catch(() => {});
-        else { await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=compta', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('[data-v2-argent-mois]', { timeout: 30000 }).catch(() => {}); }
+        // (9 déc., v4) Le bénéfice n'est plus sur Aujourd'hui (maquette 01) : la porte « N prix manquants » est cherchée dans Argent
+        // (la ligne « Bénéfice » du mois, maquette 12), la même règle et les mêmes data-*.
+        if (v4tel) await pg.locator('nav[data-n-onglets] [data-nav-entree="compta"]').first().click().catch(() => {});
+        else await pg.locator(`[data-v2-bloc="chiffres"] .n-segmente-choix >> nth=${1}`).click().catch(() => {});
         await pg.waitForFunction(() => !!document.querySelector('[data-v2-prix-manquants]'), null, { timeout: 15000 }).catch(() => {});
         q = await pg.evaluate(() => { const t = document.querySelector('[data-v2-prix-manquants]'); if (!t) return null; const b = t.getBoundingClientRect();
           return { n: t.getAttribute('data-v2-prix-manquants'), texte: t.innerText.replace(/\s+/g, ' '), bouton: t.tagName === 'BUTTON' && t.getAttribute('data-v2-porte') === 'prix', h: Math.round(b.height), w: Math.round(b.width) }; });
         porteOk = !!(q && q.bouton); hDoigt = q ? Math.min(q.h, q.w) : 0;
+        if (v4tel) { await pg.locator('nav[data-n-onglets] [data-nav-entree="journee"]').first().click().catch(() => {}); await pg.waitForTimeout(800); await versAlertes(pg); }
         await ouvrirAlertes(pg);
       }
       const n = q ? Number(q.n) : NaN;
@@ -125,7 +134,7 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       if (th === 'clair') {
         // (8 déc.) Avant et après se lisent sous la MÊME forme (avant, « après » portait un champ de plus : le contrôle ne pouvait pas échouer).
         const lireEtat = () => pg.evaluate(() => location.search + '|' + (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran') + '|' + !!document.querySelector('[data-cout-serie], [data-saisie-serie], [data-prix-achat-serie], .vrm-cout-serie'));
-        if (W < 760 && !(await pg.locator('[data-v2-bloc="chiffres"]').count())) { await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=compta', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('[data-v2-prix-manquants]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(800); }
+        if (v4tel) { await pg.locator('nav[data-n-onglets] [data-nav-entree="compta"]').first().click().catch(() => {}); await pg.waitForSelector('[data-v2-prix-manquants]', { timeout: 15000 }).catch(() => {}); }
         const avant = await lireEtat();
         const p = pg.locator(W < 760 ? '[data-v2-prix-manquants][data-v2-porte="prix"]' : '[data-pil-prix-manquants] [data-heros-porte]').first();
         if (await p.count()) { await p.click().catch(() => {}); await pg.waitForTimeout(2500); }
@@ -133,7 +142,7 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
         dit(apres !== avant, `${nom} : 2 toucher « N prix manquants » ouvre la saisie des prix`, { avant, apres });
         await pg.screenshot({ path: path.join(SHOTS, `portes-${nom}-saisie.png`), fullPage: false }).catch(() => {});
         // 3. « Compris » range ; rechargée : toujours rangée ; relu puis vieux de 6 jours : revient.
-        await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=journee', { waitUntil: 'domcontentloaded' });
+        await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=' + (v4tel ? 'messages' : 'journee'), { waitUntil: 'domcontentloaded' });
         await pg.waitForFunction(() => !!document.querySelector('[data-lecture-ancienne-compris]'), null, { timeout: 30000 }).catch(() => {});
         await ouvrirAlertes(pg);
         await pg.locator('[data-lecture-ancienne-compris]').first().click().catch(() => {});
