@@ -15,7 +15,7 @@ import { Plaque } from '../natif/Plaque.jsx';
 const ETATS_LBC = ['active', 'pause', 'aconfirmer', 'plusvue', 'vendue', 'retiree', 'inconnu'];
 const ETATS_VC = ['en-ligne', 'attente', 'corriger', 'refusee', 'a-confirmer', 'vendue', 'retiree', 'autre', 'pas-dit'];
 // ⟦← App.jsx #1⟧
-function ToutSurLeNumero({ q, numData, comptes, onNav, onStock, onChercher, onFiche }) {
+function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStock, onChercher, onFiche }) {
   const lecture = !numData;
   const { rn, nd, shipDone } = rechercheParNumero(q, numData, comptes);
   if (rn.etat === 'invalide') return null;
@@ -77,6 +77,13 @@ function ToutSurLeNumero({ q, numData, comptes, onNav, onStock, onChercher, onFi
     ...vc.map((v) => { const e = v.aExpedier === true ? 'a-expedier' : (etapeMotVc(v) || 'pas-dit');
       return ligneSite('vc' + v.id, { 'data-tout-vente': 'vestiaire', 'data-tout-vc': String(v.id), 'data-tout-vc-etape': e }, String(v.titre || ''), tr('pa.loupe.venteVc'), `${tr('pa.loupe.etapeVc.' + e)}${v.date ? ' · ' + jour(v.date) : ''}`, () => onNav('plat_vestiaire'), 'bag'); }),
   ];
+  // (9 déc., maquette v4 48) L'ACHAT : seulement celui RELIÉ à cette paire par identité (n° de transaction posé sur sa fiche ou sa
+  // vente, `achatDuNum` d'App.jsx) — jamais deviné ; aucun lien ⇒ le groupe est absent. Un double N° ne désigne aucune paire ⇒ rien.
+  const achatLie = achatDuNum && rn.etat === 'trouve' && !rn.double ? (() => { try { return achatDuNum(k); } catch (_) { return null; } })() : null;
+  const lignesAchat = achatLie ? [
+    ligne('achat', { 'data-tout-achat': achatLie.tx }, achatLie.date && jour(achatLie.date) ? tr('v4a.acheteLe', { date: jour(achatLie.date) }) : tr('v4a.achete'), null, onFiche ? () => onFiche(k) : null, null, achatLie.prix != null ? prixCourt(String(achatLie.prix)) : null),
+    achatLie.recu ? ligne('recu', { 'data-tout-recu': achatLie.tx }, tr('v4a.recuAchat'), null, achatLie.onRecu, null) : null,
+  ] : [];
   const lignesColis = rn.bordereaux.map((b) => ligne('b' + b.tx, { 'data-tout-bord': b.tx, 'data-tout-bord-etat': b.etat }, ETAT_BORD[b.etat], 'Colis de la vente Vinted', () => onNav('cat_bord', b.etat === 'poste' ? null : { type: 'colis', tx: String(b.tx) })));
   const lignesReste = [
     onFiche && rn.etat === 'trouve' ? ligne('parcours', { 'data-tout-parcours': k }, tr('loupe.num.histoire'), null, () => onFiche(k), 'clock') : null,
@@ -115,6 +122,7 @@ function ToutSurLeNumero({ q, numData, comptes, onNav, onStock, onChercher, onFi
       ))}
       {groupe('annonce', tr('v4a.lAnnonce'), lignesAnnonce)}
       {groupe('vente', tr('v4a.lVente'), lignesVente)}
+      {groupe('achat', tr('v4a.lAchat'), lignesAchat)}
       {groupe('colis', tr('loupe.num.colis'), lignesColis)}
       {groupe('reste', '', lignesReste)}
       {rn.etat === 'trouve' && rienDautre && rn.servi &&
