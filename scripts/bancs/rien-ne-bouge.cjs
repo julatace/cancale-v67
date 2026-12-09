@@ -366,7 +366,7 @@ async function mesurerReglage(ctx, P, etiq, fichier, avant, cliquer, ouverte) {
             if (!cats.length) { rouges++; console.log(`KO  ${W} · ${nb} · paramètres — aucune catégorie lue (le banc ne mesurerait rien)`); }
             for (const cat of cats) {
               const sc = `[data-categorie-ouvrir="${cat}"]`;
-              await mesurerReglage(ctx, P, `${W} · ${nb} · paramètres › ${cat}`, `${nb}-${W}-param-${cat}`, [], sc, '[data-categorie-retour]');
+              await mesurerReglage(ctx, P, `${W} · ${nb} · paramètres › ${cat}`, `${nb}-${W}-param-${cat}`, [], sc, `[data-categorie-retour], ${sc}[aria-current="true"]`);   // ordinateur (v4) : la catégorie s'ouvre dans le volet de droite, sa ligne marquée
               if (PARAMETRES !== 'tout') continue;
               const pr = await ouvrirReglages(ctx, P);
               await toucher(pr, sc); await calme(P, pr);
