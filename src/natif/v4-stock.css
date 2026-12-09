@@ -96,7 +96,8 @@
   :root:root body .v4st .n-v3-liste { margin: 0 !important; }
   :root:root body .v4st-vig { display: grid !important; place-items: center !important; width: 100% !important; height: 100% !important; background: var(--n-v3-surface-2) !important; }
   :root:root body .v4st-vig .v4st-sil { width: 80% !important; height: auto !important; }
-  :root:root body .v4st-plaque { flex: none !important; min-width: 52px !important; margin-left: 10px !important; padding: 9px 10px !important; border-radius: 10px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; text-align: center !important; font: 700 15px/15px ui-monospace, Menlo, monospace !important; letter-spacing: .06em !important; }
+  /* (9 déc.) La plaque d'une CASE est une pilule en police du texte : jamais lue comme la plaque GRAVÉE d'un N° (rectangle, chasse fixe). */
+  :root:root body .v4st-plaque { flex: none !important; min-width: 52px !important; margin-left: 10px !important; padding: 9px 14px !important; border-radius: 999px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; text-align: center !important; font: 600 15px/15px var(--n-police) !important; letter-spacing: 0 !important; }
 
   /* ── 18 : Ranger ── */
   :root:root body .v4st-ranger { display: block !important; }
