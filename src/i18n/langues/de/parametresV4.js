@@ -62,4 +62,7 @@ export default {
   "v4.comptes.totaux": "In den Summen",
   "v4.comptes.achats": "Nur Käufe",
   "v4.comptes.ouvrir": "Öffnen",
+  "v4.pm.parHeure": "{n} / Std.",
+  "v4.pm.v.eteints": "Aus",
+  "v4.pm.v.actifs": "An",
 };

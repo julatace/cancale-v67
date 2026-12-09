@@ -215,8 +215,9 @@ export const PAGES_V4 = {
     { items: ['@aide-revoir', '@aide-admin'] },
   ],
 };
-// Rangées du premier écran qui ne sont dans AUCUNE liste v4 : le thème est la rangée de pilules en tête d'« Apparence » (maquette 40).
-export const HORS_LISTE_V4 = new Set(['apparence']);
+// Rangées du premier écran qui ne sont dans AUCUNE liste v4 : le thème est la rangée de pilules en tête d'« Apparence » (maquette 40),
+// et « Mode sombre » y est la pilule « Sombre » (elle porte `data-reglage-sombre`) : pas de rangée en double.
+export const HORS_LISTE_V4 = new Set(['apparence', 'sombre']);
 // Les sous-pages (« @id ») : leur catégorie, leur icône (ICON_PATHS), leur nom (tr), le titre de leur page et leurs groupes.
 export const SOUS_PAGES_V4 = {
   'mon-profil': { cat: 'compte', ic: 'compte', titre: 'v4.pm.l.mon-profil', titrePage: 'v4.pm.t.profil', groupes: [{ items: ['prenom'] }] },
