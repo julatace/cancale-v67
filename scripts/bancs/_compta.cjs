@@ -11,9 +11,45 @@
 // statut — l'ancien « Documents et réglages »), Factures. Un banc va au segment
 // comme Julien : un toucher sur le segment (`allerSegment`).
 // Sur un code d'avant (pas de repli, pas de segment), ne fait rien.
-async function allerSegment(pg, seg, { attendre = 15000 } = {}) {
+// (9 déc., v4 au téléphone, maquettes 12-15) Plus de barre de segments : les pilules Mois · Année · Déclarer
+// (`[data-arg-pilules="v4"]`) ; Statistiques et Factures sont dans la feuille du « ⋯ » de Mois ; ce que Déclarer et Factures
+// montraient en entier (URSSAF, DAC7, comptable, registres, statut ; facturation électronique, banque) est dans LEUR feuille,
+// ouverte par le « ⋯ » de la barre. Un banc y va comme Julien : la pilule, puis le « ⋯ » (ou la rangée de la feuille).
+const V4_PILULES = '[data-arg-pilules="v4"]';
+async function toucherVisible(pg, sel, timeout = 15000) {
+  const l = pg.locator(sel).filter({ visible: true }).first();
+  await l.waitFor({ state: 'visible', timeout });
+  await l.click({ timeout: 20000 });
+}
+async function ouvrirFeuilleV4(pg, feuille) {
+  if (await pg.locator(`${feuille}:visible`).count()) return true;
+  await toucherVisible(pg, '[data-v4-rond="menu"]').catch(() => {});
+  return pg.waitForSelector(feuille, { state: 'visible', timeout: 15000 }).then(() => pg.waitForTimeout(500)).then(() => true, () => false);
+}
+async function fermerFeuillesV4(pg) {
+  for (let i = 0; i < 3 && await pg.locator('.n-feuille-couche:visible, [data-arg-v4-feuille]:visible').count(); i++) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500); }
+}
+async function allerSegmentV4(pg, seg, { electronique = false } = {}) {
+  await fermerFeuillesV4(pg);
+  if (seg === 'declarer') {
+    await toucherVisible(pg, `${V4_PILULES} [data-section="declarer"]`);
+    await pg.waitForSelector('[data-arg-v4dec]', { state: 'visible', timeout: 15000 }).catch(() => {});
+    return ouvrirFeuilleV4(pg, '[data-arg-v4-dec-detail]');
+  }
+  await toucherVisible(pg, `${V4_PILULES} [data-section="resume"]`).catch(() => {});
+  if (seg === 'resume') return true;
+  await ouvrirFeuilleV4(pg, '[data-arg-v4-feuille]');
+  await toucherVisible(pg, `[data-arg-v4-feuille] [data-arg-page-v3="${seg}"]`);
+  if (seg !== 'stats') await pg.waitForFunction((seg) => { const p = document.querySelector(`[data-argent-vue="${seg}"]`); return !p || !p.hidden; }, seg, { timeout: 15000 }).catch(() => {});
+  await pg.waitForTimeout(500);
+  if (seg === 'factures' && electronique) return ouvrirFeuilleV4(pg, '[data-fac-v4-electronique-feuille]');
+  return true;
+}
+async function allerSegment(pg, seg, { attendre = 15000, electronique = false } = {}) {
   const sel = `[data-argent-nav] [data-section="${seg}"]`;
-  try { await pg.waitForSelector(sel, { state: 'attached', timeout: Math.min(attendre, 6000) }); } catch (_) { return false; }
+  try { await pg.waitForSelector(`${sel}, ${V4_PILULES}`, { state: 'attached', timeout: Math.min(attendre, 6000) }); } catch (_) { return false; }
+  if (!(await pg.$(sel)) && await pg.locator(`${V4_PILULES}:visible`).count()) return allerSegmentV4(pg, seg, { electronique });
+  if (!(await pg.$(sel))) return false;
   const deja = await pg.evaluate((sel) => { const b = document.querySelector(sel); return !!(b && b.getAttribute('aria-current') === 'page'); }, sel);
   if (!deja) {
     await pg.click(sel, { timeout: 20000 });
@@ -56,7 +92,8 @@ async function ouvrirDetailCompta(pg, { attendre = 15000 } = {}) {
 async function ouvrirCarte(pg, sel, { attendre = 15000 } = {}) {
   try { await pg.waitForSelector(sel, { state: 'attached', timeout: attendre }); } catch (_) { return false; }
   const seg = await pg.evaluate((sel) => { const e = document.querySelector(sel); const v = e && e.closest('[data-argent-vue]'); return v ? v.getAttribute('data-argent-vue') : ''; }, sel);
-  if (seg) await allerSegment(pg, seg, { attendre });
+  if (seg) await allerSegment(pg, seg, { attendre, electronique: true });
+  await pg.waitForSelector(sel, { state: 'attached', timeout: attendre }).catch(() => {});   // (v4) la feuille ouverte remonte la carte
   for (let i = 0; i < 4; i++) {
     const id = await pg.evaluate((sel) => { const e = document.querySelector(sel); let d = e && e.parentElement && e.parentElement.closest('details:not([open])'); if (!d) return ''; if (!d.id) d.id = 'banc-repli-' + Math.random().toString(36).slice(2, 8); return d.id; }, sel);
     if (!id) break;
@@ -69,7 +106,7 @@ async function ouvrirCarte(pg, sel, { attendre = 15000 } = {}) {
 // la carte (récap, Factur-X, Super PDP) va au segment « Factures » puis touche la rangée, comme Julien. Code d'avant
 // (pas de rangée) : ne fait rien, la carte est déjà à l'écran.
 async function ouvrirFacturationElectronique(pg, { attendre = 20000 } = {}) {
-  await allerSegment(pg, 'factures', { attendre });
+  await allerSegment(pg, 'factures', { attendre, electronique: true });
   try { await pg.waitForSelector('[data-fe-ouvrir], [data-fe-carte]', { state: 'attached', timeout: attendre }); } catch (_) { return false; }
   const rangee = await pg.evaluate(() => !!document.querySelector('[data-fe-ouvrir]') && !document.querySelector('[data-fe-feuille]'));
   if (rangee) {

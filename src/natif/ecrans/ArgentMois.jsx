@@ -33,6 +33,7 @@ import './argent.css';
 // (8 déc., v3) La question choisie, partagée avec la rangée de pilules de la tête d'Argent.
 import { QUESTIONS_ARGENT, useQuestionArgent, useArgentLarge } from './argentQuestion.js';
 import { GrandChiffre, BarresMois, ListeChiffres } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
+import { PilulesArgentV4, AnneeV4, useVueArgentV4 } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
 import { Feuille, Groupe, Rangee } from '../index.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 
@@ -147,7 +148,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 
 export default function ArgentMois({ poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
   vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
-  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null }) {
+  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, choisir] = useQuestionArgent();
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -428,7 +429,10 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
   // Les quatre questions d'hier (Vendu · Gagné · À déclarer · À venir), Factures, Statistiques et le Menu : dans le « ⋯ » du haut.
   const [feuilleV4, setFeuilleV4] = React.useState(false);
   const v4 = !ordi && !large;
-  React.useEffect(() => { if (!v4) return undefined; const f = (e) => { if (e && e.detail && e.detail.tab === 'argent') { e.preventDefault(); setFeuilleV4(true); } };
+  // (9 déc., maquette 13) « Année » s'ouvre EN PLACE (plus Statistiques) : la vue est partagée avec les pilules de Déclarer.
+  const [vueV4, poserVueV4] = useVueArgentV4();
+  // Le « ⋯ » n'est pris que si Mois est À L'ÉCRAN (la partie Déclarer, montée à côté et cachée, a SA feuille).
+  React.useEffect(() => { if (!v4) return undefined; const f = (e) => { if (racine.current && racine.current.closest('[hidden]')) return; if (e && e.detail && e.detail.tab === 'argent') { e.preventDefault(); setFeuilleV4(true); } };
     window.addEventListener('vrm:v4-plus', f); return () => window.removeEventListener('vrm:v4-plus', f); }, [v4]);
   if (v4) {
     const loc = (() => { try { return document.documentElement.lang || 'fr'; } catch (_) { return 'fr'; } })();
@@ -442,21 +446,35 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
       { cle: 'frais', libelle: tr('v4.r.frais'), valeur: R ? eur(R.frais, '−', R.fraisInconnus > 0) : null },
       { cle: 'benefice', libelle: tr('v4.r.benefice'), valeur: B && !B.pasSu ? B.v : null, bon: bV != null && bV > 0, onClick: B && B.onClick ? B.onClick : null },
     ];
+    // (9 déc., §5 « le chiffre faux est la porte pour le corriger ») Des prix d'achat manquent : la ligne Bénéfice le dit
+    // (« — · N prix manquants », ou « au moins X € · N prix manquants » si une partie est connue) et c'est la porte de la saisie en série.
+    const nPrixV4 = geste && Number(geste.n) > 0 ? Number(geste.n) : 0;
+    if (nPrixV4 && B) {
+      const manque = tr('jour.prixManquantsN', { n: nPrixV4 });
+      lignes[3] = { ...lignes[3], valeur: <span className="n-v4a-porte-prix">{B.pasSu || bV == null ? '—' : (B.auMoins ? tr('journee.moins') + ' ' : '') + B.v}<i>{' · ' + manque}</i></span>,
+        bon: false, onClick: geste.onClick || lignes[3].onClick,
+        attrs: { 'data-v2-prix-manquants': String(nPrixV4), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(geste.sur || ''), 'aria-label': tr('v4.r.benefice') + ' : ' + manque } };
+    }
+    // (9 déc., règle du 22 oct.) Aucune dépense jamais notée : la ligne Bénéfice le DIT (« avant tes dépenses »), comme la case
+    // Bénéfice d'hier — Aujourd'hui v4 n'a plus de tuile Net, c'est ici que la phrase vit au téléphone.
+    if (B && !B.pasSu && B.avantDepenses) {
+      const av = tr('v2.stats.netAvantDepenses');
+      const l3 = lignes[3];
+      lignes[3] = { ...l3, valeur: <span className="n-v4a-avdep">{l3.valeur == null ? '—' : l3.valeur}<small>{av}</small></span>,
+        attrs: { ...(l3.attrs || {}), 'data-v2-avant-depenses': '' } };
+    }
     const moisCourt = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'short' }); } catch (_) { return ''; } };
     const pages = [['factures', allerFactures, 'doc', tr('v4.ar.factures')], ['stats', allerStats, 'chart', tr('v4.ar.stats')]].filter(([, f]) => f);
     return (
       <section ref={racine} className="n-arg n-arg-mois n-arg-v4" data-v2-argent-mois="" data-arg-v4="" data-arg-question={q} aria-label={tr('v2.ar.seg.resume')}>
-        <div className="n-v3-pilules" data-arg-pilules="v4">
-          <Segmente forme="pilules" libelle={tr('v2.ar.segments')} valeur="mois" onChange={(k) => { if (k === 'annee' && allerStats) allerStats(); if (k === 'declarer' && allerDeclarer) allerDeclarer(); }}
-            options={[{ cle: 'mois', libelle: tr('v4.ar.mois'), attrs: { 'data-section': 'resume' } }, { cle: 'annee', libelle: tr('v4.ar.annee'), attrs: { 'data-section': 'stats' } }, { cle: 'declarer', libelle: tr('v4.ar.declarer'), attrs: { 'data-section': 'declarer' } }]}/>
-        </div>
-        <div className="n-v4-col">
+        <PilulesArgentV4 valeur={vueV4 === 'annee' ? 'annee' : 'mois'} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else poserVueV4(k); }}/>
+        {vueV4 === 'annee' ? <AnneeV4 A={annee} montant={montant}/> : <div className="n-v4-col">
           <GrandChiffre libelle={tr('v4.recu', { mois: moisLong })} valeur={!lu ? undefined : valeur == null ? null : (partiel ? '≥ ' : '') + nb(valeur)} unite="€"
             sous={B && !B.pasSu ? tr('v4.benefice', { m: B.v }) : ''} ecart={vsMois && vsMois.texte ? { texte: vsMois.texte, suite: vsMois.suite, bon: vsMois.bon } : null}
             attrs={{ 'data-arg-panneau': 'recu', 'data-arg-recu': cents(valeur), 'data-arg-partiel': partiel ? '1' : undefined, 'data-arg-vs': vsMois && vsMois.pct != null ? String(vsMois.pct) : '', 'data-arg-vs-raison': vsMois ? vsMois.raison || '' : 'absent' }}/>
           <BarresMois libelle={tr('v4.mois6')} mois={barres.slice(-6).map((b, i, a) => ({ cle: b.cle, libelle: moisCourt(b.cle), v: b.v, courant: i === a.length - 1 }))}/>
           <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': '' }}/>
-        </div>
+        </div>}
         <Feuille ouverte={feuilleV4} onFermer={() => setFeuilleV4(false)} titre={tr('v4.argent')} detente="moitie" attrs={{ 'data-arg-v4-feuille': '' }}>
           {/* (9 déc.) Choisir une question GARDE la feuille ouverte : son panneau (« En attente », l'objectif du mois…) vit dessous,
               dans la feuille ; la refermer le rendait introuvable. */}
@@ -465,6 +483,7 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
           </Groupe>
           <Groupe>
             {pages.map(([id, f, , titre]) => <Rangee key={id} titre={titre} fin="chevron" onClick={() => { setFeuilleV4(false); f(); }} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>)}
+            {comptes && comptes.onClick ? <Rangee titre={tr('arn.comptes')} valeur={comptes.texte || ''} fin="chevron" onClick={() => { setFeuilleV4(false); comptes.onClick(); }} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null}
             <Rangee titre={tr('v4.menu')} fin="chevron" onClick={() => { setFeuilleV4(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-arg-v4-menu': '' }}/>
           </Groupe>
           <div className="n-arg-col n-arg-panneau" data-arg-panneau-actif={q}>{panneau}</div>

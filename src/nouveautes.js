@@ -36,6 +36,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'resume-soir-20h', date: '2026-12-09', titre: 'Le soir à 20 h : demain en bref', phrase: 'Colis à déposer et à retirer, seulement s’il y en a.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., ext. 5.584 — Julien : « colis Colissimo déposé, encore marqué à déposer ») n° relu dans l'e-mail de SON bordereau.
   { id: 'colis-depose-colissimo', date: '2026-12-09', titre: 'Colissimo déposé : la vente part seule', phrase: 'Le n° de suivi de son bordereau relie l’e-mail La Poste.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (9 déc., maquettes v4 13-16, 07, 08, 10, 11, 49) Argent Année, Déclarer, Factures, Statistiques ; vente ouverte, comptoir.
+  { id: 'v4-argent-ventes-achats', date: '2026-12-09', titre: 'Argent, vente ouverte et comptoir redessinés', phrase: 'Année, Déclarer, Factures, Statistiques ; code de retrait en grand.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « Je ne dois avoir aucun ancien design ») Messages, Paramètres, Argent et les codes d'Achats au dessin v3.
   { id: 'v3-derniers-ecrans', date: '2026-12-08', titre: 'Messages et Paramètres au même dessin', phrase: 'Titre dans la barre, pilules, code de retrait net.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.583 messageriepage / ecranfin / seriefiable / commandesfrais) Julien : « l'écran qui bloque doit partir », « comme Vintex ».

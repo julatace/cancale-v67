@@ -280,7 +280,9 @@ export function ArgentAVenirEcran({ A, porteMonnaie = null, recu = null, Feuille
     );
   })();
   return (
-    <Feuille onClose={onClose} maxWidth={640} z={9100} titre={tr('avenir.titre')} className="vrm-av sb-feuille vg-av" data-argent-a-venir-ecran="" aria-label={tr('avenir.titre')}>
+    // (9 déc., v4) Au téléphone, « Argent à venir » s'ouvre depuis la feuille de la question (couche natif 19000) : au-dessus d'elle,
+    // sous les confirmations (20000) — à 9100 il s'ouvrait DESSOUS, rien ne s'y touchait.
+    <Feuille onClose={onClose} maxWidth={640} z={19500} titre={tr('avenir.titre')} className="vrm-av sb-feuille vg-av" data-argent-a-venir-ecran="" aria-label={tr('avenir.titre')}>
       <div className="vrm-av-corps">{corps}</div>
     </Feuille>
   );
