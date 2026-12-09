@@ -479,6 +479,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **9 déc. · Vendue ⇒ retirée seule des autres sites, feuille « Retirée partout », ext. 5.588.0** (par identité ; Leboncoin en pause, eBay quantité 0 sinon fin, Vinted masquée, Vestiaire « à toi » ; pas sûr ⇒ rien ; annulée ⇒ remis ; une notification) · `2026-12-09-retirer-partout.md` · geste : installer 5.588.0.
+- **9 déc. · « Photo du colis » : 1 ou 2 photos datées rangées avec CETTE vente (par identité), facultatif** (balayage de la ligne + fiche près d'« Imprimer » ; privé, `app_data` RLS ; `photosPreuveDe` pour les litiges). `2026-12-09-photo-preuve.md`. Geste : aucun.
 - **9 déc. · Filigrane v2 : la marque de SES photos tient recadrage, carré, ¼ de tour, miroir, WebP ; eBay lu par la marque, ext. 5.587.0** (banc : 66,7 % → 96,7 % ; 0 faux positif ; deux marques mêlées ⇒ pas su ; v1 lue) · `2026-12-09-filigrane-v2.md` · geste : installer 5.587.0.
 - **9 déc. · Atelier de mise en vente (le « + »)** : appareil natif (aucun voyant), bande « comme Vinted », marquage n sur N, « Enregistrer dans la galerie », vrac trié en paquets (rien avant Valider), IA de Chrome sur ordinateur seulement, « Annonce reconnue ». `2026-12-09-atelier.md`. Geste : aucun.
 - **9 déc. · Ext. 5.586.0 : photo de profil des comptes Leboncoin et Vestiaire captée au passage** (`avatarsites` : pages déjà lues, compte de l'onglet, ligne `profils_sites`, jamais écrasée par du vide ; eBay : aucune photo lisible sans requête ⇒ initiale) · `historique-vinted-extension.md` · geste : installer 5.586.0.
