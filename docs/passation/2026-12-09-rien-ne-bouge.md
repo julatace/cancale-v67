@@ -27,6 +27,22 @@ geste ; de la première image au calme, chaque bouton, pilule, tuile, en-tête, 
 | Annonces, premier lancement | CLS 0,005 | « Aucune annonce » montré avant la lecture ; comptes des pilules arrivés après |
 | Paramètres → catégories (390) | 0,0006 sur `ux-pm-barre`, 1 px de toute la coque | pas trouvé |
 
+## Avant / après (base normale ; avant = origin/claude/design-v4 7dd35b425, après = cette branche)
+
+| écran | avant | après |
+|---|---|---|
+| Paramètres 2e, 390 | CLS 0,081 (alerte +44 px, barre du haut) | CLS 0,026 (alerte attendue) ; la dernière réponse gardée (commit suivant) n'a pas pu être re-mesurée (file du verrou `/tmp/vrm-lourd.lock` > 2 h), le build passe |
+| Paramètres 2e, 1512 | CLS 0,044 (`vrm-pm-bureau` +110 px) | id. avant la réponse gardée |
+| Paramètres neuf, 390 / 1512 | CLS 0,059 / 0,031 | id. (premier lancement : rien de gardé, l'alerte arrive après le plafond de 2,5 s) |
+| 9 catégories de Paramètres, 390 et 1512 | vertes sur 7dd35b425 (le +41 px du titre mesuré sur 3a2ded888 n'y est plus) | vertes |
+| Ventes neuf/2e 390, Annonces 2e, Aujourd'hui 2e 390 | verts | verts |
+| Annonces neuf 390 | CLS 0,0066 (liste −8 px) | id. |
+| Aujourd'hui neuf 390 / 1512 | CLS 0,095 / 0,157 | id. |
+| Ventes 1512 neuf / 2e | CLS 0,049 (barre « 15 à imprimer · 28 à envoyer » qui disparaît, `colisDans`) / 0,0018 | id. |
+| Aujourd'hui 2e 1512 | 184 px (`n-groupe-tete` de la copie ≠ écran vrai) | id. |
+
+Témoin : Ventes 2e 390 vert ; avec `TEMOIN=1`, rouge (24 px, CLS 0,024) — le banc voit un décalage.
+
 ## Corrigé (à la racine)
 
 - `src/ecrans/Reglages.jsx` : le titre de la page ouverte est publié dans la MÊME image (`useLayoutEffect`).
