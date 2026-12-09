@@ -1,4 +1,4 @@
-# 9 déc. — Résumé du soir à 20 h : « Demain : 3 à déposer · 2 à retirer » (lot `resume-soir-20h`)
+# 9 déc. — Résumé du soir à 20 h : « Demain : 3 colis, 2 retraits » (lot `resume-soir-20h`)
 
 Demande validée par Julien : UNE notification le soir à 20 h (heure de Paris) qui résume le lendemain,
 seulement s'il y a quelque chose à faire. Branche `claude/resume-soir-20h` (`claude/resume-soir` existait
@@ -22,7 +22,8 @@ widget (`txsAExpedier`, limite LUE ; estimée = « vérifie »). Aucun cron, auc
   matin, une offre Vestiaire qui expire. Rien de neuf ⇒ rien (« pratique, pas chiant »).
 - **Quand elle part, elle compte TOUT** (les colis déjà dits compris) : jamais un total partiel présenté comme
   complet. Les N° ne sont redits que pour les colis neufs.
-- **Texte** : « Demain : 3 à déposer · 2 à retirer » (plusieurs sortes ; ce qui dépasse 40 caractères reste au corps),
+- **Texte** : titre « Demain : 3 colis, 2 retraits » (le format du 10 nov., gardé : `audit-vocabulaire-article` E2
+  fige les exemples ; ce qui dépasse 40 caractères reste au corps), corps « … à déposer · … à retirer à <lieu> »,
   dans la langue du compte (fr/en/es/it/de, `texteSoir({ langue })`, `langueDuVendeur`) ; le français déjà validé
   est gardé pour une seule sorte.
 - **Pas su ⇒ rien** : préférences illisibles ⇒ rien (avant : le cron gardait son défaut) ; retraits illisibles ⇒ ni
@@ -36,7 +37,7 @@ widget (`txsAExpedier`, limite LUE ; estimée = « vérifie »). Aucun cron, auc
   ne pas avoir été ouverte ; on garde les copies serveur des mêmes règles (widget, rappel du matin).
 
 ## Preuves
-- Banc `scripts/bancs/rappel-soir.cjs` (vraie route, fausse base cloisonnée à deux vendeurs, faux Web Push) : 64/64.
+- Banc `scripts/bancs/rappel-soir.cjs` (vraie route, fausse base cloisonnée à deux vendeurs, faux Web Push) : 66/66.
   Sur `origin/main` (git archive) : 18 rouges. Il ne rapportait plus un rouge déjà présent sur main (lecture GLOBALE
   de la sonde des captures, `SELECT_LIGNES` : ids, vendeurs, dates, aucune donnée) : exemptée nommément.
 - Mutations (11, voir le rapport de la PR) : chacune rouge.
@@ -46,3 +47,10 @@ widget (`txsAExpedier`, limite LUE ; estimée = « vérifie »). Aucun cron, auc
 
 ## Geste de Julien
 Aucun.
+
+## Suite (même jour)
+- Un dernier jour demain déjà rappelé le matin reste COMPTÉ le soir, mais son « dernier jour » n'est pas redit
+  (`veille` / `etat` dans `rappelDuSoir`) — `audit-rappels-paire` juge « une notification par colis et par jour »
+  sur le mot « dernier » (le total des retraits le nomme désormais) ; son soir passe à 20 h 05.
+- `audit-charge-rappels` joue ses passages du soir à 20 h 30 (Paris) du jour : il jugeait sinon deux silences.
+- Rouges déjà sur `main`, pas de ce lot : `audit-sms-expediteurs` (M1–M3), `audit-compte-restreint` E7b.

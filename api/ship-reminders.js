@@ -1663,10 +1663,13 @@ async function rappelDuSoir(maintenant = Date.now(), { horaire = false } = {}) {
     if (typeof rr !== 'string' && memo !== undefined) {
       const dejaDits = objet(memo && memo.envoyes);
       const vusSoir = objet(deja && deja.retraits);
-      retraits = rr.liste.filter((x) => x.etat === 'demain' || x.etat === 'present').map((x) => ({ suivi: x.suivi, lieu: x.lieu, tx: txUniqueDe(rr.txsPar, x.suivi), etat: x.etat, cle: x.cle }));
-      retraitsNeufs = retraits.filter((x) => !vusSoir[x.suivi] || (x.etat === 'demain' && dejaDits[x.cle] !== today && vusSoir[x.suivi] !== 'demain:' + today)).length;
+      // `veille` : son vrai état (dernier jour demain) ; `etat` : ce que le résumé en DIT — un dernier jour déjà
+      // rappelé ce matin reste COMPTÉ (le total n'est jamais partiel) mais son « dernier jour » n'est pas redit.
+      retraits = rr.liste.filter((x) => x.etat === 'demain' || x.etat === 'present').map((x) => ({ suivi: x.suivi, lieu: x.lieu, tx: txUniqueDe(rr.txsPar, x.suivi),
+        veille: x.etat === 'demain', etat: x.etat === 'demain' && dejaDits[x.cle] !== today ? 'demain' : 'present', cle: x.cle }));
+      retraitsNeufs = retraits.filter((x) => !vusSoir[x.suivi] || (x.veille && dejaDits[x.cle] !== today && vusSoir[x.suivi] !== 'demain:' + today)).length;
       memoRetraits = {};
-      for (const x of retraits) memoRetraits[x.suivi] = x.etat === 'demain' ? 'demain:' + today : (vusSoir[x.suivi] || today);
+      for (const x of retraits) memoRetraits[x.suivi] = x.veille ? 'demain:' + today : (vusSoir[x.suivi] || today);
     }
   } catch (_) { retraits = null; }
   // Les offres Vestiaire reçues qui expirent avant demain soir (projetées, jamais `select=data`).

@@ -247,7 +247,7 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     console.log(`     sur le téléphone de B : « ${p.title} » / « ${p.body} » → ${p.url}`);
     dit(b.length === 1, 'B (aucun colis à poster) reçoit UNE notification du soir', `${b.length}`);
     // (9 déc., lot resume-soir-20h) « à retirer » = TOUS les colis prouvés arrivés et pas finis (3 ici), dont 1 au dernier jour LU demain.
-    dit(p.title === 'Demain : 3 à retirer · 1 offre', '(9 déc.) le titre : 3 à retirer (tous les colis arrivés, pas seulement le dernier jour), 1 offre (Vestiaire, reçue, expire demain ; 6ef2983d : celles de Vinted n’expirent pas)', p.title);
+    dit(p.title === 'Demain : 3 retraits, 1 offre Vestiaire', '(9 déc.) le titre : 3 retraits (tous les colis arrivés, pas seulement le dernier jour), 1 offre (Vestiaire, reçue, expire demain ; 6ef2983d : celles de Vinted n’expirent pas)', p.title);
     dit(/^Dernier jour pour 1 retrait · 2 autres à retirer · 1 offre Vestiaire expire demain soir$/i.test(p.body || '') && !/Vannes|Bar Test/.test(p.body || ''), 'le corps : 1 au dernier jour, 2 autres, l’offre — trop long pour le point (≤ 90), jamais celui dont le dernier jour est aujourd’hui (le matin l’a dit)', p.body);
     dit(/1 offre Vestiaire expire demain soir/.test(p.body || '') && !/Vinted/.test(p.body || ''), 'l’offre envoyée par lui et celle qui expire dans 3 jours ne sont pas dites ; aucune offre Vinted (elles n’expirent pas)', p.body);
     dit(p.url === '/?tab=achats&cible=colonne&colonne=retirer', '(9 déc.) plusieurs colis à retirer : le toucher ouvre la colonne « À retirer »', p.url);
@@ -382,7 +382,7 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     await lancer(SOIR);
     const p = soirDe('A')[0] || {};
     console.log(`     sur le téléphone de A : « ${p.title} » / « ${p.body} »`);
-    dit(soirDe('A').length === 1 && p.title === 'Demain : 2 à déposer · 1 à retirer', 'A : UNE notification « Demain : 2 à déposer · 1 à retirer »', p.title);
+    dit(soirDe('A').length === 1 && p.title === 'Demain : 2 colis, 1 retrait', 'A : UNE notification « Demain : 2 colis, 1 retrait » (le corps détaille à déposer · à retirer)', p.title);
     dit(/1 avant 23 h 59 : N°215 · 1 déjà en retard : N°193 · À retirer à Tabac des Halles$/i.test(p.body || ''), 'le corps : le détail des colis puis le point du colis à retirer', p.body);
     dit(soirDe('B').length === 0, 'B (rien) : rien — chaque vendeur le sien, dans le même passage', `${soirDe('B').length}`);
   });
@@ -457,7 +457,7 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     reset(); froid(); V.A.langue = 'en'; V.A.tracks = [track('30000901', '2026-10-25')];
     await lancer(SOIR);
     const p = soirDe('A')[0] || {};
-    dit(p.title === 'Tomorrow: 2 to drop off · 1 to pick up' && /already late/.test(p.body || ''), 'la langue du compte (Paramètres → Langue) : en anglais', `${p.title} / ${p.body}`);
+    dit(p.title === 'Tomorrow: 2 parcels, 1 pickup' && /already late/.test(p.body || ''), 'la langue du compte (Paramètres → Langue) : en anglais', `${p.title} / ${p.body}`);
     const A = await import('file://' + path.join(RACINE, 'api', '_lib', 'notif-apercus.js'));
     const ex = { colis: { demain: 3, retard: 0, aVerifier: 0 }, retraits: { n: 2, demain: 0 }, offres: { n: 0 } };
     const tous = A.LANGUES_SOIR.map((l) => A.texteSoir({ ...ex, langue: l }));
