@@ -4,21 +4,26 @@
 // envoi : une règle graduée et des repères aux bords. Si la règle ne mesure pas sa longueur, l'échelle n'est pas à
 // 100 % (« ajuster à la page ») ; s'il manque un repère, la marge du pilote rogne l'étiquette.
 // Ici : un PDF fait DANS le navigateur (pdf-lib), au papier choisi (`papierThermique`), sans AUCUNE donnée réelle.
-//   · une règle de 10 cm (5 cm si le papier est trop petit pour 10 cm + 2 × 5 mm), graduée au millimètre ;
+//   · une règle de 10 cm (5 cm si le papier est trop petit : `disposition`), graduée au millimètre ;
 //   · un repère à 2 mm de CHACUN des 4 bords (un trait épais au milieu du côté), et un coin en L dans chaque angle ;
 //   · une bande de barres de 2 points de la tête (le dpi choisi) : la plus fine que VRM laisse passer.
 import { papierThermique, dpiRendu, fmtMm, MM } from './thermique.js';
 
 export const REPERE_BORD_MM = 2;
-// La longueur de la règle : 100 mm si elle tient avec 5 mm de chaque côté sur le grand côté, sinon 50 mm.
-export function longueurRegleMm(papier) {
-  const grand = Math.max(papier.w, papier.h || 0);
-  return grand - 10 >= 100 ? 100 : 50;
+// La mise en page : la règle COUCHÉE si la largeur la tient (10 mm de chaque côté), sinon DEBOUT, sous le bloc de
+// texte du haut (34 mm) et au-dessus du repère du bas (12 mm). 10 cm si elle tient ainsi, sinon 5 cm.
+export const HAUT_TEXTE_MM = 34, BAS_MM = 12;
+export function disposition(papier) {
+  const w = papier.w, h = papier.h || 150;
+  if (w - 20 >= 100) return { regleMm: 100, sens: 'h' };
+  if (h - HAUT_TEXTE_MM - BAS_MM >= 100) return { regleMm: 100, sens: 'v' };
+  return { regleMm: 50, sens: w - 20 >= 50 ? 'h' : 'v' };
 }
-// La page du test : le papier choisi ; un rouleau continu reçoit 130 mm de hauteur (assez pour une règle de 10 cm).
+export const longueurRegleMm = (papier) => disposition(papier).regleMm;
+// La page du test : le papier choisi ; un rouleau continu reçoit 150 mm de hauteur (assez pour une règle de 10 cm).
 export function pageDuTest(reg) {
   const p = papierThermique(reg);
-  const h = p.continu || p.h == null ? 130 : p.h;
+  const h = p.continu || p.h == null ? 150 : p.h;
   return { id: p.id, w: p.w, h, nom: p.nom, continu: p.continu };
 }
 
@@ -49,28 +54,39 @@ export async function fabriquerPageTest(PL, reg, textes = {}) {
   // Les coins en L (à 2 mm des deux bords).
   const c = 6 * MM;
   for (const [x, y, sx, sy] of [[b, b, 1, 1], [W - b, b, -1, 1], [b, H - b, 1, -1], [W - b, H - b, -1, -1]]) { ligne(x, y, x + sx * c, y, 1); ligne(x, y, x, y + sy * c, 1); }
-  // ② La règle : sur le grand côté, au milieu de l'autre.
-  const regle = longueurRegleMm(pg), sens = pg.w - 10 >= regle ? 'h' : 'v';
-  const R = regle * MM, x0 = sens === 'h' ? (W - R) / 2 : W / 2 + 4 * MM, y0 = sens === 'h' ? H / 2 + 6 * MM : (H - R) / 2;
+  // Un texte tient sur sa ligne : la taille baisse s'il le faut (jamais de retour à la ligne qui chevaucherait).
+  const ecrire = (txt, x, y, size, f = font, maxW = W - x - 4 * MM, rotate = 0) => {
+    const v = sur(txt); if (!v) return;
+    const l = f.widthOfTextAtSize(v, size), t = l > maxW ? Math.max(4, (size * maxW) / l) : size;
+    page.drawText(v, { x, y, size: t, font: f, color: noir, ...(rotate ? { rotate: PL.degrees(rotate) } : {}) });
+  };
+  // ② La règle.
+  const { regleMm: regle, sens } = disposition(pg);
+  const R = regle * MM;
+  let x0, y0;
   if (sens === 'h') {
+    x0 = (W - R) / 2; y0 = Math.min(H / 2 + 6 * MM, H - (HAUT_TEXTE_MM + 4) * MM);
     ligne(x0, y0, x0 + R, y0, 0.8);
     for (let i = 0; i <= regle; i++) { const x = x0 + i * MM, k = i % 10 === 0 ? 6 : i % 5 === 0 ? 4 : 2.2; ligne(x, y0, x, y0 - k * MM, i % 10 === 0 ? 0.8 : 0.45); if (i % 10 === 0) page.drawText(String(i / 10), { x: x - 1.6, y: y0 - 9.5 * MM, size: 7, font }); }
-    page.drawText(sur(textes.regle || `${regle / 10} cm`), { x: x0, y: y0 + 2.5 * MM, size: 9, font: gras, color: noir });
+    ecrire(textes.regle || `${regle / 10} cm`, x0, y0 + 2.5 * MM, 9, gras, R);
   } else {
+    // Debout, à droite (la place des chiffres gardée jusqu'au bord), sous le bloc de texte ; son nom écrit le long d'elle.
+    x0 = Math.min(W * 0.6, W - 16 * MM); y0 = BAS_MM * MM;
     ligne(x0, y0, x0, y0 + R, 0.8);
     for (let i = 0; i <= regle; i++) { const y = y0 + i * MM, k = i % 10 === 0 ? 6 : i % 5 === 0 ? 4 : 2.2; ligne(x0, y, x0 + k * MM, y, i % 10 === 0 ? 0.8 : 0.45); if (i % 10 === 0) page.drawText(String(i / 10), { x: x0 + 7 * MM, y: y - 2.2, size: 7, font }); }
-    page.drawText(sur(textes.regle || `${regle / 10} cm`), { x: x0 - 3 * MM, y: y0 - 6 * MM, size: 9, font: gras, color: noir });
+    ecrire(textes.regle || `${regle / 10} cm`, x0 - 2 * MM, y0, 9, gras, R, 90);
   }
   // ③ Les barres de 2 points de la tête (la plus fine barre que VRM laisse passer à ce dpi).
-  const pt = (2 * 72) / dpi, zx = sens === 'h' ? x0 : 6 * MM, zy = sens === 'h' ? y0 - 22 * MM : y0, zl = Math.min(30 * MM, (sens === 'h' ? R : W / 2 - 10 * MM));
-  for (let x = 0, k = 0; x + pt <= zl; x += 2 * pt, k++) page.drawRectangle({ x: zx + x, y: zy, width: pt, height: 8 * MM, color: noir });
-  // ④ Les mots (traduits par l'appelant) : le titre, le papier, ce qu'il faut regarder.
-  const ecrire = (s, x, y, size, f = font) => { const v = sur(s); if (v) page.drawText(v, { x, y, size, font: f, color: noir, maxWidth: W - 12 * MM }); };
+  const pt = (2 * 72) / dpi;
+  const zx = sens === 'h' ? x0 : 6 * MM, zy = sens === 'h' ? y0 - 22 * MM : BAS_MM * MM;
+  const zl = sens === 'h' ? Math.min(30 * MM, R) : Math.max(8 * MM, Math.min(30 * MM, x0 - 6 * MM - 7 * MM));
+  for (let x = 0; x + pt <= zl; x += 2 * pt) page.drawRectangle({ x: zx + x, y: zy, width: pt, height: 8 * MM, color: noir });
+  ecrire(textes.barres || '', zx, zy + 10 * MM, 7, font, sens === 'h' ? W - zx - 4 * MM : zl);
+  // ④ Les mots du haut (traduits par l'appelant) : le titre, le papier, ce qu'il faut regarder.
   const xt = 6 * MM;
   ecrire(textes.titre || 'VRM · page test', xt, H - 12 * MM, 11, gras);
   ecrire(`${pg.nom} · ${fmtMm(pg.w)} × ${fmtMm(pg.h)} mm · ${dpi} dpi`, xt, H - 17 * MM, 7.5);
   ecrire(textes.bords || '', xt, H - 22 * MM, 7.5);
-  ecrire(textes.barres || '', zx, zy - 4 * MM, 7);
   const octets = await doc.save();
   return { octets, page: { w: pg.w, h: pg.h }, regleMm: regle, sens, dpi };
 }

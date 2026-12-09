@@ -9,7 +9,7 @@
 //   C. la pastille dit le VRAI papier dans les 5 langues (Dymo 4XL, 62 mm, 4×6 in, DHL…), plus jamais « 10×15 »
 //      pour un autre rouleau ;
 //   D. la page test (rendue par pdf.js à 10 px/mm) : la page a la taille du papier, la règle mesure 10 cm (5 cm si
-//      le papier est trop petit) à ± 0,3 mm, ses graduations tous les mm, un repère noir à 2 mm de CHACUN des
+//      le papier est trop petit) à ± 0,5 mm (l’épaisseur des traits), ses graduations tous les mm, un repère noir à 2 mm de CHACUN des
 //      4 bords, aucune donnée réelle (aucun chiffre de 5 caractères, aucun « @ ») ;
 //   E. le « noir pur » est rendu au dpi EXACT de la tête (l'image de la page fait ⌈W × dpi / 72⌉ pixels) et le
 //      contrôle des barres trop fines suit ce dpi (une barre de ~0,21 mm : « trop fine » à 203, pas à 300) ;
@@ -45,7 +45,7 @@ const mThermique = (s) => {
   return s;
 };
 const mPageTest = (s) => {
-  if (MUT === 'regleCourte') s = muter(s, 'return grand - 10 >= 100 ? 100 : 50;', 'return grand - 10 >= 100 ? 96 : 50;');
+  if (MUT === 'regleCourte') s = muter(s, '  const R = regle * MM;', '  const R = regle * MM * 0.96;');
   if (MUT === 'sansBords') s = muter(s, '  page.drawRectangle({ x: W / 2 - L / 2, y: b, width: L, height: e, color: noir });', '');
   return s;
 };
@@ -111,9 +111,19 @@ let __store={}; const load=(k,d)=>(k in __store?JSON.parse(JSON.stringify(__stor
 ${regles}\n${tampon}\n${imp || ''}\n${png}\n${pageTestSrc}
 window.__vrm = { poserBordereau: typeof poserBordereau === 'function' ? poserBordereau : null, fabriquerBordereau, store: (v) => { __store = v; },
   pagesEnPng: typeof pagesEnPng === 'function' ? pagesEnPng : null, fabriquerPageTest: typeof fabriquerPageTest === 'function' ? fabriquerPageTest : null };`;
+  // pdf.js : la version de l'app (3.11.174, celle de chargerPdfjs), copie locale (BANC_PDFJS_DIR, sinon téléchargée une fois
+  // du registre npm, comme le banc imprimante) ; à défaut, la version du dépôt (4.x, module).
+  let PDFJS = null;
+  const v3 = (() => { try { if (process.env.BANC_PDFJS_DIR && fs.existsSync(path.join(process.env.BANC_PDFJS_DIR, 'pdf.min.js'))) return process.env.BANC_PDFJS_DIR;
+    const base = path.join(require('os').tmpdir(), 'vrm-banc-pdfjs-3.11.174'), build = path.join(base, 'package', 'build');
+    if (!fs.existsSync(path.join(build, 'pdf.min.js'))) { fs.mkdirSync(base, { recursive: true }); const tgz = path.join(base, 'pdfjs.tgz');
+      require('child_process').execFileSync('curl', ['-sSL', '-m', '180', '-o', tgz, 'https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-3.11.174.tgz']); require('child_process').execFileSync('tar', ['-xzf', tgz, '-C', base]); }
+    return fs.existsSync(path.join(build, 'pdf.min.js')) ? build : null; } catch (_) { return null; } })();
+  PDFJS = v3 ? { dir: v3, module: false } : { dir: path.join(NM, 'pdfjs-dist', 'build'), module: true };
+  console.log(`ℹ︎  pdf.js ${PDFJS.module ? '4.x du dépôt (module)' : '3.11.174 (celle de l\'app)'}`);
   const srv = http.createServer((q, r) => {
     const f = q.url.split('?')[0]; let p = '';
-    if (f.startsWith('/pdfjs/')) p = path.join(NM, 'pdfjs-dist', 'build', path.basename(f));
+    if (f.startsWith('/pdfjs/')) p = path.join(PDFJS.dir, path.basename(f));
     else if (f === '/pdf-lib.js') p = path.join(NM, 'pdf-lib', 'dist', 'pdf-lib.min.js');
     else if (f === '/qrcode.js') p = path.join(NM, 'qrcode-generator', 'dist', 'qrcode.js');
     if (!p) { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<!doctype html><html><body></body></html>'); }
@@ -126,8 +136,9 @@ window.__vrm = { poserBordereau: typeof poserBordereau === 'function' ? poserBor
     const page = await nav.newPage();
     page.on('pageerror', (e) => console.log('   (erreur de page) ' + String(e.message || e).slice(0, 200)));
     await page.goto(`http://127.0.0.1:${PORT}/`);
-    for (const s of ['/pdfjs/pdf.min.js', '/pdf-lib.js', '/qrcode.js']) await page.addScriptTag({ url: s });
-    await page.evaluate(() => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.js'; });
+    if (PDFJS.module) { await page.addScriptTag({ type: 'module', content: "import * as p from '/pdfjs/pdf.min.mjs'; p.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.mjs'; window.pdfjsLib = p;" }); await page.waitForFunction(() => !!window.pdfjsLib); }
+    else { await page.addScriptTag({ url: '/pdfjs/pdf.min.js' }); await page.evaluate(() => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.js'; }); }
+    for (const s of ['/pdf-lib.js', '/qrcode.js']) await page.addScriptTag({ url: s });
     await page.addScriptTag({ content: SCRIPT });
     await page.evaluate(() => {
       const oct = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
@@ -174,7 +185,8 @@ window.__vrm = { poserBordereau: typeof poserBordereau === 'function' ? poserBor
     else for (const reg of [{ format: '10x15' }, { format: '4x6', dpi: 300 }, { format: 'dymo4xl' }, { format: 'dhl' }, { format: 'ql62' }, { format: '10x10' }, { format: 'autre', l: 80, h: 120 }]) {
       const r = await page.evaluate((g) => window.__pageTest(g), reg);
       const p = await import(url.pathToFileURL(T).href).then((m) => m.papierThermique(reg));
-      const hAtt = p.continu ? 130 : p.h;
+      const hAtt = p.continu ? 150 : p.h;
+      const dixCm = p.w - 20 >= 100 || hAtt - 34 - 12 >= 100;   // 10 cm dès qu’elle tient (couchée, ou debout sous le texte)
       dit(Math.abs(r.ptW - p.w * MM) < 0.05 && Math.abs(r.ptH - hAtt * MM) < 0.05, `${reg.format} : page ${(r.ptW / MM).toFixed(1)} × ${(r.ptH / MM).toFixed(1)} mm = le papier`);
       const n = r.n, W = r.W, H = r.H, at = (x, y) => n[y * W + x];
       // La règle : la plus longue suite noire (ligne ou colonne) au milieu de la page.
@@ -182,7 +194,7 @@ window.__vrm = { poserBordereau: typeof poserBordereau === 'function' ? poserBor
       if (r.sens === 'h') { for (let y = Math.floor(H * 0.2); y < H * 0.8; y++) { let run = 0; for (let x = 0; x < W; x++) { if (at(x, y)) { run++; if (run > best) { best = run; bestPos = y; } } else run = 0; } } }
       else { for (let x = Math.floor(W * 0.2); x < W * 0.8; x++) { let run = 0; for (let y = 0; y < H; y++) { if (at(x, y)) { run++; if (run > best) { best = run; bestPos = x; } } else run = 0; } } }
       const attendu = r.regleMm * 10;
-      dit(Math.abs(best - attendu) <= 3 && (r.regleMm === 100 || Math.max(p.w, hAtt) - 10 < 100), `${reg.format} : la règle mesure ${(best / 10).toFixed(1)} mm (attendu ${r.regleMm} mm)`);
+      dit(Math.abs(best - attendu) <= 5 && r.regleMm === (dixCm ? 100 : 50), `${reg.format} : la règle mesure ${(best / 10).toFixed(1)} mm (attendu ${r.regleMm} mm, ± 0,5 mm : l’épaisseur des traits d’extrémité)`);
       // Les graduations : des traits perpendiculaires tous les mm (≥ regleMm traits distincts).
       let traits = 0;
       if (bestPos != null) {
