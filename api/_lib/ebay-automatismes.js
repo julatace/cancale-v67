@@ -216,7 +216,7 @@ export async function passageCompte(k) {
   // Ce qui a été SAUTÉ (et pourquoi) : gardé en mémoire, rangé en UNE écriture à la fin du passage ; une même raison
   // pour une même annonce n'est redite qu'une fois par jour (au plus `SAUTES_MAX` lignes par passage).
   const sautes = [];
-  const saute = async (moteur, id, num, raison) => { if (sautes.length < SAUTES_MAX) sautes.push({ moteur, id, num, raison }); };
+  const saute = async (moteur, id, num, raison, plus) => { if (sautes.length < SAUTES_MAX) sautes.push({ moteur, id, num, raison, plancherC: plus && Number.isInteger(plus.plancherC) ? plus.plancherC : undefined }); };
   const fin = async (moteur, id, num, etat, raison, plus) => { if (etat === 'incertain') bilan.incertains++; if (etat === 'refuse') bilan.refus++; if (etat === 'fait') { bilan[moteur]++; } bilan.gestes++; };
   const peut = (moteur) => !arret && !tropTard() && bilan.gestes < GESTES_PASSAGE && (GESTES_MOTEUR[moteur] == null || bilan[moteur] + (bilan['_' + moteur] || 0) < GESTES_MOTEUR[moteur]);
   const tente = (moteur) => { bilan['_' + moteur] = (bilan['_' + moteur] || 0) + 1; };
@@ -504,7 +504,7 @@ export async function passageCompte(k) {
     await noter((c, j) => {
       let n = 0;
       for (const s of Object.keys(c.sautes)) if (!(Number(c.sautes[s]) > t - 7 * 864e5)) delete c.sautes[s];
-      for (const x of sautes) { const cle = x.moteur + '|' + x.id + '|' + x.raison; if (Number(c.sautes[cle]) > t - SAUTE_REDIT_MS) continue; c.sautes[cle] = t; n++; j({ at: t, moteur: x.moteur, itemId: x.id, num: x.num, etat: 'saute', raison: x.raison }); }
+      for (const x of sautes) { const cle = x.moteur + '|' + x.id + '|' + x.raison; if (Number(c.sautes[cle]) > t - SAUTE_REDIT_MS) continue; c.sautes[cle] = t; n++; j({ at: t, moteur: x.moteur, itemId: x.id, num: x.num, etat: 'saute', raison: x.raison, ...(x.plancherC !== undefined ? { plancherC: x.plancherC } : {}) }); }
       return n ? undefined : false;
     });
     bilan.sautes = sautes.length;

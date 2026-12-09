@@ -34,7 +34,7 @@ function phraseJournal(e) {
   const num = e.num ? tr('eauto.j.num', { num: e.num }) : '';
   // (9 déc., E8) Un « rien publié » qui ne vise aucune annonce (lecture pas sue, plafond) : sa phrase à lui.
   const k = 'eauto.j.' + (e.moteur || 'autre') + '.' + (e.etat || 'fait') + (e.moteur === 'vinted' && e.etat === 'saute' && !e.num ? 'Tout' : '');
-  const v = { num, avant: eur(e.avantC), apres: eur(e.apresC), pct: String(e.pct || ''), palier: String(e.palier || ''), raison: e.raison ? trOu('eauto.raison.' + e.raison, {}, String(e.raison).slice(0, 80)) : '' };
+  const v = { num, avant: eur(e.avantC), apres: eur(e.apresC), pct: String(e.pct || ''), palier: String(e.palier || ''), raison: e.raison ? trOu('eauto.raison.' + e.raison, { p: eur(e.plancherC) }, String(e.raison).slice(0, 80)) : '' };
   return trOu(k, v, tr('eauto.j.autre', v));
 }
 

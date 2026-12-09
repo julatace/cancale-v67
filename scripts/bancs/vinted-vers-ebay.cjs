@@ -25,7 +25,7 @@ const ANNONCES = [
 ];
 const JOURNAL = [
   { at: Date.now() - 1800000, moteur: 'vinted', vinted: '9003', itemId: '330000000000', num: '43', avantC: 6000, apresC: 6600, plancherC: 4000, etat: 'fait', compte: 'principal' },
-  { at: Date.now() - 1900000, moteur: 'vinted', vinted: '9005', num: '44', etat: 'saute', raison: 'sous-plancher', compte: 'principal' },
+  { at: Date.now() - 1900000, moteur: 'vinted', vinted: '9005', num: '44', etat: 'saute', raison: 'sous-plancher', plancherC: 7000, compte: 'principal' },
   { at: Date.now() - 2000000, moteur: 'vinted', etat: 'saute', raison: 'annonces-pas-sues', compte: 'principal' },
   { at: Date.now() - 3600000, moteur: 'baisse', itemId: '120000000009', num: '38', avantC: 9000, apresC: 8100, plancherC: 7000, etat: 'fait', compte: 'principal' },
   { at: Date.now() - 7200000, moteur: 'offres', itemId: '120000000008', num: '36', avantC: 6000, apresC: 5400, pct: 10, etat: 'fait', compte: 'principal' },
@@ -143,7 +143,7 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
       dit(reg2.length === n0 + 2 && d2.reglages.vinted.pct === 10 && !d2.confirme && !(await pg.$('.vrm-confirmation')) && /10/.test(resume), nom + ' : « + 10 % » : une requête, sans redemander ; le résumé le dit', JSON.stringify(d2) + ' | ' + resume.replace(/\s+/g, ' ').slice(0, 120));
       await groupe.screenshot({ path: path.join(CAPT, nom + '-reglage-allume.png') });
       const jour = await pg.evaluate(() => [...document.querySelectorAll('[data-eauto-journal="vinted"]')].map((e) => [e.getAttribute('data-eauto-etat'), e.innerText.replace(/\s+/g, ' ').trim()]));
-      dit(jour.length === 3 && jour[0][0] === 'fait' && /eBay/.test(jour[0][1]) && /43/.test(jour[0][1]) && jour.every(([, t]) => !/eauto\.|undefined|^\s*pas publiée/i.test(t)), nom + ' : le journal dit la publication et ce qui a été sauté, avec la raison', JSON.stringify(jour));
+      dit(jour.length === 3 && jour[0][0] === 'fait' && /eBay/.test(jour[0][1]) && /43/.test(jour[0][1]) && jour.every(([, t]) => !/eauto\.|undefined|[{}]|^\s*pas publiée/i.test(t)), nom + ' : le journal dit la publication et ce qui a été sauté, avec la raison', JSON.stringify(jour));
       await pg.locator('[data-eauto-groupe="journal"]').screenshot({ path: path.join(CAPT, nom + '-journal.png') });
       await pg.screenshot({ path: path.join(CAPT, nom + '-page.png'), fullPage: true });
       dit(!errs.length, nom + ' : aucune erreur de page', errs.slice(0, 2).join(' | '));

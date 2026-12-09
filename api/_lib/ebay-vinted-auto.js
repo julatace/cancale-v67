@@ -177,7 +177,7 @@ export async function etapeVintedVersEbay(k, h) {
     const vd = venduDepuis(ventes, num, luDe.get(String(cand.uid)));
     if (vd !== false) { await saute('vinted', id, num, vd === undefined ? 'ventes-pas-sues' : 'vendue-depuis'); continue; }
     const px = prixPourEbay({ prix: item.price, pct: R.vinted.pct, planchers: k.planchers, num, maintenant: t });
-    if (!px.ok) { await saute('vinted', id, num, px.raison); continue; }
+    if (!px.ok) { await saute('vinted', id, num, px.raison, { plancherC: px.plancherC }); continue; }
     const det = obj(details[id]) || null;
     if (!det || !String(det.description || '').trim()) { await saute('vinted', id, num, 'description-pas-lue'); continue; }
     const codes = { ...(obj(det.codes) || {}) };
