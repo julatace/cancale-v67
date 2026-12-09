@@ -1,0 +1,47 @@
+/* ── src/natif/v4-argent.css — Argent, Ventes (07, 08), Achats (10, 11, 49) au dessin v4, AU TÉLÉPHONE (9 déc., maquettes VALIDÉES) ──
+   Même couche que la v4 (`vrm-v3`) et la même précision (`:root:root body`). Chaque nombre vient de la maquette (390 × 844) :
+   colonne à 22, listes rayon 22 (padding 0 16, filet entre deux), rangée 64 (titre 17/400, valeur 17 gris), libellé de section 13 gris,
+   bouton blanc 54. Couleurs : les jetons --n-v3-* seulement (aucun orange, ambre, bleu ni violet ; aucun contour de carte).
+   TAILLES FIXES : chaque pièce a sa hauteur dès la première image (les squelettes ont la taille de la valeur). */
+
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  /* La colonne v4 contient ses listes et ses pilules : elles ne redoublent pas la marge de 22. */
+  :root:root body .n-v4-col > .n-v3-pilules { padding: 0 0 28px !important; margin: 0 !important; }
+  :root:root body .n-v4-col > .n-v3-liste, :root:root body .n-v4-col .n-v4a-liste { margin: 0 0 28px !important; }
+  :root:root body .n-v4-col .n-v4a-liste.n-v4a-seul { margin-top: 6px !important; }
+  :root:root body .n-v4-col > .n-v4-lab-section { margin: 0 0 10px !important; }
+
+  /* Les rangées des listes de la maquette : 64 de haut, titre 17/400, valeur grise, chevron gris faible. */
+  :root:root body .n-v4a-liste .n-v3-ligne-corps { min-height: 64px !important; box-sizing: border-box !important; padding: 10px 0 !important; }
+  :root:root body .n-v4a-liste .n-v3-ligne-titre { font: 400 17px/22px var(--n-police) !important; letter-spacing: -.2px !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-v4a-liste .n-v3-ligne-sous { font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .n-v4a-liste .n-v3-ligne-valeur { font: 400 17px/22px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+  :root:root body .n-v4a-liste .n-v3-ligne-ic { width: 36px !important; height: 36px !important; flex: none !important; display: grid !important; place-items: center !important; border-radius: 10px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-v4a-liste .n-v3-ligne { display: flex !important; align-items: center !important; }
+  :root:root body .n-v4a-liste .n-v3-ligne > .n-v3-ligne-corps { flex: 1 1 auto !important; min-width: 0 !important; }
+  :root:root body .n-v4a-coche { display: inline-grid !important; place-items: center !important; width: 28px !important; height: 28px !important; margin-left: 10px !important; color: var(--n-v3-encre) !important; flex: none !important; }
+
+  /* Les squelettes des listes : la taille du texte qu'ils attendent. */
+  :root:root body .n-v4a-os-val { width: 34px !important; height: 16px !important; }
+  :root:root body .n-v4a-os-titre { width: 140px !important; height: 16px !important; }
+  :root:root body .n-v4a-os-sous { width: 100px !important; height: 12px !important; border-radius: 6px !important; }
+
+  /* 13 · Année : douze barres (8 entre deux), la même hauteur que les six. */
+  :root:root body .n-v4-barres.n-v4a-barres12 { grid-template-columns: repeat(12, minmax(0, 1fr)) !important; gap: 8px !important; }
+  :root:root body .n-v4a-barres12 > div i { border-radius: 7px !important; }
+  :root:root body .n-v4a-barres12 > div.is-futur i { background: none !important; box-shadow: none !important; }
+  :root:root body .n-v4a-barres12 span { text-transform: lowercase !important; }
+
+  /* 14 · Déclarer : le bouton blanc à 28 sous le chiffre, la liste à 28 sous lui. */
+  :root:root body .n-v4a-geste { margin: 0 0 28px !important; }
+  :root:root body .n-v4a-geste .n-v4-plein { margin: 0 !important; }
+  :root:root body [data-arg-v4-declarer] .n-v4-heros { margin-bottom: 28px !important; }
+  :root:root body .n-arg-v4dec > [data-arg-pilules="v4"] { padding: 34px 22px 28px !important; margin: 0 !important; }
+  :root:root body .n-arg-v4dec { margin-inline: -16px !important; }
+
+  /* 15 et 16 : la page commence à 28 sous le grand titre (les pilules). */
+  :root:root body [data-arg-v4-factures], :root:root body [data-arg-v4-stats] { padding-top: 6px !important; }
+  :root:root body .n-arg-v4page { margin-inline: -16px !important; }
+}
+}

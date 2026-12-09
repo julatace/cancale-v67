@@ -24,6 +24,7 @@ import { avecVentesEmail } from '../venteEmailFraiche.js';
 import { indexRecusParTransaction } from '../../api/_lib/recu-achat.js';
 import { prendreDemande } from '../rechercheEcran.js';
 import { recuPublieEntre } from '../design/carteChiffres.js';
+import { comparerMois } from '../argentComparaison.js';   // (9 déc., v4 Année) l'écart à l'année d'avant, la règle des mois
 import { NOM_BENEFICE, NOM_BENEFICE_BRUT, chiffreBenefice, chiffreBrut } from '../beneficeNoms.js';
 import { livreDesRecettes, registreDesAchats } from '../registres.js';
 // (11 nov., lot livre-registre) Les registres CONFORMES : mentions obligatoires, sources, exports horodatés.
@@ -4218,10 +4219,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   // La phrase de l'affiche : la note de la MÊME règle (le manque, les ventes à dater), sinon « au jour du versement ».
   const phrase = qR.valeur == null ? (qR.note || tr('v2.ar.pasSu')) : qR.note ? qR.note : tr('v2.ar.auVersement');
   // Les six mois : le mois en cours = l'affiche (la même valeur) ; avant, la ligne publiée, mois par mois.
-  const barres = (() => {
-    const d = new Date(); const out = [];
-    for (let k = 5; k >= 0; k--) {
-      const de = new Date(d.getFullYear(), d.getMonth() - k, 1);
+  // (9 déc., v4 Année) UN mois = une barre : la règle d'hier, sortie de la boucle pour servir aussi aux douze mois de l'année.
+  const barreDe = (de, k) => {
+    {
       const ym = `${de.getFullYear()}-${String(de.getMonth() + 1).padStart(2, '0')}`;
       const R = k === 0 ? { valeur: qR.valeur, partiel: qR.partiel } : recuPublieEntre(S.ligneUrssaf, { ym, complet: true });
       // (22 nov., chasse P1-4) Les ventes de CE mois sans date de versement (à dater) : le mois est un minimum, dit
@@ -4235,9 +4235,13 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       // Sinon l'historique commence peut-être après : « — » et une piste vide, jamais « 0 € ».
       const couvert = k === 0 || !!(S.vendu && Array.isArray(S.vendu.lignes) && S.vendu.lignes.some((l) => Number(l.ts) < de.getTime()));
       const zeroNonCouvert = k > 0 && R.valeur === 0 && !couvert;
-      out.push({ cle: ym, l: de.toLocaleDateString(localeCourante(), { month: 'narrow' }), long: de.toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric' }), v: R.valeur == null || zeroNonCouvert || (R.valeur === 0 && !R.partiel && (nAD > 0 || dansPeriode)) ? null : R.valeur, partiel: !!R.partiel || (R.valeur != null && (nAD > 0 || dansPeriode)), aDater: nAD, courant: k === 0, couvert });
+      return { cle: ym, l: de.toLocaleDateString(localeCourante(), { month: 'narrow' }), long: de.toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric' }), v: R.valeur == null || zeroNonCouvert || (R.valeur === 0 && !R.partiel && (nAD > 0 || dansPeriode)) ? null : R.valeur, partiel: !!R.partiel || (R.valeur != null && (nAD > 0 || dansPeriode)), aDater: nAD, courant: k === 0, couvert };
       // ⚠️ « au moins 0 € » ne se dit jamais (§5) : un mois à 0 € reçu dont des ventes sont à dater se dit « — · N à dater ».
     }
+  };
+  const barres = (() => {
+    const d = new Date(); const out = [];
+    for (let k = 5; k >= 0; k--) out.push(barreDe(new Date(d.getFullYear(), d.getMonth() - k, 1), k));
     return out;
   })();
   // Le bénéfice : la règle de la case d'hier (le net ; sinon le brut des ventes au prix connu, jamais « au moins »).
@@ -4360,7 +4364,40 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   // « Combien je déclare ? » : la prochaine déclaration, la réponse « À déclarer » de `questionsArgent` (`declarerDe`).
   const qD = Q.find((x) => x.id === 'declarer') || null;
   const declarer = qD ? { valeur: qD.valeur, partiel: !!qD.partiel, texte: qD.texte || null, note: qD.note || '', raison: qD.raison || '', periode: qD.periode || '', mois: P && Array.isArray(P.mois) ? P.mois.slice() : [] } : null;
-  return <ArgentMoisV2Vue poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
+  // (9 déc., maquette v4 VALIDÉE 13-argent-annee.png) L'ANNÉE : les douze mois de l'année civile, chaque barre par la MÊME règle
+  // (`barreDe` : le reçu daté au VERSEMENT, la couverture de l'historique) ; un mois à venir n'a pas de barre. Le total = la somme des
+  // mois connus ; un mois pas su ou partiel ⇒ « ≥ » (§5, le total partiel le dit) ; rien de connu ⇒ « — » (jamais « au moins 0 »).
+  // L'écart : à la même période de l'année d'avant (mois entiers + le mois en cours coupé au même jour, `recuPublieEntre`), la règle de
+  // `comparerMois` (l'année d'avant pas sue, partielle, à 0 ou pas couverte par l'historique lu ⇒ pas de %). Le bénéfice et sa
+  // répartition : `valeurChiffre('benefice', p: 'annee')` (la règle de la case Bénéfice, sur l'année).
+  const annee = (() => {
+    const d = new Date(), y = d.getFullYear(), m = d.getMonth();
+    const pad = (n) => String(n).padStart(2, '0');
+    const moisA = [];
+    for (let i = 0; i < 12; i++) moisA.push(i > m ? { cle: `${y}-${pad(i + 1)}`, v: null, futur: true } : barreDe(new Date(y, i, 1), m - i));
+    const passes = moisA.filter((x) => !x.futur), connus = passes.filter((x) => x.v != null);
+    const c = connus.reduce((t, x) => t + Math.round(Number(x.v) * 100), 0);
+    const partiel = connus.length < passes.length || connus.some((x) => x.partiel);
+    const recu = !connus.length || (partiel && !(c > 0)) ? null : c / 100;
+    const avant = (() => {
+      const debutAvant = new Date(y - 1, 0, 1).getTime();
+      const couvert = !!(S.vendu && Array.isArray(S.vendu.lignes) && S.vendu.lignes.some((l) => Number(l.ts) < debutAvant));
+      if (!couvert) return null;
+      let t = 0;
+      for (let i = 0; i < m; i++) { const R = recuPublieEntre(S.ligneUrssaf, { ym: `${y - 1}-${pad(i + 1)}`, complet: true }); if (R.valeur == null || R.partiel) return null; t += Math.round(R.valeur * 100); }
+      const de = new Date(y - 1, m, 1).getTime();
+      const a = Math.min(new Date(y - 1, m, d.getDate(), d.getHours(), d.getMinutes()).getTime(), new Date(y - 1, m + 1, 1).getTime());
+      const R = recuPublieEntre(S.ligneUrssaf, { de, a }); if (R.valeur == null || R.partiel) return null;
+      return (t + Math.round(R.valeur * 100)) / 100;
+    })();
+    const ecart = recu == null ? null : comparerMois({ v: recu, partiel }, { v: avant, partiel: false, cle: String(y - 1) });
+    const vbA = sansCompteSur(valeurChiffre('benefice', { id: 'benefice', p: 'annee' }, S, sel, REGLES_CARTE), S);
+    const BA = vbA && vbA.B ? vbA.B : null;
+    return { annee: y, mois: moisA, recu, partiel, ecart, lu: S.ligneUrssaf !== undefined,
+      benefice: vbA && vbA.valeur != null ? vbA.valeur : null,
+      repartition: BA ? { ca: BA.ca, cout: BA.cout, frais: BA.frais, n: BA.n, nCout: BA.nCout, fraisInconnus: BA.fraisInconnus || 0 } : null };
+  })();
+  return <ArgentMoisV2Vue annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
     reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
