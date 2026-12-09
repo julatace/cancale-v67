@@ -56,6 +56,8 @@ import { useTelephoneV4 } from '../messages/v4Messages.js';   // (9 déc.) la ma
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
+import { CompteV4 } from '../natif/CompteV4.jsx';   // (9 déc., v4) le compte : photo + pseudo
+import { titreTaille } from '../natif/v4.jsx';   // (9 déc., v4) « Modèle · taille »
 
 const initialeCompte = (t) => String(t || '').trim().replace(/^[^\p{L}\p{N}]+/u, '').charAt(0).toUpperCase() || '·';
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
@@ -598,7 +600,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                   <section key={g.cle} className="vg-ms-groupe" data-msg-groupe={g.cle} data-msg-groupe-onglet={g.onglet ? '1' : undefined} data-msg-groupe-n={g.fils.length}>
                     <h3 className="vg-ms-groupe-h">
                       {g.plateforme ? <span className="vg-ms-logo" aria-hidden="true"><LogoSite site={g.plateforme}/></span> : null}
-                      <b className={g.plateforme === 'vinted' ? 'vrm-sensible' : undefined}>{g.nom || NOM_SITE[g.plateforme] || tr('avenir.compteSans')}</b>
+                      {telV4 && g.compte ? <CompteV4 compte={{ uid: String(g.compte).replace(/^lbc-account:/, ''), login: g.nom || NOM_SITE[g.plateforme] || tr('avenir.compteSans'), site: g.plateforme }} taille={22}/>
+                        : <b className={g.plateforme === 'vinted' ? 'vrm-sensible' : undefined}>{g.nom || NOM_SITE[g.plateforme] || tr('avenir.compteSans')}</b>}
                       {g.onglet ? <span className="vg-ms-onglet">{tr('verre2.msg.compteOnglet')}</span> : null}
                       {/* (24 nov.) « Lecture seule » : aucune extension n'a ce compte dans un onglet — ses fils restent lisibles. (1er déc., debutant-2)
                           Un cadenas discret (nommé au lecteur d'écran, la raison au survol) : plus une pastille sur chaque compte. */}
@@ -644,7 +647,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                               <span className="vg-fil-1">
                                 <b className={sensible ? 'vrm-sensible' : undefined} data-stream-type={sensible ? 'acheteur' : undefined}>{nomF}</b>
                                 {/* (9 déc., maquette v4 19) au téléphone : « pseudo · paire » sur la ligne du nom (la paire par identité, jamais le titre deviné) */}
-                                {telV4 && titreF && titreF !== nomF ? <span className="vg-fil-v4-ti" data-fil-v4-titre="">{' · ' + titreF}</span> : null}
+                                {telV4 && titreF && titreF !== nomF ? <span className="vg-fil-v4-ti" data-fil-v4-titre="">{' · ' + titreTaille(titreF)}</span> : null}
                                 {f.num ? <span className="sb-plaque vg-fil-plaque"><small>N°</small>{f.num}</span> : null}
                                 <span className="vg-fil-quand">{f.nonLu === true ? <i className="vg-fil-nl" aria-label={tr('messages.nonLu')}/> : null}{f.at ? heureListe(f.at) : ''}</span>
                               </span>

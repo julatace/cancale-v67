@@ -15,6 +15,7 @@ export default {
   "v4.msg.offre": "Offre · prix {p}",
   "v4.msg.accepter": "Accepter",
   "v4.msg.contrer": "Contrer",
+  "v4.ret.anciens": "Anciens",
   "v4.msg.actualiser": "Actualiser",
   "v4.em.tous": "Tous",
   "v4.em.colis": "Colis",
