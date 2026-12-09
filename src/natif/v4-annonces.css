@@ -251,3 +251,12 @@
   :root:root body :is(.n-v4f-rond, .n-v4a-sel-rond, .v4r-rond).n-bouton-icone-seule { min-width: 44px !important; box-shadow: none !important; }
 }
 }
+
+/* (9 déc., maquette 47) Sélection au téléphone : la tête de l'onglet se retire (drapeau posé par l'écran, retiré à la sortie). */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root[data-vrm-v4sel] body [data-v3-tete] { display: none !important; }
+  :root:root body :is(.n-v4a-sel-pilule, .v4r-pilule) { flex: 0 1 auto !important; width: auto !important; min-width: 0 !important; max-width: 62% !important; }
+  :root:root body :is(.n-v4a-sel-pilule, .v4r-pilule) .n-bouton-libelle { white-space: nowrap !important; overflow-wrap: normal !important; }
+}
+}

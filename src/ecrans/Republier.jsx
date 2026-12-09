@@ -2391,11 +2391,11 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
             const espTxt = espMode === 'fixe' ? tr('v4a.rep.toutesN', { n: repubClamp(esp) }) : tr('v4a.rep.hasard');
             return <>
               <div className="v4r-pilules">
-                <BoutonN variante="teinte" ajuste className="v4r-pilule" onClick={() => setV4Compte(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-republier-v4-compte': compteUid || '' }}>
+                <BoutonN variante="teinte" ajuste bloc="contenu" className="v4r-pilule" onClick={() => setV4Compte(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-republier-v4-compte': compteUid || '' }}>
                   {compteUid ? <CompteV4 compte={{ uid: compteUid, login: nomCompte, site: 'vinted' }} taille={24} site={false}/> : <span className="v4r-pilule-t">{tr('v4a.rep.aucunCompte')}</span>}
                   <svg className="v4r-chevron" viewBox="0 0 12 8" aria-hidden="true" focusable="false"><path d="M1 1.5l5 5 5-5"/></svg>
                 </BoutonN>
-                <BoutonN variante="teinte" ajuste className="v4r-pilule" onClick={() => dispo.length && (tous ? setSel(new Set()) : setSel(new Set(dispo.map((a) => a.id))))} attrs={{ 'aria-pressed': tous ? 'true' : 'false', 'data-republier-tout': tous ? undefined : '', 'data-republier-rien': tous ? '' : undefined }}>
+                <BoutonN variante="teinte" ajuste bloc="contenu" className="v4r-pilule" onClick={() => dispo.length && (tous ? setSel(new Set()) : setSel(new Set(dispo.map((a) => a.id))))} attrs={{ 'aria-pressed': tous ? 'true' : 'false', 'data-republier-tout': tous ? undefined : '', 'data-republier-rien': tous ? '' : undefined }}>
                   <span className="v4r-pilule-t">{tr('v4a.rep.choisies', { n: sel.size })}</span>
                 </BoutonN>
               </div>

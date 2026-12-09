@@ -637,6 +637,14 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const cochablesV4 = A ? listeVue.filter(cochable) : [];
   const tousV4 = cochablesV4.length > 0 && cochablesV4.every((a) => sel.has(a.cle));
   const compteSel = compteV4 && sc ? (sc.comptes || []).find((c) => c.cle === compteV4) || null : null;
+  // (9 déc., maquette 47) la sélection au téléphone est une page à elle : la tête de l'onglet (« Annonces », Filtres, « ⋯ »)
+  // se retire tant qu'elle est ouverte (drapeau sur la racine, retiré à la sortie).
+  const enSelV4 = !!(A && !ordinateur);
+  React.useEffect(() => {
+    if (!enSelV4) return undefined;
+    const h = document.documentElement; h.setAttribute('data-vrm-v4sel', '');
+    return () => h.removeAttribute('data-vrm-v4sel');
+  }, [enSelV4]);
   const selV4 = A && !ordinateur ? (
     <div className="n-page n-v4a-sel" data-eg-ecran="" data-ad-v4="" data-ad-v4-sel={A.cle} data-eg-selection={A.cle} data-eg-site={filtre.site} data-eg-etat={filtre.etat} data-eg-vue="liste" data-ad-vue="liste">
       <header className="n-barre-titre n-v4a-sel-barre">
@@ -647,11 +655,11 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       <h1 className="n-grand-titre n-v4a-sel-titre">{A.libelle}</h1>
       <div className="n-page-contenu">
         <div className="n-v4a-sel-pilules">
-          <Bouton variante="teinte" ajuste className="n-v4a-sel-pilule" onClick={sc && (sc.comptes || []).length > 1 ? () => setV4Compte(true) : undefined} attrs={{ 'aria-haspopup': 'dialog', 'data-ad-v4-sel-compte': compteV4 || '' }}>
+          <Bouton variante="teinte" ajuste bloc="contenu" className="n-v4a-sel-pilule" onClick={sc && (sc.comptes || []).length > 1 ? () => setV4Compte(true) : undefined} attrs={{ 'aria-haspopup': 'dialog', 'data-ad-v4-sel-compte': compteV4 || '' }}>
             {compteSel ? <CompteV4 compte={{ uid: compteSel.uid, login: compteSel.login || compteSel.libelle, site: compteSel.site }} taille={24} site={false}/> : <span className="n-v4a-sel-t">{tr('v4a.tousComptes')}</span>}
             <svg className="n-v4a-sel-chev" viewBox="0 0 12 8" aria-hidden="true" focusable="false"><path d="M1 1.5l5 5 5-5"/></svg>
           </Bouton>
-          <Bouton variante="teinte" ajuste className="n-v4a-sel-pilule" onClick={() => cochablesV4.length && setSel(tousV4 ? new Set() : new Set(cochablesV4.map((a) => a.cle)))} attrs={{ 'aria-pressed': tousV4 ? 'true' : 'false', 'data-eg-tout': '' }}>
+          <Bouton variante="teinte" ajuste bloc="contenu" className="n-v4a-sel-pilule" onClick={() => cochablesV4.length && setSel(tousV4 ? new Set() : new Set(cochablesV4.map((a) => a.cle)))} attrs={{ 'aria-pressed': tousV4 ? 'true' : 'false', 'data-eg-tout': '' }}>
             <span className="n-v4a-sel-t">{tr('v4a.rep.choisies', { n: choisis.length })}</span>
           </Bouton>
         </div>
