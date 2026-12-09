@@ -39,7 +39,9 @@ const NB = Number((process.argv.find((a) => a.startsWith('--n=')) || '--n=10').s
 let src = fs.readFileSync(path.join(RACINE, 'src/enAttente/filigraneCle.js'), 'utf8').replace(/^export /gm, '');
 if (MUT === 'seuil') {
   const avant = src;
-  src = src.replace(/return d && idValide\(d\.id\) && d\.z >= SEUIL_Z_V2 && d\.z - d\.z2 >= ECART_Z_V2 \? d\.id : null;/, 'return d && idValide(d.id) && d.z >= 4 ? d.id : null;').replace('const ENERGIE_MIN_V2 = 96;', 'const ENERGIE_MIN_V2 = 0;');
+  const ancre = /return d && idValide\(d\.id\) && d\.z >= SEUIL_Z_V2 && d\.z - d\.z2 >= ECART_Z_V2 && !\(d\.zr >= SEUIL_Z_V2\) \? d\.id : null;/;
+  if (!ancre.test(src)) { console.log('MUTATION : ancre introuvable'); process.exit(2); }
+  src = src.replace(ancre, 'return d && idValide(d.id) && d.z >= 4 ? d.id : null;').replace('const ENERGIE_MIN_V2 = 96;', 'const ENERGIE_MIN_V2 = 0;');
   if (src === avant) { console.log('MUTATION : ancre introuvable'); process.exit(2); }
 }
 const CLES = Array.from({ length: 3 }, () => crypto.randomBytes(32).toString('hex'));
