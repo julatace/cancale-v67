@@ -3015,5 +3015,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de §9 déplacée le 9 déc. (litige-assistant, 2e passe, CLAUDE.md à 60 Ko)
 - **8 déc. soir · Passation : design = maquette v3 contenu compris, ancien gris bleuté interdit, rien ne bouge au chargement, feuille « Nouveau » refusée, ordre de fusion** · `2026-12-08-passation-soir.md` · geste : trancher la photo du compte dans la barre.
 
-### Ligne de §9 déplacée le 9 déc. (ebay-paiements-fideles, 2e fusion, CLAUDE.md à 60 Ko)
+### Lignes de §9 déplacées le 9 déc. (atelier-publier, CLAUDE.md à 60 Ko)
 - **9 déc. · Colissimo déposé encore « à déposer » : n° relu dans l’e-mail de SON bordereau, ext. 5.584.0** (règle unique `suiviBordereauDuTexte`, ID13 compris ; passe du matin même transporteur rangé ; 1 vente sort) · `historique-colis-retraits.md` (9 déc.) · geste : installer 5.584.0.
+
+### Ligne de §9 déplacée le 9 déc. (ebay-paiements-fideles, 3e fusion, CLAUDE.md à 60 Ko)
+- **9 déc. · Résumé du soir : 20 h (Paris), « Demain : 3 colis, 2 retraits »** (une notification, seulement s'il y a du neuf ; tout compté ; « pas su » ⇒ rien ; Paramètres → Notifications · Éteint). `2026-12-09-resume-soir-20h.md`. Geste : aucun.
