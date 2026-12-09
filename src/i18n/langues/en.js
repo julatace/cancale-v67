@@ -192,6 +192,7 @@ import ecran_natif from './en/natif.js';
 import ecran_menu_onglets from './en/menu.js';   // (21 nov., onglets-menu)
 import ecran_offres_photos from './en/offresPhotos.js';   // (22 nov.) offres sans réponse, photo en double, résumé du mois
 import ecran_actions_ext from './en/actionsExt.js';
+import ecran_ebay_variations from './en/ebayVariations.js';   // (9 déc.) eBay : variantes et stock
 import ecran_ebay_series from './en/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_parrainage20 from './en/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './en/uneQuestion.js';   // (1er déc.) « Une question ? »
@@ -2622,6 +2623,7 @@ export default {
   ...ecran_extension,
   ...ecran_actions_ext,
   ...ecran_ebay_series,
+  ...ecran_ebay_variations,
   ...ecran_offres_photos,
   ...ecran_parrainage20,
   ...ecran_une_question,

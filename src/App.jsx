@@ -22638,7 +22638,7 @@ async function appelEbay(corps) {
     // refuse de publier ou programmer sous un numéro d'avant la remise à zéro.
     // (Seulement pour ces deux gestes : les autres corps restent exactement ce
     // qu'ils étaient — ils ne posent aucun numéro.)
-    const avecVersion = corps && (corps.action === 'publish' || corps.action === 'programmer' || corps.action === 'relancer');
+    const avecVersion = corps && (corps.action === 'publish' || corps.action === 'programmer' || corps.action === 'relancer' || corps.action === 'variantespublier');
     const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify(avecVersion ? { ...corps, numerotation: versionNumerotation() } : corps),
       // (intégration g1, budget Messages) Lire ses messages eBay n'écrit que le résumé `ebay_messages{suffixe}`
       // (et le jeton `ebay_tokens*`, jamais lu par l'app) : seules ces lectures sont oubliées, pas toutes.

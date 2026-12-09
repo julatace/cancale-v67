@@ -35,7 +35,8 @@ import {bilanCommandeEbay} from '../ebayParcours.js';
 import {formaterMontantEbay} from '../montantsEbay.js';
 // ⟦← App.jsx #5⟧
 import { relanceProposable, numeroSorti } from '../ebayRelance.js';
-import { FeuilleOffresEbay, FeuilleRelanceEbay, lignesOffres } from '../ebay/SeriesEbay.jsx';   // (23 nov.) eBay en série, sur SON clic
+import { FeuilleOffresEbay, FeuilleRelanceEbay, lignesOffres } from '../ebay/SeriesEbay.jsx';
+import { FeuilleVariantesEbay, FeuilleStockEbay, lignesStock } from '../ebay/VariationsEbay.jsx';   // (9 déc.) une annonce, plusieurs variantes · le stock relu   // (23 nov.) eBay en série, sur SON clic
 import { majorationDe, prixMajore, MAJORATION_CLE } from '../ebay/automatismes.js';   // (28 nov., lot ebay-automatismes) « +x % sur eBay »
 // ⟦← App.jsx #6⟧
 import { GroupeIos, RangeeIos } from "../composants/Ios.jsx";
@@ -2713,6 +2714,18 @@ function EbayAnnonceCard({ it, first, onSaved, numero = '', eligible, paires = [
     </div>
   );
 }
+// ── (9 déc.) LE STOCK SUR eBAY : les annonces à plusieurs exemplaires ou à variantes, relues chez eBay. ──
+function BlocStockEbay({ annonces }) {
+  const [ouvert, setOuvert] = React.useState(false);
+  const lignes = React.useMemo(() => lignesStock(annonces), [annonces]);
+  if (!lignes.length) return null;
+  return (
+    <div data-ebay-stock-ouvrir={lignes.length} style={{ margin: '12px 0 0' }}>
+      <Bouton variante="secondaire" onClick={() => setOuvert(true)} style={{ minHeight: 44 }}>{tr('ebstock.ouvrir', { n: lignes.length })}</Bouton>
+      {ouvert && <FeuilleStockEbay annonces={annonces} onFermer={() => setOuvert(false)} appel={appelEbay} corpsCompte={corpsCompteEbay} />}
+    </div>
+  );
+}
 // ── eBay → Annonces · BROUILLONS (5 octobre) ─────────────────────────────────
 // Ses annonces eBay prêtes mais pas parties : on en coche une, plusieurs ou
 // toutes, on les VÉRIFIE chez eBay (à blanc : rien n'est créé, les frais
@@ -2721,6 +2734,7 @@ function EbayAnnonceCard({ it, first, onSaved, numero = '', eligible, paires = [
 function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlanifier, onBrouillons, vue = '*', comptesPub = [] }) {
   const E = EBAY_SKIN;
   const [choix, setChoix] = React.useState(() => new Set());
+  const [variantes, setVariantes] = React.useState(false);   // (9 déc.) les brouillons cochés en UNE annonce à variantes
   const [verifs, setVerifs] = React.useState({});      // id → {etat:'en-cours'|'ok'|'refus'|'erreur', frais, err, cle}
   const [busy, setBusy] = React.useState(false);
   const [msg, setMsg] = React.useState('');
@@ -2821,8 +2835,14 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
             style={{ ...btn, flex: '1 1 160px', maxWidth: 320, padding: '11px 14px', opacity: (busy || !coches.length || connected !== true) ? 0.5 : 1 }}>{busy ? 'eBay vérifie…' : `Vérifier la sélection${coches.length ? ` (${coches.length})` : ''}`}</button>
           <button type="button" data-brouillons-programmer={coches.length} disabled={busy || !coches.length || connected !== true} onClick={() => onPlanifier && onPlanifier(coches)}
             style={{ ...btn, flex: '1 1 160px', maxWidth: 320, padding: '11px 14px', border: 'none', background: E.accent, color: '#fff', opacity: (busy || !coches.length || connected !== true) ? 0.5 : 1 }}>{`Programmer la sélection${coches.length ? ` (${coches.length})` : ''}`}</button>
+          {coches.length >= 2 && <button type="button" data-brouillons-variantes={coches.length} disabled={busy || connected !== true} onClick={() => setVariantes(true)}
+            style={{ ...btn, flex: '1 1 160px', maxWidth: 320, padding: '11px 14px', minHeight: 44, opacity: (busy || connected !== true) ? 0.5 : 1 }}>{tr('ebvar.ouvrir', { n: coches.length })}</button>}
         </div>
       )}
+      {variantes && <FeuilleVariantesEbay brouillons={liste.filter((d) => choix.has(d.id))} itemDe={itemDeBrouillon} onFermer={() => setVariantes(false)}
+        appel={appelEbay} corpsCompte={corpsCompteEbay} confirmer={askConfirm} uuid={uuidEnvoiEbay}
+        surFini={(j, ids) => { modifierBrouillonsEbay((items) => { for (const id of ids) if (items[id]) items[id] = { ...items[id], etatBrouillon: 'en-ligne', programme: { itemId: j.itemId, variantes: true, debut: null, demande: null, at: Date.now() } }; return items; })
+          .then((w) => { if (w.ok) { setChoix(new Set()); if (onBrouillons) onBrouillons(w.items); } }); }}/>}
       {liste.length > 0 && connected !== true && <div style={{ fontSize: 12, color: E.muted, marginTop: 6 }}>{connected === false ? 'Relie ton compte eBay (Paramètres → Comptes eBay) pour vérifier et programmer.' : connected === null ? 'Je n\'ai pas pu savoir si ton compte eBay est relié — rouvre l\'écran dans un moment.' : ''}</div>}
       {msg && <div style={{ fontSize: 12, color: E.warn, marginTop: 8, lineHeight: 1.45 }}>{msg}</div>}
     </div>
@@ -2885,7 +2905,8 @@ function EbayPlanificateur({ brouillons = [], annoncesEbay, programmees, ventes,
   // l'anti double vente) : « VRM-030 », « vrm-30 », « VRM 30 » sont la N°30 — en
   // comparant la chaîne brute, une seconde annonce partait.
   const skuCanon = (sku) => skuEbayDe(numDeSkuEbay(sku));
-  const skusEnLigne = React.useMemo(() => new Set((Array.isArray(annoncesEbay) ? annoncesEbay : []).map((a) => a && skuCanon(a.sku)).filter(Boolean)), [annoncesEbay]);
+  // (9 déc.) …et le SKU de chaque VARIANTE d'une annonce à variantes (le même N°, déjà en vente).
+  const skusEnLigne = React.useMemo(() => new Set((Array.isArray(annoncesEbay) ? annoncesEbay : []).flatMap((a) => a ? [a.sku, ...(Array.isArray(a.variantes) ? a.variantes.map((v) => v && v.sku) : [])] : []).map((x) => skuCanon(x)).filter(Boolean)), [annoncesEbay]);
   const progParSku = React.useMemo(() => { const m = new Map(); for (const p of (Array.isArray(programmees) ? programmees : [])) { const k = p && skuCanon(p.sku); if (k) m.set(k, p); } return m; }, [programmees]);
   // Déjà vendue, toutes plateformes, par le N° (`numerosDejaVendus`, §11).
   const vendusPartout = ventes && ventes.vendus && typeof ventes.vendus.get === 'function' ? ventes.vendus : null;
@@ -4615,6 +4636,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
   // (`dits`, les sources de `lignePasSu` et du bloc des règles) : les inactives
   // ne la redisent pas (§7). Appelée là où ces lignes sont calculées.
   const outilsSuite = (dits) => (<>
+    <BlocStockEbay annonces={Array.isArray(items) ? items : null} />
     <EbayBrouillons brouillons={brouillons} connected={connected} paires={paires} vue={vueSeule ? vue : '*'} comptesPub={comptesPub}
       onModifier={(d) => setOuvrirBrouillon({ ...d })}
       onPlanifier={(ids) => setPlanif(ids)}

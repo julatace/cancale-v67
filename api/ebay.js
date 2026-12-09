@@ -66,6 +66,8 @@ const ligneDe = (base, ctx) => base + (ctx.compte.suffixe || '');
 const nomCompte = (c) => (c && c.pseudo) ? `« ${c.pseudo} »` : (c && c.principal ? 'principal' : '');
 import { numeroExterne } from './_lib/numerotation.js';
 import { avecMarche, marcheCourant, marcheDuCompte, MARCHE_DEFAUT, lienAnnonce } from './_lib/ebay-marches.js';
+// (9 déc., ebay-variations-quantite) Une annonce, plusieurs variantes (un N° chacune) · plusieurs exemplaires d'un N°.
+import { preparerVariations, variationsXml, aspectsSansVariante, lireVariations, lireQuantite, skusDeVariantes } from './_lib/ebay-variations.js';
 
 // ── LECTURE des données eBay du vendeur (centraliser dans VRM) ───────────────
 // Julien : « capte absolument tout d'eBay ». C'est une LECTURE (comme la moisson
@@ -219,6 +221,9 @@ function extraireItem(blk) {
     vues: wc,
     observateurs: /^\d+$/.test(wc) ? Number(wc) : null,
     sku: g('SKU', sansVariantes),
+    // (9 déc.) Les variantes d'une annonce à variantes, chacune avec SON SKU (`VRM-{n°}`) et sa quantité :
+    // null pour une annonce simple. « Déjà en vente sur eBay » et le retrait serveur les lisent.
+    variantes: (lireVariations(blk) || null),
     photo: g('GalleryURL') || g('PictureURL'),
     // Pour une annonce PROGRAMMÉE, StartTime est l'heure de mise en ligne
     // retenue par eBay (KB 1473) — la vérité, pas l'heure qu'on a demandée.
@@ -742,13 +747,14 @@ function itemXml(it) {
     `<Title>${esc(String(it.title || '').slice(0, 80))}</Title>` + X.sousTitre +
     // L'identité de la paire (`VRM-{n°}`). ⚠️ Posée par `avecSku` à partir du
     // NUMÉRO, jamais recopiée d'un `sku` envoyé par le navigateur.
-    (it.sku ? `<SKU>${esc(it.sku)}</SKU>` : '') +
+    (it.sku && !it.variations ? `<SKU>${esc(it.sku)}</SKU>` : '') +
     // (2 nov., audit P13) Un « ]]> » dans la description fermait le CDATA et cassait le XML :
     // découpé en deux sections (]]]]><![CDATA[>), le texte publié reste identique.
     `<Description><![CDATA[${cdataSur(String(it.description || it.title || ''))}]]></Description>` +
     `<PrimaryCategory><CategoryID>${esc(it.categoryId)}</CategoryID></PrimaryCategory>` + X.categorie2 +
-    `<StartPrice>${Number(String(it.price).replace(',', '.')).toFixed(2)}</StartPrice>` +
-    `<Quantity>${parseInt(it.quantity || 1, 10)}</Quantity>` +
+    // (9 déc.) Une annonce À VARIANTES porte son prix et sa quantité PAR VARIANTE (`variationsXml`), jamais ici.
+    (it.variations ? '' : `<StartPrice>${Number(String(it.price).replace(',', '.')).toFixed(2)}</StartPrice>` +
+    `<Quantity>${parseInt(it.quantity || 1, 10)}</Quantity>`) +
     (X.type || '<ListingType>FixedPriceItem</ListingType><ListingDuration>GTC</ListingDuration>') +
     (it.scheduleTime ? `<ScheduleTime>${esc(it.scheduleTime)}</ScheduleTime>` : '') +
     `<Currency>${marcheCourant().devise}</Currency><Country>${marcheCourant().pays}</Country>` +
@@ -756,6 +762,7 @@ function itemXml(it) {
     `<ConditionID>${esc(it.conditionId || '3000')}</ConditionID>` + X.apresEtat +
     (pics ? `<PictureDetails>${pics}</PictureDetails>` : '') +
     (specs ? `<ItemSpecifics>${specs}</ItemSpecifics>` : '') +
+    (it.variations ? variationsXml(it.variations) : '') +
     `<DispatchTimeMax>${X.delai != null ? X.delai : parseInt(it.dispatchDays || 3, 10)}</DispatchTimeMax>` + (X.colis || '') +
     // ⚠️ LIVRAISON GÉRÉE PAR eBay. MESURÉ 3 fois à blanc sur son compte (27 sept.) :
     // eBay REFUSE tout <ShippingDetails> que VRM envoie — transporteur + coût ET
@@ -951,7 +958,8 @@ async function dejaChezEbay(ctx, tokenCourant, sku, verbe, mk) {
   if (!v.ok) return v.err;
   const plusieurs = v.liste.length > 1;
   const voulu=numDeSku(sku);
-  const meme=x=>!!voulu && numeroExterne(numDeSku(x.sku),x.itemId,'ebayAnnonces',null,mk)===voulu;
+  // (9 déc.) …ou une VARIANTE d'une annonce à variantes : son SKU est le même N°.
+  const meme=x=>!!voulu && (numeroExterne(numDeSku(x.sku),x.itemId,'ebayAnnonces',null,mk)===voulu || skusDeVariantes(x).some((s)=>numeroExterne(numDeSku(s),x.itemId,'ebayAnnonces',null,mk)===voulu));
   for (const { compte, token } of v.liste) {
     const ou = plusieurs && nomCompte(compte) ? ` (compte eBay ${nomCompte(compte)})` : '';
     // Chaque compte relu sur SON marché (eBay.co.uk, .com…) : `compte` vient du
@@ -1090,6 +1098,65 @@ async function handleVerify(b, ctx) {
   if (r.status === 0) return { status: 503, body: { ok: false, error: r.error || 'eBay injoignable' } };
   if (!r.ok) return { status: 200, body: { ok: false, error: r.err || 'eBay refuserait cette annonce', ack: r.ack, erreurs: r.erreurs } };
   return { status: 200, body: { ok: true, fees: r.frais.total, frais: r.frais, programme: quand || null, avertissements: r.avertissements } };
+}
+
+// ── UNE ANNONCE, PLUSIEURS VARIANTES (9 déc., lot ebay-variations-quantite) ──────
+// Requête : { action:'variantesverif' | 'variantespublier', item (le commun : titre, catégorie,
+// état, photos, caractéristiques — SANS numero), variantes: { nom, liste:[{ numero, valeur, prix }] },
+// [uuid], confirme:true (publier), numerotation, [compte] }.
+// Le MÊME chemin que la publication simple (`itemXml`, AddFixedPriceItem) : chaque variante
+// porte le SKU de SON N° (`preparerVariations`, jamais recopié du navigateur), quantité 1,
+// livraison gérée par eBay (§2.8 : jamais de port, jamais « gratuite »), aucune règle d'offre
+// (eBay n'en prend pas sur une annonce à variantes). Chaque N° est cherché sur TOUS ses
+// comptes eBay (`dejaChezEbay`) : un N° déjà en vente ⇒ rien ne part.
+const RAISONS_VARIANTES = { nom: 'Le nom de ce qui change (taille, couleur…) manque', 'trop-peu': 'Il faut au moins 2 variantes', trop: 'Trop de variantes pour une annonce', numero: 'Chaque variante doit avoir son N°', 'numero-double': 'Deux variantes portent le même N°', valeur: 'Une variante n\'a pas de valeur', 'valeur-double': 'Deux variantes ont la même valeur', prix: 'Un prix de variante est illisible' };
+async function handleVariantes(b, ctx, seulementVerifier) {
+  if (!seulementVerifier && b.confirme !== true) return { status: 400, body: { ok: false, reason: 'confirmation', error: 'Publication non confirmée — rien n\'a été publié.' } };
+  const it00 = b.item || {};
+  if (!it00.title || !it00.categoryId) return { status: 400, body: { ok: false, error: 'titre et catégorie requis' } };
+  if (it00.offre != null) return { status: 400, body: { ok: false, reason: 'offre', error: 'Pas de règle d\'offre sur une annonce à variantes : rien n\'a été envoyé à eBay.' } };
+  const v = preparerVariations(b.variantes || {});
+  if (!v.ok) return { status: 400, body: { ok: false, reason: 'variantes-' + v.raison, error: RAISONS_VARIANTES[v.raison] + ' : rien n\'a été envoyé à eBay.' } };
+  // Le commun passe par les MÊMES lectures que la publication simple (prix, port, réglages) ;
+  // son prix est celui de la 1re variante (il n'est pas émis), son N° est retiré.
+  const pp = prixEtPort({ ...it00, price: v.variantes[0].prix, numero: undefined });
+  if (pp.err) return { status: 400, body: { ok: false, reason: pp.reason, error: pp.err } };
+  const s = avecSku({ ...pp.item, numero: undefined, quantity: '1' }, ctx.compte);
+  if (s.err) return { status: 400, body: { ok: false, reason: s.reason || 'parametres', error: s.err } };
+  if (s.item.options && s.item.options.format === 'enchere') return { status: 400, body: { ok: false, reason: 'parametres', error: 'Une enchère ne peut pas avoir de variantes : rien n\'a été envoyé à eBay.' } };
+  const it = { ...s.item, sku: '', aspects: aspectsSansVariante(s.item.aspects, v.nom), variations: { nom: v.nom, variantes: v.variantes }, regleOffre: null,
+    uuid: !seulementVerifier && UUID_EBAY.test(String(b.uuid || '')) ? String(b.uuid) : '' };
+  const num = await numerotationVendeur(ctx.owner);
+  const ref = numerotationRefus(b, num);
+  if (ref && !seulementVerifier) return ref;
+  const at = await jetonDe(ctx);
+  if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason, error: at.error } };
+  if (seulementVerifier) {
+    const r = await tradingVerifyAddFixedPriceItem(at.token, it);
+    if (r.status === 0) return { status: 503, body: { ok: false, error: r.error || 'eBay injoignable' } };
+    if (!r.ok) return { status: 200, body: { ok: false, error: r.err || 'eBay refuserait cette annonce', erreurs: r.erreurs } };
+    return { status: 200, body: { ok: true, fees: r.frais.total, frais: r.frais, variantes: v.variantes, avertissements: r.avertissements } };
+  }
+  // UN N°, UNE ANNONCE : chaque variante cherchée sur tous ses comptes (en ligne, programmée, en variante).
+  for (const x of v.variantes) { const deja = await dejaChezEbay(ctx, at.token, x.sku, 'publié', num.mk); if (deja) return deja; }
+  const r = await tradingAddFixedPriceItem(at.token, it);
+  if (sansAck(r)) return { status: 504, body: { ok: false, reason: 'incertain', error: 'eBay n\'a pas répondu clairement — je ne sais pas si l\'annonce a été créée. Rafraîchis depuis eBay avant de recommencer.' } };
+  if (!r.ok && it.uuid && (r.erreurs || []).some((e) => e.code === '488')) return { status: 504, body: { ok: false, reason: 'incertain', error: 'Cet envoi a peut-être déjà créé l\'annonce : rafraîchis depuis eBay avant de recommencer.' } };
+  if (!r.ok || !r.itemId) return { status: r.status >= 400 ? r.status : 422, body: { ok: false, error: r.err || 'eBay a refusé la publication', ack: r.ack, erreurs: r.erreurs } };
+  return { status: 200, body: { ok: true, itemId: r.itemId, url: lienAnnonce(marcheCourant(), r.itemId), skus: v.variantes.map((x) => x.sku), compte: ctx.compte.pseudo || '', avertissements: r.avertissements } };
+}
+// ── LA QUANTITÉ RELUE CHEZ eBAY (lecture seule) ─────────────────────────────────
+// { action:'quantiteslire', itemId, [compte] } ⇒ { ok, quantite, vendus, dispo, variantes|null, statut } ;
+// lecture ratée ⇒ 503 « pas su » (jamais une quantité 0 inventée).
+async function handleQuantitesLire(b, ctx) {
+  const itemId = String(b.itemId || '');
+  if (!ID_EBAY.test(itemId)) return { status: 400, body: { ok: false, error: 'annonce mal désignée' } };
+  const at = await jetonDe(ctx);
+  if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason, error: at.error } };
+  const r = await tradingCall(at.token, 'GetItem', `<ItemID>${itemId}</ItemID>`, DELAI_EBAY_MS);
+  if (!r.ok) return { status: 503, body: { ok: false, reason: 'pas-su', error: 'eBay n\'a pas rendu cette annonce — rien n\'a changé.' } };
+  const q = lireQuantite(r.xml);
+  return { status: 200, body: { ok: true, itemId, statut: lireBalise(String(r.xml).replace(/<Variations>[\s\S]*?<\/Variations>/g, ''), 'ListingStatus') || null, ...q, variantes: lireVariations(r.xml), luA: Date.now() } };
 }
 
 // ── PROGRAMMER UNE ANNONCE (Trading AddFixedPriceItem + ScheduleTime) ────────
@@ -2386,6 +2453,11 @@ async function handleApp(req, res) {
       pubinfo: (ctx) => handlePubInfo(b, ctx),
       parametres: (ctx) => handleParametres(b, ctx),
       pubverify: (ctx) => handleVerify(b, ctx),
+      // (9 déc., ebay-variations-quantite) Une annonce, plusieurs variantes : vérifier à blanc, publier sur SON clic.
+      variantesverif: (ctx) => handleVariantes(b, ctx, true),
+      variantespublier: (ctx) => handleVariantes(b, ctx, false),
+      // La quantité (et celle de chaque variante) relue chez eBay : lecture seule.
+      quantiteslire: (ctx) => handleQuantitesLire(b, ctx),
       finances: (ctx) => handleFinances(ctx),
       // (15 nov., eBay complet 2) LECTURE SEULE — api/_lib/ebay-tableau.js.
       argent: (ctx) => tableauEbay.argent(b, ctx),
@@ -2455,7 +2527,7 @@ async function handleApp(req, res) {
     // illisible) ou pas géré par VRM est REFUSÉ : jamais publié en France à la
     // place.
     const marche=marcheDuCompte(rc.compte);
-    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','programmer','relanceverif','relancer']);
+    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','programmer','relanceverif','relancer','variantesverif','variantespublier']);
     if(creeAnnonce.has(action)&&(!marche||rc.compte.siteInconnu)){
       res.status(!marche?409:503).json({ok:false,reason:!marche?'marche-non-gere':'marche-pas-su',error:!marche
         ?'Ce compte eBay est inscrit sur un site eBay que VRM ne gère pas encore (VRM gère eBay.fr, eBay.co.uk, eBay.com, eBay.de, eBay.it, eBay.es) — rien n\'a été envoyé.'
