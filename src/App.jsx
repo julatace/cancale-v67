@@ -4411,6 +4411,7 @@ const SYNC_KEYS = [
   // (11 nov., ebay-complet) Les réglages de publication eBay par défaut (Paramètres → Comptes eBay ;
   // src/ebay/parametres.js `defautsDepuis` relit chaque valeur) et « 1re publication » déjà guidée.
   'vrm_ebay_publication_defaut','vrm_ebay_guide_vu',
+  'vrm_ebay_depart',          // (9 déc., ebay-connexion-belle) l'accompagnement après la 1re connexion eBay (src/ebay/connexionBelle.js)
   'vrm_ebay_couts',
   'vrm_ebay_vue',             // l'onglet eBay : « Tous les comptes » ou UN compte (9 octobre)
   'vrm_ebay_compte_pub',      // le dernier compte eBay choisi pour publier / programmer

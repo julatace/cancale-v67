@@ -217,6 +217,7 @@ import ecran_espace_demo from './en/espaceDemo.js';   // (5 déc.) l'espace dém
 import ecran_objectif_reste from './en/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 import ecran_ongletsV3 from './en/ongletsV3.js';
 import ecran_v4Argent from './en/v4Argent.js';
+import ecran_ebayConnexion from './en/ebayConnexion.js';
 export default {
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
@@ -2673,4 +2674,5 @@ export default {
   ...ecran_reglagesDonnees,
   ...ecran_ongletsV3,
   ...ecran_v4Argent,
+  ...ecran_ebayConnexion,
 };

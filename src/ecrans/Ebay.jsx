@@ -48,7 +48,9 @@ import { groupesAspects, validerAspects, phraseAspect } from '../ebay/aspectsPub
 import { livraisonPublication } from '../../api/_lib/ebay-livraison.js';
 import { echecVisible } from '../../api/_lib/ebay-retrait-serveur.js';   // (30 nov.) retraits faits par le serveur, et ceux qui n'ont pas pu
 import { FenetreGuideeEbay, QuestionsEbay, BoutonGuideEbay } from '../ebay/FenetresEbay.jsx';
-import { ConnexionEbayGuidee, RetourConnexionEbay, EtatJetonEbay } from '../ebay/ConnexionEbayGuidee.jsx';
+import { AccueilEbay, RetourEbay, ComptesEbay, GuideEbay } from '../ebay/ConnexionEbayBelle.jsx';   // (9 déc., ebay-connexion-belle) la connexion, les comptes, l'accompagnement
+import { CLE_DEPART, CLE_COMPTE_DEFAUT, compteDefaut as compteDefautEbay, departDepuis, ouvert as departOuvert, ouvrirSeul as departOuvrirSeul } from '../ebay/connexionBelle.js';
+import { appelerEbay as appelerEbayGuide } from '../ebayRequetes.js';
 import { TeteSite, EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
 import * as Natif from '../natif/index.js';
 import { Bouton as BoutonNatif } from '../natif/Bouton.jsx';
@@ -1754,6 +1756,14 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
   // propriétaire de l'installation ; un autre vendeur lit « pas encore activé ».
   const proprio = useEstProprietaire();
   const [deconnexion, setDeconnexion] = React.useState({});   // ref → '…' | message
+  // (9 déc., ebay-connexion-belle) L'accompagnement (synchronisé, `vrm_ebay_depart`) et le compte par défaut (le réglage de la
+  // publication, `vrm_ebay_compte_pub`) : rangés sur SON toucher seulement.
+  const [depart, setDepart] = React.useState(() => departDepuis(load(CLE_DEPART, null)));
+  const [guide, setGuide] = React.useState(false);
+  const [defautMemo, setDefautMemo] = React.useState(() => { const v = load(CLE_COMPTE_DEFAUT, ''); return typeof v === 'string' ? v : ''; });
+  React.useEffect(() => onCloudReady(() => { setDepart(departDepuis(load(CLE_DEPART, null))); const v = load(CLE_COMPTE_DEFAUT, ''); setDefautMemo(typeof v === 'string' ? v : ''); }), []);
+  const poserDepart = (n) => { const d = departDepuis(n); setDepart(d); save(CLE_DEPART, d); };
+  const ouvrirGuide = () => { poserDepart(departOuvert(depart, Date.now())); setGuide(true); };
   React.useEffect(() => {
     try {
       // (11 nov.) Le retour gardé par la coque (adresse sans onglet), servi une fois.
@@ -1818,7 +1828,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
       desc: `Tes autres comptes eBay ne sont pas touchés.\n\nVRM ne lira plus les annonces ni les ventes de « ${nom} », et ne publiera plus rien dessus ; ses ventes sortent aussi des totaux de VRM (chiffre d'affaires compris). Ses annonces restent en ligne sur eBay. Tu pourras le reconnecter : tu retrouveras tout.${texteRegles}`,
       ok: 'Oui, déconnecter', cancel: 'Annuler', danger: true,
     });
-    if (!ok) return;
+    if (!ok) return false;
     setDeconnexion((m) => ({ ...m, [ref]: '…' }));
     const { j } = await appelEbay({ action: 'deconnecter', confirme: true, ...(c.principal ? {} : { compte: c.cle }) });
     if (j && j.ok) {
@@ -1826,7 +1836,10 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
       setRetour(`Compte eBay « ${nom} » déconnecté.`);
       signalerComptesEbay();
       lireStatut();
-    } else setDeconnexion((m) => ({ ...m, [ref]: (j && j.error) || 'Je n\'ai pas pu le déconnecter — rien n\'a changé, réessaie.' }));
+      return true;
+    }
+    setDeconnexion((m) => ({ ...m, [ref]: (j && j.error) || 'Je n\'ai pas pu le déconnecter — rien n\'a changé, réessaie.' }));
+    return false;
   };
   // ── Données eBay captées (annonces + ventes), lues dans la base comme le
   //    reste de l'app, et rafraîchies via l'action serveur `sync`. (9 octobre)
@@ -1916,7 +1929,16 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
     <div data-ebay-cx-page="" className="ss-ebay-cx">
       <BilanSynchronisation owner={AUTH.user?.id||''} sources={['annonces','commandes'].map(type=>({id:'ebay-'+type,libelle:type==='annonces'?'Annonces eBay':'Commandes eBay',comptes:(data?.lectures||[]).map(l=>({uid:l.compte.ref,nom:nomCompteEbay(l.compte)})),items:data?(type==='annonces'?data.listings:data.orders).map(x=>({id:type==='annonces'?x.itemId:x.orderId,compte:x._compte||'principal',titre:x.title||x.lineItems?.[0]?.title,valeurs:type==='annonces'?[x.title,x.price,x.quantity,x.listingStatus]:[x.orderPaymentStatus,x.orderFulfillmentStatus,x.cancelStatus]})):null,charge:syncing,echecs:(data?.lectures||[]).filter(l=>!l[type]||syncResult[l.compte.ref]?.etat==='erreur'||syncResult[l.compte.ref]?.manque?.includes(type)).map(l=>l.compte.ref),partiel:(data?.lectures||[]).some(l=>l[type]?.complet!==true),revision:(data?.lectures||[]).map(l=>[l.compte.ref,l[type]?.capturedAt])}))}/>
       {retour && <div style={{ fontSize: 13, color: C.text, background: C.bg || 'transparent', border: `1px solid ${C.border}`, borderRadius: 12, padding: '8px 10px', marginBottom: 10 }}>{retour}</div>}
-      {retourCx && <RetourConnexionEbay C={C} {...retourCx} onReessayer={() => { setRetourCx(null); connecter(retourCx.nouveau === true); }} onFermer={() => setRetourCx(null)}/>}
+      {retourCx && <RetourEbay retour={retourCx} comptes={comptesStatut} guideAOuvrir={departOuvrirSeul(depart, retourCx.statut === 'connecte' ? 'connecte' : '')}
+        onReessayer={() => { setRetourCx(null); connecter(retourCx.nouveau === true); }}
+        onFermer={() => { if (departOuvrirSeul(depart, retourCx.statut === 'connecte' ? 'connecte' : '')) poserDepart(departOuvert(depart, Date.now())); setRetourCx(null); }}
+        onCommencer={() => { setRetourCx(null); ouvrirGuide(); }}/>}
+      {guide && <GuideEbay depart={depart} onDepart={poserDepart} onFermer={() => setGuide(false)} comptes={comptesStatut} listings={data ? data.listings : null} syncing={syncing}
+        onImporter={() => synchroniser()}
+        lirePolitiques={async () => { try { const j = await appelerEbayGuide('parametres', { avecCompte: true, ...corpsCompteEbay(compteDefautEbay(comptesStatut, defautMemo) || 'principal') }, enTeteSession); return j.compte || null; } catch (_) { return null; } }}
+        lireAutomatismes={async () => { try { return await appelerEbayGuide('autolire', { ...corpsCompteEbay(compteDefautEbay(comptesStatut, defautMemo) || 'principal') }, enTeteSession); } catch (_) { return null; } }}
+        onAnnonces={onAnnonces}
+        onAutomatismes={() => { setGuide(false); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=auto' })); } catch (_) {} }}/>}
       {feuilleDefauts && <FeuilleParametresEbay Feuille={SheetShell} C={C} mode="defauts" valeurs={defautsEbay} onChange={changerDefauts} onClose={() => setFeuilleDefauts(false)} compte={compteParams} typeCompte={Array.isArray(comptesStatut) && comptesStatut.length === 1 ? (comptesStatut[0].type || '') : (Array.isArray(comptesStatut) && comptesStatut.every((c) => c.type === 'pro') && comptesStatut.length ? 'pro' : '')} onUsine={() => changerDefauts(REGLAGES_EBAY_USINE)}/>}
       {/* (28 nov., sites soignés) Chaque état dit comme la page de connexion (tuile du logo, titre, une phrase ou des
           étapes, UN geste) ; relié : une liste groupée native (comptes, publication, données), plus des boîtes grises. */}
@@ -1933,21 +1955,14 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
           {(() => {
             const liste = Array.isArray(comptesStatut) ? comptesStatut : [];
             const plusieurs = liste.length >= 2;
-            const etiquettes = (c) => <>{typeCompteEbayTexte(c) ? <span className="ss-etiquette" data-ebay-compte-type={c.type}>{typeCompteEbayTexte(c)}</span> : null}{plusieurs && siteCompteEbayTexte(c) ? <span className="ss-etiquette" data-ebay-compte-site={c.site || ''}>{siteCompteEbayTexte(c)}</span> : null}</>;
             return <>
               <TeteSite site="ebay" section="compte" titre={plusieurs ? tr('ss.cx.relies', { n: liste.length }) : tr('ss.cx.relie')}
                 droite={<BoutonNatif variante="texte" taille="compact" indisponible={syncing} onClick={synchroniser} attrs={{ 'data-ebay-actualiser': '' }}>{syncing ? 'Lecture eBay…' : tr('ss.cx.actualiser')}</BoutonNatif>}/>
-              <Natif.Groupe titre={tr('ss.cx.comptes')} attrs={{ 'data-ebay-comptes': liste.length }}>
-                {liste.map((c) => {
-                  const ref = c.principal ? 'principal' : c.cle; const etat = deconnexion[ref];
-                  return <Natif.Rangee key={ref} titre={nomCompteEbay(c)} attrs={{ 'data-ebay-compte-ligne': ref }}
-                    sousTitre={<span className="ss-jeton">{etiquettes(c)}<EtatJetonEbay C={C} compte={c} busy={busy} onReconnecter={() => connecter(!c.principal)}/></span>} sousLignes={2}
-                    note={etat && etat !== '…' ? etat : ''}
-                    fin={plusieurs ? <BoutonNatif variante="texte" taille="compact" indisponible={etat === '…'} onClick={() => deconnecter(c)} attrs={{ 'data-ebay-deconnecter': ref }}>{etat === '…' ? 'Déconnexion…' : 'Déconnecter'}</BoutonNatif> : null}/>;
-                })}
-                <Natif.Rangee titre={busy ? 'Ouverture d\'eBay…' : tr('ss.cx.autre')} sousTitre={tr('ss.cx.autre.sous')} sousLignes={2} fin="chevron"
-                  onClick={() => { if (!busy) connecter(true); }} attrs={{ 'data-ebay-connecter-autre': '' }}/>
-              </Natif.Groupe>
+              {/* (9 déc., ebay-connexion-belle) Les comptes : initiales, pseudo, site · statut LUS chez eBay, « Par défaut » ;
+                  un toucher ouvre la feuille du compte (src/ebay/ConnexionEbayBelle.jsx). */}
+              <ComptesEbay comptes={liste} busy={busy} defaut={compteDefautEbay(liste, defautMemo)} depart={depart} deconnexion={deconnexion}
+                onAjouter={() => connecter(true)} onReconnecter={(c) => connecter(!c.principal)} onDeconnecter={deconnecter}
+                onDefaut={(ref) => { setDefautMemo(ref); save(CLE_COMPTE_DEFAUT, ref); }} onGuide={ouvrirGuide}/>
               <Natif.Groupe titre={tr('ss.cx.publication')} attrs={{ 'data-ebay-defauts-ligne': '' }}>
                 <Natif.Rangee titre={tr('ebay.param.titreDefauts')} fin="chevron" onClick={ouvrirDefauts} attrs={{ 'data-ebay-defauts-ouvrir': '' }}
                   sousTitre={<span data-ebay-defauts-resume={resumeReglagesEbay(defautsEbay).length}>{resumeReglagesEbay(defautsEbay).length ? resumeReglagesEbay(defautsEbay).map((x) => tr(x.cle, x.vars)).join(' · ') : tr('ebay.param.commeAvant')}</span>}/>
@@ -2079,7 +2094,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
         <>
           {/* (11 nov., ebay-complet) La connexion GUIDÉE : ce qui va se passer,
               dit AVANT ; ce qui a été constaté, dit APRÈS (RetourConnexionEbay). */}
-          <ConnexionEbayGuidee C={C} busy={busy} onConnecter={connecter} passu={connected === null}/>
+          <AccueilEbay busy={busy} onConnecter={connecter} passu={connected === null}/>
         </>
       )}
     </div>
