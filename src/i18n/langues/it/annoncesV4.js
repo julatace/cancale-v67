@@ -59,4 +59,9 @@ export default {
   "v4a.rep.autresComptes": {"one": "{n} su un altro account: aprilo su vinted.fr per vederla qui.", "other": "{n} sui tuoi altri account: aprili su vinted.fr per vederle qui."},
   "v4a.rep.moinsVues": "Le meno viste",
   "v4a.rep.moinsFavoris": "Le meno preferite",
+  "v4a.lAchat": "Acquisto",
+  "v4a.acheteLe": "Acquistato il {date}",
+  "v4a.achete": "Acquistato",
+  "v4a.recuAchat": "Ricevuta d’acquisto",
+  "v4a.recuAbsent": "Questo acquisto non è ancora stato letto.",
 };
