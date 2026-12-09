@@ -5732,8 +5732,9 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
         </section>
       </>);
       // (9 déc.) Feuille fermée : les cartes RESTENT MONTÉES, cachées (mêmes lectures, mêmes publications, mêmes data-*) —
-      // une feuille fermée démonte son contenu, et rien de ce que Déclarer publiait ne doit s'arrêter au téléphone.
-      return telV4 ? <>{detailDecl ? null : <div className="v2-cache-ancienne" hidden style={{ display: 'none' }}>{avant}</div>}
+      // une feuille fermée démonte son contenu — seulement quand Déclarer est À L'ÉCRAN (ailleurs, Argent monté caché ne charge rien
+      // de plus : budget de vitesse de Ventes).
+      return telV4 ? <>{detailDecl || vue !== 'declarer' ? null : <div className="v2-cache-ancienne" hidden style={{ display: 'none' }}>{avant}</div>}
         <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{detailDecl ? avant : null}</NFeuille></> : avant; })()}
       </div>
 
@@ -5745,7 +5746,7 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
           {vue === 'factures' ? <BanqueEtFacturesRecues lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} /> : null}
         </>);
         // (9 déc., maquette 15) Au téléphone : la facturation électronique et la banque dans une feuille (rangée de Factures, ou « ⋯ »).
-        return telV4 ? <>{detailFac ? null : <div className="v2-cache-ancienne" hidden style={{ display: 'none' }}>{avant}</div>}
+        return telV4 ? <>{detailFac || vue !== 'factures' ? null : <div className="v2-cache-ancienne" hidden style={{ display: 'none' }}>{avant}</div>}
           <NFeuille ouverte={detailFac} onFermer={() => setDetailFac(false)} titre={tr('v4a.fac.electronique')} detente="pleine" attrs={{ 'data-fac-v4-electronique-feuille': '' }}>{detailFac ? avant : null}</NFeuille></> : avant; })()}
       </div>
     </div>
