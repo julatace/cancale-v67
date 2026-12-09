@@ -78,4 +78,6 @@ export default {
   "ecx.etape.fini.phrase": "Ton compte eBay est prêt.",
   "ecx.recap.fait": "Fait",
   "ecx.recap.passe": "Plus tard",
+  "ecx.jeton.court": {"one": "Expire dans {n} jour", "other": "Expire dans {n} jours"},
+  "ecx.jeton.jusquau": "Jusqu'au {date}",
 };

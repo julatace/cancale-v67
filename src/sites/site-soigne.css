@@ -90,7 +90,7 @@
    ════════════════════════════════════════════════════════════════════════════ */
 @layer vrm-v3 {
   :root:root body .ecx { display: block !important; color: var(--n-v3-encre) !important; text-align: left !important; }
-  :root:root body .ecx-accueil { max-width: 560px !important; margin: 0 auto !important; padding: 4px 0 8px !important; }
+  :root:root body .ecx-accueil { width: 100% !important; max-width: 640px !important; margin: 0 !important; box-sizing: border-box !important; padding: 4px 0 8px !important; }
   :root:root body .ecx-heros { display: flex !important; flex-direction: column !important; align-items: flex-start !important; margin: 4px 0 30px !important; }
   :root:root body .ecx-logo { display: grid !important; place-items: center !important; width: 76px !important; height: 76px !important; margin: 0 0 22px !important; border-radius: 22px !important;
     background: var(--n-v3-surface) !important; animation: ecx-pose 520ms cubic-bezier(.32, .72, 0, 1) both !important; }
@@ -143,9 +143,15 @@
   :root:root body .ecx-gt { flex: none !important; font: 400 22px/1 var(--n-police) !important; color: var(--n-v3-gt) !important; }
   :root:root body .ecx-valeur { flex: none !important; font: 400 15px/22px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
   :root:root body .ecx-touche { flex: none !important; min-height: 44px !important; }
+  /* Téléphone : « Reconnecter » passe SOUS le texte de la rangée (aligné sur lui), le texte garde toute la largeur. */
+  @media (max-width: 600px) {
+    :root:root body .ecx-compte.is-agir { flex-wrap: wrap !important; row-gap: 0 !important; }
+    :root:root body .ecx-compte.is-agir > .ecx-compte-corps { flex-basis: 100% !important; padding-bottom: 6px !important; }
+    :root:root body .ecx-compte.is-agir > .ecx-touche { margin: 0 0 12px 58px !important; }
+  }
 
   /* Les feuilles : retour, compte, accompagnement */
-  :root:root body :is(.ecx-retour, .ecx-fiche, .ecx-guide) { display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center !important; padding: 4px 4px 8px !important; color: var(--n-v3-encre) !important; }
+  :root:root body :is(.ecx-retour, .ecx-fiche, .ecx-guide) { display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center !important; padding: 4px 22px 8px !important; box-sizing: border-box !important; color: var(--n-v3-encre) !important; }
   :root:root body .ecx-sceau { display: grid !important; place-items: center !important; width: 76px !important; height: 76px !important; margin: 6px 0 18px !important; animation: ecx-pop 460ms cubic-bezier(.32, .72, 0, 1) both !important; }
   :root:root body .ecx-sceau.is-ok svg { color: var(--n-v3-vert) !important; stroke: currentColor !important; }
   :root:root body .ecx-sceau-rond { stroke: currentColor !important; stroke-dasharray: 208 !important; stroke-dashoffset: 0 !important; opacity: .45 !important; animation: ecx-trace-rond 560ms cubic-bezier(.32, .72, 0, 1) both !important; }
@@ -161,12 +167,15 @@
   :root:root body .ecx-r-long { overflow-wrap: anywhere !important; padding: 8px 0 !important; }
   :root:root body .ecx-r > .ecx-r-gauche { display: flex !important; align-items: center !important; gap: 10px !important; min-width: 0 !important; flex: 1 1 auto !important; color: var(--n-v3-encre) !important; }
   :root:root body .ecx-r-gauche .ecx-av-site { display: none !important; }
+  :root:root body .ecx-rep .ecx-av { background: var(--n-v3-surface) !important; }
   :root:root body .ecx-os { width: 72px !important; height: 14px !important; border-radius: 7px !important; }
   :root:root body :is(.ecx-retour, .ecx-fiche, .ecx-guide) .n-pourquoi { align-self: stretch !important; margin: 14px 0 0 !important; text-align: left !important; }
   :root:root body .ecx-geste-feuille { width: 100% !important; display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 6px !important; margin-top: 24px !important; }
   :root:root body .ecx-lien { appearance: none !important; min-height: 44px !important; padding: 0 12px !important; border: 0 !important; background: none !important; color: var(--n-v3-gris) !important;
     font: 500 15px/20px var(--n-police) !important; cursor: pointer !important; box-shadow: none !important; }
   :root:root body .ecx-lien[disabled] { opacity: .5 !important; cursor: default !important; }
+  /* Un lien sous le bouton (« Plus tard », « Fermer », « Déconnecter ») : centré, comme les feuilles d'iOS. */
+  :root:root body :is(.ecx-geste-feuille, .ecx-actions) > .ecx-lien { align-self: center !important; justify-self: center !important; text-align: center !important; }
   :root:root body .ecx-liens { display: flex !important; justify-content: space-between !important; align-items: center !important; width: 100% !important; }
   :root:root body .ecx-fiche .ecx-av { margin: 6px 0 16px !important; animation: ecx-pop 420ms cubic-bezier(.32, .72, 0, 1) both !important; }
   :root:root body .ecx-actions { width: 100% !important; display: grid !important; gap: 10px !important; margin-top: 22px !important; }

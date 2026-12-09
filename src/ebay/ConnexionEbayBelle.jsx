@@ -156,11 +156,14 @@ export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer
 function etatAutorisation(c) {
   const e = etatCompte(c);
   const j = c && c.jeton;
-  if (e === 'relie') return { e: 'ok', texte: '', detail: tr('ebay.cx.jeton.ok', { date: dateTr(j.expireLe) }) };
+  if (e === 'relie') return { e: 'ok', texte: '', detail: tr('ecx.jeton.jusquau', { date: dateTr(j.expireLe) }) };
   if (e === 'relie-sans-date') return { e: 'sans-date', texte: '', detail: tr('ebay.cx.jeton.relie') };
   if (e === 'pas-su') return { e: 'passu', texte: tr('ebay.cx.jeton.passu'), detail: tr('ebay.cx.jeton.passu') };
   const cle = e === 'bientot' ? 'ebay.cx.jeton.bientot' : e === 'expire' ? 'ebay.cx.jeton.expire' : 'ebay.cx.jeton.plusRelie';
-  const t = tr(cle, { n: j && j.joursRestants != null ? Math.max(0, j.joursRestants) : 0, date: j ? dateTr(j.expireLe) : '' });
+  const n = j && j.joursRestants != null ? Math.max(0, j.joursRestants) : 0;
+  const t = tr(cle, { n, date: j ? dateTr(j.expireLe) : '' });
+  // « Bientôt » : la rangée dit le délai court, la feuille dit la date (le libellé « Autorisation » est déjà à gauche).
+  if (e === 'bientot' && j) return { e, texte: tr('ecx.jeton.court', { n }), detail: tr('ecx.jeton.jusquau', { date: dateTr(j.expireLe) }), agir: true };
   return { e, texte: t, detail: t, agir: true };
 }
 

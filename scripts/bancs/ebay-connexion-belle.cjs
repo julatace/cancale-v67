@@ -125,6 +125,8 @@ const pleinsVisibles = (pg) => pg.$$eval('.n-v4-plein, .sb-btn-plein, .n-bouton-
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const petites = (pg, racine) => pg.$$eval(racine + ' button', (l) => l.filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); return [(x.innerText || x.getAttribute('aria-label') || '').trim().slice(0, 18), Math.round(r.height)]; }).filter(([, h]) => h < 44));
 const ls = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, k);
+// `save` attend 500 ms avant d'écrire : on attend la VALEUR, jamais un délai fixe (§6.5).
+const lsAttendu = async (pg, k, ok) => { await pg.waitForFunction(([k, ok]) => { try { return new Function('v', 'return ' + ok)(JSON.parse(localStorage.getItem(k) || 'null')); } catch (_) { return false; } }, [k, ok], { timeout: 4000 }).catch(() => {}); return ls(pg, k); };
 const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visible: true }).first();
 
 (async () => {
@@ -184,7 +186,7 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         await capt(o.pg, `B-retour-${tag}`);
         await o.pg.click('[data-ecx-retour-suite="guide"]');
         await o.pg.waitForSelector('[data-ecx-feuille="guide"][data-ecx-etape="annonces"]', { timeout: 8000 });
-        const d = await ls(o.pg, 'vrm_ebay_depart');
+        const d = await lsAttendu(o.pg, 'vrm_ebay_depart', 'v && Number(v.ouvertLe) > 0');
         dit(d && Number(d.ouvertLe) > 0, `B ${tag} « Bien démarrer » ouvre l'accompagnement, noté ouvert (il ne s'ouvrira plus seul)`, JSON.stringify(d));
       });
       await essaie(`C ${tag}`, async () => {
@@ -224,8 +226,7 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         const pt = await petites(o.pg, '[data-ecx-feuille="guide"]');
         dit(!pt.length, `C ${tag} cibles de l'accompagnement ≥ 44 px`, JSON.stringify(pt));
         await o.pg.click('[data-ecx-terminer]');
-        await o.pg.waitForTimeout(600);
-        const d = await ls(o.pg, 'vrm_ebay_depart');
+        const d = await lsAttendu(o.pg, 'vrm_ebay_depart', 'v && v.fini === true');
         dit(d && d.fini === true && !(await o.pg.$('[data-ecx-guide-reprendre]')), `C ${tag} « Terminer » : fini, plus aucune rangée « Bien démarrer »`, JSON.stringify(d));
       });
       // ═══ D. les comptes ═══
@@ -234,7 +235,7 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         await o.pg.waitForTimeout(400);
         const l2 = (await o.pg.$eval(`[data-ebay-compte-ligne="${K2}"]`, (e) => e.innerText)).replace(/\s+/g, ' ');
         const l3 = (await o.pg.$eval(`[data-ebay-compte-ligne="${K3}"]`, (e) => e.innerText)).replace(/\s+/g, ' ');
-        dit(/BB/.test(l2) && /eBay\.de · Particulier/.test(l2) && /expire dans 18 jours/.test(l2) && !!(await o.pg.$(`[data-ebay-compte-ligne="${K2}"] [data-ebay-reconnecter]`)), `D ${tag} compte particulier eBay.de : initiales, site · statut lus, autorisation qui expire + « Reconnecter »`, l2);
+        dit(/BB/.test(l2) && /eBay\.de · Particulier/.test(l2) && /[Ee]xpire dans 18 jours/.test(l2) && !!(await o.pg.$(`[data-ebay-compte-ligne="${K2}"] [data-ebay-reconnecter]`)), `D ${tag} compte particulier eBay.de : initiales, site · statut lus, autorisation qui expire + « Reconnecter »`, l2);
         dit(/— · —/.test(l3) && !/Particulier|Professionnel/.test(l3), `D ${tag} compte pas lu : « — · — »`, l3);
         dit((await o.pg.$$('[data-ecx-defaut="1"]')).length === 1 && !!(await o.pg.$('[data-ebay-compte-ligne="principal"][data-ecx-defaut="1"]')), `D ${tag} « Par défaut » sur le premier relié (aucun réglage posé)`);
         if (tel) dit((await deborde(o.pg)) <= 1, `D ${tag} aucun débordement horizontal`);
@@ -248,7 +249,7 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         await o.pg.waitForTimeout(700);
         await capt(o.pg, `D2-feuille-compte-${tag}`);
         await o.pg.click('[data-ecx-choisir-defaut]');
-        await o.pg.waitForTimeout(400);
+        await lsAttendu(o.pg, 'vrm_ebay_compte_pub', 'v === ' + JSON.stringify(K2));
         dit((await ls(o.pg, 'vrm_ebay_compte_pub')) === K2 && !!(await o.pg.$(`[data-ebay-compte-ligne="${K2}"][data-ecx-defaut="1"]`)), `D ${tag} « Compte par défaut » range le réglage de publication (vrm_ebay_compte_pub)`, JSON.stringify(await ls(o.pg, 'vrm_ebay_compte_pub')));
         await o.pg.click(`[data-ebay-deconnecter="${K2}"]`);
         await o.pg.getByRole('button', { name: 'Annuler' }).last().click({ timeout: 5000 });

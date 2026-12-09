@@ -207,7 +207,7 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         await pg2.waitForSelector('[data-ebay-compte-ligne="principal"]', { timeout: 25000 });
         const bientot = await pg2.$('[data-ebay-compte-ligne="principal"] [data-ebay-jeton="bientot"]');
         const t = bientot ? await bientot.innerText() : '';
-        dit(!!bientot && /expire dans 18 jours/.test(t) && !!(await pg2.$('[data-ebay-compte-ligne="principal"] [data-ebay-reconnecter]')), 'C. le jeton du compte pro expire dans 18 j : dit AVANT, avec « Reconnecter »', t);
+        dit(!!bientot && /[Ee]xpire dans 18 jours/.test(t) && !!(await pg2.$('[data-ebay-compte-ligne="principal"] [data-ebay-reconnecter]')), 'C. le jeton du compte pro expire dans 18 j : dit AVANT, avec « Reconnecter »', t);
         dit(!!(await pg2.$('[data-ebay-compte-ligne="bbbbbbbbbbbbbbbb"] [data-ebay-jeton="ok"]')), '   l’autre compte dit sa date (pas d’alerte)');
         await pg2.click('[data-ebay-defauts-ouvrir]');
         await pg2.waitForSelector('[data-ebay-parametres="defauts"] [data-ebay-politiques="oui"]', { timeout: 10000 });

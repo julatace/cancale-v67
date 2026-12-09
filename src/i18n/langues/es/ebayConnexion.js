@@ -78,4 +78,6 @@ export default {
   "ecx.etape.fini.phrase": "Tu cuenta de eBay está lista.",
   "ecx.recap.fait": "Hecho",
   "ecx.recap.passe": "Más tarde",
+  "ecx.jeton.court": {"one": "Caduca en {n} día", "other": "Caduca en {n} días"},
+  "ecx.jeton.jusquau": "Hasta el {date}",
 };
