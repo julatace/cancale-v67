@@ -25,6 +25,7 @@ import { etatPartie, verseMois, derniersVersements, totauxTrafic, transformation
 import { carteConnexionEbay } from './santeConnexion.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import './espace-ebay.css';
+import { FraisEbay } from './ImpayesFraisEbay.jsx';   // (9 déc., ebay-impayes-frais) le détail des frais par vente, mois au choix, CSV
 
 // ── La lecture d'une action, gardée 3 minutes par compte (changer de section ne relit pas eBay).
 const CACHE = new Map();
@@ -216,6 +217,7 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
       {apart.length ? <Groupe titre={tr('ebt.argent.apart')} n={apart.length} attrs={{ 'data-ebt-apart': apart.length }} pied={tr('ebt.argent.apart.pied')}>
         {apart.slice(0, 30).map(([id, c]) => <Rangee key={id} nom={tr('ebt.argent.commande', { id })} detail={c.rembourse ? tr('ebt.argent.rembourse') : c.devise && c.devise !== 'EUR' ? tr('ebt.argent.autreDevise', { devise: c.devise }) : tr('ebt.argent.pasSur')} valeur={c.net != null ? monnaie(c.net, c.devise || 'EUR') : '—'} gris attrs={{ 'data-ebt-apart-ligne': id }}/>)}
       </Groupe> : null}
+      <div className="ebt-large" data-ebt-frais-detail=""><FraisEbay compte={compte} orders={commandes} headers={headers} maintenant={maintenant}/></div>
       <div className="ebt-large"><Pied at={at} lecture={lecture} onRelire={relire}/></div>
     </div>
   );

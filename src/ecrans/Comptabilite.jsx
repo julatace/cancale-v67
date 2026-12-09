@@ -24,6 +24,7 @@ const BaisseSerie = (props) => <Suspense fallback={null}><BaisseSerieParesseuse 
 // (7 déc., ext. 5.569 `modifannonce`) « Éditer les annonces » comme Vintex : titre, description, prix, taille des annonces cochées.
 const ModifierAnnoncesParesseuse = lazySur(() => import('../agir/ModifierAnnonces.jsx'));
 const ModifierAnnonces = (props) => <Suspense fallback={null}><ModifierAnnoncesParesseuse {...props}/></Suspense>;
+const ImpayesEbayParesseux = lazySur(() => import('../ebay/ImpayesFraisEbay.jsx').then((m) => ({ default: m.ImpayesEbay })));   // (9 déc., ebay-impayes-frais)
 // (24 nov.) Republier DEPUIS VRM : la file si l'extension a CE compte dans un onglet, sinon le panneau (gardé, il dit pourquoi).
 const confirmerRepubAgir = (n) => askConfirm({ title: n > 1 ? tr('agir.republier') + ' · ' + n : tr('agir.republier'), desc: tr('agir.republier.confirmer'), ok: tr('agir.republier.oui') });
 const numDeAnnonceAgir = (id) => { try { const f = (load('vinted_annonce_numeros', {}) || {})[String(id)]; return f && f.numero ? String(f.numero).slice(0, 12) : ''; } catch (_) { return ''; } };
@@ -31286,6 +31287,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             })}
           </div>
         )}
+        {/* (9 déc., ebay-impayes-frais) Les acheteurs eBay qui n'ont pas payé : annulation sur SON toucher, confirmée, relue
+            (src/ebay/ImpayesFraisEbay.jsx). Chargé seulement s'il y a une commande pas payée (la règle décide dans le bloc). */}
+        {voitSite('ebay') && Array.isArray(ebayCmd) && ebayCmd.some((o) => o && o.orderPaymentStatus && !/^(PAID|PARTIALLY_REFUNDED|FULLY_REFUNDED)$/i.test(String(o.orderPaymentStatus))) && <React.Suspense fallback={null}><ImpayesEbayParesseux orders={ebayCmd} headers={enTeteSession} confirm={askConfirm}/></React.Suspense>}
         {/* (5 nov., chantier D) Les pannes de Colis ont une forme : `EtatPanne` (« pas su pour l'instant », la raison, le geste). */}
         {voitSite('vinted') && emailBordsKO && emailBords===null && <div data-bords-ko style={{marginBottom:10}}><EtatPanne compact quoi="Tes bordereaux reçus par e-mail" raison="Rien n’est perdu : un colis sans bordereau ci-dessous a peut-être déjà le sien. L’écran réessaie tout seul."/></div>}
         {voitSite('vinted') && (()=>{

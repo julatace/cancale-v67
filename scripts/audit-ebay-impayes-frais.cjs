@@ -179,8 +179,9 @@ async function sectionF() {
   const api = sansCommentaires(lire('api/ebay.js'));
   dit(/annulerimpaye:\s*\(ctx\)\s*=>\s*impayesFraisEbay\.annulerImpaye\(b,\s*ctx\)/.test(api) && /fraisventes:\s*\(ctx\)\s*=>\s*impayesFraisEbay\.fraisVentes\(b,\s*ctx\)/.test(api), 'F1 deux actions par paramètre dans api/ebay.js (aucune fonction ajoutée)');
   dit(/commerciales=new Set\(\[[^\]]*'annulerimpaye'/.test(api), 'F2 l’annulation est journalisée comme les autres gestes');
-  const ecran = sansCommentaires(lire('src/ecrans/Ebay.jsx'));
-  dit(/<ImpayesEbay\b/.test(ecran) && /<FraisEbay\b/.test(ecran), 'F3 les deux blocs sont RENDUS dans eBay → Ventes');
+  const ventes = sansCommentaires(lire('src/ecrans/Comptabilite.jsx')), argent = sansCommentaires(lire('src/ebay/EspaceEbay.jsx'));
+  dit(/<ImpayesEbayParesseux\b[^>]*orders=\{ebayCmd\}/.test(ventes) && /import\('\.\.\/ebay\/ImpayesFraisEbay\.jsx'\)\.then\(\(m\) => \(\{ default: m\.ImpayesEbay \}\)\)/.test(ventes), 'F3 les impayés sont RENDUS dans Ventes (près des commandes eBay à vérifier)');
+  dit(/<FraisEbay compte=\{compte\} orders=\{commandes\}/.test(argent), 'F3b les frais sont RENDUS dans eBay → Argent');
   const comp = sansCommentaires(lire('src/ebay/ImpayesFraisEbay.jsx'));
   const iConf = comp.indexOf('await confirm('), iEnvoi = comp.indexOf("appelerEbay('annulerimpaye'");
   dit(iConf > 0 && iEnvoi > iConf && /if \(!ok\) return;/.test(comp.slice(iConf, iEnvoi)) && /confirme: true/.test(comp.slice(iEnvoi, iEnvoi + 200)), 'F4 l’app n’envoie qu’après SA confirmation');

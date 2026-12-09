@@ -1,4 +1,4 @@
-// Banc : eBay → Ventes — « Acheteurs qui n'ont pas payé » et « Frais eBay par vente » (9 déc., lot ebay-impayes-frais).
+// Banc : Ventes — « Acheteurs qui n'ont pas payé » ; eBay → Argent — « Frais eBay par vente » (9 déc., lot ebay-impayes-frais).
 // La page RENDUE (vrai dist/), données INVENTÉES (aucune fx/), 390 px tactile et 1512 px, clair et sombre. Jugé sur
 // les data-* (§6.5) :
 //   I. une commande impayée depuis 6 jours ⇒ prête, « Annuler » ; une impayée depuis 2 jours ⇒ en attente, AUCUN
@@ -99,6 +99,7 @@ async function ouvrir(b, vp, sombre, cas, M) {
     envois.push(body);
     const a = body.action;
     if (a === 'status') return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'boutique-banc', principal: true, relie: true, type: 'professionnel', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' } }] });
+    if (a === 'argent') return j({ ok: true, solde: null, versements: [], commandes: {}, horsVente: {}, complet: true });
     if (a === 'fraisventes') {
       if (cas.panne) return j({ ok: false, reason: 'pas-su', error: 'eBay n’a pas rendu tes frais.' });
       return j({ ok: true, mois: body.mois, complet: true, lignes: body.mois === '2026-12' ? M.fraisParCommande(TRANSACTIONS).map(({ vente, ...l }) => l) : [] });
@@ -110,8 +111,9 @@ async function ouvrir(b, vp, sombre, cas, M) {
     }
     return j({ ok: true });
   });
-  await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=ventes`, { waitUntil: 'domcontentloaded' });
-  return { ctx, pg, errs, envois, nAnnul: () => annulations };
+  const aller = async (q) => { try { await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } };
+  await aller('tab=ventes');
+  return { ctx, pg, errs, envois, aller, nAnnul: () => annulations };
 }
 const lire = (pg) => pg.evaluate(() => {
   const a = (e, k) => (e ? e.getAttribute(k) : null);
@@ -141,32 +143,17 @@ const toucher = async (pg, sel, tel) => { const l = pg.locator(sel).first(); awa
   for (const [vp, sombre] of [[{ width: 390, height: 844 }, false], [{ width: 390, height: 844 }, true], [{ width: 1512, height: 950 }, false], [{ width: 1512, height: 950 }, true]]) {
     const nom = vp.width + (sombre ? '-sombre' : '-clair'), tel = vp.width < 600;
     await essaie(nom, async () => {
-      const { ctx, pg, errs, envois, nAnnul } = await ouvrir(b, vp, sombre, { issue: 'envoye' }, M);
-      await pg.waitForSelector('[data-eif-frais="lu"]', { timeout: 30000 });
-      await pg.waitForSelector('[data-eif-impaye]', { timeout: 10000 });
+      const { ctx, pg, errs, envois, aller, nAnnul } = await ouvrir(b, vp, sombre, { issue: 'envoye' }, M);
+      await pg.waitForSelector('[data-eif-impaye]', { timeout: 30000 });
       let s = await lire(pg);
       const i1 = s.impayes.find((x) => x.id === U1), i2 = s.impayes.find((x) => x.id === U2);
       dit(i1 && i1.etat === 'pret' && i1.bouton && /6 jours/.test(i1.txt), `${nom} I1 impayée depuis 6 j ⇒ prête, « Annuler »`, JSON.stringify(s.impayes));
       dit(i2 && i2.etat === 'attente' && !i2.bouton, `${nom} I2 délai pas fini ⇒ en attente, aucun bouton`, JSON.stringify(i2));
       dit(!s.impayes.some((x) => x.id === P1 || x.id === P2), `${nom} I3 une commande payée n’y est pas`);
-      const v = s.ventes.find((x) => x.id === P1) || { champs: {} };
-      dit(s.ventes.length === 1 && v.recu === '105.45' && v.champs.paye === '120.00' && v.champs.fvf === '11.20' && v.champs.fixe === '0.35' && v.champs.pub === '3.00' && !('autres' in v.champs), `${nom} F1 la vente : payé, frais de vente, fixe, pub, reçu (aux nombres d’eBay)`, JSON.stringify(s.ventes));
-      dit(s.apart.length === 1 && s.apart[0].id === P2 && s.apart[0].raison === 'devise:USD' && /USD/.test(s.apart[0].txt) && /Appareil photo/.test(s.apart[0].txt), `${nom} F2 la vente en dollars mise à part, nommée, pas convertie`, JSON.stringify(s.apart));
-      dit(s.total === '105.45' && s.n === '1' && s.sur === '2' && /au moins/i.test(s.texte) && /1 ventes sur 2/.test(s.texte), `${nom} F3 « au moins » et la couverture (1 sur 2)`, JSON.stringify({ t: s.total, n: s.n, sur: s.sur }));
-      dit(!/encaiss/i.test(s.texte) && !/paire|pointure|sneaker|basket/i.test(s.texte), `${nom} F4 ni « encaissé » ni mot de chaussure`);
-      dit(s.sw <= s.cw + 1, `${nom} : aucun débordement horizontal`, s.sw + ' > ' + s.cw);
-      if (tel) { const p = await petites(pg); dit(!p.length, `${nom} : cibles ≥ 44 px au doigt`, JSON.stringify(p)); }
+      dit(s.sw <= s.cw + 1, `${nom} Ventes : aucun débordement horizontal`, s.sw + ' > ' + s.cw);
+      if (tel) { const p = await petites(pg); dit(!p.length, `${nom} Ventes : cibles ≥ 44 px au doigt`, JSON.stringify(p)); }
       await pg.locator('.eif-impayes').first().scrollIntoViewIfNeeded();
       await pg.screenshot({ path: path.join(CAPT, nom + '-impayes.png') });
-      await pg.locator('.eif-frais').first().scrollIntoViewIfNeeded();
-      await pg.screenshot({ path: path.join(CAPT, nom + '-frais.png') });
-      // Le CSV : téléchargé, les mêmes nombres.
-      const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 10000 }), toucher(pg, '[data-eif-csv]', tel)]);
-      const f = await dl.path(); const csv = fs.readFileSync(f, 'utf8');
-      const rangs = csv.replace(/^﻿/, '').trim().split('\r\n').map((r) => r.split(';'));
-      const r1 = rangs.find((r) => r[1] === P1) || [];
-      dit(/ebay-frais-2026-12\.csv$/.test(dl.suggestedFilename()) && r1.slice(2, 8).join('|') === '120,00|11,20|0,35|3,00|0,00|105,45', `${nom} F5 le CSV du mois : les mêmes nombres`, dl.suggestedFilename() + ' ' + r1.join(';'));
-      dit(rangs.some((r) => r[1] === P2 && r[9] && /USD/.test(r[9])) && rangs[rangs.length - 1][1] === '1/2' && rangs[rangs.length - 1][7] === '105,45', `${nom} F6 le CSV : la mise à part nommée, le total « au moins » et la couverture`, rangs.map((r) => r.join(';')).join(' / '));
       // L'annulation : rien avant SON « oui ».
       await toucher(pg, `[data-eif-annuler="${U1}"]`, tel);
       await pg.waitForSelector('.vrm-confirmation', { timeout: 5000 });
@@ -187,6 +174,26 @@ const toucher = async (pg, sel, tel) => { const l = pg.locator(sel).first(); awa
       dit(e1 && e1.etat === 'envoye' && !e1.bouton && !/relue chez eBay/.test(e1.txt), `${nom} I7 pas relue CANCELED ⇒ jamais « fait »`, JSON.stringify(e1));
       await pg.locator('.eif-impayes').first().scrollIntoViewIfNeeded();
       await pg.screenshot({ path: path.join(CAPT, nom + '-envoye.png') });
+      // eBay → Argent : les frais par vente.
+      await aller('tab=plat_ebay&section=argent');
+      await pg.waitForSelector('[data-eif-frais="lu"]', { timeout: 30000 });
+      s = await lire(pg);
+      const v = s.ventes.find((x) => x.id === P1) || { champs: {} };
+      dit(s.ventes.length === 1 && v.recu === '105.45' && v.champs.paye === '120.00' && v.champs.fvf === '11.20' && v.champs.fixe === '0.35' && v.champs.pub === '3.00' && !('autres' in v.champs), `${nom} F1 la vente : payé, frais de vente, fixe, pub, reçu (aux nombres d’eBay)`, JSON.stringify(s.ventes));
+      dit(s.apart.length === 1 && s.apart[0].id === P2 && s.apart[0].raison === 'devise:USD' && /USD/.test(s.apart[0].txt) && /Appareil photo/.test(s.apart[0].txt), `${nom} F2 la vente en dollars mise à part, nommée, pas convertie`, JSON.stringify(s.apart));
+      dit(s.total === '105.45' && s.n === '1' && s.sur === '2' && /au moins/i.test(s.texte) && /1 ventes sur 2/.test(s.texte), `${nom} F3 « au moins » et la couverture (1 sur 2)`, JSON.stringify({ t: s.total, n: s.n, sur: s.sur }));
+      dit(!/encaiss/i.test(s.texte) && !/paire|pointure|sneaker|basket/i.test(s.texte), `${nom} F4 ni « encaissé » ni mot de chaussure`);
+      dit(s.sw <= s.cw + 1, `${nom} Argent : aucun débordement horizontal`, s.sw + ' > ' + s.cw);
+      if (tel) { const p = await petites(pg); dit(!p.length, `${nom} Argent : cibles ≥ 44 px au doigt`, JSON.stringify(p)); }
+      await pg.locator('.eif-frais').first().scrollIntoViewIfNeeded();
+      await pg.screenshot({ path: path.join(CAPT, nom + '-frais.png') });
+      // Le CSV : téléchargé, les mêmes nombres.
+      const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 10000 }), toucher(pg, '[data-eif-csv]', tel)]);
+      const f = await dl.path(); const csv = fs.readFileSync(f, 'utf8');
+      const rangs = csv.replace(/^﻿/, '').trim().split('\r\n').map((r) => r.split(';'));
+      const r1 = rangs.find((r) => r[1] === P1) || [];
+      dit(/ebay-frais-2026-12\.csv$/.test(dl.suggestedFilename()) && r1.slice(2, 8).join('|') === '120,00|11,20|0,35|3,00|0,00|105,45', `${nom} F5 le CSV du mois : les mêmes nombres`, dl.suggestedFilename() + ' ' + r1.join(';'));
+      dit(rangs.some((r) => r[1] === P2 && r[9] && /USD/.test(r[9])) && rangs[rangs.length - 1][1] === '1/2' && rangs[rangs.length - 1][7] === '105,45', `${nom} F6 le CSV : la mise à part nommée, le total « au moins » et la couverture`, rangs.map((r) => r.join(';')).join(' / '));
       dit(!errs.length, `${nom} : aucune erreur de page`, errs.slice(0, 2).join(' | '));
       await ctx.close();
     });
@@ -206,7 +213,8 @@ const toucher = async (pg, sel, tel) => { const l = pg.locator(sel).first(); awa
     await ctx.close();
   });
   await essaie('panne', async () => {
-    const { ctx, pg } = await ouvrir(b, vp, true, { panne: true }, M);
+    const { ctx, pg, aller } = await ouvrir(b, vp, true, { panne: true }, M);
+    await aller('tab=plat_ebay&section=argent');
     await pg.waitForSelector('[data-eif-frais="panne"]', { timeout: 30000 });
     const s = await lire(pg);
     dit(s.reessayer && s.total == null && !s.csv && !/0,00\s*€/.test(s.texte.split('Frais eBay')[1] || ''), 'F7 frais pas lus ⇒ « Réessayer », aucun total ni 0, pas d’export', JSON.stringify({ r: s.reessayer, t: s.total, csv: s.csv }));
