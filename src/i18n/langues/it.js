@@ -214,6 +214,7 @@ import ecran_parite_app from './it/parite.js';   // (4 déc.) Leboncoin et Vesti
 import ecran_espace_demo from './it/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
 import ecran_objectif_reste from './it/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 import ecran_ongletsV3 from './it/ongletsV3.js';
+import ecran_parametresV4 from './it/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 export default {
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
@@ -2663,4 +2664,5 @@ export default {
   ...ecran_confiance_clients,
   ...ecran_reglagesDonnees,
   ...ecran_ongletsV3,
+  ...ecran_parametresV4,
 };
