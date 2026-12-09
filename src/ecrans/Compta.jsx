@@ -24,7 +24,6 @@ import { avecVentesEmail } from '../venteEmailFraiche.js';
 import { indexRecusParTransaction } from '../../api/_lib/recu-achat.js';
 import { prendreDemande } from '../rechercheEcran.js';
 import { recuPublieEntre } from '../design/carteChiffres.js';
-import { comparerMois } from '../argentComparaison.js';   // (9 déc., v4 Année) l'écart à l'année d'avant, la règle des mois
 import { NOM_BENEFICE, NOM_BENEFICE_BRUT, chiffreBenefice, chiffreBrut } from '../beneficeNoms.js';
 import { livreDesRecettes, registreDesAchats } from '../registres.js';
 // (11 nov., lot livre-registre) Les registres CONFORMES : mentions obligatoires, sources, exports horodatés.
@@ -32,7 +31,8 @@ import { completerRecettes, completerAchats, facturesParVente, SELECT_FACTURES_R
 import RegistresVue from '../RegistresVue.jsx';
 import CalendrierFiscalCarte from '../composants/CalendrierFiscal.jsx';   // (16 nov., confiance-clients) les échéances de l'année
 import { xlsxClasseur } from '../xlsxSimple.js';
-import { tr, localeCourante } from '../i18n/index.js';
+import { tr, localeCourante, nombre as nombreLoc } from '../i18n/index.js';
+import { comparaisonMemePoint } from '../comparaisonMemePoint.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
 import { aVenirPour } from '../argentAVenir.js';   // (15 nov., verre 2) la part « à venir », la règle de la coque
 import { resumeEtapes, ouvrirArgentAVenir, Groupe as GroupeAVenir } from '../ArgentAVenirEcran.jsx';
@@ -4244,6 +4244,24 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     for (let k = 5; k >= 0; k--) out.push(barreDe(new Date(d.getFullYear(), d.getMonth() - k, 1), k));
     return out;
   })();
+  // (9 déc., ajout validé par Julien) « +18 % vs nov. au 9 » : le reçu du mois en cours (LE grand chiffre, `qR`) comparé au mois
+  // d'avant du 1er au même jour (`recuPublieEntre`, la même ligne publiée, les mêmes comptes) ; ventes à dater, couverture
+  // partielle, mois d'avant à 0 ou pas su ⇒ la ligne se tait (src/comparaisonMemePoint.js).
+  const vsMois = (() => {
+    const AD = S.ligneUrssaf && S.ligneUrssaf.aDater && typeof S.ligneUrssaf.aDater === 'object' ? S.ligneUrssaf.aDater : null;
+    const ymDe = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+    const aDaterEntre = (de, fin) => {
+      if (!AD || !(Number(AD.n) > 0)) return 0;
+      if (AD.parMois && typeof AD.parMois === 'object') { let n = 0; for (const [ymK, k] of Object.entries(AD.parMois)) if (ymK >= ymDe(de) && ymK <= ymDe(fin - 1)) n += Number(k) || 0; return n; }
+      return Number(AD.de) < fin && Number(AD.a) >= de ? Number(AD.n) : 0;
+    };
+    const C = comparaisonMemePoint({ mode: 'mois', cur: { valeur: qR.valeur, partiel: qR.partiel },
+      recuEntre: (de, a) => (S.ligneUrssaf ? recuPublieEntre(S.ligneUrssaf, { de, a }) : { valeur: null }), aDaterEntre,
+      couvert: (de) => !!(S.vendu && Array.isArray(S.vendu.lignes) && S.vendu.lignes.some((l) => Number(l.ts) < de)) });
+    if (C.pct == null) return { texte: '', raison: C.raison };
+    const mois = new Date(C.prev.de).toLocaleDateString(localeCourante(), { month: 'short' });
+    return { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), suite: tr('v4.ar.vsMois', { mois, j: C.jour }), bon: C.pct > 0, pct: C.pct, raison: '' };
+  })();
   // Le bénéfice : la règle de la case d'hier (le net ; sinon le brut des ventes au prix connu, jamais « au moins »).
   const vb = v('benefice');
   const Bn = vb && vb.B ? vb.B : null;
@@ -4367,9 +4385,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   // (9 déc., maquette v4 VALIDÉE 13-argent-annee.png) L'ANNÉE : les douze mois de l'année civile, chaque barre par la MÊME règle
   // (`barreDe` : le reçu daté au VERSEMENT, la couverture de l'historique) ; un mois à venir n'a pas de barre. Le total = la somme des
   // mois connus ; un mois pas su ou partiel ⇒ « ≥ » (§5, le total partiel le dit) ; rien de connu ⇒ « — » (jamais « au moins 0 »).
-  // L'écart : à la même période de l'année d'avant (mois entiers + le mois en cours coupé au même jour, `recuPublieEntre`), la règle de
-  // `comparerMois` (l'année d'avant pas sue, partielle, à 0 ou pas couverte par l'historique lu ⇒ pas de %). Le bénéfice et sa
-  // répartition : `valeurChiffre('benefice', p: 'annee')` (la règle de la case Bénéfice, sur l'année).
+  // Le bénéfice et sa répartition : `valeurChiffre('benefice', p: 'annee')` (la règle de la case Bénéfice, sur l'année).
   const annee = (() => {
     const d = new Date(), y = d.getFullYear(), m = d.getMonth();
     const pad = (n) => String(n).padStart(2, '0');
@@ -4379,25 +4395,41 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const c = connus.reduce((t, x) => t + Math.round(Number(x.v) * 100), 0);
     const partiel = connus.length < passes.length || connus.some((x) => x.partiel);
     const recu = !connus.length || (partiel && !(c > 0)) ? null : c / 100;
-    const avant = (() => {
-      const debutAvant = new Date(y - 1, 0, 1).getTime();
-      const couvert = !!(S.vendu && Array.isArray(S.vendu.lignes) && S.vendu.lignes.some((l) => Number(l.ts) < debutAvant));
-      if (!couvert) return null;
-      let t = 0;
-      for (let i = 0; i < m; i++) { const R = recuPublieEntre(S.ligneUrssaf, { ym: `${y - 1}-${pad(i + 1)}`, complet: true }); if (R.valeur == null || R.partiel) return null; t += Math.round(R.valeur * 100); }
-      const de = new Date(y - 1, m, 1).getTime();
-      const a = Math.min(new Date(y - 1, m, d.getDate(), d.getHours(), d.getMinutes()).getTime(), new Date(y - 1, m + 1, 1).getTime());
-      const R = recuPublieEntre(S.ligneUrssaf, { de, a }); if (R.valeur == null || R.partiel) return null;
-      return (t + Math.round(R.valeur * 100)) / 100;
-    })();
-    const ecart = recu == null ? null : comparerMois({ v: recu, partiel }, { v: avant, partiel: false, cle: String(y - 1) });
+    // (9 déc., coordinateur) La comparaison AU MÊME POINT de l'année d'avant (src/comparaisonMemePoint.js, mode « annee ») : le reçu
+    // du 1er janvier au jour J contre l'année d'avant du 1er janvier au même jour. Le reçu entre deux instants : les MOIS ENTIERS
+    // par `recu[ym]` (la ligne publiée), le mois coupé par `recuJours` — et seulement si les jours publiés remontent jusqu'au début
+    // de ce mois (sinon « pas su » : une somme de jours absents ne vaut pas 0). Ventes à dater, couverture, zéro ⇒ la ligne se tait.
+    const AD = S.ligneUrssaf && S.ligneUrssaf.aDater && typeof S.ligneUrssaf.aDater === 'object' ? S.ligneUrssaf.aDater : null;
+    const ymDe = (t) => { const x = new Date(t); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; };
+    const aDaterEntre = (de, fin) => {
+      if (!AD || !(Number(AD.n) > 0)) return 0;
+      if (AD.parMois && typeof AD.parMois === 'object') { let n = 0; for (const [ymK, k] of Object.entries(AD.parMois)) if (ymK >= ymDe(de) && ymK <= ymDe(fin - 1)) n += Number(k) || 0; return n; }
+      return Number(AD.de) < fin && Number(AD.a) >= de ? Number(AD.n) : 0;
+    };
+    const jourCle = (t) => { const x = new Date(t); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
+    const recuEntre = (de, a) => {
+      const L = S.ligneUrssaf; if (!L) return { valeur: null };
+      const D = new Date(de), F = new Date(a);
+      let t = 0, partiel = false;
+      for (let k = D.getMonth(); k < F.getMonth(); k++) { const R = recuPublieEntre(L, { ym: `${D.getFullYear()}-${pad(k + 1)}`, complet: true }); if (R.valeur == null) return { valeur: null }; partiel = partiel || !!R.partiel; t += Math.round(R.valeur * 100); }
+      const debutCoupe = new Date(F.getFullYear(), F.getMonth(), 1).getTime();
+      const jours = L.recuJours && typeof L.recuJours === 'object' && !Array.isArray(L.recuJours) ? Object.keys(L.recuJours) : [];
+      if (!jours.some((k) => k <= jourCle(debutCoupe))) return { valeur: null };
+      const R = recuPublieEntre(L, { de: debutCoupe, a }); if (R.valeur == null) return { valeur: null };
+      return { valeur: (t + Math.round(R.valeur * 100)) / 100, partiel: partiel || !!R.partiel };
+    };
+    const C = comparaisonMemePoint({ mode: 'annee', cur: { valeur: recu, partiel }, recuEntre, aDaterEntre,
+      couvert: (de) => !!(S.vendu && Array.isArray(S.vendu.lignes) && S.vendu.lignes.some((l) => Number(l.ts) < de)) });
+    const date = new Date(C.prev.a).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
+    const vs = C.pct == null ? { texte: '', raison: C.raison }
+      : { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), suite: tr('v4.ar.vsAnnee', { annee: C.anneePrev, date }), bon: C.pct > 0, pct: C.pct, raison: '' };
     const vbA = sansCompteSur(valeurChiffre('benefice', { id: 'benefice', p: 'annee' }, S, sel, REGLES_CARTE), S);
     const BA = vbA && vbA.B ? vbA.B : null;
-    return { annee: y, mois: moisA, recu, partiel, ecart, lu: S.ligneUrssaf !== undefined,
+    return { annee: y, mois: moisA, recu, partiel, vs, lu: S.ligneUrssaf !== undefined,
       benefice: vbA && vbA.valeur != null ? vbA.valeur : null,
       repartition: BA ? { ca: BA.ca, cout: BA.cout, frais: BA.frais, n: BA.n, nCout: BA.nCout, fraisInconnus: BA.fraisInconnus || 0 } : null };
   })();
-  return <ArgentMoisV2Vue annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
+  return <ArgentMoisV2Vue vsMois={vsMois} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
     reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}

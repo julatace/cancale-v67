@@ -74,6 +74,8 @@ export default {
   "v4.r.frais": "Gebühren",
   "v4.r.benefice": "Gewinn",
   "v4.nouveau": "Neu",
+  "v4.ar.vsMois": "vs. {mois} bis zum {j}.",
+  "v4.ar.vsAnnee": "vs. {annee} bis {date}",
   "v4.glisse.imprimer": "Drucken",
   "v4.glisse.retire": "Abgeholt",
   "v4.argent": "Geld",

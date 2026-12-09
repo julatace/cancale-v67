@@ -74,6 +74,8 @@ export default {
   "v4.r.frais": "Gastos",
   "v4.r.benefice": "Beneficio",
   "v4.nouveau": "Nuevo",
+  "v4.ar.vsMois": "vs {mois} al día {j}",
+  "v4.ar.vsAnnee": "vs {annee} al {date}",
   "v4.glisse.imprimer": "Imprimir",
   "v4.glisse.retire": "Recogido",
   "v4.argent": "Dinero",

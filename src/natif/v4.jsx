@@ -16,7 +16,7 @@
 // dès la première image ; une valeur pas encore lue est un squelette de la MÊME taille (`null` = pas su ⇒ « — », §5).
 // Aucun nombre n'est calculé ici : tout arrive de l'écran, déjà passé par tr().
 import React from 'react';
-import { tr, localeCourante } from '../i18n/index.js';
+import { tr, localeCourante, monnaie, date as dateLoc } from '../i18n/index.js';
 import { cx } from './outils.js';
 import './v4.css';
 
@@ -30,10 +30,42 @@ export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecar
         {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? '—' : valeur}{valeur != null && unite ? <small>{unite}</small> : null}</>}
       </div>
       <div className="n-v4-sous">
-        {lecture ? <span className="n-v4-os n-v4-os-sous" aria-hidden="true"/> : <>{sous}{sous && ecart ? ' · ' : ''}{ecart ? <b className={ecart.bon ? 'n-v4-bon' : undefined}>{ecart.texte}</b> : null}{!sous && !ecart ? ' ' : null}</>}
+        {lecture ? <span className="n-v4-os n-v4-os-sous" aria-hidden="true"/> : <>{sous}{sous && ecart ? ' · ' : ''}{ecart ? <><b className={ecart.bon ? 'n-v4-bon' : undefined}>{ecart.texte}</b>{ecart.suite ? <span className="n-v4-sous-suite"> {ecart.suite}</span> : null}</> : null}{!sous && !ecart ? ' ' : null}</>}
       </div>
     </section>
   );
+}
+
+// (9 déc., ajout validé par Julien) LES GRAPHIQUES À TOUCHER. Poser ou glisser le doigt (survoler à la souris, flèches au clavier
+// quand le graphique a le focus) choisit un point ; la valeur (13/600, encre) et sa date (gris) s'écrivent AU-DESSUS du graphique,
+// dans un emplacement de hauteur fixe pris sur l'écart qui existait déjà (rien ne bouge) ; relâcher = retour à l'état normal.
+// Aucune infobulle, aucune animation ; le défilement vertical reste libre (touch-action: pan-y, un défilement annule le geste).
+const valeurTexte = (v) => (v == null ? '—' : monnaie(Number(v), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
+function useToucheGraphe(n) {
+  const [i, setI] = React.useState(null);
+  const ref = React.useRef(null);
+  const depuisX = (e) => {
+    const el = ref.current; if (!el || n <= 0) return null;
+    const r = el.getBoundingClientRect(); if (!r.width) return null;
+    const t = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    return n > 1 ? Math.round(t * (n - 1)) : 0;
+  };
+  const pose = (e) => { if (e.pointerType === 'mouse' || e.buttons || e.type === 'pointerdown') { const k = depuisX(e); if (k != null) setI(k); } };
+  const lache = () => setI(null);
+  const attrs = {
+    ref, tabIndex: n > 0 ? 0 : undefined, 'data-v4-touche': i == null ? '' : String(i),
+    onPointerDown: pose, onPointerMove: pose, onPointerUp: (e) => { if (e.pointerType !== 'mouse') lache(); },
+    onPointerCancel: lache, onPointerLeave: lache, onBlur: lache,
+    onKeyDown: (e) => {
+      if (n <= 0) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const d = e.key === 'ArrowRight' ? 1 : -1; setI((k) => (k == null ? (d > 0 ? 0 : n - 1) : Math.min(n - 1, Math.max(0, k + d)))); }
+      else if (e.key === 'Escape') lache();
+    },
+  };
+  return { i, attrs };
+}
+function EmplacementValeur({ valeur = '', date = '' }) {
+  return <span className="n-v4-touche-val" aria-hidden="true">{valeur ? <><b>{valeur}</b>{date ? <span>{date}</span> : null}</> : null}</span>;
 }
 
 // LA COURBE DES 7 JOURS : une ligne blanche de 2 px, un dégradé à 14 % dessous ; un jour pas su (v null) coupe la ligne.
@@ -52,13 +84,19 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
   const aire = morceaux.filter((m) => m.length > 1).map((m) => m.map(([a, b], k) => (k ? 'L' : 'M') + a.toFixed(1) + ',' + b.toFixed(1)).join(' ') + ` L${m[m.length - 1][0].toFixed(1)},${H} L${m[0][0].toFixed(1)},${H} Z`).join(' ');
   const jourLettre = (j) => { try { return new Date(j.de).toLocaleDateString(localeCourante(), { weekday: 'narrow' }); } catch (_) { return ''; } };
   const id = React.useId ? React.useId().replace(/:/g, '') : 'v4c';
+  const { i: ti, attrs: tAttrs } = useToucheGraphe(L.length);
+  const tj = ti != null ? L[ti] : null;
+  const tVal = tj ? valeurTexte(vals[ti]) : '';
+  const tDate = tj ? dateLoc(tj.de, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   return (
-    <figure className="n-v4-graphe" role="img" aria-label={libelle} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')} {...(attrs || {})}>
+    <figure className={cx('n-v4-graphe', tj && 'is-touche')} role="img" aria-label={tj ? libelle + ' · ' + tVal + ' · ' + tDate : libelle} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')} {...(attrs || {})}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <defs><linearGradient id={'g' + id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".14"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
         {aire ? <path d={aire} fill={`url(#g${id})`}/> : null}
         {ligne ? <path d={ligne} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"/> : null}
       </svg>
+      <EmplacementValeur valeur={tVal} date={tDate}/>
+      {tj ? <span className="n-v4-touche-trait" aria-hidden="true" style={{ left: (x(ti) / W) * 100 + '%' }}>{vals[ti] != null ? <i style={{ top: y(vals[ti]) + 'px' }}/> : null}</span> : null}
       <div className="n-v4-jours" aria-hidden="true">
         {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={i} className={i === T.length - 1 ? 'on' : undefined}>{j ? jourLettre(j) : ' '}</span>)}
       </div>
@@ -114,10 +152,15 @@ export function PhotosQuatre({ children, attrs = null }) {
 export function BarresMois({ mois = [], libelle = '', attrs = null }) {
   const M = mois.slice(-6);
   const max = Math.max(0, ...M.map((m) => (m.v != null ? Number(m.v) : 0)));
+  const { i: ti, attrs: tAttrs } = useToucheGraphe(M.length);
+  const tm = ti != null ? M[ti] : null;
+  const tVal = tm ? valeurTexte(tm.v) : '';
+  const tDate = tm ? (tm.date || (/^\d{4}-\d{2}$/.test(String(tm.cle)) ? dateLoc(tm.cle + '-01T12:00:00', { month: 'long', year: 'numeric' }) : tm.libelle)) : '';
   return (
-    <div className="n-v4-barres" role="img" aria-label={libelle} data-v4-barres={M.map((m) => (m.v == null ? '' : String(Math.round(Number(m.v) * 100)))).join(',')} {...(attrs || {})}>
-      {M.map((m) => (
-        <div key={m.cle} className={cx(m.courant && 'on', m.v == null && 'is-passu')}>
+    <div className={cx('n-v4-barres', tm && 'is-touche')} role="img" aria-label={tm ? libelle + ' · ' + tVal + ' · ' + tDate : libelle} {...tAttrs} data-v4-barres={M.map((m) => (m.v == null ? '' : String(Math.round(Number(m.v) * 100)))).join(',')} {...(attrs || {})}>
+      <EmplacementValeur valeur={tVal} date={tDate}/>
+      {M.map((m, k) => (
+        <div key={m.cle} className={cx(m.courant && 'on', m.v == null && 'is-passu', k === ti && 'touche')}>
           <i style={{ height: m.v == null || max <= 0 ? '4%' : Math.max(4, Math.round((Number(m.v) / max) * 100)) + '%' }}/>
           <span>{m.libelle}</span>
         </div>

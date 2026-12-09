@@ -70,14 +70,15 @@ export function AnneeV4({ A, montant }) {
     { cle: 'frais', libelle: tr('v4.r.frais'), valeur: R ? eur(R.frais, '−', R.fraisInconnus > 0) : null },
     { cle: 'benefice', libelle: tr('v4.r.benefice'), valeur: B == null ? null : (B < 0 ? '−' : '') + montant(Math.abs(B)), bon: B != null && B > 0 },
   ];
-  const E = A && A.ecart;
-  const ecart = E ? { texte: (E.auMoins ? '≥ ' : '') + ((p) => (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + ' %')(E.pct), bon: E.pct > 0 } : null;
+  // « +31 % vs 2025 au 9 déc. » : la comparaison au même point (src/comparaisonMemePoint.js, calculée par l'écran) ; pas sûre ⇒ rien.
+  const E = A && A.vs && A.vs.texte ? A.vs : null;
+  const ecart = E ? { texte: E.texte, suite: E.suite, bon: E.bon } : null;
   return (
     <div className="n-v4-col" data-arg-v4-annee="">
       <GrandChiffre libelle={tr('v4.recuAnnee', { annee: A ? A.annee : new Date().getFullYear() })}
         valeur={!lu ? undefined : A.recu == null ? null : (A.partiel ? '≥ ' : '') + nb(A.recu)} unite="€"
         sous={B != null ? tr('v4.benefice', { m: (B < 0 ? '−' : '') + montant(Math.abs(B)) }) : ''} ecart={ecart}
-        attrs={{ 'data-arg-panneau': 'annee', 'data-arg-recu-annee': cents(A && A.recu), 'data-arg-partiel': A && A.partiel ? '1' : undefined, 'data-arg-ecart': E ? String(E.pct) : '' }}/>
+        attrs={{ 'data-arg-panneau': 'annee', 'data-arg-recu-annee': cents(A && A.recu), 'data-arg-partiel': A && A.partiel ? '1' : undefined, 'data-arg-vs': E ? String(E.pct) : '', 'data-arg-vs-raison': A && A.vs ? A.vs.raison || '' : 'absent' }}/>
       <BarresAnnee libelle={tr('v4a.mois12', { annee: A ? A.annee : '' })} mois={(A ? A.mois : []).map((m) => ({ ...m, libelle: lettre(m.cle) }))}/>
       <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': 'annee' }}/>
     </div>
