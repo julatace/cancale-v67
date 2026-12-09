@@ -2764,9 +2764,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const itemsV4 = (() => {
     const m = new Map();
     for (const g of groupes) for (const it of g.items) if (it && !m.has(it.id)) m.set(it.id, NOMS_V4.includes(it.id) ? { ...it, lib: tr(`v4.pm.l.${it.id}`) } : it);
-    if (MULTI_USER && AUTH.user) m.set('parrainage-v4', { id: 'parrainage-v4', type: 'nav', ic: 'invite', lib: tr('v4.pm.l.parrainage-v4'), onClick: () => setTab('parrainage'), data: { 'data-reglage-parrainage': '' } });
+    if (MULTI_USER && AUTH.user) m.set('parrainage-v4', { id: 'parrainage-v4', type: 'nav', ic: 'cadeau', lib: tr('v4.pm.l.parrainage-v4'), onClick: () => setTab('parrainage'), data: { 'data-reglage-parrainage': '' } });
     if (MULTI_USER) m.set('etat-actions-v4', { id: 'etat-actions-v4', type: 'nav', ic: 'shield', lib: tr('menu.etat'), onClick: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, data: { 'data-reglage-etat-actions': '' } });
-    m.set('organisation-v4', { id: 'organisation-v4', type: 'nav', ic: 'grid', lib: tr('v4.pm.l.organisation-v4'), onClick: () => setTab('organisation'), data: { 'data-reglage-organisation': '' } });
+    m.set('organisation-v4', { id: 'organisation-v4', type: 'nav', ic: 'archive', lib: tr('v4.pm.l.organisation-v4'), onClick: () => setTab('organisation'), data: { 'data-reglage-organisation': '' } });
     return m;
   })();
   // Les sous-pages v4 (« Connexion et sécurité », « Prudence », « Quand tu filmes », « Raccourcis », « Revoir les guides »,
