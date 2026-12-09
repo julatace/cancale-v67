@@ -102,7 +102,7 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
     const vieux = { v: 1, barre: ['journee'], rev: 2, at: 2000 }, neuf = { v: 1, barre: ['ventes'], rev: 3, at: 1000 };
     dit(M.choixPlusRecent(neuf, vieux) === neuf && M.choixPlusRecent(vieux, neuf) === neuf, 'E1 un choix reçu plus ancien n\'écrase pas le plus récent (rev)');
     const sk = (app.match(/const SYNC_KEYS = \[([\s\S]*?)\n\];/) || ['', ''])[1];
-    dit(/\bCLE_ONGLETS\b/.test(sk) && M.CLE_ONGLETS === 'vrm_onglets_barre', 'E2 la clé est dans SYNC_KEYS (synchronisée entre ses appareils)');
+    dit(sk.includes("'" + M.CLE_ONGLETS + "'") && M.CLE_ONGLETS === 'vrm_onglets_barre', 'E2 la clé est dans SYNC_KEYS (synchronisée entre ses appareils)');
     dit(/onCloudReady\(relire\)/.test(src) && /OUTILS_ONGLETS = \{ load, save, onCloudReady, cle: CLE_ONGLETS \}/.test(app), 'E3 relu au chargement du nuage (onCloudReady) par le chemin des réglages');
 
     // ── F. l'app ─────────────────────────────────────────────────────────────
