@@ -90,7 +90,9 @@ const echeanceCourte = (e) => (!e ? '' : e.code !== 'date' ? e.texte : e.sorte =
 // (9 déc., maquette v4 06) « Modèle · taille » : la taille LUE (r.taille) sortie du titre (« … taille 40 ») et posée après « · ».
 // Sans taille lue, le titre tel quel (rien de deviné).
 const titreV4 = (r) => { const t = r && r.taille != null ? String(r.taille).trim() : ''; const ti = String((r && r.titre) || '');
-  if (!t) return ti; const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // (9 déc.) sans taille lue à part : « taille 40 » écrite DANS le titre devient « · 40 » (la casse du modèle telle que lue).
+  if (!t) { const m = /^(.*?)\s*[-,·]?\s*(?:taille|pointure|size)\s*:?\s*(\d{2}(?:[.,]5)?(?:\s*[23]\/3|\s*1\/2)?)(?![0-9])\s*$/i.exec(ti); return m && m[1].trim() ? m[1].trim() + ' · ' + m[2].replace(/\s+/g, ' ') : ti; }
+  const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const base = ti.replace(new RegExp('\\s*[-,·]?\\s*(?:taille|pointure|size|eu|t)\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
   return (base || ti) + ' · ' + t; };
 const tailleSeule = (r) => morceauxMarqueTaille({ titre: r.titre, taille: r.taille }, (t) => tr('vv.taille', { t }))[0] || '';
