@@ -114,6 +114,15 @@ async function page(b, T, opts={}){
 }
 const aller=async(pg,tab,repere,ms=1500)=>{
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`,{waitUntil:'domcontentloaded'});
+  // (9 déc., v4 au téléphone, maquette 16) Statistiques = la page courte ; la page d'hier (Gains, Aperçu…) s'ouvre en feuille par
+  // « Par compte », comme Julien. Le repère est alors cherché dans la feuille ; la règle jugée ne change pas.
+  if(tab==='dashboard'&&repere){
+    await pg.waitForFunction((r)=>document.querySelector(r)||document.querySelector('[data-arg-v4-stats] [data-sv-v4-page="comptes"]'),repere,{timeout:20000}).catch(()=>{});
+    if(!(await pg.$(repere))&&await pg.$('[data-arg-v4-stats] [data-sv-v4-page="comptes"]')){
+      await pg.waitForTimeout(800); await pg.locator('[data-arg-v4-stats] [data-sv-v4-page="comptes"]').first().click().catch(()=>{});
+      await pg.waitForSelector('[data-stats-v4-detail]',{timeout:15000}).catch(()=>{});
+    }
+  }
   if(repere) await pg.waitForFunction((r)=>document.querySelector(r)||/pas pu s'afficher/.test(document.body.innerText),repere,{timeout:20000}).catch(()=>{});
   await pg.waitForTimeout(ms);
 };

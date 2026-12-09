@@ -153,7 +153,10 @@ async function orangesRendus(pg) {
 const MONTANT = /-?\d{1,3}(?:[\u202f\u00a0 ]\d{3})*(?:,\d{2})?[\u202f\u00a0 ]?€/g;
 // Le texte VISIBLE d'un segment, les lignes de liste retirées (elles détaillent un total) et le texte « lecteur d'écran » seul.
 const texteSegment = (pg, seg, retirer) => pg.evaluate(([seg, retirer]) => {
-  const e = document.querySelector(`[data-argent-vue="${seg}"]`); if (!e) return '';
+  // (9 déc., v4 au téléphone, maquette 14) Le parcours d'hier de Déclarer est dans SA feuille (portail, hors du segment) : ouverte,
+  // c'est elle l'écran à l'avant — on y juge la même règle (chaque montant de la période ouverte écrit une fois).
+  const f = seg === 'declarer' ? document.querySelector('[data-arg-v4-dec-detail]') : null;
+  const e = f && f.checkVisibility() ? f : document.querySelector(`[data-argent-vue="${seg}"]`); if (!e) return '';
   const c = e.cloneNode(true); c.querySelectorAll(retirer + ', .n-lu-seul').forEach((x) => x.remove());
   c.style.cssText = 'position:absolute;left:-99999px;top:0;width:' + e.clientWidth + 'px'; document.body.appendChild(c); const t = c.innerText; c.remove(); return t;
 }, [seg, retirer]);
@@ -177,7 +180,7 @@ async function mode(b, vp, sombre) {
       // (9 déc., v4 au téléphone) Aujourd'hui n'a plus le bloc des Chiffres : AUCUN net n'y est écrit (la règle « un net dit
       // avant tes dépenses » est jugée là où il vit, Argent · Mois, en « D Argent »). Un net visible ici sans la phrase reste rouge.
       await pg.waitForSelector('[data-v4-journee], [data-v2-bloc="chiffres"]', { timeout: 40000 }).catch(() => {});
-      if (tel && await pg.$('[data-v4-journee]') && !(await pg.$('[data-v2-stat="net"]'))) {
+      if (tel && await pg.$('[data-v4-journee]') && !(await pg.locator('[data-v2-stat="net"]:visible').count())) {
         const nets = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-stat="net"], [data-benef-notion="benefice"]')].filter((e) => e.checkVisibility() && !e.closest('[aria-hidden="true"]')).map((e) => e.innerText.replace(/\s+/g, ' ')));
         check(nets.every((t) => /avant tes dépenses/.test(t)), `${nom} — D Aujourd'hui (v4) : aucun net écrit sans « avant tes dépenses »`, nets);
         const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Aujourd'hui : aucun orange rendu`, o);
