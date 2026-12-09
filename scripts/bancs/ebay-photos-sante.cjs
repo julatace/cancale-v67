@@ -307,7 +307,8 @@ const vente = (id, prix) => ({ orderId: 'O-' + prix, creationDate: recent(200), 
         // Caractéristiques : le bouton ouvre la valeur proposée par eBay ; ajout après SA confirmation.
         await vu('[data-ebay-sante-geste="aspects"]').click();
         await vu('[data-ebay-sante-asp="Couleur:Doré"]').click();
-        await pg.waitForSelector('[role="dialog"], [role="alertdialog"]', { timeout: 8000 });
+        // La confirmation : une feuille (1512) ou une boîte (390) — on attend SON bouton, pas un rôle.
+        await pg.getByRole('button', { name: /^Ajouter sur eBay$/ }).last().waitFor({ timeout: 8000 });
         const avant = envois.filter((x) => x.action === 'corrigeraspects').length;
         await pg.getByRole('button', { name: /^Ajouter sur eBay$/ }).last().click({ timeout: 8000 });
         await pg.waitForSelector('[data-ebay-sante-msg]', { timeout: 8000 });
@@ -333,11 +334,13 @@ const vente = (id, prix) => ({ orderId: 'O-' + prix, creationDate: recent(200), 
           `${T} PO2 ${vp.width > 600 ? '↓ puis glisser' : '↓'} : l'ordre change à l'écran, « Appliquer sur eBay », RIEN n'est envoyé`, JSON.stringify({ p1, btn }));
         await (process.env.CAPT_NON ? null : vu('[data-ebay-photos="120000000555"]').screenshot({ path: path.join(SORTIE_INA, `ebay-photos-ordre-${suffixe}.png`) }).catch(() => {}));
         await vu('[data-ebay-photos-enregistrer="120000000555"]').click();
-        await pg.waitForSelector('[role="dialog"], [role="alertdialog"]', { timeout: 8000 });
+        const confirmeOuverte = () => pg.waitForFunction(() => [...document.querySelectorAll('button')].filter((x) => x.offsetParent !== null && /^Appliquer sur eBay$/.test(x.innerText.trim())).length >= 2, null, { timeout: 8000 });
+        await confirmeOuverte();
         await pg.getByRole('button', { name: /^Annuler$/ }).last().click({ timeout: 5000 });
         await pg.waitForTimeout(300);
         const rien = !envois.some((e) => e.action === 'photosannonce');
         await vu('[data-ebay-photos-enregistrer="120000000555"]').click();
+        await confirmeOuverte();
         await pg.getByRole('button', { name: /^Appliquer sur eBay$/ }).last().click({ timeout: 8000 });
         await pg.waitForSelector('[data-ebay-photos-msg]', { timeout: 8000 });
         const e = envois.filter((x) => x.action === 'photosannonce');
