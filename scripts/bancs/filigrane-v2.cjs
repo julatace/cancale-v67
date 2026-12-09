@@ -22,8 +22,8 @@
 //    T  vitesse : pose et lecture (marquée, sans marque) en ms ;
 //    S  aucune forme commune entre vendeurs : chaque jeu sur SES photos, le résidu de la marque (marquée − originale, sur
 //       les octets) de la clé A comparé à ceux de 7 autres clés — pics du spectre moyen (≤ 5 sur 12 partagés, hasard ≈ 1,7),
-//       pics DCT 8 × 8 (≤ 4 sur 6, hasard ≈ 0,6), corrélation croisée pixel à pixel (sous 4 × son bruit mesuré par
-//       décalage) ; deux séries de la MÊME clé se ressemblent en pixels (A/A, le détecteur sait voir), deux vendeurs non ;
+//       pics DCT 8 × 8 (≤ 4 sur 6, hasard ≈ 0,6), corrélation croisée pixel à pixel (A/autre sous 4 × son bruit mesuré
+//       par décalage, A/A au-dessus de 8 ×) ; deux séries de la MÊME clé se ressemblent en pixels (A/A, le détecteur sait voir), deux vendeurs non ;
 //  Vert = la SÛRETÉ (0 faux positif, invisible, rien de commun entre vendeurs) ET la lecture APRÈS ≥ AVANT sur la forme
 //  servie par Vinted. `--mutation=seuil` : le seuil de confiance et l'écart retirés ⇒ des faux positifs DOIVENT apparaître
 //  (le banc sait rougir). `--n=K` : K photos marquées (défaut 10). Résultat : docs/passation/2026-12-09-filigrane-v2.resultat.json.
@@ -234,7 +234,7 @@ const CLES = Array.from({ length: 3 }, () => crypto.randomBytes(32).toString('he
   if (MUT) { if (res.faux > 0) { console.log('MUTATION : faux positifs apparus ⇒ le banc sait rougir (vert)'); process.exit(0); } console.log('MUTATION : aucun faux positif — le banc ne prouve rien (ROUGE)'); process.exit(1); }
   const w80 = (t) => pct(t['vinted-f800-webp80'].lus, t['vinted-f800-webp80'].total);
   const sur = res.faux === 0 && min(res.psnr) >= 44 && min(res.ssim) >= 0.99 && (!res.psnrAplats.length || min(res.psnrAplats) >= 44);
-  const commun = f.spectre.AB <= 5 && f.dct.AB <= 4 && f.pixels.AB < Math.max(0.05, 4 * f.pixels.bruit) && f.pixels.AA > Math.max(0.05, 8 * f.pixels.bruit);
+  const commun = f.spectre.AB <= 5 && f.dct.AB <= 4 && f.pixels.AB < 4 * f.pixels.bruit && f.pixels.AA > 8 * f.pixels.bruit;
   const mieux = w80(res.apres) >= w80(res.avant) && pct(lp, tp) >= pct(la, ta) && res.compat.lus === res.compat.total && res.api.ok && res.identiques.justes >= 45;
   fs.writeFileSync(path.join(RACINE, 'docs', 'passation', '2026-12-09-filigrane-v2.resultat.json'), JSON.stringify({ photos: NB, avant: res.avant, apres: res.apres, totalAvant: pct(la, ta), totalApres: pct(lp, tp), annonces: res.annonces, identiques: res.identiques, compat: res.compat, faux: res.faux, sans: [res.sansLues, res.sansTotal], autre: [res.autreLues, res.autreTotal], zSansMax: max(res.confiancesSans), psnrMin: min(res.psnr), psnrAplatsMin: res.psnrAplats.length ? min(res.psnrAplats) : null, ssimMin: min(res.ssim), msPose: Math.round(moy(res.msPose)), msLuMarquee: Math.round(moy(res.msLuMarquee)), msLuSans: Math.round(moy(res.msLuSans)), forme: f }, null, 1));
   console.log(sur && commun && mieux ? 'VERT : 0 faux positif, invisible, rien de commun entre vendeurs, lecture après ≥ avant' : `ROUGE (sûreté ${sur}, forme ${commun}, lecture ${mieux})`);

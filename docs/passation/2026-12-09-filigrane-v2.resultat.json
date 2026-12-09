@@ -7,7 +7,7 @@
    "faux": 0
   },
   "vinted-f800-webp70": {
-   "lus": 2,
+   "lus": 1,
    "total": 4,
    "faux": 0
   },
@@ -37,7 +37,7 @@
    "faux": 0
   },
   "recadrage2-1024-j80": {
-   "lus": 1,
+   "lus": 0,
    "total": 4,
    "faux": 0
   },
@@ -72,7 +72,7 @@
    "faux": 0
   },
   "petit-640-webp75": {
-   "lus": 1,
+   "lus": 0,
    "total": 4,
    "faux": 0
   }
@@ -154,7 +154,7 @@
    "faux": 0
   }
  },
- "totalAvant": 66.7,
+ "totalAvant": 61.7,
  "totalApres": 96.7,
  "annonces": {
   "lues": 4,
@@ -181,28 +181,28 @@
   0,
   8
  ],
- "zSansMax": 6.52,
- "psnrMin": 44.363000361001696,
- "psnrAplatsMin": 44.6413487267868,
- "ssimMin": 0.9902513771668315,
- "msPose": 152,
- "msLuMarquee": 190,
- "msLuSans": 1306,
+ "zSansMax": 6.46,
+ "psnrMin": 44.50420682369591,
+ "psnrAplatsMin": 44.829863156784,
+ "ssimMin": 0.9921525947700299,
+ "msPose": 188,
+ "msLuMarquee": 187,
+ "msLuSans": 1078,
  "forme": {
   "spectre": {
-   "AA": 12,
-   "AB": 10,
+   "AA": 1,
+   "AB": 4,
    "K": 12
   },
   "dct": {
-   "AA": 3,
+   "AA": 0,
    "AB": 3,
    "K": 6
   },
   "pixels": {
-   "AA": 0.08707359078144163,
-   "AB": 0.01273421626651778,
-   "bruit": 0.0016417385823055167
+   "AA": 0.03973541397658966,
+   "AB": 0.0034581559847365866,
+   "bruit": 0.0016739366859110458
   }
  }
 }

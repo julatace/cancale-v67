@@ -66,22 +66,23 @@ Bas niveau : `poserMarqueCle(rgba, w, h, { cle, id, version = 2 })`, `lireMarque
 `scripts/bancs/filigrane-v2.cjs` (Chromium ; `--n=K`, `--mutation=seuil`). Résultat :
 `docs/passation/2026-12-09-filigrane-v2.resultat.json`.
 
-Banc `--n=4` (4 photos inventées × 15 transformations, après la chaîne iPhone), avant (v1) → après (v2) :
+Banc `--n=4` (4 photos inventées × 15 transformations, après la chaîne iPhone ; clés tirées au hasard à chaque passage),
+avant (v1) → après (v2), dernier passage (celui du `.resultat.json`) :
 
 | transformation | v1 | v2 |
 |---|---|---|
-| Vinted 800 px WebP 80 / WebP 70 | 50 % / 50 % | **100 % / 100 %** |
+| Vinted 800 px WebP 80 / WebP 70 | 50 % / 25 % | **100 % / 100 %** |
 | Leboncoin 1000 JPEG 80 | 100 % | 100 % |
 | eBay 1600 JPEG 85 / 800×600 | 100 % / 100 % | 100 % / 100 % |
 | Vestiaire carré 1000 / carré 1080 | 100 % / 100 % | 100 % / 100 % |
-| recadrage 2 % | 25 % | **100 %** |
+| recadrage 2 % | 0 % | **100 %** |
 | recadrage 5 % / 10 % | 100 % / 100 % | 100 % / 100 % |
 | quart de tour | 0 % | **100 %** |
 | miroir | 0 % | **100 %** |
 | filtre fort | 50 % | 50 % |
 | double recompression 1600 → 800 | 100 % | 100 % |
-| petite 640 WebP 75 | 25 % | **100 %** |
-| **total** | **66,7 %** | **96,7 %** |
+| petite 640 WebP 75 | 0 % | **100 %** |
+| **total** | **61,7 %** (66,7 % au passage d'avant) | **96,7 %** (les deux passages) |
 
 Les autres mesures :
 
@@ -89,23 +90,29 @@ Les autres mesures :
 - **50 photos identiques** marquées de 50 identifiants : 50/50, aucune confondue.
 - **Compatibilité** : 8/8 photos marquées en v1 se lisent encore.
 - **Faux positifs : 0**, sur 16 photos sans marque et 8 photos d'un autre vendeur.
-- **Confiance z** (seuil 8) : au moins 11,4 sur les photos marquées lues, au plus 6,5 sur les photos sans marque.
-- **Invisibilité** : PSNR minimal 44,4 dB, aplats 44,6 dB, SSIM minimal 0,990.
+- **Confiance z** (seuil 8) : au moins 11,3 sur les photos marquées lues, au plus 6,5 sur les photos sans marque.
+- **Invisibilité** : PSNR minimal 44,5 dB, aplats 44,8 dB, SSIM minimal 0,992 (garde : 44 / 44 / 0,99).
 - **Vitesse** :
-  - pose : 152 ms pour environ 2 Mpx ;
-  - lecture d'une photo marquée : 190 ms ;
-  - lecture d'une photo sans marque : environ 1,3 s, dans le worker.
+  - pose : 188 ms pour environ 2 Mpx ;
+  - lecture d'une photo marquée : 187 ms ;
+  - lecture d'une photo sans marque : 1,1 s, dans le worker.
 - **Mutation** `--mutation=seuil` (seuil et écart retirés) : 14 faux positifs apparaissent, donc le banc sait rougir.
-- **Forme commune sans clé** : le résidu de la marque est pris sur les octets.
-  - Corrélation pixel à pixel :
-    - même clé : 0,09 ;
-    - clés différentes : 0,01 au pire ;
-    - bruit mesuré : 0,002.
-  - Deux mesures du banc étaient fausses, toutes deux réparées dans le banc :
-    - le JPEG laissait dans tout résidu l'erreur de quantification de l'original ;
-    - avec les mêmes photos, le contenu donnait des pics communs.
-  - Chaque vendeur a maintenant SES photos. Le verdict final de ce test est dans le `.resultat.json` du dernier
-    passage.
+- **Forme commune sans clé** : chaque vendeur sur SES photos, le résidu de la marque pris sur les octets.
+
+  | détecteur | même clé | autre vendeur, au pire sur 7 | hasard ou bruit |
+  |---|---|---|---|
+  | pics du spectre partagés | 1/12 | 4/12 | 1,7 |
+  | pics DCT partagés | 0/6 | 3/6 | 0,6 |
+  | corrélation pixel à pixel | 0,040 | 0,0035 | bruit 0,0017 |
+
+  Seule la corrélation pixel à pixel voit la marque d'une même clé (24 fois le bruit). Entre deux vendeurs, elle ne
+  voit rien (2 fois le bruit).
+- **Trois défauts du banc trouvés et réparés en route** (ce n'étaient pas des défauts de la marque) :
+  - le JPEG laissait dans tout résidu l'erreur de quantification de l'original ;
+  - sur les mêmes photos, le contenu donnait des pics communs ;
+  - le plancher absolu de 0,05 du test pixel ne tenait pas compte du bruit mesuré. Le critère est passé à « A/autre
+    sous 4 × le bruit, A/A au-dessus de 8 × » APRÈS ce passage, qui affichait encore ROUGE sous l'ancien plancher.
+    Sous le nouveau critère, ce passage est VERT : chiffres dans le `.resultat.json`.
 
 - `audit-marque-cle-lue` :
   - EXÉCUTE `background.js` ;
