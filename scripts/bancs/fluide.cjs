@@ -127,6 +127,7 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
           const e = await ech;
           const meme = await pg.evaluate((o) => { const e = document.querySelector(`.vrm-main [data-attente-ecran="${o}"]`); return !!(e && e.__flMarque === o); }, o);
           const al = await pg.evaluate(() => window.__fl.allume.slice());
+          if (!meme) rapporte(`G ${o} remonté — clés qui ont périmé les écrans gardés : ${await pg.evaluate(() => (window.__vrmPerimes || []).slice(-8).join(', ') || '(aucune : nav ou âge)')}`);
           (res[o] = res[o] || []).push({ tU, meme, sq: e.sq, vide: e.vide, allume: al[0] == null ? null : al[0] });
           await pg.evaluate((o) => { const e = document.querySelector(`.vrm-main [data-attente-ecran="${o}"]`); if (e) e.__flMarque = o; }, o);
           await calme(pg, 1000, 15000);
@@ -146,7 +147,7 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
       // ── D. Défilement d'Annonces au doigt ──
       if (CAS.has('D')) {
         await toucher(pg, selOnglet('annonces'), true).catch(() => {}); await pret(pg, 'annonces'); await calme(pg, 1200, 20000);
-        const n = await pg.evaluate(() => document.querySelectorAll('.vrm-main [data-fiche-ligne], .vrm-main .sb-rangee, .vrm-main .vrm-ui-ligne').length);
+        const n = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); let k = 0; if (m) for (const e of m.querySelectorAll('*')) if (getComputedStyle(e).contentVisibility === 'auto') k++; return k; });
         await pg.evaluate(() => { window.__flImg = []; window.__fl.longues = []; let d = performance.now(); const f = () => { const t = performance.now(); window.__flImg.push(t - d); d = t; if (window.__flImg.length < 400) requestAnimationFrame(f); }; requestAnimationFrame(f); });
         for (let i = 0; i < 6; i++) { await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 600, yDistance: -700, speed: 2500, gestureSourceType: 'touch' }).catch(() => {}); }
         const r = await pg.evaluate(() => { const I = window.__flImg.slice(5); const tot = I.reduce((a, b) => a + b, 0); return { fps: Math.round(I.length / (tot / 1000)), pire: Math.round(Math.max(0, ...window.__fl.longues.map((x) => x.d))), p95: Math.round(I.slice().sort((a, b) => a - b)[Math.floor(I.length * 0.95)] || 0) }; });
@@ -190,6 +191,8 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
         pg.on('request', ecoute);
         const repere = await pg.evaluate(() => { const e = document.querySelector('.vrm-main [data-attente-ecran="journee"]'); return e ? Math.round(e.getBoundingClientRect().top) : null; });
         const doigt = async (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] });
+        const diag = await pg.evaluate(() => { const c = document.elementFromPoint(195, 260); const m = document.querySelector('.vrm-main'); const hauts = []; for (let e = c; e && e !== document.body; e = e.parentElement) if (e.scrollTop > 0) hauts.push((e.className || e.tagName) + ':' + e.scrollTop); return { cible: c && (c.className || c.tagName), dansMain: !!(m && c && m.contains(c)), ecran: m && m.getAttribute('data-ecran'), modales: [...document.querySelectorAll('[aria-modal="true"]')].map((x) => x.className || x.tagName), hauts, doc: (document.scrollingElement || document.documentElement).scrollTop, toucher: 'ontouchstart' in window }; });
+        rapporte('P sous le doigt : ' + JSON.stringify(diag));
         await doigt('touchStart', 260);
         let vu = null, pendant = null;
         for (let y = 270; y <= 460; y += 10) { await doigt('touchMove', y); await attendre(16); }
@@ -240,7 +243,9 @@ async function toucher(pg, sel, tel) { await pg.locator(sel).first()[tel ? 'tap'
         await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); const d = m && m.scrollHeight > m.clientHeight + 1 ? m : document.scrollingElement; d.scrollTop = 900; });
         await attendre(300);
         const avant = await def();
-        await pg.locator('[data-rail-natif] [data-nav-entree="ventes"]:visible').first().click({ timeout: 10000 }).catch(() => {});
+        const entree = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-rail-natif] [data-nav-entree="ventes"]')]; return { n: e.length, visibles: e.filter((x) => x.getBoundingClientRect().width > 0).length, courant: e.map((x) => x.getAttribute('aria-current')).join(','), ecran: (document.querySelector('.vrm-main') || { getAttribute: () => null }).getAttribute('data-ecran') }; });
+        rapporte('R ordinateur, entrée : ' + JSON.stringify(entree));
+        await pg.locator('[data-rail-natif] [data-nav-entree="ventes"]:visible').first().click({ timeout: 10000 }).catch((e) => rapporte('R clic raté : ' + String(e).slice(0, 160)));
         await attendre(1500);
         const apres = await def();
         dit(avant > 300 && apres <= 1, `R ordinateur : l'entrée active de la barre latérale retouchée ⇒ remonte (${avant} → ${apres} px)`);
