@@ -105,6 +105,8 @@ export default {
   "eban.vis.faux": "{n} da correggere",
   "eban.vis.certainN": "{n} sicure",
   "eban.vis.voir": "Vedi",
+  "eban.vis.serie.bouton1": "Completa 1 inserzione",
+  "eban.vis.serie.titre1": "Completare 1 inserzione?",
   "eban.vis.serie.bouton": "Completa {n} inserzioni",
   "eban.vis.serie.detail": "{n} caratteristiche sicure, dalle tue schede",
   "eban.vis.serie.geste": "Completa",

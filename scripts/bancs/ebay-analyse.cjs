@@ -18,6 +18,7 @@
 require('./_garde-reseau.cjs');
 const path = require('path'), fs = require('fs'), http = require('http');
 const { pathToFileURL } = require('url');
+const { metaVersData } = require('./_meta.cjs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const RACINE = path.join(__dirname, '..', '..');
 const DIST = path.join(RACINE, 'dist');
@@ -149,6 +150,19 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r);
 });
 srv.on('error', (e) => { console.log('KO  le port ' + PORT + ' est pris (' + e.code + ') — relance avec BANC_PORT'); process.exit(1); });
+const projette = (row, sel) => {
+  if (!sel || sel === '*') return row;
+  const out = {};
+  for (const part of sel.split(',')) {
+    const m = /^(?:([^:]+):)?(.+)$/.exec(part.trim()); if (!m) continue;
+    const src = m[2], alias = m[1] || src.split(/->>|->/).pop();
+    if (src === 'id') { out[alias] = row.id; continue; }
+    if (src === 'data') { out[alias] = row.data; continue; }
+    let v = row.data; for (const seg of src.replace(/^data(->>|->)/, '').split(/->>|->/)) v = v == null ? null : v[seg.replace(/^"|"$/g, '')];
+    out[alias] = v == null ? null : (/->>/.test(src) && typeof v !== 'string' ? String(v) : v);
+  }
+  return out;
+};
 async function ouvrir(b, vp, sombre) {
   const ctx = await b.newContext({ viewport: vp, locale: 'fr-FR', timezoneId: 'Europe/Paris', deviceScaleFactor: vp.width < 600 ? 2 : 1, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const pg = await ctx.newPage();
@@ -163,12 +177,22 @@ async function ouvrir(b, vp, sombre) {
     if (sombre) localStorage.setItem('vrm_bascule_mineral_v1', '1'); } catch (_) {} }, [!!sombre]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image'].includes(r.request().resourceType()) ? r.fulfill({ status: 200, contentType: 'image/png', body: PNG }) : r.abort()));
   await pg.route('**/rest/v1/**', (route) => {
-    const u = decodeURIComponent(route.request().url());
+    const u = decodeURIComponent(metaVersData(route.request().url()));
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
     if (route.request().method() !== 'GET') return j([]);
     if (/select=owner/.test(u)) return j({ m: 1 }, 400);
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
-    if (/id=eq\.ebay_listings/.test(u)) return j([{ id: 'ebay_listings', data: { items: SRV.ebay_listings.items.map((x) => ({ itemId: x.itemId, title: x.title, sku: x.sku, photo: x.photo })), capturedAt: MAINTENANT }, updated_at: iso(MAINTENANT) }]);
+    // Les lignes que l'app lit (la forme de ebay-tableau : projection `select=` servie telle quelle).
+    const lignes = [
+      { id: 'ebay_comptes', data: SRV.ebay_comptes },
+      { id: 'ebay_listings', data: { items: SRV.ebay_listings.items.map((x) => ({ itemId: x.itemId, title: x.title, sku: x.sku, photo: x.photo })), capturedAt: MAINTENANT } },
+    ];
+    const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
+    const forme = (r) => (sel && sel !== 'data,updated_at,cap:data->>capturedAt' && !/^id,data/.test(sel)) ? projette(r, sel) : ({ ...r, updated_at: iso(MAINTENANT), cap: r.data && r.data.capturedAt });
+    const eq = /id=eq\.([^&]*)/.exec(u);
+    if (eq) return j(lignes.filter((r) => r.id === eq[1]).map(forme));
+    const inn = /id=in\.\(([^)]*)\)/.exec(u);
+    if (inn) { const ids = inn[1].split(','); return j(lignes.filter((r) => ids.includes(r.id)).map(forme)); }
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
@@ -187,8 +211,9 @@ async function ouvrir(b, vp, sombre) {
 const capt = async (pg, nom, plein) => { try { await pg.waitForTimeout(700); fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `ebay-analyse-${nom}.png`), fullPage: !!plein }); } catch (_) {} };
 const attendre = (pg, sel, t = 25000) => pg.waitForSelector(sel, { timeout: t });
 async function ouvrirAnalyse(pg) {
+  if (process.env.BANC_DEBUG) pg.on('console', (m) => console.log('   [page]', m.text().slice(0, 200)));
   try { await pg.goto(`http://localhost:${PORT}/?tab=ebay`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?tab=ebay`, { waitUntil: 'domcontentloaded' }); }
-  await attendre(pg, '[data-ebe-rubrique="analyse"]');
+  try { await attendre(pg, '[data-ebe-rubrique="analyse"]'); } catch (e) { await capt(pg, 'echec-rubrique'); console.log('   url', pg.url(), (await pg.evaluate(() => document.body.innerText.slice(0, 400))).replace(/\n/g, ' | ')); throw e; }
   await pg.click('[data-ebe-rubrique="analyse"]');
   await attendre(pg, '[data-eban-tout]');
 }
@@ -221,9 +246,9 @@ const mesures = (pg) => pg.evaluate(() => {
       dit(et.length === 4, 'E1. l’entonnoir : 4 étapes', et.join(' '));
       dit(et.some((x) => /^ventes=2$/.test(x)), 'E2. les ventes de 30 jours : 2 (la somme d’eBay)', et.join(' '));
       const gestes = await pg.$$eval('[data-eban-annonce]', (l) => l.map((x) => [x.getAttribute('data-eban-annonce'), x.getAttribute('data-eban-geste') || '', x.textContent]));
-      dit(gestes.length >= 4, 'E3. un geste par annonce', JSON.stringify(gestes.map((g) => g.slice(0, 2))));
+      dit(gestes.length === 3, 'E3. un geste par annonce à revoir (3) ; celle qui vend et celle de 2 jours ne sont pas jugées', JSON.stringify(gestes.map((g) => g.slice(0, 2))));
       const g = Object.fromEntries(gestes.map((x) => [x[0], x[1]]));
-      dit(g['110000000002'] === 'photo' && g['110000000003'] === 'prix' && g['110000000004'] === 'trop-tot', 'E4. peu cliquée ⇒ photo ; vue sans achat ⇒ prix ; 2 jours ⇒ trop tôt', JSON.stringify(g));
+      dit(g['110000000001'] === 'aspects' && g['110000000002'] === 'photo' && g['110000000003'] === 'prix' && !g['110000000004'] && !g['110000000005'], 'E4. peu vue ⇒ caractéristiques ; peu cliquée ⇒ photo ; vue sans achat ⇒ prix ; trop tôt et « vend » absents', JSON.stringify(g));
       dit(gestes.every((x) => !/\d\s?€|€\s?\d|EUR/.test(x[2])), 'E5. AUCUN montant dans les gestes (jamais un prix conseillé)', gestes.map((x) => x[2]).join(' | ').slice(0, 300));
       const niv = await pg.$eval('[data-eban="niveau"]', (x) => x.textContent);
       const crit = await pg.$$eval('[data-eban-critere]', (l) => l.map((x) => x.getAttribute('data-eban-critere')));

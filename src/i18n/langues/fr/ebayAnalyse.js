@@ -105,6 +105,8 @@ export default {
   "eban.vis.faux": "{n} à corriger",
   "eban.vis.certainN": "{n} sûres",
   "eban.vis.voir": "Voir",
+  "eban.vis.serie.bouton1": "Compléter 1 annonce",
+  "eban.vis.serie.titre1": "Compléter 1 annonce ?",
   "eban.vis.serie.bouton": "Compléter {n} annonces",
   "eban.vis.serie.detail": "{n} caractéristiques sûres, depuis tes fiches",
   "eban.vis.serie.geste": "Compléter",

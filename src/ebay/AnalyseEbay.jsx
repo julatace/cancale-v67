@@ -48,10 +48,11 @@ function useLecture(action, compte, headers, payload = null, inactif = false) {
 }
 
 const Chevron = () => <svg className="ebt-chevron" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="m1.5 1.5 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
-function Rangee({ nom, detail, valeur, geste, gris, photo, onClick, href, libre, attrs = {} }) {
+// `ligneGeste` : le geste sous le nom (à 390 px, une valeur à droite coupait le titre en « N°12 · N… »).
+function Rangee({ nom, detail, valeur, geste, gris, photo, onClick, href, libre, ligneGeste, attrs = {} }) {
   const corps = <>
     {photo !== undefined ? (photo ? <img className="ebt-photo" src={photo} alt="" loading="lazy" decoding="async" width={44} height={44}/> : <span className="ebt-photo" aria-hidden="true"/>) : null}
-    <span className="ebt-textes"><span className="ebt-nom">{nom}</span>{detail ? <span className={'ebt-detail' + (libre ? ' is-libre' : '')}>{detail}</span> : null}</span>
+    <span className="ebt-textes"><span className="ebt-nom">{nom}</span>{ligneGeste ? <span className="ebt-detail eban-geste eban-geste-ligne">{ligneGeste}</span> : null}{detail ? <span className={'ebt-detail' + (libre ? ' is-libre' : '')}>{detail}</span> : null}</span>
     {valeur != null && valeur !== '' ? <span className={'ebt-valeur' + (gris ? ' is-gris' : '') + (geste ? ' eban-geste' : '')}>{valeur}</span> : null}
     {(onClick || href) ? <Chevron/> : null}
   </>;
@@ -134,7 +135,7 @@ export function PourquoiNeVendPas({ compte, headers, domaine = 'www.ebay.fr', nu
           const num = numDe ? numDe(a) : '';
           return <Rangee key={a.itemId} photo={a.photo || ''} nom={(num ? tr('eban.num', { n: num }) + ' · ' : '') + (a.titre || a.itemId)}
             detail={[tr('eban.det.affichages', { n: nb(a.affichages) }), a.clic != null ? tr('eban.det.clic', { p: pct(a.clic) }) : null, tr('eban.det.vues', { n: nb(a.vues) })].filter(Boolean).join(' · ')}
-            valeur={g.valeur} geste onClick={g.onClick} href={g.href} attrs={{ 'data-eban-annonce': a.itemId, 'data-eban-geste': a.geste.cle }}/>;
+            ligneGeste={g.valeur} onClick={g.onClick} href={g.href} attrs={{ 'data-eban-annonce': a.itemId, 'data-eban-geste': a.geste.cle }}/>;
         })}
         {!tout && aAgir.length > 40 ? <div className="ebt-plus"><button type="button" className="ebt-lien" onClick={() => setTout(true)} data-eban-tout="">{tr('eban.toutAfficher', { n: nombre(aAgir.length) })}</button></div> : null}
       </Groupe> : null}
@@ -225,7 +226,7 @@ export function AnnoncePlusVisible({ compte, headers, confirm, domaine = 'www.eb
   const lancer = async () => {
     if (!liste.length || (serie && serie.en)) return;
     const desc = liste.slice(0, 12).map((x) => `${x.titre || x.itemId} : ${texteAspects(x.aspects)}`).join('\n') + (liste.length > 12 ? '\n…' : '');
-    if (!(await confirm({ title: tr('eban.vis.serie.titre', { n: nombre(liste.length) }), desc: desc + '\n\n' + tr('eban.vis.serie.desc'), ok: tr('eban.vis.serie.ok'), cancel: tr('eban.annuler') }))) return;
+    if (!(await confirm({ title: tr(liste.length === 1 ? 'eban.vis.serie.titre1' : 'eban.vis.serie.titre', { n: nombre(liste.length) }), desc: desc + '\n\n' + tr('eban.vis.serie.desc'), ok: tr('eban.vis.serie.ok'), cancel: tr('eban.annuler') }))) return;
     const res = [];
     setSerie({ en: true, res });
     for (const x of liste) {
@@ -246,7 +247,7 @@ export function AnnoncePlusVisible({ compte, headers, confirm, domaine = 'www.eb
       <Groupe titre={tr('eban.vis.titre')} n={analyses && !echec ? aCompleter.length : null} attrs={{ 'data-eban-groupe': 'visible', 'data-n': analyses && !echec ? aCompleter.length : 'pas-su' }}
         pied={analyses && !echec ? <>{tr('eban.vis.pied', { n: nombre(examinees), total: total != null ? nombre(total) : '—' })} <Pourquoi>{tr('eban.vis.regle')}</Pourquoi></> : null}>
         {lots === undefined ? <Squelette n={3}/> : echec ? <PasSu x={echec} onReconnecter={onReconnecter} onReessayer={() => lireLot(0, true)} sansReco={sansReco}/> : <>
-          {liste.length ? <Rangee nom={serie && serie.en ? tr('eban.vis.serie.enCours', { n: nombre(faits), total: nombre(liste.length) }) : tr('eban.vis.serie.bouton', { n: nombre(liste.length) })}
+          {liste.length ? <Rangee nom={serie && serie.en ? tr('eban.vis.serie.enCours', { n: nombre(faits), total: nombre(liste.length) }) : tr(liste.length === 1 ? 'eban.vis.serie.bouton1' : 'eban.vis.serie.bouton', { n: nombre(liste.length) })}
             detail={tr('eban.vis.serie.detail', { n: nombre(liste.reduce((s, x) => s + Object.keys(x.aspects).length, 0)) })} valeur={tr('eban.vis.serie.geste')} geste
             onClick={serie && serie.en ? undefined : lancer} attrs={{ 'data-eban-serie': liste.length, 'aria-busy': serie && serie.en ? 'true' : undefined }}/> : null}
           {serie && !serie.en && serie.res.length ? <Rangee nom={tr('eban.vis.serie.resultat', { n: nombre(faits), total: nombre(liste.length || serie.res.length) })} libre detail={serie.res.filter((r) => r.etat !== 'fait').map((r) => r.itemId + ' : ' + (r.texte || r.etat)).join(' · ')} attrs={{ 'data-eban-serie-faits': faits, role: 'status' }}/> : null}

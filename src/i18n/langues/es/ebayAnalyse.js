@@ -105,6 +105,8 @@ export default {
   "eban.vis.faux": "{n} por corregir",
   "eban.vis.certainN": "{n} seguras",
   "eban.vis.voir": "Ver",
+  "eban.vis.serie.bouton1": "Completar 1 anuncio",
+  "eban.vis.serie.titre1": "¿Completar 1 anuncio?",
   "eban.vis.serie.bouton": "Completar {n} anuncios",
   "eban.vis.serie.detail": "{n} características seguras, de tus fichas",
   "eban.vis.serie.geste": "Completar",

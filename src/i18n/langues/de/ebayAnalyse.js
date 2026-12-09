@@ -105,6 +105,8 @@ export default {
   "eban.vis.faux": "{n} zu korrigieren",
   "eban.vis.certainN": "{n} sicher",
   "eban.vis.voir": "Ansehen",
+  "eban.vis.serie.bouton1": "1 Angebot ergänzen",
+  "eban.vis.serie.titre1": "1 Angebot ergänzen?",
   "eban.vis.serie.bouton": "{n} Angebote ergänzen",
   "eban.vis.serie.detail": "{n} sichere Merkmale, aus deinen Karten",
   "eban.vis.serie.geste": "Ergänzen",

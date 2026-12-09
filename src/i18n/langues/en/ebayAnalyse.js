@@ -105,6 +105,8 @@ export default {
   "eban.vis.faux": "{n} to fix",
   "eban.vis.certainN": "{n} sure",
   "eban.vis.voir": "See",
+  "eban.vis.serie.bouton1": "Complete 1 listing",
+  "eban.vis.serie.titre1": "Complete 1 listing?",
   "eban.vis.serie.bouton": "Complete {n} listings",
   "eban.vis.serie.detail": "{n} sure item specifics, from your records",
   "eban.vis.serie.geste": "Complete",

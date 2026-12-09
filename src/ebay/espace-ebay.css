@@ -91,6 +91,7 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .eban-tout { display: grid; gap: 0; min-width: 0; }
 .eban-geste { color: var(--n-encre, inherit); font-weight: 700; }
 .eban-geste::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--n-accent, currentColor); margin-right: 6px; vertical-align: 1px; }
+.eban-geste-ligne { font-size: 14px; line-height: 1.3; margin-top: 2px; white-space: normal; }
 .eban-tiret { font-weight: 700; margin-right: 2px; }
 .eban-entonnoir { list-style: none; margin: 0; padding: 14px 16px 16px; display: grid; gap: 12px; }
 .eban-etape { display: grid; grid-template-columns: minmax(64px, auto) 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 5px; align-items: baseline; min-width: 0; }
