@@ -38,6 +38,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'v4-argent-ventes-achats', date: '2026-12-09', titre: 'Argent, vente ouverte et comptoir redessinés', phrase: 'Année, Déclarer, Factures, Statistiques ; code de retrait en grand.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « que tout soit fluide ») docs/passation/2026-12-09-fluide.md : onglets revenus tels quels, tirer pour actualiser, hors ligne propre.
   { id: 'fluide', date: '2026-12-09', titre: 'Plus fluide, comme une vraie app', phrase: 'Tirer pour actualiser, onglet retouché remonte, point gris hors ligne.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
+  { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « Je ne dois avoir aucun ancien design ») Messages, Paramètres, Argent et les codes d'Achats au dessin v3.
   { id: 'v3-derniers-ecrans', date: '2026-12-08', titre: 'Messages et Paramètres au même dessin', phrase: 'Titre dans la barre, pilules, code de retrait net.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.583 messageriepage / ecranfin / seriefiable / commandesfrais) Julien : « l'écran qui bloque doit partir », « comme Vintex ».

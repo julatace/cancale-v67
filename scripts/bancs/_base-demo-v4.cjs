@@ -64,11 +64,14 @@ function fabriquerDemo() {
     vente({ quand: ilYa(d, 1 + (i % 6)), prix: p, k: k++, etat: 'envoyer', limite: lim, pdf: bord });
     if (bord) prets++;
   });
-  // les 17 autres : les jours d'avant lundi encore dans les 7 derniers jours (sinon il y a 3 à 5 jours), la courbe monte vers aujourd'hui
+  // les 17 autres : les jours d'avant lundi encore dans les 7 derniers jours, de moins en moins loin (la courbe monte vers aujourd'hui) ;
+  // un lundi ou un mardi, il y a 3 à 6 jours.
   const tot = [];
-  for (let d = w + 1; d <= 5; d++) tot.push(d);
-  if (!tot.length) tot.push(3, 4, 5);
-  for (let i = 0; i < 17; i++) vente({ quand: ilYa(tot[i % tot.length], 1 + (i % 7)), prix: 26 + (i * 5) % 22, k: k++, etat: 'envoyer' });
+  for (let d = Math.max(w + 1, 3); d <= 6; d++) tot.push(d);
+  const parJ = { 6: 3, 5: 4, 4: 5, 3: 5 };
+  let i17 = 0;
+  for (const d of tot.sort((x, y) => x - y)) for (let n = 0; n < (parJ[d] || 4) && i17 < 17; n++, i17++) vente({ quand: ilYa(d, 1 + n), prix: 18 + ((i17 * 5) % 14), k: k++, etat: 'envoyer' });
+  while (i17 < 17) { vente({ quand: ilYa(3, 1 + (i17 % 6)), prix: 20, k: k++, etat: 'envoyer' }); i17++; }
   // ── 18 en route, vendues il y a 17 à 19 jours ──
   for (let i = 0; i < 18; i++) vente({ quand: ilYa(17 + (i % 3), i % 4), prix: 35 + (i * 9) % 50, k: k++, etat: 'route' });
   // ── La semaine d'avant (J−7, J−8) : 9 ventes FINALISÉES = 506 €, versées depuis ──
@@ -104,7 +107,7 @@ function fabriquerDemo() {
   }
   rows.push({ id: `harvest_${UID}_listings`, data: { capturedAt: frais(60000), nItems: items.length, payload: { items, pagination: { total_entries: items.length } } } });
   rows.push({ id: `harvest_${UID}_enligne`, data: { capturedAt: frais(60000), complet: true, n: items.length, ids: items.map((x) => x.id), items: items.map((x) => ({ id: x.id, title: x.title })) } });
-  rows.push({ id: `harvest_${UID}_profile`, data: { capturedAt: frais(60000), payload: { user: { id: Number(UID), login: LOGIN, feedback_reputation: 1 } } } });
+  rows.push({ id: `harvest_${UID}_profile`, data: { capturedAt: frais(60000), payload: { user: { id: Number(UID), login: LOGIN, feedback_reputation: 1, photo: { url: 'https://images1.vinted.net/t/demo_profil/f800/p.jpeg?s=demo', thumbnails: [{ type: 'thumb100', url: 'https://images1.vinted.net/t/demo_profil/100x100/p.jpeg?s=demo' }] } } } } });
   // ── Le solde : 212 € en attente, 84 € disponibles ──
   rows.push({ id: `harvest_${UID}_billing`, data: { capturedAt: frais(60000), payload: { main: { amount: '84.0', currency_code: 'EUR' }, escrow: { amount: '212.0', currency_code: 'EUR' } } } });
   // ── Achats : 12 en route, 41 arrivés ──
