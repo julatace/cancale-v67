@@ -1,25 +1,30 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LA SCÈNE DES TAMPONS : un bordereau rendu, ses tampons qu'on DÉPLACE (16 nov.)
+//  LA SCÈNE DES TAMPONS : un bordereau rendu, ses tampons qu'on DÉPLACE (16 nov. ; geste refait le 9 déc.)
 //  Le même composant sert l'aperçu AVANT impression (feuille « Imprimer ») et la
 //  galerie de Paramètres → Tampons des bordereaux (Julien : « quand je touche
 //  Imprimer, les réglages sont appliqués aux bordereaux »).
 //  · `octets` + `pose` : le PDF produit par LE code d'impression et la page
 //    tamponnée (dimensions, boîtes du N° et de la mention, zones interdites) ;
-//  · le N° (`n`) et la mention (`m`) se glissent au doigt ou à la souris, se
-//    redimensionnent (poignée, pincement), s'aimantent (centre, axe du QR,
-//    au-dessus du QR, bords) ; flèches du clavier ;
-//  · pendant le geste, les zones interdites (codes-barres, QR + zone de silence,
-//    adresse) sont HACHURÉES ; un tampon lâché dessus est REFUSÉ : il revient à sa
-//    place et `onRefus(quoi)` le dit ;
-//  · `onPoser(quoi, boite, facteur)` : la nouvelle boîte (points de la page
-//    affichée), l'appelant l'enregistre et refait le PDF par le vrai code.
+//  · (9 déc., lot v4-bordereaux — maquette « Déplacer le N° » validée par Julien) le N° se PREND : sa copie exacte
+//    (les pixels du rendu du PDF) se soulève (ressort 220 ms) et suit le doigt 1:1 — `transform` posé dans une
+//    image d'animation (requestAnimationFrame), aucune mise en page pendant le geste ; aimant DOUX vers la place
+//    d'origine, le centre, les bords, l'axe et le dessus du QR, avec son repère fin (`glisserNumero.js`) ; jamais
+//    hors de l'étiquette (élastique, puis borné au lâcher) ; poignée / pincement jamais sous 12 mm de chiffre ;
+//  · pendant le geste, les zones interdites (codes-barres, QR + zone de silence, adresse) sont hachurées en GRIS doux ;
+//    au-dessus de l'une, le N° s'estompe et `onIndice(quoi)` le dit en 3 mots ; lâché dessus il est REFUSÉ : il revient
+//    à sa place par un ressort et `onRefus(quoi)` ;
+//  · lâché ailleurs : un petit ressort le pose (320 ms, rebond 0,15) ; `onPoser(quoi, boite, facteur, { avant, libreAvant })`
+//    — l'appelant l'enregistre et refait le PDF par le vrai code ; la copie reste posée jusqu'à ce que la page refaite soit
+//    dessinée (ce qu'on voit = ce qui s'imprime, sans éclair).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { aimanter, chevauche } from './tampons.js';
+import { chevauche } from './tampons.js';
+import { cadrePermis, largeurMini, redimensionner, ciblesAimant, aimanterDoux, borneElastique, borner, ressort } from './glisserNumero.js';
 
-const MMP = 72 / 25.4;
+const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+const lerp = (a, b, k) => a + (b - a) * k;
 
-export default function SceneTampons({ octets, pose, page, largeur, dessiner, onPoser, onRefus, onDessine = null, libres = {}, libelles = {}, occupe = false, compact = false }) {
+export default function SceneTampons({ octets, pose, page, largeur, dessiner, onPoser, onRefus, onIndice = null, onDessine = null, libres = {}, libelles = {}, occupe = false, compact = false }) {
   const cv = React.useRef(null), scene = React.useRef(null);
   // `dessins` : combien de fois la page a été dessinée — les tampons restent visibles pendant qu'un geste la refait
   // (pas d'éclair) ; `pret` (data-pret) ne dit « 1 » qu'une fois le dernier dessin fini.
@@ -28,8 +33,18 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
   const pret = dessins > 0 && !enCours;
   const [boites, setBoites] = React.useState({ n: null, m: null });
   const [actif, setActif] = React.useState(null);
-  const ref = React.useRef({}); ref.current = { boites, pose };
+  const ref = React.useRef({}); ref.current = { boites, pose, libres };
   const ppt = pose ? largeur / pose.W : 1;
+  const pptRef = React.useRef(ppt); pptRef.current = ppt;
+  // Les éléments touchés image par image (jamais par un rendu React pendant le geste).
+  const elN = React.useRef(null), leve = React.useRef(null), trou = React.useRef(null), gv = React.useRef(null), gh = React.useRef(null), gp = React.useRef(null);
+  const attenteRedessin = React.useRef(null);   // { pose } : la copie posée attend la page refaite
+  const anim = React.useRef(null);              // le ressort en cours (pose ou refus)
+  const enleverLeve = () => {
+    if (leve.current) { leve.current.textContent = ''; leve.current.classList.remove('is-pris'); }
+    if (trou.current) trou.current.style.display = 'none';
+    if (elN.current) elN.current.classList.remove('is-leve', 'is-refus');
+  };
   React.useEffect(() => {
     let vivant = true; setEnCours(true);
     if (!octets || !pose) return undefined;
@@ -40,32 +55,109 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
       if (!vivant || !cv.current) return;
       const c = cv.current; c.width = tmp.width; c.height = tmp.height; c.style.width = tmp.style.width; c.style.height = tmp.style.height;
       try { c.getContext('2d').drawImage(tmp, 0, 0); } catch (_) {}
+      // La page refaite avec le N° à sa nouvelle place est dessinée : la copie posée s'efface (même endroit, même pixels).
+      if (attenteRedessin.current && attenteRedessin.current.pose !== pose && !geste.current) { attenteRedessin.current = null; enleverLeve(); }
       setDessins((n) => n + 1); setEnCours(false); if (onDessine) { try { onDessine(c); } catch (_) {} }
     }).catch(() => { if (vivant) setEnCours(false); });
     return () => { vivant = false; };
   }, [octets, pose, page, largeur]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { setBoites({ n: pose && pose.place ? { ...pose.place } : null, m: pose && pose.mentionBoite ? { ...pose.mentionBoite } : null }); }, [pose]);
   const p = pose;
-  const qr = p && (p.codes || []).filter((q) => q.qr).sort((a, b) => b.w * b.h - a.w * a.h)[0];
-  const qrZone = qr && (p.interdits || []).find((z) => z.quoi === 'qr' && z.x <= qr.x + 0.5 && z.y <= qr.y + 0.5 && z.x + z.w >= qr.x + qr.w - 0.5);
-  const axes = () => {
-    if (!p) return [];
-    const B = 3 * MMP, a = [{ cx: p.W / 2, nom: 'centre' }, { x: B, nom: 'bord' }, { X: p.W - B, nom: 'bord' }, { y: B, nom: 'bord' }, { Y: p.H - B, nom: 'bord' }];
-    if (qr) { a.push({ cx: qr.x + qr.w / 2, nom: 'axe-qr' }); if (qrZone) a.push({ Y: qrZone.y, nom: 'dessus-qr' }); }
-    return a;
-  };
   // Le N° garde 5 mm autour de tout code ; la mention, la zone de silence mesurée du QR (elle se pose juste au-dessus).
   const zonesDe = (quoi) => (p ? (quoi === 'm' && p.interditsMention ? p.interditsMention : p.interdits) || [] : []);
   const surInterdit = (b, quoi = 'n') => (p && b ? zonesDe(quoi).find((z) => chevauche(b, z)) : null);
   const geste = React.useRef(null), pointeurs = React.useRef(new Map());
-  const enPoints = (e) => { const r = scene.current.getBoundingClientRect(); return { x: (e.clientX - r.left) / ppt, y: (e.clientY - r.top) / ppt }; };
-  const borner = (b) => (p ? { ...b, x: Math.max(0, Math.min(p.W - b.w, b.x)), y: Math.max(0, Math.min(p.H - b.h, b.y)) } : b);
+  const indice = React.useRef(null);
+  const dire = (q) => { if (indice.current === q) return; indice.current = q; if (onIndice) { try { onIndice(q); } catch (_) {} } };
+
+  // ── Une image du geste : la boîte VUE (aimant, élastique, plancher), posée en transform ─────────────────────
+  const peindre = (vis, com, g) => {
+    const el = elN.current, k = pptRef.current; if (!el || !com) return;
+    el.style.transform = `translate(${(vis.x - com.x) * k}px, ${(vis.y - com.y) * k}px) scale(${vis.w / com.w})`;
+    const G = geste.current;
+    if (gv.current) { const v = g && g.v; gv.current.style.opacity = v ? String(v.k) : '0'; if (v) { gv.current.style.left = `${v.x * k}px`; if (G && G.cadre) { gv.current.style.top = `${G.cadre.y * k}px`; gv.current.style.height = `${G.cadre.h * k}px`; } } }
+    if (gh.current) { const h = g && g.h; gh.current.style.opacity = h ? String(h.k) : '0'; if (h) { gh.current.style.top = `${h.y * k}px`; if (G && G.cadre) { gh.current.style.left = `${G.cadre.x * k}px`; gh.current.style.width = `${G.cadre.w * k}px`; } } }
+    if (gp.current) { const q = g && g.place; gp.current.style.opacity = q ? String(q.k) : '0'; if (q) Object.assign(gp.current.style, { left: `${(q.x - 1.5) * k}px`, top: `${(q.y - 1.5) * k}px`, width: `${(q.w + 3) * k}px`, height: `${(q.h + 3) * k}px` }); }
+  };
+  const image = () => {
+    const G = geste.current; if (!G) return;
+    G.raf = 0;
+    const k = pptRef.current, pts = [...pointeurs.current.values()];
+    let vis, garde = null, mini = false;
+    if (G.type === 'pince' && pts.length >= 2) {
+      const f = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) / G.d0;
+      const r = redimensionner(G.avant, f, G.wMin, G.cadre, 0.5, 0.5); mini = r.auMini;
+      garde = borner(r, G.cadre); vis = borneElastique(r, G.cadre);
+    } else if (G.type === 'taille' && pts.length) {
+      const dx = (pts[0].x - G.x0) / k, f = (G.avant.w + (G.gauche ? -dx : dx)) / G.avant.w;
+      const r = redimensionner(G.avant, f, G.wMin, G.cadre, G.gauche ? 1 : 0, G.dessus ? 1 : 0); mini = r.auMini;
+      garde = borner(r, G.cadre); vis = borneElastique(r, G.cadre);
+    } else if (pts.length) {
+      const brut = { ...G.avant, x: G.avant.x + (pts[0].x - G.x0) / k, y: G.avant.y + (pts[0].y - G.y0) / k };
+      const mag = aimanterDoux(brut, G.cibles, 8 / k, 14 / k);
+      G.brut = brut; garde = borner(mag, G.cadre); vis = borneElastique(mag, G.cadre); vis.guides = mag.guides;
+    } else return;
+    G.vis = vis; G.garde = garde;
+    peindre(vis, G.com, vis.guides || null);
+    const z = G.quoi === 'n' ? surInterdit(garde, 'n') : null;
+    if (elN.current) elN.current.classList.toggle('is-refus', !!z);
+    if (scene.current) scene.current.querySelectorAll('[data-tampon-interdit]').forEach((e) => e.classList.toggle('is-vise', !!z && e.getAttribute('data-tampon-interdit') === (z.quoi || 'code') && Math.abs(parseFloat(e.style.left) - Math.max(0, z.x) * k) < 1));
+    dire(z ? (z.quoi || 'code') : mini ? 'mini' : null);
+  };
+  const demanderImage = () => { const G = geste.current; if (G && !G.raf) G.raf = requestAnimationFrame(image); };
+
+  // ── Prendre : la copie exacte du N° (pixels du rendu), le trou blanc à sa place, soulevée ─────────────────
+  const lever = (quoi, b) => {
+    const c = cv.current, el = elN.current, L = leve.current, T = trou.current, k = pptRef.current;
+    if (quoi !== 'n' || !c || !el || !L || !b) return;
+    if (anim.current) { cancelAnimationFrame(anim.current.raf); anim.current = null; el.style.transform = ''; }
+    attenteRedessin.current = null;
+    try {
+      const cssW = parseFloat(c.style.width) || largeur, r = c.width / cssW;
+      const sx = b.x * k * r, sy = b.y * k * r, sw = Math.max(1, b.w * k * r), sh = Math.max(1, b.h * k * r);
+      const cp = document.createElement('canvas'); cp.width = Math.round(sw); cp.height = Math.round(sh);
+      cp.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, cp.width, cp.height);
+      cp.setAttribute('aria-hidden', 'true');
+      L.textContent = ''; L.appendChild(cp);
+    } catch (_) { L.textContent = ''; }
+    if (T) Object.assign(T.style, { display: 'block', left: `${b.x * k}px`, top: `${b.y * k}px`, width: `${b.w * k}px`, height: `${b.h * k}px` });
+    el.classList.add('is-leve');
+    // L'image d'après : la transition du soulèvement part de l'état posé.
+    requestAnimationFrame(() => { if (leve.current && geste.current) leve.current.classList.add('is-pris'); });
+  };
+
+  // ── Le ressort : de la boîte vue à la boîte posée (ou d'avant, si refusé) ────────────────────────────────
+  const lancerRessort = (de, vers, { reponse = 0.32, rebond = 0.15, fin = null } = {}) => {
+    const el = elN.current; if (!el) { if (fin) fin(); return; }
+    if (anim.current) cancelAnimationFrame(anim.current.raf);
+    if (reduit()) { el.style.transform = ''; anim.current = null; if (fin) fin(); return; }
+    const t0 = performance.now();
+    const pas = (now) => {
+      const t = now - t0, kk = ressort(t, reponse, rebond), k = pptRef.current;
+      const cx = lerp(de.x, vers.x, kk), cy = lerp(de.y, vers.y, kk), cw = lerp(de.w, vers.w, kk);
+      el.style.transform = `translate(${(cx - vers.x) * k}px, ${(cy - vers.y) * k}px) scale(${cw / vers.w})`;
+      if (t < reponse * 2200) anim.current = { raf: requestAnimationFrame(pas) };
+      else { el.style.transform = ''; anim.current = null; if (fin) fin(); }
+    };
+    anim.current = { raf: requestAnimationFrame(pas) };
+  };
+  // Après un « posé » : la boîte rangée change (left/top) dans le MÊME rendu que le transform qui la garde à l'endroit vu.
+  const aPoser = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const a = aPoser.current; if (!a) return;
+    aPoser.current = null;
+    const el = elN.current, k = pptRef.current;
+    if (el) el.style.transform = `translate(${(a.de.x - a.vers.x) * k}px, ${(a.de.y - a.vers.y) * k}px) scale(${a.de.w / a.vers.w})`;
+    lancerRessort(a.de, a.vers);
+  }, [boites]);   // eslint-disable-line react-hooks/exhaustive-deps
+
   const bas = (e) => {
     if (!p || !dessins || occupe) return;
     pointeurs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointeurs.current.size >= 2 && geste.current) {
-      const [u, v] = [...pointeurs.current.values()], b = ref.current.boites[geste.current.quoi];
-      geste.current = { ...geste.current, type: 'pince', d0: Math.hypot(u.x - v.x, u.y - v.y) || 1, w0: b.w, h0: b.h, cx: b.x + b.w / 2, cy: b.y + b.h / 2 };
+      // La pince part de la boîte MONTRÉE (déjà glissée) : elle devient la base du calcul ; `com` (la boîte rangée) ne change pas.
+      const [u, v] = [...pointeurs.current.values()], G = geste.current;
+      geste.current = { ...G, type: 'pince', d0: Math.hypot(u.x - v.x, u.y - v.y) || 1, avant: { ...(G.garde || G.avant) } };
       return;
     }
     const el = e.target && e.target.closest ? e.target.closest('[data-tampon-el]') : null;
@@ -75,61 +167,70 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
     if (!quoi || quoi === 'm' || !ref.current.boites[quoi]) { pointeurs.current.delete(e.pointerId); return; }
     e.preventDefault(); e.stopPropagation();
     try { scene.current.setPointerCapture(e.pointerId); } catch (_) {}
-    const b = ref.current.boites[quoi], pt = enPoints(e);
+    const b = ref.current.boites[quoi];
     const poig = e.target.closest ? e.target.closest('[data-tampon-poignee]') : null, taille = !!poig;
     // (5 déc.) La poignée passée à gauche / en haut : le tampon grandit vers elle (le coin opposé reste en place).
     const gauche = !!(poig && poig.classList.contains('vrm-tampon-poignee-g')), dessus = !!(poig && poig.classList.contains('vrm-tampon-poignee-h'));
-    geste.current = { quoi, type: taille ? 'taille' : 'glisse', dx: pt.x - b.x, dy: pt.y - b.y, x0: pt.x, w0: b.w, h0: b.h, avant: { ...b }, gauche, dessus };
+    const origine = p.place || b, cadre = cadrePermis(p, origine);
+    geste.current = { quoi, type: taille ? 'taille' : 'glisse', x0: e.clientX, y0: e.clientY, avant: { ...b }, com: { ...b }, gauche, dessus, cadre,
+      cibles: ciblesAimant(p, cadre, origine), wMin: largeurMini(b, p.format === 'thermique'), raf: 0, vis: null, garde: null };
+    lever(quoi, b);
     setActif(quoi);
   };
   const bouge = (e) => {
     if (!pointeurs.current.has(e.pointerId)) return;
     pointeurs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const G = geste.current; if (!G) return;
+    if (!geste.current) return;
     e.preventDefault();
-    const b = ref.current.boites[G.quoi]; if (!b) return;
-    let n = b;
-    if (G.type === 'pince' && pointeurs.current.size >= 2) {
-      const [u, v] = [...pointeurs.current.values()], f = Math.max(0.4, Math.min(3, Math.hypot(u.x - v.x, u.y - v.y) / G.d0));
-      n = borner({ ...b, w: G.w0 * f, h: G.h0 * f, x: G.cx - G.w0 * f / 2, y: G.cy - G.h0 * f / 2 });
-    } else if (G.type === 'taille') {
-      const pt = enPoints(e), f = Math.max(0.4, Math.min(3, (G.w0 + (G.gauche ? G.x0 - pt.x : pt.x - G.x0)) / G.w0));
-      n = borner({ ...b, w: G.w0 * f, h: G.h0 * f, x: G.gauche ? G.avant.x + G.w0 - G.w0 * f : b.x, y: G.dessus ? G.avant.y + G.h0 - G.h0 * f : b.y });
-    } else {
-      const pt = enPoints(e);
-      const brut = borner({ ...b, x: pt.x - G.dx, y: pt.y - G.dy });
-      // (17 nov.) Lâché SUR un code : refusé — l'aimant ne le tire pas hors du QR à la place du doigt (`lacher`).
-      G.brut = brut;
-      n = borner(aimanter(brut, axes(), 8 / ppt));
-    }
-    setBoites((x) => ({ ...x, [G.quoi]: n }));
+    demanderImage();
   };
-  const lacher = (quoi, b, avant, facteur, brut = null) => {
+  const lacher = (quoi, b, avant, facteur, brut = null, vu = null) => {
     // Le centre lâché SUR une zone interdite : refusé, même si l'aimant l'en a tiré (un bord qui déborde, lui, s'aimante).
     const cx = brut ? brut.x + brut.w / 2 : 0, cy = brut ? brut.y + brut.h / 2 : 0;
     const z = surInterdit(b, quoi) || (brut ? zonesDe(quoi).find((q) => cx > q.x && cx < q.x + q.w && cy > q.y && cy < q.y + q.h) : null);
-    if (z) { setBoites((x) => ({ ...x, [quoi]: avant })); if (onRefus) onRefus(z.quoi || 'code'); return; }
-    if (onPoser) onPoser(quoi, b, facteur);
+    if (z) {
+      setBoites((x) => ({ ...x, [quoi]: avant }));
+      if (vu) lancerRessort(vu, avant, { reponse: 0.38, rebond: 0, fin: enleverLeve }); else enleverLeve();
+      if (onRefus) onRefus(z.quoi || 'code');
+      return;
+    }
+    const sans = ({ guides, auMini, ...x }) => x;   // eslint-disable-line no-unused-vars
+    const pose0 = sans(b);
+    if (vu) aPoser.current = { de: vu, vers: pose0 };
+    attenteRedessin.current = { pose: ref.current.pose };
+    setBoites((x) => ({ ...x, [quoi]: pose0 }));
+    if (onPoser) onPoser(quoi, pose0, facteur, { avant, libreAvant: !!(ref.current.libres || {})[quoi] });
   };
   const haut = (e) => {
     pointeurs.current.delete(e.pointerId);
-    const G = geste.current; if (!G || pointeurs.current.size) return;
-    geste.current = null; setActif(null);
-    const b = ref.current.boites[G.quoi]; if (!b || !p) return;
-    if (Math.abs(b.x - G.avant.x) < 0.5 && Math.abs(b.y - G.avant.y) < 0.5 && Math.abs(b.w - G.avant.w) < 0.5) return;
-    lacher(G.quoi, b, G.avant, G.type !== 'glisse' ? b.w / G.avant.w : 1, G.brut);
+    const G = geste.current;
+    // Un doigt de la pince se lève : l'autre continue de glisser la boîte telle qu'elle est montrée, sans saut.
+    if (G && pointeurs.current.size === 1 && G.type === 'pince') { const [q] = [...pointeurs.current.values()]; geste.current = { ...G, type: 'glisse', avant: { ...(G.garde || G.avant) }, x0: q.x, y0: q.y }; return; }
+    if (!G || pointeurs.current.size) return;
+    if (G.raf) { cancelAnimationFrame(G.raf); G.raf = 0; }
+    if (G.vis == null) image();   // un lâcher sans image peinte : la dernière position compte
+    geste.current = null; setActif(null); dire(null);
+    if (leve.current) leve.current.classList.remove('is-pris');
+    [gv, gh, gp].forEach((r) => { if (r.current) r.current.style.opacity = '0'; });
+    if (scene.current) scene.current.querySelectorAll('.is-vise').forEach((x) => x.classList.remove('is-vise'));
+    const b = G.garde || G.com, c0 = G.com;
+    if (!p || (Math.abs(b.x - c0.x) < 0.5 && Math.abs(b.y - c0.y) < 0.5 && Math.abs(b.w - c0.w) < 0.5)) {
+      if (G.vis) lancerRessort(G.vis, c0, { reponse: 0.3, rebond: 0.15, fin: enleverLeve }); else enleverLeve();
+      return;
+    }
+    lacher(G.quoi, b, c0, b.w / c0.w, G.type === 'glisse' ? G.brut : null, G.vis);
   };
   const clavier = (quoi) => (e) => {
     const b = ref.current.boites[quoi]; if (!b || quoi === 'm') return;
     const pas = e.shiftKey ? 10 : 2, d = { ArrowLeft: [-pas, 0], ArrowRight: [pas, 0], ArrowUp: [0, -pas], ArrowDown: [0, pas] }[e.key];
     if (!d) return;
     e.preventDefault();
-    const n = borner({ ...b, x: b.x + d[0], y: b.y + d[1] });
+    const n = borner({ ...b, x: b.x + d[0], y: b.y + d[1] }, cadrePermis(p, p && p.place ? p.place : b));
     setBoites((x) => ({ ...x, [quoi]: n })); lacher(quoi, n, b, 1);
   };
+  React.useEffect(() => () => { const G = geste.current; if (G && G.raf) cancelAnimationFrame(G.raf); if (anim.current) cancelAnimationFrame(anim.current.raf); }, []);
   const boite = (quoi) => {
     const b = boites[quoi]; if (!b) return null;
-    const refusee = actif === quoi && !!surInterdit(b, quoi);
     // (5 déc., capture de Julien : le rond vert déborde du cadre) La poignée reste DANS la page montrée : au coin bas-droit du
     // tampon d'ordinaire ; contre le bord droit ou bas de la page, elle passe du côté gauche ou haut (jamais coupée).
     const D = compact ? 32 : 44, Wp = p ? p.W * ppt : 0, Hp = p ? p.H * ppt : 0;
@@ -140,23 +241,28 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
         style={{ left: b.x * ppt, top: b.y * ppt, width: b.w * ppt, height: b.h * ppt }}/>
     );
     return (
-      <div key={quoi} data-tampon-el={quoi} data-x={b.x.toFixed(2)} data-y={b.y.toFixed(2)} data-w={b.w.toFixed(2)} data-h={b.h.toFixed(2)} data-libre={libres[quoi] ? '1' : '0'}
+      <div key={quoi} ref={elN} data-tampon-el={quoi} data-x={b.x.toFixed(2)} data-y={b.y.toFixed(2)} data-w={b.w.toFixed(2)} data-h={b.h.toFixed(2)} data-libre={libres[quoi] ? '1' : '0'}
         tabIndex={0} role="slider" aria-label={libelles[quoi] || quoi} aria-valuetext={`${Math.round(b.x)}, ${Math.round(b.y)}`} onKeyDown={clavier(quoi)}
-        className={'vrm-tampons-el' + (quoi === 'm' ? ' vrm-tampons-el-m' : '') + (refusee ? ' vrm-tampons-el-refus' : '') + (compact ? ' vrm-tampons-el-compact' : '')}
+        className={'vrm-tampons-el vrm-bx-numero' + (compact ? ' vrm-tampons-el-compact' : '')}
         style={{ left: b.x * ppt, top: b.y * ppt, width: b.w * ppt, height: b.h * ppt }}>
+        <span ref={leve} className="vrm-bx-leve" data-tampon-leve="" aria-hidden="true"/>
         <span className={'vrm-tampon-poignee' + (pg.g ? ' vrm-tampon-poignee-g' : '') + (pg.h ? ' vrm-tampon-poignee-h' : '')} data-tampon-poignee="1" data-poignee-cote={(pg.h ? 'haut' : 'bas') + '-' + (pg.g ? 'gauche' : 'droite')} aria-hidden="true"><i/></span>
       </div>
     );
   };
   return (
     <div ref={scene} className="vrm-tampon-scene vrm-tampons-scene" data-tampons-scene="" data-pret={pret ? '1' : '0'} data-ppt={ppt.toFixed(4)} data-cle={p ? p.cle : ''}
-      data-page={p ? (page != null ? page : p.page) : ''} style={{ width: largeur }}
+      data-page={p ? (page != null ? page : p.page) : ''} data-geste={actif || undefined} style={{ width: largeur }}
       onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
       <canvas ref={cv} className="vrm-tampon-page" aria-hidden="true" data-stream-image="bordereau"/>
       {p && dessins > 0 && zonesDe(actif || 'n').map((z) => (
         <i key={`${z.quoi || 'code'}:${Math.round(z.x)}:${Math.round(z.y)}:${Math.round(z.w)}:${Math.round(z.h)}`} data-tampon-interdit={z.quoi || 'code'} className={'vrm-tampons-interdit' + (actif ? ' vrm-tampons-interdit-vu' : '')}
           style={{ left: Math.max(0, z.x) * ppt, top: Math.max(0, z.y) * ppt, width: Math.max(0, Math.min(p.W, z.x + z.w) - Math.max(0, z.x)) * ppt, height: Math.max(0, Math.min(p.H, z.y + z.h) - Math.max(0, z.y)) * ppt }}/>
       ))}
+      <i ref={gv} className="vrm-bx-guide vrm-bx-guide-v" data-tampon-guide="v" aria-hidden="true"/>
+      <i ref={gh} className="vrm-bx-guide vrm-bx-guide-h" data-tampon-guide="h" aria-hidden="true"/>
+      <i ref={gp} className="vrm-bx-guide-place" data-tampon-guide="place" aria-hidden="true"/>
+      <i ref={trou} className="vrm-bx-trou" data-tampon-trou="" aria-hidden="true"/>
       {p && dessins > 0 && boite('n')}
       {p && dessins > 0 && boite('m')}
     </div>

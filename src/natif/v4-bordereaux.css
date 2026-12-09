@@ -1,0 +1,163 @@
+/* ── src/natif/v4-bordereaux.css — LES BORDEREAUX v4 (9 déc., lot v4-bordereaux) ─────────────────────────────────────────
+   Les deux animations validées par Julien (scratchpad animations/01-bordereau-propose, 02-numero-propose) : chaque durée,
+   courbe et géométrie en est recopiée. La scène fait 510 px de haut DÈS la première image (rien ne bouge au chargement) ;
+   l'étiquette 180 × 270 (10 × 15 à 1,8 px/mm), la feuille A4 346 × 489.
+   Le papier d'un bordereau (--bx-papier) et son encre (--bx-encre) sont ceux de l'étiquette imprimée, en clair comme en sombre
+   (un contenu, pas une couleur d'interface) ; tout le reste prend les jetons v4 (--n-v3-*).
+   Hors couche pour les pièces propres au lot (aucune autre règle ne les vise) ; le bouton plein, lui, dans `vrm-v3` (ses règles
+   v4 y sont `!important`). */
+
+.vrm-bx-scene, .vrm-apx { --bx-papier: #EFEEE9; --bx-encre: #151517; --bx-trait-papier: #B9B8B2; }
+
+/* ═══ 1. LA GÉNÉRATION ═══ */
+.vrm-bx-scene { position: relative; width: 100%; max-width: 390px; height: 510px; margin: 4px auto 0; overflow: visible; }
+.vrm-bx-feuille { position: absolute; left: 50%; top: 0; width: 346px; height: 489px; margin-left: -173px; border-radius: 4px; background: var(--bx-papier);
+  opacity: 0; transform: scale(.985); transition: opacity .42s cubic-bezier(.32,.72,0,1), transform .42s cubic-bezier(.32,.72,0,1); }
+.vrm-bx-feuille[data-on] { opacity: 1; transform: none; }
+.vrm-bx-decoupe { position: absolute; left: 13px; top: 13px; width: 178px; height: 260px; border: 1px dashed var(--bx-trait-papier); border-radius: 2px; }
+.vrm-bx-fantome { position: absolute; left: 50%; top: 56px; width: 180px; height: 270px; margin-left: -90px; box-sizing: border-box; border-radius: 6px;
+  border: 1.5px dashed var(--n-v3-faible); opacity: 0; transition: opacity .2s cubic-bezier(.23,1,.32,1); }
+.vrm-bx-fantome[data-on] { opacity: 1; animation: vrm-bx-souffle 2.8s ease-in-out infinite; }
+@keyframes vrm-bx-souffle { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+.vrm-bx-pile { position: absolute; inset: 0; pointer-events: none; }
+.vrm-bx-etiq { position: absolute; left: 50%; top: 56px; width: 180px; height: 270px; margin-left: -90px; transform-origin: 50% 50%;
+  transform: translateY(calc(var(--prof, 0) * 9px)) scale(calc(1 - var(--prof, 0) * .02));
+  filter: brightness(calc(1 - min(var(--prof, 0), 3) * .16));
+  opacity: clamp(0, calc(3.2 - var(--prof, 0)), 1);
+  transition: transform .42s cubic-bezier(.23,1,.32,1), filter .42s cubic-bezier(.23,1,.32,1), opacity .3s ease; }
+.vrm-bx-etiq::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 5px; box-shadow: 0 18px 40px rgb(0 0 0 / .55), 0 1px 2px rgb(0 0 0 / .4); opacity: 0; transition: opacity .3s ease; }
+.vrm-bx-etiq.is-dessus::after { opacity: 1; }
+.vrm-bx-scene[data-fin="feuille"] .vrm-bx-etiq { transition: transform .42s cubic-bezier(.32,.72,0,1), opacity .26s ease, filter .42s ease; }
+.vrm-bx-scene[data-fin="feuille"] .vrm-bx-etiq::after { opacity: 0; }
+.vrm-bx-etiq-corps { position: absolute; inset: 0; border-radius: 5px; overflow: hidden; animation: vrm-bx-arrive .3s cubic-bezier(.23,1,.32,1) both; }
+@keyframes vrm-bx-arrive { 0% { opacity: 0; transform: translateY(-18px) scale(1.035); } 30% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+/* le N° posé : l'étiquette encaisse le contact (200 ms après le début du geste), puis le ressort doux la repose */
+.vrm-bx-etiq[data-etat="pose"] .vrm-bx-etiq-corps { animation: vrm-bx-impact .52s linear both; }
+@keyframes vrm-bx-impact {
+  0%, 38% { transform: none; animation-timing-function: ease-out; }
+  44% { transform: translateY(1.6px) scale(1.03, .95); animation-timing-function: ease-in-out; }
+  62% { transform: translateY(-.3px) scale(.995, 1.006); animation-timing-function: ease-in-out; }
+  80% { transform: scale(1.002, .998); }
+  100% { transform: none; } }
+.vrm-bx-papier { position: absolute; inset: 0; display: block; }
+.vrm-bx-papier svg { display: block; width: 100%; height: 100%; }
+.vrm-bx-etiq.is-dessus .vrm-bx-papier { animation: vrm-bx-respire 2.8s ease-in-out .7s infinite; }
+@keyframes vrm-bx-respire { 0%, 100% { transform: none; } 50% { transform: scale(1.004); } }
+/* la plaque gravée du N° : boîte de la maquette (9 ; 107 ; 31 × 19 mm × 1,8) */
+.vrm-bx-tampon, .vrm-bx-trace { position: absolute; left: 16.2px; top: 192.6px; min-width: 55.8px; height: 34.2px; box-sizing: border-box; }
+.vrm-bx-tampon { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 0 4px; border: 2.4px solid var(--bx-encre); border-radius: 7px;
+  color: var(--bx-encre); font-family: var(--n-police); font-weight: 800; letter-spacing: -.02em; white-space: nowrap; transform-origin: 50% 60%; opacity: .94;
+  animation: vrm-bx-tampon .52s both; }
+.vrm-bx-tampon small { align-self: flex-start; margin-top: 5px; font-size: 9px; line-height: 1; font-weight: 700; }
+.vrm-bx-tampon b { font-size: 29px; line-height: 1; font-weight: 800; }
+@keyframes vrm-bx-tampon {
+  0% { opacity: 0; transform: translate(-10px, -58px) scale(1.16); filter: drop-shadow(6px 16px 14px rgb(0 0 0 / .35)); animation-timing-function: cubic-bezier(.5,0,.75,.9); }
+  13% { opacity: .94; }
+  38% { transform: none; filter: blur(.5px); animation-timing-function: ease-out; }
+  44% { transform: scale(1.045, .93); animation-timing-function: ease-in-out; }
+  60% { transform: scale(.99, 1.012); animation-timing-function: ease-in-out; }
+  76% { transform: scale(1.004, .997); }
+  100% { opacity: .94; transform: none; filter: none; } }
+.vrm-bx-trace { border-radius: 9px; box-shadow: 0 0 0 1.5px rgb(21 21 23 / .25); opacity: 0; animation: vrm-bx-trace .52s both; }
+@keyframes vrm-bx-trace { 0%, 38% { opacity: 0; transform: none; } 39% { opacity: .9; transform: none; animation-timing-function: cubic-bezier(.23,1,.32,1); } 100% { opacity: 0; transform: scale(1.1); } }
+/* un raté : sur l'étiquette concernée, ≤ 5 mots */
+.vrm-bx-etiq[data-etat="ko"] .vrm-bx-papier { opacity: .3; filter: grayscale(1); }
+.vrm-bx-ko { position: absolute; left: 12px; right: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 12px 10px; border-radius: 14px; background: var(--n-v3-surface); color: var(--n-v3-encre); font: 600 15px/20px var(--n-police); text-align: center; }
+.vrm-bx-ko b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.vrm-bx-ko span { color: var(--n-v3-gris); font-weight: 500; }
+/* « n sur N » : place fixe, le chiffre qui roule ; puis la coche */
+.vrm-bx-compteur { position: absolute; left: 0; right: 0; top: 368px; height: 40px; display: flex; justify-content: center; align-items: center; transition: opacity .21s ease; }
+.vrm-bx-cpt { display: flex; align-items: baseline; gap: .25em; font: 700 28px/1.2 var(--n-police); letter-spacing: -.02em; color: var(--n-v3-encre); font-variant-numeric: tabular-nums;
+  white-space: nowrap; transition: opacity .2s cubic-bezier(.23,1,.32,1), transform .2s cubic-bezier(.23,1,.32,1); }
+.vrm-bx-sur { color: var(--n-v3-gris); font-weight: 600; }
+.vrm-bx-chiffre { position: relative; display: inline-block; height: 1.2em; overflow: hidden; text-align: center; }
+.vrm-bx-chiffre > span { display: block; }
+.vrm-bx-c-vieux { position: absolute; left: 0; right: 0; top: 0; animation: vrm-bx-sort .26s cubic-bezier(.23,1,.32,1) both; }
+.vrm-bx-c-neuf { animation: vrm-bx-entre .26s cubic-bezier(.23,1,.32,1) both; }
+@keyframes vrm-bx-sort { to { opacity: 0; transform: translateY(-100%); } }
+@keyframes vrm-bx-entre { from { opacity: 0; transform: translateY(100%); } }
+.vrm-bx-coche { position: absolute; left: 50%; top: 0; width: 40px; height: 40px; margin-left: -20px; opacity: 0; transform: scale(.92); transition: opacity .2s cubic-bezier(.23,1,.32,1), transform .2s cubic-bezier(.23,1,.32,1); }
+.vrm-bx-coche circle, .vrm-bx-coche path { fill: none; stroke: var(--n-v3-encre); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.vrm-bx-coche circle { transition: stroke-dashoffset .3s cubic-bezier(.23,1,.32,1); }
+.vrm-bx-coche path { transition: stroke-dashoffset .22s cubic-bezier(.23,1,.32,1) .14s; }
+.vrm-bx-compteur[data-coche] .vrm-bx-cpt { opacity: 0; transform: translateY(-6px); }
+.vrm-bx-compteur[data-coche] .vrm-bx-coche { opacity: 1; transform: none; }
+.vrm-bx-compteur[data-coche] .vrm-bx-coche circle, .vrm-bx-compteur[data-coche] .vrm-bx-coche path { stroke-dashoffset: 0; }
+.vrm-bx-segs { position: absolute; left: 0; right: 0; top: 420px; height: 3px; display: flex; justify-content: center; gap: 5px; transition: opacity .21s ease; }
+.vrm-bx-segs i { display: block; flex: none; width: 22px; height: 3px; border-radius: 2px; background: var(--n-v3-trait); transition: background-color .2s ease, box-shadow .2s ease; }
+.vrm-bx-segs i[data-etat="lu"] { background: var(--n-v3-faible); }
+.vrm-bx-segs i[data-etat="pose"] { background: var(--n-v3-encre); }
+.vrm-bx-segs i[data-etat="ko"] { background: transparent; box-shadow: inset 0 0 0 1px var(--n-v3-gris); }
+.vrm-bx-legende { position: absolute; left: 0; right: 0; top: 440px; height: 22px; margin: 0; text-align: center; font: 400 15px/22px var(--n-police); color: var(--n-v3-gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .21s ease, color .26s ease; }
+.vrm-bx-scene[data-fin] .vrm-bx-legende { color: var(--n-v3-encre); }
+.vrm-bx-scene[data-fin="feuille"] .vrm-bx-compteur, .vrm-bx-scene[data-fin="feuille"] .vrm-bx-segs, .vrm-bx-scene[data-fin="feuille"] .vrm-bx-legende { opacity: 0; }
+
+/* ═══ 2. L'APERÇU : en-tête (croix à gauche, pastille du papier à droite), la fente sous la feuille, « Annuler » ═══ */
+.vrm-apx .vrm-fs-tete { flex-direction: row-reverse; justify-content: flex-end; min-height: 44px; }
+.vrm-apx .vrm-fs-tete-texte:empty { display: none; }
+.vrm-bx-haut { display: flex; justify-content: flex-end; height: 44px; margin: -50px 0 6px auto; width: max-content; position: relative; z-index: 2; }
+.vrm-bx-fente { position: relative; height: 34px; margin: 2px 0 0; }
+.vrm-bx-fente > div { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; transition: opacity .15s ease; }
+.vrm-bx-leg b { flex: none; font: 700 15px/20px var(--n-police); color: var(--n-v3-encre); font-variant-numeric: tabular-nums; }
+.vrm-bx-leg span { flex: 1; min-width: 0; font: 400 15px/20px var(--n-police); color: var(--n-v3-gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-bx-leg em { flex: none; font: 400 13px/18px var(--n-police); font-style: normal; color: var(--n-v3-gris); font-variant-numeric: tabular-nums; }
+.vrm-bx-indice { justify-content: center !important; font: 400 15px/20px var(--n-police); color: var(--n-v3-encre); opacity: 0; }
+.vrm-bx-indice i { display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--n-v3-gris); vertical-align: 2px; }
+.vrm-bx-fente[data-indice] .vrm-bx-leg { opacity: 0; }
+.vrm-bx-fente[data-indice] .vrm-bx-indice { opacity: 1; }
+.vrm-apx-pied { position: sticky; }
+.vrm-bx-toast { position: absolute; left: 50%; bottom: calc(100% + 10px); z-index: 3; height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 2px 0 16px; border-radius: 22px;
+  background: var(--n-v3-surface-2); color: var(--n-v3-encre); font: 400 15px/20px var(--n-police); white-space: nowrap;
+  opacity: 0; transform: translateX(-50%) translateY(10px); pointer-events: none; transition: opacity .22s cubic-bezier(.23,1,.32,1), transform .22s cubic-bezier(.23,1,.32,1); }
+.vrm-bx-toast[data-on] { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+.vrm-bx-toast button { appearance: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: 600 15px/20px var(--n-police); cursor: pointer; display: grid; place-items: center; }
+.vrm-bx-toast button span { display: block; height: 32px; padding: 0 12px; border-radius: 16px; line-height: 32px; background: var(--n-v3-trait); }
+.vrm-bx-toast button:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: -4px; border-radius: 22px; }
+/* un bordereau qui manque : une ligne « N°27 · PDF pas reçu » et « Réessayer » (maquette, cas d'échec) */
+.vrm-bx-manque { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; padding: 0 10px 0 18px; border-radius: 22px; background: var(--n-v3-surface); }
+.vrm-bx-manque p { margin: 0; min-width: 0; font: 400 15px/20px var(--n-police); color: var(--n-v3-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-bx-manque p span { color: var(--n-v3-gris); }
+.vrm-bx-manque button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--n-v3-surface-2); color: var(--n-v3-encre); font: 600 15px/20px var(--n-police); cursor: pointer; }
+.vrm-bx-manque button:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; }
+
+.vrm-apx-manque-v4 { display: flex; flex-direction: column; gap: 8px; }
+.vrm-apx .vrm-apx-scene { background: transparent; border-radius: 0; }
+.vrm-apx .vrm-apx-diapo.vrm-tampons-apercu-item { padding: 0; }
+.vrm-apx .vrm-apx-fenetre { border-radius: 4px; box-shadow: none; }
+.vrm-apx .vrm-apx-corps { gap: 10px; }
+.vrm-bx-leg .vrm-apx-fleches { display: flex; gap: 4px; flex: none; margin-right: 4px; }
+.vrm-bx-reglages { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-height: 44px; }
+.vrm-bx-reglages .vrm-apx-tous { display: flex; align-items: center; gap: 8px; min-height: 44px; font: 400 14px/20px var(--n-police); color: var(--n-v3-gris); }
+.vrm-bx-reglages .vrm-apx-origine { min-height: 44px; font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; text-decoration: underline; text-underline-offset: 3px; }
+.vrm-apx .vrm-apx-pied.vrm-tampons-apercu-pied { display: block; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); }
+.vrm-apx .vrm-apx-pied > :last-child { width: 100%; min-width: 0; }
+.vrm-apx .vrm-apx-papier-pastille { background: var(--n-v3-surface); box-shadow: none; color: var(--n-v3-encre); }
+.vrm-apx .vrm-apx-papier:disabled .vrm-apx-papier-pastille { opacity: 1; }
+
+/* ═══ 3. LE N° QU'ON DÉPLACE (SceneTampons) ═══ */
+.vrm-tampons-el.vrm-bx-numero { outline: none; background: transparent; transform-origin: 0 0; will-change: transform; }
+.vrm-tampons-el.vrm-bx-numero:hover { outline: 1px dashed rgb(20 20 22 / .35); outline-offset: 2px; }
+.vrm-tampons-el.vrm-bx-numero:focus-visible { outline: 2px solid var(--bx-encre, #151517); outline-offset: 2px; }
+.vrm-tampons-el.vrm-bx-numero.is-leve { outline: none; }
+.vrm-bx-leve { position: absolute; inset: 0; border-radius: 6px; pointer-events: none; transition: transform .32s cubic-bezier(.23,1,.32,1), box-shadow .32s cubic-bezier(.23,1,.32,1), opacity .12s ease; }
+.vrm-bx-leve canvas { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.vrm-bx-leve.is-pris { transform: scale(1.05); box-shadow: 0 12px 22px rgb(0 0 0 / .22); transition: transform .22s cubic-bezier(.23,1,.32,1), box-shadow .22s cubic-bezier(.23,1,.32,1), opacity .12s ease; }
+.vrm-tampons-el.is-refus .vrm-bx-leve { opacity: .45; outline: 2.4px dashed var(--bx-encre, #151517); outline-offset: -2.4px; }
+.vrm-bx-trou { position: absolute; display: none; background: #FFFFFF; pointer-events: none; }
+.vrm-bx-guide { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; background: rgb(20 20 22 / .5); }
+.vrm-bx-guide-v { width: 1px; height: 100%; }
+.vrm-bx-guide-h { height: 1px; width: 100%; }
+.vrm-bx-guide-place { position: absolute; pointer-events: none; opacity: 0; box-sizing: border-box; border: 1px dashed rgb(20 20 22 / .45); border-radius: 6px; }
+
+@layer vrm-v3 {
+  :root:root body .n-v4-plein.vrm-bx-imprimer { margin: 0 !important; transition: background-color .26s ease, color .26s ease, transform .1s ease !important; }
+  :root:root body .n-v4-plein.vrm-bx-imprimer:disabled { opacity: 1 !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-faible) !important; cursor: default !important; }
+  :root:root body .n-v4-plein.vrm-bx-imprimer:active:not(:disabled) { opacity: 1 !important; transform: scale(.97) !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vrm-bx-scene *, .vrm-bx-scene *::after, .vrm-bx-leve, .vrm-bx-toast, .vrm-bx-fente > div { animation: none !important; transition: none !important; }
+  .vrm-bx-c-vieux, .vrm-bx-trace { display: none !important; }
+  .vrm-bx-leve.is-pris { transform: none; }
+}

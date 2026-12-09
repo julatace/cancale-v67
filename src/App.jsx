@@ -14583,6 +14583,9 @@ const ajouterFichePreparation = async (PL, pdf, bold, reg, { numero = '', titre 
 // comprise) ou une adresse repérée — une place posée à la main qui chevauche est REPOUSSÉE à la place libre la
 // plus proche (`repousse: true`, l'écran le dit). Rend aussi `mentionBoite`, `interdits`, `codes` (l'éditeur
 // de Paramètres les dessine, le banc les juge).
+// (9 déc., lot v4-bordereaux) Le corps (points) de la ligne « N° … » d'un cartouche posé : l'aperçu en tire le plancher de
+// 12 mm de chiffre pendant qu'on agrandit / réduit le N° au doigt (`src/impression/glisserNumero.js`, `largeurMini`).
+const corpsNumero = (c, k = 1) => { const l = c && (c.lignes || []).find((x) => /^N° /.test(String(x.texte || ''))); return l ? +(l.taille * (k || 1)).toFixed(2) : null; };
 const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, choix = null, bloques = [], fiche = null, th = null, tampon = null, retour = false } = {}) => {
   const n = String(numero == null ? '' : numero).trim(), t = String(titre == null ? '' : titre).trim();
   // (17 nov., lot tampon-qr) « Créé par vrm.center » ne s'enlève plus (Julien) : posé à CHAQUE impression, quel que soit
@@ -14615,7 +14618,7 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, c
     if (pl) {
       const w = pl.c.w * pl.k, h = pl.c.h * pl.k, p = repousserHorsInterdits({ x: pl.x, y: pl.y, w, h }, interdits, W0, H0);
       if (p) {
-        const place = { x: p.x, y: p.y, w, h, v: choix.v | 0 };
+        const place = { x: p.x, y: p.y, w, h, v: choix.v | 0, tn: corpsNumero(pl.c, pl.k) };
         ecrireCartouche(PL, page, pl.c, p.x, p.y, pl.k, true);
         const mb = veutMention ? poserMentionVrm(PL, pdf, reg, rendu, { ...mentionO, evite: place }) : null;
         return fin({ mode: 'libre', raison: '', place, repousse: p.repousse }, mb);
@@ -14632,18 +14635,18 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, c
     const bl = [...interdits, ...(mb ? [elargir(mb, 4 * MM_M)] : [])];
     const lis = !!T.lisible && !thermique;
     const place = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, place: T.place, retour, cadre, lisible: lis, versCadre: !!T.versCadre });
-    if (place) { const boite = { x: place.x, y: place.y, w: place.c.w, h: place.c.h, v: place.lisible ? 10 + place.v : place.v }; ecrireCartouche(PL, page, place.c, place.x, place.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: place.zone }, mb); }
+    if (place) { const boite = { x: place.x, y: place.y, w: place.c.w, h: place.c.h, v: place.lisible ? 10 + place.v : place.v, tn: corpsNumero(place.c) }; ecrireCartouche(PL, page, place.c, place.x, place.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: place.zone }, mb); }
     // (1er déc.) Aucun blanc avec ses marges : la MARGE de l'étiquette (1,5 mm de blanc autour du cartouche au lieu de
     // 5 × 3,5 mm), toujours hors de tout texte, code-barres, QR et adresse — et l'aperçu le DIT (`mode: 'marge'`).
     if (cadre && !thermique) {
       const pm = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, retour, cadre, seulementCadre: true, marge: 1.5 * MM_M, lisible: lis });
-      if (pm) { const boite = { x: pm.x, y: pm.y, w: pm.c.w, h: pm.c.h, v: pm.lisible ? 10 + pm.v : pm.v }; ecrireCartouche(PL, page, pm.c, pm.x, pm.y); return fin({ mode: 'marge', raison: 'marge de l’étiquette', place: boite, zone: 'etiquette' }, mb); }
+      if (pm) { const boite = { x: pm.x, y: pm.y, w: pm.c.w, h: pm.c.h, v: pm.lisible ? 10 + pm.v : pm.v, tn: corpsNumero(pm.c) }; ecrireCartouche(PL, page, pm.c, pm.x, pm.y); return fin({ mode: 'marge', raison: 'marge de l’étiquette', place: boite, zone: 'etiquette' }, mb); }
     }
     // (2 déc., lot bordereau-format) Aucun blanc pour un N° de 12 mm (une A4 couverte, un scan) : le cartouche de toujours,
     // plus petit, sur la MÊME feuille, plutôt qu'une page de plus (`petit: true`, l'aperçu le montre tel quel).
     if (lis) {
       const pp = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, place: T.place, retour, cadre, versCadre: !!T.versCadre });
-      if (pp) { const boite = { x: pp.x, y: pp.y, w: pp.c.w, h: pp.c.h, v: pp.v }; ecrireCartouche(PL, page, pp.c, pp.x, pp.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: pp.zone, petit: true }, mb); }
+      if (pp) { const boite = { x: pp.x, y: pp.y, w: pp.c.w, h: pp.c.h, v: pp.v, tn: corpsNumero(pp.c) }; ecrireCartouche(PL, page, pp.c, pp.x, pp.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: pp.zone, petit: true }, mb); }
     }
     raison = (bloques || []).length ? 'aucune place sûre (hors codes et adresses)' : 'aucun espace libre sur la page';
   } catch (e) {

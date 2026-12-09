@@ -7,7 +7,6 @@
 .vrm-tampons-el{position:absolute;box-sizing:border-box;cursor:move;outline:2px solid var(--vrm-accent,#16181D);outline-offset:1px;touch-action:none;background:rgba(22, 24, 29,.06);}
 .vrm-tampons-el-m{outline-style:dashed;}
 .vrm-tampons-el:focus-visible{outline-width:3px;}
-.vrm-tampons-el-refus{outline-color:var(--n-ambre);background:var(--n-ambre-fond);}
 /* (5 déc., capture de Julien : le rond cachait la fin du N° et débordait du cadre) La poignée est HORS du tampon, collée à son
    coin (la cible de 44 px dehors, le rond contre le coin) : elle ne cache aucun texte ; contre le bord de la page, elle passe
    du côté gauche ou haut (SceneTampons `pg`) et reste dans le cadre. */
@@ -20,8 +19,10 @@
 .vrm-tampons-el-compact .vrm-tampon-poignee-g{left:-32px;}
 .vrm-tampons-el-compact .vrm-tampon-poignee-h{top:-32px;}
 /* Les zones interdites : hachurées PENDANT le geste (codes, QR et leur zone de silence, adresse). */
-.vrm-tampons-interdit{position:absolute;pointer-events:none;opacity:0;transition:opacity .12s;background:repeating-linear-gradient(45deg,var(--n-ambre-fond) 0 4px,transparent 4px 9px);outline:1px solid var(--n-ambre-bord);}
-.vrm-tampons-interdit-vu{opacity:1;}
+/* (9 déc., lot v4-bordereaux) Gris doux, seulement pendant le geste ; celle qu'on survole un peu plus (maquette « Déplacer le N° »). */
+.vrm-tampons-interdit{position:absolute;pointer-events:none;opacity:0;transition:opacity .15s ease;border-radius:3px;background:repeating-linear-gradient(45deg,rgb(20 20 22 / .13) 0 1.3px,transparent 1.3px 5px);}
+.vrm-tampons-interdit-vu{opacity:.55;}
+.vrm-tampons-interdit.is-vise{opacity:1;}
 .vrm-tampons-apercu-liste{display:flex;flex-direction:column;gap:18px;margin-top:10px;}
 .vrm-tampons-apercu-item{display:flex;flex-direction:column;align-items:center;gap:6px;}
 .vrm-tampons-apercu-tete{align-self:stretch;font-size:14px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
