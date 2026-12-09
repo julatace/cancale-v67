@@ -158,7 +158,7 @@ export default {
   "atvp.lecture": "Lecture…",
   "atvp.ebayPasDeCat": "eBay n’a proposé aucune catégorie.",
   "atvp.chercher": "Chercher",
-  "atvp.categorieEx": "ex. Baskets homme",
+  "atvp.categorieEx": "ex. Sac à main",
   "atvp.valider": "Valider",
   "atvp.surLeSite": "À choisir sur {site}.",
   "atvp.choisirTitre": "{champ} à choisir",
@@ -183,6 +183,6 @@ export default {
   "atvp.champ.univers": "Univers",
   "atvp.champ.type": "Type",
   "atvp.champ.couleur": "Couleur",
-  "atvp.champ.pointure": "Pointure",
+  "atvp.champ.pointure": "Taille",
   "atvp.champ.autre": "Un détail",
 };

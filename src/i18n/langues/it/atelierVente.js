@@ -158,7 +158,7 @@ export default {
   "atvp.lecture": "Caricamento…",
   "atvp.ebayPasDeCat": "eBay non ha proposto categorie.",
   "atvp.chercher": "Cerca",
-  "atvp.categorieEx": "es. Sneakers uomo",
+  "atvp.categorieEx": "es. Borsa a mano",
   "atvp.valider": "Conferma",
   "atvp.surLeSite": "Da scegliere su {site}.",
   "atvp.choisirTitre": "{champ} da scegliere",
