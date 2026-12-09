@@ -216,7 +216,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           // l'écran tel quel (l'objectif n'y est PAS, `lireJournee`). À l'ordinateur et sur un build d'avant : inchangé.
           if (telJ) {
             await aller(pg, 'tab=journee', '[data-v4-journee], [data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
-            if (await pg.$('[data-v4-journee]') && !(await pg.locator('[data-v2-bloc="chiffres"]:visible').count())) { await pg.waitForTimeout(1200); return; }
+            if (await pg.$('[data-v4-journee]') && !(await pg.$('[data-v2-bloc="chiffres"]'))) { await pg.waitForTimeout(1200); return; }
           }
           await aller(pg, 'tab=journee', '[data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
           await pg.locator('[data-v2-bloc="chiffres"] [role="radiogroup"] [role="radio"]').nth(1).click();
