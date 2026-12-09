@@ -7,7 +7,7 @@ export default {
   "ebayPhotos.ordre.titre": "¿Cambiar el orden en eBay?",
   "ebayPhotos.ordre.desc": "{titre}\nMismas fotos, nuevo orden. La 1.ª es la portada.",
   "ebayPhotos.ordre.fait": "✓ Orden releído en eBay",
-  "ebayPhotos.pasRelu": "eBay no muestra este orden — revisa el anuncio.",
+  "ebayPhotos.pasRelu": "Orden no releído en eBay: revisa el anuncio.",
   "ebaySante.titre": "Salud del anuncio",
   "ebaySante.lus": "{n} datos leídos de {total}",
   "ebaySante.score.aria": "Salud {n} sobre 100",

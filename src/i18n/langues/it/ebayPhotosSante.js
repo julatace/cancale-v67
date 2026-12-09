@@ -7,7 +7,7 @@ export default {
   "ebayPhotos.ordre.titre": "Cambiare l’ordine su eBay?",
   "ebayPhotos.ordre.desc": "{titre}\nStesse foto, nuovo ordine. La 1ª è la copertina.",
   "ebayPhotos.ordre.fait": "✓ Ordine riletto su eBay",
-  "ebayPhotos.pasRelu": "eBay non mostra questo ordine — controlla l’inserzione.",
+  "ebayPhotos.pasRelu": "Ordine non riletto su eBay: controlla l’inserzione.",
   "ebaySante.titre": "Salute dell’inserzione",
   "ebaySante.lus": "{n} dati letti su {total}",
   "ebaySante.score.aria": "Salute {n} su 100",

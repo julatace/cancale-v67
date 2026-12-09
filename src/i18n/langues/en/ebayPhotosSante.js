@@ -7,7 +7,7 @@ export default {
   "ebayPhotos.ordre.titre": "Change the order on eBay?",
   "ebayPhotos.ordre.desc": "{titre}\nSame photos, new order. The 1st is the cover.",
   "ebayPhotos.ordre.fait": "✓ Order re-read on eBay",
-  "ebayPhotos.pasRelu": "eBay doesn’t show this order — check the listing.",
+  "ebayPhotos.pasRelu": "Order not re-read on eBay: check the listing.",
   "ebaySante.titre": "Listing health",
   "ebaySante.lus": "{n} of {total} facts read",
   "ebaySante.score.aria": "Health {n} out of 100",

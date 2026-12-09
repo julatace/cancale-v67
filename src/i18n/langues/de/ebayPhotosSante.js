@@ -7,7 +7,7 @@ export default {
   "ebayPhotos.ordre.titre": "Reihenfolge auf eBay ändern?",
   "ebayPhotos.ordre.desc": "{titre}\nGleiche Fotos, neue Reihenfolge. Das 1. ist das Titelbild.",
   "ebayPhotos.ordre.fait": "✓ Reihenfolge auf eBay erneut gelesen",
-  "ebayPhotos.pasRelu": "eBay zeigt diese Reihenfolge nicht — prüfe das Angebot.",
+  "ebayPhotos.pasRelu": "Reihenfolge auf eBay nicht bestätigt: Angebot prüfen.",
   "ebaySante.titre": "Zustand des Angebots",
   "ebaySante.lus": "{n} von {total} Fakten gelesen",
   "ebaySante.score.aria": "Zustand {n} von 100",

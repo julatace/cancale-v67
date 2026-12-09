@@ -163,7 +163,7 @@ export function creerGestesEbay({ accessToken, tradingCall, lireXml, jetonApplic
     const ids = [...new Set(liste(b.itemIds).map(String))].filter((x) => ID.test(x)).slice(0, 10);
     if (!ids.length) return echec('Aucune annonce à examiner.');
     const a = await jeton(ctx); if (a.ko) return a.ko;
-    const app = jetonApplication && b.sansComparables !== true ? await jetonApplication().catch(() => null) : null;
+    const app = jetonApplication ? await jetonApplication().catch(() => null) : null;
     const out = [];
     for (const id of ids) {
       const ann = await getItem(a.token, id);
