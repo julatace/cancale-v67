@@ -5080,7 +5080,7 @@ const portesCloture = ({ onNav }) => ({
   // (4 déc., audit-site-3) La carte micro-entreprise n'existe que pour un micro-entrepreneur : sans elle, ces deux
   // « Voir » ne faisaient RIEN (robot chaque-bouton, banc cloture-portes). Statut pas choisi ⇒ la question du statut ;
   // un autre statut ⇒ « Impôt » mène à SA carte de statut, « Seuils » à DAC7 (la seule chose qui le concerne).
-  revenus: () => viserCompta(document.querySelector('[data-micro-repli]') ? '[data-micro-repli]' : '[data-argent-vue="declarer"] [data-statut-carte]'),
+  revenus: () => viserCompta(document.querySelector('[data-micro-repli]') ? '[data-micro-repli]' : ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-statut-carte]'),   // (9 déc., v4) la feuille du détail de Déclarer
   seuils: () => { if (document.querySelector('[data-micro-repli]')) viserCompta('[data-micro-repli]'); else ouvrirRepliCompta('compta-dac7'); },
   export: (annee) => { DEMANDE_COMMANDE.export = Date.now(); DEMANDE_COMMANDE.exportPeriode = String(annee); try { window.dispatchEvent(new Event('vrm:export-comptable')); } catch (_) {} },
 });
