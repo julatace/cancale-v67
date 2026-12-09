@@ -198,8 +198,7 @@
 /* (9 déc., maquette v4 30 « Mes comptes ») Le rond du compte : taille FIXE dès la première image (la photo de profil de la pièce
    commune CompteV4 prendra cette place), initiale 700 sur la surface 2 ; la rangée garde sa hauteur, rien ne bouge au chargement. */
 @layer vrm-v3 {
-:root:root body .n-v4-compte-rond { box-sizing: border-box !important; display: grid !important; place-items: center !important; width: 30px !important; height: 30px !important; flex: 0 0 30px !important;
-  border-radius: 9px !important; overflow: hidden !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; font: 700 13px/1 var(--n-police) !important; }
+:root:root body .n-v4-compte-rond { display: grid !important; place-items: center !important; width: 30px !important; height: 30px !important; flex: 0 0 30px !important; }
 :root:root body .n-rangee[data-n-tete="icone"]:has(> .n-rangee-corps .n-v4-compte-rond) .n-rangee-icone { flex: 0 0 30px !important; width: 30px !important; height: 30px !important; }
 :root:root body [data-v4-comptes] .n-rangee-corps { min-height: 62px !important; }
 }
