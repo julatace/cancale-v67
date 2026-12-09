@@ -19408,7 +19408,8 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
   // Paramètres → Notifications (et « Voir les notifications envoyées » y ouvre la liste) ; `?tab=notifications` y mène.
   // La clé reste `favoris-ext` (celle de l'ancienne tuile) : ce n'est PAS l'ancien onglet « Favoris & offres » (`favoris`, rangé dans Messages).
   // (9 déc., maquette v4 — deux ronds au plus en haut) Au téléphone, le « + » (Nouveau) et Messages quittent la barre du haut des
-  // onglets validés : ils sont en tête de Gestion du Menu (le « ⋯ » de la barre l'ouvre). Les mêmes gestes.
+  // onglets validés : le « + » est en tête de Gestion du Menu (le « ⋯ » de la barre l'ouvre) ; Messages reste la bulle d'Aujourd'hui
+  // (maquettes 01 et 23 : le Menu du téléphone ne le porte pas, rien en double avec la barre du haut).
   const nouveauV4 = { cle: 'nouveau-v4', libelle: tr('v4.nouveau'), icone: <Icon name="plus" size={taille}/>, onChoisir: basculerNouveau, attrs: { 'data-n-plus-entree': 'nouveau', 'data-nv-ouvrir-menu': '' } };
   const favoris = { cle: 'favoris-ext', libelle: tr('menu.favorisCourt'), icone: <Icon name="heart" size={taille}/>, onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'favoris' }), attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris', 'data-n-favoris': '' } };
   // ⚠️⚠️ (9 déc., maquette v4 23 VALIDÉE par Julien) LE MENU DU TÉLÉPHONE : « Outils » (Photos · Stock · Favoris · E-mails ·
@@ -19428,7 +19429,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
     ].filter((g) => g.tuiles.length);
   }
   return [...tete,
-    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [ordi ? null : nouveauV4, ordi ? null : preparer, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, tuile('messages'), favoris, tuile('emails')].filter(Boolean) },
+    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [ordi ? null : nouveauV4, ordi ? null : preparer, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, ordi ? tuile('messages') : null, favoris, tuile('emails')].filter(Boolean) },
     { titre: tr('menu.groupe.extension'), cle: 'extension', pied: ordi ? '' : tr('menu.extensionPied'), tuiles: [
       { cle: 'automatisations-ext', libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }] },
     { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
@@ -36040,7 +36041,7 @@ function AppCoeur() {
                         {gesteA('chercher', 'search', tr('v4.chercher'), () => { try { window.dispatchEvent(new Event('vrm:av4-chercher')); } catch (_) {} }, { 'data-av4-chercher': '' })}
                         {gesteA('trier', 'filter', tr('av.trierPar'), () => { try { window.dispatchEvent(new Event('vrm:av4-trier')); } catch (_) {} }, { 'data-av4-trier': '' })}
                         {gesteA('liste', 'grid', tr('v3.ach.liste'), () => { try { const x = window.__vrmAv4; if (x && x.liste) x.liste(); } catch (_) {} }, { 'data-av-vue-choix': 'liste' })}
-                        {gesteA('menu', 'more', tr('v4.menu'), () => { try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }, { 'data-av4-menu': '' })}
+                        {gesteA('menu', 'more', tr('v4.menu'), () => { try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }, { 'data-av4-menu': '', 'data-v4-vers-menu': '' })}
                       </Natif.Groupe> : null}
                       {site==='vinted' && nCptA > 1 && !(vitrineAchatsCoque && !ordi) ? <div data-ach-compte=""><SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte}/></div> : null}
                       <div className="v2-aide" data-ach-aide=""><PhraseEcran cle={t}/></div>
