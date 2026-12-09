@@ -177,7 +177,7 @@ export const VALEUR_V4 = { extension: 'automatisations-ext', apparence: 'apparen
 export const PAGES_V4 = {
   compte: [
     { items: ['@mon-profil'] },
-    { items: ['abonnement', '@connexion-securite', 'equipe', 'parrainage-v4'] },
+    { items: ['abonnement', '@connexion-securite', 'equipe', 'lien-aide', 'parrainage-v4'] },
     { items: ['deconnexion'] },
     { items: ['fermer'] },
   ],
