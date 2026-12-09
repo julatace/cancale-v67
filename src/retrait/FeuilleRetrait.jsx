@@ -63,6 +63,13 @@ export function relireRetraits() {
     .finally(() => { _enVol = null; });
   return _enVol;
 }
+// SES « C'est fait » de cette session : `save` écrit plus tard (regroupé) ; la marque se voit tout de suite.
+let _marquesIci = {}, _marquesDe = '';
+const marquesLues = () => {
+  const u = (AUTH && AUTH.user && AUTH.user.id) || '';
+  if (u !== _marquesDe) { _marquesIci = {}; _marquesDe = u; }   // un autre compte VRM : rien de l'ancien
+  return { ...(load('vrm_retraits_main', {}) || {}), ..._marquesIci };
+};
 function useLecturesRetrait() {
   React.useSyncExternalStore((f) => { _abonnes.add(f); return () => _abonnes.delete(f); }, () => _rev, () => _rev);
   return _lu;
@@ -75,12 +82,20 @@ export function useGuide() {
   React.useEffect(() => onCloudReady(() => setN((n) => n + 1)), []);
   React.useEffect(() => { if (lu.registre === undefined) relireRetraits(); }, [lu.registre]);
   const liste = load(RETIRER_CLE, null);
-  const marques = load('vrm_retraits_main', {}) || {};
+  const marques = marquesLues();
   const ebayAuto = load('vrm_ebay_retrait_auto', true) !== false;
   const guide = guideRetraits({ liste, registre: lu.registre || {}, masquees: lu.masquees || {}, ebay: lu.ebay || {}, marques, reglage: load(RETIRER_REGLAGE_CLE, null) || {}, ebayAuto });
   return { guide, lu: lu.registre != null && lu.masquees != null && lu.ebay != null };
 }
 
+// La raison de la porte (code de `peutAgir`), posée sur la ligne pour la relire ; '' = rien à juger ici.
+function raisonPorte(l) {
+  if (!l || l.site === 'ebay' || l.site === 'vestiaire') return '';
+  const p = porteDe(l.site, 'retirer');
+  if (!p) return 'geste';
+  const v = agirMaintenant(l.site, l.compte, p.geste, p.par);
+  return v.ok ? 'ok' : String(v.raison || '');
+}
 // ── « RETIRER POUR MOI » : la porte de CHAQUE annonce ───────────────────────────────────────────────────────────────────
 export function peutRetirer(l) {
   if (!l || l.pasSur || l.etat !== 'aFaire') return false;
@@ -151,7 +166,7 @@ function Ligne({ l, v, envoi, ouvert, onOuvrir, onFait, anime }) {
   const guide = !enCours && (l.etat === 'aToi' || l.etat === 'pasSur' || l.etat === 'verifier' || (l.etat === 'aFaire' && !peutRetirer(l)));
   const raison = envoi && envoi.texte ? envoi.texte : l.raison ? tr('rpg.raison.' + l.raison) : '';
   return (
-    <li className={'rpg-ligne' + (anime ? ' rpg-vient' : '')} data-rpg-ligne={l.site} data-rpg-id={l.id} data-rpg-etat={etat} data-rpg-pas-sur={l.pasSur ? '1' : undefined}>
+    <li className={'rpg-ligne' + (anime ? ' rpg-vient' : '')} data-rpg-ligne={l.site} data-rpg-id={l.id} data-rpg-etat={etat} data-rpg-porte={raisonPorte(l) || undefined} data-rpg-pas-sur={l.pasSur ? '1' : undefined}>
       <button type="button" className="rpg-ligne-tete" onClick={guide ? onOuvrir : undefined} aria-expanded={guide ? !!ouvert : undefined} disabled={!guide} aria-label={`${NOM_SITE[l.site]} · ${titreTaille(l.titre || v.titre, v.taille)} · ${motDe(l, enCours ? 'encours' : null)}`}>
         <span className="rpg-photo" aria-hidden="true">{l.photo || v.photo ? <img src={l.photo || v.photo} alt="" loading="lazy" decoding="async"/> : null}</span>
         <span className="rpg-ligne-milieu">
@@ -229,8 +244,10 @@ export function FeuilleRetrait({ num, onFermer }) {
     relireRetraits();
   };
   const marquer = (l) => {
-    const m = load('vrm_retraits_main', {}) || {};
-    save('vrm_retraits_main', { ...m, [cleMarque(l.site, l.compte, l.id)]: { at: Date.now(), numero: v.num } });
+    const k = cleMarque(l.site, l.compte, l.id), mq = { at: Date.now(), numero: v.num };
+    const toutes = marquesLues();
+    _marquesIci = { ..._marquesIci, [k]: mq };
+    save('vrm_retraits_main', { ...toutes, [k]: mq });
     setOuvert(null); setMarques((n) => n + 1);
   };
   const enCours = v.lignes.filter((l) => envois[l.site + ':' + l.id] && envois[l.site + ':' + l.id].etat === 'encours').length;
@@ -326,7 +343,7 @@ export function CarteRetraits() {
 }
 // Le nombre de cartes à montrer (synchrone : la place de la carte est connue dès la 1re image).
 export function nCarteRetraits() {
-  const g = guideRetraits({ liste: load(RETIRER_CLE, null), registre: _lu.registre || {}, masquees: _lu.masquees || {}, ebay: _lu.ebay || {}, marques: load('vrm_retraits_main', {}) || {}, reglage: load(RETIRER_REGLAGE_CLE, null) || {} });
+  const g = guideRetraits({ liste: load(RETIRER_CLE, null), registre: _lu.registre || {}, masquees: _lu.masquees || {}, ebay: _lu.ebay || {}, marques: marquesLues(), reglage: load(RETIRER_REGLAGE_CLE, null) || {} });
   const vus = vusLus();
   return (g || []).filter((v) => !v.fini || !vus[v.num]).length;
 }

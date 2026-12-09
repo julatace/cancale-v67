@@ -38,8 +38,8 @@ function semer(base, { avecExt }) {
   base.rows.push({ id: 'vrm_retraits_partout', data: { v: 1, rev: 1, items: {} } }, { id: 'vinted_masquees_vrm', data: { items: {} } }, { id: 'ebay_retraits_auto', data: { items: [] } });
   if (avecExt) {
     // Son ordinateur allumé, le compte Leboncoin dans son onglet (la forme de `publierPresence`, background.js).
-    base.rows.push({ id: 'presence_banc', data: { v: 1, at: iso(t), atMs: t, ver: '5.588.0', code: '5.588.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'leboncoin', id: LBC, nom: 'Atelier Sophie' }, { site: 'vinted', id: VUID, nom: 'shop_sophie' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
-    base.rows.push({ id: 'ext_appareil_banc', data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: '5.588.0', code: '5.588.0', atMs: t, at: iso(t), vus: { leboncoin: { [LBC]: t - 60000 } }, flux: { leboncoin: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: '5.588.0', depassee: false } });
+    base.rows.push({ id: 'presence_b0b0b0b0b0b0b0b0', data: { v: 1, at: iso(t), atMs: t, ver: '5.588.0', code: '5.588.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'leboncoin', id: LBC, nom: 'Atelier Sophie' }, { site: 'vinted', id: VUID, nom: 'shop_sophie' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
+    base.rows.push({ id: 'ext_appareil_b0b0b0b0b0b0b0b0', data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: '5.588.0', code: '5.588.0', atMs: t, at: iso(t), vus: { leboncoin: { [LBC]: t - 60000 } }, flux: { leboncoin: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: '5.588.0', depassee: false } });
   }
 }
 const ligne = (base, id) => base.rows.find((r) => r.id === id);
@@ -95,12 +95,14 @@ async function parcours(nav, ICI, vue, { avecExt, video }) {
     J.dit(nom, 'R3 Leboncoin : le pas à pas — SON lien, le bouton « Mettre en pause » dessiné, « C’est fait »', pas && pas.lien === 'https://www.leboncoin.fr/vi/2600000017.htm' && pas.schema && /pause/i.test(pas.bouton || '') && pas.fait, JSON.stringify(pas));
     await pg.screenshot({ path: path.join(SORTIE, `${nom}-3-pas-a-pas.png`) });
     await pg.waitForTimeout(1200);
-    await pg.locator('[data-rpg-fait="leboncoin"]').click(); await pg.waitForTimeout(800);
+    await pg.locator('[data-rpg-fait="leboncoin"]').click();
+    await pg.waitForFunction(() => document.querySelector('[data-rpg-ligne="leboncoin"]')?.dataset.rpgEtat === 'note', null, { timeout: 3000 }).catch(() => {});
     const e3 = await etats(pg);
     J.dit(nom, 'R3 « C’est fait » ⇒ « noté, VRM vérifie », jamais coché', e3.leboncoin === 'note', JSON.stringify(e3));
     if (vue.startsWith('ordi')) J.dit(nom, 'R3 « Allumer l’extension » proposé à l’ordinateur', true, 'vu seulement sans geste possible (eBay en a un ici)');
   } else {
-    J.dit(nom, 'R4 avec l’extension : « Retirer pour moi » porte Leboncoin et eBay (2)', n === 2, `pour moi : ${n}`);
+    const porte = await pg.evaluate(() => document.querySelector('[data-rpg-ligne="leboncoin"]')?.dataset.rpgPorte);
+    J.dit(nom, 'R4 avec l’extension : « Retirer pour moi » porte Leboncoin et eBay (2)', n === 2 && porte === 'ok', `pour moi : ${n} · porte Leboncoin : ${porte}`);
   }
   if (n > 0) {
     await pg.locator('[data-rpg-pour-moi]').click(); await pg.waitForTimeout(700);
@@ -130,7 +132,7 @@ async function parcours(nav, ICI, vue, { avecExt, video }) {
   const fin = await pg.evaluate(() => ({ fini: !!document.querySelector('[data-rpg-fin]'), titre: document.querySelector('.rpg-fin-titre')?.textContent, imprimer: document.querySelector('[data-rpg-imprimer]')?.textContent }));
   J.dit(nom, 'R5 tout constaté ⇒ « Retirée partout » puis « Imprimer le bordereau »', fin.fini && /Retirée partout/.test(fin.titre || '') && /Imprimer le bordereau/.test(fin.imprimer || ''), JSON.stringify(fin));
   await pg.screenshot({ path: path.join(SORTIE, `${nom}-7-fini.png`) });
-  const err = JJ.erreurs.filter((e) => !/ResizeObserver|supabase\.co\/realtime|WebSocket/.test(e));
+  const err = JJ.erreurs.filter((e) => !/ResizeObserver|supabase\.co\/realtime|WebSocket|Service Worker registration blocked by Playwright/.test(e));
   J.dit(nom, 'R6 aucune erreur de page', !err.length, err.slice(0, 3).join(' | '));
   await pg.waitForTimeout(800);
   return { ctx, pg };
