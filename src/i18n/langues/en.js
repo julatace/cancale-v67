@@ -108,6 +108,7 @@ import ecran_ebayParite from './en/ebayParite.js';   // (1er déc., ebay-parite)
 import ecran_ebaylecture from './en/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_offres_auto_sites from './en/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_ebayauto from './en/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
+import ecran_ebayReglagesVente from './en/ebayReglagesVente.js';   // (9 déc., lot ebay-reglages-vente) Réglages de vente eBay
 import ecran_ebayDirect from './en/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_serie_selection from './en/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './en/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
@@ -216,6 +217,8 @@ import ecran_avis_recus from './en/avisRecus.js';   // (1er déc., lot avis-recu
 import ecran_parite_app from './en/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 import ecran_espace_demo from './en/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
 import ecran_objectif_reste from './en/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
+import ecran_ongletsV3 from './en/ongletsV3.js';
+import ecran_v4Argent from './en/v4Argent.js';
 export default {
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
@@ -2558,6 +2561,7 @@ export default {
   ...ecran_ebayauto,
   ...ecran_offres_auto_sites,
   ...ecran_ebayDirect,
+  ...ecran_ebayReglagesVente,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
   ...ecran_finition,
@@ -2671,4 +2675,6 @@ export default {
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
   ...ecran_reglagesDonnees,
+  ...ecran_ongletsV3,
+  ...ecran_v4Argent,
 };

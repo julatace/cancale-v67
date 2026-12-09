@@ -39,7 +39,7 @@ const remettre = () => {
 
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + d : '')); };
-const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { dit(false, quoi, 'a levé : ' + String((e && e.message) || e).split('\n')[0].slice(0, 160)); return null; } };
+const essaie = async (quoi, fn, pg) => { try { return await fn(); } catch (e) { if (pg) await pg.screenshot({ path: path.join(SORTIE, quoi.replace(/[^a-z0-9-]+/gi, '_') + '-ECHEC.png') }).catch(() => {}); dit(false, quoi, 'a levé : ' + String((e && e.message) || e).split('\n')[0].slice(0, 160)); return null; } };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
@@ -152,7 +152,7 @@ async function scenario(b, vp, sombre) {
     dit(await debord(pg) <= 0, nom + ' : aucun débordement horizontal');
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(600);
     if (await pg.$('[data-ebay-variantes]')) { const f = pg.locator('[data-ebay-variantes] button[aria-label]').first(); if (await f.count()) await f.click().catch(() => {}); await pg.waitForTimeout(600); }
-  });
+  }, pg);
   await essaie(nom + ' : le stock relu', async () => {
     const o = pg.locator('[data-ebay-stock-ouvrir] button');
     dit(await o.count() === 1, nom + ' : « Stock sur eBay · 2 annonces » rendu');
@@ -168,7 +168,7 @@ async function scenario(b, vp, sombre) {
     dit(envois.filter((e) => e.action === 'quantiteslire').length === 2, nom + ' : une relecture par annonce à l\'ouverture');
     await pg.screenshot({ path: path.join(SORTIE, nom + '-stock.png') });
     dit(await debord(pg) <= 0, nom + ' : aucun débordement horizontal (stock)');
-  });
+  }, pg);
   dit(!errs.length, nom + ' : aucune erreur de page', errs.slice(0, 2).join(' | '));
   await ctx.close();
 }

@@ -36,7 +36,7 @@
   /* Les montants en chiffres TABULAIRES : l'espace fine des milliers (U+202F) se voit aussi derrière un « 1 » étroit
      (« 1 794 € » se lisait « 1794 € » à côté de « 2 028 € »). */
   .n-arg-vx .n-arg-recu-chiffre, .n-arg-vx .n-arg-m6-v, .n-agv-obj .n-anneau-centre { font-variant-numeric: tabular-nums; }
-  .n-arg-millier { display: inline-block; width: .22em; overflow: hidden; }
+  .n-arg-millier { display: inline-block; width: .22em; overflow: hidden; vertical-align: top; }   /* (8 déc., cases-fixes) `top` : un inline-block `overflow: hidden` pose sa ligne de base en BAS ⇒ la ligne du chiffre grandissait de 8 px à l'arrivée de « 1 645 » */
 
   /* ── Les chiffres du mois : une petite barre sous Vendu et Bénéfice, la couverture des prix sous le bénéfice. ── */
   .n-arg-l-visuel { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; }
