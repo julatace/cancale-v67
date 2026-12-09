@@ -21,11 +21,11 @@ export default {
   "ebh.programmer.quand": "{quand} · {ventes} at {h}:00",
   "ebh.sansNumero": "To schedule, the item needs its No.",
   "ebh.conf.titre": "Schedule for {quand}?",
-  "ebh.conf.seul": "eBay will list it itself at that time.",
+  "ebh.conf.seul": "eBay lists it itself at that time.",
   "ebh.conf.frais": "Fees announced by eBay: {montant}.",
   "ebh.conf.ok": "Yes, schedule",
   "ebh.conf.annuler": "Cancel",
-  "ebh.fraisPasSu": "eBay did not announce its fees: nothing sent.",
+  "ebh.fraisPasSu": "eBay fees unknown, nothing sent.",
   "ebh.refus": "eBay would refuse this time: {raison}",
   "ebh.publie.programme": "Scheduled for {quand}.",
 };

@@ -21,11 +21,11 @@ export default {
   "ebh.programmer.quand": "{quand} · {ventes} a las {h} h",
   "ebh.sansNumero": "Para programar, el artículo necesita su N.º",
   "ebh.conf.titre": "¿Programar para {quand}?",
-  "ebh.conf.seul": "eBay la publicará sola a esa hora.",
+  "ebh.conf.seul": "eBay la publica sola a esa hora.",
   "ebh.conf.frais": "Tarifas anunciadas por eBay: {montant}.",
   "ebh.conf.ok": "Sí, programar",
   "ebh.conf.annuler": "Cancelar",
-  "ebh.fraisPasSu": "eBay no anunció sus tarifas: nada enviado.",
+  "ebh.fraisPasSu": "Tarifas de eBay desconocidas, nada enviado.",
   "ebh.refus": "eBay rechazaría esta hora: {raison}",
   "ebh.publie.programme": "Programada para {quand}.",
 };

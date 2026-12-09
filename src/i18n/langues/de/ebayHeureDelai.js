@@ -21,11 +21,11 @@ export default {
   "ebh.programmer.quand": "{quand} · {ventes} um {h} Uhr",
   "ebh.sansNumero": "Zum Planen braucht der Artikel seine Nr.",
   "ebh.conf.titre": "Für {quand} planen?",
-  "ebh.conf.seul": "eBay stellt ihn zu dieser Zeit selbst ein.",
+  "ebh.conf.seul": "eBay stellt ihn dann selbst ein.",
   "ebh.conf.frais": "Von eBay angekündigte Gebühren: {montant}.",
   "ebh.conf.ok": "Ja, planen",
   "ebh.conf.annuler": "Abbrechen",
-  "ebh.fraisPasSu": "eBay hat keine Gebühren genannt: nichts gesendet.",
+  "ebh.fraisPasSu": "eBay-Gebühren unbekannt, nichts gesendet.",
   "ebh.refus": "eBay würde diese Zeit ablehnen: {raison}",
   "ebh.publie.programme": "Geplant für {quand}.",
 };
