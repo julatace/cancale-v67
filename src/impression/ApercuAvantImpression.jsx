@@ -154,7 +154,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   const largeurDispo = Math.max(200, (largeurPiste || Math.min(680, largeurEcran - 48)) - 16);
   // La feuille entière : au téléphone toute la largeur (la maquette : 346 × 489 à 390 px), à l'ordinateur la hauteur de
   // l'écran moins l'en-tête et le pied.
-  const hauteurMax = Math.max(300, mobile ? Math.min(hauteurEcran - 300, Math.round(largeurDispo * 1.42)) : Math.min(820, hauteurEcran - 420));
+  const hauteurMax0 = Math.max(300, mobile ? Math.min(hauteurEcran - 300, Math.round(largeurDispo * 1.42)) : Math.min(820, hauteurEcran - 420));
   // La largeur de la piste, mesurée UNE fois puis au redimensionnement de la fenêtre seulement (arrondie à 8 px) : une
   // largeur qui bouge redessine chaque page, et un dessin plus ancien qui finit après un plus récent décalerait la page
   // sous ses tampons.
@@ -193,6 +193,8 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   };
   const lignesAttente = (etat.choisies || []).map((l) => ({ cle: String(l.cle), num: l.num || '', titre: l.titre || '' }));
   const absents = res && res.lignes ? absentsDuLot(res.lignes, res.reussies || plages.map((p) => p.cle), res.raisons || {}) : [];
+  // (maquette 03) la carte du raté prend sa place sous la feuille : la feuille rapetisse d'autant, rien n'est coupé.
+  const hauteurMax = Math.max(300, hauteurMax0 - (absents.length ? 72 + 60 * (Math.min(absents.length, 3) - 1) : 0));
   // (9 déc., maquette « Un bordereau manque ») des ratés : « Imprimer les N » (les autres partent tout de suite), dès l'attente.
   const koAttente = Object.values((progression && progression.etats) || {}).filter((e) => e === 'ko').length;
   const manquent = res ? absents.length : koAttente;
