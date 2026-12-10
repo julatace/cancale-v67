@@ -71,6 +71,19 @@
     jamais: { fr: 'jamais lues', en: 'never read', es: 'nunca leídas', it: 'mai lette', de: 'nie gelesen' },
     ancien: { fr: 'lues il y a {n} j', en: 'read {n} d ago', es: 'leídas hace {n} d', it: 'lette {n} g fa', de: 'vor {n} T gelesen' },
     ancien_h: { fr: 'lues il y a {n} h', en: 'read {n} h ago', es: 'leídas hace {n} h', it: 'lette {n} h fa', de: 'vor {n} Std. gelesen' },
+    // 10 déc. soir (Julien : « à chaque fois on doit voir ce qu'on est capable de faire ») — « Ici, je peux ».
+    t_peux: { fr: 'Ici, je peux', en: 'Here I can', es: 'Aquí puedo', it: 'Qui posso', de: 'Hier kann ich' },
+    p_lire: { fr: 'Lire tes ventes et messages', en: 'Read your sales and messages', es: 'Leer tus ventas y mensajes', it: 'Leggere vendite e messaggi', de: 'Verkäufe und Nachrichten lesen' },
+    p_lire_lbc: { fr: 'Lire tes annonces et messages', en: 'Read your listings and messages', es: 'Leer tus anuncios y mensajes', it: 'Leggere annunci e messaggi', de: 'Anzeigen und Nachrichten lesen' },
+    p_repondre: { fr: 'Répondre aux messages', en: 'Reply to messages', es: 'Responder mensajes', it: 'Rispondere ai messaggi', de: 'Nachrichten beantworten' },
+    p_favoris: { fr: 'Écrire aux favoris', en: 'Write to favourites', es: 'Escribir a favoritos', it: 'Scrivere ai preferiti', de: 'Favoriten schreiben' },
+    p_interesses: { fr: 'Écrire aux intéressés', en: 'Write to interested buyers', es: 'Escribir a interesados', it: 'Scrivere agli interessati', de: 'Interessenten schreiben' },
+    p_aimes: { fr: 'Offre aux « J’aime »', en: 'Offer to “likes”', es: 'Oferta a los «Me gusta»', it: 'Offerta ai «Mi piace»', de: 'Angebot an „Likes“' },
+    p_republier: { fr: 'Republier', en: 'Relist', es: 'Volver a publicar', it: 'Ripubblicare', de: 'Neu einstellen' },
+    p_publier: { fr: 'Publier une annonce', en: 'Post a listing', es: 'Publicar un anuncio', it: 'Pubblicare un annuncio', de: 'Anzeige einstellen' },
+    p_imprimer: { fr: 'Imprimer les bordereaux', en: 'Print labels', es: 'Imprimir etiquetas', it: 'Stampare le etichette', de: 'Etiketten drucken' },
+    p_ordi: { fr: 'depuis l’ordinateur', en: 'from the computer', es: 'desde el ordenador', it: 'dal computer', de: 'vom Computer' },
+    p_oui: { fr: 'Oui', en: 'Yes', es: 'Sí', it: 'Sì', de: 'Ja' },
     ouvrir: { fr: 'Ouvrir', en: 'Open', es: 'Abrir', it: 'Apri', de: 'Öffnen' },
     f_ventes: { fr: 'Tes ventes {s}', en: 'Your {s} sales', es: 'Tus ventas de {s}', it: 'Le tue vendite {s}', de: 'Deine {s}-Verkäufe' },
     f_achats: { fr: 'Tes achats {s}', en: 'Your {s} purchases', es: 'Tus compras de {s}', it: 'I tuoi acquisti {s}', de: 'Deine {s}-Käufe' },
@@ -176,9 +189,29 @@
       <span class="ac-rg-m"><b>${esc(T('f_' + x.famille, { s: SITES[x.site] }))}</b><small>${esc(x.etat === 'jamais' ? T('jamais') : age(x))}</small></span>
       <a class="ac-touche ac-petit" href="${esc(x.url)}" target="_blank" rel="noopener" data-ac-ouvrir="${esc(x.url)}">${esc(T('ouvrir'))}</a></div>`).join('')}</div></section>`;
   }
+  // ── « ICI, JE PEUX » (10 déc. soir) : ce que l'extension SAIT faire sur CE site et CET appareil — tiré du code, jamais
+  //    promis : chaque geste a sa fonction (Vinted : `recreerParFormulaire`, `sequenceFavoriBleam`, `bordereauCarte` ;
+  //    Leboncoin : `ecrireInteressesLbc`, `publierFicheSite` ; Vestiaire : `aimesVcCarte`). `ordi` = une série longue ou
+  //    un fichier : sur l'iPhone (paquet Orion : fond non persistant que iOS gèle, ni `scripting` ni `downloads`), elle se
+  //    fait depuis l'ordinateur — dit, jamais un bouton. Une ligne par geste, une coche ou un tiret, aucun paragraphe.
+  const PEUX = {
+    vinted: [['p_lire'], ['p_repondre'], ['p_favoris', 1], ['p_republier', 1], ['p_imprimer', 1]],
+    leboncoin: [['p_lire_lbc'], ['p_repondre'], ['p_interesses', 1], ['p_publier', 1]],
+    vestiaire: [['p_lire'], ['p_repondre'], ['p_aimes', 1], ['p_publier', 1]],
+  };
+  function peux(site, telephone) {
+    return (PEUX[site] || []).map(([k, long]) => ({ k, ici: !(long && telephone) }));
+  }
+  function peuxHtml(e, ici) {
+    if (!ici || !PEUX[ici.site]) return '';
+    const l = e && e.lien;
+    if (!l || (l.etat !== 'connecte' && l.etat !== 'renouvellement')) return '';
+    const g = peux(ici.site, !!ici.telephone);
+    return `<section class="ac-sec" data-ac-peux="${esc(ici.site)}" data-ac-appareil="${ici.telephone ? 'telephone' : 'ordinateur'}"><h3>${esc(T('t_peux'))}</h3><ul class="ac-peux">${g.map((x) => `<li data-ac-peut="${x.k}" data-ici="${x.ici ? 'oui' : 'ordi'}"><span>${esc(T(x.k))}</span>${x.ici ? `<i class="ac-v" role="img" aria-label="${esc(T('p_oui'))}">${ICO.coche}</i>` : `<small>— ${esc(T('p_ordi'))}</small>`}</li>`).join('')}</ul></section>`;
+  }
   // `avant` : la dernière réponse DESSINÉE dans cette racine (pour l'animation : seulement ce qui MONTE).
-  function html(e, avant) {
-    return `<div class="ac" data-ac-accueil data-ac-t="${Number(e && e.t) || 0}">${lienHtml(e)}${sitesHtml(e)}${depuisHtml(e, avant && avant.depuis)}${resteHtml(e)}</div>`;
+  function html(e, avant, ici) {
+    return `<div class="ac" data-ac-accueil data-ac-t="${Number(e && e.t) || 0}">${lienHtml(e)}${peuxHtml(e, ici)}${sitesHtml(e)}${depuisHtml(e, avant && avant.depuis)}${resteHtml(e)}</div>`;
   }
 
   // ── L'ANIMATION : le compteur monte, la tuile glisse d'un cran, la coche s'allume. Seulement ce qui a MONTÉ. ──────────
@@ -250,10 +283,17 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-touche{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--n-carte-2,#202024);color:var(--n-encre,#F5F5F7);font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;align-self:flex-start;margin:8px 0 0 18px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
 .ac-touche:active{transform:scale(.97)}
 .ac-touche.ac-petit{margin:0;flex:none;min-width:76px}
+.ac-peux{list-style:none;margin:0;padding:4px 0;background:var(--n-carte,#17171A);border-radius:22px}
+.ac-peux li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 16px;font-size:15px;color:var(--n-encre,#F5F5F7)}
+.ac-peux li+li{border-top:1px solid var(--n-trait,#26262B)}
+.ac-peux li[data-ici="ordi"] span{color:var(--n-encre-2,#8E8E95)}
+.ac-peux small{flex:none;font-size:13px;color:var(--n-encre-2,#8E8E95);white-space:nowrap}
+.ac-v{display:grid;place-items:center;flex:none;width:22px;height:22px;color:var(--n-encre,#F5F5F7)}
+@media (min-width: 761px){.ac-peux{display:flex;flex-wrap:wrap;gap:0 4px;padding:6px 8px}.ac-peux li{min-height:40px;padding:0 10px;gap:6px;justify-content:flex-start}.ac-peux li+li{border-top:0}}
 .ac a:focus-visible,.ac button:focus-visible{outline:2px solid var(--n-encre,#F5F5F7);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){.ac-tu,.ac-touche{transition:none}}
 `;
   // `lien` seul : la fenêtre le pose AVANT la réponse du fond (l'état de connexion est déjà connu ; le reste se charge).
   const lien = (e) => `<div class="ac" data-ac-accueil data-ac-charge aria-busy="true">${lienHtml(e)}<div style="min-height:300px"></div></div>`;
-  G.VRM_ACCUEIL = { html, lien, apres, CSS, T, MOTS, LOGOS, SITES };
+  G.VRM_ACCUEIL = { html, lien, apres, peux, CSS, T, MOTS, LOGOS, SITES };
 })();

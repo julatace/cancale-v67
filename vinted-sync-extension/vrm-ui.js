@@ -604,11 +604,6 @@
     e10_etapes: { fr: "Étapes de l’envoi", en: "Sending steps", es: "Pasos del envío", it: "Passaggi dell’invio", de: "Versandschritte" },
     // 10 déc. (Julien : « choisir · message et offre · vérifier · envoyer ») : les quatre étapes dites avec ses mots.
     li_qui: { fr: 'Ceux qui t’ont déjà écrit.', en: 'Those who already wrote to you.', es: 'Quienes ya te escribieron.', it: 'Chi ti ha già scritto.', de: 'Wer dir schon schrieb.' },
-    e4_comment: { fr: 'Comment ça marche ?', en: 'How does it work?', es: '¿Cómo funciona?', it: 'Come funziona?', de: 'Wie funktioniert das?' },
-    e4_1: { fr: 'Coche les personnes.', en: 'Tick the people.', es: 'Marca a las personas.', it: 'Spunta le persone.', de: 'Hake die Personen an.' },
-    e4_2: { fr: 'Message et offre : Réglages.', en: 'Message and offer: Settings.', es: 'Mensaje y oferta: Ajustes.', it: 'Messaggio e offerta: Impostazioni.', de: 'Nachricht und Angebot: Einstellungen.' },
-    e4_3: { fr: 'Qui, quel article, quel prix.', en: 'Who, which item, what price.', es: 'Quién, qué artículo, qué precio.', it: 'Chi, quale articolo, quale prezzo.', de: 'Wer, welcher Artikel, welcher Preis.' },
-    e4_4: { fr: 'Un à la fois. Arrêt possible.', en: 'One at a time. Stop anytime.', es: 'Uno a la vez. Se puede parar.', it: 'Uno alla volta. Puoi fermare.', de: 'Einer nach dem anderen. Stopp möglich.' },
     e10_choisir: { fr: "Choisir", en: "Choose", es: "Elegir", it: "Scegli", de: "Auswählen" },
     e10_msgoffre: { fr: "Message et offre", en: "Message and offer", es: "Mensaje y oferta", it: "Messaggio e offerta", de: "Nachricht und Angebot" },
     e10_verifier: { fr: "Vérifier", en: "Review", es: "Revisar", it: "Verifica", de: "Prüfen" },
@@ -823,6 +818,19 @@
     v6_articles: { fr: "Annonces", en: "Listings", es: "Anuncios", it: "Annunci", de: "Anzeigen" },
     v6_commandes: { fr: "Ventes", en: "Sales", es: "Ventas", it: "Vendite", de: "Verkäufe" },
     v6_messagerie: { fr: "Messages", en: "Messages", es: "Mensajes", it: "Messaggi", de: "Nachrichten" },
+    // 10 déc. soir (Julien : « sur l'iPhone, comme d'hab ») : au téléphone, les noms d'origine de la barre (5.592).
+    v6t_articles: { fr: "Articles", en: "Items", es: "Artículos", it: "Articoli", de: "Artikel" },
+    v6t_commandes: { fr: "Commandes", en: "Orders", es: "Pedidos", it: "Ordini", de: "Bestellungen" },
+    v6t_messagerie: { fr: "Messagerie", en: "Inbox", es: "Mensajes", it: "Messaggi", de: "Postfach" },
+    // L'iPhone LIT ; les séries longues partent de l'ordinateur.
+    t10_ordi: { fr: "L’envoi se fait depuis ton ordinateur", en: "Sending happens on your computer", es: "El envío se hace desde tu ordenador", it: "L’invio parte dal tuo computer", de: "Gesendet wird vom Computer" },
+    t10_ordi_b: { fr: "Envoyer depuis l’ordinateur", en: "Send from the computer", es: "Enviar desde el ordenador", it: "Invia dal computer", de: "Vom Computer senden" },
+    t10_charge: { fr: "Lecture des favoris…", en: "Reading favourites…", es: "Leyendo favoritos…", it: "Lettura dei preferiti…", de: "Favoriten werden gelesen…" },
+    t10_pas_lu: { fr: "Favoris pas lus", en: "Favourites not read", es: "Favoritos no leídos", it: "Preferiti non letti", de: "Favoriten nicht gelesen" },
+    t10_n: { fr: "{n} favoris", en: "{n} favourites", es: "{n} favoritos", it: "{n} preferiti", de: "{n} Favoriten" },
+    t10_n1: { fr: "1 favori", en: "1 favourite", es: "1 favorito", it: "1 preferito", de: "1 Favorit" },
+    t10_vide: { fr: "Aucun favori pour l’instant", en: "No favourites yet", es: "Ningún favorito por ahora", it: "Nessun preferito per ora", de: "Noch keine Favoriten" },
+    t10_autres: { fr: "{n} autres dans VRM", en: "{n} more in VRM", es: "{n} más en VRM", it: "Altri {n} in VRM", de: "{n} weitere in VRM" },
     v6_general: { fr: "Général", en: "General", es: "General", it: "Generale", de: "Allgemein" },
     v6_plateforme: { fr: "Plateforme", en: "Platform", es: "Plataforma", it: "Piattaforma", de: "Plattform" },
     v6_reduire: { fr: "Réduire la barre latérale", en: "Collapse the sidebar", es: "Contraer la barra lateral", it: "Comprimi la barra laterale", de: "Seitenleiste einklappen" },
@@ -1187,13 +1195,13 @@
     vf_titre: { fr: "Vestiaire · J'aime", en: "Vestiaire · Likes", es: "Vestiaire · Me gusta", it: "Vestiaire · Mi piace", de: "Vestiaire · Gefällt mir" },
     vf_charge: { fr: "Je lis les personnes qui ont aimé tes articles…", en: "Reading the people who liked your items…", es: "Leyendo a las personas a las que les gustaron tus artículos…", it: "Leggo le persone a cui sono piaciuti i tuoi articoli…", de: "Ich lese, wem deine Artikel gefallen…" },
     vf_pas_su: { fr: "Pas su pour l’instant : rien n’est parti.", en: "Not known yet: nothing was sent.", es: "Aún no se sabe: no se ha enviado nada.", it: "Non si sa ancora: non è partito nulla.", de: "Noch nicht bekannt: nichts wurde gesendet." },
-    vf_relire: { fr: "Relire la cloche", en: "Re-read notifications", es: "Releer notificaciones", it: "Rileggi le notifiche", de: "Mitteilungen neu lesen" },
+    vf_relire: { fr: "Relire", en: "Re-read", es: "Releer", it: "Rileggi", de: "Neu lesen" },
     vf_relu: { fr: "Cloche relue : {n} j’aime trouvés.", en: "Notifications re-read: {n} likes found.", es: "Notificaciones releídas: {n} me gusta encontrados.", it: "Notifiche rilette: {n} mi piace trovati.", de: "Mitteilungen neu gelesen: {n} Likes gefunden." },
     vf_seg_ignores: { fr: "Écartés", en: "Set aside", es: "Descartados", it: "Esclusi", de: "Ausgelassen" },
     vf_c_date: { fr: "Aimé le", en: "Liked on", es: "Le gustó el", it: "Piaciuto il", de: "Gefällt seit" },
     vf_note: { fr: "Un message au hasard parmi tes {v} versions, une personne à la fois ({r}), depuis cet onglet et ce compte. Rien ne part sans ton clic et ta confirmation ; déjà contactés, bloqués, exclus et articles vendus sont sautés.", en: "One message picked at random from your {v} versions, one person at a time ({r}), from this tab and this account. Nothing is sent without your click and your confirmation; people already contacted, blocked, excluded and sold items are skipped.", es: "Un mensaje al azar entre tus {v} versiones, una persona cada vez ({r}), desde esta pestaña y esta cuenta. Nada se envía sin tu clic y tu confirmación; se omiten los ya contactados, bloqueados, excluidos y los artículos vendidos.", it: "Un messaggio a caso tra le tue {v} versioni, una persona alla volta ({r}), da questa scheda e questo account. Nulla parte senza il tuo clic e la tua conferma; già contattati, bloccati, esclusi e articoli venduti vengono saltati.", de: "Eine zufällige Nachricht aus deinen {v} Versionen, eine Person nach der anderen ({r}), aus diesem Tab und diesem Konto. Nichts geht ohne deinen Klick und deine Bestätigung raus; bereits Kontaktierte, Gesperrte, Ausgeschlossene und verkaufte Artikel werden übersprungen." },
     vf_offre_dite: { fr: "Offre : −{pct} % du prix, remontée à ton prix mini (sinon achat + 10 %), bornée par Vestiaire ; jamais si une négociation existe.", en: "Offer: −{pct}% of the price, raised to your minimum price (otherwise purchase + 10%), within Vestiaire’s limits; never if a negotiation exists.", es: "Oferta: −{pct} % del precio, subida a tu precio mínimo (si no, compra + 10 %), dentro de los límites de Vestiaire; nunca si ya hay una negociación.", it: "Offerta: −{pct}% del prezzo, alzata al tuo prezzo minimo (altrimenti acquisto + 10%), entro i limiti di Vestiaire; mai se esiste una trattativa.", de: "Angebot: −{pct} % vom Preis, auf deinen Mindestpreis angehoben (sonst Einkauf + 10 %), in den Grenzen von Vestiaire; nie, wenn eine Verhandlung läuft." },
-    vf_exclus_pas_su: { fr: "Ta liste d’exclusion n’a pas pu être lue : personne n’est à cocher tant qu’elle ne l’est pas.", en: "Your exclusion list could not be read: nobody can be selected until it is.", es: "No se pudo leer tu lista de exclusión: nadie se puede marcar hasta que se lea.", it: "Non è stato possibile leggere la tua lista di esclusione: nessuno è selezionabile finché non viene letta.", de: "Deine Ausschlussliste konnte nicht gelesen werden: Niemand ist auswählbar, bis sie gelesen ist." },
+    vf_exclus_pas_su: { fr: 'Exclusions pas lues : rien à cocher', en: 'Exclusions not read: nothing to tick', es: 'Exclusiones no leídas: nada que marcar', it: 'Esclusioni non lette: niente da spuntare', de: 'Ausschlüsse nicht gelesen: nichts anhakbar' },
     vf_sans_article: { fr: "{n} j’aime portent sur des articles pas encore lus : ouvre « Mes articles » sur Vestiaire.", en: "{n} likes are on items not read yet: open “My items” on Vestiaire.", es: "{n} me gusta son de artículos aún no leídos: abre «Mis artículos» en Vestiaire.", it: "{n} mi piace riguardano articoli non ancora letti: apri «I miei articoli» su Vestiaire.", de: "{n} Likes betreffen noch nicht gelesene Artikel: öffne „Meine Artikel“ auf Vestiaire." },
     vf_vide: { fr: "Personne n’a encore aimé tes articles (ou la cloche n’a pas été lue) : touche « Relire la cloche ».", en: "Nobody has liked your items yet (or notifications were not read): tap “Re-read notifications”.", es: "Nadie ha dado me gusta a tus artículos todavía (o no se leyeron las notificaciones): toca «Releer notificaciones».", it: "Nessuno ha ancora messo mi piace ai tuoi articoli (o le notifiche non sono state lette): tocca «Rileggi le notifiche».", de: "Noch niemand mag deine Artikel (oder die Mitteilungen wurden nicht gelesen): tippe auf „Mitteilungen neu lesen“." },
     vf_vide_filtre: { fr: "Personne dans ce filtre.", en: "Nobody in this filter.", es: "Nadie en este filtro.", it: "Nessuno in questo filtro.", de: "Niemand in diesem Filter." },
@@ -3372,5 +3380,11 @@
     } catch (_) {}
   }
   const PRIX_MINI = Object.freeze({ html: prixMiniHtml, lier: prixMiniLier, reponses: prixMiniReponses, cle: pmCle });
-  globalThis.VRM_UI = Object.freeze({ segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  // 10 déc. soir (Julien : « l'extension iPhone doit donc être différente ») — L'IPHONE, MESURÉ PAR LE PAQUET : le paquet Orion
+  //    (iPhone, iPad) pose `__vrmOrionCompat` avant tout script (scripts/extension-orion/compat-orion.js) ; sur Mac, Orion prend le
+  //    paquet Chrome. Là : fond NON persistant (manifeste MV2 `persistent: false`, iOS gèle l'arrière-plan), ni `scripting`, ni
+  //    `power`, ni `downloads` (scripts/zip-extension.cjs, manifesteOrion) ⇒ les séries longues (favoris, republication, gestes
+  //    en masse) ne peuvent pas aboutir : le panneau les montre en LECTURE et les laisse à l'ordinateur. `__vrmTelephone` : bancs.
+  const telephone = () => { try { return globalThis.__vrmOrionCompat === true || globalThis.__vrmTelephone === true; } catch (_) { return false; } };
+  globalThis.VRM_UI = Object.freeze({ telephone, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
