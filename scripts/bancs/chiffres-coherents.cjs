@@ -300,6 +300,8 @@ async function widget() {
         // (`nEnvP` : null tant qu'il n'est pas su ⇒ attribut vide). On attend l'état RÉEL (§6.5), jamais un délai fixe ; resté
         // vide après 20 s, le contrôle le dit rouge comme avant.
         await attendre(pg, () => { const o = document.querySelector('[data-colis-onglet-choix="envoyer"]'); return !!o && (o.getAttribute('data-colis-onglet-n') || '') !== ''; }, null, 20000);
+        // (10 déc., quatre cases) le nombre « À envoyer » (en-tête de la liste / choix sous En cours) arrive avec la publication des colis.
+        await attendre(pg, () => { const o = document.querySelector('[data-vq-envoyer-n]'); return !o || (o.getAttribute('data-vq-envoyer-n') || '') !== ''; }, null, 20000);
         await pg.waitForTimeout(800);
         const carte = (await attr(pg, '[data-fu-colis-envoyer]', 'data-fu-colis-envoyer')) ?? (await attr(pg, '[data-carte-chiffre="aposter"]', 'data-carte-valeur'));
         // (10 déc. après-midi, quatre cases) « En cours » compte à envoyer + en route + autres (une autre notion, un autre nom) : le

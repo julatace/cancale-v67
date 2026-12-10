@@ -268,5 +268,3 @@
     margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: inherit !important; text-align: start !important; font: inherit !important; cursor: pointer !important; }
 }
 }
-/* (10 déc. après-midi, onglets-v3 V1 à 1512) Les quatre compteurs d'Achats réservent 3 chiffres : « — » puis « 280 » décalait les suivants de 13 px. */
-:root body .av3-compteurs .n-v3-compteur-n { min-width: 3ch !important; }

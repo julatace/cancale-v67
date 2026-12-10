@@ -110,7 +110,10 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // montrée passe de « En route » à « À retirer » à ce moment-là, la liste rétrécit). Avant, posée au montage, les blocs d'après la liste
   // arrivaient avec elle et remontaient (layout-shift 0,28). Pas lus au bout de 15 s : posée quand même (les blocs ne restent jamais absents).
   const [posee, setPosee] = React.useState(false);
-  React.useEffect(() => { if (!retAttend) { setPosee(true); return undefined; } const t = setTimeout(() => setPosee(true), 15000); return () => clearTimeout(t); }, [retAttend]);
+  // (10 déc. après-midi, banc onglets-v3 à 1512) Les annulés et les retours (le bloc, par SON n°) sortent des colis à retirer : tant
+  // qu'ils ne sont pas lus (`txHors` nul), « En cours » attend aussi — sinon ses colis s'effaçaient sous les yeux (0,21 de décalage).
+  const attendTout = retAttend || (vintedVu && txHors == null);
+  React.useEffect(() => { if (!attendTout) { setPosee(true); return undefined; } const t = setTimeout(() => setPosee(true), 15000); return () => clearTimeout(t); }, [attendTout]);
   React.useLayoutEffect(() => { if (!posee) return undefined; poserVitrineMontee(true); return () => poserVitrineMontee(false); }, [posee]);
 
   // Les tuiles : chaque achat une fois. (10 déc., trois états) TOUS les achats entrent (un achat annulé dont le colis est au point
@@ -153,7 +156,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
     <AchatsV3 P={P} nCours={nCours} nRelier={nRelier} gestes={{ onRelier, onCalculette, onAjouter, onListe, onPoints }} vintedVu={vintedVu} groupesPoints={groupesPoints}
       lignes={lignes} aucunAchat={aucunAchat} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
       q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} rembourses={rembourses} txBloc={txHors}
-      retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null} attente={retAttend && !posee}/>
+      retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null} attente={attendTout && !posee}/>
     {feuilleGuichet}
   </>);
 }
