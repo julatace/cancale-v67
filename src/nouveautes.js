@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (10 déc., v4-suite-paslu) Organisation pas lue : l'état vide v4 et « Réessayer », plus de phrase longue encadrée.
+  { id: 'v4-organisation-paslu', date: '2026-12-10', titre: 'Organisation : un échec dit plus court', phrase: 'Une phrase et « Réessayer » si rien n’est lu.', tab: 'organisation', pour: 'tous', mode: 'tous' },
   // (10 déc., v4-suite-tvb) « Tout va bien ? » : plus de « Pourquoi ? » sur chaque ligne ; la ligne se déplie d'un toucher.
   { id: 'v4-tvb-pourquoi', date: '2026-12-10', titre: 'Tout va bien : moins de « Pourquoi ? »', phrase: 'Touche une ligne pour lire sa raison.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (10 déc., v4-suite-masques) Masqués vide : l'état vide v4, une phrase courte, plus de « 0 achat masqué ».
