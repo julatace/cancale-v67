@@ -24,6 +24,7 @@ import { useComptesBloques, choixComptesBloquesChange } from '../compteBloqueEta
 import { CLE_COMPTES_BLOQUES, cbPhase, choixPose } from '../compteBloque.js';
 import { crEtat } from '../compteRestreint.js';   // (5 déc., ext. 5.553) restreint / suspendu par Vinted
 import TableauComptes from '../brancher/TableauComptes.jsx';   // (5 déc., sante-comptes) « État des comptes » : la santé 5.420 étendue à tous les sites
+import BilansLecture from './BilansLecture.jsx';   // (8 déc., ext. 5.584 `bilanlecture`) « Ajouté à VRM », lecture seule
 import EnDirect from './EnDirect.jsx';   // (21 nov., ext. 5.428) « En direct »
 import ObservationVinted from './ObservationVinted.jsx';   // (24 nov., ext. 5.440.3) « Observer Vinted (10 min) »
 import './extension.css';
@@ -225,6 +226,7 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
           dans « Détails », Vinted seul) étendue à Vinted, Leboncoin, Vestiaire et eBay — branché où, lu quand, pause ou
           vérification Vinted, envois face aux plafonds, et LE geste qui répare. Règle : src/brancher/tableauComptes.js. */}
       {!chargement ? <TableauComptes br={br} onGeste={gesteTableau}/> : null}
+      {!chargement ? <BilansLecture/> : null}
 
       {vm.avertissements.length ? (
         <Groupe attrs={{ 'data-ext-groupe': 'avertissements' }}>

@@ -1543,3 +1543,30 @@ Aucune requête vers les sites, aucun budget d'écriture.
 extraits) — 12 rouges sur le code d'avant (`--src`/`--ext`), rouge par mutation (garde du compte retirée ;
 garde de l'adresse retirée). Côté app (branche `claude/v4-avatars-sites`, intégrée avec le design v4) :
 `AvatarCompte` lit aussi `profils_sites` (clé `site:id`).
+### 7 déc. — Extension 5.566.0 : notifications et pastilles (revue, défauts 55 à 58)
+
+5.565.0 était déjà servie par `main` (train #1675) : ce lot sort en **5.566.0**.
+
+1. **« Offre bloquée » chaque fois pour la même contre-offre.** Un palier automatique sous le seuil de la garde du prix
+   (annonce 100 €, prix mini 55 €, seuil 40 %) était refusé, l'offre redevenait « prévue » (replanifiée 3 à 20 min plus
+   tard), la garde la refusait de nouveau et recréait la même notification, pendant des jours. Maintenant :
+   `gardePrixEcriture` (mode auto) ne dit la MÊME écriture refusée (site, annonce, sorte, prix, raisons) qu'une fois en
+   2 jours (registre `vrmGardeNotifDit` : journal, liste du panneau, notification) ; et le moteur des offres classe une
+   contre-offre refusée par la garde « à lui » (close dans `vrmOffresFaites`, plus prévue, diag
+   `offre_auto_garde_prix_a_toi`). Le palier lui-même n'est pas relevé (aucune décision de prix ajoutée).
+2. **Notifications en français, sans compte ni article, clic inerte.** « Offre / Baisse bloquée » et « Agent VRM arrêté »
+   passent par `NOTIF_FOND` + `tFond` (langue du navigateur, `langueFond`, 5 langues) ; le titre porte le site et le
+   login (`loginDe`), le message le N° (sinon le titre lu dans le dressing rangé, sinon « annonce {id} »), la raison, ce
+   qu'il peut régler (prix mini ou « Garde du prix ») ; l'agent dit la raison (vérification, ralentir, bloqué).
+   `gardePhrase` (français) reste celle du journal. Un clic sur `vrm-garde-*` / `vrm-agent-*` ouvre le panneau
+   (`ouvrirPanneauAccueil`, jamais un onglet qui charge).
+3. **Pastille « Vérification faite : VRM reprend » pendant une navigation ordinaire, qui ne partait plus.** La pastille
+   (vrm-badge.js, bloc 5.410.5) ne parle que si une action VRM tourne pour l'onglet : `__vrmActionActive` (vrm-action.js)
+   ou `vrmActionEnCours` actif, frais de moins de 3 min, compte de l'onglet. « Vérification faite » s'efface après 6 s.
+4. **Île « VRM a capté » en français.** Titres, noms, accords (« lues »), « Voir » et nombres passent par les clés `cp_*`
+   de vrm-ui.js (5 langues, `cp_numerotes_art` hors Sneakers) et la locale de la langue ; le français est inchangé.
+
+Preuves : `scripts/audit-notifs-extension-5565.cjs` (vrai background.js par `_fond-vm.cjs`, qui gagne `notifications`
+et `langue` à la demande ; vrais vrm-badge.js et vrm-ui.js pour l'île) : 20 verts ; sur `origin/main` 14 rouges ;
+`--prouve` 7/7 mutations. Banc Chromium `scripts/bancs/verif-sans-action.cjs` : 16 verts, 8 rouges sur le code d'avant,
+2/2 mutations. Geste de Julien : installer 5.566.0.

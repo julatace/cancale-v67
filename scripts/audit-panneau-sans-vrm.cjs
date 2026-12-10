@@ -21,6 +21,10 @@ const PERMIS = [
   /href="https:\/\/vrm\.center\/\?tab=settings&section=ia" target="_blank" rel="noopener" data-favoris-ia/,
   // (5.478) VOIR les annonces d'un AUTRE compte (Leboncoin, Vestiaire, eBay) dans VRM — lecture seule, aucun geste.
   /href="https:\/\/vrm\.center\/\?tab=annonces&site=\$\{esc\(c\.site\)\}" target="_blank" rel="noopener" data-compt/,
+  // (10 déc. soir, Julien : sur l'iPhone, « un bouton qui met l'action en file pour l'ordinateur ») — l'iPhone (paquet Orion)
+  //   n'envoie PAS aux favoris (fond gelé par iOS) : son seul lien est l'écran de VRM qui dépose la commande `cmd_dist_*`
+  //   pour l'ordinateur. Seulement dans `favorisTelHtml` (jamais à l'ordinateur, où le geste reste dans le panneau).
+  /const tete = ordiHtml10\('https:\/\/vrm\.center\/\?tab=favoris'\);/,
 ];
 const INTERDITS = [/vue=republier/, /vue=favoris/, /vue=offres/, /section=discretion/, /data-auto-modifier/];
 function verifier(src) {
