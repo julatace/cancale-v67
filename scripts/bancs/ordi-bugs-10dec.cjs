@@ -9,6 +9,7 @@
 //         filet (box-shadow 0 0 0 1px visible) ;
 //    S1 · Argent › Statistiques : aucun libellé de segmenté coupé (« Pilota… », « Financ… » à 1920 px) ;
 //    M1 · Messages : « eBay : pas pu lire » sous la liste n'est pas collé au bord du volet (≥ 12 px du bord de sa colonne) ;
+//    V1 · Stock sans meuble : « Aucun meuble » centré sur la largeur du Stock (pas dans la 1re case de 360 px à gauche) ;
 //    E1 · E-mails à l'ordinateur : chaque rangée commence à gauche (le sujet à moins de 120 px du bord de la rangée), jamais
 //         poussée vers la droite par la tuile d'icône du téléphone ;
 //    E9 · aucune erreur de page.
@@ -24,7 +25,7 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
-const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,E1').split(',').filter(Boolean);
+const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1').split(',').filter(Boolean);
 const DIM = { 1512: [1512, 982], 1920: [1920, 1080], 2560: [2560, 1440], 1024: [1024, 768] };
 
 // [vérification, écran ?tab=, vues, fonction jugée dans la page]
@@ -34,6 +35,7 @@ for (const e of ECRANS_NOIR) CAS.push(['N1', e, ['1512-sombre', '1920-sombre', '
 CAS.push(['E1', 'emails', ['1512-sombre', '1920-sombre', '1512-clair']]);
 CAS.push(['S1', 'dashboard', ['1512-sombre', '1920-sombre', '1024-clair']]);
 CAS.push(['M1', 'messages', ['1512-sombre', '2560-sombre']]);
+CAS.push(['V1', 'garage', ['1920-sombre', '1512-clair']]);
 CAS.push(['N2', 'annonces', ['1512-sombre', '1920-sombre'], '.n-tt-article-titre']);
 
 function juger({ quoi }) {
@@ -77,6 +79,13 @@ function juger({ quoi }) {
     if (!p || !vis(p)) out.push('la ligne « pas pu lire » n’est pas montrée (base de démo : eBay pas lu)');
     else { const t = document.createRange(); t.selectNodeContents(p); const g = t.getBoundingClientRect().left - p.parentElement.getBoundingClientRect().left;
       if (g < 12) out.push(`« ${p.textContent.trim().slice(0, 28)} » à ${Math.round(g)} px du bord de sa colonne`); }
+  }
+  if (quoi === 'V1') {
+    const v = document.querySelector('.sm-tous > .n-vide');
+    if (v) v.scrollIntoView({ block: 'center' });
+    if (!v || !vis(v)) out.push('« Aucun meuble » n’est pas montré');
+    else { const r = v.getBoundingClientRect(), p = v.parentElement.getBoundingClientRect(); const d = Math.abs((r.left + r.right) / 2 - (p.left + p.right) / 2);
+      if (d > 4) out.push(`« Aucun meuble » décentré de ${Math.round(d)} px (${Math.round(r.width)} sur ${Math.round(p.width)} px)`); }
   }
   if (quoi === 'E1') {
     const lignes = [...document.querySelectorAll('.n-mail-ligne')].filter(vis);
