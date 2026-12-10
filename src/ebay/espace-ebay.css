@@ -432,7 +432,8 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 }
 @layer vrm-v3 {
   :root:root body .ebv-liste .ebv-ligne, :root:root body .vrm-ebay-sales .ebv-ligne { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; }
-  :root:root body .ebv-ligne:hover { background: var(--n-v3-surface-2, #202024) !important; }
+  /* (10 déc.) Le survol seulement à la souris : au doigt, un survol « collé » éclairait la rangée sous le dernier toucher. */
+  @media (hover: hover) { :root:root body .ebv-ligne:hover { background: var(--n-v3-surface-2, #202024) !important; } }
 }
 @layer vrm-v3 {
   :root:root body .ebv-ligne-fixe { cursor: default; }
@@ -454,7 +455,8 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a-liste .vrm-eb-panneau { margin: 0 16px 12px !important; }
   /* La barre de recherche de la liste : un champ en pilule, sans bouton carré à côté. */
   :root:root:root:root:root:root:root:root body .vrm-ebe .vrm-ebay-annonces .vrm-pf-barre-ebay input { border-radius: 999px !important; }
-  :root:root body .vrm-ebe .vrm-ebay-annonces [data-ebe-filtres] { margin: 8px 0 14px !important; }
+  :root:root:root:root body .vrm-ebe .vrm-ebay-annonces .n-v3-pilules.n-v3-defile[data-ebe-filtres] { padding: 4px 0 18px !important; margin: 4px 0 0 !important; }
+  :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { background: var(--n-v3-surface-2, #202024) !important; color: var(--n-v3-encre) !important; }
   /* La ligne d'état (« Vinted pas lu · réessaie plus tard ») : 13 gris, une ligne. */
   :root:root body .vrm-ebe-etat { margin: 0 0 12px !important; font: 400 13px/18px var(--n-police); color: var(--n-v3-gris, #8E8E95); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Intéressés : « N annonces suivies » et son « ? », puis UN bouton plein. */

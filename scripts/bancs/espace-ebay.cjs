@@ -36,7 +36,21 @@ const JOUR = 86400000, iso = (t) => new Date(t).toISOString();
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: iso(MAINTENANT) }];
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGNk+M+ADzCOKgAAV7wDA8mm/lgAAAAASUVORK5CYII=', 'base64');
 const eur = (v, c) => ({ value: String(v), currency: c || 'EUR' });
-const CMD = (id, titre, sku, ful, c) => ({ orderId: id, creationDate: iso(MAINTENANT - 6 * JOUR), orderPaymentStatus: 'PAID', orderFulfillmentStatus: ful || 'NOT_STARTED', lineItems: [{ sku, title: titre, quantity: 1, legacyItemId: '110000000044' }], pricingSummary: { total: eur('106.50', c), priceSubtotal: eur('98.00', c) }, paymentSummary: { totalDueSeller: eur('98.00', c) }, totalMarketplaceFee: eur('12.60', c) });
+// (10 déc.) Des PHOTOS d'articles INVENTÉES (dessinées ici, aucune vraie photo) : une chaussure de profil sur un fond studio, une
+// couleur par article — les vignettes de l'écran ne sont plus des silhouettes vides sur les captures.
+const PHOTOS = { p1: ['#E9E7E3', '#F7F7F5', '#C8C3BA'], p2: ['#DCE6EF', '#FFFFFF', '#2F5D8A'], p3: ['#ECE4DA', '#1E1E1E', '#F2F2F2'], p4: ['#E4ECE6', '#7FA88A', '#FFFFFF'], p5: ['#EFE6E1', '#B9503E', '#F4EEE8'], p6: ['#E7E3EE', '#3B3550', '#E9E4F2'] };
+const svgChaussure = (k) => { const [fond, tige, sem] = PHOTOS[k] || PHOTOS.p1; return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+<defs><radialGradient id="f" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="${fond}" stop-opacity="1"/></radialGradient>
+<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tige}"/><stop offset="1" stop-color="${tige}" stop-opacity=".82"/></linearGradient></defs>
+<rect width="400" height="400" fill="${fond}"/><rect width="400" height="400" fill="url(#f)"/>
+<ellipse cx="205" cy="292" rx="150" ry="14" fill="#000" opacity=".13"/>
+<path d="M62 262 C60 228 78 214 104 206 L150 168 C162 158 178 156 190 166 L214 186 C236 200 268 208 300 214 C330 220 346 236 346 258 L346 266 Z" fill="url(#t)" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+<path d="M150 170 L170 198 M166 160 L188 190 M184 158 L204 184" stroke="${sem}" stroke-width="7" stroke-linecap="round" opacity=".9"/>
+<path d="M118 214 C170 230 250 236 318 228" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="3"/>
+<path d="M56 262 L350 262 C352 276 346 284 334 286 L72 286 C60 286 54 276 56 262 Z" fill="${sem}" stroke="#000" stroke-opacity=".15" stroke-width="2"/>
+<path d="M60 274 L348 274" stroke="#000" stroke-opacity=".1" stroke-width="2"/></svg>`); };
+const PHOTO_URL = (k) => `https://i.ebayimg.com/images/g/${k}/s-l500.jpg`;
+const CMD = (id, titre, sku, ful, c, ph) => ({ orderId: id, creationDate: iso(MAINTENANT - 6 * JOUR), orderPaymentStatus: 'PAID', orderFulfillmentStatus: ful || 'NOT_STARTED', lineItems: [{ sku, title: titre, quantity: 1, legacyItemId: '110000000044', image: PHOTO_URL(ph || 'p1') }], pricingSummary: { total: eur('106.50', c), priceSubtotal: eur('98.00', c) }, paymentSummary: { totalDueSeller: eur('98.00', c) }, totalMarketplaceFee: eur('12.60', c) });
 const OFFRES = [
   { id: '9100000001', itemId: '110000000001', titre: 'Nike Air Max 90 blanche', buyer: 'acheteur_un', price: '70.00', currency: 'EUR', quantity: 1, status: 'Pending', expiresAt: iso(MAINTENANT + 2 * JOUR), message: 'Bonjour, possible ?' },
   { id: '9100000002', itemId: '110000000077', titre: 'Nike Air Max 90 blanche', buyer: 'acheteur_deux', price: '88.00', currency: 'EUR', quantity: 1, status: 'Pending', expiresAt: iso(MAINTENANT + 2 * JOUR), message: '' },
@@ -48,11 +62,11 @@ const remettre = () => {
     { id: 'main', data: {} },
     { id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', type: 'particulier', site: 'FR' }] } },
     { id: 'ebay_listings', data: { items: [
-      { itemId: '110000000001', title: 'Nike Air Max 90 blanche', price: '95.0', sku: 'VRM-12', observateurs: 3 },
-      { itemId: '110000000077', title: 'Nike Air Max 90 blanche', price: '99.0', sku: '', observateurs: 5 },
-      { itemId: '110000000078', title: 'Adidas Samba noire', price: '80.0', sku: '' },
+      { itemId: '110000000001', title: 'Nike Air Max 90 blanche', price: '95.0', sku: 'VRM-12', observateurs: 3, photo: PHOTO_URL('p1') },
+      { itemId: '110000000077', title: 'Nike Air Max 90 blanche', price: '99.0', sku: '', observateurs: 5, photo: PHOTO_URL('p2') },
+      { itemId: '110000000078', title: 'Adidas Samba noire', price: '80.0', sku: '', photo: PHOTO_URL('p3') },
     ], capturedAt: MAINTENANT } },
-    { id: 'ebay_orders', data: { orders: [CMD('07-11111-22222', 'Nike Air Max 90 blanche', 'VRM-12'), CMD('07-33333-44444', 'Adidas Samba noire', 'VRM-13', 'FULFILLED'), CMD('07-55555-66666', 'New Balance 550', '', 'FULFILLED', 'GBP'), { ...CMD('07-77777-88888', 'Asics Gel-Kayano 14', 'VRM-14'), cancelStatus: { cancelState: 'CANCELED' } }, { ...CMD('07-99999-00000', 'Salomon XT-6', 'VRM-15', 'FULFILLED'), orderPaymentStatus: 'PARTIALLY_REFUNDED' }], capturedAt: MAINTENANT } },
+    { id: 'ebay_orders', data: { orders: [CMD('07-11111-22222', 'Nike Air Max 90 blanche', 'VRM-12'), CMD('07-33333-44444', 'Adidas Samba noire', 'VRM-13', 'FULFILLED', null, 'p3'), CMD('07-55555-66666', 'New Balance 550', '', 'FULFILLED', 'GBP', 'p4'), { ...CMD('07-77777-88888', 'Asics Gel-Kayano 14', 'VRM-14', null, null, 'p5'), cancelStatus: { cancelState: 'CANCELED' } }, { ...CMD('07-99999-00000', 'Salomon XT-6', 'VRM-15', 'FULFILLED', null, 'p6'), orderPaymentStatus: 'PARTIALLY_REFUNDED' }], capturedAt: MAINTENANT } },
     { id: 'ebay_messages', data: { nonLus: 3, complet: true, capturedAt: MAINTENANT } },
   ];
   envois = [];
@@ -95,7 +109,7 @@ async function ouvrir(b, vp, sombre) {
     // L'accompagnement (9 déc.) a son banc : ici, mode expert (toutes les rubriques) et chaque bulle déjà vue.
     localStorage.setItem('vrm_ebay_accompagnement', JSON.stringify({ mode: 'expert', vues: Object.fromEntries('jour publier annonces offres commandes argent acheteurs retours auto messages sante trafic promo analyse'.split(' ').map((k) => [k, true])) }));
   } catch (_) {} }, [!!sombre]);
-  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image'].includes(r.request().resourceType()) ? r.fulfill({ status: 200, contentType: 'image/png', body: PNG }) : r.abort()));
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => { const m = /i\.ebayimg\.com\/images\/g\/(p\d)\//.exec(r.request().url()); if (m) return r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: svgChaussure(m[1]) }); return ['image'].includes(r.request().resourceType()) ? r.fulfill({ status: 200, contentType: 'image/png', body: PNG }) : r.abort(); });
   await pg.route('**/rest/v1/**', (route) => {
     const u = decodeURIComponent(metaVersData(route.request().url()));
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
@@ -185,6 +199,8 @@ async function parcours(b, vp, sombre, nom) {
     const rub = await pg.$$eval('[data-ebe-feuille] [data-ebe-rubrique]', (l) => l.map((x) => x.getAttribute('data-ebe-rubrique')));
     dit(!rub.some((r) => ['annonces', 'commandes', 'offres', 'messages', 'argent', 'retours'].includes(r)) && rub.includes('acheteurs') && rub.includes('auto'), `J5 ${nom} : la feuille du « ⋯ » porte Acheteurs, Automatismes… sans redire une partie`, rub.join(','));
     await pg.keyboard.press('Escape'); await pg.waitForSelector('[data-ebe-feuille]', { state: 'detached', timeout: 5000 }).catch(() => {});
+    await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} });
+    dit(!(await pg.$('[data-ebe-feuille]')), `L2 ${nom} : la feuille du « ⋯ » se ferme (Échap)`);
     const v4 = await pg.evaluate(() => ({ logo: !!document.querySelector('[data-espace-ebay] .ss-tete-hote, [data-espace-ebay] .ss-tete'), resume: document.querySelectorAll('[data-espace-ebay] .vrm-plat-resume, [data-espace-ebay] [data-plat-resume]').length }));
     dit(!v4.logo && !v4.resume, `V1 ${nom} : ni logo, ni « Ventes payées » redit sous les cases`, JSON.stringify(v4));
     if (vp.width < 600) { const m = await mesures(pg); dit(m.horiz <= 0 && m.pleins <= 1, `M1 ${nom} : rien ne déborde, au plus un plein`, JSON.stringify(m)); }
@@ -203,7 +219,7 @@ async function parcours(b, vp, sombre, nom) {
       dit(ronds >= 1 && ronds <= 2, `S4 ${nom} : deux ronds au plus dans la tête (« + » et « ⋯ »)`, ronds);
     } else dit(!!(await pg.$('[data-ebe-titre-ordi] h1')), `S4 ${nom} : à l'ordinateur, le grand titre « eBay » et le compte`);
     const tr = await pg.$eval('[data-ebt-chiffre="expedier"]', (x) => { const s = x.querySelector('[data-v4-trace]'); return s ? s.getAttribute('data-v4-trace') : ''; });
-    dit(/^(\d+,){13}\d+$/.test(tr) && tr.split(',').reduce((a, b) => a + Number(b), 0) === 4, `K1 ${nom} : « À expédier » porte la tendance des ventes des 14 derniers jours (4 ventes comptées : l'annulée non)`, tr);
+    dit(/^(\d+,){13}\d+$/.test(tr) && tr.split(',').reduce((a, b) => a + Number(b), 0) === 3, `K1 ${nom} : « À expédier » porte la tendance des ventes des 14 derniers jours (3 ventes comptées : ni l'annulée ni la remboursée en partie)`, tr);
     if (vp.width < 600) {
       const bas = await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-ebr-suivant]')]; const barre = document.querySelector('.n-onglets, nav[aria-label]'); return { n: l.length, bas: l.length ? Math.round(l[l.length - 1].getBoundingClientRect().bottom) : 9999, barre: barre ? Math.round(barre.getBoundingClientRect().top) : window.innerHeight }; });
       dit(bas.n === 3 && bas.bas <= bas.barre, `K2 ${nom} : 4 cases, l'anneau et les 3 prochaines étapes sur le premier écran`, JSON.stringify(bas));
@@ -303,8 +319,11 @@ async function parcours(b, vp, sombre, nom) {
     await partie(pg, 'ventes');
     await pg.click('[data-ebe-ventes-etat="retours"]');
     await pg.click('[data-ebe-litiges]');
-    await attendre(pg, '[data-litiges-tout-voir]', 60000);
-    dit(true, `R1 ${nom} : « Litiges eBay » ouvre Retours et litiges filtré sur eBay`);
+    // (10 déc.) « Tout voir » vit dans la tête à l'ordinateur ; au téléphone (v4) il n'est pas posé : on juge le FILTRE (seule la
+    // rangée eBay de « Ce que VRM lit », aucun autre site), pas le bouton.
+    try { await attendre(pg, '[data-litiges-site="ebay"]', 60000); } catch (e) { await capt(pg, nom + '-R-echec'); throw e; }
+    const sites = await pg.$$eval('[data-litiges-site]', (l) => l.map((x) => x.getAttribute('data-litiges-site')));
+    dit(sites.join(',') === 'ebay', `R1 ${nom} : « Litiges eBay » ouvre Retours et litiges filtré sur eBay`, sites.join(','));
   });
   dit(!errs.length, `M2 ${nom} : aucune erreur de page`, errs.join(' | '));
   await ctx.close();
@@ -347,6 +366,7 @@ async function pireCas(b, vp, sombre, nom) {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  dist/ absent : npm run build'); process.exit(1); }
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
+    if (process.env.BANC_SEUL === '390') { await parcours(b, { width: 390, height: 844 }, true, '390-sombre'); return; }
     await parcours(b, { width: 390, height: 844 }, false, '390-clair');
     await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre');
     await parcours(b, { width: 1512, height: 982 }, false, '1512-clair');
