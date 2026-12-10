@@ -469,7 +469,7 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   @media (min-width: 900px) {
     :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-ligne { grid-template-columns: minmax(0, 1fr) 140px !important; grid-template-areas: none !important; min-height: 84px !important; padding-right: 128px !important; }
     :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-ligne .ebv-c-montant { align-self: center !important; }
-    :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { top: 50% !important; bottom: auto !important; transform: translateY(-50%); }
+    :root:root:root:root:root:root:root:root body .vrm-ebe .ebe-a .ebe-a-relier { top: calc(50% - 18px) !important; bottom: auto !important; transform: none !important; }
     :root:root body .ebe-int-geste { width: 360px; margin: 22px auto 0; }
   }
 }
