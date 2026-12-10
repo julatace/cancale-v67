@@ -32,11 +32,59 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (9 déc., lot ebay-marketing) eBay → Promotion : promotion éteinte par défaut + plafond, « rentable ? », soldes et remise multi-articles au plancher.
   { id: 'ebay-marketing', date: '2026-12-09', titre: 'eBay : promotion rentable, soldes, remise multi-articles', phrase: 'Éteint par défaut, plafond de taux, jamais sous ton prix plancher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-dormantes-groupe) Recréer les annonces eBay qui dorment ; modifier plusieurs annonces eBay d'un coup.
+  { id: 'ebay-dormantes-groupe', date: '2026-12-09', titre: 'eBay : recréer ce qui dort, modifier en série', phrase: 'Prix, quantité, délai, texte : aperçu puis ton toucher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-import-reussite) « Importer mes annonces Vinted » en brouillons eBay, publiés sur SON toucher ; la 1re vente eBay fêtée.
+  { id: 'ebay-import-reussite', date: '2026-12-09', titre: 'Tes annonces Vinted sur eBay, d’un geste', phrase: 'Coche, VRM crée les brouillons, tu publies d’un toucher.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-variations-quantite) Des brouillons cochés en UNE annonce à variantes (un N° chacune) ; le stock relu.
+  { id: 'ebay-variations-quantite', date: '2026-12-09', titre: 'eBay : une annonce, plusieurs variantes', phrase: 'Chaque variante garde son N° ; le stock est relu chez eBay.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-heure-delai) Ses heures de vente eBay (faits comptés), « Programmer à la meilleure heure », délai d'envoi en direct.
+  { id: 'ebay-heure-delai', date: '2026-12-09', titre: 'eBay : meilleure heure et délai d’envoi', phrase: 'Tes heures de vente comptées ; le temps qui reste pour poster.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot vinted-vers-ebay) Julien : « dès qu'on passe sur Vinted, ça poste sur eBay ». eBay › Automatismes.
+  { id: 'vinted-vers-ebay', date: '2026-12-09', titre: 'Nouvelle annonce Vinted, publiée aussi sur eBay', phrase: 'Éteint par défaut, jamais deux fois, jamais sous ton prix mini.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-impayes-frais) Ventes + eBay → Argent : annuler un impayé sur SON toucher ; frais détaillés par vente, export CSV.
+  { id: 'ebay-impayes-frais', date: '2026-12-09', titre: 'eBay : impayés annulés, frais détaillés', phrase: 'Annule un acheteur qui ne paie pas ; frais exportés en CSV.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot message-vente-source) Julien : « Vas-y fais tout » — SON message après la vente eBay, éteint et vide par défaut.
+  { id: 'message-apres-vente-ebay', date: '2026-12-09', titre: 'Ton message après la vente eBay', phrase: 'Un seul message à l’acheteur payé, ton texte, éteint par défaut.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot message-vente-source) Argent : le bénéfice par compte Vinted d'achat, Leboncoin, boutique, autre.
+  { id: 'benefice-par-source', date: '2026-12-09', titre: 'Bénéfice par source d’achat', phrase: 'Par compte Vinted, Leboncoin, boutique : la couverture dite.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut »).
+  { id: 'onglets-au-choix', date: '2026-12-09', titre: 'Choisis les onglets de ta barre', phrase: 'Menu → Onglets de la barre : glisse, retire, ajoute.', tab: 'menu', pour: 'tous', mode: 'tous' },
+  // (9 déc., modeles-fiche-photo) Un modèle de description par défaut par site ; la fiche proposée depuis une photo.
+  { id: 'modeles-fiche-photo', date: '2026-12-09', titre: 'Un modèle de description par site', phrase: 'Il se remplit avec l’article ; la photo propose marque et titre.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., mode-vacances) Julien : « Mode vacances partout en un geste » — Vinted, Leboncoin, eBay, Vestiaire, puis « Je suis rentré ».
+  { id: 'vacances-partout', date: '2026-12-09', titre: 'Mode vacances partout en un geste', phrase: 'Tes dates, tes sites, puis « Je suis rentré » remet tout.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-connexion-belle) Julien : « un bel onglet de connexion quand on connecte le eBay ».
+  { id: 'ebay-connexion-belle', date: '2026-12-09', titre: 'Connexion eBay plus claire, plusieurs comptes', phrase: 'Particulier ou pro lu chez eBay, puis un guide pas à pas.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-accompagnement) eBay accompagné : assistant « premier article », aperçu acheteur, bulles, mode simple.
+  { id: 'ebay-accompagnement', date: '2026-12-09', titre: 'eBay pas à pas, avec un aperçu', phrase: 'Premier article guidé, aide la première fois, mode simple.', tab: 'ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., espace-ebay) L'onglet eBay : le tableau du jour, puis annonces, offres, commandes, argent, acheteurs, retours, automatismes.
+  { id: 'espace-ebay', date: '2026-12-09', titre: 'Un onglet eBay : tout eBay ensemble', phrase: 'Commandes, offres, argent, acheteurs et retours au même endroit.', tab: 'ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-instantane) Vente eBay notifiée ⇒ relue ⇒ la paire part des autres sites ; la pub eBay mesurée.
+  { id: 'ebay-instantane', date: '2026-12-09', titre: 'Vente eBay : retirée ailleurs en secondes', phrase: 'Et la pub eBay : ventes amenées, frais, bénéfice.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (9 déc., retirer-partout-auto — Julien : « si tu es sûr que c'est exactement le même article, tu mets en pause ») feuille guidée.
+  { id: 'retirer-partout-auto', date: '2026-12-09', titre: 'Vendue : retirée seule des autres sites', phrase: 'Leboncoin en pause, eBay en pause, Vinted masquée ; pas à pas sinon.', titreArt: 'Vendu : retiré seul des autres sites', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot extension-v4) le design v4 dans toute l'extension : panneau, fenêtre de l'icône, écran plein, bandeaux.
+  { id: 'extension-v4', date: '2026-12-09', titre: 'L’extension prend le nouveau design', phrase: 'Extension 5.591.0 : sombre, sobre, un seul bouton blanc.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot vestiaire-vente-parfaite) Julien : « je veux que ça s'affiche en pop-up quand j'ouvre VRM », bordereau dans Ventes.
+  { id: 'vente-arrivee-vestiaire', date: '2026-12-09', titre: 'Ta vente Vestiaire s’ouvre à l’arrivée', phrase: 'Photo, prix, N° et bordereau à imprimer, en un toucher.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (9 déc., Julien sur Aujourd'hui v4 : « bug visuel, et tu peux ajouter des infos ») ce mois, bénéfice, par site, l'essentiel en liste.
+  { id: 'v4-aujourdhui-infos', date: '2026-12-09', titre: 'Aujourd’hui : ce mois, bénéfice, par site', phrase: 'Colis, offres et annonces en ligne d’un coup d’œil.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-lot-boite-defauts) eBay : vendre un lot, boîte et accessoires, défauts en tête — docs/passation/2026-12-09-ebay-lot-boite-defauts.md.
+  { id: 'ebay-lot-boite-defauts', date: '2026-12-09', titre: 'eBay : lots, boîte et défauts bien affichés', phrase: 'Plusieurs articles en une annonce ; défauts en tête, photo comprise.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., atelier-publier, ext. 5.589 vintedfile) Julien : « publier sur les 3 sites d'un seul bouton depuis l'atelier ».
+  { id: 'atelier-publier', date: '2026-12-09', titre: 'Publier sur plusieurs sites d’un bouton', phrase: 'Depuis l’atelier : « En ligne » seulement quand l’annonce est vue.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., litige-assistant) Julien : « la date limite, les preuves, et pas à pas jusqu'à la remise en stock ».
+  { id: 'litige-assistant', date: '2026-12-09', titre: 'Litige ou retour : l’assistant pas à pas', phrase: 'Date limite, preuves rassemblées, puis retour en stock sous son N°.', tab: 'litiges', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-chiffres) eBay → Chiffres : où vendre au même prix, ce qui part vite, le relevé du mois.
+  { id: 'ebay-chiffres', date: '2026-12-09', titre: 'eBay : où vendre, ce qui part vite', phrase: 'Et le relevé du mois, identique à Argent, en CSV ou PDF.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
   { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., lot ebay-reglages-vente) Julien : « fais tout » — retours en un toucher, exigences acheteurs, enchères au plancher.
   { id: 'ebay-reglages-vente', date: '2026-12-09', titre: 'eBay : retours, acheteurs à risque, enchères', phrase: 'Réglés d’un toucher ; une enchère jamais sous ton plancher.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., photo-preuve) « Photo du colis » : 1 ou 2 photos datées, rangées avec la vente, pour un litige.
+  // (9 déc., photos-guidees) L'appareil d'un nouvel article montre un cadre par vue attendue et ce qui manque.
+  { id: 'photos-guidees', date: '2026-12-09', titre: 'Photos guidées : une vue à la fois', phrase: 'Face, côté, étiquette… VRM dit ce qui manque.', titreArt: 'Photos guidées : une vue à la fois', phraseArt: 'Devant, dos, détail… VRM dit ce qui manque.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   { id: 'photo-preuve-colis', date: '2026-12-09', titre: 'Photo du colis, preuve en cas de litige', phrase: 'La paire dans son carton, datée, rangée avec sa vente.', titreArt: 'Photo du colis, preuve en cas de litige', phraseArt: 'L’article dans son carton, daté, rangé avec sa vente.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'filigrane-v2', date: '2026-12-09', titre: 'Tes photos reconnues même recadrées ou tournées', phrase: 'La marque invisible tient aussi sur eBay, carré, miroir, recompression.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (9 déc., atelier-vente) Le « + » : photos comme Vinted, appareil natif, tri en paquets, marquage, « Annonce reconnue ».

@@ -230,7 +230,11 @@ async function audit(src, bavard) {
   dit((/estMasquee: isHidden\b/.test(appel) || (/estMasquee: horsTotauxOf\b/.test(appel) && horsTotauxIsHidden)) && /estFinalisee: \(o\) => classifyOrderStatus\(o\.status\) === 'completed'/.test(appel) && /montant: montantCommandeLu\b/.test(appel) && /autres: autresBenefice/.test(appel),
     'l’écran Ventes construit le relevé par `releveVentes` : masquées et non finalisées écartées, prix par `montantCommandeLu`, autres plateformes par `ventesAutresBenefice`', appel.replace(/\s+/g, ' ').slice(0, 160));
   dit(/save\('vrm_stats_ventes', \{ v: 1, l: releve/.test(code), 'ce relevé est celui publié dans `vrm_stats_ventes`');
-  dit(/modeleSur: modeleSur\(\(it && it\.brand\) \|\| '', titre\)/.test(code), 'Statistiques lit le modèle sûr avec la marque LUE sur l’annonce reliée par la transaction');
+  // (9 déc., lot ebay-chiffres) Le mapping des lignes du relevé a été déplacé TEL QUEL dans src/lignesReleve.js
+  // (`lignesDuReleve`, partagé avec eBay → Chiffres) : la règle se lit là, et Statistiques doit l'appeler.
+  const lignesReleve = (() => { try { return fs.readFileSync(path.join(R, 'src', 'lignesReleve.js'), 'utf8'); } catch (_) { return ''; } })();
+  const RE_MODELE = /modeleSur: modeleSur\(\(it && it\.brand\) \|\| '', titre\)/;
+  dit(RE_MODELE.test(code) || (RE_MODELE.test(lignesReleve) && /lignesDuReleve\(releve, extras, autres,/.test(code)), 'Statistiques lit le modèle sûr avec la marque LUE sur l’annonce reliée par la transaction');
   dit(/<CeQuiRapporte lignes=\{lp\}/.test(code), 'la carte « Ce qui rapporte le plus » reçoit les lignes de la PÉRIODE choisie (`lp`)');
 
   // ── 6. La phrase et les « pas su » ──

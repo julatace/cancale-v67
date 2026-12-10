@@ -26,12 +26,20 @@
 //  seulement relu.
 //  `--prouve` : chaque mutation doit faire rougir au moins un contrôle ; et sur le
 //  background.js d'origin/main (sans `mettreVacancesVinted`), A est rouge.
+//  PARTOUT (9 déc., `scripts/_vacances-partout-controles.cjs`) : la règle « partir /
+//  rentrer » de tous les sites (src/vacancesPartout.js) et le serveur eBay
+//  (api/_lib/ebay-vacances.js) EXÉCUTÉS contre un faux eBay ; mutations des deux ;
+//  absents d'origin/main ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const { faireFond } = require('./_fond-vm.cjs');
 const RACINE = path.join(__dirname, '..');
 const BG = path.join(RACINE, 'vinted-sync-extension', 'background.js');
 const REGLE = path.join(RACINE, 'src', 'modeVacances.js');
+const REGLE_P = path.join(RACINE, 'src', 'vacancesPartout.js');
+const EBAY_P = path.join(RACINE, 'api', '_lib', 'ebay-vacances.js');
+const { controlesPartout, MUT_PARTOUT, MUT_EBAY } = require('./_vacances-partout-controles.cjs');
+const lireSi = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch (_) { return 'throw new Error("fichier absent");'; } };
 
 const UID = '111', PROFIL = 5550001;
 const CHEMIN_APPRIS = '/api/v2/users/{moi}/settings';
@@ -202,7 +210,8 @@ const MUT_REGLE = {
 (async () => {
   const bgSrc = fs.readFileSync(BG, 'utf8'), regleSrc = fs.readFileSync(REGLE, 'utf8');
   const ecrire = (txt) => { const f = path.join(os.tmpdir(), `bg-vacances-${process.pid}-${Math.random().toString(36).slice(2)}.js`); fs.writeFileSync(f, txt); return f; };
-  const base = await controles({ bgSrc: BG, regleSrc });
+  const regleP = lireSi(REGLE_P), ebayP = lireSi(EBAY_P);
+  const base = [...(await controles({ bgSrc: BG, regleSrc })), ...(await controlesPartout({ regleSrc: regleP, ebaySrc: ebayP }))];
   let ko = 0;
   for (const c of base) { if (!c.ok) ko++; console.log((c.ok ? '✅ ' : '❌ ') + c.m + (c.ok || !c.d ? '' : '  → ' + c.d)); }
   if (process.argv.includes('--prouve')) {
@@ -225,6 +234,23 @@ const MUT_REGLE = {
       if (rouges.length) tenues++; else ko++;
       console.log(`${rouges.length ? '✅' : '❌'} mutation règle ${nom} : ${rouges.length} rouge(s)${rouges.length ? ' — ' + rouges[0].m : ''}`);
     }
+    for (const [quoi, muts, src] of [['partout', MUT_PARTOUT, regleP], ['eBay', MUT_EBAY, ebayP]]) {
+      for (const [nom, m] of Object.entries(muts)) {
+        const muté = m(src);
+        if (muté === src) { console.log(`❌ mutation ${nom} : le texte visé est introuvable`); ko++; continue; }
+        const r = await controlesPartout(quoi === 'eBay' ? { regleSrc: regleP, ebaySrc: muté } : { regleSrc: muté, ebaySrc: ebayP });
+        const rouges = r.filter((x) => !x.ok);
+        if (rouges.length) tenues++; else ko++;
+        console.log(`${rouges.length ? '✅' : '❌'} mutation ${quoi} ${nom} : ${rouges.length} rouge(s)${rouges.length ? ' — ' + rouges[0].m : ''}`);
+      }
+    }
+    { // §6.1 : sur origin/main (règle et serveur absents) ⇒ rouge.
+      const git = (f) => { try { return cp.execSync(`git show origin/main:${f}`, { cwd: RACINE, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (_) { return 'throw new Error("absent d’origin/main");'; } };
+      const r = await controlesPartout({ regleSrc: git('src/vacancesPartout.js'), ebaySrc: git('api/_lib/ebay-vacances.js') });
+      const rouges = r.filter((x) => !x.ok);
+      console.log(`${rouges.length ? '✅' : '❌'} §6.1 partout sur origin/main : ${rouges.length} rouge(s)${rouges.length ? ' — ' + rouges[0].m : ''}`);
+      if (!rouges.length) ko++;
+    }
     let avant = null;
     try { avant = cp.execSync('git show origin/main:vinted-sync-extension/background.js', { cwd: RACINE, maxBuffer: 64 * 1024 * 1024 }).toString(); } catch (_) { avant = null; }
     if (avant == null) console.log('— origin/main illisible ici : preuve sur le code d’avant non jouée (dit, pas conclu)');
@@ -236,7 +262,7 @@ const MUT_REGLE = {
       console.log(`${rouges.length ? '✅' : '❌'} §6.1 sur le background.js d’origin/main : ${rouges.length} rouge(s)${rouges.length ? ' — ' + rouges[0].m : ''}`);
       if (!rouges.length) ko++;
     }
-    console.log(`\n${tenues}/${Object.keys(MUT_BG).length + Object.keys(MUT_REGLE).length} mutations tenues`);
+    console.log(`\n${tenues}/${Object.keys(MUT_BG).length + Object.keys(MUT_REGLE).length + Object.keys(MUT_PARTOUT).length + Object.keys(MUT_EBAY).length} mutations tenues`);
   }
   console.log(ko ? `\n❌ audit-mode-vacances : ${ko} rouge(s)` : `\n✅ audit-mode-vacances : ${base.length} contrôles — un compte à la fois, celui de l’onglet, sous le plafond, recette apprise sur son geste, état relu`);
   process.exit(ko ? 1 : 0);
