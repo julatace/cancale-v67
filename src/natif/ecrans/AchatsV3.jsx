@@ -34,6 +34,10 @@ const jourMs = (ms) => (ms ? jourCourt(ms) : '');
 // Le code lu « 482913 » s'écrit « 482 913 » (lisible au comptoir) ; un autre format reste tel quel.
 const codeLisible = (c) => String(c || '').replace(/^(\d{3})(\d{3})$/, '$1 $2');
 
+const CLE_CASE = 'vrm_achats_case';
+const CASES_ACHATS = ['route', 'retirer', 'arrive', 'relier'];
+function lireCaseAchats() { try { const v = window.localStorage.getItem(CLE_CASE) || ''; return CASES_ACHATS.includes(v) ? v : ''; } catch (_) { return ''; } }
+function ecrireCaseAchats(v) { try { if (v) window.localStorage.setItem(CLE_CASE, v); else window.localStorage.removeItem(CLE_CASE); } catch (_) { /* rien */ } }
 const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><SilhouetteV4/></span>;   // (9 déc., v4) la silhouette des maquettes
 
 // Une rangée d'achat (En route, À relier) : photo, titre · taille, icône + point (ou transporteur) · date, prix.
@@ -127,7 +131,10 @@ export { VueAchatsCapsule } from './VueAchatsCapsule.jsx';
 
 export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nArrive = 0, estArrive = () => false, gestes = {}, vintedVu, groupesPoints, aRetirer, lignes, nomTransp, nomPoint, Logo,
   Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, rembourses = null, retirer = null, retEnAttente = false }) {
-  const [choix, setChoix] = React.useState('');   // '' : la première case qui a quelque chose
+  // '' : la première case qui a quelque chose. (10 déc., chargement-stable) SON dernier choix de case est gardé sur CET appareil
+  // (`vrm_achats_case`, une commodité d'affichage) : l'écran se rouvre sur lui dès la première image, rien ne bascule ensuite.
+  const [choix, setChoixEtat] = React.useState(lireCaseAchats);
+  const setChoix = (v) => { setChoixEtat(v); ecrireCaseAchats(v); };
   const [voir, setVoir] = React.useState(PAR_PAGE);
   const [verifOuvert, setVerifOuvert] = React.useState(false);
   // Retoucher l'onglet Achats revient à la première case (comme les autres onglets reviennent en haut).

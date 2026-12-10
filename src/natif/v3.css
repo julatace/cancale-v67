@@ -623,6 +623,7 @@
 :root body .n-v3-entete-action.n-ad-tete-v3 > .n-v3-pilule.n-v3-rond { margin-right: 0 !important; }
 /* (8 déc., CI — « rien ne bouge ») Annonces · téléphone : la rangée d'attente a la hauteur de la vraie (pilules de 44 au doigt). */
 :root body [data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 6px 0 !important; }   /* (8 déc.) la pilule dessinée à 32 dans sa case de 44 : l’attente a la hauteur de la vraie rangée (Annonces, Ventes) */
+:root body [data-eg-tete][data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 2px 0 !important; }   /* (10 déc., chargement-stable) Annonces : la vraie rangée (le choix segmenté) a 36 de contenu, l’attente en avait 44 — la liste remontait de 8 px quand les pilules arrivaient (layout-shift 0,0057, banc chargement-stable S1) */
 /* (8 déc., maquette v3 — Aujourd'hui au téléphone) « Dernières ventes » : QUATRE photos carrées, la rangée réservée dès la première
    image (une case vide garde sa place) ; le porte-monnaie et les tuiles ont leur hauteur finale (« — » tant que rien n'est lu). */
 @media (max-width: 759px) {
