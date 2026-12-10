@@ -154,3 +154,15 @@ Julien : « trop d'écriture, ça marche pas ». La vitrine et les premiers pas 
 - **Balayage « un seul vendeur »** : aucun pseudo ni e-mail de vendeur dans le code exécuté (seulement des commentaires datés) ;
   `ADRESSE_COLLECTRICE` (api/_lib/proprietaire-email.js) et `src/contact.js` sont l'adresse de l'éditeur, voulues ;
   `audit-vendeur-generaliste` vert (« sneakers » jamais imposé) ; l'euro seul est une décision (§3 International).
+- **Annonces vide** : « Aucune annonce en ligne pour l'instant. » (5 langues) au lieu de « Ouvre ton site avec l'extension » — faux
+  pour un vendeur eBay seul ; le banc interdit désormais « avec l'extension » aux écrans vides d'eBay seul.
+- **Preuves (fin de reprise, après fusion de main 30f0ad37)** : banc `nouveau-vendeur-parcours` 598 verts, 1 rouge instable (« annonces
+  vide » mesuré avant le rendu, capture correcte) ; les nouveaux contrôles de la vitrine joués sur l'arbre d'avant (824f61e9) : 11 rouges.
+  Audits verts : traduction, accueil-navigateurs, confiance-publique, sans-carte, plans-solo-pro, textes-courts, lancement,
+  accueil-images, comptes-sup, quoi-de-neuf, parcours-nouveau, boutons, icônes, abonnement (103), mails-cycle, abonnement-propre
+  (audit), rappel-prelevement, export-rgpd, suppression-differee, suppression-oauth, vendeur-generaliste. Banc `export-donnees` vert.
+- **Rouges présents AUSSI sur main (mesurés sur un build de origin/main a73e7034)** : `paiement-bout-en-bout` 14 rouges (14 sur main),
+  `compte-supprime` 7 (7 sur main : la carte de compte de Paramètres v4, les règles de données restent vertes),
+  `abonnement-propre` rendu 26 (27 sur main) : ces bancs de rendu attendent les écrans d'avant la v4 (Paramètres, Abonnement) et
+  l'ancien parrainage. À reprendre avec le lot v4-paramètres / parrainage. Les règles serveur (essai, carte refusée ⇒ impayé,
+  webhook rejoué, résiliation, factures, aperçu) sont vertes dans `audit-abonnement`.
