@@ -7,40 +7,10 @@
   position: fixed; inset: 0; z-index: 9000; overflow-y: auto; overscroll-behavior: contain;
   background: var(--d-fond, #F2F2F7); color: var(--d-encre, #1D1D1F); font-family: var(--vrm-police, system-ui, sans-serif);
 }
-.vrm-fp-cadre { box-sizing: border-box; width: 100%; max-width: 640px; margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom)); }
 .vrm-fp-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; }
-.vrm-fp-retour { display: flex; align-items: center; gap: 4px; min-height: 44px; border: 0; background: transparent; color: inherit; font: inherit; font-size: var(--d-t-17, 17px); font-weight: 600; letter-spacing: var(--d-ap-17, -.012em); padding: 0 4px 0 0; cursor: pointer; }
-.vrm-fp-chevron { flex: none; display: block; }
-.vrm-fp-retour { white-space: nowrap; }
-.vrm-fp-fermer { width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--d-remplir, rgba(118,118,128,.12)); color: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
-.vrm-fp-retour:focus-visible, .vrm-fp-fermer:focus-visible, .vrm-fp-b:focus-visible { outline: 2px solid var(--vrm-focus, #16181D); outline-offset: 2px; }
-.vrm-fp-entete { display: flex; align-items: center; gap: 16px; margin: 8px 0 16px; min-width: 0; }
-.vrm-fp-num {
-  /* (14 nov., passe design) LE chiffre de la fiche, à l'échelle du système : 40/700 (44 à l'ordinateur), la police
-     du système, jamais 500 ni 128 px. */
-  flex: none; font-family: var(--vrm-police, system-ui, sans-serif) !important; font-weight: 700 !important;
-  font-size: var(--d-t-44, 40px); line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums;
-}
 /* Deux paires présentes sous ce N° : le SEUL rouge de l'app (§5, §7) — `--vrm-doublon` (danger est l'ambre). */
-.vrm-fp-num.is-double { color: var(--vrm-doublon, #D70015); }
-.vrm-fp-quoi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.vrm-fp-titre { font-size: var(--d-t-20, 20px); font-weight: 700; letter-spacing: var(--d-ap-22, -.016em); line-height: 1.2; overflow-wrap: break-word; hyphens: none; }
-.vrm-fp-sous { font-size: var(--d-t-15, 15px); color: var(--d-gris, #6E6E73); }
-.vrm-fp-photo { flex: none; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: var(--vrm-card2, #F2F2F7); display: block; }
-.vrm-fp-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.vrm-fp-double { margin: -4px 0 16px; padding: 12px 16px; border-radius: var(--d-r-case, 12px); border: 1px solid var(--vrm-doublon, #D70015); color: var(--vrm-doublon, #D70015); font-weight: 600; font-size: var(--d-t-15, 15px); line-height: 1.4; }
 /* Les tuiles : des cartes (rayon 20, ombre posée) ; libellé 13/600 gris, chiffre 20/700 au téléphone (trois
    tuiles de 114 px) et 28/700 dès 700 px ; « — » (pas su) à la taille du texte, en 400 ; la note 13 grise. */
-.vrm-fp-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 24px; }
-.vrm-fp-tuile { background: var(--d-carte, #FFFFFF); border-radius: var(--d-r-carte, 20px); box-shadow: var(--d-ombre-carte, none); padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.vrm-fp-tuile > span { font-size: var(--d-t-13, 13px); font-weight: 600; color: var(--d-gris, #6E6E73); }
-.vrm-fp-tuile > b { font-size: var(--d-t-20, 20px); font-weight: 700; letter-spacing: var(--d-ap-22, -.016em); line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.vrm-fp-tuile > b.is-vide { font-weight: 400; }
-.vrm-fp-tuile > small { font-size: var(--d-t-13, 13px); color: var(--d-gris, #6E6E73); line-height: 1.35; overflow-wrap: break-word; hyphens: none; }
-@media (min-width: 700px) {
-  .vrm-fp-tuile { padding: 16px; }
-  .vrm-fp-tuile > b:not(.is-vide) { font-size: var(--d-t-28, 28px); letter-spacing: var(--d-ap-28, -.02em); }
-}
 .vrm-fp-parcours { list-style: none; margin: 0; padding: 0; }
 .vrm-fp-etape { position: relative; display: flex; gap: 12px; padding: 0 0 16px; }
 .vrm-fp-etape:not(:last-child)::before { content: ''; position: absolute; left: 21px; top: 44px; bottom: 0; width: 2px; background: var(--d-filet, #E5E5EA); }
@@ -54,18 +24,9 @@
 .vrm-fp-date { flex: none; font-size: var(--d-t-13, 13px); color: var(--d-gris, #6E6E73); font-variant-numeric: tabular-nums; }
 .vrm-fp-detail { font-size: var(--d-t-15, 15px); color: var(--d-gris, #6E6E73); line-height: 1.4; overflow-wrap: break-word; hyphens: none; }
 .vrm-fp-note { font-size: var(--d-t-13, 13px); color: var(--d-gris, #6E6E73); margin: 0 4px 12px; }
-.vrm-fp-vide { font-size: var(--d-t-17, 17px); color: var(--d-gris, #6E6E73); margin: 24px 4px; }
 /* Bordereau / Emballer : deux capsules de la hauteur d'un contrôle ; Emballer est L'action (le seul aplat bleu). */
-.vrm-fp-actions { display: flex; gap: 8px; margin-top: 8px; }
-.vrm-fp-b {
-  flex: 1 1 0; min-height: var(--d-h-ctrl, 44px); border-radius: 999px; padding: 0 16px; display: flex; align-items: center; justify-content: center; gap: 8px;
-  border: 0; background: var(--d-remplir, rgba(118,118,128,.12)); color: var(--d-encre, #1D1D1F); font: inherit; font-size: var(--d-t-ctrl, 15px); font-weight: 600; cursor: pointer;
-}
-.vrm-fp-b > svg { width: 17px; height: 17px; }
-.vrm-fp-b-plein { background: var(--d-accent, #16181D); color: #FFFFFF; }
 /* La règle commune des croix « Fermer… » (marge négative, rayon 10 px) : ici la
    croix est un rond de 44 px posé dans la barre, sans marge. */
-.vrm-fp .vrm-fp-fermer:not(#vrm-fp-a):not(#vrm-fp-b) { margin: 0 !important; border-radius: 999px !important; }
 
 /* (5 nov.) « Voir l'état » : tout ce qui se calcule, en une grille sobre. */
 /* (14 nov.) La section porte UN titre de section (20/700) et UNE carte ; les chiffres y sont posés sans case.
@@ -94,7 +55,6 @@
 .vrm-fp-histo-num .vrm-fp-note { margin: 8px 2px 0; }
 /* (13 nov., point 14) « Saisir » dans une tuile : la porte du chiffre qui manque (§5). 44 px au doigt (§7),
    le texte du lien d'action de l'app, jamais une couleur de plus. */
-.vrm-fp-tuile > .vrm-fp-saisir { align-self: flex-start; min-height: 44px; margin: -10px 0 -12px; padding: 0; border: none; background: transparent; font: 600 13px/1.25 var(--vrm-police, inherit); color: var(--d-accent-texte, #16181D); cursor: pointer; text-align: left; }
 
 /* ══ (14 nov., passe design) LA FICHE DANS LE SYSTÈME ══════════════════════════
    Ce que d'autres feuilles posaient sur la fiche (note, rappel, gestes, raccourcis, journal)
@@ -112,23 +72,8 @@
 .vrm-fp .vrm-fp-note-privee > .vrm-note.is-bloc { border-radius: var(--d-r-case, 12px); font-weight: 400; }
 /* Les gestes (Changer le prix, Publier ailleurs, Dupliquer) : capsules sur UNE ligne chacune, qui passent à la
    ligne ensemble (au téléphone, « Changer le / prix » se cassait dans un tiers de largeur). */
-.vrm-fp .vrm-fp-outils { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
-.vrm-fp .vrm-fp-outils .vrm-ao-second {
-  flex: 0 0 auto; min-height: var(--d-h-ctrl, 44px); padding: 0 16px; border: 0; border-radius: 999px; white-space: nowrap;
-  background: var(--d-remplir, rgba(118,118,128,.12)); color: var(--d-encre, #1D1D1F); font-size: var(--d-t-ctrl, 15px); font-weight: 600;
-}
 /* Une rangée de trois quand la place le permet ; au téléphone, chaque geste à SA largeur (pas une barre pleine largeur). */
-@media (min-width: 700px) { .vrm-fp .vrm-fp-outils .vrm-ao-second { flex: 1 1 0; } }
 /* Les raccourcis vers chaque étape : des filtres (capsules remplies, sans cadre) ; au téléphone, UNE rangée qui défile. */
-.vrm-fp .vrm-fp-raccourcis { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 24px; }
-.vrm-fp .vrm-fp-raccourcis button {
-  flex: none; min-height: var(--d-h-filtre, 44px); padding: 0 14px; border: 0; border-radius: 999px;
-  background: var(--d-remplir, rgba(118,118,128,.12)); color: var(--d-encre, #1D1D1F); font-size: var(--d-t-13, 13px); font-weight: 600; white-space: nowrap;
-}
-@media (max-width: 699px) {
-  .vrm-fp .vrm-fp-raccourcis { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 24px; padding: 0 16px; scrollbar-width: none; overscroll-behavior-x: contain; }
-  .vrm-fp .vrm-fp-raccourcis::-webkit-scrollbar { display: none; }
-}
 /* « Modifications enregistrées sur cet appareil » : une carte (rayon 20, sans cadre), le titre est une rangée. */
 .vrm-fp .vrm-parcours-historique { margin: 0 0 24px; padding: 0 16px; border: 0; border-radius: var(--d-r-carte, 20px); background: var(--d-carte, #FFFFFF); box-shadow: var(--d-ombre-carte, none); }
 .vrm-fp .vrm-parcours-historique summary { min-height: 44px; padding: 10px 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; font-size: var(--d-t-15, 15px); font-weight: 600; list-style: none; }
@@ -141,10 +86,6 @@
 .vrm-fp .vrm-fp-ev time, .vrm-fp .vrm-fp-ev .vrm-fp-ev-sansdate { color: var(--d-gris, #6E6E73); }
 .vrm-fp .vrm-fp-ev-txt small { font-size: var(--d-t-12, 12px); color: var(--d-gris, #6E6E73); }
 /* À l'ordinateur : la croix est un contrôle à la souris (36). */
-@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
-  .vrm-fp .vrm-fp-fermer:not(#vrm-fp-a):not(#vrm-fp-b) { width: var(--d-h-ctrl, 36px); height: var(--d-h-ctrl, 36px); }
-  .vrm-fp .vrm-fp-cadre { padding-left: 20px; padding-right: 20px; }
-}
 @media (hover: hover) and (pointer: fine) {
   .vrm-fp :is(.vrm-fp-raccourcis button, .vrm-fp-outils .vrm-ao-second, .vrm-fp-b:not(.vrm-fp-b-plein), .vrm-fp-fermer):hover { background: var(--d-remplir-fort, rgba(118,118,128,.2)); }
 }
@@ -159,63 +100,25 @@
 :root[data-theme="dark"] .vrm-fp { --fp-ombre-douce: var(--d-ombre-douce, none); }
 /* Ouverte DEPUIS une ligne : sous les feuilles de la liste (relier un achat, code en grand… z ≥ 1000) qu'un
    geste de la ligne ouvre par-dessus, au-dessus des barres de l'app (≤ 90). La loupe garde 9000. */
-.vrm-fp.is-depuis-ligne { z-index: 950; animation: vrm-fp-monte var(--d-m-ressort, 320ms) var(--d-ressort, cubic-bezier(.32,.72,0,1)) both; }
 @keyframes vrm-fp-monte { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .vrm-fp.is-depuis-ligne { animation: none; } }
-.vrm-fp[data-fiche-glisse] .vrm-fp-cadre { will-change: transform; }
 /* La poignée (glisser pour fermer) : au doigt seulement. */
-.vrm-fp-poignee { display: none; }
-@media (pointer: coarse) {
-  .vrm-fp-poignee { display: block; width: 36px; height: 5px; border-radius: 999px; margin: 2px auto -2px; background: var(--d-filet-fort, #D1D1D6); }
-}
 
 /* L'en-tête compact : photo 72, N° 28/700, titre 17/600 (2 lignes), prix 22/700 à l'encre. */
-.vrm-fp .vrm-fp-heros { display: flex; align-items: center; gap: 14px; margin: 4px 0 20px; min-width: 0; }
-.vrm-fp .vrm-fp-heros .vrm-fp-heros-photo {
-  flex: none; width: 72px; height: 72px; border-radius: var(--d-r-photo, 16px); overflow: hidden; display: flex; align-items: center; justify-content: center;
-  background: var(--d-carte, #FFFFFF); color: var(--d-gris, #6E6E73); box-shadow: var(--fp-ombre-douce);
-}
-.vrm-fp .vrm-fp-heros .vrm-fp-heros-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.vrm-fp .vrm-fp-heros .vrm-fp-quoi { gap: 2px; }
-.vrm-fp .vrm-fp-heros .vrm-fp-num { font-size: var(--d-t-28, 28px); letter-spacing: -.02em; }
-.vrm-fp .vrm-fp-heros .vrm-fp-num.is-sans { font-size: var(--d-t-20, 20px); color: var(--d-gris, #6E6E73); }
-.vrm-fp .vrm-fp-heros .vrm-fp-titre { font-size: var(--d-t-17, 17px); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.vrm-fp .vrm-fp-heros-ctx { font-size: var(--d-t-13, 13px); font-weight: 600; color: var(--d-gris, #6E6E73); }
-.vrm-fp .vrm-fp-heros-prix { font-size: var(--d-t-22, 22px); font-weight: 700; letter-spacing: -.016em; font-variant-numeric: tabular-nums; color: var(--d-encre, #1D1D1F); }
 .vrm-fp-silhouette { width: 44px; height: 28px; opacity: .7; }
-@media (min-width: 700px) { .vrm-fp .vrm-fp-heros .vrm-fp-heros-photo { width: 96px; height: 96px; } }
 
 /* Les chiffres : une bande (pas de cartes) ; un chiffre qui manque n'est pas une case « — » :
    il se range en une ligne grise, avec sa porte (« Saisir »). */
-.vrm-fp .vrm-fp-tuiles { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 24px; }
-.vrm-fp .vrm-fp-tuile { flex: 0 1 auto; background: none; box-shadow: none; padding: 0; border-radius: 0; gap: 0; }
-.vrm-fp .vrm-fp-tuile > b { font-size: var(--d-t-22, 22px); }
-.vrm-fp .vrm-fp-tuile > span { font-size: var(--d-t-13, 13px); font-weight: 400; order: 2; }
-.vrm-fp .vrm-fp-tuile.is-manque { order: 9; flex: 1 1 100%; flex-direction: row; align-items: baseline; gap: 6px; flex-wrap: wrap; }
-.vrm-fp .vrm-fp-tuile.is-manque > span { order: 0; }
-.vrm-fp .vrm-fp-tuile.is-manque > b { font-size: var(--d-t-13, 13px); font-weight: 400; color: var(--d-gris, #6E6E73); }
-.vrm-fp .vrm-fp-tuile.is-manque > small { font-size: var(--d-t-13, 13px); }
-.vrm-fp .vrm-fp-tuile.is-manque > .vrm-fp-saisir { margin: -12px 0; }
-@media (min-width: 700px) { .vrm-fp .vrm-fp-tuile { padding: 0; } .vrm-fp .vrm-fp-tuile > b:not(.is-vide) { font-size: var(--d-t-28, 28px); } }
 
 /* La ligne sans paire : dit, avec le geste — jamais une paire devinée. Une ligne, pas une carte. */
-.vrm-fp-sans-paire { margin: 0 0 20px; }
 .vrm-fp-sans-paire-t { margin: 0; font-size: var(--d-t-15, 15px); font-weight: 600; }
 .vrm-fp-sans-paire-g { margin: 4px 0 0; font-size: var(--d-t-13, 13px); color: var(--d-gris, #6E6E73); line-height: 1.4; }
 .vrm-fp-lot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.vrm-fp-lot .vrm-fp-b { flex: 0 0 auto; min-height: 36px; background: transparent; color: var(--d-accent-texte, #16181D); padding: 0 4px; }
 
 /* La partie utile au contexte (le récapitulatif de la vente touchée) : une carte blanche, sans tête en double. */
-.vrm-fp-contexte:empty { display: none; }
-.vrm-fp-contexte { margin: 0 0 24px; padding: 4px 16px 12px; background: var(--d-carte, #FFFFFF); border-radius: var(--d-r-carte, 20px); box-shadow: var(--fp-ombre-douce); min-width: 0; }
-.vrm-fp-contexte .vrm-recap-tete, .vrm-fp-contexte .vrm-ledger-drawer-head { display: none; }
-.vrm-fp-contexte .vrm-ledger-drawer-body, .vrm-fp-contexte .vrm-recap-corps { padding: 0; max-height: none; overflow: visible; }
 /* « Fiche de l'article » du récapitulatif : on Y EST (le bouton rouvrirait la même fiche par-dessus). */
-.vrm-fp-contexte [data-recap-fiche] { display: none !important; }
 
 /* « Actions » au pouce : les gestes de la ligne et ceux de la fiche, en RANGÉES (texte accent, filet fin
    indenté), une seule action pleine en tête. */
-.vrm-fp-actions-sec { margin: 0 0 24px; }
 .vrm-fp-actions-carte { padding: 4px 16px; background: var(--d-carte, #FFFFFF); border-radius: var(--d-r-carte, 20px); box-shadow: var(--fp-ombre-douce); display: flex; flex-direction: column; min-width: 0; }
 .vrm-fp-actions-ligne:empty { display: none; }
 .vrm-fp-depuis-ligne { min-width: 0; display: flex; flex-direction: column; }
@@ -235,14 +138,12 @@
 .vrm-fp [data-fiche-principal] svg { color: #FFFFFF !important; }
 /* Un second « plein » éventuel (une autre feuille l'a voulu principal) : rangée, comme les autres. */
 .vrm-fp .vrm-fp-actions-carte :is(.vrm-fp-b-plein, .vrm-b-primaire):not([data-fiche-principal]) { color: var(--d-accent-texte, #16181D) !important; }
-.vrm-fp-actions-carte .vrm-fp-outils, .vrm-fp-actions-carte .vrm-fp-actions { display: flex; flex-direction: column; gap: 0; margin: 0; }
 @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
   .vrm-fp :is(.vrm-fp-actions-carte, .vrm-fp-contexte .vrm-recap-gestes) :is(.vrm-b, .vrm-fp-b, .vrm-ao-second, .vrm-fiche-geste, [role="menuitem"]):not([data-fiche-principal]) { min-height: 40px !important; font-size: var(--d-t-15, 15px) !important; }
   .vrm-fp [data-fiche-principal] { min-height: 40px !important; }
 }
 .vrm-fp-depuis-ligne .vrm-fu-plus { display: none !important; }
 .vrm-fp-depuis-ligne .vrm-buy-menu-tel { display: flex !important; }
-.vrm-fp-contexte :is([data-stock-fiche-tete], [data-fiche-voir-etat]) { display: none !important; }
 /* 44 px au doigt pour tout ce qui se touche dans la fiche (les gestes venus d'une ligne portent leurs styles en ligne). */
 .vrm-fp .vrm-fp-depuis-ligne :is(button, a[href], [role="menuitem"]) { min-height: 44px !important; }
 @media (hover: hover) and (pointer: fine) and (min-width: 768px) { .vrm-fp .vrm-fp-depuis-ligne :is(button, a[href], [role="menuitem"]) { min-height: 36px !important; } }
@@ -251,37 +152,16 @@
    par identité), elle est la scène — pleine largeur, posée sur un fond doux, ENTIÈRE (contenue, jamais
    recadrée), rayon 20 ; le N°, le titre et le prix dessous, sur une ligne serrée. Sans photo : l'en-tête
    compact (aucune grande scène vide). La photo parle, le cadre se tait : ni ombre lourde, ni couleur. */
-.vrm-fp .vrm-fp-heros.a-photo { flex-direction: column; align-items: stretch; gap: 12px; }
-.vrm-fp .vrm-fp-heros.a-photo .vrm-fp-heros-photo {
-  width: 100%; height: auto; aspect-ratio: 4 / 3; max-height: 40vh; border-radius: var(--d-r-photo-grande, 20px);
-  background: var(--d-surface-atelier-2, #F5F5F7); box-shadow: none;
-}
-:root[data-theme="dark"] .vrm-fp .vrm-fp-heros.a-photo .vrm-fp-heros-photo { background: var(--d-surface-atelier, #1C1C1E); }
-.vrm-fp .vrm-fp-heros.a-photo .vrm-fp-heros-photo img { object-fit: contain; }
-.vrm-fp .vrm-fp-heros.a-photo .vrm-fp-quoi { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ctx ctx ctx" "num titre prix" "sous sous sous"; align-items: baseline; column-gap: 12px; row-gap: 2px; }
-.vrm-fp .vrm-fp-heros.a-photo .vrm-fp-heros-ctx { grid-area: ctx; }
-.vrm-fp .vrm-fp-heros.a-photo .vrm-fp-num { grid-area: num; }
-.vrm-fp .vrm-fp-heros.a-photo .vrm-fp-titre { grid-area: titre; align-self: center; }
-.vrm-fp .vrm-fp-heros.a-photo .vrm-fp-heros-prix { grid-area: prix; }
-.vrm-fp .vrm-fp-heros.a-photo .vrm-fp-sous { grid-area: sous; }
-@media (min-width: 700px) { .vrm-fp .vrm-fp-heros.a-photo .vrm-fp-heros-photo { max-height: 360px; } }
 
 /* « Changer le prix » : celui de la ligne (son annonce) suffit — jamais deux fois la même rangée. */
 .vrm-fp .vrm-fp-actions-carte[data-vrm-d85] [data-fiche-prix] { display: none !important; }
 /* Un geste en icône seule (« … Autres gestes ») devient une rangée qui DIT son nom (son aria-label, déjà traduit). */
 .vrm-fp .vrm-fp-actions-carte .vrm-fiche-geste-plus::after { content: attr(aria-label); }
 /* « Actions » sans rien dedans : pas de carte vide. */
-.vrm-fp .vrm-fp-actions-sec:has(.vrm-fp-actions-ligne:empty):not(:has(.vrm-fp-outils, .vrm-fp-actions)) { display: none; }
 /* Le détail d'un colis à retirer, hors de sa ligne : une étiquette à gauche, la valeur à droite, un filet fin. */
-.vrm-fp .vrm-fp-contexte .vrm-rpf-detail { display: flex; flex-direction: column; }
-.vrm-fp .vrm-fp-contexte .vrm-rpf-fiche-l { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 44px; padding: 10px 0; box-sizing: border-box; }
-.vrm-fp .vrm-fp-contexte .vrm-rpf-fiche-l + .vrm-rpf-fiche-l { box-shadow: inset 0 .5px 0 var(--d-filet-indente, var(--fp-filet)); }
-.vrm-fp .vrm-fp-contexte .vrm-rpf-fiche-k { flex: none; font-size: var(--d-t-15, 15px); color: var(--d-gris, #6E6E73); }
-.vrm-fp .vrm-fp-contexte .vrm-rpf-fiche-v { text-align: right; font-size: var(--d-t-15, 15px); color: var(--d-encre, #1D1D1F); overflow-wrap: anywhere; }
 /* Le transporteur d'un colis (sa pastille) dans les actions : discret, à sa taille. */
 .vrm-fp .vrm-fp-actions-carte [data-colis-transporteur] { align-self: flex-start; margin: 8px 0 0; }
 /* (16 nov., captures de Julien) Le pictogramme « transporteur pas encore lu » (un carton gris, sans nom) restait seul à
    gauche d'« Imprimer le bordereau » dans la feuille « Plus » : une icône orpheline qu'on ne comprend pas. Comme sur la
    ligne de vente (fusion.css), il se tait dans la fiche ; un transporteur LU garde sa marque. */
-html body .vrm-fp-actions-ligne .vrm-puce-transp[data-lu="0"],
-html body .vrm-fp-contexte .vrm-puce-transp[data-lu="0"] { display: none !important; }
+html body .vrm-fp-actions-ligne .vrm-puce-transp[data-lu="0"] { display: none !important; }
