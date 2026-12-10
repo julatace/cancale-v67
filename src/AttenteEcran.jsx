@@ -33,6 +33,7 @@ import React from 'react';
 import { Squelette } from './Squelette.jsx';
 import { rafraichirDrapeaux } from './drapeauxRacine.js';
 import { MUTATION_COPIE } from './copieEcran.js';
+import { noterEcranPret } from './lecturesEcran.js';
 
 export const PLAFOND_ATTENTE_MS = 2500;
 // Avec un instantané à montrer, l'écran vrai attend ses données jusqu'à ce plafond.
@@ -222,6 +223,8 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   const visible = !garde && enfants && (ouvert || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein));
   // Une fois ouvert, il le reste.
   React.useLayoutEffect(() => { if (visible && !ouvert) setOuvert(true); }, [visible, ouvert]);
+  // (10 déc., chargement-rapide) Montré : les lectures des autres écrans, retenues jusque-là, partent au prochain repos.
+  React.useEffect(() => { if (visible) noterEcranPret(ecran); }, [visible, ecran]);
   // Ouvert par ses données (pas par le plafond) : la prochaine fois, il revient sans squelette.
   React.useEffect(() => { if (tout && attendus.length) VUS.add(cleVu); }, [tout, cleVu, attendus.length]);
   // L'instantané n'est montré que tant que l'écran n'a jamais été ouvert : une fois ouvert, il le reste.

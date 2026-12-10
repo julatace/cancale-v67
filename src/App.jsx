@@ -496,6 +496,7 @@ import { poseEgale } from "./poseEgale.js";
 // rendait « Cet écran a un souci » ou `undefined … default`. `lazySur` le relance, puis recharge proprement vers la
 // nouvelle version, sinon « Mettre à jour VRM » (src/chargementSur.js ; banc ouverture, audit-ouverture).
 import { lazySur } from "./chargementSur.js";
+import { apresEcran, noterEcran, installerPorteEcran } from "./lecturesEcran.js";   // (10 déc., chargement-rapide) les lectures de l'écran montré d'abord
 import { vueAchatsVitrine, useVueAchatsVitrine } from "./achats/vitrineRetraits.js";   // (4 déc., chantier A2) la vitrine d'Achats
 const Operations = lazySur(() => import("./operations/Operations.jsx"));
 const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
@@ -2619,6 +2620,9 @@ installerGardeEcriture(SUPABASE_URL);
 // n'a pas refait la vérification, aucune requête vers la base ou nos routes ne
 // part et aucun message n'est envoyé à l'extension (lecture seule de l'appareil).
 installerGardeHorsLigne(SUPABASE_URL);
+// (10 déc., chargement-rapide) Les lignes qu'un SEUL écran montre attendent que l'écran ouvert soit montré (src/lecturesEcran.js,
+// `RETENUES`) : posée la dernière, au-dessus de tout, une lecture retenue ne touche ni le partage ni le magasin avant de partir.
+installerPorteEcran(SUPABASE_URL);
 // (21 nov., fluidité) Une lecture de la base qui ne répond jamais finit en « pas su » (src/lectureBornee.js) : posée plus
 // haut, SOUS le partage des lectures (22 nov.).
 // (8 nov.) Le lien de parrainage (`?parrain=CODE`) est gardé jusqu'à ce qu'un
@@ -4028,10 +4032,12 @@ const prechargerDemarrage = () => {
     // `creerMemoCourt`, `fetchMemo`), que l'écran et la cloche retrouvent. Seulement à une ouverture SUIVANTE sur cet
     // appareil (`memo` : les comptes liés connus, les commandes servies par la copie) — à la toute première, le débit va
     // d'abord aux commandes. Rien n'est posé ni décidé ici.
-    if (memo) {
+    // (10 déc., chargement-rapide) Seulement quand l'onglet ouvert les MONTRE (src/lecturesEcran.js, lot `tetesJournee`) ;
+    // ailleurs, après l'écran montré (ou à l'arrivée sur un écran qui les montre).
+    if (memo) apresEcran('tetesJournee').then(() => {
       try { fetchEmailTracking().catch(() => {}); fetchTranspLignes().catch(() => {}); fetchEmailBordereaux().catch(() => {}); } catch (_) {}
       import('./ecrans/Comptabilite.jsx').then((m) => { if (m && typeof m.prechargerTetes === 'function') m.prechargerTetes(memo); }).catch(() => {});
-    }
+    });
     // Les comptes que la lecture commune couvre. ⚠️ §4.1 : une liste VIDE n'est
     // pas une réponse — aucune ligne pour les comptes retenus ⇒ chacun est relu à part.
     const couvre = (rows, uid) => Array.isArray(rows) && (!memo || (rows.length > 0 && memo.includes(String(uid))));
@@ -32443,6 +32449,7 @@ function AppCoeur() {
   const v2Ann = designV2App && !ordi && (tab === 'annonces' || tab === 'messages' || tab === 'emails' || tab === 'compta' || tab === 'dashboard' || tab === 'settings' || tab === 'garage');
   // (6 nov.) L'écran ouvert et celui d'avant, pour « Signaler un problème ».
   noterEcranVu(tab);
+  noterEcran(tab);   // (10 déc., chargement-rapide) les lectures des autres écrans attendent celui-ci (src/lecturesEcran.js)
   // (6 nov., v36) Et pour les temps réels : une visite d'écran par onglet ouvert.
   mesuresEcran(tab);
   useEffect(() => { if (!exempleActif()) demarrerMesures({ jeton: () => (exempleActif() ? '' : String((readSession() || {}).access_token || '')), ouverture: SESSION_AU_CHARGEMENT }); }, []);
@@ -35037,6 +35044,11 @@ function AppCoeur() {
     let cancelled=false;
     annulerPrecedent=()=>{cancelled=true;};
     (async()=>{
+      // (10 déc., chargement-rapide) Ouvert ailleurs qu'Aujourd'hui, le passage attend que l'écran montré soit prêt puis
+      // un repos du navigateur (src/lecturesEcran.js, lot `cloche`) : ses ~40 lectures ne disputent plus le réseau ni le fil
+      // à celles de l'écran ouvert. Même passage, mêmes lectures, mêmes règles — plus tard.
+      await apresEcran('cloche');
+      if(cancelled) return;
       // (6 octobre) Le nuage était-il là AU DÉPART du passage ? Les fiches N°
       // et les réglages lus ci-dessous viennent du navigateur : sur un appareil
       // neuf, avant le nuage, ils sont vides ou anciens. Le retrait AUTOMATIQUE
