@@ -77,6 +77,30 @@ const copiePerimee = (ecran) => { try { window.dispatchEvent(new CustomEvent('vr
 //   tard     : le morceau est arrivé après le premier rendu de l'écran (App.jsx). Une ligne qui arrive quand l'écran a déjà
 //              montré quelque chose est dite FLOTTANTE au-dessus de la barre d'onglets (rien ne bouge, « rien lu » reste dit),
 //              puis en tête dès la première image à la prochaine ouverture.
+// (10 déc., CI offres-objectif) La ligne FLOTTANTE ne passe jamais devant une feuille ouverte : elle couvrait « Envoyer » d'une
+// conversation (390, Messages · eBay). Une feuille = `FermeAuRetour` (`__vrmFeuilles`), une boîte `aria-modal` ou `role="dialog"`
+// visible, l'entrée d'historique d'une feuille — les mêmes signes que `momentSur` (src/chargementSur.js). Relu tant qu'elle flotte.
+function feuilleOuverte() {
+  try {
+    if (Number(window.__vrmFeuilles) > 0) return true;
+    if (window.history && window.history.state && window.history.state.vrmFeuille) return true;
+    for (const d of document.querySelectorAll('[aria-modal="true"], [role="dialog"], .vrm-chat-panel, [data-fil-ebay]')) { const r = d.getBoundingClientRect(); if (r.width > 1 && r.height > 1) return true; }
+    // Au téléphone, une feuille qui monte couvre la barre d'onglets : ce qui est sous son milieu n'est plus la barre ⇒ couverte.
+    const nav = document.querySelector('nav[data-n-onglets]:not([hidden])');
+    if (nav) { const r = nav.getBoundingClientRect(); if (r.width > 1 && r.top < window.innerHeight) { const e = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(20, r.height / 2)); if (e && !nav.contains(e) && !e.closest('.vrm-etat-lecture')) return true; } }
+  } catch (_) {}
+  return false;
+}
+function useFeuilleOuverte(actif) {
+  const [oui, setOui] = React.useState(false);
+  React.useEffect(() => {
+    if (!actif) { setOui(false); return undefined; }
+    const voir = () => setOui(feuilleOuverte());
+    voir(); const t = setInterval(voir, 250);
+    return () => clearInterval(t);
+  }, [actif]);
+  return oui;
+}
 export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typeof fetch === 'function' ? fetch.bind(globalThis) : null) }) {
   const cleComptes = (Array.isArray(comptes) ? comptes : []).map((c) => c && c.uid).join(',');
   const comptesPasLus = comptes == null;   // les comptes pas encore lus : la dernière ligne de l'écran, rien de relu
@@ -107,6 +131,7 @@ export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typ
     return () => { vivant = false; };
   }, [ecran, cleComptes, comptesPasLus]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [ouvert, setOuvert] = React.useState(false);
+  const couverte = useFeuilleOuverte(flotte);
   if (!etat) return null;
   // (8 déc., onglets v3 validés par Julien) UNE ligne cerclée : l'icône, la raison (« Pas relues depuis le 23 nov. ») et
   // « Pourquoi › » (src/natif/v3.jsx `LigneAlerte`). Le toucher déplie la phrase entière (les comptes nommés) et le geste
@@ -116,7 +141,7 @@ export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typ
   const geste = etat.cle === 'jamais' || (etat.cle === 'panne' && (etat.type === 'ventes' || etat.type === 'achats'));
   const plus = a !== t || geste;
   return (
-    <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type} data-etat-lecture-flottante={flotte ? '' : undefined}>
+    <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type} data-etat-lecture-flottante={flotte ? '' : undefined} data-etat-lecture-sous-feuille={flotte && couverte ? '' : undefined}>
       <LigneAlerte icone={<Glyphe nom="info" taille={15}/>} texte={<span data-etat-lecture-raison="">{a}</span>} lien={plus ? 'pourquoi' : ''}
         onClick={plus ? () => setOuvert((o) => !o) : null} attrs={{ 'aria-expanded': plus ? (ouvert ? 'true' : 'false') : undefined, 'data-etat-lecture-geste': plus ? '' : undefined }}/>
       {ouvert ? <div className="n-v3-alerte-detail" data-etat-lecture-detail="">
