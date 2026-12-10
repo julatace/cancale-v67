@@ -40,12 +40,12 @@ const CPU = Number(process.env.CPU || 4);
 const DUREE = Number(process.env.BANC_DUREE || 12000);
 const NAV = process.env.NAVIGATEUR === 'webkit' ? 'webkit' : 'chromium';
 const CAPTURES = process.env.CAPTURES || '';
-const INSTANTS = [100, 300, 600, 1000, 2000, 4000];
+const INSTANTS = process.env.INSTANTS ? process.env.INSTANTS.split(',').map(Number) : [100, 300, 600, 1000, 2000, 4000];
 const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
 
 function sonde(duree) {
   const t0 = performance.now();
-  const S = window.__rf = { vus: {}, bouges: [], actif: null, changes: [], geste: false, premier: null, images: 0 };
+  const S = window.__rf = { os: {}, vus: {}, bouges: [], actif: null, changes: [], geste: false, premier: null, images: 0 };
   for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(ev, () => { S.geste = true; }, true);
   // Un REPÈRE : un élément du premier écran qui porte SON propre texte (un titre, un libellé, une pastille, un en-tête, le nom
   // d'une rangée), reconnu par ce texte sans ses chiffres (« À envoyer 5 » et « À envoyer 2 » sont le même repère) et son rang
@@ -85,6 +85,10 @@ function sonde(duree) {
         if (actives) { if (S.actif && S.actif !== actives && S.changes.length < 5) S.changes.push(`${t} ms : « ${S.actif} » → « ${actives} »`); S.actif = actives; }
       }
     } catch (_) {}
+    // R3 · les os du squelette (`data-sq-repere`, src/Squelette.jsx) : leur dernière place vue, pour la comparer à l'écran vrai.
+    try { const rg = {}; for (const e of document.querySelectorAll('[data-sq-repere]')) { const rr = e.getBoundingClientRect(); if (!e.getClientRects().length || rr.width < 2 || e.closest('[hidden],.vrm-attente-cache') || getComputedStyle(e).visibility === 'hidden') continue; { let op = 1; for (let q = e; q && q !== document.documentElement; q = q.parentElement) op *= parseFloat(getComputedStyle(q).opacity); if (op < 0.05) continue; } const k = e.getAttribute('data-sq-repere'); const i = (rg[k] = (rg[k] || 0) + 1); const r = e.getBoundingClientRect(); S.os[k + '#' + i] = { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), t }; } } catch (_) {}
+    // Un squelette montré (celui de l'app, `[data-squelette]`, ou celui peint avant l'app) : noté, pour R3.
+    try { if (!S.sqVu) { const q = [...document.querySelectorAll('[data-squelette], html[data-vrm-boot-forme] #vrm-demarrage .vrm-boot-sq')].find((e) => e.getClientRects().length && !e.closest('.vrm-attente-cache,[hidden]') && getComputedStyle(e).display !== 'none'); if (q) S.sqVu = t; } } catch (_) {}
     if (t < duree) requestAnimationFrame(tour);
   };
   requestAnimationFrame(tour);
@@ -122,6 +126,15 @@ function sonde(duree) {
         if (CAPTURES) for (const ms of INSTANTS) { const reste = ms - (Date.now() - tNav); if (reste > 0) await o.pg.waitForTimeout(reste); await o.pg.screenshot({ path: path.join(CAPTURES, `${cas.replace(':', '-')}-${profil}-${String(ms).padStart(4, '0')}.png`) }).catch(() => {}); }
         const reste = DUREE + 300 - (Date.now() - tNav); if (reste > 0) await o.pg.waitForTimeout(reste);
         if (s) await s.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+        // R3 : chaque os du squelette vu doit avoir, dans l'écran vrai, le bloc du même nom au même rang, et tenir DEDANS.
+        const VRAI = { pilule: '.vrm-main .n-v3-pilules .n-segmente-choix', lab: '.vrm-main .n-v4-lab', gros: '.vrm-main .n-v4-gros', sous: '.vrm-main .n-v4-heros .n-v4-sous',
+          barre: '.vrm-main .n-v4-barres > div', repartition: '.vrm-main .n-v4-rep', repli: '.vrm-main .vrm-compta-replis > .vrm-compta-repli', graphe: '.vrm-main .n-v4-graphe', plein: '.vrm-main .n-v4-plein',
+          case: '.vrm-main .n-v4-duo > *', photo: '.vrm-main .n-v4-photos > *' };
+        const r3 = await o.pg.evaluate((VRAI) => { const S = window.__rf; const out = []; for (const [k, p] of Object.entries(S.os || {})) { const [nom, i] = k.split('#'); const sel = VRAI[nom]; if (!sel) continue;
+          const l = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length && !e.closest('.vrm-attente-cache,[hidden]')); const e = l[Number(i) - 1]; if (!e) continue;
+          // L'os est DANS le bloc vrai (à 2 px près) et part du même bord gauche : le texte, la barre, la carte prennent sa place.
+          const r = e.getBoundingClientRect(); const dedans = p.y >= r.top - 2 && p.y + p.h <= r.bottom + 2 && p.x >= r.left - 2 && Math.abs(p.x - r.left) <= 2 && p.x + p.w <= r.right + 2;
+          if (!dedans) out.push(`${k} os ${p.x},${p.y} ${p.w}×${p.h} ∉ vrai ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`); } return { n: Object.keys(S.os || {}).length, ecarts: out }; }, VRAI).catch(() => ({ n: 0, ecarts: [] }));
         const m = await o.pg.evaluate(() => window.__rf);
         juges++;
         const T = `${cas} · ${profil} · ${NAV}`;
@@ -129,6 +142,10 @@ function sonde(duree) {
         if (m.premier == null) { dire(false, `${T} · aucun repère peint en ${DUREE} ms (écran pas chargé ?)`); continue; }
         dire(!m.bouges.length, `${T} · R1 aucun repère ne bouge${m.bouges.length ? ' — ' + m.bouges.join(' | ') : ''}`);
         dire(!m.changes.length, `${T} · R2 la case pleine ne change pas seule${m.changes.length ? ' — ' + m.changes.join(' ; ') : ''}`);
+        // Aujourd'hui et Argent (téléphone) ont une forme v4 au pixel (src/Squelette.jsx `V4`, index.html `.bs-v4`) : un squelette
+        // montré SANS ses os est l'ancienne forme générique, remplacée d'un bloc par l'écran (rouge sur le code d'avant).
+        if (!r3.n && m.sqVu != null && ['journee', 'compta'].includes(onglet)) dire(false, `${T} · R3 le squelette montré à ${m.sqVu} ms n'a pas la forme v4 de l'écran (aucun os à sa place)`);
+        if (r3.n) dire(!r3.ecarts.length, `${T} · R3 le squelette a la forme de l'écran (${r3.n} os)${r3.ecarts.length ? ' — ' + r3.ecarts.slice(0, 8).join(' | ') : ''}`);
         if (o.erreurs.length) dire(false, `${T} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       } catch (e) { dire(false, `${onglet} · ${profil} · le banc a échoué : ${String(e && e.message || e).slice(0, 160)}`); }
       await o.ctx.close().catch(() => {});

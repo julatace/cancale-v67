@@ -81,12 +81,41 @@ const segmente = <div style={{ padding: '4px 16px 8px' }}><span className="n-os"
 // la carte d'action / les trois tuiles, puis la liste groupée — la rangée des pilules est À SA PLACE avant l'arrivée (rien ne bouge).
 const pilulesV3 = <div style={{ display: 'flex', gap: 6, padding: '6px 16px 10px' }}>{[96, 92, 88, 70].map((l, i) => <span key={i} className="n-os" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}</div>;
 const tuilesV3 = <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, margin: '0 16px 12px' }}>{[0, 1, 2].map((i) => <span key={i} className="n-os" style={{ height: 78, borderRadius: 18 }}/>)}</div>;
+// (10 déc., chargement-rapide — vidéo de Julien : « toutes les cases bougent jusqu'à se former ») LA FORME V4, AU PIXEL. Au
+// téléphone, Aujourd'hui et Argent attendaient sous une forme générique (une affiche, des faits, une liste) que l'écran v4
+// remplaçait d'un bloc (pilules, héros, barres, bouton plein, deux cases). Chaque bloc est posé ici À LA PLACE MESURÉE de l'écran
+// vrai (scripts/bancs/_sonde-blocs.cjs, 390 px, sombre ; y relatifs au haut du squelette) : quand l'écran arrive, ses blocs
+// prennent la place des os, rien ne glisse. `data-sq-repere` : le nom du bloc (banc reperes-fixes).
+// [repère, haut, gauche, largeur, hauteur, rayon]
+const V4 = {
+  compta: { h: 820, blocs: [
+    ['pilule', 36, 22, 65, 44, 22], ['pilule', 36, 95, 76, 44, 22], ['pilule', 36, 179, 90, 44, 22],
+    ['lab', 111, 22, 120, 13, 6], ['gros', 143, 22, 170, 52, 12], ['sous', 213, 22, 140, 14, 7],
+    ...[22, 82, 141, 201, 261, 320].map((x) => ['barre', 347, x, 48, 60, 12]),
+    ['repartition', 437, 22, 346, 216, 22], ['repli', 685, 22, 346, 56, 16],
+  ] },
+  journee: { h: 800, blocs: [
+    ['lab', 27, 22, 120, 13, 6], ['gros', 59, 22, 150, 52, 12], ['sous', 129, 22, 130, 14, 7],
+    ['graphe', 165, 22, 346, 115, 16], ['plein', 308, 22, 346, 54, 27],
+    ['case', 396, 22, 167, 97, 22], ['case', 396, 201, 167, 97, 22],
+    ['lab', 530, 22, 120, 13, 6], ...[0, 1, 2, 3].map((i) => ['photo', 556, 22 + i * 88, 81, 81, 14]),
+    ['case', 690, 22, 167, 97, 22], ['case', 690, 201, 167, 97, 22],
+  ] },
+};
+// « Retirée partout » (Aujourd'hui) : quand une liste est rangée sur l'appareil, l'écran réserve sa rangée de 72 px en tête
+// (src/ecrans/Comptabilite.jsx `CarteRetraits`) — le squelette la réserve AUSSI, et tout le reste descend de 84 px (mesuré).
+const DECAL_RETRAITS = 84;
+const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getItem('vrm_retirer_partout') || 'null'); return !!(l && ((Array.isArray(l.items) && l.items.length) || (Array.isArray(l.pasSurs) && l.pasSurs.length))); } catch (_) { return false; } };
+const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS : 0; return <div className="vrm-sq-v4" style={{ position: 'relative', height: f.h + d }}>
+  {retraits ? <span className="n-os" data-sq-repere="retraits" style={{ position: 'absolute', top: 24, left: 22, width: 346, height: 72, borderRadius: 22, margin: 0 }}/> : null}
+  {f.blocs.map(([repere, top, left, width, height, r], i) => <span key={i} className="n-os" data-sq-repere={repere} style={{ position: 'absolute', top: top + d, left, width, height, borderRadius: r, margin: 0 }}/>)}
+</div>; };
 export const FORMES = {
-  journee: () => <>
+  journee: ({ ordi } = {}) => (!ordi ? formeV4(V4.journee, aDesRetraitsRanges()) : <>
     <Attente forme="affiche"/>
     <Attente forme="faits" n={3} colonnes={3}/>
     <Attente forme="rangees" n={4} vignette={44} titre/>
-  </>,
+  </>),
   ventes: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : <>{pilulesV3}<Attente forme="rangees" n={8} vignette={48}/></>),
   // (8 déc., onglets v3) Au téléphone : les sites, les états (deux rangées de pilules de 32), puis la liste (vignette 48).
   annonces: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : <>{pilulesV3}{pilulesV3}<Attente forme="rangees" n={8} vignette={48} titre/></>),
@@ -101,11 +130,11 @@ export const FORMES = {
   connexions: () => <><Attente forme="rangees" n={4} vignette={44} titre/><Attente forme="rangees" n={3} titre/></>,
   adistance: () => <><Attente forme="rangees" n={5} vignette={44} titre/></>,
   communaute: () => <>{segmente}<Attente forme="rangees" n={6} vignette={44} titre/></>,
-  compta: () => <>
+  compta: ({ ordi } = {}) => (!ordi ? formeV4(V4.compta) : <>
     <Attente forme="affiche"/>
     <Attente forme="faits" n={3} colonnes={3}/>
     <Attente forme="rangees" n={5} titre/>
-  </>,
+  </>),
 };
 
 // Un écran sans forme à lui : des rangées.
