@@ -147,6 +147,7 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
       'BlocGrosLot :: a.photo': 'photo choisie par le vendeur, compressée en data:image/jpeg dans le navigateur (compresser) ; aucune URL distante',
       'Vignette :: src': 'Achetés pas en ligne : une photo VINTED passe par <Photo> (PhotoVinted) ; l’<img> ne reçoit que la photo d’un achat HORS plateforme, data:image lue dans sa ligne (lirePhotosHorsPasEnLigne)',
       'AchatsParEmail :: a.photo': 'photo LUE dans l’e-mail d’achat par photoProduit (api/_lib/achats-email.js) : CDN fermé par site (Leboncoin, i.ebayimg.com, images.vestiairecollective.com), une seule image sinon rien ; jamais une photo Vinted, no-referrer',
+      'FeuilleVenteArrivee :: photo': 'URL filtrée par urlPhotoVc (feuille « Nouvelle vente », 9 déc.) : HTTPS vestiairecollective.com seulement, aucun identifiant dans l’URL, no-referrer ; ce n’est pas une photo Vinted',
       'PhotoOffreVc :: url': 'URL filtrée par urlPhotoVc : HTTPS images.vestiairecollective.com seulement, aucun identifiant dans l’URL ; ce n’est pas une photo Vinted',
       'ComptaPro :: ticketVu.src': 'ticket photographié puis compressé en data:image/jpeg dans choisirTicket, ou lu comme octets du ticket ; aucune URL d’annonce',
       'ComptaPro :: dPhoto': 'aperçu du fichier choisi, compressé en data:image/jpeg par le navigateur ; aucune URL distante',

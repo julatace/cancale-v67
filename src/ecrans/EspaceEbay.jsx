@@ -1,15 +1,16 @@
 // ════════════════════════════════════════════════════════════════════════════
 // L'ONGLET eBAY (9 déc., lot espace-ebay). Julien veut un onglet eBay dédié : TOUT eBay au même endroit, joignable par la
 // barre du bas (l'entrée `ebay`, posée par la barre personnalisable) et depuis Annonces (« ⋯ › Avancé › Espace eBay »).
+// (9 déc., soir — Julien : « assez brouillon », « exactement comme le Stock ») DESSIN v4 (src/natif/v4.jsx, v3.jsx) : le grand
+// titre « eBay » de la coque, QUATRE cases (à expédier · offres · messages · observateurs, chacune ouvre sa page), UNE liste
+// (icône + un mot + ›) — aucun logo, aucune phrase, aucun sous-titre.
 //
 // Cet écran ne refait AUCUNE règle et n'appelle eBay pour rien : il RANGE ce qui existe.
-//   · le TABLEAU DU JOUR (src/ebay/EspaceEbay.jsx `TableauEbay`, mode `espace`) : à expédier · offres · messages ·
-//     observateurs, « À faire », puis la liste des rubriques ;
+//   · les CASES : src/ebay/EspaceEbay.jsx `TableauEbay` (mode `espace`), mêmes chiffres que la bande du Tableau ;
 //   · chaque RUBRIQUE est l'écran eBay de l'app (`rendre(sec)` = `rendreEbay` d'App.jsx, le même composant, le même
-//     sélecteur de compte) : Annonces (prix, observateurs, seuil d'offre, remise en vente), Offres (accepter / contre-offre /
-//     refuser à SA main, confirmées, prix mini et achat à côté), Commandes (l'étiquette PRÉPAYÉE d'eBay, §2.8), Argent
-//     (reçu = totalDueSeller − totalMarketplaceFee, `montantRecuEbay`), Acheteurs (fiche CRM par identifiant, exclusions),
-//     Retours et litiges, Automatismes (le composant de Paramètres, éteints par défaut).
+//     sélecteur de compte) : Annonces, Offres (accepter / contre-offre / refuser à SA main, confirmées, prix mini et achat à
+//     côté), Commandes (l'étiquette PRÉPAYÉE d'eBay, §2.8), Argent (reçu = totalDueSeller − totalMarketplaceFee,
+//     `montantRecuEbay`), Acheteurs, Retours (et litiges), Automatismes (le composant de Paramètres, éteints par défaut).
 // Les rubriques : src/ebay/espace.js (`RUBRIQUES`). La rubrique ouverte est la sous-section de l'app (`espace:{cle}`) : un lien
 // ou un écran eBay qui demande « offres » ouvre la rubrique Offres ici (`subDeSection`), jamais un autre onglet.
 // Trois états : `relie` undefined (comptes en lecture) · null (registre illisible : dit, jamais « pas relié ») · false (aucun
@@ -17,37 +18,37 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Groupe, Rangee, Glyphe, Bouton, Attente, Capsule } from '../natif/index.js';
+import { Glyphe, Attente, Capsule } from '../natif/index.js';
+import { IconeV3, ListeGroupee, LigneListe, EnteteListe, BoutonTexteV3 } from '../natif/v3.jsx';
+import '../natif/v4.css';
 import { RUBRIQUES, rubriqueDe, subDeSection } from '../ebay/espace.js';
 // (9 déc., lot ebay-accompagnement) le mode simple / expert, les bulles de la première fois, l'assistant « premier article »
 import { CLE_ACCOMPAGNEMENT, SUB_PUBLIER, reglagesLus, rubriquesVisibles, aideAMontrer, marquerVue, revoirAide, avecMode } from '../ebay/accompagnement.js';
 import { BullesAide, AssistantPremierArticle } from '../ebay/Accompagnement.jsx';
 import '../ebay/espace-ebay.css';   // (src/CLAUDE.md) la feuille de l'espace eBay, étendue
 
-// Les sections qui portent déjà leur tête (logo, titre, une ligne : `TeteSite` d'App.jsx) : le titre n'est pas redit.
-const AVEC_TETE = new Set(['tableau', 'agent', 'offres', 'argent', 'sante', 'trafic', 'promo', 'messages', 'auto', 'clients']);
+const icone = (r) => (r.v3 ? <IconeV3 nom={r.v3}/> : <Glyphe nom={r.icone} taille={15}/>);
 
 // (9 déc., lot ebay-accompagnement) `mode` : 'simple' (défaut : à expédier, offres, messages, argent, et « Publier un article »
-// en tête) ou 'expert' (toutes les rubriques). En bas, le réglage du mode et « Revoir l'aide ».
+// en tête) ou 'expert' (toutes les rubriques). En bas, le réglage du mode et « Revoir l'aide ». Dessin v4 (listes groupées).
 function Rubriques({ onOuvrir, mode = 'simple', onMode = null, onPublier = null, onRevoir = null }) {
-  const rangee = (r) => (
-    <Rangee key={r.cle} icone={<Glyphe nom={r.icone} taille={22}/>} titre={tr('ebe.r.' + r.cle)} sousTitre={tr('ebe.r.' + r.cle + '.sous')}
-      fin="chevron" onClick={() => onOuvrir(r.cle)} attrs={{ 'data-ebe-rubrique': r.cle }}/>
+  const ligne = (r) => (
+    <LigneListe key={r.cle} icone={icone(r)} titre={tr('ebe.r.' + r.cle)} fin="chevron" onClick={() => onOuvrir(r.cle)} attrsCorps={{ 'data-ebe-rubrique': r.cle }}/>
   );
   const vues = rubriquesVisibles(RUBRIQUES, mode);
   return (
     <>
-      {onPublier ? <Groupe attrs={{ 'data-ebe-rubriques': 'publier' }}>
-        <Rangee icone={<Glyphe nom="plus" taille={22}/>} titre={tr('eba.entree')} sousTitre={tr('eba.entree.sous')} fin="chevron" onClick={onPublier} attrs={{ 'data-ebe-publier': '' }}/>
-      </Groupe> : null}
-      <Groupe titre={tr(mode === 'expert' ? 'ebe.rubriques' : 'eba.essentiel')} attrs={{ 'data-ebe-rubriques': 'principales', 'data-ebe-mode-vu': mode }}>{vues.filter((r) => mode !== 'expert' || !r.plus).map(rangee)}</Groupe>
-      {mode === 'expert' ? <Groupe titre={tr('ebe.plus')} attrs={{ 'data-ebe-rubriques': 'plus' }}>{vues.filter((r) => r.plus).map(rangee)}</Groupe> : null}
-      {onMode ? <Groupe titre={tr('eba.affichage')} attrs={{ 'data-ebe-rubriques': 'reglages' }}>
+      {onPublier ? <ListeGroupee attrs={{ 'data-ebe-rubriques': 'publier' }}>
+        <LigneListe icone={<Glyphe nom="plus" taille={15}/>} titre={tr('eba.entree')} fin="chevron" onClick={onPublier} attrsCorps={{ 'data-ebe-publier': '' }}/>
+      </ListeGroupee> : null}
+      <ListeGroupee attrs={{ 'data-ebe-rubriques': 'principales', 'data-ebe-mode-vu': mode }}>{vues.filter((r) => mode !== 'expert' || r.liste).map(ligne)}</ListeGroupee>
+      {mode === 'expert' ? <ListeGroupee titre={tr('ebe.plus')} attrs={{ 'data-ebe-rubriques': 'plus' }}>{vues.filter((r) => !r.liste).map(ligne)}</ListeGroupee> : null}
+      {onMode ? <ListeGroupee titre={tr('eba.affichage')} attrs={{ 'data-ebe-rubriques': 'reglages' }}>
         <div className="eba-mode" data-ebe-mode={mode}>
           <Capsule libelle={tr('eba.mode')} valeur={mode} onChange={onMode} options={[{ cle: 'simple', libelle: tr('eba.mode.simple'), attrs: { 'data-ebe-mode-choix': 'simple' } }, { cle: 'expert', libelle: tr('eba.mode.expert'), attrs: { 'data-ebe-mode-choix': 'expert' } }]}/>
         </div>
-        {onRevoir ? <Rangee icone={<Glyphe nom="help" taille={22}/>} titre={tr('eba.revoir')} fin="chevron" onClick={onRevoir} attrs={{ 'data-ebe-revoir': '' }}/> : null}
-      </Groupe> : null}
+        {onRevoir ? <LigneListe icone={<Glyphe nom="help" taille={15}/>} titre={tr('eba.revoir')} fin="chevron" onClick={onRevoir} attrsCorps={{ 'data-ebe-revoir': '' }}/> : null}
+      </ListeGroupee> : null}
     </>
   );
 }
@@ -86,18 +87,22 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const bulles = aides.length && bullesPretes ? <BullesAide key={ecran} aides={aides} onFini={() => ecrire(marquerVue(reglages, ecran))}/> : null;
 
   let corps;
-  if (baseKO || relie === null) corps = <Groupe attrs={{ 'data-ebe-etat': baseKO ? 'base-ko' : 'comptes-pas-su' }}><Rangee titre={tr(baseKO ? 'ebe.panne' : 'ebe.comptesPasSu')} sousTitre={tr('ebe.panne.sous')}/></Groupe>;
+  if (baseKO || relie === null) corps = (
+    <ListeGroupee attrs={{ 'data-ebe-etat': baseKO ? 'base-ko' : 'comptes-pas-su' }}>
+      <LigneListe titre={tr(baseKO ? 'ebe.panne' : 'ebe.comptesPasSu')} valeur="—"/>
+    </ListeGroupee>
+  );
   else if (relie === undefined) corps = <div data-ebe-etat="en-cours"><Attente forme="rangees" n={4} titre/></div>;
   else if (!relie) corps = (
-    <Groupe attrs={{ 'data-ebe-etat': 'pas-relie' }}>
-      <Rangee icone={<Glyphe nom="link" taille={22}/>} titre={tr('ebe.relier')} sousTitre={tr('ebe.relier.sous')} fin="chevron" onClick={onRelier || undefined} attrs={{ 'data-ebe-relier': '' }}/>
-    </Groupe>
+    <ListeGroupee attrs={{ 'data-ebe-etat': 'pas-relie' }}>
+      <LigneListe icone={<IconeV3 nom="lien"/>} titre={tr('ebe.relier')} fin="chevron" onClick={onRelier || undefined} attrsCorps={{ 'data-ebe-relier': '' }}/>
+    </ListeGroupee>
   );
   else if (publier) corps = (
     <>
       <div className="vrm-ebe-tete">
-        <Bouton variante="texte" onClick={() => ouvrir(null)} attrs={{ 'data-ebe-retour': '', 'aria-label': tr('ebe.retourVers') }}>{'‹ ' + tr('ebe.titre')}</Bouton>
-        <h2 className="vrm-ebe-titre">{tr('eba.titre')}</h2>
+        <BoutonTexteV3 className="n-v3-lien" onClick={() => ouvrir(null)} attrs={{ 'data-ebe-retour': '', 'aria-label': tr('ebe.retourVers') }}>{'‹ ' + tr('ebe.titre')}</BoutonTexteV3>
+        <EnteteListe fort titre={tr('eba.titre')}/>
       </div>
       <AssistantPremierArticle {...publication} onAnnonces={() => ouvrir('annonces')}/>
     </>
@@ -106,11 +111,11 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   else corps = (
     <>
       <div className="vrm-ebe-tete">
-        <Bouton variante="texte" onClick={() => ouvrir(null)} attrs={{ 'data-ebe-retour': '', 'aria-label': tr('ebe.retourVers') }}>{'‹ ' + tr('ebe.titre')}</Bouton>
-        {AVEC_TETE.has(rub.sec) ? null : <h2 className="vrm-ebe-titre">{tr('ebe.r.' + rub.cle)}</h2>}
+        <BoutonTexteV3 className="n-v3-lien" onClick={() => ouvrir(null)} attrs={{ 'data-ebe-retour': '', 'aria-label': tr('ebe.retourVers') }}>{'‹ ' + tr('ebe.titre')}</BoutonTexteV3>
+        <EnteteListe fort titre={tr('ebe.r.' + rub.cle)}/>
       </div>
       <div data-ebe-corps={rub.cle}>{rendre ? rendre(rub.sec, { aller }) : null}</div>
     </>
   );
-  return <div className="vrm-ebe" data-espace-ebay={publier ? 'publier' : rub ? rub.cle : 'jour'} data-ebe-mode-actif={mode} data-ebe-relie={relie === undefined ? 'en-cours' : relie === null ? 'pas-su' : relie ? '1' : '0'}>{corps}{bulles}</div>;
+  return <div className={rub || publier ? "vrm-ebe" : "vrm-ebe n-v4-col"} data-espace-ebay={publier ? 'publier' : rub ? rub.cle : 'jour'} data-ebe-mode-actif={mode} data-ebe-relie={relie === undefined ? 'en-cours' : relie === null ? 'pas-su' : relie ? '1' : '0'}>{corps}{bulles}</div>;
 }

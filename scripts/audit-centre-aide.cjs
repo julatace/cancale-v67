@@ -39,7 +39,7 @@ const MUTATIONS = {
   'mouvement-force': ['src/composants/AideAnimation.jsx', "window.matchMedia('(prefers-reduced-motion: reduce)').matches", 'false'],
   'feuille-pas-montee': ['src/aideFiches.js', "aller: { lien: '?tab=settings', feuille: 'vrm:visite' }", "aller: { lien: '?tab=settings', feuille: 'vrm:tout-imprimer' }"],
 };
-const FICHIERS = ['src/aideFiches.js', 'src/aideAnimations.js', 'src/aideEtapes.js', 'src/aideEcrans.js', 'src/profilVendeur.js', 'src/navigationTache.js', 'src/argent.js', 'src/App.jsx', 'src/ecrans/Reglages.jsx', 'src/parametres/categories.js', 'src/composants/AideEcran.jsx', 'src/composants/AideAnimation.jsx', 'src/composants/aide-ecran.css'];
+const FICHIERS = ['src/aideFiches.js', 'src/aideAnimations.js', 'src/aideEtapes.js', 'src/aideEcrans.js', 'src/profilVendeur.js', 'src/navigationTache.js', 'src/argent.js', 'src/App.jsx', 'src/ecrans/Reglages.jsx', 'src/parametres/categories.js', 'src/composants/AideEcran.jsx', 'src/composants/AideEcranFeuille.jsx', 'src/composants/AideAnimation.jsx', 'src/composants/aide-ecran.css'];
 
 const arg = process.argv.slice(2);
 const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
@@ -81,7 +81,7 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
     A = await imp('src/aideFiches.js'); AN = await imp('src/aideAnimations.js'); ET = await imp('src/aideEtapes.js');
     AE = await imp('src/aideEcrans.js'); NAV = await imp('src/navigationTache.js'); ARG = await imp('src/argent.js');
   } catch (e) { console.log('✗ les modules ne se chargent pas : ' + e.message); process.exit(1); }
-  const app = lire('src/App.jsx'), reg = lire('src/ecrans/Reglages.jsx'), ae = lire('src/composants/AideEcran.jsx'), anim = lire('src/composants/AideAnimation.jsx'), css = lire('src/composants/aide-ecran.css');
+  const app = lire('src/App.jsx'), reg = lire('src/ecrans/Reglages.jsx'), ae = lire('src/composants/AideEcran.jsx') + '\n' + lire('src/composants/AideEcranFeuille.jsx'), anim = lire('src/composants/AideAnimation.jsx'), css = lire('src/composants/aide-ecran.css');
   const { FICHES_AIDE, ECRANS_AIDE, FEUILLES_AIDE, REGLAGES_AIDE, fichesPour, fichesEcran, chercherAide, pourVendeur, MOTS_MAX_ETAPE, ETAPES_MAX, emmener } = A;
 
   console.log('1. Les fiches');

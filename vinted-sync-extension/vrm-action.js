@@ -209,44 +209,44 @@
   .fav .gestes .vu-btn svg { flex: none; }
   .fav .gestes.seul { grid-template-columns: 1fr; }
   /* ══ 5.551 (Julien, 5 déc. : « les visuels de l'animation où les actions sont faites, c'est pas ouf ») ══════════════════
-     L'écran plein prend le GRIS DE L'APP quel que soit le réglage du système (fond #22262B, plaques #2E3339, touches #383E45,
-     filets #474E56) : jamais la carte blanche ni le bouton noir. Aucun plein : « Tout arrêter » est une touche grise bien
+     L'écran plein prend le GRIS DE L'APP quel que soit le réglage du système (fond #0B0B0D, plaques #17171A, touches #202024,
+     filets #26262B) : jamais la carte blanche ni le bouton noir. Aucun plein : « Tout arrêter » est une touche grise bien
      marquée. La progression se lit en SEGMENTS (un par article, ≤ 30), l'état de chaque ligne a SA forme (en attente : un
      rond vide ; en cours : un anneau qui tourne ; envoyé : ✓ ; à vérifier / pas envoyé : « ! »). Rendu seulement : aucune
      garde, aucun plafond, aucune file ne change. « Réduire les animations » : rien ne bouge. */
-  .boite.vu-coque { background: var(--n-fond, #22262B); border: 1px solid var(--n-bord, #474E56); box-shadow: 0 30px 60px -24px rgb(0 0 0 / .7); }
-  .vu-btn.vu-arret { background: var(--n-carte-2, #383E45); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); font-weight: 650; }
-  .vu-btn.vu-arret:active:not(:disabled) { background: var(--n-bord, #474E56); }
-  .gestes .vu-sec, .pastille .vu-sec { background: var(--n-carte, #2E3339); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px var(--n-trait, #3B4148); }
-  .photo img, .photo .ph, .fav-cours .photo img, .fav-cours .photo .ph { background: var(--n-carte, #2E3339); box-shadow: inset 0 0 0 1px var(--n-trait, #3B4148); }
+  .boite.vu-coque { background: var(--n-fond, #0B0B0D); border: 1px solid var(--n-bord, #26262B); box-shadow: 0 30px 60px -24px rgb(0 0 0 / .7); }
+  .vu-btn.vu-arret { background: var(--n-carte-2, #202024); color: var(--n-encre, #F5F5F7); box-shadow: inset 0 0 0 1px var(--n-bord, #26262B); font-weight: 650; }
+  .vu-btn.vu-arret:active:not(:disabled) { background: var(--n-bord, #26262B); }
+  .gestes .vu-sec, .pastille .vu-sec { background: var(--n-carte, #17171A); color: var(--n-encre, #F5F5F7); box-shadow: inset 0 0 0 1px var(--n-trait, #26262B); }
+  .photo img, .photo .ph, .fav-cours .photo img, .fav-cours .photo .ph { background: var(--n-carte, #17171A); box-shadow: inset 0 0 0 1px var(--n-trait, #26262B); }
   .segs { display: flex; gap: 3px; height: 8px; margin-top: 4px; }
-  .segs i { flex: 1; min-width: 2px; border-radius: 999px; background: var(--n-carte-2, #383E45); }
-  .segs i[data-s="fait"] { background: var(--n-encre, #F1F4F2); }
-  .segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F1F4F2) 0 40%, var(--n-carte-2, #383E45) 40%); background-size: 250% 100%; animation: vu-seg 1.4s linear infinite; }
+  .segs i { flex: 1; min-width: 2px; border-radius: 999px; background: var(--n-carte-2, #202024); }
+  .segs i[data-s="fait"] { background: var(--n-encre, #F5F5F7); }
+  .segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F5F5F7) 0 40%, var(--n-carte-2, #202024) 40%); background-size: 250% 100%; animation: vu-seg 1.4s linear infinite; }
   @keyframes vu-seg { from { background-position: 100% 0; } to { background-position: 0 0; } }
   .droite .vu-segs { width: 100%; justify-self: stretch; }
   .segs ~ .vu-barre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
   .droite, .fav-prog { position: relative; }
   .file { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .file li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 52px; }
-  .file img, .file .ph { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: block; background: var(--n-carte, #2E3339); }
+  .file img, .file .ph { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: block; background: var(--n-carte, #17171A); }
   .file .mt { min-width: 0; font: 500 14px/1.3 var(--vu-police); color: var(--vu-sur); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fav-e, .etat { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font: 600 12px/1 var(--vu-police); white-space: nowrap;
-    background: transparent; color: var(--n-encre-2, #A8B1AC); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); }
+    background: transparent; color: var(--n-encre-2, #8E8E95); box-shadow: inset 0 0 0 1px var(--n-bord, #26262B); }
   .fav-e::before, .etat::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px currentColor; }
-  .fav-e[data-e="cours"], .etat[data-e="cours"] { background: var(--n-encre, #F1F4F2); color: var(--n-fond, #22262B); box-shadow: none; }
+  .fav-e[data-e="cours"], .etat[data-e="cours"] { background: var(--n-encre, #F5F5F7); color: var(--n-fond, #0B0B0D); box-shadow: none; }
   .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { box-shadow: none; border: 2px solid currentColor; border-right-color: transparent; width: 8px; height: 8px; animation: vu-tourne .8s linear infinite; }
   @keyframes vu-tourne { to { transform: rotate(360deg); } }
-  .fav-e[data-e="envoye"] { background: var(--n-carte-2, #383E45); color: var(--n-encre, #F1F4F2); box-shadow: none; }
+  .fav-e[data-e="envoye"] { background: var(--n-carte-2, #202024); color: var(--n-encre, #F5F5F7); box-shadow: none; }
   .fav-e[data-e="envoye"]::before { display: none; }
-  .fav-e[data-e="verifier"], .fav-e[data-e="pas"], .fav-e[data-e="saute"], .fav-e[data-e="pause"] { background: rgb(244 244 245 / .10); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px rgb(244 244 245 / .24); }
+  .fav-e[data-e="verifier"], .fav-e[data-e="pas"], .fav-e[data-e="saute"], .fav-e[data-e="pause"] { background: rgb(244 244 245 / .10); color: var(--n-encre, #F5F5F7); box-shadow: inset 0 0 0 1px rgb(244 244 245 / .24); }
   .fav-e[data-e="verifier"]::before, .fav-e[data-e="pas"]::before, .fav-e[data-e="saute"]::before { content: '!'; box-shadow: none; width: auto; height: auto; font: 800 12px/1 var(--vu-police); }
   /* 5.554 (Julien, 5 déc. : « ! Sauté » pour un acheteur déjà contacté) : « Déjà contacté » est un fait calme, pas une alerte —
      la pastille neutre (contour fin, une bulle de conversation), jamais le « ! » ni le fond d'alerte. */
-  .fav-e[data-e="deja"] { background: transparent; color: var(--n-encre-2, #A8B1AC); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); font-weight: 500; }
+  .fav-e[data-e="deja"] { background: transparent; color: var(--n-encre-2, #8E8E95); box-shadow: inset 0 0 0 1px var(--n-bord, #26262B); font-weight: 500; }
   .fav-e[data-e="deja"]::before { content: ''; width: 11px; height: 9px; border-radius: 3px 3px 3px 1px; box-shadow: inset 0 0 0 1.5px currentColor; }
   .fav-e[data-e="annule"]::before { content: '×'; box-shadow: none; width: auto; height: auto; font: 700 13px/1 var(--vu-police); }
-  .fav-l[data-e="cours"] { background: var(--n-carte, #2E3339); border-radius: 12px; padding-inline: 8px; }
+  .fav-l[data-e="cours"] { background: var(--n-carte, #17171A); border-radius: 12px; padding-inline: 8px; }
   /* 5.583 (Julien, 8 déc. : « sobre, pas de texte ») : l'état d'une ligne est UNE icône (le mot reste pour le lecteur d'écran et
      au survol) ; « Envoyé » est la coche FORTE avec son heure, « Déjà contacté » la coche GRISE discrète ; ⟳ à vérifier, ⏸ en
      pause, ✕ pas parti. Toucher la ligne montre la raison (une ligne). */
@@ -264,7 +264,7 @@
   .fav-l { cursor: pointer; }
   .fav-l .lr { display: none; }
   .fav-l[data-ouvert] .lr { display: block; }
-  .fc-fin { display: inline-flex; align-items: center; gap: 4px; color: var(--n-encre-2, #A8B1AC); font-variant-numeric: tabular-nums; }
+  .fc-fin { display: inline-flex; align-items: center; gap: 4px; color: var(--n-encre-2, #8E8E95); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { .segs i[data-s="cours"], .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { animation: none; } }
 </style><div class="vu-racine" data-racine data-theme="sombre"></div>`;
   U.monter(ombre);

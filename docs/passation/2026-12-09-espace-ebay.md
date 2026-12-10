@@ -39,11 +39,30 @@ montre un squelette. Sans compte, il affiche « Relier mon compte eBay ».
 - `audit-litiges-tous-sites` B1 accepte désormais `ra={siteLitiges ? null : litigesTousSites}`. Sans filtre, la règle ne
   change pas.
 
+## Le soir : dessin v4 (Julien : « assez brouillon », « exactement comme le Stock »)
+
+`origin/claude/design-v4` (PR #1877) est fusionnée dans la branche par un vrai merge.
+
+**L'accueil de l'onglet** ne garde que :
+- le grand titre « eBay » de la coque ;
+- QUATRE cases v4 (`DuoCases`) : à expédier · offres · messages · observateurs. Chacune ouvre sa page. Au téléphone, elles sont en 2 × 2, parce que « Observateurs » ne tient pas dans un quart de 390 px sans couper le mot (mesuré au banc). Dès 760 px, elles sont sur une rangée ;
+- UNE liste v3/v4 (`ListeGroupee`) : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes. Chaque rangée a une icône, un mot et un chevron, sans sous-titre.
+
+**Ce qui est retiré** :
+- la tête « Tableau eBay » (logo en couleur et phrase) ;
+- « À faire » ;
+- les groupes Argent, Trafic et Santé du tableau.
+
+Offres et Messages s'ouvrent par leur case. Santé, Trafic et Promotion restent joignables par Ventes · eBay et Annonces · eBay.
+
+**Une rubrique** montre « ‹ eBay » puis UN titre (`EnteteListe fort`). Dans l'onglet, les écrans eBay ne posent ni `TeteSite` ni guides (`opts.aller`). Le reste de chaque écran (Offres, Argent, Commandes…) est celui de son propriétaire : il n'a pas été redessiné ici.
+
+L'audit vérifie aussi le dessin (V1 à V4, mutations `tete-site` et `sous-titre`) : 41 contrôles, 13 mutations attrapées. Le banc vérifie 4 cases, aucun logo, aucun « À faire », aucun sous-titre, et une page Offres sans logo.
+
+Captures avant / après : `scratchpad/ebay/captures-avant/` et `scratchpad/ebay/captures/` (390 px sombre et clair, 1512 px sombre).
+
 ## Ce qui n'est pas fait
 
-- Le **design v4** (`src/natif/v4.jsx`, `CompteV4`) n'est pas sur main : il est sur `claude/design-v4`, PR #1877, encore
-  ouverte. L'onglet est construit avec les pièces natives de main (`Groupe`, `Rangee`, `Glyphe`, `Bouton`, `Attente`).
-  Quand la v4 sera fusionnée, il suffira de passer `Rubriques` et l'en-tête aux composants v4 ; les sections suivront
-  leurs propres écrans.
-- L'entrée `ebay` de la barre du bas appartient au chantier `claude/onglets-au-choix`. `ebay` est déjà dans
-  `ONGLETS_LIENS` et il a un titre.
+- La PR #1888 attend la fusion de la #1877 (design v4), sur décision du coordinateur.
+- Les écrans montés dans les rubriques (Offres, Argent, Commandes, Acheteurs, Automatismes, Retours) gardent leur dessin propre. Ils passeront en v4 avec le chantier de chacun.
+- L'entrée `ebay` de la barre du bas appartient au chantier `claude/onglets-au-choix`. `ebay` est déjà dans `ONGLETS_LIENS` et a un titre.

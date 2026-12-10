@@ -26,6 +26,7 @@ import { carteConnexionEbay } from './santeConnexion.js';
 import { recuParCommande } from './espace.js';
 import { groupeTableauVisible } from './accompagnement.js';   // (9 déc., lot ebay-accompagnement) mode simple : trafic et santé en expert   // (9 déc., lot espace-ebay) le « Reçu par commande » (règle pure)
 import { Pourquoi } from '../natif/Actions.jsx';
+import { DuoCases } from '../natif/v4.jsx';   // (9 déc., espace-ebay v4) les 4 cases de l'onglet eBay
 import './espace-ebay.css';
 
 // ── La lecture d'une action, gardée 3 minutes par compte (changer de section ne relit pas eBay).
@@ -124,6 +125,27 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
   const afaire = pret ? aFaireEbay({ tableau: t, aExpedier }) : (aExpedier > 0 ? [{ cle: 'expedier', n: aExpedier, section: 'ventes' }] : []);
   const mois = dateTr(moisParis(maintenant) + '-15T12:00:00Z', { month: 'long' });
   const aller = (x) => () => (x === 'compte' ? onReconnecter && onReconnecter() : x && onSection && onSection(x));
+  // (9 déc., espace-ebay v4 — Julien : « assez brouillon », « exactement comme le Stock ») DANS L'ONGLET eBAY : les QUATRE cases v4
+  // (à expédier · offres · messages · observateurs, chacune ouvre sa page) puis la liste des rubriques — rien d'autre. Les
+  // chiffres sont ceux de la bande ci-dessous (mêmes règles) ; l'argent, le trafic, la santé vivent dans leurs rubriques.
+  if (espace) {
+    const offresN = pret && t.offres && !t.offres.ko ? nombre(t.offres.n) + (t.offres.auMoins ? '+' : '') : null;
+    const msgN = pret && t.messages && !t.messages.ko ? nombre(t.messages.n) + (t.messages.auMoins ? '+' : '') : null;
+    const lu = (x) => (t === undefined ? undefined : x);
+    return (
+      <div className="vrm-ebe-jour" data-ebt="tableau" data-ebt-etat={t === undefined ? 'en-cours' : 'lu'}>
+        <DuoCases attrs={{ 'data-ebe-tuiles': '' }} cases={[
+          { cle: 'expedier', valeur: aExpedier == null ? null : nombre(aExpedier), libelle: tr('ebe.tuile.expedier'), onClick: aller('ventes'), attrs: { 'data-ebt-chiffre': 'expedier', 'data-n': aExpedier == null ? 'pas-su' : aExpedier } },
+          { cle: 'offres', valeur: lu(offresN), libelle: tr('ebe.tuile.offres'), onClick: aller('offres'), attrs: { 'data-ebt-chiffre': 'offres', 'data-n': t === undefined ? 'en-cours' : offresN == null ? 'pas-su' : t.offres.n, title: pret && t.offres && t.offres.ko ? t.offres.ko.erreur : undefined } },
+          { cle: 'messages', valeur: lu(msgN), libelle: tr('ebe.tuile.messages'), onClick: onMessages || undefined, attrs: { 'data-ebt-chiffre': 'messages', 'data-n': t === undefined ? 'en-cours' : msgN == null ? 'pas-su' : t.messages.n } },
+          { cle: 'observateurs', valeur: obs === undefined ? undefined : obs ? nombre(obs.n) + (obs.partiel ? '+' : '') : null, libelle: tr('ebe.tuile.observateurs'), onClick: aller('annonces'),
+            attrs: { 'data-ebt-chiffre': 'observateurs', 'data-n': obs === undefined ? 'en-cours' : obs === null ? 'pas-su' : obs.n, 'data-partiel': obs && obs.partiel ? '1' : undefined,
+              title: obs === null ? tr('ebe.observateurs.passu') : obs && obs.partiel ? tr('ebe.observateurs.partiel', { n: obs.connus, total: obs.total }) : undefined } },
+        ]}/>
+        {espace.rubriques || null}
+      </div>
+    );
+  }
   return (
     <div className="ebt" data-ebt="tableau" data-ebt-etat={t === undefined ? 'en-cours' : 'lu'}>
       <div className="ebt-large" style={{ display: 'grid', gap: 10 }}>

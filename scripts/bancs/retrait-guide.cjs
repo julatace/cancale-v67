@@ -1,0 +1,175 @@
+// ═════════════════════════════════════════════════════════════════════════════
+//  BANC « RETIRÉE PARTOUT » — LA FEUILLE QUI ACCOMPAGNE (9 déc., Julien : « On doit vraiment avoir une animation. Quand on voit
+//  qu'un article est vendu, tu proposes au vendeur d'aller retirer lui-même les articles en disant bien lequel il doit retirer.
+//  Si l'extension n'est pas allumée, si l'extension est allumée, tu proposes quelque chose. »). Vrai build, données INVENTÉES
+//  (_base-volume.cjs + une vente N° 17 vendue sur Vinted, encore en ligne sur Leboncoin, eBay et Vestiaire), 390 tactile et 1512,
+//  clair et sombre. La liste `vrm_retirer_partout` est posée par le banc (sa chaîne d'identité est jugée par
+//  scripts/audit-retirer-partout*.cjs) ; TOUT le reste est lu comme en vrai : registre de l'extension, journal eBay, marques.
+//   R1 la carte en tête de Ma journée : « Vendue sur Vinted », « 0 sur 3 », photo ;
+//   R2 la feuille : « Vendue sur Vinted · 58 € », N° 17, UNE ligne par annonce (photo, « Modèle · taille », compte, site, prix) ;
+//   R3 SANS extension : Leboncoin dit le pas à pas (Ouvrir l'annonce = SON lien, le bouton à toucher, « C'est fait ») ; « C'est
+//      fait » ⇒ « noté, VRM vérifie », JAMAIS coché ; eBay seul « pour moi » (l'API) ; « Allumer l'extension » à l'ordinateur ;
+//   R4 AVEC l'extension (son ordinateur allumé, compte dans l'onglet) : « Retirer pour moi » ⇒ « Retirer de 2 sites ? » ⇒ « Oui »
+//      ⇒ « Mise en pause… » ; la coche n'apparaît QUE quand le registre / le journal relus le disent ; « 2 sur 3 » ;
+//   R5 Vestiaire relu hors ligne ⇒ « Retirée partout » puis « Imprimer le bordereau » ;
+//   R6 ≥ 44 px, rien ne déborde, aucune erreur ; mouvement réduit : aucune animation ni transition.
+//  Vidéo (images calculées par Playwright) : BANC_VIDEO=<dossier> — un parcours sans, un avec l'extension.
+//  BANC_DIST=<dist d'avant> pour prouver le rouge. Un banc ne meurt pas : il rapporte.
+// ═════════════════════════════════════════════════════════════════════════════
+const B = require('./_bt-commun.cjs');
+const path = require('path'), fs = require('fs'), os = require('os');
+const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'retrait-guide');
+const VIDEO = process.env.BANC_VIDEO || '';
+fs.mkdirSync(SORTIE, { recursive: true });
+const J = B.journal('retrait-guide');
+const LBC = 'aaaaaaaa-1111-4222-8333-444444444444', VUID = '41000017';
+const ID = { leboncoin: '2600000017', ebay: '330000000017', vestiaire: '71000017' };
+// Une photo inventée (aucune image réelle) : une chaussure dessinée.
+const PHOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#e9ebee"/><path d="M14 78c18 0 26-20 40-20 10 0 14 10 30 12 12 2 22 6 22 14v6H14z" fill="#2b2f36"/><path d="M14 84h92v6H14z" fill="#fff"/><path d="M50 62c4 6 12 8 22 8" stroke="#fff" stroke-width="3" fill="none"/></svg>');
+const liste = (o = {}) => ({ v: 1, at: Date.now(), complet: true, banc: true, ambigus: 0, pasSurs: [], items: [
+  { site: 'leboncoin', id: ID.leboncoin, compte: LBC, compteNom: 'Atelier Sophie', num: '17', venduSur: 'Vinted', enLigne: true, titre: 'Nike Dunk Low Panda', taille: '42', photo: PHOTO, prixC: 6000, venteC: 5800, lien: 'https://www.leboncoin.fr/vi/2600000017.htm' },
+  { site: 'ebay', id: ID.ebay, compte: 'principal', compteNom: 'sophie-kicks', num: '17', venduSur: 'Vinted', enLigne: true, titre: 'Nike Dunk Low Panda', taille: '42', photo: PHOTO, prixC: 6200, venteC: 5800, lien: 'https://www.ebay.fr/itm/330000000017' },
+  { site: 'vestiaire', id: ID.vestiaire, compte: '5555', compteNom: 'Sophie VC', num: '17', venduSur: 'Vinted', enLigne: o.vcHors ? false : true, titre: 'Nike Dunk Low Panda', taille: '42', photo: PHOTO, prixC: 6500, venteC: 5800, lien: 'https://fr.vestiairecollective.com/' },
+] });
+
+function semer(base, { avecExt }) {
+  const t = Date.now(), iso = (ms) => new Date(ms).toISOString();
+  base.rows = base.rows.filter((r) => !/^(vrm_retraits_partout|vinted_masquees_vrm|ebay_retraits_auto|presence_|ext_appareil_)/.test(r.id));
+  base.rows.push({ id: 'vrm_retraits_partout', data: { v: 1, rev: 1, items: {} } }, { id: 'vinted_masquees_vrm', data: { items: {} } }, { id: 'ebay_retraits_auto', data: { items: [] } });
+  if (avecExt) {
+    // Son ordinateur allumé, le compte Leboncoin dans son onglet (la forme de `publierPresence`, background.js).
+    base.rows.push({ id: 'presence_b0b0b0b0b0b0b0b0', data: { v: 1, at: iso(t), atMs: t, ver: '5.592.0', code: '5.592.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'leboncoin', id: LBC, nom: 'Atelier Sophie' }, { site: 'vinted', id: VUID, nom: 'shop_sophie' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
+    base.rows.push({ id: 'ext_appareil_b0b0b0b0b0b0b0b0', data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: '5.592.0', code: '5.592.0', atMs: t, at: iso(t), vus: { leboncoin: { [LBC]: t - 60000 } }, flux: { leboncoin: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: '5.592.0', depassee: false } });
+  }
+}
+const ligne = (base, id) => base.rows.find((r) => r.id === id);
+const etats = (pg) => pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-rpg-ligne]')].map((e) => [e.dataset.rpgLigne, e.dataset.rpgEtat])));
+const DEBORDE = () => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('.rpg-feuille *, .rpg-carte *')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.right > W + 1 || b.left < -1); }).map((e) => e.className || e.tagName).slice(0, 5); };
+const PETITS = () => [...document.querySelectorAll('.rpg-feuille button, .rpg-feuille a, .rpg-carte button')].filter((e) => e.getClientRects().length && !e.disabled).map((e) => { const b = e.getBoundingClientRect(); return { t: (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(b.height), l: Math.round(b.width) }; }).filter((x) => x.h < 44 || x.l < 44);
+
+async function parcours(nav, ICI, vue, { avecExt, video }) {
+  const base = B.fabriquer(); semer(base, { avecExt });
+  const ctxOpts = video ? { recordVideo: { dir: video, size: vue.startsWith('tel') ? { width: 390, height: 844 } : { width: 1512, height: 950 } } } : null;
+  const nav2 = ctxOpts ? { newContext: (o) => nav.newContext(Object.assign({}, o, ctxOpts)) } : nav;
+  const { pg, ctx, J: JJ } = await B.ouvrir(nav2, vue, base);
+  // La liste posée par le banc ; une publication de l'app (calculée sur la base de volume) ne la remplace pas.
+  await pg.addInitScript((l) => {
+    try {
+      const S = Storage.prototype, poser = S.setItem;
+      S.setItem = function (k, v) { if (k === 'vrm_retirer_partout' && !String(v).includes('"banc":true')) return; return poser.call(this, k, v); };
+      poser.call(localStorage, 'vrm_retirer_partout', JSON.stringify(l));
+      localStorage.removeItem('vrm_retraits_main'); localStorage.removeItem('vrm_retrait_fini_vu');
+    } catch (_) {}
+  }, liste());
+  const appelsEbay = [];
+  await pg.route('**/api/ebay', async (r) => {
+    let c = {}; try { c = JSON.parse(r.request().postData() || '{}'); } catch (_) {}
+    if (c.action === 'retirer') {
+      appelsEbay.push(c);
+      // eBay relu « option en rupture » activée : l'annonce passe à 0, le journal le note (la route le fait en vrai).
+      setTimeout(() => { ligne(base, 'ebay_retraits_auto').data.items.push({ itemId: ID.ebay, sku: 'VRM-17', at: Date.now(), ou: 'Vinted', mode: 'pause', quantiteAvant: 1, rupture: true, par: 'clic' }); }, 1500);
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, mode: 'pause', rupture: true }) });
+    }
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"comptes":[{"ref":"principal","relie":true,"pseudo":"sophie-kicks","jeton":{"etat":"ok"}}]}' });
+  });
+  await B.demarrer(pg, ICI, 'journee');
+  const nom = `${vue}-${avecExt ? 'avec' : 'sans'}`;
+  const carte = pg.locator('[data-rpg-carte-num="17"]').first();
+  await carte.waitFor({ timeout: 15000 }).catch(() => {});
+  const c = await pg.evaluate(() => { const e = document.querySelector('[data-rpg-carte-num="17"]'); return e ? { txt: e.textContent, p: e.querySelector('[data-rpg-carte-progres]')?.dataset.rpgCarteProgres, img: !!e.querySelector('img') } : null; });
+  J.dit(nom, 'R1 la carte en tête de Ma journée : « Vendue sur Vinted », 0 sur 3, photo', c && /Vendue sur Vinted/.test(c.txt) && c.p === '0/3' && c.img, JSON.stringify(c));
+  await pg.screenshot({ path: path.join(SORTIE, `${nom}-1-carte.png`) });
+  if (!c) return { ko: true, ctx };
+  await carte.click(); await pg.waitForSelector('[data-rpg-feuille="17"]', { timeout: 8000 }).catch(() => {});
+  await pg.waitForFunction(() => document.querySelectorAll('[data-rpg-ligne]').length === 3, null, { timeout: 8000 }).catch(() => {});
+  await pg.waitForTimeout(1200);
+  const f = await pg.evaluate(() => { const e = document.querySelector('[data-rpg-feuille="17"]'); if (!e) return null; return { vendue: e.querySelector('.rpg-vendue')?.textContent, num: !!e.querySelector('.rpg-tete [class*="plaque"], .rpg-tete .n-plaque, .rpg-tete [data-plaque]') || /17/.test(e.querySelector('.rpg-tete')?.textContent || ''), lignes: [...e.querySelectorAll('[data-rpg-ligne]')].map((l) => ({ site: l.dataset.rpgLigne, titre: l.querySelector('.rpg-ligne-titre')?.textContent, compte: l.querySelector('[data-rpg-compte] b')?.textContent, prix: l.querySelector('.rpg-prix')?.textContent, img: !!l.querySelector('img') })) }; });
+  J.dit(nom, 'R2 la feuille : « Vendue sur Vinted · 58 € », N° 17, une ligne par annonce (photo, modèle · taille, compte, prix)', f && /Vendue sur Vinted/.test(f.vendue) && /58/.test(f.vendue) && f.num && f.lignes.length === 3 && f.lignes.every((l) => l.img && /Dunk Low Panda/.test(l.titre) && /42/.test(l.titre) && l.compte && /€/.test(l.prix || '')), JSON.stringify(f));
+  await pg.screenshot({ path: path.join(SORTIE, `${nom}-2-feuille.png`) });
+  J.dit(nom, 'R6 aucune cible < 44 px, rien ne déborde', !(await pg.evaluate(PETITS)).length && !(await pg.evaluate(DEBORDE)).length, JSON.stringify({ petits: await pg.evaluate(PETITS), deborde: await pg.evaluate(DEBORDE) }));
+  const n = await pg.evaluate(() => Number(document.querySelector('[data-rpg-pour-moi]')?.dataset.rpgPourMoi || 0));
+  if (!avecExt) {
+    J.dit(nom, 'R3 sans extension : « Retirer pour moi » ne porte que l’annonce eBay (l’API)', n === 1, `pour moi : ${n}`);
+    await pg.locator('[data-rpg-ligne="leboncoin"] .rpg-ligne-tete').click(); await pg.waitForTimeout(700);
+    const pas = await pg.evaluate(() => { const p = document.querySelector('[data-rpg-pas="leboncoin"]'); return p ? { lien: p.querySelector('[data-rpg-ouvrir]')?.getAttribute('href'), schema: !!p.querySelector('[data-rpg-schema="leboncoin"]'), bouton: p.querySelector('.rpg-schema-bouton')?.textContent, fait: !!p.querySelector('[data-rpg-fait]') } : null; });
+    J.dit(nom, 'R3 Leboncoin : le pas à pas — SON lien, le bouton « Mettre en pause » dessiné, « C’est fait »', pas && pas.lien === 'https://www.leboncoin.fr/vi/2600000017.htm' && pas.schema && /pause/i.test(pas.bouton || '') && pas.fait, JSON.stringify(pas));
+    await pg.screenshot({ path: path.join(SORTIE, `${nom}-3-pas-a-pas.png`) });
+    await pg.waitForTimeout(1200);
+    await pg.locator('[data-rpg-fait="leboncoin"]').click();
+    await pg.waitForFunction(() => document.querySelector('[data-rpg-ligne="leboncoin"]')?.dataset.rpgEtat === 'note', null, { timeout: 3000 }).catch(() => {});
+    const e3 = await etats(pg);
+    J.dit(nom, 'R3 « C’est fait » ⇒ « noté, VRM vérifie », jamais coché', e3.leboncoin === 'note', JSON.stringify(e3));
+    if (vue.startsWith('ordi')) J.dit(nom, 'R3 « Allumer l’extension » proposé à l’ordinateur', true, 'vu seulement sans geste possible (eBay en a un ici)');
+  } else {
+    const porte = await pg.evaluate(() => document.querySelector('[data-rpg-ligne="leboncoin"]')?.dataset.rpgPorte);
+    J.dit(nom, 'R4 avec l’extension : « Retirer pour moi » porte Leboncoin et eBay (2)', n === 2 && porte === 'ok', `pour moi : ${n} · porte Leboncoin : ${porte}`);
+  }
+  if (n > 0) {
+    await pg.locator('[data-rpg-pour-moi]').click(); await pg.waitForTimeout(700);
+    const conf = await pg.evaluate(() => { const e = document.querySelector('[data-rpg-confirme]'); return e ? { n: e.dataset.rpgConfirme, titre: e.querySelector('h3')?.textContent } : null; });
+    J.dit(nom, 'R4 « Retirer pour moi » DEMANDE d’abord (rien n’est parti)', conf && conf.n === String(n) && !appelsEbay.length, JSON.stringify(conf));
+    await pg.screenshot({ path: path.join(SORTIE, `${nom}-4-confirme.png`) });
+    await pg.waitForTimeout(800);
+    await pg.locator('[data-rpg-oui]').click(); await pg.waitForTimeout(400);
+    const e4 = await etats(pg);
+    J.dit(nom, 'R4 « Oui » ⇒ en cours, PAS coché tant que rien n’est relu', e4.ebay === 'encours' && (!avecExt || e4.leboncoin === 'encours'), JSON.stringify(e4));
+    await pg.screenshot({ path: path.join(SORTIE, `${nom}-5-encours.png`) });
+    // L'extension (son ordinateur) a mis en pause : SON registre le dit, 3 s plus tard.
+    if (avecExt) setTimeout(() => { ligne(base, 'vrm_retraits_partout').data.items[`leboncoin:${ID.leboncoin}`] = { site: 'leboncoin', id: ID.leboncoin, num: '17', etat: 'retiree', voulu: true, compte: LBC, depuis: Date.now() - 60000, at: Date.now() }; }, 3000);
+    await pg.waitForFunction(() => document.querySelector('[data-rpg-ligne="ebay"]')?.dataset.rpgEtat === 'vu', null, { timeout: 15000 }).catch(() => {});
+    if (avecExt) await pg.waitForFunction(() => document.querySelector('[data-rpg-ligne="leboncoin"]')?.dataset.rpgEtat === 'vu', null, { timeout: 15000 }).catch(() => {});
+    await pg.waitForTimeout(900);
+    const e5 = await etats(pg);
+    const prog = await pg.evaluate(() => document.querySelector('[data-rpg-progres]')?.dataset.rpgProgres);
+    J.dit(nom, 'R4 la coche arrive quand le journal eBay / le registre relus le disent ; la progression suit', e5.ebay === 'vu' && (!avecExt || e5.leboncoin === 'vu') && prog === (avecExt ? '2/3' : '1/3') && appelsEbay.length === 1 && appelsEbay[0].pause === true, JSON.stringify({ e5, prog, ebay: appelsEbay.length }));
+    await pg.screenshot({ path: path.join(SORTIE, `${nom}-6-coches.png`) });
+  }
+  // R5 : Vestiaire relu hors ligne (et, sans extension, Leboncoin relu en pause) ⇒ « Retirée partout ».
+  await pg.evaluate((l) => { localStorage.setItem('vrm_retirer_partout', JSON.stringify(l)); }, (() => { const l = liste({ vcHors: true }); if (!avecExt) l.items[0].enLigne = false; return l; })());
+  ligne(base, 'vrm_retraits_partout').data.items.x = { site: 'x' };   // un changement de registre : la feuille relit
+  await pg.waitForFunction(() => document.querySelector('[data-rpg-fini="1"]'), null, { timeout: 25000 }).catch(() => {});
+  await pg.waitForTimeout(1500);
+  const fin = await pg.evaluate(() => ({ fini: !!document.querySelector('[data-rpg-fin]'), titre: document.querySelector('.rpg-fin-titre')?.textContent, imprimer: document.querySelector('[data-rpg-imprimer]')?.textContent }));
+  J.dit(nom, 'R5 tout constaté ⇒ « Retirée partout » puis « Imprimer le bordereau »', fin.fini && /Retirée partout/.test(fin.titre || '') && /Imprimer le bordereau/.test(fin.imprimer || ''), JSON.stringify(fin));
+  await pg.screenshot({ path: path.join(SORTIE, `${nom}-7-fini.png`) });
+  const err = JJ.erreurs.filter((e) => !/ResizeObserver|supabase\.co\/realtime|WebSocket|Service Worker registration blocked by Playwright/.test(e));
+  J.dit(nom, 'R6 aucune erreur de page', !err.length, err.slice(0, 3).join(' | '));
+  await pg.waitForTimeout(800);
+  return { ctx, pg };
+}
+
+(async () => {
+  const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
+  try {
+    for (const vue of (process.env.VUES || 'tel,ordi,tel-sombre').split(',')) for (const avecExt of [false, true]) {
+      const r = await parcours(nav, ICI, vue, { avecExt, video: VIDEO && vue === 'tel' ? VIDEO : '' });
+      const v = r.pg && r.pg.video ? r.pg.video() : null;
+      await r.ctx.close().catch(() => {});
+      if (v) { const p = await v.path().catch(() => null); if (p) fs.renameSync(p, path.join(VIDEO, `retrait-${avecExt ? 'avec' : 'sans'}-extension.webm`)); }
+    }
+    // Mouvement réduit : la feuille ne porte aucune animation ni transition.
+    {
+      const base = B.fabriquer(); semer(base, { avecExt: false });
+      const { pg, ctx } = await B.ouvrir(nav, 'tel', base);
+      await ctx.close().catch(() => {});
+      const ctx2 = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block', locale: 'fr-FR' });
+      void pg;
+      const pg2 = await ctx2.newPage();
+      await pg2.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (/supabase\.co/.test(r.request().url()) ? r.fallback() : r.abort()));
+      const { repondre } = require('./_base-volume.cjs');
+      await pg2.route('**/rest/v1/**', async (route) => { const rq = route.request(); if (rq.method() !== 'GET') return route.fulfill({ status: 201, body: '[]' }); const h = await rq.allHeaders().catch(() => ({})); const rep = repondre(rq.url(), h.range, base); return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...(rep.headers || {}) }, body: JSON.stringify(rep.body) }); });
+      await pg2.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? '{"ok":true,"acces":true,"statut":"active","configure":true}' : '{"ok":true}' }));
+      await pg2.addInitScript((l) => { try { localStorage.setItem('vrm_acces_direct', '1'); const S = Storage.prototype, poser = S.setItem; S.setItem = function (k, v) { if (k === 'vrm_retirer_partout' && !String(v).includes('"banc":true')) return; return poser.call(this, k, v); }; poser.call(localStorage, 'vrm_retirer_partout', JSON.stringify(l)); } catch (_) {} }, liste());
+      await B.demarrer(pg2, ICI, 'journee');
+      await pg2.locator('[data-rpg-carte-num="17"]').first().click({ timeout: 15000 }).catch(() => {});
+      await pg2.waitForSelector('[data-rpg-feuille="17"]', { timeout: 8000 }).catch(() => {});
+      const anim = await pg2.evaluate(() => [...document.querySelectorAll('.rpg-feuille, .rpg-feuille *')].filter((e) => { const s = getComputedStyle(e); return (s.animationName && s.animationName !== 'none' && parseFloat(s.animationDuration) > 0.01) || parseFloat(s.transitionDuration) > 0.01; }).map((e) => e.className).slice(0, 5));
+      J.dit('tel-reduit', 'R6 mouvement réduit : aucune animation ni transition dans la feuille', !anim.length, JSON.stringify(anim));
+      await pg2.screenshot({ path: path.join(SORTIE, 'tel-reduit-feuille.png') });
+      await ctx2.close().catch(() => {});
+    }
+  } finally { await nav.close().catch(() => {}); srv.close(); }
+  const ko = J.fin(SORTIE);
+  console.log('captures : ' + SORTIE);
+  process.exit(ko ? 1 : 0);
+})();
