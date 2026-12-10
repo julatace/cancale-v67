@@ -77,7 +77,7 @@ export function feuillesDocument(doc = (typeof document !== 'undefined' ? docume
   if (!doc) return [];
   const out = [];
   try {
-    for (const l of doc.querySelectorAll('link[rel="stylesheet"][href]')) {
+    for (const l of doc.querySelectorAll('link[rel="stylesheet"][href]:not([data-vrm-differee])')) {   // (10 déc.) une feuille préchargée pas encore appliquée ne sert pas à l'écran copié
       let h = l.getAttribute('href') || '';
       try { const u = new URL(h, doc.baseURI); if (u.origin === (doc.location && doc.location.origin)) h = u.pathname; } catch (_) {}
       if (RE_FEUILLE.test(h) && !out.includes(h)) out.push(h);

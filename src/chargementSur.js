@@ -290,11 +290,42 @@ export async function chargerSur(charger, { relance = 450, verifier = verifierMo
 // par React.lazy le reste (changer de type la remonterait, avec son état).
 // `options` passe à `chargerSur` (ex. `{ raison: 'fond' }` pour un morceau SECONDAIRE : une nouvelle version le relit
 // quand la page est cachée, jamais sous ses yeux).
+// (10 déc., chargement-rapide) Précharger un morceau SANS appliquer sa feuille : au repos, après l'ouverture, l'app précharge les
+// morceaux des onglets (`prechargerOnglets`) ; chacun posait sa feuille de style dans la page (Vite insère <link rel=stylesheet>
+// avec le module), et chaque feuille posée recalcule le style de TOUT l'écran déjà peint — pour des règles qui ne servent pas
+// encore (mesuré : stats, RetraitsPoints, FichePaire, FilsTous, RetoursLitiges, 0 règle utile au démarrage). Ici, la feuille est
+// TÉLÉCHARGÉE (le module attend son chargement, comme avant) mais posée sous `media="not all"` : elle ne s'applique pas. Elle
+// s'applique (`activerFeuillesDifferees`) dès qu'un morceau à la demande se REND (son écran, sa feuille, sa carte) : Vite ne repose
+// jamais une feuille qu'il a déjà posée, la rendre active est donc NOTRE travail, et on le fait pour toutes d'un coup — jamais un
+// écran sans son style.
+const DIFFEREES = new Set();
+export function activerFeuillesDifferees() {
+  if (!DIFFEREES.size) return 0;
+  let n = 0;
+  for (const l of DIFFEREES) { try { if (l.getAttribute('media') === 'not all') { l.removeAttribute('media'); n++; } l.removeAttribute('data-vrm-differee'); } catch (_) {} }
+  DIFFEREES.clear();
+  return n;
+}
+export function sansAppliquerStyle(fn) {
+  if (typeof Node === 'undefined' || typeof document === 'undefined') return fn();
+  // Filet : au premier geste, ou à un changement d'écran, tout ce qui est différé s'applique aussi.
+  if (!sansAppliquerStyle.filet) { sansAppliquerStyle.filet = true; try { for (const g of ['pointerdown', 'keydown', 'vrm:aller', 'popstate']) window.addEventListener(g, () => activerFeuillesDifferees(), { capture: true, passive: true }); } catch (_) {} }
+  const a0 = Node.prototype.appendChild;
+  Node.prototype.appendChild = function (n) {
+    try { if (this === document.head && n && n.tagName === 'LINK' && n.rel === 'stylesheet' && !n.media) { n.setAttribute('media', 'not all'); n.setAttribute('data-vrm-differee', ''); DIFFEREES.add(n); } } catch (_) {}
+    return a0.call(this, n);
+  };
+  try { return fn(); } finally { Node.prototype.appendChild = a0; }
+}
+
 export function lazySur(charger, options) {
-  let module = null, encours = null;
+  let module = null, encours = null, dejaRendu = false;
   const garder = (m) => { if (moduleValide(m)) module = m; noterSuspens('morceau-arrive', String(charger).slice(0, 90)); return m; };
   const L = React.lazy(() => { if (!encours) { encours = chargerSur(charger, options).then(garder, (e) => { encours = null; throw e; }); try { encours.__vrmAttente = 'morceau ' + String(charger).slice(0, 90); } catch (_) {} } return encours; });
   function MorceauSur(props) {
+    // un morceau se rend pour la PREMIÈRE fois (un écran, une feuille, une carte qui apparaît) : les feuilles préchargées au
+    // repos s'appliquent, avant la peinture. Toutes : une feuille peut servir à plusieurs morceaux, et Vite ne la repose pas.
+    if (!dejaRendu) { dejaRendu = true; activerFeuillesDifferees(); }
     const voie = React.useRef(null);
     if (voie.current == null) voie.current = module ? 'direct' : 'lazy';
     if (voie.current === 'lazy' && !module) noterSuspens('morceau-attendu', String(charger).slice(0, 90));
@@ -302,5 +333,7 @@ export function lazySur(charger, options) {
   }
   // Précharger au repos : un échec ne dit rien (le rendu, lui, passera par `chargerSur` et sa relance).
   MorceauSur.precharger = () => { if (module || encours) return encours || Promise.resolve(module); try { return Promise.resolve(charger()).then(garder, () => null); } catch (_) { return Promise.resolve(null); } };
+  // (10 déc.) au repos : le morceau arrive, sa feuille est téléchargée mais pas appliquée (voir `sansAppliquerStyle`).
+  MorceauSur.prechargerSansStyle = () => sansAppliquerStyle(() => MorceauSur.precharger());
   return MorceauSur;
 }

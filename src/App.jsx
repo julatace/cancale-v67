@@ -597,7 +597,7 @@ function aLaDemande(charger, feuille = false) {
   const MorceauALaDemande = function MorceauALaDemande(props) {
     return <Suspense fallback={<MorceauAttente feuille={feuille}/>}><Paresseux {...props}/></Suspense>;
   };
-  MorceauALaDemande.precharger = Paresseux.precharger;
+  MorceauALaDemande.precharger = Paresseux.precharger; MorceauALaDemande.prechargerSansStyle = Paresseux.prechargerSansStyle;
   return MorceauALaDemande;
 }
 // (17 nov., fiabilité-vitesse) Une feuille (pastille « Ouverture… ») ; un petit bloc posé DANS un écran
@@ -609,7 +609,7 @@ function aLaDemandeDiscret(charger) {
   const BlocALaDemande = function BlocALaDemande(props) {
     return <Suspense fallback={null}><Paresseux {...props}/></Suspense>;
   };
-  BlocALaDemande.precharger = Paresseux.precharger;
+  BlocALaDemande.precharger = Paresseux.precharger; BlocALaDemande.prechargerSansStyle = Paresseux.prechargerSansStyle;
   return BlocALaDemande;
 }
 // (9 déc., fluide) Tirer vers le bas pour actualiser (lectures existantes seulement) : chargé à part, au doigt seulement (hors du
@@ -878,7 +878,7 @@ function prechargerOnglets() {
   _ongletsPrecharges = true;
   const liste = [ARegler, VentesNatif, VentesTableau, AchatsTableau, RetoursVentes, AnnoncesEgaliteLazy, RetraitsPoints, RienARetirer, ComptaPro, FilsTous];   // (22 nov.) + « À régler » (en tête de Ventes, Achats, Annonces)
   const repos = (f) => { try { (window.requestIdleCallback || ((g) => setTimeout(g, 200)))(f, { timeout: 4000 }); } catch (_) { setTimeout(f, 200); } };
-  const suivant = (i) => { if (i >= liste.length) return; const c = liste[i]; const p = c && c.precharger ? c.precharger() : null; Promise.resolve(p).then(() => repos(() => suivant(i + 1)), () => repos(() => suivant(i + 1))); };
+  const suivant = (i) => { if (i >= liste.length) return; const c = liste[i]; const p = c && c.prechargerSansStyle ? c.prechargerSansStyle() : c && c.precharger ? c.precharger() : null;  /* (10 déc.) feuille téléchargée, appliquée au premier rendu (src/chargementSur.js) */ Promise.resolve(p).then(() => repos(() => suivant(i + 1)), () => repos(() => suivant(i + 1))); };
   repos(() => suivant(0));
 }
 const SettingsScreen = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.SettingsScreen })));
