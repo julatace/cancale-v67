@@ -38,6 +38,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'v4-argent-ventes-achats', date: '2026-12-09', titre: 'Argent, vente ouverte et comptoir redessinés', phrase: 'Année, Déclarer, Factures, Statistiques ; code de retrait en grand.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « que tout soit fluide ») docs/passation/2026-12-09-fluide.md : onglets revenus tels quels, tirer pour actualiser, hors ligne propre.
   { id: 'fluide', date: '2026-12-09', titre: 'Plus fluide, comme une vraie app', phrase: 'Tirer pour actualiser, onglet retouché remonte, point gris hors ligne.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., retirer-partout-auto — Julien : « si tu es sûr que c'est exactement le même article, tu mets en pause ») feuille guidée.
+  { id: 'retirer-partout-auto', date: '2026-12-09', titre: 'Vendue : retirée seule des autres sites', phrase: 'Leboncoin en pause, eBay en pause, Vinted masquée ; pas à pas sinon.', titreArt: 'Vendu : retiré seul des autres sites', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot extension-v4) le design v4 dans toute l'extension : panneau, fenêtre de l'icône, écran plein, bandeaux.
+  { id: 'extension-v4', date: '2026-12-09', titre: 'L’extension prend le nouveau design', phrase: 'Extension 5.591.0 : sombre, sobre, un seul bouton blanc.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (9 déc., lot vestiaire-vente-parfaite) Julien : « je veux que ça s'affiche en pop-up quand j'ouvre VRM », bordereau dans Ventes.
   { id: 'vente-arrivee-vestiaire', date: '2026-12-09', titre: 'Ta vente Vestiaire s’ouvre à l’arrivée', phrase: 'Photo, prix, N° et bordereau à imprimer, en un toucher.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien sur Aujourd'hui v4 : « bug visuel, et tu peux ajouter des infos ») ce mois, bénéfice, par site, l'essentiel en liste.
