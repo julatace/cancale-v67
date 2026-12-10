@@ -5,7 +5,7 @@ export default {
   "vem.aConfirmer": "To confirm",
   "vem.recueCourt": "By e-mail",
   "vem.horsTotaux": "“To confirm”: not in totals.",
-  "vem.avant": "ship before {date}",
+  "vem.avant": "ship by {date}",
   "vem.sansTitre": "{site} sale",
   "vem.et": "and",
   "vem.geste": "Open {sites} with the extension for the details and the label.",

@@ -5,7 +5,7 @@ export default {
   "vem.aConfirmer": "Por confirmar",
   "vem.recueCourt": "Por e-mail",
   "vem.horsTotaux": "«Por confirmar»: fuera de los totales.",
-  "vem.avant": "enviar antes del {date}",
+  "vem.avant": "antes del {date}",
   "vem.sansTitre": "Venta {site}",
   "vem.et": "y",
   "vem.geste": "Abre {sites} con la extensión para el detalle y la etiqueta.",

@@ -23,8 +23,9 @@ export function VentesEmailSites({ liste }) {
         {tous.map((x) => {
           const lien = lienVenteSite(x);
           const avant = x.limite ? jourCourt(x.limite) : '';
-          // Une ligne courte (390 px) : « Par e-mail · avant le 13 déc. » ; « À confirmer » (hors des totaux : dit une fois sous le groupe).
-          const sous = x.issue === 'sure' ? (avant ? tr('vem.recueCourt') + ' · ' + tr('vem.avant', { date: avant }) : tr('vem.recue')) : tr('vem.aConfirmer');
+          // Une ligne courte (390 px) : « avant le 13 déc. » (« reçue par e-mail » est dit par le titre du groupe), sinon « Par e-mail » ;
+          // « À confirmer » (hors des totaux : dit une fois sous le groupe).
+          const sous = x.issue === 'sure' ? (avant ? tr('vem.avant', { date: avant }) : tr('vem.recueCourt')) : tr('vem.aConfirmer');
           // Le montant ÉCRIT dans l'e-mail (prix de vente, sinon ce que le site verse) ; « — » s'il n'est pas lu. Ce qui COMPTE dans
           // VENDU suit la règle du site (`eur`).
           const vu = x.affiche != null ? x.affiche : x.eur;
