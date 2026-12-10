@@ -21,6 +21,7 @@ import { ordreRecent, nbSansDate, debutSansDate } from '../ordreRecent.js';
 import { ouvrirLigne, fermerLigne, lireLigne, attrsFicheLigne } from '../ficheLigne.js';
 import DansFiche from '../DansFiche.jsx';
 import { LogoSite } from '../SelecteurSites.jsx';
+import { LogoSite as LogoSiteN } from '../natif/LogoSite.jsx';   // (10 déc. après-midi) le logo de la colonne Site du tableau (le même que À envoyer)
 import { nomCompteVente, identiteCompteVente } from '../plateformes.js';
 import * as Natif from '../natif/index.js';
 import { usePasLus, useFiltreSites, useFiltreComptes, CachesParFiltre } from '../natif/FiltrePlateformes.jsx';
@@ -453,7 +454,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
         {repliJamais ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
         {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
         <VentesTableau achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
-          compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSite site={x}/>}
+          compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
           factureDe={factureDe} statutsVue={caseL ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
           imprimable={(l) => l.site === 'vinted' && motEtatVente(l.etat) === L.aEnvoyer}

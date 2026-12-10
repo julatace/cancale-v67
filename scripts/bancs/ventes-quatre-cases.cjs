@@ -84,7 +84,7 @@ function base(cas) {
         const rangs = [...l.querySelectorAll('[data-fl-tx], .n-rangee, .n-tt-ligne, tr[data-cle], [role="row"]')].filter((x) => x.getClientRects().length);
         const lignesV = [...l.querySelectorAll('[data-fl-tx], [data-tt-ligne]')];
         const txs = lignesV.map((x) => x.getAttribute('data-fl-tx') || String(x.getAttribute('data-tt-ligne') || '').replace(/^vinted:/, ''));
-        const logos = lignesV.filter((x) => x.getClientRects().length).slice(0, 40).map((x) => !!x.querySelector('[data-logo-site], .n-logo-site, [class*="logo-site"], [class*="LogoSite"], [data-site-logo]'));
+        const logos = lignesV.filter((x) => x.getClientRects().length).slice(0, 40).map((x) => { const g = x.querySelector('.n-logo-site, [data-logo-site]'); if (!g) return false; const r = g.getBoundingClientRect(); return r.width >= 12 && r.height >= 12; });   // le logo VU (≥ 12 px), pas seulement présent
         return { cas: l.getAttribute('data-ventes-liste'), n: Number(l.getAttribute('data-n')), txs, rangs: rangs.length, logos }; });
       const listes = {};
       for (const c of ['terminees', 'annulees', 'retours']) {
