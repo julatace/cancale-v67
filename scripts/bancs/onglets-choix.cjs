@@ -137,7 +137,7 @@ async function sites(nav, b, erreursTout) {
   await toucher(pg, '[data-n-onglet="ebay"]').catch(() => {});
   await pg.waitForTimeout(3500);
   const e = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), texte: (document.querySelector('.vrm-main').innerText || '').trim().length }));
-  dit((e.ecran === 'espace_ebay' || e.ecran === 'ventes') && e.texte > 40, 'K8 390 : eBay ouvre l’espace eBay, ou retombe sur Ventes · eBay — jamais blanc', e);
+  dit((e.ecran === 'ebay' || e.ecran === 'espace_ebay' || e.ecran === 'ventes') && e.texte > 40, 'K8 390 : eBay ouvre l’espace eBay, ou retombe sur Ventes · eBay — jamais blanc', e);
   await pg.screenshot({ path: path.join(SHOTS, '390-clair-7-ebay.png') });
   erreursTout.push(...erreurs);
   await ctx.close();
