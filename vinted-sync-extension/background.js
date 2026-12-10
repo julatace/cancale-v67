@@ -49183,6 +49183,22 @@ function dateVenteVcRangee(prev, x, source) {
   if (de === 'a-expedier' && p.dateDe !== 'ventes') return { date: d, dateDe: 'a-expedier' };
   return p;
 }
+// 5.597 (10 déc.) — LES TRACES DE FORME des listes de ventes (`vc_ventes.traces`, une par liste : source + onglet, 8 au plus,
+// la plus récente gardée). Rebâties champ par champ : noms de paramètres et de clés, mots MAJUSCULES de Vestiaire, nombres.
+// Aucune valeur personnelle. Elles disent à la session suivante comment Vestiaire pagine « Mes ventes » (jamais vu).
+function tracesVentesVc(prev, t, source, now) {
+  const base = prev && typeof prev === 'object' && !Array.isArray(prev) ? prev : {};
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return Object.keys(base).length ? { traces: base } : {};
+  const nb = (x) => (Number.isInteger(x) && x >= 0 && x < 1e6 ? x : null);
+  const noms = (a, re, n) => (Array.isArray(a) ? a.filter((s) => typeof s === 'string' && re.test(s)).slice(0, n) : []);
+  const status = noms(t.status, /^[A-Z][A-Z_]{1,29}$/, 4);
+  const propre = { source: source === 'a-expedier' ? 'a-expedier' : 'ventes', chemin: /^\/[\w/{}.-]{0,79}$/.test(String(t.chemin || '')) ? String(t.chemin) : '',
+    params: noms(t.params, /^[\w.-]{1,30}$/, 20), status, offset: nb(t.offset), limit: nb(t.limit), page: nb(t.page),
+    meta: noms(t.meta, /^[\w.-]{1,30}$/, 20), count: nb(t.count), metaOffset: nb(t.metaOffset), metaLimit: nb(t.metaLimit), lus: nb(t.lus), at: now };
+  const cle = (propre.source + '|' + (status.join('+') || '-') + '|' + (propre.offset != null ? 'o' + propre.offset : propre.page != null ? 'p' + propre.page : 'o0')).slice(0, 80);
+  const tout = Object.assign({}, base, { [cle]: propre });
+  return { traces: Object.fromEntries(Object.entries(tout).sort((a, b) => String((b[1] && b[1].at) || '').localeCompare(String((a[1] && a[1].at) || ''))).slice(0, 8)) };
+}
 let _vcVentesChaine = Promise.resolve();
 function rangerVcVentes(m) {
   const run = _vcVentesChaine.then(() => rangerVcVentesMaintenant(m)).catch(() => false);
@@ -49204,6 +49220,12 @@ async function rangerVcVentesMaintenant(m) {
     const prev = ventes[id] || {};
     const sources = Array.from(new Set([...(prev.sources || []), source]));
     const dv = dateVenteVcRangee(prev, x, source);
+    // 5.597 (10 déc.) — « MES VENTES » RELUE DIT LA VENTE FINIE : annulée, remboursée, retournée, terminée, versée
+    // (`VC_ETAT_FINI`, le mot que Vestiaire écrit À CETTE lecture). Il n'y a plus rien à expédier : avant, le `aExpedier`
+    // d'une liste « à expédier » plus ANCIENNE restait collé (une vente annulée s'affichait « À envoyer » et comptait dans
+    // Colis, jamais « annulée » — `vcVenteAnnulee` cède à « à expédier »). L'état le plus frais gagne (§5) : une liste
+    // « à expédier » relue APRÈS qui la liste encore la remet à expédier (ci-dessous). « IN_PROGRESS » ne prouve rien.
+    const finieLue = source === 'ventes' && VC_ETAT_FINI.test(String((x && x.etat) || ''));
     ventes[id] = {
       productId: x.productId || prev.productId || '', ref: x.ref || prev.ref || '',
       etat: x.etat || prev.etat || '', date: dv.date, ...(dv.dateDe ? { dateDe: dv.dateDe } : {}),
@@ -49250,7 +49272,7 @@ async function rangerVcVentesMaintenant(m) {
     if (!lus.size) {
       const cleForme = 'inconnu-' + (origine === 'page' ? 'page-' : '') + source;
       const forme0 = Object.assign({}, cur.forme || {}, { [cleForme]: m.inconnu.slice(0, 60) }, origine === 'page' && /^[\w .:{}\/-]{1,80}$/.test(String(m.cleRequete || '')) ? { ['requete-page-' + source]: String(m.cleRequete) } : {});
-      const ok0 = await supabaseUpsert('app_data', [{ id: 'vc_ventes', data: Object.assign({}, cur, { forme: forme0 }) }], 'id'); return ok0 === true;
+      const ok0 = await supabaseUpsert('app_data', [{ id: 'vc_ventes', data: Object.assign({}, cur, { forme: forme0 }, tracesVentesVc(cur.traces, m.trace, source, now)) }], 'id'); return ok0 === true;
     }
   }
   // 5.374 — une lecture PARTIELLE n'écrase jamais une lecture ENTIÈRE (`listePlusRiche`, §4.2) :
@@ -49261,15 +49283,9 @@ async function rangerVcVentesMaintenant(m) {
   const lectures = Object.assign({}, cur.lectures || {}, { [source]: lecture });
   const forme = Object.assign({}, cur.forme || {});
   if (Array.isArray(m.forme) && m.forme.length) forme[source] = m.forme.slice(0, 120);
-  const ok = await supabaseUpsert('app_data', [{ id: 'vc_ventes', data: { ventes, lectures, forme, capturedAt: now } }], 'id');
+  const ok = await supabaseUpsert('app_data', [{ id: 'vc_ventes', data: { ventes, lectures, forme, capturedAt: now, ...tracesVentesVc(cur.traces, m.trace, source, now) } }], 'id');
   if (ok === true) notifierApp({ type: 'maj', quoi: 'vestiaire' });
   if (ok === true) await capteVc('ventes', compteM, [...lus].map((id) => ({ id, t: (ventes[id] || {}).date || null })));   // 5.377
-    // 5.597 (10 déc.) — « MES VENTES » RELUE DIT LA VENTE FINIE : annulée, remboursée, retournée, terminée, versée
-    // (`VC_ETAT_FINI`, le mot que Vestiaire écrit À CETTE lecture). Il n'y a plus rien à expédier : avant, le `aExpedier`
-    // d'une liste « à expédier » plus ANCIENNE restait collé (une vente annulée s'affichait « À envoyer » et comptait dans
-    // Colis, jamais « annulée » — `vcVenteAnnulee` cède à « à expédier »). L'état le plus frais gagne (§5) : une liste
-    // « à expédier » relue APRÈS qui la liste encore la remet à expédier (ci-dessous). « IN_PROGRESS » ne prouve rien.
-    const finieLue = source === 'ventes' && VC_ETAT_FINI.test(String((x && x.etat) || ''));
   return ok === true;
 }
 // ── VESTIAIRE : TES MESSAGES (5.238) ────────────────────────────────────────
