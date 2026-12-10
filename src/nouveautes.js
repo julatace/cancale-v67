@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (10 déc., v4-suite-tvb) « Tout va bien ? » : plus de « Pourquoi ? » sur chaque ligne ; la ligne se déplie d'un toucher.
+  { id: 'v4-tvb-pourquoi', date: '2026-12-10', titre: 'Tout va bien : moins de « Pourquoi ? »', phrase: 'Touche une ligne pour lire sa raison.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (10 déc., v4-suite-masques) Masqués vide : l'état vide v4, une phrase courte, plus de « 0 achat masqué ».
   { id: 'v4-masques-vide', date: '2026-12-10', titre: 'Masqués : un écran vide plus clair', phrase: 'Une icône et une phrase quand rien n’est masqué.', tab: 'masques', pour: 'tous', mode: 'tous' },
   // (10 déc., Julien : « je veux un achat finalisé, achat en cours et achat annulé ») Achats en trois cases, un annulé jamais à retirer.
