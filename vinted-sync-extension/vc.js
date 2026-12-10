@@ -127,6 +127,7 @@
     });
   } catch (_) {}
   const importsEnAttente = new Map();
+  const veillesEnAttente = new Map();   // 5.590 : la veille des ventes (ordre du fond, réponse de la page)
   window.addEventListener('message', (event) => {
     try {
       if (event.source !== window) return;
@@ -291,6 +292,19 @@
         chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcImportModele', quoi: d.quoi, url: d.url.slice(0, 600), moi: moiDe(d) }, () => { void chrome.runtime.lastError; });
         return;
       }
+      // 5.590 : le modèle de la veille (adresse EXACTE demandée par la page) et le résultat d'une relecture commandée par le fond.
+      if (d.kind === 'vcveillemodele' && (d.quoi === 'ventes' || d.quoi === 'suivi') && typeof d.url === 'string') {
+        chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcVeilleModele', quoi: d.quoi, url: d.url.slice(0, 600), moi: moiDe(d) }, () => { void chrome.runtime.lastError; });
+        return;
+      }
+      if (d.kind === 'vcveilleresultat' && typeof d.jeton === 'string') {
+        const f = veillesEnAttente.get(d.jeton);
+        if (!f) return;
+        veillesEnAttente.delete(d.jeton);
+        const ventes = Array.isArray(d.ventes) ? d.ventes.slice(0, 60).map((x) => ({ productId: /^\d{3,15}$/.test(String((x && x.productId) || '')) ? String(x.productId) : '', etat: String((x && x.etat) || '').slice(0, 40), etiquette: x && x.etiquette === true ? true : (x && x.etiquette === false ? false : null) })) : null;
+        f({ ok: true, statut: Math.max(0, Math.min(999, Number(d.statut) || 0)), erreur: String(d.erreur || '').slice(0, 40), quoi: d.quoi === 'suivi' ? 'suivi' : (d.quoi === 'ventes' ? 'ventes' : ''), ventes, inconnu: d.inconnu === true });
+        return;
+      }
       if (d.kind === 'vcimportresultat' && typeof d.jeton === 'string') {
         const f = importsEnAttente.get(d.jeton);
         if (!f) return;
@@ -349,6 +363,19 @@
       const t = setTimeout(() => { if (importsEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 25000);
       importsEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
       window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'importpage', jeton, quoi: msg.quoi, url: msg.url.slice(0, 600), compte: String(msg.compte) }, location.origin);
+      return true;
+    });
+  } catch (_) {}
+  // ── 5.590 : LA VEILLE DES VENTES — une relecture (liste ou frise) commandée par le fond seulement, au nom du compte de la page.
+  try {
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+      if (!msg || msg.from !== 'vrm-fond' || msg.action !== 'vcVeillePage') return;
+      if (!sender || sender.id !== chrome.runtime.id || window.top !== window) return;
+      if (!(msg.quoi === 'ventes' || msg.quoi === 'suivi') || typeof msg.url !== 'string' || !/^[\w-]{1,40}$/.test(String(msg.compte || ''))) { sendResponse({ ok: false, code: 'invalide' }); return; }
+      const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+      const t = setTimeout(() => { if (veillesEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 25000);
+      veillesEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
+      window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'veillepage', jeton, quoi: msg.quoi, url: msg.url.slice(0, 600), compte: String(msg.compte) }, location.origin);
       return true;
     });
   } catch (_) {}
