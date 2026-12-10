@@ -85,3 +85,20 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 @container ebt-place (max-width: 699px) {
   .ebt { grid-template-columns: minmax(0, 1fr); padding: 4px 16px 28px; }
 }
+
+/* ── (9 déc., lot espace-ebay ; soir : dessin v4, Julien « assez brouillon », « exactement comme le Stock ») L'ONGLET eBAY
+   (src/ecrans/EspaceEbay.jsx) : les pièces v4 (DuoCases, ListeGroupee) dans la colonne v4 (`n-v4-col`, gouttière 22) ; leurs
+   propres marges de côté sont donc remises à 0 (comme src/natif/v4-argent.css). Les QUATRE cases : 2 × 2 au téléphone, une rangée
+   à l'ordinateur. Même couche que
+   la v4 (`vrm-v3`), un cran plus précis : sinon ses !important passent devant. */
+@layer vrm-v3 {
+  :root:root body .vrm-ebe.n-v4-col { min-width: 0 !important; }
+  :root:root body .vrm-ebe.n-v4-col .n-v3-liste { margin: 0 0 28px !important; }
+  :root:root body .vrm-ebe.n-v4-col .n-v3-entete { padding: 0 0 10px !important; }
+  /* Au téléphone, les cases de la v4 telles quelles (2 × 2 : « Observateurs » ne tient pas dans un quart de 390 px sans couper le
+     mot, mesuré au banc) ; dès 760 px, les quatre sur UNE rangée. */
+  :root:root body .vrm-ebe [data-ebe-tuiles].n-v4-duo { margin: 0 0 28px !important; }
+  @media (min-width: 760px) { :root:root body .vrm-ebe [data-ebe-tuiles].n-v4-duo { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+  :root:root body .vrm-ebe-tete { display: grid !important; justify-items: start !important; gap: 4px !important; margin: 0 0 18px !important; padding: 0 22px !important; }
+  :root:root body .vrm-ebe-tete .n-v3-entete { padding: 0 !important; }
+}

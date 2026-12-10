@@ -30,6 +30,10 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (9 déc., espace-ebay) L'onglet eBay : le tableau du jour, puis annonces, offres, commandes, argent, acheteurs, retours, automatismes.
+  { id: 'espace-ebay', date: '2026-12-09', titre: 'Un onglet eBay : tout eBay ensemble', phrase: 'Commandes, offres, argent, acheteurs et retours au même endroit.', tab: 'ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-instantane) Vente eBay notifiée ⇒ relue ⇒ la paire part des autres sites ; la pub eBay mesurée.
+  { id: 'ebay-instantane', date: '2026-12-09', titre: 'Vente eBay : retirée ailleurs en secondes', phrase: 'Et la pub eBay : ventes amenées, frais, bénéfice.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (9 déc., retirer-partout-auto — Julien : « si tu es sûr que c'est exactement le même article, tu mets en pause ») feuille guidée.
   { id: 'retirer-partout-auto', date: '2026-12-09', titre: 'Vendue : retirée seule des autres sites', phrase: 'Leboncoin en pause, eBay en pause, Vinted masquée ; pas à pas sinon.', titreArt: 'Vendu : retiré seul des autres sites', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., lot extension-v4) le design v4 dans toute l'extension : panneau, fenêtre de l'icône, écran plein, bandeaux.
