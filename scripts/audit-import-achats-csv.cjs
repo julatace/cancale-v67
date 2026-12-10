@@ -163,6 +163,10 @@ const EN = csv(EN_ENTETES, LIGNES.map((r) => { const c = r.slice(); c[3] = ROLE_
     const sx = apFR.recs.find((r) => r.cle === 'item:6100000008');
     dit(!!sx && !sx.tx, 'L9 un article sans transaction est gardé par l’identité de l’ARTICLE', apFR.recs.map((r) => r.cle));
     dit(m.centimesCsv('45.50') === 4550 && m.centimesCsv('1,250.00') === 125000 && m.centimesCsv('12,5 €') === 1250 && m.centimesCsv('abc') === null && m.centimesCsv('') === null, 'L10 montants : point décimal, milliers, « € », illisible ⇒ null (jamais 0)');
+    // (10 déc., revue de logique) Une date qui n'existe pas (« 2026-02-30 ») est illisible ('') — jamais le 2 mars inventé ;
+    // la forme JJ/MM/AAAA le faisait déjà, la forme ISO non.
+    const faux = ['2026-02-30', '2026-02-31T10:00:00Z', '2026-04-31 10:00', '2025-02-29'].map((s) => m.dateCsv(s));
+    dit(faux.every((x) => x === '') && m.dateCsv('2028-02-29') !== '' && m.dateCsv('2026-02-28') === '2026-02-28T12:00:00.000Z', 'L11 une date ISO qui n’existe pas (30 février, 31 avril) ⇒ illisible, jamais un autre jour', faux);
   });
 
   await essaie('D', async () => {
