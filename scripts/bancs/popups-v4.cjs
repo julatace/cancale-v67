@@ -16,7 +16,7 @@ const path = require('path'), fs = require('fs');
 const B = require('./_bt-commun.cjs');
 const SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-const VUES = (process.env.VUES || 'ordi-sombre,ordi').split(',');
+const VUES = (process.env.VUES == null ? 'ordi-sombre,ordi' : process.env.VUES).split(',').filter(Boolean);
 const VIEILLE = '5.418.0';
 
 const extensionInventee = (pg, version, extra = {}) => pg.addInitScript(([v, x]) => {
@@ -111,7 +111,7 @@ const extensionInventee = (pg, version, extra = {}) => pg.addInitScript(([v, x])
         const au = document.elementFromPoint(innerWidth / 2, 20);
         return { w: Math.round(r.width), bas: Math.round(innerHeight - r.bottom), h: rb ? Math.round(rb.height) : 0, z: c ? Number(getComputedStyle(c).zIndex) : 0, deborde: f.scrollWidth > f.clientWidth + 1,
           cibles: [...f.querySelectorAll('button')].filter((x) => x.getClientRects().length).map((x) => Math.round(x.getBoundingClientRect().height)), derriere: au ? !!au.closest('.n-feuille-couche') : false }; });
-      await ouvrir(); await pg.waitForTimeout(800);
+      await ouvrir(); await pg.waitForSelector('[data-v4-dialogue].vrm-confirmation', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(600);
       const d = await lire();
       const tel = /tel/.test(vue);
       J.dit(nom, 'C1 la confirmation est le dialogue v4 (feuille au téléphone, carte ≤ 440 à l’ordinateur), au-dessus de tout', !!d && (tel ? d.bas <= 1 : d.w <= 440) && d.z >= 20000 && !d.deborde, JSON.stringify(d));

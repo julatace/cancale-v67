@@ -12,7 +12,7 @@
   .n-v4d-texte { margin: 0 0 20px; max-width: 34em; white-space: pre-line; font: 400 15px/21px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); overflow-wrap: anywhere; }
   .n-v4d-plus { align-self: stretch; margin: 0 0 20px; text-align: left; }
   .n-v4d-actions { align-self: stretch; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-  :root:root body .n-v4d-actions .n-v4-plein { width: 100%; margin: 0; }
+  :root:root body .n-v4d-actions .n-v4-plein { width: 100% !important; margin: 0 !important; }
   .n-v4d-secondaire, .n-v4d-tertiaire { appearance: none; -webkit-appearance: none; min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-radius: 22px; background: transparent;
     font: 500 16px/20px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .n-v4d-tertiaire { font-size: 14px; color: var(--n-v3-gris, var(--n-encre-2)); }
