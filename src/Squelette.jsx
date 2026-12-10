@@ -79,8 +79,6 @@ const recherche = <div style={{ padding: '4px 16px 8px' }}><span className="n-os
 const segmente = <div style={{ padding: '4px 16px 8px' }}><span className="n-os" style={{ height: 32, borderRadius: 9 }}/></div>;
 // (8 déc., v3 validée) Au téléphone, Ventes et Achats ont la forme de la v3 : la rangée de pilules (32, gouttière 16, 10 dessous),
 // la carte d'action / les trois tuiles, puis la liste groupée — la rangée des pilules est À SA PLACE avant l'arrivée (rien ne bouge).
-const pilulesV3 = <div style={{ display: 'flex', gap: 6, padding: '6px 16px 10px' }}>{[96, 92, 88, 70].map((l, i) => <span key={i} className="n-os" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}</div>;
-const tuilesV3 = <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, margin: '0 16px 12px' }}>{[0, 1, 2].map((i) => <span key={i} className="n-os" style={{ height: 78, borderRadius: 18 }}/>)}</div>;
 // (10 déc., chargement-rapide — vidéo de Julien : « toutes les cases bougent jusqu'à se former ») LA FORME V4, AU PIXEL. Au
 // téléphone, Aujourd'hui et Argent attendaient sous une forme générique (une affiche, des faits, une liste) que l'écran v4
 // remplaçait d'un bloc (pilules, héros, barres, bouton plein, deux cases). Chaque bloc est posé ici À LA PLACE MESURÉE de l'écran
@@ -106,6 +104,14 @@ const V4 = {
 // (src/ecrans/Comptabilite.jsx `CarteRetraits`) — le squelette la réserve AUSSI, et tout le reste descend de 84 px (mesuré).
 const DECAL_RETRAITS = 84;
 const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getItem('vrm_retirer_partout') || 'null'); return !!(l && ((Array.isArray(l.items) && l.items.length) || (Array.isArray(l.pasSurs) && l.pasSurs.length))); } catch (_) { return false; } };
+// (10 déc., suite) Ventes et Achats : les QUATRE cases (2 × 2, #1927 achats-trois-etats), puis le bouton plein et la liste (Ventes)
+// ou le titre de section (Achats : la suite dépend des points relais lus). Annonces : les puces des sites, puis les états.
+const tuiles4 = (y) => [['tuile', y, 22, 168, 76, 18], ['tuile', y, 200, 168, 76, 18], ['tuile', y + 86, 22, 168, 76, 18], ['tuile', y + 86, 200, 168, 76, 18]];
+V4.ventes = { h: 700, blocs: [...tuiles4(28), ['plein', 212, 22, 346, 54, 27], ['lab', 303, 22, 120, 13, 6],
+  ...[0, 1, 2, 3].map((i) => ['rangee', 329 + i * 76 + 8, 38, 314, 60, 14])] };
+V4.achats = { h: 700, blocs: [...tuiles4(24), ['lab', 229, 22, 120, 13, 6]] };
+V4.annonces = { h: 700, blocs: [['puce', 4, 16, 115, 32, 16], ['puce', 4, 139, 133, 32, 16], ['puce', 4, 312, 62, 32, 16],
+  ['pilule', 42, 22, 123, 36, 18], ['pilule', 42, 153, 93, 36, 18], ['pilule', 42, 254, 91, 36, 18], ['pilule', 42, 353, 97, 36, 18]] };
 const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS : 0; return <div className="vrm-sq-v4" style={{ position: 'relative', height: f.h + d }}>
   {retraits ? <span className="n-os" data-sq-repere="retraits" style={{ position: 'absolute', top: 24, left: 22, width: 346, height: 72, borderRadius: 22, margin: 0 }}/> : null}
   {f.blocs.map(([repere, top, left, width, height, r], i) => <span key={i} className="n-os" data-sq-repere={repere} style={{ position: 'absolute', top: top + d, left, width, height, borderRadius: r, margin: 0 }}/>)}
@@ -116,10 +122,10 @@ export const FORMES = {
     <Attente forme="faits" n={3} colonnes={3}/>
     <Attente forme="rangees" n={4} vignette={44} titre/>
   </>),
-  ventes: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : <>{pilulesV3}<Attente forme="rangees" n={8} vignette={48}/></>),
+  ventes: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : formeV4(V4.ventes)),
   // (8 déc., onglets v3) Au téléphone : les sites, les états (deux rangées de pilules de 32), puis la liste (vignette 48).
-  annonces: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : <>{pilulesV3}{pilulesV3}<Attente forme="rangees" n={8} vignette={48} titre/></>),
-  achats: ({ ordi } = {}) => (ordi ? <>{recherche}<Attente forme="rangees" n={8} vignette={56} titre/></> : <>{tuilesV3}{pilulesV3}<Attente forme="rangees" n={8} vignette={48}/></>),
+  annonces: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : formeV4(V4.annonces)),
+  achats: ({ ordi } = {}) => (ordi ? <>{recherche}<Attente forme="rangees" n={8} vignette={56} titre/></> : formeV4(V4.achats)),
   messages: () => <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>,
   cat_bord: () => <><Attente forme="rangees" n={6} vignette={56} titre/></>,
   garage: () => <>{segmente}<Attente forme="rangees" n={6} vignette={56} titre/></>,

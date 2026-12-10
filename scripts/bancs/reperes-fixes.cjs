@@ -129,7 +129,8 @@ function sonde(duree) {
         // R3 : chaque os du squelette vu doit avoir, dans l'écran vrai, le bloc du même nom au même rang, et tenir DEDANS.
         const VRAI = { pilule: '.vrm-main .n-v3-pilules .n-segmente-choix', lab: '.vrm-main .n-v4-lab', gros: '.vrm-main .n-v4-gros', sous: '.vrm-main .n-v4-heros .n-v4-sous',
           barre: '.vrm-main .n-v4-barres > div', repartition: '.vrm-main .n-v4-rep', repli: '.vrm-main .vrm-compta-replis > .vrm-compta-repli', graphe: '.vrm-main .n-v4-graphe', plein: '.vrm-main .n-v4-plein',
-          case: '.vrm-main .n-v4-duo > *', photo: '.vrm-main .n-v4-photos > *' };
+          case: '.vrm-main .n-v4-duo > *', photo: '.vrm-main .n-v4-photos > *',
+          tuile: '.vrm-main .n-v3-tuiles > .n-v3-tuile', rangee: '.vrm-main .n-v3-liste[data-vn-liste] > .n-v3-ligne', puce: '.vrm-main .n-fsc .n-ad-puce' };
         const r3 = await o.pg.evaluate((VRAI) => { const S = window.__rf; const out = []; for (const [k, p] of Object.entries(S.os || {})) { const [nom, i] = k.split('#'); const sel = VRAI[nom]; if (!sel) continue;
           const l = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length && !e.closest('.vrm-attente-cache,[hidden]')); const e = l[Number(i) - 1]; if (!e) continue;
           // L'os est DANS le bloc vrai (à 2 px près) et part du même bord gauche : le texte, la barre, la carte prennent sa place.
@@ -144,7 +145,7 @@ function sonde(duree) {
         dire(!m.changes.length, `${T} · R2 la case pleine ne change pas seule${m.changes.length ? ' — ' + m.changes.join(' ; ') : ''}`);
         // Aujourd'hui et Argent (téléphone) ont une forme v4 au pixel (src/Squelette.jsx `V4`, index.html `.bs-v4`) : un squelette
         // montré SANS ses os est l'ancienne forme générique, remplacée d'un bloc par l'écran (rouge sur le code d'avant).
-        if (!r3.n && m.sqVu != null && ['journee', 'compta'].includes(onglet)) dire(false, `${T} · R3 le squelette montré à ${m.sqVu} ms n'a pas la forme v4 de l'écran (aucun os à sa place)`);
+        if (!r3.n && m.sqVu != null && ['journee', 'compta', 'ventes', 'achats', 'annonces'].includes(onglet)) dire(false, `${T} · R3 le squelette montré à ${m.sqVu} ms n'a pas la forme v4 de l'écran (aucun os à sa place)`);
         if (r3.n) dire(!r3.ecarts.length, `${T} · R3 le squelette a la forme de l'écran (${r3.n} os)${r3.ecarts.length ? ' — ' + r3.ecarts.slice(0, 8).join(' | ') : ''}`);
         if (o.erreurs.length) dire(false, `${T} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       } catch (e) { dire(false, `${onglet} · ${profil} · le banc a échoué : ${String(e && e.message || e).slice(0, 160)}`); }

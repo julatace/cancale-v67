@@ -92,6 +92,10 @@ export default {
   "vv.volet.suivre": "Suivre le colis",
   // (19 nov.) Ventes « VRM natif » (src/natif/ecrans/Ventes.jsx)
   "vn.titre": "Ventes",
+  "vn.perime": "Ventes pas relues depuis le {date}",
+  "vn.perime.n": "Ventes de {n} comptes pas relues depuis le {date}",
+  "vn.perime.titre": "Tes ventes ne sont pas à jour",
+  "vn.perime.pourquoi": "Ouvre tes ventes sur Vinted, avec l’extension allumée : VRM les relit et cette ligne s’en va.",
   "vn.detail": "Vente",
   "vn.numAttente": "N° en attente",
   "vn.b.depose": "Déposé",
