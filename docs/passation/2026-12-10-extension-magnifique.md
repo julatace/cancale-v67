@@ -137,3 +137,42 @@ parcours ; les autres pages (Commandes, Annonces, Messages, Automatisations, Rep
 au même style ; le vocabulaire de la barre (« Ventes », « Messages », « Annonces » : ~15 bancs lisent ces libellés) ;
 l'en-tête du panneau à la géométrie v4 (titre 34, gouttière 22) ; la connexion du panneau flouté (code à 6 chiffres) à
 aligner sur la fenêtre ; le jargon restant du panneau (« plafond », « cadence »…).
+
+## 7. Suite du 10 déc. (soir) — ce qui a été fait après la première revue
+- **Prêt à fusionner** : zips régénérés (`public/VRM-extension.zip`, Orion, Kops ; `extension-version.json` = 5.594.0) ;
+  `orion-base-validee.py` connaît `vrm-accueil.js` et `vrm-capte.js` (bloc du panneau, entre vrm-depot.js et vrm-badge.js) ;
+  `orion-connexion.cjs` déplie le formulaire replié ; `audit-numeros-nouvelles` lit le titre traduit de l'île (`cp_t_numerote`,
+  venu de #1849). La fenêtre montre le lien avec VRM dès le premier dessin (l'état de connexion est déjà connu), et sans
+  vrm-accueil.js (vieux banc, paquet partiel) la phrase « Connecté à VRM · compte » d'avant reste visible.
+- **« Quelque chose bloque ici »** : une phrase par cause, dite avec le geste (« Cette page était ouverte avant l'extension.
+  Réparer la recharge pour moi. »), et « Réparer » est une pilule pleine de 44 px.
+- **Favoris** : la barre dit les quatre étapes de Julien — Choisir · Message et offre · Vérifier · Envoyer ; l'offre puis le
+  message sont deux écrans de l'étape « Message et offre » (« Étape 2 sur 4 · Message et offre · l'offre ») ; boutons
+  « Valider l'offre », « Vérifier », « Envoyer à N favoris » ; rien ne part avant ce dernier toucher (inchangé).
+- **Vocabulaire de l'app** dans le panneau : Annonces, Ventes, Messages (au lieu d'Articles, Commandes, Messagerie) ;
+  `grand-panneau.cjs` porté. Jargon : « plafond » → « limite », « cadence » → « rythme » dans les 37 phrases françaises du
+  panneau (les autres langues disaient déjà « limit », « Rhythmus »…).
+- Le réglage du robot dit son explication sous « Pourquoi ? » (le téléphone n'affiche pas plus de 8 mots d'emblée).
+
+## 8. VToolz : ce que Julien doit fournir (rien n'est deviné)
+Aujourd'hui l'extension reconnaît l'hôte `v-tools.com` (t2) et n'y apprend que la FORME des réponses (noms de clés, jamais une
+valeur) ; un achat n'y est rangé que si une réponse porte une identité Vinted certaine — et aucune page V-tools n'a jamais été
+vue. Le robot y parlera seul dès qu'une telle lecture sera rangée. Pour aller plus loin, il faut **une copie enregistrée de
+ses pages V-tools**, faite comme celle de Kops le 8 déc. :
+1. installer « VRM Kops » (le copieur, `public/VRM-Kops.zip`) en lui ajoutant l'hôte `v-tools.com` (une version « copieur
+   V-tools » à préparer, mêmes règles : aucune connexion, aucun clic, jetons et mots de passe retirés avant de quitter la page) ;
+2. ouvrir V-tools connecté, visiter : la liste de ses comptes, la liste de ses achats (au moins une page entière), le détail
+   d'un achat, la messagerie si elle existe ;
+3. « Tout copier » → le fichier `VRM-Vtools-copie-AAAA-MM-JJ.json`, à déposer dans la session (pas dans le dépôt : il est
+   public).
+Avec ce fichier : un lecteur par identité (n° de transaction Vinted, id d'article) écrit sur cette copie, prouvé par un banc
+qui sert la vraie forme, puis le robot et « Ajouté à VRM » parlent de V-tools comme de Kops.
+
+## 9. Toujours pas fait (à reprendre)
+- Le parcours unique « Choisir · Message et offre · Vérifier · Envoyer » pour les intéressés **Vestiaire** (aimés) et
+  **Leboncoin** (« Leur écrire ») : leurs écrans existent (`aimesVcCarte`, `interessesLbcPanneau`, `ecrireInteressesLbc`)
+  mais gardent leur propre dessin ; Leboncoin ne dit pas QUI a mis en favori (dit tel quel).
+- L'en-tête du panneau à la géométrie v4 (titre, gouttière 22) : le titre du panneau est borné à 22 px par
+  `audit-couleur-panneau` C4 (décision du 1er déc.) ; à trancher avant de le grandir.
+- La connexion du panneau flouté (code à 6 chiffres par e-mail) n'a pas encore le dessin de la fenêtre.
+- Les autres pages (Annonces, Ventes, Messages, Automatisations, Republier) et l'écran plein : seulement les mots ci-dessus.
