@@ -29,6 +29,7 @@ export default {
   "eba.aide.sante": "Your seller level and what to fix.",
   "eba.aide.trafic": "Who sees your listings, over 30 days.",
   "eba.aide.promo": "Sales and promotions, on your tap.",
+  "eba.aide.analyse": "What slows your sales, listing by listing.",
   "eba.etape.n": "Step {i} of {n}",
   "eba.etape.photos": "Photos",
   "eba.etape.titre": "Title",

@@ -34,6 +34,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-onglet', date: '2026-12-10', titre: 'L’onglet eBay dans ta barre', phrase: 'Annonces, ventes par état, messages et chiffres au même endroit.', tab: 'ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., ebay-seul) Un vendeur eBay seul (API officielle, sans extension) : plus rien qui suppose Vinted.
   { id: 'ebay-seul', date: '2026-12-09', titre: 'Vendeur eBay seul : tout VRM sans Vinted', phrase: 'Aujourd’hui, Argent, Stock et Messages lisent tes ventes eBay.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-analyse) Julien : « fais des trucs de ouf pour eBay » — entonnoir, niveau vendeur, caractéristiques (src/ebay/AnalyseEbay.jsx).
+  { id: 'ebay-analyse', date: '2026-12-09', titre: 'eBay : pourquoi ça ne vend pas', phrase: 'Un geste par annonce, ton niveau vendeur, caractéristiques complétées.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., lot ebay-plus) docs/passation/2026-12-09-ebay-plus.md : ventes réussies (faits), mode absence, code promo public.
   { id: 'ebay-plus', date: '2026-12-09', titre: 'eBay : ventes réussies, absence, code promo', phrase: 'Des faits sur 90 jours ; un code public, jamais sous ton mini.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., ebay-photos-sante) L'ordre des photos d'une annonce eBay et sa santé, faits lus chez eBay.

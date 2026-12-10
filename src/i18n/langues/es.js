@@ -112,6 +112,7 @@ import ecran_ebayImport from './es/ebayImport.js';   // (9 déc.) eBay : importe
 import ecran_ebaytableau from './es/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_chiffres_ebay from './es/chiffresEbay.js';   // (9 déc., lot ebay-chiffres) eBay → Chiffres
 import ecran_ebayParite from './es/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
+import ecran_ebayAnalyse from './es/ebayAnalyse.js';   // (9 déc., ebay-analyse) entonnoir, niveau vendeur, caractéristiques
 import ecran_ebaylecture from './es/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_offres_auto_sites from './es/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_messageVenteSource from './es/messageVenteSource.js';   // (9 déc., lot message-vente-source)
@@ -2580,6 +2581,7 @@ export default {
   ...ecran_ebaytableau,
   ...ecran_chiffres_ebay,
   ...ecran_ebayParite,
+  ...ecran_ebayAnalyse,
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,

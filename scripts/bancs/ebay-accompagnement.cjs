@@ -187,7 +187,7 @@ async function parcours(b, vp, sombre, nom) {
     // (10 déc., onglet eBay v4 — banc espace-ebay J3) expert = LA liste de l'onglet ; offres et messages sont des cases, santé,
     // trafic et promotion des liens des écrans eBay (jamais une seconde liste « Plus »).
     // (10 déc.) expert = « Plus » ajoute Acheteurs, Automatismes, Santé, Trafic, Promotion (ce que les parties ne portent pas).
-    dit(rub2.join() === 'acheteurs,auto,sante,trafic,promo' && !(await pg.$('[data-ebe-rubriques="plus"]')), `M3 ${nom} : expert — « Plus » porte ce que les parties n'ont pas`, rub2.join());
+    dit(rub2.join() === 'acheteurs,auto,analyse,sante,trafic,promo' && !(await pg.$('[data-ebe-rubriques="plus"]')), `M3 ${nom} : expert — « Plus » porte ce que les parties n'ont pas`, rub2.join());
     await capt(pg, nom + '-expert');
     await pg.waitForTimeout(1200);
     await pg.reload({ waitUntil: 'domcontentloaded' });

@@ -21,6 +21,7 @@ export const RUBRIQUES = Object.freeze([
   Object.freeze({ cle: 'acheteurs', sec: 'clients', icone: 'users', v3: 'personne', liste: true }),
   Object.freeze({ cle: 'retours', sec: 'retours', icone: 'undo', liste: true }),
   Object.freeze({ cle: 'auto', sec: 'auto', icone: 'eclair', liste: true }),
+  Object.freeze({ cle: 'analyse', sec: 'analyse', icone: 'ampoule', v3: 'stats', liste: true }),   // (9 déc., lot ebay-analyse) src/ebay/AnalyseEbay.jsx
   Object.freeze({ cle: 'offres', sec: 'offres', icone: 'offreAuto' }),
   Object.freeze({ cle: 'messages', sec: 'messages', icone: 'chat' }),
   Object.freeze({ cle: 'sante', sec: 'sante', icone: 'pulse' }),

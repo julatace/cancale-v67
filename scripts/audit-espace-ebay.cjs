@@ -116,7 +116,7 @@ async function juger(racine) {
   const tabSrc = L('src/ecrans/EspaceEbay.jsx') || '';
   const espSrc = L('src/ebay/EspaceEbay.jsx') || '';
   const listees = Array.isArray(E.RUBRIQUES) ? E.RUBRIQUES.filter((r) => r.liste).map((r) => r.cle) : [];
-  dit(JSON.stringify(listees) === JSON.stringify(['annonces', 'commandes', 'argent', 'acheteurs', 'retours', 'auto']), 'V1 la liste : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes', listees);
+  dit(JSON.stringify(listees) === JSON.stringify(['annonces', 'commandes', 'argent', 'acheteurs', 'retours', 'auto', 'analyse']), 'V1 la liste : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes, Analyse (lot ebay-analyse)', listees);
   dit(/<LigneListe [^>]*fin="chevron"/.test(tabSrc) && !/sousTitre=|\bsous=\{/.test(tabSrc), 'V2 une rangée = une icône, UN mot, le chevron ; aucun sous-titre');
   const casesV4 = (espSrc.match(/<DuoCases attrs=\{\{ 'data-ebe-tuiles': '' \}\} cases=\{\[([\s\S]*?)\]\}\/>/) || ['', ''])[1];
   const clesCases = [...casesV4.matchAll(/\{ cle: '([a-z]+)'/g)].map((m) => m[1]);

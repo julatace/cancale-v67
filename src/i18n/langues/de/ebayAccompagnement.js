@@ -29,6 +29,7 @@ export default {
   "eba.aide.sante": "Dein Verkäuferstatus und was zu korrigieren ist.",
   "eba.aide.trafic": "Wer deine Angebote sieht, über 30 Tage.",
   "eba.aide.promo": "Rabatte und Werbung, auf deinen Tipp.",
+  "eba.aide.analyse": "Was deine Verkäufe bremst, Anzeige für Anzeige.",
   "eba.etape.n": "Schritt {i} von {n}",
   "eba.etape.photos": "Fotos",
   "eba.etape.titre": "Titel",

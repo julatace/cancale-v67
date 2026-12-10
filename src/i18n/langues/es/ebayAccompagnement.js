@@ -29,6 +29,7 @@ export default {
   "eba.aide.sante": "Tu nivel de vendedor y qué corregir.",
   "eba.aide.trafic": "Quién ve tus anuncios, en 30 días.",
   "eba.aide.promo": "Rebajas y promociones, con tu toque.",
+  "eba.aide.analyse": "Lo que frena tus ventas, anuncio por anuncio.",
   "eba.etape.n": "Paso {i} de {n}",
   "eba.etape.photos": "Fotos",
   "eba.etape.titre": "Título",

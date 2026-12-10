@@ -29,6 +29,7 @@ export default {
   "eba.aide.sante": "Ton niveau vendeur et ce qu’il faut corriger.",
   "eba.aide.trafic": "Qui voit tes annonces, sur 30 jours.",
   "eba.aide.promo": "Soldes et mises en avant, sur ton toucher.",
+  "eba.aide.analyse": "Ce qui freine tes ventes, annonce par annonce.",
   "eba.etape.n": "Étape {i} sur {n}",
   "eba.etape.photos": "Photos",
   "eba.etape.titre": "Titre",
