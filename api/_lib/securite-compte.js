@@ -179,7 +179,7 @@ const ms = (v) => {
 const ACTIONS_EBAY = {
   expedier: 'Expédition notée', messageacheteur: 'Message à un acheteur', repondre: 'Réponse à un message', repondreoffre: 'Réponse à une offre',
   modifierannonce: 'Annonce modifiée', terminerannonce: 'Annonce retirée', evaluer: 'Évaluation laissée', deciderretour: 'Décision sur un retour',
-  rembourserretour: 'Remboursement', decannulation: 'Décision sur une annulation', promouvoir: 'Promotion', changertaux: 'Taux de promotion', arreterpromo: 'Promotion arrêtée',
+  rembourserretour: 'Remboursement', decannulation: 'Décision sur une annulation', annulerimpaye: 'Annulation : acheteur qui n’a pas payé', promouvoir: 'Promotion', changertaux: 'Taux de promotion', arreterpromo: 'Promotion arrêtée', pubarreter: 'Campagne de pub arrêtée',
   agentpublie: 'Annonce publiée', photosannonce: 'Photos changées',
 };
 

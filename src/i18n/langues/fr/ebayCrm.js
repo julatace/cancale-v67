@@ -69,7 +69,7 @@ export default {
   "crm.auto.ajouterVersion": "Ajouter une version",
   "crm.auto.sujet": "Objet du message",
   "crm.auto.delai": "Délai en jours",
-  "crm.auto.variables": "Variables : {acheteur} {article} {suivi}",
+  "crm.auto.variables": "Variables : {prenom} {acheteur} {article} {suivi}",
   "crm.auto.variablesEval": "Variables : {acheteur} {article}",
   "crm.enregistrer": "Enregistrer",
   "crm.enregistre": "Enregistré",

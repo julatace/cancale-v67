@@ -26,3 +26,14 @@
 .prep-desc select.prep-texte { display: block; width: 100%; box-sizing: border-box; min-height: 44px; margin-top: 6px; padding: 8px 12px; border-radius: 12px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: inherit; font-size: 16px; color-scheme: light dark; }
 .dap-etat { margin: 0; padding: 0 16px 10px; font-size: 14px; color: var(--n-encre-2); }
 .ap-cherche { margin: 0 16px 8px !important; width: auto !important; }
+/* Fiche depuis la photo (9 déc.) — jetons natifs seulement, aucune couleur en dur, aucun orange. */
+.fp-photos { align-self: stretch; display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; scrollbar-width: none; }
+.fp-photo { appearance: none; flex: 0 0 auto; width: 56px; height: 72px; min-width: 44px; min-height: 44px; padding: 0; border: .5px solid var(--n-trait); border-radius: 10px; overflow: hidden; background: var(--n-fond); cursor: pointer; }
+.fp-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fp-photo[aria-checked="true"] { border-color: var(--n-encre); box-shadow: 0 0 0 2px var(--n-encre); }
+.fp-photo:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.fp-action { padding: 4px 16px 10px; }
+.fp-dit { margin: 0; padding: 0 16px 10px; font-size: 14px; color: var(--n-encre-2); }
+.fp-fin { display: flex; align-items: center; gap: 8px; }
+.fp-badge { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--n-encre-2); border: .5px solid var(--n-trait); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.fp-badge[data-fp-valide] { color: var(--n-encre); border-color: var(--n-encre); }

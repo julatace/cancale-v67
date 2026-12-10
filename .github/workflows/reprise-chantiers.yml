@@ -33,7 +33,7 @@ jobs:
       - name: Vérifier les calculs, le handler et les changements de session
         run: |
           node --test scripts/tests/finance-reprise.test.mjs scripts/tests/appareils-route.test.mjs scripts/tests/deconnexion-proprietaire.test.mjs scripts/tests/parcours-quotidien.test.mjs scripts/tests/bordereau-vestiaire-ouverture.test.mjs
-          for audit in argent-a-venir comparer-mois frais-plateformes journal-semaine objectif-mois questions-ebay stats-offres achats-sourcing comptes-securite selection-bordereaux; do
+          for audit in argent-a-venir comparer-mois frais-plateformes journal-semaine objectif-mois questions-ebay stats-offres achats-sourcing comptes-securite selection-bordereaux espace-ebay; do
             node "scripts/audit-$audit.cjs"
           done
       # (27 nov., tests-unitaires-verts) TOUS les tests unitaires, pas une liste choisie : jusqu'ici la CI ne lançait
