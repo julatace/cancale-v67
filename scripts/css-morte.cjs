@@ -55,7 +55,16 @@ const MOTEUR = /-(webkit|moz|ms|o)-/i;
 // Le design EN SERVICE (v4, bâti sur natif / v3 / v2) : un oubli du balayage y coûterait un écran abîmé. On n'y retire une règle
 // que si elle est AUSSI morte au texte : elle exige une classe qu'AUCUN fichier de code n'écrit (ni entière, ni par un préfixe
 // construit). Les anciens designs abandonnés (fusion, minéral, premium, verre, studio…) suivent le balayage seul.
-const PROTEGE = (f) => /^src\/(natif|designV2|stockV2)\//.test(f) || /v3|v4/i.test(f.split('/').pop());
+// Seules les feuilles des DIRECTIONS ABANDONNÉES (nommées ci-dessous, d'après leur en-tête : Fusion 2 nov., Minéral, Premium 8 nov.,
+// Design 2026 7 nov., Vitrine 31 oct., v36 visuel 6 nov., Système 13 nov., refontes du 14 nov., Studio bleu clair 14 nov., Verre
+// dépoli 15 nov. — toutes remplacées par « VRM natif » le 19 nov., puis v4 le 9 déc.) suivent le balayage seul. Toute autre feuille
+// (un écran, une fonction : e-mails, dépôt, scanner, facture…) est protégée comme le design en service.
+const ANCIENNES = [
+  /^src\/design\/(fusion|jetons|favoris|studio-[\w-]+|verre-[\w-]+|ventes-verre)\.css$/,
+  /^src\/styles-(mineral|premium|design-2026|mobile-studio|captures|visuel|visuel-2|vitrine|finition|journee-mieux|systeme|refonte-ms|listes|journee-v2|ventes-achats-visuel)\.css$/,
+  /^src\/plateformes\/plateformes\.css$/,
+];
+const PROTEGE = (f) => !ANCIENNES.some((re) => re.test(f));
 const jetons = (() => {
   const s = new Set();
   const fichiers = [...S.marcher(path.join(RACINE, 'src'), /\.(jsx?|mjs|tsx?|html)$/), ...S.marcher(path.join(RACINE, 'public'), /\.(js|mjs|html)$/), path.join(RACINE, 'index.html'), path.join(RACINE, 'vite.config.js'), ...S.marcher(path.join(RACINE, 'scripts'), /^_?(sections-differees|selecteurs-ranges|decouper-app).*\.cjs$/)].filter((f) => fs.existsSync(f));

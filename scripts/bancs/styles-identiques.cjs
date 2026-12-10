@@ -95,6 +95,8 @@ function comparer(a, b) {
       let A1, A2, B;
       try {
       A1 = await ouvrir(nav, DA, sa.address().port, W, sombre, ecran);
+      // UNE_FOIS=1 : ouvrir chaque écran une fois seulement (collecte des sélecteurs, scripts/bancs/_css-collecte.cjs) — rien n'est jugé
+      if (process.env.UNE_FOIS === '1') { await A1.ctx.close(); ok++; console.log(`  · ${nom0} ouvert`); continue; }
       A2 = await ouvrir(nav, DA, sa.address().port, W, sombre, ecran);
       B = await ouvrir(nav, DB, sb.address().port, W, sombre, ecran);
       // Les propriétés qui bougent SEULES d'une ouverture à l'autre (une variable posée avec l'heure…) : lues sur <html> en A/A.

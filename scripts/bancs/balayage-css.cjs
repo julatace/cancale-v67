@@ -22,7 +22,7 @@ const TOUTES = ['journee', 'ventes', 'achats', 'annonces', 'compta', 'argent', '
   'cat_msg', 'cat_annonces', 'cat_achats', 'catalog', 'stockvinted', 'inventory', 'litiges', 'semaine', 'trancher', 'masques', 'favoris', 'republier', 'extension',
   'dashboard', 'vintedaccounts', 'connexions', 'automatisations', 'communaute', 'collectif', 'parrainage', 'organisation', 'prixmarche', 'notifications', 'feedback',
   'comptabilite', 'sales', 'serveur', 'adistance'];
-const RACINES = process.env.RACINES ? process.env.RACINES.split(',') : TOUTES;
+const RACINES = process.env.RACINES === '-' ? [] : process.env.RACINES ?process.env.RACINES.split(',') : TOUTES;
 
 const DANS = () => {
   if (window.__bz) return;
@@ -73,7 +73,9 @@ const DANS = () => {
     await pg.addInitScript(() => { try { window.open = () => null; window.print = () => {}; } catch (_) {} });
     if (mode === 'sans-session') await pg.addInitScript(() => { try { localStorage.setItem('vrm_banc_sans_session', '1'); localStorage.removeItem('vrm_acces_direct'); localStorage.removeItem('vrm_session'); } catch (_) {} });
     if (mode === 'sans-abonnement') await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? '{"ok":true,"acces":false,"statut":"canceled","configure":true}' : '{"pret":true}' }));
-    if (mode === 'injoignable') await pg.route('**/rest/v1/**', (r) => r.abort());
+    if (mode === 'api-muette') await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
+    if (mode === 'api-en-panne') await pg.route('**/api/**', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+    if (mode === 'injoignable')await pg.route('**/rest/v1/**', (r) => r.abort());
     return o;
   }
   async function explorer(pg, racine, chemin, prof) {
@@ -132,7 +134,9 @@ const DANS = () => {
     await ctx.close();
   }
   // 2. les modes à part (vitrine/connexion, sans abonnement, base injoignable, hors ligne)
-  if (process.env.MODES !== '0') for (const mode of ['sans-session', 'sans-abonnement', 'injoignable', 'hors-ligne']) {
+  // (api-muette : la route du compte ne dit rien d'utile — abonnement « pas su », l'état que servent beaucoup de bancs ;
+  //  api-en-panne : 500 partout.)
+  if (process.env.MODES !== '0') for (const mode of String(process.env.MODES_LISTE || 'api-muette,sans-abonnement,sans-session,api-en-panne,injoignable,hors-ligne').split(',')) {
     if (Date.now() > FIN) break;
     const { pg, ctx } = await session(mode);
     await essai(() => pg.goto(`${ICI}/?tab=journee`, { waitUntil: 'domcontentloaded' }));
