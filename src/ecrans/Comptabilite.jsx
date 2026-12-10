@@ -31475,7 +31475,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const vitrineIci = colisDans === 'achats' && vitrineAchats;
                   if (vitrineIci) poserRetraitsVitrine({ points: parPoint.points || [], aides: aidesRetraitV2, Photo: photoCarte, Logo: LogoTransporteur,
                     lu: !!(baseKO || suivisRates || avecColis || ((toutLuRet || essentielLu) && buys.items != null)) });
-                  return <QuandLuV2 pret={baseKO || suivisRates || avecColis || ((toutLuRet || essentielLu) && buys.items != null && (avecColis || !((chRet.filtre ? chRet.n : pickupUnion.total) > 0)))} attente={<><span data-v2-attente-retirer="" hidden/>{etatLecture}</>}><div className="v2-achats-retirer" data-v2-achats-retirer="">
+                  return <QuandLuV2 pret={baseKO || suivisRates || avecColis || ((toutLuRet || essentielLu) && buys.items != null && (avecColis || !((chRet.filtre ? chRet.n : pickupUnion.total) > 0)))} attente={<>{/* (10 déc., chargement-stable) Sous la vitrine v4, ce repère cachait TOUT l'espace Vinted (body[data-vrm-d22] ⇒
+                    .vrm-market-space display:none, design-v2.css) — la vitrine comprise, qui tient déjà sa propre attente : Achats restait VIDE sous
+                    son titre ~3 à 4 s à 390 × CPU ×4 (banc chargement-stable S4). Il ne vaut plus que hors vitrine. */}{vitrineIci ? null : <span data-v2-attente-retirer="" hidden/>}{etatLecture}</>}><div className="v2-achats-retirer" data-v2-achats-retirer="">
                     {(() => { // (21 nov., lot 77) « Retours en route · N » : un colis RETOUR d'une de ses ventes attend au point (code sur sa rangée).
                       const res = retoursSuivis && retoursSuivis.etat === 'lu' ? retoursSuivis.lignes : [];
                       const er = retoursEnRoute(res.map((l) => (l && l.plateforme === 'vinted' ? l.suiviRetour : null)));
