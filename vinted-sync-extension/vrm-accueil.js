@@ -32,7 +32,7 @@
     envoye_instant: { fr: 'dernier envoi à l’instant', en: 'last sent just now', es: 'último envío ahora mismo', it: 'ultimo invio adesso', de: 'zuletzt gesendet gerade eben' },
     envoye_a: { fr: 'dernier envoi à {h}', en: 'last sent at {h}', es: 'último envío a las {h}', it: 'ultimo invio alle {h}', de: 'zuletzt gesendet um {h}' },
     envoye_le: { fr: 'dernier envoi le {d}', en: 'last sent on {d}', es: 'último envío el {d}', it: 'ultimo invio il {d}', de: 'zuletzt gesendet am {d}' },
-    envoye_jamais: { fr: 'rien envoyé depuis ce navigateur', en: 'nothing sent from this browser', es: 'nada enviado desde este navegador', it: 'niente inviato da questo browser', de: 'nichts von diesem Browser gesendet' },
+    envoye_jamais: { fr: 'rien à envoyer pour l’instant', en: 'nothing to send yet', es: 'nada que enviar por ahora', it: 'niente da inviare per ora', de: 'noch nichts zu senden' },
     refus: { fr: 'VRM a refusé le dernier envoi à {h} : il repart tout seul.', en: 'VRM refused the last send at {h}: it will retry by itself.', es: 'VRM rechazó el último envío a las {h}: se reintenta solo.', it: 'VRM ha rifiutato l’ultimo invio alle {h}: riparte da solo.', de: 'VRM hat das letzte Senden um {h} abgelehnt: es wird selbst wiederholt.' },
     attente: { fr: '{n} lecture(s) gardée(s) ici, envoyée(s) dès que VRM répond. Rien n’est perdu.', en: '{n} read(s) kept here, sent as soon as VRM answers. Nothing is lost.', es: '{n} lectura(s) guardada(s) aquí, enviada(s) en cuanto VRM responda. No se pierde nada.', it: '{n} lettura/e tenuta/e qui, inviata/e appena VRM risponde. Non si perde nulla.', de: '{n} Abfrage(n) hier gespeichert, gesendet sobald VRM antwortet. Nichts geht verloren.' },
     gestes: { fr: '{n} action(s) demandée(s) par VRM en attente ici.', en: '{n} action(s) requested by VRM waiting here.', es: '{n} acción(es) pedida(s) por VRM en espera aquí.', it: '{n} azione/i richiesta/e da VRM in attesa qui.', de: '{n} von VRM angeforderte Aktion(en) warten hier.' },
@@ -41,15 +41,17 @@
     reessayer: { fr: 'Réessayer', en: 'Try again', es: 'Reintentar', it: 'Riprova', de: 'Erneut versuchen' },
     se_connecter: { fr: 'Se connecter avec VRM', en: 'Sign in with VRM', es: 'Conectarse con VRM', it: 'Accedi con VRM', de: 'Mit VRM anmelden' },
     t_sites: { fr: 'Sur ce navigateur', en: 'In this browser', es: 'En este navegador', it: 'In questo browser', de: 'In diesem Browser' },
-    pas_ouvert: { fr: 'Pas ouvert ici', en: 'Not open here', es: 'No abierto aquí', it: 'Non aperto qui', de: 'Hier nicht geöffnet' },
+    pas_ouvert: { fr: 'Pas ouvert dans ce navigateur', en: 'Not open in this browser', es: 'No abierto en este navegador', it: 'Non aperto in questo browser', de: 'In diesem Browser nicht geöffnet' },
+    connecte_nom: { fr: 'Connecté · {c}', en: 'Signed in · {c}', es: 'Conectado · {c}', it: 'Connesso · {c}', de: 'Angemeldet · {c}' },
     ouvert_sans_compte: { fr: 'Ouvert · aucun compte connecté', en: 'Open · no account signed in', es: 'Abierto · ninguna cuenta conectada', it: 'Aperto · nessun account connesso', de: 'Geöffnet · kein Konto angemeldet' },
     compte_vu: { fr: 'Compte connecté', en: 'Account signed in', es: 'Cuenta conectada', it: 'Account connesso', de: 'Konto angemeldet' },
     deux_comptes: { fr: 'Deux comptes ouverts : VRM n’agit que pour celui de vinted.fr', en: 'Two accounts open: VRM only acts for the vinted.fr one', es: 'Dos cuentas abiertas: VRM solo actúa para la de vinted.fr', it: 'Due account aperti: VRM agisce solo per quello di vinted.fr', de: 'Zwei Konten offen: VRM handelt nur für das von vinted.fr' },
     pas_su_court: { fr: 'Pas su', en: 'Not known', es: 'No se sabe', it: 'Non noto', de: 'Unbekannt' },
     ebay: { fr: 'eBay se relie dans VRM, pas ici', en: 'eBay is linked in VRM, not here', es: 'eBay se vincula en VRM, no aquí', it: 'eBay si collega in VRM, non qui', de: 'eBay wird in VRM verbunden, nicht hier' },
     t_depuis: { fr: 'Depuis ta dernière visite', en: 'Since your last visit', es: 'Desde tu última visita', it: 'Dalla tua ultima visita', de: 'Seit deinem letzten Besuch' },
-    t_depuis_24: { fr: 'Ces dernières 24 heures', en: 'Last 24 hours', es: 'Últimas 24 horas', it: 'Ultime 24 ore', de: 'Letzte 24 Stunden' },
-    rien_depuis: { fr: 'Rien de nouveau depuis {h}.', en: 'Nothing new since {h}.', es: 'Nada nuevo desde las {h}.', it: 'Niente di nuovo dalle {h}.', de: 'Nichts Neues seit {h}.' },
+    visite_le: { fr: 'Ta dernière visite : {d}', en: 'Your last visit: {d}', es: 'Tu última visita: {d}', it: 'La tua ultima visita: {d}', de: 'Dein letzter Besuch: {d}' },
+    visite_premiere: { fr: 'Première visite : les dernières 24 heures', en: 'First visit: the last 24 hours', es: 'Primera visita: las últimas 24 horas', it: 'Prima visita: le ultime 24 ore', de: 'Erster Besuch: die letzten 24 Stunden' },
+    rien_depuis: { fr: 'Rien de nouveau pour l’instant.', en: 'Nothing new yet.', es: 'Nada nuevo por ahora.', it: 'Niente di nuovo per ora.', de: 'Noch nichts Neues.' },
     depuis_passu: { fr: 'Pas su : le journal de l’extension n’a pas répondu.', en: 'Not known: the extension log did not answer.', es: 'No se sabe: el registro de la extensión no respondió.', it: 'Non noto: il registro dell’estensione non ha risposto.', de: 'Unbekannt: das Protokoll der Erweiterung hat nicht geantwortet.' },
     s_ventes: { fr: 'Ventes', en: 'Sales', es: 'Ventas', it: 'Vendite', de: 'Verkäufe' },
     s_achats: { fr: 'Achats', en: 'Purchases', es: 'Compras', it: 'Acquisti', de: 'Käufe' },
@@ -77,6 +79,15 @@
     ajoute: { fr: 'Ajouté à VRM', en: 'Added to VRM', es: 'Añadido a VRM', it: 'Aggiunto a VRM', de: 'Zu VRM hinzugefügt' },
   };
   const SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
+  // Les logos des sites : les MÊMES tracés que l'app (src/plateformes/marques.js → public/brands/*.svg), en SVG dans la page
+  // (aucune image chargée : la CSP des sites n'a rien à refuser), à la couleur du site.
+  const LOGOS = {
+    vinted: '<svg viewBox="0.005 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.316 0c-.258 0-.571.217-1.415.953-.3.108-.627.027-1.008.613-2.15 3.09-3.825 14.648-5.255 17.984-.286-1.444-.885-10.837-1.116-13.41-.028-.477.027-1.076.027-1.43 0-2.368-.516-3.567-2.886-3.567-1.198 0-2.382.436-3.008 1.226-.299.408-.409.708-.409 1.443 0 4.915 1.171 12.973 2.478 18.228C7.132 23.688 8.603 24 9.990 24c.654 0 1.307-.081 2.233-.544 3.212-1.567 4.07-5.84 4.9-9.993.15-.749.899-4.37 1.253-6.275.476-2.6 1.02-5.54 1.347-6.617C19.833.245 19.630 0 19.317 0z"/></svg>',
+    leboncoin: '<svg viewBox="2 2 20 20" aria-hidden="true"><path d="M12 21H7.5A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3h9A4.5 4.5 0 0 1 21 7.5V12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 12h9l-9 9z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    vestiaire: '<svg viewBox="0.45 0.55 22.9 22.9" aria-hidden="true"><path d="M1.6 5.6 5.95 18.4 10.3 5.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M22.2 7.75A6.4 6.4 0 1 0 22.2 16.25" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    ebay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.056 12.132v-4.92h1.2v3.026c.59-.703 1.402-.906 2.202-.906 1.34 0 2.828.904 2.828 2.855 0 .233-.015.457-.06.668.24-.953 1.274-1.305 2.896-1.344.51-.018 1.095-.018 1.56-.018v-.135c0-.885-.556-1.244-1.530-1.244-.72 0-1.245.3-1.305.81h-1.275c.136-1.29 1.5-1.62 2.686-1.62 1.064 0 1.995.27 2.415 1.02l-.436-.84h1.41l2.055 4.125 2.055-4.126H24l-3.72 7.305h-1.346l1.07-2.04-2.33-4.38c.13.255.2.555.2.93v2.46c0 .346.01.69.04 1.005H16.8a6.543 6.543 0 01-.046-.765c-.603.734-1.32.96-2.32.96-1.48 0-2.272-.78-2.272-1.695 0-.15.015-.284.037-.405-.3 1.246-1.36 2.086-2.767 2.086-.87 0-1.694-.315-2.2-.93 0 .24-.015.494-.04.734h-1.18c.02-.39.04-.855.04-1.245v-1.05h-4.83c.065 1.095.818 1.74 1.853 1.74.718 0 1.355-.3 1.568-.93h1.24c-.24 1.29-1.61 1.725-2.79 1.725C.95 15.009 0 13.822 0 12.232c0-1.754.982-2.91 3.116-2.91 1.688 0 2.93.886 2.94 2.806v.005zm9.137.183c-1.095.034-1.770.233-1.770.95 0 .465.36.97 1.305.97 1.26 0 1.935-.69 1.935-1.814v-.13c-.45 0-.99.006-1.484.022h.012zm-6.060 1.875c1.11 0 1.876-.806 1.876-2.020s-.768-2.020-1.893-2.020c-1.11 0-1.890.806-1.890 2.020s.765 2.020 1.875 2.020h.030zm-4.350-2.514c-.044-1.125-.854-1.546-1.725-1.546-.944 0-1.694.474-1.815 1.546z"/></svg>',
+  };
+  const logo = (site) => `<i class="ac-logo" data-site="${site}" aria-hidden="true">${LOGOS[site] || ''}</i>`;
   const LETTRE = { vinted: 'V', leboncoin: 'L', vestiaire: 'VC', ebay: 'e' };
   const OUVRIR_SITE = { vinted: 'https://www.vinted.fr/', leboncoin: 'https://www.leboncoin.fr/compte/part/mes-annonces', vestiaire: 'https://fr.vestiairecollective.com/' };
   const PAGE_VRM = { ventes: 'ventes', bordereaux: 'ventes', versements: 'compta', achats: 'achats', codes: 'achats', messages: 'messages', offres: 'messages', annonces: 'annonces', numerotes: 'annonces' };
@@ -123,28 +134,32 @@
     const ligne = (x) => {
       const ouvert = x.onglets == null ? null : x.onglets > 0;
       const nom = x.compte ? (x.compte.nom || x.compte.id) : '';
-      const sous = x.compte ? T('compte_vu') : ouvert === null ? T('pas_su_court') : ouvert ? T('ouvert_sans_compte') : T('pas_ouvert');
+      const sous = x.compte ? T('connecte_nom', { c: nom }) : ouvert === null ? T('pas_su_court') : ouvert ? T('ouvert_sans_compte') : T('pas_ouvert');
+      const ton = x.compte ? 'ok' : ouvert ? 'geste' : 'gris';
+      const photo = x.compte && /^https:\/\//.test(String(x.compte.photo || '')) ? `<img class="ac-photo" src="${esc(x.compte.photo)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : '';
       return `<a class="ac-rg" href="${esc(OUVRIR_SITE[x.site])}" target="_blank" rel="noopener" data-ac-site="${esc(x.site)}" data-ac-compte="${x.compte ? 'oui' : 'non'}" data-ac-ouvert="${ouvert === null ? 'pas-su' : ouvert ? 'oui' : 'non'}">
-        <i class="ac-av" data-site="${esc(x.site)}" aria-hidden="true">${esc(nom ? nom.charAt(0).toUpperCase() : LETTRE[x.site])}</i>
-        <span class="ac-rg-m"><b>${esc(SITES[x.site])}${nom ? ` <span class="ac-nom" data-donnee>· ${esc(nom)}</span>` : ''}</b><small>${esc(x.deux ? T('deux_comptes') : sous)}</small></span>
-        <span class="ac-ch">${ICO.chevron}</span></a>`;
+        <span class="ac-av-site">${photo}${logo(x.site)}</span>
+        <span class="ac-rg-m"><b>${esc(SITES[x.site])}</b><small><i class="ac-point ac-p-petit" data-ton="${ton}"></i><span${x.compte ? ' data-donnee' : ''}>${esc(x.deux ? T('deux_comptes') : sous)}</span></small></span>
+        ${ouvert === false && !x.compte ? `<span class="ac-touche ac-petit" aria-hidden="true">${esc(T('ouvrir'))}</span>` : `<span class="ac-ch">${ICO.chevron}</span>`}</a>`;
     };
     return `<section class="ac-sec" data-ac-sites><h3>${esc(T('t_sites'))}</h3><div class="ac-groupe">${s.map(ligne).join('')}
-      <a class="ac-rg ac-discret" href="https://vrm.center/?tab=plat_ebay" target="_blank" rel="noopener" data-ac-ebay><i class="ac-av" data-site="ebay" aria-hidden="true">e</i><span class="ac-rg-m"><small>${esc(T('ebay'))}</small></span><span class="ac-ch">${ICO.chevron}</span></a></div></section>`;
+      <a class="ac-rg ac-discret" href="https://vrm.center/?tab=plat_ebay" target="_blank" rel="noopener" data-ac-ebay><span class="ac-av-site">${logo('ebay')}</span><span class="ac-rg-m"><small>${esc(T('ebay'))}</small></span><span class="ac-ch">${ICO.chevron}</span></a></div></section>`;
   }
   function depuisHtml(e, avant) {
     const d = e && e.depuis;
-    const titre = d && d.premiere ? T('t_depuis_24') : T('t_depuis');
+    const titre = T('t_depuis');
+    const visite = d ? (d.premiere ? T('visite_premiere') : T('visite_le', { d: memeJour(d.depuis, (e && e.t) || Date.now()) ? heure(d.depuis) : jour(d.depuis) })) : '';
+    const sousTitre = visite ? `<p class="ac-visite" data-ac-visite>${esc(visite)}</p>` : '';
     if (!d) return `<section class="ac-sec" data-ac-depuis="pas-su"><h3>${esc(T('t_depuis'))}</h3><p class="ac-note">${esc(T('depuis_passu'))}</p></section>`;
     const sortes = ORDRE.filter((s) => Number((d.n || {})[s]) > 0);
-    if (!sortes.length) return `<section class="ac-sec" data-ac-depuis="0"><h3>${esc(titre)}</h3><p class="ac-note">${esc(T('rien_depuis', { h: memeJour(d.depuis, e.t || Date.now()) ? heure(d.depuis) : jour(d.depuis) }))}</p></section>`;
+    if (!sortes.length) return `<section class="ac-sec" data-ac-depuis="0"><h3>${esc(titre)}</h3>${sousTitre}<p class="ac-note">${esc(T('rien_depuis'))}</p></section>`;
     const tuile = (s) => {
       const n = Number(d.n[s]), a = avant && avant.n ? Number(avant.n[s]) || 0 : null;
       const neuf = a !== null && n > a;
       return `<a class="ac-tu" href="https://vrm.center/?tab=${PAGE_VRM[s]}" target="_blank" rel="noopener" data-ac-sorte="${s}" data-ac-n="${n}"${neuf ? ` data-ac-neuf data-ac-de="${a}"` : ''}>
         <b class="ac-tu-n" data-ac-chiffre>${nb(n)}</b><span>${esc(T('s_' + s))}</span>${neuf ? `<i class="ac-coche" aria-hidden="true">${ICO.coche}</i>` : ''}</a>`;
     };
-    return `<section class="ac-sec" data-ac-depuis="${d.total}"><h3>${esc(titre)}</h3><div class="ac-tuiles">${sortes.map(tuile).join('')}</div></section>`;
+    return `<section class="ac-sec" data-ac-depuis="${d.total}"><h3>${esc(titre)}</h3>${sousTitre}<div class="ac-tuiles">${sortes.map(tuile).join('')}</div></section>`;
   }
   function resteHtml(e) {
     const r = e && e.reste;
@@ -157,7 +172,7 @@
     if (!manque.length) return `<section class="ac-sec" data-ac-reste="a-jour"><h3>${esc(T('t_reste'))}</h3><div class="ac-groupe"><div class="ac-rg ac-ajour"><i class="ac-ok" aria-hidden="true">${ICO.coche}</i><span class="ac-rg-m"><b>${esc(T('tout_a_jour'))}</b><small>${esc(T('tout_a_jour_sous', { h: heure(e.t || Date.now()) }))}</small></span></div></div></section>`;
     const age = (x) => { const ms = (e.t || Date.now()) - Number(x.lu); return ms >= 864e5 ? T('ancien', { n: Math.floor(ms / 864e5) }) : T('ancien_h', { n: Math.max(1, Math.floor(ms / 36e5)) }); };
     return `<section class="ac-sec" data-ac-reste="${manque.length}"><h3>${esc(T('t_reste'))}</h3><div class="ac-groupe">${manque.map((x) => `<div class="ac-rg" data-ac-manque="${esc(x.site + ':' + x.famille)}">
-      <i class="ac-av" data-site="${esc(x.site)}" aria-hidden="true">${esc(LETTRE[x.site])}</i>
+      <span class="ac-av-site">${logo(x.site)}</span>
       <span class="ac-rg-m"><b>${esc(T('f_' + x.famille, { s: SITES[x.site] }))}</b><small>${esc(x.etat === 'jamais' ? T('jamais') : age(x))}</small></span>
       <a class="ac-touche ac-petit" href="${esc(x.url)}" target="_blank" rel="noopener" data-ac-ouvrir="${esc(x.url)}">${esc(T('ouvrir'))}</a></div>`).join('')}</div></section>`;
   }
@@ -200,7 +215,7 @@
 .ac-lien-l{margin:2px 0 0 18px;font-size:13px;line-height:1.4;color:var(--n-encre,#F5F5F7)}
 .ac-groupe{background:var(--n-carte,#17171A);border-radius:22px;overflow:hidden}
 .ac-rg{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;color:inherit;text-decoration:none;box-sizing:border-box;position:relative}
-.ac-rg+.ac-rg::before{content:"";position:absolute;top:0;left:60px;right:0;height:1px;background:var(--n-trait,#26262B)}
+.ac-rg+.ac-rg::before{content:"";position:absolute;top:0;left:64px;right:0;height:1px;background:var(--n-trait,#26262B)}
 a.ac-rg{cursor:pointer;-webkit-tap-highlight-color:transparent}
 a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-av{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--n-carte-2,#202024);color:var(--n-encre,#F5F5F7)}
@@ -209,6 +224,19 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-nom{font-weight:500;color:var(--n-encre-2,#8E8E95)}
 .ac-rg-m small{font-size:13px;color:var(--n-encre-2,#8E8E95);line-height:1.35}
 .ac-ch{color:var(--n-encre-3,#5C5C63);display:flex}
+.ac-av-site{position:relative;width:36px;height:36px;flex:none;border-radius:50%;background:var(--n-carte-2,#202024);display:grid;place-items:center}
+.ac-photo{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.ac-photo+.ac-logo{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:var(--n-carte,#17171A);padding:3px;box-sizing:border-box}
+.ac-logo{display:grid;place-items:center;width:18px;height:18px;font-style:normal}
+.ac-logo svg{width:100%;height:100%;display:block}
+.ac-logo[data-site="vinted"]{color:#2FB4BE}
+.ac-logo[data-site="leboncoin"]{color:#FF7A3D}
+.ac-logo[data-site="vestiaire"]{color:var(--n-encre,#F5F5F7)}
+.ac-logo[data-site="ebay"]{color:var(--n-encre-2,#8E8E95)}
+.ac-rg-m small{display:flex;align-items:flex-start;gap:6px}
+.ac-rg-m small .ac-point{margin-top:6px}
+.ac-p-petit{width:6px;height:6px}
+.ac-visite{margin:-4px 4px 10px;font-size:13px;color:var(--n-encre-3,#5C5C63)}
 .ac-discret{min-height:48px}
 .ac-discret .ac-av{background:transparent;color:var(--n-encre-3,#5C5C63)}
 .ac-tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
@@ -225,5 +253,5 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac a:focus-visible,.ac button:focus-visible{outline:2px solid var(--n-encre,#F5F5F7);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){.ac-tu,.ac-touche{transition:none}}
 `;
-  G.VRM_ACCUEIL = { html, apres, CSS, T, MOTS };
+  G.VRM_ACCUEIL = { html, apres, CSS, T, MOTS, LOGOS, SITES };
 })();

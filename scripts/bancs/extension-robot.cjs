@@ -5,7 +5,7 @@
 //  qui arrivent et qui repartent comme ceux d'iPhone ». Le VRAI vrm-capte.js sur une page du site, relié au VRAI fond
 //  (background.js en vm, `_pont-panneau.cjs`), base inventée (dépôt public). On juge des FAITS (textes rendus, attributs,
 //  stockage), jamais un délai fixe : chaque étape est attendue sur ce qu'elle montre.
-//   R1  au repos : un point de 14 px dans le coin, l'hôte ne prend aucun clic (le site reste touchable) ;
+//   R1  au repos : le petit visage (30 px) dans le coin, l'hôte ne prend aucun clic (le site reste touchable) ;
 //   R2  première page d'un site : « Je suis allumé sur Vinted, compte shop_sophie. » ; page suivante : silence ;
 //   R3  un lot du fond (écriture ACCEPTÉE) : « Bravo, 1 vente captée ! » + la fiche RANGÉE (titre, 60 €), le vol, puis
 //       « C'est dans VRM. » avec la coche ; le lot est marqué vu (jamais redit) ;
@@ -47,6 +47,8 @@ async function teinter(pg, theme) {
   if (theme !== 'sombre') return;
   await pg.evaluate(() => { document.body.style.background = '#121212'; document.body.style.color = '#ddd'; const h = document.querySelector('header'); if (h) { h.style.borderColor = '#333'; } });
 }
+// Une vignette INVENTÉE (une chaussure dessinée) pour les photos `banc/v*.jpg` de la base du banc.
+const VIGNETTE = (teinte) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#EDEBE7"/><path d="M14 78c10-2 22-10 30-22 4-6 12-8 18-4l10 7c8 5 18 8 30 8 6 0 8 4 8 9v6H14z" fill="${teinte}"/><path d="M14 84h96v7H14z" fill="#FAFAFA"/><path d="M14 91h96v4H14z" fill="#CFCAC2"/><path d="M50 58l6 4M56 54l6 4M62 50l6 4" stroke="#FFF" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 const LOT = (n, ids) => ({ lot: 'banc' + Date.now().toString(36), p: 'vinted', compte: P.UID, relie: false, n, ids, at: Date.now(), maj: Date.now(), vu: false });
 
 async function scene(nav, cfg, theme, photos) {
@@ -56,9 +58,10 @@ async function scene(nav, cfg, theme, photos) {
   const nom = `${cfg.largeur} ${theme}`;
   const photo = async (n) => { if (!photos) return; fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.largeur}-${theme}-${n}.png`) }); };
   try {
+    await t.ctx.route(/vinted\.net\/banc\/v(\d)/, (r) => { const i = Number((/banc\/v(\d)/.exec(r.request().url()) || [])[1]) || 0; r.fulfill({ status: 200, contentType: 'image/svg+xml', body: VIGNETTE(['#3A3A40', '#B8423A', '#2D5A8A', '#5F7F4A'][i % 4]) }); });
     await teinter(t.pg, theme);
     const e0 = await t.pg.evaluate(LIRE);
-    dit(!!e0 && e0.hote === 'none' && e0.bot === 14 && !e0.parle, `${nom} · R1 au repos : un point de 14 px, l'hôte ne prend aucun clic`, JSON.stringify(e0));
+    dit(!!e0 && e0.hote === 'none' && e0.bot === 30 && !e0.parle, `${nom} · R1 au repos : le petit visage de 30 px, l'hôte ne prend aucun clic`, JSON.stringify(e0));
     await photo('1-repos');
     const e1 = await attendre(t.pg, (e) => /allumé sur Vinted, compte shop_sophie\./.test(e.dit));
     dit(!!e1 && /^Je suis allumé sur Vinted, compte shop_sophie\.$/.test(e1.dit), `${nom} · R2 bonjour à la première page`, e1 && e1.dit);
@@ -77,6 +80,14 @@ async function scene(nav, cfg, theme, photos) {
     await t.pg.waitForTimeout(120); await photo('5-dans-vrm');
     const lots = (await sl.get('vrmCapteLots')).vrmCapteLots || {};
     dit(lots[`vinted:${P.UID}`] && lots[`vinted:${P.UID}`].vu === true, `${nom} · R3 le lot est marqué vu (jamais redit)`);
+    if (cfg.largeur === 390) {
+      await attendre(t.pg, (e) => !e.parle, 8000);
+      await sl.set({ vrmCapteLots: { [`vinted:${P.UID}`]: LOT({ ventes: 3, messages: 2 }, { ventes: ['11100000', '11100001', '11100002'] }) } });
+      const ep = await attendre(t.pg, (e) => /Bravo.*!$/.test(e.dit) && e.fiches.length > 0);
+      dit(!!ep && ep.dit === 'Bravo, 3 ventes captées, 2 nouveaux messages !' && ep.fiches.length === 3, `${nom} · R3 plusieurs : une pile de 3 fiches et la phrase groupée`, ep && JSON.stringify(ep));
+      await photo('3b-pile');
+      await attendre(t.pg, (e) => !e.parle, 8000);
+    }
     // R6 : un bandeau.
     await sl.set({ vrmBandeaux: [{ id: 'banc:' + Date.now(), at: Date.now(), ton: 'ok', ligne: '' }] });
     const e5 = await attendre(t.pg, (e) => e.bandeaux.length === 1, 3000);

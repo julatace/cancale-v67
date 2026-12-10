@@ -195,6 +195,11 @@ function nomVinted(v) {
   if (!v || !v.uid) return T('v_vinted_aucun');
   return v.login ? v.login : T('v_vinted_sans_nom', { n: v.uid });
 }
+// Les trois sites que l'extension lit (les logos de l'app, vrm-accueil.js) ; eBay n'y est pas : il se relie dans VRM.
+function logosSites() {
+  const A = globalThis.VRM_ACCUEIL; if (!A || !A.LOGOS) return '';
+  return `<div class="cx-sites" aria-hidden="true">${['vinted', 'leboncoin', 'vestiaire'].map((s) => `<span class="cx-site"><i class="ac-logo" data-site="${s}">${A.LOGOS[s]}</i><small>${esc(A.SITES[s] === 'Vestiaire Collective' ? 'Vestiaire' : A.SITES[s])}</small></span>`).join('')}</div>`;
+}
 let etatAvant = '';
 function rendre(e) {
   const reussi = !!e && e.etat === 'connecte' && !!etatAvant && !['connecte', 'renouvellement', 'muet'].includes(etatAvant);
@@ -259,7 +264,7 @@ function rendre(e) {
     const ph = phraseDeconnecte(e), simple = ph === T('p_deconnecte');
     const echec = !!e.attenteExpiree && !e.voulue && etat === 'deconnecte';
     html = `<div class="cx" data-cx="${echec ? 'echec' : etat}"><img class="cx-logo" src="logo-vrm-96.png" alt="" width="64" height="64"><h2 class="cx-t">${esc(T('cx_titre'))}</h2>
-      <p class="cx-p" data-cx-sert>${esc(T('cx_sert'))}</p></div>
+      <p class="cx-p" data-cx-sert>${esc(T('cx_sert'))}</p>${logosSites()}</div>
       ${simple ? '' : `<p class="cx-etat${etat === 'expiree' || echec ? ' fort' : ''}" role="status" data-etat-phrase>${esc(echec ? T('cx_echec') : ph)}</p>`}
       ${PETITE ? '' : `<button class="plein" id="lierBtn" type="button" data-se-connecter>${esc(T('cx_bouton'))}</button><p class="cx-pied">${esc(T('cx_pied'))}</p>`}
       <details class="cx-autre"${PETITE ? ' open' : ''}><summary>${esc(T('cx_autre'))}</summary>${htmlFormulaire(e)}</details>`;

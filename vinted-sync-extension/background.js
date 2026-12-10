@@ -35498,7 +35498,7 @@ function accueilResteLocal(site, lus, pages) {
 }
 async function accueilEtat() {
   const t = Date.now();
-  let local = null; try { local = await chrome.storage.local.get(['vrmLbcCompte', 'vrmLbcLecture', 'vrmVcCapte', VC_ONGLETS, DIST_RETENUES, 'vrmToutArrete']); } catch (_) { local = null; }
+  let local = null; try { local = await chrome.storage.local.get(['vrmLbcCompte', 'vrmLbcLecture', 'vrmVcCapte', VC_ONGLETS, DIST_RETENUES, 'vrmToutArrete', 'vrmAvatarsSites']); } catch (_) { local = null; }
   const [cx, flux, fileC, fileR, ici, depuis] = await Promise.all([
     avecDelai(etatConnexion(), 3000, null).catch(() => null),
     lireLocal('vrmFlux'),
@@ -35519,6 +35519,9 @@ async function accueilEtat() {
   const vcs = Object.values(l[VC_ONGLETS] || {}).filter((x) => x && x.compte && t - Number(x.at || 0) < 6 * 3600000).sort((a, b) => Number(b.at) - Number(a.at));
   const vc = vcs[0] ? { id: String(vcs[0].compte), nom: String(vcs[0].nom || vcs[0].login || '') } : null;
   const ong = ici && ici.onglets ? ici.onglets : null;
+  // La photo de profil déjà lue au passage (5.586 `avatarsites`, Leboncoin et Vestiaire) — jamais une requête de plus.
+  const av = l.vrmAvatarsSites && typeof l.vrmAvatarsSites === 'object' ? l.vrmAvatarsSites : {};
+  for (const [s, c] of [['leboncoin', lbc], ['vestiaire', vc]]) { const m = c && av[s + ':' + c.id]; if (m && /^https:\/\//.test(String(m.url || ''))) c.photo = String(m.url); }
   const sites = [
     { site: 'vinted', onglets: ong ? ong.vinted : null, compte: vin && vin.uid ? { id: vin.uid, nom: vin.login || '' } : null, deux: !!(ici && Array.isArray(ici.comptesOnglets) && ici.comptesOnglets.length > 1) },
     { site: 'leboncoin', onglets: ong ? ong.leboncoin : null, compte: lbc },

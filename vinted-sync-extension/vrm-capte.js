@@ -29,6 +29,8 @@
     allume: { fr: 'Je suis allumé sur {s}, compte {c}.', en: 'I’m on for {s}, account {c}.', es: 'Estoy encendido en {s}, cuenta {c}.', it: 'Sono acceso su {s}, account {c}.', de: 'Ich bin auf {s} aktiv, Konto {c}.' },
     allume_sans: { fr: 'Je suis allumé sur {s}.', en: 'I’m on for {s}.', es: 'Estoy encendido en {s}.', it: 'Sono acceso su {s}.', de: 'Ich bin auf {s} aktiv.' },
     pas_relie: { fr: 'Je suis sur {s}, mais pas relié à VRM : ouvre l’extension pour me connecter.', en: 'I’m on {s}, but not linked to VRM: open the extension to connect me.', es: 'Estoy en {s}, pero sin vincular a VRM: abre la extensión para conectarme.', it: 'Sono su {s}, ma non collegato a VRM: apri l’estensione per collegarmi.', de: 'Ich bin auf {s}, aber nicht mit VRM verbunden: öffne die Erweiterung, um mich zu verbinden.' },
+    sorte_ventes: { fr: 'Vente', en: 'Sale', es: 'Venta', it: 'Vendita', de: 'Verkauf' },
+    sorte_achats: { fr: 'Achat', en: 'Purchase', es: 'Compra', it: 'Acquisto', de: 'Kauf' },
     bravo: { fr: 'Bravo, {x} !', en: 'Nice, {x}!', es: '¡Bien, {x}!', it: 'Ottimo, {x}!', de: 'Super, {x}!' },
     envoie: { fr: 'Je l’envoie à VRM…', en: 'Sending it to VRM…', es: 'Lo envío a VRM…', it: 'Lo invio a VRM…', de: 'Ich sende es an VRM…' },
     dans_vrm: { fr: 'C’est dans VRM.', en: 'It’s in VRM.', es: 'Ya está en VRM.', it: 'È in VRM.', de: 'Es ist in VRM.' },
@@ -76,23 +78,36 @@
     [hidden]{display:none!important}
     *{box-sizing:border-box;font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
     .coin{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:10px;pointer-events:none}
-    .bot{pointer-events:auto;position:relative;width:14px;height:14px;border-radius:7px;background:#0B0B0D;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 20px rgba(0,0,0,.28);cursor:pointer;border:0;padding:0;transition:width 320ms ${EASE},height 320ms ${EASE},border-radius 320ms ${EASE};flex:none}
-    .bot::before{content:"";position:absolute;inset:-15px}
-    .coin[data-parle] .bot,.coin[data-reveil] .bot{width:44px;height:44px;border-radius:15px}
-    .yeux{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;opacity:0;transition:opacity 200ms ease}
-    .coin[data-parle] .yeux,.coin[data-reveil] .yeux{opacity:1}
-    .yeux i{width:6px;height:9px;border-radius:3px;background:#F5F5F7;transform-origin:50% 50%}
-    .coin[data-parle] .yeux i{animation:cligne 4.2s 1.2s infinite}
-    @keyframes cligne{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+    .bot{pointer-events:auto;position:relative;width:30px;height:30px;background:transparent;cursor:pointer;border:0;padding:0;transition:width 320ms ${EASE},height 320ms ${EASE};flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
+    .bot::before{content:"";position:absolute;inset:-8px}
+    .tete{width:100%;height:100%;display:block;overflow:visible}
+    .coin[data-parle] .bot,.coin[data-reveil] .bot{width:48px;height:48px}
+    .yeux{transform-box:fill-box;transform-origin:50% 50%;transition:transform 260ms ${EASE},opacity 160ms ease}
+    .oeil{transform-box:fill-box;transform-origin:50% 50%;animation:cligne 5.2s 1.4s infinite}
+    @keyframes cligne{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+    .joie{opacity:0;transition:opacity 160ms ease}
+    .coin[data-humeur="regarde"] .yeux{transform:translate(2.5px,-1px)}
+    .coin[data-humeur="content"] .yeux{opacity:0}
+    .coin[data-humeur="content"] .joie{opacity:1}
+    .antenne{transform-box:fill-box;transform-origin:50% 100%}
     .bulle{pointer-events:auto;max-width:min(300px,calc(100vw - 150px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);opacity:0;transform:translateY(6px) scale(.97);transform-origin:0 100%;transition:opacity 220ms ease,transform 260ms ${EASE};visibility:hidden}
     .coin[data-parle] .bulle{opacity:1;transform:none;visibility:visible}
     .dit{font-size:14px;line-height:1.4;font-weight:500;letter-spacing:-.005em;min-height:20px}
-    .fiches{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-    .fiche{display:flex;align-items:center;gap:10px;padding:6px;border-radius:14px;background:#17171A}
-    .fiche img,.fiche .ph{width:40px;height:40px;border-radius:10px;object-fit:cover;background:#202024;flex:none}
-    .fiche span{display:flex;flex-direction:column;min-width:0}
-    .fiche b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
-    .fiche small{font-size:13px;color:#8E8E95;font-variant-numeric:tabular-nums}
+    .fiches{position:relative;margin-top:10px;padding-bottom:0}
+    .fiches[data-pile="2"]{padding-bottom:6px}.fiches[data-pile="3"]{padding-bottom:12px}
+    .fiche{position:relative;z-index:3;display:flex;align-items:center;gap:10px;padding:7px 10px 7px 7px;border-radius:16px;background:#17171A;box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+    .fiche.dessous{position:absolute;left:0;right:0;top:0;bottom:0;z-index:2;transform:translateY(6px) scale(.96);opacity:.7}
+    .fiche.dessous>*{visibility:hidden}
+    .fiche.dessous+.fiche.dessous{z-index:1;transform:translateY(12px) scale(.92);opacity:.45}
+    .fiche img,.fiche .ph{width:46px;height:46px;border-radius:11px;object-fit:cover;background:#202024;flex:none}
+    .fiche .txt{display:flex;flex-direction:column;min-width:0;gap:1px}
+    .fiche .sur{display:flex;align-items:center;gap:5px;font-size:12px;color:#8E8E95;font-weight:500}
+    .fiche .sur svg{width:12px;height:12px;display:block}
+    .fiche .sur i{display:inline-grid;font-style:normal}
+    .fiche .sur i[data-site="vinted"]{color:#2FB4BE}.fiche .sur i[data-site="leboncoin"]{color:#FF7A3D}.fiche .sur i[data-site="vestiaire"]{color:#F5F5F7}
+    .fiche b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+    .fiche small{font-size:14px;color:#F5F5F7;font-weight:600;font-variant-numeric:tabular-nums}
+    .fiche .nb{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#F5F5F7;color:#000;font-size:12px;font-weight:700;display:grid;place-items:center}
     .acts{display:flex;gap:8px;margin-top:10px}
     .act{min-height:36px;padding:0 14px;border:0;border-radius:18px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
     .act:active{transform:scale(.97)}
@@ -107,7 +122,12 @@
   </style>
   <div class="bandeaux" data-bandeaux></div>
   <div class="coin" data-coin>
-    <button class="bot" type="button" data-bot aria-label="${T('robot')}"><span class="yeux" aria-hidden="true"><i></i><i></i></span></button>
+    <button class="bot" type="button" data-bot aria-label="${T('robot')}"><svg class="tete" viewBox="0 0 44 44" aria-hidden="true">
+      <line x1="22" y1="7" x2="22" y2="2.6" stroke="#0B0B0D" stroke-width="2" stroke-linecap="round"/><circle class="antenne" cx="22" cy="2.4" r="2.2" fill="#0B0B0D" stroke="rgba(255,255,255,.28)" stroke-width="1"/>
+      <rect class="crane" x="3" y="7" width="38" height="34" rx="14" fill="#0B0B0D" stroke="rgba(255,255,255,.16)" stroke-width="1"/>
+      <g class="yeux"><rect class="oeil" x="13.5" y="18" width="5.5" height="9" rx="2.75" fill="#F5F5F7"/><rect class="oeil" x="25" y="18" width="5.5" height="9" rx="2.75" fill="#F5F5F7"/></g>
+      <g class="joie" fill="none" stroke="#F5F5F7" stroke-width="2.4" stroke-linecap="round"><path d="M13 24.5q3-4.2 6 0"/><path d="M25 24.5q3-4.2 6 0"/><path d="M18.5 31q3.5 2.6 7 0"/></g>
+    </svg></button>
     <div class="bulle" role="status" aria-live="polite" data-bulle><div class="dit" data-dit></div><div class="fiches" data-fiches hidden></div><div class="acts" data-acts hidden></div></div>
   </div>`;
   const coin = ombre.querySelector('[data-coin]'), bot = ombre.querySelector('[data-bot]'), bulle = ombre.querySelector('[data-bulle]');
@@ -123,6 +143,7 @@
   async function tenir(ms) { const fin = Date.now() + ms; while (Date.now() < fin || survol) await attendre(120); }
   function taper(texte) {
     coin.setAttribute('data-parle', '');
+    if (!reduit() && bot.animate) bot.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }], { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
     if (reduit()) { dit.textContent = texte; return attendre(10); }
     return new Promise((ok) => {
       const pas = Math.max(8, Math.min(18, 420 / Math.max(1, texte.length)));
@@ -130,12 +151,13 @@
       const t = setInterval(() => { i += 2; dit.textContent = texte.slice(0, i); if (i >= texte.length) { clearInterval(t); ok(); } }, pas);
     });
   }
-  function taire() { coin.removeAttribute('data-parle'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); }
+  function taire() { coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); }
   function dire(etapes) {
     if (reglage === 'non') return file;
     file = file.then(async () => {
       for (const e of etapes) {
-        if (e.fiches) poserFiches(e.fiches); else if (!e.garderFiches) { fiches.hidden = true; fiches.replaceChildren(); }
+        if (e.fiches) poserFiches(e.fiches, e.site, e.total); else if (!e.garderFiches) { fiches.hidden = true; fiches.replaceChildren(); }
+        if (e.humeur) coin.setAttribute('data-humeur', e.humeur); else coin.removeAttribute('data-humeur');
         if (e.actes) { acts.replaceChildren(...e.actes); acts.hidden = false; } else { acts.hidden = true; acts.replaceChildren(); }
         await taper(e.texte, e.coche);
         if (e.coche) { const s = document.createElement('span'); s.className = 'ok'; s.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; dit.prepend(s); }
@@ -147,15 +169,27 @@
     }).catch(() => { taire(); });
     return file;
   }
-  function poserFiches(l) {
+  // La fiche RANGÉE (titre, prix, photo lus dans la base par le fond) : le logo du site, « Vente », puis la pile s'il y en a
+  //   plusieurs (deux cartes dessous, décalées) et leur nombre.
+  function poserFiches(l, site, total) {
     fiches.replaceChildren();
-    for (const f of l.slice(0, 3)) {
-      const d = document.createElement('div'); d.className = 'fiche'; d.setAttribute('data-fiche', f.id || '');
+    const A = window.VRM_ACCUEIL;
+    const vues = l.slice(0, 3);
+    vues.forEach((f, i) => {
+      const d = document.createElement('div'); d.className = 'fiche' + (i ? ' dessous' : ''); d.setAttribute('data-fiche', f.id || '');
       if (f.photo) { const im = document.createElement('img'); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = f.photo; d.appendChild(im); } else { const p = document.createElement('i'); p.className = 'ph'; d.appendChild(p); }
-      const s = document.createElement('span'); const b = document.createElement('b'); b.textContent = f.titre || ''; const m = document.createElement('small'); m.textContent = f.prix != null ? euros(f.prix) : '';
-      s.append(b, m); d.appendChild(s); fiches.appendChild(d);
-    }
-    fiches.hidden = !l.length;
+      const s = document.createElement('span'); s.className = 'txt';
+      const sur = document.createElement('span'); sur.className = 'sur';
+      const lg = document.createElement('i'); lg.setAttribute('data-site', site || ''); if (A && A.LOGOS && A.LOGOS[site]) lg.innerHTML = A.LOGOS[site];
+      sur.append(lg, document.createTextNode([NOM_SITE[site] || '', T('sorte_' + (f.sorte || 'ventes'))].filter(Boolean).join(' · ')));
+      const b = document.createElement('b'); b.textContent = f.titre || ''; const m = document.createElement('small'); m.textContent = f.prix != null ? euros(f.prix) : '';
+      s.append(sur, b, m); d.appendChild(s);
+      if (!i && total > 1) { const nb = document.createElement('span'); nb.className = 'nb'; nb.textContent = String(total); d.appendChild(nb); }
+      fiches.appendChild(d);
+    });
+    // L'ordre du dessin : la première devant (les « dessous » sont posées après pour le z-index, et se cachent derrière).
+    fiches.setAttribute('data-pile', String(Math.min(3, vues.length)));
+    fiches.hidden = !vues.length;
   }
   // LE VOL : chaque fiche (ou la bulle entière s'il n'y en a pas) part vers le robot sur une courbe courte, rétrécit et s'efface ;
   // le robot fait un petit bond à l'arrivée. 520 ms, une fois par groupe ; mouvement réduit ⇒ un fondu.
@@ -164,23 +198,24 @@
     const depart = cibles.length ? cibles : [bulle];
     const rb = bot.getBoundingClientRect();
     if (reduit()) { for (const c of depart) { if (c.animate) c.animate([{ opacity: 1 }, { opacity: 0.3 }], { duration: 200, fill: 'forwards' }); } await attendre(220); return; }
-    const vols = depart.map((c, i) => {
-      const r = c.getBoundingClientRect();
-      const clone = c.cloneNode(true); clone.classList.add('vol');
-      clone.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;`;
-      ombre.appendChild(clone);
-      c.style.visibility = 'hidden';
+    const rects = depart.map((c) => c.getBoundingClientRect());
+    const clones = depart.map((c, i) => { const r = rects[i]; const clone = c.cloneNode(true); clone.classList.add('vol'); clone.classList.remove('dessous'); clone.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:${10 - i};`; ombre.appendChild(clone); return clone; });
+    // La bulle se resserre aussitôt sur sa phrase (jamais un grand vide pendant le vol).
+    if (cibles.length) { fiches.hidden = true; fiches.replaceChildren(); }
+    coin.setAttribute('data-humeur', 'regarde');
+    const vols = clones.map((clone, i) => {
+      const r = rects[i];
       const dx = rb.left + rb.width / 2 - (r.left + r.width / 2), dy = rb.top + rb.height / 2 - (r.top + r.height / 2);
       const a = clone.animate([
-        { transform: 'translate(0,0) scale(1)', opacity: 1 },
-        { transform: `translate(${dx * 0.45}px,${dy * 0.45 - 40}px) scale(.62)`, opacity: 1, offset: 0.45 },
-        { transform: `translate(${dx}px,${dy}px) scale(.12)`, opacity: 0 },
-      ], { duration: 520, delay: i * 60, easing: EASE, fill: 'forwards' });
+        { transform: 'translate(0,0) scale(1)', opacity: 1, filter: 'blur(0px)' },
+        { transform: `translate(${dx * 0.4}px,${dy * 0.4 - 56}px) scale(.6)`, opacity: 1, filter: 'blur(1.2px)', offset: 0.45 },
+        { transform: `translate(${dx}px,${dy}px) scale(.1)`, opacity: 0, filter: 'blur(0px)' },
+      ], { duration: 560, delay: i * 70, easing: EASE, fill: 'forwards' });
       return a.finished.then(() => clone.remove(), () => clone.remove());
     });
     await Promise.all(vols);
-    if (bot.animate) bot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-    fiches.hidden = true; fiches.replaceChildren();
+    coin.setAttribute('data-humeur', 'content');
+    if (bot.animate) bot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   }
   const bouton = (texte, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = texte; b.addEventListener('click', fn); return b; };
 
@@ -224,10 +259,11 @@
     const morceaux = phraseLot(l.n || {});
     if (!morceaux.length) return;
     const fiches = Array.isArray(l.details) ? l.details : [];
+    const total = fiches.length ? Number((l.n || {})[fiches[0].sorte || 'ventes']) || fiches.length : 0;
     dire([
-      { texte: T('bravo', { x: morceaux.join(', ') }), fiches, ms: fiches.length ? 1500 : 1200 },
-      { texte: T('envoie'), garderFiches: true, vol: true, ms: 200 },
-      { texte: T('dans_vrm'), coche: true, ms: 1600 },
+      { texte: T('bravo', { x: morceaux.join(', ') }), fiches, site: l.p, total, humeur: 'content', ms: fiches.length ? 1600 : 1200 },
+      { texte: T('envoie'), garderFiches: true, vol: true, humeur: 'regarde', ms: 200 },
+      { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 },
     ]);
   }
   async function bonjour() {
