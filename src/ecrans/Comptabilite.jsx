@@ -5939,7 +5939,8 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, ...reste }) {
   })();
   return <AujourdhuiV2 {...reste} onNav={onNav} calculer={calculer} outils={OUTILS_AUJOURDHUI} porteMonnaie={porteMonnaie}
     onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); }}
-    onMessages={() => { if (onNav) onNav('messages'); }} onJournal={() => { if (onNav) onNav('settings'); }}/>;
+    onMessages={() => { if (onNav) onNav('messages'); }} onJournal={() => { if (onNav) onNav('settings'); }}
+    onReglage={(id) => { DEMANDE_REGLAGE_SOUS.id = id; if (onNav) onNav('settings'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} }, 60); }}/>;
 }
 // ⟦← App.jsx #250⟧
 // (31 oct.) Plus d'interrupteur dans Réglages → Affichage (sa décision) : le

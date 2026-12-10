@@ -3010,6 +3010,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Lignes de §9 déplacées le 9 déc. (design-v4, CLAUDE.md à 60 Ko)
 - **8 déc. · 403 des favoris et ventes/achats figés depuis le 23 nov. : causes mesurées, ext. 5.583.0** (403 `inquiries` = jeton gardé par le fond passé avant celui de la page ⇒ jeton de la page d'abord, XHR, corps de Vintex ; « Mes commandes » rejouée sur www (404) ⇒ api.vinted.fr, « Toutes » d'abord ; pause = petite note ; table `audit-table-vintex`) · `2026-12-08-requetes-vintex.md` · geste : installer 5.583.0.
+
+### Ligne de §9 déplacée le 9 déc. (modeles-fiche-photo, CLAUDE.md à 60 Ko)
 - **8 déc. · Ext. 5.583 : l'écran qui bloque part à la fin** (pouls 20 s/60 s, nettoyage au démarrage), message dans n'importe quelle conversation par la chaîne de Vintex (relu avant « envoyé »), 429/403 d'un favori remis en file, reste + heure de fin ; **Commandes : UNE règle** (`src/commandeEtat.js` → extension + `api/_lib`, `recopie-commande-etat.cjs`, 12 états, jamais en arrière, gestes par l'état) · `historique-favoris-messages.md` · geste : installer 5.583.0.
 
 ### Ligne de §9 déplacée le 9 déc. (litige-assistant, 2e passe, CLAUDE.md à 60 Ko)
@@ -3047,3 +3049,12 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de §9 déplacées le 10 déc. (fusion de espace-ebay, CLAUDE.md à 60 Ko)
 - **9 déc. · Vendue ⇒ retirée seule des autres sites, feuille « Retirée partout », ext. 5.592.0** (par identité ; Leboncoin en pause, eBay quantité 0 sinon fin, Vinted masquée, Vestiaire « à toi » ; pas sûr ⇒ rien ; annulée ⇒ remis ; une notification) · `2026-12-09-retirer-partout.md` · geste : installer 5.592.0.
 
+### Lignes de §9 déplacées le 10 déc. (fusion de ebay-accompagnement, CLAUDE.md à 60 Ko)
+- **9 déc. · eBay : vendre un lot, boîte et accessoires, défauts** (SKU `VRM-LOT-…` = les N° du lot, chaque N° vendu à la vente ; plancher = somme des prix mini ; défauts en tête + ConditionDescription, jamais inventés). `2026-12-09-ebay-lot-boite-defauts.md`. Geste : aucun.
+- **9 déc. · Vente Vestiaire captée à la visite, feuille « Nouvelle vente », bordereau dans Ventes, ext. 5.590.0** (veille : les adresses de la page rejouées, budget de lecture, 20 min ; preuve `venteVcProuvee` par identité ; feuille une fois, animée la 1re fois ; exception voulue à « aucune feuille seule ») · `2026-12-09-vestiaire-vente.md` · geste : installer 5.590.0, ouvrir « Mes ventes » de Vestiaire.
+
+### Lignes de §9 déplacées le 10 déc. (fusion de photos-guidees, CLAUDE.md à 60 Ko)
+- **9 déc. · main au vert (prod saine)** : « comme un client » touche la loupe v4 à 390 px (la recherche y est derrière elle) ; banc des milliers : le passage horaire du soir joué à heure fixe (15 h en B, 20 h 30 en A, seuils du résumé), il rougissait chaque soir après 20 h ; budget-vitesse : feuille du « ? » et support à la demande (`AideEcranFeuille.jsx`). `scripts/verif-prod.cjs`, `scripts/charge/banc-milliers.cjs`. Geste : aucun.
+
+### Lignes de §9 déplacées le 10 déc. (fusion de onglets-au-choix, CLAUDE.md à 60 Ko)
+- **9 déc. · eBay instantané (ext. 5.593.0, codée en 5.588)** : vente eBay notifiée ⇒ commande RELUE chez eBay ⇒ par identité, masquée sur Vinted et retirée de Leboncoin (`ebay_tokens_vendu_direct`, extension) ; « La pub rapporte-t-elle ? » (eBay → Promotion : ventes attribuées par les frais de pub, bénéfice après pub, arrêt confirmé). `2026-12-09-ebay-instantane.md`. Geste : `EBAY_DEV_ID` sur Vercel, allumer « eBay en direct », installer 5.593.0.

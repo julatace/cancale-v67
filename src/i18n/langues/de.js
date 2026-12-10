@@ -42,9 +42,11 @@ import ecran_v2_ventes from './de/v2ventes.js';   // (17 nov.) Ventes, nouveau d
 import ecran_correspondances from './de/correspondances.js';   // (15 nov.) Publier partout : catégories qui correspondent
 import ecran_capte from './de/capte.js';   // (14 nov., extension 5.377) « L'extension a capté »
 import ecran_depot from './de/depot.js';
+import ecran_modelesFiche from './de/modelesFiche.js';
 import ecran_avant_publier from './de/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
 import ecran_enAttente from './de/enAttente.js';
 import ecran_espaceEbay from './de/espaceEbay.js';   // (9 déc., lot espace-ebay)
+import ecran_ebayAccompagnement from './de/ebayAccompagnement.js';   // (9 déc., lot ebay-accompagnement)
 import ecran_atelierVente from './de/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './de/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_avenir from './de/avenir.js';
@@ -221,10 +223,13 @@ import ecran_baisse_prop from './de/baisseProp.js';   // (1er déc., lot baisse-
 import ecran_avis_recus from './de/avisRecus.js';   // (1er déc., lot avis-recus)
 import ecran_parite_app from './de/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 import ecran_espace_demo from './de/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
+import ecran_vacances_partout from './de/vacancesPartout.js';   // (9 déc.) mode vacances partout en un geste
 import ecran_objectif_reste from './de/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
 import ecran_ebay_lot_details from './de/ebayLotDetails.js';   // (9 déc.) eBay : lot, boîte et accessoires, défauts
 import ecran_ongletsV3 from './de/ongletsV3.js';
 import ecran_v4Argent from './de/v4Argent.js';
+import ecran_ongletsChoix from './de/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
+import ecran_ebayConnexion from './de/ebayConnexion.js';
 export default {
   ...ecran_retrait_guide,
   ...ecran_revue_lbc,
@@ -837,7 +842,7 @@ export default {
   "reglages.toutvabien.lib": "Alles okay?",
   "reglages.discretion.desc": "Tageslimit und Vinted-Bremsen, Konto für Konto.",
   "reglages.discretion.lib": "Zurückhaltung",
-  "reglages.vacances.desc": "Konten während deiner Abwesenheit pausieren, dann wieder öffnen.",
+  "reglages.vacances.desc": "Alle Seiten pausiert, bei Rückkehr alles zurück.",
   "reglages.vacances.lib": "Urlaubsmodus",
   "reglages.copieannonces.desc": "Ein Zip pro Konto: Titel, Preise, Nummern, Fotos.",
   "reglages.copieannonces.lib": "Kopie meiner Anzeigen",
@@ -2533,11 +2538,13 @@ export default {
   ...ecran_v2_ventes,
   ...ecran_capte,
   ...ecran_depot,
+  ...ecran_modelesFiche,
   ...ecran_avant_publier,
   ...ecran_enAttente,
   ...ecran_atelierVente,
-  ...ecran_espaceEbay,
   ...ecran_photoPreuve,
+  ...ecran_espaceEbay,
+  ...ecran_ebayAccompagnement,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,
@@ -2685,8 +2692,11 @@ export default {
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
   ...ecran_reglagesDonnees,
+  ...ecran_vacances_partout,
   ...ecran_ebay_lot_details,
   ...ecran_assistant_litige,
   ...ecran_ongletsV3,
   ...ecran_v4Argent,
+  ...ecran_ongletsChoix,
+  ...ecran_ebayConnexion,
 };

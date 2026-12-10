@@ -42,8 +42,9 @@ import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_l
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
-import { creerAutomatismesEbay } from './_lib/ebay-automatismes.js';
-import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
+import { creerAutomatismesEbay, clientEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
+import { creerVacancesEbay } from './_lib/ebay-vacances.js';   // (9 déc., lot mode-vacances) le délai d'envoi allongé pendant l'absence, puis remis
+import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international
 // (15 nov., eBay complet 2) L'argent réel (Finances, signé), le trafic, la santé du compte, les litiges.
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
 import { creerPubEbay } from './_lib/ebay-pub.js';   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
@@ -2194,6 +2195,10 @@ const gestionEbay=creerGestionEbay({accessToken:jetonDe,ebayJson,tradingCall,api
 const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx),
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
+// (9 déc., lot mode-vacances) Le mode vacances eBay : le délai d'envoi de chaque annonce en ligne allongé, l'avant LU et
+// noté, puis remis au retour (api/_lib/ebay-vacances.js). Le même client Trading que les automatismes (SON jeton, SON marché).
+const vacancesEbay=creerVacancesEbay({lireDonnee,modifierDonnee,
+  client:async(ctx)=>{const at=await jetonDe(ctx);return at&&at.ok?{client:clientEbay({fetcher:(...a)=>fetchAvecDelai(...a),token:at.token,marche:marcheCourant(),origine:EBAY_API})}:{ko:at||{}};}});
 // (9 déc., lot ebay-reglages-vente) Réglages de vente : la fin de l'annonce à prix fixe passe par le MÊME chemin que SON clic.
 const reglagesVente=creerReglagesVente({lireReglageVendeur,accessToken,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),origine:EBAY_API,
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
@@ -2544,6 +2549,10 @@ async function handleApp(req, res) {
       // (4 déc., lot ebay-temps-reel) Réglages → eBay → « En direct » : l'état, et SON clic (activer / couper).
       directlire: (ctx) => abonnementDirect.lire(b, ctx),
       directregler: (ctx) => abonnementDirect.regler(b, ctx),
+      // (9 déc., lot mode-vacances) Réglages → Mode vacances : l'état, SON départ, SON retour (confirmés ici).
+      vacanceslire: (ctx) => vacancesEbay.lire(b, ctx),
+      vacancespartir: (ctx) => vacancesEbay.partir(b, ctx),
+      vacancesrentrer: (ctx) => vacancesEbay.rentrer(b, ctx),
       // (9 déc., lot ebay-reglages-vente) Réglages → eBay → « Réglages de vente » (api/_lib/ebay-reglages-vente.js).
       ventelire: (ctx) => reglagesVente.lire(b, ctx),
       venteexigences: (ctx) => reglagesVente.exigences(b, ctx),

@@ -662,6 +662,7 @@ const InfosPaireFeuilleP = lazySur(() => import('./InfosPaire.jsx').then((m) => 
 const LigneFraicheurParesseuse = lazySur(() => import('./LigneFraicheur.jsx'));
 // (11 nov., ext. 5.357) « Vinted a changé sa page des ventes : VRM ne la lit plus, on corrige » — une fois, sur Ma journée.
 const AlerteFormeVinted = lazySur(() => import('./AlerteFormeVinted.jsx'));
+import RappelSiParti from './vacances/RappelSiParti.jsx';   // (9 déc., mode-vacances) « Tu rentres aujourd'hui », seulement pendant un séjour parti
 const AlertesVerificationJournee = lazySur(() => import('./Discretion.jsx'));   // (12 nov., ext. 5.370) « Vinted demande une vérification »
 // (9 déc., v4) Au téléphone v4 les alertes vivent EN TÊTE DE MESSAGES : « l'ordinateur » et « la lecture ancienne » étaient rendues
 // par Aujourd'hui seul (src/aujourdhui/Branche.jsx), absent sur Messages ⇒ la feuille les perdait. Rendues ici pour Messages.
@@ -852,6 +853,9 @@ const SettingsScreen = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m)
 const EmailsSetting = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.EmailsSetting })));
 const LeboncoinScreen = aLaDemande(() => import('./ecrans/Leboncoin.jsx').then((m) => ({ default: m.LeboncoinScreen })));
 const LeboncoinColis = aLaDemande(() => import('./ecrans/Leboncoin.jsx').then((m) => ({ default: m.LeboncoinColis })));
+// (9 déc., onglets-au-choix) « Modifier » la barre, et l'onglet « eBay » (l'espace eBay s'il existe, sinon Ventes · eBay).
+const ModifierBarre = aLaDemandeDiscret(() => import('./onglets/ModifierBarre.jsx'));
+const EspaceEbayChoix = aLaDemande(() => import('./onglets/EspaceEbayChoix.jsx'));
 const EbayAnnonces = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.EbayAnnonces })));
 const EbayConnexion = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.EbayConnexion })));
 const GuidesEbay = aLaDemande(() => import('./ecrans/Ebay.jsx').then((m) => ({ default: m.GuidesEbay })));
@@ -950,6 +954,8 @@ import { SheetShell as SheetShellBase } from "./composants/SheetShell.jsx";
 import { poserFermeAuRetour } from "./ui/retour.jsx";   // (14 nov., correctif « À faire ») les feuilles de src/ui reçoivent le vrai FermeAuRetour
 import { BoutonBase, SegmenteBase } from "./composants/Bouton.jsx";
 import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeBarre, badgePaires } from "./navPaires.js";
+// (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») La barre du bas au choix.
+import { CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe } from "./ongletsChoix.js";
 import { entreeHistorique } from "./navHistorique.js";   // (16 nov., barre-achats) passer d'un onglet de la barre à un autre n'empile rien   // (14 nov., n° 61) l'onglet « Paires »
 // (14 nov., Studio bleu clair) L'espace d'un écran, le disque et son éventail, l'ondulation au changement d'espace.
 import { espaceDe } from "./design/espace.js";
@@ -4375,6 +4381,9 @@ const SYNC_KEYS = [
   // « J'ai déclaré ce mois » : quelles ventes il a déclarées, et dans quel mois
   // (`ventesDeclarables`). Écrit sur SON clic uniquement.
   'vrm_urssaf_declare',
+  // (9 déc., lot mode-vacances) Le séjour : dates, SON message, sites cochés, l'AVANT mémorisé au départ, le retour
+  // (src/vacancesPartout.js). Écrit sur SON toucher seulement.
+  'vrm_vacances_sejour',
   // (11 nov.) « Clôturer l'année » : { [AAAA]: { at, etapes } } posé par SON clic « J'ai fini » ;
   // et l'année dont la carte de Ma journée a été ouverte (`vrm_cloture_vue`, une fois). src/clotureAnnee.js.
   'vrm_cloture_annee', 'vrm_cloture_vue',
@@ -4439,6 +4448,10 @@ const SYNC_KEYS = [
   // (11 nov., ebay-complet) Les réglages de publication eBay par défaut (Paramètres → Comptes eBay ;
   // src/ebay/parametres.js `defautsDepuis` relit chaque valeur) et « 1re publication » déjà guidée.
   'vrm_ebay_publication_defaut','vrm_ebay_guide_vu',
+  'vrm_ebay_depart',          // (9 déc., ebay-connexion-belle) l'accompagnement après la 1re connexion eBay (src/ebay/connexionBelle.js)
+  // (9 déc., lot ebay-accompagnement) L'onglet eBay : le mode simple / expert et les bulles d'aide déjà fermées, par écran
+  // (src/ebay/accompagnement.js `reglagesLus`) — synchronisés : une bulle fermée sur l'iPhone ne revient pas sur l'ordinateur.
+  'vrm_ebay_accompagnement',
   'vrm_ebay_couts',
   'vrm_ebay_vue',             // l'onglet eBay : « Tous les comptes » ou UN compte (9 octobre)
   'vrm_ebay_compte_pub',      // le dernier compte eBay choisi pour publier / programmer
@@ -4554,6 +4567,8 @@ const SYNC_KEYS = [
   // vente, PUBLIÉS par l'app pour le serveur (src/ebay/automatismes.js `planchersAPublier`, §11) ; la majoration eBay par
   // compte (« +x % sur eBay », SON choix) ; et « un automatisme est allumé » (alors seulement l'app publie le plancher).
   'vrm_planchers_ebay','vrm_ebay_majoration','vrm_ebay_auto_actif',
+  // (9 déc., onglets-au-choix) La barre d'onglets du bas qu'il a choisie ({ v, barre, rev, at }, src/ongletsChoix.js `CLE_ONGLETS`) : absente = la barre d'aujourd'hui.
+  'vrm_onglets_barre',
 ];
 // Réponses rapides par défaut aux messages Vinted (copiables en 1 clic, éditables).
 const DEFAULT_QUICK_REPLIES = [
@@ -5740,10 +5755,12 @@ const lireModelesRanges = () => lireModeles(load(CLE_MODELES, []));
 const lireStudioDates = (num) => lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${encodeURIComponent('studio_photos_' + cleNum(num))}&select=${selectStudio()}`);
 // ⟦→ ecrans/Reglages.jsx #21⟧
 // La rangée de chips au-dessus d'une description (Leboncoin, eBay, brouillon de Republier).
-function ChipsModeles({ valeur, surChange, champ, vars }) {
+// (9 déc., lot modeles-fiche-photo) `site` : la fiche est créée pour CE site — son modèle par défaut se pose dans une
+// description vide (src/modelesSite.js).
+function ChipsModeles({ valeur, surChange, champ, vars, site = '' }) {
   const [modeles, setModeles] = React.useState(() => lireModelesRanges());
   React.useEffect(() => { const f = () => setModeles(lireModelesRanges()); const off = onCloudReady(f); window.addEventListener('vrm:save', f); return () => { if (typeof off === 'function') off(); window.removeEventListener('vrm:save', f); }; }, []);
-  return <InsererModele modeles={modeles} valeur={valeur} surChange={surChange} champ={champ} vars={vars}/>;
+  return <InsererModele modeles={modeles} valeur={valeur} surChange={surChange} champ={champ} vars={vars} site={site}/>;
 }
 // (8 nov.) La préférence de l'appareil (`prefers-color-scheme`), pour l'apparence
 // « Automatique » : lue à l'instant, et suivie en direct quand on l'écoute.
@@ -17076,6 +17093,8 @@ const ICON_PATHS = {
   journal: <><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></>,
   confidentiel: <><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5Z"/><rect x="9.5" y="13" width="5" height="4" rx="1"/><path d="M10.5 13v-1.2a1.5 1.5 0 0 1 3 0V13"/></>,
   ecrans: <><rect x="2.5" y="5" width="14" height="10" rx="1.5"/><path d="M1.5 18h16"/><rect x="18" y="9" width="4.5" height="10" rx="1"/></>,
+  // (9 déc., onglets-au-choix) Un téléphone et sa barre d'onglets en bas (Paramètres → « Onglets de la barre »).
+  ongletsBas: <><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M5 16.5h14"/><path d="M8.5 19h.01"/><path d="M12 19h.01"/><path d="M15.5 19h.01"/></>,
   clavier: <><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10"/></>,
   compteMoins: <><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><path d="M15.5 11h6"/></>,
   balance: <><path d="M12 4v16M6 20h12M5 8h14"/><path d="m5 8-2.5 5.5a2.6 2.6 0 0 0 5 0Z"/><path d="m19 8-2.5 5.5a2.6 2.6 0 0 0 5 0Z"/></>,
@@ -17512,7 +17531,7 @@ function titreEcran(tab) {
   if (tab === 'ebay') return tr('ebe.titre');   // (9 déc., lot espace-ebay) l'onglet eBay
   const t = [...NAV_TACHES, ...PLUS_TABS].find(x => x.id === tab && !x.vue);
   if (t) return t.label;
-  const cle = { settings: 'ecran.settings', dashboard: 'nav.compta', litiges: 'ecran.litiges', cat_expedition: 'nav.cat_bord', masques: 'ecran.masques', automatisations: 'auto.titre', organisation: 'ecran.organisation', catalog: 'ecran.catalog', stockvinted: 'ecran.stockvinted', vintedaccounts: 'ecran.vintedaccounts', sales: 'nav.ventes', inventory: 'ecran.inventory' }[tab];
+  const cle = { espace_ebay: 'onglets.site.ebay', settings: 'ecran.settings', dashboard: 'nav.compta', litiges: 'ecran.litiges', cat_expedition: 'nav.cat_bord', masques: 'ecran.masques', automatisations: 'auto.titre', organisation: 'ecran.organisation', catalog: 'ecran.catalog', stockvinted: 'ecran.stockvinted', vintedaccounts: 'ecran.vintedaccounts', sales: 'nav.ventes', inventory: 'ecran.inventory' }[tab];
   return cle ? tr(cle) : 'VRM';
 }
 // Les onglets d'hier → leur place d'aujourd'hui : [onglet, rubrique ou filtre].
@@ -17530,7 +17549,7 @@ function titreEcran(tab) {
 // onglets : un ancien chemin vers elles (lien `?tab=`, `vrm:aller`, `setTab`) ouvre l'écran
 // qui les porte, sur la bonne vue — [onglet, vue demandée] (`setTab`).
 const VUES_DEPLACEES = { republier: ['cat_annonces', 'republier'], favoris: ['cat_msg', 'favoris'] };
-const ONGLETS_LIENS=['menu','extension','connexions','adistance','serveur',...Object.keys(CHEMINS_ARGENT),'litiges','republier','favoris','ventes','annonces','messages','achats','retraits','journee','trancher','semaine','collectif','plat_vinted','plat_leboncoin','plat_ebay','plat_vestiaire','ebay','prixmarche','dashboard','compta','cat_annonces','cat_ventes','cat_achats','cat_bord','colis','cat_msg','cat_expedition','garage','organisation','communaute','parrainage','emails','invoices','masques','automatisations','settings','vintedaccounts','catalog','sales','stockvinted','leboncoin','ebay_annonces','ebay_ventes','ebay_agent','ebay_messages','vinted_annonces'];
+const ONGLETS_LIENS=['menu','espace_ebay','extension','connexions','adistance','serveur',...Object.keys(CHEMINS_ARGENT),'litiges','republier','favoris','ventes','annonces','messages','achats','retraits','journee','trancher','semaine','collectif','plat_vinted','plat_leboncoin','plat_ebay','plat_vestiaire','ebay','prixmarche','dashboard','compta','cat_annonces','cat_ventes','cat_achats','cat_bord','colis','cat_msg','cat_expedition','garage','organisation','communaute','parrainage','emails','invoices','masques','automatisations','settings','vintedaccounts','catalog','sales','stockvinted','leboncoin','ebay_annonces','ebay_ventes','ebay_agent','ebay_messages','vinted_annonces'];
 const ONGLETS_DEPLACES = {
   prixmarche: ['dashboard', 'prix'], invoices: ['compta', 'factures'], collectif: ['dashboard', null],
   cat_ventes: ['ventes', 'vinted'], cat_annonces: ['annonces', 'vinted'], vinted_annonces: ['annonces', 'vinted'],
@@ -19185,6 +19204,27 @@ const badgeNatif = (t, badges) => { const v = badges ? badges[cleEntree(t)] : 0;
 const entreeNative = (t, tab, setTab, badges, taille = 20) => t ? ({ cle: cleEntree(t), libelle: t.label, icone: <NavigationIcon item={t} size={taille}/>, pastille: badgeNatif(t, badges),
   onChoisir: () => { revenirSurOnglet(); ouvrirEntree(t, setTab); }, attrs: { 'data-nav-entree': cleEntree(t) } }) : null;
 const ENTREE_NAV = (id) => [...BOTTOM_TABS, ...ENTREES_PAIRES, ...PLUS_TABS, ONGLET_PARAMETRES].find((t) => t.id === id);
+// ⚠️ (9 déc., onglets-au-choix) UNE PLACE DU CATALOGUE DE LA BARRE (src/ongletsChoix.js) ⇒ l'entrée de navigation de l'app : les
+// cinq onglets d'aujourd'hui (BOTTOM_TABS), les écrans du Menu (ENTREE_NAV), les espaces de site (le logo et le nom du site ; un
+// espace de site ouvre la tâche filtrée sur le site — `plat_<site>` —, l'espace eBay son écran `espace_ebay`).
+const ONGLETS_SITES = {};
+const entreeOnglet = (id) => {
+  if (!ongletConnu(id)) return null;
+  if (!SITES_ONGLETS.includes(id)) return BOTTOM_TABS.find((t) => t.id === id) || ENTREE_NAV(id) || null;
+  // L'onglet eBay mène à l'écran `ebay` dès qu'il existe (branche claude/espace-ebay : il est alors dans ONGLETS_LIENS), sinon
+  // à `espace_ebay` (qui le cherche à la demande, puis retombe sur Ventes · eBay).
+  const cible = id === 'ebay' && ONGLETS_LIENS.includes('ebay') ? 'ebay' : cibleOnglet(id);
+  return ONGLETS_SITES[cible] || (ONGLETS_SITES[cible] = Object.defineProperty({ id: cible, cle: cible, site: id, icon: 'box', onglet: id }, 'label', { get: () => tr('onglets.site.' + id), enumerable: true }));
+};
+// Ouvrir une place de la barre (ou sa tuile dans « Plus ») : le même chemin que la barre d'aujourd'hui.
+const ouvrirOnglet = (id, setTab) => { const t = entreeOnglet(id); if (!t || !setTab) return; revenirSurOnglet(); if (t.site) { noterNavigationSimple(t.id); setTab(t.id); } else ouvrirEntree(t, setTab); };
+const ouvrirModifierOnglets = () => { try { window.dispatchEvent(new Event('vrm:onglets-modifier')); } catch (_) {} };
+// La feuille « Modifier » (src/onglets/ModifierBarre.jsx), montée une fois dans la coque, ouverte par `vrm:onglets-modifier`.
+function HoteModifierOnglets() {
+  const [ouvert, setOuvert] = React.useState(false);
+  React.useEffect(() => { const f = () => setOuvert(true); window.addEventListener('vrm:onglets-modifier', f); return () => window.removeEventListener('vrm:onglets-modifier', f); }, []);
+  return ouvert ? <ModifierBarre ouvert onFermer={() => setOuvert(false)} outils={OUTILS_ONGLETS} entreeOnglet={entreeOnglet} Icone={NavigationIcon}/> : null;
+}
 function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null, reduite = false, onReduire = null, nComptes = null }) {
   useProfilVendeur(); useEcransVusTick();
   const abo = useAbonnementLu();
@@ -19200,7 +19240,8 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   // ⚠️⚠️ (21 nov., onglets-menu — Julien : « totalement réorganiser les onglets », « simplifiée et ergonomique ») LES MÊMES
   // GROUPES que l'écran « Menu » du téléphone (`groupesMenu`) : en tête ce que porte la barre du bas (Aujourd'hui, Annonces,
   // Ventes, Achats, Argent — les cinq onglets du téléphone), puis Gestion, Dans l'extension, Aide ; Paramètres = la carte du compte, en pied. Rien en double.
-  const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 20, ordi: true }).map((g) => ({ titre: g.titre, entrees: g.tuiles.map((t) => ({ ...t, icone: t.icone, pastille: t.pastille || (t.valeur ? undefined : t.point) })) }));
+  const choixOnglets = useOngletsChoix(OUTILS_ONGLETS);   // (9 déc., onglets-au-choix) SA barre ordonne la tête de la colonne
+  const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 20, ordi: true, choixOnglets: choixOnglets.brut }).map((g) => ({ titre: g.titre, entrees: g.tuiles.map((t) => ({ ...t, icone: t.icone, pastille: t.pastille || (t.valeur ? undefined : t.point) })) }));
   const boiteOutils = outils ? <div className="n-laterale-outils" data-n-outils="">{outils}</div> : null;
   // ⚠️ (30 nov., coque-ordi-boutons — Julien : « le nom tout en haut et le nom tout en bas ») La tête porte la MARQUE seule (le
   // logo VRM) ; le nom du vendeur ne s'écrit qu'UNE fois, dans la carte du compte en pied (banc coque-ordi). Ne pas remettre
@@ -19263,7 +19304,11 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // retour du système (l'entrée a été EMPILÉE) ; sinon (lien, recherche) ⇒ ouvre le Menu.
   const precedent = React.useRef({ tab, avant: '' });
   if (precedent.current.tab !== tab) precedent.current = { tab, avant: precedent.current.tab };
-  const depuisMenu = !ordi && !BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) && tab !== 'menu' && tab !== 'messages';
+  // (9 déc., onglets-au-choix) Un écran qu'il a mis dans SA barre est une place de la barre : pas de « ‹ Menu ».
+  useOngletsChoix(OUTILS_ONGLETS);
+  const depuisMenu = !ordi && !BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) && !tabsDeBarre(choixCourant(load)).includes(groupeBarre(tab, BAR_GROUPE)) && tab !== 'menu' && tab !== 'messages';
+  // Mis dans SA barre sans être de la barre d'origine (Stock, E-mails…) : l'écran pose SON titre (comme venu du Menu) — la tête n'en ajoute pas un second.
+  const ajouteSansTitre = !ordi && tab !== 'messages' && !BARRE_DU_BAS.includes(groupeBarre(tab, BAR_GROUPE)) && tabsDeBarre(choixCourant(load)).includes(groupeBarre(tab, BAR_GROUPE)) && !ECRANS_NATIFS.has(tab) && !ECRANS_TITRE_COQUE.has(tab);
   // Paramètres pose ses propres entrées d'historique (mesuré : deux retours avant le Menu) : si le retour n'a pas ramené au
   // Menu, le Menu est ouvert directement — le toucher mène toujours où il dit.
   const allerMenu = () => { revenirSurOnglet(); if (setTab) setTab('menu'); };
@@ -19366,7 +19411,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (23 nov., audit démo) À l'ordinateur, Aujourd'hui pose SON titre (date et ronds, src/natif/ecrans/Aujourdhui.jsx ;
   // `sj-titre` pour un compte neuf) : la coque n'en ajoute pas un second (banc titre-unique).
   return (
-    v3 ? <Natif.TetePage v3 titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : pageArg ? tr(pageArg === 'factures' ? 'v4.ar.factures' : pageArg === 'prix' ? 'v4a.st.prix' : 'v4.ar.stats') : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre)} gauche={gaucheArg || gaucheV3} titreDessous={reglagesV3 || !!pageArg} actions={actions} attrs={{ 'data-tete-native': 'v3', 'data-v4-page-argent': pageArg || undefined }}/>
+    v3 ? <Natif.TetePage v3 titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : pageArg ? tr(pageArg === 'factures' ? 'v4.ar.factures' : pageArg === 'prix' ? 'v4a.st.prix' : 'v4.ar.stats') : (ajouteSansTitre ? '' : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre))} gauche={gaucheArg || gaucheV3} titreDessous={reglagesV3 || !!pageArg} actions={actions} attrs={{ 'data-tete-native': 'v3', 'data-v4-page-argent': pageArg || undefined }}/>
     : <Natif.TetePage titre={!natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? '' : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={gauche} actions={actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
   );
 }
@@ -19377,7 +19422,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
 // plafond d'actions) : leurs tuiles ouvrent ce panneau (`ouvrirPanneau`), rien ne part d'ici.
 // Une pastille n'est qu'un NOMBRE CONNU publié par l'écran propriétaire (`badges`), jamais un 0 deviné.
 const ouvrirCentreNotifs = () => { try { window.dispatchEvent(new Event('vrm:centre-notifs')); } catch (_) {} };
-function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) {
+function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, choixOnglets = null }) {
   const vus = new Set(groupesVisibles(sites, () => true, ordi).flatMap((g) => g.items.map((t) => t.id)));
   const actif = (cle) => cle === tab || (cle === 'compta' && tab === 'dashboard');
   const tuile = (id, extra = {}) => { const t = ENTREE_NAV(id); if (!t) return null; const v = badges ? badges[cleEntree(t)] : undefined;
@@ -19390,7 +19435,16 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
   // (30 nov., marque-lue — Julien : « un onglet où je prépare mes photos ») Téléphone : en tête de Gestion du Menu (le « + » de la barre aussi) ;
   // ordinateur : le rond « + » de la tête de la barre latérale (`LateraleNative`) — aucune rangée de plus dans la colonne.
   const preparer = { cle: 'preparer-photos', libelle: tr('ea.prep.plus'), icone: <Icon name="camera" size={taille}/>, onChoisir: ouvrirPreparerPhotos, attrs: { 'data-n-plus-entree': 'preparer-photos', 'data-preparer-photos': '' } };
-  const tete = ordi ? [{ titre: '', tuiles: [{ ...tuile('journee'), libelle: tr('nav.journee.court') }, tuile('annonces'), tuile('ventes'), tuile('achats'), tuile('compta')].filter(Boolean) }] : [];
+  // (9 déc., onglets-au-choix) À l'ordinateur, SA barre ordonne la tête de la colonne (src/ongletsChoix.js `ordreLaterale`) : rien posé ⇒
+  // Aujourd'hui · Annonces · Ventes · Achats · Argent, comme avant ; un espace de site choisi y prend sa place (son logo).
+  const tuileOnglet = (id) => {
+    if (id === 'journee') { const t = tuile('journee'); return t ? { ...t, libelle: tr('nav.journee.court') } : null; }
+    if (id === ID_PAIRES) return tuile('annonces');
+    const e = entreeOnglet(id); if (!e) return null;
+    if (!e.site) return tuile(id);
+    return { cle: e.id, libelle: e.label, icone: <NavigationIcon item={e} size={taille}/>, actif: e.id === tab, onChoisir: () => ouvrirOnglet(id, setTab), attrs: { 'data-nav-entree': id, 'data-n-plus-entree': id, 'data-onglet-site': e.site } };
+  };
+  const tete = ordi ? [{ titre: '', tuiles: ordreLaterale(choixOnglets).map(tuileOnglet).filter(Boolean) }] : [];
   // ⚠️ (1er déc., nav-favoris — Julien : « enlève les notifications, ça sert à rien, ça doit être favoris ») L'entrée
   // « Notifications » est RETIRÉE du menu et de la barre latérale ; « Favoris » prend SA place, dans Gestion (téléphone et
   // ordinateur), et ouvre ce qu'ouvrait « Messages aux favoris » (le panneau de l'extension, page favoris) — une seule entrée,
@@ -19402,7 +19456,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
   // (maquettes 01 et 23 : le Menu du téléphone ne le porte pas, rien en double avec la barre du haut).
   const nouveauV4 = { cle: 'nouveau-v4', libelle: tr('v4.nouveau'), icone: <Icon name="plus" size={taille}/>, onChoisir: basculerNouveau, attrs: { 'data-n-plus-entree': 'nouveau', 'data-nv-ouvrir-menu': '' } };
   const favoris = { cle: 'favoris-ext', libelle: tr('menu.favorisCourt'), icone: <Icon name="heart" size={taille}/>, onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'favoris' }), attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris', 'data-n-favoris': '' } };
-  return [...tete,
+  const reste = [
     { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [ordi ? null : nouveauV4, ordi ? null : preparer, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, ordi ? tuile('messages') : null, favoris, tuile('emails')].filter(Boolean) },
     { titre: tr('menu.groupe.extension'), cle: 'extension', pied: ordi ? '' : tr('menu.extensionPied'), tuiles: [
       { cle: 'automatisations-ext', libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }] },
@@ -19417,7 +19471,15 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
       MULTI_USER ? { cle: 'etat-actions', libelle: tr('menu.etat'), icone: <Icon name="shield" size={taille}/>, point: ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton === 'ambre' ? true : undefined,
         onChoisir: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, attrs: { 'data-n-plus-entree': 'etat-actions', 'data-etat-ton': (ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton) || '' } } : null,
       vus.has('communaute') || tab === 'communaute' ? tuile('communaute') : null, vus.has('parrainage') ? tuile('parrainage') : null].filter(Boolean) },
-  ].filter((g) => g.tuiles.length);
+  ];
+  // (9 déc., onglets-au-choix) Rien en double : à l'ordinateur, un écran mis dans la tête de la colonne quitte son groupe ; au téléphone,
+  // quand SA barre porte « Plus », ce Menu EST « Plus » : en tête, les écrans qu'il a retirés de la barre (ceux qu'aucun groupe ne
+  // porte déjà), et « Modifier » — un écran retiré reste à deux touchers (Plus, puis sa tuile).
+  const dejaLa = new Set([...tete, ...reste].flatMap((g) => g.tuiles.filter(Boolean).map((t) => t.cle)));
+  const groupes = ordi ? reste.map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !(t && tete[0] && tete[0].tuiles.some((x) => x.cle === t.cle))) })) : reste;
+  const barre = ordi ? null : barreDe(choixOnglets);
+  const plus = barre && barre.plus ? [{ titre: tr('onglets.plus.groupe'), cle: 'plus', action: 'modifier', tuiles: horsBarre(barre.ids).map((id) => { const t = tuileOnglet(id); return t && !dejaLa.has(t.cle) ? t : null; }).filter(Boolean) }] : [];
+  return [...tete, ...plus, ...groupes].filter((g) => g.tuiles.length || g.action);
 }
 // ⚠️⚠️ (21 nov., onglets-menu) L'ÉCRAN « MENU » (téléphone : ouvert par la photo du compte en haut à droite — il remplace le menu du profil) : la carte du
 // compte (⇒ Paramètres), puis Gestion · Dans l'extension · Aide en tuiles de deux colonnes, puis les deux interrupteurs
@@ -19432,9 +19494,15 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
   const mail = String((AUTH.user && AUTH.user.email) || '').trim();
   const nomCompte = (entreprise && entreprise.nom) || '';
   const nomCoque = useNomCoque({ owner: uid, headers: enTeteSession, nom: nomCompte, email: mail });
-  const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 22 });
+  // (9 déc., onglets-au-choix) SA barre : quand elle porte « Plus », ce Menu est « Plus » (ses écrans en tête, et « Modifier »).
+  const choixOnglets = useOngletsChoix(OUTILS_ONGLETS);
+  const tousGroupes = groupesMenu({ tab, setTab, badges, sites, taille: 22, choixOnglets: choixOnglets.brut });
+  const groupePlus = tousGroupes.find((g) => g.cle === 'plus') || null;
+  const groupes = tousGroupes.filter((g) => g !== groupePlus);
+  const boutonModifier = <Natif.Bouton variante="texte" onClick={ouvrirModifierOnglets} className="n-grille-menu-action" attrs={{ 'data-onglets-modifier-ouvrir': 'plus' }}>{tr('onglets.modifier')}</Natif.Bouton>;
   return (
-    <div className="n-menu" data-n-menu="" data-n-feuille-plus="">
+    <div className="n-menu" data-n-menu="" data-n-feuille-plus="" data-onglets-plus={groupePlus ? '1' : '0'}>
+      {groupePlus ? <GrilleMenu key="plus" titre={groupePlus.titre} action={boutonModifier} tuiles={groupePlus.tuiles} attrs={{ 'data-n-menu-groupe': 'plus' }}/> : null}
       <CarteCompte avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={40} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }} taille={40}/>}
         nom={<span className="vrm-sensible">{uid ? nomCoque.texte : tr('menu.compte')}</span>} sousTitre={tr('menu.parametres')}
         onChoisir={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }} attrs={{ 'data-n-plus-entree': 'settings', 'data-nav-entree': 'settings', 'data-profil-tete': '' }}/>
@@ -19448,6 +19516,8 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
         {basculerSombre ? <Natif.Rangee titre={tr('menu.sombre')} icone={<Icon name="contraste" size={22}/>} interrupteur={{ actif: !!sombre, onChange: () => basculerSombre(), attrs: { 'data-bouton-sombre': '', 'data-sombre': sombre ? '1' : '0' } }} attrs={{ 'data-n-plus-entree': 'sombre' }}/> : null}
         <Natif.Rangee titre={tr('menu.langue')} icone={<Icon name="langue" size={22}/>} valeur={NOMS_LANGUES[langueCourante()] || ''} fin="chevron"
           onClick={() => { DEMANDE_REGLAGE_SOUS.id = 'apparence'; revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }} attrs={{ 'data-n-plus-entree': 'langue' }}/>
+        {/* (9 déc., onglets-au-choix) Choisir les onglets de la barre du bas (comme « Modifier » de l'onglet Plus d'iPhone). */}
+        <Natif.Rangee titre={tr('onglets.reglage.lib')} icone={<Icon name="ongletsBas" size={22}/>} fin="chevron" onClick={ouvrirModifierOnglets} attrs={{ 'data-n-plus-entree': 'onglets', 'data-onglets-modifier-ouvrir': 'menu' }}/>
       </Natif.Groupe>
       {uid ? <Natif.Groupe attrs={{ 'data-n-menu-sortie': '' }}>
         <Natif.Rangee titre={tr('menu.deconnexion')} icone={<Icon name="door" size={22}/>} onClick={() => { seDeconnecter(); }} attrs={{ 'data-n-plus-entree': 'deconnexion', 'data-n-deconnexion': '' }}/>
@@ -19582,19 +19652,36 @@ function BottomBar({tab,setTab,sites,badges}) {
   //   Aujourd'hui · Annonces · Ventes · Achats · Argent. Pas de disque, pas d'onglet Menu ni Messages : Messages est la bulle
   //   en haut à droite, le Menu s'ouvre par la photo du compte. Les pastilles n'ont qu'UNE source chacune (`badgesStables` :
   //   le même nombre sur tous les écrans) ; Annonces ne porte pas le nombre d'annonces (pas un geste, audit §2.5).
-  const ORDRE_NATIF=['journee',ID_PAIRES,'ventes','achats','compta'];
+  // ⚠️⚠️ (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») LES PLACES
+  // DE LA BARRE sont SON choix (src/ongletsChoix.js, réglage du compte) : rien posé ⇒ EXACTEMENT les cinq d'aujourd'hui, sans « Plus » ;
+  // un des cinq retiré ⇒ la dernière place est « Plus » (l'écran Menu : la liste des écrans et « Modifier »). Un espace de site
+  // (Leboncoin, Vestiaire, Vinted) ouvre la tâche filtrée sur le site : son onglet reste allumé tant que cette tâche est montrée.
+  const choixOnglets=useOngletsChoix(OUTILS_ONGLETS);
+  const barreChoisie=choixOnglets.barre;
+  const ORDRE_NATIF=barreChoisie.ids;
   const groupeMontre=groupeBarre(tabMontre,BAR_GROUPE);
-  const allume=ORDRE_NATIF.includes(groupeMontre)?groupeMontre:'';
+  const [siteTouche,setSiteTouche]=React.useState(null);   // { id, tab } : l'espace de site touché, et la tâche où il mène
+  const siteAllume=siteTouche&&siteTouche.tab===groupeMontre?siteTouche.id:'';
+  React.useEffect(()=>{ if(siteTouche&&siteTouche.tab!==groupeMontre&&!vise) setSiteTouche(null); },[groupeMontre,siteTouche,vise]);
+  const allume=ongletAllume(barreChoisie, groupeMontre, siteAllume);
   const nb=(id)=>badgesBarre&&typeof badgesBarre[id]==='number'&&badgesBarre[id]>0?badgesBarre[id]:0;
-  const ongletsNatifs=ORDRE_NATIF.map(id=>BOTTOM_TABS.find(t=>t.id===id)).filter(Boolean).map(t=>{
-    const n=t.id===ID_PAIRES?0:nb(t.id);
-    return { cle:t.id, libelle:t.court||t.label, icone:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', attrs:{ 'data-nav-entree':t.id } }; });
+  const ongletsNatifs=ORDRE_NATIF.map(id=>entreeOnglet(id)).filter(Boolean).map(t=>{
+    const cle=t.onglet||t.id;
+    const n=t.id===ID_PAIRES||t.site?0:nb(t.id);
+    return { cle, libelle:t.court||t.label, icone:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', attrs:{ 'data-nav-entree':cle } }; });
+  if(barreChoisie.plus) ongletsNatifs.push({ cle:ID_PLUS, libelle:tr('onglets.plus'), icone:<Icon name="more" size={24}/>, attrs:{ 'data-nav-entree':ID_PLUS, 'data-n-onglet-plus-liste':'' } });
   // (4 déc. soir, Julien : « mets le + en haut de la page à côté du Scan ») La barre du bas = 5 onglets égaux, SANS « + » ; le « + »
   // (même geste `basculerNouveau`) est en HAUT, à côté du Scan (BoutonNouveauHaut). `nvOuvert` reste lu pour lui.
   // (4 déc., bouton-plus) L'île du « + » ouverte ⇒ le rond dit « × » (src/enAttente/preparer.js).
   const [nvOuvert,setNvOuvert]=React.useState(()=>nouveauOuvert());
   React.useEffect(()=>{ const f=(e)=>setNvOuvert(!!(e&&e.detail&&e.detail.ouvert)); window.addEventListener(EVT_NOUVEAU_ETAT,f); return ()=>window.removeEventListener(EVT_NOUVEAU_ETAT,f); },[]);
-  const choisirNatif=(id)=>{ setPlusOuvert(false);
+  const choisirNatif=(id0)=>{ setPlusOuvert(false);
+    // (9 déc., onglets-au-choix) « Plus » ouvre l'écran Menu ; un espace de site, la tâche filtrée sur son site (`plat_<site>`).
+    const e=id0===ID_PLUS?null:entreeOnglet(id0);
+    if(e&&e.site&&e.site!=='ebay'){ const r=redirigerOnglet(e.id,null,ONGLETS_DEPLACES); setSiteTouche({ id:id0, tab:r.tab });
+      if(siteAllume===id0){ remonterEnHaut(); return; } revenirSurOnglet(); setTab(e.id); return; }
+    if(siteTouche) setSiteTouche(null);
+    const id=id0===ID_PLUS?'menu':e?e.id:id0;
     const cible=id===ID_PAIRES?'annonces':id;
     // (8 déc., onglets v3) Retoucher l'onglet : l'écran le sait aussi (Achats → « À retirer » revient à Achats).
     if(!vise&&(id===ID_PAIRES?tab==='annonces':groupeBarre(tab,BAR_GROUPE)===id)) { try{ window.dispatchEvent(new CustomEvent('vrm:onglet-retouche',{detail:id})); }catch(_){} remonterEnHaut(); } else { revenirSurOnglet(); allerA(cible); } };
@@ -29176,6 +29263,8 @@ function useSourcesCarte(liveStats) {
   }), [liveStats, pub, pret, etat, compta, ligneUrssaf, regime, colisAPoster, colisARetirer, dorment, prep, sansCompte, coqueEnCours]);
 }
 // ⟦→ ecrans/Comptabilite.jsx #248⟧
+// (9 déc., onglets-au-choix) Les outils du choix de la barre (src/ongletsChoix.js) : le chemin des réglages synchronisés.
+const OUTILS_ONGLETS = { load, save, onCloudReady, cle: CLE_ONGLETS };
 const OUTILS_AUJOURDHUI = { load, save, onCloudReady, lireTout, entete: () => enTeteSession(), uid: () => AUTH.user?.id || '', extras: lireExtrasRepartition, enLigne: dateMiseEnLigneMs, vue: demanderVue, aVenir: ouvrirArgentAVenir, cle: CLE_CARTES_AUJOURDHUI };
 // ⟦→ ecrans/Comptabilite.jsx #249⟧
 // (21 nov., lot journee-stats) STATISTIQUES · PILOTAGE ET FINANCES — la question au propriétaire (`valeurChiffre` sur les
@@ -32507,6 +32596,8 @@ function AppCoeur() {
     }
     setTabBrut(r.tab);
   },[]);
+  // (9 déc., onglets-au-choix) L'onglet « eBay » sans espace eBay (pas encore livré) : Ventes · eBay, comme l'ancien chemin.
+  const repliEspaceEbay=React.useCallback(()=>setTab(ONGLETS_LIENS.includes('ebay')?'ebay':'plat_ebay'),[setTab]);
   setTabRegler.current=setTab;   // (19 nov.) « À régler » : le geste d'une rangée gardée ouvre son écran par CE chemin
   // L'écran où une photo Vinted a échoué en premier (le bilan `diag_photos`).
   React.useEffect(()=>{ photosVinted.ecranActuel(tab); },[tab]);
@@ -32617,7 +32708,9 @@ function AppCoeur() {
         // D'un onglet de la barre à un autre, l'entrée est REMPLACÉE (src/navHistorique.js) : le retour du
         // système (bord gauche sur iPhone) n'a plus d'onglet voisin à montrer. Feuilles et écrans du menu empilent.
         const st=window.history.state||{};
-        const geste=entreeHistorique(st, { tab:h.tab, sub:h.sub }, (t)=>groupeBarre(t,BAR_GROUPE), BARRE_DU_BAS);   // (21 nov., onglets-menu) un écran ouvert depuis le Menu EMPILE : le retour ramène au Menu
+        // (9 déc., onglets-au-choix) Les places de SA barre remplacent aussi (rien posé ⇒ exactement BARRE_DU_BAS).
+        const tabsChoisis=tabsDeBarre(choixCourant(load)).filter((x)=>!BARRE_DU_BAS.includes(x));
+        const geste=entreeHistorique(st, { tab:h.tab, sub:h.sub }, (t)=>groupeBarre(t,BAR_GROUPE), tabsChoisis.length?[...BARRE_DU_BAS,...tabsChoisis]:BARRE_DU_BAS);   // (21 nov., onglets-menu) un écran ouvert depuis le Menu EMPILE : le retour ramène au Menu
         if(geste==='rien') return;
         if(geste==='remplacer') window.history.replaceState({ vrmTab:h.tab, vrmSub:h.sub }, '');
         else window.history.pushState({ vrmTab:h.tab, vrmSub:h.sub }, '');
@@ -37278,6 +37371,7 @@ function AppCoeur() {
         {(tab==='journee'||(tab==='messages'&&!ordi&&designV2App))&&!baseKO&&accountsLoaded&&<GardeEcran nom="journee:connexions"><AlerteGroupee cle="connexions"><Suspense fallback={null}><LigneConnexionsJournee comptesVinted={vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onOuvrir={()=>setTab('connexions')}/></Suspense></AlerteGroupee></GardeEcran>}
         {(tab==='journee'||(tab==='messages'&&!ordi&&designV2App))&&!baseKO&&carteConnexionEbayVisible(comptesEbay)&&<GardeEcran nom="journee:connexion-ebay"><AlerteGroupee cle="ebay-connexion"><CarteConnexionEbay lire={lireStatutEbayCarte} onReconnecter={allerComptesEbay} onReessayer={reessayerLectureEbay}/></AlerteGroupee></GardeEcran>}
         {(tab==='journee'||(tab==='messages'&&!ordi&&designV2App))&&<GardeEcran nom="journee:verification"><AlerteGroupee cle="verification"><Suspense fallback={null}><AlertesVerificationJournee/></Suspense></AlerteGroupee></GardeEcran>}
+        {tab==='messages'&&!ordi&&designV2App&&<GardeEcran nom="messages:vacances"><RappelSiParti load={load} Icon={Icon} onOuvrir={(id) => { DEMANDE_REGLAGE_SOUS.id = id; setTab('settings'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} }, 60); }}/></GardeEcran>}
         {tab==='messages'&&!ordi&&designV2App&&<GardeEcran nom="messages:lecture"><AlerteGroupee cle="ordinateur" secours><Suspense fallback={null}><LigneOrdinateurMessages onNav={setTab} Icon={Icon}/></Suspense></AlerteGroupee><AlerteGroupee cle="lecture-ancienne" secours><Suspense fallback={null}><LigneLectureAncienneMessages Icon={Icon}/></Suspense></AlerteGroupee></GardeEcran>}
         {tab==='journee'&&<GardeEcran nom="journee"><Comptabilite key="journee" panelOff={panelOffCoque} accounts={vintedAccounts} only="journee" alertes={notifItems} alertesLues={notifsLus||baseKO||(accountsLoaded&&!vintedAccounts.length)} cycle={cycleCartes} onCycle={()=>setPreuveTick(t=>t+1)} liveStats={liveStatsVus} aTrancher={aTrancherEtat} onAllerTrancher={allerTrancher} onTrancherAT={trancherAT} onNav={setTab} baseKO={baseKO} accountsReady={accountsLoaded} premierJour={premierJour} garageGrid={garageGrid} onLocate={(n)=>{setGarageLocate(String(n));setTab('garage');}} onStore={(n)=>{setGaragePlace(String(n));setTab('garage');}}/></GardeEcran>}
         {/* (15 nov., eBay complet 3) Un versement eBay en route (ou arrivé depuis 3 jours) : UNE ligne, lue en base. */}
@@ -37320,6 +37414,10 @@ function AppCoeur() {
         {/* (9 déc., lot espace-ebay) L'ONGLET eBAY : le tableau du jour puis les rubriques ; chaque rubrique est la section eBay
             ci-dessus (`rendreEbay`), sans rien recopier. Sa rubrique ouverte : la sous-section `espace:{cle}` (`platSub`). */}
         {tab==='ebay'&&<GardeEcran nom="ebay" resetKey={platSub}><EspaceEbayEcran sub={platSub} onSub={(x)=>setPlatSub(x)} rendre={rendreEbay} baseKO={baseKO}
+          load={load} save={save} onCloudReady={onCloudReady}
+          publication={Array.isArray(comptesEbay)&&comptesEbay.some((c)=>c&&!c.implicite)?{ appel: appelEbay, corpsCompte: corpsCompteEbay, compte: ebayVueEff,
+            comptes: comptesEbay.filter((c)=>c&&!c.implicite).map((c)=>({ ref: c.ref, nom: nomCompteEbay(c) })),
+            typeCompte: ((comptesEbay.find((c)=>c&&c.ref===ebayVueEff)||comptesEbay[0]||{}).type)||'', defauts: load('vrm_ebay_publication_defaut', null) }:null}
           relie={comptesEbay===undefined?undefined:comptesEbay===null?null:comptesEbay.some((c)=>c&&!c.implicite)} onRelier={allerComptesEbay}/></GardeEcran>}
         {tab==='annonces'&&<GardeEcran nom="annonces">{!baseKO && !annoncesAncien && sectionDeTache('annonces', platSub)==='annonces'
           ? <>
@@ -37366,6 +37464,9 @@ function AppCoeur() {
         {/* (11 nov., lot DJ4) Plus d'écran « À trancher » : `?tab=trancher` ouvre Ma journée, la carte ouverte (VUES_DEPLACEES). */}
         {tab==='compta'&&platSub==='factures'&&<GardeEcran nom="compta:factures"><Invoices  invoices={invoices} setInvoices={setInvoices} catalog={catalog} sales={sales} invoiceSettings={invoiceSettings} setInvoiceSettings={setInvoiceSettings} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} ouvrirAbonnement={() => { DEMANDE_REGLAGE_SOUS.id = 'abonnement'; setTab('settings'); }} argentNav={<ArgentNav seg="factures" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>}/></GardeEcran>}
         {tab==='stockvinted'&&<GardeEcran nom="stockvinted"><StockVinted stockVinted={stockVinted} setStockVinted={setStockVinted} garageGrid={garageGrid} invoices={invoices}/></GardeEcran>}
+        {/* (9 déc., onglets-au-choix) L'onglet « eBay » de la barre au choix : l'espace eBay s'il existe (branche claude/espace-ebay),
+            sinon il retombe sur Ventes · eBay (l'ancien chemin plat_ebay) — jamais un écran blanc (src/onglets/EspaceEbayChoix.jsx). */}
+        {tab==='espace_ebay'&&<GardeEcran nom="espace_ebay"><EspaceEbayChoix repli={repliEspaceEbay} attente={<Squelette ecran="ventes"/>} setTab={setTab} onNav={setTab} headers={enTeteSession} ordi={ordi}/></GardeEcran>}
         {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour}/></Suspense></GardeEcran></div>}
         {/* (5 nov.) E-mails : les liens « Voir dans VRM » passent par `vrm:aller` (un chemin `?tab=…&cible=…`, src/cibleNotif.js). */}
         {/* (5 nov., chantier G, revue 2.24) UN seul écran « E-mails » : son onglet « Relier ma boîte » porte
@@ -37452,6 +37553,7 @@ function AppCoeur() {
       <HotePreparerPhotos/>
       <HoteAtelierVente/>
       <HoteNouveau/>
+      <HoteModifierOnglets/>
       <HoteEnAttente/>
       {showBackup&&<GardeEcran nom="sauvegarde" feuille onFermer={()=>setShowBackup(false)}><BackupModal
         catalog={catalog} sales={sales} garageGrid={garageGrid} blockedCells={blockedCells}

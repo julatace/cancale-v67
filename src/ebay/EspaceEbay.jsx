@@ -23,7 +23,8 @@ import { LigneAFaire } from '../ui/LigneAFaire.jsx';
 import { Feuille } from '../ui/Feuille.jsx';
 import { etatPartie, verseMois, derniersVersements, totauxTrafic, transformation, etatSante, nbACorriger, litigesOuverts, aFaireEbay, commandeDe, moisParis, calendrierVersements, correctionsEvidentes } from './tableau.js';
 import { carteConnexionEbay } from './santeConnexion.js';
-import { recuParCommande } from './espace.js';   // (9 déc., lot espace-ebay) le « Reçu par commande » (règle pure)
+import { recuParCommande } from './espace.js';
+import { groupeTableauVisible } from './accompagnement.js';   // (9 déc., lot ebay-accompagnement) mode simple : trafic et santé en expert   // (9 déc., lot espace-ebay) le « Reçu par commande » (règle pure)
 import { Pourquoi } from '../natif/Actions.jsx';
 import { DuoCases } from '../natif/v4.jsx';   // (9 déc., espace-ebay v4) les 4 cases de l'onglet eBay
 import './espace-ebay.css';
@@ -141,7 +142,7 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
             attrs: { 'data-ebt-chiffre': 'observateurs', 'data-n': obs === undefined ? 'en-cours' : obs === null ? 'pas-su' : obs.n, 'data-partiel': obs && obs.partiel ? '1' : undefined,
               title: obs === null ? tr('ebe.observateurs.passu') : obs && obs.partiel ? tr('ebe.observateurs.partiel', { n: obs.connus, total: obs.total }) : undefined } },
         ]}/>
-        {espace.rubriques || null}
+        {espace.rubriques ? <div data-ebt-rubriques="">{espace.rubriques}</div> : null}
       </div>
     );
   }
@@ -174,16 +175,16 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
         </>}
       </Groupe>
 
-      <Groupe titre={tr('ebt.trafic.titre')} lien={tr('ebt.toutVoir')} onLien={aller('trafic')} attrs={{ 'data-ebt-groupe': 'trafic', 'data-etat': t === undefined ? 'en-cours' : etatPartie(t.trafic) }}>
+      {espace && !groupeTableauVisible('trafic', espace.mode) ? null : <Groupe titre={tr('ebt.trafic.titre')} lien={tr('ebt.toutVoir')} onLien={aller('trafic')} attrs={{ 'data-ebt-groupe': 'trafic', 'data-etat': t === undefined ? 'en-cours' : etatPartie(t.trafic) }}>
         {t === undefined ? <Squelette/> : t.trafic && t.trafic.ko ? <Panne ko={t.trafic.ko} onReconnecter={onReconnecter} onReessayer={relire}/> : tt ? <>
           <Rangee nom={tr('ebt.trafic.affichages')} detail={tr('ebt.trafic.affichages.aide')} valeur={(tt.partiel ? tr('ebt.auMoins') + ' ' : '') + nombre(tt.affichages)} attrs={{ 'data-ebt-affichages': tt.affichages }}/>
           <Rangee nom={tr('ebt.trafic.vues')} valeur={(tt.partiel ? tr('ebt.auMoins') + ' ' : '') + nombre(tt.vues)} gris/>
           <Rangee nom={tr('ebt.trafic.ventes')} valeur={nombre(tt.ventes)} gris/>
           {inv && inv.length ? <Rangee nom={tr('ebt.trafic.invisibles', { n: inv.length })} detail={tr('ebt.trafic.invisibles.aide')} valeur={nombre(inv.length)} geste onClick={aller('trafic')} attrs={{ 'data-ebt-invisibles': inv.length }}/> : null}
         </> : <div className="ebt-vide">{tr('ebt.trafic.aucune')}</div>}
-      </Groupe>
+      </Groupe>}
 
-      <Groupe titre={tr('ebt.sante.titre')} lien={tr('ebt.toutVoir')} onLien={aller('sante')} attrs={{ 'data-ebt-groupe': 'sante', 'data-etat': t === undefined ? 'en-cours' : sante || 'pas-su' }}>
+      {espace && !groupeTableauVisible('sante', espace.mode) ? null : <Groupe titre={tr('ebt.sante.titre')} lien={tr('ebt.toutVoir')} onLien={aller('sante')} attrs={{ 'data-ebt-groupe': 'sante', 'data-etat': t === undefined ? 'en-cours' : sante || 'pas-su' }}>
         {t === undefined ? <Squelette n={4}/> : <>
           {t.sante && t.sante.niveau && !t.sante.niveau.ko ? <Rangee nom={tr('ebt.sante.niveau')} detail={t.sante.niveau.prevu && t.sante.niveau.prevu !== t.sante.niveau.niveau ? tr('ebt.sante.prevu', { niveau: nomNiveau(t.sante.niveau.prevu) }) : ''} valeur={nomNiveau(t.sante.niveau.niveau)} geste={t.sante.niveau.niveau === 'BELOW_STANDARD'} gris={t.sante.niveau.niveau !== 'BELOW_STANDARD'} onClick={aller('sante')} attrs={{ 'data-ebt-niveau': t.sante.niveau.niveau || 'aucun' }}/>
             : <Panne ko={(t.sante && t.sante.niveau && t.sante.niveau.ko) || (t.sante && t.sante.ko)} onReconnecter={onReconnecter} onReessayer={relire}/>}
@@ -191,7 +192,7 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
           {li ? <Rangee nom={tr('ebt.sante.litiges')} detail={li.aToi ? tr('ebt.sante.litiges.aToi', { n: li.aToi }) : ''} valeur={nombre(li.n)} geste={li.aToi > 0} gris={!li.aToi} onClick={aller('sante')} attrs={{ 'data-ebt-litiges': li.n, 'data-a-toi': li.aToi }}/> : null}
           {ev ? <Rangee nom={tr('ebt.sante.evaluations')} detail={ev.an && ev.an.negatives != null ? tr('ebt.sante.negatives', { n: ev.an.negatives }) : ''} valeur={ev.pourcent != null ? nombre(ev.pourcent, { maximumFractionDigits: 1 }) + ' %' : ev.score != null ? nombre(ev.score) : '—'} gris onClick={aller('sante')} attrs={{ 'data-ebt-evaluations': ev.score ?? 'pas-su' }}/> : null}
         </>}
-      </Groupe>
+      </Groupe>}
       {espace ? null : <Groupe titre={tr('ebt.gestes.titre')} attrs={{ 'data-ebt-groupe': 'gestes' }} pied={tr('ebt.gestes.pied')}>
         <Rangee nom={tr('ebt.gestes.offres')} detail={tr('ebt.gestes.offres.aide')} valeur={pret && t.offres && !t.offres.ko && t.offres.n ? nombre(t.offres.n) : ''} geste={!!(pret && t.offres && t.offres.n)} onClick={aller('offres')} attrs={{ 'data-ebt-geste': 'offres' }}/>
         <Rangee nom={tr('ebt.gestes.soldes')} detail={tr('ebt.gestes.soldes.aide')} onClick={aller('promo')} attrs={{ 'data-ebt-geste': 'soldes' }}/>

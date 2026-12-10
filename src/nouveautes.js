@@ -30,6 +30,16 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut »).
+  { id: 'onglets-au-choix', date: '2026-12-09', titre: 'Choisis les onglets de ta barre', phrase: 'Menu → Onglets de la barre : glisse, retire, ajoute.', tab: 'menu', pour: 'tous', mode: 'tous' },
+  // (9 déc., modeles-fiche-photo) Un modèle de description par défaut par site ; la fiche proposée depuis une photo.
+  { id: 'modeles-fiche-photo', date: '2026-12-09', titre: 'Un modèle de description par site', phrase: 'Il se remplit avec l’article ; la photo propose marque et titre.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., mode-vacances) Julien : « Mode vacances partout en un geste » — Vinted, Leboncoin, eBay, Vestiaire, puis « Je suis rentré ».
+  { id: 'vacances-partout', date: '2026-12-09', titre: 'Mode vacances partout en un geste', phrase: 'Tes dates, tes sites, puis « Je suis rentré » remet tout.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-connexion-belle) Julien : « un bel onglet de connexion quand on connecte le eBay ».
+  { id: 'ebay-connexion-belle', date: '2026-12-09', titre: 'Connexion eBay plus claire, plusieurs comptes', phrase: 'Particulier ou pro lu chez eBay, puis un guide pas à pas.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-accompagnement) eBay accompagné : assistant « premier article », aperçu acheteur, bulles, mode simple.
+  { id: 'ebay-accompagnement', date: '2026-12-09', titre: 'eBay pas à pas, avec un aperçu', phrase: 'Premier article guidé, aide la première fois, mode simple.', tab: 'ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., espace-ebay) L'onglet eBay : le tableau du jour, puis annonces, offres, commandes, argent, acheteurs, retours, automatismes.
   { id: 'espace-ebay', date: '2026-12-09', titre: 'Un onglet eBay : tout eBay ensemble', phrase: 'Commandes, offres, argent, acheteurs et retours au même endroit.', tab: 'ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., ebay-instantane) Vente eBay notifiée ⇒ relue ⇒ la paire part des autres sites ; la pub eBay mesurée.
@@ -55,6 +65,8 @@ export const NOUVEAUTES = Object.freeze([
   // (9 déc., lot ebay-reglages-vente) Julien : « fais tout » — retours en un toucher, exigences acheteurs, enchères au plancher.
   { id: 'ebay-reglages-vente', date: '2026-12-09', titre: 'eBay : retours, acheteurs à risque, enchères', phrase: 'Réglés d’un toucher ; une enchère jamais sous ton plancher.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., photo-preuve) « Photo du colis » : 1 ou 2 photos datées, rangées avec la vente, pour un litige.
+  // (9 déc., photos-guidees) L'appareil d'un nouvel article montre un cadre par vue attendue et ce qui manque.
+  { id: 'photos-guidees', date: '2026-12-09', titre: 'Photos guidées : une vue à la fois', phrase: 'Face, côté, étiquette… VRM dit ce qui manque.', titreArt: 'Photos guidées : une vue à la fois', phraseArt: 'Devant, dos, détail… VRM dit ce qui manque.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   { id: 'photo-preuve-colis', date: '2026-12-09', titre: 'Photo du colis, preuve en cas de litige', phrase: 'La paire dans son carton, datée, rangée avec sa vente.', titreArt: 'Photo du colis, preuve en cas de litige', phraseArt: 'L’article dans son carton, daté, rangé avec sa vente.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'filigrane-v2', date: '2026-12-09', titre: 'Tes photos reconnues même recadrées ou tournées', phrase: 'La marque invisible tient aussi sur eBay, carré, miroir, recompression.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (9 déc., atelier-vente) Le « + » : photos comme Vinted, appareil natif, tri en paquets, marquage, « Annonce reconnue ».

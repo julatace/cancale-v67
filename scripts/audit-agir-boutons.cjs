@@ -81,6 +81,11 @@ const BOUTONS = [
   // « Enregistrer » est éteint, avec sa raison, quand aucune ne le peut.
   ['Modifier les articles : Enregistrer', 'agir/ModifierAnnonces.jsx', "const partent = lignes.filter((x) => x.v.ok && x.ch.args && !x.ch.erreur);", "const partent = lignes.filter((x) => x.ch.args && !x.ch.erreur);"],
   ['Republier à la main : supprimer maintenant', 'republierMain.js', "return porte && porte.ok === true ? 'ext' : 'differe';", "return 'ext';"],
+  // (9 déc., mode-vacances) « Mode vacances partout » : le départ et le retour n'envoient au nom d'un compte Vinted que si la
+  // porte de CE compte (file) dit oui ; la rangée « Mettre en vacances » d'un compte est éteinte sinon.
+  ['Mode vacances partout : départ Vinted', 'vacances/VacancesPartout.jsx', "porteOk: agirMaintenant('vinted', uid, 'vacances', 'file').ok", 'porteOk: true'],
+  ['Mode vacances partout : retour Vinted', 'vacances/VacancesPartout.jsx', "if (!agirMaintenant('vinted', uid, 'vacances', 'file').ok) continue;", ''],
+  ['Mode vacances partout : un compte', 'vacances/VacancesPartout.jsx', 'onClick={v.ok ? () => onEnvoyer(uid) : undefined}', 'onClick={() => onEnvoyer(uid)}'],
 ];
 // Les départs comptés par fichier (src/agir/porte.js et src/ouvrirPanneau.js, qui les DÉFINISSENT, sont hors compte). Un appel
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
@@ -88,6 +93,7 @@ const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1,
   'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
+  'vacances/VacancesPartout.jsx': 3,
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi
 

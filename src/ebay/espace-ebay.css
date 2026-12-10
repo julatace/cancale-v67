@@ -102,3 +102,141 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   :root:root body .vrm-ebe-tete { display: grid !important; justify-items: start !important; gap: 4px !important; margin: 0 0 18px !important; padding: 0 22px !important; }
   :root:root body .vrm-ebe-tete .n-v3-entete { padding: 0 !important; }
 }
+
+/* ── (9 déc., lot ebay-accompagnement) L'ACCOMPAGNEMENT eBAY (src/ebay/Accompagnement.jsx) : l'assistant « premier article »,
+   l'aperçu « comme l'acheteur » (NEUTRE : aucun logo ni couleur d'eBay), les bulles de la première fois, le mode simple / expert.
+   Jetons de la v4 (`--n-v3-*`, clair et sombre) ; cibles au doigt 44 ; mouvement 200–320 ms, courbe cubic-bezier(.32,.72,0,1) ;
+   `prefers-reduced-motion` ⇒ fondus seuls (en bas). Rien ne déborde à 390 px. */
+.eba-mode { padding: 10px 14px; }
+@media (min-width: 900px) { .eba-mode .n-v3-capsule { max-width: 380px; } }
+.eba-assistant { --eba-c: cubic-bezier(.32, .72, 0, 1); display: grid; gap: 18px; padding: 12px 16px 36px; min-width: 0; max-width: 640px; margin: 0 auto; scroll-margin-top: 72px; color: var(--n-v3-encre); }
+.eba-assistant * { box-sizing: border-box; }
+@layer vrm-v3 {
+  :root:root body .eba-assistant .n-v3-liste, :root:root body .eba-assistant .n-v3-entete { margin-left: 0 !important; margin-right: 0 !important; }
+  :root:root body .eba-assistant .n-v4-plein { margin: 0 !important; }
+  :root:root body .eba-assistant .eba-choisi .n-v3-ligne-titre { font-weight: 600 !important; }
+}
+/* La progression : six traits, celui en cours se remplit (le reste ne bouge pas). */
+.eba-progres { display: grid; gap: 8px; }
+.eba-progres-barres { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; height: 4px; }
+.eba-progres-barres i { display: block; border-radius: 2px; background: var(--n-v3-surface-2); overflow: hidden; position: relative; }
+.eba-progres-barres i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--n-v3-encre); transform: scaleX(0); transform-origin: left; transition: transform 320ms var(--eba-c); }
+.eba-progres-barres i.fait::after, .eba-progres-barres i.on::after { transform: scaleX(1); }
+.eba-progres-barres i.on::after { opacity: .55; }
+.eba-progres-texte { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; line-height: 18px; color: var(--n-v3-gris); }
+.eba-progres-texte b { font-weight: 600; color: var(--n-v3-encre); }
+/* Une étape : elle entre de côté (de droite en avançant, de gauche en revenant). */
+.eba-etape { display: grid; gap: 16px; min-width: 0; animation: eba-entre 300ms var(--eba-c) both; }
+.eba-etape.is-retour { animation-name: eba-entre-retour; }
+@keyframes eba-entre { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes eba-entre-retour { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+.eba-etape-titre { display: flex; align-items: center; gap: 12px; margin: 4px 0 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.eba-etape-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--n-v3-surface); color: var(--n-v3-encre); box-shadow: var(--n-v3-relief, none); }
+/* L'astuce : une bulle qui « parle » (pointe à gauche), posée avec un petit rebond doux. */
+.eba-astuce { position: relative; display: flex; align-items: flex-start; gap: 10px; margin: 0 0 0 8px; padding: 12px 14px; border-radius: 16px; background: var(--n-v3-surface); color: var(--n-v3-encre);
+  box-shadow: var(--n-v3-relief, none); animation: eba-pop 260ms var(--eba-c) both; }
+.eba-astuce::before { content: ''; position: absolute; left: -6px; top: 16px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+.eba-astuce-ic { flex: none; display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 50%; background: var(--n-v3-surface-2); color: var(--n-v3-encre); }
+.eba-astuce p { margin: 0; align-self: center; font-size: 15px; line-height: 21px; }
+@keyframes eba-pop { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+/* Les photos : une grille de carrés, la vitrine en premier (étiquette), « Ajouter » en pointillé. */
+.eba-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 600px) { .eba-photos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.eba-photo { position: relative; margin: 0; aspect-ratio: 1; min-width: 0; border-radius: 16px; overflow: hidden; background: var(--n-v3-surface-2); animation: eba-pop 260ms var(--eba-c) both; }
+.eba-photo-corps { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.eba-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.eba-photo figcaption { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 2px 8px; border-radius: 10px; background: rgb(0 0 0 / .62); color: #fff; font-size: 12px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.eba-photo.is-vitrine { box-shadow: 0 0 0 2px var(--n-v3-encre); }
+.eba-photo.is-envoi img { opacity: .5; }
+.eba-photo.is-echec figcaption { white-space: normal; }
+.eba-photo .eba-photo-x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: #fff; display: flex; align-items: center; justify-content: center; }
+.eba-photo .eba-photo-x .n-glyphe { width: 26px; height: 26px; border-radius: 50%; background: rgb(0 0 0 / .55); display: inline-flex; align-items: center; justify-content: center; }
+.eba-photo-ajout { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; background: none; border: 1.5px dashed var(--n-v3-faible); color: var(--n-v3-encre); font-size: 13px; }
+.eba-photo-ajout input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.eba-photo-ajout:focus-within { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; }
+/* Les champs : libellé 13 gris, une case de 52 (rayon 14). */
+.eba-champ { display: grid; gap: 8px; min-width: 0; }
+.eba-champ-lib { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 18px; color: var(--n-v3-gris); }
+.eba-champ-lib em { font-style: normal; font-variant-numeric: tabular-nums; }
+.eba-champ :is(input, select, textarea) { width: 100%; min-height: 52px; padding: 14px 16px; border: 1px solid var(--n-v3-bord, transparent); border-radius: 14px; background: var(--n-v3-surface); color: var(--n-v3-encre); font: 400 16px/22px var(--n-police, inherit); appearance: none; -webkit-appearance: none; }
+.eba-champ textarea { min-height: 104px; resize: vertical; }
+.eba-champ :is(input, select, textarea):focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 1px; }
+.eba-champ-prix .eba-prix-saisie { display: flex; align-items: baseline; gap: 6px; padding: 6px 18px; border-radius: 18px; background: var(--n-v3-surface); }
+.eba-champ-prix input { min-height: 72px; padding: 0; border: 0; background: none; font: 700 48px/64px var(--n-police, inherit); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.eba-champ-prix input:focus-visible { outline: none; }
+.eba-champ-prix .eba-prix-saisie:focus-within { box-shadow: 0 0 0 2px var(--n-v3-encre); }
+.eba-champ-prix em { font-style: normal; font-size: 26px; font-weight: 600; color: var(--n-v3-gris); }
+.eba-details { display: grid; gap: 12px; }
+.eba-sous-titre { margin: 4px 0 0; font-size: 17px; line-height: 24px; font-weight: 600; }
+.eba-note { margin: 0; font-size: 13px; line-height: 19px; color: var(--n-v3-gris); }
+.eba-note.is-fort { color: var(--n-v3-encre); font-size: 15px; line-height: 21px; }
+.eba-brut { display: block; margin-top: 4px; font-size: 12px; color: var(--n-v3-gris); overflow-wrap: anywhere; }
+.eba-coche { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 14px; border-radius: 50%; background: var(--n-v3-actif); color: var(--n-v3-sur-actif); animation: eba-pop 220ms var(--eba-c) both; pointer-events: none; }
+/* Le pied : LE bouton blanc, puis « Étape précédente ». */
+.eba-pied { display: grid; gap: 6px; justify-items: center; }
+.eba-pied > .n-v4-plein { width: 100%; }
+.eba-manque { text-align: center; }
+.eba-lien { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--n-v3-encre); }
+.eba-conf-texte { margin: 0 0 12px; font-size: 15px; line-height: 22px; }
+/* Réussi : le rond se trace, la coche suit. */
+.eba-reussi { display: grid; justify-items: center; gap: 6px; padding: 18px 0 4px; text-align: center; }
+.eba-reussi h2 { margin: 6px 0 0; font-size: 26px; line-height: 32px; font-weight: 700; }
+.eba-reussi p { margin: 0; color: var(--n-v3-gris); font-size: 15px; }
+.eba-reussi-rond { color: var(--n-v3-vert, var(--n-v3-encre)); }
+.eba-reussi-rond circle { stroke-dasharray: 164; stroke-dashoffset: 164; animation: eba-trace 520ms var(--eba-c) forwards; }
+.eba-reussi-rond path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: eba-trace 320ms var(--eba-c) 420ms forwards; }
+@keyframes eba-trace { to { stroke-dashoffset: 0; } }
+
+/* L'APERÇU « COMME L'ACHETEUR » : une page d'annonce neutre — la galerie qu'on fait glisser, puis le titre, le prix, l'état,
+   la livraison, les retours, les caractéristiques, la description. */
+.eba-apercu { border-radius: 22px; overflow: hidden; background: var(--n-v3-surface); color: var(--n-v3-encre); box-shadow: var(--n-v3-relief, none); min-width: 0; animation: eba-pop 300ms var(--eba-c, ease) both; }
+.eba-ap-galerie { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; aspect-ratio: 1; background: var(--n-v3-surface-2); }
+.eba-ap-galerie::-webkit-scrollbar { display: none; }
+.eba-ap-galerie img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; }
+.eba-ap-sansphoto { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--n-v3-faible); }
+.eba-points { display: inline-flex; gap: 6px; align-items: center; }
+.eba-points i { display: block; width: 6px; height: 6px; border-radius: 3px; background: var(--n-v3-faible); transition: width 200ms cubic-bezier(.32, .72, 0, 1), background-color 200ms; }
+.eba-points i.on { width: 16px; background: var(--n-v3-encre); }
+.eba-ap-points { display: flex; justify-content: center; padding: 10px 0 0; }
+.eba-ap-corps { display: grid; gap: 4px; padding: 14px 18px 20px; min-width: 0; }
+.eba-ap-titre { margin: 0; font-size: 19px; line-height: 25px; font-weight: 600; overflow-wrap: anywhere; }
+.eba-ap-etat { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--n-v3-gris); }
+.eba-ap-prix { margin: 10px 0 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.eba-ap-fixe { margin: 0 0 8px; font-size: 13px; color: var(--n-v3-gris); }
+.eba-ap-faits, .eba-ap-carac { display: grid; margin: 6px 0 0; border-top: 1px solid var(--n-v3-trait); }
+.eba-ap-faits > div, .eba-ap-carac > div { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--n-v3-trait); }
+.eba-ap-faits dt, .eba-ap-carac dt { font-size: 13px; line-height: 19px; color: var(--n-v3-gris); overflow-wrap: anywhere; }
+.eba-ap-faits dd, .eba-ap-carac dd { margin: 0; display: grid; gap: 2px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.eba-ap-faits dd span { font-size: 13px; color: var(--n-v3-gris); }
+.eba-ap-sous { margin: 14px 0 0; font-size: 15px; line-height: 21px; font-weight: 600; }
+.eba-ap-desc { margin: 4px 0 0; font-size: 14px; line-height: 21px; white-space: pre-line; overflow-wrap: anywhere; }
+@media (min-width: 1024px) { .eba-ap-galerie { aspect-ratio: 4 / 3; } }
+
+/* LES BULLES DE LA PREMIÈRE FOIS : un voile, un projecteur sur ce qu'elles montrent, la bulle avec sa flèche. Un toucher
+   n'importe où passe à la suivante (la dernière ferme). */
+.eba-voile { position: fixed; inset: 0; z-index: 14000; cursor: pointer; -webkit-tap-highlight-color: transparent; animation: eba-fondu 220ms ease-out both; }
+.eba-projecteur { position: fixed; border-radius: 16px; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .52), 0 0 0 2px rgb(255 255 255 / .9); pointer-events: none;
+  transition: top 320ms cubic-bezier(.32, .72, 0, 1), left 320ms cubic-bezier(.32, .72, 0, 1), width 320ms cubic-bezier(.32, .72, 0, 1), height 320ms cubic-bezier(.32, .72, 0, 1); }
+.eba-projecteur.is-vide { top: 50%; left: 50%; width: 0; height: 0; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .52); }
+.eba-bulle { position: fixed; padding: 16px 16px 8px; border-radius: 18px; background: #FFFFFF; color: #16181D; box-shadow: 0 12px 40px rgb(0 0 0 / .28); cursor: default;
+  animation: eba-bulle 300ms cubic-bezier(.32, .72, 0, 1) both; }
+.eba-bulle.is-dessus { animation-name: eba-bulle-haut; }
+.eba-bulle-fleche { position: absolute; width: 14px; height: 14px; margin-left: -7px; background: inherit; transform: rotate(45deg); border-radius: 3px; }
+.eba-bulle.is-dessous .eba-bulle-fleche { top: -6px; }
+.eba-bulle.is-dessus .eba-bulle-fleche { bottom: -6px; }
+.eba-bulle-texte { position: relative; margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+.eba-bulle-pied { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.eba-bulle .eba-points i { background: #C7C7CC; }
+.eba-bulle .eba-points i.on { background: #16181D; }
+.eba-bulle-ok { min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: none; color: #16181D; font: 600 15px/20px var(--n-police, inherit); cursor: pointer; }
+.eba-bulle-ok:focus-visible { outline: 2px solid #16181D; outline-offset: 2px; border-radius: 8px; }
+:root[data-theme="dark"] .eba-bulle { background: #F5F5F7; }
+@keyframes eba-fondu { from { opacity: 0; } to { opacity: 1; } }
+@keyframes eba-bulle { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes eba-bulle-haut { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .eba-etape, .eba-etape.is-retour, .eba-astuce, .eba-photo, .eba-coche, .eba-apercu, .eba-bulle, .eba-bulle.is-dessus { animation: eba-fondu 160ms linear both; }
+  .eba-progres-barres i::after, .eba-points i, .eba-projecteur { transition: none; }
+  .eba-reussi-rond circle, .eba-reussi-rond path { animation: none; stroke-dashoffset: 0; }
+}
