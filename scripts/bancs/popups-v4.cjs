@@ -127,6 +127,40 @@ const extensionInventee = (pg, version, extra = {}) => pg.addInitScript(([v, x])
     } catch (err) { J.dit(nom, 'le banc a levé', false, String(err && err.message || err)); }
     await ctx.close().catch(() => {});
   }
+  // ── P : « N CHANGEMENTS EN ATTENTE » EN PASTILLE FLOTTANTE (rien ne pousse la page), 390 et 1512, sombre et clair ──
+  // Un changement INVENTÉ attend dans la file (src/fileEnvoi.js, une clé de banc), puis le réseau se coupe : la pastille v4 le dit,
+  // posée hors de la page (portail sous <body>, position fixe) ; le haut de l'écran ne bouge pas d'un pixel ; une ligne, ≤ 12 mots.
+  for (const vue of (process.env.VUES_P || 'tel-sombre,tel,ordi-sombre,ordi').split(',').filter(Boolean)) {
+    const nom = 'pastille ' + vue;
+    const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, B.fabriquer({}));
+    try {
+      await pg.addInitScript(() => { try { localStorage.setItem('vrm_file_envoi', JSON.stringify({ v: 1, cles: { vrm_banc_note_inventee: { base: 'avant', at: 1, seq: 1 } } })); localStorage.setItem('vrm_banc_note_inventee', JSON.stringify('apres')); } catch (_) {} });
+      await B.demarrer(pg, ICI, 'journee');
+      // Hors ligne MESURÉ (navigator.onLine faux, l'évènement « offline ») sans couper le serveur du banc : les morceaux de l'app
+      // (l'écran hors ligne) se chargent encore.
+      await pg.evaluate(() => { try { Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => false }); window.dispatchEvent(new Event('offline')); } catch (_) {} });
+      await pg.waitForSelector('[data-file-envoi]', { timeout: 20000 }).catch(() => {});
+      await pg.waitForTimeout(700);
+      // La hauteur de la page et la place de chaque bloc visible de l'écran : un bandeau dans le flux les change, une pastille non.
+      const haut = () => pg.evaluate(() => { const m = document.querySelector('.vrm-main') || document.querySelector('main'); if (!m) return null;
+        const blocs = [...m.querySelectorAll('h1, h2, section, [data-hl-titre], [data-hors-ligne-ligne], .n-groupe')].filter((x) => x.getClientRects().length).slice(0, 12).map((x) => Math.round(x.getBoundingClientRect().top));
+        return document.scrollingElement.scrollHeight + ':' + blocs.join(','); });
+      const p = await pg.evaluate(() => { const e = document.querySelector('[data-file-envoi]'); if (!e) return null; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+        const t = (e.innerText || '').replace(/\s+/g, ' ').trim();
+        return { n: e.getAttribute('data-file-envoi'), fixe: cs.position === 'fixed', portail: e.parentElement === document.body, dedans: r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight, h: Math.round(r.height), mots: t.split(' ').filter(Boolean).length, texte: t, brute: /\bpastille\.[a-z.]+/.test(t) }; });
+      J.dit(nom, 'P1 « N changements en attente » : la pastille v4, flottante (fixe, sous <body>), dans l’écran', !!p && Number(p.n) >= 1 && p.fixe && p.portail && p.dedans && !p.brute, JSON.stringify(p));
+      J.dit(nom, 'P2 une ligne, 12 mots au plus', !!p && p.h <= 60 && p.mots <= 12, JSON.stringify(p && { h: p.h, mots: p.mots, texte: p.texte }));
+      // Rien ne bouge : la pastille retirée du DOM, le haut de l'écran est au même pixel (elle ne prenait aucune place).
+      const avec = await haut();
+      await pg.evaluate(() => { const e = document.querySelector('[data-file-envoi]'); if (e) e.style.display = 'none'; });
+      const sans = await haut();
+      J.dit(nom, 'P3 la pastille ne pousse rien (le haut de l’écran au même pixel, avec ou sans elle)', avec != null && avec === sans, JSON.stringify({ avec, sans }));
+      await pg.evaluate(() => { const e = document.querySelector('[data-file-envoi]'); if (e) e.style.display = ''; });
+      if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `pastille-${vue}.png`) });
+      J.dit(nom, 'aucune erreur JS', !Jp.erreurs.filter((x) => /pageerror/.test(x)).length, Jp.erreurs.slice(0, 2).join(' | '));
+    } catch (err) { J.dit(nom, 'le banc a levé', false, String(err && err.message || err)); }
+    await ctx.close().catch(() => {});
+  }
   // ── K : LA BULLE D'UN CONSEIL (« colis-imprimer », sur Ventes) : le geste VISIBLE (encre inversée), sombre ET clair ──
   for (const vue of (process.env.VUES_K || 'tel-sombre,tel,ordi-sombre,ordi').split(',').filter(Boolean)) {
     const nom = 'conseil ' + vue;
