@@ -35046,12 +35046,6 @@ function AppCoeur() {
     let cancelled=false;
     annulerPrecedent=()=>{cancelled=true;};
     (async()=>{
-      // (10 déc., chargement-rapide) Ouvert ailleurs qu'Aujourd'hui, le passage attend que l'écran montré soit prêt puis
-      // un repos du navigateur (src/lecturesEcran.js, lot `cloche`) : ses ~40 lectures ne disputent plus le réseau ni le fil
-      // à celles de l'écran ouvert. Même passage, mêmes lectures, mêmes règles — plus tard.
-      await apresEcran('cloche');
-      if(cancelled) return;
-      try{ performance.mark('vrm:cloche-passe'); }catch(_){}   // (10 déc.) daté pour le banc lectures-ouverture
       // (6 octobre) Le nuage était-il là AU DÉPART du passage ? Les fiches N°
       // et les réglages lus ci-dessous viennent du navigateur : sur un appareil
       // neuf, avant le nuage, ils sont vides ou anciens. Le retrait AUTOMATIQUE
@@ -35059,6 +35053,14 @@ function AppCoeur() {
       // `isCloudReady()` regardé à la fin disait « prêt » sur des données lues
       // avant (revue du 6 octobre).
       const nuageAuDepart = isCloudReady();
+      // (10 déc., chargement-rapide) Ouvert ailleurs qu'Aujourd'hui, le passage attend que l'écran montré soit prêt puis
+      // un repos du navigateur (src/lecturesEcran.js, lot `cloche`) : ses ~40 lectures ne disputent plus le réseau ni le fil
+      // à celles de l'écran ouvert. Même passage, mêmes lectures, mêmes règles — plus tard.
+      // ⚠️ Après `nuageAuDepart` (audit-ebay-retrait-auto) : l'état du nuage est noté AVANT l'attente — un nuage arrivé pendant
+      // elle ne compte pas pour ce passage (le retrait automatique d'eBay reste prudent ; le passage suivant le verra).
+      await apresEcran('cloche');
+      if(cancelled) return;
+      try{ performance.mark('vrm:cloche-passe'); }catch(_){}   // (10 déc.) daté pour le banc lectures-ouverture
       // Messages : on ne signale QUE le NOUVEAU depuis la dernière ouverture.
       // Une conversation non lue que Julien laisse traîner volontairement ne doit
       // plus re-sonner à chaque lancement. On mémorise, par conversation, le
