@@ -187,6 +187,9 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         dit(etat.racine === '1' && etat.memo === '1' && etat.bouton === '1', `B ${tag} : mémorisé sur l'appareil, l'interrupteur « Stream » le dit`, JSON.stringify(etat));
         // Éteint à la main : les montants reviennent SANS recharger (l'onglet Ventes rejoint par la navigation de l'app).
         await pg.click('[data-bouton-stream]'); await attendre(400);
+        // (9 déc., v4 — maquette 23 validée par Julien) Au téléphone, le Menu est une page sans barre du bas, fermée par sa croix :
+        // on la ferme (navigation de l'app, sans recharger), puis on touche l'onglet Ventes.
+        if (W < 600 && await pg.locator('[data-n-menu-fermer]').count()) { await pg.click('[data-n-menu-fermer]'); await attendre(500); }
         await pg.locator(W < 600 ? '[data-n-onglet="ventes"]' : '[data-n-laterale] [data-n-entree="ventes"], [data-n-laterale] [data-nav-entree="ventes"]').first().click();
         await pg.waitForSelector('[data-tache="ventes"]', { timeout: 15000 }).catch(() => {}); await attendre(2200);
         const rendu = await MONTANTS(pg);
@@ -217,6 +220,12 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
           });
           await pg.route('**/auth/v1/logout**', (r) => { logouts.push(r.request().url()); return r.fulfill({ status: issue === 'panne' ? 503 : 204, body: '' }); });
           await pg.goto(`http://localhost:${NV.PORT}/?tab=settings&vue=compte`, { waitUntil: 'domcontentloaded' }); await attendre(1800);
+          // (10 déc., Paramètres v4 — maquette 25 validée par Julien) « Appareils connectés » vit dans la sous-page « Connexion et
+          // sécurité » de Mon compte : on l'ouvre d'abord quand elle est là (le même panneau, les mêmes contrôles C et D).
+          if (!(await pg.locator('[data-sous-ouvrir="appareils"]:visible').count()) && await pg.locator('[data-sous-ouvrir="connexion-securite"]:visible').count()) {
+            await pg.click('[data-sous-ouvrir="connexion-securite"]').catch(() => {});
+            await pg.locator('[data-sous-ouvrir="appareils"]:visible').first().waitFor({ timeout: 8000 }).catch(() => {});
+          }
           await pg.click('[data-sous-ouvrir="appareils"]').catch(() => {});
           await pg.waitForSelector('[data-appareils="2"]', { timeout: 8000 }).catch(() => {});
           // (11 nov., lot connexions-oauth) Regroupé : cet appareil en tête, les autres repliés.

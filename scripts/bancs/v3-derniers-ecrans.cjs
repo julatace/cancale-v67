@@ -48,8 +48,9 @@ async function messages(pg, vue, tel) {
   const m = await pg.evaluate(([VUs, Ds]) => {
     const vu = eval(VUs), d = eval(Ds);
     const main = document.querySelector('.vrm-main') || document.body;
-    const tete = [...document.querySelectorAll('[data-v3-tete] h1.n-v3-titre')].filter(vu);
-    const titresHors = [...main.querySelectorAll('h1')].filter((h) => vu(h) && !h.closest('[data-v3-tete]')).map(d);
+    // (9 déc., v4 maquette 19) Le grand titre peut être SOUS la barre, dans la ligne de titre de la tête (`data-v3-titre-ligne`) : c'est la tête.
+    const tete = [...document.querySelectorAll('[data-v3-tete] h1.n-v3-titre, [data-v3-titre-ligne] h1')].filter(vu);
+    const titresHors = [...main.querySelectorAll('h1')].filter((h) => vu(h) && !h.closest('[data-v3-tete], [data-v3-titre-ligne]')).map(d);
     const capsules = [...main.querySelectorAll('.n-segmente:not([data-v3-forme="pilules"]), .n-v3-capsule, .vrm-messages-sections')].filter(vu).map(d);
     const pilules = [...main.querySelectorAll('.n-segmente[data-v3-forme="pilules"]')].filter(vu).map(d);
     return { tete: tete.length, titresHors, capsules, pilules };
@@ -59,7 +60,20 @@ async function messages(pg, vue, tel) {
     dit(vue, 'M2 Messages : aucun titre posé sous la barre', !m.titresHors.length, m.titresHors);
   }
   dit(vue, 'M3 Messages : aucune capsule ni segmenté d\'avant', !m.capsules.length, m.capsules);
-  dit(vue, 'M4 Messages : les vues sont des pilules v3 (deux rangées)', m.pilules.length >= 2, m.pilules);
+  if (!tel) { dit(vue, 'M4 Messages : les vues sont des pilules v3 (deux rangées)', m.pilules.length >= 2, m.pilules); return; }
+  // (9 déc., v4 maquette 19) Au téléphone : UNE rangée de pilules (Tous · Offres · Non lus) ; Favoris est dans la feuille du « ⋯ »
+  // (la même vue, jamais perdue) — le banc ouvre le « ⋯ » et y cherche la rangée Favoris.
+  dit(vue, 'M4 Messages : les vues sont des pilules v3 (une rangée au téléphone)', m.pilules.length >= 1, m.pilules);
+  const fav = await pg.evaluate(async (VUs) => {
+    const vu = eval(VUs);
+    const rond = [...document.querySelectorAll('[data-v4-plus]')].find(vu);
+    if (!rond) return 'pas de rond ⋯';
+    rond.click();
+    for (let i = 0; i < 30; i++) { await new Promise((r) => setTimeout(r, 100)); const f = [...document.querySelectorAll('[data-msg-v4-favoris]')].find(vu); if (f) return 'ok'; }
+    return 'pas de rangée Favoris dans la feuille';
+  }, VU);
+  dit(vue, 'M4b Messages : Favoris se rejoint par le « ⋯ »', fav === 'ok', fav);
+  await pg.keyboard.press('Escape').catch(() => {});
 }
 
 async function parametres(pg, vue, tel) {
@@ -75,7 +89,8 @@ async function parametres(pg, vue, tel) {
       taille: h ? parseFloat(getComputedStyle(h).fontSize) : null };
   }, [VU, decrire]);
   const m = await lire();
-  if (!tel) { dit(vue, 'S5 Paramètres (ordinateur) : le titre a la taille des autres écrans (30)', m.taille === 30, m.taille); return; }
+  // (9 déc., maquette v4 54 : `.titre` 34 px, la taille de TOUS les écrans de l'ordinateur v4)
+  if (!tel) { dit(vue, 'S5 Paramètres (ordinateur) : le titre a la taille des écrans v4 (34, maquette 54)', m.taille === 34, m.taille); return; }
   dit(vue, 'S1 Paramètres : la tête v3 porte le titre', m.tete && !!m.titre, m);
   dit(vue, 'S2 Paramètres : plus de « ‹ Menu » ni de grand titre d\'avant', !m.vieux.length, m.vieux);
   dit(vue, 'S3 Paramètres : le retour est le rond de la tête, 44 × 44 au doigt', !!m.retour && m.retour.w >= 44 && m.retour.h >= 44, m.retour);
@@ -150,10 +165,13 @@ async function titreEntier(pg, vue, nom) {
     const rh = h1.getBoundingClientRect(), rt = t ? t.getBoundingClientRect() : null;
     const cache = !!(rt && h1.closest('[data-v3-titre-ligne]') && rh.top < rt.bottom - 1);
     return { titre: h1.textContent.trim(), sw: h1.scrollWidth, cw: h1.clientWidth, ellipse: c.textOverflow, taille: parseFloat(c.fontSize), cache,
-      boutons: btns.length, petits: btns.filter((r) => r.width < 44 || r.height < 44).length, chevauche };
+      retour: !!(t && [...t.querySelectorAll('.n-barre-gauche > [data-v3-retour]')].some(vu)), boutons: btns.length, petits: btns.filter((r) => r.width < 44 || r.height < 44).length, chevauche };
   }, [VU]);
   dit(vue, `T ${nom} : le titre tient entier, sans « … », visible sous la barre`, !!m.titre && m.sw <= m.cw + 1 && m.ellipse !== 'ellipsis' && !m.cache, m);
-  dit(vue, `T ${nom} : la barre garde ses boutons, 44 au doigt, sans chevauchement`, m.boutons >= 2 && !m.petits && !m.chevauche, m);
+  // (9 déc., maquettes v4 25 à 45) une page de Paramètres n'a que le rond « ‹ » (44) dans sa barre : il doit y être, ramener aux
+  // Paramètres ou au Menu, et c'est le seul exigé ; ailleurs, la barre garde au moins deux boutons.
+  const pageParametres = ['settings', 'settings-categorie', 'vintedaccounts', 'connexions', 'organisation', 'masques'].includes(nom);
+  dit(vue, `T ${nom} : la barre garde ses boutons, 44 au doigt, sans chevauchement`, (pageParametres ? m.boutons >= 1 && m.retour : m.boutons >= 2) && !m.petits && !m.chevauche, m);
 }
 
 // K · LES COULEURS (sombre) : la capture de l'écran, décodée dans la page (un <canvas>), ses couleurs dominantes (≥ 3 % de la surface,
