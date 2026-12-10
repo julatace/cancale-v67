@@ -239,6 +239,8 @@ global.fetch = async (url, opts = {}) => {
         if (mode.getuser === 'ko' || !idn) return xml(mode.getuser === 'ko' ? XML_REFUS : XML_OK(''));
         return xml(XML_OK(`<User><UserID>${idn[0]}</UserID><EIASToken>${idn[1]}</EIASToken><Status>Confirmed</Status>${SITES_GETUSER[jeton] ? `<Site>${SITES_GETUSER[jeton]}</Site>` : ''}</User>`));
       }
+      // (9 déc.) l'option « en rupture de stock » du vendeur : servie seulement quand le banc la demande (sinon absente : pas sue).
+      if (appel === 'GetUserPreferences') return xml(XML_OK(mode.rupture ? `<OutOfStockControlPreference>${mode.rupture}</OutOfStockControlPreference>` : ''));
       if (appel === 'GetMyeBaySelling') {
         if (mode.liste === 'ko' || (mode.listeKoPour && mode.listeKoPour === jeton)) return xml(XML_REFUS);
         if (mode.liste === 'reseau') throw new Error('ECONNRESET');
@@ -910,7 +912,25 @@ const RA = {};
     const AUTO = { action: 'retirer', itemId: '110000000001', confirme: true, auto: true, sku: 'VRM-22', titre: 'Adidas Gazelle bleu taille 40', venduLe: '2026-10-01T10:00:00.000Z' };
     remettre(); remettreBase();
     let o = await app(JWT_J, AUTO);
-    dit(o.code === 403 && o.corps.reason === 'auto-eteint' && !fin(o), 'automatique, interrupteur jamais allumé ⇒ 403, rien n\'est envoyé à eBay', `HTTP ${o.code} · ${appels(o.journal)}`);
+    // (9 déc., décision de Julien « tu enlèves sur eBay, ou alors tu mets en pause ») jamais posé ⇒ ALLUMÉ par défaut.
+    dit(o.code === 200 && fin(o), 'automatique, interrupteur jamais posé ⇒ allumé par défaut (9 déc.) : l\'option « en rupture » pas lue ⇒ l\'annonce est terminée', `HTTP ${o.code} · ${appels(o.journal)}`);
+    // L'option « en rupture » LUE ⇒ quantité 0 (en pause jusqu'à SON accord), jamais la fin ; l'annonce reste dans sa liste ; notée « pause ».
+    remettre(); remettreBase(); mode.rupture = 'true';
+    o = await app(JWT_J, AUTO);
+    const revP = auCompte(o.journal).find((x) => x.appel === 'ReviseInventoryStatus');
+    const jrP = lignes.find((r) => r.id === 'ebay_retraits_auto' && r.owner === J);
+    const eP = jrP && jrP.data && Array.isArray(jrP.data.items) ? jrP.data.items.find((x) => x.itemId === '110000000001') : null;
+    dit(o.code === 200 && !fin(o) && revP && /<Quantity>0<\/Quantity>/.test(revP.corps) && eP && eP.mode === 'pause' && eP.quantiteAvant === 1 && eP.rupture === true,
+      '[RA-pause] option « en rupture » lue ⇒ quantité 0, l\'annonce n\'est PAS terminée, le journal dit « pause » et sa quantité d\'avant', `HTTP ${o.code} · ${appels(o.journal)} · ${JSON.stringify(eP)}`);
+    // Vente annulée : la remise rend SA quantité, seulement depuis une pause notée de VRM, et le journal le dit.
+    const oR = await app(JWT_J, { action: 'remettreretrait', itemId: '110000000001', confirme: true });
+    const revR = auCompte(oR.journal).find((x) => x.appel === 'ReviseInventoryStatus');
+    const eR = (lignes.find((r) => r.id === 'ebay_retraits_auto' && r.owner === J).data.items || []).find((x) => x.itemId === '110000000001' && x.mode === 'pause');
+    dit(oR.code === 200 && revR && /<Quantity>1<\/Quantity>/.test(revR.corps) && eR && eR.remisAt > 0, '[RA-remise] vente annulée ⇒ la pause de VRM est remise à SA quantité, notée « remise »', `HTTP ${oR.code} · ${appels(oR.journal)}`);
+    remettre(); remettreBase(); mode.rupture = 'true';
+    const oR2 = await app(JWT_J, { action: 'remettreretrait', itemId: '110000000001', confirme: true });
+    dit(oR2.code >= 400 && !auCompte(oR2.journal).some((x) => x.appel === 'ReviseInventoryStatus'), '[RA-remise] aucune pause de VRM au journal ⇒ rien n\'est remis', `HTTP ${oR2.code} · ${appels(oR2.journal)}`);
+    mode.rupture = null;
     remettre(); remettreBase(); lignes.push({ owner: J, id: 'main', data: { vrm_ebay_retrait_auto: false } });
     o = await app(JWT_J, AUTO);
     dit(o.code === 403 && !fin(o), 'interrupteur éteint ⇒ rien n\'est envoyé', `HTTP ${o.code}`);

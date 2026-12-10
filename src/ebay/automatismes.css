@@ -2,6 +2,12 @@
    des composants natifs (src/natif/, jetons --n-*). */
 .eauto { display: grid; gap: 4px; }
 .eauto-choix { display: grid; gap: 8px; padding: 8px 12px 12px; }
+/* (9 déc., lot vinted-vers-ebay) Cinq choix (« Même prix · +5 … +20 % ») sous le design v4 : la ligne ne pousse plus la page
+   au-delà de l'écran à 390 px ; elle défile seule si elle ne tient pas. */
+.eauto, .eauto-choix, .eauto-masse { grid-template-columns: minmax(0, 1fr); }
+.eauto .n-segmente { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.eauto-masse { display: grid; gap: 10px; padding: 0 16px 8px; }
+.eauto-champ { display: grid; gap: 4px; font-size: 15px; }
 .eauto-masse { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 16px 8px; }
 .eauto-masse > * { min-width: 0; }
 .eauto-champ { display: grid; gap: 4px; font-size: 15px; min-width: 0; }

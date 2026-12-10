@@ -1,0 +1,291 @@
+// ═══════════════════════════════════════════════════════════
+//  BANC — « PUBLIER SUR N SITES » DEPUIS L'ATELIER (9 déc., lot atelier-publier ; maquettes A9, A10, A11, A12, O4)
+//  Julien : « Ok pour publier sur les 3 sites d'un seul bouton depuis l'atelier, mais ça doit bien être fait. »
+//  Construit outils/atelier-publier/banc.jsx (esbuild, hors paquet de prod) : le VRAI atelier et le VRAI écran
+//  src/atelier/Publier.jsx sur une base INVENTÉE ; derrière la file `vrm_aussi_file`, le VRAI fond de l'extension
+//  (background.js dans une VM, scripts/_fond-vm.cjs) : la page écrit la file par la vraie règle (`faDemande`), le banc fait
+//  tourner `aussiFileTick` du fond, la page relit. eBay : son API simulée. Mesures (data-* et nombres, jamais un libellé) :
+//   0. extension absente (aucun compte servi par la porte) : chaque compte éteint avec sa raison, « Publier sur 0 site » éteint,
+//      un toucher n'écrit RIEN dans la file ;
+//   1. « Où vendre » : un compte par site (photo + pseudo), Vestiaire éteint (porte), N° · case du Stock · prix · prix mini ;
+//      un prix sous le plancher ⇒ rien n'est écrit, la confirmation du CHIFFRE est demandée ;
+//   2. « Publier sur 3 sites » : la file reçoit Vinted seulement (Leboncoin a sa catégorie à choisir ⇒ « Choisir », rien n'est
+//      parti) ; eBay ne passe jamais par la file (son API, catégorie à choisir d'abord) ;
+//   3. le fond publie Vinted par le dépôt existant (une fois) ⇒ « En cours · relecture », JAMAIS « En ligne » avant que
+//      l'annonce soit LUE dans le dressing ; lue ⇒ « En ligne » ;
+//   4. Leboncoin : « Choisir » ⇒ la catégorie ⇒ la file (une demande, SA réponse) ⇒ le fond publie ⇒ reliée par l'identifiant ⇒ vue ;
+//   5. eBay : « Choisir » ⇒ catégorie ⇒ brouillon `VRM-{N°}` ⇒ ItemID rendu ⇒ « En ligne » ; 3 sur 3 ⇒ « Reconnue partout » ;
+//   6. la reprise (l'app rouverte) : le suivi revient tel quel, rien ne repart ;
+//   + jamais deux dépôts ni deux demandes pour un site et un N° ; cibles ≥ 44 ; aucun débordement ; ni orange ni violet ;
+//     aucune erreur de page. 390 tactile et 1512, clair et sombre. `--prouve` : mutations ⇒ le banc DOIT rougir.
+// ═══════════════════════════════════════════════════════════
+'use strict';
+require('./_garde-reseau.cjs');
+const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
+const RACINE = path.join(__dirname, '..', '..');
+const NM = [path.join(RACINE, 'node_modules'), path.join(RACINE, '..', '..', '..', 'node_modules')].find((p) => fs.existsSync(path.join(p, 'esbuild')));
+if (!NM) { console.log('❌ esbuild introuvable'); process.exit(1); }
+try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
+const { chromium } = require(path.join(NM, 'playwright'));
+const esbuild = require(path.join(NM, 'esbuild'));
+const { faireFond } = require(path.join(RACINE, 'scripts', '_fond-vm.cjs'));
+const PORT = Number(process.env.BANC_PORT) || 8968;
+const PROUVE = process.argv.includes('--prouve');
+const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-atelier-publier');
+const DOSSIER = path.join(os.tmpdir(), 'banc-atelier-publier-build-' + process.pid);
+fs.mkdirSync(SHOTS, { recursive: true }); fs.mkdirSync(DOSSIER, { recursive: true });
+let rouges = 0, verts = 0;
+const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  ✅ ' + quoi); } else { rouges++; if (!PROUVE) console.log('  ❌ ' + quoi + (d !== undefined ? '\n       ' + JSON.stringify(d).slice(0, 700) : '')); } };
+const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
+
+const MUTATIONS = {   // [fichier, [[avant, après], …]] — chaque remplacement doit s'appliquer
+  'en-ligne-sans-lecture': ['src/atelier/publier.js', [["if (t.etat === 'fait') return { etat: 'cours', code: 'lecture' };", "if (t.etat === 'fait') return { etat: 'enligne', code: 'lecture' };"]]],
+  // la porte est tenue deux fois (le choix par défaut ET avant l'envoi) : les deux verrous retirés ⇒ le banc rougit
+  'porte-ignoree': ['src/atelier/Publier.jsx', [["if (!v.ok) return { code: 'porte', verdict: v };", ''], ["(s, u) => verdict(s, u).ok)", '() => true)'], ['disabled={!v.ok && !on}', '']]],
+  'garde-ignoree': ['src/atelier/Publier.jsx', [["if (g && g.bloque) {", 'if (false) {'], ["if (g && g.aConfirmer) { setConfirmeC(prixC);", 'if (false) { setConfirmeC(prixC);']]],
+  'ebay-sans-sa-categorie': ['src/atelier/Publier.jsx', [["if (!cat) { const e = { etat: 'choisir' }; setEbay(e); ecrirePub({ ebay: e }); return; }", '']]],
+};
+
+function construire(mutation) {
+  const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
+  const m = app.match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
+  const gen = path.join(DOSSIER, 'icones-app.gen.jsx');
+  fs.writeFileSync(gen, "import React from 'react';\nexport " + m[0] + '\n');
+  const plug = { name: 'banc', setup(b) {
+    b.onResolve({ filter: /^\.\.\/App\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'app-banc.js') }));
+    b.onResolve({ filter: /ecrans[\\/]Ebay\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'app-banc.js') }));
+    b.onResolve({ filter: /compteBloqueEtat\.js$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'compte-bloque-banc.js') }));
+    b.onResolve({ filter: /BoutonExtension\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'bouton-extension-banc.jsx') }));
+    b.onResolve({ filter: /agir[\\/]porte\.js$/ }, (a) => (/src[\\/]atelier[\\/]Publier\.jsx$/.test(a.importer) ? { path: path.join(RACINE, 'outils', 'atelier-publier', 'porte-banc.js') } : undefined));
+    if (mutation) {
+      const [fichier, paires] = MUTATIONS[mutation];
+      const re = new RegExp(fichier.replace(/[/.]/g, (c) => (c === '/' ? '[\\\\/]' : '\\.')) + '$');
+      b.onLoad({ filter: re }, (a) => { let s = fs.readFileSync(a.path, 'utf8'); for (const [de, vers] of paires) { if (!s.includes(de)) throw new Error('mutation non appliquée : ' + mutation + ' — ' + de.slice(0, 40)); s = s.split(de).join(vers); } return { contents: s, loader: 'jsx' }; });
+    }
+  } };
+  return esbuild.build({ entryPoints: [path.join(RACINE, 'outils', 'atelier-publier', 'banc.jsx')], bundle: true, outfile: path.join(DOSSIER, 'banc.js'),
+    loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
+    alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'], plugins: [plug] })
+    .then(() => fs.copyFileSync(path.join(RACINE, 'outils', 'atelier-publier', 'index.html'), path.join(DOSSIER, 'index.html')));
+}
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+const servir = () => new Promise((ok) => { const s = http.createServer((req, res) => {
+  const u = decodeURIComponent(req.url.split('?')[0]);
+  if (u.startsWith('/rest/')) { res.writeHead(503); res.end(); return; }
+  const f = path.join(DOSSIER, u === '/' ? 'index.html' : u.replace(/^\/+/, ''));
+  if (!f.startsWith(DOSSIER) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); res.end(fs.readFileSync(f)); });
+  s.listen(PORT, '127.0.0.1', () => ok(s)); });
+
+const CIBLES = () => { const out = []; const box = document.querySelector('[data-atv]'); if (!box) return ['pas d’atelier'];
+  for (const el of box.querySelectorAll('button, [role="button"], [role="switch"], input')) { const b = el.getBoundingClientRect(); if (b.width <= 1 || b.height <= 1 || el.disabled) continue;
+    if (b.width < 44 - 0.5 || b.height < 44 - 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24), w: Math.round(b.width), h: Math.round(b.height) }); }
+  return out; };
+const TEINTES = () => { const mal = []; const box = document.querySelector('[data-atv]'); if (!box) return ['pas d’atelier'];
+  const interdite = (rgb) => { const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(rgb || ''); if (!m) return false; const [r, g, b] = m.slice(1).map((x) => x / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 0.25) return false;
+    let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return (h >= 15 && h <= 50) || (h >= 260 && h <= 320); };
+  for (const el of box.querySelectorAll('*')) { if (el.tagName === 'IMG') continue; const c = getComputedStyle(el);
+    for (const k of ['backgroundColor', 'color', 'borderTopColor']) if (interdite(c[k]) && !/rgba\([^)]*,\s*0\)/.test(c[k])) mal.push(k + ':' + c[k] + ':' + (el.className || el.tagName)); }
+  return [...new Set(mal)].slice(0, 6); };
+const DEBORD = () => document.scrollingElement.scrollWidth - innerWidth;
+// Rien ne dépasse de sa carte (une rangée trop large déborde DANS la page sans la faire défiler).
+const DEDANS = () => { const out = []; for (const c of document.querySelectorAll('.atvp-liste, .atvp-tuile')) { const b = c.getBoundingClientRect();
+  for (const el of c.querySelectorAll('*')) { const e = el.getBoundingClientRect(); if (e.width && (e.right > b.right + 1 || e.left < b.left - 1)) out.push((el.className || el.tagName) + ':' + Math.round(e.right - b.right)); } }
+  return [...new Set(out)].slice(0, 6); };
+const toucher = (page, tactile, sel) => (tactile ? page.tap(sel, { force: true }) : page.click(sel, { force: true }));
+async function visuels(page, nom, quoi) {
+  dit(!(await page.evaluate(CIBLES)).length, `${nom} ${quoi} : cibles ≥ 44`, await page.evaluate(CIBLES));
+  dit((await page.evaluate(DEBORD)) <= 0, `${nom} ${quoi} : aucun débordement`, await page.evaluate(DEBORD));
+  dit(!(await page.evaluate(TEINTES)).length, `${nom} ${quoi} : ni orange ni violet`, await page.evaluate(TEINTES));
+  dit(!(await page.evaluate(DEDANS)).length, `${nom} ${quoi} : rien ne dépasse de sa carte`, await page.evaluate(DEDANS));
+}
+
+// ── Le fond (Node) : la file, le dépôt Vinted, « Publier aussi » Leboncoin, les lectures « en ligne » ──
+async function monterFond() {
+  const FA = await import('file://' + path.join(RACINE, 'src/enAttente/fileAussi.js'));
+  const lignes = { main: { vrm_fiches_neuves: {}, vinted_annonce_numeros: {}, vinted_buyprice_by_num: {} }, vrm_aussi_file: { v: 1, rev: 1, jobs: {} } };
+  const F = faireFond({ src: path.join(RACINE, 'vinted-sync-extension/background.js'), connecte: '111', lignes, onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }, { id: 9, url: 'https://www.leboncoin.fr/mes-annonces', status: 'complete' }] });
+  const C = F.ctx;
+  const S = { depots: [], lbc: [], demandes: [], refus: [], vus: { vinted: [], leboncoin: [], vestiaire: [], ebay: [] } };
+  const jobs = () => { const l = F.lignes.vrm_aussi_file; return (l.data || l).jobs || {}; };
+  C.relaisSessionOwner = async () => 'owner-banc';
+  C.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() });
+  C.compteConnecte = async () => '111';
+  C.compteUniqueOnglets = async (site) => ({ ok: true, compte: site === 'leboncoin' ? 'lbc-1' : 'vc-1' });
+  C.photosStudioToutes = async () => [1, 2, 3, 4].map((i) => ({ id: 'p' + i, img: 'data:image/jpeg;base64,' + Buffer.from('photo-' + i).toString('base64') }));
+  C.fichesDepotLues = async () => Object.values((F.lignes.main.data || F.lignes.main).vrm_fiches_neuves || {}).map((f) => ({ id: f.id, numero: f.numero, titre: f.titre, depose: '', draftId: '', fiche: f }));
+  C.depotTick = async () => {
+    const a = (await C.chrome.storage.local.get('vrmDepotLot')).vrmDepotLot;
+    S.depots.push({ mode: a.mode, uid: a.uid, ids: a.ids.slice(), pendant: (jobs()[a.aussi] || {}).etat });
+    a.fiches[a.ids[0]] = { etape: 'fait', enLigne: true, itemId: '7000000214' }; a.etat = 'fini';
+    await C.chrome.storage.local.set({ vrmDepotLot: a });
+  };
+  C.publierUnAussi = async (jobId, uid, art, site) => { S.lbc.push({ site, num: art.numero, envoi: !!(art.sites[site] && art.sites[site].envoi) }); return { etat: 'publiee', id: '2900000214', lien: 'https://www.leboncoin.fr/ad/chaussures/2900000214' }; };
+  const api = {
+    // La page écrit la file comme l'app (fileAussiApp.js : la vraie règle `faDemande`, un refus ⇒ rien n'est écrit).
+    mettre: async (demandes, fiches) => {
+      const m = F.lignes.main.data || F.lignes.main; m.vrm_fiches_neuves = fiches;
+      const L = FA.faLigne({ jobs: jobs() });
+      for (const d of demandes || []) { const x = FA.faDemande(d, L, Date.now(), cleNum); if (!x.ok) { S.refus.push(x.code); return { ok: false, raison: x.code }; } L.jobs[x.cle] = x.job; }
+      const l = F.lignes.vrm_aussi_file; (l.data || l).jobs = L.jobs;
+      S.demandes.push(...(demandes || []).map((d) => ({ site: d.site, num: d.numero, compte: d.compte, reponses: d.reponses })));
+      return { ok: true };
+    },
+    lire: async () => JSON.parse(JSON.stringify(jobs())),
+    vus: async () => S.vus,
+    tick: async () => { try { return await C.aussiFileTick('onglet'); } catch (e) { return { erreur: String(e && e.message || e) }; } },
+  };
+  return { F, C, S, api, jobs };
+}
+
+async function passe(nav, { largeur, hauteur, tactile, theme }) {
+  const nom = `P${largeur}-${theme}`;
+  const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, colorScheme: theme });
+  const fond = await monterFond();
+  await ctx.exposeFunction('__nodeMettre', async (d) => { const st = await pageRef.evaluate(() => window.__store.vrm_fiches_neuves); return fond.api.mettre(d, st); });
+  await ctx.exposeFunction('__nodeLire', () => fond.api.lire());
+  await ctx.exposeFunction('__nodeVus', () => fond.api.vus());
+  const comptes = { vinted: [{ uid: '111', login: 'julien.kicks' }, { uid: '222', login: 'julien.second' }], leboncoin: [{ uid: 'lbc-1', login: 'Julien S.' }], ebay: [{ uid: 'principal', login: 'julkicks75' }], vestiaire: [{ uid: 'vc-1', login: 'julien_vc' }] };
+  await ctx.addInitScript((c) => { window.__comptes = c; }, comptes);
+  let pageRef = await ctx.newPage();
+  pageRef.setDefaultTimeout(8000);
+  const erreurs = []; pageRef.on('pageerror', (e) => erreurs.push(String(e.message || e)));
+  const page = pageRef;
+  const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${n}-${largeur}-${theme}.png`) }); };
+  const ouvrir = async (vue, porte) => {
+    await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}`);
+    await page.waitForSelector('[data-banc-pret]', { timeout: 15000 });
+    await page.evaluate((p) => { window.__porte = p; }, porte);
+    await page.evaluate((v) => window.__ouvrir({ ficheId: 'emj3k2abc12', vue: v }), vue);
+    await page.waitForSelector(`[data-atv-ecran="${vue}"]`, { timeout: 8000 }).catch(() => {});
+    await page.waitForFunction(() => { const e = document.querySelector('[data-atvp-comptes], [data-atvp-suivi]'); return e && !e.getAttribute('aria-busy'); }, null, { timeout: 6000 }).catch(() => {});
+    await page.waitForTimeout(300);
+  };
+  const lignes = () => page.evaluate(() => [...document.querySelectorAll('[data-atvp-compte]')].map((e) => ({ c: e.getAttribute('data-atvp-compte'), on: e.getAttribute('data-atvp-on'), porte: e.getAttribute('data-atvp-porte'), off: e.disabled })));
+  const suivi = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-atvp-site]')].map((e) => [e.getAttribute('data-atvp-site'), { etat: e.getAttribute('data-atvp-etat'), geste: e.getAttribute('data-atvp-geste'), code: e.getAttribute('data-atvp-code') }])));
+  const tete = () => page.evaluate(() => { const e = document.querySelector('[data-atv-ecran="publication"]'); return e ? { k: e.getAttribute('data-atvp-k'), n: e.getAttribute('data-atvp-n'), partout: e.getAttribute('data-atvp-partout') } : null; });
+  const signal = async () => { await page.evaluate(() => window.__signal()); await page.waitForTimeout(400); };
+
+  // ── 0. Extension absente ──
+  await ouvrir('ou-vendre', {});
+  const l0 = await lignes();
+  const b0 = await page.evaluate(() => { const b = document.querySelector('[data-atvp-publier]'); return b ? { n: b.getAttribute('data-atvp-publier'), off: b.disabled } : null; });
+  dit(l0.length === 5 && l0.every((x) => x.on === '0' && x.porte !== 'ok' && x.off), `${nom} 0. extension absente : chaque compte éteint, sa raison dite`, l0);
+  await page.evaluate(() => { const b = document.querySelector('[data-atvp-publier]'); if (b) { b.disabled = false; b.click(); } });
+  await page.waitForTimeout(300);
+  dit(b0 && b0.n === '0' && b0.off && !fond.S.demandes.length && !(await page.evaluate(() => window.__ebay.length)), `${nom} 0. … « Publier » éteint, et même forcé : rien n'est écrit dans la file, rien n'est envoyé à eBay`, { b0, d: fond.S.demandes, ebay: await page.evaluate(() => window.__ebay) });
+  await shot('P0-absente');
+
+  // ── 1. Où vendre ──
+  await page.evaluate(() => localStorage.removeItem('banc_store'));
+  await ouvrir('ou-vendre', { 'vinted:111': true, 'vinted:222': true, 'leboncoin:lbc-1': true, 'ebay:principal': true });
+  const l1 = await lignes();
+  const on = l1.filter((x) => x.on === '1').map((x) => x.c);
+  dit(on.join(',') === 'vinted:111,leboncoin:lbc-1,ebay:principal' && l1.find((x) => x.c === 'vestiaire:vc-1').porte !== 'ok', `${nom} 1. un compte par site (le premier), Vestiaire éteint par la porte`, l1);
+  const t1 = await page.evaluate(() => ({ prix: document.querySelector('[data-atvp-prix]').value, mini: document.querySelector('[data-atvp-mini]').value, kase: document.querySelector('[data-atvp-case]').getAttribute('data-atvp-case'), n: document.querySelector('[data-atvp-publier]').getAttribute('data-atvp-publier'), av: document.querySelectorAll('[data-atvp-comptes] .n-v4-av').length }));
+  dit(t1.prix === '65' && t1.mini === '55' && t1.kase === 'A8' && t1.n === '3' && t1.av === 5, `${nom} 1. N° · case du Stock (A8) · prix · prix mini ; « Publier sur 3 sites » ; une photo de profil par compte`, t1);
+  await shot('A9-ou-vendre');
+  await visuels(page, nom, 'A9');
+  // un autre compte Vinted remplace le premier (jamais deux)
+  await toucher(page, tactile, '[data-atvp-compte="vinted:222"]');
+  const l1b = (await lignes()).filter((x) => x.on === '1' && x.c.startsWith('vinted'));
+  await toucher(page, tactile, '[data-atvp-compte="vinted:111"]');
+  dit(l1b.length === 1 && l1b[0].c === 'vinted:222', `${nom} 1. toucher un autre compte Vinted le remplace (un seul par site)`, l1b);
+  // la garde du prix : sous le plancher (prix mini 55) ⇒ confirmer le chiffre, rien n'est écrit
+  await page.fill('[data-atvp-mini]', ''); await page.fill('[data-atvp-prix]', '40');   // sans prix mini : le plancher = achat (40 €) + 10 % = 44 €
+  await toucher(page, tactile, '[data-atvp-publier]');
+  await page.waitForTimeout(250);
+  const g1 = await page.evaluate(() => ({ dit: !!document.querySelector('[data-atvp-dit]'), texte: (document.querySelector('[data-atvp-dit]') || {}).textContent || '', ecran: document.querySelector('[data-atv-ecran]').getAttribute('data-atv-ecran') }));
+  dit(g1.dit && /40/.test(g1.texte) && /44/.test(g1.texte) && g1.ecran === 'ou-vendre' && !fond.S.demandes.length, `${nom} 1. prix sous le plancher : la garde demande de confirmer le chiffre, rien n'est écrit`, { g1, d: fond.S.demandes.length });
+  await page.fill('[data-atvp-prix]', '65'); await page.fill('[data-atvp-mini]', '55');
+
+  // ── 2. Publier sur 3 sites ──
+  await toucher(page, tactile, '[data-atvp-publier]');
+  await page.waitForSelector('[data-atv-ecran="publication"]', { timeout: 6000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  const s2 = await suivi();
+  dit(fond.S.demandes.length === 1 && fond.S.demandes[0].site === 'vinted' && fond.S.demandes[0].compte === '111', `${nom} 2. la file reçoit Vinted seulement (compte choisi) ; eBay jamais par la file`, fond.S.demandes);
+  dit(s2.leboncoin && s2.leboncoin.geste === 'choisir' && s2.ebay && s2.ebay.geste === 'choisir' && s2.vinted && s2.vinted.etat === 'file', `${nom} 2. Leboncoin et eBay : « Choisir » (catégorie), rien n'est parti ; Vinted en file`, s2);
+  await shot('A11-un-geste');
+  await visuels(page, nom, 'A11');
+
+  // ── 3. Le fond publie Vinted ──
+  const r3 = await fond.api.tick();
+  await signal();
+  const s3 = await suivi();
+  dit(fond.S.depots.length === 1 && fond.S.depots[0].mode === 'publier' && fond.S.depots[0].uid === '111' && fond.S.depots[0].pendant === 'en-cours', `${nom} 3. le fond publie par le dépôt EXISTANT, une fois, compte de l'onglet, « en cours » avant`, { r3, d: fond.S.depots });
+  dit(s3.vinted && s3.vinted.etat === 'cours' && s3.vinted.code === 'lecture', `${nom} 3. publiée mais pas encore lue ⇒ « En cours · relecture », JAMAIS « En ligne »`, s3.vinted);
+  await shot('A10-relecture');
+  fond.S.vus.vinted = ['7000000214'];
+  await signal();
+  const s3b = await suivi();
+  dit(s3b.vinted && s3b.vinted.etat === 'enligne', `${nom} 3. lue dans le dressing ⇒ « En ligne »`, s3b.vinted);
+  await fond.api.tick(); await fond.api.tick();
+  dit(fond.S.depots.length === 1, `${nom} 3. jamais deux dépôts`, fond.S.depots.length);
+
+  // ── 4. Leboncoin : Choisir ⇒ catégorie ⇒ file ⇒ publiée ⇒ reliée ⇒ vue ──
+  await toucher(page, tactile, '[data-atvp-faire="leboncoin"]');
+  await page.waitForSelector('[data-atvp-feuille]', { timeout: 4000 }).catch(() => {});
+  await shot('A11-choisir');
+  await visuels(page, nom, 'Choisir');
+  await toucher(page, tactile, '[data-atvp-option="chaussures/baskets/homme"]');
+  await page.waitForTimeout(500);
+  const d4 = fond.S.demandes.filter((d) => d.site === 'leboncoin');
+  dit(d4.length === 1 && d4[0].compte === 'lbc-1' && d4[0].reponses && d4[0].reponses.categorie === 'chaussures/baskets/homme', `${nom} 4. SA catégorie ⇒ UNE demande Leboncoin, avec sa réponse`, d4);
+  await fond.api.tick();
+  await signal();
+  const s4 = await suivi();
+  const lie = await page.evaluate(() => (window.__store.vrm_fiches_neuves.emj3k2abc12.lienLbc || {}).adId || '');
+  dit(fond.S.lbc.length === 1 && lie === '2900000214' && s4.leboncoin && s4.leboncoin.etat === 'cours', `${nom} 4. publiée par « Publier aussi », reliée par SON identifiant, pas encore « En ligne »`, { lbc: fond.S.lbc, lie, s: s4.leboncoin });
+  fond.S.vus.leboncoin = ['2900000214'];
+  await signal();
+  dit((await suivi()).leboncoin.etat === 'enligne', `${nom} 4. lue dans SES annonces ⇒ « En ligne »`);
+
+  // ── 5. eBay ──
+  await toucher(page, tactile, '[data-atvp-faire="ebay"]');
+  await page.waitForSelector('[data-atvp-option="15709"]', { timeout: 4000 }).catch(() => {});
+  await toucher(page, tactile, '[data-atvp-option="15709"]');
+  await page.waitForTimeout(600);
+  const eb = await page.evaluate(() => window.__ebay);
+  const s5 = await suivi();
+  dit(eb.length === 2 && eb[0].quoi === 'preparer' && eb[0].categorie === '15709' && eb[1].quoi === 'publier' && eb[1].compte === 'principal' && s5.ebay.etat === 'enligne', `${nom} 5. eBay : SA catégorie ⇒ brouillon ⇒ publié par l'API ⇒ ItemID ⇒ « En ligne »`, { eb, s: s5.ebay });
+  const t5 = await tete();
+  dit(t5 && t5.k === '3' && t5.n === '3' && t5.partout === '1', `${nom} 5. 3 sur 3 ⇒ « Reconnue partout »`, t5);
+  await shot('A12-partout');
+  await visuels(page, nom, 'A12');
+  const parSite = {}; for (const d of fond.S.demandes) parSite[d.site] = (parSite[d.site] || 0) + 1;
+  dit(Object.values(parSite).every((n) => n === 1) && !fond.S.refus.length, `${nom} jamais deux demandes pour un site et un N°`, { parSite, refus: fond.S.refus });
+
+  // ── 6. La reprise ──
+  await ouvrir('publication', { 'vinted:111': true, 'leboncoin:lbc-1': true, 'ebay:principal': true });
+  await page.waitForTimeout(500);
+  const t6 = await tete();
+  dit(t6 && t6.k === '3' && t6.partout === '1' && fond.S.demandes.length === 2 && (await page.evaluate(() => window.__ebay.length)) === 0, `${nom} 6. l'app rouverte : le suivi revient (3 sur 3), rien ne repart`, { t6, d: fond.S.demandes.length });
+  dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
+  await ctx.close();
+}
+
+(async () => {
+  const liste = PROUVE ? Object.keys(MUTATIONS) : [process.env.BANC_MUTATION || null];
+  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const srv = await servir();
+  const res = [];
+  try {
+    for (const mut of liste) {
+      await construire(mut);
+      const avant = rouges;
+      const largeurs = PROUVE ? [{ largeur: 390, hauteur: 844, tactile: true, theme: 'dark' }] : [
+        { largeur: 390, hauteur: 844, tactile: true, theme: 'dark' }, { largeur: 390, hauteur: 844, tactile: true, theme: 'light' },
+        { largeur: 1512, hauteur: 945, tactile: false, theme: 'dark' }, { largeur: 1512, hauteur: 945, tactile: false, theme: 'light' }];
+      for (const L of largeurs) { try { await passe(nav, L); } catch (e) { dit(false, `P${L.largeur}-${L.theme} parcours interrompu (un banc ne meurt pas, il rapporte)`, String(e && e.message || e).slice(0, 300)); } }
+      if (mut) res.push([mut, rouges - avant]);
+    }
+  } finally { await nav.close(); srv.close(); try { fs.rmSync(DOSSIER, { recursive: true, force: true }); } catch (_) {} }
+  if (PROUVE) {
+    let vues = 0; for (const [m, n] of res) { if (n > 0) vues++; console.log((n > 0 ? '✅' : '❌') + ` mutation « ${m} » ⇒ ${n} rouge(s)`); }
+    console.log(`\n${vues === res.length ? '✅' : '❌'} banc atelier-publier --prouve : ${vues}/${res.length} mutations vues`);
+    process.exit(vues === res.length ? 0 : 1);
+  }
+  console.log(`\n${rouges ? '❌' : '✅'} banc atelier-publier : ${verts} verts, ${rouges} rouge(s) — captures : ${SHOTS}`);
+  process.exit(rouges ? 1 : 0);
+})().catch((e) => { console.log('❌ banc atelier-publier : ' + (e && e.stack || e)); process.exit(1); });

@@ -70,7 +70,7 @@ async function verifier(SRC, B) {
   dit(cles.includes('a:r:7001') && cles.includes('a:r:7002'), 'L7 deux retours au même titre ⇒ deux lignes');
   // B
   const C = sansCommentaires(B.compta), E = sansCommentaires(B.ecran);
-  dit(/litigesEtRetours\(\{ ventes: litigesVentesEcran, achats: retoursAchatVus \}\)/.test(C) && /ra=\{litigesTousSites\}/.test(C), 'B1 Comptabilité assemble ventes + retours d’achat et les passe');
+  dit(/litigesEtRetours\(\{ ventes: litigesVentesEcran, achats: retoursAchatVus \}\)/.test(C) && /ra=\{(?:siteLitiges \? null : )?litigesTousSites\}/.test(C), 'B1 Comptabilité assemble ventes + retours d’achat et les passe');
   dit(/title=\{tr\('lit2\.titre'\)\}/.test(C), 'B2 titre « Litiges et retours » par tr()');
   const ligne = (E.match(/function LigneRetourAchat[\s\S]*?\n\}/) || [''])[0];
   dit(/data-retour-achat-ligne=/.test(ligne) && !/data-litige-carte=/.test(ligne), 'B3 un retour d’achat n’est jamais une carte de vente');

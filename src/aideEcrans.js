@@ -96,3 +96,7 @@ export const AIDE_ECRANS = {
     ['Comment rejoindre un groupe ?', 'Avec le code que son créateur te donne. Tu peux le quitter quand tu veux.'],
   ] },
 };
+
+// (10 déc., main-vert — budget de démarrage) Venue de src/aideFiches.js (qui la ré-exporte) : la coque la lit au démarrage.
+// Les panneaux de Réglages qu'un lien `reglage=` sait ouvrir (`DEMANDE_REGLAGE_SOUS`).
+export const REGLAGES_AIDE = ['push', 'agenda', 'vacances', 'numeros', 'modeles', 'imprimante', 'regime', 'apparence', 'stream', 'zoom', 'corbeille', 'verifier', 'toutvabien', 'connexions', 'depannage', 'appareils', 'double', 'equipe', 'abonnement', 'widget'];
