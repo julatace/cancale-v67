@@ -651,7 +651,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // litiges. La règle : src/ventes/quatreCases.js (publiée par la liste, `NL`) ; « En cours » compte ce qu'il MONTRE (à envoyer +
   // en route + les autres en cours publiés), jamais un nombre d'une autre source. Pas su ⇒ « — » (la case garde sa place).
   const nAutresV = Array.isArray(NL.autres) ? NL.autres.length : null;
-  const nCoursV = nEnvP != null && nRouteP != null && nAutresV != null ? nEnvP + nRouteP + nAutresV : null;
+  // Ce qui est MONTRÉ sous En cours : les rangées à envoyer (lues), en route (lues), les autres publiées.
+  const nEnvMontre = E.lu || E.rangs.length ? eRangsP.length : null, nRouteMontre = rRangsP ? rRangsP.length : null;
+  const nCoursV = nEnvMontre != null && nRouteMontre != null && nAutresV != null ? nEnvMontre + nRouteMontre + nAutresV : null;
   const caseActive = m.onglet === 'envoyer' || m.onglet === 'envoyes' ? 'cours' : m.onglet;
   const CASES_V = [['cours', 'envoyer', tr('vq.cours'), nCoursV], ['terminees', 'terminees', tr('vq.terminees'), NL.terminees], ['annulees', 'annulees', tr('vq.annulees'), NL.annulees], ['retours', 'retours', tr('vq.retours'), NL.retours]];
   React.useEffect(() => { try { window.__vrmVq = { toutes: NL.toutes, cours: NL.cours, terminees: NL.terminees, annulees: NL.annulees, retours: NL.retours, autres: nAutresV, coursMontre: nCoursV }; } catch (_) {} });   // (10 déc.) pour les bancs
@@ -719,8 +721,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     <Segmente forme="pilules" libelle={tr('vv.seg.label')} valeur={caseActive === 'cours' ? 'envoyer' : m.onglet} onChange={g.onglet}
       options={CASES_V.map(([c, o, lib, n]) => ({ cle: o, libelle: lib, n: comptesPrets && n ? n : undefined, attrs: attrsCaseV(c, o, n) }))}/>
     {caseActive === 'cours' ? <Segmente forme="pilules" libelle={tr('vq.cours')} valeur={m.onglet} onChange={g.onglet}
-      options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: nEnvP || undefined, attrs: { 'data-vq-sous': 'envoyer', 'data-fp-filtre': filtreP ? effP : undefined } },
-        { cle: 'envoyes', libelle: tr('vv.seg.route'), n: nRouteP || undefined, attrs: { 'data-vq-sous': 'envoyes', 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } }]}/> : null}
+      options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: nEnvMontre || undefined, attrs: { 'data-vq-sous': 'envoyer', 'data-fp-filtre': filtreP ? effP : undefined } },
+        { cle: 'envoyes', libelle: tr('vv.seg.route'), n: nRouteMontre || undefined, attrs: { 'data-vq-sous': 'envoyes', 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } }]}/> : null}
   </>;
   // (10 déc. après-midi) Les quatre cases en DEUX rangées de deux (le nom entier de chaque case, dans les cinq langues), comme Achats.
   const tuilesCases = <Tuiles colonnes={4} className="vq-tuiles n-cases4">

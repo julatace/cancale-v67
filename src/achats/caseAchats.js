@@ -3,6 +3,7 @@
 // (src/OuvertureInstantanee.jsx) les lisent au démarrage — rien de plus n'y est chargé (budget-vitesse).
 // (10 déc. après-midi — Julien : « des achats annulés, en attente, en retour, des litiges aussi ; des onglets pour chaque cas ;
 // retour va avec litige ») QUATRE cases : « retours » (Retours et litiges) sort des annulés.
+import { caseDOnglet, lireCaseVentes } from '../ventes/caseVentes.js';
 export const CASES_ACHATS = Object.freeze(['cours', 'finalises', 'annules', 'retours']);
 export const CASE_DEFAUT = 'cours';
 const CLE_CASE = 'vrm_achats_case';
@@ -19,6 +20,8 @@ export function ecrireCaseAchats(v) {
 // avant la reprise de la copie) : jamais peinte — la case sauterait de la copie à l'écran vrai. Lue sur l'attribut que la
 // section porte (`data-av3-page`) ; une copie sans lui (autre écran) n'est jamais refusée pour ça.
 export function copieDAutreCase(copie, ecran) {
+  // (10 déc. après-midi) Ventes aussi : la case de la copie (`data-vn-onglet`) contre SON dernier choix (src/ventes/caseVentes.js).
+  if (ecran === 'ventes' && copie) { const v = /data-vn-onglet="(\w+)"/.exec(String(copie.html || '')); return !!v && caseDOnglet(v[1]) !== lireCaseVentes(); }
   if (ecran !== 'achats' || !copie) return false;
   const m = /data-av3-page="(\w+)"/.exec(String(copie.html || ''));
   return !!m && m[1] !== lireCaseAchats();

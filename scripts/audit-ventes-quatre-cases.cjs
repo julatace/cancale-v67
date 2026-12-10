@@ -91,12 +91,16 @@ async function main() {
     dit(/const dansCase = \(l\) => !caseL \|\| caseVente\(l\) === caseL;/.test(VT) && /caseL \? lignesF\.filter\(dansCase\) : lignesF/.test(VT), 'B1 la liste d’une case = les ventes que `caseVente` y range (une règle)');
     dit(/const Q = React\.useMemo\(\(\) => quatreCases\(lignesF\)/.test(VT) && /cours: enCours \? null : Q\.n\.cours, terminees: enCours \? null : Q\.n\.terminees, retours: enCours \? null : Q\.n\.retours/.test(VT) && /nToutesSC = enCours \? null : Q\.total/.test(VT), 'B2 la liste publie les quatre nombres de LA règle (lecture en cours ⇒ pas su), « Toutes » = leur somme');
     dit(/CASES_V = \[\['cours', 'envoyer'/.test(VN) && /\['retours', 'retours', tr\('vq\.retours'\), NL\.retours\]/.test(VN) && /CASES_V\.map/.test(VN), 'B3 Ventes dessine les quatre cases (téléphone et ordinateur)');
-    dit(/const nCoursV = nEnvP != null && nRouteP != null && nAutresV != null \? nEnvP \+ nRouteP \+ nAutresV : null;/.test(VN), 'B4 « En cours » compte ce qu’il MONTRE (à envoyer + en route + autres) ; un morceau pas su ⇒ « — »');
+    dit(/const nCoursV = nEnvMontre != null && nRouteMontre != null && nAutresV != null \? nEnvMontre \+ nRouteMontre \+ nAutresV : null;/.test(VN) && /nEnvMontre = E\.lu \|\| E\.rangs\.length \? eRangsP\.length : null, nRouteMontre = rRangsP \? rRangsP\.length : null;/.test(VN), 'B4 « En cours » compte ce qu’il MONTRE (à envoyer + en route + autres) ; un morceau pas su ⇒ « — »');
     dit(/autresSC = React\.useMemo\(\(\) => \(enCours \? null : Q\.cours\.filter\(\(l\) => Q\.aVerifier\.includes\(l\) \|\| !\['envoyer', 'route'\]/.test(VT) && /groupeAutres\(false\)/.test(VN), 'B5 les ventes en cours ni à envoyer ni en route (et les « à vérifier ») sont dites sous En cours, jamais cachées');
     dit(/useState\(\(\)=>\(reprise0&&reprise0\.colis\)\|\|ongletVentesDepart\(\)\)/.test(AP) && /ecrireCaseVentes\(caseDOnglet\(v\)\)/.test(AP) && !/ongletVentesDepart\(\)[^;]*nEnv/.test(AP), 'B6 la case de départ = SON choix ou « En cours » ; aucun nombre ne la choisit');
-    dit(/route: !toutesSeules \? routeNatif\(\) : null/.test(CO) && /retoursBloc=\{retoursN\}/.test(CO), 'B7 En cours reçoit les ventes en route ; Retours et litiges reçoit le bloc des retours (mêmes gestes)');
+    dit(/route: routeNatif\(\) \}/.test(CO) && /retoursBloc=\{retoursN\}/.test(CO), 'B7 En cours reçoit les ventes en route ; Retours et litiges reçoit le bloc des retours (mêmes gestes)');
     const argent = ['src/registres.js', 'api/_lib/urssaf-regle.js', 'api/_lib/ventes-regle.js'].map(lire).join('\n');
     dit(!/quatreCases|caseVente/.test(argent), 'B8 l’argent (vendu, reçu, URSSAF) ne lit PAS ces cases : sa règle des annulées reste la sienne');
+    { const mem = { vrm_ventes_case: 'retours' }; global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: () => {} };
+      const CA = await imp('src/achats/caseAchats.js'); const c = (o) => ({ html: '<section data-vn-onglet="' + o + '"></section>' });
+      dit(CA.copieDAutreCase(c('envoyer'), 'ventes') && !CA.copieDAutreCase(c('retours'), 'ventes') && !CA.copieDAutreCase({ html: '<div></div>' }, 'ventes'), 'B10 une copie de Ventes prise sur une AUTRE case que SON choix n’est jamais peinte');
+      delete global.localStorage; }
     dit(/estListeVentes = \(o\) => o === 'toutes' \|\| o === 'annulees' \|\| o === 'terminees' \|\| o === 'retours'/.test(AP), 'B9 Terminées et Retours et litiges sont des listes (la liste de « Toutes », réduite)');
   }
 }
@@ -111,7 +115,8 @@ function prouver() {
     ['src/ventes/caseVentes.js', 'return CASES_VENTES.includes(v) ? v : CASE_VENTES_DEFAUT;', "return CASES_VENTES.includes(v) ? v : 'terminees';"],
     ['src/ventes/caseVentes.js', "export const caseDOnglet = (o) => (o === 'terminees' || o === 'annulees' || o === 'retours' ? o : o === 'toutes' ? '' : 'cours');", "export const caseDOnglet = (o) => (o === 'envoyes' ? 'terminees' : o);"],
     ['src/ecrans/VentesToutes.jsx', "const dansCase = (l) => !caseL || caseVente(l) === caseL;", 'const dansCase = (l) => true;'],
-    ['src/natif/ecrans/Ventes.jsx', 'nEnvP + nRouteP + nAutresV : null;', 'nEnvP + nRouteP : null;'],
+    ['src/natif/ecrans/Ventes.jsx', 'nEnvMontre + nRouteMontre + nAutresV : null;', 'nEnvMontre + nRouteMontre : null;'],
+    ['src/achats/caseAchats.js', 'return !!v && caseDOnglet(v[1]) !== lireCaseVentes();', 'return false;'],
     ['src/App.jsx', '||ongletVentesDepart());', '||null);'],
   ];
   let bon = 0;
