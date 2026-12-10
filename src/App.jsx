@@ -1643,7 +1643,9 @@ import { comptesARelier, boitesQuiArrivent, phraseARelier } from "./relierCompte
 // ⟦→ ecrans/Comptabilite.jsx #76⟧
 import './design/carte-pages.css'; // (8 nov.) style de ./design/CarteMois.jsx, gardé à sa place (son écran est chargé à la demande)
 import './ui/ui.css'; // (8 nov.) style de ./design/CarteMois.jsx, gardé à sa place (son écran est chargé à la demande)
-import CarteStats from "./design/CarteStats.jsx";
+// (10 déc., budget-main-vert) La carte des chiffres (CarteStats, son anneau, son calendrier) n'est plus au démarrage : elle
+// arrive quand un écran la MONTRE (rien pendant le chargement : un bloc discret) ; cachée (CacheSiV2), elle n'est plus rendue.
+const CarteStats = aLaDemandeDiscret(() => import("./design/CarteStats.jsx"));
 // ⟦→ ecrans/Stats.jsx #5⟧
 import { poserPastilleIcone } from "./pastilleIcone.js";
 import { CLE_CARTE_STATS, raisonCourte, recuPublieEntre, valeurObjectif, reglageDePage, publicationColisFraiche, valeurChiffre, sansCompteSur, valeursCarte } from "./design/carteChiffres.js";
