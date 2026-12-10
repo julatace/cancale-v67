@@ -638,7 +638,14 @@ const RienARetirer = aLaDemandeDiscret(() => import('./natif/RetraitsPoints.jsx'
 // porte de confidentialité passée (`_confidentialiteUid`) — sinon « rien pas su », relu au `onCloudReady` (banc hors-ligne-froid B–H).
 // (1er déc., lot sonde-captures) La ligne « en cours de lecture / indisponible » (src/EtatLecture.jsx) : hors du démarrage,
 // chargée quand Ventes, Achats, Argent ou Messages l'affiche (budget de démarrage).
-const EtatLecture = aLaDemandeDiscret(() => import('./EtatLecture.jsx'));
+// (10 déc., chargement stable — « Porte-monnaie en cours de lecture » poussait Argent de ~70 px) Le morceau arrive après le
+// premier rendu de l'écran : `tard` le dit à la ligne, qui ne naît alors jamais au-dessus d'un écran déjà montré.
+let _etatLectureCharge = false;
+const EtatLectureMorceau = aLaDemandeDiscret(() => import('./EtatLecture.jsx').then((m) => { _etatLectureCharge = true; return m; }));
+function EtatLecture(props) {
+  const tard = React.useMemo(() => !_etatLectureCharge, [props.ecran]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return <EtatLectureMorceau {...props} tard={tard}/>;
+}
 const FeuilleArrivee = aLaDemandeDiscret(() => import('./capteNotif/FeuilleArrivee.jsx'));
 // (9 déc., lot vestiaire-vente-parfaite) La feuille « Nouvelle vente » à l'ouverture (src/ecrans/VenteArrivee.jsx) : hors du démarrage.
 const VenteArriveeCoque = aLaDemandeDiscret(() => import('./ecrans/VenteArrivee.jsx'));
@@ -19221,8 +19228,12 @@ const estListeVentes = (o) => o === 'toutes' || o === 'annulees';
 // les coches notées avant (`vrm_lbc_colis_done`, `vrm_vc_colis_done`) restent lues.
 const LBC_VC_COLIS_FAIT_RETIRE = true;
 // ⟦→ ecrans/Comptabilite.jsx #212⟧
+// (10 déc., chargement-stable) Ce qui est CACHÉ ici (monté, jamais montré) ne retient pas l'écran : la carte du mois cachée sous
+// Ventes au téléphone (v4) annonçait « carte » pas prête, et Ventes restait derrière son attente jusqu'au plafond (~6,7 s à 390 × CPU ×4)
+// pour un bloc que personne ne voit. Seule la carte (`CarteStatsApp`) le lit.
+const CacheV2Ctx = React.createContext(false);
 function CacheSiV2({ si, children }) {
-  return si ? <div className="v2-cache" hidden style={{ display: 'none' }}>{children}</div> : children;
+  return si ? <div className="v2-cache" hidden style={{ display: 'none' }}><CacheV2Ctx.Provider value={true}>{children}</CacheV2Ctx.Provider></div> : children;
 }
 // ⚠️⚠️ (19 nov., « VRM natif », docs/design/NATIF.md §2) LA COQUE NATIVE. Trois pièces, dessinées par src/natif/ :
 //   · `LateraleNative` (ordinateur) : la barre latérale — les 5 onglets, puis les écrans de « Plus » ;
@@ -29393,7 +29404,7 @@ function CarteStatsApp({ page, liveStats, sel = null, locaux = null, ici = null,
   }
   if (Object.values(locaux || {}).some((x) => x && x.enCours)) attend.push('locaux');
   const attendNoms = [...new Set(attend)].join(' ');
-  useEssentiel('carte', attendNoms ? undefined : true);
+  useEssentiel(React.useContext(CacheV2Ctx) ? null : 'carte', attendNoms ? undefined : true);
   const attrsCarte = React.useMemo(() => ({ ...(attrs || {}), 'data-carte-attend': attendNoms || undefined }), [attrs, attendNoms]);
   return <CarteStats owner={AUTH.user?.id||''} page={page} sel={sel || { site: 'toutes', compte: null, periode: null }} sources={sources} regles={REGLES_CARTE} reglage={reglage} poser={poser} objectif={objectif} objectifBrut={objectifBrut} poserObjectif={poserObjectif} FermeAuRetour={FermeAuRetour} extra={{ ici, attrs: attrsCarte, pile, tete, bande }} {...rest}/>;
 }
