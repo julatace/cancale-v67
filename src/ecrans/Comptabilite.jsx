@@ -619,8 +619,42 @@ const ReponsesRapidesAppParesseuses = lazySur(() => import('../ReponsesRapidesAp
 const ReponsesRapidesAppP = (props) => <Suspense fallback={null}><ReponsesRapidesAppParesseuses {...props}/></Suspense>;
 import { manquesDepot } from '../depot/regles.js';   // (22 nov., intégration finale)
 import { RETIRER_CLE, listeRetirerPartout } from '../retirerPartout.js';
-import { CarteRetraits, nCarteRetraits, remettreEbayAnnulees } from '../retrait/FeuilleRetrait.jsx';   // (9 déc.) « Retirée partout »
 import { NUM_RETRAIT_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale)
+// (9 déc.) « Retirée partout » (src/retrait/FeuilleRetrait.jsx) À LA DEMANDE : son morceau ne part que s'il y a une vente à
+// retirer (la liste publiée) ou le lien d'une notification — sinon Ma journée ne le charge pas (budget-vitesse).
+let _modRetrait = null;
+const chargerRetrait = () => import('../retrait/FeuilleRetrait.jsx').then((m) => { _modRetrait = m; return m; });
+const CarteRetraitsParesseuse = lazySur(chargerRetrait);
+const aDesRetraits = () => {
+  if (NUM_RETRAIT_LIEN) return true;
+  const l = load(RETIRER_CLE, null);
+  return !!(l && ((Array.isArray(l.items) && l.items.length) || (Array.isArray(l.pasSurs) && l.pasSurs.length)));
+};
+function CarteRetraits(props) {
+  if (!aDesRetraits()) return null;
+  return <Suspense fallback={null}><CarteRetraitsParesseuse {...props}/></Suspense>;
+}
+// Le nombre de cartes : le vrai compte dès que le morceau est là ; avant, « il y en a peut-être » s'il y a une liste.
+const nCarteRetraits = () => (!aDesRetraits() ? 0 : _modRetrait ? _modRetrait.nCarteRetraits() : 1);
+// Vente annulée ⇒ l'annonce eBay mise en pause par VRM revient. Le journal eBay est lu ICI (la même lecture qu'avant) ; le
+// morceau ne part que si une annonce eBay est en pause par VRM (rien en pause ⇒ rien à remettre).
+async function remettreEbayAnnulees(data, liste) {
+  if (!data || !Array.isArray(data.annonces) || !liste || liste.complet !== true) return [];
+  if (!data.annonces.some((a) => a && a.plateforme === 'eBay')) return [];
+  const owner = AUTH.user && AUTH.user.id;
+  if (!owner) return [];
+  let items;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.ebay_retraits_auto*&owner=eq.${encodeURIComponent(owner)}&select=id,items:data->items`, { headers: sbAuth(), cache: 'no-store' });
+    if (!r.ok) return [];
+    const j = await r.json();
+    if (!Array.isArray(j)) return [];
+    items = j.flatMap((x) => (Array.isArray(x.items) ? x.items : []));
+  } catch (_) { return []; }
+  if (!items.some((e) => e && e.mode === 'pause')) return [];
+  const m = await chargerRetrait();
+  return m.remettreEbayAnnulees(data, liste, items);
+}
 import { bleamDe } from '../reglagesAutoLigne.js';   // (22 nov., intégration finale)
 import { BoutonTraduire, TraductionAbsente, NoteAcheteurApp, NoteAcheteurAvis } from '../TraduireLocal.jsx';   // (22 nov., intégration finale)
 import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.js';   // (22 nov., intégration finale)
