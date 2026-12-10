@@ -4546,6 +4546,11 @@ function vrmVerifVisible(sel) {
   // 5.410 (lot lbc-vc-interesses) — LEBONCOIN : les INTÉRESSÉS de chaque annonce (lecture : `interessesLbc`) et
   //    « Leur écrire » (SA série, récapitulatif CONFIRMÉ : `ecrireInteressesLbc`, un message à la fois, temps au hasard).
   let lbcInt = null, lbcIntEtat = null;
+  // 10 déc. (Julien : « pareil pour Leboncoin ») : « Leur écrire » suit les MÊMES quatre étapes que les favoris Vinted —
+  //    Choisir (l'annonce, les personnes) · Message · Vérifier (la confirmation) · Envoyer (la série en cours) — la même barre.
+  function barreQuatreHtml(k, noms) {
+    return `<ol class="et10" data-etapes4="${k}" aria-label="${esc(TU('e10_etapes'))}">${noms.map((c, i) => `<li data-etape4-pas="${i + 1}"${i + 1 === k ? ' aria-current="step"' : ''}${i + 1 < k ? ' data-fait' : ''}><i aria-hidden="true">${i + 1 < k ? '✓' : i + 1}</i><span>${esc(TU(c))}</span></li>`).join('')}</ol>`;
+  }
   function interessesLbcHtml() {
     if (!listes || listes.plateforme !== 'leboncoin') return '';
     if (!lbcInt) { lbcInt = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'interessesLbc' }, (r) => { void chrome.runtime.lastError; lbcInt = { data: r && r.ok ? r : null, raison: r && !r.ok ? r.raison : '', coches: new Set(), textes: [''], annonce: '', etat: lbcIntEtat }; lbcIntEtat = null; rendre(); }); } catch (_) {} return ''; }
@@ -4567,7 +4572,9 @@ function vrmVerifVisible(sel) {
         + (lbcInt.conf ? `<div class="conf5" role="alertdialog" data-lbc-int-confirme="${n}"><p>${esc(TU('li_conf', { n, a: d.ecartS ? d.ecartS[0] : 40, b: d.ecartS ? d.ecartS[1] : 90, m: d.parToucher || 10 }))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-lbc-int-oui>${esc(TU('li_oui'))}</button><button type="button" class="vu-btn" data-lbc-int-non>${esc(TU('ra_annuler'))}</button></div></div>`
           : `<div class="pied6"><span></span><button type="button" class="vu-btn vu-plein" data-lbc-int-ecrire${!n || !d.appris || d.serie || !lbcInt.textes.some((t) => t.trim()) ? ' disabled' : ''}>${esc(TU('li_ecrire', { n }))}</button></div>`);
     }
-    return `<section class="geste6" data-lbc-interesses="${(d.annonces || []).length}"><h3>${esc(TU('li_titre', { n: (d.liste || []).length }))}</h3>${etat}${serie}${annonces || `<p class="note5">${esc(TU('li_aucun'))}</p>`}${detail}</section>`;
+    const k4 = d.serie ? 4 : lbcInt.conf ? 3 : lbcInt.annonce && [...lbcInt.coches].length ? 2 : 1;
+    const barre = barreQuatreHtml(k4, ['e10_choisir', 'e10_message', 'e10_verifier', 'e10_envoyer']) + `<p class="note5" data-lbc-int-qui>${esc(TU('li_qui'))}</p>`;
+    return `<section class="geste6" data-lbc-interesses="${(d.annonces || []).length}"><h3>${esc(TU('li_titre', { n: (d.liste || []).length }))}</h3>${barre}${etat}${serie}${annonces || `<p class="note5">${esc(TU('li_aucun'))}</p>`}${detail}</section>`;
   }
   // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») — LEBONCOIN : les OFFRES qui attendent la
   //    réponse du compte de l'onglet (lecture : `offresLbc`) — le montant, −N % sous le prix de l'annonce, son prix mini ;

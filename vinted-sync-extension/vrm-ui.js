@@ -603,6 +603,7 @@
     fp_st_oa: { fr: "{n} offres acceptées", en: "{n} offers accepted", es: "{n} ofertas aceptadas", it: "{n} offerte accettate", de: "{n} Angebote angenommen" },
     e10_etapes: { fr: "Étapes de l’envoi", en: "Sending steps", es: "Pasos del envío", it: "Passaggi dell’invio", de: "Versandschritte" },
     // 10 déc. (Julien : « choisir · message et offre · vérifier · envoyer ») : les quatre étapes dites avec ses mots.
+    li_qui: { fr: 'Leboncoin ne dit pas qui a mis ton annonce en favori : VRM écrit à ceux qui t’ont déjà écrit.', en: 'Leboncoin does not say who saved your listing: VRM writes to those who already wrote to you.', es: 'Leboncoin no dice quién guardó tu anuncio: VRM escribe a quienes ya te escribieron.', it: 'Leboncoin non dice chi ha salvato il tuo annuncio: VRM scrive a chi ti ha già scritto.', de: 'Leboncoin verrät nicht, wer deine Anzeige gemerkt hat: VRM schreibt denen, die dir schon geschrieben haben.' },
     e10_choisir: { fr: "Choisir", en: "Choose", es: "Elegir", it: "Scegli", de: "Auswählen" },
     e10_msgoffre: { fr: "Message et offre", en: "Message and offer", es: "Mensaje y oferta", it: "Messaggio e offerta", de: "Nachricht und Angebot" },
     e10_verifier: { fr: "Vérifier", en: "Review", es: "Revisar", it: "Verifica", de: "Prüfen" },
