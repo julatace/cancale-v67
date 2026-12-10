@@ -11,6 +11,7 @@
 //   P  pires cas : titre très long, montant à 6 chiffres — rien ne déborde ; cibles ≥ 44 px ;
 //   J  Aujourd'hui s'ouvre sans erreur (VENDU compte les sûres) ;
 //   S  rien ne bouge : la place du groupe ne saute pas une fois posé (deux relevés à 1,5 s d'écart).
+//   T  « trop d'écriture » (10 déc.) : aucun texte visible de plus de 12 mots (groupe, guide iCloud et Gmail), la phrase sous le groupe ≤ 8 mots.
 //  390 px tactile et 1512 px, sombre et clair (`THEMES`, `LARGEURS`), captures dans `SHOTS`. Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -55,7 +56,19 @@ const LIGNES = (pire) => [
   { id: 'email_sites_vus', data: { ebay: { premier: iso(9) } } },
 ];
 
-const etat = (pg) => pg.evaluate(() => {
+// « Trop d'écriture, ça marche pas » (10 déc.) : un texte visible de plus de 12 mots (hors feuille « ? ») est ROUGE. Les mots sont
+// comptés par élément porteur de texte (les flèches, puces et signes seuls ne sont pas des mots).
+const MESURE = `
+  var mots = function (t) { return String(t || '').split(/\\s+/).filter(function (w) { return /[\\p{L}\\p{N}]/u.test(w); }).length; };
+  var textesLongs = function (racine) {
+    if (!racine) return [];
+    var out = [], vus = new Set(), it = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT), n;
+    while ((n = it.nextNode())) { var e = n.parentElement; if (!e || vus.has(e) || !e.getClientRects().length || e.closest('[data-aide-feuille]')) continue; vus.add(e);
+      var t = [].filter.call(e.childNodes, function (c) { return c.nodeType === 3; }).map(function (c) { return c.textContent; }).join(' ').replace(/\\s+/g, ' ').trim();
+      if (mots(t) > 12) out.push(t.slice(0, 120)); }
+    return out;
+  };`;
+const etat = (pg) => pg.evaluate(`(() => { ${MESURE} return (${(() => {
   const g = document.querySelector('[data-ventes-email-sites]');
   const vis = (e) => !!e && e.getClientRects().length > 0;
   const lignes = g ? [...g.querySelectorAll('[data-vem-ligne]')] : [];
@@ -65,13 +78,15 @@ const etat = (pg) => pg.evaluate(() => {
     lignes: lignes.map((l) => ({ site: l.getAttribute('data-vem-ligne'), issue: l.getAttribute('data-vem-issue'), texte: l.innerText.replace(/\s+/g, ' ').slice(0, 160), logo: !!l.querySelector('.n-logo-site'),
       h: Math.round((l.querySelector('button, .n-v3-ligne-corps') || l).getBoundingClientRect().height), droite: Math.round(l.getBoundingClientRect().right) })),
     geste: (g && g.querySelector('[data-vem-geste]') || {}).innerText || '',
-    gesteFois: g ? (g.innerText.match(/avec l’extension|with the extension/g) || []).length : 0,
+    gesteFois: g ? g.querySelectorAll('[data-vem-geste]').length : 0,
+    gesteMots: mots(g && g.querySelector('[data-vem-geste]') && g.querySelector('[data-vem-geste]').innerText),
+    longs: textesLongs(g),
     vcRang: (() => { const x = document.querySelector('[data-vn-par-email]'); return x && vis(x) ? x.innerText : ''; })(),
     top: r ? Math.round(r.top + scrollY) : null,
     deborde: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     largeur: innerWidth,
   };
-});
+}).toString()})(); })()`);
 
 async function un(nav, { W, theme, pire }) {
   const T = `[${W}px ${theme}${pire ? ' pire' : ''}]`, nom = (x) => `${W}-${theme}-${x}${pire ? '-pire' : ''}`;
@@ -85,10 +100,11 @@ async function un(nav, { W, theme, pire }) {
     await pg.waitForTimeout(1500);
     const b = await etat(pg);
     dit(a.n === 4 && a.lignes.length === 4, `G ${T} · quatre ventes : Leboncoin, eBay sûres, une eBay à confirmer, une Leboncoin « peut-être déjà » — la Leboncoin capturée n'y est pas`, JSON.stringify(a.lignes.map((x) => [x.site, x.issue, x.texte])));
-    dit(a.lignes.some((x) => x.issue === 'probable' && /déjà dans tes ventes/i.test(x.texte)), `D ${T} · même montant, même jour qu'une vente captée : « Peut-être déjà dans tes ventes », hors totaux`, JSON.stringify(a.lignes.map((x) => x.texte)));
+    dit(a.lignes.some((x) => x.issue === 'probable' && /déjà dans tes ventes/i.test(x.texte) && /hors totaux/.test(x.texte)), `D ${T} · même montant, même jour qu'une vente captée : « Déjà dans tes ventes ? · hors totaux »`, JSON.stringify(a.lignes.map((x) => x.texte)));
     dit(a.lignes.every((x) => x.logo), `G ${T} · chaque rangée porte le logo de SON site`);
     dit(a.lignes.some((x) => x.issue === 'probable' && /confirmer|confirm/i.test(x.texte) && /—/.test(x.texte)), `G ${T} · « à confirmer · hors des totaux », montant pas lu ⇒ « — »`, JSON.stringify(a.lignes));
-    dit(a.gesteFois === 1 && /Leboncoin/.test(a.geste) && /eBay/.test(a.geste), `G ${T} · la phrase du geste, une fois, nomme les sites`, a.geste);
+    dit(a.gesteFois === 1 && /Leboncoin/.test(a.geste) && /eBay/.test(a.geste) && a.gesteMots <= 8, `G ${T} · la phrase du geste, une fois, nomme les sites, 8 mots au plus`, `${a.geste} (${a.gesteMots} mots)`);
+    dit(!a.longs.length, `T ${T} · aucun texte de plus de 12 mots dans le groupe`, JSON.stringify(a.longs));
     dit(a.lignes.every((x) => x.h >= 44), `P ${T} · cibles ≥ 44 px`, JSON.stringify(a.lignes.map((x) => x.h)));
     dit(!a.deborde && a.lignes.every((x) => x.droite <= a.largeur + 1), `P ${T} · rien ne déborde`, JSON.stringify({ d: a.deborde, l: a.lignes.map((x) => x.droite) }));
     dit(a.top === b.top, `S ${T} · le groupe ne bouge plus une fois posé`, JSON.stringify([a.top, b.top]));
@@ -117,9 +133,14 @@ async function un(nav, { W, theme, pire }) {
     await p.pg.locator('[data-reglage-ventes-email]').first().click().catch(() => {});
     const g = await p.pg.waitForSelector('[data-guide-ventes-email] [data-gve-site="vestiaire"][data-gve-recu="non"]', { timeout: 15000 }).then(() => true).catch(() => false);
     await p.pg.waitForTimeout(800);
-    const e = await p.pg.evaluate(() => ({ sites: [...document.querySelectorAll('[data-gve-site]')].map((x) => [x.getAttribute('data-gve-site'), x.getAttribute('data-gve-recu'), x.innerText.replace(/\s+/g, ' ')]), etapes: document.querySelectorAll('[data-gve-etape]').length, deborde: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 }));
+    const e = await p.pg.evaluate(`(() => { ${MESURE} return (${(() => ({ longs: textesLongs(document.querySelector('[data-guide-ventes-email]')), sites: [...document.querySelectorAll('[data-gve-site]')].map((x) => [x.getAttribute('data-gve-site'), x.getAttribute('data-gve-recu'), x.innerText.replace(/\s+/g, ' ')]), etapes: document.querySelectorAll('[data-gve-etape]').length, deborde: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 })).toString()})(); })()`);
     dit(g && e.sites.length === 3 && e.sites.find((x) => x[0] === 'ebay')[1] === 'oui' && /1er e-mail reçu le/.test(e.sites.find((x) => x[0] === 'ebay')[2]) && /Aucun e-mail reçu pour/.test(e.sites.find((x) => x[0] === 'vestiaire')[2]), `GV ${T} · l'état : eBay « 1er e-mail reçu le … ✓ », Vestiaire « aucun e-mail reçu pour l'instant »`, JSON.stringify(e.sites));
-    dit(e.etapes === 4 && !e.deborde, `GV ${T} · quatre gestes iCloud, rien ne déborde`, JSON.stringify(e));
+    dit(e.etapes === 3 && !e.deborde, `GV ${T} · trois gestes iCloud, rien ne déborde`, JSON.stringify(e));
+    dit(!e.longs.length, `T ${T} · le guide : aucun texte de plus de 12 mots`, JSON.stringify(e.longs));
+    await p.pg.locator('[data-guide-ventes-email] button:has-text("Gmail"), [data-guide-ventes-email] [role="radio"]:has-text("Gmail")').first().click().catch(() => {});
+    await p.pg.waitForTimeout(500);
+    const gm = await p.pg.evaluate(`(() => { ${MESURE} return { n: document.querySelectorAll('[data-gve-etapes="gmail"] [data-gve-etape]').length, longs: textesLongs(document.querySelector('[data-guide-ventes-email]')) }; })()`);
+    dit(gm.n === 3 && !gm.longs.length, `GV ${T} · Gmail : trois gestes, aucun texte de plus de 12 mots`, JSON.stringify(gm));
     await capture(p.pg, nom('guide'));
   }
   dit(!p.journal.erreurs.length, `GV ${T} · aucune erreur JS`, p.journal.erreurs.join(' ¦ '));

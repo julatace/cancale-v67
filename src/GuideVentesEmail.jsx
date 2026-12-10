@@ -43,8 +43,8 @@ export function GuideVentesEmail({ onFermer, ouverte = true }) {
   const adresse = d && d.pret ? String(d.adresse || '') : '';
   const [boite, setBoite] = React.useState('icloud');
   const etapes = boite === 'icloud'
-    ? [tr('gve.icloud.1'), tr('gve.icloud.2', { mot: MOT_REGLE.vestiaire }), tr('gve.icloud.3'), tr('gve.icloud.4', { mot1: MOT_REGLE.leboncoin, mot2: MOT_REGLE.ebay })]
-    : [tr('gve.gmail.1'), tr('gve.gmail.2'), tr('gve.gmail.3'), tr('gve.gmail.4')];
+    ? [tr('gve.icloud.1'), tr('gve.icloud.2', { mot: MOT_REGLE.vestiaire }), tr('gve.icloud.3', { mot1: MOT_REGLE.leboncoin, mot2: MOT_REGLE.ebay })]
+    : [tr('gve.gmail.1'), tr('gve.gmail.2'), tr('gve.gmail.3')];
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('gve.titre')} detente="pleine" attrs={{ 'data-guide-ventes-email': '' }}>
       <ListeGroupee titre={tr('gve.etat')} className="n-v4a-liste" attrs={{ 'data-gve-etat': '' }}>
@@ -63,7 +63,7 @@ export function GuideVentesEmail({ onFermer, ouverte = true }) {
         <Segmente libelle={tr('gve.boite')} valeur={boite} onChange={setBoite} options={[{ cle: 'icloud', libelle: 'iCloud' }, { cle: 'gmail', libelle: 'Gmail' }]}/>
       </div>
       <div className="n-v4-col"><p className="n-v4-lab">{tr('gve.etapes')}</p></div>
-      {/* Les gestes en ENTIER (plusieurs lignes) : une étape coupée par « … » ne se suit pas. */}
+      {/* Trois lignes courtes par messagerie (10 déc. : « trop d'écriture ») — chacune en entier, jamais coupée par « … ». */}
       <ol className="n-gve-etapes" data-gve-etapes={boite}>
         {etapes.map((t, i) => <li key={boite + i} className="n-gve-etape" data-gve-etape={String(i + 1)}><span className="n-gve-n" aria-hidden="true">{i + 1}</span><span>{t}</span></li>)}
       </ol>
