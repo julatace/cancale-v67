@@ -296,8 +296,11 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
       const garde = rows.map((r) => ({ ...r, data: r.data })); regler();
       const T = MODES[iMode];
       try {
-        const { ctx, pg, errs } = await page(b, T, { main: { ...main, vinted_dark: !!T.sombre } });
-        if (!sansVentes) await publier(pg);
+        const o = { main: { ...main, vinted_dark: !!T.sombre } };
+        const { ctx, pg, errs } = await page(b, T, o);
+        await publier(pg);
+        // « jamais publié » : l'appareil a pris le design (Ventes ouvert une fois), puis la publication est EFFACÉE (appareil et nuage).
+        if (sansVentes) { await pg.evaluate(() => { try { localStorage.removeItem('vrm_benefice_jours'); } catch (_) {} }); if (o.main) delete o.main.vrm_benefice_jours; await pg.route('**/rest/v1/**', (r) => (r.request().method() !== 'GET' && /vrm_benefice_jours/.test(r.request().postData() || '') ? r.fulfill({ status: 201, body: '[]' }) : r.fallback())); }
         await aller(pg, 'compta');
         await pg.waitForSelector(RACINE + ' [data-arg-graphe]', { timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(1500);
