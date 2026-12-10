@@ -15,7 +15,8 @@
    --fu-* … prend les valeurs v4 sans règle par écran. ── */
 @media (min-width: 760px) {
   html:root:root[data-theme="dark"], html:root:root[data-theme="dark"] [data-style]:not([data-style=""]),
-  html:root:root[data-theme="dark"] body .vrm-main.vrm-main, html:root:root[data-theme="dark"] body .n-coque-detail.n-coque-detail {
+  html:root:root[data-theme="dark"] body .vrm-main.vrm-main, html:root:root[data-theme="dark"] body .n-coque-detail.n-coque-detail,
+  html:root:root[data-theme="dark"] body .n-fiche.n-fiche[data-fiche-paire] {   /* (10 déc.) la fiche d’une paire : premium-ecrans.css y reposait l’ardoise (#383E45 sous le gris v4 : 3,3:1, banc accessibilite 1512) */
     --n-fond-degrade: none; --n-laterale: #0B0B0D; --n-trait: #26262B; --g-champ-fond: #202024; --n-curseur: #3A3A40; --c3-capsule: rgb(23 23 26 / .94);
     --d-case: #202024; --p-fond: #0B0B0D; --p-carte: #17171A; --p-case: #202024;
     --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-appui: #202024; --n-inactif: #202024; --n-barre: rgb(11 11 13 / .92);
