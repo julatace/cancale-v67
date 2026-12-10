@@ -153,7 +153,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
     <AchatsV3 P={P} nCours={nCours} nRelier={nRelier} gestes={{ onRelier, onCalculette, onAjouter, onListe, onPoints }} vintedVu={vintedVu} groupesPoints={groupesPoints}
       lignes={lignes} aucunAchat={aucunAchat} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
       q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} rembourses={rembourses} txBloc={txHors}
-      retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null}/>
+      retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null} attente={retAttend && !posee}/>
     {feuilleGuichet}
   </>);
 }
