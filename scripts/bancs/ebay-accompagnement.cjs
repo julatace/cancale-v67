@@ -173,9 +173,11 @@ async function parcours(b, vp, sombre, nom) {
     const w = accompagnementEcrit();
     dit(w.length >= 1 && /"jour":true/.test(w[w.length - 1].replace(/\\"/g, '"')), `B3 ${nom} : noté vu dans la ligne SYNCHRONISÉE (main)`, w.slice(-1)[0] && w.slice(-1)[0].slice(0, 160));
     const rub = await rubriques(pg);
-    dit(rub.sort().join() === 'argent,commandes,messages,offres' && !!(await pg.$('[data-ebe-publier]')), `M1 ${nom} : mode simple — Commandes, Offres, Messages, Argent, et « Publier un article »`, rub.join());
-    // (10 déc., onglet eBay v4) le tableau du jour n'a plus que les quatre cases : trafic, santé et argent sont des RUBRIQUES.
-    dit(!rub.includes('trafic') && !rub.includes('sante') && rub.includes('argent'), `M2 ${nom} : ni trafic ni santé en simple, l'argent reste`);
+    // (10 déc., Julien : « un onglet eBay dédié ») Les quatre PARTIES (Annonces · Ventes · Messages · Chiffres) portent commandes,
+    // offres, messages et argent dans les DEUX modes ; « Plus » ne les redit pas. Simple : « Publier un article » et rien d'autre.
+    const parts = await pg.$$eval('[data-ebe-partie-choix]', (l) => l.map((x) => x.getAttribute('data-ebe-partie-choix')).join());
+    dit(parts === 'annonces,ventes,echanges,chiffres' && !rub.length && !!(await pg.$('[data-ebe-publier]')), `M1 ${nom} : mode simple — les quatre parties, et « Publier un article »`, parts + ' | ' + rub.join());
+    dit(!rub.includes('trafic') && !rub.includes('sante') && !!(await pg.$('[data-ebe-partie-choix="chiffres"]')), `M2 ${nom} : ni trafic ni santé en simple, l'argent reste (Chiffres)`);
     if (tel) { const m = await mesures(pg); dit(m.horiz <= 0 && m.pleins <= 1, `X1 ${nom} : tableau du jour, rien ne déborde, au plus un plein`, JSON.stringify(m)); }
     await capt(pg, nom + '-simple');
     await touche(pg, '[data-ebe-mode-choix="expert"]');
@@ -184,7 +186,8 @@ async function parcours(b, vp, sombre, nom) {
     const rub2 = await rubriques(pg);
     // (10 déc., onglet eBay v4 — banc espace-ebay J3) expert = LA liste de l'onglet ; offres et messages sont des cases, santé,
     // trafic et promotion des liens des écrans eBay (jamais une seconde liste « Plus »).
-    dit(rub2.join() === 'annonces,commandes,argent,acheteurs,retours,auto' && !(await pg.$('[data-ebe-rubriques="plus"]')), `M3 ${nom} : expert — la liste v4 entière`, rub2.join());
+    // (10 déc.) expert = « Plus » ajoute Acheteurs, Automatismes, Santé, Trafic, Promotion (ce que les parties ne portent pas).
+    dit(rub2.join() === 'acheteurs,auto,sante,trafic,promo' && !(await pg.$('[data-ebe-rubriques="plus"]')), `M3 ${nom} : expert — « Plus » porte ce que les parties n'ont pas`, rub2.join());
     await capt(pg, nom + '-expert');
     await pg.waitForTimeout(1200);
     await pg.reload({ waitUntil: 'domcontentloaded' });

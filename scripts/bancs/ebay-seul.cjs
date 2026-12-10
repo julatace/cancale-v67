@@ -281,7 +281,9 @@ async function tournee(nav, { W, sombre }) {
   if (vu.compta) dit(!/ouvre Ventes|pas (?:encore )?calcul/i.test(t('compta')), `${T} E10 Argent : rien « à ouvrir dans Ventes »`, (t('compta').match(/.{0,60}(?:ouvre Ventes|pas (?:encore )?calcul).{0,40}/i) || [''])[0]);
   if (vu.garage) dit(!/Pas lu\s*:?\s*Vestiaire/i.test(t('garage')), `${T} E11 Stock : pas de « Pas lu : Vestiaire »`, (t('garage').match(/.{0,40}Pas lu.{0,40}/i) || [''])[0]);
   if (vu.messages) dit(!/Aucun compte|Extension pas joignable/i.test(t('messages')), `${T} E12 Messages : ni « Aucun compte » ni l'extension`, (t('messages').match(/.{0,40}(?:Aucun compte|Extension pas joignable).{0,40}/i) || [''])[0]);
-  if (vu.ventes) dit(titresCmd.slice(0, 2).every((x) => vuVentesAEnvoyer.includes(x.slice(0, 24))), `${T} E4b Ventes · À envoyer : les 2 commandes eBay`, vuVentesAEnvoyer.slice(0, 200).replace(/\s+/g, ' '));
+  // (10 déc.) Les listes v4 écrivent « Modèle · taille » (`titreTaille`) : on cherche le MODÈLE (le titre sans « taille N »).
+  const modele = (x) => x.replace(/\s+taille\s+\d+.*$/i, '').slice(0, 24);
+  if (vu.ventes) dit(titresCmd.slice(0, 2).every((x) => vuVentesAEnvoyer.includes(modele(x))), `${T} E4b Ventes · À envoyer : les 2 commandes eBay`, vuVentesAEnvoyer.slice(0, 200).replace(/\s+/g, ' '));
   if (vu.messages) dit(MESSAGES.some((m) => t('messages').includes(m.body) || t('messages').includes(m.sender)), `${T} E8 Messages : la question eBay`, t('messages').slice(0, 300).replace(/\s+/g, ' '));
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.slice(0, 4).join(' ¦ '));
   await o.ctx.close();

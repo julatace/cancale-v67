@@ -142,6 +142,8 @@ async function parcours(nav, { W, sombre }) {
   pose(base, 'email_bordebay_' + ID, { _pdf: true, pdf: 'JVBERi0xLjQK', suiviPdf: '6A12345678901', transporteurPdf: 'Colissimo' });
   await recharger(pg);
   await aller(pg, 'journee');
+  // La carte « À envoyer » arrive avec la lecture des commandes : on attend l'ÉTAT (§6.5), 15 s au plus.
+  await pg.waitForFunction(() => /(exp[ée]di|envoyer|bordereau)\w*\s*·\s*1\b/i.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
   m = await motsInterdits(pg);
   dit(/(exp[ée]di|envoyer|bordereau)\w*\s*·\s*1\b/i.test(m.tout) || m.tout.includes(ANNONCE.title.slice(0, 22)), `${T} P4 Aujourd'hui : la vente eBay à envoyer`, m.tout.slice(0, 240).replace(/\s+/g, ' '));
   await capt(pg, W, sombre, 'p4-accueil-vente');
