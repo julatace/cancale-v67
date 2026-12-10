@@ -351,6 +351,14 @@
 :root body .n-v3-alerte-detail { margin: -4px 16px 12px !important; padding: 0 14px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 :root body .n-v3-alerte-detail p { margin: 0 0 8px !important; }
 :root body .vrm-etat-lecture { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+/* (10 déc., chargement stable) Une ligne arrivée APRÈS que l'écran a montré quelque chose flotte au-dessus de la barre d'onglets :
+   elle ne pousse rien (Argent : ~70 px avant). Opaque, à la gouttière ; la prochaine ouverture la dit en tête (EtatLecture.jsx). */
+:root body .vrm-etat-lecture[data-etat-lecture-flottante] { position: fixed !important; left: 22px !important; right: 22px !important; z-index: 40 !important;
+  bottom: calc(var(--n-h-onglets, 49px) + env(safe-area-inset-bottom, 0px) + 18px) !important; background: var(--n-v3-surface) !important; border-radius: 14px !important; }
+:root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte { margin: 0 !important; width: 100% !important; }
+:root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte-detail { margin: 0 !important; padding: 4px 14px 12px !important; }
+:root body .vrm-etat-lecture[data-etat-lecture-sous-feuille] { display: none !important; }   /* jamais devant une feuille ouverte (EtatLecture.jsx) */
+@media (min-width: 760px) { :root body .vrm-etat-lecture[data-etat-lecture-flottante] { left: auto !important; width: 420px !important; bottom: 24px !important; } }
 
 /* ── LA BARRE DU HAUT (téléphone) : titre 32/700 à gauche SUR la ligne des icônes de 36 ; la zone du haut et la barre sont UN
    bloc opaque collé en haut (aucun ::before translucide, aucun fondu, aucun petit titre). v3 : titre à 47 + 6, barre de 55. ── */
@@ -623,6 +631,7 @@
 :root body .n-v3-entete-action.n-ad-tete-v3 > .n-v3-pilule.n-v3-rond { margin-right: 0 !important; }
 /* (8 déc., CI — « rien ne bouge ») Annonces · téléphone : la rangée d'attente a la hauteur de la vraie (pilules de 44 au doigt). */
 :root body [data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 6px 0 !important; }   /* (8 déc.) la pilule dessinée à 32 dans sa case de 44 : l’attente a la hauteur de la vraie rangée (Annonces, Ventes) */
+:root body [data-eg-tete][data-v3-comptes-attente] > .n-os.n-v3-os-pilule { margin: 2px 0 !important; }   /* (10 déc., chargement-stable) Annonces : la vraie rangée (le choix segmenté) a 36 de contenu, l’attente en avait 44 — la liste remontait de 8 px quand les pilules arrivaient (layout-shift 0,0057, banc chargement-stable S1) */
 /* (8 déc., maquette v3 — Aujourd'hui au téléphone) « Dernières ventes » : QUATRE photos carrées, la rangée réservée dès la première
    image (une case vide garde sa place) ; le porte-monnaie et les tuiles ont leur hauteur finale (« — » tant que rien n'est lu). */
 @media (max-width: 759px) {
