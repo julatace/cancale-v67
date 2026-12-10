@@ -25,7 +25,6 @@ import { poserVueAchats } from '../../achats/vitrineRetraits.js';
 import { mentionVerif } from '../../retraitsVue.js';
 import { nomPlateforme } from '../../plateformes.js';
 import './achats-v3.css';
-import { Attente } from '../Attente.jsx';   // (10 déc., chargement-stable) la place de la liste tant que la case n'est pas décidée
 import { Lab, useGlisseAction, SilhouetteV4, titreTaille } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
 
 const PAR_PAGE = 30;
@@ -34,10 +33,6 @@ const jourMs = (ms) => (ms ? jourCourt(ms) : '');
 // Le code lu « 482913 » s'écrit « 482 913 » (lisible au comptoir) ; un autre format reste tel quel.
 const codeLisible = (c) => String(c || '').replace(/^(\d{3})(\d{3})$/, '$1 $2');
 
-const CLE_CASE = 'vrm_achats_case';
-const CASES_ACHATS = ['route', 'retirer', 'arrive', 'relier'];
-function lireCaseAchats() { try { const v = window.localStorage.getItem(CLE_CASE) || ''; return CASES_ACHATS.includes(v) ? v : ''; } catch (_) { return ''; } }
-function ecrireCaseAchats(v) { try { if (v) window.localStorage.setItem(CLE_CASE, v); else window.localStorage.removeItem(CLE_CASE); } catch (_) { /* rien */ } }
 const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><SilhouetteV4/></span>;   // (9 déc., v4) la silhouette des maquettes
 
 // Une rangée d'achat (En route, À relier) : photo, titre · taille, icône + point (ou transporteur) · date, prix.
@@ -130,33 +125,19 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
 export { VueAchatsCapsule } from './VueAchatsCapsule.jsx';
 
 export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nArrive = 0, estArrive = () => false, gestes = {}, vintedVu, groupesPoints, aRetirer, lignes, nomTransp, nomPoint, Logo,
-  Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, rembourses = null, retirer = null, retEnAttente = false }) {
-  // '' : la première case qui a quelque chose. (10 déc., chargement-stable) SON dernier choix de case est gardé sur CET appareil
-  // (`vrm_achats_case`, une commodité d'affichage) : l'écran se rouvre sur lui dès la première image, rien ne bascule ensuite.
-  const [choix, setChoixEtat] = React.useState(lireCaseAchats);
-  const setChoix = (v) => { setChoixEtat(v); ecrireCaseAchats(v); };
+  Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, rembourses = null, retirer = null }) {
+  const [choix, setChoix] = React.useState('');   // '' : la première case qui a quelque chose
   const [voir, setVoir] = React.useState(PAR_PAGE);
   const [verifOuvert, setVerifOuvert] = React.useState(false);
   // Retoucher l'onglet Achats revient à la première case (comme les autres onglets reviennent en haut).
   React.useEffect(() => {
-    const f = (e) => { if (e && e.detail === 'achats') { setChoix(''); setFige(''); } };
+    const f = (e) => { if (e && e.detail === 'achats') setChoix(''); };
     window.addEventListener('vrm:onglet-retouche', f); return () => window.removeEventListener('vrm:onglet-retouche', f);
   }, []);
 
   const nRet = vintedVu ? nRetirer : null;
   const auto = nRet ? 'retirer' : nRoute ? 'route' : nRelier ? 'relier' : 'retirer';
-  // La case d'office, une fois décidée, est FIGÉE (10 déc., chargement-stable) : mesuré, la lecture des colis à retirer se republiait
-  // (lus → en relecture → lus) et la case pleine basculait « À retirer » ↔ « En route » deux fois en 2 s, la liste remplacée à chaque
-  // fois. Seul SON choix la change (retoucher l'onglet Achats la redécide).
-  const [fige, setFige] = React.useState('');
-  const vue = choix || fige || auto;
-  // (10 déc., chargement-stable — Julien : « ça bouge encore ») Mesuré à 390 × CPU ×4 : la liste « En route » s'affichait (case
-  // choisie d'office), puis ~0,5 s plus tard les colis à retirer lus faisaient passer la case d'office à « À retirer » — la case
-  // pleine changeait et la liste entière était remplacée. Tant que la case d'office n'est pas DÉCIDÉE (Vinted vu, colis à retirer
-  // pas encore lus, aucun choix du vendeur), aucune case n'est pleine et la liste garde sa place en rangées d'attente.
-  // La vitrine dit l'attente (`retEnAttente` : colis à retirer pas lus, au plus 15 s — jamais une liste qui reste en attente).
-  const indecis = !choix && !fige && !!retEnAttente;
-  React.useLayoutEffect(() => { if (!fige && !indecis) setFige(auto); }, [fige, indecis, auto]);
+  const vue = choix || auto;
   const choisir = (v) => { setChoix(v); setVoir(PAR_PAGE); };
 
   const vus = tuiles.filter(duSite);
@@ -239,8 +220,7 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nA
       {!points.some((p) => p.l.length) && !verif.length ? vide('av3.rienRetirer') : null}
     </>
   );
-  const attenteListe = <div className="av3-attente" data-av3-attente=""><Attente forme="rangees" n={6} vignette={1}/></div>;
-  const listeVue = indecis ? attenteListe : vue === 'retirer' ? retirerL
+  const listeVue = vue === 'retirer' ? retirerL
     : vue === 'route' ? (route.length ? <>{liste(route, 'route')}{plus(route.length)}</> : vide('av3.rienRoute'))
       : (relier.length ? <>{liste(relier, 'relier')}{plus(relier.length)}</> : vide('av3.rienRelier'));
 
@@ -257,7 +237,7 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nA
     </div>
   ) : null;
   const argentN = argent ? argent({ ordi }) : null;
-  const attrsSection = { 'data-av3': indecis ? '' : vue, 'data-av': '', 'data-av-retirer': nRet == null ? '' : String(nRet), 'data-av-route': String(nRoute), 'data-av-relier': String(nRelier), 'data-av-arrive': nArrive == null ? '' : String(nArrive) };
+  const attrsSection = { 'data-av3': vue, 'data-av': '', 'data-av-retirer': nRet == null ? '' : String(nRet), 'data-av-route': String(nRoute), 'data-av-relier': String(nRelier), 'data-av-arrive': nArrive == null ? '' : String(nArrive) };
 
   if (ordi) return (
     <section className="av3 av3-ordi" {...attrsSection}>
@@ -273,7 +253,7 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nA
     </section>
   );
   return <AchatsV3Tel {...{ ouvrirGuichet, vus, trouve, trier, liste, plus, vide, nRoute, nArrive, estArrive, nRet, gestes, points, verif, verifOuvert, setVerifOuvert, ligneDe,
-    nomTransp, Photo, retirer, sousPoint, argentN, rembourses, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix: vue, choisir, indecis, attenteListe }}/>;   // (9 déc.) la case vue : SON choix, sinon la première qui a quelque chose (« À retirer » d'abord)
+    nomTransp, Photo, retirer, sousPoint, argentN, rembourses, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix: vue, choisir }}/>;   // (9 déc.) la case vue : SON choix, sinon la première qui a quelque chose (« À retirer » d'abord)
 }
 
 // ── LE TÉLÉPHONE, EXACTEMENT LA MAQUETTE v3 (8 déc., Julien : « Achats + À retirer exactement comme la maquette ») ──────────────
@@ -284,7 +264,7 @@ export default function AchatsV3({ tuiles, duSite, nRoute, nRelier, nRetirer, nA
 // LA PAGE « À RETIRER » : le titre devient « À retirer » ; l'alerte « N colis à vérifier » ; par point (nom · ville), une carte par
 // colis — le QR FOURNI (jamais fabriqué), le code en grand, transporteur · limite, et la coche « Retiré » ; « Scanner un code ».
 function AchatsV3Tel({ ouvrirGuichet, vus, trouve, trier, liste, plus, vide, nRoute, nArrive, estArrive, nRet, gestes, points, verif, verifOuvert, setVerifOuvert, ligneDe,
-  nomTransp, Photo, retirer, sousPoint, argentN, rembourses, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix, choisir, indecis = false, attenteListe = null }) {
+  nomTransp, Photo, retirer, sousPoint, argentN, rembourses, attrsSection, tri, setTri, optionsTri, q, setQ, recherche, choix, choisir }) {
   // ── (9 déc., maquette v4 VALIDÉE : 09-achats.png « À retirer », 10-achats-en-route.png) ──────────────────────────────────────
   // Les trois cases tiennent dans la largeur, la choisie en blanc ; dessous, la liste de la case : par point relais (« Point · ville »,
   // rangées avec la plaque du code) ou « En route · N » / « Arrivés · N ». Plus de page « À retirer » à part. Ce qui était posé sur
@@ -304,7 +284,7 @@ function AchatsV3Tel({ ouvrirGuichet, vus, trouve, trier, liste, plus, vide, nRo
   });
   React.useEffect(() => { try { window.__vrmAv4 = { tri, libTri: (optionsTri.find((o) => o.cle === tri) || {}).libelle || '', liste: g.onListe || null }; } catch (_) {} });
   const tuile = (cle, libelle, n, attrs) => (
-    <Tuile libelle={libelle} valeur={n == null ? null : String(n)} onClick={() => choisir(cle)} actif={!indecis && page === cle}
+    <Tuile libelle={libelle} valeur={n == null ? null : String(n)} onClick={() => choisir(cle)} actif={page === cle}
       attrs={{ 'data-av3-tuile': cle, ...attrs }}/>
   );
   const l = page === 'retirer' ? [] : trier(vus.filter((t) => (page === 'arrive' ? estArrive(t) : (t.cat === 'route' || t.cat === 'confirmer')) && trouve(t)));
@@ -319,7 +299,7 @@ function AchatsV3Tel({ ouvrirGuichet, vus, trouve, trier, liste, plus, vide, nRo
         {tuile('arrive', tr('av3.arrives'), nArrive, { 'data-av-pastille': 'arrive', 'data-av-n': String(nArrive) })}
       </Tuiles>
       {filtre || q ? <div className="av3-outils">{recherche}<Pilule rond icone={<IconeV3 nom="retour" taille={16}/>} libelle={tr('commun.fermer')} onClick={() => { setQ(''); setFiltre(false); }} attrs={{ 'data-av3-filtre': '1' }}/></div> : null}
-      {indecis ? attenteListe : page === 'retirer' ? <>
+      {page === 'retirer' ? <>
         {points.map(({ g: gp, l: lc, nom }) => (lc.length ? (
           <div key={gp.cle} className="av3-groupe" data-av-point={gp.cle} data-av-point-nom={nom}>
             <div className="n-v4-col"><Lab>{[nom, gp.p && gp.p.ville && !String(nom).includes(gp.p.ville) ? gp.p.ville : ''].filter(Boolean).join(' · ')}</Lab></div>

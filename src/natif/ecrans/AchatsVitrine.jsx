@@ -150,7 +150,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // sur les MÊMES nombres et les mêmes listes. La ligne « {Mois} · … » n'est plus sur Achats (elle vit dans Argent : jamais « 0 € »
   // pour une valeur inconnue) ; la grille de tuiles laisse la place aux rangées (le tableau reste derrière « Liste »).
   return (<>
-    <AchatsV3 retEnAttente={retAttend && !posee} tuiles={tuiles} duSite={duSite} nRoute={nRoute} nRelier={nRelier} nArrive={nArrive} estArrive={estArrive} gestes={{ onRelier, onCalculette, onAjouter, onListe, onPoints }} nRetirer={vintedVu ? nRetirer : null} vintedVu={vintedVu} groupesPoints={groupesPoints} aRetirer={aRetirer}
+    <AchatsV3 tuiles={tuiles} duSite={duSite} nRoute={nRoute} nRelier={nRelier} nArrive={nArrive} estArrive={estArrive} gestes={{ onRelier, onCalculette, onAjouter, onListe, onPoints }} nRetirer={vintedVu ? nRetirer : null} vintedVu={vintedVu} groupesPoints={groupesPoints} aRetirer={aRetirer}
       lignes={lignes} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
       q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} rembourses={rembourses}
       retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null}/>
