@@ -87,7 +87,8 @@ const segmente = <div style={{ padding: '4px 16px 8px' }}><span className="n-os"
 // [repère, haut, gauche, largeur, hauteur, rayon]
 const V4 = {
   compta: { h: 820, blocs: [
-    ['pilule', 36, 22, 65, 44, 22], ['pilule', 36, 95, 76, 44, 22], ['pilule', 36, 179, 90, 44, 22],
+    // la rangée Mois · Année · Déclarer : UN os (la largeur de chaque pilule suit sa police — WebKit la mesure plus large)
+    ['segment', 44, 22, 236, 30, 15],
     ['lab', 111, 22, 120, 13, 6], ['gros', 143, 22, 170, 52, 12], ['sous', 213, 22, 140, 14, 7],
     ...[22, 82, 141, 201, 261, 320].map((x) => ['barre', 347, x, 48, 60, 12]),
     ['repartition', 437, 22, 346, 216, 22], ['repli', 685, 22, 346, 56, 16],
@@ -110,8 +111,7 @@ const tuiles4 = (y) => [['tuile', y, 22, 168, 76, 18], ['tuile', y, 200, 168, 76
 V4.ventes = { h: 700, blocs: [...tuiles4(28), ['plein', 212, 22, 346, 54, 27], ['lab', 303, 22, 120, 13, 6],
   ...[0, 1, 2, 3].map((i) => ['rangee', 329 + i * 76 + 8, 38, 314, 60, 14])] };
 V4.achats = { h: 700, blocs: [...tuiles4(24), ['lab', 229, 22, 120, 13, 6]] };
-V4.annonces = { h: 700, blocs: [['puce', 4, 16, 115, 32, 16], ['puce', 4, 139, 133, 32, 16], ['puce', 4, 312, 62, 32, 16],
-  ['pilule', 42, 22, 123, 36, 18], ['pilule', 42, 153, 93, 36, 18], ['pilule', 42, 254, 91, 36, 18], ['pilule', 42, 353, 97, 36, 18]] };
+V4.annonces = { h: 700, blocs: [['puces', 8, 16, 280, 28, 14], ['segment', 46, 22, 346, 28, 14]] };
 const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS : 0; return <div className="vrm-sq-v4" style={{ position: 'relative', height: f.h + d }}>
   {retraits ? <span className="n-os" data-sq-repere="retraits" style={{ position: 'absolute', top: 24, left: 22, width: 346, height: 72, borderRadius: 22, margin: 0 }}/> : null}
   {f.blocs.map(([repere, top, left, width, height, r], i) => <span key={i} className="n-os" data-sq-repere={repere} style={{ position: 'absolute', top: top + d, left, width, height, borderRadius: r, margin: 0 }}/>)}

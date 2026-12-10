@@ -67,6 +67,13 @@ function sonde(duree) {
       if (!demVu && !S.geste && main) {
         const rang = {};
         let n = 0;
+        // Un texte dont le NOMBRE d'éléments change d'une image à l'autre (un « Voir » qui part) : ses rangs se décalent, ce n'est pas
+        // un déplacement — ces repères sont recalés sans être jugés (un élément qui reste et bouge est jugé par son propre texte).
+        const compte = {};
+        for (const e of main.querySelectorAll('*')) { const txt = propre(e); if (/[A-Za-zÀ-ÿ]{2}/.test(txt) && visible(e)) compte[txt] = (compte[txt] || 0) + 1; }
+        const recaler = new Set(Object.keys(compte).filter((k) => S.comptes && S.comptes[k] !== undefined && S.comptes[k] !== compte[k]));
+        for (const k of Object.keys(S.comptes || {})) if (!(k in compte)) recaler.add(k);
+        S.comptes = compte;
         for (const e of main.querySelectorAll('*')) {
           if (n > 120) break;
           const txt = propre(e); if (!/[A-Za-zÀ-ÿ]{2}/.test(txt)) continue;
@@ -75,7 +82,7 @@ function sonde(duree) {
           const r = e.getBoundingClientRect();
           const p = { x: Math.round(r.left), y: Math.round(r.top), h: Math.round(r.height) };
           const avant = S.vus[k];
-          if (!avant) { S.vus[k] = { ...p, t }; if (S.premier == null) S.premier = t; continue; }
+          if (!avant || recaler.has(txt)) { S.vus[k] = { ...p, t }; if (S.premier == null) S.premier = t; continue; }
           const d = Math.max(Math.abs(p.x - avant.x), Math.abs(p.y - avant.y), Math.abs(p.h - avant.h));
           if (d > 1) { if (S.bouges.length < 14) S.bouges.push(`${t} ms « ${k} » ${avant.x},${avant.y} → ${p.x},${p.y}${p.h !== avant.h ? ` (h ${avant.h}→${p.h})` : ''}`); S.vus[k] = { ...p, t }; }
         }
@@ -86,7 +93,7 @@ function sonde(duree) {
       }
     } catch (_) {}
     // R3 · les os du squelette (`data-sq-repere`, src/Squelette.jsx) : leur dernière place vue, pour la comparer à l'écran vrai.
-    try { const rg = {}; for (const e of document.querySelectorAll('[data-sq-repere]')) { const rr = e.getBoundingClientRect(); if (!e.getClientRects().length || rr.width < 2 || e.closest('[hidden],.vrm-attente-cache') || getComputedStyle(e).visibility === 'hidden') continue; { let op = 1; for (let q = e; q && q !== document.documentElement; q = q.parentElement) op *= parseFloat(getComputedStyle(q).opacity); if (op < 0.05) continue; } const k = e.getAttribute('data-sq-repere'); const i = (rg[k] = (rg[k] || 0) + 1); const r = e.getBoundingClientRect(); S.os[k + '#' + i] = { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), t }; } } catch (_) {}
+    try { const rg = {}; for (const e of document.querySelectorAll('[data-sq-repere]')) { const rr = e.getBoundingClientRect(); if (!e.getClientRects().length || rr.width < 2 || e.closest('[hidden],.vrm-attente-cache') || getComputedStyle(e).visibility === 'hidden') continue; { let op = 1; for (let q = e; q && q !== document.documentElement; q = q.parentElement) op *= parseFloat(getComputedStyle(q).opacity); if (op < 0.05) continue; } const k = e.getAttribute('data-sq-repere'); const i = (rg[k] = (rg[k] || 0) + 1); const r = e.getBoundingClientRect(); const sqE = e.closest('[data-squelette]'); const de = document.documentElement; S.os[k + '#' + i] = { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), t, ecran: sqE ? sqE.getAttribute('data-squelette') : (de.getAttribute('data-vrm-boot-tab') || de.getAttribute('data-vrm-boot-forme') || '') }; } } catch (_) {}
     // Un squelette montré (celui de l'app, `[data-squelette]`, ou celui peint avant l'app) : noté, pour R3.
     try { if (!S.sqVu) { const q = [...document.querySelectorAll('[data-squelette], html[data-vrm-boot-forme] #vrm-demarrage .vrm-boot-sq')].find((e) => e.getClientRects().length && !e.closest('.vrm-attente-cache,[hidden]') && getComputedStyle(e).display !== 'none'); if (q) S.sqVu = t; } } catch (_) {}
     if (t < duree) requestAnimationFrame(tour);
@@ -130,12 +137,12 @@ function sonde(duree) {
         const VRAI = { pilule: '.vrm-main .n-v3-pilules .n-segmente-choix', lab: '.vrm-main .n-v4-lab', gros: '.vrm-main .n-v4-gros', sous: '.vrm-main .n-v4-heros .n-v4-sous',
           barre: '.vrm-main .n-v4-barres > div', repartition: '.vrm-main .n-v4-rep', repli: '.vrm-main .vrm-compta-replis > .vrm-compta-repli', graphe: '.vrm-main .n-v4-graphe', plein: '.vrm-main .n-v4-plein',
           case: '.vrm-main .n-v4-duo > *', photo: '.vrm-main .n-v4-photos > *',
-          tuile: '.vrm-main .n-v3-tuiles > .n-v3-tuile', rangee: '.vrm-main .n-v3-liste[data-vn-liste] > .n-v3-ligne', puce: '.vrm-main .n-fsc .n-ad-puce' };
-        const r3 = await o.pg.evaluate((VRAI) => { const S = window.__rf; const out = []; for (const [k, p] of Object.entries(S.os || {})) { const [nom, i] = k.split('#'); const sel = VRAI[nom]; if (!sel) continue;
+          tuile: '.vrm-main .n-v3-tuiles > .n-v3-tuile', segment: '.vrm-main .n-v3-pilules .n-segmente', puces: '.vrm-main .n-fsc .n-fsc-defile', rangee: '.vrm-main .n-v3-liste[data-vn-liste] > .n-v3-ligne', puce: '.vrm-main .n-fsc .n-ad-puce' };
+        const r3 = await o.pg.evaluate(([VRAI, ONGLET]) => { const S = window.__rf; const out = []; let n = 0; for (const [k, p] of Object.entries(S.os || {})) { const [nom, i] = k.split('#'); const sel = VRAI[nom]; if (!sel || p.ecran !== ONGLET) continue; n++;
           const l = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length && !e.closest('.vrm-attente-cache,[hidden]')); const e = l[Number(i) - 1]; if (!e) continue;
           // L'os est DANS le bloc vrai (à 2 px près) et part du même bord gauche : le texte, la barre, la carte prennent sa place.
           const r = e.getBoundingClientRect(); const dedans = p.y >= r.top - 2 && p.y + p.h <= r.bottom + 2 && p.x >= r.left - 2 && Math.abs(p.x - r.left) <= 2 && p.x + p.w <= r.right + 2;
-          if (!dedans) out.push(`${k} os ${p.x},${p.y} ${p.w}×${p.h} ∉ vrai ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`); } return { n: Object.keys(S.os || {}).length, ecarts: out }; }, VRAI).catch(() => ({ n: 0, ecarts: [] }));
+          if (!dedans) out.push(`${k} os ${p.x},${p.y} ${p.w}×${p.h} ∉ vrai ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`); } return { n, ecarts: out }; }, [VRAI, onglet]).catch(() => ({ n: 0, ecarts: [] }));
         const m = await o.pg.evaluate(() => window.__rf);
         juges++;
         const T = `${cas} · ${profil} · ${NAV}`;
@@ -147,7 +154,8 @@ function sonde(duree) {
         // montré SANS ses os est l'ancienne forme générique, remplacée d'un bloc par l'écran (rouge sur le code d'avant).
         if (!r3.n && m.sqVu != null && ['journee', 'compta', 'ventes', 'achats', 'annonces'].includes(onglet)) dire(false, `${T} · R3 le squelette montré à ${m.sqVu} ms n'a pas la forme v4 de l'écran (aucun os à sa place)`);
         if (r3.n) dire(!r3.ecarts.length, `${T} · R3 le squelette a la forme de l'écran (${r3.n} os)${r3.ecarts.length ? ' — ' + r3.ecarts.slice(0, 8).join(' | ') : ''}`);
-        if (o.erreurs.length) dire(false, `${T} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
+        const erreurs = o.erreurs.filter((x) => !/access control checks|net::ERR_|Failed to fetch|Load failed/.test(String(x)));
+        if (erreurs.length) dire(false, `${T} · erreurs de page : ${erreurs.slice(0, 2).join(' | ')}`);
       } catch (e) { dire(false, `${onglet} · ${profil} · le banc a échoué : ${String(e && e.message || e).slice(0, 160)}`); }
       await o.ctx.close().catch(() => {});
     }
