@@ -35592,14 +35592,15 @@ async function detailsCapte(p, compte, ids) {
     if (p === 'vinted' && /^\d{1,20}$/.test(String(compte))) {
       for (const [sorte, type, liste] of [['ventes', 'orders_sold', v], ['achats', 'orders_purchased', a]]) {
         if (!liste.length) continue;
-        const sel = Array.from({ length: 20 }, (_, i) => `t${i}:data->payload->my_orders->${i}->>transaction_id,n${i}:data->payload->my_orders->${i}->>title,p${i}:data->payload->my_orders->${i}->price->>amount,f${i}:data->payload->my_orders->${i}->photo->>url`).join(',');
+        // Un INDEX de tableau (0 à 19, jamais un identifiant) : `my_orders->0`… — écrit en chiffres, pas interpolé dans le chemin.
+        const sel = Array.from({ length: 20 }, (_, i) => { const o = 'data->payload->my_orders->' + i; return `t${i}:${o}->>transaction_id,n${i}:${o}->>title,p${i}:${o}->price->>amount,f${i}:${o}->photo->>url`; }).join(',');
         const r = await avecDelai(sbGet(`app_data?id=eq.harvest_${compte}_${type}&select=${sel}`), 2000, null).catch(() => null);
         const row = Array.isArray(r) && r[0] ? r[0] : null;
         if (!row) continue;
         for (let i = 0; i < 20; i++) if (liste.includes(String(row['t' + i]))) out.push({ sorte, id: String(row['t' + i]), titre: String(row['n' + i] || '').slice(0, 90), prix: Number(row['p' + i]) > 0 ? Number(row['p' + i]) : null, photo: /^https:\/\/[\w.-]*vinted\.net\//.test(String(row['f' + i] || '')) ? String(row['f' + i]) : '' });
       }
     } else if (p === 'vestiaire' && v.length) {
-      const sel = v.filter((id) => /^[\w-]{1,40}$/.test(id)).map((id, i) => `v${i}:data->ventes->${id}`).join(',');
+      const sel = v.filter((id) => /^[\w-]{1,40}$/.test(id)).map((id, i) => `v${i}:data->ventes->"${id}"`).join(',');
       const r = sel ? await avecDelai(sbGet(`app_data?id=eq.vc_ventes&select=${sel}`), 2000, null).catch(() => null) : null;
       const row = Array.isArray(r) && r[0] ? r[0] : null;
       if (row) v.forEach((id, i) => { const x = row['v' + i]; if (x && typeof x === 'object') { const pv = prixVenteVc(x.prixVente); out.push({ sorte: 'ventes', id, titre: String(x.titre || '').slice(0, 90), prix: pv ? pv.valeur : null, photo: /^https:\/\//.test(String(x.photo || '')) ? String(x.photo) : '' }); } });

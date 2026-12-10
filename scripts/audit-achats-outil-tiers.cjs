@@ -130,7 +130,10 @@ async function juger(dir) {
   ok(sF && sF.world === 'MAIN' && sR && sR.world !== 'MAIN', 'C · forme dans la page, relais isolé : ' + JSON.stringify(scripts));
   // 5.584 (`bilanlecture`) : un 4e, isolé, la carte « Ajouté à VRM » (vrm-bilan.js) — rien d'autre.
   const sB = scripts.find((s) => (s.js || []).includes('vrm-bilan.js'));
-  ok(scripts.length === 4 && sB && sB.world !== 'MAIN' && JSON.stringify(sB.js) === JSON.stringify(['vrm-bilan.js']) && sP && sP.world !== 'MAIN' && JSON.stringify(sP.js) === JSON.stringify(['vrm-ui.js', 'tiers-parcours.js']), 'C · le parcours (5.577) et le bilan (5.584), mondes isolés : ' + JSON.stringify(scripts.map((s) => [s.id, s.js, s.world])));
+  // 5.594 (`captevol`) : un 5e, isolé, le robot (vrm-ui.js, vrm-accueil.js, vrm-capte.js : dessin et parole, aucun clic retenu) — rien d'autre.
+  const sRb = scripts.find((s) => (s.js || []).includes('vrm-capte.js'));
+  ok(sRb && sRb.world !== 'MAIN' && JSON.stringify(sRb.js) === JSON.stringify(['vrm-ui.js', 'vrm-accueil.js', 'vrm-capte.js']), 'C · le robot (5.594), monde isolé : ' + JSON.stringify(sRb || null));
+  ok(scripts.length === 5 && sB && sB.world !== 'MAIN' && JSON.stringify(sB.js) === JSON.stringify(['vrm-bilan.js']) && sP && sP.world !== 'MAIN' && JSON.stringify(sP.js) === JSON.stringify(['vrm-ui.js', 'tiers-parcours.js']), 'C · le parcours (5.577) et le bilan (5.584), mondes isolés : ' + JSON.stringify(scripts.map((s) => [s.id, s.js, s.world])));
   ok(scripts.every((s) => JSON.stringify((s.matches || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()) && s.allFrames === false), 'C · scripts sur d’autres adresses que les 6 motifs : ' + JSON.stringify(scripts.map((s) => s.matches)));
 
   // ── D / E / G : la fausse page de l'outil ─────────────────────────────────
