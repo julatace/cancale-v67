@@ -46,6 +46,12 @@ Le matin (cause, trois cases, case de départ) : `2026-12-10-passation-nuit.md` 
 
 ## Preuves
 - `node scripts/audit-achats-trois-etats.cjs` (43 verts) · `--prouve` 22/22 mutations rouges.
-- `node scripts/audit-ventes-quatre-cases.cjs` (20 verts) · `--prouve` 10/10 mutations rouges ; module absent sur origin/main.
+- `node scripts/audit-ventes-quatre-cases.cjs` (21 verts) · `--prouve` 11/11 mutations rouges ; module absent sur origin/main.
 - Bancs `scripts/bancs/achats-trois-etats.cjs` et `scripts/bancs/ventes-quatre-cases.cjs` : 390 tactile et 1512, clair et sombre,
-  cas `vide`, `jeu`, `gros` (200 annulés et 200 retours) ; captures regardées (hors dépôt).
+  cas `vide`, `jeu`, `gros` (200 annulés et 200 retours) : 228/0 et 180/0 ; captures regardées (hors dépôt).
+- `onglets-v3` (Ventes, Achats) : 0 défaut ; la case de Ventes et d'Achats au rayon 20 (maquette 09). « En cours » d'Achats attend
+  les colis lus (au plus 15 s) : avant, « En route » sautait de 369 px (layout-shift 0,19).
+- `ventes-annulees-filtres` adapté (« Toutes » dans « ⋯ », « Annulées » est une case) : 51 verts / 17 rouges, tous à 390 ;
+  sur origin/main le même banc : 48 / 20, tous à 390 (la barre Plateformes · Comptes rangée dans « ⋯ » depuis la v4).
+- Le tableau de Terminées · Annulées · Retours montre d'office la colonne Site (logo) ; « Commandes annulées » n'est plus une
+  entrée dans « À régler » (c'est la case).
