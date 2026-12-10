@@ -40,6 +40,14 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'fluide', date: '2026-12-09', titre: 'Plus fluide, comme une vraie app', phrase: 'Tirer pour actualiser, onglet retouché remonte, point gris hors ligne.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien sur Aujourd'hui v4 : « bug visuel, et tu peux ajouter des infos ») ce mois, bénéfice, par site, l'essentiel en liste.
   { id: 'v4-aujourdhui-infos', date: '2026-12-09', titre: 'Aujourd’hui : ce mois, bénéfice, par site', phrase: 'Colis, offres et annonces en ligne d’un coup d’œil.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-lot-boite-defauts) eBay : vendre un lot, boîte et accessoires, défauts en tête — docs/passation/2026-12-09-ebay-lot-boite-defauts.md.
+  { id: 'ebay-lot-boite-defauts', date: '2026-12-09', titre: 'eBay : lots, boîte et défauts bien affichés', phrase: 'Plusieurs articles en une annonce ; défauts en tête, photo comprise.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., atelier-publier, ext. 5.589 vintedfile) Julien : « publier sur les 3 sites d'un seul bouton depuis l'atelier ».
+  { id: 'atelier-publier', date: '2026-12-09', titre: 'Publier sur plusieurs sites d’un bouton', phrase: 'Depuis l’atelier : « En ligne » seulement quand l’annonce est vue.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., litige-assistant) Julien : « la date limite, les preuves, et pas à pas jusqu'à la remise en stock ».
+  { id: 'litige-assistant', date: '2026-12-09', titre: 'Litige ou retour : l’assistant pas à pas', phrase: 'Date limite, preuves rassemblées, puis retour en stock sous son N°.', tab: 'litiges', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-chiffres) eBay → Chiffres : où vendre au même prix, ce qui part vite, le relevé du mois.
+  { id: 'ebay-chiffres', date: '2026-12-09', titre: 'eBay : où vendre, ce qui part vite', phrase: 'Et le relevé du mois, identique à Argent, en CSV ou PDF.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
   { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., v4) Messages, une conversation, Favoris, E-mails et Retours au dessin des maquettes v4 (téléphone).
