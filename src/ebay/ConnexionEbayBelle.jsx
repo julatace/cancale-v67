@@ -75,22 +75,22 @@ export function AccueilEbay({ busy = false, onConnecter, passu = false }) {
         <h2 id="ecx-titre" className="ecx-titre">{tr('ecx.titre')}</h2>
         <p className="ecx-phrase">{tr('ecx.phrase')}</p>
       </div>
-      <Lab>{tr('ecx.pourra')}</Lab>
-      <ul className="ecx-liste" data-ecx-pourra={pourra.length}>
-        {pourra.map(([ic, cle], i) => <RangeePromesse key={cle} icone={ic} texte={tr(cle)} i={i} attrs={{ 'data-ecx-pourra-ligne': cle.split('.').pop() }}/>)}
-      </ul>
-      <Lab>{tr('ecx.jamais')}</Lab>
-      <ul className="ecx-liste" data-ecx-jamais={jamais.length}>
-        {jamais.map(([ic, cle], i) => <RangeePromesse key={cle} icone={ic} texte={tr(cle)} barre i={i + pourra.length} attrs={{ 'data-ecx-jamais-ligne': cle.split('.').pop() }}/>)}
-      </ul>
-      <Pourquoi attrs={{ 'data-ecx-pourquoi': 'accueil' }}>
-        <p>{tr('ecx.pourquoi.mdp')}</p><p>{tr('ecx.pourquoi.jamais')}</p><p>{tr('ecx.pourquoi.plusieurs')}</p>
-      </Pourquoi>
       {passu ? <p className="ecx-note" role="status" data-ebay-cx-passu="">{tr('ecx.passu')}</p> : null}
       <div className="ecx-geste">
         <BoutonBlanc icone={busy ? <span className="ecx-roue" aria-hidden="true"/> : <Ic nom="lien" taille={19}/>} onClick={busy ? null : () => onConnecter(false)}
           attrs={{ 'data-ebay-connecter': '', 'aria-busy': busy ? 'true' : undefined }}>{tr(busy ? 'ecx.ouverture' : 'ecx.connecter')}</BoutonBlanc>
       </div>
+      {/* (10 déc. soir, Julien : « une connexion absolument parfaite […] minimaliste ») L'écran : le logo, un titre, UNE ligne,
+          UN bouton. Ce que VRM pourra et ce qu'il ne fera jamais vivent derrière « ? » (jamais un paragraphe à l'écran). */}
+      <Pourquoi attrs={{ 'data-ecx-pourquoi': 'accueil' }}>
+        <ul className="ecx-liste" data-ecx-pourra={pourra.length}>
+          {pourra.map(([ic, cle], i) => <RangeePromesse key={cle} icone={ic} texte={tr(cle)} i={i} attrs={{ 'data-ecx-pourra-ligne': cle.split('.').pop() }}/>)}
+        </ul>
+        <ul className="ecx-liste" data-ecx-jamais={jamais.length}>
+          {jamais.map(([ic, cle], i) => <RangeePromesse key={cle} icone={ic} texte={tr(cle)} barre i={i + pourra.length} attrs={{ 'data-ecx-jamais-ligne': cle.split('.').pop() }}/>)}
+        </ul>
+        <p>{tr('ecx.pourquoi.mdp')}</p><p>{tr('ecx.pourquoi.jamais')}</p><p>{tr('ecx.pourquoi.plusieurs')}</p>
+      </Pourquoi>
     </section>
   );
 }
@@ -106,6 +106,8 @@ function AvatarEbay({ pseudo, taille = 44 }) {
 const nomDe = (c) => (c && c.pseudo) || tr('ecx.sansNom');
 const siteTexte = (c) => marcheLu(c) || '—';
 const typeTexte = (c) => (cleType(c) ? tr(cleType(c)) : '—');
+// (10 déc. soir) La date de la connexion, LUE par la route `status` (l'autorisation rangée, sinon l'ajout du compte) ; pas lue ⇒ rien.
+const depuisLe = (c) => { const t = Number((c && c.jeton && c.jeton.enregistreLe) || (c && c.ajouteLe) || 0); return t > 0 ? t : null; };
 
 // ═══ AU RETOUR D'eBAY : la feuille ══════════════════════════════════════════
 // `retour` : { statut, raison, compte, nouveau } lu dans l'adresse ; `comptes` : la route `status` (undefined en lecture).
@@ -193,6 +195,7 @@ export function ComptesEbay({ comptes, busy = false, defaut = null, depart = nul
                     <span data-ebay-compte-site={marcheLu(c) ? c.site : ''}>{siteTexte(c)}</span>
                     <span aria-hidden="true"> · </span>
                     <span data-ebay-compte-type={cleType(c) ? c.type : ''}>{typeTexte(c)}</span>
+                    {depuisLe(c) ? <><span aria-hidden="true"> · </span><span data-ecx-depuis={String(depuisLe(c))}>{tr('ecx.depuis', { date: dateTr(depuisLe(c)) })}</span></> : null}
                   </span>
                   {a.agir || a.e === 'passu' ? <span className="ecx-compte-alerte" data-ebay-jeton={a.e}>{a.texte}</span> : null}
                   {dec && dec !== '…' ? <span className="ecx-compte-alerte" role="status">{dec}</span> : null}

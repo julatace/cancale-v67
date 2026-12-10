@@ -1606,7 +1606,7 @@ export default {
   "ebay.cx.err.refus": "Connexion annulée sur eBay.",
   "ebay.cx.err.refus.geste": "Rien n'a changé. Réessaie et accepte l'accès de VRM.",
   "ebay.cx.err.navigateur": "La demande a expiré, ou elle a fini dans un autre navigateur.",
-  "ebay.cx.err.navigateur.geste": "Relance la connexion depuis VRM, dans ce navigateur, en moins de 30 min.",
+  "ebay.cx.err.navigateur.geste": "Relance depuis VRM, dans ce navigateur, sous 30 min.",
   "ebay.cx.err.code": "eBay n'a rendu aucun code.",
   "ebay.cx.err.code.geste": "Réessaie : rien n'a été rangé.",
   "ebay.cx.err.cles": "eBay n'est pas encore activé sur VRM.",

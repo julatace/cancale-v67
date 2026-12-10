@@ -1601,7 +1601,7 @@ export default {
   "ebay.cx.err.refus": "Verbindung bei eBay abgebrochen.",
   "ebay.cx.err.refus.geste": "Nichts geändert. Versuche es erneut und erlaube den Zugriff.",
   "ebay.cx.err.navigateur": "Die Anfrage ist abgelaufen oder endete in einem anderen Browser.",
-  "ebay.cx.err.navigateur.geste": "Starte die Verbindung in VRM neu, in diesem Browser, binnen 30 Min.",
+  "ebay.cx.err.navigateur.geste": "Starte in VRM neu, in diesem Browser, binnen 30 Min.",
   "ebay.cx.err.code": "eBay hat keinen Code zurückgegeben.",
   "ebay.cx.err.code.geste": "Erneut versuchen: nichts gespeichert.",
   "ebay.cx.err.cles": "eBay ist in VRM noch nicht aktiviert.",

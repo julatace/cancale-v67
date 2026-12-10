@@ -80,4 +80,14 @@ export default {
   "ecx.recap.passe": "Later",
   "ecx.jeton.court": {"one": "Expires in {n} day", "other": "Expires in {n} days"},
   "ecx.jeton.jusquau": "Until {date}",
+  // (10 déc. soir, connexion eBay « parfaite ») panne au départ, date de la connexion, déconnexion en deux lignes.
+  "ebay.cx.err.reseau": "eBay didn’t open.",
+  "ebay.cx.err.reseau.geste": "Check your connection, then try again.",
+  "ecx.depuis": "since {date}",
+  "ecx.dec.titre": "Disconnect “{compte}”?",
+  "ecx.dec.desc": "Its listings stay on eBay; VRM stops reading them.",
+  "ecx.dec.ok": "Disconnect",
+  "ecx.dec.annuler": "Cancel",
+  "ecx.dec.fait": "“{compte}” disconnected.",
+  "ecx.dec.rate": "Not disconnected: try again.",
 };

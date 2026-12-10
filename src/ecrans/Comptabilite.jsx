@@ -22490,7 +22490,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           gestes: {
             lien: e.__autre === 'eb' ? { sorte: 'etiquette-ebay', url: lienEtiquetteEbay(x.orderId, x.compte) } : e.__autre === 'lbc' && !(o.label && o.label.voucherUrl) && x.txId ? { sorte: 'generer-lbc', url: `https://www.leboncoin.fr/compte/part/transaction/${encodeURIComponent(x.txId)}` } : null,
             imprimer: e.__autre === 'lbc' && o.label && o.label.voucherUrl ? () => onColisLeboncoin && onColisLeboncoin() : e.__autre === 'eb' && e.etiquette ? (ev) => occuperPendant(ev && ev.currentTarget, () => imprimerEtiquetteEbay(x.orderId, num, titre, e.etiquetteId)) : null,
-            recupererEbay: e.__autre === 'eb' && peutRecupererEtiquetteEbay({ sait: extSait('etiquetteebay'), orderId: x.orderId, aDeja: !!e.etiquette }) ? (ev) => occuperPendant(ev && ev.currentTarget, () => recupererBordereauEbay(x.orderId, x.compte)) : null,
+            // ⚠️ (10 déc. soir, Julien : « eBay est directement connecté dans l'application, donc ne mets pas d'extension pour eBay »)
+            // « Récupérer le bordereau » passait par l'extension (aucune route d'API eBay ne rend le PDF d'une étiquette gérée par eBay) :
+            // retiré de l'écran. Restent l'étiquette arrivée par e-mail (ou déjà rangée) et le lien vers la page d'expédition eBay.
+            recupererEbay: null,
             commandeEbay: e.__autre === 'eb' ? lienCommandeEbay(x.orderId, x.compte) : null,
           } });
       }

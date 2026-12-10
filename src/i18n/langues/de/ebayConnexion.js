@@ -80,4 +80,14 @@ export default {
   "ecx.recap.passe": "Später",
   "ecx.jeton.court": {"one": "Läuft in {n} Tag ab", "other": "Läuft in {n} Tagen ab"},
   "ecx.jeton.jusquau": "Bis {date}",
+  // (10 déc. soir, connexion eBay « parfaite ») panne au départ, date de la connexion, déconnexion en deux lignes.
+  "ebay.cx.err.reseau": "eBay hat sich nicht geöffnet.",
+  "ebay.cx.err.reseau.geste": "Prüfe deine Verbindung und versuche es erneut.",
+  "ecx.depuis": "seit {date}",
+  "ecx.dec.titre": "„{compte}“ trennen?",
+  "ecx.dec.desc": "Die Angebote bleiben auf eBay; VRM liest sie nicht mehr.",
+  "ecx.dec.ok": "Trennen",
+  "ecx.dec.annuler": "Abbrechen",
+  "ecx.dec.fait": "„{compte}“ getrennt.",
+  "ecx.dec.rate": "Nicht getrennt: versuche es erneut.",
 };

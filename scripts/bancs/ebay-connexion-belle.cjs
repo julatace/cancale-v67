@@ -3,14 +3,17 @@
 // scripts/bancs/captures/ebay-connexion-belle-*.png (à REGARDER, §6.2).
 //   NODE_OPTIONS="--require=./scripts/bancs/_porte-banc.cjs --require=./scripts/bancs/_garde-reseau.cjs" BANC_PORT=… node scripts/bancs/ebay-connexion-belle.cjs
 // On exige :
-//   A. pas relié : l'accueil (4 « pourra », 3 « jamais »), UN bouton plein visible, « Connecter eBay » ⇒ UNE `authurl` ;
+//   A. pas relié (10 déc. soir, « minimaliste ») : le logo, un titre, UNE ligne de 8 mots au plus, UN bouton plein ; les 4 « pourra »
+//      et 3 « jamais » seulement derrière « ? » ; « Connecter eBay » ⇒ UNE `authurl` ;
 //   B. retour réussi (adresse d'eBay, sans onglet) : la feuille nomme le compte, son site et son statut LUS ; la coche
 //      dessinée ; « Bien démarrer » ouvre l'accompagnement (une fois : `vrm_ebay_depart.ouvertLe` rangé) ;
 //   C. l'accompagnement : « Lire mes annonces » ⇒ UN `sync` par compte relié, puis les nombres lus ; N° (SKU lus) ;
 //      politiques lues (`parametres`) ; automatismes tous éteints (`autolire`) ; « Passer » ; « C'est prêt » ⇒ fini ;
 //   D. les comptes : initiales, site · statut, « — » pour un compte pas lu, « Par défaut » ; la feuille du compte :
 //      « Compte par défaut » range `vrm_ebay_compte_pub` ; « Déconnecter » passe par la confirmation (Annuler n'envoie rien) ;
-//   E. retour raté : la phrase traduite et « Réessayer » ;
+//   E. retour raté : expiré (autre navigateur), refusé, erreur réseau au départ, refus de la route — chacun sa ligne traduite
+//      (12 mots au plus), son geste en une ligne et « Réessayer » ;
+//   G. autorisation expirée : « Reconnecter » dans la rangée, UN toucher ⇒ UNE `authurl` (ajout) ; la date de connexion LUE ;
 //   F. partout : aucun débordement horizontal à 390, cibles ≥ 44 px, aucune erreur de page ; mouvement réduit ⇒ aucune
 //      animation sur les étapes.
 const path = require('path');
@@ -106,8 +109,8 @@ async function ouvrir(b, vp, sombre, { reduit = false, init = {} } = {}) {
     if (req.method() !== 'POST') return j({ ok: true, ready: true, canConsent: true });
     let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
     envois.push(JSON.parse(JSON.stringify(body)));
-    if (body.action === 'status') return SC.nonRelie ? j({ ok: true, connected: false, comptes: [] }) : j({ ok: true, connected: true, comptes: COMPTES });
-    if (body.action === 'authurl') return j({ ok: false, error: 'banc : aucun départ vers eBay' });
+    if (body.action === 'status') return SC.nonRelie ? j({ ok: true, connected: false, comptes: [] }) : j({ ok: true, connected: true, comptes: SC.expire ? COMPTES.map((c) => (c.cle === K3 ? { ...c, jeton: JETON(-3) } : c)) : COMPTES });
+    if (body.action === 'authurl') { if (SC.reseau) return route.abort(); return j({ ok: false, error: 'banc : aucun départ vers eBay' }); }
     if (body.action === 'sync') { await new Promise((r) => setTimeout(r, 350)); return j({ ok: true, lu: { annonces: true, commandes: true }, complet: { annonces: true, commandes: true } }); }
     if (body.action === 'parametres') return j({ ok: true, categories: null, aspects: null, conditions: null, compte: { type: 'pro', politiquesActivees: true, paiement: [{ id: '6200000001', nom: 'Paiement immédiat' }], retour: [{ id: '6200000002', nom: 'Retours sous 30 jours' }, { id: '6200000003', nom: 'Sans retour' }], expedition: [{ id: '6200000009', nom: 'Livraison gérée par eBay' }], emplacements: [] } });
     if (body.action === 'autolire') return j({ ok: true, reglages: {}, journal: [] });
@@ -144,8 +147,9 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         await o.pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=compte`, { waitUntil: 'domcontentloaded' });
         await o.pg.waitForSelector('[data-ecx="accueil"]', { timeout: 25000 });
         await o.pg.waitForTimeout(900);
-        const n4 = await o.pg.$$eval('[data-ecx-pourra-ligne]', (l) => l.length), n3 = await o.pg.$$eval('[data-ecx-jamais-ligne]', (l) => l.length);
-        dit(n4 === 4 && n3 === 3, `A ${tag} accueil : 4 « pourra », 3 « jamais »`, `${n4}/${n3}`);
+        const visibles = await o.pg.$$eval('[data-ecx-pourra-ligne], [data-ecx-jamais-ligne]', (l) => l.filter((x) => x.getClientRects().length).length);
+        const ecran = await o.pg.$eval('[data-ecx="accueil"]', (e) => ({ titre: (e.querySelector('.ecx-titre') || {}).innerText || '', ligne: (e.querySelector('.ecx-phrase') || {}).innerText || '', p: [...e.querySelectorAll('p')].filter((x) => x.getClientRects().length && !x.closest('details')).length }));
+        dit(visibles === 0 && ecran.titre && ecran.ligne.trim().split(/\s+/).length <= 8 && ecran.p <= 1, `A ${tag} accueil minimaliste : un titre, UNE ligne de 8 mots au plus, rien d'autre hors « ? »`, JSON.stringify({ visibles, ...ecran }));
         dit((await pleinsVisibles(o.pg)) === 1, `A ${tag} UN bouton plein visible`, String(await pleinsVisibles(o.pg)));
         if (tel) dit((await deborde(o.pg)) <= 1, `A ${tag} aucun débordement horizontal`);
         const pt = await petites(o.pg, '[data-ecx="accueil"]');
@@ -155,6 +159,10 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         await o.pg.waitForTimeout(250);
         const mdp = await o.pg.$eval('[data-ecx-pourquoi="accueil"]', (e) => e.innerText);
         dit(/mot de passe ne passe jamais par VRM/.test(mdp), `A ${tag} « Pourquoi ? » : le mot de passe ne passe jamais par VRM`);
+        const n4 = await o.pg.$$eval('[data-ecx-pourquoi="accueil"] [data-ecx-pourra-ligne]', (l) => l.length), n3 = await o.pg.$$eval('[data-ecx-pourquoi="accueil"] [data-ecx-jamais-ligne]', (l) => l.length);
+        dit(n4 === 4 && n3 === 3, `A ${tag} derrière « ? » : 4 « pourra », 3 « jamais »`, `${n4}/${n3}`);
+        await capt(o.pg, `A2-pourquoi-${tag}`);
+        await o.pg.locator('[data-ecx="accueil"] details summary').first().click();
         await o.pg.click('[data-ebay-connecter]');
         await o.pg.waitForTimeout(600);
         dit(action('authurl').length === 1, `A ${tag} « Connecter eBay » demande UNE adresse de connexion`, JSON.stringify(action('authurl')));
@@ -165,8 +173,37 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         await o.pg.waitForSelector('[data-ebay-retour="navigateur"]', { timeout: 25000 });
         await o.pg.waitForTimeout(700);
         const t = await feuille(o.pg, 'retour').innerText();
-        dit(/dans ce navigateur, en moins de 30 min/.test(t) && !!(await o.pg.$('[data-ebay-retour-reessayer]')), `E ${tag} retour raté : la phrase traduite, son geste, « Réessayer »`, t.replace(/\s+/g, ' '));
+        dit(/dans ce navigateur, sous 30 min/.test(t) && !!(await o.pg.$('[data-ebay-retour-reessayer]')), `E ${tag} retour expiré : la phrase traduite, son geste, « Réessayer »`, t.replace(/\s+/g, ' '));
         await capt(o.pg, `E-erreur-${tag}`);
+      });
+      const lignesCourtes = async (pg) => pg.$$eval('[data-ecx-feuille="retour"] .ecx-retour-titre, [data-ecx-feuille="retour"] .ecx-phrase', (l) => l.filter((x) => x.getClientRects().length).map((x) => x.innerText.trim().split(/\s+/).length));
+      await essaie(`E2 ${tag}`, async () => {
+        await o.pg.goto(`http://localhost:${PORT}/?ebay=refus`, { waitUntil: 'domcontentloaded' });
+        await o.pg.waitForSelector('[data-ebay-retour="refus"]', { timeout: 25000 });
+        await o.pg.waitForTimeout(600);
+        const t = (await feuille(o.pg, 'retour').innerText()).replace(/\s+/g, ' '); const n = await lignesCourtes(o.pg);
+        dit(/Connexion annulée sur eBay/.test(t) && /accepte l.accès de VRM/.test(t) && n.length === 2 && n.every((x) => x <= 12) && !!(await o.pg.$('[data-ebay-retour-reessayer]')), `E2 ${tag} refusé chez eBay : une ligne, son geste, « Réessayer »`, t + ' ' + JSON.stringify(n));
+        await capt(o.pg, `E2-refus-${tag}`);
+      });
+      await essaie(`E3 ${tag}`, async () => {
+        SC.reseau = true;
+        await o.pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=compte`, { waitUntil: 'domcontentloaded' });
+        await o.pg.waitForSelector('[data-ebay-connecter]', { timeout: 25000 });
+        await o.pg.click('[data-ebay-connecter]');
+        await o.pg.waitForSelector('[data-ebay-retour="reseau"]', { timeout: 10000 });
+        await o.pg.waitForTimeout(600);
+        const t = (await feuille(o.pg, 'retour').innerText()).replace(/\s+/g, ' '); const n = await lignesCourtes(o.pg);
+        dit(/eBay ne s.est pas ouvert/.test(t) && /Vérifie ta connexion/.test(t) && n.every((x) => x <= 12) && !!(await o.pg.$('[data-ebay-retour-reessayer]')) && !(await o.pg.$('[data-ebay-cx-page] > div[style]')), `E3 ${tag} panne réseau au départ : la feuille (plus une boîte de texte), son geste, « Réessayer »`, t);
+        await capt(o.pg, `E3-reseau-${tag}`);
+        SC.reseau = false;
+        await o.pg.click('[data-ebay-retour-fermer]');
+        await o.pg.waitForTimeout(400);
+        await o.pg.click('[data-ebay-connecter]');
+        await o.pg.waitForSelector('[data-ebay-retour="autre"]', { timeout: 10000 });
+        await o.pg.waitForTimeout(500);
+        const t2 = (await feuille(o.pg, 'retour').innerText()).replace(/\s+/g, ' ');
+        dit(/La connexion a échoué/.test(t2) && !/banc : aucun départ/.test(t2), `E4 ${tag} refus de la route : « La connexion a échoué », le détail seulement derrière « ? »`, t2);
+        await capt(o.pg, `E4-route-${tag}`);
       });
       dit(!o.errs.length, `A/E ${tag} aucune erreur de page`, o.errs.join(' | '));
       await o.ctx.close();
@@ -237,6 +274,8 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         const l3 = (await o.pg.$eval(`[data-ebay-compte-ligne="${K3}"]`, (e) => e.innerText)).replace(/\s+/g, ' ');
         dit(/BB/.test(l2) && /eBay\.de · Particulier/.test(l2) && /[Ee]xpire dans 18 jours/.test(l2) && !!(await o.pg.$(`[data-ebay-compte-ligne="${K2}"] [data-ebay-reconnecter]`)), `D ${tag} compte particulier eBay.de : initiales, site · statut lus, autorisation qui expire + « Reconnecter »`, l2);
         dit(/— · —/.test(l3) && !/Particulier|Professionnel/.test(l3), `D ${tag} compte pas lu : « — · — »`, l3);
+        const dep = await o.pg.$eval(`[data-ebay-compte-ligne="${K2}"] [data-ecx-depuis]`, (e) => [e.getAttribute('data-ecx-depuis'), e.innerText]).catch(() => null);
+        dit(!!dep && Number(dep[0]) === MAINTENANT - (548 - 18) * JOUR && /^depuis le /.test(dep[1]), `D ${tag} la date de connexion LUE (l'autorisation rangée) dans la rangée`, JSON.stringify(dep));
         dit((await o.pg.$$('[data-ecx-defaut="1"]')).length === 1 && !!(await o.pg.$('[data-ebay-compte-ligne="principal"][data-ecx-defaut="1"]')), `D ${tag} « Par défaut » sur le premier relié (aucun réglage posé)`);
         if (tel) dit((await deborde(o.pg)) <= 1, `D ${tag} aucun débordement horizontal`);
         const pt = await petites(o.pg, '[data-ecx="comptes"]');
@@ -258,6 +297,29 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
       });
       dit(!o.errs.length, `B/C/D ${tag} aucune erreur de page`, o.errs.join(' | '));
       await o.ctx.close();
+    }
+    // ═══ G. autorisation expirée : « Reconnecter » en UN toucher ═══
+    for (const [vp, sombre] of [[{ width: 390, height: 844 }, true], [{ width: 1512, height: 950 }, true], [{ width: 390, height: 844 }, false]]) {
+      const tag = `${vp.width}-${sombre ? 'sombre' : 'clair'}`;
+      remettre({ expire: true });
+      const og = await ouvrir(b, vp, sombre, { init: { vrm_ebay_depart: { v: 1, ouvertLe: MAINTENANT - JOUR, fini: true, etapes: {} } } });
+      await essaie(`G ${tag}`, async () => {
+        await og.pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=compte`, { waitUntil: 'domcontentloaded' });
+        await og.pg.waitForSelector(`[data-ebay-compte-ligne="${K3}"] [data-ebay-reconnecter]`, { timeout: 25000 });
+        await og.pg.waitForTimeout(600);
+        const l = (await og.pg.$eval(`[data-ebay-compte-ligne="${K3}"]`, (e) => e.innerText)).replace(/\s+/g, ' ');
+        dit(/Autorisation expirée/.test(l), `G ${tag} autorisation expirée : dite dans la rangée`, l);
+        await og.pg.evaluate(() => { const e = document.querySelector('[data-ecx="comptes"]'); if (e) e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80); });
+        await og.pg.waitForTimeout(300);
+        await capt(og.pg, `G-expire-${tag}`);
+        const a0 = action('authurl').length;
+        await og.pg.click(`[data-ebay-compte-ligne="${K3}"] [data-ebay-reconnecter]`);
+        await og.pg.waitForTimeout(700);
+        const au = action('authurl').slice(a0);
+        dit(au.length === 1 && au[0].ajout === true, `G ${tag} « Reconnecter » : UN toucher ⇒ UNE adresse de connexion (ce compte)`, JSON.stringify(au));
+      });
+      dit(!og.errs.length, `G ${tag} aucune erreur de page`, og.errs.join(' | '));
+      await og.ctx.close();
     }
     // ═══ F. mouvement réduit ═══
     remettre({});

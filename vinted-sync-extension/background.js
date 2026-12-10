@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.595.0';
+const CODE_VERSION = '5.594.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -38283,37 +38283,6 @@ function masquerAppris(rows) {
 const REGLE_BAISSE_CLE = 'vinted_baisse_regle';
 const MASQ_LISTE_CLE = 'vinted_masquer_ailleurs';
 const MASQ_REGISTRE = 'vinted_masquees_vrm';
-// ══ 5.588.0 (9 déc., lot ebay-instantane, `venduebaydirect`) — UNE VENTE eBAY VUE EN SECONDES ═════════════════════════
-// eBay prévient VRM d'une vente (notification SIGNÉE) ; le SERVEUR relit la commande chez eBay et trouve, par IDENTITÉ
-// seulement (SKU VRM-{N°}, n° d'annonce, fiche par identifiant d'annonce), les annonces de la paire encore en ligne sur
-// Vinted et Leboncoin (api/_lib/ebay-vente-direct.js). Il les range dans `ebay_tokens_vendu_direct` (seul le serveur
-// l'écrit ; on la LIT). Ici, rien de neuf n'est cliqué : la ligne est JOINTE à la liste de l'app, et le chemin existant
-// agit — `masquerAilleursTick` (Vinted : masquée, réversible), `retirerPartoutTick` (Leboncoin : pause s'il l'a allumée).
-// Mêmes gardes (compte de l'onglet, plafonds, captcha, geste appris). 48 h au plus (au-delà, la liste de l'app fait foi).
-// Une entrée du serveur ne sort JAMAIS avant 48 h à cause de la liste de l'app (une liste publiée avant que l'app ait
-// relu eBay ne la connaît pas) : le sens sûr — masquée reste masquée, jamais une double vente. Lecture ratée ⇒ rien
-// n'est joint (la liste de l'app reste seule : « pas su » ne change rien).
-const VD_LIGNE = 'ebay_tokens_vendu_direct';
-const VD_GARDE_MS = 48 * 3600000;
-async function venduDirectLu() {
-  const r = await sbGet(`app_data?id=eq.${VD_LIGNE}&select=m:data->masquer,r:data->retirer`);
-  if (r === null) { noterDiag('vendu_direct_lecture_ratee'); return null; }
-  const x = (r && r[0]) || {};
-  return { masquer: Array.isArray(x.m) ? x.m : [], retirer: Array.isArray(x.r) ? x.r : [] };
-}
-// La liste de l'app, plus les entrées fraîches du serveur. `dit` : ce que la règle dit de la liste de l'app (null = utilisable).
-// Liste de l'app pas utilisable ⇒ une liste du serveur seul, jamais « complète » (rien n'est démasqué sur elle).
-function listeAvecDirect(liste, extra, dit, v, cle, maintenant) {
-  const t = Number.isFinite(maintenant) ? maintenant : Date.now();
-  const frais = (Array.isArray(extra) ? extra : []).filter((e) => e && typeof e === 'object' && e.id != null && Number(e.at) > 0 && t - Number(e.at) < VD_GARDE_MS && Number(e.at) <= t + 120000);
-  if (!frais.length) return liste;
-  if (!dit) {
-    const ids = new Set(liste.items.map(cle));
-    const plus = frais.filter((e) => !ids.has(cle(e)));
-    return plus.length ? Object.assign({}, liste, { items: liste.items.concat(plus) }) : liste;
-  }
-  return { v, at: t, items: frais, complet: false, serveur: true };
-}
 const REGLE_PROCHAIN = 'vrmRegleBaisseProchain';
 const MASQ_PROCHAIN = 'vrmMasquerProchain';
 const REGLE_PAR_JOUR = 12;
@@ -38652,8 +38621,7 @@ async function masquerAilleursTickUn() {
   if (p > t) return { saute: 'espace' };
   const m = await lireMain([MASQ_LISTE_CLE]);
   if (m === null) return { lu: false };
-  const vd = await venduDirectLu();   // 5.588 : + les ventes eBay vues en secondes par le serveur
-  const liste = listeAvecDirect(m[MASQ_LISTE_CLE], vd && vd.masquer, masquerListeDit(m[MASQ_LISTE_CLE], t), MASQ_V, (e) => String(e && e.id), t);
+  const liste = m[MASQ_LISTE_CLE];
   const dit = masquerListeDit(liste, t);
   if (dit) return { saute: 'liste-' + dit };
   const reg0 = await sbGet(`app_data?id=eq.${MASQ_REGISTRE}&select=data`);
@@ -38903,8 +38871,7 @@ async function retirerPartoutTickUn() {
   const t = Date.now();
   const m = await lireMain([RP_LISTE_CLE, RP_REGLAGE_CLE]);
   if (m === null) return { lu: false };
-  const vd = await venduDirectLu();   // 5.588 : + les ventes eBay vues en secondes par le serveur
-  const liste = listeAvecDirect(m[RP_LISTE_CLE], vd && vd.retirer, rpListeDit(m[RP_LISTE_CLE], t), RP_V, (e) => rpCle(e && e.site, e && e.id), t);
+  const liste = m[RP_LISTE_CLE];
   const dit = rpListeDit(liste, t);
   if (dit) return { saute: 'liste-' + dit };
   rpBilanTick(liste, t).catch(() => {});
@@ -39076,9 +39043,7 @@ async function retraitsPourPanneau() {
   if (ej === null) return null;
   const journalEbay = {};
   for (const x of ej) for (const e of (Array.isArray(x && x.items) ? x.items : [])) if (e && e.itemId != null && (!journalEbay[String(e.itemId)] || Number(e.at) > Number(journalEbay[String(e.itemId)].at))) journalEbay[String(e.itemId)] = e;
-  const vd = await venduDirectLu();   // 5.588 : le panneau montre aussi ce que le serveur a vu
-  const listeP = listeAvecDirect(m[RP_LISTE_CLE], vd && vd.retirer, rpListeDit(m[RP_LISTE_CLE], t), RP_V, (e) => rpCle(e && e.site, e && e.id), t);
-  const tab = rpTableau({ liste: listeP, registre, masquees: (mq[0] && mq[0].items) || {}, reglage: m[RP_REGLAGE_CLE], maintenant: t, ebay: journalEbay });
+  const tab = rpTableau({ liste: m[RP_LISTE_CLE], registre, masquees: (mq[0] && mq[0].items) || {}, reglage: m[RP_REGLAGE_CLE], maintenant: t, ebay: journalEbay });
   // (9 déc., décision de Julien) le retrait eBay est ALLUMÉ par défaut : seul SON « false » l'éteint.
   const ebay = m.vrm_ebay_retrait_auto === false || m.vrm_ebay_retrait_auto === 'false' ? false : true;
   return { lu: tab.lu, lignes: tab.lignes.slice(0, 60), n: tab.lignes.length, enRetard: tab.enRetard, attente: tab.attente, reglage: Object.assign(rpReglageDe(m[RP_REGLAGE_CLE]), { vinted: true, ebay }) };

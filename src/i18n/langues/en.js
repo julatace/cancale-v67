@@ -1601,7 +1601,7 @@ export default {
   "ebay.cx.err.refus": "Connection cancelled on eBay.",
   "ebay.cx.err.refus.geste": "Nothing changed. Try again and allow VRM access.",
   "ebay.cx.err.navigateur": "The request expired, or ended in another browser.",
-  "ebay.cx.err.navigateur.geste": "Restart the connection from VRM, in this browser, within 30 min.",
+  "ebay.cx.err.navigateur.geste": "Restart from VRM, in this browser, within 30 min.",
   "ebay.cx.err.code": "eBay returned no code.",
   "ebay.cx.err.code.geste": "Try again: nothing was stored.",
   "ebay.cx.err.cles": "eBay is not enabled on VRM yet.",

@@ -10,8 +10,7 @@
 //  Il exige, à 390 tactile et 1512 :
 //    1. A et C cochables (l'étiquette de l'extension compte comme celle de l'e-mail), B grisée ;
 //    2. « Imprimer » sur A lit `ebay_label_12-34567-89001`, sur C `email_bordebay_12-34567-89003` ;
-//    3. B : « Récupérer le bordereau » envoie `etiquetteEbay` pour CE n° (domaine eBay.fr), jamais pour A ou C ;
-//       quand l'extension a rangé la ligne, B devient cochable sans recharger ;
+//    3. B : (10 déc. soir, eBay sans extension) AUCUN « Récupérer le bordereau », même avec l'extension 5.538 ; le lien reste ;
 //    4. extension 5.521 (sans `etiquetteebay`) : aucun bouton « Récupérer » (le lien vers eBay reste) ;
 //    5. aucun débordement, aucune erreur de page. Captures dans SHOTS.
 // ════════════════════════════════════════════════════════════════════════════
@@ -126,17 +125,13 @@ const visible = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll(
         dit(!aBouton, 'extension 5.521 (sans la capacité) : aucun « Récupérer le bordereau »');
         dit(lien && /ebay\.fr\/ship\/single\/12-34567-89002$/.test(lien), 'le lien vers la page d’expédition eBay reste', lien);
       } else {
-        dit(aBouton, 'B : « Récupérer le bordereau » est là (extension 5.538)');
-        await pg.locator('[data-vn-geste="recuperer-ebay"]').first().click({ timeout: 6000 }).catch(() => {});
-        await attendre(pg, () => (window.__cmds || []).some((c) => c.cmd === 'etiquetteEbay'), 8000);
-        await pg.waitForTimeout(1500);
+        // (10 déc. soir, Julien : « eBay est directement connecté dans l'application, donc ne mets pas d'extension pour eBay »)
+        // Même avec une extension qui sait le faire, plus de « Récupérer le bordereau » : rien d'eBay ne passe par l'extension.
+        dit(!aBouton, 'B : aucun « Récupérer le bordereau », même avec l’extension 5.538 (eBay sans extension, 10 déc.)');
+        dit(lien && /ebay\.fr\/ship\/single\/12-34567-89002$/.test(lien), 'B : le lien vers la page d’expédition eBay reste', lien);
+        await attendre(pg, () => false, 1500);
         const cmds = await pg.evaluate(() => (window.__cmds || []).filter((c) => c.cmd === 'etiquetteEbay'));
-        dit(cmds.length === 1 && cmds[0].cmd === 'etiquetteEbay' && cmds[0].orderId === B && cmds[0].domaine === 'www.ebay.fr', 'la commande `etiquetteEbay` part pour CE n° de commande, une fois', cmds);
-        await fermer(pg);
-        if (!(await pg.locator(`[data-vn-rang="${cle(B)}"], [data-tt-ligne="${cle(B)}"]`).count())) { await pg.goto(`http://localhost:${PORT}/?tab=ventes`); await pg.waitForTimeout(4000); }
-        const devenu = await attendre(pg, (k) => { const e = document.querySelector(`[data-vn-rang="${k}"] input, [data-tt-ligne="${k}"] input`); return !!e && !e.disabled; }, 20000, cle(B));
-        await pg.screenshot({ path: path.join(SHOTS, `apres-${W}.png`) });
-        dit(devenu, 'B devient cochable dès que l’extension a rangé son étiquette');
+        dit(cmds.length === 0, 'aucune commande `etiquetteEbay` n’est envoyée à l’extension', cmds);
       }
       dit(erreurs.length === 0, 'aucune erreur de page', erreurs);
       await ctx.close();

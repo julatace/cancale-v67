@@ -6,7 +6,7 @@
 //  `<ebl:NotificationSignature>` = Base64(MD5(Timestamp + DevID + AppID + CertID)), GetItemTransactionsResponse) ; autour,
 //  une fausse base PostgREST À ÉTAT (owner, id, data ; `eq`, `like`, projections `data->…`, PATCH sur `rev`) et un faux eBay
 //  (jeton OAuth, Fulfillment `getOrder` de la VRAIE forme : orderId, orderPaymentStatus, cancelStatus, lineItems[]).
-//  Puis le VRAI `background.js` (scripts/_fond-vm.cjs) lit la ligne rangée et MASQUE par le chemin existant.
+//  (Le VRAI `background.js` lisait cette ligne jusqu'au 10 déc. soir : retiré, eBay ne passe plus par l'extension.)
 //  Données INVENTÉES (le dépôt est public).
 //
 //  Exigé :
@@ -21,9 +21,6 @@
 //    S7 écriture de la ligne ratée ⇒ 503 ; rejouée ⇒ une seule entrée par annonce ;
 //    S9 retrait rangé, « à relire » pas noté ⇒ 503 ; rejouée ⇒ toujours une entrée ;
 //    S8 N° porté par deux fiches de titres différents (ambigu) ⇒ rien retiré ;
-//    E1 l'extension (vraie) : liste de l'app ABSENTE, la ligne du serveur porte l'annonce ⇒ UN masquage sur CE compte ;
-//    E2 entrée de plus de 48 h, ou d'un autre compte ⇒ rien ; E3 liste de l'app complète SANS l'annonce ⇒ masquée quand même,
-//       jamais démasquée ; E4 rien dans la ligne ⇒ comme avant (rien) ;
 //    M  MUTATIONS (api/ ou background.js affaiblis) ⇒ au moins un contrôle ROUGE chacune.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -202,57 +199,8 @@ async function serveur() {
   dit(r.code === 200 && !(vd().masquer || []).length && !(vd().retirer || []).length, 'S8 N°17 porté par deux fiches différentes (ambigu) ⇒ rien retiré', `${r.code} ${JSON.stringify(vd())}`);
 }
 
-// ── E. L'EXTENSION (vraie) ──────────────────────────────────────────────────
-async function extension() {
-  if (!fs.existsSync(BG)) { dit(false, 'E. background.js introuvable', BG); return; }
-  const { faireFond } = require('./_fond-vm.cjs');
-  const MOI = '0b0b0b0b-0000-4000-8000-00000000000a', UID2 = '222';
-  const H = 3600000, J = 864e5;
-  const SECU = { plateformes: { vinted: { repos: { actif: false } } } };
-  const item = (id) => ({ id: Number(id), title: 'Nike Air Max 90', price: { amount: '90', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false });
-  const monter = ({ main = {}, direct = null, connecte = UID } = {}) => {
-    const st = { vrmSession: { access_token: 'jeton.vrm.banc', refresh_token: 'rt', expires_at: Date.now() + H, user_id: MOI, email: 'banc@exemple.fr' }, vrmCloisonne: true };
-    const l = {
-      main: Object.assign({ vrm_securite_comptes: SECU }, main),
-      [`harvest_${UID}_listings`]: { capturedAt: iso(Date.now() - 10 * 60000), payload: { items: [item(VA), item(VB)] } },
-      [`harvest_${UID2}_wreq_api_v2_items_id_is_hidden`]: { uid: UID2, method: 'PUT', path: '/api/v2/items/10432215694/is_hidden', body: '{"is_hidden":true}', capturedAt: iso(Date.now() - 5 * J) },
-    };
-    if (direct) l.ebay_tokens_vendu_direct = direct;
-    const caches = {};
-    const vinted = (e) => {
-      const h = /^\/api\/v2\/items\/(\d+)\/is_hidden$/.exec(e.chemin);
-      if (h && e.methode === 'PUT') { let v = null; try { v = JSON.parse(e.corps).is_hidden; } catch (_) {} caches[h[1]] = v; return { status: 200, body: { item: { id: Number(h[1]), is_hidden: v } } }; }
-      return { status: 404, body: {} };
-    };
-    const comptes = [{ vinted_user_id: UID, login: 'compte_un', domain: 'www.vinted.fr', access_token: 'j1' }, { vinted_user_id: UID2, login: 'compte_deux', domain: 'www.vinted.fr', access_token: 'j2' }];
-    const f = faireFond({ src: BG, lignes: l, store: st, vinted, connecte, comptes });
-    f.ctx.activeAccountId = async () => connecte;
-    f.ctx.activeUidForDomain = async () => connecte;
-    return Object.assign(f, { caches, lignes: l });
-  };
-  const masqueurs = (f) => f.j.vinted.filter((v) => /\/is_hidden$/.test(v.chemin) && v.methode === 'PUT');
-  const tick = async (f) => (typeof f.ctx.masquerAilleursTick === 'function' ? f.ctx.masquerAilleursTick('banc') : { absent: true });
-  const entree = (o = {}) => Object.assign({ id: VA, uid: UID, num: '17', site: 'eBay', o: '12-34567-89012', at: Date.now() - 60000 }, o);
-  try {
-    let f = monter({ direct: { v: 1, masquer: [entree()], retirer: [] } });
-    let r = await tick(f);
-    dit(masqueurs(f).length === 1 && masqueurs(f)[0].chemin === `/api/v2/items/${VA}/is_hidden` && f.caches[VA] === true, 'E1 liste de l\'app ABSENTE, la ligne du serveur porte l\'annonce ⇒ UN masquage, sur CE compte, par le chemin existant', JSON.stringify(r));
-    dit(!f.j.vinted.some((v) => v.methode === 'DELETE'), 'E1 jamais une suppression');
-    for (const [nom, o] of [['de plus de 48 h', { direct: { v: 1, masquer: [entree({ at: Date.now() - 49 * H })] } }], ['d\'un autre compte', { direct: { v: 1, masquer: [entree({ uid: UID2 })] } }], ['autre compte dans l\'onglet', { direct: { v: 1, masquer: [entree()] }, connecte: UID2 }], ['ligne vide', { direct: { v: 1, masquer: [] } }], ['pas de ligne', {}]]) {
-      f = monter(o); await tick(f);
-      dit(masqueurs(f).length === 0, `E2 entrée ${nom} ⇒ rien n'est masqué`);
-    }
-    const listeApp = { v: 1, at: Date.now() - 60000, complet: true, items: [] };
-    f = monter({ main: { vinted_masquer_ailleurs: listeApp }, direct: { v: 1, masquer: [entree()] } });
-    await tick(f);
-    dit(masqueurs(f).length === 1 && f.caches[VA] === true, 'E3 liste de l\'app complète SANS la vente (pas encore relue) ⇒ masquée quand même');
-    f = monter({ main: { vinted_masquer_ailleurs: listeApp, vinted_masquees_vrm: undefined }, direct: { v: 1, masquer: [entree()] } });
-    f.lignes.vinted_masquees_vrm = { items: { [VA]: { uid: UID, etat: 'masquee', voulu: true, at: Date.now() - 60000 } } };
-    f.lignes[`harvest_${UID}_listings`].payload.items[0].is_hidden = true;
-    await tick(f);
-    dit(masqueurs(f).length === 0, 'E3 masquée par VRM, liste de l\'app complète sans elle, entrée du serveur fraîche ⇒ JAMAIS démasquée');
-  } catch (e) { dit(false, 'E. l\'extension a levé', String((e && e.stack) || e).slice(0, 300)); }
-}
+// ── E. (retiré le 10 déc. soir, décision de Julien : « eBay est directement connecté dans l'application, donc ne mets pas
+// d'extension pour eBay ») L'extension ne lit plus `ebay_tokens_vendu_direct` : la ligne du serveur reste écrite (S1–S9), sans lecteur.
 
 // ── M. LES MUTATIONS ────────────────────────────────────────────────────────
 const MUTATIONS = [
@@ -262,8 +210,6 @@ const MUTATIONS = [
   ['rejouée ⇒ ajoutée deux fois', ".filter((e) => !deja.has(cle({ ...e, site: 'vinted' })));", ';', 'api/_lib/ebay-vente-direct.js'],
   ['relecture ratée acquittée', "if (!rv || rv.rejouer || rv.ok !== true) return rep(503", "if (!rv) return rep(503", 'api/_lib/ebay-temps-reel.js'],
   ['masquage par titre', "const n = numeroAnnonceEbay(a, mk, fiches, liensEbay);", "const n = numeroAnnonceEbay(a, mk, fiches, liensEbay); if (vinted) for (const [kk, vv] of vinted) if (kk !== cleNum(n)) for (const x of vv) if (x && x.titre && (vinted.get(cleNum(n)) || [])[0] && x.titre === (vinted.get(cleNum(n)) || [])[0].titre) masquer.push({ id: String(x.id), uid: String(x.uid), num: kk });", 'api/_lib/ebay-vente-direct.js'],
-  ['l\'extension ignore la ligne du serveur', "const vd = await venduDirectLu();   // 5.588 : + les ventes eBay vues en secondes par le serveur\n  const liste = listeAvecDirect(m[MASQ_LISTE_CLE]", "const vd = null;\n  const liste = listeAvecDirect(m[MASQ_LISTE_CLE]", 'vinted-sync-extension/background.js'],
-  ['l\'extension oublie les 48 h', "t - Number(e.at) < VD_GARDE_MS", "true", 'vinted-sync-extension/background.js'],
 ];
 function mutations() {
   const src = path.join(__dirname, '..');
@@ -287,7 +233,7 @@ function mutations() {
   }
 }
 
-serveur().then(extension).then(() => { if (!SANS_MUTATION) mutations(); }).catch((e) => dit(false, 'l\'audit a levé', String((e && e.stack) || e).slice(0, 400))).finally(() => {
+serveur().then(() => { if (!SANS_MUTATION) mutations(); }).catch((e) => dit(false, 'l\'audit a levé', String((e && e.stack) || e).slice(0, 400))).finally(() => {
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 });

@@ -103,7 +103,7 @@ Repris par un second agent (l'arbre du premier n'existait plus : rien de non com
   ligne de flottaison, `bureau-chargement` rouge en CI) mais un bandeau d'une ligne flottant en bas, par portail
   (`CarteFeteEbay`, `.sj-alertes[data-ebay-fete-place]`).
 - **VRM eBay seul** : le groupe « Vinted · dans les totaux » d'À distance ne s'affiche plus sans compte Vinted (`ebay-seul` E1).
-- **Extension 5.595.0** (le contenu porté par la branche ; 5.594.0 est prise par #1931).
+- **Plus d'extension pour eBay** (10 déc. soir, Julien : « eBay est directement connecté dans l'application, donc ne mets pas d'extension pour eBay ») : la 5.595.0 (l'extension lisait `ebay_tokens_vendu_direct` pour masquer/retirer ailleurs) est RETIRÉE, l'extension est celle de main (5.594.0) ; la route `api/ebay?mode=direct` écrit toujours la ligne, sans lecteur.
 - Bancs des lots portés rouges AUSSI sur main (refonte Annonces/Paramètres #1918) : ebay-complet(-route), ebay-comptes,
   ebay-regle-offre ; rouges ici seulement (mêmes clics v4 qui n'aboutissent plus) : ebay-heure-delai, ebay-import-reussite
   « l'import » 390, ebay-photos-sante, ebay-retour-video-ecran, ebay-variations, vacances-partout, onglets-choix (K4–K7).

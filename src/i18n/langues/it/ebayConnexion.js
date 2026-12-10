@@ -80,4 +80,14 @@ export default {
   "ecx.recap.passe": "Più tardi",
   "ecx.jeton.court": {"one": "Scade tra {n} giorno", "other": "Scade tra {n} giorni"},
   "ecx.jeton.jusquau": "Fino al {date}",
+  // (10 déc. soir, connexion eBay « parfaite ») panne au départ, date de la connexion, déconnexion en deux lignes.
+  "ebay.cx.err.reseau": "eBay non si è aperto.",
+  "ebay.cx.err.reseau.geste": "Controlla la connessione, poi riprova.",
+  "ecx.depuis": "dal {date}",
+  "ecx.dec.titre": "Disconnettere «{compte}»?",
+  "ecx.dec.desc": "I suoi annunci restano su eBay; VRM non li legge più.",
+  "ecx.dec.ok": "Disconnetti",
+  "ecx.dec.annuler": "Annulla",
+  "ecx.dec.fait": "«{compte}» disconnesso.",
+  "ecx.dec.rate": "Non disconnesso: riprova.",
 };

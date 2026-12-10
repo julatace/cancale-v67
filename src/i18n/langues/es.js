@@ -1601,7 +1601,7 @@ export default {
   "ebay.cx.err.refus": "Conexión cancelada en eBay.",
   "ebay.cx.err.refus.geste": "Nada cambió. Reintenta y acepta el acceso de VRM.",
   "ebay.cx.err.navigateur": "La solicitud caducó o terminó en otro navegador.",
-  "ebay.cx.err.navigateur.geste": "Vuelve a conectar desde VRM, en este navegador, en menos de 30 min.",
+  "ebay.cx.err.navigateur.geste": "Reconecta desde VRM, en este navegador, en 30 min.",
   "ebay.cx.err.code": "eBay no devolvió ningún código.",
   "ebay.cx.err.code.geste": "Reintenta: no se guardó nada.",
   "ebay.cx.err.cles": "eBay aún no está activado en VRM.",

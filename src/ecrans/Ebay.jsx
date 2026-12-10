@@ -2021,10 +2021,11 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
       const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'authurl', state: 'vrm', ...(ajout === true ? { ajout: true } : {}) }) });
       const j = await r.json();
       if (j && j.ok && j.url) { window.location.href = j.url; return; }
-      if (j && j.error) { setBusy(false); setRetour(j.error); return; }
+      // (10 déc. soir, connexion « parfaite ») Un refus de la route : la feuille de retour, son code traduit et son geste.
+      if (j && j.error) { setBusy(false); setRetourCx({ statut: 'erreur', raison: String(j.error), compte: '', nouveau: ajout === true }); return; }
     } catch (_) {}
     setBusy(false);
-    setRetour(proprio ? "Impossible de démarrer la connexion — vérifie la configuration eBay (docs/ebay-api.md)." : "Impossible de démarrer la connexion à eBay pour l'instant — réessaie dans quelques minutes.");
+    setRetourCx({ statut: 'erreur', raison: 'reseau', compte: '', nouveau: ajout === true });
   };
   // DÉCONNECTER UN compte : confirmé, et il NOMME le compte. Les autres ne sont
   // pas touchés (la route l'exige aussi : `confirme:true`).
@@ -2037,22 +2038,24 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
     // tient peut-être est dite aussi ; une annonce terminée ne compte plus.
     const tR = texteReglesQuiRestent(await compterReglesEbay(comptesEbay, ref), 'deconnecter');
     const texteRegles = tR ? `\n\nSur ce compte : ${tR}` : '';
+    // (10 déc. soir, connexion « parfaite ») La confirmation en deux lignes (plus de paragraphe) ; les règles d'offre qui restent
+    // chez eBay sont toujours dites (9 oct.).
     const ok = await askConfirm({
-      title: `Déconnecter le compte eBay « ${nom} » ?`,
-      desc: `Tes autres comptes eBay ne sont pas touchés.\n\nVRM ne lira plus les annonces ni les ventes de « ${nom} », et ne publiera plus rien dessus ; ses ventes sortent aussi des totaux de VRM (chiffre d'affaires compris). Ses annonces restent en ligne sur eBay. Tu pourras le reconnecter : tu retrouveras tout.${texteRegles}`,
-      ok: 'Oui, déconnecter', cancel: 'Annuler', danger: true,
+      title: tr('ecx.dec.titre', { compte: nom }),
+      desc: tr('ecx.dec.desc') + texteRegles,
+      ok: tr('ecx.dec.ok'), cancel: tr('ecx.dec.annuler'), danger: true,
     });
     if (!ok) return false;
     setDeconnexion((m) => ({ ...m, [ref]: '…' }));
     const { j } = await appelEbay({ action: 'deconnecter', confirme: true, ...(c.principal ? {} : { compte: c.cle }) });
     if (j && j.ok) {
       setDeconnexion((m) => { const n = { ...m }; delete n[ref]; return n; });
-      setRetour(`Compte eBay « ${nom} » déconnecté.`);
+      setRetour(tr('ecx.dec.fait', { compte: nom }));
       signalerComptesEbay();
       lireStatut();
       return true;
     }
-    setDeconnexion((m) => ({ ...m, [ref]: (j && j.error) || 'Je n\'ai pas pu le déconnecter — rien n\'a changé, réessaie.' }));
+    setDeconnexion((m) => ({ ...m, [ref]: tr('ecx.dec.rate') }));
     return false;
   };
   // ── Données eBay captées (annonces + ventes), lues dans la base comme le
