@@ -31,7 +31,9 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (10 déc., Julien : « je veux un achat finalisé, achat en cours et achat annulé ») Achats en trois cases, un annulé jamais à retirer.
-  { id: 'achats-trois-etats', date: '2026-12-10', titre: 'Achats : en cours, finalisés, annulés', phrase: 'Un achat annulé n’est plus parmi les colis à retirer.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (10 déc. après-midi — « des onglets pour chaque cas ; retour va avec litige ») la quatrième case, Achats et Ventes.
+  { id: 'ventes-quatre-cases', date: '2026-12-10', titre: 'Ventes : en cours, terminées, annulées, retours', phrase: 'Une case par cas ; les retours et les litiges ensemble.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'achats-trois-etats', date: '2026-12-10', titre: 'Achats : en cours, finalisés, annulés, retours', phrase: 'Un achat annulé n’est plus parmi les colis à retirer.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (9 déc., retirer-partout-auto — Julien : « si tu es sûr que c'est exactement le même article, tu mets en pause ») feuille guidée.
   { id: 'retirer-partout-auto', date: '2026-12-09', titre: 'Vendue : retirée seule des autres sites', phrase: 'Leboncoin en pause, eBay en pause, Vinted masquée ; pas à pas sinon.', titreArt: 'Vendu : retiré seul des autres sites', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., lot extension-v4) le design v4 dans toute l'extension : panneau, fenêtre de l'icône, écran plein, bandeaux.

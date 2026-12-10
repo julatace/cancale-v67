@@ -61,7 +61,7 @@ async function main() {
   // ── B. Le branchement ──
   const C = lire('src/ecrans/Comptabilite.jsx'), V = lire('src/natif/ecrans/AchatsVitrine.jsx');
   dit(/<AnnulesRetours d=\{baseKO \? undefined : annulesRetoursD\}/.test(C) && !/<ArgentARevenirCourt/.test(C) && !/<RetoursAnciensLien/.test(C), 'B1 Achats pose « Annulés et retours » à la place de la carte et du lien');
-  dit(/txHors=\{/.test(C) && /filter\(\(c\) => c && !hors\(c\.tx\)\)/.test(V) && /annulesTx: txHors \}/.test(V), 'B2 ses n° sortent d’« À retirer » et d’« En cours » (10 déc. : la case « Annulés », src/achats/troisEtats.js)');
+  dit(/txHors=\{/.test(C) && /filter\(\(c\) => c && !hors\(c\.tx\)\)/.test(V) && /annulesTx: txHors, retoursTx: txRetours \}/.test(V), 'B2 ses n° sortent d’« À retirer » et d’« En cours » (10 déc. : les cases « Annulés » et « Retours et litiges », src/achats/troisEtats.js)');
 }
 
 function prouver() {
