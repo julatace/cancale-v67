@@ -276,7 +276,7 @@ async function widget() {
           if (v4) await attendre(pg, () => { const a = document.querySelector('[data-v2-principal]'); return !!a; }, null, 20000);
           const vu = await pg.evaluate(([AI, ENV]) => { const vis = (x) => x.getClientRects().length > 0; const a = [...document.querySelectorAll(AI)].filter(vis);
             return { ai: a.length, n: a[0] ? a[0].getAttribute('data-v2-principal') : null, ex: a[0] ? a[0].getAttribute('data-v2-principal-exact') : null, env: [...document.querySelectorAll(ENV)].filter(vis).length }; }, [AI, ENV]);
-          if (v4) dit(vu.ai === 1 && vu.n === String(ATT.imprimer) && vu.ex === '1' && vu.env === 0, `${T} I Ma journée (téléphone, maquette v4) : « Imprimer ${ATT.imprimer} » exact, une fois ; « à envoyer » dit dans Ventes`, vu);
+          if (v4) dit(vu.ai === 1 && vu.n === String(ATT.imprimer) && vu.ex === '1' && vu.env === 0, `${T} I Ma journée (téléphone, maquette v4) : « Imprimer ${ATT.imprimer} » exact, une fois ; « à envoyer » dit dans Ventes`, JSON.stringify(vu));
           else dit(vu.ai + vu.env === 0, `${T} E/I Ma journée (téléphone, maquette v3) : ni « à envoyer » ni « à imprimer » — dits dans Ventes`, vu);
         } else {
         await attendre(pg, ([AI, ENV]) => { const e = [...document.querySelectorAll(ENV)].find((x) => x.getClientRects().length) || document.querySelector(ENV); const a = [...document.querySelectorAll(AI)].find((x) => x.getClientRects().length); return e && (e.getAttribute('data-n') || e.getAttribute('data-v2-cj-n')) && a && (a.getAttribute('data-exact') === '1' || a.getAttribute('data-v2-principal-exact') === '1'); }, [AI, ENV], 40000);
