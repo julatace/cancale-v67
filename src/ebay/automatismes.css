@@ -4,9 +4,8 @@
 .eauto-choix { display: grid; gap: 8px; padding: 8px 12px 12px; }
 /* (9 déc., lot vinted-vers-ebay) Cinq choix (« Même prix · +5 … +20 % ») sous le design v4 : la ligne ne pousse plus la page
    au-delà de l'écran à 390 px ; elle défile seule si elle ne tient pas. */
-.eauto { min-width: 0; }
-.eauto-choix { grid-template-columns: minmax(0, 1fr); }
-.eauto-choix > .n-segmente { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.eauto, .eauto-choix, .eauto-masse { grid-template-columns: minmax(0, 1fr); }
+.eauto .n-segmente { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .eauto-masse { display: grid; gap: 10px; padding: 0 16px 8px; }
 .eauto-champ { display: grid; gap: 4px; font-size: 15px; }
 .eauto-champ input { min-height: 44px; border-radius: 10px; border: 1px solid var(--n-separateur, rgba(127,127,127,.35)); padding: 0 12px; font: inherit; background: var(--n-fond-groupe, transparent); color: inherit; }

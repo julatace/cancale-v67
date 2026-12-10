@@ -117,7 +117,12 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
       dit(s.sw <= s.cw + 1, nom + ' : aucun débordement horizontal', s.sw + ' > ' + s.cw);
       // Un débordement dans un conteneur qui défile ne se voit pas sur la page : chaque groupe doit tenir dans l'écran.
       const bords = await pg.evaluate(() => [...document.querySelectorAll('[data-eauto-groupe]')].map((g) => [g.getAttribute('data-eauto-groupe'), Math.round(g.getBoundingClientRect().left), Math.round(g.getBoundingClientRect().right)]));
-      dit(bords.length > 0 && bords.every(([, l, r]) => l >= -1 && r <= vp.width + 1), nom + ' : chaque groupe tient dans la largeur de l’écran', JSON.stringify(bords));
+      dit(bords.length > 0 && bords.every(([, l, r]) => l >= -1 && r <= vp.width + 1), nom + ' : chaque groupe tient dans la largeur de l’écran', JSON.stringify(bords) + ' · coupables : ' + JSON.stringify(await pg.evaluate((w) => {
+        const racine = document.querySelector('[data-eauto]');
+        const chaine = []; for (let e = racine; e && chaine.length < 8; e = e.parentElement) chaine.push(e.tagName + '.' + String(e.className || '').slice(0, 30) + ' ' + Math.round(e.getBoundingClientRect().width));
+        const larges = [...racine.querySelectorAll('*')].filter((e) => e.scrollWidth > w - 20 && ![...e.children].some((c) => c.scrollWidth > w - 20));
+        return { chaine, larges: larges.slice(0, 6).map((e) => e.tagName + '.' + String(e.className || '').slice(0, 50) + ' «' + String(e.textContent || '').slice(0, 30) + '» ' + e.scrollWidth) };
+      }, vp.width)));
       const groupe = pg.locator('[data-eauto-groupe="vinted"]');
       await groupe.scrollIntoViewIfNeeded();
       await groupe.screenshot({ path: path.join(CAPT, nom + '-reglage-eteint.png') });
