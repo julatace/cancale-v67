@@ -941,4 +941,7 @@
   setTimeout(() => { if (vue !== 'plein') gel(false); }, 4000);
   lire(); lireFilePause();
   globalThis.__vrmActionLire = lire;
+  // 5.565 (revue des pastilles) : une action VRM tourne-t-elle sur CET onglet (lecture seule) ? La pastille de vérification
+  //    de vrm-badge.js ne parle que dans ce cas (une vérification de sa navigation ordinaire ne concerne pas VRM).
+  globalThis.__vrmActionActive = () => !!(action && action.actif === true);
 })();
