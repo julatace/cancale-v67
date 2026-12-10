@@ -211,4 +211,5 @@ export default {
   "vide.colis.geste": "Vedi le mie vendite ›",
   "vide.comptes.pourquoi": "Installa l’estensione, poi apri vinted.fr con l’accesso: l’account si collega da solo.",
   "vide.comptes.geste": "Verifica la mia installazione ›",
+  "vide.ventesSites.pourquoi": "Appena un articolo si vende su uno dei tuoi siti, la vendita compare qui con il suo pacco.",
 };

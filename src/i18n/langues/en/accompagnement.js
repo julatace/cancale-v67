@@ -211,4 +211,5 @@ export default {
   "vide.colis.geste": "See my sales ›",
   "vide.comptes.pourquoi": "Install the extension, then open vinted.fr signed in: the account links itself.",
   "vide.comptes.geste": "Check my setup ›",
+  "vide.ventesSites.pourquoi": "As soon as an item sells on one of your sites, the sale shows up here with its parcel.",
 };

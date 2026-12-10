@@ -214,4 +214,5 @@ export default {
   "vide.colis.geste": "Voir mes ventes ›",
   "vide.comptes.pourquoi": "Installe l’extension, puis ouvre vinted.fr connecté : le compte se relie tout seul.",
   "vide.comptes.geste": "Vérifier mon installation ›",
+  "vide.ventesSites.pourquoi": "Dès qu’un article part sur un de tes sites, la vente apparaît ici avec son colis.",
 };

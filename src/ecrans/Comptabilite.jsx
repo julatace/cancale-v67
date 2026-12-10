@@ -22792,7 +22792,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (curSub !== 'bordereaux' || !onOngletVu || ongletReporte.current === ongletColisVu) return;
     ongletReporte.current = ongletColisVu; onOngletVu(ongletColisVu);
   });
-  const NoAcc = () => !noAcc ? null : (baseKO
+  // (10 déc., nouveau-vendeur) Un vendeur qui ne vend PAS sur Vinted (eBay seul…) : « Aucun compte Vinted lié » et « installe
+  // l'extension, ouvre vinted.fr » ne le concernent pas (§2.11). Même règle que la carte du porte-monnaie (plateformesAffichees).
+  const NoAcc = () => !noAcc || !plateformesAffichees(load(CLE_PLATEFORMES, null), {}).includes('vinted') ? null : (baseKO
     ? <LignePanne>Je n'ai pas pu lire tes comptes Vinted — ce n'est pas « aucun compte lié ».</LignePanne>
     : <div className="vrm-noacc" style={{marginBottom:12}}>{/* (2 nov.) la carte touchait le sélecteur posé dessous (Messages, Achats) */}<EmptyState icon="link" title="Aucun compte Vinted lié" vide="comptes"
         action={onNav && <Bouton variante="secondaire" icone="link" onClick={()=>onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton>}/></div>
@@ -30741,6 +30743,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (21 nov., ux-reglages, audit design n° 45 : « Ventes (base vide) = page blanche, un titre, rien d'autre ») Dans
           // Ventes, le même `Vide` natif : l'icône du sac, « Aucune vente lue pour l'instant. », UN geste « Relier un compte ».
           // (Achats porte déjà le sien, `NoAcc`.)
+          // (10 déc., nouveau-vendeur) Sans Vinted dans SES sites : la phrase des autres sites, sans « relier un compte Vinted ».
+          if (colisSansCompte && colisDans === 'ventes' && !plateformesAffichees(load(CLE_PLATEFORMES, null), {}).includes('vinted')) return (
+            <div data-colis-sans-compte="" data-ux-vide-ecran="ventes" data-vide-sans-vinted="">
+              <EmptyState icon="bag" title={tr('uxr.vide.ventes')} vide="ventesSites"/>
+            </div>);
           if (colisSansCompte && colisDans === 'ventes') return (
             <div data-colis-sans-compte="" data-ux-vide-ecran="ventes">
               <EmptyState icon="bag" title={tr('uxr.vide.ventes')} vide="comptes"

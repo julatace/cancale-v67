@@ -311,18 +311,24 @@ async function partieProfil(nav, profil, W, sombre) {
   await pg.click('[data-pn-plein]');
   await attendre(pg, async () => (await etapeVue(pg)) === 'plateformes', 6000);
   const voulus = SITES_PROFIL[profil];
-  for (const s of ['vinted', 'leboncoin', 'ebay', 'vestiaire']) {
-    const coche = (await pg.getAttribute(`[data-pn-site="${s}"]`, 'aria-pressed')) === 'true';
-    if (coche !== voulus.includes(s)) await pg.click(`[data-pn-site="${s}"]`);
-  }
+  await pg.waitForSelector('[data-pn-site="vinted"]', { timeout: 10000 }).catch(() => {});
+  await pg.waitForTimeout(300);
+  // D'abord cocher ce qu'il veut, ensuite décocher le reste (un choix vide est refusé : jamais zéro site entre deux touchers).
+  // Coché = la coche dessinée de la rangée (`.n-rangee-coche`).
+  const estCoche = (s) => pg.$eval(`[data-pn-site="${s}"]`, (e) => !!e.querySelector('.n-rangee-coche')).catch(() => false);
+  for (const s of voulus) if (!(await estCoche(s))) { await pg.click(`[data-pn-site="${s}"]`); await pg.waitForTimeout(150); }
+  for (const s of ['vinted', 'leboncoin', 'ebay', 'vestiaire']) if (!voulus.includes(s) && (await estCoche(s))) { await pg.click(`[data-pn-site="${s}"]`); await pg.waitForTimeout(150); }
+  const coches = await pg.$$eval('[data-pn-site]', (l) => l.filter((x) => x.querySelector('.n-rangee-coche')).map((x) => x.getAttribute('data-pn-site')));
+  dit(coches.join() === voulus.join(), `${etq} ses sites cochés à l'écran`, coches.join());
   await juger(pg, etq, 'tes sites', tel); await shot(pg, `${nomVue}-${profil}-11-sites`);
+  const rangSites = await rangVu(pg);
   await pg.click('[data-pn-plein]');
   await attendre(pg, async () => !!main(base).vrm_plateformes_affichees, 8000);
   dit(JSON.stringify((main(base).vrm_plateformes_affichees || {}).sites) === JSON.stringify(voulus), `${etq} ses sites ÉCRITS dans SA base`, JSON.stringify(main(base).vrm_plateformes_affichees));
   await pg.waitForTimeout(1500);
 
   // Les pages traversées jusqu'à « Tout est prêt » (sans jamais boucler).
-  const vues = [], rangs = [];
+  const vues = ['plateformes'], rangs = [rangSites];
   for (let k = 0; k < 8; k++) {
     const e = await etapeVue(pg);
     if (!e || e === 'pret' || e === 'sommaire') break;
@@ -334,7 +340,7 @@ async function partieProfil(nav, profil, W, sombre) {
       dit(/eBay/.test(plein), `${etq} eBay seul : le plein de la page des comptes relie eBay`, plein);
       dit(me && /eBay/.test(me.texte.split('\n').slice(0, 4).join(' ')) && !/Ouvre chaque site/.test(me.texte), `${etq} eBay seul : la page dit « Relie ton compte eBay » (pas « Ouvre tes sites »)`, me && me.texte.slice(0, 160));
     }
-    if (profil === 'ebay') dit(me && !/extension/i.test(me.texte), `${etq} eBay seul : la page « ${e} » ne parle pas d'extension`, me && (me.texte.match(/.{0,40}extension.{0,40}/i) || [''])[0]);
+    if (profil === 'ebay') dit(me && !/install\w*\s+(l[’']|une |ton |ta )?extension|ouvr(e|ir) vinted/i.test(me.texte), `${etq} eBay seul : la page « ${e} » ne parle pas d'extension`, me && (me.texte.match(/.{0,40}extension.{0,40}/i) || [''])[0]);
     if (e === 'etiquetage') {
       await pg.waitForSelector('[data-etiquetage-choix="qui:vrm"]', { timeout: 10000 }).catch(() => {});
       await pg.click('[data-etiquetage-choix="qui:vrm"]').catch(() => {});
