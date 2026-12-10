@@ -39,6 +39,9 @@ const etat = { courant: '', pret: false, depuis: 0 };
 const attentes = new Set();   // { lot, ok }
 
 const maintenant = () => Date.now();
+// Le journal des bancs (`window.__vrmJournalLecturesEcran`, un tableau posé par le banc) : chaque onglet, chaque « montré »,
+// chaque lot libéré, daté par `performance.now()`. Rien n'est noté sans lui.
+const noter = (quoi, x) => { try { const j = typeof window !== 'undefined' && window.__vrmJournalLecturesEcran; if (Array.isArray(j) && j.length < 500) j.push({ quoi, x, t: Math.round(performance.now()) }); } catch (_) {} };
 const mutation = () => { try { return typeof window !== 'undefined' && window.__vrmMutationLecturesEcran === 'tout'; } catch (_) { return false; } };
 
 export function ecranMontre(lot, ecran = etat.courant) {
@@ -47,7 +50,7 @@ export function ecranMontre(lot, ecran = etat.courant) {
 }
 
 function liberer(pred) {
-  for (const a of [...attentes]) if (pred(a)) { attentes.delete(a); try { a.ok(); } catch (_) {} }
+  for (const a of [...attentes]) if (pred(a)) { attentes.delete(a); noter('libere', a.lot); try { a.ok(); } catch (_) {} }
 }
 
 // L'onglet affiché (appelé par la coque à chaque rendu : seul un CHANGEMENT compte).
@@ -55,6 +58,7 @@ export function noterEcran(ecran) {
   const e = String(ecran || '');
   if (e === etat.courant) return;
   etat.courant = e; etat.pret = false; etat.depuis = maintenant();
+  noter('ecran', e);
   liberer((a) => ecranMontre(a.lot, e));
 }
 
@@ -64,6 +68,7 @@ export function noterEcranPret(ecran) {
   if (e && e !== etat.courant) return;
   if (etat.pret) return;
   etat.pret = true;
+  noter('pret', e || etat.courant);
   const go = () => liberer(() => true);
   try { if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') { window.requestIdleCallback(go, { timeout: REPOS_MS }); return; } } catch (_) {}
   setTimeout(go, 0);
@@ -72,10 +77,11 @@ export function noterEcranPret(ecran) {
 // Une promesse qui se tient quand le lot peut partir. Un lot que l'écran montré montre (ou un lot inconnu) : tout de suite.
 export function apresEcran(lot, opts = {}) {   // opts.plafondMs : borne propre à l'appelant
   // Coque pas encore montée (le préchargement du démarrage part avant elle) : on attend qu'elle dise son onglet (ou le plafond).
-  if (mutation() || !LECTURES_ECRAN[lot] || (etat.courant && (ecranMontre(lot) || etat.pret))) return Promise.resolve();
+  if (mutation() || !LECTURES_ECRAN[lot] || (etat.courant && (ecranMontre(lot) || etat.pret))) { noter('direct', lot); return Promise.resolve(); }
+  noter('retenu', lot);
   return new Promise((ok) => {
     const a = { lot, ok: () => { clearTimeout(a.t); ok(); } };
-    a.t = setTimeout(() => { attentes.delete(a); ok(); }, opts.plafondMs != null ? opts.plafondMs : PLAFOND_MS);
+    a.t = setTimeout(() => { attentes.delete(a); noter('plafond', lot); ok(); }, opts.plafondMs != null ? opts.plafondMs : PLAFOND_MS);
     attentes.add(a);
   });
 }

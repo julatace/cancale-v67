@@ -35049,6 +35049,7 @@ function AppCoeur() {
       // à celles de l'écran ouvert. Même passage, mêmes lectures, mêmes règles — plus tard.
       await apresEcran('cloche');
       if(cancelled) return;
+      try{ performance.mark('vrm:cloche-passe'); }catch(_){}   // (10 déc.) daté pour le banc lectures-ouverture
       // (6 octobre) Le nuage était-il là AU DÉPART du passage ? Les fiches N°
       // et les réglages lus ci-dessous viennent du navigateur : sur un appareil
       // neuf, avant le nuage, ils sont vides ou anciens. Le retrait AUTOMATIQUE

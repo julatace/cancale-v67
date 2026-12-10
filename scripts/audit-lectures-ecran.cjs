@@ -110,7 +110,7 @@ const MUTATIONS = [
   ['tout part tout de suite', (s) => s.replace("if (mutation() || !LECTURES_ECRAN[lot]", 'if (true || mutation() || !LECTURES_ECRAN[lot]')],
   ['un autre écran prêt libère', (s) => s.replace("if (e && e !== etat.courant) return;", '')],
   ['naviguer ne libère pas', (s) => s.replace('liberer((a) => ecranMontre(a.lot, e));', '')],
-  ['sans plafond', (s) => s.replace("a.t = setTimeout(() => { attentes.delete(a); ok(); }, opts.plafondMs != null ? opts.plafondMs : PLAFOND_MS);", 'a.t = 0;')],
+  ['sans plafond', (s) => s.replace("a.t = setTimeout(() => { attentes.delete(a); noter('plafond', lot); ok(); }, opts.plafondMs != null ? opts.plafondMs : PLAFOND_MS);", 'a.t = 0;')],
   ['la porte retient tout', (s) => s.replace("if (url && methode === 'GET' && url.indexOf(prefixe) === 0) {", "if (url) {").replace("const lot = lotRetenu(url.slice(prefixe.length));", "const lot = 'cloche';")],
   ['la porte ne retient rien', (s) => s.replace("if (lot) return apresEcran(lot).then(() => fetchOrig(input, init));", '')],
   ['in.(…) retenu', (s) => s.replace("const m = /^(eq|like)\\.(.+)$/.exec(v);", "const m = /^(eq|like|in)\\.\\(?([^,)]+)/.exec(v);")],
