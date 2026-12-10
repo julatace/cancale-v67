@@ -1965,6 +1965,7 @@ function vrmVerifVisible(sel) {
   .rep10 b { font-size: 16px; font-weight: 600; color: var(--n-encre); }
   .rep10 p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre); }
   .rep10 .rep10-quoi { color: var(--n-encre-2); font-size: 13px; }
+  .carte[data-grand] .vx6 .seg6 button[data-robot] { min-width: 64px; min-height: 44px; }
   .rep10 .vu-btn { align-self: flex-start; min-height: 44px; margin-top: 6px; padding: 0 18px; border-radius: 999px; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-plein) !important; color: var(--n-sur-plein) !important; box-shadow: none !important; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein { border-radius: 22px; padding: 0 20px; }
@@ -7140,8 +7141,8 @@ function vrmVerifVisible(sel) {
     if (!c.length) return '';
     return `<section class="rep10" role="status" data-reparer-carte="${esc(c.join(' '))}"><b>${esc(TU('rp10_titre'))}</b>${c.map((x) => `<p data-cause="${x}">${esc(TU('rp10_' + x))}</p>`).join('')}<p class="rep10-quoi">${esc(TU('rp10_quoi'))}</p><button class="vu-btn" type="button" data-reparer data-a-reparer="${esc(c.join(' '))}">${esc(TU('rp10_bouton'))}</button></section>`;
   }
-  let robotReglage = 'oui';
-  try { chrome.storage.local.get('vrmRobot', (g) => { void chrome.runtime.lastError; if (g && ['oui', 'ventes', 'non'].includes(g.vrmRobot)) robotReglage = g.vrmRobot; }); } catch (_) {}
+  let robotReglage = 'essentiel';
+  try { chrome.storage.local.get('vrmRobot', (g) => { void chrome.runtime.lastError; if (g && ['tout', 'essentiel', 'ventes', 'non'].includes(g.vrmRobot)) robotReglage = g.vrmRobot; else if (g && g.vrmRobot === 'oui') robotReglage = 'tout'; }); } catch (_) {}
   function accueilHtml(e) {
     const l = listes || {};
     const site = (e && e.site) || {};
@@ -7864,7 +7865,7 @@ function vrmVerifVisible(sel) {
       ${serveurHtml()}
       ${tiersHtml()}
       <section class="grp5"><h3>${esc(TU('r_logo'))}</h3>${pq7(`<p>${esc(TU('r_logo_note'))}</p>`)}<div class="outils">${`<button class="lien" data-mini-logo>${mini ? 'Agrandir le logo' : 'Réduire le logo'}</button>`}${`<button class="lien" data-replacer-logo>${esc(TU('r_remettre'))}</button>`}</div></section>
-      <section class="grp5" data-robot-reglage="${esc(robotReglage)}"><h3>${esc(TU('ro_titre'))}</h3><p class="note5">${esc(TU('ro_note'))}</p><div class="seg6" role="group" aria-label="${esc(TU('ro_titre'))}">${['oui', 'ventes', 'non'].map((v) => `<button type="button" class="vu-btn" data-robot="${v}" aria-pressed="${robotReglage === v ? 'true' : 'false'}">${esc(TU('ro_' + v))}</button>`).join('')}</div></section>
+      <section class="grp5" data-robot-reglage="${esc(robotReglage)}"><h3>${esc(TU('ro_titre'))}</h3><p class="note5">${esc(TU('ro_note'))}</p><div class="seg6" role="group" aria-label="${esc(TU('ro_titre'))}">${['tout', 'essentiel', 'ventes', 'non'].map((v) => `<button type="button" class="vu-btn" data-robot="${v}" aria-pressed="${robotReglage === v ? 'true' : 'false'}">${esc(TU('ro_' + v))}</button>`).join('')}</div></section>
       <section class="grp5"><h3>${esc(TU('r_arrivee'))}</h3><div class="outils">${e.capteCoupe === true || e.capteCoupe === false ? `<button class="lien" data-capte-reglage="${e.capteCoupe ? 'allumer' : 'couper'}">${e.capteCoupe ? 'Dire ce que VRM capte' : 'Ne plus dire ce que VRM capte'}</button>` : ''}${moisMasque ? '<button class="lien" data-mois-afficher>Afficher le résumé du mois</button>' : ''}</div></section>
       <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}${lienVrm('?tab=settings', 'r_langue')}</section>
       ${connecte && e.toutArrete ? '<div class="outils"><button class="lien" data-tout-reprendre>Reprendre les gestes automatiques</button></div>' : ''}

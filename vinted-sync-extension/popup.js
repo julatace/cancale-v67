@@ -267,7 +267,7 @@ function rendre(e) {
       <p class="cx-p" data-cx-sert>${esc(T('cx_sert'))}</p>${logosSites()}</div>
       ${simple ? '' : `<p class="cx-etat${etat === 'expiree' || echec ? ' fort' : ''}" role="status" data-etat-phrase>${esc(echec ? T('cx_echec') : ph)}</p>`}
       ${PETITE ? '' : `<button class="plein" id="lierBtn" type="button" data-se-connecter>${esc(T('cx_bouton'))}</button><p class="cx-pied">${esc(T('cx_pied'))}</p>`}
-      <details class="cx-autre"${PETITE ? ' open' : ''}><summary>${esc(T('cx_autre'))}</summary>${htmlFormulaire(e)}</details>`;
+      <details class="cx-autre"${PETITE ? ' open' : ''}><summary>${esc(T('cx_autre'))}</summary><p class="cx-pied">${esc(T('g_mdp'))}</p>${htmlFormulaire(e)}</details>`;
   } else if (etat === 'muet') {
     html = `<div class="groupe">${phrase(T('p_muet'), 'geste')}</div>
       <button class="plein" id="lierBtn" data-se-connecter>${esc(T('b_connecter'))}</button>`;
@@ -292,7 +292,7 @@ function brancher(box) {
   sur('[data-se-deconnecter]', async () => { await demander('authLogout', null, 6000); charger(); });
   sur('[data-annuler]', async () => { const r = await demander('annulerLiaison', null, 6000); r && r.ok ? rendre(r) : charger(); });
   // Pendant l'attente, « Me connecter ici » arrête l'attente et montre le formulaire.
-  sur('[data-autre-moyen]', async () => { const r = await demander('annulerLiaison', null, 6000); rendre(r && r.ok ? r : { ok: true, etat: 'deconnecte' }); });
+  sur('[data-autre-moyen]', async () => { const r = await demander('annulerLiaison', null, 6000); rendre(r && r.ok ? r : { ok: true, etat: 'deconnecte' }); const d = document.querySelector('details.cx-autre'); if (d) d.open = true; });   // 5.594 : le formulaire, déplié
   sur('[data-reessayer]', async (ev) => {
     const b = ev.currentTarget; b.disabled = true;
     const r = await demander('renouvelerMaintenant', null, 12000);
@@ -314,6 +314,7 @@ try {
   chrome.storage.onChanged.addListener((ch, zone) => {
     if (zone !== 'local' || !ch) return;
     if (ch.vrmApparence) poserTeinte(ch.vrmApparence.newValue);
+    if (ch.vrmCapteJournal || ch.vrmFlux || ch.vrmFileCaptures || ch.vrmLbcCompte || ch.vrmVcCapte) relireAccueilBientot();   // 5.594
     const o = ch.vrmOAuthEtat && ch.vrmOAuthEtat.newValue;
     if (o && o.etat === 'mfa') { oauthEnCours = ''; const b = document.getElementById('auth'); if (b && b.querySelector('#mdpForm') && !b.querySelector('[data-mfa]')) poserMfa(b); }   // 5.460
     if (o && o.etat === 'erreur' && oauthEnCours) { oauthEnCours = ''; const err = document.getElementById('authErr'); if (err) { err.textContent = o.message || T('e_fourn'); err.hidden = false; err.classList.remove('info'); } }
@@ -409,7 +410,9 @@ function accueilFenetreHtml() {
 }
 async function lireAccueilFenetre() {
   const r = await demander('accueilEtat', null, 6000);
-  accueilF = r && r.ok ? r : { t: Date.now(), lien: null, sites: [], depuis: null, reste: null };
+  // Le fond n'a pas répondu (code d'avant la 5.594, worker endormi) : le lien garde l'état de connexion CONNU, l'envoi « pas su ».
+  const c = etatCourant || {};
+  accueilF = r && r.ok ? r : { t: Date.now(), lien: c.etat ? { etat: c.etat, email: c.email || '', envoiPasSu: true } : null, sites: [], depuis: null, reste: null };
   if (!accueilFVu && r && r.ok) { accueilFVu = true; demander('accueilVu', null, 3000); }
   const b = document.getElementById('accueilBox'); if (!b) return;
   poserHtml(b, accueilFenetreHtml());
@@ -417,7 +420,8 @@ async function lireAccueilFenetre() {
   b.querySelectorAll('[data-ac-reessayer]').forEach((x) => x.addEventListener('click', async () => { x.disabled = true; await demander('renouvelerMaintenant', null, 12000); charger(); }));
   b.querySelectorAll('[data-ac-connecter]').forEach((x) => x.addEventListener('click', seConnecter));
 }
-try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !(ch.vrmCapteJournal || ch.vrmFlux || ch.vrmFileCaptures || ch.vrmLbcCompte || ch.vrmVcCapte)) return; clearTimeout(accueilFMinut); accueilFMinut = setTimeout(() => { if (document.getElementById('accueilBox')) lireAccueilFenetre(); }, 400); }); } catch (_) {}
+// (relu par l'écouteur UNIQUE du stockage, plus bas : une capture, un envoi, un compte de site ⇒ l'Accueil se relit)
+function relireAccueilBientot() { clearTimeout(accueilFMinut); accueilFMinut = setTimeout(() => { if (document.getElementById('accueilBox')) lireAccueilFenetre(); }, 400); }
 const NOMS_BILAN = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops' };
 async function rendreBilans() {
   const b = document.getElementById('bilanBox'); if (!b) return;

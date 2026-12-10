@@ -115,7 +115,7 @@
     const titre = ok ? T('lien_ok') : renouv ? T('lien_renouv') : l.etat === 'pause' ? T('lien_pause') : l.etat === 'expiree' ? T('lien_expiree') : T('lien_hors');
     const t = Number(e.t) || Date.now();
     const env = l.dernierEnvoi ? (t - l.dernierEnvoi < 90000 ? T('envoye_instant') : memeJour(l.dernierEnvoi, t) ? T('envoye_a', { h: heure(l.dernierEnvoi) }) : T('envoye_le', { d: jour(l.dernierEnvoi) })) : T('envoye_jamais');
-    const sous = [l.email, (ok || renouv) ? env : ''].filter(Boolean).join(' · ');
+    const sous = [l.email, (ok || renouv) && !l.envoiPasSu ? env : ''].filter(Boolean).join(' · ');
     const lignes = [];
     if (l.etat === 'pause' && l.pauseJusqua) lignes.push(T('pause_jusqua', { h: heure(l.pauseJusqua) }));
     if ((ok || renouv) && l.refus) lignes.push(T('refus', { h: heure(l.refus.at) }));

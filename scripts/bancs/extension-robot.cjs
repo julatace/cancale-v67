@@ -102,6 +102,29 @@ async function scene(nav, cfg, theme, photos) {
   } finally { await t.fermer(); }
 }
 
+async function sceneOutil(nav) {
+  // R8 (Julien : « tout ce qu'il capte sur Kops et VToolz ») : bonjour sur Kops, puis le bilan d'une lecture RANGÉE.
+  const m = await P.monde({ url: 'https://kops.gg/purchases', store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } });
+  const t = await P.ouvrir(nav, m, { largeur: 390, hauteur: 844, mobile: true, robot: true, url: 'https://kops.gg/purchases' });
+  try {
+    const e1 = await attendre(t.pg, (e) => /allumé sur Kops\.$/.test(e.dit));
+    dit(!!e1 && e1.dit === 'Je suis allumé sur Kops.', '390 · R8 Kops : « Je suis allumé sur Kops. »', e1 && e1.dit);
+    await photo390(t.pg, 'kops-1-bonjour');
+    await attendre(t.pg, (e) => !e.parle, 9000);
+    await t.pg.evaluate(() => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'bilan', bilan: { source: 't3', compte: 'k1', nouveaux: { achats: 12 }, maj: 0, anomalies: [] } }, { id: 'ext-banc' }, () => {}); } catch (_) {} } });
+    const e2 = await attendre(t.pg, (e) => /je les envoie à VRM\.$/.test(e.dit));
+    dit(!!e2 && e2.dit === '12 achats captés ici, je les envoie à VRM.', '390 · R8 Kops : « 12 achats captés ici, je les envoie à VRM. »', e2 && e2.dit);
+    await photo390(t.pg, 'kops-2-achats');
+    const e3 = await attendre(t.pg, (e) => /C’est dans VRM\./.test(e.dit) && e.coche, 6000);
+    dit(!!e3, '390 · R8 Kops : « C’est dans VRM. »');
+    await attendre(t.pg, (e) => !e.parle, 9000);
+    await t.pg.evaluate(() => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'bilan', bilan: { source: 't3', compte: 'k1', nouveaux: { achats: 3 }, maj: 0, anomalies: [{ code: 'ecriture-ratee' }] } }, { id: 'ext-banc' }, () => {}); } catch (_) {} } });
+    const e4 = await attendre(t.pg, (e) => /Je relirai\.$/.test(e.dit), 5000);
+    dit(!!e4 && !/C’est dans VRM/.test(e4.dit), '390 · R8 Kops : écriture ratée ⇒ « rien n’est encore ajouté », jamais « C’est dans VRM »', e4 && e4.dit);
+  } finally { await t.fermer(); }
+}
+const photo390 = async (pg, n) => { fs.mkdirSync(SORTIE, { recursive: true }); await pg.screenshot({ path: path.join(SORTIE, `390-clair-${n}.png`) }); };
+
 async function sceneGarde(nav) {
   // R4 : rien d'accepté, une lecture gardée ⇒ « Je la garde ici… », jamais « C'est dans VRM ».
   const T0 = Date.now();
@@ -134,6 +157,7 @@ async function sceneGarde(nav) {
     const CFGS = [{ largeur: 390, hauteur: 844, mobile: true, orion: true }, { largeur: 1512, hauteur: 900 }].filter((c) => TAILLES.includes(String(c.largeur)));
     for (const cfg of CFGS) for (const theme of THEMES) await scene(nav, cfg, theme, true);
     await sceneGarde(nav);
+    await sceneOutil(nav);
   } finally { await nav.close(); }
   console.log(`\n${ko ? '❌' : '✅'} extension-robot : ${ok} vert(s), ${ko} rouge(s) — images : ${SORTIE}`);
   process.exit(ko ? 1 : 0);
