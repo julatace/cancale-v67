@@ -12,6 +12,8 @@
 // ════════════════════════════════════════════════════════════════════════════
 (() => {
   if (globalThis.VRM_VC_FAV) return;
+  // 10 déc. : des boutons v4 (pilule, une ligne, 44 px), jamais un libellé plié dans un rond.
+  const BTN10 = 'white-space:nowrap;border-radius:999px;min-height:44px;padding:0 16px;flex:0 0 auto;width:auto';
   const T = (k, v) => (globalThis.VRM_UI ? globalThis.VRM_UI.T(k, v) : k);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const COLS = ['prix', 'acheteur', 'date', 'etat'];
@@ -96,13 +98,16 @@
     const tout = cochables.length > 0 && cochables.every((l) => sel.has(l.x.cle));
     const seg = (k, lib) => `<button type="button" data-vf-filtre="${k}" aria-pressed="${filtre === k}"><span>${esc(T(lib))}</span> <b data-n="${n[k]}">${n[k]}</b></button>`;
     const outils = `<div class="barre5 barre6 fav6-barre"><div class="vu-seg seg6" role="group" aria-label="${esc(T('vf_titre'))}">${seg('tous', 'f6_seg_tous')}${seg('nouveaux', 'f6_seg_nouveaux')}${seg('envoyes', 'f6_seg_envoyes')}${seg('ignores', 'vf_seg_ignores')}</div>`
-      + `<button type="button" class="vu-btn vu-sec reg6" data-vf-relire${enVol || actif ? ' disabled' : ''}>${esc(T('vf_relire'))}</button>`
-      + `<button type="button" class="vu-btn vu-sec reg6" data-vf-ouvrir-reglages aria-expanded="${ouvert}"${actif ? ' disabled' : ''}>${esc(T('f6_reglages'))}</button></div>`;
+      + `<button type="button" class="vu-btn vu-sec" style="${BTN10}" data-vf-relire${enVol || actif ? ' disabled' : ''}>${esc(T('vf_relire'))}</button>`
+      + `<button type="button" class="vu-btn vu-sec" style="${BTN10}" data-vf-ouvrir-reglages aria-expanded="${ouvert}"${actif ? ' disabled' : ''}>${esc(T('f6_reglages'))}</button></div>`;
     const reg = d.reglages || {};
-    const notes = [`<p class="note5" data-vf-note>${esc(T('vf_note', { v: (reg.versions || []).length, r: T(reg.rythme === 'prudent' ? 'vf_rythme_prudent' : 'vf_rythme_normal') }))}</p>`,
+    // 10 déc. (revue : « un mur de texte gris avant la liste ») : les règles passent sous « Comment ça marche ? » ; restent
+    //    dehors ce qui demande un geste (exclus pas sûrs) et le résultat du dernier geste.
+    const regles = [`<p class="note5" data-vf-note>${esc(T('vf_note', { v: (reg.versions || []).length, r: T(reg.rythme === 'prudent' ? 'vf_rythme_prudent' : 'vf_rythme_normal') }))}</p>`,
       reg.offrePct != null ? `<p class="note5" data-vf-offre-note="${reg.offrePct}">${esc(T('vf_offre_dite', { pct: reg.offrePct }))}</p>` : '',
+      d.sansArticle ? `<p class="note5" data-vf-sans-article="${Number(d.sansArticle)}">${esc(T('vf_sans_article', { n: d.sansArticle }))}</p>` : ''].join('');
+    const notes = [`<details class="cm10" data-vf-comment><summary>${esc(T('e4_comment'))}</summary>${regles}</details>`,
       d.exclusPasSu ? `<p class="note5 ambre6" data-vf-exclus-pas-su>${esc(T('vf_exclus_pas_su'))}</p>` : '',
-      d.sansArticle ? `<p class="note5" data-vf-sans-article="${Number(d.sansArticle)}">${esc(T('vf_sans_article', { n: d.sansArticle }))}</p>` : '',
       info && info.texte ? `<p class="note5${info.ko ? ' err6' : ''}" role="status" data-vf-info="${info.ko ? 'ko' : 'ok'}">${esc(info.texte)}</p>` : ''].join('');
     const g = COLS.map((k) => W[k]).join(' ');
     const enTete = `<div class="tr6 th6r" style="--n6:${COLS.length};--g6:${g}">${cochables.length ? `<label class="case5"><input type="checkbox" data-vf-tout="${tout ? 'aucun' : 'tous'}"${tout ? ' checked' : ''} aria-label="${esc(T('f6_tout'))}" title="${esc(T('f6_tout'))}"></label>` : '<span></span>'}<span class="th6">${esc(T('c5_article'))}</span><span class="cels6">${COLS.map((k) => `<span class="th6" data-col="${k}">${esc(T(k === 'date' ? 'vf_c_date' : 'f6_c_' + k))}</span>`).join('')}</span><span></span></div>`;

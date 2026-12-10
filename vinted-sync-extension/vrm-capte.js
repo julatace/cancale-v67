@@ -26,26 +26,26 @@
   if (!vivant()) return;
 
   const MOTS = {
-    allume: { fr: 'Je suis allumé sur {s}, compte {c}.', en: 'I’m on for {s}, account {c}.', es: 'Estoy encendido en {s}, cuenta {c}.', it: 'Sono acceso su {s}, account {c}.', de: 'Ich bin auf {s} aktiv, Konto {c}.' },
-    allume_sans: { fr: 'Je suis allumé sur {s}.', en: 'I’m on for {s}.', es: 'Estoy encendido en {s}.', it: 'Sono acceso su {s}.', de: 'Ich bin auf {s} aktiv.' },
-    pas_relie: { fr: 'Je suis sur {s}, mais pas relié à VRM : ouvre l’extension pour me connecter.', en: 'I’m on {s}, but not linked to VRM: open the extension to connect me.', es: 'Estoy en {s}, pero sin vincular a VRM: abre la extensión para conectarme.', it: 'Sono su {s}, ma non collegato a VRM: apri l’estensione per collegarmi.', de: 'Ich bin auf {s}, aber nicht mit VRM verbunden: öffne die Erweiterung, um mich zu verbinden.' },
-    outil_bravo: { fr: ['{n} achat capté ici, je l’envoie à VRM.', '{n} achats captés ici, je les envoie à VRM.'], en: ['{n} purchase picked up here, sending it to VRM.', '{n} purchases picked up here, sending them to VRM.'], es: ['{n} compra captada aquí, la envío a VRM.', '{n} compras captadas aquí, las envío a VRM.'], it: ['{n} acquisto rilevato qui, lo invio a VRM.', '{n} acquisti rilevati qui, li invio a VRM.'], de: ['{n} Kauf hier erfasst, ich sende ihn an VRM.', '{n} Käufe hier erfasst, ich sende sie an VRM.'] },
-    outil_garde: { fr: 'VRM n’a pas répondu : rien n’est encore ajouté. Je relirai.', en: 'VRM did not answer: nothing added yet. I will read again.', es: 'VRM no respondió: aún no se añadió nada. Volveré a leer.', it: 'VRM non ha risposto: ancora niente aggiunto. Rileggerò.', de: 'VRM hat nicht geantwortet: noch nichts hinzugefügt. Ich lese erneut.' },
+    allume: { fr: 'Allumé sur {s} · {c}', en: 'On for {s} · {c}', es: 'Encendido en {s} · {c}', it: 'Acceso su {s} · {c}', de: 'Aktiv auf {s} · {c}' },
+    allume_sans: { fr: 'Allumé sur {s}.', en: 'On for {s}.', es: 'Encendido en {s}.', it: 'Acceso su {s}.', de: 'Aktiv auf {s}.' },
+    pas_relie: { fr: 'Pas relié à VRM.', en: 'Not linked to VRM.', es: 'Sin vincular a VRM.', it: 'Non collegato a VRM.', de: 'Nicht mit VRM verbunden.' },
+    outil_bravo: { fr: ['{n} achat capté ici.', '{n} achats captés ici.'], en: ['{n} purchase picked up here.', '{n} purchases picked up here.'], es: ['{n} compra captada aquí.', '{n} compras captadas aquí.'], it: ['{n} acquisto rilevato qui.', '{n} acquisti rilevati qui.'], de: ['{n} Kauf hier erfasst.', '{n} Käufe hier erfasst.'] },
+    outil_garde: { fr: 'Pas encore dans VRM.', en: 'Not in VRM yet.', es: 'Aún no en VRM.', it: 'Non ancora in VRM.', de: 'Noch nicht in VRM.' },
     sorte_ventes: { fr: 'Vente', en: 'Sale', es: 'Venta', it: 'Vendita', de: 'Verkauf' },
     sorte_achats: { fr: 'Achat', en: 'Purchase', es: 'Compra', it: 'Acquisto', de: 'Kauf' },
     bravo: { fr: 'Bravo, {x} !', en: 'Nice, {x}!', es: '¡Bien, {x}!', it: 'Ottimo, {x}!', de: 'Super, {x}!' },
     envoie: { fr: 'Je l’envoie à VRM…', en: 'Sending it to VRM…', es: 'Lo envío a VRM…', it: 'Lo invio a VRM…', de: 'Ich sende es an VRM…' },
     dans_vrm: { fr: 'C’est dans VRM.', en: 'It’s in VRM.', es: 'Ya está en VRM.', it: 'È in VRM.', de: 'Es ist in VRM.' },
-    garde: { fr: 'Je la garde ici, je la renvoie dès que VRM répond.', en: 'I’m keeping it here and will resend it as soon as VRM answers.', es: 'La guardo aquí y la reenvío en cuanto VRM responda.', it: 'La tengo qui e la rimando appena VRM risponde.', de: 'Ich behalte es hier und sende es erneut, sobald VRM antwortet.' },
-    reparti: { fr: 'VRM répond : c’est reparti, c’est dans VRM.', en: 'VRM is back: sent, it’s in VRM.', es: 'VRM responde: enviado, ya está en VRM.', it: 'VRM risponde: inviato, è in VRM.', de: 'VRM antwortet: gesendet, es ist in VRM.' },
-    reste: { fr: 'Il me reste {f} à lire.', en: 'I still need to read {f}.', es: 'Me falta leer {f}.', it: 'Devo ancora leggere {f}.', de: 'Ich muss noch {f} lesen.' },
+    garde: { fr: 'Gardé ici, renvoyé plus tard.', en: 'Kept here, resent later.', es: 'Guardado aquí, reenvío luego.', it: 'Tenuto qui, rinvio dopo.', de: 'Hier behalten, später gesendet.' },
+    reparti: { fr: 'Renvoyé : c’est dans VRM.', en: 'Resent: it’s in VRM.', es: 'Reenviado: está en VRM.', it: 'Rinviato: è in VRM.', de: 'Gesendet: in VRM.' },
+    reste: { fr: '{f} pas encore lues.', en: '{f} not read yet.', es: '{f} aún sin leer.', it: '{f} non ancora lette.', de: '{f} noch nicht gelesen.' },
     ouvrir: { fr: 'Ouvrir', en: 'Open', es: 'Abrir', it: 'Apri', de: 'Öffnen' },
     fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
     robot: { fr: 'Le robot VRM', en: 'The VRM robot', es: 'El robot de VRM', it: 'Il robot VRM', de: 'Der VRM-Roboter' },
-    f_ventes: { fr: 'tes ventes', en: 'your sales', es: 'tus ventas', it: 'le tue vendite', de: 'deine Verkäufe' },
-    f_achats: { fr: 'tes achats', en: 'your purchases', es: 'tus compras', it: 'i tuoi acquisti', de: 'deine Käufe' },
-    f_messages: { fr: 'tes messages', en: 'your messages', es: 'tus mensajes', it: 'i tuoi messaggi', de: 'deine Nachrichten' },
-    f_annonces: { fr: 'tes annonces', en: 'your listings', es: 'tus anuncios', it: 'i tuoi annunci', de: 'deine Anzeigen' },
+    f_ventes: { fr: 'Ventes', en: 'Sales', es: 'Ventas', it: 'Vendite', de: 'Verkäufe' },
+    f_achats: { fr: 'Achats', en: 'Purchases', es: 'Compras', it: 'Acquisti', de: 'Käufe' },
+    f_messages: { fr: 'Messages', en: 'Messages', es: 'Mensajes', it: 'Messaggi', de: 'Nachrichten' },
+    f_annonces: { fr: 'Annonces', en: 'Listings', es: 'Anuncios', it: 'Annunci', de: 'Anzeigen' },
     // Les sortes, au singulier et au pluriel (« 1 vente captée », « 3 ventes captées »).
     ventes: { fr: ['{n} vente captée', '{n} ventes captées'], en: ['{n} sale picked up', '{n} sales picked up'], es: ['{n} venta captada', '{n} ventas captadas'], it: ['{n} vendita rilevata', '{n} vendite rilevate'], de: ['{n} Verkauf erfasst', '{n} Verkäufe erfasst'] },
     achats: { fr: ['{n} achat capté', '{n} achats captés'], en: ['{n} purchase picked up', '{n} purchases picked up'], es: ['{n} compra captada', '{n} compras captadas'], it: ['{n} acquisto rilevato', '{n} acquisti rilevati'], de: ['{n} Kauf erfasst', '{n} Käufe erfasst'] },
@@ -58,9 +58,9 @@
     numerotes: { fr: ['{n} numéro donné', '{n} numéros donnés'], en: ['{n} number given', '{n} numbers given'], es: ['{n} número asignado', '{n} números asignados'], it: ['{n} numero assegnato', '{n} numeri assegnati'], de: ['{n} Nummer vergeben', '{n} Nummern vergeben'] },
     // Les bandeaux (ce que l'extension a FAIT).
     b_fait: { fr: 'Fait', en: 'Done', es: 'Hecho', it: 'Fatto', de: 'Erledigt' },
-    b_fait_l: { fr: 'L’action demandée dans VRM est faite.', en: 'The action requested in VRM is done.', es: 'La acción pedida en VRM está hecha.', it: 'L’azione richiesta in VRM è fatta.', de: 'Die in VRM angeforderte Aktion ist erledigt.' },
+    b_fait_l: { fr: 'Action de VRM faite.', en: 'VRM action done.', es: 'Acción de VRM hecha.', it: 'Azione VRM fatta.', de: 'VRM-Aktion erledigt.' },
     b_pas_fait: { fr: 'Pas fait', en: 'Not done', es: 'No hecho', it: 'Non fatto', de: 'Nicht erledigt' },
-    b_pas_fait_l: { fr: 'L’action demandée dans VRM n’est pas partie.', en: 'The action requested in VRM did not go out.', es: 'La acción pedida en VRM no salió.', it: 'L’azione richiesta in VRM non è partita.', de: 'Die in VRM angeforderte Aktion wurde nicht ausgeführt.' },
+    b_pas_fait_l: { fr: 'Action de VRM pas partie.', en: 'VRM action not sent.', es: 'Acción de VRM no enviada.', it: 'Azione VRM non partita.', de: 'VRM-Aktion nicht gesendet.' },
   };
   const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', kops: 'Kops', vtools: 'V-tools' };
   // « Le robot parle » : tout · essentiel (ventes, achats, messages, et ce qu'il range sur Kops / V-tools — PAR DÉFAUT) · ventes · non.

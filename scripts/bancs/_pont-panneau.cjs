@@ -106,6 +106,9 @@ async function monde(o = {}) {
     vinted: o.vinted || (() => ({ status: 404, body: {} })), onglets: o.onglets || [{ id: 7, url: o.url || 'https://www.vinted.fr/catalog', status: 'complete', active: true, windowId: 1 }],
     comptes: [{ vinted_user_id: UID, login: 'shop_sophie', domain: 'www.vinted.fr' }, { vinted_user_id: '222', login: 'julien_kicks', domain: 'www.vinted.fr' }] });
   f.ctx.compteConnecte = async () => (o.connecte === undefined ? UID : o.connecte);
+  // 10 déc. : l'onglet du banc a son script de page (une vraie installation : content.js répond) — la carte « Quelque chose
+  //   bloque ici » ne se montre que quand c'est vrai ; `o.canalAbsent` sert le cas où la page a été ouverte avant l'extension.
+  { const sm = f.ctx.chrome.tabs.sendMessage; f.ctx.chrome.tabs.sendMessage = (id, m, cb) => { if (m && m.vrm === 'canalEtat' && !o.canalAbsent) { if (typeof cb === 'function') cb({ canal: true }); return; } return sm(id, m, cb); }; }
   f.ctx.chrome.runtime.getManifest = () => JSON.parse(lireExt('manifest.json'));
   return { f, sv, base, T0 };
 }
