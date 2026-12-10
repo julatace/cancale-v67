@@ -433,3 +433,10 @@
   :root:root body .vrm-vide-plein { display: block !important; width: 320px !important; max-width: 100% !important; margin: 6px auto 0 !important; }
   :root:root body .vrm-vide-plein .n-v4-plein { margin: 0 !important; width: 100% !important; }
 }
+
+/* (10 déc., bugs iPhone) LE PLEIN DES FEUILLES : une feuille vit dans un portail, hors de `.vrm-main` — son bouton plein gardait
+   l’ardoise d’avant la v4 (#C9D6E3, « Réserver le N° » de Préparer mes photos, la nuit). Le plein est le même partout : blanc la
+   nuit, encre le jour (comme dans les écrans, v4-ordinateur.css §5). */
+@layer vrm-v3 {
+  :root:root body .n-feuille .n-bouton[data-n-variante="plein"]:not(:disabled) { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; border-color: transparent !important; box-shadow: none !important; }
+}
