@@ -491,3 +491,20 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
     :root:root body .vrm-ebe .vrm-ebe-jour > .ebr .ebr-tete { margin-top: 0 !important; }
   }
 }
+@layer vrm-v3 {
+  /* (10 déc. soir — « rien ne bouge au chargement », « aucun paragraphe » ; banc bureau-chargement 1280 : la carte de 350 px poussait
+     les trois colonnes d'Aujourd'hui sous la ligne de flottaison) « Ta première vente eBay ! » devient une BANDE flottante d'une
+     ligne, posée en bas de l'écran (au-dessus de la barre au téléphone, en bas à droite à l'ordinateur) : elle ne pousse rien.
+     Ce n'est pas une feuille (rien ne bloque l'écran) ; la coche, le titre, ce qu'eBay verse, « Imprimer » et « Plus tard ». */
+  :root:root body .sj-alertes[data-ebay-fete-place] { position: fixed !important; z-index: 40 !important; left: 12px !important; right: 12px !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important; margin: 0 auto !important; max-width: 520px !important; padding: 0 !important; height: 0 !important; overflow: visible !important; }
+  :root:root body [data-ebay-fete-place] .efete-carte { position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; margin: 0 !important; padding: 10px 12px !important; display: grid !important; grid-template-columns: 40px minmax(0, 1fr) auto auto !important; grid-template-areas: "coche titre geste ferme" "coche montant geste ferme" !important; align-items: center !important; column-gap: 12px !important; row-gap: 0 !important; justify-items: start !important; text-align: left !important; border-radius: 22px !important; border: 0 !important; background: var(--n-v3-surface, #17171A) !important; box-shadow: 0 12px 32px rgb(0 0 0 / .32) !important; }
+  :root:root body [data-ebay-fete-place] .efete-coche { grid-area: coche !important; width: 40px !important; height: 40px !important; margin: 0 !important; }
+  :root:root body [data-ebay-fete-place] .efete-titre { grid-area: titre !important; font-size: 15px !important; line-height: 20px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100% !important; color: var(--n-v3-encre, #F5F5F7) !important; }
+  :root:root body [data-ebay-fete-place] .efete-montant { grid-area: montant !important; margin: 0 !important; font-size: 13px !important; line-height: 18px !important; font-weight: 600 !important; color: var(--n-v3-gris, #8E8E95) !important; }
+  :root:root body [data-ebay-fete-place] .efete-sous, :root:root body [data-ebay-fete-place] .efete-note { display: none !important; }
+  :root:root body [data-ebay-fete-place] .efete-actions { display: contents !important; }
+  :root:root body [data-ebay-fete-place] .efete-actions > :first-child { grid-area: geste !important; min-height: 44px !important; border-radius: 999px !important; padding: 0 14px !important; white-space: nowrap !important; }
+  :root:root body [data-ebay-fete-place] .efete-plus-tard { grid-area: ferme !important; min-height: 44px !important; padding: 0 4px !important; font-size: 13px !important; white-space: nowrap !important; }
+  @media (max-width: 420px) { :root:root body [data-ebay-fete-place] .efete-actions > :first-child .n-bouton-texte, :root:root body [data-ebay-fete-place] .efete-actions > :first-child > span:last-child { font-size: 14px; } }
+  @media (min-width: 760px) { :root:root body .sj-alertes[data-ebay-fete-place] { left: auto !important; right: 24px !important; bottom: 24px !important; width: 520px !important; } }
+}
