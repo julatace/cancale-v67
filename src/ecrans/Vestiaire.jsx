@@ -21,7 +21,7 @@ import { ListeParCompte } from '../GroupesComptes.jsx'; // (11 nov.) lignes flou
 import { lienDe, vcReliable } from '../lienVestiaire.js';
 import React, { useState, useEffect } from 'react';
 // (10 déc.) « Recevoir tes ventes par e-mail », proposé une fois : chargé à la demande (aucun octet de plus pour l'écran).
-const ProposerGuideVentesEmail = React.lazy(() => import('../GuideVentesEmail.jsx').then((m) => ({ default: m.ProposerGuideVentesEmail })));
+const ProposerGuideVentesEmail = lazySur(() => import('../GuideVentesEmail.jsx').then((m) => ({ default: m.ProposerGuideVentesEmail })));
 import { useLigne, ReluIlYa } from '../magasin/useLigne.jsx';
 import { texteDe } from '../magasin/projection.js';   // (30 nov., magasin-local) la copie de l'appareil, marquée
 import { lazySur } from '../chargementSur.js';   // (15 nov.) un morceau qui rate : relancé, puis rechargement propre ou « Mettre à jour VRM »
