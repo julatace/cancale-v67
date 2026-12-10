@@ -15471,7 +15471,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // lieu, le code et le QR de retrait (ils ne s'affichent qu'à l'étape 3) —
   // 4 achats ce jour-là. `phaseReception` avait déjà la parade ; l'étiquette
   // ne l'avait jamais reprise.
-  const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) || '' });   // la règle : niveau module (§11)
+  // (10 déc. après-midi, quatre cases) Un colis « reparti » que SEULE l'annulation de SA commande dit (preuve 'vinted' posée par
+  // `finDeCommandeAchat({ annule })`, sans phrase « non réclamée / retournée » ni transporteur) n'est pas un retour : l'achat reste
+  // « Annulé » (case Annulés). Un colis que le transporteur, l'e-mail ou la phrase de Vinted disent reparti reste un retour.
+  const repartiDe = (o) => { const p = (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) || ''; return p === 'vinted' && achatAnnule(o) && !statutRetourneExpediteur(String(o.status || '')) ? '' : p; };
+  const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: repartiDe(o) });   // la règle : niveau module (§11)
   // (1er déc., lot achats-suivi-complet — « fais vraiment le suivi du retour, ainsi que de l'argent dont je vais me faire rembourser »)
   // CHAQUE achat reparti chez le vendeur (LA règle `etatColisNonRetire`, par identité : statut, SA transaction, la ligne du
   // transporteur de SON n°, la preuve de la règle des retraits) et son argent (payé lu, remboursement LU par e-mail sous SON n°).

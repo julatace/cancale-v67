@@ -37,16 +37,20 @@ const litigeSeul = (l) => !!(l && l.etape && l.etape.litige && !l.etape.nonRetir
 export const sorteRetour = (l) => (!l ? 'reparti' : l.etape && l.etape.litige ? 'litige' : l.statut === 'renvoyer' || (l.etape && l.etape.retour) ? 'renvoyer' : 'reparti');
 
 // La case d'UNE tuile de la vitrine (src/natif/ecrans/AchatsVitrine.jsx) : { cle, site, cat, ligne: { statut, etape } | null, etat3 }.
-// `annulesTx` : Set des n° de transaction annulés par identité ; `retoursTx` : Set des n° en retour par identité (le retour prime).
+// `annulesTx` : Set des n° de transaction annulés par identité ; `retoursTx` : Set des n° en retour par identité (le retour prime sur
+// l'annulation du bloc ; l'état lu de SA ligne prime sur les deux).
 export function caseDeTuile(t, annulesTx = null, retoursTx = null) {
   if (!t) return null;
   if (t.etat3 && CASES_ACHATS.includes(t.etat3)) return t.etat3;   // un autre site : SA lecture dit la case
   const l = t.ligne;
   if (l) {
-    if (retoursTx && retoursTx.has(String(t.cle))) return 'retours';
+    // SA ligne d'abord (son état lu) : un retour ou un litige qu'elle dit ⇒ Retours ; une commande qu'elle dit ANNULÉE ⇒ Annulés, même
+    // si son colis, arrivé au point, est reparti chez le vendeur (le bloc le dit « reparti » : c'est l'effet de l'annulation, pas un
+    // retour qu'il a demandé — mesuré au banc, « Canceled. Refund processed. » au point relais). Ensuite seulement les n° du bloc.
     if (ligneEnRetour(l)) return 'retours';
-    if (annulesTx && annulesTx.has(String(t.cle))) return 'annules';
     if (l.statut === 'annule') return 'annules';
+    if (retoursTx && retoursTx.has(String(t.cle))) return 'retours';
+    if (annulesTx && annulesTx.has(String(t.cle))) return 'annules';
     if (l.statut === 'arrive') return 'finalises';
     return 'cours';
   }

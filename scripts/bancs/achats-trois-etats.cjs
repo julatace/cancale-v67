@@ -6,7 +6,7 @@
 //      le colis est au point relais, relié par SON n° de suivi (`harvest_{uid}_suivi_{tx}`), code et QR compris ;
 //    · un achat au titre très long (le pire cas) ; un colis au point SANS identité (il reste à retirer).
 //  Cas : `jeu` (ci-dessus) et `vide` (aucun achat). Vues : 390 tactile et 1512, clair ET sombre. Il exige :
-//    T1 trois cases et seulement trois (En cours · Finalisés · Annulés), dans cet ordre, ≥ 44 px, rien ne déborde ;
+//    T1 (10 déc. après-midi) QUATRE cases (En cours · Finalisés · Annulés · Retours et litiges), dans cet ordre, ≥ 44 px, nom entier ;
 //    T2 « En cours » dès la PREMIÈRE image où la case existe, et plus jamais une autre case toute seule (échantillonné toutes les
 //       50 ms pendant le chargement) ;
 //    T3 l'achat annulé n'est JAMAIS dans En cours (ni rangée de colis, ni tuile) ; il est dans Annulés ;
@@ -22,11 +22,18 @@ const B = require('./_bt-commun.cjs');
 const SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const VUES = (process.env.VUES || 'tel,tel-sombre,ordi,ordi-sombre').split(',');
-const CAS = (process.env.CAS || 'jeu,vide').split(',');
+const CAS = (process.env.CAS || 'jeu,vide,gros').split(',');
 const LONG = 'Nike Air Max 90 Essential édition très très longue « Triple White » avec boîte d’origine, lacets de rechange et facture';
 
 function base(cas) {
   const b = B.fabriquer({ qr: true });
+  if (cas === 'gros') {
+    // (10 déc. après-midi) 200 annulés et 200 retours (colis non réclamé, reparti) : chaque case pleine, « Voir plus » partout.
+    const ach = b.rows.filter((r) => /_orders_purchased$/.test(r.id)).flatMap((r) => r.data.payload.my_orders);
+    ach.slice(0, 200).forEach((o) => Object.assign(o, { status: 'Remboursement validé', transaction_user_status: 'failed' }));
+    ach.slice(200, 400).forEach((o) => Object.assign(o, { status: "Commande non réclamée - Retournée à l'expéditeur.rice", transaction_user_status: 'failed' }));
+    return b;
+  }
   if (cas === 'vide') {
     // Aucun achat LU (les lignes existent, vides) et aucun colis au point : trois cases à 0, jamais « — ».
     b.rows = b.rows.filter((r) => !/^email_track_chronopost_/.test(r.id));
@@ -46,6 +53,9 @@ function base(cas) {
   const d = (j) => new Date(Date.now() - j * 864e5).toISOString();
   Object.assign(ach[0], { status: 'Canceled. Refund processed.', transaction_user_status: 'failed', title: 'Exemple annulé au point banc', date: d(1) });
   Object.assign(ach[1], { title: LONG });
+  // (10 déc. après-midi) un retour : colis non réclamé, reparti chez le vendeur ⇒ Retours et litiges, jamais Annulés ni À retirer.
+  Object.assign(ach[2], { status: "Commande non réclamée - Retournée à l'expéditeur.rice", transaction_user_status: 'failed', title: 'Exemple reparti banc', date: d(2) });
+  b.retourTx = String(ach[2].transaction_id);
   b.rows.push({ id: `harvest_${uid}_suivi_${ach[0].transaction_id}`, data: { v: 1, n: 9, tx: String(ach[0].transaction_id), suivi: 'XW400000000FR', source: 'journey', transporteur: 'CHRONOPOST', capturedAt: d(0) } });
   b.annuleTx = String(ach[0].transaction_id);
   return b;
@@ -71,18 +81,21 @@ function base(cas) {
       const lireCases = () => pg.evaluate(() => {
         const s = document.querySelector('[data-av]');
         const cases = [...s.querySelectorAll('[data-av-pastille]')].filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); return { cle: x.getAttribute('data-av-pastille'), n: x.getAttribute('data-av-n'), h: Math.round(r.height), droite: r.right <= window.innerWidth + 1 }; });
-        return { cases, vue: s.getAttribute('data-av3'), cours: s.getAttribute('data-av-cours'), fin: s.getAttribute('data-av-finalises'), ann: s.getAttribute('data-av-annules'), total: s.getAttribute('data-av-total'),
+        return { cases, vue: s.getAttribute('data-av3'), cours: s.getAttribute('data-av-cours'), fin: s.getAttribute('data-av-finalises'), ann: s.getAttribute('data-av-annules'), ret: s.getAttribute('data-av-retours'), total: s.getAttribute('data-av-total'),
           cleBrute: ((s.innerText || '').match(/\b(?:a3|av3?)\.[a-zA-Z.]+/) || [''])[0] };
       });
       const c0 = await lireCases();
-      J.dit(nom, 'T1 trois cases et seulement trois : En cours · Finalisés · Annulés', c0.cases.map((x) => x.cle).join() === 'cours,finalises,annules', JSON.stringify(c0.cases));
+      J.dit(nom, 'T1 quatre cases : En cours · Finalisés · Annulés · Retours et litiges', c0.cases.map((x) => x.cle).join() === 'cours,finalises,annules,retours', JSON.stringify(c0.cases));
+      const noms = await pg.evaluate(() => [...document.querySelectorAll('[data-av] [data-av-pastille]')].filter((x) => x.getClientRects().length).map((x) => { const l = x.querySelector('.n-v3-tuile-libelle, .n-segmente-libelle') || x; return { t: (l.textContent || '').trim(), coupe: l.scrollWidth > l.clientWidth + 1 }; }));
+      J.dit(nom, 'T1 le nom de chaque case se lit en entier (jamais coupé)', noms.every((x) => !x.coupe && x.t), JSON.stringify(noms));
       // Au doigt (390 tactile) 44 px ; à l'ordinateur (souris), la rangée de compteurs du design v3 (36 px, la même que Ventes).
       J.dit(nom, 'T1 chaque case ≥ 44 px au doigt (≥ 36 à la souris), rien ne déborde à droite', c0.cases.every((x) => x.h >= (/tel/.test(vue) ? 44 : 36) && x.droite), JSON.stringify(c0.cases));
       const vues = await pg.evaluate(() => window.__casesVues || []);
       J.dit(nom, 'T2 « En cours » dès la première image, jamais une autre case toute seule', vues.length >= 1 && vues.every((x) => x.v === 'cours'), JSON.stringify(vues));
-      const nC = Number(c0.cours), nF = Number(c0.fin), nA = Number(c0.ann);
-      J.dit(nom, 'T4 la somme des trois cases = le total', c0.total !== '' && nC + nF + nA === Number(c0.total), JSON.stringify(c0));
-      J.dit(nom, 'T4 chaque case dit SON nombre (le même que la section)', c0.cases.map((x) => x.n).join() === [c0.cours, c0.fin, c0.ann].join(), JSON.stringify(c0));
+      const nC = Number(c0.cours), nF = Number(c0.fin), nA = Number(c0.ann), nR = Number(c0.ret);
+      J.dit(nom, 'T4 la somme des quatre cases = le total', c0.total !== '' && nC + nF + nA + nR === Number(c0.total), JSON.stringify(c0));
+      J.dit(nom, 'T4 chaque case dit SON nombre (le même que la section)', c0.cases.map((x) => x.n).join() === [c0.cours, c0.fin, c0.ann, c0.ret].join(), JSON.stringify(c0));
+      if (cas === 'gros') J.dit(nom, 'T4 gros : au moins 200 annulés et 200 retours', nA >= 200 && nR >= 200, JSON.stringify(c0));
       // Les rangées d'une case : colis (comptés + « à vérifier » repliés), tuiles, rangées du bloc « Annulés et retours » (+ « plus anciens »).
       const rangees = () => pg.evaluate(() => {
         const s = document.querySelector('[data-av]'); const vis = (e) => e.getClientRects().length > 0;
@@ -106,6 +119,7 @@ function base(cas) {
         J.dit(nom, 'T3 l’achat annulé n’est JAMAIS dans En cours (ni colis à retirer, ni tuile)', !rC.colis.some((x) => x.tx === bb.annuleTx) && !rC.tuiles.includes(bb.annuleTx), JSON.stringify(rC.colis));
         J.dit(nom, 'T5 les colis à retirer viennent EN PREMIER (point, code, date)', rC.listes[0] === 'retirer' && !!rC.premiere && /\d{3}/.test(rC.premiere.code) && /^\d{4}-\d{2}-\d{2}/.test(rC.premiere.date) && !!rC.premiere.point, JSON.stringify({ l: rC.listes.slice(0, 3), p: rC.premiere }));
         J.dit(nom, 'T3b le colis SANS identité reste à retirer (jamais caché)', rC.colis.filter((x) => x.compte === '1').length === 1, JSON.stringify(rC.colis));
+        J.dit(nom, 'T3c le retour n’est pas dans En cours', !rC.colis.some((x) => x.tx === bb.retourTx) && !rC.tuiles.includes(bb.retourTx));
       }
       if (SHOTS) { await pg.evaluate(() => window.scrollTo(0, 0)); await pg.screenshot({ path: path.join(SHOTS, `trois-etats-${vue}-${cas}-cours.png`) }); }
       const videCours = await pg.evaluate(() => { const v = document.querySelector('[data-av] .av3-sans-photo'); return v ? v.innerHTML.replace(/\s+/g, ' ') : ''; });
@@ -122,6 +136,7 @@ function base(cas) {
       J.dit(nom, 'T4 Annulés : autant de rangées que son nombre (bloc + « plus anciens » + autres)', rA.plus ? vusA >= 30 : vusA === nA && (nA > 0 || rA.vide || Number(c0.total) === 0), JSON.stringify({ n: nA, ar: rA.ar.length, anciens: rA.anciens, t: rA.tuiles.length, plus: rA.plus }));
       if (cas === 'jeu') {
         J.dit(nom, 'T3 l’achat annulé au point relais est dans Annulés', rA.ar.includes(bb.annuleTx) || rA.tuiles.includes(bb.annuleTx), JSON.stringify(rA.ar.slice(0, 8)));
+        J.dit(nom, 'T3c le retour n’est PAS dans Annulés', !rA.ar.includes(bb.retourTx) && !rA.tuiles.includes(bb.retourTx));
         const nb = await pg.evaluate(() => { const b = document.querySelector('[data-av] [data-ar]'); return b ? { n: !!b.querySelector('.av3-ar-n'), eur: (b.querySelector('[data-ar-a-revenir]') || {}).textContent || '' } : null; });
         J.dit(nom, 'T4b le nombre n’est écrit qu’une fois (sur la case, pas dans le bloc)', !nb || !nb.n, JSON.stringify(nb));
       }
@@ -143,6 +158,14 @@ function base(cas) {
         J.dit(nom, 'T8 plus de « ●●● » : l’étape se dit en mots', !!g && !g.points && /·/.test(g.trace), JSON.stringify(g && g.trace));
         J.dit(nom, 'T8 la même vignette vide dans En cours et dans Annulés', !!g && !!videCours && g.vide === videCours, JSON.stringify({ cours: videCours.slice(0, 60), annules: (g && g.vide || '').slice(0, 60) }));
       }
+      // ── Retours et litiges ──
+      await choisir('retours');
+      const rR = await rangees();
+      const vusR = rR.ar.length + rR.anciens + rR.tuiles.length;
+      J.dit(nom, 'T4 Retours et litiges : autant de rangées que son nombre (bloc + « plus anciens » + autres)', rR.plus ? vusR >= 30 : vusR === nR && (nR > 0 || rR.vide || Number(c0.total) === 0), JSON.stringify({ n: nR, ar: rR.ar.length, anciens: rR.anciens, t: rR.tuiles.length, plus: rR.plus }));
+      if (cas === 'jeu') J.dit(nom, 'T3c le colis reparti est dans Retours et litiges', rR.ar.includes(bb.retourTx) || rR.tuiles.includes(bb.retourTx), JSON.stringify(rR.ar.slice(0, 8)));
+      if (SHOTS) { await pg.evaluate(() => window.scrollTo(0, 0)); await pg.screenshot({ path: path.join(SHOTS, `trois-etats-${vue}-${cas}-retours.png`) }); }
+      await choisir('annules');
       // ── T6 : SON dernier choix au rechargement ──
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('[data-av]', { timeout: 30000 }).catch(() => {});
@@ -153,7 +176,7 @@ function base(cas) {
       const c1 = await lireCases();
       J.dit(nom, 'T7 aucune clé de traduction brute', !c0.cleBrute && !c1.cleBrute, c0.cleBrute || c1.cleBrute);
       if (cas === 'vide') J.dit(nom, 'T7 aucun achat : la phrase « aucun achat » n’est pas redite sous la case', !(await rangees()).vide);
-      if (cas === 'vide') J.dit(nom, 'T7 aucun achat : trois cases à 0 (jamais « — » qui reste)', [c1.cours, c1.fin, c1.ann].join() === '0,0,0', JSON.stringify(c1));
+      if (cas === 'vide') J.dit(nom, 'T7 aucun achat : quatre cases à 0 (jamais « — » qui reste)', [c1.cours, c1.fin, c1.ann, c1.ret].join() === '0,0,0,0', JSON.stringify(c1));
       if (cas === 'jeu') { await choisir('cours'); await pg.locator('[data-av] [data-av-pastille="finalises"]').first().click(); await pg.waitForTimeout(300); }
       J.dit(nom, 'T7 aucune erreur JS', !Jp.erreurs.filter((e) => /pageerror/.test(e)).length, Jp.erreurs.slice(0, 2).join(' | '));
       void tel;

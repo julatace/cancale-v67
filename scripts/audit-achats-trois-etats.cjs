@@ -126,6 +126,10 @@ async function main() {
     dit(P.retirer.length === 46 && P.n.annules === 1 && P.n.retours === 3 && P.n.cours === 46, 'R9 les autres paires identiques restent à retirer, rien ne les entraîne', { r: P.retirer.length, n: P.n });
     const vus = [...P.cours, ...P.finalises, ...P.annules, ...P.retours].map((t) => t.cle).filter((k) => !P.retirer.some((c) => c.tx === k));
     dit(new Set(vus).size === vus.length && P.total === P.n.cours + P.n.finalises + P.n.annules + P.n.retours, 'R9 aucun achat dans deux cases, la somme des quatre = le total', P.n);
+    // L'annulé dont le colis, arrivé au point, est reparti (le bloc le dit « retour ») : SA ligne dit annulé ⇒ Annulés (mesuré au banc).
+    const an = ligne(achat(9900099, ANG, 'failed'), dispo);
+    const Pa = T.troisCases({ tuiles: [tuile(an)], colis: [{ cle: 'z', tx: '9900099', compte: true }], annulesTx: new Set(['9900099']), retoursTx: new Set(['9900099']) });
+    dit(Pa.n.annules === 1 && Pa.n.retours === 0 && !Pa.retirer.length, 'R9 annulé arrivé au point relais, colis reparti (bloc « retour ») ⇒ Annulés : SA ligne prime', Pa.n);
     const tv = { cle: 'vinted-reparti', site: 'vinted', cat: 'autre', ligne: { cle: 'x', statut: 'rembourse', etape: { nonRetire: true } } };
     dit(T.caseDeTuile(tv) === 'retours', 'R9 un retour REMBOURSÉ reste dans Retours et litiges', T.caseDeTuile(tv));
     dit(T.caseDeTuile({ cle: 'vestiaire:9', site: 'vestiaire', etat3: 'retours' }) === 'retours', 'R9 un autre site peut publier « retours »');
@@ -179,6 +183,7 @@ async function main() {
     dit(/\? 'retours' : annule \? 'annules' : recu \? 'finalises' : 'cours'/.test(AS) && /etat3: enRetour\(v\.etat\) \? 'retours' : annuleVc\(v\) \? 'annules' : recuVc\(v\) \? 'finalises' : 'cours'/.test(AS) && /MOTIFS_RETOUR\.includes\(motifDuMot\(mot\)\)/.test(AS), 'B4 Leboncoin et Vestiaire publient SA case (retour ⇒ Retours et litiges, par la règle des motifs ; reçu ⇒ Finalisés ; annulé ⇒ Annulés)');
     dit(/CASES_ACHATS = Object\.freeze\(\['cours', 'finalises', 'annules', 'retours'\]\)/.test(sans(lire('src/achats/caseAchats.js'))) && /vue === 'retours' \? contenuRetours/.test(sans(V3)), 'B6 quatre cases dessinées, « Retours et litiges » a SON contenu');
     dit(/retoursTx: txRetours/.test(sans(VI)) && /txRetours=\{baseKO \? null : new Set\(\[\.\.\.\(annulesRetoursD \? annulesRetoursD\.lignes\.filter\(\(l\) => l\.sorte === 'retour'\)/.test(sans(C)) && /txRetourAchat/.test(sans(C).split('txRetours={')[1] || ''), 'B7 Achats donne les retours PAR SON N° (bloc « retour » + retours demandés) à la vitrine');
+    dit(/return p === 'vinted' && achatAnnule\(o\) && !statutRetourneExpediteur\(String\(o\.status \|\| ''\)\) \? '' : p;/.test(sans(C)) && /reparti: repartiDe\(o\)/.test(sans(C)), 'B8 un colis « reparti » que seule l’annulation dit n’est pas un retour : l’achat reste Annulé');
     const AP = sans(lire('src/App.jsx')), OI = sans(lire('src/OuvertureInstantanee.jsx'));
     dit(/copieAutreCase = copieDAutreCase\(copieBrute, tab\)/.test(AP) && /copieIci = copieAutreCase \? null : copieBrute/.test(AP) && /if \(copieDAutreCase\(copie, d\.ecran\)\)/.test(OI), 'B5 une copie d’Achats prise sur une AUTRE case n’est jamais peinte (ni avant React, ni dans la coque)');
 
@@ -190,7 +195,8 @@ function prouver() {
     ['src/achats/troisEtats.js', 'const retirer = (colis || []).filter((c) => c && c.compte && horsFerme(c));', 'const retirer = (colis || []).filter((c) => c && c.compte);'],
     ['src/achats/troisEtats.js', "    if (l.statut === 'arrive') return 'finalises';", "    if (l.statut === 'arrive') return 'cours';"],
     ['src/achats/troisEtats.js', "    if (retoursTx && retoursTx.has(String(t.cle))) return 'retours';\n", ''],
-    ['src/achats/troisEtats.js', "    if (ligneEnRetour(l)) return 'retours';\n    if (annulesTx", "    if (annulesTx"],
+    ['src/achats/troisEtats.js', "    if (ligneEnRetour(l)) return 'retours';\n    if (l.statut", "    if (l.statut"],
+    ['src/achats/troisEtats.js', "    if (l.statut === 'annule') return 'annules';\n    if (retoursTx && retoursTx.has(String(t.cle))) return 'retours';", "    if (retoursTx && retoursTx.has(String(t.cle))) return 'retours';\n    if (l.statut === 'annule') return 'annules';"],
     ['src/achats/troisEtats.js', "const annules = new Set(annulesTx ? [...annulesTx].map(String).filter((x) => !retours.has(x)) : []);", "const annules = new Set(annulesTx ? [...annulesTx].map(String) : []);"],
     ['src/achats/troisEtats.js', "else if (c === 'retours') { if (retours.has(k) || !litigeSeul(t.ligne)) fermes.add(k); retours.add(k); }", "else if (c === 'retours') { retours.add(k); }"],
     ['src/achats/AchatsSite.jsx', "etat3: enRetour(v.etat) ? 'retours' : annuleVc(v)", "etat3: annuleVc(v)"],
@@ -206,6 +212,7 @@ function prouver() {
     ['src/natif/ecrans/AchatsV3.jsx', 'const [vue, setVue] = React.useState(lireCaseAchats);', "const [vue, setVue] = React.useState(lireCaseAchats);\n  const auto = P.n.cours ? 'cours' : 'finalises';"],
     ['src/achats/AchatsSite.jsx', "? 'retours' : annule ? 'annules' : recu ? 'finalises' : 'cours'", "? 'retours' : 'cours'"],
     ['src/achats/caseAchats.js', "  return !!m && m[1] !== lireCaseAchats();", '  return false;'],
+    ['src/ecrans/Comptabilite.jsx', "return p === 'vinted' && achatAnnule(o) && !statutRetourneExpediteur(String(o.status || '')) ? '' : p;", 'return p;'],
     ['src/OuvertureInstantanee.jsx', "  if (copieDAutreCase(copie, d.ecran)) {", "  if (false) {"],
   ];
   let bon = 0;
