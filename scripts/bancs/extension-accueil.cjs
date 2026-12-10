@@ -180,7 +180,7 @@ const PHOTO = async (pg, nom) => { if (!PHOTOS) return; fs.mkdirSync(SORTIE, { r
         await t.montrer();
         e = await attendre(t.pg, (x) => !!x.lien && x.reste != null && !x.charge);
         dit(e && e.lien === 'connecte' && e.depuis === '5' && e.reste === '1', `${theme} ${cfg.largeur} · A9 le panneau montre le même Accueil`, e && JSON.stringify([e.lien, e.depuis, e.reste]));
-        dit(e && e.boutonsReparer.every(Boolean) && (!e.boutonsReparer.length || /Cette page a été ouverte avant l’extension/.test(e.reparerTexte)), `${theme} ${cfg.largeur} · A9 « Réparer » jamais sans sa cause (dans sa carte)`, e && JSON.stringify([e.boutonsReparer, e.reparerTexte]));
+        dit(e && e.boutonsReparer.every(Boolean) && (!e.boutonsReparer.length || /Cette page était ouverte avant l’extension\. Réparer la recharge pour moi\./.test(e.reparerTexte)), `${theme} ${cfg.largeur} · A9 « Réparer » jamais sans sa cause (dans sa carte)`, e && JSON.stringify([e.boutonsReparer, e.reparerTexte]));
         if (PHOTOS) { await t.pg.waitForTimeout(300); fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.largeur}-${theme}-panneau-accueil.png`) }); }
         dit(t.erreurs.length === 0, `${theme} ${cfg.largeur} · aucune erreur de page`, t.erreurs.join(' | '));
         await t.fermer();

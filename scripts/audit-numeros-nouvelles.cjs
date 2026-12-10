@@ -246,7 +246,9 @@ function constante(app, nom) {
     // Le texte brut (un « /* » dans une chaîne de background.js fausse le retrait des commentaires).
     const bg = lire('vinted-sync-extension/background.js'), bd = lire('vinted-sync-extension/vrm-badge.js');
     dit(/if \(msg\.type === 'numerotes'\) \{ sendResponse\(await annoncerNumerotes\(msg\)\); return; \}/.test(bg) && /CAPTE_SORTES = \[[^\]]*'numerotes'/.test(bg) && /CAPTE_EVENEMENT = new Set\(\[[^\]]*'numerotes'/.test(bg), 'extension : le canal adressé dit les N° donnés, un lot « numérotés » par compte');
-    dit(/'VRM a numéroté'/.test(bd) && /nomsNumerotes/.test(bd), 'la carte : « VRM a numéroté · 3 paires numérotées » (le mot du profil)');
+    // 5.566 (#1849, défaut 58) : l'île parle en 5 langues — le titre et le mot du profil passent par les clés `cp_*` de vrm-ui.js.
+    const ui = lire('vinted-sync-extension/vrm-ui.js');
+    dit((/'VRM a numéroté'/.test(bd) && /nomsNumerotes/.test(bd)) || (/'cp_t_numerote'/.test(bd) && /cp_numerotes_art: \{/.test(ui) && /cp_t_numerote: \{ fr: 'VRM a numéroté'/.test(ui)), 'la carte : « VRM a numéroté · 3 paires numérotées » (le mot du profil)');
     // Le mot du profil : la variante « autre » ne parle jamais de paire (un sac, un manuel).
     let frT = null; try { frT = (await import('file://' + path.join(RACINE, 'src/i18n/langues/fr/numeros-nouvelles.js'))).default; } catch (_) {}
     const autres = frT ? Object.entries(frT).filter(([k]) => /\.autre$/.test(k)).map(([, v]) => JSON.stringify(v)) : [];

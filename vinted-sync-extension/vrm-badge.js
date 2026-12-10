@@ -1966,7 +1966,8 @@ function vrmVerifVisible(sel) {
   .rep10 p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre); }
   .rep10 .rep10-quoi { color: var(--n-encre-2); font-size: 13px; }
   .carte[data-grand] .vx6 .seg6 button[data-robot] { min-width: 64px; min-height: 44px; }
-  .rep10 .vu-btn { align-self: flex-start; min-height: 44px; margin-top: 6px; padding: 0 18px; border-radius: 999px; background: var(--n-carte-2) !important; color: var(--n-encre) !important; font-weight: 600; }
+  .carte[data-grand] .rep10 .rep10-b, .rep10 .rep10-b { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--n-plein); color: var(--n-sur-plein); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .rep10 .rep10-b:active { transform: scale(.97); }
   .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-plein) !important; color: var(--n-sur-plein) !important; box-shadow: none !important; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein { border-radius: 22px; padding: 0 20px; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { filter: none; background-color: var(--n-encre-2) !important; }
@@ -2786,11 +2787,16 @@ function vrmVerifVisible(sel) {
     if (!/^\d{1,20}$/.test(uid)) return;
     try { chrome.storage.local.get(ETAPES_CLE, (g) => { try { void chrome.runtime.lastError; } catch (_) {} const m = (g && g[ETAPES_CLE]) || {}; m[uid] = Object.assign({}, m[uid] || {}, champs, { at: Date.now() }); try { chrome.storage.local.set({ [ETAPES_CLE]: m }); } catch (_) {} }); } catch (_) {}
   }
+  // 10 déc. (Julien : « choisir · message et offre · vérifier · envoyer ») : la barre dit SES quatre étapes ; le parcours garde
+  //    ses écrans (offre, puis message : deux écrans de l'étape « Message et offre »), rien n'envoie avant « Envoyer à N ».
+  const ETAPES_VUES = ['e10_choisir', 'e10_msgoffre', 'e10_verifier', 'e10_envoyer'];
+  const ETAPE_VUE = { 1: 1, 2: 2, 3: 2, 4: 3 };
   function barreEtapesHtml() {
-    const k = favEnv ? favEnv.etape : 1;
-    const noms = favEnv && favEnv.auto ? ETAPES_ENV.map((c) => (c === 'e10_lancer' ? 'e10_enregistrer' : c)) : ETAPES_ENV;
-    return `<ol class="et10" data-fav-etapes="${k}" aria-label="${esc(TU('e10_etapes'))}">${noms.map((c, i) => `<li data-fav-etape-pas="${i + 1}"${i + 1 === k ? ' aria-current="step"' : ''}${i + 1 < k ? ' data-fait' : ''}><i aria-hidden="true">${i + 1 < k ? '✓' : i + 1}</i><span>${esc(TU(c))}</span></li>`).join('')}</ol>`
-      + `<p class="et10-n" data-fav-etape-nom>${esc(TU('e10_pas', { n: k, t: TU(noms[k - 1]) }))}</p>`;
+    const k0 = favEnv ? favEnv.etape : 1, k = ETAPE_VUE[k0] || 1;
+    const noms = favEnv && favEnv.auto ? ETAPES_VUES.map((c) => (c === 'e10_envoyer' ? 'e10_enregistrer' : c)) : ETAPES_VUES;
+    const sous = k0 === 2 ? ' · ' + TU('e10_sous_offre') : k0 === 3 ? ' · ' + TU('e10_sous_message') : '';
+    return `<ol class="et10" data-fav-etapes="${k0}" aria-label="${esc(TU('e10_etapes'))}">${noms.map((c, i) => `<li data-fav-etape-pas="${i + 1}"${i + 1 === k ? ' aria-current="step"' : ''}${i + 1 < k ? ' data-fait' : ''}><i aria-hidden="true">${i + 1 < k ? '✓' : i + 1}</i><span>${esc(TU(c))}</span></li>`).join('')}</ol>`
+      + `<p class="et10-n" data-fav-etape-nom>${esc(TU('e10_pas', { n: k, t: TU(noms[k - 1]) + sous }))}</p>`;
   }
   // Ceux qui seront SAUTÉS (non cochables de la liste), comptés par raison — jamais cachés.
   function sautesHtml(a) {
@@ -7139,7 +7145,7 @@ function vrmVerifVisible(sel) {
   function reparerCarteHtml(causes) {
     const c = (Array.isArray(causes) ? causes : []).filter((x) => ['session', 'file', 'canal'].includes(x));
     if (!c.length) return '';
-    return `<section class="rep10" role="status" data-reparer-carte="${esc(c.join(' '))}"><b>${esc(TU('rp10_titre'))}</b>${c.map((x) => `<p data-cause="${x}">${esc(TU('rp10_' + x))}</p>`).join('')}<p class="rep10-quoi">${esc(TU('rp10_quoi'))}</p><button class="vu-btn" type="button" data-reparer data-a-reparer="${esc(c.join(' '))}">${esc(TU('rp10_bouton'))}</button></section>`;
+    return `<section class="rep10" role="status" data-reparer-carte="${esc(c.join(' '))}"><b>${esc(TU('rp10_titre'))}</b>${c.map((x) => `<p data-cause="${x}">${esc(TU('rp10_' + x))}</p>`).join('')}<button class="rep10-b" type="button" data-reparer data-a-reparer="${esc(c.join(' '))}">${esc(TU('rp10_bouton'))}</button></section>`;
   }
   let robotReglage = 'essentiel';
   try { chrome.storage.local.get('vrmRobot', (g) => { void chrome.runtime.lastError; if (g && ['tout', 'essentiel', 'ventes', 'non'].includes(g.vrmRobot)) robotReglage = g.vrmRobot; else if (g && g.vrmRobot === 'oui') robotReglage = 'tout'; }); } catch (_) {}

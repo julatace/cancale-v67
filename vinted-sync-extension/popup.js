@@ -234,7 +234,7 @@ function rendre(e) {
     // 5.594 (`accueiletat`) : connectée, la fenêtre montre l'état en un coup d'œil (vrm-accueil.js, le même dessin que l'Accueil
     //    du panneau) : le lien avec VRM, les sites et leur compte, ce qui est arrivé, ce qui reste à capter.
     html = `${reussi ? `<div class="cx-ok" data-cx-reussi role="status"><span class="cx-coche" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><b>${esc(T('cx_reussi'))}</b><small>${esc(T('cx_reussi_s'))}</small></div>` : ''}
-      <div class="groupe" hidden data-connexion-ok>${phrase(T('p_connecte'), 'ok')}${compte}</div>
+      <div class="groupe"${globalThis.VRM_ACCUEIL ? ' hidden' : ''} data-connexion-ok>${phrase(T('p_connecte'), 'ok')}${compte}</div>
       <div id="accueilBox" data-accueil-fenetre>${accueilFenetreHtml()}</div>
       <div id="transpBox" hidden></div>
       <div id="bilanBox" data-bilan-liste></div>
@@ -405,7 +405,7 @@ function htmlFormulaire(e) {
 let accueilF, accueilFAvant = null, accueilFVu = false, accueilFMinut = null;
 function accueilFenetreHtml() {
   const A = globalThis.VRM_ACCUEIL; if (!A) return '';
-  if (!accueilF) return accueilFAvant ? A.html(accueilFAvant, accueilFAvant) : '<div class="ac" data-ac-accueil data-ac-charge aria-busy="true" style="min-height:360px"></div>';
+  if (!accueilF) { if (accueilFAvant) return A.html(accueilFAvant, accueilFAvant); const c = etatCourant || {}; return A.lien ? A.lien({ t: Date.now(), lien: c.etat ? { etat: c.etat, email: c.email || '', envoiPasSu: true } : null }) : ''; }
   const h = A.html(accueilF, accueilFAvant || accueilF); accueilFAvant = accueilF; return h;
 }
 async function lireAccueilFenetre() {

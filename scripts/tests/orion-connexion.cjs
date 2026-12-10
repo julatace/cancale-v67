@@ -2,7 +2,8 @@
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict'),{chromium}=require('playwright');
 const racine=process.env.VRM_UI_ROOT||path.resolve(__dirname,'../..');
 // 5.415 (21 nov., « on peut faire les deux ») : le formulaire est visible d'emblée ; l'aide touche un éventuel lien d'avant.
-const formulaire=async p=>{const l=p.locator('[data-autre-moyen]');if(await l.count())await l.first().click();return p.locator('#mdpForm').isVisible();};
+// 5.594 (10 déc., UN bouton « Se connecter avec VRM ») : le formulaire e-mail est replié dessous ; l'aide le déplie.
+const formulaire=async p=>{const l=p.locator('[data-autre-moyen]');if(await l.count())await l.first().click();const d=p.locator('details.cx-autre:not([open]) > summary');if(await d.count())await d.first().click();return p.locator('#mdpForm').isVisible();};
 (async()=>{
  const html=fs.readFileSync(path.join(racine,'vinted-sync-extension/popup.html'),'utf8').replace('<script src="popup.js">','<script src="compat-orion.js"></script><script src="popup.js">').replace('<script src="parcours-popup.js"></script>','');
  const srv=http.createServer((q,r)=>{if(q.url==='/logo-vrm-96.png'){r.setHeader('Content-Type','image/png');return r.end(fs.readFileSync(path.join(racine,'vinted-sync-extension/logo-vrm-96.png')));}r.setHeader('Content-Type',q.url.includes('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8');if(q.url.startsWith('/compat-orion.js'))return r.end(fs.readFileSync(path.join(racine,'scripts/extension-orion/compat-orion.js')));if(q.url.startsWith('/popup.js'))return r.end(fs.readFileSync(path.join(racine,'vinted-sync-extension/popup.js')));r.end(html);});

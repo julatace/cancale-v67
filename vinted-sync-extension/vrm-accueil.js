@@ -253,5 +253,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac a:focus-visible,.ac button:focus-visible{outline:2px solid var(--n-encre,#F5F5F7);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){.ac-tu,.ac-touche{transition:none}}
 `;
-  G.VRM_ACCUEIL = { html, apres, CSS, T, MOTS, LOGOS, SITES };
+  // `lien` seul : la fenêtre le pose AVANT la réponse du fond (l'état de connexion est déjà connu ; le reste se charge).
+  const lien = (e) => `<div class="ac" data-ac-accueil data-ac-charge aria-busy="true">${lienHtml(e)}<div style="min-height:300px"></div></div>`;
+  G.VRM_ACCUEIL = { html, lien, apres, CSS, T, MOTS, LOGOS, SITES };
 })();
