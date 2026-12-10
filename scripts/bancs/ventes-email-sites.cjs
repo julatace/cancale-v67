@@ -49,6 +49,10 @@ const LIGNES = (pire) => [
   ve({ site: 'leboncoin', cle: 'c2600999999', commande: '2600999999', titre: 'Asics Gel-1130 argent T42', montant: { net: null, prix: eur(70), total: null }, j: 0.3 }),
   ve({ site: 'ebay', cle: 'c12_34567_89012', commande: '12-34567-89012', annonce: '254433221100', titre: 'Nike Air Max 90 blanche 42', montant: { net: null, prix: eur(89), total: null }, limite: limite(3), j: 0.15 }),
   ve({ site: 'ebay', cle: 'mabc123', titre: '', issue: 'probable', montant: { net: null, prix: null, total: null }, j: 0.4 }),
+  // Même montant (70 €) et même jour que la vente Leboncoin captée, AUCUNE identité commune : « peut-être déjà dans tes ventes ».
+  ve({ site: 'leboncoin', cle: 'c2600777777', commande: '2600777777', titre: 'Asics Gel-1130 argent', montant: { net: null, prix: eur(70), total: null }, j: 0.3 }),
+  // Le premier e-mail eBay noté par le serveur ; Vestiaire et Leboncoin : aucun.
+  { id: 'email_sites_vus', data: { ebay: { premier: iso(9) } } },
 ];
 
 const etat = (pg) => pg.evaluate(() => {
@@ -80,14 +84,16 @@ async function un(nav, { W, theme, pire }) {
     const a = await etat(pg);
     await pg.waitForTimeout(1500);
     const b = await etat(pg);
-    dit(a.n === 3 && a.lignes.length === 3, `G ${T} · trois ventes : Leboncoin, eBay sûres et une eBay à confirmer — la Leboncoin capturée n'y est pas`, JSON.stringify(a.lignes.map((x) => [x.site, x.issue, x.texte])));
+    dit(a.n === 4 && a.lignes.length === 4, `G ${T} · quatre ventes : Leboncoin, eBay sûres, une eBay à confirmer, une Leboncoin « peut-être déjà » — la Leboncoin capturée n'y est pas`, JSON.stringify(a.lignes.map((x) => [x.site, x.issue, x.texte])));
+    dit(a.lignes.some((x) => x.issue === 'probable' && /déjà dans tes ventes/i.test(x.texte)), `D ${T} · même montant, même jour qu'une vente captée : « Peut-être déjà dans tes ventes », hors totaux`, JSON.stringify(a.lignes.map((x) => x.texte)));
     dit(a.lignes.every((x) => x.logo), `G ${T} · chaque rangée porte le logo de SON site`);
     dit(a.lignes.some((x) => x.issue === 'probable' && /confirmer|confirm/i.test(x.texte) && /—/.test(x.texte)), `G ${T} · « à confirmer · hors des totaux », montant pas lu ⇒ « — »`, JSON.stringify(a.lignes));
     dit(a.gesteFois === 1 && /Leboncoin/.test(a.geste) && /eBay/.test(a.geste), `G ${T} · la phrase du geste, une fois, nomme les sites`, a.geste);
     dit(a.lignes.every((x) => x.h >= 44), `P ${T} · cibles ≥ 44 px`, JSON.stringify(a.lignes.map((x) => x.h)));
     dit(!a.deborde && a.lignes.every((x) => x.droite <= a.largeur + 1), `P ${T} · rien ne déborde`, JSON.stringify({ d: a.deborde, l: a.lignes.map((x) => x.droite) }));
     dit(a.top === b.top, `S ${T} · le groupe ne bouge plus une fois posé`, JSON.stringify([a.top, b.top]));
-    if (W < 800) dit(/e-mail/i.test(a.vcRang), `R ${T} · la vente Vestiaire dans À envoyer : « Reçue par e-mail » sur sa rangée`, a.vcRang);
+    if (W < 800) dit(/e-mail/i.test(a.vcRang) && /\d/.test(a.vcRang), `R ${T} · la vente Vestiaire dans À envoyer : sa date limite et « Reçue par e-mail » sur sa rangée`, a.vcRang);
+    if (W >= 800) { const st = await pg.evaluate(() => [...document.querySelectorAll('[data-tt-col="statut"]')].map((x) => x.innerText.trim())); dit(st.some((x) => /e-mail/i.test(x)), `R ${T} · tableau : Statut « Reçue par e-mail » pour la vente Vestiaire`, JSON.stringify(st)); }
     if (pire) dit(a.lignes.some((x) => /123\s?456/.test(x.texte)), `P ${T} · montant à 6 chiffres écrit entier`, JSON.stringify(a.lignes.map((x) => x.texte)));
     await capture(pg, nom('ventes'));
     if (W < 800) await capture(pg, nom('ventes-page'), true);
@@ -101,6 +107,23 @@ async function un(nav, { W, theme, pire }) {
   await capture(j.pg, nom('aujourdhui'));
   dit(!j.journal.erreurs.length, `J ${T} · Aujourd'hui : aucune erreur JS`, j.journal.erreurs.join(' ¦ '));
   await j.ctx.close();
+  // Le guide « Recevoir tes ventes par e-mail » (Paramètres).
+  const p = await NV.ouvrir(nav, { W, sombre: theme === 'sombre', base: { lignes: LIGNES(false), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'settings' });
+  // Au téléphone, Paramètres montre des tuiles : la ligne se trouve par la recherche des réglages (comme le banc adresse-reception).
+  if (!(await p.pg.locator('[data-reglage-ventes-email]').first().waitFor({ timeout: 8000 }).then(() => true).catch(() => false))) await p.pg.locator('input[placeholder^="Chercher"]').first().fill('ventes par e-mail').catch(() => {});
+  const ligneG = await p.pg.locator('[data-reglage-ventes-email]').first().waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
+  dit(ligneG, `GV ${T} · Paramètres : la rangée « Recevoir tes ventes par e-mail »`);
+  if (ligneG) {
+    await p.pg.locator('[data-reglage-ventes-email]').first().click().catch(() => {});
+    const g = await p.pg.waitForSelector('[data-guide-ventes-email] [data-gve-site="vestiaire"][data-gve-recu="non"]', { timeout: 15000 }).then(() => true).catch(() => false);
+    await p.pg.waitForTimeout(800);
+    const e = await p.pg.evaluate(() => ({ sites: [...document.querySelectorAll('[data-gve-site]')].map((x) => [x.getAttribute('data-gve-site'), x.getAttribute('data-gve-recu'), x.innerText.replace(/\s+/g, ' ')]), etapes: document.querySelectorAll('[data-gve-etape]').length, deborde: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 }));
+    dit(g && e.sites.length === 3 && e.sites.find((x) => x[0] === 'ebay')[1] === 'oui' && /1er e-mail reçu le/.test(e.sites.find((x) => x[0] === 'ebay')[2]) && /Aucun e-mail reçu pour/.test(e.sites.find((x) => x[0] === 'vestiaire')[2]), `GV ${T} · l'état : eBay « 1er e-mail reçu le … ✓ », Vestiaire « aucun e-mail reçu pour l'instant »`, JSON.stringify(e.sites));
+    dit(e.etapes === 4 && !e.deborde, `GV ${T} · quatre gestes iCloud, rien ne déborde`, JSON.stringify(e));
+    await capture(p.pg, nom('guide'));
+  }
+  dit(!p.journal.erreurs.length, `GV ${T} · aucune erreur JS`, p.journal.erreurs.join(' ¦ '));
+  await p.ctx.close();
 }
 
 (async () => {

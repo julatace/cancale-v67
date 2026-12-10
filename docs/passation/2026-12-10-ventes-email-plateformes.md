@@ -112,3 +112,19 @@ Un faisceau d'indices indépendants de la mise en page, lus sur le texte nettoy�
 1. iCloud.com → Mail → Réglages → Règles : « Si l'expéditeur contient `vestiairecollective` → Transférer à » la même adresse
    que la règle Vinted ; idem `leboncoin` et `ebay` (les e-mails eBay arrivent déjà).
 2. Si le premier e-mail Vestiaire part en quarantaine : déclarer l'adresse « Masquer mon e-mail » de Vestiaire.
+
+## 8. Suite du 10 déc. (demande du coordinateur) — partout, sans double compte, guide
+
+- **Une règle, partagée** : `api/_lib/ventes-email-sites.js` (l'app la réexporte par `src/ventesEmailSites.js`).
+- **Partout** :
+  - « Dernières ventes » d'Aujourd'hui : la ligne VENDU d'une vente e-mail porte son identité (`tx` = n° lu) et son titre.
+  - Widget (`api/widget.js`) : `ship.parEmail` = colis Leboncoin / eBay connus par e-mail (sûrs, ni reçus ni versés), ajoutés au total. eBay relié par l'API (une ligne `ebay_orders*`) ⇒ l'API fait foi, la vente e-mail eBay ne s'ajoute pas.
+  - Rappels du matin / du soir et bilan (`api/ship-reminders.js`) : la même liste (`txsAExpedier(d).email`, `colisAExpedier`), le bilan les met dans VENDU (`ventesEmailVendu`, jamais dans le CA déclaré).
+  - Ordinateur : la colonne Statut dit « Reçue par e-mail » ; téléphone : « avant le 16 déc. · Par e-mail ».
+  - Vestiaire : la date limite LUE (Vestiaire ou son e-mail) écrite sur la rangée d'À envoyer (`limiteDepuisInstant`).
+- **Leboncoin, jamais compté deux fois** (`peutEtreDejaLbc`) : tant que le n° de l'e-mail n'est pas prouvé égal au `purchase_id` de l'extension, une vente e-mail et une vente captée du même site, au même montant et au même jour (sans date de vente : lue à 3 j au plus), sans identité commune ⇒ « Déjà dans tes ventes ? », à confirmer, HORS de tout total. Jamais fusionnées, jamais par le titre. L'e-mail ne dit pas le compte Leboncoin : tout le site est comparé.
+- **Guide « Recevoir tes ventes par e-mail »** (`src/GuideVentesEmail.jsx`, état pur `src/guideVentesEmailEtat.js`) :
+  - Paramètres → « Recevoir tes ventes par e-mail » ; proposé une fois dans Vestiaire (Tes ventes), Leboncoin (Colis) et eBay (Tableau) tant qu'aucun e-mail de ce site n'est arrivé ;
+  - état par site : « Aucun e-mail reçu pour l'instant » → « 1er e-mail reçu le … ✓ » (ligne `email_sites_vus`, écrite une fois par site par le serveur d'un expéditeur exact / signé / relayé ; repli : le plus ancien e-mail du journal de réception) ;
+  - son adresse VRM à copier, les gestes iCloud (4) et Gmail (4, filtre à copier).
+- Preuves : `audit-ventes-email-sites` (règle, « peut-être déjà », colis, Dernières ventes, état du guide ; `--prouve` 11), `audit-colis-ventes-email` §5 (widget = rappels = bilan, exécutés ; mutations `widget-sans-email-sites`, `rappels-sans-email-sites`), `audit-ventes-email-plateformes` M1–M4 (premier e-mail noté), banc `ventes-email-sites` (guide, statut, date limite, « déjà dans tes ventes ? »).

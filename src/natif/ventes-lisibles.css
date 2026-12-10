@@ -263,7 +263,10 @@
 /* (10 déc.) Le guide « Recevoir tes ventes par e-mail » (src/GuideVentesEmail.jsx) et sa rangée proposée dans un espace. */
 @layer vrm-natif {
   .n-gve-bloc { margin-block: 12px 20px; display: grid; gap: 10px; }
-  .n-gve-adresse { font-size: 15px; word-break: break-all; color: var(--n-encre); margin: 0; }
+  .n-gve-adresse { font-size: 15px; overflow-wrap: anywhere; color: var(--n-encre); margin: 0; }
   .n-gve-propose { margin-block-end: 20px; }
   .n-gve-plus-tard { margin-inline-start: 22px; min-block-size: 44px; }
+  .n-gve-etapes { list-style: none; margin: 0 22px 20px; padding: 6px 16px; display: grid; gap: 14px; background: var(--n-v3-surface); border-radius: 18px; }
+  .n-gve-etape { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; font-size: 15px; line-height: 1.4; color: var(--n-encre); padding-block: 8px; }
+  .n-gve-n { inline-size: 26px; block-size: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--n-v3-surface-2); }
 }

@@ -16,6 +16,7 @@ import { ListeGroupee, LigneListe } from './natif/v3.jsx';
 import { LogoSite } from './natif/LogoSite.jsx';
 import { useAdresseVrm, Copier } from './RelierMaBoite.jsx';
 import { lireTout, sbAuth } from './App.jsx';
+import './natif/ventes-lisibles.css';   // .n-vem-logo et .n-gve-* (le guide s'ouvre aussi hors de Ventes)
 import { NOM_SITE, SITES_EMAIL } from '../api/_lib/ventes-email-sites.js';
 
 import { etatSitesEmail, MOT_REGLE, FILTRE_GMAIL, CLE_PROPOSE } from './guideVentesEmailEtat.js';
@@ -33,7 +34,8 @@ export function useEtatSitesEmail() {
   return e;
 }
 const jour = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
-export const texteEtat = (site, v) => (v === undefined ? tr('gve.lecture') : v === null ? tr('gve.pasSu') : v > 0 ? tr('gve.recu', { date: jour(v) }) : tr('gve.aucun', { site: NOM_SITE[site] }));
+// Le nom du site est le titre de la rangée : la phrase ne le répète pas (une ligne à 390 px).
+export const texteEtat = (site, v) => (v === undefined ? tr('gve.lecture') : v === null ? tr('gve.pasSu') : v > 0 ? tr('gve.recu', { date: jour(v) }) : tr('gve.aucunCourt'));
 
 export function GuideVentesEmail({ onFermer, ouverte = true }) {
   const etat = useEtatSitesEmail();
@@ -60,9 +62,11 @@ export function GuideVentesEmail({ onFermer, ouverte = true }) {
       <div className="n-v4-col n-gve-bloc">
         <Segmente libelle={tr('gve.boite')} valeur={boite} onChange={setBoite} options={[{ cle: 'icloud', libelle: 'iCloud' }, { cle: 'gmail', libelle: 'Gmail' }]}/>
       </div>
-      <ListeGroupee titre={tr('gve.etapes')} className="n-v4a-liste" attrs={{ 'data-gve-etapes': boite }}>
-        {etapes.map((t, i) => <LigneListe key={boite + i} titre={tr('gve.etape', { n: i + 1 })} sous={t} attrs={{ 'data-gve-etape': String(i + 1) }}/>)}
-      </ListeGroupee>
+      <div className="n-v4-col"><p className="n-v4-lab">{tr('gve.etapes')}</p></div>
+      {/* Les gestes en ENTIER (plusieurs lignes) : une étape coupée par « … » ne se suit pas. */}
+      <ol className="n-gve-etapes" data-gve-etapes={boite}>
+        {etapes.map((t, i) => <li key={boite + i} className="n-gve-etape" data-gve-etape={String(i + 1)}><span className="n-gve-n" aria-hidden="true">{i + 1}</span><span>{t}</span></li>)}
+      </ol>
       {boite === 'gmail' ? <div className="n-v4-col n-gve-bloc"><Copier texte={FILTRE_GMAIL} libelle={tr('gve.copierFiltre')} attrs={{ 'data-gve-copier': 'filtre' }}/></div> : null}
       <div className="n-v4-col"><p className="n-v4-lab">{tr('gve.ensuite')}</p></div>
     </Feuille>
@@ -86,7 +90,7 @@ export function ProposerGuideVentesEmail({ site }) {
         <div className="n-gve-propose" data-gve-propose={site}>
           <ListeGroupee className="n-v4a-liste">
             <LigneListe image={<span className="n-vem-logo"><LogoSite site={site} taille={22} nom={NOM_SITE[site]}/></span>} titre={tr('gve.propose', { site: NOM_SITE[site] })}
-              sous={tr('gve.aucun', { site: NOM_SITE[site] })} fin="chevron" onClick={() => { poserPropose(site); setVu(true); setOuverte(true); }} attrs={{ 'data-gve-ouvrir': site }}/>
+              sous={tr('gve.aucunCourt')} fin="chevron" onClick={() => { poserPropose(site); setVu(true); setOuverte(true); }} attrs={{ 'data-gve-ouvrir': site }}/>
           </ListeGroupee>
           <button type="button" className="sb-lien n-gve-plus-tard" onClick={() => { poserPropose(site); setVu(true); }} data-gve-fermer={site}>{tr('gve.plusTard')}</button>
         </div>

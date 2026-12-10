@@ -132,6 +132,14 @@ const dit = (c, l, d = '') => { if (c) { ok++; console.log('✅ ' + l); } else {
   const cE = M.colisEmailAEnvoyer({ sures: [{ site: 'leboncoin' }, { site: 'ebay' }, { site: 'ebay', parti: true }, { site: 'vestiaire' }], aConfirmer: [{ site: 'ebay' }] });
   dit(cE && cE.total === 2 && cE.leboncoin === 1 && cE.ebay === 1, 'C1 colis e-mail : sûres non parties, Vestiaire jamais (déjà dans vc_ventes), à confirmer jamais', JSON.stringify(cE));
   dit(M.colisEmailAEnvoyer(null) === null, 'C2 pas su ⇒ null (jamais 0)');
+  // J — « Dernières ventes » d'Aujourd'hui : la vente reçue par e-mail y est, par SON identité, avec son titre lu
+  let MO = null; try { MO = await import('file://' + path.join(R, 'src/aujourdhui/modele.js')); } catch (e) { dit(false, 'J src/aujourdhui/modele.js', String(e).slice(0, 120)); }
+  if (MO) {
+    const rJ = M.ventesEmailSites({ ...base, lignes: [vc1, lb1] });
+    const vfJ = V.ventesFaites({ vinted: [], lbc: [], ebay: [], vestiaire: [], importees: M.pourVendu(rJ.sures) });
+    const dv = MO.dernieresVentes(vfJ.lignes, 5) || [];
+    dit(dv.length === 2 && dv.some((x) => x.plateforme === 'Leboncoin' && x.tx === '2600123456' && x.titre === 'New Balance 550' && x.email) && dv.some((x) => x.plateforme === 'Vestiaire' && x.tx === '40001234'), 'J1 « Dernières ventes » : la vente Leboncoin et la vente Vestiaire reçues par e-mail, par leur n°, titre lu', JSON.stringify(dv));
+  }
   // E — l'état « e-mail reçu » du guide (src/guideVentesEmailEtat.js)
   let GE = null; try { GE = await import('file://' + path.join(R, 'src/guideVentesEmailEtat.js')); } catch (e) { dit(false, 'E module src/guideVentesEmailEtat.js', String(e).slice(0, 120)); }
   if (GE) {
