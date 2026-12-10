@@ -112,7 +112,7 @@ export default {
   "a3.autresRetours": "Other returns · {n}",
   "a3.retoursN": "Returns · {n}",
   "a3.rienRetour": "No return or dispute.",
-  "av3.ar.tAnnules": "Cancelled",
+  "av3.ar.tAnnules": "Refunds",
   "av3.ar.tRetours": "Going back to the seller",
   "av3.ar.pAnnules": "Purchases cancelled or refunded, with no return. Vinted refunds a cancelled order.",
   "av3.ar.pRetours": "Parcels not collected or sent back, on their way to the seller. They are refunded when they arrive (email “… has been refunded”). A refunded return stays here.",
