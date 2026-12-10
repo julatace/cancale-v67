@@ -732,9 +732,15 @@ function HoteFicheLigne({ rendre, deps, onActive }) {
     document.addEventListener('click', clic);
     document.addEventListener('pointerdown', prechauffe, true);
     // …et, l'app au repos, d'avance : le premier toucher n'attend pas le réseau (ouverture < 150 ms).
+    // (10 déc., budget de vitesse : Ma journée 2043 Ko pour 2033) …mais APRÈS l'ouverture, jamais pendant : au premier geste de la
+    // personne (défiler, toucher, une touche) puis au repos. Le morceau (23 Ko) ne pèse plus sur la première image ; le premier
+    // appui sur une rangée le demande toujours (`prechauffe` ci-dessus).
     const ric = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
-    const idle = ric(() => { import('./FichePaire.jsx').catch(() => {}); }, { timeout: 4000 });
-    return () => { document.removeEventListener('click', clic); document.removeEventListener('pointerdown', prechauffe, true); try { (window.cancelIdleCallback || clearTimeout)(idle); } catch (_) {} };
+    let idle = null;
+    const GESTES = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+    const auGeste = () => { for (const g of GESTES) window.removeEventListener(g, auGeste, true); idle = ric(() => { import('./FichePaire.jsx').catch(() => {}); }, { timeout: 4000 }); };
+    for (const g of GESTES) window.addEventListener(g, auGeste, { capture: true, passive: true });
+    return () => { document.removeEventListener('click', clic); document.removeEventListener('pointerdown', prechauffe, true); for (const g of GESTES) window.removeEventListener(g, auGeste, true); try { if (idle != null) (window.cancelIdleCallback || clearTimeout)(idle); } catch (_) {} };
   }, []);
   const res = l ? numeroDeLigne(l, { fiches: deps.fiches, txnItem: deps.txnItem, cleNum }) : null;
   const num = !res ? null : (choisi && res.nums.includes(choisi)) ? choisi : res.etat === 'un' ? res.nums[0] : null;
