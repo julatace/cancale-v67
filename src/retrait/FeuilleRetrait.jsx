@@ -353,9 +353,10 @@ export function nCarteRetraits() {
 // et le SKU chez eBay). `data` : la lecture de `chargerRetraitsMulti` ; `liste` : la liste qui vient d'être publiée. Une fois par
 // annonce et par ouverture de l'app.
 const _remisesTentees = new Set();
-export async function remettreEbayAnnulees(data, liste) {
+// `itemsLus` : les lignes du journal déjà lues par l'appelant (src/ecrans/Comptabilite.jsx) — pas une seconde lecture.
+export async function remettreEbayAnnulees(data, liste, itemsLus = null) {
   if (!data || !Array.isArray(data.annonces) || !liste || liste.complet !== true) return [];
-  const journal = await lireJournalEbay();
+  const journal = Array.isArray(itemsLus) ? journalEbayParId(itemsLus) : await lireJournalEbay();
   if (!journal) return [];
   const vues = {};
   for (const a of data.annonces) if (a && a.plateforme === 'eBay' && a.id != null) vues[String(a.id)] = a.compte || 'principal';
