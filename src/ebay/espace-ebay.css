@@ -261,3 +261,58 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   .eba-progres-barres i::after, .eba-points i, .eba-projecteur { transition: none; }
   .eba-reussi-rond circle, .eba-reussi-rond path { animation: none; stroke-dashoffset: 0; }
 }
+
+/* ── IMPORTER MES ANNONCES VINTED · L'ÉCRAN DE RÉUSSITE (9 déc., lot ebay-import-reussite) ─────────────────────
+   Jetons du natif (--n-*) seulement ; un seul accent (la coche de la réussite) ; cibles 44 px ; rien ne déborde. */
+.eimp-entree { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0 0 12px; padding: 10px 14px;
+  border: 1px solid var(--n-bord, #D5D8DD); border-radius: var(--n-r-carte, 16px); background: var(--n-carte, #fff); color: var(--n-encre, #16181D);
+  font: inherit; text-align: left; cursor: pointer; min-width: 0; -webkit-tap-highlight-color: transparent; }
+.eimp-entree:active { transform: scale(.985); }
+.eimp-entree:focus-visible { outline: 2px solid var(--n-accent, #3D4B5B); outline-offset: 2px; }
+.eimp-entree-ic { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+  background: var(--n-ic-tuile, #EEF0F3); color: var(--n-ic-encre, #16181D); }
+.eimp-entree-textes { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.eimp-entree-titre { font-size: 16px; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eimp-entree-detail { font-size: 13px; color: var(--n-encre-2, #5C636B); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eimp-entree-chevron { flex-shrink: 0; color: var(--n-encre-3, #8A9098); }
+.eimp { display: grid; gap: 12px; min-width: 0; }
+.eimp-tete { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.eimp-phrase { margin: 0; font-size: 15px; line-height: 1.4; color: var(--n-encre, #16181D); flex: 1 1 auto; min-width: 0; }
+.eimp-tout { flex-shrink: 0; min-height: 44px; }
+.eimp-liste { list-style: none; margin: 0; padding: 0; border-radius: var(--n-r-carte, 16px); background: var(--n-carte, #fff); border: 1px solid var(--n-trait, #E4E6EA); overflow: hidden; }
+.eimp-ligne + .eimp-ligne { border-top: 1px solid var(--n-trait, #E4E6EA); }
+.eimp-choix { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; cursor: pointer; min-width: 0; }
+.eimp-choix input { flex-shrink: 0; width: 22px; height: 22px; margin: 0; accent-color: var(--n-accent, #3D4B5B); }
+.eimp-choix input:focus-visible { outline: 2px solid var(--n-accent, #3D4B5B); outline-offset: 3px; }
+.eimp-photo { flex-shrink: 0; width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--n-carte-2, #F1F2F4); }
+.eimp-textes { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.eimp-nom { font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--n-encre, #16181D); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eimp-detail { font-size: 13px; color: var(--n-encre-2, #5C636B); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eimp-ligne[data-fait] .eimp-detail { color: var(--n-encre, #16181D); font-weight: 600; }
+.eimp-raison { display: block; font-size: 13px; line-height: 1.5; }
+.eimp-pied { display: grid; gap: 8px; }
+.eimp-etat { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre, #16181D); }
+.eimp-etat.is-arret { font-weight: 600; }
+.eimp-note { margin: 0; font-size: 12px; color: var(--n-encre-2, #5C636B); text-align: center; }
+
+.efete { display: grid; justify-items: center; gap: 8px; padding: 8px 4px 4px; text-align: center; min-width: 0; }
+.efete-coche { margin: 4px 0 6px; }
+/* (9 déc.) Une CARTE dans Aujourd'hui, jamais une feuille qui s'ouvre seule. */
+.efete-carte { box-sizing: border-box; width: 100%; margin: 0 0 12px; padding: 18px 16px 14px; background: var(--n-carte, #fff); border: 1px solid var(--n-bord, rgba(0,0,0,.08)); border-radius: var(--n-r-carte, 16px); }
+.efete-carte .efete-plus-tard { justify-self: center; text-align: center; }
+.efete-carte .efete-titre { font-size: 20px; }
+.efete-carte .efete-montant { font-size: 30px; }
+.efete-cercle { stroke: var(--n-vert, #1E8E5A); opacity: .9; transform-origin: 44px 44px; animation: efete-cercle 420ms cubic-bezier(.32,.72,0,1) both; }
+.efete-trait { stroke: var(--n-vert, #1E8E5A); stroke-dasharray: 60; stroke-dashoffset: 60; animation: efete-trait 360ms cubic-bezier(.32,.72,0,1) 180ms forwards; }
+@keyframes efete-cercle { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: .9; } }
+@keyframes efete-trait { to { stroke-dashoffset: 0; } }
+.efete-titre { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--n-encre, #16181D); }
+.efete-montant { margin: 2px 0 0; font-size: 34px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--n-encre, #16181D); }
+.efete-sous, .efete-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2, #5C636B); }
+.efete-actions { display: grid; gap: 4px; width: 100%; max-width: 320px; margin-top: 10px; }
+.efete-plus-tard { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .eimp-entree:active { transform: none; }
+  .efete-cercle, .efete-trait { animation: none; }
+  .efete-trait { stroke-dashoffset: 0; }
+}

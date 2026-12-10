@@ -50,6 +50,8 @@ import { BoostsDuMois } from '../BoostVerdict.jsx';   // (21 nov., ext. 5.429)
 import CeQuiRapporte from "../design/CeQuiRapporte.jsx";
 import QuoiRacheter from "../design/QuoiRacheter.jsx";
 import SourcesAchats from "../SourcesAchats.jsx";
+import { lazySur } from '../chargementSur.js';
+const RentabiliteSources = lazySur(() => import('../RentabiliteSources.jsx'));   // (9 déc., lot message-vente-source) bénéfice par source d'achat
 import MeilleuresSources from "../MeilleuresSources.jsx";
 import MargePlateforme from "../MargePlateforme.jsx";   // (10 nov., lot I) marge par plateforme — un bloc isolé
 import VitesseEnvoi from "../VitesseEnvoi.jsx";
@@ -2347,6 +2349,8 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       <CeQuiRapporte lignes={lp} Segmente={Segmente} fmt={fmt} etat={!releve ? 'passu' : 'encours'}/>
       {/* (14 nov., lot argent-choix — proposition 80) Modèle ET taille, sur les ventes RELIÉES seulement ; « À racheter » (src/quoiRacheter.js). */}
       <QuoiRacheter lignes={lp} Segmente={Segmente} fmt={fmt} etat={!releve ? 'passu' : 'encours'} onSaisirPrix={onSaisirPrix}/>
+      {/* (9 déc., lot message-vente-source) « Bénéfice par source » : la même publication, sommée par compte Vinted d'achat, Leboncoin, boutique, autre. */}
+      <React.Suspense fallback={null}><RentabiliteSources owner={(AUTH.user && AUTH.user.id) || ''} de={b.de} a={b.a}/></React.Suspense>
       {/* (10 nov., lot BG) « D'où viennent mes achats » : lu dans `vrm_sources_ventes` (src/sourceAchats.js), sur la période. */}
       <SourcesAchats owner={(AUTH.user && AUTH.user.id) || ''} de={b.de} a={b.a}/>
       {/* (11 nov.) « Tes meilleures sources » : lu dans `vrm_meilleures_sources` (src/meilleuresSources.js), depuis le début. */}

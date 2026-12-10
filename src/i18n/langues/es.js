@@ -108,14 +108,19 @@ import ecran_vcventes from './es/vcventes.js';   // (15 nov.) ventes Vestiaire :
 import ecran_transporteur_connu from './es/transporteurConnu.js';   // (15 nov.) « À expédier » : transporteur connu
 import ecran_vendre from './es/vendre.js';   // (15 nov., vendre plus) baisses conseillées, relance des favoris, loupe
 import ecran_ebayPublication from './es/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
+import ecran_ebayImport from './es/ebayImport.js';   // (9 déc.) eBay : importer de Vinted, première vente, Ma semaine
 import ecran_ebaytableau from './es/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_chiffres_ebay from './es/chiffresEbay.js';   // (9 déc., lot ebay-chiffres) eBay → Chiffres
 import ecran_ebayParite from './es/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
 import ecran_ebaylecture from './es/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_offres_auto_sites from './es/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
+import ecran_messageVenteSource from './es/messageVenteSource.js';   // (9 déc., lot message-vente-source)
 import ecran_ebayauto from './es/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
 import ecran_ebayReglagesVente from './es/ebayReglagesVente.js';   // (9 déc., lot ebay-reglages-vente) Réglages de vente eBay
 import ecran_ebayDirect from './es/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
+import ecran_ebayPlus from './es/ebayPlus.js';   // (9 déc., lot ebay-plus) ventes réussies, absence, code promo
+import ecran_ebayMarketing from './es/ebayMarketing.js';   // (9 déc., lot ebay-marketing) eBay → Promotion
+import ecran_ebayImpayesFrais from './es/ebayImpayesFrais.js';   // (9 déc., ebay-impayes-frais)
 import ecran_ebayPub from './es/ebayPub.js';   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
 import ecran_serie_selection from './es/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './es/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
@@ -201,7 +206,9 @@ import ecran_natif from './es/natif.js';
 import ecran_menu_onglets from './es/menu.js';   // (21 nov., onglets-menu)
 import ecran_offres_photos from './es/offresPhotos.js';   // (22 nov.) offres sans réponse, photo en double, résumé du mois
 import ecran_actions_ext from './es/actionsExt.js';
+import ecran_ebay_variations from './es/ebayVariations.js';   // (9 déc.) eBay : variantes et stock
 import ecran_ebay_series from './es/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
+import ecran_ebay_photos_sante from './es/ebayPhotosSante.js';   // (9 déc.) eBay : ordre des photos, santé des annonces
 import ecran_parrainage20 from './es/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './es/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './es/avisClients.js';   // (1er déc.) avis de vrais clients
@@ -225,6 +232,7 @@ import ecran_parite_app from './es/parite.js';   // (4 déc.) Leboncoin et Vesti
 import ecran_espace_demo from './es/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
 import ecran_vacances_partout from './es/vacancesPartout.js';   // (9 déc.) mode vacances partout en un geste
 import ecran_objectif_reste from './es/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
+import ecran_ebayHeureDelai from './es/ebayHeureDelai.js';   // (9 déc., lot ebay-heure-delai) eBay : bonne heure et délai d'envoi
 import ecran_ebay_lot_details from './es/ebayLotDetails.js';   // (9 déc.) eBay : lot, boîte et accessoires, défauts
 import ecran_ongletsV3 from './es/ongletsV3.js';
 import ecran_v4Argent from './es/v4Argent.js';
@@ -1795,8 +1803,8 @@ export default {
   "ebay.remise.sous": "Por un periodo o por cantidad. El comprador sigue pagando el envío.",
   "ebay.remise.passu": "Descuentos no leídos.",
   "ebay.remise.aucuneEnCours": "Ningún descuento en curso.",
-  "ebay.remise.type.periode": "Descuento por periodo",
-  "ebay.remise.type.quantite": "Descuento por cantidad",
+  "ebay.remise.type.periode": "Rebajas de la tienda",
+  "ebay.remise.type.quantite": "Descuento por varios artículos",
   "ebay.remise.pourcent": "Descuento",
   "ebay.remise.palier": "{n} o más",
   "ebay.remise.duree": "Días",
@@ -2575,8 +2583,12 @@ export default {
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
+  ...ecran_messageVenteSource,
   ...ecran_offres_auto_sites,
   ...ecran_ebayDirect,
+  ...ecran_ebayPlus,
+  ...ecran_ebayMarketing,
+  ...ecran_ebayImpayesFrais,
   ...ecran_ebayPub,
   ...ecran_ebayReglagesVente,
   ...ecran_scan_retrouver,
@@ -2644,6 +2656,8 @@ export default {
   ...ecran_extension,
   ...ecran_actions_ext,
   ...ecran_ebay_series,
+  ...ecran_ebay_photos_sante,
+  ...ecran_ebay_variations,
   ...ecran_offres_photos,
   ...ecran_parrainage20,
   ...ecran_une_question,
@@ -2692,6 +2706,8 @@ export default {
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
   ...ecran_reglagesDonnees,
+  ...ecran_ebayImport,
+  ...ecran_ebayHeureDelai,
   ...ecran_vacances_partout,
   ...ecran_ebay_lot_details,
   ...ecran_assistant_litige,

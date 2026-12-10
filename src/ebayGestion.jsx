@@ -399,6 +399,7 @@ export function EbayPromotion({compte='principal',headers,confirm,theme:C}){
   try{await call(action,{...payload,confirme:true},headers,{write:true});setMessage('Fait, confirmé par eBay.');await charger();}
   catch(x){setMessage(x.reason==='incertain'?'Je ne sais pas si c’est parti : regarde sur eBay avant de recommencer.':x.message);setBusy(false);}}
  const promues=new Map((data?.promues||[]).map(p=>[p.listingId,p]));
+ const promoActive=!!data?.reglages?.promo?.actif,plafondPromo=data?.reglages?.promo?.plafond ?? null;
  const lignes=data?(Array.isArray(data.annonces)?data.annonces:[...promues.keys()].map(id=>({itemId:id,titre:''}))):[];
  const FRAIS=`Des frais prélevés par eBay UNIQUEMENT si ${motsVendeur().le} se vend par la promotion : ce pourcentage du prix de vente, en plus des frais habituels.`;
  return <section data-ebay-promotion={data===undefined?'en-cours':data===null?'pas-su':promues.size}>
@@ -410,13 +411,15 @@ export function EbayPromotion({compte='principal',headers,confirm,theme:C}){
    {data && lignes.length>0 && <Rangee titre={trEbt('ss.promo.n', {n: String(promues.size), total: String(lignes.length)})}/>}
   </Groupe>
   <Erreur message={message}/>
-  <div style={{display:'grid',gap:8}}>{lignes.map(a=>{const p=promues.get(a.itemId),t=taux[a.itemId] ?? (p?String(p.taux).replace('.',','):'5');return <article key={a.itemId} data-ebay-promo={a.itemId} data-promue={p?'oui':'non'} style={{border:`1px solid ${C.border}`,borderRadius:12,padding:12,background:C.card}}>
+  {/* (9 déc., lot ebay-marketing) SA garde : promotion éteinte ⇒ « Promouvoir » éteint ; jamais un taux au-dessus de SON plafond
+      (la route le refuse aussi : api/_lib/ebay-marketing.js). Arrêter reste toujours possible. */}
+  <div style={{display:'grid',gap:8}}>{lignes.map(a=>{const p=promues.get(a.itemId),t=taux[a.itemId] ?? (p?String(p.taux).replace('.',','):String(Math.min(5,plafondPromo??5)).replace('.',','));const tN=Number(String(t).replace(',','.')),auDessus=plafondPromo!=null && tN>plafondPromo,bloque=!promoActive || auDessus,raisonBloque=!promoActive?trEbt('emk.promo.off'):auDessus?trEbt('emk.audessus',{taux:String(plafondPromo).replace('.',',')}):'';return <article key={a.itemId} data-ebay-promo={a.itemId} data-promue={p?'oui':'non'} style={{border:`1px solid ${C.border}`,borderRadius:12,padding:12,background:C.card}}>
    <b style={{fontSize:13,display:'block',overflowWrap:'anywhere'}}>{a.titre || 'Annonce '+a.itemId}</b>
    <div style={{fontSize:12,color:C.muted,marginTop:3}}>{p?`Promue à ${String(p.taux).replace('.',',')}\u00a0%`:'Pas promue'}</div>
    <div style={{display:'flex',gap:8,marginTop:8,flexWrap:'wrap',alignItems:'center'}}>
     <label style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:C.muted}}>Taux <input aria-label={`Taux pour ${a.titre || a.itemId}`} inputMode="decimal" value={t} onChange={e=>setTaux(x=>({...x,[a.itemId]:e.target.value}))} style={{...S.input,width:70,fontSize:17}}/> %</label>
-    {!p && <button type="button" disabled={busy} data-geste="promouvoir" style={{...S.button,minHeight:44}} onClick={()=>geste('promouvoir',{listingId:a.itemId,taux:t},{title:`Promouvoir à ${t}\u00a0% ?`,desc:`${a.titre || a.itemId}\n\n${FRAIS}`,ok:'Promouvoir',cancel:'Annuler'})}>Promouvoir</button>}
-    {p && <button type="button" disabled={busy || String(t).replace(',','.')===String(p.taux)} data-geste="changer-taux" style={{...S.button,minHeight:44}} onClick={()=>geste('changertaux',{listingId:a.itemId,taux:t,tauxVu:p.taux},{title:`Passer à ${t}\u00a0% ?`,desc:`${a.titre || a.itemId}\nTaux actuel : ${String(p.taux).replace('.',',')} %\n\n${FRAIS}`,ok:'Changer le taux',cancel:'Annuler'})}>Changer le taux</button>}
+    {!p && <button type="button" disabled={busy || bloque} title={raisonBloque || undefined} data-geste="promouvoir" style={{...S.button,minHeight:44}} onClick={()=>geste('promouvoir',{listingId:a.itemId,taux:t},{title:`Promouvoir à ${t}\u00a0% ?`,desc:`${a.titre || a.itemId}\n\n${FRAIS}`,ok:'Promouvoir',cancel:'Annuler'})}>Promouvoir</button>}
+    {p && <button type="button" disabled={busy || bloque || String(t).replace(',','.')===String(p.taux)} title={raisonBloque || undefined} data-geste="changer-taux" style={{...S.button,minHeight:44}} onClick={()=>geste('changertaux',{listingId:a.itemId,taux:t,tauxVu:p.taux},{title:`Passer à ${t}\u00a0% ?`,desc:`${a.titre || a.itemId}\nTaux actuel : ${String(p.taux).replace('.',',')} %\n\n${FRAIS}`,ok:'Changer le taux',cancel:'Annuler'})}>Changer le taux</button>}
     {p && <button type="button" disabled={busy} data-geste="arreter-promo" style={{...S.button,minHeight:44}} onClick={()=>geste('arreterpromo',{listingId:a.itemId},{title:'Arrêter la promotion ?',desc:`${a.titre || a.itemId}\n\nL’annonce reste en ligne, sans promotion.`,ok:'Arrêter',cancel:'Annuler'})}>Arrêter</button>}
    </div>
   </article>;})}</div>

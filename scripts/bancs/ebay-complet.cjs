@@ -133,6 +133,8 @@ async function ouvrir(b, vp, sombre) {
     if (body.action === 'promouvoir') return j({ ok: true, taux: body.taux, campagne: '1' });
     if (body.action === 'remises') return j({ ok: true, remises: [{ id: '9001', nom: 'Soldes', etat: 'RUNNING', type: 'periode', debut: '2026-11-01T00:00:00Z', fin: '2026-11-20T10:00:00Z' }] });
     if (body.action === 'poserremise') return j({ ok: true, id: '9100', type: body.type, fin: body.fin, n: (body.listingIds || []).length });
+    // (9 déc., lot ebay-marketing) l'aperçu du plancher avant SA confirmation : ici, rien n'est écarté.
+    if (body.action === 'remiseapercu') return j({ ok: true, retenus: body.listingIds || [], ecartes: [], pct: body.remise });
     if (body.action === 'messages') return j({ ok: true, page: 1, totalPages: 1, messages: [{ id: '5550001', itemId: '110000000044', titre: 'Nike Air Max 90 taille 42', sender: 'acheteur_x', subject: 'Question', body: 'Elle taille grand ?', responses: [], status: 'Unanswered', date: '2026-11-11T08:00:00Z', type: 'AskSellerQuestion' }] });
     if (body.action === 'repondre') return j({ ok: true });
     return j({ ok: true });

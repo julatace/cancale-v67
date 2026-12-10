@@ -111,6 +111,17 @@ export function annoncesEbayParNumero(lignes, idsActifs, mk, fiches, liensEbay) 
     if (!l || !actifs.has(l.id) || !Array.isArray(l.items)) continue;
     for (const a of l.items) {
       if (!a || !a.itemId) continue;
+      // (9 déc., ebay-variations-quantite) Une annonce À VARIANTES : chaque variante est SON N° (SKU `VRM-{n°}`),
+      // jamais l'annonce entière. Un lien posé sur l'annonce ne désigne pas une variante : il n'est pas lu ici.
+      if (Array.isArray(a.variantes) && a.variantes.length) {
+        for (const v of a.variantes) {
+          const nv = v && v.sku ? numeroAnnonceEbay({ itemId: a.itemId, sku: v.sku, depuis: a.depuis }, mk, fiches, null) : '';
+          if (!nv) continue;
+          if (!out.has(nv)) out.set(nv, []);
+          out.get(nv).push({ itemId: String(a.itemId), titre: String(a.title || ''), ligne: String(l.id), variante: String(v.sku) });
+        }
+        continue;
+      }
       const n = numeroAnnonceEbay(a, mk, fiches, liensEbay);
       if (!n) continue;                                    // pas de SKU, ou un SKU qui ne désigne plus sûrement une paire (§5)
       if (!out.has(n)) out.set(n, []);

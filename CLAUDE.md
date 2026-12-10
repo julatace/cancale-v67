@@ -484,10 +484,6 @@ sans la fonction.
 - **10 déc. · Passation de la nuit** : en prod design v4 complet (#1917), main au vert (#1921) ; ~30 PR prêtes en file de CI, ordre des versions d'extension 1920 → 1919 → 1884 → 1895. `2026-12-10-passation-nuit.md`. Geste : installer l'extension quand annoncée.
 - **9 déc. · Onglets du bas au choix** (« comme les apps iPhone ») : rien posé = barre d'aujourd'hui ; un retiré ⇒ « Plus » (2 touchers) ; `src/ongletsChoix.js`. `2026-12-09-onglets-au-choix.md`. Geste : aucun.
 - **9 déc. · Modèles de description : un par défaut PAR SITE, rempli avec l'ARTICLE (champ inconnu ⇒ « {défauts} » nommé) ; « Depuis une photo » : l'IA du navigateur PROPOSE marque/type/couleur/titre, SON « Valider »** (absente ⇒ dit, iPhone ⇒ rien, jamais de prix). `2026-12-09-modeles-fiche-photo.md`.
-- **9 déc. · Photos guidées** : cadre fantôme par vue, « il manque », ordre des vues (`src/photosGuidees.js`). `2026-12-09-photos-guidees.md`. Geste : aucun.
-- **9 déc. · Mode vacances partout en un geste** (Réglages → Mode vacances : dates, message, sites ; Vinted par la porte, Leboncoin par `vacances_lbc`, eBay délai d'envoi relu/noté/remis, Vestiaire à la main ; « Je suis rentré » remet l'avant LU). `2026-12-09-mode-vacances.md`. Geste : aucun.
-- **9 déc. · eBay : connexion belle** (accueil « pourra / jamais », retour animé avec site et particulier/pro LUS, comptes en liste + feuille par compte, « Bien démarrer » en 5 feuilles qui se passent et se reprennent ; `audit-ebay-connexion`) · `2026-12-09-ebay-connexion.md` · geste : aucun.
-- **9 déc. · eBay pas à pas** : assistant « premier article » (photos → aperçu, rien sans « Oui, publier »), aperçu acheteur, bulles d'aide une fois (synchronisées), mode simple par défaut. `2026-12-09-ebay-accompagnement.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

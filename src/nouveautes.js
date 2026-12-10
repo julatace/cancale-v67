@@ -34,6 +34,30 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-onglet', date: '2026-12-10', titre: 'L’onglet eBay dans ta barre', phrase: 'Annonces, ventes par état, messages et chiffres au même endroit.', tab: 'ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., ebay-seul) Un vendeur eBay seul (API officielle, sans extension) : plus rien qui suppose Vinted.
   { id: 'ebay-seul', date: '2026-12-09', titre: 'Vendeur eBay seul : tout VRM sans Vinted', phrase: 'Aujourd’hui, Argent, Stock et Messages lisent tes ventes eBay.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-plus) docs/passation/2026-12-09-ebay-plus.md : ventes réussies (faits), mode absence, code promo public.
+  { id: 'ebay-plus', date: '2026-12-09', titre: 'eBay : ventes réussies, absence, code promo', phrase: 'Des faits sur 90 jours ; un code public, jamais sous ton mini.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-photos-sante) L'ordre des photos d'une annonce eBay et sa santé, faits lus chez eBay.
+  { id: 'ebay-photos-sante', date: '2026-12-09', titre: 'eBay : ordre des photos et santé', phrase: 'Chaque annonce a son score ; chaque point faible s’ouvre.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-paiements-fideles) docs/passation/2026-12-09-ebay-paiements-fideles.md.
+  { id: 'ebay-paiements-fideles', date: '2026-12-09', titre: 'eBay : argent retenu, acheteurs qui reviennent', phrase: 'Raison et date de libération lues ; prochain versement daté.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-marketing) eBay → Promotion : promotion éteinte par défaut + plafond, « rentable ? », soldes et remise multi-articles au plancher.
+  { id: 'ebay-marketing', date: '2026-12-09', titre: 'eBay : promotion rentable, soldes, remise multi-articles', phrase: 'Éteint par défaut, plafond de taux, jamais sous ton prix plancher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot ebay-dormantes-groupe) Recréer les annonces eBay qui dorment ; modifier plusieurs annonces eBay d'un coup.
+  { id: 'ebay-dormantes-groupe', date: '2026-12-09', titre: 'eBay : recréer ce qui dort, modifier en série', phrase: 'Prix, quantité, délai, texte : aperçu puis ton toucher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-import-reussite) « Importer mes annonces Vinted » en brouillons eBay, publiés sur SON toucher ; la 1re vente eBay fêtée.
+  { id: 'ebay-import-reussite', date: '2026-12-09', titre: 'Tes annonces Vinted sur eBay, d’un geste', phrase: 'Coche, VRM crée les brouillons, tu publies d’un toucher.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-variations-quantite) Des brouillons cochés en UNE annonce à variantes (un N° chacune) ; le stock relu.
+  { id: 'ebay-variations-quantite', date: '2026-12-09', titre: 'eBay : une annonce, plusieurs variantes', phrase: 'Chaque variante garde son N° ; le stock est relu chez eBay.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-heure-delai) Ses heures de vente eBay (faits comptés), « Programmer à la meilleure heure », délai d'envoi en direct.
+  { id: 'ebay-heure-delai', date: '2026-12-09', titre: 'eBay : meilleure heure et délai d’envoi', phrase: 'Tes heures de vente comptées ; le temps qui reste pour poster.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot vinted-vers-ebay) Julien : « dès qu'on passe sur Vinted, ça poste sur eBay ». eBay › Automatismes.
+  { id: 'vinted-vers-ebay', date: '2026-12-09', titre: 'Nouvelle annonce Vinted, publiée aussi sur eBay', phrase: 'Éteint par défaut, jamais deux fois, jamais sous ton prix mini.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-impayes-frais) Ventes + eBay → Argent : annuler un impayé sur SON toucher ; frais détaillés par vente, export CSV.
+  { id: 'ebay-impayes-frais', date: '2026-12-09', titre: 'eBay : impayés annulés, frais détaillés', phrase: 'Annule un acheteur qui ne paie pas ; frais exportés en CSV.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot message-vente-source) Julien : « Vas-y fais tout » — SON message après la vente eBay, éteint et vide par défaut.
+  { id: 'message-apres-vente-ebay', date: '2026-12-09', titre: 'Ton message après la vente eBay', phrase: 'Un seul message à l’acheteur payé, ton texte, éteint par défaut.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot message-vente-source) Argent : le bénéfice par compte Vinted d'achat, Leboncoin, boutique, autre.
+  { id: 'benefice-par-source', date: '2026-12-09', titre: 'Bénéfice par source d’achat', phrase: 'Par compte Vinted, Leboncoin, boutique : la couverture dite.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut »).
   { id: 'onglets-au-choix', date: '2026-12-09', titre: 'Choisis les onglets de ta barre', phrase: 'Menu → Onglets de la barre : glisse, retire, ajoute.', tab: 'menu', pour: 'tous', mode: 'tous' },
   // (9 déc., modeles-fiche-photo) Un modèle de description par défaut par site ; la fiche proposée depuis une photo.
