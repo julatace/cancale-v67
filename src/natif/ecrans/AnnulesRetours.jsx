@@ -11,10 +11,12 @@
 import React from 'react';
 import { tr, monnaie } from '../../i18n/index.js';
 import { Feuille } from '../Feuille.jsx';
-import { IconeV3, ListeGroupee, LigneListe, BoutonTexteV3 } from '../v3.jsx';
+import { ListeGroupee, LigneListe, BoutonTexteV3 } from '../v3.jsx';
+import { argentARevenir } from '../../argentARevenir.js';
+import { SilhouetteV4 } from '../v4.jsx';   // (10 déc.) la MÊME vignette vide que les autres rangées d'Achats
 
 const euros = (c) => (c == null ? '—' : monnaie(c / 100));
-const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><IconeV3 nom="chaussure" taille={22}/></span>;
+const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><SilhouetteV4/></span>;
 
 function Trace({ l }) {
   const faites = l.etat === 'rembourse' ? 3 : 2;
@@ -22,8 +24,8 @@ function Trace({ l }) {
   const etapes = [l.sorte === 'annule' ? tr('av3.ar.annule') : tr('av3.ar.reparti'), tr('av3.ar.enCours'), tr('av3.ar.rembourse')];
   return (
     <span className="av3-ar-trace" data-ar-etapes={String(faites)} aria-label={etapes.map((e, i) => (i < faites ? '✓ ' : '') + e).join(' → ')}>
-      <span className="av3-ar-points" aria-hidden="true">{etapes.map((e, i) => <i key={e} data-fait={i < faites ? '1' : undefined}/>)}</span>
-      <span aria-hidden="true">{faites === 3 ? mot : etapes[0] + ' · ' + mot}</span>
+      {/* (10 déc.) Plus de trois points « ●●● » devant le mot (lus comme un compte masqué) : l'étape se dit en mots. */}
+      <span aria-hidden="true">{etapes[0] + ' · ' + mot}</span>
     </span>
   );
 }
@@ -40,9 +42,22 @@ function Rangee({ l, titreDe, lienDe, photoDe, Photo }) {
 }
 
 // d : `annulesEtRetours(...)` — undefined en lecture (rien, la place n'est pas prise), { lignes, total, retoursPasSus }.
-export default function AnnulesRetours({ d, titreDe = (o) => (o && o.title) || '', lienDe = () => '', photoDe = () => '', Photo = null, ordi = false }) {
+// (10 déc., trois états) `garder` : Set des n° montrés par la case « Annulés » (les comptes et plateformes cochés) — le bloc ne
+// montre QUE ceux-là, et « à revenir » est refait sur ses retours (la même règle, `argentARevenir`) : le nombre de la case et ses
+// rangées sont les mêmes. `sansNombre` : le nombre est déjà sur la case (jamais deux fois le même nombre sur un écran).
+export default function AnnulesRetours({ d: d0, titreDe = (o) => (o && o.title) || '', lienDe = () => '', photoDe = () => '', Photo = null, ordi = false, garder = null, sansNombre = false, caseA = '' }) {
+  // (10 déc. après-midi, quatre cases) `caseA` : 'annules' (les annulés et remboursés sans retour) ou 'retours' (les colis repartis
+  // chez le vendeur) — le titre et le « ? » du bloc disent SA case ; '' : le bloc entier d'avant (« Annulés et retours »).
+  const titreBloc = caseA === 'annules' ? tr('av3.ar.tAnnules') : caseA === 'retours' ? tr('av3.ar.tRetours') : tr('av3.ar.titre');
+  const pourquoiBloc = caseA === 'annules' ? tr('av3.ar.pAnnules') : caseA === 'retours' ? tr('av3.ar.pRetours') : tr('av3.ar.pourquoi');
   const [q, setQ] = React.useState(false);
   const [anciensOuverts, setAnciensOuverts] = React.useState(false);
+  const d = d0 && Array.isArray(d0.lignes) && garder ? (() => {
+    const lignes = d0.lignes.filter((l) => garder.has(String(l.tx)));
+    if (lignes.length === d0.lignes.length) return d0;
+    const ret = lignes.filter((l) => l.sorte === 'retour' && l.suivi).map((l) => l.suivi);
+    return { ...d0, lignes, total: d0.total ? argentARevenir(ret) : d0.total };
+  })() : d0;
   if (!d || !Array.isArray(d.lignes) || (!d.lignes.length && !d.retoursPasSus)) return null;
   const T = d.total;
   const recents = d.lignes.filter((l) => l.recent);
@@ -53,17 +68,17 @@ export default function AnnulesRetours({ d, titreDe = (o) => (o && o.title) || '
   const manque = d.retoursPasSus ? tr('av3.ar.passu') : T && T.pasSu ? tr('av3.ar.manque', { manque: tr('rv.pasSu', { n: T.pasSu }) }) : '';
   const props = { titreDe, lienDe, photoDe, Photo };
   return (
-    <section className={'av3-ar' + (ordi ? ' av3-ar-ordi av3-carte' : '')} aria-label={tr('av3.ar.titre')}
+    <section className={'av3-ar' + (ordi ? ' av3-ar-ordi av3-carte' : '')} aria-label={titreBloc} data-ar-case={caseA || undefined}
       data-ar="" data-ar-n={String(d.lignes.length)} data-ar-eur={!d.retoursPasSus && T && T.n && T.eurC != null ? String(T.eurC) : ''} data-ar-pas-su={d.retoursPasSus ? 'tout' : String((T && T.pasSu) || 0)}
       data-ar-au-moins={!d.retoursPasSus && T && T.pasSu ? '1' : '0'}>
       <div className="av3-ar-tete">
         <div className="av3-ar-textes">
-          <h3 className="av3-ar-titre"><span>{tr('av3.ar.titre')}</span><span className="av3-ar-n">{d.lignes.length}</span></h3>
+          <h3 className="av3-ar-titre"><span>{titreBloc}</span>{sansNombre ? null : <span className="av3-ar-n">{d.lignes.length}</span>}</h3>
           {montant ? <b className="av3-ar-eur" data-ar-a-revenir="">{tr('av3.ar.aRevenir', { m: montant })}</b> : null}
         </div>
         <button type="button" className="av3-ar-q" aria-expanded={q ? 'true' : 'false'} aria-label={tr('natif.pourquoi')} onClick={() => setQ(!q)} data-ar-q="">?</button>
       </div>
-      {q ? <p className="av3-ar-pourquoi" data-ar-pourquoi="">{tr('av3.ar.pourquoi')}{manque ? ' ' + manque : ''}</p> : null}
+      {q ? <p className="av3-ar-pourquoi" data-ar-pourquoi="">{pourquoiBloc}{manque ? ' ' + manque : ''}</p> : null}
       {recents.length ? (
         <ListeGroupee attrs={{ 'data-av3-liste': 'annules-retours' }}>
           {recents.map((l) => <Rangee key={l.tx} l={l} {...props}/>)}

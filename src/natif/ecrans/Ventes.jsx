@@ -10,10 +10,11 @@
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
-import { AlerteFeuille, ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';
+import { AlerteFeuille, ListeGroupee, LigneListe, IconeV3, Tuiles, Tuile } from '../v3.jsx';
 import { Page, PagePoussee, ChampRecherche, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Vide, Attente, Faits, Fait, Feuille, ContexteCoque, poserIcone, iconePosee } from '../index.js';
 import { filtrerRangs, rangChoisi, statutRangee } from '../../ventes/modeleVentes.js';
-import { TableauTravail } from '../TableauTravail.jsx';
+import { lazySur } from '../../chargementSur.js';
+const VentesBureau = lazySur(() => import('./VentesBureau.jsx'));   // (10 déc.) l'ordinateur seulement
 import { useNombresListeVentes } from '../../ventes/nombresListeVentes.js';   // (5 déc.) « Toutes » et « Annulées » : leurs nombres
 import { Pourquoi } from '../Actions.jsx';   // (30 nov.) « Pourquoi ? » du bordereau eBay prépayé
 import { PhotosPreuve, gestePhotoPreuve } from '../../PhotosPreuve.jsx';   // (9 déc., lot photo-preuve) « Photo du colis »
@@ -41,7 +42,7 @@ import { BoutonBlanc, Lab, useGlisseAction, titreTaille, GrandChiffre } from '..
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
 
-const joint = (...x) => x.filter(Boolean).join(' · ');
+export const joint = (...x) => x.filter(Boolean).join(' · ');
 // La photo d'une rangée : la <PhotoVinted> de l'app quand elle est passée (sans référent, relais de l'extension quand l'adresse
 // Vinted a expiré — sinon le CDN refuse et la vignette restait un carré vide), sinon l'icône dessinée.
 const vignette = (r, Photo, taille = 56) => <Vignette src={r.photo || ''} alt="" taille={taille} image={r.photo && Photo ? <Photo src={r.photo} alt="" loading="lazy" decoding="async"/> : null}/>;
@@ -49,12 +50,12 @@ const vignette = (r, Photo, taille = 56) => <Vignette src={r.photo || ''} alt=""
 // « Marque · T42 » sous le titre : la marque LUE (ou écrite dans le titre, pour l'affichage seulement — jamais une identité) et la taille.
 // « rien en double » : ce que le titre dit déjà (la marque, la taille) ne se répète pas (src/ventes/marqueTaille.js).
 const marqueTailleM = (r) => morceauxMarqueTaille(r, (t) => tr('vv.taille', { t }));
-const marqueTaille = (r) => joint(...marqueTailleM(r));
+export const marqueTaille = (r) => joint(...marqueTailleM(r));
 
 // La date limite en mots : LUE ⇒ « avant le 22 nov. · dans 3 j » ; ESTIMÉE ⇒ « vers le 22 nov. » (jamais « en retard », §5).
 // (5 déc., D1) Une vente sans N° : « Attente Vinted » pour une vente VINTED seulement (son N° viendra de la lecture de Vinted) ;
 // une vente Leboncoin, Vestiaire ou eBay sans N° le dit sans nommer un autre site (« Sans N° »).
-const attenteNum = (r) => (r && r.site && r.site !== 'vinted'
+export const attenteNum = (r) => (r && r.site && r.site !== 'vinted'
   ? <span key="attente-num" className="n-vr-attente" data-vl-sans-num={r.site}>{tr('vl.sansNumSite')}</span>
   : <span key="attente-vinted" className="n-vr-attente" data-vl-attente-vinted="">{tr('vl.attenteVinted')}</span>);
 
@@ -62,7 +63,7 @@ const attenteNum = (r) => (r && r.site && r.site !== 'vinted'
 const numAPoser = (r) => <span key="num-a-poser" className="n-vr-attente n-vt-limite" data-vt-ambre="1" data-vn-num-a-poser={r.site || 'vinted'}
   {...(r.site && r.site !== 'vinted' ? { 'data-vl-sans-num': r.site } : { 'data-vl-attente-vinted': '' })}>{tr('vn.numAPoser')}</span>;
 
-function texteEcheance(e) {
+export function texteEcheance(e) {
   if (!e) return '';
   if (e.code !== 'date') return e.texte;
   if (e.sorte === 'estimee') return tr('v2v.versLe', { date: e.texte });
@@ -74,12 +75,12 @@ const texteBordereau = (b) => (b === 'imprime' ? tr('vv.bord.imprime') : b === '
 // (20 nov., Julien sur sa capture de Ventes à l'ordinateur : « fais comme Vintex et comme l'extension avec les transporteurs »)
 // LE TRANSPORTEUR d'une rangée : son LOGO (src/transporteursVisuels.js, le même que le panneau « Commandes » de l'extension)
 // et son nom ; pas su ⇒ rien (le tableau écrit « — »), jamais une marque devinée.
-const logoTr = (r, taille = 24) => (r && r.transporteurCle ? <LogoTransporteur cle={r.transporteurCle} taille={taille}/> : null);
+export const logoTr = (r, taille = 24) => (r && r.transporteurCle ? <LogoTransporteur cle={r.transporteurCle} taille={taille}/> : null);
 // L'ÉTIQUETTE d'état (« À expédier » ambre ; « En route », « Livrée », « Terminée » neutres) — `statutRangee`, aucune règle neuve.
 // (4 déc.) LES MOTS DE LA RÈGLE (`commande.statut.*`, api/_lib/statut-commande.js) : les mêmes que la ligne « Toutes » et que le
 // panneau de l'extension (avant : « À expédier » ici, « À envoyer » sur l'onglet et dans le panneau — audit-statut-commandes X4).
-const MOT_STATUT = { envoyer: 'commande.statut.a_expedier', verifier: 'commande.statut.a_verifier', route: 'commande.statut.en_route', livree: 'commande.statut.livree', terminee: 'commande.statut.finalisee' };
-const motStatut = (r) => tr(MOT_STATUT[statutRangee(r)] || 'tableau.vente.route');
+export const MOT_STATUT = { envoyer: 'commande.statut.a_expedier', verifier: 'commande.statut.a_verifier', route: 'commande.statut.en_route', livree: 'commande.statut.livree', terminee: 'commande.statut.finalisee' };
+export const motStatut = (r) => tr(MOT_STATUT[statutRangee(r)] || 'tableau.vente.route');
 // (20 nov., « corrige le défaut visuel ») Un colis SANS bordereau n'a pas de rond (rien ne se coche) : sa raison est dite à la
 // dans la méta (« N° 40 · sans bordereau · vers le 23 nov. », qui passe à la ligne plutôt que d'être coupée).
 const sansBordereau = (r) => r.bordereau === 'attente' && !(r.coche && r.coche.possible);
@@ -111,7 +112,7 @@ function noteAConfirmer(rangs) {
   const qui = comptes.length === 1 ? comptes[0] : comptes.length ? tr('bd.ac.comptes', { n: comptes.length, noms: comptes.slice(0, 3).join(', ') + (comptes.length > 3 ? '…' : '') }) : '';
   return { n, comptes, heures: h, titre: tr('bd.ac.titre', { n }), texte: h == null ? tr('bd.ac.texteJamais', { qui: qui || 'Vinted' }) : qui ? tr('bd.ac.texte', { qui, depuis }) : tr('bd.ac.texteSans', { depuis }), geste: h == null ? '' : tr('bd.ac.geste', { n: comptes.length || 1 }) };
 }
-function NoteAConfirmer({ rangs }) {
+export function NoteAConfirmer({ rangs }) {
   const x = noteAConfirmer(rangs);
   if (!x) return null;
   // (8 déc., Julien : « l'écriture tu peux la mettre en pop up mais là ça gâche la vue ») UNE ligne courte ; l'explication et le
@@ -256,7 +257,7 @@ function RangeeRoute({ r, Icon, Photo, choisie, onOuvrir }) {
 }
 
 // LE DÉTAIL D'UNE VENTE (la fiche poussée ; à l'ordinateur, le volet de détail) : les faits, les étapes prouvées, les gestes en rangées.
-function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
+export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
   if (!r) return null;
   const d = r.detail || {};
   const route = Array.isArray(r.etapes);
@@ -396,158 +397,10 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
 // vente (plus de volet vide permanent). Plus de phrase-en-tête : les compteurs sont dans « Statut ▾ » et en tête de colonne.
 // « Imprimer N bordereaux » vit dans la barre d'outils, montré seulement quand des bordereaux partent. Jamais « à déposer ».
 // (4 déc., disposition — « date avec l'année complète ») « 29 nov. », l'année seulement si ce n'est pas celle-ci.
-const datePiste = (ms) => { if (ms == null) return null; try { const d = new Date(ms); const o = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(undefined, o); } catch (_) { return null; } };
-const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
-const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
-const rangLimite = (e) => (!e ? null : e.ambre ? 0 : e.sorte === 'lue' ? 1 : 2);
+// (10 déc., budget de vitesse) Le TABLEAU DE TRAVAIL de l'ordinateur (À envoyer · En route) vit dans ./VentesBureau.jsx, chargé à
+// la demande : le téléphone (et Aujourd'hui, qui monte Ventes) ne charge plus ses octets ni ceux de TableauTravail.
 
-function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantRoute, apresListe, filtre, onOutils, fp, emailSites = null }) {
-  const [choisie, setChoisie] = React.useState(null);
-  const [majLe, setMajLe] = React.useState(undefined);
-  // (25 nov., « un filtre avec toutes les plateformes ») Le filtre « Site » du menu de filtres du tableau est LE filtre de
-  // l'onglet (`fp` : le choix retenu sur cet appareil, src/filtrePlateforme.js), le même qu'au téléphone et sous « Terminées ».
-  const E = m.envoyer, R = m.route;
-  const surEnvoyer = m.onglet === 'envoyer';
-  React.useEffect(() => { setChoisie(null); }, [m.onglet]);
-  const rangs = surEnvoyer ? E.rangs : R ? R.rangs : [];
-  const lu = surEnvoyer ? (E.lu || E.rangs.length > 0) : !!(R && R.lu);
-  const erreur = surEnvoyer ? (E.erreur && !E.rangs.length) : !!(R && R.erreur && !R.lu);
-  const ouverte = rangChoisi(rangs, choisie);
-  // La fraîcheur : l'heure où la liste montrée a été lue ici (« pas su » si la lecture a échoué) ; ⟳ relance la lecture EXISTANTE.
-  React.useEffect(() => { if (erreur) setMajLe(null); else if (lu) setMajLe(Date.now()); }, [lu, erreur, rangs]);
-  // (28 nov., boutons-donnees — audit a11y O2, WCAG 2.4.3) Le focus ENTRE dans le volet à son ouverture (son titre), Échap le
-  // ferme — même pris dans le tableau, qui retenait la touche — et rend le focus à la ligne d'où il venait.
-  const refVolet = React.useRef(null);
-  const retourFocus = React.useRef(null);
-  const fermerVolet = React.useCallback(() => {
-    setChoisie(null);
-    const r = retourFocus.current; retourFocus.current = null;
-    if (r && r.isConnected) setTimeout(() => { try { r.focus({ preventScroll: true }); } catch (_) {} }, 0);
-  }, []);
-  const cleOuverte = ouverte ? ouverte.cle : '';
-  React.useEffect(() => {
-    if (!cleOuverte) return undefined;
-    const a = refVolet.current;
-    if (a && !a.contains(document.activeElement)) {
-      if (!retourFocus.current) retourFocus.current = document.activeElement;
-      const t = a.querySelector('.n-vt-volet-titre'); if (t) try { t.focus({ preventScroll: true }); } catch (_) {}
-    }
-    // (audit a11y P9) Un texte coupé (« Bordereau… ») se lit en entier au survol et au lecteur : son `title`.
-    const titres = () => { if (!a) return; for (const x of a.querySelectorAll('*')) { if (x.children.length || x.title || x.scrollWidth <= x.clientWidth + 1) continue; const cs = getComputedStyle(x); if (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden') x.title = (x.textContent || '').trim(); } };
-    const tt = setTimeout(titres, 250);
-    // (4 déc., audit-site-1, robot chaque-bouton) Une feuille posée PAR-DESSUS (« Où est le N° », « Relier un achat »…) prend Échap
-    // pour elle seule : écouté en capture, le volet se fermait AVANT elle — on perdait la vente ouverte en refermant la feuille.
-    const couche = () => [...document.querySelectorAll('.n-feuille, [role="dialog"], [role="alertdialog"], [aria-modal="true"]')]
-      .some((x) => !(a && a.contains(x)) && !x.contains(a) && !x.closest('[hidden],[inert]') && x.getClientRects().length && x.getBoundingClientRect().height > 40 && getComputedStyle(x).visibility !== 'hidden');
-    const f = (e) => { if (e.key === 'Escape' && (!e.defaultPrevented || (a && a.contains(e.target))) && !couche()) fermerVolet(); };
-    window.addEventListener('keydown', f, true); return () => { clearTimeout(tt); window.removeEventListener('keydown', f, true); };
-  }, [cleOuverte, fermerVolet]);
-  // UNE vérité : une lecture ratée sans rien de lu ⇒ « pas su » (jamais « Mis à jour à l'instant » + « Rien à envoyer »).
-  const rangsVus = fp.filtre ? fp.garder(rangs) : rangs;
-  const filtresSite = [];   // (5 déc.) le site et le compte : la barre Plateformes · Comptes tout en haut de l'écran (`barreHaut`)
-  // (23 nov., style-clarte-5 — §7 « une même phrase sur chaque ligne est UNE phrase ») L'état d'envoi (« Bordereau prêt »…) n'est
-  // écrit sur la rangée que s'il ne vaut PAS pour toutes les rangées montrées ; sinon il est dit une fois, à côté du nombre.
-  const sousDe = (r) => { const st = surEnvoyer ? statutEnvoyer(r) : statutRangee(r); return surEnvoyer ? (st === 'site' ? '' : tr('vt.st.' + st)) : (r.etat && r.etat.texte) || ''; };
-  // L'état le PLUS FRÉQUENT (au moins deux rangées) se tait sur les rangées et se dit une fois en tête (« 24 · bordereau prêt ») ;
-  // seules les rangées qui en diffèrent gardent le leur — on lit l'exception, pas la règle répétée.
-  const compteSous = new Map(); for (const r of rangsVus) { const x = sousDe(r); if (x) compteSous.set(x, (compteSous.get(x) || 0) + 1); }
-  const [sousCommun, nCommun] = [...compteSous.entries()].sort((a, b) => b[1] - a[1])[0] || ['', 0];
-  // (4 déc., disposition — « 39 ventes · 6 : livré · vendue il y a 25 j », incompréhensible) L'état ne se dit UNE fois en tête
-  // que s'il vaut pour TOUTES les rangées montrées (§7 : une même phrase sur chaque ligne est UNE phrase) ; sinon chaque rangée
-  // garde le sien (rien de perdu). Banc : scripts/bancs/style-pistes.cjs P8.
-  const factorise = sousCommun && nCommun >= 2 && nCommun === rangsVus.length;
-  const lignes = erreur ? null : !lu ? undefined : rangsVus.map((r) => {
-    const st = surEnvoyer ? statutEnvoyer(r) : statutRangee(r);
-    const sousR = sousDe(r);
-    const sous = factorise && sousR === sousCommun ? '' : sousR;
-    return { cle: r.cle, r, titre: r.titre, photo: r.photo || '', image: r.photo && Photo ? <Photo src={r.photo} alt="" loading="lazy" decoding="async"/> : null,
-      // (10 déc.) Une vente connue PAR E-MAIL seulement le dit dans la colonne Statut (ordinateur), comme sur la rangée du téléphone.
-      sous: joint(marqueTaille(r), sous), statut: st, statutLibelle: r.parEmail && surEnvoyer ? tr('vem.recue') : motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
-      texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, sousR].filter(Boolean).join(' '),
-      attrs: surEnvoyer
-        ? { 'data-vn-rang': r.cle, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
-        : { 'data-vt-site': r.site, 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vn-etape': String((r.etapes || []).filter((e) => e.fait).length), 'data-vt-statut': st, 'data-vt-transporteur': r.transporteurCle || '' } };
-  });
-  const presses = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.ambre).length : 0;
-  const nAVerifier = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.code === 'estimee-depassee').length : 0;
-  const aVerifierPartout = nAVerifier >= 2;
-  const colonnes = [
-    // (20 nov. soir) Tout est mélangé : une colonne « Site » ÉTROITE, le logo seul (le nom au survol).
-    { cle: 'site', libelle: tr('tableau.col.site'), titreCourt: false,   /* (4 déc.) « Site » écrit : une colonne au titre vide (« ↕ » seul) ne se lit pas */ tri: (l) => l.r.site || null, rendu: (l) => (l.r.site ? <LogoSite site={l.r.site} taille={18} nom={Logo && Logo.nom ? Logo.nom(l.r.site) : l.r.site}/> : null) },
-    // (20 nov., Julien : « il y a la place pour mettre le bouton relier ») L'ACHAT : le bouton-icône « Relier » (les deux maillons) ouvre
-    // l'atelier sur CETTE vente ; reliée : les maillons en gris et le prix d'achat. Hors Vinted : « — ». Jamais relié tout seul (§5).
-    { cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => (l.r.achat ? (l.r.achat.relie ? 1 : 0) : null), rendu: (l) => celluleAchat(l.r.achat ? { ...l.r.achat, titre: l.r.achat.titre || l.r.titre } : null, Icon) },
-    { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.num || null, rendu: (l) => (l.num ? <Plaque numero={l.num} doublon={l.r.numDouble}/> : l.r && l.r.numAttendu ? attenteNum(l.r) : null) },   // (2 déc.) sans identité : « Attente Vinted »
-    { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => { const n = parseFloat(String(l.prix || '').replace(/[^\d,.-]/g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; }, rendu: (l) => l.prix || null },
-    // (20 nov.) Tableau étroit (1280 px, Site + Achat en plus) : la date de vente se replie (src/natif/tableau.css, requête de conteneur)
-    // pour que le titre garde ≥ 200 px ; la date LIMITE reste.
-    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => datePiste(l.t) },
-    // (23 nov.) Une colonne vide sur TOUTES les rangées montrées (aucun transporteur lu) ne se montre pas (`replieVide`).
-    { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, tri: (l) => l.r.transporteur || null,
-      rendu: (l) => (l.r.transporteur ? <span className="n-tt-transporteur" data-transporteur={l.r.transporteurCle || ''} title={l.r.transporteur}>{logoTr(l.r)}<span className="n-tt-transporteur-nom">{l.r.transporteur}</span></span> : null) },
-    { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => l.statut },
-    ...(surEnvoyer ? [{ cle: 'limite', apresStatut: true, libelle: tr('vt.col.limite'), titreCourt: presses > 0 ? tr('vt.col.limiteN', { n: presses }) : '', tri: (l) => rangLimite(l.r.echeance),
-      // (23 nov.) « à vérifier » (aucune date lue) répété sur chaque rangée ne disait rien : la case reste vide (« — » du tableau) et
-      // l'en-tête dit combien sont à vérifier ; une date lue ou estimée s'écrit comme avant.
-      // (28 nov., Julien : « la colonne ⋯ est coupée, il faut faire glisser ») La date limite sur DEUX lignes courtes (« avant le 3 déc. »
-      // puis « dans 5 j ») au lieu d'une longue : la colonne garde la largeur de la date.
-      rendu: (l) => { const e = l.r.echeance; const masque = e && e.code === 'estimee-depassee' && aVerifierPartout; const t = masque ? '' : texteEcheance(e); if (!t) return null;
-        const deux = e && e.code === 'date' && e.sorte !== 'estimee' && e.dans;
-        return <span className="n-vt-limite" data-vt-ambre={e.ambre ? '1' : undefined} title={t}>{deux ? <><span className="n-vt-limite-l">{tr('vv.ech.avantLe', { date: e.texte })}</span><span className="n-vt-limite-l n-vt-limite-dans">{tr('vv.ech.dans', { n: e.dans })}</span></> : t}</span>; } }] : []),
-  ];
-  const statuts = surEnvoyer
-    ? STATUTS_ENVOYER.map((c) => ({ cle: c, libelle: tr('vt.st.' + c), ton: 'ambre' }))
-    : ['route', 'livree', 'terminee'].map((c) => ({ cle: c, libelle: tr(MOT_STATUT[c]), ton: 'neutre' }));
-  const P = fp.plein || E.plein;
-  const nChercher = surEnvoyer ? nombreAChercher() : 0;
-  // LES CASES = LE LOT D'IMPRESSION (la règle d'avant : `cochesEffectives`, cochées d'office là où le bordereau est prêt, jamais
-  // sans bordereau) ; « Imprimer N bordereaux » de la barre d'outils imprime CES cases (N = le plein d'avant, `pleinImprimer`).
-  const coches = React.useMemo(() => new Set(rangs.filter((r) => r.coche && r.coche.on).map((r) => r.cle)), [rangs]);
-  const cocher = (cles, on) => { const k = new Set(cles); for (const r of rangs) if (k.has(r.cle) && r.coche && r.coche.possible && !!r.coche.on !== !!on) g.basculer(r.coche.cle); };
-  const outilsPlus = surEnvoyer ? <>
-    {P.n > 0 || P.occupe ? <Bouton variante="plein" ajuste icone={<Icon name="printer" size={18}/>} chargement={P.occupe} onClick={fp.imprimer || g.imprimer}
-      attrs={{ 'data-vn-plein': String(P.n), 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': P.nVentes, 'data-impr-lot': P.nVentes, 'data-impr-retours-coches': P.nRetours, 'data-fsc-imprimer': fp.filtre ? fp.texte : undefined }}>{fp.filtre ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: fp.texte }) : tr('vt.imprimerN', { n: P.n })}</Bouton> : null}
-    {nChercher > 0 ? <Bouton variante="teinte" ajuste icone={<Icon name="box" size={18}/>} onClick={allerChercher} attrs={{ 'data-stp-vers-chercher': String(nChercher) }}>{tr('stp.allerChercherN', { n: nChercher })}</Bouton> : null}
-    {filtre}
-    <BoutonIcone libelle={tr('vt.outils')} icone={<Icon name="more" size={20}/>} onClick={onOutils} attrs={{ 'data-vn-plus': '' }}/>
-  </> : filtre;
-  const unite = (n) => [m.auMoins && surEnvoyer && n === rangs.length ? tr('vt.auMoins', { n }) : tr('tableau.ventes', { n }),
-    factorise && rangsVus.length === n ? (nCommun === n ? tr('vt.tous', { etat: sousCommun.toLowerCase() }) : tr('vt.nEtat', { n: nCommun, etat: sousCommun.toLowerCase() })) : '',
-    aVerifierPartout ? tr('vt.limitesAVerifier', { n: nAVerifier }) : '', fp.phrase].filter(Boolean).join(' · ');
-  const retours = surEnvoyer && E.retours.length && fp.retours ? <Groupe titre={tr('vn.retours')} attrs={{ 'data-vn-retours': String(E.retours.length) }}>
-    {E.retours.map((l) => <Rangee key={l.cle} titre={l.titre || tr('retours.article')} plaque={l.num ? <Plaque numero={l.num}/> : null} sousTitre={l.vendeur ? tr('impr.retour.vendeur', { qui: l.vendeur }) : ''}
-      selection={{ cochee: l.on, libelle: tr('impr.retour.caseAria', { qui: l.num ? tr('retours.numero', { n: l.num }) : (l.titre || tr('retours.article')) }), onChange: () => g.basculerRetour(l.cle), attrs: { 'data-retour-coche': l.cle } }}
-      attrs={{ 'data-lot-retour': l.tx }}/>)}
-  </Groupe> : null;
-  return (
-    <div className="n-vt" data-vt={m.onglet} data-vt-detail={ouverte ? '1' : '0'}>
-      <TableauTravail key={m.onglet} id={'ventes-' + m.onglet} titre={tr('vn.titre')} compte={null} cases={surEnvoyer} coches={surEnvoyer ? coches : null} onCocher={surEnvoyer ? cocher : null} majLe={majLe} onRafraichir={() => { setMajLe(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} lignes={lignes} filtres={filtresSite} statuts={statuts} colonnes={colonnes}
-        onOuvrir={(l) => setChoisie((c) => (c === l.cle ? null : l.cle))} ligneChoisie={ouverte ? ouverte.cle : ''}
-        menuLigne={(l) => [{ cle: 'ouvrir', libelle: tr('tableau.ouvrirVente'), onClick: () => setChoisie(l.cle) },
-          // (9 déc., lot photo-preuve) le geste facultatif de la ligne, comme le balayage au téléphone
-          ...(l.r.preuve ? [{ cle: 'photo-colis', libelle: tr('ppc.titre'), onClick: () => gestePhotoPreuve(l.r.preuve) }] : []),
-          ...(l.r.lienSuivi ? [{ cle: 'suivre', libelle: tr('vv.volet.suivre'), onClick: () => { try { window.open(l.r.lienSuivi, '_blank', 'noopener'); } catch (_) {} } }] : [])]}
-        unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<><DonneesDu flux={['ventes', 'commandes']}/>{avant}{surEnvoyer && emailSites ? emailSites.noeud : null}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
-        pied={surEnvoyer && E.bordsPasSu ? tr('vt.bordsPasSu') : ''} grille={false}
-        vide={tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
-        actionPasSu={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}
-        enfants={<>{surEnvoyer ? fp.caches : null}{retours}{surEnvoyer ? apresListe : null}</>} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-liste': surEnvoyer ? 'envoyer' : 'route', 'data-vn-n': String(rangs.length), 'data-vn-affiche': surEnvoyer && m.nEnv != null ? String(m.nEnv) : '' }}/>
-      {/* (22 nov., bugs-totale) Le volet du détail se ferme au geste « retour » (← du navigateur, glisser du trackpad) comme une
-          feuille : avant, le retour quittait Ventes pour l'écran d'avant, volet ouvert. Une entrée pour tout le temps où un détail
-          est montré (passer d'une vente à l'autre n'en ajoute pas). */}
-      {ouverte ? <FermeAuRetourUi fermer={() => setChoisie(null)}/> : null}
-      {ouverte ? <aside ref={refVolet} className="n-vt-volet" data-vn-detail={ouverte.cle} aria-label={ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : tr('vn.detail')}>
-        <div className="n-vt-volet-tete">
-          <span className="n-vt-volet-titre" tabIndex={-1}>{ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : tr('vn.detail')}</span>
-          <BoutonIcone libelle={tr('vt.fermer')} icone={<Icon name="close" size={20}/>} onClick={fermerVolet} attrs={{ 'data-vt-fermer': '' }}/>
-        </div>
-        <div className="n-vt-volet-corps"><DetailVente r={ouverte} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer}/></div>
-      </aside> : null}
-    </div>
-  );
-}
-
-export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Generer = null, plateforme = null, avantRoute = null, apresListe = null, avant = null, relances = null, nRetoursAvant = 0, children = null, emailSites = null }) {
+export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Generer = null, plateforme = null, avantRoute = null, apresListe = null, avant = null, relances = null, nRetoursAvant = 0, retoursBloc = null, children = null, emailSites = null }) {
   // (10 déc., ventes-email-plateformes) `emailSites` : { n, noeud } — les ventes Leboncoin / eBay / Vestiaire connues par e-mail
   // seulement (src/ventes/VentesEmailSites.jsx), dites EN TÊTE d'« À envoyer » ; présentes, « rien à envoyer » ne se dit pas.
   const nEmailSites = emailSites && emailSites.n > 0 ? emailSites.n : 0;
@@ -582,7 +435,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const E = m.envoyer, R = m.route;
   const fg = (f) => () => { setFeuilleGestes(false); if (f) f(); };
   const surEnvoyer = m.onglet === 'envoyer', surRoute = m.onglet === 'envoyes';
-  const surListe = m.onglet === 'toutes' || m.onglet === 'annulees';   // (5 déc.) la liste de VentesToutes (Toutes, Annulées)
+  const surListe = ['toutes', 'annulees', 'terminees', 'retours'].includes(m.onglet);   // (5 déc.) la liste de VentesToutes (Toutes, Annulées) · (10 déc.) + Terminées, Retours et litiges
   const NL = useNombresListeVentes();
   // (8 déc., onglets v3 — « que ça ne bouge pas au chargement ») Les nombres des pilules arrivent l'un après l'autre (En route, puis
   // Toutes et Annulées publiés par la liste) : chaque nombre élargissait sa pilule et poussait les suivantes. La rangée garde sa
@@ -596,7 +449,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const entreeAnnulees = nAnnul > 0 ? <Groupe attrs={{ 'data-vn-entree-annulees': String(nAnnul) }}>
     <Rangee icone={<Icon name="restore" size={22}/>} titre={tr('fsc.annulees.entree')} valeur={String(nAnnul)} fin="chevron" onClick={() => g.onglet && g.onglet('annulees')} attrs={{ 'data-vn-ouvrir-annulees': '' }}/>
   </Groupe> : null;
-  const avantA = avant || entreeAnnulees ? <>{avant}{entreeAnnulees}</> : null;
+  // (10 déc. après-midi) « Commandes annulées » n'est plus une entrée ici : c'est la case « Annulées », en haut de l'écran.
+  const avantA = avant || null;   // (entreeAnnulees gardée pour qui la poserait ailleurs)
+  void entreeAnnulees;
   // (25 nov., Julien : « un filtre avec toutes les plateformes et par plateforme dans les onglets ») LE FILTRE DE L'ONGLET :
   // « Toutes » puis chaque site PRÉSENT dans la liste montrée (son logo, son nombre), retenu sur cet appareil. Il filtre la liste,
   // les nombres du segmenté, le plein (seuls les colis MONTRÉS partent à l'impression) — la règle : src/filtrePlateforme.js.
@@ -650,8 +505,28 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     plein: filtreP ? (parmi ? parmi.plein : { ...E.plein, n: 0, occupe: false, dispo: false }) : null, imprimer: parmi ? parmi.imprimer : null };
   const nEnvP = filtreP ? eRangsP.length : m.nEnv;
   const nRouteP = filtreP ? (rRangsP ? rRangsP.length : undefined) : m.nRoute;
+  // ── (10 déc. après-midi — Julien : « Pareil pour les ventes : ventes annulées, en cours, litige, retour. Du coup, retour va avec
+  // litige ») LES QUATRE CASES : En cours (à envoyer, puis en route, puis les autres en cours) · Terminées · Annulées · Retours et
+  // litiges. La règle : src/ventes/quatreCases.js (publiée par la liste, `NL`) ; « En cours » compte ce qu'il MONTRE (à envoyer +
+  // en route + les autres en cours publiés), jamais un nombre d'une autre source. Pas su ⇒ « — » (la case garde sa place).
+  const nAutresV = Array.isArray(NL.autres) ? NL.autres.length : null;
+  // Ce qui est MONTRÉ sous En cours : les rangées à envoyer (lues), en route (lues), les autres publiées.
+  const nEnvMontre = E.lu || E.rangs.length ? eRangsP.length : null, nRouteMontre = rRangsP ? rRangsP.length : null;
+  const nCoursV = nEnvMontre != null && nRouteMontre != null && nAutresV != null ? nEnvMontre + nRouteMontre + nAutresV : null;
+  const caseActive = m.onglet === 'envoyer' || m.onglet === 'envoyes' ? 'cours' : m.onglet;
+  const CASES_V = [['cours', 'envoyer', tr('vq.cours'), nCoursV], ['terminees', 'terminees', tr('vq.terminees'), NL.terminees], ['annulees', 'annulees', tr('vq.annulees'), NL.annulees], ['retours', 'retours', tr('vq.retours'), NL.retours]];
+  React.useEffect(() => { try { window.__vrmVq = { toutes: NL.toutes, cours: NL.cours, terminees: NL.terminees, annulees: NL.annulees, retours: NL.retours, autres: nAutresV, coursMontre: nCoursV }; } catch (_) {} });   // (10 déc.) pour les bancs
+  const attrsCaseV = (c, o, n) => ({ 'data-vq-case': c, 'data-colis-onglet-choix': o, 'data-colis-onglet-n': n != null ? String(n) : '' });
+  const autresV = Array.isArray(NL.autres) ? NL.autres.filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
+  const groupeAutres = (ordi) => (autresV.length ? <div data-vq-autres={String(autresV.length)}>
+    <div className="n-v4-col" data-vn-v4-section="autres"><Lab>{tr('vq.autresCours', { n: autresV.length.toLocaleString() })}</Lab></div>
+    <ListeGroupee attrs={{ 'data-vn-liste': 'autres' }}>
+      {autresV.map((x) => <LigneListe key={x.cle} icone={<LogoSite site={x.site} taille={ordi ? 18 : 22} nom={Logo && Logo.nom ? Logo.nom(x.site) : x.site}/>} titre={x.titre || tr('vq.sansTitre')}
+        sous={joint(x.etat, x.aVerifier ? tr('vq.aVerifier') : '')} valeur={x.prix || ''} attrs={{ 'data-vq-autre': x.cle, 'data-vq-a-verifier': x.aVerifier ? '1' : undefined }}/>)}
+    </ListeGroupee>
+  </div> : null);
   const rangs = surEnvoyer ? filtrerRangs(eRangsP, q) : surRoute && R ? filtrerRangs(rRangsP || [], q) : [];
-  const ouverte = rangChoisi(surEnvoyer ? E.rangs : surRoute && R ? R.rangs : [], choisie);
+  const ouverte = rangChoisi(surEnvoyer ? (R && R.rangs ? [...E.rangs, ...R.rangs] : E.rangs) : surRoute && R ? R.rangs : [], choisie);   // (10 déc.) En cours montre aussi les ventes en route
   // À l'ordinateur, la coque pose le volet de détail à droite (ContexteCoque.voletDetail) : sans vente touchée, il dit
   // quoi faire (l'état vide dessiné du contrat, §2) au lieu de rester blanc.
   const coque = React.useContext(ContexteCoque);
@@ -689,7 +564,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // (audit d'utilité du 19 nov.) Plus de grand chiffre : le segment porte le nombre. L'en-tête de la liste dit ce que
   // le nombre ne dit pas — ce qui part à l'impression, ce qui attend son bordereau, ce qui presse (« au moins » si le
   // compte est partiel, §5 : un total partiel ne se présente jamais comme complet).
-  const accesVu = !!avantA && (nRegler > 0 || nRetoursAvant > 0 || nAnnul > 0);
+  const accesVu = !!avantA && (nRegler > 0 || nRetoursAvant > 0);
   const teteListe = joint(!filtreP && m.auMoins && m.nEnv != null ? tr('vn.auMoins', { n: m.nEnv }) : '', !filtreP && m.presses > 0 ? tr('sv.presses.envoyer', { n: m.presses }) : '', ecart, phraseP) || tr('vv.seg.expedier');
   // (8 déc.) Rien d'autre à dire que le nom de l'onglet ⇒ pas d'en-tête (le segmenté le dit déjà).
   const teteSeule = teteListe === tr('vv.seg.expedier');
@@ -699,12 +574,26 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const actionPlateforme = <>{filtre}{surEnvoyer || g.sections ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</>;
   const comptesPrets = comptesAttendus || (E.lu && (filtreP || (m.nEnv != null && m.nRoute != null)) && NL.toutes != null && NL.annulees != null);
   const pilulesAttente = (cl) => <div className={cl} data-v3-comptes-attente="" aria-busy="true">{[104, 98, 84, 100].map((l) => <span key={"os" + l} className="n-os n-v3-os-pilule" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}</div>;
-  const segment = <Segmente forme="pilules" libelle={tr('vv.seg.label')} valeur={m.onglet} onChange={g.onglet}
-    options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: nEnvP || undefined, attrs: { 'data-colis-onglet-choix': 'envoyer', 'data-colis-onglet-n': nEnvP != null ? String(nEnvP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
-      { cle: 'envoyes', libelle: tr('vv.seg.route'), n: nRouteP || undefined, attrs: { 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } }, { cle: 'toutes', libelle: tr('vn.toutesVentes'), n: NL.toutes || undefined, attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': NL.toutes != null ? String(NL.toutes) : '' } },
-      // (5 déc., Julien : « je veux que les commandes annulées soient mises ici […] on ne voit pas Annulées ») LE SEGMENT « ANNULÉES » :
-      // les ventes dont l'état PROUVÉ fait revenir la paire (src/ventesAnnulees.js), la liste de VentesToutes réduite à elles.
-      { cle: 'annulees', libelle: tr('vv.seg.annulees'), n: NL.annulees || undefined, attrs: { 'data-colis-onglet-choix': 'annulees', 'data-colis-onglet-n': NL.annulees != null ? String(NL.annulees) : '' } }]}/>;
+  // (10 déc. après-midi) LES QUATRE CASES (le segmenté de l'ordinateur) ; sous « En cours », le choix À envoyer · En route (un
+  // tableau à la fois à l'ordinateur), les mêmes onglets qu'avant (`envoyer`, `envoyes`).
+  const segment = <>
+    <Segmente forme="pilules" libelle={tr('vv.seg.label')} valeur={caseActive === 'cours' ? 'envoyer' : m.onglet} onChange={g.onglet}
+      options={[...CASES_V.map(([c, o, lib, n]) => ({ cle: o, libelle: lib, n: comptesPrets && n ? n : undefined, attrs: attrsCaseV(c, o, n) })),
+        // « Toutes » : la somme des quatre (la liste entière, son tableau) — après les cases, jamais une case de plus.
+        { cle: 'toutes', libelle: tr('vq.toutes'), n: comptesPrets && NL.toutes ? NL.toutes : undefined, attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': NL.toutes != null ? String(NL.toutes) : '', 'data-vq-toutes': '' } }]}/>
+    {caseActive === 'cours' ? <Segmente forme="pilules" libelle={tr('vq.cours')} valeur={m.onglet} onChange={g.onglet}
+      options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: nEnvMontre || undefined, attrs: { 'data-vq-sous': 'envoyer', 'data-vq-sous-n': nEnvMontre != null ? String(nEnvMontre) : '', 'data-vq-envoyer-n': nEnvP != null ? String(nEnvP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
+        { cle: 'envoyes', libelle: tr('vv.seg.route'), n: nRouteMontre || undefined, attrs: { 'data-vq-sous': 'envoyes', 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } }]}/> : null}
+  </>;
+  // (10 déc. après-midi) Les quatre cases en DEUX rangées de deux (le nom entier de chaque case, dans les cinq langues), comme Achats.
+  const tuilesCases = <>
+    <Tuiles colonnes={4} className="vq-tuiles n-cases4">
+      {CASES_V.map(([c, o, lib, n]) => <Tuile key={c} libelle={lib} valeur={comptesPrets && n != null ? n.toLocaleString() : null} onClick={() => g.onglet && g.onglet(o)} actif={caseActive === c} attrs={attrsCaseV(c, o, n)}/>)}
+    </Tuiles>
+    {/* « Toutes les ventes » (la somme des quatre cases) : un lien discret sous les cases, la liste entière. */}
+    <div className="vq-toutes-ligne"><Bouton variante="texte" className="vq-toutes" onClick={() => g.onglet && g.onglet('toutes')}
+      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': NL.toutes != null ? String(NL.toutes) : '', 'data-vq-toutes': '' }}><span>{tr('vq.toutes')}</span>{comptesPrets && NL.toutes != null ? <span className="vq-toutes-n">{' · ' + NL.toutes.toLocaleString()}</span> : null}</Bouton></div>
+  </>;
   // (24 nov., main-vert) Les repères d'avant (`data-colis-onglet-choix`, `data-colis-onglet-n`, VentesVerre) remis sur le segmenté
   // natif : la visite guidée (src/accueilReste/visiteEcrans.js, cible « envoyer ») et les bancs les touchent ; le natif les avait perdus.
   // (20 nov.) À l'ordinateur, « À envoyer » et « En route » sont le TABLEAU DE TRAVAIL (VentesBureau) ; « Terminées » est déjà le
@@ -714,6 +603,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // qu'eBay a en plus (le groupe « EBAY » au milieu de Ventes). Les mêmes gestes, rangés ; rien n'est retiré.
   const corpsOutils = <>
     <Groupe attrs={{ 'data-vn-outils': '' }}>
+        {/* (10 déc. après-midi) « Toutes les ventes » (la somme des quatre cases) : ici, plus une pilule. */}
+        <Rangee icone={<Icon name="box" size={22}/>} titre={tr('v4v.toutes')} fin="chevron" onClick={fg(() => g.onglet && g.onglet('toutes'))} attrs={{ 'data-vn-toutes-ouvrir': '' }}/>
         <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('vv.format')} valeur={tr('impr.format.' + E.format)} fin="chevron" onClick={fg(g.format)} attrs={{ 'data-impr-format': E.format }}/>
         <Rangee icone={<Icon name="check" size={22}/>} titre={E.exclus ? tr('impr.exclu.choisir', { liste: E.exclus }) : E.autres > 0 ? tr('impr.choisirAutres', { n: E.autres }) : tr('vv.choisir')} fin="chevron" onClick={fg(g.choisir)} attrs={{ 'data-lot-ouvrir': '1', 'data-impr-autres': String(E.autres || 0) }}/>
         <Rangee icone={<Icon name="scan" size={22}/>} titre={tr('sv.scanner.envoi')} fin="chevron" onClick={fg(g.scanner)} attrs={{ 'data-vn-outil': 'scanner' }}/>
@@ -737,13 +628,16 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       </Feuille> : null}
   </>;
   if (ordinateur && !surListe) {
+    const attenteBureau = <div className="n-vt-attente-bureau" aria-busy="true">{pilulesAttente('n-vt-segment n-v3-pilules-attente')}<Attente forme="rangees" n={8} vignette={56} titre/></div>;
     return <>
       {barreHaut}
       {/* (8 déc.) Tant que les nombres ne sont pas tous sus, la forme d'attente : l'entrée « Commandes annulées » et les nombres du
           segmenté arrivaient APRÈS le tableau et le poussaient de 76 px. */}
-      {!comptesPrets ? <div className="n-vt-attente-bureau" aria-busy="true">{pilulesAttente('n-vt-segment n-v3-pilules-attente')}<Attente forme="rangees" n={8} vignette={56} titre/></div>
-      : <VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={avantA} avantRoute={avantRoute} apresListe={apresListe} emailSites={emailSites}
-        filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>}
+      {/* (10 déc.) Le tableau arrive avec son morceau (./VentesBureau.jsx) : la même forme d'attente pendant ce temps (rien ne saute). */}
+      {!comptesPrets ? attenteBureau
+      : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={avantA} avantRoute={avantRoute} apresListe={apresListe} emailSites={emailSites}
+        filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/></React.Suspense>}
+      {comptesPrets && caseActive === 'cours' ? groupeAutres(true) : null}
       {children}
       {feuilles}
     </>;
@@ -751,7 +645,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // `vv-tete` : la section des colis cache tout le reste sous « Toutes » (src/design/ventes-verre.css) — le segmenté doit rester.
   // Sous « Terminées », la liste est VentesToutes (son tableau à l'ordinateur) : ici, seulement le segmenté pour revenir
   // (avant le 20 nov., la page natif de « Toutes » était cachée par cette règle : on ne revenait plus à « À envoyer »).
-  if (surListe) return <><div className="vv-tete">{barreHaut}<div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{segment}{ordinateur ? filtre : null}</div></div><DonneesDu flux={['ventes', 'commandes']}/>{children}{feuilles}</>;
+  // (10 déc. après-midi) Sous « Retours et litiges », les retours à suivre (étiquettes, colis qui reviennent, litiges : le bloc
+  // `RetoursVentes`, les mêmes gestes) passent AVANT la liste des ventes de la case ; « À régler » reste dans « ⋯ ».
+  if (surListe) return <><div className="vv-tete">{barreHaut}<div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel vq-cases-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{ordinateur ? segment : tuilesCases}{ordinateur ? filtre : null}{ordinateur ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</div></div>{m.onglet === 'retours' && retoursBloc ? <div className="vq-retours-bloc" data-vq-retours-bloc="">{retoursBloc}</div> : null}<DonneesDu flux={['ventes', 'commandes']}/>{children}{feuilles}</>;
   // ── AU TÉLÉPHONE : LE DESSIN v3 VALIDÉ (8 déc.) ─────────────────────────────────────────────────────────────────────────────
   // « Pas relues… › » (la feuille dit tout), les pilules À envoyer · En route · Toutes · Annulées (+ « ⋯ » au bout de la rangée),
   // la carte « N avant demain » avec « Imprimer N bordereaux », la liste groupée, « À régler et retours › ». Ce que la v3 ne dessine
@@ -765,11 +661,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     // 1re image (éteint s'il n'y a rien à imprimer) ; puis « Avant demain · N » (l'échéance ambre, la même que « N avant demain ») et le
     // reste. « À régler et retours », « N sans bordereau », la note « à confirmer » et « données du … » : dans « ⋯ » ou sous la liste,
     // jamais au-dessus (rien n'est inséré au-dessus de ce qui est affiché).
-    const segTel = <Segmente forme="pilules" libelle={tr('vv.seg.label')} valeur={m.onglet} onChange={g.onglet}
-      options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: comptesPrets ? nEnvP || undefined : undefined, place: true, attrs: { 'data-colis-onglet-choix': 'envoyer', 'data-colis-onglet-n': nEnvP != null ? String(nEnvP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
-        { cle: 'envoyes', libelle: tr('vv.seg.route'), n: comptesPrets ? nRouteP || undefined : undefined, place: true, attrs: { 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
-        { cle: 'toutes', libelle: tr('vn.toutesVentes'), attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': NL.toutes != null ? String(NL.toutes) : '' } },
-        ...(m.onglet === 'annulees' ? [{ cle: 'annulees', libelle: tr('vv.seg.annulees'), n: NL.annulees || undefined, attrs: { 'data-colis-onglet-choix': 'annulees', 'data-colis-onglet-n': NL.annulees != null ? String(NL.annulees) : '' } }] : [])]}/>;
+    const segTel = tuilesCases;
     const peutImprimer = (P.n > 0 || P.occupe) && (P.dispo || P.occupe);
     const libImprimer = !E.lu ? tr('v4.imprimer') : P.n > 0 ? (filtreP ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: texteP }) : tr('vt.imprimerN', { n: P.n })) : P.occupe ? tr('v2v.imprimer') : tr('v4.rienImprimer');
     const presses = liste.filter((r) => r.echeance && r.echeance.ambre);
@@ -782,7 +674,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       <>
         <Page titre={tr('vn.titre')} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-v3': '', 'data-vn-v4': '' }}
           recherche={cherche ? <ChampRecherche valeur={q} onChange={setQ} placeholder={tr('v2v.rechercher')} libelle={tr('v2v.rechercher')} onScanner={g.retrouver} attrs={{ 'data-vn-champ': '' }}/> : null}>
-          <div className="n-vn-colle n-v3-pilules n-v3-defile" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
+          <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
           {surEnvoyer ? <div className="n-v4-col">
             {/* (9 déc.) Le bouton est là dès la 1re image (rien ne saute) ; ses nombres n'existent qu'une fois Ventes lu (« pas su » ≠ 0). */}
             <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={peutImprimer ? (fp.imprimer || g.imprimer) : null}
@@ -790,6 +682,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                 'aria-busy': P.occupe ? 'true' : undefined, title: P.raison ? tr('vn.plein.' + P.raison) : undefined }}>{libImprimer}</BoutonBlanc>
           </div> : null}
           {surEnvoyer && nEmailSites ? emailSites.noeud : null}
+          {surEnvoyer && E.rangs.length ? <div className="n-v4-col" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''}><Lab>{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString() : '—' })}</Lab></div> : null}
           {surEnvoyer ? <>
             {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={50} titre/>
               : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
@@ -809,6 +702,14 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                 {caches}
               </>}
             {!E.rangs.length && E.retours.length ? <ListeGroupee attrs={{ 'data-vn-retours': String(E.retours.length) }}>{retoursTel}</ListeGroupee> : null}
+            {/* (10 déc. après-midi) « En cours » : sous les ventes à envoyer, celles EN ROUTE, puis les autres en cours (jamais cachées). */}
+            {rRangsP && rRangsP.length ? <>
+              <div className="n-v4-col" data-vn-v4-section="route"><Lab>{tr('vq.enRoute', { n: rRangsP.length.toLocaleString() })}</Lab></div>
+              <ListeGroupee attrs={{ 'data-vn-liste': 'route-cours', 'data-vn-n': String(rRangsP.length) }}>
+                <ParPaquets items={filtrerRangs(rRangsP, q)} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route/>}/>
+              </ListeGroupee>
+            </> : null}
+            {groupeAutres(false)}
           </> : null}
           {surRoute ? <>
             {avantRoute}

@@ -46,7 +46,8 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
     // (20 nov.) « Achat » : relier CETTE vente à son achat (son toucher), ou voir l'achat relié — src/natif/ecrans/celluleAchat.jsx.
     ...(achatDe ? [{ cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => { const a = achatDe(l.v); return a ? (a.relie ? 1 : 0) : null; }, rendu: (l) => { const a = achatDe(l.v); return celluleAchat(a ? { ...a, titre: a.titre || l.titre } : null, Icon); } }] : []),
     { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.num || null, rendu: (l) => (l.num ? <Plaque numero={l.num}/> : null) },
-    { cle: 'site', libelle: tr('tableau.col.site'), defaut: false, tri: (l) => l.site, rendu: (l) => <span className="n-tt-transporteur">{logoSite(l.site)}<span>{nomSite(l.site)}</span></span> },
+    // (10 déc. après-midi — « chaque rangée porte le logo du site ») La colonne Site montrée d'office, étroite : le logo (le nom au survol).
+    { cle: 'site', libelle: tr('tableau.col.site'), defaut: true, tri: (l) => l.site, rendu: (l) => <span className="n-vt-site-logo" title={nomSite(l.site)} data-vt-logo-site={l.site}>{logoSite(l.site)}</span> },
     { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => l.prix, rendu: (l) => prix(l) || null },
     // (21 nov., lot rentabilite — choix n° 41) « Net » : le bénéfice net de la paire, la règle du bénéfice (src/coutReel.js), posé
     // par l'app (`netDe`) ; « — » s'il n'est pas su, « au plus » tant que des frais ne sont pas confirmés. Une vue : rien calculé ici.

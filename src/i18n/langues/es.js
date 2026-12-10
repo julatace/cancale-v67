@@ -146,6 +146,7 @@ import ecran_argent from './es/argent.js';
 import ecran_fiche from './es/fiche.js';
 import ecran_ergonomie from './es/ergonomie.js';
 import ecran_tarifs from './es/tarifs.js';
+import ecran_argent_par_site from './es/argentParSite.js';   // (10 déc., argent-benefice) Argent « Par site »
 import ecran_nouveaux from './es/nouveaux.js';
 import ecran_plus from './es/plus.js';
 import ecran_plateformes from './es/plateformes.js';
@@ -265,6 +266,7 @@ export default {
   ...ecran_ergonomie,
   ...ecran_fraiscarte,
   ...ecran_tarifs,
+  ...ecran_argent_par_site,
   ...ecran_nouveaux,
   ...ecran_atelier,
   ...ecran_rechliste,
@@ -612,6 +614,8 @@ export default {
   "auth.marque.attend": "Tu tienda te espera.",
   "auth.marque.bienvenue": "Bienvenido a VRM.",
   "auth.marque.espace": "Tu espacio de revendedor.",
+  "auth.marque.presque": "Solo un paso más.",
+  "auth.marque.confirme": "Confirma tu correo.",
   "auth.marque.revoir": "Qué bien verte de nuevo.",
   "auth.mdp.afficherLabel": "Mostrar la contraseña",
   "auth.mdp.masquerLabel": "Ocultar la contraseña",

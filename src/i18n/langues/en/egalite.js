@@ -22,7 +22,7 @@ export default {
   "egalite.touteLaFiche": "Full item sheet",
   "egalite.pasSu": "VRM couldn't read your listings — nothing is lost, the reading failed.",
   "egalite.videRecherche": "No listing matches.",
-  "egalite.vide.enligne": "No live listing read yet. Open your site with the extension: your listings will show up here.",
+  "egalite.vide.enligne": "No live listings yet.",
   "egalite.vide.apublier": "Nothing to list.",
   "egalite.vide.dorment": "No listing is sleeping.",
   "egalite.vide.vendues": "No sold listing read.",

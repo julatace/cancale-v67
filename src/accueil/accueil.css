@@ -18,19 +18,21 @@
 .av{
   /* (1er déc., choix de Julien : « on reste sur le THÈME GRIS », direction 1) le graphite de l'app est la BASE de la page,
      quel que soit le réglage du système ; l'ardoise #C9D6E3 est rare (le bouton plein, quelques repères ; le vert l'était jusqu'au 7 déc.). */
-  --fond:#22262B;--fond2:#2E3339;--carte:#2E3339;--carte2:#383E45;
-  --encre:#F1F4F2;--texte:#E7ECE9;--gris:#B6BEBA;--filet:#474E56;--bord:#474E56;--bord-controle:#7D8781;
+  /* (10 déc., nouveau-vendeur) LE NOIR v4 (docs/passation/2026-12-09-design-v4.md) : page #0B0B0D, cartes #17171A, surface 2 #202024,
+     filet #26262B, encre #F5F5F7, gris #8E8E95 ; UN plein BLANC ; plus d’ardoise bleutée. */
+  --fond:#0B0B0D;--fond2:#17171A;--carte:#17171A;--carte2:#202024;
+  --encre:#F5F5F7;--texte:#F5F5F7;--gris:#A1A1A8;--filet:#26262B;--bord:#26262B;--bord-controle:#5C5C63;
   /* (5 déc.) les gris de Ma journée : page #22262B, plaques #2E3339, boutons #383E45, filets #474E56 ; ni noir ni violet ni orange. */
-  --bouton:#383E45;
-  --accent:#C9D6E3;--accent-texte:#F1F4F2;--diode:#C9D6E3;
-  --plein:#C9D6E3;--sur-plein:#16202B;
+  --bouton:#202024;
+  --accent:#F5F5F7;--accent-texte:#F5F5F7;--diode:#F5F5F7;
+  --plein:#F5F5F7;--sur-plein:#0B0B0D;
   --vert:#7BE8BE;--vert-fond:rgb(63 212 154 / .14);
-  --cadre:#1A1D21;
+  --cadre:#000000;
   --ombre:0 1px 0 rgb(255 255 255 / .04) inset,0 40px 80px -36px rgb(0 0 0 / .85);
   --ombre-douce:0 14px 34px -18px rgb(0 0 0 / .75);
-  --halo:radial-gradient(closest-side,rgb(201 214 227 / .10),transparent);
+  --halo:radial-gradient(closest-side,rgb(255 255 255 / .05),transparent);
   --reflet:linear-gradient(125deg,rgb(255 255 255 / .10) 0%,rgb(255 255 255 / 0) 38%);
-  --verre:rgb(34 38 43 / .82);
+  --verre:rgb(11 11 13 / .84);
   /* (3 déc., choix par défaut faute de réponse de Julien) La police du SYSTÈME : SF Pro sur iPhone et Mac, Segoe UI sous
      Windows, Roboto sous Android. Aucun fichier téléchargé, aucun coût de vitesse. Pour passer à Inter : remettre
      'Inter VRM' en tête de cette liste ET l'import de ./design/studio-polices.css dans src/Accueil.jsx
@@ -43,7 +45,7 @@
 }
 @supports not (overflow-x:clip){.av{overflow-x:hidden}}
 .av *{box-sizing:border-box}
-.av ::selection{background:rgb(201 214 227 / .28)}
+.av ::selection{background:rgb(255 255 255 / .22)}
 :where(.av) a{color:inherit}
 .av :focus-visible{outline:2px solid var(--diode);outline-offset:3px;border-radius:10px}
 .av a,.av button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -209,7 +211,7 @@
 .av-faq-signe:before,.av-faq-signe:after{content:"";position:absolute;left:50%;top:50%;width:11px;height:1.5px;border-radius:1px;background:var(--encre);transform:translate(-50%,-50%);transition:transform 220ms ease}
 .av-faq-signe:after{transform:translate(-50%,-50%) rotate(90deg)}
 .av-faq-q[open] .av-faq-signe:after{transform:translate(-50%,-50%) rotate(0deg)}
-@media (prefers-color-scheme:dark){.av .av-faq-q{border-bottom-color:#474E56}.av .av-faq-texte{border-top-color:#474E56}.av .av-faq-signe{background:#383E45}}
+@media (prefers-color-scheme:dark){.av .av-faq-q{border-bottom-color:#26262B}.av .av-faq-texte{border-top-color:#26262B}.av .av-faq-signe{background:#202024}}
 .av-faq-r{padding:0 44px 20px 2px}
 .av-faq-q p{margin-top:8px;font-size:16px;color:var(--gris)}
 .av-faq-q a{color:var(--encre);font-weight:600;text-underline-offset:3px}
@@ -371,7 +373,9 @@
 .av-video-cadre{background:var(--cadre);padding:10px;border:1px solid var(--bord)}
 .av-video-cadre img{border-radius:24px}
 @media (max-width:759px){
-  .av-marques{gap:8px 14px}
+  .av-marques{gap:10px 10px;flex-wrap:wrap}
+  /* (10 déc., nouveau-vendeur) Au téléphone : « Marche avec » sur sa ligne, les quatre sites sur UNE ligne dessous. */
+  .av-marques-label{flex-basis:100%}
   .av-simulations-attente{min-height:3000px}
   .av-temps{padding:0 18px}
 }
@@ -396,11 +400,13 @@
 }
 /* (1er déc., critique du héros v7) « VRM » en vert dans le titre ; logos monochromes d'une seule règle ; héros remonté ;
    menu sur la grille du contenu (le bouton de la barre n'occupe aucune place tant qu'il est caché) ; l'ordinateur moins flou. */
-.av-vrm{color:#A9BCD0}
+.av-vrm{color:#8E8E95}
 .av-marque-site{color:var(--gris);font-size:16px;font-weight:700;letter-spacing:-.015em;line-height:22px;height:22px;opacity:.9}
 .av-marque-site i{display:inline-block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .av-marque-vinted i{--m:url(/marques/vinted.svg);width:12px;height:18px;margin-right:4px}
 .av-marque-ebay i{--m:url(/marques/ebay.svg);width:52px;height:21px}
+/* (10 déc., nouveau-vendeur) Au téléphone : les quatre sites sur UNE ligne (texte 13,5 px, eBay réduit d’autant). */
+@media (max-width:759px){.av .av-marque-site{font-size:13.5px;letter-spacing:-.02em}.av .av-marque-vinted i{width:10px;height:15px;margin-right:3px}.av .av-marque-ebay i{width:40px;height:16px}.av .av-marques{column-gap:11px}}
 .av-hero{padding-top:24px}
 @media (min-width:1024px){.av-hero-grille{min-height:0;align-items:center;padding-top:8px}}
 .av-droite .av-btn:not(.la){display:none}
@@ -479,15 +485,15 @@
 .av-plateformes{padding-top:24px}
 .av-cache{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
-.av-ecran{position:relative;display:block;width:100%;overflow:hidden;background:#22262B;border-radius:inherit}
+.av-ecran{position:relative;display:block;width:100%;overflow:hidden;background:#0B0B0D;border-radius:inherit}
 .av-ecran picture{position:relative;display:block;z-index:1}
 .av-tel .av-ecran{border-radius:37px}
 .av-tel-idee .av-ecran{border-radius:39px}
 .av-ecran-bureau .av-ecran{border-radius:0}
 .av-esquisse{position:absolute;inset:0;display:flex;flex-direction:column;gap:3.2%;padding:16% 7% 8%}
-.av-esquisse i{display:block;height:6.5%;border-radius:12px;background:#2E3339}
-.av-esquisse i:first-child{width:46%;height:3.6%;border-radius:6px;background:#474E56;margin-bottom:3%}
-.av-esquisse i:nth-child(2){height:4.4%;border-radius:999px;background:#383E45}
+.av-esquisse i{display:block;height:6.5%;border-radius:12px;background:#17171A}
+.av-esquisse i:first-child{width:46%;height:3.6%;border-radius:6px;background:#26262B;margin-bottom:3%}
+.av-esquisse i:nth-child(2){height:4.4%;border-radius:999px;background:#202024}
 .av-esquisse i:nth-child(3){height:22%}
 .av-esquisse i:nth-child(6){width:72%}
 .av-ecran-bureau .av-esquisse{padding:6% 5%;gap:4%}
@@ -526,3 +532,54 @@
   .av-temps-badge{font-size:12px;padding:2px 8px}
 }
 @media (max-width:359px){.av-sites{grid-template-columns:1fr}}
+
+/* ── (10 déc., nouveau-vendeur — revue du coordinateur) LA VITRINE v4, SOBRE ───────────────────────────────────────────────
+   1. L'aperçu : UN téléphone droit et entier (plus d'ordinateur derrière, plus de perspective, plus de flottement), centré dans sa
+      colonne à droite à l'ordinateur, sous le texte au téléphone.
+   2. Les prix en DEUX lignes (Solo · ce qu'il comprend / Pro · ce qu'il comprend).
+   3. Trois bénéfices : icône, titre, une ligne grise. 4. « Comment ça marche » : trois étapes, une ligne chacune, « ? » replié.
+   Rien ne bouge au chargement : chaque bloc a sa taille dès la première image (le téléphone par son aspect-ratio). */
+.av .av-scene{perspective:none;padding:8px 0 24px;display:flex;flex-direction:column;align-items:center}
+.av .av-scene:before{display:none}
+.av .av-scene-plateau{aspect-ratio:auto;transform:none;animation:none!important;display:flex;justify-content:center;width:100%}
+.av .av-scene .av-tel-haut{position:relative;left:auto;top:auto;width:min(300px,100%);max-width:300px;transform:none!important;animation:none!important;
+  border-radius:48px;padding:8px;background:#000;box-shadow:0 0 0 1px #26262B,0 40px 90px -40px rgb(0 0 0 / .9)}
+.av .av-scene .av-tel-haut .av-ecran{border-radius:40px}
+.av .av-scene .av-tel-haut:after{display:none}
+.av .av-legende{text-align:center;margin-top:14px}
+.av-prix-puis{display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:1.45}
+.av-prix-puis b{color:var(--encre);font-weight:600}
+.av-sous{max-width:24em}
+/* Trois bénéfices. */
+.av-benefs{list-style:none;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.av-benef{padding:28px;border-radius:24px;background:var(--carte)}
+.av-benef .av-ic{display:block;width:28px;height:28px}
+.av-benef-titre{margin-top:18px;font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.02em;color:var(--encre);text-wrap:balance}
+.av-benef-ligne{margin-top:6px;font-size:15px;line-height:1.45;color:var(--gris)}
+/* Comment ça marche : le « ? » replié. */
+.av-besoin{margin-top:28px}
+.av-besoin>summary{list-style:none;display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px;font-weight:600;color:var(--gris);border-radius:22px}
+.av-besoin>summary::-webkit-details-marker{display:none}
+.av-besoin-q{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--carte2);color:var(--encre);font-size:14px;font-weight:700}
+.av-besoin .av-notes{margin-top:8px;max-width:44em}
+.av-etapes p{max-width:22em}
+/* La fin : le titre seul, puis l'appel. */
+.av-fin-plaque .av-actions{margin-top:28px}
+@media (max-width:1023px){.av-benefs{grid-template-columns:1fr}}
+@media (min-width:1024px){
+  .av-hero-grille{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+}
+@media (max-width:759px){
+  .av .av-scene .av-tel-haut{width:min(270px,72vw);border-radius:44px;padding:7px}
+  .av .av-scene .av-tel-haut .av-ecran{border-radius:37px}
+  .av-benefs{margin-top:28px;gap:10px}
+  .av-benef{padding:20px 22px;display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:16px;align-items:start}
+  .av-benef-titre{margin-top:0;font-size:17px}
+  .av-benef-ligne{grid-column:2;margin-top:4px}
+  .av-benef .av-ic{grid-row:1 / 3}
+}
+/* (10 déc., revue) Les deux offres : la même carte v4, sans bordure ; le coin de l'écran du téléphone ne mange plus la barre du bas. */
+.av .av-offre,.av .av-offre-solo,.av .av-offre-pro{background:var(--carte);border-color:transparent}
+.av .av-scene .av-tel-haut{border-radius:42px}
+.av .av-scene .av-tel-haut .av-ecran{border-radius:34px}
+@media (max-width:759px){.av .av-scene .av-tel-haut{border-radius:38px}.av .av-scene .av-tel-haut .av-ecran{border-radius:31px}}

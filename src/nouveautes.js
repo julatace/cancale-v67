@@ -32,6 +32,28 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (10 déc., ventes-email-plateformes — Julien : « je veux déjà que tu puisses lire le mail de la vente ») sans gabarit.
   { id: 'ventes-email-plateformes', date: '2026-12-10', titre: 'Ventes lues dans tes e-mails', phrase: 'Vestiaire, Leboncoin ou eBay : la vente apparaît dès son e-mail.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (10 déc., Julien : « je veux un achat finalisé, achat en cours et achat annulé ») Achats en trois cases, un annulé jamais à retirer.
+  // (10 déc. après-midi — « des onglets pour chaque cas ; retour va avec litige ») la quatrième case, Achats et Ventes.
+  { id: 'ventes-quatre-cases', date: '2026-12-10', titre: 'Ventes : en cours, terminées, annulées, retours', phrase: 'Une case par cas ; les retours et les litiges ensemble.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'achats-trois-etats', date: '2026-12-10', titre: 'Achats : en cours, finalisés, annulés, retours', phrase: 'Un achat annulé n’est plus parmi les colis à retirer.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (10 déc., Julien : « Est-ce que tu as aussi mis le design sur l'ordi ? ») la v4 sobre sur l'ordinateur et l'iPad (≥ 760 px).
+  { id: 'v4-ordinateur', date: '2026-12-10', titre: 'Le nouveau design aussi sur l’ordinateur', phrase: 'Sombre et sobre sur ordinateur et iPad, boutons faciles à viser.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc. après-midi, argent-benefice) Julien : « des graphiques dans Argent, hyper simples à comprendre, vraiment hyper minimalistes ».
+  { id: 'argent-graphiques', date: '2026-12-10', titre: 'Argent : ton bénéfice et un graphique', phrase: 'Ce que tu vends jour par jour, ta marge, mois au choix.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (10 déc., lot argent-benefice) Julien : « le bénéfice ici, l'argent généré au total et par plateforme ».
+  { id: 'argent-par-site', date: '2026-12-10', titre: 'Argent : ventes et bénéfice par site', phrase: 'Vinted, eBay, Leboncoin, Vestiaire, au mois et à l’année.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (10 déc., v4-suite) Communauté, Brancher VRM, Parrainage, Ma semaine… : la tête v4 (rond de retour, un seul titre).
+  { id: 'v4-pages-menu', date: '2026-12-10', titre: 'Les autres écrans au même dessin', phrase: 'Un rond pour revenir, un seul grand titre.', tab: 'communaute', pour: 'tous', mode: 'tous' },
+  // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») un rond « grille » en haut de chaque onglet ouvre le Menu.
+  { id: 'menu-en-haut', date: '2026-12-10', titre: 'Le Menu revient en haut', phrase: 'Le rond grille en haut à droite ouvre tous les écrans.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., lot « Pop-ups v4 » — Julien : « fais un vrai pop-up beau ») la mise à jour de l'extension en dialogue v4.
+  { id: 'popups-v4', date: '2026-12-10', titre: 'Mise à jour de l’extension, plus claire', phrase: 'Tes versions dites, un bouton, trois étapes.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., extension-magnifique, ext. 5.594.0) Julien : « une extension magnifique […] on voit ce qu'elle a capté » — robot, Accueil d'un coup d'œil.
+  { id: 'extension-magnifique', date: '2026-12-10', titre: 'L’extension dit tout d’un coup d’œil', phrase: 'Lien avec VRM, comptes, ce qui est capté et ce qui reste.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (10 déc., Julien : « Fais un meilleur design pour le plus, quand on ajoute des photos ») le « + » et l'atelier photos en v4.
+  { id: 'plus-photos-v4', date: '2026-12-10', titre: 'Le « + » et tes photos, plus clairs', phrase: 'Chaque photo dit si elle est prête ; reprendre d’un toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., nouveau-vendeur-parfait) docs/passation/2026-12-10-nouveau-vendeur.md : « Bien démarrer » en 4 étapes au plus, 3 pour eBay seul.
+  { id: 'bien-demarrer-court', date: '2026-12-10', titre: 'Bien démarrer : seulement les étapes utiles', phrase: 'Quatre étapes au plus ; eBay seul : trois, sans extension.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., maquettes v4 02, 03, 04, 24) Annonces au téléphone : une liste, Filtres et « ⋯ » en feuilles.
   { id: 'v4-annonces', date: '2026-12-09', titre: 'Annonces : une liste, filtres en feuille', phrase: 'En ligne, Brouillons, Toutes ; le reste dans Filtres et « ⋯ ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., v4) Stock visuel au téléphone : étagères en cases, portants à crochets, Ranger « Posée en A4 ».
@@ -136,6 +158,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'compte-tout-supprimer', date: '2026-12-07', titre: 'Tout supprimer pour un compte Vinted', phrase: 'Deux étapes, une copie avant ; tes N° et ta compta restent.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),
   // favoris (registre, relance, jeton), ventes (bordereau d'une vente revenue, annonce fermée ≠ vendue), panneau traduit.
+  // (7 déc., ext. 5.566.0) docs/passation/historique-vinted-extension.md : notifications d'offre bloquée et d'agent une fois,
+  // dans sa langue, au nom du compte ; île « VRM a capté » traduite ; pastille de vérification seulement pendant une action.
+  { id: 'extension-notifs-5566', date: '2026-12-07', titre: 'Notifications de l’extension : une fois, plus claires', phrase: 'Le compte, l’article et quoi régler, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   { id: 'extension-revue-5564', date: '2026-12-07', titre: 'Extension 5.564.0 : dix-sept corrections', phrase: 'Republier, favoris et panneau plus sûrs, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.568, Julien 18:34 : « Pause Vinted 403 » au 1er favori, « ça ouvre des onglets ») les favoris partent comme
   // l'outil observé : un seul onglet vinted.fr (le sien, aucun ouvert), la même suite de requêtes, le refus de Vinted noté pour en prouver la cause.
