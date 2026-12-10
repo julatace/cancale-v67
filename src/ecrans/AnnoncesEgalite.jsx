@@ -457,6 +457,10 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // À l'ordinateur, le tableau montre TOUS les statuts : chaque site dit son nombre de RANGÉES (une par article et par compte,
   // `groupesParCompte`, Ancienneté appliquée — la règle du 22 nov.) ; au téléphone, le nombre du segment montré.
   const ordiAE = useOrdiAE();
+  // (9 déc., maquette v4 04) « Nouveaux N° à écrire » (publié par Comptabilite : `vrm:nn-aecrire`) : une rangée du « ⋯ » au téléphone.
+  const [nnN, setNnN] = React.useState(() => { try { return window.__vrmNnN || 0; } catch (_) { return 0; } });
+  React.useEffect(() => { const f = () => { try { setNnN(window.__vrmNnN || 0); } catch (_) { /* rien */ } }; f(); window.addEventListener('vrm:nn-aecrire', f); return () => window.removeEventListener('vrm:nn-aecrire', f); }, []);
+  const nNumerosAEcrire = nnN > 0 ? { n: nnN, ouvrir: () => { try { if (typeof window.__vrmNnOuvrir === 'function') window.__vrmNnOuvrir(); } catch (_) { /* rien */ } } } : null;
   const nRangeesSite = (s) => {
     if (!modele) return null;
     const dort = filtreT0.dort === 'dorment' ? new Set(filtrerArticles(modele.articles, { ...opts, site: s, etat: 'dorment' }).map((a) => a.cle)) : null;
@@ -469,7 +473,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const parNom = new Map(); for (const c of comptesA) { const n = (c.pseudo || '#' + c.compte).toLocaleLowerCase('fr'); parNom.set(n, (parNom.get(n) || 0) + 1); }
     return comptesA.filter((c) => !sitesP.length || sitesP.includes(c.site)).map((c) => {
       const nom = c.pseudo || ('#' + c.compte);
-      return { cle: c.cle, site: c.site, libelle: parNom.get(nom.toLocaleLowerCase('fr')) > 1 ? nom + ' · ' + (NOM_SITE[c.site] || c.site) : nom,
+      return { cle: c.cle, site: c.site, uid: c.compte, login: nom, libelle: parNom.get(nom.toLocaleLowerCase('fr')) > 1 ? nom + ' · ' + (NOM_SITE[c.site] || c.site) : nom,
         n: filtrerArticles(modele.articles, { ...opts, site: c.site, compte: c.compte, etat: filtre.etat }).length };
     });
   }, [modele, comptesA, sitesP.join(','), filtre.etat, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -832,7 +836,10 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       onPublier={ouvrirPreparerPhotos}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } }}
+      // (9 déc., maquette v4 02-04) Au téléphone, les baisses proposées passent dans « ⋯ » (leur feuille) ; Filtres lit les sites et comptes.
       enAttente={<>{carteBaisses}<React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
+      sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }}
+      baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil} nNumerosAEcrire={nNumerosAEcrire}
       onEcranSite={onEcranSite} ecransRelies={ecransRelies} limites={limites} manque={manque}
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>
     <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteCourt}

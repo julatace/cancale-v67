@@ -19,6 +19,7 @@ import { ouvrirPanneau } from '../ouvrirPanneau.js';   // (28 nov., messages-par
 import { gardePrixRegle } from '../gardePrix.js';   // (29 nov., 5.463 `accepteroffre`) la garde du prix, à la main, AVANT d'accepter
 import { lazySur } from '../chargementSur.js';
 import { cleCourte, familleCourte } from './court.js';
+import { useTelephoneV4 } from '../messages/v4Messages.js';   // (9 déc., v4 maquette 20) le champ « Message » et le rond d'envoi, au téléphone
 import './agir.css';
 import '../messages/messages-parfaits.css';   // (30 nov., 5.472) la saisie de la contre-offre (`GesteContreOffre`), où qu'elle soit montrée
 
@@ -225,6 +226,7 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
   // (28 nov., messages-parfaits) La file refuse, mais l'extension de CE navigateur a CE compte dans son onglet (une extension
   // qui ne sait pas recevoir ce geste depuis l'app) : son PANNEAU, ouvert sur CETTE conversation — c'est dit, rien ne part d'ici.
   const vp = usePeutAgir(site, compte, 'repondre', 'panneau');
+  const telV4 = useTelephoneV4();
   // Une réponse rapide touchée (src/ReponsesRapidesApp.jsx) remplit CE champ — rien ne part avant « Envoyer ».
   React.useEffect(() => {
     const f = (e) => { const d = e && e.detail; if (d && d.site === site && String(d.conv) === String(conv) && typeof d.texte === 'string') { setTexte(d.texte.slice(0, max)); try { if (champ.current) champ.current.focus({ preventScroll: true }); } catch (_) {} } };
@@ -252,6 +254,18 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
   const nom = NOMS_SITES_AGIR[site] || '';
   const attrs = { 'data-agir-composer': site, 'data-agir-compte': String(compte == null ? '' : compte), 'data-agir': v.ok ? 'ok' : 'lecture' };
   const allerA = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
+  // (9 déc., v4 maquette 20) Au téléphone, en lecture seule : le MÊME champ « Message » et le rond d'envoi, ÉTEINTS (rien ne
+  // bouge quand la porte s'ouvre) ; la raison courte est dite au lecteur d'écran, « Ouvrir Vinted » est dans le « ⋯ » du fil.
+  if (!v.ok && telV4) return (
+    <div className="vrm-agir-composer vrm-mp-compose vrm-mp-compose-v4ro" {...attrs} id={decrit || undefined}>
+      {vp.ok && conv != null ? <BoutonPanneauConv site={site} compte={compte} conv={conv} action="repondre" libelle={tr('mparf.panneau.repondre')}/> : null}
+      <div className="vrm-mp-compose-l">
+        <textarea rows={1} disabled className="vrm-mp-champ" aria-label={tr('agir.repondre.place', { site: nom })} placeholder={tr('v4.msg.message')} title={phraseCourteRo(v, site)} data-mp-compose-ro="raison" data-mp-raison=""/>
+        <button type="button" disabled className="vrm-mp-envoyer vrm-mp-envoyer-v4" aria-label={tr('agir.repondre.envoyer')} data-agir-envoyer={site}><Glyphe nom="send" taille={18}/></button>
+      </div>
+      <span className="vrm-sr">{phraseCourteRo(v, site)}</span>
+    </div>
+  );
   if (!v.ok) return (
     <div className="vrm-agir-composer vrm-mp-compose vrm-mp-compose-ro" {...attrs} id={decrit || undefined}>
       {pourquoi ? <p className="vrm-mp-compose-ro-pq" data-mp-raison-entiere="">{texteRaison(v)}</p> : null}
@@ -277,7 +291,7 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
       {puces}
       <div className="vrm-mp-compose-l">
         <textarea ref={champ} value={texte} onChange={(e) => setTexte(e.target.value.slice(0, max))} rows={1} maxLength={max} className="vrm-mp-champ"
-          aria-label={tr('agir.repondre.place', { site: nom })} placeholder={tr('agir.repondre.place', { site: nom })}/>
+          aria-label={tr('agir.repondre.place', { site: nom })} placeholder={telV4 ? tr('v4.msg.message') : tr('agir.repondre.place', { site: nom })}/>
         <BoutonAgir site={site} compte={compte} geste="repondre" par="file" variante="plein" className="vrm-mp-envoyer" icone={<Glyphe nom="send" taille={18}/>}
           onClick={texte.trim() ? envoyer : undefined} attrs={{ 'data-agir-envoyer': site, 'aria-label': tr('agir.repondre.envoyer'), 'data-mp-vide': texte.trim() ? undefined : '1', ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}><span className="vrm-sr">{tr('agir.repondre.envoyer')}</span></BoutonAgir>
       </div>

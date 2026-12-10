@@ -91,11 +91,13 @@ export function ActionsCoque({ messages = null, placeMessages = false, compte = 
       {!messages && placeMessages ? <span className="n-coque-messages-place" aria-hidden="true" data-n-coque-messages-place="" style={{ width: 44, height: 44, flex: 'none', visibility: 'hidden' }}/> : null}
       {messages ? (
         <BoutonIcone
-          libelle={messages.n && messages.libellePastille ? messages.libellePastille : (messages.libelle || tr('natif.messages'))}
+          libelle={(messages.n && messages.libellePastille ? messages.libellePastille : (messages.libelle || tr('natif.messages'))) + (messages.horsLigne ? ' · ' + tr('fluide.horsLigne') : '')}
           icone={messages.icone}
           onClick={messages.onOuvrir}
-          attrs={{ 'data-n-coque-messages': '' }}
-          pastille={messages.n ? (messages.n === true ? <span className="n-coin-point" aria-hidden="true"/> : <Pastille ton="ambre-plein" className="n-coin-pastille">{messages.n}</Pastille>) : null}
+          attrs={{ 'data-n-coque-messages': '', 'data-hors-ligne-point': messages.horsLigne ? '' : undefined }}
+          pastille={<>{messages.n ? (messages.n === true ? <span className="n-coin-point" aria-hidden="true"/> : <Pastille ton="ambre-plein" className="n-coin-pastille">{messages.n}</Pastille>) : null}
+            {/* (9 déc., hors ligne propre) un petit point GRIS en bas : hors ligne, les dernières infos connues restent affichées. */}
+            {messages.horsLigne ? <span className="n-coin-hl" data-coin-hors-ligne="" aria-hidden="true"/> : null}</>}
         />
       ) : null}
       {/* (21 nov., onglets-menu) `ecran` : la photo ouvre un ÉCRAN (le Menu), pas une feuille — ni aria-haspopup ni aria-expanded ;

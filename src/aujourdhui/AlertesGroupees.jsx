@@ -17,6 +17,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Feuille } from '../natif/index.js';
+import { useHorsLigneEtat } from '../horsLigneEtat.js';
+import { LigneHorsLigne } from '../LigneHorsLigne.jsx';   // (9 déc., hors ligne propre) la même ligne que la cloche
 
 let conteneur = null, parking = null;
 function hotes() {
@@ -142,8 +144,10 @@ export function FeuilleAlertes({ actif = true }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
   const ouverte = React.useSyncExternalStore(sAbonnerF, lireOuverte, () => false);
   React.useEffect(() => { if (!actif && ouverte) poserOuverte(false); }, [actif, ouverte]);
+  const hl = useHorsLigneEtat();
   return (
     <Feuille ouverte={ouverte && actif} onFermer={() => poserOuverte(false)} titre={tr('alertesG.titre')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-alertes-feuille': String(n) }}>
+      {hl ? <LigneHorsLigne/> : null}
       {n === 0 ? <p className="vrm-alertes-vide" data-alertes-vide="">{tr('alertesG.vide')}</p> : null}
       <HoteFeuille/>
     </Feuille>
