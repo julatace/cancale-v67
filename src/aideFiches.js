@@ -28,8 +28,9 @@ export const ECRANS_AIDE = ['journee', 'annonces', 'ventes', 'colis', 'messages'
 // l'événement partirait avant que l'écran l'écoute.
 export const FEUILLES_AIDE = ['vrm:calculette', 'vrm:sneakers', 'vrm:configuration', 'vrm:visite', 'vrm:recherche-photo', 'vrm:centre-notifs'];
 
-// Les panneaux de Réglages qu'un lien `reglage=` sait ouvrir (`DEMANDE_REGLAGE_SOUS`).
-export const REGLAGES_AIDE = ['push', 'agenda', 'vacances', 'numeros', 'modeles', 'imprimante', 'regime', 'apparence', 'stream', 'zoom', 'corbeille', 'verifier', 'toutvabien', 'connexions', 'depannage', 'appareils', 'double', 'equipe', 'abonnement', 'widget'];
+// Les panneaux de Réglages qu'un lien `reglage=` sait ouvrir : la liste vit dans src/aideEcrans.js (10 déc., main-vert :
+// la coque la lit au démarrage, ce module-ci n'y est plus — il arrive avec la feuille du « ? »).
+export { REGLAGES_AIDE } from './aideEcrans.js';
 
 export const MOTS_MAX_ETAPE = 14;
 export const ETAPES_MAX = 3;

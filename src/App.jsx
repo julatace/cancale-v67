@@ -995,13 +995,17 @@ import { noterPlantage, viderPlantages, ecouterViolationsCspDans, derniersPlanta
 import { instantaneEcran } from "./signalementContexte.js";
 import { lecturesRecentes } from "./lecturesRecentes.js";
 import { AideEcran as AideEcranBase, CentreAide as CentreAideBase } from "./composants/AideEcran.jsx";
-import { fichesPour as fichesAidePour, chercherAide, REGLAGES_AIDE } from "./aideFiches.js";
+import { REGLAGES_AIDE } from "./aideEcrans.js";   // (10 déc., main-vert) la liste seule : src/aideFiches.js arrive avec la feuille du « ? »
 import { LIENS_PROFONDS as LIENS_REGLAGES } from "./parametres/categories.js";   // (15 nov.) chaque réglage nommé a son lien `?tab=settings&reglage=X`
 import { InfoPop as InfoPopBase, PuceProposition as PucePropositionBase } from "./composants/InfoPop.jsx";   // (9 nov., lot AI) une ligne courte + sa pop-up
 import { NoteSatisfaction } from "./composants/NoteSatisfaction.jsx";   // (9 nov.) « VRM t'aide-t-il ? » en bas de Ma journée
 import { ID_SATISFACTION } from "./satisfaction.js";
-import { SignalerProbleme as SignalerProblemeBase, SignalerProblemeFeuille as SignalerProblemeFeuilleBase, SignalementsRecus } from "./composants/SignalerProbleme.jsx";
-import { EcrireSupport as EcrireSupportBase, EcrireSupportFeuille as EcrireSupportFeuilleBase } from "./composants/EcrireSupport.jsx";
+// (10 déc., main-vert — budget de démarrage) « Signaler un problème » et « Écrire au support » : leurs feuilles et leurs règles
+// hors du démarrage, chargées quand un garde-fou d'écran ou l'aide les montre (jamais à l'ouverture d'un écran sain).
+const SignalerProblemeBase = aLaDemandeDiscret(() => import("./composants/SignalerProbleme.jsx").then((m) => ({ default: m.SignalerProbleme })));
+const SignalerProblemeFeuilleBase = aLaDemandeFeuille(() => import("./composants/SignalerProbleme.jsx").then((m) => ({ default: m.SignalerProblemeFeuille })));
+const EcrireSupportBase = aLaDemandeDiscret(() => import("./composants/EcrireSupport.jsx").then((m) => ({ default: m.EcrireSupport })));
+const EcrireSupportFeuilleBase = aLaDemandeFeuille(() => import("./composants/EcrireSupport.jsx").then((m) => ({ default: m.EcrireSupportFeuille })));
 const UneQuestionLazy = aLaDemandeDiscret(() => import("./composants/UneQuestion.jsx").then((m) => ({ default: m.UneQuestion })));   // (1er déc., lot aide-question)   // (13 nov., lot 55) « Écrire au support »
 import * as photosVinted from "./photosVinted.js";
 import { lisibleParLaPage } from "./lisibleParLaPage.js";
