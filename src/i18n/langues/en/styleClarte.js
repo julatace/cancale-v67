@@ -112,7 +112,7 @@ export default {
   "majext.e2Sous": "Unzip it over the old VRM folder, then open {page}.",
   "majext.e3": "Reload the extension",
   "majext.e3Sous": "Tap ⟳ on the VRM card, then come back here.",
-  "pastille.envoi.n": {"one":"1 change waiting","other":"{n} changes waiting"},
+  "pastille.envoi.n": {"one":"{n} change waiting","other":"{n} changes waiting"},
   "pastille.envoi.reseau": "sent when you are back online",
   "pastille.envoi.base": "sent as soon as the server answers",
   "pastille.envoi.fait": "Saved",

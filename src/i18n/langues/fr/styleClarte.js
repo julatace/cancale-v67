@@ -112,7 +112,7 @@ export default {
   "majext.e2Sous": "Dézippe-le à la place de l’ancien dossier VRM, puis ouvre {page}.",
   "majext.e3": "Recharge l’extension",
   "majext.e3Sous": "Touche ⟳ sur la carte VRM, puis reviens ici.",
-  "pastille.envoi.n": {"one":"1 changement en attente","other":"{n} changements en attente"},
+  "pastille.envoi.n": {"one":"{n} changement en attente","other":"{n} changements en attente"},
   "pastille.envoi.reseau": "part au retour du réseau",
   "pastille.envoi.base": "part dès que la base répond",
   "pastille.envoi.fait": "Enregistré",
