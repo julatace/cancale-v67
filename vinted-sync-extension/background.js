@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.587.0';
+const CODE_VERSION = '5.593.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -5291,6 +5291,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       })();
       return true;
     }
+    // 5.590 : le MODÈLE de la veille des ventes (liste ou frise), pour le compte de l'onglet ET de la page.
+    if (msg && msg.from === 'cancale-vc' && msg.action === 'vcVeilleModele') {
+      (async () => {
+        let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+        if (!/(^|\.)vestiairecollective\.com$/i.test(hote) || (sender && sender.frameId > 0)) return { ok: false };
+        const compte = await compteVcCapture(sender && sender.tab && sender.tab.id, msg.moi);
+        if (!compte) return { ok: false, code: 'compte-pas-su' };
+        return { ok: await noterModeleVeilleVc(compte, msg.quoi === 'suivi' ? 'suivi' : 'ventes', String(msg.url || '')) };
+      })().then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
     // 5.365 : le MODÈLE d'une page « Mes ventes / Mes achats » (l'historique), pour le compte de l'onglet ET de la page.
     if (msg && msg.from === 'cancale-vc' && msg.action === 'vcImportModele') {
       (async () => {
@@ -5352,7 +5363,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           if (!/(^|\.)vestiairecollective\.com$/i.test(hote)) { sendResponse({ ok: false }); return; }
           const tabId = sender && sender.tab ? sender.tab.id : null;
           let ok = false;
-          if (msg.action === 'vcMoi') ok = await noterSessionVc(msg.id, tabId, msg.forme, msg.source === 'stream' || msg.source === 'page' ? msg.source : 'users/me');   // 5.374 : 'page' (`__NEXT_DATA__`)
+          if (msg.action === 'vcMoi') {
+            ok = await noterSessionVc(msg.id, tabId, msg.forme, msg.source === 'stream' || msg.source === 'page' ? msg.source : 'users/me');   // 5.374 : 'page' (`__NEXT_DATA__`)
+            // 5.590 : la page dit son compte ⇒ la veille des ventes de CE compte (20 min au plus souvent, budget de lecture).
+            if (ok === true && tabId != null && !(sender && sender.frameId > 0) && /^[\w-]{1,40}$/.test(String(msg.id || ''))) veilleVentesVcBientot(tabId, String(msg.id));
+          }
           else if (msg.action === 'vcFil') { ok = await rangerVcFil(msg, await compteVcCapture(tabId, msg.moi)); await noterVcCapte('fils', ok === true, Array.isArray(msg.messages) ? msg.messages.length : 0); }
           // (21 nov., « on ne fait plus les requêtes » pour les écritures) : une recette de REQUÊTE n'est plus rangée ;
           // `vc_envoi` dit seulement l'interface apprise (`vcUiAppris`).
@@ -21324,7 +21339,7 @@ async function marquerOngletTravail(tabId, raison) {
 }
 // Le voile reposé à CHAQUE page chargée dans l'onglet de travail (une navigation efface la page, donc le voile).
 // 5.472.0 (`aussifile`) : un onglet Leboncoin ou Vestiaire qui finit de charger ⇒ une tâche de la file de CE site part peut-être (hors onglet de travail).
-try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (!info || info.status !== 'complete' || AUSSI_ONGLETS.has(tabId)) return; const u = String((tab && tab.url) || ''); if (!/^https:\/\/(?:[a-z0-9-]+\.)*(leboncoin\.fr|vestiairecollective\.com)\//i.test(u)) return; setTimeout(() => { aussiFileTick('onglet').catch(() => {}); offresAutoSitesTick('onglet').catch(() => {}); }, 4000); }); } catch (_) {}
+try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (!info || info.status !== 'complete' || AUSSI_ONGLETS.has(tabId)) return; const u = String((tab && tab.url) || ''); const surVinted = /^https:\/\/www\.vinted\.fr\//i.test(u); if (!surVinted && !/^https:\/\/(?:[a-z0-9-]+\.)*(leboncoin\.fr|vestiairecollective\.com)\//i.test(u)) return; if (surVinted) { if (Date.now() - _faVintedLu < 60000) return; _faVintedLu = Date.now(); setTimeout(() => { aussiFileTick('onglet').catch(() => {}); }, 4000); return; } setTimeout(() => { aussiFileTick('onglet').catch(() => {}); offresAutoSitesTick('onglet').catch(() => {}); }, 4000); }); } catch (_) {}
 try { chrome.tabs.onUpdated.addListener((tabId, info) => { if (!info || info.status !== 'complete') return; (async () => { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; if (m && m.tabId === tabId && !(Number(m.fermeAt) > 0)) await marquerOngletTravail(tabId, m.raison || ''); })().catch(() => {}); }); } catch (_) {}
 // ══ 5.479.0 (`travailtenu`, Julien, 1er déc. 14:41 : « Envoi arrêté : l'onglet de travail de VRM a été fermé », 0 sur 1, alors
 //  qu'il n'avait rien fermé — « corrige, elle ne marche pas ») — L'ONGLET DE TRAVAIL TENU, UN ENVOI NE MEURT PLUS À CAUSE DE LUI.
@@ -23611,12 +23626,13 @@ async function depotTick(maintenant = Date.now()) {
     const payload = GARDES_APP.payloadDepot(x.fiche, ph.photos);
     const suivi = (k, d) => { modifierDepot((y) => { const fi = y.fiches[id] = y.fiches[id] || {}; const p = fi.preuves = fi.preuves || {}; const t = Date.now();
       if (k === 'photos') p.photos = t; else if (k === 'champ' && d && d.champ === 'prix') p.formulaire = t; else if (k === 'brouillon') p.brouillon = t; else if (k === 'ordre') { p.ordre = t; fi.ordre = d && d.etat; } else if (k === 'ordre-pas-su') fi.ordre = 'pas-su'; else if (k === 'numero') p.numero = t; else if (k === 'enLigne') p.enLigne = t; }).catch(() => {}); };
-    const r = await avecActionPlein('deposer', { uid: a.uid, id, num: x.numero, total: a.ids.length }, () => creerVintedFiche({ cmd: 'creerVintedFiche', uid: a.uid, confirme: true, serie: true, fiche: payload }, suivi));
+    const r = await avecActionPlein('deposer', { uid: a.uid, id, num: x.numero, total: a.ids.length }, () => creerVintedFiche(Object.assign({ cmd: 'creerVintedFiche', uid: a.uid, confirme: true, serie: true, fiche: payload }, a.reponses && typeof a.reponses === 'object' ? { reponses: a.reponses } : {}), suivi));   // 5.589 : SES réponses (la file de l'atelier)
     try { await _depotChaine; } catch (_) {}
     if (!(r && r.accepte === true && r.etape === 'fait')) {
       const code = String((r && r.code) || (r && r.etape) || 'sans-reponse');
       const raison = String((r && r.raison) || 'l’extension n’a pas eu de réponse claire').slice(0, 240);
-      const q = r && r.question ? { champ: r.question.champ, nom: r.question.nom } : null;
+      // 5.589 (`vintedfile`) : la question garde ses choix (300 au plus, les plus proches de la fiche d'abord) pour SON toucher dans VRM.
+      const q = r && r.question ? { champ: r.question.champ, nom: r.question.nom, texte: String(r.question.texte || '').slice(0, 60), options: faOptions(r.question.options, r.question.texte, 300) } : null;
       await fin(r && r.etape === 'incertain' ? 'incertain' : 'arret', { raison, code, ...(q ? { question: q } : {}), ...(r && r.draftId ? { draftId: String(r.draftId) } : {}) }, DEPOT_ARRET_LOT.has(code) || (r && r.etape === 'incertain') ? { code, raison } : null);
       return { etat: 'arret', id };
     }
@@ -30184,11 +30200,16 @@ async function publierAussiEtat(msg) {
 // vendue entre-temps (preuve) ⇒ annulée, et c'est dit. Une tâche à la fois, un site à la fois.
 // <file-aussi-regle>
 const FA_ID = 'vrm_aussi_file';
-const FA_SITES = ['leboncoin', 'vestiaire'];
+const FA_SITES_AUSSI = ['leboncoin', 'vestiaire'];
+// (9 déc., atelier-publier, ext. 5.589.0 `vintedfile` — Julien : « publier sur les 3 sites d'un seul bouton depuis l'atelier, mais
+// ça doit bien être fait ») VINTED entre dans la même file : la tâche part par le DÉPÔT de l'extension (`depotTick` : formulaire
+// rempli par l'interface, relu, N° lié, puis « Publier » seulement si rien ne manque), au nom du compte de l'onglet, quand ce
+// compte est ouvert sur vinted.fr — jamais deux (la même clé site + N°, plus les verrous du dépôt).
+const FA_SITES = ['leboncoin', 'vestiaire', 'vinted'];
 const FA_MAX = 200;
 const FA_ETATS = ['attente', 'a-choisir', 'en-cours', 'fait', 'pas-su', 'arrete', 'annule'];
 // Les refus PASSAGERS : la tâche reste en attente (elle repartira à la prochaine ouverture du site).
-const FA_PASSAGERS = /^(onglet|autre-compte|plafond|en-cours|lbc-pause|stockage|lecture|session|canal|tout-arrete|lbc-absent|vc-absent|deux-comptes|secu-[\w-]+|file|pause)$/;
+const FA_PASSAGERS = /^(onglet|autre-compte|plafond|en-cours|lbc-pause|stockage|lecture|session|canal|tout-arrete|lbc-absent|vc-absent|deux-comptes|secu-[\w-]+|file|pause|onglet-vinted|vinted-absent|vinted-autre|vinted-pause|plafond-bordereaux|depot|atelier)$/;
 const faCle = (site, numero, cleNumF) => String(site) + ':' + cleNumF(numero);
 // La ligne, toujours complète (forme fausse ⇒ ignorée).
 function faLigne(v) {
@@ -30243,9 +30264,35 @@ function faApres(job, r, maintenant) {
   const e = r && typeof r === 'object' ? r : {};
   if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
+  // Un champ à choisir (rien n'est parti) : SES réponses remplaceront la tâche (faDemande accepte « à choisir »).
+  if (e.etat === 'a-choisir') return Object.assign(j, { etat: 'a-choisir', code: 'a-choisir', questions: (Array.isArray(e.questions) ? e.questions : []).slice(0, 10), raison: String(e.raison || '').slice(0, 240) });
   if (e.code === 'deja') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
   if (FA_PASSAGERS.test(String(e.code || ''))) return Object.assign(j, { etat: 'attente', raison: String(e.raison || '').slice(0, 240), essais: (Number(job.essais) || 0) + 1 });
   return Object.assign(j, { etat: 'arrete', code: String(e.code || '').slice(0, 40), raison: String(e.raison || '').slice(0, 240) });
+}
+// Les choix d'une question de Vinted ([[id, libellé]]), au plus `max` : ceux qui partagent le plus de mots avec ce que la fiche
+// dit d'abord (une PROPOSITION d'ordre : c'est SON toucher qui choisit), puis l'ordre de Vinted. Forme fausse ⇒ écartée.
+function faOptions(options, texte, max) {
+  const mots = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length > 1);
+  const voulu = new Set(mots(texte));
+  const l = (Array.isArray(options) ? options : []).filter((o) => Array.isArray(o) && /^\d{1,12}$/.test(String(o[0])) && String(o[1] == null ? '' : o[1]).trim())
+    .map((o, i) => ({ o: [String(o[0]), String(o[1]).slice(0, 120)], i, n: voulu.size ? mots(o[1]).filter((m) => voulu.has(m)).length : 0 }));
+  l.sort((a, b) => b.n - a.n || a.i - b.i);
+  return l.slice(0, Math.max(0, Number(max) || 0)).map((x) => x.o);
+}
+// L'issue du DÉPÔT d'une fiche (la ligne du lot `vrmDepotLot.fiches[id]`, écrite par `depotTick`) ⇒ l'issue pour `faApres`.
+// « Publiée » seulement avec l'identifiant rendu par Vinted APRÈS « Publier » ; une coupure pendant ⇒ « pas su », jamais relancée.
+function faDepotIssue(fi) {
+  const x = fi && typeof fi === 'object' ? fi : null;
+  if (!x) return { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde ton dressing Vinted' };
+  const raison = String(x.raison || '').slice(0, 240);
+  if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+  if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };
+  if (x.etape === 'attente') return { code: 'depot', raison: 'un autre dépôt tournait : la publication repartira' };
+  const q = x.question && typeof x.question === 'object' && x.question.champ ? x.question : null;
+  if (q) return { etat: 'a-choisir', raison, questions: [{ site: 'vinted', champ: String(q.champ).slice(0, 30), texte: String(q.texte || '').slice(0, 60), options: faOptions(q.options, q.texte, 300) }] };
+  if (x.etape === 'arret' && Array.isArray(x.manque) && x.manque.length) return { etat: 'a-choisir', raison, questions: x.manque.slice(0, 10).map((k) => ({ site: 'vinted', champ: String(k).slice(0, 30) })) };
+  return { code: x.etape === 'brouillon-arret' ? 'brouillon-arret' : String(x.code || 'arret').slice(0, 40), raison };
 }
 // L'article tel que « Publier aussi » l'attend, depuis le BROUILLON (son identité : `brouillon`, son N°) et ses photos.
 function faEntree(fiche, photos) {
@@ -30299,6 +30346,7 @@ async function aussiFileTickUn() {
   for (const site of FA_SITES) {
     const p = faProchaine(ligne, site);
     if (!p) continue;
+    if (site === 'vinted') { const rv = await faVintedTache(p, main); if (rv) return rv; continue; }
     const c = await compteUniqueOnglets(site);
     if (!c.ok) continue;
     if (p.job.compte && String(p.job.compte) !== String(c.compte)) continue;
@@ -30357,6 +30405,63 @@ async function aussiFileTickUn() {
     return { site, etat: r && r.etat };
   }
   return { attente: attente.length };
+}
+// ══ 5.589.0 (`vintedfile`, 9 déc. — Julien : « publier sur les 3 sites d'un seul bouton depuis l'atelier, mais ça doit bien être
+// fait ») ═══ LA TÂCHE VINTED DE LA FILE ═══════════════════════════════════════════════════════════════════════════════════════
+// Elle part par le DÉPÔT EXISTANT (5.429, `depotTick` : formulaire rempli par l'interface, relu contre la fiche, ordre des photos
+// relu, N° lié, puis « Publier » seulement si rien ne manque — sinon le brouillon reste, nommé), au nom du compte OUVERT dans
+// l'onglet vinted.fr, dans les plafonds et gardes du dépôt (50/h, réserve, frein, captcha, une requête à la fois, un formulaire
+// à la fois). Rien d'autre : aucune requête nouvelle de VRM vers Vinted.
+//   · aucun compte Vinted ouvert, ou un autre que celui choisi, ou un dépôt / une republication qui tourne ⇒ elle ATTEND (rien) ;
+//   · il manque un champ obligatoire (catégorie, colis…) ⇒ « à choisir », AVANT tout geste ;
+//   · « en cours » écrit AVANT le dépôt (un autre Chrome ne la relance pas) ; jamais deux : le dépôt refuse une fiche déjà reliée ;
+//   · « faite » seulement avec l'identifiant rendu par Vinted après « Publier ».
+let _faVintedLu = 0;
+async function faVintedTache(p, main) {
+  const ici = await compteConnecte('www.vinted.fr').catch(() => null);
+  if (!/^\d{1,20}$/.test(String(ici || ''))) return null;
+  if (p.job.compte && String(p.job.compte) !== String(ici)) return null;
+  const cur = await depotEtat(); if (cur && cur.etat === 'cours') return null;
+  { const at = await atelierEtat(); if (at && at.etat === 'cours') return null; }
+  const fiche = (main.vrm_fiches_neuves || {})[p.job.brouillon];
+  if (!fiche || fiche.retireeAt || cleNum(fiche.numero) !== cleNum(p.job.numero)) {
+    await faEcrire(p.cle, (x) => (x.etat === 'attente' ? Object.assign(x, { etat: 'arrete', code: 'brouillon', raison: 'l’article n’est plus « en attente » (ou son N° a changé) — rien n’est parti', maj: Date.now() }) : null));
+    return { site: 'vinted', etat: 'arrete' };
+  }
+  const l = await fichesDepotLues();
+  if (l === null) return { lu: false };
+  const x = l.find((y) => y.id === String(fiche.id));
+  if (!x) return { lu: false };
+  if (x.depose) {   // déjà sur Vinted (un dépôt d'avant) : jamais un second
+    const r = x.depose === 'en-ligne' && /^\d{4,15}$/.test(String(x.draftId || '')) ? { etat: 'publiee', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) }
+      : { code: 'brouillon-arret', raison: 'cette fiche a déjà son brouillon sur Vinted : publie-le depuis tes brouillons — rien n’est reparti' };
+    await faEcrire(p.cle, (y) => (y.etat === 'attente' ? faApres(y, r, Date.now()) : null));
+    return { site: 'vinted', etat: r.etat || r.code };
+  }
+  let st; try { st = await photosStudioToutes(cleNum(fiche.numero)); } catch (_) { st = null; }
+  if (!Array.isArray(st)) return { lu: false };
+  const ph = GARDES_APP.photosDepot(fiche, st);
+  const mq = GARDES_APP.manquesDepot(fiche, ph.erreur ? 0 : ph.photos.length, 'publier');
+  if (mq.manque.length) {
+    await faEcrire(p.cle, (y) => (y.etat === 'attente' ? faApres(y, { etat: 'a-choisir', questions: mq.manque.map((k) => ({ site: 'vinted', champ: k })), raison: 'il manque ' + mq.manque.map((k) => NOMS_CHAMP_DEPOT[k] || k).join(', ') + ' — rien n’est parti' }, Date.now()) : null));
+    return { site: 'vinted', etat: 'a-choisir' };
+  }
+  const pris = await faEcrire(p.cle, (y) => (y.etat === 'attente' ? Object.assign(y, { etat: 'en-cours', maj: Date.now() }) : null));
+  if (pris !== true) return null;
+  _aussiEnVol = true;
+  let fi = null;
+  try {
+    const id = String(fiche.id);
+    const a = { v: 1, uid: String(ici), ids: [id], i: 0, mode: 'publier', etat: 'cours', prochain: Date.now(), lanceLe: Date.now(), aussi: p.cle,
+      reponses: p.job.reponses && typeof p.job.reponses === 'object' ? p.job.reponses : {}, fiches: { [id]: { etape: 'attente', numero: x.numero, titre: x.titre, preuves: {} } } };
+    let pose = true; try { await chrome.storage.local.set({ [DEPOT_CLE]: a }); } catch (_) { pose = false; }
+    if (!pose) fi = { etape: 'arret', code: 'stockage', raison: RAISON_STOCKAGE };
+    else { await depotTick(); try { await _depotChaine; } catch (_) {} const fin = await depotEtat(); fi = fin && fin.aussi === p.cle ? fin.fiches[id] : null; }
+  } finally { _aussiEnVol = false; }
+  const r = faDepotIssue(fi);
+  await faEcrire(p.cle, (y) => faApres(y, r, Date.now()));
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  return { site: 'vinted', etat: r.etat || r.code };
 }
 async function publierAussiStop() {
   const jobs = await aussiLire(AUSSI_JOBS);
@@ -30865,6 +30970,8 @@ function automatisationsAllumees(m, pilote) {
   const cp = (v) => (v && typeof v === 'object' && v.comptes && typeof v.comptes === 'object' ? Object.values(v.comptes) : []);
   if (cp(x.vinted_baisse_regle).some((c) => c && c.actif === true)) out.push('baisse');
   if (cp(x.vinted_bleam).some((c) => c && typeof c === 'object' && Object.values(c).some((s) => s && typeof s === 'object' && s.actif === true))) out.push('bleam');
+  // (9 déc.) Retirer partout est allumé par défaut, mais il ne garde l'ordinateur éveillé que s'il l'a allumé LUI-MÊME (`true`) :
+  // sinon chaque ordinateur avec l'extension resterait éveillé.
   const rp = x.vrm_retirer_partout_reglage; if (rp && (rp.leboncoin === true || rp.vestiaire === true)) out.push('retirer');
   const ma = x.vinted_masquer_ailleurs; if (ma && typeof ma === 'object' && (ma.actif === true || (Array.isArray(ma.items) && ma.items.length))) out.push('masquer');
   const pr = pilote && pilote.relu && typeof pilote.relu === 'object' ? Object.values(pilote.relu) : [];
@@ -37669,6 +37776,37 @@ function masquerAppris(rows) {
 const REGLE_BAISSE_CLE = 'vinted_baisse_regle';
 const MASQ_LISTE_CLE = 'vinted_masquer_ailleurs';
 const MASQ_REGISTRE = 'vinted_masquees_vrm';
+// ══ 5.588.0 (9 déc., lot ebay-instantane, `venduebaydirect`) — UNE VENTE eBAY VUE EN SECONDES ═════════════════════════
+// eBay prévient VRM d'une vente (notification SIGNÉE) ; le SERVEUR relit la commande chez eBay et trouve, par IDENTITÉ
+// seulement (SKU VRM-{N°}, n° d'annonce, fiche par identifiant d'annonce), les annonces de la paire encore en ligne sur
+// Vinted et Leboncoin (api/_lib/ebay-vente-direct.js). Il les range dans `ebay_tokens_vendu_direct` (seul le serveur
+// l'écrit ; on la LIT). Ici, rien de neuf n'est cliqué : la ligne est JOINTE à la liste de l'app, et le chemin existant
+// agit — `masquerAilleursTick` (Vinted : masquée, réversible), `retirerPartoutTick` (Leboncoin : pause s'il l'a allumée).
+// Mêmes gardes (compte de l'onglet, plafonds, captcha, geste appris). 48 h au plus (au-delà, la liste de l'app fait foi).
+// Une entrée du serveur ne sort JAMAIS avant 48 h à cause de la liste de l'app (une liste publiée avant que l'app ait
+// relu eBay ne la connaît pas) : le sens sûr — masquée reste masquée, jamais une double vente. Lecture ratée ⇒ rien
+// n'est joint (la liste de l'app reste seule : « pas su » ne change rien).
+const VD_LIGNE = 'ebay_tokens_vendu_direct';
+const VD_GARDE_MS = 48 * 3600000;
+async function venduDirectLu() {
+  const r = await sbGet(`app_data?id=eq.${VD_LIGNE}&select=m:data->masquer,r:data->retirer`);
+  if (r === null) { noterDiag('vendu_direct_lecture_ratee'); return null; }
+  const x = (r && r[0]) || {};
+  return { masquer: Array.isArray(x.m) ? x.m : [], retirer: Array.isArray(x.r) ? x.r : [] };
+}
+// La liste de l'app, plus les entrées fraîches du serveur. `dit` : ce que la règle dit de la liste de l'app (null = utilisable).
+// Liste de l'app pas utilisable ⇒ une liste du serveur seul, jamais « complète » (rien n'est démasqué sur elle).
+function listeAvecDirect(liste, extra, dit, v, cle, maintenant) {
+  const t = Number.isFinite(maintenant) ? maintenant : Date.now();
+  const frais = (Array.isArray(extra) ? extra : []).filter((e) => e && typeof e === 'object' && e.id != null && Number(e.at) > 0 && t - Number(e.at) < VD_GARDE_MS && Number(e.at) <= t + 120000);
+  if (!frais.length) return liste;
+  if (!dit) {
+    const ids = new Set(liste.items.map(cle));
+    const plus = frais.filter((e) => !ids.has(cle(e)));
+    return plus.length ? Object.assign({}, liste, { items: liste.items.concat(plus) }) : liste;
+  }
+  return { v, at: t, items: frais, complet: false, serveur: true };
+}
 const REGLE_PROCHAIN = 'vrmRegleBaisseProchain';
 const MASQ_PROCHAIN = 'vrmMasquerProchain';
 const REGLE_PAR_JOUR = 12;
@@ -38007,7 +38145,8 @@ async function masquerAilleursTickUn() {
   if (p > t) return { saute: 'espace' };
   const m = await lireMain([MASQ_LISTE_CLE]);
   if (m === null) return { lu: false };
-  const liste = m[MASQ_LISTE_CLE];
+  const vd = await venduDirectLu();   // 5.588 : + les ventes eBay vues en secondes par le serveur
+  const liste = listeAvecDirect(m[MASQ_LISTE_CLE], vd && vd.masquer, masquerListeDit(m[MASQ_LISTE_CLE], t), MASQ_V, (e) => String(e && e.id), t);
   const dit = masquerListeDit(liste, t);
   if (dit) return { saute: 'liste-' + dit };
   const reg0 = await sbGet(`app_data?id=eq.${MASQ_REGISTRE}&select=data`);
@@ -38077,13 +38216,14 @@ async function masquerAilleursTickUn() {
 // VENDUE (preuve, par identité seulement — jamais le titre) sur un AUTRE site. Ici, l'extension :
 //   · Vinted    : rien de neuf — `masquerAilleursTick` masque (liste `vinted_masquer_ailleurs`, toujours allumé) ;
 //   · Leboncoin : MET EN PAUSE par l'interface de la page (le geste appris de SA pause faite à la main, `gesteLbcInterface`),
-//                 si SON réglage est allumé (`vrm_retirer_partout_reglage.leboncoin`, éteint par défaut, allumer = une
-//                 confirmation), sur le compte de l'ONGLET leboncoin.fr ouvert (aucun onglet de ce compte ⇒ EN ATTENTE, dit
+//                 si SON réglage est allumé (`vrm_retirer_partout_reglage.leboncoin` ; ALLUMÉ par défaut depuis le 9 déc.,
+//                 décision de Julien « tu mets en pause sur le bon coin tout seul » ; seul SON `false` l'éteint), sur le compte de l'ONGLET leboncoin.fr ouvert (aucun onglet de ce compte ⇒ EN ATTENTE, dit
 //                 dans le panneau « N retraits en attente : ouvre Leboncoin », fait à l'ouverture) ; une action à la fois,
 //                 dans les plafonds (50/h du compte Leboncoin moins la réserve de 5, sécurité du compte, « Tout arrêter »,
 //                 pause 403/429) ; « fait » seulement quand la page a ENVOYÉ cette pause (sinon « je ne sais pas », jamais relancé) ;
 //   · Vestiaire : aucune pause PAR ANNONCE mesurée ⇒ RIEN n'est cliqué ; « à retirer toi-même », dit et sonné ;
-//   · eBay      : le chemin existant (retrait automatique de VRM par l'API officielle, s'il est allumé) — rien ici.
+//   · eBay      : le chemin existant (retrait automatique de VRM par l'API officielle, allumé par défaut depuis le 9 déc. :
+//                 quantité 0 si l'option « en rupture » est lue chez eBay, sinon fin de l'annonce) — rien ici.
 // Vente annulée / retour (l'annonce n'est plus dans une liste COMPLÈTE) ⇒ ce que VRM a mis en pause est RÉACTIVÉ par le même
 // chemin (geste appris de SA réactivation à la main), jamais une annonce qu'il a mise en pause lui-même. Jamais une suppression.
 // Le registre `vrm_retraits_partout` (ligne dédiée de l'extension — jamais `main`) : par annonce, l'état, l'heure où le
@@ -38100,10 +38240,11 @@ const RP_SITES_EXTENSION = ['leboncoin'];
 const RP_SITES_REGLABLES = ['leboncoin', 'vestiaire'];
 const RP_ETATS_FAITS = ['retiree', 'hors-ligne'];
 const rpCle = (site, id) => String(site) + ':' + String(id);
-// Le réglage, toujours complet : éteint par défaut, sauf ce qu'il a allumé lui-même (`true` exact).
+// Le réglage, toujours complet. (9 déc., décision de Julien) Leboncoin ALLUMÉ par défaut : seul SON `false` exact l'éteint ;
+// Vestiaire (aucun geste, VRM le dit seulement) reste comme il l'a posé.
 function rpReglageDe(v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-  return { leboncoin: o.leboncoin === true, vestiaire: o.vestiaire === true };
+  return { leboncoin: o.leboncoin !== false, vestiaire: o.vestiaire === true };
 }
 // La liste publiée par l'app : null si elle peut servir, sinon pourquoi (rien ne bouge).
 function rpListeDit(liste, maintenant) {
@@ -38158,7 +38299,8 @@ function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
 //   attente    — VRM va le faire (onglet du site fermé, plafond, autre compte…) ; envoye / incertain — à vérifier ;
 //   refuse     — le site a refusé ;  pas-appris — fais le geste une fois à la main ;  eteint — réglage éteint ;
 //   a-faire    — VRM ne sait pas le faire sur ce site (Vestiaire) : à retirer toi-même ;  ebay — retrait eBay de VRM.
-function rpEtatSite({ item, registre, masquees, reglage }) {
+// `ebay` (9 déc.) : le journal des retraits eBay de VRM, itemId → { mode: 'pause' | 'fin', remisAt } (ebay_retraits_auto).
+function rpEtatSite({ item, registre, masquees, reglage, ebay }) {
   const reg = rpReglageDe(reglage);
   if (!item || typeof item !== 'object') return 'attente';
   if (item.site === 'vinted') {
@@ -38172,8 +38314,13 @@ function rpEtatSite({ item, registre, masquees, reglage }) {
   const r = registre && typeof registre === 'object' ? registre[rpCle(item.site, item.id)] : null;
   if (r && r.etat === 'retiree') return 'retiree';
   if (item.enLigne === false) return 'hors-ligne';
-  // eBay : le retrait automatique existant de VRM ne vise qu'une vente VINTED prouvée (api/ebay.js, mode auto) ; vendue ailleurs ⇒ à faire.
-  if (item.site === 'ebay') return item.venduSur === 'Vinted' ? 'ebay' : 'a-faire';
+  // eBay (9 déc.) : le journal de VRM dit « en pause » ou « terminée » ⇒ fait ; sinon le retrait automatique de VRM s'en charge
+  // (allumé par défaut, toute vente prouvée : Vinted, Leboncoin, Vestiaire).
+  if (item.site === 'ebay') {
+    const j = ebay && typeof ebay === 'object' ? ebay[String(item.id)] : null;
+    if (j && (j.mode === 'fin' || (j.mode === 'pause' && !j.remisAt))) return 'retiree';
+    return 'ebay';
+  }
   if (r && ['envoye', 'incertain', 'refuse', 'pas-appris'].includes(r.etat)) return r.etat;
   if (item.site === 'vestiaire') return reg.vestiaire ? 'a-faire' : 'eteint';
   if (item.site === 'leboncoin' && !reg.leboncoin) return 'eteint';
@@ -38181,7 +38328,7 @@ function rpEtatSite({ item, registre, masquees, reglage }) {
 }
 // Le tableau : une rangée par PAIRE (N°), une case par AUTRE site, et ce qui est en retard (> 30 min, risque de double
 // vente). `depuis` : la 1re fois que l'extension a vu ce retrait à faire (registre), sinon rien (pas de retard inventé).
-function rpTableau({ liste, registre, masquees, reglage, maintenant }) {
+function rpTableau({ liste, registre, masquees, reglage, maintenant, ebay }) {
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
   if (rpListeDit(liste, t)) return { lignes: [], enRetard: 0, attente: {}, lu: false };
   const parNum = new Map();
@@ -38191,7 +38338,7 @@ function rpTableau({ liste, registre, masquees, reglage, maintenant }) {
     if (!e || typeof e !== 'object' || !RP_SITES.includes(e.site) || e.id == null) continue;
     const num = String(e.num || '');
     if (!parNum.has(num)) parNum.set(num, { num, venduSur: String(e.venduSur || ''), sites: [] });
-    const etat = rpEtatSite({ item: e, registre, masquees, reglage });
+    const etat = rpEtatSite({ item: e, registre, masquees, reglage, ebay });
     const r = registre && typeof registre === 'object' ? registre[rpCle(e.site, e.id)] : null;
     const depuis = r && Number(r.depuis) > 0 ? Number(r.depuis) : null;
     const retard = !RP_ETATS_FAITS.includes(etat) && etat !== 'eteint' && etat !== 'ebay' && depuis != null && t - depuis > RP_ALERTE_MS;
@@ -38249,9 +38396,11 @@ async function retirerPartoutTickUn() {
   const t = Date.now();
   const m = await lireMain([RP_LISTE_CLE, RP_REGLAGE_CLE]);
   if (m === null) return { lu: false };
-  const liste = m[RP_LISTE_CLE];
+  const vd = await venduDirectLu();   // 5.588 : + les ventes eBay vues en secondes par le serveur
+  const liste = listeAvecDirect(m[RP_LISTE_CLE], vd && vd.retirer, rpListeDit(m[RP_LISTE_CLE], t), RP_V, (e) => rpCle(e && e.site, e && e.id), t);
   const dit = rpListeDit(liste, t);
   if (dit) return { saute: 'liste-' + dit };
+  rpBilanTick(liste, t).catch(() => {});
   const reglage = rpReglageDe(m[RP_REGLAGE_CLE]);
   const registre = await rpRegistreLu();
   if (registre === null) return { lu: false };
@@ -38370,6 +38519,33 @@ async function noterRepriseLbc(id, statut) {
     } catch (_) { return false; }
   });
 }
+// (9 déc., retirer-partout-auto — Julien : « Vendue sur X · retirée sur Leboncoin, eBay ») LE BILAN D'UNE VENTE, UNE FOIS.
+// Un N° de la liste pas encore dit ⇒ `/api/push` (`action: 'retraits', bilan: true`), au plus toutes les 5 min : le SERVEUR
+// relit tout (liste, registre, masquées, journal eBay, marques), décide si la vente est prête à être dite (tout constaté, ou
+// seulement SES gestes, ou 30 min passées), la note avant d'envoyer (jamais deux fois, même depuis deux ordinateurs) et rend
+// les N° déjà dits ; ici, ils sont retenus (`vrmRpBilan`, 14 j) pour ne plus rappeler pour eux.
+const RP_BILAN_CLE = 'vrmRpBilan';
+const RP_BILAN_ESPACE_MS = 5 * 60000;
+async function rpBilanTick(liste, t) {
+  if (!liste || !Array.isArray(liste.items)) return { saute: 'liste' };
+  const st = await chrome.storage.local.get(RP_BILAN_CLE);
+  const o = (st && st[RP_BILAN_CLE]) || {};
+  const dits = o.dits && typeof o.dits === 'object' ? Object.assign({}, o.dits) : {};
+  if (Number(o.at) > t - RP_BILAN_ESPACE_MS && Number(o.at) <= t) return { saute: 'espace' };
+  const nums = [...new Set(liste.items.concat(Array.isArray(liste.pasSurs) ? liste.pasSurs : []).map((e) => String((e && e.num) || '')).filter(Boolean))];
+  if (!nums.some((n) => !dits[n])) return { saute: 'rien' };
+  await chrome.storage.local.set({ [RP_BILAN_CLE]: { at: t, dits } });
+  const session = await authToken();
+  if (!session || !session.access_token) return { saute: 'session' };
+  const r = await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'retraits', bilan: true }), signal: signalDelai(SB_DELAI_ECRITURE_MS) });
+  if (!r || !r.ok) return { envoye: false };
+  const j = await r.json().catch(() => null);
+  if (!j || !Array.isArray(j.dits)) return { envoye: false };
+  for (const n of j.dits) dits[String(n).slice(0, 24)] = t;
+  for (const [k, at] of Object.entries(dits)) if (!(Number(at) > t - 14 * 24 * 3600000)) delete dits[k];
+  await chrome.storage.local.set({ [RP_BILAN_CLE]: { at: t, dits } });
+  return { envoye: !!j.envoye, n: j.n || 0 };
+}
 // « Un retrait n'a pas pu se faire depuis 30 min » : le serveur relit le registre au nom du vendeur (rien du corps).
 async function signalerRetraitsRetard() {
   try {
@@ -38388,8 +38564,16 @@ async function retraitsPourPanneau() {
   const mq = await sbGet(`app_data?id=eq.${MASQ_REGISTRE}&select=items:data->items`);
   if (mq === null) return null;
   const t = Date.now();
-  const tab = rpTableau({ liste: m[RP_LISTE_CLE], registre, masquees: (mq[0] && mq[0].items) || {}, reglage: m[RP_REGLAGE_CLE], maintenant: t });
-  const ebay = m.vrm_ebay_retrait_auto === true || m.vrm_ebay_retrait_auto === 'true' ? true : m.vrm_ebay_retrait_auto == null ? null : false;
+  // (9 déc.) le journal eBay de CHAQUE compte : une annonce mise en pause ou terminée par VRM compte « retirée » ; illisible ⇒ pas su.
+  const ej = await sbGet('app_data?id=like.ebay_retraits_auto*&select=id,items:data->items');
+  if (ej === null) return null;
+  const journalEbay = {};
+  for (const x of ej) for (const e of (Array.isArray(x && x.items) ? x.items : [])) if (e && e.itemId != null && (!journalEbay[String(e.itemId)] || Number(e.at) > Number(journalEbay[String(e.itemId)].at))) journalEbay[String(e.itemId)] = e;
+  const vd = await venduDirectLu();   // 5.588 : le panneau montre aussi ce que le serveur a vu
+  const listeP = listeAvecDirect(m[RP_LISTE_CLE], vd && vd.retirer, rpListeDit(m[RP_LISTE_CLE], t), RP_V, (e) => rpCle(e && e.site, e && e.id), t);
+  const tab = rpTableau({ liste: listeP, registre, masquees: (mq[0] && mq[0].items) || {}, reglage: m[RP_REGLAGE_CLE], maintenant: t, ebay: journalEbay });
+  // (9 déc., décision de Julien) le retrait eBay est ALLUMÉ par défaut : seul SON « false » l'éteint.
+  const ebay = m.vrm_ebay_retrait_auto === false || m.vrm_ebay_retrait_auto === 'false' ? false : true;
   return { lu: tab.lu, lignes: tab.lignes.slice(0, 60), n: tab.lignes.length, enRetard: tab.enRetard, attente: tab.attente, reglage: Object.assign(rpReglageDe(m[RP_REGLAGE_CLE]), { vinted: true, ebay }) };
 }
 // Renvoie null si l'action peut partir, sinon l'objet d'erreur à renvoyer tel quel.
@@ -41223,6 +41407,117 @@ async function demanderImportSiteTout(site, compte) {
   return { ok: true, etat: resumeImpSite(site, st) };
 }
 
+// ═══ 5.590 (9 déc.) — LA VEILLE DES VENTES VESTIAIRE, À LA VISITE ═══════════
+// Mesuré le 9 déc. (lecture seule) : `vc_ventes` relu pour la dernière fois le 28 nov. ; Vestiaire ouvert le 4 déc. (messages,
+// « j'aime ») sans relecture des ventes — la vente du 9 déc. n'était pas dans VRM. La liste n'était lue que si la page
+// « Mes ventes » s'ouvrait. ⇒ À chaque page de vestiairecollective.com qui dit son compte (`vcMoi`, cadre principal), au
+// plus une fois par 20 min et par compte : la page relit l'adresse EXACTE d'une liste de ventes qu'elle a déjà demandée
+// (`vrmVcVeille.{compte}.ventes`, deux listes au plus), puis la frise vendeur des ventes EN COURS (au plus 2 par passage,
+// chacune au plus toutes les 6 h) avec l'adresse de frise qu'elle a déjà demandée, seul `product` changé — pour le
+// bordereau, le transporteur, l'envoi. Jamais une adresse devinée : sans modèle, rien (la page « Mes ventes » ouverte
+// une fois le pose). Budget de LECTURE du compte (`compterLecture`, clé `vestiaire:{compte}`), une à la fois, pause
+// 2–5 s au hasard, 401/403/429 ⇒ la pause Vestiaire (`poserPauseVc`). Le rangement est celui de toujours
+// (`noteVentes` → `rangerVcVentes`, `noteTimeline` → `rangerVcTimeline`, bordereau rapatrié `vc_label_{produit}`).
+const VC_VEILLE = 'vrmVcVeille';
+const VC_VEILLE_MS = 20 * 60000;
+const VC_VEILLE_SUIVI_MS = 6 * 3600000;
+const VC_VEILLE_SUIVIS_MAX = 2;
+const VC_VEILLE_LISTES_MAX = 2;
+const VC_ETAT_FINI = /cancel|annul|refund|rembours|return|complet|finali|closed|paid.?out|payout|vers[ée]/i;
+// Pure : l'adresse de la frise de `pid`, tirée du modèle (seul `product` change), ou null.
+function urlSuiviVc(modele, pid) {
+  if (!/^\d{3,15}$/.test(String(pid || ''))) return null;
+  let u; try { u = new URL(String(modele || '')); } catch (_) { return null; }
+  if (u.protocol !== 'https:' || !/^apiv2\.vestiairecollective\.com$/i.test(u.hostname) || !/\/contents\/timeline\/seller\/?$/i.test(u.pathname) || !/^\d{3,15}$/.test(String(u.searchParams.get('product') || ''))) return null;
+  u.searchParams.set('product', String(pid));
+  return u.href;
+}
+// Pure : les ventes dont la frise est à relire (en cours, pas lue depuis 6 h), identité = productId, au plus `max`.
+function candidatsSuiviVc(ventes, vus, maintenant = Date.now(), max = VC_VEILLE_SUIVIS_MAX) {
+  const out = [], deja = new Set();
+  for (const v of (Array.isArray(ventes) ? ventes : [])) {
+    const pid = String((v && v.productId) || '');
+    if (!/^\d{3,15}$/.test(pid) || deja.has(pid) || VC_ETAT_FINI.test(String((v && v.etat) || ''))) continue;
+    const t = Number(vus && vus[pid]);
+    if (Number.isFinite(t) && t > 0 && maintenant - t < VC_VEILLE_SUIVI_MS) continue;
+    deja.add(pid); out.push(pid);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+async function lireVeilleVc() { try { return (await chrome.storage.local.get(VC_VEILLE))[VC_VEILLE] || {}; } catch (_) { return null; } }
+async function poserVeilleVc(compte, e) { try { const m = (await chrome.storage.local.get(VC_VEILLE))[VC_VEILLE] || {}; m[String(compte)] = e; const garde = Object.fromEntries(Object.entries(m).slice(-8)); await chrome.storage.local.set({ [VC_VEILLE]: garde }); return true; } catch (_) { return false; } }
+// Un modèle vu par la page, rangé pour CE compte (ventes : deux listes au plus, la plus récente remplace la plus ancienne).
+async function noterModeleVeilleVc(compte, quoi, url) {
+  if (!/^[\w-]{1,40}$/.test(String(compte || ''))) return false;
+  let u; try { u = new URL(String(url || '')); } catch (_) { return false; }
+  if (u.protocol !== 'https:' || !/^apiv2\.vestiairecollective\.com$/i.test(u.hostname)) return false;
+  if (quoi === 'suivi' && !urlSuiviVc(u.href, '1000')) return false;
+  if (quoi === 'ventes' && !/\/(sales|awaiting-shipping-items)\/?$/i.test(u.pathname)) return false;
+  const m = await lireVeilleVc(); if (m === null) return false;
+  const e = Object.assign({ ventes: {}, suivi: '', faitAt: 0, suivis: {} }, m[String(compte)] || {});
+  if (quoi === 'suivi') { if (e.suivi === u.href) return true; e.suivi = u.href; }
+  else {
+    const l = Object.assign({}, e.ventes || {}); const k = cleListeModele(u.href) || u.href;
+    if (l[k] && l[k].url === u.href) return true;
+    l[k] = { url: u.href, at: Date.now() };
+    e.ventes = Object.fromEntries(Object.entries(l).sort((a, b) => Number(b[1].at) - Number(a[1].at)).slice(0, VC_VEILLE_LISTES_MAX));
+  }
+  return poserVeilleVc(compte, e);
+}
+const pauseVeilleVc = () => new Promise((ok) => setTimeout(ok, Math.round(2000 + Math.random() * 3000)));
+let _vcVeilleEnCours = null;
+function veilleVentesVcBientot(tabId, compte) {
+  try { setTimeout(() => { veilleVentesVc(tabId, compte).catch(() => {}); }, Math.round(4000 + Math.random() * 5000)); } catch (_) {}
+}
+function veilleVentesVc(tabId, compte, opts = {}) {
+  if (_vcVeilleEnCours) return _vcVeilleEnCours.then(() => 'deja', () => 'deja');
+  _vcVeilleEnCours = veilleVentesVcUn(tabId, String(compte || ''), opts).catch(() => 'erreur').finally(() => { _vcVeilleEnCours = null; });
+  return _vcVeilleEnCours;
+}
+// UNE relecture par la page (rend la réponse de vc.js, ou null).
+async function ordreVeilleVc(tabId, compte, quoi, url) {
+  try { return await avecDelai(chrome.tabs.sendMessage(tabId, { from: 'vrm-fond', action: 'vcVeillePage', quoi, url, compte }, { frameId: 0 }), 30000, null); } catch (_) { return null; }
+}
+async function veilleVentesVcUn(tabId, compte, { maintenant = Date.now() } = {}) {
+  if (tabId == null || !/^[\w-]{1,40}$/.test(compte)) return 'invalide';
+  if (await sansSessionPourEcrire()) return 'session';
+  if (await pauseVc()) return 'pause';
+  if ((await compteVcOnglet(tabId)) !== compte) return 'autre-compte';
+  const m = await lireVeilleVc(); if (m === null) return 'stockage';
+  const e = Object.assign({ ventes: {}, suivi: '', faitAt: 0, suivis: {} }, m[compte] || {});
+  const listes = Object.values(e.ventes || {}).map((x) => x && x.url).filter(Boolean).slice(0, VC_VEILLE_LISTES_MAX);
+  if (!listes.length) { noterDiag('vc_veille_sans_modele'); return 'sans-modele'; }
+  if (Number(e.faitAt) > 0 && maintenant - Number(e.faitAt) < VC_VEILLE_MS) return 'recent';
+  e.faitAt = maintenant;
+  if (!(await poserVeilleVc(compte, e))) return 'stockage';
+  const cle = cleImpSite('vestiaire', compte);
+  const lues = [];
+  let n = 0;
+  for (const url of listes) {
+    if (n > 0) await pauseVeilleVc();
+    const c = await compterLecture(cle); if (!c.ok) { noterDiag('vc_veille_budget'); break; }
+    n++;
+    const r = await ordreVeilleVc(tabId, compte, 'ventes', url);
+    if (r && [401, 403, 429].includes(Number(r.statut))) { await poserPauseVc(r.statut); noterDiag('vc_veille_refus'); return 'refus'; }
+    if (!r || r.ok !== true || r.erreur || !(r.statut >= 200 && r.statut < 300)) { noterDiag('vc_veille_' + ((r && r.erreur) || 'muet')); continue; }
+    if (Array.isArray(r.ventes)) lues.push(...r.ventes);
+  }
+  const suivis = Object.fromEntries(Object.entries(e.suivis || {}).filter(([, t]) => maintenant - Number(t) < 7 * 86400000).slice(-200));
+  for (const pid of (e.suivi ? candidatsSuiviVc(lues, suivis, maintenant) : [])) {
+    const url = urlSuiviVc(e.suivi, pid); if (!url) break;
+    await pauseVeilleVc();
+    const c = await compterLecture(cle); if (!c.ok) { noterDiag('vc_veille_budget'); break; }
+    suivis[pid] = maintenant;
+    const r = await ordreVeilleVc(tabId, compte, 'suivi', url);
+    if (r && [401, 403, 429].includes(Number(r.statut))) { await poserPauseVc(r.statut); noterDiag('vc_veille_refus'); break; }
+    if (!r || r.ok !== true || r.erreur) noterDiag('vc_veille_suivi_' + ((r && r.erreur) || 'muet'));
+  }
+  const m2 = await lireVeilleVc();
+  if (m2) await poserVeilleVc(compte, Object.assign({}, m2[compte] || e, { faitAt: maintenant, suivis }));
+  return 'fait';
+}
+
 // ═══ LA PREUVE DE VENTE, RANGÉE (5.169, 11 octobre) ════════════════════════
 // Une transaction LUE (par le bordereau ou par `capterPreuvesVente`) est rangée
 // sous `harvest_{uid}_txn_{tx}`, la forme EXACTE de `capterDatesVersement` : la
@@ -43544,8 +43839,10 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     const d = demande && typeof demande === 'object' ? demande : {};
     if (!['leboncoin', 'vestiaire'].includes(d.site) || typeof d.actif !== 'boolean') return { ok: false, code: 'forme', raison: 'Réglage inconnu.' };
     const avantV = actuelle && typeof actuelle === 'object' && !Array.isArray(actuelle) ? actuelle : {};
-    if (allume(avantV[d.site] === true, d.actif) && confirme !== true) return refus;
-    return { ok: true, valeur: { v: 1, leboncoin: d.site === 'leboncoin' ? d.actif : avantV.leboncoin === true, vestiaire: d.site === 'vestiaire' ? d.actif : avantV.vestiaire === true, at: Number(maintenant) || 0 } };
+    // (9 déc.) Leboncoin est ALLUMÉ par défaut (`rpReglageDe`) : l'état d'avant se lit par la règle, et un réglage jamais posé reste allumé.
+    const avantR = rpReglageDe(avantV);
+    if (allume(avantR[d.site], d.actif) && confirme !== true) return refus;
+    return { ok: true, valeur: { v: 1, leboncoin: d.site === 'leboncoin' ? d.actif : avantR.leboncoin, vestiaire: d.site === 'vestiaire' ? d.actif : avantR.vestiaire, at: Number(maintenant) || 0 } };
   }
   // vinted_baisse_regle : { uid, actif, pct, jours } pour UN compte ; les autres comptes ne bougent pas.
   const d = demande && typeof demande === 'object' ? demande : {};
@@ -46784,7 +47081,7 @@ function srPlan(F, m, favLus, cible, maintenant) {
     const avant = m[k];
     let demande = F.generaux[k];
     if (k === 'vrm_retirer_partout_reglage') {
-      for (const site of ['leboncoin', 'vestiaire']) { const v = demande && typeof demande === 'object' ? demande[site] : undefined; if (typeof v !== 'boolean') continue; const av = courant[k] && typeof courant[k] === 'object' ? courant[k][site] === true : false; if (av === v) continue; if (essayer(k, { site, actif: v }, { section: site }) === undefined) continue; ch.push({ cle: k, section: site, compte: '', avant: { b: av }, apres: { b: v }, allume: v === true && !av }); }
+      for (const site of ['leboncoin', 'vestiaire']) { const v = demande && typeof demande === 'object' ? demande[site] : undefined; if (typeof v !== 'boolean') continue; const av = rpReglageDe(courant[k])[site] === true; if (av === v) continue; if (essayer(k, { site, actif: v }, { section: site }) === undefined) continue; ch.push({ cle: k, section: site, compte: '', avant: { b: av }, apres: { b: v }, allume: v === true && !av }); }
       continue;
     }
     if (k === 'vrm_agent_publier' && demande && typeof demande === 'object' && avant && typeof avant === 'object' && avant.envois) demande = Object.assign({}, demande, { envois: avant.envois });   // son historique reste le sien

@@ -88,5 +88,14 @@ export default {
   "v4.recuAnnee": "Ricevuto nel {annee}",
   "v4.vn.avantDemain": "Entro domani · {n}",
   "v4.vn.semaine": "Questa settimana · {n}",
-  "v4.vn.ensuite": "Più tardi · {n}"
+  "v4.vn.ensuite": "Più tardi · {n}",
+  "v4.aj.expedier": "Da spedire",
+  "v4.aj.retirer": "Da ritirare",
+  "v4.aj.offres": "Offerte da rispondere",
+  "v4.aj.enLigne": "Online",
+  "v4.aj.ceMois": "Questo mese",
+  "v4.aj.benefice": "Profitto · settimana",
+  "v4.aj.beneficeSur": "Profitto · {k} su {n}",
+  "v4.aj.parSite": "Vendite della settimana per sito",
+  "v4.aj.objectif": "{pct} % dell’obiettivo"
 };

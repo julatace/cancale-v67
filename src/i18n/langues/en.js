@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_retrait_guide from './en/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './en/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './en/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
 import ecran_filtre_sites_comptes from './en/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
@@ -44,6 +45,8 @@ import ecran_depot from './en/depot.js';
 import ecran_modelesFiche from './en/modelesFiche.js';
 import ecran_avant_publier from './en/avantPublier.js';   // (28 nov.) avant de publier ; (30 nov.) « Publier aussi » en file depuis « En attente »
 import ecran_enAttente from './en/enAttente.js';
+import ecran_espaceEbay from './en/espaceEbay.js';   // (9 déc., lot espace-ebay)
+import ecran_ebayAccompagnement from './en/ebayAccompagnement.js';   // (9 déc., lot ebay-accompagnement)
 import ecran_atelierVente from './en/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './en/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_avenir from './en/avenir.js';
@@ -92,6 +95,7 @@ import ecran_achats_colis from './en/achatsColis.js';
 import ecran_import_achats_csv from './en/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './en/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_kops_capte from './en/kops.js';   // (7 déc.) Kops : comptes et achats lus
+import ecran_venteArrivee from './en/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_outils_suivi from './en/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
 import ecran_verre2 from './en/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './en/fiched.js';
@@ -112,6 +116,7 @@ import ecran_offres_auto_sites from './en/offresAutoSites.js';   // (4 déc., ch
 import ecran_ebayauto from './en/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
 import ecran_ebayReglagesVente from './en/ebayReglagesVente.js';   // (9 déc., lot ebay-reglages-vente) Réglages de vente eBay
 import ecran_ebayDirect from './en/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
+import ecran_ebayPub from './en/ebayPub.js';   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
 import ecran_serie_selection from './en/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './en/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './en/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -218,10 +223,14 @@ import ecran_baisse_prop from './en/baisseProp.js';   // (1er déc., lot baisse-
 import ecran_avis_recus from './en/avisRecus.js';   // (1er déc., lot avis-recus)
 import ecran_parite_app from './en/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 import ecran_espace_demo from './en/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
+import ecran_vacances_partout from './en/vacancesPartout.js';   // (9 déc.) mode vacances partout en un geste
 import ecran_objectif_reste from './en/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
+import ecran_ebay_lot_details from './en/ebayLotDetails.js';   // (9 déc.) eBay : lot, boîte et accessoires, défauts
 import ecran_ongletsV3 from './en/ongletsV3.js';
 import ecran_v4Argent from './en/v4Argent.js';
+import ecran_ebayConnexion from './en/ebayConnexion.js';
 export default {
+  ...ecran_retrait_guide,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
   ...ecran_filtre_sites_comptes,
@@ -832,7 +841,7 @@ export default {
   "reglages.toutvabien.lib": "All good?",
   "reglages.discretion.desc": "Daily cap and Vinted slowdowns, account by account.",
   "reglages.discretion.lib": "Discretion",
-  "reglages.vacances.desc": "Pause your accounts while you’re away, then reopen.",
+  "reglages.vacances.desc": "Every site paused, then all restored when you’re back.",
   "reglages.vacances.lib": "Holiday mode",
   "reglages.copieannonces.desc": "Download one zip per account: titles, prices, numbers, photos.",
   "reglages.copieannonces.lib": "Copy of my listings",
@@ -2533,6 +2542,8 @@ export default {
   ...ecran_enAttente,
   ...ecran_atelierVente,
   ...ecran_photoPreuve,
+  ...ecran_espaceEbay,
+  ...ecran_ebayAccompagnement,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,
@@ -2565,6 +2576,7 @@ export default {
   ...ecran_ebayauto,
   ...ecran_offres_auto_sites,
   ...ecran_ebayDirect,
+  ...ecran_ebayPub,
   ...ecran_ebayReglagesVente,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
@@ -2653,6 +2665,7 @@ export default {
   ...ecran_achats_colis,
   ...ecran_achats_kops,
   ...ecran_kops_capte,
+  ...ecran_venteArrivee,
   ...ecran_outils_suivi,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,
@@ -2678,7 +2691,10 @@ export default {
   ...ecran_choix_compte,
   ...ecran_confiance_clients,
   ...ecran_reglagesDonnees,
+  ...ecran_vacances_partout,
+  ...ecran_ebay_lot_details,
   ...ecran_assistant_litige,
   ...ecran_ongletsV3,
   ...ecran_v4Argent,
+  ...ecran_ebayConnexion,
 };

@@ -53,7 +53,7 @@
         el.appendChild(d);
         // Une case À NOUS (un bouton) : le toucher ne suit pas le lien de l'annonce (on l'arrête ici, rien n'est envoyé).
         const c = d.querySelector('button');
-        const peindre = () => { const on = choisis.has(id); c.setAttribute('aria-checked', String(on)); c.textContent = on ? '✓' : ''; c.style.background = on ? '#0F6B4C' : 'rgb(255 255 255/.92)'; c.style.color = on ? '#fff' : '#111114'; };
+        const peindre = () => { const on = choisis.has(id); c.setAttribute('aria-checked', String(on)); c.textContent = on ? '✓' : ''; c.style.background = on ? '#16181D' : 'rgb(255 255 255/.92)'; c.style.color = on ? '#fff' : '#111114'; };
         peindre();
         c.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (choisis.has(id)) choisis.delete(id); else choisis.add(id); peindre(); rendreBarre(); }, true);
         d.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); });
