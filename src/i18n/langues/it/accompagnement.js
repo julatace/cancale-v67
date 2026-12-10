@@ -215,4 +215,7 @@ export default {
   "vide.achatsSites.titre": "Nessun acquisto per ora",
   "vide.achatsSites.pourquoi": "I tuoi acquisti sui tuoi siti arrivano qui; uno fatto in un mercatino o in negozio si aggiunge a mano («⋯»).",
   "vide.ventesSites.publier": "Pubblica un annuncio",
+  "vide.ventesSites.court": "Le vendite di tutti i tuoi siti arrivano qui.",
+  "vide.ventesSites.publierPremiere": "Pubblica il mio primo annuncio",
+  "vide.ventesSites.relierSite": "Collega un sito",
 };

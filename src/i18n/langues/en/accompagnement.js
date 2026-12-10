@@ -215,4 +215,7 @@ export default {
   "vide.achatsSites.titre": "No purchases yet",
   "vide.achatsSites.pourquoi": "Purchases on your sites arrive here; one from a flea market or a shop is added by hand (“⋯”).",
   "vide.ventesSites.publier": "Post a listing",
+  "vide.ventesSites.court": "Sales from all your sites land here.",
+  "vide.ventesSites.publierPremiere": "Post my first listing",
+  "vide.ventesSites.relierSite": "Connect a site",
 };

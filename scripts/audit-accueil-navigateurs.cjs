@@ -137,7 +137,10 @@ const CHROME_SEUL = [
       const fautes = CHROME_SEUL.map((re) => re.exec(t)).filter(Boolean).map((m) => m[0]);
       dit(fautes.length === 0, `B4 ${qui} : aucune forme « Chrome obligatoire » dans la page`, fautes.join(' | '));
       const etape = /<h3>[^<]*extension[^<]*<\/h3><p[^>]*>([^<]*)</.exec(html);
-      dit(etape && !CHROME_SEUL.some((re) => re.test(texteDe(etape[0]))) && servis.ordinateur.every((n) => etape[1].includes(n)), `B5 ${qui} : l’étape « Ajoute l’extension » nomme les navigateurs, pas Chrome seul`, etape && etape[0]);
+      // (10 déc., nouveau-vendeur — revue du coordinateur) « Comment ça marche » : l'étape 2 est « Relie tes sites » (eBay sans
+      // extension) en une ligne ; les navigateurs servis sont dits dans le « ? » (le prérequis, B2). S'il reste une étape titrée
+      // « extension », elle doit toujours les nommer.
+      dit(etape ? (!CHROME_SEUL.some((re) => re.test(texteDe(etape[0]))) && servis.ordinateur.every((n) => etape[1].includes(n))) : (/<h3>Relie tes sites<\/h3>/.test(html) && servis.ordinateur.every((n) => preT.includes(n))), `B5 ${qui} : l’étape de l’extension (ou, sans elle, le prérequis du « ? ») nomme les navigateurs, pas Chrome seul`, etape ? etape[0] : preT);
       const note = /data-ordinateur-necessaire=""[^>]*>([^<]*)</.exec(html);
       dit(note && /ordinateur reste nécessaire/.test(note[1]) && !/Chrome/.test(note[1]), `B6 ${qui} : « ton ordinateur reste nécessaire », sans Chrome`, note && note[1]);
       const essai = /data-navigateurs-essai="([^"]*)"[^>]*>([^<]*(?:<!-- -->[^<]*)*)</.exec(html);

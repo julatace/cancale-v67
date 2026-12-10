@@ -30746,17 +30746,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (21 nov., ux-reglages, audit design n° 45 : « Ventes (base vide) = page blanche, un titre, rien d'autre ») Dans
           // Ventes, le même `Vide` natif : l'icône du sac, « Aucune vente lue pour l'instant. », UN geste « Relier un compte ».
           // (Achats porte déjà le sien, `NoAcc`.)
-          // (10 déc., nouveau-vendeur) Sans Vinted dans SES sites : la phrase des autres sites, sans « relier un compte Vinted ».
-          if (colisSansCompte && colisDans === 'ventes' && !plateformesAffichees(load(CLE_PLATEFORMES, null), {}).includes('vinted')) return (
-            <div data-colis-sans-compte="" data-ux-vide-ecran="ventes" data-vide-sans-vinted="">
-              <EmptyState icon="bag" title={tr('uxr.vide.ventes')} vide="ventesSites"
-                action={<Bouton variante="secondaire" data-vide-publier="" onClick={()=>{ try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} }}>{tr('vide.ventesSites.publier')}</Bouton>}/>
-            </div>);
-          if (colisSansCompte && colisDans === 'ventes') return (
-            <div data-colis-sans-compte="" data-ux-vide-ecran="ventes">
-              <EmptyState icon="bag" title={tr('uxr.vide.ventes')} vide="comptes"
-                action={onNav && <Bouton variante="secondaire" icone="link" data-colis-relier="" onClick={()=>onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton>}/>
-            </div>);
+          // (10 déc., nouveau-vendeur — revue du coordinateur) UNE ligne courte et UN geste, le plein blanc v4 (le seul de l'écran) :
+          // eBay parmi ses sites et pas Vinted ⇒ « Publier ma première annonce » (l'Atelier) ; sinon « Relier un site ».
+          if (colisSansCompte && colisDans === 'ventes') {
+            const sitesV = plateformesAffichees(load(CLE_PLATEFORMES, null), {});
+            const publier = sitesV.includes('ebay') && !sitesV.includes('vinted');
+            return (
+              <div data-colis-sans-compte="" data-ux-vide-ecran="ventes" {...(sitesV.includes('vinted') ? {} : { 'data-vide-sans-vinted': '' })}>
+                <EmptyState icon="bag" title={tr('uxr.vide.ventes')} desc={tr('vide.ventesSites.court')}
+                  action={<div className="vrm-vide-plein" data-vide-geste={publier ? 'publier' : 'relier'}>
+                    <Natif.BoutonBlanc attrs={publier ? { 'data-vide-publier': '' } : { 'data-colis-relier': '' }}
+                      onClick={publier ? () => { try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} } : (onNav ? () => onNav('vintedaccounts') : null)}>
+                      {tr(publier ? 'vide.ventesSites.publierPremiere' : 'vide.ventesSites.relierSite')}</Natif.BoutonBlanc></div>}/>
+              </div>);
+          }
           if (colisSansCompte) return colisDans ? null : (<>
             <ScreenHead icon="doc" title="Colis" date={dateJourFr(new Date())} phrase="colis"/>
             <div data-colis-sans-compte="">

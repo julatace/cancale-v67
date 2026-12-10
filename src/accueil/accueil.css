@@ -532,3 +532,49 @@
   .av-temps-badge{font-size:12px;padding:2px 8px}
 }
 @media (max-width:359px){.av-sites{grid-template-columns:1fr}}
+
+/* ── (10 déc., nouveau-vendeur — revue du coordinateur) LA VITRINE v4, SOBRE ───────────────────────────────────────────────
+   1. L'aperçu : UN téléphone droit et entier (plus d'ordinateur derrière, plus de perspective, plus de flottement), centré dans sa
+      colonne à droite à l'ordinateur, sous le texte au téléphone.
+   2. Les prix en DEUX lignes (Solo · ce qu'il comprend / Pro · ce qu'il comprend).
+   3. Trois bénéfices : icône, titre, une ligne grise. 4. « Comment ça marche » : trois étapes, une ligne chacune, « ? » replié.
+   Rien ne bouge au chargement : chaque bloc a sa taille dès la première image (le téléphone par son aspect-ratio). */
+.av .av-scene{perspective:none;padding:8px 0 24px;display:flex;flex-direction:column;align-items:center}
+.av .av-scene:before{display:none}
+.av .av-scene-plateau{aspect-ratio:auto;transform:none;animation:none!important;display:flex;justify-content:center;width:100%}
+.av .av-scene .av-tel-haut{position:relative;left:auto;top:auto;width:min(300px,100%);max-width:300px;transform:none!important;animation:none!important;
+  border-radius:48px;padding:8px;background:#000;box-shadow:0 0 0 1px #26262B,0 40px 90px -40px rgb(0 0 0 / .9)}
+.av .av-scene .av-tel-haut .av-ecran{border-radius:40px}
+.av .av-scene .av-tel-haut:after{display:none}
+.av .av-legende{text-align:center;margin-top:14px}
+.av-prix-puis{display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:1.45}
+.av-prix-puis b{color:var(--encre);font-weight:600}
+.av-sous{max-width:24em}
+/* Trois bénéfices. */
+.av-benefs{list-style:none;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.av-benef{padding:28px;border-radius:24px;background:var(--carte)}
+.av-benef .av-ic{display:block;width:28px;height:28px}
+.av-benef-titre{margin-top:18px;font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.02em;color:var(--encre);text-wrap:balance}
+.av-benef-ligne{margin-top:6px;font-size:15px;line-height:1.45;color:var(--gris)}
+/* Comment ça marche : le « ? » replié. */
+.av-besoin{margin-top:28px}
+.av-besoin>summary{list-style:none;display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px;font-weight:600;color:var(--gris);border-radius:22px}
+.av-besoin>summary::-webkit-details-marker{display:none}
+.av-besoin-q{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--carte2);color:var(--encre);font-size:14px;font-weight:700}
+.av-besoin .av-notes{margin-top:8px;max-width:44em}
+.av-etapes p{max-width:22em}
+/* La fin : le titre seul, puis l'appel. */
+.av-fin-plaque .av-actions{margin-top:28px}
+@media (max-width:1023px){.av-benefs{grid-template-columns:1fr}}
+@media (min-width:1024px){
+  .av-hero-grille{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+}
+@media (max-width:759px){
+  .av .av-scene .av-tel-haut{width:min(270px,72vw);border-radius:44px;padding:7px}
+  .av .av-scene .av-tel-haut .av-ecran{border-radius:37px}
+  .av-benefs{margin-top:28px;gap:10px}
+  .av-benef{padding:20px 22px;display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:16px;align-items:start}
+  .av-benef-titre{margin-top:0;font-size:17px}
+  .av-benef-ligne{grid-column:2;margin-top:4px}
+  .av-benef .av-ic{grid-row:1 / 3}
+}

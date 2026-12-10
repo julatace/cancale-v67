@@ -215,4 +215,7 @@ export default {
   "vide.achatsSites.titre": "Noch keine Einkäufe",
   "vide.achatsSites.pourquoi": "Einkäufe auf deinen Seiten erscheinen hier; einer vom Flohmarkt oder aus dem Laden wird von Hand hinzugefügt („⋯“).",
   "vide.ventesSites.publier": "Anzeige veröffentlichen",
+  "vide.ventesSites.court": "Verkäufe all deiner Seiten landen hier.",
+  "vide.ventesSites.publierPremiere": "Meine erste Anzeige veröffentlichen",
+  "vide.ventesSites.relierSite": "Seite verbinden",
 };

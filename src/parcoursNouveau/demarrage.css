@@ -94,3 +94,6 @@
 .dm-coche { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 12px; box-sizing: border-box;
   border: 1.5px solid var(--n-v3-faible, #5C5C63); color: var(--n-v3-sur-actif, #0B0B0D); }
 .dm-coche[data-dm-coche="1"] { border-color: var(--n-v3-actif, #F5F5F7); background: var(--n-v3-actif, #F5F5F7); }
+/* (10 déc., revue du coordinateur) Les rangées de sites : 56 px, rond de coche 28 px (la rangée entière est la cible, ≥ 44 px). */
+:root:root body .dm [data-pn-site] { min-height: 56px !important; }
+:root:root body .dm .dm-coche { width: 28px; height: 28px; border-radius: 14px; }

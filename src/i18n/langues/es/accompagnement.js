@@ -215,4 +215,7 @@ export default {
   "vide.achatsSites.titre": "Aún no hay compras",
   "vide.achatsSites.pourquoi": "Tus compras en tus sitios llegan aquí; una compra en un mercadillo o una tienda se añade a mano («⋯»).",
   "vide.ventesSites.publier": "Publicar un anuncio",
+  "vide.ventesSites.court": "Las ventas de todos tus sitios llegan aquí.",
+  "vide.ventesSites.publierPremiere": "Publicar mi primer anuncio",
+  "vide.ventesSites.relierSite": "Conectar un sitio",
 };

@@ -218,4 +218,7 @@ export default {
   "vide.achatsSites.titre": "Aucun achat pour l’instant",
   "vide.achatsSites.pourquoi": "Tes achats sur tes sites arrivent ici ; un achat en brocante ou en magasin s’ajoute à la main (« ⋯ »).",
   "vide.ventesSites.publier": "Publier une annonce",
+  "vide.ventesSites.court": "Tes ventes de tous tes sites arrivent ici.",
+  "vide.ventesSites.publierPremiere": "Publier ma première annonce",
+  "vide.ventesSites.relierSite": "Relier un site",
 };
