@@ -1949,6 +1949,7 @@ import { echelleTexte, marquerGrandTexte } from "./grandTexte.js";
 import { echelleTotale, lireTailleTexte } from "./tailleTexte.js";   // (15 nov.) Paramètres → Taille du texte
 import { langueNavigateur, poserLangueUneFois, alignerLangueCompte } from "./langueCompte.js";
 // ⟦→ ecrans/Connexion.jsx #1⟧
+import { PastilleEtat } from "./natif/PastilleEtat.jsx";   // (10 déc., pop-ups v4) les états de la coque en pastille flottante
 import { tr, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle } from "./i18n/index.js";
 // ⟦→ ecrans/Comptabilite.jsx #113⟧
 // La partie « app » du dictionnaire français arrive AVEC l'app (le fichier d'entrée reste léger).
@@ -20398,29 +20399,16 @@ function EnAttenteEnvoi() {
   });
   React.useEffect(() => { if (!fait) return undefined; const t = setTimeout(() => setFait(0), 4000); return () => clearTimeout(t); }, [fait]);
   if (lectureSeuleActive()) return null;
-  if (!montre && fait && !n) return (
-    <div role="status" data-envoi-fait=""
-      style={{display:'flex',alignItems:'center',gap:10,border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'10px 14px',marginBottom:12}}>
-      <span aria-hidden="true" style={{display:'flex',color:C.muted,flexShrink:0}}><Icon name="check" size={16}/></span>
-      <span style={{fontSize:13,color:C.text,lineHeight:1.4}}><b style={{fontWeight:600}}>Enregistré</b><span style={{color:C.muted}}> — tes changements sont arrivés sur VRM.</span></span>
-    </div>
-  );
+  // (10 déc., lot « Pop-ups v4 » — « rien ne bouge au chargement ») Plus un bandeau posé en tête de l'écran (il poussait la page de
+  // 60 px quand il arrivait) : la pastille v4 FLOTTANTE (src/natif/PastilleEtat.jsx), une ligne, hors de la page.
+  if (!montre && fait && !n) return <PastilleEtat icone={<Icon name="check" size={16}/>} texte={tr('pastille.envoi.fait')} sous={tr('pastille.envoi.faitSous')} attrs={{ 'data-envoi-fait': '' }}/>;
   if (!montre) return null;
   // (11 nov.) Hors ligne, la pastille des gestes (« Hors ligne · N gestes en attente ») le dit déjà :
   // le même nombre ne s'écrit pas deux fois (§7).
   if (horsLigneMesure && _gestesHL.owner === AUTH.user?.id && _gestesHL.attente > 0) return null;
   const reseau = horsLigneMesure || /connexion|répondu|réponse|réessaie|ne répond pas/.test(_syncInfo.raison || '');
-  const quand = reseau ? 'dès que le réseau revient' : 'dès que la base les accepte';
-  return (
-    <div role="status" data-file-envoi={n}
-      style={{display:'flex',alignItems:'center',gap:10,border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'10px 14px',marginBottom:12}}>
-      <span aria-hidden="true" style={{display:'flex',color:C.muted,flexShrink:0}}><Icon name="sync" size={16}/></span>
-      <span style={{fontSize:13,color:C.text,lineHeight:1.4}}>
-        <b style={{fontWeight:600}}>{n} changement{n > 1 ? 's' : ''} en attente d’envoi</b>
-        <span style={{color:C.muted}}> — {n > 1 ? 'ils partiront' : 'il partira'} {quand}. Gardé{n > 1 ? 's' : ''} sur cet appareil, même si tu fermes l’app.</span>
-      </span>
-    </div>
-  );
+  // Gardé sur cet appareil, même si l'app se ferme (src/fileEnvoi.js) : la pastille le tait (peu de texte), la file le garantit.
+  return <PastilleEtat icone={<Icon name="sync" size={16}/>} texte={tr('pastille.envoi.n', { n })} sous={tr(reseau ? 'pastille.envoi.reseau' : 'pastille.envoi.base')} attrs={{ 'data-file-envoi': n }}/>;
 }
 // ── (11 nov.) « HORS LIGNE · 3 GESTES EN ATTENTE » (src/gestesHorsLigne.js) ────
 // UNE pastille discrète sur la coque : hors ligne, l'heure du dernier état lu
