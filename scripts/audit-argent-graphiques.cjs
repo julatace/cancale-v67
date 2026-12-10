@@ -75,7 +75,8 @@ async function auditer(racine) {
   const gr = sansCommentaires(lire('src/natif/ecrans/ArgentGraphe.jsx'));
   dit(/data-arg-graphe-total=/.test(gr) && /data-arg-graphe-somme=\{String\(somme\)\}/.test(gr) && /const somme = totalCents\(P\)/.test(gr), 'Graphique : le total écrit ET la somme de ses barres exposés côte à côte (le banc les compare)');
   dit(/<table/.test(gr) && /role="img"/.test(gr) && /aria-label=/.test(gr), 'Graphique : une table équivalente et un texte alternatif');
-  dit(/React\.lazy\(\(\) => import\('\.\/ArgentGraphe\.jsx'\)\)/.test(v4), 'Graphique : chargé à la demande (aucun poids au démarrage)');
+  // (10 déc. soir) par `lazySur` (audit-ouverture : jamais un React.lazy nu) ; jamais importé en statique.
+  dit(/lazySur\(\(\) => import\('\.\/ArgentGraphe\.jsx'\)/.test(v4) && !/import [^;]*from '\.\/ArgentGraphe\.jsx'/.test(v4), 'Graphique : chargé à la demande (aucun poids au démarrage)');
   return out;
 }
 
