@@ -176,9 +176,11 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
       await garde('A', async () => {
         await pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=compte`, { waitUntil: 'domcontentloaded' });
         await pg.waitForSelector('[data-ebay-connexion-guidee]', { timeout: 25000 });
-        const n = await pg.$$eval('[data-ebay-cx-etape]', (l) => l.length);
+        // (9 déc.) La connexion belle : ce que VRM pourra faire (4) et ne fera jamais (3), dit AVANT.
+        const n = await pg.$$eval('[data-ecx-pourra-ligne]', (l) => l.length);
+        const nj = await pg.$$eval('[data-ecx-jamais-ligne]', (l) => l.map((e) => e.getAttribute('data-ecx-jamais-ligne')).join(','));
         const t = await pg.$eval('[data-ebay-connexion-guidee]', (e) => e.innerText);
-        dit(n === 3 && /mot de passe ne passe jamais par VRM/.test(t), 'A. non relié : trois étapes dites AVANT (le mot de passe ne passe pas par VRM)', t.replace(/\s+/g, ' ').slice(0, 160));
+        dit(n === 4 && nj === 'etiquette,gratuite,accepter', 'A. non relié : ce que VRM pourra faire et ne fera jamais, dit AVANT', nj + ' · ' + t.replace(/\s+/g, ' ').slice(0, 160));
         await pg.click('[data-ebay-connecter]');
         await pg.waitForTimeout(600);
         dit(action('authurl').length === 1, '   le bouton demande UNE adresse de connexion (`authurl`)', JSON.stringify(action('authurl')));
@@ -205,7 +207,7 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         await pg2.waitForSelector('[data-ebay-compte-ligne="principal"]', { timeout: 25000 });
         const bientot = await pg2.$('[data-ebay-compte-ligne="principal"] [data-ebay-jeton="bientot"]');
         const t = bientot ? await bientot.innerText() : '';
-        dit(!!bientot && /expire dans 18 jours/.test(t) && !!(await pg2.$('[data-ebay-compte-ligne="principal"] [data-ebay-reconnecter]')), 'C. le jeton du compte pro expire dans 18 j : dit AVANT, avec « Reconnecter »', t);
+        dit(!!bientot && /[Ee]xpire dans 18 jours/.test(t) && !!(await pg2.$('[data-ebay-compte-ligne="principal"] [data-ebay-reconnecter]')), 'C. le jeton du compte pro expire dans 18 j : dit AVANT, avec « Reconnecter »', t);
         dit(!!(await pg2.$('[data-ebay-compte-ligne="bbbbbbbbbbbbbbbb"] [data-ebay-jeton="ok"]')), '   l’autre compte dit sa date (pas d’alerte)');
         await pg2.click('[data-ebay-defauts-ouvrir]');
         await pg2.waitForSelector('[data-ebay-parametres="defauts"] [data-ebay-politiques="oui"]', { timeout: 10000 });

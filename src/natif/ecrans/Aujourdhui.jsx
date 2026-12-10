@@ -30,7 +30,9 @@ import { PlaceGardee, placeConnue } from '../PlaceGardee.jsx';   // (25 nov.) «
 import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er déc., lot debutant-1) « N choses à régler » SOUS le titre à l'ordinateur
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';
-import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
+import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre } from '../v4.jsx';
+import { lazySur } from '../../chargementSur.js';
+const AujourdhuiV4Plus = lazySur(() => import('./AujourdhuiV4Plus.jsx'), { raison: 'fond' });   // (9 déc.) Ce mois, bénéfice, par site, la liste   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 // « 1 107 € » ⇒ [« 1 107 », « € »] : l'unité est posée à côté du chiffre par <Affiche>.
@@ -65,6 +67,19 @@ const PERIODES = ['jour', 'semaine', 'mois'];
 // (21 nov., lot journee-stats) Ma journée montre Aujourd'hui · Ce mois ; la semaine et les fenêtres 7 · 30 · 90 j vivent dans Statistiques.
 // (25 nov.) Les dernières ventes déjà montrées dans cette page (voir `lignesV`) : { proprio, lignes }.
 let LIGNES_V_VUES = null;
+// (9 déc., capture iPhone de Julien : 2 des 4 « Dernières ventes » en carrés gris vides) LA VIGNETTE D'UNE VENTE, v4 : la photo
+// trouvée par identité (Comptabilite.jsx `dernieresJ`) ; sans photo, ou photo qui ne vient pas (cassée, perdue, en attente de
+// l'extension), une vignette sobre : le N° de la paire, sinon l'initiale de sa marque, sinon celle du site — jamais un carré vide.
+function VignetteVenteV4({ l, Photo = null }) {
+  const [ko, setKo] = React.useState(false);
+  React.useEffect(() => { setKo(false); }, [l.photo]);
+  const sorte = l.num ? 'num' : l.marque ? 'marque' : 'site';
+  const repli = <span className="n-v4-repli" data-v4-repli={sorte}>{l.num ? 'N° ' + l.num : String(l.marque || l.site || '·').trim().charAt(0).toUpperCase()}</span>;
+  if (!l.photo || ko) return repli;
+  return Photo
+    ? <Photo className="n-vignette" src={l.photo} alt="" loading="lazy" decoding="async" repli={repli} onError={() => setKo(true)}/>
+    : <img className="n-vignette" src={l.photo} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" onError={() => setKo(true)}/>;
+}
 const PERIODES_JOURNEE = ['jour', 'mois'];
 // « Mardi 25 novembre » : la date du jour, la majuscule en tête (maquettes de Julien).
 const dateLongue = () => { const t = new Date().toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -357,7 +372,7 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
 export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
-  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, bas = null, teteDroite = null, onRelier = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
+  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, retrait = null, bas = null, teteDroite = null, onRelier = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null, pretsSu = undefined, allerBordereaux = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
   const ordinateur = useOrdinateur();
   const [modifier, setModifier] = React.useState(false);
   const [defait, setDefait] = React.useState(null);   // le choix d'avant « Remettre par défaut » (annulable 10 s)
@@ -800,30 +815,41 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     const pmPartiel = !!pm && pm.m != null && pm.n < pm.m;
     const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : (pmPartiel ? '\u2265 ' : '') + montant(v));
     const peutImprimer = !!(plein && plein.n > 0 && typeof plein.faire === 'function');
+    // (9 déc., capture de Julien : « Aucun bordereau à imprimer » alors qu'il y en avait) « Aucun » ne se dit que SU (`pretsSu`
+    // true) ; pas su ⇒ le bouton mène aux bordereaux de Ventes (là où ils se lisent), jamais « aucun » (§5).
+    const rienSu = !peutImprimer && pret && pretsSu === true;
+    const versBordereaux = !peutImprimer && pretsSu === false && typeof allerBordereaux === 'function' ? allerBordereaux : null;
     return (
       <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v2-affiche': !pret || n == null ? '' : String(n), 'data-v2-attente': pret ? undefined : '1', 'data-v2-cartes': 'chiffres,geste,portemonnaie,ventes' }}>
         <div className="n-v4-journee">
+          {/* (9 déc., retirer-partout-auto — Julien : « tu proposes au vendeur d'aller retirer lui-même les articles ») une vente
+              prouvée encore en ligne ailleurs : SA carte, en tête, seulement tant qu'il y a quelque chose à retirer (connue dès la
+              première image : rien ne pousse l'écran après coup). Sinon, rien de plus que la maquette. */}
+          {retrait}
           <GrandChiffre libelle={V && V.partiel ? tr('v4.vendu.semaineMoins') : tr('v4.vendu.semaine')} valeur={valeurV} unite={uV}
             sous={nbV != null ? tr('v4.ventes', { n: nbV }) : ''} ecart={ecart}
             attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': 'semaine', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '' }}/>
           <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
-          <BoutonBlanc icone={<Icon name="printer" size={19}/>} onClick={peutImprimer ? plein.faire : null}
-            attrs={{ 'data-v2-geste-jour': peutImprimer ? 'imprimer' : pret ? 'rien' : 'lecture', 'data-v2-principal': peutImprimer ? String(plein.n) : undefined, 'data-v2-principal-exact': peutImprimer ? (plein.exact === false ? '0' : '1') : undefined }}>
-            {peutImprimer ? tr('v2.imprimer', { n: plein.n }) : pret ? tr('v4.rienImprimer') : tr('v4.imprimer')}
+          <BoutonBlanc icone={<Icon name="printer" size={19}/>} onClick={peutImprimer ? plein.faire : versBordereaux}
+            attrs={{ 'data-v2-geste-jour': peutImprimer ? 'imprimer' : rienSu ? 'rien' : versBordereaux ? 'passu' : 'lecture', 'data-v2-principal': peutImprimer ? String(plein.n) : undefined, 'data-v2-principal-exact': peutImprimer ? (plein.exact === false ? '0' : '1') : undefined }}>
+            {peutImprimer ? tr('v2.imprimer', { n: plein.n }) : rienSu ? tr('v4.rienImprimer') : tr('v4.imprimer')}
           </BoutonBlanc>
           <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
             { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: tr('pm.attente'), attrs: { 'data-pm-case': 'attente' } },
             { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: tr('pm.dispo'), attrs: { 'data-pm-case': 'dispo' } },
           ]}/>
           <Lab>{tr('v2.dv.titre')}</Lab>
-          <PhotosQuatre attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>
+          <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>
             {v4.map((l, k) => (
               <CaseInventaire key={l.cle} i={k} arrive={false} onClick={l.ouvrir || onVentes || undefined} attrs={{ className: 'n-inventaire-case n-v4-ph', 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
                 'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>
-                <TuilePaire photo={l.photo || ''} numero="" icone={l.photo ? '' : 'cash'} genre="vente" Icon={Icon} taille="xl" Photo={Photo}/>
+                <VignetteVenteV4 l={l} Photo={Photo}/>
               </CaseInventaire>))}
           </PhotosQuatre>
+          {/* (9 déc.) Ce mois · Bénéfice · Par site · l'essentiel en liste : chargés à part, en bas (rien au démarrage, rien ne bouge). */}
+          <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet}
+            montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits}/></React.Suspense>
         </div>
       </Page>
     );

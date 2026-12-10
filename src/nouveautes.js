@@ -30,6 +30,28 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (9 déc., mode-vacances) Julien : « Mode vacances partout en un geste » — Vinted, Leboncoin, eBay, Vestiaire, puis « Je suis rentré ».
+  { id: 'vacances-partout', date: '2026-12-09', titre: 'Mode vacances partout en un geste', phrase: 'Tes dates, tes sites, puis « Je suis rentré » remet tout.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-connexion-belle) Julien : « un bel onglet de connexion quand on connecte le eBay ».
+  { id: 'ebay-connexion-belle', date: '2026-12-09', titre: 'Connexion eBay plus claire, plusieurs comptes', phrase: 'Particulier ou pro lu chez eBay, puis un guide pas à pas.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-accompagnement) eBay accompagné : assistant « premier article », aperçu acheteur, bulles, mode simple.
+  { id: 'ebay-accompagnement', date: '2026-12-09', titre: 'eBay pas à pas, avec un aperçu', phrase: 'Premier article guidé, aide la première fois, mode simple.', tab: 'ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., espace-ebay) L'onglet eBay : le tableau du jour, puis annonces, offres, commandes, argent, acheteurs, retours, automatismes.
+  { id: 'espace-ebay', date: '2026-12-09', titre: 'Un onglet eBay : tout eBay ensemble', phrase: 'Commandes, offres, argent, acheteurs et retours au même endroit.', tab: 'ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-instantane) Vente eBay notifiée ⇒ relue ⇒ la paire part des autres sites ; la pub eBay mesurée.
+  { id: 'ebay-instantane', date: '2026-12-09', titre: 'Vente eBay : retirée ailleurs en secondes', phrase: 'Et la pub eBay : ventes amenées, frais, bénéfice.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (9 déc., retirer-partout-auto — Julien : « si tu es sûr que c'est exactement le même article, tu mets en pause ») feuille guidée.
+  { id: 'retirer-partout-auto', date: '2026-12-09', titre: 'Vendue : retirée seule des autres sites', phrase: 'Leboncoin en pause, eBay en pause, Vinted masquée ; pas à pas sinon.', titreArt: 'Vendu : retiré seul des autres sites', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot extension-v4) le design v4 dans toute l'extension : panneau, fenêtre de l'icône, écran plein, bandeaux.
+  { id: 'extension-v4', date: '2026-12-09', titre: 'L’extension prend le nouveau design', phrase: 'Extension 5.591.0 : sombre, sobre, un seul bouton blanc.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot vestiaire-vente-parfaite) Julien : « je veux que ça s'affiche en pop-up quand j'ouvre VRM », bordereau dans Ventes.
+  { id: 'vente-arrivee-vestiaire', date: '2026-12-09', titre: 'Ta vente Vestiaire s’ouvre à l’arrivée', phrase: 'Photo, prix, N° et bordereau à imprimer, en un toucher.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (9 déc., Julien sur Aujourd'hui v4 : « bug visuel, et tu peux ajouter des infos ») ce mois, bénéfice, par site, l'essentiel en liste.
+  { id: 'v4-aujourdhui-infos', date: '2026-12-09', titre: 'Aujourd’hui : ce mois, bénéfice, par site', phrase: 'Colis, offres et annonces en ligne d’un coup d’œil.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-lot-boite-defauts) eBay : vendre un lot, boîte et accessoires, défauts en tête — docs/passation/2026-12-09-ebay-lot-boite-defauts.md.
+  { id: 'ebay-lot-boite-defauts', date: '2026-12-09', titre: 'eBay : lots, boîte et défauts bien affichés', phrase: 'Plusieurs articles en une annonce ; défauts en tête, photo comprise.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., atelier-publier, ext. 5.589 vintedfile) Julien : « publier sur les 3 sites d'un seul bouton depuis l'atelier ».
+  { id: 'atelier-publier', date: '2026-12-09', titre: 'Publier sur plusieurs sites d’un bouton', phrase: 'Depuis l’atelier : « En ligne » seulement quand l’annonce est vue.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., litige-assistant) Julien : « la date limite, les preuves, et pas à pas jusqu'à la remise en stock ».
   { id: 'litige-assistant', date: '2026-12-09', titre: 'Litige ou retour : l’assistant pas à pas', phrase: 'Date limite, preuves rassemblées, puis retour en stock sous son N°.', tab: 'litiges', pour: 'tous', mode: 'tous' },
   // (9 déc., lot ebay-chiffres) eBay → Chiffres : où vendre au même prix, ce qui part vite, le relevé du mois.
