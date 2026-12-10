@@ -167,6 +167,9 @@
   :root:root body .vq-cases-tel { padding-top: 28px !important; }
   :root:root body .vq-cases-tel > .n-cases4 { margin-bottom: 22px !important; }
   :root:root body .vq-retours-bloc { padding: 0 16px 8px !important; }
+  /* Sous Terminées · Annulées · Retours, la liste vit dans la colonne de 16 : les cases gardent la gouttière de 22 (16 + 6), à la même place qu'En cours. */
+  :root:root body .n-vt-segment.vq-cases-tel { padding: 28px 0 0 !important; }
+  :root:root body .n-vt-segment.vq-cases-tel > .n-cases4.n-v3-tuiles { margin: 0 6px 22px !important; }
 }
 
 /* ═══ Les pièces d'avant au dessin v4 (téléphone) ═══ */
