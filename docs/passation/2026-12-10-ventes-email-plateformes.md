@@ -141,7 +141,7 @@ Un faisceau d'indices indépendants de la mise en page, lus sur le texte nettoy�
   qu'il avait à la dernière ouverture, `vrm_vem_place_tel|_ordi`) ; (2) le groupe ne porte plus `n-v4a-liste` (style d'Argent,
   chargé plus tard : la police des rangées changeait, −24 px) ; (3) une capture déjà lue reste la dernière lue pendant une
   relecture ou un remontage de l'écran (`_derniersVem`, App.jsx : les rangées eBay disparaissaient 100 ms à l'ordinateur).
-  Banc S2 : 2e ouverture, position de la 1re vente d'À envoyer, du groupe et sa hauteur relevées à CHAQUE image pendant 9 s ;
+  Banc S2 (mutation : place non tenue ⇒ rouge, 275→547→680) : 2e ouverture, position de la 1re vente d'À envoyer, du groupe et sa hauteur relevées à CHAQUE image pendant 9 s ;
   rouge avant (sauts 466→738→881→857), vert après.
 - **#1927 (quatre cases) fusionnée LOCALEMENT** (pas poussée) : le groupe se place en tête d'« En cours », sous le bouton
   d'impression, au téléphone et à l'ordinateur (banc vert). Conflits : `CLAUDE.md` §9 et `historique-divers.md` (garder les deux),
