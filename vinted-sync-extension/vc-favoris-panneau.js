@@ -42,8 +42,6 @@
   function suivre() {
     const e = liste && liste.data && liste.data.envoi;
     const actif = !!(e && !e.fin && (e.reste > 0 || e.enCours));
-    // 10 déc. soir — l'iPhone (paquet Orion) : la liste LUE ; ni case, ni réglages, ni envoi (une série que iOS gèle) : depuis l'ordinateur.
-    const tel = !!(globalThis.VRM_UI && globalThis.VRM_UI.telephone && globalThis.VRM_UI.telephone());
     if (!actif || sonde) return;
     sonde = setTimeout(async () => {
       sonde = null;
@@ -92,6 +90,9 @@
     if (!liste.data) return `<div class="val gris" data-vf="pas-su">${esc(liste.raison)}</div><div class="outils"><button type="button" class="vu-btn vu-sec" data-vf-relire>${esc(T('vf_relire'))}</button></div>`;
     const d = liste.data, e = d.envoi;
     const actif = !!(e && !e.fin && (e.reste > 0 || e.enCours));
+    // 10 déc. soir — l'iPhone (paquet Orion) : la liste LUE ; ni case, ni réglages, ni envoi (une série que iOS gèle) : depuis l'ordinateur.
+    const tel = !!(globalThis.VRM_UI && globalThis.VRM_UI.telephone && globalThis.VRM_UI.telephone());
+    const reg = d.reglages || {};
     const lignes = d.rangees.map((x) => ({ x, et: etatLigne(x, e) }));
     const n = { tous: lignes.length, nouveaux: 0, envoyes: 0, ignores: 0 };
     for (const l of lignes) n[GROUPE[l.et.k] || 'ignores']++;
