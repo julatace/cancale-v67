@@ -350,7 +350,7 @@ async function controles(APP, journal) {
   const iEffet = sansCommentaires.lastIndexOf('let cancelled=false;', iCoque);
   const premierAwait = iEffet >= 0 ? sansCommentaires.indexOf('await ', iEffet) : -1;
   dit(iCoque > 0 && iEffet > 0 && iCoque < premierAwait, 'la coque note si le nuage était là AVANT toute lecture du passage (`nuageAuDepart`, avant le premier `await`)');
-  dit(/passageRetraitEbayAuto\(\{\s*nuageAuDepart,\s*continuer:\(\)=>!cancelled && load\('vrm_ebay_retrait_auto',false\)===true/.test(sansCommentaires),
+  dit(/passageRetraitEbayAuto\(\{\s*nuageAuDepart,\s*continuer:\(\)=>!cancelled && load\('vrm_ebay_retrait_auto',true\)!==false/.test(sansCommentaires),
     'la coque lance LE passage, avec l\'annulation du passage et l\'interrupteur relus avant chaque appel');
   dit(/lireAnnoncesVintedEnLigne\(vintedAccounts\)/.test(sansCommentaires) && /lireVentesVintedProuvees\(vintedAccounts\)/.test(sansCommentaires),
     'la coque lit les annonces en vente et la preuve sur TOUS ses comptes (écartés compris), comme l\'écran eBay');

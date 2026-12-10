@@ -122,7 +122,7 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   dit(!manque.length, 'V9 chaque bulle a son titre et sa phrase (5 langues : audit-traduction)', manque);
   dit(!long.length, 'V10 une phrase de bulle : 12 mots au plus', long);
   dit(/<VisiteEcranHote tab=\{tab\}/.test(appC) && /!bienvenue && (?:!pnOuvert && )?!configOuverte && !parcoursOuvert && !visite \? <GardeEcran nom="visite-ecran"><VisiteEcranHote/.test(appC), 'V11 la coque monte la visite des écrans, jamais avec l’arrivée');
-  dit(/<RevoirVisite cle=\{cle\}/.test(lire('src/composants/AideEcran.jsx')), 'V12 rejouable depuis le « ? » de l’écran');
+  dit(/<RevoirVisite cle=\{cle\}/.test(lire('src/composants/AideEcranFeuille.jsx')), 'V12 rejouable depuis le « ? » de l’écran');
 
   // ── G : 139 ─────────────────────────────────────────────────────────────
   const gm = G.MOTS_GLOSSAIRE.filter((m) => !FR[G.cleMot(m)] || !FR[G.cleDef(m)]);
