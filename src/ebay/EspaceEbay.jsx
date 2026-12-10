@@ -142,7 +142,7 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
             attrs: { 'data-ebt-chiffre': 'observateurs', 'data-n': obs === undefined ? 'en-cours' : obs === null ? 'pas-su' : obs.n, 'data-partiel': obs && obs.partiel ? '1' : undefined,
               title: obs === null ? tr('ebe.observateurs.passu') : obs && obs.partiel ? tr('ebe.observateurs.partiel', { n: obs.connus, total: obs.total }) : undefined } },
         ]}/>
-        {espace.rubriques || null}
+        {espace.rubriques ? <div data-ebt-rubriques="">{espace.rubriques}</div> : null}
       </div>
     );
   }

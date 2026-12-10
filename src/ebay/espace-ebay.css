@@ -101,6 +101,7 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   @media (min-width: 760px) { :root:root body .vrm-ebe [data-ebe-tuiles].n-v4-duo { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
   :root:root body .vrm-ebe-tete { display: grid !important; justify-items: start !important; gap: 4px !important; margin: 0 0 18px !important; padding: 0 22px !important; }
   :root:root body .vrm-ebe-tete .n-v3-entete { padding: 0 !important; }
+}
 
 /* ── (9 déc., lot ebay-accompagnement) L'ACCOMPAGNEMENT eBAY (src/ebay/Accompagnement.jsx) : l'assistant « premier article »,
    l'aperçu « comme l'acheteur » (NEUTRE : aucun logo ni couleur d'eBay), les bulles de la première fois, le mode simple / expert.

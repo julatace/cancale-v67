@@ -30,7 +30,8 @@ import '../ebay/espace-ebay.css';   // (src/CLAUDE.md) la feuille de l'espace eB
 const icone = (r) => (r.v3 ? <IconeV3 nom={r.v3}/> : <Glyphe nom={r.icone} taille={15}/>);
 
 // (9 déc., lot ebay-accompagnement) `mode` : 'simple' (défaut : à expédier, offres, messages, argent, et « Publier un article »
-// en tête) ou 'expert' (toutes les rubriques). En bas, le réglage du mode et « Revoir l'aide ». Dessin v4 (listes groupées).
+// en tête) ou 'expert' (la liste v4 de l'onglet : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes — offres et
+// messages sont des cases, santé, trafic et promotion des liens des écrans eBay). En bas, le réglage du mode et « Revoir l'aide ».
 function Rubriques({ onOuvrir, mode = 'simple', onMode = null, onPublier = null, onRevoir = null }) {
   const ligne = (r) => (
     <LigneListe key={r.cle} icone={icone(r)} titre={tr('ebe.r.' + r.cle)} fin="chevron" onClick={() => onOuvrir(r.cle)} attrsCorps={{ 'data-ebe-rubrique': r.cle }}/>
@@ -42,7 +43,6 @@ function Rubriques({ onOuvrir, mode = 'simple', onMode = null, onPublier = null,
         <LigneListe icone={<Glyphe nom="plus" taille={15}/>} titre={tr('eba.entree')} fin="chevron" onClick={onPublier} attrsCorps={{ 'data-ebe-publier': '' }}/>
       </ListeGroupee> : null}
       <ListeGroupee attrs={{ 'data-ebe-rubriques': 'principales', 'data-ebe-mode-vu': mode }}>{vues.filter((r) => mode !== 'expert' || r.liste).map(ligne)}</ListeGroupee>
-      {mode === 'expert' ? <ListeGroupee titre={tr('ebe.plus')} attrs={{ 'data-ebe-rubriques': 'plus' }}>{vues.filter((r) => !r.liste).map(ligne)}</ListeGroupee> : null}
       {onMode ? <ListeGroupee titre={tr('eba.affichage')} attrs={{ 'data-ebe-rubriques': 'reglages' }}>
         <div className="eba-mode" data-ebe-mode={mode}>
           <Capsule libelle={tr('eba.mode')} valeur={mode} onChange={onMode} options={[{ cle: 'simple', libelle: tr('eba.mode.simple'), attrs: { 'data-ebe-mode-choix': 'simple' } }, { cle: 'expert', libelle: tr('eba.mode.expert'), attrs: { 'data-ebe-mode-choix': 'expert' } }]}/>

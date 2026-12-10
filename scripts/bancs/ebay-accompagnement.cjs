@@ -174,14 +174,17 @@ async function parcours(b, vp, sombre, nom) {
     dit(w.length >= 1 && /"jour":true/.test(w[w.length - 1].replace(/\\"/g, '"')), `B3 ${nom} : noté vu dans la ligne SYNCHRONISÉE (main)`, w.slice(-1)[0] && w.slice(-1)[0].slice(0, 160));
     const rub = await rubriques(pg);
     dit(rub.sort().join() === 'argent,commandes,messages,offres' && !!(await pg.$('[data-ebe-publier]')), `M1 ${nom} : mode simple — Commandes, Offres, Messages, Argent, et « Publier un article »`, rub.join());
-    dit(!(await pg.$('[data-ebt-groupe="trafic"]')) && !(await pg.$('[data-ebt-groupe="sante"]')) && !!(await pg.$('[data-ebt-groupe="argent"]')), `M2 ${nom} : ni trafic ni santé en simple, l'argent reste`);
+    // (10 déc., onglet eBay v4) le tableau du jour n'a plus que les quatre cases : trafic, santé et argent sont des RUBRIQUES.
+    dit(!rub.includes('trafic') && !rub.includes('sante') && rub.includes('argent'), `M2 ${nom} : ni trafic ni santé en simple, l'argent reste`);
     if (tel) { const m = await mesures(pg); dit(m.horiz <= 0 && m.pleins <= 1, `X1 ${nom} : tableau du jour, rien ne déborde, au plus un plein`, JSON.stringify(m)); }
     await capt(pg, nom + '-simple');
     await touche(pg, '[data-ebe-mode-choix="expert"]');
     await attendre(pg, '[data-ebe-mode="expert"]');
-    await attendre(pg, '[data-ebt-groupe="trafic"]');
+    await attendre(pg, '[data-ebe-rubrique="acheteurs"]');
     const rub2 = await rubriques(pg);
-    dit(['annonces', 'acheteurs', 'auto', 'promo', 'trafic', 'sante', 'retours'].every((k) => rub2.includes(k)), `M3 ${nom} : expert — toutes les rubriques, trafic et santé`, rub2.join());
+    // (10 déc., onglet eBay v4 — banc espace-ebay J3) expert = LA liste de l'onglet ; offres et messages sont des cases, santé,
+    // trafic et promotion des liens des écrans eBay (jamais une seconde liste « Plus »).
+    dit(rub2.join() === 'annonces,commandes,argent,acheteurs,retours,auto' && !(await pg.$('[data-ebe-rubriques="plus"]')), `M3 ${nom} : expert — la liste v4 entière`, rub2.join());
     await capt(pg, nom + '-expert');
     await pg.waitForTimeout(1200);
     await pg.reload({ waitUntil: 'domcontentloaded' });

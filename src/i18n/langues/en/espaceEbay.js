@@ -1,7 +1,6 @@
 // en · L’onglet eBay (9 déc., lot espace-ebay) — src/ecrans/EspaceEbay.jsx, src/ebay/espace.js.
 export default {
   "ebe.titre": "eBay",
-  "ebe.plus": "More",
   "ebe.tuile.expedier": "To ship",
   "ebe.tuile.offres": "Offers",
   "ebe.tuile.messages": "Messages",
