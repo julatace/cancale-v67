@@ -8,7 +8,8 @@ import { poserNombreAnnonces } from '../plateformes/nombresAnnonces.js';
 import { suivreReceptionLeboncoin } from '../rafraichissementLeboncoin.js';
 import { lbcFloute } from '../flouCompte.js';
 import React, { useState, useEffect, useRef } from 'react';
-import { ProposerGuideVentesEmail } from '../GuideVentesEmail.jsx';   // (10 déc.) recevoir ses ventes par e-mail
+// (10 déc.) « Recevoir tes ventes par e-mail », proposé une fois : chargé à la demande (aucun octet de plus pour l'écran).
+const ProposerGuideVentesEmail = React.lazy(() => import('../GuideVentesEmail.jsx').then((m) => ({ default: m.ProposerGuideVentesEmail })));
 import { suivi, suivreJob, lireAvanceeJob } from '../suiviTravail.js';   // (11 nov., lot suivi-travail) VRM figé, détail et barre
 import { montant } from '../format.js';
 import { ventesVcDe } from '../../api/_lib/vestiaire-regle.js';
@@ -404,7 +405,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
           en grand juste dessous faisait deux titres l'un sur l'autre. */}
       {enSection ? null : <ScreenHead icon="box" title="Colis Leboncoin" desc="Génère tes bordereaux, poste tes colis — comme sur Vinted" />}
       {/* (10 déc.) Aucun e-mail Leboncoin jamais reçu : le guide pour les faire suivre, proposé une fois. */}
-      <ProposerGuideVentesEmail site="leboncoin"/>
+      <React.Suspense fallback={null}><ProposerGuideVentesEmail site="leboncoin"/></React.Suspense>
       {colis.length === 0 ? (
         // (20 oct., revue) Jamais lu n'est pas « aucun colis » : Ventes dit « — »
         // tant que « Mes transactions » n'a pas été relue, Colis disait « Aucun

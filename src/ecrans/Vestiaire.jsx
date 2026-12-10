@@ -20,7 +20,8 @@ import { STYLE_FLOU, vcFloute } from '../flouCompte.js';
 import { ListeParCompte } from '../GroupesComptes.jsx'; // (11 nov.) lignes floutées regroupées par compte
 import { lienDe, vcReliable } from '../lienVestiaire.js';
 import React, { useState, useEffect } from 'react';
-import { ProposerGuideVentesEmail } from '../GuideVentesEmail.jsx';   // (10 déc.) recevoir ses ventes par e-mail
+// (10 déc.) « Recevoir tes ventes par e-mail », proposé une fois : chargé à la demande (aucun octet de plus pour l'écran).
+const ProposerGuideVentesEmail = React.lazy(() => import('../GuideVentesEmail.jsx').then((m) => ({ default: m.ProposerGuideVentesEmail })));
 import { useLigne, ReluIlYa } from '../magasin/useLigne.jsx';
 import { texteDe } from '../magasin/projection.js';   // (30 nov., magasin-local) la copie de l'appareil, marquée
 import { lazySur } from '../chargementSur.js';   // (15 nov.) un morceau qui rate : relancé, puis rechargement propre ou « Mettre à jour VRM »
@@ -963,7 +964,7 @@ function VentesVestiaire({ comptes }) {
     <Card style={{ padding: 16 }}>
       <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 6 }}>Tes ventes Vestiaire</div>
       {/* (10 déc.) Aucun e-mail Vestiaire jamais reçu : le guide pour les faire suivre, proposé une fois. */}
-      <ProposerGuideVentesEmail site="vestiaire"/>
+      <React.Suspense fallback={null}><ProposerGuideVentesEmail site="vestiaire"/></React.Suspense>
       {corps}
       {d && d.ventes && Object.keys(d.ventes).length ? phraseMontant : null}
       {d && d.ventes && Object.keys(d.ventes).length ? <FactureVcTete deps={DEPS_FACTURE} ventes={Object.entries(d.ventes).filter(([, v]) => v && typeof v === 'object' && !vcVenteAnnulee(v)).map(([id, v]) => ({ id, ...v }))}/> : null}

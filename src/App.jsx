@@ -8983,7 +8983,7 @@ function useVentesEmailSites({ vc, lbc, ebay } = {}) {
     if (!regle || rows === undefined) return undefined;
     if (rows === null) return null;
     const l = regle.ventesEmailSites({ lignes: rows, vc, lbc, ebay });
-    return { ...l, vendu: regle.pourVendu(l.sures) };
+    return { ...l, vendu: regle.pourVendu(l.sures), nMontrer: regle.aMontrer(l).length };
   }, [regle, rows, vc, lbc, ebay]);
 }
 function useVentesEmailFraiches(ventes, ko, comptes, ecarte, cleEcarte) {
