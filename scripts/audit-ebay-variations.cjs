@@ -35,7 +35,8 @@ const imp = (p) => import(pathToFileURL(path.join(RACINE, p)).href);
 const MUTATIONS = {
   identite: ['api/_lib/ebay-variations.js', "    if (numeros.has(num)) return { ok: false, raison: 'numero-double' };", ''],
   navigateur: ['api/_lib/ebay-variations.js', '    const sku = skuDeNumero(x && x.numero);', '    const sku = (x && x.sku) || skuDeNumero(x && x.numero);'],
-  deja: ['api/ebay.js', " || skusDeVariantes(x).some((s)=>numeroExterne(numDeSku(s),x.itemId,'ebayAnnonces',null,mk)===voulu));", ');'],
+  // (10 déc., fusion avec les lots) les N° d'une annonce = son SKU, ceux d'un lot, ET ceux de ses variantes.
+  deja: ['api/ebay.js', ",...skusDeVariantes(x).map((s)=>numeroExterne(numDeSku(s),x.itemId,'ebayAnnonces',null,mk))].filter(Boolean);", '].filter(Boolean);'],
   entiere: ['api/_lib/ebay-retrait-serveur.js', '    if (f.variante || variantes) {', '    if (false) {'],
   lecture: ['api/_lib/ebay-variations.js', "  if (v.dispo == null) return { raison: 'sku-pas-su' };", ''],
   double: ['api/_lib/ebay-retrait-serveur.js', 'dejaComptee = l.some((x) => x && x.itemId === f.itemId && x.cleVente === cleVente);', 'dejaComptee = false;'],

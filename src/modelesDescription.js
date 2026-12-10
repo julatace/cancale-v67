@@ -9,6 +9,9 @@
 
 export const CLE_MODELES = 'vrm_modeles_desc';
 export const VARIABLES = ['taille', 'marque', 'N°', 'titre', 'prix'];
+// (9 déc., lot modeles-fiche-photo) UN modèle par défaut PAR SITE : `defautPour` = les sites où il se pose seul à la
+// création d'une fiche (règle : src/modelesSite.js). Un site n'a jamais deux modèles par défaut.
+export const SITES_MODELE = Object.freeze(['vinted', 'ebay', 'leboncoin', 'vestiaire']);
 const MAX_MODELES = 30, MAX_TEXTE = 2000, MAX_NOM = 40;
 
 const str = (v) => String(v == null ? '' : v);
@@ -25,8 +28,9 @@ export function lireModeles(v) {
     // 5.429 (descriptions types) : la PORTÉE — choisie automatiquement par la règle la plus précise (src/depot/regles.js
     //    `choisirModele` : modèle > marque > défaut). Sans portée : un modèle « à insérer » (comme avant), jamais automatique.
     const portee = ['defaut', 'marque', 'modele'].includes(m.portee) ? m.portee : '';
+    const defautPour = Array.isArray(m.defautPour) ? SITES_MODELE.filter((x) => m.defautPour.includes(x)) : [];
     out.push({ id, nom: str(m.nom).trim().slice(0, MAX_NOM) || texte.trim().split('\n')[0].slice(0, MAX_NOM), texte,
-      ...(portee ? { portee, marque: str(m.marque).trim().slice(0, 40), modele: str(m.modele).trim().slice(0, 60) } : {}), ...(m.majAt ? { majAt: str(m.majAt).slice(0, 30) } : {}) });
+      ...(portee ? { portee, marque: str(m.marque).trim().slice(0, 40), modele: str(m.modele).trim().slice(0, 60) } : {}), ...(m.majAt ? { majAt: str(m.majAt).slice(0, 30) } : {}), ...(defautPour.length ? { defautPour } : {}) });
     if (out.length >= MAX_MODELES) break;
   }
   return out;
