@@ -614,6 +614,19 @@ function aLaDemandeDiscret(charger) {
 // (9 déc., fluide) Tirer vers le bas pour actualiser (lectures existantes seulement) : chargé à part, au doigt seulement (hors du
 // démarrage : budget de vitesse). Au clavier et à la souris, il ne sert pas (la feuille de styles le cache aussi ≥ 760 px).
 const TirerActualiser = aLaDemandeDiscret(() => import('./TirerActualiser.jsx'));
+// (10 déc., budget de vitesse : Ventes 1992 Ko pour 1991, CI) « Tirer pour actualiser » arrive au PREMIER toucher de l'écran, plus
+// pendant l'ouverture : son morceau ne pèse plus sur la première image. Le geste se fait toujours en haut d'une liste déjà touchée.
+function TirerApresPremierToucher() {
+  const [pret, setPret] = React.useState(false);
+  React.useEffect(() => {
+    if (pret) return undefined;
+    const f = () => setPret(true);
+    window.addEventListener('touchstart', f, { capture: true, passive: true, once: true });
+    window.addEventListener('pointerdown', f, { capture: true, passive: true, once: true });
+    return () => { window.removeEventListener('touchstart', f, true); window.removeEventListener('pointerdown', f, true); };
+  }, [pret]);
+  return pret ? <TirerActualiser/> : null;
+}
 const AU_DOIGT = (() => { try { return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches; } catch (_) { return false; } })();
 // (20 nov., intégration 20nov — budget de démarrage) Colis à retirer : une carte par point (src/natif/RetraitsPoints.jsx,
 // lot retraits-visuel), chargée quand Achats l'affiche (hors du démarrage, comme les tableaux du 19 nov.).
@@ -625,7 +638,14 @@ const RienARetirer = aLaDemandeDiscret(() => import('./natif/RetraitsPoints.jsx'
 // porte de confidentialité passée (`_confidentialiteUid`) — sinon « rien pas su », relu au `onCloudReady` (banc hors-ligne-froid B–H).
 // (1er déc., lot sonde-captures) La ligne « en cours de lecture / indisponible » (src/EtatLecture.jsx) : hors du démarrage,
 // chargée quand Ventes, Achats, Argent ou Messages l'affiche (budget de démarrage).
-const EtatLecture = aLaDemandeDiscret(() => import('./EtatLecture.jsx'));
+// (10 déc., chargement stable — « Porte-monnaie en cours de lecture » poussait Argent de ~70 px) Le morceau arrive après le
+// premier rendu de l'écran : `tard` le dit à la ligne, qui ne naît alors jamais au-dessus d'un écran déjà montré.
+let _etatLectureCharge = false;
+const EtatLectureMorceau = aLaDemandeDiscret(() => import('./EtatLecture.jsx').then((m) => { _etatLectureCharge = true; return m; }));
+function EtatLecture(props) {
+  const tard = React.useMemo(() => !_etatLectureCharge, [props.ecran]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return <EtatLectureMorceau {...props} tard={tard}/>;
+}
 const FeuilleArrivee = aLaDemandeDiscret(() => import('./capteNotif/FeuilleArrivee.jsx'));
 // (9 déc., lot vestiaire-vente-parfaite) La feuille « Nouvelle vente » à l'ouverture (src/ecrans/VenteArrivee.jsx) : hors du démarrage.
 const VenteArriveeCoque = aLaDemandeDiscret(() => import('./ecrans/VenteArrivee.jsx'));
@@ -731,9 +751,15 @@ function HoteFicheLigne({ rendre, deps, onActive }) {
     document.addEventListener('click', clic);
     document.addEventListener('pointerdown', prechauffe, true);
     // …et, l'app au repos, d'avance : le premier toucher n'attend pas le réseau (ouverture < 150 ms).
+    // (10 déc., budget de vitesse : Ma journée 2043 Ko pour 2033) …mais APRÈS l'ouverture, jamais pendant : au premier geste de la
+    // personne (défiler, toucher, une touche) puis au repos. Le morceau (23 Ko) ne pèse plus sur la première image ; le premier
+    // appui sur une rangée le demande toujours (`prechauffe` ci-dessus).
     const ric = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
-    const idle = ric(() => { import('./FichePaire.jsx').catch(() => {}); }, { timeout: 4000 });
-    return () => { document.removeEventListener('click', clic); document.removeEventListener('pointerdown', prechauffe, true); try { (window.cancelIdleCallback || clearTimeout)(idle); } catch (_) {} };
+    let idle = null;
+    const GESTES = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+    const auGeste = () => { for (const g of GESTES) window.removeEventListener(g, auGeste, true); idle = ric(() => { import('./FichePaire.jsx').catch(() => {}); }, { timeout: 4000 }); };
+    for (const g of GESTES) window.addEventListener(g, auGeste, { capture: true, passive: true });
+    return () => { document.removeEventListener('click', clic); document.removeEventListener('pointerdown', prechauffe, true); for (const g of GESTES) window.removeEventListener(g, auGeste, true); try { if (idle != null) (window.cancelIdleCallback || clearTimeout)(idle); } catch (_) {} };
   }, []);
   const res = l ? numeroDeLigne(l, { fiches: deps.fiches, txnItem: deps.txnItem, cleNum }) : null;
   const num = !res ? null : (choisi && res.nums.includes(choisi)) ? choisi : res.etat === 'un' ? res.nums[0] : null;
@@ -19151,8 +19177,12 @@ const estListeVentes = (o) => o === 'toutes' || o === 'annulees';
 // les coches notées avant (`vrm_lbc_colis_done`, `vrm_vc_colis_done`) restent lues.
 const LBC_VC_COLIS_FAIT_RETIRE = true;
 // ⟦→ ecrans/Comptabilite.jsx #212⟧
+// (10 déc., chargement-stable) Ce qui est CACHÉ ici (monté, jamais montré) ne retient pas l'écran : la carte du mois cachée sous
+// Ventes au téléphone (v4) annonçait « carte » pas prête, et Ventes restait derrière son attente jusqu'au plafond (~6,7 s à 390 × CPU ×4)
+// pour un bloc que personne ne voit. Seule la carte (`CarteStatsApp`) le lit.
+const CacheV2Ctx = React.createContext(false);
 function CacheSiV2({ si, children }) {
-  return si ? <div className="v2-cache" hidden style={{ display: 'none' }}>{children}</div> : children;
+  return si ? <div className="v2-cache" hidden style={{ display: 'none' }}><CacheV2Ctx.Provider value={true}>{children}</CacheV2Ctx.Provider></div> : children;
 }
 // ⚠️⚠️ (19 nov., « VRM natif », docs/design/NATIF.md §2) LA COQUE NATIVE. Trois pièces, dessinées par src/natif/ :
 //   · `LateraleNative` (ordinateur) : la barre latérale — les 5 onglets, puis les écrans de « Plus » ;
@@ -29330,7 +29360,7 @@ function CarteStatsApp({ page, liveStats, sel = null, locaux = null, ici = null,
   }
   if (Object.values(locaux || {}).some((x) => x && x.enCours)) attend.push('locaux');
   const attendNoms = [...new Set(attend)].join(' ');
-  useEssentiel('carte', attendNoms ? undefined : true);
+  useEssentiel(React.useContext(CacheV2Ctx) ? null : 'carte', attendNoms ? undefined : true);
   const attrsCarte = React.useMemo(() => ({ ...(attrs || {}), 'data-carte-attend': attendNoms || undefined }), [attrs, attendNoms]);
   return <CarteStats owner={AUTH.user?.id||''} page={page} sel={sel || { site: 'toutes', compte: null, periode: null }} sources={sources} regles={REGLES_CARTE} reglage={reglage} poser={poser} objectif={objectif} objectifBrut={objectifBrut} poserObjectif={poserObjectif} FermeAuRetour={FermeAuRetour} extra={{ ici, attrs: attrsCarte, pile, tete, bande }} {...rest}/>;
 }
@@ -37128,7 +37158,7 @@ function AppCoeur() {
         {!baseKO && !horsLigne && <MentionCopie/>}   {/* (11 nov.) hors ligne, la pastille dit déjà « vu à hh:mm » */}
         {/* (11 nov., temps réel) La veille des lignes écrites par l'extension (src/tempsReel.js) : ce qui
             change chez le serveur est relu par l'écran qui le montre, sans recharger ; pastille flottante. */}
-        {AU_DOIGT && authState.user && authState.user.id ? <TirerActualiser/> : null}
+        {AU_DOIGT && authState.user && authState.user.id ? <TirerApresPremierToucher/> : null}
         {MULTI_USER && authState.user && authState.user.id && <VeilleTempsReel uid={String(authState.user.id)} lireDepuis={lireVeilleTempsReel(String(authState.user.id))} urlBase={SUPABASE_URL} cleApi={SUPABASE_KEY} jeton={() => (AUTH.session && AUTH.session.access_token) || null} realtimePret={realtimeTempsReelPret}/>}
         {/* (9 nov., lot AG) UNE ligne de fraîcheur en haut de l'app : « Tout est à jour · vérifié il y a N min »,
             ou la source en retard NOMMÉE avec son geste (src/fraicheur.js). Base injoignable ⇒ elle se tait
