@@ -166,7 +166,16 @@ const EN = csv(EN_ENTETES, LIGNES.map((r) => { const c = r.slice(); c[3] = ROLE_
     // (10 déc., revue de logique) Une date qui n'existe pas (« 2026-02-30 ») est illisible ('') — jamais le 2 mars inventé ;
     // la forme JJ/MM/AAAA le faisait déjà, la forme ISO non.
     const faux = ['2026-02-30', '2026-02-31T10:00:00Z', '2026-04-31 10:00', '2025-02-29'].map((s) => m.dateCsv(s));
-    dit(faux.every((x) => x === '') && m.dateCsv('2028-02-29') !== '' && m.dateCsv('2026-02-28') === '2026-02-28T12:00:00.000Z', 'L11 une date ISO qui n’existe pas (30 février, 31 avril) ⇒ illisible, jamais un autre jour', faux);
+    // (10 déc., revue de logique) Un montant à 0 (« 0,00 », « -0,00 ») est un « on ne sait pas » : jamais posé comme montant
+    // payé, la ligne est gardée (son identité) et son montant « à vérifier » (montré « — »), comme un montant incertain.
+    const ix = m.reconnaitreEntetes(['ID de transaction', 'Prix', 'Total', 'Devise']).index;
+    const l0 = m.lireLigneCsv(['7100000099', '0,00', '-0,00', 'EUR'], ix);
+    const c0 = l0.rec ? m.commandeDeRec(l0.rec) : null;
+    dit(!!l0.rec && l0.rec.montantIncertain === true && l0.rec.prixC == null && l0.rec.totalC == null && !!c0 && c0.price == null && c0._montantIncertain === true && c0._totalImporteC == null && m.ventilationImport(c0) === null,
+      'L12 un montant lu à 0 ⇒ achat gardé, montant « à vérifier » (jamais 0,00 € posé)', JSON.stringify({ rec: l0.rec, price: c0 && c0.price, tot: c0 && c0._totalImporteC }));
+    const l1 = m.lireLigneCsv(['7100000098', '45,00', '0', 'EUR'], ix);
+    dit(!!l1.rec && l1.rec.montantIncertain === true && l1.rec.totalC == null, 'L13 un total à 0 à côté d’un prix lu ⇒ « à vérifier » aussi (jamais un total payé de 0)', JSON.stringify(l1.rec));
+    dit(faux.every((x) => x === '') &&m.dateCsv('2028-02-29') !== '' && m.dateCsv('2026-02-28') === '2026-02-28T12:00:00.000Z', 'L11 une date ISO qui n’existe pas (30 février, 31 avril) ⇒ illisible, jamais un autre jour', faux);
   });
 
   await essaie('D', async () => {

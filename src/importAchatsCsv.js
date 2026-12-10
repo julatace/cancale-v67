@@ -279,7 +279,10 @@ export function lireLigneCsv(cellules, index) {
     role,
     titre: propre(v('article'), 200) || (titres.length === 1 ? propre(titres[0], 200) : titres.length ? propre(titres.join(' + '), 200) : ''),
     tailles, photo, nb,
-    prixC, totalC, protectionC: centimesCsv(v('protection')), portC: centimesCsv(v('port')), devise: 'EUR',
+    // (10 déc., revue de logique) Un prix ou un total lu à 0 est un « on ne sait pas » (CLAUDE.md §5) : jamais posé comme
+    // montant payé ; la ligne garde son identité et son montant est « à vérifier » (montré « — », comme un montant incertain).
+    prixC: prixC === 0 ? null : prixC, totalC: totalC === 0 ? null : totalC, ...(prixC === 0 || totalC === 0 ? { montantIncertain: true } : {}),
+    protectionC: centimesCsv(v('protection')), portC: centimesCsv(v('port')), devise: 'EUR',
     formulation: propre(v('formulation'), 160), statut: propre(v('statut'), 80), groupe: propre(v('groupe'), 60), etape: propre(v('etape'), 80), codeStatut: propre(v('codeStatut'), 60),
     // (7 déc.) « Statut Vinted (code) » : un code à 3 chiffres seulement (src/kopsEtats.js `etatDuCodeVinted`).
     statutCode: /^\d{3}$/.test(propre(v('statutCode'), 6)) ? Number(propre(v('statutCode'), 6)) : '',
