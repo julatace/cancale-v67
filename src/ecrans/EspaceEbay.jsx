@@ -19,7 +19,8 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Glyphe, Attente, Capsule } from '../natif/index.js';
-import { IconeV3, ListeGroupee, LigneListe, EnteteListe, BoutonTexteV3 } from '../natif/v3.jsx';
+import { IconeV3, ListeGroupee, LigneListe, EnteteListe, BoutonTexteV3, RangeePilules, Pilule } from '../natif/v3.jsx';
+import { Lab } from '../natif/v4.jsx';
 import '../natif/v4.css';
 import { RUBRIQUES, rubriqueDe, subDeSection } from '../ebay/espace.js';
 // (9 déc., lot ebay-accompagnement) le mode simple / expert, les bulles de la première fois, l'assistant « premier article »
@@ -32,17 +33,17 @@ const icone = (r) => (r.v3 ? <IconeV3 nom={r.v3}/> : <Glyphe nom={r.icone} taill
 // (9 déc., lot ebay-accompagnement) `mode` : 'simple' (défaut : à expédier, offres, messages, argent, et « Publier un article »
 // en tête) ou 'expert' (la liste v4 de l'onglet : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes — offres et
 // messages sont des cases, santé, trafic et promotion des liens des écrans eBay). En bas, le réglage du mode et « Revoir l'aide ».
-function Rubriques({ onOuvrir, mode = 'simple', onMode = null, onPublier = null, onRevoir = null }) {
+function Rubriques({ onOuvrir, mode = 'simple', onMode = null, onPublier = null, onRevoir = null, sauf = null }) {
   const ligne = (r) => (
     <LigneListe key={r.cle} icone={icone(r)} titre={tr('ebe.r.' + r.cle)} fin="chevron" onClick={() => onOuvrir(r.cle)} attrsCorps={{ 'data-ebe-rubrique': r.cle }}/>
   );
-  const vues = rubriquesVisibles(RUBRIQUES, mode);
+  const vues = rubriquesVisibles(RUBRIQUES, mode).filter((r) => !sauf || !sauf.includes(r.cle));
   return (
     <>
       {onPublier ? <ListeGroupee attrs={{ 'data-ebe-rubriques': 'publier' }}>
         <LigneListe icone={<Glyphe nom="plus" taille={15}/>} titre={tr('eba.entree')} fin="chevron" onClick={onPublier} attrsCorps={{ 'data-ebe-publier': '' }}/>
       </ListeGroupee> : null}
-      <ListeGroupee attrs={{ 'data-ebe-rubriques': 'principales', 'data-ebe-mode-vu': mode }}>{vues.filter((r) => mode !== 'expert' || r.liste).map(ligne)}</ListeGroupee>
+      {vues.length ? <ListeGroupee attrs={{ 'data-ebe-rubriques': 'principales', 'data-ebe-mode-vu': mode }}>{vues.filter((r) => mode !== 'expert' || r.liste || sauf).map(ligne)}</ListeGroupee> : null}
       {onMode ? <ListeGroupee titre={tr('eba.affichage')} attrs={{ 'data-ebe-rubriques': 'reglages' }}>
         <div className="eba-mode" data-ebe-mode={mode}>
           <Capsule libelle={tr('eba.mode')} valeur={mode} onChange={onMode} options={[{ cle: 'simple', libelle: tr('eba.mode.simple'), attrs: { 'data-ebe-mode-choix': 'simple' } }, { cle: 'expert', libelle: tr('eba.mode.expert'), attrs: { 'data-ebe-mode-choix': 'expert' } }]}/>
@@ -52,6 +53,27 @@ function Rubriques({ onOuvrir, mode = 'simple', onMode = null, onPublier = null,
     </>
   );
 }
+
+// ⚠️ (10 déc., Julien : « un onglet eBay dédié », « VRM eBay parfaitement autonome », « ventes annulées, en cours, litige, retour.
+// Du coup, retour va avec litige ») L'ACCUEIL DE L'ONGLET : les quatre cases (En ligne · À envoyer · Offres et messages · Versé ce
+// mois), puis QUATRE PARTIES (Annonces · Ventes · Messages · Chiffres) et, dans chacune, ses pilules :
+//   Annonces : En ligne · Brouillons · Terminées (à recréer) — l'écran Annonces eBay de l'app, `partie` ;
+//   Ventes   : En cours · Terminées · Annulées · Retours et litiges — src/ebay/ventesEtats.js, chaque commande dans UNE case ;
+//   Messages : Offres · Messages ; Chiffres : Le mois (relevé, frais, reçu) · Par commande (reçu = totalDueSeller − totalMarketplaceFee).
+// Le reste (Acheteurs, Automatismes, Santé, Trafic, Promotion, Publier, le mode) : sous « Plus ». Chaque choix est gardé pour la
+// session (sessionStorage) et lu À LA PREMIÈRE IMAGE : rien ne saute après l'affichage.
+export const PARTIES = Object.freeze(['annonces', 'ventes', 'echanges', 'chiffres']);
+const SOUS = Object.freeze({ annonces: ['enligne', 'brouillons', 'terminees'], echanges: ['offres', 'messages'], chiffres: ['mois', 'commandes'] });
+// Les rubriques que les parties portent déjà : pas redites sous « Plus ».
+const DANS_PARTIES = Object.freeze(['annonces', 'commandes', 'offres', 'messages', 'argent', 'retours']);
+function useChoixSession(cle, defaut, valides) {
+  const lire = () => { try { const v = window.sessionStorage.getItem(cle); return v && valides.includes(v) ? v : defaut; } catch (_) { return defaut; } };
+  const [v, setV] = React.useState(lire);
+  const poser = React.useCallback((x) => { if (!valides.includes(x)) return; setV(x); try { window.sessionStorage.setItem(cle, x); } catch (_) {} }, [cle, valides]);
+  return [v, poser];
+}
+// Une section de l'app demandée par un écran eBay (« Tout voir », « Offres ») ⇒ la partie et sa pilule, quand une partie la porte.
+const PARTIE_DE_SECTION = Object.freeze({ annonces: ['annonces', 'enligne'], ventes: ['ventes', null], commandes: ['ventes', null], offres: ['echanges', 'offres'], messages: ['echanges', 'messages'], chiffres: ['chiffres', 'mois'], argent: ['chiffres', 'commandes'] });
 
 // `sub` : la sous-section rangée par l'app ; `onSub(sub|null)` la pose. `rendre(sec, { aller, espace })` : la section eBay de
 // l'app (elle ajoute au tableau la lecture des observateurs, src/ebay/espace.js `observateursDe`).
@@ -72,12 +94,28 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const ouvrir = React.useCallback((cle) => { if (onSub) onSub(cle ? 'espace:' + cle : null); }, [onSub]);
   // Un écran eBay qui mène à une section (« Tout voir », « Offres ») : la rubrique de l'onglet ; une section qu'il n'a pas
   // (« compte ») suit le chemin d'avant (`autre`).
-  const aller = React.useCallback((sec, autre) => { const s = subDeSection(sec); if (s) { if (onSub) onSub(s); } else if (typeof autre === 'function') autre(sec); }, [onSub]);
+  const [partie, setPartie] = useChoixSession('vrm_ebe_partie', 'ventes', PARTIES);
+  const [sousAnn, setSousAnn] = useChoixSession('vrm_ebe_annonces', 'enligne', SOUS.annonces);
+  const [sousEch, setSousEch] = useChoixSession('vrm_ebe_echanges', 'offres', SOUS.echanges);
+  const [sousCh, setSousCh] = useChoixSession('vrm_ebe_chiffres', 'mois', SOUS.chiffres);
+  const posers = { annonces: setSousAnn, echanges: setSousEch, chiffres: setSousCh };
+  const refParties = React.useRef(null);
+  const montrerPartie = React.useCallback((p, sous) => {
+    setPartie(p); if (sous && posers[p]) posers[p](sous);
+    if (onSub && sub) onSub(null);
+    try { const el = refParties.current; if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' }); } catch (_) {}
+  }, [setPartie, onSub, sub]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const aller = React.useCallback((sec, autre) => {
+    const pd = PARTIE_DE_SECTION[String(sec || '')];
+    if (pd) { montrerPartie(pd[0], pd[1]); return; }
+    const s = subDeSection(sec); if (s) { if (onSub) onSub(s); } else if (typeof autre === 'function') autre(sec);
+  }, [onSub, montrerPartie]);
   const onPublier = React.useMemo(() => (publication && onSub ? () => onSub(SUB_PUBLIER) : null), [publication, onSub]);
   const onMode = React.useCallback((m) => ecrire(avecMode(reglages, m)), [ecrire, reglages]);
   const onRevoir = React.useCallback(() => { ecrire(revoirAide(reglages)); if (onSub) onSub(null); try { window.scrollTo({ top: 0 }); } catch (_) {} }, [ecrire, reglages, onSub]);
-  const rubriques = React.useMemo(() => <Rubriques onOuvrir={ouvrir} mode={mode} onMode={save ? onMode : null} onPublier={onPublier} onRevoir={save ? onRevoir : null}/>, [ouvrir, mode, onMode, onPublier, onRevoir, save]);
-  const espace = React.useMemo(() => ({ rubriques, mode }), [rubriques, mode]);
+  const rubriques = React.useMemo(() => <Rubriques onOuvrir={ouvrir} mode={mode} onMode={save ? onMode : null} onPublier={onPublier} onRevoir={save ? onRevoir : null} sauf={DANS_PARTIES}/>, [ouvrir, mode, onMode, onPublier, onRevoir, save]);
+  // Les cases ouvrent LEUR partie (pas une autre page) ; la liste « Plus » vient après les parties.
+  const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k) }), [mode, montrerPartie]);
   React.useEffect(() => { if (rub || publier) { try { window.scrollTo({ top: 0 }); } catch (_) {} } }, [rub && rub.cle, publier]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les bulles de CET écran (la première fois seulement), posées une fois l'écran dessiné (leurs cibles existent alors).
   const ecran = publier ? 'publier' : rub ? rub.cle : 'jour';
@@ -107,7 +145,30 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       <AssistantPremierArticle {...publication} onAnnonces={() => ouvrir('annonces')}/>
     </>
   );
-  else if (!rub) corps = rendre ? rendre('tableau', { aller, espace }) : null;
+  else if (!rub) {
+    const pil = (cle, valeur, poser, cles, attr) => (
+      <RangeePilules defile libelle={tr('ebe.' + cle + '.libelle')} attrs={{ [attr]: valeur }}>
+        {cles.map((k) => <Pilule key={k} actif={k === valeur} onClick={() => poser(k)} attrs={{ [attr + '-choix']: k }}>{tr('ebe.' + cle + '.' + k)}</Pilule>)}
+      </RangeePilules>
+    );
+    const o = { aller, sansSelecteur: true };
+    const contenu = !rendre ? null
+      : partie === 'annonces' ? <>{pil('a', sousAnn, setSousAnn, SOUS.annonces, 'data-ebe-annonces')}{rendre('annonces', { ...o, partie: sousAnn })}</>
+      : partie === 'ventes' ? rendre('ventes', { ...o, parEtat: true, retours: rendre('retours', o) })
+      : partie === 'echanges' ? <>{pil('m', sousEch, setSousEch, SOUS.echanges, 'data-ebe-echanges')}{rendre(sousEch, o)}</>
+      : <>{pil('c', sousCh, setSousCh, SOUS.chiffres, 'data-ebe-chiffres')}{rendre(sousCh === 'mois' ? 'chiffres' : 'argent', o)}</>;
+    corps = (
+      <>
+        {rendre ? rendre('tableau', { aller, espace }) : null}
+        <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties={partie}>
+          <Capsule libelle={tr('ebe.s.libelle')} valeur={partie} onChange={(k) => montrerPartie(k)}
+            options={PARTIES.map((k) => ({ cle: k, libelle: tr('ebe.s.' + k), attrs: { 'data-ebe-partie-choix': k } }))}/>
+        </div>
+        <div className="vrm-ebe-partie" data-ebe-partie={partie} data-ebe-corps={partie}>{contenu}</div>
+        <div className="vrm-ebe-plus" data-ebt-rubriques=""><Lab>{tr('ebe.plus')}</Lab>{rubriques}</div>
+      </>
+    );
+  }
   else corps = (
     <>
       <div className="vrm-ebe-tete">

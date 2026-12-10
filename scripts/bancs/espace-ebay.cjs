@@ -1,9 +1,14 @@
 // Banc : L'ONGLET eBAY (9 déc., lot espace-ebay, src/ecrans/EspaceEbay.jsx). Rendu réel (dist/), FAUX eBay, données INVENTÉES.
 // 390 px tactile clair et 1512 px sombre ; captures dans BANC_CAPTURES (sinon scripts/bancs/captures/espace-ebay-*.png) — à REGARDER (§6.2).
 //   NODE_OPTIONS="--require=./scripts/bancs/_porte-banc.cjs --require=./scripts/bancs/_garde-reseau.cjs" BANC_PORT=… node scripts/bancs/espace-ebay.cjs
+// (10 déc., Julien : « un onglet eBay dédié » ; « ventes annulées, en cours, litige, retour ») L'accueil = QUATRE cases (En ligne ·
+// À envoyer · Offres et messages · Versé ce mois) puis QUATRE parties (Annonces · Ventes · Messages · Chiffres), chacune ses pilules.
 // On exige :
-//   J. `?tab=ebay` ouvre le tableau du jour : à expédier, offres, messages, et les OBSERVATEURS (3 + 5, une annonce muette ⇒ « 8+ »,
-//      partiel), puis les rubriques ; aucune requête d'achat d'étiquette, aucun « livraison gratuite » envoyé ;
+//   J. `?tab=ebay` : En ligne 3 (les annonces lues), Offres et messages 5 (2 + 3), À envoyer, Versé ce mois ; la partie Ventes ouverte
+//      d'emblée (rien ne saute) ; « Plus » ne redit pas une partie ; aucune requête d'achat d'étiquette, aucun « livraison gratuite » ;
+//   V. Ventes : En cours 1 · Terminées 2 · Annulées 1 · Retours et litiges 1 (chaque commande dans UNE case) ; Retours et litiges
+//      montre aussi les retours lus chez eBay et la rangée « Litiges eBay » ;
+//   N. Annonces : En ligne (la liste), Brouillons, Terminées ; chaque case ouvre sa partie ;
 //   O. Offres : à côté de l'offre sur l'annonce reliée au N° 12, mini 80 € et achat 45 € (par identité) ; l'annonce non reliée ⇒
 //      « pas de N° » ; aucune réponse envoyée sans SON toucher (aucun `repondreoffre` à l'ouverture) ;
 //   A. Argent : « Reçu par commande » = 98 − 12,60 = 85,40 € par commande (montantRecuEbay), la commande en GBP ÉCARTÉE et dite,
@@ -38,7 +43,7 @@ const remettre = () => {
       { itemId: '110000000077', title: 'Nike Air Max 90 blanche', price: '99.0', sku: '', observateurs: 5 },
       { itemId: '110000000078', title: 'Adidas Samba noire', price: '80.0', sku: '' },
     ], capturedAt: MAINTENANT } },
-    { id: 'ebay_orders', data: { orders: [CMD('07-11111-22222', 'Nike Air Max 90 blanche', 'VRM-12'), CMD('07-33333-44444', 'Adidas Samba noire', 'VRM-13', 'FULFILLED'), CMD('07-55555-66666', 'New Balance 550', '', 'FULFILLED', 'GBP')], capturedAt: MAINTENANT } },
+    { id: 'ebay_orders', data: { orders: [CMD('07-11111-22222', 'Nike Air Max 90 blanche', 'VRM-12'), CMD('07-33333-44444', 'Adidas Samba noire', 'VRM-13', 'FULFILLED'), CMD('07-55555-66666', 'New Balance 550', '', 'FULFILLED', 'GBP'), { ...CMD('07-77777-88888', 'Asics Gel-Kayano 14', 'VRM-14'), cancelStatus: { cancelState: 'CANCELED' } }, { ...CMD('07-99999-00000', 'Salomon XT-6', 'VRM-15', 'FULFILLED'), orderPaymentStatus: 'PARTIALLY_REFUNDED' }], capturedAt: MAINTENANT } },
     { id: 'ebay_messages', data: { nonLus: 3, complet: true, capturedAt: MAINTENANT } },
   ];
   envois = [];
@@ -128,52 +133,86 @@ const interdits = () => envois.filter((b) => /etiquette|label|shipping/i.test(St
 const ouvrirRubrique = async (pg, cle) => { await pg.click(`[data-ebe-rubrique="${cle}"]`); await attendre(pg, `[data-espace-ebay="${cle}"]`); };
 const retour = async (pg) => { await pg.click('[data-ebe-retour]'); await attendre(pg, '[data-espace-ebay="jour"]'); };
 
+const partie = async (pg, k) => { await pg.click(`[data-ebe-partie-choix="${k}"]`); await attendre(pg, `[data-ebe-partie="${k}"]`); };
 async function parcours(b, vp, sombre, nom) {
   remettre();
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
   await essaie(nom + ' J', async () => {
     await aller(pg, 'tab=ebay');
     await attendre(pg, '[data-espace-ebay="jour"] [data-ebe-tuiles]');
-    await attendre(pg, '[data-ebt-chiffre="observateurs"]:not([data-n="en-cours"])');
-    const ch = await pg.$$eval('[data-ebt-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebt-chiffre'), x.getAttribute('data-n') + '|' + (x.getAttribute('data-partiel') || '')])));
-    dit(ch.observateurs === '8|1' || ch.observateurs === '8|true', `J1 ${nom} : 8 observateurs « au moins » (une annonce muette)`, JSON.stringify(ch));
-    dit(!('verse' in ch), `J2 ${nom} : le même nombre une seule fois (« versé » laissé à l’Argent)`, JSON.stringify(ch));
+    const premiere = await pg.$eval('[data-ebe-parties]', (x) => x.getAttribute('data-ebe-parties'));
+    await attendre(pg, '[data-ebt-chiffre="enligne"]:not([data-n="en-cours"])');
+    await attendre(pg, '[data-ebt-chiffre="echanges"]:not([data-n="en-cours"])');
+    const ch = await pg.$$eval('[data-ebt-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebt-chiffre'), x.getAttribute('data-n')])));
+    dit(Object.keys(ch).join(',') === 'enligne,expedier,echanges,mois', `J1 ${nom} : quatre cases, dans l'ordre En ligne · À envoyer · Offres et messages · Ce mois`, JSON.stringify(ch));
+    dit(ch.enligne === '3' && ch.echanges === '5' && ch.expedier === '1', `J2 ${nom} : 3 en ligne, 1 à envoyer, 5 offres et messages (2 + 3)`, JSON.stringify(ch));
+    dit(premiere === 'ventes', `J3 ${nom} : la partie Ventes ouverte dès la première image`, premiere);
+    const parts = await pg.$$eval('[data-ebe-partie-choix]', (l) => l.map((x) => x.getAttribute('data-ebe-partie-choix')));
+    dit(parts.join(',') === 'annonces,ventes,echanges,chiffres', `J4 ${nom} : quatre parties (Annonces · Ventes · Messages · Chiffres)`, parts.join(','));
     const rub = await pg.$$eval('[data-ebe-rubrique]', (l) => l.map((x) => x.getAttribute('data-ebe-rubrique')));
-    dit(rub.join(',') === 'annonces,commandes,argent,acheteurs,retours,auto', `J3 ${nom} : UNE liste (Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes)`, rub.join(','));
-    const v4 = await pg.evaluate(() => ({ logo: !!document.querySelector('[data-espace-ebay] .ss-tete-hote, [data-espace-ebay] .ss-tete'), sous: document.querySelectorAll('[data-ebe-rubriques] .n-v3-ligne-sous').length, cases: document.querySelectorAll('[data-ebe-tuiles] .n-v4-case').length, afaire: !!document.querySelector('[data-espace-ebay] [data-ebt-afaire]') }));
-    dit(!v4.logo && !v4.sous && v4.cases === 4 && !v4.afaire, `V1 ${nom} : quatre cases v4, ni logo, ni phrase, ni « À faire », aucun sous-titre`, JSON.stringify(v4));
+    dit(!rub.some((r) => ['annonces', 'commandes', 'offres', 'messages', 'argent', 'retours'].includes(r)) && rub.includes('acheteurs') && rub.includes('auto'), `J5 ${nom} : « Plus » porte Acheteurs, Automatismes… sans redire une partie`, rub.join(','));
+    const v4 = await pg.evaluate(() => ({ logo: !!document.querySelector('[data-espace-ebay] .ss-tete-hote, [data-espace-ebay] .ss-tete'), resume: document.querySelectorAll('[data-espace-ebay] .vrm-plat-resume, [data-espace-ebay] [data-plat-resume]').length }));
+    dit(!v4.logo && !v4.resume, `V1 ${nom} : ni logo, ni « Ventes payées » redit sous les cases`, JSON.stringify(v4));
     if (vp.width < 600) { const m = await mesures(pg); dit(m.horiz <= 0 && m.pleins <= 1, `M1 ${nom} : rien ne déborde, au plus un plein`, JSON.stringify(m)); }
-    await capt(pg, nom + '-jour');
+  });
+  await essaie(nom + ' V', async () => {
+    await attendre(pg, '[data-ebe-ventes-etats]');
+    const n = await pg.$$eval('[data-ebe-ventes-etat]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-ventes-etat'), x.getAttribute('data-n')])));
+    dit(n.encours === '1' && n.terminees === '2' && n.annulees === '1' && n.retours === '1', `V2 ${nom} : En cours 1 · Terminées 2 · Annulées 1 · Retours et litiges 1`, JSON.stringify(n));
+    const en = await pg.$$eval('[data-ebay-vente]', (l) => l.map((x) => x.getAttribute('data-ebay-vente')));
+    dit(en.join(',') === '07-11111-22222', `V3 ${nom} : En cours montre la vente à expédier`, en.join(','));
+    await capt(pg, nom + '-ventes-encours');
+    for (const [k, att] of [['terminees', '07-33333-44444,07-55555-66666'], ['annulees', '07-77777-88888'], ['retours', '07-99999-00000']]) {
+      await pg.click(`[data-ebe-ventes-etat="${k}"]`); await attendre(pg, `[data-ebe-ventes-etats="${k}"]`);
+      const l = await pg.$$eval('[data-ebay-vente]', (x) => x.map((y) => y.getAttribute('data-ebay-vente')).sort());
+      dit(l.join(',') === att, `V4 ${nom} : ${k} ⇒ ${att}`, l.join(','));
+      await capt(pg, nom + '-ventes-' + k);
+    }
+    dit(!!(await pg.$('[data-ebe-ventes-retours-lus] [data-ebe-litiges]')), `V5 ${nom} : Retours et litiges porte les retours lus chez eBay et « Litiges eBay »`);
+    dit(!interdits().length, `V6 ${nom} : aucune étiquette achetée, aucun port offert, aucune réponse envoyée`, JSON.stringify(interdits()));
+    await pg.click('[data-ebe-ventes-etat="encours"]');
+  });
+  await essaie(nom + ' N', async () => {
+    await partie(pg, 'annonces');
+    await attendre(pg, '[data-ebay-annonce]');
+    const a = await pg.$$eval('[data-ebay-annonce]', (l) => l.length);
+    dit(a === 3, `N1 ${nom} : Annonces · En ligne liste les 3 annonces`, a);
+    await capt(pg, nom + '-annonces');
+    await pg.click('[data-ebe-annonces-choix="brouillons"]'); await attendre(pg, '[data-ebe-annonces="brouillons"]');
+    dit(!(await pg.$('[data-ebay-annonce]')), `N2 ${nom} : Brouillons ne redit pas la liste en ligne`);
+    await capt(pg, nom + '-annonces-brouillons');
+    await pg.click('[data-ebe-annonces-choix="terminees"]'); await attendre(pg, '[data-ebe-annonces="terminees"]');
+    await capt(pg, nom + '-annonces-terminees');
+    await pg.click('[data-ebe-annonces-choix="enligne"]');
   });
   await essaie(nom + ' O', async () => {
-    await pg.click('[data-ebt-chiffre="offres"]'); await attendre(pg, '[data-espace-ebay="offres"]');
-    dit(!(await pg.$('[data-espace-ebay] .ss-tete-hote')), `V2 ${nom} : la page Offres a UN titre (ni logo ni phrase)`);
+    await pg.click('[data-ebt-chiffre="echanges"]'); await attendre(pg, '[data-ebe-partie="echanges"]');
     await attendre(pg, '[data-ebay-offre-reperes]');
     const r = await pg.$$eval('[data-ebay-offre-reperes]', (l) => l.map((x) => [x.getAttribute('data-ebay-offre-reperes'), x.getAttribute('data-mini'), x.getAttribute('data-achat'), x.textContent.trim()]));
-    dit(r.length === 2 && r[0][0] === '12' && r[0][1] === '8000' && r[0][2] === '4500', `O1 ${nom} : l’offre sur l’annonce du N° 12 porte mini 80 € et achat 45 €`, JSON.stringify(r));
+    dit(r.length === 2 && r[0][0] === '12' && r[0][1] === '8000' && r[0][2] === '4500', `O1 ${nom} : la case « Offres et messages » ouvre les offres ; N° 12 : mini 80 €, achat 45 €`, JSON.stringify(r));
     dit(r[1] && r[1][0] === 'sans-num', `O2 ${nom} : la jumelle au même titre, pas reliée ⇒ pas de N° (identité, jamais le titre)`, JSON.stringify(r[1]));
-    dit(!interdits().length, `O3 ${nom} : aucune réponse à une offre, aucune étiquette, aucun port offert envoyés`, JSON.stringify(interdits()));
+    dit(!interdits().length, `O3 ${nom} : aucune réponse à une offre envoyée sans SON toucher`, JSON.stringify(interdits()));
     await capt(pg, nom + '-offres');
-    await retour(pg);
+    await pg.click('[data-ebe-echanges-choix="messages"]'); await attendre(pg, '[data-ebe-echanges="messages"]');
+    await capt(pg, nom + '-messages');
   });
   await essaie(nom + ' A', async () => {
-    await ouvrirRubrique(pg, 'argent');
+    await pg.click('[data-ebt-chiffre="mois"]'); await attendre(pg, '[data-ebe-partie="chiffres"]');
+    await capt(pg, nom + '-chiffres-mois');
+    await pg.click('[data-ebe-chiffres-choix="commandes"]');
     await attendre(pg, '[data-ebe-recu]');
-    const a = await pg.$eval('[data-ebe-recu]', (x) => [x.getAttribute('data-ebe-recu'), x.getAttribute('data-ebe-recu-total'), x.getAttribute('data-ebe-recu-partiel')]);
     const lignes = await pg.$$eval('[data-ebe-recu-ligne]', (l) => l.map((x) => x.getAttribute('data-ebe-recu-ligne') + '=' + x.getAttribute('data-eur')));
     const ec = await pg.$$eval('[data-ebe-ecartee]', (l) => l.map((x) => x.getAttribute('data-ebe-ecartee') + ':' + x.textContent.trim().slice(0, 80)));
-    dit(a[0] === '2' && Number(a[1]) === 170.8 && (a[2] === 'true' || a[2] === '1'), `A1 ${nom} : 2 commandes reçues 85,40 € chacune (98 − 12,60), total « au moins » 170,80 €`, JSON.stringify([a, lignes]));
-    dit(ec.length === 1 && /^07-55555-66666:/.test(ec[0]) && /GBP/.test(ec[0]), `A2 ${nom} : la commande en GBP écartée et dite`, JSON.stringify(ec));
-    await capt(pg, nom + '-argent');
-    await retour(pg);
+    dit(lignes.includes('07-11111-22222=85.4') && lignes.includes('07-33333-44444=85.4') && !lignes.some((x) => x.startsWith('07-77777')), `A1 ${nom} : reçu = 98 − 12,60 = 85,40 € par commande ; l'annulée jamais comptée`, JSON.stringify(lignes));
+    dit(ec.some((x) => /^07-55555-66666:/.test(x) && /GBP/.test(x)), `A2 ${nom} : la commande en GBP écartée et dite`, JSON.stringify(ec));
+    await capt(pg, nom + '-chiffres-commandes');
   });
   await essaie(nom + ' R', async () => {
-    await ouvrirRubrique(pg, 'retours');
-    await capt(pg, nom + '-retours');
+    await partie(pg, 'ventes');
+    await pg.click('[data-ebe-ventes-etat="retours"]');
     await pg.click('[data-ebe-litiges]');
     await attendre(pg, '[data-litiges-tout-voir]', 60000);
     dit(true, `R1 ${nom} : « Litiges eBay » ouvre Retours et litiges filtré sur eBay`);
-    await capt(pg, nom + '-litiges');
   });
   dit(!errs.length, `M2 ${nom} : aucune erreur de page`, errs.join(' | '));
   await ctx.close();
@@ -185,6 +224,7 @@ async function parcours(b, vp, sombre, nom) {
   try {
     await parcours(b, { width: 390, height: 844 }, false, '390-clair');
     await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre');
+    await parcours(b, { width: 1512, height: 982 }, false, '1512-clair');
     await parcours(b, { width: 390, height: 844 }, true, '390-sombre');
   } finally { await b.close(); srv.close(); }
   console.log(`\n${ko ? 'KO' : 'OK'}  espace-ebay : ${okc} verts, ${ko} rouges`);

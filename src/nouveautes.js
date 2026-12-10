@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (10 déc., ebay-onglet — Julien : « tu n'as pas fait un onglet dédié pour eBay ») L'onglet eBay dans la barre, ses parties et ses états.
+  { id: 'ebay-onglet', date: '2026-12-10', titre: 'L’onglet eBay dans ta barre', phrase: 'Annonces, ventes par état, messages et chiffres au même endroit.', tab: 'ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., ebay-seul) Un vendeur eBay seul (API officielle, sans extension) : plus rien qui suppose Vinted.
   { id: 'ebay-seul', date: '2026-12-09', titre: 'Vendeur eBay seul : tout VRM sans Vinted', phrase: 'Aujourd’hui, Argent, Stock et Messages lisent tes ventes eBay.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut »).

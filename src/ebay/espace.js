@@ -66,6 +66,17 @@ export function observateursDe(lu, ref = 'principal') {
   return { n, connus, total: items.length, partiel: connus < items.length };
 }
 
+// (10 déc., onglet eBay — case « En ligne ») Le nombre d'annonces ACTIVES d'un compte (`ebay_listings` : les annonces en vente
+// lues chez eBay). Rend undefined (en cours) · null (pas su : registre ou compte illisible — jamais 0) · { n }.
+export function annoncesEnLigneDe(lu, ref = 'principal') {
+  if (lu === undefined) return undefined;
+  if (!lu || !Array.isArray(lu.items)) return null;
+  const r = String(ref || 'principal');
+  if (Array.isArray(lu.illisibles) && lu.illisibles.some((c) => c && String(c.ref || 'principal') === r)) return null;
+  const n = lu.items.filter((x) => x && typeof x === 'object' && x.itemId != null && (x._compte ? String(x._compte) : 'principal') === r).length;
+  return { n };
+}
+
 // ── LES REPÈRES D'UNE OFFRE : prix mini et prix d'achat de SON N° ───────────────────────────────────────────────────────
 // `parNum` : `planchersAPublier(...).parNum` ({ [cleNum]: [miniC|null, achatC|null] }), ou null (pas su).
 // `num` : le N° de l'annonce par IDENTITÉ (`numEbayLu(null, itemId)` de l'app : le lien posé, jamais le titre), '' / null = pas relié.

@@ -104,13 +104,16 @@ const Pied = ({ at, lecture, onRelire }) => (at ? <div className="ebt-pied" data
 export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMessages, onReconnecter, maintenant = Date.now(), espace = null }) {
   const [t, relire, at, lecture] = useLectureEbay('tableau', compte, headers);
   const [obs, setObs] = useState(undefined);
-  const lireObs = espace && typeof espace.lireObservateurs === 'function' ? espace.lireObservateurs : null;
+  const [enLigne, setEnLigne] = useState(undefined);   // (10 déc.) la case « En ligne » : undefined en cours · null pas su · { n }
+  const lireAnn = espace && typeof espace.lireAnnonces === 'function' ? espace.lireAnnonces : null;
+  const lireObs = !lireAnn && espace && typeof espace.lireObservateurs === 'function' ? espace.lireObservateurs : null;
   useEffect(() => {
-    if (!lireObs) return undefined;
-    let vivant = true; setObs(undefined);
-    Promise.resolve().then(() => lireObs(compte)).then((v) => { if (vivant) setObs(v === undefined ? null : v); }, () => { if (vivant) setObs(null); });
+    if (!lireObs && !lireAnn) return undefined;
+    let vivant = true; setObs(undefined); setEnLigne(undefined);
+    if (lireAnn) Promise.resolve().then(() => lireAnn(compte)).then((v) => { if (!vivant) return; setObs(v && v.obs !== undefined ? v.obs : null); setEnLigne(v && v.enLigne !== undefined ? v.enLigne : null); }, () => { if (vivant) { setObs(null); setEnLigne(null); } });
+    else Promise.resolve().then(() => lireObs(compte)).then((v) => { if (vivant) setObs(v === undefined ? null : v); }, () => { if (vivant) setObs(null); });
     return () => { vivant = false; };
-  }, [lireObs, compte]);
+  }, [lireObs, lireAnn, compte]);
   const pret = t && t.ok !== false;
   if (t && t.ok === false) return <div className="ebt" data-ebt="tableau" data-ebt-etat="ko"><Groupe titre={tr('ebt.tableau.titre')} large><Panne ko={t.ko} onReconnecter={onReconnecter} onReessayer={relire}/></Groupe></div>;
   const vm = pret && t.argent && !t.argent.ko ? verseMois(t.argent.versements, maintenant) : null;
@@ -132,6 +135,28 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
     const offresN = pret && t.offres && !t.offres.ko ? nombre(t.offres.n) + (t.offres.auMoins ? '+' : '') : null;
     const msgN = pret && t.messages && !t.messages.ko ? nombre(t.messages.n) + (t.messages.auMoins ? '+' : '') : null;
     const lu = (x) => (t === undefined ? undefined : x);
+    // ⚠️ (10 déc., Julien : « un onglet eBay dédié », « VRM eBay parfaitement autonome ») LES QUATRE CASES DE L'ONGLET : En ligne ·
+    // À envoyer · Offres et messages · Versé ce mois — chacune ouvre SA partie de l'onglet (`espace.onCase`). Mêmes règles que la
+    // bande ; « pas su » = « — », jamais 0. « Versé ce mois » : les versements LUS chez eBay (`verseMois`) ; le reçu par commande et
+    // le relevé du mois sont dans « Chiffres » (un autre nombre : daté au versement de chaque commande).
+    if (typeof espace.onCase === 'function') {
+      const echN = pret && t.offres && !t.offres.ko && t.messages && !t.messages.ko ? t.offres.n + t.messages.n : null;
+      const echPlus = pret && ((t.offres && t.offres.auMoins) || (t.messages && t.messages.auMoins));
+      return (
+        <div className="vrm-ebe-jour" data-ebt="tableau" data-ebt-etat={t === undefined ? 'en-cours' : 'lu'}>
+          <DuoCases attrs={{ 'data-ebe-tuiles': '' }} cases={[
+            { cle: 'enligne', valeur: enLigne === undefined ? undefined : enLigne ? nombre(enLigne.n) : null, libelle: tr('ebe.tuile.enligne'), onClick: () => espace.onCase('annonces'),
+              attrs: { 'data-ebt-chiffre': 'enligne', 'data-n': enLigne === undefined ? 'en-cours' : enLigne === null ? 'pas-su' : enLigne.n } },
+            { cle: 'expedier', valeur: aExpedier == null ? null : nombre(aExpedier), libelle: tr('ebe.tuile.expedier'), onClick: () => espace.onCase('ventes'), attrs: { 'data-ebt-chiffre': 'expedier', 'data-n': aExpedier == null ? 'pas-su' : aExpedier } },
+            { cle: 'echanges', valeur: lu(echN == null ? null : nombre(echN) + (echPlus ? '+' : '')), libelle: tr('ebe.tuile.echanges'), onClick: () => espace.onCase('echanges'),
+              attrs: { 'data-ebt-chiffre': 'echanges', 'data-n': t === undefined ? 'en-cours' : echN == null ? 'pas-su' : echN, 'data-offres': pret && t.offres && !t.offres.ko ? t.offres.n : undefined, 'data-messages': pret && t.messages && !t.messages.ko ? t.messages.n : undefined } },
+            { cle: 'mois', valeur: lu(vm ? monnaie(vm.eur) : null), libelle: tr('ebe.tuile.mois'), onClick: () => espace.onCase('chiffres'),
+              attrs: { 'data-ebt-chiffre': 'mois', 'data-n': t === undefined ? 'en-cours' : vm ? vm.eur : 'pas-su' } },
+          ]}/>
+          {espace.rubriques ? <div data-ebt-rubriques="">{espace.rubriques}</div> : null}
+        </div>
+      );
+    }
     return (
       <div className="vrm-ebe-jour" data-ebt="tableau" data-ebt-etat={t === undefined ? 'en-cours' : 'lu'}>
         <DuoCases attrs={{ 'data-ebe-tuiles': '' }} cases={[

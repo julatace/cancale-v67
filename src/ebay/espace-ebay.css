@@ -101,6 +101,27 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   @media (min-width: 760px) { :root:root body .vrm-ebe [data-ebe-tuiles].n-v4-duo { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
   :root:root body .vrm-ebe-tete { display: grid !important; justify-items: start !important; gap: 4px !important; margin: 0 0 18px !important; padding: 0 22px !important; }
   :root:root body .vrm-ebe-tete .n-v3-entete { padding: 0 !important; }
+  /* (10 déc., Julien : « un onglet eBay dédié ») LES QUATRE PARTIES : la capsule pleine largeur sous les cases, puis la partie
+     ouverte. Les écrans eBay de l'app qu'une partie monte gardent leur dessin ; leur gouttière est ramenée à celle de la v4 (22),
+     pour que tout tombe sur le bord des cases. « Plus » ferme l'écran. Rien n'a de hauteur qui dépend de la lecture. */
+  :root:root body .vrm-ebe-parties { margin: 0 0 18px !important; scroll-margin-top: 72px; }
+  /* Les quatre parties tiennent sur UNE ligne à 390 (quatre parts égales, jamais un mot coupé ni une partie hors de l'écran). */
+  :root:root body .vrm-ebe-parties .n-v3-capsule { margin: 0 !important; }
+  :root:root body .vrm-ebe-parties .n-v3-capsule-choix { flex: 1 1 0 !important; min-width: 0 !important; padding: 0 4px !important; white-space: nowrap !important; }
+  @media (min-width: 760px) { :root:root body .vrm-ebe-parties .n-v3-capsule { max-width: 560px !important; } }
+  @media (max-width: 430px) { :root:root body .vrm-ebe-parties .n-v3-capsule { gap: 6px !important; } :root:root body .vrm-ebe-parties .n-v3-capsule-choix { font-size: 14px !important; padding: 0 2px !important; } }
+  :root:root body .vrm-ebe.n-v4-col .vrm-ebe-partie { margin: 0 -22px 28px !important; min-width: 0; }
+  :root:root body .vrm-ebe-partie > .n-v3-pilules, :root:root body .vrm-ebe-partie .vrm-ebay-sales > .n-v3-pilules { padding: 0 22px !important; margin: 0 0 14px !important; }
+  :root:root body .vrm-ebe-partie .vrm-ebay-sales > .n-v3-pilules { padding: 0 !important; }
+  :root:root body .vrm-ebe-partie .vrm-ebay-sales, :root:root body .vrm-ebe-partie .vrm-ebay-annonces, :root:root body .vrm-ebe-partie .vrm-ebay-panneau { padding-left: 22px !important; padding-right: 22px !important; padding-top: 0 !important; }
+  :root:root body .vrm-ebe-partie .vrm-market-space { padding-top: 0 !important; }
+  :root:root body .vrm-ebe-vide { padding: 22px 0 !important; text-align: center; font-size: 15px; color: var(--n-v3-gris, #8E8E95); }
+  :root:root body .vrm-ebe-note { margin: 0 0 12px !important; font-size: 13px; line-height: 1.4; color: var(--n-v3-gris, #8E8E95); }
+  :root:root body .vrm-ebe-sous { margin: 4px 0 10px !important; font-size: 13px; font-weight: 600; color: var(--n-v3-gris, #8E8E95); }
+  :root:root body .vrm-ebe-plus .n-v4-lab { margin: 0 0 10px !important; }
+  :root:root body .vrm-ebe .eba-mode .n-v3-capsule { margin: 0 !important; }
+  :root:root body .vrm-ebe-partie [data-ebe-ventes-retours-lus] { margin-top: 18px; }
+  :root:root body .vrm-ebe-partie [data-ebe-ventes-retours-lus] .vrm-market-space, :root:root body .vrm-ebe-partie [data-ebe-ventes-retours-lus] .vrm-ebay-panneau { padding: 0 !important; margin: 0 !important; }
 }
 
 /* ── (9 déc., lot ebay-accompagnement) L'ACCOMPAGNEMENT eBAY (src/ebay/Accompagnement.jsx) : l'assistant « premier article »,

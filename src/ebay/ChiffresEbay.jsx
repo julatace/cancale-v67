@@ -183,17 +183,23 @@ function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
 }
 
 // cmdTous : `ebayCmdTous` de la coque ({ items, illisibles, comptes } · null · undefined) ; ouVendre : la calculette.
-export default function ChiffresEbay({ cmdTous, ouVendre = null, maintenant }) {
+// (10 déc., onglet eBay → Chiffres · Le mois) `releveDabord` : le relevé du mois (ventes, frais, reçu) en premier ; sans `ouVendre`,
+// pas de bloc « Où cet article te rapporte le plus » (l'onglet eBay ne parle que d'eBay).
+export default function ChiffresEbay({ cmdTous, ouVendre = null, maintenant, releveDabord = false }) {
   useLangue();
   const lectures = useLecturesEbay(cmdTous);
+  const ov = ouVendre ? (
+    <section className="ebc-bloc" data-ebc-bloc="ouvendre" aria-labelledby="ebc-ov-t">
+      <h3 className="ebc-titre" id="ebc-ov-t">{tr('ebc.ov.titre')}</h3>
+      <div className="ebc-ov">{ouVendre}</div>
+    </section>
+  ) : null;
+  const releve = <BlocReleve cmdTous={cmdTous} lectures={lectures} maintenant={maintenant}/>;
   return (
-    <div className="ebc" data-ebc="">
-      <section className="ebc-bloc" data-ebc-bloc="ouvendre" aria-labelledby="ebc-ov-t">
-        <h3 className="ebc-titre" id="ebc-ov-t">{tr('ebc.ov.titre')}</h3>
-        <div className="ebc-ov">{ouVendre}</div>
-      </section>
+    <div className="ebc" data-ebc="" data-ebc-ordre={releveDabord ? 'releve' : 'ouvendre'}>
+      {releveDabord ? releve : ov}
       <BlocVite cmdTous={cmdTous} lectures={lectures}/>
-      <BlocReleve cmdTous={cmdTous} lectures={lectures} maintenant={maintenant}/>
+      {releveDabord ? ov : releve}
     </div>
   );
 }
