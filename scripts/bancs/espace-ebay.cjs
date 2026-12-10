@@ -147,7 +147,22 @@ async function ouvrir(b, vp, sombre) {
   return { ctx, pg, errs };
 }
 // (10 déc.) L'écran défile dans la coque : une capture de partie se pose sur les parties (« Pour bien réussir » est au-dessus).
-const capt = async (pg, nom) => { try { if (!/accueil|vide/.test(nom)) await pg.evaluate(() => { const e = document.querySelector('[data-ebe-parties]'); if (e) e.scrollIntoView({ block: 'start' }); }).catch(() => {}); await pg.waitForTimeout(700); fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `espace-ebay-${nom}.png`), fullPage: true }); } catch (_) {} };
+// (10 déc. soir, coordinateur : « deux captures prises au milieu du défilement ») Une capture de partie se prend EN HAUT DE L'ÉCRAN,
+// toute la hauteur : la fenêtre est agrandie à la hauteur du contenu le temps de la capture (rien n'est coupé, rien ne glisse sous la
+// tête), puis rendue. L'accueil reste à la taille de l'écran (ce que voit Julien en ouvrant l'onglet).
+const capt = async (pg, nom) => { try {
+  const vp = pg.viewportSize();
+  const haut = /accueil|vide/.test(nom) ? vp.height : await pg.evaluate(() => {
+    let h = document.documentElement.scrollHeight;
+    for (const el of document.querySelectorAll('.vrm-main, main, [data-ecran]')) h = Math.max(h, el.scrollHeight + el.getBoundingClientRect().top);
+    return Math.ceil(h);
+  }).catch(() => vp.height);
+  await pg.evaluate(() => { window.scrollTo(0, 0); for (const el of document.querySelectorAll('*')) if (el.scrollTop) el.scrollTop = 0; }).catch(() => {});
+  if (haut > vp.height) await pg.setViewportSize({ width: vp.width, height: Math.min(haut + 40, 6000) });
+  await pg.waitForTimeout(700); fs.mkdirSync(CAPT, { recursive: true });
+  await pg.screenshot({ path: path.join(CAPT, `espace-ebay-${nom}.png`) });
+  if (haut > vp.height) { await pg.setViewportSize(vp); await pg.waitForTimeout(200); }
+} catch (_) {} };
 const aller = async (pg, q) => { try { await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } };
 const attendre = (pg, sel, t = 25000) => pg.waitForSelector(sel, { timeout: t });
 const mesures = (pg) => pg.evaluate(() => ({
@@ -362,18 +377,60 @@ async function pireCas(b, vp, sombre, nom) {
   await o2.ctx.close();
 }
 
+// (10 déc. soir) UN MOIS PLEIN : 46 ventes eBay en novembre (1 à 3 par jour, 60 à 240 €), payées, versées ; Chiffres · Le mois
+// choisi sur novembre : les barres de chaque jour, total écrit = somme des barres = Reçu ; 1024 et 1512 : titre, tableau.
+async function moisPlein(b, vp, sombre, nom) {
+  remettre();
+  const cmds = [];
+  let k = 0;
+  for (let j = 1; j <= 30; j++) for (let x = 0; x < 1 + ((j * 7) % 3); x++) {
+    if (k >= 46) break;
+    const prix = 60 + ((k * 37) % 180), frais = Math.round(prix * 13) / 100;
+    const t = Date.parse(`2026-11-${String(j).padStart(2, '0')}T${String(9 + x * 3).padStart(2, '0')}:00:00.000Z`);
+    cmds.push({ ...CMD('11-' + String(10000 + k) + '-' + String(20000 + k), ['Nike Dunk Low Panda', 'Adidas Samba OG', 'New Balance 2002R', 'Salomon XT-6', 'Asics Gel-Kayano 14', 'Nike Air Max 90'][k % 6], 'VRM-' + (200 + k), 'FULFILLED', null, 'p' + (1 + (k % 6))),
+      creationDate: iso(t), pricingSummary: { total: eur(String(prix + 6)), priceSubtotal: eur(String(prix)) }, paymentSummary: { totalDueSeller: eur(String(prix)) }, totalMarketplaceFee: eur(String(frais)) });
+    k++;
+  }
+  rows = rows.map((r) => (r.id === 'ebay_orders' ? { id: 'ebay_orders', data: { orders: [...cmds, ...r.data.orders], capturedAt: MAINTENANT } } : r));
+  const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
+  await essaie(nom + ' F', async () => {
+    await aller(pg, 'tab=ebay');
+    await attendre(pg, '[data-ebe-tuiles]');
+    await capt(pg, nom + '-plein-accueil');
+    await attendre(pg, '[data-ebe-ventes-etats]');
+    await pg.click('[data-ebe-ventes-etat="terminees"]'); await attendre(pg, '[data-ebe-ventes-etats="terminees"]');
+    const nT = await pg.$eval('[data-ebe-ventes-etat="terminees"]', (x) => x.getAttribute('data-n'));
+    dit(nT === '48', `F1 ${nom} : 46 ventes de novembre + 2 ⇒ Terminées 48`, nT);
+    if (vp.width >= 1000) {
+      const cols = await pg.$$eval('.ebv-tete > span', (l) => l.filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.textContent.trim()).filter(Boolean));
+      dit(cols.join('|') === 'Article|N°|Acheteur|Date|État|Tu reçois', `F2 ${nom} : à l'ordinateur, le tableau des ventes (Article · N° · Acheteur · Date · État · Montant)`, cols.join('|'));
+    }
+    await capt(pg, nom + '-plein-ventes');
+    await pg.click('[data-ebe-partie-choix="chiffres"]'); await attendre(pg, '[data-ebc-bloc="mois-v4"][data-etat="lu"]');
+    await pg.click('[data-ebc-mois-pilule="2026-11"]'); await attendre(pg, '[data-ebc-bloc="mois-v4"][data-ebc-mois="2026-11"]');
+    const c = await pg.evaluate(() => { const g = document.querySelector('[data-ebc-bloc="mois-v4"] [data-arg-graphe]'); return { total: g.getAttribute('data-arg-graphe-total'), somme: g.getAttribute('data-arg-graphe-somme'), jours: g.getAttribute('data-arg-graphe-n'), barres: g.querySelectorAll('.n-v4a-gr-barres > span.is-plein').length, recu: document.querySelector('[data-ebc-chiffre="recu"]').getAttribute('data-c'), n: document.querySelector('[data-ebc-chiffre="ventes"]').getAttribute('data-n') }; });
+    dit(c.total === c.somme && c.total === c.recu && c.n === '46' && c.barres >= 28, `F3 ${nom} : novembre plein — 46 ventes, une barre par jour vendu, total écrit = somme des barres = Reçu`, JSON.stringify(c));
+    await capt(pg, nom + '-plein-chiffres');
+  });
+  dit(!errs.length, `F4 ${nom} : aucune erreur de page`, errs.join(' | '));
+  await ctx.close();
+}
+
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  dist/ absent : npm run build'); process.exit(1); }
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     if (process.env.BANC_SEUL === '390') { await parcours(b, { width: 390, height: 844 }, true, '390-sombre'); return; }
+    if (process.env.BANC_SEUL === 'plein') { await moisPlein(b, { width: 390, height: 844 }, true, '390-sombre'); await moisPlein(b, { width: 1512, height: 982 }, true, '1512-sombre'); await moisPlein(b, { width: 1024, height: 768 }, true, '1024-sombre'); return; }
     await parcours(b, { width: 390, height: 844 }, false, '390-clair');
     await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre');
     await parcours(b, { width: 1512, height: 982 }, false, '1512-clair');
     await parcours(b, { width: 390, height: 844 }, true, '390-sombre');
     await pireCas(b, { width: 390, height: 844 }, true, '390-sombre');
     await pireCas(b, { width: 1512, height: 982 }, false, '1512-clair');
-  } finally { await b.close(); srv.close(); }
-  console.log(`\n${ko ? 'KO' : 'OK'}  espace-ebay : ${okc} verts, ${ko} rouges`);
+    await moisPlein(b, { width: 390, height: 844 }, true, '390-sombre');
+    await moisPlein(b, { width: 1512, height: 982 }, true, '1512-sombre');
+    await moisPlein(b, { width: 1024, height: 768 }, false, '1024-clair');
+  } finally { await b.close(); srv.close(); console.log(`\n${ko ? 'KO' : 'OK'}  espace-ebay : ${okc} verts, ${ko} rouges`); }
   process.exit(ko ? 1 : 0);
 })();
