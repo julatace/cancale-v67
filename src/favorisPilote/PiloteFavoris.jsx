@@ -11,7 +11,12 @@
 // lecture seule) — jamais `lancer`, `suivant` ni `terminer` (audit-favoris-sans-vente).
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Icon, askConfirm, sbAuth } from '../App.jsx';
+import { Icon, askConfirm, sbAuth, load } from '../App.jsx';
+import { DuoCases, BoutonBlanc, Lab, VignetteV4, titreTaille } from '../natif/v4.jsx';   // (9 déc.) la maquette v4 21 au téléphone
+import { ListeGroupee, LigneListe } from '../natif/v3.jsx';
+import { Feuille } from '../natif/Feuille.jsx';
+import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
+import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
 import { Actions } from '../natif/Actions.jsx';
 import { useFaitsAgir, usePeutAgir, envoyerGeste, useSuiviCommande } from '../agir/porte.js';
 import { requeteJsonBornee } from '../requeteJsonBornee.js';
@@ -69,7 +74,11 @@ function Rangee({ l, coche, onCoche }) {
   );
 }
 
-export default function PiloteFavoris({ comptes = [], uidInitial = '' }) {
+// (9 déc., maquette v4 21) Depuis quand : « 12 min », « 2 h », « 3 j » (la date du favori LUE, sinon rien).
+const depuis = (t, maintenant) => { if (!(t > 0)) return ''; const m = Math.max(0, Math.round((maintenant - t) / 60000)); return m < 60 ? tr('v4.fav.min', { n: m }) : m < 1440 ? tr('v4.fav.h', { n: Math.round(m / 60) }) : tr('v4.fav.j', { n: Math.round(m / 1440) }); };
+const SEMAINE_MS = 7 * 86400000;
+
+export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = false, feuilleV4 = false, fermerFeuilleV4 = null, piedFeuille = null }) {
   const faits = useFaitsAgir();
   const presences = faits ? faits.presences : undefined;
   const liste = (comptes || []).filter((c) => c && /^\d{1,20}$/.test(String(c.uid)));
@@ -151,6 +160,63 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '' }) {
     : p.etat === 'rien' ? null : tr('fp.tete.' + p.etat);
   const enCommande = suivi && ['attente', 'pris'].includes(suivi.etat);
   const lignes = p.lignes.slice(0, montre);
+  if (v4 && !ordinateur) {
+    // ⚠️⚠️ (9 déc., maquette v4 21 VALIDÉE) Au téléphone : deux cases (favoris reçus cette semaine · écrits), LE bouton blanc
+    // « Écrire à N personnes », la liste « À écrire ». Le bouton écrit à SA sélection (toucher une rangée la coche), sinon aux
+    // premiers de la liste (15 au plus, PILOTE_MAX) — toujours après SA confirmation, par la même commande (`lancer`) ; la porte
+    // dit non ⇒ le bouton est là, éteint. Le reste (compte, état de l'envoi, Pause, Arrêter, Relancer, modèles, mode automatique)
+    // est dans la feuille du « ⋯ ».
+    const aEcrire = p.lignes.filter((l) => l.cochable);
+    const cibles = p.choisis.length ? p.choisis : aEcrire.slice(0, PILOTE_MAX).map((l) => l.id);
+    const nSemaine = p.lecture ? undefined : p.pasSu ? null : p.lignes.filter((l) => l.recu && maintenant - l.recu <= SEMAINE_MS).length;
+    const nEcrits = p.lecture ? undefined : p.pasSu ? null : p.lignes.filter((l) => l.etat === 'envoye').length;
+    const nums = (() => { try { return load('vinted_annonce_numeros', {}) || {}; } catch (_) { return {}; } })();
+    const peutEcrire = !!(p.porte === '' && cibles.length);
+    const vus = aEcrire.slice(0, montre);
+    return (
+      <section className="vfp vfp-v4" data-favoris-pilote={uid} data-fp-etat={p.etat} data-fp-porte={p.porte || 'ok'} data-fp-lecture={p.lecture ? 'oui' : 'non'} aria-busy={p.lecture ? 'true' : undefined}>
+        <DuoCases cases={[{ cle: 'semaine', valeur: nSemaine, libelle: tr('v4.fav.semaine'), attrs: { 'data-fp-v4-case': 'semaine' } }, { cle: 'ecrits', valeur: nEcrits, libelle: tr('v4.fav.ecrits'), attrs: { 'data-fp-v4-case': 'ecrits' } }]}/>
+        <BoutonBlanc icone={<Icon name="send" size={19}/>} onClick={peutEcrire ? () => lancer(cibles, 'fp.confirmer.envoyer') : null}
+          attrs={{ 'data-fp-geste': 'envoyer', 'data-fp-permis': peutEcrire ? 'oui' : 'non', 'data-fp-v4-ecrire': String(cibles.length) }}>{cibles.length ? tr('v4.fav.ecrire', { n: cibles.length }) : tr('fp.envoyer')}</BoutonBlanc>
+        <Lab>{tr('v4.fav.aEcrire')}</Lab>
+        {p.lecture && !vus.length ? <ListeGroupee attrs={{ 'data-fp-v4-squelette': '', 'aria-hidden': 'true' }}>{[0, 1, 2].map((i) => <LigneListe key={i} image={<VignetteV4/>} titre={<span className="n-v4-os n-v4-os-sous"/>} sous={<span className="n-v4-os n-v4-os-sous"/>}/>)}</ListeGroupee>
+          : vus.length ? <ListeGroupee attrs={{ 'data-fp-liste': '' }}>{vus.map((l) => {
+            const num = (nums[l.itemId] && nums[l.itemId].numero) || '';
+            const remise = l.offre && l.prix ? Math.round((1 - l.offre / l.prix) * 100) : null;
+            const coche = choix.has(l.id);
+            return <LigneListe key={l.id} className={coche ? 'is-choisie' : undefined} image={<VignetteV4 src={l.photo}/>} titre={l.titre ? titreTaille(l.titre, l.taille) : '—'}
+              sous={<>{num ? <span className="n-v3-n" data-fp-v4-num="">{num}</span> : null}<span>{[l.pseudo, depuis(l.recu, maintenant)].filter(Boolean).join(' · ')}</span></>}
+              valeur={<span className="vfp-v4-val"><b>{euros(l.prix)}</b>{remise > 0 ? <small>{'−' + remise + ' %'}</small> : null}</span>}
+              onClick={() => basculer(l.id)} attrs={{ 'data-fp-rangee': l.id, 'data-fp-etat': l.etat, 'data-fp-coche': coche ? 'oui' : 'non' }} attrsCorps={{ 'aria-pressed': coche ? 'true' : 'false' }}/>;
+          })}</ListeGroupee> : null}
+        {aEcrire.length > montre ? <button type="button" className="vfp-plus" data-fp-plus="" onClick={() => setMontre((m) => m + PAGE)}>{tr('fp.plus', { n: aEcrire.length - montre })}</button> : null}
+        <Feuille ouverte={!!feuilleV4} onFermer={() => fermerFeuilleV4 && fermerFeuilleV4()} titre={tr('menu.favorisCourt')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fp-v4-feuille': '' }}>
+          {liste.length > 1 ? (
+            <div className="vfp-comptes" role="group" aria-label={tr('fp.comptes')}>
+              {liste.map((c) => <button key={c.uid} type="button" className="vfp-compte" aria-pressed={String(c.uid) === uid} data-fp-compte={c.uid} onClick={() => setUid(String(c.uid))}>{c.nom || c.uid}</button>)}
+            </div>
+          ) : null}
+          <div className="vfp-tete" role="status" aria-live="polite">
+            <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { n: p.fait, total: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
+            {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
+            {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
+            {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
+            {suivi && suivi.etat === 'refuse' ? <span className="vfp-pilule" data-fp-commande="refuse">{tr('fp.commande.refuse')}</span> : null}
+            {p.porte ? <span className="vfp-pilule" data-fp-raison={p.porte}>{tr('fp.raison.' + p.porte)}</span> : null}
+          </div>
+          <Actions elements={actions.filter((a) => a && a.cle !== 'envoyer')} className="vfp-actions"/>
+          <button type="button" className="vfp-compte vfm-ouvrir" aria-expanded={modelesOuverts} aria-pressed={modelesOuverts} data-fpm-ouvrir="" onClick={() => setModelesOuverts((o) => !o)}>
+            <Icon name="chat" size={16}/>{tr('fpm.ouvrir')}
+          </button>
+          {modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}><ModelesFavoris uid={uid} favori={premierFavori(apercu)}/></React.Suspense> : null}
+          {piedFeuille}
+          <GroupeNatif>
+            <RangeeNatif titre={tr('v4.menu')} icone={<Icon name="grid" size={20}/>} fin="chevron" onClick={() => { if (fermerFeuilleV4) fermerFeuilleV4(); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-fp-v4-menu': '' }}/>
+          </GroupeNatif>
+        </Feuille>
+      </section>
+    );
+  }
   return (
     <section className="vfp" data-favoris-pilote={uid} data-fp-etat={p.etat} data-fp-porte={p.porte || 'ok'} data-fp-lecture={p.lecture ? 'oui' : 'non'} aria-busy={p.lecture ? 'true' : undefined}>
       {liste.length > 1 ? (

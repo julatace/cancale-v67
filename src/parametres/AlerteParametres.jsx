@@ -35,7 +35,25 @@ export function useChosesARegarder() {
   const { etat } = useEtatCapture();
   const [base, setBase] = React.useState(() => (_syncInfo && _syncInfo.etat) || '');
   React.useEffect(() => onSyncChange((st) => setBase(String(st || ''))), []);
-  return chosesARegarder({ etat, base });
+  const out = chosesARegarder({ etat, base });
+  // (9 déc., rien-ne-bouge) `lu` : l'état des captures est-il là ? Paramètres l'attend (donnée essentielle) : la rangée d'alerte
+  // arrivée après l'écran poussait toutes les catégories de 64 px (banc rien-ne-bouge).
+  out.lu = etat !== undefined;
+  // …et tant qu'il ne l'est pas, la DERNIÈRE réponse lue sur cet appareil (pour ce compte VRM) tient la place, comme la copie
+  // d'écran : la rangée est là dès la première image, la lecture fraîche la confirme ou la retire. Jamais un nom, un compte :
+  // seulement « quoi » et « combien ». Première ouverture (rien de gardé) : l'écran attend, au plus le plafond habituel.
+  React.useEffect(() => { if (out.lu) ecrireMemo(out.filter((c) => c.id !== 'base')); });
+  if (!out.lu) { const m = lireMemo(); if (m) { const avec = out.concat(m); avec.lu = true; avec.memoire = true; return avec; } }
+  return out;
+}
+const CLE_MEMO = 'vrm_alerte_parametres_memo';
+const proprio = () => { try { return localStorage.getItem('vrm_local_owner') || ''; } catch (_) { return ''; } };
+function lireMemo() {
+  try { const m = JSON.parse(localStorage.getItem(CLE_MEMO) || 'null'); if (!m || m.o !== proprio() || !Array.isArray(m.c)) return null;
+    return m.c.filter((c) => c && (c.id === 'comptes' || c.id === 'extension') && Number(c.n) > 0).map((c) => ({ id: c.id, n: Number(c.n) })); } catch (_) { return null; }
+}
+function ecrireMemo(c) {
+  try { const v = JSON.stringify({ o: proprio(), c: c.map((x) => ({ id: x.id, n: x.n })) }); if (localStorage.getItem(CLE_MEMO) !== v) localStorage.setItem(CLE_MEMO, v); } catch (_) {}
 }
 
 export function AlerteParametres({ onVoir }) {
