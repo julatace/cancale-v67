@@ -18,6 +18,9 @@ const MUTATIONS = {
   'six-places': ['export const PLACES_BARRE = 5;', 'export const PLACES_BARRE = 6;'],
   'retire-injoignable': ['export const horsBarre = (ids) => IDS_ONGLETS.filter((id) => !ids.includes(id));', 'export const horsBarre = (ids) => [];'],
   'ancien-ecrase': ['if (ra !== rb) return ra > rb ? a : b;', 'if (ra !== rb) return b;'],
+  'ebay-ignore': ['export const defautDe = (ctx = contexte) => (ctx && ctx.ebay === true ? ONGLETS_DEFAUT_EBAY : ONGLETS_DEFAUT);', 'export const defautDe = (ctx = contexte) => ONGLETS_DEFAUT;'],
+  'ebay-pas-prouve': ['const ebay = !!(c && c.ebay === true);', 'const ebay = !!(c && c.ebay);'],
+  'ebay-defaut-faux': ["export const ONGLETS_DEFAUT_EBAY = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'ebay']);", "export const ONGLETS_DEFAUT_EBAY = Object.freeze(['journee', 'paires', 'ventes', 'ebay', 'compta']);"],
 };
 if (arg === '--mutation') {
   const { execFileSync } = require('child_process');
@@ -124,6 +127,25 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
     dit(/'onglets\.site\.'/.test(app) || /tr\('onglets\.site\.' \+ c\.site\)/.test(app), 'F5 le nom d\'un espace de site passe par tr()');
     dit(/\{tab==='espace_ebay'&&/.test(app) && /chargerEspaceEbay/.test(lire('src/onglets/EspaceEbayChoix.jsx') || '') && /repli/.test(lire('src/onglets/EspaceEbayChoix.jsx') || ''),
       'F6 l\'onglet eBay : l\'espace eBay à la demande, sinon Ventes · eBay (jamais blanc)');
+
+    // ── G. (10 déc., Julien : « tu n'as pas fait un onglet dédié pour eBay ») eBay RELIÉ ⇒ la barre par défaut porte eBay ──
+    const EB = ['journee', 'paires', 'ventes', 'achats', 'ebay'];
+    const g1 = M.barreDe(null, { ebay: true });
+    dit(eq(g1.ids, EB) && g1.plus === false, 'G1 eBay relié, rien posé ⇒ Aujourd\'hui · Annonces · Ventes · Achats · eBay (5 places, sans « Plus »)', g1);
+    const g2 = M.barreDe({ barre: ['journee', 'ventes', 'compta'] }, { ebay: true });
+    dit(eq(g2.ids, ['journee', 'ventes', 'compta']), 'G2 un choix POSÉ gagne toujours, même avec eBay relié', g2);
+    for (const [nom, c] of [['pas su (undefined)', undefined], ['null', null], ['« 1 »', { ebay: '1' }], ['faux', { ebay: false }]]) {
+      dit(eq(M.barreDe(null, c).ids, barreApp), `G3 eBay ${nom} ⇒ la barre d'aujourd'hui, inchangée`, M.barreDe(null, c));
+    }
+    M.poserContexteOnglets({ ebay: 'oui' });
+    dit(eq(M.barreDe(null).ids, barreApp), 'G4 le contexte n\'est vrai que PROUVÉ (ebay === true)', M.barreDe(null).ids);
+    M.poserContexteOnglets({ ebay: true });
+    dit(eq(M.barreDe(null).ids, EB) && M.ordreLaterale(null).includes('compta') && M.ordreLaterale(null).includes('ebay'), 'G5 le contexte posé suit chaque lecteur (barre, colonne de l\'ordinateur avec eBay ET Argent)', M.ordreLaterale(null));
+    M.poserContexteOnglets({ ebay: false });
+    const hook = (app.match(/function useEbayRelieBarre\([\s\S]*?\n}\n/) || [''])[0];
+    dit(/if \(!Array\.isArray\(comptesEbay\)\) return;/.test(hook) && /!c\.implicite/.test(hook) && /useEbayRelieBarre\(comptesEbay\)/.test(app),
+      'G6 l\'app : « relié » = un compte eBay du registre hors le principal sous-entendu ; en lecture ou pas su ne change rien');
+    dit(/ONGLETS_DEFAUT\.filter\(\(id\) => !barre\.ids\.includes\(id\)\)/.test(gm), 'G7 le Menu porte en tête ce que la barre eBay a laissé (Argent)');
   } catch (e) { dit(false, 'l\'audit tourne', String(e && e.stack || e)); }
   finally { for (const f of [tmp, tmpEd]) if (f) { try { fs.unlinkSync(f); } catch (_) {} } }
   console.log(`\n${ko ? '❌' : '✅'} audit-onglets-choix${mut ? ' [mutation ' + mut + ']' : ''} : ${n - ko}/${n}`);

@@ -9,7 +9,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, ListeOrdonnee } from '../natif/index.js';
-import { barreDe, horsBarre, ONGLETS_DEFAUT, ID_PLUS, useOngletsChoix } from '../ongletsChoix.js';
+import { barreDe, horsBarre, defautDe, ID_PLUS, useOngletsChoix } from '../ongletsChoix.js';
 import { peutRetirer, ajouterA } from './edition.js';
 import '../natif/complements.css';
 import './ModifierBarre.css';
@@ -29,7 +29,9 @@ export function ModifierBarre({ ouvert, onFermer, outils, entreeOnglet, Icone })
   const retirer = (id) => { if (peutRetirer(ids, id)) choix.poser(ids.filter((x) => x !== id)); };
   const ajouter = (id) => choix.poser(ajouterA(ids, id));
   const deplacer = (de, vers) => { const l = [...ids]; const [x] = l.splice(de, 1); l.splice(vers, 0, x); choix.poser(l); };
-  const estDefaut = ids.length === ONGLETS_DEFAUT.length && ids.every((x, i) => x === ONGLETS_DEFAUT[i]);
+  // « Barre d'origine » : la barre par défaut de SON compte (avec eBay s'il a un compte eBay relié) ; montrée quand la sienne en diffère.
+  const origine = defautDe();
+  const estDefaut = ids.length === origine.length && ids.every((x, i) => x === origine[i]);
   const libelles = { retirer: (n) => tr('onglets.retirer', { ecran: n }), ajouter: (n) => tr('onglets.ajouter', { ecran: n }), deplacer: (n) => tr('onglets.deplacer', { ecran: n }), monter: tr('onglets.monter'), descendre: tr('onglets.descendre') };
   const places = [...apercu.ids, ...(apercu.plus ? [ID_PLUS] : [])];
   return (

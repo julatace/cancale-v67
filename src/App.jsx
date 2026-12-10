@@ -955,7 +955,7 @@ import { poserFermeAuRetour } from "./ui/retour.jsx";   // (14 nov., correctif �
 import { BoutonBase, SegmenteBase } from "./composants/Bouton.jsx";
 import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeBarre, badgePaires } from "./navPaires.js";
 // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») La barre du bas au choix.
-import { CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe } from "./ongletsChoix.js";
+import { CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe, poserContexteOnglets, ONGLETS_DEFAUT } from "./ongletsChoix.js";
 import { entreeHistorique } from "./navHistorique.js";   // (16 nov., barre-achats) passer d'un onglet de la barre à un autre n'empile rien   // (14 nov., n° 61) l'onglet « Paires »
 // (14 nov., Studio bleu clair) L'espace d'un écran, le disque et son éventail, l'ondulation au changement d'espace.
 import { espaceDe } from "./design/espace.js";
@@ -19482,7 +19482,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
   const dejaLa = new Set([...tete, ...reste].flatMap((g) => g.tuiles.filter(Boolean).map((t) => t.cle)));
   const groupes = ordi ? reste.map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !(t && tete[0] && tete[0].tuiles.some((x) => x.cle === t.cle))) })) : reste;
   const barre = ordi ? null : barreDe(choixOnglets);
-  const plus = barre && barre.plus ? [{ titre: tr('onglets.plus.groupe'), cle: 'plus', action: 'modifier', tuiles: horsBarre(barre.ids).map((id) => { const t = tuileOnglet(id); return t && !dejaLa.has(t.cle) ? t : null; }).filter(Boolean) }] : [];
+  // (10 déc.) La barre par défaut d'un vendeur eBay (… Achats · eBay, sans « Plus ») : Argent n'y est plus — le même groupe le porte, en tête du Menu.
+  const horsDefaut = barre ? ONGLETS_DEFAUT.filter((id) => !barre.ids.includes(id)) : [];
+  const plus = barre && (barre.plus || horsDefaut.length) ? [{ titre: tr('onglets.plus.groupe'), cle: 'plus', action: 'modifier', tuiles: (barre.plus ? horsBarre(barre.ids) : horsDefaut).map((id) => { const t = tuileOnglet(id); return t && !dejaLa.has(t.cle) ? t : null; }).filter(Boolean) }] : [];
   return [...tete, ...plus, ...groupes].filter((g) => g.tuiles.length || g.action);
 }
 // ⚠️⚠️ (21 nov., onglets-menu) L'ÉCRAN « MENU » (téléphone : ouvert par la photo du compte en haut à droite — il remplace le menu du profil) : la carte du
@@ -22944,6 +22946,21 @@ function useComptesEbay() {
     return () => { stop = true; window.removeEventListener('vrm:ebay-comptes', h); window.removeEventListener('vrm:ebay-maj', m); };
   }, []);
   return c;
+}
+// ⚠️ (10 déc., Julien : « tu n'as pas fait un onglet dédié pour eBay ») eBAY RELIÉ ⇒ LA BARRE PAR DÉFAUT PORTE eBAY
+// (src/ongletsChoix.js `poserContexteOnglets`). « Relié » = un compte eBay du registre, hors le principal sous-entendu ; « pas su »
+// (registre illisible, pas encore lu) ne change RIEN. Pour que la barre ne bouge pas au chargement, la dernière réponse LUE est
+// gardée sur cet appareil, par compte VRM (`vrm_barre_ebay:{owner}`, un souvenir d'affichage, jamais une donnée : il est
+// réécrit à chaque lecture du registre) et posée AVANT le premier dessin de la coque.
+const cleBarreEbay = () => { const o = (AUTH.user && AUTH.user.id) || ''; return o ? 'vrm_barre_ebay:' + o : ''; };
+function useEbayRelieBarre(comptesEbay) {
+  React.useState(() => { let v = false; try { const k = cleBarreEbay(); v = !!k && window.localStorage.getItem(k) === '1'; } catch (_) { v = false; } poserContexteOnglets({ ebay: v }); return v; });
+  React.useEffect(() => {
+    if (!Array.isArray(comptesEbay)) return;   // en cours ou pas su : on garde ce qu'on savait
+    const relie = comptesEbay.some((c) => c && !c.implicite);
+    poserContexteOnglets({ ebay: relie });
+    try { const k = cleBarreEbay(); if (k) window.localStorage.setItem(k, relie ? '1' : '0'); } catch (_) { /* stockage refusé : la barre suivra la lecture */ }
+  }, [comptesEbay]);
 }
 // ═══════════════════════════════════════════════════════════════════════════
 // (24 nov., lot agir-si-connecte) LA SOURCE DE LA PORTE — Julien : « faire absolument tout si l'extension est connectée ;
@@ -33655,6 +33672,7 @@ function AppCoeur() {
   //    (§2.11 : Vinted n'est pas le pivot). Les autres sites doivent être LUS (registre eBay et sonde des lignes
   //    revenus) : « pas su » ne décide rien. Ces deux lectures sont déclarées ici (avant elles l'étaient plus bas).
   const comptesEbay = useComptesEbay();
+  useEbayRelieBarre(comptesEbay);   // (10 déc.) eBay relié ⇒ la barre par défaut porte eBay (src/ongletsChoix.js)
   const [sitesLus,setSitesLus]=useState(undefined);
   const autreSiteRelie = (Array.isArray(comptesEbay) && comptesEbay.some((c) => c && !c.implicite)) || !!(sitesLus && (sitesLus.leboncoin || sitesLus.vestiaire || sitesLus.ebay));
   const premierJour = accountsLoaded && !baseKO && vintedAccounts.length === 0 && comptesEbay !== undefined && sitesLus !== undefined && !autreSiteRelie;

@@ -48,16 +48,36 @@ export function listeChoisie(brut) {
   return vus.slice(0, plusNecessaire(vus.slice(0, PLACES_BARRE)) ? PLACES_BARRE - 1 : PLACES_BARRE);
 }
 
-// LA BARRE à dessiner : { ids (sans « Plus »), plus, perso }.
-export function barreDe(brut) {
+// ⚠️ (10 déc., Julien : « tu n'as pas fait un onglet dédié pour eBay ») LA BARRE D'UN VENDEUR QUI A UN COMPTE eBAY RELIÉ, quand il
+// n'a RIEN posé : Aujourd'hui · Annonces · Ventes · Achats · eBay — 5 places, sans « Plus » ; Argent reste joignable par le Menu
+// (son groupe « Plus », App.jsx `groupesMenu`) et, à l'ordinateur, à la suite dans la colonne. Sans compte eBay : la barre
+// d'aujourd'hui, inchangée. Un choix POSÉ gagne toujours (même s'il redit la barre d'aujourd'hui). « Pas su » (registre des
+// comptes eBay illisible ou pas encore lu) ne vaut pas « relié » : `ebay` n'est vrai que PROUVÉ (ou gardé de la dernière lecture
+// sur cet appareil, pour que la barre ne bouge pas au chargement).
+export const ONGLETS_DEFAUT_EBAY = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'ebay']);
+// Le contexte de la page : { ebay } — posé par l'app (App.jsx `useEbayRelieBarre`), lu par défaut par les règles ci-dessous
+// (un seul endroit sait si eBay est relié ; chaque lecteur de la barre — barre du bas, Menu, colonne, tête — le suit).
+let contexte = Object.freeze({ ebay: false });
+export const contexteOnglets = () => contexte;
+export function poserContexteOnglets(c) {
+  const ebay = !!(c && c.ebay === true);
+  if (ebay === contexte.ebay) return false;
+  contexte = Object.freeze({ ebay });
+  try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('vrm:onglets-contexte')); } catch (_) { /* rien */ }
+  return true;
+}
+export const defautDe = (ctx = contexte) => (ctx && ctx.ebay === true ? ONGLETS_DEFAUT_EBAY : ONGLETS_DEFAUT);
+
+// LA BARRE à dessiner : { ids (sans « Plus »), plus, perso, auto }. `auto` : 'ebay' quand la barre par défaut porte eBay.
+export function barreDe(brut, ctx = contexte) {
   const l = listeChoisie(brut);
-  if (!l) return { ids: [...ONGLETS_DEFAUT], plus: false, perso: false };
-  return { ids: l, plus: plusNecessaire(l), perso: !egal(l, ONGLETS_DEFAUT) };
+  if (!l) { const d = defautDe(ctx); return { ids: [...d], plus: false, perso: false, auto: d === ONGLETS_DEFAUT_EBAY ? 'ebay' : '' }; }
+  return { ids: l, plus: plusNecessaire(l), perso: !egal(l, ONGLETS_DEFAUT), auto: '' };
 }
 
 // L'ordre de la tête de la barre latérale (ordinateur) : la liste choisie, puis les onglets d'aujourd'hui qui n'y sont pas.
-export function ordreLaterale(brut) {
-  const { ids } = barreDe(brut);
+export function ordreLaterale(brut, ctx = contexte) {
+  const { ids } = barreDe(brut, ctx);
   return [...ids, ...ONGLETS_DEFAUT.filter((id) => !ids.includes(id))];
 }
 
@@ -86,8 +106,8 @@ export const nouveauChoix = (avant, barre, maintenant = Date.now()) => ({ v: VER
 // Les identifiants d'ÉCRAN (`tab`) que porte la barre choisie — pour la coque (une place de la barre ne porte pas « ‹ Menu »,
 // et passer de l'une à l'autre remplace l'historique au lieu d'empiler). L'onglet eBay : `espace_ebay`, ou l'écran `ebay`
 // (branche claude/espace-ebay) quand il existe. `load` : celui de l'app.
-export function tabsDeBarre(brut) {
-  return barreDe(brut).ids.flatMap((id) => (id === 'ebay' ? ['espace_ebay', 'ebay'] : [cibleOnglet(id)]));
+export function tabsDeBarre(brut, ctx = contexte) {
+  return barreDe(brut, ctx).ids.flatMap((id) => (id === 'ebay' ? ['espace_ebay', 'ebay'] : [cibleOnglet(id)]));
 }
 export const choixCourant = (load) => { let v = null; try { v = load ? load(CLE_ONGLETS, null) : null; } catch (_) { v = null; } return choixPlusRecent(memoire, v); };
 // `memoire` : le dernier choix posé dans CETTE page — l'écriture de l'app peut partir un peu plus tard (sa file), la barre,
@@ -108,6 +128,14 @@ export function useOngletsChoix(o) {
     window.addEventListener('vrm:save', f); window.addEventListener('storage', g); window.addEventListener('vrm:onglets-choix', relire);
     return () => { window.removeEventListener('vrm:save', f); window.removeEventListener('storage', g); window.removeEventListener('vrm:onglets-choix', relire); };
   }, [o, relire]);
+  // (10 déc.) Le contexte (eBay relié) change la barre par défaut : chaque lecteur se redessine.
+  const [ctx, setCtx] = React.useState(contexte);
+  React.useEffect(() => {
+    const h = () => setCtx(contexte);
+    h();
+    window.addEventListener('vrm:onglets-contexte', h);
+    return () => window.removeEventListener('vrm:onglets-contexte', h);
+  }, []);
   const poser = React.useCallback((ids) => {
     if (!o || !Array.isArray(ids)) return;
     const r = nouveauChoix(choixPlusRecent(ref.current, lire()), ids);
@@ -115,6 +143,7 @@ export function useOngletsChoix(o) {
     try { o.save(o.cle || CLE_ONGLETS, r); } catch (_) { /* l'écriture ratée garde le choix à l'écran ; il repartira au prochain geste */ }
     try { window.dispatchEvent(new Event('vrm:onglets-choix')); } catch (_) { /* rien */ }
   }, [o, lire]);
-  const barre = React.useMemo(() => barreDe(brut), [brut]);
-  return { brut, barre, poser, parDefaut: () => poser([...ONGLETS_DEFAUT]) };
+  const barre = React.useMemo(() => barreDe(brut, ctx), [brut, ctx]);
+  // « Barre d'origine » : RIEN de posé (une liste vide) ⇒ la barre par défaut de SON compte (avec eBay s'il est relié).
+  return { brut, barre, poser, parDefaut: () => poser([]) };
 }
