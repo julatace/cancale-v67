@@ -48,8 +48,10 @@ Lancés tous, 3 en parallèle, sur l'arbre de la branche (identique à `main` ho
 - `audit-controle-prod-quotidien`, `audit-entree-publier-ailleurs` : exigent `dist/` (« lance npm run build ») —
   verts après le build.
 - `audit-facturx` : sort en 2 (« NON VÉRIFIÉ par les validateurs officiels ») — attendu sans XSD/veraPDF.
-- Les audits qui dépassent 120 s (`audit-coherence`, `audit-bilan-*`, `audit-charge-*`…) ont été relancés sans
-  délai : voir la PR pour la liste et leur résultat.
+- Les 12 audits qui dépassent 120 s (`audit-coherence`, `audit-bilan-mois`, `audit-bilan-semaine`,
+  `audit-charge-milliers`, `audit-charge-rappels`, `audit-ebay-lecture`, `audit-ext-contrat-messages`,
+  `audit-marque-cle-lue`, `audit-rappel-urssaf`, `audit-renum-b`, `audit-sections-differees`,
+  `audit-tables-typees-sql`) ont été relancés sans limite : tous verts.
 
 ## 5. Extension
 
