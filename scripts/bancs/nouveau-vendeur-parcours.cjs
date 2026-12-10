@@ -188,7 +188,10 @@ const MESURE = (pg) => pg.evaluate(() => {
   const pleins = [...Rr.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length;
   const deborde = document.documentElement.scrollWidth > innerWidth + 1;
   const petits = [...Rr.querySelectorAll('button, a[href], [role="switch"]')].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 24) || e.getAttribute('aria-label') || '?', Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => Math.min(w, h) < 43.5);
-  return { pleins, deborde, petits, texte: Rr.innerText };
+  // (v4) LE plein de la page : une pilule de 54 px (rayon ≥ 26), le fond le plus clair de la page en sombre (blanc v4).
+  const pl = Rr.querySelector('[data-pn-plein]'); const ps = pl ? getComputedStyle(pl) : null; const pr = pl ? pl.getBoundingClientRect() : null;
+  const plein = pl ? { h: Math.round(pr.height), rayon: parseFloat(ps.borderTopLeftRadius) || 0, fond: ps.backgroundColor } : null;
+  return { pleins, deborde, petits, plein, texte: Rr.innerText };
 });
 const etapeVue = (pg) => pg.getAttribute('[data-parcours-nouveau]', 'data-pn-etape').catch(() => null);
 const rangVu = (pg) => pg.getAttribute('[data-parcours-nouveau]', 'data-pn-rang').catch(() => null);
@@ -199,6 +202,7 @@ async function juger(pg, etq, nom, tel) {
   dit(me && !me.deborde, `${etq} ${nom} : rien ne déborde`);
   if (tel) dit(me && me.petits.length === 0, `${etq} ${nom} : chaque cible fait 44 px`, me && JSON.stringify(me.petits));
   dit(me && !RAW.test(me.texte), `${etq} ${nom} : aucune clé de traduction ni « undefined »`, me && (me.texte.match(RAW) || [''])[0]);
+  dit(me && me.plein && Math.abs(me.plein.h - 54) <= 1 && me.plein.rayon >= 26, `${etq} ${nom} : le plein est la pilule v4 de 54 px`, me && JSON.stringify(me.plein));
   return me;
 }
 
@@ -220,13 +224,19 @@ async function partieVitrine(nav, W, sombre) {
     const prix = document.querySelector('[data-prix-ligne]');
     // Le texte du PREMIER écran seulement (ce qu'on lit en 5 secondes).
     const t = [...hero.querySelectorAll('h1, p, span, a, li, div')].filter((e) => e.children.length === 0 && dansEcran(e)).map((e) => e.textContent).join(' ');
-    return { h1: dansEcran(hero.querySelector('h1')), cta: !!cta, prix: dansEcran(prix), prixTxt: prix ? prix.textContent : '', t, deborde: document.documentElement.scrollWidth > innerWidth + 1 };
+    // (v4) Les quatre sites sur UNE ligne (même haut, à 2 px près) ; le fond de page noir v4 (#0B0B0D).
+    const sites = [...document.querySelectorAll('.av-marque-site')].map((e) => Math.round(e.getBoundingClientRect().top));
+    const uneLigne = sites.length >= 4 && Math.max(...sites) - Math.min(...sites) <= 2;
+    const fond = getComputedStyle(document.querySelector('.av') || document.body).backgroundColor;
+    return { uneLigne, fond, h1: dansEcran(hero.querySelector('h1')), cta: !!cta, prix: dansEcran(prix), prixTxt: prix ? prix.textContent : '', t, deborde: document.documentElement.scrollWidth > innerWidth + 1 };
   });
   dit(vu.h1, `${etq} À QUOI SERT VRM : le titre est dans le premier écran`);
   dit(/eBay/.test(vu.t) && /Vinted/.test(vu.t), `${etq} POUR QUI : les sites (dont eBay) se lisent sans défiler`, vu.t.slice(0, 160));
   dit(vu.prix && vu.prixTxt.includes(R.PRIX_MOIS), `${etq} COMBIEN : « ${R.PRIX_MOIS} € » dans le premier écran`, vu.prixTxt);
   dit(vu.cta, `${etq} COMMENT COMMENCER : « Essayer » visible sans défiler`);
   dit(!vu.deborde, `${etq} rien ne déborde`);
+  dit(vu.uneLigne, `${etq} les quatre sites sur une seule ligne`);
+  dit(vu.fond === 'rgb(11, 11, 13)', `${etq} le noir v4 (#0B0B0D), plus l'ardoise`, vu.fond);
   dit(!RAW.test(vu.t), `${etq} aucune clé brute`, (vu.t.match(RAW) || [''])[0]);
   await shot(pg, `${W}-${sombre ? 'sombre' : 'clair'}-01-vitrine`);
   dit(journal.erreurs.length === 0, `${etq} aucune erreur JS`, journal.erreurs.join(' | '));

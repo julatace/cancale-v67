@@ -373,7 +373,9 @@
 .av-video-cadre{background:var(--cadre);padding:10px;border:1px solid var(--bord)}
 .av-video-cadre img{border-radius:24px}
 @media (max-width:759px){
-  .av-marques{gap:8px 14px}
+  .av-marques{gap:10px 10px;flex-wrap:wrap}
+  /* (10 déc., nouveau-vendeur) Au téléphone : « Marche avec » sur sa ligne, les quatre sites sur UNE ligne dessous. */
+  .av-marques-label{flex-basis:100%}
   .av-simulations-attente{min-height:3000px}
   .av-temps{padding:0 18px}
 }
@@ -403,6 +405,8 @@
 .av-marque-site i{display:inline-block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .av-marque-vinted i{--m:url(/marques/vinted.svg);width:12px;height:18px;margin-right:4px}
 .av-marque-ebay i{--m:url(/marques/ebay.svg);width:52px;height:21px}
+/* (10 déc., nouveau-vendeur) Au téléphone : les quatre sites sur UNE ligne (texte 13,5 px, eBay réduit d’autant). */
+@media (max-width:759px){.av .av-marque-site{font-size:13.5px;letter-spacing:-.02em}.av .av-marque-vinted i{width:10px;height:15px;margin-right:3px}.av .av-marque-ebay i{width:40px;height:16px}.av .av-marques{column-gap:11px}}
 .av-hero{padding-top:24px}
 @media (min-width:1024px){.av-hero-grille{min-height:0;align-items:center;padding-top:8px}}
 .av-droite .av-btn:not(.la){display:none}
