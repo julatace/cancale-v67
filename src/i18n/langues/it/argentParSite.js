@@ -55,6 +55,6 @@ export default {
   "v4g.pasPublie": "Apri Vendite una volta: il grafico si calcola lì.",
   "v4g.beneficeParMois": "Utile per mese",
   "v4g.avantDep": "utile prima delle tue spese",
-  "v4g.memeQueVendu": "stesso importo del venduto",
+  "v4g.memeQueVendu": "come il venduto",
   "v4g.choixMois": "Scegli il mese",
 };

@@ -50,7 +50,7 @@ export default function GrapheArgent({ mode = 'mois', points = [], courbe = null
       data-arg-graphe-n={String(P.filter((p) => !p.futur).length)}>
       <div className="n-v4a-gr-tete">
         <p className="n-v4-lab" data-arg-base="vente">{titre}</p>
-        <p className="n-v4a-gr-total" data-arg-graphe-ecrit=""><b>{totalCts == null ? '—' : eurC(totalCts, montant)}</b>{n != null ? <span>{tr('v4.ventes', { n })}</span> : null}</p>
+        <p className="n-v4a-gr-total" data-arg-graphe-ecrit=""><b>{totalCts == null ? '—' : eurC(totalCts, montant).replace(/\u202f/g, '\u00a0')}</b>{n != null ? <span>{tr('v4.ventes', { n })}</span> : null}</p>
       </div>
       <div className={cx('n-v4a-gr-zone', t && 'is-touche')} role="img" {...tAttrs}
         aria-label={tr('v4g.aria', { titre, total: totalCts == null ? '—' : eurC(totalCts, montant) }) + (t ? ' · ' + dateLongue(t) + ' · ' + valeurPoint(t, i) : '')}>
@@ -89,7 +89,7 @@ export default function GrapheArgent({ mode = 'mois', points = [], courbe = null
           </div>
         ) : null}
       </div>
-      <table className="n-v4a-sr" data-arg-graphe-table="">
+      <table className="n-v4a-sr n-lu-seul" data-arg-graphe-table="">
         <caption>{titre}</caption>
         <thead><tr><th scope="col">{tr(mode === 'annee' ? 'v4g.colMois' : 'v4g.colJour')}</th><th scope="col">{tr('v4g.cleVendu')}</th><th scope="col">{tr('v4g.colVentes')}</th>{C ? <th scope="col">{tr('v4g.cleBenefice')}</th> : null}</tr></thead>
         <tbody>{P.filter((p) => !p.futur).map((p) => { const k = P.indexOf(p); return <tr key={p.cle}><th scope="row">{dateLongue(p)}</th><td>{eurC(p.c, montant)}</td><td>{p.n}</td>{C ? <td>{eurC(C[k], montant)}</td> : null}</tr>; })}</tbody>

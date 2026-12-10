@@ -1,4 +1,5 @@
 require('./_porte-banc.cjs');
+const { toucherQuestion } = require('./_argent-question.cjs');   // (10 déc.) la feuille « ⋯ » de la vue v4
 // ════════════════════════════════════════════════════════════════════════════
 //  ARGENT : UN ONGLET = UNE QUESTION (4 déc., chantier F9 argent-visuel)
 //      npm run build && BANC_PORT=4795 node scripts/bancs/argent-questions.cjs
@@ -93,6 +94,21 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
     await pg.waitForSelector('[data-v2-argent-mois]', { timeout: 40000 }).catch(() => {});
     await calme(pg);
     const vue = {};
+    // (10 déc. après-midi) La vue v4 d'Argent (téléphone ET ordinateur) : les quatre questions vivent dans la feuille du « ⋯ »
+    // (toucherQuestion) ; la vue elle-même (bénéfice, graphique, par site…) est jugée par scripts/bancs/argent-graphiques.cjs.
+    if (await pg.$('[data-arg-v4-vue]')) {
+      for (const q of ['vendu', 'gagne', 'declare', 'attends']) {
+        const fait = await toucherQuestion(pg, q);
+        const actif = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-arg-panneau-actif]')].find((x) => x.getClientRects().length); return e ? e.getAttribute('data-arg-panneau-actif') : null; });
+        dit(fait && actif === q, `Q ${ou} : la question « ${q} » s'ouvre dans la feuille « ⋯ » (vue v4)`, { fait, actif });
+        await pg.screenshot({ path: path.join(SHOTS, `${nomBase}-${taille}-${sombre ? 'sombre' : 'clair'}-${q}.png`), fullPage: false });
+      }
+      const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      dit(deb <= 1, `X ${ou} : la page ne déborde pas (vue v4)`, deb);
+      dit(!erreurs.length, `E ${ou} : aucune erreur d'app (vue v4)`, erreurs.slice(0, 3));
+      await ctx.close();
+      return;
+    }
     for (const q of ['vendu', 'gagne', 'declare', 'attends']) {
       const b2 = await pg.$(`[data-v2-argent-mois] [role="radio"][data-arg-q="${q}"]`);
       if (!dit(!!b2, `Q ${ou} : l'onglet « ${q} » existe`)) continue;

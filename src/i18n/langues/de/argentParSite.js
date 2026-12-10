@@ -55,6 +55,6 @@ export default {
   "v4g.pasPublie": "Öffne Verkäufe einmal: Das Diagramm wird dort berechnet.",
   "v4g.beneficeParMois": "Gewinn pro Monat",
   "v4g.avantDep": "Gewinn vor deinen Ausgaben",
-  "v4g.memeQueVendu": "gleicher Betrag wie verkauft",
+  "v4g.memeQueVendu": "wie verkauft",
   "v4g.choixMois": "Monat wählen",
 };

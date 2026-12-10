@@ -280,9 +280,14 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         dit(A && A.heros && A.heros.couv && /prix manquants?/.test(A.heros.couv) && A.heros.porte, 'G3 · Année : le manque nommé sous le bénéfice, touchable', A && A.heros && A.heros.texte);
         const dblA = A ? doublons(A.montants) : ['?'];
         dit(A && dblA.length === 0, 'G4 · Année : aucun montant écrit deux fois', dblA.join(', ') + ' · ' + (A ? A.montants.join(' ; ') : ''));
-        if (!tel) {
+        if (!tel && T.vp.width >= 1280) {
           const col = await pg.evaluate((R) => { const g = document.querySelector(R + ' .n-v4a-haut-g'), d = document.querySelector(R + ' .n-v4a-haut-d'); if (!g || !d) return null; const a = g.getBoundingClientRect(), c = d.getBoundingClientRect(); return { g: Math.round(a.left), gw: Math.round(a.width), d: Math.round(c.left), dw: Math.round(c.width), haut: Math.round(c.top - a.top) }; }, RACINE);
           dit(col && col.d > col.g + col.gw - 1 && col.gw > col.dw && Math.abs(col.haut) < 4, 'G12 · 1512 : le graphique LARGE à gauche, « Par site » à côté, en haut', JSON.stringify(col));
+        }
+        if (!tel && T.vp.width < 1280) {
+          const lay = await pg.evaluate((R) => { const g = document.querySelector(R + ' .n-v4a-b-graphe'), v = document.querySelector(R); const s = document.querySelector(R + ' .n-v4a-b-site'), o = document.querySelector(R + ' .n-v4a-b-sorties');
+            if (!g || !v || !s || !o) return null; const a = g.getBoundingClientRect(), w = v.getBoundingClientRect(), b = s.getBoundingClientRect(), c = o.getBoundingClientRect(); return { graphe: Math.round(a.width), vue: Math.round(w.width), site: Math.round(b.left), sorties: Math.round(c.left), hautSite: Math.round(b.top), hautSorties: Math.round(c.top) }; }, RACINE);
+          dit(lay && lay.graphe >= lay.vue - 2 && lay.sorties > lay.site && Math.abs(lay.hautSite - lay.hautSorties) < 4, 'G12 · 1024 : le graphique sur toute la largeur, « Par site » à gauche face à « Ce qui sort »', JSON.stringify(lay));
         }
         if (CAP) {
           await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) e.scrollTop = 0; }); await pg.waitForTimeout(300);
@@ -386,7 +391,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         dit(V && memeTotal(V.graphe) && V.graphe.pleines >= 6 && !V.ge && !V.auMoins, `mois plein · ${T.nom} : barres sur la plupart des jours, total écrit = barres, aucun « ≥ »`, V && V.graphe && `${V.graphe.pleines} jours · ${V.graphe.ecrit}`);
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         dit(deb <= 1, `mois plein · ${T.nom} : aucun débordement horizontal`, `${deb}px`);
-        if (T.vp.width >= 760) {
+        if (T.vp.width >= 1280) {
           const vide = await pg.evaluate((R) => { const g = document.querySelector(R + ' .n-v4a-haut-g'), d = document.querySelector(R + ' .n-v4a-haut-d'); if (!g || !d) return null; return { g: Math.round(g.getBoundingClientRect().height), d: Math.round(d.getBoundingClientRect().height) }; }, RACINE);
           dit(vide && Math.abs(vide.g - vide.d) < Math.max(vide.g, vide.d) * 0.45, `mois plein · ${T.nom} : les deux colonnes se répondent (pas une moitié d'écran vide)`, JSON.stringify(vide));
         }

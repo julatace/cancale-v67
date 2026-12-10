@@ -212,6 +212,7 @@
   :root:root body .n-v4a-manque-chev { font: 400 16px/1 var(--n-police) !important; color: var(--n-v3-gris) !important; margin-top: -1px !important; }
   :root:root body .n-v4a-manque:focus-visible { outline: none !important; } :root:root body .n-v4a-manque:focus-visible .n-v4a-manque-pil { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
   :root:root body .n-v4a-vue [data-arg-recu-liste] { margin: 0 0 30px !important; }
+  :root:root body .n-v4a-vue [data-arg-recu-liste] .n-v4-r > span { white-space: nowrap !important; }
   :root:root body .n-v4a-vue .n-v4a-vs.n-v4-bon { color: var(--n-v3-vert) !important; font-weight: 600 !important; }
   :root:root body .n-v4a-vue .n-v4a-b-sorties > .n-v4-lab, :root:root body .n-v4a-vue .n-v4a-b-avenir > .n-v4-lab { margin: 30px 0 10px !important; }
   :root:root body .n-v4a-vue .n-v4a-b-sorties .n-v4-rep, :root:root body .n-v4a-vue .n-v4a-b-avenir .n-v4-rep { margin-top: 0 !important; }
@@ -320,6 +321,25 @@
   :root:root body .n-v4a-gr.is-annee .n-v4a-gr-barres, :root:root body .n-v4a-gr.is-annee .n-v4a-gr-axe { gap: 16px !important; }
   :root:root body .n-v4a-gr-plot .n-v4a-gr-barres i { max-width: 34px !important; }
   :root:root body .n-v4a-gr-benef-plot .n-v4a-gr-barres i { max-width: 22px !important; }
+  /* De 760 à 1279 px (1024, iPad en paysage) : deux colonnes égales y seraient trop étroites pour « Par site ». Le bénéfice et
+     le reçu côte à côte, le graphique sur toute la largeur, puis « Par site » à gauche face à ce qui sort, à venir et annulées. */
+  @media (max-width: 1279px) {
+    :root:root body .n-v4a-haut { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 0 28px !important; }
+    :root:root body .n-v4a-haut-g, :root:root body .n-v4a-haut-d { display: contents !important; }
+    :root:root body .n-v4a-tete2 { grid-column: 1 / -1 !important; grid-row: 1 !important; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 0 28px !important; align-items: end !important; }
+    :root:root body .n-v4a-tete2 > [data-arg-heros] { margin: 0 !important; }
+    :root:root body .n-v4a-tete2 > [data-arg-recu-liste] { margin: 0 0 6px !important; }
+    :root:root body .n-v4a-b-graphe { grid-column: 1 / -1 !important; grid-row: 2 !important; }
+    :root:root body .n-v4a-b-site { grid-column: 1 !important; grid-row: 3 / span 4 !important; }
+    :root:root body .n-v4a-haut-d .n-v4a-b-site .n-v4a-par-site { margin-top: 30px !important; }
+    :root:root body .n-v4a-b-sorties { grid-column: 2 !important; grid-row: 3 !important; }
+    :root:root body .n-v4a-b-avenir { grid-column: 2 !important; grid-row: 4 !important; }
+    :root:root body .n-v4a-b-annulees { grid-column: 2 !important; grid-row: 5 !important; }
+    /* Un seul site (pas de « Par site ») : ce qui sort à gauche, à venir et annulées à droite. */
+    :root:root body .n-v4a-haut:has(.n-v4a-b-site > [hidden]) .n-v4a-b-sorties { grid-column: 1 !important; grid-row: 3 / span 3 !important; }
+    :root:root body .n-v4a-haut:has(.n-v4a-b-site > [hidden]) .n-v4a-b-avenir { grid-row: 3 !important; }
+    :root:root body .n-v4a-haut:has(.n-v4a-b-site > [hidden]) .n-v4a-b-annulees { grid-row: 4 !important; }
+  }
   /* Le bénéfice et le reçu côte à côte quand la colonne a la place (pas à 1024 : un bénéfice à 6 chiffres y serait coupé). */
   @media (min-width: 1280px) {
     :root:root body .n-v4a-tete2 { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 0 24px !important; align-items: end !important; }

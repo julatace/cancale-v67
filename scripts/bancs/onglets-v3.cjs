@@ -387,13 +387,14 @@ async function jouerGraphe(pg, onglet) {
   await pg.waitForTimeout(150);
   const etat = () => pg.evaluate((s) => { const g = document.querySelector(s); const v = g.querySelector('.n-v4-touche-val'); const t = g.querySelector('.n-v4-touche-trait');
     const barres = [...g.querySelectorAll(':scope > div i, .n-v4a-gr-barres > span i')].map((i) => getComputedStyle(i).backgroundColor);
-    return { i: g.getAttribute('data-v4-touche'), val: v ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres }; }, sel);
+    const futur = !!g.querySelector('.n-v4a-gr-barres > span.touche.is-futur');   // (10 déc.) un jour sans donnée (à venir, pas su) n'a pas de barre à blanchir
+    return { i: g.getAttribute('data-v4-touche'), val: v ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres, futur }; }, sel);
   const e0 = await etat();
   if (e0.i !== '0') pb.push(`le premier point n’est pas choisi (data-v4-touche=${e0.i})`);
   if (!e0.val) pb.push('aucune valeur écrite au-dessus');
   if (e0.h !== 18) pb.push(`emplacement de ${e0.h} px au lieu de 18`);
   if (onglet === 'journee' && !e0.trait) pb.push('ni trait ni point sur la courbe');
-  if (onglet === 'argent') { const blanc = e0.barres.filter((c) => /245, 245, 247|22, 24, 29/.test(c)).length; if (blanc !== 1) pb.push(`${blanc} barres blanches au lieu d’une (la touchée)`); }
+  if (onglet === 'argent' && !e0.futur) { const blanc = e0.barres.filter((c) => /245, 245, 247|22, 24, 29/.test(c)).length; if (blanc !== 1) pb.push(`${blanc} barres blanches au lieu d’une (la touchée)`); }
   await pg.mouse.move(r.x + r.w * 0.98, r.y + r.h / 2); await pg.waitForTimeout(150);
   const e1 = await etat();
   if (e1.i == null || Number(e1.i) < 5) pb.push(`le glissement à droite ne choisit pas le dernier point (${e1.i})`);
