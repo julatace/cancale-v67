@@ -8,7 +8,7 @@ export default {
   "v4ps.benefSur": "profit {m} · price known {k}/{n}",
   "v4ps.benefPasSu": "profit —",
   "v4ps.saisir": "{site}: enter {n} purchase prices",
-  "v4ps.pourquoi": "The same sales as “Sales”: completed, dated on the sale day (“Received” is dated on payout). A site’s profit: its sales with a known purchase price, minus their cost, fees and URSSAF. Your expenses belong to no site: they are in the total profit. “price known 3/5”: 3 sales out of 5 have their purchase price; it is not a minimum (a pair with an unknown price may be sold at a loss); tap the row to enter the others.",
+  "v4ps.pourquoi": "The same sales as “Sales”: completed, dated on the sale day (“Received” is dated on payout). A site’s profit: its sales with a known purchase price, minus their cost, fees and URSSAF. Your expenses belong to no site: they are in the total profit. “price known 3/5”: 3 sales out of 5 have their purchase price; it is not a minimum (an item with an unknown price may be sold at a loss); tap the row to enter the others.",
   "v4ps.pasPublie": "Open Sales once: the amounts per site are calculated there.",
   "v4ps.pourquoiSite": "{site}: profit — ({raison}).",
   "v4ps.raisonPrix": "no purchase price known for its sales; tap the row to enter them",

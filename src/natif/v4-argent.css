@@ -335,10 +335,11 @@
     :root:root body .n-v4a-b-sorties { grid-column: 2 !important; grid-row: 3 !important; }
     :root:root body .n-v4a-b-avenir { grid-column: 2 !important; grid-row: 4 !important; }
     :root:root body .n-v4a-b-annulees { grid-column: 2 !important; grid-row: 5 !important; }
-    /* Un seul site (pas de « Par site ») : ce qui sort à gauche, à venir et annulées à droite. */
-    :root:root body .n-v4a-haut:has(.n-v4a-b-site > [hidden]) .n-v4a-b-sorties { grid-column: 1 !important; grid-row: 3 / span 3 !important; }
-    :root:root body .n-v4a-haut:has(.n-v4a-b-site > [hidden]) .n-v4a-b-avenir { grid-row: 3 !important; }
-    :root:root body .n-v4a-haut:has(.n-v4a-b-site > [hidden]) .n-v4a-b-annulees { grid-row: 4 !important; }
+    /* Un seul site (pas de « Par site ») : ce qui sort à gauche, à venir et annulées à droite. Le drapeau `data-arg-un-site` est posé
+       par la vue (ArgentV4.jsx, la même règle que « Par site » caché) : plus de `:has()` non-sujet (audit-has-non-sujet). */
+    :root:root body .n-v4a-haut[data-arg-un-site] .n-v4a-b-sorties { grid-column: 1 !important; grid-row: 3 / span 3 !important; }
+    :root:root body .n-v4a-haut[data-arg-un-site] .n-v4a-b-avenir { grid-row: 3 !important; }
+    :root:root body .n-v4a-haut[data-arg-un-site] .n-v4a-b-annulees { grid-row: 4 !important; }
   }
   /* Le bénéfice et le reçu côte à côte quand la colonne a la place (pas à 1024 : un bénéfice à 6 chiffres y serait coupé). */
   @media (min-width: 1280px) {

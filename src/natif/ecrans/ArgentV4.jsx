@@ -13,6 +13,7 @@ import { GrandChiffre, BoutonBlanc, DuoCases, Lab, ListeChiffres } from '../v4.j
 import { ListeGroupee, LigneListe, IconeV3, PiluleMenu } from '../v3.jsx';
 import { cx } from '../outils.js';
 import '../v4-argent.css';
+import { lazySur } from '../../chargementSur.js';
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo
 import ParSiteMorceau from './ArgentParSite.jsx';   // (10 déc. après-midi) avec la vue : rien ne bouge quand il arrive
 
@@ -43,7 +44,7 @@ export const LabBaseVentes = () => <Lab attrs={{ 'data-arg-base': 'vente' }}>{tr
 // (10 déc. après-midi — Julien : « des graphiques dans Argent, hyper simples à comprendre, vraiment hyper minimalistes ») Le
 // graphique est un morceau À LA DEMANDE (src/natif/ecrans/ArgentGraphe.jsx) ; sa place est réservée dès la 1re image par la même
 // boîte (`.n-v4a-gr`, hauteur fixe dans v4-argent.css) : rien ne bouge quand il arrive.
-const GrapheMorceau = React.lazy(() => import('./ArgentGraphe.jsx'));
+const GrapheMorceau = lazySur(() => import('./ArgentGraphe.jsx'), { raison: 'fond' });   // jamais un React.lazy nu (audit-ouverture)
 function GrapheReserve({ mode, titre }) {
   return <div className={cx('n-v4a-gr', 'is-' + mode)} data-arg-graphe-attente="" aria-busy="true"><div className="n-v4a-gr-tete"><p className="n-v4-lab" data-arg-base="vente">{titre}</p><p className="n-v4a-gr-total"><span className="n-v4-os n-v4a-os-total" aria-hidden="true"/></p></div><div className="n-v4a-gr-zone"/></div>;
 }
@@ -102,7 +103,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
       {/* (10 déc., revue du coordinateur) Des BLOCS rangés : au téléphone une colonne (bénéfice, reçu, graphique, par site, ce qui
           sort, à venir, annulées) ; à l'ordinateur, à gauche le bénéfice et le reçu côte à côte, le graphique, ce qui sort et à venir ;
           à droite par site et annulées (v4-argent.css : `display: contents` + `order` au téléphone). */}
-      <div className="n-v4a-haut">
+      <div className="n-v4a-haut" data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">
           <div className="n-v4a-tete2">
             <GrandChiffre libelle={!V ? '' : tr(H && H.notion === 'brut' ? 'v4g.brutEn' : 'v4g.beneficeEn', { p: V.periode })}
