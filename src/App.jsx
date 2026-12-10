@@ -17080,6 +17080,8 @@ const ICON_PATHS = {
   // Réglages : mêmes traits que le reste, pour remplacer les emojis qui
   // juraient entre eux (chacun est dessiné par un fournisseur différent).
   mail:   <><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></>,
+  // (10 déc.) « Recevoir tes ventes par e-mail » (Paramètres) : une enveloppe qui fait suivre (une icône par ligne).
+  mailSuivre: <><path d="M14 18H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/><path d="M17 15h5"/><path d="m19.5 12.5 2.5 2.5-2.5 2.5"/></>,
   key:    <><circle cx="8" cy="15" r="4.2"/><path d="m11 12 8.5-8.5M17 6l2.5 2.5M14.5 8.5 17 11"/></>,
   door:   <><path d="M14.5 3.2H6.8a1.6 1.6 0 0 0-1.6 1.6v14.4a1.6 1.6 0 0 0 1.6 1.6h7.7"/><path d="M11 12h9.5m0 0-3-3m3 3-3 3"/></>,
   // (20 nov., Julien : « fais un beau logo pour relier les articles ») deux maillons arrondis, enlacés sur la diagonale.

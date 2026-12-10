@@ -2467,7 +2467,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (10 nov., lot AQ — demande 6 de Julien) SON adresse VRM, créée par le serveur à la première
       // ouverture (`email-rattacher?mode=adresse-unique`) : une ligne, la feuille fait le reste.
       { id:'adresse-vrm', type:'nav', ic:'send', lib:tr('reglages.adresse-vrm.lib'), desc:tr('reglages.adresse-vrm.desc'), onClick:()=>setFeuilleAdresseVrm(true), data:{ 'data-reglage-adresse-vrm':'' } },
-      { id:'ventes-email', type:'nav', ic:'mail', lib:tr('gve.titre'), desc:tr('gve.desc'), onClick:()=>setFeuilleVentesEmail(true), data:{ 'data-reglage-ventes-email':'' } },
+      { id:'ventes-email', type:'nav', ic:'mailSuivre', lib:tr('gve.titre'), desc:tr('gve.desc'), onClick:()=>setFeuilleVentesEmail(true), data:{ 'data-reglage-ventes-email':'' } },
       // (6 nov.) Les colis en casier que Mondial Relay n'annonce que par SMS : jeton + pas-à-pas Raccourcis.
       // (10 nov., Julien : « mets ça avec les e-mails ») Rangé dans « Mes e-mails », sous le transfert des e-mails.
       { id:'sms-colis', type:'panneau', nu:true, ic:'truck', lib:tr('reglages.sms-colis.lib'), desc:tr('reglages.sms-colis.desc'), val: etatJetonSms(jetonSms) === 'actif' ? tr('reglages.sms.actif') : etatJetonSms(jetonSms) === 'coupe' ? tr('reglages.sms.coupe') : tr('reglages.sms.aActiver'), data:{ 'data-reglage-sms':etatJetonSms(jetonSms) },
