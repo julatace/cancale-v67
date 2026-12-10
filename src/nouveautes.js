@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») un rond « grille » en haut de chaque onglet ouvre le Menu.
+  { id: 'menu-en-haut', date: '2026-12-10', titre: 'Le Menu revient en haut', phrase: 'Le rond grille en haut à droite ouvre tous les écrans.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., maquettes v4 02, 03, 04, 24) Annonces au téléphone : une liste, Filtres et « ⋯ » en feuilles.
   { id: 'v4-annonces', date: '2026-12-09', titre: 'Annonces : une liste, filtres en feuille', phrase: 'En ligne, Brouillons, Toutes ; le reste dans Filtres et « ⋯ ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., v4) Stock visuel au téléphone : étagères en cases, portants à crochets, Ranger « Posée en A4 ».
