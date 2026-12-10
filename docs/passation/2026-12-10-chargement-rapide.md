@@ -56,6 +56,23 @@ saute seule de « En route » à « À retirer » (#1927) ; Ventes, la copie (5 
   Ajouté au job CI « Bancs sous WebKit ». Ici (Chromium, CPU ×2, machine chargée) : avant 1 défaut (journee:retraits, −156 px à
   9,5 s), après 0 sur 10 chargements.
 
+### Suite : la forme d'attente v4 au pixel (Aujourd'hui, Argent)
+
+- `src/Squelette.jsx` (`V4`) et `index.html` (`.bs-v4`, même table) : chaque os est posé à la place MESURÉE du bloc de l'écran vrai
+  (`scripts/bancs/_sonde-blocs.cjs`, 390 sombre ; y relatifs au haut du corps, 70 px). Il couvre les pilules, le libellé, le grand
+  chiffre, la ligne dessous, les barres, la répartition, le premier repli (Argent), et le graphe, le bouton plein, les deux cases et
+  les photos (Aujourd'hui). Une liste « Retirée partout » rangée ⇒ sa rangée est réservée et tout le reste descend de 84 px, dans
+  l'app comme avant elle (`data-vrm-boot-retraits`, public/demarrage-theme.js). L'ordinateur garde l'ancienne forme.
+- `reperes-fixes` R3 : chaque os vu doit tenir DANS le bloc vrai du même nom et du même rang (même bord gauche, ±2 px). Pour
+  Aujourd'hui et Argent, un squelette montré sans os est rouge.
+  Build d'avant : 2 rouges (« aucun os »). Après : vert (journee, journee:retraits, compta ; neuf et retour ; `BANC_LENT=600`).
+- Rouges présents AVANT comme APRÈS (pas causés ici) : Annonces (R1 : les rangées remontent de 3 px vers 7 à 9 s ; R2 :
+  « En ligne » devient choisi tard) ; Achats (« En route » → « À retirer », #1927).
+- « données du 23 nov. » (Ventes, son téléphone) : c'est `vrm_fraicheur`. Le serveur a un incident `casse:vinted:ventes` ouvert
+  depuis le 23 nov. Lu en base (lecture seule) : 4 de ses comptes n'ont plus de ventes relues depuis le 23 nov.
+  (`harvest_*_orders_sold` capturé le 23 nov.) ; 2 l'ont été le 8 et le 10 déc. La date est donc VRAIE. Elle mérite une ligne
+  en tête avec le geste (« ouvrir Vinted sur ces comptes »), pas une note grise en bas. Pas fait ici.
+
 ## Preuves
 
 | contrôle | avant (chargement-stable) | après |
@@ -85,9 +102,10 @@ annoncé. À refaire sur une machine calme (`scratchpad/rapide/mesure2.sh`, ou l
 
 ## Ce qui reste
 
-- Le squelette d'attente (index.html, `Squelette`) n'a pas la forme v4 des écrans (une liste générique, puis pilules, héros et
-  barres) : c'est un remplacement visible que `reperes-fixes` ne voit pas (un squelette n'a pas de texte). Lot suivant : un squelette
-  par écran à la forme v4, et un repère par bloc (`data-repere`).
+- La forme v4 au pixel est faite pour Aujourd'hui et Argent. Reste : Ventes, Achats (4 cases avec #1927), Annonces, Messages,
+  Stock, eBay. Méthode : `_sonde-blocs.cjs`, puis une table dans `V4`, puis la classe de repère dans `reperes-fixes` (`VRAI`).
+- Ventes : les blocs sous la liste (« 1 vente à confirmer », « données du… ») dépendent de la longueur de la liste. Les monter
+  au-dessus, sur une ligne réservée.
 - Le décalage d'environ 10 px copie → écran vrai vu sur l'iPhone (Achats, Argent) ne se reproduit pas sous Chromium : à juger sous WebKit (CI).
 - Achats : le saut de case — #1927.
 - Les objectifs de temps (< 2 s avec la copie, < 3,5 s à froid, aucune tâche > 200 ms) ne sont PAS tenus. Ce qui les retient est
