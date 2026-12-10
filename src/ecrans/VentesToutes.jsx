@@ -21,6 +21,7 @@ import { ordreRecent, nbSansDate, debutSansDate } from '../ordreRecent.js';
 import { ouvrirLigne, fermerLigne, lireLigne, attrsFicheLigne } from '../ficheLigne.js';
 import DansFiche from '../DansFiche.jsx';
 import { LogoSite } from '../SelecteurSites.jsx';
+import { LogoSite as LogoSiteN } from '../natif/LogoSite.jsx';   // (10 déc. après-midi) le logo de la colonne Site du tableau (le même que À envoyer)
 import { nomCompteVente, identiteCompteVente } from '../plateformes.js';
 import * as Natif from '../natif/index.js';
 import { usePasLus, useFiltreSites, useFiltreComptes, CachesParFiltre } from '../natif/FiltrePlateformes.jsx';
@@ -40,6 +41,7 @@ import { ventesAnnulees } from "../ventesAnnulees.js";   // (22 nov.) les ventes
 import { etatCommandeEbay } from "../../api/_lib/ebay-etat-commande.js";
 // ⟦← App.jsx #5⟧
 import { publierNombresListeVentes } from "../ventes/nombresListeVentes.js";
+import { quatreCases, caseVente } from "../ventes/quatreCases.js";   // (10 déc. après-midi) les quatre cases de Ventes : UNE règle
 
 // ⟦← App.jsx #1⟧
 // (21 nov., ventes-lisibles) Terminées au téléphone : la rangée native de Ventes (vignette 64, titre entier, l'achat en un toucher).
@@ -81,7 +83,11 @@ function useEbayPariteVentes() {
     return () => { vivant = false; }; }, [m]);
   return m;
 }
-function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false }) {
+function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '' }) {
+  // (10 déc. après-midi — Julien : « ventes annulées, en cours, litige, retour ; retour va avec litige ») `caseListe` : la liste
+  // réduite à UNE case (src/ventes/quatreCases.js) — 'terminees' · 'annulees' · 'retours' ; '' : toutes. `seulesAnnulees` : l'ancien nom.
+  const caseL = caseListe || (seulesAnnulees ? 'annulees' : '');
+  const dansCase = (l) => !caseL || caseVente(l) === caseL;
   const EPV = useEbayPariteVentes();
   const [, majRelier] = React.useReducer((n) => n + 1, 0);
   const ventesVcResume = ventesVcDeMemo(useVentesVestiaireBrut());   // (1er déc.) la liste partagée (N° par identité), pour le tout Vestiaire
@@ -232,18 +238,18 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   const pasLusP = usePasLus('ventes');   // (3 déc.) les sites pas lus : « — pas lu », jamais 0
   const estAnnulee = (l) => !!(l && l.annul && l.annul.sorte === 'annulee');
   // Les nombres de la barre : ceux de la liste MONTRÉE (sous « Annulées », les annulées seulement).
-  const baseSC = React.useMemo(() => (seulesAnnulees ? lignesTous.filter(estAnnulee) : lignesTous), [lignesTous, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const baseSC = React.useMemo(() => (caseL ? lignesTous.filter(dansCase) : lignesTous), [lignesTous, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
   const optionsS = React.useMemo(() => optionsSites(baseSC, { pasLus: pasLusP }), [baseSC, pasLusP]);
   const sitesP = sitesEffectifs(choixS.join(','), optionsS);
   const lignesP = React.useMemo(() => filtrerSites(lignesTous, sitesP), [lignesTous, sitesP.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const optionsC = React.useMemo(() => optionsComptes(seulesAnnulees ? lignesP.filter(estAnnulee) : lignesP), [lignesP, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const optionsC = React.useMemo(() => optionsComptes(caseL ? lignesP.filter(dansCase) : lignesP), [lignesP, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tousComptesT = React.useMemo(() => optionsComptes(lignesTous), [lignesTous]);
   const comptesP = comptesEffectifs(choixCs, tousComptesT);
   const filtreSC = sitesP.length > 0 || comptesP.length > 0;
   const effP = sitesP.length === 1 ? sitesP[0] : TOUTES_PLATEFORMES;
   // Vestiaire choisi dans le filtre, ou Vestiaire SEUL site vendu.
   const seulVc = lignesTous.length > 0 && lignesTous.every((l) => l && l.site === 'vestiaire');
-  const resumeVc = !seulesAnnulees && (effP === 'vestiaire' || seulVc) && Array.isArray(ventesVcResume) && ventesVcResume.length ? <ResumeVentesVcParesseux liste={ventesVcResume}/> : null;
+  const resumeVc = (!caseL || caseL === 'terminees') && (effP === 'vestiaire' || seulVc) && Array.isArray(ventesVcResume) && ventesVcResume.length ? <ResumeVentesVcParesseux liste={ventesVcResume}/> : null;
   // (27 nov., Julien : rendre au téléphone le filtre « Compte » du tableau) UNE règle avec l'ordinateur (src/filtrePlateforme.js :
   // le compte que SA lecture a posé sur la ligne, jamais le titre) ; « Tous les comptes » par défaut ; retenu PAR VENDEUR sur cet
   // appareil, comme le site. À l'ordinateur, le tableau garde SON filtre (état de l'écran, inchangé) : ce choix ne s'applique pas.
@@ -258,7 +264,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   } : null;
   const lignesF = React.useMemo(() => filtrerComptes(lignesP, comptesP), [lignesP, comptesP.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (5 déc.) « Annulées » : la MÊME liste réduite aux commandes annulées (règle src/ventesAnnulees.js, jamais une absence).
-  const lignes = React.useMemo(() => (seulesAnnulees ? lignesF.filter(estAnnulee) : lignesF), [lignesF, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lignes = React.useMemo(() => (caseL ? lignesF.filter(dansCase) : lignesF), [lignesF, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (5 déc.) La barre Plateformes · Comptes n'est plus posée ici : Ventes (src/natif/ecrans/Ventes.jsx) la pose TOUT EN HAUT de l'écran,
   // avec les entrées que cette liste publie (src/ventes/nombresListeVentes.js).
   // Au téléphone : la liste d'abord (sans les annulées), puis le groupe « Annulées » (les annulations, pas les retours :
@@ -271,8 +277,8 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   const statutsV = filtreVentesVersStatuts(vFiltre);
   const catDe = (l) => (l.annul && l.annul.sorte === 'annulee' ? 'annulee' : categorieVente(l.etat ? motEtatVente(l.etat) : ''));
   const garderStatut = (l) => !statutsV.length || statutsV.includes(catDe(l));
-  const lignesTel = React.useMemo(() => (seulesAnnulees ? lignes : lignes.filter((l) => !estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const lignesAnnul = React.useMemo(() => (seulesAnnulees ? [] : lignes.filter((l) => estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, seulesAnnulees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lignesTel = React.useMemo(() => (caseL ? lignes : lignes.filter((l) => !estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lignesAnnul = React.useMemo(() => (caseL ? [] : lignes.filter((l) => estAnnulee(l) && garderStatut(l))), [lignes, vFiltre, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
   const optionsStatutTel = [{ cle: FILTRE_VENTES_DEFAUT, libelle: tr('tableau.tousStatuts') },
     ...[['aexpedier', 'envoyer'], ['transit', 'route'], ['finalisees', 'terminee'], ['annulees', 'annulee']].map(([cle, c]) => ({ cle, libelle: tr('tableau.vente.' + c) }))];
   // Plusieurs statuts cochés à l'ordinateur : le téléphone le DIT (une entrée de plus), jamais un filtre caché.
@@ -330,10 +336,17 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   const prix = (l) => l.prix == null ? '' : montant(l.prix, { devise: l.devise || 'EUR' });
   const enCours = etats.some((e) => e[1] === 'lecture');
   // (5 déc.) Les nombres du segmenté (« Toutes », « Annulées ») : ceux de la liste filtrée ; une lecture en cours ⇒ pas su (null).
-  const nToutesSC = enCours ? null : lignesF.length, nAnnulSC = enCours ? null : lignesF.filter(estAnnulee).length;
-  React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length } }); }, [nToutesSC, nAnnulSC, optionsS, optionsC, tousComptesT, baseSC.length]);
+  // (10 déc. après-midi) LES QUATRE CASES (src/ventes/quatreCases.js) : chaque vente dans UNE case, la somme = « Toutes » ; les
+  // ventes « En cours » qui ne sont ni à envoyer ni en route (« Payée », mot « annulée » sans preuve…) sont publiées (`autres`) :
+  // Ventes les dit sous En cours, jamais cachées.
+  const Q = React.useMemo(() => quatreCases(lignesF), [lignesF]);
+  const nToutesSC = enCours ? null : Q.total, nAnnulSC = enCours ? null : Q.n.annulees;
+  const autresSC = React.useMemo(() => (enCours ? null : Q.cours.filter((l) => Q.aVerifier.includes(l) || !['envoyer', 'route'].includes(categorieVente(l.etat ? motEtatVente(l.etat) : '')))
+    .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', etat: l.etat ? motEtatVente(l.etat) : '', prix: prix(l), t: l.t, aVerifier: Q.aVerifier.includes(l) }))), [Q, enCours]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : Q.n.retours, autres: autresSC,
+    barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length } }); }, [nToutesSC, nAnnulSC, Q, enCours, autresSC, optionsS, optionsC, tousComptesT, baseSC.length]);
   // Le garde-fou : les ventes À ENVOYER que le filtre cache (un oubli de filtre ne fait jamais rater un envoi).
-  const nCachesSC = filtreSC && !seulesAnnulees ? lignesTous.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length - lignesF.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length : 0;
+  const nCachesSC = filtreSC && (!caseL) ? lignesTous.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length - lignesF.filter((l) => !estAnnulee(l) && (l.etat === L.aEnvoyer || motEtatVente(l.etat) === L.aEnvoyer)).length : 0;
   const cachesSC = <CachesParFiltre n={nCachesSC} cle="envoyer" onToutVoir={() => { poserSites([]); poserComptes([]); }}/>;
   // (5 nov., revue 2.14) Ce qui n'appelle aucun geste aujourd'hui ne s'écrit plus en
   // phrases permanentes : « jamais lu » (un site pas encore ouvert avec l'extension)
@@ -437,13 +450,13 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     ];
     const etatsT = visibles.length ? visibles.map(([, , txt]) => txt).join(' ') : '';
     return (
-      <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} data-ventes-liste={seulesAnnulees ? 'annulees' : 'toutes'}>
+      <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} data-ventes-liste={caseL || 'toutes'}>
         {repliJamais ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
         {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
         <VentesTableau achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
-          compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSite site={x}/>}
+          compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
-          factureDe={factureDe} statutsVue={seulesAnnulees ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
+          factureDe={factureDe} statutsVue={caseL ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
           imprimable={(l) => l.site === 'vinted' && motEtatVente(l.etat) === L.aEnvoyer}
           onImprimer={(ls) => { try { window.dispatchEvent(new CustomEvent('vrm:imprimer-choix', { detail: { tx: ls.filter((l) => l.site === 'vinted').map((l) => String(l.id)) } })); } catch (_) {} }}
           onOuvrir={ouvrirToutes}/>
@@ -454,10 +467,10 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     );
   }
   return (
-    <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} data-ventes-liste={seulesAnnulees ? 'annulees' : 'toutes'} style={{ padding: '4px 16px 16px' }}>
+    <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} data-ventes-liste={caseL || 'toutes'} style={{ padding: '4px 16px 16px' }}>
       {/* (5 déc.) « Statut » sous la barre Plateformes · Comptes (rien sous « Annulées » : la liste n'a qu'un statut). */}
       {resumeVc}
-      {seulesAnnulees ? null : <div className="n-vt-compte-tel" data-ventes-statut-tel={vFiltre}><FiltreSeulVentes filtre={filtreStatutTel}/></div>}
+      {caseL ? null : <div className="n-vt-compte-tel" data-ventes-statut-tel={vFiltre}><FiltreSeulVentes filtre={filtreStatutTel}/></div>}
       {visibles.length > 0 && (
         <div className="vrm-toutes-etats" style={{ display: 'flex', flexDirection: 'column', gap: 2, margin: '4px 0 10px', fontSize: 13, color: C.muted, lineHeight: 1.45 }}>
           {visibles.map(([s, k, txt]) => <div key={s} data-toutes-etat-site={s} data-etat={k} style={{ color: (k === 'pas-su' || k === 'partiel') ? C.warn : C.muted }}>{txt}</div>)}
@@ -467,7 +480,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
       {lignesTel.length === 0 && lignesAnnul.length > 0 ? null : lignes.length === 0
         ? <div data-toutes-vide="" className="vrm-toutes-vide" data-acc-vide="ventes">
             {enCours ? <p>{PAS_SU.enCours}</p>
-              : seulesAnnulees && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees="">{tr('fsc.annulees.vide')}</p>
+              : caseL && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : caseL === 'retours' ? 'vq.vide.retours' : 'vq.vide.terminees')}</p>
               : visibles.some((e) => e[1] === 'pas-su' || e[1] === 'partiel') ? <p>Aucune vente lue : une lecture a échoué (ci-dessus). Rien n’est perdu.</p>
               : sansCompteVinted ? <><p className="vrm-toutes-vide-titre">Tes ventes arriveront ici</p><p data-toutes-etat-site="vinted" data-etat="jamais" data-acc-vide-pourquoi="">Vinted : aucun compte relié. Installe l’extension VRM {ouExtensionIci()}, puis ouvre vinted.fr.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>
               : <><p className="vrm-toutes-vide-titre">Aucune vente pour l’instant</p><p data-acc-vide-pourquoi="">Dès qu’un article part, il apparaît ici, sur tous tes sites.</p><AccVide cle="ventes" lien="?tab=settings&reglage=verifier" sansPourquoi/></>}

@@ -10,10 +10,126 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Segmente } from '../index.js';
 import { GrandChiffre, BoutonBlanc, DuoCases, Lab, ListeChiffres } from '../v4.jsx';
-import { ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';
+import { ListeGroupee, LigneListe, IconeV3, PiluleMenu } from '../v3.jsx';
 import { cx } from '../outils.js';
 import '../v4-argent.css';
+import { lazySur } from '../../chargementSur.js';
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo
+import ParSiteMorceau from './ArgentParSite.jsx';   // (10 déc. après-midi) avec la vue : rien ne bouge quand il arrive
+
+// (10 déc., argent-benefice) « Par site » : un morceau à part (src/natif/ecrans/ArgentParSite.jsx), demandé par Mois et Année.
+// (10 déc. après-midi) « Par site » est AU-DESSUS de « Ce qui sort » : chargé à part, il arrivait après et poussait la liste (banc
+// argent-par-site P5). Il vient donc avec la vue (ses octets étaient de toute façon lus à l'ouverture d'Argent : budget inchangé).
+export function ParSiteLazy(props) { return <ParSiteMorceau {...props}/>; }
+// Le titre de la liste Ventes · Achats · Frais · Bénéfice : la BASE de ses chiffres (vendu ≠ reçu, §5), sous le reçu du héros.
+// (10 déc., argent-benefice, revue du coordinateur) LA rangée Bénéfice, la même au Mois et à l'Année : le montant en ligne
+// principale ; dessous, chacune sur SA ligne, « N prix manquants » (la rangée entière est la porte de la saisie en série) et
+// « avant tes dépenses » quand aucune dépense n'a jamais été notée. Le bénéfice des ventes connues n'est PAS un plancher
+// (une paire au prix inconnu peut être à perte, src/beneficeNoms.js) : jamais « ≥ » devant, le manque est NOMMÉ dessous.
+export const valeurBenefice = (principal, manque, avantDep) => (!manque && !avantDep ? principal
+  : <span className="n-v4a-benef">{principal == null ? '—' : principal}{manque ? <small data-arg-prix-ligne="">{manque}</small> : null}{avantDep ? <small data-arg-avant-dep="">{tr('v2.stats.netAvantDepenses')}</small> : null}</span>);
+// Le nombre de lignes de la rangée (la hauteur suit : 54 px pour une, plus haut pour deux ou trois — jamais un texte qui déborde).
+export const lignesBenefice = (manque, avantDep) => ({ 'data-arg-benef-lignes': String(1 + (manque ? 1 : 0) + (avantDep ? 1 : 0)) });
+// (10 déc., décision de Julien : « fais pas le inférieur ou égal ») PLUS DE SIGNE « ≥ » SUR ARGENT. Un total partiel garde sa
+// franchise (§5) par une ligne de COUVERTURE dessous : « prix connu 4/6 », « 2 frais pas lus », « 3 ventes à dater »… — à l'encre
+// quand la rangée ouvre la correction. `couvrir` pose la ligne sur une rangée de `ListeChiffres` (montant, puis sa couverture).
+export const couvrir = (ligne, couverture, onClick = null) => (!couverture || ligne.valeur == null ? ligne : {
+  ...ligne, valeur: valeurBenefice(ligne.valeur, couverture, false), onClick: onClick || ligne.onClick || null,
+  attrs: { ...(ligne.attrs || {}), 'data-arg-couverture': couverture, ...lignesBenefice(true, false), ...(onClick ? { 'data-v2-porte': 'prix' } : {}),
+    'aria-label': ligne.libelle + ' : ' + ligne.valeur + ' · ' + couverture } });
+// La ligne sous un grand chiffre partiel (« Reçu »), repérable par les bancs.
+export const LigneCouverture = ({ texte }) => (texte ? <span data-arg-couverture="">{texte}</span> : '');
+export const LabBaseVentes = () => <Lab attrs={{ 'data-arg-base': 'vente' }}>{tr('v4ps.base')}</Lab>;
+
+// (10 déc. après-midi — Julien : « des graphiques dans Argent, hyper simples à comprendre, vraiment hyper minimalistes ») Le
+// graphique est un morceau À LA DEMANDE (src/natif/ecrans/ArgentGraphe.jsx) ; sa place est réservée dès la 1re image par la même
+// boîte (`.n-v4a-gr`, hauteur fixe dans v4-argent.css) : rien ne bouge quand il arrive.
+const GrapheMorceau = lazySur(() => import('./ArgentGraphe.jsx'), { raison: 'fond' });   // jamais un React.lazy nu (audit-ouverture)
+function GrapheReserve({ mode, titre }) {
+  return <div className={cx('n-v4a-gr', 'is-' + mode)} data-arg-graphe-attente="" aria-busy="true"><div className="n-v4a-gr-tete"><p className="n-v4-lab" data-arg-base="vente">{titre}</p><p className="n-v4a-gr-total"><span className="n-v4-os n-v4a-os-total" aria-hidden="true"/></p></div><div className="n-v4a-gr-zone"/></div>;
+}
+export function GrapheLazy(props) {
+  if (!props.points) return <GrapheReserve mode={props.mode} titre={props.titre}/>;
+  return <React.Suspense fallback={<GrapheReserve mode={props.mode} titre={props.titre}/>}><GrapheMorceau {...props}/></React.Suspense>;
+}
+
+// ── LA VUE D'ARGENT v4 (Mois et Année, téléphone et ordinateur) — 10 déc. après-midi. AUCUN calcul : tout arrive de
+// src/ecrans/Compta.jsx (`ArgentMoisV2`) par les règles d'hier (`beneficePeriode`, `herosBenefice`, `recuPublieEntre`).
+// En haut le BÉNÉFICE (sa marge, ou son manque NOMMÉ « 2 prix manquants » — la porte de la saisie, jamais « ≥ » ni « au moins »),
+// puis « Reçu » (daté au versement) ; UN graphique de ce qui est vendu ; « Par site » ; ce qui sort ; à venir ; annulées et retours.
+// Un nombre n'est écrit qu'UNE fois : les ventes = le total du graphique, le bénéfice = le héros.
+// `V` : { mode, periode (libellé), choix, heros, recu, graphe, R, sorties, aVenir, annulees }.
+const eurSigne = (x, montant) => (x == null || !Number.isFinite(Number(x)) ? null : (Number(x) < 0 && Math.round(Math.abs(Number(x)) * 100) ? '−' : '') + montant(Math.abs(Number(x))));
+export function VueArgentV4({ V, montant, avant = null }) {
+  const H = V ? V.heros : undefined;
+  const lu = H !== undefined;
+  const hv = lu && H && H.valeur != null ? Number(H.valeur) : null;
+  const marge = lu && H && H.marge != null ? tr('v4ps.marge', { p: (() => { try { return new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 0 }).format(H.marge); } catch (_) { return Math.round(H.marge * 100) + ' %'; } })() }) : '';
+  const manque = lu && H && H.manque > 0 ? tr('jour.prixManquantsN', { n: H.manque }) : '';
+  const raison = lu && H && hv == null && !manque ? tr('v4g.raison.' + (H.raison || 'rien')) : '';
+  const sous = !lu ? '' : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
+    {manque ? (H.onPrix ? <button type="button" className="n-v4a-manque" onClick={H.onPrix} data-arg-couverture={manque} data-v2-porte="prix" data-v2-prix-manquants={String(H.manque)}><span className="n-v4a-manque-pil">{manque}<span className="n-v4a-manque-chev" aria-hidden="true">›</span></span></button>
+      : <span data-arg-couverture={manque}>{manque}</span>) : null}
+    {raison ? <span data-arg-raison={H.raison || 'rien'}>{raison}</span> : null}</>;
+  const R = V ? V.recu : null;
+  const G = V ? V.graphe : undefined;
+  // (10 déc., revue) Le reçu tombe sur le MÊME nombre que le vendu (tout versé) : deux notions, un seul nombre écrit — la rangée le dit.
+  const memeQueVendu = !!(R && R.valeur != null && G && G.total != null && Math.round(R.valeur * 100) === Math.round(G.total * 100));
+  const recuTexte = (x) => (memeQueVendu ? tr('v4g.memeQueVendu') : montant(x));
+  const recuLigne = R ? [{ cle: 'recu', libelle: R.libelle, valeur: R.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : R.valeur == null ? null : recuTexte(R.valeur),
+    attrs: { 'data-arg-panneau': 'recu', 'data-arg-recu': R.valeur == null ? '' : String(Math.round(R.valeur * 100)), 'data-arg-partiel': R.partiel ? '1' : undefined,
+      'data-arg-vs': R.vs && R.vs.pct != null ? String(R.vs.pct) : '', 'data-arg-vs-raison': R.vs ? R.vs.raison || '' : 'absent' } }] : [];
+  if (R && R.valeur != null && (R.couverture || (R.vs && R.vs.texte))) {
+    const l = R.couverture || '';
+    const vs = R.vs && R.vs.texte ? <span className={cx('n-v4a-vs', R.vs.bon && 'n-v4-bon')}>{R.vs.texte}{R.vs.suite ? ' ' + R.vs.suite : ''}</span> : null;
+    recuLigne[0] = { ...recuLigne[0], valeur: <span className="n-v4a-benef">{recuTexte(R.valeur)}{vs ? <small>{vs}</small> : null}{l ? <small data-arg-couverture={l}>{l}</small> : null}</span>,
+      onClick: R.onCouverture || null, attrs: { ...recuLigne[0].attrs, ...lignesBenefice(!!vs, !!l), 'aria-label': [R.libelle, montant(R.valeur), R.vs && R.vs.texte ? R.vs.texte + ' ' + (R.vs.suite || '') : '', l].filter(Boolean).join(' · ') } };
+  }
+  const S = V ? V.sorties : null;
+  const A = V ? V.annulees : undefined;
+  // (10 déc., revue) À l'ordinateur, « Ce qui sort » et « À venir » vont sous le graphique quand « Par site » occupe la colonne de
+  // droite ; un seul site (pas de « Par site ») ⇒ ils passent à droite. Au téléphone l'ordre ne change pas (v4-argent.css).
+  const plusieursSites = !!(V && V.R && Array.isArray(V.R.parSite) && V.R.parSite.length >= 2);
+  const blocAVenir = V && V.aVenir && V.aVenir.length ? <div className="n-v4a-b-avenir"><Lab attrs={{ 'data-arg-avenir': '' }}>{tr('v4g.aVenir')}</Lab><ListeChiffres lignes={V.aVenir} attrs={{ 'data-arg-avenir-liste': '' }}/></div> : null;
+  const blocsBas = <>
+    {S && S.lignes.length ? <div className="n-v4a-b-sorties"><Lab attrs={{ 'data-arg-sorties': '' }}>{tr('v4g.sort')}</Lab><ListeChiffres lignes={S.lignes} attrs={{ 'data-arg-repartition': V.mode === 'annee' ? 'annee' : '' }}/></div> : null}
+    {plusieursSites ? null : blocAVenir}
+  </>;
+  return (
+    <div className={cx('n-v4-col', 'n-v4a-vue')} data-arg-v4-vue={V ? V.mode : ''} data-arg-v4-periode={V && V.cle ? V.cle : ''}>
+      {V && V.choix ? <div className="n-v4a-choix" data-arg-choix-mois={V.choix.valeur}>
+        <PiluleMenu libelle={V.choix.libelle} valeur={V.choix.valeur} options={V.choix.options} onChoisir={V.choix.onChoisir} attrs={{ 'data-arg-choix': 'mois', 'aria-label': tr('v4g.choixMois') }}/>
+      </div> : null}
+      {/* (10 déc., revue du coordinateur) Des BLOCS rangés : au téléphone une colonne (bénéfice, reçu, graphique, par site, ce qui
+          sort, à venir, annulées) ; à l'ordinateur, à gauche le bénéfice et le reçu côte à côte, le graphique, ce qui sort et à venir ;
+          à droite par site et annulées (v4-argent.css : `display: contents` + `order` au téléphone). */}
+      <div className="n-v4a-haut" data-arg-un-site={plusieursSites ? undefined : ''}>
+        <div className="n-v4a-haut-g">
+          <div className="n-v4a-tete2">
+            <GrandChiffre libelle={!V ? '' : tr(H && H.notion === 'brut' ? 'v4g.brutEn' : 'v4g.beneficeEn', { p: V.periode })}
+              valeur={!lu ? undefined : hv == null ? null : (hv < 0 && Math.round(Math.abs(hv) * 100) ? '−' : '') + nb(Math.abs(hv))} unite="€" sous={sous}
+              attrs={{ 'data-arg-heros': 'benefice', 'data-benef-notion': lu && H ? H.notion : '', 'data-arg-heros-cents': hv == null ? '' : String(Math.round(hv * 100)), 'data-arg-marge': lu && H && H.marge != null ? String(Math.round(H.marge * 1000) / 10) : '' }}/>
+            {recuLigne.length ? <ListeChiffres lignes={recuLigne} attrs={{ 'data-arg-recu-liste': '' }}/> : null}
+          </div>
+          <div className="n-v4a-b-graphe">
+            <GrapheLazy mode={V ? V.mode : 'mois'} titre={V ? tr('v4g.venduEn', { p: V.periode }) : ''} points={G ? G.points : null} courbe={G ? G.courbe : null}
+              total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? tr('v4g.pasPublie') : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>
+          </div>
+          {plusieursSites ? blocsBas : null}
+        </div>
+        <div className="n-v4a-haut-d">
+          <div className="n-v4a-b-site"><ParSiteLazy R={V ? V.R : null} montant={montant}/></div>
+          {plusieursSites ? null : blocsBas}
+          {plusieursSites ? blocAVenir : null}
+          {A ? <div className="n-v4a-b-annulees"><ListeChiffres attrs={{ 'data-arg-annulees': A.passu ? '' : String(A.n) }} lignes={[{ cle: 'annulees', libelle: <span className="n-v4a-lib2">{tr('v4g.annulees')}<small>{A.passu ? tr('v4g.raison.publication') : tr('v4g.annuleesSous')}</small></span>,
+            valeur: <span className="n-v4a-benef">{A.passu ? '—' : A.n ? montant(A.c / 100) : tr('v4.ventes', { n: 0 })}{!A.passu && A.n ? <small>{[tr('v4.ventes', { n: A.n }), A.pasLu ? tr('v4g.annuleesPasLu', { n: A.pasLu }) : ''].filter(Boolean).join(' · ')}</small> : null}</span>,
+            attrs: { ...lignesBenefice(true, false), 'data-arg-annulees-c': A.passu ? '' : String(A.c) } }]}/></div> : null}
+          {avant}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ── LA VUE D'ARGENT (Mois · Année) : partagée entre l'écran Mois (src/natif/ecrans/ArgentMois.jsx) et les pilules de Déclarer
 // (une autre partie de l'écran), pour qu'« Année » touché sur Déclarer ouvre l'année. Une variable de module + un événement :
@@ -63,25 +179,45 @@ export function AnneeV4({ A, montant }) {
   const lettre = (ym) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'narrow' }).toLocaleLowerCase(loc); } catch (_) { return ''; } };
   const lu = !!(A && A.lu);
   const R = A ? A.repartition : null;
-  const eur = (x, signe = '', auMoins = false) => (x == null || !Number.isFinite(Number(x)) ? null : (auMoins ? '≥ ' : '') + (Math.abs(Number(x)) >= 0.005 ? signe : '') + montant(Math.abs(Number(x))));   // « 0 € », jamais « −0 € »
+  const eur = (x, signe = '') => (x == null || !Number.isFinite(Number(x)) ? null : (Math.abs(Number(x)) >= 0.005 ? signe : '') + montant(Math.abs(Number(x))));   // jamais « ≥ » (10 déc.) : la couverture dessous   // « 0 € », jamais « −0 € »
   const B = A && A.benefice != null && Number.isFinite(Number(A.benefice)) ? Number(A.benefice) : null;
   const lignes = [
     { cle: 'ventes', libelle: tr('v4.r.ventes'), valeur: R ? eur(R.ca) : null },
-    { cle: 'achats', libelle: tr('v4.r.achats'), valeur: R ? eur(R.cout, '−', R.nCout != null && R.n != null && R.nCout < R.n) : null },
-    { cle: 'frais', libelle: tr('v4.r.frais'), valeur: R ? eur(R.frais, '−', R.fraisInconnus > 0) : null },
-    { cle: 'benefice', libelle: tr('v4.r.benefice'), valeur: B == null ? null : (B < 0 ? '−' : '') + montant(Math.abs(B)), bon: B != null && B > 0 },
+    { cle: 'achats', libelle: tr('v4.r.achats'), valeur: R && !(R.nCout === 0 && R.n > 0) ? eur(R.cout, '−') : null },   // aucun prix connu : « — » (§5)
+    { cle: 'frais', libelle: tr('v4.r.frais'), valeur: R ? eur(R.frais, '−') : null },
+    { cle: 'benefice', libelle: tr('v4.r.benefice'), valeur: B == null ? null : (B < 0 ? '−' : '') + montant(Math.abs(B)), bon: B != null && B > 0,
+      attrs: { 'data-arg-benefice-annee': cents(B) } },
   ];
+  // (10 déc., argent-benefice — la règle de Mois) Des prix d'achat manquent : « bénéfice des ventes connues · N prix manquants »
+  // (`beneficeConnu`, sinon « — »), et la rangée ouvre la saisie en série (§5 : le chiffre faux est la porte).
+  // (10 déc.) Achats et Frais partiels : le montant sans « ≥ », la couverture dessous (la rangée Achats ouvre la saisie).
+  if (R && R.n > 0 && R.nCout > 0 && R.nCout < R.n) lignes[1] = couvrir(lignes[1], tr('v4ns.prixConnus', { k: R.nCout, n: R.n }), typeof R.saisirPrix === 'function' ? R.saisirPrix : null);
+  if (R && R.fraisInconnus > 0) lignes[2] = couvrir(lignes[2], tr('v4ns.fraisPasLus', { n: R.fraisInconnus }));
+  const PX = A && A.prix && Number(A.prix.n) > 0 ? A.prix : null;
+  if (PX) {
+    const C = A.beneficeConnu != null && Number.isFinite(Number(A.beneficeConnu)) ? Number(A.beneficeConnu) : null;
+    const manque = tr('jour.prixManquantsN', { n: PX.n });
+    lignes[3] = { ...lignes[3], valeur: valeurBenefice(C == null ? null : (C < 0 ? '−' : '') + montant(Math.abs(C)), manque, !!A.avantDepenses && C != null),
+      bon: false, onClick: PX.onClick || null,
+      attrs: { 'data-arg-benefice-annee': cents(C), 'data-arg-benefice-connu': C == null ? '' : '1', 'data-v2-prix-manquants': String(PX.n), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(PX.sur || ''),
+        ...(A.avantDepenses && C != null ? { 'data-v2-avant-depenses': '' } : {}), ...lignesBenefice(true, !!A.avantDepenses && C != null),
+        'aria-label': tr('v4.r.benefice') + ' : ' + [C == null ? '—' : (C < 0 ? '−' : '') + montant(Math.abs(C)), manque].join(' · ') } };
+  } else if (A && A.avantDepenses && B != null) {
+    lignes[3] = { ...lignes[3], valeur: valeurBenefice(lignes[3].valeur, null, true), attrs: { ...lignes[3].attrs, 'data-v2-avant-depenses': '', ...lignesBenefice(false, true) } };
+  }
   // « +31 % vs 2025 au 9 déc. » : la comparaison au même point (src/comparaisonMemePoint.js, calculée par l'écran) ; pas sûre ⇒ rien.
   const E = A && A.vs && A.vs.texte ? A.vs : null;
   const ecart = E ? { texte: E.texte, suite: E.suite, bon: E.bon } : null;
   return (
     <div className="n-v4-col" data-arg-v4-annee="">
       <GrandChiffre libelle={tr('v4.recuAnnee', { annee: String(A ? A.annee : new Date().getFullYear()) })}
-        valeur={!lu ? undefined : A.recu == null ? null : (A.partiel ? '≥ ' : '') + nb(A.recu)} unite="€"
-        sous={B != null ? tr('v4.benefice', { m: (B < 0 ? '−' : '') + montant(Math.abs(B)) }) : ''} ecart={ecart}
+        valeur={!lu ? undefined : A.recu == null ? null : nb(A.recu)} unite="€"
+        sous={lu && A.recu != null && A.partiel ? <LigneCouverture texte={A.couverture || tr('v4ns.partiel')}/> : ''} ecart={ecart}
         attrs={{ 'data-arg-panneau': 'annee', 'data-arg-recu-annee': cents(A && A.recu), 'data-arg-partiel': A && A.partiel ? '1' : undefined, 'data-arg-vs': E ? String(E.pct) : '', 'data-arg-vs-raison': A && A.vs ? A.vs.raison || '' : 'absent' }}/>
       <BarresAnnee libelle={tr('v4a.mois12', { annee: A ? String(A.annee) : '' })} mois={(A ? A.mois : []).map((m) => ({ ...m, libelle: lettre(m.cle) }))}/>
+      <LabBaseVentes/>
       <ListeChiffres lignes={lignes} attrs={{ 'data-arg-repartition': 'annee' }}/>
+      <ParSiteLazy R={R} montant={montant}/>
     </div>
   );
 }
@@ -94,8 +230,8 @@ export function DeclarerV4({ D, montant }) {
   return (
     <div className="n-v4-col" data-arg-v4-declarer="">
       <GrandChiffre libelle={D && D.periode ? tr('v4a.dec.titre', { mois: D.periode }) : tr('v4.ar.declarer')}
-        valeur={!lu ? undefined : D.ca == null ? null : (D.partiel ? '≥ ' : '') + nb(D.ca)} unite="€"
-        sous={lu && D.cotis != null ? tr('v4a.dec.cotis', { m: (D.partiel ? '≥ ' : '') + montant(D.cotis), taux: D.taux }) : ''}
+        valeur={!lu ? undefined : D.ca == null ? null : nb(D.ca)} unite="€"
+        sous={lu ? <>{D.cotis != null ? tr('v4a.dec.cotis', { m: montant(D.cotis), taux: D.taux }) : ''}{D.cotis != null && D.ca != null && D.partiel ? ' · ' : ''}{D.ca != null && D.partiel ? <LigneCouverture texte={Number(D.aDater) > 0 ? tr('v4ns.aDater', { n: Number(D.aDater) }) : tr('v4ns.partiel')}/> : null}</> : ''}
         attrs={{ 'data-arg-panneau': 'declarer', 'data-prevision-ca-v4': cents(D && D.ca), 'data-arg-partiel': D && D.partiel ? '1' : undefined }}/>
       <div className="n-v4a-geste">
         <BoutonBlanc icone={<IconeV3 nom="coche" taille={18}/>} onClick={D && D.geste ? D.geste.onClick : null} attrs={(D && D.geste && D.geste.attrs) || null}>{D && D.geste ? D.geste.libelle : tr('v4a.dec.aiDeclare', { mois: '' })}</BoutonBlanc>

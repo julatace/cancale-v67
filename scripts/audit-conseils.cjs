@@ -94,7 +94,8 @@ if (process.argv.includes('--prouve')) {
     ['dorment', 'annonces.dorment', 7, 0, 'annonces'],
     ['prix-mini', 'annonces.prixMini', { offresAuto: true, nbMini: 1, total: 30 }, { offresAuto: false, nbMini: 1, total: 30 }, 'annonces'],
     ['inventaire', 'stock.inventaire', { jamais: true, numeros: 42 }, { jamais: false, numeros: 42 }, 'garage'],
-    ['extension', 'coque.extension', 'retard', 'ok', 'journee', { pret: true, telephone: false }],
+    // (10 déc., pop-ups v4) « Ton extension est en retard » n'est plus une bulle : c'est le dialogue « Mets ton extension à jour »
+    // (src/MajExtension.jsx, banc popups-v4 D1–D6) ; la bulle ne doit plus partir (contrôle juste après).
     ['ecran-accueil', 'coque.iphone', 'a-installer', 'installee', 'journee', { pret: true, telephone: true }],
   ];
   for (const [cle, ch, oui, non, ecran, ctx] of cas) {
@@ -103,6 +104,7 @@ if (process.argv.includes('--prouve')) {
     dit(!c1({ [ch]: non }, { ecran, contexte: ctx || CTX }), `« ${cle} » : condition fausse ⇒ rien`);
     dit(!c1({ [ch]: null }, { ecran, contexte: ctx || CTX }) && !c1({ [ch]: undefined }, { ecran, contexte: ctx || CTX }) && !c1({}, { ecran, contexte: ctx || CTX }), `« ${cle} » : pas su (null), en cours (undefined), absent ⇒ rien`);
   }
+  dit(!c1({ 'coque.extension': 'retard' }, { ecran: 'journee', contexte: { pret: true, telephone: false } }), '« extension » : plus de bulle (le dialogue v4 « Mets ton extension à jour » la remplace)');
   // Les seuils au bord.
   dit(!c1({ 'annonces.prixAchat': { n: 0, m: 4 } }) && !c1({ 'annonces.prixAchat': { n: 36, m: 40 } }) && !!c1({ 'annonces.prixAchat': { n: 35, m: 40 } }), 'prix d’achat : m ≥ 5 et au moins 5 manquants (4 manquants ⇒ rien, 5 ⇒ oui)');
   dit(!c1({ 'annonces.prixMini': { offresAuto: true, nbMini: 1, total: 4 } }) && !c1({ 'annonces.prixMini': { offresAuto: true, nbMini: 2, total: 10 } }) && !!c1({ 'annonces.prixMini': { offresAuto: true, nbMini: 1, total: 10 } }), 'prix mini : moins de 20 % d’au moins 5 annonces (2/10 ⇒ rien, 1/10 ⇒ oui, 4 annonces ⇒ rien)');

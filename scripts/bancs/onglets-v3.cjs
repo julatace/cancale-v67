@@ -251,7 +251,10 @@ function juger({ W, sombre, onglet }) {
         if (!ics.length) out.geo.push('aucune icône dans la barre');
         else {
           const ri = ics.map(dessin);
-          if (ri.length > 2) out.geo.push(`${ri.length} ronds (2 au plus)`);
+          // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») Un onglet de la barre du bas porte, en DERNIER
+          // à droite, le rond qui ouvre le Menu (`data-v4-rond="grille"`) : 3 ronds au plus (les 2 de la maquette + le Menu).
+          if (!dessous && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
+          if (ri.length > (dessous ? 2 : 3)) out.geo.push(`${ri.length} ronds (${dessous ? 2 : 3} au plus)`);
           for (const q of ri) { ecart('icône : côté', q.width, 38, 0.6); ecart('icône : haut', q.height, 38, 0.6); }
           if (dessous) { const rr = [...barre.querySelectorAll('.n-barre-gauche > button')].filter(vis).map(dessin)[0]; if (!rr) out.geo.push('sous-page : aucun rond de retour'); else { ecart('retour : côté', rr.width, 38, 0.6); ecart('retour : bord gauche', rr.left, G4, 0.6); ecart('retour : centre / icônes', (rr.top + rr.bottom) / 2 - (ri[0].top + ri[0].bottom) / 2, 0, 1); } }
           else ecart('icônes : centre / titre', (ri[0].top + ri[0].bottom) / 2 - (r.top + r.bottom) / 2, 0, 2.5);
@@ -272,7 +275,7 @@ function juger({ W, sombre, onglet }) {
       if (ps[0]) ecart('pilules : première à gauche', ps[0].getBoundingClientRect().left + (rg.scrollLeft || 0), G4, 0.6); }
     const cap = [...main.querySelectorAll('.n-v3-capsule')].find(vis);
     if (cap) { ecart('capsule : haut', cap.getBoundingClientRect().height, 40, 0.6); const c = cap.querySelector('[aria-checked="true"]'); if (c) ecart('capsule : choix', c.getBoundingClientRect().height, 32, 0.6); }
-    for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles .n-v3-tuile', 20, 'case d’Achats'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 14, 'alerte']]) {
+    for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles):not(.n-cases4) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles .n-v3-tuile, .n-cases4 .n-v3-tuile', 20, 'case d’Achats ou de Ventes'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 14, 'alerte']]) {
       const e = [...main.querySelectorAll(sel)].find(vis); if (!e) continue;
       ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), ray, 0.1);
       const cse = getComputedStyle(e); if (parseFloat(cse.borderTopWidth) > 0 && !/^rgba\(0, 0, 0, 0\)$|transparent/.test(cse.borderTopColor)) out.geo.push(quoi + ' : bordure ' + cse.borderTopColor + ' (la v4 n’en a aucune)');
@@ -345,7 +348,7 @@ async function jouerGlisse(pg, onglet) {
   const pb = [];
   const attr = onglet === 'ventes' ? 'data-vn-glisse' : 'data-av-glisse';
   await pg.evaluate(() => { window.__glisse = []; window.addEventListener('vrm:v4-glisse-fait', (e) => window.__glisse.push(String(e.detail || ''))); });
-  if (onglet === 'achats') { await pg.click('[data-av3-tuile="retirer"]').catch(() => {}); await pg.waitForTimeout(600); }
+  if (onglet === 'achats') { await pg.click('[data-av3-tuile="cours"]').catch(() => {}); await pg.waitForTimeout(600); }   // (10 déc.) les colis à retirer en tête d'« En cours »
   const n = await pg.evaluate((a) => document.querySelectorAll('[' + a + ']').length, attr);
   if (!n) return ['aucune ligne avec l’action (' + attr + ')'];
   const tous = await pg.evaluate(() => document.querySelectorAll('[data-v4-glisse]').length);
@@ -383,7 +386,10 @@ function avecRetraits(b) {
 // voisins) ; la barre touchée blanche, les autres grises ; la souris partie ⇒ l'état normal ; les flèches au clavier.
 async function jouerGraphe(pg, onglet) {
   const pb = [];
-  const sel = onglet === 'journee' ? '.n-v4-graphe' : '.n-v4-barres';
+  // (10 déc. après-midi) Argent : le graphique de ce qui est vendu (`.n-v4a-gr-zone`, src/natif/ecrans/ArgentGraphe.jsx) — le même geste.
+  // Le graphique VIVANT (une copie gardée d'un écran, inerte et cachée, porte le même dessin) : marqué pour le banc.
+  if (onglet !== 'journee') await pg.evaluate(() => { const z = [...document.querySelectorAll('[data-arg-v4-vue] .n-v4a-gr-zone')].find((e) => e.getClientRects().length && !e.closest('[inert],[hidden],[aria-hidden="true"]')); if (z) z.setAttribute('data-banc-graphe', ''); });
+  const sel = onglet === 'journee' ? '.n-v4-graphe' : '[data-banc-graphe]';
   const n = await pg.evaluate((s) => { const e = document.querySelector(s); if (!e) return 0; e.scrollIntoView({ block: 'center' }); return 1; }, sel);
   if (!n) return ['aucun graphique (' + sel + ')'];
   await pg.waitForTimeout(300);
@@ -393,14 +399,15 @@ async function jouerGraphe(pg, onglet) {
   await pg.mouse.move(r.x + r.w * 0.02, r.y + r.h / 2);
   await pg.waitForTimeout(150);
   const etat = () => pg.evaluate((s) => { const g = document.querySelector(s); const v = g.querySelector('.n-v4-touche-val'); const t = g.querySelector('.n-v4-touche-trait');
-    const barres = [...g.querySelectorAll(':scope > div i')].map((i) => getComputedStyle(i).backgroundColor);
-    return { i: g.getAttribute('data-v4-touche'), val: v ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres }; }, sel);
+    const barres = [...g.querySelectorAll(':scope > div i, .n-v4a-gr-barres > span i')].map((i) => getComputedStyle(i).backgroundColor);
+    const futur = !!g.querySelector('.n-v4a-gr-barres > span.touche.is-futur');   // (10 déc.) un jour sans donnée (à venir, pas su) n'a pas de barre à blanchir
+    return { i: g.getAttribute('data-v4-touche'), val: v ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres, futur }; }, sel);
   const e0 = await etat();
   if (e0.i !== '0') pb.push(`le premier point n’est pas choisi (data-v4-touche=${e0.i})`);
   if (!e0.val) pb.push('aucune valeur écrite au-dessus');
   if (e0.h !== 18) pb.push(`emplacement de ${e0.h} px au lieu de 18`);
   if (onglet === 'journee' && !e0.trait) pb.push('ni trait ni point sur la courbe');
-  if (onglet === 'argent') { const blanc = e0.barres.filter((c) => /245, 245, 247|22, 24, 29/.test(c)).length; if (blanc !== 1) pb.push(`${blanc} barres blanches au lieu d’une (la touchée)`); }
+  if (onglet === 'argent' && !e0.futur) { const blanc = e0.barres.filter((c) => /245, 245, 247|22, 24, 29/.test(c)).length; if (blanc !== 1) pb.push(`${blanc} barres blanches au lieu d’une (la touchée)`); }
   await pg.mouse.move(r.x + r.w * 0.98, r.y + r.h / 2); await pg.waitForTimeout(150);
   const e1 = await etat();
   if (e1.i == null || Number(e1.i) < 5) pb.push(`le glissement à droite ne choisit pas le dernier point (${e1.i})`);
@@ -409,16 +416,19 @@ async function jouerGraphe(pg, onglet) {
   await pg.mouse.move(r.x + r.w / 2, r.y - 200); await pg.waitForTimeout(150);
   const e2 = await etat();
   if (e2.i !== '' || e2.val) pb.push('la souris partie, la valeur reste');
+  if (process.env.BANC_TRACE) console.log('   sonde avant', JSON.stringify(await pg.evaluate((s) => { const z = document.querySelector(s); return z ? { html: z.outerHTML.slice(0, 200), inert: !!z.closest('[inert]') } : null; }, sel)));
   await pg.focus(sel); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(100);
+  if (process.env.BANC_TRACE) console.log('   sonde clavier', JSON.stringify(await pg.evaluate(() => ({ url: location.href, actif: document.activeElement && document.activeElement.outerHTML.slice(0, 160), vue: !!document.querySelector('[data-arg-v4-vue]'), zone: document.querySelectorAll('.n-v4a-gr-zone').length, texte: document.body.innerText.slice(0, 300) }))));
   const e3 = await etat();
   if (e3.i == null || e3.i === '' || !e3.val) pb.push('les flèches au clavier ne choisissent rien');
   await pg.keyboard.press('Escape');
   return pb;
 }
 async function allerRetirer(pg) {
-  // Achats · « À retirer » : la tuile qui porte cette vue (par l'attribut, jamais le libellé)
-  await pg.waitForSelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]', { timeout: 8000 }).catch(() => {});   // l'écran posé (machine lente)
-  const fait = await pg.evaluate(() => { const c = document.querySelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]'); if (c) { c.click(); return true; } return false; });
+  // Achats · « À retirer » : la tuile qui porte cette vue (par l'attribut, jamais le libellé) ; (10 déc.) les colis à retirer
+  // sont en tête de « En cours » (trois cases, src/achats/troisEtats.js)
+  await pg.waitForSelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-v3-achats="cours"],[data-achats-onglet="attente"],[data-achats-carte="attente"]', { timeout: 8000 }).catch(() => {});   // l'écran posé (machine lente)
+  const fait = await pg.evaluate(() => { const c = document.querySelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-v3-achats="cours"],[data-achats-onglet="attente"],[data-achats-carte="attente"]'); if (c) { c.click(); return true; } return false; });
   await pg.waitForTimeout(fait ? 1400 : 200);
   return fait;
 }
@@ -511,9 +521,9 @@ async function allerRetirer(pg) {
         }
         // (9 déc., v4) Aujourd'hui et Achats n'ont plus de pilules (maquettes 01, 09) : chargé = le grand chiffre / les cases posés.
         // Au téléphone seulement (la v4 n'y est encore que là) ; à l'ordinateur, ses pilules ou ses blocs v4.
-        const vuV4 = onglet === 'journee' ? (r.vus.v4 || r0.vus.v4) : onglet === 'achats' ? (r.vus.blocs || r0.vus.blocs) : false;
+        const vuV4 = onglet === 'journee' ? (r.vus.v4 || r0.vus.v4) : onglet === 'achats' || onglet === 'ventes' ? (r.vus.blocs || r0.vus.blocs) : false;   // (10 déc. après-midi) Ventes : les quatre cases (tuiles), plus de pilules
         const vuPil = r.vus.pilules || r0.vus.pilules || onglet === 'retirer';
-        if (tel ? !(onglet === 'journee' || onglet === 'achats' ? vuV4 : vuPil) : !(vuV4 || vuPil)) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
+        if (tel ? !(onglet === 'journee' || onglet === 'achats' || onglet === 'ventes' ? vuV4 : vuPil) : !(vuV4 || vuPil)) { dire(false, `${onglet} · ${vue} · aucune pilule vue (écran pas chargé ?)`); defauts.push({ onglet, vue, quoi: 'rien vu' }); }
         // V15 · GLISSER POUR AGIR (9 déc., validé par Julien) : Ventes « À envoyer » → Imprimer, Achats « À retirer » → Retiré.
         if (tel && sombre && (onglet === 'ventes' || onglet === 'achats') && process.env.GLISSE !== '0') {
           const g = await jouerGlisse(o.pg, onglet);

@@ -76,7 +76,16 @@ async function toucher(pg, tel, sel) {
 }
 async function segment(o, tel, cle) {
   for (let i = 0; i < 4; i++) {
-    await toucher(o.pg, tel, `[data-colis-onglet-choix="${cle}"]`);
+    // (10 déc. après-midi, quatre cases) « Toutes » n'est plus une pilule : la feuille « ⋯ » de Ventes l'ouvre.
+    if (cle === 'toutes') {
+      const deja = await o.pg.evaluate(() => (document.querySelector('[data-colis-onglet]') || { getAttribute: () => '' }).getAttribute('data-colis-onglet') === 'toutes');
+      if (!deja) {
+        if (tel) { await o.pg.evaluate(() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ventes' }, cancelable: true })); } catch (_) {} }); }
+        else await toucher(o.pg, tel, '[data-vn-plus]');
+        await o.pg.waitForTimeout(700);
+        await toucher(o.pg, tel, '[data-vn-v4-toutes], [data-vn-toutes-ouvrir]');
+      }
+    } else await toucher(o.pg, tel, `[data-colis-onglet-choix="${cle}"]`);
     const ok = await o.pg.waitForFunction((c) => [...document.querySelectorAll('[data-colis-onglet]')].some((x) => x.getAttribute('data-colis-onglet') === c), cle, { timeout: 3000 }).then(() => true).catch(() => false);
     if (ok) break;
   }
@@ -86,6 +95,10 @@ async function segment(o, tel, cle) {
 const etat = (o) => o.pg.evaluate(() => {
   const v = (e) => e && e.getClientRects().length && !e.closest('[hidden], [inert]');
   const seg = {}; for (const b of document.querySelectorAll('[data-colis-onglet-choix]')) if (v(b)) seg[b.getAttribute('data-colis-onglet-choix')] = b.getAttribute('data-colis-onglet-n');
+  // (10 déc. après-midi) « Toutes » = la somme des quatre cases (plus une pilule) : le nombre que l'écran publie.
+  if (seg.toutes == null && window.__vrmVq && window.__vrmVq.toutes != null) seg.toutes = String(window.__vrmVq.toutes);
+  // « À envoyer » à l'ordinateur : le choix sous « En cours » (la case « En cours » compte à envoyer + en route + autres).
+  { const sous = [...document.querySelectorAll('[data-vq-sous="envoyer"]')].find(v); if (sous) seg.envoyer = sous.getAttribute('data-vq-sous-n'); }
   const barre = [...document.querySelectorAll('[data-fsc="ventes"]')].find(v);
   const bs = barre ? [...barre.querySelectorAll('[data-fsc-ouvrir], [data-fsc-choix="toutes"], button[data-fsc-site]')].map((b) => ({ q: b.getAttribute('data-fsc-ouvrir') || b.getAttribute('data-fsc-site') || 'toutes', h: Math.round(b.getBoundingClientRect().height), tag: b.tagName, logo: !!b.querySelector('.n-logo-site') })) : [];
   const segEl = [...document.querySelectorAll('[data-colis-onglet-choix]')].find(v);
@@ -264,13 +277,12 @@ async function principal() {
         await segment(o, tel, 'envoyes');
         e = await etat(o);
         dit(barreOk(e.barre), `B1 ${ou} · En route : la barre est là`, e.barre);
-        // ── A4 : l'entrée « Commandes annulées · N » ──
+        // ── A4 : (10 déc. après-midi, quatre cases) « Annulées · N » est une CASE en haut de Ventes (plus une entrée dans « À régler ») ──
         await segment(o, tel, 'envoyer');
-        if (tel) await toucher(o.pg, tel, '[data-vn-acces-ouvrir]');
-        const a4 = await o.pg.evaluate(() => { const x = [...document.querySelectorAll('[data-vn-entree-annulees]')].find((e) => e.getClientRects().length); return x ? x.getAttribute('data-vn-entree-annulees') : null; });
+        const a4 = await o.pg.evaluate(() => { const x = [...document.querySelectorAll('[data-vq-case="annulees"]')].find((e) => e.getClientRects().length); return x ? x.getAttribute('data-colis-onglet-n') : null; });
         await capture(o, fen, '8-entree-annulees');
-        dit(a4 === String(N), `A4 ${ou} : « Commandes annulées · ${N} » dans À régler / Retours et litiges`, a4);
-        await toucher(o.pg, tel, '[data-vn-ouvrir-annulees]');
+        dit(a4 === String(N), `A4 ${ou} : la case « Annulées · ${N} » en haut de Ventes`, a4);
+        await toucher(o.pg, tel, '[data-vq-case="annulees"]');
         await o.pg.waitForTimeout(ATTENTE / 2);
         e = await etat(o);
         dit(e.onglet === 'annulees' && e.lignes.length === N, `A4 ${ou} : le toucher ouvre le segment « Annulées »`, { onglet: e.onglet, n: e.lignes.length });

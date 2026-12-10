@@ -427,16 +427,12 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       await essaie(`${qui} : colis à retirer`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'cat_bord');
         const f = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), choix: [...new Set([...document.querySelectorAll('[data-colis-onglet-choix]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-colis-onglet-choix')))].join('|') }));
-        // (9 déc., maquette v4 validée) Sur le téléphone v4, « Annulées » n'est dans le segmenté que choisie : elle vit dans la
-        // feuille « ⋯ » de Ventes (`data-vn-v4-annulees`) ; on l'y cherche, elle doit y être et y mener.
-        if (tel && await pg.locator('[data-v4-rond]').count()) {
-          await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await pg.waitForTimeout(400);
-          const a = await pg.locator('[data-vn-v4-annulees]:visible').count();
-          if (a) { await toucher(pg, tel, '[data-vn-v4-annulees]:visible'); await pg.waitForTimeout(600); }
-          const sel = await pg.evaluate(() => [...document.querySelectorAll('[data-colis-onglet-choix]')].filter((x) => x.getClientRects().length && (x.getAttribute('aria-checked') === 'true' || x.getAttribute('aria-pressed') === 'true')).map((x) => x.getAttribute('data-colis-onglet-choix')).join('|'));
-          f.choix = f.choix + (a && sel === 'annulees' ? '|annulees' : '');
-        }
-        dit(f.ecran === 'ventes' && f.choix === 'envoyer|envoyes|toutes|annulees', 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : À envoyer · En route · Terminées · Annulées (5 déc. ; « À retirer » vit dans Achats)', JSON.stringify(f));
+        // (10 déc. après-midi — Julien : « des onglets pour chaque cas ») LES QUATRE CASES de Ventes, visibles d'emblée, au téléphone
+        // comme à l'ordinateur : En cours (`envoyer`) · Terminées · Annulées · Retours et litiges ; « Toutes » (la somme) les suit ;
+        // à l'ordinateur, sous En cours, « En route » (`envoyes`). « À retirer » n'y est jamais (il vit dans Achats).
+        const ch = f.choix.split('|');
+        const attendues = ['envoyer', 'terminees', 'annulees', 'retours', 'toutes'];
+        dit(f.ecran === 'ventes' && attendues.every((c) => ch.includes(c)) && !ch.includes('retirer') && ch.every((c) => [...attendues, 'envoyes'].includes(c)), 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : En cours · Terminées · Annulées · Retours et litiges, puis Toutes (10 déc. ; « À retirer » vit dans Achats)', JSON.stringify(f));
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' })));
         await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500);
         await capture(pg, `retraits-${tel ? 'tel' : 'ordi'}`);

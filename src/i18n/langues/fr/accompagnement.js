@@ -214,4 +214,11 @@ export default {
   "vide.colis.geste": "Voir mes ventes ›",
   "vide.comptes.pourquoi": "Installe l’extension, puis ouvre vinted.fr connecté : le compte se relie tout seul.",
   "vide.comptes.geste": "Vérifier mon installation ›",
+  "vide.ventesSites.pourquoi": "Dès qu’un article part sur un de tes sites, la vente apparaît ici avec son colis.",
+  "vide.achatsSites.titre": "Aucun achat pour l’instant",
+  "vide.achatsSites.pourquoi": "Tes achats sur tes sites arrivent ici ; un achat en brocante ou en magasin s’ajoute à la main (« ⋯ »).",
+  "vide.ventesSites.publier": "Publier une annonce",
+  "vide.ventesSites.court": "Tes ventes de tous tes sites arrivent ici.",
+  "vide.ventesSites.publierPremiere": "Publier ma première annonce",
+  "vide.ventesSites.relierSite": "Relier un site",
 };

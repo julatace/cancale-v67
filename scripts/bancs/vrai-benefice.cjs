@@ -241,9 +241,12 @@ const vue=async(pg,cle)=>{
         // la fiche est celle de la vente (détail tout de suite) ou celle de la paire (détail sous « Tout voir ») : les
         // deux chemins sont servis, et la lecture se fait d'un seul coup dans la page (aucune poignée qui se périme).
         await aller(pg,'cat_ventes',null,0);
-        await pg.locator('[role="radio"]',{hasText:'Toutes'}).first().waitFor({timeout:30000}).catch(()=>{});
-        await pg.locator('[role="radio"]',{hasText:'Toutes'}).first().click().catch(()=>{});
-        await pg.locator('[role="radio"][aria-checked="true"]',{hasText:'Toutes'}).first().waitFor({timeout:30000}).catch(()=>{});
+        // (10 déc. après-midi, quatre cases) « Toutes » par SA clé (`data-colis-onglet-choix`), jamais son libellé : au téléphone c'est
+        // un lien sous les quatre cases, à l'ordinateur une pilule après elles.
+        const toutesSel='[data-colis-onglet-choix="toutes"]:visible';
+        await pg.locator(toutesSel).first().waitFor({timeout:30000}).catch(()=>{});
+        await pg.locator(toutesSel).first().click().catch(()=>{});
+        await pg.waitForFunction(()=>[...document.querySelectorAll('[data-vn-onglet="toutes"]')].some((x)=>x.getClientRects().length),null,{timeout:30000}).catch(()=>{});
         // (10 déc., maquette v4 05) la feuille « Histoire » de la fiche v4 (un portail) est lue avec la fiche.
         const etatFiche=(tx)=>pg.evaluate((tx)=>{
           const f=[...document.querySelectorAll('.n-fiche')].find((x)=>x.innerText.includes('Baskets inventées '+tx));
