@@ -19177,7 +19177,6 @@ const entreeOnglet = (id) => {
   const cible = id === 'ebay' && ONGLETS_LIENS.includes('ebay') ? 'ebay' : cibleOnglet(id);
   return ONGLETS_SITES[cible] || (ONGLETS_SITES[cible] = Object.defineProperty({ id: cible, cle: cible, site: id, icon: 'box', onglet: id }, 'label', { get: () => tr('onglets.site.' + id), enumerable: true }));
 };
-const nomOnglet = (id, court = false) => { if (id === ID_PLUS) return tr('onglets.plus'); const t = entreeOnglet(id); return t ? (court && t.court ? t.court : t.label) : id; };
 // Ouvrir une place de la barre (ou sa tuile dans « Plus ») : le même chemin que la barre d'aujourd'hui.
 const ouvrirOnglet = (id, setTab) => { const t = entreeOnglet(id); if (!t || !setTab) return; revenirSurOnglet(); if (t.site) { noterNavigationSimple(t.id); setTab(t.id); } else ouvrirEntree(t, setTab); };
 const ouvrirModifierOnglets = () => { try { window.dispatchEvent(new Event('vrm:onglets-modifier')); } catch (_) {} };
@@ -19185,11 +19184,7 @@ const ouvrirModifierOnglets = () => { try { window.dispatchEvent(new Event('vrm:
 function HoteModifierOnglets() {
   const [ouvert, setOuvert] = React.useState(false);
   React.useEffect(() => { const f = () => setOuvert(true); window.addEventListener('vrm:onglets-modifier', f); return () => window.removeEventListener('vrm:onglets-modifier', f); }, []);
-  const choix = useOngletsChoix(OUTILS_ONGLETS);
-  const entree = React.useCallback((id) => { const t = id === ID_PLUS ? { id: ID_PLUS, icon: 'more' } : entreeOnglet(id); if (!t) return null;
-    return { nom: nomOnglet(id), court: nomOnglet(id, true), icone: <NavigationIcon item={t} size={22}/>, iconePetite: <NavigationIcon item={t} size={20}/> }; }, []);
-  if (!ouvert) return null;
-  return <ModifierBarre ouvert={ouvert} onFermer={() => setOuvert(false)} choix={choix} entree={entree}/>;
+  return ouvert ? <ModifierBarre ouvert onFermer={() => setOuvert(false)} outils={OUTILS_ONGLETS} entreeOnglet={entreeOnglet} Icone={NavigationIcon}/> : null;
 }
 function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null, reduite = false, onReduire = null, nComptes = null }) {
   useProfilVendeur(); useEcransVusTick();

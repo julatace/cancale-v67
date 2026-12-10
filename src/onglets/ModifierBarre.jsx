@@ -9,13 +9,19 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, ListeOrdonnee } from '../natif/index.js';
-import { barreDe, horsBarre, ONGLETS_DEFAUT, ID_PLUS } from '../ongletsChoix.js';
+import { barreDe, horsBarre, ONGLETS_DEFAUT, ID_PLUS, useOngletsChoix } from '../ongletsChoix.js';
 import { peutRetirer, ajouterA } from './edition.js';
 import '../natif/complements.css';
 import './ModifierBarre.css';
 
-export function ModifierBarre({ ouvert, onFermer, choix, entree }) {
-  if (!choix) return null;
+// `outils` : ceux du réglage (App.jsx `OUTILS_ONGLETS`) ; `entreeOnglet` : la place ⇒ l'entrée de navigation de l'app ; `Icone` : son icône.
+export function ModifierBarre({ ouvert, onFermer, outils, entreeOnglet, Icone }) {
+  const choix = useOngletsChoix(outils);
+  const entree = (id) => {
+    const t = id === ID_PLUS ? { id: ID_PLUS, icon: 'more' } : entreeOnglet(id); if (!t) return null;
+    const nom = id === ID_PLUS ? tr('onglets.plus') : t.label;
+    return { nom, court: (id !== ID_PLUS && t.court) || nom, icone: <Icone item={t} size={22}/>, iconePetite: <Icone item={t} size={20}/> };
+  };
   const { ids } = choix.barre;
   const autres = horsBarre(ids);
   const apercu = barreDe({ barre: ids });
