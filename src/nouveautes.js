@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (10 déc., v4-suite) Stock à l'ordinateur : la case choisie pleine, « Aucun meuble » centré.
+  { id: 'stock-ordi-v4', date: '2026-12-10', titre: 'Stock à l’ordinateur plus net', phrase: 'La case choisie se voit, l’écran vide est centré.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (9 déc., maquettes v4 02, 03, 04, 24) Annonces au téléphone : une liste, Filtres et « ⋯ » en feuilles.
   { id: 'v4-annonces', date: '2026-12-09', titre: 'Annonces : une liste, filtres en feuille', phrase: 'En ligne, Brouillons, Toutes ; le reste dans Filtres et « ⋯ ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., v4) Stock visuel au téléphone : étagères en cases, portants à crochets, Ranger « Posée en A4 ».

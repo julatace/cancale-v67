@@ -249,6 +249,8 @@
   /* Un meuble large (6 colonnes et plus) prend deux places dès qu'il y en a deux : ses N° restent lisibles de loin. */
   @container (min-width: 740px) { .sm-tuile[data-sm-large] { grid-column: span 2; } }
   @media (min-width: 900px) { .sm-tous { grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); align-items: start; } }
+  /* (10 déc., v4-suite) « Aucun meuble » à l'ordinateur : centré sur toute la largeur (il tombait dans la 1re colonne, à gauche). */
+  .sm-tous > .n-vide { grid-column: 1 / -1; justify-self: center; }
   .sm-tuile { appearance: none; display: flex; flex-direction: column; gap: 12px; width: 100%; margin: 0; padding: 16px; border: 0; border-radius: var(--n-r-carte);
     background: var(--n-carte); color: var(--n-encre); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; box-sizing: border-box;
     transition: transform var(--n-duree-appui) ease; }
