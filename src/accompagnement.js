@@ -137,14 +137,9 @@ export const CONSEILS = [
     texte: 'Tape les N° de tes articles rangés : VRM te dit ce qui manque.',
     geste: 'Commencer',
   },
-  {
-    cle: 'extension', chiffre: 'coque.extension', appareil: 'ordinateur', ecrans: ['journee'],
-    quand: (v) => v === 'retard',
-    cibles: ['[data-nav-entree="settings"]'],
-    titre: 'Ton extension est en retard',
-    texte: 'Elle lit moins que ce que VRM attend, sans rien dire.',
-    geste: 'Voir comment', action: 'reglages:connexions',
-  },
+  // (10 déc. 2026, lot « Pop-ups v4 » — photo de Julien) « Ton extension est en retard » n'est plus une bulle accrochée à la barre
+  // latérale (phrase floue, bouton invisible, trois choix, posée sur le menu) : c'est le dialogue v4 « Mets ton extension à jour »
+  // (src/MajExtension.jsx), une fois par jour au plus, les versions dites.
   {
     cle: 'ecran-accueil', chiffre: 'coque.iphone', appareil: 'telephone', ecrans: ['journee'],
     quand: (v) => v === 'a-installer',

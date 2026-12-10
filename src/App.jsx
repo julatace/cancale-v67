@@ -16444,8 +16444,12 @@ const extEstEnRetard = (ext) => !!(ext && ext.on && (!ext.v || extEnRetard(ext.v
 function ChiffreConseilExtension() {
   const [ext, setExt] = useState(() => ({ on: vmrExtPresent(), v: vmrExtVersion() }));
   useEffect(() => onVmrExt(() => setExt({ on: vmrExtPresent(), v: vmrExtVersion() })), []);
-  return <ChiffreConseil cle="coque.extension" valeur={!ext.on ? 'absente' : extEstEnRetard(ext) ? 'retard' : 'ok'}/>;
+  // (10 déc., lot « Pop-ups v4 ») En retard ⇒ le dialogue v4 « Mets ton extension à jour » (src/MajExtension.jsx, chargé à la demande :
+  // rien au démarrage), une fois par jour au plus ; la règle d'état reste celle-ci (`extEstEnRetard`).
+  const retard = extEstEnRetard(ext);
+  return <><ChiffreConseil cle="coque.extension" valeur={!ext.on ? 'absente' : retard ? 'retard' : 'ok'}/>{retard ? <React.Suspense fallback={null}><MajExtensionDiff enRetard version={ext.v || ''} attendue={EXT_ATTENDUE}/></React.Suspense> : null}</>;
 }
+const MajExtensionDiff = lazySur(() => import('./MajExtension.jsx'));
 // ⟦→ ecrans/Comptabilite.jsx #186⟧
 function Card({children,style={}}) {
   // Rayon plus généreux + ombre douce : une carte doit se poser SUR le fond,
