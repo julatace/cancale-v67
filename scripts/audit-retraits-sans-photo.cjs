@@ -81,7 +81,9 @@ export { React };
       // code, sans photo) sur la page « À retirer » (bancs achats-vitrine V4/V4l, retrait-tri-point T2). Le téléphone doit au moins
       // se dessiner sans erreur.
       M.rendre(React.createElement(M.AchatsVitrine, { mois: { libelle: 'Décembre', montant: null, n: null }, lignes: [], aRelier: new Set(), onOuvrir: () => {}, Photo, Icon }));
-      html = M.rendre(React.createElement(M.AchatsVitrine, { mois: { libelle: 'Décembre', montant: null, n: null }, lignes: [], aRelier: new Set(), onOuvrir: () => {}, Photo, Icon, ordi: true }));
+      // (10 déc. après-midi, quatre cases) « En cours » attend aussi les annulés et retours LUS (`txHors`, nul = pas lus) : la
+      // vitrine les reçoit lus et vides ici (aucun achat annulé), comme l'écran une fois le bloc « Annulés et retours » lu.
+      html = M.rendre(React.createElement(M.AchatsVitrine, { mois: { libelle: 'Décembre', montant: null, n: null }, lignes: [], aRelier: new Set(), onOuvrir: () => {}, Photo, Icon, ordi: true, txHors: new Set(), txRetours: new Set() }));
     } catch (e) { err = String(e && e.message || e); }
     dit(!err, '« vitrine » · un colis SANS photo se dessine sans erreur', err);
     dit((html.match(/data-av-rangee=/g) || []).length === 2, '« vitrine » · les deux colis sont montrés (aucun caché)', String((html.match(/data-av-rangee=/g) || []).length));
