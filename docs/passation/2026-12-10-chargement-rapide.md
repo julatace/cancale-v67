@@ -115,6 +115,66 @@ saute seule de « En route » à « À retirer » (#1927) ; Ventes, la copie (5 
   son écran) n'est **pas fait** : App importe ~220 feuilles pour garder l'ordre de la cascade, et ce découpage demande
   `styles-identiques` écran par écran.
 
+### Suite 3 : la feuille du démarrage, attribuée fichier par fichier (mesure ; découpe pas faite)
+
+Outils : `VRM_CARTES=1 vite build` pose sur chaque règle le fichier source qui l'a écrite (`--vrm-src`, vite.config.js ; jamais
+en production), puis `scripts/bancs/_css-par-fichier.cjs` (390, sombre, Aujourd'hui · Ventes · Achats · Annonces · Argent, 9 s)
+dit, pour chaque fichier, quelle part de ses règles sert (son sélecteur trouve un élément) sur au moins un onglet.
+
+- `App.css` : 4 277 Ko de règles (texte CSSOM), dont **456 Ko** servent sur au moins un onglet (11 %).
+- Des feuilles de morceaux préchargés arrivent aussi au démarrage sans servir : `stats.css` (47 Ko, 0 utile), `RetraitsPoints.css`
+  (64 Ko, 0), `FichePaire.css` (37 Ko, 0), `FilsTous.css` (26 Ko, 0), `RetoursLitiges.css` (23 Ko, 0).
+
+Les 25 fichiers d'`App.css` qui pèsent le plus de règles inutiles au premier écran (Ko de texte CSSOM) :
+
+| fichier | total | inutile au 1er écran |
+|---|---|---|
+| `src/design/fusion.css` | 291 | 265 |
+| `src/styles-mineral.css` | 130 | 124 |
+| `src/styles-premium.css` | 116 | 109 |
+| `src/design/studio-paires.css` | 121 | 108 |
+| `src/plateformes/plateformes.css` | 73 | 72 |
+| `src/design/verre-journee.css` | 72 | 71 |
+| `src/design/verre-ecrans.css` | 84 | 70 |
+| `src/natif/natif.css` | 87 | 64 |
+| `src/styles-refonte-ms.css` | 62 | 62 |
+| `src/styles-design-2026.css` | 72 | 62 |
+| `src/design/ventes-verre.css` | 62 | 60 |
+| `src/natif/v3.css` | 92 | 59 |
+| `src/styles-mobile-studio.css` | 63 | 57 |
+| `src/design/studio-reste.css` | 74 | 56 |
+| `src/styles-captures.css` | 54 | 54 |
+| `src/styles-systeme.css` | 69 | 51 |
+| `src/natif/styles-choix-jetons.css` | 50 | 50 |
+| `src/designV2/argent-v2.css` | 63 | 46 |
+| `src/styles-gestion.css` | 49 | 46 |
+| `src/design/outils-stats.css` | 45 | 45 |
+| `src/styles-achats-photos.css` | 48 | 44 |
+| `src/design/studio-journee.css` | 44 | 43 |
+| `src/styles-colis-colonnes.css` | 44 | 43 |
+| `src/messages/messages-parfaits.css` | 44 | 43 |
+| `src/designV2/design-v2.css` | 47 | 41 |
+
+**Pourquoi la découpe n'est pas faite ici :**
+- **`@layer` n'est pas sûr dans ce code.** Il y a des milliers de `!important`, et une déclaration `!important` dans une couche
+  ANTÉRIEURE l'emporte sur celle d'une couche postérieure : l'ordre s'inverserait pour tout ce qui est marqué `!important`. De
+  plus, ce qui resterait hors couche (le `<style>` d'index.html) passerait devant tout.
+- **Les feuilles sont entrelacées.** Les fichiers des anciens designs (fusion, mineral, premium, studio, verre…) partagent 70 à 95 %
+  de leurs classes avec d'autres fichiers (calcul : `scratchpad/rapide/isoles.py`). Charger l'un d'eux plus tard le ferait passer
+  devant ceux qu'il suivait. Seuls quelques fichiers sont presque isolés (`outils-stats`, `ui/listes-recherche`,
+  `styles-achats-outils`, `facture-pro` : environ 150 Ko de texte, 4 à 23 classes partagées) — loin des 600 Ko visés.
+- **La voie qui garde la cascade EXACTE :** découper `App.css` au build, par fichier source, en morceaux CONTIGUS : morceaux du
+  démarrage et morceaux différés, dans l'ordre d'origine. Chaque morceau différé est inséré au chargement À SA PLACE dans le
+  document (`<link>` posé avant le morceau qui le suivait), et non à la fin. L'ordre des feuilles est l'ordre du document : la
+  cascade finale est identique. Les morceaux différés partent au repos après l'écran montré, ou avant l'ouverture d'un écran
+  qui les demande (`AttenteEcran` attend leur chargement). Preuve : `styles-identiques` sur tous les écrans, Paramètres compris.
+  Il faut un greffon Vite (`generateBundle` : couper `App-*.css` aux frontières des fichiers, grâce à un marqueur par fichier
+  qui survive à la minification) et un petit chargeur dans `index.html`. Pas commencé.
+- JS : 6,1 à 6,7 Mo chargés (non compressés), 34 à 37 % exécutés. Les langues sont déjà à la demande (src/i18n/index.js). Le
+  reste est le morceau `App` (App.jsx, 37 000 lignes) et `Comptabilite` (34 000 lignes) : pas de bibliothèque lourde isolable vue au
+  démarrage.
+- Statique : `/assets/*` est servi `public, max-age=31536000, immutable` (vercel.json) ; Vercel compresse en brotli.
+
 ## Preuves
 
 | contrôle | avant (chargement-stable) | après |
