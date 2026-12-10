@@ -52,6 +52,22 @@ const sortie = a1;
 const fichiers = JSON.parse(fs.readFileSync(path.join(sortie, 'fichiers.json'), 'utf8'));
 const imper = S.classesImperatives();
 const MOTEUR = /-(webkit|moz|ms|o)-/i;
+// Le design EN SERVICE (v4, bâti sur natif / v3 / v2) : un oubli du balayage y coûterait un écran abîmé. On n'y retire une règle
+// que si elle est AUSSI morte au texte : elle exige une classe qu'AUCUN fichier de code n'écrit (ni entière, ni par un préfixe
+// construit). Les anciens designs abandonnés (fusion, minéral, premium, verre, studio…) suivent le balayage seul.
+const PROTEGE = (f) => /^src\/(natif|designV2|stockV2)\//.test(f) || /v3|v4/i.test(f.split('/').pop());
+const jetons = (() => {
+  const s = new Set();
+  const fichiers = [...S.marcher(path.join(RACINE, 'src'), /\.(jsx?|mjs|tsx?|html)$/), ...S.marcher(path.join(RACINE, 'public'), /\.(js|mjs|html)$/), path.join(RACINE, 'index.html'), path.join(RACINE, 'vite.config.js'), ...S.marcher(path.join(RACINE, 'scripts'), /^_?(sections-differees|selecteurs-ranges|decouper-app).*\.cjs$/)].filter((f) => fs.existsSync(f));
+  for (const f of fichiers) for (const m of fs.readFileSync(f, 'utf8').matchAll(/[A-Za-z_][\w-]*/g)) s.add(m[0]);
+  return s;
+})();
+const prefixes = [...imper].filter((x) => x[0] === '^').map((x) => x.slice(1)).concat(['vrm-', 'n-', 'is-']).filter((p) => p.length >= 2);
+// classes EXIGÉES par le sélecteur d'origine (hors :not/:is/:where/:has…, hors attributs)
+function exigees(sel) { let s = sel.replace(/\[[^\]]*\]/g, ' '); let p; do { p = s; s = s.replace(/:[a-z-]+\([^()]*\)/gi, ' '); } while (s !== p); return [...s.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)].map((m) => m[1]); }
+// mort AU TEXTE : une classe exigée n'est écrite nulle part dans le code, même par un préfixe construit EXPLICITE (« vrm-day- » + x).
+// (Les préfixes trop larges « vrm- », « n- » ne sauvent rien ici : seul un préfixe vu collé à une variable compte, sauf eux.)
+const morteAuTexte = (sel) => exigees(sel).some((c) => !jetons.has(c) && !prefixes.filter((p) => !['vrm-', 'n-', 'is-'].includes(p)).some((p) => c.startsWith(p)));
 
 function trier(fichier, ecrire) {
   const abs = path.join(RACINE, fichier);
@@ -60,7 +76,7 @@ function trier(fichier, ecrire) {
   racine.walkRules((r) => {
     if (r.parent && r.parent.type === 'atrule' && /keyframes$/i.test(r.parent.name)) return;
     const sels = r.selectors || [];
-    const vivants = sels.filter((s) => { let g; try { g = S.elargir(s, imper); } catch (_) { g = '*'; } return g === '*' || vus.has(g); });
+    const vivants = sels.filter((s) => { let g; try { g = S.elargir(s, imper); } catch (_) { g = '*'; } return g === '*' || vus.has(g) || (PROTEGE(fichier) && !morteAuTexte(s)); });
     if (vivants.length === sels.length) return;
     if (!vivants.length) { mortes++; r.remove(); return; }
     if (sels.some((s) => MOTEUR.test(s))) return;
