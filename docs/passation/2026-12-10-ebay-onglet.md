@@ -64,6 +64,40 @@ eBay de #1911, #1916 (mode vacances), #1913 (photos guidées), #1915 (modèles d
   P1–P5 (rouge avant ; mutations `plancher`, `plancher-pas-su` ; les mutations de ce banc échouaient au chargement : réparé).
   Le bilan « ventes obtenues » des offres n'est pas fait (aucune identité qui relie une offre à la vente chez eBay lue ici).
 
+## 5. Fin d'après-midi du 10 déc. (Julien : « trop d'écriture, ça marche pas » ; coordinateur : « plus visuel, plus pratique »)
+Repris par un second agent (l'arbre du premier n'existait plus : rien de non commité à récupérer).
+- **Aucun paragraphe** dans l'onglet. Annonces : l'avertissement « Je n'ai pas pu lire tes annonces Vinted… » devient UNE ligne
+  grise (`ebe.passu.vinted` « Vinted pas lu · réessaie plus tard ») ; ce qui parle de Vinted n'y paraît PAS quand le vendeur n'a
+  aucun compte Vinted (VRM eBay seul). La phrase entière reste sur l'écran Annonces · eBay hors de l'onglet (`partie` vide).
+- **Intéressés** : « N annonces suivies » (l'explication derrière le ⓘ), les rangées, UN bouton plein `BoutonBlanc` « Faire une
+  offre à N » (éteint à sa place quand aucune n'est prête).
+- **Chiffres · Le mois** : `BlocMoisV4` (src/ebay/ChiffresEbay.jsx) = LE graphique d'Argent (`src/natif/ecrans/ArgentGraphe.jsx`,
+  `src/argentGraphes.js`, repris TELS QUELS de `claude/argent-benefice` #1925 — mêmes octets : la fusion de #1925 ne fera pas de
+  conflit sur ces deux fichiers ; ses règles CSS sont dans `src/natif/v4-graphe.css`, copie des lignes de `v4-argent.css` de #1925,
+  à retirer quand #1925 est en ligne ; ses 8 libellés `v4g.*` sont aussi dans `espaceEbay.js`, mêmes valeurs) puis TROIS nombres :
+  Ventes · Frais · Reçu. La règle est celle du relevé (`releveMoisEbay`, daté au versement) ; chaque barre = le reçu des commandes
+  du jour (Paris), somme = Reçu écrit. Une vente mise à part : « 1 vente à part », jamais « au moins ». Mois : des pilules. Le
+  six-mois, « ce qui part vite » et la liste détaillée ne sont plus dans l'onglet (ils restent sur l'écran Chiffres eBay hors onglet).
+- **Annonces · En ligne en rangées v4** (`EbayAnnonceCard v4`) : vignette 64 (`VignetteV4`), « Modèle · taille », N° · jours ·
+  observateurs, prix ÉCRIT avec sa monnaie (`formaterMontantEbay`), « Relier » en pilule ronde ; toute la rangée ouvre la fiche
+  (modifier le prix, règle d'offre, photos, supprimer : inchangés). Plus de micro, de roue ni de « + » carrés dans la barre (le « + »
+  de la tête publie ; « Réglages eBay » reste sous la liste) ; filtres en pilules ; plus de bouton « Offre aux observateurs » ni de
+  note (c'est Intéressés).
+- **« Plus »** (Acheteurs, Automatismes, Analyse, Santé, Trafic, Promotion) : dans la feuille du ⋯, une fois — plus sous chaque partie.
+- **Tendances** : `DuoCases` accepte `trace` (petit tracé SVG en haut à droite, position absolue : la case ne bouge pas).
+  À expédier = ventes des 14 derniers jours (`traceVentes`, règle `RECU_EBAY.garder` : payées, pas annulées) ; Versé = versé cumulé
+  du mois (`traceVerse`, la règle de `verseMois`). `node scripts/audit-ebay-onglet-traces.cjs --mutation` (T1–T4, 5 mutations).
+- **Ordinateur (≥ 1200)** : cases 2 × 2 et « Pour bien réussir » côte à côte ; ⋯ du titre en rond ; tableau des ventes inchangé.
+- **Survol** des rangées seulement à la souris (`@media (hover: hover)`) : au doigt, la rangée sous le dernier toucher restait éclairée.
+- **Banc** `espace-ebay.cjs` : T1–T5 (aucun texte visible de plus de 12 mots hors ⓘ/feuille), K1–K2 (tendance ; au 390 × 844, 4 cases
+  + anneau + 3 étapes au-dessus de la barre), L1–L2 (pas de pile « Plus » sous les parties, elle est dans la feuille), N3, I3, C1 ;
+  R1 juge le filtre eBay de Retours et litiges (au téléphone v4 il n'y a pas de « Tout voir ») ; photos d'articles DESSINÉES par le
+  banc (SVG inventés, servis pour `i.ebayimg.com`). `BANC_SEUL=390` : seulement 390 sombre.
+- PR #1890 (Europe) et #1893 (fiche texte) : toujours en vrais conflits de code (api/ebay.js, Ebay.jsx, VentesToutes.jsx, i18n) — pas
+  fusionnées ici.
+- Pas fait : un geste en UN toucher sur la rangée de vente (« Imprimer » l'étiquette eBay) — aujourd'hui deux (la rangée, puis le
+  bouton du détail) ; captures 1512 « noir » attendent #1933.
+
 ## Ce qui n'est PAS fait / limites
 - Un compte TOUT neuf qui n'a encore rien répondu (« Où vends-tu ? » vide, rien relié) voit le démarrage Vinted (« Installe
   l'extension ») : on ne sait pas encore qu'il vend sur eBay. Dès « eBay » choisi ou un compte eBay relié, plus rien.

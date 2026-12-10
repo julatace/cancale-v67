@@ -479,7 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **10 déc. · Onglet eBay dans la barre + espace eBay complet + VRM eBay seul** (branche `claude/ebay-onglet-integration` = #1888 + #1894 + #1898, et ce qu'elles portent : ext. 5.593.0) : eBay relié ⇒ barre Aujourd'hui · Annonces · Ventes · Achats · eBay ; 4 cases, 4 parties, ventes par état (`src/ebay/ventesEtats.js`). `2026-12-10-ebay-onglet.md`. Geste : regarder les captures.
+- **10 déc. · Onglet eBay dans la barre + espace eBay complet + VRM eBay seul** (branche `claude/ebay-onglet-integration` = #1888 + #1894 + #1898, et ce qu'elles portent : ext. 5.593.0) : eBay relié ⇒ barre Aujourd'hui · Annonces · Ventes · Achats · eBay ; 4 cases (petites tendances), 4 parties, ventes par état (`src/ebay/ventesEtats.js`) ; soir : aucun paragraphe, Chiffres = graphique d'Argent + Ventes · Frais · Reçu, Annonces en rangées v4, « Plus » derrière ⋯. `2026-12-10-ebay-onglet.md` §5. Geste : regarder les captures.
 - **10 déc. · Argent : plus de signe ≥ (décision de Julien), plus visuel ; point de fin de matinée** : ordre de fusion, lots en cours. `2026-12-10-passation-nuit.md` §7. Geste : installer l'extension 5.592.0.
 - **10 déc. · Passation de la nuit** : en prod design v4 complet (#1917), main au vert (#1921) ; ~30 PR prêtes en file de CI, ordre des versions d'extension 1920 → 1919 → 1884 → 1895. `2026-12-10-passation-nuit.md`. Geste : installer l'extension quand annoncée.
 - **9 déc. · Onglets du bas au choix** (« comme les apps iPhone ») : rien posé = barre d'aujourd'hui ; un retiré ⇒ « Plus » (2 touchers) ; `src/ongletsChoix.js`. `2026-12-09-onglets-au-choix.md`. Geste : aucun.
