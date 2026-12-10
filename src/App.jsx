@@ -935,7 +935,7 @@ import { poserFermeAuRetour } from "./ui/retour.jsx";   // (14 nov., correctif �
 import { BoutonBase, SegmenteBase } from "./composants/Bouton.jsx";
 import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeBarre, badgePaires } from "./navPaires.js";
 // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») La barre du bas au choix.
-import { CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, entreeCatalogue, tabsDeBarre, choixCourant, barreDe } from "./ongletsChoix.js";
+import { CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe } from "./ongletsChoix.js";
 import { entreeHistorique } from "./navHistorique.js";   // (16 nov., barre-achats) passer d'un onglet de la barre à un autre n'empile rien   // (14 nov., n° 61) l'onglet « Paires »
 // (14 nov., Studio bleu clair) L'espace d'un écran, le disque et son éventail, l'ondulation au changement d'espace.
 import { espaceDe } from "./design/espace.js";
@@ -19170,15 +19170,12 @@ const ENTREE_NAV = (id) => [...BOTTOM_TABS, ...ENTREES_PAIRES, ...PLUS_TABS, ONG
 // espace de site ouvre la tâche filtrée sur le site — `plat_<site>` —, l'espace eBay son écran `espace_ebay`).
 const ONGLETS_SITES = {};
 const entreeOnglet = (id) => {
-  const c = entreeCatalogue(id); if (!c) return null;
-  if (c.site) {
-    // L'onglet eBay mène à l'écran `ebay` dès qu'il existe (branche claude/espace-ebay : il est alors dans ONGLETS_LIENS), sinon
-    // à `espace_ebay` (qui le cherche à la demande, puis retombe sur Ventes · eBay).
-    if (c.site === 'ebay' && ONGLETS_LIENS.includes('ebay')) { if (!ONGLETS_SITES.__ebay) { const o = { id: 'ebay', cle: 'ebay', site: 'ebay', icon: 'box', onglet: id }; Object.defineProperty(o, 'label', { get: () => tr('onglets.site.ebay'), enumerable: true }); ONGLETS_SITES.__ebay = o; } return ONGLETS_SITES.__ebay; }
-    if (!ONGLETS_SITES[id]) { const o = { id: c.cible, cle: c.cible, site: c.site, icon: 'box', onglet: id }; Object.defineProperty(o, 'label', { get: () => tr('onglets.site.' + c.site), enumerable: true }); ONGLETS_SITES[id] = o; }
-    return ONGLETS_SITES[id];
-  }
-  return BOTTOM_TABS.find((t) => t.id === id) || ENTREE_NAV(id) || null;
+  if (!ongletConnu(id)) return null;
+  if (!SITES_ONGLETS.includes(id)) return BOTTOM_TABS.find((t) => t.id === id) || ENTREE_NAV(id) || null;
+  // L'onglet eBay mène à l'écran `ebay` dès qu'il existe (branche claude/espace-ebay : il est alors dans ONGLETS_LIENS), sinon
+  // à `espace_ebay` (qui le cherche à la demande, puis retombe sur Ventes · eBay).
+  const cible = id === 'ebay' && ONGLETS_LIENS.includes('ebay') ? 'ebay' : cibleOnglet(id);
+  return ONGLETS_SITES[cible] || (ONGLETS_SITES[cible] = Object.defineProperty({ id: cible, cle: cible, site: id, icon: 'box', onglet: id }, 'label', { get: () => tr('onglets.site.' + id), enumerable: true }));
 };
 const nomOnglet = (id, court = false) => { if (id === ID_PLUS) return tr('onglets.plus'); const t = entreeOnglet(id); return t ? (court && t.court ? t.court : t.label) : id; };
 // Ouvrir une place de la barre (ou sa tuile dans « Plus ») : le même chemin que la barre d'aujourd'hui.

@@ -24,28 +24,14 @@ export const ONGLETS_DEFAUT = Object.freeze(['journee', 'paires', 'ventes', 'ach
 export const PLACES_BARRE = 5;
 export const ID_PLUS = '__plus';
 // Les écrans qu'on peut mettre dans la barre — ceux qu'on ouvre souvent, déjà joignables aujourd'hui (Menu, colonne),
-// et les espaces de site. `cible` : ce que `setTab` reçoit (un espace de site passe par l'ancien chemin `plat_<site>`, qui
-// mène à la tâche filtrée sur le site, src/navigationTache.js ; l'espace eBay a son écran, `espace_ebay`, qui retombe sur
-// Ventes · eBay tant que l'écran n'existe pas). `site` : le logo du site sert d'icône.
-export const CATALOGUE_ONGLETS = Object.freeze([
-  { id: 'journee', cible: 'journee' },
-  { id: 'paires', cible: 'paires' },
-  { id: 'ventes', cible: 'ventes' },
-  { id: 'achats', cible: 'achats' },
-  { id: 'compta', cible: 'compta' },
-  { id: 'garage', cible: 'garage' },
-  { id: 'messages', cible: 'messages' },
-  { id: 'emails', cible: 'emails' },
-  { id: 'ebay', cible: 'espace_ebay', site: 'ebay' },
-  { id: 'leboncoin', cible: 'plat_leboncoin', site: 'leboncoin' },
-  { id: 'vestiaire', cible: 'plat_vestiaire', site: 'vestiaire' },
-  { id: 'vinted', cible: 'plat_vinted', site: 'vinted' },
-  { id: 'communaute', cible: 'communaute' },
-  { id: 'extension', cible: 'extension' },
-  { id: 'adistance', cible: 'adistance' },
-].map(Object.freeze));
-const CONNUS = new Set(CATALOGUE_ONGLETS.map((e) => e.id));
-export const entreeCatalogue = (id) => CATALOGUE_ONGLETS.find((e) => e.id === id) || null;
+// et les espaces de site (SITES_ONGLETS : le logo du site sert d'icône). `cibleOnglet` : ce que `setTab` reçoit (un espace
+// de site passe par l'ancien chemin `plat_<site>`, la tâche filtrée sur le site, src/navigationTache.js ; l'espace eBay a son
+// écran, `espace_ebay`, qui retombe sur Ventes · eBay tant que l'écran n'existe pas). Au démarrage : des identifiants seuls
+// (budget de vitesse) ; ajouter, retirer : src/onglets/edition.js, avec la feuille « Modifier ».
+export const SITES_ONGLETS = Object.freeze(['ebay', 'leboncoin', 'vestiaire', 'vinted']);
+export const IDS_ONGLETS = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'compta', 'garage', 'messages', 'emails', ...SITES_ONGLETS, 'communaute', 'extension', 'adistance']);
+export const ongletConnu = (id) => IDS_ONGLETS.includes(id);
+export const cibleOnglet = (id) => (id === 'ebay' ? 'espace_ebay' : SITES_ONGLETS.includes(id) ? 'plat_' + id : id);
 
 const egal = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 // « Plus » est-il nécessaire ? Oui dès qu'un des onglets d'aujourd'hui n'est pas dans la barre.
@@ -56,7 +42,7 @@ export function listeChoisie(brut) {
   const l = brut && typeof brut === 'object' && Array.isArray(brut.barre) ? brut.barre : null;
   if (!l) return null;
   const vus = [];
-  for (const x of l) { const id = String(x || ''); if (CONNUS.has(id) && !vus.includes(id)) vus.push(id); }
+  for (const x of l) { const id = String(x || ''); if (ongletConnu(id) && !vus.includes(id)) vus.push(id); }
   if (!vus.length) return null;
   // 5 places : avec « Plus », 4 écrans ; sans (les cinq d'aujourd'hui réordonnés), 5.
   return vus.slice(0, plusNecessaire(vus.slice(0, PLACES_BARRE)) ? PLACES_BARRE - 1 : PLACES_BARRE);
@@ -76,24 +62,7 @@ export function ordreLaterale(brut) {
 }
 
 // « Plus » : les écrans du catalogue qui ne sont pas dans la barre (l'ordre du catalogue).
-export const horsBarre = (ids) => CATALOGUE_ONGLETS.map((e) => e.id).filter((id) => !ids.includes(id));
-
-// Peut-on AJOUTER cet écran à la liste ? 5 places en tout : 4 écrans + « Plus », sauf quand l'ajout rend les cinq d'aujourd'hui.
-export function peutAjouter(ids, id) {
-  if (!CONNUS.has(id) || ids.includes(id)) return false;
-  const apres = [...ids, id];
-  return apres.length <= (plusNecessaire(apres) ? PLACES_BARRE - 1 : PLACES_BARRE);
-}
-// AJOUTER quand la barre est pleine : comme sur iPhone, le dernier écran de la barre laisse sa place (et une de plus si
-// « Plus » doit paraître : les cinq d'aujourd'hui pleins, ajouter un autre écran = 3 d'aujourd'hui + lui + « Plus »).
-export function ajouterA(ids, id) {
-  if (!CONNUS.has(id) || ids.includes(id)) return [...ids];
-  const l = [...ids];
-  while (l.length && !peutAjouter(l, id)) l.pop();
-  return [...l, id];
-}
-// On garde au moins un écran dans la barre (sinon il n'y aurait que « Plus »).
-export const peutRetirer = (ids, id) => ids.includes(id) && ids.length > 1;
+export const horsBarre = (ids) => IDS_ONGLETS.filter((id) => !ids.includes(id));
 
 // L'onglet allumé : l'écran montré s'il est dans la barre, « Plus » s'il n'y est pas (et qu'il y a « Plus »), sinon rien.
 // `groupe` : l'onglet de l'écran montré (App.jsx `groupeBarre`) ; `site` : l'espace de site touché en dernier (sa tâche filtrée).
@@ -118,7 +87,7 @@ export const nouveauChoix = (avant, barre, maintenant = Date.now()) => ({ v: VER
 // et passer de l'une à l'autre remplace l'historique au lieu d'empiler). L'onglet eBay : `espace_ebay`, ou l'écran `ebay`
 // (branche claude/espace-ebay) quand il existe. `load` : celui de l'app.
 export function tabsDeBarre(brut) {
-  return barreDe(brut).ids.flatMap((id) => { const e = entreeCatalogue(id); return id === 'ebay' ? ['espace_ebay', 'ebay'] : [e ? e.cible : id]; });
+  return barreDe(brut).ids.flatMap((id) => (id === 'ebay' ? ['espace_ebay', 'ebay'] : [cibleOnglet(id)]));
 }
 export const choixCourant = (load) => { let v = null; try { v = load ? load(CLE_ONGLETS, null) : null; } catch (_) { v = null; } return choixPlusRecent(memoire, v); };
 // `memoire` : le dernier choix posé dans CETTE page — l'écriture de l'app peut partir un peu plus tard (sa file), la barre,

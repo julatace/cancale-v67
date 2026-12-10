@@ -9,8 +9,10 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, ListeOrdonnee } from '../natif/index.js';
-import { barreDe, horsBarre, peutRetirer, ajouterA, ONGLETS_DEFAUT, ID_PLUS } from '../ongletsChoix.js';
+import { barreDe, horsBarre, ONGLETS_DEFAUT, ID_PLUS } from '../ongletsChoix.js';
+import { peutRetirer, ajouterA } from './edition.js';
 import '../natif/complements.css';
+import './ModifierBarre.css';
 
 export function ModifierBarre({ ouvert, onFermer, choix, entree }) {
   if (!choix) return null;

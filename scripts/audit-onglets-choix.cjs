@@ -16,7 +16,7 @@ const MUTATIONS = {
   'defaut-change': ["export const ONGLETS_DEFAUT = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'compta']);", "export const ONGLETS_DEFAUT = Object.freeze(['journee', 'paires', 'achats', 'ventes', 'compta']);"],
   'plus-absent': ["export const plusNecessaire = (ids) => ONGLETS_DEFAUT.some((id) => !ids.includes(id));", 'export const plusNecessaire = (ids) => false;'],
   'six-places': ['export const PLACES_BARRE = 5;', 'export const PLACES_BARRE = 6;'],
-  'retire-injoignable': ['export const horsBarre = (ids) => CATALOGUE_ONGLETS.map((e) => e.id).filter((id) => !ids.includes(id));', 'export const horsBarre = (ids) => [];'],
+  'retire-injoignable': ['export const horsBarre = (ids) => IDS_ONGLETS.filter((id) => !ids.includes(id));', 'export const horsBarre = (ids) => [];'],
   'ancien-ecrase': ['if (ra !== rb) return ra > rb ? a : b;', 'if (ra !== rb) return b;'],
 };
 if (arg === '--mutation') {
@@ -37,7 +37,7 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
 
 (async () => {
   const src0 = lire('src/ongletsChoix.js');
-  let tmp = null;
+  let tmp = null, tmpEd = null;
   try {
     if (src0 == null) { dit(false, 'src/ongletsChoix.js existe (la règle de la barre au choix)'); return; }
     let src = src0;
@@ -45,6 +45,12 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
     tmp = path.join(R0, 'src', `.audit-onglets-${process.pid}.mjs`);
     fs.writeFileSync(tmp, src);
     const M = await import('file://' + tmp);
+    // ajouter / retirer (la feuille « Modifier », à la demande) : src/onglets/edition.js, posé à côté et branché sur la copie.
+    const ed0 = lire('src/onglets/edition.js');
+    if (ed0 == null) { dit(false, 'src/onglets/edition.js existe (ajouter, retirer)'); return; }
+    tmpEd = path.join(R0, 'src', 'onglets', `.audit-edition-${process.pid}.mjs`);
+    fs.writeFileSync(tmpEd, ed0.replace("from '../ongletsChoix.js'", `from '../${path.basename(tmp)}'`));
+    const E = await import('file://' + tmpEd);
     const app = sans(require('./_source-app.cjs').sourceApp());
     const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -58,7 +64,7 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
     }
 
     // ── B. 5 places, « Plus » dès qu'un des cinq manque ───────────────────────
-    const CAT = M.CATALOGUE_ONGLETS.map((e) => e.id);
+    const CAT = [...M.IDS_ONGLETS];
     for (const id of barreApp || []) {
       const b = M.barreDe({ barre: (barreApp || []).filter((x) => x !== id) });
       dit(b.plus === true && b.ids.length + 1 <= 5, `B1 sans « ${id} » ⇒ « Plus » en dernière place (5 places au plus)`, b);
@@ -93,10 +99,10 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
     const ro = [...(barreApp || [])].reverse();
     const bro = M.barreDe({ barre: ro });
     dit(eq(bro.ids, ro) && bro.plus === false && bro.perso === true, 'D1 les cinq d\'aujourd\'hui réordonnés : 5 places, sans « Plus »', bro);
-    const plein = M.ajouterA([...(barreApp || [])], 'garage');
+    const plein = E.ajouterA([...(barreApp || [])], 'garage');
     const bp = M.barreDe({ barre: plein });
     dit(plein.includes('garage') && bp.ids.length + (bp.plus ? 1 : 0) <= 5 && eq(bp.ids, plein), 'D2 ajouter quand c\'est plein : il entre, 5 places tenues', { plein, bp });
-    dit(M.peutRetirer(['journee'], 'journee') === false, 'D3 la barre garde au moins un écran');
+    dit(E.peutRetirer(['journee'], 'journee') === false, 'D3 la barre garde au moins un écran');
 
     // ── E. le réglage du compte ───────────────────────────────────────────────
     const vieux = { v: 1, barre: ['journee'], rev: 2, at: 2000 }, neuf = { v: 1, barre: ['ventes'], rev: 3, at: 1000 };
@@ -119,7 +125,7 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
     dit(/\{tab==='espace_ebay'&&/.test(app) && /chargerEspaceEbay/.test(lire('src/onglets/EspaceEbayChoix.jsx') || '') && /repli/.test(lire('src/onglets/EspaceEbayChoix.jsx') || ''),
       'F6 l\'onglet eBay : l\'espace eBay à la demande, sinon Ventes · eBay (jamais blanc)');
   } catch (e) { dit(false, 'l\'audit tourne', String(e && e.stack || e)); }
-  finally { if (tmp) { try { fs.unlinkSync(tmp); } catch (_) {} } }
+  finally { for (const f of [tmp, tmpEd]) if (f) { try { fs.unlinkSync(f); } catch (_) {} } }
   console.log(`\n${ko ? '❌' : '✅'} audit-onglets-choix${mut ? ' [mutation ' + mut + ']' : ''} : ${n - ko}/${n}`);
   process.exit(ko ? 1 : 0);
 })();
