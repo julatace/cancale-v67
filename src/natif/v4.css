@@ -282,6 +282,47 @@
 :root:root body .n-v4-compte.is-petit .n-v4-compte-nom { font: 600 13px/18px var(--n-police) !important; }
 :root:root body .n-v4-compte.is-grand .n-v4-compte-nom { font: 600 17px/22px var(--n-police) !important; }
 
+/* ── (9 déc., lot vestiaire-vente-parfaite) LA FEUILLE « NOUVELLE VENTE » (src/ecrans/VenteArrivee.jsx) ──────────────────
+   Sobre, v4 : une rangée (photo 64, site 13 gris, titre 17/600, N° 13), le montant en grand (48/700), une ligne dessous,
+   LE bouton blanc, un lien. L'animation (1re fois seulement, ≤ 1,4 s) : la rangée entre en tête de la liste (les deux
+   lignes fantômes glissent dessous et s'effacent, 420 ms), le montant monte (JS, 800 ms après 380), la coche se trace
+   (300 ms à 1,1 s). Aucune hauteur ne change : la scène a la hauteur de la rangée dès la 1re image. */
+:root:root body .n-feuille.n-va .n-feuille-corps { padding-inline: 22px !important; }
+:root:root body .n-feuille.n-va .n-feuille-pied { border-top: 0 !important; padding-inline: 22px !important; }
+:root:root body .n-va .n-va-scene { position: relative !important; height: 72px !important; margin: 4px 0 26px !important; overflow: hidden !important; }
+:root:root body .n-va .n-va-rangee, :root:root body .n-va .n-va-fantome { position: absolute !important; inset: 0 !important; display: flex !important; align-items: center !important; gap: 14px !important; }
+:root:root body .n-va .n-va-photo { flex: none !important; width: 64px !important; height: 64px !important; border-radius: 16px !important; overflow: hidden !important; background: #fff !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+:root:root body .n-va .n-va-photo img { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+:root:root body .n-va .n-va-photo[data-va-photo="vide"] { background: var(--n-v3-surface-2) !important; }
+:root:root body .n-va .n-va-photo svg { width: 34px !important; fill: var(--n-v3-faible) !important; }
+:root:root body .n-va .n-va-texte { display: flex !important; flex-direction: column !important; min-width: 0 !important; flex: 1 1 auto !important; gap: 2px !important; }
+:root:root body .n-va .n-va-site, :root:root body .n-va .n-va-num { font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-va .n-va-num { font-variant-numeric: tabular-nums !important; }
+:root:root body .n-va .n-va-titre { font: 600 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-va .n-va-coche { flex: none !important; width: 26px !important; height: 26px !important; fill: none !important; stroke: var(--n-v3-encre) !important; stroke-width: 1.6 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+:root:root body .n-va .n-va-fantome i { flex: none !important; width: 64px !important; height: 64px !important; border-radius: 16px !important; background: var(--n-v3-surface-2) !important; }
+:root:root body .n-va .n-va-fantome b { display: block !important; width: 46% !important; height: 12px !important; border-radius: 6px !important; background: var(--n-v3-surface-2) !important; }
+:root:root body .n-va .n-va-chiffre { margin: 0 0 18px !important; }
+:root:root body .n-va .n-va-gros { height: 56px !important; font: 700 48px/56px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+:root:root body .n-va .n-va-sous { height: 22px !important; margin: 6px 0 0 !important; font: 400 15px/22px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-va .n-va-note { margin: 0 0 14px !important; font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-va .n-va-pied { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 4px !important; }
+:root:root body .n-va .n-va-pied .n-v4-plein { margin: 0 !important; }
+:root:root body .n-va .n-va-lien { appearance: none !important; min-height: 44px !important; margin: 0 !important; padding: 0 12px !important; border: 0 !important; background: none !important; color: var(--n-v3-encre) !important; font: 500 15px/20px var(--n-police) !important; cursor: pointer !important; border-radius: 12px !important; }
+:root:root body .n-va .n-va-lien:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root:root body .n-va .n-va-autres { color: var(--n-v3-gris) !important; }
+@keyframes n-va-entre { from { transform: translateY(-72px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes n-va-pousse { from { transform: none; opacity: 1; } to { transform: translateY(72px); opacity: 0; } }
+@keyframes n-va-pousse-2 { from { transform: translateY(72px); opacity: .5; } to { transform: translateY(144px); opacity: 0; } }
+@keyframes n-va-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+:root:root body .n-va .n-va-scene.is-anim .n-va-rangee { animation: n-va-entre 420ms cubic-bezier(.2, .8, .2, 1) both !important; }
+:root:root body .n-va .n-va-scene.is-anim .n-va-fantome { animation: n-va-pousse 420ms cubic-bezier(.2, .8, .2, 1) both !important; }
+:root:root body .n-va .n-va-scene.is-anim .n-va-fantome-2 { animation-name: n-va-pousse-2 !important; }
+:root:root body .n-va .n-va-scene.is-anim .n-va-coche :is(circle, path) { stroke-dasharray: 1 !important; stroke-dashoffset: 1; animation: n-va-trace 300ms ease-out 1100ms both !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root:root body .n-va .n-va-scene.is-anim :is(.n-va-rangee, .n-va-fantome, .n-va-fantome-2, .n-va-coche circle, .n-va-coche path) { animation: none !important; stroke-dashoffset: 0 !important; }
+  :root:root body .n-va .n-va-fantome { display: none !important; }
+}
 /* (9 déc., Aujourd'hui v4 — Julien : « bug visuel, et tu peux ajouter des infos ») Les vignettes sans photo portent le N° ou
    l'initiale (jamais un carré vide) ; une case sans vente, lue, ne peint rien ; le prix sous chaque vignette, à hauteur fixe. */
 :root:root body .n-v4-photos > .n-v4-ph-rien { background: transparent !important; }
