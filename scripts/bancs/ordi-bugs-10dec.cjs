@@ -7,6 +7,7 @@
 //         v4 (#0B0B0D page, #17171A carte, #202024 surface, #26262B filet, #2A2A30, le plein #F5F5F7) ;
 //    N2 · la fiche d'une paire ouverte d'Annonces (portail hors de .vrm-main) : le même noir (N1) et aucune carte cerclée d'un
 //         filet (box-shadow 0 0 0 1px visible) ;
+//    S1 · Argent › Statistiques : aucun libellé de segmenté coupé (« Pilota… », « Financ… » à 1920 px) ;
 //    E1 · E-mails à l'ordinateur : chaque rangée commence à gauche (le sujet à moins de 120 px du bord de la rangée), jamais
 //         poussée vers la droite par la tuile d'icône du téléphone ;
 //    E9 · aucune erreur de page.
@@ -22,7 +23,7 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
-const VERIFS = String(process.env.VERIFS || 'N1,E1').split(',').filter(Boolean);
+const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,E1').split(',').filter(Boolean);
 const DIM = { 1512: [1512, 982], 1920: [1920, 1080], 2560: [2560, 1440], 1024: [1024, 768] };
 
 // [vérification, écran ?tab=, vues, fonction jugée dans la page]
@@ -30,6 +31,7 @@ const CAS = [];
 const ECRANS_NOIR = ['journee', 'annonces', 'ventes', 'achats', 'compta', 'dashboard', 'messages', 'cat_bord', 'garage', 'plat_ebay', 'favoris', 'settings', 'menu', 'emails', 'extension', 'communaute'];
 for (const e of ECRANS_NOIR) CAS.push(['N1', e, ['1512-sombre', '1920-sombre', '2560-sombre']]);
 CAS.push(['E1', 'emails', ['1512-sombre', '1920-sombre', '1512-clair']]);
+CAS.push(['S1', 'dashboard', ['1512-sombre', '1920-sombre', '1024-clair']]);
 CAS.push(['N2', 'annonces', ['1512-sombre', '1920-sombre'], '.n-tt-article-titre']);
 
 function juger({ quoi }) {
@@ -61,6 +63,11 @@ function juger({ quoi }) {
       const m = getComputedStyle(el).boxShadow.match(/rgba?\([^)]+\) 0px 0px 0px 1px/);
       if (m && !/, 0\)$/.test(m[0].split(' 0px')[0])) out.push(`${nom(el)} cerclée (${m[0]})`);
     }
+  }
+  if (quoi === 'S1') {
+    const libs = [...document.querySelectorAll('.n-segmente-libelle')].filter(vis);
+    if (!libs.length) out.push('aucun segmenté visible');
+    for (const l of libs) if (l.scrollWidth > l.clientWidth + 1) out.push(`« ${l.textContent.trim()} » coupé (${l.clientWidth} < ${l.scrollWidth})`);
   }
   if (quoi === 'E1') {
     const lignes = [...document.querySelectorAll('.n-mail-ligne')].filter(vis);
