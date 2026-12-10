@@ -1581,6 +1581,19 @@ function texteOffre(m) {
   const t = String(m == null ? '' : m).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim();
   return t.length > 2000 ? null : t;
 }
+// (10 déc.) Le plancher d'une annonce eBay (centimes) : undefined = pas su · null = aucun plancher posé · { c, de }.
+async function plancherOffre(listingId, ctx) {
+  const [d, lv] = await Promise.all([lireDonnee(ligneDe('ebay_listings', ctx), ctx.owner), lectureVendeur({ owner: ctx.owner, lireReglageVendeur }).catch(() => ({}))]);
+  if (d === undefined || !lv || lv.mk === undefined || lv.planchers === undefined) return undefined;
+  const x = Array.isArray(d && d.items) ? d.items.find((it) => it && String(it.itemId) === String(listingId)) : null;
+  const num = x ? numDeAnnonce({ sku: x.sku, itemId: String(x.itemId), debut: x.depuis || '' }, lv.mk) : '';
+  if (!num) return null;
+  const pd = planchersDit(lv.planchers);
+  if (pd === 'perime') return undefined;
+  if (pd === 'absent') return null;
+  const maj = majorationDe(lv.majoration, ctx.compte && !ctx.compte.principal && ctx.compte.cle ? String(ctx.compte.cle) : 'principal');
+  return plancherEbay(lv.planchers, num, maj) || null;
+}
 async function handleOffre(b, ctx) {
   // ⚠️ Une offre acceptée VEND la paire : sans confirmation explicite, rien ne
   //    part — pas même la vérification chez eBay.
@@ -1612,6 +1625,16 @@ async function handleOffre(b, ctx) {
   if (sansAck(g) || !g.ok) return { status: 503, body: { ok: false, reason: 'pas-su', error: 'eBay n\'a pas rendu le prix de cette annonce — rien n\'a été envoyé.' } };
   const jg = jugerOffre(lireItemRelance(g.xml), { listingId, prixVu: b.prixVu, remise }, { devise: marcheCourant().devise });
   if (!jg.ok) return { status: jg.status, body: jg.body };
+  // ⚠️ (10 déc., Julien : « pareil pour eBay » — les messages et offres aux intéressés) LE PLANCHER : l'offre ne passe JAMAIS sous
+  //    son prix mini, sinon son prix d'achat + 10 % (la publication `vrm_planchers_ebay`, la même règle que la baisse par règle et le
+  //    code promo, majoration eBay comprise). Plancher pas relu (publication périmée, numérotation illisible) ⇒ rien ne part ;
+  //    aucun plancher posé pour ce N° (ni prix mini ni achat) ⇒ l'offre part au % qu'il a choisi (comme les favoris Vinted).
+  const pl = await plancherOffre(listingId, ctx);
+  if (pl === undefined) return { status: 503, body: { ok: false, reason: 'plancher-pas-su', error: 'Je n\'ai pas pu relire ton prix mini — rien n\'a été envoyé.' } };
+  if (pl && jg.offreCents < pl.c) {
+    const remiseMax = Math.floor((1 - pl.c / jg.prixCents) * 100);
+    return { status: 409, body: { ok: false, reason: 'sous-plancher', plancher: pl.c / 100, remiseMax: remiseMax >= 5 ? remiseMax : 0, error: remiseMax >= 5 ? `À ${remise} %, l'offre passerait sous ton plancher (${(pl.c / 100).toFixed(2).replace('.', ',')} €) : ${remiseMax} % au plus — rien n'a été envoyé.` : `Même à 5 %, l'offre passerait sous ton plancher (${(pl.c / 100).toFixed(2).replace('.', ',')} €) — rien n'a été envoyé.` } };
+  }
   const noter = (etat, envoyees) => modifierDonnee(ligneJ, ctx.owner, noterOffre({ listingId, at: new Date().toISOString(), remise, prixCents: jg.prixCents, offreCents: jg.offreCents, envoyees, etat })).catch(() => false);
   const corps = { allowCounterOffer: false, offerDuration: { unit: 'DAY', value: 2 }, offeredItems: [{ listingId, discountPercentage: String(remise), quantity: 1 }] };
   if (message) corps.message = message;

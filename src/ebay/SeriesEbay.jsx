@@ -28,6 +28,7 @@ const tonIssue = (i) => (!i ? 'neutre' : i.etat === 'fait' ? 'neutre' : 'ambre')
 export function FeuilleOffresEbay({ lignes = [], onFermer, appel, corpsCompte = () => ({}), confirmer, surFini = null }) {
   const pretes = lignes.filter((l) => l.etat === 'prete');
   const [remiseTxt, setRemiseTxt] = React.useState('10');
+  const [message, setMessage] = React.useState('');   // (10 déc.) « remise et message » : un mot à l'acheteur, facultatif (2 000 signes au plus, la route le vérifie)
   const [coches, setCoches] = React.useState(() => new Set(pretes.map((l) => l.cle)));
   const [issues, setIssues] = React.useState({});
   const [enCours, setEnCours] = React.useState(false);
@@ -41,7 +42,7 @@ export function FeuilleOffresEbay({ lignes = [], onFermer, appel, corpsCompte = 
     if (!ok) return;
     arret.current = false; setEnCours(true);
     await enSerie(choisies, (l) => { setIssues((m) => ({ ...m, [l.cle]: { etat: 'en-cours' } }));
-      return appel({ action: 'offre', listingId: l.itemId, remise, confirme: true, prixVu: (l.prixCents / 100).toFixed(2), ...corpsCompte(l.compte) }); },
+      return appel({ action: 'offre', listingId: l.itemId, remise, confirme: true, prixVu: (l.prixCents / 100).toFixed(2), ...(message.trim() ? { message: message.trim().slice(0, 2000) } : {}), ...corpsCompte(l.compte) }); },
     { surLigne: (cle, i) => setIssues((m) => ({ ...m, [cle]: i })), arret: () => arret.current });
     setEnCours(false);
     if (surFini) surFini();
@@ -57,6 +58,7 @@ export function FeuilleOffresEbay({ lignes = [], onFermer, appel, corpsCompte = 
         <div style={{ padding: '4px var(--n-marge, 16px) 8px' }}>
           <Champ libelle={tr('ebaySeries.offres.remise')} valeur={remiseTxt} onChange={(v) => { if (!enCours) setRemiseTxt(v); }} inputMode="numeric" suffixe="%" attrs={{ 'data-ebay-serie-remise': '' }}/>
           {!remiseOk ? <div style={{ color: 'var(--n-ambre)', fontSize: 13, marginTop: 6 }} data-ebay-serie-remise-err="">{tr('ebaySeries.offres.remiseErr')}</div> : null}
+          <div style={{ marginTop: 10 }}><Champ libelle={tr('ebaySeries.offres.message')} valeur={message} onChange={(v) => { if (!enCours) setMessage(String(v || '').slice(0, 2000)); }} attrs={{ 'data-ebay-serie-message': '' }}/></div>
         </div>
       </Groupe>
       {faites ? <p style={{ margin: '0 var(--n-marge, 16px) 8px', color: 'var(--n-encre-2)' }} data-ebay-serie-resume={faites}>{tr('ebaySeries.resume', { faits: faites, n: choisies.length + faites })}</p> : null}

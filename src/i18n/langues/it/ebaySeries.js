@@ -82,5 +82,6 @@ export default {
   "ebayPhotos.fait": "✓ Foto cambiate su eBay ({n})",
   "ebayPhotos.incertain": "Nessuna risposta: aggiorna l’inserzione prima di riprovare.",
   "ebayPhotos.refus": "eBay ha rifiutato — non è cambiato nulla.",
-  "ebt.journal.photosannonce": "Foto cambiate"
+  "ebt.journal.photosannonce": "Foto cambiate",
+  "ebaySeries.offres.message": "Messaggio all’acquirente (facoltativo)",
 };

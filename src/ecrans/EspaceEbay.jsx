@@ -122,7 +122,7 @@ function Reussir({ points, onGeste }) {
 }
 
 export const PARTIES = Object.freeze(['annonces', 'ventes', 'echanges', 'chiffres']);
-const SOUS = Object.freeze({ annonces: ['enligne', 'brouillons', 'terminees'], echanges: ['offres', 'messages'], chiffres: ['mois', 'commandes'] });
+const SOUS = Object.freeze({ annonces: ['enligne', 'brouillons', 'terminees'], echanges: ['offres', 'messages', 'interesses'], chiffres: ['mois', 'commandes'] });
 // Les rubriques que les parties portent déjà : pas redites sous « Plus ».
 const DANS_PARTIES = Object.freeze(['annonces', 'commandes', 'offres', 'messages', 'argent', 'retours']);
 function useChoixSession(cle, defaut, valides) {
@@ -241,7 +241,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const contenu = !rendre ? null
       : partie === 'annonces' ? <>{pil('a', sousAnn, setSousAnn, SOUS.annonces, 'data-ebe-annonces')}{rendre('annonces', { ...o, partie: sousAnn })}</>
       : partie === 'ventes' ? rendre('ventes', { ...o, parEtat: true, retours: rendre('retours', o) })
-      : partie === 'echanges' ? <>{pil('m', sousEch, setSousEch, SOUS.echanges, 'data-ebe-echanges')}{rendre(sousEch, o)}</>
+      : partie === 'echanges' ? <>{pil('m', sousEch, setSousEch, SOUS.echanges, 'data-ebe-echanges')}{sousEch === 'interesses' ? rendre('annonces', { ...o, partie: 'interesses' }) : rendre(sousEch, o)}</>
       : <>{pil('c', sousCh, setSousCh, SOUS.chiffres, 'data-ebe-chiffres')}{rendre(sousCh === 'mois' ? 'chiffres' : 'argent', o)}</>;
     corps = (
       <>

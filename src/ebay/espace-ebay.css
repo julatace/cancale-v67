@@ -354,7 +354,7 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
     :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi { margin-left: auto !important; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--n-v3-surface); color: var(--n-v3-encre); display: grid; place-items: center; cursor: pointer; }
     :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; }
     /* « Plus » : une grille d'entrées, pas une longue pile. */
-    :root:root body .vrm-ebe-plus .n-v3-liste { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; column-gap: 0 !important; }
+    :root:root body .vrm-ebe-plus [data-ebe-rubriques="principales"] { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; column-gap: 0 !important; }
   }
   /* « Pour bien réussir » */
   :root:root body .ebr { margin: 0 0 26px !important; }
@@ -429,4 +429,13 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   :root:root body .ebr-tete-textes small { font: 400 13px/17px var(--n-police); color: var(--n-v3-gris); }
   :root:root body .ebr-tout { min-height: 44px; padding: 0 4px; flex: none; }
   :root:root body .ebr [hidden] { display: none !important; }
+}
+@layer vrm-v3 {
+  :root:root body .ebv-liste .ebv-ligne, :root:root body .vrm-ebay-sales .ebv-ligne { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; }
+  :root:root body .ebv-ligne:hover { background: var(--n-v3-surface-2, #202024) !important; }
+}
+@layer vrm-v3 {
+  :root:root body .ebv-ligne-fixe { cursor: default; }
+  :root:root body .ebe-int-geste { display: block; margin: 14px auto 0; }
+  @media (min-width: 900px) { :root:root body .ebv-ligne-fixe { grid-template-columns: minmax(0, 1fr) 140px; } }
 }

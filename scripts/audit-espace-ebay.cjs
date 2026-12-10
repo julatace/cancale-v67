@@ -117,7 +117,8 @@ async function juger(racine) {
   const espSrc = L('src/ebay/EspaceEbay.jsx') || '';
   const listees = Array.isArray(E.RUBRIQUES) ? E.RUBRIQUES.filter((r) => r.liste).map((r) => r.cle) : [];
   dit(JSON.stringify(listees) === JSON.stringify(['annonces', 'commandes', 'argent', 'acheteurs', 'retours', 'auto', 'analyse']), 'V1 la liste : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes, Analyse (lot ebay-analyse)', listees);
-  dit(/<LigneListe [^>]*fin="chevron"/.test(tabSrc) && !/sousTitre=|\bsous=\{/.test(tabSrc), 'V2 une rangée = une icône, UN mot, le chevron ; aucun sous-titre');
+  const rubSrc = (tabSrc.match(/function Rubriques\([\s\S]*?\n}\n/) || [''])[0];   // (10 déc.) la règle vaut pour la LISTE des rubriques
+  dit(/<LigneListe [^>]*fin="chevron"/.test(rubSrc) && !/sousTitre=|\bsous=\{/.test(rubSrc), 'V2 une rangée = une icône, UN mot, le chevron ; aucun sous-titre');
   const casesV4 = (espSrc.match(/<DuoCases attrs=\{\{ 'data-ebe-tuiles': '' \}\} cases=\{\[([\s\S]*?)\]\}\/>/) || ['', ''])[1];
   const clesCases = [...casesV4.matchAll(/\{ cle: '([a-z]+)'/g)].map((m) => m[1]);
   // (10 déc., Julien : « un onglet eBay dédié ») En ligne · À envoyer · Offres et messages · Versé ce mois, chacune ouvre SA partie.

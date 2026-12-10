@@ -5658,6 +5658,40 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
       valeur={valRegle} ton={gesteRegle ? 'geste' : undefined}
       onClick={() => setReglagesEbay((v) => (v === 'liste' ? 'liste>regle' : 'regle'))} />
   );
+  // ⚠️ (10 déc., Julien : « pareil pour eBay » — les offres aux personnes intéressées) LA PARTIE « INTÉRESSÉS » de l'onglet eBay :
+  // les annonces pour lesquelles eBay a quelqu'un à qui envoyer une offre (Negotiation API `find_eligible_items` — eBay choisit qui,
+  // VRM ne nomme personne, §3), chacune avec SON plancher (prix mini, sinon achat + 10 % : « jusqu'à N % ») ; « Faire une offre »
+  // ouvre la feuille en quatre temps (choisir · remise et message · vérifier · envoyer), SON clic seul, le résultat par annonce.
+  // Le serveur rejoue chaque garde (prix vu relu, une offre par annonce en 48 h, plancher : api/ebay.js `handleOffre`).
+  if (partie === 'interesses') {
+    const lignesI = lignesOffres({ items: itemsVue, eligibles, prixDe: (it) => { const c = cleAnnonce(it); return prixLocaux.has(c) ? prixLocaux.get(c) : it.price; },
+      numeroDe: (it) => numEbayLu(it.sku, it.itemId, null, it.depuis), achatDe: (n) => (achats.has(n) ? achats.get(n) : null) }) || [];
+    const plancherDe = (n) => { const k = n ? cleNum(n) : ''; const p = k && planchersImport ? planchersImport.get(k) : null; return p && Number.isInteger(p.c) ? p.c : null; };
+    const jusqua = (l) => { const pl = plancherDe(l.numero); if (pl == null || !l.prixCents) return null; const m = Math.floor((1 - pl / l.prixCents) * 100); return m; };
+    return wrap(<>
+      {pilules}
+      <p className="vrm-ebe-note" data-ebe-interesses-explique="">{tr('ebe.int.explique')}</p>
+      {eligibles === undefined || (eligibles && eligibles.enLecture) ? <div className="vrm-ebe-vide"><p>{tr('ebe.int.lecture')}</p></div>
+        : !eligibles || !elig ? <div className="vrm-ebe-vide" data-ebe-interesses="pas-su"><p>{tr('ebe.int.passu')}</p></div>
+          : !lignesI.length ? <div className="vrm-ebe-vide" data-ebe-interesses="0"><p>{tr('ebe.int.vide')}</p></div>
+            : <>
+              <div className="ebv-liste" data-ebe-interesses={lignesI.length}>
+                {lignesI.map((l) => { const m = jusqua(l); return (
+                  <div key={l.cle} className="ebv-bloc" data-ebe-interesse={l.itemId} data-etat={l.etat} data-remise-max={m == null ? '' : m}>
+                    <div className="ebv-ligne ebv-ligne-fixe">
+                      <span className="ebv-c-article"><Natif.VignetteV4 src={l.photo || ''} alt="" taille={64}/><span className="ebv-textes"><b className="ebv-titre">{l.titre || '—'}</b>
+                        <small className="ebv-sous">{[l.numero ? 'N° ' + l.numero : tr('ebe.ligne.sansNum'), l.etat === 'en-cours' ? tr('ebe.int.enCours') : m == null ? tr('ebe.int.sansPlancher') : m >= 5 ? tr('ebe.int.jusqua', { n: m }) : tr('ebe.int.sous')].join(' · ')}</small></span></span>
+                      <span className="ebv-c-montant">{l.prixCents == null ? '—' : formaterMontantEbay((l.prixCents / 100).toFixed(2), 'EUR')}</span>
+                    </div>
+                  </div>); })}
+              </div>
+              <button type="button" className="sb-touche vrm-ebe-vide-geste ebe-int-geste" onClick={() => setSerieOffres(true)} data-ebe-interesses-ouvrir="">{tr('ebe.int.ouvrir', { n: lignesI.filter((l) => l.etat === 'prete').length })}</button>
+            </>}
+      {serieOffres && (
+        <FeuilleOffresEbay onFermer={() => setSerieOffres(false)} appel={appelEbay} corpsCompte={corpsCompteEbay} confirmer={askConfirm} surFini={() => chargerEligibles()} lignes={lignesI}/>
+      )}
+    </>);
+  }
   return wrap(<>
     {head(itemsVue.length)}
     {/* (6 nov., Julien : « eBay, c'est vraiment pas ouf ») « À FAIRE » : chaque

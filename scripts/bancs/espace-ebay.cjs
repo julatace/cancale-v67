@@ -116,6 +116,7 @@ async function ouvrir(b, vp, sombre) {
       sante: { niveau: null, aCorriger: [], conformite: [] }, evaluations: null, litiges: { paiement: [], reclamations: [], cas: [] },
       offres: { n: 2, auMoins: false }, messages: { n: 3, auMoins: false, lu: MAINTENANT } });
     if (body.action === 'offresrecues') return j({ ok: true, offres: OFFRES, page: 1, totalPages: 1 });
+    if (body.action === 'offreinfo') return j({ ok: true, eligibles: ['110000000001', '110000000077'], complet: true, enCours: {} });
     if (body.action === 'argent') return j({ ok: true, solde: { dispo: { v: 85.4, c: 'EUR' }, enCours: { v: 0, c: 'EUR' }, retenu: { v: 0, c: 'EUR' }, total: { v: 85.4, c: 'EUR' } }, versements: [{ id: 'P1', statut: 'SUCCEEDED', date: '2026-12-05T03:00:00.000Z', montant: { v: 85.4, c: 'EUR' }, n: 1, vers: 'BANK •••• 4321' }], complet: true, depuis: iso(MAINTENANT - 90 * JOUR),
       commandes: { '07-33333-44444': { net: 85.4, frais: 12.6, devise: 'EUR', versement: '2026-12-05T03:00:00.000Z', statut: 'SUCCEEDED', rembourse: false, sur: true, autresFrais: 0 } }, horsVente: {} });
     return j({ ok: true });
@@ -211,6 +212,16 @@ async function parcours(b, vp, sombre, nom) {
     await capt(pg, nom + '-offres');
     await pg.click('[data-ebe-echanges-choix="messages"]'); await attendre(pg, '[data-ebe-echanges="messages"]');
     await capt(pg, nom + '-messages');
+    // (10 déc., Julien : « pareil pour eBay ») Intéressés : les annonces qu'eBay peut proposer, chacune avec SON plancher ; la feuille
+    // en quatre temps s'ouvre, RIEN ne part sans son clic.
+    await pg.click('[data-ebe-echanges-choix="interesses"]'); await attendre(pg, '[data-ebe-interesses]');
+    const it = await pg.$$eval('[data-ebe-interesse]', (l) => l.map((x) => x.getAttribute('data-ebe-interesse') + ':' + x.getAttribute('data-remise-max')));
+    dit(it.length === 2 && it.includes('110000000001:15'), `I1 ${nom} : 2 annonces intéressées ; N° 12 (95 €, mini 80 €) ⇒ « jusqu'à 15 % »`, JSON.stringify(it));
+    await capt(pg, nom + '-interesses');
+    await pg.click('[data-ebe-interesses-ouvrir]'); await attendre(pg, '[data-ebay-serie="offres"] [data-ebay-serie-message]');
+    dit(!envois.some((b) => b.action === 'offre'), `I2 ${nom} : la feuille s'ouvre (remise et message) ; aucune offre envoyée sans son clic`);
+    await capt(pg, nom + '-interesses-feuille');
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
   });
   await essaie(nom + ' A', async () => {
     await pg.click('[data-ebt-chiffre="mois"]'); await attendre(pg, '[data-ebe-partie="chiffres"]');

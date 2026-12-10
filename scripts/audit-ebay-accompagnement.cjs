@@ -80,7 +80,8 @@ async function juger(racine) {
   dit(A.aideAMontrer(vu, 'offres').length === A.AIDES.offres.length, 'B5 un autre écran garde ses bulles (une fois chacun)');
   dit(A.aideAMontrer({}, 'jour', false).length === 0, 'B6 rien avant que SES réglages soient lus (le nuage) : un autre appareil ne les remontre pas');
   dit(A.aideAMontrer(A.revoirAide(vu), 'jour').length === A.AIDES.jour.length && A.revoirAide({ mode: 'expert' }).mode === 'expert', 'B7 « Revoir l’aide » les rend (le mode ne change pas)');
-  dit(/data-ebe-revoir/.test(esp) && /onRevoir=\{save \? onRevoir : null\}/.test(esp), 'B8 « Revoir l’aide » est dans le menu de l’onglet eBay');
+  // (10 déc., revue) dans la feuille du « ⋯ » de l'onglet (avec l'affichage simple / expert).
+  dit(/data-ebe-revoir/.test(esp) && /onClick=\{\(\) => \{ setFeuille\(false\); onRevoir\(\); \}\}/.test(esp) && /'data-ebe-feuille'/.test(esp), 'B8 « Revoir l’aide » est dans le menu (⋯) de l’onglet eBay');
   dit(/onFini=\{\(\) => ecrire\(marquerVue\(reglages, ecran\)\)\}/.test(esp), 'B9 la dernière bulle fermée ⇒ l’écran est noté vu (rangé)');
   const rm = (/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g.exec(css.slice(css.indexOf('lot ebay-accompagnement'))) || [])[1] || '';
   dit(['.eba-bulle', '.eba-etape', '.eba-astuce', '.eba-apercu', '.eba-projecteur'].every((c) => rm.includes(c)), 'B10 `prefers-reduced-motion` : bulles, étapes, astuces, aperçu et projecteur sans mouvement');

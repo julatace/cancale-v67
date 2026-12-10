@@ -141,6 +141,9 @@ const capt = async (pg, nom, plein = true) => { try { await pg.waitForTimeout(50
 const aller = async (pg, q) => { try { await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } };
 const attendre = (pg, sel, t = 25000) => pg.waitForSelector(sel, { timeout: t });
 const touche = async (pg, sel) => { const el = await pg.waitForSelector(sel, { timeout: 15000 }); await el.scrollIntoViewIfNeeded(); await el.click(); };
+// (10 déc., revue) « Affichage » et « Revoir l'aide » sont dans la feuille du « ⋯ » (tête au téléphone, à côté du titre à l'ordinateur).
+const feuille = async (pg) => { if (await pg.$('[data-ebe-feuille]')) return; const o = await pg.$('[data-ebe-plus-ordi]'); if (o && await o.isVisible()) await o.click(); else await touche(pg, '[data-v4-rond="menu"]'); await pg.waitForSelector('[data-ebe-feuille]', { timeout: 10000 }); };
+const choisirMode = async (pg, m) => { await feuille(pg); await touche(pg, `[data-ebe-mode-choix="${m}"]`); await pg.waitForSelector(`[data-ebe-mode-actif="${m}"]`, { timeout: 10000 }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); };
 const fermerBulles = async (pg) => { for (let k = 0; k < 4; k++) { const v = await pg.$('[data-eba-bulles]'); if (!v) return; await pg.click('[data-eba-bulle-ok]'); await pg.waitForTimeout(150); } };
 const mesures = (pg) => pg.evaluate(() => {
   const visible = (x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== 'hidden'; };
@@ -180,8 +183,7 @@ async function parcours(b, vp, sombre, nom) {
     dit(!rub.includes('trafic') && !rub.includes('sante') && !!(await pg.$('[data-ebe-partie-choix="chiffres"]')), `M2 ${nom} : ni trafic ni santé en simple, l'argent reste (Chiffres)`);
     if (tel) { const m = await mesures(pg); dit(m.horiz <= 0 && m.pleins <= 1, `X1 ${nom} : tableau du jour, rien ne déborde, au plus un plein`, JSON.stringify(m)); }
     await capt(pg, nom + '-simple');
-    await touche(pg, '[data-ebe-mode-choix="expert"]');
-    await attendre(pg, '[data-ebe-mode="expert"]');
+    await choisirMode(pg, 'expert');
     await attendre(pg, '[data-ebe-rubrique="acheteurs"]');
     const rub2 = await rubriques(pg);
     // (10 déc., onglet eBay v4 — banc espace-ebay J3) expert = LA liste de l'onglet ; offres et messages sont des cases, santé,
@@ -193,15 +195,14 @@ async function parcours(b, vp, sombre, nom) {
     await pg.reload({ waitUntil: 'domcontentloaded' });
     await attendre(pg, '[data-espace-ebay="jour"] [data-ebt-rubriques]');
     await pg.waitForTimeout(1600);
-    dit((await pg.$eval('[data-ebe-mode]', (x) => x.getAttribute('data-ebe-mode'))) === 'expert' && !(await pg.$('[data-eba-bulles]')), `M4/B4 ${nom} : rechargé — toujours expert, aucune bulle revue`);
-    await touche(pg, '[data-ebe-revoir]');
+    dit((await pg.$eval('[data-ebe-mode-actif]', (x) => x.getAttribute('data-ebe-mode-actif'))) === 'expert' && !(await pg.$('[data-eba-bulles]')), `M4/B4 ${nom} : rechargé — toujours expert, aucune bulle revue`);
+    await feuille(pg); await touche(pg, '[data-ebe-revoir]');
     await attendre(pg, '[data-eba-bulles="3"]');
     dit(true, `B5 ${nom} : « Revoir l'aide » rend les bulles`);
     await pg.keyboard.press('Escape');
     await pg.waitForTimeout(300);
     dit(!(await pg.$('[data-eba-bulles]')), `B6 ${nom} : Échap les ferme`);
-    await touche(pg, '[data-ebe-mode-choix="simple"]');
-    await attendre(pg, '[data-ebe-mode="simple"]');
+    await choisirMode(pg, 'simple');
   });
 
   await essaie(nom + ' P', async () => {

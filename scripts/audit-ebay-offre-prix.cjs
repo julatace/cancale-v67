@@ -30,9 +30,13 @@ if (MUT) {
   fs.cpSync(path.join(RACINE, 'api'), path.join(tmp, 'api'), { recursive: true });
   fs.cpSync(path.join(RACINE, 'src'), path.join(tmp, 'src'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
+  // (10 déc.) la copie doit trouver les paquets de la route (web-push…) : sans eux, chaque mutation « rougissait » au chargement.
+  try { fs.symlinkSync(path.join(RACINE, 'node_modules'), path.join(tmp, 'node_modules')); } catch (_) {}
   const remplace = (f, a, b) => { const p = path.join(tmp, f); const s = fs.readFileSync(p, 'utf8'); if (!s.includes(a)) { console.log('mutation introuvable : ' + a); process.exit(2); } fs.writeFileSync(p, s.replace(a, b)); };
   if (MUT === 'prix') remplace('api/_lib/ebay-offre.js', 'if (vu !== chez) return', 'if (false) return');
   if (MUT === 'doublon') remplace('api/ebay.js', "if (deja) return { status: 409, body: { ok: false, reason: 'deja-envoyee'", "if (false) return { status: 409, body: { ok: false, reason: 'deja-envoyee'");
+  if (MUT === 'plancher') remplace('api/ebay.js', 'if (pl && jg.offreCents < pl.c) {', 'if (false) {');
+  if (MUT === 'plancher-pas-su') remplace('api/ebay.js', "if (pl === undefined) return { status: 503, body: { ok: false, reason: 'plancher-pas-su'", "if (false) return { status: 503, body: { ok: false, reason: 'plancher-pas-su'");
   if (MUT === 'journal') remplace('api/ebay.js', "if (jo === undefined) return { status: 503, body: { ok: false, reason: 'journal-pas-su'", "if (false) return { status: 503, body: { ok: false, reason: 'journal-pas-su'");
   RACINE = tmp;
 }
@@ -116,7 +120,8 @@ global.fetch = async (url, opts = {}) => {
       for (const r of out) r.data = b.data;
       return rep(out.map((r) => ({ id: r.id })));
     }
-    if (id === 'main') return rep([{ v: null }]);
+    // (10 déc.) Les réglages du vendeur (`lireReglageVendeur` : `select=v:data->>{clé}`), dont la publication des planchers.
+    if (id === 'main') { const k = (/select=v:data->>([a-z0-9_]+)/i.exec(q) || [])[1]; if (modeBase.reglagesKo) return rep({ message: 'panne' }, 500); const v = modeBase.reglages && k && k in modeBase.reglages ? modeBase.reglages[k] : null; return rep([{ v: v == null ? null : JSON.stringify(v) }]); }
     const sel = (/[?&]select=([^&]*)/.exec(q) || [])[1];
     const out = lignes.filter((r) => (!id || r.id === id) && (!owner || r.owner === owner));
     return rep(out.map((r) => projette(r, sel)));
@@ -194,6 +199,27 @@ const faireRes = () => { const x = { code: null, corps: null, entetes: {} }; x.s
     modeBase.journal = 'ko';
     const r2 = await app({ action: 'offreinfo' });
     dit(r2.code === 200 && r2.j.enCours === null && Array.isArray(r2.j.eligibles), 'journal illisible ⇒ `enCours: null` (pas su), les éligibles restent', JSON.stringify(r2.j));
+  });
+  // (10 déc., Julien : « pareil pour eBay ») LE PLANCHER : prix mini, sinon achat + 10 % — jamais une offre en dessous.
+  await essaie('P. le plancher', async () => {
+    const avec = (parNum, at = Date.now()) => { remettreBase(); remettreEbay();
+      lignes.push({ owner: J, id: 'ebay_listings', data: { items: [{ itemId: ID, sku: 'VRM-41', price: '80.0', depuis: '2026-11-01T10:00:00.000Z' }] } });
+      modeBase.reglages = { vrm_planchers_ebay: { v: 1, at, parNum } }; };
+    avec({ 41: [7500, null] });
+    let r = await app(BASE);
+    dit(r.code === 409 && r.j.reason === 'sous-plancher' && r.j.remiseMax === 6 && envois(r).length === 0, 'P1 prix mini 75 € : 10 % (72 €) ⇒ refusée, « 6 % au plus », RIEN envoyé', JSON.stringify({ c: r.code, j: r.j }));
+    avec({ 41: [7500, null] });
+    r = await app({ ...BASE, remise: 5 });
+    dit(r.code === 200 && envois(r).length === 1, 'P2 à 5 % (76 €) : au-dessus du plancher ⇒ envoyée', JSON.stringify({ c: r.code, j: r.j }));
+    avec({ 41: [null, 5000] });
+    r = await app(BASE);
+    dit(r.code === 200 && envois(r).length === 1, 'P3 sans prix mini, achat 50 € ⇒ plancher 55 € : 10 % (72 €) envoyée', JSON.stringify({ c: r.code, j: r.j }));
+    avec({ 41: [null, 7000] });
+    r = await app({ ...BASE, remise: 5 });
+    dit(r.code === 409 && r.j.reason === 'sous-plancher' && r.j.remiseMax === 0 && envois(r).length === 0, 'P4 achat 70 € ⇒ plancher 77 € : même 5 % passe dessous ⇒ refusée', JSON.stringify({ c: r.code, j: r.j }));
+    avec({ 41: [7500, null] }, Date.now() - 30 * 86400000);
+    r = await app({ ...BASE, remise: 5 });
+    dit(r.code === 503 && r.j.reason === 'plancher-pas-su' && envois(r).length === 0, 'P5 publication des planchers périmée ⇒ « pas su », RIEN envoyé', JSON.stringify({ c: r.code, j: r.j }));
   });
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
