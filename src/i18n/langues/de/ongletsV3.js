@@ -97,5 +97,15 @@ export default {
   "v4.aj.benefice": "Gewinn · Woche",
   "v4.aj.beneficeSur": "Gewinn · {k} von {n}",
   "v4.aj.parSite": "Verkäufe der Woche nach Seite",
-  "v4.aj.objectif": "{pct} % des Ziels"
+  "v4.aj.objectif": "{pct} % des Ziels",
+  "a3.cours": "Laufend",
+  "a3.finalises": "Abgeschlossen",
+  "a3.annules": "Storniert",
+  "a3.payes": "Bezahlt · {n}",
+  "a3.rienCours": "Kein laufender Kauf.",
+  "a3.rienFinalise": "Kein abgeschlossener Kauf.",
+  "a3.rienAnnule": "Kein stornierter Kauf.",
+  "a3.autresAnnules": "Weitere stornierte · {n}",
+  "a3.aRelier": "{n} mit einem Verkauf zu verknüpfen",
+  "a3.aRetirer": "Abzuholen · {n}"
 };

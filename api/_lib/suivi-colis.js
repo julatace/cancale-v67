@@ -140,7 +140,7 @@ export function relireLigneMeta(x) {
 // l'expédition }) ; `auRelais` = le statut dit « au point relais » (la règle
 // `isAtRelayStatus` de l'app, ou le résumé de l'extension, la même — §11).
 const RETOUR_OUVERT = /retour\s+(?:initi|demand|en\s+cours)/i;
-export function finDeCommandeAchat({ statut = '', etat = null, auRelais = false, retour = false } = {}) {
+export function finDeCommandeAchat({ statut = '', etat = null, auRelais = false, retour = false, annule = false } = {}) {
   // (30 nov., lot colis-non-retire) « non réclamée » / « retournée à l'expéditeur » : LA règle (api/_lib/colis-non-retire.js).
   if (etat && statutRetourneExpediteur(etat.ss)) return 'reparti';
   if (etat && etat.s >= 500 && etat.s < 600) return 'reparti';
@@ -158,10 +158,13 @@ export function finDeCommandeAchat({ statut = '', etat = null, auRelais = false,
   // la liste des achats, lue AVANT le retour ⇒ compté « au point relais ». Un achat en retour n'est jamais à
   // retirer (sa carte vit dans « À renvoyer », src/retoursAchat.js). `retour` : `achatEnRetour` ci-dessous.
   if (retour === true) return 'retire';
+  // (10 déc., Achats en trois états) CET achat annulé par SON champ machine (`transaction_user_status: 'failed'`, src/registres.js
+  // `achatAnnule`) : son colis n'est jamais « à retirer », même si la phrase lue dit encore « au point relais ».
+  if (annule === true) return 'reparti';
   if (auRelais === true) return null;
   const st = String(statut || '');
   if (RETOUR_OUVERT.test(st)) return 'retire';
-  if (statutRetourneExpediteur(st) || /rembours|annul/i.test(st)) return 'reparti';
+  if (statutRetourneExpediteur(st) || /rembours|annul|cancel|refund/i.test(st)) return 'reparti';   // (10 déc.) + Vinted en anglais (« Canceled. Refund processed. », mesuré)
   if (/finalis|termin|commande\s+livr|a\s+[ée]t[ée]\s+livr|re[çc]u\s+(?:sa|ta|la)\s+commande/i.test(st)) return 'retire';
   return null;
 }
@@ -655,7 +658,7 @@ export function finDesTransactions(txs, achats, etats, retours = null) {
       o = ord; auRelais = Array.isArray(row.txns) ? row.txns.map(String).includes(tx) : false;
       break;
     }
-    const f = finDeCommandeAchat({ statut: o ? o.status : '', etat: etats.get(tx) || null, auRelais, retour: !!(retours && typeof retours.has === 'function' && retours.has(String(tx))) });
+    const f = finDeCommandeAchat({ statut: o ? o.status : '', etat: etats.get(tx) || null, auRelais, retour: !!(retours && typeof retours.has === 'function' && retours.has(String(tx))), annule: !!(o && String(o.transaction_user_status || '') === 'failed') });
     if (f) return f;
   }
   return null;

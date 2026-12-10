@@ -9962,7 +9962,7 @@ const classifyOrderStatus = (status) => {
 // expédier ? » et « le colis attend-il au relais ? ». Ils étaient définis à
 // l'intérieur d'un composant, donc invisibles pour `needsBordereau` juste
 // en dessous — d'où le désaccord corrigé ci-après.
-const isAtRelayStatus = (s) => !!(s) && !/livr[ée]\s+(?:chez|à\s+(?:ton|votre|son)\s+domicile|à\s+domicile)/i.test(s) && !/finalis|termin|annul|rembours|retour/i.test(s) && ((/d[ée]pos[ée]|arriv[ée]/i.test(s) && /point\s+relais|bureau\s+de\s+poste|casier|consigne|locker|vinted\s*go|point\s+de\s+retrait/i.test(s)) || /pr[êe]t\s+à\s+[êe]tre\s+retir/i.test(s) || (/disponible|à\s+retirer|au\s+point\s+de\s+retrait/i.test(s) && /relais|bureau\s+de\s+poste|casier|consigne|point|retrait|locker|vinted\s*go/i.test(s)));
+const isAtRelayStatus = (s) => !!(s) && !/livr[ée]\s+(?:chez|à\s+(?:ton|votre|son)\s+domicile|à\s+domicile)/i.test(s) && !/finalis|termin|annul|rembours|retour|cancel|refund/i.test(s) && ((/d[ée]pos[ée]|arriv[ée]/i.test(s) && /point\s+relais|bureau\s+de\s+poste|casier|consigne|locker|vinted\s*go|point\s+de\s+retrait/i.test(s)) || /pr[êe]t\s+à\s+[êe]tre\s+retir/i.test(s) || (/disponible|à\s+retirer|au\s+point\s+de\s+retrait/i.test(s) && /relais|bureau\s+de\s+poste|casier|consigne|point|retrait|locker|vinted\s*go/i.test(s)));
 // ⟦→ ecrans/Comptabilite.jsx #156⟧
 // Tri des commandes : la plus récente EN HAUT, à l'HEURE près (plainte de
 // Julien : « respecte bien les horaires de vente »). Les listes venaient de la
@@ -10965,7 +10965,7 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
 }
 function phaseAchat(status) {
   const s = status || '';
-  if (/annul|rembours|refus|litige/i.test(s)) return 'cancelled';
+  if (/annul|rembours|refus|litige|cancel|refund/i.test(s)) return 'cancelled';
   // « La livraison n'a pas encore eu lieu... », « en attente de... »,
   // « Paiement validé » : la commande est EN COURS, pas reçue.
   if (/pas encore|en attente|suspendu|paiement valid/i.test(s)) return 'pending';
@@ -10998,7 +10998,7 @@ function etapeAchat(o, tk, { fini = false, retour = false, reparti = '' } = {}) 
   //    Motif précis (comme venteStage) pour ne pas attraper « Retournée à
   //    l'expéditeur », qui est autre chose.
   if (ACHAT_A_RENVOYER.test(s)) return { label: 'À renvoyer', step: 1, color: C.warn, retour: true };
-  if (/annul|rembours|refus/i.test(s)) return { label: 'Annulé', step: 0, color: C.danger };   // (17 nov.) le motif de `achatAnnule` (src/registres.js), celui du filtre « Annulés » (gardé en ligne : les audits exécutent cette fonction seule)
+  if (/annul|rembours|refus|cancel|refund/i.test(s) || tusDe(o) === 'failed') return { label: 'Annulé', step: 0, color: C.danger };   // (10 déc.) + Vinted en anglais et le champ machine `failed` (src/registres.js `achatAnnule`)   // (17 nov.) le motif de `achatAnnule` (src/registres.js), celui du filtre « Annulés » (gardé en ligne : les audits exécutent cette fonction seule)
   // (5 nov.) Mots retenus (revue du 5 nov.) : « Arrivé » (« Reçu » est réservé à l'argent),
   // « En route ». Et « à retirer » SEULEMENT si la règle des colis à retirer le compte
   // (`pickupUnion`) : un achat que Vinted dit encore « déposé » mais dont le transporteur

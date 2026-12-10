@@ -25,6 +25,7 @@ import { useChoixAchats, voitSite, voitCompte } from '../../achats/FiltreAchats.
 import { useEssentiel, useLectureEcran } from '../../AttenteEcran.jsx';
 import './achats-vitrine.css';
 import AchatsV3 from './AchatsV3.jsx';
+import { troisCases } from '../../achats/troisEtats.js';
 
 const jourCourt = (jour) => { try { return new Date(jour + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return jour; } };
 
@@ -96,13 +97,9 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // ni en route : il vit dans ce bloc seulement.
   const hors = (tx) => !!(tx && txHors && txHors.has(String(tx)));
   const aRetirer = points ? groupesPoints.flatMap((g) => { const parCle = new Map(colisVitrine(g.p, aides).map((c) => [c.x, c])); return g.colis.map((x) => parCle.get(x)).filter((c) => c && !hors(c.tx)); }) : [];
-  const nRetirer = points ? aRetirer.filter((c) => c.compte).length : null;
-  const txRetirer = new Set(aRetirer.filter((c) => c.tx).map((c) => c.tx));
   // (4 déc., Julien par le coordinateur) Proposés au retrait : les colis COMPTÉS seulement. Un colis « à vérifier » (retourné,
   // date passée, sans code…) n'est jamais proposé ici : la règle est celle des points (`colisDuPoint`), la vitrine la consomme ;
-  // il reste dit (« N à vérifier ») et visible dans le tableau détaillé.
-  const aProposer = aRetirer.filter((c) => c.compte);
-  const nVerif = aRetirer.length - aProposer.length;
+  // il reste dit (« N à vérifier », sous En cours) — src/achats/troisEtats.js `troisCases` fait le partage.
   // (8 déc., cases-fixes-2 — Julien : « ça bouge quand ça charge ») Tant que les colis à retirer ne sont pas lus (Vinted vu), la
   // rangée des pastilles, les points et la grille NE SONT PAS peints : « À retirer » naissait en tête des pastilles (les autres
   // poussées de 101 px) et ses points poussaient la grille hors de l'écran (CLS 0,48 au banc cases-fixes, froid et chaud).
@@ -116,27 +113,28 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   React.useEffect(() => { if (!retAttend) { setPosee(true); return undefined; } const t = setTimeout(() => setPosee(true), 15000); return () => clearTimeout(t); }, [retAttend]);
   React.useLayoutEffect(() => { if (!posee) return undefined; poserVitrineMontee(true); return () => poserVitrineMontee(false); }, [posee]);
 
-  // Les tuiles : chaque achat une fois, dans SA catégorie (à retirer prime, puis en route, puis à relier).
+  // Les tuiles : chaque achat une fois. (10 déc., trois états) TOUS les achats entrent (un achat annulé dont le colis est au point
+  // compris) : src/achats/troisEtats.js les range en En cours · Finalisés · Annulés et efface la tuile d'un achat montré par SON colis.
   const tuiles = React.useMemo(() => {
     const out = [];
     for (const l of lignes || []) {
       const tx = String(l.cle);
-      if (txRetirer.has(tx) || hors(tx)) continue;
       const cat = l.statut === 'route' ? 'route' : l.statut === 'retirer' ? 'confirmer' : aRelier && aRelier.has(tx) ? 'relier' : 'autre';
       out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? l.champs.taille : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre, estimee: l.estimee || null,
         site: 'vinted', compte: l.compte || '', compteCle: l.compteCle || '' });
     }
     for (const t of autresSites || []) out.push({ ...t, ligne: null, taille: '' });
     return out;
-  }, [aRetirer.map((c) => c.cle + c.code).join(','), lignes, aRelier, autresSites, txHors]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lignes, aRelier, autresSites]);
 
   const duSite = (t) => voitSite(sitesC, t.site || 'vinted') && voitCompte(comptesC, t);
-  const nRoute = tuiles.filter((t) => duSite(t) && (t.cat === 'route' || t.cat === 'confirmer')).length;
-  const nRelier = tuiles.filter((t) => duSite(t) && t.cat === 'relier').length;
-  // (8 déc., maquette v3) « Arrivés » : les achats Vinted dont la LIGNE dit « arrivé » (son statut lu, jamais deviné) ; les autres sites
-  // ne disent pas l'arrivée de la même façon : ils n'y entrent pas (rien n'est compté sans preuve).
-  const estArrive = (t) => t.cat === 'autre' && !!t.ligne && t.ligne.statut === 'arrive';
-  const nArrive = tuiles.filter((t) => duSite(t) && estArrive(t)).length;
+  // (10 déc.) LES TROIS CASES, une règle (src/achats/troisEtats.js) : un colis d'un achat annulé (par SON n°) n'est jamais à retirer.
+  const sigColis = aRetirer.map((c) => c.cle + '~' + c.code + '~' + (c.compte ? 1 : 0) + '~' + c.tx).join(',');
+  const P = React.useMemo(() => troisCases({ tuiles: tuiles.filter(duSite), colis: vintedVu && points ? aRetirer : [], annulesTx: txHors }),
+    [tuiles, sigColis, txHors, (sitesC || []).join(','), (comptesC || []).join(','), vintedVu, !!points]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const nRelier = P.cours.concat(P.finalises).filter((t) => t.cat === 'relier').length;
+  // Pas lus (Vinted vu, colis pas encore lus) : « En cours » ne se dit pas (« — ») ; la case ouverte, elle, ne change pas.
+  const nCours = vintedVu && !points ? null : P.n.cours;
 
   const ouvrirGuichet = (c) => setGuichet({ p: c.p, depart: c.cle });
   const toucher = (t) => (t.colis || (t.ligne && onOuvrir) ? () => { if (t.colis) ouvrirGuichet(t.colis); else onOuvrir(t.ligne); } : null);
@@ -150,9 +148,9 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // sur les MÊMES nombres et les mêmes listes. La ligne « {Mois} · … » n'est plus sur Achats (elle vit dans Argent : jamais « 0 € »
   // pour une valeur inconnue) ; la grille de tuiles laisse la place aux rangées (le tableau reste derrière « Liste »).
   return (<>
-    <AchatsV3 tuiles={tuiles} duSite={duSite} nRoute={nRoute} nRelier={nRelier} nArrive={nArrive} estArrive={estArrive} gestes={{ onRelier, onCalculette, onAjouter, onListe, onPoints }} nRetirer={vintedVu ? nRetirer : null} vintedVu={vintedVu} groupesPoints={groupesPoints} aRetirer={aRetirer}
+    <AchatsV3 P={P} nCours={nCours} nRelier={nRelier} gestes={{ onRelier, onCalculette, onAjouter, onListe, onPoints }} vintedVu={vintedVu} groupesPoints={groupesPoints}
       lignes={lignes} nomTransp={nomTransp} nomPoint={nomPoint} Logo={ret && ret.Logo} Photo={Photo} toucher={toucher} ouvrirGuichet={ouvrirGuichet}
-      q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} rembourses={rembourses}
+      q={q} setQ={setQ} tri={tri} setTri={setTri} ordi={ordi} argent={argent} rembourses={rembourses} txBloc={txHors}
       retirer={aides && aides.retirer ? (c) => { try { aides.retirer(c.x); } catch (_) { /* rien */ } } : null}/>
     {feuilleGuichet}
   </>);

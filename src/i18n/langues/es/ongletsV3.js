@@ -97,5 +97,15 @@ export default {
   "v4.aj.benefice": "Beneficio · semana",
   "v4.aj.beneficeSur": "Beneficio · {k} de {n}",
   "v4.aj.parSite": "Ventas de la semana por sitio",
-  "v4.aj.objectif": "{pct} % del objetivo"
+  "v4.aj.objectif": "{pct} % del objetivo",
+  "a3.cours": "En curso",
+  "a3.finalises": "Finalizadas",
+  "a3.annules": "Canceladas",
+  "a3.payes": "Pagadas · {n}",
+  "a3.rienCours": "Ninguna compra en curso.",
+  "a3.rienFinalise": "Ninguna compra finalizada.",
+  "a3.rienAnnule": "Ninguna compra cancelada.",
+  "a3.autresAnnules": "Otras canceladas · {n}",
+  "a3.aRelier": "{n} por vincular a una venta",
+  "a3.aRetirer": "Por recoger · {n}"
 };

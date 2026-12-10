@@ -97,5 +97,15 @@ export default {
   "v4.aj.benefice": "Bénéfice · semaine",
   "v4.aj.beneficeSur": "Bénéfice · {k} sur {n}",
   "v4.aj.parSite": "Ventes de la semaine par site",
-  "v4.aj.objectif": "{pct} % de l’objectif"
+  "v4.aj.objectif": "{pct} % de l’objectif",
+  "a3.cours": "En cours",
+  "a3.finalises": "Finalisés",
+  "a3.annules": "Annulés",
+  "a3.payes": "Payés · {n}",
+  "a3.rienCours": "Aucun achat en cours.",
+  "a3.rienFinalise": "Aucun achat finalisé.",
+  "a3.rienAnnule": "Aucun achat annulé.",
+  "a3.autresAnnules": "Autres annulés · {n}",
+  "a3.aRelier": "{n} à relier à une vente",
+  "a3.aRetirer": "À retirer · {n}"
 };

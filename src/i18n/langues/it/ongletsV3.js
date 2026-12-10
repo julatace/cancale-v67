@@ -97,5 +97,15 @@ export default {
   "v4.aj.benefice": "Profitto · settimana",
   "v4.aj.beneficeSur": "Profitto · {k} su {n}",
   "v4.aj.parSite": "Vendite della settimana per sito",
-  "v4.aj.objectif": "{pct} % dell’obiettivo"
+  "v4.aj.objectif": "{pct} % dell’obiettivo",
+  "a3.cours": "In corso",
+  "a3.finalises": "Conclusi",
+  "a3.annules": "Annullati",
+  "a3.payes": "Pagati · {n}",
+  "a3.rienCours": "Nessun acquisto in corso.",
+  "a3.rienFinalise": "Nessun acquisto concluso.",
+  "a3.rienAnnule": "Nessun acquisto annullato.",
+  "a3.autresAnnules": "Altri annullati · {n}",
+  "a3.aRelier": "{n} da collegare a una vendita",
+  "a3.aRetirer": "Da ritirare · {n}"
 };

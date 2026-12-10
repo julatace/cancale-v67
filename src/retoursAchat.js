@@ -27,7 +27,7 @@ const str = (v) => String(v == null ? '' : v);
 export const RETOUR_PRESSE_H = 48;
 export const RETOUR_ANCIEN_J = 30;
 const RE_REMB = /rembours/i;
-const RE_SANS_COUT = /annul|rembours|refus/i;
+const RE_SANS_COUT = /annul|rembours|refus|cancel|refund/i;
 
 // Les remboursements prouvés par e-mail, par n° de transaction (le plus récent gagne).
 export function remboursementsParTx(remb) {
