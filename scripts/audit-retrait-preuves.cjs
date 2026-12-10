@@ -131,6 +131,16 @@ async function controles(src, dit) {
     dit(rD.aVerifier.length === 1 && rD.aVerifier[0].t.suivi === '1792000000000099' && rD.aVerifier[0].e.etat === 'delai_depasse', 'A20 un « peut-être en double » qui PARTAGE une identité (le code de SA commande) est ce colis : une ligne', JSON.stringify(rD.aVerifier.map((x) => [x.t.id, x.e.etat])));
     const rD2 = P.reunirParIdentite([vintedGo()], [{ kind: 'email', t: { ...moitieVinted(), conv: 'c-autre' }, e: { etat: 'doute_meme_relais' } }], opts());
     dit(rD2.aVerifier.length === 1 && rD2.liste.length === 1, 'A21 un « peut-être en double » SANS identité commune reste à part (jamais par le point ni la date)');
+    // (10 déc., revue de logique) UNE ligne qui porte DEUX identités (le code ET le n° de suivi) relie deux lignes comptées qui n'en
+    // portent chacune qu'une (l'une le code, l'autre le n°) : c'est UN colis. Avant, chaque ligne rejoignait le PREMIER groupe qui la
+    // reconnaissait, sans jamais réunir deux groupes : le colis restait compté DEUX fois « à retirer », selon l'ordre des lignes.
+    const parCode = { id: 'pc', code: '978216', suivi: '', lieu: POINT, status: 'available', arriveLe: '2026-11-19T08:00:00Z' };
+    const parSuivi = { id: 'ps', code: '', suivi: '1792000000000099', lieu: POINT, status: 'available', arriveLe: '2026-11-19T08:00:00Z' };
+    const lesDeux = { kind: 'email', t: { id: 'ld', code: '978216', suivi: '1792000000000099', lieu: POINT, status: 'available' }, e: { etat: 'doute_meme_relais' }, o: null };
+    const ordres = [[parCode, parSuivi], [parSuivi, parCode]].map((L) => P.reunirParIdentite(L, [lesDeux], opts(Date.UTC(2026, 10, 22, 8))));
+    dit(ordres.every((r) => r.liste.length + r.aVerifier.length === 1), 'A21b une ligne à deux identités (code + n°) réunit les deux lignes qui n\'en portent qu\'une chacune : UN colis, quel que soit l\'ordre', JSON.stringify(ordres.map((r) => [r.liste.map((t) => t.id), r.aVerifier.map((x) => x.t.id)])));
+    const contre = P.grouperParIdentite([{ code: 'X', suivi: 'S2' }, { suivi: 'S1' }, { code: 'X', suivi: 'S1' }], { codesDe: (t) => [t.code || ''], suiviDe: (t) => t.suivi || '', txDe: () => '' });
+    dit(contre.every((g) => !(g.includes(0) && g.includes(1))), 'A21c deux groupes à n° de suivi DIFFÉRENTS ne sont jamais réunis par une troisième ligne (on ne choisit pas)', JSON.stringify(contre));
     // (4 déc.) L'e-mail Vinted Go « disponible » SANS n° de suivi (rangé `status:'info'`, aucun `arriveLe`, « à vérifier »
     // `sans_suivi`) et la moitié Vinted comptée de SA commande (même code) : l'e-mail fait foi (fiable, code). La fusion RÉELLE
     // part de `{ ...m }` (fusionLignesMemeSuivi) et le juge est le RÉEL (`arriveeColisEmail` + `etatRetrait`, comme
