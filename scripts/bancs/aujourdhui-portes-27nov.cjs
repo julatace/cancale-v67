@@ -108,9 +108,12 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
         // (la ligne « Bénéfice » du mois, maquette 12), la même règle et les mêmes data-*.
         if (v4tel) await pg.locator('nav[data-n-onglets] [data-nav-entree="compta"]').first().click().catch(() => {});
         else await pg.locator(`[data-v2-bloc="chiffres"] .n-segmente-choix >> nth=${1}`).click().catch(() => {});
-        await pg.waitForFunction(() => !!document.querySelector('[data-v2-prix-manquants]'), null, { timeout: 15000 }).catch(() => {});
-        q = await pg.evaluate(() => { const t = document.querySelector('[data-v2-prix-manquants]'); if (!t) return null; const b = t.getBoundingClientRect();
-          return { n: t.getAttribute('data-v2-prix-manquants'), texte: t.innerText.replace(/\s+/g, ' '), bouton: t.tagName === 'BUTTON' && t.getAttribute('data-v2-porte') === 'prix', h: Math.round(b.height), w: Math.round(b.width) }; });
+        // (10 déc.) La porte est jugée VUE : l'écran Argent monte d'abord caché (« vrm-attente-cache », visibility: hidden) le temps
+        // de sa lecture ; une porte cachée n'a aucun texte lisible (innerText vide). On attend le FAIT (elle visible), 15 s au plus.
+        const porteVue = () => [...document.querySelectorAll('[data-v2-prix-manquants]')].find((t) => t.getClientRects().length && getComputedStyle(t).visibility === 'visible' && !t.closest('[hidden],[inert]'));
+        await pg.waitForFunction(`(${porteVue.toString()})()`, null, { timeout: 15000 }).catch(() => {});
+        q = await pg.evaluate(`(() => { const t = (${porteVue.toString()})() || document.querySelector('[data-v2-prix-manquants]'); if (!t) return null; const b = t.getBoundingClientRect();
+          return { n: t.getAttribute('data-v2-prix-manquants'), texte: t.innerText.replace(/\\s+/g, ' '), bouton: t.tagName === 'BUTTON' && t.getAttribute('data-v2-porte') === 'prix', h: Math.round(b.height), w: Math.round(b.width) }; })()`);
         porteOk = !!(q && q.bouton); hDoigt = q ? Math.min(q.h, q.w) : 0;
         if (v4tel) { await pg.locator('nav[data-n-onglets] [data-nav-entree="journee"]').first().click().catch(() => {}); await pg.waitForTimeout(800); await versAlertes(pg); }
         await ouvrirAlertes(pg);
