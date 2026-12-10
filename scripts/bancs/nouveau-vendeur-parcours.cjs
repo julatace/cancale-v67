@@ -37,7 +37,8 @@ const PROFILS = liste('PROFILS', 'vinted,ebay,tout');
 const VUES = liste('VUES', '390-sombre,390-clair,1512-clair,1512-sombre');
 const PARTIES = liste('PARTIES', 'V,I,P,E');
 const VERSION_EXT = JSON.parse(fs.readFileSync(path.join(RAC, 'vinted-sync-extension', 'manifest.json'), 'utf8')).version;
-const R = { PRIX_MOIS: (/export const PRIX_MOIS = '([^']+)'/.exec(fs.readFileSync(path.join(RAC, 'src', 'accueil-reglages.js'), 'utf8')) || [])[1] || '16,99' };
+const REG = fs.readFileSync(path.join(RAC, 'src', 'accueil-reglages.js'), 'utf8');
+const R = { PRIX_MOIS: (/export const PRIX_MOIS = '([^']+)'/.exec(REG) || [])[1] || '16,99', PRIX_PRO_MOIS: (/export const PRIX_PRO_MOIS = '([^']+)'/.exec(REG) || [])[1] || '19,99' };
 const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const UA_CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -191,7 +192,10 @@ const MESURE = (pg) => pg.evaluate(() => {
   // (v4) LE plein de la page : une pilule de 54 px (rayon ≥ 26), le fond le plus clair de la page en sombre (blanc v4).
   const pl = Rr.querySelector('[data-pn-plein]'); const ps = pl ? getComputedStyle(pl) : null; const pr = pl ? pl.getBoundingClientRect() : null;
   const plein = pl ? { h: Math.round(pr.height), rayon: parseFloat(ps.borderTopLeftRadius) || 0, fond: ps.backgroundColor } : null;
-  return { pleins, deborde, petits, plein, texte: Rr.innerText };
+  // (10 déc., revue du coordinateur — « trop d'écriture ») Les blocs de texte VISIBLES de plus de 12 mots (une feuille « ? » ouverte exceptée).
+  const longs = [...Rr.querySelectorAll('p, li, h1, h2, h3, span, div, label')].filter((e) => vis(e) && ![...e.children].some((c) => /^(P|DIV|LI|UL|OL)$/.test(c.tagName)) && !e.closest('[data-feuille-aide], [role="dialog"]'))
+    .map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter((t) => t.split(' ').filter((m) => /[\p{L}\p{N}]/u.test(m)).length > 12);
+  return { pleins, deborde, petits, plein, texte: Rr.innerText, longs: [...new Set(longs)] };
 });
 const etapeVue = (pg) => pg.getAttribute('[data-parcours-nouveau]', 'data-pn-etape').catch(() => null);
 const rangVu = (pg) => pg.getAttribute('[data-parcours-nouveau]', 'data-pn-rang').catch(() => null);
@@ -203,6 +207,7 @@ async function juger(pg, etq, nom, tel) {
   if (tel) dit(me && me.petits.length === 0, `${etq} ${nom} : chaque cible fait 44 px`, me && JSON.stringify(me.petits));
   dit(me && !RAW.test(me.texte), `${etq} ${nom} : aucune clé de traduction ni « undefined »`, me && (me.texte.match(RAW) || [''])[0]);
   dit(me && me.plein && Math.abs(me.plein.h - 54) <= 1 && me.plein.rayon >= 26, `${etq} ${nom} : le plein est la pilule v4 de 54 px`, me && JSON.stringify(me.plein));
+  dit(me && me.longs.length === 0, `${etq} ${nom} : aucun texte visible de plus de 12 mots`, me && me.longs.slice(0, 3).join(' | '));
   return me;
 }
 
@@ -238,7 +243,45 @@ async function partieVitrine(nav, W, sombre) {
   dit(vu.uneLigne, `${etq} les quatre sites sur une seule ligne`);
   dit(vu.fond === 'rgb(11, 11, 13)', `${etq} le noir v4 (#0B0B0D), plus l'ardoise`, vu.fond);
   dit(!RAW.test(vu.t), `${etq} aucune clé brute`, (vu.t.match(RAW) || [''])[0]);
+  // (10 déc., revue du coordinateur) La vitrine SOBRE : aucun paragraphe, l'aperçu droit, deux lignes de prix, 3 · 3 · 3, pied légal.
+  await pg.waitForFunction(() => { const e = document.querySelector('[data-scene-haut] [data-ecran]'); return e && e.getAttribute('data-ecran') !== 'attente'; }, null, { timeout: 15000 }).catch(() => {});
+  const v4 = await pg.evaluate(() => {
+    const rendu = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden'; };
+    // Un texte LU : chaque bloc de texte rendu (un <details> fermé ne rend pas sa réponse : c'est le « ? »).
+    const longs = [...document.querySelectorAll('.av p, .av li, .av h1, .av h2, .av h3, .av figcaption, .av summary, .av .av-prereq')]
+      .filter(rendu).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter((t) => t.split(' ').filter((m) => /[\p{L}\p{N}]/u.test(m)).length > 12);
+    const tel = document.querySelector('[data-scene-haut] .av-tel-haut'); const ts = tel && getComputedStyle(tel); const tr = tel && tel.getBoundingClientRect();
+    const ecran = document.querySelector('[data-scene-haut] [data-ecran]');
+    const img = document.querySelector('[data-scene-haut] img');
+    const lignes = [...document.querySelectorAll('[data-prix-ligne-offre]')].map((e) => ({ o: e.getAttribute('data-prix-ligne-offre'), t: e.textContent, top: Math.round(e.getBoundingClientRect().top) }));
+    const benefs = [...document.querySelectorAll('[data-idee]')].filter(rendu).map((e) => !!e.querySelector('svg'));
+    const etapes = document.querySelectorAll('.av-etapes > li').length;
+    const questions = document.querySelectorAll('[data-question]').length;
+    const pied = [...document.querySelectorAll('.av-pied a')].map((a) => a.getAttribute('href'));
+    const texte = document.querySelector('.av-hero-texte').getBoundingClientRect(), scene = document.querySelector('[data-scene-haut]').getBoundingClientRect();
+    const b = document.querySelector('[data-section="hero"] [data-cta="inscription"]'); const bs = getComputedStyle(b); const bx = document.querySelector('[data-section="hero"] [data-cta="exemple"]'); const bxs = getComputedStyle(bx);
+    return {
+      longs, bureau: !!document.querySelector('.av-ecran-bureau'),
+      tel: tel ? { transform: ts.transform, w: Math.round(tr.width), gauche: Math.round(tr.left), droite: Math.round(tr.right) } : null,
+      ecran: ecran && ecran.getAttribute('data-ecran'), img: img ? img.naturalWidth : 0, lignes, benefs, etapes, questions, pied,
+      cote: { texteDroite: Math.round(texte.right), sceneGauche: Math.round(scene.left), sceneHaut: Math.round(scene.top), texteHaut: Math.round(texte.top) },
+      plein: { fond: bs.backgroundColor, rayon: parseFloat(bs.borderTopLeftRadius), h: Math.round(b.getBoundingClientRect().height) }, second: { fond: bxs.backgroundColor, rayon: parseFloat(bxs.borderTopLeftRadius) },
+    };
+  });
+  dit(v4.longs.length === 0, `${etq} AUCUN paragraphe : pas un texte visible de plus de 12 mots (hors « ? » replié)`, v4.longs.slice(0, 3).join(' | '));
+  dit(!v4.bureau && v4.tel && v4.tel.transform === 'none' && v4.tel.gauche >= 0 && v4.tel.droite <= W, `${etq} l'aperçu : UN téléphone droit, entier, sans ordinateur derrière`, JSON.stringify(v4.tel));
+  dit(v4.ecran === 'ok' && v4.img >= 700, `${etq} l'aperçu : la capture de l'app est chargée (jamais un cadre vide)`, `${v4.ecran} · ${v4.img}`);
+  const [ls, lp] = [v4.lignes.find((l) => l.o === 'solo'), v4.lignes.find((l) => l.o === 'pro')];
+  dit(ls && lp && ls.t.includes(R.PRIX_MOIS) && lp.t.includes(R.PRIX_PRO_MOIS) && /Solo/.test(ls.t) && /Pro/.test(lp.t) && lp.top > ls.top, `${etq} les prix : Solo ${R.PRIX_MOIS} € puis Pro ${R.PRIX_PRO_MOIS} €, deux lignes`, JSON.stringify(v4.lignes));
+  dit(v4.benefs.length === 3 && v4.benefs.every(Boolean), `${etq} trois bénéfices, chacun avec son icône`, JSON.stringify(v4.benefs));
+  dit(v4.etapes === 3, `${etq} « Comment ça marche » : trois étapes`, v4.etapes);
+  dit(v4.questions === 3, `${etq} trois questions (risque, eBay seul, arrêt)`, v4.questions);
+  dit(['/legal/cgv.html', '/legal/cgu.html', '/legal/confidentialite.html', '/legal/mentions-legales.html'].every((h) => v4.pied.includes(h)), `${etq} le pied légal (CGV, CGU, confidentialité, mentions)`, v4.pied.join(' '));
+  if (W > 1000) dit(v4.cote.texteDroite <= v4.cote.sceneGauche, `${etq} 1512 : le texte à gauche, l'aperçu à droite`, JSON.stringify(v4.cote));
+  dit(v4.plein.h >= 52 && v4.plein.rayon >= 24 && (sombre ? v4.plein.fond === 'rgb(245, 245, 247)' : true) && v4.second.rayon >= 24 && v4.second.fond !== v4.plein.fond,
+    `${etq} bouton principal = pilule ${sombre ? 'blanche' : 'pleine'}, secondaire = pilule sombre`, JSON.stringify([v4.plein, v4.second]));
   await shot(pg, `${W}-${sombre ? 'sombre' : 'clair'}-01-vitrine`);
+  await pg.screenshot({ path: path.join(SHOTS, `${W}-${sombre ? 'sombre' : 'clair'}-01-vitrine-entiere.png`), fullPage: true }).catch(() => {});
   dit(journal.erreurs.length === 0, `${etq} aucune erreur JS`, journal.erreurs.join(' | '));
   await ctx.close();
 }
@@ -392,6 +435,23 @@ async function partieProfil(nav, profil, W, sombre) {
       dit(!RAW.test(v.t), `${etq} ${nom} vide : ni « undefined », ni clé brute`, (v.t.match(RAW) || [''])[0]);
       dit(!v.deborde, `${etq} ${nom} vide : rien ne déborde`);
       if (profil === 'ebay') dit(!/installe[rz]? (l[’']|ton |ta )?extension|ouvr(e|ir) vinted|vinted\.fr/i.test(v.t), `${etq} ${nom} vide : n'exige ni l'extension ni Vinted d'un vendeur eBay`, (v.t.match(/.{0,50}(extension|vinted\.fr|ouvr(e|ir) vinted).{0,50}/i) || [''])[0]);
+      // (10 déc., revue du coordinateur) Ventes vide : UNE phrase courte, UNE action, le plein blanc v4 (pilule de 54) ;
+      // eBay sans Vinted ⇒ « Publier ma première annonce », sinon « Relier un site ». Aucun texte de plus de 12 mots.
+      if (nom === 'ventes') {
+        const vv = await pg.evaluate(() => {
+          const h = document.querySelector('[data-ux-vide-ecran="ventes"]');
+          if (!h) return null;
+          const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
+          const pleins = [...h.querySelectorAll('.n-v4-plein')].filter(vis);
+          const boutons = [...h.querySelectorAll('button')].filter(vis);
+          const longs = [...h.querySelectorAll('p, span, div')].filter((e) => vis(e) && e.children.length === 0).map((e) => e.textContent.trim()).filter((t) => t.split(/\s+/).length > 12);
+          const p = pleins[0]; const r = p && p.getBoundingClientRect(); const s = p && getComputedStyle(p);
+          return { pleins: pleins.length, boutons: boutons.length, texte: p ? p.textContent.trim() : '', h: r ? Math.round(r.height) : 0, rayon: s ? parseFloat(s.borderTopLeftRadius) : 0, longs };
+        });
+        const attendu = profil === 'ebay' ? /Publier ma première annonce/ : /Relier un site/;
+        dit(vv && vv.pleins === 1 && vv.boutons === 1 && attendu.test(vv.texte) && vv.h >= 53 && vv.rayon >= 26, `${etq} ventes vide : UNE action, la pilule blanche « ${profil === 'ebay' ? 'Publier ma première annonce' : 'Relier un site'} »`, JSON.stringify(vv));
+        dit(vv && vv.longs.length === 0, `${etq} ventes vide : aucun texte de plus de 12 mots`, vv && vv.longs.join(' | '));
+      }
       await shot(pg, `${nomVue}-${profil}-2-${nom}-vide`);
     }
   }

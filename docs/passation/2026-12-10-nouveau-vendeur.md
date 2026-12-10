@@ -79,9 +79,10 @@ sombre ; `avant-main/` pour comparer).
 
 ## 4. Ce qui reste vu, pas corrigé (à dire)
 
-- **L'aperçu du produit sur la vitrine** : les captures servies (`public/accueil/*.webp`, registre `captures.json`) montrent encore
-  l'ANCIEN Aujourd'hui (graphite, bouton vert), téléphone incliné. Les refaire en v4 demande `node scripts/accueil-captures.cjs` sur
-  un build (mode exemple) puis de redresser la scène — pas fait dans ce lot (machine chargée, un build à la fois).
+- **L'aperçu du héros** : refait (voir §7) ; mais le mode exemple de main, en v4, montre « Aucun bordereau à imprimer » et
+  « — » pour En attente / Disponible (la carte du porte-monnaie et le plein ne lisent pas les données d'exemple). Honnête, mais pas
+  vendeur : à reprendre dans `src/modeExemple.js` / `src/exempleDonnees.js`, puis `SEUL=journee node scripts/accueil-captures.cjs`.
+  Les autres captures (`expedier`, `numeros`, `compta`, `comptes`, `bureau`) ne sont plus montrées par la page (restent servies).
 - Le banc `accueil` : le fichier d'entrée pèse 36,2 Ko compressés (plafond du banc 26 Ko) ; **déjà 36,0 Ko sur main** (+0,2 Ko ici :
   la ligne des deux offres et la question eBay). Aucun plafond relevé.
 
@@ -124,3 +125,32 @@ en 2 touchers à la fin de période ; webhook signé et rejoué sans doublon ; i
    quand le prix Pro est posé.
 8. (Facultatif) Publier l'extension sur le Chrome Web Store, puis `EXTENSION_SUR_LE_STORE = true` : l'étape « extension » propose
    alors la boutique au lieu du zip.
+
+## 7. Reprise du 10 déc. fin d'après-midi (revue du coordinateur après les captures)
+
+Julien : « trop d'écriture, ça marche pas ». La vitrine et les premiers pas passent au v4 SOBRE.
+
+- **Vitrine** (`src/Accueil.jsx`, `src/accueil/accueil.css`) : l'icône v4 dans la barre ; sous le titre UNE ligne (« Colis, numéros et
+  compta prêts chaque matin. ») ; les prix en DEUX lignes (« **Solo 16,99 €/mois** · un compte vendeur par site », « **Pro 19,99 €/mois**
+  · comptes vendeurs illimités · bientôt ») ; à droite (1512) / dessous (390) UN téléphone DROIT et entier avec le vrai Aujourd'hui v4
+  (`public/accueil/journee-*.webp` refaites par `SEUL=journee node scripts/accueil-captures.cjs`) — plus d'ordinateur derrière, plus
+  de perspective ni de flottement ; les trois « peurs » et la plaque des plateformes retirées (les logos sont dans le héros) ; TROIS
+  bénéfices (icône, titre, une ligne) ; « Comment ça marche » en trois lignes (Crée ton compte · Relie tes sites — eBay sans
+  extension · Tout arrive seul), le prérequis (extension, ordinateur, navigateurs servis) derrière un « ? » replié ; les offres
+  (nom, prix, une ligne) ; TROIS questions (risque pour mon compte — avec Confiance —, eBay seul, l'arrêt) ; la fin sans paragraphe ;
+  le pied légal inchangé. Clés `accueil.hero.sousCourt`, `accueil.prix.{solo,pro}{Nom,Ligne}`, `accueil.benef.*`, `accueil.comment.*`,
+  `accueil.offre.{solo,pro}.court` (5 langues) ; `accueil.prix.soloPro` retirée.
+- **Bien démarrer** : rangées de sites de 56 px, rond de coche 28 px, logos 24 px (la rangée entière est la cible).
+- **Ventes vide** (`Comptabilite.jsx`) : UNE ligne (« Tes ventes de tous tes sites arrivent ici. ») et UN plein blanc v4 centré :
+  « Publier ma première annonce » (eBay parmi ses sites, pas Vinted) sinon « Relier un site » — aussi pour un vendeur Vinted.
+- **Audits ajustés au nouveau contrat** : `audit-accueil-navigateurs` B5 (sans étape titrée « extension », le « ? » doit nommer les
+  navigateurs) ; `audit-confiance-publique` L2 (le lien Confiance vit dans la réponse « risque », la question sécurité est retirée).
+- **Banc** `nouveau-vendeur-parcours` : + vitrine (aucun texte visible > 12 mots hors « ? », téléphone droit chargé, prix sur deux
+  lignes, 3 bénéfices à icône, 3 étapes, 3 questions, pied légal, 1512 texte à gauche / aperçu à droite, pilule blanche + pilule
+  sombre) ; + chaque page de Bien démarrer (aucun texte > 12 mots) ; + Ventes vide (une action, la bonne, pilule 54).
+- **Paiement** (déjà couvert, relancé) : `audit-abonnement` (103 verts : essai, Solo/Pro, carte refusée ⇒ `past_due` « impayé »,
+  webhook rejoué, factures, résilier / reprendre), `audit-mails-cycle`, `audit-abonnement-propre`, `audit-rappel-prelevement`,
+  `audit-plans-solo-pro` verts.
+- **Balayage « un seul vendeur »** : aucun pseudo ni e-mail de vendeur dans le code exécuté (seulement des commentaires datés) ;
+  `ADRESSE_COLLECTRICE` (api/_lib/proprietaire-email.js) et `src/contact.js` sont l'adresse de l'éditeur, voulues ;
+  `audit-vendeur-generaliste` vert (« sneakers » jamais imposé) ; l'euro seul est une décision (§3 International).
