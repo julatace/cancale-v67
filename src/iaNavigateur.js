@@ -78,3 +78,33 @@ export async function demanderJSON(session, texte, schema, { signal } = {}) {
 }
 
 export function fermerSession(session) { try { if (session && typeof session.destroy === 'function') session.destroy(); } catch (_) {} }
+
+// ── LA PHOTO (9 déc., lot modeles-fiche-photo) ──────────────────────────────────────────────────────────────────────
+// L'entrée IMAGE du Prompt API (multimodale) : DEMANDÉE à l'API, jamais supposée. true seulement si elle se dit
+// disponible ou téléchargeable ICI ; « pas su » = false.
+export async function imageDisponible({ w } = {}) {
+  const api = apiModele(w);
+  if (!api || typeof api.availability !== 'function') return false;
+  try {
+    const a = await api.availability({ expectedInputs: [{ type: 'text' }, { type: 'image' }] });
+    return a === 'available' || a === 'downloadable' || a === 'downloading';
+  } catch (_) { return false; }
+}
+// Une session qui lit les images, ou null.
+export async function ouvrirSessionImage({ systeme = '', surProgres = null, w } = {}) {
+  const api = apiModele(w);
+  if (!api) return null;
+  const monitor = (m) => { try { m.addEventListener('downloadprogress', (e) => { if (surProgres) surProgres(Math.max(0, Math.min(1, Number(e.loaded) || 0))); }); } catch (_) {} };
+  try { return await api.create({ initialPrompts: systeme ? [{ role: 'system', content: systeme }] : [], monitor, expectedInputs: [{ type: 'text' }, { type: 'image' }] }); }
+  catch (_) { return null; }
+}
+// Un tour texte + images, sortie contrainte par `schema`. Rend { ok: true, objet } ou { ok: false, raison: 'panne'|'forme' }.
+export async function demanderJSONImage(session, texte, images, schema) {
+  if (!session || typeof session.prompt !== 'function') return { ok: false, raison: 'panne' };
+  const contenu = [{ type: 'text', value: String(texte || '') }, ...(Array.isArray(images) ? images : []).slice(0, 3).map((b) => ({ type: 'image', value: b }))];
+  let sortie;
+  try { sortie = await session.prompt([{ role: 'user', content: contenu }], schema ? { responseConstraint: schema } : {}); }
+  catch (_) { return { ok: false, raison: 'panne' }; }
+  const o = extraireJson(sortie);
+  return o ? { ok: true, objet: o } : { ok: false, raison: 'forme' };
+}

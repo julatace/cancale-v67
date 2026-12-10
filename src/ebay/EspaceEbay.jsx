@@ -23,8 +23,12 @@ import { LigneAFaire } from '../ui/LigneAFaire.jsx';
 import { Feuille } from '../ui/Feuille.jsx';
 import { etatPartie, verseMois, derniersVersements, totauxTrafic, transformation, etatSante, nbACorriger, litigesOuverts, aFaireEbay, commandeDe, moisParis, calendrierVersements, correctionsEvidentes } from './tableau.js';
 import { carteConnexionEbay } from './santeConnexion.js';
+import { recuParCommande } from './espace.js';
+import { groupeTableauVisible } from './accompagnement.js';   // (9 déc., lot ebay-accompagnement) mode simple : trafic et santé en expert   // (9 déc., lot espace-ebay) le « Reçu par commande » (règle pure)
 import { Pourquoi } from '../natif/Actions.jsx';
+import { DuoCases } from '../natif/v4.jsx';   // (9 déc., espace-ebay v4) les 4 cases de l'onglet eBay
 import './espace-ebay.css';
+import { FraisEbay } from './ImpayesFraisEbay.jsx';   // (9 déc., ebay-impayes-frais) le détail des frais par vente, mois au choix, CSV
 
 // ── La lecture d'une action, gardée 3 minutes par compte (changer de section ne relit pas eBay).
 const CACHE = new Map();
@@ -94,8 +98,20 @@ const Pied = ({ at, lecture, onRelire }) => (at ? <div className="ebt-pied" data
 // ══ LE TABLEAU ═══════════════════════════════════════════════════════════════
 // `aExpedier` : le nombre de colis eBay à poster de ce compte (la règle `colisEbay`, lue par
 // l'app) ; `onSection(x)` mène à une section ; `onMessages` à Messages · eBay.
-export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMessages, onReconnecter, maintenant = Date.now() }) {
+// (9 déc., lot espace-ebay) `espace` : l'onglet eBay (src/ecrans/EspaceEbay.jsx) le monte en TABLEAU DU JOUR — la bande dit
+// à expédier · offres · messages · OBSERVATEURS (`espace.lireObservateurs(compte)` ⇒ src/ebay/espace.js `observateursDe`) ;
+// « versé ce mois » reste dans sa rubrique Argent (le même nombre jamais deux fois, §7) ; `espace.rubriques` (la liste des
+// rubriques de l'onglet) prend la place des « Gestes » (ils y mènent tous).
+export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMessages, onReconnecter, maintenant = Date.now(), espace = null }) {
   const [t, relire, at, lecture] = useLectureEbay('tableau', compte, headers);
+  const [obs, setObs] = useState(undefined);
+  const lireObs = espace && typeof espace.lireObservateurs === 'function' ? espace.lireObservateurs : null;
+  useEffect(() => {
+    if (!lireObs) return undefined;
+    let vivant = true; setObs(undefined);
+    Promise.resolve().then(() => lireObs(compte)).then((v) => { if (vivant) setObs(v === undefined ? null : v); }, () => { if (vivant) setObs(null); });
+    return () => { vivant = false; };
+  }, [lireObs, compte]);
   const pret = t && t.ok !== false;
   if (t && t.ok === false) return <div className="ebt" data-ebt="tableau" data-ebt-etat="ko"><Groupe titre={tr('ebt.tableau.titre')} large><Panne ko={t.ko} onReconnecter={onReconnecter} onReessayer={relire}/></Groupe></div>;
   const vm = pret && t.argent && !t.argent.ko ? verseMois(t.argent.versements, maintenant) : null;
@@ -110,6 +126,27 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
   const afaire = pret ? aFaireEbay({ tableau: t, aExpedier }) : (aExpedier > 0 ? [{ cle: 'expedier', n: aExpedier, section: 'ventes' }] : []);
   const mois = dateTr(moisParis(maintenant) + '-15T12:00:00Z', { month: 'long' });
   const aller = (x) => () => (x === 'compte' ? onReconnecter && onReconnecter() : x && onSection && onSection(x));
+  // (9 déc., espace-ebay v4 — Julien : « assez brouillon », « exactement comme le Stock ») DANS L'ONGLET eBAY : les QUATRE cases v4
+  // (à expédier · offres · messages · observateurs, chacune ouvre sa page) puis la liste des rubriques — rien d'autre. Les
+  // chiffres sont ceux de la bande ci-dessous (mêmes règles) ; l'argent, le trafic, la santé vivent dans leurs rubriques.
+  if (espace) {
+    const offresN = pret && t.offres && !t.offres.ko ? nombre(t.offres.n) + (t.offres.auMoins ? '+' : '') : null;
+    const msgN = pret && t.messages && !t.messages.ko ? nombre(t.messages.n) + (t.messages.auMoins ? '+' : '') : null;
+    const lu = (x) => (t === undefined ? undefined : x);
+    return (
+      <div className="vrm-ebe-jour" data-ebt="tableau" data-ebt-etat={t === undefined ? 'en-cours' : 'lu'}>
+        <DuoCases attrs={{ 'data-ebe-tuiles': '' }} cases={[
+          { cle: 'expedier', valeur: aExpedier == null ? null : nombre(aExpedier), libelle: tr('ebe.tuile.expedier'), onClick: aller('ventes'), attrs: { 'data-ebt-chiffre': 'expedier', 'data-n': aExpedier == null ? 'pas-su' : aExpedier } },
+          { cle: 'offres', valeur: lu(offresN), libelle: tr('ebe.tuile.offres'), onClick: aller('offres'), attrs: { 'data-ebt-chiffre': 'offres', 'data-n': t === undefined ? 'en-cours' : offresN == null ? 'pas-su' : t.offres.n, title: pret && t.offres && t.offres.ko ? t.offres.ko.erreur : undefined } },
+          { cle: 'messages', valeur: lu(msgN), libelle: tr('ebe.tuile.messages'), onClick: onMessages || undefined, attrs: { 'data-ebt-chiffre': 'messages', 'data-n': t === undefined ? 'en-cours' : msgN == null ? 'pas-su' : t.messages.n } },
+          { cle: 'observateurs', valeur: obs === undefined ? undefined : obs ? nombre(obs.n) + (obs.partiel ? '+' : '') : null, libelle: tr('ebe.tuile.observateurs'), onClick: aller('annonces'),
+            attrs: { 'data-ebt-chiffre': 'observateurs', 'data-n': obs === undefined ? 'en-cours' : obs === null ? 'pas-su' : obs.n, 'data-partiel': obs && obs.partiel ? '1' : undefined,
+              title: obs === null ? tr('ebe.observateurs.passu') : obs && obs.partiel ? tr('ebe.observateurs.partiel', { n: obs.connus, total: obs.total }) : undefined } },
+        ]}/>
+        {espace.rubriques ? <div data-ebt-rubriques="">{espace.rubriques}</div> : null}
+      </div>
+    );
+  }
   return (
     <div className="ebt" data-ebt="tableau" data-ebt-etat={t === undefined ? 'en-cours' : 'lu'}>
       <div className="ebt-large" style={{ display: 'grid', gap: 10 }}>
@@ -117,12 +154,16 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
           { cle: 'expedier', n: aExpedier == null ? null : nombre(aExpedier), l: tr('ebt.bande.expedier'), garderVide: true, onClick: aller('ventes'), attrs: { 'data-ebt-chiffre': 'expedier', 'data-n': aExpedier == null ? 'pas-su' : aExpedier } },
           { cle: 'offres', n: pret && t.offres && !t.offres.ko ? nombre(t.offres.n) + (t.offres.auMoins ? '+' : '') : null, l: tr('ebt.bande.offres'), garderVide: true, titre: pret && t.offres && t.offres.ko ? t.offres.ko.erreur : undefined, onClick: aller('offres'), attrs: { 'data-ebt-chiffre': 'offres', 'data-n': pret && t.offres && !t.offres.ko ? t.offres.n : 'pas-su' } },
           { cle: 'messages', n: pret && t.messages && !t.messages.ko ? nombre(t.messages.n) + (t.messages.auMoins ? '+' : '') : null, l: tr('ebt.bande.messages'), garderVide: true, onClick: onMessages, attrs: { 'data-ebt-chiffre': 'messages', 'data-n': pret && t.messages && !t.messages.ko ? t.messages.n : 'pas-su' } },
-          { cle: 'verse', n: vm ? monnaie(vm.eur) : null, l: tr('ebt.bande.verse', { mois }), garderVide: true, onClick: aller('argent'), attrs: { 'data-ebt-chiffre': 'verse', 'data-n': vm ? vm.eur : 'pas-su' } },
+          espace
+            ? { cle: 'observateurs', n: obs ? nombre(obs.n) + (obs.partiel ? '+' : '') : null, l: tr('ebe.bande.observateurs'), garderVide: true, titre: obs === null ? tr('ebe.observateurs.passu') : obs && obs.partiel ? tr('ebe.observateurs.partiel', { n: obs.connus, total: obs.total }) : undefined, onClick: aller('annonces'), attrs: { 'data-ebt-chiffre': 'observateurs', 'data-n': obs === undefined ? 'en-cours' : obs === null ? 'pas-su' : obs.n, 'data-partiel': obs && obs.partiel ? '1' : undefined } }
+            : { cle: 'verse', n: vm ? monnaie(vm.eur) : null, l: tr('ebt.bande.verse', { mois }), garderVide: true, onClick: aller('argent'), attrs: { 'data-ebt-chiffre': 'verse', 'data-n': vm ? vm.eur : 'pas-su' } },
         ]}/>
         {afaire.length ? <LigneAFaire n={afaire.length} data-ebt-afaire={afaire.map((x) => x.cle).join(' ')}>
           <div className="ebt-carte">{afaire.map((x) => <Rangee key={x.cle} nom={tr('ebt.afaire.' + x.cle, { n: x.n == null ? 0 : x.n })} detail={tr('ebt.afaire.' + x.cle + '.geste')} libre onClick={x.section ? aller(x.section) : undefined} attrs={{ 'data-ebt-afaire-ligne': x.cle }}/>)}</div>
         </LigneAFaire> : null}
       </div>
+
+      {espace && espace.rubriques ? <div className="ebt-large" data-ebt-rubriques="">{espace.rubriques}</div> : null}
 
       <Groupe titre={tr('ebt.argent.titre')} lien={tr('ebt.toutVoir')} onLien={aller('argent')} attrs={{ 'data-ebt-groupe': 'argent', 'data-etat': t === undefined ? 'en-cours' : etatPartie(t.argent) }}>
         {t === undefined ? <Squelette/> : t.argent && t.argent.ko && !solde ? <Panne ko={t.argent.ko} onReconnecter={onReconnecter} onReessayer={relire}/> : <>
@@ -135,16 +176,16 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
         </>}
       </Groupe>
 
-      <Groupe titre={tr('ebt.trafic.titre')} lien={tr('ebt.toutVoir')} onLien={aller('trafic')} attrs={{ 'data-ebt-groupe': 'trafic', 'data-etat': t === undefined ? 'en-cours' : etatPartie(t.trafic) }}>
+      {espace && !groupeTableauVisible('trafic', espace.mode) ? null : <Groupe titre={tr('ebt.trafic.titre')} lien={tr('ebt.toutVoir')} onLien={aller('trafic')} attrs={{ 'data-ebt-groupe': 'trafic', 'data-etat': t === undefined ? 'en-cours' : etatPartie(t.trafic) }}>
         {t === undefined ? <Squelette/> : t.trafic && t.trafic.ko ? <Panne ko={t.trafic.ko} onReconnecter={onReconnecter} onReessayer={relire}/> : tt ? <>
           <Rangee nom={tr('ebt.trafic.affichages')} detail={tr('ebt.trafic.affichages.aide')} valeur={(tt.partiel ? tr('ebt.auMoins') + ' ' : '') + nombre(tt.affichages)} attrs={{ 'data-ebt-affichages': tt.affichages }}/>
           <Rangee nom={tr('ebt.trafic.vues')} valeur={(tt.partiel ? tr('ebt.auMoins') + ' ' : '') + nombre(tt.vues)} gris/>
           <Rangee nom={tr('ebt.trafic.ventes')} valeur={nombre(tt.ventes)} gris/>
           {inv && inv.length ? <Rangee nom={tr('ebt.trafic.invisibles', { n: inv.length })} detail={tr('ebt.trafic.invisibles.aide')} valeur={nombre(inv.length)} geste onClick={aller('trafic')} attrs={{ 'data-ebt-invisibles': inv.length }}/> : null}
         </> : <div className="ebt-vide">{tr('ebt.trafic.aucune')}</div>}
-      </Groupe>
+      </Groupe>}
 
-      <Groupe titre={tr('ebt.sante.titre')} lien={tr('ebt.toutVoir')} onLien={aller('sante')} attrs={{ 'data-ebt-groupe': 'sante', 'data-etat': t === undefined ? 'en-cours' : sante || 'pas-su' }}>
+      {espace && !groupeTableauVisible('sante', espace.mode) ? null : <Groupe titre={tr('ebt.sante.titre')} lien={tr('ebt.toutVoir')} onLien={aller('sante')} attrs={{ 'data-ebt-groupe': 'sante', 'data-etat': t === undefined ? 'en-cours' : sante || 'pas-su' }}>
         {t === undefined ? <Squelette n={4}/> : <>
           {t.sante && t.sante.niveau && !t.sante.niveau.ko ? <Rangee nom={tr('ebt.sante.niveau')} detail={t.sante.niveau.prevu && t.sante.niveau.prevu !== t.sante.niveau.niveau ? tr('ebt.sante.prevu', { niveau: nomNiveau(t.sante.niveau.prevu) }) : ''} valeur={nomNiveau(t.sante.niveau.niveau)} geste={t.sante.niveau.niveau === 'BELOW_STANDARD'} gris={t.sante.niveau.niveau !== 'BELOW_STANDARD'} onClick={aller('sante')} attrs={{ 'data-ebt-niveau': t.sante.niveau.niveau || 'aucun' }}/>
             : <Panne ko={(t.sante && t.sante.niveau && t.sante.niveau.ko) || (t.sante && t.sante.ko)} onReconnecter={onReconnecter} onReessayer={relire}/>}
@@ -152,13 +193,13 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
           {li ? <Rangee nom={tr('ebt.sante.litiges')} detail={li.aToi ? tr('ebt.sante.litiges.aToi', { n: li.aToi }) : ''} valeur={nombre(li.n)} geste={li.aToi > 0} gris={!li.aToi} onClick={aller('sante')} attrs={{ 'data-ebt-litiges': li.n, 'data-a-toi': li.aToi }}/> : null}
           {ev ? <Rangee nom={tr('ebt.sante.evaluations')} detail={ev.an && ev.an.negatives != null ? tr('ebt.sante.negatives', { n: ev.an.negatives }) : ''} valeur={ev.pourcent != null ? nombre(ev.pourcent, { maximumFractionDigits: 1 }) + ' %' : ev.score != null ? nombre(ev.score) : '—'} gris onClick={aller('sante')} attrs={{ 'data-ebt-evaluations': ev.score ?? 'pas-su' }}/> : null}
         </>}
-      </Groupe>
-      <Groupe titre={tr('ebt.gestes.titre')} attrs={{ 'data-ebt-groupe': 'gestes' }} pied={tr('ebt.gestes.pied')}>
+      </Groupe>}
+      {espace ? null : <Groupe titre={tr('ebt.gestes.titre')} attrs={{ 'data-ebt-groupe': 'gestes' }} pied={tr('ebt.gestes.pied')}>
         <Rangee nom={tr('ebt.gestes.offres')} detail={tr('ebt.gestes.offres.aide')} valeur={pret && t.offres && !t.offres.ko && t.offres.n ? nombre(t.offres.n) : ''} geste={!!(pret && t.offres && t.offres.n)} onClick={aller('offres')} attrs={{ 'data-ebt-geste': 'offres' }}/>
         <Rangee nom={tr('ebt.gestes.soldes')} detail={tr('ebt.gestes.soldes.aide')} onClick={aller('promo')} attrs={{ 'data-ebt-geste': 'soldes' }}/>
         <Rangee nom={tr('ebt.gestes.relancer')} detail={tr('ebt.gestes.relancer.aide')} onClick={aller('annonces')} attrs={{ 'data-ebt-geste': 'relancer' }}/>
         <Rangee nom={tr('ebt.gestes.corriger')} detail={tr('ebt.gestes.corriger.aide')} valeur={ac ? nombre(ac) : ''} geste={!!ac} onClick={aller('sante')} attrs={{ 'data-ebt-geste': 'corriger' }}/>
-      </Groupe>
+      </Groupe>}
       <div className="ebt-large"><Pied at={at} lecture={lecture} onRelire={relire}/></div>
     </div>
   );
@@ -167,7 +208,13 @@ export function TableauEbay({ compte, headers, aExpedier = null, onSection, onMe
 // ══ L'ARGENT ═════════════════════════════════════════════════════════════════
 // `commandes` : les commandes eBay rangées de CE compte (titre et N° par n° de commande).
 // `numDe(o)` : le N° d'une commande (la règle de l'app, par SKU) ; `domaine` : eBay.fr…
-export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconnecter, maintenant = Date.now() }) {
+// (9 déc., lot espace-ebay) `recu` : { de: la règle `montantRecuEbay` de l'app, garder: la commande est une vente } (totalDueSeller − totalMarketplaceFee, le port de
+// l'acheteur retiré, §2.8). Donnée (l'onglet eBay), elle fait le « Reçu par commande » sur les COMMANDES lues : le montant de
+// la règle, ses frais, et la date du versement lue chez eBay par le n° de commande (identité) ; montant, frais ou devise
+// illisibles ⇒ la commande est ÉCARTÉE et dite (« à part », avec la raison), le total dit « au moins ».
+// La raison d'une commande écartée (le texte de `montantRecuEbay`) ⇒ sa phrase traduite.
+const raisonRecu = (r) => { const t = String(r || ''); const d = /^devise\s+(.+)$/.exec(t); return d ? tr('ebe.raison.devise', { devise: d[1] }) : t === 'rembourse' ? tr('ebt.argent.rembourse') : t === 'frais eBay inconnus' ? tr('ebe.raison.frais') : t === 'montant reçu inconnu' ? tr('ebe.raison.montant') : tr('ebe.raison.autre'); };
+export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconnecter, maintenant = Date.now(), recu = null }) {
   const [a, relire, at, lecture] = useLectureEbay('argent', compte, headers);
   const [tout, setTout] = useState(false);
   if (a === undefined) return <div className="ebt" data-ebt="argent" data-ebt-etat="en-cours"><Groupe titre={tr('ebt.argent.titre')} large><Squelette n={4}/></Groupe></div>;
@@ -184,6 +231,9 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
   const horsAutres = a.horsVente ? Object.entries(a.horsVente).filter(([c]) => c !== 'EUR') : [];
   const mois = dateTr(moisParis(maintenant) + '-15T12:00:00Z', { month: 'long' });
   const visibles = tout ? eur : eur.slice(0, 30);
+  const rc = recu ? recuParCommande(commandes, recu, a.ok && a.commandes ? a.commandes : null) : null;
+  const titreDe = (o, id) => { const t = (o && Array.isArray(o.lineItems) && o.lineItems[0] && o.lineItems[0].title) || tr('ebt.argent.commande', { id }); const num = o && numDe ? numDe(o) : ''; return (num ? 'N°' + num + ' · ' : '') + t; };
+  const rcVus = rc ? (tout ? rc.lignes : rc.lignes.slice(0, 30)) : [];
   return (
     <div className="ebt" data-ebt="argent" data-ebt-etat={a.ok === false ? 'ko' : 'lu'}>
       <div className="ebt-large">
@@ -199,7 +249,16 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
         {a.versements.length ? a.versements.slice(0, 20).map((p) => <Rangee key={p.id} nom={p.date ? dateTr(p.date, { day: 'numeric', month: 'long' }) : '—'} detail={[tr('ebt.versement.' + (['SUCCEEDED', 'INITIATED', 'RETRYABLE_FAILED', 'TERMINAL_FAILED', 'REVERSED'].includes(p.statut) ? p.statut : 'AUTRE')), p.n != null ? tr('ebt.argent.nVentes', { n: p.n }) : '', p.vers].filter(Boolean).join(' · ')} valeur={euros(p.montant)} geste={/FAILED|REVERSED/.test(p.statut)} gris={p.statut === 'INITIATED'} attrs={{ 'data-ebt-versement': p.statut }}/>)
           : <div className="ebt-vide">{tr('ebt.argent.aucunVersement')}</div>}
       </Groupe> : null}
-      {cmd ? <Groupe titre={tr('ebt.argent.parCommande')} n={eur.length} large attrs={{ 'data-ebt-par-commande': eur.length }}
+      {rc ? <Groupe titre={tr('ebe.recu.titre')} n={rc.lignes.length} large attrs={{ 'data-ebe-recu': rc.lignes.length, 'data-ebe-recu-total': rc.total, 'data-ebe-recu-partiel': rc.partiel ? '1' : '0' }}
+        pied={tr(rc.partiel ? 'ebe.recu.piedPartiel' : 'ebe.recu.pied', { net: monnaie(rc.total), frais: monnaie(rc.frais), n: rc.ecartees.length })}>
+        {rcVus.length ? rcVus.map((x) => <Rangee key={x.id} nom={titreDe(x.o, x.id)} detail={[x.frais != null ? tr('ebt.argent.frais', { frais: monnaie(x.frais) }) : '', x.versement ? tr('ebt.argent.verseeLe', { date: dateCourte(x.versement) }) : x.statut === 'INITIATED' ? tr('ebt.argent.enRouteCourt') : tr('ebt.argent.pasVersee'), x.pub ? tr('ebt.argent.pub', { m: monnaie(x.pub) }) : ''].filter(Boolean).join(' · ')} valeur={monnaie(x.eur)} attrs={{ 'data-ebe-recu-ligne': x.id, 'data-eur': x.eur }}/>)
+          : <div className="ebt-vide">{tr('ebt.argent.aucuneVente')}</div>}
+        {!tout && rc.lignes.length > 30 ? <div className="ebt-plus"><button type="button" className="ebt-lien" onClick={() => setTout(true)}>{tr('ebt.toutAfficher', { n: rc.lignes.length })}</button></div> : null}
+      </Groupe> : null}
+      {rc && rc.ecartees.length ? <Groupe titre={tr('ebt.argent.apart')} n={rc.ecartees.length} attrs={{ 'data-ebe-ecartees': rc.ecartees.length }} pied={tr('ebe.recu.ecartees.pied')}>
+        {rc.ecartees.slice(0, 30).map((x) => <Rangee key={x.id} nom={titreDe(x.o, x.id)} detail={raisonRecu(x.raison)} valeur="—" gris attrs={{ 'data-ebe-ecartee': x.id }}/>)}
+      </Groupe> : null}
+      {!rc && cmd ? <Groupe titre={tr('ebt.argent.parCommande')} n={eur.length} large attrs={{ 'data-ebt-par-commande': eur.length }}
         pied={<>{tr('ebt.argent.parCommande.pied', { net: monnaie(netTotal), frais: monnaie(fraisTotal) })}{a.complet === false ? ' ' + tr('ebt.argent.incomplet') : ''}</>}>
         {visibles.length ? visibles.map(([id, c]) => {
           const o = commandeDe(commandes, id);
@@ -213,9 +272,10 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
         {hors ? Object.entries(hors.types).map(([k, v]) => <Rangee key={k} nom={tr('ebt.frais.' + (['AD_FEE', 'FINAL_VALUE_FEE', 'INSERTION_FEE', 'BELOW_STANDARD_FEE', 'INTERNATIONAL_FEE'].includes(k) ? k : 'AUTRE'))} valeur={monnaie(v)}/>) : null}
         {horsAutres.map(([c, d]) => <Rangee key={c} nom={tr('ebt.argent.autreDevise', { devise: c })} detail={tr('ebt.argent.autreDevise.aide')} valeur={monnaie(d.total, c)} gris/>)}
       </Groupe> : null}
-      {apart.length ? <Groupe titre={tr('ebt.argent.apart')} n={apart.length} attrs={{ 'data-ebt-apart': apart.length }} pied={tr('ebt.argent.apart.pied')}>
+      {!rc && apart.length ? <Groupe titre={tr('ebt.argent.apart')} n={apart.length} attrs={{ 'data-ebt-apart': apart.length }} pied={tr('ebt.argent.apart.pied')}>
         {apart.slice(0, 30).map(([id, c]) => <Rangee key={id} nom={tr('ebt.argent.commande', { id })} detail={c.rembourse ? tr('ebt.argent.rembourse') : c.devise && c.devise !== 'EUR' ? tr('ebt.argent.autreDevise', { devise: c.devise }) : tr('ebt.argent.pasSur')} valeur={c.net != null ? monnaie(c.net, c.devise || 'EUR') : '—'} gris attrs={{ 'data-ebt-apart-ligne': id }}/>)}
       </Groupe> : null}
+      <div className="ebt-large" data-ebt-frais-detail=""><FraisEbay compte={compte} orders={commandes} headers={headers} maintenant={maintenant}/></div>
       <div className="ebt-large"><Pied at={at} lecture={lecture} onRelire={relire}/></div>
     </div>
   );

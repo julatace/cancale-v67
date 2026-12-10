@@ -2617,12 +2617,12 @@
   .vu-plaque .vu-plein { background: var(--vu-plein-sur-plaque); color: var(--vu-plein-sur-plaque-encre); }
   .vu-sec { background: var(--vu-teinte); color: var(--vu-teinte-encre); }
   /* 5.551 : « Tout arrêter » et les gestes de l'écran d'action — une touche GRISE bien marquée, jamais un plein (ni noir, ni crème). */
-  .vu-btn.vu-arret { background: var(--n-carte-2, #383E45); color: var(--n-encre, #F1F4F2); box-shadow: inset 0 0 0 1px var(--n-bord, #474E56); font-weight: 650; }
-  .vu-btn.vu-arret:active:not(:disabled) { background: var(--n-bord, #474E56); }
+  .vu-btn.vu-arret { background: var(--n-carte-2, #202024); color: var(--n-encre, #F5F5F7); box-shadow: inset 0 0 0 1px var(--n-bord, #26262B); font-weight: 650; }
+  .vu-btn.vu-arret:active:not(:disabled) { background: var(--n-bord, #26262B); }
   .vu-segs { position: relative; display: flex; gap: 3px; height: 8px; margin: 4px 0; }
-  .vu-segs i { flex: 1; min-width: 2px; border-radius: 999px; background: var(--n-carte-2, #383E45); }
-  .vu-segs i[data-s="fait"] { background: var(--n-encre, #F1F4F2); }
-  .vu-segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F1F4F2) 0 40%, var(--n-carte-2, #383E45) 40%); background-size: 250% 100%; animation: vu-seg 1.4s linear infinite; }
+  .vu-segs i { flex: 1; min-width: 2px; border-radius: 999px; background: var(--n-carte-2, #202024); }
+  .vu-segs i[data-s="fait"] { background: var(--n-encre, #F5F5F7); }
+  .vu-segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F5F5F7) 0 40%, var(--n-carte-2, #202024) 40%); background-size: 250% 100%; animation: vu-seg 1.4s linear infinite; }
   @keyframes vu-seg { from { background-position: 100% 0; } to { background-position: 0 0; } }
   .vu-segs ~ .vu-barre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
   @media (prefers-reduced-motion: reduce) { .vu-segs i[data-s="cours"] { animation: none; } }
@@ -2755,25 +2755,23 @@
   .vu-toast { border-radius: 10px; font: 500 14px/1.4 var(--vu-police); }
   /* ══ fin 5.427 (feuille commune) ══ */
   `;
-  // ══ 5.473 (Julien, 1er déc. : « fait la même couleur que l'app ») — LES COULEURS DE L'APP, RECOPIÉES ══════════════════
-  //  Les valeurs de src/natif/jetons.css (clair = `:root`, sombre = `:root[data-theme="dark"]`), recopiées telles quelles
-  //  pour le fond, les cartes, les filets, l'encre et ses gris, l'appui, l'inverse, le doublon ; `audit-couleurs-app.cjs`
-  //  les compare à jetons.css (elles ne peuvent plus dériver). Exceptions VOULUES (même audit) : AUCUN vert ni orange dans
-  //  le panneau — l'accent, le plein, la teinte et les états « fait » / « en route » sont l'ENCRE et ses gris (une pastille
-  //  « Envoyé » est neutre, avec ✓) ; le rouge reste au seul doublon de N°. Sombre par défaut (comme l'app) ; clair quand
-  //  l'app est en « Clair » (`data-theme="clair"` recopié par le pont), sinon le système décide.
-  const APP_CLAIR = { 'n-fond': '#FFFFFF', 'n-carte': '#F3F3F3', 'n-carte-2': '#E9E9E9', 'n-bord': '#D6D6D6', 'n-trait': '#E2E2E2',
-    'n-encre': '#000000', 'n-texte': '#111111', 'n-encre-2': '#555555', 'n-encre-3': '#8A8A8A', 'n-appui': '#E6E6E6',
-    'n-ambre': '#000000', 'n-ambre-fond': '#EDEDED', 'n-ambre-bord': '#D6D6D6', 'n-gris': '#4A4A4A', 'n-gris-fond': '#F0F0F0', 'n-gris-bord': '#E2E2E2',
-    'n-inverse': '#000000', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
-    'n-accent': '#000000', 'n-plein': '#000000', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(0 0 0 / .08)', 'n-neutre': '#EDEDED', 'n-filet': '#E2E2E2',
-    'n-vert': '#000000', 'n-vert-fond': '#EDEDED', 'n-vert-bord': '#D6D6D6', 'n-teal': '#4A4A4A', 'n-teal-fond': '#F0F0F0', 'n-teal-bord': '#E2E2E2', 'n-perle-1': '#2A2D31', 'n-perle-2': '#000000', 'n-sur-perle': '#FFFFFF', 'n-laterale': '#F3F3F3' };
-  const APP_SOMBRE = { 'n-fond': '#22262B', 'n-carte': '#2E3339', 'n-carte-2': '#383E45', 'n-bord': '#474E56', 'n-trait': '#3B4148',
-    'n-encre': '#F1F4F2', 'n-texte': '#E9EDEA', 'n-encre-2': '#A8B1AC', 'n-encre-3': '#8C958F', 'n-appui': '#383E45',
-    'n-ambre': '#F1F4F2', 'n-ambre-fond': 'rgb(244 244 245 / .10)', 'n-ambre-bord': 'rgb(244 244 245 / .24)', 'n-gris': '#D0D0D7', 'n-gris-fond': '#383E45', 'n-gris-bord': '#474E56',
-    'n-inverse': '#F4F4F5', 'n-sur-inverse': '#16181D', 'n-doublon': '#FF7A6E',
-    'n-accent': '#F1F4F2', 'n-plein': '#F1F4F2', 'n-sur-plein': '#22262B', 'n-teinte': 'rgb(244 244 245 / .10)', 'n-neutre': '#383E45', 'n-filet': '#3B4148',
-    'n-vert': '#F1F4F2', 'n-vert-fond': '#383E45', 'n-vert-bord': '#474E56', 'n-teal': '#D0D0D7', 'n-teal-fond': '#383E45', 'n-teal-bord': '#474E56', 'n-perle-1': '#FBFAF6', 'n-perle-2': '#DAD7CF', 'n-sur-perle': '#17191C', 'n-laterale': '#1C1F23' };
+  // ══ 9 déc. (Julien : le design v4 « sobre, minimaliste », validé dans l'app) — LES JETONS DE LA v4 ═══════════════════════
+  //  Recopiés de src/natif/v3.css (`--n-v3-*`, sombre = `:root[data-theme="dark"]`, clair = `:root`) : page #0B0B0D, cartes
+  //  #17171A SANS bordure, surface 2 #202024, filet #26262B, encre #F5F5F7, gris #8E8E95, gris faible #5C5C63 ; LE plein est
+  //  BLANC, texte noir (clair : l'encre #16181D, texte blanc). `audit-couleurs-app.cjs` et `audit-extension-v4.cjs` les
+  //  comparent à v3.css. Le doublon de N° reste celui de jetons.css ; aucun vert dans le panneau (décision du 1er déc.).
+  const APP_CLAIR = { 'n-fond': '#F2F2F4', 'n-carte': '#FFFFFF', 'n-carte-2': '#EDEDF0', 'n-bord': '#E4E4E8', 'n-trait': '#E6E6EA',
+    'n-encre': '#16181D', 'n-texte': '#16181D', 'n-encre-2': '#6B6B73', 'n-encre-3': '#A2A2AA', 'n-appui': '#EDEDF0',
+    'n-ambre': '#16181D', 'n-ambre-fond': '#EDEDF0', 'n-ambre-bord': '#E6E6EA', 'n-gris': '#3A3A42', 'n-gris-fond': '#EDEDF0', 'n-gris-bord': '#E6E6EA',
+    'n-inverse': '#16181D', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
+    'n-accent': '#16181D', 'n-plein': '#16181D', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(22 24 29 / .06)', 'n-neutre': '#EDEDF0', 'n-filet': '#E6E6EA',
+    'n-vert': '#16181D', 'n-vert-fond': '#EDEDF0', 'n-vert-bord': '#E6E6EA', 'n-teal': '#3A3A42', 'n-teal-fond': '#EDEDF0', 'n-teal-bord': '#E6E6EA', 'n-perle-1': '#16181D', 'n-perle-2': '#16181D', 'n-sur-perle': '#FFFFFF', 'n-laterale': '#F2F2F4' };
+  const APP_SOMBRE = { 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-bord': '#26262B', 'n-trait': '#26262B',
+    'n-encre': '#F5F5F7', 'n-texte': '#F5F5F7', 'n-encre-2': '#8E8E95', 'n-encre-3': '#5C5C63', 'n-appui': '#202024',
+    'n-ambre': '#F5F5F7', 'n-ambre-fond': '#202024', 'n-ambre-bord': '#26262B', 'n-gris': '#C9C9CF', 'n-gris-fond': '#202024', 'n-gris-bord': '#26262B',
+    'n-inverse': '#F5F5F7', 'n-sur-inverse': '#000000', 'n-doublon': '#FF7A6E',
+    'n-accent': '#F5F5F7', 'n-plein': '#F5F5F7', 'n-sur-plein': '#000000', 'n-teinte': 'rgb(245 245 247 / .08)', 'n-neutre': '#202024', 'n-filet': '#26262B',
+    'n-vert': '#F5F5F7', 'n-vert-fond': '#202024', 'n-vert-bord': '#26262B', 'n-teal': '#C9C9CF', 'n-teal-fond': '#202024', 'n-teal-bord': '#26262B', 'n-perle-1': '#F5F5F7', 'n-perle-2': '#F5F5F7', 'n-sur-perle': '#000000', 'n-laterale': '#0B0B0D' };
   // Les jetons de l'extension (`--vu-*`, et ceux de la petite carte) tirés des mêmes valeurs.
   const derives = (c) => ({ 'vu-coque-uni': c['n-fond'], 'vu-coque': 'none', 'vu-sur': c['n-encre'], 'vu-sur-2': c['n-encre-2'], 'vu-plaque': c['n-carte'], 'vu-plaque-2': c['n-carte-2'],
     'vu-encre': c['n-encre'], 'vu-muet': c['n-encre-2'], 'vu-filet': c['n-trait'], 'vu-plein': c['n-plein'], 'vu-plein-appui': c['n-encre-2'], 'vu-plein-encre': c['n-sur-plein'],
@@ -2799,7 +2797,73 @@
   .vu-point[data-k="geste"] { background: var(--vu-sur); box-shadow: none; }
   /* 5.551 (Julien, 5 déc.) La carte « en cours » du panneau : « Tout arrêter » sur toute la largeur, la touche grise (jamais un
      plein crème). */
-  .carte[data-grand] .principal[data-fav="encours"] [data-fav-arreter].vu-arret { width: 100%; min-height: 48px; margin-top: 10px; border-radius: 12px; background: var(--n-carte-2, #383E45); color: var(--n-encre, #F1F4F2); border: 1px solid var(--n-bord, #474E56); box-shadow: none; font-weight: 650; }
+  .carte[data-grand] .principal[data-fav="encours"] [data-fav-arreter].vu-arret { width: 100%; min-height: 48px; margin-top: 10px; border-radius: 12px; background: var(--n-carte-2, #202024); color: var(--n-encre, #F5F5F7); border: 1px solid var(--n-bord, #26262B); box-shadow: none; font-weight: 650; }
+  /* ══ 9 déc. — LES FORMES DE LA v4 (src/natif/v4.css, maquette docs/design/maquettes-validees/v4) ══════════════════════════
+     Posées EN DERNIER, comme les couleurs : cartes et listes SANS bordure ni ombre (rayon 22, filet entre les rangées), LE plein
+     blanc à rayon plein (texte noir ; clair : l'encre), les autres gestes en touches grises plates, la pilule choisie blanche,
+     la plaque N° sur la surface 2, des vignettes rayon 14. Seulement le dessin : aucun texte, aucune fonction, aucune garde.
+     «scripts/audit-extension-v4.cjs» exige ces formes et l'absence des anciennes couleurs. */
+  [data-v4-ext] { --v4-rayon: 22px; }
+  .vu-coque { border: 0 !important; border-radius: 22px !important; box-shadow: 0 0 0 1px var(--n-trait), 0 24px 60px -24px rgb(0 0 0 / .7) !important; }
+  .vu-plaque { border-radius: 22px !important; box-shadow: none !important; background: var(--n-carte) !important; }
+  .vu-btn.vu-plein, .vu-plein, .carte[data-grand].carte .vx6 .vu-btn.vu-plein, .carte[data-grand].carte .vx6 .vu-plein, .carte[data-grand].carte .vx6 .vu-plein:hover:not(:disabled) {
+    background: var(--n-plein) !important; background-image: none !important; color: var(--n-sur-plein) !important; box-shadow: none !important;
+    border-radius: 999px !important; font-weight: 600 !important; filter: none !important; text-shadow: none !important; }
+  .vu-plein { min-height: 54px; font-size: 16px; }
+  .vu-plein:active:not(:disabled) { opacity: .85; }
+  .vu-sec, .vu-btn.vu-arret, .carte[data-grand].carte .vx6 .corps6 .vu-btn:not(.vu-plein):not(.vu-lien), .carte[data-grand].carte .vx6 .imp6,
+  .carte[data-grand].carte .vx6 .filtre5, .carte[data-grand].carte .vx6 details.cols5 > summary, .carte[data-grand].carte .vx6 .pu6, .carte[data-grand].carte .vx6 .fl-puce,
+  .carte[data-grand].carte .principal[data-fav="encours"] [data-fav-arreter].vu-arret {
+    background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; box-shadow: none !important; border-color: transparent !important; border-radius: 999px !important; }
+  .carte[data-grand].carte .vx6 .vu-btn.vu-lien, .carte[data-grand].carte .vx6 .vu-lien { background-color: transparent !important; }
+  .carte[data-grand].carte .tete6 .vu-btn:not(.vu-plein), .carte[data-grand].carte .ext6 .vu-btn:not(.vu-plein) { box-shadow: none !important; border-radius: 999px !important; }
+  .carte[data-grand].carte .vx6 .ext6 .vu-btn:not(.vu-plein):not(.vu-lien), .carte[data-grand].carte .vx6 .corps6 .ext6 .vu-btn:not(.vu-plein):not(.vu-lien) { background-color: transparent !important; }
+  /* Les pilules et segments : 36 dessinés (44 touchés), la choisie BLANCHE, texte noir ; les autres sans contour. */
+  .vu-seg { background: var(--n-carte) !important; border-radius: 999px !important; }
+  .vu-seg button { border-radius: 999px !important; }
+  .vu-seg button[aria-selected="true"], .vu-seg button[aria-pressed="true"],
+  .carte[data-grand].carte .vx6 .vu-seg button[aria-selected="true"], .carte[data-grand].carte .vx6 .vu-seg button[aria-pressed="true"], .carte[data-grand].carte .vx6 .seg6 button[aria-selected="true"], .carte[data-grand].carte .vx6 .seg6 button[aria-pressed="true"],
+  .carte[data-grand].carte .vx6 .pu6[aria-pressed="true"], .carte[data-grand].carte .vx6 .fl-puce[aria-pressed="true"], .carte[data-grand].carte .vx6 .filtre5[aria-pressed="true"] {
+    background-color: var(--n-plein) !important; color: var(--n-sur-plein) !important; box-shadow: none !important; }
+  .carte[data-grand].carte .vx6 .vu-seg button[aria-selected="true"] b, .carte[data-grand].carte .vx6 .seg6 button[aria-pressed="true"] b, .carte[data-grand].carte .vx6 .seg6 button[aria-selected="true"] b { color: inherit !important; opacity: .6; }
+  .carte[data-grand].carte .vx6 .vu-seg, .carte[data-grand].carte .vx6 .seg6 { background: transparent !important; }
+  .carte[data-grand].carte .vx6 .vu-seg button:not([aria-selected="true"]):not([aria-pressed="true"]), .carte[data-grand].carte .vx6 .seg6 button:not([aria-selected="true"]):not([aria-pressed="true"]) { background-color: var(--n-carte) !important; box-shadow: none !important; color: var(--n-encre-2) !important; border-radius: 999px !important; }
+  /* Les champs : la surface, sans contour (le focus dessine l'encre). */
+  .carte[data-grand].carte .vx6 .cherche5, .carte[data-grand].carte .vx6 .act5, .carte[data-grand].carte .vx6 .prix6, .carte[data-grand].carte .vx6 select,
+  .carte[data-grand].carte .vx6 .champ6 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .carte[data-grand].carte .vx6 .env6-libre input, .carte[data-grand].carte .vx6 textarea {
+    background-color: var(--n-carte) !important; box-shadow: none !important; border-radius: 14px !important; }
+  .carte[data-grand].carte .vx6 textarea { border: 0 !important; }
+  .carte[data-grand].carte .vx6 .cherche5:focus, .carte[data-grand].carte .vx6 .act5:focus, .carte[data-grand].carte .vx6 .champ6 input:focus, .carte[data-grand].carte .vx6 .prix6:focus, .carte[data-grand].carte .vx6 textarea:focus { box-shadow: inset 0 0 0 1.5px var(--n-encre) !important; }
+  /* La page : le fond, une en-tête sans barre (grand titre), la latérale au fond, l'onglet choisi sur la carte. */
+  .carte[data-grand].carte, .carte[data-grand].carte .main6, .carte[data-grand].carte .corps6 { background: var(--n-fond) !important; }
+  .carte[data-grand].carte .tete6, .carte[data-grand].carte .barre6 { background: var(--n-fond) !important; border-bottom: 0 !important; }
+  .carte[data-grand].carte .tete6 h1 { font-weight: 700 !important; letter-spacing: -.3px !important; }
+  .carte[data-grand].carte .compte6 { border: 0 !important; background: var(--n-carte) !important; }
+  .carte[data-grand].carte .side6 { background: var(--n-laterale) !important; border-color: var(--n-trait) !important; }
+  .carte[data-grand].carte .nav6 { border-radius: 14px !important; }
+  .carte[data-grand].carte .nav6[aria-current="page"] { background: var(--n-carte) !important; color: var(--n-encre) !important; }
+  @media (max-width: 760px) {
+    .carte[data-grand].carte .side6 { background: var(--n-fond) !important; }
+    .carte[data-grand].carte .side6 > .nav6[aria-current="page"], .carte[data-grand].carte .side6 .plusb6[aria-current="page"], .carte[data-grand].carte .side6 .plusb6[aria-expanded="true"] { background: transparent !important; color: var(--n-encre) !important; }
+  }
+  /* Les listes : une carte rayon 22, sans bordure ni ombre, un filet entre deux rangées. */
+  .carte[data-grand].carte .table6, .carte[data-grand].carte .corps6 .table5, .carte[data-grand].carte .carte5, .vu-aa-l {
+    border: 0 !important; border-radius: 22px !important; box-shadow: none !important; background: var(--n-carte) !important; }
+  .carte[data-grand].carte .th6r { background: var(--n-carte) !important; border-bottom-color: var(--n-trait) !important; }
+  .carte[data-grand].carte .table6 li[data-coche] > .tr6 { background: var(--n-carte-2) !important; }
+  .carte[data-grand].carte .tu6 { border: 0 !important; box-shadow: none !important; border-radius: 22px !important; background: var(--n-carte) !important; }
+  /* Vignettes : carré sombre rayon 14, sans liseré. */
+  .carte[data-grand].carte .art6 .vig, .carte[data-grand].carte .rang .vig, .carte[data-grand].carte .fl-r-l .vig, .carte[data-grand].carte .fl-r-l img, .carte[data-grand].carte .vig6, .carte[data-grand].carte .ov7-art img {
+    border-radius: 14px !important; background: var(--n-carte-2) !important; box-shadow: none !important; }
+  /* La plaque N° : la surface 2, l'encre, plate (plus de métal ni de dégradé). */
+  .carte[data-grand].carte .plaque, .carte[data-grand].carte .vu-n, .vu-n {
+    background: var(--n-carte-2) !important; background-image: none !important; color: var(--n-encre) !important; box-shadow: none !important; text-shadow: none !important; border-radius: 7px !important; }
+  .carte[data-grand].carte .plaque *, .carte[data-grand].carte .vu-n small { color: var(--n-encre-2) !important; opacity: 1 !important; text-shadow: none !important; }
+  /* Les étiquettes d'état : une pilule grise plate, sans liseré. */
+  .carte[data-grand].carte .et6, .carte[data-grand].carte .et5, .carte[data-grand].carte .st5 { background: var(--n-carte-2) !important; color: var(--n-encre-2) !important; box-shadow: none !important; }
+  .carte[data-grand].carte .et6[data-statut="nouveau"], .carte[data-grand].carte .et6[data-statut="a_expedier"], .carte[data-grand].carte .st5[data-statut="nouveau"], .carte[data-grand].carte .et6[data-ton="ambre"] { color: var(--n-encre) !important; }
+  .carte[data-grand].carte .vx6 input[type=checkbox]:not(.sw7), .vu-racine input[type=checkbox] { accent-color: var(--n-encre); }
+  /* ══ fin v4 ══ */
   `;
   function couleursApp(racine) {
     try {

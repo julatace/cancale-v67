@@ -227,7 +227,7 @@ export function annoncesVintedParNumero(lignesL, lignesP, supp, fiches, retirees
       const k = f && f.numero != null ? cleNum(f.numero) : '';
       if (!k || !NUM_OK.test(k)) continue;
       if (!out.has(k)) out.set(k, []);
-      out.get(k).push({ id: String(it.id), titre: String(it.title || f.title || '') });
+      out.get(k).push({ id: String(it.id), titre: String(it.title || f.title || ''), uid: String(uid) });   // (9 déc., ebay-instantane) le compte : « masquée sur Vinted » se fait sur CE compte
     }
   }
   return out;
