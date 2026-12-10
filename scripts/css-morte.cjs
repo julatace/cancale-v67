@@ -1,0 +1,86 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  LE CSS MORT DE LA FEUILLE DU DÉMARRAGE (10 déc. 2026, lot chargement-rapide)
+//
+//  Mesuré (scripts/bancs/_css-par-fichier.cjs) : `App.css` portait 4,3 Mo de règles, dont 11 % servent au premier écran ; le
+//  plus lourd venait des designs ABANDONNÉS (fusion, minéral, premium, verre, studio…) — v4 est le seul design.
+//
+//  Méthode (prudente, en trois temps) :
+//   1. `--liste` : les fichiers source qui forment `App-*.css` (lus dans un build `VRM_CARTES=1`, `--vrm-src`) ; chaque sélecteur
+//      de leurs règles est ÉLARGI (scripts/_css-selecteurs.cjs : état, survol, structure, racine, attributs retirés ; une classe
+//      par composé ; classes posées par du code jamais exigées) ;
+//   2. les ROBOTS de l'app tournent avec `-r scripts/bancs/_css-collecte.cjs` (chaque écran, sous-page, feuille, bouton, 390 et
+//      1512, sombre et clair…) : l'union des sélecteurs élargis qui ont trouvé un élément est gardée (CSS_VUS) ;
+//   3. `--ecrire FICHIER=src/x.css` : une règle dont AUCUN sélecteur élargi n'a été vu est retirée ; dans une liste (« a, b »),
+//      un sélecteur jamais vu est retiré seul, sauf si la liste porte un préfixe de moteur (-webkit-…) : une liste qu'un moteur
+//      refuse est jetée en entier, la raccourcir la ferait revivre. @keyframes, @font-face… : jamais touchés.
+//  Rien n'est jugé sur le texte : `styles-identiques` (styles calculés avant/après, chaque écran, 390/1512, clair/sombre) et
+//  l'écart de pixels des captures sont la preuve.
+//    node scripts/css-morte.cjs --liste <dist-cartes> <sortie-dir>
+//    CSS_VUS=<vus.json>[,<vus2.json>] node scripts/css-morte.cjs --rapport <sortie-dir>
+//    CSS_VUS=… FICHIER=src/design/fusion.css node scripts/css-morte.cjs --ecrire <sortie-dir>
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const fs = require('fs'), path = require('path');
+const S = require('./_css-selecteurs.cjs');
+const RACINE = S.RACINE;
+const [mode, a1, a2] = process.argv.slice(2);
+
+function fichiersApp(distCartes) {
+  const dir = path.join(distCartes, 'assets');
+  const app = fs.readdirSync(dir).filter((f) => /^App-[\w-]+\.css$/.test(f));
+  const out = [];
+  for (const f of app) for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/--vrm-src:\s*"([^"]+)"/g)) if (!out.includes(m[1])) out.push(m[1]);
+  return out;
+}
+
+if (mode === '--liste') {
+  const sortie = a2; fs.mkdirSync(sortie, { recursive: true });
+  const fichiers = fichiersApp(a1).filter((f) => fs.existsSync(path.join(RACINE, f)));
+  const imper = S.classesImperatives();
+  const uniques = new Set(); const regles = [];
+  for (const f of fichiers) { const { regles: r } = S.reglesDe(path.join(RACINE, f), imper); for (const x of r) { regles.push(x); for (const s of x.sels) uniques.add(s.g); } }
+  fs.writeFileSync(path.join(sortie, 'fichiers.json'), JSON.stringify(fichiers, null, 1));
+  fs.writeFileSync(path.join(sortie, 'selecteurs.json'), JSON.stringify([...uniques]));
+  const octets = regles.reduce((a, r) => a + r.octets, 0);
+  console.log(`${fichiers.length} fichiers dans App.css · ${regles.length} règles (${Math.round(octets / 1024)} Ko de source) · ${uniques.size} sélecteurs élargis · ${imper.size} classes/attributs posés par du code`);
+  process.exit(0);
+}
+
+const vus = new Set();
+for (const f of String(process.env.CSS_VUS || '').split(',').filter(Boolean)) for (const s of JSON.parse(fs.readFileSync(f, 'utf8'))) vus.add(s);
+const sortie = a1;
+const fichiers = JSON.parse(fs.readFileSync(path.join(sortie, 'fichiers.json'), 'utf8'));
+const imper = S.classesImperatives();
+const MOTEUR = /-(webkit|moz|ms|o)-/i;
+
+function trier(fichier, ecrire) {
+  const abs = path.join(RACINE, fichier);
+  const { racine } = S.reglesDe(abs, imper);
+  let mortes = 0, partielles = 0;
+  racine.walkRules((r) => {
+    if (r.parent && r.parent.type === 'atrule' && /keyframes$/i.test(r.parent.name)) return;
+    const sels = r.selectors || [];
+    const vivants = sels.filter((s) => { let g; try { g = S.elargir(s, imper); } catch (_) { g = '*'; } return g === '*' || vus.has(g); });
+    if (vivants.length === sels.length) return;
+    if (!vivants.length) { mortes++; r.remove(); return; }
+    if (sels.some((s) => MOTEUR.test(s))) return;
+    partielles++; r.selectors = vivants;
+  });
+  // @media/@supports/@container vidés.
+  let vide = true; while (vide) { vide = false; racine.walkAtRules((x) => { if (/^(media|supports|container|layer)$/i.test(x.name) && x.nodes && !x.nodes.some((n) => n.type !== 'comment')) { x.remove(); vide = true; } }); }
+  const avant = fs.readFileSync(abs, 'utf8'), apres = racine.toString();
+  if (ecrire && apres !== avant) fs.writeFileSync(abs, apres);
+  return { fichier, avant: avant.length, apres: apres.length, mortes, partielles };
+}
+
+if (mode === '--rapport' || mode === '--ecrire') {
+  if (!vus.size) { console.log('CSS_VUS vide : rien ne peut être jugé'); process.exit(2); }
+  const cibles = mode === '--ecrire' ? String(process.env.FICHIER || '').split(',').filter(Boolean) : fichiers;
+  if (mode === '--ecrire' && !cibles.length) { console.log('FICHIER=src/… exigé'); process.exit(2); }
+  const l = cibles.map((f) => trier(f, mode === '--ecrire'));
+  l.sort((a, b) => (b.avant - b.apres) - (a.avant - a.apres));
+  for (const r of l.slice(0, Number(process.env.TOP || 400))) if (r.avant !== r.apres) console.log(`${String(Math.round((r.avant - r.apres) / 1024)).padStart(5)} / ${String(Math.round(r.avant / 1024)).padStart(4)} Ko  ${String(Math.round(100 * (r.avant - r.apres) / r.avant)).padStart(3)} %  ${r.fichier}  (${r.mortes} règles, ${r.partielles} listes raccourcies)`);
+  const A = l.reduce((x, r) => x + r.avant, 0), B = l.reduce((x, r) => x + r.apres, 0);
+  console.log(`\n${l.length} fichiers · source ${Math.round(A / 1024)} Ko → ${Math.round(B / 1024)} Ko · ${vus.size} sélecteurs élargis vus`);
+  if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify(l, null, 1));
+}
