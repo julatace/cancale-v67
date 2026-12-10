@@ -192,5 +192,29 @@ copie serveur à refaire : `annulees` n'est lu que par l'écran (`audit-bilan-mo
 ### Restes connus (pas de ce lot)
 - La bannière « N changements en attente d'envoi » et « Porte-monnaie en cours de lecture » s'insèrent AU-DESSUS d'Argent
   pendant le chargement (mesuré : +89 px) : #1926 (chargement-stable) les traite ; la vue d'Argent, elle, ne bouge pas.
-- La courbe de l'Année est à l'échelle des ventes : un bénéfice petit devant le vendu reste près de la ligne de base (vrai).
 - Annulées : Vinted seulement (Leboncoin et eBay ont leurs annulations ailleurs) — dit sur la ligne (« · Vinted »).
+
+### Revue du coordinateur (10 déc., fin d'après-midi) : ce qui a changé
+1. **Barres lisibles** : l'encre à 55 % (blanc cassé en sombre, gris en clair), le jour / mois en cours à l'encre pleine, haut
+   arrondi, 3 px au moins pour un jour qui a vendu, ligne de base pâle, les jours à venir en petits points sur la ligne de base.
+2. **Année** : la courbe sur la même échelle est remplacée par **une bande « Bénéfice par mois » sous le graphique, avec SA propre
+   échelle** (deux graphiques, jamais deux échelles sur un tracé — règle dataviz) ; une perte descend sous la ligne zéro ; le
+   meilleur mois est écrit au-dessus de sa barre ; touché, un mois dit vendu ET bénéfice.
+3. **Ordinateur** : à gauche bénéfice et reçu (côte à côte dès 1280 px), le graphique (260 px), « Ce qui sort » ; à droite « Par
+   site », « À venir », « Annulées ». Un seul site ⇒ « Ce qui sort » passe à droite. **1024** : bénéfice et reçu côte à côte, le
+   graphique sur toute la largeur, puis « Par site » face à « Ce qui sort », à venir, annulées.
+4. « 2 prix manquants » : une petite pilule calme avec chevron (zone de 44 px) ; « 139 € » : l'unité à l'encre, 40 px, sur la
+   ligne de base.
+5. Le total sous le titre (« Ventes finalisées en décembre » puis « 1 959 € · 21 ventes ») : jamais coupé, même à six chiffres.
+6. « Tes seuils de l'année » (src/AlertesSeuils.jsx) au dessin v4 : en-tête de section, liste groupée, la source en ligne grise,
+   « Compris » en touche texte (CSS seulement, v4-argent.css).
+7. Le reçu qui tombe sur le même nombre que le vendu s'écrit « comme le vendu » (un nombre une fois) ; « Dépenses — · bénéfice avant
+   tes dépenses » (la règle du 22 oct. dite sur la vue v4).
+8. Bancs portés : `argent-vintex` (P/L/V/K de l'ancienne mise en page ⇒ jugés par argent-graphiques sur la vue v4),
+   `argent-questions` (les quatre questions s'ouvrent dans la feuille « ⋯ »), `compta-finitions` (le graphique v4, « 0 € » pas jugé
+   comme redit), `onglets-v3` V16 (un jour sans donnée n'a pas de barre à blanchir), `argent-par-site` (la pilule) ;
+   `audit-argent-par-site` (« Par site » vient avec la vue, jamais au démarrage). `visuel-argent` : mêmes rouges que sur main
+   (16 : toucher > 100 ms à 1512, etc.), pas aggravés.
+9. Banc `argent-graphiques` : + 1024 sombre et clair, + le **mois plein** (ventes sur la plupart des jours, plusieurs sites) pour les
+   captures principales ; le cas clairsemé reste capturé à part.
+- WebKit : aucun navigateur WebKit dans ce conteneur (`/opt/pw-browsers` n'a que Chromium) — pas joué.
