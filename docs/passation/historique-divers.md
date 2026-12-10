@@ -3041,3 +3041,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **9 déc. · Assistant litige et retour** : date limite lue, estimée (dite) ou « — » avec sa raison ; étapes jusqu’au retour en stock sous SON N° ; preuves rassemblées par identité. `2026-12-09-litige-assistant.md`. Geste : aucun.
 - **9 déc. · Extension 5.591.0 : design v4** partout (jetons v3.css, plein blanc, listes 22, plaque plate) ; `2026-12-09-extension-v4.md`. Geste : installer 5.591.0.
+
+## Ligne §9 de CLAUDE.md déplacée le 10 déc. (après-midi, lot argent-benefice), telle quelle
+
+- **9 déc. · Atelier : publier sur N sites d'un bouton (ext. 5.589.0)** : « Où vendre » (comptes, prix gardé, N°), Vinted par la file → dépôt existant, Leboncoin/Vestiaire par la file, eBay par l'API ; « En ligne » seulement VU. `2026-12-09-atelier-publier.md`. Geste : installer 5.589.0.

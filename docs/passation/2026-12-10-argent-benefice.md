@@ -136,3 +136,61 @@ Méthode dataviz (la forme d'abord, la couleur en dernier, l'accent rare) :
 - Non fait (proposé par le coordinateur, pas indispensable) : courbe du bénéfice par mois à l'Année, carte héros de la
   marge globale. La donnée existe (`vrm_benefice_jours`) : un lot suivant peut l'ajouter.
 - Poids : morceau `ArgentParSite` 4,5 kB, toujours à la demande ; budget-vitesse Argent inchangé.
+
+## Troisième demande (10 déc. après-midi) : la refonte d'Argent avec des graphiques
+
+Ses mots : « On doit avoir des graphiques dans Argent, hyper simples à comprendre, vraiment hyper minimalistes. Tout doit être
+sobre, un petit peu comme ça l'est actuellement. »
+
+### L'écran (Mois et Année ; la MÊME vue au téléphone et à l'ordinateur)
+De haut en bas (`VueArgentV4`, src/natif/ecrans/ArgentV4.jsx ; fabriquée par `vues` dans `ArgentMoisV2`, src/ecrans/Compta.jsx) :
+1. Pilules Mois · Année · Déclarer (à l'ordinateur, le « ⋯ » d'Argent à droite : la feuille des questions, Factures,
+   Statistiques, Comptes, Menu — rien de retiré) ; au Mois, **le choix du mois** (une pilule à menu native, du mois en cours
+   à janvier de l'année d'avant : ce que la publication couvre).
+2. **Le bénéfice en tête** (64 px) : « Bénéfice en décembre », dessous « marge 35 % · 2 prix manquants » — le manque est un
+   bouton (zone de 44 px) qui ouvre la saisie en série. Notion = `herosBenefice` (src/argentGraphes.js) : tout connu ⇒ le
+   bénéfice ; prix manquants ⇒ le bénéfice des ventes connues ET le manque nommé (jamais « au moins », jamais « ≥ ») ; frais pas
+   lus ⇒ « Bénéfice brut » sous son nom ; rien ⇒ « — » et la raison (« aucune vente », « ouvre Ventes une fois… »).
+3. **« Reçu en décembre »** (daté au versement, inchangé) : une rangée ; dessous, « +18 % vs nov. au 9 » quand la règle le dit,
+   ou sa couverture (« 3 ventes à dater », « 9 mois pas lus »).
+4. **Le graphique** (morceau à la demande `ArgentGraphe.jsx`, 4,7 kB ; boîte réservée dès la 1re image) : « Ventes finalisées
+   en décembre », le total ÉCRIT à droite (« 524,80 € · 6 ventes ») ; une barre par jour (Mois) ou par mois (Année), le jour /
+   mois en cours à l'encre, les autres à l'encre 20 % ; ligne de base, repères 1 · 8 · 15 · 22 · dernier jour ; aucune grille,
+   aucun dégradé. À l'Année, la petite courbe du bénéfice de chaque mois (un mois « brut » ou « — » coupe la courbe) et ses deux
+   clés écrites (« Vendu », « Bénéfice »). Toucher / survoler / flèches : la valeur et la date dans un emplacement de hauteur
+   fixe. Table équivalente pour le lecteur d'écran. 0 vente : « Aucune vente finalisée en … » ; jamais publié : « — » et
+   « Ouvre Ventes une fois : le graphique s'y calcule. » (plus de squelette sans fin).
+5. **Par site** : la barre empilée ; par site le LOGO (src/natif/LogoSite.jsx), le nom, une pastille grise = son segment et sa
+   part, le montant, le trait de marge, « N ventes · bénéfice … · marge … », la couverture. Chargé avec la vue (arrivé à part,
+   il poussait « Ce qui sort » : banc argent-par-site P5).
+6. **Ce qui sort** : Achats (« prix connu 4/6 », porte), Frais (« N frais pas lus »), Dépenses (« — · rien de noté » si rien
+   n'a jamais été noté), URSSAF ; **À venir** : En attente, À revenir de tes achats ; **Annulées et retours** : nombre et
+   montant des ventes Vinted annulées ou retournées de la période, À PART (jamais dans le vendu) — publication `annulees`
+   ajoutée à `vrm_benefice_jours` par `joursBenefice` (src/ventesJours.js) ; publication d'avant ⇒ « — » et le geste.
+Un nombre n'est écrit qu'une fois : les ventes = le total du graphique, le bénéfice = le héros (« Reçu » est une autre notion).
+À l'ordinateur (≥ 760 px) : deux colonnes — à gauche bénéfice, Reçu, graphique LARGE (230 px) ; à droite Par site, ce qui sort,
+à venir, annulées ; listes en cartes (`--n-carte`). Les replis Gains / Dépenses / Rapports et les seuils restent dessous.
+
+### Règles (aucune neuve)
+`beneficePeriode` (mois en cours : la case Bénéfice d'hier ; mois choisi : `beneficeDuMoisPub`) ; le total écrit = `B.ca` ; les
+barres = la même publication rangée par `serieJours` / `serieMois` (mêmes clés de jour) ⇒ total écrit = somme des barres au
+centime (à l'euro au-delà de 1 000 €, la règle d'affichage d'Argent). URSSAF / CA déclaré inchangés (date de versement). Aucune
+copie serveur à refaire : `annulees` n'est lu que par l'écran (`audit-bilan-mois` vert).
+
+### Preuves
+- `node scripts/audit-argent-graphiques.cjs --mutation` : 31 verts ; 8 mutations rouges (« ≥ » remis, ligne de couverture
+  retirée, couverture d'Achats retirée, dernier jour oublié, total pris ailleurs que `B.ca`, manque oublié, marge sur la
+  mauvaise base, annulées pas sues comptées 0). Rouge sur le code d'avant (51e2721732 : module absent).
+- Banc `scripts/bancs/argent-graphiques.cjs` (G1–G12, 390 tactile et 1512, sombre et clair ; cas 0 vente, un site, 200 ventes à
+  six chiffres à 390 et 1512, jamais publié) : vert. Rouge sur le code d'avant (13 rouges, 0 vert, 390 sombre). Mutations sur
+  des builds : « ≥ » remis ⇒ G2 rouge ; ligne « 2 prix manquants » retirée ⇒ G3 rouge (et la cible de 44 px) ; total écrit pris
+  sur `caCouvert` ⇒ G1 rouge (392,80 € écrits ≠ 524,80 € de barres).
+- `argent-par-site` porté sur la vue v4 (116 verts) ; `onglets-v3` V16 joue le nouveau graphique ; `audit-argent-par-site`,
+  `audit-comparaison-meme-point`, `audit-traduction`, `audit-quoi-de-neuf` verts ; budget-vitesse Argent vert sans plafond relevé
+  (JS 1 948 Ko ≤ 1 966 à l'appareil neuf).
+
+### Restes connus (pas de ce lot)
+- La bannière « N changements en attente d'envoi » et « Porte-monnaie en cours de lecture » s'insèrent AU-DESSUS d'Argent
+  pendant le chargement (mesuré : +89 px) : #1926 (chargement-stable) les traite ; la vue d'Argent, elle, ne bouge pas.
+- La courbe de l'Année est à l'échelle des ventes : un bénéfice petit devant le vendu reste près de la ligne de base (vrai).
+- Annulées : Vinted seulement (Leboncoin et eBay ont leurs annulations ailleurs) — dit sur la ligne (« · Vinted »).

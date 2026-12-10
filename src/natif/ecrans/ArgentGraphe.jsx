@@ -27,7 +27,7 @@ export default function GrapheArgent({ mode = 'mois', points = [], courbe = null
   const P = (points || []).map((p) => (total == null ? { ...p, c: 0, n: 0, futur: true } : p));
   const C = mode === 'annee' && Array.isArray(courbe) && courbe.some((x) => x != null) ? courbe : null;
   const E = echelle(P, C);
-  const { i, attrs: tAttrs } = useToucheGraphe(P.length);
+  const { i, attrs: tAttrs } = useToucheGraphe(P.length, true);
   const t = i != null ? P[i] : null;
   const somme = totalCents(P);
   const dateLongue = (p) => (mode === 'annee' ? dateDe(p.cle, { month: 'long', year: 'numeric' }) : dateDe(p.cle, { weekday: 'short', day: 'numeric', month: 'short' }));
