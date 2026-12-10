@@ -134,6 +134,18 @@ export function litigesDesVentes({ res, preuves = null, retourDe = null, sites =
   return { etat: 'lu', cartes, anciennes, plateformes, manques };
 }
 
+// (9 déc., lot espace-ebay) L'écran filtré sur UN site (l'onglet eBay y mène : « Retours et litiges · eBay ») : les cartes de
+// CE site seulement (par `plateforme`, jamais par le titre), sa ligne d'état, et son manque nommé. Un site que l'écran ne lit pas
+// (absent des plateformes) est « pas su », jamais « aucun litige ». `r` undefined/null ⇒ rendu tel quel.
+export function litigesDuSite(r, site) {
+  if (!r || !site) return r;
+  const du = (c) => c && (c.plateforme || 'vinted') === site;
+  const pl = (Array.isArray(r.plateformes) ? r.plateformes : []).filter((p) => p && p.site === site);
+  const plateformes = pl.length ? pl : [{ site, etat: r.etat === 'encours' ? 'encours' : 'passu', raison: '' }];
+  return { ...r, cartes: (r.cartes || []).filter(du), anciennes: (r.anciennes || []).filter(du), plateformes,
+    manques: plateformes.filter((p) => p.etat === 'passu' || p.etat === 'jamais-vu').map((p) => NOM_SITE[p.site] || p.site), site };
+}
+
 // La phrase de la date limite, d'une seule source : LUE ⇒ « Réponds avant le 14 nov. » ;
 // sinon « Date limite non lue » (jamais une date inventée).
 export const phraseLimite = (c) => (c && c.limiteTexte ? `Avant le ${c.limiteTexte}` : 'Date limite non lue');

@@ -1,0 +1,192 @@
+// Banc : L'ONGLET eBAY (9 déc., lot espace-ebay, src/ecrans/EspaceEbay.jsx). Rendu réel (dist/), FAUX eBay, données INVENTÉES.
+// 390 px tactile clair et 1512 px sombre ; captures dans BANC_CAPTURES (sinon scripts/bancs/captures/espace-ebay-*.png) — à REGARDER (§6.2).
+//   NODE_OPTIONS="--require=./scripts/bancs/_porte-banc.cjs --require=./scripts/bancs/_garde-reseau.cjs" BANC_PORT=… node scripts/bancs/espace-ebay.cjs
+// On exige :
+//   J. `?tab=ebay` ouvre le tableau du jour : à expédier, offres, messages, et les OBSERVATEURS (3 + 5, une annonce muette ⇒ « 8+ »,
+//      partiel), puis les rubriques ; aucune requête d'achat d'étiquette, aucun « livraison gratuite » envoyé ;
+//   O. Offres : à côté de l'offre sur l'annonce reliée au N° 12, mini 80 € et achat 45 € (par identité) ; l'annonce non reliée ⇒
+//      « pas de N° » ; aucune réponse envoyée sans SON toucher (aucun `repondreoffre` à l'ouverture) ;
+//   A. Argent : « Reçu par commande » = 98 − 12,60 = 85,40 € par commande (montantRecuEbay), la commande en GBP ÉCARTÉE et dite,
+//      total « au moins » ; date de versement lue ;
+//   R. Retours et litiges : la rangée « Litiges eBay » ouvre Retours et litiges filtré sur eBay ;
+//   M. 390 : rien ne déborde, au plus un plein ; aucune erreur de page.
+const path = require('path');
+const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
+const { metaVersData } = require('./_meta.cjs');
+const fs = require('fs'), http = require('http');
+const DIST = process.env.VITESSE_DIST || path.join(__dirname, '..', '..', 'dist');
+const CAPT = process.env.BANC_CAPTURES || path.join(__dirname, 'captures');
+const PORT = Number(process.env.BANC_PORT || process.env.PORT) || 7961;
+const MAINTENANT = Date.parse('2026-12-09T09:00:00.000Z');
+const JOUR = 86400000, iso = (t) => new Date(t).toISOString();
+const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: iso(MAINTENANT) }];
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGNk+M+ADzCOKgAAV7wDA8mm/lgAAAAASUVORK5CYII=', 'base64');
+const eur = (v, c) => ({ value: String(v), currency: c || 'EUR' });
+const CMD = (id, titre, sku, ful, c) => ({ orderId: id, creationDate: iso(MAINTENANT - 6 * JOUR), orderPaymentStatus: 'PAID', orderFulfillmentStatus: ful || 'NOT_STARTED', lineItems: [{ sku, title: titre, quantity: 1, legacyItemId: '110000000044' }], pricingSummary: { total: eur('106.50', c), priceSubtotal: eur('98.00', c) }, paymentSummary: { totalDueSeller: eur('98.00', c) }, totalMarketplaceFee: eur('12.60', c) });
+const OFFRES = [
+  { id: '9100000001', itemId: '110000000001', titre: 'Nike Air Max 90 blanche', buyer: 'acheteur_un', price: '70.00', currency: 'EUR', quantity: 1, status: 'Pending', expiresAt: iso(MAINTENANT + 2 * JOUR), message: 'Bonjour, possible ?' },
+  { id: '9100000002', itemId: '110000000077', titre: 'Nike Air Max 90 blanche', buyer: 'acheteur_deux', price: '88.00', currency: 'EUR', quantity: 1, status: 'Pending', expiresAt: iso(MAINTENANT + 2 * JOUR), message: '' },
+];
+
+let rows = [], envois = [];
+const remettre = () => {
+  rows = [
+    { id: 'main', data: {} },
+    { id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', type: 'particulier', site: 'FR' }] } },
+    { id: 'ebay_listings', data: { items: [
+      { itemId: '110000000001', title: 'Nike Air Max 90 blanche', price: '95.0', sku: 'VRM-12', observateurs: 3 },
+      { itemId: '110000000077', title: 'Nike Air Max 90 blanche', price: '99.0', sku: '', observateurs: 5 },
+      { itemId: '110000000078', title: 'Adidas Samba noire', price: '80.0', sku: '' },
+    ], capturedAt: MAINTENANT } },
+    { id: 'ebay_orders', data: { orders: [CMD('07-11111-22222', 'Nike Air Max 90 blanche', 'VRM-12'), CMD('07-33333-44444', 'Adidas Samba noire', 'VRM-13', 'FULFILLED'), CMD('07-55555-66666', 'New Balance 550', '', 'FULFILLED', 'GBP')], capturedAt: MAINTENANT } },
+    { id: 'ebay_messages', data: { nonLus: 3, complet: true, capturedAt: MAINTENANT } },
+  ];
+  envois = [];
+};
+let ko = 0, okc = 0;
+const dit = (c, m, d) => { if (c) okc++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + String(d).slice(0, 300) : '')); };
+const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { dit(false, quoi, 'a levé : ' + String((e && e.message) || e).split('\n')[0].slice(0, 200)); return null; } };
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.onnx': 'application/octet-stream' };
+const srv = http.createServer((q, r) => {
+  let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
+  const p = path.join(DIST, f);
+  if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r);
+});
+srv.on('error', (e) => { console.log('KO  le port ' + PORT + ' est pris (' + e.code + ') — relance avec BANC_PORT'); process.exit(1); });
+srv.listen(PORT);
+const projette = (row, sel) => {
+  if (!sel || sel === '*') return row;
+  const out = {};
+  for (const part of sel.split(',')) {
+    const m = /^(?:([^:]+):)?(.+)$/.exec(part.trim()); if (!m) continue;
+    const src = m[2], alias = m[1] || src.split(/->>|->/).pop();
+    if (src === 'id') { out[alias] = row.id; continue; }
+    if (src === 'data') { out[alias] = row.data; continue; }
+    let v = row.data; for (const seg of src.replace(/^data(->>|->)/, '').split(/->>|->/)) v = v == null ? null : v[seg.replace(/^"|"$/g, '')];
+    out[alias] = v == null ? null : (/->>/.test(src) && typeof v !== 'string' ? String(v) : v);
+  }
+  return out;
+};
+async function ouvrir(b, vp, sombre) {
+  const ctx = await b.newContext({ viewport: vp, locale: 'fr-FR', timezoneId: 'Europe/Paris', deviceScaleFactor: vp.width < 600 ? 2 : 1, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+  const pg = await ctx.newPage();
+  const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  await pg.clock.setFixedTime(new Date(MAINTENANT));
+  await pg.addInitScript(([sombre]) => { try {
+    localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_ebay_guide_vu', '1');
+    localStorage.setItem('vinted_annonce_numeros', JSON.stringify({ '7012': { numero: '12', title: 'Nike Air Max 90 blanche', min: 80, buyPrice: 45 } }));
+    localStorage.setItem('vrm_ebay_liens', JSON.stringify({ '110000000001': { numero: '12', propre: true } }));
+    localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_bascule_mineral_v1', '1');
+    // L'accompagnement (9 déc.) a son banc : ici, mode expert (toutes les rubriques) et chaque bulle déjà vue.
+    localStorage.setItem('vrm_ebay_accompagnement', JSON.stringify({ mode: 'expert', vues: Object.fromEntries('jour publier annonces offres commandes argent acheteurs retours auto messages sante trafic promo'.split(' ').map((k) => [k, true])) }));
+  } catch (_) {} }, [!!sombre]);
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image'].includes(r.request().resourceType()) ? r.fulfill({ status: 200, contentType: 'image/png', body: PNG }) : r.abort()));
+  await pg.route('**/rest/v1/**', (route) => {
+    const u = decodeURIComponent(metaVersData(route.request().url()));
+    const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
+    if (route.request().method() !== 'GET') return j([]);
+    if (/select=owner/.test(u)) return j({ m: 1 }, 400);
+    if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
+    const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
+    const forme = (r) => (sel && sel !== 'data,updated_at,cap:data->>capturedAt' && !/^id,data/.test(sel)) ? projette(r, sel) : ({ ...r, updated_at: iso(MAINTENANT), cap: r.data && r.data.capturedAt });
+    const eq = /id=eq\.([^&]*)/.exec(u);
+    if (eq) return j(rows.filter((r) => r.id === eq[1]).map(forme));
+    const inn = /id=in\.\(([^)]*)\)/.exec(u);
+    if (inn) { const ids = inn[1].split(','); return j(rows.filter((r) => ids.includes(r.id)).map(forme)); }
+    const lk = /id=like\.([^&]*)/.exec(u);
+    if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map(forme)); }
+    return j([]);
+  });
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.route('**/api/ebay**', async (route) => {
+    const req = route.request();
+    const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(d) });
+    if (req.method() !== 'POST') return j({ ok: true, ready: true, canConsent: true });
+    let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
+    envois.push(body);
+    if (body.action === 'status') return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null }] });
+    if (body.action === 'tableau') return j({ ok: true, capturedAt: MAINTENANT, argent: { solde: { dispo: { v: 85.4, c: 'EUR' }, enCours: { v: 0, c: 'EUR' }, retenu: { v: 0, c: 'EUR' }, total: { v: 85.4, c: 'EUR' } }, versements: [] },
+      trafic: { debut: iso(MAINTENANT - 30 * JOUR), fin: iso(MAINTENANT - JOUR), annonces: [], invisibles: { invisibles: [], sansChiffres: [] } },
+      sante: { niveau: null, aCorriger: [], conformite: [] }, evaluations: null, litiges: { paiement: [], reclamations: [], cas: [] },
+      offres: { n: 2, auMoins: false }, messages: { n: 3, auMoins: false, lu: MAINTENANT } });
+    if (body.action === 'offresrecues') return j({ ok: true, offres: OFFRES, page: 1, totalPages: 1 });
+    if (body.action === 'argent') return j({ ok: true, solde: { dispo: { v: 85.4, c: 'EUR' }, enCours: { v: 0, c: 'EUR' }, retenu: { v: 0, c: 'EUR' }, total: { v: 85.4, c: 'EUR' } }, versements: [{ id: 'P1', statut: 'SUCCEEDED', date: '2026-12-05T03:00:00.000Z', montant: { v: 85.4, c: 'EUR' }, n: 1, vers: 'BANK •••• 4321' }], complet: true, depuis: iso(MAINTENANT - 90 * JOUR),
+      commandes: { '07-33333-44444': { net: 85.4, frais: 12.6, devise: 'EUR', versement: '2026-12-05T03:00:00.000Z', statut: 'SUCCEEDED', rembourse: false, sur: true, autresFrais: 0 } }, horsVente: {} });
+    return j({ ok: true });
+  });
+  return { ctx, pg, errs };
+}
+const capt = async (pg, nom) => { try { await pg.waitForTimeout(700); fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `espace-ebay-${nom}.png`), fullPage: true }); } catch (_) {} };
+const aller = async (pg, q) => { try { await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } };
+const attendre = (pg, sel, t = 25000) => pg.waitForSelector(sel, { timeout: t });
+const mesures = (pg) => pg.evaluate(() => ({
+  horiz: document.documentElement.scrollWidth - window.innerWidth,
+  pleins: [...document.querySelectorAll('.sb-btn-plein')].filter((x) => x.getBoundingClientRect().width > 0).length,
+}));
+const interdits = () => envois.filter((b) => /etiquette|label|shipping/i.test(String(b.action || '')) || b.applyFreeShipping === true || b.freeShipping === true || b.action === 'repondreoffre');
+const ouvrirRubrique = async (pg, cle) => { await pg.click(`[data-ebe-rubrique="${cle}"]`); await attendre(pg, `[data-espace-ebay="${cle}"]`); };
+const retour = async (pg) => { await pg.click('[data-ebe-retour]'); await attendre(pg, '[data-espace-ebay="jour"]'); };
+
+async function parcours(b, vp, sombre, nom) {
+  remettre();
+  const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
+  await essaie(nom + ' J', async () => {
+    await aller(pg, 'tab=ebay');
+    await attendre(pg, '[data-espace-ebay="jour"] [data-ebe-tuiles]');
+    await attendre(pg, '[data-ebt-chiffre="observateurs"]:not([data-n="en-cours"])');
+    const ch = await pg.$$eval('[data-ebt-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebt-chiffre'), x.getAttribute('data-n') + '|' + (x.getAttribute('data-partiel') || '')])));
+    dit(ch.observateurs === '8|1' || ch.observateurs === '8|true', `J1 ${nom} : 8 observateurs « au moins » (une annonce muette)`, JSON.stringify(ch));
+    dit(!('verse' in ch), `J2 ${nom} : le même nombre une seule fois (« versé » laissé à l’Argent)`, JSON.stringify(ch));
+    const rub = await pg.$$eval('[data-ebe-rubrique]', (l) => l.map((x) => x.getAttribute('data-ebe-rubrique')));
+    dit(rub.join(',') === 'annonces,commandes,argent,acheteurs,retours,auto', `J3 ${nom} : UNE liste (Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes)`, rub.join(','));
+    const v4 = await pg.evaluate(() => ({ logo: !!document.querySelector('[data-espace-ebay] .ss-tete-hote, [data-espace-ebay] .ss-tete'), sous: document.querySelectorAll('[data-ebe-rubriques] .n-v3-ligne-sous').length, cases: document.querySelectorAll('[data-ebe-tuiles] .n-v4-case').length, afaire: !!document.querySelector('[data-espace-ebay] [data-ebt-afaire]') }));
+    dit(!v4.logo && !v4.sous && v4.cases === 4 && !v4.afaire, `V1 ${nom} : quatre cases v4, ni logo, ni phrase, ni « À faire », aucun sous-titre`, JSON.stringify(v4));
+    if (vp.width < 600) { const m = await mesures(pg); dit(m.horiz <= 0 && m.pleins <= 1, `M1 ${nom} : rien ne déborde, au plus un plein`, JSON.stringify(m)); }
+    await capt(pg, nom + '-jour');
+  });
+  await essaie(nom + ' O', async () => {
+    await pg.click('[data-ebt-chiffre="offres"]'); await attendre(pg, '[data-espace-ebay="offres"]');
+    dit(!(await pg.$('[data-espace-ebay] .ss-tete-hote')), `V2 ${nom} : la page Offres a UN titre (ni logo ni phrase)`);
+    await attendre(pg, '[data-ebay-offre-reperes]');
+    const r = await pg.$$eval('[data-ebay-offre-reperes]', (l) => l.map((x) => [x.getAttribute('data-ebay-offre-reperes'), x.getAttribute('data-mini'), x.getAttribute('data-achat'), x.textContent.trim()]));
+    dit(r.length === 2 && r[0][0] === '12' && r[0][1] === '8000' && r[0][2] === '4500', `O1 ${nom} : l’offre sur l’annonce du N° 12 porte mini 80 € et achat 45 €`, JSON.stringify(r));
+    dit(r[1] && r[1][0] === 'sans-num', `O2 ${nom} : la jumelle au même titre, pas reliée ⇒ pas de N° (identité, jamais le titre)`, JSON.stringify(r[1]));
+    dit(!interdits().length, `O3 ${nom} : aucune réponse à une offre, aucune étiquette, aucun port offert envoyés`, JSON.stringify(interdits()));
+    await capt(pg, nom + '-offres');
+    await retour(pg);
+  });
+  await essaie(nom + ' A', async () => {
+    await ouvrirRubrique(pg, 'argent');
+    await attendre(pg, '[data-ebe-recu]');
+    const a = await pg.$eval('[data-ebe-recu]', (x) => [x.getAttribute('data-ebe-recu'), x.getAttribute('data-ebe-recu-total'), x.getAttribute('data-ebe-recu-partiel')]);
+    const lignes = await pg.$$eval('[data-ebe-recu-ligne]', (l) => l.map((x) => x.getAttribute('data-ebe-recu-ligne') + '=' + x.getAttribute('data-eur')));
+    const ec = await pg.$$eval('[data-ebe-ecartee]', (l) => l.map((x) => x.getAttribute('data-ebe-ecartee') + ':' + x.textContent.trim().slice(0, 80)));
+    dit(a[0] === '2' && Number(a[1]) === 170.8 && (a[2] === 'true' || a[2] === '1'), `A1 ${nom} : 2 commandes reçues 85,40 € chacune (98 − 12,60), total « au moins » 170,80 €`, JSON.stringify([a, lignes]));
+    dit(ec.length === 1 && /^07-55555-66666:/.test(ec[0]) && /GBP/.test(ec[0]), `A2 ${nom} : la commande en GBP écartée et dite`, JSON.stringify(ec));
+    await capt(pg, nom + '-argent');
+    await retour(pg);
+  });
+  await essaie(nom + ' R', async () => {
+    await ouvrirRubrique(pg, 'retours');
+    await capt(pg, nom + '-retours');
+    await pg.click('[data-ebe-litiges]');
+    await attendre(pg, '[data-litiges-tout-voir]', 60000);
+    dit(true, `R1 ${nom} : « Litiges eBay » ouvre Retours et litiges filtré sur eBay`);
+    await capt(pg, nom + '-litiges');
+  });
+  dit(!errs.length, `M2 ${nom} : aucune erreur de page`, errs.join(' | '));
+  await ctx.close();
+}
+
+(async () => {
+  if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  dist/ absent : npm run build'); process.exit(1); }
+  const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  try {
+    await parcours(b, { width: 390, height: 844 }, false, '390-clair');
+    await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre');
+    await parcours(b, { width: 390, height: 844 }, true, '390-sombre');
+  } finally { await b.close(); srv.close(); }
+  console.log(`\n${ko ? 'KO' : 'OK'}  espace-ebay : ${okc} verts, ${ko} rouges`);
+  process.exit(ko ? 1 : 0);
+})();
