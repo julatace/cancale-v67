@@ -213,7 +213,8 @@ const ECRANS = [
   { lien: 'journee', barre: 'journee', rail: 'journee' },
   { lien: 'annonces', barre: 'paires', rail: 'annonces' },
   // (21 nov., onglets-menu) Stock a quitté « Paires » : sa tuile vit dans le Menu ⇒ AUCUN onglet de la barre allumé (src/navPaires.js).
-  { lien: 'garage', barre: '', rail: 'garage' },
+  // (10 déc., Stock v4 — maquettes 17a-18 validées par Julien, c4be97ed5) au téléphone, le Stock allume Annonces (App.jsx `allume`).
+  { lien: 'garage', barre: 'paires', rail: 'garage' },
   { lien: 'achats', barre: 'achats', rail: 'achats' },
   { lien: 'ventes', barre: 'ventes', rail: 'ventes' },
   { lien: 'compta', barre: 'compta', rail: 'compta' },
@@ -314,7 +315,13 @@ const ECRANS = [
         dit(ob.main === 'none' && ob.html === 'none', `A7 ${qui} : aucun rebond de côté (overscroll-behavior-x: none sur la page et le contenu)`, JSON.stringify(ob));
         // A8 · une rangée qui défile de côté (filtres, rangées) défile toujours au doigt, sans changer d'écran.
         await pg.evaluate(() => { document.querySelector('.vrm-main').scrollTop = 0; }); await pg.waitForTimeout(200);
-        let rangee = null;
+        let rangee = null, etroit = false, vp8 = null;
+        // (10 déc., maquettes v4 01-04 validées par Julien : « Parfait applique à toute l'app ») Les rangées v4 d'Annonces sont plus
+        // courtes : à 390 px, celles de ce jeu tiennent dans l'écran (rien à faire défiler). Comme A7 (24 nov.), la règle ne change
+        // pas : quand aucune rangée ne déborde à cette largeur, la MÊME recherche se refait à 320 px de large (le téléphone le plus
+        // étroit), sur les mêmes écrans de la barre, puis la largeur revient.
+        for (let tour = 0; tour < 2 && !rangee; tour++) {
+        if (tour === 1) { vp8 = pg.viewportSize(); if (!vp8 || vp8.width <= 320) break; etroit = true; await pg.setViewportSize({ width: 320, height: vp8.height }); await pg.waitForTimeout(400); await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="ventes"]'); }
         for (const id of ['ventes', 'paires', 'achats', 'compta', 'journee']) {
           if (id !== 'ventes') await toucher(pg, `nav[data-n-onglets] [data-nav-entree="${id}"]`);
           rangee = await pg.evaluate(() => {
@@ -327,13 +334,15 @@ const ECRANS = [
           });
           if (rangee) break;
         }
+        }
         if (rangee) {
           const x0 = await pg.evaluate(() => document.querySelector('[data-banc-rangee]').scrollLeft);
           await glisserDoigt(pg, rangee.x, rangee.y, -160, 0);
           const x1 = await pg.evaluate(() => document.querySelector('[data-banc-rangee]').scrollLeft);
           const e8 = await etat(pg);
-          dit(x1 > x0 + 10 && e8.ecran === rangee.ecran, `A8 ${qui} : une rangée qui défile de côté (${rangee.cls}) défile au doigt, même écran`, JSON.stringify({ x0, x1, ecran: e8.ecran, ...rangee }));
+          dit(x1 > x0 + 10 && e8.ecran === rangee.ecran, `A8 ${qui}${etroit ? ' (à 320 px)' : ''} : une rangée qui défile de côté (${rangee.cls}) défile au doigt, même écran`, JSON.stringify({ x0, x1, ecran: e8.ecran, ...rangee }));
         } else dit(false, `A8 ${qui} : une rangée qui défile de côté trouvée sur un écran de la barre`);
+        if (etroit) { await pg.setViewportSize(vp8); await pg.waitForTimeout(400); }
         // A9 · le retour reste entier pour le reste : un écran du menu revient d'où on l'a ouvert.
         // (24 nov., main-vert) Depuis onglets-menu (21 nov.) le menu est un ÉCRAN (`menu`, ouvert par la photo du compte,
         // [data-n-coque-plus]) : « retour » depuis le Menu revient à Argent ; un écran ouvert DEPUIS le Menu y revient.

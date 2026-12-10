@@ -47,8 +47,11 @@ import { createPortal } from 'react-dom';
 // (23 nov., latence-2) Annonces REJOINT les écrans gardés : sa grille d'hier ne se rend plus (montée cachée, src/annoncesCachees.js)
 // et sa liste se pose par paquets — le retour tel quel est mesuré 834 → 336 ms (banc fluidite-generale `GARDES=…`, 390 ×4, même build),
 // contre un remontage qui recalculait le moteur caché d'hier à chaque visite.
-export const ECRANS_GARDABLES = ['journee', 'achats', 'ventes', 'annonces'];
-export const MAX_GARDES = 4;
+// (9 déc., fluidité — Julien : « que tout soit fluide ») Argent (`compta`) REJOINT les écrans gardés : c'est le 5e onglet de la
+// barre v4, et il était le seul remonté à chaque visite — mesuré (banc fluidite-generale, 390 ×4) : 1 à 1,3 s de calcul
+// à chaque retour. Cinq écrans gardés (un par onglet de la barre) : aucun onglet ne chasse plus un autre.
+export const ECRANS_GARDABLES = ['journee', 'achats', 'ventes', 'annonces', 'compta'];
+export const MAX_GARDES = 5;
 export const AGE_MAX_CACHE_MS = 10 * 60 * 1000;
 // Clés dont la sauvegarde ne rend aucun écran périmé : des préférences d'affichage
 // d'UN écran (repliée / dépliée), réécrites à chaque montage de Comptabilite.

@@ -162,3 +162,5 @@ export const SECTIONS_PARAMETRES = [
   ['rarement', ['securite-donnees', 'aide']],
 ];
 export const VALEUR_DE_CATEGORIE = { ventes: 'imprimante', extension: 'automatisations-ext', argent: 'regime', apparence: 'langue' };
+// La disposition v4 (9 déc.) est dans src/parametres/categoriesV4.js : ce fichier part au démarrage (App lit LIENS_PROFONDS),
+// elle ne sert qu'à Réglages, chargé à la demande (10 déc., budget de vitesse).

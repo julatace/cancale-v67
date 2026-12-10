@@ -100,8 +100,11 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
       if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener('message', sw);
     } catch (_) {}
     const offReveil = R.surReveil(() => { R.noter('veille-temps-reel'); veille.sonder(); });
+    // (9 déc.) Tirer pour actualiser : une sonde des VERSIONS tout de suite (ce qui a changé est relu par son écran, `vrm:neuf`).
+    const actualiser = (e) => { if (mort) return; const d = e && e.detail; dernierReveil = Date.now(); R.noter('veille-temps-reel'); const p = Promise.resolve(veille.sonder()).catch(() => null); if (d && Array.isArray(d.attendre)) d.attendre.push(p); };
+    window.addEventListener('vrm:actualiser', actualiser);
     return () => { noterRealtimeVivant(false);
-      mort = true; try { offPasserelle(); } catch (_) {} clearTimeout(premier); clearInterval(t); offReveil(); veille.arreter(); try { canal.fermer(); } catch (_) {} oublierNeuf(); try { if (window.__vrmVeille === veille) delete window.__vrmVeille; } catch (_) {}
+      mort = true; window.removeEventListener('vrm:actualiser', actualiser); try { offPasserelle(); } catch (_) {} clearTimeout(premier); clearInterval(t); offReveil(); veille.arreter(); try { canal.fermer(); } catch (_) {} oublierNeuf(); try { if (window.__vrmVeille === veille) delete window.__vrmVeille; } catch (_) {}
       try {
         document.removeEventListener('visibilitychange', vis); window.removeEventListener('pageshow', pageshow);
         window.removeEventListener('focus', reveil); window.removeEventListener('online', enLigne);
