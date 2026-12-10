@@ -351,6 +351,13 @@
 :root body .n-v3-alerte-detail { margin: -4px 16px 12px !important; padding: 0 14px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 :root body .n-v3-alerte-detail p { margin: 0 0 8px !important; }
 :root body .vrm-etat-lecture { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+/* (10 déc., chargement stable) Une ligne arrivée APRÈS que l'écran a montré quelque chose flotte au-dessus de la barre d'onglets :
+   elle ne pousse rien (Argent : ~70 px avant). Opaque, à la gouttière ; la prochaine ouverture la dit en tête (EtatLecture.jsx). */
+:root body .vrm-etat-lecture[data-etat-lecture-flottante] { position: fixed !important; left: 22px !important; right: 22px !important; z-index: 40 !important;
+  bottom: calc(var(--n-h-onglets, 49px) + env(safe-area-inset-bottom, 0px) + 18px) !important; background: var(--n-v3-surface) !important; border-radius: 14px !important; }
+:root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte { margin: 0 !important; width: 100% !important; }
+:root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte-detail { margin: 0 !important; padding: 4px 14px 12px !important; }
+@media (min-width: 760px) { :root body .vrm-etat-lecture[data-etat-lecture-flottante] { left: auto !important; width: 420px !important; bottom: 24px !important; } }
 
 /* ── LA BARRE DU HAUT (téléphone) : titre 32/700 à gauche SUR la ligne des icônes de 36 ; la zone du haut et la barre sont UN
    bloc opaque collé en haut (aucun ::before translucide, aucun fondu, aucun petit titre). v3 : titre à 47 + 6, barre de 55. ── */

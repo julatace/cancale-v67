@@ -619,7 +619,14 @@ const RienARetirer = aLaDemandeDiscret(() => import('./natif/RetraitsPoints.jsx'
 // porte de confidentialité passée (`_confidentialiteUid`) — sinon « rien pas su », relu au `onCloudReady` (banc hors-ligne-froid B–H).
 // (1er déc., lot sonde-captures) La ligne « en cours de lecture / indisponible » (src/EtatLecture.jsx) : hors du démarrage,
 // chargée quand Ventes, Achats, Argent ou Messages l'affiche (budget de démarrage).
-const EtatLecture = aLaDemandeDiscret(() => import('./EtatLecture.jsx'));
+// (10 déc., chargement stable — « Porte-monnaie en cours de lecture » poussait Argent de ~70 px) Le morceau arrive après le
+// premier rendu de l'écran : `tard` le dit à la ligne, qui ne naît alors jamais au-dessus d'un écran déjà montré.
+let _etatLectureCharge = false;
+const EtatLectureMorceau = aLaDemandeDiscret(() => import('./EtatLecture.jsx').then((m) => { _etatLectureCharge = true; return m; }));
+function EtatLecture(props) {
+  const tard = React.useMemo(() => !_etatLectureCharge, [props.ecran]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return <EtatLectureMorceau {...props} tard={tard}/>;
+}
 const FeuilleArrivee = aLaDemandeDiscret(() => import('./capteNotif/FeuilleArrivee.jsx'));
 // (25 nov., « jeu vidéo ») Ce que la feuille d'arrivée montre de chaque nouveauté vient des copies DÉJÀ captées du MÊME compte
 // (aucun appel à Vinted) : sa boîte (`inbox`) ou ses commandes (`sold`/`purchased`). Lecture ratée ⇒ `null` (la ligne reste nue) ;

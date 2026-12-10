@@ -67,15 +67,21 @@ function retenirVu(cle, e) {
     for (const k of [cle, tous]) { if (e) m[k] = e; else delete m[k]; } localStorage.setItem(CLE_VU, JSON.stringify(m)); } catch (_) { /* rien */ }
 }
 
-// L'écran de l'onglet a-t-il déjà peint son contenu (sa porte d'attente ouverte) ?
+// L'écran de l'onglet a-t-il déjà montré quelque chose ? (10 déc., chargement stable) Son attente aussi : ses os, sa copie
+// ou son instantané sont peints — une ligne née au-dessus les poussait (Argent : ~70 px).
 function ecranMontre() {
-  try { return [...document.querySelectorAll('.vrm-main .vrm-attente[data-attente="pret"], .vrm-main .vrm-attente[data-attente="plafond"]')].some((x) => x.getClientRects().length); } catch (_) { return false; }
+  try { return [...document.querySelectorAll('.vrm-main .vrm-attente')].some((x) => x.getClientRects().length); } catch (_) { return false; }
 }
+const copiePerimee = (ecran) => { try { window.dispatchEvent(new CustomEvent('vrm:copie-perimee', { detail: ecran })); } catch (_) {} };
 
-export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 'function' ? fetch.bind(globalThis) : null) }) {
+//   tard     : le morceau est arrivé après le premier rendu de l'écran (App.jsx). Une ligne qui arrive quand l'écran a déjà
+//              montré quelque chose est dite FLOTTANTE au-dessus de la barre d'onglets (rien ne bouge, « rien lu » reste dit),
+//              puis en tête dès la première image à la prochaine ouverture.
+export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typeof fetch === 'function' ? fetch.bind(globalThis) : null) }) {
   const cleComptes = (Array.isArray(comptes) ? comptes : []).map((c) => c && c.uid).join(',');
   const comptesPasLus = comptes == null;   // les comptes pas encore lus : la dernière ligne de l'écran, rien de relu
   const cleVu = ecran + '|' + (comptesPasLus ? '*' : cleComptes);
+  const [flotte, setFlotte] = React.useState(() => { const f = !!(tard && dernierVu(cleVu) && ecranMontre()); if (f) copiePerimee(ecran); return f; });
   const [etat, setEtat] = React.useState(() => dernierVu(cleVu) || undefined);
   const montree = React.useRef(!!etat); montree.current = !!etat;
   React.useEffect(() => {
@@ -88,12 +94,13 @@ export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 
       const lusParType = Object.fromEntries(types.map((t, i) => [t, lus[i]]));
       const e = etatEcran({ ecran, comptes, lusParType, captures });
       retenirVu(cleVu, e || null);
-      // Une ligne NOUVELLE qui arrive quand l'écran est déjà montré ne le pousse pas sous le doigt : elle est gardée et dite
-      // à la prochaine ouverture (en tête, dès la première image). Une ligne qui s'en va part tout de suite.
+      // Une ligne NOUVELLE qui arrive quand l'écran a déjà montré quelque chose (ses os, sa copie, son contenu) ne le pousse pas
+      // sous le doigt : (10 déc.) elle FLOTTE au-dessus de la barre d'onglets — « rien lu » reste dit tout de suite — et la
+      // prochaine ouverture la dit en tête dès la première image. Une ligne qui s'en va part tout de suite.
       if (e && !montree.current && ecranMontre()) {
         // (8 déc., cases-fixes-2) Gardée pour la prochaine ouverture : la copie de cet écran (sans elle) ne doit plus être montrée.
-        try { window.dispatchEvent(new CustomEvent('vrm:copie-perimee', { detail: ecran })); } catch (_) {}
-        return;
+        copiePerimee(ecran);
+        setFlotte(true);
       }
       setEtat(e);
     }).catch(() => { if (vivant) setEtat(null); });
@@ -109,7 +116,7 @@ export function EtatLecture({ ecran, comptes, lire, fetcher = (typeof fetch === 
   const geste = etat.cle === 'jamais' || (etat.cle === 'panne' && (etat.type === 'ventes' || etat.type === 'achats'));
   const plus = a !== t || geste;
   return (
-    <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type}>
+    <div className="vrm-etat-lecture" role="status" data-etat-lecture={etat.cle} data-etat-lecture-type={etat.type} data-etat-lecture-flottante={flotte ? '' : undefined}>
       <LigneAlerte icone={<Glyphe nom="info" taille={15}/>} texte={<span data-etat-lecture-raison="">{a}</span>} lien={plus ? 'pourquoi' : ''}
         onClick={plus ? () => setOuvert((o) => !o) : null} attrs={{ 'aria-expanded': plus ? (ouvert ? 'true' : 'false') : undefined, 'data-etat-lecture-geste': plus ? '' : undefined }}/>
       {ouvert ? <div className="n-v3-alerte-detail" data-etat-lecture-detail="">

@@ -18,6 +18,8 @@
 //         place réservée n'est pas un changement, S1 juge sa place) ;
 //    S3 · aucun voile de lancement (`[data-vrm-revele]`) au-dessus de 0,5 d'opacité : l'écran dessous est lisible dès la 1re image ;
 //    S4 · une fois quelque chose montré sous le titre (attente, copie ou contenu), l'écran ne redevient jamais vide plus de 100 ms.
+//    S5 · (10 déc.) la ligne d'état ne naît pas dans le flux au-dessus d'un écran déjà montré (plus de 100 ms après) : arrivée
+//         tard, elle flotte au-dessus de la barre d'onglets (`data-etat-lecture-flottante`).
 //  Et les temps (rapportés, pas jugés) : fin de l'écran de démarrage, premier contenu, écran prêt, premier écran sans brique d'attente.
 //
 //    node scripts/bancs/chargement-stable.cjs   (BANC_DIST=<dist> · ONGLETS=journee,… · PROFILS=neuf,retour · CPU=4 · BANC_LENT=150)
@@ -32,7 +34,9 @@ const P = require('./design-passe.cjs');
 const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
-const ONGLETS = String(process.env.ONGLETS || 'journee,annonces,ventes,achats,compta,plat_ebay').split(',').filter(Boolean);
+// `compta:sansargent` : Argent sur la même base SANS la lecture du porte-monnaie (`harvest_*_billing`) ⇒ la ligne
+// « Porte-monnaie en cours de lecture » naît pendant le chargement (10 déc. : elle poussait l'écran de ~70 px).
+const ONGLETS = String(process.env.ONGLETS || 'journee,annonces,ventes,achats,compta,compta:sansargent,plat_ebay').split(',').filter(Boolean);
 const PROFILS = String(process.env.PROFILS || 'neuf,retour').split(',').filter(Boolean);
 const CPU = Number(process.env.CPU || 4);
 const DUREE = Number(process.env.BANC_DUREE || 14000);
@@ -77,6 +81,10 @@ function sonde() {
         const actives = [...main.querySelectorAll(CASES)].filter((e) => (e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-selected') === 'true' || e.classList.contains('is-actif')) && vu(e)).map(cleCase).sort().join(' | ');
         if (actives) { const avant = S.actif ? S.actif.split(' | ') : [], maint = actives.split(' | '); if (S.actif && avant.some((k) => !maint.includes(k)) && !S.geste && S.changes.length < 5) S.changes.push(`${t} ms : « ${S.actif} » → « ${actives} »`); S.actif = actives; }
         if (S.pret == null && document.querySelector('.vrm-attente[data-attente="pret"], .vrm-attente[data-attente="plafond"]')) S.pret = t;
+        // S5 · la ligne d'état (« … en cours de lecture ») ne naît jamais DANS le flux au-dessus d'un écran déjà montré : elle
+        // le pousserait d'un bloc (Argent : ~70 px), sans layout-shift quand l'écran se remplace au même moment.
+        if (S.ligne == null) { const l = document.querySelector('[data-etat-lecture]'); if (l && l.getClientRects().length) { const fl = l.hasAttribute('data-etat-lecture-flottante');
+          S.ligne = t + (fl ? ' (flottante)' : ''); if (!fl && S.montre != null && t - S.montre > 100) S.lignePousse = `née à ${t} ms dans le flux, l'écran montré depuis ${S.montre} ms`; } }
         if (S.utile == null && S.pret != null) {
           const os = [...main.querySelectorAll('.n-os, .vrm-sq-barre, [data-squelette]')].some((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.top < innerHeight && r.bottom > bas && !b.closest('[hidden],.vrm-attente-cache'); });
           if (!os) S.utile = t;
@@ -95,8 +103,11 @@ function sonde() {
   let defauts = 0, juges = 0;
   const dire = (ok, l) => { console.log(`${ok ? '✅' : '❌'} ${l}`); if (!ok) defauts++; };
   try {
-    for (const profil of PROFILS) for (const onglet of ONGLETS) {
-      const o = await P.ouvrir(nav, { W: 390, sombre: true, b: fabriquerDemo(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 2, contexte: { userAgent: IPHONE.userAgent },
+    for (const profil of PROFILS) for (const cas of ONGLETS) {
+      const [onglet, variante] = cas.split(':');
+      const base = fabriquerDemo();
+      if (variante === 'sansargent') base.rows = base.rows.filter((r) => !/_billing$/.test(String(r.id)));
+      const o = await P.ouvrir(nav, { W: 390, sombre: true, b: base, url: '/manifest.webmanifest', api: B.apiVolume, dsf: 2, contexte: { userAgent: IPHONE.userAgent },
         ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
       try {
         const s = await o.ctx.newCDPSession(o.pg);
@@ -112,15 +123,16 @@ function sonde() {
         await s.send('Emulation.setCPUThrottlingRate', { rate: 1 });
         const m = await o.pg.evaluate(() => { const S = window.__cs; if (S.videDebut != null) S.vide.push(`${S.videDebut}→… ms`); return S; });
         juges++;
-        const T = `${onglet} · ${profil}`;
-        console.log(`   ⏱  ${T} : démarrage ${m.demarrage ?? '—'} ms · premier contenu dans l'app ${m.montre ?? '—'} ms · prêt ${m.pret ?? '—'} ms · sans attente ${m.utile ?? '—'} ms`);
+        const T = `${cas} · ${profil}`;
+        console.log(`   ⏱  ${T} : démarrage ${m.demarrage ?? '—'} ms · premier contenu dans l'app ${m.montre ?? '—'} ms · prêt ${m.pret ?? '—'} ms · sans attente ${m.utile ?? '—'} ms${m.ligne != null ? ` · ligne d'état ${m.ligne}` : ''}`);
         dire(m.cls === 0, `${T} · S1 aucun layout-shift${m.cls ? ` — ${m.cls.toFixed(4)} (${m.shifts.join(' | ')})` : ''}`);
         dire(!m.changes.length, `${T} · S2 la case pleine ne change pas seule${m.changes.length ? ' — ' + m.changes.join(' ; ') : ''}`);
         dire(m.voileMax <= 0.5, `${T} · S3 aucun voile opaque sur l'écran peint${m.voileMax > 0.5 ? ` — voile à ${m.voileMax.toFixed(2)}` : ''}`);
+        dire(!m.lignePousse, `${T} · S5 la ligne d'état ne pousse pas un écran déjà montré${m.lignePousse ? ' — ' + m.lignePousse : ''}`);
         dire(!m.vide.length, `${T} · S4 jamais vide après avoir montré quelque chose${m.vide.length ? ' — vide ' + m.vide.join(', ') : ''}`);
         if (m.montre == null) dire(false, `${T} · rien montré sous le titre en ${DUREE} ms (écran pas chargé ?)`);
         if (o.erreurs.length) dire(false, `${T} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
-      } catch (e) { dire(false, `${onglet} · ${profil} · le banc a échoué : ${String(e && e.message || e).slice(0, 160)}`); }
+      } catch (e) { dire(false, `${cas} · ${profil} · le banc a échoué : ${String(e && e.message || e).slice(0, 160)}`); }
       await o.ctx.close().catch(() => {});
     }
   } finally { await nav.close().catch(() => {}); P.srv.close(); }
