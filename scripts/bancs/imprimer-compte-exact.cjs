@@ -114,7 +114,9 @@ async function ouvrir(b, { vp, sombre = false, ROWS, tab = 'ventes', graines = n
       if (!sessionStorage.getItem('banc_init')) { sessionStorage.setItem('banc_init', '1'); localStorage.setItem('vrm_imprimante', JSON.stringify('normale'));
         localStorage.setItem('vinted_annonce_numeros', JSON.stringify(m.vinted_annonce_numeros)); localStorage.setItem('vinted_used_numeros', JSON.stringify(m.vinted_used_numeros));
         for (const [k, v] of Object.entries(g || {})) localStorage.setItem(k, JSON.stringify(v));
-        for (const [k, v] of Object.entries(r || {})) localStorage.setItem(k, String(v)); }
+        for (const [k, v] of Object.entries(r || {})) localStorage.setItem(k, String(v));
+        // le design de l'app (pas le DOM d'avant que _garde-reseau sert aux bancs sans choix) : la garde a déjà parlé pour CE chargement
+        if (r && r.vrm_design_v2 === '1') localStorage.removeItem('vrm_banc_dom_ancien'); }
     } catch (_) {}
     window.open = () => null; window.print = () => {};
   }, { s: sombre, m: main, g: graines, r: brut });

@@ -21919,19 +21919,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // publié, puis ses rangées : 60 px de différence, « Pour acheter » remontait. Les blocs d'après la liste attendent la publication
   // (10 s au plus : une lecture ratée ne la publie jamais, la carte dit alors « — » à sa place).
   const [msPublie, setMsPublie] = useState(() => lireMeilleures(AUTH.user?.id || '') != null);
-  // (9 déc., onglets-v3 achats 1512) Les 10 s comptent depuis la LECTURE des ventes et des achats (ce dont la publication a besoin),
-  // plus depuis l'ouverture : une base lente les mangeait, les blocs se posaient avec « — » et la publication arrivait 0,1 s après
-  // (la carte grandissait, « Pour acheter » descendait de 12 px). Une lecture ratée ne publiera jamais : les blocs se posent aussitôt.
-  const msLectureFaite = (Array.isArray(sales.items) || !!sales.error) && (Array.isArray(buys.items) || !!buys.error);
-  const msJamais = !!sales.error || !!buys.error || [sales.failedUids, buys.failedUids].some((l) => Array.isArray(l) && l.some((u) => !acctOff(u)));
   useEffect(() => {
     if (msPublie) return undefined;
-    if (msJamais) { setMsPublie(true); return undefined; }
     const f = () => { if (lireMeilleures(AUTH.user?.id || '') != null) setMsPublie(true); };
     window.addEventListener(EVT_MEILLEURES, f); f();
-    const t = setTimeout(() => setMsPublie(true), msLectureFaite ? 10000 : 30000);   // une lecture jamais lancée ne bloque pas les blocs
-    return () => { window.removeEventListener(EVT_MEILLEURES, f); if (t) clearTimeout(t); };
-  }, [msPublie, msLectureFaite, msJamais]);
+    const t = setTimeout(() => setMsPublie(true), 10000);
+    return () => { window.removeEventListener(EVT_MEILLEURES, f); clearTimeout(t); };
+  }, [msPublie]);
   // Et son morceau chargé : avant, son squelette de 3 rangées (208 px) précédait la carte (148 px) — « Pour acheter » remontait de 60 px.
   const [msCharge, setMsCharge] = useState(false);
   useEffect(() => { let vivant = true; const f = () => { if (vivant) setMsCharge(true); };
@@ -25592,7 +25586,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               colis={nE ? colisJournee.map((c) => ({ ...c, fl: attrsFicheLigne({ contexte: 'journee', site: c.site, cle: 'j' + c.cle, nums: c.num ? [String(c.num)] : [], tx: c.site === 'vinted' ? String(c.cle).slice(2) : '', item: c.idAnnonce || '', photo: typeof c.photo === 'string' ? c.photo : '', titre: c.titre || '', prix: c.prix || '' }) })) : []}
               retraits={{ n: nR, pasSu: nR == null, points: pointsJ, nPoints: Math.max(1, pointsJ.length), premier: premierJ, prevision: lu(xR) && xR.t.prevision ? xR.t.prevision : null }}
               groupes={baseKO ? null : groupesJ} alerte={alerteJ} ventes={dernieresJ}
-              plein={nPrets > 0 ? { n: nPrets, exact: !(em && em.exact === false), txt: tr('v2.imprimerCourt'), faire: () => { poserPendingBordPrint('imprimer'); if (onNav) onNav(xE.tab); } } : null}
+              plein={nPrets > 0 ? { n: nombreAImprimer(nPrets, em && em.nRetours), exact: !(em && em.exact === false), txt: tr('v2.imprimerCourt'), faire: () => { poserPendingBordPrint('imprimer'); if (onNav) onNav(xE.tab); } } : null}
               // (9 déc., v4) Les bordereaux prêts : SUS (0 compris) · pas sus (ni lus ici, ni publiés frais par Ventes) · en lecture
               // (undefined). « Aucun bordereau à imprimer » ne se dit que sur « su » (§5 : « pas su » ne vaut pas « aucun »).
               pretsSu={!lu(xE) ? (xE && xE.pasSu ? false : undefined) : nE === 0 || xE.t.pretsSu !== false || nPrets > 0}
@@ -28730,8 +28724,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             posée avant, elle repoussait les achats et leurs colis (689 ⇒ 973 px sur ordinateur). */}
         {secV3('sources', tr('av3.sources'), dansPlateforme && !modeRetraits && !baseKO && !achatsVidePur && apresListePret && <div className="vrm-achats-sources" data-achats-sources="" style={{ margin: '32px 0 0' }}><MeilleuresSources owner={AUTH.user?.id || ''} Retour={FermeAuRetour} ici="achats"/></div>)}
         {/* (14 nov., lot messages-achats-plus) Même annonce achetée deux fois (131), carnet des vendeurs (125),
-            liste de recherche (111) : sous la liste, comme les sources (la liste d'abord). */}
-        {secV3('plus', tr('av3.pourAcheter'), dansPlateforme && !modeRetraits && !baseKO && apresListePret && <div className="vrm-pour-acheter-bloc" style={{ margin: '0 16px' }}><AchatsPlus achats={buysBase} carte={carteAchetees} achatParTx={achatParTxPlus}
+            liste de recherche (111) : sous la liste, comme les sources (la liste d'abord).
+            (9 déc., onglets-v3 achats 1512) `flow-root` : la marge de sa carte reste DEDANS — quand son morceau arrivait (squelette
+            ⇒ lignes), la marge passait à travers le bloc et « Pour acheter » descendait de 12 px. */}
+        {secV3('plus', tr('av3.pourAcheter'), dansPlateforme && !modeRetraits && !baseKO && apresListePret && <div className="vrm-pour-acheter-bloc" style={{ margin: '0 16px', display: 'flow-root' }}><AchatsPlus achats={buysBase} carte={carteAchetees} achatParTx={achatParTxPlus}
           nomCompte={(u) => { const a = (accounts || []).find((x) => String(x.vinted_user_id) === String(u)); return a ? accNameOf(a) : ''; }}
           lireVendeurs={lireVendeursAchats} lireBilan={() => lireMeilleures(AUTH.user?.id || '')} estAnnule={achatAnnule}
           montant={(o) => { const d = o && o.price && o.price.currency_code; return d && d !== 'EUR' ? null : montantCommandeLu(o); }}
