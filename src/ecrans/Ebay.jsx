@@ -48,9 +48,20 @@ import { groupesAspects, validerAspects, phraseAspect } from '../ebay/aspectsPub
 import { livraisonPublication } from '../../api/_lib/ebay-livraison.js';
 import { echecVisible } from '../../api/_lib/ebay-retrait-serveur.js';   // (30 nov.) retraits faits par le serveur, et ceux qui n'ont pas pu
 import { FenetreGuideeEbay, QuestionsEbay, BoutonGuideEbay } from '../ebay/FenetresEbay.jsx';
-import { AccueilEbay, RetourEbay, ComptesEbay, GuideEbay } from '../ebay/ConnexionEbayBelle.jsx';   // (9 déc., ebay-connexion-belle) la connexion, les comptes, l'accompagnement
 import { CLE_DEPART, CLE_COMPTE_DEFAUT, compteDefaut as compteDefautEbay, departDepuis, ouvert as departOuvert, ouvrirSeul as departOuvrirSeul } from '../ebay/connexionBelle.js';
 import { appelerEbay as appelerEbayGuide } from '../ebayRequetes.js';
+// (9 déc., ebay-connexion-belle) La connexion, les comptes, l'accompagnement (src/ebay/ConnexionEbayBelle.jsx) : un morceau
+// À LA DEMANDE. Ce fichier porte aussi `EbayVentes`, que l'écran Ventes charge : un import direct mettait ces 28 Ko dans
+// Ventes (budget-vitesse, « appareil neuf » +15 Ko). Le morceau part quand l'écran du compte eBay s'ouvre (`EbayConnexion`).
+const morceauConnexionEbay = () => import('../ebay/ConnexionEbayBelle.jsx');
+const enAttenteConnexion = (nom) => {
+  const L = lazySur(() => morceauConnexionEbay().then((m) => ({ default: m[nom] })));
+  return function PieceConnexionEbay(props) { return <React.Suspense fallback={null}><L {...props}/></React.Suspense>; };
+};
+const AccueilEbay = enAttenteConnexion('AccueilEbay');
+const RetourEbay = enAttenteConnexion('RetourEbay');
+const ComptesEbay = enAttenteConnexion('ComptesEbay');
+const GuideEbay = enAttenteConnexion('GuideEbay');
 import { TeteSite, EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
 import * as Natif from '../natif/index.js';
 import { Bouton as BoutonNatif } from '../natif/Bouton.jsx';
@@ -1818,6 +1829,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
   const [deconnexion, setDeconnexion] = React.useState({});   // ref → '…' | message
   // (9 déc., ebay-connexion-belle) L'accompagnement (synchronisé, `vrm_ebay_depart`) et le compte par défaut (le réglage de la
   // publication, `vrm_ebay_compte_pub`) : rangés sur SON toucher seulement.
+  React.useEffect(() => { morceauConnexionEbay().catch(() => {}); }, []);   // le morceau de la connexion, dès l'ouverture de l'écran
   const [depart, setDepart] = React.useState(() => departDepuis(load(CLE_DEPART, null)));
   const [guide, setGuide] = React.useState(false);
   const [defautMemo, setDefautMemo] = React.useState(() => { const v = load(CLE_COMPTE_DEFAUT, ''); return typeof v === 'string' ? v : ''; });
