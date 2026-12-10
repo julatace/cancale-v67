@@ -17,9 +17,9 @@ import { Feuille } from './Feuille.jsx';
 import { BoutonBlanc } from './v4.jsx';
 import './v4-dialogue.css';
 
-export function V4Dialogue({ ouverte = true, onFermer, icone = null, titre = '', texte = '', principal = null, secondaire = null, tertiaire = null, attrs = null, children = null }) {
+export function V4Dialogue({ ouverte = true, onFermer, icone = null, titre = '', texte = '', principal = null, secondaire = null, tertiaire = null, attrs = null, className = '', z = null, children = null }) {
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre="" className="n-v4d" attrs={{ 'data-v4-dialogue': '', role: 'dialog', 'aria-modal': 'true', 'aria-label': titre || undefined, ...(attrs || {}) }}>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre="" className={'n-v4d' + (className ? ' ' + className : '')} z={z} attrs={{ 'data-v4-dialogue': '', 'aria-label': titre || undefined, ...(attrs || {}) }}>
       <div className="n-v4d-corps">
         {icone ? <span className="n-v4d-icone" aria-hidden="true">{icone}</span> : null}
         {titre ? <h2 className="n-v4d-titre" data-v4d-titre="">{titre}</h2> : null}

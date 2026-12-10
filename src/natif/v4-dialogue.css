@@ -9,7 +9,7 @@
   .n-v4d-icone { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin: 0 0 14px; border-radius: 999px;
     background: var(--n-v3-surface-2, var(--n-carte-2)); color: var(--n-v3-encre, var(--n-encre)); }
   .n-v4d-titre { margin: 0 0 8px; max-width: 100%; font: 700 20px/26px var(--n-police); letter-spacing: -.01em; overflow-wrap: anywhere; }
-  .n-v4d-texte { margin: 0 0 20px; max-width: 34em; font: 400 15px/21px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); overflow-wrap: anywhere; }
+  .n-v4d-texte { margin: 0 0 20px; max-width: 34em; white-space: pre-line; font: 400 15px/21px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); overflow-wrap: anywhere; }
   .n-v4d-plus { align-self: stretch; margin: 0 0 20px; text-align: left; }
   .n-v4d-actions { align-self: stretch; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
   :root:root body .n-v4d-actions .n-v4-plein { width: 100%; margin: 0; }

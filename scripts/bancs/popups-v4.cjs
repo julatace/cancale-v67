@@ -99,6 +99,34 @@ const extensionInventee = (pg, version, extra = {}) => pg.addInitScript(([v, x])
     } catch (err) { J.dit(nom, 'le banc a levé', false, String(err && err.message || err)); }
     await ctx.close().catch(() => {});
   }
+  // ── C : LA CONFIRMATION v4 (toutes les demandes `askConfirm` de l'app), 390 et 1512, sombre et clair, texte long ──
+  for (const vue of (process.env.VUES_C || 'tel-sombre,tel,ordi-sombre,ordi').split(',')) {
+    const nom = 'confirmation ' + vue;
+    const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, B.fabriquer({}));
+    try {
+      await B.demarrer(pg, ICI, 'ventes');
+      const ouvrir = () => pg.evaluate(() => { window.__rep = 'attente'; window.__vrmDemanderConfirmation({ title: 'Supprimer cette annonce partout ?', desc: 'Elle sera retirée de Vinted, Leboncoin, eBay et Vestiaire. Tes ventes et ton N° restent dans VRM, même pour une paire au titre très long comme « Nike Air Max 90 Essential édition Triple White avec boîte d’origine ».', ok: 'Supprimer partout' }).then((r) => { window.__rep = r; }); });
+      const lire = () => pg.evaluate(() => { const f = [...document.querySelectorAll('[data-v4-dialogue].vrm-confirmation')].find((x) => x.getClientRects().length); if (!f) return null;
+        const r = f.getBoundingClientRect(); const b = f.querySelector('[data-v4d-principal]'); const rb = b && b.getBoundingClientRect(); const c = f.closest('.n-feuille-couche');
+        const au = document.elementFromPoint(innerWidth / 2, 20);
+        return { w: Math.round(r.width), bas: Math.round(innerHeight - r.bottom), h: rb ? Math.round(rb.height) : 0, z: c ? Number(getComputedStyle(c).zIndex) : 0, deborde: f.scrollWidth > f.clientWidth + 1,
+          cibles: [...f.querySelectorAll('button')].filter((x) => x.getClientRects().length).map((x) => Math.round(x.getBoundingClientRect().height)), derriere: au ? !!au.closest('.n-feuille-couche') : false }; });
+      await ouvrir(); await pg.waitForTimeout(800);
+      const d = await lire();
+      const tel = /tel/.test(vue);
+      J.dit(nom, 'C1 la confirmation est le dialogue v4 (feuille au téléphone, carte ≤ 440 à l’ordinateur), au-dessus de tout', !!d && (tel ? d.bas <= 1 : d.w <= 440) && d.z >= 20000 && !d.deborde, JSON.stringify(d));
+      J.dit(nom, 'C1 UN bouton blanc ≥ 44 px, chaque cible ≥ 44 px, rien derrière n’est touchable', !!d && d.h >= 44 && d.cibles.every((h) => h >= 44) && d.derriere, JSON.stringify(d && { h: d.h, c: d.cibles, der: d.derriere }));
+      if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `confirmation-${vue}.png`) });
+      await pg.locator('[data-v4-dialogue] [data-v4d-principal]').click(); await pg.waitForTimeout(500);
+      J.dit(nom, 'C2 le bouton blanc répond « oui »', (await pg.evaluate(() => window.__rep)) === true);
+      await ouvrir(); await pg.waitForTimeout(700); await pg.keyboard.press('Escape'); await pg.waitForTimeout(500);
+      J.dit(nom, 'C2 Échap répond « non » et ferme', (await pg.evaluate(() => window.__rep)) === false && !(await lire()));
+      await ouvrir(); await pg.waitForTimeout(700); await pg.locator('[data-v4-dialogue] [data-v4d-secondaire]').click(); await pg.waitForTimeout(500);
+      J.dit(nom, 'C2 « Annuler » répond « non »', (await pg.evaluate(() => window.__rep)) === false && !(await lire()));
+      J.dit(nom, 'aucune erreur JS', !Jp.erreurs.filter((x) => /pageerror/.test(x)).length, Jp.erreurs.slice(0, 2).join(' | '));
+    } catch (err) { J.dit(nom, 'le banc a levé', false, String(err && err.message || err)); }
+    await ctx.close().catch(() => {});
+  }
   await nav.close(); srv.close();
   const ko = J.l.filter((x) => !x.ok).length; J.fin(); process.exit(ko ? 1 : 0);
 })();

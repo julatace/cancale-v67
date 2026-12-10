@@ -4571,6 +4571,8 @@ const askConfirm = (opts) => new Promise((resolve)=>{
   if (!_askListener) { resolve(window.confirm(o.desc || o.title || 'Confirmer ?')); return; }
   _askListener({ ...o, resolve });
 });
+// (10 déc., lot « Pop-ups v4 ») Le banc popups-v4 ouvre une confirmation INVENTÉE par la vraie porte (jamais une donnée, jamais un geste).
+if (typeof window !== 'undefined') { try { window.__vrmDemanderConfirmation = askConfirm; } catch (_) {} }
 
 // (3 nov.) Avant une publication : rien à dire ⇒ `true` tout de suite ; sinon
 // la feuille de vérification, et SA réponse (« Publier quand même » ⇒ true).
@@ -4937,6 +4939,8 @@ function ListeVerif({ lignes, titre = '', pied = null }) {
   );
 }
 
+const V4_CONFIRMATION = true;   // (10 déc.) la confirmation v4 ; l'ancienne feuille reste dessous (repli, et les bancs d'avant)
+const V4DialogueDiff = lazySur(() => import('./natif/V4Dialogue.jsx'));
 function ConfirmHost() {
   const [q, setQ] = React.useState(null);
   React.useEffect(() => onAsk(setQ), []);
@@ -4977,6 +4981,12 @@ function ConfirmHost() {
   // Le premier paragraphe du message sert de titre : les anciens messages
   // étaient écrits d'un bloc avec des retours à la ligne.
   const { titre, corps } = sheetTexte(q, tr('rt.ask.confirmerQ'));
+  // (10 déc., lot « Pop-ups v4 » — Julien : « fais des vrais pop-up ») LA CONFIRMATION est le dialogue v4 (src/natif/V4Dialogue.jsx) :
+  // au téléphone une feuille, à l'ordinateur une carte centrée de 440 px ; le titre, la phrase, UN bouton blanc (le geste), « Annuler »
+  // en texte. Les mêmes réponses (`true` / `false`), au-dessus de toute feuille (Z_CONFIRMATION).
+  if (V4_CONFIRMATION) return <Suspense fallback={null}><V4DialogueDiff ouverte onFermer={() => close(false)} z={Z_CONFIRMATION} className="vrm-confirmation" titre={String(titre)} texte={corps.join('\n')}
+    principal={{ libelle: q.ok || tr('rt.ask.confirmer'), onClick: () => close(true), attrs: { 'data-confirmer-ok': '' } }} secondaire={{ libelle: q.cancel || tr('rt.annuler'), onClick: () => close(false) }}
+    attrs={{ 'data-confirmation': q.irreversible ? 'irreversible' : 'v4' }}/></Suspense>;
   return createPortal(
     <SheetShell onClose={() => close(false)} z={Z_CONFIRMATION} className="vrm-confirmation" aria-label={String(titre)} data-confirmation={q.irreversible ? 'irreversible' : undefined}>
       {/* (9 nov., DA4) `irreversible: true` (supprimer chez Leboncoin, terminer chez eBay) :
