@@ -14481,6 +14481,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Suit l'ENSEMBLE des comptes (`cleComptes`), pas leur nombre : un compte lié
   // ou retiré relit (le cache ne sert plus une liste qui ne le couvre pas).
   useEffect(() => { if (accounts.length) loadOrders('sold', setSales); /* eslint-disable-next-line */ }, [cleComptes]);
+  // (9 déc., vendeur eBay seul) Un vendeur dont les plateformes n'ont pas Vinted (son choix, ou aucun compte Vinted PROUVÉ et
+  // un autre site relié — `plateformesAffichees`) : la liste de ses ventes Vinted est LUE et vide (il n'a aucun compte, la
+  // liste des comptes est lue), pas « pas su » — sinon rien n'était jamais publié (CA, reçu, URSSAF : « pas calculé · ouvre
+  // Ventes ») alors que ses ventes eBay sont là. Aucune règle ne change : `ventesDeclarables` reçoit `vinted: []`.
+  const vintedHorsProfil = Array.isArray(profilPlateformes.plateformes) && !profilPlateformes.plateformes.includes('vinted');
+  useEffect(() => { if (!accounts.length && accountsReady && !baseKO && vintedHorsProfil && !Array.isArray(sales.items)) setSales({ loading: false, items: [], failed: [], failedUids: [], comptes: cleComptes }); /* eslint-disable-next-line */ }, [cleComptes, accountsReady, baseKO, vintedHorsProfil, sales.items]);
+  // (9 déc., ebay-seul) De même pour ses conversations Vinted : aucune (lues) — la case « Messages » d'Aujourd'hui compte alors celles d'eBay, au lieu d'attendre.
+  useEffect(() => { if (!accounts.length && accountsReady && !baseKO && vintedHorsProfil && !Array.isArray(convs.items)) setConvs({ loading: false, items: [] }); /* eslint-disable-next-line */ }, [accountsReady, baseKO, vintedHorsProfil, convs.items, accounts.length]);
   useEffect(() => { buysCharges.current = Array.isArray(buys.items); }, [buys.items]);
   // (31 oct.) Colis lit aussi les achats : sa colonne « À retirer » est la liste de `pickupUnion`.
   useEffect(() => { if ((curSub==='achats'||curSub==='journee'||curSub==='bordereaux'||curSub==='ventes') && accounts.length && (buys.items===null || (buys.comptes && buys.comptes!==cleComptes) || !(Date.now() - (_commandesLuesA.purchased || 0) < _CACHE_TTL))) loadOrders('purchased', setBuys); /* eslint-disable-next-line */ }, [sub, cleComptes]);   // (13 nov.) copie partagée : relue (discrètement) si sa lecture a plus de 3 min, comme un écran neuf
@@ -20384,7 +20392,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // identité), combien de ventes prouvées ont fini en retour ou en litige. Sur Litiges seulement.
   // (23 nov., lot litiges-retours) L'assemblage TOUS SITES : les litiges de vente (ci-dessus) et les retours d'ACHAT
   // en cours (`retoursAchatVus`, la règle d'Achats) — aucune règle refaite (src/litigesTousSites.js).
-  const litigesTousSites = useMemo(() => litigesEtRetours({ ventes: litigesVentesEcran, achats: retoursAchatVus }), [litigesVentesEcran, retoursAchatVus]);
+  // (9 déc., ebay-seul) Sans compte Vinted et Vinted hors de SES plateformes, pas de retours d'achat Vinted à assembler.
+  const sansAchatsVinted = vintedHorsProfil && !accounts.length;
+  const litigesTousSites = useMemo(() => (sansAchatsVinted ? null : litigesEtRetours({ ventes: litigesVentesEcran, achats: retoursAchatVus })), [litigesVentesEcran, retoursAchatVus, sansAchatsVinted]);
   const retoursModeles = useMemo(() => {
     if (curSub !== 'litiges') return null;
     const ventes = sales.items === null || !txnPret ? undefined : (sales.error ? null : (sales.items || []).filter((o) => !acctOffOf(o)));
@@ -22778,7 +22788,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (curSub !== 'bordereaux' || !onOngletVu || ongletReporte.current === ongletColisVu) return;
     ongletReporte.current = ongletColisVu; onOngletVu(ongletColisVu);
   });
-  const NoAcc = () => !noAcc ? null : (baseKO
+  // (9 déc., vendeur eBay seul) Un vendeur dont les plateformes n'ont pas Vinted (son choix, ou aucun compte Vinted PROUVÉ
+  // et un autre site relié) ne reçoit pas « Aucun compte Vinted lié · installe l'extension » sur chaque écran : il est dit
+  // une fois, dans Réglages → Mes plateformes (§2.11).
+  const NoAcc = () => (!noAcc || vintedHorsProfil) ? null : (baseKO
     ? <LignePanne>Je n'ai pas pu lire tes comptes Vinted — ce n'est pas « aucun compte lié ».</LignePanne>
     : <div className="vrm-noacc" style={{marginBottom:12}}>{/* (2 nov.) la carte touchait le sélecteur posé dessous (Messages, Achats) */}<EmptyState icon="link" title="Aucun compte Vinted lié" vide="comptes"
         action={onNav && <Bouton variante="secondaire" icone="link" onClick={()=>onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton>}/></div>
@@ -24011,7 +24024,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const nE = ebayMsg.total, avecMsg = ebayMsg.comptes.filter(c => c.n > 0);
           const ou = ebayMsg.plusieurs && avecMsg.length ? ` (${avecMsg.map(c => `${c.nom} ${c.n}`).join(', ')})` : '';
           const ditE = nE ? `${ebayMsg.auMoins ? 'au moins ' : ''}${nE} message${nE>1?'s':''} eBay sans réponse${ou}` : 'aucun message eBay sans réponse';
-          tuiles.messages = { n: unread + nE, sub: `${unread ? tuiles.messages.sub : 'Aucun message Vinted récent non lu'} · ${ditE}`, ebay: nE, versEbay: !unread && nE > 0 };
+          tuiles.messages = { n: unread + nE, sub: sansAchatsVinted && !unread ? ditE : `${unread ? tuiles.messages.sub : 'Aucun message Vinted récent non lu'} · ${ditE}`, ebay: nE, versEbay: !unread && nE > 0 };
           if (nE > 0) {
             // Un seul compte eBay a des messages ⇒ eBay → Messages s'ouvre sur LUI.
             const seul = avecMsg.length === 1 ? avecMsg[0].ref : null;
@@ -25676,7 +25689,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               haut={!baseKO ? <><CarteRetraits marge/><RepriseAppareil titreDe={(id) => { const f = ficheUniqueDuNumero(numeros, cleNum(id)); if (!f) return ''; const t = String(f.title || '').trim(), z = String(f.size || '').trim(); return t && z && !t.includes(z) ? tr('af.rep.taille', { titre: t, taille: z }) : t; }}
                 onOuvrir={(id) => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(id) })); } catch (_) {} }}/><BienDemarrerApp comptes={accounts} comptesLus={!!accountsReady} onNav={onNav}
                 lecture={(Array.isArray(listings.items) && listings.items.length > 0) || (Array.isArray(sales.items) && sales.items.length > 0) ? true : null}/></> : null}
-              pret={baseKO || [xE, xR, xM, xP].every((x) => !!x && !x.pasSu)}
+              pret={baseKO || [xE, xR, xM, ...(sansAchatsVinted ? [] : [xP])].every((x) => !!x && !x.pasSu)}
               affiche={{ n: nE, pasSu: nE == null, sous: ecart, ambre: colisJournee.some((c) => c.e && c.e.ambre), prets: nE == null || !em ? null : { n: nPrets, exact: em.exact !== false } }}
               // (19 nov., fiche directe) Un colis de la bande désigne un article : le toucher ouvre SA fiche, par identité (son N°,
               // le n° de transaction de SA vente, l'identifiant de son annonce — src/ficheLigne.js), jamais par son titre.
@@ -25858,7 +25871,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const xM = Tc('messages');
               const jobsM = jobsDe(['messages-ebay', 'vestiaire-messages']);
               if (xM && visT('messages').montree) {
-                const n = nDe(xM), ailleurs = sommeN(jobsM);
+                // (9 déc., ebay-seul) Le nombre de la case compte DÉJÀ les messages eBay (`tuiles.messages.ebay`) : « + N ailleurs » ne les recompte pas.
+                const n = nDe(xM), ailleurs = Math.max(0, sommeN(jobsM) - (xM.t && Number(xM.t.ebay) > 0 ? Number(xM.t.ebay) : 0));
                 const nonLues = (convs.items || []).filter((c) => !acctOffOf(c) && conversationNonLue(c) && !conversationRetiree(convRetirees, String((c._acc && c._acc.vinted_user_id) || ''), c));
                 const estOffre = (c) => /\boffre\b|\d\s?€/i.test(String(c.description || ''));
                 out.simples.push({ id: 'messages', lib: xM.pasSu ? tr('sj.l.messages') : tr('sj.v.messagesN', { n }), aria: tr('sj.aria.messages', { n: xM.pasSu ? '—' : n }), attrs: attrsCase(xM), vide: !xM.pasSu && n === 0 && !ailleurs,
@@ -25906,7 +25920,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
 
               // ── PRIX À BAISSER (les conseils de prix, la liste d'Annonces).
               const xP = Tc('prix');
-              if (xP && visT('prix').montree) {
+              // (9 déc., ebay-seul) « Prix à baisser » lit les annonces VINTED : sans Vinted, la case se tait (jamais une brique qui attend).
+              if (xP && visT('prix').montree && !sansAchatsVinted) {
                 const n = nDe(xP);
                 out.simples.push({ id: 'prix', lib: tr('sj.l.prixBaisser'), aria: tr('sj.aria.prixBaisser', { n: xP.pasSu ? '—' : n }), attrs: attrsCase(xP), vide: !xP.pasSu && n === 0,
                   tasse: { n: xP.pasSu ? '—' : String(n), l: tr('sj.t.prixBaisser') },
@@ -26133,7 +26148,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       {/* (23 nov., lot litiges-retours) « Litiges et retours » : TOUS les sites, ventes ET retours d'achat (src/litigesTousSites.js). */}
       {/* (9 déc., lot espace-ebay) Venu de l'onglet eBay : filtré sur eBay (`litigesDuSite`) ; les retours d'ACHAT (Vinted) ne
           s'y montrent pas ; « Tout voir » retire le filtre. */}
-      {curSub==='litiges' && <LitigesEnCours r={siteLitiges ? litigesDuSite(litigesVentesEcran, siteLitiges) : litigesVentesEcran} bi={retoursModeles} ra={siteLitiges ? null : litigesTousSites} Photo={PhotoVinted} onDossier={fabriquerDossierLitige} onPasAPas={(c) => setPapCle(c.cle)} entete={<><ScreenHead icon="alert" title={tr('lit2.titre')}/>{siteLitiges ? <div className="vrm-lit-filtre" data-litiges-filtre={siteLitiges} style={{ padding: '0 16px 8px' }}><Natif.Bouton variante="texte" onClick={() => onSiteLitiges && onSiteLitiges(null)} attrs={{ 'data-litiges-tout-voir': '' }}>{tr('ebe.litiges.filtre', { site: NOM_SITE_LITIGE[siteLitiges] || siteLitiges })}</Natif.Bouton></div> : null}</>}/>}
+      {curSub==='litiges' && <LitigesEnCours r={siteLitiges ? litigesDuSite(litigesVentesEcran, siteLitiges) : litigesVentesEcran} bi={sansAchatsVinted ? null : retoursModeles} ra={siteLitiges ? null : litigesTousSites} Photo={PhotoVinted} onDossier={fabriquerDossierLitige} onPasAPas={(c) => setPapCle(c.cle)} entete={<><ScreenHead icon="alert" title={tr('lit2.titre')}/>{siteLitiges ? <div className="vrm-lit-filtre" data-litiges-filtre={siteLitiges} style={{ padding: '0 16px 8px' }}><Natif.Bouton variante="texte" onClick={() => onSiteLitiges && onSiteLitiges(null)} attrs={{ 'data-litiges-tout-voir': '' }}>{tr('ebe.litiges.filtre', { site: NOM_SITE_LITIGE[siteLitiges] || siteLitiges })}</Natif.Bouton></div> : null}</>}/>}
       {/* (11 nov., lot retours-litiges) La feuille « Pas à pas » d'une carte (src/retourPasAPas.js) : recalculée à
           chaque rendu — « Paire revenue » passe par `remettreDepuisCarte` (SON N°, conflit DEMANDÉ). */}
       {curSub==='litiges' && papCle && (() => {
@@ -30190,12 +30205,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           toujours « Tous » : la zone Favoris de Vinted n'était plus jointe nulle part. Le segment la rend (lien `?tab=favoris`
           compris) ; le fil reste MONTÉ, caché (`display: contents` sinon : sa mise en page est intacte). */}
       {/* (8 déc., v3 — Julien : « aucun ancien design ») Conversations · Favoris : les PILULES de la v3, plus la capsule d'avant. */}
-      {curSub==='messages' && filTous && <div className="v2m-tete" data-msg-zone-tous=""><SegmentV2 forme="pilules" sansSelected label={tr('v2.msg.seg')} value={zoneMessages==='favoris'?'favoris':'conversations'}
+      {/* (9 déc., ebay-seul) Sans compte Vinted et Vinted hors de SES plateformes, « Favoris » (ceux de Vinted, par l'extension) se tait. */}
+      {curSub==='messages' && filTous && !(vintedHorsProfil && !accounts.length) && <div className="v2m-tete" data-msg-zone-tous=""><SegmentV2 forme="pilules" sansSelected label={tr('v2.msg.seg')} value={zoneMessages==='favoris'?'favoris':'conversations'}
         onChange={(v)=>setZoneMessages(v==='favoris'?'favoris':'conversations')}
         options={[{ v:'conversations', l:tr('v2.msg.conversations') },{ v:'favoris', l:tr('v2.msg.favoris') }]} attrs={{'data-msg-seg-tous':''}}/></div>}
-      {curSub==='messages' && filTous && zoneMessages==='favoris' && <div className="vrm-fav-tous" style={{padding:'0 16px'}}><FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
+      {curSub==='messages' && filTous && zoneMessages==='favoris' && !(vintedHorsProfil && !accounts.length) && <div className="vrm-fav-tous" style={{padding:'0 16px'}}><FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
           comptes={(accounts||[]).filter(a=>/^\d{1,20}$/.test(String(a.vinted_user_id||''))&&!acctOffOf({_acc:a})).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a) }))}/></div>}
-      {curSub==='messages' && filTous && <div style={{display:zoneMessages==='favoris'?'none':'contents'}} data-msg-fils-hote="">
+      {curSub==='messages' && filTous && <div style={{display:zoneMessages==='favoris'&&!(vintedHorsProfil && !accounts.length)?'none':'contents'}} data-msg-fils-hote="">
       <FilsTous pairesLues={resumesConv !== undefined}
         vinted={noAcc ? [] : convs.items==null ? (convs.error ? null : undefined) : (convs.items||[]).filter(c=>{ const u=String((c._acc&&c._acc.vinted_user_id)||''); return accountUids.has(u)&&!acctOffOf(c)&&!conversationRetiree(convRetirees,u,c); }).map(c=>{ const u=String(c._acc.vinted_user_id); const o=offresConv instanceof Map ? (offresConv.get(`${u}_${c.id}`) || null) : null; const oo=o&&offresConfirmees.current.has(cleOffreVinted(u,o))?null:offreOuverte(o,u,lectureOffres); const paire=paireDeConv(u, c.id, null); /* (16 nov., anti-arnaque) le dernier message du FIL capté, auteur PROUVÉ — la même règle que la liste Vinted (motifConv) */ const ex=extraitConversation(c, paire&&paire.r, paire&&paire.titre, normTitle); const dernier = ex.kind==='message' && ex.source==='fil' && !ex.vinted && (ex.de==='eux'||ex.de==='toi') ? { texte: ex.texte, deMoi: ex.de==='toi' } : null; return { c, paire, compte: accName(c._acc), offre: oo, dernier }; })}
         compteOnglet={compteConnecte}

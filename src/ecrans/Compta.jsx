@@ -52,7 +52,7 @@ import { prochainNumeroFacture, noterNumeroPris } from '../factureNumero.js';   
 import { reserverNumeroFacture, accesCompteurFactures } from '../factureNumeroCas.js';   // (12 nov.) réservé en base, deux appareils
 import { achatVenteManuelle, beneficeVenteManuelle, totauxVentesManuelles } from '../venteManuelle.js';   // (11 nov.) achat inconnu = pas su, jamais 0
 // (9 nov.) Le profil fiscal (src/profilFiscal.js) : le statut, l'activité du micro, la TVA d'une société.
-import { useProfilFiscal, vendActuel, exemplesActuels } from '../App.jsx';   // (11 nov., lot DJ2) l'exemple suit ce qu'il vend
+import { useProfilFiscal, vendActuel, exemplesActuels, useProfilVendeur } from '../App.jsx';   // (11 nov., lot DJ2) l'exemple suit ce qu'il vend
 import { gesteCorbeille, lireVentesImportees } from '../App.jsx';   // (10 nov., lot Y) la corbeille 30 jours
 import { LiveStatsCarte, REGLES_CARTE, useSourcesCarte, ArgentAVenirCarte, useNumAVenir } from '../App.jsx';
 // (11 nov., lot rapport-mois) « Rapport du mois » : le PDF (src/rapportMois.js), les lectures de catégories partagées.
@@ -5391,6 +5391,11 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
   const prepPubArgent = useEnPreparation(CLES_PUB_ARGENT);
   const pubEnLecture = !ligneComptaPub && (!liveStats || !Array.isArray(liveStats.venduLignes) && !liveStats.venduPasSu || prepPubArgent.has('vinted_urssaf_mois'));
   const designV2 = useDesignV2();
+  // (9 déc., vendeur eBay seul) Sans Vinted dans SES plateformes, « ce calcul part de tes ventes Vinted » est faux : le
+  // calcul part de ses ventes eBay (ou d'un autre site) ; la cause dite est celle de tout le monde (Ventes pas encore ouvert).
+  const profilArgent = useProfilVendeur();
+  const sansVintedArgent = Array.isArray(profilArgent.plateformes) && !profilArgent.plateformes.includes('vinted');
+  const sansCompteVinted = comptesLus && Array.isArray(accounts) && accounts.length === 0 && !sansVintedArgent;
   return (
     <div className="vrm-finance-page vrm-fu-ecran vrm-argent" data-espace="argent" data-argent-ecran={vue} style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* (10 nov., Argent) Statistiques et Comptabilité en UN endroit (src/argent.js) : le titre
@@ -5398,11 +5403,11 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
           montées (`hidden` : mêmes lectures, mêmes états, mêmes data-*), jamais supprimées. */}
       {vue !== 'factures' ? <ScreenHead titreCoque icon="euro" title={L.argent} phrase="compta" sous={argentNav} desc="Ce que tu as vendu, reçu, gagné, et ce que tu dois déclarer." /> : null}
       {/* (23 nov., revue UX #15) Sur « Mois », la carte du reçu dit elle-même « Reçu en novembre : ouvre Ventes › » (une ligne ambre) : pas deux fois. */}
-      {vue !== 'factures' && (vue !== 'resume' || (comptesLus && Array.isArray(accounts) && accounts.length === 0)) && !ligneComptaPub && !pubEnLecture && <div data-compta-pas-calcule="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12, background: 'var(--vrm-b-teinte)', fontSize: 13, color: C.text }}>
+      {vue !== 'factures' && (vue !== 'resume' || sansCompteVinted) && !ligneComptaPub && !pubEnLecture && <div data-compta-pas-calcule="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12, background: 'var(--vrm-b-teinte)', fontSize: 13, color: C.text }}>
         {/* (2 nov.) Un compte neuf, sans compte Vinted : « ouvre Ventes » ne menait
             nulle part (Ventes n'a rien à publier). La cause vraie et son geste —
             seulement quand la liste des comptes est LUE (pas su ≠ aucun). */}
-        {comptesLus && Array.isArray(accounts) && accounts.length === 0 ? (<>
+        {sansCompteVinted ? (<>
           <span style={{ flex: '1 1 220px' }} data-compta-sans-compte="">{tr('compta.calculPartVentes')}</span>
           <Bouton variante="discret" className="sb-lien" onClick={() => onNav && onNav('vintedaccounts')}>{tr('compta.relierMonCompte')}</Bouton>
         </>) : (<>

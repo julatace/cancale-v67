@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (9 déc., ebay-seul) Un vendeur eBay seul (API officielle, sans extension) : plus rien qui suppose Vinted.
+  { id: 'ebay-seul', date: '2026-12-09', titre: 'Vendeur eBay seul : tout VRM sans Vinted', phrase: 'Aujourd’hui, Argent, Stock et Messages lisent tes ventes eBay.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut »).
   { id: 'onglets-au-choix', date: '2026-12-09', titre: 'Choisis les onglets de ta barre', phrase: 'Menu → Onglets de la barre : glisse, retire, ajoute.', tab: 'menu', pour: 'tous', mode: 'tous' },
   // (9 déc., modeles-fiche-photo) Un modèle de description par défaut par site ; la fiche proposée depuis une photo.

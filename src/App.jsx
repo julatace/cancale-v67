@@ -19456,9 +19456,13 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
   // (maquettes 01 et 23 : le Menu du téléphone ne le porte pas, rien en double avec la barre du haut).
   const nouveauV4 = { cle: 'nouveau-v4', libelle: tr('v4.nouveau'), icone: <Icon name="plus" size={taille}/>, onChoisir: basculerNouveau, attrs: { 'data-n-plus-entree': 'nouveau', 'data-nv-ouvrir-menu': '' } };
   const favoris = { cle: 'favoris-ext', libelle: tr('menu.favorisCourt'), icone: <Icon name="heart" size={taille}/>, onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'favoris' }), attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris', 'data-n-favoris': '' } };
+  // (9 déc., ebay-seul) Un vendeur sans aucun site que l'extension sert (ni Vinted, ni Leboncoin, ni Vestiaire — eBay seul,
+  // par l'API officielle) : les tuiles qui n'ouvrent que le panneau de l'extension (Favoris, Automatismes) se taisent ; la
+  // tuile « Extension » de l'Aide reste (elle dit une fois à quoi elle sert). « Pas su » (`sites` absent) ⇒ tout montré.
+  const sansExtension = !!(sites && typeof sites.has === 'function' && !['vinted', 'leboncoin', 'vestiaire'].some((x) => sites.has(x)));
   const reste = [
-    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [ordi ? null : nouveauV4, ordi ? null : preparer, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, ordi ? tuile('messages') : null, favoris, tuile('emails')].filter(Boolean) },
-    { titre: tr('menu.groupe.extension'), cle: 'extension', pied: ordi ? '' : tr('menu.extensionPied'), tuiles: [
+    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [ordi ? null : nouveauV4, ordi ? null : preparer, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, ordi ? tuile('messages') : null, sansExtension ? null : favoris, tuile('emails')].filter(Boolean) },
+    sansExtension ? { cle: 'extension', tuiles: [] } : { titre: tr('menu.groupe.extension'), cle: 'extension', pied: ordi ? '' : tr('menu.extensionPied'), tuiles: [
       { cle: 'automatisations-ext', libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }] },
     { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
       // (1er déc., lot aide-question) « Une question ? » : la réponse de l'aide en un toucher, sinon « Écrire à VRM ».
@@ -21601,7 +21605,10 @@ const lireCommandesParcours = () => lireLignesParcours('id=like.harvest_*_orders
 // (14 nov., n° 135) Les sites de l'extension (Leboncoin, Vestiaire) : `select=id`, rien lu d'autre.
 const lireSitesParcours = () => lireLignesParcours(REQUETE_SITES_PARCOURS);
 // La route du parcours : les plateformes qu'IL a choisies (« Où vends-tu ? »), jamais devinées.
-const routeParcoursIci = () => routeParcours(lirePlateformes(load(CLE_PLATEFORMES, null)));
+// (9 déc., ebay-seul) Sans choix posé, SES plateformes connues (`PROFIL_VENDEUR.plateformes` : Vinted retiré seulement quand on
+// SAIT qu'il n'a aucun compte et qu'un autre site est relié) donnent la route : un vendeur eBay seul n'a pas d'étape « extension ».
+const routeParcoursIci = () => { const r = lirePlateformes(load(CLE_PLATEFORMES, null)); const p = PROFIL_VENDEUR.plateformes;
+  return routeParcours(r || (Array.isArray(p) && p.length && !p.includes('vinted') ? { sites: p } : null)); };
 // Une lecture qui GARDE la dernière valeur lue pendant qu'elle relit (pas de « Je vérifie… »
 // toutes les 10 s) ; la première lecture ratée rend `null` (pas su), jamais « aucun ».
 function useLectureParcours(lire, actif, tour, cle) {
@@ -33643,7 +33650,14 @@ function AppCoeur() {
   //    (`accountsLoaded`) ET elle a réussi (`!baseKO`). Sans ça, une base qui
   //    hoquette accueille quelqu'un qui a neuf comptes par « installe
   //    l'extension ».
-  const premierJour = accountsLoaded && !baseKO && vintedAccounts.length === 0;
+  // (9 déc., vendeur eBay seul) « Premier jour » = AUCUN compte sur AUCUN site, pas « aucun compte Vinted » : un
+  //    vendeur qui ne vend que sur eBay (ou Leboncoin, Vestiaire) voyait Ma journée vidée et le guide de départ
+  //    (§2.11 : Vinted n'est pas le pivot). Les autres sites doivent être LUS (registre eBay et sonde des lignes
+  //    revenus) : « pas su » ne décide rien. Ces deux lectures sont déclarées ici (avant elles l'étaient plus bas).
+  const comptesEbay = useComptesEbay();
+  const [sitesLus,setSitesLus]=useState(undefined);
+  const autreSiteRelie = (Array.isArray(comptesEbay) && comptesEbay.some((c) => c && !c.implicite)) || !!(sitesLus && (sitesLus.leboncoin || sitesLus.vestiaire || sitesLus.ebay));
+  const premierJour = accountsLoaded && !baseKO && vintedAccounts.length === 0 && comptesEbay !== undefined && sitesLus !== undefined && !autreSiteRelie;
   // (27 oct.) La présentation d'arrivée (src/Bienvenue.jsx) : une fois, pour une
   // nouvelle personne (aucun compte Vinted lié, base lue), seulement quand le
   // nuage est arrivé (« pas su » ne la rouvre pas sur un autre appareil).
@@ -33890,7 +33904,6 @@ function AppCoeur() {
   // compte illisible ⇒ `null` (« pas su ») : jamais un total partiel présenté
   // comme complet. `ebayCmdTous` garde le détail par compte pour le résumé
   // de l'onglet eBay (le compte choisi, ou tous).
-  const comptesEbay = useComptesEbay();
   useRelectureEbay();
   useRelectureTransporteurs();
   // ── (31 oct.) LES SITES OÙ IL A UN COMPTE : la rangée de filtres de Ventes,
@@ -33898,20 +33911,24 @@ function AppCoeur() {
   // (« aucune entrée vide »). Leboncoin et Vestiaire : une ligne rangée par
   // l'extension existe (`select=id`, aucune donnée lue). Pas su (lecture en
   // cours ou ratée) ⇒ le site est montré : « pas su » ne cache rien.
-  const [sitesLus,setSitesLus]=useState(undefined);
   useEffect(()=>{ let vivant=true, timer, sequence=0; const relire=()=>{ clearTimeout(timer); timer=setTimeout(lire, 400); }; const lire=async()=>{ const numero=++sequence;
     try{ const r=await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=in.(lbc_listings,lbc_ventes,lbc_accounts,vc_session,vc_listings,vc_ventes,ebay_orders,ebay_listings)&select=id`,{headers:sbAuth()});
       if(!r.ok) throw new Error('lecture'); const j=await r.json(); if(!Array.isArray(j)) throw new Error('forme');
       const ids=new Set(j.map(x=>String(x&&x.id))); if(vivant && numero===sequence) setSitesLus({ leboncoin:['lbc_listings','lbc_ventes','lbc_accounts'].some(k=>ids.has(k)), vestiaire:['vc_session','vc_listings','vc_ventes'].some(k=>ids.has(k)), ebay:['ebay_orders','ebay_listings'].some(k=>ids.has(k)) });
     }catch(_){ if(vivant && numero===sequence) setSitesLus(avant=>avant===undefined?null:avant); }
   }; lire(); const off=onCloudReady(relire); const ext=e=>{ if(e?.detail?.type==='maj') relire(); }; window.addEventListener('vrm:ext',ext); window.addEventListener('focus',relire); return ()=>{ vivant=false; clearTimeout(timer); if(typeof off==='function')off(); window.removeEventListener('vrm:ext',ext); window.removeEventListener('focus',relire); }; },[]);
+  const profilSites = useProfilVendeur();
+  // (9 déc., vendeur eBay seul) SES plateformes (`plateformesAffichees` : son choix, ou — sans choix — Vinted retiré
+  // quand on SAIT qu'il n'y a aucun compte et qu'un autre site est relié) sans Vinted : ni Vinted ni Vestiaire ne
+  // sont plus forcés (règle du 1er nov., faite pour un vendeur Vinted). Pas su (`null`) ⇒ la règle d'avant.
+  const sansVintedProfil = Array.isArray(profilSites.plateformes) && !profilSites.plateformes.includes('vinted');
   const sitesPresents=useMemo(()=>{
     const s=new Set();
     // (1er nov., vendeur neuf) VINTED EST TOUJOURS LÀ — c'est le site principal :
     // un vendeur qui n'a encore relié aucun compte voyait « Tous les sites ·
     // Vestiaire » dans Ventes, sans Vinted, et aucun geste. Son écran Vinted dit
     // « Aucun compte Vinted lié » et le geste (`NoAcc`), comme Annonces.
-    s.add('vinted');
+    if(!sansVintedProfil) s.add('vinted');
     if(!sitesLus || sitesLus.leboncoin) s.add('leboncoin');
     // eBay : un compte relié au registre, ou des lignes du compte principal
     // d'avant le registre (le compte « implicite » seul ne prouve rien).
@@ -33924,13 +33941,12 @@ function AppCoeur() {
     // app ouverte, laissait Vestiaire absent des filtres et de la colonne —
     // « rien n'apparaît dans VRM ». Son écran dit lui-même « pas encore lu » et
     // le geste à faire.
-    s.add('vestiaire');
+    if(!sansVintedProfil || profilSites.plateformes.includes('vestiaire') || !sitesLus || sitesLus.vestiaire) s.add('vestiaire');
     return s;
-  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay]);
+  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|')]);
   SITES_COQUE.v = sitesPresents ? [...sitesPresents] : ['vinted'];
   // Les sites RELIÉS (un compte Vinted, une lecture Leboncoin / eBay / Vestiaire) — pas « présents » : Vinted et Vestiaire
   // sont toujours dans `sitesPresents`. Servent à « Plus » (une rangée par plateforme) et aux achats des autres sites.
-  const profilSites = useProfilVendeur();
   const sitesRelies = useMemo(() => {
     const r = [];
     if (Array.isArray(vintedAccounts) && vintedAccounts.length) r.push('vinted');
@@ -36063,7 +36079,10 @@ function AppCoeur() {
     // ouvert exprès (« Tout l'écran Leboncoin », `libre`). Un lien `&site=…` d'hier ne fige plus personne sur un site.
     const siteDem=siteDeTache(t,platSub), secDem=sectionDeTache(t,platSub), sousDem=sousSections(t,siteDem);
     const sousSection=!!sousDem && secDem!==sousDem[0][0];   // une section propre à un site (pas sa liste principale)
-    const site=libre||sousSection ? siteDem : siteDeTache(t,null);
+    const site0=libre||sousSection ? siteDem : siteDeTache(t,null);
+    // (9 déc., ebay-seul) Le défaut « Vinted » d'une tâche (Achats) pour un vendeur SANS Vinted (sites LUS, Vinted absent) :
+    // son premier site présent, jamais « Tes achats Vinted ne sont pas encore lus ». Pas su ⇒ le défaut d'avant.
+    const site=!libre && !sousSection && site0==='vinted' && sitesPresents && !sitesPresents.has('vinted') && sitesPresents.size ? [...sitesPresents][0] : site0;
     const sec=libre||sousSection ? secDem : sectionDeTache(t,site);
     const sous=sousSections(t,site);
     // (19 nov., « VRM natif ») Ventes : l'écran natif porte son grand titre, sa recherche, son filtre et ses listes ; la tête,

@@ -488,6 +488,7 @@ sans la fonction.
 - **9 déc. · eBay : connexion belle** (accueil « pourra / jamais », retour animé avec site et particulier/pro LUS, comptes en liste + feuille par compte, « Bien démarrer » en 5 feuilles qui se passent et se reprennent ; `audit-ebay-connexion`) · `2026-12-09-ebay-connexion.md` · geste : aucun.
 - **9 déc. · eBay pas à pas** : assistant « premier article » (photos → aperçu, rien sans « Oui, publier »), aperçu acheteur, bulles d'aide une fois (synchronisées), mode simple par défaut. `2026-12-09-ebay-accompagnement.md`. Geste : aucun.
 - **9 déc. · Onglet eBay (`tab=ebay`, `src/ecrans/EspaceEbay.jsx`)** : dessin v4 : 4 cases (dont observateurs « au moins ») + une liste icône + un mot ; offres avec N°, mini et achat par identité ; reçu par commande = `montantRecuEbay` (autre devise ou frais inconnus ⇒ à part) ; litiges filtrés eBay ; entrée depuis Annonces. `2026-12-09-espace-ebay.md`. Geste : aucun.
+- **9 déc. · Vendeur eBay seul** : sans Vinted ni extension, plus rien ne suppose Vinted (Aujourd'hui, Argent, Stats, Stock, Messages, Litiges, Menu, Achats) ; banc `ebay-seul`. `2026-12-09-ebay-seul.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
