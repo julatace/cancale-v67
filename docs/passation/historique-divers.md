@@ -3010,6 +3010,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Lignes de §9 déplacées le 9 déc. (design-v4, CLAUDE.md à 60 Ko)
 - **8 déc. · 403 des favoris et ventes/achats figés depuis le 23 nov. : causes mesurées, ext. 5.583.0** (403 `inquiries` = jeton gardé par le fond passé avant celui de la page ⇒ jeton de la page d'abord, XHR, corps de Vintex ; « Mes commandes » rejouée sur www (404) ⇒ api.vinted.fr, « Toutes » d'abord ; pause = petite note ; table `audit-table-vintex`) · `2026-12-08-requetes-vintex.md` · geste : installer 5.583.0.
+
+### Ligne de §9 déplacée le 9 déc. (modeles-fiche-photo, CLAUDE.md à 60 Ko)
 - **8 déc. · Ext. 5.583 : l'écran qui bloque part à la fin** (pouls 20 s/60 s, nettoyage au démarrage), message dans n'importe quelle conversation par la chaîne de Vintex (relu avant « envoyé »), 429/403 d'un favori remis en file, reste + heure de fin ; **Commandes : UNE règle** (`src/commandeEtat.js` → extension + `api/_lib`, `recopie-commande-etat.cjs`, 12 états, jamais en arrière, gestes par l'état) · `historique-favoris-messages.md` · geste : installer 5.583.0.
 
 ### Ligne de §9 déplacée le 9 déc. (litige-assistant, 2e passe, CLAUDE.md à 60 Ko)
@@ -3018,5 +3020,44 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de §9 déplacées le 9 déc. (atelier-publier, CLAUDE.md à 60 Ko)
 - **9 déc. · Colissimo déposé encore « à déposer » : n° relu dans l’e-mail de SON bordereau, ext. 5.584.0** (règle unique `suiviBordereauDuTexte`, ID13 compris ; passe du matin même transporteur rangé ; 1 vente sort) · `historique-colis-retraits.md` (9 déc.) · geste : installer 5.584.0.
 
-### Ligne de §9 déplacée le 10 déc. (ebay-impayes-frais, 3e passe, CLAUDE.md à 60 Ko)
+### Ligne de §9 déplacée le 9 déc. (main au vert et ebay-lot-boite-defauts, CLAUDE.md à 60 Ko)
 - **9 déc. · Résumé du soir : 20 h (Paris), « Demain : 3 colis, 2 retraits »** (une notification, seulement s'il y a du neuf ; tout compté ; « pas su » ⇒ rien ; Paramètres → Notifications · Éteint). `2026-12-09-resume-soir-20h.md`. Geste : aucun.
+
+### Ligne de §9 déplacée le 10 déc. (fusion de main dans main-vert, CLAUDE.md à 60 Ko)
+- **9 déc. · Ext. 5.586.0 : photo de profil des comptes Leboncoin et Vestiaire captée au passage** (`avatarsites` : pages déjà lues, compte de l'onglet, ligne `profils_sites`, jamais écrasée par du vide ; eBay : aucune photo lisible sans requête ⇒ initiale) · `historique-vinted-extension.md` · geste : installer 5.586.0.
+
+### Ligne de §9 déplacée le 10 déc. (passation de la nuit, CLAUDE.md à 60 Ko)
+- **9 déc. · Atelier de mise en vente (le « + »)** : appareil natif (aucun voyant), bande « comme Vinted », marquage n sur N, « Enregistrer dans la galerie », vrac trié en paquets (rien avant Valider), IA de Chrome sur ordinateur seulement, « Annonce reconnue ». `2026-12-09-atelier.md`. Geste : aucun.
+
+### Lignes de §9 déplacées le 10 déc. (fusion de vestiaire-vente-parfaite, CLAUDE.md à 60 Ko)
+- **9 déc. · « Photo du colis » : 1 ou 2 photos datées rangées avec CETTE vente (par identité), facultatif** (balayage de la ligne + fiche près d'« Imprimer » ; privé, `app_data` RLS ; `photosPreuveDe` pour les litiges). `2026-12-09-photo-preuve.md`. Geste : aucun.
+- **9 déc. · Filigrane v2 : la marque de SES photos tient recadrage, carré, ¼ de tour, miroir, WebP ; eBay lu par la marque, ext. 5.587.0** (banc : 66,7 % → 96,7 % ; 0 faux positif ; deux marques mêlées ⇒ pas su ; v1 lue) · `2026-12-09-filigrane-v2.md` · geste : installer 5.587.0.
+- **9 déc. · Ventes · eBay → Chiffres : où la paire rapporte le plus, ce qui part vite (eBay contre Vinted), le relevé du mois = Argent au centime (CSV, PDF)** · `2026-12-09-ebay-chiffres.md` · geste : aucun.
+
+### Lignes de §9 déplacées le 10 déc. (fusion de retirer-partout-auto, CLAUDE.md à 60 Ko)
+- **9 déc. · Design v4 appliqué** (« Parfait applique à toute l'app ») : sombre #0B0B0D, un bouton blanc de 54, gouttière 22 ; pièces `src/natif/v4.jsx` (graphiques à toucher, glisser pour agir, `titreTaille`, `CompteV4`), « +18 % vs nov. au 9 » (`src/comparaisonMemePoint.js`), base de démo `DEMO=1` · `2026-12-09-design-v4.md` · geste : aucun (PR pas fusionnée, feu vert du coordinateur).
+- **9 déc. · eBay › Réglages de vente** : retours en un toucher (N annonces dit et confirmé), exigences acheteurs d'eBay (pas su ⇒ rien), enchère au plancher (départ ET réserve, fin à son heure) ; envoi international d'eBay absent pour eBay.fr. `2026-12-09-ebay-reglages-vente.md`. Geste : aucun.
+
+### Lignes de §9 déplacées le 10 déc. (fusion de ebay-instantane, CLAUDE.md à 60 Ko)
+- **9 déc. · Atelier : publier sur N sites d'un bouton (ext. 5.589.0)** : « Où vendre » (comptes, prix gardé, N°), Vinted par la file → dépôt existant, Leboncoin/Vestiaire par la file, eBay par l'API ; « En ligne » seulement VU. `2026-12-09-atelier-publier.md`. Geste : installer 5.589.0.
+- **9 déc. · Assistant litige et retour** : date limite lue, estimée (dite) ou « — » avec sa raison ; étapes jusqu’au retour en stock sous SON N° ; preuves rassemblées par identité. `2026-12-09-litige-assistant.md`. Geste : aucun.
+- **9 déc. · Extension 5.591.0 : design v4** partout (jetons v3.css, plein blanc, listes 22, plaque plate) ; `2026-12-09-extension-v4.md`. Geste : installer 5.591.0.
+
+### Lignes de §9 déplacées le 10 déc. (fusion de espace-ebay, CLAUDE.md à 60 Ko)
+- **9 déc. · Vendue ⇒ retirée seule des autres sites, feuille « Retirée partout », ext. 5.592.0** (par identité ; Leboncoin en pause, eBay quantité 0 sinon fin, Vinted masquée, Vestiaire « à toi » ; pas sûr ⇒ rien ; annulée ⇒ remis ; une notification) · `2026-12-09-retirer-partout.md` · geste : installer 5.592.0.
+
+### Lignes de §9 déplacées le 10 déc. (fusion de ebay-accompagnement, CLAUDE.md à 60 Ko)
+- **9 déc. · eBay : vendre un lot, boîte et accessoires, défauts** (SKU `VRM-LOT-…` = les N° du lot, chaque N° vendu à la vente ; plancher = somme des prix mini ; défauts en tête + ConditionDescription, jamais inventés). `2026-12-09-ebay-lot-boite-defauts.md`. Geste : aucun.
+- **9 déc. · Vente Vestiaire captée à la visite, feuille « Nouvelle vente », bordereau dans Ventes, ext. 5.590.0** (veille : les adresses de la page rejouées, budget de lecture, 20 min ; preuve `venteVcProuvee` par identité ; feuille une fois, animée la 1re fois ; exception voulue à « aucune feuille seule ») · `2026-12-09-vestiaire-vente.md` · geste : installer 5.590.0, ouvrir « Mes ventes » de Vestiaire.
+
+### Lignes de §9 déplacées le 10 déc. (fusion de photos-guidees, CLAUDE.md à 60 Ko)
+- **9 déc. · main au vert (prod saine)** : « comme un client » touche la loupe v4 à 390 px (la recherche y est derrière elle) ; banc des milliers : le passage horaire du soir joué à heure fixe (15 h en B, 20 h 30 en A, seuils du résumé), il rougissait chaque soir après 20 h ; budget-vitesse : feuille du « ? » et support à la demande (`AideEcranFeuille.jsx`). `scripts/verif-prod.cjs`, `scripts/charge/banc-milliers.cjs`. Geste : aucun.
+
+### Lignes de §9 déplacées le 10 déc. (fusion de onglets-au-choix, CLAUDE.md à 60 Ko)
+- **9 déc. · eBay instantané (ext. 5.593.0, codée en 5.588)** : vente eBay notifiée ⇒ commande RELUE chez eBay ⇒ par identité, masquée sur Vinted et retirée de Leboncoin (`ebay_tokens_vendu_direct`, extension) ; « La pub rapporte-t-elle ? » (eBay → Promotion : ventes attribuées par les frais de pub, bénéfice après pub, arrêt confirmé). `2026-12-09-ebay-instantane.md`. Geste : `EBAY_DEV_ID` sur Vercel, allumer « eBay en direct », installer 5.593.0.
+
+### Lignes de §9 déplacées le 10 déc. (fusion de message-vente-source, CLAUDE.md à 60 Ko)
+- **9 déc. · Onglet eBay (`tab=ebay`, `src/ecrans/EspaceEbay.jsx`)** : dessin v4 : 4 cases (dont observateurs « au moins ») + une liste icône + un mot ; offres avec N°, mini et achat par identité ; reçu par commande = `montantRecuEbay` (autre devise ou frais inconnus ⇒ à part) ; litiges filtrés eBay ; entrée depuis Annonces. `2026-12-09-espace-ebay.md`. Geste : aucun.
+
+### Lignes de §9 déplacées le 10 déc. (fusion de ebay-impayes-frais, CLAUDE.md à 60 Ko)
+- **9 déc. · eBay pas à pas** : assistant « premier article » (photos → aperçu, rien sans « Oui, publier »), aperçu acheteur, bulles d'aide une fois (synchronisées), mode simple par défaut. `2026-12-09-ebay-accompagnement.md`. Geste : aucun.

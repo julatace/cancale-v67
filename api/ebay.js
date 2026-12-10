@@ -42,11 +42,13 @@ import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_l
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
-import { creerAutomatismesEbay } from './_lib/ebay-automatismes.js';
-import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
+import { creerAutomatismesEbay, clientEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
+import { creerVacancesEbay } from './_lib/ebay-vacances.js';   // (9 déc., lot mode-vacances) le délai d'envoi allongé pendant l'absence, puis remis
+import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international
 // (15 nov., eBay complet 2) L'argent réel (Finances, signé), le trafic, la santé du compte, les litiges.
 import { creerTableauEbay } from './_lib/ebay-tableau.js';
 import { creerImpayesFraisEbay } from './_lib/ebay-impayes-frais.js';   // (9 déc., ebay-impayes-frais) l'acheteur qui ne paie pas · les frais par vente
+import { creerPubEbay } from './_lib/ebay-pub.js';   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
 import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour) corriger, relier au catalogue, photos — sur SON clic
 import { cleSignature } from './_lib/ebay-signature.js';
 import { optionsPublication, aspectsPropres, xmlOptions, appelTrading, lireAspects, lireConditions, lirePolitiques, lireEmplacements, lirePolitiquesActivees, lireCategories, etatJeton } from './_lib/ebay-parametres.js';
@@ -67,6 +69,8 @@ const jetonDe = (ctx) => accessToken(ctx.owner, ctx.compte.suffixe);
 const ligneDe = (base, ctx) => base + (ctx.compte.suffixe || '');
 const nomCompte = (c) => (c && c.pseudo) ? `« ${c.pseudo} »` : (c && c.principal ? 'principal' : '');
 import { numeroExterne } from './_lib/numerotation.js';
+import { retraitEbayAllume, retirerOuPauser, remettreQuantite, pauseEnCours, lireRupture, XML_PREFERENCES_RUPTURE } from './_lib/ebay-pause.js';   // (9 déc.) en pause si on peut, sinon terminée
+import { skuLot, numerosDeSkuLot, conditionDescriptionPropre } from '../src/ebay/lotDetails.js';   // (9 déc.) lot, boîte et défauts
 import { avecMarche, marcheCourant, marcheDuCompte, MARCHE_DEFAUT, lienAnnonce } from './_lib/ebay-marches.js';
 
 // ── LECTURE des données eBay du vendeur (centraliser dans VRM) ───────────────
@@ -756,6 +760,9 @@ function itemXml(it) {
     `<Currency>${marcheCourant().devise}</Currency><Country>${marcheCourant().pays}</Country>` +
     `<Location>${esc(X.lieu || it.location || marcheCourant().lieu)}</Location>` + X.codePostal +
     `<ConditionID>${esc(it.conditionId || '3000')}</ConditionID>` + X.apresEtat +
+    // (9 déc., lot ebay-lot-boite-defauts) SES défauts, mot pour mot (`conditionDescriptionPropre` relu par
+    // `avecSku`) ; sans défaut saisi : rien n'est émis (jamais « sans défaut »). eBay ne la prend pas pour du neuf.
+    (it.conditionDescription && String(it.conditionId || '3000') !== '1000' ? `<ConditionDescription>${esc(it.conditionDescription)}</ConditionDescription>` : '') +
     (pics ? `<PictureDetails>${pics}</PictureDetails>` : '') +
     (specs ? `<ItemSpecifics>${specs}</ItemSpecifics>` : '') +
     `<DispatchTimeMax>${X.delai != null ? X.delai : parseInt(it.dispatchDays || 3, 10)}</DispatchTimeMax>` + (X.colis || '') +
@@ -866,7 +873,16 @@ function avecSku(it, compte) {
   if (op.options && op.options.format === 'enchere' && parseInt(it.quantity || 1, 10) !== 1) return { err: 'Une enchère vend un seul article (quantité 1) : rien n\'a été envoyé à eBay.', reason: 'parametres' };
   const asp = aspectsVus(it && it.aspects);
   if (asp.err) return { err: asp.err, reason: 'parametres' };
-  const propre = { ...it, aspects: asp.aspects, parametres: undefined, options: op.options, scheduleTime: '', uuid: '', regleOffre: null };
+  const propre = { ...it, aspects: asp.aspects, parametres: undefined, options: op.options, scheduleTime: '', uuid: '', regleOffre: null, lot: undefined, conditionDescription: conditionDescriptionPropre(it && it.conditionDescription) };
+  // (9 déc.) UN LOT : ses N° (choisis par SES touchers) deviennent le SKU `VRM-LOT-…` — eBay garde la liste,
+  // et la vente marque chaque N°. Un N° illisible, en double, ou un lot ET un N° seul : rien ne part.
+  if (it && it.lot != null) {
+    if (brut) return { err: 'Un lot ou un article seul, pas les deux : rien n\'a été envoyé à eBay.', reason: 'lot' };
+    const sl = skuLot(it.lot);
+    if (!sl) return { err: 'Lot illisible (de 2 à 12 N° différents) : rien n\'a été envoyé à eBay.', reason: 'lot' };
+    if (parseInt(it.quantity || 1, 10) !== 1) return { err: 'Un lot se vend en un exemplaire (quantité 1) : rien n\'a été envoyé à eBay.', reason: 'lot' };
+    return { item: { ...propre, sku: sl } };
+  }
   if (!brut) return { item: { ...propre, sku: '' } };
   const sku = skuDe(brut);
   if (!sku) return { err: `Numéro ${MV().deNom} illisible : rien n'a été envoyé à eBay.` };
@@ -952,8 +968,10 @@ async function dejaChezEbay(ctx, tokenCourant, sku, verbe, mk) {
   const v = await comptesAVerifier(ctx, tokenCourant);
   if (!v.ok) return v.err;
   const plusieurs = v.liste.length > 1;
-  const voulu=numDeSku(sku);
-  const meme=x=>!!voulu && numeroExterne(numDeSku(x.sku),x.itemId,'ebayAnnonces',null,mk)===voulu;
+  // (9 déc.) Un LOT (`VRM-LOT-12-15`) porte plusieurs N° : un N° déjà en vente seul OU dans un autre lot ne part pas.
+  const voulus=new Set(numerosDeSkuLot(sku)||[numDeSku(sku)].filter(Boolean));
+  const numsDe=x=>{const l=numerosDeSkuLot(x.sku);return l?l:[numeroExterne(numDeSku(x.sku),x.itemId,'ebayAnnonces',null,mk)].filter(Boolean);};
+  const meme=x=>voulus.size>0 && numsDe(x).some(n=>voulus.has(n));
   for (const { compte, token } of v.liste) {
     const ou = plusieurs && nomCompte(compte) ? ` (compte eBay ${nomCompte(compte)})` : '';
     // Chaque compte relu sur SON marché (eBay.co.uk, .com…) : `compte` vient du
@@ -1549,6 +1567,7 @@ async function handleRetirer(b, ctx) {
   const itemId = String(b.itemId || '').trim();
   if (!ID_EBAY.test(itemId)) return { status: 400, body: { ok: false, error: 'annonce eBay invalide' } };
   const auto = b.auto === true;
+  let xmlItemLu = null;   // (9 déc.) le GetItem déjà relu par le contrôle du SKU sert aussi au choix pause / fin
   const skuAttendu = String(b.sku || '').trim();
   let marqueur = null;
   let venduMs = NaN;
@@ -1562,7 +1581,8 @@ async function handleRetirer(b, ctx) {
     if (!Number.isFinite(venduMs)) return { status: 400, body: { ok: false, reason: 'date-vente', error: 'Retrait automatique : la date de la vente Vinted manque — rien n\'a été envoyé à eBay.' } };
     const v = await lireReglageVendeur('vrm_ebay_retrait_auto', ctx.owner);
     if (v === undefined) return { status: 503, body: { ok: false, reason: 'reglage-pas-su', error: 'Je n\'ai pas pu relire ton réglage de retrait automatique — rien n\'a été envoyé à eBay.' } };
-    if (v !== 'true') return { status: 403, body: { ok: false, reason: 'auto-eteint', error: 'Le retrait automatique est éteint — rien n\'a été envoyé à eBay.' } };
+    // (9 déc., décision de Julien) ALLUMÉ par défaut : absent = allumé, seul « false » (SON geste) l'éteint.
+    if (retraitEbayAllume(v) === false) return { status: 403, body: { ok: false, reason: 'auto-eteint', error: 'Le retrait automatique est éteint — rien n\'a été envoyé à eBay.' } };
     // La remise à zéro des numéros (migration 013) : l'annonce qui portait un
     // ancien numéro à la coupure parle de l'ANCIENNE paire. Le marqueur est relu
     // chez CE vendeur ; illisible ⇒ rien n'est retiré (pas su ne vaut pas
@@ -1576,6 +1596,7 @@ async function handleRetirer(b, ctx) {
   if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason, error: at.error } };
   if (auto) {
     const g = await tradingCall(at.token, 'GetItem', `<ItemID>${itemId}</ItemID>`);
+    if (g.ok) xmlItemLu = g.xml;
     if (g.status === 0 || !g.ok) return { status: 503, body: { ok: false, reason: 'sku-pas-su', error: `eBay n'a pas dit ${MV().quelle} porte cette annonce — rien n'a été retiré.` } };
     const skuEbay = lireBalise(String(g.xml || '').replace(/<Variations>[\s\S]*?<\/Variations>/g, ''), 'SKU');
     const lu = numeroExterne(numDeSku(skuEbay), itemId, 'ebayAnnonces', null, marqueur);
@@ -1587,10 +1608,43 @@ async function handleRetirer(b, ctx) {
     if (!Number.isFinite(debutMs)) return { status: 503, body: { ok: false, reason: 'debut-pas-su', error: 'eBay n\'a pas dit quand l\'annonce a été mise en ligne — rien n\'a été retiré.' } };
     if (!(debutMs < venduMs)) return { status: 409, body: { ok: false, reason: 'ebay-apres-vente', error: `L'annonce eBay a été mise en ligne APRÈS la vente Vinted : ce n'est pas ${MV().le} vendu${MV().e} — rien n'a été retiré.` } };
   }
-  const r = await tradingCall(at.token, 'EndFixedPriceItem', `<ItemID>${itemId}</ItemID><EndingReason>NotAvailable</EndingReason>`);
-  if (sansAck(r)) return { status: 504, body: { ok: false, reason: 'incertain', error: 'eBay n\'a pas répondu — je ne sais pas si l\'annonce a été retirée. Regarde sur eBay avant de recommencer.' } };
-  if (!r.ok) return { status: r.status >= 400 ? r.status : 422, body: { ok: false, error: messageEbaySur(r.err) || 'eBay a refusé le retrait.', ack: r.ack } };
+  // (9 déc., décision de Julien : « tu enlèves sur eBay, ou alors tu mets en pause sur eBay jusqu'à ce qu'on valide »)
+  // Le retrait automatique, et SON « Retirer pour moi » (`pause: true`), METTENT EN PAUSE (quantité 0) quand l'option « en
+  // rupture de stock » du compte est LUE activée (api/_lib/ebay-pause.js) ; sinon l'annonce est terminée (le chemin d'avant).
+  // SON « Terminer » (ni auto, ni pause) termine toujours. Une pause déjà faite par VRM n'est jamais refaite.
+  const enPause = auto || b.pause === true;
+  const ligneJournal = ligneDe('ebay_retraits_auto', ctx);
+  let journalAvant;
+  if (enPause || b.terminer === true) {
+    journalAvant = await lireDonnee(ligneJournal, ctx.owner);
+    const deja = journalAvant && typeof journalAvant === 'object' ? pauseEnCours(journalAvant.items, itemId) : null;
+    if (deja && enPause) return { status: 200, body: { ok: true, deja: true, mode: 'pause', ...(auto ? { auto: true, journal: true } : {}) } };
+  }
+  let r, mode = 'fin', rupture = null, quantiteAvant = null;
+  if (enPause) {
+    const g = await retirerOuPauser((nom, inner) => tradingCall(at.token, nom, inner), itemId, { xmlItem: xmlItemLu });
+    if (g.incertain) return { status: 504, body: { ok: false, reason: 'incertain', mode: g.mode, error: 'eBay n\'a pas répondu — je ne sais pas si l\'annonce a été retirée. Regarde sur eBay avant de recommencer.' } };
+    if (!g.ok) return { status: 422, body: { ok: false, error: messageEbaySur(g.err) || 'eBay a refusé le retrait.', ack: g.ack, mode: g.mode } };
+    if (g.deja) return { status: 200, body: { ok: true, deja: true, mode: 'pause', rupture: true, ...(auto ? { auto: true, journal: true } : {}) } };
+    mode = g.mode; rupture = g.rupture; quantiteAvant = g.quantiteAvant;
+    r = { ok: true, xml: g.fin ? `<EndTime>${g.fin}</EndTime>` : '' };
+  } else {
+    r = await tradingCall(at.token, 'EndFixedPriceItem', `<ItemID>${itemId}</ItemID><EndingReason>NotAvailable</EndingReason>`);
+    if (sansAck(r)) return { status: 504, body: { ok: false, reason: 'incertain', error: 'eBay n\'a pas répondu — je ne sais pas si l\'annonce a été retirée. Regarde sur eBay avant de recommencer.' } };
+    if (!r.ok) return { status: r.status >= 400 ? r.status : 422, body: { ok: false, error: messageEbaySur(r.err) || 'eBay a refusé le retrait.', ack: r.ack } };
+  }
   const fin = (/<EndTime>([\s\S]*?)<\/EndTime>/.exec(r.xml || '') || [])[1] || null;
+  if (mode === 'pause') {
+    // EN PAUSE : l'annonce reste chez eBay (quantité 0, invisible) — elle ne sort pas de la liste rangée ; le journal le dit.
+    const ou = ['Vinted', 'Leboncoin', 'Vestiaire'].includes(String(b.ou || '')) ? String(b.ou) : 'Vinted';
+    const entree = { itemId, sku: skuAttendu || String(b.sku || '').trim().slice(0, 24), titre: String(b.titre || '').slice(0, 140), at: Date.now(), ou, mode: 'pause', quantiteAvant, rupture: true, par: auto ? 'auto' : 'main' };
+    const w = await modifierDonnee(ligneJournal, ctx.owner, (d) => ({ ...(d || {}), items: [entree, ...((d && Array.isArray(d.items)) ? d.items : [])].slice(0, 50) }));
+    return { status: 200, body: { ok: true, mode: 'pause', rupture: true, quantiteAvant, journal: w === true, ...(auto ? { auto: true } : {}) } };
+  }
+  // SON « Terminer » d'une annonce que VRM avait mise en pause : la pause est close dans le journal (plus de remise).
+  if (b.terminer === true && journalAvant && pauseEnCours(journalAvant.items, itemId)) {
+    await modifierDonnee(ligneJournal, ctx.owner, (d) => (!d || !Array.isArray(d.items)) ? undefined : { ...d, items: d.items.map((e) => (e && String(e.itemId) === itemId && e.mode === 'pause' && !e.remisAt && !e.termineeAt) ? { ...e, termineeAt: Date.now() } : e) });
+  }
   // L'annonce terminée SORT de sa liste rangée (`ebay_listings`) tout de suite :
   // sinon, jusqu'à la prochaine synchro, l'alerte « à retirer d'eBay » restait
   // affichée et le retrait automatique reprenait la même annonce à chaque
@@ -1601,7 +1655,7 @@ async function handleRetirer(b, ctx) {
   // n'a plus de règle qu'eBay applique.
   const regles = await sortirDesRegles(itemId, ctx);
   let journal = null;
-  if (auto) {
+  if (auto || b.pause === true) {
     // Le journal ne se réécrit QUE sur une lecture réussie (« rien lu » ne vaut
     // pas « rien », sinon un hoquet effacerait l'historique de ses retraits).
     // (31 octobre) Comparer-et-échanger (`modifierDonnee`) : deux retraits
@@ -1609,14 +1663,49 @@ async function handleRetirer(b, ctx) {
     // ligne du premier. Lecture ratée ⇒ `null` ⇒ rien n'est écrit.
     // (3 nov.) Le site de la vente (Vinted, Leboncoin, Vestiaire) — dit tel quel, jamais deviné.
     const ou = ['Vinted', 'Leboncoin', 'Vestiaire'].includes(String(b.ou || '')) ? String(b.ou) : 'Vinted';
-    const entree = { itemId, sku: skuAttendu, titre: String(b.titre || '').slice(0, 140), at: Date.now(), ou };
+    const entree = { itemId, sku: skuAttendu || String(b.sku || '').trim().slice(0, 24), titre: String(b.titre || '').slice(0, 140), at: Date.now(), ou, mode: 'fin', rupture, ...(auto ? {} : { par: 'main' }) };
     const w = await modifierDonnee(ligneDe('ebay_retraits_auto', ctx), ctx.owner, (d) => {
       const l = (d && Array.isArray(d.items)) ? d.items : [];
       return { ...(d || {}), items: [entree, ...l].slice(0, 50) };
     });
     journal = w === true;
   }
-  return { status: 200, body: { ok: true, fin, listes, regles: regles === true, ...(auto ? { auto: true, journal } : {}) } };
+  return { status: 200, body: { ok: true, fin, mode: 'fin', rupture, listes, regles: regles === true, ...(auto ? { auto: true, journal } : b.pause === true ? { journal } : {}) } };
+}
+
+// ── (9 déc.) VENTE ANNULÉE ⇒ L'ANNONCE MISE EN PAUSE PAR VRM REVIENT ─────────
+// Seulement une pause que VRM a faite (journal `ebay_retraits_auto`, `mode:'pause'`, ni remise ni terminée), et seulement
+// si l'annonce porte TOUJOURS le même SKU chez eBay (une identité, §5). Journal illisible ⇒ rien (503). Sa quantité
+// d'avant est remise ; la ligne du journal est close (`remisAt`). Une annonce TERMINÉE ne revient pas d'ici : SON geste.
+async function handleRemettreRetrait(b, ctx) {
+  if (b.confirme !== true) return { status: 400, body: { ok: false, reason: 'confirmation', error: 'Confirme la remise : rien n\'a été envoyé à eBay.' } };
+  const itemId = String(b.itemId || '').trim();
+  if (!ID_EBAY.test(itemId)) return { status: 400, body: { ok: false, error: 'annonce eBay invalide' } };
+  const ligne = ligneDe('ebay_retraits_auto', ctx);
+  const j = await lireDonnee(ligne, ctx.owner);
+  if (j === undefined) return { status: 503, body: { ok: false, reason: 'journal-pas-su', error: 'Je n\'ai pas pu relire tes retraits — rien n\'a été envoyé à eBay.' } };
+  const e = pauseEnCours(j && j.items, itemId);
+  if (!e) return { status: 409, body: { ok: false, reason: 'pas-une-pause', error: 'VRM n\'a pas mis cette annonce en pause — rien n\'a été envoyé à eBay.' } };
+  const at = await jetonDe(ctx);
+  if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason, error: at.error } };
+  const g = await tradingCall(at.token, 'GetItem', `<ItemID>${itemId}</ItemID>`);
+  if (g.status === 0 || !g.ok) return { status: 503, body: { ok: false, reason: 'sku-pas-su', error: 'eBay n\'a pas rendu l\'annonce — rien n\'a été remis.' } };
+  const skuEbay = lireBalise(String(g.xml || '').replace(/<Variations>[\s\S]*?<\/Variations>/g, ''), 'SKU');
+  if (!e.sku || numDeSku(skuEbay) !== numDeSku(e.sku)) return { status: 409, body: { ok: false, reason: 'sku-change', error: 'L\'annonce eBay ne porte plus le même SKU — rien n\'a été remis.' } };
+  const r = await remettreQuantite((nom, inner) => tradingCall(at.token, nom, inner), itemId, e);
+  if (r.incertain) return { status: 504, body: { ok: false, reason: 'incertain', error: 'eBay n\'a pas répondu — regarde l\'annonce sur eBay.' } };
+  if (!r.ok) return { status: 422, body: { ok: false, error: messageEbaySur(r.err) || 'eBay a refusé la remise.' } };
+  const w = await modifierDonnee(ligne, ctx.owner, (d) => (!d || !Array.isArray(d.items)) ? undefined : { ...d, items: d.items.map((x) => (x && String(x.itemId) === itemId && x.mode === 'pause' && !x.remisAt && !x.termineeAt) ? { ...x, remisAt: Date.now() } : x) });
+  return { status: 200, body: { ok: true, quantite: r.quantite, journal: w === true } };
+}
+
+// ── (9 déc.) L'OPTION « EN RUPTURE DE STOCK » DU COMPTE eBAY, LUE CHEZ eBAY ──
+// Rend { ok, rupture: true | false | null } — `null` = eBay ne l'a pas dit (alors VRM termine au lieu de mettre en pause).
+async function handleRupture(ctx) {
+  const at = await jetonDe(ctx);
+  if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason, error: at.error } };
+  const r = await tradingCall(at.token, 'GetUserPreferences', XML_PREFERENCES_RUPTURE);
+  return { status: 200, body: { ok: true, rupture: lireRupture(r) } };
 }
 
 // ── SOLDE eBay À VIRER (getSellerFundsSummary, lecture seule) ────────────────
@@ -2107,6 +2196,10 @@ const gestionEbay=creerGestionEbay({accessToken:jetonDe,ebayJson,tradingCall,api
 const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx),
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
+// (9 déc., lot mode-vacances) Le mode vacances eBay : le délai d'envoi de chaque annonce en ligne allongé, l'avant LU et
+// noté, puis remis au retour (api/_lib/ebay-vacances.js). Le même client Trading que les automatismes (SON jeton, SON marché).
+const vacancesEbay=creerVacancesEbay({lireDonnee,modifierDonnee,
+  client:async(ctx)=>{const at=await jetonDe(ctx);return at&&at.ok?{client:clientEbay({fetcher:(...a)=>fetchAvecDelai(...a),token:at.token,marche:marcheCourant(),origine:EBAY_API})}:{ko:at||{}};}});
 // (9 déc., lot ebay-reglages-vente) Réglages de vente : la fin de l'annonce à prix fixe passe par le MÊME chemin que SON clic.
 const reglagesVente=creerReglagesVente({lireReglageVendeur,accessToken,fetcher:(...a)=>fetchAvecDelai(...a),marche:()=>marcheCourant(),origine:EBAY_API,
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
@@ -2130,6 +2223,10 @@ const impayesFraisEbay=creerImpayesFraisEbay({accessToken:jetonDe,apiOrigin:EBAY
 
 // (15 nov., eBay complet 2) Lecture seule : argent (Finances API, apiz + signature), trafic,
 // santé, évaluations reçues, litiges. La date de versement de chaque commande est rangée
+// (9 déc., lot ebay-instantane) « La pub eBay rapporte-t-elle ? » : par annonce sponsorisée, ventes attribuées (frais de pub
+// lus dans les versements), argent reçu ; arrêter une campagne sur SON toucher confirmé (api/_lib/ebay-pub.js).
+const pubEbay=creerPubEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
+  lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),titre:String(x.title||''),sku:String(x.sku||'')})).filter(x=>x.itemId):[];}});
 // dans `ebay_versements{suffixe}` (dates et montants seulement, par n° de commande).
 const tableauEbay=creerTableauEbay({accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   ranger:(ctx,fn)=>modifierDonnee(ligneDe('ebay_versements',ctx),ctx.owner,fn),
@@ -2379,6 +2476,8 @@ async function handleApp(req, res) {
       promouvoir:(ctx)=>apresVenteEbay.promouvoir(b,ctx),
       changertaux:(ctx)=>apresVenteEbay.changerTaux(b,ctx),
       arreterpromo:(ctx)=>apresVenteEbay.arreterPromotion(b,ctx),
+      pubrapport:(ctx)=>pubEbay.rapport(b,ctx),
+      pubarreter:(ctx)=>pubEbay.arreter(b,ctx),
       achats:(ctx)=>apresVenteEbay.achats(b,ctx),
       // (30 nov., lot ebay-complet-lecture) Ses favoris eBay (objets suivis, côté acheteur) : lecture seule.
       favoris:(ctx)=>apresVenteEbay.favoris(b,ctx),
@@ -2423,6 +2522,8 @@ async function handleApp(req, res) {
       offreinfo: (ctx) => handleOffreInfo(ctx),
       offre: (ctx) => handleOffre(b, ctx),
       retirer: (ctx) => handleRetirer(b, ctx),
+      remettreretrait: (ctx) => handleRemettreRetrait(b, ctx),   // (9 déc.) vente annulée : la pause de VRM est levée
+      rupture: (ctx) => handleRupture(ctx),                      // (9 déc.) l'option « en rupture de stock », lue chez eBay
       programmer: (ctx) => handleProgrammer(b, ctx),
       programmees: (ctx) => handleProgrammees(ctx),
       deprogrammer: (ctx) => handleDeprogrammer(b, ctx),
@@ -2457,6 +2558,10 @@ async function handleApp(req, res) {
       // (4 déc., lot ebay-temps-reel) Réglages → eBay → « En direct » : l'état, et SON clic (activer / couper).
       directlire: (ctx) => abonnementDirect.lire(b, ctx),
       directregler: (ctx) => abonnementDirect.regler(b, ctx),
+      // (9 déc., lot mode-vacances) Réglages → Mode vacances : l'état, SON départ, SON retour (confirmés ici).
+      vacanceslire: (ctx) => vacancesEbay.lire(b, ctx),
+      vacancespartir: (ctx) => vacancesEbay.partir(b, ctx),
+      vacancesrentrer: (ctx) => vacancesEbay.rentrer(b, ctx),
       // (9 déc., lot ebay-reglages-vente) Réglages → eBay → « Réglages de vente » (api/_lib/ebay-reglages-vente.js).
       ventelire: (ctx) => reglagesVente.lire(b, ctx),
       venteexigences: (ctx) => reglagesVente.exigences(b, ctx),
@@ -2482,7 +2587,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer']);
+    const commerciales=new Set(['facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la
