@@ -22,6 +22,8 @@ import './espace-ebay.css';
 // ── LES BULLES D'AIDE ───────────────────────────────────────────────────────────────────────────────────────────────────
 const MARGE = 10;
 function rectDe(sel) {
+  // (10 déc.) Plusieurs cibles séparées par « | » : la PREMIÈRE visible (le « + » de la tête au téléphone, le « ⋯ » du titre à l'ordinateur).
+  if (sel && sel.includes('|')) { for (const s of sel.split('|')) { const r = rectDe(s.trim()); if (r) return r; } return null; }
   try { const el = sel ? document.querySelector(sel) : null; if (!el) return null; const r = el.getBoundingClientRect(); return r.width || r.height ? { el, x: r.left, y: r.top, l: r.width, h: r.height } : null; } catch (_) { return null; }
 }
 export function BullesAide({ aides = [], onFini }) {

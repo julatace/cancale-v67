@@ -42,7 +42,7 @@ export const groupeTableauVisible = (groupe, mode) => mode === 'expert' || !['tr
 // Par écran de l'onglet eBay : 1 à 3 bulles { cible (sélecteur d'un élément RENDU), cle (le texte) }. Une cible absente ⇒ la
 // bulle se pose au haut de l'écran, sans flèche (jamais rien de caché).
 export const AIDES = Object.freeze({
-  jour: [{ cible: '[data-ebe-tuiles]', cle: 'eba.aide.jour.1' }, { cible: '[data-ebe-publier]', cle: 'eba.aide.jour.2' }, { cible: '[data-ebe-mode]', cle: 'eba.aide.jour.3' }],
+  jour: [{ cible: '[data-ebe-tuiles]', cle: 'eba.aide.jour.1' }, { cible: '[data-v4-rond="plus"]|[data-ebe-plus-ordi]', cle: 'eba.aide.jour.2' }, { cible: '[data-v4-rond="menu"]|[data-ebe-plus-ordi]', cle: 'eba.aide.jour.3' }],
   publier: [{ cible: '[data-eba-progres]', cle: 'eba.aide.publier.1' }, { cible: '[data-eba-astuce]', cle: 'eba.aide.publier.2' }],
   annonces: [{ cible: '[data-ebe-corps]', cle: 'eba.aide.annonces' }],
   offres: [{ cible: '[data-ebe-corps]', cle: 'eba.aide.offres' }],

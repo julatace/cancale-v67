@@ -155,7 +155,8 @@ const mesures = (pg) => pg.evaluate(() => {
     petites,
   };
 });
-const rubriques = (pg) => pg.$$eval('[data-ebe-rubrique]', (l) => l.map((x) => x.getAttribute('data-ebe-rubrique')));
+// (10 déc. soir) La pile « Plus » (et « Publier un article ») vit dans la feuille du « ⋯ » : on l'ouvre, on lit, on la ferme.
+const rubriques = async (pg) => { await feuille(pg); const r = await pg.$$eval('[data-ebe-feuille] [data-ebe-rubrique]', (l) => l.map((x) => x.getAttribute('data-ebe-rubrique'))); const pub = !!(await pg.$('[data-ebe-feuille] [data-ebe-publier]')); await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); r.publier = pub; return r; };
 const accompagnementEcrit = () => ecritures.map((e) => e.corps).filter((c) => /vrm_ebay_accompagnement/.test(c));
 
 async function parcours(b, vp, sombre, nom) {
@@ -164,7 +165,7 @@ async function parcours(b, vp, sombre, nom) {
   const tel = vp.width < 600;
   await essaie(nom + ' B', async () => {
     await aller(pg, 'tab=ebay');
-    await attendre(pg, '[data-espace-ebay="jour"] [data-ebt-rubriques]');
+    await attendre(pg, '[data-espace-ebay="jour"] [data-ebe-tuiles]');
     await attendre(pg, '[data-eba-bulles="3"]');
     await pg.waitForTimeout(450);
     await capt(pg, nom + '-bulle-1', false);
@@ -179,12 +180,11 @@ async function parcours(b, vp, sombre, nom) {
     // (10 déc., Julien : « un onglet eBay dédié ») Les quatre PARTIES (Annonces · Ventes · Messages · Chiffres) portent commandes,
     // offres, messages et argent dans les DEUX modes ; « Plus » ne les redit pas. Simple : « Publier un article » et rien d'autre.
     const parts = await pg.$$eval('[data-ebe-partie-choix]', (l) => l.map((x) => x.getAttribute('data-ebe-partie-choix')).join());
-    dit(parts === 'annonces,ventes,echanges,chiffres' && !rub.length && !!(await pg.$('[data-ebe-publier]')), `M1 ${nom} : mode simple — les quatre parties, et « Publier un article »`, parts + ' | ' + rub.join());
+    dit(parts === 'annonces,ventes,echanges,chiffres' && !rub.length && rub.publier && !(await pg.$('[data-ebe-rubrique]')), `M1 ${nom} : mode simple — les quatre parties, et « Publier un article »`, parts + ' | ' + rub.join());
     dit(!rub.includes('trafic') && !rub.includes('sante') && !!(await pg.$('[data-ebe-partie-choix="chiffres"]')), `M2 ${nom} : ni trafic ni santé en simple, l'argent reste (Chiffres)`);
     if (tel) { const m = await mesures(pg); dit(m.horiz <= 0 && m.pleins <= 1, `X1 ${nom} : tableau du jour, rien ne déborde, au plus un plein`, JSON.stringify(m)); }
     await capt(pg, nom + '-simple');
     await choisirMode(pg, 'expert');
-    await attendre(pg, '[data-ebe-rubrique="acheteurs"]');
     const rub2 = await rubriques(pg);
     // (10 déc., onglet eBay v4 — banc espace-ebay J3) expert = LA liste de l'onglet ; offres et messages sont des cases, santé,
     // trafic et promotion des liens des écrans eBay (jamais une seconde liste « Plus »).
@@ -193,7 +193,7 @@ async function parcours(b, vp, sombre, nom) {
     await capt(pg, nom + '-expert');
     await pg.waitForTimeout(1200);
     await pg.reload({ waitUntil: 'domcontentloaded' });
-    await attendre(pg, '[data-espace-ebay="jour"] [data-ebt-rubriques]');
+    await attendre(pg, '[data-espace-ebay="jour"] [data-ebe-tuiles]');
     await pg.waitForTimeout(1600);
     dit((await pg.$eval('[data-ebe-mode-actif]', (x) => x.getAttribute('data-ebe-mode-actif'))) === 'expert' && !(await pg.$('[data-eba-bulles]')), `M4/B4 ${nom} : rechargé — toujours expert, aucune bulle revue`);
     await feuille(pg); await touche(pg, '[data-ebe-revoir]');
@@ -207,7 +207,7 @@ async function parcours(b, vp, sombre, nom) {
 
   await essaie(nom + ' P', async () => {
     const avant = envois.length;
-    await touche(pg, '[data-ebe-publier]');
+    await feuille(pg); await touche(pg, '[data-ebe-feuille] [data-ebe-publier]');
     await attendre(pg, '[data-eba-assistant="photos"]');
     await attendre(pg, '[data-eba-bulles="2"]');
     await pg.waitForTimeout(400);

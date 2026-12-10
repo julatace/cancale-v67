@@ -215,8 +215,9 @@ const attendre = (pg, sel, t = 25000) => pg.waitForSelector(sel, { timeout: t })
 async function ouvrirAnalyse(pg) {
   if (process.env.BANC_DEBUG) pg.on('console', (m) => console.log('   [page]', m.text().slice(0, 200)));
   try { await pg.goto(`http://localhost:${PORT}/?tab=ebay`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?tab=ebay`, { waitUntil: 'domcontentloaded' }); }
-  try { await attendre(pg, '[data-ebe-rubrique="analyse"]'); } catch (e) { await capt(pg, 'echec-rubrique'); console.log('   url', pg.url(), (await pg.evaluate(() => document.body.innerText.slice(0, 400))).replace(/\n/g, ' | ')); throw e; }
-  await pg.click('[data-ebe-rubrique="analyse"]');
+  // (10 déc. soir) « Analyse » est dans la feuille du « ⋯ » de l'onglet (plus sous les parties).
+  try { await attendre(pg, '[data-ebe-tuiles]'); const o = await pg.$('[data-ebe-plus-ordi]'); if (o && await o.isVisible()) await o.click(); else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true }))); await attendre(pg, '[data-ebe-feuille] [data-ebe-rubrique="analyse"]'); } catch (e) { await capt(pg, 'echec-rubrique'); console.log('   url', pg.url(), (await pg.evaluate(() => document.body.innerText.slice(0, 400))).replace(/\n/g, ' | ')); throw e; }
+  await pg.click('[data-ebe-feuille] [data-ebe-rubrique="analyse"]');
   await attendre(pg, '[data-eban-tout]');
 }
 const mesures = (pg) => pg.evaluate(() => {
