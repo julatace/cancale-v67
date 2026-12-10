@@ -52,10 +52,12 @@
       const complements = (Array.isArray(d.complements) ? d.complements : []).slice(0, 200).filter((c) => c && /^(?:tx:\d{5,20}|item:\d{4,20})$/.test(String(c.cle || ''))).map((c) => propre(c, false)).filter(Boolean);
       const comptes = (Array.isArray(d.comptes) ? d.comptes : []).slice(0, 500).map(compte).filter(Boolean);
       const ecartes = {}; for (const k of ['vente', 'pas-un-achat', 'autre-devise', 'sans-identite']) { const v = d.ecartes && d.ecartes[k]; if (Number.isSafeInteger(v) && v > 0) ecartes[k] = Math.min(v, 9999); }
+      // 5.584 (`bilanlecture`) : les identités des écartés (chiffres et raison seuls), pour la marque « écarté » de la page.
+      const ecartesIds = (Array.isArray(d.ecartesIds) ? d.ecartesIds : []).slice(0, 100).filter((x) => x && ['vente', 'pas-un-achat', 'autre-devise'].includes(x.raison) && (/^\d{5,20}$/.test(String(x.tx || '')) || (Array.isArray(x.items) && x.items.some((y) => /^\d{4,20}$/.test(String(y)))))).map((x) => ({ tx: /^\d{5,20}$/.test(String(x.tx || '')) ? String(x.tx) : '', items: (Array.isArray(x.items) ? x.items : []).map(String).filter((y) => /^\d{4,20}$/.test(y)).slice(0, 3), raison: x.raison }));
       const inconnue = typeof d.inconnue === 'string' && /^\/[a-z_:\/-]{0,300}$/.test(d.inconnue) && !/@/.test(d.inconnue) ? d.inconnue : '';
       if (!achats.length && !complements.length && !comptes.length && !Object.keys(ecartes).length && !inconnue) return;
       na++;
-      chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'achats', achats, complements, comptes, ecartes, inconnue }, () => { try { void chrome.runtime.lastError; } catch (_) {} });
+      chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'achats', achats, complements, comptes, ecartes, ecartesIds, inconnue }, () => { try { void chrome.runtime.lastError; } catch (_) {} });
     } catch (_) {}
   });
   window.addEventListener('message', (ev) => {
