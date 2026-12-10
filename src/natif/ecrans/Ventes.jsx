@@ -10,7 +10,7 @@
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
-import { AlerteFeuille, ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';
+import { AlerteFeuille, ListeGroupee, LigneListe, IconeV3, Tuiles, Tuile } from '../v3.jsx';
 import { Page, PagePoussee, ChampRecherche, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Vide, Attente, Faits, Fait, Feuille, ContexteCoque, poserIcone, iconePosee } from '../index.js';
 import { filtrerRangs, rangChoisi, statutRangee } from '../../ventes/modeleVentes.js';
 import { TableauTravail } from '../TableauTravail.jsx';
@@ -546,7 +546,7 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
   );
 }
 
-export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Generer = null, plateforme = null, avantRoute = null, apresListe = null, avant = null, relances = null, nRetoursAvant = 0, children = null }) {
+export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Generer = null, plateforme = null, avantRoute = null, apresListe = null, avant = null, relances = null, nRetoursAvant = 0, retoursBloc = null, children = null }) {
   if (!iconePosee()) poserIcone(Icon);
   const [q, setQ] = React.useState('');
   const [choisie, setChoisie] = React.useState(null);
@@ -578,7 +578,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const E = m.envoyer, R = m.route;
   const fg = (f) => () => { setFeuilleGestes(false); if (f) f(); };
   const surEnvoyer = m.onglet === 'envoyer', surRoute = m.onglet === 'envoyes';
-  const surListe = m.onglet === 'toutes' || m.onglet === 'annulees';   // (5 déc.) la liste de VentesToutes (Toutes, Annulées)
+  const surListe = ['toutes', 'annulees', 'terminees', 'retours'].includes(m.onglet);   // (5 déc.) la liste de VentesToutes (Toutes, Annulées) · (10 déc.) + Terminées, Retours et litiges
   const NL = useNombresListeVentes();
   // (8 déc., onglets v3 — « que ça ne bouge pas au chargement ») Les nombres des pilules arrivent l'un après l'autre (En route, puis
   // Toutes et Annulées publiés par la liste) : chaque nombre élargissait sa pilule et poussait les suivantes. La rangée garde sa
@@ -646,8 +646,25 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     plein: filtreP ? (parmi ? parmi.plein : { ...E.plein, n: 0, occupe: false, dispo: false }) : null, imprimer: parmi ? parmi.imprimer : null };
   const nEnvP = filtreP ? eRangsP.length : m.nEnv;
   const nRouteP = filtreP ? (rRangsP ? rRangsP.length : undefined) : m.nRoute;
+  // ── (10 déc. après-midi — Julien : « Pareil pour les ventes : ventes annulées, en cours, litige, retour. Du coup, retour va avec
+  // litige ») LES QUATRE CASES : En cours (à envoyer, puis en route, puis les autres en cours) · Terminées · Annulées · Retours et
+  // litiges. La règle : src/ventes/quatreCases.js (publiée par la liste, `NL`) ; « En cours » compte ce qu'il MONTRE (à envoyer +
+  // en route + les autres en cours publiés), jamais un nombre d'une autre source. Pas su ⇒ « — » (la case garde sa place).
+  const nAutresV = Array.isArray(NL.autres) ? NL.autres.length : null;
+  const nCoursV = nEnvP != null && nRouteP != null && nAutresV != null ? nEnvP + nRouteP + nAutresV : null;
+  const caseActive = m.onglet === 'envoyer' || m.onglet === 'envoyes' ? 'cours' : m.onglet;
+  const CASES_V = [['cours', 'envoyer', tr('vq.cours'), nCoursV], ['terminees', 'terminees', tr('vq.terminees'), NL.terminees], ['annulees', 'annulees', tr('vq.annulees'), NL.annulees], ['retours', 'retours', tr('vq.retours'), NL.retours]];
+  const attrsCaseV = (c, o, n) => ({ 'data-vq-case': c, 'data-colis-onglet-choix': o, 'data-colis-onglet-n': n != null ? String(n) : '' });
+  const autresV = Array.isArray(NL.autres) ? NL.autres.filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
+  const groupeAutres = (ordi) => (autresV.length ? <div data-vq-autres={String(autresV.length)}>
+    <div className="n-v4-col" data-vn-v4-section="autres"><Lab>{tr('vq.autresCours', { n: autresV.length.toLocaleString() })}</Lab></div>
+    <ListeGroupee attrs={{ 'data-vn-liste': 'autres' }}>
+      {autresV.map((x) => <LigneListe key={x.cle} icone={<LogoSite site={x.site} taille={ordi ? 18 : 22} nom={Logo && Logo.nom ? Logo.nom(x.site) : x.site}/>} titre={x.titre || tr('vq.sansTitre')}
+        sous={joint(x.etat, x.aVerifier ? tr('vq.aVerifier') : '')} valeur={x.prix || ''} attrs={{ 'data-vq-autre': x.cle, 'data-vq-a-verifier': x.aVerifier ? '1' : undefined }}/>)}
+    </ListeGroupee>
+  </div> : null);
   const rangs = surEnvoyer ? filtrerRangs(eRangsP, q) : surRoute && R ? filtrerRangs(rRangsP || [], q) : [];
-  const ouverte = rangChoisi(surEnvoyer ? E.rangs : surRoute && R ? R.rangs : [], choisie);
+  const ouverte = rangChoisi(surEnvoyer ? (R && R.rangs ? [...E.rangs, ...R.rangs] : E.rangs) : surRoute && R ? R.rangs : [], choisie);   // (10 déc.) En cours montre aussi les ventes en route
   // À l'ordinateur, la coque pose le volet de détail à droite (ContexteCoque.voletDetail) : sans vente touchée, il dit
   // quoi faire (l'état vide dessiné du contrat, §2) au lieu de rester blanc.
   const coque = React.useContext(ContexteCoque);
@@ -695,12 +712,19 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const actionPlateforme = <>{filtre}{surEnvoyer || g.sections ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</>;
   const comptesPrets = comptesAttendus || (E.lu && (filtreP || (m.nEnv != null && m.nRoute != null)) && NL.toutes != null && NL.annulees != null);
   const pilulesAttente = (cl) => <div className={cl} data-v3-comptes-attente="" aria-busy="true">{[104, 98, 84, 100].map((l) => <span key={"os" + l} className="n-os n-v3-os-pilule" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}</div>;
-  const segment = <Segmente forme="pilules" libelle={tr('vv.seg.label')} valeur={m.onglet} onChange={g.onglet}
-    options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: nEnvP || undefined, attrs: { 'data-colis-onglet-choix': 'envoyer', 'data-colis-onglet-n': nEnvP != null ? String(nEnvP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
-      { cle: 'envoyes', libelle: tr('vv.seg.route'), n: nRouteP || undefined, attrs: { 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } }, { cle: 'toutes', libelle: tr('vn.toutesVentes'), n: NL.toutes || undefined, attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': NL.toutes != null ? String(NL.toutes) : '' } },
-      // (5 déc., Julien : « je veux que les commandes annulées soient mises ici […] on ne voit pas Annulées ») LE SEGMENT « ANNULÉES » :
-      // les ventes dont l'état PROUVÉ fait revenir la paire (src/ventesAnnulees.js), la liste de VentesToutes réduite à elles.
-      { cle: 'annulees', libelle: tr('vv.seg.annulees'), n: NL.annulees || undefined, attrs: { 'data-colis-onglet-choix': 'annulees', 'data-colis-onglet-n': NL.annulees != null ? String(NL.annulees) : '' } }]}/>;
+  // (10 déc. après-midi) LES QUATRE CASES (le segmenté de l'ordinateur) ; sous « En cours », le choix À envoyer · En route (un
+  // tableau à la fois à l'ordinateur), les mêmes onglets qu'avant (`envoyer`, `envoyes`).
+  const segment = <>
+    <Segmente forme="pilules" libelle={tr('vv.seg.label')} valeur={caseActive === 'cours' ? 'envoyer' : m.onglet} onChange={g.onglet}
+      options={CASES_V.map(([c, o, lib, n]) => ({ cle: o, libelle: lib, n: comptesPrets && n ? n : undefined, attrs: attrsCaseV(c, o, n) }))}/>
+    {caseActive === 'cours' ? <Segmente forme="pilules" libelle={tr('vq.cours')} valeur={m.onglet} onChange={g.onglet}
+      options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: nEnvP || undefined, attrs: { 'data-vq-sous': 'envoyer', 'data-fp-filtre': filtreP ? effP : undefined } },
+        { cle: 'envoyes', libelle: tr('vv.seg.route'), n: nRouteP || undefined, attrs: { 'data-vq-sous': 'envoyes', 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } }]}/> : null}
+  </>;
+  // (10 déc. après-midi) Les quatre cases en DEUX rangées de deux (le nom entier de chaque case, dans les cinq langues), comme Achats.
+  const tuilesCases = <Tuiles colonnes={4} className="vq-tuiles n-cases4">
+    {CASES_V.map(([c, o, lib, n]) => <Tuile key={c} libelle={lib} valeur={comptesPrets && n != null ? n.toLocaleString() : null} onClick={() => g.onglet && g.onglet(o)} actif={caseActive === c} attrs={attrsCaseV(c, o, n)}/>)}
+  </Tuiles>;
   // (24 nov., main-vert) Les repères d'avant (`data-colis-onglet-choix`, `data-colis-onglet-n`, VentesVerre) remis sur le segmenté
   // natif : la visite guidée (src/accueilReste/visiteEcrans.js, cible « envoyer ») et les bancs les touchent ; le natif les avait perdus.
   // (20 nov.) À l'ordinateur, « À envoyer » et « En route » sont le TABLEAU DE TRAVAIL (VentesBureau) ; « Terminées » est déjà le
@@ -740,6 +764,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       {!comptesPrets ? <div className="n-vt-attente-bureau" aria-busy="true">{pilulesAttente('n-vt-segment n-v3-pilules-attente')}<Attente forme="rangees" n={8} vignette={56} titre/></div>
       : <VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={avantA} avantRoute={avantRoute} apresListe={apresListe}
         filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>}
+      {comptesPrets && caseActive === 'cours' ? groupeAutres(true) : null}
       {children}
       {feuilles}
     </>;
@@ -747,7 +772,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // `vv-tete` : la section des colis cache tout le reste sous « Toutes » (src/design/ventes-verre.css) — le segmenté doit rester.
   // Sous « Terminées », la liste est VentesToutes (son tableau à l'ordinateur) : ici, seulement le segmenté pour revenir
   // (avant le 20 nov., la page natif de « Toutes » était cachée par cette règle : on ne revenait plus à « À envoyer »).
-  if (surListe) return <><div className="vv-tete">{barreHaut}<div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{segment}{ordinateur ? filtre : null}</div></div><DonneesDu flux={['ventes', 'commandes']}/>{children}{feuilles}</>;
+  // (10 déc. après-midi) Sous « Retours et litiges », les retours à suivre (étiquettes, colis qui reviennent, litiges : le bloc
+  // `RetoursVentes`, les mêmes gestes) passent AVANT la liste des ventes de la case ; « À régler » reste dans « ⋯ ».
+  if (surListe) return <><div className="vv-tete">{barreHaut}<div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel vq-cases-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{ordinateur ? segment : tuilesCases}{ordinateur ? filtre : null}</div></div>{m.onglet === 'retours' && retoursBloc ? <div className="vq-retours-bloc" data-vq-retours-bloc="">{retoursBloc}</div> : null}<DonneesDu flux={['ventes', 'commandes']}/>{children}{feuilles}</>;
   // ── AU TÉLÉPHONE : LE DESSIN v3 VALIDÉ (8 déc.) ─────────────────────────────────────────────────────────────────────────────
   // « Pas relues… › » (la feuille dit tout), les pilules À envoyer · En route · Toutes · Annulées (+ « ⋯ » au bout de la rangée),
   // la carte « N avant demain » avec « Imprimer N bordereaux », la liste groupée, « À régler et retours › ». Ce que la v3 ne dessine
@@ -761,11 +788,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     // 1re image (éteint s'il n'y a rien à imprimer) ; puis « Avant demain · N » (l'échéance ambre, la même que « N avant demain ») et le
     // reste. « À régler et retours », « N sans bordereau », la note « à confirmer » et « données du … » : dans « ⋯ » ou sous la liste,
     // jamais au-dessus (rien n'est inséré au-dessus de ce qui est affiché).
-    const segTel = <Segmente forme="pilules" libelle={tr('vv.seg.label')} valeur={m.onglet} onChange={g.onglet}
-      options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: comptesPrets ? nEnvP || undefined : undefined, place: true, attrs: { 'data-colis-onglet-choix': 'envoyer', 'data-colis-onglet-n': nEnvP != null ? String(nEnvP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
-        { cle: 'envoyes', libelle: tr('vv.seg.route'), n: comptesPrets ? nRouteP || undefined : undefined, place: true, attrs: { 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
-        { cle: 'toutes', libelle: tr('vn.toutesVentes'), attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': NL.toutes != null ? String(NL.toutes) : '' } },
-        ...(m.onglet === 'annulees' ? [{ cle: 'annulees', libelle: tr('vv.seg.annulees'), n: NL.annulees || undefined, attrs: { 'data-colis-onglet-choix': 'annulees', 'data-colis-onglet-n': NL.annulees != null ? String(NL.annulees) : '' } }] : [])]}/>;
+    const segTel = tuilesCases;
     const peutImprimer = (P.n > 0 || P.occupe) && (P.dispo || P.occupe);
     const libImprimer = !E.lu ? tr('v4.imprimer') : P.n > 0 ? (filtreP ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: texteP }) : tr('vt.imprimerN', { n: P.n })) : P.occupe ? tr('v2v.imprimer') : tr('v4.rienImprimer');
     const presses = liste.filter((r) => r.echeance && r.echeance.ambre);
@@ -778,7 +801,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       <>
         <Page titre={tr('vn.titre')} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-v3': '', 'data-vn-v4': '' }}
           recherche={cherche ? <ChampRecherche valeur={q} onChange={setQ} placeholder={tr('v2v.rechercher')} libelle={tr('v2v.rechercher')} onScanner={g.retrouver} attrs={{ 'data-vn-champ': '' }}/> : null}>
-          <div className="n-vn-colle n-v3-pilules n-v3-defile" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
+          <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
           {surEnvoyer ? <div className="n-v4-col">
             {/* (9 déc.) Le bouton est là dès la 1re image (rien ne saute) ; ses nombres n'existent qu'une fois Ventes lu (« pas su » ≠ 0). */}
             <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={peutImprimer ? (fp.imprimer || g.imprimer) : null}
@@ -804,6 +827,14 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                 {caches}
               </>}
             {!E.rangs.length && E.retours.length ? <ListeGroupee attrs={{ 'data-vn-retours': String(E.retours.length) }}>{retoursTel}</ListeGroupee> : null}
+            {/* (10 déc. après-midi) « En cours » : sous les ventes à envoyer, celles EN ROUTE, puis les autres en cours (jamais cachées). */}
+            {rRangsP && rRangsP.length ? <>
+              <div className="n-v4-col" data-vn-v4-section="route"><Lab>{tr('vq.enRoute', { n: rRangsP.length.toLocaleString() })}</Lab></div>
+              <ListeGroupee attrs={{ 'data-vn-liste': 'route-cours', 'data-vn-n': String(rRangsP.length) }}>
+                <ParPaquets items={filtrerRangs(rRangsP, q)} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route/>}/>
+              </ListeGroupee>
+            </> : null}
+            {groupeAutres(false)}
           </> : null}
           {surRoute ? <>
             {avantRoute}

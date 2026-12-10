@@ -346,6 +346,7 @@ import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latenc
 // (20 nov., affichage instantané) LA COPIE DE CHAQUE ÉCRAN (src/copieEcran.js) : la dernière projection rendue de
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { copieDAutreCase } from './achats/caseAchats.js';
+import { ongletVentesDepart, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
 import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
 // (28 nov., messages-parfaits) la photo de profil dans l'en-tête du fil — (main-vert) chargée avec le premier fil ouvert, sa feuille
@@ -19123,7 +19124,7 @@ const lireColisPretsBarre = () => { try { const v = load('vrm_colis_prets', null
 // (19 nov., « VRM natif », docs/design/NATIF.md) Ventes est l'écran natif (src/natif/ecrans/Ventes.jsx) pour tout le monde.
 const VENTES_NATIF = true;
 // (5 déc.) « Toutes » et « Annulées » de Ventes sont LA liste de VentesToutes (Annulées : réduite aux commandes annulées).
-const estListeVentes = (o) => o === 'toutes' || o === 'annulees';
+const estListeVentes = (o) => o === 'toutes' || o === 'annulees' || o === 'terminees' || o === 'retours';   // (10 déc.) + les cases Terminées, Retours et litiges
 // ⟦→ ecrans/Comptabilite.jsx #211⟧
 // (20 nov., chasse-bugs-2 — décision « 4 oui ») « Colis fait » sur Leboncoin et Vestiaire aussi : le départ est constaté par l'état lu du site / le suivi ;
 // les coches notées avant (`vrm_lbc_colis_done`, `vrm_vc_colis_done`) restent lues.
@@ -32517,7 +32518,8 @@ function AppCoeur() {
   // (son toucher, ou un lien « à retirer » : `retraits`, une carte de Ma journée,
   // une notification) ; null ⇒ l'écran choisit (l'onglet qui a de l'urgent).
   // `ongletColisMontre` = ce que l'écran montre (pour monter les outils de retrait).
-  const [ongletColis,setOngletColis]=useState(()=>(reprise0&&reprise0.colis)||null);
+  // (10 déc. après-midi) Sans reprise : SON dernier choix de case de Ventes (src/ventes/caseVentes.js), sinon « En cours » (null ⇒ À envoyer).
+  const [ongletColis,setOngletColis]=useState(()=>(reprise0&&reprise0.colis)||ongletVentesDepart());
   // (26 nov.) Le site choisi d'Achats, lu ICI : ses morceaux sont des éléments (jamais un enfant-fonction dans un écran gardé, src/achats/FiltreAchats.jsx).
   const choixAchats=useChoixAchats();
   const effAchats=choixAchats.sites.length===1?choixAchats.sites[0]:'toutes';   // (5 déc.) un seul site coché ⇒ ce site ; sinon « toutes » (les lecteurs d'UN site)
@@ -32534,7 +32536,9 @@ function AppCoeur() {
     window.addEventListener('vrm:ancre-retraits',f); window.addEventListener('vrm:cible-notif',g);
     return ()=>{ window.removeEventListener('vrm:ancre-retraits',f); window.removeEventListener('vrm:cible-notif',g); };
   },[]);
-  const choisirOngletColis=React.useCallback((v)=>{ DEMANDE_COLIS.o=v; DEMANDE_COLIS.at=Date.now(); setOngletColis(v); if(v!=='retirer') setPlatSub(p=>p==='retirer'?null:p); },[]);
+  const choisirOngletColis=React.useCallback((v)=>{ DEMANDE_COLIS.o=v; DEMANDE_COLIS.at=Date.now(); setOngletColis(v); if(['envoyer','envoyes','terminees','annulees','retours'].includes(v)) ecrireCaseVentes(caseDOnglet(v)); if(v!=='retirer') setPlatSub(p=>p==='retirer'?null:p); },[]);
+  // (10 déc. après-midi) Retoucher l'onglet Ventes (SON geste) ramène à « En cours », comme Achats.
+  React.useEffect(()=>{ const f=(e)=>{ if(e&&e.detail==='ventes') choisirOngletColis('envoyer'); }; window.addEventListener('vrm:onglet-retouche',f); return ()=>window.removeEventListener('vrm:onglet-retouche',f); },[choisirOngletColis]);
   // En changeant d'onglet, la sous-navigation revient à sa section par défaut :
   // Vinted ouvre DIRECTEMENT sur les ventes (le résumé CA/argent reste en haut,
   // pas d'écran « Aperçu » à traverser — demande de Julien) ; les autres
@@ -36124,7 +36128,7 @@ function AppCoeur() {
         {site==='toutes' && t==='messages' ? <>{!baseKO ? <OffresVestiaireMessages/> : null}{rendreVinted('messages', true)}</>
           : site==='toutes'
           ? (baseKO ? <div style={{padding:16}}><LignePanne>Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui a échoué.</LignePanne></div>
-            : <><VentesToutes sites={sitesPresents} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} seulesAnnulees={t==='ventes' && ongletColis==='annulees'}
+            : <><VentesToutes sites={sitesPresents} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={t==='ventes' && (ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours') ? ongletColis : ''}
                 onOuvrir={(l)=>{ if(l.site==='ebay'){ DEMANDE_EBAY_CIBLE.compte=l.compteRef||null; DEMANDE_EBAY_CIBLE.id=l.id; DEMANDE_EBAY_CIBLE.at=Date.now(); setTab('ebay_ventes'); return; } setPlatSub(l.site); }}/>
           {/* (9 nov.) Solo : les ventes des comptes d'achat, en aperçu sous la liste (jamais supprimées). */}
           {t==='ventes' && <div style={{padding:'0 16px'}}><VentesHorsPlan ventes={Array.isArray(ventesCoque) ? ventesCoque.filter(o => o && classifyOrderStatus(o.status) !== 'cancelled') : null}

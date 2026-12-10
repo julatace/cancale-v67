@@ -6,7 +6,9 @@
 // `null` = pas su (une lecture en cours ou ratée) : le segment ne montre aucun nombre — jamais 0 inventé.
 import React from 'react';
 
-let courant = { toutes: null, annulees: null, barre: null };
+// (10 déc. après-midi, quatre cases) + `cours`, `terminees`, `retours` (src/ventes/quatreCases.js — la somme des quatre = `toutes`)
+// et `autres` : les ventes « En cours » qui ne sont ni à envoyer ni en route (« Payée », état pas su…), dites sous En cours.
+let courant = { toutes: null, annulees: null, cours: null, terminees: null, retours: null, autres: null, barre: null };
 const abonnes = new Set();
 const prevenir = () => { for (const f of [...abonnes]) { try { f(); } catch (_) { /* un abonné qui casse n'arrête pas les autres */ } } };
 const nb = (v) => (Number.isFinite(v) && v >= 0 ? v : null);
@@ -16,8 +18,10 @@ export function publierNombresListeVentes(x) {
   // barre est posée tout en haut de l'écran par src/natif/ecrans/Ventes.jsx, au-dessus du segmenté — la liste lui dit ses entrées.
   const barre = x && x.barre ? x.barre : null;
   const sig = (b) => (b ? JSON.stringify([b.total, (b.sites || []).map((o) => o.cle + ':' + o.n), (b.comptes || []).map((o) => o.cle + ':' + o.n + ':' + o.libelle), (b.tousComptes || []).map((o) => o.cle)]) : '');
-  const n = { toutes: nb(x && x.toutes), annulees: nb(x && x.annulees), barre };
-  if (n.toutes === courant.toutes && n.annulees === courant.annulees && sig(barre) === sig(courant.barre)) return;
+  const autres = x && Array.isArray(x.autres) ? x.autres : null;
+  const sigA = (l) => (l ? l.map((o) => o.cle + ':' + o.etat).join('|') : '');
+  const n = { toutes: nb(x && x.toutes), annulees: nb(x && x.annulees), cours: nb(x && x.cours), terminees: nb(x && x.terminees), retours: nb(x && x.retours), autres, barre };
+  if (['toutes', 'annulees', 'cours', 'terminees', 'retours'].every((k) => n[k] === courant[k]) && sigA(autres) === sigA(courant.autres) && sig(barre) === sig(courant.barre)) return;
   courant = n; setTimeout(prevenir, 0);   // publié pendant un rendu : prévenu APRÈS (jamais un setState dans un autre rendu)
 }
 export const nombresListeVentes = () => courant;
