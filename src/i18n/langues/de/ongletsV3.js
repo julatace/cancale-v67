@@ -106,6 +106,16 @@ export default {
   "a3.rienFinalise": "Kein abgeschlossener Kauf.",
   "a3.rienAnnule": "Kein stornierter Kauf.",
   "a3.autresAnnules": "Weitere stornierte · {n}",
+  "a3.retours": "Rücksendungen und Streitfälle",
+  "a3.aRenvoyer": "Zurückzusenden · {n}",
+  "a3.litiges": "Streitfälle · {n}",
+  "a3.autresRetours": "Weitere Rücksendungen · {n}",
+  "a3.retoursN": "Rücksendungen · {n}",
+  "a3.rienRetour": "Keine Rücksendung, kein Streitfall.",
+  "av3.ar.tAnnules": "Storniert",
+  "av3.ar.tRetours": "Zurück zum Verkäufer",
+  "av3.ar.pAnnules": "Stornierte oder erstattete Käufe ohne Rücksendung. Vinted erstattet eine stornierte Bestellung.",
+  "av3.ar.pRetours": "Nicht abgeholte oder zurückgeschickte Pakete auf dem Weg zum Verkäufer. Sie werden bei Ankunft erstattet (E-Mail „… wurde erstattet“). Eine erstattete Rücksendung bleibt hier.",
   "a3.aRelier": "{n} mit einem Verkauf zu verknüpfen",
   "a3.aRetirer": "Abzuholen · {n}"
 };

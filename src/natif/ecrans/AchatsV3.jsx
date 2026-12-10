@@ -21,7 +21,7 @@ import React from 'react';
 import { arriveePrevue } from '../../relaisPrevision.js';   // (9 déc., v4 10) « Arrivent demain » : l'arrivée LUE seulement
 import { tr, date as dateLangue } from '../../i18n/index.js';
 import { Pilule, PiluleMenu, IconeV3, ListeGroupee, LigneListe, LigneAlerte, Compteurs, Tuiles, Tuile } from '../v3.jsx';
-import { CASES_ACHATS, CASE_DEFAUT, lireCaseAchats, ecrireCaseAchats } from '../../achats/troisEtats.js';   // (10 déc.) les trois cases
+import { CASES_ACHATS, CASE_DEFAUT, lireCaseAchats, ecrireCaseAchats, sorteRetour } from '../../achats/troisEtats.js';   // (10 déc.) les cases
 import { mentionVerif } from '../../retraitsVue.js';
 import { nomPlateforme } from '../../plateformes.js';
 import './achats-v3.css';
@@ -132,6 +132,9 @@ export { VueAchatsCapsule } from './VueAchatsCapsule.jsx';
 // En cours : les colis à retirer D'ABORD, par point (point, code, date limite), puis « N colis à vérifier » (repliés), puis en route
 // (« Arrivent demain » / « Plus tard » quand une arrivée est LUE), puis payés. Finalisés : les arrivés. Annulés : le bloc « Annulés
 // et retours » (« X € à revenir » : ce qui n'est pas encore remboursé) et les annulés des autres sites.
+// (10 déc. après-midi — « des onglets pour chaque cas […] retour va avec litige ») UNE QUATRIÈME CASE, « Retours et litiges » : les colis
+// repartis chez le vendeur (« X € à revenir »), les achats à renvoyer, les litiges — un retour remboursé y reste. « Annulés » ne garde
+// que les annulés et remboursés sans retour ni litige.
 export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, vintedVu, groupesPoints, lignes, aucunAchat = false, nomTransp, nomPoint, Logo,
   Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, rembourses = null, txBloc = null, retirer = null }) {
   const [vue, setVue] = React.useState(lireCaseAchats);
@@ -163,6 +166,10 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const finalises = trier((P.finalises || []).filter(trouve));
   const horsBloc = trier((P.annules || []).filter((t) => !(t.ligne && txBloc && txBloc.has(String(t.cle)))).filter(trouve));
   const garderBloc = new Set((P.annules || []).filter((t) => t.ligne).map((t) => String(t.cle)));
+  const garderRetours = new Set((P.retours || []).filter((t) => t.ligne).map((t) => String(t.cle)));
+  const retHors = trier((P.retours || []).filter((t) => !(t.ligne && txBloc && txBloc.has(String(t.cle)))).filter(trouve));
+  const retRenvoyer = retHors.filter((t) => t.ligne && sorteRetour(t.ligne) === 'renvoyer'), retLitiges = retHors.filter((t) => t.ligne && sorteRetour(t.ligne) === 'litige');
+  const retAutres = retHors.filter((t) => !retRenvoyer.includes(t) && !retLitiges.includes(t));
 
   const liste = (l, cle, v4 = false) => (l.length ? (
     <ListeGroupee attrs={{ 'data-av3-liste': cle, 'data-av-grille': String(l.length) }}>
@@ -178,8 +185,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
 
   const libTri = { recent: tr('av.tri.recent'), 'prix-haut': tr('av.tri.prixHaut'), 'prix-bas': tr('av.tri.prixBas') };
   const optionsTri = [{ cle: 'recent', libelle: libTri.recent }, { cle: 'prix-haut', libelle: libTri['prix-haut'] }, { cle: 'prix-bas', libelle: libTri['prix-bas'] }];
-  const casesN = { cours: nCours, finalises: P.n.finalises, annules: P.n.annules };
-  const LIB = { cours: tr('a3.cours'), finalises: tr('a3.finalises'), annules: tr('a3.annules') };
+  const casesN = { cours: nCours, finalises: P.n.finalises, annules: P.n.annules, retours: P.n.retours };
+  const LIB = { cours: tr('a3.cours'), finalises: tr('a3.finalises'), annules: tr('a3.annules'), retours: tr('a3.retours') };
   const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-v3-achats': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });
 
   // ── Le contenu de chaque case (le même au téléphone et à l'ordinateur ; seules les rangées changent de forme) ──
@@ -217,14 +224,24 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     {finalises.length ? <>{lab(tr('a3.finalises') + ' · ' + nb(finalises.length), { 'data-av4-groupe': 'finalises' })}{liste(finalises, 'finalises', !ordi)}{plus(finalises.length)}</> : vide('a3.rienFinalise')}
     {ligneRelier}
   </>);
-  const bloc = argent ? argent({ ordi, garder: garderBloc, sansNombre: true }) : null;
+  const bloc = argent && vue === 'annules' ? argent({ ordi, garder: garderBloc, sansNombre: true, caseA: 'annules' }) : null;
+  const blocRetours = argent && vue === 'retours' ? argent({ ordi, garder: garderRetours, sansNombre: true, caseA: 'retours' }) : null;
   const contenuAnnules = (<>
     {bloc}
     {horsBloc.length ? <>{lab(bloc ? tr('a3.autresAnnules', { n: nb(horsBloc.length) }) : tr('a3.annules') + ' · ' + nb(horsBloc.length), { 'data-av4-groupe': 'annules' })}{liste(horsBloc, 'annules', !ordi)}{plus(horsBloc.length)}</> : null}
     {!P.n.annules ? vide('a3.rienAnnule') : null}
   </>);
-  const contenu = vue === 'finalises' ? contenuFinalises : vue === 'annules' ? contenuAnnules : contenuCours;
-  const attrsSection = { 'data-av3': vue, 'data-av': '', 'data-av3-page': vue, 'data-av-cours': nCours == null ? '' : String(nCours), 'data-av-finalises': String(P.n.finalises), 'data-av-annules': String(P.n.annules),
+  const groupeRet = (l, cle, lib) => (l.length ? <>{lab(tr(lib, { n: nb(l.length) }), { 'data-av4-groupe': cle })}{liste(l, cle, !ordi)}</> : null);
+  const contenuRetours = (<>
+    {blocRetours}
+    {groupeRet(retRenvoyer, 'renvoyer', 'a3.aRenvoyer')}
+    {groupeRet(retLitiges, 'litiges', 'a3.litiges')}
+    {groupeRet(retAutres, 'retours-autres', blocRetours || retRenvoyer.length || retLitiges.length ? 'a3.autresRetours' : 'a3.retoursN')}
+    {plus(Math.max(retRenvoyer.length, retLitiges.length, retAutres.length))}
+    {!P.n.retours ? vide('a3.rienRetour') : null}
+  </>);
+  const contenu = vue === 'finalises' ? contenuFinalises : vue === 'annules' ? contenuAnnules : vue === 'retours' ? contenuRetours : contenuCours;
+  const attrsSection = { 'data-av3': vue, 'data-av': '', 'data-av3-page': vue, 'data-av-cours': nCours == null ? '' : String(nCours), 'data-av-finalises': String(P.n.finalises), 'data-av-annules': String(P.n.annules), 'data-av-retours': String(P.n.retours),
     'data-av-total': nCours == null ? '' : String(P.total), 'data-av-retirer': nCours == null ? '' : String(nRetirerVu), 'data-av-relier': String(nRelier) };
 
   const recherche = (
@@ -293,7 +310,7 @@ function AchatsV3Tel({ vue, choisir, casesN, LIB, attrsCase, attrsSection, conte
   React.useEffect(() => { try { window.__vrmAv4 = { tri, libTri: (optionsTri.find((o) => o.cle === tri) || {}).libelle || '', liste: g.onListe || null }; } catch (_) {} });
   return (
     <section className="av3 av3-tel av3-v4" {...attrsSection}>
-      <Tuiles colonnes={3} className="av3-tuiles">
+      <Tuiles colonnes={4} className="av3-tuiles">
         {CASES_ACHATS.map((cle) => (
           <Tuile key={cle} libelle={LIB[cle]} valeur={casesN[cle] == null ? null : String(casesN[cle])} onClick={() => choisir(cle)} actif={vue === cle}
             attrs={{ 'data-av3-tuile': cle, ...attrsCase(cle) }}/>

@@ -106,6 +106,16 @@ export default {
   "a3.rienFinalise": "Aucun achat finalisé.",
   "a3.rienAnnule": "Aucun achat annulé.",
   "a3.autresAnnules": "Autres annulés · {n}",
+  "a3.retours": "Retours et litiges",
+  "a3.aRenvoyer": "À renvoyer · {n}",
+  "a3.litiges": "Litiges · {n}",
+  "a3.autresRetours": "Autres retours · {n}",
+  "a3.retoursN": "Retours · {n}",
+  "a3.rienRetour": "Aucun retour ni litige.",
+  "av3.ar.tAnnules": "Annulés",
+  "av3.ar.tRetours": "Repartis chez le vendeur",
+  "av3.ar.pAnnules": "Les achats annulés ou remboursés, sans retour. Vinted rembourse une commande annulée.",
+  "av3.ar.pRetours": "Les colis pas retirés ou renvoyés, repartis chez le vendeur. Ils sont remboursés à leur retour (e-mail « … a été remboursé »). Un retour remboursé reste ici.",
   "a3.aRelier": "{n} à relier à une vente",
   "a3.aRetirer": "À retirer · {n}"
 };

@@ -106,6 +106,16 @@ export default {
   "a3.rienFinalise": "Nessun acquisto concluso.",
   "a3.rienAnnule": "Nessun acquisto annullato.",
   "a3.autresAnnules": "Altri annullati · {n}",
+  "a3.retours": "Resi e controversie",
+  "a3.aRenvoyer": "Da rispedire · {n}",
+  "a3.litiges": "Controversie · {n}",
+  "a3.autresRetours": "Altri resi · {n}",
+  "a3.retoursN": "Resi · {n}",
+  "a3.rienRetour": "Nessun reso né controversia.",
+  "av3.ar.tAnnules": "Annullati",
+  "av3.ar.tRetours": "Di ritorno al venditore",
+  "av3.ar.pAnnules": "Gli acquisti annullati o rimborsati, senza reso. Vinted rimborsa un ordine annullato.",
+  "av3.ar.pRetours": "I pacchi non ritirati o rispediti, di ritorno al venditore. Sono rimborsati al loro arrivo (e-mail «… è stato rimborsato»). Un reso rimborsato resta qui.",
   "a3.aRelier": "{n} da collegare a una vendita",
   "a3.aRetirer": "Da ritirare · {n}"
 };

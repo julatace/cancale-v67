@@ -106,6 +106,16 @@ export default {
   "a3.rienFinalise": "Ninguna compra finalizada.",
   "a3.rienAnnule": "Ninguna compra cancelada.",
   "a3.autresAnnules": "Otras canceladas · {n}",
+  "a3.retours": "Devoluciones y disputas",
+  "a3.aRenvoyer": "Por devolver · {n}",
+  "a3.litiges": "Disputas · {n}",
+  "a3.autresRetours": "Otras devoluciones · {n}",
+  "a3.retoursN": "Devoluciones · {n}",
+  "a3.rienRetour": "Ninguna devolución ni disputa.",
+  "av3.ar.tAnnules": "Canceladas",
+  "av3.ar.tRetours": "De vuelta al vendedor",
+  "av3.ar.pAnnules": "Las compras canceladas o reembolsadas, sin devolución. Vinted reembolsa un pedido cancelado.",
+  "av3.ar.pRetours": "Los paquetes no recogidos o devueltos, de vuelta al vendedor. Se reembolsan a su llegada (correo «… ha sido reembolsado»). Una devolución reembolsada se queda aquí.",
   "a3.aRelier": "{n} por vincular a una venta",
   "a3.aRetirer": "Por recoger · {n}"
 };

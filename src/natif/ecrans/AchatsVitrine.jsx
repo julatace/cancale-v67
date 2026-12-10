@@ -65,7 +65,7 @@ function etatLigne(l, cat) {
 // lignes : les lignes d'achat de l'écran (src/ecrans/Comptabilite.jsx, `lignesP`) ; aRelier : Set des n° de transaction « à relier ».
 // argent({ ordi }) : le bloc « Annulés et retours » (src/natif/ecrans/AnnulesRetours.jsx, 8 déc. : il remplace la carte « Argent à
 // revenir » et le lien des remboursés) — rendu par l'écran, posé ici à SA place ; txHors : les n° de ses achats (ni à retirer ni en route).
-export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false, argent = null, rembourses = null, txHors = null,
+export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, Icon, ordi = false, argent = null, rembourses = null, txHors = null, txRetours = null,
   onRelier = null, onCalculette = null, onAjouter = null, onListe = null, onPoints = null, aucunAchat = false }) {
   // L'écran Achats attend sa « carte » (src/App.jsx `ESSENTIELS_ECRAN.achats`) : c'était la carte de chiffres ; en vitrine, c'est la
   // ligne du mois. Sans ce signal, l'attente gardait la copie de l'écran par-dessus le titre (vu au banc achats-vitrine).
@@ -129,10 +129,12 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
 
   const duSite = (t) => voitSite(sitesC, t.site || 'vinted') && voitCompte(comptesC, t);
   // (10 déc.) LES TROIS CASES, une règle (src/achats/troisEtats.js) : un colis d'un achat annulé (par SON n°) n'est jamais à retirer.
+  const sigRetours = txRetours ? [...txRetours].sort().join(',') : '';
   const sigColis = aRetirer.map((c) => c.cle + '~' + c.code + '~' + (c.compte ? 1 : 0) + '~' + c.tx).join(',');
-  const P = React.useMemo(() => troisCases({ tuiles: tuiles.filter(duSite), colis: vintedVu && points ? aRetirer : [], annulesTx: txHors }),
-    [tuiles, sigColis, txHors, (sitesC || []).join(','), (comptesC || []).join(','), vintedVu, !!points]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const P = React.useMemo(() => troisCases({ tuiles: tuiles.filter(duSite), colis: vintedVu && points ? aRetirer : [], annulesTx: txHors, retoursTx: txRetours }),
+    [tuiles, sigColis, txHors, sigRetours, (sitesC || []).join(','), (comptesC || []).join(','), vintedVu, !!points]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nRelier = P.cours.concat(P.finalises).filter((t) => t.cat === 'relier').length;
+  // « à relier » ne compte jamais un annulé ni un retour (ils ne sont pas une paire à vendre tant qu'ils ne sont pas revenus).
   // Pas lus (Vinted vu, colis pas encore lus) : « En cours » ne se dit pas (« — ») ; la case ouverte, elle, ne change pas.
   const nCours = vintedVu && !points ? null : P.n.cours;
 

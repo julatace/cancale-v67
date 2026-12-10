@@ -106,6 +106,16 @@ export default {
   "a3.rienFinalise": "No completed purchase.",
   "a3.rienAnnule": "No cancelled purchase.",
   "a3.autresAnnules": "Other cancelled · {n}",
+  "a3.retours": "Returns and disputes",
+  "a3.aRenvoyer": "To send back · {n}",
+  "a3.litiges": "Disputes · {n}",
+  "a3.autresRetours": "Other returns · {n}",
+  "a3.retoursN": "Returns · {n}",
+  "a3.rienRetour": "No return or dispute.",
+  "av3.ar.tAnnules": "Cancelled",
+  "av3.ar.tRetours": "Going back to the seller",
+  "av3.ar.pAnnules": "Purchases cancelled or refunded, with no return. Vinted refunds a cancelled order.",
+  "av3.ar.pRetours": "Parcels not collected or sent back, on their way to the seller. They are refunded when they arrive (email “… has been refunded”). A refunded return stays here.",
   "a3.aRelier": "{n} to link to a sale",
   "a3.aRetirer": "To pick up · {n}"
 };

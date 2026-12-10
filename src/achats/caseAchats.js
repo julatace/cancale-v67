@@ -1,7 +1,9 @@
 // ── src/achats/caseAchats.js — LA CASE D'ACHATS (10 déc. 2026, trois états) ─────────────────────────────────────────────
 // Les trois cases et SON dernier choix, à part de src/achats/troisEtats.js : la coque (src/App.jsx) et la peinture d'avant React
 // (src/OuvertureInstantanee.jsx) les lisent au démarrage — rien de plus n'y est chargé (budget-vitesse).
-export const CASES_ACHATS = Object.freeze(['cours', 'finalises', 'annules']);
+// (10 déc. après-midi — Julien : « des achats annulés, en attente, en retour, des litiges aussi ; des onglets pour chaque cas ;
+// retour va avec litige ») QUATRE cases : « retours » (Retours et litiges) sort des annulés.
+export const CASES_ACHATS = Object.freeze(['cours', 'finalises', 'annules', 'retours']);
 export const CASE_DEFAUT = 'cours';
 const CLE_CASE = 'vrm_achats_case';
 

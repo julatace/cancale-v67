@@ -6,7 +6,7 @@
 // Une tuile n'est JAMAIS rapprochée d'une autre : sa clé est « site:identifiant » (n° de transaction Leboncoin, id Vestiaire,
 // itemId eBay) — deux achats au même titre restent deux tuiles (§5 « L'identité d'une paire »).
 // Tuile : { cle, site, titre, photo, prix (texte), prixN (nombre|null), etat (texte), cat ('route' | 'autre'),
-//   etat3 ('cours' | 'finalises' | 'annules' : la case d'Achats que SA lecture dit, 10 déc. ; absente ⇒ en cours), t (ms), href, flou,
+//   etat3 ('cours' | 'finalises' | 'annules' | 'retours' : la case d'Achats que SA lecture dit, 10 déc. ; absente ⇒ en cours), t (ms), href, flou,
 //   compte (le NOM lu du compte acheteur, '' sinon), compteCle (« site:identifiant » posé par SA lecture — le filtre Comptes, 5 déc.) }.
 import React from 'react';
 
