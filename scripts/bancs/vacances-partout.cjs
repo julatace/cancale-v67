@@ -94,7 +94,7 @@ const lire = () => {
   const coches = [...s.querySelectorAll('[data-vacp-coche]')].map((e) => e.getAttribute('data-vacp-coche') + '=' + (e.getAttribute('aria-checked') || (e.querySelector('input') && e.querySelector('input').checked) || e.checked));
   const cibles = [...s.querySelectorAll('button, a, input, textarea, [role="switch"]')].filter(vis);
   return { phase: s.getAttribute('data-vacances-partout'), L, coches, pleins: [...s.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length, racines: document.querySelectorAll('[data-vacances-partout]').length, du: (() => { const e = s.querySelector('[data-vacp-du]'); if (!e) return null; const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), c.display, c.visibility, c.opacity].join(','); })(),
-    petites: cibles.filter((x) => !x.closest('[data-vacp-pourquoi]') && x.type !== 'date' && x.getBoundingClientRect().height < 43.5).map((x) => (x.getAttribute('data-vacp-coche') || x.tagName) + ':' + Math.round(x.getBoundingClientRect().height)),
+    petites: cibles.filter((x) => !x.closest('[data-vacp-pourquoi]') && x.type !== 'date' && ((x.closest('[data-n-touche]') || x).getBoundingClientRect().height < 43.5)).map((x) => (x.getAttribute('data-vacp-coche') || x.tagName) + ':' + Math.round(x.getBoundingClientRect().height)),
     deb: document.documentElement.scrollWidth - document.documentElement.clientWidth, texte: s.innerText };
 };
 async function ouvrirVacances(pg) {
@@ -221,12 +221,15 @@ const ext = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:
       const auj = jourParis(Date.now());
       const sejour = { du: jourParis(Date.now() - 5 * 86400e3), au: auj, message: '', sites: { vinted: [A], leboncoin: [], ebay: [], vestiaire: [] }, parti: { at: Date.now() - 5 * 86400e3, avant: { vinted: { [A]: false } }, lbc: {}, cmd: {} }, rentre: null, mains: {} };
       const ctx = await contexte(nav, { mobile: true, sombre: true, sejour }); const pg = await ctx.newPage();
-      await pg.goto('https://vrm.center/', { waitUntil: 'domcontentloaded' });
+      await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' });
       const r = await attendreQue(pg, () => { const e = document.querySelector('[data-vacp-rappel-journee]'); return e ? e.getAttribute('data-vacp-rappel-journee') : null; }, null, 40000);
       dit(r === auj, 'R1 Aujourd’hui, le jour de fin : « Tu rentres aujourd’hui »', r);
       await pg.evaluate(() => { const e = document.querySelector('[data-vacp-rappel-journee]'); if (e) e.scrollIntoView({ block: 'center' }); }).catch(() => {});
       await photo(pg, 'vacances-partout-rappel-390-sombre');
-      await pg.locator('[data-vacp-rappel-ouvrir]:visible').first().click().catch(() => {});
+      // (design v4, téléphone) « N choses à régler » vit en tête de Messages : la feuille s'ouvre, puis la rangée.
+      await pg.locator('[data-alertes-ouvrir]:visible').first().click({ timeout: 15000 }).catch(() => {});
+      await attendre(800); await photo(pg, 'vacances-partout-rappel-feuille-390-sombre');
+      await pg.locator('[data-vacp-rappel-ouvrir]:visible').first().click({ timeout: 10000 }).catch(() => {});
       const o = await attendreQue(pg, () => { const x = [...document.querySelectorAll('[data-vacances-partout]')].find((e) => e.getBoundingClientRect().height > 0); return x ? x.getAttribute('data-vacances-partout') + ':' + ((x.querySelector('[data-vacp-rentrer]') || { getAttribute: () => '' }).getAttribute('data-vacp-rappel-du-jour')) : null; }, null, 30000);
       dit(o === 'parti:1', 'R2 un toucher ouvre Mode vacances, « Je suis rentré » en avant', o);
       dit(!commandes().length, 'R3 rien n’est envoyé depuis le rappel', commandes().length);
