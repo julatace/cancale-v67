@@ -436,7 +436,7 @@ async function partieProfil(nav, profil, W, sombre) {
       dit(v.n >= 20, `${etq} ${nom} vide : jamais un écran blanc ni un squelette sans fin (du texte dans le corps)`, v.n);
       dit(!RAW.test(v.t), `${etq} ${nom} vide : ni « undefined », ni clé brute`, (v.t.match(RAW) || [''])[0]);
       dit(!v.deborde, `${etq} ${nom} vide : rien ne déborde`);
-      if (profil === 'ebay') dit(!/installe[rz]? (l[’']|ton |ta )?extension|ouvr(e|ir) vinted|vinted\.fr/i.test(v.t), `${etq} ${nom} vide : n'exige ni l'extension ni Vinted d'un vendeur eBay`, (v.t.match(/.{0,50}(extension|vinted\.fr|ouvr(e|ir) vinted).{0,50}/i) || [''])[0]);
+      if (profil === 'ebay') dit(!/installe[rz]? (l[’']|ton |ta )?extension|avec l[’']extension|ouvr(e|ir) vinted|vinted\.fr/i.test(v.t), `${etq} ${nom} vide : n'exige ni l'extension ni Vinted d'un vendeur eBay`, (v.t.match(/.{0,50}(extension|vinted\.fr|ouvr(e|ir) vinted).{0,50}/i) || [''])[0]);
       // (10 déc., revue du coordinateur) Ventes vide : UNE phrase courte, UNE action, le plein blanc v4 (pilule de 54) ;
       // eBay sans Vinted ⇒ « Publier ma première annonce », sinon « Relier un site ». Aucun texte de plus de 12 mots.
       if (nom === 'ventes') {
