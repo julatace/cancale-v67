@@ -218,3 +218,19 @@ copie serveur à refaire : `annulees` n'est lu que par l'écran (`audit-bilan-mo
 9. Banc `argent-graphiques` : + 1024 sombre et clair, + le **mois plein** (ventes sur la plupart des jours, plusieurs sites) pour les
    captures principales ; le cas clairsemé reste capturé à part.
 - WebKit : aucun navigateur WebKit dans ce conteneur (`/opt/pw-browsers` n'a que Chromium) — pas joué.
+
+## CI au vert (10 déc. soir, reprise) — rien ne change à l'écran
+1. `audit-has-non-sujet` (21 pour 18) : les trois `.n-v4a-haut:has(.n-v4a-b-site > [hidden])` (un seul site, 760-1279 px)
+   deviennent `.n-v4a-haut[data-arg-un-site]`, drapeau posé par la vue (`VueArgentV4`) sur la MÊME règle que « Par site »
+   caché (`parSite.length < 2`, `lignesParSite`). Sondé à 1024 px, un site : drapeau posé, « À venir » rangée 3 / colonne 2.
+2. `audit-ouverture` : le graphique (`ArgentGraphe.jsx`) passe par `lazySur` (plus de `React.lazy` nu).
+3. `audit-vocabulaire-article` S1 : « une paire au prix inconnu » ⇒ « un article » dans l'aide « Par site » (5 langues).
+4. `facture-numero` [ordi-sombre] : à l'ordinateur Factures s'ouvre par le « ⋯ » des pilules (`data-arg-v4-plus`), comme
+   au téléphone : le banc y passe (même garantie : Factures joignable, N° à lettres, virgule, 12,50 €).
+5. `budget-vitesse` (aucun plafond relevé) — MESURÉ (build local de main a73e703 et de la branche, `fichiers.cjs`) : la
+   mesure « appareil neuf » est BIMODALE (1 552 Ko quand le service worker réchauffe le morceau Comptabilité préchargé avant la
+   page ; ~1 950-2 040 sinon). Dans le mode haut, `main` lui-même mesure Ventes 1 992 (plafond 1 991) et Messages 1 971
+   (plafond 1 966) ; les 4 feuilles des dépendances du préchargement de Comptabilité (Comptabilite.css, stats.css,
+   import-achats.css, relie.css : 8,3 Ko, identiques sur main) sont comptées ou non selon la même course. Le surpoids PROPRE
+   du lot sur Ma journée, Messages et Ventes : App.js +0,6 Ko (champs par site du bénéfice, `beneficeParSite`) ; le reste
+   d'Argent (vue, graphique, textes de « Par site ») n'est chargé qu'à l'ouverture d'Argent.
