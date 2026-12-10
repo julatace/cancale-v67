@@ -19,7 +19,7 @@ export function VentesEmailSites({ liste }) {
   const sitesTexte = sites.length > 1 ? sites.slice(0, -1).join(', ') + ' ' + tr('vem.et') + ' ' + sites[sites.length - 1] : sites[0];
   return (
     <div className="n-vem" data-ventes-email-sites={tous.length}>
-      <ListeGroupee titre={tr('vem.titre', { n: tous.length })} className="n-v4a-liste">
+      <ListeGroupee titre={tr('vem.titre', { n: tous.length })}>
         {tous.map((x) => {
           const lien = lienVenteSite(x);
           const avant = x.limite ? jourCourt(x.limite) : '';

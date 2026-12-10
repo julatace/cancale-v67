@@ -406,6 +406,31 @@ import { rangeeEnvoyer, rangeeRoute, ecartNomme, pleinImprimer } from "../ventes
 // (10 déc.) Les ventes des autres sites connues par e-mail : le groupe est chargé À LA DEMANDE (budget de vitesse : rien de plus
 // au premier écran) ; son nombre vient du hook (`useVentesEmailSites().nMontrer`).
 const VentesEmailSitesLazy = aLaDemande(() => import('../ventes/VentesEmailSites.jsx'));
+// (10 déc. soir — « rien ne bouge au chargement ») Le groupe arrive ~1,5 s APRÈS la liste (lecture après le premier affichage,
+// morceau à la demande) : posé en tête, il poussait « À envoyer » de 270 px. Sa place est TENUE dès la première image : la hauteur
+// qu'il avait à la dernière ouverture sur cet appareil (téléphone / ordinateur), relevée une fois posé. Ce qui change vraiment
+// (une vente de plus ou de moins) change la place une fois, comme une nouvelle vente. Banc ventes-email-sites S2.
+const CLE_PLACE_VEM = 'vrm_vem_place';
+const placeVemTenue = (ordi) => { try { return Math.max(0, Number(localStorage.getItem(CLE_PLACE_VEM + (ordi ? '_ordi' : '_tel'))) || 0); } catch (_) { return 0; } };
+function PlaceVentesEmail({ etat, ordi }) {
+  const cle = CLE_PLACE_VEM + (ordi ? '_ordi' : '_tel');
+  const [h0] = useState(() => placeVemTenue(ordi));
+  const ref = useRef(null);
+  const [posee, setPosee] = useState(false);
+  const n = etat && etat.nMontrer > 0 ? etat.nMontrer : 0;
+  useEffect(() => {
+    if (etat === undefined) return undefined;
+    if (!n) { try { localStorage.setItem(cle, '0'); } catch (_) {} return undefined; }
+    const el = ref.current; if (!el) return undefined;
+    const mesure = () => { if (!el.querySelector('[data-ventes-email-sites]')) return; try { localStorage.setItem(cle, String(Math.round(el.getBoundingClientRect().height))); } catch (_) {} setPosee(true); };
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(mesure) : null;
+    if (ro) ro.observe(el);
+    mesure();
+    return () => { if (ro) ro.disconnect(); };
+  }, [etat, n, cle]);
+  if (!n && etat !== undefined) return null;
+  return <div ref={ref} data-vem-place={posee ? 'posee' : 'tenue'} style={!posee && h0 ? { minHeight: h0 } : undefined}>{n ? <VentesEmailSitesLazy liste={etat}/> : null}</div>;
+}
 import { limiteDepasseeSc } from "../../api/_lib/statut-commande.js";   // (4 déc.) « à vérifier » : la règle du panneau
 import { ARegarder } from "../ventes/ARegarder.jsx";   // (16 nov., lot ventes-clair) « N choses à regarder » : les cartes d'information de Ventes dans UN repli
 import { demanderOuEst } from '../ouEstLaPaire.js';   // (1er déc., lot ou-est-la-paire)
@@ -31158,7 +31183,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     const retoursN = !baseKO ? <RetoursVentes rangs={retoursRangsN} enRoute={nRetoursEnRoute} passSu={retoursSuivis && retoursSuivis.etat === 'passu' ? tr('vr.passu') : ''} Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/> : null;
                     return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet}>
                       <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
-                        Generer={BoutonGenererNatif} emailSites={!baseKO && ventesEmailSites && ventesEmailSites.nMontrer > 0 ? { n: ventesEmailSites.nMontrer, noeud: <VentesEmailSitesLazy liste={ventesEmailSites}/> } : null} avantRoute={avantRouteN} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
+                        Generer={BoutonGenererNatif} emailSites={!baseKO && (ventesEmailSites === undefined ? placeVemTenue(ordiCompta) > 0 : !!ventesEmailSites && ventesEmailSites.nMontrer > 0) ? { n: ventesEmailSites ? ventesEmailSites.nMontrer : 1, noeud: <PlaceVentesEmail etat={ventesEmailSites} ordi={!!ordiCompta}/> } : null} avantRoute={avantRouteN} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
                     </div>);
                   }

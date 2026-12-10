@@ -47,7 +47,7 @@ export function GuideVentesEmail({ onFermer, ouverte = true }) {
     : [tr('gve.gmail.1'), tr('gve.gmail.2'), tr('gve.gmail.3')];
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('gve.titre')} detente="pleine" attrs={{ 'data-guide-ventes-email': '' }}>
-      <ListeGroupee titre={tr('gve.etat')} className="n-v4a-liste" attrs={{ 'data-gve-etat': '' }}>
+      <ListeGroupee titre={tr('gve.etat')} attrs={{ 'data-gve-etat': '' }}>
         {SITES_EMAIL.map((s) => (
           <LigneListe key={s} image={<span className="n-vem-logo"><LogoSite site={s} taille={22} nom={NOM_SITE[s]}/></span>} titre={NOM_SITE[s]}
             sous={texteEtat(s, etat === undefined ? undefined : etat[s])} valeur={etat && etat[s] > 0 ? '✓' : null}
@@ -88,7 +88,7 @@ export function ProposerGuideVentesEmail({ site }) {
     <>
       {montrer ? (
         <div className="n-gve-propose" data-gve-propose={site}>
-          <ListeGroupee className="n-v4a-liste">
+          <ListeGroupee>
             <LigneListe image={<span className="n-vem-logo"><LogoSite site={site} taille={22} nom={NOM_SITE[site]}/></span>} titre={tr('gve.propose', { site: NOM_SITE[site] })}
               sous={tr('gve.aucunCourt')} fin="chevron" onClick={() => { poserPropose(site); setVu(true); setOuverte(true); }} attrs={{ 'data-gve-ouvrir': site }}/>
           </ListeGroupee>

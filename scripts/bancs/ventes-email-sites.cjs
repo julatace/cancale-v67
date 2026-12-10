@@ -11,6 +11,7 @@
 //   P  pires cas : titre très long, montant à 6 chiffres — rien ne déborde ; cibles ≥ 44 px ;
 //   J  Aujourd'hui s'ouvre sans erreur (VENDU compte les sûres) ;
 //   S  rien ne bouge : la place du groupe ne saute pas une fois posé (deux relevés à 1,5 s d'écart).
+//   S2 2e ouverture : la 1re vente d'« À envoyer » et le groupe ne bougent pas du tout pendant le chargement (place tenue) ;
 //   T  « trop d'écriture » (10 déc.) : aucun texte visible de plus de 12 mots (groupe, guide iCloud et Gmail), la phrase sous le groupe ≤ 8 mots.
 //  390 px tactile et 1512 px, sombre et clair (`THEMES`, `LARGEURS`), captures dans `SHOTS`. Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
@@ -114,6 +115,28 @@ async function un(nav, { W, theme, pire }) {
     if (pire) dit(a.lignes.some((x) => /123\s?456/.test(x.texte)), `P ${T} · montant à 6 chiffres écrit entier`, JSON.stringify(a.lignes.map((x) => x.texte)));
     await capture(pg, nom('ventes'));
     if (W < 800) await capture(pg, nom('ventes-page'), true);
+    // S2 « rien ne bouge au chargement » : à la DEUXIÈME ouverture (le même appareil), la première vente d'« À envoyer » et le
+    // groupe ne bougent plus une fois posés — la place du groupe (arrivé ~1,5 s après la liste, morceau chargé à la demande) est
+    // tenue dès la première image. Relevé à chaque image pendant 9 s, depuis le tout début du chargement.
+    if (!pire) {
+      await pg.addInitScript(() => {
+        const rel = window.__vemReleves = [];
+        const t0 = performance.now();
+        const tic = () => {
+          const doc = (e) => (e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top + scrollY) : null);
+          const r = document.querySelector('[data-vn-rang]');
+          const gq = document.querySelector('[data-ventes-email-sites]'); rel.push({ t: Math.round(performance.now() - t0), rang: doc(r), groupe: doc(gq), hg: gq ? Math.round(gq.getBoundingClientRect().height) : null });
+          if (performance.now() - t0 < 9000) requestAnimationFrame(tic);
+        };
+        requestAnimationFrame(tic);
+      });
+      await pg.reload();
+      await pg.waitForTimeout(9500);
+      const rel = await pg.evaluate(() => window.__vemReleves || []);
+      const sauts = (k) => { const v = rel.filter((x) => x[k] != null); const out = []; for (let i = 1; i < v.length; i++) if (Math.abs(v[i][k] - v[i - 1][k]) > 1) out.push(`${v[i - 1][k]}→${v[i][k]} à ${v[i].t} ms`); return { vu: v.length, out }; };
+      const r = sauts('rang'), gg = sauts('groupe'); const hg = sauts('hg');
+      dit(r.vu > 0 && !r.out.length && !gg.out.length && !hg.out.length, `S2 ${T} · 2e ouverture : la 1re vente d'À envoyer et le groupe ne bougent pas pendant le chargement`, JSON.stringify({ rang: r, groupe: gg, hauteur: hg }));
+    }
   }
   dit(!o.journal.erreurs.length, `${T} · Ventes : aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();
