@@ -481,7 +481,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **10 déc. · Chargement rapide** : l'écran ouvert lit d'abord ; la cloche, la veille, les relances, le journal capté et les têtes d'Aujourd'hui attendent l'écran montré (`src/lecturesEcran.js`, plafond 8 s) ; banc `lectures-ouverture` ; CSS mort retiré (App.css 2 931 → 2 591 Ko, `scripts/css-morte.cjs`), feuilles des onglets préchargées sans s'appliquer (`feuilles-differees`). `2026-12-10-chargement-rapide.md`. Geste : aucun.
+- **10 déc. · Chargement rapide** : l'écran ouvert lit d'abord ; la cloche, la veille, les relances, le journal capté et les têtes d'Aujourd'hui attendent l'écran montré (`src/lecturesEcran.js`, plafond 8 s) ; banc `lectures-ouverture` ; CSS mort retiré (App.css 2 931 → 2 594 Ko, `scripts/css-morte.cjs`), feuilles des onglets préchargées sans s'appliquer (`feuilles-differees`). `2026-12-10-chargement-rapide.md`. Geste : aucun.
 - **10 déc. · Extension magnifique (ext. 5.594.0, SERVIE)** : connexion d'une phrase + UN « Se connecter avec VRM » ; Accueil en un coup d'œil + « Ici, je peux » (ce site, cet appareil) ; robot des pages et bandeaux ; moins de texte partout ; **iPhone à part** (paquet Orion : barre d'origine, lecture seule, favoris/republication/impression « depuis l'ordinateur ») ; conversations/notifications rejouées. `2026-12-10-extension-magnifique.md`. Geste : installer la 5.594.0 (Chrome et Orion).
 - **10 déc. · Chargement stable** : voile à 0,45, Achats plus vide, ligne « en cours de lecture » flottante si tardive, pas d'écran vide au plafond, démarrage v4 ; banc `chargement-stable` 18 → 1. `2026-12-10-chargement-stable.md`. Geste : aucun.
 
