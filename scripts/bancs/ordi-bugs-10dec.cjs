@@ -12,6 +12,9 @@
 //    V1 · Stock sans meuble : « Aucun meuble » centré sur la largeur du Stock (pas dans la 1re case de 360 px à gauche) ;
 //    E1 · E-mails à l'ordinateur : chaque rangée commence à gauche (le sujet à moins de 120 px du bord de la rangée), jamais
 //         poussée vers la droite par la tuile d'icône du téléphone ;
+//    A1 · Achats à 1024 : la recherche garde au moins 200 px (elle tombait à 46 px, un rond vide) ;
+//    L1 · colonne latérale, fenêtre ≤ 960 de haut (1440 × 900, 1024 × 768) : la tête (marque, « Nouveau », « Réduire ») ne
+//         déborde pas, le rond « Réduire » reste entier dans la colonne ;
 //    E9 · aucune erreur de page.
 //    node scripts/bancs/ordi-bugs-10dec.cjs      (BANC_DIST=<dist> · SHOTS=<dossier> · VERIFS=N1,E1 · VUES=1512-sombre,…)
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -25,8 +28,8 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
-const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1').split(',').filter(Boolean);
-const DIM = { 1512: [1512, 982], 1920: [1920, 1080], 2560: [2560, 1440], 1024: [1024, 768] };
+const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1').split(',').filter(Boolean);
+const DIM = { 1512: [1512, 982], 1920: [1920, 1080], 2560: [2560, 1440], 1024: [1024, 768], 1440: [1440, 900] };
 
 // [vérification, écran ?tab=, vues, fonction jugée dans la page]
 const CAS = [];
@@ -36,6 +39,8 @@ CAS.push(['E1', 'emails', ['1512-sombre', '1920-sombre', '1512-clair']]);
 CAS.push(['S1', 'dashboard', ['1512-sombre', '1920-sombre', '1024-clair']]);
 CAS.push(['M1', 'messages', ['1512-sombre', '2560-sombre']]);
 CAS.push(['V1', 'garage', ['1920-sombre', '1512-clair']]);
+CAS.push(['A1', 'achats', ['1024-sombre', '1024-clair']]);
+CAS.push(['L1', 'journee', ['1024-sombre', '1440-clair']]);
 CAS.push(['N2', 'annonces', ['1512-sombre', '1920-sombre'], '.n-tt-article-titre']);
 
 function juger({ quoi }) {
@@ -54,6 +59,7 @@ function juger({ quoi }) {
       const r = el.getBoundingClientRect(); if (r.width * r.height < 1500) continue;
       const b = rgba(getComputedStyle(el).backgroundColor); if (!b || b.a < 0.6) continue;
       const lum = (b.r + b.g + b.b) / 3; if (lum < 8 || lum >= 120) continue;
+      if (Math.max(b.r, b.g, b.b) - Math.min(b.r, b.g, b.b) > 30) continue;   // une couleur (logo de transporteur), pas un gris
       if (PAL.some(([x, y, z]) => Math.abs(b.r - x) <= 2 && Math.abs(b.g - y) <= 2 && Math.abs(b.b - z) <= 2)) continue;
       out.push(`${nom(el)} ${getComputedStyle(el).backgroundColor} ${Math.round(r.width)}×${Math.round(r.height)}`);
     }
@@ -94,6 +100,20 @@ function juger({ quoi }) {
       const s = l.querySelector('.n-mail-sujet'); if (!s) continue;
       const d = s.getBoundingClientRect().left - l.getBoundingClientRect().left;
       if (d > 120) out.push(`« ${s.textContent.trim().slice(0, 30)} » commence à ${Math.round(d)} px du bord de sa rangée`);
+    }
+  }
+  if (quoi === 'A1') {
+    const c = document.querySelector('.av3-cherche');
+    if (!c || !vis(c)) out.push('la recherche d’Achats n’est pas montrée');
+    else if (c.getBoundingClientRect().width < 200) out.push(`recherche écrasée à ${Math.round(c.getBoundingClientRect().width)} px`);
+  }
+  if (quoi === 'L1') {
+    const t = document.querySelector('.n-laterale-tete'), r = document.querySelector('.n-laterale-tete .n-laterale-reduire'), col = document.querySelector('.n-laterale');
+    if (!t || !r || !col) out.push('tête de la colonne latérale introuvable');
+    else {
+      if (t.scrollWidth > t.clientWidth + 1) out.push(`la tête déborde (${t.scrollWidth} > ${t.clientWidth})`);
+      const a = r.getBoundingClientRect(), b = col.getBoundingClientRect();
+      if (a.right > b.right - 2) out.push(`« Réduire » coupé par le bord de la colonne (${Math.round(a.right)} > ${Math.round(b.right)})`);
     }
   }
   return out;
