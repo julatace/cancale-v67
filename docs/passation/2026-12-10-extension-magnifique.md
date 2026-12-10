@@ -80,8 +80,20 @@ valeur (480 ms), une coche se pose ; `transform`/`opacity` seulement ; rien au p
   `pointer-events: none` (seuls la tête et la bulle se touchent), coin bas-gauche (le logo VRM est à droite).
 - bandeaux (noirs, du haut, ressort, 3 s, deux au plus, glisser vers le haut) : une action demandée par VRM faite ou refusée
   (`finirDist` → `vrmBandeaux`), avec la raison.
-- Paramètres du panneau : « Le robot parle : Oui · Ventes seulement · Non » (`vrmRobot`). La petite île « VRM a capté » de
-  vinted.fr se tait quand le robot est là (jamais deux fois).
+- Paramètres du panneau : « Le robot parle : Tout · Ventes, achats, messages (PAR DÉFAUT, décision de Julien du 10 déc. :
+  « ventes, achats, messages et tout ce qu'il capte sur Kops et VToolz ») · Seulement les ventes · Non » (`vrmRobot` ; une
+  ancienne valeur « oui » vaut « Tout »). La petite île « VRM a capté » de vinted.fr se tait quand le robot est là.
+- **Kops et V-tools** : le robot est enregistré avec les scripts des outils (`vrm-tiers-robot`, mêmes motifs, seulement si
+  SON droit d'hôte est accordé). « Je suis allumé sur Kops. », puis, sur le bilan de la 5.584 (envoyé par le fond APRÈS
+  l'écriture) : « 12 achats captés ici, je les envoie à VRM. » → « C'est dans VRM. » ; écriture ou lecture ratée : « VRM n'a pas
+  répondu : rien n'est encore ajouté. Je relirai. ». La carte détaillée « Ajouté à VRM » de vrm-bilan.js (anomalies, rangées
+  surlignées) reste : elle détaille, le robot résume.
+- **VToolz, ce qui existe vraiment** (lu dans le code, rien inventé) : l'hôte est `v-tools.com` (`TIERS_OUTILS` t2) ; ses
+  pages n'ont JAMAIS été vues (5.578, `vtoolscapte`) : l'extension apprend la FORME de ses réponses (`tiers-forme.js`, chemins
+  de clés, jamais une valeur) et lit les achats seulement si une réponse porte une identité Vinted certaine
+  (`achatsTiersCertains`) — sans vraie page V-tools, on ne sait pas si un achat y sera jamais reconnu. Pour qu'il le soit :
+  une copie de ses pages (comme le copieur Kops du 8 déc., `vrm-kops-copieur/`), puis un lecteur par identité écrit sur cette
+  copie et prouvé par un banc ; le robot parlera alors tout seul (il ne fait que dire le bilan).
 - Pas dans l'app (sa demande).
 
 ### e. Lien parfait — un trou fermé
@@ -99,7 +111,13 @@ valeur (480 ms), une coche se pose ; `transform`/`opacity` seulement ; rien au p
 
 ## 3. Preuves
 - `scripts/bancs/extension-accueil.cjs` (A1–A9) : 36 verts ; rouge sur le code d'avant ; `--prouve` (4 mutations).
-- `scripts/bancs/extension-robot.cjs` (R1–R7) : 46 verts ; rouge sur le code d'avant.
+- `scripts/bancs/extension-robot.cjs` (R1–R8, dont Kops) : 50 verts ; rouge sur le code d'avant.
+- `scripts/audit-lien-parfait.cjs` (L1–L5, treize familles) : 18 verts ; rouge sur le code d'avant (6) ; `--prouve` 1/1.
+- `scripts/bancs/popup.cjs` : 89 verts — ses contrôles « les deux chemins à égalité, formulaire d'emblée » (décision du 21 nov.)
+  REMPLACÉS par la règle du 10 déc. (la phrase, UN plein « Se connecter avec VRM », l'e-mail replié dessous, rien retiré) ;
+  le reste du banc (MFA, anti-robot, une seule connexion, refus dit, attente, pause, expirée, anglais) inchangé et vert.
+- `panneau-tout-toucher` (accueil, paramètres, fenêtres) : vert après la largeur des boutons du robot ; `extension-surfaces` :
+  153 verts. `connexion-extension` : pas lancé (il lui faut le `dist/` de l'app).
 - `audit-coherence`, `audit-extension-v4`, `audit-couleur-panneau`, `audit-traduction`, `audit-quoi-de-neuf`,
   `audit-tout-interface`, `audit-moteur-offres`, `audit-carte-listes`, `audit-commande-etat`, `audit-bilan-lecture`,
   `audit-notifs-extension-5565` : verts après les deux fusions.
