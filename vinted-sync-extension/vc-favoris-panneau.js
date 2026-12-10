@@ -119,7 +119,12 @@
     const k = [...sel].length;
     const conf = confirme && k ? `<div class="conf5" role="alertdialog" data-vf-confirmer="${k}"><p><b>${esc(T(k === 1 ? 'vf_conf_q1' : 'vf_conf_q', { n: k }))}</b></p><p class="note5">${esc(T('vf_conf_detail', { v: (reg.versions || []).length, r: T(reg.rythme === 'prudent' ? 'vf_rythme_prudent' : 'vf_rythme_normal') }))}</p>${reg.offrePct != null ? `<p class="note5" data-vf-conf-offre>${esc(T('vf_offre_dite', { pct: reg.offrePct }))}</p>` : ''}<div class="outils"><button type="button" class="vu-btn vu-plein" data-vf-confirmer-oui${enVol ? ' disabled' : ''}>${esc(T('vf_confirmer'))}</button><button type="button" class="vu-btn" data-vf-confirmer-non>${esc(T('ra_annuler'))}</button></div></div>` : '';
     const bas = !actif && k > 0 && !confirme ? `<div class="fav6-bas" data-vf-bas><span class="fav6-bas-t"><b data-vf-coches="${k}" aria-live="polite">${esc(T(k === 1 ? 'vf_coche1' : 'vf_coches', { n: k }))}</b><small>${esc(T('vf_bas_note'))}</small></span><button type="button" class="vu-btn vu-sec" data-vf-tout="aucun">${esc(T('fl_rien'))}</button><button type="button" class="vu-btn vu-plein" data-vf-envoyer${enVol ? ' disabled' : ''}>${esc(T(k === 1 ? 'vf_envoyer1' : 'vf_envoyer', { n: k }))}</button></div>` : '';
-    return `<div class="fav6 vf6" data-vf="liste" data-vf-compte="${esc(d.compte)}"${actif ? ' data-vf-actif' : ''}>${envoiHtml(e)}${outils}${ouvert ? reglagesHtml() : ''}${notes}${table}${conf}${bas}</div>`;
+    // 10 déc. (Julien : « les messages aux favoris doivent aussi marcher sur Vestiaire, un peu comme Vinted ») : la MÊME barre en quatre
+    //    étapes que les favoris Vinted — Choisir · Message et offre (les réglages) · Vérifier (la confirmation) · Envoyer (en cours).
+    const k4 = actif ? 4 : confirme && k ? 3 : ouvert ? 2 : 1;
+    const noms4 = ['e10_choisir', 'e10_msgoffre', 'e10_verifier', 'e10_envoyer'];
+    const barre4 = `<ol class="et10" data-etapes4="${k4}" aria-label="${esc(T('e10_etapes'))}">${noms4.map((c, i) => `<li data-etape4-pas="${i + 1}"${i + 1 === k4 ? ' aria-current="step"' : ''}${i + 1 < k4 ? ' data-fait' : ''}><i aria-hidden="true">${i + 1 < k4 ? '✓' : i + 1}</i><span>${esc(T(c))}</span></li>`).join('')}</ol>`;
+    return `<div class="fav6 vf6" data-vf="liste" data-vf-compte="${esc(d.compte)}"${actif ? ' data-vf-actif' : ''}>${barre4}${envoiHtml(e)}${outils}${ouvert ? reglagesHtml() : ''}${notes}${table}${conf}${bas}</div>`;
   }
   async function enregistrer() {
     const b = brouillon || copieReglages(null);
