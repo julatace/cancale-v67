@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 // ═══════════════════════════════════════════════════════════════════════════
-// LA PURGE NOCTURNE DU JOURNAL DES ÉCRITURES (migration 058) — node scripts/audit-journal-purge.cjs [--prouve]
+// LA PURGE NOCTURNE DU JOURNAL DES ÉCRITURES (migration 060) — node scripts/audit-journal-purge.cjs [--prouve]
 // ═══════════════════════════════════════════════════════════════════════════
 // (10 déc. 2026, lot « echelle-base-serveur ») Jamais la vraie base : un PostgreSQL JETABLE (scripts/_pg-jetable.cjs)
 // et des lignes de journal INVENTÉES (le journal ne porte aucun contenu de vendeur).
-//   S  la FONCTION SQL de la 058 : rejouable ; clé de service seule ; retire tout ce qui a plus de 90 jours et RIEN
+//   S  la FONCTION SQL de la 060 : rejouable ; clé de service seule ; retire tout ce qui a plus de 90 jours et RIEN
 //      d'autre (comptes exacts, aucune ligne près de la borne) ; `app_data` intacte ; s'arrête au budget (réglage
 //      `vrm.purge_budget_ms`, qui ne peut que RACCOURCIR les 4 s) et dit `reste` ; un trou de 60 jours ne coûte rien.
 //   R  la VRAIE route api/ship-reminders.js?moment=sauvegarde, exécutée (CLAUDE.md §4.10) : l'appel RPC part avec la
 //      clé de service vers la fonction (traduit en SQL sur la base jetable, rôle service_role), se répète tant qu'il en
-//      reste, la réponse dit `journal` ; 058 absente (404) ⇒ `installee: false`, le passage n'échoue pas pour autant ;
+//      reste, la réponse dit `journal` ; 060 absente (404) ⇒ `installee: false`, le passage n'échoue pas pour autant ;
 //      une erreur ⇒ on s'arrête (jamais de boucle sur une erreur).
 // `--prouve` : chaque mutation doit rendre cet audit ROUGE (et l'arbre d'avant aussi : AUDIT_RACINE=<arbre>).
 'use strict';
 const fs = require('fs'), path = require('path');
 const RACINE = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : path.join(__dirname, '..');
-const MIG = 'supabase/migrations/058-journal-purge-nuit.sql';
+const MIG = 'supabase/migrations/060-journal-purge-nuit.sql';
 const MOD = 'api/_lib/purge-journal.js';
 
 if (process.argv.includes('--prouve')) {
@@ -51,18 +51,18 @@ const dit = (c, l, d) => { if (c) { ok++; console.log('✅ ' + l); } else { ko++
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, 'a levé : ' + String((e && e.stack) || e).slice(0, 600)); } };
 
 (async () => {
-  if (!fs.existsSync(path.join(RACINE, MIG))) { dit(false, 'la migration 058 existe', MIG); console.log(`\n${ok} OK, ${ko} KO`); process.exit(1); }
+  if (!fs.existsSync(path.join(RACINE, MIG))) { dit(false, 'la migration 060 existe', MIG); console.log(`\n${ok} OK, ${ko} KO`); process.exit(1); }
   const { demarrer, schemaProd } = require(path.join(__dirname, '_pg-jetable.cjs'));
   let pg;
   try { pg = demarrer('vrm-purge-journal-'); } catch (e) { console.error('PostgreSQL absent : audit NON exécuté — ' + e.message); process.exit(1); }
   const { Q, run } = pg;
-  const SQL058 = fs.readFileSync(path.join(RACINE, MIG), 'utf8');
-  const appliquer = () => Q(SQL058);   // psql : chaque instruction à part (`concurrently` hors transaction, comme l'éditeur ligne à ligne)
+  const SQL060 = fs.readFileSync(path.join(RACINE, MIG), 'utf8');
+  const appliquer = () => Q(SQL060);   // psql : chaque instruction à part (`concurrently` hors transaction, comme l'éditeur ligne à ligne)
   const appelService = (budgetMs) => JSON.parse(Q(`set role service_role; ${budgetMs ? `set vrm.purge_budget_ms = '${budgetMs}';` : ''} select public.vrm_purger_journal_nuit()::text;`).split('\n').pop());
   const N = (sql) => Number(Q(sql));
 
   // ── S. la fonction SQL ─────────────────────────────────────────────────────
-  console.log('── S. la fonction SQL de la 058 (PostgreSQL jetable, lignes inventées)');
+  console.log('── S. la fonction SQL de la 060 (PostgreSQL jetable, lignes inventées)');
   await essaie('S', async () => {
     schemaProd(Q);
     Q(`alter table sauvegarde.journal_ecritures add column role text, add column uid uuid, add column tbl text, add column row_id text, add column agent text;
@@ -79,7 +79,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     const empreinteApp = Q("select md5(string_agg(owner::text || id || data::text, ',' order by owner, id)) from public.app_data");
     appliquer();
     let rejoue = true; try { appliquer(); } catch (e) { rejoue = false; }
-    dit(rejoue, 'S1 la 058 se rejoue (deux fois de suite sans erreur)');
+    dit(rejoue, 'S1 la 060 se rejoue (deux fois de suite sans erreur)');
     dit(Q("select indexdef from pg_indexes where schemaname='sauvegarde' and indexname='journal_ecritures_at'").includes('btree (at)'), 'S1 l’index b-tree sur `at` est posé');
     dit(Q("select has_function_privilege('anon', 'public.vrm_purger_journal_nuit()', 'EXECUTE')") === 'f'
       && Q("select has_function_privilege('authenticated', 'public.vrm_purger_journal_nuit()', 'EXECUTE')") === 'f'
@@ -147,7 +147,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     dit(r1.code === 503, 'R1 le statut reste celui de l’EXPORT des vendeurs (ici en panne : 503), pas celui de la purge', r1.code);
     appelsRpc.length = 0; modeRpc = '404';
     const r2 = await appel();
-    dit(r2.corps && r2.corps.journal && r2.corps.journal.installee === false && appelsRpc.length === 1, 'R2 058 pas appliquée (404) : dit `installee: false`, un seul appel, rien ne lève', r2.corps && r2.corps.journal);
+    dit(r2.corps && r2.corps.journal && r2.corps.journal.installee === false && appelsRpc.length === 1, 'R2 060 pas appliquée (404) : dit `installee: false`, un seul appel, rien ne lève', r2.corps && r2.corps.journal);
     appelsRpc.length = 0; modeRpc = '500';
     const r3 = await appel();
     dit(r3.corps && r3.corps.journal && r3.corps.journal.fait === false && appelsRpc.length === 1, 'R3 erreur 500 : on s’arrête au premier appel (jamais de boucle sur une erreur)', { j: r3.corps && r3.corps.journal, n: appelsRpc.length });

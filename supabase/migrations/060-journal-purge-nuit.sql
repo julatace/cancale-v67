@@ -1,14 +1,7 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- ESSAI ANNULÉ de 058-journal-purge-nuit.sql — FABRIQUÉ par scripts/essai-annule.cjs, ne pas modifier à la main.
--- Se colle tel quel : tout se déroule dans une transaction puis ROLLBACK — RIEN n'est gardé.
--- S'il s'arrête sur une erreur, la migration ne doit PAS être appliquée.
--- ════════════════════════════════════════════════════════════════════════════
-begin;
-
--- ════════════════════════════════════════════════════════════════════════════
--- 058 — LA PURGE DU JOURNAL DES ÉCRITURES, CHAQUE NUIT, PAR MORCEAUX (10 déc. 2026, lot « echelle-base-serveur »).
+-- 060 — LA PURGE DU JOURNAL DES ÉCRITURES, CHAQUE NUIT, PAR MORCEAUX (10 déc. 2026, lot « echelle-base-serveur »).
 -- PAS APPLIQUÉE. Récit et mesures : docs/passation/2026-12-10-echelle-base-serveur.md §2 (risque n° 2).
--- Essai annulé d'abord : supabase/essais/058-essai-annule.sql (fabriqué par scripts/essai-annule.cjs).
+-- Essai annulé d'abord : supabase/essais/060-essai-annule.sql (fabriqué par scripts/essai-annule.cjs).
 -- Prouvé sur PostgreSQL jetable : node scripts/audit-journal-purge.cjs (rouge avant + mutations).
 -- ════════════════════════════════════════════════════════════════════════════
 -- Relevé du 10 déc. sur la vraie base (lecture seule) :
@@ -43,7 +36,7 @@ begin;
 -- la purge à la main de la 048 reste telle quelle. Le délai de 90 jours est écrit EN DUR : ni l'API ni un réglage ne
 -- peut le raccourcir.
 --
--- APPLIQUER : coller d'abord supabase/essais/058-essai-annule.sql (attendu : `appelable_par_service = true`,
+-- APPLIQUER : coller d'abord supabase/essais/060-essai-annule.sql (attendu : `appelable_par_service = true`,
 -- `appelable_par_anon = false`, `appelable_par_authenticated = false`, `rend_un_objet = true`), puis ce fichier.
 -- Tant qu'elle n'est pas appliquée, le serveur reçoit 404 et le DIT (`journal: { installee: false }`) sans échouer.
 --
@@ -52,7 +45,7 @@ begin;
 --   drop index concurrently if exists sauvegarde.journal_ecritures_at;
 -- ════════════════════════════════════════════════════════════════════════════
 
-create index if not exists journal_ecritures_at on sauvegarde.journal_ecritures (at);
+create index concurrently if not exists journal_ecritures_at on sauvegarde.journal_ecritures (at);
 
 create or replace function public.vrm_purger_journal_nuit()
 returns jsonb
@@ -92,16 +85,4 @@ revoke all on function public.vrm_purger_journal_nuit() from public, anon, authe
 grant execute on function public.vrm_purger_journal_nuit() to service_role;
 
 comment on function public.vrm_purger_journal_nuit() is
-  'Purge nocturne du journal des écritures (> 90 jours, par tranches d''une heure, ≤ 4 s par appel). Clé de service seule. Migration 058.';
-
--- ── Contrôles (lecture seule) ──
--- Contrôles de l'essai annulé de la 058 (lecture seule : le catalogue des droits ; aucune ligne de vendeur lue).
--- 1. La clé de service peut l'appeler (attendu : true).
-select has_function_privilege('service_role', 'public.vrm_purger_journal_nuit()', 'EXECUTE')::text as appelable_par_service;
--- 2. Ni la clé publique ni un vendeur connecté (attendu : false, false).
-select has_function_privilege('anon', 'public.vrm_purger_journal_nuit()', 'EXECUTE')::text as appelable_par_anon;
-select has_function_privilege('authenticated', 'public.vrm_purger_journal_nuit()', 'EXECUTE')::text as appelable_par_authenticated;
--- 3. Elle s'exécute et rend un objet (attendu : true). Dans l'essai, ce qu'elle retire est ANNULÉ par le ROLLBACK.
-select (jsonb_typeof(public.vrm_purger_journal_nuit()) = 'object')::text as rend_un_objet;
-
-rollback;
+  'Purge nocturne du journal des écritures (> 90 jours, par tranches d''une heure, ≤ 4 s par appel). Clé de service seule. Migration 060.';

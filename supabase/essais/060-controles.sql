@@ -1,4 +1,4 @@
--- Contrôles de l'essai annulé de la 058 (lecture seule : le catalogue des droits ; aucune ligne de vendeur lue).
+-- Contrôles de l'essai annulé de la 060 (lecture seule : le catalogue des droits ; aucune ligne de vendeur lue).
 -- 1. La clé de service peut l'appeler (attendu : true).
 select has_function_privilege('service_role', 'public.vrm_purger_journal_nuit()', 'EXECUTE')::text as appelable_par_service;
 -- 2. Ni la clé publique ni un vendeur connecté (attendu : false, false).

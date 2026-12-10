@@ -479,7 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **10 déc. · Des milliers de vendeurs : base et serveur** : mesures du jour, ce qui casse en premier (Vercel Hobby au 1er client payant, serveur de base Micro vers 300–500 actifs, journal des écritures jamais purgé), RLS prouvée par deux identités inventées (transaction annulée), migration **058** (purge du journal) écrite, test k6 prêt. `2026-12-10-echelle-base-serveur.md`. Geste : appliquer 057 puis 058 (essais annulés d'abord), Vercel Pro.
+- **10 déc. · Des milliers de vendeurs : base et serveur** : mesures du jour, ce qui casse en premier (Vercel Hobby au 1er client payant, serveur de base Micro vers 300–500 actifs, journal des écritures jamais purgé), RLS prouvée par deux identités inventées (transaction annulée), migration **060** (purge du journal) écrite, test k6 prêt. `2026-12-10-echelle-base-serveur.md`. Geste : appliquer 057 puis 060 (essais annulés d'abord), Vercel Pro.
 - **10 déc. · Argent : plus de signe ≥ (décision de Julien), plus visuel ; point de fin de matinée** : ordre de fusion, lots en cours. `2026-12-10-passation-nuit.md` §7. Geste : installer l'extension 5.592.0.
 - **10 déc. · Passation de la nuit** : en prod design v4 complet (#1917), main au vert (#1921) ; ~30 PR prêtes en file de CI, ordre des versions d'extension 1920 → 1919 → 1884 → 1895. `2026-12-10-passation-nuit.md`. Geste : installer l'extension quand annoncée.
 - **9 déc. · Rien ne bouge au chargement** : banc `rien-ne-bouge` ; Paramètres tient sa rangée d'alerte dès la 1re image · `2026-12-09-rien-ne-bouge.md` · geste : aucun.

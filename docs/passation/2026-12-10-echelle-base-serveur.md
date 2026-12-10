@@ -7,10 +7,37 @@ d'e-mails par adresse, sauvegarde incrémentale, crons tournants), `2026-12-07-c
 `2026-12-07-serveur.md` (8 défauts serveur). Tout a été **lu** sur la vraie base et sur Vercel le 10 déc. (≈ 17 h UTC) ;
 **aucune ligne écrite** (la preuve de cloisonnement s'est jouée dans une transaction annulée : 0 ligne restée, vérifié).
 
-Ce qui est livré : la **migration 058** (purge nocturne du journal des écritures, pas appliquée) et son appel par le
+Ce qui est livré : la **migration 060** (purge nocturne du journal des écritures, pas appliquée) et son appel par le
 serveur, l'audit `scripts/audit-journal-purge.cjs` (exécute la fonction SQL ET la vraie route), le **test de charge
-k6** prêt (`scripts/charge/k6-montee.js` + `k6-preparer.mjs`, jamais lancé, la production est refusée), la mise à jour
-de `SECURITE.md` §1 (l'état réel du cloisonnement, prouvé), et ce document.
+k6** prêt (`scripts/charge/k6-montee.js` + `k6-preparer.mjs`, jamais lancé, la production est refusée), et ce document.
+
+### Reprise du 10 déc. soir (un second agent a repris le lot)
+
+- **Renumérotée 058 → 060** : la revue `securite-milliers` (branche `claude/securite-milliers`) a pris **058**
+  (jetons eBay côté serveur) et **059** (brouillon double vérification). Migration, essai annulé (refabriqué par
+  `scripts/essai-annule.cjs`, `--verifie` vert), contrôles, route, audit et ce récit disent désormais **060**.
+  `node scripts/audit-journal-purge.cjs` : **21/21 verts** après la renumérotation.
+- **`SECURITE.md` retiré de ce lot** : `securite-milliers` réécrit le même §1 sur l'état réel ; deux réécritures du
+  même paragraphe = un conflit à la fusion. La preuve de cloisonnement reste ici (§3.1).
+- **Correction pour la revue `securite-milliers`** (son M2 dit « 048 pas appliquée ») : relu le 10 déc. 17 h 40 UTC,
+  la 048 **est appliquée** — `sauvegarde.vrm_purger_journal` existe et l'index BRIN `journal_ecritures_at_brin`
+  (24 Ko) aussi. Ce qui manque est l'**appel** (schéma `sauvegarde` non exposé, pas de pg_cron) : c'est ce que fait la
+  060. Le geste « `select sauvegarde.vrm_purger_journal(90);` une fois par mois » de cette revue est donc remplacé par :
+  appliquer la 060 (la nuit s'en charge). Le BRIN apparaît « jamais utilisé » dans les conseils : normal, rien ne purge.
+- **Conseils de performance relus** (17 h 37 UTC) : 4 tables sans clé (les 3 copies d'octobre de `sauvegarde`,
+  geste M3 de la revue sécurité, et le journal), 14 index jamais utilisés (petits : gardés — l'un sert dès que la
+  fonction correspondante tourne), **Auth à 10 connexions fixes** (geste n° 2 du §7). Rien d'autre.
+- **Prix Supabase VÉRIFIÉS** dans la documentation officielle le 10 déc. (pages « Manage Compute usage »,
+  « About billing », « Realtime Pricing », « Manage Egress usage ») : Micro ≈ 10 $, Small ≈ 15 $, Medium ≈ 60 $,
+  Large ≈ 111 $, XL ≈ 210 $, 2XL ≈ 410 $, 4XL ≈ 960 $ par mois (crédit de 10 $ inclus au Pro) ; disque 8 Go puis
+  0,125 $/Go ; égress 250 Go puis 0,09 $/Go (0,03 $ en cache) ; temps réel 500 connexions de pointe puis 10 $/1 000,
+  5 M de messages puis 2,50 $/M ; Auth 100 000 actifs puis 0,00325 $. **Prix Vercel NON vérifiés** : vercel.com
+  n'est pas joignable depuis cette session et la recherche de documentation ne rend pas la grille ; les chiffres
+  Vercel du §2 restent « à revérifier sur vercel.com/pricing ».
+- Serveur relu à nouveau sur l'anti-abus (taille des corps, débit) : les routes acceptant un corps exigent une
+  session (`vendeurExige`) ou un secret, bornent les champs (ex. `vinted-connect` 413 au-delà de 8 000 signes) ;
+  Vercel borne de toute façon un corps à 4,5 Mo. Le reste (débit par IP au pare-feu, Turnstile à l'inscription,
+  limites d'Auth) est un **geste de Julien** (§7) — aucune correction de code jugée sûre en plus.
 
 ---
 
@@ -48,7 +75,7 @@ photos du studio rangées en data-URL DANS le JSON) · `harvest_conv` 3,4 Mo · 
 | écritures `app_data` | `POST` (upsert) 4 731, `PATCH` (comparer-échanger) 775 — p95 du PATCH venu du navigateur **0,94 à 1,1 s** |
 | `rpc/vrm_ebay_cibles` | 1 542 (notifications de suppression eBay : ne grandit pas avec les vendeurs) |
 | `auth/v1/user` (le serveur vérifie un jeton) | 777 |
-| heure la plus chargée | **8 058 requêtes** (14 h UTC) = **2,2 /s** ; moyenne 0,5 /s ; **pointe / moyenne ≈ 4,3** |
+| heure la plus chargée | **8 060 requêtes** (14 h UTC) = **2,2 /s** ; moyenne 0,5 /s ; **pointe / moyenne ≈ 4,3** |
 | refus | 59 × `rpc/vrm_commandes_lire` **404** et 21 × `rpc/vrm_equipe_lister` **404** (migrations **042** et **016** pas appliquées : le serveur retombe sur la lecture d'avant, rien de perdu) ; 32 × 401 |
 
 Pendant l'heure de pointe, la boucle de l'**extension** fait l'essentiel : par extension ouverte ≈ **100 lectures par
@@ -99,7 +126,7 @@ vendeur ; **50 %** des actifs ont Chrome (donc l'extension) ouvert aux heures de
 | écritures / jour (chacune = 1 ligne `app_data` + 1 ligne de journal + 1 message temps réel) | 5 500 | 840 000 | 4,2 M | 17 M |
 | taille de la base (données) | 0,19 Go | **≈ 6 Go** | **≈ 30 Go** | **≈ 120 Go** |
 | journal des écritures SANS purge (+ par mois) | 60 Mo (+ 25 Mo) | **+ 3,8 Go / mois** | + 19 Go / mois | + 75 Go / mois |
-| journal AVEC la 058 (90 jours gardés) | 60 Mo | ≈ 11 Go | ≈ 57 Go | ≈ 230 Go |
+| journal AVEC la 060 (90 jours gardés) | 60 Mo | ≈ 11 Go | ≈ 57 Go | ≈ 230 Go |
 | connexions temps réel simultanées (app + extension) | une poignée | **≈ 300 – 600** | ≈ 1 500 – 3 000 | ≈ 6 000 – 12 000 |
 | messages temps réel / mois | ≈ 200 000 | **≈ 25 M** | ≈ 125 M | ≈ 500 M |
 | égress de la base / mois (≈ 4 Ko par requête en moyenne, comprimé) | pas lisible | ≈ 0,7 To | ≈ 3,6 To | ≈ 14 To |
@@ -130,7 +157,7 @@ ou par la page « Usage » de Supabase dès les premiers centaines d'inscrits.
    dépassés (8 s). Geste : **Small dès 200 inscrits, Large avant 1 000** (≈ 110 $), XL/2XL vers 5 000 (210–410 $) ;
    **au préalable** passer l'Auth en connexions « pourcentage » (sinon l'Auth reste à 10 connexions).
 3. **Le journal des écritures — vers 600 actifs il ajoute ≈ 125 Mo PAR JOUR** et dépasse à lui seul les 8 Go
-   compris en ≈ 2 mois. **Corrigé ici dans le code (058 + l'appel de la nuit), à appliquer** ; même purgé à 90 jours il
+   compris en ≈ 2 mois. **Corrigé ici dans le code (060 + l'appel de la nuit), à appliquer** ; même purgé à 90 jours il
    pèse ≈ 11 Go à 1 000 vendeurs ⇒ **décision** : garder 90 jours, ou 30 jours (le minimum de la 048), ou ne journaliser
    que `main` et les lignes critiques (§7).
 4. **Le temps réel — 500 connexions simultanées vers 1 000 vendeurs**, 5 M messages/mois dépassés dès ≈ 120 vendeurs
@@ -206,28 +233,28 @@ toujours ouverte).
 
 | quoi | règle | état |
 |---|---|---|
-| journal des écritures | > 90 jours | **058 écrite ici** (fonction + appel de la nuit) — à appliquer |
+| journal des écritures | > 90 jours | **060 écrite ici** (fonction + appel de la nuit) — à appliquer |
 | sauvegardes (Storage) | 14 jours, jamais sous 7 jours complets | en place |
 | `realtime.messages` | partitions quotidiennes retirées par Supabase | en place |
 | files `cmd_*` | retirées une fois faites (2 lignes en tout) | en place |
 | e-mails (`email_*`) | **on ne jette aucun e-mail** (règle de Julien, §5) | à garder ; ≈ 15 Mo chez Julien, croissance linéaire |
 | PDF | retirés après usage (044) | en place |
 
-### 3.5 La migration 058 (`supabase/migrations/058-journal-purge-nuit.sql`) — PAS appliquée
+### 3.5 La migration 060 (`supabase/migrations/060-journal-purge-nuit.sql`) — PAS appliquée
 
 - **Fait** : un index b-tree `sauvegarde.journal_ecritures (at)` (`concurrently`) ; la fonction
   `public.vrm_purger_journal_nuit()` (clé de service seule) qui retire les lignes de **plus de 90 jours** par
   **tranches d'une heure** à partir de la plus ancienne, s'arrête à **4 s** (sous les 8 s de `statement_timeout`) et
   dit `{ retires, reste }`. Le serveur l'appelle après l'export de la nuit (`api/ship-reminders.js ?moment=sauvegarde`,
-  `api/_lib/purge-journal.js`), au plus 12 fois tant qu'il en reste ; 404 (058 absente) ⇒ `journal: { installee: false }`
+  `api/_lib/purge-journal.js`), au plus 12 fois tant qu'il en reste ; 404 (060 absente) ⇒ `journal: { installee: false }`
   sans faire échouer l'export ; une erreur ⇒ arrêt immédiat. Le workflow `sauvegarde.yml` affiche `journal`.
 - **Ne fait pas** : ne touche aucune donnée de vendeur ; 90 jours écrits en dur (aucun réglage ne les raccourcit ; le
   réglage de session `vrm.purge_budget_ms` ne peut que raccourcir les 4 s, pour les bancs).
 - **Pourquoi pas la purge de la 048 telle quelle** : elle vit dans `sauvegarde` (non exposé par l'API) et retire par
   `ctid in (select … limit n)` — chaque tour relit les lignes mortes des tours d'avant (quadratique) ; à 1,4 M de
   lignes par jour elle dépasserait les 8 s.
-- **Appliquer** : coller `supabase/essais/058-essai-annule.sql` (attendu `true / false / false / true` ; ⚠️ dans l'essai
-  l'index se crée SANS `concurrently` : les écritures attendent ≈ 1 s), puis `058-journal-purge-nuit.sql` (si
+- **Appliquer** : coller `supabase/essais/060-essai-annule.sql` (attendu `true / false / false / true` ; ⚠️ dans l'essai
+  l'index se crée SANS `concurrently` : les écritures attendent ≈ 1 s), puis `060-journal-purge-nuit.sql` (si
   l'éditeur refuse `concurrently` dans une transaction, coller la ligne `create index concurrently …` seule).
 - **Annuler** : `drop function if exists public.vrm_purger_journal_nuit(); drop index concurrently if exists
   sauvegarde.journal_ecritures_at;`
@@ -257,7 +284,7 @@ les documents du 5 et du 7 déc.) :
 | vérification des jetons | `auth/v1/user` à chaque appel serveur authentifié (777/jour) : à 5 000 vendeurs ≈ 0,6 M/jour sur l’Auth (10 connexions fixes) — **passer l'Auth en pourcentage** ; à terme vérifier la signature localement (JWKS) |
 | 12 fonctions | 12/12 : toute nouvelle route passe par un `?mode=` existant tant que Vercel est en Hobby |
 
-**Corrigé ici** : la purge du journal (058 + `api/_lib/purge-journal.js` + l'appel de la nuit), prouvée par
+**Corrigé ici** : la purge du journal (060 + `api/_lib/purge-journal.js` + l'appel de la nuit), prouvée par
 `audit-journal-purge` (loi 10 : la route est EXÉCUTÉE). Aucune autre correction serveur n'a été jugée **sûre** sans
 décision (les leviers restants changent un comportement : §7).
 
@@ -294,7 +321,7 @@ décision (les leviers restants changent un comportement : §7).
 ### Maintenant (avant le premier client payant)
 1. **Vercel Pro** (20 $/mois) — le contrat Hobby l'impose ; lève aussi 12 fonctions, 100 déploiements, invocations.
 2. Supabase → Auth → **connexions en pourcentage** (aucun SQL).
-3. Appliquer **057** puis **058** (essais annulés d'abord) ; et décider de **042** (écritures atomiques, supprime les
+3. Appliquer **057** puis **060** (essais annulés d'abord) ; et décider de **042** (écritures atomiques, supprime les
    404 et allège `main`) et **016** (mode équipe).
 4. Supabase → **alertes de consommation** (Usage) et plafond de dépense allumé pendant la montée.
 
@@ -323,7 +350,7 @@ décision (les leviers restants changent un comportement : §7).
 |---|---|---|---|---|
 | 1 | Vercel Hobby interdit l'usage commercial : compte suspendu au 1er client payant | certaine | site coupé | **geste de Julien** (Pro) |
 | 2 | Serveur Micro saturé vers 300–500 inscrits (PATCH de `main` à 0,3–1 s, 60 connexions) | haute | lenteurs puis erreurs pour TOUS | **paiement** (Small → Large) + k6 |
-| 3 | Journal des écritures jamais purgé : + 125 Mo/jour à 600 actifs, disque et sauvegardes | certaine dès la croissance | coût + lenteur des écritures | **corrigé dans le code (058)**, à appliquer |
+| 3 | Journal des écritures jamais purgé : + 125 Mo/jour à 600 actifs, disque et sauvegardes | certaine dès la croissance | coût + lenteur des écritures | **corrigé dans le code (060)**, à appliquer |
 | 4 | Auth à 10 connexions fixes : vérifications de jetons en file aux pointes | moyenne | connexions refusées | **geste de Julien** (pourcentage) |
 | 5 | Boucle de l'extension (≈ 1 000 lectures/h même au repos) : 70 % du trafic, égress | haute | coût, charge | **décision** (relecture sur signal) |
 | 6 | `main` réécrite entière : contention des comparer-échanger, gros vendeurs lents | moyenne | lenteur, conflits | **décision** (découpage ou 042) |
@@ -339,5 +366,5 @@ décision (les leviers restants changent un comportement : §7).
 - Le **seuil exact** du serveur Micro : seul le k6 contre un projet de test le dira (aucun test de charge contre la
   production, par règle).
 - Les **prix** : connus à la date de rédaction, à revérifier sur les pages officielles avant d'acheter.
-- La 058 n'a **pas** été jouée sur la vraie base (pas d'écriture en production) ; prouvée sur PostgreSQL 16 jetable
+- La 060 n'a **pas** été jouée sur la vraie base (pas d'écriture en production) ; prouvée sur PostgreSQL 16 jetable
   (la production est en 17.6 : rien de propre à une version n'est utilisé).
