@@ -1,3 +1,4 @@
+const { basculerSombre } = require('./_sombre.cjs');   // 9 déc. : « Mode sombre » = la pilule « Sombre » d'Apparence
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC — L'HEURE DE `main` POSÉE PAR LA BASE (5 déc., chantier « échelle client », lot 0-M de R8)
 //
@@ -40,7 +41,7 @@ async function scenario(nav, srv, heureBase) {
   const A = await H.appareil(nav, base, { nom: 'A' });
   const p = await A.ouvrir('A');
   await p.pg.goto(srv.url + '/?tab=settings', { waitUntil: 'domcontentloaded' });
-  await H.attendre(async () => (await p.pg.locator('[data-reglage-sombre]').count()) > 0, 20000);
+  await H.attendre(async () => (await p.pg.locator('[data-reglage-sombre], [data-categorie-ouvrir="apparence"]').count()) > 0, 20000);
   // La première synchro de l'app (lecture, fusion, éventuelle écriture de départ) se pose avant le premier geste.
   let r0 = (H.dataMain(base) || {}).rev;
   for (let k = 0; k < 10; k++) { await p.pg.waitForTimeout(2000); const r = (H.dataMain(base) || {}).rev; if (k >= 3 && r === r0) break; r0 = r; }
@@ -49,7 +50,7 @@ async function scenario(nav, srv, heureBase) {
   for (let i = 0; i < N; i++) {
     const voulu = !((H.dataMain(base) || {}).vinted_dark === true);
     const rev0 = (H.dataMain(base) || {}).rev;
-    await p.pg.locator('[data-reglage-sombre]').first().click();
+    await basculerSombre(p.pg);
     const ok = await H.attendre(() => { const d = H.dataMain(base) || {}; return d.rev !== rev0; }, 15000); void voulu;
     if (ok) acceptees++;
     await p.pg.waitForTimeout(6000);   // au-delà de la garde de 5 s de `relireNuage`

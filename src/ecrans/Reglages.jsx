@@ -11,6 +11,7 @@ const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   
 const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));   // (4 déc., chantier F1) « Offres acceptées seules »
 import { VacancesAgir } from '../agir/Agir.jsx';   // (24 nov., lot agir-tout)
 import '../natif/ecrans/parametres-visuel.css';   // (24 nov., visuel-argent) médaillons des sections, interrupteurs clairs
+import { useEssentiel } from '../AttenteEcran.jsx';   // (9 déc., rien-ne-bouge)
 import { fusion3 } from '../fusionNuage.js';
 import { modifierLigneCas, ecrireDifference } from '../ligneCas.js';
 import { signalDelai } from '../compatSafari.js';
@@ -111,6 +112,8 @@ import { etatExtensionAffichage, etatDerniereLecture } from '../etatConnexions.j
 import { filtrerReglages } from '../rechercheReglages.js';
 // (15 nov.) Paramètres rangés par ce que le vendeur veut faire : dix catégories (src/parametres/categories.js).
 import { rangerParCategorie, rangeeDuLien, VALEUR_DE_CATEGORIE, SECTIONS_PARAMETRES } from '../parametres/categories.js';
+import { ORDRE_V4, VALEUR_V4, SOUS_PAGES_V4, APRES_PANNEAU_V4, PARENT_V4, NOMS_V4, dispositionV4, groupesSousPageV4 } from '../parametres/categoriesV4.js';   // (10 déc., budget de vitesse) hors du démarrage
+import '../natif/v4-parametres.css';   // (9 déc., maquettes v4 25–45 validées) le dessin des Paramètres au téléphone et à l'ordinateur
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (15 nov., verre 2) « Pro » sur la carte Mon compte
 import { AlerteParametresVue, useChosesARegarder } from '../parametres/AlerteParametres.jsx';
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov.) « Ouvrir le paiement · N › » du propriétaire
@@ -2145,6 +2148,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (6 déc., Paramètres 3/4) Lu UNE fois : quelque chose à regarder ⇒ la rangée d'alerte en tête ; sinon « Tout va bien ? »
   // se pose dans la carte du compte (jamais les deux). « Pas su » n'est ni une alerte ni un feu vert : la rangée reste une question.
   const chosesAlerte = useChosesARegarder();
+  useEssentiel('alerte', chosesAlerte.lu ? true : undefined);   // (9 déc., rien-ne-bouge) l'écran arrive avec sa rangée d'alerte, jamais avant
   // Actions sur le compte : une vraie fenêtre plutôt qu'un prompt du navigateur.
   // Un window.prompt ne se style pas, ne masque pas le mot de passe saisi, et
   // sur iPhone il s'affiche comme une alerte système au milieu de rien — c'est
@@ -2278,7 +2282,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (6 nov.) La notification « problème signalé » ouvre la liste (propriétaire seul).
   React.useEffect(()=>{ if(DEMANDE_SIGNALEMENTS.on&&proprioInst){ DEMANDE_SIGNALEMENTS.on=false; setCat('aide'); setSous('signalements'); setTimeout(()=>{ try{ const el=document.getElementById('reglages-aide'); if(el) el.scrollIntoView({block:'start'}); }catch(_){} },50); } },[proprioInst]);
   const versPlateforme=(p)=>{ if(p==='plat_ebay'&&ebayCompte){ setCat('plateformes'); ouvrirSous('ebay'); return; } if(onPlateforme) onPlateforme(p); };
-  const fermerSous = () => { const id = sous; setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); };
+  // (9 déc., v4) Un panneau rangé dans une sous-page (« Double vérification » dans « Connexion et sécurité ») revient à elle.
+  const fermerSous = () => { const id = sous; const parent = PARENT_V4[id]; if (parent && parent in SOUS_PAGES_V4 || parent === 'toutvabien') { setSous(parent); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l && l.getClientRects().length) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); return; } setSous(null); setTimeout(() => { try { const l = racine.current && racine.current.querySelector(`[data-sous-ouvrir="${id}"]`); if (l) { l.scrollIntoView({ block: 'center' }); l.focus({preventScroll:true}); } } catch (_) {} }, 0); };
   // Les anciennes « vues » (onglets) ⇒ la catégorie Mon compte, l'abonnement, ou le premier écran.
   const setVue = (v) => { if (v === 'abonnement') { setCat('compte'); setSous('abonnement'); } else if (v === 'compte') { setCat('compte'); setSous(null); } else { setCat(null); setSous(null); } };
   // (8 nov.) La ligne de l'abonnement de la coque (J-3, J-1) ouvre cet onglet.
@@ -2320,7 +2325,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         {/* (6 nov., onglets D) « Chaque réglage dit en une phrase ce qu'il fait » (demande du 6 nov.,
             qui remplace la critique #1.4 du 3 nov.) : la phrase revient, UNE ligne grise, courte ;
             une alerte (un élément) garde sa couleur. */}
-        {it.desc && <small className="vrm-set-desc" data-reglage-phrase={typeof it.desc === 'string' ? (it.descCourte ? 'courte' : '') : 'alerte'} style={{color:C.muted}}>{it.desc}</small>}
+        {/* (9 déc., maquettes v4 25 à 45 : aucune phrase sous le nom) seule une phrase d'ÉTAT (un élément, pas un texte) reste */}
+        {it.desc && typeof it.desc !== 'string' && <small className="vrm-set-desc" data-reglage-phrase={typeof it.desc === 'string' ? (it.descCourte ? 'courte' : '') : 'alerte'} style={{color:C.muted}}>{it.desc}</small>}
       </span>
       {it.val != null && it.val !== '' && <span className="vrm-set-val" style={{color:C.muted}}>{it.val}</span>}
       {it.type === 'switch' && <Interrupteur on={it.on} label={it.lib} onClick={it.onClick} {...(it.data || {})}/>}
@@ -2446,7 +2452,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (4 déc., A4) Les automatismes de l'extension (Vinted, Leboncoin, Vestiaire) : UNE rangée de la catégorie « Automatismes et
       // offres », qui ouvre le panneau de l'extension (décision du 20 nov.) — avant, une rangée à part sous la liste.
       { id:'automatisations-ext', type:'nav', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:tr('auto.ext.desc'), val:tr('actionsExt.autoActives', { n: automatisationsActives(load) }), onClick:()=>ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), data:{ 'data-auto-ouvrir':'', 'data-vrm-panneau':'automatisations', 'data-auto-actives': String(automatisationsActives(load)) } },
-      ebayCompte && { id:'ebay-automatismes', type:'nav', ic:'eclair', lib:tr('eauto.titre'), desc:tr('eauto.reglages.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} }, data:{ 'data-reglage-ebay-automatismes':'' } },
+      ebayCompte && { id:'ebay-automatismes', type:'nav', ic:'eclair', lib:tr('eauto.titre'), desc:tr('eauto.reglages.desc'), val: ((a) => (a === true ? tr('v4.pm.v.actifs') : a === false ? tr('v4.pm.v.eteints') : null))(load('vrm_ebay_auto_actif', null)), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} }, data:{ 'data-reglage-ebay-automatismes':'' } },
       // (9 déc., lot ebay-reglages-vente) Retours, acheteurs à risque, enchères, vente à l'étranger : src/ebay/ReglagesVenteEbay.jsx.
       ebayCompte && { id:'ebay-vente', type:'nav', ic:'trier', lib:tr('evente.titre'), desc:tr('evente.reglages.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-vente')); } catch (_) {} }, data:{ 'data-reglage-ebay-vente':'' } },
       ebayCompte && { id:'ebay-recherches', type:'nav', ic:'jumelles', lib:tr('ebay.recherches.titre'), desc:'', onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-recherches')); } catch (_) {} }, data:{ 'data-reglage-ebay-recherches':'' } },
@@ -2743,7 +2749,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const catsV2 = (() => {
     const par = new Map(categories.map((c) => [c.id, c]));
     const sc = par.get('securite-comptes'), dn = par.get('donnees');
-    const fus = sc || dn ? { id: 'securite-donnees', ic: 'shield', expert: false, groupes: [...((sc && sc.groupes) || []), ...((dn && dn.groupes) || [])], ids: [...((sc && sc.ids) || []), ...((dn && dn.ids) || [])] } : null;
+    const fus = sc || dn ? { id: 'securite-donnees', ic: 'donnees', expert: false, groupes: [...((sc && sc.groupes) || []), ...((dn && dn.groupes) || [])], ids: [...((sc && sc.ids) || []), ...((dn && dn.ids) || [])] } : null;
     if (fus) par.set('securite-donnees', fus);
     // (17 nov., revue) Apparence et langue sans doublons : l'interrupteur « Mode sombre » fait la même chose que « Apparence »
     // (Clair / Sombre / comme l'appareil) — il n'est pas montré ici (le lot apparence-rangee, PR #1235, le retire pour tous) ;
@@ -2759,12 +2765,30 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // La recherche mène AU réglage : sa section s'ouvre, la rangée vient au centre, surlignée.
   const allerARangee = (id) => { const sec = sectionDeRangee(id); setRechercheReglage(''); if (etroit) ouvrirCategorie(sec); else setCatActive(sec); setSurligne(id); };
   const TITRES_V2 = { plateformes: 'v2.pm.cat.plateformes', argent: 'v2.pm.cat.argent', 'securite-donnees': 'v2.pm.cat.securite', aide: 'v2.pm.cat.aide' };
-  const titreCat = (id) => (designV2 && TITRES_V2[id] ? tr(TITRES_V2[id]) : tr(`parametres.cat.${id}`));
-  const panneaux = groupes.flatMap((g) => g.items.filter((it) => it.type === 'panneau'));
+  // (9 déc., maquettes v4 validées) Les noms des catégories sont ceux des maquettes (« Plateformes », « Extension », « Données »…).
+  const titreCat = (id) => tr(`v4.pm.cat.${idV2(id)}`);
+  // ── LA v4 (9 déc., maquettes 25–45) : les MÊMES rangées, rangées comme les maquettes (src/parametres/categories.js `PAGES_V4`),
+  // avec leurs noms courts (`NOMS_V4`). Deux rangées de plus, qui ouvrent un écran déjà là : « Parrainage » (Mon compte, l'ancienne
+  // tuile du Menu) et « Organisation » (Ventes et colis › Stock, l'ancien lien sous le groupe, CLAUDE.md §3).
+  const itemsV4 = (() => {
+    const m = new Map();
+    for (const g of groupes) for (const it of g.items) if (it && !m.has(it.id)) m.set(it.id, NOMS_V4.includes(it.id) ? { ...it, lib: tr(`v4.pm.l.${it.id}`) } : it);
+    if (MULTI_USER && AUTH.user) m.set('parrainage-v4', { id: 'parrainage-v4', type: 'nav', ic: 'cadeau', lib: tr('v4.pm.l.parrainage-v4'), onClick: () => setTab('parrainage'), data: { 'data-reglage-parrainage': '' } });
+    if (MULTI_USER) m.set('etat-actions-v4', { id: 'etat-actions-v4', type: 'nav', ic: 'shield', lib: tr('menu.etat'), onClick: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, data: { 'data-reglage-etat-actions': '' } });
+    m.set('organisation-v4', { id: 'organisation-v4', type: 'nav', ic: 'archive', lib: tr('v4.pm.l.organisation-v4'), onClick: () => setTab('organisation'), data: { 'data-reglage-organisation': '' } });
+    return m;
+  })();
+  // Les sous-pages v4 (« Connexion et sécurité », « Prudence », « Quand tu filmes », « Raccourcis », « Revoir les guides »,
+  // « Administration », « Photo et prénom ») : des panneaux comme les autres (le même `sous`, le même retour), montés à l'ouverture.
+  const sousPagesV4 = Object.entries(SOUS_PAGES_V4).filter(([k]) => groupesSousPageV4(k, itemsV4).length).map(([k, sp]) => ({ id: k, type: 'panneau', v4page: true, paresseux: true, ic: sp.ic,
+    lib: tr(sp.titre), titrePage: sp.titrePage ? tr(sp.titrePage) : null, get el() { return corpsSousPageV4(k); } }));
+  const panneaux = [...groupes.flatMap((g) => g.items.filter((it) => it.type === 'panneau')).map((it) => itemsV4.get(it.id) || it), ...sousPagesV4];
   const ouvert = sous ? panneaux.find((it) => it.id === sous) : null;
-  // Le retour d'un panneau : sa catégorie (téléphone), ou « Paramètres » (ordinateur : tout est sur une page).
-  const catDuPanneau = ouvert ? categorieDeRangee(ouvert.id) : null;
-  const titreRetour = etroit && catDuPanneau ? titreCat(catDuPanneau) : tr('ecran.settings');
+  // La page qui contient le panneau ouvert (une sous-page v4, « Tout va bien ? ») : le retour y ramène.
+  const parentOuvert = ouvert && PARENT_V4[ouvert.id] && panneaux.some((it) => it.id === PARENT_V4[ouvert.id]) ? panneaux.find((it) => it.id === PARENT_V4[ouvert.id]) : null;
+  // Le retour d'un panneau : sa page, sa catégorie (téléphone), ou « Paramètres » (ordinateur : tout est sur une page).
+  const catDuPanneau = ouvert ? (SOUS_PAGES_V4[ouvert.id] ? SOUS_PAGES_V4[ouvert.id].cat : categorieDeRangee(ouvert.id)) : null;
+  const titreRetour = parentOuvert ? (parentOuvert.titrePage || parentOuvert.lib) : etroit && catDuPanneau ? titreCat(catDuPanneau) : tr('ecran.settings');
 
   // ── TON COMPTE VRM ──────────────────────────────────────────────────────
   // Toujours présent en multi-vendeurs, y compris quand on est entré par la
@@ -2808,6 +2832,14 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     const it = c.groupes.flatMap((g) => g.items).find((x) => x.id === k);
     return it && typeof it.val === 'string' && it.val ? it.val : null;
   };
+  // (9 déc., maquette 25) À droite d'une catégorie, seulement ce que la maquette y met : le nombre de comptes (Plateformes), les
+  // automatismes allumés (Extension), le thème (Apparence) — chacun tel qu'il est dit sur SA ligne (§11), rien d'autre.
+  const valeurV4 = (c) => {
+    if (c.id === 'plateformes') return nComptes ? tr('parametres.val.comptes', { n: nComptes }) : null;
+    const k = VALEUR_V4[idV2(c.id)]; if (!k) return null;
+    const it = c.groupes.flatMap((g) => g.items).find((x) => x.id === k);
+    return it && typeof it.val === 'string' && it.val ? it.val : null;
+  };
   // La rangée d'une catégorie : son icône, son nom, ce qu'on y trouve (une ligne), son état, le chevron.
   // `data-categorie-contient` : les rangées qu'elle range (la recherche et les bancs y trouvent un réglage).
   // (6 déc., Paramètres 3/4) UNE rangée du sommaire (ordinateur) : une catégorie, la carte du compte, « Tout va bien ? ».
@@ -2817,11 +2849,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     </button>
   );
   const ligneCategorie = (c, { surClic, actif } = {}) => {
-    const v = valeurCat(c);
+    const v = valeurV4(c);
     const ambre = c.id === 'donnees' && derniereSauvegarde.old;
     return ligneSommaire({ cle: c.id, surClic, actif, attrs: { 'data-categorie-ouvrir': c.id, 'data-categorie-contient': ` ${c.ids.join(' ')} `, ...(c.id === 'compte' ? { 'data-vue': 'compte' } : {}) },
       tuile: <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>,
-      lib: <span className="vrm-set-lib"><b style={{color:C.text}}>{titreCat(c.id)}</b><small className="vrm-set-desc" style={{color:C.muted}}>{tr(`parametres.cat.${c.id}.desc`)}</small></span>,
+      lib: <span className="vrm-set-lib"><b style={{color:C.text}}>{titreCat(c.id)}</b><small className="vg-sr">{tr(`parametres.cat.${c.id}.desc`)}</small></span>,
       val: v ? <span className="vrm-set-val" data-categorie-valeur={c.id} style={{color: ambre ? C.warn : C.muted}}>{v}</span> : null });
   };
   // (15 nov., maquette « Verre dépoli ») UNE TUILE de catégorie : l'icône dans sa pastille, le nom, la valeur
@@ -2843,7 +2875,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // `valeurCat` (rien d'inventé), le chevron ; la phrase reste pour les lecteurs d'écran. Le même geste, les mêmes data-*.
   const rangeeCatV2 = (c) => {
     const pl = c.id === 'compte' ? (reglePlanCourante() || {}).plan : null;
-    const v = c.id === 'compte' ? (pl === 'pro' ? 'Pro' : pl === 'solo' ? 'Solo' : null) : c.id === 'securite-donnees' ? valeurCat({ ...c, id: 'donnees' }) : valeurCat(c);
+    const v = c.id === 'compte' ? (pl === 'pro' ? 'Pro' : pl === 'solo' ? 'Solo' : null) : valeurV4(c);
     const ambre = (c.id === 'donnees' || c.id === 'securite-donnees') && derniereSauvegarde.old;
     return (
       <RangeeTouchable key={c.id} className="v2-pm-rangee" onClick={() => ouvrirCategorie(c.id)} attrs={{ 'data-categorie-ouvrir': c.id, 'data-categorie-contient': ` ${c.ids.join(' ')} ` }}>
@@ -2875,6 +2907,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // compte (l'adresse, l'offre) et « Tout va bien ? » en tête, puis trois rubriques : ce qui sert chaque jour, l'affichage,
   // ce qu'on ouvre rarement. Les mêmes catégories, les mêmes `data-categorie-ouvrir`, le même geste — rien n'est retiré.
   const SECTIONS_PM = SECTIONS_PARAMETRES;   // src/parametres/categories.js
+  // (9 déc., v4) L'ordre de la maquette 25 ; une catégorie qu'elle ne nomme pas vient à la fin (jamais perdue).
+  const ordreV4 = (liste) => [...ORDRE_V4.map((id) => liste.find((c) => idV2(c.id) === id)).filter(Boolean), ...liste.filter((c) => c.id !== 'compte' && !ORDRE_V4.includes(idV2(c.id)))];
   const sectionsPm = (liste) => {
     const places = new Set(['compte', ...SECTIONS_PM.flatMap(([, ids]) => ids)]);
     const restes = liste.filter((c) => !places.has(idV2(c.id)));
@@ -2883,7 +2917,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const offreCompte = () => { const pl = (reglePlanCourante() || {}).plan; return pl === 'pro' ? 'Pro' : pl === 'solo' ? 'Solo' : ''; };
   const avatarMoi = (c, taille) => (AUTH.user ? <AvatarCompte key={AUTH.user.id} owner={AUTH.user.id} headers={enTeteSession} lettre={String(AUTH.user.email || '?').slice(0, 1).toUpperCase()}/> : <Icon name={c.ic} size={taille}/>);
   // La carte du compte : l'avatar, l'adresse de connexion, « Mon compte · Solo » (l'offre : `reglePlanCourante`, pas su ⇒ rien).
-  const texteMoi = (c) => { const o = offreCompte(); return <><span className="vrm-pm-moi-mail vrm-sensible" data-moi-adresse="">{AUTH.user ? AUTH.user.email : titreCat(c.id)}</span><span className="vrm-pm-moi-sous" data-moi-offre={o ? o.toLowerCase() : ''}>{AUTH.user ? [titreCat(c.id), o].filter(Boolean).join(' · ') : tr(`parametres.cat.${c.id}.desc`)}</span></>; };
+  const texteMoi = (c) => { const o = offreCompte(); const prenom = String(load('vrm_prenom', '') || '').trim(); return <><span className="vrm-pm-moi-mail vrm-sensible" data-moi-adresse="">{AUTH.user ? (prenom || AUTH.user.email) : titreCat(c.id)}</span><span className="vrm-pm-moi-sous" data-moi-offre={o ? o.toLowerCase() : ''}>{AUTH.user ? [titreCat(c.id), o].filter(Boolean).join(' · ') : tr(`parametres.cat.${c.id}.desc`)}</span></>; };
   const rangeeMoiV2 = (c) => (
     <RangeeTouchable key={c.id} className="v2-pm-rangee vrm-pm-moi" onClick={() => ouvrirCategorie(c.id)} attrs={{ 'data-categorie-ouvrir': c.id, 'data-vue': 'compte', 'data-categorie-contient': ` ${c.ids.join(' ')} ` }}>
       <span className="v2-pm-ic v2-pm-av" aria-hidden="true" data-pm-cat={c.id}>{avatarMoi(c, 18)}</span>
@@ -2906,14 +2940,59 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     tuile: <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat="toutvabien"><Icon name="heart" size={17}/></span>,
     lib: <span className="vrm-set-lib"><b style={{color:C.text}}>{tr('reglages.toutvabien.lib')}</b></span> }));
   const titreSection = (s, cls) => <h3 key={`h-${s}`} className={cls} data-pm-section={s}>{tr(`parametres.sec.${s}`)}</h3>;
-  const ecranCategorie = (c, { avecTitre }) => (
-    <section key={c.id} id={`parametres-${c.id}`} className="vrm-pm-cat" data-categorie-ecran={c.id}>
-      {avecTitre && <h2 className="vrm-pm-cat-h" style={{color:C.text}}><span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>{titreCat(c.id)}</h2>}
+  // ── LA v4 : une rangée qui ouvre une sous-page (comme un panneau : `data-sous-ouvrir`), la carte « Photo et prénom » de
+  // « Mon compte » (maquette 26), les pilules du thème en tête d'« Apparence » (maquette 40), et les groupes d'une page.
+  const rangeeSousPageV4 = (k) => {
+    const sp = SOUS_PAGES_V4[k];
+    if (k === 'mon-profil') return (
+      <button key={k} type="button" className="vrm-set-ligne vrm-pm4-moi" data-reglage-id={k} data-sous-ouvrir={k} aria-haspopup="true" onClick={() => ouvrirSous(k)}>
+        <span className="vrm-pm4-av" aria-hidden="true">{AUTH.user ? <AvatarCompte key={AUTH.user.id} owner={AUTH.user.id} headers={enTeteSession} lettre={String(AUTH.user.email || '?').slice(0, 1).toUpperCase()}/> : <Icon name="compte" size={18}/>}</span>
+        <span className="vrm-set-lib"><b className="vrm-sensible">{AUTH.user ? AUTH.user.email : tr(sp.titre)}</b><small className="vrm-pm4-sous">{tr(sp.titre)}</small></span>
+        {chevron}
+      </button>
+    );
+    return ligne({ id: k, type: 'panneau', ic: sp.ic, lib: tr(sp.titre), val: k === 'prudence' ? cadenceV4() : null, data: { 'data-v4-sous-page': k } });
+  };
+  // (9 déc., maquette v4 34) « Prudence · 50 / h » : la cadence d'actions par heure, telle que l'extension la lit (`vinted_cadence`,
+  // une valeur par compte, défaut 50 — src/reglagesAutoLigne.js). Plusieurs comptes à des cadences différentes ⇒ rien (jamais une moyenne).
+  const cadenceV4 = () => {
+    let c; try { c = load('vinted_cadence', null); } catch (_) { return null; }
+    const comptesC = c && typeof c === 'object' && c.comptes && typeof c.comptes === 'object' ? Object.values(c.comptes) : [];
+    const v = new Set(comptesC.map((x) => (x && Number.isInteger(x.actionsHeure) ? x.actionsHeure : 50)));
+    if (!v.size) v.add(50);
+    return v.size === 1 ? tr('v4.pm.parHeure', { n: [...v][0] }) : null;
+  };
+  const groupesV4 = (gs) => gs.map((g) => (
+    <section key={g.id} className="vrm-set-groupe vrm-pm4-groupe" data-groupe-reglages={g.id}>
+      {g.titreCle ? <h3 className="vrm-set-titre">{tr(g.titreCle)}</h3> : null}
+      <div className="vrm-set-liste" data-pm4-liste="">{g.items.map((it) => (it.v4page ? rangeeSousPageV4(it.id) : ligne(it)))}</div>
+    </section>
+  ));
+  const piluleTheme = () => {
+    if (!onApparence) return null;
+    const choix = ['sombre', 'clair', 'auto'].concat(apparence === 'soir' ? ['soir'] : []).filter((m) => APPARENCES.includes(m));
+    return (
+      <div className="vrm-pm4-theme" role="radiogroup" aria-label={tr('reglages.apparence.lib')} data-reglage-id="apparence" data-reglage-apparence={apparence || ''} data-apparence-choix={apparence || ''}>
+        {choix.map((m) => <BoutonNatif key={m} variante="texte" className={'vrm-pm4-pilule' + (apparence === m ? ' is-actif' : '')} onClick={() => onApparence(m)} attrs={{ role: 'radio', 'aria-checked': apparence === m, 'data-apparence': m, 'data-apparence-coche': apparence === m ? '1' : '0', 'data-reglage-sombre': m === 'sombre' ? (dark ? 'on' : 'off') : undefined }}>{m === 'auto' ? tr('v4.pm.auto') : libelleApparence(m)}</BoutonNatif>)}
+      </div>
+    );
+  };
+  // Le corps d'une sous-page v4 (appelé au rendu de son panneau : une déclaration, hissée).
+  function corpsSousPageV4(k) {
+    return <div className="vrm-pm4-page" data-v4-page={k}>{k === 'mon-profil' && AUTH.user ? profil : null}{groupesV4(groupesSousPageV4(k, itemsV4))}</div>;
+  }
+  const ecranCategorie = (c, { avecTitre }) => {
+    const v4 = dispositionV4(idV2(c.id), c.ids, itemsV4);
+    return (
+    <section key={c.id} id={`parametres-${c.id}`} className={'vrm-pm-cat' + (v4 ? ' vrm-pm4-cat' : '')} data-categorie-ecran={c.id}>
+      {avecTitre && <h2 className="vrm-pm-cat-h" style={{color:C.text}}>{v4 ? null : <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>}{titreCat(c.id)}</h2>}
+      {v4 ? <>{idV2(c.id) === 'apparence' ? piluleTheme() : null}{idV2(c.id) === 'aide' && !q ? <div className="vrm-pm4-alerte" data-pm4-alerte=""><AlerteParametresVue choses={chosesAlerte} onVoir={()=>allerAuReglage('toutvabien')}/></div> : null}{groupesV4(v4)}</> : <>
       {c.expert && <p className="vrm-pm-expert" data-reglages-expert="" style={{color:C.muted}}>{tr('parametres.expert')}</p>}
       {teteCategorie(c.id)}
-      {c.groupes.map((g) => groupe({ id: g.id, titre: g.titreCle ? tr(g.titreCle) : (g.titre || null), items: g.items, pied: g.pied }))}
+      {c.groupes.map((g) => groupe({ id: g.id, titre: g.titreCle ? tr(g.titreCle) : (g.titre || null), items: g.items, pied: g.pied }))}</>}
     </section>
-  );
+    );
+  };
   const q = rechercheReglage.trim();
   // La recherche : dans TOUTES les catégories (avant : l'onglet « Réglages » seul) ; le nom de la
   // catégorie et celui du groupe comptent (« argent » trouve le statut, l'URSSAF, les prix d'achat).
@@ -2923,15 +3002,27 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (22 nov., bugs-totale) La barre du haut du téléphone disait « ‹ Menu » au-dessus du « ‹ Paramètres » de la page (deux
   // retours, deux destinations). Une page de Paramètres ouverte le dit à la barre, qui porte alors SON retour (le même
   // libellé, le geste retour) ; celui de la page se tait au téléphone (styles-reglages.css).
-  const pageReglages = etroit && !q && (ouvert || catOuverte) ? (ouvert ? titreRetour : tr('ecran.settings')) : '';
+  const pageReglages = etroit && (ouvert || (catOuverte && !q)) ? (ouvert ? titreRetour : tr('ecran.settings')) : '';
   // (8 déc., v3 — Julien : « aucun ancien design ») La barre du haut du téléphone porte aussi le TITRE de la page ouverte (la tête v3 :
   // le titre dans la barre, plus un grand titre sous elle) : le nom du panneau, de la catégorie, sinon « Paramètres ».
-  const titrePageReglages = pageReglages ? (ouvert ? (typeof ouvert.lib === 'string' ? ouvert.lib : '') : catOuverte ? titreCat(catOuverte.id) : '') : '';
-  React.useEffect(() => { try { window.__vrmPageReglages = pageReglages || ''; window.__vrmTitreReglages = titrePageReglages || ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, [pageReglages, titrePageReglages]);
-  React.useEffect(() => () => { try { window.__vrmPageReglages = ''; window.__vrmTitreReglages = ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, []);
+  const titrePageReglages = pageReglages ? (ouvert ? (ouvert.titrePage || (typeof ouvert.lib === 'string' ? ouvert.lib : '')) : catOuverte ? titreCat(catOuverte.id) : '') : '';
+  // (9 déc., v4) Le rond « ‹ » de la barre (App.jsx) est LE retour d'une page ou d'une sous-page au téléphone : il porte
+  // `data-categorie-retour` / `data-sous-retour` (le niveau ouvert, publié ici) et ferme par l'événement `vrm:reglages-retour`
+  // (un cran : le panneau, puis la catégorie) — même ouverte par un lien, sans entrée d'historique.
+  const niveauReglages = ouvert ? 'sous' : catOuverte && !q ? 'cat' : '';
+  // (9 déc., maquette v4 39) Notifications : les réglages du téléphone (activer, « Me prévenir ») DANS la page, en tête — le panneau
+  // monté (jamais paresseux) est simplement montré là, avant la liste (`order` : src/natif/v4-parametres.css).
+  const pushDansPage = !!(etroit && !q && !ouvert && catOuverte && idV2(catOuverte.id) === 'notifications');
+  const retourRef = React.useRef(null);
+  retourRef.current = () => { if (ouvert) fermerSous(); else if (catOuverte) fermerCategorie(); };
+  React.useEffect(() => { const f = () => { try { retourRef.current && retourRef.current(); } catch (_) {} }; window.addEventListener('vrm:reglages-retour', f); return () => window.removeEventListener('vrm:reglages-retour', f); }, []);
+  // (9 déc., rien-ne-bouge) Dans la MÊME image que la page ouverte (effet de mise en page) : avant, la barre gardait « Paramètres »
+  // une image, puis le titre de la catégorie (deux lignes) poussait toute la page de 41 px (banc rien-ne-bouge).
+  React.useLayoutEffect(() => { try { window.__vrmPageReglages = pageReglages || ''; window.__vrmTitreReglages = titrePageReglages || ''; window.__vrmNiveauReglages = niveauReglages; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, [pageReglages, titrePageReglages, niveauReglages]);
+  React.useEffect(() => () => { try { window.__vrmPageReglages = ''; window.__vrmTitreReglages = ''; window.__vrmNiveauReglages = ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, []);
 
   return (
-    <div ref={racine} className="vrm-set vrm-pm" data-espace="autres" data-reglages-disposition={etroit ? 'telephone' : 'ordinateur'} data-sous-ecran-ouvert={ouvert ? ouvert.id : ''}
+    <div ref={racine} className="vrm-set vrm-pm" data-espace="autres" data-reglages-disposition={etroit ? 'telephone' : 'ordinateur'} data-pm4-push-dans-page={pushDansPage ? '' : undefined} data-sous-ecran-ouvert={ouvert ? ouvert.id : ''}
       data-parametres="" data-categorie-ouverte={catOuverte ? catOuverte.id : ''} data-recherche-active={q ? '1' : ''}
       style={{'--vrm-set-filet': C.border, '--vrm-set-appui': `${C.text}0a`}}>
       {/* (17 nov., accessibilité WCAG 1.3.1) L'écran avait des h2/h3 mais aucun h1 : le titre de l'écran, lu seulement. */}
@@ -2959,14 +3050,14 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         // (21 nov., ux-reglages, audit design n° 34) UN retour : « ‹ Paramètres » (ou « ‹ sa catégorie ») en texte accent,
         // comme une page poussée native (`n-barre-retour`), puis le grand titre — plus de rond gris ni de fil d'Ariane.
         <><div className="vrm-set-nav ux-pm-barre" data-ux-pm-barre="">
-          <BoutonNatif variante="texte" className="vrm-set-retour ux-pm-retour" icone={<GlypheNatif nom="chevron" taille={22} className="n-barre-retour-fleche"/>} onClick={fermerSous} attrs={{ 'data-sous-retour': '', 'aria-label': tr('natif.retourVers', { ecran: titreRetour }) }}>{titreRetour}</BoutonNatif>
+          <BoutonNatif variante="texte" className="vrm-set-retour ux-pm-retour" icone={<GlypheNatif nom="chevron" taille={22} className="n-barre-retour-fleche"/>} onClick={fermerSous} attrs={{ 'data-sous-retour': etroit ? undefined : '', 'aria-label': tr('natif.retourVers', { ecran: titreRetour }) }}>{titreRetour}</BoutonNatif>
           <StatutSauvegardeReglages/>
         </div>
         <h2 className="vrm-set-h1 vrm-set-sous-h ux-pm-titre" data-ux-pm-titre="">{ouvert.lib}</h2></>
       ) : catOuverte && !q ? (
         // ── UNE CATÉGORIE (téléphone) : « ‹ Paramètres », puis son grand titre ──
         <><div className="vrm-set-nav ux-pm-barre" data-ux-pm-barre="">
-          <BoutonNatif variante="texte" className="vrm-set-retour ux-pm-retour" icone={<GlypheNatif nom="chevron" taille={22} className="n-barre-retour-fleche"/>} onClick={fermerCategorie} attrs={{ 'data-categorie-retour': '', 'aria-label': tr('natif.retourVers', { ecran: tr('ecran.settings') }) }}>{tr('ecran.settings')}</BoutonNatif>
+          <BoutonNatif variante="texte" className="vrm-set-retour ux-pm-retour" icone={<GlypheNatif nom="chevron" taille={22} className="n-barre-retour-fleche"/>} onClick={fermerCategorie} attrs={{ 'data-categorie-retour': etroit ? undefined : '', 'aria-label': tr('natif.retourVers', { ecran: tr('ecran.settings') }) }}>{tr('ecran.settings')}</BoutonNatif>
           <StatutSauvegardeReglages/>
         </div>
         <h2 className="vrm-set-h1 vrm-set-sous-h vrm-pm-cat-titre ux-pm-titre" data-ux-pm-titre="">{titreCat(catOuverte.id)}</h2></>
@@ -2982,7 +3073,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         {/* Sans session : la porte vers l'écran de connexion, tout de suite (jamais derrière une catégorie). */}
         {MULTI_USER && !AUTH.user && !catOuverte && profil}
         {/* « Tout va bien ? » en tête QUAND quelque chose ne va pas : une rangée ambre, un geste. */}
-        {!catOuverte && !q && <AlerteParametresVue choses={chosesAlerte} onVoir={()=>allerAuReglage('toutvabien')}/>}
+        {/* (9 déc., maquette 25) Plus de rangée d'alerte en tête : elle ouvre la page Aide (au-dessus de « Tout va bien ? »).
+            Seul le DOM d'avant (échafaudage des bancs, src/designV2/reglage.js) la garde ici. */}
+        {!designV2 && !catOuverte && !q && <AlerteParametresVue choses={chosesAlerte} onVoir={()=>allerAuReglage('toutvabien')}/>}
         {q ? (
           resultats.length ? <>
             <p className="vrm-settings-search-info" role="status" data-recherche-trouves={nTrouves} style={{color:C.muted}}>{tr('reglages.recherche.trouves', { n: nTrouves })}</p>
@@ -3004,8 +3097,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
             // rangées : icône, nom, valeur, chevron — `ligneCategorie`, le même geste), « Avancé » (Sécurité des données).
             <section className="vrm-pm-racine v2-pm-racine" data-v2-parametres="">
               <div data-categories-reglages="" data-onglets-reglages="">
-                {catsV2.filter((c) => c.id === 'compte').map((c) => <div key="moi" className="v2-pm-liste" data-pm-moi="">{rangeeMoiV2(c)}{toutVaBienV2()}</div>)}
-                {sectionsPm(catsV2.filter((c) => c.id !== 'compte')).map(([s, cs]) => <React.Fragment key={s}>{titreSection(s, 'v2-pm-h')}<div className="v2-pm-liste" data-v2-pm-sections={catsV2.length} data-pm-liste={s}>{cs.map(rangeeCatV2)}</div></React.Fragment>)}
+                {catsV2.filter((c) => c.id === 'compte').map((c) => <div key="moi" className="v2-pm-liste" data-pm-moi="">{rangeeMoiV2(c)}</div>)}
+                {/* (9 déc., maquette 25) UNE liste : les huit catégories, sans rubrique ni phrase ; « Tout va bien ? » est dans Aide. */}
+                <div className="v2-pm-liste" data-v2-pm-sections={catsV2.length} data-pm-liste="v4">{ordreV4(catsV2).map(rangeeCatV2)}</div>
                 {/* (4 déc., A4) La rangée « Automatisations · dans l'extension » est dans SA catégorie « Automatismes et offres ». */}
               </div>
             </section>
@@ -3027,8 +3121,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
                 const liste = designV2 ? catsV2 : categories;
                 const opts = (c) => ({ actif: designV2 ? idV2(catActive || cat || 'compte') === c.id : catActive === c.id, surClic: () => { setCatActive(c.id); try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} } });
                 return <div className="vrm-pm-sommaire-groupes" data-categories-reglages="" data-onglets-reglages="">
-                  {liste.filter((c) => c.id === 'compte').map((c) => <div key="moi" className="vrm-set-liste" data-pm-moi="">{ligneMoi(c, opts(c))}{ligneToutVaBien()}</div>)}
-                  {sectionsPm(liste.filter((c) => c.id !== 'compte')).map(([s, cs]) => <React.Fragment key={s}>{titreSection(s, 'vrm-pm-som-h')}<div className="vrm-set-liste" data-pm-liste={s}>{cs.map((c) => ligneCategorie(c, opts(c)))}</div></React.Fragment>)}
+                  {liste.filter((c) => c.id === 'compte').map((c) => <div key="moi" className="vrm-set-liste" data-pm-moi="">{ligneMoi(c, opts(c))}</div>)}
+                  <div className="vrm-set-liste" data-pm-liste="v4">{ordreV4(liste).map((c) => ligneCategorie(c, opts(c)))}</div>
                 </div>;
               })()}
             </nav>
@@ -3038,8 +3132,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
           </div>
         )}
       </>}
-      {panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!ouvert || ouvert.id!==it.id} data-sous-ecran={it.id} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
+      {panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!(ouvert && ouvert.id===it.id) && !(it.id === 'push' && pushDansPage)} data-sous-ecran={it.id} data-pm4-dans-page={it.id === 'push' && pushDansPage ? '' : undefined} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
         {contenuPanneau(it,false)}
+        {APRES_PANNEAU_V4[it.id] ? groupesV4([{ id: `v4-apres-${it.id}`, titreCle: null, items: APRES_PANNEAU_V4[it.id].map((id) => itemsV4.get(id)).filter(Boolean) }].filter((g) => g.items.length)) : null}
       </div>)}
     </div>
   );

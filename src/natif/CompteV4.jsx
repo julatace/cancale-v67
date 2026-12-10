@@ -6,20 +6,23 @@
 //   Sans photo : l'initiale du pseudo sur #202024, à la même taille (rien ne bouge quand la photo arrive : la place est la même).
 // LA PHOTO : seulement ce que la page lue fournit DÉJÀ — Vinted : la ligne `harvest_{uid}_profile` (captée par l'extension en lisant
 // SON profil : `payload.user.photo.thumbnails`, mesuré le 9 déc. en lecture : 9 profils sur 20 portent une photo). Aucune requête
-// nouvelle à Vinted (§3). Leboncoin, eBay, Vestiaire : aucune photo de compte captée aujourd'hui ⇒ l'initiale.
+// nouvelle à Vinted (§3). Leboncoin et Vestiaire (ext. 5.586, `avatarsites`) : la ligne `profils_sites` = { leboncoin|vestiaire:
+// { [id]: { photo: { url, lueLe } } } }, captée au passage par l'extension sur les pages déjà lues, pour le compte de l'onglet seul.
+// eBay : aucune photo lisible (GetUser n'en porte pas) ⇒ l'initiale. La clé d'un compte : l'uid pour Vinted, `site:id` ailleurs
+// (`cleAvatar` — jamais un pseudo : deux comptes au même pseudo sur deux sites n'ont jamais la même photo).
 // La lecture (une seule par session, projetée : l'adresse de la vignette 100, jamais `select=data`) est posée par l'app
 // (`poserLecteurAvatars`) ; elle ne part qu'au premier compte dessiné.
 import React from 'react';
 import { cx } from './outils.js';
 
 const SITES = { vinted: 'V', leboncoin: 'L', lbc: 'L', ebay: 'e', vestiaire: 'VC', vc: 'VC' };
-const avatars = new Map();          // uid → adresse de la vignette (ou '' : lu, pas de photo)
+const avatars = new Map();          // clé (`cleAvatar`) → adresse de la vignette (ou '' : lu, pas de photo)
 let etat = 'rien';                  // 'rien' · 'encours' · 'lu' · 'passu'
 let lecteur = null;
 const abonnes = new Set();
 const prevenir = () => { for (const f of abonnes) { try { f(); } catch (_) {} } };
 
-// L'app pose SA lecture : () => Promise<[{ uid, url }] | null>.
+// L'app pose SA lecture : () => Promise<[{ uid, url }] | null> (`uid` = la clé de `cleAvatar`).
 export function poserLecteurAvatars(fn) { lecteur = typeof fn === 'function' ? fn : null; }
 // Les lignes `harvest_{uid}_profile` projetées → { uid, url } (la vignette 100, sinon 150, sinon la plus petite au-dessus de 44).
 export function avatarsDepuisProfils(lignes) {
@@ -34,6 +37,39 @@ export function avatarsDepuisProfils(lignes) {
   }
   return out;
 }
+// La clé de la photo d'un compte : l'uid Vinted tel quel ; `leboncoin:{uuid}` (sans « lbc-account: », en minuscules) ;
+// `vestiaire:{id}` ; `ebay:{clé}`. Un site inconnu ⇒ '' (aucune photo, jamais celle d'un autre site).
+const SITE_NORME = { vinted: 'vinted', leboncoin: 'leboncoin', lbc: 'leboncoin', vestiaire: 'vestiaire', vc: 'vestiaire', ebay: 'ebay' };
+export function cleAvatar(compte) {
+  const c = compte || {};
+  if (c.uid == null || c.uid === '') return '';
+  const site = SITE_NORME[String(c.site || 'vinted').toLowerCase()] || '';
+  if (!site) return '';
+  if (site === 'vinted') return String(c.uid);
+  const id = site === 'leboncoin' ? String(c.uid).replace(/^lbc-account:/i, '').toLowerCase() : String(c.uid);
+  return id ? site + ':' + id : '';
+}
+// La ligne `profils_sites` projetée ({ l: data->leboncoin, v: data->vestiaire }) → { uid: 'site:id', url }.
+// Adresse du site seulement (img.leboncoin.fr…, images.vestiairecollective.com/profil/…), sinon ''.
+const URL_SITE = {
+  leboncoin: /^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\/[^\s"'<>\\]{1,400}$/i,
+  vestiaire: /^https:\/\/images\.vestiairecollective\.com\/profil\/[\w.-]{1,120}$/i,
+};
+export function avatarsDepuisSites(lignes) {
+  const out = [];
+  for (const l of Array.isArray(lignes) ? lignes : []) {
+    if (!l || l.id !== 'profils_sites') continue;
+    for (const [site, carte] of [['leboncoin', l.l], ['vestiaire', l.v]]) {
+      if (!carte || typeof carte !== 'object' || Array.isArray(carte)) continue;
+      for (const [id, e] of Object.entries(carte)) {
+        const url = e && e.photo && typeof e.photo.url === 'string' ? e.photo.url : '';
+        const cle = cleAvatar({ uid: id, site });
+        if (cle) out.push({ uid: cle, url: URL_SITE[site].test(url) ? url : '' });
+      }
+    }
+  }
+  return out;
+}
 function charger() {
   if (etat !== 'rien' || !lecteur) return;
   etat = 'encours';
@@ -43,17 +79,25 @@ function charger() {
     etat = 'lu'; prevenir();
   }, () => { etat = 'passu'; prevenir(); });
 }
-function useAvatar(uid) {
+function useAvatar(cle) {
   const [, maj] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => { abonnes.add(maj); charger(); return () => { abonnes.delete(maj); }; }, []);
-  return uid != null ? avatars.get(String(uid)) || '' : '';
+  return cle ? avatars.get(cle) || '' : '';
+}
+// (9 déc., intégration v4) La même photo pour un rond qui n'est PAS celui de CompteV4 (le rond de l'inventaire Annonces/Stock,
+// src/natif/visuel/photosProfil.js) : Leboncoin et Vestiaire par la même lecture partagée. Sans clé, rien n'est lu (la lecture
+// ne part qu'au premier rond qui en a besoin) — jamais une seconde lecture.
+export function usePhotoSiteCompte(cle) {
+  const [, maj] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => { if (!cle) return undefined; abonnes.add(maj); charger(); return () => { abonnes.delete(maj); }; }, [cle]);
+  return cle ? avatars.get(cle) || '' : '';
 }
 
 export function initialeDe(login) { const s = String(login || '').replace(/^[^0-9a-zA-ZÀ-ÿ]+/, ''); return s ? s.charAt(0).toLocaleUpperCase() : '?'; }
 
 export function AvatarCompte({ compte = null, taille = 28, site = true }) {
   const c = compte || {};
-  const url = useAvatar(c.uid);
+  const url = useAvatar(cleAvatar(c));
   const [ko, setKo] = React.useState(false);
   const marque = site ? SITES[String(c.site || 'vinted').toLowerCase()] || '' : '';
   return (

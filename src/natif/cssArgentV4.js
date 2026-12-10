@@ -6,3 +6,12 @@ export function chargerCssArgentV4() {
   if (!promesse) promesse = import('./v4-argent.css').catch(() => { promesse = null; });
   return promesse;
 }
+
+// (10 déc., budget de vitesse) La feuille v4 du Menu (maquette 23) : statique dans App, elle pesait sur la première ouverture de
+// CHAQUE écran ; elle part maintenant à l'ouverture du Menu, qui attend qu'elle soit arrivée pour se dessiner (rien ne bouge).
+let promesseMenu = null, menuPret = false;
+export function chargerCssMenuV4() {
+  if (!promesseMenu) promesseMenu = import('./v4-menu.css').then(() => { menuPret = true; }, () => { promesseMenu = null; });
+  return promesseMenu;
+}
+export const cssMenuV4Pret = () => menuPret;

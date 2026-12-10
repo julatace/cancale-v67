@@ -168,7 +168,10 @@
   :root:root body .n-v3-tete .n-barre-droite > button .n-coin-pastille { top: 0 !important; right: 0 !important; z-index: 2 !important; min-width: 17px !important; height: 17px !important; padding: 0 4px !important; border: 0 !important;
     display: grid !important; place-items: center !important; box-sizing: border-box !important; background: var(--n-v3-encre) !important; color: var(--n-v3-sur-actif) !important; font: 700 11px/17px var(--n-police) !important; }
   :root:root body .n-v3-tete .n-barre-droite > button .n-coin-point { z-index: 2 !important; top: 3px !important; right: 3px !important; }
+  /* (9 déc., hors ligne propre) le point GRIS du hors ligne, en bas à droite du rond (la pastille du nombre garde le haut). */
+  :root:root body .n-coin-hl { position: absolute !important; right: 3px !important; bottom: 3px !important; z-index: 2 !important; width: 9px !important; height: 9px !important; border-radius: 50% !important; background: var(--n-v3-gris, #8E8E95) !important; box-shadow: 0 0 0 2px var(--n-v3-fond, #0B0B0D) !important; pointer-events: none !important; }
   /* le rond de retour (Paramètres) et le « ? » de Paramètres : fond carte, sans contour */
+  :root:root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] { margin-left: -3px !important; }   /* (10 déc.) le rond de 38 (inset 3) au bord de la gouttière de 22, comme les ronds de droite */
   :root:root body .n-v3-tete .n-barre-gauche > button[data-v3-retour]::before { inset: 3px !important; border: 0 !important; background: var(--n-v3-surface) !important; }
   :root:root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] > .n-bouton-icone { position: relative !important; z-index: 1 !important; }
   :root:root body .vrm-set .vrm-set-tete .vrm-aide-bouton::before { inset: 3px !important; border: 0 !important; background: var(--n-v3-surface) !important; }
@@ -363,3 +366,28 @@
 :root:root body .vrm-maj-non { color: var(--n-v3-gris, #8E8E95) !important; }
 @keyframes n-v4-pastille-entre { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { :root:root body .n-v4-pastille, :root:root body .vrm-maj { animation: none !important; } }
+/* (10 déc., budget de vitesse) Les règles v4 de Messages que l'APP rend au démarrage (la tête des écrans poussés, ce que la
+   maquette cache) — venues de src/natif/v4-messages.css, qui part maintenant avec l'écran (FilsTous) ; ce que la maquette n'a pas : la ligne « Conversations · Favoris » (Favoris est dans le « ⋯ »), le titre
+   d'avant. La conversation est dans
+   src/natif/v4-conversation.css (chargée avant que la conversation ne se dessine). */
+.vg-fil-v4-ti, .vg-fil-v4-2 { display: none; }
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root:root body [data-v4-sous] .n-barre-gauche > button[data-v3-retour]::before { inset: 3px !important; border: 0 !important; background: var(--n-v3-surface) !important; }
+  :root:root body [data-v4-sous] .n-barre-gauche > button[data-v3-retour] > .n-bouton-icone { position: relative !important; z-index: 1 !important; }
+  :root:root body [data-v4-sous] + .n-v3-titre-ligne { padding: 4px 22px 28px !important; }
+  :root:root body [data-v4-sous] + .n-v3-titre-ligne > h1.n-v3-titre-dessous { font: 700 34px/41px var(--n-police) !important; letter-spacing: -.85px !important; color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-main [data-msg-zone-tous], :root:root body .vrm-main [data-msg-titre-v3] { display: none !important; }
+  :root:root body .vrm-main .vrm-message-workspace { margin: 0 !important; padding: 0 !important; background: none !important; box-shadow: none !important; }
+
+  /* (10 déc., « rien ne bouge au chargement ») La ligne garde SA place, « Tout va bien » quand il n'y a rien (son dessin d'origine,
+     30 nov.) : cachée à 0, elle naissait quand une alerte arrivait (≈ 10 s) et poussait toute la liste de 64 px (banc onglets-v3 V1).
+     Elle tient la gouttière de 22, comme tout bloc v4 (V10). */
+  :root:root body .vrm-main[data-ecran="messages"] .n-groupe[data-alertes-ligne] { margin: 0 22px 28px !important; }
+
+  /* ═══ E-mails (22) : la tête ici (rendue par App) ; la boîte dans src/boite-emails.css (chargé avec son écran) ═══ */
+  :root:root body .vrm-main [data-mail-tete-v2] { display: none !important; }
+
+  :root:root body .vrm-main .vrm-fav-tous { padding: 0 22px !important; }
+}
+}
