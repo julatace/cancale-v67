@@ -614,6 +614,19 @@ function aLaDemandeDiscret(charger) {
 // (9 déc., fluide) Tirer vers le bas pour actualiser (lectures existantes seulement) : chargé à part, au doigt seulement (hors du
 // démarrage : budget de vitesse). Au clavier et à la souris, il ne sert pas (la feuille de styles le cache aussi ≥ 760 px).
 const TirerActualiser = aLaDemandeDiscret(() => import('./TirerActualiser.jsx'));
+// (10 déc., budget de vitesse : Ventes 1992 Ko pour 1991, CI) « Tirer pour actualiser » arrive au PREMIER toucher de l'écran, plus
+// pendant l'ouverture : son morceau ne pèse plus sur la première image. Le geste se fait toujours en haut d'une liste déjà touchée.
+function TirerApresPremierToucher() {
+  const [pret, setPret] = React.useState(false);
+  React.useEffect(() => {
+    if (pret) return undefined;
+    const f = () => setPret(true);
+    window.addEventListener('touchstart', f, { capture: true, passive: true, once: true });
+    window.addEventListener('pointerdown', f, { capture: true, passive: true, once: true });
+    return () => { window.removeEventListener('touchstart', f, true); window.removeEventListener('pointerdown', f, true); };
+  }, [pret]);
+  return pret ? <TirerActualiser/> : null;
+}
 const AU_DOIGT = (() => { try { return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches; } catch (_) { return false; } })();
 // (20 nov., intégration 20nov — budget de démarrage) Colis à retirer : une carte par point (src/natif/RetraitsPoints.jsx,
 // lot retraits-visuel), chargée quand Achats l'affiche (hors du démarrage, comme les tableaux du 19 nov.).
@@ -37127,7 +37140,7 @@ function AppCoeur() {
         {!baseKO && !horsLigne && <MentionCopie/>}   {/* (11 nov.) hors ligne, la pastille dit déjà « vu à hh:mm » */}
         {/* (11 nov., temps réel) La veille des lignes écrites par l'extension (src/tempsReel.js) : ce qui
             change chez le serveur est relu par l'écran qui le montre, sans recharger ; pastille flottante. */}
-        {AU_DOIGT && authState.user && authState.user.id ? <TirerActualiser/> : null}
+        {AU_DOIGT && authState.user && authState.user.id ? <TirerApresPremierToucher/> : null}
         {MULTI_USER && authState.user && authState.user.id && <VeilleTempsReel uid={String(authState.user.id)} lireDepuis={lireVeilleTempsReel(String(authState.user.id))} urlBase={SUPABASE_URL} cleApi={SUPABASE_KEY} jeton={() => (AUTH.session && AUTH.session.access_token) || null} realtimePret={realtimeTempsReelPret}/>}
         {/* (9 nov., lot AG) UNE ligne de fraîcheur en haut de l'app : « Tout est à jour · vérifié il y a N min »,
             ou la source en retard NOMMÉE avec son geste (src/fraicheur.js). Base injoignable ⇒ elle se tait

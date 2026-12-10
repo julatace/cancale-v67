@@ -209,8 +209,11 @@ async function partieB(nav, viewport, tactile, sombre) {
           dit(trouve, `${nom} : un filtre de compte visible`);
           if (!trouve) { await pg.screenshot({ path: path.join(CAPT, `sans-${ecran}-${w}.png`) }); return; }
           await pg.waitForTimeout(800);
-          const b = await pg.evaluateHandle((s) => [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL);
-          await b.asElement().click();
+          // (10 déc.) Le bouton relu AU MOMENT du toucher (un écran qui se re-rend après sa lecture remplace son nœud : « not attached »,
+          // CI de #1918 sur Stock) — la règle jugée ensuite est la même.
+          const visible = () => pg.evaluateHandle((s) => [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL);
+          let b = await visible();
+          try { await b.asElement().click(); } catch (_) { await pg.waitForTimeout(800); b = await visible(); await b.asElement().click(); }
           const fsc = await b.asElement().evaluate((x) => x.hasAttribute('data-fsc-ouvrir'));
           if (fsc) {
             await pg.waitForFunction(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-compte]')].some((x) => x.getClientRects().length), null, { timeout: 6000 }).catch(() => {});
