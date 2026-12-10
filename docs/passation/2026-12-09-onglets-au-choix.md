@@ -46,8 +46,14 @@ Demande de Julien, mot pour mot : « on peut laisser le choix un peu comme les a
   corrigé (`ajouteSansTitre` dans `TeteNative`, K5 compte les titres).
 - `onglets-menu` (70 verts / 38 rouges) et `barre-onglets` (natif-coque 3 / 2) : les MÊMES rouges sur design-v4 seule (têtes v4).
 - Achats affiche « Achats » deux fois (tête + écran) : déjà sur design-v4 seule, pas touché ici.
-- `budget-vitesse` : JS « appareil neuf » de Ventes, Achats et Argent relevé à la main (+25 / +28 Ko de plafond ; raison dans
-  `scripts/budget-vitesse.json`, `releves`) — la règle et le catalogue sont au démarrage, la feuille et l'espace eBay à la demande.
+- `budget-vitesse` : AUCUN plafond relevé (un relevé a été poussé puis annulé le 10 déc. : interdit). Les Ko se reprennent dans
+  le code : au démarrage, des identifiants seuls (`src/ongletsChoix.js`) ; ajouter/retirer (`src/onglets/edition.js`), l'aperçu
+  (`ModifierBarre.css`) et le nommage des places partent avec la feuille « Modifier ». Mesuré (build de la branche contre sa base
+  a2c8fde, gzip) : démarrage 1 538 → 1 540 Ko (`audit-poids-demarrage`) ; App.js +2,6 Ko, App.css +0,03 Ko ; à la demande :
+  ModifierBarre 1,3 + 0,4 Ko, EspaceEbayChoix 0,9 Ko, fr-reste 0,2 Ko, chaque langue ≈ 0,3 Ko.
+  Les dépassements de `budget-vitesse` en CI (Ventes, Achats, Argent, Ma journée, Stock : 7 à 25 Ko) se voient AUSSI sur des
+  branches de main sans ce lot (claude/ebay-heure-delai, claude/v4-ecrans, le 9 déc. au soir) : la mesure est bimodale (≈ 1 570
+  ou ≈ 1 980 Ko selon les morceaux chargés dans la fenêtre).
 
 ## Geste de Julien
 Aucun. Pour essayer : Menu (le « ⋯ ») → « Onglets de la barre ».
