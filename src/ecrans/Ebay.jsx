@@ -2500,7 +2500,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
 //   paires      : ses paires en ligne (`useEbayPaires`) ; numsConnus : les N°
 //                 connus de VRM ; titreDeNum : N° → titre ; pris : N° → annonce
 //                 eBay qui le porte déjà (une paire, une annonce).
-function EbayAnnonceCard({ it, first, onSaved, numero = '', eligible, paires = [], numsConnus = null, titreDeNum = null, pris = null, onSku, onOffre, compteNom = '',
+function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', eligible, paires = [], numsConnus = null, titreDeNum = null, pris = null, onSku, onOffre, compteNom = '',
   regle = null, bloquee = null, achat, onRegle, enLot = false, prixAffiche, nomCompteConfirm = '',onRelire, offreEnCours = null, ventesCat = null }) {
   const E = EBAY_SKIN;
   // (1er déc., agir-connecte-partout) Modifier, faire une offre, supprimer : seulement si eBay est connecté sur CE compte (la porte :
@@ -2833,7 +2833,20 @@ function EbayAnnonceCard({ it, first, onSaved, numero = '', eligible, paires = [
           écrit en ambre sur chaque carte : le filtre « À relier » et la note sous
           la liste le disent UNE fois (§7). La règle d'offre, la suppression, la
           modification et l'offre aux observateurs vivent dans la fiche. ── */}
-      <div className="vrm-eb-tete">
+      {/* ⚠️ (10 déc. fin d'après-midi — « rangées d'Annonces en v4 : vraie vignette, prix avec €, « Relier » en pilule ») DANS L'ONGLET
+          eBAY : la rangée v4 des ventes (vignette 64, « Modèle · taille », N° · jours · observateurs, le prix ÉCRIT avec sa monnaie),
+          toute la rangée se touche (la fiche, comme avant) ; « Relier » est une pilule quand le lien manque. Mêmes data-*. */}
+      {v4 ? (
+        <div className="vrm-eb-tete ebe-a" data-ebe-annonce-v4="">
+          <button type="button" className="ebv-ligne ebe-a-ligne" data-ebay-carte-ouvrir={it.itemId} aria-expanded={open} onClick={() => { if (basculerAvant(avEb['data-sb-avant-cle'])) return; setOpen((o) => !o); }}>
+            <span className="ebv-c-article"><Natif.VignetteV4 src={typeof it.photo === 'string' ? it.photo : ''} alt="" taille={64}/>
+              <span className="ebv-textes"><b className="ebv-titre">{Natif.titreTaille(it.title || '—', '')}</b>
+                <small className="ebv-sous" data-relie={numero} data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{[numero ? 'N° ' + numero : '', supprimee ? 'supprimée d’eBay' : j != null ? tr('ebe.a.jours', { n: j }) : '', obs ? tr('ebe.a.obs', { n: obs }) : '', compteNom].filter(Boolean).join(' · ')}</small></span></span>
+            <span className="ebv-c-montant" data-ebay-prix={prixVuN != null ? prixVuN.toFixed(2) : ''}>{prixVuN != null ? formaterMontantEbay(prixVuN.toFixed(2), it.currency || (it.detail && it.detail.currency) || 'EUR') : '—'}</span>
+          </button>
+          {!numero && !supprimee ? <Natif.Pilule className="ebe-a-relier" onClick={() => { setRelierOuvert((o) => !o); setOffreOuverte(false); setRegleOuverte(false); dire(''); }} libelle={`${tr('ebe.a.relier')} : ${it.title || it.itemId}`} attrs={{ 'data-relier-ouvrir': it.itemId, 'aria-expanded': relierOuvert }}>{tr('ebe.a.relier')}</Natif.Pilule> : null}
+        </div>
+      ) : <div className="vrm-eb-tete">
         <button type="button" className="vrm-eb-ouvrir" data-ebay-carte-ouvrir={it.itemId} aria-expanded={open} onClick={() => { if (basculerAvant(avEb['data-sb-avant-cle'])) return; setOpen((o) => !o); }}
           /* (11 nov., lot accessibilité) Nommé par ce qu'il montre (titre, N°, état) ; ouvert/fermé : aria-expanded. */>
           <PhotoVente src={it.photo} size={56} />
@@ -2852,7 +2865,7 @@ function EbayAnnonceCard({ it, first, onSaved, numero = '', eligible, paires = [
             <Bouton variante="discret" taille="petit" icone="more" data-ebay-carte-plus={it.itemId} aria-expanded={open} aria-label={open ? "Fermer la fiche de l'annonce" : "Fiche de l'annonce : modifier, règle d'offre, supprimer"} onClick={() => setOpen((o) => !o)} />
           </span>
         </div>
-      </div>
+      </div>}
       {relierOuvert && (
         <div data-relier-panneau={it.itemId} className="vrm-eb-panneau" style={{ background: E.card2, borderRadius: 12, padding: '11px 12px' }}>
           <div style={{ fontSize: 12, color: E.muted, lineHeight: 1.5, marginBottom: 8 }}>Quel article est dans cette annonce ? C'est toi qui choisis.</div>
@@ -5324,7 +5337,13 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
       <Pourquoi>Je n'ai pas pu lire les annonces {illisiblesAnnonces.length > 1 ? 'des comptes eBay' : 'du compte eBay'} {illisiblesAnnonces.map(nomCompteEbay).join(', ')} — rien n'est perdu. La liste ci-dessous ne {illisiblesAnnonces.length > 1 ? 'les' : 'le'} compte pas.</Pourquoi>
     </div>
   );
-  const lignePasSu = pasSu.length > 0 && (
+  // ⚠️ (10 déc. fin d'après-midi — coordinateur : « supprimer l'avertissement Vinted dans l'espace eBay, une ligne d'état discrète au
+  // plus, absente pour un vendeur eBay seul ») DANS L'ONGLET eBAY (`partie` posée) : UNE ligne grise courte ; ce qui parle de Vinted
+  // ne paraît pas quand le vendeur n'a AUCUN compte Vinted (VRM eBay seul) ; la phrase entière reste sur l'écran Annonces · eBay.
+  const sansVinted = !(Array.isArray(comptes) && comptes.length);
+  const pasSuOnglet = pasSu.filter((x) => !(sansVinted && /Vinted/.test(x)));
+  const lignePasSuOnglet = pasSuOnglet.length > 0 ? <p className="vrm-ebe-etat" role="status" data-ebay-pas-su={pasSuOnglet.length} data-ebe-etat-ligne="">{tr(pasSuOnglet.every((x) => /Vinted/.test(x)) ? 'ebe.passu.vinted' : 'ebe.passu.autres')}</p> : null;
+  const lignePasSu = partie ? lignePasSuOnglet : pasSu.length > 0 && (
     <div data-ebay-pas-su={pasSu.length} style={{ ...bloc(E.warn), fontSize: 13, color: E.text, lineHeight: 1.5 }}>
       ⚠️ Je n'ai pas pu lire {pasSu.length === 1 ? pasSu[0] : pasSu.slice(0, -1).join(', ') + ' ni ' + pasSu[pasSu.length - 1]} — rien n'est perdu, rouvre l'écran dans un moment. En attendant, {effets.join(', et ')}.
     </div>
@@ -5668,13 +5687,16 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
       numeroDe: (it) => numEbayLu(it.sku, it.itemId, null, it.depuis), achatDe: (n) => (achats.has(n) ? achats.get(n) : null) }) || [];
     const plancherDe = (n) => { const k = n ? cleNum(n) : ''; const p = k && planchersImport ? planchersImport.get(k) : null; return p && Number.isInteger(p.c) ? p.c : null; };
     const jusqua = (l) => { const pl = plancherDe(l.numero); if (pl == null || !l.prixCents) return null; const m = Math.floor((1 - pl / l.prixCents) * 100); return m; };
+    // (10 déc. fin d'après-midi, Julien : « trop d'écriture ») Aucun paragraphe : « N annonces suivies » (l'explication derrière le
+    // « ? »), les rangées, et UN bouton plein « Faire une offre à N ».
+    const pretes = lignesI.filter((l) => l.etat === 'prete').length;
     return wrap(<>
       {pilules}
-      <p className="vrm-ebe-note" data-ebe-interesses-explique="">{tr('ebe.int.explique')}</p>
       {eligibles === undefined || (eligibles && eligibles.enLecture) ? <div className="vrm-ebe-vide"><p>{tr('ebe.int.lecture')}</p></div>
         : !eligibles || !elig ? <div className="vrm-ebe-vide" data-ebe-interesses="pas-su"><p>{tr('ebe.int.passu')}</p></div>
           : !lignesI.length ? <div className="vrm-ebe-vide" data-ebe-interesses="0"><p>{tr('ebe.int.vide')}</p></div>
             : <>
+              <div className="ebe-int-tete" data-ebe-interesses-tete=""><Natif.Lab>{tr('ebe.int.suivies', { n: lignesI.length })}</Natif.Lab><Pourquoi label={tr('ebe.int.aide')} titre={tr('ebe.int.aide')}>{tr('ebe.int.explique')}</Pourquoi></div>
               <div className="ebv-liste" data-ebe-interesses={lignesI.length}>
                 {lignesI.map((l) => { const m = jusqua(l); return (
                   <div key={l.cle} className="ebv-bloc" data-ebe-interesse={l.itemId} data-etat={l.etat} data-remise-max={m == null ? '' : m}>
@@ -5685,7 +5707,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
                     </div>
                   </div>); })}
               </div>
-              <button type="button" className="sb-touche vrm-ebe-vide-geste ebe-int-geste" onClick={() => setSerieOffres(true)} data-ebe-interesses-ouvrir="">{tr('ebe.int.ouvrir', { n: lignesI.filter((l) => l.etat === 'prete').length })}</button>
+              <div className="ebe-int-geste"><Natif.BoutonBlanc onClick={pretes ? () => setSerieOffres(true) : null} attrs={{ 'data-ebe-interesses-ouvrir': '' }}>{tr('ebe.int.faire', { n: pretes })}</Natif.BoutonBlanc></div>
             </>}
       {serieOffres && (
         <FeuilleOffresEbay onFermer={() => setSerieOffres(false)} appel={appelEbay} corpsCompte={corpsCompteEbay} confirmer={askConfirm} surFini={() => chargerEligibles()} lignes={lignesI}/>
@@ -5732,28 +5754,34 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
       {/* (14 nov., refonte visible) UNE barre (src/ui/BarreOutils) : le champ, le micro, « Vendre sur eBay » (sa porte
           devenue un « + » ; ouverte, la feuille de vente se déplie sous la barre) et les réglages de l'écran. */}
       <BarreOutils className="vrm-ebay-recherche-ligne vrm-pf-barre-ebay" valeur={q} onChange={setQ} placeholder={tr('plateformes.ebay.chercher')} label="Chercher une annonce eBay" champAttrs={{ 'data-ebay-recherche': '' }}>
-        <MicDictee titre="Chercher à la voix (« numéro 124 », « chemise bleue »)" onDirect={setQ} onText={(t) => setQ(requeteDeLaVoix(t).requete)}/>
-        {/* (6 nov.) Les réglages de l'écran, en feuille (règle d'offre, retrait automatique). */}
-        <button type="button" className="vrm-icon-control vrm-ebay-reglages-bouton" aria-label="Réglages eBay" title="Réglages eBay" data-ebay-reglages-ouvrir="" data-geste={gesteRegle ? '1' : undefined} onClick={() => setReglagesEbay('liste')}>
+        {partie ? null : <MicDictee titre="Chercher à la voix (« numéro 124 », « chemise bleue »)" onDirect={setQ} onText={(t) => setQ(requeteDeLaVoix(t).requete)}/>}
+        {/* (6 nov.) Les réglages de l'écran, en feuille (règle d'offre, retrait automatique). (10 déc.) Dans l'onglet eBay : le « + » de
+            la tête publie, les réglages sont en bas de la liste (« Réglages eBay ») — aucun bouton carré dans la barre. */}
+        {partie ? null : <button type="button" className="vrm-icon-control vrm-ebay-reglages-bouton" aria-label="Réglages eBay" title="Réglages eBay" data-ebay-reglages-ouvrir="" data-geste={gesteRegle ? '1' : undefined} onClick={() => setReglagesEbay('liste')}>
           <Icon name="gear" size={20}/>
-        </button>
-        {publier}
+        </button>}
+        {partie ? null : publier}
       </BarreOutils>
       {/* (6 nov.) Pour le conseil « Annonces eBay à relier » : le compte du filtre « À relier ». */}
       <ChiffreConseil cle="ebay.aRelier" valeur={setRelierAnn.size}/>
-      {chipsAnn.length > 1 && (
+      {chipsAnn.length > 1 && partie ? (
+        // (10 déc.) L'onglet eBay : les pilules v4 (rondes), mêmes `data-ebay-filtre`.
+        <Natif.RangeePilules defile libelle="Filtrer les annonces eBay" attrs={{ 'data-ebe-filtres': filtreAnn }}>
+          {chipsAnn.map(([k, label, n]) => <Natif.Pilule key={k} actif={filtreAnn === k} n={n} onClick={() => setFiltreAnn(k)} attrs={{ 'data-ebay-filtre': k }}>{label}</Natif.Pilule>)}
+        </Natif.RangeePilules>
+      ) : chipsAnn.length > 1 && (
         // (14 nov.) Les petites capsules communes des listes (src/ui/Filtres) ; mêmes `data-ebay-filtre`.
         <Filtres label="Filtrer les annonces eBay" valeur={filtreAnn} onChange={setFiltreAnn}
           options={chipsAnn.map(([k, label, n]) => ({ v: k, l: label, n, attrs: { 'data-ebay-filtre': k } }))}/>
       )}
     </div>
-    <div className="vrm-ebay-liste sb-liste" data-sb-liste="" style={{ background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, overflow: 'hidden' }}>
+    <div className={partie ? 'vrm-ebay-liste ebv-liste ebe-a-liste' : 'vrm-ebay-liste sb-liste'} data-sb-liste="" style={partie ? undefined : { background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, overflow: 'hidden' }}>
       {annVus.map((it, i) => {
         const n = numEbayLu(it.sku, it.itemId, null, it.depuis);
         const cle = cleAnnonce(it);
         return (
           <div key={(it._compte || '') + (it.itemId || i)} data-ebay-annonce={it.itemId || ''} data-ebay-compte={it._compte || ''}>
-            <EbayAnnonceCard it={it} first={i === 0} onSaved={() => resync(it._compte)} compteNom={melangeAnnonces ? nomCompteEbay(comptesEbay.find((c) => c.ref === it._compte) || { pseudo: it._pseudo }) : ''}
+            <EbayAnnonceCard v4={!!partie} it={it} first={i === 0} onSaved={() => resync(it._compte)} compteNom={melangeAnnonces ? nomCompteEbay(comptesEbay.find((c) => c.ref === it._compte) || { pseudo: it._pseudo }) : ''}
               numero={n}
               eligible={elig ? (elig.has(String(it.itemId)) ? true : (eligibles.complet ? false : undefined)) : undefined}
               paires={paires} numsConnus={numsConnus} titreDeNum={titreDeNum} pris={pris}
@@ -5776,12 +5804,12 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
       <div style={{ color: E.muted, fontSize: 13, textAlign: 'center', padding: '16px 0' }}>Aucune annonce ne correspond{qnAnn ? ' à cette recherche' : ' à ce filtre'}. <button type="button" onClick={() => { setQ(''); setFiltreAnn('toutes'); }} style={{ ...lienE, padding: '3px 9px', marginLeft: 6 }}>Tout voir</button></div>
     )}
     <div className="vrm-ebay-suite">
-    {(compteUnique || melangeAnnonces) && <div className="vrm-plat-intro" style={{ color: E.muted, fontSize: 12, margin: '12px 2px 0' }}>{compteUnique ? `Sur ton compte eBay ${compteUnique}.` : `Sur tes ${new Set(itemsVue.map((a) => a._compte)).size} comptes eBay.`}</div>}
+    {!partie && (compteUnique || melangeAnnonces) && <div className="vrm-plat-intro" style={{ color: E.muted, fontSize: 12, margin: '12px 2px 0' }}>{compteUnique ? `Sur ton compte eBay ${compteUnique}.` : `Sur tes ${new Set(itemsVue.map((a) => a._compte)).size} comptes eBay.`}</div>}
     {/* (6 nov., v36-visuel — Julien : « des murs de texte ») UNE ligne chacune ;
         la phrase entière derrière le « ⓘ » (le sens ne change pas, il se lit au toucher). */}
     {/* (23 nov.) « Fais pareil pour eBay » : l'offre aux observateurs en série — eBay choisit à qui (§3),
         chaque annonce part par la même route qu'à l'unité (prix vu relu, une offre par annonce en 48 h). */}
-    {nElig > 0 && (
+    {!partie && nElig > 0 && (
       <div className="vrm-ebay-serie" data-ebay-serie-ouvrir="offres" style={{ margin: '16px 2px 0' }}>
         <Bouton variante="secondaire" onClick={() => setSerieOffres(true)} style={{ minHeight: 44 }}>{tr('ebaySeries.offres.ouvrir', { n: nElig })}</Bouton>
       </div>
@@ -5791,7 +5819,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         lignes={lignesOffres({ items: itemsVue, eligibles, prixDe: (it) => { const c = cleAnnonce(it); return prixLocaux.has(c) ? prixLocaux.get(c) : it.price; },
           numeroDe: (it) => numEbayLu(it.sku, it.itemId, null, it.depuis), achatDe: (n) => (achats.has(n) ? achats.get(n) : null) }) || []}/>
     )}
-    {nSans > 0 && (
+    {!partie && nSans > 0 && (
       <div className="vrm-plat-note vrm-note-ligne" data-ebay-sans-observateur={nSans} style={{ fontSize: 13, color: E.muted, lineHeight: 1.4, margin: '16px 2px 0' }}>
         {nElig ? `Offre aux observateurs : ${nElig} annonce${nElig > 1 ? 's' : ''} sur ${nElig + nSans}` : 'Offre aux observateurs : personne pour l’instant'}{' '}
         <Pourquoi label="Offre aux observateurs" titre="Offre aux observateurs">{nElig ? `Offre aux observateurs possible sur ${nElig} annonce${nElig > 1 ? 's' : ''} · ` : ''}pas d'observateur à qui l'envoyer pour {nElig ? (nSans === 1 ? "l'autre" : `les ${nSans} autres`) : (nSans === 1 ? 'cette annonce' : `ces ${nSans} annonces`)} pour l'instant.</Pourquoi>

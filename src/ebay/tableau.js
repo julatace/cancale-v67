@@ -7,7 +7,7 @@
 //   · « pas su » ≠ 0 partout : une partie que la route n'a pas lue rend `null`.
 // Trois états d'une partie : `undefined` en cours · `{ ko }` pas su (avec sa raison) · lue.
 
-import { moisParis as moisParisApp } from '../dateParis.js';
+import { moisParis as moisParisApp, jourParis as jourParisApp, jourDecale } from '../dateParis.js';
 
 export const etatPartie = (p) => (p === undefined ? 'en-cours' : !p || p.ko ? 'ko' : 'lu');
 
@@ -138,4 +138,38 @@ export function correctionsEvidentes(aCorriger) {
     if (Object.keys(aspects).length) out.push({ itemId: String(c.itemId), sku: c.sku || '', aspects });
   }
   return out;
+}
+
+// ⚠️ (10 déc. fin d'après-midi — « petites tendances dans les cases ») LES TRACES DES CASES DE L'ONGLET eBAY. Rien de neuf : on
+// RANGE par jour (heure de Paris) ce que les cases comptent déjà.
+//   · `traceVentes` : les ventes des `jours` derniers jours (la règle du CA eBay de l'app, passée par `garder` : payées, pas annulées) ;
+//   · `traceVerse` : les versements ARRIVÉS en euros, cumulés jour après jour depuis le 1er du mois (la même règle que `verseMois`).
+// « Pas su » ⇒ null (aucune trace, jamais une ligne plate inventée) ; aucune donnée dans la fenêtre ⇒ null aussi (rien à montrer).
+export function traceVentes(commandes, garder, maintenant = Date.now(), jours = 14) {
+  if (!Array.isArray(commandes) || typeof garder !== 'function') return null;
+  const auj = jourParisApp(maintenant);
+  const cles = []; for (let k = jours - 1; k >= 0; k--) cles.push(jourDecale(auj, -k));
+  const n = Object.fromEntries(cles.map((c) => [c, 0]));
+  let total = 0;
+  for (const o of commandes) {
+    if (!o || !garder(o)) continue;
+    const t = Date.parse(o.creationDate || ''); if (!Number.isFinite(t)) continue;
+    const c = jourParisApp(t); if (c in n) { n[c] += 1; total += 1; }
+  }
+  return total ? cles.map((c) => n[c]) : null;
+}
+export function traceVerse(versements, maintenant = Date.now()) {
+  if (!Array.isArray(versements)) return null;
+  const auj = jourParisApp(maintenant), ym = auj.slice(0, 7), jour = Number(auj.slice(8, 10)) || 1;
+  const par = new Array(jour).fill(0);
+  let total = 0;
+  for (const p of versements) {
+    if (!p || !p.montant || p.statut !== 'SUCCEEDED' || p.montant.c !== 'EUR') continue;
+    const t = Date.parse(p.date || ''); if (!Number.isFinite(t)) continue;
+    const c = jourParisApp(t); if (c.slice(0, 7) !== ym) continue;
+    const k = Number(c.slice(8, 10)) - 1; if (k < 0 || k >= jour) continue;
+    par[k] += p.montant.v; total += p.montant.v;
+  }
+  if (!total) return null;
+  let cumul = 0; return par.map((v) => (cumul += v));
 }

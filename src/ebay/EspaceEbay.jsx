@@ -21,7 +21,7 @@ import { appelerEbay } from '../ebayRequetes.js';
 import { BandeChiffres } from '../ui/BandeChiffres.jsx';
 import { LigneAFaire } from '../ui/LigneAFaire.jsx';
 import { Feuille } from '../ui/Feuille.jsx';
-import { etatPartie, verseMois, derniersVersements, totauxTrafic, transformation, etatSante, nbACorriger, litigesOuverts, aFaireEbay, commandeDe, moisParis, calendrierVersements, correctionsEvidentes } from './tableau.js';
+import { etatPartie, verseMois, derniersVersements, totauxTrafic, transformation, etatSante, nbACorriger, litigesOuverts, aFaireEbay, commandeDe, moisParis, calendrierVersements, correctionsEvidentes, traceVentes, traceVerse } from './tableau.js';
 import { carteConnexionEbay } from './santeConnexion.js';
 import { lienFournituresEbay } from './fournitures.js';
 import { resumePaiements } from '../../api/_lib/ebay-paiements.js';
@@ -151,17 +151,20 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
       const premierDelai = Array.isArray(colis) && colis.length ? delaiEnvoiEbay(limiteEnvoiEbay(colis[0]), maintenant) : null;
       const vmSur = !!(vm && pret && t.argent && Array.isArray(t.argent.versements) && t.argent.versements.length);
       const echPlus = pret && ((t.offres && t.offres.auMoins) || (t.messages && t.messages.auMoins));
+      // (10 déc. fin d'après-midi) Les petites tendances : ventes des 14 derniers jours (À expédier), versé jour après jour (Versé).
+      const trVentes = traceVentes(commandes, espace.garder, maintenant);
+      const trVerse = vmSur ? traceVerse(t.argent.versements, maintenant) : null;
       return (
         <div className="vrm-ebe-jour" data-ebt="tableau" data-ebt-etat={t === undefined ? 'en-cours' : 'lu'}>
           <DuoCases attrs={{ 'data-ebe-tuiles': '' }} cases={[
             { cle: 'enligne', valeur: enLigne === undefined ? undefined : enLigne ? nombre(enLigne.n) : null, libelle: tr('ebe.tuile.enligne'), onClick: () => espace.onCase('annonces'), sous: obs && obs.n > 0 ? tr('ebe.sous.obs', { n: nombre(obs.n) + (obs.partiel ? '+' : '') }) : '',
               attrs: { 'data-ebt-chiffre': 'enligne', 'data-n': enLigne === undefined ? 'en-cours' : enLigne === null ? 'pas-su' : enLigne.n } },
-            { cle: 'expedier', valeur: aExpedier == null ? null : nombre(aExpedier), libelle: tr('ebe.tuile.expedier'), onClick: () => espace.onCase('ventes'), sous: premierDelai ? texteDelaiEbay(premierDelai, tr) : '', attrs: { 'data-ebt-chiffre': 'expedier', 'data-n': aExpedier == null ? 'pas-su' : aExpedier } },
+            { cle: 'expedier', valeur: aExpedier == null ? null : nombre(aExpedier), libelle: tr('ebe.tuile.expedier'), onClick: () => espace.onCase('ventes'), sous: premierDelai ? texteDelaiEbay(premierDelai, tr) : '', trace: trVentes, attrs: { 'data-ebt-chiffre': 'expedier', 'data-n': aExpedier == null ? 'pas-su' : aExpedier } },
             { cle: 'echanges', valeur: lu(echN == null ? null : nombre(echN) + (echPlus ? '+' : '')), libelle: tr('ebe.tuile.echanges'), onClick: () => espace.onCase('echanges'), sous: pret && t.offres && !t.offres.ko && t.messages && !t.messages.ko && echN ? tr('ebe.sous.echanges', { o: t.offres.n, m: t.messages.n }) : '',
               attrs: { 'data-ebt-chiffre': 'echanges', 'data-n': t === undefined ? 'en-cours' : echN == null ? 'pas-su' : echN, 'data-offres': pret && t.offres && !t.offres.ko ? t.offres.n : undefined, 'data-messages': pret && t.messages && !t.messages.ko ? t.messages.n : undefined } },
             // (10 déc., revue : « rien lu ne vaut pas rien ») Aucun versement LU chez eBay (liste vide ou illisible) ⇒ « — » et la raison,
             // jamais « 0,00 € » ; 0 € seulement quand eBay a des versements lus et aucun ce mois-ci.
-            { cle: 'mois', valeur: lu(vmSur ? monnaie(vm.eur) : null), libelle: t === undefined || vmSur ? tr('ebe.tuile.mois') : tr('ebe.tuile.moisPasLu'), onClick: () => espace.onCase('chiffres'), sous: vmSur && vm.n ? tr('ebe.sous.versements', { n: vm.n }) : '',
+            { cle: 'mois', valeur: lu(vmSur ? monnaie(vm.eur) : null), libelle: t === undefined || vmSur ? tr('ebe.tuile.mois') : tr('ebe.tuile.moisPasLu'), onClick: () => espace.onCase('chiffres'), sous: vmSur && vm.n ? tr('ebe.sous.versements', { n: vm.n }) : '', trace: trVerse,
               attrs: { 'data-ebt-chiffre': 'mois', 'data-n': t === undefined ? 'en-cours' : vmSur ? vm.eur : 'pas-su', title: t !== undefined && !vmSur ? tr('ebe.mois.passu') : undefined } },
           ]}/>
           {typeof espace.reussir === 'function' ? espace.reussir({ tableau: t, aExpedier, enLigne }) : null}

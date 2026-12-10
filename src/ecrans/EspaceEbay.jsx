@@ -114,7 +114,6 @@ function Reussir({ points, onGeste }) {
         <Lab>{tr('ebr.loin')}</Lab>
         <ListeGroupee attrs={{ 'data-ebr-loin': '' }}>
           <LigneListe icone={<IconeV3 nom="stats"/>} titre={tr('ebr.loin.sante')} fin="chevron" onClick={() => onGeste('analyse')} attrsCorps={{ 'data-ebr-loin': 'analyse' }}/>
-          <LigneListe icone={<IconeV3 nom="horloge"/>} titre={tr('ebr.loin.vite')} fin="chevron" onClick={() => onGeste('vite')} attrsCorps={{ 'data-ebr-loin': 'vite' }}/>
         </ListeGroupee>
       </div>
     </section>
@@ -252,7 +251,6 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
             options={PARTIES.map((k) => ({ cle: k, libelle: tr('ebe.s.' + k), attrs: { 'data-ebe-partie-choix': k } }))}/>
         </div>
         <div className="vrm-ebe-partie" data-ebe-partie={partie} data-ebe-corps={partie}>{contenu}</div>
-        <div className="vrm-ebe-plus" data-ebt-rubriques=""><Lab>{tr('ebe.plus')}</Lab>{rubriques}</div>
       </>
     );
   }
@@ -266,6 +264,9 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     </>
   );
   return <div className={rub || publier ? "vrm-ebe" : "vrm-ebe n-v4-col"} data-espace-ebay={publier ? 'publier' : rub ? rub.cle : 'jour'} data-ebe-mode-actif={mode} data-ebe-relie={relie === undefined ? 'en-cours' : relie === null ? 'pas-su' : relie ? '1' : '0'}>{corps}{bulles}{feuille ? <Feuille ouverte onFermer={() => setFeuille(false)} titre={tr('ebe.titre')} attrs={{ 'data-ebe-feuille': '' }}>
+      {/* (10 déc. fin d'après-midi, coordinateur : « la pile Plus derrière ⋯, pas répétée sous chaque onglet ») Acheteurs,
+          Automatismes, Analyse, Santé, Trafic, Promotion : ICI, dans la feuille du « ⋯ », une fois. */}
+      <div className="vrm-ebe-plus" data-ebt-rubriques="" onClickCapture={() => setFeuille(false)}>{rubriques}</div>
       <ListeGroupee titre={tr('eba.affichage')} attrs={{ 'data-ebe-rubriques': 'reglages' }}>
         <div className="eba-mode" data-ebe-mode={mode}>
           <Capsule libelle={tr('eba.mode')} valeur={mode} onChange={onMode} options={[{ cle: 'simple', libelle: tr('eba.mode.simple'), attrs: { 'data-ebe-mode-choix': 'simple' } }, { cle: 'expert', libelle: tr('eba.mode.expert'), attrs: { 'data-ebe-mode-choix': 'expert' } }]}/>

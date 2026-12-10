@@ -41,13 +41,16 @@ export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecar
 // dans un emplacement de hauteur fixe pris sur l'écart qui existait déjà (rien ne bouge) ; relâcher = retour à l'état normal.
 // Aucune infobulle, aucune animation ; le défilement vertical reste libre (touch-action: pan-y, un défilement annule le geste).
 const valeurTexte = (v) => (v == null ? '—' : monnaie(Number(v), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
-function useToucheGraphe(n) {
+// (10 déc. après-midi) `colonnes` : des barres posées chacune dans SA colonne (le graphique d'Argent, 31 jours) — le point est la
+// colonne sous le doigt (et non le point le plus proche d'une courbe, où le premier et le dernier sont aux bords).
+export function useToucheGraphe(n, colonnes = false) {
   const [i, setI] = React.useState(null);
   const ref = React.useRef(null);
   const depuisX = (e) => {
     const el = ref.current; if (!el || n <= 0) return null;
     const r = el.getBoundingClientRect(); if (!r.width) return null;
     const t = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    if (colonnes) return Math.min(n - 1, Math.floor(t * n));
     return n > 1 ? Math.round(t * (n - 1)) : 0;
   };
   const pose = (e) => { if (e.pointerType === 'mouse' || e.buttons || e.type === 'pointerdown') { const k = depuisX(e); if (k != null) setI(k); } };
@@ -64,7 +67,7 @@ function useToucheGraphe(n) {
   };
   return { i, attrs };
 }
-function EmplacementValeur({ valeur = '', date = '' }) {
+export function EmplacementValeur({ valeur = '', date = '' }) {
   return <span className="n-v4-touche-val" aria-hidden="true">{valeur ? <><b>{valeur}</b>{date ? <span>{date}</span> : null}</> : null}</span>;
 }
 
@@ -137,6 +140,18 @@ export function BoutonBlanc({ icone = null, onClick = null, attrs = null, childr
 }
 
 // DEUX CASES : le chiffre (26/700) puis le libellé (13 gris) dessous ; valeur undefined = squelette, null = « — ».
+function TraceCase({ v }) {
+  const W = 56, H = 22, max = Math.max(...v.map((x) => (Number.isFinite(x) ? x : 0)), 0);
+  const pts = v.map((x, k) => [(k / (v.length - 1)) * W, H - 2 - (max > 0 ? ((Number.isFinite(x) ? x : 0) / max) * (H - 4) : 0)]);
+  const d = pts.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const der = pts[pts.length - 1];
+  return (
+    <svg className="n-v4-case-trace" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" data-v4-trace={v.join(',')}>
+      <path d={d} fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+      <circle cx={der[0]} cy={der[1]} r="2.4"/>
+    </svg>
+  );
+}
 export function DuoCases({ cases = [], attrs = null }) {
   return (
     <div className="n-v4-duo" {...(attrs || {})}>
@@ -150,6 +165,9 @@ export function DuoCases({ cases = [], attrs = null }) {
             {c.sous !== undefined ? <span className="n-v4-case-s">{c.sous || '\u00a0'}</span> : null}
             {/* (9 déc.) Une mini-barre vers un objectif POSÉ (0–100), au pied de la case, sans changer sa hauteur ; rien sans objectif. */}
             {Number.isFinite(c.barre) ? <span className="n-v4-case-barre" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, c.barre)) + '%' }}/></span> : null}
+            {/* (10 déc., onglet eBay) Une petite TENDANCE (`trace` : des nombres ≥ 0, du plus ancien au plus récent) en haut à droite de
+                la case, en position absolue : la case garde sa hauteur, rien ne bouge quand elle arrive. Décorative : le nombre est écrit. */}
+            {Array.isArray(c.trace) && c.trace.length > 1 ? <TraceCase v={c.trace}/> : null}
           </Tag>
         );
       })}

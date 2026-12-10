@@ -15,6 +15,15 @@
 //      total « au moins » ; date de versement lue ;
 //   R. Retours et litiges : la rangée « Litiges eBay » ouvre Retours et litiges filtré sur eBay ;
 //   M. 390 : rien ne déborde, au plus un plein ; aucune erreur de page.
+// (10 déc. fin d'après-midi — Julien : « trop d'écriture », coordinateur : « plus visuel, plus pratique ») On exige EN PLUS :
+//   T. aucun texte visible de plus de 12 mots hors d'un « ? » ou d'une feuille, sur l'accueil et dans chaque partie ;
+//   K. les cases portent une petite tendance (À expédier : ventes des 14 jours) ; au 390 × 844, les 4 cases, l'anneau et les 3
+//      prochaines étapes tiennent sur le premier écran (au-dessus de la barre du bas) ;
+//   L. la pile « Plus » (Acheteurs, Automatismes…) n'est PAS sous les parties : elle est dans la feuille du « ⋯ », une fois ;
+//   N3. Annonces : rangées v4 (vignette, prix ÉCRIT avec €), « Relier » en pilule ronde, aucun bouton carré dans la barre ;
+//   I3. Intéressés : « 2 annonces suivies », aucune phrase d'explication posée, UN bouton plein « Faire une offre à 2 » ;
+//   C. Chiffres · Le mois : le graphique d'Argent (total écrit = somme des barres), TROIS nombres (Ventes · Frais · Reçu), ni « au
+//      moins » ni « ≥ ».
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -131,6 +140,23 @@ const mesures = (pg) => pg.evaluate(() => ({
   horiz: document.documentElement.scrollWidth - window.innerWidth,
   pleins: [...document.querySelectorAll('.sb-btn-plein')].filter((x) => x.getBoundingClientRect().width > 0).length,
 }));
+// (10 déc.) T : les textes visibles de plus de 12 mots, hors « ? » (details), feuille (dialog) et lecteur d'écran.
+const textesLongs = (pg) => pg.evaluate(() => {
+  const out = [];
+  const w = document.createTreeWalker(document.querySelector('[data-espace-ebay]') || document.body, NodeFilter.SHOW_TEXT);
+  const vus = new Set();
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const el = n.parentElement; if (!el || vus.has(el)) continue;
+    if (el.closest('details, dialog, [role="dialog"], .vrm-sr, .n-lu-seul, .n-v4a-sr, [aria-hidden="true"], table, script, style, option, select')) continue;
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const st = getComputedStyle(el); if (st.visibility === 'hidden' || st.display === 'none') continue;
+    vus.add(el);
+    const t = [...el.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join(' ').replace(/\s+/g, ' ').trim();
+    const mots = t ? t.split(' ').filter((m) => /[\p{L}\p{N}]/u.test(m)).length : 0;
+    if (mots > 12) out.push(mots + ' : ' + t.slice(0, 90));
+  }
+  return out;
+});
 const interdits = () => envois.filter((b) => /etiquette|label|shipping/i.test(String(b.action || '')) || b.applyFreeShipping === true || b.freeShipping === true || b.action === 'repondreoffre');
 const ouvrirRubrique = async (pg, cle) => { await pg.click(`[data-ebe-rubrique="${cle}"]`); await attendre(pg, `[data-espace-ebay="${cle}"]`); };
 const retour = async (pg) => { await pg.click('[data-ebe-retour]'); await attendre(pg, '[data-espace-ebay="jour"]'); };
@@ -151,8 +177,14 @@ async function parcours(b, vp, sombre, nom) {
     dit(premiere === 'ventes', `J3 ${nom} : la partie Ventes ouverte dès la première image`, premiere);
     const parts = await pg.$$eval('[data-ebe-partie-choix]', (l) => l.map((x) => x.getAttribute('data-ebe-partie-choix')));
     dit(parts.join(',') === 'annonces,ventes,echanges,chiffres', `J4 ${nom} : quatre parties (Annonces · Ventes · Messages · Chiffres)`, parts.join(','));
-    const rub = await pg.$$eval('[data-ebe-rubrique]', (l) => l.map((x) => x.getAttribute('data-ebe-rubrique')));
-    dit(!rub.some((r) => ['annonces', 'commandes', 'offres', 'messages', 'argent', 'retours'].includes(r)) && rub.includes('acheteurs') && rub.includes('auto'), `J5 ${nom} : « Plus » porte Acheteurs, Automatismes… sans redire une partie`, rub.join(','));
+    const dessous = await pg.$$eval('[data-ebe-rubrique]', (l) => l.filter((x) => x.getClientRects().length).length);
+    dit(dessous === 0, `L1 ${nom} : la pile « Plus » n'est pas répétée sous les parties`, dessous);
+    if (vp.width < 600) await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true })));
+    else await pg.click('[data-ebe-plus-ordi]');
+    await attendre(pg, '[data-ebe-feuille] [data-ebe-rubrique]');
+    const rub = await pg.$$eval('[data-ebe-feuille] [data-ebe-rubrique]', (l) => l.map((x) => x.getAttribute('data-ebe-rubrique')));
+    dit(!rub.some((r) => ['annonces', 'commandes', 'offres', 'messages', 'argent', 'retours'].includes(r)) && rub.includes('acheteurs') && rub.includes('auto'), `J5 ${nom} : la feuille du « ⋯ » porte Acheteurs, Automatismes… sans redire une partie`, rub.join(','));
+    await pg.keyboard.press('Escape'); await pg.waitForSelector('[data-ebe-feuille]', { state: 'detached', timeout: 5000 }).catch(() => {});
     const v4 = await pg.evaluate(() => ({ logo: !!document.querySelector('[data-espace-ebay] .ss-tete-hote, [data-espace-ebay] .ss-tete'), resume: document.querySelectorAll('[data-espace-ebay] .vrm-plat-resume, [data-espace-ebay] [data-plat-resume]').length }));
     dit(!v4.logo && !v4.resume, `V1 ${nom} : ni logo, ni « Ventes payées » redit sous les cases`, JSON.stringify(v4));
     if (vp.width < 600) { const m = await mesures(pg); dit(m.horiz <= 0 && m.pleins <= 1, `M1 ${nom} : rien ne déborde, au plus un plein`, JSON.stringify(m)); }
@@ -170,6 +202,13 @@ async function parcours(b, vp, sombre, nom) {
       const ronds = await pg.$$eval('button', (l) => l.filter((x) => { const r = x.getBoundingClientRect(); return x.getClientRects().length && r.top >= 0 && r.top < 90 && r.left > 180 && r.width <= 60; }).length).catch(() => -1);
       dit(ronds >= 1 && ronds <= 2, `S4 ${nom} : deux ronds au plus dans la tête (« + » et « ⋯ »)`, ronds);
     } else dit(!!(await pg.$('[data-ebe-titre-ordi] h1')), `S4 ${nom} : à l'ordinateur, le grand titre « eBay » et le compte`);
+    const tr = await pg.$eval('[data-ebt-chiffre="expedier"]', (x) => { const s = x.querySelector('[data-v4-trace]'); return s ? s.getAttribute('data-v4-trace') : ''; });
+    dit(/^(\d+,){13}\d+$/.test(tr) && tr.split(',').reduce((a, b) => a + Number(b), 0) === 4, `K1 ${nom} : « À expédier » porte la tendance des ventes des 14 derniers jours (4 ventes comptées : l'annulée non)`, tr);
+    if (vp.width < 600) {
+      const bas = await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-ebr-suivant]')]; const barre = document.querySelector('.n-onglets, nav[aria-label]'); return { n: l.length, bas: l.length ? Math.round(l[l.length - 1].getBoundingClientRect().bottom) : 9999, barre: barre ? Math.round(barre.getBoundingClientRect().top) : window.innerHeight }; });
+      dit(bas.n === 3 && bas.bas <= bas.barre, `K2 ${nom} : 4 cases, l'anneau et les 3 prochaines étapes sur le premier écran`, JSON.stringify(bas));
+    }
+    const tl = await textesLongs(pg); dit(!tl.length, `T1 ${nom} : accueil, aucun texte de plus de 12 mots`, tl.join(' | '));
     await capt(pg, nom + '-accueil');
   });
   await essaie(nom + ' V', async () => {
@@ -178,6 +217,7 @@ async function parcours(b, vp, sombre, nom) {
     dit(n.encours === '1' && n.terminees === '2' && n.annulees === '1' && n.retours === '1', `V2 ${nom} : En cours 1 · Terminées 2 · Annulées 1 · Retours et litiges 1`, JSON.stringify(n));
     const en = await pg.$$eval('[data-ebay-vente]', (l) => l.map((x) => x.getAttribute('data-ebay-vente')));
     dit(en.join(',') === '07-11111-22222', `V3 ${nom} : En cours montre la vente à expédier`, en.join(','));
+    const tlV = await textesLongs(pg); dit(!tlV.length, `T5 ${nom} : Ventes, aucun texte de plus de 12 mots`, tlV.join(' | '));
     await capt(pg, nom + '-ventes-encours');
     for (const [k, att] of [['terminees', '07-33333-44444,07-55555-66666'], ['annulees', '07-77777-88888'], ['retours', '07-99999-00000']]) {
       await pg.click(`[data-ebe-ventes-etat="${k}"]`); await attendre(pg, `[data-ebe-ventes-etats="${k}"]`);
@@ -194,6 +234,16 @@ async function parcours(b, vp, sombre, nom) {
     await attendre(pg, '[data-ebay-annonce]');
     const a = await pg.$$eval('[data-ebay-annonce]', (l) => l.length);
     dit(a === 3, `N1 ${nom} : Annonces · En ligne liste les 3 annonces`, a);
+    const r4 = await pg.evaluate(() => ({
+      v4: document.querySelectorAll('[data-ebe-annonce-v4]').length,
+      prix: [...document.querySelectorAll('[data-ebe-annonce-v4] .ebv-c-montant')].map((x) => x.textContent.trim()),
+      relier: [...document.querySelectorAll('[data-ebe-annonce-v4] .ebe-a-relier')].map((x) => { const r = x.getBoundingClientRect(); return Math.round(parseFloat(getComputedStyle(x).borderTopLeftRadius)) >= Math.floor(r.height / 2) - 1 ? 'rond' : 'carre'; }),
+      carres: [...document.querySelectorAll('.vrm-ebay-annonces .vrm-icon-control, .vrm-ebay-annonces .vrm-ebay-serie, .vrm-ebay-annonces [data-ebay-carte-plus]')].filter((x) => x.getClientRects().length).length,
+      vignettes: document.querySelectorAll('[data-ebe-annonce-v4] .n-v4-vig, [data-ebe-annonce-v4] img, [data-ebe-annonce-v4] [class*="vignette"], [data-ebe-annonce-v4] [class*="n-v4-v"]').length,
+    }));
+    dit(r4.v4 === 3 && r4.prix.every((x) => /€/.test(x)) && r4.relier.length === 2 && r4.relier.every((x) => x === 'rond') && r4.carres === 0,
+      `N3 ${nom} : rangées v4, prix avec €, « Relier » en pilule ronde (2), aucun bouton carré`, JSON.stringify(r4));
+    const tlA = await textesLongs(pg); dit(!tlA.length, `T2 ${nom} : Annonces, aucun texte de plus de 12 mots (l'avertissement Vinted est une ligne courte)`, tlA.join(' | '));
     await capt(pg, nom + '-annonces');
     await pg.click('[data-ebe-annonces-choix="brouillons"]'); await attendre(pg, '[data-ebe-annonces="brouillons"]');
     dit(!(await pg.$('[data-ebay-annonce]')), `N2 ${nom} : Brouillons ne redit pas la liste en ligne`);
@@ -217,6 +267,10 @@ async function parcours(b, vp, sombre, nom) {
     await pg.click('[data-ebe-echanges-choix="interesses"]'); await attendre(pg, '[data-ebe-interesses]');
     const it = await pg.$$eval('[data-ebe-interesse]', (l) => l.map((x) => x.getAttribute('data-ebe-interesse') + ':' + x.getAttribute('data-remise-max')));
     dit(it.length === 2 && it.includes('110000000001:15'), `I1 ${nom} : 2 annonces intéressées ; N° 12 (95 €, mini 80 €) ⇒ « jusqu'à 15 % »`, JSON.stringify(it));
+    const i3 = await pg.evaluate(() => ({ tete: (document.querySelector('[data-ebe-interesses-tete] .n-v4-lab') || {}).textContent || '', explique: !!document.querySelector('[data-ebe-interesses-explique]'),
+      plein: [...document.querySelectorAll('.n-v4-plein[data-ebe-interesses-ouvrir]')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()) }));
+    dit(/^2 annonces suivies$/.test(i3.tete.trim()) && !i3.explique && i3.plein.length === 1 && i3.plein[0] === 'Faire une offre à 2', `I3 ${nom} : « 2 annonces suivies », aucune phrase posée, UN bouton plein « Faire une offre à 2 »`, JSON.stringify(i3));
+    const tlI = await textesLongs(pg); dit(!tlI.length, `T3 ${nom} : Intéressés, aucun texte de plus de 12 mots`, tlI.join(' | '));
     await capt(pg, nom + '-interesses');
     await pg.click('[data-ebe-interesses-ouvrir]'); await attendre(pg, '[data-ebay-serie="offres"] [data-ebay-serie-message]');
     dit(!envois.some((b) => b.action === 'offre'), `I2 ${nom} : la feuille s'ouvre (remise et message) ; aucune offre envoyée sans son clic`);
@@ -225,6 +279,17 @@ async function parcours(b, vp, sombre, nom) {
   });
   await essaie(nom + ' A', async () => {
     await pg.click('[data-ebt-chiffre="mois"]'); await attendre(pg, '[data-ebe-partie="chiffres"]');
+    await attendre(pg, '[data-ebc-bloc="mois-v4"][data-etat="lu"]');
+    const c = await pg.evaluate(() => {
+      const g = document.querySelector('[data-ebc-bloc="mois-v4"] [data-arg-graphe]');
+      const zone = document.querySelector('[data-ebe-partie="chiffres"]');
+      return { graphe: !!g, total: g && g.getAttribute('data-arg-graphe-total'), somme: g && g.getAttribute('data-arg-graphe-somme'),
+        trois: [...document.querySelectorAll('[data-ebc-trois] > [data-ebc-chiffre]')].map((x) => x.getAttribute('data-ebc-chiffre') + '=' + x.querySelector('b').textContent.trim()),
+        auMoins: /au moins|≥/i.test(zone ? zone.innerText : ''), blocs: document.querySelectorAll('[data-ebe-partie="chiffres"] [data-ebc-bloc]').length };
+    });
+    dit(c.graphe && c.total !== '' && c.total === c.somme && c.trois.length === 3 && c.trois[0].startsWith('ventes=') && c.trois[1].startsWith('frais=') && c.trois[2].startsWith('recu=') && !c.auMoins && c.blocs === 1,
+      `C1 ${nom} : Chiffres · Le mois = le graphique d'Argent (total = somme des barres) et TROIS nombres, sans « au moins » ni « ≥ »`, JSON.stringify(c));
+    const tlC = await textesLongs(pg); dit(!tlC.length, `T4 ${nom} : Chiffres, aucun texte de plus de 12 mots`, tlC.join(' | '));
     await capt(pg, nom + '-chiffres-mois');
     await pg.click('[data-ebe-chiffres-choix="commandes"]');
     await attendre(pg, '[data-ebe-recu]');
