@@ -8989,32 +8989,29 @@ function vrmVerifVisible(sel) {
   //   · rien de nouveau, lecture ratée, réglage coupé ⇒ rien (jamais « 0 »).
   // Aucune requête : le stockage de l'extension seulement (Chrome, Edge, Firefox, Orion).
   const capteEl = ombre.querySelector('.capte');
-  const CAPTE_NOMS = {
-    ventes: ['nouvelle vente', 'nouvelles ventes', 'vente', 'ventes', 'f'], achats: ['nouvel achat', 'nouveaux achats', 'achat', 'achats', 'm'],
-    bordereaux: ['bordereau', 'bordereaux', 'bordereau', 'bordereaux', 'm'], codes: ['code de retrait', 'codes de retrait', 'code de retrait', 'codes de retrait', 'm'],
-    versements: ['date de versement', 'dates de versement', 'date de versement', 'dates de versement', 'f'], messages: ['message', 'messages', 'message', 'messages', 'm'],
-    offres: ['offre reçue', 'offres reçues', 'offre', 'offres', 'f'], annonces: ['nouvelle annonce', 'nouvelles annonces', 'annonce', 'annonces', 'f'],
-  };
-  // 5.379 : « VRM a numéroté · 3 paires » (ou « articles », le profil du vendeur, vrm-mots.js).
-  const nomsNumerotes = () => { const m = (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : null) || { nom: 'paire', noms: 'paires', e: 'e' }; const e = m.e || ''; return [`${m.nom} numéroté${e}`, `${m.noms} numéroté${e}s`, `${m.nom} numéroté${e}`, `${m.noms} numéroté${e}s`, e ? 'f' : 'm']; };
+  // 5.565 (revue des pastilles) : les noms de l'île dans SA langue (vrm-ui.js, clés `cp_*` : « un|plusieurs|un (relié)|
+  //    plusieurs (relié)|genre ») ; « paire » / « article » selon son profil (`cp_numerotes_art`, vrm-mots.js).
+  const CAPTE_NOMS = { ventes: 'cp_ventes', achats: 'cp_achats', bordereaux: 'cp_bordereaux', codes: 'cp_codes', versements: 'cp_versements', messages: 'cp_messages', offres: 'cp_offres', annonces: 'cp_annonces', numerotes: 'cp_numerotes' };
+  const nomCapte = (s) => { const k = CAPTE_NOMS[s]; if (!k) return null; const v = String(TU(k)).split('|'); return v.length === 5 ? v : null; };
   const CAPTE_ORDRE = ['numerotes', 'ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces'];
   const CAPTE_DUREE = 3200;   // 5.519 : l’île reste le temps d’une ligne (~3 s, comme dans l’app), plus longtemps sous la souris
   let capteMontre = null, capteMinuteur = null, capteEssais = 0, capteDemande = false, capteSurvol = false;
-  const nbCapte = (n) => Number(n).toLocaleString('fr-FR');
+  const LOC_CAPTE = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' };
+  const nbCapte = (n) => { let l = 'fr'; try { l = U.langue ? U.langue() : 'fr'; } catch (_) { l = 'fr'; } return Number(n).toLocaleString(LOC_CAPTE[l] || 'fr-FR'); };
   function phrasesCapte(l) {
     const parts = [];
     let dernier = null;
     for (const s of CAPTE_ORDRE) {
       const n = Number((l.n || {})[s]) || 0;
-      const nom = s === 'numerotes' ? nomsNumerotes() : CAPTE_NOMS[s];
+      const nom = nomCapte(s);
       if (!(n > 0) || !nom) continue;     // jamais « 0 »
       parts.push({ s, n, t: `${nbCapte(n)} ${l.relie ? (n > 1 ? nom[3] : nom[2]) : (n > 1 ? nom[1] : nom[0])}` });
       dernier = { n, g: nom[4] };
     }
     if (!parts.length) return null;
-    if (l.relie && dernier) parts[parts.length - 1].t += ' ' + (dernier.g === 'f' ? (dernier.n > 1 ? 'lues' : 'lue') : (dernier.n > 1 ? 'lus' : 'lu'));
+    if (l.relie && dernier) { const lu = String(TU('cp_lu')).split('|'); parts[parts.length - 1].t += ' ' + (lu[(dernier.g === 'f' ? 2 : 0) + (dernier.n > 1 ? 1 : 0)] || lu[0] || ''); }
     // 5.379 : un lot qui ne porte QUE des N° donnés par VRM se dit « VRM a numéroté ».
-    const titre = l.relie ? 'Compte relié' : parts.every((p) => p.s === 'numerotes') ? 'VRM a numéroté' : 'VRM a capté';
+    const titre = TU(l.relie ? 'cp_t_relie' : parts.every((p) => p.s === 'numerotes') ? 'cp_t_numerote' : 'cp_t_capte');
     return { titre, ligne: parts.map((p) => p.t).join(' · '), parts };
   }
   const INTERACTIF = 'a[href],button,input,select,textarea,summary,label,[role="button"],[role="link"],[role="tab"],[role="menuitem"],[onclick],[tabindex]:not([tabindex="-1"])';
@@ -9090,7 +9087,7 @@ function vrmVerifVisible(sel) {
     const html = U.ileHtml ? U.ileHtml({ t0: [ph.titre, l.nom || ''].filter(Boolean).join(' · '), t1: ph.ligne, icone: 'cloche' }) : esc(ph.ligne);
     poserHtml(capteEl, html);
     const t1 = capteEl.querySelector('.vrm-ile-t1'); if (t1) t1.setAttribute('data-capte-ligne', '');
-    capteEl.setAttribute('aria-label', [ph.titre, l.nom || '', ph.ligne].filter(Boolean).join(' · ') + (voir ? ' — Voir' : ''));
+    capteEl.setAttribute('aria-label', [ph.titre, l.nom || '', ph.ligne].filter(Boolean).join(' · ') + (voir ? ' — ' + TU('cp_voir') : ''));
     if (voir) capteEl.setAttribute('data-capte-voir', voir); else capteEl.removeAttribute('data-capte-voir');
     capteEl.setAttribute('data-capte-lot', String(l.lot || ''));
     capteEl.setAttribute('data-capte-relie', l.relie ? '1' : '0');
@@ -9165,14 +9162,34 @@ function vrmVerifVisible(sel) {
       pastilleV.setAttribute('data-verif', e); pastilleV.setAttribute('aria-label', t + ' · ' + TU('a_ouvrir_vrm'));
       pastilleV.hidden = false; hote.setAttribute('data-verif-replie', e); placerV();
     };
+    // 5.565 (revue des pastilles) : la pastille ne parle QUE si une action VRM tourne pour CET onglet — l'écran d'action
+    //    (vrm-action.js, `__vrmActionActive`) ou l'état que le fond pose (`vrmActionEnCours` actif, rafraîchi depuis moins de
+    //    3 min, compte de l'onglet quand il est connu). Une vérification pendant sa navigation ordinaire ne concerne pas VRM :
+    //    ni repli, ni « VRM reprend ». Et « Vérification faite » s'efface seule après quelques secondes.
+    const FAITE_MS = 6000;
+    let actionV = null;
+    const lireActionV = () => { try { chrome.storage.local.get('vrmActionEnCours', (g) => { try { void chrome.runtime.lastError; } catch (_) {} actionV = g && g.vrmActionEnCours && g.vrmActionEnCours.v === 1 ? g.vrmActionEnCours : null; bientotV(); }); } catch (_) {} };
+    const actionEnCoursV = () => {
+      try { if (typeof globalThis.__vrmActionActive === 'function' && globalThis.__vrmActionActive()) return true; } catch (_) {}
+      const a = actionV;
+      if (!a || a.actif !== true || !(Date.now() - Number(a.maj || 0) < 3 * 60000)) return false;
+      const c = listes && listes.compte && listes.compte.id;
+      return !c || String(c) === String(a.uid);
+    };
     const regarderV = () => {
       minuteV = null;
-      const la = verifPresente();
-      if (la) { if (!ouvertMalgre && etatV !== 'page') poserV('page'); else if (etatV === 'page') poserV('page'); }
-      else if (etatV === 'page') poserV('faite');                 // disparue : on le DIT, on ne relance rien
+      const la = verifPresente(), act = actionEnCoursV();
+      if (la && act) { if (!ouvertMalgre && etatV !== 'page') poserV('page'); else if (etatV === 'page') poserV('page'); }
+      else if (la) { if (etatV) poserV(''); }                       // aucune action VRM : sa vérification, VRM se tait
+      else if (etatV === 'page') {
+        if (act) { poserV('faite'); setTimeout(() => { if (etatV === 'faite') poserV(''); }, FAITE_MS); }   // disparue : on le DIT, puis on s'efface
+        else poserV('');                                             // l'action est finie entre-temps : rien à reprendre, rien à dire
+      }
       else if (ouvertMalgre && !la) ouvertMalgre = false;          // une prochaine vérification repliera à nouveau
     };
     const bientotV = () => { if (!minuteV) minuteV = setTimeout(regarderV, 200); };
+    try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmActionEnCours) lireActionV(); }); } catch (_) {}
+    lireActionV();
     pastilleV.addEventListener('click', () => {
       ouvertMalgre = etatV === 'page';
       poserV('');

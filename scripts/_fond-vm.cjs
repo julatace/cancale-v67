@@ -75,7 +75,7 @@ function filtreOk(row, u) {
 // `lectureKO(u)` → vrai pour faire échouer une LECTURE de la base (522).
 function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }), lectureKO = () => false, ecritureKO = () => false, retardLecture = () => 0,
   connecte = '111', comptes = null, store = {}, cdn = null, onglets = [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }], firefox = null, retirer = null,
-  transporteur = null, vrm = null, permis = undefined, permisAccorde = undefined, vraisComptes = false, globales = null, ongletsVrais = false } = {}) {
+  transporteur = null, vrm = null, permis = undefined, permisAccorde = undefined, vraisComptes = false, globales = null, ongletsVrais = false, notifications = false, langue = null } = {}) {
   // 21 oct. : l'extension exige une session VRM pour toute lecture/écriture (main f9d3245) ; une session de banc par défaut, sauf si l'audit la règle lui-même.
   // 20 nov. (ext. 5.410.3) : la republication par le FORMULAIRE et la séquence des favoris « comme Bleam » sont la méthode
   // par défaut ; les audits d'avant jugent la méthode DIRECTE (toujours choisissable) — sauf ceux qui demandent le défaut.
@@ -371,6 +371,16 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
     if (o) delete o[parts[parts.length - 1]];
   }
   if (!ctx.chrome.runtime.onMessageExternal && !(retirer || []).includes('runtime.onMessageExternal')) ctx.chrome.runtime.onMessageExternal = { addListener() {} };
+  // 5.565 (revue des notifications) : `notifications: true` donne au fond les notifications de Chrome, COMPTÉES dans
+  //  `j.notifs` ({ id, titre, message }) ; `j.clicNotif(id)` joue SON toucher (les écouteurs `onClicked` du fond).
+  //  `langue: 'de'` : la langue du navigateur (`chrome.i18n.getUILanguage`). Absents : rien ne change pour les autres audits.
+  if (notifications) {
+    j.notifs = []; j.notifsEffacees = []; const clics = [];
+    ctx.chrome.notifications = { create(id, o, cb) { j.notifs.push({ id: String(id), titre: String((o && o.title) || ''), message: String((o && o.message) || '') }); if (typeof cb === 'function') cb(id); },
+      clear(id, cb) { j.notifsEffacees.push(String(id)); if (typeof cb === 'function') cb(true); }, onClicked: { addListener(fn) { clics.push(fn); } } };
+    j.clicNotif = (id) => { for (const f of clics.slice()) f(id); return clics.length; };
+  }
+  if (langue) ctx.chrome.i18n = { getUILanguage: () => String(langue), getMessage: () => '' };
   // `firefox` (5.188) : imite Firefox — `browser.*` rend des promesses,
   // `chrome.*` n'accepte QUE des rappels (sans rappel il ne rend rien : le pire
   // cas). `firefox.compat` = le source de compat-firefox.js, exécuté AVANT le

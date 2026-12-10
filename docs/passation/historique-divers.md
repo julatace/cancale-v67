@@ -3041,3 +3041,4 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **9 déc. · Assistant litige et retour** : date limite lue, estimée (dite) ou « — » avec sa raison ; étapes jusqu’au retour en stock sous SON N° ; preuves rassemblées par identité. `2026-12-09-litige-assistant.md`. Geste : aucun.
 - **9 déc. · Extension 5.591.0 : design v4** partout (jetons v3.css, plein blanc, listes 22, plaque plate) ; `2026-12-09-extension-v4.md`. Geste : installer 5.591.0.
+- **7 déc. · Tout supprimer un compte Vinted** : deux temps, nom tapé, copie avant ; N° et compta gardés · `2026-12-01-compte-tout-supprimer.md`.

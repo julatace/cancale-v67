@@ -16773,6 +16773,17 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         // Rien n'est parti : le palier est rendu (il pourra être joué), l'offre reste prévue.
         const jt2 = (await chrome.storage.local.get('vrmContreOffres')).vrmContreOffres || {};
         if (jt2[String(o.tx)]) { jt2[String(o.tx)].i = (jt2[String(o.tx)].i || []).filter((x) => x !== palier.i); await chrome.storage.local.set({ vrmContreOffres: jt2 }); }
+        // 5.565 (revue des notifications) : refusée par la GARDE DU PRIX (en automatique, jamais confirmable) ⇒ elle ne
+        //    partira pas au passage suivant non plus : l'offre est À LUI (close dans le mémo, plus « prévue »), dite une fois
+        //    (journal + notification, `gardePrixEcriture`). Avant, elle restait prévue et revenait chaque minute pendant 2 jours.
+        if (rc && rc.code === 'garde-prix') {
+          const dits = (await chrome.storage.local.get('vrmOffresGardeDit')).vrmOffresGardeDit || {};
+          dits['garde:' + o.oid] = Date.now();
+          for (const k in dits) if (dits[k] < Date.now() - 7 * 86400000) delete dits[k];
+          await chrome.storage.local.set({ vrmOffresGardeDit: dits });
+          noterDiag('offre_auto_garde_prix_a_toi');
+          continue;
+        }
         const st2 = (await chrome.storage.local.get('vrmOffresFaites')).vrmOffresFaites || {}; delete st2[o.oid]; delete st[o.oid]; await chrome.storage.local.set({ vrmOffresFaites: st2 });
         break;
       }
@@ -18355,6 +18366,114 @@ async function noterGardeBloquee(e) {
     await chrome.storage.local.set({ [GARDE_BLOQUEES]: a.slice(-50) });
   } catch (_) {}
 }
+// ── 5.565 (revue des notifications de l'extension) — LA NOTIFICATION D'UNE ÉCRITURE BLOQUÉE ────────────────────────────
+//  Une fois par écriture refusée (registre `vrmGardeNotifDit`, 2 jours), dans SA langue (celle du navigateur, `langueFond`),
+//  avec le compte (login) et l'article (N°, sinon le titre de l'annonce lu dans son dressing rangé — jamais deviné), la
+//  raison, et CE qu'il peut régler. Un toucher ouvre le panneau (`chrome.notifications.onClicked`, plus bas).
+const GARDE_NOTIF_DIT = 'vrmGardeNotifDit';
+const GARDE_NOTIF_MS = 2 * 864e5;
+async function gardeDejaDite(site, id, sorte, g) {
+  const cle = [site, id, sorte, g.prixC, g.actuelC, g.raisons.slice().sort().join('+')].map((x) => String(x == null ? '' : x)).join('|').slice(0, 160);
+  try {
+    const m = (await chrome.storage.local.get(GARDE_NOTIF_DIT))[GARDE_NOTIF_DIT] || {};
+    const maintenant = Date.now();
+    for (const k of Object.keys(m)) if (!(maintenant - Number(m[k]) < GARDE_NOTIF_MS)) delete m[k];
+    if (m[cle]) return true;
+    m[cle] = maintenant;
+    const cles = Object.keys(m); if (cles.length > 300) for (const k of cles.sort((a, b) => m[a] - m[b]).slice(0, cles.length - 300)) delete m[k];
+    await chrome.storage.local.set({ [GARDE_NOTIF_DIT]: m });
+    return false;
+  } catch (_) { return false; }   // registre illisible : on le dit (mieux vaut une fois de trop qu'un refus muet)
+}
+const NOTIF_FOND = {
+  t_offre: { fr: 'Offre bloquée', en: 'Offer blocked', es: 'Oferta bloqueada', it: 'Offerta bloccata', de: 'Angebot blockiert' },
+  t_prix: { fr: 'Baisse bloquée', en: 'Price drop blocked', es: 'Bajada bloqueada', it: 'Ribasso bloccato', de: 'Preissenkung blockiert' },
+  au_lieu: { fr: '{p} au lieu de {a}', en: '{p} instead of {a}', es: '{p} en lugar de {a}', it: '{p} invece di {a}', de: '{p} statt {a}' },
+  r_zero: { fr: 'un prix de 0 € ou moins ne part jamais', en: 'a price of €0 or less is never sent', es: 'un precio de 0 € o menos nunca se envía', it: 'un prezzo di 0 € o meno non parte mai', de: 'ein Preis von 0 € oder weniger wird nie gesendet' },
+  r_frappe: { fr: 'une faute de frappe probable (×10)', en: 'probably a typo (×10)', es: 'probablemente un error de tecleo (×10)', it: 'probabile errore di battitura (×10)', de: 'wahrscheinlich ein Tippfehler (×10)' },
+  r_plancher_mini: { fr: 'sous ton prix mini ({p})', en: 'below your minimum price ({p})', es: 'por debajo de tu precio mínimo ({p})', it: 'sotto il tuo prezzo minimo ({p})', de: 'unter deinem Mindestpreis ({p})' },
+  r_plancher_achat: { fr: 'sous ton achat + 10 % ({p})', en: 'below your purchase price + 10% ({p})', es: 'por debajo de tu compra + 10 % ({p})', it: 'sotto il tuo acquisto + 10% ({p})', de: 'unter deinem Einkauf + 10 % ({p})' },
+  r_chute: { fr: '{pct} % sous le prix actuel (ton seuil : {seuil} %)', en: '{pct}% below the current price (your limit: {seuil}%)', es: '{pct} % por debajo del precio actual (tu límite: {seuil} %)', it: '{pct}% sotto il prezzo attuale (la tua soglia: {seuil}%)', de: '{pct} % unter dem aktuellen Preis (deine Grenze: {seuil} %)' },
+  r_actuel: { fr: 'le prix actuel n’est pas lu', en: 'the current price has not been read', es: 'el precio actual no se ha leído', it: 'il prezzo attuale non è stato letto', de: 'der aktuelle Preis wurde nicht gelesen' },
+  r_plancher_lu: { fr: 'ton prix mini n’a pas pu être relu', en: 'your minimum price could not be read again', es: 'no se pudo volver a leer tu precio mínimo', it: 'non è stato possibile rileggere il tuo prezzo minimo', de: 'dein Mindestpreis konnte nicht erneut gelesen werden' },
+  rien: { fr: 'Rien n’est parti.', en: 'Nothing was sent.', es: 'No se ha enviado nada.', it: 'Non è partito nulla.', de: 'Es wurde nichts gesendet.' },
+  g_chute: { fr: 'Pour qu’il parte : monte ton prix mini, ou règle la « Garde du prix » dans le panneau.', en: 'To let it go: raise your minimum price, or adjust the “Price guard” in the panel.', es: 'Para que salga: sube tu precio mínimo o ajusta la «Protección de precio» en el panel.', it: 'Perché parta: alza il tuo prezzo minimo o regola la «Protezione del prezzo» nel pannello.', de: 'Damit es rausgeht: Erhöhe deinen Mindestpreis oder stelle die „Preissperre“ im Panel ein.' },
+  g_plancher: { fr: 'C’est sous ton plancher : réponds toi-même si tu le veux.', en: 'It is below your floor: answer yourself if you want to.', es: 'Está por debajo de tu mínimo: responde tú mismo si quieres.', it: 'È sotto la tua soglia minima: rispondi tu se vuoi.', de: 'Das liegt unter deiner Untergrenze: Antworte selbst, wenn du willst.' },
+  g_frappe: { fr: 'Vérifie le prix dans le panneau.', en: 'Check the price in the panel.', es: 'Revisa el precio en el panel.', it: 'Controlla il prezzo nel pannello.', de: 'Prüfe den Preis im Panel.' },
+  g_actuel: { fr: 'Ouvre ton dressing sur Vinted pour que VRM relise le prix.', en: 'Open your wardrobe on Vinted so VRM reads the price again.', es: 'Abre tu armario en Vinted para que VRM vuelva a leer el precio.', it: 'Apri il tuo guardaroba su Vinted perché VRM rilegga il prezzo.', de: 'Öffne deinen Kleiderschrank bei Vinted, damit VRM den Preis neu liest.' },
+  g_plancher_lu: { fr: 'Ouvre VRM pour qu’il relise ton prix mini.', en: 'Open VRM so it reads your minimum price again.', es: 'Abre VRM para que vuelva a leer tu precio mínimo.', it: 'Apri VRM perché rilegga il tuo prezzo minimo.', de: 'Öffne VRM, damit es deinen Mindestpreis neu liest.' },
+  toucher: { fr: 'Touche pour ouvrir le panneau.', en: 'Tap to open the panel.', es: 'Toca para abrir el panel.', it: 'Tocca per aprire il pannello.', de: 'Tippe, um das Panel zu öffnen.' },
+  num: { fr: 'N° {n}', en: 'No. {n}', es: 'N.º {n}', it: 'N. {n}', de: 'Nr. {n}' },
+  annonce: { fr: 'annonce {id}', en: 'listing {id}', es: 'anuncio {id}', it: 'annuncio {id}', de: 'Anzeige {id}' },
+  ag_titre: { fr: 'Agent VRM arrêté · {qui}', en: 'VRM agent stopped · {qui}', es: 'Agente VRM detenido · {qui}', it: 'Agente VRM fermato · {qui}', de: 'VRM-Agent gestoppt · {qui}' },
+  ag_robot: { fr: 'Vinted demande une vérification sur ce compte.', en: 'Vinted asks for a check on this account.', es: 'Vinted pide una verificación en esta cuenta.', it: 'Vinted chiede una verifica su questo account.', de: 'Vinted verlangt eine Prüfung für dieses Konto.' },
+  ag_pause: { fr: 'Vinted a demandé de ralentir sur ce compte.', en: 'Vinted asked to slow down on this account.', es: 'Vinted pidió ir más despacio en esta cuenta.', it: 'Vinted ha chiesto di rallentare su questo account.', de: 'Vinted hat für dieses Konto um Verlangsamung gebeten.' },
+  ag_bloque: { fr: 'Ce compte Vinted est bloqué.', en: 'This Vinted account is blocked.', es: 'Esta cuenta de Vinted está bloqueada.', it: 'Questo account Vinted è bloccato.', de: 'Dieses Vinted-Konto ist gesperrt.' },
+  ag_frein: { fr: 'Vinted a freiné ce compte.', en: 'Vinted slowed this account down.', es: 'Vinted ha frenado esta cuenta.', it: 'Vinted ha frenato questo account.', de: 'Vinted hat dieses Konto gebremst.' },
+  ag_suite: { fr: 'L’agent ne fait plus rien : rallume-le dans le panneau quand c’est réglé.', en: 'The agent does nothing more: turn it back on in the panel once it is sorted.', es: 'El agente ya no hace nada: vuelve a activarlo en el panel cuando esté resuelto.', it: 'L’agente non fa più nulla: riaccendilo nel pannello quando è risolto.', de: 'Der Agent macht nichts mehr: Schalte ihn im Panel wieder ein, wenn es geklärt ist.' },
+};
+function tFond(cle, vars, l) {
+  const m = NOTIF_FOND[cle]; const lg = l || langueFond();
+  const s = m ? (m[lg] || m.fr) : String(cle);
+  return vars ? s.replace(/\{(\w+)\}/g, (x, k) => (k in vars ? String(vars[k]) : x)) : s;
+}
+// Les euros d'une notification, à la manière de la langue (« 55 € », « €55 », « 55,50 € »).
+function eurosFond(c, l) {
+  if (!Number.isInteger(c)) return '—';
+  const loc = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' }[l] || 'fr-FR';
+  try { return new Intl.NumberFormat(loc, { style: 'currency', currency: 'EUR', minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(c / 100).replace(/ | /g, ' '); } catch (_) { return (c / 100) + ' €'; }
+}
+// La phrase de la garde dans SA langue (la phrase française `gardePhrase` reste celle du journal).
+function gardePhraseLangue(g, l) {
+  if (!g || g.ok) return '';
+  if (g.raisons.includes('zero')) return tFond('r_zero', null, l);
+  const q = g.actuelC != null ? tFond('au_lieu', { p: eurosFond(g.prixC, l), a: eurosFond(g.actuelC, l) }, l) : eurosFond(g.prixC, l);
+  const pq = [];
+  if (g.raisons.includes('frappe')) pq.push(tFond('r_frappe', null, l));
+  if (g.raisons.includes('plancher')) pq.push(tFond(g.plancherDe === 'mini' ? 'r_plancher_mini' : 'r_plancher_achat', { p: eurosFond(g.plancherC, l) }, l));
+  if (g.raisons.includes('chute')) pq.push(tFond('r_chute', { pct: g.chutePct, seuil: g.seuil }, l));
+  if (g.raisons.includes('actuel-inconnu')) pq.push(tFond('r_actuel', null, l));
+  if (g.raisons.includes('plancher-pas-lu')) pq.push(tFond('r_plancher_lu', null, l));
+  return `${q} : ${pq.join(', ')}`;
+}
+// Ce qu'il peut régler, selon la raison qui compte le plus.
+function gardeGesteLangue(g, l) {
+  const r = (g && g.raisons) || [];
+  if (r.includes('actuel-inconnu')) return tFond('g_actuel', null, l);
+  if (r.includes('plancher-pas-lu')) return tFond('g_plancher_lu', null, l);
+  if (r.includes('frappe') || r.includes('zero')) return tFond('g_frappe', null, l);
+  if (r.includes('plancher')) return tFond('g_plancher', null, l);
+  if (r.includes('chute')) return tFond('g_chute', null, l);
+  return '';
+}
+// Le compte (login lu, jamais deviné) et l'article (N°, sinon titre lu) d'une écriture.
+async function quiQuoiNotif({ site, uid, id, num }, l) {
+  let qui = '';
+  if (site === 'vinted' && /^\d{1,20}$/.test(String(uid || ''))) { try { qui = String(await loginDe(String(uid), { attendreMs: 800 }) || ''); } catch (_) { qui = ''; } }
+  const nomSite = site === 'vinted' ? 'Vinted' : site === 'leboncoin' ? 'Leboncoin' : site === 'vestiaire' ? 'Vestiaire' : site === 'ebay' ? 'eBay' : String(site || '');
+  let quoi = num ? tFond('num', { n: String(num).slice(0, 12) }, l) : '';
+  if (!quoi && site === 'vinted' && id && /^\d{1,20}$/.test(String(uid || ''))) {
+    try {
+      const d = await donneesInfosPage(String(uid));
+      const f = d && d.fiches && d.fiches[String(id)];
+      if (f && f.numero != null && String(f.numero).trim()) quoi = tFond('num', { n: String(f.numero).slice(0, 12) }, l);
+      else { const it = d && d.parId && d.parId[String(id)]; const t = it && typeof it.title === 'string' ? it.title.replace(/\s+/g, ' ').trim() : ''; if (t) quoi = t.length > 48 ? t.slice(0, 47) + '…' : t; }
+    } catch (_) {}
+  }
+  if (!quoi && id) quoi = tFond('annonce', { id: String(id).slice(-12) }, l);
+  return { qui: [nomSite, qui].filter(Boolean).join(' · '), quoi };
+}
+async function notifierGardeBloquee({ site, uid, id, num, sorte, g }) {
+  try {
+    if (!(chrome.notifications && chrome.notifications.create)) return;
+    const l = langueFond();
+    const { qui, quoi } = await quiQuoiNotif({ site, uid, id, num }, l);
+    const titre = tFond(sorte === 'prix' ? 't_prix' : 't_offre', null, l) + (qui ? ' · ' + qui : '');
+    const ph = gardePhraseLangue(g, l);
+    const message = [(quoi ? quoi + ' — ' : '') + ph + '.', tFond('rien', null, l), gardeGesteLangue(g, l), tFond('toucher', null, l)].filter(Boolean).join(' ');
+    chrome.notifications.create('vrm-garde-' + site + '-' + String(id || '').slice(-12), { type: 'basic', iconUrl: 'icon-128.png', title: titre, message }, () => { void chrome.runtime.lastError; });
+  } catch (_) {}
+}
 // LA GARDE. `sorte` : 'prix' | 'offre' | 'lot' ; `mode` : 'main' (SON geste) | 'auto' ; `plancher` absent ⇒ lu ici.
 // Rend { ok: true, ticket, garde } ou { ok: false, code: 'garde-confirmer' | 'garde-prix', garde, raison }.
 async function gardePrixEcriture({ sorte = 'prix', site = 'vinted', uid = '', id = '', num = '', prixC, actuelC = null, plancher, mode = 'auto', confirmeC = null } = {}) {
@@ -18374,9 +18493,13 @@ async function gardePrixEcriture({ sorte = 'prix', site = 'vinted', uid = '', id
     const ju = site === 'vinted' ? String(uid || '') : site === 'vestiaire' && uid ? 'vc:' + String(uid).replace(/^vc:/, '') : '';
     if (ju) { try { await noterJournal(ju, 'prix_bloque', { a: /^\d{1,20}$/.test(String(id)) ? String(id) : undefined, p: g.prixC > 0 ? g.prixC / 100 : undefined, de: g.actuelC ? g.actuelC / 100 : undefined, auto: g.mode === 'auto' }); } catch (_) {} }
     const titre = sorte === 'prix' ? 'Baisse bloquée' : 'Offre bloquée';
+    // 5.565 (revue des notifications) : en automatique, la MÊME écriture refusée (site, annonce, sorte, prix, raisons) n'est
+    //    dite qu'UNE fois en 2 jours — journal, liste du panneau, notification. Avant, une contre-offre par paliers refusée
+    //    revenait à chaque passage du moteur (alarme d'1 min) et remontrait la même notification pendant 2 jours (§2.10).
+    if (g.mode === 'auto' && await gardeDejaDite(site, id, sorte, g)) return { ok: false, code: 'garde-prix', garde: g, raison: `${phrase} : rien n’est parti`, dejaDit: true };
     logActivity(`🛑 ${titre} (${site}) : ${phrase} — rien n’est parti`);
     await noterGardeBloquee({ at: Date.now(), site: String(site), id: String(id || ''), sorte: String(sorte), mode: g.mode, prixC: g.prixC, actuelC: g.actuelC, raisons: g.raisons.slice() });
-    if (g.mode === 'auto') { try { if (chrome.notifications && chrome.notifications.create) chrome.notifications.create('vrm-garde-' + site + '-' + String(id || '').slice(-12), { type: 'basic', iconUrl: 'icon-128.png', title: titre, message: `${phrase} — rien n’est parti. Regarde le panneau VRM.` }, () => { void chrome.runtime.lastError; }); } catch (_) {} }
+    if (g.mode === 'auto') await notifierGardeBloquee({ site, uid, id, num, sorte, g });
     return { ok: false, code: 'garde-prix', garde: g, raison: `${phrase} : rien n’est parti` };
   }
   noterDiag('garde_prix_a_confirmer_' + sorte);
@@ -43338,7 +43461,16 @@ async function agentArreter(uid, raison) {
   try { const m = (await chrome.storage.local.get(AGENT_ETAT))[AGENT_ETAT] || {}; m[String(uid)] = { arrete: Date.now(), raison: String(raison || '').slice(0, 60) }; await chrome.storage.local.set({ [AGENT_ETAT]: m }); } catch (_) {}
   noterDiag('agent_arrete_' + String(raison || '').slice(0, 30));
   logActivity(`⛔ Agent VRM arrêté sur ce compte : ${raison === 'robot' ? 'Vinted demande une vérification' : raison === 'pause' ? 'Vinted a demandé de ralentir' : raison === 'compte-bloque' ? 'compte bloqué' : 'un frein de Vinted'}. Rallume-le dans le panneau quand c'est réglé.`);
-  try { if (chrome.notifications && chrome.notifications.create) chrome.notifications.create('vrm-agent-' + uid, { type: 'basic', iconUrl: 'icon-128.png', title: 'Agent VRM arrêté', message: 'Vinted a freiné ce compte : l’agent ne fait plus rien. Rallume-le dans le panneau quand c’est réglé.' }, () => { void chrome.runtime.lastError; }); } catch (_) {}
+  // 5.565 (revue des notifications) : dans SA langue, au nom du compte (login lu ; sinon « Vinted »), avec la raison ; un toucher
+  //    ouvre le panneau (`chrome.notifications.onClicked`). Avant : français, le même texte pour deux comptes, clic sans effet.
+  try {
+    if (chrome.notifications && chrome.notifications.create) {
+      const l = langueFond();
+      let qui = ''; try { qui = String(await loginDe(String(uid), { attendreMs: 800 }) || ''); } catch (_) { qui = ''; }
+      const pourquoi = tFond(raison === 'robot' ? 'ag_robot' : raison === 'pause' ? 'ag_pause' : raison === 'compte-bloque' ? 'ag_bloque' : 'ag_frein', null, l);
+      chrome.notifications.create('vrm-agent-' + uid, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('ag_titre', { qui: qui || 'Vinted' }, l), message: [pourquoi, tFond('ag_suite', null, l), tFond('toucher', null, l)].join(' ') }, () => { void chrome.runtime.lastError; });
+    }
+  } catch (_) {}
 }
 async function agentArrete(uid) { try { const m = (await chrome.storage.local.get(AGENT_ETAT))[AGENT_ETAT] || {}; return m[String(uid)] || null; } catch (_) { return { arrete: Date.now(), raison: 'stockage' }; } }
 const heureParisAgent = (t) => { try { return Number(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', hourCycle: 'h23' }).format(new Date(t))); } catch (_) { return new Date(t).getHours(); } };
@@ -49039,7 +49171,13 @@ function annoncerModerationVc(evts) {
   } catch (_) {}
 }
 // Un clic sur la notification ouvre Vestiaire dans VRM (jamais une adresse reçue).
-try { if (chrome.notifications && chrome.notifications.onClicked) chrome.notifications.onClicked.addListener((id) => { if (/^vrm-vc-mod-/.test(String(id || ''))) { try { chrome.tabs.create({ url: 'https://vrm.center/?tab=plat_vestiaire' }); } catch (_) {} try { chrome.notifications.clear(id); } catch (_) {} } }); } catch (_) {}
+// 5.565 (revue des notifications) : « Offre / Baisse bloquée » et « Agent VRM arrêté » ouvrent le PANNEAU (un onglet vinted.fr
+//    au repos, sinon un neuf — `ouvrirPanneauAccueil`, jamais un onglet qu'il charge) ; avant, ce clic ne faisait rien.
+try { if (chrome.notifications && chrome.notifications.onClicked) chrome.notifications.onClicked.addListener((id) => {
+  const s = String(id || '');
+  if (/^vrm-vc-mod-/.test(s)) { try { chrome.tabs.create({ url: 'https://vrm.center/?tab=plat_vestiaire' }); } catch (_) {} try { chrome.notifications.clear(id); } catch (_) {} return; }
+  if (/^vrm-(garde|agent)-/.test(s)) { noterDiag('notif_clic_' + s.split('-')[1]); try { Promise.resolve(ouvrirPanneauAccueil()).catch(() => {}); } catch (_) {} try { chrome.notifications.clear(id); } catch (_) {} }
+}); } catch (_) {}
 async function rangerVcAnnoncesMaintenant(patch) {
   const rows = await sbGet('app_data?id=eq.vc_listings&select=data');
   if (rows === null) return false;
