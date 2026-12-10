@@ -60,7 +60,7 @@ export function BullesAide({ aides = [], onFini }) {
   return createPortal(
     <div className="eba-voile" data-eba-bulles={String(aides.length)} data-eba-bulle-i={String(i)} onClick={suivant} role="presentation">
       {r ? <span className="eba-projecteur" aria-hidden="true" style={{ top: r.y - 6, left: r.x - 6, width: r.l + 12, height: r.h + 12 }}/> : <span className="eba-projecteur is-vide" aria-hidden="true"/>}
-      <div key={i} className={'eba-bulle' + (dessous ? ' is-dessous' : ' is-dessus')} role="dialog" aria-modal="true" aria-live="polite" aria-label={tr('eba.aide.titre')}
+      <div key={a.cle} className={'eba-bulle' + (dessous ? ' is-dessous' : ' is-dessus')} role="dialog" aria-modal="true" aria-live="polite" aria-label={tr('eba.aide.titre')}
         style={{ left: gauche, width: largeur, ...(dessous ? { top: haut } : { bottom: vh - haut }) }} data-eba-bulle={a.cle}>
         {fleche != null ? <span className="eba-bulle-fleche" aria-hidden="true" style={{ left: fleche }}/> : null}
         <p className="eba-bulle-texte">{tr(a.cle)}</p>
