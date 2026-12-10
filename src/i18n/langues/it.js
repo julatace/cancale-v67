@@ -1,4 +1,5 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
+import ecran_retrait_guide from './it/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './it/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './it/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
 import ecran_filtre_sites_comptes from './it/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
@@ -91,6 +92,7 @@ import ecran_achats_colis from './it/achatsColis.js';
 import ecran_import_achats_csv from './it/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './it/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_kops_capte from './it/kops.js';   // (7 déc.) Kops : comptes et achats lus
+import ecran_venteArrivee from './it/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_outils_suivi from './it/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
 import ecran_verre2 from './it/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './it/fiched.js';
@@ -222,6 +224,7 @@ import ecran_ebay_lot_details from './it/ebayLotDetails.js';   // (9 déc.) eBay
 import ecran_ongletsV3 from './it/ongletsV3.js';
 import ecran_v4Argent from './it/v4Argent.js';
 export default {
+  ...ecran_retrait_guide,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
   ...ecran_filtre_sites_comptes,
@@ -2652,6 +2655,7 @@ export default {
   ...ecran_achats_colis,
   ...ecran_achats_kops,
   ...ecran_kops_capte,
+  ...ecran_venteArrivee,
   ...ecran_outils_suivi,
   ...ecran_import_achats_csv,
   ...ecran_colis_non_retire,

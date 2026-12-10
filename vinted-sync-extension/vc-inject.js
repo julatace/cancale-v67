@@ -603,6 +603,7 @@
       let obj; try { obj = JSON.parse(texte); } catch (_) { return; }
       const d = obj && obj.data && typeof obj.data === 'object' ? obj.data : null;
       if (!d) return;
+      noterModeleVeille('suivi', u);   // 5.590 : la frise que la page a demandée (seul `product` changera)
       const st = d.steps && typeof d.steps === 'object' ? d.steps : {};
       const exp = st.sellerShipment && st.sellerShipment.shipmentDetails && typeof st.sellerShipment.shipmentDetails === 'object' ? st.sellerShipment.shipmentDetails : {};
       const lab = typeof exp.shippingLabelUrl === 'string' ? exp.shippingLabelUrl : (typeof exp.labelUrl === 'string' ? exp.labelUrl : '');
@@ -652,6 +653,7 @@
       if (!obj || typeof obj !== 'object') return;
       lirePageUneFois();   // le compte de la page (`__NEXT_DATA__`) AVANT la vente : elle part avec lui
       if (source === 'ventes') noterModeleImport('ventes', u);
+      if (origine !== 'relue') noterModeleVeille('ventes', u);   // 5.590 : l'adresse EXACTE, rejouée à la visite suivante
       const pq = paquetVentes(u, obj, source);
       post(Object.assign({ kind: 'vcventes', origine: origine === 'relue' ? 'relue' : '' }, pq, pq.inconnu ? {} : { complet: lotComplet('ventes-' + source, u, pq.total, pq.ventes.map((x) => x.id)) }));
     } catch (_) {}
@@ -996,6 +998,62 @@
       const paquet = quoi === 'ventes' ? paquetVentes(u, obj, 'ventes') : paquetAchats(u, obj);
       fin({ statut, quoi, paquet, moi: moiId });
     } finally { importEnCours = false; }
+  }); } catch (_) {}
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // 5.590 (9 déc.) — LA VEILLE DES VENTES À LA VISITE
+  // ══════════════════════════════════════════════════════════════════════════
+  // Julien vend un sac sur Vestiaire : la vente n'était lue que s'il ouvrait « Mes ventes » (mesuré : visites du 4 déc. sans
+  // relecture des ventes, la vente du 9 déc. absente). Le MODÈLE : l'adresse EXACTE d'une liste de ventes (`ots/sales…`) et
+  // d'une frise vendeur (`contents/timeline/seller?product=…`) que la PAGE a elle-même demandées (jamais une adresse devinée) ;
+  // le fond les garde PAR COMPTE et, à une visite suivante de vestiairecollective.com sur CE compte, demande à CETTE page de
+  // relire la liste (et la frise d'une vente en cours : son bordereau) — GET seulement, dans le budget de LECTURE, une à la
+  // fois. La réponse passe par les MÊMES capteurs (`noteVentes`, `noteTimeline`) : aucune règle de rangement neuve.
+  const modelesVeilleVus = new Set();
+  function noterModeleVeille(quoi, u) {
+    try {
+      if (!moiId || window.top !== window) return;
+      if (u.protocol !== 'https:' || u.username || u.password || !/^apiv2\./i.test(u.hostname) || !DE_VC(u.href)) return;
+      const cle = quoi + '|' + moiId + '|' + (quoi === 'suivi' ? '' : u.href);
+      if (modelesVeilleVus.has(cle)) return; modelesVeilleVus.add(cle);
+      post({ kind: 'vcveillemodele', quoi, url: u.href.slice(0, 600), moi: moiId });
+    } catch (_) {}
+  }
+  const estSuiviVc = (u) => /\/contents\/timeline\/seller\/?$/i.test(u.pathname) && /^\d{3,15}$/.test(String(u.searchParams.get('product') || ''));
+  let veilleEnCours = false;
+  try { window.addEventListener('message', async (event) => {
+    const d = event && event.data;
+    if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'veillepage') return;
+    const jeton = String(d.jeton || '');
+    if (!/^[a-z0-9-]{8,64}$/i.test(jeton)) return;
+    const fin = (o) => post(Object.assign({ kind: 'vcveilleresultat', jeton }, o));
+    if (window.top !== window || !/(^|\.)vestiairecollective\.com$/i.test(location.hostname)) return fin({ statut: 0, erreur: 'pas-vestiaire' });
+    let u; try { u = new URL(String(d.url || '')); } catch (_) { return fin({ statut: 0, erreur: 'adresse' }); }
+    const quoi = d.quoi === 'suivi' ? 'suivi' : (d.quoi === 'ventes' ? 'ventes' : '');
+    if (u.protocol !== 'https:' || u.username || u.password || !/^apiv2\./i.test(u.hostname) || !DE_VC(u.href) || !quoi
+      || (quoi === 'ventes' ? !sourceVentes(u) : !estSuiviVc(u))) return fin({ statut: 0, erreur: 'adresse' });
+    if (!moiId || String(d.compte || '') !== moiId) return fin({ statut: 0, erreur: moiId ? 'autre-compte' : 'compte-pas-su' });
+    if (veilleEnCours) return fin({ statut: 0, erreur: 'en-cours' });
+    veilleEnCours = true;
+    try {
+      const h = {};
+      for (const [k, v] of Object.entries(entetesApi || {})) if (!ENTETES_INTERDITS.test(k)) h[k] = v;
+      h.accept = h.accept || 'application/json';
+      let statut = 0, texte = '', ct = '';
+      try {
+        const res = await origFetch.call(window, u.href, { method: 'GET', credentials: 'include', headers: h });
+        statut = Number(res.status) || 0; ct = String((res.headers && res.headers.get && res.headers.get('content-type')) || '');
+        if (statut >= 200 && statut < 300) texte = String(await res.text());
+      } catch (_) { return fin({ statut: 0, erreur: 'reseau' }); }
+      if (!(statut >= 200 && statut < 300)) return fin({ statut });
+      if (!/json/i.test(ct)) return fin({ statut, erreur: 'forme' });
+      if (quoi === 'suivi') { noteTimeline(u.href, texte); return fin({ statut, quoi }); }
+      noteVentes(u.href, texte, 'relue');
+      let obj = null; try { obj = JSON.parse(texte); } catch (_) {}
+      const pq = obj && typeof obj === 'object' ? paquetVentes(u, obj, sourceVentes(u)) : null;
+      const ventes = pq && Array.isArray(pq.ventes) ? pq.ventes.slice(0, 60).map((x) => ({ productId: x.productId || '', etat: String(x.etat || '').slice(0, 40), etiquette: x.etiquette === true ? true : (x.etiquette === false ? false : null) })) : null;
+      return fin({ statut, quoi, ventes, inconnu: !!(pq && pq.inconnu) });
+    } finally { veilleEnCours = false; }
   }); } catch (_) {}
 
   // ══════════════════════════════════════════════════════════════════════════

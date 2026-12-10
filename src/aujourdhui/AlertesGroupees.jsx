@@ -64,46 +64,41 @@ const sAbonner = (f) => { abonnes.add(f); return () => abonnes.delete(f); };
 export function useNombreAlertes() { return React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0); }
 
 // Une alerte : rendue dans le conteneur commun, comptée quand elle dessine quelque chose qui n'est pas une information seule.
+// (9 déc., v4) Chaque rendu dessine dans SA boîte, que l'alerte pose dans le conteneur ou en retire ELLE-MÊME (par le DOM, à chaque
+// changement de dessinateur) : un écran gardé monté est GELÉ (il ne se re-rend plus) et son ancien rendu restait dans la feuille —
+// deux « Vinted pas lu depuis 5 jours » (banc aujourdhui-portes-27nov 3, CI de e0f4c3b71). React ne gère que l'intérieur de la
+// boîte : la poser ou la retirer ne touche à rien de ce qu'il tient.
 export function AlerteGroupee({ cle, children, secours = false }) {
   const [hote] = React.useState(hotes);
-  const ref = React.useRef(null);
+  const [boite] = React.useState(() => (typeof document === 'undefined' ? null : document.createElement('div')));
   const [qui] = React.useState(() => Math.random().toString(36).slice(2));
   React.useLayoutEffect(() => { inscrire(cle, qui, !secours); return () => desinscrire(cle, qui); }, [cle, qui, secours]);
-  const autre = React.useSyncExternalStore(sAbonnerR, () => dessinateur(cle) !== qui, () => true);
   React.useLayoutEffect(() => {
-    const el = ref.current; if (!el) return undefined;
+    const el = boite; if (!el || !hote) return undefined;
+    el.setAttribute('data-alerte-groupee', cle);
     // (4 déc., Julien : « 2 choses à régler » et UNE seule dans la feuille) Un enfant VIDE (rien à lire, rien à toucher — ex.
     // `<div data-verifications-journee="0">`) n'est pas une chose à régler : il n'est plus compté (une liste vide n'est jamais une réponse).
     const plein = (c) => !!((c.textContent || '').trim() || c.querySelector('button, a, input, img, svg, [role="button"]'));
-    const voir = () => { let oui = false; for (const c of el.children) if (!c.hasAttribute('data-info-seule') && !c.querySelector('[data-info-seule]') && plein(c)) { oui = true; break; } noter(cle, oui, qui); };
-    voir();
+    const voir = () => {
+      const moi = dessinateur(cle) === qui;
+      let oui = false;
+      if (moi) for (const c of el.children) if (!c.hasAttribute('data-info-seule') && !c.querySelector('[data-info-seule]') && plein(c)) { oui = true; break; }
+      noter(cle, oui, qui);
+    };
+    // Un seul rendu par clé dans le conteneur : celui que `dessinateur` désigne (le principal d'abord), relu à chaque inscription
+    // ou départ — même quand le rendu qui se tait appartient à un écran gelé.
+    const placer = () => {
+      if (dessinateur(cle) === qui) { if (el.parentNode !== hote) hote.appendChild(el); }
+      else if (el.parentNode) el.parentNode.removeChild(el);
+      voir();
+    };
+    placer();
+    const off = sAbonnerR(placer);
     let mo = null; try { mo = new MutationObserver(voir); mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-info-seule'] }); } catch (_) {}
-    return () => { if (mo) mo.disconnect(); noter(cle, false, qui); };
-  }, [cle, autre]);
-  // (10 déc.) SA boîte, accrochée au conteneur commun seulement le temps que ses effets de mise en page sont BRANCHÉS. Un écran
-  // gardé (src/ecransGardes.jsx) est GELÉ par Suspense : React débranche ses effets (la clé est désinscrite, le rendu de l'écran
-  // montré prend la main) et cache ses nœuds… mais pas un portail sous un nœud déjà caché — son DOM restait dans le conteneur,
-  // à côté de celui du nouvel écran : chaque alerte deux fois dans la feuille (banc aujourdhui-portes 3, Messages au téléphone
-  // avec Aujourd'hui gelé). Débranché ⇒ la boîte quitte la page ; rebranché (retour sur l'écran) ⇒ elle revient à SA place.
-  const [boite] = React.useState(() => (typeof document === 'undefined' ? null : document.createElement('div')));
-  React.useLayoutEffect(() => {
-    if (!hote || !boite || autre) return undefined;
-    placer(hote, boite, cle);
-    return () => { try { if (boite.parentNode) boite.parentNode.removeChild(boite); } catch (_) {} };
-  }, [hote, boite, cle, autre]);
-  // Un autre rendu de la même alerte dessine (le principal d'abord) : celui-ci se tait — une alerte, une ligne.
-  if (!hote || !boite || autre) return null;
-  return createPortal(<div ref={ref} data-alerte-groupee={cle}>{children}</div>, boite);
-}
-// L'ordre des alertes dans la feuille ne dépend pas de qui a été rebranché le dernier : l'ordre de la coque.
-const ORDRE = ['moderation', 'forme', 'connexions', 'ebay-connexion', 'verification', 'ordinateur', 'lecture-ancienne'];
-const rang = (c) => { const i = ORDRE.indexOf(c); return i < 0 ? ORDRE.length : i; };
-function placer(hote, boite, cle) {
-  boite.setAttribute('data-alerte-boite', cle);
-  let avant = null;
-  for (const b of hote.children) if (b !== boite && rang(b.getAttribute('data-alerte-boite')) > rang(cle)) { avant = b; break; }
-  if (boite.parentNode === hote && boite.nextSibling === avant) return;
-  hote.insertBefore(boite, avant);
+    return () => { off(); if (mo) mo.disconnect(); if (el.parentNode) el.parentNode.removeChild(el); noter(cle, false, qui); };
+  }, [cle, qui, hote, boite]);
+  if (!hote || !boite) return null;
+  return createPortal(children, boite);
 }
 
 // La feuille montre le conteneur (déplacé dedans tant qu'elle est ouverte, rendu au parking à la fermeture).

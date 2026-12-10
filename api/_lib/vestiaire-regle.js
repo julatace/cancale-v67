@@ -65,6 +65,19 @@ export const vcVenteAnnulee = (v) => !!v && !aExpedierVc(v) && etapeMotVc(v) ===
 // (`expeditionVc`). « Plus dans à expédier » seul ne prouve rien (envoyée OU
 // annulée, Vestiaire ne dit pas laquelle).
 export const vcVentePartie = (v) => !!v && !aExpedierVc(v) && (['en-route', 'controle', 'livree', 'terminee', 'versee'].includes(etapeMotVc(v)) || expeditionVc(v).prouvee);
+// ── « VENDUE » SE PROUVE — VESTIAIRE (9 déc., §5) ────────────────────────────
+// Une vente Vestiaire est PROUVÉE quand Vestiaire lui-même l'a écrite : sa liste de ventes du vendeur (`ventes`,
+// `a-expedier`, lue par l'extension sur le compte de l'onglet) ou l'e-mail de vente dont la « Réf » du corps dit le
+// n° du sujet (`email`, api/_lib/vestiaire-email.js). L'identité est l'identifiant de l'ARTICLE (`productId`, des
+// chiffres) — jamais un titre. Une frise seule (rangée sans liste ni e-mail) n'est pas une vente ; une vente annulée,
+// remboursée ou retournée n'est pas « vendue ». Lu par la feuille « Nouvelle vente » (src/venteArrivee.js).
+export const SOURCES_PREUVE_VC = Object.freeze(['ventes', 'a-expedier', 'email']);
+export function venteVcProuvee(v) {
+  if (!objet(v) || !/^\d{3,15}$/.test(String(v.productId == null ? '' : v.productId))) return false;
+  const src = Array.isArray(v.sources) ? v.sources : [];
+  if (!src.some((s) => SOURCES_PREUVE_VC.includes(s))) return false;
+  return !vcVenteAnnulee(v);
+}
 
 // ── « À EXPÉDIER » : L'ÉTAT LE PLUS FRAIS GAGNE (15 nov., §5) ──────────────
 // Mesuré en production (15 nov.) : une vente Vestiaire EXPÉDIÉE le 7 nov. était
