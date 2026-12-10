@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (10 déc., v4-suite) Communauté, Brancher VRM, Parrainage, Ma semaine… : la tête v4 (rond de retour, un seul titre).
+  { id: 'v4-pages-menu', date: '2026-12-10', titre: 'Les autres écrans au même dessin', phrase: 'Un rond pour revenir, un seul grand titre.', tab: 'communaute', pour: 'tous', mode: 'tous' },
   // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») un rond « grille » en haut de chaque onglet ouvre le Menu.
   { id: 'menu-en-haut', date: '2026-12-10', titre: 'Le Menu revient en haut', phrase: 'Le rond grille en haut à droite ouvre tous les écrans.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., maquettes v4 02, 03, 04, 24) Annonces au téléphone : une liste, Filtres et « ⋯ » en feuilles.
