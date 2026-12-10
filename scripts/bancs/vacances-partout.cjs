@@ -123,6 +123,7 @@ async function ouvrirVacances(pg) {
         return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
       }).catch(() => null);
       if (ou) { if (pg.touchscreen && (await pg.evaluate(() => 'ontouchstart' in window).catch(() => false))) await pg.touchscreen.tap(ou.x, ou.y).catch(() => {}); else await pg.mouse.click(ou.x, ou.y).catch(() => {}); }
+      if (process.env.BANC_DEBUG) { await attendre(2500); await photo(pg, `vacances-partout-tap-${Date.now() % 100000}`); console.log('   tap', JSON.stringify(ou)); }
     }
     await attendre(800);
   }

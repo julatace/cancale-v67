@@ -72,7 +72,7 @@ function RangeeVinted({ uid, nom, lu, voulu, cmdId, actif, onEnvoyer, retour }) 
   const s = suivi && typeof suivi === 'object' ? { etat: suivi.etat } : suivi === null ? { etat: 'passu' } : null;
   const etat = retour === 'laisser' ? 'fait' : retour === 'verifier' ? 'passu' : etatVinted({ lu, suivi: s, voulu });
   const sous = !actif ? '' : retour === 'laisser' ? tr('vacp.vinted.laisse') : retour === 'verifier' ? tr('vacp.vinted.verifier')
-    : etat === 'fait' ? '' : cmdId && (!s || s.etat === 'attente' || s.etat === 'pris') ? tr('vacp.vinted.parti') : !v.ok ? tr('vacp.vinted.ouvrir') : '';
+    : etat === 'fait' ? '' : cmdId && (!s || s.etat === 'attente' || s.etat === 'pris') ? tr('vacp.vinted.parti') : '';   // porte fermée : la raison est dite UNE fois, sous le bouton
   const relancer = actif && etat !== 'fait' && retour !== 'laisser' && retour !== 'verifier' && (!cmdId || (s && ['refuse', 'perimee', 'annulee'].includes(s.etat)));
   return (
     <Rangee titre={nom} sousTitre={sous} sousLignes={2} pastille={actif ? <PastilleEtat etat={etat}/> : null}
@@ -251,10 +251,10 @@ export default function VacancesPartout({ comptes = [] }) {
     <div className="vrm-vacp" data-vacances-partout={P} data-vacp-rappel={rappel ? '1' : '0'} data-vacp-resume={`${R.fait}/${R.afaire}/${R.passu}`} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {P === 'brouillon' ? (<>
         <Groupe titre={tr('vacp.dates')} pied={probleme && B.au ? tr('vacp.date.' + probleme) : ''}>
-          <div className="vrm-vacp-dates" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, padding: '12px 16px' }}>
-            <label className="n-champ"><span className="n-champ-libelle">{tr('vacp.du')}</span>
+          <div className="vrm-vacp-dates" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, padding: '12px 16px' }}>
+            <label className="n-champ" style={{ minWidth: 0 }}><span className="n-champ-libelle">{tr('vacp.du')}</span>
               <span className="n-champ-ligne"><input className="n-champ-saisie" type="date" value={B.du} min={aujourdhui} onChange={(e) => poserB({ du: e.target.value })} data-vacp-du=""/></span></label>
-            <label className="n-champ"><span className="n-champ-libelle">{tr('vacp.au')}</span>
+            <label className="n-champ" style={{ minWidth: 0 }}><span className="n-champ-libelle">{tr('vacp.au')}</span>
               <span className="n-champ-ligne"><input className="n-champ-saisie" type="date" value={B.au} min={B.du || aujourdhui} onChange={(e) => poserB({ au: e.target.value })} data-vacp-au=""/></span></label>
           </div>
         </Groupe>
