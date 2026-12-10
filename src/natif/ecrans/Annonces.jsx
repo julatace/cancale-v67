@@ -405,6 +405,16 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   </Groupe> : null;
   const listeTableau = travail && Array.isArray(travail.articles) ? travail.articles : (travail ? travail.articles : undefined);
   const articleOuvertT = ouvert && Array.isArray(listeTableau) ? (listeTableau.find((x) => x.a.cle === ouvert) || {}).a || null : null;
+  // (10 déc., correctif) ce crochet vit AVANT le retour anticipé du tableau à l’ordinateur : placé après (9 déc.), un écran
+  // qui passait du téléphone à l’ordinateur rendait moins de crochets ⇒ React #300, « Cet écran a un souci » sur Annonces.
+  // (9 déc., maquette 47) la sélection au téléphone est une page à elle : la tête de l'onglet (« Annonces », Filtres, « ⋯ »)
+  // se retire tant qu'elle est ouverte (drapeau sur la racine, retiré à la sortie).
+  const enSelV4 = !!(A && !ordinateur);
+  React.useEffect(() => {
+    if (!enSelV4) return undefined;
+    const h = document.documentElement; h.setAttribute('data-vrm-v4sel', '');
+    return () => h.removeAttribute('data-vrm-v4sel');
+  }, [enSelV4]);
   if (ordinateur && travail && !enPrio) {
     return (
       <>
@@ -645,14 +655,6 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const cochablesV4 = A ? listeVue.filter(cochable) : [];
   const tousV4 = cochablesV4.length > 0 && cochablesV4.every((a) => sel.has(a.cle));
   const compteSel = compteV4 && sc ? (sc.comptes || []).find((c) => c.cle === compteV4) || null : null;
-  // (9 déc., maquette 47) la sélection au téléphone est une page à elle : la tête de l'onglet (« Annonces », Filtres, « ⋯ »)
-  // se retire tant qu'elle est ouverte (drapeau sur la racine, retiré à la sortie).
-  const enSelV4 = !!(A && !ordinateur);
-  React.useEffect(() => {
-    if (!enSelV4) return undefined;
-    const h = document.documentElement; h.setAttribute('data-vrm-v4sel', '');
-    return () => h.removeAttribute('data-vrm-v4sel');
-  }, [enSelV4]);
   const selV4 = A && !ordinateur ? (
     <div className="n-page n-v4a-sel" data-eg-ecran="" data-ad-v4="" data-ad-v4-sel={A.cle} data-eg-selection={A.cle} data-eg-site={filtre.site} data-eg-etat={filtre.etat} data-eg-vue="liste" data-ad-vue="liste">
       <header className="n-barre-titre n-v4a-sel-barre">

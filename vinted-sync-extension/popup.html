@@ -135,6 +135,36 @@
     .fourn { min-height: 54px; border-radius: 27px; }
     .maj a, #parcours-favoris button { border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre); }
     .logo-grand { border-radius: 14px; }
+    /* 5.594 (10 déc., « Extension magnifique ») — LA PAGE DE CONNEXION ET L'ÉTAT EN UN COUP D'ŒIL. Les jetons v4 viennent de
+       vrm-ui.js ; ici : le logo 64 centré, le titre 22/700, UNE phrase grise, UN plein blanc de 54 ; le formulaire e-mail replié
+       (`details`) ; la réussite : une coche qui se pose (220 ms) ; l'attente : un anneau qui tourne. Mouvement réduit ⇒ fondu. */
+    body[data-connexion="deconnecte"] .tete, body[data-connexion="expiree"] .tete, body[data-connexion="attente"] .tete { display: none; }
+    .cx { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 28px 0 22px; }
+    .cx-logo { width: 64px; height: 64px; border-radius: 16px; }
+    .cx-t { margin: 6px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--n-encre); }
+    .cx-p { margin: 0; max-width: 320px; font-size: 15px; line-height: 1.45; color: var(--n-encre-2); }
+    .cx-sites { display: flex; gap: 22px; justify-content: center; margin-top: 10px; }
+    .cx-site { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .cx-site .ac-logo { width: 44px; height: 44px; border-radius: 50%; background: var(--n-carte); padding: 12px; box-sizing: border-box; }
+    .cx-site small { font-size: 12px; color: var(--n-encre-2); }
+    .cx-etat { margin: 0 0 14px; padding: 12px 16px; border-radius: 16px; background: var(--n-carte); font-size: 14px; line-height: 1.4; color: var(--n-encre-2); text-align: center; }
+    .cx-etat.fort { color: var(--n-encre); }
+    .cx-pied { margin: 10px 0 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2); text-align: center; }
+    .cx-autre { margin: 26px 0 0; }
+    .cx-autre > summary { list-style: none; display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--n-encre); cursor: pointer; border-radius: 22px; }
+    .cx-autre > summary::-webkit-details-marker { display: none; }
+    .cx-autre > summary::after { content: ""; width: 7px; height: 7px; margin-left: 10px; border-right: 2px solid var(--n-encre-2); border-bottom: 2px solid var(--n-encre-2); transform: rotate(45deg) translateY(-2px); transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+    .cx-autre[open] > summary::after { transform: rotate(225deg) translateY(-2px); }
+    .cx-autre[open] > #mdpForm { margin-top: 8px; }
+    .cx-rond { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--n-carte-2); border-top-color: var(--n-encre); animation: vrm-tourne .9s linear infinite; }
+    .cx-ok { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0 22px; text-align: center; }
+    .cx-ok b { font-size: 20px; font-weight: 700; color: var(--n-encre); }
+    .cx-ok small { font-size: 14px; color: var(--n-encre-2); }
+    .cx-coche { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--n-plein); color: var(--n-sur-plein); animation: cx-pose 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+    @keyframes cx-pose { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+    #accueilBox { margin: 4px 0 22px; }
+    #vrmBtn.lien { display: block; width: 100%; min-height: 44px; margin-top: 8px; font-size: 15px; font-weight: 600; text-align: center; }
+    @media (prefers-reduced-motion: reduce) { .cx-coche { animation: cx-fondu 200ms ease both; } .cx-rond { animation-duration: 2.4s; } @keyframes cx-fondu { from { opacity: 0; } } }
   </style>
 </head>
 <body data-connexion="decide">
@@ -159,6 +189,7 @@
   </section>
   </details>
   <script src="vrm-ui.js"></script>
+  <script src="vrm-accueil.js"></script>
   <script src="popup.js"></script>
   <script src="parcours-popup.js"></script>
 </body>

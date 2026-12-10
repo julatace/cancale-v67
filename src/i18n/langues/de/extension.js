@@ -158,4 +158,13 @@ export default {
   "ext.raison.non-identifie": "Konto noch nicht erkannt",
   "ext.raison.site-ferme": "öffne {domaine}, angemeldet als {compte}",
   "ext.raison.site-passu-ferme": "öffne {domaine}, angemeldet als {compte}",
+  "ext.bilan.groupe": "Zu VRM hinzugefügt",
+  "ext.bilan.pied": "Letzte Abfrage jeder Quelle.",
+  "ext.bilan.ligne": "{n} neu · {m} aktualisiert",
+  "ext.bilan.pasSu": "— ({raison})",
+  "ext.bilan.anomalies": {"one": "{n} Auffälligkeit", "other": "{n} Auffälligkeiten"},
+  "ext.bilan.comptes": "{n} Konten · {z} ohne Kauf",
+  "ext.bilan.raison.ecriture-ratee": "Datenbank abgelehnt",
+  "ext.bilan.raison.premiere": "erste Abfrage hier",
+  "ext.bilan.raison.lecture-ratee": "Datenbank stumm",
 };

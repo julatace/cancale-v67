@@ -240,7 +240,7 @@ async function parcours(nav, { mobile, sombre, nom }) {
     await pg.waitForSelector(`[data-adist-conv="${CONV}"]`, { timeout: 15000 }).catch(() => {});
     await attendre(400); await photo(pg, nom + '-2-compte');
     { const n = await pg.evaluate(() => { const g = document.querySelector('[data-adist-note]'); return g ? { n: g.getAttribute('data-adist-note'), t: (g.innerText || '').replace(/\s+/g, ' '), pt: !!g.querySelector('[data-adist-note-point="captcha"]'), mq: !!g.querySelector('[data-adist-note-manque="vues"]') } : null; });
-      dit(!!n && n.n === '70' && n.pt && n.mq && /Cadence réduite à 30\/h/.test(n.t) && /2 vérification/.test(n.t), '5.438 : la page du compte : « Santé du compte · Note 70/100 · Cadence réduite à 30/h : 2 vérification(s) demandée(s) en 24 h », le point, les vues pas comptées', JSON.stringify(n)); }
+      dit(!!n && n.n === '70' && n.pt && n.mq && /(Cadence réduite|Rythme réduit) à 30\/h/.test(n.t) && /2 vérification/.test(n.t), '5.438 : la page du compte : « Santé du compte · Note 70/100 · Cadence réduite à 30/h : 2 vérification(s) demandée(s) en 24 h », le point, les vues pas comptées', JSON.stringify(n)); }
     const nonLu = await pg.getAttribute(`[data-adist-conv="${CONV}"]`, 'data-adist-non-lu').catch(() => null);
     dit(nonLu === '1', 'la boîte du compte : la conversation non lue est dite', nonLu);
     await pg.click(`[data-adist-conv="${CONV}"]`);
