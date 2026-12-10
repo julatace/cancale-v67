@@ -152,12 +152,13 @@ async function ouvrir(b, vp, sombre) {
 // tête), puis rendue. L'accueil reste à la taille de l'écran (ce que voit Julien en ouvrant l'onglet).
 const capt = async (pg, nom) => { try {
   const vp = pg.viewportSize();
-  const haut = /accueil|vide/.test(nom) ? vp.height : await pg.evaluate(() => {
-    let h = document.documentElement.scrollHeight;
-    for (const el of document.querySelectorAll('.vrm-main, main, [data-ecran]')) h = Math.max(h, el.scrollHeight + el.getBoundingClientRect().top);
-    return Math.ceil(h);
-  }).catch(() => vp.height);
   await pg.evaluate(() => { window.scrollTo(0, 0); for (const el of document.querySelectorAll('*')) if (el.scrollTop) el.scrollTop = 0; }).catch(() => {});
+  // La hauteur = le bas de l'écran eBay (en haut du défilement) + la barre du bas ; jamais moins que l'écran.
+  const haut = /accueil|vide/.test(nom) ? vp.height : await pg.evaluate(() => {
+    const e = document.querySelector('[data-espace-ebay]'); if (!e) return window.innerHeight;
+    const barre = document.querySelector('.n-onglets'); const hb = barre ? barre.getBoundingClientRect().height : 0;
+    return Math.ceil(e.getBoundingClientRect().bottom + hb + 24);
+  }).catch(() => vp.height);
   if (haut > vp.height) await pg.setViewportSize({ width: vp.width, height: Math.min(haut + 40, 6000) });
   await pg.waitForTimeout(700); fs.mkdirSync(CAPT, { recursive: true });
   await pg.screenshot({ path: path.join(CAPT, `espace-ebay-${nom}.png`) });
@@ -381,10 +382,11 @@ async function pireCas(b, vp, sombre, nom) {
 // choisi sur novembre : les barres de chaque jour, total écrit = somme des barres = Reçu ; 1024 et 1512 : titre, tableau.
 async function moisPlein(b, vp, sombre, nom) {
   remettre();
-  const cmds = [];
+  const cmds = [], joursVendus = new Set();
   let k = 0;
   for (let j = 1; j <= 30; j++) for (let x = 0; x < 1 + ((j * 7) % 3); x++) {
     if (k >= 46) break;
+    joursVendus.add(j);
     const prix = 60 + ((k * 37) % 180), frais = Math.round(prix * 13) / 100;
     const t = Date.parse(`2026-11-${String(j).padStart(2, '0')}T${String(9 + x * 3).padStart(2, '0')}:00:00.000Z`);
     cmds.push({ ...CMD('11-' + String(10000 + k) + '-' + String(20000 + k), ['Nike Dunk Low Panda', 'Adidas Samba OG', 'New Balance 2002R', 'Salomon XT-6', 'Asics Gel-Kayano 14', 'Nike Air Max 90'][k % 6], 'VRM-' + (200 + k), 'FULFILLED', null, 'p' + (1 + (k % 6))),
@@ -409,7 +411,7 @@ async function moisPlein(b, vp, sombre, nom) {
     await pg.click('[data-ebe-partie-choix="chiffres"]'); await attendre(pg, '[data-ebc-bloc="mois-v4"][data-etat="lu"]');
     await pg.click('[data-ebc-mois-pilule="2026-11"]'); await attendre(pg, '[data-ebc-bloc="mois-v4"][data-ebc-mois="2026-11"]');
     const c = await pg.evaluate(() => { const g = document.querySelector('[data-ebc-bloc="mois-v4"] [data-arg-graphe]'); return { total: g.getAttribute('data-arg-graphe-total'), somme: g.getAttribute('data-arg-graphe-somme'), jours: g.getAttribute('data-arg-graphe-n'), barres: g.querySelectorAll('.n-v4a-gr-barres > span.is-plein').length, recu: document.querySelector('[data-ebc-chiffre="recu"]').getAttribute('data-c'), n: document.querySelector('[data-ebc-chiffre="ventes"]').getAttribute('data-n') }; });
-    dit(c.total === c.somme && c.total === c.recu && c.n === '46' && c.barres >= 28, `F3 ${nom} : novembre plein — 46 ventes, une barre par jour vendu, total écrit = somme des barres = Reçu`, JSON.stringify(c));
+    dit(c.total === c.somme && c.total === c.recu && c.n === '46' && c.barres === joursVendus.size, `F3 ${nom} : novembre plein — 46 ventes, une barre par jour vendu, total écrit = somme des barres = Reçu`, JSON.stringify({ ...c, joursVendus: joursVendus.size }));
     await capt(pg, nom + '-plein-chiffres');
   });
   dit(!errs.length, `F4 ${nom} : aucune erreur de page`, errs.join(' | '));

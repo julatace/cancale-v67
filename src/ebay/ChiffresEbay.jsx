@@ -198,6 +198,9 @@ function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
 // data-arg-graphe-total). Une vente mise à part (remboursement partiel, frais pas lus, autre devise) n'est dans aucun nombre : la
 // couverture est UNE ligne courte (« 1 vente à part »), jamais un « au moins ». Les mois : des pilules (le mois en cours d'abord).
 const jourParis = (t) => { try { return new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+// Les trois nombres en euros RONDS (comme Argent v4 : « 378 € ») : à 390, trois colonnes tiennent même à six chiffres ; le montant
+// au centime reste écrit au-dessus du graphique et dans « Par commande ».
+const eurRond = (c) => (c == null ? '—' : monnaie(Math.round(c / 100), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
 export function joursDuReleve(R) {
   const j = {};
   for (const l of (R && R.lignes) || []) {
@@ -225,8 +228,8 @@ function BlocMoisV4({ cmdTous, lectures, maintenant = Date.now() }) {
         titre={tr('ebe.c.recuEn', { mois: nomMois })} vide={R === null ? tr('ebe.c.passu') : R && !R.n ? tr('ebe.c.vide') : ''}/>
       <div className="ebc-trois" data-ebc-trois="">
         <div className="ebc-trois-c" data-ebc-chiffre="ventes" data-n={R ? R.n : ''}><b>{v(R ? nombre(R.n) : null)}</b><span>{tr('ebe.c.ventes')}</span></div>
-        <div className="ebc-trois-c" data-ebc-chiffre="frais" data-c={R ? R.cFrais : ''}><b>{v(R ? eurC(R.cFrais) : null)}</b><span>{tr('ebe.c.frais')}</span></div>
-        <div className="ebc-trois-c" data-ebc-chiffre="recu" data-c={R ? R.cRecu : ''}><b>{v(R ? eurC(R.cRecu) : null)}</b><span>{tr('ebe.c.recu')}</span></div>
+        <div className="ebc-trois-c" data-ebc-chiffre="frais" data-c={R ? R.cFrais : ''}><b>{v(R ? eurRond(R.cFrais) : null)}</b><span>{tr('ebe.c.frais')}</span></div>
+        <div className="ebc-trois-c" data-ebc-chiffre="recu" data-c={R ? R.cRecu : ''}><b>{v(R ? eurRond(R.cRecu) : null)}</b><span>{tr('ebe.c.recu')}</span></div>
       </div>
       <p className="ebc-v4-ligne" data-ebc-couverture={ligne ? '1' : ''}>{ligne || '\u00a0'}</p>
     </section>
