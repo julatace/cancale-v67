@@ -358,6 +358,12 @@
 :root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte { margin: 0 !important; width: 100% !important; }
 :root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte-detail { margin: 0 !important; padding: 4px 14px 12px !important; }
 @media (min-width: 760px) { :root body .vrm-etat-lecture[data-etat-lecture-flottante] { left: auto !important; width: 420px !important; bottom: 24px !important; } }
+/* (10 déc., chargement-rapide) « Retirée partout » arrivé APRÈS la 1re image de Ma journée : la rangée flotte au-dessus de la barre
+   d'onglets (rien ne s'insère au-dessus d'un écran montré) ; sa section ne prend alors aucune place dans le flux. */
+:root body .rpg-place[data-rpg-place="flottante"] { position: fixed; left: 22px; right: 22px; z-index: 40;
+  bottom: calc(var(--n-h-onglets, 49px) + env(safe-area-inset-bottom, 0px) + 18px); border-radius: 22px; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+:root body .sj-alertes:has(> .rpg-place[data-rpg-place="flottante"]:only-child) { margin: 0 !important; height: 0; }
+@media (min-width: 760px) { :root body .rpg-place[data-rpg-place="flottante"] { left: auto; width: 420px; bottom: 24px; } }
 
 /* ── LA BARRE DU HAUT (téléphone) : titre 32/700 à gauche SUR la ligne des icônes de 36 ; la zone du haut et la barre sont UN
    bloc opaque collé en haut (aucun ::before translucide, aucun fondu, aucun petit titre). v3 : titre à 47 + 6, barre de 55. ── */

@@ -2,6 +2,7 @@
 export default {
   "rpg.nom": "Anderswo entfernen",
   "rpg.vendueSur": "Verkauft auf {site}",
+  "rpg.aJour": "Entfernungen aktuell",
   "rpg.encore": {"one": "Noch online auf {n} Seite", "other": "Noch online auf {n} Seiten"},
   "rpg.retrait": "Entfernen · {fait} von {total}",
   "rpg.progres": "{fait} von {total}",
