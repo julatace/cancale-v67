@@ -67,8 +67,6 @@
 .vrm-scan-serie em.is-fait { color: #FFFFFF; }
 .vrm-scan-serie em.is-attente { color: var(--n-ambre); }
 .vrm-scan-serie em.is-non { color: #8e8e93; }
-.vrm-scan-vue.is-sansVente .vrm-scan-viseur { border-color: var(--n-ambre); }
-.vrm-scan-etat.is-sansVente { color: var(--n-ambre); }
 .vrm-scan-vue.is-fait .vrm-scan-viseur { border-color: #FFFFFF; }
 @media (max-height: 700px) { .vrm-scan.a-paire .vrm-scan-vue { flex-basis: 22vh; min-height: 110px; } }
 .vrm-achats-scan { display: flex; justify-content: flex-end; margin: 0 0 8px; }
