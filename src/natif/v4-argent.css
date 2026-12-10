@@ -205,7 +205,7 @@
   /* Le bénéfice : « 139 € », l'unité à la même encre, à sa vraie taille, sur la ligne de base du chiffre. */
   :root:root body .n-v4a-vue [data-arg-heros] { margin: 0 0 22px !important; }
   :root:root body .n-v4a-vue [data-arg-heros] .n-v4-gros small { margin-left: 10px !important; font: 600 40px/1 var(--n-police) !important; letter-spacing: -.5px !important; color: var(--n-v3-encre) !important; }
-  :root:root body .n-v4a-vue .n-v4-sous { overflow: visible !important; display: flex !important; align-items: center !important; gap: 10px !important; }
+  :root:root body .n-v4a-vue .n-v4-sous { overflow: visible !important; display: flex !important; align-items: center !important; gap: 10px !important; height: 28px !important; }   /* la pilule (28) tient dans la ligne */
   /* « 2 prix manquants » : une petite pilule calme et son chevron, la porte de la saisie (44 px au doigt par une zone élargie). */
   :root:root body .n-v4a-manque { position: relative !important; display: inline-flex !important; align-items: center !important; height: 44px !important; min-height: 44px !important; margin: -11px 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; cursor: pointer !important; }
   :root:root body .n-v4a-manque-pil { display: inline-flex !important; align-items: center !important; gap: 4px !important; height: 28px !important; padding: 0 10px 0 12px !important; border-radius: 14px !important; background: var(--n-v3-surface-2) !important; font: 500 13px/28px var(--n-police) !important; color: var(--n-v3-gris-2) !important; white-space: nowrap !important; }
