@@ -193,7 +193,10 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
   dit(/Number\(avant\.v\) === 3/.test(VENTES) && /save\('vrm_benefice_jours', \{ v: 3,/.test(VENTES), 'la publication passe en v: 3 et se refait une fois (les euros par site arrivent)');
   const anneeV4 = (V4.match(/export function AnneeV4[\s\S]*?\n}\n/) || [''])[0];
   dit(anneeV4 && !/tr\('v4\.benefice'/.test(anneeV4), 'Année : le bénéfice n’est plus écrit deux fois (sous le reçu ET dans la liste)');
-  dit(/React\.lazy\(\(\) => import\('\.\/ArgentParSite\.jsx'\)\)/.test(V4) && !/^import[^\n]*ArgentParSite/m.test(V4 + MOIS + COMPTA), '« Par site » est un morceau à la demande (rien au démarrage)');
+  // (10 déc. après-midi) « Par site » vient avec la vue d'Argent (chargé à part, il arrivait après et poussait « Ce qui sort ») :
+  // il reste hors du démarrage tant que la vue d'Argent l'est (App.jsx n'importe ni l'un ni l'autre en statique).
+  const APP_SRC = fs.readFileSync(path.join(R, 'src/App.jsx'), 'utf8');
+  dit(/^import ParSiteMorceau from '\.\/ArgentParSite\.jsx'/m.test(V4) && !/^import[^\n]*(ArgentParSite|ArgentV4)\.jsx/m.test(APP_SRC), '« Par site » vient avec la vue d’Argent, rien au démarrage (App.jsx n’importe ni l’un ni l’autre)');
   const valB = (V4.match(/export const valeurBenefice[\s\S]*?\n(?=export )/) || [''])[0];
   dit(valB && !/≥|journee\.moins|auMoins/.test(valB) && /data-arg-prix-ligne/.test(valB) && /netAvantDepenses/.test(valB), 'la rangée Bénéfice : montant, puis « N prix manquants » et « avant tes dépenses » chacun sur sa ligne, jamais « ≥ » ajouté');
   dit(/valeurBenefice\(/.test(anneeV4) && /valeurBenefice\(/.test(MOIS), 'Mois et Année : la MÊME rangée Bénéfice (`valeurBenefice`)');
