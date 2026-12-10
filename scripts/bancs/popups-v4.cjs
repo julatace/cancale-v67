@@ -127,6 +127,31 @@ const extensionInventee = (pg, version, extra = {}) => pg.addInitScript(([v, x])
     } catch (err) { J.dit(nom, 'le banc a levé', false, String(err && err.message || err)); }
     await ctx.close().catch(() => {});
   }
+  // ── K : LA BULLE D'UN CONSEIL (« colis-imprimer », sur Ventes) : le geste VISIBLE (encre inversée), sombre ET clair ──
+  for (const vue of (process.env.VUES_K || 'tel-sombre,tel,ordi-sombre,ordi').split(',').filter(Boolean)) {
+    const nom = 'conseil ' + vue;
+    const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, B.fabriquer({}));
+    try {
+      await pg.addInitScript(() => { try { localStorage.removeItem('vrm_conseils_appareil'); localStorage.setItem('vrm_banc_conseils', '1'); } catch (_) {} });
+      await B.demarrer(pg, ICI, 'ventes');
+      const vu = await pg.waitForSelector('[data-conseil] .vrm-conseil-bulle', { timeout: 12000 }).then(() => true).catch(() => false);
+      J.dit(nom, 'K0 une bulle de conseil paraît (colis-imprimer)', vu);
+      if (!vu) continue;
+      await pg.waitForTimeout(600);
+      const k = await pg.evaluate(() => {
+        const b = document.querySelector('[data-conseil] .vrm-conseil-bulle'); const g = b.querySelector('[data-conseil-geste]');
+        const lum = (c) => { const m = String(c).match(/[\d.]+/g) || [0, 0, 0]; return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
+        const rg = g.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        return { ecart: Math.abs(lum(getComputedStyle(g).backgroundColor) - lum(getComputedStyle(b).backgroundColor)), h: Math.round(rg.height),
+          cibles: [...b.querySelectorAll('button')].map((x) => Math.round(x.getBoundingClientRect().height)), dedans: rb.left >= 0 && rb.right <= innerWidth + 1 };
+      });
+      J.dit(nom, 'K1 le geste se VOIT sur la bulle (encre inversée, écart de luminance > 0,5)', k.ecart > 0.5, JSON.stringify(k));
+      J.dit(nom, 'K1 chaque cible ≥ 44 px, la bulle tient dans l’écran', k.cibles.every((h) => h >= 44) && k.dedans, JSON.stringify(k));
+      if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `conseil-${vue}.png`) });
+      J.dit(nom, 'aucune erreur JS', !Jp.erreurs.filter((x) => /pageerror/.test(x)).length, Jp.erreurs.slice(0, 2).join(' | '));
+    } catch (err) { J.dit(nom, 'le banc a levé', false, String(err && err.message || err)); }
+    await ctx.close().catch(() => {});
+  }
   await nav.close(); srv.close();
   const ko = J.l.filter((x) => !x.ok).length; J.fin(); process.exit(ko ? 1 : 0);
 })();
