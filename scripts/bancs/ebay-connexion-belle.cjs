@@ -46,7 +46,8 @@ const remettre = (sc = {}) => {
     { id: 'ebay_orders', data: { orders: [], capturedAt: MAINTENANT, complet: true } },
     { id: 'ebay_orders_' + K2, data: { orders: [], capturedAt: MAINTENANT, complet: true } },
     { id: 'ebay_orders_' + K3, data: { orders: [], capturedAt: MAINTENANT, complet: true } },
-    { id: 'ebay_comptes', data: { comptes: COMPTES.map((c) => ({ cle: c.cle, pseudo: c.pseudo, principal: c.principal, type: c.type, site: c.siteLu ? c.site : '' })) } },
+    // Pas relié : aucun registre de comptes (la forme réelle d'un vendeur qui n'a jamais connecté eBay).
+    ...(sc.nonRelie ? [] : [{ id: 'ebay_comptes', data: { comptes: COMPTES.map((c) => ({ cle: c.cle, pseudo: c.pseudo, principal: c.principal, type: c.type, site: c.siteLu ? c.site : '' })) } }]),
   ];
   envois = [];
 };
@@ -147,9 +148,10 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         await o.pg.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=compte`, { waitUntil: 'domcontentloaded' });
         await o.pg.waitForSelector('[data-ecx="accueil"]', { timeout: 25000 });
         await o.pg.waitForTimeout(900);
-        const visibles = await o.pg.$$eval('[data-ecx-pourra-ligne], [data-ecx-jamais-ligne]', (l) => l.filter((x) => x.getClientRects().length).length);
+        const visibles = await o.pg.$$eval('[data-ecx-pourra-ligne], [data-ecx-jamais-ligne]', (l) => l.filter((x) => x.getClientRects().length && !x.closest('details:not([open])')).length);
         const ecran = await o.pg.$eval('[data-ecx="accueil"]', (e) => ({ titre: (e.querySelector('.ecx-titre') || {}).innerText || '', ligne: (e.querySelector('.ecx-phrase') || {}).innerText || '', p: [...e.querySelectorAll('p')].filter((x) => x.getClientRects().length && !x.closest('details')).length }));
-        dit(visibles === 0 && ecran.titre && ecran.ligne.trim().split(/\s+/).length <= 8 && ecran.p <= 1, `A ${tag} accueil minimaliste : un titre, UNE ligne de 8 mots au plus, rien d'autre hors « ? »`, JSON.stringify({ visibles, ...ecran }));
+        const ailleurs = await o.pg.evaluate(() => !!document.querySelector('[data-ebay-cx-page] [data-bilan-synchronisation], [data-edirect]'));
+        dit(visibles === 0 && !ailleurs && ecran.titre && ecran.ligne.trim().split(/\s+/).length <= 8 && ecran.p <= 1, `A ${tag} accueil minimaliste : un titre, UNE ligne de 8 mots au plus, rien d'autre hors « ? »`, JSON.stringify({ visibles, ...ecran }));
         dit((await pleinsVisibles(o.pg)) === 1, `A ${tag} UN bouton plein visible`, String(await pleinsVisibles(o.pg)));
         if (tel) dit((await deborde(o.pg)) <= 1, `A ${tag} aucun débordement horizontal`);
         const pt = await petites(o.pg, '[data-ecx="accueil"]');
@@ -278,6 +280,10 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         dit(!!dep && Number(dep[0]) === MAINTENANT - (548 - 18) * JOUR && /^depuis le /.test(dep[1]), `D ${tag} la date de connexion LUE (l'autorisation rangée) dans la rangée`, JSON.stringify(dep));
         dit((await o.pg.$$('[data-ecx-defaut="1"]')).length === 1 && !!(await o.pg.$('[data-ebay-compte-ligne="principal"][data-ecx-defaut="1"]')), `D ${tag} « Par défaut » sur le premier relié (aucun réglage posé)`);
         if (tel) dit((await deborde(o.pg)) <= 1, `D ${tag} aucun débordement horizontal`);
+        // (10 déc. soir) Le débordement CACHÉ (une carte plus large que l'écran, rognée par un parent) : la page ne défile pas, mais le
+        // bord droit des rangées sort de l'écran. Chaque carte de la page tient dans la largeur de la fenêtre.
+        const sortent = await o.pg.evaluate(() => [...document.querySelectorAll('[data-ebay-cx-page] .ecx-liste, [data-ebay-cx-page] .n-groupe, [data-ebay-cx-page] [data-ebay-compte-ligne]')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > window.innerWidth + 1).map((e) => { let p = e, ch = []; while (p && p !== document.body && ch.length < 12) { const r = p.getBoundingClientRect(); ch.push((p.className && String(p.className).split(' ')[0]) + ':' + Math.round(r.width) + ':' + getComputedStyle(p).display); p = p.parentElement; } return ch.join(' < '); }));
+        dit(!sortent.length, `D ${tag} aucune carte ne sort de l'écran à droite`, JSON.stringify(sortent.slice(0, 2)));
         const pt = await petites(o.pg, '[data-ecx="comptes"]');
         dit(!pt.length, `D ${tag} cibles ≥ 44 px`, JSON.stringify(pt));
         await o.pg.evaluate(() => { const e = document.querySelector('[data-ecx="comptes"]'); if (e) e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80); });

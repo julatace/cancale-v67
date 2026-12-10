@@ -46,8 +46,10 @@
   @media (max-width: 599px) { .ss-etat { padding: 16px; } .ss-etat .n-bouton-bloc { width: 100%; } }
 
   /* ── eBay : la connexion reliée, en liste groupée (Réglages) ── */
-  .ss-ebay-cx { display: grid; gap: 16px; padding-top: 8px; }
-  .ss-ebay-relie { display: grid; gap: 20px; }
+  /* (10 déc. soir) Une colonne qui ne s'élargit jamais à son contenu (minmax(0, 1fr)) : une ligne longue d'un compte (« depuis le … »)
+     poussait la liste des comptes hors de l'écran à 390 px, rognée à droite (banc ebay-connexion-belle D). */
+  .ss-ebay-cx { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 8px; }
+  .ss-ebay-relie { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
   .ss-ebay-relie .n-groupe { margin: 0; }
   .ss-jeton { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .ss-etiquette { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border-radius: 999px;
