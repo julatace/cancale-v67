@@ -5291,6 +5291,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       })();
       return true;
     }
+    // 5.590 : le MODÈLE de la veille des ventes (liste ou frise), pour le compte de l'onglet ET de la page.
+    if (msg && msg.from === 'cancale-vc' && msg.action === 'vcVeilleModele') {
+      (async () => {
+        let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+        if (!/(^|\.)vestiairecollective\.com$/i.test(hote) || (sender && sender.frameId > 0)) return { ok: false };
+        const compte = await compteVcCapture(sender && sender.tab && sender.tab.id, msg.moi);
+        if (!compte) return { ok: false, code: 'compte-pas-su' };
+        return { ok: await noterModeleVeilleVc(compte, msg.quoi === 'suivi' ? 'suivi' : 'ventes', String(msg.url || '')) };
+      })().then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
     // 5.365 : le MODÈLE d'une page « Mes ventes / Mes achats » (l'historique), pour le compte de l'onglet ET de la page.
     if (msg && msg.from === 'cancale-vc' && msg.action === 'vcImportModele') {
       (async () => {
@@ -5352,7 +5363,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           if (!/(^|\.)vestiairecollective\.com$/i.test(hote)) { sendResponse({ ok: false }); return; }
           const tabId = sender && sender.tab ? sender.tab.id : null;
           let ok = false;
-          if (msg.action === 'vcMoi') ok = await noterSessionVc(msg.id, tabId, msg.forme, msg.source === 'stream' || msg.source === 'page' ? msg.source : 'users/me');   // 5.374 : 'page' (`__NEXT_DATA__`)
+          if (msg.action === 'vcMoi') {
+            ok = await noterSessionVc(msg.id, tabId, msg.forme, msg.source === 'stream' || msg.source === 'page' ? msg.source : 'users/me');   // 5.374 : 'page' (`__NEXT_DATA__`)
+            // 5.590 : la page dit son compte ⇒ la veille des ventes de CE compte (20 min au plus souvent, budget de lecture).
+            if (ok === true && tabId != null && !(sender && sender.frameId > 0) && /^[\w-]{1,40}$/.test(String(msg.id || ''))) veilleVentesVcBientot(tabId, String(msg.id));
+          }
           else if (msg.action === 'vcFil') { ok = await rangerVcFil(msg, await compteVcCapture(tabId, msg.moi)); await noterVcCapte('fils', ok === true, Array.isArray(msg.messages) ? msg.messages.length : 0); }
           // (21 nov., « on ne fait plus les requêtes » pour les écritures) : une recette de REQUÊTE n'est plus rangée ;
           // `vc_envoi` dit seulement l'interface apprise (`vcUiAppris`).
@@ -41311,6 +41326,117 @@ async function demanderImportSiteTout(site, compte) {
   await publierImpSite(site, String(compte), st);
   importerSite(site, String(compte)).catch(() => {});
   return { ok: true, etat: resumeImpSite(site, st) };
+}
+
+// ═══ 5.590 (9 déc.) — LA VEILLE DES VENTES VESTIAIRE, À LA VISITE ═══════════
+// Mesuré le 9 déc. (lecture seule) : `vc_ventes` relu pour la dernière fois le 28 nov. ; Vestiaire ouvert le 4 déc. (messages,
+// « j'aime ») sans relecture des ventes — la vente du 9 déc. n'était pas dans VRM. La liste n'était lue que si la page
+// « Mes ventes » s'ouvrait. ⇒ À chaque page de vestiairecollective.com qui dit son compte (`vcMoi`, cadre principal), au
+// plus une fois par 20 min et par compte : la page relit l'adresse EXACTE d'une liste de ventes qu'elle a déjà demandée
+// (`vrmVcVeille.{compte}.ventes`, deux listes au plus), puis la frise vendeur des ventes EN COURS (au plus 2 par passage,
+// chacune au plus toutes les 6 h) avec l'adresse de frise qu'elle a déjà demandée, seul `product` changé — pour le
+// bordereau, le transporteur, l'envoi. Jamais une adresse devinée : sans modèle, rien (la page « Mes ventes » ouverte
+// une fois le pose). Budget de LECTURE du compte (`compterLecture`, clé `vestiaire:{compte}`), une à la fois, pause
+// 2–5 s au hasard, 401/403/429 ⇒ la pause Vestiaire (`poserPauseVc`). Le rangement est celui de toujours
+// (`noteVentes` → `rangerVcVentes`, `noteTimeline` → `rangerVcTimeline`, bordereau rapatrié `vc_label_{produit}`).
+const VC_VEILLE = 'vrmVcVeille';
+const VC_VEILLE_MS = 20 * 60000;
+const VC_VEILLE_SUIVI_MS = 6 * 3600000;
+const VC_VEILLE_SUIVIS_MAX = 2;
+const VC_VEILLE_LISTES_MAX = 2;
+const VC_ETAT_FINI = /cancel|annul|refund|rembours|return|complet|finali|closed|paid.?out|payout|vers[ée]/i;
+// Pure : l'adresse de la frise de `pid`, tirée du modèle (seul `product` change), ou null.
+function urlSuiviVc(modele, pid) {
+  if (!/^\d{3,15}$/.test(String(pid || ''))) return null;
+  let u; try { u = new URL(String(modele || '')); } catch (_) { return null; }
+  if (u.protocol !== 'https:' || !/^apiv2\.vestiairecollective\.com$/i.test(u.hostname) || !/\/contents\/timeline\/seller\/?$/i.test(u.pathname) || !/^\d{3,15}$/.test(String(u.searchParams.get('product') || ''))) return null;
+  u.searchParams.set('product', String(pid));
+  return u.href;
+}
+// Pure : les ventes dont la frise est à relire (en cours, pas lue depuis 6 h), identité = productId, au plus `max`.
+function candidatsSuiviVc(ventes, vus, maintenant = Date.now(), max = VC_VEILLE_SUIVIS_MAX) {
+  const out = [], deja = new Set();
+  for (const v of (Array.isArray(ventes) ? ventes : [])) {
+    const pid = String((v && v.productId) || '');
+    if (!/^\d{3,15}$/.test(pid) || deja.has(pid) || VC_ETAT_FINI.test(String((v && v.etat) || ''))) continue;
+    const t = Number(vus && vus[pid]);
+    if (Number.isFinite(t) && t > 0 && maintenant - t < VC_VEILLE_SUIVI_MS) continue;
+    deja.add(pid); out.push(pid);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+async function lireVeilleVc() { try { return (await chrome.storage.local.get(VC_VEILLE))[VC_VEILLE] || {}; } catch (_) { return null; } }
+async function poserVeilleVc(compte, e) { try { const m = (await chrome.storage.local.get(VC_VEILLE))[VC_VEILLE] || {}; m[String(compte)] = e; const garde = Object.fromEntries(Object.entries(m).slice(-8)); await chrome.storage.local.set({ [VC_VEILLE]: garde }); return true; } catch (_) { return false; } }
+// Un modèle vu par la page, rangé pour CE compte (ventes : deux listes au plus, la plus récente remplace la plus ancienne).
+async function noterModeleVeilleVc(compte, quoi, url) {
+  if (!/^[\w-]{1,40}$/.test(String(compte || ''))) return false;
+  let u; try { u = new URL(String(url || '')); } catch (_) { return false; }
+  if (u.protocol !== 'https:' || !/^apiv2\.vestiairecollective\.com$/i.test(u.hostname)) return false;
+  if (quoi === 'suivi' && !urlSuiviVc(u.href, '1000')) return false;
+  if (quoi === 'ventes' && !/\/(sales|awaiting-shipping-items)\/?$/i.test(u.pathname)) return false;
+  const m = await lireVeilleVc(); if (m === null) return false;
+  const e = Object.assign({ ventes: {}, suivi: '', faitAt: 0, suivis: {} }, m[String(compte)] || {});
+  if (quoi === 'suivi') { if (e.suivi === u.href) return true; e.suivi = u.href; }
+  else {
+    const l = Object.assign({}, e.ventes || {}); const k = cleListeModele(u.href) || u.href;
+    if (l[k] && l[k].url === u.href) return true;
+    l[k] = { url: u.href, at: Date.now() };
+    e.ventes = Object.fromEntries(Object.entries(l).sort((a, b) => Number(b[1].at) - Number(a[1].at)).slice(0, VC_VEILLE_LISTES_MAX));
+  }
+  return poserVeilleVc(compte, e);
+}
+const pauseVeilleVc = () => new Promise((ok) => setTimeout(ok, Math.round(2000 + Math.random() * 3000)));
+let _vcVeilleEnCours = null;
+function veilleVentesVcBientot(tabId, compte) {
+  try { setTimeout(() => { veilleVentesVc(tabId, compte).catch(() => {}); }, Math.round(4000 + Math.random() * 5000)); } catch (_) {}
+}
+function veilleVentesVc(tabId, compte, opts = {}) {
+  if (_vcVeilleEnCours) return _vcVeilleEnCours.then(() => 'deja', () => 'deja');
+  _vcVeilleEnCours = veilleVentesVcUn(tabId, String(compte || ''), opts).catch(() => 'erreur').finally(() => { _vcVeilleEnCours = null; });
+  return _vcVeilleEnCours;
+}
+// UNE relecture par la page (rend la réponse de vc.js, ou null).
+async function ordreVeilleVc(tabId, compte, quoi, url) {
+  try { return await avecDelai(chrome.tabs.sendMessage(tabId, { from: 'vrm-fond', action: 'vcVeillePage', quoi, url, compte }, { frameId: 0 }), 30000, null); } catch (_) { return null; }
+}
+async function veilleVentesVcUn(tabId, compte, { maintenant = Date.now() } = {}) {
+  if (tabId == null || !/^[\w-]{1,40}$/.test(compte)) return 'invalide';
+  if (await sansSessionPourEcrire()) return 'session';
+  if (await pauseVc()) return 'pause';
+  if ((await compteVcOnglet(tabId)) !== compte) return 'autre-compte';
+  const m = await lireVeilleVc(); if (m === null) return 'stockage';
+  const e = Object.assign({ ventes: {}, suivi: '', faitAt: 0, suivis: {} }, m[compte] || {});
+  const listes = Object.values(e.ventes || {}).map((x) => x && x.url).filter(Boolean).slice(0, VC_VEILLE_LISTES_MAX);
+  if (!listes.length) { noterDiag('vc_veille_sans_modele'); return 'sans-modele'; }
+  if (Number(e.faitAt) > 0 && maintenant - Number(e.faitAt) < VC_VEILLE_MS) return 'recent';
+  e.faitAt = maintenant;
+  if (!(await poserVeilleVc(compte, e))) return 'stockage';
+  const cle = cleImpSite('vestiaire', compte);
+  const lues = [];
+  let n = 0;
+  for (const url of listes) {
+    if (n > 0) await pauseVeilleVc();
+    const c = await compterLecture(cle); if (!c.ok) { noterDiag('vc_veille_budget'); break; }
+    n++;
+    const r = await ordreVeilleVc(tabId, compte, 'ventes', url);
+    if (r && [401, 403, 429].includes(Number(r.statut))) { await poserPauseVc(r.statut); noterDiag('vc_veille_refus'); return 'refus'; }
+    if (!r || r.ok !== true || r.erreur || !(r.statut >= 200 && r.statut < 300)) { noterDiag('vc_veille_' + ((r && r.erreur) || 'muet')); continue; }
+    if (Array.isArray(r.ventes)) lues.push(...r.ventes);
+  }
+  const suivis = Object.fromEntries(Object.entries(e.suivis || {}).filter(([, t]) => maintenant - Number(t) < 7 * 86400000).slice(-200));
+  for (const pid of (e.suivi ? candidatsSuiviVc(lues, suivis, maintenant) : [])) {
+    const url = urlSuiviVc(e.suivi, pid); if (!url) break;
+    await pauseVeilleVc();
+    const c = await compterLecture(cle); if (!c.ok) { noterDiag('vc_veille_budget'); break; }
+    suivis[pid] = maintenant;
+    const r = await ordreVeilleVc(tabId, compte, 'suivi', url);
+    if (r && [401, 403, 429].includes(Number(r.statut))) { await poserPauseVc(r.statut); noterDiag('vc_veille_refus'); break; }
+    if (!r || r.ok !== true || r.erreur) noterDiag('vc_veille_suivi_' + ((r && r.erreur) || 'muet'));
+  }
+  const m2 = await lireVeilleVc();
+  if (m2) await poserVeilleVc(compte, Object.assign({}, m2[compte] || e, { faitAt: maintenant, suivis }));
+  return 'fait';
 }
 
 // ═══ LA PREUVE DE VENTE, RANGÉE (5.169, 11 octobre) ════════════════════════
