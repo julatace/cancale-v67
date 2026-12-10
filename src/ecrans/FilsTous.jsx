@@ -52,7 +52,8 @@ import { StatutExtensionMessages, useStatutExtension } from '../messages/StatutE
 import { createPortal } from 'react-dom';
 import { useEcranGardeMontre } from '../ecransGardes.jsx';
 import '../messages/messages-parfaits.css';   // (14 nov., refonte) les briques communes des écrans de liste
-import { useTelephoneV4 } from '../messages/v4Messages.js';   // (9 déc.) la maquette v4 19 au téléphone
+import { useTelephoneV4, chargerCssConversationV4 } from '../messages/v4Messages.js';   // (9 déc.) la maquette v4 19 au téléphone
+import '../natif/v4-messages.css';   // (10 déc., budget de vitesse) la liste v4 arrive AVEC cet écran (chargé à la demande), plus au démarrage
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
@@ -256,6 +257,7 @@ function FilEbay({ x, onFerme, onEnvoye }) {
 
 // L'initiale d'un compte (sans le « @ » ni la ponctuation de tête).
 export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null }) {
+  React.useEffect(() => { chargerCssConversationV4(); }, []);   // (10 déc.) la feuille d'une conversation, demandée d'avance
   const autres = useAutresSites();
   const [ebayTous, relireEbay] = useEbayTous();
   const [relies, setRelies] = React.useState(lireRelies);

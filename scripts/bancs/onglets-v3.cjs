@@ -54,7 +54,7 @@ const SHOTS = process.env.SHOTS || '';
 const ONGLETS = String(process.env.ONGLETS || 'journee,ventes,achats,retirer,argent').split(',').filter(Boolean);
 const VUES = String(process.env.VUES || '390-sombre,390-clair,1512-sombre,1512-clair').split(',').filter(Boolean);
 const HAUT = estWebkit ? 0 : 47, BAS = estWebkit ? 0 : 34;
-const URL_ONGLET = { journee: 'journee', annonces: 'annonces', ventes: 'ventes', achats: 'achats', retirer: 'achats', argent: 'compta' };
+const URL_ONGLET = { journee: 'journee', annonces: 'annonces', ventes: 'ventes', achats: 'achats', retirer: 'achats', argent: 'compta', messages: 'messages' };   // (10 déc.) messages : ONGLETS=messages, la liste v4 chargée avec son écran
 const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
 
 // ── Avant tout script : la mesure du chargement (layout-shift et rectangles image par image) ──

@@ -82,7 +82,7 @@ const ouvrirRangee = async (pg) => {
   await attendre(pg, async () => (await visible(pg, '[data-reglage-demo]')) || (await visible(pg, cat)), 15000);
   if (!(await visible(pg, '[data-reglage-demo]'))) { await cliquerVisible(pg, cat); await attendre(pg, async () => (await visible(pg, '[data-reglage-demo]')) || (await visible(pg, '[data-sous-ouvrir="aide-admin"]')), 8000); }
   // (10 déc., Paramètres v4 — maquette validée par Julien) l'Espace démo est rangé dans la sous-page « Administration » d'Aide
-  // (src/parametres/categories.js `SOUS_PAGES_V4['aide-admin']`) : on l'ouvre quand elle est là, la même rangée y est jugée.
+  // (src/parametres/categoriesV4.js `SOUS_PAGES_V4['aide-admin']`) : on l'ouvre quand elle est là, la même rangée y est jugée.
   if (!(await visible(pg, '[data-reglage-demo]')) && (await visible(pg, '[data-sous-ouvrir="aide-admin"]'))) { await cliquerVisible(pg, '[data-sous-ouvrir="aide-admin"]'); await attendre(pg, () => visible(pg, '[data-reglage-demo]'), 8000); }
 };
 

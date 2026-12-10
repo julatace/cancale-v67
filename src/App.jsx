@@ -36,6 +36,7 @@ import { lirePresences as lirePresencesAgir, nouvelleCommandeDistance as command
 import { CLE_DISCRETION as CLE_DISCRETION_AGIR } from './discretion.js';
 
 import { GrilleMenu, CarteCompte } from './natif/GrilleMenu.jsx';   // (21 nov., onglets-menu) l'écran « Menu » en tuiles
+import { AvecCssConversationV4 } from './messages/v4Messages.js';   // (10 déc., budget de vitesse) la feuille d'une conversation, à son ouverture
 import { chargerCssArgentV4, chargerCssMenuV4, cssMenuV4Pret } from './natif/cssArgentV4.js';   // (9 déc.) la feuille v4 du « ⋯ » d'Achats, à la demande (budget de vitesse)
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from './BoutonExtension.jsx';
 // ⟦→ ecrans/Comptabilite.jsx #3⟧
@@ -17212,10 +17213,10 @@ function LigneConv({ actif, onClick, attrs, style, ariaLabel, photo, nom, sensib
 // Le cadre du fil : plein écran au téléphone (portail), volet du milieu sur ordinateur.
 function CadreFil({ etiquette, onFermer, refPanneau, attrs, children }) {
   return (
-    <ResponsiveChatPortal><div className="vrm-chat-overlay vrm-chat-inline">
+    <AvecCssConversationV4><ResponsiveChatPortal><div className="vrm-chat-overlay vrm-chat-inline">
       <FermeAuRetour fermer={onFermer}/>
       <div ref={refPanneau} className="vrm-chat-panel" role="dialog" aria-label={etiquette} aria-modal={telFil() ? 'true' : undefined} {...(attrs || {})} style={{display:'flex',flexDirection:'column',background:C.bg,overflow:'hidden'}}>{children}</div>
-    </div></ResponsiveChatPortal>
+    </div></ResponsiveChatPortal></AvecCssConversationV4>
   );
 }
 function TeteFil({ onFermer, photo, nom, sensible = false, titre, compte, title, libelleFermer = 'Fermer la conversation', sousV4 = null, children }) {

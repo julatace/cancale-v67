@@ -21,8 +21,7 @@ import React from 'react';
 import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Photos, Herite, Glyphe, useOrdinateur } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
-import '../v4-annonces.css';
-import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4 } from './AnnoncesV4.jsx';
+import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
 import { AvatarCompte } from '../CompteV4.jsx';
 import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
@@ -52,7 +51,13 @@ function Champ({ libelle, depart, onValider, onFin }) {
 // Les marques reconnues en tête d'un titre (affichage seulement, jamais une identité, §5).
 const MARQUES = ['New Balance', 'Air Jordan', 'Nike', 'Adidas', 'Jordan', 'Asics', 'Puma', 'Reebok', 'Vans', 'Converse', 'Salomon', 'Yeezy', 'Saucony', 'Hoka', 'On', 'Veja', 'Timberland', 'Dr. Martens', 'Onitsuka Tiger', 'Mizuno', 'Diadora', 'Le Coq Sportif', 'Fila', 'Lacoste', 'Ugg', 'Birkenstock', 'Crocs'];
 
-export default function Fiche({ article: A, numero = '', sans = null, titreBarre = '', libelleRetour = '', onRetour, attrs = null, textes: T, rendre, portes = {}, edition = null, setEdition, calculMini = null,
+// (10 déc., budget de vitesse) La fiche attend sa feuille v4 (src/natif/v4-annonces.css, demandée à l'ouverture) avant de se
+// dessiner : préchargée au repos sur chaque écran, la fiche ne la tire plus au démarrage ; aucun éclair sans style.
+export default function Fiche(props) {
+  const pret = useCssAnnoncesV4();
+  return pret ? <FicheDessinee {...props}/> : null;
+}
+function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', libelleRetour = '', onRetour, attrs = null, textes: T, rendre, portes = {}, edition = null, setEdition, calculMini = null,
   contexteBarre = '', publierSur = null, plein = null, proposition = null, ligneAction = null, gestes = [], rares = [], histoire = null, achatRelie = null, blocs = {}, sansNumero = '', suiteEtat = null }) {
   const ordi = useOrdinateur();
   const [grand, setGrand] = React.useState(null);        // l'indice de la photo montrée en plein écran

@@ -111,7 +111,8 @@ import { etatExtensionAffichage, etatDerniereLecture } from '../etatConnexions.j
 // ⟦← App.jsx #2⟧
 import { filtrerReglages } from '../rechercheReglages.js';
 // (15 nov.) Paramètres rangés par ce que le vendeur veut faire : dix catégories (src/parametres/categories.js).
-import { rangerParCategorie, rangeeDuLien, VALEUR_DE_CATEGORIE, SECTIONS_PARAMETRES, ORDRE_V4, VALEUR_V4, SOUS_PAGES_V4, APRES_PANNEAU_V4, PARENT_V4, NOMS_V4, dispositionV4, groupesSousPageV4 } from '../parametres/categories.js';
+import { rangerParCategorie, rangeeDuLien, VALEUR_DE_CATEGORIE, SECTIONS_PARAMETRES } from '../parametres/categories.js';
+import { ORDRE_V4, VALEUR_V4, SOUS_PAGES_V4, APRES_PANNEAU_V4, PARENT_V4, NOMS_V4, dispositionV4, groupesSousPageV4 } from '../parametres/categoriesV4.js';   // (10 déc., budget de vitesse) hors du démarrage
 import '../natif/v4-parametres.css';   // (9 déc., maquettes v4 25–45 validées) le dessin des Paramètres au téléphone et à l'ordinateur
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (15 nov., verre 2) « Pro » sur la carte Mon compte
 import { AlerteParametresVue, useChosesARegarder } from '../parametres/AlerteParametres.jsx';

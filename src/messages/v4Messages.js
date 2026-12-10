@@ -3,7 +3,20 @@
 // `useTelephoneV4()` : vrai au téléphone (≤ 759 px, la même limite que src/natif/v4.css) — l'écran y montre SEULEMENT ce que la
 // maquette montre ; le reste d'hier passe dans la feuille du « ⋯ » (rien n'est perdu). À l'ordinateur, rien ne change.
 import React from 'react';
-import '../natif/v4-messages.css';
+// (10 déc., budget de vitesse) La feuille de la liste (src/natif/v4-messages.css) n'est plus importée ici (ce module part au
+// démarrage, par Agir et Comptabilité) : l'écran FilsTous, chargé à la demande, l'importe et elle arrive AVEC lui. Celle d'une
+// conversation (src/natif/v4-conversation.css) se demande à l'ouverture ; `AvecCssConversationV4` attend qu'elle soit là pour
+// dessiner la conversation (aucun éclair sans style, rien ne bouge). Une seule promesse ; ratée, la suivante réessaie.
+let promesseConv = null, convPret = false;
+export function chargerCssConversationV4() {
+  if (!promesseConv) promesseConv = import('../natif/v4-conversation.css').then(() => { convPret = true; }, () => { promesseConv = null; convPret = true; });
+  return promesseConv;
+}
+export function AvecCssConversationV4({ children }) {
+  const [pret, poserPret] = React.useState(convPret);
+  React.useEffect(() => { if (pret) return undefined; let vivant = true; chargerCssConversationV4().then(() => { if (vivant) poserPret(true); }); return () => { vivant = false; }; }, [pret]);
+  return pret ? children : null;
+}
 
 const REQUETE = '(max-width: 759px)';
 const abonner = (fn) => { try { const m = window.matchMedia(REQUETE); m.addEventListener('change', fn); return () => m.removeEventListener('change', fn); } catch (_) { return () => {}; } };

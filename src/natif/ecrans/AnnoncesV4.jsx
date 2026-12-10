@@ -11,7 +11,20 @@ import { tr, nombre } from '../../i18n/index.js';
 import { Feuille } from '../Feuille.jsx';
 import { cx } from '../outils.js';
 import { AvatarCompte } from '../CompteV4.jsx';   // (9 déc.) la photo du compte (maquette 24 + demande de Julien)
-import '../v4-annonces.css';
+// (10 déc., budget de vitesse) La feuille v4 (src/natif/v4-annonces.css) n'est plus importée ici : la fiche d'un article
+// (Fiche.jsx) importe ce module, et la fiche est préchargée au repos sur CHAQUE écran — elle pesait 6 Ko sur l'ouverture de
+// Ma journée et d'Argent. Les écrans qui la montrent d'emblée (Annonces, la Loupe, Republier) l'importent eux-mêmes ; la fiche
+// la demande à son ouverture et attend qu'elle soit là pour se dessiner (`useCssAnnoncesV4`, rien ne bouge).
+let promesseCss = null, cssPret = false;
+export function chargerCssAnnoncesV4() {
+  if (!promesseCss) promesseCss = import('../v4-annonces.css').then(() => { cssPret = true; }, () => { promesseCss = null; cssPret = true; });
+  return promesseCss;
+}
+export function useCssAnnoncesV4() {
+  const [pret, poserPret] = React.useState(() => cssPret);
+  React.useEffect(() => { if (pret) return undefined; let vivant = true; chargerCssAnnoncesV4().then(() => { if (vivant) poserPret(true); }); return () => { vivant = false; }; }, [pret]);
+  return pret;
+}
 
 const TRAITS = {
   repub: 'M4 12a8 8 0 0114-5l2 2M20 12a8 8 0 01-14 5l-2-2M20 4v5h-5M4 20v-5h5',

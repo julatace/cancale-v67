@@ -47,6 +47,7 @@ import { useOrdinateur } from '../Coque.jsx';
 import '../jetons.css';
 import '../natif.css';
 import './annonces.css';
+import '../v4-annonces.css';   // (10 déc., budget de vitesse) la feuille v4 arrive AVEC cet écran (AnnoncesV4.jsx ne l'importe plus)
 import AnnoncesTableau from './AnnoncesTableau.jsx';   // (19 nov. soir) l'ordinateur : le tableau de travail
 import { Glyphe } from '../icones.jsx';
 import { groupesParCompte, articlesAffiches, lireReplis, ecrireReplis } from './annoncesComptes.js';
