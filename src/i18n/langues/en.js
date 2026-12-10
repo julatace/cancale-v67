@@ -219,6 +219,7 @@ import ecran_parite_app from './en/parite.js';   // (4 déc.) Leboncoin et Vesti
 import ecran_espace_demo from './en/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
 import ecran_vacances_partout from './en/vacancesPartout.js';   // (9 déc.) mode vacances partout en un geste
 import ecran_objectif_reste from './en/objectifReste.js';   // (23 nov.) Objectif du mois : reste en € et en ventes moyennes
+import ecran_ebay_lot_details from './en/ebayLotDetails.js';   // (9 déc.) eBay : lot, boîte et accessoires, défauts
 import ecran_ongletsV3 from './en/ongletsV3.js';
 import ecran_v4Argent from './en/v4Argent.js';
 export default {
@@ -2678,6 +2679,7 @@ export default {
   ...ecran_confiance_clients,
   ...ecran_reglagesDonnees,
   ...ecran_vacances_partout,
+  ...ecran_ebay_lot_details,
   ...ecran_assistant_litige,
   ...ecran_ongletsV3,
   ...ecran_v4Argent,
