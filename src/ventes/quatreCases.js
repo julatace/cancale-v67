@@ -36,6 +36,23 @@ export function caseDeVente(l) {
 }
 export const caseVente = (l) => { const x = caseDeVente(l); return x ? x.c : ''; };
 
+// (10 déc., bugs iPhone) LES VENTES « EN COURS » QUE NI « À ENVOYER » NI « EN ROUTE » NE MONTRENT. La liste « En route » s'arrête à
+// 45 jours (`LIMITE_ENVOYES_J`, Comptabilite.jsx) : une vente « en acheminement » plus ancienne était comptée dans « Toutes »
+// (60 en cours) et montrée nulle part (48) — 12 ventes dans aucune case sur la base de 1 000. Ici : chaque ligne d'En cours qui
+// n'est pas à vérifier, dont l'état est « à envoyer » / « en route » ET dont l'IDENTITÉ (`site:n°`, jamais le titre) est
+// une rangée montrée, est déjà dessinée ; toutes les autres sont rendues (« les autres en cours »), jamais cachées.
+// `cours` : les lignes publiées par la liste ({ cle, cat, aVerifier, … }) ; `rangs` : les rangées À envoyer + En route montrées.
+export const identiteRangee = (r) => {
+  if (!r) return '';
+  if (r.preuve && r.preuve.site && r.preuve.tx) return String(r.preuve.site) + ':' + String(r.preuve.tx);
+  return r.site === 'vinted' && r.tx ? 'vinted:' + String(r.tx) : '';
+};
+export function autresEnCours(cours, rangs) {
+  if (!Array.isArray(cours)) return null;
+  const vus = new Set((rangs || []).map(identiteRangee).filter(Boolean));
+  return cours.filter((l) => l && (l.aVerifier || !['envoyer', 'route'].includes(l.cat) || !vus.has(String(l.cle))));
+}
+
 // Le partage : { cours, terminees, annulees, retours (les lignes), aVerifier (les lignes d'En cours à vérifier), n: {…}, total }.
 // Une ligne sans clé n'existe pas ; une clé vue deux fois n'est comptée qu'une fois (l'identité, jamais le titre).
 export function quatreCases(lignes) {

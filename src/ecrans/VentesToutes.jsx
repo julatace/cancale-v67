@@ -341,8 +341,11 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   // Ventes les dit sous En cours, jamais cachées.
   const Q = React.useMemo(() => quatreCases(lignesF), [lignesF]);
   const nToutesSC = enCours ? null : Q.total, nAnnulSC = enCours ? null : Q.n.annulees;
-  const autresSC = React.useMemo(() => (enCours ? null : Q.cours.filter((l) => Q.aVerifier.includes(l) || !['envoyer', 'route'].includes(categorieVente(l.etat ? motEtatVente(l.etat) : '')))
-    .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', etat: l.etat ? motEtatVente(l.etat) : '', prix: prix(l), t: l.t, aVerifier: Q.aVerifier.includes(l) }))), [Q, enCours]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (10 déc., bugs iPhone) TOUTES les lignes d'En cours, avec leur catégorie : Ventes retire celles que ses rangées À envoyer /
+  // En route montrent DÉJÀ, par identité (src/ventes/quatreCases.js `autresEnCours`) — avant, une vente « en route » de plus de
+  // 45 jours (hors de la liste En route) était comptée et montrée nulle part.
+  const autresSC = React.useMemo(() => (enCours ? null : Q.cours
+    .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', etat: l.etat ? motEtatVente(l.etat) : '', cat: categorieVente(l.etat ? motEtatVente(l.etat) : ''), prix: prix(l), t: l.t, aVerifier: Q.aVerifier.includes(l) }))), [Q, enCours]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { publierNombresListeVentes({ toutes: nToutesSC, annulees: nAnnulSC, cours: enCours ? null : Q.n.cours, terminees: enCours ? null : Q.n.terminees, retours: enCours ? null : Q.n.retours, autres: autresSC,
     barre: { sites: optionsS, comptes: optionsC, tousComptes: tousComptesT, total: baseSC.length } }); }, [nToutesSC, nAnnulSC, Q, enCours, autresSC, optionsS, optionsC, tousComptesT, baseSC.length]);
   // Le garde-fou : les ventes À ENVOYER que le filtre cache (un oubli de filtre ne fait jamais rater un envoi).

@@ -16,6 +16,7 @@ import { filtrerRangs, rangChoisi, statutRangee } from '../../ventes/modeleVente
 import { lazySur } from '../../chargementSur.js';
 const VentesBureau = lazySur(() => import('./VentesBureau.jsx'));   // (10 déc.) l'ordinateur seulement
 import { useNombresListeVentes } from '../../ventes/nombresListeVentes.js';   // (5 déc.) « Toutes » et « Annulées » : leurs nombres
+import { autresEnCours } from '../../ventes/quatreCases.js';   // (10 déc., bugs iPhone) les ventes En cours qu'aucune rangée ne montre
 import { Pourquoi } from '../Actions.jsx';   // (30 nov.) « Pourquoi ? » du bordereau eBay prépayé
 import { PhotosPreuve, gestePhotoPreuve } from '../../PhotosPreuve.jsx';   // (9 déc., lot photo-preuve) « Photo du colis »
 import { useOrdinateur } from '../Coque.jsx';
@@ -509,7 +510,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // litige ») LES QUATRE CASES : En cours (à envoyer, puis en route, puis les autres en cours) · Terminées · Annulées · Retours et
   // litiges. La règle : src/ventes/quatreCases.js (publiée par la liste, `NL`) ; « En cours » compte ce qu'il MONTRE (à envoyer +
   // en route + les autres en cours publiés), jamais un nombre d'une autre source. Pas su ⇒ « — » (la case garde sa place).
-  const nAutresV = Array.isArray(NL.autres) ? NL.autres.length : null;
+  // (10 déc., bugs iPhone) « les autres en cours » = les lignes d'En cours qu'aucune rangée À envoyer / En route montrée ne porte
+  // (par identité, src/ventes/quatreCases.js `autresEnCours`) : la somme des cases = « Toutes », chaque vente dessinée une fois.
+  const autresTous = Array.isArray(NL.autres) && (E.lu || E.rangs.length) && rRangsP ? autresEnCours(NL.autres, [...eRangsP, ...rRangsP]) : null;
+  const nAutresV = autresTous ? autresTous.length : null;
   // Ce qui est MONTRÉ sous En cours : les rangées à envoyer (lues), en route (lues), les autres publiées.
   const nEnvMontre = E.lu || E.rangs.length ? eRangsP.length : null, nRouteMontre = rRangsP ? rRangsP.length : null;
   const nCoursV = nEnvMontre != null && nRouteMontre != null && nAutresV != null ? nEnvMontre + nRouteMontre + nAutresV : null;
@@ -517,7 +521,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const CASES_V = [['cours', 'envoyer', tr('vq.cours'), nCoursV], ['terminees', 'terminees', tr('vq.terminees'), NL.terminees], ['annulees', 'annulees', tr('vq.annulees'), NL.annulees], ['retours', 'retours', tr('vq.retours'), NL.retours]];
   React.useEffect(() => { try { window.__vrmVq = { toutes: NL.toutes, cours: NL.cours, terminees: NL.terminees, annulees: NL.annulees, retours: NL.retours, autres: nAutresV, coursMontre: nCoursV }; } catch (_) {} });   // (10 déc.) pour les bancs
   const attrsCaseV = (c, o, n) => ({ 'data-vq-case': c, 'data-colis-onglet-choix': o, 'data-colis-onglet-n': n != null ? String(n) : '' });
-  const autresV = Array.isArray(NL.autres) ? NL.autres.filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
+  const autresV = autresTous ? autresTous.filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
   const groupeAutres = (ordi) => (autresV.length ? <div data-vq-autres={String(autresV.length)}>
     <div className="n-v4-col" data-vn-v4-section="autres"><Lab>{tr('vq.autresCours', { n: autresV.length.toLocaleString() })}</Lab></div>
     <ListeGroupee attrs={{ 'data-vn-liste': 'autres' }}>

@@ -16,9 +16,10 @@ const path = require('path');
 const P = require('./design-passe.cjs');
 const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
+const { fabriquer: fabriquerVolume } = require('./_base-volume.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
-const THEMES = String(process.env.THEMES || 'sombre,clair').split(',').filter(Boolean);
+const THEMES = String(process.env.THEMES || 'sombre,clair').split(',').filter((t) => t && t !== 'aucun');   // `THEMES=aucun` : la base de volume seule
 const URL = () => `http://localhost:${P.PORT}`;
 let ko = 0;
 const dire = (ok, l) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${l}`); };
@@ -82,12 +83,17 @@ async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUnt
       await aller(o, 'achats');
       await o.pg.getByText('Finalisés', { exact: true }).first().click({ timeout: 8000 }).catch(() => {});
       await att(o.pg, 1200);
-      await o.pg.locator('[data-av-rangee], .av3 .n-v3-liste button, .av3 .n-liste-groupee button').first().click({ timeout: 8000 }).catch(() => {});
+      const rangA = o.pg.locator('[data-av-rangee], .av3 .n-v3-liste button, .av3 .n-liste-groupee button').first();
+      const prixListe = ((await rangA.innerText({ timeout: 8000 }).catch(() => '')).match(/\d[\d\s\u202f]*,\d\d\s?€/) || [''])[0].replace(/[\s\u202f]/g, '');
+      await rangA.click({ timeout: 8000 }).catch(() => {});
       await o.pg.waitForSelector('.n-poussee.n-fiche', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 2500);
       const fiche = await o.pg.evaluate(() => { const f = document.querySelector('.n-poussee.n-fiche'); if (!f) return null; const h = f.querySelector('.n-herite[data-fiche-actions]');
         if (!h) return { vide: false, vu: false }; const r = h.getBoundingClientRect(); const ligne = h.querySelector('[data-fiche-actions-ligne]'); return { vide: !!ligne && !ligne.childElementCount, vu: r.height > 0 }; });
       dire(!!fiche && !(fiche.vide && fiche.vu), `${v} · B6 Fiche d'un achat · aucun bloc « Actions » vide à l'écran (${fiche ? JSON.stringify(fiche) : 'fiche pas ouverte'})`);
+      // B8 — la fiche d'un achat « Sans N° » dit le prix que la liste écrit (même source), jamais « — » à côté de 28,00 €.
+      const cases = await o.pg.evaluate(() => { const c = document.querySelector('.n-poussee.n-fiche [data-fd-v4-cases]'); return c ? c.innerText.replace(/[\s\u202f]/g, '') : null; });
+      dire(!!prixListe && !!cases && cases.includes(prixListe), `${v} · B8 Fiche d'un achat · le prix de la liste (${prixListe || 'pas lu'}) est dans ses cases (${cases || 'pas vues'})`);
       await cap(o, theme, 'fiche-achat');
       // B5 — une feuille : Préparer mes photos (Menu → Photos)
       await aller(o, 'menu');
@@ -99,6 +105,33 @@ async function aller(o, tab) { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUnt
       dire(plein === attendu, `${v} · B5 Feuille · bouton plein ${plein || 'pas vu'} (attendu ${attendu})`);
       await cap(o, theme, 'feuille-photos');
       if (o.erreurs.length) dire(false, `${v} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
+      await o.ctx.close().catch(() => {});
+    }
+    // B7 — la base de 1 000 articles (3 comptes, 180 ventes) : chaque vente dans UNE case, la somme des quatre = « Toutes »
+    // (avant : 48 + 912 + 30 + 0 = 990 contre 1 002 — les ventes en route de plus de 45 jours n'étaient dans aucune case).
+    // Puis Achats : la même somme.
+    if (!process.env.SANS_VOLUME) {
+      const b = fabriquerVolume({ comptes: 3, ventes: 1000, annonces: 1000 }); const m = b.main[0].data; const at = '2026-11-01T10:00:00.000Z';
+      Object.assign(m, { vrm_bienvenue_vue: { at }, vrm_visite_vue: { at }, vrm_je_vends: { choix: 'sneakers', at }, vrm_configuration: { etat: 'fait', at, statut: null, version: 1 }, vrm_plateformes_affichees: { sites: ['vinted', 'leboncoin', 'ebay'], at }, vrm_parcours: { etat: 'fini', at }, vrm_bilan_minute: { vu: at, fin: 'vu' } });
+      const o = await P.ouvrir(nav, { W: 390, sombre: true, b, url: '/manifest.webmanifest', api: B.apiVolume, dsf: 2, contexte: { userAgent: IPHONE.userAgent, deviceScaleFactor: 2 },
+        ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
+      await aller(o, 'ventes');
+      await o.pg.waitForFunction(() => { const t = document.querySelector('[data-vq-toutes]'); const c = [...document.querySelectorAll('[data-vq-case]')];
+        return t && t.getAttribute('data-colis-onglet-n') && c.length === 4 && c.every((e) => e.getAttribute('data-colis-onglet-n') !== ''); }, null, { timeout: 30000 }).catch(() => {});
+      await att(o.pg, 2000);
+      const s = await o.pg.evaluate(() => { const t = document.querySelector('[data-vq-toutes]'); const c = {}; for (const e of document.querySelectorAll('[data-vq-case]')) c[e.getAttribute('data-vq-case')] = e.getAttribute('data-colis-onglet-n');
+        return { toutes: t ? t.getAttribute('data-colis-onglet-n') : null, c }; });
+      const somme = Object.values(s.c).reduce((x, n) => x + (n === '' || n == null ? NaN : Number(n)), 0);
+      dire(s.toutes != null && s.toutes !== '' && Object.keys(s.c).length === 4 && somme === Number(s.toutes), `390 sombre · B7 Ventes (1 000) · chaque vente dans une case : ${Object.entries(s.c).map(([k, n]) => k + ' ' + n).join(' + ')} = ${somme} (Toutes ${s.toutes})`);
+      await cap(o, 'sombre', 'ventes-volume');
+      await aller(o, 'achats');
+      await o.pg.waitForFunction(() => { const e = document.querySelector('[data-av-total]'); return e && e.getAttribute('data-av-total') !== ''; }, null, { timeout: 30000 }).catch(() => {});
+      await att(o.pg, 1500);
+      const a = await o.pg.evaluate(() => { const e = document.querySelector('[data-av-total]'); if (!e) return null; const g = (k) => e.getAttribute('data-av-' + k);
+        return { cours: g('cours'), finalises: g('finalises'), annules: g('annules'), retours: g('retours'), total: g('total') }; });
+      const sa = a ? ['cours', 'finalises', 'annules', 'retours'].reduce((x, k) => x + (a[k] === '' ? NaN : Number(a[k])), 0) : NaN;
+      dire(!!a && a.total !== '' && sa === Number(a.total), `390 sombre · B7 Achats (1 000) · somme des cases ${sa} = total ${a ? a.total : 'pas vu'} (${a ? JSON.stringify(a) : ''})`);
+      if (o.erreurs.length) dire(false, `390 sombre volume · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});
     }
   } finally { await nav.close().catch(() => {}); P.srv.close(); }
