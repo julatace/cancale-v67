@@ -10,6 +10,7 @@
 //   · Modifier en masse (cocher ⇒ −x %, un nouveau prix, ou terminer ; récapitulatif, puis SON « Appliquer ») ;
 //   · Vendre un similaire (balayer une annonce ⇒ un brouillon prérempli, sans N° : il choisit la paire) ;
 //   · Ce qui a été fait en son nom (le journal) et « Lancer maintenant ».
+//   · (9 déc.) Message après la vente (src/ebay/MessageApresVente.jsx : le moteur `apresVente` du CRM, SON texte).
 // Le plancher (prix mini, sinon achat + 10 %) n'est JAMAIS franchi ; sans plancher, rien. Tout passe par la route
 // `api/ebay.js` (autolire · autoregler · autolancer · masse · similaire) ; les règles : src/ebay/automatismes.js.
 // Tout texte par tr() (eauto.*).
@@ -19,8 +20,9 @@ import { tr, monnaie, date as dateTr, heure as heureTr, nombre } from '../i18n/i
 import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Segmente, Bouton, Feuille, Vignette, Plaque } from '../natif/index.js';
 import { reglagesCompte, avecReglages, BAISSE_PCT, BAISSE_JOURS, OFFRE_PCT, OFFRE_HEURES, OFFRE_PERIODE_JOURS, PALIERS_PRESETS, RELANCE_PAR_JOUR,
-  MAJORATION_PCT, MASSE_PCT, MASSE_MAX, majorationDe, avecMajoration, MAJORATION_CLE, ligneMasse, unAllume } from './automatismes.js';
+  MAJORATION_PCT, MASSE_PCT, MASSE_MAX, majorationDe, avecMajoration, MAJORATION_CLE, ligneMasse, unAllume, VINTED_PCT } from './automatismes.js';
 import './automatismes.css';
+import MessageApresVente from './MessageApresVente.jsx';   // (9 déc., lot message-vente-source) le message après la vente (moteur du CRM)
 const PCT = '\u202f%';
 
 const eur = (c, devise = 'EUR') => (Number.isInteger(c) ? monnaie(c / 100, devise || 'EUR') : '—');
@@ -32,8 +34,9 @@ const choix = (liste, fmt) => liste.map((v) => ({ cle: String(v), libelle: fmt(v
 // La phrase d'une ligne du journal (ce qui a été fait en son nom).
 function phraseJournal(e) {
   const num = e.num ? tr('eauto.j.num', { num: e.num }) : '';
-  const k = 'eauto.j.' + (e.moteur || 'autre') + '.' + (e.etat || 'fait');
-  const v = { num, avant: eur(e.avantC), apres: eur(e.apresC), pct: String(e.pct || ''), palier: String(e.palier || ''), raison: e.raison ? trOu('eauto.raison.' + e.raison, {}, String(e.raison).slice(0, 80)) : '' };
+  // (9 déc., E8) Un « rien publié » qui ne vise aucune annonce (lecture pas sue, plafond) : sa phrase à lui.
+  const k = 'eauto.j.' + (e.moteur || 'autre') + '.' + (e.etat || 'fait') + (e.moteur === 'vinted' && e.etat === 'saute' && !e.num ? 'Tout' : '');
+  const v = { num, avant: eur(e.avantC), apres: eur(e.apresC), pct: String(e.pct || ''), palier: String(e.palier || ''), raison: e.raison ? trOu('eauto.raison.' + e.raison, { p: eur(e.plancherC) }, String(e.raison).slice(0, 80)) : '' };
   return trOu(k, v, tr('eauto.j.autre', v));
 }
 
@@ -103,10 +106,11 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
     offres: tr('eauto.offres.resume', { pct: String(R.offres.pct), heures: String(R.offres.heures), periode: String(R.offres.periode) }),
     paliers: tr('eauto.paliers.resume.' + R.paliers.preset),
     relance: tr(R.relance.gratuitSeul ? 'eauto.relance.resumeGratuit' : 'eauto.relance.resume', { n: String(R.relance.parJour) }),
+    vinted: (() => { const p = R.vinted.pct ? tr('eauto.vinted.resume.plus', { pct: String(R.vinted.pct) }) : tr('eauto.vinted.resume.meme'); return R.vinted.gratuitSeul ? tr('eauto.vinted.resume.gratuit', { prix: p }) : p; })(),
   };
   const moteur = (m, enfants) => (
     <Groupe titre={tr('eauto.' + m + '.titre')} pied={tr('eauto.' + m + '.pied')} attrs={{ 'data-eauto-groupe': m }}>
-      <Rangee titre={tr('eauto.' + m + '.lib')} sousTitre={R[m].actif ? resume[m] : tr('eauto.eteint')} sousLignes={2}
+      <Rangee titre={tr('eauto.' + m + '.lib')} sousTitre={R[m].actif ? resume[m] : tr('eauto.eteint')} sousLignes={2} lignes={2}
         interrupteur={{ actif: R[m].actif, onChange: (v) => regler(m, { actif: !!v }), libelle: tr('eauto.' + m + '.lib') }}
         attrs={{ 'data-eauto-moteur': m, 'data-eauto-actif': R[m].actif ? '1' : '0' }}/>
       <div className="eauto-choix" data-eauto-reglages={m}>{enfants}</div>
@@ -143,6 +147,11 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
   return (
     <div className="eauto" data-eauto="pret" data-eauto-compte={compte}>
       {message ? <p className="eauto-message" role="status" data-eauto-message="">{message}</p> : null}
+      {/* (9 déc., lot ebay-dormantes-groupe) Les deux outils de SON toucher : recréer ce qui dort, modifier plusieurs annonces. */}
+      <Groupe titre={tr('eauto.outils.titre')} attrs={{ 'data-eauto-groupe': 'outils' }}>
+        <Rangee titre={tr('eauto.dorm.titre')} sousTitre={tr('eauto.dorm.desc')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes', { detail: { vue: 'dormantes' } })); } catch (_) {} }} attrs={{ 'data-eauto-outil': 'dormantes' }}/>
+        <Rangee titre={tr('eauto.grp.titre')} sousTitre={tr('eauto.grp.desc')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes', { detail: { vue: 'groupe' } })); } catch (_) {} }} attrs={{ 'data-eauto-outil': 'groupe' }}/>
+      </Groupe>
       {/* Le plancher : la règle qui ne se franchit jamais, et sa fraîcheur. */}
       <Groupe titre={tr('eauto.plancher.titre')} pied={tr('eauto.plancher.pied')} attrs={{ 'data-eauto-groupe': 'plancher' }}>
         <Rangee titre={tr(plOk ? 'eauto.plancher.ok' : 'eauto.plancher.' + (pl.etat === 'absent' ? 'absent' : pl.etat === 'perime' ? 'perime' : 'passu'), { n: nombre(pl.n || 0) })}
@@ -150,12 +159,19 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
           onClick={plOk ? null : () => { try { window.dispatchEvent(new Event('vrm:planchers-ebay')); } catch (_) {} setTimeout(lire, 4000); }} fin={plOk ? null : 'chevron'}/>
       </Groupe>
 
+      {/* (9 déc., E8) Chaque NOUVELLE annonce Vinted publiée aussi sur eBay : éteint par défaut, SA confirmation pour allumer. */}
+      {moteur('vinted', <>{seg('vinted', 'pct', VINTED_PCT, (v) => (v ? '+' + v + PCT : tr('eauto.vinted.meme')))}
+        <Segmente libelle={tr('eauto.relance.frais')} valeur={R.vinted.gratuitSeul ? 'gratuit' : 'tout'} onChange={(v) => regler('vinted', { gratuitSeul: v === 'gratuit' })}
+          options={[{ cle: 'gratuit', libelle: tr('eauto.relance.gratuit'), attrs: { 'data-eauto-choix': 'gratuit' } }, { cle: 'tout', libelle: tr('eauto.relance.tout'), attrs: { 'data-eauto-choix': 'tout' } }]}/></>)}
       {moteur('baisse', <>{seg('baisse', 'pct', BAISSE_PCT, (v) => '−' + v + PCT)}{seg('baisse', 'jours', BAISSE_JOURS, (v) => tr('eauto.jours', { n: String(v) }))}</>)}
       {moteur('offres', <>{seg('offres', 'pct', OFFRE_PCT, (v) => '−' + v + PCT)}{seg('offres', 'heures', OFFRE_HEURES, (v) => tr('eauto.heures', { n: String(v) }))}{seg('offres', 'periode', OFFRE_PERIODE_JOURS, (v) => tr('eauto.periode', { n: String(v) }))}</>)}
       {moteur('paliers', seg('paliers', 'preset', Object.keys(PALIERS_PRESETS), (v) => tr('eauto.paliers.' + v)))}
       {moteur('relance', <>{seg('relance', 'parJour', RELANCE_PAR_JOUR, (v) => tr('eauto.parJour', { n: String(v) }))}
         <Segmente libelle={tr('eauto.relance.frais')} valeur={R.relance.gratuitSeul ? 'gratuit' : 'tout'} onChange={(v) => regler('relance', { gratuitSeul: v === 'gratuit' })}
           options={[{ cle: 'gratuit', libelle: tr('eauto.relance.gratuit'), attrs: { 'data-eauto-choix': 'gratuit' } }, { cle: 'tout', libelle: tr('eauto.relance.tout'), attrs: { 'data-eauto-choix': 'tout' } }]}/></>)}
+
+      {/* (9 déc., lot message-vente-source) SON message après la vente : vide et éteint par défaut, une fois par commande. */}
+      <MessageApresVente headers={headers} compte={compte} confirm={confirm}/>
 
       <Groupe titre={tr('eauto.maj.titre')} pied={tr('eauto.maj.pied')} attrs={{ 'data-eauto-groupe': 'majoration' }}>
         <div className="eauto-choix" data-eauto-reglages="majoration">

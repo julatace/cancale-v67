@@ -25,8 +25,8 @@ import { nomCompteVente, identiteCompteVente } from '../plateformes.js';
 import * as Natif from '../natif/index.js';
 import { usePasLus, useFiltreSites, useFiltreComptes, CachesParFiltre } from '../natif/FiltrePlateformes.jsx';
 import { TOUTES as TOUTES_PLATEFORMES, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../filtrePlateforme.js';
-import { tr } from '../i18n/index.js';
-import { AUTH, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
+import { tr, date as dateLoc } from '../i18n/index.js';
+import { BoutonImprimerVc, AUTH, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
 
 // ⟦← App.jsx #2⟧
 // ⟦→ ecrans/FichePaire.jsx #2⟧
@@ -374,6 +374,21 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   // prix de vente ; Vestiaire : ce que Vestiaire verse, `montantRecuVc`), « Ouvrir la commande sur eBay » et « La fiche de
   // l'article » (son N°). Aucune règle neuve : les montants sont ceux de la rangée.
   const [venteEbay, setVenteEbay] = React.useState(null);
+  // (9 déc., lot vestiaire-vente-parfaite) « Voir la vente » de la feuille « Nouvelle vente » (src/ecrans/VenteArrivee.jsx) :
+  // la vente demandée PAR SON IDENTITÉ (`vestiaire:{productId}`), ouverte dès que sa ligne est là (dans les 60 s).
+  const lignesRef = React.useRef([]);
+  const ouvrirDemandee = React.useCallback(() => {
+    let d = null; try { d = window.__vrmVenteAOuvrir; } catch (_) { d = null; }
+    if (!d || !d.cle || !(Date.now() - Number(d.at) < 60000)) return false;
+    const l = (lignesRef.current || []).find((x) => x && x.cle === d.cle);
+    if (!l) return false;
+    try { window.__vrmVenteAOuvrir = null; } catch (_) {}
+    setVenteEbay(l);
+    return true;
+  }, []);
+  lignesRef.current = lignesTous;
+  React.useEffect(() => { ouvrirDemandee(); }, [lignesTous, ouvrirDemandee]);
+  React.useEffect(() => { const f = () => { ouvrirDemandee(); }; window.addEventListener('vrm:ouvrir-vente', f); return () => window.removeEventListener('vrm:ouvrir-vente', f); }, [ouvrirDemandee]);
   const ouvrirToutes = (l) => { const a = ficheToutes(l); if (a['data-fiche-ligne']) { const el = document.createElement('div'); for (const [k, v] of Object.entries(a)) el.setAttribute(k, v); const x = lireLigne(el); if (x) ouvrirLigne(x); return; }
     if (l && ((l.site === 'ebay' && l.ordre) || l.site === 'leboncoin' || l.site === 'vestiaire')) { setVenteEbay(l); return; } onOuvrir(l); };
   const feuilleEbay = venteEbay ? (() => {
@@ -388,7 +403,16 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
             return <Natif.Rangee titre={tr('vv.fiche.vendu')} valeur={v || '—'} valeurForte={!eb} attrs={{ 'data-toutes-vendu': v || '' }}/>; })() : null}
           {eb ? <Natif.Rangee titre={tr('vv.fiche.pourToi')} valeur={pourToi} valeurForte attrs={{ 'data-toutes-pour-toi': recu && Number.isFinite(recu.eur) ? String(recu.eur) : '' }}/> : null}
           {l.site === 'vestiaire' ? <Natif.Rangee titre={tr('vv.fiche.pourToi')} valeur={prix(l) || '—'} valeurForte attrs={{ 'data-toutes-pour-toi': prix(l) || '' }}/> : null}
+          {/* (9 déc., lot vestiaire-vente-parfaite) La date de vente, l'envoi et le transporteur, tels que la ligne les a lus. */}
+          {l.site === 'vestiaire' ? <Natif.Rangee titre={tr('vv.fiche.vendueLe')} valeur={l.t != null ? dateLoc(l.t, { day: 'numeric', month: 'long', year: 'numeric' }) : '—'} attrs={{ 'data-toutes-vendue-le': l.t != null ? String(l.t) : '' }}/> : null}
+          {l.site === 'vestiaire' ? <Natif.Rangee titre={tr('vv.fiche.envoi')} valeur={l.etat ? motEtatVente(l.etat) : '—'} attrs={{ 'data-toutes-envoi': l.etat || '' }}/> : null}
+          {l.site === 'vestiaire' && l.brut && l.brut.transporteur ? <Natif.Rangee titre={tr('vv.fiche.transporteur')} valeur={String(l.brut.transporteur)}/> : null}
         </Natif.Groupe>
+        {/* (9 déc.) LE BORDEREAU dans la vente : le PDF que l'extension a rapatrié (`vc_label_{produit}`), tamponné du N° et du
+            titre au clic (`BoutonImprimerVc`, la fonction de Vinted et Leboncoin) — jamais un bordereau acheté par VRM. */}
+        {l.site === 'vestiaire' && l.brut && l.brut.bordereau && l.brut.bordereau.id ? <div className="vrm-toutes-bord" data-toutes-bordereau={l.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, margin: '4px 0 12px' }}>
+          <BoutonImprimerVc v={{ ...l.brut, id: l.id, num: l.num || '', titre: l.titre }} grand/>
+        </div> : null}
         {lien || l.num ? <Natif.Groupe>
           {lien ? <Natif.Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebayLiv.commande')} href={lien} fin="chevron" attrs={{ 'data-vn-geste': 'commande-ebay' }}/> : null}
           {l.num ? <Natif.Rangee icone={<Icon name="info" size={22}/>} titre={tr('vn.g.fiche')} fin="chevron" onClick={() => { setVenteEbay(null); try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(l.num) })); } catch (_) {} }} attrs={{ 'data-vn-geste': 'fiche' }}/> : null}

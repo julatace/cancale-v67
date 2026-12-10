@@ -642,6 +642,21 @@ async function lireDonnee(id, owner) {
   } catch (_) { return undefined; }
 }
 
+// (9 déc., lot vinted-vers-ebay) Une lecture PROJETÉE des lignes de CE vendeur (`chemin` = `app_data?…&select=…`, jamais
+// `select=data` sur une ligne lourde, §4.4) : les lignes, ou `undefined` (pas su). Au plus 1 000 lignes : au-delà, pas su.
+async function lireProjection(owner, chemin) {
+  const c = String(chemin || '');
+  if (!sbKey() || !/^app_data\?/.test(c) || !/[?&]select=/.test(c) || /select=data(?:[,&]|$)/.test(c)) return undefined;
+  const p = await portee(owner);
+  if (!p) return undefined;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/${c}${p.filtre}`, { headers: { ...sbCle(sbKey()) } });
+    if (!r.ok) return undefined;
+    const rows = await r.json();
+    return Array.isArray(rows) && rows.length < 1000 ? rows : undefined;
+  } catch (_) { return undefined; }
+}
+
 // Le curseur de commandes suffit pour préparer la page suivante. L'historique
 // entier n'est lu qu'au moment de la fusion protégée par comparaison de version.
 async function lireResumeCommandes(id, owner) {
@@ -797,6 +812,6 @@ function seuilTropBas(accepte, prix) {
   return 2 * Math.round(accepte * 100) < Math.round(prix * 100);
 }
 
-export { lireEtatJeton, oublierAcces, SCOPES, appId, certId, ruName, keysReady, canConsent, authUrl, appToken, jetonApplication, jetonApplicationScope, oublierJetonApplication, exchangeCode, hasRefresh, readRefresh, lireRefresh, accessToken, storeData, portee, lireReglageVendeur, lireDonnee, lireResumeCommandes, modifierDonnee,
+export { lireProjection, lireEtatJeton, oublierAcces, SCOPES, appId, certId, ruName, keysReady, canConsent, authUrl, appToken, jetonApplication, jetonApplicationScope, oublierJetonApplication, exchangeCode, hasRefresh, readRefresh, lireRefresh, accessToken, storeData, portee, lireReglageVendeur, lireDonnee, lireResumeCommandes, modifierDonnee,
   COMPTES_ID, CLE_COMPTE, suffixeCompte, cleCompteDe, identiteEbay, lireComptes, normaliserRegistre, modifierComptes, comptesActifs, rangerConnexion, apprendrePrincipal, apprendreTypes, resoudreCompte, deconnecterCompte,
   MONTANT_MAX, montantOk, valideRegleOffre, seuilTropBas };

@@ -38,14 +38,16 @@ export function useFiltrePlateforme(ecran) {
     const off = synchro && typeof synchro.ecouter === 'function' ? synchro.ecouter(adopter) : null;
     return () => { window.removeEventListener(EVT, f); if (typeof off === 'function') off(); };
   }, [ecran]);
-  const choisir = React.useCallback((c) => {
-    setChoix(c);
-    touches.add(ecran);
-    ecrireChoixPlateforme(ecran, c);
-    try { if (synchro && typeof synchro.noter === 'function') synchro.noter(ecran, c); } catch (_) { /* rien : le choix reste posé sur cet appareil */ }
-    try { window.dispatchEvent(new CustomEvent(EVT, { detail: { ecran, choix: c } })); } catch (_) { /* rien : le choix reste posé ici */ }
-  }, [ecran]);
+  const choisir = React.useCallback((c) => { setChoix(c); choisirPlateformeDe(ecran, c); }, [ecran]);
   return [choix, choisir];
+}
+// (9 déc., Aujourd'hui v4 « Par site ») Le même choix, posé d'AILLEURS (le toucher d'un site sur Aujourd'hui ouvre Ventes filtré) :
+// retenu comme un choix fait sur l'écran, et l'écran monté le suit par l'événement.
+export function choisirPlateformeDe(ecran, c) {
+  touches.add(ecran);
+  ecrireChoixPlateforme(ecran, c);
+  try { if (synchro && typeof synchro.noter === 'function') synchro.noter(ecran, c); } catch (_) { /* rien : le choix reste posé sur cet appareil */ }
+  try { window.dispatchEvent(new CustomEvent(EVT, { detail: { ecran, choix: c } })); } catch (_) { /* rien : le choix reste posé ici */ }
 }
 
 // (27 nov.) Le choix du filtre « Compte » d'un écran, retenu PAR VENDEUR (`vendeur` : l'identifiant de sa session VRM) sur

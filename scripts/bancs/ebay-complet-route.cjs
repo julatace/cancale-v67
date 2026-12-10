@@ -64,7 +64,7 @@ const projette = (id, data, sel) => {
     if (src === 'id') { out[alias] = id; continue; }
     if (src === 'data') { out[alias] = data; continue; }
     const v = lire(data, src.replace(/^data(->>|->)/, ''));
-    out[alias] = v == null ? null : (/->>/.test(src) && typeof v !== 'string' ? String(v) : v);
+    out[alias] = v == null ? null : (/->>/.test(src) && typeof v !== 'string' ? (typeof v === 'object' ? JSON.stringify(v) : String(v)) : v);   // `->>` d'un objet = son JSON (PostgREST)
   }
   return out;
 };
@@ -269,32 +269,36 @@ async function verifier(racine, avant) {
   await essaie('R', async () => {
     const rest = (re, m) => appels.filter((a) => re.test(a.nom) && (!m || a.methode === m));
     const base = { listingIds: ['110000000001', '110000000002'], debut: new Date(MAINTENANT + 3600000).toISOString(), fin: new Date(MAINTENANT + 8 * JOUR).toISOString() };
-    remettre();
+    // (9 déc., lot ebay-marketing) Une remise ne part que sur une annonce à N° (SKU) dont le plancher publié tient
+    // (scripts/audit-ebay-marketing.cjs) : ici, deux annonces bien au-dessus de leur plancher.
+    const remettreR = () => { remettre(); ROWS.ebay_listings.items[0].sku = 'VRM-1'; ROWS.ebay_listings.items[1].sku = 'VRM-2';
+      ROWS.main = { vrm_planchers_ebay: { v: 1, at: MAINTENANT - 3600000, parNum: { 1: [3000, null], 2: [5000, null] }, presents: null } }; };
+    remettreR();
     const l = await h({ action: 'remises' });
     dit(l.code === 200 && (l.corps.remises || []).map((x) => x.id + ':' + x.type).join() === '9001:periode,9002:quantite', 'R. remises lues (période, quantité), avec leur fin ; un code promo n’est pas une remise VRM', JSON.stringify(l.corps.remises));
-    remettre();
+    remettreR();
     const r0 = await h({ action: 'poserremise', type: 'periode', remise: 10, ...base });
     dit(r0.code === 400 && appels.length === 0, '    sans confirmation ⇒ 400, rien demandé à eBay', `HTTP ${r0.code}`);
-    remettre();
+    remettreR();
     const r1 = await h({ action: 'poserremise', confirme: true, type: 'periode', remise: 10, ...base });
     const p1 = rest(/item_price_markdown$/, 'POST')[0];
     const c1 = (p1 && p1.corps) || {};
     dit(r1.code === 200 && r1.corps.fin === base.fin && c1.applyFreeShipping === false && c1.selectedInventoryDiscounts[0].discountBenefit.percentageOffItem === '10' && c1.endDate === base.fin && c1.selectedInventoryDiscounts[0].inventoryCriterion.listingIds.join() === base.listingIds.join(), '    remise sur une période : −10 %, ses annonces, date de fin, JAMAIS la livraison gratuite (§2.8)', JSON.stringify(c1).slice(0, 220));
-    remettre();
+    remettreR();
     const r2 = await h({ action: 'poserremise', confirme: true, type: 'quantite', paliers: [5, 10], ...base });
     const c2 = ((rest(/item_promotion$/, 'POST')[0] || {}).corps) || {};
     dit(r2.code === 200 && c2.promotionType === 'VOLUME_DISCOUNT' && c2.applyFreeShipping === false && c2.discountRules.map((x) => x.discountSpecification.minQuantity + ':' + x.discountBenefit.percentageOffOrder).join() === '1:0,2:5,3:10', '    remise par quantité : 2 ⇒ −5 %, 3 ⇒ −10 %', JSON.stringify(c2.discountRules));
     const refus = [];
     for (const [nom, extra] of [['annonce étrangère', { listingIds: ['110000000999'] }], ['40 jours', { fin: new Date(MAINTENANT + 41 * JOUR).toISOString() }], ['paliers décroissants', { type: 'quantite', paliers: [10, 5] }], ['remise 90 %', { remise: 90 }], ['début passé', { debut: new Date(MAINTENANT - JOUR).toISOString() }]]) {
-      remettre();
+      remettreR();
       const r = await h({ action: 'poserremise', confirme: true, type: 'periode', remise: 10, ...base, ...extra });
       if (!(r.code === 400 && rest(/marketing/).length === 0)) refus.push(`${nom} ⇒ ${r.code}`);
     }
     dit(refus.length === 0, '    annonce qui n’est pas à lui, 40 jours, paliers décroissants, 90 %, début passé ⇒ 400, rien envoyé', refus.join(' · '));
-    remettre(); ROWS.ebay_listings = 'PANNE';
+    remettreR(); ROWS.ebay_listings = 'PANNE';
     const r3 = await h({ action: 'poserremise', confirme: true, type: 'periode', remise: 10, ...base });
     dit(r3.code === 503 && rest(/marketing/).length === 0, '    annonces illisibles ⇒ 503 « pas su », rien envoyé', `HTTP ${r3.code}`);
-    remettre();
+    remettreR();
     const r4 = await h({ action: 'retirerremise', confirme: true, id: '9001' });
     const r5 = await h({ action: 'retirerremise', confirme: true, id: '9002' });
     const r6 = await h({ action: 'retirerremise', confirme: true, id: '9003' });
