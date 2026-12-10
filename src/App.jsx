@@ -24608,10 +24608,12 @@ const compressImage = (file, maxDim = 1400, quality = 0.6) => new Promise((resol
 // boîtes, penderie), déplace-les, puis ouvre chaque meuble EN VUE DE FACE pour
 // ranger tes N° dans ses tiroirs/rayons (empilables). La recherche te montre le
 // meuble + la case. Rangé dans une ligne Supabase dédiée (vrm_room).
-const loadRoomPlan = async () => {
+// (10 déc., chargement-rapide) `fond` : un passage de fond (les chiffres publiés) accepte la réponse de l'écran Stock lue il y a
+// moins de 15 s (`vrmFond`, src/lecturesPartagees.js) — jamais d'avant une écriture de la ligne. Le reste lit comme avant.
+const loadRoomPlan = async (opts = {}) => {
   // Trois états : l'objet lu · null (aucune ligne) · undefined (la base n'a
   // pas répondu — « pas su », l'assistant de rangement ne propose rien).
-  try { const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_room&select=data`, { headers: sbAuth() }); if (!res.ok) return undefined; const rows = await res.json(); if (!Array.isArray(rows)) return undefined; return rows[0]?.data || null; } catch (_) { return undefined; }
+  try { const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_room&select=data`, opts && opts.fond ? { headers: sbAuth(), vrmFond: true } : { headers: sbAuth() }); if (!res.ok) return undefined; const rows = await res.json(); if (!Array.isArray(rows)) return undefined; return rows[0]?.data || null; } catch (_) { return undefined; }
 };
 // ⚠️ Le garage porte la VERSION de la numérotation (migration 013) : la base
 //    refuse un garage qui ne la porte pas (un écran d'avant la remise à zéro
@@ -34596,7 +34598,7 @@ function AppCoeur() {
       // (`vrm_room`, ~2 Ko, celui que montre l'écran Stock) d'abord, sinon la copie de l'appareil ;
       // rien de lu ou plan illisible ⇒ null (« — »), jamais 0 (mesuré : 0 publié pour 76 N° rangés).
       let pairesStock=null;
-      try{ const nuagePlan=await loadRoomPlan(); pairesStock=pairesAuGarage({ nuage:nuagePlan, local:load('vrm_room_plan',null), normaliser:normalizePlan }); }
+      try{ const nuagePlan=await loadRoomPlan({ fond:true }); pairesStock=pairesAuGarage({ nuage:nuagePlan, local:load('vrm_room_plan',null), normaliser:normalizePlan }); }
       catch(_){ pairesStock=null; }
       // (Ancien recalcul du CA du mois à partir des emails email_sale : SUPPRIMÉ.
       // Toutes les données viennent maintenant de la moisson Vinted/extension —
