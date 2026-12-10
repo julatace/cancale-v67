@@ -15,6 +15,8 @@ export default {
   "fsc.aucunCompte": "No account read on these sales",
   "fsc.imprimer": "{texte} · {filtre}",
   "vv.seg.annulees": "Cancelled",
+  "vq.toutes": "All",
+  "vq.aEnvoyer": "To send · {n}",
   "vq.cours": "In progress",
   "vq.terminees": "Completed",
   "vq.annulees": "Cancelled",

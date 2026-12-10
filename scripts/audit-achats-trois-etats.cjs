@@ -183,7 +183,7 @@ async function main() {
     dit(/\? 'retours' : annule \? 'annules' : recu \? 'finalises' : 'cours'/.test(AS) && /etat3: enRetour\(v\.etat\) \? 'retours' : annuleVc\(v\) \? 'annules' : recuVc\(v\) \? 'finalises' : 'cours'/.test(AS) && /MOTIFS_RETOUR\.includes\(motifDuMot\(mot\)\)/.test(AS), 'B4 Leboncoin et Vestiaire publient SA case (retour ⇒ Retours et litiges, par la règle des motifs ; reçu ⇒ Finalisés ; annulé ⇒ Annulés)');
     dit(/CASES_ACHATS = Object\.freeze\(\['cours', 'finalises', 'annules', 'retours'\]\)/.test(sans(lire('src/achats/caseAchats.js'))) && /vue === 'retours' \? contenuRetours/.test(sans(V3)), 'B6 quatre cases dessinées, « Retours et litiges » a SON contenu');
     dit(/retoursTx: txRetours/.test(sans(VI)) && /txRetours=\{baseKO \? null : new Set\(\[\.\.\.\(annulesRetoursD \? annulesRetoursD\.lignes\.filter\(\(l\) => l\.sorte === 'retour'\)/.test(sans(C)) && /txRetourAchat/.test(sans(C).split('txRetours={')[1] || ''), 'B7 Achats donne les retours PAR SON N° (bloc « retour » + retours demandés) à la vitrine');
-    dit(/return p === 'vinted' && achatAnnule\(o\) && !statutRetourneExpediteur\(String\(o\.status \|\| ''\)\) \? '' : p;/.test(sans(C)) && /reparti: repartiDe\(o\)/.test(sans(C)), 'B8 un colis « reparti » que seule l’annulation dit n’est pas un retour : l’achat reste Annulé');
+    dit(/&& !\(achatAnnule\(o\) && pickupUnion\.txRepartis\.get\(String\(o\.transaction_id\)\) === 'vinted' && !statutRetourneExpediteur\(String\(o\.status \|\| ''\)\)\) \? pickupUnion\.txRepartis\.get/.test(sans(C)), 'B8 un colis « reparti » que seule l’annulation dit n’est pas un retour : l’achat reste Annulé');
     const AP = sans(lire('src/App.jsx')), OI = sans(lire('src/OuvertureInstantanee.jsx'));
     dit(/copieAutreCase = copieDAutreCase\(copieBrute, tab\)/.test(AP) && /copieIci = copieAutreCase \? null : copieBrute/.test(AP) && /if \(copieDAutreCase\(copie, d\.ecran\)\)/.test(OI), 'B5 une copie d’Achats prise sur une AUTRE case n’est jamais peinte (ni avant React, ni dans la coque)');
 
@@ -212,7 +212,7 @@ function prouver() {
     ['src/natif/ecrans/AchatsV3.jsx', 'const [vue, setVue] = React.useState(lireCaseAchats);', "const [vue, setVue] = React.useState(lireCaseAchats);\n  const auto = P.n.cours ? 'cours' : 'finalises';"],
     ['src/achats/AchatsSite.jsx', "? 'retours' : annule ? 'annules' : recu ? 'finalises' : 'cours'", "? 'retours' : 'cours'"],
     ['src/achats/caseAchats.js', "  return !!m && m[1] !== lireCaseAchats();", '  return false;'],
-    ['src/ecrans/Comptabilite.jsx', "return p === 'vinted' && achatAnnule(o) && !statutRetourneExpediteur(String(o.status || '')) ? '' : p;", 'return p;'],
+    ['src/ecrans/Comptabilite.jsx', "&& !(achatAnnule(o) && pickupUnion.txRepartis.get(String(o.transaction_id)) === 'vinted' && !statutRetourneExpediteur(String(o.status || ''))) ?", '?'],
     ['src/OuvertureInstantanee.jsx', "  if (copieDAutreCase(copie, d.ecran)) {", "  if (false) {"],
   ];
   let bon = 0;

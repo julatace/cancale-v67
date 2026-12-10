@@ -15,6 +15,8 @@ export default {
   "fsc.aucunCompte": "Nessun account letto su queste vendite",
   "fsc.imprimer": "{texte} · {filtre}",
   "vv.seg.annulees": "Annullate",
+  "vq.toutes": "Tutte",
+  "vq.aEnvoyer": "Da spedire · {n}",
   "vq.cours": "In corso",
   "vq.terminees": "Concluse",
   "vq.annulees": "Annullate",

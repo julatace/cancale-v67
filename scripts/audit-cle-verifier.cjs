@@ -69,6 +69,9 @@ const MODULES_ADMIS = {
   '../api/_lib/depart-colis.js:CP_PAS_DEPART': 'ensemble constant', '../api/_lib/depart-colis.js:VG_PAS_DEPART': 'ensemble constant',
   // (18 nov., train — #1258 design-v2-ventes ajoute src/friseTransporteur.js) deux `new Set([...])` jamais modifiés.
   'friseTransporteur.js:LIVRE_T': 'ensemble constant', 'friseTransporteur.js:LIVRE_E': 'ensemble constant',
+  // (10 déc., achats-trois-etats) `achatAnnule` (src/registres.js) est lu par la règle des colis au relais : son fichier porte un
+  // `new Set([...])` jamais modifié (aucun .add / .delete dans src ni api).
+  'registres.js:DATEE_AU_VERSEMENT': 'ensemble constant',
 };
 const EN_PLUS = ['vcLoc0.departs', 'isCloudReady()', 'versionMemoire()', 'Math.floor(Date.now() / 10000)'];
 

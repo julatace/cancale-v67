@@ -302,7 +302,9 @@ async function widget() {
         await attendre(pg, () => { const o = document.querySelector('[data-colis-onglet-choix="envoyer"]'); return !!o && (o.getAttribute('data-colis-onglet-n') || '') !== ''; }, null, 20000);
         await pg.waitForTimeout(800);
         const carte = (await attr(pg, '[data-fu-colis-envoyer]', 'data-fu-colis-envoyer')) ?? (await attr(pg, '[data-carte-chiffre="aposter"]', 'data-carte-valeur'));
-        const ong = await attr(pg, '[data-colis-onglet-choix="envoyer"]', 'data-colis-onglet-n');
+        // (10 déc. après-midi, quatre cases) « En cours » compte à envoyer + en route + autres (une autre notion, un autre nom) : le
+        // nombre « À envoyer » est l'en-tête de sa liste (téléphone) ou le choix « À envoyer » sous En cours (ordinateur), `data-vq-envoyer-n`.
+        const ong = (await attr(pg, '[data-vq-envoyer-n]', 'data-vq-envoyer-n')) ?? (await attr(pg, '[data-colis-onglet-choix="envoyer"]', 'data-colis-onglet-n'));
         const rec = await attr(pg, '[data-colis-recap]', 'data-colis-recap');
         // (24 nov., main-vert) La barre NATIVE (BarreOnglets, colonne latérale) porte le nombre en pastille (`.n-pastille`) sur
         // l'entrée de Ventes (`data-nav-entree="ventes"`) ; l'ancienne barre le portait en `data-badge-n`.

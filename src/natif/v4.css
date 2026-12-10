@@ -167,6 +167,12 @@
   :root:root body .vq-cases-tel { padding-top: 28px !important; }
   :root:root body .vq-cases-tel > .n-cases4 { margin-bottom: 22px !important; }
   :root:root body .vq-retours-bloc { padding: 0 16px 8px !important; }
+  /* « Toutes les ventes · N » sous les quatre cases : un lien de 44, à droite, sans soulignement. */
+  :root:root body .vq-toutes-ligne { display: flex; justify-content: flex-end; margin: -16px 22px 10px; }
+  :root:root body .n-vt-segment.vq-cases-tel .vq-toutes-ligne { margin: -16px 6px 10px; }
+  :root:root body .vq-toutes { appearance: none; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--n-v3-gris); font: 500 15px/20px var(--n-police); cursor: pointer; }
+  :root:root body .vq-toutes[aria-pressed="true"] { color: var(--n-v3-encre); font-weight: 600; }
+  :root:root body .vq-toutes:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; border-radius: 8px; }
   /* Sous Terminées · Annulées · Retours, la liste vit dans la colonne de 16 : les cases gardent la gouttière de 22 (16 + 6), à la même place qu'En cours. */
   :root:root body .n-vt-segment.vq-cases-tel { padding: 28px 0 0 !important; }
   :root:root body .n-vt-segment.vq-cases-tel > .n-cases4.n-v3-tuiles { margin: 0 6px 22px !important; }

@@ -15,6 +15,8 @@ export default {
   "fsc.aucunCompte": "Kein Konto bei diesen Verkäufen gelesen",
   "fsc.imprimer": "{texte} · {filtre}",
   "vv.seg.annulees": "Storniert",
+  "vq.toutes": "Alle",
+  "vq.aEnvoyer": "Zu versenden · {n}",
   "vq.cours": "Laufend",
   "vq.terminees": "Abgeschlossen",
   "vq.annulees": "Storniert",

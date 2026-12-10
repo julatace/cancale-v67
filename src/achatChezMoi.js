@@ -35,7 +35,8 @@ const str = (v) => String(v == null ? '' : v);
 const txDe = (a) => (a && a.transaction_id != null ? str(a.transaction_id).trim() : '');
 
 // Au point relais / en consigne, pas encore retiré — LA règle de l'app (`isAtRelayStatus` de src/App.jsx l'importe).
-export const auPointRelais = (s) => !!(s) && !/livr[ée]\s+(?:chez|à\s+(?:ton|votre|son)\s+domicile|à\s+domicile)/i.test(s) && !/finalis|termin|annul|rembours|retour/i.test(s) && ((/d[ée]pos[ée]|arriv[ée]/i.test(s) && /point\s+relais|bureau\s+de\s+poste|casier|consigne|locker|vinted\s*go|point\s+de\s+retrait/i.test(s)) || /pr[êe]t\s+à\s+[êe]tre\s+retir/i.test(s) || (/disponible|à\s+retirer|au\s+point\s+de\s+retrait/i.test(s) && /relais|bureau\s+de\s+poste|casier|consigne|point|retrait|locker|vinted\s*go/i.test(s)));
+// (10 déc., achats-trois-etats) + « cancel », « refund » : Vinted en anglais (« Canceled. Refund processed. », mesuré sur sa base).
+export const auPointRelais = (s) => !!(s) && !/livr[ée]\s+(?:chez|à\s+(?:ton|votre|son)\s+domicile|à\s+domicile)/i.test(s) && !/finalis|termin|annul|rembours|retour|cancel|refund/i.test(s) && ((/d[ée]pos[ée]|arriv[ée]/i.test(s) && /point\s+relais|bureau\s+de\s+poste|casier|consigne|locker|vinted\s*go|point\s+de\s+retrait/i.test(s)) || /pr[êe]t\s+à\s+[êe]tre\s+retir/i.test(s) || (/disponible|à\s+retirer|au\s+point\s+de\s+retrait/i.test(s) && /relais|bureau\s+de\s+poste|casier|consigne|point|retrait|locker|vinted\s*go/i.test(s)));
 
 const RE_HORS = /annul|cancel|rembours|retour|refus|[ée]chou|failed|suspend|litige|r[ée]clamation/i;
 const RE_FINI = /finalis|\btermin[ée]/i;
