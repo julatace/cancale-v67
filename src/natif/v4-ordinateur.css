@@ -143,6 +143,15 @@
 
   /* ── 5 · LE PLEIN : blanc la nuit, encre le jour (plus l'ardoise #C9D6E3), 44 de haut au moins, rond. ── */
   html:root body .vrm-main .n-bouton[data-n-variante="plein"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; border-color: transparent !important; border-radius: 999px !important; min-height: 44px !important; box-shadow: none !important; }
+
+  /* ── 6 · FENÊTRE ≤ 960 DE HAUT (1440 × 900, 1366 × 768, 1024 × 768) : marque + « Nouveau » + le rond « Réduire » (44) sur une ligne
+     débordaient de 34 px — le rond était coupé par le bord de la colonne. Le « + » du bouton se retire (le mot reste), l'écart se serre. ── */
+  @media (max-height: 960px) {
+    html:root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete { column-gap: 6px !important; }
+    html:root:root:root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-plus.n-laterale-plus { flex: 0 1 auto !important; min-width: 0 !important; padding: 0 9px !important; }
+    html:root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus-disque { display: none !important; }
+    html:root body .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus-libelle { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  }
 }
 }
 
