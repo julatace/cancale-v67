@@ -214,7 +214,9 @@
   :root:root body .n-v4a-vue .n-v4-r[data-arg-benef-lignes] > b { text-align: right !important; }
 
   /* Le graphique : en-tête 22, emplacement de la valeur 30, tracé 126, axe 16 (+ 8) ; à l'Année, la ligne des deux clés 18 (+ 10). */
-  :root:root body .n-v4a-gr { position: relative !important; margin: 0 !important; }
+  /* Les barres : l'encre à 20 % (sur la page sombre du téléphone ≈ le gris de trace de la v4 ; lisible aussi sur la page de
+     l'ordinateur et en clair) ; la barre en cours à l'encre pleine. */
+  :root:root body .n-v4a-gr { position: relative !important; margin: 0 !important; --gr-trace: color-mix(in srgb, var(--n-v3-encre) 20%, transparent); --gr-faible: color-mix(in srgb, var(--n-v3-encre) 45%, transparent); }
   :root:root body .n-v4a-gr-tete { display: flex !important; align-items: baseline !important; justify-content: space-between !important; gap: 12px !important; height: 22px !important; }
   :root:root body .n-v4a-gr-tete .n-v4-lab { margin: 0 !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
   :root:root body .n-v4a-gr-total { display: flex !important; align-items: baseline !important; gap: 8px !important; margin: 0 !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important; }
@@ -228,13 +230,13 @@
   :root:root body .n-v4a-gr-barres { position: absolute !important; inset: 0 !important; display: flex !important; gap: 2px !important; }
   :root:root body .n-v4a-gr.is-annee .n-v4a-gr-barres, :root:root body .n-v4a-gr.is-annee .n-v4a-gr-axe { gap: 8px !important; }
   :root:root body .n-v4a-gr-barres > span { position: relative !important; flex: 1 1 0 !important; min-width: 0 !important; display: flex !important; justify-content: center !important; }
-  :root:root body .n-v4a-gr-barres i { position: absolute !important; bottom: var(--gr-zero, 0%) !important; width: 100% !important; max-width: 24px !important; border-radius: 3px 3px 0 0 !important; background: var(--n-v3-barre-trace) !important; }
+  :root:root body .n-v4a-gr-barres i { position: absolute !important; bottom: var(--gr-zero, 0%) !important; width: 100% !important; max-width: 24px !important; border-radius: 3px 3px 0 0 !important; background: var(--gr-trace) !important; }
   :root:root body .n-v4a-gr.is-annee .n-v4a-gr-barres i { border-radius: 4px 4px 0 0 !important; }
   :root:root body .n-v4a-gr-barres > span.on i { background: var(--n-v3-encre) !important; }
-  :root:root body .n-v4a-gr.a-courbe .n-v4a-gr-barres > span.on i { background: var(--n-v3-faible) !important; }   /* la courbe porte l'encre */
-  :root:root body .n-v4a-gr-zone.is-touche .n-v4a-gr-barres > span i { background: var(--n-v3-barre-trace) !important; }
+  :root:root body .n-v4a-gr.a-courbe .n-v4a-gr-barres > span.on i { background: var(--gr-faible) !important; }   /* la courbe porte l'encre */
+  :root:root body .n-v4a-gr-zone.is-touche .n-v4a-gr-barres > span i { background: var(--gr-trace) !important; }
   :root:root body .n-v4a-gr-zone.is-touche .n-v4a-gr-barres > span.touche i { background: var(--n-v3-encre) !important; }
-  :root:root body .n-v4a-gr.a-courbe .n-v4a-gr-zone.is-touche .n-v4a-gr-barres > span.touche i { background: var(--n-v3-faible) !important; }
+  :root:root body .n-v4a-gr.a-courbe .n-v4a-gr-zone.is-touche .n-v4a-gr-barres > span.touche i { background: var(--gr-faible) !important; }
   :root:root body .n-v4a-gr-courbe { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; overflow: visible !important; pointer-events: none !important; }
   :root:root body .n-v4a-gr-courbe polyline { fill: none !important; stroke: var(--n-v3-encre) !important; stroke-width: 2px !important; stroke-linejoin: round !important; stroke-linecap: round !important; }
   :root:root body .n-v4a-gr-point { position: absolute !important; width: 8px !important; height: 8px !important; margin: -4px 0 0 -4px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; box-shadow: 0 0 0 2px var(--n-v3-fond) !important; pointer-events: none !important; }
@@ -245,7 +247,7 @@
   :root:root body .n-v4a-gr-cles { display: flex !important; gap: 18px !important; height: 18px !important; margin: 10px 0 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .n-v4a-gr.is-annee[data-arg-graphe-attente] { padding-bottom: 28px !important; }
   :root:root body .n-v4a-gr-cles i { display: inline-block !important; vertical-align: middle !important; margin: -2px 7px 0 0 !important; }
-  :root:root body .n-v4a-gr-cles i.is-barre { width: 9px !important; height: 12px !important; border-radius: 2px 2px 0 0 !important; background: var(--n-v3-faible) !important; }
+  :root:root body .n-v4a-gr-cles i.is-barre { width: 9px !important; height: 12px !important; border-radius: 2px 2px 0 0 !important; background: var(--gr-faible) !important; }
   :root:root body .n-v4a-gr-cles i.is-courbe { width: 16px !important; height: 2px !important; border-radius: 1px !important; background: var(--n-v3-encre) !important; }
   :root:root body .n-v4a-sr { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; border: 0 !important; }
 }
@@ -258,7 +260,7 @@
    sort, à venir et annulées à côté. Les listes y prennent la matière des cartes d'Argent (rien de neuf). */
 @media (min-width: 760px) {
   :root:root body .n-arg.n-arg-mois.n-arg-v4 { display: block !important; }   /* la grille d'hier (deux cartes) cède à la vue */
-  :root:root body .n-arg-v4 > .n-v4a-barre { padding: 4px 0 22px !important; max-width: 520px !important; }
+  :root:root body .n-arg-v4 > .n-v4a-barre { padding: 4px 0 22px !important; }
   :root:root body .n-arg-v4 .n-v4a-vue { padding: 0 !important; }
   :root:root body .n-v4a-haut { display: grid !important; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr) !important; gap: 0 40px !important; align-items: start !important; }
   :root:root body .n-v4a-haut-d > .n-v4a-par-site:first-child { margin-top: 0 !important; }

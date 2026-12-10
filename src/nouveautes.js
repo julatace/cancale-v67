@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (10 déc. après-midi, argent-benefice) Julien : « des graphiques dans Argent, hyper simples à comprendre, vraiment hyper minimalistes ».
+  { id: 'argent-graphiques', date: '2026-12-10', titre: 'Argent : ton bénéfice et un graphique', phrase: 'Ce que tu vends jour par jour, ta marge, mois au choix.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (10 déc., lot argent-benefice) Julien : « le bénéfice ici, l'argent généré au total et par plateforme ».
   { id: 'argent-par-site', date: '2026-12-10', titre: 'Argent : ventes et bénéfice par site', phrase: 'Vinted, eBay, Leboncoin, Vestiaire, au mois et à l’année.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (9 déc., retirer-partout-auto — Julien : « si tu es sûr que c'est exactement le même article, tu mets en pause ») feuille guidée.

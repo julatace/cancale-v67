@@ -11,7 +11,8 @@ async function toucherQuestion(pg, q) {
     if (!(await pg.$('[data-arg-v4]'))) return false;
     const r = `[data-arg-v4-feuille] [data-arg-q="${q}"]`;
     if (!(await pg.$(r).then((e) => e && e.isVisible()).catch(() => false))) {
-      const rond = await pg.$('[data-v4-rond="menu"]');
+      // (10 déc. après-midi) À l'ordinateur, le même « ⋯ » est posé à droite des pilules d'Argent (`data-arg-v4-plus`).
+      const rond = (await pg.$('[data-arg-v4-plus]').then((e) => (e && e.isVisible().then((v) => (v ? e : null))) || null).catch(() => null)) || await pg.$('[data-v4-rond="menu"]');
       if (rond && await rond.isVisible().catch(() => false)) await rond.click();
       else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'argent' } })));
       await pg.waitForSelector(r, { state: 'visible', timeout: 5000 }).catch(() => {});
