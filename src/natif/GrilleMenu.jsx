@@ -25,13 +25,15 @@ export function TuileMenu({ libelle, icone = null, pastille, libellePastille = '
   );
 }
 
-export function GrilleMenu({ titre = '', pied = '', tuiles = [], className = '', attrs = null }) {
+// (9 déc., onglets-au-choix) `action` : UN nœud à droite du titre (« Modifier » du groupe « Plus », comme l'onglet Plus d'iPhone).
+export function GrilleMenu({ titre = '', pied = '', tuiles = [], action = null, className = '', attrs = null }) {
   const id = React.useId();
   const visibles = tuiles.filter(Boolean);
   if (!visibles.length) return null;
   return (
     <section className={cx('n-grille-menu', className)} aria-labelledby={titre ? id : undefined} {...(attrs || {})}>
-      {titre ? <h3 className="n-grille-menu-titre" id={id}>{titre}</h3> : null}
+      {titre && action ? <div className="n-grille-menu-tete"><h3 className="n-grille-menu-titre" id={id}>{titre}</h3>{action}</div>
+        : titre ? <h3 className="n-grille-menu-titre" id={id}>{titre}</h3> : null}
       <div className="n-grille-menu-tuiles">
         {visibles.map((t) => <TuileMenu key={t.cle} {...t}/>)}
       </div>

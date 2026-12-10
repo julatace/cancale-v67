@@ -24,11 +24,16 @@
 // l'égalité) — jamais modifié là-bas à la main.
 // <file-aussi-regle>
 const FA_ID = 'vrm_aussi_file';
-const FA_SITES = ['leboncoin', 'vestiaire'];
+const FA_SITES_AUSSI = ['leboncoin', 'vestiaire'];
+// (9 déc., atelier-publier, ext. 5.589.0 `vintedfile` — Julien : « publier sur les 3 sites d'un seul bouton depuis l'atelier, mais
+// ça doit bien être fait ») VINTED entre dans la même file : la tâche part par le DÉPÔT de l'extension (`depotTick` : formulaire
+// rempli par l'interface, relu, N° lié, puis « Publier » seulement si rien ne manque), au nom du compte de l'onglet, quand ce
+// compte est ouvert sur vinted.fr — jamais deux (la même clé site + N°, plus les verrous du dépôt).
+const FA_SITES = ['leboncoin', 'vestiaire', 'vinted'];
 const FA_MAX = 200;
 const FA_ETATS = ['attente', 'a-choisir', 'en-cours', 'fait', 'pas-su', 'arrete', 'annule'];
 // Les refus PASSAGERS : la tâche reste en attente (elle repartira à la prochaine ouverture du site).
-const FA_PASSAGERS = /^(onglet|autre-compte|plafond|en-cours|lbc-pause|stockage|lecture|session|canal|tout-arrete|lbc-absent|vc-absent|deux-comptes|secu-[\w-]+|file|pause)$/;
+const FA_PASSAGERS = /^(onglet|autre-compte|plafond|en-cours|lbc-pause|stockage|lecture|session|canal|tout-arrete|lbc-absent|vc-absent|deux-comptes|secu-[\w-]+|file|pause|onglet-vinted|vinted-absent|vinted-autre|vinted-pause|plafond-bordereaux|depot|atelier)$/;
 const faCle = (site, numero, cleNumF) => String(site) + ':' + cleNumF(numero);
 // La ligne, toujours complète (forme fausse ⇒ ignorée).
 function faLigne(v) {
@@ -83,9 +88,35 @@ function faApres(job, r, maintenant) {
   const e = r && typeof r === 'object' ? r : {};
   if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
+  // Un champ à choisir (rien n'est parti) : SES réponses remplaceront la tâche (faDemande accepte « à choisir »).
+  if (e.etat === 'a-choisir') return Object.assign(j, { etat: 'a-choisir', code: 'a-choisir', questions: (Array.isArray(e.questions) ? e.questions : []).slice(0, 10), raison: String(e.raison || '').slice(0, 240) });
   if (e.code === 'deja') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
   if (FA_PASSAGERS.test(String(e.code || ''))) return Object.assign(j, { etat: 'attente', raison: String(e.raison || '').slice(0, 240), essais: (Number(job.essais) || 0) + 1 });
   return Object.assign(j, { etat: 'arrete', code: String(e.code || '').slice(0, 40), raison: String(e.raison || '').slice(0, 240) });
+}
+// Les choix d'une question de Vinted ([[id, libellé]]), au plus `max` : ceux qui partagent le plus de mots avec ce que la fiche
+// dit d'abord (une PROPOSITION d'ordre : c'est SON toucher qui choisit), puis l'ordre de Vinted. Forme fausse ⇒ écartée.
+function faOptions(options, texte, max) {
+  const mots = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length > 1);
+  const voulu = new Set(mots(texte));
+  const l = (Array.isArray(options) ? options : []).filter((o) => Array.isArray(o) && /^\d{1,12}$/.test(String(o[0])) && String(o[1] == null ? '' : o[1]).trim())
+    .map((o, i) => ({ o: [String(o[0]), String(o[1]).slice(0, 120)], i, n: voulu.size ? mots(o[1]).filter((m) => voulu.has(m)).length : 0 }));
+  l.sort((a, b) => b.n - a.n || a.i - b.i);
+  return l.slice(0, Math.max(0, Number(max) || 0)).map((x) => x.o);
+}
+// L'issue du DÉPÔT d'une fiche (la ligne du lot `vrmDepotLot.fiches[id]`, écrite par `depotTick`) ⇒ l'issue pour `faApres`.
+// « Publiée » seulement avec l'identifiant rendu par Vinted APRÈS « Publier » ; une coupure pendant ⇒ « pas su », jamais relancée.
+function faDepotIssue(fi) {
+  const x = fi && typeof fi === 'object' ? fi : null;
+  if (!x) return { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde ton dressing Vinted' };
+  const raison = String(x.raison || '').slice(0, 240);
+  if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+  if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };
+  if (x.etape === 'attente') return { code: 'depot', raison: 'un autre dépôt tournait : la publication repartira' };
+  const q = x.question && typeof x.question === 'object' && x.question.champ ? x.question : null;
+  if (q) return { etat: 'a-choisir', raison, questions: [{ site: 'vinted', champ: String(q.champ).slice(0, 30), texte: String(q.texte || '').slice(0, 60), options: faOptions(q.options, q.texte, 300) }] };
+  if (x.etape === 'arret' && Array.isArray(x.manque) && x.manque.length) return { etat: 'a-choisir', raison, questions: x.manque.slice(0, 10).map((k) => ({ site: 'vinted', champ: String(k).slice(0, 30) })) };
+  return { code: x.etape === 'brouillon-arret' ? 'brouillon-arret' : String(x.code || 'arret').slice(0, 40), raison };
 }
 // L'article tel que « Publier aussi » l'attend, depuis le BROUILLON (son identité : `brouillon`, son N°) et ses photos.
 function faEntree(fiche, photos) {
@@ -99,4 +130,4 @@ function faEntree(fiche, photos) {
     photos: (Array.isArray(photos) ? photos : []).map((x) => (typeof x === 'string' ? x : x && x.img)).filter((u) => typeof u === 'string' && /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/.test(u)).slice(0, 20) };
 }
 // </file-aussi-regle>
-export { FA_ID, FA_SITES, FA_ETATS, FA_PASSAGERS, faCle, faLigne, faDemande, faProchaine, faVendue, faApres, faEntree };
+export { FA_ID, FA_SITES, FA_SITES_AUSSI, faOptions, faDepotIssue, FA_ETATS, FA_PASSAGERS, faCle, faLigne, faDemande, faProchaine, faVendue, faApres, faEntree };

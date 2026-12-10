@@ -170,6 +170,8 @@ async function ouvrir(b, vp, sombre) {
   await pg.clock.setFixedTime(new Date(MAINTENANT));
   await pg.addInitScript(([sombre]) => { try {
     localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_ebay_guide_vu', '1');
+    // (10 déc., avec l'accompagnement eBay) « Analyse » est une rubrique du mode expert ; chaque bulle déjà vue (elles ont leur banc).
+    localStorage.setItem('vrm_ebay_accompagnement', JSON.stringify({ mode: 'expert', vues: Object.fromEntries('jour publier annonces offres commandes argent acheteurs retours auto messages sante trafic promo analyse'.split(' ').map((k) => [k, true])) }));
     // La fiche du N° 12 (une seule) : Nike, pointure 42 — lue par identité (SKU VRM-12), jamais par le titre.
     localStorage.setItem('vinted_annonce_numeros', JSON.stringify({ '7012': { numero: '12', title: 'Nike Air Max 90 blanche' } }));
     localStorage.setItem('vinted_inventory', JSON.stringify([{ id: '7012', title: 'Nike Air Max 90 blanche', brand: 'Nike', size: '42', price: 95 }]));

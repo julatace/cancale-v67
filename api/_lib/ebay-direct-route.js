@@ -16,6 +16,47 @@ import { appelTrading } from './ebay-crm.js';
 import { texteVendu } from './notif-apercus.js';
 import { donneesVendu } from './ventes-sites-notif.js';
 import { lienNotif } from './lien-notif.js';
+import { creerVenteDirect, lecteurIdentites } from './ebay-vente-direct.js';   // (9 déc., ebay-instantane) la vente relue, la paire retirée ailleurs
+import { portee } from './ebay.js';
+import { fetchAvecDelai } from './fetch-delai.js';
+import { sbCle } from './cle.js';
+import { ordreStable, finALaFrontiere } from './ordre-stable.js';
+
+const SB_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
+// Les lignes d'UN vendeur, projetées et paginées (§4.4, §4.5) : null = pas su (jamais une demi-liste).
+export async function lirePagineVendeur(owner, requete, { fetcher = fetchAvecDelai, cle = () => process.env.SUPABASE_SERVICE_KEY || '' } = {}) {
+  const p = await portee(owner);
+  const k = cle();
+  if (!p || !k) return null;
+  const out = []; const page = 1000;
+  for (let from = 0; from < 20000; from += page) {
+    let r;
+    try { r = await fetcher(ordreStable(`${SB_URL()}/rest/v1/app_data?${requete}${p.filtre}`), { headers: { ...sbCle(k), 'Range-Unit': 'items', Range: `${from}-${from + page - 1}` } }); }
+    catch (_) { return null; }
+    if (finALaFrontiere(r, from)) return out;
+    if (!r.ok) return null;
+    let j; try { j = await r.json(); } catch (_) { return null; }
+    if (!Array.isArray(j)) return null;
+    out.push(...j);
+    if (j.length < page) return out;
+  }
+  return null;
+}
+// getOrder (Fulfillment API) — la commande RELUE avec le jeton de CE compte : jamais le corps de la notification seul.
+export async function lireCommandeEbay(token, orderId, { fetcher = fetchAvecDelai } = {}) {
+  try {
+    const r = await fetcher(`https://api.ebay.com/sell/fulfillment/v1/order/${encodeURIComponent(orderId)}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+    const raw = await r.text().catch(() => '');
+    let data = null; try { data = raw ? JSON.parse(raw) : null; } catch (_) {}
+    return { status: r.status, ok: r.ok && !!data, data };
+  } catch (_) { return { status: 0, ok: false, data: null }; }
+}
+export const venteDirect = creerVenteDirect({
+  accessToken: (owner, suffixe) => accessToken(owner, suffixe),
+  lireCommande: (token, id) => lireCommandeEbay(token, id),
+  lireIdentites: lecteurIdentites({ lirePagine: (owner, q) => lirePagineVendeur(owner, q) }),
+  modifierDonnee,
+});
 
 // L'adresse que eBay appelle. `EBAY_DIRECT_URL` la remplace (un domaine de test), sinon vrm.center.
 export const urlDirect = () => String(process.env.EBAY_DIRECT_URL || 'https://vrm.center/api/ebay-direct').trim();
@@ -50,6 +91,7 @@ const tempsReel = creerTempsReel({
   reserverTag: (tag) => modifierCas('push_dedup', (d) => { const ks = (d && Array.isArray(d.keys)) ? d.keys.filter((x) => typeof x === 'string') : []; if (ks.includes(tag)) return undefined; return { ...(d || {}), keys: [tag, ...ks].slice(0, 300) }; }),
   pousser: (n) => sendPushToAll(n),
   notifObjet,
+  venteDirect,
 });
 
 export async function handleDirect(req, res) {

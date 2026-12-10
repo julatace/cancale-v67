@@ -22,7 +22,9 @@ function juger(src) {
   const dit = (c, m) => res.push([!!c, m]);
   const A = src.app, sans = (s) => s.replace(/\/\/[^\n]*/g, '');
   const As = sans(A);
-  dit(/'vrm_tampons'/.test(A.slice(A.indexOf('const SYNC_KEYS = ['), A.indexOf('const SYNC_KEYS = [') + 6000)), 'T1 vrm_tampons dans SYNC_KEYS');
+  // (10 déc.) la liste SYNC_KEYS ENTIÈRE (jusqu'à son « ]; ») : une fenêtre de 6 000 caractères ne la couvrait plus.
+  const iSK = A.indexOf('const SYNC_KEYS = [');
+  dit(iSK >= 0 && /'vrm_tampons'/.test(A.slice(iSK, A.indexOf('];', iSK))), 'T1 vrm_tampons dans SYNC_KEYS');
   const lecteurs = [['src/App.jsx', As], ...src.autres.map(([f, s]) => [f, sans(s)])].filter(([f, s]) => /\.tampon(A4|Th)\b/.test(s));
   dit(!lecteurs.length, 'T2 aucune impression ne lit `.tamponA4`/`.tamponTh`' + (lecteurs.length ? ' — ' + lecteurs.map((x) => x[0]).join(', ') : ''));
   const posLu = (As.match(/load\(TAMPON_POSITIONS/g) || []).length;

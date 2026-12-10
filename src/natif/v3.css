@@ -202,6 +202,10 @@
 :root body .n-v3-compteurs.n-v3-compteurs-ligne { display: inline-flex !important; margin: 0 !important; flex: none !important; }
 :root body .n-v3-compteurs-ligne .n-v3-compteur { flex-direction: row !important; height: 36px !important; padding: 0 16px !important; gap: 8px !important; font-size: 14px !important; line-height: 18px !important; color: var(--n-v3-gris-2) !important; }
 :root body .n-v3-compteurs-ligne .n-v3-compteur-n { font-size: 14px !important; line-height: 18px !important; }
+/* (10 déc., onglets-v3 achats 1512 : « En route 120 » 136→128 px quand le choix passait à « À retirer ») le libellé réserve dès la
+   première image la largeur de sa version GRASSE (choisie) : changer de choix ne déplace plus les compteurs voisins. */
+:root body .n-v3-compteurs-ligne .n-v3-compteur-l[data-t] { display: inline-flex !important; flex-direction: column !important; align-items: center !important; overflow: visible !important; }
+:root body .n-v3-compteurs-ligne .n-v3-compteur-l[data-t]::after { content: attr(data-t); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; pointer-events: none; }
 :root body .n-v3-compteurs-ligne .n-v3-compteur[aria-checked="true"] { color: var(--n-v3-sur-actif) !important; }
 
 /* Le segmenté d'avant (src/natif/Segmente.jsx) prend la forme v3 : 'capsule' (défaut) = la capsule ci-dessus, curseur
