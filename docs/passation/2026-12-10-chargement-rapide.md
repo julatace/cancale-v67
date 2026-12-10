@@ -73,6 +73,48 @@ saute seule de « En route » à « À retirer » (#1927) ; Ventes, la copie (5 
   (`harvest_*_orders_sold` capturé le 23 nov.) ; 2 l'ont été le 8 et le 10 déc. La date est donc VRAIE. Elle mérite une ligne
   en tête avec le geste (« ouvrir Vinted sur ces comptes »), pas une note grise en bas. Pas fait ici.
 
+### Suite 2 (soir) : Ventes, Achats, Annonces ; WebKit en CI ; chiffres de la CI
+
+- **Formes v4 au pixel** de Ventes et d'Achats (les QUATRE cases 2 × 2 de #1927 `claude/achats-trois-etats`), d'Annonces (puces des
+  sites, puis rangée des états). Même table dans l'app (`src/Squelette.jsx`) et avant l'app (`index.html` `.bs-v4-*`,
+  `data-vrm-boot-tab`). Les rangées de pilules sont un seul os : la largeur de chaque pilule dépend de la police, et WebKit la
+  mesure plus large.
+- **Annonces** : la vraie rangée des états dès la 1re image, choix posé. Le nombre de la pilule choisie a une place réservée de 3,4 ch :
+  plus de « En ligne » choisi tard, plus de pilules poussées. La tête d'attente du compte fait 46 px (au lieu de 44).
+- **Ventes** : une ligne d'état EN TÊTE, à hauteur réservée (44 + 12), sous le bouton plein (`LigneEtatVentes`). Elle dit d'abord
+  « Ventes pas relues depuis le 23 nov. » (avec le nombre de comptes s'il y en a plusieurs) et le geste « Ouvrir mes ventes sur
+  Vinted », sinon « N ventes à confirmer ». La note grise sous la liste est retirée. Textes en 5 langues (`vn.perime*`).
+- **CI Audits 1/3** : `audit-ebay-retrait-auto` exigeait `nuageAuDepart` avant le premier `await` du passage de la cloche. L'attente
+  est maintenant après (prudent : un nuage arrivé pendant l'attente ne compte pas pour ce passage).
+- **`reperes-fixes` sous WebKit (CI, run de 2a4e5e14bb)** : 12 défauts sur 18 chargements. Ce qu'il a montré, et ce qui a été fait :
+  - les rangées de pilules d'Argent étaient plus larges sous WebKit → un seul os ;
+  - un « Voir » d'Annonces qui part décalait les rangs → les rangs sont recalés quand le nombre d'un texte change ;
+  - eBay jugé avec les os d'Aujourd'hui (le lien passe par Aujourd'hui) → un os n'est jugé que pour SON onglet ;
+  - les refus de la garde réseau, écrits par WebKit comme erreurs de page → ignorés ;
+  - Stock : « Menu » descend puis remonte de 4 px → pas corrigé.
+  - **Le décalage d'environ 10 px copie → écran ne s'est PAS montré sous WebKit** (journee, achats, compta retour : aucun R1).
+- **Chromium, avec #1927 fusionnée localement (jamais poussée), `BANC_LENT=600`, CPU ×2** :
+  - verts : Ventes, Achats, Aujourd'hui (avec et sans « Retirée partout »), Argent, Messages ;
+  - Annonces : il reste les rangées qui remontent de 3 px vers 5 à 10 s. La cause n'est pas trouvée : la géométrie des blocs est
+    la même avant et après d'après la sonde ;
+  - Stock : « Menu » bouge de 10 px vers 4 s, et le filtre « Tout » devient choisi tard (R2). Pas fait.
+- **Chiffres CI « Vitesse d'ouverture » (Ventes, scénario 11 ; une passe par branche, pas une médiane)** :
+
+  | branche | froid prêt | chaud prêt | chaud (2ᵉ) prêt | lectures froid / chaud |
+  |---|---|---|---|---|
+  | chargement-rapide (2a4e5e14bb) | 15 692 | 6 327 | 6 139 | 83 / 74 |
+  | chargement-stable (3aa302cba8) | 14 878 | 5 361 | 5 466 | 92 / 76 |
+  | argent-benefice (9bbdaaf8c0) | 14 045 | 4 809 | 4 245 | 92 / 74 |
+  | extension-magnifique (4ba817eef4) | 15 093 | 6 618 | 5 017 | 92 / 74 |
+
+  Moins de lectures à froid (83 contre 92). Le temps n'est pas meilleur : il est dans le bruit, voire un peu plus lent, d'une passe
+  à l'autre. Report de la cloche et des lots, sur Ventes : **aucun gain de temps prouvé**.
+- **Mesure de la feuille de style et du JS** (`scripts/bancs/_couverture-css.cjs`, 390, couverture CDP, première image + 9 s) :
+  `App-*.css` = 2 860 Ko, dont 17 % utilisés à l'ouverture d'Aujourd'hui, 21 % pour Ventes, Argent, Annonces et Achats ; JS chargé
+  6,1 à 6,7 Mo (non compressé), dont 34 à 37 % exécutés. Le découpage (feuille critique : coque + onglet ouvert ; le reste avec
+  son écran) n'est **pas fait** : App importe ~220 feuilles pour garder l'ordre de la cascade, et ce découpage demande
+  `styles-identiques` écran par écran.
+
 ## Preuves
 
 | contrôle | avant (chargement-stable) | après |
