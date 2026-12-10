@@ -25,6 +25,8 @@ const SRC = process.env.AGIR_SRC || path.join(RACINE, 'src');
 
 // [nom, fichier, porte (texte exact qui éteint le bouton), remplacement qui RETIRE la porte (la mutation)]
 const BOUTONS = [
+  // (9 déc., retirer-partout-auto) « Retirer pour moi » de la feuille « Retirée partout » : seulement les annonces que la porte permet.
+  ['FeuilleRetrait : « Retirer pour moi »', 'retrait/FeuilleRetrait.jsx', 'return !!agirMaintenant(l.site, l.compte, p.geste, p.par).ok;', 'return true;'],
   ['BoutonAgir (Répondre, offres, contre-offre, faire une offre, Vestiaire, eBay…)', 'agir/Agir.jsx', "onClick={v.ok && !bloque ? onClick : undefined}", 'onClick={onClick}'],
   ['BoutonAgir : la ligne courte', 'agir/Agir.jsx', "raison={v.ok || decrit ? '' : <PasConnectee verdict={v}/>}", "raison={''}"],
   ['BoutonCibles (une sélection)', 'agir/Agir.jsx', "onClick={j.ok ? onClick : undefined} attrs={{ ...attrsPorte(j.verdict, site, geste)", 'onClick={onClick} attrs={{ ...attrsPorte({ ok: true }, site, geste)'],
@@ -84,7 +86,7 @@ const BOUTONS = [
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
 const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1,
-  'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1,
+  'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi

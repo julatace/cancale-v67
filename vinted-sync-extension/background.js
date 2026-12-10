@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.590.0';
+const CODE_VERSION = '5.592.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -30970,6 +30970,8 @@ function automatisationsAllumees(m, pilote) {
   const cp = (v) => (v && typeof v === 'object' && v.comptes && typeof v.comptes === 'object' ? Object.values(v.comptes) : []);
   if (cp(x.vinted_baisse_regle).some((c) => c && c.actif === true)) out.push('baisse');
   if (cp(x.vinted_bleam).some((c) => c && typeof c === 'object' && Object.values(c).some((s) => s && typeof s === 'object' && s.actif === true))) out.push('bleam');
+  // (9 déc.) Retirer partout est allumé par défaut, mais il ne garde l'ordinateur éveillé que s'il l'a allumé LUI-MÊME (`true`) :
+  // sinon chaque ordinateur avec l'extension resterait éveillé.
   const rp = x.vrm_retirer_partout_reglage; if (rp && (rp.leboncoin === true || rp.vestiaire === true)) out.push('retirer');
   const ma = x.vinted_masquer_ailleurs; if (ma && typeof ma === 'object' && (ma.actif === true || (Array.isArray(ma.items) && ma.items.length))) out.push('masquer');
   const pr = pilote && pilote.relu && typeof pilote.relu === 'object' ? Object.values(pilote.relu) : [];
@@ -38182,13 +38184,14 @@ async function masquerAilleursTickUn() {
 // VENDUE (preuve, par identité seulement — jamais le titre) sur un AUTRE site. Ici, l'extension :
 //   · Vinted    : rien de neuf — `masquerAilleursTick` masque (liste `vinted_masquer_ailleurs`, toujours allumé) ;
 //   · Leboncoin : MET EN PAUSE par l'interface de la page (le geste appris de SA pause faite à la main, `gesteLbcInterface`),
-//                 si SON réglage est allumé (`vrm_retirer_partout_reglage.leboncoin`, éteint par défaut, allumer = une
-//                 confirmation), sur le compte de l'ONGLET leboncoin.fr ouvert (aucun onglet de ce compte ⇒ EN ATTENTE, dit
+//                 si SON réglage est allumé (`vrm_retirer_partout_reglage.leboncoin` ; ALLUMÉ par défaut depuis le 9 déc.,
+//                 décision de Julien « tu mets en pause sur le bon coin tout seul » ; seul SON `false` l'éteint), sur le compte de l'ONGLET leboncoin.fr ouvert (aucun onglet de ce compte ⇒ EN ATTENTE, dit
 //                 dans le panneau « N retraits en attente : ouvre Leboncoin », fait à l'ouverture) ; une action à la fois,
 //                 dans les plafonds (50/h du compte Leboncoin moins la réserve de 5, sécurité du compte, « Tout arrêter »,
 //                 pause 403/429) ; « fait » seulement quand la page a ENVOYÉ cette pause (sinon « je ne sais pas », jamais relancé) ;
 //   · Vestiaire : aucune pause PAR ANNONCE mesurée ⇒ RIEN n'est cliqué ; « à retirer toi-même », dit et sonné ;
-//   · eBay      : le chemin existant (retrait automatique de VRM par l'API officielle, s'il est allumé) — rien ici.
+//   · eBay      : le chemin existant (retrait automatique de VRM par l'API officielle, allumé par défaut depuis le 9 déc. :
+//                 quantité 0 si l'option « en rupture » est lue chez eBay, sinon fin de l'annonce) — rien ici.
 // Vente annulée / retour (l'annonce n'est plus dans une liste COMPLÈTE) ⇒ ce que VRM a mis en pause est RÉACTIVÉ par le même
 // chemin (geste appris de SA réactivation à la main), jamais une annonce qu'il a mise en pause lui-même. Jamais une suppression.
 // Le registre `vrm_retraits_partout` (ligne dédiée de l'extension — jamais `main`) : par annonce, l'état, l'heure où le
@@ -38205,10 +38208,11 @@ const RP_SITES_EXTENSION = ['leboncoin'];
 const RP_SITES_REGLABLES = ['leboncoin', 'vestiaire'];
 const RP_ETATS_FAITS = ['retiree', 'hors-ligne'];
 const rpCle = (site, id) => String(site) + ':' + String(id);
-// Le réglage, toujours complet : éteint par défaut, sauf ce qu'il a allumé lui-même (`true` exact).
+// Le réglage, toujours complet. (9 déc., décision de Julien) Leboncoin ALLUMÉ par défaut : seul SON `false` exact l'éteint ;
+// Vestiaire (aucun geste, VRM le dit seulement) reste comme il l'a posé.
 function rpReglageDe(v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-  return { leboncoin: o.leboncoin === true, vestiaire: o.vestiaire === true };
+  return { leboncoin: o.leboncoin !== false, vestiaire: o.vestiaire === true };
 }
 // La liste publiée par l'app : null si elle peut servir, sinon pourquoi (rien ne bouge).
 function rpListeDit(liste, maintenant) {
@@ -38263,7 +38267,8 @@ function rpPlan({ liste, registre, site, compte, etats, maintenant }) {
 //   attente    — VRM va le faire (onglet du site fermé, plafond, autre compte…) ; envoye / incertain — à vérifier ;
 //   refuse     — le site a refusé ;  pas-appris — fais le geste une fois à la main ;  eteint — réglage éteint ;
 //   a-faire    — VRM ne sait pas le faire sur ce site (Vestiaire) : à retirer toi-même ;  ebay — retrait eBay de VRM.
-function rpEtatSite({ item, registre, masquees, reglage }) {
+// `ebay` (9 déc.) : le journal des retraits eBay de VRM, itemId → { mode: 'pause' | 'fin', remisAt } (ebay_retraits_auto).
+function rpEtatSite({ item, registre, masquees, reglage, ebay }) {
   const reg = rpReglageDe(reglage);
   if (!item || typeof item !== 'object') return 'attente';
   if (item.site === 'vinted') {
@@ -38277,8 +38282,13 @@ function rpEtatSite({ item, registre, masquees, reglage }) {
   const r = registre && typeof registre === 'object' ? registre[rpCle(item.site, item.id)] : null;
   if (r && r.etat === 'retiree') return 'retiree';
   if (item.enLigne === false) return 'hors-ligne';
-  // eBay : le retrait automatique existant de VRM ne vise qu'une vente VINTED prouvée (api/ebay.js, mode auto) ; vendue ailleurs ⇒ à faire.
-  if (item.site === 'ebay') return item.venduSur === 'Vinted' ? 'ebay' : 'a-faire';
+  // eBay (9 déc.) : le journal de VRM dit « en pause » ou « terminée » ⇒ fait ; sinon le retrait automatique de VRM s'en charge
+  // (allumé par défaut, toute vente prouvée : Vinted, Leboncoin, Vestiaire).
+  if (item.site === 'ebay') {
+    const j = ebay && typeof ebay === 'object' ? ebay[String(item.id)] : null;
+    if (j && (j.mode === 'fin' || (j.mode === 'pause' && !j.remisAt))) return 'retiree';
+    return 'ebay';
+  }
   if (r && ['envoye', 'incertain', 'refuse', 'pas-appris'].includes(r.etat)) return r.etat;
   if (item.site === 'vestiaire') return reg.vestiaire ? 'a-faire' : 'eteint';
   if (item.site === 'leboncoin' && !reg.leboncoin) return 'eteint';
@@ -38286,7 +38296,7 @@ function rpEtatSite({ item, registre, masquees, reglage }) {
 }
 // Le tableau : une rangée par PAIRE (N°), une case par AUTRE site, et ce qui est en retard (> 30 min, risque de double
 // vente). `depuis` : la 1re fois que l'extension a vu ce retrait à faire (registre), sinon rien (pas de retard inventé).
-function rpTableau({ liste, registre, masquees, reglage, maintenant }) {
+function rpTableau({ liste, registre, masquees, reglage, maintenant, ebay }) {
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
   if (rpListeDit(liste, t)) return { lignes: [], enRetard: 0, attente: {}, lu: false };
   const parNum = new Map();
@@ -38296,7 +38306,7 @@ function rpTableau({ liste, registre, masquees, reglage, maintenant }) {
     if (!e || typeof e !== 'object' || !RP_SITES.includes(e.site) || e.id == null) continue;
     const num = String(e.num || '');
     if (!parNum.has(num)) parNum.set(num, { num, venduSur: String(e.venduSur || ''), sites: [] });
-    const etat = rpEtatSite({ item: e, registre, masquees, reglage });
+    const etat = rpEtatSite({ item: e, registre, masquees, reglage, ebay });
     const r = registre && typeof registre === 'object' ? registre[rpCle(e.site, e.id)] : null;
     const depuis = r && Number(r.depuis) > 0 ? Number(r.depuis) : null;
     const retard = !RP_ETATS_FAITS.includes(etat) && etat !== 'eteint' && etat !== 'ebay' && depuis != null && t - depuis > RP_ALERTE_MS;
@@ -38357,6 +38367,7 @@ async function retirerPartoutTickUn() {
   const liste = m[RP_LISTE_CLE];
   const dit = rpListeDit(liste, t);
   if (dit) return { saute: 'liste-' + dit };
+  rpBilanTick(liste, t).catch(() => {});
   const reglage = rpReglageDe(m[RP_REGLAGE_CLE]);
   const registre = await rpRegistreLu();
   if (registre === null) return { lu: false };
@@ -38475,6 +38486,33 @@ async function noterRepriseLbc(id, statut) {
     } catch (_) { return false; }
   });
 }
+// (9 déc., retirer-partout-auto — Julien : « Vendue sur X · retirée sur Leboncoin, eBay ») LE BILAN D'UNE VENTE, UNE FOIS.
+// Un N° de la liste pas encore dit ⇒ `/api/push` (`action: 'retraits', bilan: true`), au plus toutes les 5 min : le SERVEUR
+// relit tout (liste, registre, masquées, journal eBay, marques), décide si la vente est prête à être dite (tout constaté, ou
+// seulement SES gestes, ou 30 min passées), la note avant d'envoyer (jamais deux fois, même depuis deux ordinateurs) et rend
+// les N° déjà dits ; ici, ils sont retenus (`vrmRpBilan`, 14 j) pour ne plus rappeler pour eux.
+const RP_BILAN_CLE = 'vrmRpBilan';
+const RP_BILAN_ESPACE_MS = 5 * 60000;
+async function rpBilanTick(liste, t) {
+  if (!liste || !Array.isArray(liste.items)) return { saute: 'liste' };
+  const st = await chrome.storage.local.get(RP_BILAN_CLE);
+  const o = (st && st[RP_BILAN_CLE]) || {};
+  const dits = o.dits && typeof o.dits === 'object' ? Object.assign({}, o.dits) : {};
+  if (Number(o.at) > t - RP_BILAN_ESPACE_MS && Number(o.at) <= t) return { saute: 'espace' };
+  const nums = [...new Set(liste.items.concat(Array.isArray(liste.pasSurs) ? liste.pasSurs : []).map((e) => String((e && e.num) || '')).filter(Boolean))];
+  if (!nums.some((n) => !dits[n])) return { saute: 'rien' };
+  await chrome.storage.local.set({ [RP_BILAN_CLE]: { at: t, dits } });
+  const session = await authToken();
+  if (!session || !session.access_token) return { saute: 'session' };
+  const r = await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'retraits', bilan: true }), signal: signalDelai(SB_DELAI_ECRITURE_MS) });
+  if (!r || !r.ok) return { envoye: false };
+  const j = await r.json().catch(() => null);
+  if (!j || !Array.isArray(j.dits)) return { envoye: false };
+  for (const n of j.dits) dits[String(n).slice(0, 24)] = t;
+  for (const [k, at] of Object.entries(dits)) if (!(Number(at) > t - 14 * 24 * 3600000)) delete dits[k];
+  await chrome.storage.local.set({ [RP_BILAN_CLE]: { at: t, dits } });
+  return { envoye: !!j.envoye, n: j.n || 0 };
+}
 // « Un retrait n'a pas pu se faire depuis 30 min » : le serveur relit le registre au nom du vendeur (rien du corps).
 async function signalerRetraitsRetard() {
   try {
@@ -38493,8 +38531,14 @@ async function retraitsPourPanneau() {
   const mq = await sbGet(`app_data?id=eq.${MASQ_REGISTRE}&select=items:data->items`);
   if (mq === null) return null;
   const t = Date.now();
-  const tab = rpTableau({ liste: m[RP_LISTE_CLE], registre, masquees: (mq[0] && mq[0].items) || {}, reglage: m[RP_REGLAGE_CLE], maintenant: t });
-  const ebay = m.vrm_ebay_retrait_auto === true || m.vrm_ebay_retrait_auto === 'true' ? true : m.vrm_ebay_retrait_auto == null ? null : false;
+  // (9 déc.) le journal eBay de CHAQUE compte : une annonce mise en pause ou terminée par VRM compte « retirée » ; illisible ⇒ pas su.
+  const ej = await sbGet('app_data?id=like.ebay_retraits_auto*&select=id,items:data->items');
+  if (ej === null) return null;
+  const journalEbay = {};
+  for (const x of ej) for (const e of (Array.isArray(x && x.items) ? x.items : [])) if (e && e.itemId != null && (!journalEbay[String(e.itemId)] || Number(e.at) > Number(journalEbay[String(e.itemId)].at))) journalEbay[String(e.itemId)] = e;
+  const tab = rpTableau({ liste: m[RP_LISTE_CLE], registre, masquees: (mq[0] && mq[0].items) || {}, reglage: m[RP_REGLAGE_CLE], maintenant: t, ebay: journalEbay });
+  // (9 déc., décision de Julien) le retrait eBay est ALLUMÉ par défaut : seul SON « false » l'éteint.
+  const ebay = m.vrm_ebay_retrait_auto === false || m.vrm_ebay_retrait_auto === 'false' ? false : true;
   return { lu: tab.lu, lignes: tab.lignes.slice(0, 60), n: tab.lignes.length, enRetard: tab.enRetard, attente: tab.attente, reglage: Object.assign(rpReglageDe(m[RP_REGLAGE_CLE]), { vinted: true, ebay }) };
 }
 // Renvoie null si l'action peut partir, sinon l'objet d'erreur à renvoyer tel quel.
@@ -43760,8 +43804,10 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     const d = demande && typeof demande === 'object' ? demande : {};
     if (!['leboncoin', 'vestiaire'].includes(d.site) || typeof d.actif !== 'boolean') return { ok: false, code: 'forme', raison: 'Réglage inconnu.' };
     const avantV = actuelle && typeof actuelle === 'object' && !Array.isArray(actuelle) ? actuelle : {};
-    if (allume(avantV[d.site] === true, d.actif) && confirme !== true) return refus;
-    return { ok: true, valeur: { v: 1, leboncoin: d.site === 'leboncoin' ? d.actif : avantV.leboncoin === true, vestiaire: d.site === 'vestiaire' ? d.actif : avantV.vestiaire === true, at: Number(maintenant) || 0 } };
+    // (9 déc.) Leboncoin est ALLUMÉ par défaut (`rpReglageDe`) : l'état d'avant se lit par la règle, et un réglage jamais posé reste allumé.
+    const avantR = rpReglageDe(avantV);
+    if (allume(avantR[d.site], d.actif) && confirme !== true) return refus;
+    return { ok: true, valeur: { v: 1, leboncoin: d.site === 'leboncoin' ? d.actif : avantR.leboncoin, vestiaire: d.site === 'vestiaire' ? d.actif : avantR.vestiaire, at: Number(maintenant) || 0 } };
   }
   // vinted_baisse_regle : { uid, actif, pct, jours } pour UN compte ; les autres comptes ne bougent pas.
   const d = demande && typeof demande === 'object' ? demande : {};
@@ -47000,7 +47046,7 @@ function srPlan(F, m, favLus, cible, maintenant) {
     const avant = m[k];
     let demande = F.generaux[k];
     if (k === 'vrm_retirer_partout_reglage') {
-      for (const site of ['leboncoin', 'vestiaire']) { const v = demande && typeof demande === 'object' ? demande[site] : undefined; if (typeof v !== 'boolean') continue; const av = courant[k] && typeof courant[k] === 'object' ? courant[k][site] === true : false; if (av === v) continue; if (essayer(k, { site, actif: v }, { section: site }) === undefined) continue; ch.push({ cle: k, section: site, compte: '', avant: { b: av }, apres: { b: v }, allume: v === true && !av }); }
+      for (const site of ['leboncoin', 'vestiaire']) { const v = demande && typeof demande === 'object' ? demande[site] : undefined; if (typeof v !== 'boolean') continue; const av = rpReglageDe(courant[k])[site] === true; if (av === v) continue; if (essayer(k, { site, actif: v }, { section: site }) === undefined) continue; ch.push({ cle: k, section: site, compte: '', avant: { b: av }, apres: { b: v }, allume: v === true && !av }); }
       continue;
     }
     if (k === 'vrm_agent_publier' && demande && typeof demande === 'object' && avant && typeof avant === 'object' && avant.envois) demande = Object.assign({}, demande, { envois: avant.envois });   // son historique reste le sien

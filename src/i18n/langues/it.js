@@ -1,4 +1,5 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
+import ecran_retrait_guide from './it/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './it/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
 import ecran_revue_textes from './it/revueTextes.js';   // (7 déc., revue textes/boutons) textes restés en dur
 import ecran_filtre_sites_comptes from './it/filtreSitesComptes.js';   // (5 déc.) la barre Plateformes · Comptes, « Annulées »
@@ -224,6 +225,7 @@ import ecran_ebay_lot_details from './it/ebayLotDetails.js';   // (9 déc.) eBay
 import ecran_ongletsV3 from './it/ongletsV3.js';
 import ecran_v4Argent from './it/v4Argent.js';
 export default {
+  ...ecran_retrait_guide,
   ...ecran_revue_lbc,
   ...ecran_revue_textes,
   ...ecran_filtre_sites_comptes,

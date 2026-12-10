@@ -18,6 +18,7 @@ import { sendPushToAll } from './push.js';
 import { lienNotif } from './lien-notif.js';
 import { MAIN_MOTS, motsServeur } from './mots-vendeur.js';
 import { motsArticle } from '../../src/profilVendeur.js';
+import { guideRetraits, texteBilan, bilanPret, journalEbayParId } from './retrait-guide.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const cle = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';
@@ -73,4 +74,77 @@ export async function notifierRetraitsEnRetard({ maintenant = Date.now() } = {})
   try { reglage = jv && jv[0] && jv[0].jv ? JSON.parse(jv[0].jv) : null; } catch (_) { reglage = null; }
   const envoi = await sendPushToAll({ cat: 'capture', urgent: true, ...texteRetraits(l, motsServeur(reglage, proprietaireCourant())), tag, url: lienNotif('ventes') });
   return { status: 200, envoye: !!(envoi && envoi.sent), n: l.length, raison: (envoi && (envoi.coupe || envoi.erreur || (envoi.calme ? 'heures calmes' : ''))) || '' };
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// (9 déc., retirer-partout-auto — Julien : « Vendue sur X · retirée sur Leboncoin, eBay ») LE BILAN, UNE FOIS PAR VENTE.
+// L'extension appelle `/api/push` (`action: 'retraits', bilan: true`) SANS rien d'autre dans le corps. Ici, au nom du vendeur :
+//   · relit, PROJETÉES (§4.4), la liste publiée par l'app (`main.vrm_retirer_partout`), ses marques « C'est fait », son réglage,
+//     le registre de l'extension, les masquées Vinted, le journal eBay de chaque compte, et les bilans déjà dits ;
+//     UNE lecture ratée ⇒ 503, rien n'est envoyé ni écrit ;
+//   · le guide est celui de la feuille (`guideRetraits`, api/_lib/retrait-guide.js) : les mêmes états, les mêmes mots ;
+//   · une vente est dite quand tout est constaté ou qu'il ne reste que SES gestes (`bilanPret`), ou 30 min après le 1er
+//     retrait vu à faire ; elle est notée AVANT l'envoi (`vrm_retraits_bilans`, ligne du serveur) : jamais deux fois ;
+//   · la notification ouvre la feuille de CETTE vente (Ma journée, `cible=retirerpartout&num=`).
+export const BILANS_ID = 'vrm_retraits_bilans';
+const BILAN_GARDE_MS = 14 * 24 * 3600000;
+
+// Les ventes à dire MAINTENANT (règle pure, servie par l'audit). `dits` : { [num]: at } déjà dits.
+export function bilansADire({ guide, registre, dits, maintenant = Date.now() }) {
+  if (!Array.isArray(guide)) return [];
+  const d = dits && typeof dits === 'object' ? dits : {};
+  const out = [];
+  for (const v of guide) {
+    if (!v || !v.num || d[v.num]) continue;
+    const depuis = Math.min(...v.lignes.map((l) => Number(registre && registre[l.site + ':' + l.id] && registre[l.site + ':' + l.id].depuis) || Infinity));
+    if (!bilanPret(v, { depuis: Number.isFinite(depuis) ? depuis : null, maintenant })) continue;
+    const t = texteBilan(v);
+    if (t) out.push({ num: v.num, fini: v.fini, ...t });
+  }
+  return out;
+}
+
+async function ecrireBilans(items) {
+  const owner = proprietaireCourant();
+  if (!owner || !cle()) return false;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, {
+      method: 'POST', headers: { ...sbCle(cle()), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify([{ owner, id: BILANS_ID, data: { items, capturedAt: new Date().toISOString() }, updated_at: new Date().toISOString() }]),
+    });
+    return !!(r && r.ok);
+  } catch (_) { return false; }
+}
+
+// Rend { status, envoye, n, dits, raison } — jamais d'exception.
+export async function notifierRetraitsBilan({ maintenant = Date.now() } = {}) {
+  if (!proprietaireCourant()) return { status: 401, envoye: false, raison: 'vendeur inconnu' };
+  const [m, reg, mq, ej, bi] = await Promise.all([
+    lire('app_data?id=eq.main&select=l:data->vrm_retirer_partout,mk:data->vrm_retraits_main,rg:data->vrm_retirer_partout_reglage,ea:data->vrm_ebay_retrait_auto'),
+    lire('app_data?id=eq.vrm_retraits_partout&select=items:data->items'),
+    lire('app_data?id=eq.vinted_masquees_vrm&select=items:data->items'),
+    lire('app_data?id=like.ebay_retraits_auto*&select=id,items:data->items'),
+    lire(`app_data?id=eq.${BILANS_ID}&select=items:data->items`),
+  ]);
+  if (m === null || reg === null || mq === null || ej === null || bi === null) return { status: 503, envoye: false, raison: 'lecture ratée — rien envoyé' };
+  const M = m[0] || {};
+  const registre = (reg[0] && reg[0].items) || {};
+  const ea = M.ea;
+  const guide = guideRetraits({ liste: M.l, registre, masquees: (mq[0] && mq[0].items) || {}, ebay: journalEbayParId(ej.flatMap((x) => (Array.isArray(x && x.items) ? x.items : []))),
+    marques: M.mk || {}, reglage: M.rg || {}, ebayAuto: !(ea === false || ea === 'false') });
+  if (!guide) return { status: 200, envoye: false, n: 0, dits: [], raison: 'aucune liste publiée' };
+  const avant = (bi[0] && bi[0].items) || {};
+  const l = bilansADire({ guide, registre, dits: avant, maintenant });
+  const dejaDits = guide.filter((v) => avant[v.num]).map((v) => v.num);
+  if (!l.length) return { status: 200, envoye: false, n: 0, dits: dejaDits, raison: 'rien à dire' };
+  const items = {};
+  for (const [k, at] of Object.entries(avant)) if (Number(at) > maintenant - BILAN_GARDE_MS) items[k] = at;
+  for (const x of l) items[x.num] = maintenant;
+  if (!(await ecrireBilans(items))) return { status: 503, envoye: false, raison: 'écriture ratée — rien envoyé' };
+  let envoye = false;
+  for (const x of l.slice(0, 5)) {
+    const envoi = await sendPushToAll({ cat: 'capture', urgent: !x.fini, title: x.title, body: x.body, tag: ('vrm-retrait-bilan-' + x.num).replace(/[^\w-]/g, '').slice(0, 80), url: lienNotif('journee', { cible: 'retirerpartout', num: x.num }) });
+    envoye = envoye || !!(envoi && envoi.sent);
+  }
+  return { status: 200, envoye, n: l.length, dits: dejaDits.concat(l.map((x) => x.num)) };
 }
