@@ -97,6 +97,16 @@ Repris par un second agent (l'arbre du premier n'existait plus : rien de non com
   fusionnées ici.
 - Pas fait : un geste en UN toucher sur la rangée de vente (« Imprimer » l'étiquette eBay) — aujourd'hui deux (la rangée, puis le
   bouton du détail) ; captures 1512 « noir » attendent #1933.
+- **Feuille du ⋯** : toucher une rubrique ne faisait rien (le `history.back()` de la fermeture défaisait l'ouverture) ⇒
+  `apresFeuille` ouvre APRÈS le retour (banc L3, rouge avant, vert après).
+- **« Ta première vente eBay ! »** : plus une carte de 350 px dans la page (elle poussait les colonnes du bureau 1280 sous la
+  ligne de flottaison, `bureau-chargement` rouge en CI) mais un bandeau d'une ligne flottant en bas, par portail
+  (`CarteFeteEbay`, `.sj-alertes[data-ebay-fete-place]`).
+- **VRM eBay seul** : le groupe « Vinted · dans les totaux » d'À distance ne s'affiche plus sans compte Vinted (`ebay-seul` E1).
+- **Extension 5.595.0** (le contenu porté par la branche ; 5.594.0 est prise par #1931).
+- Bancs des lots portés rouges AUSSI sur main (refonte Annonces/Paramètres #1918) : ebay-complet(-route), ebay-comptes,
+  ebay-regle-offre ; rouges ici seulement (mêmes clics v4 qui n'aboutissent plus) : ebay-heure-delai, ebay-import-reussite
+  « l'import » 390, ebay-photos-sante, ebay-retour-video-ecran, ebay-variations, vacances-partout, onglets-choix (K4–K7).
 
 ## Ce qui n'est PAS fait / limites
 - Un compte TOUT neuf qui n'a encore rien répondu (« Où vends-tu ? » vide, rien relié) voit le démarrage Vinted (« Installe
