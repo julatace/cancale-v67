@@ -237,6 +237,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const clav = await pg.evaluate((R) => { const z = document.querySelector(R + ' .n-v4a-gr-zone'); return { z: !!z, i: z ? z.getAttribute('data-v4-touche') : null, val: z ? (z.querySelector('.n-v4-touche-val') || {}).textContent || '' : '', actif: document.activeElement ? document.activeElement.className : '', url: location.search, titre: (document.querySelector('h1') || {}).textContent || '' }; }, RACINE);
         dit(clav.z && clav.i !== '' && clav.i != null && clav.val.length > 0 && clav.url === '', 'G8 · au clavier : les flèches choisissent une barre et écrivent sa valeur (un jour à venir : « — »), l’écran reste Argent', JSON.stringify(clav));
         await pg.keyboard.press('Escape');
+        await pg.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });   // la capture sans l'anneau de focus
         if (CAP) {
           await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) e.scrollTop = 0; }); await pg.waitForTimeout(300);
           await pg.screenshot({ path: path.join(CAP, `${nomCap}-mois-haut.png`), fullPage: false }).catch(() => {});
