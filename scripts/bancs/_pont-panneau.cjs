@@ -102,16 +102,19 @@ async function monde(o = {}) {
   const T0 = Date.now();
   const base = baseInventee(T0);
   const sv = await serveurVrm(base, T0);
-  const f = faireFond({ src: path.join(EXT, 'background.js'), connecte: o.connecte === undefined ? UID : o.connecte, lignes: Object.assign(base.lignes, o.lignes || {}), store: Object.assign({}, o.store || {}), vrm: o.vrm || sv.vrm,
+  const f = faireFond({ src: path.join(EXT, 'background.js'), lectureKO: o.lectureKO || (() => false), connecte: o.connecte === undefined ? UID : o.connecte, lignes: Object.assign(base.lignes, o.lignes || {}), store: Object.assign({}, o.store || {}), vrm: o.vrm || sv.vrm,
     vinted: o.vinted || (() => ({ status: 404, body: {} })), onglets: o.onglets || [{ id: 7, url: o.url || 'https://www.vinted.fr/catalog', status: 'complete', active: true, windowId: 1 }],
     comptes: [{ vinted_user_id: UID, login: 'shop_sophie', domain: 'www.vinted.fr' }, { vinted_user_id: '222', login: 'julien_kicks', domain: 'www.vinted.fr' }] });
   f.ctx.compteConnecte = async () => (o.connecte === undefined ? UID : o.connecte);
+  // 10 déc. : l'onglet du banc a son script de page (une vraie installation : content.js répond) — la carte « Quelque chose
+  //   bloque ici » ne se montre que quand c'est vrai ; `o.canalAbsent` sert le cas où la page a été ouverte avant l'extension.
+  { const sm = f.ctx.chrome.tabs.sendMessage; f.ctx.chrome.tabs.sendMessage = (id, m, cb) => { if (m && m.vrm === 'canalEtat' && !o.canalAbsent) { if (typeof cb === 'function') cb({ canal: true }); return; } return sm(id, m, cb); }; }
   f.ctx.chrome.runtime.getManifest = () => JSON.parse(lireExt('manifest.json'));
   return { f, sv, base, T0 };
 }
 
 // ── La page : le vrai panneau, `chrome` relié au fond.
-async function ouvrir(nav, m, { largeur = 1512, hauteur = 900, mobile = false, orion = false, scheme = 'light', langue = 'fr', url = 'https://www.vinted.fr/catalog', corps = '' } = {}) {
+async function ouvrir(nav, m, { largeur = 1512, hauteur = 900, mobile = false, orion = false, scheme = 'light', langue = 'fr', url = 'https://www.vinted.fr/catalog', corps = '', robot = false, telephone = false } = {}) {
   const UA_ORION = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 Orion/1.0';
   const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, locale: ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[langue] || 'fr-FR', viewport: { width: largeur, height: hauteur } }, mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}, orion ? { userAgent: UA_ORION } : {}));
   const pg = await ctx.newPage();
@@ -146,7 +149,9 @@ async function ouvrir(nav, m, { largeur = 1512, hauteur = 900, mobile = false, o
   m.f.ctx.chrome.storage.onChanged.addListener(surChange);
   t.fermer = async () => { try { m.f.ctx.chrome.storage.onChanged.removeListener(surChange); } catch (_) {} await ctx.close().catch(() => {}); };
   await pg.goto(url);
-  await pg.evaluate(({ version, fichiers }) => {
+  await pg.evaluate(({ version, fichiers, telephone }) => {
+    // 10 déc. soir : `telephone` = le paquet Orion (iPhone) — VRM_UI.telephone() lit ce drapeau (le vrai paquet pose __vrmOrionCompat).
+    if (telephone) window.__vrmTelephone = true;
     window.__ouverts = []; window.open = (u) => { window.__ouverts.push(String(u)); return null; };
     const orig = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (o) { return orig.call(this, Object.assign({}, o, { mode: 'open' })); };
@@ -176,7 +181,7 @@ async function ouvrir(nav, m, { largeur = 1512, hauteur = 900, mobile = false, o
       tabs: { create(o) { window.__ouverts.push('tabs.create:' + (o && o.url)); } },
     };
     for (const js of fichiers) { if (!js) continue; const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s); }
-  }, { version: (JSON.parse(lireExt('manifest.json')) || {}).version, fichiers: [lireExt('vrm-ui.js'), lireExt('vrm-mots.js'), lireExt('vrm-depot.js'), lireExt('vrm-badge.js')] });
+  }, { telephone, version: (JSON.parse(lireExt('manifest.json')) || {}).version, fichiers: [lireExt('vrm-ui.js'), lireExt('vrm-mots.js'), lireExt('vrm-depot.js'), lireExt('vrm-accueil.js'), robot ? lireExt('vrm-capte.js') : '', lireExt('vrm-badge.js')] });
   await pg.waitForTimeout(350);
   t.montrer = async () => {
     const b = await pg.evaluate(() => { const h = document.getElementById('vrm-badge'); const x = h && h.shadowRoot && h.shadowRoot.querySelector('.btn'); if (!x) return null; const r = x.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
