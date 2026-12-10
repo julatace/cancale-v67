@@ -68,8 +68,9 @@
   html:root body .n-laterale .vrm-hbtn { border-color: var(--n-v3-trait) !important; background: transparent !important; }
   /* Entrées de 44 : les groupes se serrent (titre de groupe 13 gris, 8 au-dessus) pour que la liste tienne au-dessus du pied. */
   html:root body .n-laterale .n-laterale-groupe { gap: 0 !important; margin: 0 !important; }
-  html:root body .n-laterale .n-laterale-groupe + .n-laterale-groupe { margin-top: 8px !important; }
-  html:root body .n-laterale .n-laterale-titre { margin: 4px 0 2px !important; padding: 0 10px !important; font: 500 13px/18px var(--n-police) !important; letter-spacing: 0 !important; text-transform: none !important; }
+  /* (10 déc., v4-ordinateur-noir) Serrés encore de 30 px : à 900 px de haut, toute la colonne se voit sans défiler (banc navigation-tache J). */
+  html:root body .n-laterale .n-laterale-groupe + .n-laterale-groupe { margin-top: 2px !important; }
+  html:root body .n-laterale .n-laterale-titre { margin: 2px 0 0 !important; padding: 0 10px !important; font: 500 13px/16px var(--n-police) !important; letter-spacing: 0 !important; text-transform: none !important; }
   /* Le pied : « Mon compte » puis les quatre outils sur UNE rangée de ronds de 44 (Scanner · Montants · Présenter · Aide) ; le mot de
      chaque outil reste le nom lu par le lecteur d'écran (masqué à l'œil, jamais retiré) — la liste gagne 50 px (à 1024 × 768, « Aide »
      et ses entrées passaient sous le pied). */
@@ -127,4 +128,11 @@
   /* ── 5 · LE PLEIN : blanc la nuit, encre le jour (plus l'ardoise #C9D6E3), 44 de haut au moins, rond. ── */
   html:root body .vrm-main .n-bouton[data-n-variante="plein"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; border-color: transparent !important; border-radius: 999px !important; min-height: 44px !important; box-shadow: none !important; }
 }
+}
+
+/* (10 déc., v4-ordinateur-noir) Le jour, la valeur d'une puce de filtre (« Comptes · Tous ») sur la page #F2F2F4 : 4,33:1 à l'opacité .7 ⇒
+   .8 (≥ 4,5:1, banc accessibilite 1512 clair). */
+@media (min-width: 760px) {
+  html:root:root:not([data-theme="dark"]) body .n-contour .n-fsc-v { opacity: .8 !important; }
+  html:root:root:not([data-theme="dark"]) body .n-fsc .n-ad-puce .n-ad-puce-n { opacity: .85 !important; }   /* le nombre d’une puce de site, même raison (4,32:1 ⇒ ≥ 4,5:1) */
 }
