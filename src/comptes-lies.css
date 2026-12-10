@@ -22,8 +22,6 @@
   font: 600 12px/1.4 var(--vrm-police); background: var(--fu-case); color: var(--fu-gris); white-space: nowrap;
 }
 .vrm-cl-etat.is-ouvert { background: var(--fu-encre); color: var(--fu-carte); }
-.vrm-cl-etat.is-a-relire, .vrm-cl-etat.is-jamais { background: var(--fu-ambre-fond); color: var(--fu-ambre-txt); }
-.vrm-cl-etat.is-banni { background: var(--fu-ambre-fond); color: var(--fu-ambre-txt); }
 .vrm-cl-age { font: 400 12px/1.4 var(--vrm-police); color: var(--fu-gris2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* L'interrupteur « dans les totaux » : 51×31 (iOS), cible 44 px. */
 .vrm-cl-inclus { flex: none; position: relative; width: 51px; min-height: 44px; display: grid; place-items: center; cursor: pointer; }
@@ -93,8 +91,3 @@ html body .vrm-app-shell .vrm-sans-compte .vrm-b { min-height: 44px; }
 @media (max-width: 420px) { .vrm-sans-compte-gestes > * { flex: 1 1 100%; } }
 /* (6 nov., onglets C) Colis : un compte dont les e-mails n'arrivent pas, avec des colis à
    envoyer — une ligne ambre (un geste à faire), LE geste « Relier la boîte de <compte> ». */
-.vrm-colis-arelier { display: grid; gap: 6px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; border-left: 3px solid var(--fu-ambre-txt, var(--n-ambre)); background: color-mix(in srgb, var(--fu-ambre-txt, var(--n-ambre)) 8%, transparent); }
-.vrm-colis-arelier-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; }
-.vrm-colis-arelier-txt { flex: 1 1 220px; min-width: 0; font: 400 14px/1.4 var(--vrm-police); color: var(--fu-encre, inherit); overflow-wrap: anywhere; }
-.vrm-colis-arelier-txt b { color: var(--fu-ambre-txt, var(--n-ambre)); font-weight: 600; }
-html body .vrm-app-shell .vrm-colis-arelier .vrm-lien-action { min-height: 44px; padding: 0 2px; border: none; background: transparent; font: 600 14px/1.2 var(--vrm-police); color: var(--vrm-accent-texte, #16181D); cursor: pointer; text-align: left; }
