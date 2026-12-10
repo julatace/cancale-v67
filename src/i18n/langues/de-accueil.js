@@ -234,4 +234,9 @@ export default {
   "accueil.marques.label": "Funktioniert mit",
   "accueil.capture.rate": "Die Vorschau der App wurde nicht geladen.",
   "accueil.temps.badge": "Schätzung",
+  "accueil.prix.soloPro": "Danach Solo {solo}/Monat (ein Verkäuferkonto pro Seite) oder Pro {pro}/Monat (unbegrenzt viele Konten{bientot}), ohne Bindung",
+  "accueil.faq.blocage.lien": "Ist es riskant für mein Vinted-Konto? Die ehrliche Antwort",
+  "accueil.faq.ebay.q": "Ich verkaufe nur auf eBay. Passt VRM zu mir?",
+  "accueil.faq.ebay.r1": "Ja. eBay wird über seine eigene Anmeldeseite verknüpft: keine Erweiterung, kein Passwort an VRM.",
+  "accueil.faq.ebay.r2": "Deine eBay-Verkäufe, Pakete und Buchhaltung kommen in VRM an; füge jederzeit eine weitere Seite hinzu.",
 };

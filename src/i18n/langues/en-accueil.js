@@ -234,4 +234,9 @@ export default {
   "accueil.marques.label": "Works with",
   "accueil.capture.rate": "The app preview didn’t load.",
   "accueil.temps.badge": "Estimate",
+  "accueil.prix.soloPro": "Then Solo {solo}/month (one seller account per site) or Pro {pro}/month (unlimited accounts{bientot}), no commitment",
+  "accueil.faq.blocage.lien": "Is it risky for my Vinted account? The honest answer",
+  "accueil.faq.ebay.q": "I only sell on eBay. Is VRM for me?",
+  "accueil.faq.ebay.r1": "Yes. eBay links through its own sign-in page: no extension to install, no password given to VRM.",
+  "accueil.faq.ebay.r2": "Your eBay sales, parcels and bookkeeping arrive in VRM; add another site whenever you like.",
 };

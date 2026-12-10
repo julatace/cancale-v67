@@ -214,4 +214,5 @@ export default {
   "vide.ventesSites.pourquoi": "As soon as an item sells on one of your sites, the sale shows up here with its parcel.",
   "vide.achatsSites.titre": "No purchases yet",
   "vide.achatsSites.pourquoi": "Purchases on your sites arrive here; one from a flea market or a shop is added by hand (“⋯”).",
+  "vide.ventesSites.publier": "Post a listing",
 };

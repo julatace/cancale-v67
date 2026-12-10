@@ -30749,7 +30749,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (10 déc., nouveau-vendeur) Sans Vinted dans SES sites : la phrase des autres sites, sans « relier un compte Vinted ».
           if (colisSansCompte && colisDans === 'ventes' && !plateformesAffichees(load(CLE_PLATEFORMES, null), {}).includes('vinted')) return (
             <div data-colis-sans-compte="" data-ux-vide-ecran="ventes" data-vide-sans-vinted="">
-              <EmptyState icon="bag" title={tr('uxr.vide.ventes')} vide="ventesSites"/>
+              <EmptyState icon="bag" title={tr('uxr.vide.ventes')} vide="ventesSites"
+                action={<Bouton variante="secondaire" data-vide-publier="" onClick={()=>{ try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} }}>{tr('vide.ventesSites.publier')}</Bouton>}/>
             </div>);
           if (colisSansCompte && colisDans === 'ventes') return (
             <div data-colis-sans-compte="" data-ux-vide-ecran="ventes">

@@ -65,7 +65,9 @@ function PagePlateformes({ choix, setChoix, erreur }) {
     <>
       <Groupe titre={tr('dm.plateformes.groupe')} attrs={{ role: 'group', 'aria-label': tr('dm.plateformes.titre') }}>
         {SITES_PARCOURS.map((s) => (
-          <Rangee key={s} titre={NOM_SITE[s]} icone={<MarquePlateforme site={s} taille={22} carre/>} fin={choix.includes(s) ? 'coche' : null}
+          // (10 déc., v4) Un rond à cocher à droite (vide / plein + coche), lisible d'un coup d'œil ; la rangée entière se touche (44 px).
+          <Rangee key={s} titre={NOM_SITE[s]} icone={<MarquePlateforme site={s} taille={22} carre/>}
+            fin={<span className="dm-coche" data-dm-coche={choix.includes(s) ? '1' : '0'} aria-hidden="true">{choix.includes(s) ? <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg> : null}</span>}
             onClick={() => basculer(s)} attrs={{ 'data-pn-site': s, 'aria-pressed': choix.includes(s) ? 'true' : 'false' }}/>
         ))}
       </Groupe>
@@ -257,6 +259,10 @@ export default function Demarrage({
           {etape !== 'pret' ? <button type="button" className="dm-lien" data-pn-plus-tard="" onClick={() => onPlusTard && onPlusTard()}>{tr('dm.plusTard')}</button> : null}
         </span>
       </header>
+      {/* (10 déc., v4) La progression en fins segments sous la barre : un par étape de CE vendeur, faits et courant pleins. */}
+      {i >= 0 ? <div className="dm-segments" aria-hidden="true" data-dm-segments={A_FAIRE.length}>
+        {A_FAIRE.map((e, k) => <span key={e} className={k <= i ? 'is-plein' : ''}/>)}
+      </div> : null}
       <div className="dm-corps" ref={corpsRef} key={etape || 'sommaire'}>
         <div className="dm-colonne">
           <h1 id="dm-titre" className="dm-titre" tabIndex={-1} ref={titreRef}>{titre}</h1>

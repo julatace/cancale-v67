@@ -315,10 +315,10 @@ async function partieProfil(nav, profil, W, sombre) {
   await pg.waitForTimeout(300);
   // D'abord cocher ce qu'il veut, ensuite décocher le reste (un choix vide est refusé : jamais zéro site entre deux touchers).
   // Coché = la coche dessinée de la rangée (`.n-rangee-coche`).
-  const estCoche = (s) => pg.$eval(`[data-pn-site="${s}"]`, (e) => !!e.querySelector('.n-rangee-coche')).catch(() => false);
+  const estCoche = (s) => pg.$eval(`[data-pn-site="${s}"]`, (e) => !!e.querySelector('.n-rangee-coche, [data-dm-coche="1"]')).catch(() => false);
   for (const s of voulus) if (!(await estCoche(s))) { await pg.click(`[data-pn-site="${s}"]`); await pg.waitForTimeout(150); }
   for (const s of ['vinted', 'leboncoin', 'ebay', 'vestiaire']) if (!voulus.includes(s) && (await estCoche(s))) { await pg.click(`[data-pn-site="${s}"]`); await pg.waitForTimeout(150); }
-  const coches = await pg.$$eval('[data-pn-site]', (l) => l.filter((x) => x.querySelector('.n-rangee-coche')).map((x) => x.getAttribute('data-pn-site')));
+  const coches = await pg.$$eval('[data-pn-site]', (l) => l.filter((x) => x.querySelector('.n-rangee-coche, [data-dm-coche="1"]')).map((x) => x.getAttribute('data-pn-site')));
   dit(coches.join() === voulus.join(), `${etq} ses sites cochés à l'écran`, coches.join());
   await juger(pg, etq, 'tes sites', tel); await shot(pg, `${nomVue}-${profil}-11-sites`);
   const rangSites = await rangVu(pg);

@@ -234,4 +234,9 @@ export default {
   "accueil.marques.label": "Funziona con",
   "accueil.capture.rate": "L’anteprima dell’app non si è caricata.",
   "accueil.temps.badge": "Stima",
+  "accueil.prix.soloPro": "Poi Solo {solo}/mese (un account venditore per sito) o Pro {pro}/mese (account illimitati{bientot}), senza vincoli",
+  "accueil.faq.blocage.lien": "È rischioso per il mio account Vinted? La risposta onesta",
+  "accueil.faq.ebay.q": "Vendo solo su eBay. VRM fa per me?",
+  "accueil.faq.ebay.r1": "Sì. eBay si collega dalla sua pagina di accesso: nessuna estensione da installare, nessuna password data a VRM.",
+  "accueil.faq.ebay.r2": "Vendite, pacchi e contabilità eBay arrivano in VRM; aggiungi un altro sito quando vuoi.",
 };

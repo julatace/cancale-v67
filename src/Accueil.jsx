@@ -127,7 +127,9 @@ const FAQ = [
   // (1er déc., passe conversion) Dans l'ordre des peurs : le blocage, les données, le prix, l'ordinateur, les comptes, l'arrêt.
   // (7 déc., accueil-design) Sept questions au lieu de dix : « Pourquoi une extension ? » est dite dans la section des
   // plateformes (avec son lien), « Une autre question ? » dans le pied (Aide, État du service).
-  { id: 'blocage', r: () => [tr('accueil.faq.blocage.r1'), tr('accueil.faq.blocage.r2')] },
+  { id: 'blocage', r: () => [tr('accueil.faq.blocage.r1'), tr('accueil.faq.blocage.r2'), <a key="r" href="/aide/compte-vinted" data-lien-risque="">{tr('accueil.faq.blocage.lien')}</a>] },
+  // (10 déc., nouveau-vendeur — Julien : « des personnes qui prennent VRM juste pour eBay ») eBay seul, sans extension.
+  { id: 'ebay', r: () => [tr('accueil.faq.ebay.r1'), tr('accueil.faq.ebay.r2')] },
   // (13 nov., lot 50) + la page publique « Ce que VRM fait — et ne fait jamais » (public/confiance.html).
   { id: 'securite', r: () => [tr('accueil.faq.securite.r1'), <a key="f" href="/confiance" data-lien-confiance="">{tr('legal.confiance')}</a>, <a key="c" href="/legal/confidentialite.html">{tr('accueil.faq.securite.lien')}</a>] },
   { id: 'prix', r: (prixLu) => [<>{tr('accueil.faq.prix.solo')}{prixLu(PRIX_MOIS)} {tr('accueil.prix.parMois')}. {tr('accueil.faq.prix.pro')}{prixLu(PRIX_PRO_MOIS)} {tr('accueil.prix.parMois')}{PRO_OUVERT ? '' : tr('accueil.offres.bientot')}.</>, tr('accueil.faq.prix.essai', { n: ESSAI_JOURS })] },
@@ -323,7 +325,12 @@ export default function Accueil({ onEntrer }) {
                   <li data-essai={ESSAI_JOURS}><Coche />{tr('accueil.risque.essai', { n: ESSAI_JOURS })}</li>
                   <li><Coche />{tr('accueil.risque.resiliable')}</li>
                 </ul>
-                <p className="av-prix-puis">{tr('accueil.prix.puisMois', { prix: langue === 'fr' ? `${PRIX_MOIS}\u00a0€` : monnaie(Number(String(PRIX_MOIS).replace(',', '.'))) })}</p>
+                {/* (10 déc., nouveau-vendeur) Les deux offres en une ligne, ce que chacune comprend (montants des CGV ; Pro « bientôt » tant
+                    qu'il est fermé). Elle REMPLACE « puis 16,99 €/mois » : le même prix ne s'écrit jamais deux fois. */}
+                <p className="av-prix-puis" data-prix-offres="">{tr('accueil.prix.soloPro', {
+                  solo: langue === 'fr' ? `${PRIX_MOIS}\u00a0€` : monnaie(Number(String(PRIX_MOIS).replace(',', '.'))),
+                  pro: langue === 'fr' ? `${PRIX_PRO_MOIS}\u00a0€` : monnaie(Number(String(PRIX_PRO_MOIS).replace(',', '.'))),
+                  bientot: PRO_OUVERT ? '' : tr('accueil.offres.bientot') })}</p>
               </div>
               {/* (1er déc., Julien : « mets les logos des plateformes ») « Marche avec » — usage nominatif : les marques telles
                   quelles, UNE règle : monochromes, gris clair, même hauteur, même ligne de base (Vinted : le V de Simple Icons, CC0,
