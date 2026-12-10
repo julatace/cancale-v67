@@ -80,9 +80,30 @@ export function AlerteGroupee({ cle, children, secours = false }) {
     let mo = null; try { mo = new MutationObserver(voir); mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-info-seule'] }); } catch (_) {}
     return () => { if (mo) mo.disconnect(); noter(cle, false, qui); };
   }, [cle, autre]);
+  // (10 déc.) SA boîte, accrochée au conteneur commun seulement le temps que ses effets de mise en page sont BRANCHÉS. Un écran
+  // gardé (src/ecransGardes.jsx) est GELÉ par Suspense : React débranche ses effets (la clé est désinscrite, le rendu de l'écran
+  // montré prend la main) et cache ses nœuds… mais pas un portail sous un nœud déjà caché — son DOM restait dans le conteneur,
+  // à côté de celui du nouvel écran : chaque alerte deux fois dans la feuille (banc aujourdhui-portes 3, Messages au téléphone
+  // avec Aujourd'hui gelé). Débranché ⇒ la boîte quitte la page ; rebranché (retour sur l'écran) ⇒ elle revient à SA place.
+  const [boite] = React.useState(() => (typeof document === 'undefined' ? null : document.createElement('div')));
+  React.useLayoutEffect(() => {
+    if (!hote || !boite || autre) return undefined;
+    placer(hote, boite, cle);
+    return () => { try { if (boite.parentNode) boite.parentNode.removeChild(boite); } catch (_) {} };
+  }, [hote, boite, cle, autre]);
   // Un autre rendu de la même alerte dessine (le principal d'abord) : celui-ci se tait — une alerte, une ligne.
-  if (!hote || autre) return null;
-  return createPortal(<div ref={ref} data-alerte-groupee={cle}>{children}</div>, hote);
+  if (!hote || !boite || autre) return null;
+  return createPortal(<div ref={ref} data-alerte-groupee={cle}>{children}</div>, boite);
+}
+// L'ordre des alertes dans la feuille ne dépend pas de qui a été rebranché le dernier : l'ordre de la coque.
+const ORDRE = ['moderation', 'forme', 'connexions', 'ebay-connexion', 'verification', 'ordinateur', 'lecture-ancienne'];
+const rang = (c) => { const i = ORDRE.indexOf(c); return i < 0 ? ORDRE.length : i; };
+function placer(hote, boite, cle) {
+  boite.setAttribute('data-alerte-boite', cle);
+  let avant = null;
+  for (const b of hote.children) if (b !== boite && rang(b.getAttribute('data-alerte-boite')) > rang(cle)) { avant = b; break; }
+  if (boite.parentNode === hote && boite.nextSibling === avant) return;
+  hote.insertBefore(boite, avant);
 }
 
 // La feuille montre le conteneur (déplacé dedans tant qu'elle est ouverte, rendu au parking à la fermeture).
