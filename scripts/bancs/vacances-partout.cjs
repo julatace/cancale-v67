@@ -116,7 +116,13 @@ async function ouvrirVacances(pg) {
       if (await champ.count().catch(() => 0)) await champ.fill('vacances').catch(() => {});
       await attendre(500);
       // Le résultat « Mode de vacances · dans … » : un toucher l'ouvre.
-      await pg.locator('button:visible, [role="button"]:visible, a:visible').filter({ hasText: /vacances/i }).filter({ hasNotText: /^vacances$/ }).first().click({ timeout: 3000 }).catch(() => {});
+      const ou = await pg.evaluate(() => {
+        const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+        const f = [...document.querySelectorAll('body *')].filter((e) => vis(e) && e.children.length === 0 && /Mode de vacances|Mode vacances/i.test(e.textContent || '') && !e.closest('input'));
+        const r = f.length ? f[0].getBoundingClientRect() : null;
+        return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+      }).catch(() => null);
+      if (ou) { if (pg.touchscreen && (await pg.evaluate(() => 'ontouchstart' in window).catch(() => false))) await pg.touchscreen.tap(ou.x, ou.y).catch(() => {}); else await pg.mouse.click(ou.x, ou.y).catch(() => {}); }
     }
     await attendre(800);
   }
