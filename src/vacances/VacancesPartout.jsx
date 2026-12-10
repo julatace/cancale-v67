@@ -281,7 +281,7 @@ export default function VacancesPartout({ comptes = [] }) {
             const sous = l.site === 'ebay' ? sousEbay(l) : l.site === 'leboncoin' ? sousLbc(l) : l.etat === 'fait' ? '' : tr('vacp.vc.main');
             const pied = l.site === 'vestiaire' && l.etat !== 'fait'
               ? <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><a className="sb-lien" style={{ minHeight: 44, display: 'flex', alignItems: 'center' }} href={LIENS_MAIN.vestiaire} target="_blank" rel="noreferrer" data-vacp-lien="vestiaire">{tr('vacp.vc.ouvrir')}</a>
-                <Bouton variante="texte" onClick={() => direFait('vestiaire', l.id)} attrs={{ 'data-vacp-dit': 'vestiaire:' + l.id }}>{tr('vacp.cestfait')}</Bouton></span>
+                <Bouton onClick={() => direFait('vestiaire', l.id)} attrs={{ 'data-vacp-dit': 'vestiaire:' + l.id }}>{tr('vacp.cestfait')}</Bouton></span>
               : l.site === 'leboncoin' && l.relancer ? <Bouton onClick={() => relancerLbc(l.id)} attrs={{ 'data-vacp-lbc': l.id }}>{tr(voulu ? 'vacp.lbc.pause' : 'vacp.lbc.reprise')}</Bouton> : null;
             return <Rangee key={l.site + l.id} titre={titre} sousTitre={sous} sousLignes={2} pastille={<PastilleEtat etat={l.etat}/>} pied={pied}
               attrs={{ 'data-vacp-ligne': l.site + ':' + l.id, 'data-vacp-ligne-etat': l.etat }}/>;
@@ -290,7 +290,7 @@ export default function VacancesPartout({ comptes = [] }) {
         {sejour.message ? (
           <Groupe titre={tr('vacp.message')}>
             <Rangee titre={sejour.message} lignes={3} attrs={{ 'data-vacp-message-pose': '' }}
-              pied={<Bouton variante="texte" icone={<Icon name="copy" size={16}/>} onClick={copier} attrs={{ 'data-vacp-copier': '' }}>{tr('vacp.message.copier')}</Bouton>}/>
+              pied={<Bouton icone={<Icon name="copy" size={16}/>} onClick={copier} attrs={{ 'data-vacp-copier': '' }}>{tr('vacp.message.copier')}</Bouton>}/>
           </Groupe>) : null}
         {P === 'parti'
           ? <Bouton variante="plein" icone={<Icon name="home" size={20}/>} indisponible={!!enCours} onClick={enCours ? undefined : () => setFeuille('retour')} attrs={{ 'data-vacp-rentrer': '', 'data-vacp-rappel-du-jour': rappel ? '1' : '0' }}>{tr('vacp.rentrer')}</Bouton>
