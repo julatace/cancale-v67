@@ -21,7 +21,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente, Pourquoi } from '../index.js';
+import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente, Pourquoi, BoutonIcone } from '../index.js';
 import { attenteDe, attrsAttente, estLecture } from '../outils.js';
 import { AideArgent } from './AideArgent.jsx';
 import { AnneauObjectif, BarreChiffre, CouvertureBarre, AVenirCartes } from './ArgentVisuel.jsx';
@@ -33,7 +33,7 @@ import './argent.css';
 // (8 déc., v3) La question choisie, partagée avec la rangée de pilules de la tête d'Argent.
 import { QUESTIONS_ARGENT, useQuestionArgent, useArgentLarge } from './argentQuestion.js';
 import { GrandChiffre, BarresMois, ListeChiffres } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
-import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
+import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture, VueArgentV4 } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
 import { Feuille, Groupe, Rangee } from '../index.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 
@@ -148,7 +148,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 
 export default function ArgentMois({ couvertureRecu = '', poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
   vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
-  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null }) {
+  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, choisir] = useQuestionArgent();
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -433,7 +433,10 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
   // en cours en blanc) ; Ventes · Achats · Frais · Bénéfice (le cumul du bénéfice du mois, `resumeBenefice` : aucune règle neuve).
   // Les quatre questions d'hier (Vendu · Gagné · À déclarer · À venir), Factures, Statistiques et le Menu : dans le « ⋯ » du haut.
   const [feuilleV4, setFeuilleV4] = React.useState(false);
-  const v4 = !ordi && !large;
+  // (10 déc. après-midi) La vue v4 d'Argent (bénéfice en tête, graphique, par site…) est la MÊME au téléphone et à l'ordinateur ;
+  // à l'ordinateur elle se pose sur deux colonnes (le graphique large, « Par site » à côté — v4-argent.css).
+  const v4 = !!vues || (!ordi && !large);
+  const v4Large = !!vues && (ordi || large);
   // (9 déc., maquette 13) « Année » s'ouvre EN PLACE (plus Statistiques) : la vue est partagée avec les pilules de Déclarer.
   const [vueV4, poserVueV4] = useVueArgentV4();
   // Le « ⋯ » n'est pris que si Mois est À L'ÉCRAN (la partie Déclarer, montée à côté et cachée, a SA feuille).
@@ -474,8 +477,13 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
     const pages = [['factures', allerFactures, 'doc', tr('v4.ar.factures')], ['stats', allerStats, 'chart', tr('v4.ar.stats')]].filter(([, f]) => f);
     return (
       <section ref={racine} className="n-arg n-arg-mois n-arg-v4" data-v2-argent-mois="" data-arg-v4="" data-arg-question={q} aria-label={tr('v2.ar.seg.resume')}>
-        <PilulesArgentV4 valeur={vueV4 === 'annee' ? 'annee' : 'mois'} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else poserVueV4(k); }}/>
-        {vueV4 === 'annee' ? <AnneeV4 A={annee} montant={montant}/> : <div className="n-v4-col">
+        <div className="n-v4a-barre" data-arg-v4-barre="">
+          <PilulesArgentV4 valeur={vueV4 === 'annee' ? 'annee' : 'mois'} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else poserVueV4(k); }}/>
+          {/* (10 déc. après-midi) À l'ordinateur, la tête d'Argent n'a pas le « ⋯ » du téléphone : le même rond, à droite des pilules. */}
+          {v4Large ? <BoutonIcone libelle={tr('v4.argent')} icone={<IconeV3 nom="points" taille={18}/>} onClick={() => setFeuilleV4(true)} attrs={{ 'data-arg-v4-plus': '' }}/> : null}
+        </div>
+        {vues ? <VueArgentV4 key={vueV4} V={vueV4 === 'annee' ? vues.annee : vues.mois} montant={montant}/>
+          : vueV4 === 'annee' ? <AnneeV4 A={annee} montant={montant}/> : <div className="n-v4-col">
           <GrandChiffre libelle={tr('v4.recu', { mois: moisLong })} valeur={!lu ? undefined : valeur == null ? null : nb(valeur)} unite="€"
             sous={lu && valeur != null && partiel ? <LigneCouverture texte={couvertureRecu || tr('v4ns.partiel')}/> : ''} ecart={vsMois && vsMois.texte ? { texte: vsMois.texte, suite: vsMois.suite, bon: vsMois.bon } : null}
             attrs={{ 'data-arg-panneau': 'recu', 'data-arg-recu': cents(valeur), 'data-arg-partiel': partiel ? '1' : undefined, 'data-arg-vs': vsMois && vsMois.pct != null ? String(vsMois.pct) : '', 'data-arg-vs-raison': vsMois ? vsMois.raison || '' : 'absent' }}/>

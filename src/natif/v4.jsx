@@ -41,7 +41,7 @@ export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecar
 // dans un emplacement de hauteur fixe pris sur l'écart qui existait déjà (rien ne bouge) ; relâcher = retour à l'état normal.
 // Aucune infobulle, aucune animation ; le défilement vertical reste libre (touch-action: pan-y, un défilement annule le geste).
 const valeurTexte = (v) => (v == null ? '—' : monnaie(Number(v), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
-function useToucheGraphe(n) {
+export function useToucheGraphe(n) {
   const [i, setI] = React.useState(null);
   const ref = React.useRef(null);
   const depuisX = (e) => {
@@ -64,7 +64,7 @@ function useToucheGraphe(n) {
   };
   return { i, attrs };
 }
-function EmplacementValeur({ valeur = '', date = '' }) {
+export function EmplacementValeur({ valeur = '', date = '' }) {
   return <span className="n-v4-touche-val" aria-hidden="true">{valeur ? <><b>{valeur}</b>{date ? <span>{date}</span> : null}</> : null}</span>;
 }
 

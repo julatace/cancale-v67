@@ -10,7 +10,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Segmente } from '../index.js';
 import { GrandChiffre, BoutonBlanc, DuoCases, Lab, ListeChiffres } from '../v4.jsx';
-import { ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';
+import { ListeGroupee, LigneListe, IconeV3, PiluleMenu } from '../v3.jsx';
 import { cx } from '../outils.js';
 import '../v4-argent.css';
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo
@@ -39,6 +39,77 @@ export const couvrir = (ligne, couverture, onClick = null) => (!couverture || li
 // La ligne sous un grand chiffre partiel (« Reçu »), repérable par les bancs.
 export const LigneCouverture = ({ texte }) => (texte ? <span data-arg-couverture="">{texte}</span> : '');
 export const LabBaseVentes = () => <Lab attrs={{ 'data-arg-base': 'vente' }}>{tr('v4ps.base')}</Lab>;
+
+// (10 déc. après-midi — Julien : « des graphiques dans Argent, hyper simples à comprendre, vraiment hyper minimalistes ») Le
+// graphique est un morceau À LA DEMANDE (src/natif/ecrans/ArgentGraphe.jsx) ; sa place est réservée dès la 1re image par la même
+// boîte (`.n-v4a-gr`, hauteur fixe dans v4-argent.css) : rien ne bouge quand il arrive.
+const GrapheMorceau = React.lazy(() => import('./ArgentGraphe.jsx'));
+function GrapheReserve({ mode, titre }) {
+  return <div className={cx('n-v4a-gr', 'is-' + mode)} data-arg-graphe-attente="" aria-busy="true"><div className="n-v4a-gr-tete"><p className="n-v4-lab">{titre}</p><p className="n-v4a-gr-total"><span className="n-v4-os n-v4a-os-val" aria-hidden="true"/></p></div><div className="n-v4a-gr-zone"/></div>;
+}
+export function GrapheLazy(props) {
+  if (!props.points) return <GrapheReserve mode={props.mode} titre={props.titre}/>;
+  return <React.Suspense fallback={<GrapheReserve mode={props.mode} titre={props.titre}/>}><GrapheMorceau {...props}/></React.Suspense>;
+}
+
+// ── LA VUE D'ARGENT v4 (Mois et Année, téléphone et ordinateur) — 10 déc. après-midi. AUCUN calcul : tout arrive de
+// src/ecrans/Compta.jsx (`ArgentMoisV2`) par les règles d'hier (`beneficePeriode`, `herosBenefice`, `recuPublieEntre`).
+// En haut le BÉNÉFICE (sa marge, ou son manque NOMMÉ « 2 prix manquants » — la porte de la saisie, jamais « ≥ » ni « au moins »),
+// puis « Reçu » (daté au versement) ; UN graphique de ce qui est vendu ; « Par site » ; ce qui sort ; à venir ; annulées et retours.
+// Un nombre n'est écrit qu'UNE fois : les ventes = le total du graphique, le bénéfice = le héros.
+// `V` : { mode, periode (libellé), choix, heros, recu, graphe, R, sorties, aVenir, annulees }.
+const eurSigne = (x, montant) => (x == null || !Number.isFinite(Number(x)) ? null : (Number(x) < 0 && Math.round(Math.abs(Number(x)) * 100) ? '−' : '') + montant(Math.abs(Number(x))));
+export function VueArgentV4({ V, montant, avant = null }) {
+  const H = V ? V.heros : undefined;
+  const lu = H !== undefined;
+  const hv = lu && H && H.valeur != null ? Number(H.valeur) : null;
+  const marge = lu && H && H.marge != null ? tr('v4ps.marge', { p: (() => { try { return new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 0 }).format(H.marge); } catch (_) { return Math.round(H.marge * 100) + ' %'; } })() }) : '';
+  const manque = lu && H && H.manque > 0 ? tr('jour.prixManquantsN', { n: H.manque }) : '';
+  const raison = lu && H && hv == null && !manque ? tr('v4g.raison.' + (H.raison || 'rien')) : '';
+  const sous = !lu ? '' : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
+    {manque ? (H.onPrix ? <button type="button" className="n-v4a-manque" onClick={H.onPrix} data-arg-couverture={manque} data-v2-porte="prix" data-v2-prix-manquants={String(H.manque)}>{manque}</button>
+      : <span data-arg-couverture={manque}>{manque}</span>) : null}
+    {raison ? <span data-arg-raison={H.raison || 'rien'}>{raison}</span> : null}</>;
+  const R = V ? V.recu : null;
+  const recuLigne = R ? [{ cle: 'recu', libelle: R.libelle, valeur: R.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : R.valeur == null ? null : montant(R.valeur),
+    attrs: { 'data-arg-panneau': 'recu', 'data-arg-recu': R.valeur == null ? '' : String(Math.round(R.valeur * 100)), 'data-arg-partiel': R.partiel ? '1' : undefined,
+      'data-arg-vs': R.vs && R.vs.pct != null ? String(R.vs.pct) : '', 'data-arg-vs-raison': R.vs ? R.vs.raison || '' : 'absent' } }] : [];
+  if (R && R.valeur != null && (R.couverture || (R.vs && R.vs.texte))) {
+    const l = R.couverture || '';
+    const vs = R.vs && R.vs.texte ? <span className={cx('n-v4a-vs', R.vs.bon && 'n-v4-bon')}>{R.vs.texte}{R.vs.suite ? ' ' + R.vs.suite : ''}</span> : null;
+    recuLigne[0] = { ...recuLigne[0], valeur: <span className="n-v4a-benef">{montant(R.valeur)}{vs ? <small>{vs}</small> : null}{l ? <small data-arg-couverture={l}>{l}</small> : null}</span>,
+      onClick: R.onCouverture || null, attrs: { ...recuLigne[0].attrs, ...lignesBenefice(!!vs, !!l), 'aria-label': [R.libelle, montant(R.valeur), R.vs && R.vs.texte ? R.vs.texte + ' ' + (R.vs.suite || '') : '', l].filter(Boolean).join(' · ') } };
+  }
+  const G = V ? V.graphe : undefined;
+  const S = V ? V.sorties : null;
+  const A = V ? V.annulees : undefined;
+  return (
+    <div className={cx('n-v4-col', 'n-v4a-vue')} data-arg-v4-vue={V ? V.mode : ''} data-arg-v4-periode={V && V.cle ? V.cle : ''}>
+      {V && V.choix ? <div className="n-v4a-choix" data-arg-choix-mois={V.choix.valeur}>
+        <PiluleMenu libelle={V.choix.libelle} valeur={V.choix.valeur} options={V.choix.options} onChoisir={V.choix.onChoisir} attrs={{ 'data-arg-choix': 'mois', 'aria-label': tr('v4g.choixMois') }}/>
+      </div> : null}
+      <div className="n-v4a-haut">
+        <div className="n-v4a-haut-g">
+          <GrandChiffre libelle={!V ? '' : tr(H && H.notion === 'brut' ? 'v4g.brutEn' : 'v4g.beneficeEn', { p: V.periode })}
+            valeur={!lu ? undefined : hv == null ? null : (hv < 0 && Math.round(Math.abs(hv) * 100) ? '−' : '') + nb(Math.abs(hv))} unite="€" sous={sous}
+            attrs={{ 'data-arg-heros': 'benefice', 'data-benef-notion': lu && H ? H.notion : '', 'data-arg-heros-cents': hv == null ? '' : String(Math.round(hv * 100)), 'data-arg-marge': lu && H && H.marge != null ? String(Math.round(H.marge * 1000) / 10) : '' }}/>
+          {recuLigne.length ? <ListeChiffres lignes={recuLigne} attrs={{ 'data-arg-recu-liste': '' }}/> : null}
+          <GrapheLazy mode={V ? V.mode : 'mois'} titre={V ? tr('v4g.venduEn', { p: V.periode }) : ''} points={G ? G.points : null} courbe={G ? G.courbe : null}
+            total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>
+        </div>
+        <div className="n-v4a-haut-d">
+          <ParSiteLazy R={V ? V.R : null} montant={montant}/>
+          {S && S.lignes.length ? <><Lab attrs={{ 'data-arg-sorties': '' }}>{tr('v4g.sort')}</Lab><ListeChiffres lignes={S.lignes} attrs={{ 'data-arg-repartition': V.mode === 'annee' ? 'annee' : '' }}/></> : null}
+          {V && V.aVenir && V.aVenir.length ? <><Lab attrs={{ 'data-arg-avenir': '' }}>{tr('v4g.aVenir')}</Lab><ListeChiffres lignes={V.aVenir} attrs={{ 'data-arg-avenir-liste': '' }}/></> : null}
+          {A ? <ListeChiffres attrs={{ 'data-arg-annulees': A.passu ? '' : String(A.n) }} lignes={[{ cle: 'annulees', libelle: tr('v4g.annulees'),
+            valeur: <span className="n-v4a-benef">{A.passu ? '—' : A.n ? montant(A.c / 100) : tr('v4.ventes', { n: 0 })}<small>{A.passu ? tr('v4g.raison.publication') : [A.n ? tr('v4.ventes', { n: A.n }) : '', A.pasLu ? tr('v4g.annuleesPasLu', { n: A.pasLu }) : '', tr('v4g.annuleesSous')].filter(Boolean).join(' · ')}</small></span>,
+            attrs: { ...lignesBenefice(true, false), 'data-arg-annulees-c': A.passu ? '' : String(A.c) } }]}/> : null}
+          {avant}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ── LA VUE D'ARGENT (Mois · Année) : partagée entre l'écran Mois (src/natif/ecrans/ArgentMois.jsx) et les pilules de Déclarer
 // (une autre partie de l'écran), pour qu'« Année » touché sur Déclarer ouvre l'année. Une variable de module + un événement :

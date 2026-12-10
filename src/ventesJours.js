@@ -42,7 +42,7 @@ export const JOURS_EN_COURS = 35;
 export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statut, montant, achat, frais, ajouter, vide, enTableau, maintenant = Date.now(), joursEnCours = JOURS_EN_COURS } = {}) {
   const an0 = Number(jourVente(maintenant).slice(0, 4)) - 1;   // l'année d'avant suffit (périodes en cours)
   const depuisEnCours = maintenant - joursEnCours * 86400000;
-  const jours = {}, encours = {};
+  const jours = {}, encours = {}, annulees = {};
   const caseDe = (m, k) => m[k] || (m[k] = vide());
   // UNE vente, UNE fois : la même transaction lue deux fois (deux appareils, deux lectures fusionnées) ou la même vente
   // d'un autre site ne compte qu'une fois — l'identité, jamais le titre ni le montant (§5).
@@ -52,11 +52,16 @@ export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statu
     if (!o || (horsTotaux && horsTotaux(o))) continue;
     if (!premiere(o.transaction_id != null ? 'vinted:' + o.transaction_id : null)) continue;
     const cl = statut(o);
-    if (cl === 'cancelled') continue;
     const t = o.date ? Date.parse(o.date) : NaN;
     const k = jourVente(t);
     if (!k) continue;                                          // sans date : dans aucune période
     const eur = montant(o);                                    // null = prix pas lu / autre devise
+    // (10 déc., Argent) Annulée / retournée / suspendue : dans AUCUN jour (jamais dans le CA), mais COMPTÉE À PART par mois
+    // de Paris — [nombre, centimes des montants lus, nombre au montant pas lu] — pour la ligne « Annulées et retours » d'Argent.
+    if (cl === 'cancelled') {
+      if (Number(k.slice(0, 4)) >= an0) { const c = annulees[k.slice(0, 7)] || (annulees[k.slice(0, 7)] = [0, 0, 0]); c[0]++; if (eur == null) c[2]++; else c[1] += Math.round(eur * 100); }
+      continue;
+    }
     const a = eur == null ? null : achat(o);
     if (cl !== 'completed') {
       if (t < depuisEnCours) continue;
@@ -79,5 +84,5 @@ export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statu
     ajouter(caseDe(encours, k), x.eur, x.achat, x.frais, x.plateforme);
   }
   const ranger = (m) => { const out = {}; for (const k of Object.keys(m).sort()) out[k] = enTableau(m[k]); return out; };
-  return { jours: ranger(jours), encours: ranger(encours) };
+  return { jours: ranger(jours), encours: ranger(encours), annulees: Object.fromEntries(Object.keys(annulees).sort().map((k) => [k, annulees[k]])) };
 }
