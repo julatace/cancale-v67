@@ -17,3 +17,15 @@
 }
 /* (22 nov. soir) Aujourd’hui à l’ordinateur dit déjà « Mis à jour … » dans son en-tête : la pastille flottante se tait (jamais deux fois). */
 html[data-tete-lu] .vrm-neuf-hote { display: none !important; }   /* posé par src/aujourdhui/TeteDroite.jsx (pas de :has sur body) */
+/* ── Tirer pour actualiser (9 déc., src/TirerActualiser.jsx) ──────────────────
+   Un petit cercle GRIS sous la barre du haut, en position fixe : il ne pousse rien. Il suit le doigt (opacité, rotation),
+   tourne pendant les relectures, s'efface. Mouvement réduit : immobile. Aucune couleur d'accent. */
+.vrm-tirer { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 58px); z-index: 950; width: 30px; height: 30px;
+  display: grid; place-items: center; border-radius: 50%; background: var(--n-v3-surface, var(--n-carte, #17171A));
+  opacity: 0; transform: translate(-50%, 0); pointer-events: none; transition: opacity .15s ease; }
+.vrm-tirer-anneau { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--n-v3-gris, #8E8E95); border-top-color: transparent; box-sizing: border-box; }
+.vrm-tirer[data-tirer="actualise"] .vrm-tirer-anneau { animation: vrm-tirer-tourne .8s linear infinite; }
+.vrm-tirer-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes vrm-tirer-tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vrm-tirer, .vrm-tirer-anneau { transition: none; animation: none !important; } }
+@media (min-width: 760px) { .vrm-tirer { display: none; } }

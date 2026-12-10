@@ -34,6 +34,14 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-graphiques', date: '2026-12-10', titre: 'Argent : ton bénéfice et un graphique', phrase: 'Ce que tu vends jour par jour, ta marge, mois au choix.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (10 déc., lot argent-benefice) Julien : « le bénéfice ici, l'argent généré au total et par plateforme ».
   { id: 'argent-par-site', date: '2026-12-10', titre: 'Argent : ventes et bénéfice par site', phrase: 'Vinted, eBay, Leboncoin, Vestiaire, au mois et à l’année.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (9 déc., maquettes v4 02, 03, 04, 24) Annonces au téléphone : une liste, Filtres et « ⋯ » en feuilles.
+  { id: 'v4-annonces', date: '2026-12-09', titre: 'Annonces : une liste, filtres en feuille', phrase: 'En ligne, Brouillons, Toutes ; le reste dans Filtres et « ⋯ ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., v4) Stock visuel au téléphone : étagères en cases, portants à crochets, Ranger « Posée en A4 ».
+  { id: 'stock-v4-cases', date: '2026-12-09', titre: 'Stock : tes étagères en cases', phrase: 'Chaque paire dans sa case, « Posée en A4 » pour ranger.', titreArt: 'Stock : tes étagères en cases', phraseArt: 'Chaque article dans sa case, « Posé en A4 » pour ranger.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (9 déc., maquettes v4 13-16, 07, 08, 10, 11, 49) Argent Année, Déclarer, Factures, Statistiques ; vente ouverte, comptoir.
+  { id: 'v4-argent-ventes-achats', date: '2026-12-09', titre: 'Argent, vente ouverte et comptoir redessinés', phrase: 'Année, Déclarer, Factures, Statistiques ; code de retrait en grand.', tab: 'compta', pour: 'tous', mode: 'tous' },
+  // (9 déc., Julien : « que tout soit fluide ») docs/passation/2026-12-09-fluide.md : onglets revenus tels quels, tirer pour actualiser, hors ligne propre.
+  { id: 'fluide', date: '2026-12-09', titre: 'Plus fluide, comme une vraie app', phrase: 'Tirer pour actualiser, onglet retouché remonte, point gris hors ligne.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., retirer-partout-auto — Julien : « si tu es sûr que c'est exactement le même article, tu mets en pause ») feuille guidée.
   { id: 'retirer-partout-auto', date: '2026-12-09', titre: 'Vendue : retirée seule des autres sites', phrase: 'Leboncoin en pause, eBay en pause, Vinted masquée ; pas à pas sinon.', titreArt: 'Vendu : retiré seul des autres sites', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., lot extension-v4) le design v4 dans toute l'extension : panneau, fenêtre de l'icône, écran plein, bandeaux.
@@ -52,6 +60,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-chiffres', date: '2026-12-09', titre: 'eBay : où vendre, ce qui part vite', phrase: 'Et le relevé du mois, identique à Argent, en CSV ou PDF.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
   { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (9 déc., v4) Messages, une conversation, Favoris, E-mails et Retours au dessin des maquettes v4 (téléphone).
+  { id: 'v4-messages', date: '2026-12-09', titre: 'Messages, e-mails et retours redessinés', phrase: 'Listes nettes, le reste dans le « ⋯ ».', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (9 déc., maquettes v4 23, 25-45, 54 validées) Le Menu, Paramètres et Mes comptes au dessin v4.
+  { id: 'v4-parametres', date: '2026-12-09', titre: 'Paramètres et Menu redessinés', phrase: 'Une liste, huit rubriques, vos comptes avec leur photo.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., lot ebay-reglages-vente) Julien : « fais tout » — retours en un toucher, exigences acheteurs, enchères au plancher.
   { id: 'ebay-reglages-vente', date: '2026-12-09', titre: 'eBay : retours, acheteurs à risque, enchères', phrase: 'Réglés d’un toucher ; une enchère jamais sous ton plancher.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., photo-preuve) « Photo du colis » : 1 ou 2 photos datées, rangées avec la vente, pour un litige.
@@ -65,8 +77,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'resume-soir-20h', date: '2026-12-09', titre: 'Le soir à 20 h : demain en bref', phrase: 'Colis à déposer et à retirer, seulement s’il y en a.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., ext. 5.584 — Julien : « colis Colissimo déposé, encore marqué à déposer ») n° relu dans l'e-mail de SON bordereau.
   { id: 'colis-depose-colissimo', date: '2026-12-09', titre: 'Colissimo déposé : la vente part seule', phrase: 'Le n° de suivi de son bordereau relie l’e-mail La Poste.', tab: 'ventes', pour: 'tous', mode: 'tous' },
-  // (9 déc., maquettes v4 13-16, 07, 08, 10, 11, 49) Argent Année, Déclarer, Factures, Statistiques ; vente ouverte, comptoir.
-  { id: 'v4-argent-ventes-achats', date: '2026-12-09', titre: 'Argent, vente ouverte et comptoir redessinés', phrase: 'Année, Déclarer, Factures, Statistiques ; code de retrait en grand.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « Je ne dois avoir aucun ancien design ») Messages, Paramètres, Argent et les codes d'Achats au dessin v3.
   { id: 'v3-derniers-ecrans', date: '2026-12-08', titre: 'Messages et Paramètres au même dessin', phrase: 'Titre dans la barre, pilules, code de retrait net.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.583 messageriepage / ecranfin / seriefiable / commandesfrais) Julien : « l'écran qui bloque doit partir », « comme Vintex ».

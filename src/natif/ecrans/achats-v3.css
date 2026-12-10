@@ -215,6 +215,7 @@
 :root body .av3-ar .av3-anciens { padding: 0 20px !important; }
 /* L'ordinateur : la carte de droite. */
 :root body .av3-ar.av3-ar-ordi { padding: 14px 0 6px !important; }
+:root body .av3-ar:not(.av3-ar-ordi) .av3-ar-tete { margin: 0 22px 6px !important; padding: 0 !important; }   /* (10 déc., capture iPhone de Julien) « Annulés et retours » et son « ? » sur la gouttière de 22, au bord de la carte (ils étaient à 20) */
 :root body .av3-ar-ordi .av3-ar-tete { margin: 0 14px 4px 18px !important; padding: 0 !important; }
 :root body .av3-ar-ordi .av3-ar-titre { font: 600 13px/18px var(--n-police) !important; }
 :root body .av3-ar-ordi .n-v3-liste { margin: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }

@@ -5170,12 +5170,15 @@ const portesCloture = ({ onNav }) => ({
   export: (annee) => { DEMANDE_COMMANDE.export = Date.now(); DEMANDE_COMMANDE.exportPeriode = String(annee); try { window.dispatchEvent(new Event('vrm:export-comptable')); } catch (_) {} },
 });
 const CLES_PUB_ARGENT = ['vinted_urssaf_mois'];
-function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = false, vue = 'resume', allerVue = null, argentNav = null }) {
+function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = false, vue = 'resume', allerVue = null, argentNav = null }) {
   // (9 déc., maquettes v4 14 et 15) Au téléphone, Déclarer et Factures suivent la maquette ; leur détail d'hier est dans une feuille.
   const ordiV4 = useOrdinateur(), largeV4 = useArgentLarge();
   const telV4 = !ordiV4 && !largeV4;
   const [detailDecl, setDetailDecl] = React.useState(false);
   const [detailFac, setDetailFac] = React.useState(false);
+  // (10 déc., suivi-urssaf 390 : « Noter ma déclaration » ouvrait le formulaire dans Ventes SOUS la feuille restée ouverte) Une
+  // feuille du détail (portail) ne survit pas à un changement d'écran : tout geste qui mène ailleurs la ferme d'abord.
+  const onNav = React.useMemo(() => (onNavProp ? (...a) => { setDetailDecl(false); setDetailFac(false); return onNavProp(...a); } : onNavProp), [onNavProp]);
   React.useEffect(() => {
     if (!telV4 || (vue !== 'declarer' && vue !== 'factures')) return undefined;
     const f = (e) => { if (e && e.detail && e.detail.tab === 'argent') { e.preventDefault(); if (vue === 'declarer') setDetailDecl(true); else setDetailFac(true); } };

@@ -99,6 +99,9 @@ const TEMPS = () => {
     if (T.liste == null && document.querySelector('[data-fils-tous] button[data-fil]')) T.liste = t;
     if (T.clic != null && T.apercu == null && document.querySelector('.vrm-chat-panel [data-fil-apercu], .vrm-chat-panel .vrm-bulle')) T.apercu = t;
     if (T.clic != null && T.bulle == null && document.querySelector('.vrm-chat-panel .vrm-chat-history .vrm-bulle')) T.bulle = t;
+    // (10 déc., budget de vitesse) La feuille v4 d'une conversation est chargée à son ouverture : au PREMIER instant où le fil
+    // existe, son style v4 doit déjà s'appliquer (marge 22 au téléphone) — sinon la conversation s'est dessinée sans style puis a bougé.
+    if (T.clic != null && T.marge == null) { const h = document.querySelector('.vrm-chat-panel .vrm-chat-history'); if (h) T.marge = getComputedStyle(h).paddingLeft; }
   };
   new MutationObserver(voir).observe(document, { subtree: true, childList: true, attributes: true });
 };
@@ -127,7 +130,7 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
 const attendreQue = async (pg, f, arg, ms = 40000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await pg.evaluate(f, arg).catch(() => null); if (v) return v; await attendre(300); } return null; };
 
 async function ouvrirFil(pg, conv) {
-  await pg.evaluate((c) => { window.__t.clic = Math.round(performance.now()); window.__t.apercu = null; window.__t.bulle = null; const b = [...document.querySelectorAll('[data-fils-tous] button[data-fil]')].find((x) => x.getAttribute('data-fil').endsWith(':' + c)); if (b) b.click(); }, conv);
+  await pg.evaluate((c) => { window.__t.clic = Math.round(performance.now()); window.__t.apercu = null; window.__t.bulle = null; window.__t.marge = null; const b = [...document.querySelectorAll('[data-fils-tous] button[data-fil]')].find((x) => x.getAttribute('data-fil').endsWith(':' + c)); if (b) b.click(); }, conv);
   return attendreQue(pg, () => document.querySelector('.vrm-chat-panel .vrm-chat-history .vrm-bulle') ? true : null, null, 20000);
 }
 
@@ -145,7 +148,7 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
   const nav = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles()}`, '--use-angle=swiftshader'] });
   console.log(`app ${DIST}`);
   try {
-    const formes = COURT ? [[false, false]] : [[true, false], [true, true], [false, false], [false, true]];
+    const formes = COURT ? [[false, false]] : process.env.BANC_TEL ? [[true, false], [true, true]] : [[true, false], [true, true], [false, false], [false, true]];
     for (const [mobile, sombre] of formes) {
       const nom = `${mobile ? '390' : '1512'}-${sombre ? 'sombre' : 'clair'}`;
       console.log(`\n── ${nom}`);
@@ -159,18 +162,30 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       // coupe) et aucune barre VIDE (un bloc peint, sans texte ni contrôle) au-dessus du titre.
       // BANC_MUTANT=barre|coupe : le défaut posé dans la page ⇒ le contrôle doit rougir (il sait échouer).
       if (process.env.BANC_MUTANT === 'barre') await pg.evaluate(() => { const h = [...document.querySelectorAll('h1')].find((x) => /Messages/.test(x.textContent)); if (h) { const d = document.createElement('div'); d.style.cssText = 'height:28px;width:300px;background:#D0D2D6;border-radius:10px'; const bloc = h.parentElement; bloc.parentElement.insertBefore(d, bloc); } });
-      if (process.env.BANC_MUTANT === 'coupe') await pg.evaluate(() => { const r = document.querySelector('[data-fp="messages"]'); if (r) { r.style.flexWrap = 'nowrap'; r.style.overflow = 'hidden'; r.style.maxWidth = '140px'; } });
-      const haut = await pg.evaluate(() => {
+      const lireHaut = () => pg.evaluate(() => {
         const vis = (e) => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
         const puces = [...document.querySelectorAll('[data-fp="messages"] [data-fp-site]')].filter(vis);
         const rognees = puces.filter((pu) => { const r = pu.getBoundingClientRect(); for (let a = pu.parentElement; a && a !== document.body; a = a.parentElement) { const st = getComputedStyle(a); if (!/(hidden|clip|auto|scroll)/.test(st.overflowX + st.overflowY + st.overflow)) continue; const b = a.getBoundingClientRect(); if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) return true; } return r.top < 0; }).map((pu) => pu.getAttribute('data-fp-site'));
         const titre = [...document.querySelectorAll('h1')].find((h) => vis(h) && /Messages/.test(h.textContent));
         const yT = titre ? titre.getBoundingClientRect().top : 0;
         const vides = [...document.querySelectorAll('main *, .vrm-main *')].filter((e) => { if (!vis(e)) return false; const r = e.getBoundingClientRect(); if (r.bottom > yT || r.height < 16 || r.width < 120) return false; const st = getComputedStyle(e); const peint = (st.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(st.backgroundColor)) || parseFloat(st.borderTopWidth) > 0; if (!peint) return false; return !(e.innerText || '').trim() && !e.querySelector('button, a, input, svg, img'); }).map((e) => (e.className || e.tagName).toString().slice(0, 60) + ':' + Math.round(e.getBoundingClientRect().height));
-        return { puces: puces.map((pu) => pu.getAttribute('data-fp-site')), rognees, titre: !!titre, vides };
+        const pourquoi = puces.slice(0, 1).map((pu) => { const r = pu.getBoundingClientRect(); for (let a = pu.parentElement; a && a !== document.body; a = a.parentElement) { const st = getComputedStyle(a); if (!/(hidden|clip|auto|scroll)/.test(st.overflowX + st.overflowY + st.overflow)) continue; const b = a.getBoundingClientRect(); if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) return `${a.className} [${Math.round(b.top)},${Math.round(b.bottom)}] puce [${Math.round(r.top)},${Math.round(r.bottom)}]`; } return `haut ${Math.round(r.top)}`; });
+        return { puces: puces.map((pu) => pu.getAttribute('data-fp-site')), rognees, titre: !!titre, vides, pourquoi: rognees.length ? pourquoi : undefined };
       });
+      let haut = await lireHaut();
+      // (9 déc., v4 maquette 19) Au téléphone, la rangée « Plateformes · Comptes » est rangée dans la feuille du rond « ⋯ » de la barre
+      // (`data-v4-plus`) : la barre vide se juge sur l'écran, la rangée entière se juge LÀ où elle est (feuille ouverte).
+      let feuilleV4 = false;
+      if (mobile && !haut.puces.length && await pg.locator('[data-v4-plus="messages"]:visible').count()) {
+        await pg.locator('[data-v4-plus="messages"]:visible').first().click(); feuilleV4 = true;
+        await attendreQue(pg, () => document.querySelectorAll('[data-fp="messages"] [data-fp-site]').length >= 2 ? true : null); await attendre(700);
+      }
+      if (process.env.BANC_MUTANT === 'coupe') await pg.evaluate(() => { const r = document.querySelector('[data-fp="messages"]'); if (r) { r.style.flexWrap = 'nowrap'; r.style.overflow = 'hidden'; r.style.maxWidth = '140px'; } });
+      if (feuilleV4 || process.env.BANC_MUTANT === 'coupe') { const h2 = await lireHaut(); haut = { ...h2, titre: haut.titre, vides: haut.vides }; }
       dit(haut.puces.length >= 2 && haut.rognees.length === 0, `${nom} : la rangée des sites est entière (${haut.puces.join(', ')})`, JSON.stringify(haut));
       dit(haut.titre && haut.vides.length === 0, `${nom} : aucune barre vide au-dessus du titre « Messages »`, JSON.stringify(haut.vides));
+      // La feuille mesurée, l'écran repart propre (rechargé, comme avant la feuille) : la suite juge les fils, pas la feuille.
+      if (feuilleV4) { await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' }); await attendreQue(pg, () => document.querySelectorAll('[data-fils-tous] button[data-fil]').length >= 3 ? true : null); await attendre(1500); }
       // (4 déc., capture de Julien : Safari ≈1440 × 900, sombre, beaucoup de conversations, volet liste défilé) — ordinateur seulement.
       if (!mobile) {
         pgCourante = pg; await pg.setViewportSize({ width: 1440, height: 900 }); await attendre(900);
@@ -220,6 +235,7 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       let lu = await ouvrirFil(pg, C1); await attendre(1800);
       let e = await lireEtat(pg);
       await photo(pg, `etat-frais-livre-${nom}`);
+      if (mobile) { const m = await pg.evaluate(() => window.__t.marge); dit(m === '22px', `${nom} : la conversation se dessine d'emblée au style v4 (feuille chargée avant, aucun éclair)`, m); }
       dit(lu && /arriv/i.test(e.fil), `${nom} : le fil de C1 montre « Ton colis est arrivé ! » (le banc sert la bonne forme)`, JSON.stringify(e).slice(0, 300));
       dit(e.txt && /Ton colis est arrivé/i.test(e.txt) && /point relais/i.test(e.txt), `${nom} : l'en-tête dit « Ton colis est arrivé ! · point relais »`, JSON.stringify({ txt: e.txt, source: e.source }));
       dit(!e.txt || (!/Prix accepté/i.test(e.txt) && !/Paiement pas encore confirmé/i.test(e.txt)), `${nom} : plus jamais « Prix accepté · Paiement pas encore confirmé » sur une vente livrée`, e.txt);
@@ -228,8 +244,11 @@ const lireEtat = (pg) => pg.evaluate(() => { const e = document.querySelector('.
       await attendreQue(pg, () => document.querySelectorAll('[data-fils-tous] button[data-fil]').length >= 3 ? true : null);
       await attendre(1200);
       lu = await ouvrirFil(pg, C3); await attendre(1800);
+      // (9 déc.) L'ÉTAT, pas un délai fixe (règle de preuve n° 5) : l'en-tête de la négociation, 10 s au plus (sous une machine chargée).
+      await attendreQue(pg, () => document.querySelector('.vrm-chat-negociation-etat') ? true : null, undefined, 10000);
+      if (mobile) { const m = await pg.evaluate(() => window.__t.marge); dit(m === '22px', `${nom} : après un rechargement, la conversation se dessine d'emblée au style v4`, m); }
       e = await lireEtat(pg);
-      dit(lu && e.txt && /Prix accepté/.test(e.txt), `${nom} : témoin — une offre acceptée sans rien après reste « Prix accepté »`, JSON.stringify({ txt: e.txt }));
+      dit(lu && e.txt && /Prix accepté/.test(e.txt), `${nom} : témoin — une offre acceptée sans rien après reste « Prix accepté »`, JSON.stringify({ txt: e.txt, lu, fil: (e.fil || '').slice(0, 160) }));
       dit(erreurs.length === 0, `${nom} : aucune erreur de page`, erreurs.join(' | '));
       await ctx.close();
     }

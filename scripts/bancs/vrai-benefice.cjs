@@ -244,18 +244,19 @@ const vue=async(pg,cle)=>{
         await pg.locator('[role="radio"]',{hasText:'Toutes'}).first().waitFor({timeout:30000}).catch(()=>{});
         await pg.locator('[role="radio"]',{hasText:'Toutes'}).first().click().catch(()=>{});
         await pg.locator('[role="radio"][aria-checked="true"]',{hasText:'Toutes'}).first().waitFor({timeout:30000}).catch(()=>{});
+        // (10 déc., maquette v4 05) la feuille « Histoire » de la fiche v4 (un portail) est lue avec la fiche.
         const etatFiche=(tx)=>pg.evaluate((tx)=>{
           const f=[...document.querySelectorAll('.n-fiche')].find((x)=>x.innerText.includes('Baskets inventées '+tx));
           if(!f) return { etat:document.querySelector('.n-fiche')?'autre-fiche':'sans-fiche' };
-          const e=f.querySelector('.vrm-ba');
+          const e=[f,...document.querySelectorAll('[data-fd-v4-feuille="histoire"]')].map((z)=>z.querySelector('.vrm-ba')).find(Boolean);
           if(e) return { etat:'ok', port:e.getAttribute('data-vb-port-achat'), total:e.getAttribute('data-benef-article-valeur'),
             texte:e.innerText.replace(/[  ]/g,' ').replace(/\n/g,' | '), fiche:f.innerText.replace(/[  ]/g,' ') };
-          const tv=f.querySelector('[data-fd-tout-voir]');
+          const tv=[f,...document.querySelectorAll('[data-fd-v4-feuille="histoire"]')].map((z)=>z.querySelector('[data-fd-tout-voir]')).find(Boolean);
           return { etat:tv?(tv.getAttribute('aria-expanded')==='true'?'ouvert':'replie'):'attente' };
         },tx);
         const changement=(tx,avant,ms)=>pg.waitForFunction(([tx,avant])=>{
           const f=[...document.querySelectorAll('.n-fiche')].find((x)=>x.innerText.includes('Baskets inventées '+tx));
-          const e=f?(f.querySelector('.vrm-ba')?'ok':(()=>{ const tv=f.querySelector('[data-fd-tout-voir]'); return tv?(tv.getAttribute('aria-expanded')==='true'?'ouvert':'replie'):'attente'; })()):(document.querySelector('.n-fiche')?'autre-fiche':'sans-fiche');
+          const e=f?([f,...document.querySelectorAll('[data-fd-v4-feuille="histoire"]')].map((z)=>z.querySelector('.vrm-ba')).find(Boolean)?'ok':(()=>{ const tv=[f,...document.querySelectorAll('[data-fd-v4-feuille="histoire"]')].map((z)=>z.querySelector('[data-fd-tout-voir]')).find(Boolean); return tv?(tv.getAttribute('aria-expanded')==='true'?'ouvert':'replie'):'attente'; })()):(document.querySelector('.n-fiche')?'autre-fiche':'sans-fiche');
           return e!==avant;
         },[tx,avant],{timeout:ms,polling:100}).catch(()=>{});
         const fermerFiches=async()=>{
@@ -273,8 +274,14 @@ const vue=async(pg,cle)=>{
           const fin=Date.now()+120000; let r=await etatFiche(tx), touchers=0;
           while(r.etat!=='ok' && Date.now()<fin){
             if(r.etat==='sans-fiche'&&touchers<3){ touchers++; await ligne.click({timeout:30000}).catch(()=>{}); }
-            else if(r.etat==='replie'){ await pg.locator('.n-fiche [data-fd-tout-voir][aria-expanded="false"]').first().click({timeout:10000}).catch(()=>{}); }
+            else if(r.etat==='replie'){ await pg.locator('.n-fiche [data-fd-tout-voir][aria-expanded="false"], [data-fd-v4-feuille="histoire"] [data-fd-tout-voir][aria-expanded="false"]').first().click({timeout:10000}).catch(()=>{}); }
             else if(r.etat==='autre-fiche'){ await fermerFiches(); }
+            // (10 déc., maquette v4 05 validée par Julien : « Parfait applique à toute l'app ») Au téléphone v4, l'histoire et son
+            // « Tout voir » sont derrière « ⋯ » → Histoire : le banc y va par ce chemin ; le détail lu est jugé pareil.
+            else if(r.etat==='attente'&&await pg.locator('.n-fiche [data-fd-v4-plus]:visible').count()){
+              await pg.locator('.n-fiche [data-fd-v4-plus]:visible').first().click({timeout:10000}).catch(()=>{});
+              await pg.locator('[data-fd-v4-histoire]:visible').first().click({timeout:10000}).catch(()=>{});
+            }
             await changement(tx,r.etat,15000);
             r=await etatFiche(tx);
           }

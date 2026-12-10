@@ -54,7 +54,7 @@ const SHOTS = process.env.SHOTS || '';
 const ONGLETS = String(process.env.ONGLETS || 'journee,ventes,achats,retirer,argent').split(',').filter(Boolean);
 const VUES = String(process.env.VUES || '390-sombre,390-clair,1512-sombre,1512-clair').split(',').filter(Boolean);
 const HAUT = estWebkit ? 0 : 47, BAS = estWebkit ? 0 : 34;
-const URL_ONGLET = { journee: 'journee', annonces: 'annonces', ventes: 'ventes', achats: 'achats', retirer: 'achats', argent: 'compta' };
+const URL_ONGLET = { journee: 'journee', annonces: 'annonces', ventes: 'ventes', achats: 'achats', retirer: 'achats', argent: 'compta', messages: 'messages' };   // (10 déc.) messages : ONGLETS=messages, la liste v4 chargée avec son écran
 const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
 
 // ── Avant tout script : la mesure du chargement (layout-shift et rectangles image par image) ──
@@ -225,8 +225,15 @@ function juger({ W, sombre, onglet }) {
   if (tel) {
     if (!barre) out.geo.push('aucune barre du haut');
     else {
-      const h1 = barre.querySelector('h1');
-      if (!h1 || !vis(h1)) out.geo.push('titre pas dans la barre');
+      // (10 déc., maquette v4 19 « Messages ») Une SOUS-PAGE (`data-v3-titre-dessous` : Messages, Réglages, Stock…) : la barre porte le
+      // rond de retour et les ronds d'action, le grand titre est sur SA ligne juste dessous (`.n-v3-titre-ligne`), à la gouttière.
+      const dessous = barre.hasAttribute('data-v3-titre-dessous');
+      const ligneT = dessous ? barre.nextElementSibling : null;
+      const h1 = dessous ? (ligneT && ligneT.matches('.n-v3-titre-ligne') ? ligneT.querySelector('h1') : null) : barre.querySelector('h1');
+      // Page défilée : le titre d'une sous-page est parti sous la barre (comme sur iOS) — il a été jugé page en haut.
+      const parti = dessous && h1 && h1.isConnected && h1.getBoundingClientRect().top < rb.bottom - 1;
+      if (parti) { /* jugé en haut */ }
+      else if (!h1 || !vis(h1)) out.geo.push(dessous ? 'titre pas sur sa ligne sous la barre' : 'titre pas dans la barre');
       else {
         const cs = getComputedStyle(h1), r = h1.getBoundingClientRect();
         const rg = document.createRange(); rg.selectNodeContents(h1); const tx = rg.getBoundingClientRect();
@@ -237,14 +244,17 @@ function juger({ W, sombre, onglet }) {
         const attendu = tient(34, '-.85px') ? 34 : tient(28, '-.6px') ? 28 : 22;   // (9 déc., v4) 34 s'il tient, sinon 28 puis 22
         ecart('titre : taille (34 s’il tient, sinon le palier où il tient)', parseFloat(getComputedStyle(h1).fontSize), attendu, 0.1); ecart('titre : graisse', Number(cs.fontWeight), 700, 0);
         if (h1.scrollWidth > h1.clientWidth + 1) out.geo.push(`titre coupé (${h1.scrollWidth} > ${h1.clientWidth})`);
-        ecart('titre : gauche', tx.left, G4, 1.5); ecart('titre : haut (sous la zone du haut)', r.top - rb.top - HAUT_RENDU(), 17, 1.5);
+        ecart('titre : gauche', tx.left, G4, 1.5);
+        if (dessous) ecart('titre (sous-page) : haut, 4 sous la barre', r.top - rb.bottom, 4, 1.5);
+        else ecart('titre : haut (sous la zone du haut)', r.top - rb.top - HAUT_RENDU(), 17, 1.5);
         const ics = [...barre.querySelectorAll('.n-barre-droite button')].filter(vis);
         if (!ics.length) out.geo.push('aucune icône dans la barre');
         else {
           const ri = ics.map(dessin);
           if (ri.length > 2) out.geo.push(`${ri.length} ronds (2 au plus)`);
           for (const q of ri) { ecart('icône : côté', q.width, 38, 0.6); ecart('icône : haut', q.height, 38, 0.6); }
-          ecart('icônes : centre / titre', (ri[0].top + ri[0].bottom) / 2 - (r.top + r.bottom) / 2, 0, 2.5);
+          if (dessous) { const rr = [...barre.querySelectorAll('.n-barre-gauche > button')].filter(vis).map(dessin)[0]; if (!rr) out.geo.push('sous-page : aucun rond de retour'); else { ecart('retour : côté', rr.width, 38, 0.6); ecart('retour : bord gauche', rr.left, G4, 0.6); ecart('retour : centre / icônes', (rr.top + rr.bottom) / 2 - (ri[0].top + ri[0].bottom) / 2, 0, 1); } }
+          else ecart('icônes : centre / titre', (ri[0].top + ri[0].bottom) / 2 - (r.top + r.bottom) / 2, 0, 2.5);
           for (let i = 1; i < ri.length; i++) ecart('icônes : écart', ri[i].left - ri[i - 1].right, 10, 0.6);   // (8 déc.) 8, pas 6 : les zones de 44 ne se chevauchent pas
           ecart('dernière icône : bord droit', innerWidth - ri[ri.length - 1].right, G4, 0.6);
         }
@@ -474,6 +484,15 @@ async function allerRetirer(pg) {
         for (const k of Object.keys(r)) if (Array.isArray(r[k]) && k !== 'dessus' && Array.isArray(r0[k])) { const vu = new Set(r[k].map((x) => JSON.stringify(x))); for (const x of r0[k]) if (!vu.has(JSON.stringify(x))) r[k].push(x); }
         r.vus.pilules = Math.max(r.vus.pilules, r0.vus.pilules); r.vus.blocs = Math.max(r.vus.blocs, r0.vus.blocs);
         if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-${vue}-defile.png`) }).catch(() => {});
+        // (9 déc.) FEUILLES=<nom>:<sélecteur>[><sélecteur>…];… : une capture par feuille (maquettes 03, 04, 24…), APRÈS le jugement
+        // (rien de jugé ne change) ; chaque sélecteur est touché à son tour, puis Échap referme tout.
+        if (SHOTS && process.env.FEUILLES) for (const f of String(process.env.FEUILLES).split(';').filter(Boolean)) {
+          const [nom, chaine] = [f.slice(0, f.indexOf(':')), f.slice(f.indexOf(':') + 1)];
+          await o.pg.evaluate(() => { for (const e of [document.scrollingElement, ...document.querySelectorAll('main, .vrm-main, .n-coque-ecran, .n-page')].filter(Boolean)) e.scrollTop = 0; });
+          for (const q of chaine.split('>')) { await o.pg.locator(q).first().click({ timeout: 5000 }).catch((e) => console.log(`   (feuille ${nom} : ${q} pas touché — ${String(e.message).split('\n')[0]})`)); await o.pg.waitForTimeout(900); }
+          await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-${vue}-${nom}.png`) }).catch(() => {});
+          for (let i = 0; i < 3; i++) { await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(400); }
+        }
         juges++;
         const lignes = [
           ['V1 rien ne bouge au chargement', bouge],
