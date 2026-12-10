@@ -27,6 +27,9 @@ parcourir('src');
 const noir = (v) => {
   const s = String(v).trim().toLowerCase();
   if (s === 'black') return true;
+  // (10 déc., décision de Julien : « le design en noir comme sur iPhone sur l'ordinateur ») LE noir du v4 — page #0B0B0D, la valeur
+  // du téléphone (src/natif/v3.css `--n-v3-fond`) — est le sombre de VRM partout ; tout AUTRE noir (#000, #0A0A0B, #1C1C1E…) reste refusé.
+  if (s === '#0b0b0d' || /^rgba?\(\s*11[\s,]+11[\s,]+13(?:[\s,/]+[\d.]+%?)?\s*\)$/.test(s)) return false;
   let m = /^#([0-9a-f]{3})$/.exec(s); if (m) return [...m[1]].every((c) => parseInt(c + c, 16) <= 0x12);
   m = /^#([0-9a-f]{6})$/.exec(s); if (m) return [0, 2, 4].every((i) => parseInt(m[1].slice(i, i + 2), 16) <= 0x12);
   // Un voile (transparence < 0,9 : `rgb(0 0 0 / .28)`) teinte ce qui est dessous ; ce n'est pas un fond noir.
