@@ -25,7 +25,7 @@ export function VentesEmailSites({ liste }) {
           const avant = x.limite ? jourCourt(x.limite) : '';
           // Une ligne courte (390 px) : « avant le 13 déc. » (« reçue par e-mail » est dit par le titre du groupe), sinon « Par e-mail » ;
           // « À confirmer » (hors des totaux : dit une fois sous le groupe).
-          const sous = x.issue === 'sure' ? (avant ? tr('vem.avant', { date: avant }) : tr('vem.recueCourt')) : tr('vem.aConfirmer');
+          const sous = x.issue === 'sure' ? (avant ? tr('vem.avant', { date: avant }) : tr('vem.recueCourt')) : x.peutEtreDeja ? tr('vem.peutEtre') : tr('vem.aConfirmer');
           // Le montant ÉCRIT dans l'e-mail (prix de vente, sinon ce que le site verse) ; « — » s'il n'est pas lu. Ce qui COMPTE dans
           // VENDU suit la règle du site (`eur`).
           const vu = x.affiche != null ? x.affiche : x.eur;
@@ -33,7 +33,7 @@ export function VentesEmailSites({ liste }) {
             <LigneListe key={x.cle} image={<span className="n-vem-logo"><LogoSite site={x.site} taille={22} nom={NOM_SITE[x.site]}/></span>}
               titre={x.titre || tr('vem.sansTitre', { site: NOM_SITE[x.site] })} sous={sous} valeur={vu != null ? euros(vu) : '—'}
               fin={lien ? 'chevron' : null} onClick={lien ? () => { try { window.open(lien, '_blank', 'noopener'); } catch (_) {} } : null}
-              attrs={{ 'data-vem-ligne': x.site, 'data-vem-issue': x.issue }} attrsCorps={{ 'aria-label': tr('vem.ouvrir', { site: NOM_SITE[x.site], titre: x.titre || NOM_SITE[x.site] }) }}/>
+              attrs={{ 'data-vem-ligne': x.site, 'data-vem-issue': x.issue, 'data-vem-peut-etre': x.peutEtreDeja ? '' : undefined }} attrsCorps={{ 'aria-label': tr('vem.ouvrir', { site: NOM_SITE[x.site], titre: x.titre || NOM_SITE[x.site] }) }}/>
           );
         })}
       </ListeGroupee>

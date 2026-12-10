@@ -173,7 +173,7 @@ export function dernieresVentes(lignes, n = 5) {
   const vus = new Set(), out = [];
   for (const l of [...lignes].filter((x) => x && Number.isFinite(Number(x.ts)) && x.tx != null && String(x.tx) !== '' && x.plateforme).sort((a, b) => Number(b.ts) - Number(a.ts))) {
     const cle = l.plateforme + ':' + l.tx; if (vus.has(cle)) continue; vus.add(cle);
-    out.push({ cle, plateforme: l.plateforme, tx: String(l.tx), ts: Number(l.ts), eur: l.eur, compte: l.compte || '' });
+    out.push({ cle, plateforme: l.plateforme, tx: String(l.tx), ts: Number(l.ts), eur: l.eur, compte: l.compte || '', ...(l.email ? { email: true, titre: String(l.titre || '') } : {}) });   // (10 déc.) une vente reçue par e-mail : son titre lu
     if (out.length >= n) break;
   }
   return out;

@@ -135,7 +135,7 @@ import { finDeLigne as finDeLigneSuivi, finDeLigneTransporteur as finDeTranspSui
 import { arriveeColisEmail, arriveeColisVinted, jourLocal, texteArrivee } from '../../api/_lib/arrivee-colis.js';
 import { indexRecusParTransaction, recuDeLAchat, bilanRecusAchat } from '../../api/_lib/recu-achat.js';
 import { etatRetrait, estAVerifier, urgenceTri, GARDE_MAX_J, limiteEstimee } from '../../api/_lib/retrait-colis.js';
-import { DELAI_EXPEDITION_J, limiteExpedition, lireDateLimite, echeanceLimite, texteLimiteEnvoi, bordsParTransaction, TEXTE_ESTIMEE_DEPASSEE, heureCourte as heureCourteJ } from '../../api/_lib/limite-envoi.js';
+import { DELAI_EXPEDITION_J, limiteExpedition, lireDateLimite, echeanceLimite, texteLimiteEnvoi, bordsParTransaction, TEXTE_ESTIMEE_DEPASSEE, heureCourte as heureCourteJ, limiteDepuisInstant } from '../../api/_lib/limite-envoi.js';
 import { photoArticle, photoCommande, demandesPhotosVentes, photosTransactionsLues, photosVenteVintedCandidates, choisirPhotoDisponible } from '../photosArticles.js';
 import { publierPhotosVentes, photoVentePubliee } from '../ventes/photosVentesPub.js';
 import { ResponsiveChatPortal, telFil, useDeuxVolets } from '../ChatPortal.jsx';
@@ -22051,7 +22051,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const exTout = vintedLu ? expeditions().filter(e => !e.o || matchOrd(e.o)) : [];
     const lbcParTx = new Map(((lbcVentes && lbcVentes.ventes) || []).map((o) => [String(o && o.txId != null ? o.txId : ''), o]));
     const autresColis = [
-      ...(voitSite('vestiaire') ? (((colisVestiaire(vcEtat) || {}).aEnvoyer) || []) : []).map((v) => { const tr = transporteurDuColis({ declare: v.transporteur, suivi: v.suivi }); return { __autre: 'vc', key: 'vc:' + v.id, v, tr, trNom: nomEnvoye(tr), dl: joursAvantVc(v.limite) }; }),
+      ...(voitSite('vestiaire') ? (((colisVestiaire(vcEtat) || {}).aEnvoyer) || []) : []).map((v) => { const tr = transporteurDuColis({ declare: v.transporteur, suivi: v.suivi }); return { __autre: 'vc', key: 'vc:' + v.id, v, tr, trNom: nomEnvoye(tr), dl: joursAvantVc(v.limite),
+        // (10 déc.) La date limite LUE (Vestiaire, ou son e-mail de vente) écrite sur la rangée, comme eBay : jour et heure de Paris.
+        lim: v.limite ? limiteDepuisInstant(v.limite, Date.now()) : null }; }),
       // (28 nov., ebay-livraison) Le transporteur LU chez eBay (choisi par l'acheteur, `shippingStep`) et la date limite LUE
       // (`shipByDate`, le délai de préparation de l'annonce) en jour et heure de Paris (`limiteEbay`) — la règle du nombre
       // « à envoyer » ne change pas (`colisEbay`) : chaque commande y est une fois.
@@ -25653,7 +25655,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 const fiche = item != null ? numeros[String(item)] : null; const an = annonceDe(item);
                 const num = String((o ? ((bd ? numForBord(bd) : '') || (en && en.numero) || '') : '') || (fiche && fiche.numero) || '');
                 const titreLu = o && !(o._venteEmail && String(o.title || '') === 'Vente Vinted') ? String(o.title || '') : '';
-                const titre = titreLu || String((an && an.title) || (fiche && fiche.title) || '') || (x.plateforme === 'Vinted' ? tr('v2.dv.enLecture') : '');
+                const titre = titreLu || String((an && an.title) || (fiche && fiche.title) || '') || (x.email ? String(x.titre || '') : '') || (x.plateforme === 'Vinted' ? tr('v2.dv.enLecture') : '');
                 // (28 nov., boutons-donnees — « Dernières ventes » en tuiles vides chez Julien) La liste des ventes n'a la photo que d'une
                 // vente sur quatre : les MÊMES sources que la liste de Ventes (`photosVenteVintedCandidates` : l'annonce de CETTE
                 // transaction, la transaction rangée, le coffre, la fiche N° — par identité), puis celle publiée par Ventes.

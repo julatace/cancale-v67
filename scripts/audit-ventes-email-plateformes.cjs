@@ -351,6 +351,24 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
     dit(dd2.filter((x) => /^vente-email-/.test(x)).length === 1, 'N3 un second e-mail de la même vente ne sonne pas', JSON.stringify(dd2));
   });
 
+  // ── Le premier e-mail de chaque site (le guide « Recevoir tes ventes par e-mail ») ──
+  await essaie('M — marque du premier e-mail', async () => {
+    base = new Map();
+    await envoyer(EBAY.texte);
+    const m1 = base.get(k(J, 'email_sites_vus'));
+    dit(m1 && m1.ebay && m1.ebay.premier && !m1.vestiaire, 'M1 le premier e-mail eBay est noté (eBay seulement)', JSON.stringify(m1));
+    const premier = m1 && m1.ebay && m1.ebay.premier;
+    await envoyer(mail({ ...EBAY.anglais, date: '2026-12-11T09:00:00.000Z' }));
+    const m2 = base.get(k(J, 'email_sites_vus'));
+    dit(m2 && m2.ebay.premier === premier, 'M2 un e-mail suivant ne change jamais la date du premier');
+    base = new Map();
+    await envoyer(pieges[7][1]);
+    dit(!base.has(k(J, 'email_sites_vus')), 'M3 un faux expéditeur ne compte jamais comme « e-mail eBay reçu »');
+    base = new Map();
+    await envoyer(VEST.texte);
+    dit(base.get(k(J, 'email_sites_vus')) && base.get(k(J, 'email_sites_vus')).vestiaire, 'M4 Vestiaire par le relais Apple : noté');
+  });
+
   // ── Vinted inchangé ────────────────────────────────────────────────────────────────
   await essaie('W — Vinted', async () => {
     base = new Map();

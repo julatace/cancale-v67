@@ -637,6 +637,8 @@ const VentesTableau = aLaDemande(() => import('./natif/ecrans/VentesTableau.jsx'
 // ⟦→ ecrans/Comptabilite.jsx #38⟧
 const AchatsTableau = aLaDemande(() => import('./natif/ecrans/AchatsTableau.jsx'));
 const VentesNatif = aLaDemande(() => import('./natif/ecrans/Ventes.jsx'));
+// (10 déc.) « Recevoir tes ventes par e-mail » proposé dans l'espace eBay tant qu'aucun e-mail eBay n'est arrivé (src/GuideVentesEmail.jsx).
+const ProposerGuideVentesEmailLazy = aLaDemande(() => import('./GuideVentesEmail.jsx').then((m) => ({ default: m.ProposerGuideVentesEmail })));
 // (29 nov., lot factures-acheteur) « Envoyer la facture à l'acheteur » à côté de chaque vente (src/FactureAcheteur.jsx).
 const CelluleFactureVente = aLaDemandeDiscret(() => import('./FactureAcheteur.jsx'));
 const RetoursVentes = aLaDemande(() => import('./natif/ecrans/RetoursVentes.jsx'));   // (20 nov.) Retours et litiges, une présentation
@@ -10722,7 +10724,9 @@ const ventesFaites = ({ vinted, lbc, ebay, vestiaire, cachee, excluAutre, import
     // (1er déc., tout-compter) Sans date : NOMMÉE à son site (« vente pas datée »), plus comptée dans `sansDate` — que
     // chaque écran dit « Leboncoin sans date » (une vente importée ou vendue ailleurs y était annoncée « Leboncoin »).
     if (!t) { nonComptees.push({ plateforme: pl, raison: 'vente pas datée', ts: null, ...marque }); continue; }
-    lignes.push({ plateforme: pl, ts: t, eur, compte: '', heureLue: false, ...marque });
+    // (10 déc.) Une vente par e-mail porte SON identité (`tx` : le n° de commande ou d'annonce lu) et son titre (affichage) :
+    // « Dernières ventes » d'Aujourd'hui la montre comme les autres (jamais par le titre).
+    lignes.push({ plateforme: pl, ts: t, eur, compte: '', heureLue: false, ...marque, ...(parEmail ? { tx: String(v.ref || v.id), titre: String(v.titre || '') } : {}) });
   }
   // (11 nov., saisie rapide) VENDU AILLEURS, au jour SAISI (src/venteAilleurs.js).
   for (const m of (main || [])) {
@@ -36336,7 +36340,7 @@ function AppCoeur() {
             const cmd=ebayCmdTous&&Array.isArray(ebayCmdTous.items)&&!ill?ebayCmdTous.items.filter((o)=>(o._compte||'principal')===ref||(ref==='principal'&&!o._compte)):null;
             const colis=cmd?colisEbay(cmd):null;
             const numDe=(a)=>{ if(a&&Array.isArray(a.lineItems)){ const l0=a.lineItems[0]||{}; return numEbayLu(l0.sku,l0.legacyItemId||l0.itemId,null,null)||''; } return numEbayLu(a&&a.sku,a&&a.itemId,null,a&&a.debut)||''; };
-            return sec==='tableau'?<TableauEbay key={'tb-'+ref} compte={ref} headers={enTeteSession} aExpedier={colis?colis.aPoster.length:null} onSection={allerSec} onMessages={()=>{ setEbayVue(ref); setTab('ebay_messages'); }} onReconnecter={allerComptesEbay}/>
+            return sec==='tableau'?<><ProposerGuideVentesEmailLazy site="ebay"/><TableauEbay key={'tb-'+ref} compte={ref} headers={enTeteSession} aExpedier={colis?colis.aPoster.length:null} onSection={allerSec} onMessages={()=>{ setEbayVue(ref); setTab('ebay_messages'); }} onReconnecter={allerComptesEbay}/></>
               :sec==='argent'?<ArgentEbay key={'ar-'+ref} compte={ref} headers={enTeteSession} commandes={cmd} numDe={numDe} onReconnecter={allerComptesEbay}/>
               :sec==='trafic'?<TraficEbay key={'tf-'+ref} compte={ref} headers={enTeteSession} numDe={numDe} domaine={domaine} onReconnecter={allerComptesEbay} onPromotion={()=>allerSec('promo')} onAnnonces={()=>allerSec('annonces')} confirm={askConfirm} photosDe={photosFicheEbay}/>
               :<SanteEbay key={'sa-'+ref} compte={ref} headers={enTeteSession} domaine={domaine} onReconnecter={allerComptesEbay} onAnnonces={()=>allerSec('annonces')} confirm={askConfirm} photosDe={photosFicheEbay}/>;

@@ -28,12 +28,16 @@ if (process.argv.includes('--prouve')) {
     ['Leboncoin compté au net', "if (site === 'leboncoin') return montantEur(m.prix);", "if (site === 'leboncoin') return montantEur(m.net);"],
     ['une fin seule est une vente', 'if (!vrai(l.vente)) continue;', ''],
     ['autre devise comptée', "str(m.devise).toUpperCase() === 'EUR' && ", ''],
+    ['Leboncoin « peut-être déjà » ignoré', "if (site === 'leboncoin' && peutEtreDejaLbc(x, lbc))", 'if (false)'],
+    ['montant différent pris pour le même', 'if (!memeMontant) continue;', ''],
+    ['jour différent pris pour le même', 'if (memeJour) return true;', 'return true;'],
+    ['colis e-mail : une vente partie comptée', 'if (!x || x.parti ||', 'if (!x ||'],
   ];
   let attrapees = 0;
   for (const [nom, avant, apres] of MUT) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ves-mut-'));
     execFileSync('cp', ['-r', path.join(R, 'api'), path.join(R, 'src'), path.join(R, 'package.json'), dir]);
-    const f = path.join(dir, 'src/ventesEmailSites.js');
+    const f = path.join(dir, 'api/_lib/ventes-email-sites.js');
     const t = fs.readFileSync(f, 'utf8');
     if (!t.includes(avant)) { console.log('⚠️  mutation introuvable : ' + nom); continue; }
     fs.writeFileSync(f, t.replace(avant, apres));
@@ -52,7 +56,7 @@ const dit = (c, l, d = '') => { if (c) { ok++; console.log('✅ ' + l); } else {
 
 (async () => {
   let M = null, V = null;
-  try { M = await import('file://' + path.join(R, 'src/ventesEmailSites.js')); } catch (e) { dit(false, 'module src/ventesEmailSites.js absent', String(e).slice(0, 120)); }
+  try { M = await import('file://' + path.join(R, 'api/_lib/ventes-email-sites.js')); } catch (e) { dit(false, 'module src/ventesEmailSites.js absent', String(e).slice(0, 120)); }
   try { V = await import('file://' + path.join(R, 'api/_lib/ventes-regle.js')); } catch (e) { dit(false, 'api/_lib/ventes-regle.js', String(e).slice(0, 160)); }
   if (!M || !V) { console.log(`\n${ok} ✅ · ${ko} ❌`); process.exit(1); }
   const NOW = Date.parse('2026-12-10T12:00:00Z');
@@ -107,7 +111,42 @@ const dit = (c, l, d = '') => { if (c) { ok++; console.log('✅ ' + l); } else {
   dit(r200.sures.length === 200 && vf3.lignes.length === 200 && vf3.lignes.reduce((s, l) => s + l.eur, 0) === 123456 + 199 * 10, 'V4 200 ventes, un montant à 6 chiffres : toutes comptées, somme exacte');
   const gbp = L({ site: 'vestiaire', cle: 'a1', annonce: '41110000', montant: { net: { valeur: 100, devise: 'GBP' }, prix: null, total: null } });
   dit(M.ventesEmailSites({ ...base, lignes: [gbp] }).sures[0].eur === null, 'V5 autre devise : jamais convertie, « pas lu »');
+  // D — Leboncoin : même montant, même jour, aucune identité commune ⇒ « peut-être déjà », jamais compté deux fois
+  const lbJour = L({ site: 'leboncoin', cle: 'c2600555555', commande: '2600555555', titre: 'Veja V-10', montant: { net: null, prix: eur(65), total: null }, venduLe: '2026-12-10T09:00:00.000Z' });
+  const capte = { txId: '9988776655', itemId: '2700000001', isSeller: true, title: 'Autre titre', price: 6500, dateVente: '2026-12-10T08:30:00Z' };
+  r = M.ventesEmailSites({ ...base, lignes: [lbJour], lbc: [capte] });
+  dit(!r.sures.length && r.aConfirmer.length === 1 && r.aConfirmer[0].peutEtreDeja === true, 'D1 même montant, même jour, sans identité commune ⇒ « peut-être déjà dans tes ventes », à confirmer', JSON.stringify(r).slice(0, 200));
+  const vfD = V.ventesFaites({ vinted: [], lbc: [capte], ebay: [], vestiaire: [], importees: M.pourVendu([...r.sures, ...r.aConfirmer]) });
+  dit(vfD.lignes.length === 1 && vfD.lignes[0].eur === 65, 'D2 VENDU : 65 € compté UNE fois (la capture), jamais deux', JSON.stringify(vfD.lignes));
+  r = M.ventesEmailSites({ ...base, lignes: [lbJour], lbc: [{ ...capte, price: 7000 }] });
+  dit(r.sures.length === 1, 'D3 montant différent ⇒ deux ventes différentes, la vente e-mail est sûre');
+  r = M.ventesEmailSites({ ...base, lignes: [lbJour], lbc: [{ ...capte, dateVente: '2026-12-08T10:00:00Z' }] });
+  dit(r.sures.length === 1, 'D4 jour différent ⇒ sûre');
+  r = M.ventesEmailSites({ ...base, lignes: [lbJour], lbc: [{ ...capte, dateVente: '', at: '2026-12-11T10:00:00Z' }] });
+  dit(r.aConfirmer.length === 1 && r.aConfirmer[0].peutEtreDeja, 'D5 capture sans date de vente, lue le lendemain ⇒ pas su ⇒ « peut-être déjà »');
+  r = M.ventesEmailSites({ ...base, lignes: [lbJour], lbc: [{ ...capte, title: 'Veja V-10' , price: 9900 }] });
+  dit(r.sures.length === 1, 'D6 même TITRE, autre montant ⇒ jamais relié par le titre (sûre)');
+  r = M.ventesEmailSites({ ...base, lignes: [L({ site: 'ebay', cle: 'c3', commande: '12-33333-33333', montant: { net: null, prix: eur(65), total: null } })], ebay: [{ orderId: '99-1', creationDate: '2026-12-10T08:00:00Z', lineItems: [] }] });
+  dit(r.sures.length === 1, 'D7 eBay : le n° de commande est celui de l’API (format prouvé) ⇒ la règle « peut-être » ne s’y applique pas');
+  // C — colis à envoyer (widget, rappels)
+  const cE = M.colisEmailAEnvoyer({ sures: [{ site: 'leboncoin' }, { site: 'ebay' }, { site: 'ebay', parti: true }, { site: 'vestiaire' }], aConfirmer: [{ site: 'ebay' }] });
+  dit(cE && cE.total === 2 && cE.leboncoin === 1 && cE.ebay === 1, 'C1 colis e-mail : sûres non parties, Vestiaire jamais (déjà dans vc_ventes), à confirmer jamais', JSON.stringify(cE));
+  dit(M.colisEmailAEnvoyer(null) === null, 'C2 pas su ⇒ null (jamais 0)');
+  // E — l'état « e-mail reçu » du guide (src/guideVentesEmailEtat.js)
+  let GE = null; try { GE = await import('file://' + path.join(R, 'src/guideVentesEmailEtat.js')); } catch (e) { dit(false, 'E module src/guideVentesEmailEtat.js', String(e).slice(0, 120)); }
+  if (GE) {
+    const lireAvec = (marque, journal) => async (q) => (q.startsWith('id=eq.email_sites_vus') ? marque : (typeof journal === 'function' ? journal(q) : journal));
+    let et = await GE.etatSitesEmail(lireAvec([{ v: { premier: '2026-12-12T09:00:00Z' } }], []));
+    dit(et.vestiaire === Date.parse('2026-12-12T09:00:00Z') && et.leboncoin === 0 && et.ebay === 0, 'E1 marque du serveur ⇒ « 1er e-mail reçu le 12 déc. » ; rien ailleurs ⇒ « aucun »', JSON.stringify(et));
+    et = await GE.etatSitesEmail(lireAvec([], (q) => (/ebay/.test(q) ? [{ at: '2026-11-02T10:00:00Z' }] : [])));
+    dit(et.ebay === Date.parse('2026-11-02T10:00:00Z') && et.vestiaire === 0, 'E2 sans marque : le plus ancien e-mail du journal de réception', JSON.stringify(et));
+    et = await GE.etatSitesEmail(lireAvec(null, null));
+    dit(et.vestiaire === null && et.leboncoin === null && et.ebay === null, 'E3 lectures ratées ⇒ « pas su » (jamais « aucun »)', JSON.stringify(et));
+    et = await GE.etatSitesEmail(lireAvec(null, []));
+    dit(et.vestiaire === null, 'E4 marque illisible et journal vide ⇒ pas su (le journal peut être purgé)', JSON.stringify(et));
+  }
   // G
+  r = M.ventesEmailSites({ ...base, lignes: [vc1, lb1, eb1] });
   const g = M.aMontrer({ sures: [{ ...r.sures[0], parti: true }, r.sures[1]], aConfirmer: [{ cle: 'x', site: 'ebay', issue: 'probable' }] });
   dit(g.length === 2 && g[1].issue === 'probable', 'G1 le groupe : les sûres encore à envoyer, puis « à confirmer »');
   dit(M.lienVenteSite({ site: 'ebay', commande: '12-34567-89012' }) === 'https://www.ebay.fr/mesh/ord/details?orderid=12-34567-89012' && M.lienVenteSite({ site: 'leboncoin', commande: '2600123456' }).endsWith('/transaction/2600123456') && M.lienVenteSite({ site: 'ebay', commande: 'abc' }) === 'https://www.ebay.fr/sh/ord', 'G2 le lien par le n° LU ; n° illisible ⇒ la page des ventes du site');

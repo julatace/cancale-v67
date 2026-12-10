@@ -259,3 +259,11 @@
   .n-vem-logo { display: flex; align-items: center; justify-content: center; inline-size: 100%; block-size: 100%; }
   .n-vem-geste { margin-block-start: 8px; }
 }
+
+/* (10 déc.) Le guide « Recevoir tes ventes par e-mail » (src/GuideVentesEmail.jsx) et sa rangée proposée dans un espace. */
+@layer vrm-natif {
+  .n-gve-bloc { margin-block: 12px 20px; display: grid; gap: 10px; }
+  .n-gve-adresse { font-size: 15px; word-break: break-all; color: var(--n-encre); margin: 0; }
+  .n-gve-propose { margin-block-end: 20px; }
+  .n-gve-plus-tard { margin-inline-start: 22px; min-block-size: 44px; }
+}

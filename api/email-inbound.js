@@ -2859,6 +2859,12 @@ export async function traiterEmail(req, res) {
   let clsVente = { site: '', issue: 'inconnu' };
   try { clsVente = classerEmailVente({ from: mail.from, subject, html: mail.html, authentification: enteteAuthentification(corpsBrut) }, corpsTexte, dateDeLEmail(corpsBrut) || now); } catch (_) { clsVente = { site: '', issue: 'inconnu' }; }
   { const st = contexteVendeur.getStore(); if (st) st.classeur = { site: clsVente.site || '', evenement: clsVente.evenement || '', issue: clsVente.issue || '' }; }
+  // (10 déc.) LE PREMIER E-MAIL REÇU DE CHAQUE SITE (Vestiaire, Leboncoin, eBay) — le guide « Recevoir tes ventes par e-mail »
+  // dit « 1er e-mail reçu le … ✓ ». Écrit UNE fois par site (comparer-et-échanger), seulement d'un expéditeur exact, signé ou
+  // relayé (jamais d'une imitation ni d'un transfert à la main). Un confort : une écriture ratée ne fait pas rejouer l'e-mail.
+  if (SITES_CLASSES.includes(clsVente.site) && ['authentifie', 'domaine', 'relais'].includes(clsVente.expediteur)) {
+    try { await modifierCas('email_sites_vus', (cur) => (cur && cur[clsVente.site] ? undefined : { ...(cur || {}), [clsVente.site]: { premier: now } })); } catch (_) { /* confort */ }
+  }
 
   try {
     // 00) (28 nov., ebay-livraison — §2.8) L'ÉTIQUETTE eBAY PRÉPAYÉE PAR L'ACHETEUR, reçue par e-mail : un e-mail d'eBay

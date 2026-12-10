@@ -33,7 +33,8 @@ import { comptesHorsTotaux } from '../src/rolesComptes.js';   // (21 nov.) compt
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { moisPhotoWidget, moisVenteEmail } from './_lib/mois-widget.js';   // (30 nov., lot benefices-jours) le mois de PARIS   // (11 nov.) chaque appel sortant a un délai
 import { prefixeLike } from '../src/motifLike.js';
-import { enLigneWidget } from './_lib/enligne-widget.js';   // (1er déc.) « en ligne » : jamais un nombre de plus de 2 jours sans le dire
+import { enLigneWidget } from './_lib/enligne-widget.js';
+import { requeteVentesEmailSites, ventesEmailSites, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail   // (1er déc.) « en ligne » : jamais un nombre de plus de 2 jours sans le dire
 // api/widget.js
 // ────────────────────────────────────────────────────────────────────────────
 // DONNÉES DU WIDGET écran d'accueil (app Scriptable sur iPhone).
@@ -256,13 +257,28 @@ async function lireDeparts() {
 async function colisAutresSites(fait, m, departs = null) {
   try {
     const [l, v, li] = await Promise.all([ligneProjetee('lbc_ventes', ['ventes']), ligneProjetee('vc_ventes', ['ventes']), ligneProjetee('vc_listings', ['liens'])]);
-    return resumeColisSites({
+    const r = resumeColisSites({
       lbc: l === undefined ? null : ((l && l.ventes && typeof l.ventes === 'object') ? l.ventes : {}),
       // (2 nov., soir) « Colis fait » Vestiaire et les N° donnés (main), la règle de Colis.
       vc: (v === undefined || li === undefined) ? null : { ventes: (v && v.ventes) || null, liens: (li && li.liens) || {}, auto: numerosVcAvecLiens((m && m.vrm_vc_numeros) || {}, m && m.vrm_vc_liens), fait: (m && m.vrm_vc_colis_done) || {}, departs },
       fait,
     });
+    // (10 déc.) Les ventes LUES (identités), pour ne jamais compter deux fois une vente aussi reçue par e-mail.
+    return { ...r, _lbc: l === undefined ? null : Object.values((l && l.ventes && typeof l.ventes === 'object') ? l.ventes : {}),
+      _vc: v === undefined ? null : Object.entries((v && v.ventes && typeof v.ventes === 'object') ? v.ventes : {}).map(([id, x]) => ({ id, productId: x && x.productId })) };
   } catch (_) { return { leboncoin: null, vestiaire: null }; }
+}
+// (10 déc., ventes-email-plateformes) LES COLIS LEBONCOIN / EBAY CONNUS PAR E-MAIL SEULEMENT (la règle de l'app,
+// api/_lib/ventes-email-sites.js) : une lecture projetée. eBay relié par l'API ⇒ l'API fait foi (eBay compté par `colisEbay`),
+// la vente e-mail eBay ne s'ajoute pas ; aucun compte eBay relié ⇒ elle compte. Illisible ⇒ null (rien ajouté, jamais 0 inventé).
+async function colisEmailDuVendeur(autres) {
+  try {
+    // eBay « relié » = au moins une ligne de commandes lue par l'API (`ebay_orders*`, les identifiants seuls).
+    const [lignes, cmd] = await Promise.all([fetchPaginated(scoped('app_data?' + requeteVentesEmailSites())), fetchPaginated(scoped('app_data?id=like.ebay_orders%25&select=id'))]);
+    if (!Array.isArray(lignes) || !Array.isArray(cmd)) return null;
+    const ebayRelie = cmd.length > 0;
+    return colisEmailAEnvoyer(ventesEmailSites({ lignes, vc: autres && autres._vc, lbc: autres && autres._lbc, ebay: ebayRelie ? null : [] }));
+  } catch (_) { return null; }
 }
 // (9 nov.) + ce qui a été RELU dans le texte de l'e-mail des anciens bordereaux
 // (transporteur, n° Mondial Relay — api/_lib/transporteur-anciens.js), seulement là
@@ -838,6 +854,7 @@ export default async function handler(req, res) {
     const sold = txSold ? [] : await harvestOrders('sold', vivants);
     const autres = m ? await colisAutresSites(m.vrm_lbc_colis_done, m, departs) : { leboncoin: null, vestiaire: null };
     const lbcC = autres.leboncoin, vcC = autres.vestiaire;
+    const emailC = m ? await colisEmailDuVendeur(autres) : null;
     const purchased = txBuy ? [] : await harvestOrders('purchased', vivants);
 
     // ⚠️ AVANT TOUT LE RESTE : a-t-on seulement pu LIRE ? Un chiffre absent est
@@ -1006,10 +1023,10 @@ export default async function handler(req, res) {
       // (1er nov., audit A4) + Leboncoin (aucune date limite : dans aucun jour)
       // et Vestiaire (sa date limite) — le nombre de Colis et de Ma journée.
       ship: {
-        total: shipTotal + (eb ? eb.total : 0) + (lbcC ? lbcC.total : 0) + (vcC ? vcC.total : 0),
+        total: shipTotal + (eb ? eb.total : 0) + (lbcC ? lbcC.total : 0) + (vcC ? vcC.total : 0) + (emailC ? emailC.total : 0),
         overdue: shipOverdue + (eb ? eb.overdue : 0) + (vcC ? vcC.overdue : 0),
         today: shipToday + (eb ? eb.today : 0) + (vcC ? vcC.today : 0), tomorrow: shipTomorrow + (eb ? eb.tomorrow : 0) + (vcC ? vcC.tomorrow : 0),
-        vinted: shipTotal, ebay: eb, leboncoin: lbcC, vestiaire: vcC,
+        vinted: shipTotal, ebay: eb, leboncoin: lbcC, vestiaire: vcC, parEmail: emailC,   // (10 déc.) ventes Leboncoin / eBay connues par e-mail
         auMoins: !eb || !lbcC || !vcC, manque: [!eb && 'eBay', !lbcC && 'Leboncoin', !vcC && 'Vestiaire'].filter(Boolean),
         // (22 oct.) L'heure limite la plus proche, par jour (« avant 10 h »), et
         // les ventes Vinted dont la limite n'a pas pu être connue (ni email, ni
