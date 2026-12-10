@@ -12,6 +12,7 @@ require('./_porte-banc.cjs');
 //     nuage redevient « sauvegardé » ;
 //   · « Réessayer maintenant » renvoie tout de suite.
 'use strict';
+const { basculerSombre } = require('./_sombre.cjs');   // 9 déc. : « Mode sombre » = la pilule « Sombre » d'Apparence
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const DIST = path.join(__dirname, '..', '..', 'dist');
@@ -57,8 +58,7 @@ const srv = http.createServer((q, r) => {
     await pg.waitForTimeout(3500);
     enPanne = true;
     // L'interrupteur « Mode sombre » de Réglages (16 oct. : une ligne à interrupteur).
-    const bascule = pg.locator('[data-reglage-sombre]').first();
-    await bascule.click().catch(() => {});
+    await basculerSombre(pg).catch(() => {});
     await pg.waitForTimeout(2000);
     const etat1 = await pg.getAttribute('.vrm-sync-status', 'data-sync-etat').catch(() => null);
     dit(etat1 === 'error', 'la base refuse l’envoi : le nuage passe en erreur', String(etat1));

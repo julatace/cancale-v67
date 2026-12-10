@@ -18,9 +18,12 @@
 // VUE PURE : elle ne lit aucune donnée et ne porte aucune règle — elle dessine l'objet de `articleFiche`
 // (src/ficheProduit.js) et les gestes que lui passe `FichePaire.jsx`. Aucun style en ligne : src/natif/fiche.css.
 import React from 'react';
-import { PagePoussee, Groupe, Rangee, Plaque, Bouton, Feuille, Photos, Herite, Glyphe, useOrdinateur } from '../index.js';
+import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Photos, Herite, Glyphe, useOrdinateur } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
+import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
+import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
+import { AvatarCompte } from '../CompteV4.jsx';
 import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
 import '../encre-tableaux.css';
 import Puce from '../Puce.jsx';   // (29 nov., idees-29) les puces de marge de la calculette du prix mini
@@ -45,7 +48,16 @@ function Champ({ libelle, depart, onValider, onFin }) {
     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); finir(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finir(false); } }}/>;
 }
 
-export default function Fiche({ article: A, numero = '', sans = null, titreBarre = '', libelleRetour = '', onRetour, attrs = null, textes: T, rendre, portes = {}, edition = null, setEdition, calculMini = null,
+// Les marques reconnues en tête d'un titre (affichage seulement, jamais une identité, §5).
+const MARQUES = ['New Balance', 'Air Jordan', 'Nike', 'Adidas', 'Jordan', 'Asics', 'Puma', 'Reebok', 'Vans', 'Converse', 'Salomon', 'Yeezy', 'Saucony', 'Hoka', 'On', 'Veja', 'Timberland', 'Dr. Martens', 'Onitsuka Tiger', 'Mizuno', 'Diadora', 'Le Coq Sportif', 'Fila', 'Lacoste', 'Ugg', 'Birkenstock', 'Crocs'];
+
+// (10 déc., budget de vitesse) La fiche attend sa feuille v4 (src/natif/v4-annonces.css, demandée à l'ouverture) avant de se
+// dessiner : préchargée au repos sur chaque écran, la fiche ne la tire plus au démarrage ; aucun éclair sans style.
+export default function Fiche(props) {
+  const pret = useCssAnnoncesV4();
+  return pret ? <FicheDessinee {...props}/> : null;
+}
+function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', libelleRetour = '', onRetour, attrs = null, textes: T, rendre, portes = {}, edition = null, setEdition, calculMini = null,
   contexteBarre = '', publierSur = null, plein = null, proposition = null, ligneAction = null, gestes = [], rares = [], histoire = null, achatRelie = null, blocs = {}, sansNumero = '', suiteEtat = null }) {
   const ordi = useOrdinateur();
   const [grand, setGrand] = React.useState(null);        // l'indice de la photo montrée en plein écran
@@ -53,10 +65,12 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
   const [toutHist, setToutHist] = React.useState(false);
   const [ouvert, setOuvert] = React.useState(null);      // le geste dont le contenu est montré en feuille (note, photos…)
   const [pourquoi, setPourquoi] = React.useState(false); // (24 nov.) « Pourquoi ? » sous la ligne d'état « pas su »
+  const [v4Plus, setV4Plus] = React.useState(false);   // (9 déc., v4) le « ⋯ » de la fiche au téléphone
+  const [v4F, setV4F] = React.useState('');            // '' | 'infos' | 'histoire' | 'reste'
   const [vue, setVue] = React.useState(0);               // la photo à l'écran dans le carrousel
   const defile = React.useRef(null);
   const zone = React.useRef(null);
-  React.useEffect(() => { setGrand(null); setMenu(false); setToutHist(false); setOuvert(null); setVue(0); if (defile.current) defile.current.scrollLeft = 0; }, [numero]);
+  React.useEffect(() => { setGrand(null); setMenu(false); setToutHist(false); setOuvert(null); setV4Plus(false); setV4F(''); setVue(0); if (defile.current) defile.current.scrollLeft = 0; }, [numero]);
   React.useEffect(() => { const el = zone.current; poserZoneMessages(el); return () => retirerZoneMessages(el); }, []);
 
   const photos = A ? A.photos : (sans && sans.photo ? [sans.photo] : []);
@@ -150,37 +164,8 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
   );
 
   const titre = A ? T.titre : (sans && sans.titre) || T.sansTitre;
-  return (
-    <PagePoussee ouverte titre={titreBarre} libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche" attrs={attrs}>
-      <div className="nf-messages" ref={zone} data-fiche-messages=""/>
-      <div className="nf" data-nf-ordi={ordi ? '1' : undefined} data-nf-titre-long={typeof titre === 'string' && titre.length > 70 ? '1' : undefined}>
-        {A || sans ? galerie : null}
-        <div className="nf-infos">
-          {A || sans ? <header className="nf-tete">
-            <h2 className="nf-titre" title={typeof titre === 'string' ? titre : undefined} data-fd-titre="">{titre}</h2>
-            <div className="nf-etiquettes">
-              {etat ? <span className="nf-etiquette" data-nf-ton={etat.rouge ? 'doublon' : etat.ambre ? 'ambre' : 'neutre'} data-fd-etat={etat.cle} data-fd-ambre={etat.ambre ? '1' : '0'} data-fd-limite={etat.limite ? (etat.limite.jour || '') : undefined}>{T.etat(etat)}</span>
-                : sans && sans.prix ? <span className="nf-etiquette" data-fd-etat="sans">{sans.prix}</span> : null}
-              {quandF && suDe(quandF, quandV) ? <span className="nf-etiquette" {...attrsFait(quandF, true, null)}>{T.libelle(quandF.lib) + ' ' + quandV}{quandF.auMoins ? ' ' + T.auMoins : ''}</span> : null}
-              {tailleF && suDe(tailleF, valeurDe(tailleF)) ? <span className="nf-etiquette" data-nf-taille="" {...attrsFait(tailleF, true, null)}>{T.libelle(tailleF.lib) + ' ' + valeurDe(tailleF)}</span> : null}
-              {suiteEtat}
-              {etat && etat.pourquoi && T.pourquoi ? <Bouton variante="texte" className="nf-pourquoi" onClick={() => setPourquoi((v) => !v)} attrs={{ 'aria-expanded': pourquoi ? 'true' : 'false', 'data-fd-pourquoi': etat.pourquoi }}>{T.pourquoi}</Bouton> : null}
-            </div>
-            {/* (24 nov., vente-mail-annonce) La raison du « pas su », UNE fois, sur demande — gris clair, jamais orange. */}
-            {etat && etat.pourquoi && pourquoi ? <p className="nf-pourquoi-texte" data-fd-pourquoi-texte="">{T.raison(etat.pourquoi)}</p> : null}
-          </header> : null}
-          {prix || pastilles.length ? <div className="nf-prixbloc">
-            {prix}
-            {pastilles.length ? <div className="nf-pastilles" data-fd-faits={faits.map((f) => f.cle).join(',')} data-fd-vue-argent={faits.filter((f) => ['achat', 'benefice', 'si-vendue'].includes(f.cle)).map((f) => f.cle).join(',')}>{pastilles.map(pastille)}</div> : null}
-          </div> : null}
-          {plein || aActions ? <div className="nf-actions" data-nf-un={plein ? undefined : '1'}>
-            {plein ? <Bouton variante="plein" icone={plein.icone ? rendre.icone(plein.icone, 20) : null} onClick={plein.onClick} attrs={{ 'data-fd-plein': '', ...(plein.attrs || {}) }}>{plein.libelle}</Bouton> : null}
-            {aActions ? <button type="button" data-n-famille="second" className="nf-choisir" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label={`${T.actionsCourt} — ${T.choisirAction}`} data-fd-actions-ouvrir="">
-              <span className="nf-choisir-long">{T.choisirAction}</span><span className="nf-choisir-court" aria-hidden="true">{T.actionsCourt}</span><span className="nf-choisir-fleche" aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span></button> : null}
-          </div> : null}
-          {ligneSeule ? <p className="nf-situe" data-nf-ton={ligneSeule.ambre ? 'ambre' : 'neutre'} data-fd-ligne-action="" {...(ligneSeule.attrs || {})}>{[ligneSeule.titre, ligneSeule.valeur].filter(Boolean).join(' · ')}</p> : null}
-          {/* (1er déc., lot frise) LA FRISE, juste sous le titre, le prix et l'action : chaque ligne sa date (ou « date pas sue »), ce qui
-              s'est passé, son montant, sa source. Rien d'inféré : une source pas lue est nommée sous la frise. */}
+  // (9 déc., v4) les blocs de la fiche, nommés : l'ordinateur les pose comme avant ; le téléphone (maquette 05) les range derrière « ⋯ ».
+  const blocHistoire = <>
           {histoire ? <section className="nf-section nf-frise-section" aria-label={T.histoire} data-fd-histoire={toutHist ? 'tout' : 'repliee'} data-fd-frise="recent-en-haut"
             data-fiche-hist={tous.length} data-fd-frise-lecture={histoire.lecture ? '1' : undefined} aria-busy={histoire.lecture ? 'true' : undefined}>
             <h3 className="nf-section-titre">{T.histoire}</h3>
@@ -203,7 +188,8 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
             {tous.length > HISTOIRE_REPLIEE || blocs.toutVoir ? <span className="nf-tout"><Bouton variante="texte" onClick={() => setToutHist((x) => !x)} attrs={{ 'data-fd-tout-voir': '', 'aria-expanded': toutHist ? 'true' : 'false' }}>{toutHist ? T.replier : T.toutVoir}</Bouton></span> : null}
           </section> : null}
           {histoire && toutHist && blocs.toutVoir ? <Herite attrs={{ 'data-fiche-plus': '' }}>{blocs.toutVoir}</Herite> : null}
-          {/* (23 nov., revue UX #11) Informations juste sous le prix et les actions : le prix d'achat et le prix mini se voient sans défiler. */}
+  </>;
+  const blocInfos = <>
           {lignesInfos.length ? <section className="nf-section" aria-label={T.infos}>
             <h3 className="nf-section-titre">{T.infos}</h3>
             <dl className="nf-tableau" data-nf-infos="">
@@ -238,6 +224,12 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
               </div>
             </div> : null}
           </section> : null}
+  </>;
+  // (10 déc.) Le détail d'une LIGNE (la place « contexte » et ses gestes, src/DansFiche.jsx) : à l'écran de la fiche v4
+  // du téléphone, il est DANS le corps (touchée depuis un colis, une vente, un retrait, on le voit) — jamais derrière « Plus ».
+  const v4Tel = !ordi && !!(A || sans);
+  const blocLigne = <>{blocs.contexte || null}{blocs.actions || null}</>;
+  const blocContexte = <>
           {proposition ? <Groupe titre={T.achatPropose} attrs={{ 'data-fd-action-contexte': '' }}>
             <Rangee vignette={rendre.vignette(proposition.photo)} titre={proposition.titre} lignes={2} sousTitre={proposition.sous} attrs={proposition.attrs}/>
             {proposition.onAutre ? <Rangee titre={T.autreAchat} fin="chevron" onClick={proposition.onAutre} attrs={{ 'data-fd-relier-autre': '' }}/> : null}
@@ -248,8 +240,8 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
           {blocs.sansPaire || null}
           {blocs.facture ? <Herite nu attrs={{ 'data-fd-facture': '' }}>{blocs.facture}</Herite> : null}
           {blocs.questions ? <Herite nu attrs={{ 'data-fd-questions': '' }}>{blocs.questions}</Herite> : null}
-
-
+  </>;
+  const blocSites = <>
           {A && !A.double ? (() => {
             // (21 nov., fiche-sites) « Sur les sites » : UNE rangée par site (Vinted, Leboncoin, eBay, Vestiaire — src/ficheSites.js),
             // même quand elle n'y est pas (« Pas publiée » + « Publier sur… ») ou que la lecture manque (« — » et pourquoi).
@@ -287,6 +279,8 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
               })}
             </div> : <p className="nf-vide">{T.aucunSite}</p>}
           </section>; })() : null}
+  </>;
+  const blocReste = <>
           {/* (3 déc., lot gestes-partout) « Partout » : les sites de CET article (par identité) et les quatre gestes, chaque site à sa
               façon (src/gestesSites.js, src/GestesPartout.jsx). Jamais pour deux paires sous un N°. */}
           {A && !A.double && blocs.partout ? blocs.partout : null}
@@ -298,12 +292,10 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
           {/* (4 déc., lot parite-app) Leboncoin et Vestiaire : vues et favoris relevés (src/natif/CourbeAutreSite.jsx). */}
           {blocs.courbeAutre ? <section className="nf-section" data-fd-courbe-autre="">{blocs.courbeAutre}</section> : null}
 
-          {blocs.contexte || null}
-          {blocs.actions || null}
+          {v4Tel ? null : blocLigne}
           {blocs.lecture || null}
-        </div>
-      </div>
-
+  </>;
+  const feuillesFiche = <>
       <Feuille ouverte={grand != null && photos.length > 0} onFermer={() => setGrand(null)} titre={A ? T.titre : ''} detente="pleine" attrs={{ 'data-fd-visionneuse': photos.length }}>
         <Photos sources={grand ? photos.slice(grand).concat(photos.slice(0, grand)) : photos} rendre={rendre.photo}/>
       </Feuille>
@@ -314,6 +306,134 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
       <Feuille ouverte={!!ouvert} onFermer={() => setOuvert(null)} titre={ouvert ? ouvert.libelle : ''} detente="pleine" attrs={{ 'data-fd-tuile-vue': ouvert ? ouvert.cle : '' }}>
         {ouvert ? <Herite>{ouvert.contenu}</Herite> : null}
       </Feuille>
+  </>;
+
+  // ── (9 déc., MAQUETTE v4 05 — Julien : « tout doit être parfait ») LE TÉLÉPHONE ────────────────────────────────────────────
+  // De haut en bas : les ronds (retour · partager, « ⋯ ») ; la photo 230 rayon 24 ; « Modèle » en 28 et « Marque · taille · âge »,
+  // la plaque N° à côté ; les deux cases Prix et Achat ; les sites en liste simple (le compte : sa photo et son pseudo). Rien d'autre.
+  // Derrière « ⋯ » : le geste du moment, tous les gestes, Informations (prix d'achat, prix mini, calculette…), Histoire (la frise,
+  // relié / délier), et « Plus » (achat proposé, note, facture, questions, Partout, retraits, courbes, vendue ailleurs) — rien ne se perd.
+  if (!ordi && (A || sans)) {
+    const tailleV = tailleF && suDe(tailleF, valeurDe(tailleF)) ? String(valeurDe(tailleF)) : String((A && A.taille) || '');
+    const titreBrut = String((A ? A.titre : sans && sans.titre) || '');   // le texte (`titre` est un rendu : mots insécables)
+    const complet = titreTaille(titreBrut, tailleV);
+    const coupe = complet.lastIndexOf(' · ');
+    const corps = coupe > 0 ? complet.slice(0, coupe) : complet;
+    const tailleT = coupe > 0 ? complet.slice(coupe + 3) : tailleV;
+    const marque = MARQUES.find((m) => corps.toLowerCase().startsWith(m.toLowerCase() + ' ')) || '';
+    const modeleBrut = marque ? corps.slice(marque.length + 1).trim() : corps;
+    const modele = modeleBrut ? modeleBrut.charAt(0).toLocaleUpperCase() + modeleBrut.slice(1) : (corps || T.sansTitre);
+    const age = quandF && quandF.jours != null ? T.jours(quandF.jours) : '';
+    const sousT = [marque, tailleT, age].filter(Boolean).join(' · ');
+    const achatF = fait('achat');
+    const achatV = achatF ? valeurDe(achatF) : null;
+    const rangees = A && !A.double && Array.isArray(A.rangeesSites) ? A.rangeesSites : [];
+    const lienPartage = (rangees.find((r) => r.lien) || {}).lien || '';
+    const partager = lienPartage ? () => { try { if (typeof navigator.share === 'function') navigator.share({ title: titreBrut, url: lienPartage }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(lienPartage).catch(() => {}); } catch (_) { /* rien */ } } : null;
+    const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.facture || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.courbe || blocs.courbeAutre || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
+    const ouvrirV4 = (f) => { setV4Plus(false); setV4F(f); };
+    const rondsV4 = <span className="n-v4f-ronds">
+      <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} attrs={{ 'data-fd-v4-partager': '' }}/>
+      <BoutonIcone className="n-v4f-rond" libelle={T.choisirAction} icone={<IcoV4 nom="plus3" taille={18}/>} onClick={() => setV4Plus(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-fd-actions-ouvrir': '', 'data-fd-v4-plus': '' }}/>
+    </span>;
+    return (
+      <PagePoussee ouverte titre="" libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche n-v4f" attrs={{ 'aria-label': [marque, modele].filter(Boolean).join(' ') || titre, ...(attrs || {}) }} actions={rondsV4}>
+        <div className="nf-messages" ref={zone} data-fiche-messages=""/>
+        <div className="nf n-v4f-corps" data-nf-v4="">
+          <Bouton variante="discret" large className="n-v4f-photo" onClick={photos.length ? () => setGrand(0) : undefined} attrs={{ 'aria-label': photos.length ? T.agrandir : T.sansTitre, 'data-fd-photo-agrandir': photos.length, 'data-fiche-heros-photo': photos.length ? '1' : '0' }}>
+            <VignetteV4 src={photos[0] || ''} taille={0} rayon={24}/>
+          </Bouton>
+          <div className="n-v4f-tete">
+            <div className="n-v4f-tete-t">
+              <h2 className="n-v4f-titre" data-fd-titre="">{modele}</h2>
+              {sousT ? <p className="n-v4f-sous" data-fd-v4-sous="">{sousT}</p> : null}
+            </div>
+            {A ? <span className="n-v4f-plaque" data-fiche-grand-num=""><Plaque numero={A.num} doublon={A.double} grand/></span>
+              : sansNumero ? <span className="n-v4f-plaque" data-fiche-grand-num="" data-fiche-sans-num="">{sansNumero}</span> : null}
+          </div>
+          {blocs.alerte || null}
+          <DuoCases attrs={{ 'data-fd-v4-cases': '' }} cases={[
+            { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : null, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
+            { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : null, onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) : null },
+          ]}/>
+          {rangees.length ? <GroupeV4 attrs={{ 'data-fd-sites': rangees.length, 'data-fiche-sites': rangees.length }}>
+            {rangees.map((s, i) => {
+              const publier = s.publier && publierSur;
+              const lead = s.compte ? <AvatarCompte compte={{ login: s.compte, site: s.site }} taille={30}/> : <LettreSite site={s.site}/>;
+              return <RangV4 key={s.site + i} av={lead} t={s.compte ? T.site(s.site) + ' · ' + s.compte : T.site(s.site)}
+                val={publier ? <span className="n-v4f-publier">{T.publier}</span> : T.etatSite(s)}
+                onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
+                attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
+            })}
+          </GroupeV4> : null}
+          {blocLigne}
+        </div>
+        <FeuilleV4 ouverte={v4Plus} onFermer={() => setV4Plus(false)} titre={modele || T.sansTitre} attrs={{ 'data-fd-plus': v4Plus ? '1' : '0', 'data-fd-actions': v4Plus ? '1' : '0' }}>
+          {plein || tousGestes.length ? <GroupeV4 attrs={{ 'data-fd-tuiles': tousGestes.map((g) => g.cle).join(',') }}>
+            {plein ? <RangV4 t={plein.libelle} onClick={() => { setV4Plus(false); plein.onClick(); }} attrs={{ 'data-fd-plein': '', ...(plein.attrs || {}) }}/> : null}
+            {tousGestes.map((g) => <RangV4 key={g.cle} t={g.libelle} onClick={() => toucher(g) || setV4Plus(false)} attrs={{ 'data-fd-tuile': g.cle, ...(g.attrs || {}) }}/>)}
+          </GroupeV4> : null}
+          <GroupeV4>
+            {lignesInfos.length || calculMini ? <RangV4 ic="info" t={T.infos} onClick={() => ouvrirV4('infos')} attrs={{ 'data-fd-v4-infos': '' }}/> : null}
+            {histoire ? <RangV4 ic="histoire" t={T.histoire} onClick={() => ouvrirV4('histoire')} attrs={{ 'data-fd-v4-histoire': '' }}/> : null}
+            {aReste ? <RangV4 ic="plus3" t={T.plus} onClick={() => ouvrirV4('reste')} attrs={{ 'data-fd-v4-reste': '' }}/> : null}
+          </GroupeV4>
+        </FeuilleV4>
+        <FeuilleV4 ouverte={v4F === 'infos'} onFermer={() => { setV4F(''); setEdition(null); }} titre={T.infos} attrs={{ 'data-fd-v4-feuille': 'infos' }}>{blocInfos}</FeuilleV4>
+        <FeuilleV4 ouverte={v4F === 'histoire'} onFermer={() => setV4F('')} titre={T.histoire} attrs={{ 'data-fd-v4-feuille': 'histoire' }}>{blocHistoire}</FeuilleV4>
+        <FeuilleV4 ouverte={v4F === 'reste'} onFermer={() => setV4F('')} titre={T.plus} attrs={{ 'data-fd-v4-feuille': 'reste' }}>
+          {ligneSeule ? <p className="nf-situe" data-fd-ligne-action="" {...(ligneSeule.attrs || {})}>{[ligneSeule.titre, ligneSeule.valeur].filter(Boolean).join(' · ')}</p> : null}
+          {blocContexte}{blocReste}
+          {blocs.vendueAilleurs ? <Herite nu attrs={{ 'data-fd-gestes': '' }}>{blocs.vendueAilleurs}</Herite> : null}
+        </FeuilleV4>
+        {feuillesFiche}
+      </PagePoussee>
+    );
+  }
+
+  return (
+    <PagePoussee ouverte titre={titreBarre} libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche" attrs={attrs}>
+      <div className="nf-messages" ref={zone} data-fiche-messages=""/>
+      <div className="nf" data-nf-ordi={ordi ? '1' : undefined} data-nf-titre-long={typeof titre === 'string' && titre.length > 70 ? '1' : undefined}>
+        {A || sans ? galerie : null}
+        <div className="nf-infos">
+          {A || sans ? <header className="nf-tete">
+            <h2 className="nf-titre" title={typeof titre === 'string' ? titre : undefined} data-fd-titre="">{titre}</h2>
+            <div className="nf-etiquettes">
+              {etat ? <span className="nf-etiquette" data-nf-ton={etat.rouge ? 'doublon' : etat.ambre ? 'ambre' : 'neutre'} data-fd-etat={etat.cle} data-fd-ambre={etat.ambre ? '1' : '0'} data-fd-limite={etat.limite ? (etat.limite.jour || '') : undefined}>{T.etat(etat)}</span>
+                : sans && sans.prix ? <span className="nf-etiquette" data-fd-etat="sans">{sans.prix}</span> : null}
+              {quandF && suDe(quandF, quandV) ? <span className="nf-etiquette" {...attrsFait(quandF, true, null)}>{T.libelle(quandF.lib) + ' ' + quandV}{quandF.auMoins ? ' ' + T.auMoins : ''}</span> : null}
+              {tailleF && suDe(tailleF, valeurDe(tailleF)) ? <span className="nf-etiquette" data-nf-taille="" {...attrsFait(tailleF, true, null)}>{T.libelle(tailleF.lib) + ' ' + valeurDe(tailleF)}</span> : null}
+              {suiteEtat}
+              {etat && etat.pourquoi && T.pourquoi ? <Bouton variante="texte" className="nf-pourquoi" onClick={() => setPourquoi((v) => !v)} attrs={{ 'aria-expanded': pourquoi ? 'true' : 'false', 'data-fd-pourquoi': etat.pourquoi }}>{T.pourquoi}</Bouton> : null}
+            </div>
+            {/* (24 nov., vente-mail-annonce) La raison du « pas su », UNE fois, sur demande — gris clair, jamais orange. */}
+            {etat && etat.pourquoi && pourquoi ? <p className="nf-pourquoi-texte" data-fd-pourquoi-texte="">{T.raison(etat.pourquoi)}</p> : null}
+          </header> : null}
+          {prix || pastilles.length ? <div className="nf-prixbloc">
+            {prix}
+            {pastilles.length ? <div className="nf-pastilles" data-fd-faits={faits.map((f) => f.cle).join(',')} data-fd-vue-argent={faits.filter((f) => ['achat', 'benefice', 'si-vendue'].includes(f.cle)).map((f) => f.cle).join(',')}>{pastilles.map(pastille)}</div> : null}
+          </div> : null}
+          {plein || aActions ? <div className="nf-actions" data-nf-un={plein ? undefined : '1'}>
+            {plein ? <Bouton variante="plein" icone={plein.icone ? rendre.icone(plein.icone, 20) : null} onClick={plein.onClick} attrs={{ 'data-fd-plein': '', ...(plein.attrs || {}) }}>{plein.libelle}</Bouton> : null}
+            {aActions ? <button type="button" data-n-famille="second" className="nf-choisir" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label={`${T.actionsCourt} — ${T.choisirAction}`} data-fd-actions-ouvrir="">
+              <span className="nf-choisir-long">{T.choisirAction}</span><span className="nf-choisir-court" aria-hidden="true">{T.actionsCourt}</span><span className="nf-choisir-fleche" aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span></button> : null}
+          </div> : null}
+          {ligneSeule ? <p className="nf-situe" data-nf-ton={ligneSeule.ambre ? 'ambre' : 'neutre'} data-fd-ligne-action="" {...(ligneSeule.attrs || {})}>{[ligneSeule.titre, ligneSeule.valeur].filter(Boolean).join(' · ')}</p> : null}
+          {/* (1er déc., lot frise) LA FRISE, juste sous le titre, le prix et l'action : chaque ligne sa date (ou « date pas sue »), ce qui
+              s'est passé, son montant, sa source. Rien d'inféré : une source pas lue est nommée sous la frise. */}
+          {blocHistoire}
+          {/* (23 nov., revue UX #11) Informations juste sous le prix et les actions : le prix d'achat et le prix mini se voient sans défiler. */}
+          {blocInfos}
+          {blocContexte}
+
+
+          {blocSites}
+          {blocReste}
+        </div>
+      </div>
+
+      {feuillesFiche}
     </PagePoussee>
   );
 }

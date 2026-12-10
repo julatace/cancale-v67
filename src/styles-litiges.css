@@ -121,3 +121,15 @@
 /* (23 nov., lot litiges-retours) Le total tous sites (ventes et achats) et la section des retours d'achat. Neutre : aucune couleur. */
 :root:root body .vrm-lit .vrm-lit-presses { font-size: 15px; font-weight: 600; }
 :root:root body .vrm-lit .vrm-lit-achats { margin: 24px 0 8px; }
+
+/* (10 déc., budget de vitesse) Retours (46) au dessin v4 — venu de src/natif/v4-messages.css (chargé au démarrage) : il part
+   avec SON écran, chargé à la demande. Même couche (`vrm-v3`), même requête (≤ 759 px), mêmes règles. */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root:root body .vrm-lit .vrm-lit-v4 { margin: 0 0 28px !important; }
+  :root:root body .vrm-lit .vrm-lit-v4 .n-segmente[data-v3-forme="pilules"] { padding: 0 6px 28px !important; margin: 0 !important; }
+  :root:root body .vrm-lit .vrm-lit-v4 .n-v3-liste { margin: 0 6px !important; }
+  :root:root body .vrm-lit .vrm-lit-v4 .n-v3-ligne-sous { display: flex !important; align-items: center !important; gap: 10px !important; }
+  :root:root body .vrm-lit .vrm-lit-v4-etat { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+}
+}

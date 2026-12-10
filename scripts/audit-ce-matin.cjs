@@ -128,7 +128,7 @@ if (PROUVE) prouver();
     const co = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
     const m = /ceMatin=\{baseKO \? null : \{([\s\S]*?)\n\s*\}\}/.exec(co);
     const corps = m ? m[1] : '';
-    dit(/messages: !xM \? undefined : lu\(xM\) \? \{ n: Number\(xM\.t\.n\) \|\| 0,/.test(corps) && /\{ n: nPrets,/.test(corps) && /\{ n: nR, ferme: fermeJ,/.test(corps)
+    dit(/messages: !xM \? undefined : lu\(xM\) \? \{ n: Number\(xM\.t\.n\) \|\| 0,/.test(corps) && /\{ n: (?:nPrets|nombreAImprimer\(nPrets, em\.nRetours\)),/.test(corps) && /\{ n: nR, ferme: fermeJ,/.test(corps)
       && /n: Number\(offresSR\.n\) \|\| 0/.test(corps) && /\{ n: verifCeMatin,/.test(corps), 'B3 · la coque passe les nombres de LEURS propriétaires (Messages, bordereaux prêts, À retirer, offres, santé)');
     dit(!/\.length|\.filter\(|reduce\(/.test(corps), 'B4 · aucun comptage neuf dans « Ce matin » (ni filter, ni length, ni reduce)');
     const rg = sansCommentaires(lire('src/fiabilite/regles.js'));

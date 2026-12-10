@@ -49,7 +49,7 @@ const MUTS = {
   'loupe-annonces-titre': ['if (!meme(n)) continue;', 'if (!meme(n) && !(str(a.subject || a.title || a.titre) && Object.values(items).some((b) => b !== a && str(b.subject || b.title || b.titre) === str(a.subject || a.title || a.titre)))) continue;', 'src/rechercheNumero.js'],
   'loupe-pas-trouve': ['ventesVc.length || annoncesLbc.length || annoncesVc.length ||', '', 'src/rechercheNumero.js'],
   'loupe-pas-lu-coque': ['vcVentes: lu(nd.vcVentes), lbcAnnonces: lu(nd.lbcItems), vcAnnonces: lu(nd.vcItems),', '', 'src/App.jsx'],
-  'loupe-pas-affiche': ["{vc.map((v) => {", "{[].map((v) => {", 'src/ecrans/Loupe.jsx'],
+  'loupe-pas-affiche': ["...vc.map((v) => {", "...[].map((v) => {", 'src/ecrans/Loupe.jsx'],
 };
 if (process.argv.includes('--prouve')) {
   let n = 0;
@@ -240,7 +240,7 @@ const J = 864e5;
   dit(/vcVentes=vcLu \? \(ventesVcDe\(avecNumerosVc\(vcLu\)\)\|\|null\) : null/.test(app) && /sb\('app_data\?id=eq\.vc_listings&select=items:data->items,liens:data->liens'\)/.test(app) && /setNumData\(\{[^}]*vcVentes,vcItems,vcLiens/.test(app),
     'L8 la coque les LIT (projeté, §4.4) ; une lecture ratée ⇒ `null`');
   const loupe = sansCommentaires(lire('src/ecrans/Loupe.jsx'));
-  dit(/\{vc\.map\(\(v\) => \{/.test(loupe) && /\{annLbc\.map\(/.test(loupe) && /\{annVc\.map\(/.test(loupe) && /tr\('pa\.loupe\.venteVc'\)/.test(loupe) && /onNav\('plat_vestiaire'\)/.test(loupe),
+  dit(/(\{|\.\.\.)vc\.map\(\(v\) => \{/.test(loupe) && /(\{|\.\.\.)annLbc\.map\(/.test(loupe) && /(\{|\.\.\.)annVc\.map\(/.test(loupe) && /tr\('pa\.loupe\.venteVc'\)/.test(loupe) && /onNav\('plat_vestiaire'\)/.test(loupe),
     'L9 l’écran montre chaque ligne, textes par tr(), et mène à l’écran du site');
 
   console.log(`\n${ko ? '❌' : '✅'} ${ok} contrôles verts, ${ko} rouges`);
