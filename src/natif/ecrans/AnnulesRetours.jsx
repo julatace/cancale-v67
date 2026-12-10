@@ -11,11 +11,12 @@
 import React from 'react';
 import { tr, monnaie } from '../../i18n/index.js';
 import { Feuille } from '../Feuille.jsx';
-import { IconeV3, ListeGroupee, LigneListe, BoutonTexteV3 } from '../v3.jsx';
+import { ListeGroupee, LigneListe, BoutonTexteV3 } from '../v3.jsx';
 import { argentARevenir } from '../../argentARevenir.js';
+import { SilhouetteV4 } from '../v4.jsx';   // (10 déc.) la MÊME vignette vide que les autres rangées d'Achats
 
 const euros = (c) => (c == null ? '—' : monnaie(c / 100));
-const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><IconeV3 nom="chaussure" taille={22}/></span>;
+const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><SilhouetteV4/></span>;
 
 function Trace({ l }) {
   const faites = l.etat === 'rembourse' ? 3 : 2;
@@ -23,8 +24,8 @@ function Trace({ l }) {
   const etapes = [l.sorte === 'annule' ? tr('av3.ar.annule') : tr('av3.ar.reparti'), tr('av3.ar.enCours'), tr('av3.ar.rembourse')];
   return (
     <span className="av3-ar-trace" data-ar-etapes={String(faites)} aria-label={etapes.map((e, i) => (i < faites ? '✓ ' : '') + e).join(' → ')}>
-      <span className="av3-ar-points" aria-hidden="true">{etapes.map((e, i) => <i key={e} data-fait={i < faites ? '1' : undefined}/>)}</span>
-      <span aria-hidden="true">{faites === 3 ? mot : etapes[0] + ' · ' + mot}</span>
+      {/* (10 déc.) Plus de trois points « ●●● » devant le mot (lus comme un compte masqué) : l'étape se dit en mots. */}
+      <span aria-hidden="true">{etapes[0] + ' · ' + mot}</span>
     </span>
   );
 }

@@ -108,6 +108,7 @@ function base(cas) {
         J.dit(nom, 'T3b le colis SANS identité reste à retirer (jamais caché)', rC.colis.filter((x) => x.compte === '1').length === 1, JSON.stringify(rC.colis));
       }
       if (SHOTS) { await pg.evaluate(() => window.scrollTo(0, 0)); await pg.screenshot({ path: path.join(SHOTS, `trois-etats-${vue}-${cas}-cours.png`) }); }
+      const videCours = await pg.evaluate(() => { const v = document.querySelector('[data-av] .av3-sans-photo'); return v ? v.innerHTML.replace(/\s+/g, ' ') : ''; });
       // ── Finalisés ──
       await choisir('finalises');
       const rF = await rangees();
@@ -125,6 +126,23 @@ function base(cas) {
         J.dit(nom, 'T4b le nombre n’est écrit qu’une fois (sur la case, pas dans le bloc)', !nb || !nb.n, JSON.stringify(nb));
       }
       if (SHOTS) { await pg.evaluate(() => window.scrollTo(0, 0)); await pg.screenshot({ path: path.join(SHOTS, `trois-etats-${vue}-${cas}-annules.png`) }); }
+      if (cas === 'jeu') {
+        // T8 (revue des captures) : l'en-tête « Annulés et retours » et son « ? » sur le bord de la carte, rien ne dépasse ;
+        // la MÊME vignette vide qu'En cours ; plus de « ●●● » devant le mot.
+        const g = await pg.evaluate(() => {
+          const b = document.querySelector('[data-av] [data-ar]'); if (!b) return null;
+          const tete = b.querySelector('.av3-ar-tete'), carte = b.querySelector('.n-v3-liste, [data-ar-tx]');
+          const rt = tete && tete.getBoundingClientRect(), rc = carte && carte.getBoundingClientRect();
+          const aide = tete && [...tete.querySelectorAll('button, [role="button"]')].pop(); const ra = aide && aide.getBoundingClientRect();
+          const vide = b.querySelector('.av3-sans-photo');
+          return { dx: rt && rc ? Math.round(rt.left - rc.left) : null, droite: ra ? Math.round(window.innerWidth - ra.right) : null, droiteCarte: rc && ra ? Math.round(rc.right - ra.right) : null,
+            points: !!b.querySelector('.av3-ar-points'), vide: vide ? vide.innerHTML.replace(/\s+/g, ' ') : '', trace: ((b.querySelector('.av3-ar-trace') || {}).textContent || '').trim() };
+        });
+        const ordiV = !/tel/.test(vue);
+        J.dit(nom, 'T8 « Annulés et retours » et son « ? » alignés sur la carte, rien ne dépasse à droite', !!g && (ordiV || (Math.abs(g.dx) <= 1 && g.droiteCarte >= 0)) && g.droite >= 0, JSON.stringify(g));
+        J.dit(nom, 'T8 plus de « ●●● » : l’étape se dit en mots', !!g && !g.points && /·/.test(g.trace), JSON.stringify(g && g.trace));
+        J.dit(nom, 'T8 la même vignette vide dans En cours et dans Annulés', !!g && !!videCours && g.vide === videCours, JSON.stringify({ cours: videCours.slice(0, 60), annules: (g && g.vide || '').slice(0, 60) }));
+      }
       // ── T6 : SON dernier choix au rechargement ──
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('[data-av]', { timeout: 30000 }).catch(() => {});

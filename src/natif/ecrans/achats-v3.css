@@ -209,12 +209,10 @@
 :root body .av3-ar-pourquoi { margin: 0 20px 10px !important; color: var(--n-v3-gris) !important; font: 400 13px/18px var(--n-police) !important; }
 :root body .av3-ar-trace { display: inline-flex !important; align-items: center !important; gap: 6px !important; min-width: 0 !important; overflow: hidden !important; }
 :root body .av3-ar-trace > span:last-child { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
-:root body .av3-ar-points { display: inline-flex !important; gap: 3px !important; flex: none !important; }
-:root body .av3-ar-points > i { width: 6px !important; height: 6px !important; border-radius: 999px !important; border: 1px solid var(--n-v3-gris-2) !important; box-sizing: border-box !important; }
-:root body .av3-ar-points > i[data-fait] { background: var(--n-v3-encre) !important; border-color: var(--n-v3-encre) !important; }
 :root body .av3-ar .av3-anciens { padding: 0 20px !important; }
 /* L'ordinateur : la carte de droite. */
 :root body .av3-ar.av3-ar-ordi { padding: 14px 0 6px !important; }
+:root body .av3-ar:not(.av3-ar-ordi) .av3-ar-tete { margin: 0 22px 6px !important; padding: 0 !important; }   /* (10 déc., capture iPhone de Julien) « Annulés et retours » et son « ? » sur la gouttière de 22, au bord de la carte (ils étaient à 20) */
 :root body .av3-ar-ordi .av3-ar-tete { margin: 0 14px 4px 18px !important; padding: 0 !important; }
 :root body .av3-ar-ordi .av3-ar-titre { font: 600 13px/18px var(--n-police) !important; }
 :root body .av3-ar-ordi .n-v3-liste { margin: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
