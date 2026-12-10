@@ -49,3 +49,33 @@ Refus appliqués cette nuit : **#1911 et #1894 relevaient des plafonds budget-vi
 - Quand #1920 est en ligne : installer l'extension (version annoncée), puis ouvrir une page Vestiaire : le sac vendu le 9 déc. doit apparaître dans Ventes avec son bordereau (feuille « Nouvelle vente », animée la première fois).
 - eBay Europe (#1890) : créer sur eBay les politiques de livraison payée par l'acheteur et de retour pour .de, .it, .es — seulement s'il veut vendre là-bas.
 - Question ouverte (main-vert) : après 20 h, le résumé du soir est recalculé chaque heure même sans neuf.
+
+## 6. Demandes de Julien du 10 déc. au matin (PRIORITÉ, à faire avant le reste)
+
+Capture d'Achats en prod (iPhone, 08:01) : compteurs « 12 En route · 1 À retirer · 31 Arrivés », « À retirer » choisi tout seul, et en dessous « Annulés et retours 588 · 13,36 € à revenir » avec des achats annulés ou remboursés.
+
+Ses mots : « je veux un achat finalisé, achat en cours et achat annulé. Ce n'est pas encore le cas, il y a des achats annulés dans les achats à retirer. Et oui, mais aussi les retirer, ou avec les en cours » ; « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets » ; « tu n'as pas fait un onglet dédié pour eBay » ; « fais tout, détaille tout ».
+
+### 6.1 Achats en trois états — `claude/achats-trois-etats`
+- **Trois cases, et seulement trois** : **En cours** · **Finalisés** · **Annulés**.
+  - **En cours** = en route + à retirer (un colis au point relais est un achat en cours). Dans la liste En cours, les colis à retirer viennent EN PREMIER, avec le point, le code de retrait et la date limite (règle `src/retraitPreuves.js`, inchangée : « À retirer » = preuve d'arrivée ET aucune fin prouvée).
+  - **Finalisés** = commande finalisée / reçue (l'état le plus frais gagne, comme pour les ventes).
+  - **Annulés** = annulés, remboursés, retours (`PAS_UNE_VENTE` côté achat : annulée, retour, remboursée, paiement échoué), avec « X € à revenir » seulement pour ce qui n'est pas encore remboursé.
+- **Un achat annulé ne paraît JAMAIS dans En cours ni parmi les colis à retirer.** Aujourd'hui il y en a : trouver la cause (l'arrivée au point relais lue sans regarder l'état de la commande ? une moitié Vinted sans identité ?) et la corriger par IDENTITÉ (n° de transaction, n° de suivi, code de retrait), jamais par ressemblance. Un état « pas su » reste visible dans « à vérifier », jamais caché.
+- Un achat appartient à UNE seule case (une règle, un propriétaire ; la somme des trois = le total).
+- Case ouverte par défaut : **En cours**, dès la première image, ou SON dernier choix. Plus jamais de saut automatique après l'affichage.
+- Les « 3 colis à vérifier » restent, sous En cours.
+- Le même découpage sur ordinateur (1512) et dans le widget/Aujourd'hui s'ils comptent les achats.
+- Preuves : un audit de la règle (50 achats identiques, un annulé arrivé au point relais ⇒ Annulés, jamais À retirer ; mutation ⇒ rouge), un banc 390/1512 sombre et clair, les captures regardées.
+
+### 6.2 En haut : retrouver « tous les onglets »
+- Sur iPhone, l'accès à TOUS les écrans (le Menu : Stock, Messages, Paramètres, eBay, Leboncoin, Vestiaire…) a disparu du haut de l'écran avec la v4. Le remettre : un bouton rond en haut à droite de chaque grand titre (icône grille ou « ••• » existant), qui ouvre le Menu. Vérifier aussi que la PR #1894 (« Plus » dans la barre du bas, onglets au choix) arrive en prod.
+
+### 6.3 Un onglet eBay dédié
+- La PR #1888 fait l'espace eBay (4 cases + liste) et #1894 la barre au choix. Julien veut eBay **dans la barre du bas** : pour un vendeur qui a un compte eBay relié, la barre par défaut contient eBay (5 places : Aujourd'hui, Annonces, Ventes, Achats, eBay ; Argent passe dans « Plus » / Menu, ou le choix de la barre s'il l'a modifiée). Sans compte eBay, la barre ne change pas.
+- Landing : #1888 puis #1894 (déjà sous les plafonds), puis ce réglage par défaut.
+
+### 6.4 Chargement qui bouge (agent `claude/chargement-stable-10dec`)
+- Causes mesurées : trois squelettes successifs (index.html, app, instantané) avant le vrai écran ; voile de révélation 450 ms à chaque ouverture ; Achats qui saute d'« En route » à « À retirer » ; Aujourd'hui/Argent : vrai écran à 8–9 s ; Ventes attend sa propre carte de stats (~6,7 s) ; 120+ lectures en 8 vagues ; tâches longues 1–2 s au montage.
+- À faire : un seul squelette à la forme du vrai écran, plus de voile, Ventes sans attente, un banc qui juge les échanges de blocs image par image (layout-shift ne les compte pas).
+- Le saut d'Achats est réglé par 6.1 (case par défaut stable).
