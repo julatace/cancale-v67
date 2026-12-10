@@ -440,6 +440,7 @@ async function partieProfil(nav, profil, W, sombre) {
       // (10 déc., revue du coordinateur) Ventes vide : UNE phrase courte, UNE action, le plein blanc v4 (pilule de 54) ;
       // eBay sans Vinted ⇒ « Publier ma première annonce », sinon « Relier un site ». Aucun texte de plus de 12 mots.
       if (nom === 'ventes') {
+        await pg.waitForSelector('[data-ux-vide-ecran="ventes"] .n-v4-plein', { timeout: 10000 }).catch(() => {});
         const vv = await pg.evaluate(() => {
           const h = document.querySelector('[data-ux-vide-ecran="ventes"]');
           if (!h) return null;
@@ -448,10 +449,10 @@ async function partieProfil(nav, profil, W, sombre) {
           const boutons = [...h.querySelectorAll('button')].filter(vis);
           const longs = [...h.querySelectorAll('p, span, div')].filter((e) => vis(e) && e.children.length === 0).map((e) => e.textContent.trim()).filter((t) => t.split(/\s+/).length > 12);
           const p = pleins[0]; const r = p && p.getBoundingClientRect(); const s = p && getComputedStyle(p);
-          return { pleins: pleins.length, boutons: boutons.length, texte: p ? p.textContent.trim() : '', h: r ? Math.round(r.height) : 0, rayon: s ? parseFloat(s.borderTopLeftRadius) : 0, longs };
+          return { pleins: pleins.length, boutons: boutons.length, texte: p ? p.textContent.trim() : '', w: r ? Math.round(r.width) : 0, lisible: p ? p.querySelector('.n-v4-plein-txt').getBoundingClientRect().width > 40 : false, h: r ? Math.round(r.height) : 0, rayon: s ? parseFloat(s.borderTopLeftRadius) : 0, longs };
         });
         const attendu = profil === 'ebay' ? /Publier ma première annonce/ : /Relier un site/;
-        dit(vv && vv.pleins === 1 && vv.boutons === 1 && attendu.test(vv.texte) && vv.h >= 53 && vv.rayon >= 26, `${etq} ventes vide : UNE action, la pilule blanche « ${profil === 'ebay' ? 'Publier ma première annonce' : 'Relier un site'} »`, JSON.stringify(vv));
+        dit(vv && vv.pleins === 1 && vv.boutons === 1 && attendu.test(vv.texte) && vv.w >= 200 && vv.lisible && vv.h >= 53 && vv.rayon >= 26, `${etq} ventes vide : UNE action, la pilule blanche « ${profil === 'ebay' ? 'Publier ma première annonce' : 'Relier un site'} »`, JSON.stringify(vv));
         dit(vv && vv.longs.length === 0, `${etq} ventes vide : aucun texte de plus de 12 mots`, vv && vv.longs.join(' | '));
       }
       await shot(pg, `${nomVue}-${profil}-2-${nom}-vide`);
