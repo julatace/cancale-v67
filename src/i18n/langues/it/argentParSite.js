@@ -33,7 +33,7 @@ export default {
   "v4g.colMois": "Mese",
   "v4g.colJour": "Giorno",
   "v4g.colVentes": "Vendite",
-  "v4g.venduEn": "Venduto a {p}",
+  "v4g.venduEn": "Vendite concluse a {p}",
   "v4g.beneficeEn": "Utile a {p}",
   "v4g.brutEn": "Utile lordo a {p}",
   "v4g.raison.rien": "nessuna vendita",

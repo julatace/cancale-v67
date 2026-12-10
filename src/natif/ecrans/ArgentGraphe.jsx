@@ -42,7 +42,7 @@ export default function GrapheArgent({ mode = 'mois', points = [], courbe = null
     <div className={cx('n-v4a-gr', 'is-' + mode, C && 'a-courbe')} data-arg-graphe={mode} data-arg-graphe-total={totalCts == null ? '' : String(totalCts)} data-arg-graphe-somme={String(somme)}
       data-arg-graphe-n={String(P.filter((p) => !p.futur).length)}>
       <div className="n-v4a-gr-tete">
-        <p className="n-v4-lab">{titre}</p>
+        <p className="n-v4-lab" data-arg-base="vente" title={titre}>{titre}</p>
         <p className="n-v4a-gr-total" data-arg-graphe-ecrit=""><b>{totalCts == null ? '—' : eurC(totalCts, montant)}</b>{n != null ? <span>{tr('v4.ventes', { n })}</span> : null}</p>
       </div>
       <div className={cx('n-v4a-gr-zone', t && 'is-touche')} role="img" {...tAttrs}

@@ -14,12 +14,12 @@ import { ListeGroupee, LigneListe, IconeV3, PiluleMenu } from '../v3.jsx';
 import { cx } from '../outils.js';
 import '../v4-argent.css';
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo
+import ParSiteMorceau from './ArgentParSite.jsx';   // (10 déc. après-midi) avec la vue : rien ne bouge quand il arrive
 
 // (10 déc., argent-benefice) « Par site » : un morceau à part (src/natif/ecrans/ArgentParSite.jsx), demandé par Mois et Année.
-const ParSiteMorceau = React.lazy(() => import('./ArgentParSite.jsx'));
-export function ParSiteLazy(props) {
-  return <React.Suspense fallback={null}><ParSiteMorceau {...props}/></React.Suspense>;
-}
+// (10 déc. après-midi) « Par site » est AU-DESSUS de « Ce qui sort » : chargé à part, il arrivait après et poussait la liste (banc
+// argent-par-site P5). Il vient donc avec la vue (ses octets étaient de toute façon lus à l'ouverture d'Argent : budget inchangé).
+export function ParSiteLazy(props) { return <ParSiteMorceau {...props}/>; }
 // Le titre de la liste Ventes · Achats · Frais · Bénéfice : la BASE de ses chiffres (vendu ≠ reçu, §5), sous le reçu du héros.
 // (10 déc., argent-benefice, revue du coordinateur) LA rangée Bénéfice, la même au Mois et à l'Année : le montant en ligne
 // principale ; dessous, chacune sur SA ligne, « N prix manquants » (la rangée entière est la porte de la saisie en série) et
@@ -45,7 +45,7 @@ export const LabBaseVentes = () => <Lab attrs={{ 'data-arg-base': 'vente' }}>{tr
 // boîte (`.n-v4a-gr`, hauteur fixe dans v4-argent.css) : rien ne bouge quand il arrive.
 const GrapheMorceau = React.lazy(() => import('./ArgentGraphe.jsx'));
 function GrapheReserve({ mode, titre }) {
-  return <div className={cx('n-v4a-gr', 'is-' + mode)} data-arg-graphe-attente="" aria-busy="true"><div className="n-v4a-gr-tete"><p className="n-v4-lab">{titre}</p><p className="n-v4a-gr-total"><span className="n-v4-os n-v4a-os-val" aria-hidden="true"/></p></div><div className="n-v4a-gr-zone"/></div>;
+  return <div className={cx('n-v4a-gr', 'is-' + mode)} data-arg-graphe-attente="" aria-busy="true"><div className="n-v4a-gr-tete"><p className="n-v4-lab" data-arg-base="vente">{titre}</p><p className="n-v4a-gr-total"><span className="n-v4-os n-v4a-os-val" aria-hidden="true"/></p></div><div className="n-v4a-gr-zone"/></div>;
 }
 export function GrapheLazy(props) {
   if (!props.points) return <GrapheReserve mode={props.mode} titre={props.titre}/>;

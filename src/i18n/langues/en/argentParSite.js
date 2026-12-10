@@ -33,7 +33,7 @@ export default {
   "v4g.colMois": "Month",
   "v4g.colJour": "Day",
   "v4g.colVentes": "Sales",
-  "v4g.venduEn": "Sold in {p}",
+  "v4g.venduEn": "Completed sales in {p}",
   "v4g.beneficeEn": "Profit in {p}",
   "v4g.brutEn": "Gross profit in {p}",
   "v4g.raison.rien": "no sales",
