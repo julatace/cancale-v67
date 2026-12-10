@@ -100,7 +100,9 @@
 :root[data-theme="dark"] .vrm-fp { --fp-ombre-douce: var(--d-ombre-douce, none); }
 /* Ouverte DEPUIS une ligne : sous les feuilles de la liste (relier un achat, code en grand… z ≥ 1000) qu'un
    geste de la ligne ouvre par-dessus, au-dessus des barres de l'app (≤ 90). La loupe garde 9000. */
+.vrm-fp.is-depuis-ligne { z-index: 950; animation: vrm-fp-monte var(--d-m-ressort, 320ms) var(--d-ressort, cubic-bezier(.32,.72,0,1)) both; }
 @keyframes vrm-fp-monte { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .vrm-fp.is-depuis-ligne { animation: none; } }
 /* La poignée (glisser pour fermer) : au doigt seulement. */
 
 /* L'en-tête compact : photo 72, N° 28/700, titre 17/600 (2 lignes), prix 22/700 à l'encre. */

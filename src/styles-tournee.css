@@ -35,7 +35,7 @@
 .vrm-tr-etapes .vrm-tr-pastille { width: 32px; height: 32px; border-radius: 12px; font-size: 15px; font-family: var(--vrm-police-mono, ui-monospace, monospace); font-weight: 600; }
 .vrm-tr-etapes .vrm-tr-pastille svg { width: 16px; height: 16px; }
 .vrm-tr-pastille.is-courante { background: var(--vrm-accent); color: var(--vrm-on-accent, #fff); }
-.vrm-tr-pastille.is-fait { background: var(--vrm-ink); color: var(--vrm-bg); }
+.vrm-tr-pastille.is-fait, .vrm-tr-pastille.is-arret { background: var(--vrm-ink); color: var(--vrm-bg); }
 .vrm-tr-texte { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .vrm-tr-t { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--vrm-ink); overflow-wrap: normal; }
 .vrm-tr-s { font-size: 13px; line-height: 1.4; color: var(--vrm-muted); overflow-wrap: normal; }
@@ -43,7 +43,7 @@
 .vrm-tr-arrets .vrm-tr-s { font-size: 15px; overflow-wrap: anywhere; }
 .vrm-tr-passu { color: var(--vrm-muted); font-weight: 600; }
 .vrm-tr-etape.is-fait .vrm-tr-t { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--vrm-muted); }
-.vrm-tr-etape.is-passu .vrm-tr-t { color: var(--vrm-muted); }
+.vrm-tr-etape.is-rien .vrm-tr-t, .vrm-tr-etape.is-passu .vrm-tr-t { color: var(--vrm-muted); }
 .vrm-tr-chevron { font-size: 20px; color: var(--vrm-muted); padding-left: 4px; }
 .vrm-tr-numeros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .vrm-tr-num { font-family: var(--vrm-police-mono, ui-monospace, monospace); font-size: 13px; padding: 4px 8px; border-radius: 999px; background: var(--vrm-card2); color: var(--vrm-ink); }

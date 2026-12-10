@@ -71,8 +71,10 @@
 :root:root body .vrm-asl .vrm-asl-etape + .vrm-asl-etape { border-top: 1px solid var(--n-bord, rgba(0,0,0,.08)); }
 :root:root body .vrm-asl .vrm-asl-puce { flex: 0 0 22px; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--ret-gris); display: flex; align-items: center; justify-content: center; color: var(--n-inverse, #fff); }
 :root:root body .vrm-asl .vrm-asl-etape.is-fait .vrm-asl-puce { background: var(--ret-gris); border-color: var(--ret-gris); }
+:root:root body .vrm-asl .vrm-asl-etape.is-la .vrm-asl-puce { border-color: var(--ret-encre); border-width: 2px; }
 :root:root body .vrm-asl .vrm-asl-etape-corps { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 :root:root body .vrm-asl .vrm-asl-etape-mot { font: 600 15px/1.35 var(--vrm-police, system-ui, sans-serif); color: var(--ret-gris); }
+:root:root body .vrm-asl .vrm-asl-etape.is-la .vrm-asl-etape-mot { color: var(--ret-encre); font-weight: 700; }
 :root:root body .vrm-asl .vrm-asl-etape .vrm-pap-gestes { margin-top: 8px; }
 :root:root body .vrm-asl .vrm-asl-preuve { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 0; min-width: 0; }
 :root:root body .vrm-asl .vrm-asl-preuve + .vrm-asl-preuve { border-top: 1px solid var(--n-bord, rgba(0,0,0,.08)); }

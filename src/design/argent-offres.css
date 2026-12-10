@@ -21,7 +21,7 @@
 .vrm-of-prix { font-size: 20px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: var(--fu-chiffres); }
 .vrm-of-gestes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .vrm-of-btn { min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--fu-case); color: var(--fu-encre); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.vrm-of-btn.is-plein { background: var(--fu-bleu); color: #fff; }
+.vrm-of-btn.is-confirme, .vrm-of-btn.is-plein { background: var(--fu-bleu); color: #fff; }
 .vrm-of-btn:disabled { opacity: .45; cursor: default; }
 .vrm-of-btn:focus-visible { outline: 2px solid var(--fu-bleu); outline-offset: 2px; }
 .vrm-of-resultat { font-size: 13px; color: var(--fu-gris); line-height: 1.45; }

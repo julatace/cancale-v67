@@ -139,7 +139,7 @@ function reglesDe(fichier, imper) {
   return { racine, regles: out };
 }
 
-module.exports = { RACINE, marcher, classesImperatives, elargir, decouper, decouperListe, reglesDe };
+module.exports = { RACINE, ETAT, marcher, classesImperatives, elargir, decouper, decouperListe, reglesDe };
 
 if (require.main === module) {
   const imper = classesImperatives();

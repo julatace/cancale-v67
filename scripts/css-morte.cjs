@@ -76,7 +76,10 @@ const prefixes = [...imper].filter((x) => x[0] === '^').map((x) => x.slice(1)).c
 function exigees(sel) { let s = sel.replace(/\[[^\]]*\]/g, ' '); let p; do { p = s; s = s.replace(/:[a-z-]+\([^()]*\)/gi, ' '); } while (s !== p); return [...s.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)].map((m) => m[1]); }
 // mort AU TEXTE : une classe exigée n'est écrite nulle part dans le code, même par un préfixe construit EXPLICITE (« vrm-day- » + x).
 // (Les préfixes trop larges « vrm- », « n- » ne sauvent rien ici : seul un préfixe vu collé à une variable compte, sauf eux.)
-const morteAuTexte = (sel) => exigees(sel).some((c) => !jetons.has(c) && !prefixes.filter((p) => !['vrm-', 'n-', 'is-'].includes(p)).some((p) => c.startsWith(p)));
+// (10 déc. nuit) Une classe d'ÉTAT (is-…, sans-…, actif…) n'en décide jamais : elle se construit souvent d'un préfixe trop large
+// pour être suivi (`is-${x.cle}` de CascadeVente.jsx : is-frais, is-emballage, is-benefice — trois règles retirées à tort, vues
+// par `audit-cout-vente` E5). Seule une classe de COMPOSANT absente du code rend une règle morte au texte.
+const morteAuTexte = (sel) => exigees(sel).some((c) => !S.ETAT.test(c) && !jetons.has(c) && !prefixes.filter((p) => !['vrm-', 'n-', 'is-'].includes(p)).some((p) => c.startsWith(p)));
 
 // Les classes VUES dans le balayage (au moins) : chaque classe d'un sélecteur élargi qui a trouvé un élément était dans la page.
 const classesVues = new Set();
