@@ -92,6 +92,10 @@
   /* (30 nov., capture de Julien : « Vinted » en titre sur chaque ligne, un rond gris au « V » mou, le type en gris dessous)
      La rangée de Mail : la MARQUE du site à gauche (tuile 40, coins continus), le titre utile (l'article lu, sinon le sujet),
      l'heure à droite ; dessous la nature en petite pastille puis l'essentiel. Le point non lu, discret, aligné sur le titre. */
+  /* (10 déc., bugs-ordi) La tuile d'icône et la 2e ligne de la v4 du TÉLÉPHONE (src/boite-emails.css, `[data-mail-v4]`, ≤ 759 px)
+     ne se montrent que là : à l'ordinateur la tuile prenait la colonne du texte (1fr) et poussait chaque rangée à droite, au
+     hasard de sa longueur (banc ordi-bugs-10dec E1). */
+  .n-mail-v4-ic, .n-mail-v4-2 { display: none; }
   .n-mail-item + .n-mail-item::before { content: ""; position: absolute; top: 0; left: 80px; right: 0; height: 1px; background: var(--n-trait); transform: scaleY(.5); transform-origin: top; z-index: 1; pointer-events: none; }
   .n-mail-ligne { position: relative; z-index: 0; flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: 8px 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 68px; margin: 0; padding: 10px 14px 10px 8px;
     border: 0; border-radius: 0; background: var(--n-carte); color: var(--n-encre); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: pan-y; -webkit-user-select: none; user-select: none; }

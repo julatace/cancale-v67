@@ -1,0 +1,93 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « CHASSE AUX BUGS À L'ORDINATEUR » (10 déc.) — Julien : « tout doit être absolument parfait, irréprochable » ;
+//  « le noir n'est pas appliqué en plein écran à l'ordinateur ».
+//  Vrai `dist/`, base INVENTÉE (la démo v4 `_base-demo-v4.cjs`), garde réseau : rien ne sort. Une vérification par défaut
+//  corrigé (docs/passation/2026-12-10-bugs-ordinateur.md), chacune ROUGE sur le build d'avant sa correction :
+//    N1 · le noir partout (1512, 1920, 2560 sombre) : aucune surface visible ≥ 1 500 px² peinte d'un gris qui n'est pas un jeton
+//         v4 (#0B0B0D page, #17171A carte, #202024 surface, #26262B filet, #2A2A30, le plein #F5F5F7) ;
+//    E1 · E-mails à l'ordinateur : chaque rangée commence à gauche (le sujet à moins de 120 px du bord de la rangée), jamais
+//         poussée vers la droite par la tuile d'icône du téléphone ;
+//    E9 · aucune erreur de page.
+//    node scripts/bancs/ordi-bugs-10dec.cjs      (BANC_DIST=<dist> · SHOTS=<dossier> · VERIFS=N1,E1 · VUES=1512-sombre,…)
+//  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const path = require('path'), fs = require('fs');
+require('./_porte-banc.cjs');
+if (!process.env.VIGNETTES_V4) process.env.VIGNETTES_V4 = '1';
+const P = require('./design-passe.cjs');
+const B = require('./_base-messages-stock.cjs');
+const { fabriquerDemo } = require('./_base-demo-v4.cjs');
+const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
+const SHOTS = process.env.SHOTS || '';
+const VERIFS = String(process.env.VERIFS || 'N1,E1').split(',').filter(Boolean);
+const DIM = { 1512: [1512, 982], 1920: [1920, 1080], 2560: [2560, 1440], 1024: [1024, 768] };
+
+// [vérification, écran ?tab=, vues, fonction jugée dans la page]
+const CAS = [];
+const ECRANS_NOIR = ['journee', 'annonces', 'ventes', 'achats', 'compta', 'dashboard', 'messages', 'cat_bord', 'garage', 'plat_ebay', 'favoris', 'settings', 'menu', 'emails', 'extension', 'communaute'];
+for (const e of ECRANS_NOIR) CAS.push(['N1', e, ['1512-sombre', '1920-sombre', '2560-sombre']]);
+CAS.push(['E1', 'emails', ['1512-sombre', '1920-sombre', '1512-clair']]);
+
+function juger({ quoi }) {
+  const out = [];
+  const vis = (el) => { if (!el || !el.isConnected) return false; if (el.closest('[hidden],[data-ecran-cache],.vrm-sr-only,.sr-only')) return false;
+    if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+    const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+  const nom = (el) => { const c = typeof el.className === 'string' ? el.className.split(/\s+/).filter(Boolean).slice(0, 2).join('.') : '';
+    return `${el.tagName.toLowerCase()}${c ? '.' + c : ''} « ${(el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24)} »`; };
+  const rgba = (s) => { const m = String(s || '').match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  if (quoi === 'N1') {
+    const PAL = [[11, 11, 13], [23, 23, 26], [32, 32, 36], [38, 38, 43], [42, 42, 48], [245, 245, 247], [0, 0, 0]];
+    for (const el of document.querySelectorAll('body *')) {
+      if (out.length > 10) break;
+      if (!vis(el) || el.closest('img,canvas,video,svg')) continue;
+      const r = el.getBoundingClientRect(); if (r.width * r.height < 1500) continue;
+      const b = rgba(getComputedStyle(el).backgroundColor); if (!b || b.a < 0.6) continue;
+      const lum = (b.r + b.g + b.b) / 3; if (lum < 8 || lum >= 120) continue;
+      if (PAL.some(([x, y, z]) => Math.abs(b.r - x) <= 2 && Math.abs(b.g - y) <= 2 && Math.abs(b.b - z) <= 2)) continue;
+      out.push(`${nom(el)} ${getComputedStyle(el).backgroundColor} ${Math.round(r.width)}×${Math.round(r.height)}`);
+    }
+  }
+  if (quoi === 'E1') {
+    const lignes = [...document.querySelectorAll('.n-mail-ligne')].filter(vis);
+    if (!lignes.length) out.push('aucune rangée d’e-mail visible');
+    for (const l of lignes.slice(0, 20)) {
+      const s = l.querySelector('.n-mail-sujet'); if (!s) continue;
+      const d = s.getBoundingClientRect().left - l.getBoundingClientRect().left;
+      if (d > 120) out.push(`« ${s.textContent.trim().slice(0, 30)} » commence à ${Math.round(d)} px du bord de sa rangée`);
+    }
+  }
+  return out;
+}
+
+(async () => {
+  await new Promise((r) => P.srv.listen(P.PORT, r));
+  const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage'] });
+  const defauts = []; let juges = 0;
+  const dire = (ok, l) => console.log(`${ok ? '✅' : '❌'} ${l}`);
+  const VUES = process.env.VUES ? String(process.env.VUES).split(',') : null;
+  try {
+    for (const [quoi, tab, vues] of CAS) {
+      if (!VERIFS.includes(quoi)) continue;
+      for (const vue of vues) {
+        if (VUES && !VUES.includes(vue)) continue;
+        const [Ws, theme] = vue.split('-'); const [W, H] = DIM[Ws]; const sombre = theme !== 'clair';
+        const o = await P.ouvrir(nav, { W: 1512, sombre, b: fabriquerDemo(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 1,
+          contexte: { viewport: { width: W, height: H } }, ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
+        await o.pg.goto(`http://localhost:${P.PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
+        await o.pg.goto(`http://localhost:${P.PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
+        await o.pg.waitForTimeout(4000);
+        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${quoi}-${tab}-${vue}.png`) }).catch(() => {}); }
+        const r = await o.pg.evaluate(juger, { quoi });
+        juges++;
+        const u = [...new Set([...r, ...o.erreurs.slice(0, 2).map((e) => 'erreur de page : ' + e)])];
+        dire(!u.length, `${quoi} · ${tab} · ${vue}${u.length ? ' — ' + u.slice(0, 4).join(' ; ') + (u.length > 4 ? ` (+${u.length - 4})` : '') : ''}`);
+        if (u.length) defauts.push({ quoi, tab, vue, n: u.length });
+        await o.ctx.close().catch(() => {});
+      }
+    }
+  } finally { await nav.close(); P.srv.close(); }
+  console.log(`\n${defauts.length ? '❌' : '✅'} bugs ordinateur : ${juges} écrans jugés, ${defauts.length} défaut(s)`);
+  process.exit(defauts.length || !juges ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
