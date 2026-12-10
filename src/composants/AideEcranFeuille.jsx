@@ -38,7 +38,7 @@ function FicheAide({ f, ouverte, avecEcran, onEmmener, Bouton }) {
     <li>
       <details className="vrm-aide-q vrm-aide-fiche" data-aide-fiche={f.id} data-aide-fiche-avance={f.avance ? '1' : undefined} open={ouverte ? true : undefined}>
         <summary><span>{f.q}{avecEcran ? <small className="vrm-aide-fiche-ou">{NOMS_ECRANS_AIDE[f.ecran] || ''}</small> : null}</span><Chevron/></summary>
-        <ol className="vrm-aide-fiche-etapes">{f.etapes.map((e, i) => <li key={i}>{e}</li>)}</ol>
+        <ol className="vrm-aide-fiche-etapes">{f.etapes.map((e) => <li key={e}>{e}</li>)}</ol>
         <div className="vrm-aide-fiche-aller"><Bouton variante="secondaire" onClick={() => onEmmener(f)} data-aide-emmener={f.id}>M’y emmener</Bouton></div>
       </details>
     </li>
@@ -70,7 +70,7 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
       {/* (10 nov., lot J) EN TÊTE : les 3 à 5 gestes de cet écran (sans vidéo), texte de scripts/aide-contenu.cjs. */}
       {etapes.length ? (
         <ol className="vrm-aide-etapes" data-aide-etapes={etapes.length}>
-          {etapes.map((e, i) => <li key={i} data-aide-etape={i + 1} data-aide-etape-actif={etape === i ? '1' : undefined} aria-current={etape === i ? 'step' : undefined}><span className="vrm-aide-etape-n" aria-hidden="true">{i + 1}</span><span>{e}</span></li>)}
+          {etapes.map((e, i) => <li key={e} data-aide-etape={i + 1} data-aide-etape-actif={etape === i ? '1' : undefined} aria-current={etape === i ? 'step' : undefined}><span className="vrm-aide-etape-n" aria-hidden="true">{i + 1}</span><span>{e}</span></li>)}
         </ol>
       ) : null}
       {/* (14 nov., idée 136) « Revoir la visite de cet écran » : sur SON geste, la feuille se ferme d'abord. */}
@@ -97,7 +97,7 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
       <h3 className="vrm-aide-tete">Questions fréquentes</h3>
       <ul className="vrm-aide-groupe" data-aide-questions={a.questions.length}>
         {a.questions.map(([qq, r], i) => (
-          <li key={i}>
+          <li key={qq}>
             <details className="vrm-aide-q" data-aide-question={i}>
               <summary><span>{pourVendeur(phraseVendeur(qq, vend), vend)}</span><Chevron/></summary>
               <p>{pourVendeur(phraseVendeur(r, vend), vend)}</p>
