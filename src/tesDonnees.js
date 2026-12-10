@@ -68,7 +68,7 @@ export const GESTES = [
   { id: 'allume', titre: 'Seulement si tu l’as allumé', pied: 'Éteint au départ. Tu l’allumes et l’éteins toi-même.', lignes: [
     { id: 'offres', texte: 'Accepter une offre Vinted au-dessus du prix mini que tu as posé, refuser sous ton seuil.', preuve: [[EXT, 'm.vinted_offres_auto === true']] },
     { id: 'favoris', texte: 'Écrire aux personnes qui ont mis ton annonce en favori.', preuve: [['api/_lib/favoris-auto.js', 'Confirme l’allumage du mode automatique.']] },
-    { id: 'ebay', get texte() { return `Retirer d’eBay ${motsVendeur().un} vendu${motsVendeur().e} ailleurs (fait par le serveur VRM).`; }, preuve: [['src/ecrans/Ebay.jsx', "load('vrm_ebay_retrait_auto', false) === true"]] },
+    { id: 'ebay', get texte() { return `Retirer d’eBay ${motsVendeur().un} vendu${motsVendeur().e} ailleurs (fait par le serveur VRM).`; }, preuve: [['src/ecrans/Ebay.jsx', "load('vrm_ebay_retrait_auto', true) !== false"]] },
   ] },
   { id: 'clic', titre: 'Jamais sans ton clic', lignes: [
     { id: 'repondre', texte: 'Répondre à un acheteur, faire, accepter ou refuser une offre.', preuve: [[EXT, 'const EXEC_PERMIS = [']] },

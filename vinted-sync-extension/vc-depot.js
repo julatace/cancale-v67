@@ -721,7 +721,7 @@
           : `<b>N°${esc(ad.numero)}</b> — clique <b>« Vendre un article »</b> sur Vestiaire : je remplis dès que le formulaire s'affiche.`)))
       + ligneCat + ligneFiches + ligneEtiq + pub + fini
       + (photosEtat && photosEtat.n === 0 && photosEtat.pasDetourees > 0
-        ? `<button id="vrm-vc-orig" data-vc-photos-origine style="display:block;width:100%;min-height:44px;margin-top:9px;border:0;background:#3D7BFF;color:#fff;border-radius:9px;padding:8px;font:700 12px system-ui,sans-serif;cursor:pointer">Attacher mes photos sans détourage</button>`
+        ? `<button id="vrm-vc-orig" data-vc-photos-origine style="display:block;width:100%;min-height:54px;margin-top:9px;border:0;background:#F5F5F7;color:#000;border-radius:27px;padding:8px 16px;font:600 14px system-ui,sans-serif;cursor:pointer">Attacher mes photos sans détourage</button>`
         : '')
       + `<div style="display:flex;gap:6px;margin-top:9px">
            <button id="vrm-vc-refill" style="flex:1;border:1px solid #1E2530;background:transparent;color:#E8ECF2;border-radius:9px;padding:7px;font:600 11.5px system-ui,sans-serif;cursor:pointer">Re-remplir</button>
