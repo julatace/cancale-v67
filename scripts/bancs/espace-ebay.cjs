@@ -122,7 +122,8 @@ async function ouvrir(b, vp, sombre) {
   });
   return { ctx, pg, errs };
 }
-const capt = async (pg, nom) => { try { await pg.waitForTimeout(700); fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `espace-ebay-${nom}.png`), fullPage: true }); } catch (_) {} };
+// (10 déc.) L'écran défile dans la coque : une capture de partie se pose sur les parties (« Pour bien réussir » est au-dessus).
+const capt = async (pg, nom) => { try { if (!/accueil|vide/.test(nom)) await pg.evaluate(() => { const e = document.querySelector('[data-ebe-parties]'); if (e) e.scrollIntoView({ block: 'start' }); }).catch(() => {}); await pg.waitForTimeout(700); fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `espace-ebay-${nom}.png`), fullPage: true }); } catch (_) {} };
 const aller = async (pg, q) => { try { await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(`http://localhost:${PORT}/?${q}`, { waitUntil: 'domcontentloaded' }); } };
 const attendre = (pg, sel, t = 25000) => pg.waitForSelector(sel, { timeout: t });
 const mesures = (pg) => pg.evaluate(() => ({
@@ -154,6 +155,21 @@ async function parcours(b, vp, sombre, nom) {
     const v4 = await pg.evaluate(() => ({ logo: !!document.querySelector('[data-espace-ebay] .ss-tete-hote, [data-espace-ebay] .ss-tete'), resume: document.querySelectorAll('[data-espace-ebay] .vrm-plat-resume, [data-espace-ebay] [data-plat-resume]').length }));
     dit(!v4.logo && !v4.resume, `V1 ${nom} : ni logo, ni « Ventes payées » redit sous les cases`, JSON.stringify(v4));
     if (vp.width < 600) { const m = await mesures(pg); dit(m.horiz <= 0 && m.pleins <= 1, `M1 ${nom} : rien ne déborde, au plus un plein`, JSON.stringify(m)); }
+  });
+  await essaie(nom + ' S', async () => {
+    // (10 déc., Julien : « avec tout pour bien réussir dedans ») huit points lus ; « — » pour ce qu'eBay ne dit pas ; aucun 0 inventé.
+    await attendre(pg, '[data-ebe-reussir="lu"]');
+    const pts = await pg.$$eval('[data-ebr-point]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebr-point'), x.getAttribute('data-etat') + (x.getAttribute('data-n') ? ':' + x.getAttribute('data-n') : '')])));
+    dit(Object.keys(pts).join(',') === 'compte,politiques,annonce,conformes,envois,offres,messages,niveau', `S1 ${nom} : « Pour bien réussir » : huit points dans l'ordre`, JSON.stringify(pts));
+    dit(pts.compte === 'fait' && pts.annonce === 'fait:3' && pts.envois === 'afaire:1' && pts.offres === 'afaire:2' && pts.messages === 'afaire:3' && pts.conformes === 'fait' && pts.niveau === 'passu',
+      `S2 ${nom} : chaque point lu dans SES données (3 en ligne, 1 à envoyer, 2 offres, 3 messages ; niveau pas lu ⇒ —)`, JSON.stringify(pts));
+    const mois = await pg.$eval('[data-ebt-chiffre="mois"]', (x) => [x.getAttribute('data-n'), x.textContent.replace(/\s+/g, ' ').trim()]);
+    dit(mois[0] === 'pas-su' && /—/.test(mois[1]) && !/0,00/.test(mois[1]), `S3 ${nom} : aucun versement lu ⇒ « — » et la raison, jamais « 0,00 € »`, JSON.stringify(mois));
+    if (vp.width < 600) {
+      const ronds = await pg.$$eval('button', (l) => l.filter((x) => { const r = x.getBoundingClientRect(); return x.getClientRects().length && r.top >= 0 && r.top < 90 && r.left > 180 && r.width <= 60; }).length).catch(() => -1);
+      dit(ronds >= 1 && ronds <= 2, `S4 ${nom} : deux ronds au plus dans la tête (« + » et « ⋯ »)`, ronds);
+    } else dit(!!(await pg.$('[data-ebe-titre-ordi] h1')), `S4 ${nom} : à l'ordinateur, le grand titre « eBay » et le compte`);
+    await capt(pg, nom + '-accueil');
   });
   await essaie(nom + ' V', async () => {
     await attendre(pg, '[data-ebe-ventes-etats]');
@@ -218,6 +234,39 @@ async function parcours(b, vp, sombre, nom) {
   await ctx.close();
 }
 
+// Pire cas : 200 ventes à envoyer, titres très longs, montants à 6 chiffres ; puis zéro vente.
+async function pireCas(b, vp, sombre, nom) {
+  remettre();
+  const long = 'Nike Air Jordan 1 Retro High OG Chicago Lost and Found édition 2022 neuve jamais portée boîte d’origine double lacets';
+  const cmds = Array.from({ length: 200 }, (_, i) => ({ ...CMD('09-' + String(10000 + i) + '-' + String(20000 + i), long + ' ' + i, 'VRM-' + (100 + i)), pricingSummary: { total: eur('123456.00'), priceSubtotal: eur('123456.00') }, paymentSummary: { totalDueSeller: eur('123456.00') } }));
+  rows = rows.map((r) => (r.id === 'ebay_orders' ? { id: 'ebay_orders', data: { orders: cmds, capturedAt: MAINTENANT } } : r));
+  const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
+  await essaie(nom + ' P', async () => {
+    await aller(pg, 'tab=ebay');
+    await attendre(pg, '[data-ebe-ventes-etat="encours"]:not([data-n="0"])');
+    const n = await pg.$eval('[data-ebe-ventes-etat="encours"]', (x) => x.getAttribute('data-n'));
+    const lignes = await pg.$$eval('[data-ebe-ventes-liste] [data-ebay-vente]', (l) => l.map((x) => Math.round(x.getBoundingClientRect().height)));
+    const m = await mesures(pg);
+    dit(n === '200' && lignes.length === 60 && !!(await pg.$('[data-ebe-voir-plus]')), `P1 ${nom} : 200 ventes ⇒ 60 rangées puis « Voir plus »`, n + ' / ' + lignes.length);
+    dit(m.horiz <= 0 && Math.max(...lignes) <= 140, `P2 ${nom} : titres très longs, 123 456 € : rien ne déborde, rangées ≤ 140 px`, JSON.stringify({ m, max: Math.max(...lignes) }));
+    await capt(pg, nom + '-pire-200');
+  });
+  dit(!errs.length, `P3 ${nom} : aucune erreur de page`, errs.join(' | '));
+  await ctx.close();
+  remettre();
+  rows = rows.map((r) => (r.id === 'ebay_orders' ? { id: 'ebay_orders', data: { orders: [], capturedAt: MAINTENANT } } : r.id === 'ebay_listings' ? { id: 'ebay_listings', data: { items: [], capturedAt: MAINTENANT } } : r));
+  const o2 = await ouvrir(b, vp, sombre);
+  await essaie(nom + ' Z', async () => {
+    await aller(o2.pg, 'tab=ebay');
+    await attendre(o2.pg, '[data-ebe-ventes-vide="encours"]');
+    dit(!!(await o2.pg.$('[data-ebe-ventes-vide="encours"] [data-ebe-vide-geste="publier"]')), `Z1 ${nom} : zéro vente ⇒ une phrase utile et UN geste (Publier un article)`);
+    await attendre(o2.pg, '[data-ebt-chiffre="enligne"]:not([data-n="en-cours"])');
+    dit((await o2.pg.$eval('[data-ebt-chiffre="enligne"]', (x) => x.getAttribute('data-n'))) === '0', `Z2 ${nom} : 0 annonce lue ⇒ « 0 » (lu), pas « — »`);
+    await capt(o2.pg, nom + '-vide');
+  });
+  await o2.ctx.close();
+}
+
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  dist/ absent : npm run build'); process.exit(1); }
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
@@ -226,6 +275,8 @@ async function parcours(b, vp, sombre, nom) {
     await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre');
     await parcours(b, { width: 1512, height: 982 }, false, '1512-clair');
     await parcours(b, { width: 390, height: 844 }, true, '390-sombre');
+    await pireCas(b, { width: 390, height: 844 }, true, '390-sombre');
+    await pireCas(b, { width: 1512, height: 982 }, false, '1512-clair');
   } finally { await b.close(); srv.close(); }
   console.log(`\n${ko ? 'KO' : 'OK'}  espace-ebay : ${okc} verts, ${ko} rouges`);
   process.exit(ko ? 1 : 0);

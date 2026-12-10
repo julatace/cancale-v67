@@ -2322,6 +2322,8 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   const E = EBAY_SKIN;
   const [filtre,setFiltre]=useVueSession('ebay-ventes-filtre','all');
   const [etatVu,setEtatVu]=useVueSession('ebay-ventes-etat','encours');
+  const [ouverte,setOuverte]=React.useState('');
+  const [voirN,setVoirN]=React.useState(60);
   const [recherche,setRecherche]=useVueSession('ebay-ventes-recherche','');
   const [couts,setCouts]=useStateCle('vrm_ebay_couts', ()=>load('vrm_ebay_couts',{}));
   const touched=React.useRef(false);
@@ -2369,16 +2371,21 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   // (10 déc.) L'onglet eBay : les pilules d'état d'abord, la liste de la case choisie dessous (« pas su » d'un compte : dit, jamais 0).
   const ranges = parEtat && !cible ? rangerVentesEbay(orders) : null;
   const etatCourant = ranges && ETATS_VENTES_EBAY.includes(etatVu) ? etatVu : 'encours';
+  // (10 déc., revue) Les quatre états en COMPTEURS (le nombre au-dessus, le libellé dessous : quatre cases égales, tous lisibles à 390).
   const pilulesEtat = ranges ? (
-    <Natif.RangeePilules defile libelle={tr('ebe.v.libelle')} attrs={{ 'data-ebe-ventes-etats': etatCourant }}>
-      {ETATS_VENTES_EBAY.map((k) => <Natif.Pilule key={k} actif={k === etatCourant} n={illisibles.length ? '—' : ranges[k].length} onClick={() => setEtatVu(k)}
-        attrs={{ 'data-ebe-ventes-etat': k, 'data-n': illisibles.length ? 'pas-su' : ranges[k].length }}>{tr('ebe.v.' + k)}</Natif.Pilule>)}
-    </Natif.RangeePilules>
+    <Natif.Compteurs libelle={tr('ebe.v.libelle')} valeur={etatCourant} onChange={setEtatVu} attrs={{ 'data-ebe-ventes-etats': etatCourant }}
+      options={ETATS_VENTES_EBAY.map((k) => ({ cle: k, libelle: tr(k === 'retours' ? 'ebe.v.court.retours' : 'ebe.v.' + k), n: illisibles.length ? null : ranges[k].length,
+        attrs: { 'data-ebe-ventes-etat': k, 'data-n': illisibles.length ? 'pas-su' : ranges[k].length } }))}/>
   ) : null;
   const noteIllisibles = parEtat && illisibles.length ? <p role="status" className="vrm-ebe-note" data-ebe-ventes-illisibles={illisibles.length}>{`Je n'ai pas pu lire les ventes ${illisibles.length > 1 ? 'des comptes eBay' : 'du compte eBay'} ${illisibles.map(nomCompteEbay).join(', ')} — rien n'est perdu, réessaie dans un moment.`}</p> : null;
   const listeRetours = parEtat && etatCourant === 'retours' && retours ? <div data-ebe-ventes-retours-lus="">{retours}</div> : null;
+  // Un état vide dit une phrase utile et UN geste (publier quand rien n'est en cours ; sinon revenir aux ventes en cours).
   if (ranges && !ranges[etatCourant].length) return wrap(<>{pilulesEtat}{noteIllisibles}
-    <div className="vrm-ebe-vide" data-ebe-ventes-vide={etatCourant}>{tr('ebe.v.vide.' + etatCourant)}</div>{listeRetours}</>);
+    <div className="vrm-ebe-vide" data-ebe-ventes-vide={etatCourant}><p>{tr('ebe.v.vide.' + etatCourant)}</p>
+      {etatCourant === 'encours'
+        ? <button type="button" className="sb-touche vrm-ebe-vide-geste" onClick={() => { try { window.dispatchEvent(new Event('vrm:ebe-publier')); } catch (_) {} }} data-ebe-vide-geste="publier">{tr('ebe.v.publier')}</button>
+        : <button type="button" className="sb-touche vrm-ebe-vide-geste" onClick={() => setEtatVu('encours')} data-ebe-vide-geste="encours">{tr('ebe.v.voirEnCours')}</button>}
+    </div>{listeRetours}</>);
   if (!orders.length && !cible) return wrap(<>{head}{kpi}</>);
   const euro = formaterMontantEbay;
   const payees = orders.filter(o => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PAID').length;
@@ -2393,6 +2400,54 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   }), quandEbay);
   // En cours : à expédier d'abord, puis à vérifier, puis en route (l'ordre de la règle), chacun du plus récent au plus ancien.
   if (ranges && etatCourant === 'encours') { const rg = { envoyer: 0, averifier: 1, enroute: 2 }; visibles.sort((a, b) => rg[sousEtatEnCours(a)] - rg[sousEtatEnCours(b)]); }
+  // ⚠️ (10 déc., revue — « le dessin d'avant la v4 ») L'ONGLET eBAY : chaque vente en rangée v4 (vignette 64, titre, N° · acheteur ·
+  // date, montant reçu à droite, l'état en étiquette, la frise discrète Vendue · Envoyée · Argent libéré) ; à l'ordinateur, un TABLEAU
+  // (Article · N° · Acheteur · Date · État · Tu reçois · ⋯), même rangée, mêmes données. Le détail (étiquette PRÉPAYÉE d'eBay, suivi,
+  // message) s'ouvre au toucher, sous la rangée. 60 rangées puis « Voir plus » (200 ventes : rien ne rame).
+  if (ranges) {
+    const vues = visibles.slice(0, voirN);
+    return wrap(<>
+      {pilulesEtat}{noteIllisibles}
+      {etatCourant === 'retours' ? <h3 className="vrm-ebe-sous">{tr('ebe.v.partiels')}</h3> : null}
+      <div className="ebv-liste" aria-label={tr('ebe.v.' + etatCourant)} data-ebe-ventes-liste={etatCourant}>
+        <div className="ebv-tete" aria-hidden="true">{['article', 'num', 'acheteur', 'date', 'etat', 'montant'].map((c) => <span key={c} className={'ebv-c-' + c}>{tr('ebe.col.' + c)}</span>)}<span className="ebv-c-plus" aria-hidden="true"/></div>
+        {vues.map((o) => {
+          const id = (o._compte || 'principal') + ':' + o.orderId;
+          const li = (o.lineItems && o.lineItems[0]) || {};
+          const etat = etatCommandeEbay(o);
+          const sousE = sousEtatEnCours(o);
+          const libEtat = etatVenteEbay(o) === 'encours' && sousE === 'enroute' ? tr('ebe.etape.envoyee') : etat.label;
+          const pf = preuvesFriseEbay(o);
+          const etapes = [['vendue', true], ['envoyee', !!(pf && pf.deposee && pf.deposee.lu)], ['payee', !!(pf && pf.argent && pf.argent.lu)]];
+          const num = numEbayLu(li.sku, li.legacyItemId || li.itemId, null, null) || '';
+          const r = montantRecuEbay(o);
+          const img = photoCommande(o, annonces.filter((a) => (a._compte || 'principal') === (o._compte || 'principal')));
+          const quand = o.creationDate && !isNaN(Date.parse(o.creationDate)) ? new Date(o.creationDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
+          const ouvert = ouverte === id;
+          return (
+            <div key={id} className={'ebv-bloc' + (ouvert ? ' is-ouvert' : '')} data-ebay-vente={o.orderId} data-ebay-compte={o._compte || 'principal'}>
+              <button type="button" className="ebv-ligne" aria-expanded={ouvert} onClick={() => setOuverte(ouvert ? '' : id)}>
+                <span className="ebv-c-article"><Natif.VignetteV4 src={img || ''} alt="" taille={64}/>
+                  <span className="ebv-textes"><b className="ebv-titre">{li.title || '—'}</b>
+                    <small className="ebv-sous">{[num ? 'N° ' + num : tr('ebe.ligne.sansNum'), o.buyer && o.buyer.username, quand].filter(Boolean).join(' · ')}</small>
+                    <span className="ebv-frise" aria-label={etapes.filter((e) => e[1]).map((e) => tr('ebe.etape.' + e[0])).join(', ')}>{etapes.map(([k, f]) => <i key={k} className={f ? 'is-fait' : ''}/>)}</span>
+                  </span></span>
+                <span className="ebv-c-num">{num ? 'N° ' + num : '—'}</span>
+                <span className="ebv-c-acheteur">{(o.buyer && o.buyer.username) || '—'}</span>
+                <span className="ebv-c-date">{quand || '—'}</span>
+                <span className="ebv-c-etat"><span className={'ebv-etiquette is-' + (etat.peutExpedier ? 'geste' : 'calme')}>{libEtat}</span></span>
+                <span className="ebv-c-montant">{r.eur == null ? '—' : formaterMontantEbay(r.eur.toFixed(2), 'EUR')}</span>
+                <span className="ebv-c-plus" aria-hidden="true"><Natif.IconeV3 nom="points" taille={16}/></span>
+              </button>
+              {ouvert ? <div className="ebv-detail"><EbayCommande owner={AUTH.user?.id || 'installation'} order={o} ouvrir costs={couts[JSON.stringify([o._compte || 'principal', String(o.orderId)])] || {}} onCosts={(patch) => sauverCouts(o._compte || 'principal', o.orderId, patch)} compte={o._compte || 'principal'} headers={enTeteSession} confirm={askConfirm} theme={C}/></div> : null}
+            </div>
+          );
+        })}
+      </div>
+      {visibles.length > vues.length ? <button type="button" className="sb-lien ebv-plus" onClick={() => setVoirN((n) => n + 60)} data-ebe-voir-plus="">{tr('ebe.voirPlus', { n: vues.length, total: visibles.length })}</button> : null}
+      {listeRetours}
+    </>);
+  }
   return wrap(<>
     {head}
     {!cible && !ranges && kpi}

@@ -28,7 +28,7 @@ import { resumePaiements } from '../../api/_lib/ebay-paiements.js';
 import { recuParCommande } from './espace.js';
 import { groupeTableauVisible } from './accompagnement.js';   // (9 déc., lot ebay-accompagnement) mode simple : trafic et santé en expert   // (9 déc., lot espace-ebay) le « Reçu par commande » (règle pure)
 import { Pourquoi } from '../natif/Actions.jsx';
-import { delaiEnvoiEbay, texteDelaiEbay } from '../../api/_lib/ebay-a-expedier.js';
+import { delaiEnvoiEbay, texteDelaiEbay, limiteEnvoiEbay } from '../../api/_lib/ebay-a-expedier.js';
 import { heuresDeVente } from './meilleureHeure.js';
 import { DuoCases } from '../natif/v4.jsx';   // (9 déc., espace-ebay v4) les 4 cases de l'onglet eBay
 import './espace-ebay.css';
@@ -148,18 +148,23 @@ export function TableauEbay({ compte, headers, aExpedier = null, colis = null, c
     // le relevé du mois sont dans « Chiffres » (un autre nombre : daté au versement de chaque commande).
     if (typeof espace.onCase === 'function') {
       const echN = pret && t.offres && !t.offres.ko && t.messages && !t.messages.ko ? t.offres.n + t.messages.n : null;
+      const premierDelai = Array.isArray(colis) && colis.length ? delaiEnvoiEbay(limiteEnvoiEbay(colis[0]), maintenant) : null;
+      const vmSur = !!(vm && pret && t.argent && Array.isArray(t.argent.versements) && t.argent.versements.length);
       const echPlus = pret && ((t.offres && t.offres.auMoins) || (t.messages && t.messages.auMoins));
       return (
         <div className="vrm-ebe-jour" data-ebt="tableau" data-ebt-etat={t === undefined ? 'en-cours' : 'lu'}>
           <DuoCases attrs={{ 'data-ebe-tuiles': '' }} cases={[
-            { cle: 'enligne', valeur: enLigne === undefined ? undefined : enLigne ? nombre(enLigne.n) : null, libelle: tr('ebe.tuile.enligne'), onClick: () => espace.onCase('annonces'),
+            { cle: 'enligne', valeur: enLigne === undefined ? undefined : enLigne ? nombre(enLigne.n) : null, libelle: tr('ebe.tuile.enligne'), onClick: () => espace.onCase('annonces'), sous: obs && obs.n > 0 ? tr('ebe.sous.obs', { n: nombre(obs.n) + (obs.partiel ? '+' : '') }) : '',
               attrs: { 'data-ebt-chiffre': 'enligne', 'data-n': enLigne === undefined ? 'en-cours' : enLigne === null ? 'pas-su' : enLigne.n } },
-            { cle: 'expedier', valeur: aExpedier == null ? null : nombre(aExpedier), libelle: tr('ebe.tuile.expedier'), onClick: () => espace.onCase('ventes'), attrs: { 'data-ebt-chiffre': 'expedier', 'data-n': aExpedier == null ? 'pas-su' : aExpedier } },
-            { cle: 'echanges', valeur: lu(echN == null ? null : nombre(echN) + (echPlus ? '+' : '')), libelle: tr('ebe.tuile.echanges'), onClick: () => espace.onCase('echanges'),
+            { cle: 'expedier', valeur: aExpedier == null ? null : nombre(aExpedier), libelle: tr('ebe.tuile.expedier'), onClick: () => espace.onCase('ventes'), sous: premierDelai ? texteDelaiEbay(premierDelai, tr) : '', attrs: { 'data-ebt-chiffre': 'expedier', 'data-n': aExpedier == null ? 'pas-su' : aExpedier } },
+            { cle: 'echanges', valeur: lu(echN == null ? null : nombre(echN) + (echPlus ? '+' : '')), libelle: tr('ebe.tuile.echanges'), onClick: () => espace.onCase('echanges'), sous: pret && t.offres && !t.offres.ko && t.messages && !t.messages.ko && echN ? tr('ebe.sous.echanges', { o: t.offres.n, m: t.messages.n }) : '',
               attrs: { 'data-ebt-chiffre': 'echanges', 'data-n': t === undefined ? 'en-cours' : echN == null ? 'pas-su' : echN, 'data-offres': pret && t.offres && !t.offres.ko ? t.offres.n : undefined, 'data-messages': pret && t.messages && !t.messages.ko ? t.messages.n : undefined } },
-            { cle: 'mois', valeur: lu(vm ? monnaie(vm.eur) : null), libelle: tr('ebe.tuile.mois'), onClick: () => espace.onCase('chiffres'),
-              attrs: { 'data-ebt-chiffre': 'mois', 'data-n': t === undefined ? 'en-cours' : vm ? vm.eur : 'pas-su' } },
+            // (10 déc., revue : « rien lu ne vaut pas rien ») Aucun versement LU chez eBay (liste vide ou illisible) ⇒ « — » et la raison,
+            // jamais « 0,00 € » ; 0 € seulement quand eBay a des versements lus et aucun ce mois-ci.
+            { cle: 'mois', valeur: lu(vmSur ? monnaie(vm.eur) : null), libelle: t === undefined || vmSur ? tr('ebe.tuile.mois') : tr('ebe.tuile.moisPasLu'), onClick: () => espace.onCase('chiffres'), sous: vmSur && vm.n ? tr('ebe.sous.versements', { n: vm.n }) : '',
+              attrs: { 'data-ebt-chiffre': 'mois', 'data-n': t === undefined ? 'en-cours' : vmSur ? vm.eur : 'pas-su', title: t !== undefined && !vmSur ? tr('ebe.mois.passu') : undefined } },
           ]}/>
+          {typeof espace.reussir === 'function' ? espace.reussir({ tableau: t, aExpedier, enLigne }) : null}
           {espace.rubriques ? <div data-ebt-rubriques="">{espace.rubriques}</div> : null}
         </div>
       );

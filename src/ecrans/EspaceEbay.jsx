@@ -18,7 +18,8 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Glyphe, Attente, Capsule } from '../natif/index.js';
+import { Glyphe, Attente, Capsule, Feuille } from '../natif/index.js';
+import { pointsReussir, progresReussir } from '../ebay/reussir.js';   // (10 déc.) « Pour bien réussir »
 import { IconeV3, ListeGroupee, LigneListe, EnteteListe, BoutonTexteV3, RangeePilules, Pilule } from '../natif/v3.jsx';
 import { Lab } from '../natif/v4.jsx';
 import '../natif/v4.css';
@@ -62,6 +63,64 @@ function Rubriques({ onOuvrir, mode = 'simple', onMode = null, onPublier = null,
 //   Messages : Offres · Messages ; Chiffres : Le mois (relevé, frais, reçu) · Par commande (reçu = totalDueSeller − totalMarketplaceFee).
 // Le reste (Acheteurs, Automatismes, Santé, Trafic, Promotion, Publier, le mode) : sous « Plus ». Chaque choix est gardé pour la
 // session (sessionStorage) et lu À LA PREMIÈRE IMAGE : rien ne saute après l'affichage.
+// ⚠️ (10 déc., Julien : « montre-moi aussi l'onglet eBay. Il doit être totalement incroyable. Avec tout pour bien réussir dedans. »)
+// « POUR BIEN RÉUSSIR » : huit points lus dans SES données eBay (src/ebay/reussir.js), chacun avec SON geste ; un point pas su dit
+// « — » et sa raison. L'ordre ne change jamais (rien ne bouge au chargement) ; tout fait ⇒ UNE rangée « Tout est prêt », dépliable.
+// Puis « Pour aller plus loin » : la santé de chaque annonce (Analyse) et ce qui part vite (Chiffres).
+const GESTE_REUSSIR = { compte: 'relier', politiques: 'relier', annonce: 'publier', conformes: 'sante', envois: 'ventes', offres: 'offres', messages: 'messages', niveau: 'analyse' };
+function Anneau({ faits, lus, encours }) {
+  const r = 19, C = 2 * Math.PI * r, part = lus ? faits / lus : 0;
+  return (
+    <span className="ebr-anneau" aria-hidden="true">
+      <svg width="48" height="48" viewBox="0 0 48 48"><circle cx="24" cy="24" r={r} className="ebr-anneau-fond"/>
+        {encours ? null : <circle cx="24" cy="24" r={r} className="ebr-anneau-trait" strokeDasharray={`${(C * part).toFixed(2)} ${C.toFixed(2)}`} transform="rotate(-90 24 24)"/>}</svg>
+      <b>{encours ? '' : faits}</b>
+    </span>
+  );
+}
+function Reussir({ points, onGeste }) {
+  const pr = progresReussir(points);
+  const [ouvert, setOuvert] = React.useState(false);
+  const valeur = (x) => {
+    if (x.etat === 'encours') return <span className="n-v4-os ebr-os" aria-hidden="true"/>;
+    if (x.etat === 'passu') return '—';
+    if (x.etat === 'fait') return x.cle === 'niveau' ? tr('ebr.niveau.' + x.niveau) : x.cle === 'annonce' ? tr('ebr.v.annonces', { n: x.n }) : tr('ebr.v.fait');
+    if (x.cle === 'politiques') return tr('ebr.v.politiques.' + (x.manque[0] || 'retour'));
+    if (x.cle === 'niveau') return tr('ebr.niveau.' + x.niveau);
+    if (x.cle === 'annonce') return tr('ebr.v.aucune');
+    return tr('ebr.v.' + x.cle, { n: x.n == null ? '—' : String(x.n) + (x.auMoins ? '+' : '') });
+  };
+  const icone = (x) => <span className={'ebr-etat is-' + x.etat} aria-hidden="true">{x.etat === 'fait' ? <IconeV3 nom="coche" taille={14}/> : null}</span>;
+  const ligne = (x, attr) => {
+    const geste = x.etat === 'afaire' && GESTE_REUSSIR[x.cle] ? () => onGeste(GESTE_REUSSIR[x.cle]) : null;
+    const sous = x.etat === 'passu' ? tr('ebr.passu.' + (x.cle === 'niveau' && x.raison === 'pas-evalue' ? 'niveau' : 'lecture')) : null;
+    return <LigneListe key={x.cle} icone={icone(x)} titre={tr('ebr.p.' + x.cle)} sous={sous} valeur={valeur(x)} fin={geste ? 'chevron' : null} onClick={geste}
+      className={'ebr-ligne is-' + x.etat} attrsCorps={{ [attr]: x.cle, 'data-etat': x.etat, 'data-n': x.n != null ? x.n : undefined }}/>;
+  };
+  // (10 déc., Julien : « ça peut être encore plus visuel ») L'anneau de progression, puis les TROIS prochains gestes ; les huit points
+  // et « Pour aller plus loin » se déplient (« Tout voir »).
+  const suivants = points.filter((x) => x.etat === 'afaire').slice(0, 3);
+  const sousTitre = pr.encours ? tr('ebr.lecture') : pr.passu.length ? tr('ebr.sousN', { faits: pr.faits, lus: pr.lus, passu: pr.passu.length }) : tr('ebr.sous', { faits: pr.faits, lus: pr.lus });
+  return (
+    <section className="ebr" data-ebe-reussir={pr.encours ? 'en-cours' : pr.complet ? 'complet' : 'lu'} data-faits={pr.faits} data-lus={pr.lus} data-passu={pr.passu.join(' ') || undefined}>
+      <div className="ebr-tete">
+        <Anneau faits={pr.faits} lus={pr.lus} encours={pr.encours}/>
+        <span className="ebr-tete-textes"><b>{pr.complet ? tr('ebr.pret') : tr('ebr.titre')}</b><small>{sousTitre}</small></span>
+        <button type="button" className="sb-lien ebr-tout" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} data-ebr-deplier="">{tr(ouvert ? 'ebr.moins' : 'ebr.toutVoir')}</button>
+      </div>
+      {!ouvert && suivants.length ? <ListeGroupee attrs={{ 'data-ebr-suivants': String(suivants.length) }}>{suivants.map((x) => ligne(x, 'data-ebr-suivant'))}</ListeGroupee> : null}
+      <div hidden={!ouvert} data-ebr-tout="">
+        <ListeGroupee attrs={{ 'data-ebr-points': '' }}>{points.map((x) => ligne(x, 'data-ebr-point'))}</ListeGroupee>
+        <Lab>{tr('ebr.loin')}</Lab>
+        <ListeGroupee attrs={{ 'data-ebr-loin': '' }}>
+          <LigneListe icone={<IconeV3 nom="stats"/>} titre={tr('ebr.loin.sante')} fin="chevron" onClick={() => onGeste('analyse')} attrsCorps={{ 'data-ebr-loin': 'analyse' }}/>
+          <LigneListe icone={<IconeV3 nom="horloge"/>} titre={tr('ebr.loin.vite')} fin="chevron" onClick={() => onGeste('vite')} attrsCorps={{ 'data-ebr-loin': 'vite' }}/>
+        </ListeGroupee>
+      </div>
+    </section>
+  );
+}
+
 export const PARTIES = Object.freeze(['annonces', 'ventes', 'echanges', 'chiffres']);
 const SOUS = Object.freeze({ annonces: ['enligne', 'brouillons', 'terminees'], echanges: ['offres', 'messages'], chiffres: ['mois', 'commandes'] });
 // Les rubriques que les parties portent déjà : pas redites sous « Plus ».
@@ -80,7 +139,7 @@ const PARTIE_DE_SECTION = Object.freeze({ annonces: ['annonces', 'enligne'], ven
 // (9 déc., lot ebay-accompagnement) `load` / `save` : SES réglages synchronisés (clé `vrm_ebay_accompagnement`, SYNC_KEYS d'App.jsx) ;
 // `onCloudReady` : les bulles attendent le nuage (un autre appareil qui les a fermées ne les remontre pas) ; `publication` :
 // { appel, comptes, compte, defauts, typeCompte, corpsCompte } pour l'assistant (la route eBay de l'app, jamais une autre).
-export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier = null, baseKO = false, load = null, save = null, onCloudReady = null, publication = null }) {
+export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier = null, baseKO = false, load = null, save = null, onCloudReady = null, publication = null, lirePolitiques = null, compteNom = '' }) {
   const rub = rubriqueDe(sub);
   const publier = String(sub || '') === SUB_PUBLIER && !!publication;
   const [reglages, setReglages] = React.useState(() => { try { return reglagesLus(load ? load(CLE_ACCOMPAGNEMENT, {}) : {}); } catch (_) { return reglagesLus({}); } });
@@ -113,9 +172,36 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const onPublier = React.useMemo(() => (publication && onSub ? () => onSub(SUB_PUBLIER) : null), [publication, onSub]);
   const onMode = React.useCallback((m) => ecrire(avecMode(reglages, m)), [ecrire, reglages]);
   const onRevoir = React.useCallback(() => { ecrire(revoirAide(reglages)); if (onSub) onSub(null); try { window.scrollTo({ top: 0 }); } catch (_) {} }, [ecrire, reglages, onSub]);
-  const rubriques = React.useMemo(() => <Rubriques onOuvrir={ouvrir} mode={mode} onMode={save ? onMode : null} onPublier={onPublier} onRevoir={save ? onRevoir : null} sauf={DANS_PARTIES}/>, [ouvrir, mode, onMode, onPublier, onRevoir, save]);
+  // (10 déc., revue) « Affichage » (simple / expert) et « Revoir l'aide » vivent dans le « ⋯ » de la tête (sa feuille), plus en bas de liste.
+  const rubriques = React.useMemo(() => <Rubriques onOuvrir={ouvrir} mode={mode} onPublier={onPublier} sauf={DANS_PARTIES}/>, [ouvrir, mode, onPublier]);
+  const [feuille, setFeuille] = React.useState(false);
+  React.useEffect(() => {
+    const plus = (e) => { if (e && e.detail && e.detail.tab === 'ebay') { e.preventDefault(); setFeuille(true); } };
+    const pub = () => { if (onPublier) onPublier(); };
+    window.addEventListener('vrm:v4-plus', plus); window.addEventListener('vrm:ebe-publier', pub);
+    return () => { window.removeEventListener('vrm:v4-plus', plus); window.removeEventListener('vrm:ebe-publier', pub); };
+  }, [onPublier]);
+  // Les politiques de retour et d'expédition, LUES chez eBay (route `parametres`) une fois par session ; « pas su » ⇒ null.
+  const [politiques, setPolitiques] = React.useState(() => { try { const v = window.sessionStorage.getItem('vrm_ebe_politiques'); return v ? JSON.parse(v) : undefined; } catch (_) { return undefined; } });
+  React.useEffect(() => {
+    if (relie !== true || politiques !== undefined || !lirePolitiques) return undefined;
+    let vivant = true;
+    Promise.resolve().then(() => lirePolitiques()).then((v) => { if (!vivant) return; const r = v === undefined ? null : v; setPolitiques(r); try { if (r) window.sessionStorage.setItem('vrm_ebe_politiques', JSON.stringify(r)); } catch (_) {} }, () => { if (vivant) setPolitiques(null); });
+    return () => { vivant = false; };
+  }, [relie, politiques, lirePolitiques]);
+  const reussir = React.useCallback(({ tableau, aExpedier, enLigne }) => (
+    <Reussir points={pointsReussir({ relie, politiques: lirePolitiques ? politiques : null, enLigne, tableau, aExpedier })}
+      onGeste={(g) => {
+        if (g === 'relier') { if (onRelier) onRelier(); }
+        else if (g === 'publier') { if (onPublier) onPublier(); }
+        else if (g === 'ventes') montrerPartie('ventes');
+        else if (g === 'offres' || g === 'messages') montrerPartie('echanges', g);
+        else if (g === 'vite') montrerPartie('chiffres', 'mois');
+        else ouvrir(g);
+      }}/>
+  ), [relie, politiques, lirePolitiques, onRelier, onPublier, montrerPartie, ouvrir]);
   // Les cases ouvrent LEUR partie (pas une autre page) ; la liste « Plus » vient après les parties.
-  const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k) }), [mode, montrerPartie]);
+  const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k), reussir }), [mode, montrerPartie, reussir]);
   React.useEffect(() => { if (rub || publier) { try { window.scrollTo({ top: 0 }); } catch (_) {} } }, [rub && rub.cle, publier]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les bulles de CET écran (la première fois seulement), posées une fois l'écran dessiné (leurs cibles existent alors).
   const ecran = publier ? 'publier' : rub ? rub.cle : 'jour';
@@ -159,6 +245,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       : <>{pil('c', sousCh, setSousCh, SOUS.chiffres, 'data-ebe-chiffres')}{rendre(sousCh === 'mois' ? 'chiffres' : 'argent', o)}</>;
     corps = (
       <>
+        <header className="vrm-ebe-titre-ordi" data-ebe-titre-ordi=""><h1>{tr('ebe.titre')}</h1>{compteNom ? <span className="vrm-sensible">{compteNom}</span> : null}<button type="button" className="sb-rond vrm-ebe-plus-ordi" aria-label={tr('ebe.reglages')} onClick={() => setFeuille(true)} data-ebe-plus-ordi=""><IconeV3 nom="points" taille={18}/></button></header>
         {rendre ? rendre('tableau', { aller, espace }) : null}
         <div ref={refParties} className="vrm-ebe-parties" data-ebe-parties={partie}>
           <Capsule libelle={tr('ebe.s.libelle')} valeur={partie} onChange={(k) => montrerPartie(k)}
@@ -178,5 +265,13 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       <div data-ebe-corps={rub.cle}>{rendre ? rendre(rub.sec, { aller }) : null}</div>
     </>
   );
-  return <div className={rub || publier ? "vrm-ebe" : "vrm-ebe n-v4-col"} data-espace-ebay={publier ? 'publier' : rub ? rub.cle : 'jour'} data-ebe-mode-actif={mode} data-ebe-relie={relie === undefined ? 'en-cours' : relie === null ? 'pas-su' : relie ? '1' : '0'}>{corps}{bulles}</div>;
+  return <div className={rub || publier ? "vrm-ebe" : "vrm-ebe n-v4-col"} data-espace-ebay={publier ? 'publier' : rub ? rub.cle : 'jour'} data-ebe-mode-actif={mode} data-ebe-relie={relie === undefined ? 'en-cours' : relie === null ? 'pas-su' : relie ? '1' : '0'}>{corps}{bulles}{feuille ? <Feuille ouverte onFermer={() => setFeuille(false)} titre={tr('ebe.titre')} attrs={{ 'data-ebe-feuille': '' }}>
+      <ListeGroupee titre={tr('eba.affichage')} attrs={{ 'data-ebe-rubriques': 'reglages' }}>
+        <div className="eba-mode" data-ebe-mode={mode}>
+          <Capsule libelle={tr('eba.mode')} valeur={mode} onChange={onMode} options={[{ cle: 'simple', libelle: tr('eba.mode.simple'), attrs: { 'data-ebe-mode-choix': 'simple' } }, { cle: 'expert', libelle: tr('eba.mode.expert'), attrs: { 'data-ebe-mode-choix': 'expert' } }]}/>
+        </div>
+        {save ? <LigneListe icone={<Glyphe nom="help" taille={15}/>} titre={tr('eba.revoir')} fin="chevron" onClick={() => { setFeuille(false); onRevoir(); }} attrsCorps={{ 'data-ebe-revoir': '' }}/> : null}
+        <LigneListe icone={<IconeV3 nom="grille"/>} titre={tr('ebe.menu')} fin="chevron" onClick={() => { setFeuille(false); try { window.dispatchEvent(new Event('vrm:v4-menu')); } catch (_) {} }} attrsCorps={{ 'data-ebe-menu': '' }}/>
+      </ListeGroupee>
+    </Feuille> : null}</div>;
 }

@@ -340,3 +340,93 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
   .efete-cercle, .efete-trait { animation: none; }
   .efete-trait { stroke-dashoffset: 0; }
 }
+
+/* ── (10 déc., revue du coordinateur) L'ONGLET eBAY FINI : ventes en rangées v4 (tableau à l'ordinateur), « Pour bien réussir »,
+   la tête de l'ordinateur, « Plus » en grille. Une seule surface (`--n-v3-surface`, celle des cases), l'accent jamais : l'étiquette
+   d'un geste à faire est l'encre pleine, le reste gris. Cibles 44 ; rien ne déborde à 390 (titres coupés en 2 lignes). */
+@layer vrm-v3 {
+  :root:root body .vrm-ebe [data-ebe-tuiles].n-v4-duo { margin-top: 14px !important; }
+  :root:root body .vrm-ebe-titre-ordi { display: none !important; }
+  @media (min-width: 900px) {
+    :root:root body .vrm-ebe-titre-ordi { display: flex !important; align-items: baseline !important; gap: 14px !important; margin: 8px 0 22px !important; }
+    :root:root body .vrm-ebe-titre-ordi h1 { margin: 0 !important; font: 700 34px/41px var(--n-police) !important; color: var(--n-v3-encre) !important; letter-spacing: -.01em; }
+    :root:root body .vrm-ebe-titre-ordi > span { font-size: 15px !important; color: var(--n-v3-gris) !important; }
+    :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi { margin-left: auto !important; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--n-v3-surface); color: var(--n-v3-encre); display: grid; place-items: center; cursor: pointer; }
+    :root:root body .vrm-ebe-titre-ordi .vrm-ebe-plus-ordi:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; }
+    /* « Plus » : une grille d'entrées, pas une longue pile. */
+    :root:root body .vrm-ebe-plus .n-v3-liste { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; column-gap: 0 !important; }
+  }
+  /* « Pour bien réussir » */
+  :root:root body .ebr { margin: 0 0 26px !important; }
+  :root:root body .ebr .n-v3-liste { margin: 0 0 18px !important; }
+  :root:root body .ebr-etat { width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--n-v3-gris-2, #5C5C63); display: grid; place-items: center; flex: none; }
+  :root:root body .ebr-etat.is-fait { border: 0; background: var(--n-v3-surface-2, #202024); color: var(--n-v3-encre); }
+  :root:root body .ebr-etat.is-afaire { border-color: var(--n-v3-encre); }
+  :root:root body .ebr-etat.is-passu, :root:root body .ebr-etat.is-encours { border-style: dashed; }
+  :root:root body .ebr-ligne.is-fait .n-v3-ligne-titre { color: var(--n-v3-gris) !important; }
+  :root:root body .ebr-ligne.is-afaire .n-v3-ligne-valeur { color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+  :root:root body .ebr-os { display: inline-block; width: 56px; height: 14px; border-radius: 7px; }
+  @media (min-width: 900px) { :root:root body .ebr [data-ebr-points] { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+  /* Les ventes de l'onglet : la liste v4 au téléphone, le tableau à l'ordinateur. */
+  :root:root body .vrm-ebe-partie .n-v3-compteurs { margin: 0 0 16px !important; }
+  :root:root body .vrm-ebe-partie .n-v3-compteur-l { white-space: normal !important; text-align: center; line-height: 1.15 !important; }
+  :root:root body .ebv-liste { background: var(--n-v3-surface); border-radius: 22px; overflow: hidden; }
+  :root:root body .ebv-tete { display: none; }
+  :root:root body .ebv-bloc + .ebv-bloc { border-top: 1px solid var(--n-v3-trait, #26262B); }
+  :root:root body .ebv-ligne { appearance: none; border: 0; background: none; color: var(--n-v3-encre); font: inherit; text-align: left; width: 100%; cursor: pointer;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "article montant" "article etat"; align-items: center; column-gap: 12px; row-gap: 4px; padding: 12px 16px; min-height: 88px; box-sizing: border-box; }
+  :root:root body .ebv-ligne:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: -2px; }
+  :root:root body .ebv-c-article { grid-area: article; display: flex; align-items: center; gap: 12px; min-width: 0; }
+  :root:root body .ebv-c-montant { grid-area: montant; justify-self: end; align-self: end; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  :root:root body .ebv-c-etat { grid-area: etat; justify-self: end; align-self: start; }
+  :root:root body .ebv-c-num, :root:root body .ebv-c-acheteur, :root:root body .ebv-c-date, :root:root body .ebv-c-plus { display: none; }
+  :root:root body .ebv-textes { display: grid; gap: 3px; min-width: 0; }
+  :root:root body .ebv-titre { font-size: 16px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  :root:root body .ebv-sous { font-size: 13px; color: var(--n-v3-gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :root:root body .ebv-frise { display: flex; gap: 4px; }
+  :root:root body .ebv-frise i { width: 18px; height: 3px; border-radius: 2px; background: var(--n-v3-trait, #26262B); }
+  :root:root body .ebv-frise i.is-fait { background: var(--n-v3-gris); }
+  :root:root body .ebv-etiquette { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: var(--n-v3-surface-2, #202024); color: var(--n-v3-gris); white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+  :root:root body .ebv-etiquette.is-geste { background: var(--n-v3-encre); color: var(--n-v3-fond); }
+  :root:root body .ebv-detail { padding: 0 16px 14px; }
+  :root:root body .ebv-plus { display: block; margin: 12px auto 0; min-height: 44px; }
+  :root:root body .vrm-ebe-vide { display: grid; justify-items: center; gap: 14px; }
+  :root:root body .vrm-ebe-vide p { margin: 0; max-width: 30ch; line-height: 1.4; }
+  :root:root body .vrm-ebe-vide-geste { min-height: 44px; padding: 0 18px; }
+  @media (min-width: 900px) {
+    :root:root body .ebv-tete, :root:root body .ebv-ligne { display: grid; grid-template-columns: minmax(240px, 2.6fr) 72px minmax(90px, 1.1fr) 76px minmax(110px, 1.2fr) 110px 32px; grid-template-areas: none; column-gap: 16px; align-items: center; }
+    :root:root body .ebv-tete { padding: 12px 16px; font-size: 12px; color: var(--n-v3-gris); border-bottom: 1px solid var(--n-v3-trait, #26262B); }
+    :root:root body .ebv-tete .ebv-c-montant { text-align: right; font-weight: 400; font-size: 12px; }
+    :root:root body .ebv-ligne { min-height: 76px; padding: 8px 16px; }
+    :root:root body .ebv-c-article, :root:root body .ebv-c-montant, :root:root body .ebv-c-etat { grid-area: auto; }
+    :root:root body .ebv-c-num, :root:root body .ebv-c-acheteur, :root:root body .ebv-c-date, :root:root body .ebv-c-plus { display: block; font-size: 14px; color: var(--n-v3-gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    :root:root body .ebv-c-etat { justify-self: start; align-self: center; }
+    :root:root body .ebv-c-montant { justify-self: end; align-self: center; }
+    :root:root body .ebv-ligne .ebv-sous { display: none; }
+  }
+}
+/* (10 déc., revue) Le logo d'eBay dans la barre du bas : même poids optique que les icônes au trait (le mot plein paraît plus noir) —
+   un peu plus petit et adouci quand il n'est pas choisi ; choisi, l'encre pleine comme les autres. */
+@layer vrm-v3 {
+  :root:root body .n-onglets .vrm-nav-logo[data-nav-logo="ebay"] { transform: scale(1.22) !important; opacity: .78 !important; }
+  :root:root body .n-onglets .n-onglet[aria-current="page"] .vrm-nav-logo[data-nav-logo="ebay"] { opacity: 1 !important; }
+}
+@layer vrm-v3 {
+  /* (10 déc.) La ligne de sens d'une case (« 1er : reste 2 h », « 12 observateurs ») : 12 gris, une ligne, place tenue. */
+  :root:root body .vrm-ebe [data-ebe-tuiles] .n-v4-case { height: 112px !important; }
+  :root:root body .n-v4-case-s { display: block; height: 16px; margin-top: 2px; font: 400 12px/16px var(--n-police); color: var(--n-v3-gris-2, #5C5C63); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@layer vrm-v3 {
+  /* (10 déc.) « Pour bien réussir » : l'anneau (encre sur trait), le titre, « Tout voir » ; puis les trois prochains gestes. */
+  :root:root body .ebr-tete { display: flex !important; align-items: center !important; gap: 14px !important; margin: 0 0 12px !important; }
+  :root:root body .ebr-anneau { position: relative; width: 48px; height: 48px; flex: none; display: grid; place-items: center; }
+  :root:root body .ebr-anneau svg { position: absolute; inset: 0; }
+  :root:root body .ebr-anneau-fond { fill: none; stroke: var(--n-v3-surface-2, #202024); stroke-width: 5; }
+  :root:root body .ebr-anneau-trait { fill: none; stroke: var(--n-v3-encre); stroke-width: 5; stroke-linecap: round; }
+  :root:root body .ebr-anneau b { position: relative; font: 700 15px/1 var(--n-police); color: var(--n-v3-encre); font-variant-numeric: tabular-nums; }
+  :root:root body .ebr-tete-textes { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+  :root:root body .ebr-tete-textes b { font: 600 17px/22px var(--n-police); color: var(--n-v3-encre); }
+  :root:root body .ebr-tete-textes small { font: 400 13px/17px var(--n-police); color: var(--n-v3-gris); }
+  :root:root body .ebr-tout { min-height: 44px; padding: 0 4px; flex: none; }
+  :root:root body .ebr [hidden] { display: none !important; }
+}
