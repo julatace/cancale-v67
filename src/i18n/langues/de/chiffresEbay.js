@@ -80,5 +80,8 @@ export default {
   "ebc.csv.c.frais": "Gebühren",
   "ebc.csv.c.pub": "Anzeigen",
   "ebc.csv.c.recu": "Erhalten",
-  "ebc.csv.c.datee": "Datiert"
+  "ebc.csv.c.datee": "Datiert",
+  "ebc.six.titre": "eBay-Verkäufe, letzte sechs Monate",
+  "ebc.six.ventes": "Verkäufe in sechs Monaten",
+  "ebc.six.passu": "nicht alle Verkäufe gelesen",
 };

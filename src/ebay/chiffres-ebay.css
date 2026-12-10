@@ -46,3 +46,6 @@
   .ebc-cases .ebc-case:last-child { border-right: 0; }
   .ebc-export > * { flex: 0 0 auto; }
 }
+/* (10 déc.) Les six derniers mois : le total écrit en clair au-dessus des barres (la pièce BarresMois de la v4). */
+.ebc-six-total { margin: 0 0 10px; font-size: 14px; color: var(--n-v3-gris, #8E8E95); }
+.ebc-six-total b { font-size: 28px; font-weight: 700; color: var(--n-v3-encre, #F5F5F7); margin-right: 4px; font-variant-numeric: tabular-nums; }

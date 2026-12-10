@@ -80,5 +80,8 @@ export default {
   "ebc.csv.c.frais": "eBay fees",
   "ebc.csv.c.pub": "Promoted",
   "ebc.csv.c.recu": "Received",
-  "ebc.csv.c.datee": "Dated"
+  "ebc.csv.c.datee": "Dated",
+  "ebc.six.titre": "eBay sales, last six months",
+  "ebc.six.ventes": "sales over six months",
+  "ebc.six.passu": "sales not all read",
 };

@@ -43,6 +43,27 @@ eBay de #1911, #1916 (mode vacances), #1913 (photos guidées), #1915 (modèles d
   clair/sombre ; 6 rouges sur le code d'avant (8ae0cb2c7b).
 - `ebay-seul.cjs` E7 : Argent v4 écrit les euros ronds (« 378 € ») ; le contrôle l'accepte (un montant lu, jamais 0).
 
+## 4. Après la revue du coordinateur et de Julien (« encore plus visuel », « avec tout pour bien réussir », « pareil pour eBay »)
+- Fusions en plus : `claude/ebay-plus` (#1889, qui porte #1901 #1902 #1904 #1905 #1906 #1907 #1909 #1911 #1912 #1914),
+  `claude/ebay-analyse` (#1891), `claude/ebay-retour-video` (#1892). Laissées : #1890 (Europe) et #1893 (fiche texte), vrais
+  conflits de code (`api/ebay.js`, `src/ecrans/Ebay.jsx`, `VentesToutes.jsx`, i18n).
+- **Pour bien réussir** (`src/ebay/reussir.js`, `audit-ebay-reussir.cjs`, 5 mutations) : anneau de progression, les trois
+  prochains gestes, « Tout voir » (huit points : compte, livraison et retours lus chez eBay — route `parametres` —, annonces,
+  annonces complètes — conformité eBay —, envois, offres, questions, niveau vendeur ; « — » et la raison quand eBay ne dit rien).
+- Cases : une ligne de sens (observateurs, délai du 1er envoi lu chez eBay, « 2 offres · 3 messages », versements) ; « Versé »
+  = « — » quand aucun versement n'est lu (jamais 0,00 €).
+- Ventes : compteurs d'état (lisibles à 390), rangées v4 (vignette 64, N° · acheteur · date, montant reçu, étiquette, frise
+  Vendue · Envoyée · Argent libéré), tableau à l'ordinateur, détail au toucher, 60 puis « Voir plus », états vides avec UN geste.
+- Tête : « + » (Publier sur eBay) et « ⋯ » (Affichage simple/expert, Revoir l'aide, Menu) ; à l'ordinateur, grand titre + compte.
+- Chiffres · Le mois : les ventes eBay des six derniers mois (pièce `BarresMois` de la v4). Le graphique « ventes par jour » d'Argent
+  (`ArgentGraphe`, branche `claude/argent-benefice`) n'est PAS sur main : à brancher quand #1925 est fusionnée (pas de second style).
+- **Intéressés** (Messages → Intéressés) : les annonces qu'eBay peut proposer (Negotiation API, scope `sell.inventory` déjà
+  accordé : rien à réautoriser), chacune « jusqu'à N % » (plancher), feuille : choisir · remise et message · vérifier · envoyer.
+  Le serveur (`api/ebay.js` `handleOffre`) refuse désormais une offre sous le plancher (prix mini, sinon achat + 10 %, majoration
+  comprise) et quand la publication des planchers n'est pas relue ; aucun plancher posé ⇒ au % choisi. `audit-ebay-offre-prix`
+  P1–P5 (rouge avant ; mutations `plancher`, `plancher-pas-su` ; les mutations de ce banc échouaient au chargement : réparé).
+  Le bilan « ventes obtenues » des offres n'est pas fait (aucune identité qui relie une offre à la vente chez eBay lue ici).
+
 ## Ce qui n'est PAS fait / limites
 - Un compte TOUT neuf qui n'a encore rien répondu (« Où vends-tu ? » vide, rien relié) voit le démarrage Vinted (« Installe
   l'extension ») : on ne sait pas encore qu'il vend sur eBay. Dès « eBay » choisi ou un compte eBay relié, plus rien.

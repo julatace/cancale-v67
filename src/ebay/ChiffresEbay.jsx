@@ -18,6 +18,7 @@ import { datesVersementEbay } from './tableau.js';
 import { AXES_VITE_EBAY, SEUIL_COMPARER, debutsEbay, lignesEbayVendues, comparerVite, moisDuReleve, partPubliee, releveMoisEbay, csvReleveEbay, pdfReleveEbay } from './chiffres.js';
 import { clesVenteStats, dateMiseEnLigneMs, lireReleveVentes, lireExtrasRepartition, lireEbayParCompte, lireEbayTous, ventesDeclarables, commandeEbayEngagee, lireDeclarations, useExcluAutre, useLigneUrssaf, ymDeTs, ymCourant, load, telechargerFichier } from '../App.jsx';
 import './chiffres-ebay.css';
+import { BarresMois } from '../natif/v4.jsx';   // (10 déc.) la pièce des six mois de la v4 (Argent) : un seul style de graphique
 
 const eurC = (c) => (c == null ? '—' : monnaie(c / 100));
 const jours = (j) => (j == null ? '—' : tr('ebc.jours', { n: Math.round(j * 10) / 10 }));
@@ -183,6 +184,31 @@ function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
 }
 
 // cmdTous : `ebayCmdTous` de la coque ({ items, illisibles, comptes } · null · undefined) ; ouVendre : la calculette.
+// (10 déc., Julien : « ça peut être encore plus visuel ») LES VENTES eBAY DES SIX DERNIERS MOIS : le NOMBRE de ventes (la règle du CA
+// eBay de l'app, `commandeEbayEngagee` : payées, pas annulées), par mois de la vente (heure de Paris). Les commandes pas lues ⇒ barres
+// « pas su » (jamais 0) ; un compte illisible ⇒ tout « pas su » (un total partiel ne se présente pas comme complet).
+const moisParisDe = (t) => { try { const p = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(t)); return p.slice(0, 7); } catch (_) { return ''; } };
+export function ventesSixMois(cmdTous, maintenant = Date.now()) {
+  const cles = []; const d = new Date(maintenant);
+  for (let k = 5; k >= 0; k--) cles.push(moisParisDe(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - k, 15, 12)));
+  const lu = cmdTous && Array.isArray(cmdTous.items) && !(Array.isArray(cmdTous.illisibles) && cmdTous.illisibles.length);
+  const n = Object.fromEntries(cles.map((c) => [c, 0]));
+  if (lu) for (const o of cmdTous.items) { if (!o || !commandeEbayEngagee(o)) continue; const c = moisParisDe(Date.parse(o.creationDate || '')); if (c in n) n[c] += 1; }
+  return cles.map((c, k) => ({ cle: c, v: lu ? n[c] : null, courant: k === cles.length - 1, libelle: dateTr(c + '-15T12:00:00Z', { month: 'narrow' }) }));
+}
+function BlocSixMois({ cmdTous }) {
+  if (cmdTous === undefined) return null;
+  const M = ventesSixMois(cmdTous);
+  const total = M.every((m) => m.v != null) ? M.reduce((t, m) => t + m.v, 0) : null;
+  return (
+    <section className="ebc-bloc" data-ebc-bloc="six-mois" data-total={total == null ? 'pas-su' : total}>
+      <h3 className="ebc-titre">{tr('ebc.six.titre')}</h3>
+      <p className="ebc-six-total"><b>{total == null ? '—' : nombre(total)}</b> {total == null ? tr('ebc.six.passu') : tr('ebc.six.ventes')}</p>
+      <BarresMois mois={M} libelle={tr('ebc.six.titre')}/>
+    </section>
+  );
+}
+
 // (10 déc., onglet eBay → Chiffres · Le mois) `releveDabord` : le relevé du mois (ventes, frais, reçu) en premier ; sans `ouVendre`,
 // pas de bloc « Où cet article te rapporte le plus » (l'onglet eBay ne parle que d'eBay).
 export default function ChiffresEbay({ cmdTous, ouVendre = null, maintenant, releveDabord = false }) {
@@ -197,6 +223,7 @@ export default function ChiffresEbay({ cmdTous, ouVendre = null, maintenant, rel
   const releve = <BlocReleve cmdTous={cmdTous} lectures={lectures} maintenant={maintenant}/>;
   return (
     <div className="ebc" data-ebc="" data-ebc-ordre={releveDabord ? 'releve' : 'ouvendre'}>
+      {releveDabord ? <BlocSixMois cmdTous={cmdTous}/> : null}
       {releveDabord ? releve : ov}
       <BlocVite cmdTous={cmdTous} lectures={lectures}/>
       {releveDabord ? ov : releve}

@@ -436,6 +436,6 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 }
 @layer vrm-v3 {
   :root:root body .ebv-ligne-fixe { cursor: default; }
-  :root:root body .ebe-int-geste { display: block; margin: 14px auto 0; }
+  :root:root body .ebe-int-geste { display: block; width: fit-content; margin: 14px auto 0; }
   @media (min-width: 900px) { :root:root body .ebv-ligne-fixe { grid-template-columns: minmax(0, 1fr) 140px; } }
 }
