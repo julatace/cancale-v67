@@ -93,7 +93,7 @@ const lire = () => {
   const L = {}; for (const e of s.querySelectorAll('[data-vacp-ligne]')) L[e.getAttribute('data-vacp-ligne')] = e.getAttribute('data-vacp-ligne-etat') || ((e.querySelector('[data-vacp-etat]') || { getAttribute: () => '' }).getAttribute('data-vacp-etat'));
   const coches = [...s.querySelectorAll('[data-vacp-coche]')].map((e) => e.getAttribute('data-vacp-coche') + '=' + (e.getAttribute('aria-checked') || (e.querySelector('input') && e.querySelector('input').checked) || e.checked));
   const cibles = [...s.querySelectorAll('button, a, input, textarea, [role="switch"]')].filter(vis);
-  return { phase: s.getAttribute('data-vacances-partout'), L, coches, pleins: [...s.querySelectorAll('.n-bouton-plein, [data-variante="plein"]')].filter(vis).length,
+  return { phase: s.getAttribute('data-vacances-partout'), L, coches, pleins: [...s.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length, racines: document.querySelectorAll('[data-vacances-partout]').length, du: (() => { const e = s.querySelector('[data-vacp-du]'); if (!e) return null; const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), c.display, c.visibility, c.opacity].join(','); })(),
     petites: cibles.filter((x) => !x.closest('[data-vacp-pourquoi]') && x.type !== 'date' && x.getBoundingClientRect().height < 43.5).map((x) => (x.getAttribute('data-vacp-coche') || x.tagName) + ':' + Math.round(x.getBoundingClientRect().height)),
     deb: document.documentElement.scrollWidth - document.documentElement.clientWidth, texte: s.innerText };
 };
@@ -137,8 +137,9 @@ const ext = (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:
       dit(ouvert && s && s.phase === 'brouillon', 'A1 Réglages → Mode vacances : le brouillon', JSON.stringify(s && s.phase));
       const attendus = [`vinted:${A}`, `vinted:${B}`, `leboncoin:${LBC}`, 'ebay:principal', `vestiaire:${VC}`];
       dit(s && attendus.every((k) => s.coches.some((c) => c.startsWith(k + '=') && /true/.test(c))), 'A2 chaque compte de chaque site est là, coché (un geste pour tout)', s && s.coches.join(' '));
-      dit(s && s.pleins === 1, 'A3 UN seul bouton plein', s && s.pleins);
+      dit(s && s.pleins === 1, 'A3 UN seul bouton plein', s && JSON.stringify([s.pleins, s.racines, s.du]));
       dit(s && s.deb <= 0 && s.petites.length === 0, 'A4 pas de défilement de côté, cibles ≥ 44 px', s && `deb=${s.deb} ${s.petites.join(' ')}`);
+      await photo(pg, `vacances-partout-ouvert-${nom}`);
       const du = jourParis(Date.now()), au = jourParis(Date.now() + 10 * 86400e3);
       await pg.locator('[data-vacp-du]').fill(du); await pg.locator('[data-vacp-au]').fill(au);
       await pg.locator('[data-vacp-message]').fill('Je suis en congés, je réponds à mon retour.');

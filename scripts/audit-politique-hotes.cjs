@@ -107,6 +107,7 @@ const COUPLES = {
   'src/connexions/EcranConnexions.jsx|www.vestiairecollective.com': ['lien', LIEN + ' — « Connexions de l’extension » : ouvrir le site du compte pour le reconnecter (24 nov., agir-tout)'],
   'src/publier/aussi.js|www.leboncoin.fr': ['lien', LIEN + ' — l’annonce créée par « Publier aussi sur… »'],
   'src/publier/aussi.js|fr.vestiairecollective.com': ['lien', LIEN + ' — l’annonce créée par « Publier aussi sur… »'],
+  'src/vacancesPartout.js|fr.vestiairecollective.com': ['lien', LIEN + ' — « Mode vacances partout » : le site Vestiaire, pour y mettre SON compte en vacances à la main (9 déc., mode-vacances)'],
   'src/ficheSites.js|www.leboncoin.fr': ['lien', LIEN + ' — la fiche « Sur les sites » : l’annonce Leboncoin en pause (22 nov., 5.435)'],
   'src/ficheSites.js|fr.vestiairecollective.com': ['lien', LIEN + ' — la fiche « Sur les sites » : l’annonce Vestiaire hors ligne (22 nov., 5.435)'],
   'src/aRetirerAilleurs.js|www.leboncoin.fr': ['lien', LIEN + ' — « retirer » l’annonce sur le site'],

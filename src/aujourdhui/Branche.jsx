@@ -24,7 +24,16 @@ import { lireValeurStock } from '../coutVente.js';
 import { lireStockValeur, EVT_STOCK_VALEUR } from '../stockValeurAffiche.js';
 import { lireVuesFavoris, EVT_VUES_FAVORIS } from '../vuesFavoris.js';
 import { lirePriorite, rangeeAujourdhui, EVT_REPUB_PRIORITE } from '../republierPriorite.js';   // (21 nov., prio-recherche)
-import RappelRetour from '../vacances/RappelRetour.jsx';   // (9 déc., lot mode-vacances) le jour du retour : « Je suis rentré »
+import { lazySur } from '../chargementSur.js';
+// (9 déc., lot mode-vacances) le jour du retour : « Je suis rentré ». Chargé SEULEMENT s'il y a un séjour parti (aucun octet
+// de plus pour Ma journée sinon — budget de vitesse) ; la règle du jour est dans le morceau (src/vacancesPartout.js).
+const RappelRetour = lazySur(() => import('../vacances/RappelRetour.jsx'));
+function useSejourParti(load) {
+  const lire = () => { try { const s = typeof load === 'function' ? load('vrm_vacances_sejour', null) : null; return !!(s && s.parti && !s.rentre); } catch (_) { return false; } };
+  const [oui, setOui] = React.useState(lire);
+  React.useEffect(() => { const f = (e) => { if (!e || !e.detail || e.detail.k === 'vrm_vacances_sejour') setOui(lire()); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, [load]);
+  return oui;
+}
 import CalendrierSemaine from '../calendrierSemaine/CalendrierSemaine.jsx';   // (23 nov., lot calendrier-semaine) les 7 prochains jours des colis
 
 const SEL_TOUT = { site: 'toutes', compte: null, periode: null };
@@ -133,6 +142,7 @@ const Mo = Object.freeze({ chiffresAujourdhui, statsPeriodes, dernieresVentes, a
 export default function AujourdhuiBranche({ calculer = null, alerte = null, ventes = null, outils = null, ...reste }) {
   if (reste.Icon && !iconePosee()) poserIcone(reste.Icon);
   const cartes = useCartes(outils);
+  const sejourParti = useSejourParti(outils && outils.load);
   // Une publication neuve d'Annonces (valeur au prix affiché, vues et favoris) redessine la carte, sans relire.
   const [, publie] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => { window.addEventListener(EVT_STOCK_VALEUR, publie); window.addEventListener(EVT_VUES_FAVORIS, publie); window.addEventListener(EVT_REPUB_PRIORITE, publie);
@@ -151,7 +161,7 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
   // (30 nov., décision de Julien « ok fais tout ») L'ordinateur et la lecture ancienne vont dans la feuille « N choses à régler »
   // (src/aujourdhui/AlertesGroupees.jsx) : plus une ligne qui paraît puis disparaît au-dessus des cartes.
   return <><AlerteGroupee cle="ordinateur"><LigneOrdinateur onNav={reste.onNav} Icon={reste.Icon}/></AlerteGroupee><AlerteGroupee cle="lecture-ancienne"><LigneLectureAncienne Icon={reste.Icon}/></AlerteGroupee>
-    {outils && typeof outils.load === 'function' ? <AlerteGroupee cle="vacances"><RappelRetour load={outils.load} onOuvrir={reste.onReglage || null} Icon={reste.Icon}/></AlerteGroupee> : null}
+    {sejourParti ? <AlerteGroupee cle="vacances"><React.Suspense fallback={null}><RappelRetour load={outils.load} onOuvrir={reste.onReglage || null} Icon={reste.Icon}/></React.Suspense></AlerteGroupee> : null}
     <Aujourdhui {...reste} {...plus} semaine={outils && typeof outils.load === 'function' ? { ouvrir: () => setSemaine(true) } : null} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
     onDorment={outils && outils.vue ? () => { outils.vue('dorment'); if (reste.onNav) reste.onNav('cat_annonces'); } : null}
     aRepublier={(() => { const r = outils && outils.uid ? rangeeAujourdhui(lirePriorite(outils.uid())) : null;
