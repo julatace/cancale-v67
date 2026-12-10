@@ -478,7 +478,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **9 déc. · main au vert (prod saine)** : « comme un client » touche la loupe v4 à 390 px (la recherche y est derrière elle) ; banc des milliers : le passage horaire du soir joué à heure fixe (15 h en B, 20 h 30 en A, seuils du résumé), il rougissait chaque soir après 20 h. `scripts/verif-prod.cjs`, `scripts/charge/banc-milliers.cjs`. Geste : aucun.
+- **9 déc. · main au vert (prod saine)** : « comme un client » touche la loupe v4 à 390 px (la recherche y est derrière elle) ; banc des milliers : le passage horaire du soir joué à heure fixe (15 h en B, 20 h 30 en A, seuils du résumé), il rougissait chaque soir après 20 h ; budget-vitesse : feuille du « ? » et support à la demande (`AideEcranFeuille.jsx`). `scripts/verif-prod.cjs`, `scripts/charge/banc-milliers.cjs`. Geste : aucun.
 - **9 déc. · Atelier : publier sur N sites d'un bouton (ext. 5.589.0)** : « Où vendre » (comptes, prix gardé, N°), Vinted par la file → dépôt existant, Leboncoin/Vestiaire par la file, eBay par l'API ; « En ligne » seulement VU. `2026-12-09-atelier-publier.md`. Geste : installer 5.589.0.
 - **9 déc. · Assistant litige et retour** : date limite lue, estimée (dite) ou « — » avec sa raison ; étapes jusqu’au retour en stock sous SON N° ; preuves rassemblées par identité. `2026-12-09-litige-assistant.md`. Geste : aucun.
 - **9 déc. · Design v4 appliqué** (« Parfait applique à toute l'app ») : sombre #0B0B0D, un bouton blanc de 54, gouttière 22 ; pièces `src/natif/v4.jsx` (graphiques à toucher, glisser pour agir, `titreTaille`, `CompteV4`), « +18 % vs nov. au 9 » (`src/comparaisonMemePoint.js`), base de démo `DEMO=1` · `2026-12-09-design-v4.md` · geste : aucun (PR pas fusionnée, feu vert du coordinateur).
