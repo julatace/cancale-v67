@@ -8,6 +8,7 @@
 //    N2 · la fiche d'une paire ouverte d'Annonces (portail hors de .vrm-main) : le même noir (N1) et aucune carte cerclée d'un
 //         filet (box-shadow 0 0 0 1px visible) ;
 //    S1 · Argent › Statistiques : aucun libellé de segmenté coupé (« Pilota… », « Financ… » à 1920 px) ;
+//    M1 · Messages : « eBay : pas pu lire » sous la liste n'est pas collé au bord du volet (≥ 12 px du bord de sa colonne) ;
 //    E1 · E-mails à l'ordinateur : chaque rangée commence à gauche (le sujet à moins de 120 px du bord de la rangée), jamais
 //         poussée vers la droite par la tuile d'icône du téléphone ;
 //    E9 · aucune erreur de page.
@@ -23,7 +24,7 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
-const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,E1').split(',').filter(Boolean);
+const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,E1').split(',').filter(Boolean);
 const DIM = { 1512: [1512, 982], 1920: [1920, 1080], 2560: [2560, 1440], 1024: [1024, 768] };
 
 // [vérification, écran ?tab=, vues, fonction jugée dans la page]
@@ -32,6 +33,7 @@ const ECRANS_NOIR = ['journee', 'annonces', 'ventes', 'achats', 'compta', 'dashb
 for (const e of ECRANS_NOIR) CAS.push(['N1', e, ['1512-sombre', '1920-sombre', '2560-sombre']]);
 CAS.push(['E1', 'emails', ['1512-sombre', '1920-sombre', '1512-clair']]);
 CAS.push(['S1', 'dashboard', ['1512-sombre', '1920-sombre', '1024-clair']]);
+CAS.push(['M1', 'messages', ['1512-sombre', '2560-sombre']]);
 CAS.push(['N2', 'annonces', ['1512-sombre', '1920-sombre'], '.n-tt-article-titre']);
 
 function juger({ quoi }) {
@@ -69,6 +71,13 @@ function juger({ quoi }) {
     if (!libs.length) out.push('aucun segmenté visible');
     for (const l of libs) if (l.scrollWidth > l.clientWidth + 1) out.push(`« ${l.textContent.trim()} » coupé (${l.clientWidth} < ${l.scrollWidth})`);
   }
+  if (quoi === 'M1') {
+    const p = document.querySelector('[data-fils-pas-lus]');
+    if (p) p.scrollIntoView({ block: 'center' });
+    if (!p || !vis(p)) out.push('la ligne « pas pu lire » n’est pas montrée (base de démo : eBay pas lu)');
+    else { const t = document.createRange(); t.selectNodeContents(p); const g = t.getBoundingClientRect().left - p.parentElement.getBoundingClientRect().left;
+      if (g < 12) out.push(`« ${p.textContent.trim().slice(0, 28)} » à ${Math.round(g)} px du bord de sa colonne`); }
+  }
   if (quoi === 'E1') {
     const lignes = [...document.querySelectorAll('.n-mail-ligne')].filter(vis);
     if (!lignes.length) out.push('aucune rangée d’e-mail visible');
@@ -103,6 +112,7 @@ function juger({ quoi }) {
           await o.pg.locator(clic).first().click({ timeout: 15000 }).catch(() => {});
           await o.pg.waitForSelector('[data-n-etat="ouverte"]', { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(1500);
         }
+        if (quoi === 'M1') await o.pg.waitForSelector('[data-fils-pas-lus]', { timeout: 20000 }).catch(() => {});
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${quoi}-${tab}-${vue}.png`) }).catch(() => {}); }
         const r = await o.pg.evaluate(juger, { quoi });
         juges++;
