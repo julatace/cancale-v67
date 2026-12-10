@@ -64,7 +64,7 @@ const ANCIENNES = [
   /^src\/styles-(mineral|premium|design-2026|mobile-studio|captures|visuel|visuel-2|vitrine|finition|journee-mieux|systeme|refonte-ms|listes|journee-v2|ventes-achats-visuel)\.css$/,
   /^src\/plateformes\/plateformes\.css$/,
 ];
-const PROTEGE = (f) => !ANCIENNES.some((re) => re.test(f));
+const PROTEGE = (f) => process.env.TOUT_PROTEGE === '1' || !ANCIENNES.some((re) => re.test(f));
 const jetons = (() => {
   const s = new Set();
   const fichiers = [...S.marcher(path.join(RACINE, 'src'), /\.(jsx?|mjs|tsx?|html)$/), ...S.marcher(path.join(RACINE, 'public'), /\.(js|mjs|html)$/), path.join(RACINE, 'index.html'), path.join(RACINE, 'vite.config.js'), ...S.marcher(path.join(RACINE, 'scripts'), /^_?(sections-differees|selecteurs-ranges|decouper-app).*\.cjs$/)].filter((f) => fs.existsSync(f));
@@ -78,6 +78,15 @@ function exigees(sel) { let s = sel.replace(/\[[^\]]*\]/g, ' '); let p; do { p =
 // (Les préfixes trop larges « vrm- », « n- » ne sauvent rien ici : seul un préfixe vu collé à une variable compte, sauf eux.)
 const morteAuTexte = (sel) => exigees(sel).some((c) => !jetons.has(c) && !prefixes.filter((p) => !['vrm-', 'n-', 'is-'].includes(p)).some((p) => c.startsWith(p)));
 
+// Les classes VUES dans le balayage (au moins) : chaque classe d'un sélecteur élargi qui a trouvé un élément était dans la page.
+const classesVues = new Set();
+for (const g of vus) for (const m of g.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)) classesVues.add(m[1]);
+// (10 déc.) Garde des feuilles anciennes : une règle d'une direction abandonnée peut encore habiller un composant VIVANT que le
+// balayage n'a pas fait apparaître (ex. la carte « Sans achat relié », `vrm-aar-*`, qui n'existe qu'avec une file de ventes
+// sans prix d'achat). Une règle qui exige une classe ÉCRITE dans le code mais JAMAIS vue au balayage est donc gardée : on ne
+// retire que les combinaisons de composants vus (un ancien habillage autour d'eux) et ce que le code n'écrit plus.
+const composantJamaisVu = (sel) => exigees(sel).some((c) => !classesVues.has(c) && (jetons.has(c) || prefixes.filter((p) => !['vrm-', 'n-', 'is-'].includes(p)).some((p) => c.startsWith(p))));
+
 function trier(fichier, ecrire) {
   const abs = path.join(RACINE, fichier);
   const { racine } = S.reglesDe(abs, imper);
@@ -85,14 +94,15 @@ function trier(fichier, ecrire) {
   racine.walkRules((r) => {
     if (r.parent && r.parent.type === 'atrule' && /keyframes$/i.test(r.parent.name)) return;
     const sels = r.selectors || [];
-    const vivants = sels.filter((s) => { let g; try { g = S.elargir(s, imper); } catch (_) { g = '*'; } return g === '*' || vus.has(g) || (PROTEGE(fichier) && !morteAuTexte(s)); });
+    const vivants = sels.filter((s) => { let g; try { g = S.elargir(s, imper); } catch (_) { g = '*'; } return g === '*' || vus.has(g) || (PROTEGE(fichier) ? !morteAuTexte(s) : composantJamaisVu(s)); });
     if (vivants.length === sels.length) return;
     if (!vivants.length) { mortes++; r.remove(); return; }
     if (sels.some((s) => MOTEUR.test(s))) return;
     partielles++; r.selectors = vivants;
   });
   // @media/@supports/@container vidés.
-  let vide = true; while (vide) { vide = false; racine.walkAtRules((x) => { if (/^(media|supports|container|layer)$/i.test(x.name) && x.nodes && !x.nodes.some((n) => n.type !== 'comment')) { x.remove(); vide = true; } }); }
+  // (un @layer vidé RESTE : la première apparition d'une couche fixe son rang dans la cascade)
+  let vide = true; while (vide) { vide = false; racine.walkAtRules((x) => { if (/^(media|supports|container)$/i.test(x.name) && x.nodes && !x.nodes.some((n) => n.type !== 'comment')) { x.remove(); vide = true; } }); }
   const avant = fs.readFileSync(abs, 'utf8'), apres = racine.toString();
   if (ecrire && apres !== avant) fs.writeFileSync(abs, apres);
   return { fichier, avant: avant.length, apres: apres.length, mortes, partielles };
