@@ -357,6 +357,7 @@
   bottom: calc(var(--n-h-onglets, 49px) + env(safe-area-inset-bottom, 0px) + 18px) !important; background: var(--n-v3-surface) !important; border-radius: 14px !important; }
 :root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte { margin: 0 !important; width: 100% !important; }
 :root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte-detail { margin: 0 !important; padding: 4px 14px 12px !important; }
+:root body .vrm-etat-lecture[data-etat-lecture-sous-feuille] { display: none !important; }   /* jamais devant une feuille ouverte (EtatLecture.jsx) */
 @media (min-width: 760px) { :root body .vrm-etat-lecture[data-etat-lecture-flottante] { left: auto !important; width: 420px !important; bottom: 24px !important; } }
 
 /* ── LA BARRE DU HAUT (téléphone) : titre 32/700 à gauche SUR la ligne des icônes de 36 ; la zone du haut et la barre sont UN
