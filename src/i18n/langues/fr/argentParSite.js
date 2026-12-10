@@ -51,5 +51,6 @@ export default {
   "v4g.annuleesSous": "hors chiffre d’affaires · Vinted",
   "v4g.annuleesPasLu": {"one": "{n} montant pas lu", "other": "{n} montants pas lus"},
   "v4g.vide": "Aucune vente finalisée en {p}",
+  "v4g.rienNote": "rien de noté",
   "v4g.choixMois": "Choisir le mois",
 };

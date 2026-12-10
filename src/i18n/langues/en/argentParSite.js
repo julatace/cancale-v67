@@ -51,5 +51,6 @@ export default {
   "v4g.annuleesSous": "not in revenue · Vinted",
   "v4g.annuleesPasLu": {"one": "{n} amount not read", "other": "{n} amounts not read"},
   "v4g.vide": "No completed sale in {p}",
+  "v4g.rienNote": "nothing noted",
   "v4g.choixMois": "Choose the month",
 };

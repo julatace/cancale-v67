@@ -51,5 +51,6 @@ export default {
   "v4g.annuleesSous": "nicht im Umsatz · Vinted",
   "v4g.annuleesPasLu": {"one": "{n} Betrag nicht gelesen", "other": "{n} Beträge nicht gelesen"},
   "v4g.vide": "Kein abgeschlossener Verkauf im {p}",
+  "v4g.rienNote": "nichts notiert",
   "v4g.choixMois": "Monat wählen",
 };

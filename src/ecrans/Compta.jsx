@@ -4494,7 +4494,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       L.push(ligneCouv({ cle: 'achats', libelle: tr('v4.r.achats'), valeur: sansPrix ? null : eurL(B.cout), attrs: { 'data-arg-sortie': 'achats' } }, B.n > 0 && B.nCout > 0 && B.nCout < B.n ? tr('v4ns.prixConnus', { k: B.nCout, n: B.n }) : '', B.n > B.nCout ? versSaisiePrix : null));
       L.push(ligneCouv({ cle: 'frais', libelle: tr('v4.r.frais'), valeur: eurL(B.frais), attrs: { 'data-arg-sortie': 'frais' } }, B.fraisInconnus > 0 ? tr('v4ns.fraisPasLus', { n: B.fraisInconnus }) : ''));
       const jamais = B.depenses === 'jamais' && isCloudReady();
-      L.push(ligneCouv({ cle: 'depenses', libelle: tr('v4g.depenses'), valeur: jamais ? '—' : eurL(B.charges), onClick: () => ouvrirRepliCompta('compta-charges'), attrs: { 'data-arg-sortie': 'depenses', ...(jamais ? { 'data-v2-avant-depenses': '' } : {}) } }, jamais ? tr('v2.stats.netAvantDepenses') : ''));
+      L.push(ligneCouv({ cle: 'depenses', libelle: tr('v4g.depenses'), valeur: jamais ? '—' : eurL(B.charges), onClick: () => ouvrirRepliCompta('compta-charges'), attrs: { 'data-arg-sortie': 'depenses', ...(jamais ? { 'data-v2-avant-depenses': '' } : {}) } }, jamais ? tr('v4g.rienNote') : ''));
       if (!B.sansCotis) L.push({ cle: 'urssaf', libelle: tr('v4g.urssaf'), valeur: eurL(B.cotis), attrs: { 'data-arg-sortie': 'urssaf' } });
       return { lignes: L };
     };

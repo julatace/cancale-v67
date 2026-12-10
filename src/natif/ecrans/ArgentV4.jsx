@@ -101,8 +101,8 @@ export function VueArgentV4({ V, montant, avant = null }) {
           <ParSiteLazy R={V ? V.R : null} montant={montant}/>
           {S && S.lignes.length ? <><Lab attrs={{ 'data-arg-sorties': '' }}>{tr('v4g.sort')}</Lab><ListeChiffres lignes={S.lignes} attrs={{ 'data-arg-repartition': V.mode === 'annee' ? 'annee' : '' }}/></> : null}
           {V && V.aVenir && V.aVenir.length ? <><Lab attrs={{ 'data-arg-avenir': '' }}>{tr('v4g.aVenir')}</Lab><ListeChiffres lignes={V.aVenir} attrs={{ 'data-arg-avenir-liste': '' }}/></> : null}
-          {A ? <ListeChiffres attrs={{ 'data-arg-annulees': A.passu ? '' : String(A.n) }} lignes={[{ cle: 'annulees', libelle: tr('v4g.annulees'),
-            valeur: <span className="n-v4a-benef">{A.passu ? '—' : A.n ? montant(A.c / 100) : tr('v4.ventes', { n: 0 })}<small>{A.passu ? tr('v4g.raison.publication') : [A.n ? tr('v4.ventes', { n: A.n }) : '', A.pasLu ? tr('v4g.annuleesPasLu', { n: A.pasLu }) : '', tr('v4g.annuleesSous')].filter(Boolean).join(' · ')}</small></span>,
+          {A ? <ListeChiffres attrs={{ 'data-arg-annulees': A.passu ? '' : String(A.n) }} lignes={[{ cle: 'annulees', libelle: <span className="n-v4a-lib2">{tr('v4g.annulees')}<small>{A.passu ? tr('v4g.raison.publication') : tr('v4g.annuleesSous')}</small></span>,
+            valeur: <span className="n-v4a-benef">{A.passu ? '—' : A.n ? montant(A.c / 100) : tr('v4.ventes', { n: 0 })}{!A.passu && A.n ? <small>{[tr('v4.ventes', { n: A.n }), A.pasLu ? tr('v4g.annuleesPasLu', { n: A.pasLu }) : ''].filter(Boolean).join(' · ')}</small> : null}</span>,
             attrs: { ...lignesBenefice(true, false), 'data-arg-annulees-c': A.passu ? '' : String(A.c) } }]}/> : null}
           {avant}
         </div>

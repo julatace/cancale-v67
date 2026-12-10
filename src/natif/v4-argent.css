@@ -212,6 +212,11 @@
   :root:root body .n-v4a-vue .n-v4a-haut-d > .n-v4-lab + .n-v4-rep { margin-top: 0 !important; }
   :root:root body .n-v4a-vue .n-v4a-haut-d > [data-arg-annulees] { margin-top: 30px !important; }
   :root:root body .n-v4a-vue .n-v4-r[data-arg-benef-lignes] > b { text-align: right !important; }
+  :root:root body .n-v4a-lib2 { display: block !important; min-width: 0 !important; }
+  :root:root body .n-v4a-lib2 small { display: block !important; margin-top: 2px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body .n-v4a-vue [data-arg-annulees] .n-v4-r { gap: 12px !important; }
+  :root:root body .n-v4a-vue [data-arg-annulees] .n-v4-r > span { min-width: 0 !important; }
+  :root:root body .n-v4a-vue [data-arg-annulees] .n-v4-r > b { flex: none !important; }
 
   /* Le graphique : en-tête 22, emplacement de la valeur 30, tracé 126, axe 16 (+ 8) ; à l'Année, la ligne des deux clés 18 (+ 10). */
   /* Les barres : l'encre à 20 % (sur la page sombre du téléphone ≈ le gris de trace de la v4 ; lisible aussi sur la page de
@@ -271,5 +276,7 @@
   :root:root body .n-v4a-gr-barres, :root:root body .n-v4a-gr-axe { gap: 4px !important; }
   :root:root body .n-v4a-gr.is-annee .n-v4a-gr-barres, :root:root body .n-v4a-gr.is-annee .n-v4a-gr-axe { gap: 14px !important; }
   :root:root body .n-v4a-gr-barres i { max-width: 32px !important; border-radius: 4px 4px 0 0 !important; }
+  /* À l'ordinateur, la page n'est pas celle du téléphone : les listes prennent la matière des cartes d'Argent (visibles en clair). */
+  :root:root body .n-v4a-vue .n-v4-rep { background: var(--n-carte) !important; border: 1px solid var(--n-bord) !important; box-shadow: var(--n-ombre-carte) !important; }
 }
 }
