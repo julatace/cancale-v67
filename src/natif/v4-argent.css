@@ -196,6 +196,8 @@
    barre du jour en cours à l'encre), une ligne de base d'un pixel, l'axe en gris faible, AUCUNE grille ; l'emplacement de la valeur
    touchée a sa hauteur (rien ne bouge) ; toute la boîte a SA hauteur dès la 1re image (le morceau arrive dedans). */
 @layer vrm-v3 {
+  :root:root body .n-v4a-ps-logo { flex: none !important; display: grid !important; place-items: center !important; width: 30px !important; height: 30px !important; margin-top: -3px !important; border-radius: 9px !important; background: var(--n-v3-surface-2) !important; }
+  :root:root body .n-v4a-ps-pastille { display: inline-block !important; width: 8px !important; height: 8px !important; margin: 0 5px 1px 0 !important; border-radius: 2px !important; background: var(--ps-c) !important; vertical-align: middle !important; }
   :root:root body .n-v4a-barre { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; }
   :root:root body .n-v4a-barre > [data-arg-pilules="v4"] { flex: 1 1 auto !important; min-width: 0 !important; }
   :root:root body .n-v4a-choix { height: 44px !important; display: flex !important; align-items: center !important; margin: 0 0 14px !important; }
@@ -247,6 +249,7 @@
   :root:root body .n-v4a-gr-cles i.is-courbe { width: 16px !important; height: 2px !important; border-radius: 1px !important; background: var(--n-v3-encre) !important; }
   :root:root body .n-v4a-sr { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; border: 0 !important; }
 }
+@layer vrm-v3 {
 @media (max-width: 759px) {
   :root:root body .n-arg-v4 > .n-v4a-barre { padding: 34px 22px 14px !important; margin: 0 !important; }
   :root:root body .n-arg-v4 > .n-v4a-barre > [data-arg-pilules="v4"] { padding: 0 !important; margin: 0 !important; }
@@ -254,7 +257,8 @@
 /* À l'ordinateur : la même vue, sur deux colonnes — le bénéfice, « Reçu » et le graphique LARGE à gauche, « Par site », ce qui
    sort, à venir et annulées à côté. Les listes y prennent la matière des cartes d'Argent (rien de neuf). */
 @media (min-width: 760px) {
-  :root:root body .n-arg-v4 > .n-v4a-barre { padding: 4px 0 22px !important; }
+  :root:root body .n-arg.n-arg-mois.n-arg-v4 { display: block !important; }   /* la grille d'hier (deux cartes) cède à la vue */
+  :root:root body .n-arg-v4 > .n-v4a-barre { padding: 4px 0 22px !important; max-width: 520px !important; }
   :root:root body .n-arg-v4 .n-v4a-vue { padding: 0 !important; }
   :root:root body .n-v4a-haut { display: grid !important; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr) !important; gap: 0 40px !important; align-items: start !important; }
   :root:root body .n-v4a-haut-d > .n-v4a-par-site:first-child { margin-top: 0 !important; }
@@ -265,4 +269,5 @@
   :root:root body .n-v4a-gr-barres, :root:root body .n-v4a-gr-axe { gap: 4px !important; }
   :root:root body .n-v4a-gr.is-annee .n-v4a-gr-barres, :root:root body .n-v4a-gr.is-annee .n-v4a-gr-axe { gap: 14px !important; }
   :root:root body .n-v4a-gr-barres i { max-width: 32px !important; border-radius: 4px 4px 0 0 !important; }
+}
 }

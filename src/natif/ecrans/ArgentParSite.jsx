@@ -23,6 +23,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Lab } from '../v4.jsx';
 import { Pourquoi } from '../Actions.jsx';
+import { LogoSite } from '../LogoSite.jsx';   // (10 déc. après-midi) le logo du site, comme sur chaque rangée de l'app
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 const signe = (x, montant) => (x < 0 && Math.round(Math.abs(x) * 100) ? '−' : '') + montant(Math.abs(x));   // §4.12 : jamais « −0 € »
@@ -33,6 +34,9 @@ const pct = (r) => { const o = r > 0 && r < 0.01 ? { maximumSignificantDigits: 1
 // L'ordre FIXE des sites = leur pas de gris (1 = le plus foncé) ; le monogramme et le segment le portent ensemble.
 const RANG = { Vinted: 1, Leboncoin: 2, eBay: 3, Vestiaire: 4, Ailleurs: 5 };
 const MONO = { Vinted: 'V', Leboncoin: 'L', eBay: 'e', Vestiaire: 'VC', Ailleurs: '·' };
+// (10 déc. après-midi) Le LOGO du site (src/natif/LogoSite.jsx) à la place du monogramme ; le lien avec son segment de la barre
+// empilée est une petite pastille du même gris devant sa part (« ■ 51 % »). « Ailleurs » n'a pas de logo : son monogramme reste.
+const LOGO = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Vestiaire: 'vestiaire' };
 
 // Les rangées, pures (l'audit argent-par-site les exécute). `R` : la répartition (`parSite`, `parEur`, `saisirPrix`).
 export function lignesParSite(R, montant) {
@@ -56,9 +60,9 @@ export function lignesParSite(R, montant) {
       cle: x.site, nom, rang: RANG[x.site] || 5, part, ca: x.ca, rempli,
       valeur: (
         <span className="n-v4a-ps-corps">
-          <span className="n-v4a-ps-l1"><span className="n-v4a-ps-nom">{nom}</span>{part != null ? <span className="n-v4a-ps-part">{pct(part)}</span> : null}<b className="n-v4a-ps-ca">{x.ca == null ? '—' : montant(x.ca)}</b></span>
+          <span className="n-v4a-ps-l1"><span className="n-v4a-ps-nom">{nom}</span>{part != null ? <span className="n-v4a-ps-part"><i className="n-v4a-ps-pastille" data-ps-rang={RANG[x.site] || 5} aria-hidden="true"/>{pct(part)}</span> : null}<b className="n-v4a-ps-ca">{x.ca == null ? '—' : montant(x.ca)}</b></span>
           <span className="n-v4a-ps-marge" aria-hidden="true"><i style={{ width: (rempli * 100).toFixed(1) + '%' }}/></span>
-          <span className="n-v4a-ps-l3"><span>{benef}</span>{couverture ? <span className="n-v4a-ps-couv" data-arg-couverture="">{couverture}</span> : null}</span>
+          <span className="n-v4a-ps-l3"><span>{tr('v4.ventes', { n: x.n }) + ' · ' + benef}</span>{couverture ? <span className="n-v4a-ps-couv" data-arg-couverture="">{couverture}</span> : null}</span>
         </span>
       ),
       onClick: porte ? R.saisirPrix : null,
@@ -98,7 +102,7 @@ export default function ParSite({ R, montant, titre = '', pourquoi = true, aussi
           const Tag = l.onClick ? 'button' : 'div';
           return (
             <Tag key={l.cle} type={l.onClick ? 'button' : undefined} className="n-v4a-ps-r" onClick={l.onClick || undefined} {...l.attrs}>
-              <span className="n-v4a-ps-mono" data-ps-rang={l.rang} aria-hidden="true">{MONO[l.cle] || l.nom.slice(0, 1)}</span>
+              {LOGO[l.cle] ? <span className="n-v4a-ps-logo" aria-hidden="true"><LogoSite site={LOGO[l.cle]} taille={20}/></span> : <span className="n-v4a-ps-mono" data-ps-rang={l.rang} aria-hidden="true">{MONO[l.cle] || l.nom.slice(0, 1)}</span>}
               {l.valeur}
             </Tag>
           );
