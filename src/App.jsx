@@ -1643,7 +1643,9 @@ import { comptesARelier, boitesQuiArrivent, phraseARelier } from "./relierCompte
 // ⟦→ ecrans/Comptabilite.jsx #76⟧
 import './design/carte-pages.css'; // (8 nov.) style de ./design/CarteMois.jsx, gardé à sa place (son écran est chargé à la demande)
 import './ui/ui.css'; // (8 nov.) style de ./design/CarteMois.jsx, gardé à sa place (son écran est chargé à la demande)
-import CarteStats from "./design/CarteStats.jsx";
+// (10 déc., budget-main-vert) La carte des chiffres (CarteStats, son anneau, son calendrier) n'est plus au démarrage : elle
+// arrive quand un écran la MONTRE (rien pendant le chargement : un bloc discret) ; cachée (CacheSiV2), elle n'est plus rendue.
+const CarteStats = aLaDemandeDiscret(() => import("./design/CarteStats.jsx"));
 // ⟦→ ecrans/Stats.jsx #5⟧
 import { poserPastilleIcone } from "./pastilleIcone.js";
 import { CLE_CARTE_STATS, raisonCourte, recuPublieEntre, valeurObjectif, reglageDePage, publicationColisFraiche, valeurChiffre, sansCompteSur, valeursCarte } from "./design/carteChiffres.js";
@@ -1957,6 +1959,7 @@ import { echelleTexte, marquerGrandTexte } from "./grandTexte.js";
 import { echelleTotale, lireTailleTexte } from "./tailleTexte.js";   // (15 nov.) Paramètres → Taille du texte
 import { langueNavigateur, poserLangueUneFois, alignerLangueCompte } from "./langueCompte.js";
 // ⟦→ ecrans/Connexion.jsx #1⟧
+import { PastilleEtat } from "./natif/PastilleEtat.jsx";   // (10 déc., pop-ups v4) les états de la coque en pastille flottante
 import { tr, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle } from "./i18n/index.js";
 // ⟦→ ecrans/Comptabilite.jsx #113⟧
 // La partie « app » du dictionnaire français arrive AVEC l'app (le fichier d'entrée reste léger).
@@ -4611,6 +4614,8 @@ const askConfirm = (opts) => new Promise((resolve)=>{
   if (!_askListener) { resolve(window.confirm(o.desc || o.title || 'Confirmer ?')); return; }
   _askListener({ ...o, resolve });
 });
+// (10 déc., lot « Pop-ups v4 ») Le banc popups-v4 ouvre une confirmation INVENTÉE par la vraie porte (jamais une donnée, jamais un geste).
+if (typeof window !== 'undefined') { try { window.__vrmDemanderConfirmation = askConfirm; } catch (_) {} }
 
 // (3 nov.) Avant une publication : rien à dire ⇒ `true` tout de suite ; sinon
 // la feuille de vérification, et SA réponse (« Publier quand même » ⇒ true).
@@ -4977,6 +4982,8 @@ function ListeVerif({ lignes, titre = '', pied = null }) {
   );
 }
 
+const V4_CONFIRMATION = true;   // (10 déc.) la confirmation v4 ; l'ancienne feuille reste dessous (repli, et les bancs d'avant)
+const V4DialogueDiff = lazySur(() => import('./natif/V4Dialogue.jsx'));
 function ConfirmHost() {
   const [q, setQ] = React.useState(null);
   React.useEffect(() => onAsk(setQ), []);
@@ -5017,6 +5024,12 @@ function ConfirmHost() {
   // Le premier paragraphe du message sert de titre : les anciens messages
   // étaient écrits d'un bloc avec des retours à la ligne.
   const { titre, corps } = sheetTexte(q, tr('rt.ask.confirmerQ'));
+  // (10 déc., lot « Pop-ups v4 » — Julien : « fais des vrais pop-up ») LA CONFIRMATION est le dialogue v4 (src/natif/V4Dialogue.jsx) :
+  // au téléphone une feuille, à l'ordinateur une carte centrée de 440 px ; le titre, la phrase, UN bouton blanc (le geste), « Annuler »
+  // en texte. Les mêmes réponses (`true` / `false`), au-dessus de toute feuille (Z_CONFIRMATION).
+  if (V4_CONFIRMATION) return <Suspense fallback={null}><V4DialogueDiff ouverte onFermer={() => close(false)} z={Z_CONFIRMATION} className="vrm-confirmation" titre={String(titre)} texte={corps.join('\n')}
+    principal={{ libelle: q.ok || tr('rt.ask.confirmer'), onClick: () => close(true), attrs: { 'data-confirmer-ok': '' } }} secondaire={{ libelle: q.cancel || tr('rt.annuler'), onClick: () => close(false) }}
+    attrs={{ 'data-confirmation': q.irreversible ? 'irreversible' : 'v4' }}/></Suspense>;
   return createPortal(
     <SheetShell onClose={() => close(false)} z={Z_CONFIRMATION} className="vrm-confirmation" aria-label={String(titre)} data-confirmation={q.irreversible ? 'irreversible' : undefined}>
       {/* (9 nov., DA4) `irreversible: true` (supprimer chez Leboncoin, terminer chez eBay) :
@@ -10259,12 +10272,20 @@ const lireMontantSaisi = (t) => {
 // (4 déc., chasse chiffres) + nVc/nCoutVc (Vestiaire), nAi/nCoutAi (vendu ailleurs), EN FIN : ils étaient
 //   comptés « Vinted » (« Vinted 2/3 » pour un prix d'achat qui manquait sur Vestiaire). Un jour publié
 //   avant n'en a pas (0) : ses ventes Vestiaire/ailleurs restent dans Vinted jusqu'à sa republication.
-const BENEF_CHAMPS = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus', 'nL', 'nCoutL', 'nE', 'nCoutE', 'nVc', 'nCoutVc', 'nAi', 'nCoutAi'];
-const beneficeVide = () => ({ n: 0, ca: 0, frais: 0, nCout: 0, cout: 0, caCouvert: 0, fraisCouverts: 0, fraisInconnus: 0, nL: 0, nCoutL: 0, nE: 0, nCoutE: 0, nVc: 0, nCoutVc: 0, nAi: 0, nCoutAi: 0 });
+// (10 déc., argent-benefice — Julien : « le bénéfice ici, l'argent généré au total et par plateforme ») + les EUROS de chaque
+//   site autre que Vinted, EN FIN (vente, vente au prix d'achat connu, achats, frais de ces ventes, frais pas sus) : la MÊME
+//   vente, le MÊME prix d'achat, posés dans la case de SON site par `ajouterVenteBenefice`. Vinted = le total − les autres.
+//   Un jour publié avant (16 champs) qui porte une vente d'un autre site n'a pas ses euros par site : `parInconnu` le
+//   compte, et la répartition par site se tait (« — »), jamais tout rangé chez Vinted.
+//   Les 16 premiers champs restent ceux d'avant (une publication d'avant se relit telle quelle).
+const BENEF_CHAMPS = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus', 'nL', 'nCoutL', 'nE', 'nCoutE', 'nVc', 'nCoutVc', 'nAi', 'nCoutAi',
+  'caL', 'caCouvL', 'coutL', 'fraisCouvL', 'fiL', 'caE', 'caCouvE', 'coutE', 'fraisCouvE', 'fiE', 'caVc', 'caCouvVc', 'coutVc', 'fraisCouvVc', 'fiVc', 'caAi', 'caCouvAi', 'coutAi', 'fraisCouvAi', 'fiAi'];
+const beneficeVide = () => Object.fromEntries(BENEF_CHAMPS.map((k) => [k, 0]));
 // ⟦→ ecrans/Comptabilite.jsx #158⟧
 const cumulerBenefice = (acc, b) => {
   if (!b) return acc;
   BENEF_CHAMPS.forEach((k, i) => { acc[k] = (acc[k] || 0) + (Number(Array.isArray(b) ? b[i] : b[k]) || 0); });
+  if (Array.isArray(b) && b.length < BENEF_CHAMPS.length && [8, 10, 12, 14].some((i) => Number(b[i]) > 0)) acc.parInconnu = (acc.parInconnu || 0) + 1;
   return acc;
 };
 // Le résumé en euros : brut et net en DÉCOULENT (jamais stockés à part).
@@ -10276,7 +10297,31 @@ const resumeBenefice = (acc) => {
   const nVc = acc.nVc || 0, nCoutVc = acc.nCoutVc || 0, nAi = acc.nAi || 0, nCoutAi = acc.nCoutAi || 0;
   return { n: acc.n, nCout: acc.nCout, ca: acc.ca / 100, frais: acc.frais / 100, cout: acc.cout / 100,
     caCouvert: acc.caCouvert / 100, fraisCouverts: acc.fraisCouverts / 100, brut: brut / 100, net, fraisInconnus: fi,
-    par: { Vinted: { n: acc.n - nL - nE - nVc - nAi, nCout: acc.nCout - nCoutL - nCoutE - nCoutVc - nCoutAi }, Leboncoin: { n: nL, nCout: nCoutL }, eBay: { n: nE, nCout: nCoutE }, Vestiaire: { n: nVc, nCout: nCoutVc }, Ailleurs: { n: nAi, nCout: nCoutAi } } };
+    par: { Vinted: { n: acc.n - nL - nE - nVc - nAi, nCout: acc.nCout - nCoutL - nCoutE - nCoutVc - nCoutAi }, Leboncoin: { n: nL, nCout: nCoutL }, eBay: { n: nE, nCout: nCoutE }, Vestiaire: { n: nVc, nCout: nCoutVc }, Ailleurs: { n: nAi, nCout: nCoutAi } },
+    // (10 déc.) Les euros de chaque site (centimes → euros) ; `parEur` faux ⇔ un jour publié avant n'a pas les siens.
+    parEur: !((acc.parInconnu || 0) > 0), parEuros: (() => {
+      const de = (s) => ({ ca: acc['ca' + s] || 0, caCouvert: acc['caCouv' + s] || 0, cout: acc['cout' + s] || 0, fraisCouverts: acc['fraisCouv' + s] || 0, fraisInconnus: acc['fi' + s] || 0 });
+      const o = { Leboncoin: de('L'), eBay: de('E'), Vestiaire: de('Vc'), Ailleurs: de('Ai') };
+      const moins = (k, tot) => tot - ['Leboncoin', 'eBay', 'Vestiaire', 'Ailleurs'].reduce((t, p) => t + o[p][k], 0);
+      o.Vinted = { ca: moins('ca', acc.ca), caCouvert: moins('caCouvert', acc.caCouvert), cout: moins('cout', acc.cout), fraisCouverts: moins('fraisCouverts', acc.fraisCouverts), fraisInconnus: moins('fraisInconnus', fi) };
+      for (const p of Object.keys(o)) for (const k of ['ca', 'caCouvert', 'cout', 'fraisCouverts']) o[p][k] = o[p][k] / 100;
+      return o;
+    })() };
+};
+// (10 déc., argent-benefice) LE BÉNÉFICE PAR SITE d'une période : la règle du « bénéfice des ventes connues » (`netConnu`
+// de `beneficePeriode`) appliquée aux ventes de CHAQUE site — vente − prix d'achat − frais de vente − l'URSSAF de ces
+// ventes, sur les seules ventes au prix d'achat connu (couverture `nCout` sur `n`, jamais « au moins »). Les dépenses ne
+// sont rangées sous aucun site : elles restent dans le bénéfice total. Frais pas sus ⇒ `net` null (« — ») ; aucun prix
+// connu ⇒ null ; euros par site pas publiés (`parEur` faux) ⇒ `ca` et `net` null. Ordre fixe ; un site sans vente n'y est pas.
+const beneficeParSite = (v, taux, urssaf = true) => {
+  if (!v || !v.par) return [];
+  const E = v.parEur && v.parEuros ? v.parEuros : null;
+  return ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire', 'Ailleurs'].filter((s) => v.par[s] && v.par[s].n > 0).map((s) => {
+    const P = v.par[s], e = E ? E[s] : null;
+    const cotis = !e ? null : !urssaf ? 0 : aPayerUrssaf(e.caCouvert, taux);
+    const net = e && P.nCout > 0 && !(e.fraisInconnus > 0) && cotis != null ? Math.round((e.caCouvert - e.cout - e.fraisCouverts - cotis) * 100) / 100 : null;
+    return { site: s, n: P.n, nCout: P.nCout, ca: e ? e.ca : null, caCouv: e ? e.caCouvert : null, net, complet: P.nCout === P.n };   // caCouv : la base de la marge (ventes au prix connu)
+  });
 };
 // La couverture par plateforme, dite en une phrase (seulement les plateformes
 // qui ont des ventes sur la période) : « Vinted 3/4 · eBay 1/1 ».
@@ -16487,8 +16532,12 @@ const extEstEnRetard = (ext) => !!(ext && ext.on && (!ext.v || extEnRetard(ext.v
 function ChiffreConseilExtension() {
   const [ext, setExt] = useState(() => ({ on: vmrExtPresent(), v: vmrExtVersion() }));
   useEffect(() => onVmrExt(() => setExt({ on: vmrExtPresent(), v: vmrExtVersion() })), []);
-  return <ChiffreConseil cle="coque.extension" valeur={!ext.on ? 'absente' : extEstEnRetard(ext) ? 'retard' : 'ok'}/>;
+  // (10 déc., lot « Pop-ups v4 ») En retard ⇒ le dialogue v4 « Mets ton extension à jour » (src/MajExtension.jsx, chargé à la demande :
+  // rien au démarrage), une fois par jour au plus ; la règle d'état reste celle-ci (`extEstEnRetard`).
+  const retard = extEstEnRetard(ext);
+  return <><ChiffreConseil cle="coque.extension" valeur={!ext.on ? 'absente' : retard ? 'retard' : 'ok'}/>{retard ? <React.Suspense fallback={null}><MajExtensionDiff enRetard version={ext.v || ''} attendue={EXT_ATTENDUE}/></React.Suspense> : null}</>;
 }
+const MajExtensionDiff = lazySur(() => import('./MajExtension.jsx'));
 // ⟦→ ecrans/Comptabilite.jsx #186⟧
 function Card({children,style={}}) {
   // Rayon plus généreux + ombre douce : une carte doit se poser SUR le fond,
@@ -19404,6 +19453,8 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       let pris = false; try { const ev = new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: ongletV4 } }); window.dispatchEvent(ev); pris = ev.defaultPrevented; } catch (_) {}
       if (pris) return; revenirSurOnglet(); if (setTab) setTab('menu'); }}
     attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu', 'data-hors-ligne-point': horsLigneTete ? '' : undefined }} pastille={etat && etat.ton === 'ambre' ? <><span className="n-coin-point" aria-hidden="true"/>{pointHL}</> : pointHL}/>;
+  const rondGrille = <Natif.BoutonIcone libelle={tr('v4.menu')} icone={<Natif.IconeV3 nom="grille" taille={18}/>} onClick={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }}
+    attrs={{ 'data-v4-rond': 'grille', 'data-v4-grille-menu': '' }}/>;
   const rondScanner = <Natif.BoutonIcone libelle={tr('scan.u.bouton')} icone={<Natif.IconeV3 nom="scan" taille={18}/>} onClick={() => ouvrirRetrouver('tete')} attrs={{ 'data-n-tete-scanner': '', 'data-scan-universel': 'tete', 'data-v4-rond': 'scanner' }}/>;
   // (9 déc., v4) les ronds de Messages et d'E-mails : le « ⋯ » envoie `vrm:v4-plus` (l'écran ouvre SA feuille), la loupe de Messages
   // `vrm:v4-chercher` (l'écran ouvre SA recherche). Retours n'a aucun rond (maquette 46).
@@ -19424,6 +19475,11 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {ongletV4 === 'annonces' ? <Natif.BoutonIcone libelle={tr('v4a.filtres')} icone={<svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M7 12h10M10 17h4"/></svg>} onClick={() => { try { window.dispatchEvent(new Event('vrm:ad-v4-filtres')); } catch (_) {} }} attrs={{ 'data-v4-rond': 'filtres', 'data-ad-v4-rond-filtres': '' }}/> : null}
     {ongletV4 === 'garage' && !(titreStock && titreStock.sansLoupe) ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab: 'garage' } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-v4st-loupe': '' }}/> : null}
     {ongletV4 !== 'journee' && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus) ? rondMenu : null}
+    {/* (10 déc., Julien : « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets ») LE MENU, en haut à droite
+        de chaque grand titre de la barre du bas : un rond « grille » qui ouvre le Menu (Stock, Messages, E-mails, Paramètres, eBay,
+        Leboncoin, Vestiaire…) d'un toucher — le « ⋯ » garde la feuille de l'écran. Les sous-pages (Stock, Messages…) y reviennent
+        par leur rond de retour. */}
+    {ongletV4 && ongletV4 !== 'garage' ? rondGrille : null}
   </>));
   // (9 déc., maquettes v4 23 et 25–45 VALIDÉES) Paramètres et ses pages : la barre ne porte QUE le rond de retour (la maquette n'a
   // aucun autre bouton) ; le Menu : son titre et la croix qui le ferme (retour à l'écran d'avant). Le scanner, le « + » et Messages
@@ -20392,29 +20448,16 @@ function EnAttenteEnvoi() {
   });
   React.useEffect(() => { if (!fait) return undefined; const t = setTimeout(() => setFait(0), 4000); return () => clearTimeout(t); }, [fait]);
   if (lectureSeuleActive()) return null;
-  if (!montre && fait && !n) return (
-    <div role="status" data-envoi-fait=""
-      style={{display:'flex',alignItems:'center',gap:10,border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'10px 14px',marginBottom:12}}>
-      <span aria-hidden="true" style={{display:'flex',color:C.muted,flexShrink:0}}><Icon name="check" size={16}/></span>
-      <span style={{fontSize:13,color:C.text,lineHeight:1.4}}><b style={{fontWeight:600}}>Enregistré</b><span style={{color:C.muted}}> — tes changements sont arrivés sur VRM.</span></span>
-    </div>
-  );
+  // (10 déc., lot « Pop-ups v4 » — « rien ne bouge au chargement ») Plus un bandeau posé en tête de l'écran (il poussait la page de
+  // 60 px quand il arrivait) : la pastille v4 FLOTTANTE (src/natif/PastilleEtat.jsx), une ligne, hors de la page.
+  if (!montre && fait && !n) return <PastilleEtat icone={<Icon name="check" size={16}/>} texte={tr('pastille.envoi.fait')} sous={tr('pastille.envoi.faitSous')} attrs={{ 'data-envoi-fait': '' }}/>;
   if (!montre) return null;
   // (11 nov.) Hors ligne, la pastille des gestes (« Hors ligne · N gestes en attente ») le dit déjà :
   // le même nombre ne s'écrit pas deux fois (§7).
   if (horsLigneMesure && _gestesHL.owner === AUTH.user?.id && _gestesHL.attente > 0) return null;
   const reseau = horsLigneMesure || /connexion|répondu|réponse|réessaie|ne répond pas/.test(_syncInfo.raison || '');
-  const quand = reseau ? 'dès que le réseau revient' : 'dès que la base les accepte';
-  return (
-    <div role="status" data-file-envoi={n}
-      style={{display:'flex',alignItems:'center',gap:10,border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'10px 14px',marginBottom:12}}>
-      <span aria-hidden="true" style={{display:'flex',color:C.muted,flexShrink:0}}><Icon name="sync" size={16}/></span>
-      <span style={{fontSize:13,color:C.text,lineHeight:1.4}}>
-        <b style={{fontWeight:600}}>{n} changement{n > 1 ? 's' : ''} en attente d’envoi</b>
-        <span style={{color:C.muted}}> — {n > 1 ? 'ils partiront' : 'il partira'} {quand}. Gardé{n > 1 ? 's' : ''} sur cet appareil, même si tu fermes l’app.</span>
-      </span>
-    </div>
-  );
+  // Gardé sur cet appareil, même si l'app se ferme (src/fileEnvoi.js) : la pastille le tait (peu de texte), la file le garantit.
+  return <PastilleEtat icone={<Icon name="sync" size={16}/>} texte={tr('pastille.envoi.n', { n })} sous={tr(reseau ? 'pastille.envoi.reseau' : 'pastille.envoi.base')} attrs={{ 'data-file-envoi': n }}/>;
 }
 // ── (11 nov.) « HORS LIGNE · 3 GESTES EN ATTENTE » (src/gestesHorsLigne.js) ────
 // UNE pastille discrète sur la coque : hors ligne, l'heure du dernier état lu
@@ -21279,7 +21322,7 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
           {(majDispo || code === 'retard') ? <div className="vrm-etat-maj" data-etat-maj={code === 'retard' ? 'retard' : 'prete'} data-etat-geste-zone={code === 'retard' ? '' : undefined}>
             <div className="vrm-etat-maj-titre"><Icon name="sync" size={16}/>{tr('ext.maj.titre')}</div>
             <div className="vrm-etat-maj-texte">{code === 'retard' ? tr('ext.maj.retard') : tr('ext.maj.texte')}</div>
-            <Bouton variante="primaire" {...(code === 'retard' ? { 'data-etat-geste': 'maj' } : { 'data-etat-maj-bouton': '' })} onClick={() => { setOuvert(false); onNav && onNav('settings'); }}>{tr('ext.maj.bouton', { de: version || '?', a: EXT_ATTENDUE })}</Bouton>
+            <Bouton variante="primaire" {...(code === 'retard' ? { 'data-etat-geste': 'maj' } : { 'data-etat-maj-bouton': '' })} onClick={() => { setOuvert(false); if (ordi && extEstEnRetard({ on: vmrExtPresent(), v: vmrExtVersion() })) { try { window.dispatchEvent(new Event('vrm:maj-extension')); } catch (_) {} return; } onNav && onNav('settings'); }}>{tr('ext.maj.bouton', { de: version || '?', a: EXT_ATTENDUE })}</Bouton>
           </div> : null}
           {geste && !(code === 'retard') && <div className="vrm-etat-geste" data-etat-geste-zone>{geste}</div>}
           <div className="vrm-etat-chaine" data-etat-chaine>
@@ -28908,7 +28951,7 @@ const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant
   // l'écran, jamais « au moins » : une paire au prix inconnu peut être à perte). Quand tout est connu, c'est `netFinal`.
   const cotisConnu = !urssaf ? 0 : aPayerUrssaf(v.caCouvert, taux);
   const netConnu = v.nCout > 0 && v.net != null && cotisConnu != null && !rien ? Math.round((v.net - charges - cotisConnu) * 100) / 100 : null;
-  return { ...v, libelle: auJour ? 'aujourd’hui' : libellePeriodeCa(de, periode), charges: Math.round(charges * 100) / 100, caDecl, cotis, netFinal, netConnu, raison, toutes, depenses: depensesEtat(compta), sansCotis: !urssaf, chargesAuMois: auJour && !(depJour && depJour.n > 0), depensesJour: depJour ? depJour.n : null };
+  return { ...v, parSite: beneficeParSite(v, taux, urssaf), libelle: auJour ? 'aujourd’hui' : libellePeriodeCa(de, periode), charges: Math.round(charges * 100) / 100, caDecl, cotis, netFinal, netConnu, raison, toutes, depenses: depensesEtat(compta), sansCotis: !urssaf, chargesAuMois: auJour && !(depJour && depJour.n > 0), depensesJour: depJour ? depJour.n : null };
 };
 // (20 oct.) UNE lecture du bénéfice pour DEUX écrans (§11) : la carte de
 // Comptabilité et celle de Ma journée passent par ce crochet — mêmes entrées

@@ -240,8 +240,8 @@ const premierPlan = (pg) => pg.evaluate(() => document.dispatchEvent(new Event('
           const cand = await attendre(pg, () => (document.querySelector('[data-repub-main] [data-main-lier="9201"]') ? 1 : null), 12000);
           dit(cand === 1, `R5 ${T} la nouvelle annonce lue (9201) est proposée`);
           await clic(pg, `${F} [data-main-lier="9201"]`);
-          await attendre(pg, () => (document.querySelector('.vrm-confirmation .vrm-b-primaire') ? 1 : null));
-          await clic(pg, '.vrm-confirmation .vrm-b-primaire');
+          await attendre(pg, () => (document.querySelector('.vrm-confirmation :is(.vrm-b-primaire, [data-v4d-principal])') ? 1 : null));
+          await clic(pg, '.vrm-confirmation :is(.vrm-b-primaire, [data-v4d-principal])');
           const num = await attendre(pg, () => { try { const v = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); return v['9201'] && String(v['9201'].numero) === '42' ? '42' : null; } catch (_) { return null; } }, 15000);
           dit(num === '42', `R5 ${T} la paire GARDE son N° : le N°42 passe sur la nouvelle annonce (par SON clic, relu)`, num);
           const fin = await attendre(pg, () => { const x = document.querySelector('[data-repub-main] [data-rg-fin]'); return x && x.getAttribute('data-rg-fin') === 'fait' ? x.textContent : null; }, 15000);

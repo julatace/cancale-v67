@@ -25,8 +25,10 @@ async function main() {
         // (8 déc., Argent v3) au téléphone, les pages d'Argent sont la liste sous le panneau (`data-arg-page-v3`), plus un segment.
         // (9 déc., v4) La pilule « Factures » de la v3 (dès 760 px) ; au téléphone, la rangée « Factures » de la feuille « ⋯ » d'Argent.
         const SEG = 'button[role="radio"]:has-text("Factures"):visible, [data-arg-page-v3="factures"]:visible, [data-arg-pilule="page"][data-section="factures"]:visible';
-        let seg = await pg.waitForSelector(`${SEG}, [data-v4-rond="menu"]:visible`, { timeout: 20000 }).catch(() => null);
-        if (seg && await seg.evaluate((e) => e.matches('[data-v4-rond="menu"]'))) {
+        // (10 déc. après-midi, Argent v4 à l'ordinateur) Le même « ⋯ » est posé à droite des pilules d'Argent (`data-arg-v4-plus`) :
+        // Factures s'y ouvre comme au téléphone (même feuille, même rangée) — la garantie est la même : Factures joignable, son formulaire juste.
+        let seg = await pg.waitForSelector(`${SEG}, [data-v4-rond="menu"]:visible, [data-arg-v4-plus]:visible`, { timeout: 20000 }).catch(() => null);
+        if (seg && await seg.evaluate((e) => e.matches('[data-v4-rond="menu"], [data-arg-v4-plus]'))) {
           await seg.click().catch(() => {});
           seg = await pg.waitForSelector('[data-arg-v4-feuille] [data-arg-page-v3="factures"]:visible', { timeout: 10000 }).catch(() => null);
         }

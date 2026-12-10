@@ -38,6 +38,16 @@ export const NOUVEAUTES = Object.freeze([
   // (10 déc. après-midi — « des onglets pour chaque cas ; retour va avec litige ») la quatrième case, Achats et Ventes.
   { id: 'ventes-quatre-cases', date: '2026-12-10', titre: 'Ventes : en cours, terminées, annulées, retours', phrase: 'Une case par cas ; les retours et les litiges ensemble.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'achats-trois-etats', date: '2026-12-10', titre: 'Achats : en cours, finalisés, annulés, retours', phrase: 'Un achat annulé n’est plus parmi les colis à retirer.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (10 déc., Julien : « Est-ce que tu as aussi mis le design sur l'ordi ? ») la v4 sobre sur l'ordinateur et l'iPad (≥ 760 px).
+  { id: 'v4-ordinateur', date: '2026-12-10', titre: 'Le nouveau design aussi sur l’ordinateur', phrase: 'Sombre et sobre sur ordinateur et iPad, boutons faciles à viser.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc. après-midi, argent-benefice) Julien : « des graphiques dans Argent, hyper simples à comprendre, vraiment hyper minimalistes ».
+  { id: 'argent-graphiques', date: '2026-12-10', titre: 'Argent : ton bénéfice et un graphique', phrase: 'Ce que tu vends jour par jour, ta marge, mois au choix.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (10 déc., lot argent-benefice) Julien : « le bénéfice ici, l'argent généré au total et par plateforme ».
+  { id: 'argent-par-site', date: '2026-12-10', titre: 'Argent : ventes et bénéfice par site', phrase: 'Vinted, eBay, Leboncoin, Vestiaire, au mois et à l’année.', tab: 'argent', pour: 'tous', mode: 'tous' },
+  // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») un rond « grille » en haut de chaque onglet ouvre le Menu.
+  { id: 'menu-en-haut', date: '2026-12-10', titre: 'Le Menu revient en haut', phrase: 'Le rond grille en haut à droite ouvre tous les écrans.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., lot « Pop-ups v4 » — Julien : « fais un vrai pop-up beau ») la mise à jour de l'extension en dialogue v4.
+  { id: 'popups-v4', date: '2026-12-10', titre: 'Mise à jour de l’extension, plus claire', phrase: 'Tes versions dites, un bouton, trois étapes.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (10 déc., extension-magnifique, ext. 5.594.0) Julien : « une extension magnifique […] on voit ce qu'elle a capté » — robot, Accueil d'un coup d'œil.
   { id: 'extension-magnifique', date: '2026-12-10', titre: 'L’extension dit tout d’un coup d’œil', phrase: 'Lien avec VRM, comptes, ce qui est capté et ce qui reste.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (9 déc., maquettes v4 02, 03, 04, 24) Annonces au téléphone : une liste, Filtres et « ⋯ » en feuilles.
