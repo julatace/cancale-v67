@@ -217,6 +217,14 @@ async function parcours(b, vp, sombre, nom) {
     await pg.keyboard.press('Escape'); await pg.waitForSelector('[data-ebe-feuille]', { state: 'detached', timeout: 5000 }).catch(() => {});
     await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} });
     dit(!(await pg.$('[data-ebe-feuille]')), `L2 ${nom} : la feuille du « ⋯ » se ferme (Échap)`);
+    // L3 : une rubrique de la feuille OUVRE sa page (la feuille se ferme), et « ‹ eBay » ramène à l'accueil.
+    if (vp.width < 600) await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true })));
+    else await pg.click('[data-ebe-plus-ordi]');
+    await attendre(pg, '[data-ebe-feuille] [data-ebe-rubrique="acheteurs"]');
+    await pg.click('[data-ebe-feuille] [data-ebe-rubrique="acheteurs"]');
+    const l3 = await pg.waitForSelector('[data-espace-ebay="acheteurs"]', { timeout: 15000 }).then(() => true, () => false);
+    dit(l3 && !(await pg.$('[data-ebe-feuille]')), `L3 ${nom} : « Acheteurs » touché dans la feuille ouvre sa page`, l3);
+    if (l3) await retour(pg);
     const v4 = await pg.evaluate(() => ({ logo: !!document.querySelector('[data-espace-ebay] .ss-tete-hote, [data-espace-ebay] .ss-tete'), resume: document.querySelectorAll('[data-espace-ebay] .vrm-plat-resume, [data-espace-ebay] [data-plat-resume]').length }));
     dit(!v4.logo && !v4.resume, `V1 ${nom} : ni logo, ni « Ventes payées » redit sous les cases`, JSON.stringify(v4));
     if (vp.width < 600) { const m = await mesures(pg); dit(m.horiz <= 0 && m.pleins <= 1, `M1 ${nom} : rien ne déborde, au plus un plein`, JSON.stringify(m)); }

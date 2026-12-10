@@ -172,8 +172,19 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const onMode = React.useCallback((m) => ecrire(avecMode(reglages, m)), [ecrire, reglages]);
   const onRevoir = React.useCallback(() => { ecrire(revoirAide(reglages)); if (onSub) onSub(null); try { window.scrollTo({ top: 0 }); } catch (_) {} }, [ecrire, reglages, onSub]);
   // (10 déc., revue) « Affichage » (simple / expert) et « Revoir l'aide » vivent dans le « ⋯ » de la tête (sa feuille), plus en bas de liste.
-  const rubriques = React.useMemo(() => <Rubriques onOuvrir={ouvrir} mode={mode} onPublier={onPublier} sauf={DANS_PARTIES}/>, [ouvrir, mode, onPublier]);
   const [feuille, setFeuille] = React.useState(false);
+  // (10 déc. soir) Une rubrique touchée dans la feuille du « ⋯ » : la feuille se ferme D'ABORD (elle rend son pas d'historique —
+  // `history.back()` de FermeAuRetour), puis la page s'ouvre, une fois ce retour passé (sinon le retour annulait la page ouverte :
+  // banc espace-ebay L3). Le retour arrive par `popstate` ; s'il n'arrive pas (aucun pas d'historique), au plus tard 300 ms après.
+  const apresFeuille = React.useCallback((geste) => {
+    let fait = false;
+    const go = () => { if (fait) return; fait = true; window.removeEventListener('popstate', surRetour); geste(); };
+    const surRetour = () => setTimeout(go, 0);
+    window.addEventListener('popstate', surRetour);
+    setFeuille(false);
+    setTimeout(go, 300);
+  }, []);
+  const rubriques = React.useMemo(() => <Rubriques onOuvrir={(k) => apresFeuille(() => ouvrir(k))} mode={mode} onPublier={onPublier ? () => apresFeuille(onPublier) : null} sauf={DANS_PARTIES}/>, [ouvrir, mode, onPublier, apresFeuille]);
   React.useEffect(() => {
     const plus = (e) => { if (e && e.detail && e.detail.tab === 'ebay') { e.preventDefault(); setFeuille(true); } };
     const pub = () => { if (onPublier) onPublier(); };
@@ -266,7 +277,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   return <div className={rub || publier ? "vrm-ebe" : "vrm-ebe n-v4-col"} data-espace-ebay={publier ? 'publier' : rub ? rub.cle : 'jour'} data-ebe-mode-actif={mode} data-ebe-relie={relie === undefined ? 'en-cours' : relie === null ? 'pas-su' : relie ? '1' : '0'}>{corps}{bulles}{feuille ? <Feuille ouverte onFermer={() => setFeuille(false)} titre={tr('ebe.titre')} attrs={{ 'data-ebe-feuille': '' }}>
       {/* (10 déc. fin d'après-midi, coordinateur : « la pile Plus derrière ⋯, pas répétée sous chaque onglet ») Acheteurs,
           Automatismes, Analyse, Santé, Trafic, Promotion : ICI, dans la feuille du « ⋯ », une fois. */}
-      <div className="vrm-ebe-plus" data-ebt-rubriques="" onClickCapture={() => setFeuille(false)}>{rubriques}</div>
+      <div className="vrm-ebe-plus" data-ebt-rubriques="">{rubriques}</div>
       <ListeGroupee titre={tr('eba.affichage')} attrs={{ 'data-ebe-rubriques': 'reglages' }}>
         <div className="eba-mode" data-ebe-mode={mode}>
           <Capsule libelle={tr('eba.mode')} valeur={mode} onChange={onMode} options={[{ cle: 'simple', libelle: tr('eba.mode.simple'), attrs: { 'data-ebe-mode-choix': 'simple' } }, { cle: 'expert', libelle: tr('eba.mode.expert'), attrs: { 'data-ebe-mode-choix': 'expert' } }]}/>
