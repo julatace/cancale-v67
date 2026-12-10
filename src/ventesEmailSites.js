@@ -76,6 +76,8 @@ export function ventesEmailSites({ lignes, vc, lbc, ebay, maintenant = Date.now(
     vues.add(cle);
     const issue = str(l.issue) === 'sure' ? 'sure' : 'probable';
     const x = { cle, site, commande, annonce, titre: str(l.titre).slice(0, 160), limite: str(l.limite), t, eur: montantVenduEmail(site, l.montant), issue,
+      // Le montant ÉCRIT dans l'e-mail, pour l'affichage seulement (prix de vente, sinon le net, en euros) — jamais compté.
+      affiche: (() => { const m = l.montant && typeof l.montant === 'object' ? l.montant : {}; const p = montantEur(m.prix); return p != null ? p : montantEur(m.net); })(),
       // (§5) Un colis reçu par le site, ou un versement : plus « à envoyer ».
       parti: !!(ev.recu || ev.paiement) };
     (issue === 'sure' ? out.sures : out.aConfirmer).push(x);

@@ -23,16 +23,20 @@ export function VentesEmailSites({ liste }) {
         {tous.map((x) => {
           const lien = lienVenteSite(x);
           const avant = x.limite ? jourCourt(x.limite) : '';
-          const sous = [x.issue === 'sure' ? tr('vem.recue') : tr('vem.aConfirmer'), avant ? tr('vem.avant', { date: avant }) : ''].filter(Boolean).join(' · ');
+          // Une ligne courte (390 px) : « Par e-mail · avant le 13 déc. » ; « À confirmer » (hors des totaux : dit une fois sous le groupe).
+          const sous = x.issue === 'sure' ? (avant ? tr('vem.recueCourt') + ' · ' + tr('vem.avant', { date: avant }) : tr('vem.recue')) : tr('vem.aConfirmer');
+          // Le montant ÉCRIT dans l'e-mail (prix de vente, sinon ce que le site verse) ; « — » s'il n'est pas lu. Ce qui COMPTE dans
+          // VENDU suit la règle du site (`eur`).
+          const vu = x.affiche != null ? x.affiche : x.eur;
           return (
             <LigneListe key={x.cle} image={<span className="n-vem-logo"><LogoSite site={x.site} taille={22} nom={NOM_SITE[x.site]}/></span>}
-              titre={x.titre || tr('vem.sansTitre', { site: NOM_SITE[x.site] })} sous={sous} valeur={x.eur != null ? euros(x.eur) : '—'}
+              titre={x.titre || tr('vem.sansTitre', { site: NOM_SITE[x.site] })} sous={sous} valeur={vu != null ? euros(vu) : '—'}
               fin={lien ? 'chevron' : null} onClick={lien ? () => { try { window.open(lien, '_blank', 'noopener'); } catch (_) {} } : null}
               attrs={{ 'data-vem-ligne': x.site, 'data-vem-issue': x.issue }} attrsCorps={{ 'aria-label': tr('vem.ouvrir', { site: NOM_SITE[x.site], titre: x.titre || NOM_SITE[x.site] }) }}/>
           );
         })}
       </ListeGroupee>
-      <p className="n-v4-lab n-vem-geste" data-vem-geste="">{tr('vem.geste', { sites: sitesTexte })}</p>
+      <div className="n-v4-col"><p className="n-v4-lab n-vem-geste" data-vem-geste="">{tr('vem.geste', { sites: sitesTexte })}{tous.some((x) => x.issue !== 'sure') ? ' ' + tr('vem.horsTotaux') : ''}</p></div>
     </div>
   );
 }

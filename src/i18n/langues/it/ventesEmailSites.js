@@ -2,7 +2,9 @@
 export default {
   "vem.titre": {"one": "{n} vendita ricevuta via e-mail", "other": "{n} vendite ricevute via e-mail"},
   "vem.recue": "Ricevuta via e-mail",
-  "vem.aConfirmer": "Da confermare · fuori dai totali",
+  "vem.aConfirmer": "Da confermare",
+  "vem.recueCourt": "Via e-mail",
+  "vem.horsTotaux": "«Da confermare»: fuori dai totali.",
   "vem.avant": "da spedire entro il {date}",
   "vem.sansTitre": "Vendita {site}",
   "vem.et": "e",

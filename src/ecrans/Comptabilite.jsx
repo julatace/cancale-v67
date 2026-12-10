@@ -22435,7 +22435,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const annonceA = e.__autre === 'eb' ? (((x.ordre && x.ordre.lineItems) || [])[0] || {}).legacyItemId : e.__autre === 'lbc' ? (x.itemId || null) : null;
         // (9 déc., lot photo-preuve) l'identité de SA vente pour la « Photo du colis » : id Vestiaire, n° de transaction Leboncoin, n° de commande eBay.
         const preuveA = e.__autre === 'vc' ? (v.id != null ? String(v.id) : '') : e.__autre === 'lbc' ? (x.txId != null ? String(x.txId) : '') : e.__autre === 'eb' ? (x.orderId != null ? String(x.orderId) : '') : '';
-        return rangeeEnvoyer({ cle, site, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: true, aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
+        // (10 déc., ventes-email-plateformes) Vestiaire connue par SON e-mail seulement (sources = ['email']) : « Reçue par e-mail »,
+        // et le geste dans sa fiche (l'extension sur Vestiaire rapatrie le détail et le bordereau).
+        const parEmailA = e.__autre === 'vc' && (v.parEmail === true || (Array.isArray(v.sources) && v.sources.length > 0 && v.sources.every((s) => s === 'email')));
+        return rangeeEnvoyer({ cle, site, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: true, aVerifier: e.__autre === 'vc' && limiteDepasseeSc(v.limite, Date.now()), num, titre, photo, parEmail: parEmailA, notes: parEmailA ? [{ cle: 'par-email', texte: tr('vem.geste', { sites: 'Vestiaire' }) }] : [], transporteur: e.tr && e.tr.nom, transporteurCle: e.tr && e.tr.cle,
           marque: extractBrand(String(titre || '')) || '', achat: achatAutreSiteDe({ site, ordre: e.__autre === 'eb' ? (x.ordre || null) : null, num, annonce: annonceA, titre }),
           t: [v.date, v.soldAt, v.dateVente, x.date, x.creationDate, x.ordre && x.ordre.creationDate, o.date, o.createdAt], compte: e.__autre === 'eb' ? (x.pseudo || x.compte || '') : '',
           // (5 déc.) l'identité du compte (filtre Comptes) : celle de SA lecture, la même que la liste « Toutes » (`identiteCompteVente`).

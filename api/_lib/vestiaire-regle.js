@@ -301,6 +301,8 @@ export function colisVcAPoster(d, maintenant = Date.now()) {
       // (2 nov., soir) pour la ligne de Colis, comme celle de Vinted : ce que
       // Vestiaire verse (`montantRecuVc` le juge), le compte de l'onglet.
       montant: objet(v.montant) ? v.montant : null, compte: typeof v.compte === 'string' ? v.compte : '',
+      // (10 déc., ventes-email-plateformes) connue PAR E-MAIL seulement (aucune lecture de Vestiaire) : « Reçue par e-mail ».
+      parEmail: Array.isArray(v.sources) && v.sources.length > 0 && v.sources.every((s) => s === 'email'),
     };
   }).sort((a, z) => String(a.limite || '9999').localeCompare(String(z.limite || '9999')));
 }
