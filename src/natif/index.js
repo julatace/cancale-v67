@@ -53,4 +53,4 @@ export { Puce } from './Puce.jsx';   // (24 nov., visuel-annonces) la puce d'une
 // d'alerte (src/natif/v3.jsx, dessin src/natif/v3.css, importé ici en DERNIER).
 export { Pilule, RangeePilules, Capsule, Compteurs, EnteteListe, LienEntete, ListeGroupee, LigneListe, Tuiles as TuilesV3, Tuile as TuileV3, HerosV3, LigneAlerte, PiluleMenu, IconeV3, AlerteFeuille } from './v3.jsx';
 export { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, BarresMois, ListeChiffres, VignetteV4, titreTaille, SilhouetteV4, useGlisseAction, SEUIL_GLISSE } from './v4.jsx';   // (9 déc.) les pièces de la v4
-export { CompteV4, AvatarCompte, poserLecteurAvatars, avatarsDepuisProfils, initialeDe } from './CompteV4.jsx';   // (9 déc.) le compte : photo + pseudo
+export { CompteV4, AvatarCompte, poserLecteurAvatars, avatarsDepuisProfils, avatarsDepuisSites, cleAvatar, initialeDe } from './CompteV4.jsx';   // (9 déc.) le compte : photo + pseudo

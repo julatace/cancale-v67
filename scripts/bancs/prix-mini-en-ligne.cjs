@@ -73,7 +73,10 @@ const JAMAIS = ['51000', '51001', '51002', '51003', '51011', '52000', '52001'];
         const ouvrirActions = async () => {
           await pg.waitForSelector('[data-eg-actions]', { timeout: 20000 }).catch(() => {});
           for (let i = 0; i < 20; i++) {   // le compteur arrive avec les lectures : on rouvre le menu jusqu'à ce qu'il soit décidé
-            await pg.click('[data-eg-actions]').catch(() => {});
+            // (10 déc., maquette v4 04 validée par Julien) Au téléphone v4, « Actions » est la rangée « Sélectionner » de la feuille
+            // « ⋯ » : on ouvre d'abord « ⋯ » quand l'entrée n'est pas à l'écran. La feuille Actions et son contenu sont jugés pareil.
+            if (!(await pg.locator('[data-eg-actions]:visible').count())) { await pg.locator('[data-v4-rond="menu"]:visible').first().click({ timeout: 3000 }).catch(() => {}); await attendre(500); }
+            await pg.locator('[data-eg-actions]:visible').first().click({ timeout: 3000 }).catch(() => {});
             const v = await pg.waitForSelector('[data-eg-menu-actions] [data-eg-prixmini]:not([data-eg-prixmini="pas-su"])', { timeout: 1500 }).then(() => true, () => false);
             if (v) return true;
             await pg.keyboard.press('Escape').catch(() => {}); await attendre(700);
