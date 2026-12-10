@@ -335,7 +335,7 @@ async function jouerGlisse(pg, onglet) {
   const pb = [];
   const attr = onglet === 'ventes' ? 'data-vn-glisse' : 'data-av-glisse';
   await pg.evaluate(() => { window.__glisse = []; window.addEventListener('vrm:v4-glisse-fait', (e) => window.__glisse.push(String(e.detail || ''))); });
-  if (onglet === 'achats') { await pg.click('[data-av3-tuile="retirer"]').catch(() => {}); await pg.waitForTimeout(600); }
+  if (onglet === 'achats') { await pg.click('[data-av3-tuile="cours"]').catch(() => {}); await pg.waitForTimeout(600); }   // (10 déc.) les colis à retirer en tête d'« En cours »
   const n = await pg.evaluate((a) => document.querySelectorAll('[' + a + ']').length, attr);
   if (!n) return ['aucune ligne avec l’action (' + attr + ')'];
   const tous = await pg.evaluate(() => document.querySelectorAll('[data-v4-glisse]').length);
@@ -406,9 +406,10 @@ async function jouerGraphe(pg, onglet) {
   return pb;
 }
 async function allerRetirer(pg) {
-  // Achats · « À retirer » : la tuile qui porte cette vue (par l'attribut, jamais le libellé)
-  await pg.waitForSelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]', { timeout: 8000 }).catch(() => {});   // l'écran posé (machine lente)
-  const fait = await pg.evaluate(() => { const c = document.querySelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-achats-onglet="attente"],[data-achats-carte="attente"]'); if (c) { c.click(); return true; } return false; });
+  // Achats · « À retirer » : la tuile qui porte cette vue (par l'attribut, jamais le libellé) ; (10 déc.) les colis à retirer
+  // sont en tête de « En cours » (trois cases, src/achats/troisEtats.js)
+  await pg.waitForSelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-v3-achats="cours"],[data-achats-onglet="attente"],[data-achats-carte="attente"]', { timeout: 8000 }).catch(() => {});   // l'écran posé (machine lente)
+  const fait = await pg.evaluate(() => { const c = document.querySelector('[data-achats-case="retirer"],[data-v3-achats="retirer"],[data-v3-achats="cours"],[data-achats-onglet="attente"],[data-achats-carte="attente"]'); if (c) { c.click(); return true; } return false; });
   await pg.waitForTimeout(fait ? 1400 : 200);
   return fait;
 }

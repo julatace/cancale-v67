@@ -132,7 +132,7 @@ export { VueAchatsCapsule } from './VueAchatsCapsule.jsx';
 // En cours : les colis à retirer D'ABORD, par point (point, code, date limite), puis « N colis à vérifier » (repliés), puis en route
 // (« Arrivent demain » / « Plus tard » quand une arrivée est LUE), puis payés. Finalisés : les arrivés. Annulés : le bloc « Annulés
 // et retours » (« X € à revenir » : ce qui n'est pas encore remboursé) et les annulés des autres sites.
-export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, vintedVu, groupesPoints, lignes, nomTransp, nomPoint, Logo,
+export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, vintedVu, groupesPoints, lignes, aucunAchat = false, nomTransp, nomPoint, Logo,
   Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, rembourses = null, txBloc = null, retirer = null }) {
   const [vue, setVue] = React.useState(lireCaseAchats);
   const [voir, setVoir] = React.useState(PAR_PAGE);
@@ -170,7 +170,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     </ListeGroupee>
   ) : null);
   const plus = (n) => (n > voir ? <div className="av3-plus"><Pilule onClick={() => setVoir((v) => v + PAR_PAGE)} attrs={{ 'data-av-plus': '' }}>{tr('av.voirPlus', { n: Math.min(PAR_PAGE, n - voir) })}</Pilule></div> : null);
-  const vide = (cle) => <p className="av3-vide" data-av-vide="">{mots.length ? tr('av.rienIci') : tr(cle)}</p>;
+  // Aucun achat du tout : la carte « Aucun achat pour l'instant » au-dessus (Comptabilite.jsx `data-achats-vide="aucun"`, la même
+  // condition, `aucunAchat`) le dit déjà — la case ne le redit pas.
+  const vide = (cle) => (!mots.length && aucunAchat && P.total === 0 ? null : <p className="av3-vide" data-av-vide="">{mots.length ? tr('av.rienIci') : tr(cle)}</p>);
   const lab = (texte, attrs = {}) => <div className="n-v4-col" {...attrs}><Lab>{texte}</Lab></div>;
   const nb = (n) => Number(n || 0).toLocaleString();
 
@@ -178,7 +180,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const optionsTri = [{ cle: 'recent', libelle: libTri.recent }, { cle: 'prix-haut', libelle: libTri['prix-haut'] }, { cle: 'prix-bas', libelle: libTri['prix-bas'] }];
   const casesN = { cours: nCours, finalises: P.n.finalises, annules: P.n.annules };
   const LIB = { cours: tr('a3.cours'), finalises: tr('a3.finalises'), annules: tr('a3.annules') };
-  const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });
+  const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-v3-achats': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });
 
   // ── Le contenu de chaque case (le même au téléphone et à l'ordinateur ; seules les rangées changent de forme) ──
   const blocPoints = points.map(({ g: gp, l: lc, n, nom }) => (lc.length ? (

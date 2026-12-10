@@ -115,6 +115,12 @@ async function main() {
     dit(SC.finDeCommandeAchat({ statut: RELAIS, auRelais: true, annule: true }) === 'reparti' && SC.finDeCommandeAchat({ statut: RELAIS, auRelais: true }) === null, 'R6 annulée par SON champ machine ⇒ sortie, même « au point relais » ; sans lui, rien ne change');
     dit(SC.finDeCommandeAchat({ statut: RELAIS, etat: { s: 450 }, annule: true }) === 'retire', 'R6 la transaction finalisée (450, plus fraîche) gagne toujours');
   }
+  // ── R6b : un achat annulé dont le colis est reparti est REMBOURSÉ, jamais « à revenir » ──
+  {
+    const AR = await imp('src/argentARevenir.js');
+    const x = AR.suiviRetourAchat(achat(9600001, ANG, 'failed'), { paye: 30, prouve: 'vinted' });
+    dit(x && x.etat === 'rembourse' && x.attenduC === 0, 'R6b « Canceled. Refund processed. » reparti : remboursé, 0 € à revenir', x);
+  }
   // ── R7 ──
   {
     const mem = {}; global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
@@ -126,6 +132,14 @@ async function main() {
     dit(b === 'cours', 'R7 stockage bloqué : rien ne casse, « En cours »', b);
     delete global.localStorage;
   }
+  {
+    const mem = { vrm_achats_case: 'annules' }; global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: () => {} };
+    const c = (v) => ({ html: '<section data-av3="' + v + '" data-av3-page="' + v + '"></section>' });
+    dit(T.copieDAutreCase(c('cours'), 'achats') && !T.copieDAutreCase(c('annules'), 'achats') && !T.copieDAutreCase(c('cours'), 'ventes') && !T.copieDAutreCase({ html: '<div></div>' }, 'achats'), 'R8 copie d’Achats sur une autre case que SON choix ⇒ refusée ; même case, autre écran, sans case ⇒ gardée');
+    const tl = (etat3) => ({ cle: 'leboncoin:1', site: 'leboncoin', cat: 'autre', ligne: null, etat3 });
+    dit(T.caseDeTuile(tl('finalises')) === 'finalises' && T.caseDeTuile(tl('annules')) === 'annules' && T.caseDeTuile(tl(undefined)) === 'cours', 'R8 un autre site : SA case lue, sinon En cours (« pas su » n’est jamais finalisé)');
+    delete global.localStorage;
+  }
   // ── B ──
   {
     const V3 = lire('src/natif/ecrans/AchatsV3.jsx'), VI = lire('src/natif/ecrans/AchatsVitrine.jsx'), C = lire('src/ecrans/Comptabilite.jsx');
@@ -133,6 +147,11 @@ async function main() {
     dit(/React\.useState\(lireCaseAchats\)/.test(sans(V3)) && !/const auto = /.test(sans(V3)) && !/choix \|\| auto/.test(sans(V3)), 'B1 la case de départ = SON choix ou « En cours » : aucun nombre ne la choisit (plus de saut)');
     dit(/troisCases\(\{/.test(sans(VI)) && /CASES_ACHATS\.map/.test(sans(V3)), 'B2 la vitrine partage par `troisCases`, les trois cases sont dessinées à 390 et à 1512');
     dit(/annule: achatAnnule\(o\)/.test(sans(C)) && /isAtRelayStatus\(o\.status\) && !achatAnnule\(o\)/.test(sans(C)), 'B3 Achats donne l’annulation à la fin du colis, et un annulé n’est jamais « au point relais »');
+    const AS = sans(lire('src/achats/AchatsSite.jsx'));
+    dit(/etat3: annule \? 'annules' : recu \? 'finalises' : 'cours'/.test(AS) && /etat3: annuleVc\(v\) \? 'annules' : recuVc\(v\) \? 'finalises' : 'cours'/.test(AS), 'B4 Leboncoin et Vestiaire publient SA case (reçu ⇒ Finalisés, annulé ⇒ Annulés)');
+    const AP = sans(lire('src/App.jsx')), OI = sans(lire('src/OuvertureInstantanee.jsx'));
+    dit(/copieAutreCase = copieDAutreCase\(copieBrute, tab\)/.test(AP) && /copieIci = copieAutreCase \? null : copieBrute/.test(AP) && /if \(copieDAutreCase\(copie, d\.ecran\)\)/.test(OI), 'B5 une copie d’Achats prise sur une AUTRE case n’est jamais peinte (ni avant React, ni dans la coque)');
+
   }
 }
 
@@ -142,13 +161,17 @@ function prouver() {
     ['src/achats/troisEtats.js', "    if (s === 'arrive') return 'finalises';", "    if (s === 'arrive') return 'cours';"],
     ['src/achats/troisEtats.js', "    if (annulesTx && annulesTx.has(String(t.cle))) return 'annules';", ''],
     ['src/achats/troisEtats.js', '  for (const [t, c] of cases) { if (t.ligne && txColis.has(String(t.cle))) continue; out[c].push(t); }', '  for (const [t, c] of cases) out[c].push(t);'],
-    ['src/achats/troisEtats.js', 'return CASES_ACHATS.includes(v) ? v : CASE_DEFAUT;', "return CASES_ACHATS.includes(v) ? v : 'finalises';"],
+    ['src/achats/caseAchats.js', 'return CASES_ACHATS.includes(v) ? v : CASE_DEFAUT;', "return CASES_ACHATS.includes(v) ? v : 'finalises';"],
     ['src/registres.js', 'export const RE_ACHAT_ANNULE = /annul|rembours|refus|cancel|refund/i;', 'export const RE_ACHAT_ANNULE = /annul|rembours|refus/i;'],
     ['src/registres.js', " || String(o.transaction_user_status || '') === 'failed'", ''],
     ['api/_lib/suivi-colis.js', "  if (annule === true) return 'reparti';\n", ''],
     ['api/_lib/suivi-colis.js', "/rembours|annul|cancel|refund/i.test(st)) return 'reparti';", "/rembours|annul/i.test(st)) return 'reparti';"],
     ['src/App.jsx', "  if (/annul|rembours|refus|cancel|refund/i.test(s) || tusDe(o) === 'failed') return { label: 'Annulé'", "  if (/annul|rembours|refus/i.test(s)) return { label: 'Annulé'"],
+    ['src/argentARevenir.js', "const remboursement = o._rembourse || achatAnnule(o) ? 'rembourse' : null;", "const remboursement = o._rembourse || /annul|rembours|refus/i.test(str(o.status)) ? 'rembourse' : null;"],
     ['src/natif/ecrans/AchatsV3.jsx', 'const [vue, setVue] = React.useState(lireCaseAchats);', "const [vue, setVue] = React.useState(lireCaseAchats);\n  const auto = P.n.cours ? 'cours' : 'finalises';"],
+    ['src/achats/AchatsSite.jsx', "etat3: annule ? 'annules' : recu ? 'finalises' : 'cours'", "etat3: 'cours'"],
+    ['src/achats/caseAchats.js', "  return !!m && m[1] !== lireCaseAchats();", '  return false;'],
+    ['src/OuvertureInstantanee.jsx', "  if (copieDAutreCase(copie, d.ecran)) {", "  if (false) {"],
   ];
   let bon = 0;
   for (const [f, a, b] of MUT) {

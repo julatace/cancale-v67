@@ -58,14 +58,15 @@ function tuilesDe(site, lbcVentes, d, floute) {
       const etat = annule ? tr('av.etat.annule') : recu ? tr('av.etat.arrive') : route ? tr('av.etat.route') : (String(o.stepLabel || '').trim() || tr('av.etat.paye'));
       const t = Date.parse(o.dateVente || '') || 0;
       return { cle: String(o.txId), titre: o.title || '', photo: photoArticle(o) || '', prix: lbcEuro(o.price) || '', prixN: o.price != null && Number.isFinite(Number(o.price)) && Number(o.price) > 0 ? Number(o.price) / 100 : null,   // centimes (comme `lbcEuro`)
-        etat, cat: route ? 'route' : 'autre', t, href: o.label && /^https?:\/\//.test(String(o.label.trackingUrl || '')) ? o.label.trackingUrl : '', flou: !!floute(o), ...compteDe('leboncoin', o) };
+        etat, cat: route ? 'route' : 'autre', etat3: annule ? 'annules' : recu ? 'finalises' : 'cours', t, href: o.label && /^https?:\/\//.test(String(o.label.trackingUrl || '')) ? o.label.trackingUrl : '', flou: !!floute(o), ...compteDe('leboncoin', o) };
     });
   }
   if (!d || !d.achats) return null;
   const recuVc = (v) => /livr|reçu|recu|delivered|completed|termin/i.test(String(v.etat || ''));
+  const annuleVc = (v) => /annul|cancel|rembours|refund/i.test(String(v.etat || ''));   // (10 déc.) la case d'Achats (src/achats/troisEtats.js)
   return Object.entries(d.achats).filter(([, v]) => v && typeof v === 'object').map(([id, v]) => ({ cle: String(id), titre: v.nom || '', photo: v.photo || '',
     prix: v.montant && isFinite(Number(v.montant.valeur)) ? fmt(v.montant.valeur) : '', prixN: v.montant ? prixN(v.montant.valeur) : null,
-    etat: v.etat || (recuVc(v) ? tr('av.etat.arrive') : tr('av.etat.route')), cat: recuVc(v) ? 'autre' : 'route', t: Date.parse(v.date || '') || 0, href: '', flou: !!floute(v), ...compteDe('vestiaire', { ...v, compte: v.compte }) }));
+    etat: v.etat || (recuVc(v) ? tr('av.etat.arrive') : tr('av.etat.route')), cat: recuVc(v) ? 'autre' : 'route', etat3: annuleVc(v) ? 'annules' : recuVc(v) ? 'finalises' : 'cours', t: Date.parse(v.date || '') || 0, href: '', flou: !!floute(v), ...compteDe('vestiaire', { ...v, compte: v.compte }) }));
 }
 
 // `floute(o)` : la ligne d'un AUTRE compte que celui ouvert (lbcFloute / vcFloute de l'écran) — estompée, inerte.

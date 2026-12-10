@@ -14,9 +14,9 @@
 //  annulés de `achatAnnule` (src/registres.js) et des retours prouvés ; les autres sites publient leur case (`etat3`).
 // ════════════════════════════════════════════════════════════════════════════
 
-export const CASES_ACHATS = Object.freeze(['cours', 'finalises', 'annules']);
-export const CASE_DEFAUT = 'cours';
-const CLE_CASE = 'vrm_achats_case';
+// Les cases, SON dernier choix et la garde de la copie vivent dans src/achats/caseAchats.js (léger : lu au démarrage).
+import { CASES_ACHATS, CASE_DEFAUT, lireCaseAchats, ecrireCaseAchats, copieDAutreCase } from './caseAchats.js';
+export { CASES_ACHATS, CASE_DEFAUT, lireCaseAchats, ecrireCaseAchats, copieDAutreCase };
 
 // Les statuts de ligne (`categorieAchat`) qui ferment un achat sans qu'il l'ait eu : annulé, reparti, à renvoyer (sauf litige).
 const STATUTS_ANNULES = new Set(['annule', 'retourne', 'renvoyer']);
@@ -55,12 +55,4 @@ export function troisCases({ tuiles = [], colis = [], annulesTx = null } = {}) {
   for (const [t, c] of cases) { if (t.ligne && txColis.has(String(t.cle))) continue; out[c].push(t); }
   const n = { cours: retirer.length + verif.length + out.cours.length, finalises: out.finalises.length, annules: out.annules.length };
   return { ...out, retirer, verif, n, total: n.cours + n.finalises + n.annules, annulesTx: annules };
-}
-
-// SON dernier choix (une commodité de CE navigateur : jamais une donnée) ; rien de lisible ⇒ « En cours ».
-export function lireCaseAchats() {
-  try { const v = typeof localStorage !== 'undefined' ? localStorage.getItem(CLE_CASE) : null; return CASES_ACHATS.includes(v) ? v : CASE_DEFAUT; } catch (_) { return CASE_DEFAUT; }
-}
-export function ecrireCaseAchats(v) {
-  try { if (CASES_ACHATS.includes(v) && typeof localStorage !== 'undefined') localStorage.setItem(CLE_CASE, v); } catch (_) { /* rien : le choix vaut pour cette visite */ }
 }
