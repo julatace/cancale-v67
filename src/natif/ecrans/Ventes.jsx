@@ -401,7 +401,7 @@ const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
 const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
 const rangLimite = (e) => (!e ? null : e.ambre ? 0 : e.sorte === 'lue' ? 1 : 2);
 
-function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantRoute, apresListe, filtre, onOutils, fp }) {
+function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantRoute, apresListe, filtre, onOutils, fp, emailSites = null }) {
   const [choisie, setChoisie] = React.useState(null);
   const [majLe, setMajLe] = React.useState(undefined);
   // (25 nov., « un filtre avec toutes les plateformes ») Le filtre « Site » du menu de filtres du tableau est LE filtre de
@@ -526,7 +526,7 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
           // (9 déc., lot photo-preuve) le geste facultatif de la ligne, comme le balayage au téléphone
           ...(l.r.preuve ? [{ cle: 'photo-colis', libelle: tr('ppc.titre'), onClick: () => gestePhotoPreuve(l.r.preuve) }] : []),
           ...(l.r.lienSuivi ? [{ cle: 'suivre', libelle: tr('vv.volet.suivre'), onClick: () => { try { window.open(l.r.lienSuivi, '_blank', 'noopener'); } catch (_) {} } }] : [])]}
-        unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<><DonneesDu flux={['ventes', 'commandes']}/>{avant}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
+        unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<><DonneesDu flux={['ventes', 'commandes']}/>{avant}{surEnvoyer && emailSites ? emailSites.noeud : null}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
         pied={surEnvoyer && E.bordsPasSu ? tr('vt.bordsPasSu') : ''} grille={false}
         vide={tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
         actionPasSu={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}
@@ -546,7 +546,10 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
   );
 }
 
-export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Generer = null, plateforme = null, avantRoute = null, apresListe = null, avant = null, relances = null, nRetoursAvant = 0, children = null }) {
+export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Generer = null, plateforme = null, avantRoute = null, apresListe = null, avant = null, relances = null, nRetoursAvant = 0, children = null, emailSites = null }) {
+  // (10 déc., ventes-email-plateformes) `emailSites` : { n, noeud } — les ventes Leboncoin / eBay / Vestiaire connues par e-mail
+  // seulement (src/ventes/VentesEmailSites.jsx), dites EN TÊTE d'« À envoyer » ; présentes, « rien à envoyer » ne se dit pas.
+  const nEmailSites = emailSites && emailSites.n > 0 ? emailSites.n : 0;
   if (!iconePosee()) poserIcone(Icon);
   const [q, setQ] = React.useState('');
   const [choisie, setChoisie] = React.useState(null);
@@ -738,7 +741,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       {/* (8 déc.) Tant que les nombres ne sont pas tous sus, la forme d'attente : l'entrée « Commandes annulées » et les nombres du
           segmenté arrivaient APRÈS le tableau et le poussaient de 76 px. */}
       {!comptesPrets ? <div className="n-vt-attente-bureau" aria-busy="true">{pilulesAttente('n-vt-segment n-v3-pilules-attente')}<Attente forme="rangees" n={8} vignette={56} titre/></div>
-      : <VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={avantA} avantRoute={avantRoute} apresListe={apresListe}
+      : <VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={avantA} avantRoute={avantRoute} apresListe={apresListe} emailSites={emailSites}
         filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>}
       {children}
       {feuilles}
@@ -785,11 +788,12 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               attrs={{ 'data-vn-plein': E.lu ? String(P.n || 0) : undefined, 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': E.lu ? P.nVentes : undefined, 'data-impr-lot': P.nVentes, 'data-impr-retours-coches': P.nRetours,
                 'aria-busy': P.occupe ? 'true' : undefined, title: P.raison ? tr('vn.plein.' + P.raison) : undefined }}>{libImprimer}</BoutonBlanc>
           </div> : null}
+          {surEnvoyer && nEmailSites ? emailSites.noeud : null}
           {surEnvoyer ? <>
             {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={50} titre/>
               : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
                   action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
-              : !E.rangs.length ? <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')}/>
+              : !E.rangs.length ? (nEmailSites ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')}/>)
               : <>
                 {presses.length ? <div className="n-v4-col" data-vn-v4-section="presses"><Lab>{tr('v4.vn.avantDemain', { n: presses.length.toLocaleString() })}</Lab></div> : null}
                 {presses.length ? <ListeGroupee attrs={{ 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-v4-liste': 'presses', 'data-fp-filtre': filtreP ? effP : undefined }}>

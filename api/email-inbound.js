@@ -2646,14 +2646,9 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     if (deja) { id = deja; existe = true; }
   }
   if (estFin) {
-    // Une fin ne crée jamais une vente : sans vente connue sous la même identité, l'e-mail est gardé, rien n'est défait.
-    if (!existe || cls.issue !== 'sure') {
-      await garderInconnu(corpsBrut, mail, `${cls.site} : ${cls.evenement} sans vente connue par la même identité`, '', true);
-      if (ecritureRatee()) { await ko503(); return true; }
-      await logEmail({ type: 'vente-site-fin', subject, from: mail.from, site: cls.site, evenement: cls.evenement, rattachee: false });
-      await repondre(res, 200, { ok: true, type: 'vente-site-fin', site: cls.site, evenement: cls.evenement, rattachee: false, garde: true });
-      return true;
-    }
+    // Une fin ne crée jamais une vente : sans vente connue sous la même identité, rien n'est défait et l'e-mail suit son
+    // chemin (une annulation d'ACHAT — lui acheteur — est lue par api/_lib/achats-email.js ; sinon il est gardé à la fin).
+    if (!existe || cls.issue !== 'sure') return false;
   }
   if (!id) id = `${PREFIXE_VENTE_EMAIL}${cls.site}_m${empreinte(messageId || (subject + '|' + emailAt + '|' + corpsTexte.slice(0, 400)))}`;
   let nouvelle = false;

@@ -133,6 +133,9 @@ const REGLES = [
   // (5 déc., échelle) Un e-mail de VENTE rangé par le serveur (`email_sale_*`, `updated_at` estampillé par
   // api/email-inbound.js) : `useMailsVente` relit sur ce signal au lieu de toutes les 2 min. L'app ne l'écrit jamais.
   [/^email_sale_[A-Za-z0-9_-]{4,120}$/, 'ventesmail'],
+  // (10 déc., ventes-email-plateformes) Une vente Leboncoin / eBay / Vestiaire lue dans SON e-mail (`vente_email_*`, écrite par
+  // api/email-inbound.js) : le même signal (Ventes, Aujourd'hui relisent les ventes e-mail). L'app ne l'écrit jamais.
+  [/^vente_email_(?:vestiaire|leboncoin|ebay)_[cam][A-Za-z0-9_]{1,60}$/, 'ventesmail'],
   // (5 déc., échelle) L'état des comptes Vinted et le diagnostic des lectures (extension, `majAt`) ; la liste des comptes
   // bloqués (`vrm_blocked_accounts`, écrite par l'app — relire n'écrit rien) et le profil d'un compte capté par
   // l'extension (`harvest_{uid}_profile`, un compte branché) : la ligne de fraîcheur, les comptes bloqués et la liste des

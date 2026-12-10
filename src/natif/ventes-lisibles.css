@@ -251,3 +251,11 @@
   .n-rangee.n-vr.n-vr-relier-fin .n-rangee-sous { padding-inline-end: 0; }
   .n-rangee.n-vr.n-vr-relier-fin.n-vr-relier-fin > .n-rangee-pied { bottom: auto; top: calc(50% - 22px); right: 12px; height: 44px; display: flex; align-items: center; }   /* jamais un transform : le balayage pose le sien */
 }
+
+/* (10 déc., ventes-email-plateformes) Le groupe « Reçues par e-mail » (src/ventes/VentesEmailSites.jsx) : le logo du site au
+   centre de la vignette (places fixes : rien ne bouge quand la liste arrive), la phrase du geste une fois sous le groupe. */
+@layer vrm-natif {
+  .n-vem { margin-block-end: 28px; }
+  .n-vem-logo { display: flex; align-items: center; justify-content: center; inline-size: 100%; block-size: 100%; }
+  .n-vem-geste { margin-block-start: 8px; }
+}

@@ -40,10 +40,10 @@ if (process.argv.includes('--prouve')) {
     ['une condition au futur constate une annulation', 'api/_lib/vente-email-classeur.js', '(FUTUR.test(p) || !FIN_CONSTATEE.test(p))', '(false)'],
     ['deux n° différents : le premier gagne', 'api/_lib/vente-email-classeur.js', "let commande = toutesCmd.size === 1 ? [...toutesCmd][0] : '';", "let commande = toutesCmd.size >= 1 ? [...toutesCmd][0] : '';"],
     ['« mis en vente » pris pour une vente', 'api/_lib/vente-email-classeur.js', "if (F.annonce.test(s)) return 'annonce';", ''],
-    ['une fin crée une vente', 'api/email-inbound.js', "if (!existe || cls.issue !== 'sure') {", 'if (false) {'],
+    ['une fin crée une vente', 'api/email-inbound.js', "if (!existe || cls.issue !== 'sure') return false;", ''],
     ['écriture ratée acquittée', 'api/email-inbound.js', "const r = await modifierCas(id, (cur) => { nouvelle = !cur; return fusionVenteEmail(cur, cls, { messageId, emailAt, recuLe: now }); });\n  if (r === null) { await ko503(); return true; }", "const r = await modifierCas(id, (cur) => { nouvelle = !cur; return fusionVenteEmail(cur, cls, { messageId, emailAt, recuLe: now }); });"],
     ['un montant ambigu gardé', 'api/_lib/vente-email-classeur.js', 'r[k] = null;   // deux valeurs : pas su', 'r[k] = r[k];'],
-    ['rejeu = une seconde vente', 'api/_lib/vente-email-classeur.js', 'if (prev && JSON.stringify(n) === JSON.stringify(prev)) return undefined;', ''],
+    ['un rejeu réécrit la ligne', 'api/_lib/vente-email-classeur.js', 'if (prev && JSON.stringify(n) === JSON.stringify(prev)) return undefined;', ''],
     ['probable sans sujet ni identité', 'api/_lib/vente-email-classeur.js', 'score >= SEUIL_PROBABLE && (!!fs || identite)', 'score >= SEUIL_PROBABLE'],
   ];
   let attrapees = 0;
@@ -256,13 +256,14 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
     ['faux expéditeur : vrai domaine, DMARC en échec', mail({ from: ebFrom, auth: 'mx.google.com; dkim=fail header.d=ebay.fr; dmarc=fail (p=REJECT) header.from=ebay.fr', subject: 'Vous avez vendu Nike Air Max 90 blanche 42 !', text: EBAY.texte.text })],
     ['faux expéditeur : imite Vestiaire', mail({ from: 'Vestiaire Collective <ventes@vestiaire-collective-paiement.com>', subject: 'Votre article vient d’être vendu (#40001234)', html: '<p>Réf : 40001234</p><p>Vous gagnez : 120,00 €</p>' })],
     ['annulation sans vente connue', mail({ from: ebFrom, auth: AUTH('ebay.fr'), subject: 'Commande annulée', text: `La commande 12-34567-89077 a été annulée.\n${'https://www.ebay.fr/mesh/ord/details?orderid=12-34567-89077'}` })],
+    ['lettre d’information sans désinscription (« articles vendus », un prix)', mail({ from: ebFrom, auth: AUTH('ebay.fr'), subject: 'Votre semaine sur eBay', text: 'Plus de 1 000 articles vendus cette semaine dans votre catégorie.\nPrix moyen constaté : 45,00 €' })],
   ];
   for (const [nom, m] of pieges) {
     await essaie('X ' + nom, async () => {
       base = new Map();
       const r = await envoyer(m);
-      const v = ventesEmail().filter((x) => x.d.vente);
-      dit(r.code === 200 && !v.length && !(base.get(k(J, 'vc_ventes')) && Object.keys(base.get(k(J, 'vc_ventes')).ventes || {}).length), 'X ' + nom + ' ⇒ jamais une vente', JSON.stringify(r.corps).slice(0, 220));
+      // Aucune ligne de vente du tout (ni « à confirmer », ni une fin rangée seule).
+      dit(r.code === 200 && !ventesEmail().length && !(base.get(k(J, 'vc_ventes')) && Object.keys(base.get(k(J, 'vc_ventes')).ventes || {}).length), 'X ' + nom + ' ⇒ jamais une vente', JSON.stringify(r.corps).slice(0, 220));
     });
   }
   await essaie('X — faux expéditeur gardé entier « à vérifier »', async () => {
@@ -277,7 +278,7 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
     base = new Map();
     await envoyer(EBAY.texte);
     const r2 = await envoyer(EBAY.texte);
-    dit(r2.code === 200 && ventesEmail().length === 1 && r2.corps.nouvelle === false, 'D1 le même e-mail rejoué ⇒ toujours UNE vente', JSON.stringify(r2.corps).slice(0, 160));
+    dit(r2.code === 200 && ventesEmail().length === 1 && r2.corps.nouvelle === false && r2.corps.rejeu === true, 'D1 le même e-mail rejoué ⇒ toujours UNE vente, rien réécrit', JSON.stringify(r2.corps).slice(0, 160));
     await envoyer(EBAY.anglais);
     dit(ventesEmail().length === 1, 'D2 un autre e-mail (autre langue) de la même commande ⇒ la même vente');
     await envoyer(mail({ from: ebFrom, auth: AUTH('ebay.fr'), subject: 'Votre étiquette d’expédition est prête', text: `Commande ${EB.cmd}\n${ebLiens}` }));
@@ -368,6 +369,8 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
     dit(C.nombre('1 234,56') === 1234.56 && C.nombre('1,234.56') === 1234.56 && C.nombre('123456') === 123456, 'F5 montants (6 chiffres compris)');
     dit(C.limiteEnvoi('expédiez avant le 4 janvier', '2026-12-28T10:00:00Z') === '2027-01-04T23:59:59+01:00', 'F6 limite de janvier pour un e-mail de décembre ⇒ année suivante');
     dit(C.limiteEnvoi('expédiez avant le 31 février', '2026-02-10T10:00:00Z') === '', 'F7 date impossible ⇒ rien');
+    dit(C.familleDuCorps('Votre vente sera annulée automatiquement sans envoi sous 7 jours.\nVotre article a été vendu.') === 'vente', 'F8 « votre vente sera annulée » (un futur) ne défait rien');
+    dit(C.familleDuTexte('L’objet Nike Air Max a été mis en vente : il sera vendu au plus offrant') === 'annonce', 'F9 « mis en vente » n’est jamais une vente, même suivi de « vendu »');
   });
 
   console.log(`\n${ok} ✅ · ${ko} ❌`);
