@@ -29,7 +29,7 @@ const esbuild = require(path.join(NM, 'esbuild'));
 const lire = (f) => fs.readFileSync(path.join(R, f), 'utf8');
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 
-const B = 'src/ebay/connexionBelle.js', J = 'src/ebay/ConnexionEbayBelle.jsx', CSS = 'src/sites/site-soigne.css', E = 'src/ecrans/Ebay.jsx';
+const B = 'src/ebay/connexionBelle.js', J = 'src/ebay/ConnexionEbayBelle.jsx', CSS = 'src/ebay/connexion-ebay.css', E = 'src/ecrans/Ebay.jsx';
 const MUTATIONS = {
   type_devine:      [B, "return t === 'pro' || t === 'particulier' ? t : null;", "return t === 'pro' ? t : 'particulier';"],
   site_suppose:     [B, 'if (!c || c.siteLu !== true) return null;', 'if (!c) return null;'],

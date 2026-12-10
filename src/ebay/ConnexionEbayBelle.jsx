@@ -24,7 +24,7 @@ import { LogoSite } from '../natif/LogoSite.jsx';
 import { cx } from '../natif/outils.js';
 import { etatCompte, raisonConnexion } from './parametres.js';
 import { MOTEURS, reglagesCompte } from './automatismes.js';
-import '../sites/site-soigne.css';   // le dessin (section « La connexion eBay, belle »)
+import './connexion-ebay.css';   // le dessin (section « La connexion eBay, belle »)
 import {
   refCompte, cleType, marcheLu, initiales, compteDefaut, compteDuRetour, ETAPES, departDepuis, avecEtape, etapeSuivante,
   etapesReglees, reprendreVisible, nbAnnonces, annoncesReliees, politiquesLues, resumePolitiques,

@@ -12,7 +12,7 @@ avec des animations, des pop-ups, comme les autres applications mais mieux » ; 
 |---|---|---|
 | règles pures | `src/ebay/connexionBelle.js` | type et site LUS (jamais devinés), compte par défaut, compte du retour, état de l'accompagnement, liaison N° par SKU `VRM-{n°}` |
 | écrans | `src/ebay/ConnexionEbayBelle.jsx` | `AccueilEbay`, `RetourEbay`, `ComptesEbay` (+ feuille du compte), `GuideEbay` |
-| style | `src/sites/site-soigne.css` (bloc « LA CONNEXION eBAY, BELLE ») | jetons v3 seuls, décalage 12 ms/élément, mouvement réduit respecté |
+| style | `src/ebay/connexion-ebay.css` (chargé avec le morceau, hors CSS de démarrage) | jetons v3 seuls, décalage 12 ms/élément, mouvement réduit respecté |
 | textes | `src/i18n/langues/{fr,en,es,it,de}/ebayConnexion.js` | 78 clés `ecx.*`, 5 langues |
 | contrôle | `scripts/audit-ebay-connexion.cjs` | 42 contrôles, 13 mutations qui rougissent ; rouge sur origin/main |
 | banc | `scripts/bancs/ebay-connexion-belle.cjs` | 390 et 1512 px, clair et sombre, 3 comptes (pro FR, particulier DE, type pas lu), mouvement réduit |
