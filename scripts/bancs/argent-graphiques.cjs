@@ -120,7 +120,11 @@ const MODES = [
   { nom: '390 clair', vp: { width: 390, height: 844 }, isMobile: true, hasTouch: true, sombre: false },
   { nom: '1512 sombre', vp: { width: 1512, height: 950 }, sombre: true },
   { nom: '1512 clair', vp: { width: 1512, height: 950 }, sombre: false },
+  // (10 déc., revue du coordinateur) 1024 : l'ordinateur étroit (et l'iPad en paysage).
+  { nom: '1024 sombre', vp: { width: 1024, height: 768 }, sombre: true },
+  { nom: '1024 clair', vp: { width: 1024, height: 768 }, sombre: false },
 ];
+const CAS = 9;   // BANC_MODES=9 : les cas extrêmes et le mois plein
 const MAIN0 = { vinted_regime: 'micro', vinted_accounts_hidden: ['333'], vinted_annonce_numeros: FICHES, vrm_visite_vue: true };
 const RACINE = '[data-arg-v4-vue]';
 // Ce que la vue montre : le héros, le graphique (ses data-* ET le total écrit), les lignes de couverture, les montants visibles.
@@ -144,7 +148,10 @@ const lireVue = (pg) => pg.evaluate((RACINE) => {
     graphe: G ? { mode: G.getAttribute('data-arg-graphe'), total: G.getAttribute('data-arg-graphe-total'), somme: G.getAttribute('data-arg-graphe-somme'), ecrit, ecritCents: centsDe(ecrit),
       n: barres.length, pleines: barres.filter((b) => (b.querySelector('i') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height > 0.5).length,
       courant: barres.findIndex((b) => b.classList.contains('on')), courbe: (G.querySelector('[data-arg-courbe]') || { getAttribute: () => null }).getAttribute('data-arg-courbe'),
-      cles: (G.querySelector('[data-arg-graphe-cles]') || {}).textContent || '', table: G.querySelectorAll('[data-arg-graphe-table] tbody tr').length, vide: (G.querySelector('[data-arg-graphe-vide]') || {}).textContent || '' } : null,
+      cles: (G.querySelector('.n-v4a-gr-benef-titre') || {}).textContent || '', meilleur: (G.querySelector('[data-arg-benef-meilleur]') || { getAttribute: () => null }).getAttribute('data-arg-benef-meilleur'),
+      cs: barres.map((b) => b.getAttribute('data-gr-c')),
+      pointsFuturs: G.querySelectorAll('.n-v4a-gr-plot .n-v4a-gr-barres > span.is-futur').length,
+      hauteurs: barres.map((b) => Math.round(((b.querySelector('i') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height))), table: G.querySelectorAll('[data-arg-graphe-table] tbody tr').length, vide: (G.querySelector('[data-arg-graphe-vide]') || {}).textContent || '' } : null,
     recu: (() => { const r = R.querySelector('[data-arg-panneau="recu"]'); return r ? { cents: r.getAttribute('data-arg-recu'), partiel: r.getAttribute('data-arg-partiel'), couv: r.getAttribute('data-arg-couverture') } : null; })(),
     sites: [...R.querySelectorAll('[data-arg-site]')].map((e) => ({ site: e.getAttribute('data-arg-site'), ca: e.getAttribute('data-arg-site-ca'), texte: net(e.innerText).replace(/\n/g, ' | '), logo: !!e.querySelector('.n-logo-site') })),
     sorties: [...R.querySelectorAll('[data-arg-sortie]')].map((e) => e.getAttribute('data-arg-sortie') + '=' + net(e.innerText).replace(/\n/g, ' | ')),
@@ -214,6 +221,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         dit(memeTotal(G), 'G1 · le total ÉCRIT à côté du graphique = la somme de ses barres, au centime', G && `écrit ${G.ecrit} (${G.ecritCents}) · total ${G.total} · somme des barres ${G.somme}`);
         const sommeSites = (V ? V.sites : []).reduce((t, x) => t + Number(x.ca || 0), 0);
         dit(G && Number(G.total) === 52480 && sommeSites === 52480, 'G1 · 524,80 € vendus = la somme des sites (le compte exclu et la vente annulée nulle part)', `${G && G.total} · sites ${sommeSites}`);
+        dit(G && G.pointsFuturs === nJours - maintenant.getDate() && G.hauteurs.every((h, k) => k >= maintenant.getDate() || !(Number((G.cs || [])[k]) > 0) || h >= 3), 'G1 · les jours à venir en petits points (le mois se lit en entier) ; un jour qui a vendu fait au moins 3 px', G && `${G.pointsFuturs} points · hauteurs ${G.hauteurs.slice(0, maintenant.getDate()).join(',')}`);
         dit(G && G.table === maintenant.getDate(), 'G9 · une table équivalente (lecteur d’écran) : une ligne par jour passé', G && String(G.table));
         dit(V && V.heros && V.heros.notion === 'connu' && V.heros.couv === '2 prix manquants' && V.heros.porte && V.heros.marge !== '', 'G3 · le BÉNÉFICE en tête : sa marge et « 2 prix manquants » (la porte de la saisie)', V && V.heros && V.heros.texte);
         dit(V && !V.ge && !V.auMoins, 'G2 · aucun « ≥ » ni « au moins » sur Argent', V && `≥ ${V.ge} · au moins ${V.auMoins}`);
@@ -266,7 +274,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         const GA = A && A.graphe;
         dit(GA && GA.mode === 'annee' && GA.n === 12 && GA.courant === maintenant.getMonth(), 'G5 · Année : douze barres, le mois en cours marqué', GA && `${GA.n} · ${GA.courant}`);
         dit(memeTotal(GA), 'G1 · Année : total écrit = somme des barres', GA && `${GA.ecrit} · ${GA.total}/${GA.somme}`);
-        dit(GA && GA.courbe && GA.courbe.split(',').length === 12 && /Vendu/.test(GA.cles) && /Bénéfice/.test(GA.cles), 'G5 · Année : la petite courbe du bénéfice par mois, et ses deux clés écrites (jamais la couleur seule)', GA && `${GA.courbe} · ${GA.cles}`);
+        dit(GA && GA.courbe && GA.courbe.split(',').length === 12 && /Bénéfice par mois/.test(GA.cles) && GA.meilleur === '814746', 'G5 · Année : le bénéfice de chaque mois dans SA bande (sa propre échelle), titrée, le meilleur mois écrit (8 147,46 €)', GA && `${GA.courbe} · ${GA.cles} · meilleur ${GA.meilleur}`);
         dit(A && !A.ge && !A.auMoins, 'G2 · Année : aucun « ≥ » ni « au moins »', A && `${A.ge} ${A.auMoins}`);
         dit(A && A.heros && A.heros.couv && /prix manquants?/.test(A.heros.couv) && A.heros.porte, 'G3 · Année : le manque nommé sous le bénéfice, touchable', A && A.heros && A.heros.texte);
         const dblA = A ? doublons(A.montants) : ['?'];
@@ -292,7 +300,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
     }
     // ── LES CAS EXTRÊMES (390 sombre ; 1512 clair pour 200 ventes) ──
     const casExtreme = async (nom, main, regler, juger, iMode = 0, sansVentes = false) => {
-      if (seuls.length && !seuls.includes(4)) return;
+      if (seuls.length && !seuls.includes(CAS)) return;
       console.log(`\n══ cas : ${nom}`);
       const garde = rows.map((r) => ({ ...r, data: r.data })); regler();
       const T = MODES[iMode];
@@ -346,6 +354,56 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
       dit(V && V.graphe && V.graphe.total === '' && /Ouvre Ventes une fois/.test(V.graphe.vide) && V.graphe.pleines === 0 && V.graphe.ecrit === '—', 'jamais publié : le graphique dit « — » et « Ouvre Ventes une fois », aucune barre inventée', V && V.graphe && JSON.stringify(V.graphe));
       dit(V && V.heros && V.heros.cents === '', 'jamais publié : le bénéfice « — »', V && V.heros && V.heros.texte);
     }, 0, true);
+    // LE MOIS PLEIN : des ventes sur la plupart des jours de ce mois et sur ~20 jours du mois d'avant, des prix d'achat connus pour
+    // la plupart (un bénéfice réaliste) — les captures que Julien regarde ; le cas clairsemé ci-dessus reste à part.
+    const plein = () => {
+      vider();
+      const L = []; const fiches = {}; let k = 0;
+      const prix = [45, 60, 72, 85, 95, 110, 120, 135, 150, 180];
+      const vendre = (d) => { const tx = 70000 + k; const p = prix[k % prix.length]; L.push({ transaction_id: tx, id: tx, item_id: 570000 + k, title: 'Paire inventée ' + k, price: { amount: String(p), currency_code: 'EUR' }, status: 'Commande finalisée', date: iso(d) });
+        if (k % 5) fiches[String(570000 + k)] = { numero: String(400 + k), title: 'Paire inventée ' + k, buyPrice: String(Math.round(p * 0.55)) }; k++; };
+      for (let j = 1; j <= maintenant.getDate(); j++) if (j % 4 !== 3) for (let n = 0; n < 1 + (j % 3); n++) vendre(ceMois(j, 10 + n));
+      for (let j = 1; j <= 28; j++) if (j % 3) for (let n = 0; n < 1 + (j % 2); n++) vendre(avant(1, j));
+      for (const r of rows) if (r.id === 'harvest_111_orders_sold') r.data = { ...r.data, payload: { my_orders: L } };
+      for (const v of L) rows.push({ id: `harvest_111_txn_${v.transaction_id}`, data: { capturedAt: iso(maintenant), payload: { transaction: { id: v.transaction_id, item_id: v.item_id, status: 450, status_title: 'Commande finalisée', status_updated_at: v.date } } } });
+      plein.fiches = fiches;
+    };
+    for (const iM of [0, 1, 2, 3, 4, 5]) {
+      if (seuls.length && !seuls.includes(CAS)) break;
+      const T = MODES[iM], nomT = T.nom.replace(' ', '-');
+      console.log(`\n══ mois plein : ${T.nom}`);
+      const garde = rows.map((r) => ({ ...r, data: r.data })); plein();
+      try {
+        const { ctx, pg, errs } = await page(b, T, { main: { ...MAIN0, vinted_annonce_numeros: plein.fiches, vinted_dark: !!T.sombre } });
+        await publier(pg);
+        await aller(pg, 'compta');
+        await pg.waitForSelector(RACINE + ' [data-arg-graphe]', { timeout: 30000 }).catch(() => {});
+        await pg.waitForFunction((R) => { const e = document.querySelector(R + ' [data-arg-site], ' + R + ' [data-arg-heros]'); return e && getComputedStyle(e).visibility === 'visible'; }, RACINE, { timeout: 10000 }).catch(() => {});
+        await pg.waitForTimeout(1200);
+        const V = await lireVue(pg);
+        dit(V && memeTotal(V.graphe) && V.graphe.pleines >= 6 && !V.ge && !V.auMoins, `mois plein · ${T.nom} : barres sur la plupart des jours, total écrit = barres, aucun « ≥ »`, V && V.graphe && `${V.graphe.pleines} jours · ${V.graphe.ecrit}`);
+        const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        dit(deb <= 1, `mois plein · ${T.nom} : aucun débordement horizontal`, `${deb}px`);
+        if (T.vp.width >= 760) {
+          const vide = await pg.evaluate((R) => { const g = document.querySelector(R + ' .n-v4a-haut-g'), d = document.querySelector(R + ' .n-v4a-haut-d'); if (!g || !d) return null; return { g: Math.round(g.getBoundingClientRect().height), d: Math.round(d.getBoundingClientRect().height) }; }, RACINE);
+          dit(vide && Math.abs(vide.g - vide.d) < Math.max(vide.g, vide.d) * 0.45, `mois plein · ${T.nom} : les deux colonnes se répondent (pas une moitié d'écran vide)`, JSON.stringify(vide));
+        }
+        if (CAP) {
+          await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) e.scrollTop = 0; }); await pg.waitForTimeout(300);
+          await pg.screenshot({ path: path.join(CAP, `${nomT}-plein-mois-haut.png`), fullPage: false }).catch(() => {});
+          await captureEntiere(pg, T, path.join(CAP, `${nomT}-plein-mois-entier.png`));
+          await pg.locator('[data-arg-pilules] [data-section="annee"]').first().click().catch(() => {});
+          await pg.waitForFunction((R) => { const e = document.querySelector(R); return e && e.getAttribute('data-arg-v4-vue') === 'annee' && e.querySelector('[data-arg-graphe]'); }, RACINE, { timeout: 15000 }).catch(() => {});
+          await pg.waitForTimeout(800);
+          await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) e.scrollTop = 0; }); await pg.waitForTimeout(300);
+          await pg.screenshot({ path: path.join(CAP, `${nomT}-plein-annee-haut.png`), fullPage: false }).catch(() => {});
+          await captureEntiere(pg, T, path.join(CAP, `${nomT}-plein-annee-entier.png`));
+        }
+        dit(errs.length === 0, `mois plein · ${T.nom} : aucune erreur d’app`, errs.join(' | ').slice(0, 160));
+        await ctx.close();
+      } catch (e) { dit(false, 'mois plein ' + T.nom, String(e.message || e).slice(0, 200)); }
+      rows.splice(0, rows.length, ...garde);
+    }
     await casExtreme('200 ventes', MAIN0, deuxCents, juger200);
     await casExtreme('200 ventes', MAIN0, deuxCents, juger200, 3);
   } catch (e) { dit(false, 'le banc s’exécute', String(e.message || e).slice(0, 160)); }

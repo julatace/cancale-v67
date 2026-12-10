@@ -53,5 +53,6 @@ export default {
   "v4g.vide": "Kein abgeschlossener Verkauf im {p}",
   "v4g.rienNote": "nichts notiert",
   "v4g.pasPublie": "Öffne Verkäufe einmal: Das Diagramm wird dort berechnet.",
+  "v4g.beneficeParMois": "Gewinn pro Monat",
   "v4g.choixMois": "Monat wählen",
 };

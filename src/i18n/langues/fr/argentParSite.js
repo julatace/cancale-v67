@@ -53,5 +53,6 @@ export default {
   "v4g.vide": "Aucune vente finalisée en {p}",
   "v4g.rienNote": "rien de noté",
   "v4g.pasPublie": "Ouvre Ventes une fois : le graphique s’y calcule.",
+  "v4g.beneficeParMois": "Bénéfice par mois",
   "v4g.choixMois": "Choisir le mois",
 };

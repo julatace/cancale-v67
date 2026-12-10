@@ -53,5 +53,6 @@ export default {
   "v4g.vide": "No completed sale in {p}",
   "v4g.rienNote": "nothing noted",
   "v4g.pasPublie": "Open Sales once: the chart is calculated there.",
+  "v4g.beneficeParMois": "Profit by month",
   "v4g.choixMois": "Choose the month",
 };
