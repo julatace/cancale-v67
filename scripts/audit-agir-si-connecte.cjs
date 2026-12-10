@@ -307,7 +307,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(/k: 'masquer'/.test(AA) && /k: 'afficher'/.test(AA) && /envoyerSerie\('masquer', k,/.test(CPT), 'Masquer / afficher sur Vinted depuis la sélection d\'annonces');
   dit(/pauseLbcAgir\(r,/.test(LB) && /supprimerLbcAgir\(r, \{ confirmer: askConfirm/.test(LB) && (/publierLbcDepuisVrm\(/.test(LB) || /<BoutonPublierLbc /.test(LB)) && /envoyerSerie\('pause', 'pause'/.test(EG), 'Leboncoin : pause, suppression (confirmée), publication depuis VRM');
   dit(/distGeste: 'offre'/.test(OV) && /distGeste: 'aimes'/.test(AV), 'Vestiaire : offres et offre aux aimés depuis VRM');
-  dit(/<VacancesAgir comptes=/.test(RG) && /<CreerVintedAgir fiches=/.test(AP)
+  dit(/<Vacances(Agir|Partout) comptes=/.test(RG) && /<CreerVintedAgir fiches=/.test(AP)
     // (5 déc., ext. 5.560) « Envoyer aux favoris » vit dans les favoris PILOTÉS (src/favorisPilote/PiloteFavoris.jsx) : la commande
     //    `favoris` (SA confirmation) par `envoyerGeste`, au nom du compte choisi.
     && /<PiloteFavoris comptes=/.test(CPT) && /deposer\('favoris', \{ ids \}, true\)/.test(src('favorisPilote/PiloteFavoris.jsx')) && /envoyerGeste\(\{ site: 'vinted', compte: uid,/.test(src('favorisPilote/PiloteFavoris.jsx')),

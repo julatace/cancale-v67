@@ -2,7 +2,7 @@
 // LES PAGES DES SITES, SOIGNÉES (28 nov. 2026). Julien : « je veux que tu améliores même Vestiaire Collective,
 // Leboncoin et eBay ; pour eBay je veux que tu fasses tout parfaitement comme la page de connexion ».
 //
-// La page de connexion eBay (src/ebay/ConnexionEbayGuidee.jsx) est la RÉFÉRENCE : un titre net, ce qui va se passer
+// La page de connexion eBay (src/ebay/ConnexionEbayBelle.jsx depuis le 9 déc.) est la RÉFÉRENCE : un titre net, ce qui va se passer
 // en étapes numérotées dans des pastilles teintées, UN bouton plein, une note courte. Ces deux pièces portent la même
 // recette sur chaque page de Leboncoin, de Vestiaire et d'eBay (§2.11 : mêmes informations, mêmes gestes partout) :
 //

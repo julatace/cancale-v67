@@ -1,0 +1,10 @@
+/* (9 déc., onglets-au-choix) « Modifier » la barre d'onglets : l'APERÇU de la barre en tête de la feuille (ModifierBarre.jsx).
+   Les mêmes places que la barre (même largeur chacune), libellé jamais sous 10 px ; ce n'est pas un bouton (rien ne s'y touche).
+   Chargé avec la feuille seulement (budget de vitesse : rien de ceci au démarrage). */
+@layer vrm-natif {
+  .n-onglets-apercu { display: grid; grid-template-columns: repeat(var(--n-onglets-n, 5), minmax(0, 1fr)); gap: 2px; margin: 4px var(--n-marge) 16px; padding: 8px 4px;
+    border-radius: var(--n-r-carte); background: var(--n-carte-2, var(--n-carte)); border: 1px solid var(--n-trait); }
+  .n-onglets-apercu-place { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; color: var(--n-encre-2); }
+  .n-onglets-apercu-icone { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; }
+  .n-onglets-apercu-libelle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 10.5px/14px var(--n-police); }
+}
